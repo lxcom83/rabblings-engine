@@ -1,0 +1,13 @@
+node_modules/
+# game files never go in git: players bring their own
+*.wad
+*.WAD
+*.pk3
+*.PK3
+*.cc
+*.CC
+*.lod
+*.LOD
+*.png
+!docs/**/*.png
+.claude/

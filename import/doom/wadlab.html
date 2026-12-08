@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Ascension Map Lab</title>
+<style>
+:root{--bg:#14101a;--panel:#211a2a;--ink:#f2ead8;--quiet:#b9ad96;--gold:#e8b84a;--line:#4a3d58}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;display:block;touch-action:none}
+#panel{position:fixed;left:12px;top:12px;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;z-index:2}
+#panel.small #more{display:none}
+h1{font-size:17px;margin:0 0 4px;color:var(--gold)}
+p{margin:6px 0;color:var(--quiet)}
+label{display:block;margin:8px 0 4px}
+select,button,input[type=file]{font:inherit;color:var(--ink);background:#2e2538;border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+button{cursor:pointer}
+button.go{background:var(--gold);color:#24180a;border-color:var(--gold);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px}
+td{padding:2px 4px;border-bottom:1px solid #2f2639;vertical-align:top}
+td:first-child{color:var(--quiet);width:45%}
+.warn{color:#ffcf6a}
+#hud{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#000a;padding:6px 12px;border-radius:8px;z-index:2;font-size:13px;text-align:center;max-width:90vw}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);font-size:22px;font-weight:700;color:var(--gold);text-shadow:0 2px 6px #000;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s}
+#mini{position:fixed;right:12px;top:12px;width:180px;height:180px;background:#0009;border:1px solid var(--line);border-radius:8px;z-index:2}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8;z-index:2;pointer-events:none}
+#use{position:fixed;right:16px;bottom:16px;z-index:2;display:none;padding:14px 18px;font-size:16px}
+@media (pointer:coarse){#use{display:block}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="cross"></div>
+<canvas id="mini" width="180" height="180"></canvas>
+<div id="panel">
+ <h1>Ascension Map Lab</h1>
+ <p>Load your own Doom, Heretic or Hexen map files to walk them in Ascension. Your files stay on this device. Nothing is uploaded or saved.</p>
+ <label for="files">WAD or PK3 files (base game first, then add-ons)</label>
+ <input id="files" type="file" accept=".wad,.WAD,.pk3,.PK3,.zip" multiple>
+ <div id="more">
+  <label for="maps">Map</label>
+  <div class="row"><select id="maps" disabled></select>
+   <select id="game" title="Which game the map was made for"><option value="">Game: auto</option><option value="doom">Doom</option><option value="heretic">Heretic</option><option value="hexen">Hexen</option></select></div>
+  <label><input id="ownart" type="checkbox"> Use the file's own art (this device only)</label>
+  <div class="row" style="margin-top:8px"><button id="load" class="go" disabled>Walk this map</button><button id="hide">Hide panel</button></div>
+  <table id="report"></table>
+  <p style="margin-top:10px">Click the view to look around. WASD or arrows move, E or Space uses doors and switches, F toggles flying, Esc frees the mouse. On a phone: drag left side to move, right side to look.</p>
+ </div>
+</div>
+<div id="hud">No map loaded</div>
+<div id="toast"></div>
+<button id="use">Use</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="wad.js"></script>
+<script src="wadmesh.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('view'),renderer=new THREE.WebGLRenderer({canvas,antialias:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color('#7fb8ff');scene.fog=new THREE.Fog('#1b1424',60,180);
+const camera=new THREE.PerspectiveCamera(75,1,.05,600);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
+
+let wads=[],level=null,info=null,player=null,things=[],markers=new THREE.Group(),movers=new Map(),keys=new Set(),done=false;
+scene.add(markers);
+const toast=(t,ms=1800)=>{const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,ms);};
+
+// ---------- files ----------
+$('files').onchange=async e=>{wads=[];const sel=$('maps');sel.innerHTML='';
+ try{for(const f of e.target.files)wads.push(...await WAD.openFile(f));}catch(err){toast(err.message,4000);$('hud').textContent=err.message;return;}
+ wads.forEach((w,wi)=>w.maps.forEach((m,mi)=>{const o=document.createElement('option');o.value=wi+':'+mi;o.textContent=m.name+' ('+w.label+', '+m.format+')';sel.appendChild(o);}));
+ sel.disabled=$('load').disabled=!sel.options.length;$('hud').textContent=sel.options.length?sel.options.length+' maps found':'No maps in these files';
+ if(sel.options.length)sel.selectedIndex=sel.options.length-1;};
+$('load').onclick=()=>{const [wi,mi]=$('maps').value.split(':').map(Number);startMap(wads[wi].maps[mi]);};
+$('hide').onclick=()=>$('panel').classList.toggle('small');
+
+function startMap(entry){
+ try{const m=WAD.loadMap(entry);info=WAD.describe(m,{game:$('game').value||undefined});
+  let art=null;if($('ownart').checked){try{art=WADMESH.wadArt(THREE,wads);}catch(err){toast(err.message,4000);}}
+  if(level)scene.remove(level.group);level=WADMESH.buildLevel(THREE,info,{art});scene.add(level.group);}
+ catch(err){toast(err.message,4000);$('hud').textContent=err.message;return;}
+ movers.clear();keys.clear();done=false;showReport();placeThings();
+ const s=info.start||Object.assign(level.biggestRoom(),{angle:90});
+ player={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,pitch:0,fly:false,sector:level.sectorAt(s.x,s.y)};
+ $('hud').textContent=info.map.name+': find the rift portal (the exit)';}
+
+function showReport(){const r=info.report,t=$('report'),row=(k,v,c)=>'<tr><td>'+k+'</td><td'+(c?' class="'+c+'"':'')+'>'+v+'</td></tr>';
+ const unk=Object.entries(r.unknownThings).map(([k,v])=>k+' x'+v).join(', '),uns=Object.entries(r.unsupportedSpecials).map(([k,v])=>k+' x'+v).join(', ');
+ t.innerHTML=row('Map',r.name+' ('+r.format+', '+r.game+')')+row('Rooms / walls',r.rooms+' / '+r.walls)+row('Enemies',r.enemies)+row('Ward-stones (keys)',r.keys.join(', ')||'none')
+  +row('Rift portals (exits)',r.exits+(r.secretExits?' + '+r.secretExits+' hidden':''))+row('Secret rooms',r.secrets)
+  +(unk?row('Things not known yet',unk,'warn'):'')+(uns?row('Line actions not known yet',uns,'warn'):'')
+  +r.warnings.concat(level.warnings).map(w=>row('Note',w,'warn')).join('');}
+
+// ---------- things as simple stand-in shapes (the real Rabblings cast comes later) ----------
+const COL={enemy:'#d24a2a',heal:'#5ec24a',ward:'#4a8ad2',key:null,weapon:'#e8b84a',ammo:'#4ad2c8',power:'#f2f2f2',hazard:'#ff8a2a',decor:'#8a8070',marker:null,start:null,unknown:'#ffffff'};
+const KEYC={blue:'#3a6aff',yellow:'#ffd23a',red:'#ff3a2a',green:'#3aff6a'};
+function placeThings(){markers.clear();things=[];const S=level.scale;
+ for(const t of info.things){if(!t.skill.hard&&!t.skill.normal&&!t.skill.easy&&info.map.format!=='hexen')continue;if(t.together)continue;
+  let col=t.role==='key'?(KEYC[t.kind]||'#c0a0ff'):COL[t.role];if(!col)continue;
+  const big=t.role==='enemy'?(t.kind==='boss'?3:t.kind==='heavy'?1.8:t.kind==='brute'?1.4:1):t.role==='decor'?(t.kind==='tree'?2.2:1.2):.5;
+  const geo=t.role==='enemy'?new THREE.ConeGeometry(.6*big,1.8*big,6):t.role==='key'?new THREE.OctahedronGeometry(.4):t.role==='decor'?new THREE.CylinderGeometry(.25,.3,1.6*big,6):new THREE.IcosahedronGeometry(.35*big);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col}));const fz=floorAt(t.x,t.y)+(t.z||0);
+  const h=geo.parameters.height||0.7;mesh.position.copy(level.toWorld(t.x,t.y,fz)).add(new THREE.Vector3(0,h/2+(t.role==='enemy'?0:.3),0));
+  if(t.role==='enemy'&&t.flies)mesh.position.y+=1.2;
+  mesh.userData.t=t;markers.add(mesh);things.push(mesh);}}
+
+// ---------- heights and moving rooms ----------
+function floorAt(x,y){const s=level.sectorAt(x,y);return s>=0?level.heights(s).floor:0;}
+function neighbours(s){const out=new Set(),m=info.map;for(const i of level.linesOf(s)){const l=m.lines[i];for(const sd of [l.front,l.back])if(sd>=0){const o=m.sides[sd].sector;if(o!==s)out.add(o);}}return [...out];}
+function move(s,what,to,speed,then){movers.set(s+':'+what,{s,what,to,speed,then});}
+function runAction(a){
+ if(a.key&&!(keys.has(a.key)||a.key==='any'&&keys.size||a.key==='all'&&keys.size>=3)){toast('Needs the '+a.key+' ward-stone');return false;}
+ if(a.unsupported){toast('Scripted event (not run in the lab yet)');return false;}
+ switch(a.action){
+  case 'door':for(const s of a.sectors){const n=neighbours(s).map(o=>level.heights(o).ceil),open=Math.min(...n)-4,h=level.heights(s);if(!(open>h.floor))continue;
+    move(s,'ceil',open,4,a.repeat&&a.manual?()=>setTimeout(()=>move(s,'ceil',h.floor,4),3000):null);}return true;
+  case 'doorclose':for(const s of a.sectors)move(s,'ceil',level.heights(s).floor,4);return true;
+  case 'lift':for(const s of a.sectors){const up=level.heights(s).floor,low=Math.min(up,...neighbours(s).map(o=>level.heights(o).floor));move(s,'floor',low,4,()=>setTimeout(()=>move(s,'floor',up,4),3000));}return true;
+  case 'exit':case 'secretexit':done=true;toast(a.action==='exit'?'Rift portal reached':'Hidden rift found',4000);$('hud').textContent='Map complete. Pick another map, or keep exploring.';return true;
+  case 'teleport':{const dest=info.things.find(t=>t.kind==='teleport-target'&&(a.sectors.includes(level.sectorAt(t.x,t.y))||t.tid&&t.tid===(a.args&&a.args[0])));
+    if(dest){player.x=dest.x;player.y=dest.y;player.z=floorAt(dest.x,dest.y);player.yaw=dest.angle*Math.PI/180;toast('Waystone');}return !!dest;}
+  case 'light':case 'scroll':return true;
+  default:toast(a.action+' (not in the lab yet)');return false;}}
+const used=new Set();
+function tryUse(){if(!player)return;const reach=64,x2=player.x+Math.cos(player.yaw)*reach,y2=player.y+Math.sin(player.yaw)*reach,m=info.map;let best=null,bd=1e9;
+ for(const a of info.actions){if(a.trigger!=='use')continue;const l=m.lines[a.line],p=m.vertices[l.v1],q=m.vertices[l.v2],t=hit(player.x,player.y,x2,y2,p.x,p.y,q.x,q.y);if(t!==null&&t<bd){bd=t;best=a;}}
+ // a solid wall in front blocks the use
+ if(best&&!(best.repeat===false&&used.has(best.line))){if(runAction(best)&&!best.repeat)used.add(best.line);}else toast('Nothing to use',700);}
+function hit(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!r)return null;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/r,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/r;return t>=0&&t<=1&&u>=0&&u<=1?t:null;}
+function side(px,py,l){const m=info.map,p=m.vertices[l.v1],q=m.vertices[l.v2];return (q.x-p.x)*(py-p.y)-(q.y-p.y)*(px-p.x)>0;}
+
+// ---------- walking ----------
+const R=16,STEP=24,EYE=41,TALL=56;
+function blocking(l,z){const m=info.map;if(l.back<0||(l.flags&1))return true;const a=level.heights(m.sides[l.front].sector),b=level.heights(m.sides[l.back].sector);
+ const fl=Math.max(a.floor,b.floor),ce=Math.min(a.ceil,b.ceil);return fl-z>STEP||ce-Math.max(fl,z)<TALL;}
+function collide(){const m=info.map;for(let it=0;it<3;it++)for(const l of m.lines){const p=m.vertices[l.v1],q=m.vertices[l.v2],dx=q.x-p.x,dy=q.y-p.y,L2=dx*dx+dy*dy;
+  let t=((player.x-p.x)*dx+(player.y-p.y)*dy)/L2;t=Math.max(0,Math.min(1,t));const cx=p.x+t*dx,cy=p.y+t*dy,ex=player.x-cx,ey=player.y-cy,d=Math.hypot(ex,ey);
+  if(d>=R||d===0||player.fly)continue;if(!blocking(l,player.z))continue;player.x=cx+ex/d*R;player.y=cy+ey/d*R;}}
+const keysDown=new Set();addEventListener('keydown',e=>{keysDown.add(e.code);if(e.code==='KeyE'||e.code==='Space'){tryUse();e.preventDefault();}if(e.code==='KeyF'&&player){player.fly=!player.fly;toast(player.fly?'Flying':'Walking',700);}});addEventListener('keyup',e=>keysDown.delete(e.code));
+canvas.addEventListener('click',()=>{if(player&&matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas||!player)return;player.yaw-=e.movementX*.0025;player.pitch=Math.max(-1.4,Math.min(1.4,player.pitch-e.movementY*.0025));});
+const touch={move:null,look:null};
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const k=e.clientX<innerWidth/2?'move':'look';touch[k]={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};});
+canvas.addEventListener('pointermove',e=>{for(const k of ['move','look']){const t=touch[k];if(t&&t.id===e.pointerId){if(k==='look'&&player){player.yaw-=(e.clientX-t.x)*.006;player.pitch=Math.max(-1.4,Math.min(1.4,player.pitch-(e.clientY-t.y)*.006));t.x=e.clientX;t.y=e.clientY;}else{t.dx=e.clientX-t.x;t.dy=e.clientY-t.y;}}}});
+const up=e=>{for(const k of ['move','look'])if(touch[k]&&touch[k].id===e.pointerId)touch[k]=null;};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+$('use').onclick=tryUse;
+
+let last=performance.now();
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(level&&player){
+  for(const [k,mv] of movers){const h=level.heights(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,step=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=step?mv.to:cur+Math.sign(mv.to-cur)*step;
+   level.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
+  let fx=0,fy=0;const sp=(keysDown.has('ShiftLeft')?520:300)*dt;
+  if(keysDown.has('KeyW')||keysDown.has('ArrowUp'))fy+=1;if(keysDown.has('KeyS')||keysDown.has('ArrowDown'))fy-=1;if(keysDown.has('KeyA'))fx-=1;if(keysDown.has('KeyD'))fx+=1;
+  if(keysDown.has('ArrowLeft'))player.yaw+=2.4*dt;if(keysDown.has('ArrowRight'))player.yaw-=2.4*dt;
+  if(touch.move){fy-=touch.move.dy/60;fx+=touch.move.dx/60;const L=Math.hypot(fx,fy);if(L>1){fx/=L;fy/=L;}}
+  const c=Math.cos(player.yaw),s=Math.sin(player.yaw),ox=player.x,oy=player.y;
+  player.x+=(c*fy+s*fx)*sp;player.y+=(s*fy-c*fx)*sp;
+  if(player.fly){player.z+=Math.sin(player.pitch)*fy*sp;}
+  else{collide();const sec=level.sectorAt(player.x,player.y);if(sec<0){player.x=ox;player.y=oy;}
+   const fl=floorAt(player.x,player.y);if(player.z<fl)player.z=Math.min(fl,player.z+STEP*10*dt*8);if(player.z>fl){player.vz-=900*dt;player.z=Math.max(fl,player.z+player.vz*dt);}else player.vz=0;
+   const ns=level.sectorAt(player.x,player.y);
+   // walk-over lines
+   for(const a of info.actions){if(a.trigger!=='walk'||(!a.repeat&&used.has(a.line)))continue;const l=info.map.lines[a.line],p=info.map.vertices[l.v1],q=info.map.vertices[l.v2];
+    if(hit(ox,oy,player.x,player.y,p.x,p.y,q.x,q.y)!==null&&side(ox,oy,l)!==side(player.x,player.y,l)){if(runAction(a)&&!a.repeat)used.add(a.line);}}
+   if(ns>=0&&info.sectors[ns].secret&&!used.has('s'+ns)){used.add('s'+ns);toast('A secret place');}
+   player.sector=ns;}
+  // pick up things
+  for(const mesh of things){const t=mesh.userData.t;if(!mesh.visible||!/^(heal|ward|key|weapon|ammo|power)$/.test(t.role))continue;
+   if(Math.hypot(t.x-player.x,t.y-player.y)<32){mesh.visible=false;const C=WAD.ASCENSION_CAST,name=t.role==='key'?t.kind+' '+C.key:typeof C[t.role]==='string'?C[t.role]:(C[t.role][t.kind]||t.role);toast(name,900);if(t.role==='key')keys.add(t.kind);}}
+  for(const mesh of things)if(mesh.userData.t.role==='key'||mesh.userData.t.role==='power')mesh.rotation.y+=dt*2;
+  camera.position.copy(level.toWorld(player.x,player.y,player.z+EYE));
+  camera.rotation.set(0,0,0);camera.rotation.order='YXZ';camera.rotation.y=player.yaw-Math.PI/2;camera.rotation.x=player.pitch;
+  const sec=player.sector>=0?info.sectors[player.sector]:null;$('hud').textContent=done?$('hud').textContent:(info.map.name+(sec&&sec.damage?'  ·  this floor hurts ('+sec.damage+')':'')+(keys.size?'  ·  ward-stones: '+[...keys].join(', '):''));
+  drawMini();}
+ renderer.render(scene,camera);requestAnimationFrame(tick);}
+requestAnimationFrame(tick);
+
+function drawMini(){const c=$('mini'),x=c.getContext('2d'),b=level.bounds,m=info.map,k=Math.min(170/(b.maxx-b.minx),170/(b.maxy-b.miny));
+ x.clearRect(0,0,180,180);x.lineWidth=1;
+ for(const l of m.lines){const p=m.vertices[l.v1],q=m.vertices[l.v2];x.strokeStyle=l.back<0?'#e8dcc0':l.special?'#e8b84a':'#6a5a78';x.beginPath();x.moveTo(5+(p.x-b.minx)*k,175-(p.y-b.miny)*k);x.lineTo(5+(q.x-b.minx)*k,175-(q.y-b.miny)*k);x.stroke();}
+ const px=5+(player.x-b.minx)*k,py=175-(player.y-b.miny)*k;x.fillStyle='#5ec24a';x.beginPath();x.arc(px,py,3,0,7);x.fill();
+ x.strokeStyle='#5ec24a';x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(player.yaw)*10,py-Math.sin(player.yaw)*10);x.stroke();}
+
+// for tests: load bytes without the file picker
+window.lab={async loadBytes(name,u8,mapIndex=0){wads=[WAD.readWad(u8,name)];startMap(wads[0].maps[mapIndex]);},
+ place(x,y,angle,pitch=0){player.x=x;player.y=y;player.z=floorAt(x,y);player.yaw=angle*Math.PI/180;player.pitch=pitch;player.sector=level.sectorAt(x,y);},use:tryUse,
+ state:()=>({x:player.x,y:player.y,z:player.z,keys:[...keys],done,door:level.heights(1)})};
+</script>
+</body>
+</html>
