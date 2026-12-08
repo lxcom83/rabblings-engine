@@ -122,6 +122,18 @@ function readTexts(b){if(!b)return [];let s='';for(const v of b)s+=String.fromCh
 function cleanText(t){return t.replace(/\x03[clr]/g,'').replace(/\n?\t\d{3}/g,' ').replace(/[\x01-\x09\x0b-\x1f]\d{0,3}/g,'').trim();}
 function textName(id){return 'aaze'+(id>=100?'x':'0')+String(id%1000).padStart(3,'0')+'.txt';}
 
+// ---------- the party (maze.chr: 30 characters of 354 bytes; maze.pty: who is in the party, where, money) ----------
+const CLASSES=['Knight','Paladin','Archer','Cleric','Sorcerer','Robber','Ninja','Barbarian','Druid','Ranger'];
+const RACES=['Human','Elf','Dwarf','Gnome','Half-orc'];
+const STATS=['Might','Intellect','Personality','Endurance','Speed','Accuracy','Luck'];
+function readParty(chr,pty){if(!chr||!pty)return null;
+ const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,s8=v=>v>127?v-256:v,members=[];
+ for(let i=0;i<pty[0]&&i<8;i++){const k=pty[1+i],o=k*354;if(o+354>chr.length)continue;
+  let name='';for(let j=0;j<16&&chr[o+j];j++)name+=String.fromCharCode(chr[o+j]);if(!name)continue;
+  members.push({slot:k,name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
+   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:u16(chr,o+342),sp:u16(chr,o+344)});}
+ return {members,dir:pty[10]&3,x:s8(pty[11]),y:s8(pty[12]),map:pty[13],gold:u32(pty,638),gems:u32(pty,642)};}
+
 // ---------- a side of the world: all its maps, joined into areas ----------
 function readSide(cc,cur,label){
  const mazes=new Map();
@@ -142,6 +154,6 @@ function readSide(cc,cur,label){
  areas.sort((a,b)=>(b.outdoors-a.outdoors)||(b.mazes.length-a.mazes.length)||(a.id-b.id));
  return {label,cc,cur,mazes,areas};}
 
-const XEEN={readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
+const XEEN={readParty,CLASSES,RACES,STATS,readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
 if(typeof module!=='undefined'&&module.exports)module.exports=XEEN;else root.XEEN=XEEN;
 })(typeof self!=='undefined'?self:this);

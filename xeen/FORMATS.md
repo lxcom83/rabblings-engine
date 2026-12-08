@@ -69,3 +69,9 @@ Commands we know so far:
 | 32 | the square's name ("Crate", "Well") | ?, text number |
 
 Tests: 0x2c is the last yes/no answer (0 = yes, 1 = no or "carry on"); a text line followed by "if 0x2c is 0" is a yes/no question. 0x14 is a quest flag (give or take kind 0x14 sets or clears it). 0x09 is not worked out yet; we take the usual path.
+
+## Party (maze.chr, maze.pty)
+
+- Both are in each game's .CUR (and in its save files). `maze.chr` holds 30 characters of 354 bytes: name (16 bytes), then sex (16), race (17: Human, Elf, Dwarf, Gnome, Half-orc), class (19: Knight, Paladin, Archer, Cleric, Sorcerer, Robber, Ninja, Barbarian, Druid, Ranger), seven stats from byte 20 in pairs (Might, Intellect, Personality, Endurance, Speed, Accuracy, Luck), level at 35, hit points at 342, spell points at 344 (both 2 bytes).
+- `maze.pty`: party size at byte 0, then the character numbers; facing at 10, x at 11, y at 12, map at 13; gold at 638 and gems at 642 (4 bytes each). Checked: Clouds starts in Vertigo with 800 gold and 10 gems.
+- Give/take and tests share "kinds": 0x22 gold, 0x23 gems, 0x14 quest flags, 0x15 special items and keys (the Rettig pyramid door tests 0x15 for 0x5E). Other kinds we keep as plain marks until we know them.
