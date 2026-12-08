@@ -104,7 +104,7 @@ const art={material(key){if(matCache.has(key))return matCache.get(key);const nam
  let i=WALLS[name];if(i===undefined&&DOOM){const sf=key.startsWith('F:')?WAD.surfaceOf(name):'solid';i=sf!=='solid'&&FAMILY[sf]!==undefined?FAMILY[sf]:FAMILY[WAD.materialOf(name)];if(i===undefined)i=key.startsWith('F:')?0:1;}
  let m;if(i===undefined)m=new THREE.MeshBasicMaterial({color:0x6b4a2a,vertexColors:true});
  else{const t=tex(ART+'textures/items_0'+i+'.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;m=new THREE.MeshBasicMaterial({map:t,vertexColors:true});}
- m.userData.size=name==='KLAVA'?[128,128]:[128,128];matCache.set(key,m);return m;}};
+ m.userData.size={KOVEN:[224,224],KBRICK:[192,192],KCARVE:[192,192],KCRACK:[192,192],KDIRT:[192,192],KLAVA:[160,160]}[name]||[192,192];matCache.set(key,m);return m;}};
 const wad=WAD.readWad(wadBytes,OPT.label||'kilnworks.wad'),entry=wad.maps.find(m=>m.name===OPT.map)||wad.maps[0];if(!entry)throw new Error('no maps in this file');
 const map=WAD.loadMap(entry),info=WAD.describe(map);if(!info.start)throw new Error(entry.name+' has no player start');
 const lv=WADMESH.buildLevel(THREE,info,{art,scale:S});scene.add(lv.group);
@@ -166,10 +166,15 @@ const SPELLS=[{name:'Ember',cost:3,cool:.28,dmg:14,speed:900,col:'#ff9a2a',n:1,s
  {name:'Rift blast',cost:25,cool:1.2,dmg:70,speed:550,col:'#b070ff',n:1,spread:0,r:22,blast:110}];
 
 // ---------- sprites in the world ----------
-function card(path,hUnits){const m=new THREE.SpriteMaterial({map:tex(path),alphaTest:.4,fog:true});const sp=new THREE.Sprite(m);sp.userData.h=hUnits;scene.add(sp);return sp;}
+// every frame of a creature is drawn at the same pixel size, set by its first standing frame being hUnits tall,
+// so small frames (a death heap, a few shards) stay small instead of being stretched to full height
+function card(path,hUnits){const m=new THREE.SpriteMaterial({map:tex(path),alphaTest:.4,fog:true});const sp=new THREE.Sprite(m);sp.userData.h=hUnits;sp.userData.ref=path;scene.add(sp);return sp;}
 function setCard(sp,path,mirror){const t=tex(path,mirror);if(sp.material.map!==t){sp.material.map=t;sp.material.needsUpdate=true;}
- const img=tex(path).image;const hh=sp.userData.h*S,ww=img&&img.height?hh*img.width/img.height:hh;sp.scale.set(ww,hh,1);}
-function place(sp,x,y,z){sp.position.set(x*S,(z+sp.userData.h/2)*S,-y*S);}
+ const img=tex(path).image,ref=tex(sp.userData.ref).image;
+ if(!img||!img.height){const hh=sp.userData.h*S;sp.scale.set(hh,hh,1);return;}
+ const unit=ref&&ref.height?sp.userData.h/ref.height:sp.userData.h/img.height;
+ sp.scale.set(img.width*unit*S,img.height*unit*S,1);}
+function place(sp,x,y,z){sp.position.set(x*S,z*S+sp.scale.y/2,-y*S);}
 
 // ---------- enemies ----------
 const KINDS={
@@ -299,7 +304,11 @@ function step(dt){clock+=dt;
  }
  // enemies
  for(const f of foes){f.t+=dt;f.anim+=dt;const k=f.k;
-  if(f.dead){const d=frames(k.who,'death');if(d.length){setCard(f.sp,d[Math.min(d.length-1,Math.floor(f.t*8))]);}else{f.sp.material.opacity=Math.max(0,1-f.t*2);f.sp.material.transparent=true;}place(f.sp,f.x,f.y,f.z);continue;}
+  if(f.dead){const d=frames(k.who,'death');if(d.length){let i=Math.min(d.length-1,Math.floor(f.t*8));
+   if(i===d.length-1&&d.length>2){const im=tex(d[i]).image,pr=tex(d[i-1]).image;if(im&&pr&&im.height<pr.height*.5)i--;}   // keep a body you can see, not a last puff of dust
+   setCard(f.sp,d[i]);}
+   else{const w=frames(k.who,'walk'),a=frames(k.who,'angles');setCard(f.sp,(w.length?w:a)[0]);const sq=Math.max(.3,1-f.t*2.5);f.sp.scale.y*=sq;f.sp.scale.x*=1+(1-sq)*.4;const c=Math.max(.35,1-f.t*2);f.sp.material.color.setRGB(c,c*.8,c*.7);}
+   place(f.sp,f.x,f.y,f.z);continue;}
   const dx=P.x-f.x,dy=P.y-f.y,dist=Math.hypot(dx,dy),fz=f.z+(k.float||0),see=dist<1400&&clearPath(f.x,f.y,fz+k.h*.6,P.x,P.y,P.z+EYE);
   if(see&&dist<700)f.seen=true;
   if(f.seen&&P.alive){f.face=Math.atan2(dy,dx);f.cool-=dt;

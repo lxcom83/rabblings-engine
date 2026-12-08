@@ -86,6 +86,16 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const r=R(x,y);
  if(r>=0&&R(x-1,y)<0&&x===0)edge(xL,yB,xL,yT,r,-1);
  if(r>=0&&R(x,y-1)<0&&y===0)edge(xL,yT,xR,yT,r,-1);}
 // a two-sided edge with a real room on both sides was made once with left=neighbour; drop duplicates where neighbour<0 made it
+// join straight runs of edges between the same two rooms into one long wall, so textures run on without restarting
+// every 64 units (that made the art look chopped and repeated)
+{const groups=new Map(),out=[];
+ for(const l of lines){const a=verts[l.v1],b=verts[l.v2],fs=sides[l.front],bs=l.back>=0?sides[l.back]:null;
+  const dir=a[0]===b[0]?'v'+Math.sign(b[1]-a[1]):'h'+Math.sign(b[0]-a[0]),line=dir[0]==='v'?a[0]:a[1];
+  const k=[dir,line,fs.sec,bs?bs.sec:-1].join('|');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(l);}
+ for(const [k,ls] of groups){const along=k[0]==='v'?1:0,sg=+k.split('|')[0].slice(1);
+  ls.sort((p,q)=>(verts[p.v1][along]-verts[q.v1][along])*sg);
+  let cur=null;for(const l of ls){if(cur&&cur.v2===l.v1){cur.v2=l.v2;continue;}if(cur)out.push(cur);cur={...l};}if(cur)out.push(cur);}
+ lines.length=0;lines.push(...out);}
 const things=PLACE.map(([k,x,y,a=90])=>({x:MX(x)+32,y:MY(y)-32,angle:a,type:T[k]}));
 function name8(u,o,s){for(let i=0;i<8;i++)u[o+i]=i<s.length?s.charCodeAt(i):0;}
 function rec(n,size,fn){const u=new Uint8Array(n*size),d=new DataView(u.buffer);for(let i=0;i<n;i++)fn(d,u,i*size,i);return u;}
