@@ -15,8 +15,6 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #view{position:absolute;inset:0}
 #mini{position:absolute;right:8px;bottom:8px;width:220px;height:220px;border:1px solid #4a4166;background:#000;z-index:2}
 #info{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(13,11,20,.75);padding:4px 8px;border-radius:6px;font:12px ui-monospace,monospace;white-space:pre}
-#intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;pointer-events:none}
-#intro div{max-width:560px;background:rgba(36,31,51,.92);padding:18px 22px;border-radius:10px;line-height:1.5;pointer-events:auto}
 #touch{position:absolute;left:12px;bottom:60px;z-index:2;display:none;gap:6px}
 #touch button{width:56px;height:56px;border-radius:10px;background:rgba(36,31,51,.8);color:#eee;border:1px solid #4a4166;font-size:22px}
 @media (pointer:coarse){#touch{display:flex}#mini{width:140px;height:140px}}
@@ -94,12 +92,7 @@ async function takeFiles(list){
  const art=[];for(const k of ['XEEN.CC','DARK.CC','SWRD.CC'])if(files[k])try{art.push(XEEN.readCC(files[k],k));}catch(e){}
  for(const s of Object.values(sides)){s.art=[s.cc,...art.filter(a=>a.label!==s.cc.label)];
   const monFile=s.key==='clouds'?'xeen.mon':'dark.mon';let mb=null;for(const a of s.art){mb=a.get(monFile);if(mb)break;}s.monsters=XEEN.readMonsters(mb);}
- const keys=Object.keys(sides);showChecklist(notes);if(keys.length){$('enter').disabled=false;}$('status').textContent='';return;
- if(!keys.length){$('status').textContent=(notes[0]?'Got '+Object.keys(files).sort().join(', ')+'. '+notes[0]:'')||('No World of Xeen files found'+(list.length?' in the '+list.length+' file(s) you picked':'')+'. You need XEEN.CC and XEEN.CUR (and DARK.CC, DARK.CUR for Darkside), or SWRD.CC and SWRD.CUR for Swords of Xeen. Tip: pick both files together (hold Ctrl), or use Choose game folder.');return;}
- $('intro').style.display='none';
- $('side').innerHTML=keys.map(k=>`<option value="${k}">${sides[k].label}</option>`).join('');
- pickSide(keys[0]);const found=Object.values(sides).map(x=>x.label+': '+x.mazes.size+' maps').join(', ');
- loaded='Loaded '+Object.keys(files).sort().join(', ')+'. '+found+'.'+(notes.length?' '+notes.join(' '):'');$('status').textContent=loaded+' Showing '+(area.outdoors?'the outdoors.':'map '+area.id+'.');}
+ const keys=Object.keys(sides);showChecklist(notes);$('enter').disabled=!keys.length;$('status').textContent='';}
 const GAMES=[['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']];
 function showChecklist(notes){
  $('games').innerHTML=GAMES.map(([k,label,cc,cur])=>{const ok=!!sides[k],miss=[cc,cur].filter(f=>!files[f]);
@@ -109,7 +102,8 @@ function showChecklist(notes){
  $('loadmsg').textContent=(notes||[]).join(' ')||(n?(sides.clouds&&sides.dark?'World of Xeen: both sides loaded. ':'')+'Press Enter to start.':'Add your game files to begin.');}
 function enter(){const keys=Object.keys(sides);if(!keys.length)return;$('load').style.display='none';buildMenu();
  const found=keys.map(k=>sides[k].label+': '+sides[k].mazes.size+' maps').join(', ');loaded='Loaded '+found+'.';
- const k=side&&sides[side.key]?side.key:keys[0];pickSide(k,k===(side&&side.key)?curIdx:0);}
+ const k=side&&sides[side.key]?side.key:keys[0],same=k===(side&&side.key)&&sides[k]===side;if(same){$('status').textContent=loaded;return;}
+ const keep=k===(side&&side.key)?{...player}:null;pickSide(k,keep?curIdx:0);if(keep)Object.assign(player,keep);}
 function buildMenu(){ // every loaded game in one list, grouped
  const world=sides.clouds&&sides.dark;
  $('area').innerHTML=GAMES.filter(g=>sides[g[0]]).map(([k])=>{const sd=sides[k];
@@ -305,7 +299,7 @@ function tryMove(dx,dz){
    else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;});
+addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 renderer.domElement.addEventListener('click',()=>{if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
