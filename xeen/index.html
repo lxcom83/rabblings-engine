@@ -91,7 +91,8 @@ async function takeFiles(list){
  // art and the monster list can come from either archive
  const art=[];for(const k of ['XEEN.CC','DARK.CC','SWRD.CC'])if(files[k])try{art.push(XEEN.readCC(files[k],k));}catch(e){}
  for(const s of Object.values(sides)){s.art=[s.cc,...art.filter(a=>a.label!==s.cc.label)];
-  const monFile=s.key==='clouds'?'xeen.mon':'dark.mon';let mb=null;for(const a of s.art){mb=a.get(monFile);if(mb)break;}s.monsters=XEEN.readMonsters(mb);}
+  const list=f=>{for(const a of s.art){const b=a.get(f);if(b)return XEEN.readMonsters(b);}return [];};
+  s.monsters=s.key==='clouds'?list('xeen.mon'):s.key==='dark'?list('dark.mon'):list('xeen.mon').concat(list('dark.mon'));   /* Swords counts on through both lists */}
  const keys=Object.keys(sides);showChecklist(notes);$('enter').disabled=!keys.length;$('status').textContent='';}
 const GAMES=[['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']];
 function showChecklist(notes){
@@ -112,7 +113,8 @@ function buildMenu(){ // every loaded game in one list, grouped
 // drag and drop, including whole folders
 async function walkEntry(e,out){if(e.isFile){await new Promise(r=>e.file(f=>{out.push(f);r();},r));}
  else if(e.isDirectory){const rd=e.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of batch)await walkEntry(c,out);}while(batch.length);}}
-function getArt(name){for(const a of side.art){const b=a.get(name);if(b)return b;}return null;}
+const missingArt=new Set();   // picture files a map asks for that the player's files do not have (shown in tests)
+function getArt(name){for(const a of side.art){const b=a.get(name);if(b)return b;}missingArt.add(side.key+':'+name);return null;}
 function pickSide(k,i=0){side=sides[k];
  let pb=getArt('mm4.pal');pal=XEEN.readPalette(pb||new Uint8Array(768));
  pickArea(i);}
@@ -220,7 +222,9 @@ function buildIndoors(root){
   B.quad(fm,[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1],[0,0,2,0,2,2,0,2]);   // the ground picture covers half a square, as in the game
   if(!open)B.quad(texMat(st+'.sky',0,{crop:[0.3,0.2,0.4,0.6],tile:1},0x222233),[x0,WALL_H,z1],[x1,WALL_H,z1],[x1,WALL_H,z0],[x0,WALL_H,z0]);
   const e=0.002;
-  for(const [t,a,b] of [[q.north,[x0,z1+e],[x1,z1+e]],[q.east,[x1-e,z1],[x1-e,z0]],[q.south,[x1,z0-e],[x0,z0-e]],[q.west,[x0+e,z0],[x0+e,z1]]]){
+  // an edge is a wall if either square says so: some maps only mark it on the solid square next door (seen on Darkside)
+  const nb=(dx,dy,k)=>{const o=cellAt(x+dx,y+dy);return o?o.sq[k]:0;};
+  for(const [t,a,b] of [[q.north||nb(0,1,'south'),[x0,z1+e],[x1,z1+e]],[q.east||nb(1,0,'west'),[x1-e,z1],[x1-e,z0]],[q.south||nb(0,-1,'north'),[x1,z0-e],[x0,z0-e]],[q.west||nb(-1,0,'east'),[x0+e,z0],[x0+e,z1]]]){
    if(!t)continue;const look=WALL_LOOK[t]||[1,0,0];
    // the face is seen from inside this square; draw left-to-right as seen from the square
    const m=texMat('f'+st+look[0]+'.fwl',look[1],{},0x886655);
@@ -242,7 +246,8 @@ function buildOutdoors(root){
  // sky: the game's own sky picture wrapped round the world
  addSky(root,'sky.sky');
  // what each square holds
- const env=(x,y)=>{const c=cellAt(x,y);if(!c)return null;const t=c.maze.wallTypes[c.sq.env];return XEEN.OUTDOOR_WALLS[t]||null;};
+ const envName=n=>n&&!getArt(n+'.wal')?({dpalm:'palm'}[n]||null):n;   // dead palms: the files have no such picture, so ordinary palms stand in
+ const env=(x,y)=>{const c=cellAt(x,y);if(!c)return null;const t=c.maze.wallTypes[c.sq.env];return envName(XEEN.OUTDOOR_WALLS[t]||null);};
  const surf=(x,y)=>{const c=cellAt(x,y);if(!c)return 'space';return XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]||'dirt';};
  // heights on a half-square grid: walkable ground stays flat (as in the game); each mountain square rises to its own peak,
  // and ridges join where mountains touch; open water sits a little lower
@@ -372,7 +377,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{artMode=e.target.value;if(area){const p={...player};buildWorld();Object.assign(player,p);}};
-window.lab={setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>
