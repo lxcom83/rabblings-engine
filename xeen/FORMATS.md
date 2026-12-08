@@ -75,3 +75,7 @@ Tests: 0x2c is the last yes/no answer (0 = yes, 1 = no or "carry on"); a text li
 - Both are in each game's .CUR (and in its save files). `maze.chr` holds 30 characters of 354 bytes: name (16 bytes), then sex (16), race (17: Human, Elf, Dwarf, Gnome, Half-orc), class (19: Knight, Paladin, Archer, Cleric, Sorcerer, Robber, Ninja, Barbarian, Druid, Ranger), seven stats from byte 20 in pairs (Might, Intellect, Personality, Endurance, Speed, Accuracy, Luck), level at 35, hit points at 342, spell points at 344 (both 2 bytes).
 - `maze.pty`: party size at byte 0, then the character numbers; facing at 10, x at 11, y at 12, map at 13; gold at 638 and gems at 642 (4 bytes each). Checked: Clouds starts in Vertigo with 800 gold and 10 gems.
 - Give/take and tests share "kinds": 0x22 gold, 0x23 gems, 0x14 quest flags, 0x15 special items and keys (the Rettig pyramid door tests 0x15 for 0x5E). Other kinds we keep as plain marks until we know them.
+
+## Town services (command 17)
+
+The number is the building, in the same order as the game's town music list (bank.m, smith.m, guild.m, tavern.m, temple.m, grounds.m): 0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training. A sign reading "Training" stands by a 5 on Darkside, which agrees. Higher numbers are special places (Swords signs: 15 Shield Smith, 16 Exotica, 17 Magic Shop).
