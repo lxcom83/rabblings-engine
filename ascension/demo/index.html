@@ -66,7 +66,7 @@ async function start(){
  if(/[?&]embed/.test(location.search)){ // the engine menu sends what to play
   $('loading').textContent='Waiting for the map...';
   addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||started)return;const d=e.data;
-   if(d.type==='kilnworks')get(BASE+'ascension/demo/kilnworks.wad').then(r=>r.arrayBuffer()).then(b=>go(man,new Uint8Array(b),{}));
+   if(d.type==='kilnworks')get(BASE+'ascension/demo/kilnworks.wad').then(r=>r.arrayBuffer()).then(b=>go(man,new Uint8Array(b),{})).catch(err=>{$('loading').textContent='Could not load the demo map: '+err.message;});
    if(d.type==='wad')go(man,new Uint8Array(d.bytes),{doom:true,map:d.map,label:d.label});});
   parent.postMessage({type:'ready'},location.origin);return;}
  const wadBytes=new Uint8Array(await (await get(BASE+'ascension/demo/kilnworks.wad')).arrayBuffer());
@@ -74,7 +74,7 @@ async function start(){
 let started=false;function go(man,b,opt){started=true;try{game(man,b,opt);}catch(e){$('loading').textContent='Could not start this map: '+e.message;}}
 start().catch(e=>{$('loading').textContent='Could not start: '+e.message;});
 
-function game(man,wadBytes,OPT){const DOOM=!!OPT.doom;
+function game(man,wadBytes,OPT){const DOOM=!!OPT.doom;const esc=v=>String(v).replace(/[<>&"']/g,'');
 // ---------- three.js ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));$('view').appendChild(renderer.domElement);
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -111,21 +111,23 @@ const lv=WADMESH.buildLevel(THREE,info,{art,scale:S});scene.add(lv.group);
 const sec=(x,y)=>lv.sectorAt(x,y),H=s=>lv.heights(s);
 // floors that hurt: our lava, or in Doom maps the rooms marked as harmful
 const HURT=sp=>[4,5,7,11,16].includes(sp&31)||(sp>=32&&(sp&0x60)!==0);
-const lavaSec=new Set(map.sectors.map((s,i)=>s.floorTex==='KLAVA'||DOOM&&HURT(s.special)?i:-1).filter(i=>i>=0));
+const lavaSec=new Set(map.sectors.map((s,i)=>s.floorTex==='KLAVA'||DOOM&&(info.sectors&&info.sectors[i]&&'damage' in info.sectors[i]?info.sectors[i].damage>0:map.format==='doom'&&HURT(s.special))?i:-1).filter(i=>i>=0));
 // ---------- doors, lifts, moving floors, waystones (for Doom maps) ----------
-const movers=new Map();
+const movers=new Map(),home=map.sectors.map(x=>({floor:x.floor,ceil:x.ceil}));   // where each room starts, so lifts always come back up
 function neighbours(s){const out=new Set();for(const i of lv.linesOf(s)){const l=map.lines[i];for(const sd of [l.front,l.back])if(sd>=0){const o=map.sides[sd].sector;if(o!==s)out.add(o);}}return [...out];}
 function move(s,what,to,speed,then){movers.set(s+':'+what,{s,what,to,speed,then});}
 const LOWER=new Set([19,23,36,37,38,45,60,70,71,82,83,84,98,102,221,222]);
 function runAction(a){
  if(a.key&&!(P.keys.has(a.key)||[...P.keys].some(k=>String(k).split('-')[0]===String(a.key).split('-')[0])||a.key==='any'&&P.keys.size||a.key==='all'&&P.keys.size>=3)){say('This needs the '+String(a.key).split('-')[0]+' ward-stone.',1.5);return false;}
+ const lockNo=k=>String(k).replace(/^(lock|hexen)-/,'');if(a.key&&[...P.keys].some(k=>lockNo(k)===lockNo(a.key)&&/^(lock|hexen)-/.test(a.key)))a={...a,key:null};
  switch(a.action){
-  case 'door':for(const s of a.sectors){const n=neighbours(s).map(o=>H(o).ceil),open=Math.min(...n)-4,h=H(s);if(!(open>h.floor))continue;
-    move(s,'ceil',open,4,a.repeat&&a.manual?()=>setTimeout(()=>move(s,'ceil',h.floor,4),4000):null);}return true;
+  case 'door':for(const s of a.sectors){const n=neighbours(s).map(o=>H(o).ceil);if(!n.length)continue;const open=Math.min(...n)-4,h=H(s);if(!(open>h.floor))continue;
+    const shut=()=>{if(sec(P.x,P.y)===s)setTimeout(shut,1500);else move(s,'ceil',home[s].floor<h.floor?h.floor:h.floor,4);};
+    move(s,'ceil',open,4,a.repeat&&a.manual?()=>setTimeout(shut,4000):null);}return true;
   case 'doorclose':for(const s of a.sectors)move(s,'ceil',H(s).floor,4);return true;
-  case 'lift':for(const s of a.sectors){const up=H(s).floor,low=Math.min(up,...neighbours(s).map(o=>H(o).floor));move(s,'floor',low,4,()=>setTimeout(()=>move(s,'floor',up,4),3000));}return true;
+  case 'lift':for(const s of a.sectors){if(movers.has(s+':floor'))continue;const up=home[s].floor,low=Math.min(up,...neighbours(s).map(o=>H(o).floor));move(s,'floor',low,4,()=>setTimeout(()=>move(s,'floor',up,4),3000));}return true;
   case 'floor':for(const s of a.sectors){const h=H(s),nb=neighbours(s);
-    if(LOWER.has(a.special)||a.boom&&!(a.special&64))move(s,'floor',Math.min(h.floor,...nb.map(o=>H(o).floor)),2);
+    if(map.format==='doom'?LOWER.has(a.special)||a.boom&&!(a.special&64):[20,21,22,23,24,66,67,68].includes(a.special))move(s,'floor',Math.min(h.floor,...nb.map(o=>H(o).floor)),2);
     else{const up=nb.map(o=>H(o).floor).filter(f=>f>h.floor);move(s,'floor',up.length?Math.min(...up):Math.min(h.ceil,...nb.map(o=>H(o).ceil))-8,2);}}return true;
   case 'stairs':case 'ceiling':return true;
   case 'teleport':{const dest=info.things.find(t=>t.kind==='teleport-target'&&(a.sectors.includes(sec(t.x,t.y))||t.tid&&t.tid===(a.args&&a.args[0])));
@@ -137,11 +139,12 @@ function segHit(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx)
 function tryUse(){const x2=P.x+Math.cos(P.yaw)*72,y2=P.y+Math.sin(P.yaw)*72;let best=null,bd=1e9;
  for(const a of info.actions){if(a.trigger!=='use')continue;const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2],t=segHit(P.x,P.y,x2,y2,p.x,p.y,q.x,q.y);if(t!==null&&t<bd){bd=t;best=a;}}
  if(best&&!(best.repeat===false&&usedLines.has(best.line))){if(runAction(best)&&!best.repeat)usedLines.add(best.line);}}
-function crossLines(ox,oy){ // walk-over triggers
- for(const a of info.actions){if(a.trigger!=='walk'||(!a.repeat&&usedLines.has(a.line)))continue;const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2];
-  if(segHit(ox,oy,P.x,P.y,p.x,p.y,q.x,q.y)!==null){if(runAction(a)&&!a.repeat)usedLines.add(a.line);}}}
+function crossLines(ox,oy){ // walk-over triggers, tested against one fixed step
+ const nx=P.x,ny=P.y;
+ for(const a of info.actions){if(P.x!==nx||P.y!==ny)break;   // a waystone moved us: stop hereif(a.trigger!=='walk'||(!a.repeat&&usedLines.has(a.line)))continue;const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2];
+  if(segHit(ox,oy,nx,ny,p.x,p.y,q.x,q.y)!==null){if(runAction(a)&&!a.repeat)usedLines.add(a.line);}}}
 // which things belong in this game: normal difficulty, one player
-const inPlay=t=>!DOOM||((t.skill.normal||t.skill.easy||t.skill.hard)&&!t.together);
+const inPlay=t=>!DOOM||(t.skill.normal&&!t.together);
 // Doom roles filled by the Kilnworks cast
 const ROLE={swarm:21001,grunt:21002,soldier:21002,thrower:21003,heavy:21004,floater:21005,raiser:21006,boss:21007,'boss-heart':21007,brute:21001,oddity:21002};
 
@@ -216,7 +219,7 @@ for(const t of info.things){const s=sec(t.x,t.y);if(s<0)continue;const z=H(s).fl
  if(t.type===21015){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp};}
  if(it){it.x=t.x;it.y=t.y;it.z=z;it.base=it.sp.position.y;items.push(it);}}
 const exits=DOOM?info.actions.filter(a=>a.action==='exit'||a.action==='secretexit'):[];
-for(const a of exits){const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2],mx=(p.x+q.x)/2,my=(p.y+q.y)/2,nx=-(q.y-p.y),ny=q.x-p.x,L=Math.hypot(nx,ny)||1;
+for(const a of exits){const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2],mx=(p.x+q.x)/2,my=(p.y+q.y)/2,nx=q.y-p.y,ny=-(q.x-p.x),L=Math.hypot(nx,ny)||1;   // the front of a Doom line is on its right
  const x=mx+nx/L*20,y=my+ny/L*20,s=sec(x,y);if(s<0)continue;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T_RIFT_ON,alphaTest:.3,fog:true}));sp.userData.h=80;scene.add(sp);sp.scale.set(80*S,80*S,1);place(sp,x,y,H(s).floor);
  items.push({kind:'rift',exit:true,x,y,z:H(s).floor,sp,base:sp.position.y});}
 if(DOOM)$('cr').style.display='none';
@@ -353,11 +356,11 @@ requestAnimationFrame(frame);
 
 function end(won){running=false;firing=false;try{document.exitPointerLock();}catch(e){}
  $('over').style.display='flex';
- $('over').firstChild.innerHTML=DOOM?(won?`<h1>Through the rift</h1>You cleared ${entry.name}.<br><button id="again">Play again</button>`:`<h1>You fell in ${entry.name}</h1><button id="again">Try again</button>`)
+ $('over').firstChild.innerHTML=DOOM?(won?`<h1>Through the rift</h1>You cleared ${esc(entry.name)}.<br><button id="again">Play again</button>`:`<h1>You fell in ${esc(entry.name)}</h1><button id="again">Try again</button>`)
   :won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.<br><button id="again">Play again</button>`
   :`<h1>You fell in the Kilnworks</h1>Crystals found: ${P.crystals.size} of 5.<br><button id="again">Try again</button>`;
  $('again').onclick=()=>location.reload();}
-if(DOOM)$('over').firstChild.innerHTML=`<h1>${entry.name}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> spells, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
+if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> spells, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
 $('loading').textContent='Ready.';$('go').disabled=false;
 $('go').onclick=()=>{$('over').style.display='none';running=true;try{cv.requestPointerLock();}catch(e){}};
 window.demo={fire:v=>{firing=v;},P,foes,items,shots,step,get running(){return running;},start(){$('go').onclick();},lv,info};

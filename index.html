@@ -31,6 +31,7 @@ input[type=file]{display:none}
 #note{min-height:1.5em;color:var(--rift);margin-top:10px;font-size:14px}
 .small{font-size:13px;color:var(--dim)}
 #play{position:fixed;inset:0;display:none;background:#000}#play iframe{border:0;width:100%;height:100%}
+#back.right{left:auto;right:8px;top:auto;bottom:8px}
 #back{position:fixed;left:8px;top:8px;z-index:5;display:none;font-size:13px;padding:6px 12px;min-height:34px;opacity:.85}
 @media (max-width:560px){.door{grid-template-columns:1fr}.door .ic{display:none}h1{font-size:32px}}
 </style>
@@ -92,9 +93,9 @@ function close(){$('frame').src='about:blank';pending=null;$('play').style.displ
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;
  if(e.data.type==='ready'&&pending)$('frame').contentWindow.postMessage(pending,location.origin);  // also re-sent after "play again" reloads the game
  if(e.data.type==='menu')close();});
-$('back').onclick=close;
+$('back').onclick=()=>{$('back').classList.remove('right');close();};$('playKiln').addEventListener('click',()=>$('back').classList.remove('right'));
 $('playKiln').onclick=()=>open('ascension/demo/index.html?embed=1',{type:'kilnworks'});
-$('playXeen').onclick=()=>{open('xeen/index.html?embed=1',{type:'files',files:[...xeenFiles.values()]});$('back').style.display='none';};
+$('playXeen').onclick=()=>{open('xeen/index.html?embed=1',{type:'files',files:[...xeenFiles.values()]});$('back').classList.add('right');};
 $('files').onchange=e=>{take([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{take([...e.target.files]);e.target.value='';};
 async function walk(en,out){if(en.isFile)await new Promise(r=>en.file(f=>{out.push(f);r();},r));
  else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of b)await walk(c,out);}while(b.length);}}
