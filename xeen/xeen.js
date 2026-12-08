@@ -47,7 +47,8 @@ function readSprite(b){
     const op=b[p++];used++;const cmd=op>>5,n5=op&31;
     if(cmd<2){for(let i=0;i<=op;i++)put(x++,y,b[p++]);used+=op+1;}                       // plain pixels
     else if(cmd===2){const c=b[p++];used++;for(let i=0;i<n5+3;i++)put(x++,y,c);}            // one colour repeated
-    else if(cmd===3){const back=b[p]|b[p+1]<<8,q=p-back;p+=2;used+=2;for(let i=0;i<n5+4;i++)put(x++,y,b[q+i]);} // copy earlier bytes
+    else if(cmd===3){const back=b[p]|b[p+1]<<8;p+=2;const q=p-back;used+=2;   // distance counts back from after the two bytes (checked against the real game)
+    for(let i=0;i<n5+4;i++)put(x++,y,b[q+i]);} // copy earlier bytes
     else if(cmd===4){const c1=b[p++],c2=b[p++];used+=2;for(let i=0;i<n5+2;i++){put(x++,y,c1);put(x++,y,c2);}} // two colours alternating
     else if(cmd===5){x+=n5+1;}                                                              // see-through gap
     else{const n3=op&7,s=(op>>2)&14;let c=b[p++];used++;for(let i=0;i<n3+3;i++){put(x++,y,c&255);c+=STEPS[s+(i&1)];}} // colour ramp

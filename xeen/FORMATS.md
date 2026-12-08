@@ -27,7 +27,7 @@ Our own notes, worked out by reading the player's files and checking the results
 - 2 bytes frame count, then 4 bytes per frame: two piece offsets (the second may repeat the first).
 - A piece: x, width, y, height (2 bytes each), then lines. Each line starts with its length; length 0 means "skip the next N+1 lines".
 - After the length: the start x, then commands. Top 3 bits of the command byte:
-  0-1 plain pixels (count = byte + 1); 2 one colour repeated (low 5 bits + 3); 3 copy earlier bytes (2-byte distance back, low 5 bits + 4);
+  0-1 plain pixels (count = byte + 1); 2 one colour repeated (low 5 bits + 3); 3 copy earlier bytes (2-byte distance back, counted from just after those 2 bytes; low 5 bits + 4);
   4 two colours alternating (low 5 bits + 2 pairs); 5 transparent gap (low 5 bits + 1); 6-7 a colour ramp.
 - Palettes (`mm4.pal`): 256 x 3 bytes, 0-63.
 
