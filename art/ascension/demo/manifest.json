@@ -1,0 +1,194 @@
+{
+ "gnawling": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png"
+  ],
+  "attack": [
+   "attack_00.png",
+   "attack_01.png",
+   "attack_02.png"
+  ]
+ },
+ "kilnborn": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png"
+  ],
+  "attack": [
+   "attack_00.png",
+   "attack_01.png",
+   "attack_02.png",
+   "attack_03.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png",
+   "death_02.png",
+   "death_03.png",
+   "death_04.png",
+   "death_05.png"
+  ]
+ },
+ "cinderling": {
+  "angles": [
+   "angles_00.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png",
+   "walk_04.png",
+   "walk_05.png"
+  ],
+  "attack": [
+   "attack_00.png",
+   "attack_01.png",
+   "attack_02.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png"
+  ]
+ },
+ "warden": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png"
+  ],
+  "attack": [
+   "attack_00.png",
+   "attack_01.png",
+   "attack_02.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png",
+   "death_02.png"
+  ]
+ },
+ "weaveleech": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png"
+  ],
+  "attack": [
+   "attack_00.png",
+   "attack_01.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png",
+   "death_02.png",
+   "death_03.png",
+   "death_04.png"
+  ]
+ },
+ "tallyman": {
+  "angles": [
+   "angles_00.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png",
+   "walk_04.png",
+   "walk_05.png",
+   "walk_06.png",
+   "walk_07.png",
+   "walk_08.png"
+  ],
+  "attack": [
+   "attack_00.png",
+   "attack_01.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png"
+  ],
+  "ring": [
+   "ring_00.png"
+  ]
+ },
+ "kilnking": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ],
+  "walk": [
+   "walk_00.png"
+  ],
+  "attack": [
+   "attack_00.png",
+   "attack_01.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png",
+   "death_02.png",
+   "death_03.png"
+  ],
+  "fireball": [
+   "fireball_00.png"
+  ]
+ },
+ "crystals": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ]
+ },
+ "textures": {
+  "items": [
+   "items_00.png",
+   "items_01.png",
+   "items_02.png",
+   "items_03.png",
+   "items_04.png",
+   "items_05.png",
+   "items_06.png"
+  ]
+ }
+}

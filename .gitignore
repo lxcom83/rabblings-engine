@@ -9,3 +9,5 @@ node_modules/
 *.lod
 *.LOD
 .claude/
+
+!ascension/demo/*.wad

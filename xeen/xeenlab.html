@@ -62,9 +62,11 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 addEventListener('resize',resize);resize();
 
 // ---------- the player's files ----------
-const files={};let sides={},side=null,area=null,world=null,pal=null;
+let loaded='';const files={};let sides={},side=null,area=null,world=null,pal=null;
 async function takeFiles(list){
- for(const f of list){const nm=(f.name||'').toUpperCase();if(/^(XEEN|DARK)\.(CC|CUR)$/.test(nm))files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
+ $('status').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
+ const seen=[];
+ for(const f of list){const nm=(f.name||'').toUpperCase();if(/^(XEEN|DARK)\.(CC|CUR)$/.test(nm)){$('status').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
  sides={};const notes=[];
  for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR']]){
   if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
@@ -75,10 +77,11 @@ async function takeFiles(list){
  for(const s of Object.values(sides)){s.art=[s.cc,...art.filter(a=>a.label!==s.cc.label)];
   const monFile=s.key==='dark'?'dark.mon':'xeen.mon';let mb=null;for(const a of s.art){mb=a.get(monFile);if(mb)break;}s.monsters=XEEN.readMonsters(mb);}
  const keys=Object.keys(sides);
- if(!keys.length){$('status').textContent=notes[0]||'No World of Xeen files found. You need XEEN.CC and XEEN.CUR.';return;}
+ if(!keys.length){$('status').textContent=notes[0]||('No World of Xeen files found'+(list.length?' in the '+list.length+' file(s) you picked':'')+'. You need XEEN.CC and XEEN.CUR (and DARK.CC, DARK.CUR for Darkside).');return;}
  $('intro').style.display='none';
  $('side').innerHTML=keys.map(k=>`<option value="${k}">${sides[k].label}</option>`).join('');
- pickSide(keys[0]);if(notes.length)$('status').textContent=notes.join(' ');}
+ pickSide(keys[0]);const found=Object.values(sides).map(x=>x.label+': '+x.mazes.size+' maps').join(', ');
+ loaded='Loaded '+Object.keys(files).sort().join(', ')+'. '+found+'.'+(notes.length?' '+notes.join(' '):'');$('status').textContent=loaded+' Showing '+(area.outdoors?'the outdoors.':'map '+area.id+'.');}
 function getArt(name){for(const a of side.art){const b=a.get(name);if(b)return b;}return null;}
 function pickSide(k){side=sides[k];$('side').value=k;
  let pb=getArt('mm4.pal');pal=XEEN.readPalette(pb||new Uint8Array(768));
@@ -165,7 +168,7 @@ function buildWorld(){
  if(area.outdoors)buildOutdoors(root);else buildIndoors(root);
  addThings(root);
  scene.add(root);drawMiniBase();placePlayer();
- $('status').textContent=side.label+': '+(area.outdoors?'outdoors':'map '+area.id)+' built.';}
+ $('status').textContent=(loaded?loaded+' ':'')+'Showing '+side.label+', '+(area.outdoors?'outdoors':'map '+area.id)+'.';}
 
 function buildIndoors(root){
  const B=Batch(),W=area.w,H=area.h;

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Rabblings Ascension: Kilnworks demo</title>
+<meta name="claude:search" content="A first-person fantasy shooter demo in the Rabblings world. Fight clay and fire creatures through a kiln-themed dungeon with spells on number keys, collect five elemental crystals and reach the rift portal past the Kiln-King. Bright hand-painted pixel art sprites, in the style of Hexen or Heretic.">
+<style>
+html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system-ui,sans-serif;overflow:hidden;user-select:none}
+#view{position:absolute;inset:0}
+#hud{position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;align-items:center;justify-content:center;padding:8px;background:linear-gradient(transparent,rgba(18,12,8,.9));z-index:2;flex-wrap:wrap}
+.bar{width:150px;height:14px;border:1px solid #6b4a2a;border-radius:7px;background:#2a1a10;overflow:hidden}.bar i{display:block;height:100%}
+#hp i{background:#d8462a}#mp i{background:#3f8fe0}
+.slot{padding:3px 9px;border:1px solid #6b4a2a;border-radius:6px;background:#2a1a10}.slot.on{border-color:#ffc35a;color:#ffc35a}
+#cr{display:flex;gap:4px}#cr img{width:22px;height:22px;opacity:.25}#cr img.got{opacity:1}
+#msg{position:absolute;top:14px;left:0;right:0;text-align:center;z-index:2;text-shadow:0 2px 4px #000;font-size:17px}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffc35a;z-index:2;box-shadow:0 0 6px #ff9a2a}
+#glyph{position:absolute;left:50%;bottom:50px;width:220px;height:150px;margin-left:-110px;z-index:1;pointer-events:none}
+#flash{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .2s}
+#over{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(18,12,8,.78)}
+#over div{max-width:520px;text-align:center;line-height:1.55;padding:24px;background:#2a1a10;border:1px solid #6b4a2a;border-radius:12px}
+#over h1{margin:0 0 8px;font-size:30px;color:#ffc35a}
+#over button{margin-top:14px;font:inherit;font-size:17px;padding:10px 22px;border-radius:8px;border:0;background:#ff9a2a;color:#2a1a10;cursor:pointer}
+#map{position:absolute;right:10px;top:10px;z-index:2;display:none;background:rgba(18,12,8,.75);border:1px solid #6b4a2a}
+#touch{position:absolute;inset:auto 0 70px 0;z-index:2;display:none;justify-content:space-between;padding:0 14px;pointer-events:none}
+#touch div{display:flex;gap:8px;pointer-events:auto}#touch button{width:62px;height:62px;border-radius:12px;border:1px solid #6b4a2a;background:rgba(42,26,16,.8);color:#f4e6d0;font-size:20px}
+@media (pointer:coarse){#touch{display:flex}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<canvas id="glyph" width="220" height="150"></canvas>
+<div id="flash"></div>
+<div id="cross"></div>
+<div id="msg"></div>
+<canvas id="map" width="300" height="240"></canvas>
+<div id="hud">
+ <span>Health</span><div class="bar" id="hp"><i></i></div>
+ <span>Mana</span><div class="bar" id="mp"><i></i></div>
+ <span class="slot on" data-s="0">1 Ember</span><span class="slot" data-s="1">2 Shards</span><span class="slot" data-s="2">3 Rift blast</span>
+ <div id="cr"></div>
+</div>
+<div id="touch"><div><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></div><div><button data-k="Next">⟳</button><button data-k="Fire">✦</button></div></div>
+<div id="over"><div><h1>Kilnworks</h1>
+ The Kiln-King has sealed the rift. Find the <b>five elemental crystals</b> in his works, then reach the rift portal in his yard.<br><br>
+ <b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> pick a spell, <b>M</b> map.<br>
+ Mana does not come back on its own: find glyph scrolls, the shrine, or wait for a vortex surge.<br>
+ <span id="loading">Loading...</span><br><button id="go" disabled>Play</button>
+ <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Player hands, pickups, sounds and some animations are stand-ins until their art is ready.</p></div></div>
+<script>
+const BASE='../../';   // where the engine and art live, relative to this page
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src));document.head.appendChild(s);});
+const ART=BASE+'art/ascension/demo/';
+const S=1/32;              // map units to world units
+const EYE=41,RAD=16,STEP=24,TALL=56;
+
+async function start(){
+ await load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+ await load(BASE+'import/doom/wad.js');await load(BASE+'import/doom/wadmesh.js');
+ const man=await (await fetch(ART+'manifest.json')).json();
+ const wadBytes=new Uint8Array(await (await fetch(BASE+'ascension/demo/kilnworks.wad')).arrayBuffer());
+ game(man,wadBytes);}
+start().catch(e=>{$('loading').textContent='Could not start: '+e.message;});
+
+function game(man,wadBytes){
+// ---------- three.js ----------
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));$('view').appendChild(renderer.domElement);
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(72,1,0.05,400);scene.add(camera);
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
+// sky: a warm kiln-smoke gradient (stand-in until the sky art arrives)
+{const c=document.createElement('canvas');c.width=4;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
+ gr.addColorStop(0,'#2b1a4a');gr.addColorStop(.55,'#c4562a');gr.addColorStop(1,'#ffb35a');g.fillStyle=gr;g.fillRect(0,0,4,256);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;scene.background=t;}
+scene.fog=new THREE.Fog(0x3a2216,12,70);
+
+// ---------- textures ----------
+const loader=new THREE.TextureLoader(),texCache=new Map();
+function tex(path,mirror){const k=path+(mirror?'|m':'');if(texCache.has(k))return texCache.get(k);
+ let t;if(mirror){t=tex(path,false).clone();t.needsUpdate=true;t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;}
+ else{t=loader.load(path);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;t.anisotropy=4;}
+ texCache.set(k,t);return t;}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
+const frames=(who,set)=>(man[who]&&man[who][set]||[]).map(f=>ART+who+'/'+f);
+
+// ---------- the level ----------
+const WALLS={KCRACK:0,KBRICK:1,KOVEN:2,KDIRT:3,KCARVE:4,KLAVA:5};
+const matCache=new Map();
+const art={material(key){if(matCache.has(key))return matCache.get(key);const name=key.startsWith('F:')?key.slice(2):key,i=WALLS[name];
+ let m;if(i===undefined)m=new THREE.MeshBasicMaterial({color:0x6b4a2a,vertexColors:true});
+ else{const t=tex(ART+'textures/items_0'+i+'.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;m=new THREE.MeshBasicMaterial({map:t,vertexColors:true});}
+ m.userData.size=name==='KLAVA'?[128,128]:[128,128];matCache.set(key,m);return m;}};
+const wad=WAD.readWad(wadBytes,'kilnworks.wad'),map=WAD.loadMap(wad.maps[0]),info=WAD.describe(map);
+const lv=WADMESH.buildLevel(THREE,info,{art,scale:S});scene.add(lv.group);
+const sec=(x,y)=>lv.sectorAt(x,y),H=s=>lv.heights(s);
+const lavaSec=new Set(map.sectors.map((s,i)=>s.floorTex==='KLAVA'?i:-1).filter(i=>i>=0));
+
+// ---------- moving and standing ----------
+function floorAt(x,y,r,z){ // highest floor under a body, or null if it does not fit there
+ let best=-1e9;for(const [ox,oy] of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,r*.7],[r*.7,-r*.7],[-r*.7,-r*.7]]){
+  const s=sec(x+ox,y+oy);if(s<0)return null;const h=H(s);if(h.floor-z>STEP)return null;if(h.ceil-Math.max(h.floor,z)<TALL*.8)return null;best=Math.max(best,h.floor);}
+ return best;}
+function slide(b,dx,dy){ // move a body {x,y,z,r}, sliding along walls
+ for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){const f=floorAt(b.x+mx,b.y+my,b.r,b.z);if(f!==null){b.x+=mx;b.y+=my;return true;}}return false;}
+function clearPath(ax,ay,az,bx,by,bz){const n=Math.ceil(Math.hypot(bx-ax,by-ay)/24);
+ for(let i=1;i<n;i++){const t=i/n,x=ax+(bx-ax)*t,y=ay+(by-ay)*t,z=az+(bz-az)*t,s=sec(x,y);if(s<0)return false;const h=H(s);if(z<h.floor||z>h.ceil)return false;}return true;}
+
+// ---------- the player ----------
+const P={x:info.start.x,y:info.start.y,z:0,r:RAD,vz:0,yaw:(info.start.angle||0)*Math.PI/180,pitch:0,hp:100,mp:100,spell:0,cool:0,crystals:new Set(),alive:true,won:false,hurt:0,cast:0};
+P.z=H(sec(P.x,P.y)).floor;
+const SPELLS=[{name:'Ember',cost:3,cool:.28,dmg:14,speed:900,col:'#ff9a2a',n:1,spread:0,r:10},
+ {name:'Shards',cost:8,cool:.6,dmg:11,speed:800,col:'#9fe0ff',n:5,spread:.12,r:8},
+ {name:'Rift blast',cost:25,cool:1.2,dmg:70,speed:550,col:'#b070ff',n:1,spread:0,r:22,blast:110}];
+
+// ---------- sprites in the world ----------
+function card(path,hUnits){const m=new THREE.SpriteMaterial({map:tex(path),alphaTest:.4,fog:true});const sp=new THREE.Sprite(m);sp.userData.h=hUnits;scene.add(sp);return sp;}
+function setCard(sp,path,mirror){const t=tex(path,mirror);if(sp.material.map!==t){sp.material.map=t;sp.material.needsUpdate=true;}
+ const img=tex(path).image;const hh=sp.userData.h*S,ww=img&&img.height?hh*img.width/img.height:hh;sp.scale.set(ww,hh,1);}
+function place(sp,x,y,z){sp.position.set(x*S,(z+sp.userData.h/2)*S,-y*S);}
+
+// ---------- enemies ----------
+const KINDS={
+ 21001:{who:'gnawling',hp:20,speed:150,h:30,r:12,melee:3,rate:.8,reach:44},
+ 21002:{who:'kilnborn',hp:60,speed:95,h:66,r:16,melee:6,rate:1.1,reach:52},
+ 21003:{who:'cinderling',hp:40,speed:70,h:56,r:16,shoot:{dmg:7,speed:420,col:'#ff7a1a',every:2.2},float:18},
+ 21004:{who:'warden',hp:240,speed:62,h:118,r:28,melee:15,rate:1.7,reach:76},
+ 21005:{who:'weaveleech',hp:50,speed:115,h:46,r:14,melee:4,rate:.7,reach:40,float:26},
+ 21006:{who:'tallyman',hp:130,speed:0,h:76,r:16,shoot:{dmg:9,speed:500,col:'#a46bff',every:1.8},blink:6},
+ 21007:{who:'kilnking',hp:900,speed:52,h:170,r:40,melee:20,rate:2,reach:96,shoot:{dmg:12,speed:450,img:'fireball',every:2.6,n:3},boss:1},
+};
+const foes=[];
+for(const t of info.things){const k=KINDS[t.type];if(!k)continue;
+ const s=sec(t.x,t.y);if(s<0)continue;
+ const f={k,x:t.x,y:t.y,z:H(s).floor,r:k.r,hp:k.hp,state:'idle',t:0,anim:0,face:(t.angle||90)*Math.PI/180,cool:1+Math.random(),seen:false,dead:false,
+  sp:card(frames(k.who,'angles')[0]||frames(k.who,'walk')[0],k.h)};
+ foes.push(f);}
+const angleFrame=(f,list)=>{ // pick front / three-quarter / side / back by where the player stands
+ const toP=Math.atan2(P.y-f.y,P.x-f.x);let d=((toP-f.face)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;const a=Math.abs(d);
+ if(list.length>=5){const i=a<Math.PI/8?0:a<3*Math.PI/8?1:a<5*Math.PI/8?2:a<7*Math.PI/8?3:4;return [list[i],d<0];}
+ if(list.length===3){const i=a<Math.PI/3?0:a<2*Math.PI/3?1:2;return [list[i],d<0];}
+ return [list[0],false];};
+
+// ---------- pickups and fixtures ----------
+const glyphTex=(col,ring)=>canvasTex(64,64,(g,w,h)=>{g.translate(32,32);g.strokeStyle=col;g.lineWidth=3;g.shadowColor=col;g.shadowBlur=8;
+ for(const r of [26,18]){g.beginPath();g.arc(0,0,r,0,7);g.stroke();}for(let i=0;i<6;i++){const a=i*Math.PI/3;g.beginPath();g.arc(Math.cos(a)*18,Math.sin(a)*18,4,0,7);g.stroke();}
+ if(ring){g.fillStyle=col;g.beginPath();g.arc(0,0,8,0,7);g.fill();}});
+const T_MANA=glyphTex('#5aaaff'),T_HEAL=glyphTex('#6fe06a',1),T_SHRINE=glyphTex('#ffc35a',1);
+const T_RIFT_OFF=canvasTex(128,128,(g)=>{g.translate(64,64);g.strokeStyle='#6a5a7a';g.lineWidth=8;g.beginPath();g.arc(0,0,52,0,7);g.stroke();});
+const T_RIFT_ON=canvasTex(128,128,(g)=>{g.translate(64,64);for(let i=0;i<5;i++){g.strokeStyle=['#5a2aa8','#8a4aff','#c49aff','#8a4aff','#3a1a78'][i];g.lineWidth=10-i;g.beginPath();g.arc(0,0,56-i*9,0,7);g.stroke();}});
+const items=[];let crystalNo=0;
+for(const t of info.things){const s=sec(t.x,t.y);if(s<0)continue;const z=H(s).floor;let it=null;
+ const mk=(map,h,extra)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,alphaTest:.3,fog:true}));sp.userData.h=h;scene.add(sp);
+  const im=map.image;sp.scale.set(h*S*(im&&im.width?im.width/im.height:1),h*S,1);place(sp,t.x,t.y,z+(extra||0));return sp;};
+ if(t.type===21010){const i=crystalNo++%5,p=frames('crystals','angles')[i];it={kind:'crystal',id:i,sp:card(p,26)};place(it.sp,t.x,t.y,z+10);}
+ if(t.type===21011)it={kind:'mana',sp:mk(T_MANA,26,10)};
+ if(t.type===21012)it={kind:'heal',sp:mk(T_HEAL,24,10)};
+ if(t.type===21013)it={kind:'shrine',sp:mk(T_SHRINE,48,4),used:false};
+ if(t.type===21014)it={kind:'rift',sp:mk(T_RIFT_OFF,110,0)};
+ if(t.type===21015){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp};
+  const light=new THREE.PointLight(0xff8a3a,0,0);}
+ if(it){it.x=t.x;it.y=t.y;it.z=z;it.base=it.sp.position.y;items.push(it);}}
+$('cr').innerHTML=frames('crystals','angles').map((p,i)=>`<img src="${p}" alt="crystal ${i+1}" data-i="${i}">`).join('');
+
+// ---------- shots ----------
+const shots=[],puffs=[];
+const dotTex=new Map();function dot(col){if(!dotTex.has(col))dotTex.set(col,canvasTex(32,32,(g)=>{const gr=g.createRadialGradient(16,16,1,16,16,15);gr.addColorStop(0,'#fff');gr.addColorStop(.35,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);}));return dotTex.get(col);}
+function shoot(from,x,y,z,yaw,pitch,o){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:o.img?tex(o.img):dot(o.col),fog:false,depthWrite:false,transparent:true,blending:o.img?THREE.NormalBlending:THREE.AdditiveBlending}));
+ const sz=(o.r||10)*2.6*S;sp.scale.set(sz,sz,1);scene.add(sp);
+ shots.push({from,x,y,z,vx:Math.cos(yaw)*Math.cos(pitch)*o.speed,vy:Math.sin(yaw)*Math.cos(pitch)*o.speed,vz:Math.sin(pitch)*o.speed,dmg:o.dmg,blast:o.blast,col:o.col||'#ff7a1a',sp,life:3});}
+function puff(x,y,z,col,n=6){for(let i=0;i<n;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dot(col),fog:false,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));
+ sp.scale.set(.5,.5,1);scene.add(sp);puffs.push({sp,x,y,z,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,vz:Math.random()*160,life:.5});}}
+
+// ---------- damage ----------
+function hurtFoe(f,d){if(f.dead)return;f.hp-=d;f.seen=true;puff(f.x,f.y,f.z+f.k.h*.5,'#ffcf7a',4);
+ if(f.hp<=0){f.dead=true;f.state='dead';f.t=0;if(f.k.boss)say('The Kiln-King crumbles!',4);}else if(Math.random()<.35){f.state='hurt';f.t=0;}}
+function hurtPlayer(d){if(!P.alive||P.won)return;P.hp-=d;P.hurt=.35;flash('rgba(200,40,20,.35)');if(P.hp<=0){P.hp=0;P.alive=false;end(false);}}
+function flash(c){$('flash').style.background=c;$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,90);}
+let msgT=0;function say(t,s=2.5){$('msg').textContent=t;msgT=s;}
+
+// ---------- input ----------
+const keys={};let firing=false;
+addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[123]$/.test(e.code))pick(+e.code.slice(5)-1);if(e.code==='KeyM')$('map').style.display=$('map').style.display==='block'?'none':'block';});
+addEventListener('keyup',e=>keys[e.code]=false);
+function pick(i){P.spell=i;for(const s of document.querySelectorAll('.slot'))s.classList.toggle('on',+s.dataset.s===i);say(SPELLS[i].name+' ('+SPELLS[i].cost+' mana)',1.2);}
+for(const s of document.querySelectorAll('.slot'))s.onclick=()=>pick(+s.dataset.s);
+const cv=renderer.domElement;
+cv.addEventListener('mousedown',()=>{if(document.pointerLockElement!==cv){try{cv.requestPointerLock();}catch(e){}}firing=true;});
+addEventListener('mouseup',()=>firing=false);
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0024));});
+addEventListener('wheel',e=>pick((P.spell+(e.deltaY>0?1:2))%3));
+let drag=null;cv.addEventListener('touchstart',e=>{const t=e.touches[0];drag=[t.clientX,t.clientY];},{passive:true});
+cv.addEventListener('touchmove',e=>{if(!drag)return;const t=e.touches[0];P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY];},{passive:true});
+for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
+ b.addEventListener('touchstart',e=>{e.preventDefault();if(k==='Fire')firing=true;else if(k==='Next')pick((P.spell+1)%3);else keys[k]=true;});
+ b.addEventListener('touchend',()=>{if(k==='Fire')firing=false;else keys[k]=false;});}
+
+// ---------- casting circle (stand-in for the player's hands) ----------
+const gc=$('glyph').getContext('2d');
+function drawGlyph(t){gc.clearRect(0,0,220,150);const col=SPELLS[P.spell].col,glow=.35+P.cast*1.6;
+ gc.save();gc.translate(110,128);gc.scale(1,.42);gc.rotate(t*.6);gc.strokeStyle=col;gc.globalAlpha=Math.min(1,glow);gc.shadowColor=col;gc.shadowBlur=14;gc.lineWidth=4;
+ for(const r of [92,66]){gc.beginPath();gc.arc(0,0,r,0,7);gc.stroke();}
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;gc.beginPath();gc.arc(Math.cos(a)*79,Math.sin(a)*79,7,0,7);gc.stroke();}
+ gc.restore();}
+
+// ---------- automap ----------
+const mg=$('map').getContext('2d');const xs=map.vertices.map(v=>v.x),ys=map.vertices.map(v=>v.y);
+const mx0=Math.min(...xs),my0=Math.min(...ys),msc=Math.min(280/(Math.max(...xs)-mx0),220/(Math.max(...ys)-my0));
+function drawMap(){mg.clearRect(0,0,300,240);mg.lineWidth=1;
+ for(const l of map.lines){const a=map.vertices[l.v1],b=map.vertices[l.v2];mg.strokeStyle=l.back>=0?'#6b4a2a':'#ffc35a';mg.beginPath();
+  mg.moveTo(10+(a.x-mx0)*msc,230-(a.y-my0)*msc);mg.lineTo(10+(b.x-mx0)*msc,230-(b.y-my0)*msc);mg.stroke();}
+ for(const it of items)if(it.kind==='crystal'&&!it.taken||it.kind==='rift'){mg.fillStyle=it.kind==='rift'?'#b070ff':'#7fe0ff';mg.fillRect(10+(it.x-mx0)*msc-2,230-(it.y-my0)*msc-2,4,4);}
+ mg.fillStyle='#ff5a3a';mg.beginPath();mg.arc(10+(P.x-mx0)*msc,230-(P.y-my0)*msc,3,0,7);mg.fill();}
+
+// ---------- game loop ----------
+let running=false,last=0,surge=60+Math.random()*60,clock=0;
+function step(dt){clock+=dt;
+ // player
+ if(P.alive&&!P.won){
+  const sp=(keys.ShiftLeft?380:260)*dt;if(keys.ArrowLeft)P.yaw+=2.4*dt;if(keys.ArrowRight)P.yaw-=2.4*dt;
+  let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
+  if(f||s){const fx=Math.cos(P.yaw),fy=Math.sin(P.yaw),l=Math.hypot(f,s);slide(P,(fx*f+fy*s)/l*sp,(fy*f-fx*s)/l*sp);}
+  const fl=floorAt(P.x,P.y,P.r,P.z+STEP);if(fl!==null){if(P.z>fl+1){P.vz-=900*dt;P.z=Math.max(fl,P.z+P.vz*dt);}else{P.z+=(fl-P.z)*Math.min(1,dt*14);P.vz=0;}}
+  const here=sec(P.x,P.y);if(lavaSec.has(here)&&P.z<=H(here).floor+2){P.lavaT=(P.lavaT||0)+dt;if(P.lavaT>.5){P.lavaT=0;hurtPlayer(5);say('The lava burns!',1);}}
+  P.cool-=dt;P.cast=Math.max(0,P.cast-dt*2);
+  if(firing&&P.cool<=0){const sp=SPELLS[P.spell];
+   if(P.mp>=sp.cost){P.mp-=sp.cost;P.cool=sp.cool;P.cast=.5;
+    for(let i=0;i<sp.n;i++)shoot('player',P.x,P.y,P.z+EYE-6,P.yaw+(i-(sp.n-1)/2)*sp.spread,P.pitch,sp);}
+   else{P.cool=.4;say('Not enough mana.',1);}}
+  // vortex surges: the only time mana comes back on its own
+  surge-=dt;if(surge<=0){surge=80+Math.random()*70;P.mp=Math.min(100,P.mp+40);flash('rgba(140,90,255,.35)');say('A vortex surge! Mana flows back.',3);}
+ }
+ // enemies
+ for(const f of foes){f.t+=dt;f.anim+=dt;const k=f.k;
+  if(f.dead){const d=frames(k.who,'death');if(d.length){setCard(f.sp,d[Math.min(d.length-1,Math.floor(f.t*8))]);}else{f.sp.material.opacity=Math.max(0,1-f.t*2);f.sp.material.transparent=true;}place(f.sp,f.x,f.y,f.z);continue;}
+  const dx=P.x-f.x,dy=P.y-f.y,dist=Math.hypot(dx,dy),fz=f.z+(k.float||0),see=dist<1400&&clearPath(f.x,f.y,fz+k.h*.6,P.x,P.y,P.z+EYE);
+  if(see&&dist<700)f.seen=true;
+  if(f.seen&&P.alive){f.face=Math.atan2(dy,dx);f.cool-=dt;
+   if(k.blink&&f.t>k.blink){f.t=0;for(let i=0;i<12;i++){const a=Math.random()*6.28,r=220+Math.random()*200,nx=P.x+Math.cos(a)*r,ny=P.y+Math.sin(a)*r,s=sec(nx,ny);
+     if(s>=0&&floorAt(nx,ny,f.r,H(s).floor)!==null&&clearPath(nx,ny,H(s).floor+50,P.x,P.y,P.z+EYE)){puff(f.x,f.y,f.z+40,'#a46bff',10);f.x=nx;f.y=ny;f.z=H(s).floor;puff(f.x,f.y,f.z+40,'#a46bff',10);say('The Tallyman steps through the weave.',1.5);break;}}}
+   if(f.state==='hurt'&&f.t<.25){}
+   else if(k.melee&&dist<k.reach+P.r){f.state='attack';if(f.cool<=0){f.cool=k.rate;f.anim=0;hurtPlayer(k.melee);}}
+   else if(k.shoot&&see&&f.cool<=0&&dist<1100){f.state='attack';f.anim=0;const o=k.shoot;f.cool=o.every*(.8+Math.random()*.4);
+    const yaw=Math.atan2(dy,dx),pitch=Math.atan2(P.z+EYE-(fz+k.h*.6),dist);const n=o.n||1;
+    for(let i=0;i<n;i++)shoot(f,f.x,f.y,fz+k.h*.6,yaw+(i-(n-1)/2)*.15,pitch,{dmg:o.dmg,speed:o.speed,col:o.col,img:o.img?frames(k.who,o.img)[0]:null,r:o.img?22:10});}
+   else if(k.speed&&dist>(k.reach||260)*.8){f.state='walk';const sp=k.speed*dt;if(slide(f,dx/dist*sp,dy/dist*sp)){const fl=floorAt(f.x,f.y,f.r,f.z+STEP);if(fl!==null)f.z=fl;}}
+   else if(f.state!=='attack'||f.anim>.5)f.state='idle';}
+  // picture
+  const walk=frames(k.who,'walk'),att=frames(k.who,'attack'),ang=frames(k.who,'angles');
+  const toRight=((Math.atan2(P.y-f.y,P.x-f.x)-f.face)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)<Math.PI;
+  let path,mir=false;
+  if(f.state==='attack'&&att.length){path=att[Math.min(att.length-1,Math.floor(f.anim*8))];}
+  else if((f.state==='walk'||k.float||k.blink)&&walk.length){path=walk[Math.floor(f.anim*(k.float?6:7))%walk.length];}
+  else{[path,mir]=angleFrame(f,ang.length?ang:walk);}
+  if(f.state==='hurt'&&f.t<.2)f.sp.material.color.setRGB(1,.55,.45);else f.sp.material.color.setRGB(1,1,1);
+  setCard(f.sp,path,mir);place(f.sp,f.x,f.y,fz+(k.float?Math.sin(clock*2+f.x)*5:0));}
+ // shots
+ for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.sp.position.set(s.x*S,s.z*S,-s.y*S);
+  let hit=false;const se=sec(s.x,s.y);if(se<0||s.z<H(se).floor||s.z>H(se).ceil||s.life<=0)hit=true;
+  if(!hit&&s.from==='player'){for(const f of foes){if(f.dead)continue;const fz=f.z+(f.k.float||0);
+    if(Math.hypot(f.x-s.x,f.y-s.y)<f.r+12&&s.z>fz-6&&s.z<fz+f.k.h+6){hurtFoe(f,s.dmg);hit=true;break;}}}
+  else if(!hit&&Math.hypot(P.x-s.x,P.y-s.y)<P.r+10&&s.z>P.z&&s.z<P.z+TALL+8){hurtPlayer(s.dmg);hit=true;}
+  if(hit){if(s.blast){for(const f of foes)if(!f.dead&&Math.hypot(f.x-s.x,f.y-s.y)<s.blast)hurtFoe(f,s.dmg*.6);puff(s.x,s.y,s.z,s.col,18);}else puff(s.x,s.y,s.z,s.col,6);
+   scene.remove(s.sp);shots.splice(i,1);}}
+ for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=300*dt;p.sp.position.set(p.x*S,p.z*S,-p.y*S);p.sp.material.opacity=p.life*2;
+  if(p.life<=0){scene.remove(p.sp);puffs.splice(i,1);}}
+ // pickups
+ const allCrystals=P.crystals.size>=5;
+ for(const it of items){if(it.taken)continue;if(it.sp.userData.h&&!it.fit){const im=it.sp.material.map.image;if(im&&im.width){const hh=it.sp.userData.h*S;it.sp.scale.set(hh*im.width/im.height,hh,1);place(it.sp,it.x,it.y,it.z+(it.kind==='crystal'?10:0));it.base=it.sp.position.y;it.fit=true;}}
+  it.sp.position.y=it.base+(it.kind==='deco'?0:Math.sin(clock*2.5+it.x)*.12);
+  if(it.kind==='rift'){it.sp.material.map=allCrystals?T_RIFT_ON:T_RIFT_OFF;it.sp.material.rotation=allCrystals?clock*.8:0;}
+  const d=Math.hypot(P.x-it.x,P.y-it.y);if(d>(it.kind==='rift'?56:34)||!P.alive)continue;
+  if(it.kind==='crystal'){it.taken=true;scene.remove(it.sp);P.crystals.add(it.id);flash('rgba(120,220,255,.3)');
+   say(P.crystals.size<5?'Crystal '+P.crystals.size+' of 5.':'All five crystals! The rift portal wakes.',3);
+   for(const im of document.querySelectorAll('#cr img'))im.classList.toggle('got',P.crystals.has(+im.dataset.i));}
+  else if(it.kind==='mana'&&P.mp<100){it.taken=true;scene.remove(it.sp);P.mp=Math.min(100,P.mp+35);say('A glyph scroll: +35 mana.');}
+  else if(it.kind==='heal'&&P.hp<100){it.taken=true;scene.remove(it.sp);P.hp=Math.min(100,P.hp+30);say('Mended: +30 health.');}
+  else if(it.kind==='shrine'&&!it.used){it.used=true;it.sp.material.color.setRGB(.4,.4,.4);P.mp=100;say('The shrine fills your mana.',3);}
+  else if(it.kind==='rift'){if(allCrystals){P.won=true;end(true);}else if(msgT<=0)say('The rift is sealed. '+(5-P.crystals.size)+' crystals to go.',2);}}
+ if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent='';}
+ $('hp').firstChild.style.width=P.hp+'%';$('mp').firstChild.style.width=P.mp+'%';}
+
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;if(running)step(dt);
+ const bob=running&&(keys.KeyW||keys.KeyS)?Math.sin(clock*9)*1.2:0;
+ camera.position.set(P.x*S,(P.z+EYE+bob)*S,-P.y*S);camera.rotation.set(P.pitch,P.yaw-Math.PI/2,0,'YXZ');
+ renderer.render(scene,camera);drawGlyph(t/1000);if($('map').style.display==='block')drawMap();}
+requestAnimationFrame(frame);
+
+function end(won){running=false;firing=false;try{document.exitPointerLock();}catch(e){}
+ $('over').style.display='flex';
+ $('over').firstChild.innerHTML=won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.<br><button id="again">Play again</button>`
+  :`<h1>You fell in the Kilnworks</h1>Crystals found: ${P.crystals.size} of 5.<br><button id="again">Try again</button>`;
+ $('again').onclick=()=>location.reload();}
+$('loading').textContent='Ready.';$('go').disabled=false;
+$('go').onclick=()=>{$('over').style.display='none';running=true;try{cv.requestPointerLock();}catch(e){}};
+window.demo={fire:v=>{firing=v;},P,foes,items,shots,step,get running(){return running;},start(){$('go').onclick();},lv,info};
+}
+}
+</script>
+</body>
+</html>
