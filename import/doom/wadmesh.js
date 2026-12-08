@@ -13,7 +13,15 @@ function sectorLoops(m){
  const ns=m.sectors.length,edges=Array.from({length:ns},()=>[]),V=m.vertices,secOf=s=>s>=0?m.sides[s].sector:-1;
  for(const l of m.lines){const sf=secOf(l.front),sb=secOf(l.back);if(sf===sb)continue;const a=V[l.v1],b=V[l.v2];
   if(sf>=0)edges[sf].push({a,b});if(sb>=0)edges[sb].push({a:b,b:a});}
- let broken=0;const key=p=>p.x+','+p.y;
+ let broken=0,repaired=0;const key=p=>p.x+','+p.y;
+ // Many real maps leave a small gap in a room's outline. Where a few ends are left over, join each loose end to the
+ // nearest loose start with a straight edge, so the room still gets a floor instead of being dropped.
+ for(const E of edges){const bal=new Map();
+  for(const e of E){for(const [p,d] of [[e.a,1],[e.b,-1]]){const k=key(p),o=bal.get(k)||{p,d:0};o.d+=d;bal.set(k,o);}}
+  const starts=[],ends=[];for(const {p,d} of bal.values()){for(let i=0;i<d;i++)starts.push(p);for(let i=0;i<-d;i++)ends.push(p);}
+  if(!starts.length||starts.length!==ends.length||starts.length>8)continue;
+  for(const en of ends){let bi=0,bd=Infinity;for(let i=0;i<starts.length;i++){const dx=starts[i].x-en.x,dy=starts[i].y-en.y,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;bi=i;}}
+   E.push({a:en,b:starts[bi]});starts.splice(bi,1);repaired++;}}
  const loops=edges.map(E=>{const out=new Map();for(const e of E){const k=key(e.a);if(!out.has(k))out.set(k,[]);out.get(k).push(e);}
   const res=[];
   for(const e0 of E){if(e0.used)continue;e0.used=true;const pts=[e0.a];let cur=e0,ok=true,guard=E.length+2;
@@ -24,7 +32,7 @@ function sectorLoops(m){
     pick.used=true;pts.push(pick.a);cur=pick;}
    if(ok&&pts.length>=3)res.push(pts);else broken++;}
   return res;});
- return {loops,broken};}
+ return {loops,broken,repaired};}
 
 function area(p){let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=(p[j].x-p[i].x)*(p[j].y+p[i].y);return a/2;}  // >0 = anticlockwise
 function inside(p,x,y){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)c=!c;}return c;}
@@ -81,8 +89,9 @@ function buildLevel(THREE,info,opts={}){
  const m=info.map,S=opts.scale||1/32,V=m.vertices,ns=m.sectors.length,secOf=s=>s>=0?m.sides[s].sector:-1;
  const live=m.sectors.map(s=>({floor:s.floor,ceil:s.ceil}));
  const mats=opts.art?opts.art.material:familyMaterials(THREE),useArt=!!opts.art;
- const {loops,broken}=sectorLoops(m),tris=loops.map(L=>sectorTris(THREE,L));
- const warnings=[];if(broken)warnings.push(broken+' room outline'+(broken>1?'s were':' was')+' not closed and left out.');
+ const {loops,broken,repaired}=sectorLoops(m),tris=loops.map(L=>sectorTris(THREE,L));
+ const warnings=[];if(repaired)warnings.push(repaired+' small gap'+(repaired>1?'s':'')+' in room outlines '+(repaired>1?'were':'was')+' closed with a straight line.');
+ if(broken)warnings.push(broken+' room outline'+(broken>1?'s were':' was')+' not closed and left out.');
  const empty=tris.filter(t=>!t.length).length;if(empty)warnings.push(empty+' room'+(empty>1?'s':'')+' had no floor shape.');
 
  // which rooms move, and which pieces each one owns
