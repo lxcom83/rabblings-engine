@@ -35,4 +35,4 @@ Our own notes, worked out by reading the player's files and checking the results
 - Indoor walls: `f<style>1.fwl` (plain, torch, alcove), `f<style>2.fwl` (doors, grates, stairs, crest, gates), `s<style>.swl` side views.
 - Floors `<style>.gnd`, ceilings or sky `<style>.sky`, ground `<surface>.srf`, outdoor scenery `<name>.wal`, sky `sky.sky`.
 - Monsters `NNN.mon` (attacks `NNN.att`), objects `NNN.obj`. `<style>.til` are automap tiles.
-- Which wall number shows which picture is still a guess (see `WALL_LOOK` in `xeenlab.html`).
+- Which wall number shows which picture is still a guess (see `WALL_LOOK` in `xeen/index.html`).

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabblings Engine</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or load World of Xeen and Swords of Xeen game files to walk their worlds in 3D. Files stay on the visitor's device.">
+<style>
+/* VOICE warm workshop menu; IDEA a kiln-lit tool bench with three doors; PICTURE glowing door cards; COLOUR kiln dark, ember orange, violet rift; TYPE system sans; LAYOUT one column of doors under a shared drop zone */
+:root{--bg:#140d0a;--card:#22160f;--line:#5a3c24;--ink:#f4e6d0;--dim:#b89c80;--ember:#ff9a2a;--rift:#a676ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% -10%,#3a2214,var(--bg) 60%);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+#menu{max-width:860px;margin:0 auto;padding:28px 18px 40px}
+h1{margin:0;font-size:40px;line-height:1.05;color:var(--ember)}
+.sub{color:var(--dim);margin:6px 0 18px}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;background:rgba(34,22,15,.6);transition:background .15s}
+#drop.over{background:#3a2516;border-color:var(--ember)}
+#drop .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+button,label.btn{font:inherit;background:#3a2516;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 16px;cursor:pointer;min-height:44px}
+button.go{background:var(--ember);color:#22160f;border:0;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+input[type=file]{display:none}
+.doors{display:grid;gap:14px;margin-top:18px}
+.door{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start}
+.door .ic{width:72px;height:72px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#2c1c12;image-rendering:pixelated}
+.door .ic img{max-width:64px;max-height:64px}
+.door h2{margin:0 0 4px;font-size:20px}.door p{margin:0 0 10px;color:var(--dim)}
+.maps{display:grid;gap:10px}.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp .small{width:100%}.maps button{padding:6px 12px;min-height:38px;font-size:14px}
+.f{display:inline-block;margin:0 6px 6px 0;font:12px ui-monospace,monospace;padding:3px 7px;border-radius:6px;background:#2c1c12;color:var(--dim)}.f.ok{background:#1f4a2a;color:#a8f0b8}
+#note{min-height:1.5em;color:var(--rift);margin-top:10px;font-size:14px}
+.small{font-size:13px;color:var(--dim)}
+#play{position:fixed;inset:0;display:none;background:#000}#play iframe{border:0;width:100%;height:100%}
+#back{position:fixed;left:8px;top:8px;z-index:5;display:none;font-size:13px;padding:6px 12px;min-height:34px;opacity:.85}
+@media (max-width:560px){.door{grid-template-columns:1fr}.door .ic{display:none}h1{font-size:32px}}
+</style>
+</head>
+<body>
+<div id="menu">
+ <h1>Rabblings Engine</h1>
+ <p class="sub">One engine, three ways in. Any game files you add stay on this device: they are read in this page only, never uploaded or saved.</p>
+ <div id="drop">Drop game folders or files here: Doom, Heretic or Hexen maps (.wad, .pk3), World of Xeen or Swords of Xeen files
+  <div class="row"><label class="btn">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
+   <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR"></label></div>
+  <div id="note"></div></div>
+ <div class="doors">
+  <div class="door"><div class="ic"><img src="art/ascension/demo/kilnborn/angles_00.png" alt=""></div><div>
+   <h2>Rabblings Ascension: Kilnworks demo</h2><p>Fight through the Kiln-King's works, gather five elemental crystals and reach the rift.</p>
+   <button class="go" id="playKiln">Play</button></div></div>
+  <div class="door"><div class="ic"><img src="art/ascension/demo/gnawling/angles_00.png" alt=""></div><div>
+   <h2>Your Doom maps, Ascension style</h2><p>Add a .wad or .pk3 and pick a map. Its monsters become the Kilnworks creatures, its weapons and ammo become mana, its exit becomes a rift.</p>
+   <div class="maps" id="maps"><span class="small">No map files added yet.</span></div></div></div>
+  <div class="door"><div class="ic"><img src="art/ascension/demo/crystals/angles_02.png" alt=""></div><div>
+   <h2>World of Xeen and Swords of Xeen</h2><p>Add your game folders to walk their worlds in 3D. Clouds and Darkside load together as World of Xeen.</p>
+   <div id="xeenfiles"></div>
+   <button class="go" id="playXeen" disabled>Enter</button></div></div>
+ </div>
+</div>
+<div id="play"><iframe id="frame" title="Game" allow="fullscreen; pointer-lock"></iframe></div>
+<button id="back" title="Press Esc first to free the mouse">◀ Menu</button>
+<script src="import/doom/wad.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const XEEN_NAMES=['XEEN.CC','XEEN.CUR','DARK.CC','DARK.CUR','SWRD.CC','SWRD.CUR'];
+const xeenFiles=new Map(),wads=[];
+let pending=null;   // what the game page should get once it says it is ready
+
+async function take(list){
+ const notes=[];let added=0;
+ for(const f of list){const nm=(f.name||'').toUpperCase();
+  if(XEEN_NAMES.includes(nm)){xeenFiles.set(nm,f);added++;continue;}
+  if(/\.(WAD|PK3|ZIP)$/.test(nm)){try{for(const w of await WAD.openFile(f)){const sig=w.bytes.length+':'+w.maps.map(m=>m.name).join(',');
+    if(w.maps.length&&!wads.some(o=>o.sig===sig)){w.sig=sig;wads.push(w);added++;}}}catch(e){notes.push(e.message);}}}
+ if(!added&&!notes.length&&list.length)notes.push('None of those were game files this engine can read.');
+ $('note').textContent=notes.join(' ')||(added?'Added '+added+' file'+(added>1?'s':'')+'.':'');
+ show();}
+function show(){
+ // Doom maps: one button per map
+ $('maps').innerHTML=wads.length?wads.map((w,wi)=>`<div class="grp"><div class="small">${esc(short(w.label))} · ${w.maps.length} map${w.maps.length>1?'s':''}</div>`+w.maps.map((m,mi)=>`<button data-w="${wi}" data-m="${mi}" title="${esc(w.label)}">${esc(m.name)}</button>`).join('')+'</div>').join(''):'<span class="small">No map files added yet.</span>';
+ for(const b of $('maps').querySelectorAll('button'))b.onclick=()=>{const w=wads[+b.dataset.w],m=w.maps[+b.dataset.m];
+  open('ascension/demo/index.html?embed=1',{type:'wad',bytes:w.bytes.slice().buffer,map:m.name,label:w.label});};
+ // Xeen: which files are here
+ const games=[['Clouds','XEEN.CC','XEEN.CUR'],['Darkside','DARK.CC','DARK.CUR'],['Swords','SWRD.CC','SWRD.CUR']];
+ $('xeenfiles').innerHTML=games.map(([g,a,b])=>`<span class="f ${xeenFiles.has(a)?'ok':''}">${a}</span><span class="f ${xeenFiles.has(b)?'ok':''}">${b}</span>`).join('');
+ $('playXeen').disabled=!games.some(([,a,b])=>xeenFiles.has(a)&&xeenFiles.has(b));}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short=s=>String(s).split('/').pop().trim().slice(0,40);
+
+function open(src,payload){pending=payload;$('menu').style.display='none';$('play').style.display='block';$('back').style.display='block';$('frame').src=src;$('frame').focus();}
+function close(){$('frame').src='about:blank';pending=null;$('play').style.display='none';$('back').style.display='none';$('menu').style.display='block';}
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;
+ if(e.data.type==='ready'&&pending)$('frame').contentWindow.postMessage(pending,location.origin);  // also re-sent after "play again" reloads the game
+ if(e.data.type==='menu')close();});
+$('back').onclick=close;
+$('playKiln').onclick=()=>open('ascension/demo/index.html?embed=1',{type:'kilnworks'});
+$('playXeen').onclick=()=>{open('xeen/index.html?embed=1',{type:'files',files:[...xeenFiles.values()]});$('back').style.display='none';};
+$('files').onchange=e=>{take([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{take([...e.target.files]);e.target.value='';};
+async function walk(en,out){if(en.isFile)await new Promise(r=>en.file(f=>{out.push(f);r();},r));
+ else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of b)await walk(c,out);}while(b.length);}}
+{const d=$('drop');d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
+ d.addEventListener('drop',async e=>{e.preventDefault();d.classList.remove('over');const out=[],items=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(items.length)for(const en of items)await walk(en,out);else out.push(...e.dataTransfer.files);take(out);});}
+show();
+window.engineMenu={take,open,close,get wads(){return wads;}};
+}
+</script>
+</body>
+</html>

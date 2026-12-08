@@ -19,7 +19,7 @@ function readWad(bytes,label){
  if(n<0||dir<0||dir+n*16>u8.length)throw new Error(name+' is damaged: its lump list runs past the end of the file.');
  const lumps=[];
  for(let i=0;i<n;i++){const o=dir+i*16,pos=dv.getInt32(o,true),size=dv.getInt32(o+4,true);lumps.push({name:str8(u8,o+8),pos,size,ok:pos>=0&&size>=0&&pos+size<=u8.length});}
- const wad={kind:id,label:name,lumps,
+ const wad={kind:id,label:name,lumps,bytes:u8,
   data(i){const l=lumps[i];if(!l||!l.ok)throw new Error(name+': part '+(l?l.name:i)+' is damaged.');return u8.subarray(l.pos,l.pos+l.size);},
   find(nm,from=0,to=lumps.length){for(let i=from;i<to;i++)if(lumps[i].name===nm)return i;return -1;},
   findLast(nm){for(let i=lumps.length-1;i>=0;i--)if(lumps[i].name===nm)return i;return -1;}};
@@ -213,8 +213,8 @@ function describe(m,opts={}){
 function isSky(n){return /^F_SKY/.test(n||'');}
 // The floor's name tells us what it is made of, so we can swap in a Rabblings surface.
 function surfaceOf(n){n=n||'';
- if(/NUKAGE|SLIME|FLTSLUD|X_00[1-4]/.test(n))return 'ooze';
- if(/LAVA|FLATHUH|FLTLAVA|X_00[9]|X_01[01]/.test(n))return 'lava';
+ if(/NUKAGE|SLIME0[1-8]|FLTSLUD|X_00[1-4]/.test(n))return 'ooze';   // SLIME09-16 in Doom 2 are rock floors, not liquid
+ if(/LAVA|FLATHUH|FLTLAVA|SLIME(09|1[012])|X_00[9]|X_01[01]/.test(n))return 'lava';
  if(/BLOOD/.test(n))return 'blood';
  if(/WATER|FWATER|SWATER|FLTWAWA|FLTFLWW|X_00[5-8]/.test(n))return 'water';
  return 'solid';}

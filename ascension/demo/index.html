@@ -63,11 +63,18 @@ async function start(){
  await load(BASE+'import/doom/wad.js');await load(BASE+'import/doom/wadmesh.js');
  const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('could not fetch '+u+' ('+r.status+')');return r;};
  const man=await (await get(ART+'manifest.json')).json();
+ if(/[?&]embed/.test(location.search)){ // the engine menu sends what to play
+  $('loading').textContent='Waiting for the map...';
+  addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||started)return;const d=e.data;
+   if(d.type==='kilnworks')get(BASE+'ascension/demo/kilnworks.wad').then(r=>r.arrayBuffer()).then(b=>go(man,new Uint8Array(b),{}));
+   if(d.type==='wad')go(man,new Uint8Array(d.bytes),{doom:true,map:d.map,label:d.label});});
+  parent.postMessage({type:'ready'},location.origin);return;}
  const wadBytes=new Uint8Array(await (await get(BASE+'ascension/demo/kilnworks.wad')).arrayBuffer());
- game(man,wadBytes);}
+ go(man,wadBytes,{});}
+let started=false;function go(man,b,opt){started=true;try{game(man,b,opt);}catch(e){$('loading').textContent='Could not start this map: '+e.message;}}
 start().catch(e=>{$('loading').textContent='Could not start: '+e.message;});
 
-function game(man,wadBytes){
+function game(man,wadBytes,OPT){const DOOM=!!OPT.doom;
 // ---------- three.js ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));$('view').appendChild(renderer.domElement);
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -91,14 +98,52 @@ const frames=(who,set)=>(man[who]&&man[who][set]||[]).map(f=>ART+who+'/'+f);
 // ---------- the level ----------
 const WALLS={KCRACK:0,KBRICK:1,KOVEN:2,KDIRT:3,KCARVE:4,KLAVA:5};
 const matCache=new Map();
-const art={material(key){if(matCache.has(key))return matCache.get(key);const name=key.startsWith('F:')?key.slice(2):key,i=WALLS[name];
+// a Doom map's own picture names are sorted into families, each painted with one of our Kilnworks textures
+const FAMILY={stone:1,brick:1,wood:3,metal:4,carved:4,marble:0,rock:3,moss:0,door:2,switch:4,bars:4,water:5,ooze:5,lava:5,blood:5};
+const art={material(key){if(matCache.has(key))return matCache.get(key);const name=key.startsWith('F:')?key.slice(2):key;
+ let i=WALLS[name];if(i===undefined&&DOOM){const sf=key.startsWith('F:')?WAD.surfaceOf(name):'solid';i=sf!=='solid'&&FAMILY[sf]!==undefined?FAMILY[sf]:FAMILY[WAD.materialOf(name)];if(i===undefined)i=key.startsWith('F:')?0:1;}
  let m;if(i===undefined)m=new THREE.MeshBasicMaterial({color:0x6b4a2a,vertexColors:true});
  else{const t=tex(ART+'textures/items_0'+i+'.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;m=new THREE.MeshBasicMaterial({map:t,vertexColors:true});}
  m.userData.size=name==='KLAVA'?[128,128]:[128,128];matCache.set(key,m);return m;}};
-const wad=WAD.readWad(wadBytes,'kilnworks.wad'),map=WAD.loadMap(wad.maps[0]),info=WAD.describe(map);
+const wad=WAD.readWad(wadBytes,OPT.label||'kilnworks.wad'),entry=wad.maps.find(m=>m.name===OPT.map)||wad.maps[0];if(!entry)throw new Error('no maps in this file');
+const map=WAD.loadMap(entry),info=WAD.describe(map);if(!info.start)throw new Error(entry.name+' has no player start');
 const lv=WADMESH.buildLevel(THREE,info,{art,scale:S});scene.add(lv.group);
 const sec=(x,y)=>lv.sectorAt(x,y),H=s=>lv.heights(s);
-const lavaSec=new Set(map.sectors.map((s,i)=>s.floorTex==='KLAVA'?i:-1).filter(i=>i>=0));
+// floors that hurt: our lava, or in Doom maps the rooms marked as harmful
+const HURT=sp=>[4,5,7,11,16].includes(sp&31)||(sp>=32&&(sp&0x60)!==0);
+const lavaSec=new Set(map.sectors.map((s,i)=>s.floorTex==='KLAVA'||DOOM&&HURT(s.special)?i:-1).filter(i=>i>=0));
+// ---------- doors, lifts, moving floors, waystones (for Doom maps) ----------
+const movers=new Map();
+function neighbours(s){const out=new Set();for(const i of lv.linesOf(s)){const l=map.lines[i];for(const sd of [l.front,l.back])if(sd>=0){const o=map.sides[sd].sector;if(o!==s)out.add(o);}}return [...out];}
+function move(s,what,to,speed,then){movers.set(s+':'+what,{s,what,to,speed,then});}
+const LOWER=new Set([19,23,36,37,38,45,60,70,71,82,83,84,98,102,221,222]);
+function runAction(a){
+ if(a.key&&!(P.keys.has(a.key)||[...P.keys].some(k=>String(k).split('-')[0]===String(a.key).split('-')[0])||a.key==='any'&&P.keys.size||a.key==='all'&&P.keys.size>=3)){say('This needs the '+String(a.key).split('-')[0]+' ward-stone.',1.5);return false;}
+ switch(a.action){
+  case 'door':for(const s of a.sectors){const n=neighbours(s).map(o=>H(o).ceil),open=Math.min(...n)-4,h=H(s);if(!(open>h.floor))continue;
+    move(s,'ceil',open,4,a.repeat&&a.manual?()=>setTimeout(()=>move(s,'ceil',h.floor,4),4000):null);}return true;
+  case 'doorclose':for(const s of a.sectors)move(s,'ceil',H(s).floor,4);return true;
+  case 'lift':for(const s of a.sectors){const up=H(s).floor,low=Math.min(up,...neighbours(s).map(o=>H(o).floor));move(s,'floor',low,4,()=>setTimeout(()=>move(s,'floor',up,4),3000));}return true;
+  case 'floor':for(const s of a.sectors){const h=H(s),nb=neighbours(s);
+    if(LOWER.has(a.special)||a.boom&&!(a.special&64))move(s,'floor',Math.min(h.floor,...nb.map(o=>H(o).floor)),2);
+    else{const up=nb.map(o=>H(o).floor).filter(f=>f>h.floor);move(s,'floor',up.length?Math.min(...up):Math.min(h.ceil,...nb.map(o=>H(o).ceil))-8,2);}}return true;
+  case 'stairs':case 'ceiling':return true;
+  case 'teleport':{const dest=info.things.find(t=>t.kind==='teleport-target'&&(a.sectors.includes(sec(t.x,t.y))||t.tid&&t.tid===(a.args&&a.args[0])));
+    if(dest){P.x=dest.x;P.y=dest.y;P.z=H(sec(P.x,P.y)).floor;P.yaw=dest.angle*Math.PI/180;flash('rgba(140,90,255,.3)');}return !!dest;}
+  case 'exit':case 'secretexit':P.won=true;end(true);return true;
+  default:return false;}}
+const usedLines=new Set();
+function segHit(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!r)return null;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/r,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/r;return t>=0&&t<=1&&u>=0&&u<=1?t:null;}
+function tryUse(){const x2=P.x+Math.cos(P.yaw)*72,y2=P.y+Math.sin(P.yaw)*72;let best=null,bd=1e9;
+ for(const a of info.actions){if(a.trigger!=='use')continue;const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2],t=segHit(P.x,P.y,x2,y2,p.x,p.y,q.x,q.y);if(t!==null&&t<bd){bd=t;best=a;}}
+ if(best&&!(best.repeat===false&&usedLines.has(best.line))){if(runAction(best)&&!best.repeat)usedLines.add(best.line);}}
+function crossLines(ox,oy){ // walk-over triggers
+ for(const a of info.actions){if(a.trigger!=='walk'||(!a.repeat&&usedLines.has(a.line)))continue;const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2];
+  if(segHit(ox,oy,P.x,P.y,p.x,p.y,q.x,q.y)!==null){if(runAction(a)&&!a.repeat)usedLines.add(a.line);}}}
+// which things belong in this game: normal difficulty, one player
+const inPlay=t=>!DOOM||((t.skill.normal||t.skill.easy||t.skill.hard)&&!t.together);
+// Doom roles filled by the Kilnworks cast
+const ROLE={swarm:21001,grunt:21002,soldier:21002,thrower:21003,heavy:21004,floater:21005,raiser:21006,boss:21007,'boss-heart':21007,brute:21001,oddity:21002};
 
 // ---------- moving and standing ----------
 function floorAt(x,y,r,z){ // highest floor under a body, or null if it does not fit there
@@ -111,7 +156,7 @@ function clearPath(ax,ay,az,bx,by,bz){const n=Math.ceil(Math.hypot(bx-ax,by-ay)/
  for(let i=1;i<n;i++){const t=i/n,x=ax+(bx-ax)*t,y=ay+(by-ay)*t,z=az+(bz-az)*t,s=sec(x,y);if(s<0)return false;const h=H(s);if(z<h.floor||z>h.ceil)return false;}return true;}
 
 // ---------- the player ----------
-const P={x:info.start.x,y:info.start.y,z:0,r:RAD,vz:0,yaw:(info.start.angle||0)*Math.PI/180,pitch:0,hp:100,mp:100,spell:0,cool:0,crystals:new Set(),alive:true,won:false,hurt:0,cast:0};
+const P={x:info.start.x,y:info.start.y,z:0,r:RAD,vz:0,yaw:(info.start.angle||0)*Math.PI/180,pitch:0,hp:100,mp:100,spell:0,cool:0,crystals:new Set(),keys:new Set(),alive:true,won:false,hurt:0,cast:0};
 P.z=H(sec(P.x,P.y)).floor;
 const SPELLS=[{name:'Ember',cost:3,cool:.28,dmg:14,speed:900,col:'#ff9a2a',n:1,spread:0,r:10},
  {name:'Shards',cost:8,cool:.6,dmg:11,speed:800,col:'#9fe0ff',n:5,spread:.12,r:8},
@@ -134,10 +179,11 @@ const KINDS={
  21007:{who:'kilnking',hp:900,speed:52,h:170,r:40,melee:20,rate:2,reach:96,shoot:{dmg:12,speed:450,img:'fireball',every:2.6,n:3},boss:1},
 };
 const foes=[];
-for(const t of info.things){const k=KINDS[t.type];if(!k)continue;
+for(const t of info.things){if(!inPlay(t))continue;const k=KINDS[DOOM?(t.role==='enemy'?ROLE[t.kind]:0):t.type];if(!k)continue;
  const s=sec(t.x,t.y);if(s<0)continue;
- const f={k,x:t.x,y:t.y,z:H(s).floor,r:k.r,hp:k.hp,state:'idle',t:0,anim:0,face:(t.angle||90)*Math.PI/180,cool:1+Math.random(),seen:false,dead:false,
-  sp:card(frames(k.who,'angles')[0]||frames(k.who,'walk')[0],k.h)};
+ const kk=DOOM&&t.kind==='brute'?Object.assign({},k,{hp:90,h:44,r:18,melee:7}):k;   // Doom brutes become big gnawlings
+ const f={k:kk,x:t.x,y:t.y,z:H(s).floor,r:kk.r,hp:kk.hp,state:'idle',t:0,anim:0,face:(t.angle||90)*Math.PI/180,cool:1+Math.random(),seen:false,dead:false,
+  sp:card(frames(k.who,'angles')[0]||frames(k.who,'walk')[0],kk.h)};
  foes.push(f);}
 const angleFrame=(f,list)=>{ // pick front / three-quarter / side / back by where the player stands
  const toP=Math.atan2(P.y-f.y,P.x-f.x);let d=((toP-f.face)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;const a=Math.abs(d);
@@ -156,6 +202,12 @@ const items=[];let crystalNo=0;
 for(const t of info.things){const s=sec(t.x,t.y);if(s<0)continue;const z=H(s).floor;let it=null;
  const mk=(map,h,extra)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map,alphaTest:.3,fog:true}));sp.userData.h=h;scene.add(sp);
   const im=map.image;sp.scale.set(h*S*(im&&im.width?im.width/im.height:1),h*S,1);place(sp,t.x,t.y,z+(extra||0));return sp;};
+ if(DOOM){if(!inPlay(t))continue;
+  if(t.role==='key'){const i={red:0,yellow:1,blue:2}[String(t.kind).split('-')[0]]??3,p=frames('crystals','angles')[i];it={kind:'key',key:t.kind,id:i,sp:card(p,26)};place(it.sp,t.x,t.y,z+10);}
+  else if(t.role==='heal'||t.role==='ward'||t.role==='power')it={kind:'heal',sp:mk(T_HEAL,t.kind==='small'?16:24,10),amount:t.kind==='small'?10:t.kind==='mega'||t.kind==='full'?100:25};
+  else if(t.role==='ammo'||t.role==='weapon')it={kind:'mana',sp:mk(T_MANA,t.role==='weapon'?30:22,10),amount:t.role==='weapon'?40:20};
+  else if(t.role==='decor'&&t.kind==='light'){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp};}
+  if(it){it.x=t.x;it.y=t.y;it.z=z;it.base=it.sp.position.y;items.push(it);}continue;}
  if(t.type===21010){const i=crystalNo++%5,p=frames('crystals','angles')[i];it={kind:'crystal',id:i,sp:card(p,26)};place(it.sp,t.x,t.y,z+10);}
  if(t.type===21011)it={kind:'mana',sp:mk(T_MANA,26,10)};
  if(t.type===21012)it={kind:'heal',sp:mk(T_HEAL,24,10)};
@@ -163,6 +215,11 @@ for(const t of info.things){const s=sec(t.x,t.y);if(s<0)continue;const z=H(s).fl
  if(t.type===21014)it={kind:'rift',sp:mk(T_RIFT_OFF,110,0)};
  if(t.type===21015){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp};}
  if(it){it.x=t.x;it.y=t.y;it.z=z;it.base=it.sp.position.y;items.push(it);}}
+const exits=DOOM?info.actions.filter(a=>a.action==='exit'||a.action==='secretexit'):[];
+for(const a of exits){const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2],mx=(p.x+q.x)/2,my=(p.y+q.y)/2,nx=-(q.y-p.y),ny=q.x-p.x,L=Math.hypot(nx,ny)||1;
+ const x=mx+nx/L*20,y=my+ny/L*20,s=sec(x,y);if(s<0)continue;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T_RIFT_ON,alphaTest:.3,fog:true}));sp.userData.h=80;scene.add(sp);sp.scale.set(80*S,80*S,1);place(sp,x,y,H(s).floor);
+ items.push({kind:'rift',exit:true,x,y,z:H(s).floor,sp,base:sp.position.y});}
+if(DOOM)$('cr').style.display='none';
 $('cr').innerHTML=frames('crystals','angles').map((p,i)=>`<img src="${p}" alt="crystal ${i+1}" data-i="${i}">`).join('');
 
 // ---------- shots ----------
@@ -183,7 +240,7 @@ let msgT=0;function say(t,s=2.5){$('msg').textContent=t;msgT=s;}
 
 // ---------- input ----------
 const keys={};let firing=false;
-addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[123]$/.test(e.code))pick(+e.code.slice(5)-1);if(e.code==='KeyM')$('map').style.display=$('map').style.display==='block'?'none':'block';});
+addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[123]$/.test(e.code))pick(+e.code.slice(5)-1);if((e.code==='KeyE'||e.code==='Space')&&running&&DOOM){tryUse();e.preventDefault();}if(e.code==='KeyM')$('map').style.display=$('map').style.display==='block'?'none':'block';});
 addEventListener('keyup',e=>keys[e.code]=false);
 function pick(i){P.spell=i;for(const s of document.querySelectorAll('.slot'))s.classList.toggle('on',+s.dataset.s===i);say(SPELLS[i].name+' ('+SPELLS[i].cost+' mana)',1.2);}
 for(const s of document.querySelectorAll('.slot'))s.onclick=()=>pick(+s.dataset.s);
@@ -222,7 +279,11 @@ function step(dt){clock+=dt;
  if(P.alive&&!P.won){
   const sp=(keys.ShiftLeft?380:260)*dt;if(keys.ArrowLeft)P.yaw+=2.4*dt;if(keys.ArrowRight)P.yaw-=2.4*dt;
   let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
+  for(const [k,mv] of movers){const h=H(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,st=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=st?mv.to:cur+Math.sign(mv.to-cur)*st;
+   lv.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
+  const ox=P.x,oy=P.y;
   if(f||s){const fx=Math.cos(P.yaw),fy=Math.sin(P.yaw),l=Math.hypot(f,s);slide(P,(fx*f+fy*s)/l*sp,(fy*f-fx*s)/l*sp);}
+  if(DOOM&&(P.x!==ox||P.y!==oy))crossLines(ox,oy);
   const fl=floorAt(P.x,P.y,P.r,P.z+STEP);if(fl!==null){if(P.z>fl+1){P.vz-=900*dt;P.z=Math.max(fl,P.z+P.vz*dt);}else{P.z+=(fl-P.z)*Math.min(1,dt*14);P.vz=0;}}
   const here=sec(P.x,P.y);if(lavaSec.has(here)&&P.z<=H(here).floor+2){P.lavaT=(P.lavaT||0)+dt;if(P.lavaT>.5){P.lavaT=0;hurtPlayer(5);say('The lava burns!',1);}}
   P.cool-=dt;P.cast=Math.max(0,P.cast-dt*2);
@@ -268,18 +329,19 @@ function step(dt){clock+=dt;
  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=300*dt;p.sp.position.set(p.x*S,p.z*S,-p.y*S);p.sp.material.opacity=p.life*2;
   if(p.life<=0){scene.remove(p.sp);puffs.splice(i,1);}}
  // pickups
- const allCrystals=P.crystals.size>=5;
+ const allCrystals=DOOM||P.crystals.size>=5;
  for(const it of items){if(it.taken)continue;if(it.sp.userData.h&&!it.fit){const im=it.sp.material.map.image;if(im&&im.width){const hh=it.sp.userData.h*S;it.sp.scale.set(hh*im.width/im.height,hh,1);place(it.sp,it.x,it.y,it.z+(it.kind==='crystal'?10:0));it.base=it.sp.position.y;it.fit=true;}}
   it.sp.position.y=it.base+(it.kind==='deco'?0:Math.sin(clock*2.5+it.x)*.12);
   if(it.kind==='rift'){it.sp.material.map=allCrystals?T_RIFT_ON:T_RIFT_OFF;it.sp.material.rotation=allCrystals?clock*.8:0;}
   const d=Math.hypot(P.x-it.x,P.y-it.y);if(d>(it.kind==='rift'?56:34)||!P.alive)continue;
-  if(it.kind==='crystal'){it.taken=true;scene.remove(it.sp);P.crystals.add(it.id);flash('rgba(120,220,255,.3)');
+  if(it.kind==='key'){it.taken=true;scene.remove(it.sp);P.keys.add(it.key);flash('rgba(120,220,255,.3)');say('You take the '+String(it.key).split('-')[0]+' ward-stone.',2.5);}
+  else if(it.kind==='crystal'){it.taken=true;scene.remove(it.sp);P.crystals.add(it.id);flash('rgba(120,220,255,.3)');
    say(P.crystals.size<5?'Crystal '+P.crystals.size+' of 5.':'All five crystals! The rift portal wakes.',3);
    for(const im of document.querySelectorAll('#cr img'))im.classList.toggle('got',P.crystals.has(+im.dataset.i));}
-  else if(it.kind==='mana'&&P.mp<100){it.taken=true;scene.remove(it.sp);P.mp=Math.min(100,P.mp+35);say('A glyph scroll: +35 mana.');}
-  else if(it.kind==='heal'&&P.hp<100){it.taken=true;scene.remove(it.sp);P.hp=Math.min(100,P.hp+30);say('Mended: +30 health.');}
+  else if(it.kind==='mana'&&P.mp<100){it.taken=true;scene.remove(it.sp);P.mp=Math.min(100,P.mp+(it.amount||35));say('A glyph scroll: +'+(it.amount||35)+' mana.');}
+  else if(it.kind==='heal'&&P.hp<100){it.taken=true;scene.remove(it.sp);const a=it.amount||30;P.hp=Math.min(100,P.hp+a);say('Mended: +'+a+' health.');}
   else if(it.kind==='shrine'&&!it.used){it.used=true;it.sp.material.color.setRGB(.4,.4,.4);P.mp=100;say('The shrine fills your mana.',3);}
-  else if(it.kind==='rift'){if(allCrystals){P.won=true;end(true);}else if(msgT<=0)say('The rift is sealed. '+(5-P.crystals.size)+' crystals to go.',2);}}
+  else if(it.kind==='rift'){if(it.exit)continue;if(allCrystals){P.won=true;end(true);}else if(msgT<=0)say('The rift is sealed. '+(5-P.crystals.size)+' crystals to go.',2);}}
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent='';}
  $('hp').firstChild.style.width=P.hp+'%';$('mp').firstChild.style.width=P.mp+'%';}
 
@@ -291,9 +353,11 @@ requestAnimationFrame(frame);
 
 function end(won){running=false;firing=false;try{document.exitPointerLock();}catch(e){}
  $('over').style.display='flex';
- $('over').firstChild.innerHTML=won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.<br><button id="again">Play again</button>`
+ $('over').firstChild.innerHTML=DOOM?(won?`<h1>Through the rift</h1>You cleared ${entry.name}.<br><button id="again">Play again</button>`:`<h1>You fell in ${entry.name}</h1><button id="again">Try again</button>`)
+  :won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.<br><button id="again">Play again</button>`
   :`<h1>You fell in the Kilnworks</h1>Crystals found: ${P.crystals.size} of 5.<br><button id="again">Try again</button>`;
  $('again').onclick=()=>location.reload();}
+if(DOOM)$('over').firstChild.innerHTML=`<h1>${entry.name}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> spells, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
 $('loading').textContent='Ready.';$('go').disabled=false;
 $('go').onclick=()=>{$('over').style.display='none';running=true;try{cv.requestPointerLock();}catch(e){}};
 window.demo={fire:v=>{firing=v;},P,foes,items,shots,step,get running(){return running;},start(){$('go').onclick();},lv,info};

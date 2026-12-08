@@ -357,6 +357,10 @@ $('enter').onclick=enter;$('openload').onclick=()=>{showChecklist();$('load').st
   if(items.length){for(const en of items)await walkEntry(en,out);}else out.push(...e.dataTransfer.files);
   takeFiles(out);});}
 showChecklist();
+// opened from the engine menu: take the files it hands over and go straight in
+if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openload').onclick=()=>parent.postMessage({type:'menu'},location.origin);
+ addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
+ parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{artMode=e.target.value;if(area){const p={...player};buildWorld();Object.assign(player,p);}};
 window.lab={enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};

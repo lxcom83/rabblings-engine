@@ -18,6 +18,6 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 
 ## Status
 
-Stage 1 first look: `xeen/xeenlab.html` reads the player's XEEN.CC/XEEN.CUR (and DARK.CC/DARK.CUR) and builds any area in 3D: the outdoor world as smoothed terrain with scattered trees, towns open to the sky, dungeons with ceilings, objects and monsters as picture cards. Art can be shown as original pixels, smooth, or upscaled 2x/4x on the player's device.
+Stage 1 first look: `xeen/index.html` reads the player's XEEN.CC/XEEN.CUR (and DARK.CC/DARK.CUR) and builds any area in 3D: the outdoor world as smoothed terrain with scattered trees, towns open to the sky, dungeons with ceilings, objects and monsters as picture cards. Art can be shown as original pixels, smooth, or upscaled 2x/4x on the player's device.
 Not yet: map events, doors that open, joining maps by their doorways, which wall number shows which picture (a guess for now), Google Drive sign-in.
 Tests: `node tests/xeen.js` (hand-made files only). File notes: `xeen/FORMATS.md`.
