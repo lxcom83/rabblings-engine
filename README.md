@@ -1,10 +1,10 @@
 # Rabblings Engine
 
-A first-person 3D engine for the browser, built on Three.js. It runs three things:
+A first-person 3D engine for the browser, built on Three.js. It is planned to run three things. Only the first exists so far:
 
-1. **Doom maps.** Load your own Doom, Heretic or Hexen maps (`.wad` or `.pk3`) and walk them with Rabblings materials, or with the file's own art.
-2. **World of Xeen.** Play Might and Magic: World of Xeen from your own game files, with its own rules, art and story. You walk freely like the later Might and Magic games instead of stepping square by square, and a Classic mode keeps the original one-square steps.
-3. **Our own games**, starting with a Rabblings Ascension demo.
+1. **Doom maps (working, in the Map Lab).** Load your own Doom, Heretic or Hexen maps (`.wad` or `.pk3`) and walk them with Rabblings materials, or with the file's own art.
+2. **World of Xeen (planned).** Play Might and Magic: World of Xeen from your own game files, with its own rules, art and story. You walk freely like the later Might and Magic games instead of stepping square by square, and a Classic mode keeps the original one-square steps.
+3. **Our own games (planned)**, starting with a Rabblings Ascension demo.
 
 We ship no maps, art, music or text from any other game. Players load files they own, and those files stay on their device.
 

@@ -41,7 +41,7 @@ function guessGame(wad){
  if(wad.find('ENDTEXT')>=0)return 'heretic';  // Heretic's own file; add-on maps for Heretic can be set by hand (describe(map, {game}))
  return 'doom';}
 
-// A .pk3 is a zip. Its maps live in maps/*.wad. Same reader as maps/import.js, kept here so Ascension stands alone.
+// A .pk3 is a zip. Its maps live in maps/*.wad. Same reader as the Marching Orders NeoLemmix import (rabblings repo, maps/import.js).
 async function zipEntries(file){const size=file.size,tail=Math.min(size,66000),buf=new DataView(await file.slice(size-tail).arrayBuffer());let eo=-1;
  for(let i=tail-22;i>=0;i--)if(buf.getUint32(i,true)===0x06054b50){eo=i;break;}if(eo<0)throw new Error(file.name+' is not a zip file.');
  const n=buf.getUint16(eo+10,true),cs=buf.getUint32(eo+12,true),co=buf.getUint32(eo+16,true);if(co===0xffffffff)throw new Error(file.name+' is too large to read.');

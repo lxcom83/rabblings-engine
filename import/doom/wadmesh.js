@@ -162,11 +162,13 @@ function wadArt(THREE,wads){
  const find=(nm)=>{for(let i=wads.length-1;i>=0;i--){const k=wads[i].findLast(nm);if(k>=0)return wads[i].data(k);}return null;};
  const pal=find('PLAYPAL');if(!pal)throw new Error('No colour palette found. Load the base game file (for example DOOM2.WAD or FREEDOOM2.WAD) as well.');
  const flats=new Map();for(const w of wads){let on=false;w.lumps.forEach((l,i)=>{if(/^F?F_START$/.test(l.name))on=true;else if(/^F?F_END$/.test(l.name))on=false;else if(on&&l.size===4096)flats.set(l.name,()=>w.data(i));});}
- const pnames=[];const pn=find('PNAMES');if(pn){const d=new DataView(pn.buffer,pn.byteOffset,pn.byteLength);for(let i=0;i<d.getInt32(0,true);i++)pnames.push(str8(pn,4+i*8));}
- const texdefs=new Map();for(const w of wads)for(const nm of ['TEXTURE1','TEXTURE2']){const k=w.findLast(nm);if(k<0)continue;const b=w.data(k),d=new DataView(b.buffer,b.byteOffset,b.byteLength),n=d.getInt32(0,true);
+ const readPnames=pn=>{const out=[];if(pn){const d=new DataView(pn.buffer,pn.byteOffset,pn.byteLength);for(let i=0;i<d.getInt32(0,true);i++)out.push(str8(pn,4+i*8));}return out;};
+ const lastPnames=readPnames(find('PNAMES'));
+ // each file's texture list uses the patch names from the same file (falling back to the newest one)
+ const texdefs=new Map();for(const w of wads){const own=w.findLast('PNAMES'),pnames=own>=0?readPnames(w.data(own)):lastPnames;for(const nm of ['TEXTURE1','TEXTURE2']){const k=w.findLast(nm);if(k<0)continue;const b=w.data(k),d=new DataView(b.buffer,b.byteOffset,b.byteLength),n=d.getInt32(0,true);
   for(let i=0;i<n;i++){const o=d.getInt32(4+i*4,true),name=str8(b,o),wd=d.getInt16(o+12,true),ht=d.getInt16(o+14,true),pc=d.getInt16(o+20,true),patches=[];
    for(let p=0;p<pc;p++){const q=o+22+p*10;patches.push({x:d.getInt16(q,true),y:d.getInt16(q+2,true),patch:pnames[d.getInt16(q+4,true)]});}
-   texdefs.set(name,{w:wd,h:ht,patches});}}
+   texdefs.set(name,{w:wd,h:ht,patches});}}}
  const rgba=(px,w,h,mask)=>{const out=new Uint8ClampedArray(w*h*4);for(let i=0;i<w*h;i++){if(mask&&!mask[i])continue;const c=px[i]*3;out[i*4]=pal[c];out[i*4+1]=pal[c+1];out[i*4+2]=pal[c+2];out[i*4+3]=255;}return out;};
  function drawPatch(name,dst,dw,dh,mask,ox,oy){const b=find(name);if(!b||b.length<8)return;const d=new DataView(b.buffer,b.byteOffset,b.byteLength),w=d.getInt16(0,true);
   for(let x=0;x<w;x++){const X=ox+x;if(X<0||X>=dw)continue;let p=d.getUint32(8+x*4,true),top=-1;
