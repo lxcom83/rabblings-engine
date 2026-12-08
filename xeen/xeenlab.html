@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 <div id="view"></div>
 <div id="intro"><div>
  <b>Xeen Lab</b>: walk the World of Xeen maps in 3D, from your own copy of the game.<br>
- Choose <b>XEEN.CC</b> and <b>XEEN.CUR</b> (Clouds of Xeen) and, if you have it, <b>DARK.CC</b> and <b>DARK.CUR</b> (Darkside), or choose the whole game folder.
+ Choose <b>XEEN.CC</b> and <b>XEEN.CUR</b> (Clouds of Xeen) and, if you have it, <b>DARK.CC</b> and <b>DARK.CUR</b> (Darkside); or <b>SWRD.CC</b> and <b>SWRD.CUR</b> (Swords of Xeen). Pick them together (hold Ctrl), one at a time, or choose the whole game folder.
  Your files stay on this device: they are read in this page only and never uploaded or saved.<br><br>
  Move with <b>WASD</b> or arrow keys, click the view to look with the mouse, <b>F</b> to fly, <b>M</b> for a bigger map.
  This is stage 1: the world only, no rules, events or fights yet.
@@ -67,18 +67,18 @@ let loaded='';const files={};let sides={},side=null,area=null,world=null,pal=nul
 async function takeFiles(list){
  $('status').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
  const seen=[];
- for(const f of list){const nm=(f.name||'').toUpperCase();if(/^(XEEN|DARK)\.(CC|CUR)$/.test(nm)){$('status').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
+ for(const f of list){const nm=(f.name||'').toUpperCase();if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){$('status').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
  sides={};const notes=[];
- for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR']]){
+ for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){
   if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
   try{const C=XEEN.readCC(files[cc],cc),U=XEEN.readCC(files[cur],cur);sides[key]=Object.assign(XEEN.readSide(C,U,label),{key});}
   catch(e){notes.push(e.message);}}
  // art and the monster list can come from either archive
- const art=[];for(const k of ['XEEN.CC','DARK.CC'])if(files[k])try{art.push(XEEN.readCC(files[k],k));}catch(e){}
+ const art=[];for(const k of ['XEEN.CC','DARK.CC','SWRD.CC'])if(files[k])try{art.push(XEEN.readCC(files[k],k));}catch(e){}
  for(const s of Object.values(sides)){s.art=[s.cc,...art.filter(a=>a.label!==s.cc.label)];
-  const monFile=s.key==='dark'?'dark.mon':'xeen.mon';let mb=null;for(const a of s.art){mb=a.get(monFile);if(mb)break;}s.monsters=XEEN.readMonsters(mb);}
+  const monFile=s.key==='clouds'?'xeen.mon':'dark.mon';let mb=null;for(const a of s.art){mb=a.get(monFile);if(mb)break;}s.monsters=XEEN.readMonsters(mb);}
  const keys=Object.keys(sides);
- if(!keys.length){$('status').textContent=notes[0]||('No World of Xeen files found'+(list.length?' in the '+list.length+' file(s) you picked':'')+'. You need XEEN.CC and XEEN.CUR (and DARK.CC, DARK.CUR for Darkside).');return;}
+ if(!keys.length){$('status').textContent=(notes[0]?'Got '+Object.keys(files).sort().join(', ')+'. '+notes[0]:'')||('No World of Xeen files found'+(list.length?' in the '+list.length+' file(s) you picked':'')+'. You need XEEN.CC and XEEN.CUR (and DARK.CC, DARK.CUR for Darkside), or SWRD.CC and SWRD.CUR for Swords of Xeen. Tip: pick both files together (hold Ctrl), or use Choose game folder.');return;}
  $('intro').style.display='none';
  $('side').innerHTML=keys.map(k=>`<option value="${k}">${sides[k].label}</option>`).join('');
  pickSide(keys[0]);const found=Object.values(sides).map(x=>x.label+': '+x.mazes.size+' maps').join(', ');
