@@ -84,7 +84,7 @@ addEventListener('resize',resize);resize();
 
 // ---------- the player's files ----------
 let loaded='',curIdx=0;const files={};let sides={},side=null,area=null,world=null,pal=null;
-async function takeFiles(list){
+async function takeFiles(list){evCache.clear();
  $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
  const seen=[];
  for(const f of list){const nm=(f.name||'').toUpperCase();if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
@@ -120,7 +120,7 @@ async function walkEntry(e,out){if(e.isFile){await new Promise(r=>e.file(f=>{out
  else if(e.isDirectory){const rd=e.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of batch)await walkEntry(c,out);}while(batch.length);}}
 const missingArt=new Set();   // picture files a map asks for that the player's files do not have (shown in tests)
 function getArt(name){for(const a of side.art){const b=a.get(name);if(b)return b;}missingArt.add(side.key+':'+name);return null;}
-function pickSide(k,i=0){side=sides[k];
+function pickSide(k,i=0){stopEvents();side=sides[k];
  let pb=getArt('mm4.pal');pal=XEEN.readPalette(pb||new Uint8Array(768));
  pickArea(i);}
 function styleName(s){return {town:'town',cave:'cave',towr:'tower',cstl:'castle',dung:'dungeon',scfi:'sci-fi'}[s]||s;}
@@ -319,8 +319,8 @@ function mazeEvents(id){const k=side.key+':'+id;if(evCache.has(k))return evCache
  const nm=XEEN.mazeName(id),b=side.cur.get(nm+'.evt')||side.cc.get(nm+'.evt'),tb=side.cc.get(XEEN.textName(id))||side.cur.get(XEEN.textName(id));
  const v={lines:XEEN.readEvents(b),texts:XEEN.readTexts(tb)};evCache.set(k,v);return v;}
 function areaEvents(){const map=new Map();
- for(const a of area.mazes){const ev=mazeEvents(a.id);
-  for(const l of ev.lines){const key=(a.gx*16+l.x)+','+(a.gy*16+l.y);if(!map.has(key))map.set(key,{maze:a,ev,x:l.x,y:l.y,lines:[]});map.get(key).lines.push(l);}}
+ for(const a of area.mazes){const ev=mazeEvents(a.id),s8=v=>v>127?v-256:v,calls=new Set(ev.lines.filter(l=>l.op===25).map(l=>s8(l.p[0])+','+s8(l.p[1])));
+  for(const l of ev.lines){if(calls.has(l.x+','+l.y))continue;   /* squares reached only by a subroutine call */const key=(a.gx*16+l.x)+','+(a.gy*16+l.y);if(!map.has(key))map.set(key,{maze:a,ev,x:l.x,y:l.y,lines:[]});map.get(key).lines.push(l);}}
  return map;}
 const facing=()=>((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;   // 0 north, 1 east, 2 south, 3 west
 let toastT=0;function toast(t){if(!t)return;const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3500);}
@@ -340,7 +340,7 @@ function giveTake(p){const w=t=>WIDE4.has(t)?4:t===0x23?2:1;let w1=w(p[0]),w2=p.
  return {take:[p[0],val(1,w1)],give:[p[1+w1],val(2+w1,w2)]};}
 function stopEvents(){game.gen++;if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 async function runScript(sq,start,depth=0){
- const byLine=new Map();for(const l of start)byLine.set(l.line,l);
+ const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
  const T=sq.ev.texts,tx=i=>T[i]||'';const doneKey=side.key+':'+sq.maze.id+':'+sq.x+','+sq.y;
  let pc=Math.min(...byLine.keys()),steps=0,shownLoot=false;const gen=game.gen;
  while(byLine.has(pc)&&steps++<400&&gen===game.gen){const l=byLine.get(pc),p=l.p;let next=pc+1;
@@ -362,7 +362,7 @@ async function runScript(sq,start,depth=0){
    case 17:if(!game.seenTown.has(doneKey)){game.seenTown.add(doneKey);await say('','A town service is here (shop, inn, temple, guild, bank or tavern). Services open in a later stage.',false);}break;
    case 18:return;
    case 24:game.done.add(doneKey);break;     // this square's event is used up
-   case 25:{const sub=sq.ev.lines.filter(x=>x.x===p[0]&&x.y===p[1]&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:p[0],y:p[1]},sub,depth+1);if(r==='moved')return r;}break;}
+   case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:p[0],y:p[1]},sub,depth+1);if(r==='moved')return r;}break;}
    case 26:return;
   }
   pc=next;}}
@@ -389,7 +389,8 @@ function placePlayer(){
  // start near the middle, on a square you can stand on
  const cx=area.w/2,cy=area.h/2;let best=null,bd=1e9;
  for(let y=0;y<area.h;y++)for(let x=0;x<area.w;x++){const cl=cellAt(x,y);if(world.blocked[y*area.w+x]||!cl)continue;if(area.outdoors&&/water/.test(XEEN.SURFACES[cl.maze.surfaceTypes[cl.sq.surface]]||''))continue;const d=(x-cx)**2+(y-cy)**2;if(d<bd){bd=d;best=[x,y];}}
- if(!best)best=[0,0];player.x=(best[0]+0.5)*S;player.z=-(best[1]+0.5)*S;player.yaw=0;player.pitch=0;player.y=groundY(player.x,player.z)+EYE;}
+ if(!best)best=[0,0];player.x=(best[0]+0.5)*S;player.z=-(best[1]+0.5)*S;player.yaw=0;player.pitch=0;player.y=groundY(player.x,player.z)+EYE;
+ game.lastSq=best[0]+','+best[1];game.lastKey=game.lastSq+':0';}
 function wallBetween(ax,ay,bx,by){ // can you step from square a to neighbouring square b?
  const b=cellAt(bx,by);if(!b)return true;if(world.blocked[by*area.w+bx])return true;
  if(area.outdoors)return false;const a=cellAt(ax,ay);if(!a)return true;
