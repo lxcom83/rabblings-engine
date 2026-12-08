@@ -21,6 +21,7 @@ function sectorLoops(m){
   const starts=[],ends=[];for(const {p,d} of bal.values()){for(let i=0;i<d;i++)starts.push(p);for(let i=0;i<-d;i++)ends.push(p);}
   if(!starts.length||starts.length!==ends.length||starts.length>8)continue;
   for(const en of ends){let bi=0,bd=Infinity;for(let i=0;i<starts.length;i++){const dx=starts[i].x-en.x,dy=starts[i].y-en.y,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;bi=i;}}
+   if(bd>128*128)continue;   // only close small gaps
    E.push({a:en,b:starts[bi]});starts.splice(bi,1);repaired++;}}
  const loops=edges.map(E=>{const out=new Map();for(const e of E){const k=key(e.a);if(!out.has(k))out.set(k,[]);out.get(k).push(e);}
   const res=[];

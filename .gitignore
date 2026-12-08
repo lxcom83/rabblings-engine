@@ -6,6 +6,8 @@ node_modules/
 *.PK3
 *.cc
 *.CC
+*.cur
+*.CUR
 *.lod
 *.LOD
 .claude/

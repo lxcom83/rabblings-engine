@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Rabblings Ascension: Kilnworks demo</title>
+<meta name="robots" content="noindex">
 <meta name="claude:search" content="A first-person fantasy shooter demo in the Rabblings world. Fight clay and fire creatures through a kiln-themed dungeon with spells on number keys, collect five elemental crystals and reach the rift portal past the Kiln-King. Bright hand-painted pixel art sprites, in the style of Hexen or Heretic.">
 <style>
 html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -60,8 +61,9 @@ const EYE=41,RAD=16,STEP=24,TALL=56;
 async function start(){
  await load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
  await load(BASE+'import/doom/wad.js');await load(BASE+'import/doom/wadmesh.js');
- const man=await (await fetch(ART+'manifest.json')).json();
- const wadBytes=new Uint8Array(await (await fetch(BASE+'ascension/demo/kilnworks.wad')).arrayBuffer());
+ const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('could not fetch '+u+' ('+r.status+')');return r;};
+ const man=await (await get(ART+'manifest.json')).json();
+ const wadBytes=new Uint8Array(await (await get(BASE+'ascension/demo/kilnworks.wad')).arrayBuffer());
  game(man,wadBytes);}
 start().catch(e=>{$('loading').textContent='Could not start: '+e.message;});
 
@@ -159,8 +161,7 @@ for(const t of info.things){const s=sec(t.x,t.y);if(s<0)continue;const z=H(s).fl
  if(t.type===21012)it={kind:'heal',sp:mk(T_HEAL,24,10)};
  if(t.type===21013)it={kind:'shrine',sp:mk(T_SHRINE,48,4),used:false};
  if(t.type===21014)it={kind:'rift',sp:mk(T_RIFT_OFF,110,0)};
- if(t.type===21015){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp};
-  const light=new THREE.PointLight(0xff8a3a,0,0);}
+ if(t.type===21015){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp};}
  if(it){it.x=t.x;it.y=t.y;it.z=z;it.base=it.sp.position.y;items.push(it);}}
 $('cr').innerHTML=frames('crystals','angles').map((p,i)=>`<img src="${p}" alt="crystal ${i+1}" data-i="${i}">`).join('');
 

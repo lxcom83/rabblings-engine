@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Xeen Lab: walk World of Xeen from your own game files</title>
+<meta name="robots" content="noindex">
 <meta name="claude:search" content="A 3D first-person viewer that builds the World of Xeen maps from game files the visitor picks on their own device. Walk the outdoor world, towns and dungeons with free movement, a minimap and a choice of original, smooth or upscaled pixel art. Like a fan-made remake viewer for an old role-playing game.">
 <style>
 html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui,sans-serif;overflow:hidden}
@@ -151,7 +152,7 @@ const WALL_LOOK={1:[2,0,1],2:[2,1,1],3:[2,2,1],4:[2,5,1],5:[2,3,1],6:[2,4,1],7:[
 function passable(t){return !t||(WALL_LOOK[t]&&WALL_LOOK[t][2]);}
 
 // ---------- building an area ----------
-function pickArea(i){area=side.areas[+i];$('area').value=String(i);buildWorld();}
+function pickArea(i){if(!side.areas.length){$('status').textContent=side.label+': no maps could be read from these files.';return;}area=side.areas[+i];$('area').value=String(i);buildWorld();}
 function cellAt(x,y){ // area-wide square -> {maze,lx,ly,sq}
  if(!world||x<0||y<0||x>=area.w||y>=area.h)return null;
  const mz=world.grid[(y>>4)*(area.w>>4)+(x>>4)];if(!mz)return null;
