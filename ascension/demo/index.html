@@ -342,7 +342,7 @@ function step(dt){clock+=dt;
   if(p.life<=0){scene.remove(p.sp);puffs.splice(i,1);}}
  // pickups
  const allCrystals=DOOM||P.crystals.size>=5;
- for(const it of items){if(it.taken)continue;if(it.sp.userData.h&&!it.fit){const im=it.sp.material.map.image;if(im&&im.width){const hh=it.sp.userData.h*S;it.sp.scale.set(hh*im.width/im.height,hh,1);place(it.sp,it.x,it.y,it.z+(it.kind==='crystal'?10:0));it.base=it.sp.position.y;it.fit=true;}}
+ for(const it of items){if(it.taken)continue;if(it.sp.userData.h&&!it.fit){const im=it.sp.material.map.image;if(im&&im.width){const hh=it.sp.userData.h*S;it.sp.scale.set(hh*im.width/im.height,hh,1);place(it.sp,it.x,it.y,it.z+({crystal:10,key:10,heal:10,mana:10,shrine:4}[it.kind]||0));it.base=it.sp.position.y;it.fit=true;}}
   it.sp.position.y=it.base+(it.kind==='deco'?0:Math.sin(clock*2.5+it.x)*.12);
   if(it.kind==='rift'){it.sp.material.map=allCrystals?T_RIFT_ON:T_RIFT_OFF;it.sp.material.rotation=allCrystals?clock*.8:0;}
   const d=Math.hypot(P.x-it.x,P.y-it.y);if(d>(it.kind==='rift'?56:34)||!P.alive)continue;
