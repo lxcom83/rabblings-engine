@@ -37,4 +37,6 @@ Checked against the real game: the squares you can see are drawn with the wall s
 - Indoor walls: `f<style>1.fwl` (plain, torch, alcove), `f<style>2.fwl` (doors, grates, stairs, crest, gates), `s<style>.swl` side views.
 - Floors `<style>.gnd`, ceilings or sky `<style>.sky`, ground `<surface>.srf`, outdoor scenery `<name>.wal`, sky `sky.sky`.
 - Monsters `NNN.mon` (attacks `NNN.att`), objects `NNN.obj`. `<style>.til` are automap tiles.
+- Object pictures 100 and up (outdoor landmarks: towns, towers, caves, pyramids, statues) are not found under `NNN.obj`. The game's file-name pattern has a letter slot; the archive number for these matches `NNN.0bj` (with a zero), so we look them up that way. Checked against the real game: 106 is a town, 107 a stone block with a door.
+- Objects can have several frames for different sides. Frame = (direction you are facing − the object's direction) & 3. With 3 frames the last side reuses frame 1 mirrored; with 2 frames, frame 1 is every side but the front. Checked: the block at map 12 (6,6) shows its plain back from the south, as in the real game.
 - Which wall number shows which picture is still a guess (see `WALL_LOOK` in `xeen/index.html`).
