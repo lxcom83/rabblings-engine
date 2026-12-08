@@ -8,6 +8,4 @@ node_modules/
 *.CC
 *.lod
 *.LOD
-*.png
-!docs/**/*.png
 .claude/
