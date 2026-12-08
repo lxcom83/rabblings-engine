@@ -12,9 +12,11 @@ Our own notes, worked out by reading the player's files and checking the results
 ## Maps (`maze0NNN.dat`, `mazexNNN.dat` for 100+), 892 bytes
 - 256 x 2 bytes: one per square, row by row, y going north. Four 4-bit wall numbers: west (low), south, east, north (high).
   Outdoors the same bits mean: ground type (low), scenery such as mountains and trees (next), a feature (next).
-- 256 bytes: square flags; the low 4 bits pick a special floor.
+- 256 bytes: square flags; the low 3 bits pick the floor from the floor-number-to-surface list (0 = the style's usual ground).
 - Map number, then the maps to the north, east, south and west (2 bytes each), two flag words (0x8000 in the second = outdoors).
 - 16 bytes wall-number-to-type, 16 bytes floor-number-to-surface, then more settings. Byte 826 is the indoor style: town, cave, tower, castle, dungeon, sci-fi.
+
+Checked against the real game: the squares you can see are drawn with the wall style and floor table of the map you are standing in, even where they belong to a neighbouring map (Vertigo's east half is a separate map whose own table says dirt, but the game shows cobbles).
 
 ## Map contents (`.mob`)
 - 16 object picture numbers, 16 monster types, 16 wall-picture numbers (255 = unused).
