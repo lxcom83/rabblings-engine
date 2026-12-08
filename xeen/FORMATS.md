@@ -40,3 +40,32 @@ Checked against the real game: the squares you can see are drawn with the wall s
 - Object pictures 100 and up (outdoor landmarks: towns, towers, caves, pyramids, statues) are not found under `NNN.obj`. The game's file-name pattern has a letter slot; the archive number for these matches `NNN.0bj` (with a zero), so we look them up that way. Checked against the real game: 106 is a town, 107 a stone block with a door.
 - Objects can have several frames for different sides. Frame = (direction you are facing − the object's direction) & 3. With 3 frames the last side reuses frame 1 mirrored; with 2 frames, frame 1 is every side but the front. Checked: the block at map 12 (6,6) shows its plain back from the south, as in the real game.
 - Which wall number shows which picture is still a guess (see `WALL_LOOK` in `xeen/index.html`).
+
+## Map events (stage 2)
+
+Worked out from the data in all three games (our own reading; not copied from anywhere).
+
+- `maze0NNN.evt` (or `mazexNNN.evt` for 100+) holds a map's events, in the .CUR file. Its text is in `aaze0NNN.txt` in the .CC file: strings separated by zero bytes.
+- Each event line is: length byte, x, y, direction (0 N, 1 E, 2 S, 3 W, 4 any), line number, command, then the command's bytes. x and y count from the map's corner and can run past 15 into neighbouring maps, like the .mob positions. Lines on one square form a small program. A program runs when its line 0 matches the way you face (or 4 = any); lines marked 4 carry on from any direction. Squares far off the map (75,76 or 100,100) hold subroutines.
+- Text codes: `\x03c` centres a line, `\tNNN` sets a column, `\x0bNNN` sets a height. We drop them.
+
+Commands we know so far:
+
+| No. | Meaning | Bytes |
+|---|---|---|
+| 1, 41, 43, 51, 52, 55 | show text | text number |
+| 2, 3, 4 | door or sign text | text number |
+| 5 | a person talks | name text, speech text, portrait, ... |
+| 7 | move to a map | map, x, y |
+| 8, 9, 10 | if a test holds, jump | test kind, value, line |
+| 12 | take one thing, give another | kind, value, kind, value (gold 0x22 and experience 0x10 use 4 bytes) |
+| 16 | place a monster | monster, x, y, ? |
+| 17 | town service (shop, inn, temple, ...) | which |
+| 18 | stop | |
+| 20 | treasure | |
+| 24 | this square's event is used up | |
+| 25 | call a subroutine | x, y, line |
+| 26 | return | |
+| 32 | the square's name ("Crate", "Well") | ?, text number |
+
+Tests: 0x2c is the last yes/no answer (0 = yes, 1 = no or "carry on"); a text line followed by "if 0x2c is 0" is a yes/no question. 0x14 is a quest flag (give or take kind 0x14 sets or clears it). 0x09 is not worked out yet; we take the usual path.

@@ -31,6 +31,10 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 .st{font-size:13px;color:#8f86ad}.st.ok{color:#9ff0b0}
 #enter{width:100%;font-size:17px;background:#5a46a8}#enter:disabled{opacity:.4;cursor:default}
 #loadmsg{min-height:1.4em;font-size:13px;color:#c8b6ff}
+#msg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(620px,92vw);z-index:4;display:none;background:rgba(20,16,32,.95);border:2px solid #8a7a3a;border-radius:10px;padding:14px 18px;line-height:1.45;box-shadow:0 6px 30px #000a}
+#msg h3{margin:0 0 6px;color:#f0d890;font-size:16px}#msg .t{white-space:pre-wrap}
+#msg .b{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#msg button{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:6px 16px;font:inherit;cursor:pointer}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:3;background:rgba(20,16,32,.85);border:1px solid #8a7a3a;color:#f0d890;border-radius:8px;padding:6px 14px;display:none;max-width:80vw;text-align:center}
 </style>
 </head>
 <body>
@@ -55,10 +59,11 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
  <div id="loadmsg"></div>
  <button id="enter" disabled>Enter</button>
  <p class="st">Your files stay on this device. They are read in this page only and never uploaded or saved.<br>
- Move with WASD or the arrow keys, click the view to look with the mouse, F to fly, M for a big map. Stage 1: the world only, no rules, events or fights yet.</p>
+ Move with WASD or the arrow keys, click the view to look with the mouse, F to fly, M for a big map. Stage 2 has begun: signs, people and doorways work (yes/no with Y and N, Space to carry on). Shops, items and fights come later.</p>
 </div></div>
 <canvas id="mini" width="220" height="220"></canvas>
 <div id="info"></div>
+<div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div>
 <div id="touch"><button data-k="fwd">▲</button><button data-k="back">▼</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="xeen.js"></script>
@@ -306,6 +311,78 @@ function groundY(wx,wz){
  const x=Math.floor(fx),y=Math.floor(fy),tx=fx-x,ty=fy-y,h=(xx,yy)=>world.heights[yy*GW+xx];
  return (h(x,y)*(1-tx)+h(x+1,y)*tx)*(1-ty)+(h(x,y+1)*(1-tx)+h(x+1,y+1)*tx)*ty;}
 
+// ---------- map events: signs, people, doorways (stage 2) ----------
+// what we know of the commands is in FORMATS.md; anything not handled yet is skipped
+const game={gen:0,closeMsg:null,flags:new Set(),done:new Set(),answer:1,busy:false,lastSq:'',lastKey:'',seenTown:new Set()};
+const evCache=new Map();
+function mazeEvents(id){const k=side.key+':'+id;if(evCache.has(k))return evCache.get(k);
+ const nm=XEEN.mazeName(id),b=side.cur.get(nm+'.evt')||side.cc.get(nm+'.evt'),tb=side.cc.get(XEEN.textName(id))||side.cur.get(XEEN.textName(id));
+ const v={lines:XEEN.readEvents(b),texts:XEEN.readTexts(tb)};evCache.set(k,v);return v;}
+function areaEvents(){const map=new Map();
+ for(const a of area.mazes){const ev=mazeEvents(a.id);
+  for(const l of ev.lines){const key=(a.gx*16+l.x)+','+(a.gy*16+l.y);if(!map.has(key))map.set(key,{maze:a,ev,x:l.x,y:l.y,lines:[]});map.get(key).lines.push(l);}}
+ return map;}
+const facing=()=>((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;   // 0 north, 1 east, 2 south, 3 west
+let toastT=0;function toast(t){if(!t)return;const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3500);}
+function say(title,text,ask){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
+ m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';
+ if(document.exitPointerLock)document.exitPointerLock();
+ const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';game.closeMsg=null;res(v);};game.closeMsg=done;
+ const btn=(l,v)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>done(v);bb.appendChild(b);};
+ if(ask){btn('Yes (Y)',0);btn('No (N)',1);}else btn('Continue (Space)',1);
+ const kh=e=>{if(ask&&e.code==='KeyY'){e.preventDefault();done(0);}else if(ask&&(e.code==='KeyN'||e.code==='Escape')){e.preventDefault();done(1);}
+  else if(!ask&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();done(1);}};
+ addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
+// widths of the values in give/take commands (gold and experience use 4 bytes)
+const WIDE4=new Set([0x10,0x22,0x17,0x61,0x84,0x86,0xa1,0xc3,0x75]);
+function giveTake(p){const w=t=>WIDE4.has(t)?4:t===0x23?2:1;let w1=w(p[0]),w2=p.length-2-w1;if(w2<1||w2>4){w1=1;w2=p.length-3;}
+ const val=(o,n)=>{let v=0;for(let i=n-1;i>=0;i--)v=v*256+(p[o+i]||0);return v;};
+ return {take:[p[0],val(1,w1)],give:[p[1+w1],val(2+w1,w2)]};}
+function stopEvents(){game.gen++;if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
+async function runScript(sq,start,depth=0){
+ const byLine=new Map();for(const l of start)byLine.set(l.line,l);
+ const T=sq.ev.texts,tx=i=>T[i]||'';const doneKey=side.key+':'+sq.maze.id+':'+sq.x+','+sq.y;
+ let pc=Math.min(...byLine.keys()),steps=0,shownLoot=false;const gen=game.gen;
+ while(byLine.has(pc)&&steps++<400&&gen===game.gen){const l=byLine.get(pc),p=l.p;let next=pc+1;
+  switch(l.op){
+   case 1:case 41:case 43:case 51:case 52:case 55:{   // text; a yes/no question when the next line tests the answer for 'yes'
+    const t=tx(p[0]),n=byLine.get(pc+1),q=/\?\s*$/.test(t)||!!(n&&n.op===9&&n.p[0]===0x2c&&n.p[1]===0);game.answer=t?await say('',t,q):1;break;}
+   case 2:case 3:case 4:toast(tx(p[0]));break;                       // door and sign text
+   case 5:game.answer=await say(tx(p[0]),tx(p[1]),false);break;       // a person speaks
+   case 32:toast(tx(p[1]));break;                                     // the square's name: Crate, Well, ...
+   case 7:{if(gen!==game.gen)return;if(p[0]){teleport(p[0],p[1]>127?p[1]-256:p[1],p[2]>127?p[2]-256:p[2]);return 'moved';}break;}
+   case 8:case 9:case 10:{const [c,v,to]=p;let yes=false;
+    if(c===0x2c)yes=game.answer===v;          // the last yes/no answer: 0 yes, 1 no
+    else if(c===0x14)yes=game.flags.has(v);   // a quest flag
+    else if(c===0x09)yes=v===0;               // not worked out yet: take the usual path
+    if(yes)next=to;break;}
+   case 12:{const g=giveTake(p);if(g.take[0]===0x14)game.flags.delete(g.take[1]);if(g.give[0]===0x14)game.flags.add(g.give[1]);
+    if((g.give[0]&&g.give[0]!==0x14)&&!shownLoot){shownLoot=true;toast('You receive something (items, gold and skills come in a later stage).');}break;}
+   case 20:if(!shownLoot){shownLoot=true;toast('You find treasure (items and gold come in a later stage).');}break;
+   case 17:if(!game.seenTown.has(doneKey)){game.seenTown.add(doneKey);await say('','A town service is here (shop, inn, temple, guild, bank or tavern). Services open in a later stage.',false);}break;
+   case 18:return;
+   case 24:game.done.add(doneKey);break;     // this square's event is used up
+   case 25:{const sub=sq.ev.lines.filter(x=>x.x===p[0]&&x.y===p[1]&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:p[0],y:p[1]},sub,depth+1);if(r==='moved')return r;}break;}
+   case 26:return;
+  }
+  pc=next;}}
+function teleport(id,x,y){
+ let a=area.mazes.find(m=>m.id===id);
+ if(!a){const i=side.areas.findIndex(ar=>ar.mazes.some(m=>m.id===id));if(i<0){toast('That way leads somewhere not built yet (map '+id+').');return;}
+  const yaw=player.yaw;pickArea(i);player.yaw=yaw;a=area.mazes.find(m=>m.id===id);}
+ player.x=(a.gx*16+x+0.5)*S;player.z=-(a.gy*16+y+0.5)*S;player.y=groundY(player.x,player.z)+EYE;
+ game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}
+// run the event on the square you stand on: when you arrive, or turn to face a sign
+async function checkEvents(){
+ if(game.busy||!world||player.fly)return;
+ const sqk=Math.floor(player.x/S)+','+Math.floor(-player.z/S),f=facing(),key=sqk+':'+f;
+ if(key===game.lastKey)return;const arrived=sqk!==game.lastSq;game.lastSq=sqk;game.lastKey=key;
+ if(!world.events)world.events=areaEvents();const sq=world.events.get(sqk);if(!sq)return;
+ if(game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y))return;
+ const lines=sq.lines.filter(l=>l.dir===f||l.dir===4);const first=lines.find(l=>l.line===0);if(!first)return;
+ if(first.dir===4&&!arrived)return;   // events for any direction only run as you step on
+ game.busy=true;try{await runScript(sq,lines.filter(l=>l.dir===first.dir||l.dir===4||l.dir===f).sort((a,b)=>a.line-b.line));}catch(e){console.error(e);}finally{game.busy=false;}}
+
 // ---------- the player ----------
 const player={x:0,z:0,y:EYE,yaw:0,pitch:0,fly:false};
 function placePlayer(){
@@ -365,20 +442,21 @@ function drawMini(){if(!miniBase)return;const size=bigMap?Math.min(innerWidth,in
 let last=performance.now();
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){renderer.render(scene,camera);return;}
  const sp=(keys.ShiftLeft?9:5)*(player.fly?2:1)*dt,turn=2.2*dt;
+ if(game.busy){for(const k in keys)keys[k]=false;}
  if(keys.ArrowLeft||keys.KeyQ)player.yaw+=turn;if(keys.ArrowRight||keys.KeyE)player.yaw-=turn;
  let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
  if(f||s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
  if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+EYE;player.y+=(gy-player.y)*Math.min(1,dt*12);}
  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
- updateFacing();renderer.render(scene,camera);drawMini();
+ updateFacing();renderer.render(scene,camera);drawMini();checkEvents();
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);
  $('info').textContent=c?`map ${c.maze.id}  square ${c.lx},${c.ly}  walls N${c.sq.north} E${c.sq.east} S${c.sq.south} W${c.sq.west}  flags ${c.sq.flags}`:'outside the map';}
 requestAnimationFrame(frame);
 
 // ---------- controls ----------
 $('files').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};
-$('area').onchange=e=>{const [k,i]=e.target.value.split(':');if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);};
+$('area').onchange=e=>{stopEvents();const [k,i]=e.target.value.split(':');if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);};
 $('enter').onclick=enter;$('openload').onclick=()=>{showChecklist();$('load').style.display='flex';$('enter').textContent='Back to the world';};
 {const d=$('drop');d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
  d.addEventListener('drop',async e=>{e.preventDefault();d.classList.remove('over');const out=[];
@@ -391,7 +469,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{artMode=e.target.value;if(area){const p={...player};buildWorld();Object.assign(player,p);}};
-window.lab={tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>

@@ -110,6 +110,18 @@ function readMonsters(b){const out=[];if(!b)return out;
  for(let o=0;o+60<=b.length;o+=60){let nm='';for(let i=0;i<16&&b[o+i];i++)nm+=String.fromCharCode(b[o+i]);out.push({name:nm,image:b[o+47]});}
  return out;}
 
+// ---------- map events (maze*.evt) and their text (aaze*.txt) ----------
+// each line: length, x, y, direction (0-3, 4 = any), line number, command, then the command's bytes.
+// lines on one square form a small program; x,y count from the map's corner and may run past 15.
+function readEvents(b){const out=[];if(!b)return out;let p=0;const s8=v=>v>127?v-256:v;
+ while(p<b.length){const n=b[p];if(n<5||p+1+n>b.length)break;
+  out.push({x:s8(b[p+1]),y:s8(b[p+2]),dir:b[p+3],line:b[p+4],op:b[p+5],p:Array.from(b.slice(p+6,p+1+n))});p+=1+n;}
+ return out;}
+function readTexts(b){if(!b)return [];let s='';for(const v of b)s+=String.fromCharCode(v);return s.split('\0').map(cleanText);}
+// the game marks colours and columns with a control character and digits; keep just the words
+function cleanText(t){return t.replace(/\x03[clr]/g,'').replace(/\n?\t\d{3}/g,' ').replace(/[\x01-\x09\x0b-\x1f]\d{0,3}/g,'').trim();}
+function textName(id){return 'aaze'+(id>=100?'x':'0')+String(id%1000).padStart(3,'0')+'.txt';}
+
 // ---------- a side of the world: all its maps, joined into areas ----------
 function readSide(cc,cur,label){
  const mazes=new Map();
@@ -130,6 +142,6 @@ function readSide(cc,cur,label){
  areas.sort((a,b)=>(b.outdoors-a.outdoors)||(b.mazes.length-a.mazes.length)||(a.id-b.id));
  return {label,cc,cur,mazes,areas};}
 
-const XEEN={nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
+const XEEN={readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
 if(typeof module!=='undefined'&&module.exports)module.exports=XEEN;else root.XEEN=XEEN;
 })(typeof self!=='undefined'?self:this);
