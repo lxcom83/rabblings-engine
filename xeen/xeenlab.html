@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Xeen Lab: walk World of Xeen from your own game files</title>
+<meta name="claude:search" content="A 3D first-person viewer that builds the World of Xeen maps from game files the visitor picks on their own device. Walk the outdoor world, towns and dungeons with free movement, a minimap and a choice of original, smooth or upscaled pixel art. Like a fan-made remake viewer for an old role-playing game.">
+<style>
+html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui,sans-serif;overflow:hidden}
+#bar{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:rgba(13,11,20,.85);z-index:2}
+#bar select,#bar button,#bar label.btn{background:#241f33;color:#eee;border:1px solid #4a4166;border-radius:6px;padding:4px 8px;font:inherit;cursor:pointer}
+#bar input[type=file]{display:none}
+#status{opacity:.85;margin-left:4px}
+#view{position:absolute;inset:0}
+#mini{position:absolute;right:8px;bottom:8px;width:220px;height:220px;border:1px solid #4a4166;background:#000;z-index:2}
+#info{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(13,11,20,.75);padding:4px 8px;border-radius:6px;font:12px ui-monospace,monospace;white-space:pre}
+#intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;pointer-events:none}
+#intro div{max-width:560px;background:rgba(36,31,51,.92);padding:18px 22px;border-radius:10px;line-height:1.5;pointer-events:auto}
+#touch{position:absolute;left:12px;bottom:60px;z-index:2;display:none;gap:6px}
+#touch button{width:56px;height:56px;border-radius:10px;background:rgba(36,31,51,.8);color:#eee;border:1px solid #4a4166;font-size:22px}
+@media (pointer:coarse){#touch{display:flex}#mini{width:140px;height:140px}}
+</style>
+</head>
+<body>
+<div id="bar">
+ <label class="btn">Choose game files<input id="files" type="file" multiple accept=".cc,.cur,.CC,.CUR"></label>
+ <label class="btn">Choose game folder<input id="folder" type="file" webkitdirectory></label>
+ <select id="side" title="Which half of the world"></select>
+ <select id="area" title="Which map"></select>
+ <select id="art" title="How the game's pictures are drawn">
+  <option value="orig">Art: original pixels</option><option value="smooth">Art: smooth</option>
+  <option value="up2">Art: upscaled 2x</option><option value="up4">Art: upscaled 4x</option></select>
+ <button id="fly" title="Walk through walls and fly (F)">Fly: off</button>
+ <span id="status">Pick your World of Xeen files to begin.</span>
+</div>
+<div id="view"></div>
+<div id="intro"><div>
+ <b>Xeen Lab</b>: walk the World of Xeen maps in 3D, from your own copy of the game.<br>
+ Choose <b>XEEN.CC</b> and <b>XEEN.CUR</b> (Clouds of Xeen) and, if you have it, <b>DARK.CC</b> and <b>DARK.CUR</b> (Darkside), or choose the whole game folder.
+ Your files stay on this device: they are read in this page only and never uploaded or saved.<br><br>
+ Move with <b>WASD</b> or arrow keys, click the view to look with the mouse, <b>F</b> to fly, <b>M</b> for a bigger map.
+ This is stage 1: the world only, no rules, events or fights yet.
+</div></div>
+<canvas id="mini" width="220" height="220"></canvas>
+<div id="info"></div>
+<div id="touch"><button data-k="fwd">▲</button><button data-k="back">▼</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="xeen.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const S=4;                 // one map square, in world units
+let WALL_H=2.0;            // set from the wall pictures' shape
+const EYE=1.05;
+
+// ---------- three.js ----------
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));$('view').appendChild(renderer.domElement);
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,0.05,600);
+scene.add(camera);
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+// ---------- the player's files ----------
+const files={};let sides={},side=null,area=null,world=null,pal=null;
+async function takeFiles(list){
+ for(const f of list){const nm=(f.name||'').toUpperCase();if(/^(XEEN|DARK)\.(CC|CUR)$/.test(nm))files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
+ sides={};const notes=[];
+ for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR']]){
+  if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
+  try{const C=XEEN.readCC(files[cc],cc),U=XEEN.readCC(files[cur],cur);sides[key]=Object.assign(XEEN.readSide(C,U,label),{key});}
+  catch(e){notes.push(e.message);}}
+ // art and the monster list can come from either archive
+ const art=[];for(const k of ['XEEN.CC','DARK.CC'])if(files[k])try{art.push(XEEN.readCC(files[k],k));}catch(e){}
+ for(const s of Object.values(sides)){s.art=[s.cc,...art.filter(a=>a.label!==s.cc.label)];
+  const monFile=s.key==='dark'?'dark.mon':'xeen.mon';let mb=null;for(const a of s.art){mb=a.get(monFile);if(mb)break;}s.monsters=XEEN.readMonsters(mb);}
+ const keys=Object.keys(sides);
+ if(!keys.length){$('status').textContent=notes[0]||'No World of Xeen files found. You need XEEN.CC and XEEN.CUR.';return;}
+ $('intro').style.display='none';
+ $('side').innerHTML=keys.map(k=>`<option value="${k}">${sides[k].label}</option>`).join('');
+ pickSide(keys[0]);if(notes.length)$('status').textContent=notes.join(' ');}
+function getArt(name){for(const a of side.art){const b=a.get(name);if(b)return b;}return null;}
+function pickSide(k){side=sides[k];$('side').value=k;
+ let pb=getArt('mm4.pal');pal=XEEN.readPalette(pb||new Uint8Array(768));
+ $('area').innerHTML=side.areas.map((a,i)=>`<option value="${i}">${a.outdoors?'Outdoors':'Map '+a.id+' ('+styleName(a.style)+')'}${a.outdoors?' '+(i+1):''} · ${a.w/16}x${a.h/16}</option>`).join('');
+ pickArea(0);}
+function styleName(s){return {town:'town',cave:'cave',towr:'tower',cstl:'castle',dung:'dungeon',scfi:'sci-fi'}[s]||s;}
+
+// ---------- pictures to textures, with the art option ----------
+let artMode='orig';const texCache=new Map();
+function upscale2x(src){ // our own Scale2x-style pass: keeps hard pixel edges but rounds off stair-steps
+ const w=src.width,h=src.height,si=src.getContext('2d').getImageData(0,0,w,h).data,out=document.createElement('canvas');
+ out.width=w*2;out.height=h*2;const oc=out.getContext('2d'),od=oc.createImageData(w*2,h*2),d=od.data;
+ const px=(x,y)=>{x=Math.max(0,Math.min(w-1,x));y=Math.max(0,Math.min(h-1,y));return (y*w+x)*4;};
+ const same=(a,b)=>si[a]===si[b]&&si[a+1]===si[b+1]&&si[a+2]===si[b+2]&&si[a+3]===si[b+3];
+ const put=(x,y,s)=>{const o=(y*w*2+x)*4;d[o]=si[s];d[o+1]=si[s+1];d[o+2]=si[s+2];d[o+3]=si[s+3];};
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const P=px(x,y),A=px(x,y-1),B=px(x+1,y),C=px(x-1,y),D=px(x,y+1);
+  let e0=P,e1=P,e2=P,e3=P;
+  if(!same(A,D)&&!same(C,B)){if(same(C,A))e0=C;if(same(A,B))e1=B;if(same(C,D))e2=C;if(same(D,B))e3=B;}
+  put(x*2,y*2,e0);put(x*2+1,y*2,e1);put(x*2,y*2+1,e2);put(x*2+1,y*2+1,e3);}
+ oc.putImageData(od,0,0);return out;}
+function frameCanvas(file,i,crop){
+ const b=getArt(file);if(!b)return null;let fr;try{fr=XEEN.readSprite(b).frame(i);}catch(e){return null;}if(!fr)return null;
+ const c=document.createElement('canvas');c.width=fr.w;c.height=fr.h;const g=c.getContext('2d');
+ g.putImageData(new ImageData(XEEN.frameRGBA(fr,pal),fr.w,fr.h),0,0);
+ let bx=XEEN.bounds(fr);if(!bx)return null;
+ if(crop==='solid')bx=solidRect(fr)||bx;
+ else if(crop)bx={x:bx.x+Math.round(bx.w*crop[0]),y:bx.y+Math.round(bx.h*crop[1]),w:Math.max(2,Math.round(bx.w*crop[2])),h:Math.max(2,Math.round(bx.h*crop[3]))};
+ const o=document.createElement('canvas');o.width=bx.w;o.height=bx.h;o.getContext('2d').drawImage(c,bx.x,bx.y,bx.w,bx.h,0,0,bx.w,bx.h);return o;}
+// the biggest fully drawn rectangle in the lower half of a ground picture (they are drawn in perspective)
+function solidRect(fr){let best=null;const W=fr.w,H=fr.h;
+ for(let y1=H-1;y1>=H*0.4;y1-=2){let x0=0,x1=W-1;
+  for(let y0=y1;y0>=0;y0--){let l=x0,r=x1;while(l<=r&&!fr.alpha[y0*W+l])l++;while(r>=l&&!fr.alpha[y0*W+r])r--;
+   for(let x=l;x<=r;x++)if(!fr.alpha[y0*W+x]){r=-1;break;}
+   if(r<l)break;x0=l;x1=r;const a=(x1-x0+1)*(y1-y0+1);if(a>(best?best.w*best.h:0)&&(x1-x0)>=8&&(y1-y0)>=6)best={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};}}
+ return best;}
+function bigFrame(file){const b=getArt(file);if(!b)return 0;let sp;try{sp=XEEN.readSprite(b);}catch(e){return 0;}let bi=0,bn=-1;
+ for(let i=0;i<sp.count;i++){const f=sp.frame(i);if(!f)continue;let n=0;for(const a of f.alpha)if(a)n++;if(n>bn){bn=n;bi=i;}}return bi;}
+const bigCache=new Map();function big(file){const k=side.key+file;if(!bigCache.has(k))bigCache.set(k,bigFrame(file));return bigCache.get(k);}
+function tex(file,i,opt={}){
+ const key=[side.key,file,i,JSON.stringify(opt),artMode].join('|');if(texCache.has(key))return texCache.get(key);
+ let c=frameCanvas(file,i,opt.crop);let t=null;
+ if(c){
+  if(opt.tile){const p=document.createElement('canvas');p.width=p.height=64;const g=p.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,64,64);c=p;}
+  if(artMode==='up2'||artMode==='up4'){c=upscale2x(c);if(artMode==='up4')c=upscale2x(c);}
+  t=new THREE.CanvasTexture(c);t.userData={w:c.width,h:c.height};
+  const sharp=artMode==='orig';t.magFilter=sharp?THREE.NearestFilter:THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
+  t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  if(opt.tile){t.wrapS=t.wrapT=THREE.RepeatWrapping;}
+  t.encoding=THREE.sRGBEncoding;}
+ texCache.set(key,t);return t;}
+const matCache=new Map();
+function mat(key,make){if(!matCache.has(key))matCache.set(key,make());return matCache.get(key);}
+function texMat(file,i,opt={},fallback=0x777777){const t=tex(file,i,opt);
+ return mat([file,i,JSON.stringify(opt),artMode].join('|'),()=>new THREE.MeshBasicMaterial(t?{map:t,alphaTest:opt.cut?0.5:0,side:opt.both?THREE.DoubleSide:THREE.FrontSide}:{color:fallback}));}
+
+// ---------- geometry helpers: quads grouped by material ----------
+function Batch(){const groups=new Map();return {
+ quad(m,a,b,c,d,uv=[0,0,1,0,1,1,0,1]){let g=groups.get(m);if(!g){g={p:[],u:[]};groups.set(m,g);}
+  for(const [v,k] of [[a,0],[b,1],[c,2],[a,0],[c,2],[d,3]]){g.p.push(v[0],v[1],v[2]);g.u.push(uv[k*2],uv[k*2+1]);}},
+ build(parent){for(const [m,g] of groups){const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));
+  geo.computeBoundingSphere();parent.add(new THREE.Mesh(geo,m));}}};}
+
+// ---------- wall looks: wall number -> picture (first guess, to check against the real game) ----------
+// [file 1 or 2, frame, can walk through]
+const WALL_LOOK={1:[2,0,1],2:[2,1,1],3:[2,2,1],4:[2,5,1],5:[2,3,1],6:[2,4,1],7:[2,7,1],8:[1,0,0],9:[2,5,1],10:[1,1,0],11:[1,6,0],12:[2,6,0],13:[2,8,1],14:[1,1,0],15:[1,6,0]};
+function passable(t){return !t||(WALL_LOOK[t]&&WALL_LOOK[t][2]);}
+
+// ---------- building an area ----------
+function pickArea(i){area=side.areas[+i];$('area').value=String(i);buildWorld();}
+function cellAt(x,y){ // area-wide square -> {maze,lx,ly,sq}
+ if(!world||x<0||y<0||x>=area.w||y>=area.h)return null;
+ const mz=world.grid[(y>>4)*(area.w>>4)+(x>>4)];if(!mz)return null;
+ return {maze:mz,lx:x&15,ly:y&15,sq:XEEN.square(mz,x&15,y&15)};}
+function rnd(seed){let s=seed>>>0||1;return ()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+
+function buildWorld(){
+ if(world)scene.remove(world.root);
+ bigCache.clear();for(const m of matCache.values()){m.dispose();}matCache.clear();for(const t of texCache.values())if(t)t.dispose();texCache.clear();
+ const root=new THREE.Group(),grid=new Array((area.w>>4)*(area.h>>4)).fill(null);
+ for(const a of area.mazes)grid[a.gy*(area.w>>4)+a.gx]=a.maze;
+ world={root,grid,heights:null,blocked:new Uint8Array(area.w*area.h)};
+ const plain=tex('f'+area.style+'1.fwl',0);if(plain&&plain.userData.w)WALL_H=S*plain.image.height/plain.image.width*(artMode.startsWith('up')?1:1);
+ if(area.outdoors)buildOutdoors(root);else buildIndoors(root);
+ addThings(root);
+ scene.add(root);drawMiniBase();placePlayer();
+ $('status').textContent=side.label+': '+(area.outdoors?'outdoors':'map '+area.id)+' built.';}
+
+function buildIndoors(root){
+ const B=Batch(),W=area.w,H=area.h;
+ const open=area.style==='town';
+ if(open)addSky(root,'sky.sky');else{scene.background=new THREE.Color(0x000000);scene.fog=new THREE.Fog(0x000000,S*4,S*14);}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=cellAt(x,y);if(!c)continue;const q=c.sq,st=c.maze.style;
+  const solid=q.north&&q.east&&q.south&&q.west&&!passable(q.north)&&!passable(q.east)&&!passable(q.south)&&!passable(q.west);
+  if(solid){world.blocked[y*W+x]=1;continue;}
+  const x0=x*S,x1=x0+S,z0=-y*S,z1=z0-S; // z1 is the north edge
+  // floor: the map's own ground, or a special surface (water, lava, ...)
+  let fm=texMat(st+'.gnd',big(st+'.gnd'),{crop:'solid',tile:1},0x554433);
+  if(q.floor){const s=XEEN.SURFACES[c.maze.surfaceTypes[q.floor]];if(s)fm=texMat(s+'.srf',big(s+'.srf'),{crop:'solid',tile:1},0x335577);}
+  B.quad(fm,[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1]);
+  if(!open)B.quad(texMat(st+'.sky',0,{crop:[0.3,0.2,0.4,0.6],tile:1},0x222233),[x0,WALL_H,z1],[x1,WALL_H,z1],[x1,WALL_H,z0],[x0,WALL_H,z0]);
+  const e=0.002;
+  for(const [t,a,b] of [[q.north,[x0,z1+e],[x1,z1+e]],[q.east,[x1-e,z1],[x1-e,z0]],[q.south,[x1,z0-e],[x0,z0-e]],[q.west,[x0+e,z0],[x0+e,z1]]]){
+   if(!t)continue;const look=WALL_LOOK[t]||[1,0,0];
+   // the face is seen from inside this square; draw left-to-right as seen from the square
+   const m=texMat('f'+st+look[0]+'.fwl',look[1],{},0x886655);
+   B.quad(m,[b[0],0,b[1]],[a[0],0,a[1]],[a[0],WALL_H,a[1]],[b[0],WALL_H,b[1]],[0,1,1,1,1,0,0,0]);}}
+ B.build(root);}
+
+const MOUNTAIN=/mnt|mount/;
+function addSky(root,file){const sk=tex(file,big(file));scene.background=new THREE.Color(0x8fb8e8);scene.fog=new THREE.Fog(0x8fb8e8,S*18,S*60);
+ if(!sk)return;const img=sk.image,g=img.getContext&&img.getContext('2d');
+ if(g){const d=g.getImageData(0,0,img.width,1).data;let r=0,gg=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]){r+=d[i];gg+=d[i+1];b+=d[i+2];n++;}
+  if(n){const c=new THREE.Color(r/n/255,gg/n/255,b/n/255);c.convertSRGBToLinear&&0;scene.background=c;scene.fog.color=c;}}
+ const rep=4,R=300,hh=2*Math.PI*R/rep*img.height/img.width;sk.wrapS=THREE.RepeatWrapping;sk.repeat.set(rep,1);
+ const cyl=new THREE.Mesh(new THREE.CylinderGeometry(R,R,hh,48,1,true),new THREE.MeshBasicMaterial({map:sk,side:THREE.BackSide,fog:false,transparent:true}));
+ cyl.position.set(area.w*S/2,hh/2-6,-area.h*S/2);root.add(cyl);world.sky=cyl;}
+function buildOutdoors(root){
+ const B=Batch(),W=area.w,H=area.h,r=rnd(area.id*977+(side.key==='dark'?5:1));
+ // sky: the game's own sky picture wrapped round the world
+ addSky(root,'sky.sky');
+ // what each square holds
+ const env=(x,y)=>{const c=cellAt(x,y);if(!c)return null;const t=c.maze.wallTypes[c.sq.env];return XEEN.OUTDOOR_WALLS[t]||null;};
+ const surf=(x,y)=>{const c=cellAt(x,y);if(!c)return 'space';return XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]||'dirt';};
+ // smoothed heights at square corners: mountains rise, water sinks, with a little roughness
+ const hgt=new Float32Array((W+1)*(H+1));
+ for(let y=0;y<=H;y++)for(let x=0;x<=W;x++){let m=0,w=0,n=0;
+  for(const [dx,dy] of [[-1,-1],[0,-1],[-1,0],[0,0]]){const e=env(x+dx,y+dy),s=surf(x+dx,y+dy);n++;if(e&&MOUNTAIN.test(e))m++;if(s==='water'||s==='dwater')w++;}
+  hgt[y*(W+1)+x]=m/n*m/n*S*1.6-(w===n?0.5:w/n*0.25)+(r()-0.5)*0.15;}
+ world.heights=hgt;
+ const groundTex=s=>texMat(s+'.srf',big(s+'.srf'),{crop:'solid',tile:1},0x557733);
+ const mountTex={};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const s=surf(x,y),e=env(x,y),h=(xx,yy)=>hgt[yy*(W+1)+xx];
+  const x0=x*S,x1=x0+S,z0=-y*S,z1=z0-S;
+  let m=groundTex(s);
+  if(e&&MOUNTAIN.test(e)){m=mountTex[e]||(mountTex[e]=texMat(e+'.wal',0,{crop:[0.35,0.35,0.3,0.4],tile:1},0x775544));world.blocked[y*W+x]=1;}
+  const u=(x%4)/4,v=(y%4)/4;
+  B.quad(m,[x0,h(x,y),z0],[x1,h(x+1,y),z0],[x1,h(x+1,y+1),z1],[x0,h(x,y+1),z1],[0,0,1,0,1,1,0,1]);
+  // trees and tall grass: a few crossed picture cards, scattered so the grid does not show
+  if(e&&!MOUNTAIN.test(e)){const t=tex(e+'.wal',0);if(t){const cm=texMat(e+'.wal',0,{cut:1,both:1});
+   const aspect=t.image.height/t.image.width,n=e==='grass'?2:1+(r()<0.5?1:0);
+   for(let k=0;k<n;k++){const w=S*(0.55+r()*0.4)*(e==='grass'?0.5:0.9),hh=w*aspect,cx=x0+S*(0.2+r()*0.6),cz=z0-S*(0.2+r()*0.6),a=r()*Math.PI,
+    gy=groundY(cx,cz)-0.05,dx=Math.cos(a)*w/2,dz=Math.sin(a)*w/2;
+    B.quad(cm,[cx-dx,gy,cz-dz],[cx+dx,gy,cz+dz],[cx+dx,gy+hh,cz+dz],[cx-dx,gy+hh,cz-dz],[0,1,1,1,1,0,0,0]);
+    B.quad(cm,[cx+dz,gy,cz-dx],[cx-dz,gy,cz+dx],[cx-dz,gy+hh,cz+dx],[cx+dz,gy+hh,cz-dx],[0,1,1,1,1,0,0,0]);}}}}
+ B.build(root);}
+
+// objects and monsters from each map's .mob list, as picture cards that face you
+function addThings(root){
+ const scale=S/168;let things=0;const seen=new Set();
+ for(const a of area.mazes){const mob=a.maze.mob;if(!mob)continue;
+  const put=(file,frame,x,y,k)=>{const t=tex(file,frame);if(!t)return;
+   const sp=new THREE.Sprite(mat('sp|'+file+'|'+frame+'|'+artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));
+   const w=t.image.width*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1),h=t.image.height*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1);
+   const wx=(a.gx*16+x+0.5)*S,wz=-(a.gy*16+y+0.5)*S,key=file+'|'+wx+'|'+wz;if(seen.has(key))return;seen.add(key);sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.file=file;root.add(sp);things++;};
+  for(const o of mob.objects){const id=mob.objectSprites[o.i];if(id!==undefined)put(String(id).padStart(3,'0')+'.obj',0,o.x,o.y,0.6);}
+  for(const m of mob.monsters){const type=mob.monsterTypes[m.i],mon=side.monsters[type];const img=mon?mon.image:type;
+   if(img!==undefined)put(String(img).padStart(3,'0')+'.mon',0,m.x,m.y,0.55);}}
+ world.things=things;}
+
+function groundY(wx,wz){
+ if(!world||!world.heights)return 0;const W=area.w,fx=Math.max(0,Math.min(W-0.001,wx/S)),fy=Math.max(0,Math.min(area.h-0.001,-wz/S));
+ const x=Math.floor(fx),y=Math.floor(fy),tx=fx-x,ty=fy-y,h=(xx,yy)=>world.heights[yy*(W+1)+xx];
+ return (h(x,y)*(1-tx)+h(x+1,y)*tx)*(1-ty)+(h(x,y+1)*(1-tx)+h(x+1,y+1)*tx)*ty;}
+
+// ---------- the player ----------
+const player={x:0,z:0,y:EYE,yaw:0,pitch:0,fly:false};
+function placePlayer(){
+ // start near the middle, on a square you can stand on
+ const cx=area.w/2,cy=area.h/2;let best=null,bd=1e9;
+ for(let y=0;y<area.h;y++)for(let x=0;x<area.w;x++){const cl=cellAt(x,y);if(world.blocked[y*area.w+x]||!cl)continue;if(area.outdoors&&/water/.test(XEEN.SURFACES[cl.maze.surfaceTypes[cl.sq.surface]]||''))continue;const d=(x-cx)**2+(y-cy)**2;if(d<bd){bd=d;best=[x,y];}}
+ if(!best)best=[0,0];player.x=(best[0]+0.5)*S;player.z=-(best[1]+0.5)*S;player.yaw=0;player.pitch=0;player.y=groundY(player.x,player.z)+EYE;}
+function wallBetween(ax,ay,bx,by){ // can you step from square a to neighbouring square b?
+ const b=cellAt(bx,by);if(!b)return true;if(world.blocked[by*area.w+bx])return true;
+ if(area.outdoors)return false;const a=cellAt(ax,ay);if(!a)return true;
+ const t=bx>ax?a.sq.east:bx<ax?a.sq.west:by>ay?a.sq.north:a.sq.south;
+ const t2=bx>ax?b.sq.west:bx<ax?b.sq.east:by>ay?b.sq.south:b.sq.north;
+ return !passable(t)||!passable(t2);}
+function tryMove(dx,dz){
+ if(player.fly){player.x+=dx;player.z+=dz;return;}
+ const R=0.35,sq=(wx,wz)=>[Math.floor(wx/S),Math.floor(-wz/S)];
+ for(const [mx,mz] of [[dx,0],[0,dz]]){const nx=player.x+mx,nz=player.z+mz,[ax,ay]=sq(player.x,player.z);let ok=true;
+  for(const [ox,oz] of [[R,R],[R,-R],[-R,R],[-R,-R]]){const [bx,by]=sq(nx+ox,nz+oz);
+   if(bx!==ax&&by!==ay){if(wallBetween(ax,ay,bx,ay)&&wallBetween(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)||wallBetween(bx,ay,bx,by)){ok=false;break;}}
+   else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
+  if(ok){player.x=nx;player.z=nz;}}}
+const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+renderer.domElement.addEventListener('click',()=>{if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
+let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.touches[0];drag=[t.clientX,t.clientY];},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{const t=e.touches[0];if(!drag)return;player.yaw-=(t.clientX-drag[0])*0.005;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(t.clientY-drag[1])*0.005));drag=[t.clientX,t.clientY];},{passive:true});
+for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys['T'+k]=true;});b.addEventListener('touchend',()=>keys['T'+k]=false);}
+function toggleFly(){player.fly=!player.fly;$('fly').textContent='Fly: '+(player.fly?'on':'off');if(!player.fly)player.y=groundY(player.x,player.z)+EYE;}
+$('fly').onclick=toggleFly;
+
+// ---------- minimap ----------
+let bigMap=false;const mini=$('mini'),mg=mini.getContext('2d');let miniBase=null;
+const SURF_COL={water:'#2a5db0',dwater:'#1b3d80',dirt:'#8a6a40',grass:'#4c8c34',snow:'#e8eef4',swamp:'#4f5b2a',lava:'#d0441a',desert:'#d6b46a',road:'#9a8a70',tflr:'#776655',sky:'#8fb8e8',croad:'#8a8a8a',sewer:'#4b5040',cloud:'#dfe8f4',scortch:'#5a3020',space:'#05050a'};
+function drawMiniBase(){const W=area.w,H=area.h,c=document.createElement('canvas');c.width=W*4;c.height=H*4;const g=c.getContext('2d');
+ g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const cl=cellAt(x,y);if(!cl)continue;const px=x*4,py=(H-1-y)*4,q=cl.sq;
+  if(area.outdoors){const s=XEEN.SURFACES[cl.maze.surfaceTypes[q.surface]];g.fillStyle=SURF_COL[s]||'#555';g.fillRect(px,py,4,4);
+   const e=XEEN.OUTDOOR_WALLS[cl.maze.wallTypes[q.env]];if(e){g.fillStyle=MOUNTAIN.test(e)?'#6b4a30':'#1f5a1f';g.fillRect(px+1,py+1,2,2);}
+   if(q.feature){g.fillStyle='#ffd23f';g.fillRect(px+1,py+1,2,2);}}
+  else{if(world.blocked[y*W+x]){g.fillStyle='#2a2238';g.fillRect(px,py,4,4);continue;}
+   g.fillStyle=q.floor?'#2a4a6a':'#3d3550';g.fillRect(px,py,4,4);
+   const line=(t,x0,y0,x1,y1)=>{if(!t)return;g.fillStyle=passable(t)?'#e0a040':'#d8d0ff';g.fillRect(px+x0,py+y0,x1,y1);};
+   line(q.north,0,0,4,1);line(q.south,0,3,4,1);line(q.west,0,0,1,4);line(q.east,3,0,1,4);}}
+ miniBase=c;}
+function drawMini(){if(!miniBase)return;const size=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?140:220);
+ if(mini.width!==size){mini.width=mini.height=size;mini.style.width=mini.style.height=size+'px';}
+ const W=area.w,H=area.h,pxs=bigMap?size/Math.max(W,H):6,px=player.x/S,py=H-(-player.z/S);
+ mg.imageSmoothingEnabled=false;mg.fillStyle='#000';mg.fillRect(0,0,size,size);
+ const ox=bigMap?(size-W*pxs)/2:size/2-px*pxs,oy=bigMap?(size-H*pxs)/2:size/2-py*pxs;
+ mg.drawImage(miniBase,ox,oy,W*pxs,H*pxs);
+ const cx=ox+px*pxs,cy=oy+py*pxs;mg.save();mg.translate(cx,cy);mg.rotate(-player.yaw);mg.fillStyle='#ff5050';
+ mg.beginPath();mg.moveTo(0,-7);mg.lineTo(5,5);mg.lineTo(-5,5);mg.closePath();mg.fill();mg.restore();}
+
+// ---------- each frame ----------
+let last=performance.now();
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){renderer.render(scene,camera);return;}
+ const sp=(keys.ShiftLeft?9:5)*(player.fly?2:1)*dt,turn=2.2*dt;
+ if(keys.ArrowLeft||keys.KeyQ)player.yaw+=turn;if(keys.ArrowRight||keys.KeyE)player.yaw-=turn;
+ let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
+ if(f||s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
+ if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
+ else{const gy=groundY(player.x,player.z)+EYE;player.y+=(gy-player.y)*Math.min(1,dt*12);}
+ camera.position.set(player.x,player.y,player.z);if(world.sky){world.sky.position.x=player.x;world.sky.position.z=player.z;}camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+ renderer.render(scene,camera);drawMini();
+ const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);
+ $('info').textContent=c?`map ${c.maze.id}  square ${c.lx},${c.ly}  walls N${c.sq.north} E${c.sq.east} S${c.sq.south} W${c.sq.west}  flags ${c.sq.flags}`:'outside the map';}
+requestAnimationFrame(frame);
+
+// ---------- controls ----------
+$('files').onchange=e=>takeFiles(e.target.files);$('folder').onchange=e=>takeFiles(e.target.files);
+$('side').onchange=e=>pickSide(e.target.value);$('area').onchange=e=>pickArea(e.target.value);
+$('art').onchange=e=>{artMode=e.target.value;if(area){const p={...player};buildWorld();Object.assign(player,p);}};
+window.lab={takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+ stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
+</script>
+</body>
+</html>
