@@ -7,27 +7,28 @@ const slug=s=>s.toLowerCase().replace(/<[^>]+>/g,'').replace(/[^\w\s-]/g,'').tri
 
 /* inline: `code`, **bold**, *italic*, [text](url). Code spans are cut out first so nothing inside them is touched. */
 function inline(t){const codes=[];t=t.replace(/`([^`]+)`/g,(m,c)=>{codes.push('<code>'+esc(c)+'</code>');return '\u0000'+(codes.length-1)+'\u0000';});
- t=esc(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>')
-  .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,a,h)=>/^(https?:|#|\.{0,2}\/)/.test(h.replace(/&amp;/g,'&'))?'<a href="'+h+'">'+a+'</a>':a);
+ t=esc(t).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^\w*])\*(\S(?:[^*]*\S)?)\*(?=[^\w*]|$)/g,'$1<i>$2</i>')
+  .replace(/\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g,(m,a,h)=>/^(https?:\/\/|#|\.{1,2}\/|[\w-]+(\.html|\/)?(#[\w-]*)?$)/.test(h.replace(/&amp;/g,'&'))?'<a href="'+h+'">'+a+'</a>':a);
  return t.replace(/\u0000(\d+)\u0000/g,(m,k)=>codes[+k]);}
 
 /* block-level markdown for the subset the guides use: headings, paragraphs, lists (bullet, numbered, check),
    tables, code fences and nested list items with indented text or code */
+const seenIds=new Set();
 function md(src,idPrefix,toc){const L=src.replace(/\r/g,'').split('\n');let i=0,out='';
  const isList=l=>/^\s*([-*]|\d+\.)\s+/.test(l);
  while(i<L.length){const l=L[i];
   if(!l.trim()){i++;continue;}
-  if(/^```/.test(l)){const lang=l.slice(3).trim();const buf=[];i++;while(i<L.length&&!/^```/.test(L[i]))buf.push(L[i++]);i++;
-   out+='<div class="code"><button class="copy" type="button">Copy</button><pre'+(lang?' data-lang="'+esc(lang)+'"':'')+'><code>'+esc(buf.join('\n'))+'</code></pre></div>\n';continue;}
-  let h=l.match(/^(#{1,4})\s+(.*)$/);if(h){const n=h[1].length,txt=inline(h[2]),id=idPrefix+'-'+slug(h[2]);if(n===2&&toc)toc.push([id,h[2]]);out+='<h'+(n+1)+' id="'+id+'">'+txt+'</h'+(n+1)+'>\n';i++;continue;}
-  if(/^\|/.test(l)){const rows=[];while(i<L.length&&/^\|/.test(L[i]))rows.push(L[i++]);
+  if(/^```/.test(l)){const lang=l.slice(3).trim();const buf=[];const start=i+1;i++;while(i<L.length&&!/^```/.test(L[i]))buf.push(L[i++]);if(i>=L.length)throw new Error('A code block that starts on line '+start+' is never closed with ```');i++;
+   out+='<div class="code"><button class="copy" type="button">Copy</button><pre'+(lang?' data-lang="'+esc(lang)+'"':'')+'><code>'+esc(buf.join('\n')+'\n')+'</code></pre></div>\n';continue;}
+  let h=l.match(/^(#{1,4})\s+(.*)$/);if(h){const n=h[1].length,txt=inline(h[2]),id=idPrefix+'-'+slug(h[2]);if(seenIds.has(id))throw new Error('Two headings make the same link: '+id);seenIds.add(id);if(n===2&&toc)toc.push([id,h[2]]);out+='<h'+(n+1)+' id="'+id+'">'+txt+'</h'+(n+1)+'>\n';i++;continue;}
+  if(/^\|/.test(l)){const rows=[];while(i<L.length&&/^\|/.test(L[i]))rows.push(L[i++]);if(rows.length<2||!/^\|[\s:|-]+\|?$/.test(rows[1]))throw new Error('A table starting "'+rows[0].slice(0,30)+'" has no |---| line under its header');
    const cells=r=>r.replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|'));
    out+='<div class="tw"><table><thead><tr>'+cells(rows[0]).map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr></thead><tbody>'+
     rows.slice(2).map(r=>'<tr>'+cells(r).map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>\n';continue;}
   if(isList(l)){const ordered=/^\s*\d+\./.test(l);let items=[];
-   while(i<L.length&&(isList(L[i])||(L[i].trim()===''&&i+1<L.length&&(isList(L[i+1])||/^\s{2,}\S/.test(L[i+1])))||/^\s{2,}\S/.test(L[i])||/^\s{2,}```/.test(L[i]))){
-    const c=L[i];if(/^([-*]|\d+\.)\s+/.test(c)){items.push([c.replace(/^([-*]|\d+\.)\s+/,'')]);i++;continue;}
-    if(!items.length)break;items[items.length-1].push(c.replace(/^\s{1,3}/,''));i++;}
+   let w=0;while(i<L.length&&(isList(L[i])||(L[i].trim()===''&&i+1<L.length&&(isList(L[i+1])||/^\s{2,}\S/.test(L[i+1])))||/^\s{2,}\S/.test(L[i]))){
+    const c=L[i],mk=c.match(/^([-*]|\d+\.)\s+/);if(mk){w=mk[0].length;items.push([c.slice(w)]);i++;continue;}
+    if(!items.length)break;const lead=c.match(/^ */)[0].length;items[items.length-1].push(c.slice(Math.min(lead,w)));i++;}
    const tag=ordered?'ol':'ul';out+='<'+tag+'>'+items.map(it=>{let first=it[0],check='';const m=first.match(/^\[( |x)\]\s+(.*)$/);if(m){check='<input type="checkbox" '+(m[1]==='x'?'checked ':'')+'aria-label="done"> ';first=m[2];}
     const rest=it.slice(1).join('\n');return '<li'+(check?' class="ck"':'')+'>'+check+inline(first)+(rest.trim()?md(rest,idPrefix):'')+'</li>';}).join('')+'</'+tag+'>\n';continue;}
   const para=[];while(i<L.length&&L[i].trim()&&!/^(```|#{1,4}\s|\|)/.test(L[i])&&!isList(L[i]))para.push(L[i++].trim());
@@ -38,20 +39,23 @@ function md(src,idPrefix,toc){const L=src.replace(/\r/g,'').split('\n');let i=0,
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 const crc32=b=>{let c=0xFFFFFFFF;for(const v of b)c=CRC[(c^v)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
 function zip(files){const parts=[],cent=[];let off=0;
- for(const [name,text] of Object.entries(files)){const data=Buffer.from(text,'utf8'),nm=Buffer.from(name,'utf8'),crc=crc32(data);
-  const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt32LE(crc,14);h.writeUInt32LE(data.length,18);h.writeUInt32LE(data.length,22);h.writeUInt16LE(nm.length,26);parts.push(h,nm,data);
-  const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(crc,16);c.writeUInt32LE(data.length,20);c.writeUInt32LE(data.length,24);c.writeUInt16LE(nm.length,28);c.writeUInt32LE(off,42);cent.push(c,nm);
+ for(const [name,text] of Object.entries(files)){const data=Buffer.isBuffer(text)?text:Buffer.from(text,'utf8'),nm=Buffer.from(name,'utf8'),crc=crc32(data);
+  const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(0x0021,12);h.writeUInt32LE(crc,14);h.writeUInt32LE(data.length,18);h.writeUInt32LE(data.length,22);h.writeUInt16LE(nm.length,26);parts.push(h,nm,data);
+  const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(0x0021,14);c.writeUInt32LE(crc,16);c.writeUInt32LE(data.length,20);c.writeUInt32LE(data.length,24);c.writeUInt16LE(nm.length,28);c.writeUInt32LE(off,42);cent.push(c,nm);
   off+=30+nm.length+data.length;}
  const cs=cent.reduce((a,b)=>a+b.length,0),e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50,0);e.writeUInt16LE(cent.length/2,8);e.writeUInt16LE(cent.length/2,10);e.writeUInt32LE(cs,12);e.writeUInt32LE(off,16);
  return Buffer.concat([...parts,...cent,e]);}
 
 // ---- the two example games ----
 const sampleDir=path.join(ROOT,'builder','samples','kilnworks-road'),sample={};
-for(const f of JSON.parse(fs.readFileSync(path.join(sampleDir,'files.json'),'utf8')))sample[f]=fs.readFileSync(path.join(sampleDir,f),'utf8');
+for(const f of JSON.parse(fs.readFileSync(path.join(sampleDir,'files.json'),'utf8')))sample[f]=fs.readFileSync(path.join(sampleDir,f));
 fs.writeFileSync(path.join(DOCS,'kilnworks-road.zip'),zip(sample));
 const ai=fs.readFileSync(path.join(DOCS,'AI-GUIDE.md'),'utf8'),tpl={};
 for(const m of ai.matchAll(/\*\*([\w/.]+\.yaml)\*\*[^\n]*\n```yaml\n([\s\S]*?)```/g))tpl[m[1]]=m[2];
 if(!tpl['game.yaml'])throw new Error('The AI guide has no template game.yaml');
+{const ids=[...tpl['game.yaml'].matchAll(/^\s*-\s*"([\w-]+)"\s*$/gm)].map(m=>m[1]);if(!ids.length)throw new Error('The template game.yaml lists no maps');
+ for(const id of ids)for(const f of ['maps/'+id+'.yaml','events/'+id+'.yaml'])if(!tpl[f])throw new Error('The AI guide template is missing '+f+' (check its **'+f+'** label and the yaml block under it)');
+ if(Object.keys(tpl).length!==1+ids.length*2)throw new Error('The AI guide template has files that game.yaml does not list');}
 fs.writeFileSync(path.join(DOCS,'little-cellar.zip'),zip(tpl));
 
 // ---- the page ----
@@ -75,16 +79,16 @@ nav.top a{display:block;text-align:center;padding:8px 4px;border:1px solid var(-
 main{max-width:860px;margin:0 auto;padding:0 16px 60px}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 18px 14px;margin:18px 0;scroll-margin-top:64px}
 h2{font-size:24px;color:var(--ember);margin:18px 0 6px}h3{font-size:20px;margin:22px 0 4px;color:#ffd9a8;scroll-margin-top:64px}h4{margin:16px 0 4px;color:#ffd9a8}h5{margin:12px 0 4px}
-a{color:#d4b8ff}code{background:#120b08;border:1px solid #3a2818;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere}
-.code{position:relative;margin:10px 0}.code pre{margin:0;background:#0d0806;border:1px solid #3a2818;border-radius:10px;padding:12px 12px;overflow:auto;font-size:13px;line-height:1.45}
-.code pre code{background:none;border:0;padding:0;font-size:inherit;overflow-wrap:normal}
+a{color:#d4b8ff}code{background:#120b08;border:1px solid #3a2818;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere;white-space:break-spaces}
+.code{position:relative;margin:10px 0}.code pre{margin:0;background:#0d0806;border:1px solid #3a2818;border-radius:10px;padding:34px 12px 12px;overflow:auto;font-size:13px;line-height:1.45}
+.code pre code{background:none;border:0;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}
 .copy{position:absolute;top:6px;right:6px;background:#3a2818;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
 .tw{overflow-x:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #3a2818;padding:6px 8px;text-align:left;vertical-align:top}th{background:#2c1d13}
 li.ck{list-style:none;margin-left:-1.2em}li{margin:3px 0}
 .toc{columns:2 220px;font-size:14px;margin:6px 0 4px;padding-left:18px}
 .dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .dl a{display:block;text-decoration:none;color:var(--ink);background:#2c1d13;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.dl a b{color:var(--ember);display:block;font-size:17px}.dl a span{font-size:14px;color:var(--dim)}
-@media (max-width:560px){nav.top div{grid-template-columns:repeat(2,minmax(0,1fr))}.dl{grid-template-columns:1fr}section{padding:4px 12px 12px}body{font-size:15px}}
+@media (max-width:560px){section,h3{scroll-margin-top:116px}nav.top div{grid-template-columns:repeat(2,minmax(0,1fr))}.dl{grid-template-columns:1fr}section{padding:4px 12px 12px}body{font-size:15px}}
 </style></head><body>
 <header><h1>Making games for the Rabblings Engine</h1><p>The game format, a guide for AI helpers, and two example games to download. Make games in the <a href="../builder/index.html">map builder</a>, by hand, or with an AI helper.</p></header>
 <nav class="top" aria-label="Sections"><div><a href="#get">Examples</a><a href="#format">Game format</a><a href="#ai">AI helpers</a><a href="../index.html">Engine menu</a></div></nav>
