@@ -357,7 +357,7 @@ function updateAnim(t){if(!world||!world.mons)return;const scale=S/168,div=artMo
   const tx=tex(file,i);if(!tx)continue;sp.material=mat('sp|'+file+'|'+i+'|'+artMode,()=>new THREE.SpriteMaterial({map:tx,alphaTest:0.5}));
   const w=tx.image.width*scale*A.k/div,h=tx.image.height*scale*A.k/div;sp.scale.set(w,h,1);sp.position.y=A.base+h/2;}}
 /* a monster swings: play its NNN.att frames once */
-function playAttack(sp){const A=sp.userData.anim;if(!A)return;const f=A.file.replace(/\.mon$/,'.att'),n=frameTotal(f);if(!getArt(f)||n<1)return;
+function playAttack(sp){const A=sp.userData.anim;if(!A)return;const f=A.file.replace(/\.mon$/,'.att'),n=side.art.some(x=>x.get(f))?frameTotal(f):0;if(!side.art.some(x=>x.get(f))||n<1)return;
  const now=performance.now();A.att={file:f,n,from:now,until:now+110*n+60};A.cur='x';}
 /* our own levelling rules for now: experience needed rises with level; hit points by class */
 const HP_DIE={Knight:10,Barbarian:12,Paladin:8,Archer:7,Ranger:8,Cleric:6,Druid:6,Ninja:7,Robber:6,Sorcerer:4};
@@ -514,9 +514,9 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
     await choose('Victory!','The party wins: +'+exp+' experience'+(gold?', +'+gold+' gold':'')+'.',['Carry on']);break;}
    /* the monsters' turn */
    for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const alive=P.party.members.filter(m=>m.hp>0);if(!alive.length)break;
-    const m=alive[Math.floor(Math.random()*alive.length)];playAttack(f.sp);if(Math.random()*100>(blocking.has(m)?35:60)){await new Promise(r=>setTimeout(r,150));if(gen!==game.gen)return;continue;}
+    const m=alive[Math.floor(Math.random()*alive.length)];playAttack(f.sp);if(Math.random()*100>(blocking.has(m)?35:60)){await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;continue;}
     let dmg=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)dmg+=roll(f.st.damage||2);if(blocking.has(m))dmg=Math.ceil(dmg/2);
-    m.hp=Math.max(0,m.hp-dmg);toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));await new Promise(r=>setTimeout(r,200));if(gen!==game.gen)return;}}
+    m.hp=Math.max(0,m.hp-dmg);toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;}}
    if(!P.party.members.some(m=>m.hp>0)){
     await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen)return;
     P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();monTick=performance.now()+3000;break;}}
