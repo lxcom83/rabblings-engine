@@ -504,6 +504,9 @@ function choose(title,text,opts){return new Promise(res=>{const m=$('msg');m.que
 /* town services: the number is the building (0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training, matching the game's town music list).
    Our own simple rules for now; items, spells and levels join in when those stages land. */
 const SERVICES=['Bank','Blacksmith','Guild','Tavern','Temple','Training Grounds'];
+/* shops: the blacksmith everywhere, and Swords of Xeen's own shops by their signs (14 weapons is our guess; 15 Shield Smith, 16 Exotica, 17 Magic Shop) */
+const SHOPS={1:{title:'Blacksmith',cats:[['weapons',3],['armour',2]]}};
+const SWORDS_SHOPS={14:{title:'Weapon Smith',cats:[['weapons',5]]},15:{title:'Shield Smith',cats:[['armour',5]]},16:{title:'Exotica',cats:[['other',5]]},17:{title:'Magic Shop',cats:[['jewellery',5]]}};
 /* World of Xeen: the pyramids join the two sides. The Clouds pyramids are special place 12, the Darkside ones 13 (the same pyramid picture
    stands on every one). Which pyramid leads to which is our own pairing for now: the n-th pyramid on one side leads to the n-th on the other. */
 function pyramidList(k,id){const sd=sides[k];if(!sd)return [];if(!sd.pyr)sd.pyr={};if(sd.pyr[id])return sd.pyr[id];const out=[];
@@ -521,7 +524,7 @@ async function pyramidCrossing(id,sq){const from=side.key,to=from==='clouds'&&id
 async function townService(id,sq){const P=play(),gen=game.gen;
  if(P.bank===undefined){P.bank=0;P.bankGems=0;}
  const money=()=>'You have '+P.gold+' gold and '+P.gems+' gems.';
- const name=SERVICES[id];
+ const name=SERVICES[id]||(side.key==='swords'&&SWORDS_SHOPS[id]?SWORDS_SHOPS[id].title:'');const shop=id===1?SHOPS[1]:side.key==='swords'?SWORDS_SHOPS[id]:null;
  if(!name){if(await pyramidCrossing(id,sq))return;await choose('A special place','Something unusual is here. Special places open in a later stage.',['Leave']);return;}
  while(gen===game.gen){let r;
   if(id===0){r=await choose('Bank of Xeen',money()+'\nIn the bank: '+P.bank+' gold and '+P.bankGems+' gems.',['Deposit all gold','Withdraw all gold','Deposit all gems','Withdraw all gems','Leave']);
@@ -532,13 +535,13 @@ async function townService(id,sq){const P=play(),gen=game.gen;
    if(r===0){if(P.gold<25){toast('Not enough gold.');continue;}P.gold-=25;P.donations=(P.donations||0)+1;toast('The priests thank you.');}
    else if(r===1){const hurt=(P.party?P.party.members:[]).filter(m=>m.hp<m.maxHp);if(!hurt.length){toast('Your party is in good health.');continue;}const cost=20*hurt.length;
     if(P.gold<cost){toast('Healing costs '+cost+' gold.');continue;}P.gold-=cost;hurt.forEach(m=>m.hp=m.maxHp);toast('Healed for '+cost+' gold.');}else return;}
-  else if(id===1){const I=itemList();if(!P.pack)P.pack=[];
-   if(!I){await choose('Blacksmith',money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
-   if(!P.stock){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
-    P.stock=[...pick(I.weapons,3).map(n=>({cat:'weapons',n})),...pick(I.armour,2).map(n=>({cat:'armour',n}))].map((x,i)=>{const g={cat:x.cat,mat:0,id:I[x.cat].indexOf(x.n)+1,bonus:0,worn:0};return {name:cap(x.n),g,price:30+i*20+Math.floor(Math.random()*4)*10};});}
-   r=await choose('Blacksmith',money()+'\nOur own prices for now; the real ones come with the item tables.',[...P.stock.map(x=>x.name+' ('+x.price+' gold)'),'Sell the pack ('+(P.pack.length*15)+' gold)','Leave']);
-   if(r<P.stock.length){const x=P.stock[r];if(P.gold<x.price){toast('Not enough gold.');continue;}P.gold-=x.price;P.pack.push({name:x.name,g:x.g?Object.assign({},x.g):undefined,level:1});toast('Bought: '+x.name+'. Use Gear on the party screen to put it on.');}
-   else if(r===P.stock.length){if(!P.pack.length){toast('Your pack is empty.');continue;}P.gold+=P.pack.length*15;toast('Sold '+P.pack.length+' items for '+(P.pack.length*15)+' gold.');P.pack=[];}
+  else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks)P.stocks={};
+   if(!I){await choose(SH.title,money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
+   if(!P.stocks[id]){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
+    P.stocks[id]=SH.cats.flatMap(([c,k])=>pick(I[c]||[],k).map(n=>({cat:c,n}))).map((x,i)=>{const g={cat:x.cat,mat:0,id:I[x.cat].indexOf(x.n)+1,bonus:0,worn:0};return {name:cap(x.n),g,price:30+i*20+Math.floor(Math.random()*4)*10};});}
+   const stock=P.stocks[id];r=await choose(SH.title,money()+'\nOur own prices for now; the real ones come with the item tables.',[...stock.map(x=>x.name+' ('+x.price+' gold)'),'Sell the pack ('+(P.pack.length*15)+' gold)','Leave']);
+   if(r<stock.length){const x=stock[r];if(P.gold<x.price){toast('Not enough gold.');continue;}P.gold-=x.price;P.pack.push({name:x.name,g:x.g?Object.assign({},x.g):undefined,level:1});toast('Bought: '+x.name+'. Use Gear on the party screen to put it on.');}
+   else if(r===stock.length){if(!P.pack.length){toast('Your pack is empty.');continue;}P.gold+=P.pack.length*15;toast('Sold '+P.pack.length+' items for '+(P.pack.length*15)+' gold.');P.pack=[];}
    else return;}
   else if(id===5){const ms=P.party?P.party.members:[];
    const line=m=>m.name+' (level '+m.level+'): '+(m.exp||0)+' / '+needExp(m.level)+' exp';
@@ -784,7 +787,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{artMode=e.target.value;if(area){const p={...player};buildWorld();Object.assign(player,p);}};
-window.lab={saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>
