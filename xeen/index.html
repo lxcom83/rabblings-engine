@@ -100,7 +100,12 @@ const itemNames={};
 function readItemNames(b){const key=[98,111,103,117,115,0];let at=-1;
  for(let i=0;i+6<b.length;i++){let ok=true;for(let j=0;j<6;j++)if(b[i+j]!==key[j]){ok=false;break;}if(ok){at=i;break;}}
  if(at<0)return;const L=[];let t='';for(let i=at;i<b.length&&L.length<400;i++){if(b[i]===0){L.push(t);t='';}else t+=String.fromCharCode(b[i]);}
- itemNames[L.includes('Pass to Hart')?'swords':'world']=L;}
+ const k=L.includes('Pass to Hart')?'swords':'world';itemNames[k]=L;
+ /* ordinary items sit just before: from "long sword" up to the special list (weapons, armour, jewellery, other things) */
+ const start=findText(b,'long sword',Math.max(0,at-3000),at);if(start>=0){const G=[];let u='';for(let i=start;i<at;i++){if(b[i]===0){G.push(u.trim());u='';}else u+=String.fromCharCode(b[i]);}
+  const cat=n=>{const a=G.indexOf(n);return a;},r=cat('robes'),j=cat('ring'),o=cat('rod');
+  if(r>0&&j>r&&o>j)itemNames[k+'Items']={weapons:G.slice(0,r),armour:G.slice(r,j),jewellery:G.slice(j,o),other:G.slice(o).filter(Boolean)};}}
+function findText(b,t,from,to){outer:for(let i=from;i+t.length<=to;i++){for(let j=0;j<t.length;j++)if(b[i+j]!==t.charCodeAt(j))continue outer;return i;}return -1;}
 /* special items (give/take kind 0x15): number minus 81 (World of Xeen) or 87 (Swords) is the place in that list */
 function specialName(v){const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);return L&&i>0&&i<L.length?L[i]:'';}
 async function takeFiles(list){evCache.clear();
@@ -368,18 +373,28 @@ function has(k,v){const m=play().marks.get(k);return !!(m&&m.has(v));}
 function take(k,v){if(!k)return;const P=play();if(k===0x22)P.gold=Math.max(0,P.gold-v);else if(k===0x23)P.gems=Math.max(0,P.gems-v);else{const m=P.marks.get(k);if(m)m.delete(v);}}
 function give(k,v){if(!k)return '';const P=play();
  if(k===0x22){P.gold+=v;return '+'+v+' gold';}if(k===0x23){P.gems+=v;return '+'+v+' gems';}
+ if(k===0x42)return 'You find: '+randomItem(v);              /* a random item; the number is how good it is */
+ if(k===0x6a){P.food=(P.food||0)+v;return '+'+v+' food';}
+ if(k===0x10||k===0x64){P.exp=(P.exp||0)+v;return '+'+v+' experience';}
  if(!P.marks.has(k))P.marks.set(k,new Set());P.marks.get(k).add(v);
- if(k===0x10)return '+'+v+' experience';if(k===0x14||k===0x12)return '';if(k===0x15){const n=specialName(v);return n?'You receive: '+n:'You receive a special item';}if(k===0x0d)return 'A new skill is learned';
+ if(k===0x14||k===0x12||k===0x65)return '';if(k===0x15){const n=specialName(v);return n?'You receive: '+n:'You receive a special item';}if(k===0x0d)return 'A new skill is learned';
  P.items++;return 'You find something';}
+function itemList(){return itemNames[(side&&side.key==='swords'?'swords':'world')+'Items'];}
+const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
+/* our own simple treasure roll until the real tables are decoded: a random kind of item, better with a higher number */
+function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];let name='an item';
+ if(I){const cats=['weapons','armour','jewellery','other'],c=I[cats[Math.floor(Math.random()*4)]].filter(n=>!/Xeen Slayer|Elder/.test(n));name=cap(c[Math.floor(Math.random()*c.length)]);}
+ const bonus=Math.max(0,Math.floor((level||1)/2)+Math.floor(Math.random()*2)-1);const it={name:name+(bonus?' +'+bonus:''),level:level||1};P.pack.push(it);return it.name;}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function showParty(){if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
  if(document.exitPointerLock)document.exitPointerLock();
- el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems';
+ el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
  el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map(m=>`<div class="m"><h4>${esc(m.name)}</h4>
   <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · HP ${m.hp} · SP ${m.sp}</div>
   <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table></div>`).join(''):'<p>No party found in these game files.</p>';
  const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
- el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(Object.keys(itemNames).length?'':'Add the game\'s XEEN.DAT to see item names. ')+'This is the party the game starts with. Spells, levelling and saving come in later stages.';
+ const pk=(P.pack||[]).map(i=>i.name);
+ el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(pk.length?'In the pack: '+pk.join(', ')+'. ':'')+(Object.keys(itemNames).length?'':'Add the game\'s XEEN.DAT to see item names. ')+'This is the party the game starts with. Spells, levelling and saving come in later stages.';
  el.style.display='block';
  const close=()=>{el.style.display='none';removeEventListener('keydown',kh,true);};
  const kh=e=>{if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();e.stopPropagation();close();}};
@@ -407,7 +422,15 @@ async function townService(id){const P=play(),gen=game.gen;
   else if(id===4){r=await choose('Temple',money()+'\nThe priests offer healing and blessings.',['Donate 25 gold','Heal the party','Leave']);
    if(r===0){if(P.gold<25){toast('Not enough gold.');continue;}P.gold-=25;P.donations=(P.donations||0)+1;toast('The priests thank you.');}
    else if(r===1)toast('Your party is in good health. (Wounds come with combat.)');else return;}
-  else{const what={1:'Weapons and armour are bought and sold here. Items come in a later stage.',2:'Spells are bought here by members of the guild. Spells come in a later stage.',5:'Experienced adventurers train here to rise a level. Experience comes with combat.'}[id];
+  else if(id===1){const I=itemList();if(!P.pack)P.pack=[];
+   if(!I){await choose('Blacksmith',money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
+   if(!P.stock){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
+    P.stock=[...pick(I.weapons,3),...pick(I.armour,2)].map((n,i)=>({name:cap(n),price:30+i*20+Math.floor(Math.random()*4)*10}));}
+   r=await choose('Blacksmith',money()+'\nOur own prices for now; the real ones come with the item tables.',[...P.stock.map(x=>x.name+' ('+x.price+' gold)'),'Sell the pack ('+(P.pack.length*15)+' gold)','Leave']);
+   if(r<P.stock.length){const x=P.stock[r];if(P.gold<x.price){toast('Not enough gold.');continue;}P.gold-=x.price;P.pack.push({name:x.name,level:1});toast('Bought: '+x.name);}
+   else if(r===P.stock.length){if(!P.pack.length){toast('Your pack is empty.');continue;}P.gold+=P.pack.length*15;toast('Sold '+P.pack.length+' items for '+(P.pack.length*15)+' gold.');P.pack=[];}
+   else return;}
+  else{const what={2:'Spells are bought here by members of the guild. Spells come in a later stage.',5:'Experienced adventurers train here to rise a level. Experience comes with combat.'}[id];
    await choose(name,money()+'\n'+what,['Leave']);return;}}}
 function stopEvents(){game.gen++;if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 async function runScript(sq,start,depth=0){
@@ -431,7 +454,7 @@ async function runScript(sq,start,depth=0){
    case 12:{const g=giveTake(p);take(g.take[0],g.take[1]);const got=give(g.give[0],g.give[1]);if(got)toast(got);break;}
    case 20:{const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
      let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const t=give(k,v);if(t)got.push(t);}
-    toast(got.length?got.join(', '):'You find treasure.');break;}
+    toast(got.length?got.join(', ').replace(/(, )You find: /g,'$1'):'You find treasure.');break;}
    case 17:await townService(p[0]);break;
    case 18:return;
    case 24:game.done.add(doneKey);break;     // this square's event is used up

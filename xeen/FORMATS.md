@@ -83,3 +83,11 @@ The number is the building, in the same order as the game's town music list (ban
 ## Item names (XEEN.DAT)
 
 The game program's data file XEEN.DAT (in the WORLD folder for World of Xeen, in the main folder for Swords) holds the item names as zero-separated text: weapon and armour names, then a list of special items that starts with "bogus". A special item's number (give/take kind 0x15) minus 81 (World of Xeen) or minus 87 (Swords) is its place in that list. Checked: Halon swaps the Ever Hot Lava Rock (0x6B) for the Widget (0x74); Swords' well takes a Magic Coin (0x6C); the Rettig door wants 0x5E, the Key to Rettig's Pyramid; Darkside's gemsmiths hand out the Ruby, Emerald and Sapphire Rocks (0xA1-0xA3). The player loads XEEN.DAT from their own copy; it is optional.
+
+## Treasure kinds (seen in command 20 and give/take)
+
+- 0x42: a random item; the number (1-6) is how good it is ("42 04 42 04 42 04" = three good items from a burnt camp). We roll our own item from the XEEN.DAT names until the real treasure tables are decoded.
+- 0x6A: food (1 byte; "You find some food in the trees").
+- 0x64 (4 bytes) and 0x10 (4 bytes): experience, as far as we can tell.
+- 0x65 (2 bytes): not worked out yet.
+- Ordinary item names: XEEN.DAT, from "long sword" to the special list: weapons, then armour (from "robes"), jewellery (from "ring"), other things (from "rod"). Swords adds the Elder weapons.
