@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 .st{font-size:13px;color:#8f86ad}.st.ok{color:#9ff0b0}
 #enter{width:100%;font-size:17px;background:#5a46a8}#enter:disabled{opacity:.4;cursor:default}
 #loadmsg{min-height:1.4em;font-size:13px;color:#c8b6ff}
-#msg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(620px,92vw);z-index:4;display:none;background:rgba(20,16,32,.95);border:2px solid #8a7a3a;border-radius:10px;padding:14px 18px;line-height:1.45;box-shadow:0 6px 30px #000a}
+#msg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(620px,92vw);z-index:4;display:none;background:rgba(20,16,32,.95);border:2px solid #8a7a3a;border-radius:10px;padding:14px 18px;line-height:1.45;box-shadow:0 6px 30px #000a;max-height:calc(100vh - 80px);overflow:auto;box-sizing:border-box}
 #msg h3{margin:0 0 6px;color:#f0d890;font-size:16px}#msg .t{white-space:pre-wrap}
 #msg .b{display:grid;gap:8px;margin-top:10px}#msg .b button{min-width:0}#msg button{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:6px 16px;font:inherit;cursor:pointer}
 #toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:3;background:rgba(20,16,32,.85);border:1px solid #8a7a3a;color:#f0d890;border-radius:8px;padding:6px 14px;display:none;max-width:80vw;text-align:center}
@@ -114,9 +114,9 @@ function findText(b,t,from,to){outer:for(let i=from;i+t.length<=to;i++){for(let 
 function specialName(v){const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);return L&&i>0&&i<L.length?L[i]:'';}
 async function takeFiles(list){evCache.clear();const oldHash={};for(const k in CURS)if(files[CURS[k]])oldHash[k]=fileHash(files[CURS[k]]);
  $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
- const seen=[];let gotDat=false;
+ const seen=[],pickedFile={};let gotDat=false;
  for(const f of list){const nm=(f.name||'').toUpperCase();if(nm==='XEEN.DAT'){gotDat=true;try{readItemNames(f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer()));}catch(e){}continue;}
-  if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
+  if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){if(seen.includes(nm)&&!betterFile(f,pickedFile[nm]))continue;pickedFile[nm]=f;$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
  const oldSides=sides;sides={};const notes=[];if(!seen.length&&!gotDat&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
  for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){
   if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
@@ -142,7 +142,7 @@ function showChecklist(notes){
 function enter(){const keys=Object.keys(sides);if(!keys.length)return;$('load').style.display='none';buildMenu();
  const found=keys.map(k=>sides[k].label+': '+sides[k].mazes.size+' maps').join(', ');loaded='Loaded '+found+'.';
  const k=side&&sides[side.key]?side.key:keys[0],same=k===(side&&side.key)&&sides[k]===side;if(same){$('status').textContent=loaded;return;}
- const keep=k===(side&&side.key)?{...player}:null;pickSide(k,keep?curIdx:0);if(keep)Object.assign(player,keep);else{startParty();offerContinue();}}
+ const keep=k===(side&&side.key)?{...player}:null;pickSide(k,keep?curIdx:0);if(keep){Object.assign(player,keep);game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}else{startParty();offerContinue();}}
 function startParty(){const P=play();if(P.started||!P.party)return;P.started=true;const pp=P.party;
  if(P.home&&side.key!==P.home&&sides[P.home]){const yaw=player.yaw;pickSide(P.home);player.yaw=yaw;}   /* back to the side the party started on */
  if(side.mazes.has(pp.map)){teleport(pp.map,pp.x,pp.y);player.yaw=-pp.dir*Math.PI/2;game.lastKey=game.lastSq+':'+facing();}}
@@ -152,7 +152,11 @@ function buildMenu(){ // every loaded game in one list, grouped
   const head=world&&(k==='clouds'||k==='dark')?'World of Xeen: '+(k==='clouds'?'Clouds side':'Darkside'):sd.label;
   return `<optgroup label="${head}">`+sd.areas.map((a,i)=>`<option value="${k}:${i}">${a.outdoors?'Outdoors':'Map '+a.id+' ('+styleName(a.style)+')'}${a.outdoors&&i?' '+(i+1):''} · ${a.w/16}x${a.h/16}</option>`).join('')+'</optgroup>';}).join('');}
 // drag and drop, including whole folders
-async function walkEntry(e,out){if(e.isFile){await new Promise(r=>e.file(f=>{out.push(f);r();},r));}
+/* GOG folders hold several copies of some files; always pick the same one: not a save copy, then the shallowest, then by name */
+const pathOf=f=>String(f.relPath||f.webkitRelativePath||f.name||'').toLowerCase();
+const fileRank=f=>{const p=pathOf(f);return [/(^|\/)(save|saves|__support|backup)(\/|$)/.test(p)?1:0,p.split('/').length,p];};
+const betterFile=(a,b)=>{if(!b)return true;const x=fileRank(a),y=fileRank(b);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]<y[i];return false;};
+async function walkEntry(e,out){if(e.isFile){await new Promise(r=>e.file(f=>{try{f.relPath=e.fullPath;}catch(x){}out.push(f);r();},r));}
  else if(e.isDirectory){const rd=e.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of batch)await walkEntry(c,out);}while(batch.length);}}
 const missingArt=new Set();   // picture files a map asks for that the player's files do not have (shown in tests)
 function getArt(name){for(const a of side.art){const b=a.get(name);if(b)return b;}missingArt.add(side.key+':'+name);return null;}
@@ -233,8 +237,11 @@ function cellAt(x,y){ // area-wide square -> {maze,lx,ly,sq}
  return {maze:mz,lx:x&15,ly:y&15,sq:XEEN.square(mz,x&15,y&15)};}
 function rnd(seed){let s=seed>>>0||1;return ()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 
+const flipTex=new Set();   /* mirrored copies of side views, freed on every rebuild */
 function buildWorld(){
- if(world)scene.remove(world.root);
+ if(scene.background&&scene.background.isTexture)scene.background.dispose();   /* the old sky */
+ if(world){scene.remove(world.root);world.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+ for(const t of flipTex)t.dispose();flipTex.clear();
  bigCache.clear();for(const m of matCache.values()){m.dispose();}matCache.clear();for(const t of texCache.values())if(t)t.dispose();texCache.clear();
  const root=new THREE.Group(),grid=new Array((area.w>>4)*(area.h>>4)).fill(null);
  for(const a of area.mazes)grid[a.gy*(area.w>>4)+a.gx]=a.maze;
@@ -327,7 +334,7 @@ function updateFacing(){if(!world||!world.facing)return;const scale=S/168,div=ar
   const look=Math.abs(dx)>Math.abs(dz)?(dx>0?1:3):(dz<0?0:2),rel=(look-f.dir)&3;
   let i=rel,flip=false;if(f.n===2)i=rel?1:0;else if(f.n===3&&rel===3){i=1;flip=true;}
   const key=i+(flip?'f':'');if(f.cur===key)continue;f.cur=key;const t=tex(f.file,i);if(!t)continue;
-  sp.material=mat('sp|'+f.file+'|'+key+'|'+artMode,()=>{let m=t;if(flip){m=t.clone();m.wrapS=THREE.RepeatWrapping;m.repeat.x=-1;m.offset.x=1;m.needsUpdate=true;}return new THREE.SpriteMaterial({map:m,alphaTest:0.5});});
+  sp.material=mat('sp|'+f.file+'|'+key+'|'+artMode,()=>{let m=t;if(flip){m=t.clone();flipTex.add(m);m.wrapS=THREE.RepeatWrapping;m.repeat.x=-1;m.offset.x=1;m.needsUpdate=true;}return new THREE.SpriteMaterial({map:m,alphaTest:0.5});});
   const w=t.image.width*scale*f.k/div,h=t.image.height*scale*f.k/div;sp.scale.set(w,h,1);sp.position.y=f.base+h/2;}}
 function addThings(root){
  const scale=S/168;let things=0;const seen=new Set();
@@ -410,25 +417,40 @@ function giveTake(p){const w=width;let w1=w(p[0]),w2=p.length-2-w1;if(w2<1||w2>4
 const hashCache=new WeakMap();
 function fileHash(b){if(!b)return '';if(!hashCache.has(b)){let h=b.length>>>0,g=0x9e3779b9;for(let i=0;i<b.length;i++){h=Math.imul(h^b[i],16777619)>>>0;g=(g+h)>>>0;}hashCache.set(b,h.toString(36)+g.toString(36));}return hashCache.get(b);}
 const CURS={clouds:'XEEN.CUR',dark:'DARK.CUR',swords:'SWRD.CUR'};
-function saveKey(){let sig='';for(const k of Object.keys(sides).sort()){const b=files[CURS[k]];if(b)sig+=k+fileHash(b);}return 'xeenlab-save:'+sig;}
+/* one save per adventure (World of Xeen = Clouds + Darkside, or Swords), so loading another game alongside does not lose it */
+const advOf=k=>k==='swords'?'swords':'world';
+const advSides=a=>Object.keys(sides).filter(k=>advOf(k)===a);
+function advKeys(a){const out=[];for(const k of (a==='swords'?['swords']:['clouds','dark']))if(sides[k]&&files[CURS[k]])out.push('xeenlab-save:'+a+':'+fileHash(files[CURS[k]]));return out;}
+function legacyKey(){let sig='';for(const k of Object.keys(sides).sort()){const b=files[CURS[k]];if(b)sig+=k+fileHash(b);}return 'xeenlab-save:'+sig;}   /* saves made before December 2026 */
+function saveKey(a=advOf(side.key)){return advKeys(a)[0];}
 const pack=(k,v)=>v instanceof Set?{__set:[...v]}:v instanceof Map?{__map:[...v]}:v;
 const unpack=(k,v)=>v&&v.__set?new Set(v.__set):v&&v.__map?new Map(v.__map):v;
-let lastSave=0;
-function saveGame(){if(!side||!world||game.busy||sides[side.key]!==side||!side.play)return false;
- const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);if(!c)return false;
- const plays={};for(const k of Object.keys(sides))if(sides[k].play&&!(k==='dark'&&sides.clouds&&sides[k].play===sides.clouds.play))plays[k]=sides[k].play;
- const data={v:1,at:Date.now(),side:side.key,map:c.maze.id,lx:gx-(area.mazes.find(m=>m.maze===c.maze)||{gx:0}).gx*16,ly:gy-(area.mazes.find(m=>m.maze===c.maze)||{gy:0}).gy*16,yaw:player.yaw,plays,done:[...game.done]};
- try{localStorage.setItem(saveKey(),JSON.stringify(data,pack));lastSave=performance.now();return true;}catch(e){return false;}}
-function readSave(){try{const t=localStorage.getItem(saveKey());return t?JSON.parse(t,unpack):null;}catch(e){return null;}}
-async function offerContinue(){const d=readSave();if(!d||!d.plays||!sides[d.side])return;game.busy=true;let r;
- try{r=await choose('Welcome back','A saved game from '+new Date(d.at).toLocaleString()+' is kept in this browser. Carry on from there?',['Continue','New game']);}finally{game.busy=false;}
+let lastSave=0,safePos=null;
+/* where the party stands, kept only while walking normally: not mid-dialog, not flying through rock */
+function notePos(){if(!side||!world||game.busy||player.fly||sides[side.key]!==side)return;
+ const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);if(!c)return;const at=area.mazes.find(m=>m.maze===c.maze)||{gx:0,gy:0};
+ safePos={side:side.key,map:c.maze.id,lx:gx-at.gx*16,ly:gy-at.gy*16,yaw:player.yaw};}
+function saveGame(){if(!side||!world||sides[side.key]!==side||!side.play)return false;notePos();
+ const a=advOf(side.key),key=saveKey(a);if(!key||!safePos||advOf(safePos.side)!==a)return false;
+ const plays={};for(const k of advSides(a))if(sides[k].play&&!(k==='dark'&&sides.clouds&&sides[k].play===sides.clouds.play))plays[k]=sides[k].play;
+ const mine=advSides(a),done=[...game.done].filter(d=>mine.includes(d.split(':')[0]));
+ const data=Object.assign({v:2,at:Date.now()},safePos,{plays,done});
+ try{localStorage.setItem(key,JSON.stringify(data,pack));lastSave=performance.now();return true;}catch(e){return false;}}
+function readSave(a=advOf(side.key)){try{for(const k of advKeys(a)){const t=localStorage.getItem(k);if(t)return JSON.parse(t,unpack);}
+ const t=localStorage.getItem(legacyKey()),d=t?JSON.parse(t,unpack):null;if(d&&advOf(d.side)===a){for(const k of Object.keys(d.plays||{}))if(advOf(k)!==a)delete d.plays[k];return d;}}catch(e){}return null;}
+setInterval(notePos,1500);
+const offered=new Set();
+async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=readSave(a);if(!d||!d.plays||!sides[d.side])return;game.busy=true;let r;
+ try{r=await choose('Welcome back','A saved game from '+new Date(d.at).toLocaleString()+' is kept in this browser. Carry on from there?',['Continue','New game']);
+  if(r===1){const y=await choose('Start over?','The saved game will be put aside as a backup, and this new game will be saved in its place.',['Start a new game','Go back']);
+   if(y===0){try{localStorage.setItem('xeenlab-backup:'+a,JSON.stringify(d,pack));}catch(e){}}else r=0;}}finally{game.busy=false;}
  if(r!==0)return;
  for(const k of Object.keys(d.plays))if(sides[k])sides[k].play=d.plays[k];
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves made before belongings were read: fill them in from the game files */
  for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
   if(fresh)for(const m of pl.party.members)if(!m.gear){const f=fresh.members.find(x=>x.slot===m.slot);if(f)m.gear=f.gear;}}
- game.done=new Set(d.done||[]);
+ {const mine=advSides(a);game.done=new Set([...game.done].filter(x=>!mine.includes(x.split(':')[0])).concat(d.done||[]));}
  {const seen=new Set();for(const k of Object.keys(sides)){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}
  stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
@@ -497,11 +519,11 @@ function layoutButtons(bb,n){const max=innerWidth<520?2:3;let cols;
  if(n>1&&n%cols>1)cols=2;
  bb.style.gridTemplateColumns=n===1?'minmax(0,max-content)':'repeat('+cols+',minmax(0,1fr))';bb.style.justifyContent=n===1?'end':'';
  if(n>1&&n%cols===1&&bb.lastElementChild)bb.lastElementChild.style.gridColumn='1 / -1';}
-function choose(title,text,opts){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
+function choose(title,text,opts,noEsc){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
  m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';m.classList.add('open');if(document.exitPointerLock)document.exitPointerLock();
  const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';m.classList.remove('open');game.closeMsg=null;res(v);};game.closeMsg=()=>done(opts.length-1);
  opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(opts.length>1?(i+1)+'. ':'')+o;b.onclick=()=>done(i);bb.appendChild(b);});layoutButtons(bb,opts.length);
- const kh=e=>{const n=+e.key;if(n>=1&&n<=opts.length){e.preventDefault();done(n-1);}else if(e.code==='Escape'){e.preventDefault();done(opts.length-1);}};
+ const kh=e=>{const n=+e.key;if(n>=1&&n<=opts.length){e.preventDefault();done(n-1);}else if(e.code==='Escape'&&!noEsc){e.preventDefault();done(opts.length-1);}};
  addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
 /* town services: the number is the building (0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training, matching the game's town music list).
    Our own simple rules for now; items, spells and levels join in when those stages land. */
@@ -629,7 +651,7 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
    const blocking=new Set();
    for(const m of P.party.members){if(m.hp<=0)continue;if(!foes.some(f=>f.hp>0))break;
     const opts=['Fight',...(knownSpells(m).length?['Cast']:[]),'Block','Run'];
-    let pick;for(;;){pick=opts[await choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes,P),opts)];if(gen!==game.gen)return;
+    let pick;for(;;){pick=opts[await choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes,P),opts,true)];if(gen!==game.gen)return;
      if(pick!=='Cast')break;const done=await castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(done)break;}   /* Back from a spell returns to this menu */
     if(pick==='Run'){if(Math.random()<0.5){fled=true;break;}toast(m.name+' could not get away.');continue;}
     if(pick==='Block'){blocking.add(m);continue;}
@@ -746,8 +768,9 @@ addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.t
 addEventListener('keyup',e=>{keys[e.code]=false;});
 renderer.domElement.addEventListener('click',()=>{if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
-let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.touches[0];drag=[t.clientX,t.clientY];},{passive:true});
-renderer.domElement.addEventListener('touchmove',e=>{const t=e.touches[0];if(!drag)return;player.yaw-=(t.clientX-drag[0])*0.005;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(t.clientY-drag[1])*0.005));drag=[t.clientX,t.clientY];},{passive:true});
+let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
+renderer.domElement.addEventListener('touchend',e=>{if(drag&&[...e.changedTouches].some(t=>t.identifier===drag[2]))drag=null;},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;player.yaw-=(t.clientX-drag[0])*0.005;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(t.clientY-drag[1])*0.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 $('run').onclick=()=>{game.run=!game.run;$('run').classList.toggle('on',game.run);};
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys['T'+k]=true;});b.addEventListener('touchend',()=>keys['T'+k]=false);b.addEventListener('touchcancel',()=>keys['T'+k]=false);}
 function toggleFly(){player.fly=!player.fly;$('fly').textContent='Fly: '+(player.fly?'on':'off');if(!player.fly)player.y=groundY(player.x,player.z)+EYE;}
@@ -794,7 +817,8 @@ requestAnimationFrame(frame);
 
 // ---------- controls ----------
 $('files').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};
-$('area').onchange=e=>{stopEvents();const [k,i]=e.target.value.split(':');if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);};
+$('area').onchange=e=>{const [k,i]=e.target.value.split(':');const from=side&&advOf(side.key);if(from&&from!==advOf(k))saveGame();stopEvents();if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);
+ if(from&&from!==advOf(k)){startParty();if(!offered.has(advOf(k)))offerContinue();}};
 $('enter').onclick=enter;$('openload').onclick=()=>{showChecklist();$('load').style.display='flex';$('enter').textContent='Back to the world';};
 {const d=$('drop');d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
  d.addEventListener('drop',async e=>{e.preventDefault();d.classList.remove('over');const out=[];
@@ -806,7 +830,7 @@ showChecklist();
 if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openload').onclick=()=>parent.postMessage({type:'menu'},location.origin);
  addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
  parent.postMessage({type:'ready'},location.origin);}
-$('art').onchange=e=>{artMode=e.target.value;if(area){const p={...player};buildWorld();Object.assign(player,p);}};
+$('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;if(area)rebuildKeep();};
 window.lab={townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>

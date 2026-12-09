@@ -86,7 +86,7 @@ function startMap(entry){
  player={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,pitch:0,fly:false,sector:level.sectorAt(s.x,s.y)};
  $('hud').textContent=info.map.name+': find the rift portal (the exit)';}
 
-function showReport(){const r=info.report,t=$('report'),row=(k,v,c)=>'<tr><td>'+k+'</td><td'+(c?' class="'+c+'"':'')+'>'+v+'</td></tr>';
+function showReport(){const r=info.report,t=$('report'),esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),row=(k,v,c)=>'<tr><td>'+k+'</td><td'+(c?' class="'+c+'"':'')+'>'+esc(v)+'</td></tr>';
  const unk=Object.entries(r.unknownThings).map(([k,v])=>k+' x'+v).join(', '),uns=Object.entries(r.unsupportedSpecials).map(([k,v])=>k+' x'+v).join(', ');
  t.innerHTML=row('Map',r.name+' ('+r.format+', '+r.game+')')+row('Rooms / walls',r.rooms+' / '+r.walls)+row('Enemies',r.enemies)+row('Ward-stones (keys)',r.keys.join(', ')||'none')
   +row('Rift portals (exits)',r.exits+(r.secretExits?' + '+r.secretExits+' hidden':''))+row('Secret rooms',r.secrets)

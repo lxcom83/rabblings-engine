@@ -148,7 +148,8 @@ function setEdgeZero(e){if(e.k==='h'){const i=e.y*M.w+e.x;if(i>=0&&i<M.hw.length
 /* undo and redo: a copy of the game after every change; a drag of the floor brush counts as one change */
 let undoStack=[],redoStack=[],lastSnap=null,stroke=false,strokeSnap=null;
 function snap(){return JSON.stringify(P);}
-function changed(){const now=snap();if(lastSnap!==null&&now!==lastSnap){if(!stroke||strokeSnap===null){undoStack.push(lastSnap);if(undoStack.length>60)undoStack.shift();redoStack=[];}if(stroke)strokeSnap=lastSnap;}lastSnap=now;save();draw();inspector();}
+function commit(){const now=snap();if(lastSnap!==null&&now!==lastSnap){if(!stroke||strokeSnap===null){undoStack.push(lastSnap);if(undoStack.length>60)undoStack.shift();redoStack=[];}if(stroke)strokeSnap=lastSnap;}lastSnap=now;save();draw();}
+function changed(){commit();inspector();}
 function restore(t){const id=M&&M.id;P=JSON.parse(t);M=P.maps.find(m=>m.id===id)||P.maps[0];sel=null;lastSnap=t;save();refresh();}
 function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());}
 function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());}
@@ -166,16 +167,16 @@ function inspector(){const box=$('insp');if(!sel){box.innerHTML='Tap a square wi
  if(!here.length){box.innerHTML+='<div>Nothing here.</div>';return;}
  here.forEach((t,i)=>{const d=document.createElement('div');d.style.cssText='border:1px solid #4a4166;border-radius:6px;padding:6px;margin:6px 0';d.innerHTML='<b>'+THINGS[t.type]+'</b>';
   if(t.type==='monster'||t.type==='object'){const s=document.createElement('select');for(const k of CREATURES())s.add(new Option(k,k));s.value=t.who||t.art;s.onchange=()=>{if(t.type==='monster')t.who=s.value;else t.art=s.value;changed();};d.appendChild(s);}
-  if(t.type==='sign'){const a=document.createElement('textarea');a.value=t.text;a.oninput=()=>{t.text=a.value;save();};d.appendChild(a);}
-  if(t.type==='door'){const q=document.createElement('input');q.value=t.ask||'';q.placeholder='Question, e.g. Enter the kiln?';q.oninput=()=>{t.ask=q.value;save();};d.appendChild(q);
-   const s=document.createElement('select');for(const m of P.maps)s.add(new Option('Leads to: '+m.name,m.id));s.value=t.to;s.onchange=()=>{t.to=s.value;save();};d.appendChild(s);
+  if(t.type==='sign'){const a=document.createElement('textarea');a.value=t.text;a.oninput=()=>{t.text=a.value;save();};a.onchange=commit;d.appendChild(a);}
+  if(t.type==='door'){const q=document.createElement('input');q.value=t.ask||'';q.placeholder='Question, e.g. Enter the kiln?';q.oninput=()=>{t.ask=q.value;save();};q.onchange=commit;d.appendChild(q);
+   const s=document.createElement('select');for(const m of P.maps)s.add(new Option('Leads to: '+m.name,m.id));s.value=t.to;s.onchange=()=>{t.to=s.value;commit();};d.appendChild(s);
    const r=document.createElement('div');r.className='row';const ix=document.createElement('input'),iy=document.createElement('input');ix.type=iy.type='number';ix.value=t.tx;iy.value=t.ty;ix.title='x';iy.title='y';
-   ix.min=iy.min=0;ix.max=15;iy.max=15;ix.oninput=()=>{t.tx=Math.max(0,Math.min(63,Math.floor(+ix.value||0)));save();};iy.oninput=()=>{t.ty=Math.max(0,Math.min(63,Math.floor(+iy.value||0)));save();};r.append(ix,iy);d.appendChild(r);
+   ix.min=iy.min=0;ix.max=15;iy.max=15;ix.oninput=()=>{t.tx=Math.max(0,Math.min(63,Math.floor(+ix.value||0)));save();};iy.oninput=()=>{t.ty=Math.max(0,Math.min(63,Math.floor(+iy.value||0)));save();};ix.onchange=iy.onchange=commit;r.append(ix,iy);d.appendChild(r);
    const p=document.createElement('div');p.className='small';p.textContent='Arrive at square x, y on that map.';d.appendChild(p);}
   const del=document.createElement('button');del.textContent='Remove';del.style.marginTop='6px';del.onclick=()=>{M.things.splice(M.things.indexOf(t),1);changed();};d.appendChild(del);box.appendChild(d);});}
 $('pname').oninput=e=>{P.name=e.target.value;save();};$('pauthor').oninput=e=>{P.author=e.target.value;save();};
 $('mname').oninput=e=>{M.name=e.target.value;save();mapsList();};$('mstyle').onchange=e=>{M.style=e.target.value;changed();};$('mwall').onchange=e=>{M.wall=+e.target.value;changed();};
-for(const id of ['pname','pauthor','mname'])$(id).addEventListener('change',()=>changed());
+for(const id of ['pname','pauthor','mname'])$(id).addEventListener('change',()=>commit());
 for(const d of ['north','east','south','west'])$('l'+d).onchange=e=>{const opp0={north:'south',south:'north',east:'west',west:'east'}[d],old=P.maps.find(m=>m.id===M.links[d]);if(old&&old.links[opp0]===M.id)old.links[opp0]='';M.links[d]=e.target.value;
  /* link both ways: the other map's opposite edge leads back here */
  const opp={north:'south',south:'north',east:'west',west:'east'}[d],o=P.maps.find(m=>m.id===e.target.value);if(o&&!o.links[opp])o.links[opp]=M.id;changed();};
@@ -224,8 +225,12 @@ function importFiles(files){const game=parseYaml(files['game.yaml']||'');if(!gam
   const ev=files['events/'+id+'.yaml']?parseYaml(files['events/'+id+'.yaml'])||[]:[];
   for(const e of ev){const [x,y]=e.at||[0,0],steps=e.steps||[];const say=steps.find(s=>s.say!==undefined),mv=steps.find(s=>s.move),ask=steps.find(s=>s.ask!==undefined);
    if(mv)m.things.push({type:'door',x,y,ask:ask?ask.ask:'Go through?',to:mv.move.map,tx:mv.move.x,ty:mv.move.y});else if(say)m.things.push({type:'sign',x,y,text:say.say});}
+  const inX=v=>Math.max(0,Math.min(m.w-1,Math.floor(+v)||0)),inY=v=>Math.max(0,Math.min(m.h-1,Math.floor(+v)||0));   /* keep everything inside the map */
+  m.things=m.things.filter(t=>t.x!==undefined&&t.y!==undefined);for(const t of m.things){t.x=inX(t.x);t.y=inY(t.y);if(t.type==='door'){t.tx=Math.max(0,Math.floor(+t.tx)||0);t.ty=Math.max(0,Math.floor(+t.ty)||0);}}
   p.maps.push(m);}
- if(!p.maps.length)throw new Error('The game has no maps.');if(!p.start||!p.maps.some(m=>m.id===p.start.map))p.start={map:p.maps[0].id,x:1,y:1,facing:'north'};return p;}
+ if(!p.maps.length)throw new Error('The game has no maps.');if(!p.start||!p.maps.some(m=>m.id===p.start.map))p.start={map:p.maps[0].id,x:1,y:1,facing:'north'};
+ {const sm=p.maps.find(m=>m.id===p.start.map);p.start={map:sm.id,x:Math.max(0,Math.min(sm.w-1,Math.floor(+p.start.x)||0)),y:Math.max(0,Math.min(sm.h-1,Math.floor(+p.start.y)||0)),facing:['north','east','south','west'].includes(p.start.facing)?p.start.facing:'north'};}
+ return p;}
 /* zip: stored files, written by hand (no compression needed for text this small); reading also takes deflated zips */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 const crc32=b=>{let c=0xFFFFFFFF;for(const v of b)c=CRC[(c^v)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
@@ -262,7 +267,7 @@ function makePlayer(){
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.outputEncoding=THREE.sRGBEncoding;renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));$('play').appendChild(renderer.domElement);
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,0.05,200);const resize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();};addEventListener('resize',resize);resize();
  const loader=new THREE.TextureLoader(),texCache={};const tex=src=>{if(!texCache[src]){const t=loader.load(src);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;texCache[src]=t;}return texCache[src];};
- const S=2,H=2.4,plane0=null;let map=null,root=null,pl={x:0,z:0,yaw:0},keys={},running=false,busy=false,lastSq='';
+ const S=2,H=2.4,plane0=null;let map=null,root=null,pl={x:0,z:0,yaw:0},keys={},running=false,busy=false,lastSq='',closeAsk=null;
  const sqOf=()=>[Math.floor(pl.x/S),Math.floor(-pl.z/S)];
  function build(m){if(root){scene.remove(root);root.traverse(o=>{if(o.geometry&&o.geometry!==plane0)o.geometry.dispose();if(o.material&&!o.material.shared)o.material.dispose();});}root=new THREE.Group();map=m;
   scene.background=new THREE.Color(m.style==='dungeon'?0x000000:0x7aa8d8);scene.fog=m.style==='dungeon'?new THREE.Fog(0x000000,4,26):null;
@@ -297,14 +302,14 @@ function makePlayer(){
   const shut=(dx,dy)=>{const bx=x+dx,by=y+dy,e=edgeBetween(x,y,bx,by);if(e===1)return true;if(bx<0||by<0||bx>=map.w||by>=map.h)return !map.links[dx>0?'east':dx<0?'west':dy>0?'north':'south'];return map.floor[by*map.w+bx]==='#';};
   if(lx<gap&&shut(-1,0))pl.x=x*S+gap;if(lx>S-gap&&shut(1,0))pl.x=(x+1)*S-gap;if(ly<gap&&shut(0,-1))pl.z=-(y*S+gap);if(ly>S-gap&&shut(0,1))pl.z=-((y+1)*S-gap);}
  function ask(text,yesno){return new Promise(res=>{const m=$('msg');m.querySelector('.t').textContent=text;const b=m.querySelector('.b');b.innerHTML='';m.style.display='block';busy=true;
-  const done=v=>{m.style.display='none';busy=false;removeEventListener('keydown',kh,true);res(v);};
+  const done=v=>{m.style.display='none';busy=false;closeAsk=null;removeEventListener('keydown',kh,true);res(v);};closeAsk=done;
   const add=(l,v)=>{const x=document.createElement('button');x.textContent=l;x.onclick=()=>done(v);b.appendChild(x);};
   if(yesno){add('Yes (Y)',true);add('No (N)',false);}else{add('Carry on (Space)',true);b.style.gridTemplateColumns='1fr';}if(yesno)b.style.gridTemplateColumns='1fr 1fr';
-  const kh=e=>{e.preventDefault();if(yesno&&e.code==='KeyY')done(true);else if(yesno&&(e.code==='KeyN'||e.code==='Escape'))done(false);else if(!yesno&&(e.code==='Space'||e.code==='Enter'))done(true);};addEventListener('keydown',kh,true);});}
+  const kh=e=>{if(yesno&&e.code==='KeyY'){e.preventDefault();done(true);}else if(yesno&&(e.code==='KeyN'||e.code==='Escape')){e.preventDefault();done(false);}else if(!yesno&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();done(true);}};addEventListener('keydown',kh,true);});}
  async function onSquare(){const [x,y]=sqOf(),k=map.id+':'+x+','+y;if(k===lastSq)return;lastSq=k;
   for(const t of map.things.filter(t=>t.x===x&&t.y===y)){
-   if(t.type==='sign')await ask(t.text,false);
-   if(t.type==='door'){const go=await ask(t.ask||'Go through?',true);if(go){const to=P.maps.find(m=>m.id===t.to);if(to){const tx=Math.max(0,Math.min(to.w-1,t.tx|0)),ty=Math.max(0,Math.min(to.h-1,t.ty|0));build(to);pl.x=(tx+0.5)*S;pl.z=-(ty+0.5)*S;lastSq=to.id+':'+tx+','+ty;return;}}}}}
+   if(t.type==='sign'){await ask(t.text,false);if(!running)return;}
+   if(t.type==='door'){const go=await ask(t.ask||'Go through?',true);if(!running)return;if(go){const to=P.maps.find(m=>m.id===t.to);if(to){const tx=Math.max(0,Math.min(to.w-1,t.tx|0)),ty=Math.max(0,Math.min(to.h-1,t.ty|0));build(to);pl.x=(tx+0.5)*S;pl.z=-(ty+0.5)*S;lastSq=to.id+':'+tx+','+ty;return;}}}}}
  addEventListener('keydown',e=>{if($('play').style.display!=='block')return;if(/^(Space|Enter|Arrow)/.test(e.code))e.preventDefault();keys[e.code]=true;});addEventListener('keyup',e=>keys[e.code]=false);
  for(const b of document.querySelectorAll('#touch button')){const k='T'+b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);
   b.addEventListener('mousedown',()=>keys[k]=true);b.addEventListener('mouseup',()=>keys[k]=false);b.addEventListener('mouseleave',()=>keys[k]=false);}
@@ -314,7 +319,7 @@ function makePlayer(){
    if(f||s){const sn=Math.sin(pl.yaw),cs=Math.cos(pl.yaw);tryMove((-sn*f+cs*s)*sp,0);tryMove(0,(-cs*f-sn*s)*sp);}onSquare();}
   cam.position.set(pl.x,1.2,pl.z);cam.rotation.set(0,pl.yaw,0);renderer.render(scene,cam);}
  return {begin(id,x,y,dir){const m=P.maps.find(q=>q.id===id)||P.maps[0];build(m);pl.x=(x+0.5)*S;pl.z=-(y+0.5)*S;pl.yaw=-dir*Math.PI/2;lastSq=m.id+':'+x+','+y;keys={};running=true;requestAnimationFrame(frame);},
-  stop(){running=false;keys={};},get map(){return map;},pl};}
+  stop(){running=false;keys={};if(closeAsk)closeAsk(false);},get map(){return map;},pl};}
 window.builder={get P(){return P;},get M(){return M;},exportFiles,importFiles,parseYaml,makeZip,readZip,startPlay,get R(){return R;}};
 loadLast();lastSnap=snap();refresh();addEventListener('resize',draw);
 $('undo').onclick=undo;$('redo').onclick=redo;
