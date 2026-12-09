@@ -18,7 +18,8 @@ h1{margin:0;font-size:40px;line-height:1.05;color:var(--ember)}
 #drop.over{background:#3a2516;border-color:var(--ember)}
 #drop .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 button,label.btn{font:inherit;background:#3a2516;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 16px;cursor:pointer;min-height:44px}
-button.go{background:var(--ember);color:#22160f;border:0;font-weight:600}
+button.go,a.go{background:var(--ember);color:#22160f;border:0;font-weight:600}
+a.go{font:inherit;font-weight:600;border-radius:9px;padding:11px 16px;min-height:44px;box-sizing:border-box}
 button:disabled{opacity:.4;cursor:default}
 input[type=file]{display:none}
 .doors{display:grid;gap:14px;margin-top:18px}
@@ -55,6 +56,9 @@ input[type=file]{display:none}
    <h2>World of Xeen and Swords of Xeen</h2><p>Add your game folders to walk their worlds in 3D. Clouds and Darkside load together as World of Xeen.</p>
    <div id="xeenfiles"></div>
    <button class="go" id="playXeen" disabled>Enter</button></div></div>
+  <div class="door"><div class="ic"><img src="art/ascension/demo/warden/angles_00.png" alt=""></div><div>
+   <h2>Map builder</h2><p>Make your own levels: draw walls, doors and floors, place monsters, signs and doorways, link maps together and test-play them. Saves in this browser and saves out as a zip.</p>
+   <a class="go" href="builder/index.html" style="display:inline-block;text-decoration:none">Open the builder</a></div></div>
  </div>
 </div>
 <div id="play"><iframe id="frame" title="Game" allow="fullscreen; pointer-lock"></iframe></div>

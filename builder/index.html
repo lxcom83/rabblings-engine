@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabblings Map Builder</title>
+<style>
+html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui,sans-serif}
+#app{display:flex;height:100%}
+#side{width:300px;flex:none;overflow:auto;background:#1b1728;border-right:1px solid #4a4166;padding:10px;box-sizing:border-box}
+#main{flex:1;position:relative;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:16px;box-sizing:border-box}
+h1{font-size:18px;margin:0 0 8px;color:#e8d9ff}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8f86ad;margin:14px 0 6px}
+button,select,input,textarea{background:#241f33;color:#eee;border:1px solid #4a4166;border-radius:6px;padding:5px 8px;font:inherit}
+button{cursor:pointer}button.on{background:#5a46a8;border-color:#8a7ad8}
+input,select,textarea{width:100%;box-sizing:border-box}textarea{min-height:60px;resize:vertical}
+.row{display:flex;gap:6px;margin:4px 0}.row>*{flex:1}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.maps button{display:block;width:100%;text-align:left;margin:3px 0}
+.small{font-size:12px;color:#8f86ad;line-height:1.4}
+label{display:block;font-size:12px;color:#b8b0d0;margin:6px 0 2px}
+#grid{background:#000;border:1px solid #4a4166;touch-action:none;cursor:crosshair}
+#play{position:fixed;inset:0;display:none;z-index:10;background:#000}
+#play .bar{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;padding:6px;background:rgba(13,11,20,.85);z-index:2;align-items:center}
+#msg{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);width:min(560px,92vw);background:rgba(20,16,32,.95);border:2px solid #8a7a3a;border-radius:10px;padding:12px 16px;display:none;z-index:3}
+#msg .b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#touch{position:absolute;left:10px;bottom:12px;display:flex;gap:6px;z-index:2}
+#touch button{width:52px;height:52px;font-size:20px;background:rgba(36,31,51,.85)}
+@media (max-width:760px){#app{flex-direction:column}#side{width:auto;max-height:45vh;border-right:0;border-bottom:1px solid #4a4166}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="side">
+  <h1>Rabblings Map Builder</h1>
+  <div class="row"><button id="newp">New game</button><button id="openp">Open</button></div>
+  <div class="row"><button id="exp">Save out (.zip)</button><label class="btn" style="margin:0"><button id="impb" style="width:100%">Load .zip</button><input id="imp" type="file" accept=".zip" style="display:none"></label></div>
+  <label>Game name</label><input id="pname">
+  <label>Author</label><input id="pauthor">
+  <h2>Maps</h2>
+  <div class="maps" id="maps"></div>
+  <div class="row"><button id="addm">Add map</button><button id="delm">Delete map</button></div>
+  <h2>This map</h2>
+  <label>Name</label><input id="mname">
+  <label>Look</label><select id="mstyle"><option value="dungeon">Dungeon (ceiling)</option><option value="town">Town (open sky)</option><option value="outdoor">Outdoors</option></select>
+  <label>Wall picture</label><select id="mwall"></select>
+  <label>Walking off each edge leads to</label>
+  <div class="row"><select id="lnorth" title="North"></select><select id="least" title="East"></select></div>
+  <div class="row"><select id="lsouth" title="South"></select><select id="lwest" title="West"></select></div>
+  <p class="small">Top row: north, east. Bottom row: south, west.</p>
+  <h2>Tools</h2>
+  <div class="tools" id="tools"></div>
+  <div id="toolopt"></div>
+  <h2>Square</h2>
+  <div id="insp" class="small">Tap a square with the Look tool to see what is on it.</div>
+  <h2>Play</h2>
+  <button id="playb" style="width:100%;background:#5a46a8">Test-play from the start point</button>
+  <p class="small">Saved in this browser as you work. Save out makes a zip of YAML files and pictures' names that loads back in here and, later, in the engine.</p>
+ </div>
+ <div id="main"><canvas id="grid"></canvas></div>
+</div>
+<div id="play"><div class="bar"><button id="back">◀ Back to the builder</button><span id="where"></span></div><div id="msg"><div class="t"></div><div class="b"></div></div>
+ <div id="touch"><button data-k="left">◀</button><button data-k="fwd">▲</button><button data-k="back">▼</button><button data-k="right">▶</button><button data-k="tl">⟲</button><button data-k="tr">⟳</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const ART='../art/ascension/demo/';
+const WALL_ART=[['Cracked stone',0],['Brick',1],['Kiln oven',2],['Earth',3],['Carved',4]];
+const FLOORS={'.':['Floor','#6b5a48'],'~':['Water','#2f5f9a'],'L':['Lava','#c4441c'],'"':['Grass','#3f7a2f'],'#':['Solid rock','#222']};
+const THINGS={monster:'Monster',object:'Object',sign:'Sign',door:'Doorway',start:'Start point'};
+let man={};fetch(ART+'manifest.json').then(r=>r.json()).then(j=>{man=j;draw();}).catch(()=>{});
+const CREATURES=()=>Object.keys(man).filter(k=>k!=='textures');
+
+// ---------- the game being built ----------
+const STORE='rabblings-builder';
+const newMap=(name)=>{const w=16,h=16;return {id:'map'+Math.random().toString(36).slice(2,7),name,style:'dungeon',wall:1,w,h,
+ floor:Array(w*h).fill('.'),hw:Array(w*(h+1)).fill(0),vw:Array((w+1)*h).fill(0),links:{north:'',east:'',south:'',west:''},things:[]};};
+function newProject(){const m=newMap('First map');for(let x=0;x<m.w;x++){m.hw[x]=1;m.hw[m.h*m.w+x]=1;}for(let y=0;y<m.h;y++){m.vw[y*(m.w+1)]=1;m.vw[y*(m.w+1)+m.w]=1;}
+ return {format:'rabblings-mod',version:1,id:'game'+Date.now().toString(36),name:'My adventure',author:'',start:{map:m.id,x:1,y:1,facing:'north'},maps:[m]};}
+let P=null,M=null;
+function allSaved(){try{return JSON.parse(localStorage.getItem(STORE)||'{}');}catch(e){return {};}}
+let saveT=0;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const all=allSaved();all[P.id]=P;localStorage.setItem(STORE,JSON.stringify(all));localStorage.setItem(STORE+':last',P.id);}catch(e){}},300);}
+function loadLast(){const all=allSaved(),id=localStorage.getItem(STORE+':last');P=all[id]||newProject();M=P.maps[0];}
+
+// ---------- walls: hw = edges between rows (index y*w+x is the south edge of square x,y; y grows north), vw = edges between columns ----------
+const hIdx=(x,y)=>y*M.w+x, vIdx=(x,y)=>y*(M.w+1)+x;
+function wallAt(m,x,y,dir){ // dir 0 N 1 E 2 S 3 W
+ if(dir===0)return m.hw[(y+1)*m.w+x];if(dir===2)return m.hw[y*m.w+x];if(dir===1)return m.vw[y*(m.w+1)+x+1];return m.vw[y*(m.w+1)+x];}
+
+// ---------- drawing the grid ----------
+const cv=$('grid'),g=cv.getContext('2d');let CS=34;let tool='wall',sel=null;
+function layout(){const avail=Math.min(($('main').clientWidth||600)-32,innerHeight-32);CS=Math.max(18,Math.min(40,Math.floor(avail/Math.max(M.w,M.h))));
+ cv.width=M.w*CS+2;cv.height=M.h*CS+2;}
+function sx(x){return 1+x*CS;}function sy(y){return 1+(M.h-1-y)*CS;}
+function draw(){if(!M)return;layout();g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);
+ for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){g.fillStyle=(FLOORS[M.floor[y*M.w+x]]||FLOORS['.'])[1];g.fillRect(sx(x),sy(y),CS,CS);}
+ g.strokeStyle='rgba(255,255,255,.08)';g.lineWidth=1;for(let i=0;i<=M.w;i++){g.beginPath();g.moveTo(sx(i),1);g.lineTo(sx(i),cv.height-1);g.stroke();}for(let i=0;i<=M.h;i++){g.beginPath();g.moveTo(1,1+i*CS);g.lineTo(cv.width-1,1+i*CS);g.stroke();}
+ const edge=(x1,y1,x2,y2,v)=>{if(!v)return;g.strokeStyle=v===2?'#e0a040':'#e8e0ff';g.lineWidth=v===2?5:4;g.setLineDash(v===2?[6,4]:[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);};
+ for(let y=0;y<=M.h;y++)for(let x=0;x<M.w;x++)edge(sx(x),sy(y)+CS,sx(x+1),sy(y)+CS,M.hw[y*M.w+x]);
+ for(let y=0;y<M.h;y++)for(let x=0;x<=M.w;x++)edge(sx(x),sy(y),sx(x),sy(y)+CS,M.vw[y*(M.w+1)+x]);
+ g.textAlign='center';g.textBaseline='middle';g.font=Math.floor(CS*0.5)+'px system-ui';
+ for(const t of M.things){const cx=sx(t.x)+CS/2,cy=sy(t.y)+CS/2;g.fillStyle={monster:'#ff6b6b',object:'#9fd0ff',sign:'#ffe08a',door:'#ffb04a'}[t.type]||'#fff';
+  g.fillText({monster:'M',object:'O',sign:'S',door:'→'}[t.type]||'?',cx,cy);}
+ if(P.start.map===M.id){const cx=sx(P.start.x)+CS/2,cy=sy(P.start.y)+CS/2;g.fillStyle='#7dff9a';g.beginPath();const a={north:0,east:1,south:2,west:3}[P.start.facing]*Math.PI/2;
+  g.moveTo(cx+Math.sin(a)*CS*0.38,cy-Math.cos(a)*CS*0.38);g.lineTo(cx+Math.sin(a+2.4)*CS*0.3,cy-Math.cos(a+2.4)*CS*0.3);g.lineTo(cx+Math.sin(a-2.4)*CS*0.3,cy-Math.cos(a-2.4)*CS*0.3);g.fill();}
+ if(sel){g.strokeStyle='#7dff9a';g.lineWidth=2;g.strokeRect(sx(sel.x)+1,sy(sel.y)+1,CS-2,CS-2);}}
+
+// ---------- tools ----------
+const TOOLS=[['wall','Wall'],['door','Door'],['erase','Erase'],['floor','Floor'],['monster','Monster'],['object','Object'],['sign','Sign'],['doorway','Doorway'],['start','Start'],['look','Look']];
+let floorPick='.',monPick='',objPick='crystals';
+function buildTools(){$('tools').innerHTML='';for(const [k,l] of TOOLS){const b=document.createElement('button');b.textContent=l;b.className=tool===k?'on':'';b.onclick=()=>{tool=k;buildTools();};$('tools').appendChild(b);}
+ const o=$('toolopt');o.innerHTML='';
+ const help={wall:'Tap near the edge of a square to add or remove a wall.',door:'Tap near an edge to add or remove a door.',erase:'Tap a square to clear what is on it, or near an edge to remove its wall or door.',
+  floor:'Tap or drag to paint the floor.',monster:'Tap a square to place the monster.',object:'Tap a square to place the object.',sign:'Tap a square to put a sign there; write its words under Square.',
+  doorway:'Tap a square to make it lead to another map; choose where under Square.',start:'Tap where the party starts; tap again to turn it.',look:'Tap a square to see and change what is on it.'}[tool];
+ o.innerHTML='<p class="small">'+help+'</p>';
+ if(tool==='floor'){const s=document.createElement('select');for(const k in FLOORS){const op=new Option(FLOORS[k][0],k);s.add(op);}s.value=floorPick;s.onchange=()=>floorPick=s.value;o.appendChild(s);}
+ if(tool==='monster'||tool==='object'){const s=document.createElement('select');const list=CREATURES();for(const k of list)s.add(new Option(k,k));s.value=tool==='monster'?(monPick||list[0]||''):objPick;
+  s.onchange=()=>{if(tool==='monster')monPick=s.value;else objPick=s.value;};o.appendChild(s);if(tool==='monster'&&!monPick)monPick=s.value;}}
+function hit(ev){const r=cv.getBoundingClientRect(),px=(ev.clientX-r.left)*(cv.width/r.width)-1,py=(ev.clientY-r.top)*(cv.height/r.height)-1;
+ const gx=px/CS,gyTop=py/CS;const x=Math.floor(gx),yTop=Math.floor(gyTop),y=M.h-1-yTop;
+ const fx=gx-x,fy=gyTop-yTop,m=0.25;let edge=null;
+ if(fx<m)edge={k:'v',x,y};else if(fx>1-m)edge={k:'v',x:x+1,y};else if(fy<m)edge={k:'h',x,y:y+1};else if(fy>1-m)edge={k:'h',x,y};
+ return {x,y,edge,inside:x>=0&&y>=0&&x<M.w&&y<M.h};}
+function setEdge(e,v){if(!e)return;if(e.k==='h'){if(e.x<0||e.x>=M.w||e.y<0||e.y>M.h)return;const i=e.y*M.w+e.x;M.hw[i]=M.hw[i]===v?0:v;}
+ else{if(e.y<0||e.y>=M.h||e.x<0||e.x>M.w)return;const i=e.y*(M.w+1)+e.x;M.vw[i]=M.vw[i]===v?0:v;}}
+let dragging=false;
+cv.addEventListener('pointerdown',ev=>{dragging=true;apply(ev,true);});
+cv.addEventListener('pointermove',ev=>{if(dragging&&tool==='floor')apply(ev,false);});
+addEventListener('pointerup',()=>dragging=false);
+function apply(ev,first){const h=hit(ev);if(!h.inside&&!h.edge)return;
+ if(tool==='wall'||tool==='door'){if(first)setEdge(h.edge,tool==='wall'?1:2);}
+ else if(tool==='erase'){if(h.edge)setEdgeZero(h.edge);else if(h.inside)M.things=M.things.filter(t=>t.x!==h.x||t.y!==h.y);}
+ else if(!h.inside)return;
+ else if(tool==='floor')M.floor[h.y*M.w+h.x]=floorPick;
+ else if(tool==='monster')M.things.push({type:'monster',x:h.x,y:h.y,who:monPick||CREATURES()[0]||'gnawling'});
+ else if(tool==='object')M.things.push({type:'object',x:h.x,y:h.y,art:objPick});
+ else if(tool==='sign'){M.things.push({type:'sign',x:h.x,y:h.y,text:'Words on the sign'});sel={x:h.x,y:h.y};}
+ else if(tool==='doorway'){M.things=M.things.filter(t=>!(t.type==='door'&&t.x===h.x&&t.y===h.y));M.things.push({type:'door',x:h.x,y:h.y,ask:'Go through?',to:M.id,tx:1,ty:1});sel={x:h.x,y:h.y};}
+ else if(tool==='start'){if(P.start.map===M.id&&P.start.x===h.x&&P.start.y===h.y){const f=['north','east','south','west'];P.start.facing=f[(f.indexOf(P.start.facing)+1)%4];}else P.start={map:M.id,x:h.x,y:h.y,facing:P.start.facing||'north'};}
+ if(h.inside&&(tool==='look'||tool==='sign'||tool==='doorway'))sel={x:h.x,y:h.y};
+ changed();}
+function setEdgeZero(e){if(e.k==='h'){const i=e.y*M.w+e.x;if(i>=0&&i<M.hw.length)M.hw[i]=0;}else{const i=e.y*(M.w+1)+e.x;if(i>=0&&i<M.vw.length)M.vw[i]=0;}}
+function changed(){save();draw();inspector();}
+
+// ---------- the side panel ----------
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mapsList(){const box=$('maps');box.innerHTML='';for(const m of P.maps){const b=document.createElement('button');b.textContent=m.name+(P.start.map===m.id?'  (start)':'');b.className=m===M?'on':'';b.onclick=()=>{M=m;sel=null;refresh();};box.appendChild(b);}}
+function refresh(){$('pname').value=P.name;$('pauthor').value=P.author||'';$('mname').value=M.name;$('mstyle').value=M.style;
+ const w=$('mwall');w.innerHTML='';for(const [n,i] of WALL_ART)w.add(new Option(n,i));w.value=M.wall;
+ for(const d of ['north','east','south','west']){const s=$('l'+d);s.innerHTML='';s.add(new Option(d[0].toUpperCase()+d.slice(1)+': nothing',''));for(const m of P.maps)if(m!==M)s.add(new Option(d[0].toUpperCase()+d.slice(1)+': '+m.name,m.id));s.value=M.links[d]||'';}
+ mapsList();buildTools();draw();inspector();}
+function inspector(){const box=$('insp');if(!sel){box.innerHTML='Tap a square with the Look tool to see what is on it.';return;}
+ const here=M.things.filter(t=>t.x===sel.x&&t.y===sel.y);box.innerHTML='<div>Square '+sel.x+', '+sel.y+' · '+(FLOORS[M.floor[sel.y*M.w+sel.x]]||[''])[0]+'</div>';
+ if(!here.length){box.innerHTML+='<div>Nothing here.</div>';return;}
+ here.forEach((t,i)=>{const d=document.createElement('div');d.style.cssText='border:1px solid #4a4166;border-radius:6px;padding:6px;margin:6px 0';d.innerHTML='<b>'+THINGS[t.type]+'</b>';
+  if(t.type==='monster'||t.type==='object'){const s=document.createElement('select');for(const k of CREATURES())s.add(new Option(k,k));s.value=t.who||t.art;s.onchange=()=>{if(t.type==='monster')t.who=s.value;else t.art=s.value;changed();};d.appendChild(s);}
+  if(t.type==='sign'){const a=document.createElement('textarea');a.value=t.text;a.oninput=()=>{t.text=a.value;save();};d.appendChild(a);}
+  if(t.type==='door'){const q=document.createElement('input');q.value=t.ask||'';q.placeholder='Question, e.g. Enter the kiln?';q.oninput=()=>{t.ask=q.value;save();};d.appendChild(q);
+   const s=document.createElement('select');for(const m of P.maps)s.add(new Option('Leads to: '+m.name,m.id));s.value=t.to;s.onchange=()=>{t.to=s.value;save();};d.appendChild(s);
+   const r=document.createElement('div');r.className='row';const ix=document.createElement('input'),iy=document.createElement('input');ix.type=iy.type='number';ix.value=t.tx;iy.value=t.ty;ix.title='x';iy.title='y';
+   ix.oninput=()=>{t.tx=+ix.value||0;save();};iy.oninput=()=>{t.ty=+iy.value||0;save();};r.append(ix,iy);d.appendChild(r);
+   const p=document.createElement('div');p.className='small';p.textContent='Arrive at square x, y on that map.';d.appendChild(p);}
+  const del=document.createElement('button');del.textContent='Remove';del.style.marginTop='6px';del.onclick=()=>{M.things.splice(M.things.indexOf(t),1);changed();};d.appendChild(del);box.appendChild(d);});}
+$('pname').oninput=e=>{P.name=e.target.value;save();};$('pauthor').oninput=e=>{P.author=e.target.value;save();};
+$('mname').oninput=e=>{M.name=e.target.value;save();mapsList();};$('mstyle').onchange=e=>{M.style=e.target.value;save();};$('mwall').onchange=e=>{M.wall=+e.target.value;save();};
+for(const d of ['north','east','south','west'])$('l'+d).onchange=e=>{M.links[d]=e.target.value;
+ /* link both ways: the other map's opposite edge leads back here */
+ const opp={north:'south',south:'north',east:'west',west:'east'}[d],o=P.maps.find(m=>m.id===e.target.value);if(o&&!o.links[opp])o.links[opp]=M.id;save();};
+$('addm').onclick=()=>{const m=newMap('Map '+(P.maps.length+1));for(let x=0;x<m.w;x++){m.hw[x]=1;m.hw[m.h*m.w+x]=1;}for(let y=0;y<m.h;y++){m.vw[y*(m.w+1)]=1;m.vw[y*(m.w+1)+m.w]=1;}P.maps.push(m);M=m;sel=null;save();refresh();};
+$('delm').onclick=()=>{if(P.maps.length<2){alertBox('A game needs at least one map.');return;}if(!confirm('Delete the map "'+M.name+'"?'))return;const id=M.id;P.maps=P.maps.filter(m=>m!==M);
+ for(const m of P.maps){for(const d in m.links)if(m.links[d]===id)m.links[d]='';m.things=m.things.filter(t=>!(t.type==='door'&&t.to===id));}if(P.start.map===id)P.start={map:P.maps[0].id,x:1,y:1,facing:'north'};M=P.maps[0];save();refresh();};
+$('newp').onclick=()=>{if(!confirm('Start a new game? The current one stays saved in this browser.'))return;P=newProject();M=P.maps[0];sel=null;save();refresh();};
+$('openp').onclick=()=>{const all=allSaved(),ids=Object.keys(all);if(!ids.length){alertBox('Nothing saved yet.');return;}
+ const list=ids.map((id,i)=>(i+1)+'. '+all[id].name).join('\n');const n=+prompt('Which game?\n'+list,'1');if(!n||!ids[n-1])return;P=all[ids[n-1]];M=P.maps[0];sel=null;save();refresh();};
+function alertBox(t){alert(t);}
+
+// ---------- saving out: a zip of YAML files ----------
+/* the map in YAML: a picture of the walls in text. Corners '+', walls '-' and '|', doors '=' and ':', floors as their letter */
+function gridText(m){const rows=[];for(let y=m.h;y>=0;y--){let line='+';for(let x=0;x<m.w;x++)line+=['  ','--','=='][m.hw[y*m.w+x]]+'+';rows.push(line);
+  if(y>0){const yy=y-1;let l2='';for(let x=0;x<=m.w;x++){l2+=[' ','|',':'][m.vw[yy*(m.w+1)+x]];if(x<m.w)l2+=m.floor[yy*m.w+x]+' ';}rows.push(l2);}}return rows;}
+function readGrid(m,rows){const w=m.w,h=m.h;m.hw=Array(w*(h+1)).fill(0);m.vw=Array((w+1)*h).fill(0);m.floor=Array(w*h).fill('.');
+ for(let r=0;r<rows.length;r++){const line=rows[r];if(r%2===0){const y=h-r/2;for(let x=0;x<w;x++){const c=line[1+x*3];m.hw[y*w+x]=c==='-'?1:c==='='?2:0;}}
+  else{const yy=h-1-(r-1)/2;for(let x=0;x<=w;x++){const c=line[x*3];m.vw[yy*(w+1)+x]=c==='|'?1:c===':'?2:0;if(x<w){const f=line[x*3+1];m.floor[yy*w+x]=FLOORS[f]?f:'.';}}}}}
+/* a small YAML writer and reader for the files this builder makes (block style; text always in double quotes) */
+function yaml(v,ind=''){if(Array.isArray(v)){if(!v.length)return ' []';return v.map(x=>'\n'+ind+'-'+(x&&typeof x==='object'?yamlObj(x,ind+'  ',true):' '+scalar(x))).join('');}
+ if(v&&typeof v==='object')return yamlObj(v,ind,false);return ' '+scalar(v);}
+function yamlObj(o,ind,inList){const keys=Object.keys(o);if(!keys.length)return ' {}';return keys.map((k,i)=>(inList&&i===0?' ':'\n'+ind)+k+':'+yaml(o[k],ind+'  ')).join('');}
+function scalar(v){return typeof v==='number'||typeof v==='boolean'||v===null?String(v):JSON.stringify(String(v));}
+function parseYaml(text){const lines=text.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l&&!/^\s*#/.test(l));let i=0;
+ const indent=l=>l.match(/^ */)[0].length,val=s=>{s=s.trim();if(s==='[]')return [];if(s==='{}')return {};if(s[0]==='"')return JSON.parse(s);if(s==='true'||s==='false')return s==='true';if(s==='null')return null;if(/^-?\d+(\.\d+)?$/.test(s))return +s;return s;};
+ function block(ind){if(i>=lines.length)return null;const l=lines[i];if(indent(l)<ind)return null;
+  if(l.trim().startsWith('-'))return seq(indent(l));return map(indent(l));}
+ function seq(ind){const out=[];while(i<lines.length&&indent(lines[i])===ind&&lines[i].trim().startsWith('-')){const rest=lines[i].trim().slice(1).trim();
+   if(!rest){i++;out.push(block(ind+1));}else if(/^[A-Za-z_][\w]*:/.test(rest)){lines[i]=' '.repeat(ind+2)+rest;out.push(map(ind+2));}else{i++;out.push(val(rest));}}return out;}
+ function map(ind){const out={};while(i<lines.length&&indent(lines[i])===ind&&!lines[i].trim().startsWith('-')){const m=lines[i].trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)throw new Error('Cannot read line: '+lines[i].trim());i++;
+   out[m[1]]=m[2].trim()===''?block(ind+1):val(m[2]);}return out;}
+ return block(0);}
+function exportFiles(){const files={};const slug=m=>m.id;
+ files['game.yaml']='# '+P.name+': a Rabblings Engine game (made with the map builder)'+yamlObj({format:'rabblings-mod',version:1,name:P.name,author:P.author||'',start:P.start,maps:P.maps.map(slug)},'',false)+'\n';
+ for(const m of P.maps){const events=m.things.filter(t=>t.type==='sign'||t.type==='door').map(t=>t.type==='sign'?{at:[t.x,t.y],steps:[{say:t.text}]}:{at:[t.x,t.y],steps:[{ask:t.ask||'Go through?'},{if:'no',then:'stop'},{move:{map:t.to,x:t.tx,y:t.ty}}]});
+  files['maps/'+slug(m)+'.yaml']='# '+m.name+yamlObj({id:m.id,name:m.name,style:m.style,wall_art:m.wall,size:[m.w,m.h],links:m.links,
+   monsters:m.things.filter(t=>t.type==='monster').map(t=>({type:t.who,x:t.x,y:t.y})),objects:m.things.filter(t=>t.type==='object').map(t=>({art:t.art,x:t.x,y:t.y})),grid:gridText(m)},'',false)+'\n';
+  files['events/'+slug(m)+'.yaml']='# story steps for '+m.name+yaml(events,'')+'\n';}
+ return files;}
+function importFiles(files){const game=parseYaml(files['game.yaml']||'');if(!game||game.format!=='rabblings-mod')throw new Error('game.yaml is missing or is not a Rabblings game.');
+ const p={format:'rabblings-mod',version:1,id:'game'+Date.now().toString(36),name:game.name||'Imported game',author:game.author||'',start:game.start,maps:[]};
+ for(const id of game.maps||[]){const src=files['maps/'+id+'.yaml'];if(!src)throw new Error('maps/'+id+'.yaml is missing.');const d=parseYaml(src);
+  const m={id:d.id||id,name:d.name||id,style:d.style||'dungeon',wall:d.wall_art??1,w:(d.size||[16,16])[0],h:(d.size||[16,16])[1],links:Object.assign({north:'',east:'',south:'',west:''},d.links||{}),things:[]};
+  readGrid(m,d.grid||[]);for(const x of d.monsters||[])m.things.push({type:'monster',x:x.x,y:x.y,who:x.type});for(const x of d.objects||[])m.things.push({type:'object',x:x.x,y:x.y,art:x.art});
+  const ev=files['events/'+id+'.yaml']?parseYaml(files['events/'+id+'.yaml'])||[]:[];
+  for(const e of ev){const [x,y]=e.at||[0,0],steps=e.steps||[];const say=steps.find(s=>s.say!==undefined),mv=steps.find(s=>s.move),ask=steps.find(s=>s.ask!==undefined);
+   if(mv)m.things.push({type:'door',x,y,ask:ask?ask.ask:'Go through?',to:mv.move.map,tx:mv.move.x,ty:mv.move.y});else if(say)m.things.push({type:'sign',x,y,text:say.say});}
+  p.maps.push(m);}
+ if(!p.maps.length)throw new Error('The game has no maps.');if(!p.start||!p.maps.some(m=>m.id===p.start.map))p.start={map:p.maps[0].id,x:1,y:1,facing:'north'};return p;}
+/* zip: stored files, written by hand (no compression needed for text this small); reading also takes deflated zips */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc32=b=>{let c=0xFFFFFFFF;for(const v of b)c=CRC[(c^v)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+function makeZip(files){const enc=new TextEncoder(),parts=[],cent=[];let off=0;
+ for(const [name,text] of Object.entries(files)){const data=enc.encode(text),nm=enc.encode(name),crc=crc32(data);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(h.buffer),nm,data);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cent.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+data.length;}
+ const csize=cent.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,cent.length/2,true);e.setUint16(10,cent.length/2,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cent,new Uint8Array(e.buffer)],{type:'application/zip'});}
+async function readZip(buf){const u=new Uint8Array(buf),dv=new DataView(buf),out={};let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break;}
+ if(e<0)throw new Error('That file is not a zip.');let p=dv.getUint32(e+16,true);const n=dv.getUint16(e+10,true),dec=new TextDecoder();
+ for(let k=0;k<n;k++){const method=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+  const name=dec.decode(u.slice(p+46,p+46+nl)).replace(/^[^/]*\/(?=game\.yaml|maps\/|events\/)/,'');p+=46+nl+xl+cl;
+  const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.slice(ds,ds+csz);let data;
+  if(method===0)data=raw;else if(method===8&&typeof DecompressionStream!=='undefined'){data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}else continue;
+  if(/\.ya?ml$/i.test(name))out[name]=dec.decode(data);}
+ return out;}
+$('exp').onclick=()=>{const blob=makeZip(exportFiles()),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(P.name||'game').replace(/[^\w -]+/g,'').trim().replace(/\s+/g,'-')+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
+$('impb').onclick=()=>$('imp').click();
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const files=await readZip(await f.arrayBuffer());P=importFiles(files);M=P.maps[0];sel=null;save();refresh();}catch(err){alertBox('Could not load that zip: '+err.message);}};
+
+// ---------- test-play ----------
+let R=null;
+function startPlay(){$('play').style.display='block';if(!R)R=makePlayer();R.begin(P.start.map,P.start.x,P.start.y,{north:0,east:1,south:2,west:3}[P.start.facing]||0);}
+$('playb').onclick=startPlay;$('back').onclick=()=>{$('play').style.display='none';if(R)R.stop();};
+function makePlayer(){
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.outputEncoding=THREE.sRGBEncoding;renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));$('play').appendChild(renderer.domElement);
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,0.05,200);const resize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();};addEventListener('resize',resize);resize();
+ const loader=new THREE.TextureLoader(),texCache={};const tex=src=>{if(!texCache[src]){const t=loader.load(src);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;texCache[src]=t;}return texCache[src];};
+ const S=2,H=2.4;let map=null,root=null,pl={x:0,z:0,yaw:0},keys={},running=false,busy=false,lastSq='';
+ const sqOf=()=>[Math.floor(pl.x/S),Math.floor(-pl.z/S)];
+ function build(m){if(root)scene.remove(root);root=new THREE.Group();map=m;
+  scene.background=new THREE.Color(m.style==='dungeon'?0x000000:0x7aa8d8);scene.fog=m.style==='dungeon'?new THREE.Fog(0x000000,4,26):null;
+  const wt=tex(ART+'textures/items_0'+(m.wall??1)+'.png');wt.wrapS=wt.wrapT=THREE.RepeatWrapping;const wm=new THREE.MeshBasicMaterial({map:wt,side:THREE.DoubleSide});
+  const dm=new THREE.MeshBasicMaterial({color:0x8a5a2a,side:THREE.DoubleSide,transparent:true,opacity:0.85});
+  const plane=new THREE.PlaneGeometry(S,H);
+  const wall=(x,y,dir,v)=>{const p=new THREE.Mesh(plane,v===2?dm:wm);const cx=(x+0.5)*S,cz=-(y+0.5)*S;
+   if(dir==='h'){p.position.set(cx,H/2,-(y)*S);}else{p.position.set(x*S,H/2,cz);p.rotation.y=Math.PI/2;}root.add(p);};
+  for(let y=0;y<=m.h;y++)for(let x=0;x<m.w;x++){const v=m.hw[y*m.w+x];if(v)wall(x,y,'h',v);}
+  for(let y=0;y<m.h;y++)for(let x=0;x<=m.w;x++){const v=m.vw[y*(m.w+1)+x];if(v){const p=new THREE.Mesh(plane,v===2?dm:wm);p.position.set(x*S,H/2,-(y+0.5)*S);p.rotation.y=Math.PI/2;root.add(p);}}
+  const fl=new THREE.PlaneGeometry(S,S);
+  for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const f=m.floor[y*m.w+x];const col=new THREE.Color((FLOORS[f]||FLOORS['.'])[1]);
+   const ft=tex(ART+'textures/items_03.png');ft.wrapS=ft.wrapT=THREE.RepeatWrapping;const q=new THREE.Mesh(fl,new THREE.MeshBasicMaterial({map:f==='.'?ft:null,color:f==='.'?0xb8a890:col}));q.rotation.x=-Math.PI/2;q.position.set((x+0.5)*S,0,-(y+0.5)*S);root.add(q);
+   if(f==='#'){const b=new THREE.Mesh(new THREE.BoxGeometry(S,H,S),wm);b.position.set((x+0.5)*S,H/2,-(y+0.5)*S);root.add(b);}
+   if(m.style==='dungeon'){const c=new THREE.Mesh(fl,new THREE.MeshBasicMaterial({map:tex(ART+'textures/items_00.png'),color:0x6a6058}));c.rotation.x=Math.PI/2;c.position.set((x+0.5)*S,H,-(y+0.5)*S);root.add(c);}}
+  for(const t of m.things){if(t.type!=='monster'&&t.type!=='object')continue;const who=t.type==='monster'?t.who:t.art,set=man[who]?(man[who].walk||man[who].angles):null;if(!set)continue;
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(ART+who+'/'+set[0]),alphaTest:0.5}));const sz=t.type==='monster'?1.6:1.1;sp.scale.set(sz,sz,1);sp.position.set((t.x+0.5)*S,sz/2,-(t.y+0.5)*S);root.add(sp);}
+  scene.add(root);$('where').textContent=m.name;}
+ const blocked=(x,y)=>x<0||y<0||x>=map.w||y>=map.h||map.floor[y*map.w+x]==='#';
+ const edgeBetween=(ax,ay,bx,by)=>{if(bx===ax+1)return map.vw[ay*(map.w+1)+ax+1];if(bx===ax-1)return map.vw[ay*(map.w+1)+ax];if(by===ay+1)return map.hw[(ay+1)*map.w+ax];if(by===ay-1)return map.hw[ay*map.w+ax];return 0;};
+ function tryMove(dx,dz){const nx=pl.x+dx,nz=pl.z+dz,[ax,ay]=sqOf(),bx=Math.floor(nx/S),by=Math.floor(-nz/S);
+  if(bx!==ax||by!==ay){
+   /* walking off the edge of the map onto a linked map */
+   const off=bx<0?'west':bx>=map.w?'east':by<0?'south':by>=map.h?'north':null;
+   if(off){if(edgeBetween(ax,ay,bx,by)===1)return;const to=P.maps.find(m=>m.id===map.links[off]);if(!to)return;
+    const lx=off==='east'?0:off==='west'?to.w-1:Math.min(ax,to.w-1),ly=off==='north'?0:off==='south'?to.h-1:Math.min(ay,to.h-1);
+    build(to);pl.x=(lx+0.5)*S+(off==='east'?-0.4*S:off==='west'?0.4*S:(nx/S-bx-0.5)*0);pl.z=-(ly+0.5)*S;lastSq=lx+','+ly;return;}
+   if(bx!==ax&&by!==ay)return;if(edgeBetween(ax,ay,bx,by)===1||blocked(bx,by))return;}
+  pl.x=nx;pl.z=nz;}
+ function ask(text,yesno){return new Promise(res=>{const m=$('msg');m.querySelector('.t').textContent=text;const b=m.querySelector('.b');b.innerHTML='';m.style.display='block';busy=true;
+  const done=v=>{m.style.display='none';busy=false;removeEventListener('keydown',kh,true);res(v);};
+  const add=(l,v)=>{const x=document.createElement('button');x.textContent=l;x.onclick=()=>done(v);b.appendChild(x);};
+  if(yesno){add('Yes (Y)',true);add('No (N)',false);}else{add('Carry on (Space)',true);b.style.gridTemplateColumns='1fr';}if(yesno)b.style.gridTemplateColumns='1fr 1fr';
+  const kh=e=>{if(yesno&&e.code==='KeyY')done(true);else if(yesno&&(e.code==='KeyN'||e.code==='Escape'))done(false);else if(!yesno&&(e.code==='Space'||e.code==='Enter'))done(true);};addEventListener('keydown',kh,true);});}
+ async function onSquare(){const [x,y]=sqOf(),k=map.id+':'+x+','+y;if(k===lastSq)return;lastSq=k;
+  for(const t of map.things.filter(t=>t.x===x&&t.y===y)){
+   if(t.type==='sign')await ask(t.text,false);
+   if(t.type==='door'){const go=await ask(t.ask||'Go through?',true);if(go){const to=P.maps.find(m=>m.id===t.to);if(to){build(to);pl.x=(t.tx+0.5)*S;pl.z=-(t.ty+0.5)*S;lastSq=to.id+':'+t.tx+','+t.ty;}}}}}
+ addEventListener('keydown',e=>{if($('play').style.display!=='block')return;keys[e.code]=true;});addEventListener('keyup',e=>keys[e.code]=false);
+ for(const b of document.querySelectorAll('#touch button')){const k='T'+b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);
+  b.addEventListener('mousedown',()=>keys[k]=true);b.addEventListener('mouseup',()=>keys[k]=false);b.addEventListener('mouseleave',()=>keys[k]=false);}
+ let last=0;function frame(t){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000||0);last=t;
+  if(!busy){const sp=4*dt,turn=2.2*dt;if(keys.ArrowLeft||keys.KeyQ||keys.Ttl)pl.yaw+=turn;if(keys.ArrowRight||keys.KeyE||keys.Ttr)pl.yaw-=turn;
+   let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA||keys.Tleft)s--;if(keys.KeyD||keys.Tright)s++;
+   if(f||s){const sn=Math.sin(pl.yaw),cs=Math.cos(pl.yaw);tryMove((-sn*f+cs*s)*sp,0);tryMove(0,(-cs*f-sn*s)*sp);}onSquare();}
+  cam.position.set(pl.x,1.2,pl.z);cam.rotation.set(0,pl.yaw,0);renderer.render(scene,cam);}
+ return {begin(id,x,y,dir){const m=P.maps.find(q=>q.id===id)||P.maps[0];build(m);pl.x=(x+0.5)*S;pl.z=-(y+0.5)*S;pl.yaw=-dir*Math.PI/2;lastSq=m.id+':'+x+','+y;keys={};running=true;requestAnimationFrame(frame);},
+  stop(){running=false;keys={};},get map(){return map;},pl};}
+window.builder={get P(){return P;},get M(){return M;},exportFiles,importFiles,parseYaml,makeZip,readZip,startPlay,get R(){return R;}};
+loadLast();refresh();addEventListener('resize',draw);
+</script>
+</body>
+</html>
