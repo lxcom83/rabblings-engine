@@ -49,6 +49,7 @@ label{display:block;font-size:12px;color:#b8b0d0;margin:6px 0 2px}
   <div class="row"><select id="lsouth" title="South"></select><select id="lwest" title="West"></select></div>
   <p class="small">Top row: north, east. Bottom row: south, west.</p>
   <h2>Tools</h2>
+  <div class="row"><button id="undo" title="Undo (Ctrl+Z)">↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)">↷ Redo</button></div>
   <div class="tools" id="tools"></div>
   <div id="toolopt"></div>
   <h2>Square</h2>
@@ -128,9 +129,9 @@ function hit(ev){const r=cv.getBoundingClientRect(),px=(ev.clientX-r.left)*(cv.w
 function setEdge(e,v){if(!e)return;if(e.k==='h'){if(e.x<0||e.x>=M.w||e.y<0||e.y>M.h)return;const i=e.y*M.w+e.x;M.hw[i]=M.hw[i]===v?0:v;}
  else{if(e.y<0||e.y>=M.h||e.x<0||e.x>M.w)return;const i=e.y*(M.w+1)+e.x;M.vw[i]=M.vw[i]===v?0:v;}}
 let dragging=false;
-cv.addEventListener('pointerdown',ev=>{dragging=true;apply(ev,true);});
+cv.addEventListener('pointerdown',ev=>{dragging=true;stroke=true;strokeSnap=null;apply(ev,true);});
 cv.addEventListener('pointermove',ev=>{if(dragging&&tool==='floor')apply(ev,false);});
-addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointerup',()=>{dragging=false;stroke=false;strokeSnap=null;});
 function apply(ev,first){const h=hit(ev);if(!h.inside&&!h.edge)return;
  if(tool==='wall'||tool==='door'){if(first)setEdge(h.edge,tool==='wall'?1:2);}
  else if(tool==='erase'){if(h.edge)setEdgeZero(h.edge);else if(h.inside)M.things=M.things.filter(t=>t.x!==h.x||t.y!==h.y);}
@@ -144,7 +145,15 @@ function apply(ev,first){const h=hit(ev);if(!h.inside&&!h.edge)return;
  if(h.inside&&(tool==='look'||tool==='sign'||tool==='doorway'))sel={x:h.x,y:h.y};
  changed();}
 function setEdgeZero(e){if(e.k==='h'){const i=e.y*M.w+e.x;if(i>=0&&i<M.hw.length)M.hw[i]=0;}else{const i=e.y*(M.w+1)+e.x;if(i>=0&&i<M.vw.length)M.vw[i]=0;}}
-function changed(){save();draw();inspector();}
+/* undo and redo: a copy of the game after every change; a drag of the floor brush counts as one change */
+let undoStack=[],redoStack=[],lastSnap=null,stroke=false,strokeSnap=null;
+function snap(){return JSON.stringify(P);}
+function changed(){const now=snap();if(lastSnap!==null&&now!==lastSnap){if(!stroke||strokeSnap===null){undoStack.push(lastSnap);if(undoStack.length>60)undoStack.shift();redoStack=[];}if(stroke)strokeSnap=lastSnap;}lastSnap=now;save();draw();inspector();}
+function restore(t){const id=M&&M.id;P=JSON.parse(t);M=P.maps.find(m=>m.id===id)||P.maps[0];sel=null;lastSnap=t;save();refresh();}
+function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());}
+function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());}
+addEventListener('keydown',e=>{if($('play').style.display==='block'||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+ if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo();}else if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'){e.preventDefault();redo();}});
 
 // ---------- the side panel ----------
 function mapsList(){const box=$('maps');box.innerHTML='';for(const m of P.maps){const b=document.createElement('button');b.textContent=m.name+(P.start.map===m.id?'  (start)':'');b.className=m===M?'on':'';b.onclick=()=>{M=m;sel=null;refresh();};box.appendChild(b);}}
@@ -165,16 +174,17 @@ function inspector(){const box=$('insp');if(!sel){box.innerHTML='Tap a square wi
    const p=document.createElement('div');p.className='small';p.textContent='Arrive at square x, y on that map.';d.appendChild(p);}
   const del=document.createElement('button');del.textContent='Remove';del.style.marginTop='6px';del.onclick=()=>{M.things.splice(M.things.indexOf(t),1);changed();};d.appendChild(del);box.appendChild(d);});}
 $('pname').oninput=e=>{P.name=e.target.value;save();};$('pauthor').oninput=e=>{P.author=e.target.value;save();};
-$('mname').oninput=e=>{M.name=e.target.value;save();mapsList();};$('mstyle').onchange=e=>{M.style=e.target.value;save();};$('mwall').onchange=e=>{M.wall=+e.target.value;save();};
+$('mname').oninput=e=>{M.name=e.target.value;save();mapsList();};$('mstyle').onchange=e=>{M.style=e.target.value;changed();};$('mwall').onchange=e=>{M.wall=+e.target.value;changed();};
+for(const id of ['pname','pauthor','mname'])$(id).addEventListener('change',()=>changed());
 for(const d of ['north','east','south','west'])$('l'+d).onchange=e=>{const opp0={north:'south',south:'north',east:'west',west:'east'}[d],old=P.maps.find(m=>m.id===M.links[d]);if(old&&old.links[opp0]===M.id)old.links[opp0]='';M.links[d]=e.target.value;
  /* link both ways: the other map's opposite edge leads back here */
- const opp={north:'south',south:'north',east:'west',west:'east'}[d],o=P.maps.find(m=>m.id===e.target.value);if(o&&!o.links[opp])o.links[opp]=M.id;save();};
-$('addm').onclick=()=>{const m=newMap('Map '+(P.maps.length+1));for(let x=0;x<m.w;x++){m.hw[x]=1;m.hw[m.h*m.w+x]=1;}for(let y=0;y<m.h;y++){m.vw[y*(m.w+1)]=1;m.vw[y*(m.w+1)+m.w]=1;}P.maps.push(m);M=m;sel=null;save();refresh();};
+ const opp={north:'south',south:'north',east:'west',west:'east'}[d],o=P.maps.find(m=>m.id===e.target.value);if(o&&!o.links[opp])o.links[opp]=M.id;changed();};
+$('addm').onclick=()=>{const m=newMap('Map '+(P.maps.length+1));for(let x=0;x<m.w;x++){m.hw[x]=1;m.hw[m.h*m.w+x]=1;}for(let y=0;y<m.h;y++){m.vw[y*(m.w+1)]=1;m.vw[y*(m.w+1)+m.w]=1;}P.maps.push(m);M=m;sel=null;changed();refresh();};
 $('delm').onclick=()=>{if(P.maps.length<2){alertBox('A game needs at least one map.');return;}if(!confirm('Delete the map "'+M.name+'"?'))return;const id=M.id;P.maps=P.maps.filter(m=>m!==M);
- for(const m of P.maps){for(const d in m.links)if(m.links[d]===id)m.links[d]='';m.things=m.things.filter(t=>!(t.type==='door'&&t.to===id));}if(P.start.map===id)P.start={map:P.maps[0].id,x:1,y:1,facing:'north'};M=P.maps[0];save();refresh();};
-$('newp').onclick=()=>{if(!confirm('Start a new game? The current one stays saved in this browser.'))return;P=newProject();M=P.maps[0];sel=null;save();refresh();};
+ for(const m of P.maps){for(const d in m.links)if(m.links[d]===id)m.links[d]='';m.things=m.things.filter(t=>!(t.type==='door'&&t.to===id));}if(P.start.map===id)P.start={map:P.maps[0].id,x:1,y:1,facing:'north'};M=P.maps[0];changed();refresh();};
+$('newp').onclick=()=>{if(!confirm('Start a new game? The current one stays saved in this browser.'))return;P=newProject();M=P.maps[0];sel=null;undoStack=[];redoStack=[];lastSnap=snap();save();refresh();};
 $('openp').onclick=()=>{const all=allSaved(),ids=Object.keys(all);if(!ids.length){alertBox('Nothing saved yet.');return;}
- const list=ids.map((id,i)=>(i+1)+'. '+all[id].name).join('\n');const n=+prompt('Which game?\n'+list,'1');if(!n||!ids[n-1])return;P=all[ids[n-1]];M=P.maps[0];sel=null;save();refresh();};
+ const list=ids.map((id,i)=>(i+1)+'. '+all[id].name).join('\n');const n=+prompt('Which game?\n'+list,'1');if(!n||!ids[n-1])return;P=all[ids[n-1]];M=P.maps[0];sel=null;undoStack=[];redoStack=[];lastSnap=snap();save();refresh();};
 function alertBox(t){alert(t);}
 
 // ---------- saving out: a zip of YAML files ----------
@@ -241,8 +251,8 @@ $('impb').onclick=()=>$('imp').click();
 /* the sample game that ships with the builder: plain YAML files beside this page */
 $('sample').onclick=async()=>{try{const base='samples/kilnworks-road/',list=await (await fetch(base+'files.json')).json(),files={};
  for(const f of list){const r=await fetch(base+f);if(!r.ok)throw new Error(f+' could not be read');files[f]=await r.text();}
- P=importFiles(files);M=P.maps[0];sel=null;save();refresh();}catch(err){alertBox('Could not open the sample: '+err.message);}};
-$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const files=await readZip(await f.arrayBuffer());P=importFiles(files);M=P.maps[0];sel=null;save();refresh();}catch(err){alertBox('Could not load that zip: '+err.message);}};
+ P=importFiles(files);M=P.maps[0];sel=null;undoStack=[];redoStack=[];lastSnap=snap();save();refresh();}catch(err){alertBox('Could not open the sample: '+err.message);}};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const files=await readZip(await f.arrayBuffer());P=importFiles(files);M=P.maps[0];sel=null;undoStack=[];redoStack=[];lastSnap=snap();save();refresh();}catch(err){alertBox('Could not load that zip: '+err.message);}};
 
 // ---------- test-play ----------
 let R=null;
@@ -306,7 +316,8 @@ function makePlayer(){
  return {begin(id,x,y,dir){const m=P.maps.find(q=>q.id===id)||P.maps[0];build(m);pl.x=(x+0.5)*S;pl.z=-(y+0.5)*S;pl.yaw=-dir*Math.PI/2;lastSq=m.id+':'+x+','+y;keys={};running=true;requestAnimationFrame(frame);},
   stop(){running=false;keys={};},get map(){return map;},pl};}
 window.builder={get P(){return P;},get M(){return M;},exportFiles,importFiles,parseYaml,makeZip,readZip,startPlay,get R(){return R;}};
-loadLast();refresh();addEventListener('resize',draw);
+loadLast();lastSnap=snap();refresh();addEventListener('resize',draw);
+$('undo').onclick=undo;$('redo').onclick=redo;
 </script>
 </body>
 </html>
