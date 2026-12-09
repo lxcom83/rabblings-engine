@@ -12,6 +12,7 @@ We ship no maps, art, music or text from any other game. Players load files they
 
 - `docs/MODDING.md`: the game format (YAML files in a zip) that the map builder saves and loads, with examples from the sample game.
 - `docs/AI-GUIDE.md`: rules, a template that loads cleanly, and a checklist for AI helpers writing games.
+- `docs/index.html`: both guides as one web page, with the example games as zips. Made by `node tools/build_docs_site.js`: run it after changing the guides or the sample game.
 
 ## Folders
 

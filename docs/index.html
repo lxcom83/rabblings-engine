@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Making games for the Rabblings Engine</title>
+<meta name="description" content="How to make games for the Rabblings Engine: the YAML game format, a guide for AI helpers, and example games to download.">
+<!-- made by tools/build_docs_site.js from docs/MODDING.md and docs/AI-GUIDE.md: change those, then run the script -->
+<style>
+:root{--bg:#140d0a;--card:#22160f;--line:#5a3c24;--ink:#f4e6d0;--dim:#b89c80;--ember:#ff9a2a;--rift:#a676ff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 16px 10px;max-width:860px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:clamp(24px,5vw,34px);color:var(--ember)}header p{margin:0;color:var(--dim)}
+nav.top{position:sticky;top:0;z-index:2;background:rgba(20,13,10,.94);border-bottom:1px solid var(--line)}
+nav.top div{max-width:860px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 16px}
+nav.top a{display:block;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:860px;margin:0 auto;padding:0 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 18px 14px;margin:18px 0;scroll-margin-top:64px}
+h2{font-size:24px;color:var(--ember);margin:18px 0 6px}h3{font-size:20px;margin:22px 0 4px;color:#ffd9a8;scroll-margin-top:64px}h4{margin:16px 0 4px;color:#ffd9a8}h5{margin:12px 0 4px}
+a{color:#d4b8ff}code{background:#120b08;border:1px solid #3a2818;border-radius:4px;padding:0 4px;font-size:.92em;overflow-wrap:anywhere}
+.code{position:relative;margin:10px 0}.code pre{margin:0;background:#0d0806;border:1px solid #3a2818;border-radius:10px;padding:12px 12px;overflow:auto;font-size:13px;line-height:1.45}
+.code pre code{background:none;border:0;padding:0;font-size:inherit;overflow-wrap:normal}
+.copy{position:absolute;top:6px;right:6px;background:#3a2818;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.tw{overflow-x:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #3a2818;padding:6px 8px;text-align:left;vertical-align:top}th{background:#2c1d13}
+li.ck{list-style:none;margin-left:-1.2em}li{margin:3px 0}
+.toc{columns:2 220px;font-size:14px;margin:6px 0 4px;padding-left:18px}
+.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.dl a{display:block;text-decoration:none;color:var(--ink);background:#2c1d13;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.dl a b{color:var(--ember);display:block;font-size:17px}.dl a span{font-size:14px;color:var(--dim)}
+@media (max-width:560px){nav.top div{grid-template-columns:repeat(2,minmax(0,1fr))}.dl{grid-template-columns:1fr}section{padding:4px 12px 12px}body{font-size:15px}}
+</style></head><body>
+<header><h1>Making games for the Rabblings Engine</h1><p>The game format, a guide for AI helpers, and two example games to download. Make games in the <a href="../builder/index.html">map builder</a>, by hand, or with an AI helper.</p></header>
+<nav class="top" aria-label="Sections"><div><a href="#get">Examples</a><a href="#format">Game format</a><a href="#ai">AI helpers</a><a href="../index.html">Engine menu</a></div></nav>
+<main>
+<section id="get"><h2>Example games</h2>
+<p>Each zip loads in the map builder with <b>Load .zip</b>. Open one, change anything, and press <b>Save out</b> to get your own copy.</p>
+<div class="dl"><a href="kilnworks-road.zip" download><b>Kilnworks Road</b><span>Three maps: a town, the Old Kiln dungeon (with a lever, key, plate, spawner and teleport puzzle) and the Ash Road. Every file explains its fields.</span></a>
+<a href="little-cellar.zip" download><b>The Little Cellar</b><span>The small two-map template from the AI guide: a yard and a cellar with a lever, a gate and a plate.</span></a></div>
+<p>The Rabblings art and the engine are under PolyForm Noncommercial 1.0.0: free to use and build on, not for profit.</p></section>
+<section id="format"><h2>The game format</h2><ul class="toc"><li><a href="#format-what-goes-in-the-zip">What goes in the zip</a></li><li><a href="#format-how-yaml-is-written-here">How YAML is written here</a></li><li><a href="#format-squares-and-directions">Squares and directions</a></li><li><a href="#format-gameyaml">game.yaml</a></li><li><a href="#format-mapsyaml">maps/&lt;id&gt;.yaml</a></li><li><a href="#format-eventsyaml">events/&lt;id&gt;.yaml</a></li><li><a href="#format-building-a-puzzle-the-old-kiln">Building a puzzle: the Old Kiln</a></li><li><a href="#format-when-something-is-wrong">When something is wrong</a></li><li><a href="#format-what-isnt-in-the-format-yet">What isn't in the format yet</a></li><li><a href="#format-licence">Licence</a></li></ul>
+<p>You can make a game in the map builder, by writing a few text files, or both. A game is a folder of plain YAML text files packed into a <code>.zip</code>. The builder saves games out in this format and loads them back. The engine will play them the same way.</p>
+<p>Start by opening the sample game: in the map builder, press <b>Open the sample game (Kilnworks Road)</b>. Every example below comes from it, and its files are in <code>builder/samples/kilnworks-road/</code>.</p>
+<p>This format is a draft. Files made now will keep loading as it grows.</p>
+<h3 id="format-what-goes-in-the-zip">What goes in the zip</h3>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>game.yaml              the game's name, where the party starts, and its list of maps
+maps/&lt;id&gt;.yaml         one file per map: its look, size, walls, floors and things
+events/&lt;id&gt;.yaml       one file per map (optional): what happens on its squares</code></pre></div>
+<p>Each map has an <b>id</b>: short, with no spaces, such as <code>old_kiln</code>. Use the same id in the list in <code>game.yaml</code>, in both file names, and on the <code>id:</code> line inside the map file. If the <code>id:</code> line differs, the file name wins and the checker tells you.</p>
+<h3 id="format-how-yaml-is-written-here">How YAML is written here</h3>
+<ul><li>Each line is <code>name: value</code>. Lines inside another entry are indented by two spaces.</li><li>Text goes in double quotes: <code>name: &quot;The Old Kiln&quot;</code>. Numbers do not: <code>x: 5</code>.</li><li>A list has one entry per line, each starting with <code>- </code>.</li><li>A list has its entries indented two spaces under its name, or level with it. Both work.</li><li>Short forms work too: <code>at: [1, 2]</code> for a two-number list, <code>move: {map: &quot;old_kiln&quot;, x: 1, y: 1}</code> for a group. The builder writes the long form when it saves.</li><li>Indent with spaces, never tabs.</li><li>A <code>#</code> starts a note for people, on its own line or after a value. The builder ignores notes and does not keep them.</li></ul>
+<h3 id="format-squares-and-directions">Squares and directions</h3>
+<p>A map is a grid of squares, from 1 to 64 squares wide and tall.</p>
+<ul><li><code>x</code> counts from 0 at the west (left) edge.</li><li><code>y</code> counts from 0 at the <b>south</b> (bottom) edge, so north is up.</li><li>Facings are <code>north</code>, <code>east</code>, <code>south</code> or <code>west</code>.</li></ul>
+<h3 id="format-gameyaml">game.yaml</h3>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>format: &quot;rabblings-mod&quot;
+version: 1
+name: &quot;Kilnworks Road&quot;
+author: &quot;Rabblings&quot;
+start:
+  map: &quot;kilnworks_town&quot;
+  x: 2
+  y: 1
+  facing: &quot;north&quot;
+maps:
+  - &quot;kilnworks_town&quot;
+  - &quot;old_kiln&quot;
+  - &quot;ash_road&quot;</code></pre></div>
+<div class="tw"><table><thead><tr><th>Field</th><th>What it means</th></tr></thead><tbody><tr><td><code>format</code></td><td>Always <code>&quot;rabblings-mod&quot;</code>.</td></tr><tr><td><code>version</code></td><td>Always <code>1</code> for now.</td></tr><tr><td><code>name</code>, <code>author</code></td><td>Shown to players.</td></tr><tr><td><code>start</code></td><td>The map, square and facing the party begins on.</td></tr><tr><td><code>maps</code></td><td>Every map in the game. A map file that is not listed here is not loaded.</td></tr></tbody></table></div>
+<h3 id="format-mapsyaml">maps/&lt;id&gt;.yaml</h3>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>id: &quot;old_kiln&quot;
+name: &quot;The Old Kiln&quot;
+style: &quot;dungeon&quot;
+wall_art: 2
+size:
+  - 16
+  - 16
+links:
+  north: &quot;&quot;
+  east: &quot;&quot;
+  south: &quot;&quot;
+  west: &quot;&quot;
+keys:
+  - name: &quot;Kiln key&quot;
+    x: 1
+    y: 8
+spawners:
+  - type: &quot;gnawling&quot;
+    count: 2
+    x: 8
+    y: 14
+teleports:
+  - x: 5
+    y: 10
+    to:
+      - 1
+      - 1
+monsters:
+  - type: &quot;kilnborn&quot;
+    x: 5
+    y: 8
+objects:
+  - art: &quot;crystals&quot;
+    x: 13
+    y: 14
+grid:
+  - &quot;+--+--+--+ ...&quot;</code></pre></div>
+<div class="tw"><table><thead><tr><th>Field</th><th>What it means</th></tr></thead><tbody><tr><td><code>style</code></td><td><code>dungeon</code> (with a ceiling), <code>town</code> (open sky) or <code>outdoor</code>.</td></tr><tr><td><code>wall_art</code></td><td>The wall picture: 0 cracked stone, 1 brick, 2 kiln oven, 3 earth, 4 carved.</td></tr><tr><td><code>size</code></td><td>Width, then height, in squares.</td></tr><tr><td><code>links</code></td><td>The map you reach by walking off each edge. <code>&quot;&quot;</code> means there is no way through. Links are made both ways in the builder.</td></tr><tr><td><code>keys</code></td><td>Keys lying on the floor. Each key opens one gate.</td></tr><tr><td><code>spawners</code></td><td>Squares where monsters (<code>count</code> 1 to 6 of <code>type</code>) appear when a lever or plate works that square. A spawner with nothing linked to it wakes when the party steps on it.</td></tr><tr><td><code>teleports</code></td><td>Squares that send the party to another square (<code>to: [x, y]</code>) on the same map. A lever or plate that works a teleport's square turns it off or on.</td></tr><tr><td><code>monsters</code></td><td>Creatures standing on the map.</td></tr><tr><td><code>objects</code></td><td>Pictures standing on the map, such as crystals.</td></tr><tr><td><code>grid</code></td><td>A picture of the walls and floors in text (see below).</td></tr></tbody></table></div>
+<h4 id="format-names-of-monsters-and-pictures">Names of monsters and pictures</h4>
+<p>Use the Rabblings art names: <code>gnawling</code>, <code>kilnborn</code>, <code>cinderling</code>, <code>warden</code>, <code>weaveleech</code>, <code>tallyman</code>, <code>kilnking</code>, <code>bloatmaw</code>, <code>flenser</code>, <code>hollowed</code>, <code>wretchmonger</code> for creatures, and <code>crystals</code> for objects. Any creature can also be used as an object picture.</p>
+<h4 id="format-the-grid">The grid</h4>
+<p>The grid is drawn with the north edge at the top. For a map <code>w</code> squares wide and <code>h</code> squares tall it has <code>2*h + 1</code> rows, and every row is <code>3*w + 1</code> characters long.</p>
+<p>Rows take turns:</p>
+<ul><li><b>Edge rows</b> (the 1st, 3rd, 5th row and so on) hold the walls between squares. They start with <code>+</code>, then each square has two characters and a <code>+</code>.</li><li><b>Square rows</b> hold one wall character, then the square's floor and a space, then the next wall, and so on.</li></ul>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>+--+--+==+--+     edge row: walls along the north side of the squares below
+|.  .  ~ X. |     square row: walls between squares, and each square's floor
++  +  +XX+  +     edge row</code></pre></div>
+<div class="tw"><table><thead><tr><th>In edge rows</th><th>In square rows</th><th>Means</th></tr></thead><tbody><tr><td>two spaces</td><td>a space</td><td>open: walk straight through</td></tr><tr><td><code>--</code></td><td><code>|</code></td><td>a wall</td></tr><tr><td><code>==</code></td><td><code>:</code></td><td>a door: open, it can be walked through</td></tr><tr><td><code>XX</code></td><td><code>X</code></td><td>a gate: shut until a lever, plate or key opens it</td></tr></tbody></table></div>
+<div class="tw"><table><thead><tr><th>Floor</th><th>Means</th></tr></thead><tbody><tr><td><code>.</code></td><td>floor</td></tr><tr><td><code>~</code></td><td>water</td></tr><tr><td><code>L</code></td><td>lava</td></tr><tr><td><code>&quot;</code></td><td>grass</td></tr><tr><td><code>#</code></td><td>solid rock (can't be walked into)</td></tr></tbody></table></div>
+<h3 id="format-eventsyaml">events/&lt;id&gt;.yaml</h3>
+<p>Each entry is a square (<code>at: [x, y]</code>) and the steps that happen when the party steps onto it. A square can have more than one entry, and they happen in order until one moves the party (a doorway or teleport), but one per square is easiest to follow.</p>
+<h4 id="format-a-sign">A sign</h4>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>- at:
+    - 1
+    - 2
+  steps:
+    - say: &quot;The air is hot. Something gnaws in the dark.&quot;</code></pre></div>
+<h4 id="format-a-doorway-to-another-map">A doorway to another map</h4>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>- at:
+    - 1
+    - 0
+  steps:
+    - ask: &quot;Climb back up to the town?&quot;
+    - if: &quot;no&quot;
+      then: &quot;stop&quot;
+    - move:
+        map: &quot;kilnworks_town&quot;
+        x: 3
+        y: 8</code></pre></div>
+<p><code>if: &quot;no&quot;</code> with <code>then: &quot;stop&quot;</code> always means &quot;stop here if the player answers No&quot;. A doorway shows only its <code>ask:</code> question; a sign shows only its first <code>say:</code>.</p>
+<h4 id="format-a-lever">A lever</h4>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>- at:
+    - 12
+    - 1
+  kind: &quot;lever&quot;
+  steps:
+    - ask: &quot;Pull the lever?&quot;
+    - if: &quot;no&quot;
+      then: &quot;stop&quot;
+    - work:
+        - 14
+        - 3</code></pre></div>
+<h4 id="format-a-pressure-plate">A pressure plate</h4>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>- at:
+    - 6
+    - 14
+  kind: &quot;plate&quot;
+  once: true
+  steps:
+    - say: &quot;Click! Something shifts.&quot;
+    - work:
+        - 8
+        - 14</code></pre></div>
+<p><code>work: [x, y]</code> does everything at once on that square:</p>
+<ul><li>it opens every shut gate on the square's four sides, or shuts them if they are open;</li><li>it wakes the spawner on that square;</li><li>it turns the teleport on that square off, or back on.</li></ul>
+<p>A lever's <code>ask:</code> words and a plate's <code>say:</code> words are what the player sees. A lever can be pulled again and again. A plate always works only once (<code>once: true</code> just says so).</p>
+<h3 id="format-building-a-puzzle-the-old-kiln">Building a puzzle: the Old Kiln</h3>
+<p>The Old Kiln in the sample shows every trigger working together:</p>
+<ol><li>The party starts at the ladder. The only way north is shut by a gate (<code>XX</code>).</li><li>A lever at 12, 1 works square 14, 3, whose north side is that gate.</li><li>Past the gate, a key lies at 1, 8. A plate at 6, 14 wakes two gnawlings from the spawner at 8, 14.</li><li>The key opens the gate (<code>X</code>) into the quiet middle room behind the lava.</li><li>A teleport at 5, 10 there sends the party back to the ladder.</li></ol>
+<h3 id="format-when-something-is-wrong">When something is wrong</h3>
+<p>When you load a <code>.zip</code>, the builder checks every file first. It lists <b>every</b> problem it finds, each with its file and line number:</p>
+<ul><li><b>Errors</b> stop the game loading. Examples: a missing map file, a broken line, a grid row of the wrong length, a doorway to a map that isn't in the game.</li><li><b>Notes</b> let the game load, but tell you what the builder will change or ignore. Examples: a monster name the engine doesn't know, a square outside the map, a step it doesn't understand yet.</li></ul>
+<p>Fix the errors, zip the folder again (the files <code>game.yaml</code>, <code>maps/</code> and <code>events/</code> at the top of the zip, or inside one folder) and load it once more.</p>
+<h3 id="format-what-isnt-in-the-format-yet">What isn't in the format yet</h3>
+<p>Shops, quests, items to carry, fights, sounds, and your own pictures are planned. Steps other than <code>say</code>, <code>ask</code>, <code>if</code>, <code>move</code> and <code>work</code> are ignored for now, and the checker says so.</p>
+<h3 id="format-licence">Licence</h3>
+<p>The engine and the Rabblings art are under PolyForm Noncommercial 1.0.0. You may use them and build on them for free, but not for profit.</p>
+</section>
+<section id="ai"><h2>Guide for AI helpers</h2><p>Give this section to an AI helper along with what you want to make. The copy buttons copy each file exactly.</p><ul class="toc"><li><a href="#ai-hard-rules">Hard rules</a></li><li><a href="#ai-template-a-complete-two-map-game">Template: a complete two-map game</a></li><li><a href="#ai-checklist-before-you-hand-the-files-over">Checklist before you hand the files over</a></li></ul>
+<p>You are helping someone make a game for the Rabblings Engine map builder. Write the game as plain YAML files that the person zips and loads with <b>Load .zip</b> in the builder. The full reference is <code>docs/MODDING.md</code>. This page gives you the hard rules, a template that loads cleanly, and a checklist.</p>
+<h3 id="ai-hard-rules">Hard rules</h3>
+<ol><li><b>Files:</b> exactly <code>game.yaml</code>, then one <code>maps/&lt;id&gt;.yaml</code> per map, and optionally one <code>events/&lt;id&gt;.yaml</code> per map. Put them at the top of the zip.</li><li><b>Map ids:</b> lower case letters, digits and <code>_</code> only. The same id goes in <code>game.yaml</code> under <code>maps:</code>, in both file names, and on the map's <code>id:</code> line.</li><li><b>Quotes:</b> text always goes in double quotes. Numbers, <code>true</code> and <code>false</code> never do. Inside quotes, escape <code>&quot;</code> as <code>\&quot;</code>.</li><li><b>Indentation:</b> two spaces per level, never tabs. Write list entries as <code>- </code> two spaces in from their name, as in the template. Write lists and groups out in full, one value per line, as the template does: the short <code>[x, y]</code> form is read too, but the long form is clearer to check.</li><li><b>Squares:</b> <code>x</code> counts from 0 at the west edge, <code>y</code> from 0 at the <b>south</b> edge. Every square you name must be inside the map: <code>0 &lt;= x &lt; width</code> and <code>0 &lt;= y &lt; height</code>.</li><li><b>The grid:</b> it has exactly <code>2*height + 1</code> rows, and each row is exactly <code>3*width + 1</code> characters long. The top row is the north edge. Write the grid out row by row and count the characters. This is the most common mistake.</li><li><b>Grid characters:</b><ul><li>In edge rows, each square has a pair: <code>  </code> (open), <code>--</code> (wall), <code>==</code> (door) or <code>XX</code> (gate). The pairs are separated by <code>+</code>.</li><li>In square rows, walls are <code> </code> (open), <code>|</code>, <code>:</code> (door) or <code>X</code> (gate). Floors are <code>.</code> <code>~</code> <code>L</code> <code>&quot;</code> <code>#</code>, and each floor is followed by a space.</li><li>Keep the outer edge walled, except where <code>links:</code> leads to another map.</li></ul>
+</li><li><b>Names:</b> creatures are <code>gnawling</code>, <code>kilnborn</code>, <code>cinderling</code>, <code>warden</code>, <code>weaveleech</code>, <code>tallyman</code>, <code>kilnking</code>, <code>bloatmaw</code>, <code>flenser</code>, <code>hollowed</code> and <code>wretchmonger</code>. Objects are <code>crystals</code> or any creature. Do not invent other names: they will not be drawn.</li><li><b>Event steps:</b> use only these:<ul><li><code>say: &quot;text&quot;</code></li><li><code>ask: &quot;question&quot;</code>, then <code>if: &quot;no&quot;</code> with <code>then: &quot;stop&quot;</code></li><li><code>move: {map, x, y}</code></li><li><code>work: [x, y]</code></li></ul>
+<p>Levers and plates need <code>kind: &quot;lever&quot;</code> or <code>kind: &quot;plate&quot;</code>. A lever's <code>ask:</code> and a plate's <code>say:</code> are the words the player sees. Plates always work once; write <code>once: true</code> to make that clear.</p>
+</li><li><b>One entry per square:</b> give each square one event entry. Two entries on a square both run, which is hard to follow. A doorway shows only its <code>ask:</code>, and a sign only its first <code>say:</code>.</li><li><b>Your own work only:</b> use only the Rabblings art and text you wrote. Never copy maps, text or names from other games.</li></ol>
+<h3 id="ai-template-a-complete-two-map-game">Template: a complete two-map game</h3>
+<p>This game passes the builder's checker with no errors or notes. Copy it, then change it.</p>
+<p><b>game.yaml</b></p>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>format: &quot;rabblings-mod&quot;
+version: 1
+name: &quot;The Little Cellar&quot;
+author: &quot;Your name&quot;
+start:
+  map: &quot;yard&quot;
+  x: 1
+  y: 1
+  facing: &quot;north&quot;
+maps:
+  - &quot;yard&quot;
+  - &quot;cellar&quot;</code></pre></div>
+<p><b>maps/yard.yaml</b> (4 wide, 3 tall: 7 rows of 13 characters)</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>id: &quot;yard&quot;
+name: &quot;The Yard&quot;
+style: &quot;town&quot;
+wall_art: 1
+size:
+  - 4
+  - 3
+links:
+  north: &quot;&quot;
+  east: &quot;&quot;
+  south: &quot;&quot;
+  west: &quot;&quot;
+keys: []
+spawners: []
+teleports: []
+monsters: []
+objects:
+  - art: &quot;crystals&quot;
+    x: 3
+    y: 2
+grid:
+  - &quot;+--+--+--+--+&quot;
+  - &quot;|\&quot;  \&quot;  .  . |&quot;
+  - &quot;+  +  +  +  +&quot;
+  - &quot;|.  .  .  . |&quot;
+  - &quot;+  +  +  +  +&quot;
+  - &quot;|.  .  .  . |&quot;
+  - &quot;+--+--+--+--+&quot;</code></pre></div>
+<p><b>events/yard.yaml</b></p>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>- at:
+    - 1
+    - 2
+  steps:
+    - say: &quot;A trapdoor in the far south-east corner leads down to the cellar.&quot;
+- at:
+    - 3
+    - 0
+  steps:
+    - ask: &quot;Climb down into the cellar?&quot;
+    - if: &quot;no&quot;
+      then: &quot;stop&quot;
+    - move:
+        map: &quot;cellar&quot;
+        x: 0
+        y: 0</code></pre></div>
+<p><b>maps/cellar.yaml</b> (4 wide, 2 tall: 5 rows of 13 characters). On the bottom row, a gate between squares 1 and 2 and a wall above squares 2 and 3 shut the crystal in.</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>id: &quot;cellar&quot;
+name: &quot;The Cellar&quot;
+style: &quot;dungeon&quot;
+wall_art: 0
+size:
+  - 4
+  - 2
+links:
+  north: &quot;&quot;
+  east: &quot;&quot;
+  south: &quot;&quot;
+  west: &quot;&quot;
+keys: []
+spawners:
+  - type: &quot;gnawling&quot;
+    count: 2
+    x: 3
+    y: 1
+teleports: []
+monsters: []
+objects:
+  - art: &quot;crystals&quot;
+    x: 3
+    y: 0
+grid:
+  - &quot;+--+--+--+--+&quot;
+  - &quot;|.  .  .  . |&quot;
+  - &quot;+  +  +--+--+&quot;
+  - &quot;|.  . X.  . |&quot;
+  - &quot;+--+--+--+--+&quot;</code></pre></div>
+<p><b>events/cellar.yaml</b></p>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>- at:
+    - 0
+    - 0
+  steps:
+    - ask: &quot;Climb back up to the yard?&quot;
+    - if: &quot;no&quot;
+      then: &quot;stop&quot;
+    - move:
+        map: &quot;yard&quot;
+        x: 3
+        y: 0
+- at:
+    - 3
+    - 0
+  steps:
+    - say: &quot;You found the cellar crystal.&quot;
+- at:
+    - 0
+    - 1
+  kind: &quot;lever&quot;
+  steps:
+    - ask: &quot;Pull the lever?&quot;
+    - if: &quot;no&quot;
+      then: &quot;stop&quot;
+    - work:
+        - 2
+        - 0
+- at:
+    - 1
+    - 1
+  kind: &quot;plate&quot;
+  once: true
+  steps:
+    - say: &quot;Click! Something shifts.&quot;
+    - work:
+        - 3
+        - 1</code></pre></div>
+<p>In the cellar, the ladder at 0,0 leads back up (step off it and back on to use it). The lever at 0,1 opens the gate on the west side of square 2,0, where the crystal is shut in, and a sign at 3,0 marks the find. The plate at 1,1 wakes two gnawlings at 3,1. For keys and teleports, see the Old Kiln in <code>docs/MODDING.md</code>.</p>
+<h3 id="ai-checklist-before-you-hand-the-files-over">Checklist before you hand the files over</h3>
+<ul><li class="ck"><input type="checkbox" aria-label="done"> Every id in <code>game.yaml</code> has a <code>maps/&lt;id&gt;.yaml</code>, and the <code>id:</code> line matches the file name.</li><li class="ck"><input type="checkbox" aria-label="done"> <code>start</code> names a listed map, a square inside it, and a facing.</li><li class="ck"><input type="checkbox" aria-label="done"> You counted each grid: <code>2*height + 1</code> rows, each <code>3*width + 1</code> characters.</li><li class="ck"><input type="checkbox" aria-label="done"> Every <code>x, y</code>, <code>at</code>, <code>to</code>, <code>work</code> and <code>move</code> square is inside its map.</li><li class="ck"><input type="checkbox" aria-label="done"> Every <code>move:</code> names a map in this game.</li><li class="ck"><input type="checkbox" aria-label="done"> Each gate (<code>XX</code> or <code>X</code>) has a lever, plate or key that can reach it.</li><li class="ck"><input type="checkbox" aria-label="done"> The puzzle can be solved in order from the start square: nothing needed is locked behind itself.</li><li class="ck"><input type="checkbox" aria-label="done"> No square has two event entries.</li><li class="ck"><input type="checkbox" aria-label="done"> Only the creature and object names listed above are used.</li></ul>
+<p>If the builder still reports problems when the person loads the zip, ask them to paste the list. Each line names the file and line number to fix.</p>
+</section>
+</main>
+<script>
+for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{const t=b.nextElementSibling.textContent;let ok=false;
+ try{await navigator.clipboard.writeText(t);ok=true;}catch(e){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{ok=document.execCommand('copy');}catch(e2){}a.remove();}
+ b.textContent=ok?'Copied':'Select and copy';setTimeout(()=>b.textContent='Copy',1600);});
+</script>
+</body></html>
