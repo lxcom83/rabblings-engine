@@ -18,6 +18,7 @@ Tagged chunks: 4-byte name, `u16 version`, `u32 size`. In order: MAP, MAPC, MAPF
 - Maps are 64x64 squares. Heights are in wall pixels; a square is 64.
 - MAPF/MAPC/MAP1/MAP2: floor, ceiling, slab underside, slab top. Picture and height per square; a square's height is its north-west corner, so floors slope. Ceiling 4000 is open sky.
 - MAPN/MAPW: walls on each square's north and west edge: front and back picture, bottom, height, picture offset.
+- CUBE: 56-byte blocks (lifts, steps, levers, plaques). `u16 id` (pieces that move together share it), `u16 x, y` (64 per square), `i16 z` (bottom), `u8 width` at 8, `u8 depth` at 10, `u16 bottom flat, top flat` at 12, four side walls (north, east, south, west) at 16, height = `u16 at 26 - u16 at 24` (0 = the side picture's height), `u8 flags` at 28.
 - OBJ, DOOR, ITEM, MON: things with x, y, z (64 per square) and a picture.
 
 ## Scripts (TRIG and TTXT)
@@ -33,10 +34,14 @@ What we know so far:
 | 94 | ask the waiting question now |
 | 13 n | the events for answer n start here |
 | 14 n | jump to mark 13 n |
+| 14 -v | jump to the mark numbered by flag v; carry on if there is none |
+| 19 / 20 sq | open / shut the door on square sq (y*256+x) |
+| 21 / 22 sq | lock / unlock it |
+| 10 x y h | set the floor height of square x,y |
 | 80 n / 81 n | names a shared script / runs it |
 | 50 v x | set flag v to x |
 | 25 x y z map facing | move the party (map 0 = this map; facing 65535 = keep) |
-| 34 n h | move block n to height h (lifts, drawers) |
+| 34 n h s | move block n to height h at speed s (lifts, drawers) |
 | 1 n | wait a moment |
 | 52, 53, 62, 83, 84 | item, gold, experience, joins, leaves (guesses) |
 
@@ -47,7 +52,8 @@ What we know so far:
 | 5, 6 | the player steps on / stands on it |
 | 28 v x | flag v equals x |
 | 29 v x | flag v is below x |
-| 37 n | the player uses wall or switch n |
+| 37 n | the player uses block n (a lever, drawer or plaque) |
+| 38 sq s | the door on square sq is shut (0) or open (3) |
 | 36 lo hi | the party's height is between lo and hi |
 
 Anything else is shown in the player's Trigger log as "not done yet".

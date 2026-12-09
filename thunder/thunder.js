@@ -89,6 +89,13 @@ function readTriggers(b){const grid=[];for(let i=0;i<4096;i++)grid.push(u32(b,i*
   return T.filter(t=>t.x!==undefined);}
 /* TTXT: u16 id, u16 length, text. ~(n*Word) marks an answer button */
 function readTexts(b){const out=new Map();let o=0;while(o+4<=b.length){const id=u16(b,o),n=u16(b,o+2);let s='';for(let k=0;k<n;k++)s+=String.fromCharCode(b[o+4+k]);out.set(id,s);o+=4+n;}return out;}
-const api={readDat,readPalette,readFlat,readWall,readSprite,readMap,readChunks,readThings,readGlobals,MONPIC,openImage,MAPS,readTriggers,readTexts};
+/* CUBE: 56-byte blocks (lifts, steps, levers, plaques, doors). id (shared by the pieces a script moves together), x, y, z (bottom),
+   width and depth in bytes, bottom and top flats, four side walls (north, east, south, west), and a height (the difference of two
+   u16s, or the side picture's height when that is 0). */
+function readCubes(b){const out=[];if(!b)return out;for(let o=0;o+56<=b.length;o+=56){const v=k=>u16(b,o+k);
+  const z=v(6)<32768?v(6):v(6)-65536,h=((v(26)-v(24))<<16>>16);
+  out.push({id:v(0),x:v(2)/64,y:v(4)/64,z,sx:b[o+8]/64,sy:b[o+10]/64,bot:v(12),top:v(14),sides:[v(16),v(18),v(20),v(22)],h,flags:b[o+28]});}
+ return out;}
+const api={readCubes,readDat,readPalette,readFlat,readWall,readSprite,readMap,readChunks,readThings,readGlobals,MONPIC,openImage,MAPS,readTriggers,readTexts};
 if(typeof module!=='undefined')module.exports=api;else root.THUNDER=api;
 })(this);

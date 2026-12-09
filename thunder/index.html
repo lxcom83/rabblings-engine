@@ -44,7 +44,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <script src="thunder.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
-let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,gen=0;
+let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
 async function take(list){$('loadmsg').textContent='Reading your files...';
@@ -81,6 +81,7 @@ function canvasOf(img,clear){const c=document.createElement('canvas');c.width=im
 function texOf(key,make,clear){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=new THREE.CanvasTexture(canvasOf(img,clear));t.magFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.userData={w:img.w,h:img.h};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
 const flatTex=n=>texOf('f'+n,()=>{const b=dat.get('flat'+n);return b&&b.length===4096?T.readFlat(b):null;});
 const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;});
+const cutTex=n=>texOf('c'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;},true);   /* blocks: colour 0 is see-through (plaques, grates) */
 const spriteTex=n=>texOf('s'+n,()=>{const b=dat.get(n);return b?T.readSprite(b):null;},true);
 const W=64,id=(x,y)=>y*W+x,Y=h=>h/64;   /* heights are in wall pixels; a square is 64 */
 function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const v=A[id(x,y)];return v&&Math.abs(v-own)<400?v:own;}
@@ -105,17 +106,35 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  for(const t of T.readThings(M.chunks,glb)){let pic=t.pic;if(t.tag==='MON'){const p=T.MONPIC[t.name];pic=p?p+'wlk00':null;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}));
   const w=tx.userData.w/64,h=tx.userData.h/64;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);}}
+/* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
+function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
+ cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
+ for(const c of cubes){const g=new THREE.Group();let h=c.h;
+  if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;
+  const x0=c.x,x1=c.x+c.sx,y0=c.y,y1=c.y+c.sy,H=Y(h);
+  const face=(tex,pts,uv,sh)=>{if(!tex)return;const geo=new THREE.BufferGeometry();const p=[],u=[];for(const i of [0,1,2,0,2,3]){p.push(...pts[i]);u.push(...uv[i]);}
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
+   const m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,color:new THREE.Color(sh,sh,sh),alphaTest:.5});g.add(new THREE.Mesh(geo,m));};
+  const fl=(n,y,sh)=>face(n&&flatTex(n),[[x0,y,y0],[x1,y,y0],[x1,y,y1],[x0,y,y1]],[[0,0],[c.sx,0],[c.sx,c.sy],[0,c.sy]],sh);
+  fl(c.top,H,.85);fl(c.bot,0,.6);
+  const sides=[[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]];
+  sides.forEach(([a,b],k)=>{const n=c.sides[k];if(!n)return;const t=cutTex(n);if(!t)return;const len=Math.hypot(b[0]-a[0],b[1]-a[1]),vv=h/t.userData.h;
+   face(t,[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],H,b[1]],[a[0],H,a[1]]],[[0,1-vv],[len,1-vv],[len,1],[0,1]],k%2?.8:.95);});
+  g.position.y=Y(c.z);c.mesh=g;cubeGroup.add(g);}}
+function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
 const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
 function floorAt(x,y){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=W||cy>=W)return null;const L=M.L,i=id(cx,cy),z=L.fZ[i];if(!z)return null;
  const fx=x-cx,fy=y-cy,a=z,b=cornerZ(L.fZ,cx+1,cy,z),c=cornerZ(L.fZ,cx+1,cy+1,z),d=cornerZ(L.fZ,cx,cy+1,z);
- let f=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;const top=M.L.tZ[i];if(top&&top<=P.z+STEP&&top>f)f=top;return f;}
+ let f=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;const top=M.L.tZ[i];if(top&&top<=P.z+STEP&&top>f)f=top;
+ for(const k of cubes){const t=k.zNow+k.h;if(t>f&&t<=P.z+STEP&&cubeAt(x,y,k))f=t;}return f;}
 function wallBetween(x0,y0,x1,y1){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
  const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const i=id(ex,ey),h=L[p+'H'][i],z=L[p+'Z'][i];return h>0&&z<P.z+STEP&&z+h>P.z+8;}
 function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
   const ok=[[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]].every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
-   if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);return f!==null&&f<=P.z+STEP;});
+   if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
+   for(const k of cubes)if(cubeAt(nx+ox,ny+oy,k)&&k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP)return false;return true;});
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
 const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -128,7 +147,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 /* ---------- maps ---------- */
 async function loadMap(no,x,y,yaw,pickSpot){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
- M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;build();$('mapsel').value=no;
+ M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;doors={};build();buildCubes();$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=floorAt(x,y)||0;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -155,7 +174,8 @@ function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
   case 5:case 6:return how==='enter';
   case 28:return (vars[a[0]]||0)===a[1];
   case 29:return (vars[a[0]]||0)<a[1];   /* flag below a value: the game sets it right after, so the scene runs once */
-  case 37:return how==='use';   /* using a wall, drawer or switch on this square */
+  case 38:return ((doors[a[0]]||{}).s||0)===a[1];   /* door on square is shut (0) or open (3) */
+  case 37:return how==='use'&&usedCube!==null&&usedCube===a[0];   /* using block n: a lever, drawer or plaque */
   case 36:return P.z>=a[0]-4&&P.z<=a[1]+4;
   default:return null;}}
 /* how a script flows (worked out from the maps): 33 n shows map text n and 78 n has a character speak line n (the slug texts);
@@ -169,11 +189,14 @@ async function runEvents(t,from,depth){const ev=t.events,g=gen;let pc=from,pendi
  while(pc<ev.length&&steps++<400){if(gen!==g)return;const e=ev[pc],a=e.a;pc++;
   switch(e.type){
    case 33:{const txt=texts.get(a[0]);if(!txt){log('  text #'+a[0]+' missing');break;}if(/~\(/.test(txt)){pending=txt;log('  question #'+a[0]);}else{await say(txt);log('  says #'+a[0]);}break;}
-   case 34:log('  (not done yet) moves block '+a[0]+' to height '+a[1]);break;   /* lifts, drawers and sliding blocks */
+   case 34:{let n=0;for(const k of cubes)if(k.id===a[0]){k.zTo=a[1];k.speed=60*Math.max(1,a[2]||1);n++;}log('  block '+a[0]+' moves to '+a[1]+(n?'':' (no such block)'));break;}
+   case 19:case 20:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.locked&&e.type===19){log('  door '+cell(a[0])+' is locked');break;}d.s=e.type===19?3:0;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}
+   case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
+   case 10:{const [x,y,z]=a;if(x<64&&y<64){M.L.fZ[y*64+x]=z;build();log('  floor '+x+','+y+' to '+z);}break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
    case 78:{const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
-   case 14:{if(a[0]>=32768)return;const k=jump(a[0]);if(k<0)return;pc=k+1;break;}
+   case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
    case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1);}else log('  shared script '+a[0]+' not found');break;}
    case 50:vars[a[0]]=a[1];log('  set '+a[0]+' = '+a[1]);break;
@@ -192,7 +215,10 @@ async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.som
  if(!t.conds.length&&how!=='use')return false;
  log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
 async function runAt(x,y,how){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
-function useHere(){/* use the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
+function useHere(){/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
+ usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
+ for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;}break;}}
+ if(usedCube!==null)log('  you use block '+usedCube);
  const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen;runAt(sx,sy,'use').then(()=>{if(gen===g&&(fx!==sx||fy!==sy))runAt(fx,fy,'use');});}
 /* ---------- loop ---------- */
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}
@@ -201,7 +227,8 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
   const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);
   const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
+ for(const k of cubes)if(k.zNow!==k.zTo){const st=(k.speed||90)*dt;k.zNow=Math.abs(k.zTo-k.zNow)<=st?k.zTo:k.zNow+Math.sign(k.zTo-k.zNow)*st;k.mesh.position.y=Y(k.zNow);}
  camera.position.set(P.x,Y(P.z+EYE),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;}};
+window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;}};
 </script></body></html>
