@@ -43,6 +43,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #party .top{display:flex;gap:12px;align-items:center;margin-bottom:10px}#party .top b{font-size:18px;color:#f0d890}#party .money{flex:1;color:#c8b6ff}
 #party .x{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit}
 #party .ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+#party .gearbtn{float:right;background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:6px;padding:4px 12px;font:inherit;font-size:13px}
 #party .m{background:#241f33;border-radius:9px;padding:10px;font-size:13px}#party .m h4{margin:0 0 2px;font-size:15px}#party .m .sub{color:#8f86ad;margin-bottom:6px}
 #party .m table{width:100%;border-collapse:collapse}#party .m td{padding:1px 0}#party .m td+td{text-align:right}
 </style>
@@ -450,14 +451,29 @@ function give(k,v){if(!k)return '';const P=play();
 function itemList(){return itemNames[(side&&side.key==='swords'?'swords':'world')+'Items'];}
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 /* our own simple treasure roll until the real tables are decoded: a random kind of item, better with a higher number */
-function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];let name='an item';
- if(I){const cats=['weapons','armour','jewellery','other'],c=I[cats[Math.floor(Math.random()*4)]].filter(n=>!/Xeen Slayer|Elder/.test(n));if(c.length)name=cap(c[Math.floor(Math.random()*c.length)]);}
- const bonus=Math.max(0,Math.floor((level||1)/2)+Math.floor(Math.random()*2)-1);const it={name:name+(bonus?' +'+bonus:''),level:level||1};P.pack.push(it);return it.name;}
+function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
+ const bonus=Math.max(0,Math.floor((level||1)/2)+Math.floor(Math.random()*2)-1);
+ if(!I){const it={name:'an item',level:level||1};P.pack.push(it);return it.name;}
+ const cats=['weapons','armour','jewellery','other'],cat=cats[Math.floor(Math.random()*4)],ids=I[cat].map((n,i)=>i+1).filter(i=>I[cat][i-1]&&!/Xeen Slayer|Elder/.test(I[cat][i-1]));
+ const g={cat,mat:0,id:ids[Math.floor(Math.random()*ids.length)]||1,bonus,worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
+/* where an item is worn (our own simple slots): hand weapon 1, bow 4, body 3, shield 2, helm 5, gauntlets 6, ring 8, boots 9, cloak 10, belt 12, other jewellery 11 */
+function slotFor(g){if(g.cat==='weapons')return g.id>=30&&g.id<=33?4:1;
+ if(g.cat==='armour')return g.id<=7?3:({8:2,9:5,10:9,11:10,12:10,13:6})[g.id]||7;
+ if(g.cat==='jewellery')return g.id===1?8:g.id===2?12:11;return 0;}
+async function gearMenu(m){const P=play();if(!P.pack)P.pack=[];if(!m.gear)m.gear=[];game.busy=true;
+ try{for(;;){const worn=m.gear.filter(g=>g.worn),can=P.pack.filter(it=>it.g&&slotFor(it.g));
+  const r=await choose(m.name+': gear','Wearing: '+(worn.map(gearName).join(', ')||'nothing')+'\nAC '+armourClass(m),[...(can.length?['Put on from the pack']:[]),...(worn.length?['Take something off']:[]),'Done']);
+  const pick=[...(can.length?['on']:[]),...(worn.length?['off']:[]),'done'][r];if(pick==='done'||pick===undefined)return;
+  if(pick==='on'){const c=await choose(m.name+': put on','',[...can.map(it=>it.name),'Back']);if(c>=can.length)continue;const it=can[c],slot=slotFor(it.g);
+   for(const g of m.gear.filter(g=>g.worn===slot&&(slot!==8||m.gear.filter(x=>x.worn===8).length>=2))){g.worn=0;P.pack.push({name:gearName(g),g});m.gear.splice(m.gear.indexOf(g),1);break;}
+   P.pack.splice(P.pack.indexOf(it),1);m.gear.push(Object.assign({},it.g,{worn:slot}));toast(m.name+' puts on '+it.name+'.');}
+  else{const c=await choose(m.name+': take off','',[...worn.map(gearName),'Back']);if(c>=worn.length)continue;const g=worn[c];m.gear.splice(m.gear.indexOf(g),1);P.pack.push({name:gearName(g),g:Object.assign({},g,{worn:0})});toast(m.name+' takes off '+gearName(g)+'.');}}}
+ finally{game.busy=false;}}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function showParty(){if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
  if(document.exitPointerLock)document.exitPointerLock();
  el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
- el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map(m=>`<div class="m"><h4>${esc(m.name)}</h4>
+ el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map((m,mi)=>`<div class="m"><h4>${esc(m.name)} <button class="gearbtn" data-i="${mi}">Gear</button></h4>
   <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · HP ${m.hp}/${m.maxHp} · SP ${m.sp}/${m.maxSp} · AC ${armourClass(m)} · ${m.exp||0} exp</div>
   <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table>${(m.gear||[]).length?`<div class="sub" style="margin-top:6px">Wearing: ${esc(m.gear.filter(g=>g.worn).map(gearName).join(', ')||'nothing')}${m.gear.some(g=>!g.worn)?'. Carrying: '+esc(m.gear.filter(g=>!g.worn).map(gearName).join(', ')):''}</div>`:''}${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
  const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
@@ -466,7 +482,8 @@ function showParty(){if(!side||game.busy||$('party').style.display==='block')ret
  el.style.display='block';
  const close=()=>{el.style.display='none';removeEventListener('keydown',kh,true);};
  const kh=e=>{if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();e.stopPropagation();close();}};
- el.querySelector('.x').onclick=close;addEventListener('keydown',kh,true);}
+ el.querySelector('.x').onclick=close;addEventListener('keydown',kh,true);
+ for(const b of el.querySelectorAll('.gearbtn'))b.onclick=async()=>{close();await gearMenu(P.party.members[+b.dataset.i]);showParty();};}
 /* a tap menu: returns the number of the option picked; keys 1-9 pick too, Escape picks the last (Leave) */
 /* buttons in even rows: at most 3 across (2 on narrow screens), the same number in every full row (4 buttons = 2 x 2) */
 function layoutButtons(bb,n){const max=innerWidth<520?2:3;let cols;
@@ -515,9 +532,9 @@ async function townService(id,sq){const P=play(),gen=game.gen;
   else if(id===1){const I=itemList();if(!P.pack)P.pack=[];
    if(!I){await choose('Blacksmith',money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
    if(!P.stock){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
-    P.stock=[...pick(I.weapons,3),...pick(I.armour,2)].map((n,i)=>({name:cap(n),price:30+i*20+Math.floor(Math.random()*4)*10}));}
+    P.stock=[...pick(I.weapons,3).map(n=>({cat:'weapons',n})),...pick(I.armour,2).map(n=>({cat:'armour',n}))].map((x,i)=>{const g={cat:x.cat,mat:0,id:I[x.cat].indexOf(x.n)+1,bonus:0,worn:0};return {name:cap(x.n),g,price:30+i*20+Math.floor(Math.random()*4)*10};});}
    r=await choose('Blacksmith',money()+'\nOur own prices for now; the real ones come with the item tables.',[...P.stock.map(x=>x.name+' ('+x.price+' gold)'),'Sell the pack ('+(P.pack.length*15)+' gold)','Leave']);
-   if(r<P.stock.length){const x=P.stock[r];if(P.gold<x.price){toast('Not enough gold.');continue;}P.gold-=x.price;P.pack.push({name:x.name,level:1});toast('Bought: '+x.name);}
+   if(r<P.stock.length){const x=P.stock[r];if(P.gold<x.price){toast('Not enough gold.');continue;}P.gold-=x.price;P.pack.push({name:x.name,g:x.g?Object.assign({},x.g):undefined,level:1});toast('Bought: '+x.name+'. Use Gear on the party screen to put it on.');}
    else if(r===P.stock.length){if(!P.pack.length){toast('Your pack is empty.');continue;}P.gold+=P.pack.length*15;toast('Sold '+P.pack.length+' items for '+(P.pack.length*15)+' gold.');P.pack=[];}
    else return;}
   else if(id===5){const ms=P.party?P.party.members:[];
