@@ -104,37 +104,44 @@ function buildLevel(THREE,info,opts={}){
  const famOrName=(tex,fallback)=>useArt?(tex&&tex!=='-'?tex:fallback):W.materialOf(tex);
  const flatKey=(tex)=>useArt?'F:'+tex:(W.isSky(tex)?'sky':(W.surfaceOf(tex)!=='solid'?W.surfaceOf(tex):W.materialOf(tex)==='stone'?'stone':W.materialOf(tex)));
 
- function batch(map,key){if(!map.has(key))map.set(key,{p:[],u:[],c:[]});return map.get(key);}
+ function batch(map,key){if(!map.has(key))map.set(key,{p:[],u:[],c:[],s:[]});return map.get(key);}
+ let curSec=-1;   /* the room whose light the next triangles take (-1: glowing, never changes) */
  function tri(b,P,U,col,want){ // P: 3 points [X,Y,Z], flip if facing the wrong way
   const [a,c,d]=P,nx=(c[1]-a[1])*(d[2]-a[2])-(c[2]-a[2])*(d[1]-a[1]),ny=(c[2]-a[2])*(d[0]-a[0])-(c[0]-a[0])*(d[2]-a[2]),nz=(c[0]-a[0])*(d[1]-a[1])-(c[1]-a[1])*(d[0]-a[0]);
   const flip=nx*want[0]+ny*want[1]+nz*want[2]<0,o=flip?[0,2,1]:[0,1,2];
-  for(const k of o){b.p.push(P[k][0],P[k][1],P[k][2]);b.u.push(U[k][0],U[k][1]);b.c.push(col[0],col[1],col[2]);}}
+  for(const k of o){b.p.push(P[k][0],P[k][1],P[k][2]);b.u.push(U[k][0],U[k][1]);b.c.push(col[0],col[1],col[2]);b.s.push(curSec);}}
  const size=key=>{const mt=mats(key);return mt&&mt.userData.size||[64,64];};
  const glow=key=>GLOWS.has(key);
 
  function emitSector(s,out){const t=tris[s];if(!t.length)return;const sc=m.sectors[s],l=lightOf(s),h=live[s];
   const fk=flatKey(sc.floorTex),ck=flatKey(sc.ceilTex),fl=glow(fk)?1:l,cl=glow(ck)?1:l;
   for(let i=0;i<t.length;i+=6){const pts=[[t[i],t[i+1]],[t[i+2],t[i+3]],[t[i+4],t[i+5]]];
-   if(!W.isSky(sc.floorTex)){const [w,hh]=size(fk);tri(batch(out,fk),pts.map(p=>[p[0]*S,h.floor*S,-p[1]*S]),pts.map(p=>[p[0]/w,p[1]/hh]),[fl,fl,fl],[0,1,0]);}
-   if(!W.isSky(sc.ceilTex)){const [w,hh]=size(ck);tri(batch(out,ck),pts.map(p=>[p[0]*S,h.ceil*S,-p[1]*S]),pts.map(p=>[p[0]/w,p[1]/hh]),[cl,cl,cl],[0,-1,0]);}}}
+   if(!W.isSky(sc.floorTex)){const [w,hh]=size(fk);curSec=glow(fk)?-1:s;tri(batch(out,fk),pts.map(p=>[p[0]*S,h.floor*S,-p[1]*S]),pts.map(p=>[p[0]/w,p[1]/hh]),[fl,fl,fl],[0,1,0]);}
+   if(!W.isSky(sc.ceilTex)){const [w,hh]=size(ck);curSec=glow(ck)?-1:s;tri(batch(out,ck),pts.map(p=>[p[0]*S,h.ceil*S,-p[1]*S]),pts.map(p=>[p[0]/w,p[1]/hh]),[cl,cl,cl],[0,-1,0]);}}}
 
  function wall(out,key,a,b,bot,topZ,col,side,texTop,len){ // a->b seen from its right side
   if(topZ<=bot)return;const [w,h]=size(key),dx=b.x-a.x,dy=b.y-a.y,want=[dy,0,dx];
   const u0=(side.xoff)/w,u1=(side.xoff+len)/w,v=z=>(texTop-z+side.yoff)/h*-1;
   const A=[a.x*S,bot*S,-a.y*S],B=[b.x*S,bot*S,-b.y*S],C=[b.x*S,topZ*S,-b.y*S],D=[a.x*S,topZ*S,-a.y*S];
-  const k=glow(key)?1:col,c=[k,k,k];
+  const k=glow(key)?1:col,c=[k,k,k];if(glow(key))curSec=-1;
   tri(batch(out,key),[A,B,C],[[u0,v(bot)],[u1,v(bot)],[u1,v(topZ)]],c,want);
   tri(batch(out,key),[A,C,D],[[u0,v(bot)],[u1,v(topZ)],[u0,v(topZ)]],c,want);}
  function emitLine(i,out){const l=m.lines[i],a=V[l.v1],b=V[l.v2],len=Math.hypot(b.x-a.x,b.y-a.y),shade=a.y===b.y?-16/255:a.x===b.x?16/255:0;
-  const doSide=(sideIdx,otherIdx,p,q)=>{if(sideIdx<0)return;const sd=m.sides[sideIdx],s=sd.sector,f=live[s],col=Math.min(1,Math.max(.1,lightOf(s)+shade));
-   if(otherIdx<0){const key=famOrName(sd.middle,'-');wall(out,key,p,q,f.floor,f.ceil,col,sd,l.flags&16?f.floor+size(key)[1]:f.ceil,len);return;}
+  const doSide=(sideIdx,otherIdx,p,q)=>{if(sideIdx<0)return;const sd=m.sides[sideIdx],s=sd.sector,f=live[s],col=Math.min(1,Math.max(.1,lightOf(s)+shade));const wallS=(...a)=>{curSec=s;wall(...a);};
+   if(otherIdx<0){const key=famOrName(sd.middle,'-');wallS(out,key,p,q,f.floor,f.ceil,col,sd,l.flags&16?f.floor+size(key)[1]:f.ceil,len);return;}
    const o=live[m.sides[otherIdx].sector],osc=m.sectors[m.sides[otherIdx].sector],sc=m.sectors[s];
-   if(o.floor>f.floor){const key=famOrName(sd.lower,'-');wall(out,key,p,q,f.floor,Math.min(o.floor,f.ceil),col,sd,l.flags&16?f.ceil:o.floor,len);}
-   if(o.ceil<f.ceil&&!(W.isSky(sc.ceilTex)&&W.isSky(osc.ceilTex))){const key=famOrName(sd.upper,'-');wall(out,key,p,q,Math.max(o.ceil,f.floor),f.ceil,col,sd,l.flags&8?f.ceil:o.ceil+size(key)[1],len);}
+   if(o.floor>f.floor){const key=famOrName(sd.lower,'-');wallS(out,key,p,q,f.floor,Math.min(o.floor,f.ceil),col,sd,l.flags&16?f.ceil:o.floor,len);}
+   if(o.ceil<f.ceil&&!(W.isSky(sc.ceilTex)&&W.isSky(osc.ceilTex))){const key=famOrName(sd.upper,'-');wallS(out,key,p,q,Math.max(o.ceil,f.floor),f.ceil,col,sd,l.flags&8?f.ceil:o.ceil+size(key)[1],len);}
    if(sd.middle&&sd.middle!=='-'){const key=useArt?sd.middle:'bars',lo=Math.max(f.floor,o.floor),hi=Math.min(f.ceil,o.ceil),th=size(key)[1];
-    const top=l.flags&16?Math.min(hi,lo+th):hi,bot=Math.max(lo,top-th);wall(out,key,p,q,bot,top,col,sd,top,len);}};
+    const top=l.flags&16?Math.min(hi,lo+th):hi,bot=Math.max(lo,top-th);wallS(out,key,p,q,bot,top,col,sd,top,len);}};
   doSide(l.front,l.back,a,b);doSide(l.back,l.front,b,a);}
 
+ /* light while playing: each room's brightness can be scaled (flicker, glow, light switches); glowing surfaces stay lit */
+ const lightMul=new Float32Array(ns).fill(1),dirtyLight=new Set();
+ function relightRooms(geo,rooms){const by=geo.userData.byRoom,base=geo.userData.base,c=geo.attributes.color.array;let lo=Infinity,hi=-1;
+  for(const r of rooms){const vs=by.get(r);if(!vs)continue;const k=lightMul[r];for(let n=0;n<vs.length;n++){const v=vs[n],i=v*3;c[i]=Math.min(1,base[i]*k);c[i+1]=Math.min(1,base[i+1]*k);c[i+2]=Math.min(1,base[i+2]*k);if(v<lo)lo=v;if(v>hi)hi=v;}}
+  if(hi>=0){const a=geo.attributes.color;a.updateRange.offset=lo*3;a.updateRange.count=(hi-lo+1)*3;a.needsUpdate=true;}}
+ function relight(geo){const sc=geo.userData.sec,base=geo.userData.base,c=geo.attributes.color.array;for(let v=0;v<sc.length;v++){const r=sc[v],k=r<0?1:lightMul[r];c[v*3]=Math.min(1,base[v*3]*k);c[v*3+1]=Math.min(1,base[v*3+1]*k);c[v*3+2]=Math.min(1,base[v*3+2]*k);}const a=geo.attributes.color;a.updateRange.offset=0;a.updateRange.count=-1;a.needsUpdate=true;}
  const level=new THREE.Group();level.name='wad-level';const pieces=new Map();
  function buildPiece(key){const out=new Map();
   if(key==='static'){for(let s=0;s<ns;s++)if(!dyn.has(s))emitSector(s,out);m.lines.forEach((l,i)=>{if(owner[i]<0)emitLine(i,out);});}
@@ -142,7 +149,8 @@ function buildLevel(THREE,info,opts={}){
   const g=new THREE.Group();g.name='piece-'+key;
   for(const [mk,b] of out){if(!b.p.length)continue;const geo=new THREE.BufferGeometry();
    geo.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));
-   geo.computeBoundingSphere();const mesh=new THREE.Mesh(geo,mats(mk));mesh.name=mk;g.add(mesh);}
+   geo.userData.sec=Int32Array.from(b.s);geo.userData.base=Float32Array.from(b.c);{const by=new Map();b.s.forEach((r,v)=>{if(r<0)return;if(!by.has(r))by.set(r,[]);by.get(r).push(v);});for(const [r,a] of by)by.set(r,Int32Array.from(a));geo.userData.byRoom=by;geo.userData.rooms=new Set(by.keys());}
+   geo.computeBoundingSphere();const mesh=new THREE.Mesh(geo,mats(mk));mesh.name=mk;g.add(mesh);if([...geo.userData.rooms].some(r=>lightMul[r]!==1))relight(geo);}
   const old=pieces.get(key);if(old){level.remove(old);old.traverse(o=>o.geometry&&o.geometry.dispose());}
   pieces.set(key,g);level.add(g);}
  buildPiece('static');for(const s of dyn)buildPiece(s);
@@ -162,6 +170,10 @@ function buildLevel(THREE,info,opts={}){
 
  return {group:level,scale:S,info,warnings,dynamic:dyn,
   heights:s=>live[s],
+  /* light level 0-255 for a room while playing; flushLights() repaints only the pieces that hold changed rooms */
+  setLight(s,level){if(s<0||s>=ns)return;const L=Math.max(0,Math.min(255,level)),k=Math.min(1,Math.max(.16,Math.pow(L/255,.85)*1.12))/lightOf(s);if(Math.abs(k-lightMul[s])<.004)return;lightMul[s]=k;dirtyLight.add(s);},
+  lightLevel(s){return m.sectors[s]?m.sectors[s].light:0;},roomLight(s){return s>=0&&s<ns?Math.min(1,lightOf(s)*lightMul[s]):1;},
+  flushLights(){if(!dirtyLight.size)return;for(const g of pieces.values())g.traverse(o=>{const gd=o.geometry&&o.geometry.userData;if(gd&&gd.rooms){const hit=[];for(const r of dirtyLight)if(gd.rooms.has(r))hit.push(r);if(hit.length)relightRooms(o.geometry,hit);}});dirtyLight.clear();},
   setHeights(s,floor,ceil){if(floor!==undefined)live[s].floor=floor;if(ceil!==undefined)live[s].ceil=ceil;const keys=new Set();if(dyn.has(s))keys.add(s);for(const i of linesOf[s])keys.add(owner[i]<0?'static':owner[i]);for(const k of keys)buildPiece(k);},
   sectorAt,linesOf:s=>linesOf[s],biggestRoom,bounds:{minx,miny,maxx,maxy},
   toWorld:(x,y,z)=>new THREE.Vector3(x*S,z*S,-y*S)};}

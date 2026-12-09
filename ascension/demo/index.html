@@ -97,6 +97,15 @@ const frames=(who,set)=>(man[who]&&man[who][set]||[]).map(f=>ART+who+'/'+f);
 
 // ---------- the level ----------
 const WALLS={KCRACK:0,KBRICK:1,KOVEN:2,KDIRT:3,KCARVE:4,KLAVA:5};
+/* moving light (spells, fire): up to four lights brighten the walls, floors and ceilings near them.
+   Each is x, y, z in scene units plus a reach, and a colour. Cheap enough for phones: four distance checks per pixel. */
+const DYN={p:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0)),c:[0,1,2,3].map(()=>new THREE.Vector3(0,0,0))};
+function withDynLight(m){m.onBeforeCompile=sh=>{sh.uniforms.uDynP={value:DYN.p};sh.uniforms.uDynC={value:DYN.c};
+  sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader='varying vec3 vWP;\nuniform vec4 uDynP[4];\nuniform vec3 uDynC[4];\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>',
+   'vec3 dynAdd=vec3(0.0);for(int k=0;k<4;k++){if(uDynP[k].w<=0.0)continue;float a=clamp(1.0-distance(vWP,uDynP[k].xyz)/uDynP[k].w,0.0,1.0);dynAdd+=uDynC[k]*a*a;}\n'+
+   '#ifdef USE_COLOR\n gl_FragColor.rgb+=diffuseColor.rgb/max(vColor,vec3(0.12))*dynAdd;\n#else\n gl_FragColor.rgb+=diffuseColor.rgb*dynAdd;\n#endif\n#include <tonemapping_fragment>');};
+ m.customProgramCacheKey=()=>'dynlight';return m;}
 const matCache=new Map();
 // a Doom map's own picture names are sorted into families, each painted with one of our Kilnworks textures
 const FAMILY={stone:1,brick:1,wood:3,metal:4,carved:4,marble:0,rock:3,moss:0,door:2,switch:4,bars:4,water:5,ooze:5,lava:5,blood:5};
@@ -104,7 +113,7 @@ const art={material(key){if(matCache.has(key))return matCache.get(key);const nam
  let i=WALLS[name];if(i===undefined&&DOOM){const sf=key.startsWith('F:')?WAD.surfaceOf(name):'solid';i=sf!=='solid'&&FAMILY[sf]!==undefined?FAMILY[sf]:FAMILY[WAD.materialOf(name)];if(i===undefined)i=key.startsWith('F:')?0:1;}
  let m;if(i===undefined)m=new THREE.MeshBasicMaterial({color:0x6b4a2a,vertexColors:true});
  else{const t=tex(ART+'textures/items_0'+i+'.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;m=new THREE.MeshBasicMaterial({map:t,vertexColors:true});}
- m.userData.size={KOVEN:[224,224],KBRICK:[192,192],KCARVE:[192,192],KCRACK:[192,192],KDIRT:[192,192],KLAVA:[160,160]}[name]||[192,192];matCache.set(key,m);return m;}};
+ withDynLight(m);m.userData.size={KOVEN:[224,224],KBRICK:[192,192],KCARVE:[192,192],KCRACK:[192,192],KDIRT:[192,192],KLAVA:[160,160]}[name]||[192,192];matCache.set(key,m);return m;}};
 const wad=WAD.readWad(wadBytes,OPT.label||'kilnworks.wad'),entry=wad.maps.find(m=>m.name===OPT.map)||wad.maps[0];if(!entry)throw new Error('no maps in this file');
 const map=WAD.loadMap(entry),info=WAD.describe(map);if(!info.start)throw new Error(entry.name+' has no player start');
 const lv=WADMESH.buildLevel(THREE,info,{art,scale:S});scene.add(lv.group);
@@ -133,7 +142,28 @@ function runAction(a){
   case 'teleport':{const dest=info.things.find(t=>t.kind==='teleport-target'&&(a.sectors.includes(sec(t.x,t.y))||t.tid&&t.tid===(a.args&&a.args[0])));
     if(dest){P.x=dest.x;P.y=dest.y;P.z=H(sec(P.x,P.y)).floor;P.yaw=dest.angle*Math.PI/180;flash('rgba(140,90,255,.3)');}return !!dest;}
   case 'exit':case 'secretexit':P.won=true;end(true);return true;
+  case 'light':return lightSwitch(a);
   default:return false;}}
+// ---------- light in rooms (Doom maps): blinking, strobing, glowing and flickering rooms, and light switches ----------
+const roomFx=new Map();   /* room -> {type, hi, lo, t, on, next} */
+function nbLights(s){return neighbours(s).map(o=>lv.lightLevel(o));}
+function setRoomFx(s,type){const hi=lv.lightLevel(s),nb=nbLights(s);let lo=nb.length?Math.min(hi,...nb):hi;if(lo>=hi)lo=type===8?Math.max(0,hi-64):0;
+ roomFx.set(s,{type,hi,lo,t:Math.random()*2,on:true,next:Math.random()});}
+if(map.format==='doom')map.sectors.forEach((x,s)=>{const sp=x.special>=32?x.special&31:x.special;if([1,2,3,4,8,12,13,17].includes(sp))setRoomFx(s,sp);});
+let roomT=0;
+function stepRooms(dt){roomT+=dt;for(const f of roomFx.values())f.t+=dt;if(roomT<.05)return;const step=roomT;roomT=0;   /* repaint at most 20 times a second */
+ for(const [s,f] of roomFx){let L=f.hi;
+  switch(f.type){
+   case 1:f.next-=step;if(f.next<=0){f.on=!f.on;f.next=f.on?Math.random()*2:Math.random()*.25;}L=f.on?f.hi:f.lo;break;   /* random blink */
+   case 2:case 4:case 13:L=(f.t%.57)<.14?f.hi:f.lo;break;   /* fast strobe */
+   case 3:case 12:L=(f.t%1.14)<.14?f.hi:f.lo;break;   /* slow strobe */
+   case 8:{const span=Math.max(1,f.hi-f.lo),per=span*2/(8*35),ph=(f.t%per)/per;L=f.lo+span*(ph<.5?1-ph*2:(ph-.5)*2);break;}   /* glow up and down */
+   case 17:f.next-=step;if(f.next<=0){f.on=!f.on;f.next=f.on?Math.random()*.25:Math.random()*.12;}L=f.on?f.hi:Math.max(f.lo,f.hi-16-Math.random()*32);break;}   /* flicker */
+  lv.setLight(s,L);}
+ lv.flushLights();}
+const LIGHTTO={12:'max',80:'max',13:255,81:255,138:255,35:35,79:35,139:35,104:'min'};
+function lightSwitch(a){const to=LIGHTTO[a.special];if(a.special===17){for(const s of a.sectors)setRoomFx(s,3);return true;}if(to===undefined)return false;
+ for(const s of a.sectors){roomFx.delete(s);const nb=nbLights(s);const L=to==='max'?Math.max(lv.lightLevel(s),...nb):to==='min'?Math.min(lv.lightLevel(s),...nb):to;lv.setLight(s,L);}lv.flushLights();return true;}
 const usedLines=new Set();
 function segHit(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!r)return null;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/r,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/r;return t>=0&&t<=1&&u>=0&&u<=1?t:null;}
 function tryUse(){const x2=P.x+Math.cos(P.yaw)*72,y2=P.y+Math.sin(P.yaw)*72;let best=null,bd=1e9;
@@ -242,7 +272,8 @@ function shoot(from,x,y,z,yaw,pitch,o){const anim=!o.img&&o.art?frames('fx',o.ar
  shots.push({from,x,y,z,vx:Math.cos(yaw)*Math.cos(pitch)*o.speed,vy:Math.sin(yaw)*Math.cos(pitch)*o.speed,vz:Math.sin(pitch)*o.speed,dmg:o.dmg,blast:o.blast,col:o.col||'#ff7a1a',sp,life:3,anim,hit:o.hit,age:0});}
 const booms=[];   /* impact animations from the art, played once where a spell lands */
 function boom(x,y,z,set,size){const fr=frames('fx',set);if(!fr.length)return false;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(fr[0]),fog:false,depthWrite:false,transparent:true}));
- sp.scale.set(size*S,size*S,1);sp.position.set(x*S,z*S,-y*S);scene.add(sp);booms.push({sp,fr,t:0});return true;}
+ sp.scale.set(size*S,size*S,1);sp.position.set(x*S,z*S,-y*S);scene.add(sp);booms.push({sp,fr,t:0,x,y,z,col:boomCol||'#ffb060',light:true});boomCol=null;return true;}
+let boomCol=null;   /* the colour of the next impact's flash (set from the spell) */
 function puff(x,y,z,col,n=6){for(let i=0;i<n;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dot(col),fog:false,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));
  sp.scale.set(.5,.5,1);scene.add(sp);puffs.push({sp,x,y,z,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,vz:Math.random()*160,life:.5});}}
 
@@ -354,7 +385,7 @@ function step(dt){clock+=dt;
     if(Math.hypot(f.x-s.x,f.y-s.y)<f.r+12&&s.z>fz-6&&s.z<fz+f.k.h+6){hurtFoe(f,s.dmg);hit=true;break;}}}
   else if(!hit&&Math.hypot(P.x-s.x,P.y-s.y)<P.r+10&&s.z>P.z&&s.z<P.z+TALL+8){hurtPlayer(s.dmg);hit=true;}
   if(!hit&&s.anim.length>1){s.age+=dt;const t=tex(s.anim[Math.floor(s.age*12)%s.anim.length]);if(s.sp.material.map!==t){s.sp.material.map=t;s.sp.material.needsUpdate=true;}}
-  if(hit){const art=s.hit&&boom(s.x-s.vx*.02,s.y-s.vy*.02,s.z,s.hit,s.blast?s.blast*1.6:48);
+  if(hit){boomCol=s.col;const art=s.hit&&boom(s.x-s.vx*.02,s.y-s.vy*.02,s.z,s.hit,s.blast?s.blast*1.6:48);boomCol=null;
    if(s.blast){for(const f of foes)if(!f.dead&&Math.hypot(f.x-s.x,f.y-s.y)<s.blast)hurtFoe(f,s.dmg*.6);if(!art)puff(s.x,s.y,s.z,s.col,18);}else if(!art)puff(s.x,s.y,s.z,s.col,6);
    scene.remove(s.sp);shots.splice(i,1);}}
  for(let i=booms.length-1;i>=0;i--){const b=booms[i];b.t+=dt;const k=Math.floor(b.t*14);if(k>=b.fr.length){scene.remove(b.sp);b.sp.material.dispose();booms.splice(i,1);continue;}
@@ -378,7 +409,19 @@ function step(dt){clock+=dt;
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent='';}
  $('hp').firstChild.style.width=P.hp+'%';$('mp').firstChild.style.width=P.mp+'%';}
 
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;if(running)step(dt);
+/* each frame: rooms animate, the four spells nearest the eye light their surroundings, impacts flash, monsters take their room's light */
+const colCache=new Map();function rgb(hex){if(!colCache.has(hex)){const c=new THREE.Color(hex);colCache.set(hex,[c.r,c.g,c.b]);}return colCache.get(hex);}
+const LIGHT_REACH=300;
+function updateLights(dt){if(running)stepRooms(dt);
+ const cx=P.x,cy=P.y,cand=[];
+ for(const s of shots)cand.push({x:s.x,y:s.y,z:s.z,col:s.col,k:1,reach:LIGHT_REACH});
+ for(const b of booms)if(b.light)cand.push({x:b.x,y:b.y,z:b.z,col:b.col,k:Math.max(0,1-b.t*3),reach:LIGHT_REACH*1.3});
+ cand.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
+ for(let k=0;k<4;k++){const L=cand[k];if(!L||L.k<=0){DYN.p[k].w=0;continue;}DYN.p[k].set(L.x*S,L.z*S,-L.y*S,L.reach*S);const c=rgb(L.col);DYN.c[k].set(c[0]*L.k*.9,c[1]*L.k*.9,c[2]*L.k*.9);}
+ for(const f of foes){if(f.dead||!f.sp)continue;const r=sec(f.x,f.y);let v=r>=0?lv.roomLight(r):1;
+  for(let k=0;k<4;k++){const L=cand[k];if(!L||L.k<=0)continue;const a=Math.max(0,1-Math.hypot(L.x-f.x,L.y-f.y,L.z-f.z-f.k.h*.5)/L.reach);v+=a*a*L.k*.9;}
+  f.sp.material.color.setScalar(Math.min(1.3,Math.max(.18,v)));}}
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;if(running)step(dt);updateLights(dt);
  const bob=running&&(keys.KeyW||keys.KeyS)?Math.sin(clock*9)*1.2:0;
  camera.position.set(P.x*S,(P.z+EYE+bob)*S,-P.y*S);camera.rotation.set(P.pitch,P.yaw-Math.PI/2,0,'YXZ');
  renderer.render(scene,camera);drawHands(t/1000);if($('map').style.display==='block')drawMap();}
