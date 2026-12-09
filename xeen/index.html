@@ -459,13 +459,16 @@ function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
 /* where an item is worn (our own simple slots): hand weapon 1, bow 4, body 3, shield 2, helm 5, gauntlets 6, ring 8, boots 9, cloak 10, belt 12, other jewellery 11 */
 function slotFor(g){if(g.cat==='weapons')return g.id>=30&&g.id<=33?4:1;
  if(g.cat==='armour')return g.id<=7?3:({8:2,9:5,10:9,11:10,12:10,13:6})[g.id]||7;
- if(g.cat==='jewellery')return g.id===1?8:g.id===2?12:11;return 0;}
-async function gearMenu(m){const P=play();if(!P.pack)P.pack=[];if(!m.gear)m.gear=[];game.busy=true;
- try{for(;;){const worn=m.gear.filter(g=>g.worn),can=P.pack.filter(it=>it.g&&slotFor(it.g));
+ if(g.cat==='jewellery')return g.id===2?12:8;return 0;}
+async function gearMenu(m){const P=play();if(!P.pack)P.pack=[];if(!m.gear)m.gear=[];game.busy=true;const gen=game.gen;
+ try{for(;;){if(gen!==game.gen)return;const worn=m.gear.filter(g=>g.worn),can=P.pack.filter(it=>it.g&&slotFor(it.g));
   const r=await choose(m.name+': gear','Wearing: '+(worn.map(gearName).join(', ')||'nothing')+'\nAC '+armourClass(m),[...(can.length?['Put on from the pack']:[]),...(worn.length?['Take something off']:[]),'Done']);
   const pick=[...(can.length?['on']:[]),...(worn.length?['off']:[]),'done'][r];if(pick==='done'||pick===undefined)return;
   if(pick==='on'){const c=await choose(m.name+': put on','',[...can.map(it=>it.name),'Back']);if(c>=can.length)continue;const it=can[c],slot=slotFor(it.g);
-   for(const g of m.gear.filter(g=>g.worn===slot&&(slot!==8||m.gear.filter(x=>x.worn===8).length>=2))){g.worn=0;P.pack.push({name:gearName(g),g});m.gear.splice(m.gear.indexOf(g),1);break;}
+   /* rings: two may be worn; any other piece replaces what is already worn in its place (jewellery: the same kind) */
+   const isRing=x=>x.cat==='jewellery'&&x.id===1,ng=it.g;
+   const out=slot===8?(isRing(ng)?(m.gear.filter(x=>x.worn===8&&isRing(x)).length>=2?m.gear.find(x=>x.worn===8&&isRing(x)):null):m.gear.find(x=>x.worn===8&&x.cat===ng.cat&&x.id===ng.id)):m.gear.find(x=>x.worn===slot);
+   if(out){m.gear.splice(m.gear.indexOf(out),1);P.pack.push({name:gearName(out),g:Object.assign({},out,{worn:0})});}
    P.pack.splice(P.pack.indexOf(it),1);m.gear.push(Object.assign({},it.g,{worn:slot}));toast(m.name+' puts on '+it.name+'.');}
   else{const c=await choose(m.name+': take off','',[...worn.map(gearName),'Back']);if(c>=worn.length)continue;const g=worn[c];m.gear.splice(m.gear.indexOf(g),1);P.pack.push({name:gearName(g),g:Object.assign({},g,{worn:0})});toast(m.name+' takes off '+gearName(g)+'.');}}}
  finally{game.busy=false;}}
