@@ -129,10 +129,11 @@ function hit(ev){const r=cv.getBoundingClientRect(),px=(ev.clientX-r.left)*(cv.w
 function setEdge(e,v){if(!e)return;if(e.k==='h'){if(e.x<0||e.x>=M.w||e.y<0||e.y>M.h)return;const i=e.y*M.w+e.x;M.hw[i]=M.hw[i]===v?0:v;}
  else{if(e.y<0||e.y>=M.h||e.x<0||e.x>M.w)return;const i=e.y*(M.w+1)+e.x;M.vw[i]=M.vw[i]===v?0:v;}}
 let dragging=false;
-cv.addEventListener('pointerdown',ev=>{dragging=true;stroke=true;strokeSnap=null;apply(ev,true);});
+cv.addEventListener('pointerdown',ev=>{if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();try{cv.setPointerCapture(ev.pointerId);}catch(e){}dragging=true;stroke=true;strokeSnap=null;apply(ev,true);});
 cv.addEventListener('pointermove',ev=>{if(dragging&&tool==='floor')apply(ev,false);});
-addEventListener('pointerup',()=>{dragging=false;stroke=false;strokeSnap=null;});
-function apply(ev,first){const h=hit(ev);if(!h.inside&&!h.edge)return;
+const endStroke=()=>{dragging=false;stroke=false;strokeSnap=null;};addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);cv.addEventListener('lostpointercapture',endStroke);
+function apply(ev,first){inApply=true;try{applyGrid(ev,first);}finally{inApply=false;}}
+function applyGrid(ev,first){const h=hit(ev);if(!h.inside&&!h.edge)return;
  if(tool==='wall'||tool==='door'){if(first)setEdge(h.edge,tool==='wall'?1:2);}
  else if(tool==='erase'){if(h.edge)setEdgeZero(h.edge);else if(h.inside)M.things=M.things.filter(t=>t.x!==h.x||t.y!==h.y);}
  else if(!h.inside)return;
@@ -148,7 +149,8 @@ function setEdgeZero(e){if(e.k==='h'){const i=e.y*M.w+e.x;if(i>=0&&i<M.hw.length
 /* undo and redo: a copy of the game after every change; a drag of the floor brush counts as one change */
 let undoStack=[],redoStack=[],lastSnap=null,stroke=false,strokeSnap=null;
 function snap(){return JSON.stringify(P);}
-function commit(){const now=snap();if(lastSnap!==null&&now!==lastSnap){if(!stroke||strokeSnap===null){undoStack.push(lastSnap);if(undoStack.length>60)undoStack.shift();redoStack=[];}if(stroke)strokeSnap=lastSnap;}lastSnap=now;save();draw();}
+let inApply=false;   /* only grid edits during a drag join one step; anything else ends the drag's step */
+function commit(){if(!inApply){stroke=false;strokeSnap=null;}const now=snap();if(lastSnap!==null&&now!==lastSnap){if(!stroke||strokeSnap===null){undoStack.push(lastSnap);if(undoStack.length>60)undoStack.shift();redoStack=[];}if(stroke)strokeSnap=lastSnap;}lastSnap=now;save();draw();}
 function changed(){commit();inspector();}
 function restore(t){const id=M&&M.id;P=JSON.parse(t);M=P.maps.find(m=>m.id===id)||P.maps[0];sel=null;lastSnap=t;save();refresh();}
 function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());}
@@ -229,6 +231,7 @@ function importFiles(files){const game=parseYaml(files['game.yaml']||'');if(!gam
   m.things=m.things.filter(t=>t.x!==undefined&&t.y!==undefined);for(const t of m.things){t.x=inX(t.x);t.y=inY(t.y);if(t.type==='door'){t.tx=Math.max(0,Math.floor(+t.tx)||0);t.ty=Math.max(0,Math.floor(+t.ty)||0);}}
   p.maps.push(m);}
  if(!p.maps.length)throw new Error('The game has no maps.');if(!p.start||!p.maps.some(m=>m.id===p.start.map))p.start={map:p.maps[0].id,x:1,y:1,facing:'north'};
+ {const ids=new Set(p.maps.map(m=>m.id));for(const m of p.maps){for(const k in m.links)if(m.links[k]&&!ids.has(m.links[k]))m.links[k]='';for(const t of m.things)if(t.type==='door'&&!ids.has(t.to))t.to=m.id;}}   /* drop links to maps that are not in the game */
  {const sm=p.maps.find(m=>m.id===p.start.map);p.start={map:sm.id,x:Math.max(0,Math.min(sm.w-1,Math.floor(+p.start.x)||0)),y:Math.max(0,Math.min(sm.h-1,Math.floor(+p.start.y)||0)),facing:['north','east','south','west'].includes(p.start.facing)?p.start.facing:'north'};}
  return p;}
 /* zip: stored files, written by hand (no compression needed for text this small); reading also takes deflated zips */

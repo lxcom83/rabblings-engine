@@ -437,24 +437,28 @@ function saveGame(){if(!side||!world||sides[side.key]!==side||!side.play)return 
  const data=Object.assign({v:2,at:Date.now()},safePos,{plays,done});
  try{localStorage.setItem(key,JSON.stringify(data,pack));lastSave=performance.now();return true;}catch(e){return false;}}
 function readSave(a=advOf(side.key)){try{for(const k of advKeys(a)){const t=localStorage.getItem(k);if(t)return JSON.parse(t,unpack);}
- const t=localStorage.getItem(legacyKey()),d=t?JSON.parse(t,unpack):null;if(d&&advOf(d.side)===a){for(const k of Object.keys(d.plays||{}))if(advOf(k)!==a)delete d.plays[k];return d;}}catch(e){}return null;}
+ const t=localStorage.getItem(legacyKey()),d=t?JSON.parse(t,unpack):null;if(d&&d.plays&&Object.keys(d.plays).some(k=>advOf(k)===a)){for(const k of Object.keys(d.plays||{}))if(advOf(k)!==a)delete d.plays[k];return d;}}catch(e){}return null;}
 setInterval(notePos,1500);
 const offered=new Set();
-async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=readSave(a);if(!d||!d.plays||!sides[d.side])return;game.busy=true;let r;
+async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=readSave(a);if(!d||!d.plays||!Object.keys(d.plays).some(k=>sides[k]&&advOf(k)===a))return;
+ const g=game.gen,gone=()=>game.gen!==g;   /* the player moved on (another game picked, files reloaded): leave the save alone and ask again next time */
+ game.busy=true;let r;
  try{r=await choose('Welcome back','A saved game from '+new Date(d.at).toLocaleString()+' is kept in this browser. Carry on from there?',['Continue','New game']);
-  if(r===1){const y=await choose('Start over?','The saved game will be put aside as a backup, and this new game will be saved in its place.',['Start a new game','Go back']);
-   if(y===0){try{localStorage.setItem('xeenlab-backup:'+a,JSON.stringify(d,pack));}catch(e){}}else r=0;}}finally{game.busy=false;}
+  if(!gone()&&r===1){const y=await choose('Start over?','The saved game will be put aside as a backup, and this new game will be saved in its place.',['Start a new game','Go back']);
+   if(!gone()){if(y===0){try{localStorage.setItem('xeenlab-backup:'+a,JSON.stringify(d,pack));}catch(e){}}else r=0;}}}finally{if(!gone())game.busy=false;}
+ if(gone()){offered.delete(a);return;}
  if(r!==0)return;
- for(const k of Object.keys(d.plays))if(sides[k])sides[k].play=d.plays[k];
+ for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a)sides[k].play=d.plays[k];
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves made before belongings were read: fill them in from the game files */
  for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
   if(fresh)for(const m of pl.party.members)if(!m.gear){const f=fresh.members.find(x=>x.slot===m.slot);if(f)m.gear=f.gear;}}
- {const mine=advSides(a);game.done=new Set([...game.done].filter(x=>!mine.includes(x.split(':')[0])).concat(d.done||[]));}
+ {const mine=advSides(a);game.done=new Set([...game.done].filter(x=>!mine.includes(x.split(':')[0])).concat((d.done||[]).filter(x=>mine.includes(x.split(':')[0]))));}
  {const seen=new Set();for(const k of Object.keys(sides)){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}
+ if(!sides[d.side]||advOf(d.side)!==a){startParty();toast('Welcome back.');return;}   /* an old save that ended in the other adventure: keep the progress, start at the party's spot */
  stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
-setInterval(()=>{if(document.visibilityState==='visible')saveGame();},20000);
+setInterval(()=>{if(document.visibilityState==='visible'&&!game.busy)saveGame();},20000);   /* timed saves wait for scripts and fights to finish; leaving the page still saves */
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});addEventListener('pagehide',()=>saveGame());
 function makePlay(sd){const P=XEEN.readParty(sd.cur.get('maze.chr'),sd.cur.get('maze.pty'));
  if(P)for(const m of P.members){m.maxHp=Math.max(1,m.hp);m.hp=m.maxHp;m.maxSp=m.sp;}

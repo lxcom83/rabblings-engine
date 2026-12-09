@@ -46,7 +46,7 @@ const start={map:'kilnworks_town',x:2,y:1,facing:'north'};
 // ---- writing ----
 const out={};
 out['game.yaml']=`# Kilnworks Road: the sample game for the Rabblings Engine map builder.
-# Open it in the builder (Open the sample), change anything, and Save out to get your own copy.
+# Open it in the builder (Open the sample game), change anything, and Save out to get your own copy.
 # game.yaml names the game and says where the party starts. Every map is listed under maps.
 format: "rabblings-mod"
 version: 1
