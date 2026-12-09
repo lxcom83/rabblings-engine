@@ -14,14 +14,17 @@ maps/<id>.yaml         one file per map: its look, size, walls, floors and thing
 events/<id>.yaml       one file per map (optional): what happens on its squares
 ```
 
-Each map has an **id**: short, with no spaces, such as `old_kiln`. The id must be the same in three places: the list in `game.yaml`, both file names, and the `id:` line inside the map file.
+Each map has an **id**: short, with no spaces, such as `old_kiln`. Use the same id in the list in `game.yaml`, in both file names, and on the `id:` line inside the map file. If the `id:` line differs, the file name wins and the checker tells you.
 
 ## How YAML is written here
 
 - Each line is `name: value`. Lines inside another entry are indented by two spaces.
 - Text goes in double quotes: `name: "The Old Kiln"`. Numbers do not: `x: 5`.
 - A list has one entry per line, each starting with `- `.
-- Lines starting with `#` are notes for people. The builder ignores them and does not keep them.
+- A list has its entries indented two spaces under its name, or level with it. Both work.
+- Short forms work too: `at: [1, 2]` for a two-number list, `move: {map: "old_kiln", x: 1, y: 1}` for a group. The builder writes the long form when it saves.
+- Indent with spaces, never tabs.
+- A `#` starts a note for people, on its own line or after a value. The builder ignores notes and does not keep them.
 
 ## Squares and directions
 
@@ -148,7 +151,7 @@ Rows take turns:
 
 ## events/<id>.yaml
 
-Each entry is a square (`at: [x, y]`) and the steps that happen when the party steps onto it. One thing per square: if a square has two entries, only one is kept.
+Each entry is a square (`at: [x, y]`) and the steps that happen when the party steps onto it. A square can have more than one entry, and they all happen in order, but one per square is easiest to follow.
 
 ### A sign
 
@@ -176,7 +179,7 @@ Each entry is a square (`at: [x, y]`) and the steps that happen when the party s
         y: 8
 ```
 
-`if: "no"` with `then: "stop"` always means "stop here if the player answers No".
+`if: "no"` with `then: "stop"` always means "stop here if the player answers No". A doorway shows only its `ask:` question; a sign shows only its first `say:`.
 
 ### A lever
 
@@ -215,7 +218,7 @@ Each entry is a square (`at: [x, y]`) and the steps that happen when the party s
 - it wakes the spawner on that square;
 - it turns the teleport on that square off, or back on.
 
-A lever can be pulled again and again. A plate works only once.
+A lever's `ask:` words and a plate's `say:` words are what the player sees. A lever can be pulled again and again. A plate always works only once (`once: true` just says so).
 
 ## Building a puzzle: the Old Kiln
 

@@ -7,7 +7,7 @@ You are helping someone make a game for the Rabblings Engine map builder. Write 
 1. **Files:** exactly `game.yaml`, then one `maps/<id>.yaml` per map, and optionally one `events/<id>.yaml` per map. Put them at the top of the zip.
 2. **Map ids:** lower case letters, digits and `_` only. The same id goes in `game.yaml` under `maps:`, in both file names, and on the map's `id:` line.
 3. **Quotes:** text always goes in double quotes. Numbers, `true` and `false` never do. Inside quotes, escape `"` as `\"`.
-4. **Indentation:** two spaces per level, never tabs. A list entry starts with `- ` at its parent's indent plus two.
+4. **Indentation:** two spaces per level, never tabs. Write list entries as `- ` two spaces in from their name, as in the template. Write lists and groups out in full, one value per line, as the template does: the short `[x, y]` form is read too, but the long form is clearer to check.
 5. **Squares:** `x` counts from 0 at the west edge, `y` from 0 at the **south** edge. Every square you name must be inside the map: `0 <= x < width` and `0 <= y < height`.
 6. **The grid:** it has exactly `2*height + 1` rows, and each row is exactly `3*width + 1` characters long. The top row is the north edge. Write the grid out row by row and count the characters. This is the most common mistake.
 7. **Grid characters:**
@@ -21,8 +21,8 @@ You are helping someone make a game for the Rabblings Engine map builder. Write 
    - `move: {map, x, y}`
    - `work: [x, y]`
    
-   Levers and plates need `kind: "lever"` or `kind: "plate"`, and a plate also needs `once: true`.
-10. **One entry per square:** each square holds one event entry. Don't put a sign and a doorway on the same square.
+   Levers and plates need `kind: "lever"` or `kind: "plate"`. A lever's `ask:` and a plate's `say:` are the words the player sees. Plates always work once; write `once: true` to make that clear.
+10. **One entry per square:** give each square one event entry. Two entries on a square both run, which is hard to follow. A doorway shows only its `ask:`, and a sign only its first `say:`.
 11. **Your own work only:** use only the Rabblings art and text you wrote. Never copy maps, text or names from other games.
 
 ## Template: a complete two-map game
@@ -83,7 +83,7 @@ grid:
     - 1
     - 2
   steps:
-    - say: "A trapdoor leads down to the cellar, to the east."
+    - say: "A trapdoor in the far south-east corner leads down to the cellar."
 - at:
     - 3
     - 0
@@ -135,6 +135,22 @@ grid:
 ```yaml
 - at:
     - 0
+    - 0
+  steps:
+    - ask: "Climb back up to the yard?"
+    - if: "no"
+      then: "stop"
+    - move:
+        map: "yard"
+        x: 3
+        y: 0
+- at:
+    - 3
+    - 0
+  steps:
+    - say: "You found the cellar crystal."
+- at:
+    - 0
     - 1
   kind: "lever"
   steps:
@@ -156,7 +172,7 @@ grid:
         - 1
 ```
 
-In the cellar, the lever at 0,1 opens the gate on the west side of square 2,0, where the crystal is shut in. The plate at 1,1 wakes two gnawlings at 3,1.
+In the cellar, the ladder at 0,0 leads back up (step off it and back on to use it). The lever at 0,1 opens the gate on the west side of square 2,0, where the crystal is shut in, and a sign at 3,0 marks the find. The plate at 1,1 wakes two gnawlings at 3,1. For keys and teleports, see the Old Kiln in `docs/MODDING.md`.
 
 ## Checklist before you hand the files over
 
