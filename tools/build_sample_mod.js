@@ -28,7 +28,7 @@ town.things.push({type:'sign',x:11,y:10,text:'An empty house. Modders: put your 
 town.things.push({type:'object',x:12,y:6,art:'crystals'});
 const kiln=blank('old_kiln','The Old Kiln','dungeon',2);
 wall(kiln,0,3,12,3,'n');wall(kiln,3,4,3,12,'e');wall(kiln,3,12,14,12,'n');wall(kiln,7,4,7,10,'e');wall(kiln,11,6,11,12,'w');
-wall(kiln,7,7,7,7,'e',3);wall(kiln,11,9,11,9,'w',2);   // the gate into the middle room needs the key
+wall(kiln,7,11,7,12,'e');wall(kiln,7,7,7,7,'e',3);wall(kiln,11,9,11,9,'w',2);   // the gate into the middle room needs the key
 wall(kiln,13,3,13,3,'n');wall(kiln,15,3,15,3,'n');wall(kiln,14,3,14,3,'n',3);   // the way north is shut by a gate the lever opens
 fill(kiln,8,4,10,6,'L');fill(kiln,13,0,15,2,'#');
 kiln.things.push({type:'sign',x:1,y:2,text:'The air is hot. Something gnaws in the dark.'});

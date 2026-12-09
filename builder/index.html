@@ -116,7 +116,7 @@ function draw(){if(!M)return;layout();g.fillStyle='#000';g.fillRect(0,0,cv.width
 const TOOLS=[['wall','Wall'],['door','Door'],['gate','Gate'],['erase','Erase'],['floor','Floor'],['monster','Monster'],['object','Object'],['sign','Sign'],['doorway','Doorway'],['teleport','Teleport'],['key','Key'],['lever','Lever'],['plate','Plate'],['spawner','Spawner'],['start','Start'],['look','Look']];
 let pickFor=null;   /* a lever, plate or teleport waiting for you to tap the square it works on */
 let floorPick='.',monPick='',objPick='crystals';
-function buildTools(){$('tools').innerHTML='';for(const [k,l] of TOOLS){const b=document.createElement('button');b.textContent=l;b.className=tool===k?'on':'';b.onclick=()=>{tool=k;pickFor=null;buildTools();};$('tools').appendChild(b);}
+function buildTools(){if(pickFor&&!(M&&M.things.includes(pickFor)))pickFor=null;$('tools').innerHTML='';for(const [k,l] of TOOLS){const b=document.createElement('button');b.textContent=l;b.className=tool===k?'on':'';b.onclick=()=>{tool=k;pickFor=null;buildTools();};$('tools').appendChild(b);}
  const o=$('toolopt');o.innerHTML='';
  const help={wall:'Tap near the edge of a square to add or remove a wall.',door:'Tap near an edge to add or remove a door.',erase:'Tap a square to clear what is on it, or near an edge to remove its wall or door.',
   floor:'Tap or drag to paint the floor.',monster:'Tap a square to place the monster.',object:'Tap a square to place the object.',sign:'Tap a square to put a sign there; write its words under Square.',
@@ -142,6 +142,7 @@ cv.addEventListener('pointermove',ev=>{if(dragging&&tool==='floor')apply(ev,fals
 const endStroke=()=>{dragging=false;stroke=false;strokeSnap=null;};addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);cv.addEventListener('lostpointercapture',endStroke);
 function apply(ev,first){inApply=true;try{applyGrid(ev,first);}finally{inApply=false;}}
 function applyGrid(ev,first){const h=hit(ev);if(!h.inside&&!h.edge)return;
+ if(pickFor&&!M.things.includes(pickFor)){pickFor=null;buildTools();}
  if(pickFor){if(!first||!h.inside)return;const t=pickFor;pickFor=null;if(M.things.includes(t)){if(t.type==='teleport'){t.tx=h.x;t.ty=h.y;}else t.target={x:h.x,y:h.y};}sel={x:t.x,y:t.y};buildTools();changed();return;}
  if(tool==='wall'||tool==='door'||tool==='gate'){if(first)setEdge(h.edge,tool==='wall'?1:tool==='door'?2:3);}
  else if(tool==='erase'){if(h.edge)setEdgeZero(h.edge);else if(h.inside)M.things=M.things.filter(t=>t.x!==h.x||t.y!==h.y);}
@@ -163,8 +164,8 @@ let undoStack=[],redoStack=[],lastSnap=null,stroke=false,strokeSnap=null;
 function snap(){return JSON.stringify(P);}
 let inApply=false;   /* only grid edits during a drag join one step; anything else ends the drag's step */
 function commit(){if(!inApply){stroke=false;strokeSnap=null;}const now=snap();if(lastSnap!==null&&now!==lastSnap){if(!stroke||strokeSnap===null){undoStack.push(lastSnap);if(undoStack.length>60)undoStack.shift();redoStack=[];}if(stroke)strokeSnap=lastSnap;}lastSnap=now;save();draw();}
-function changed(){commit();inspector();}
-function restore(t){const id=M&&M.id;P=JSON.parse(t);M=P.maps.find(m=>m.id===id)||P.maps[0];sel=null;lastSnap=t;save();refresh();}
+function changed(){commit();inspector();if(pickFor&&!M.things.includes(pickFor)){pickFor=null;buildTools();}}
+function restore(t){pickFor=null;const id=M&&M.id;P=JSON.parse(t);M=P.maps.find(m=>m.id===id)||P.maps[0];sel=null;lastSnap=t;save();refresh();}
 function undo(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());}
 function redo(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());}
 addEventListener('keydown',e=>{if($('play').style.display==='block'||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
@@ -193,7 +194,7 @@ function inspector(){const box=$('insp');if(!sel){box.innerHTML='Tap a square wi
   if(t.type==='key'){const q=document.createElement('input');q.value=t.name||'';q.placeholder='Name, e.g. Iron key';q.oninput=()=>{t.name=q.value;save();};q.onchange=commit;d.appendChild(q);}
   if(t.type==='lever'||t.type==='plate'){t.target=t.target||{x:t.x,y:t.y};xy('Works on square x, y: its gates, spawner or teleport.',t.target.x,t.target.y,(x,y)=>{t.target={x,y};});}
   if(t.type==='teleport')xy('Sends the party to square x, y on this map.',t.tx,t.ty,(x,y)=>{t.tx=x;t.ty=y;});
-  if(t.type==='spawner'){const s=document.createElement('select');for(const k of CREATURES())s.add(new Option(k,k));s.value=t.who;s.onchange=()=>{t.who=s.value;changed();};d.appendChild(s);
+  if(t.type==='spawner'){const s=document.createElement('select');for(const k of FOES())s.add(new Option(k,k));s.value=t.who;s.onchange=()=>{t.who=s.value;changed();};d.appendChild(s);
    const n=document.createElement('input');n.type='number';n.min=1;n.max=6;n.value=t.count||1;n.title='How many';n.oninput=()=>{t.count=Math.max(1,Math.min(6,Math.floor(+n.value||1)));save();};n.onchange=commit;d.appendChild(n);
    const p=document.createElement('div');p.className='small';p.textContent='How many appear (1 to 6).';d.appendChild(p);}
   const del=document.createElement('button');del.textContent='Remove';del.style.marginTop='6px';del.onclick=()=>{M.things.splice(M.things.indexOf(t),1);changed();};d.appendChild(del);box.appendChild(d);});}
@@ -240,7 +241,7 @@ function exportFiles(){const files={};const slug=m=>m.id;
    :{at:[t.x,t.y],steps:[{ask:t.ask||'Go through?'},{if:'no',then:'stop'},{move:{map:t.to,x:t.tx,y:t.ty}}]});
   files['maps/'+slug(m)+'.yaml']='# '+String(m.name).replace(/\s+/g,' ')+yamlObj({id:m.id,name:m.name,style:m.style,wall_art:m.wall,size:[m.w,m.h],links:m.links,
    monsters:m.things.filter(t=>t.type==='monster').map(t=>({type:t.who,x:t.x,y:t.y})),objects:m.things.filter(t=>t.type==='object').map(t=>({art:t.art,x:t.x,y:t.y})),
-   keys:m.things.filter(t=>t.type==='key').map(t=>({name:t.name||'Key',x:t.x,y:t.y})),spawners:m.things.filter(t=>t.type==='spawner').map(t=>({type:t.who,count:t.count||1,x:t.x,y:t.y})),
+   keys:m.things.filter(t=>t.type==='key').map(t=>({name:t.name||'Key',x:t.x,y:t.y})),spawners:m.things.filter(t=>t.type==='spawner').map(t=>({type:t.who||'gnawling',count:t.count||1,x:t.x,y:t.y})),
    teleports:m.things.filter(t=>t.type==='teleport').map(t=>({x:t.x,y:t.y,to:[t.tx,t.ty]})),grid:gridText(m)},'',false)+'\n';
   files['events/'+slug(m)+'.yaml']='# story steps for '+m.name+yaml(events,'')+'\n';}
  return files;}
@@ -331,7 +332,8 @@ function makePlayer(){
  const blocked=(x,y)=>x<0||y<0||x>=map.w||y>=map.h||map.floor[y*map.w+x]==='#';
  const edgeKey=(ax,ay,bx,by)=>bx===ax+1?'v'+(ay*(map.w+1)+ax+1):bx===ax-1?'v'+(ay*(map.w+1)+ax):by===ay+1?'h'+((ay+1)*map.w+ax):'h'+(ay*map.w+ax);
  async function atGate(ax,ay,bx,by){if(busy)return;const now=performance.now();if(now-gateMsgT<1500)return;gateMsgT=now;
-  if(st.keys>0){const go=await ask('The gate is locked. Use a key?',true);if(!running)return;if(go){st.keys--;st.open.add(map.id+':'+edgeKey(ax,ay,bx,by));build(map);}gateMsgT=performance.now();}
+  const edgeOfMap=bx<0||by<0||bx>=map.w||by>=map.h;
+  if(st.keys>0&&!edgeOfMap){const go=await ask('The gate is locked. Use a key?',true);if(!running)return;if(go){st.keys--;st.open.add(map.id+':'+edgeKey(ax,ay,bx,by));build(map);}gateMsgT=performance.now();}
   else{await ask('The gate is shut. A lever, a plate or a key might open it.',false);gateMsgT=performance.now();}}
  /* a lever or plate works on a square: its gates open or shut, its spawner wakes, its teleport turns on or off */
  function work(x,y){const said=[];
