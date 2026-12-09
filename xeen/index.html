@@ -17,8 +17,9 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #info{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(13,11,20,.75);padding:4px 8px;border-radius:6px;font:12px ui-monospace,monospace;white-space:pre}
 #touch{position:absolute;left:12px;bottom:60px;z-index:2;display:none;gap:6px}
 #touch button{width:52px;height:56px;border-radius:10px;background:rgba(36,31,51,.8);color:#eee;border:1px solid #4a4166;font-size:22px}
-@media (max-width:640px){#bar{gap:4px;padding:4px 6px}#bar select,#bar button,#bar label.btn{padding:4px 6px;font-size:13px}#area{max-width:46vw}#art{display:none}#status{display:none}#info{font-size:10px}}
+@media (max-width:640px){#bar{gap:4px;padding:4px 6px}#bar select,#bar button,#bar label.btn{padding:4px 6px;font-size:13px}#area{max-width:46vw}#status{display:none}#info{font-size:10px}}
 #msg.open~#touch{visibility:hidden}
+@media (pointer:coarse) and (max-width:640px){#art{display:none}}
 @media (pointer:coarse){#touch{display:grid;grid-template-columns:repeat(4,48px);left:8px;bottom:36px}#touch button{width:48px;height:48px}#mini{width:130px;height:130px;bottom:96px}}
 #touch #run{font-size:14px}#touch #run.on{background:#5a46a8}
 .howplay{background:#241f33;border:1px solid #4a4166;border-radius:10px;padding:10px 12px;margin:10px 0}
@@ -828,12 +829,12 @@ const OPTS=[
  {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'}];
 const SETKEY='xeenlab-settings';
 let artPending=false;
-let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,'r']));
+let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,o.k==='art'||o.k==='light'?'c':'r']));   /* until someone chooses, it plays as it always has */
 for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r')SET[o.k]='r';
 const level=()=>{let n=0;for(const o of OPTS){if(SET[o.k]==='r')n++;else break;}return OPTS.every((o,i)=>(i<n)===(SET[o.k]==='r'))?n:null;};
 function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
 function applySet(o){/* put one option into effect now */
- if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode!==want){if(game.busy){artPending=true;}else{artPending=false;artMode=want;$('art').value=want;if(area)rebuildKeep();}}}
+ if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode===want)artPending=false;else{if(game.busy){artPending=true;}else{artPending=false;artMode=want;$('art').value=want;if(area)rebuildKeep();}}}
  if(!o||o==='look'){if(SET.look==='c')player.pitch=0;}
  if(!o||o==='move'){if(SET.move==='c'&&world&&!player.fly)snapToSquare();}
  if(!o||o==='map'){}
@@ -882,7 +883,7 @@ function applyLight(t){if(!scene.fog)return;if(!fogBase||fogBase.fog!==scene.fog
  const dark=area&&!area.outdoors&&fogBase.color.r+fogBase.color.g+fogBase.color.b<.05;
  if(SET.light==='r'&&dark){const fl=Math.sin(t*.0071)*.18+Math.sin(t*.0173)*.1;scene.fog.near=S*1.2;scene.fog.far=S*(7.5+fl);scene.fog.color.setRGB(.035,.02,.008);}
  else{scene.fog.near=fogBase.near;scene.fog.far=fogBase.far;scene.fog.color.copy(fogBase.color);}}
-/* explored squares for the classic map, per map, kept with this browser's settings */
+/* explored squares for the classic map, per map */
 const seen=new Map();   /* in memory only: forgotten when the page is reloaded */
 function seenKey(){return (side?side.key:'')+':'+$('area').value;}
 function seenEntry(){const k=seenKey();if(!seen.has(k)){const cv=document.createElement('canvas');cv.width=area.w;cv.height=area.h;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);seen.set(k,{set:new Set(),cv,g});}return seen.get(k);}
