@@ -131,6 +131,11 @@ function floorAt(x,y,top0){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0
  for(const k of cubes){const t=k.zNow+k.h;if(t>f&&t<=reach&&cubeAt(x,y,k))f=t;}return f;}
 /* the body: the centre and four points round it, from the knees to the top of the head */
 const BODY=[[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]];
+function overlap(k,x,y){if(!(k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP))return 0;const ox=Math.min(x+RAD,k.x+k.sx)-Math.max(x-RAD,k.x),oy=Math.min(y+RAD,k.y+k.sy)-Math.max(y-RAD,k.y);return ox>0&&oy>0?ox*oy:0;}
+/* blocks: never walk into one; if you already overlap one (it moved onto you), you may only move away from the middle of its pieces */
+function blockOk(nx,ny){let now=0,next=0;const ids=new Set();for(const k of cubes){const a=overlap(k,nx,ny);if(a){next+=a;ids.add(k.id);}const o=overlap(k,P.x,P.y);if(o){now+=o;ids.add(k.id);}}
+ if(next===0)return true;if(now===0)return false;if(next<now-1e-6)return true;
+ let cx=0,cy=0,n=0;for(const k of cubes)if(ids.has(k.id)){cx+=k.x+k.sx/2;cy+=k.y+k.sy/2;n++;}cx/=n;cy/=n;return Math.hypot(nx-cx,ny-cy)>Math.hypot(P.x-cx,P.y-cy)+1e-6;}
 function inBlock(k,x,y){return k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&BODY.some(([ox,oy])=>cubeAt(x+ox,y+oy,k));}
 function wallBetween(x0,y0,x1,y1){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
@@ -138,7 +143,7 @@ function wallBetween(x0,y0,x1,y1){/* a wall on the edge crossed blocks if it rea
 function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
   const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
-   for(const k of cubes)if(cubeAt(nx+ox,ny+oy,k)&&k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&!inBlock(k,P.x,P.y))return false;return true;});
+   return true;})&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
 const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -188,13 +193,14 @@ function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
 function slug(n){const b=dat.get('slug'+n);let s='';if(b)for(const c of b)s+=String.fromCharCode(c);return s.trim();}
 function labelOf(n){for(const t of trig){const i=t.events.findIndex(e=>e.type===80&&e.a[0]===n);if(i>=0)return {t,i};}return null;}
 async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=gen;let pc=from,pending=null,answer=null;
- const jump=n=>{const k=ev.findIndex(e=>e.type===13&&e.a[0]===n);return k;};
+ const jump=n=>{const k=ev.findIndex(e=>e.type===13&&e.a[0]===n);if(k>=0){bud.j=bud.j||{};const key=t.name+'#'+n;if((bud.j[key]=(bud.j[key]||0)+1)>40){if(!bud.stop)log('  script stopped: it keeps jumping back to mark '+n);bud.stop=true;return -1;}}return k;};
  const ask=async()=>{answer=await say(pending);pending=null;log('  answer '+answer);const k=jump(answer);return k;};
- while(pc<ev.length){if(gen!==g)return;if(++bud.n>3000){log('  script stopped: it ran too long');return;}if(bud.n%40===0)await new Promise(r=>setTimeout(r,0));const e=ev[pc],a=e.a;pc++;
+ while(pc<ev.length){if(gen!==g)return;if(++bud.n>800||bud.stop){if(!bud.stop)log('  script stopped: it ran too long');bud.stop=true;return;}if(bud.n%40===0){await new Promise(r=>setTimeout(r,0));if(gen!==g)return;}const e=ev[pc],a=e.a;pc++;
   switch(e.type){
    case 33:{const txt=texts.get(a[0]);if(!txt){log('  text #'+a[0]+' missing');break;}if(/~\(/.test(txt)){pending=txt;log('  question #'+a[0]);}else{await say(txt);log('  says #'+a[0]);}break;}
    case 34:{const ax=a[3]>2?2:a[3],v=a[1]<32768?a[1]:a[1]-65536;let n=0;   /* 34 id value speed axis: axis 0 slides along x, 1 along y, 2 moves up or down */
-    for(const k of cubes)if(k.id===a[0]){if(ax===0)k.xTo=v/64;else if(ax===1)k.yTo=v/64;else k.zTo=v;k.speed=Math.min(600,Math.max(40,(a[2]||1)*10));n++;}
+    const first=cubes.find(k=>k.id===a[0]),d=first?(ax===0?v/64-first.x0:ax===1?v/64-first.y0:v-first.z):0;
+    for(const k of cubes)if(k.id===a[0]){if(ax===0)k.xTo=k.x0+d;else if(ax===1)k.yTo=k.y0+d;else k.zTo=k.z+d;k.speed=Math.min(600,Math.max(40,(a[2]||1)*10));n++;}
     log('  block '+a[0]+' moves '+['along x','along y','up/down'][ax>2?2:ax]+' to '+v+(n?'':' (no such block)'));break;}
    case 19:case 20:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.locked&&e.type===19){log('  door '+cell(a[0])+' is locked');break;}d.s=e.type===19?3:0;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}
    case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
@@ -220,14 +226,14 @@ async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.som
  if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
  if(!t.conds.length&&how!=='use')return false;
  log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
-async function runAt(x,y,how){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
+async function runAt(x,y,how,blocksOnly){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)&&(!blocksOnly||t.conds.some(c=>c.type===37&&c.a[0]))),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
 function useHere(){/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
  usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
  let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
  if(usedCube!==null)log('  you use block '+usedCube);
  const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen,sqs=[[sx,sy]];if(fx!==sx||fy!==sy)sqs.push([fx,fy]);if(hit&&!sqs.some(q=>q[0]===hit[0]&&q[1]===hit[1]))sqs.push(hit);
- (async()=>{for(const [x,y] of sqs){if(gen!==g)return;await runAt(x,y,'use');}})();}
+ (async()=>{for(let i=0;i<sqs.length;i++){if(gen!==g)return;await runAt(sqs[i][0],sqs[i][1],'use',i===2);}})();}
 /* ---------- loop ---------- */
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}
  if(!busy){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
