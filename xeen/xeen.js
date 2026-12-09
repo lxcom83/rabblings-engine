@@ -24,6 +24,7 @@ function readCC(bytes,label){
  const xor=/\.CUR$/i.test(name)?0:0x35;
  return {label:name,count:n,entries,xor,
   has(nm){return entries.has(nameId(nm));},
+  getId(id){const e=entries.get(id);if(!e)return null;const out=u8.slice(e.pos,e.pos+e.size);if(xor)for(let i=0;i<out.length;i++)out[i]^=xor;return out;},
   get(nm){const e=entries.get(nameId(nm));if(!e)return null;const out=u8.slice(e.pos,e.pos+e.size);if(xor)for(let i=0;i<out.length;i++)out[i]^=xor;return out;}};}
 
 // ---------- palette: 256 colours, 0-63 per channel ----------
@@ -134,7 +135,9 @@ function readParty(chr,pty){if(!chr||!pty)return null;
  for(let i=0;i<pty[0]&&i<8;i++){const k=pty[1+i],o=k*354;if(o+354>chr.length)continue;
   let name='';for(let j=0;j<16&&chr[o+j];j++)name+=String.fromCharCode(chr[o+j]);if(!name)continue;
   members.push({slot:k,name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
-   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:u16(chr,o+342),sp:u16(chr,o+344)});}
+   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:u16(chr,o+342),sp:u16(chr,o+344),
+   /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried) */
+   gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3]});}return g;}).flat()});}
  return {members,dir:pty[10]&3,x:s8(pty[11]),y:s8(pty[12]),map:pty[13],gold:u32(pty,638),gems:u32(pty,642)};}
 
 // ---------- a side of the world: all its maps, joined into areas ----------

@@ -455,8 +455,8 @@ function showParty(){if(!side||game.busy||$('party').style.display==='block')ret
  if(document.exitPointerLock)document.exitPointerLock();
  el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
  el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map(m=>`<div class="m"><h4>${esc(m.name)}</h4>
-  <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · HP ${m.hp}/${m.maxHp} · SP ${m.sp}/${m.maxSp} · ${m.exp||0} exp</div>
-  <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table>${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
+  <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · HP ${m.hp}/${m.maxHp} · SP ${m.sp}/${m.maxSp} · AC ${armourClass(m)} · ${m.exp||0} exp</div>
+  <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table>${(m.gear||[]).length?`<div class="sub" style="margin-top:6px">Wearing: ${esc(m.gear.filter(g=>g.worn).map(gearName).join(', ')||'nothing')}${m.gear.some(g=>!g.worn)?'. Carrying: '+esc(m.gear.filter(g=>!g.worn).map(gearName).join(', ')):''}</div>`:''}${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
  const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
  const pk=(P.pack||[]).map(i=>i.name);
  el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(pk.length?'In the pack: '+pk.join(', ')+'. ':'')+(Object.keys(itemNames).length?'':'Add the game\'s XEEN.DAT to see item names. ')+'This is the party the game starts with. Spells, levelling and saving come in later stages.';
@@ -567,6 +567,16 @@ async function rest(){if(!side||game.busy||$('party').style.display==='block')re
  const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
  try{const r=await choose('Rest',food?'Rest for 8 hours? This uses '+up+' food (you have '+P.food+').':'You have no food: resting brings back spell points but not hit points.',['Rest','Leave']);if(r!==0)return;
   for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0)m.hp=m.maxHp;}if(food)P.food-=up;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}saveGame();}
+/* belongings: names from XEEN.DAT, materials from the game's list (entry 0x3348 in DARK.CC / SWRD.CC); damage and armour numbers are our own */
+function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let L=null;for(const a of (side?side.art:[])){const b=a.getId&&a.getId(0x3348);if(b){L=[];let t='';for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}break;}}
+ if(side)side.matNames=L;return L;}
+function gearName(g){const I=itemList(),M=matNames();const base=I&&I[g.cat]?I[g.cat][g.id-1]:null;if(!base)return g.cat==='weapons'?'a weapon':'an item';
+ const mat=M&&g.mat&&M[g.mat]?M[g.mat]:'';return cap(mat+base)+(g.bonus?' +'+g.bonus:'');}
+const WEAPON_DIE=[8,6,10,8,7,8,6,6,10,6,8,4,8,10,6,12,9,12,12,14,12,14,12,6,10,12,14,16,16,6,8,10,4,30,20,10,12,14,10,16];
+const ARMOUR_AC=[2,4,5,6,7,8,10,4,2,1,1,1,1];
+function weaponDie(m){const w=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===1);return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
+function armourClass(m){let ac=0;for(const g of (m.gear||[]))if(g.cat==='armour'&&g.worn)ac+=(ARMOUR_AC[g.id-1]||1)+(g.bonus||0);
+ return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-12)/2));}
 function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block')return;if(t-monTick<800)return;monTick=t;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  for(const sp of world.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const dx=px-u.gx,dy=py-u.gy,d=Math.max(Math.abs(dx),Math.abs(dy));
@@ -599,7 +609,7 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
     const live=foes.filter(x=>x.hp>0);let f=live[0];
     if(live.length>1){const tr=await choose(m.name+': attack which?',fightText(foes,P),[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Block instead']);if(gen!==game.gen)return;if(tr>=live.length){blocking.add(m);continue;}f=live[tr];}
     const acc=(m.stats[5]||{value:12}).value,mig=(m.stats[0]||{value:12}).value;
-    if(Math.random()*100<Math.max(10,65+(acc-10)*2-f.st.ac)){const dmg=roll(Math.floor(mig/3)+m.level*2);hurtFoe(f,dmg,m.name+' hits',P);}
+    if(Math.random()*100<Math.max(10,65+(acc-10)*2-f.st.ac)){const dmg=Math.max(1,roll(weaponDie(m))+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));hurtFoe(f,dmg,m.name+' hits',P);}
     else toast(m.name+' misses.');
     await new Promise(r=>setTimeout(r,250));if(gen!==game.gen)return;}
    if(fled){toast('The party runs away!');const u=foes[0].sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);
@@ -608,7 +618,7 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
     await choose('Victory!','The party wins: +'+exp+' experience'+(gold?', +'+gold+' gold':'')+'.',['Carry on']);break;}
    /* the monsters' turn */
    for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const alive=P.party.members.filter(m=>m.hp>0);if(!alive.length)break;
-    const m=alive[Math.floor(Math.random()*alive.length)];playAttack(f.sp);if(Math.random()*100>(blocking.has(m)?35:60)){await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;continue;}
+    const m=alive[Math.floor(Math.random()*alive.length)];playAttack(f.sp);if(Math.random()*100>Math.max(10,(blocking.has(m)?35:60)+f.st.ac/2-armourClass(m)*2)){await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;continue;}
     let dmg=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)dmg+=roll(f.st.damage||2);if(blocking.has(m))dmg=Math.ceil(dmg/2);
     m.hp=Math.max(0,m.hp-dmg);toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;}}
    if(!P.party.members.some(m=>m.hp>0)){

@@ -108,3 +108,7 @@ Name (16 bytes), experience (4 bytes at 16), hit points (2 at 20), armour 22, sp
 ## Special places outdoors (command 17, numbers 6 and up)
 
 Matching the pictures that stand on those squares: on Clouds 12 = pyramids (picture 105), 10 = cave mouths (100), 9 = teal stone blocks (107), 8 = picture 113, 11 = picture 114; on Darkside 13 = pyramids (picture 48), 8 = picture 47, 9 = picture 21. The viewer uses the pyramids to join World of Xeen: the n-th pyramid on one side leads to the n-th on the other (our own pairing; the real destinations aren't decoded yet).
+
+## Belongings (maze.chr)
+
+Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 166, armour 202, jewellery 238, other things 274. A slot is: material, item number (counting from 1 in that category's XEEN.DAT name list; 0 = empty), bonus, worn (0 = carried; otherwise where it is worn). Material names are entry 0x3348 in DARK.CC and SWRD.CC (0 none, 1-36 elemental words like "flaming", 37-58 materials such as wooden, leather (38), silver (42), 59 on attribute words). Checked against the real game: Arturius carries a Sabre and wears Ring mail, Shield, Gauntlets, Leather boots and a Leather belt; his armour class there is 13, which our own armour numbers also give.
