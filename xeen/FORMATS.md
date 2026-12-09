@@ -96,3 +96,7 @@ The game program's data file XEEN.DAT (in the WORLD folder for World of Xeen, in
 
 - Command 16 brings one of the map's own monsters (its number in the .mob monster list) to x, y: bytes are monster, x, y, then one more. Monsters parked at -128,-128 in the .mob wait for such a command.
 - `NNN.mon` has 8 standing frames that loop; `NNN.att` has the attack frames.
+
+## Monster list fields (xeen.mon, dark.mon: 60 bytes each)
+
+Name (16 bytes), experience (4 bytes at 16), hit points (2 at 20), armour 22, speed 23, attacks per round 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47. Checked: Slime 50 exp / 2 HP, Giant Bat 60 / 10, Snake Man 5000 / 50, Cloud Golem 175 HP, Robber Boss carries 400 gold. The fight rules in the viewer are our own simple ones that use these numbers.

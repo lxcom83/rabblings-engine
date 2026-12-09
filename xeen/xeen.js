@@ -105,9 +105,12 @@ function readMob(b){
    out[key].push({x:s8(b[p]),y:s8(b[p+1]),i:b[p+2],dir:b[p+3]});p+=4;}}
  return out;}
 
-// monster list (xeen.mon / dark.mon): 60 bytes each, name first, picture number at byte 47
+// monster list (xeen.mon / dark.mon): 60 bytes each: name (16), experience (4 bytes at 16), hit points (2 at 20), armour 22, speed 23,
+// attacks 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47
 function readMonsters(b){const out=[];if(!b)return out;
- for(let o=0;o+60<=b.length;o+=60){let nm='';for(let i=0;i<16&&b[o+i];i++)nm+=String.fromCharCode(b[o+i]);out.push({name:nm,image:b[o+47]});}
+ for(let o=0;o+60<=b.length;o+=60){let nm='';for(let i=0;i<16&&b[o+i];i++)nm+=String.fromCharCode(b[o+i]);
+  out.push({name:nm,image:b[o+47],exp:(b[o+16]|b[o+17]<<8|b[o+18]<<16|b[o+19]<<24)>>>0,hp:b[o+20]|b[o+21]<<8,ac:b[o+22],speed:b[o+23],attacks:b[o+24],
+   strikes:b[o+26]|b[o+27]<<8,damage:b[o+28],gold:b[o+42]|b[o+43]<<8});}
  return out;}
 
 // ---------- map events (maze*.evt) and their text (aaze*.txt) ----------
