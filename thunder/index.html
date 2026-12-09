@@ -36,7 +36,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <div id="load"><div class="box">
  <h1>Thunderscape (test player)</h1>
  <p>Walk the maps of SSI's <i>World of Aden: Thunderscape</i> (1995) from your own copy. Your files stay on this device: nothing is uploaded or saved.</p>
- <div id="drop">Drop your Thunderscape folder here (the GOG copy's <b>game.gog</b> is enough),<br>or <label class="btn" style="display:inline-block;margin-top:8px">choose game.gog<input type="file" id="pick" style="display:none"></label></div>
+ <div id="drop">Drop your Thunderscape folder here (the GOG copy's <b>game.gog</b> is enough),<br>or <label class="btn" style="display:inline-block;margin-top:8px">choose game.gog (or the loose files)<input type="file" id="pick" multiple style="display:none"></label></div>
  <p class="small">This is an early test: maps, walls, floors, objects and the map scripts' messages and questions work. Fights, the party and most scripted effects are not in yet; the Trigger log shows what each script does.</p>
  <p class="small" id="loadmsg"></p>
 </div></div>
@@ -44,7 +44,8 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <script src="thunder.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
-let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false;
+let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,gen=0;
+/* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
 async function take(list){$('loadmsg').textContent='Reading your files...';
  try{const img=list.find(f=>/\.(gog|iso|bin|img)$/i.test(f.name)&&f.size>50e6);
@@ -52,6 +53,7 @@ async function take(list){$('loadmsg').textContent='Reading your files...';
   else{const by=new Map(list.map(f=>[f.name.toUpperCase(),f]));if(!by.has('THUNDER.DAT'))throw new Error('Could not find game.gog or THUNDER.DAT.');
    src=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};}
   const d=await src('THUNDER.DAT');if(!d)throw new Error('THUNDER.DAT is missing from the CD image.');dat=T.readDat(d);
+  for(const t of texCache.values())if(t)t.dispose();texCache.clear();vars={};
   pal=T.readPalette(dat.get('genpal'));glb=T.readGlobals(await src('THUNDER.GLB')||new Uint8Array(0));
   $('load').style.display='none';await loadMap(1,9.5,52.5,0);}
  catch(e){$('loadmsg').textContent='Could not read the files: '+e.message;}}
@@ -125,8 +127,8 @@ let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.ch
 renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 /* ---------- maps ---------- */
 async function loadMap(no,x,y,yaw,pickSpot){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
- const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');return;}
- M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();vars={};build();$('mapsel').value=no;
+ const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
+ M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;build();$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=floorAt(x,y)||0;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -137,11 +139,11 @@ function log(s){const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>2
 function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?'none':'block';}$('logbtn').onclick=toggleLog;
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3200);}
 /* a message, with answer buttons from the game's ~(n*Word) marks */
-function say(text){return new Promise(res=>{const ans=[];const clean=text.replace(/~\((\d*)\*(\d*):?([^)]*)\)/g,(m,a,b,w)=>{ans.push({n:+(a||b)||ans.length+1,w:w.trim()});return w.trim();}).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'').replace(/[#$%&'()*+,\-./0-9:;<=>?@A-Z\[\]^_`{|}~]$/,m=>/[.!?"']/.test(m)?m:'');
- busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();
+function say(text){return new Promise(res=>{const ans=[];const clean=text.replace(/~\((\d*)\*(\d*):?([^)]*)\)/g,(m,a,b,w)=>{ans.push({n:+(a||b)||ans.length+1,w:w.trim()});return w.trim();}).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'');
+ busy=true;$('mapsel').disabled=$('files').disabled=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();
  const m=$('msg');m.querySelector('.t').textContent=clean;const bb=m.querySelector('.b');bb.innerHTML='';const opts=ans.length?ans:[{n:0,w:'Carry on'}];
  const cols=opts.length===4?2:Math.min(3,opts.length);bb.style.gridTemplateColumns='repeat('+cols+',1fr)';
- opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o.w||('Answer '+o.n);if(opts.length%2===1&&opts.length>1&&i===opts.length-1&&cols===2)b.style.gridColumn='span 2';b.onclick=()=>{m.style.display='none';busy=false;removeEventListener('keydown',kh,true);res(o.n);};bb.appendChild(b);});
+ opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o.w||('Answer '+o.n);if(opts.length%2===1&&opts.length>1&&i===opts.length-1&&cols===2)b.style.gridColumn='span 2';b.onclick=()=>{m.style.display='none';busy=false;$('mapsel').disabled=$('files').disabled=false;removeEventListener('keydown',kh,true);res(o.n);};bb.appendChild(b);});
  const kh=e=>{const n=+e.key;const o=opts.find(o=>o.n===n)||(n>=1&&n<=opts.length?opts[n-1]:null);if(o){e.preventDefault();e.stopPropagation();bb.children[opts.indexOf(o)].click();}else if(!ans.length&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();e.stopPropagation();bb.children[0].click();}};
  addEventListener('keydown',kh,true);m.style.display='block';});}
 const cell=v=>[v&255,v>>8];   /* squares in scripts: y * 256 + x */
@@ -152,6 +154,8 @@ function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
   case 4:return how==='use';
   case 5:case 6:return how==='enter';
   case 28:return (vars[a[0]]||0)===a[1];
+  case 29:return (vars[a[0]]||0)<a[1];   /* flag below a value: the game sets it right after, so the scene runs once */
+  case 37:return how==='use';   /* using a wall, drawer or switch on this square */
   case 36:return P.z>=a[0]-4&&P.z<=a[1]+4;
   default:return null;}}
 /* how a script flows (worked out from the maps): 33 n shows map text n and 78 n has a character speak line n (the slug texts);
@@ -159,15 +163,16 @@ function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
    14 n jumps to mark n; 80 n names a shared script that 81 n runs. */
 function slug(n){const b=dat.get('slug'+n);let s='';if(b)for(const c of b)s+=String.fromCharCode(c);return s.trim();}
 function labelOf(n){for(const t of trig){const i=t.events.findIndex(e=>e.type===80&&e.a[0]===n);if(i>=0)return {t,i};}return null;}
-async function runEvents(t,from,depth){const ev=t.events;let pc=from,pending=null,answer=null,steps=0;
+async function runEvents(t,from,depth){const ev=t.events,g=gen;let pc=from,pending=null,answer=null,steps=0;
  const jump=n=>{const k=ev.findIndex(e=>e.type===13&&e.a[0]===n);return k;};
  const ask=async()=>{answer=await say(pending);pending=null;log('  answer '+answer);const k=jump(answer);return k;};
- while(pc<ev.length&&steps++<400){const e=ev[pc],a=e.a;pc++;
+ while(pc<ev.length&&steps++<400){if(gen!==g)return;const e=ev[pc],a=e.a;pc++;
   switch(e.type){
    case 33:{const txt=texts.get(a[0]);if(!txt){log('  text #'+a[0]+' missing');break;}if(/~\(/.test(txt)){pending=txt;log('  question #'+a[0]);}else{await say(txt);log('  says #'+a[0]);}break;}
-   case 34:{const txt=texts.get(a[0]);if(txt){await say(txt);log('  says #'+a[0]);}break;}
+   case 34:log('  (not done yet) moves block '+a[0]+' to height '+a[1]);break;   /* lifts, drawers and sliding blocks */
+   case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
    case 78:{const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
-   case 94:case 13:{if(pending){const k=await ask();if(k<0)return;pc=k+1;}break;}
+   case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768)return;const k=jump(a[0]);if(k<0)return;pc=k+1;break;}
    case 80:break;
    case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1);}else log('  shared script '+a[0]+' not found');break;}
@@ -181,14 +186,14 @@ async function runEvents(t,from,depth){const ev=t.events;let pc=from,pending=nul
    case 84:toast('A companion leaves the party.');log('  leaves the party: '+a[0]);break;
    case 29:case 86:case 68:break;   /* sounds and screen refreshes: not needed yet */
    default:log('  (not done yet) event '+e.type+' ['+a.filter((v,i)=>v||i<2).slice(0,6).join(',')+']');}}
- if(pending){const k=await ask();if(k>=0)await runEvents(t,k+1,depth+1);}}
+ if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1);}}
 async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
  if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
  if(!t.conds.length&&how!=='use')return false;
  log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
-async function runAt(x,y,how){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80));for(const t of here){if(busy)break;await runScript(t,how);}}
+async function runAt(x,y,how){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
 function useHere(){/* use the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
- const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);runAt(sx,sy,'use').then(()=>{if(fx!==sx||fy!==sy)runAt(fx,fy,'use');});}
+ const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen;runAt(sx,sy,'use').then(()=>{if(gen===g&&(fx!==sx||fy!==sy))runAt(fx,fy,'use');});}
 /* ---------- loop ---------- */
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}
  if(!busy){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
@@ -198,5 +203,5 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
   const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
  camera.position.set(P.x,Y(P.z+EYE),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},vars,loadMap,take,runAt,useHere,floorAt,get busy(){return busy;}};
+window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;}};
 </script></body></html>

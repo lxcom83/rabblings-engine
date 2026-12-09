@@ -13,3 +13,20 @@ node_modules/
 .claude/
 
 !ascension/demo/*.wad
+# Thunderscape and other CD images
+*.gog
+*.GOG
+*.iso
+*.ISO
+*.bin
+*.BIN
+*.cue
+*.ins
+THUNDER.DAT
+THUNDER.GLB
+*.GLB
+*.MAP
+*.SMK
+*.RAW
+__pycache__/
+*.pyc

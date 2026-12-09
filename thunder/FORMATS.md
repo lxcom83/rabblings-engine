@@ -36,6 +36,8 @@ What we know so far:
 | 80 n / 81 n | names a shared script / runs it |
 | 50 v x | set flag v to x |
 | 25 x y z map facing | move the party (map 0 = this map; facing 65535 = keep) |
+| 34 n h | move block n to height h (lifts, drawers) |
+| 1 n | wait a moment |
 | 52, 53, 62, 83, 84 | item, gold, experience, joins, leaves (guesses) |
 
 | Condition | Meaning |
@@ -44,6 +46,8 @@ What we know so far:
 | 4 | the player uses the square |
 | 5, 6 | the player steps on / stands on it |
 | 28 v x | flag v equals x |
+| 29 v x | flag v is below x |
+| 37 n | the player uses wall or switch n |
 | 36 lo hi | the party's height is between lo and hi |
 
 Anything else is shown in the player's Trigger log as "not done yet".

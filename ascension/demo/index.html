@@ -310,7 +310,7 @@ function step(dt){clock+=dt;
   if(firing&&P.cool<=0&&SPELLS[P.spell].melee){const sp=SPELLS[P.spell];P.cool=sp.cool;P.cast=.5;P.swing=0;
    let best=null,bd=1e9;for(const f of foes){if(f.dead)continue;const dx=f.x-P.x,dy=f.y-P.y,d=Math.hypot(dx,dy)-f.r;
     const off=Math.abs(((Math.atan2(dy,dx)-P.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);
-    if(d<sp.reach&&off<.7&&d<bd&&Math.abs(f.z-P.z)<f.k.h){best=f;bd=d;}}
+    if(d<sp.reach&&off<.7&&d<bd&&Math.abs(f.z-P.z)<f.k.h&&clearPath(P.x,P.y,P.z+EYE,f.x,f.y,f.z+f.k.h*.5)){best=f;bd=d;}}
    if(best){hurtFoe(best,sp.dmg);const a=Math.atan2(best.y-P.y,best.x-P.x);if(!best.k.boss)slide(best,Math.cos(a)*26,Math.sin(a)*26);flash('rgba(255,220,160,.12)');}}
   else if(firing&&P.cool<=0){const sp=SPELLS[P.spell];
    if(P.mp>=sp.cost){P.mp-=sp.cost;P.cool=sp.cool;P.cast=.5;
@@ -390,7 +390,7 @@ function end(won){running=false;firing=false;try{document.exitPointerLock();}cat
   :won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.<br><button id="again">Play again</button>`
   :`<h1>You fell in the Kilnworks</h1>Crystals found: ${P.crystals.size} of 5.<br><button id="again">Try again</button>`;
  $('again').onclick=()=>location.reload();}
-if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> spells, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
+if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
 $('loading').textContent='Ready.';$('go').disabled=false;
 $('go').onclick=()=>{$('over').style.display='none';running=true;try{cv.requestPointerLock();}catch(e){}};
 window.demo={fire:v=>{firing=v;},P,foes,items,shots,step,get running(){return running;},start(){$('go').onclick();},lv,info};
