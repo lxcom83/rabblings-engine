@@ -130,6 +130,7 @@ async function takeFiles(list){evCache.clear();const oldHash={};for(const k in C
  /* the same game files loaded again: keep the progress made so far */
  for(const k in sides)if(oldSides[k]&&oldSides[k].play&&oldHash[k]&&oldHash[k]===fileHash(files[CURS[k]]))sides[k].play=oldSides[k].play;
  if(sides.clouds&&sides.dark&&sides.clouds.play&&sides.dark.play!==sides.clouds.play&&oldSides.dark&&oldSides.dark.play===oldSides.clouds.play)sides.dark.play=sides.clouds.play;
+ {const seen=new Set();for(const k in sides){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}   /* carried-over progress: redo its map changes on the fresh maps */
  const keys=Object.keys(sides);showChecklist(notes);$('enter').disabled=!keys.length;$('status').textContent='';}
 const GAMES=[['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']];
 function showChecklist(notes){
@@ -336,7 +337,7 @@ function addThings(root){
    const w=t.image.width*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1),h=t.image.height*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1);
    const wx=(a.gx*16+x+0.5)*S,wz=-(a.gy*16+y+0.5)*S,key=file+'|'+wx+'|'+wz;if(seen.has(key))return;seen.add(key);sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.file=file;root.add(sp);things++;
    const n=dir===undefined?1:frameTotal(file);if(n>1){sp.userData.face={file,dir,n,k,base:sp.position.y-h/2,cur:'0'};(world.facing||(world.facing=[])).push(sp);}};
-  for(const o of mob.objects){const id=mob.objectSprites[o.i];if(id!==undefined)put(objFile(id),0,o.x,o.y,id>=100?1:0.6,o.dir&3);}
+  for(const o of mob.objects){if(o.x<=-100||o.y<=-100)continue;const id=mob.objectSprites[o.i];if(id!==undefined)put(objFile(id),0,o.x,o.y,id>=100?1:0.6,o.dir&3);}
   /* the .mob parks unused monsters in piles off the map (-128, 100,100, corners): only place monsters standing on this map, and skip piles of 8 or more */
   const pile=new Map();for(const m of mob.monsters){const q=m.x+','+m.y;pile.set(q,(pile.get(q)||0)+1);}
   mob.monsters.forEach((m,i)=>{if(m.x>=0&&m.y>=0&&m.x<16&&m.y<16&&pile.get(m.x+','+m.y)<8)placeMonster(a,i,m.x,m.y,root);});}
@@ -428,6 +429,7 @@ async function offerContinue(){const d=readSave();if(!d||!d.plays||!sides[d.side
  for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
   if(fresh)for(const m of pl.party.members)if(!m.gear){const f=fresh.members.find(x=>x.slot===m.slot);if(f)m.gear=f.gear;}}
  game.done=new Set(d.done||[]);
+ {const seen=new Set();for(const k of Object.keys(sides)){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}
  stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
 setInterval(()=>{if(document.visibilityState==='visible')saveGame();},20000);
@@ -651,6 +653,17 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
     await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen)return;
     P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();monTick=performance.now()+3000;break;}}
  }finally{game.busy=false;}}
+/* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
+const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
+function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(e.maze);if(!m)return;
+ if(e.kind==='obj'){const o=m.mob&&m.mob.objects[e.i];if(o){o.x=e.x;o.y=e.y;}return;}
+ /* a wall side: find the square (it may lie in a neighbouring map) and set that side, and the matching side of the square beyond */
+ const put=(mz,x,y,dir,val)=>{let mm=mz,lx=x,ly=y;for(let g=0;g<4&&(lx<0||ly<0||lx>15||ly>15);g++){const k=lx<0?'west':lx>15?'east':ly<0?'south':'north';const n=sd.mazes.get(mm[k]);if(!n)return;mm=n;lx=(lx+16)%16;ly=(ly+16)%16;}
+  if(lx<0||ly<0||lx>15||ly>15)return;const i=ly*16+lx,sh=DIR_SHIFT[dir];mm.wall[i]=(mm.wall[i]&~(15<<sh))|((val&15)<<sh);};
+ put(m,e.x,e.y,e.dir,e.val);const [dx,dy]=DIR_STEP[e.dir];put(m,e.x+dx,e.y+dy,(e.dir+2)&3,e.val);}
+function addEdit(e){const P=play();if(!P.edits)P.edits=[];P.edits.push(e);applyEdit(e);if(world)world.dirty=true;}
+function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw,pitch:player.pitch};buildWorld();Object.assign(player,st);
+ game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}
 function stopEvents(){game.gen++;if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 async function runScript(sq,start,depth=0){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
@@ -679,6 +692,9 @@ async function runScript(sq,start,depth=0){
    case 24:game.done.add(doneKey);break;     // this square's event is used up
    case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:p[0],y:p[1]},sub,depth+1);if(r==='moved')return r;}break;}
    case 16:{const x=p[1]>127?p[1]-256:p[1],y=p[2]>127?p[2]-256:p[2],P=play();if(!P.spawned)P.spawned=new Map();P.spawned.set(side.key+':'+sq.maze.id+':'+p[0],{id:sq.maze.id,i:p[0],x,y});placeMonster(sq.maze,p[0],x,y);break;}   /* a monster arrives */
+   case 19:{addEdit({side:side.key,maze:sq.maze.id,kind:'wall',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],dir:p[2]&3,val:p[3]});}break;   /* a wall changes: levers, secret doors */
+   case 11:{const x=p[1]===0x80?-128:(p[1]>127?p[1]-256:p[1]),y=p[2]===0x80?-128:(p[2]>127?p[2]-256:p[2]);addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x,y});break;}   /* an object moves or goes */
+   case 22:{const P=play(),dmg=(p[0]|p[1]<<8)||1;for(const m of (P.party?P.party.members:[]))if(m.hp>0)m.hp=Math.max(0,m.hp-dmg);toast('The party takes '+dmg+' damage!');break;}   /* a trap or a hurt */
    case 26:return;
   }
   pc=next;}}
@@ -697,7 +713,7 @@ async function checkEvents(){
  if(game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y))return;
  const lines=sq.lines.filter(l=>l.dir===f||l.dir===4);const first=lines.find(l=>l.line===0);if(!first)return;
  if(first.dir===4&&!arrived)return;   // events for any direction only run as you step on
- game.busy=true;try{await runScript(sq,lines.filter(l=>l.dir===first.dir||l.dir===4||l.dir===f).sort((a,b)=>a.line-b.line));}catch(e){console.error(e);}finally{game.busy=false;}}
+ game.busy=true;try{await runScript(sq,lines.filter(l=>l.dir===first.dir||l.dir===4||l.dir===f).sort((a,b)=>a.line-b.line));}catch(e){console.error(e);}finally{game.busy=false;if(world&&world.dirty){world.dirty=false;rebuildKeep();}}}
 
 // ---------- the player ----------
 const player={x:0,z:0,y:EYE,yaw:0,pitch:0,fly:false};

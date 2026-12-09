@@ -114,3 +114,9 @@ Matching the pictures that stand on those squares: on Clouds 12 = pyramids (pict
 Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 166, armour 202, jewellery 238, other things 274. A slot is: material, item number (counting from 1 in that category's XEEN.DAT name list; 0 = empty), bonus, worn (0 = carried; otherwise where it is worn). Material names are entry 0x3348 in DARK.CC and SWRD.CC (0 none, 1-36 elemental words like "flaming", 37-58 materials such as wooden, leather (38), silver (42), 59 on attribute words). Checked against the real game: Arturius carries a Sabre and wears Ring mail, Shield, Gauntlets, Leather boots and a Leather belt; his armour class there is 13; our own armour numbers are tuned to give the same.
 - Swords of Xeen's own shops by the signs and shopkeepers beside them: 14 Weapon Smith (Hans), 15 Shield Smith (Roland), 16 Exotica, 17 Magic Shop. Each opens only once its shopkeeper's quest flag is set by the town's script.
 - Real game check (World of Xeen): standing on the Clouds pyramid square near Vertigo (map 23) at the very start of a game showed no message, so the pyramids' real rules for crossing are still unknown.
+
+## Map-changing commands
+
+- 19: change a wall: x, y, side (0 N, 1 E, 2 S, 3 W), new wall number. Used by levers, skull puzzles and secret doors. We set that side and the matching side of the square beyond.
+- 11: move an object: object number in the .mob list, x, y; 0x80, 0x80 takes it away (a destroyed outpost, an opened crate).
+- 22: the party takes damage: amount (2 bytes), then one more byte (kind, not worked out).
