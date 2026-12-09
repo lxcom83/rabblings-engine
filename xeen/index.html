@@ -423,6 +423,9 @@ async function offerContinue(){const d=readSave();if(!d||!d.plays||!sides[d.side
  if(r!==0)return;
  for(const k of Object.keys(d.plays))if(sides[k])sides[k].play=d.plays[k];
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
+ /* saves made before belongings were read: fill them in from the game files */
+ for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
+  if(fresh)for(const m of pl.party.members)if(!m.gear){const f=fresh.members.find(x=>x.slot===m.slot);if(f)m.gear=f.gear;}}
  game.done=new Set(d.done||[]);
  stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
@@ -573,10 +576,10 @@ function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let 
 function gearName(g){const I=itemList(),M=matNames();const base=I&&I[g.cat]?I[g.cat][g.id-1]:null;if(!base)return g.cat==='weapons'?'a weapon':'an item';
  const mat=M&&g.mat&&M[g.mat]?M[g.mat]:'';return cap(mat+base)+(g.bonus?' +'+g.bonus:'');}
 const WEAPON_DIE=[8,6,10,8,7,8,6,6,10,6,8,4,8,10,6,12,9,12,12,14,12,14,12,6,10,12,14,16,16,6,8,10,4,30,20,10,12,14,10,16];
-const ARMOUR_AC=[2,4,5,6,7,8,10,4,2,1,1,1,1];
-function weaponDie(m){const w=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===1);return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
+const ARMOUR_AC=[1,3,4,5,6,7,9,3,2,1,1,1,2];   /* our own: tuned so Arturius comes out at his real-game AC of 13 */
+function weaponDie(m){const ws=(m.gear||[]).filter(g=>g.cat==='weapons'&&g.worn),w=ws.find(g=>g.worn!==4)||ws[0];return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
 function armourClass(m){let ac=0;for(const g of (m.gear||[]))if(g.cat==='armour'&&g.worn)ac+=(ARMOUR_AC[g.id-1]||1)+(g.bonus||0);
- return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-12)/2));}
+ return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-10)/2));}
 function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block')return;if(t-monTick<800)return;monTick=t;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  for(const sp of world.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const dx=px-u.gx,dy=py-u.gy,d=Math.max(Math.abs(dx),Math.abs(dy));
@@ -618,7 +621,7 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
     await choose('Victory!','The party wins: +'+exp+' experience'+(gold?', +'+gold+' gold':'')+'.',['Carry on']);break;}
    /* the monsters' turn */
    for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const alive=P.party.members.filter(m=>m.hp>0);if(!alive.length)break;
-    const m=alive[Math.floor(Math.random()*alive.length)];playAttack(f.sp);if(Math.random()*100>Math.max(10,(blocking.has(m)?35:60)+f.st.ac/2-armourClass(m)*2)){await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;continue;}
+    const m=alive[Math.floor(Math.random()*alive.length)];playAttack(f.sp);if(Math.random()*100>Math.min(90,Math.max(10,(blocking.has(m)?30:55)+Math.min(20,f.st.ac/4)-armourClass(m)*2))){await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;continue;}
     let dmg=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)dmg+=roll(f.st.damage||2);if(blocking.has(m))dmg=Math.ceil(dmg/2);
     m.hp=Math.max(0,m.hp-dmg);toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;}}
    if(!P.party.members.some(m=>m.hp>0)){
