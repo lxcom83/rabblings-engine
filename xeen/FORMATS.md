@@ -104,3 +104,7 @@ Name (16 bytes), experience (4 bytes at 16), hit points (2 at 20), armour 22, sp
 ## Spells (spells.xen)
 
 `spells.xen` (in DARK.CC and SWRD.CC) is the list of spell names in alphabetical order, separated by zero bytes. Which class may cast which spell, and the real costs, live in the game program and are not decoded yet; the viewer uses its own small table of costs and effects for a dozen spells, and only offers a spell if its name is in the player's list.
+
+## Special places outdoors (command 17, numbers 6 and up)
+
+Matching the pictures that stand on those squares: on Clouds 12 = pyramids (picture 105), 10 = cave mouths (100), 9 = teal stone blocks (107), 8 = picture 113, 11 = picture 114; on Darkside 13 = pyramids (picture 48), 8 = picture 47, 9 = picture 21. The viewer uses the pyramids to join World of Xeen: the n-th pyramid on one side leads to the n-th on the other (our own pairing; the real destinations aren't decoded yet).

@@ -405,7 +405,7 @@ const unpack=(k,v)=>v&&v.__set?new Set(v.__set):v&&v.__map?new Map(v.__map):v;
 let lastSave=0;
 function saveGame(){if(!side||!world||game.busy||!sides[side.key]||!side.play)return false;
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);if(!c)return false;
- const plays={};for(const k of Object.keys(sides))if(sides[k].play)plays[k]=sides[k].play;
+ const plays={};for(const k of Object.keys(sides))if(sides[k].play&&!(k==='dark'&&sides.clouds&&sides[k].play===sides.clouds.play))plays[k]=sides[k].play;
  const data={v:1,at:Date.now(),side:side.key,map:c.maze.id,lx:gx-(area.mazes.find(m=>m.maze===c.maze)||{gx:0}).gx*16,ly:gy-(area.mazes.find(m=>m.maze===c.maze)||{gy:0}).gy*16,yaw:player.yaw,plays,done:[...game.done]};
  try{localStorage.setItem(saveKey(),JSON.stringify(data,pack));lastSave=performance.now();return true;}catch(e){return false;}}
 function readSave(){try{const t=localStorage.getItem(saveKey());return t?JSON.parse(t,unpack):null;}catch(e){return null;}}
@@ -413,14 +413,18 @@ async function offerContinue(){const d=readSave();if(!d||!d.plays||!sides[d.side
  try{r=await choose('Welcome back','A saved game from '+new Date(d.at).toLocaleString()+' is kept in this browser. Carry on from there?',['Continue','New game']);}finally{game.busy=false;}
  if(r!==0)return;
  for(const k of Object.keys(d.plays))if(sides[k])sides[k].play=d.plays[k];
+ if(sides.clouds&&sides.dark&&d.plays.clouds&&!d.plays.dark)sides.dark.play=sides.clouds.play;
  game.done=new Set(d.done||[]);
  stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
 setInterval(()=>{if(document.visibilityState==='visible')saveGame();},20000);
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});addEventListener('pagehide',()=>saveGame());
-function play(){if(!side.play){const P=XEEN.readParty(side.cur.get('maze.chr'),side.cur.get('maze.pty'));
-  if(P)for(const m of P.members){m.maxHp=Math.max(1,m.hp);m.hp=m.maxHp;m.maxSp=m.sp;}
-  side.play={food:P?P.members.length*2:0,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}return side.play;}
+function makePlay(sd){const P=XEEN.readParty(sd.cur.get('maze.chr'),sd.cur.get('maze.pty'));
+ if(P)for(const m of P.members){m.maxHp=Math.max(1,m.hp);m.hp=m.maxHp;m.maxSp=m.sp;}
+ return {food:P?P.members.length*2:0,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}
+/* World of Xeen is one adventure: with both sides loaded, Clouds and Darkside share one party, purse and pack */
+function play(){if(!side.play){if(sides.clouds&&sides.dark&&(side.key==='clouds'||side.key==='dark')){const c=sides.clouds;if(!c.play)c.play=makePlay(c);sides.dark.play=c.play;}
+  else side.play=makePlay(side);}return side.play;}
 function has(k,v){const m=play().marks.get(k);return !!(m&&m.has(v));}
 function take(k,v){if(!k)return;const P=play();if(k===0x22)P.gold=Math.max(0,P.gold-v);else if(k===0x23)P.gems=Math.max(0,P.gems-v);else{const m=P.marks.get(k);if(m)m.delete(v);}}
 function give(k,v){if(!k)return '';const P=play();
@@ -468,11 +472,25 @@ function choose(title,text,opts){return new Promise(res=>{const m=$('msg');m.que
 /* town services: the number is the building (0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training, matching the game's town music list).
    Our own simple rules for now; items, spells and levels join in when those stages land. */
 const SERVICES=['Bank','Blacksmith','Guild','Tavern','Temple','Training Grounds'];
-async function townService(id){const P=play(),gen=game.gen;
+/* World of Xeen: the pyramids join the two sides. The Clouds pyramids are special place 12, the Darkside ones 13 (the same pyramid picture
+   stands on every one). Which pyramid leads to which is our own pairing for now: the n-th pyramid on one side leads to the n-th on the other. */
+function pyramidList(k,id){const sd=sides[k];if(!sd)return [];if(!sd.pyr)sd.pyr={};if(sd.pyr[id])return sd.pyr[id];const out=[];
+ for(const [mid,m] of sd.mazes){if(!m.outdoors)continue;const nm=XEEN.mazeName(mid),ev=XEEN.readEvents(sd.cur.get(nm+'.evt')||sd.cc.get(nm+'.evt'));
+  for(const l of ev)if(l.op===17&&l.p[0]===id)out.push({map:mid,x:l.x,y:l.y});}
+ out.sort((a,b)=>a.map-b.map||a.x-b.x||a.y-b.y);return sd.pyr[id]=out;}
+async function pyramidCrossing(id,sq){const from=side.key,to=from==='clouds'&&id===12?'dark':from==='dark'&&id===13?'clouds':null;
+ if(!to)return false;if(!sides[to]){await choose('Pyramid','A strange transporter hums inside the pyramid. Load the other half of World of Xeen to use it.',['Leave']);return true;}
+ const mine=pyramidList(from,id),theirs=pyramidList(to,to==='dark'?13:12);const n=mine.findIndex(q=>q.map===sq.maze.id&&q.x===sq.x&&q.y===sq.y);
+ if(n<0||!theirs.length)return false;const dest=theirs[n%theirs.length];
+ const r=await choose('Pyramid','A transporter glows inside the pyramid. Step in and cross to '+(to==='dark'?'the Darkside':'the Clouds side')+' of Xeen?',['Cross over','Leave']);if(r!==0)return true;
+ const yaw=player.yaw;stopEvents();pickSide(to);
+ const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===dest.map));if(i>=0){pickArea(i);teleport(dest.map,dest.x,dest.y);player.yaw=yaw;game.lastKey=game.lastSq+':'+facing();}
+ toast('You arrive on '+(to==='dark'?'the Darkside':'the Clouds side')+'.');return true;}
+async function townService(id,sq){const P=play(),gen=game.gen;
  if(P.bank===undefined){P.bank=0;P.bankGems=0;}
  const money=()=>'You have '+P.gold+' gold and '+P.gems+' gems.';
  const name=SERVICES[id];
- if(!name){await choose('A special place','Something unusual is here. Special places open in a later stage.',['Leave']);return;}
+ if(!name){if(await pyramidCrossing(id,sq))return;await choose('A special place','Something unusual is here. Special places open in a later stage.',['Leave']);return;}
  while(gen===game.gen){let r;
   if(id===0){r=await choose('Bank of Xeen',money()+'\nIn the bank: '+P.bank+' gold and '+P.bankGems+' gems.',['Deposit all gold','Withdraw all gold','Deposit all gems','Withdraw all gems','Leave']);
    if(r===0){P.bank+=P.gold;P.gold=0;}else if(r===1){P.gold+=P.bank;P.bank=0;}else if(r===2){P.bankGems+=P.gems;P.gems=0;}else if(r===3){P.gems+=P.bankGems;P.bankGems=0;}else return;}
@@ -611,7 +629,7 @@ async function runScript(sq,start,depth=0){
    case 20:{const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
      let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const t=give(k,v);if(t)got.push(t);}
     toast(got.length?got.join(', ').replace(/(, )You find: /g,'$1'):'You find treasure.');break;}
-   case 17:await townService(p[0]);break;
+   case 17:await townService(p[0],sq);break;
    case 18:return;
    case 24:game.done.add(doneKey);break;     // this square's event is used up
    case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:p[0],y:p[1]},sub,depth+1);if(r==='moved')return r;}break;}
