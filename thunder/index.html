@@ -44,7 +44,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <script src="thunder.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
-let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
+let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
 async function take(list){$('loadmsg').textContent='Reading your files...';
@@ -110,7 +110,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
  for(const c of cubes){const g=new THREE.Group();let h=c.h;
-  if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;
+  if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;c.x0=c.x;c.y0=c.y;c.xTo=c.x;c.yTo=c.y;
   const x0=c.x,x1=c.x+c.sx,y0=c.y,y1=c.y+c.sy,H=Y(h);
   const face=(tex,pts,uv,sh)=>{if(!tex)return;const geo=new THREE.BufferGeometry();const p=[],u=[];for(const i of [0,1,2,0,2,3]){p.push(...pts[i]);u.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
@@ -124,17 +124,21 @@ function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
 const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
-function floorAt(x,y){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=W||cy>=W)return null;const L=M.L,i=id(cx,cy),z=L.fZ[i];if(!z)return null;
+function floorAt(x,y,top0){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=W||cy>=W)return null;const L=M.L,i=id(cx,cy),z=L.fZ[i],reach=(top0===undefined?P.z:top0)+STEP;
+ if(!z){let f=null;for(const k of cubes){const t=k.zNow+k.h;if(t<=reach&&cubeAt(x,y,k)&&(f===null||t>f))f=t;}return f;}
  const fx=x-cx,fy=y-cy,a=z,b=cornerZ(L.fZ,cx+1,cy,z),c=cornerZ(L.fZ,cx+1,cy+1,z),d=cornerZ(L.fZ,cx,cy+1,z);
- let f=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;const top=M.L.tZ[i];if(top&&top<=P.z+STEP&&top>f)f=top;
- for(const k of cubes){const t=k.zNow+k.h;if(t>f&&t<=P.z+STEP&&cubeAt(x,y,k))f=t;}return f;}
+ let f=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;const top=M.L.tZ[i];if(top&&top<=reach&&top>f)f=top;
+ for(const k of cubes){const t=k.zNow+k.h;if(t>f&&t<=reach&&cubeAt(x,y,k))f=t;}return f;}
+/* the body: the centre and four points round it, from the knees to the top of the head */
+const BODY=[[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]];
+function inBlock(k,x,y){return k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&BODY.some(([ox,oy])=>cubeAt(x+ox,y+oy,k));}
 function wallBetween(x0,y0,x1,y1){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
  const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const i=id(ex,ey),h=L[p+'H'][i],z=L[p+'Z'][i];return h>0&&z<P.z+STEP&&z+h>P.z+8;}
 function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
-  const ok=[[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]].every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
+  const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
-   for(const k of cubes)if(cubeAt(nx+ox,ny+oy,k)&&k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP)return false;return true;});
+   for(const k of cubes)if(cubeAt(nx+ox,ny+oy,k)&&k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&!inBlock(k,P.x,P.y))return false;return true;});
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
 const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();});
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -145,11 +149,11 @@ $('use').onclick=()=>useHere();
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 /* ---------- maps ---------- */
-async function loadMap(no,x,y,yaw,pickSpot){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
+async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
  M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;doors={};build();buildCubes();$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
- P.x=x;P.y=y;P.yaw=yaw;P.z=floorAt(x,y)||0;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
+ P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*64+x+dx;if(!M.L.fZ[j]||Math.abs(M.L.fZ[j]-z)>40)return false;}
  return !M.L.nH[i]&&!M.L.wH[i]&&!M.L.nH[i+64]&&!M.L.wH[i+1];}
@@ -174,8 +178,8 @@ function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
   case 5:case 6:return how==='enter';
   case 28:return (vars[a[0]]||0)===a[1];
   case 29:return (vars[a[0]]||0)<a[1];   /* flag below a value: the game sets it right after, so the scene runs once */
-  case 38:return ((doors[a[0]]||{}).s||0)===a[1];   /* door on square is shut (0) or open (3) */
-  case 37:return how==='use'&&usedCube!==null&&usedCube===a[0];   /* using block n: a lever, drawer or plaque */
+  case 38:{const d=doors[a[0]]||{};return a[1]===1?!!d.locked:(d.s||0)===a[1];}   /* door on square: 0 shut, 1 locked, 3 open */
+  case 37:return how==='use'&&(a[0]===0||(usedCube!==null&&usedCube===a[0]));   /* 0: using anything here */   /* using block n: a lever, drawer or plaque */
   case 36:return P.z>=a[0]-4&&P.z<=a[1]+4;
   default:return null;}}
 /* how a script flows (worked out from the maps): 33 n shows map text n and 78 n has a character speak line n (the slug texts);
@@ -183,25 +187,27 @@ function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
    14 n jumps to mark n; 80 n names a shared script that 81 n runs. */
 function slug(n){const b=dat.get('slug'+n);let s='';if(b)for(const c of b)s+=String.fromCharCode(c);return s.trim();}
 function labelOf(n){for(const t of trig){const i=t.events.findIndex(e=>e.type===80&&e.a[0]===n);if(i>=0)return {t,i};}return null;}
-async function runEvents(t,from,depth){const ev=t.events,g=gen;let pc=from,pending=null,answer=null,steps=0;
+async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=gen;let pc=from,pending=null,answer=null;
  const jump=n=>{const k=ev.findIndex(e=>e.type===13&&e.a[0]===n);return k;};
  const ask=async()=>{answer=await say(pending);pending=null;log('  answer '+answer);const k=jump(answer);return k;};
- while(pc<ev.length&&steps++<400){if(gen!==g)return;const e=ev[pc],a=e.a;pc++;
+ while(pc<ev.length){if(gen!==g)return;if(++bud.n>3000){log('  script stopped: it ran too long');return;}if(bud.n%40===0)await new Promise(r=>setTimeout(r,0));const e=ev[pc],a=e.a;pc++;
   switch(e.type){
    case 33:{const txt=texts.get(a[0]);if(!txt){log('  text #'+a[0]+' missing');break;}if(/~\(/.test(txt)){pending=txt;log('  question #'+a[0]);}else{await say(txt);log('  says #'+a[0]);}break;}
-   case 34:{let n=0;for(const k of cubes)if(k.id===a[0]){k.zTo=a[1];k.speed=60*Math.max(1,a[2]||1);n++;}log('  block '+a[0]+' moves to '+a[1]+(n?'':' (no such block)'));break;}
+   case 34:{const ax=a[3]>2?2:a[3],v=a[1]<32768?a[1]:a[1]-65536;let n=0;   /* 34 id value speed axis: axis 0 slides along x, 1 along y, 2 moves up or down */
+    for(const k of cubes)if(k.id===a[0]){if(ax===0)k.xTo=v/64;else if(ax===1)k.yTo=v/64;else k.zTo=v;k.speed=Math.min(600,Math.max(40,(a[2]||1)*10));n++;}
+    log('  block '+a[0]+' moves '+['along x','along y','up/down'][ax>2?2:ax]+' to '+v+(n?'':' (no such block)'));break;}
    case 19:case 20:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.locked&&e.type===19){log('  door '+cell(a[0])+' is locked');break;}d.s=e.type===19?3:0;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}
    case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
-   case 10:{const [x,y,z]=a;if(x<64&&y<64){M.L.fZ[y*64+x]=z;build();log('  floor '+x+','+y+' to '+z);}break;}
+   case 10:{const [x,y,z]=a;if(x<64&&y<64){M.L.fZ[y*64+x]=z;worldDirty=true;log('  floor '+x+','+y+' to '+z);}break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
    case 78:{const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
-   case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1);}else log('  shared script '+a[0]+' not found');break;}
+   case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+a[0]+' not found');break;}
    case 50:vars[a[0]]=a[1];log('  set '+a[0]+' = '+a[1]);break;
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
-    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang));return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=floorAt(x,y)||a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
+    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
    case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
    case 52:toast('You receive an item.');log('  item #'+a[0]);break;
    case 62:log('  experience +'+a[0]);break;
@@ -209,7 +215,7 @@ async function runEvents(t,from,depth){const ev=t.events,g=gen;let pc=from,pendi
    case 84:toast('A companion leaves the party.');log('  leaves the party: '+a[0]);break;
    case 29:case 86:case 68:break;   /* sounds and screen refreshes: not needed yet */
    default:log('  (not done yet) event '+e.type+' ['+a.filter((v,i)=>v||i<2).slice(0,6).join(',')+']');}}
- if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1);}}
+ if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1,bud);}}
 async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
  if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
  if(!t.conds.length&&how!=='use')return false;
@@ -217,18 +223,25 @@ async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.som
 async function runAt(x,y,how){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
 function useHere(){/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
  usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
- for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;}break;}}
+ let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
+  for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
  if(usedCube!==null)log('  you use block '+usedCube);
- const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen;runAt(sx,sy,'use').then(()=>{if(gen===g&&(fx!==sx||fy!==sy))runAt(fx,fy,'use');});}
+ const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen,sqs=[[sx,sy]];if(fx!==sx||fy!==sy)sqs.push([fx,fy]);if(hit&&!sqs.some(q=>q[0]===hit[0]&&q[1]===hit[1]))sqs.push(hit);
+ (async()=>{for(const [x,y] of sqs){if(gen!==g)return;await runAt(x,y,'use');}})();}
 /* ---------- loop ---------- */
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}
  if(!busy){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
-  const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);
   const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
- for(const k of cubes)if(k.zNow!==k.zTo){const st=(k.speed||90)*dt;k.zNow=Math.abs(k.zTo-k.zNow)<=st?k.zTo:k.zNow+Math.sign(k.zTo-k.zNow)*st;k.mesh.position.y=Y(k.zNow);}
+ if(worldDirty){worldDirty=false;build();}
+ for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
+  const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
+  const z0=k.zNow,x0=k.x,y0=k.y;k.zNow=step(k.zNow,k.zTo,st);k.x=step(k.x,k.xTo,st/64);k.y=step(k.y,k.yTo,st/64);
+  k.mesh.position.set(k.x-k.x0,Y(k.zNow),k.y-k.y0);
+  if(on){P.z+=k.zNow-z0;const nx=P.x+k.x-x0,ny=P.y+k.y-y0;if(nx!==P.x||ny!==P.y){P.x=nx;P.y=ny;}}}   /* a lift or slide carries whoever stands on it */
+ {const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);}
  camera.position.set(P.x,Y(P.z+EYE),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;}};
+window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
 </script></body></html>

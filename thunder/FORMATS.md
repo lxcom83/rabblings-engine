@@ -41,7 +41,7 @@ What we know so far:
 | 80 n / 81 n | names a shared script / runs it |
 | 50 v x | set flag v to x |
 | 25 x y z map facing | move the party (map 0 = this map; facing 65535 = keep) |
-| 34 n h s | move block n to height h at speed s (lifts, drawers) |
+| 34 n v s axis | move block n: axis 0 slides along x to v, 1 along y, 2 up or down to height v; s is the speed |
 | 1 n | wait a moment |
 | 52, 53, 62, 83, 84 | item, gold, experience, joins, leaves (guesses) |
 
@@ -52,8 +52,8 @@ What we know so far:
 | 5, 6 | the player steps on / stands on it |
 | 28 v x | flag v equals x |
 | 29 v x | flag v is below x |
-| 37 n | the player uses block n (a lever, drawer or plaque) |
-| 38 sq s | the door on square sq is shut (0) or open (3) |
+| 37 n | the player uses block n (a lever, drawer or plaque); 0 = uses anything on this square |
+| 38 sq s | the door on square sq is shut (0), locked (1) or open (3) |
 | 36 lo hi | the party's height is between lo and hi |
 
 Anything else is shown in the player's Trigger log as "not done yet".
