@@ -140,6 +140,7 @@ function enter(){const keys=Object.keys(sides);if(!keys.length)return;$('load').
  const k=side&&sides[side.key]?side.key:keys[0],same=k===(side&&side.key)&&sides[k]===side;if(same){$('status').textContent=loaded;return;}
  const keep=k===(side&&side.key)?{...player}:null;pickSide(k,keep?curIdx:0);if(keep)Object.assign(player,keep);else{startParty();offerContinue();}}
 function startParty(){const P=play();if(P.started||!P.party)return;P.started=true;const pp=P.party;
+ if(P.home&&side.key!==P.home&&sides[P.home]){const yaw=player.yaw;pickSide(P.home);player.yaw=yaw;}   /* back to the side the party started on */
  if(side.mazes.has(pp.map)){teleport(pp.map,pp.x,pp.y);player.yaw=-pp.dir*Math.PI/2;game.lastKey=game.lastSq+':'+facing();}}
 function buildMenu(){ // every loaded game in one list, grouped
  const world=sides.clouds&&sides.dark;
@@ -337,7 +338,7 @@ function addThings(root){
   const pile=new Map();for(const m of mob.monsters){const q=m.x+','+m.y;pile.set(q,(pile.get(q)||0)+1);}
   mob.monsters.forEach((m,i)=>{if(m.x>=0&&m.y>=0&&m.x<16&&m.y<16&&pile.get(m.x+','+m.y)<8)placeMonster(a,i,m.x,m.y,root);});}
  /* monsters that scripts brought in earlier come back when the map is rebuilt */
- const P=play();if(P.spawned)for(const [key,v] of P.spawned){const a=area.mazes.find(m=>m.id===v.id);if(a)placeMonster(a,v.i,v.x,v.y,root);}
+ const P=play();if(P.spawned)for(const [key,v] of P.spawned){if(!key.startsWith(side.key+':'))continue;const a=area.mazes.find(m=>m.id===v.id);if(a)placeMonster(a,v.i,v.x,v.y,root);}
  world.things=things;}
 /* a map's monster number i stands at x,y (counted from that map's corner); several on one square stand side by side */
 function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[i])return;
@@ -419,7 +420,7 @@ async function offerContinue(){const d=readSave();if(!d||!d.plays||!sides[d.side
  try{r=await choose('Welcome back','A saved game from '+new Date(d.at).toLocaleString()+' is kept in this browser. Carry on from there?',['Continue','New game']);}finally{game.busy=false;}
  if(r!==0)return;
  for(const k of Object.keys(d.plays))if(sides[k])sides[k].play=d.plays[k];
- if(sides.clouds&&sides.dark&&d.plays.clouds&&!d.plays.dark)sides.dark.play=sides.clouds.play;
+ if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  game.done=new Set(d.done||[]);
  stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
@@ -427,7 +428,7 @@ setInterval(()=>{if(document.visibilityState==='visible')saveGame();},20000);
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});addEventListener('pagehide',()=>saveGame());
 function makePlay(sd){const P=XEEN.readParty(sd.cur.get('maze.chr'),sd.cur.get('maze.pty'));
  if(P)for(const m of P.members){m.maxHp=Math.max(1,m.hp);m.hp=m.maxHp;m.maxSp=m.sp;}
- return {food:P?P.members.length*2:0,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}
+ return {home:sd.key,food:P?P.members.length*2:0,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}
 /* World of Xeen is one adventure: with both sides loaded, Clouds and Darkside share one party, purse and pack */
 function play(){if(!side.play){if(sides.clouds&&sides.dark&&(side.key==='clouds'||side.key==='dark')){const c=sides.clouds;if(!c.play)c.play=makePlay(c);sides.dark.play=c.play;}
   else side.play=makePlay(side);}return side.play;}
