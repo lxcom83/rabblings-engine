@@ -228,7 +228,7 @@ function yaml(v,ind=''){if(Array.isArray(v)){if(!v.length)return ' []';return v.
 function yamlObj(o,ind,inList){const keys=Object.keys(o);if(!keys.length)return ' {}';return keys.map((k,i)=>(inList&&i===0?' ':'\n'+ind)+k+':'+yaml(o[k],ind+'  ')).join('');}
 function scalar(v){return typeof v==='number'||typeof v==='boolean'||v===null?String(v):JSON.stringify(String(v));}
 function parseYaml(text){const raw=text.replace(/\r/g,'').split('\n');
- for(let k=0;k<raw.length;k++)if(/^ *\t/.test(raw[k]))throw new Error('line '+(k+1)+': this line is indented with a tab; use spaces');
+ for(let k=0;k<raw.length;k++)if(/^ *\t/.test(raw[k])&&raw[k].trim()&&!/^\s*#/.test(raw[k]))throw new Error('line '+(k+1)+': this line is indented with a tab; use spaces');
  const L=raw.map((l,n)=>[l.replace(/\s+$/,''),n+1]).filter(([l])=>l&&!/^\s*#/.test(l));let i=0,cur=0;const at=k=>L[k][0];
  const indent=l=>l.match(/^ */)[0].length;
  /* split "a, b, {c: d}" at top-level commas, minding quotes and brackets */
@@ -237,7 +237,7 @@ function parseYaml(text){const raw=text.replace(/\r/g,'').split('\n');
  const bad=m=>{throw new Error('line '+cur+': '+m);};
  const val=s=>{s=s.trim();
   if(s[0]==='"'){const m=s.match(/^("(?:[^"\\]|\\.)*")\s*(#.*)?$/);if(!m)bad('the text in quotes is not closed properly');try{return JSON.parse(m[1]);}catch(e){bad('the text in quotes is not written properly');}}
-  s=s.replace(/\s+#.*$/,'');   /* a note after a value */
+  {let q=false;for(let k=0;k<s.length;k++){const c=s[k];if(q){if(c==='\\')k++;else if(c==='"')q=false;}else if(c==='"')q=true;else if(c==='#'&&k>0&&/\s/.test(s[k-1])){s=s.slice(0,k).trim();break;}}}   /* a note after a value, outside quotes */
   if(s[0]==='['){if(s[s.length-1]!==']')bad('a [ list is not closed with ]');return split(s.slice(1,-1)).map(val);}
   if(s[0]==='{'){if(s[s.length-1]!=='}')bad('a { group is not closed with }');const o={};for(const part of split(s.slice(1,-1))){const m=part.trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)bad('cannot read "'+part.trim().slice(0,30)+'" inside { } (expected name: value)');o[m[1]]=val(m[2]);}return o;}
   if(s==='true'||s==='false')return s==='true';if(s==='null'||s==='')return null;if(/^-?\d+(\.\d+)?$/.test(s))return +s;return s;};

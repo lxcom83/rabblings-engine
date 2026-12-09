@@ -151,7 +151,7 @@ Rows take turns:
 
 ## events/<id>.yaml
 
-Each entry is a square (`at: [x, y]`) and the steps that happen when the party steps onto it. A square can have more than one entry, and they all happen in order, but one per square is easiest to follow.
+Each entry is a square (`at: [x, y]`) and the steps that happen when the party steps onto it. A square can have more than one entry, and they happen in order until one moves the party (a doorway or teleport), but one per square is easiest to follow.
 
 ### A sign
 
