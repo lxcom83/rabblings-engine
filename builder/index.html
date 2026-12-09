@@ -33,6 +33,7 @@ label{display:block;font-size:12px;color:#b8b0d0;margin:6px 0 2px}
  <div id="side">
   <h1>Rabblings Map Builder</h1>
   <div class="row"><button id="newp">New game</button><button id="openp">Open</button></div>
+  <button id="sample" style="width:100%;margin:2px 0 6px">Open the sample game (Kilnworks Road)</button>
   <div class="row"><button id="exp">Save out (.zip)</button><label class="btn" style="margin:0"><button id="impb" style="width:100%">Load .zip</button><input id="imp" type="file" accept=".zip" style="display:none"></label></div>
   <label>Game name</label><input id="pname">
   <label>Author</label><input id="pauthor">
@@ -237,6 +238,10 @@ async function readZip(buf){const u=new Uint8Array(buf),dv=new DataView(buf),out
  return out;}
 $('exp').onclick=()=>{const blob=makeZip(exportFiles()),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(P.name||'game').replace(/[^\w -]+/g,'').trim().replace(/\s+/g,'-')+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
 $('impb').onclick=()=>$('imp').click();
+/* the sample game that ships with the builder: plain YAML files beside this page */
+$('sample').onclick=async()=>{try{const base='samples/kilnworks-road/',list=await (await fetch(base+'files.json')).json(),files={};
+ for(const f of list){const r=await fetch(base+f);if(!r.ok)throw new Error(f+' could not be read');files[f]=await r.text();}
+ P=importFiles(files);M=P.maps[0];sel=null;save();refresh();}catch(err){alertBox('Could not open the sample: '+err.message);}};
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const files=await readZip(await f.arrayBuffer());P=importFiles(files);M=P.maps[0];sel=null;save();refresh();}catch(err){alertBox('Could not load that zip: '+err.message);}};
 
 // ---------- test-play ----------

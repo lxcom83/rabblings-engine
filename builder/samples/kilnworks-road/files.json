@@ -1,0 +1,9 @@
+[
+ "game.yaml",
+ "maps/kilnworks_town.yaml",
+ "events/kilnworks_town.yaml",
+ "maps/old_kiln.yaml",
+ "events/old_kiln.yaml",
+ "maps/ash_road.yaml",
+ "events/ash_road.yaml"
+]

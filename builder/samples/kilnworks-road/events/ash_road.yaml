@@ -1,0 +1,7 @@
+# Story steps for The Ash Road. Each entry runs when the party steps onto its square (at: x, y).
+# say: shows words. ask: a yes or no question. if: no / then: stop ends it on a No. move: goes to a map and square.
+- at:
+    - 1
+    - 2
+  steps:
+    - say: "The Ash Road runs east to the hills. This map is linked to the town by its west edge: walk off it to go back."

@@ -1,0 +1,70 @@
+# The Old Kiln
+# style: dungeon (with a ceiling), town (open sky) or outdoor
+# wall_art: which wall picture, 0 cracked stone, 1 brick, 2 kiln oven, 3 earth, 4 carved
+# links: the map you reach by walking off each edge ("" = no way through)
+# grid: a picture of the map. Corners are +, walls are - and |, doors are == and :
+#   floors: . floor, ~ water, L lava, " grass, # solid rock
+# monsters and objects use the Rabblings art names (gnawling, kilnborn, warden, cinderling, weaveleech, crystals ...)
+id: "old_kiln"
+name: "The Old Kiln"
+style: "dungeon"
+wall_art: 2
+size:
+  - 16
+  - 16
+links:
+  north: ""
+  east: ""
+  south: ""
+  west: ""
+monsters:
+  - type: "gnawling"
+    x: 5
+    y: 2
+  - type: "gnawling"
+    x: 9
+    y: 2
+  - type: "kilnborn"
+    x: 5
+    y: 8
+  - type: "warden"
+    x: 13
+    y: 8
+objects:
+  - art: "crystals"
+    x: 13
+    y: 14
+grid:
+  - "+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+"
+  - "|.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . |"
+  - "+  +  +  +--+--+--+--+--+--+--+--+--+--+--+--+  +"
+  - "|.  .  .  . |.  .  .  .  .  .  . |.  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  . |.  .  .  .  .  .  . |.  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  . |.  .  .  . |.  .  . |.  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  . |.  .  .  . |.  .  . :.  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  . |.  .  .  . |.  .  . |.  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  . |.  .  .  . :.  .  . |.  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  . |.  .  .  . |L  L  L |.  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  . |.  .  .  . |L  L  L  .  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  . |.  .  .  . |L  L  L  .  .  .  .  . |"
+  - "+--+--+--+--+--+--+--+--+--+--+--+--+--+  +  +  +"
+  - "|.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  .  .  .  .  .  .  .  .  .  .  #  #  # |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  .  .  .  .  .  .  .  .  .  .  #  #  # |"
+  - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
+  - "|.  .  .  .  .  .  .  .  .  .  .  .  .  #  #  # |"
+  - "+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+"

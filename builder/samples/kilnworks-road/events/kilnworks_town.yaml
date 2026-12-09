@@ -1,0 +1,28 @@
+# Story steps for Kilnworks Town. Each entry runs when the party steps onto its square (at: x, y).
+# say: shows words. ask: a yes or no question. if: no / then: stop ends it on a No. move: goes to a map and square.
+- at:
+    - 2
+    - 2
+  steps:
+    - say: "Welcome to Kilnworks. This little town is the sample game that comes with the map builder: open it in the builder to see how each part is made."
+- at:
+    - 4
+    - 8
+  steps:
+    - say: "The Old Kiln lies through the door of the house to the north-west. The gnawlings have moved in."
+- at:
+    - 3
+    - 10
+  steps:
+    - ask: "Climb down into the Old Kiln?"
+    - if: "no"
+      then: "stop"
+    - move:
+        map: "old_kiln"
+        x: 1
+        y: 1
+- at:
+    - 11
+    - 10
+  steps:
+    - say: "An empty house. Modders: put your own story here."
