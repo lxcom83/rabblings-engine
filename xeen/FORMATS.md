@@ -91,3 +91,8 @@ The game program's data file XEEN.DAT (in the WORLD folder for World of Xeen, in
 - 0x64 (4 bytes) and 0x10 (4 bytes): experience, as far as we can tell.
 - 0x65 (2 bytes): not worked out yet.
 - Ordinary item names: XEEN.DAT, from "long sword" to the special list: weapons, then armour (from "robes"), jewellery (from "ring"), other things (from "rod"). Swords adds the Elder weapons.
+
+## Monsters (command 16 and .mon frames)
+
+- Command 16 brings one of the map's own monsters (its number in the .mob monster list) to x, y: bytes are monster, x, y, then one more. Monsters parked at -128,-128 in the .mob wait for such a command.
+- `NNN.mon` has 8 standing frames that loop; `NNN.att` has the attack frames.

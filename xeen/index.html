@@ -329,9 +329,24 @@ function addThings(root){
    const wx=(a.gx*16+x+0.5)*S,wz=-(a.gy*16+y+0.5)*S,key=file+'|'+wx+'|'+wz;if(seen.has(key))return;seen.add(key);sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.file=file;root.add(sp);things++;
    const n=dir===undefined?1:frameTotal(file);if(n>1){sp.userData.face={file,dir,n,k,base:sp.position.y-h/2,cur:'0'};(world.facing||(world.facing=[])).push(sp);}};
   for(const o of mob.objects){const id=mob.objectSprites[o.i];if(id!==undefined)put(objFile(id),0,o.x,o.y,id>=100?1:0.6,o.dir&3);}
-  for(const m of mob.monsters){const type=mob.monsterTypes[m.i],mon=side.monsters[type];const img=mon?mon.image:type;
-   if(img!==undefined)put(String(img).padStart(3,'0')+'.mon',0,m.x,m.y,0.55);}}
+  mob.monsters.forEach((m,i)=>{if(m.x>-100&&m.y>-100)placeMonster(a,i,m.x,m.y,root);});}   /* monsters parked at -128 wait for a script */
  world.things=things;}
+/* a map's monster number i stands at x,y (counted from that map's corner); several on one square stand side by side */
+function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[i])return;
+ const m=mob.monsters[i],type=mob.monsterTypes[m.i],mon=side.monsters[type],img=mon?mon.image:type;if(img===undefined)return;
+ const file=String(img).padStart(3,'0')+'.mon',t=tex(file,0);if(!t)return;
+ if(!world.mons)world.mons=new Map();const key=a.id+':'+i;let sp=world.mons.get(key);
+ const div=artMode==='up2'?2:artMode==='up4'?4:1,k=0.55,scale=S/168,w=t.image.width*scale*k/div,h=t.image.height*scale*k/div;
+ if(!sp){sp=new THREE.Sprite(mat('sp|'+file+'|0|'+artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));(root||world.root).add(sp);world.mons.set(key,sp);
+  sp.userData.anim={file,n:Math.min(8,frameTotal(file)),k,cur:0,phase:Math.random()*8};}
+ const sq=(a.gx*16+x)+','+(a.gy*16+y);if(!world.monSq)world.monSq=new Map();const n=world.monSq.get(sq)||0;world.monSq.set(sq,n+1);
+ const off=[0,-0.3,0.3][n%3]*S,wx=(a.gx*16+x+0.5)*S+off,wz=-(a.gy*16+y+0.5)*S+(n>=3?0.25*S:0);
+ sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.anim.base=sp.position.y-h/2;sp.userData.sq=sq;sp.visible=true;}
+/* monsters shuffle through their standing frames */
+function updateAnim(t){if(!world||!world.mons)return;const scale=S/168,div=artMode==='up2'?2:artMode==='up4'?4:1;
+ for(const sp of world.mons.values()){const A=sp.userData.anim;if(!A||A.n<2)continue;const i=Math.floor(t/130+A.phase)%A.n;if(i===A.cur)continue;A.cur=i;
+  const tx=tex(A.file,i);if(!tx)continue;sp.material=mat('sp|'+A.file+'|'+i+'|'+artMode,()=>new THREE.SpriteMaterial({map:tx,alphaTest:0.5}));
+  const w=tx.image.width*scale*A.k/div,h=tx.image.height*scale*A.k/div;sp.scale.set(w,h,1);sp.position.y=A.base+h/2;}}
 
 function groundY(wx,wz){
  if(!world||!world.heights)return 0;const GW=world.hgw,fx=Math.max(0,Math.min(area.w*2-0.001,wx/S*2)),fy=Math.max(0,Math.min(area.h*2-0.001,-wz/S*2));
@@ -460,6 +475,7 @@ async function runScript(sq,start,depth=0){
    case 18:return;
    case 24:game.done.add(doneKey);break;     // this square's event is used up
    case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:p[0],y:p[1]},sub,depth+1);if(r==='moved')return r;}break;}
+   case 16:placeMonster(sq.maze,p[0],p[1]>127?p[1]-256:p[1],p[2]>127?p[2]-256:p[2]);break;   /* a monster arrives */
    case 26:return;
   }
   pc=next;}}
@@ -548,7 +564,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1
  if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+EYE;player.y+=(gy-player.y)*Math.min(1,dt*12);}
  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
- updateFacing();renderer.render(scene,camera);drawMini();checkEvents();
+ updateFacing();updateAnim(t);renderer.render(scene,camera);drawMini();checkEvents();
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);
  $('info').textContent=c?`map ${c.maze.id}  square ${c.lx},${c.ly}  walls N${c.sq.north} E${c.sq.east} S${c.sq.south} W${c.sq.west}  flags ${c.sq.flags}`:'outside the map';}
 requestAnimationFrame(frame);
