@@ -473,7 +473,7 @@ async function townService(id){const P=play(),gen=game.gen;
    r=await choose('Training Grounds',money()+'\n'+ms.map(line).join('\n')+'\nTraining costs 50 gold per level.',[...ms.map(m=>'Train '+m.name),'Leave']);
    if(r>=ms.length)return;const m=ms[r],cost=50*m.level;
    if((m.exp||0)<needExp(m.level)){toast(m.name+' needs more experience.');continue;}if(P.gold<cost){toast('Training costs '+cost+' gold.');continue;}
-   P.gold-=cost;m.level++;const end=(m.stats[3]||{value:12}).value,gain=Math.max(1,roll(HP_DIE[m.cls]||6)+Math.floor((end-12)/3));m.maxHp+=gain;m.hp=m.maxHp;
+   P.gold-=cost;m.level++;const end=(m.stats[3]||{value:12}).value,gain=Math.max(1,roll(HP_DIE[m.cls]||6)+Math.floor((end-12)/3));m.maxHp+=gain;m.hp=m.maxHp;if(SCHOOLS[m.cls]){m.maxSp+=1+roll(3);m.sp=m.maxSp;}
    toast(m.name+' is now level '+m.level+'! +'+gain+' hit points.');}
   else if(id===2){const ms=P.party?P.party.members.filter(m=>SCHOOLS[m.cls]):[];if(!ms.length){await choose('Guild',money()+'\nNo one in your party can cast spells.',['Leave']);return;}
    const w=await choose('Guild',money()+'\nWho wants to learn?',[...ms.map(m=>m.name+' ('+m.cls+', level '+m.level+')'),'Leave']);if(w>=ms.length)return;const m=ms[w];knownSpells(m);
@@ -504,7 +504,7 @@ function hurtFoe(f,dmg,who,P){f.hp-=dmg;toast(who+' '+f.name+' for '+dmg+(f.hp<=
 async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  const r=await choose(m.name+': cast which spell?','SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+SPELLS[n].sp+' SP)'),'Back']);if(gen!==game.gen||r>=ks.length)return false;
  const n=ks[r],sp=SPELLS[n];if(m.sp<sp.sp){toast('Not enough spell points.');return false;}
- if(sp.heal||sp.revive){const ms=P.party.members.filter(x=>sp.revive?x.hp<=0:x.hp>0);if(!ms.length){toast('No one needs that.');return false;}
+ if(sp.heal||sp.revive){const ms=P.party.members.filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp));if(!ms.length){toast('No one needs that.');return false;}
   const t=ms.length>1?await choose(n+' on whom?','',[...ms.map(x=>x.name+' ('+x.hp+'/'+x.maxHp+')'),'Back']):0;if(gen!==game.gen||t>=ms.length)return false;
   m.sp-=sp.sp;const who=ms[t];if(sp.revive){who.hp=Math.max(1,Math.floor(who.maxHp/4));toast(who.name+' is back on their feet!');}else{const h=dice(sp.heal);who.hp=Math.min(who.maxHp,who.hp+h);toast(m.name+' heals '+who.name+' for '+h+'.');}return true;}
  const live=foes.filter(x=>x.hp>0);if(!live.length)return false;
@@ -515,9 +515,9 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
 async function rest(){if(!side||game.busy||$('party').style.display==='block')return;const P=play();if(!P.party)return;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);
  if(world&&world.mons)for(const sp of world.mons.values()){const u=sp.userData;if(u.stats&&!u.dead&&sp.visible&&Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py))<=4){toast('You cannot rest with monsters nearby.');return;}}
- const ms=P.party.members,food=(P.food||0)>=ms.length;game.busy=true;
- try{const r=await choose('Rest',food?'Rest for 8 hours? This uses '+ms.length+' food (you have '+P.food+').':'You have no food: resting brings back spell points but not hit points.',['Rest','Leave']);if(r!==0)return;
-  for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0)m.hp=m.maxHp;}if(food)P.food-=ms.length;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}}
+ const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
+ try{const r=await choose('Rest',food?'Rest for 8 hours? This uses '+up+' food (you have '+P.food+').':'You have no food: resting brings back spell points but not hit points.',['Rest','Leave']);if(r!==0)return;
+  for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0)m.hp=m.maxHp;}if(food)P.food-=up;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}}
 function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block')return;if(t-monTick<800)return;monTick=t;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  for(const sp of world.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const dx=px-u.gx,dy=py-u.gy,d=Math.max(Math.abs(dx),Math.abs(dy));
@@ -542,10 +542,11 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
    const blocking=new Set();
    for(const m of P.party.members){if(m.hp<=0)continue;if(!foes.some(f=>f.hp>0))break;
     const opts=['Fight',...(knownSpells(m).length?['Cast']:[]),'Block','Run'];
-    const pick=opts[await choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes,P),opts)];if(gen!==game.gen)return;
+    let pick;for(;;){pick=opts[await choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes,P),opts)];if(gen!==game.gen)return;
+     if(pick!=='Cast')break;const done=await castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(done)break;}   /* Back from a spell returns to this menu */
     if(pick==='Run'){if(Math.random()<0.5){fled=true;break;}toast(m.name+' could not get away.');continue;}
     if(pick==='Block'){blocking.add(m);continue;}
-    if(pick==='Cast'){const done=await castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(!done)blocking.add(m);await new Promise(r=>setTimeout(r,300));continue;}
+    if(pick==='Cast'){await new Promise(r=>setTimeout(r,300));continue;}
     const live=foes.filter(x=>x.hp>0);let f=live[0];
     if(live.length>1){const tr=await choose(m.name+': attack which?',fightText(foes,P),[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Block instead']);if(gen!==game.gen)return;if(tr>=live.length){blocking.add(m);continue;}f=live[tr];}
     const acc=(m.stats[5]||{value:12}).value,mig=(m.stats[0]||{value:12}).value;
@@ -636,7 +637,7 @@ function tryMove(dx,dz){
    else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();});
+addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 renderer.domElement.addEventListener('click',()=>{if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
