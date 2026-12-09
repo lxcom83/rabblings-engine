@@ -535,7 +535,7 @@ async function townService(id,sq){const P=play(),gen=game.gen;
    if(r===0){if(P.gold<25){toast('Not enough gold.');continue;}P.gold-=25;P.donations=(P.donations||0)+1;toast('The priests thank you.');}
    else if(r===1){const hurt=(P.party?P.party.members:[]).filter(m=>m.hp<m.maxHp);if(!hurt.length){toast('Your party is in good health.');continue;}const cost=20*hurt.length;
     if(P.gold<cost){toast('Healing costs '+cost+' gold.');continue;}P.gold-=cost;hurt.forEach(m=>m.hp=m.maxHp);toast('Healed for '+cost+' gold.');}else return;}
-  else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks)P.stocks={};
+  else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks){P.stocks={};if(P.stock){P.stocks[1]=P.stock;delete P.stock;}}
    if(!I){await choose(SH.title,money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
    if(!P.stocks[id]){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
     P.stocks[id]=SH.cats.flatMap(([c,k])=>pick(I[c]||[],k).map(n=>({cat:c,n}))).map((x,i)=>{const g={cat:x.cat,mat:0,id:I[x.cat].indexOf(x.n)+1,bonus:0,worn:0};return {name:cap(x.n),g,price:30+i*20+Math.floor(Math.random()*4)*10};});}
