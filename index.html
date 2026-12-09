@@ -42,7 +42,7 @@ input[type=file]{display:none}
  <p class="sub">One engine, three ways in. Any game files you add stay on this device: they are read in this page only, never uploaded or saved.</p>
  <div id="drop">Drop game folders or files here: Doom, Heretic or Hexen maps (.wad, .pk3), World of Xeen or Swords of Xeen files
   <div class="row"><label class="btn">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
-   <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR"></label></div>
+   <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR,.dat,.DAT"></label></div>
   <div id="note"></div></div>
  <div class="doors">
   <div class="door"><div class="ic"><img src="art/ascension/demo/kilnborn/angles_00.png" alt=""></div><div>
@@ -64,13 +64,14 @@ input[type=file]{display:none}
 {
 const $=id=>document.getElementById(id);
 const XEEN_NAMES=['XEEN.CC','XEEN.CUR','DARK.CC','DARK.CUR','SWRD.CC','SWRD.CUR'];
-const xeenFiles=new Map(),wads=[];
+const xeenFiles=new Map(),wads=[],datFiles=[];
 let pending=null;   // what the game page should get once it says it is ready
 
 async function take(list){
  const notes=[];let added=0;
  for(const f of list){const nm=(f.name||'').toUpperCase();
   if(XEEN_NAMES.includes(nm)){xeenFiles.set(nm,f);added++;continue;}
+  if(nm==='XEEN.DAT'&&(f.size||0)>200000&&datFiles.length<4){datFiles.push(f);continue;}   /* item names (optional) */
   if(/\.(WAD|PK3|ZIP)$/.test(nm)){try{for(const w of await WAD.openFile(f)){const sig=w.bytes.length+':'+w.maps.map(m=>m.name).join(',');
     if(w.maps.length&&!wads.some(o=>o.sig===sig)){w.sig=sig;wads.push(w);added++;}}}catch(e){notes.push(e.message);}}}
  if(!added&&!notes.length&&list.length)notes.push('None of those were game files this engine can read.');
@@ -95,7 +96,7 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;
  if(e.data.type==='menu')close();});
 $('back').onclick=()=>{$('back').classList.remove('right');close();};$('playKiln').addEventListener('click',()=>$('back').classList.remove('right'));
 $('playKiln').onclick=()=>open('ascension/demo/index.html?embed=1',{type:'kilnworks'});
-$('playXeen').onclick=()=>{open('xeen/index.html?embed=1',{type:'files',files:[...xeenFiles.values()]});$('back').classList.add('right');};
+$('playXeen').onclick=()=>{open('xeen/index.html?embed=1',{type:'files',files:[...xeenFiles.values(),...datFiles]});$('back').classList.add('right');};
 $('files').onchange=e=>{take([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{take([...e.target.files]);e.target.value='';};
 async function walk(en,out){if(en.isFile)await new Promise(r=>en.file(f=>{out.push(f);r();},r));
  else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of b)await walk(c,out);}while(b.length);}}

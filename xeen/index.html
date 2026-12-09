@@ -63,8 +63,8 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
  <p>Walk the Might and Magic Xeen worlds in 3D from your own copy of the games. Load as many as you have: Clouds and Darkside join up as World of Xeen, and Swords of Xeen can sit alongside.</p>
  <div id="drop">Drop your game folders or files here
   <div class="row"><label class="btn">Choose game folder<input id="folder" type="file" webkitdirectory multiple></label>
-  <label class="btn">Choose files<input id="files" type="file" multiple accept=".cc,.cur,.CC,.CUR"></label></div>
-  <p class="st">You can add more than one folder, one after another.</p></div>
+  <label class="btn">Choose files<input id="files" type="file" multiple accept=".cc,.cur,.dat,.CC,.CUR,.DAT"></label></div>
+  <p class="st">You can add more than one folder, one after another. The game's XEEN.DAT is optional: add it to see item names.</p></div>
  <table id="games"></table>
  <div id="loadmsg"></div>
  <button id="enter" disabled>Enter</button>
@@ -95,10 +95,19 @@ addEventListener('resize',resize);resize();
 
 // ---------- the player's files ----------
 let loaded='',curIdx=0;const files={};let sides={},side=null,area=null,world=null,pal=null;
+/* item names live in the game program's data file (XEEN.DAT); optional. World of Xeen and Swords each have their own list */
+const itemNames={};
+function readItemNames(b){const key=[98,111,103,117,115,0];let at=-1;
+ for(let i=0;i+6<b.length;i++){let ok=true;for(let j=0;j<6;j++)if(b[i+j]!==key[j]){ok=false;break;}if(ok){at=i;break;}}
+ if(at<0)return;const L=[];let t='';for(let i=at;i<b.length&&L.length<400;i++){if(b[i]===0){L.push(t);t='';}else t+=String.fromCharCode(b[i]);}
+ itemNames[L.includes('Pass to Hart')?'swords':'world']=L;}
+/* special items (give/take kind 0x15): number minus 81 (World of Xeen) or 87 (Swords) is the place in that list */
+function specialName(v){const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);return L&&i>0&&i<L.length?L[i]:'';}
 async function takeFiles(list){evCache.clear();
  $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
  const seen=[];
- for(const f of list){const nm=(f.name||'').toUpperCase();if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
+ for(const f of list){const nm=(f.name||'').toUpperCase();if(nm==='XEEN.DAT'){try{readItemNames(f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer()));}catch(e){}continue;}
+  if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
  sides={};const notes=[];if(!seen.length&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
  for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){
   if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
@@ -116,7 +125,7 @@ function showChecklist(notes){
   return `<tr><td>${label}</td><td><span class="f ${files[cc]?'ok':''}">${cc}</span><span class="f ${files[cur]?'ok':''}">${cur}</span></td>
    <td class="st ${ok?'ok':''}">${ok?'Ready: '+sides[k].mazes.size+' maps':miss.length===2?'Not loaded':'Needs '+miss.join(', ')}</td></tr>`;}).join('');
  const n=Object.keys(sides).length;
- $('loadmsg').textContent=(notes||[]).join(' ')||(n?(sides.clouds&&sides.dark?'World of Xeen: both sides loaded. ':'')+'Press Enter to start.':'Add your game files to begin.');}
+ $('loadmsg').textContent=(notes||[]).join(' ')||(n?(sides.clouds&&sides.dark?'World of Xeen: both sides loaded. ':'')+'Press Enter to start.':'Add your game files to begin.')+(Object.keys(itemNames).length?' Item names found.':'');}
 function enter(){const keys=Object.keys(sides);if(!keys.length)return;$('load').style.display='none';buildMenu();
  const found=keys.map(k=>sides[k].label+': '+sides[k].mazes.size+' maps').join(', ');loaded='Loaded '+found+'.';
  const k=side&&sides[side.key]?side.key:keys[0],same=k===(side&&side.key)&&sides[k]===side;if(same){$('status').textContent=loaded;return;}
@@ -360,16 +369,17 @@ function take(k,v){if(!k)return;const P=play();if(k===0x22)P.gold=Math.max(0,P.g
 function give(k,v){if(!k)return '';const P=play();
  if(k===0x22){P.gold+=v;return '+'+v+' gold';}if(k===0x23){P.gems+=v;return '+'+v+' gems';}
  if(!P.marks.has(k))P.marks.set(k,new Set());P.marks.get(k).add(v);
- if(k===0x10)return '+'+v+' experience';if(k===0x14||k===0x12)return '';if(k===0x15)return 'You receive a special item';if(k===0x0d)return 'A new skill is learned';
+ if(k===0x10)return '+'+v+' experience';if(k===0x14||k===0x12)return '';if(k===0x15){const n=specialName(v);return n?'You receive: '+n:'You receive a special item';}if(k===0x0d)return 'A new skill is learned';
  P.items++;return 'You find something';}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function showParty(){if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
  if(document.exitPointerLock)document.exitPointerLock();
- el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.marks.get(0x15)?' · '+P.marks.get(0x15).size+' special items':'');
+ el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems';
  el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map(m=>`<div class="m"><h4>${esc(m.name)}</h4>
   <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · HP ${m.hp} · SP ${m.sp}</div>
   <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table></div>`).join(''):'<p>No party found in these game files.</p>';
- el.querySelector('.note').textContent='This is the party the game starts with. Items, spells, levelling and saving come in later stages.';
+ const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
+ el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(Object.keys(itemNames).length?'':'Add the game\'s XEEN.DAT to see item names. ')+'This is the party the game starts with. Spells, levelling and saving come in later stages.';
  el.style.display='block';
  const close=()=>{el.style.display='none';removeEventListener('keydown',kh,true);};
  const kh=e=>{if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();e.stopPropagation();close();}};

@@ -79,3 +79,7 @@ Tests: 0x2c is the last yes/no answer (0 = yes, 1 = no or "carry on"); a text li
 ## Town services (command 17)
 
 The number is the building, in the same order as the game's town music list (bank.m, smith.m, guild.m, tavern.m, temple.m, grounds.m): 0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training. A sign reading "Training" stands by a 5 on Darkside, which agrees. Higher numbers are special places (Swords signs: 15 Shield Smith, 16 Exotica, 17 Magic Shop).
+
+## Item names (XEEN.DAT)
+
+The game program's data file XEEN.DAT (in the WORLD folder for World of Xeen, in the main folder for Swords) holds the item names as zero-separated text: weapon and armour names, then a list of special items that starts with "bogus". A special item's number (give/take kind 0x15) minus 81 (World of Xeen) or minus 87 (Swords) is its place in that list. Checked: Halon swaps the Ever Hot Lava Rock (0x6B) for the Widget (0x74); Swords' well takes a Magic Coin (0x6C); the Rettig door wants 0x5E, the Key to Rettig's Pyramid; Darkside's gemsmiths hand out the Ruby, Emerald and Sapphire Rocks (0xA1-0xA3). The player loads XEEN.DAT from their own copy; it is optional.
