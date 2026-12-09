@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thunderscape player (test)</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0b0a10;z-index:5;padding:16px}
+#load .box{max-width:560px;background:#1a1624;border:1px solid #3a3150;border-radius:12px;padding:20px 22px;line-height:1.5}
+#load h1{margin:0 0 8px;font-size:22px;color:#f0d890}
+.btn{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+.small{font-size:13px;opacity:.75}
+#drop{border:2px dashed #4a4168;border-radius:10px;padding:14px;text-align:center;margin:12px 0}
+#drop.over{border-color:#f0d890}
+#bar{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:6px 8px;background:rgba(10,8,16,.75);z-index:3;flex-wrap:wrap}
+#bar select{background:#221c30;color:#eee;border:1px solid #4a4168;border-radius:6px;padding:4px}
+#status{font-size:13px;opacity:.85}
+#msg{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);width:min(620px,92vw);max-height:calc(100vh - 140px);overflow:auto;box-sizing:border-box;background:rgba(20,16,32,.96);border:2px solid #8a7a3a;border-radius:10px;padding:14px 18px;z-index:4;display:none;line-height:1.45}
+#msg .t{white-space:pre-wrap}#msg .b{display:grid;gap:8px;margin-top:10px}
+#msg button{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 12px;font:inherit;cursor:pointer}
+#toast{position:fixed;left:50%;top:52px;transform:translateX(-50%);background:rgba(20,16,32,.88);border:1px solid #8a7a3a;color:#f0d890;border-radius:8px;padding:6px 14px;display:none;z-index:3;max-width:86vw;text-align:center}
+#log{position:fixed;right:6px;top:48px;width:min(360px,60vw);max-height:50vh;overflow:auto;background:rgba(10,8,16,.85);border:1px solid #3a3150;border-radius:8px;font:12px ui-monospace,monospace;padding:6px 8px;display:none;z-index:3;white-space:pre-wrap}
+#touch{position:fixed;left:0;right:0;bottom:8px;display:none;justify-content:space-between;padding:0 10px;z-index:3;pointer-events:none}
+#touch div{display:flex;gap:6px;pointer-events:auto}
+#touch button{width:52px;height:52px;border-radius:10px;background:rgba(40,32,60,.75);color:#fff;border:1px solid #6a5f8f;font-size:20px}
+@media (pointer:coarse){#touch{display:flex}}
+</style></head>
+<body>
+<div id="view"></div>
+<div id="bar"><button class="btn" id="files" style="padding:4px 10px">Game files</button><select id="mapsel"></select><span id="status"></span>
+ <button class="btn" id="logbtn" style="padding:4px 10px;margin-left:auto">Trigger log</button></div>
+<div id="msg"><div class="t"></div><div class="b"></div></div>
+<div id="toast"></div>
+<div id="log"></div>
+<div id="touch"><div><button data-k="ArrowLeft">◀</button><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowRight">▶</button></div><div><button id="use">Use</button></div></div>
+<div id="load"><div class="box">
+ <h1>Thunderscape (test player)</h1>
+ <p>Walk the maps of SSI's <i>World of Aden: Thunderscape</i> (1995) from your own copy. Your files stay on this device: nothing is uploaded or saved.</p>
+ <div id="drop">Drop your Thunderscape folder here (the GOG copy's <b>game.gog</b> is enough),<br>or <label class="btn" style="display:inline-block;margin-top:8px">choose game.gog<input type="file" id="pick" style="display:none"></label></div>
+ <p class="small">This is an early test: maps, walls, floors, objects and the map scripts' messages and questions work. Fights, the party and most scripted effects are not in yet; the Trigger log shows what each script does.</p>
+ <p class="small" id="loadmsg"></p>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="thunder.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=THUNDER;
+let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false;
+/* ---------- files: a CD image or loose files ---------- */
+async function take(list){$('loadmsg').textContent='Reading your files...';
+ try{const img=list.find(f=>/\.(gog|iso|bin|img)$/i.test(f.name)&&f.size>50e6);
+  if(img){const im=await T.openImage(img);src=n=>im.get('THUNDER/'+n);}
+  else{const by=new Map(list.map(f=>[f.name.toUpperCase(),f]));if(!by.has('THUNDER.DAT'))throw new Error('Could not find game.gog or THUNDER.DAT.');
+   src=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};}
+  const d=await src('THUNDER.DAT');if(!d)throw new Error('THUNDER.DAT is missing from the CD image.');dat=T.readDat(d);
+  pal=T.readPalette(dat.get('genpal'));glb=T.readGlobals(await src('THUNDER.GLB')||new Uint8Array(0));
+  $('load').style.display='none';await loadMap(1,9.5,52.5,0);}
+ catch(e){$('loadmsg').textContent='Could not read the files: '+e.message;}}
+$('pick').onchange=e=>take([...e.target.files]);
+{const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over');};d.ondragleave=()=>d.classList.remove('over');
+ d.ondrop=async e=>{e.preventDefault();d.classList.remove('over');const out=[];
+  const walk=async en=>{if(en.isFile)await new Promise(r=>en.file(f=>{out.push(f);r();},r));else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of b)await walk(c);}while(b.length);}};
+  const items=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(items.length)for(const en of items)await walk(en);else out.push(...e.dataTransfer.files);take(out);};}
+$('files').onclick=()=>{$('load').style.display='flex';};
+T.MAPS.forEach((n,i)=>$('mapsel').add(new Option((i+1)+' '+n,i+1)));
+/* where the game's own scripts bring you into each map (square x, y and facing in 256ths of a turn) */
+const ENTRY={1:[9,52,0],2:[48,61,64],3:[32,62,64],4:[31,37,64],5:[30,7,192],6:[8,61,64],7:[62,34,0],8:[1,9,0],9:[31,40,0],10:[2,50,0],11:[61,10,0],
+ 13:[56,10,128],14:[45,10,0],15:[4,36,0],16:[60,2,0],17:[60,61,128],18:[31,32,64],19:[42,3,0],20:[6,4,0],21:[24,27,0],22:[5,10,64]};
+const angOf=a=>a>=65535?P.yaw:-a/256*Math.PI*2;
+$('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n,s[0]+.5,s[1]+.5,angOf(s[2]),true);};
+/* ---------- the world ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);$('view').appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07060a);scene.fog=new THREE.Fog(0x07060a,4,22);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.02,200);
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+const texCache=new Map();
+function canvasOf(img,clear){const c=document.createElement('canvas');c.width=img.w;c.height=img.h;const g=c.getContext('2d'),id=g.createImageData(img.w,img.h);
+ for(let i=0;i<img.w*img.h;i++){const v=img.px[i];if(clear&&!v)continue;id.data[i*4]=pal[v*3];id.data[i*4+1]=pal[v*3+1];id.data[i*4+2]=pal[v*3+2];id.data[i*4+3]=255;}g.putImageData(id,0,0);return c;}
+function texOf(key,make,clear){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=new THREE.CanvasTexture(canvasOf(img,clear));t.magFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.userData={w:img.w,h:img.h};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
+const flatTex=n=>texOf('f'+n,()=>{const b=dat.get('flat'+n);return b&&b.length===4096?T.readFlat(b):null;});
+const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;});
+const spriteTex=n=>texOf('s'+n,()=>{const b=dat.get(n);return b?T.readSprite(b):null;},true);
+const W=64,id=(x,y)=>y*W+x,Y=h=>h/64;   /* heights are in wall pixels; a square is 64 */
+function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const v=A[id(x,y)];return v&&Math.abs(v-own)<400?v:own;}
+function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
+ world=new THREE.Group();scene.add(world);const L=M.L,groups=new Map();
+ const quad=(tex,pts,uvs,sh)=>{if(!tex)return;let g=groups.get(tex);if(!g){g={p:[],u:[],c:[]};groups.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs;
+  for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);}};
+ const flatQ=(pic,z,x,y,down,sh,A)=>{if(!pic)return;const k=[z,cornerZ(A,x+1,y,z),cornerZ(A,x+1,y+1,z),cornerZ(A,x,y+1,z)];
+  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh);};
+ for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=id(x,y);
+  if(L.fZ[i])flatQ(L.fPic[i],L.fZ[i],x,y,false,.8,L.fZ);
+  if(L.cZ[i]&&L.cZ[i]<4000)flatQ(L.cPic[i],L.cZ[i],x,y,true,.65,L.cZ);
+  if(L.uZ[i])flatQ(L.uPic[i],L.uZ[i],x,y,true,.65,L.uZ);
+  if(L.tZ[i])flatQ(L.tPic[i],L.tZ[i],x,y,false,.8,L.tZ);
+  for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,.82]]){const h=L[p+'H'][i],z=L[p+'Z'][i];if(!h)continue;
+   for(const [side,flip] of [['A',false],['B',true]]){const t=wallTex(L[p+side][i]&0x3fff);if(!t)continue;
+    const th=t.userData.h,off=L[p+'Off'][i]||0,v0=off/th,v1=(off+h)/th;let pts=[[ax,Y(z),az],[bx,Y(z),bz],[bx,Y(z+h),bz],[ax,Y(z+h),az]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
+    quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9);}}}
+ for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));
+  world.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,vertexColors:true})));}
+ /* objects, items and monsters stand where the map puts them; a picture pixel is one height unit */
+ for(const t of T.readThings(M.chunks,glb)){let pic=t.pic;if(t.tag==='MON'){const p=T.MONPIC[t.name];pic=p?p+'wlk00':null;}if(!pic)continue;
+  const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}));
+  const w=tx.userData.w/64,h=tx.userData.h/64;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);}}
+/* ---------- walking ---------- */
+const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
+function floorAt(x,y){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=W||cy>=W)return null;const L=M.L,i=id(cx,cy),z=L.fZ[i];if(!z)return null;
+ const fx=x-cx,fy=y-cy,a=z,b=cornerZ(L.fZ,cx+1,cy,z),c=cornerZ(L.fZ,cx+1,cy+1,z),d=cornerZ(L.fZ,cx,cy+1,z);
+ let f=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;const top=M.L.tZ[i];if(top&&top<=P.z+STEP&&top>f)f=top;return f;}
+function wallBetween(x0,y0,x1,y1){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;
+ if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
+ const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const i=id(ex,ey),h=L[p+'H'][i],z=L[p+'Z'][i];return h>0&&z<P.z+STEP&&z+h>P.z+8;}
+function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
+  const ok=[[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]].every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
+   if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);return f!==null&&f<=P.z+STEP;});
+  if(ok){P.x=nx;P.y=ny;return true;}}return false;}
+const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();});
+addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
+for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);}
+$('use').onclick=()=>useHere();
+let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
+/* ---------- maps ---------- */
+async function loadMap(no,x,y,yaw,pickSpot){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
+ const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');return;}
+ M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();vars={};build();$('mapsel').value=no;
+ if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
+ P.x=x;P.y=y;P.yaw=yaw;P.z=floorAt(x,y)||0;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
+function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
+ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*64+x+dx;if(!M.L.fZ[j]||Math.abs(M.L.fZ[j]-z)>40)return false;}
+ return !M.L.nH[i]&&!M.L.wH[i]&&!M.L.nH[i+64]&&!M.L.wH[i+1];}
+/* ---------- scripts ---------- */
+function log(s){const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>20000)l.textContent=l.textContent.slice(-15000);l.scrollTop=l.scrollHeight;}
+function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?'none':'block';}$('logbtn').onclick=toggleLog;
+let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3200);}
+/* a message, with answer buttons from the game's ~(n*Word) marks */
+function say(text){return new Promise(res=>{const ans=[];const clean=text.replace(/~\((\d*)\*(\d*):?([^)]*)\)/g,(m,a,b,w)=>{ans.push({n:+(a||b)||ans.length+1,w:w.trim()});return w.trim();}).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'').replace(/[#$%&'()*+,\-./0-9:;<=>?@A-Z\[\]^_`{|}~]$/,m=>/[.!?"']/.test(m)?m:'');
+ busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();
+ const m=$('msg');m.querySelector('.t').textContent=clean;const bb=m.querySelector('.b');bb.innerHTML='';const opts=ans.length?ans:[{n:0,w:'Carry on'}];
+ const cols=opts.length===4?2:Math.min(3,opts.length);bb.style.gridTemplateColumns='repeat('+cols+',1fr)';
+ opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=o.w||('Answer '+o.n);if(opts.length%2===1&&opts.length>1&&i===opts.length-1&&cols===2)b.style.gridColumn='span 2';b.onclick=()=>{m.style.display='none';busy=false;removeEventListener('keydown',kh,true);res(o.n);};bb.appendChild(b);});
+ const kh=e=>{const n=+e.key;const o=opts.find(o=>o.n===n)||(n>=1&&n<=opts.length?opts[n-1]:null);if(o){e.preventDefault();e.stopPropagation();bb.children[opts.indexOf(o)].click();}else if(!ans.length&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();e.stopPropagation();bb.children[0].click();}};
+ addEventListener('keydown',kh,true);m.style.display='block';});}
+const cell=v=>[v&255,v>>8];   /* squares in scripts: y * 256 + x */
+/* what the conditions mean is worked out from how the game's own maps use them; unknown ones count as not met */
+function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
+ switch(c.type){
+  case 1:{const [x,y]=cell(a[0]);return x===sx&&y===sy;}
+  case 4:return how==='use';
+  case 5:case 6:return how==='enter';
+  case 28:return (vars[a[0]]||0)===a[1];
+  case 36:return P.z>=a[0]-4&&P.z<=a[1]+4;
+  default:return null;}}
+/* how a script flows (worked out from the maps): 33 n shows map text n and 78 n has a character speak line n (the slug texts);
+   a text with answer marks waits as a question until 94 or the next "13 n" mark, then play goes on from the mark for the chosen answer.
+   14 n jumps to mark n; 80 n names a shared script that 81 n runs. */
+function slug(n){const b=dat.get('slug'+n);let s='';if(b)for(const c of b)s+=String.fromCharCode(c);return s.trim();}
+function labelOf(n){for(const t of trig){const i=t.events.findIndex(e=>e.type===80&&e.a[0]===n);if(i>=0)return {t,i};}return null;}
+async function runEvents(t,from,depth){const ev=t.events;let pc=from,pending=null,answer=null,steps=0;
+ const jump=n=>{const k=ev.findIndex(e=>e.type===13&&e.a[0]===n);return k;};
+ const ask=async()=>{answer=await say(pending);pending=null;log('  answer '+answer);const k=jump(answer);return k;};
+ while(pc<ev.length&&steps++<400){const e=ev[pc],a=e.a;pc++;
+  switch(e.type){
+   case 33:{const txt=texts.get(a[0]);if(!txt){log('  text #'+a[0]+' missing');break;}if(/~\(/.test(txt)){pending=txt;log('  question #'+a[0]);}else{await say(txt);log('  says #'+a[0]);}break;}
+   case 34:{const txt=texts.get(a[0]);if(txt){await say(txt);log('  says #'+a[0]);}break;}
+   case 78:{const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
+   case 94:case 13:{if(pending){const k=await ask();if(k<0)return;pc=k+1;}break;}
+   case 14:{if(a[0]>=32768)return;const k=jump(a[0]);if(k<0)return;pc=k+1;break;}
+   case 80:break;
+   case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1);}else log('  shared script '+a[0]+' not found');break;}
+   case 50:vars[a[0]]=a[1];log('  set '+a[0]+' = '+a[1]);break;
+   case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
+    if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang));return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=floorAt(x,y)||a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
+   case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
+   case 52:toast('You receive an item.');log('  item #'+a[0]);break;
+   case 62:log('  experience +'+a[0]);break;
+   case 83:toast('A companion joins the party.');log('  joins the party: '+a[0]);break;
+   case 84:toast('A companion leaves the party.');log('  leaves the party: '+a[0]);break;
+   case 29:case 86:case 68:break;   /* sounds and screen refreshes: not needed yet */
+   default:log('  (not done yet) event '+e.type+' ['+a.filter((v,i)=>v||i<2).slice(0,6).join(',')+']');}}
+ if(pending){const k=await ask();if(k>=0)await runEvents(t,k+1,depth+1);}}
+async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
+ if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
+ if(!t.conds.length&&how!=='use')return false;
+ log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
+async function runAt(x,y,how){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80));for(const t of here){if(busy)break;await runScript(t,how);}}
+function useHere(){/* use the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
+ const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);runAt(sx,sy,'use').then(()=>{if(fx!==sx||fy!==sy)runAt(fx,fy,'use');});}
+/* ---------- loop ---------- */
+let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}
+ if(!busy){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
+  if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
+  if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
+  const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);
+  const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
+ camera.position.set(P.x,Y(P.z+EYE),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
+requestAnimationFrame(frame);
+window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},vars,loadMap,take,runAt,useHere,floorAt,get busy(){return busy;}};
+</script></body></html>

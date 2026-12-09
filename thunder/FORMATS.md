@@ -1,0 +1,49 @@
+# Thunderscape file formats (our own notes)
+
+Worked out by us from the game's files and from reading how its program loads them. No code was copied from anyone. Nothing from the game is in this repository: players load their own copy, and it never leaves their device.
+
+## The CD image (GOG `game.gog`)
+A raw CD image: 2352-byte sectors, MODE2, data at +24, ISO 9660. The game is under `THUNDER/`: `THUNDER.DAT`, `THUNDER.GLB` and 22 `*.MAP` files. `thunder.js` (`openImage`) reads only the parts it needs, straight from the file.
+
+## THUNDER.DAT
+`u16 count, u32 directory`. Each entry: `u32 offset, u32 size, u32 name offset` (from the directory start). Marker entries group the pictures: palettes, flats, walls, monsters, objects, sprites, text, slugs.
+- Palette: 768 bytes, 6-bit colour. `genpal` is the main one.
+- Flat (floor/ceiling): 64x64 raw bytes.
+- Wall: `u16 height/4`, 64 `u16` column offsets, columns of `4*h` bytes from byte 130.
+- Sprite: `u16 centre, u16 width`, column offsets; each column is runs of `(top, length, pixels)` counted from the bottom. Colour 0 is see-through.
+- `slugN`: lines spoken by characters (script event 78).
+
+## MAP files
+Tagged chunks: 4-byte name, `u16 version`, `u32 size`. In order: MAP, MAPC, MAPF, MAPN, MAPW, MAP1, MAP2, CUBE, OBJ, OTXT, DOOR, DTXT, ITEM, ITXT, MON, TTXT, TRIG.
+- Maps are 64x64 squares. Heights are in wall pixels; a square is 64.
+- MAPF/MAPC/MAP1/MAP2: floor, ceiling, slab underside, slab top. Picture and height per square; a square's height is its north-west corner, so floors slope. Ceiling 4000 is open sky.
+- MAPN/MAPW: walls on each square's north and west edge: front and back picture, bottom, height, picture offset.
+- OBJ, DOOR, ITEM, MON: things with x, y, z (64 per square) and a picture.
+
+## Scripts (TRIG and TTXT)
+TRIG starts with a 64x64 grid of `u32` (non-zero = scripts here), then the scripts in square order (x outer, y inner). Square 63,63 holds shared scripts. Each script: id, name, conditions (`u16 type` + 20 bytes) and events (`u16 type` + 20 bytes plus a link).
+TTXT holds the map's texts: `u16 id, u16 length, text`. `~(1*word)` marks an answer button.
+
+What we know so far:
+
+| Event | Meaning |
+|---|---|
+| 33 n | show map text n (a question if it has answer marks) |
+| 78 n | a character says line n (`slugN`) |
+| 94 | ask the waiting question now |
+| 13 n | the events for answer n start here |
+| 14 n | jump to mark 13 n |
+| 80 n / 81 n | names a shared script / runs it |
+| 50 v x | set flag v to x |
+| 25 x y z map facing | move the party (map 0 = this map; facing 65535 = keep) |
+| 52, 53, 62, 83, 84 | item, gold, experience, joins, leaves (guesses) |
+
+| Condition | Meaning |
+|---|---|
+| 1 | standing on square (y*256+x) |
+| 4 | the player uses the square |
+| 5, 6 | the player steps on / stands on it |
+| 28 v x | flag v equals x |
+| 36 lo hi | the party's height is between lo and hi |
+
+Anything else is shown in the player's Trigger log as "not done yet".
