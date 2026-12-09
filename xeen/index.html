@@ -433,9 +433,10 @@ function showParty(){if(!side||game.busy||$('party').style.display==='block')ret
  el.querySelector('.x').onclick=close;addEventListener('keydown',kh,true);}
 /* a tap menu: returns the number of the option picked; keys 1-9 pick too, Escape picks the last (Leave) */
 /* buttons in even rows: at most 3 across (2 on narrow screens), the same number in every full row (4 buttons = 2 x 2) */
-function layoutButtons(bb,n){const max=innerWidth<520?2:3,rows=Math.ceil(n/max),cols=Math.ceil(n/rows);
+function layoutButtons(bb,n){const max=innerWidth<520?2:3;let cols;
+ if(n%2===1&&n>1&&n%3!==0)cols=n<=5||max===2?2:3;   /* odd: rows of two (or three), the last button double wide across the bottom */
+ else{const rows=Math.ceil(n/max);cols=Math.ceil(n/rows);}
  bb.style.gridTemplateColumns=n===1?'minmax(0,max-content)':'repeat('+cols+',minmax(0,1fr))';bb.style.justifyContent=n===1?'end':'';
- /* a single button left over on the last row stretches across it */
  if(n>1&&n%cols===1&&bb.lastElementChild)bb.lastElementChild.style.gridColumn='1 / -1';}
 function choose(title,text,opts){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
  m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';if(document.exitPointerLock)document.exitPointerLock();
