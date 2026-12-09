@@ -109,12 +109,12 @@ function readItemNames(b){const key=[98,111,103,117,115,0];let at=-1;
 function findText(b,t,from,to){outer:for(let i=from;i+t.length<=to;i++){for(let j=0;j<t.length;j++)if(b[i+j]!==t.charCodeAt(j))continue outer;return i;}return -1;}
 /* special items (give/take kind 0x15): number minus 81 (World of Xeen) or 87 (Swords) is the place in that list */
 function specialName(v){const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);return L&&i>0&&i<L.length?L[i]:'';}
-async function takeFiles(list){evCache.clear();
+async function takeFiles(list){evCache.clear();const oldHash={};for(const k in CURS)if(files[CURS[k]])oldHash[k]=fileHash(files[CURS[k]]);
  $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
  const seen=[];let gotDat=false;
  for(const f of list){const nm=(f.name||'').toUpperCase();if(nm==='XEEN.DAT'){gotDat=true;try{readItemNames(f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer()));}catch(e){}continue;}
   if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
- sides={};const notes=[];if(!seen.length&&!gotDat&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
+ const oldSides=sides;sides={};const notes=[];if(!seen.length&&!gotDat&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
  for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){
   if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
   try{const C=XEEN.readCC(files[cc],cc),U=XEEN.readCC(files[cur],cur);sides[key]=Object.assign(XEEN.readSide(C,U,label),{key});}
@@ -124,6 +124,9 @@ async function takeFiles(list){evCache.clear();
  for(const s of Object.values(sides)){s.art=[s.cc,...art.filter(a=>a.label!==s.cc.label)];
   const list=f=>{for(const a of s.art){const b=a.get(f);if(b)return XEEN.readMonsters(b);}return [];};
   s.monsters=s.key==='clouds'?list('xeen.mon'):s.key==='dark'?list('dark.mon'):list('xeen.mon').concat(list('dark.mon'));   /* Swords counts on through both lists */}
+ /* the same game files loaded again: keep the progress made so far */
+ for(const k in sides)if(oldSides[k]&&oldSides[k].play&&oldHash[k]&&oldHash[k]===fileHash(files[CURS[k]]))sides[k].play=oldSides[k].play;
+ if(sides.clouds&&sides.dark&&sides.clouds.play&&sides.dark.play!==sides.clouds.play&&oldSides.dark&&oldSides.dark.play===oldSides.clouds.play)sides.dark.play=sides.clouds.play;
  const keys=Object.keys(sides);showChecklist(notes);$('enter').disabled=!keys.length;$('status').textContent='';}
 const GAMES=[['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']];
 function showChecklist(notes){
@@ -399,11 +402,14 @@ function giveTake(p){const w=width;let w1=w(p[0]),w2=p.length-2-w1;if(w2<1||w2>4
  return {take:[p[0],val(1,w1)],give:[p[1+w1],val(2+w1,w2)]};}
 /* what the party has: gold and gems as numbers; everything else (quest flags, keys, awards, skills) as marks by kind */
 /* ---------- saving: kept in this browser on this device only (localStorage), one save per set of game files ---------- */
-function saveKey(){let sig='';for(const k of Object.keys(sides).sort()){const b=files[k==='clouds'?'XEEN.CUR':k==='dark'?'DARK.CUR':'SWRD.CUR'];if(!b)continue;let h=b.length;for(let i=0;i<b.length;i+=97)h=(h*31+b[i])>>>0;sig+=k+h.toString(36);}return 'xeenlab-save:'+sig;}
+const hashCache=new WeakMap();
+function fileHash(b){if(!b)return '';if(!hashCache.has(b)){let h=b.length>>>0,g=0x9e3779b9;for(let i=0;i<b.length;i++){h=Math.imul(h^b[i],16777619)>>>0;g=(g+h)>>>0;}hashCache.set(b,h.toString(36)+g.toString(36));}return hashCache.get(b);}
+const CURS={clouds:'XEEN.CUR',dark:'DARK.CUR',swords:'SWRD.CUR'};
+function saveKey(){let sig='';for(const k of Object.keys(sides).sort()){const b=files[CURS[k]];if(b)sig+=k+fileHash(b);}return 'xeenlab-save:'+sig;}
 const pack=(k,v)=>v instanceof Set?{__set:[...v]}:v instanceof Map?{__map:[...v]}:v;
 const unpack=(k,v)=>v&&v.__set?new Set(v.__set):v&&v.__map?new Map(v.__map):v;
 let lastSave=0;
-function saveGame(){if(!side||!world||game.busy||!sides[side.key]||!side.play)return false;
+function saveGame(){if(!side||!world||game.busy||sides[side.key]!==side||!side.play)return false;
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);if(!c)return false;
  const plays={};for(const k of Object.keys(sides))if(sides[k].play&&!(k==='dark'&&sides.clouds&&sides[k].play===sides.clouds.play))plays[k]=sides[k].play;
  const data={v:1,at:Date.now(),side:side.key,map:c.maze.id,lx:gx-(area.mazes.find(m=>m.maze===c.maze)||{gx:0}).gx*16,ly:gy-(area.mazes.find(m=>m.maze===c.maze)||{gy:0}).gy*16,yaw:player.yaw,plays,done:[...game.done]};
