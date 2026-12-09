@@ -11,6 +11,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #main{flex:1;position:relative;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:16px;box-sizing:border-box}
 h1{font-size:18px;margin:0 0 8px;color:#e8d9ff}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#8f86ad;margin:14px 0 6px}
 button,select,input,textarea{background:#241f33;color:#eee;border:1px solid #4a4166;border-radius:6px;padding:5px 8px;font:inherit}
+#report li{color:#d8d0b8}#report li.bad{color:#ff9a8a}
 button{cursor:pointer}button.on{background:#5a46a8;border-color:#8a7ad8}
 input,select,textarea{width:100%;box-sizing:border-box}textarea{min-height:60px;resize:vertical}
 .row{display:flex;gap:6px;margin:4px 0}.row>*{flex:1}
@@ -57,9 +58,11 @@ label{display:block;font-size:12px;color:#b8b0d0;margin:6px 0 2px}
   <h2>Play</h2>
   <button id="playb" style="width:100%;background:#5a46a8">Test-play from the start point</button>
   <p class="small">Saved in this browser as you work. Save out makes a zip of YAML files and pictures' names that loads back in here and, later, in the engine.</p>
+  <p class="small">Writing games by hand or with an AI helper: see the <a href="https://github.com/lxcom83/rabblings-engine/blob/main/docs/MODDING.md" target="_blank" rel="noopener" style="color:#c8b6ff">format guide</a> and the <a href="https://github.com/lxcom83/rabblings-engine/blob/main/docs/AI-GUIDE.md" target="_blank" rel="noopener" style="color:#c8b6ff">guide for AI helpers</a>. Load .zip checks every file and lists any problems with their line numbers.</p>
  </div>
  <div id="main"><canvas id="grid"></canvas></div>
 </div>
+<div id="report" style="position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(8,6,14,.75);padding:12px"><div style="background:#1b1728;border:1px solid #4a4166;border-radius:12px;padding:14px 16px;max-width:680px;width:100%;max-height:85vh;overflow:auto"><h3 style="margin:0 0 8px;color:#f0d890"></h3><ul style="margin:0 0 10px;padding-left:18px;line-height:1.45;font-size:14px"></ul><button id="repx">Close</button></div></div>
 <div id="play"><div class="bar"><button id="back">◀ Back to the builder</button><span id="where"></span></div><div id="msg"><div class="t"></div><div class="b"></div></div>
  <div id="touch"><button data-k="left">◀</button><button data-k="fwd">▲</button><button data-k="back">▼</button><button data-k="right">▶</button><button data-k="tl">⟲</button><button data-k="tr">⟳</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -224,15 +227,18 @@ function yaml(v,ind=''){if(Array.isArray(v)){if(!v.length)return ' []';return v.
  if(v&&typeof v==='object')return yamlObj(v,ind,false);return ' '+scalar(v);}
 function yamlObj(o,ind,inList){const keys=Object.keys(o);if(!keys.length)return ' {}';return keys.map((k,i)=>(inList&&i===0?' ':'\n'+ind)+k+':'+yaml(o[k],ind+'  ')).join('');}
 function scalar(v){return typeof v==='number'||typeof v==='boolean'||v===null?String(v):JSON.stringify(String(v));}
-function parseYaml(text){const lines=text.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l&&!/^\s*#/.test(l));let i=0;
- const indent=l=>l.match(/^ */)[0].length,val=s=>{s=s.trim();if(s==='[]')return [];if(s==='{}')return {};if(s[0]==='"')return JSON.parse(s);if(s==='true'||s==='false')return s==='true';if(s==='null')return null;if(/^-?\d+(\.\d+)?$/.test(s))return +s;return s;};
- function block(ind){if(i>=lines.length)return null;const l=lines[i];if(indent(l)<ind)return null;
+function parseYaml(text){const L=text.replace(/\r/g,'').split('\n').map((l,n)=>[l.replace(/\s+$/,''),n+1]).filter(([l])=>l&&!/^\s*#/.test(l));let i=0;
+ const lines={get length(){return L.length;}},at=k=>L[k][0];
+ const indent=l=>l.match(/^ */)[0].length,val=s=>{s=s.trim();if(s==='[]')return [];if(s==='{}')return {};if(s[0]==='"'){try{return JSON.parse(s);}catch(e){throw new Error('line '+L[i-1][1]+': the text in quotes is not closed properly');}}if(s==='true'||s==='false')return s==='true';if(s==='null')return null;if(/^-?\d+(\.\d+)?$/.test(s))return +s;return s;};
+ const tag=(o,n)=>{if(o&&typeof o==='object')Object.defineProperty(o,'__line',{value:n,enumerable:false});return o;};
+ function block(ind){if(i>=L.length)return null;const l=at(i);if(indent(l)<ind)return null;
   if(l.trim().startsWith('-'))return seq(indent(l));return map(indent(l));}
- function seq(ind){const out=[];while(i<lines.length&&indent(lines[i])===ind&&lines[i].trim().startsWith('-')){const rest=lines[i].trim().slice(1).trim();
-   if(!rest){i++;out.push(block(ind+1));}else if(/^[A-Za-z_][\w]*:/.test(rest)){lines[i]=' '.repeat(ind+2)+rest;out.push(map(ind+2));}else{i++;out.push(val(rest));}}return out;}
- function map(ind){const out={};while(i<lines.length&&indent(lines[i])===ind&&!lines[i].trim().startsWith('-')){const m=lines[i].trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)throw new Error('Cannot read line: '+lines[i].trim());i++;
-   out[m[1]]=m[2].trim()===''?block(ind+1):val(m[2]);}return out;}
- return block(0);}
+ function seq(ind){const out=tag([],L[i][1]);while(i<L.length&&indent(at(i))===ind&&at(i).trim().startsWith('-')){const n=L[i][1],rest=at(i).trim().slice(1).trim();
+   if(!rest){i++;out.push(block(ind+1));}else if(/^[A-Za-z_][\w]*:/.test(rest)){L[i]=[' '.repeat(ind+2)+rest,n];out.push(map(ind+2));}else{i++;out.push(val(rest));}}return out;}
+ function map(ind){const out=tag({},L[i][1]);while(i<L.length&&indent(at(i))===ind&&!at(i).trim().startsWith('-')){const m=at(i).trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)throw new Error('line '+L[i][1]+': cannot read "'+at(i).trim().slice(0,40)+'" (expected name: value)');i++;
+   out[m[1]]=m[2].trim()===''?block(ind+1):val(m[2]);}
+  if(i<L.length&&indent(at(i))>ind)throw new Error('line '+L[i][1]+': this line is indented more than the lines above it');return out;}
+ const r=block(0);if(i<L.length)throw new Error('line '+L[i][1]+': cannot read from here on (check the indentation)');return r;}
 function exportFiles(){const files={};const slug=m=>m.id;
  files['game.yaml']='# '+String(P.name).replace(/\s+/g,' ')+': a Rabblings Engine game (made with the map builder)'+yamlObj({format:'rabblings-mod',version:1,name:P.name,author:P.author||'',start:P.start,maps:P.maps.map(slug)},'',false)+'\n';
  for(const m of P.maps){const events=m.things.filter(t=>t.type==='sign'||t.type==='door'||t.type==='lever'||t.type==='plate').map(t=>t.type==='sign'?{at:[t.x,t.y],steps:[{say:t.text}]}
@@ -265,6 +271,55 @@ function importFiles(files){const game=parseYaml(files['game.yaml']||'');if(!gam
  {const ids=new Set(p.maps.map(m=>m.id));for(const m of p.maps){for(const k in m.links)if(m.links[k]&&!ids.has(m.links[k]))m.links[k]='';for(const t of m.things)if(t.type==='door'&&!ids.has(t.to))t.to=m.id;}}   /* drop links to maps that are not in the game */
  {const sm=p.maps.find(m=>m.id===p.start.map);p.start={map:sm.id,x:Math.max(0,Math.min(sm.w-1,Math.floor(+p.start.x)||0)),y:Math.max(0,Math.min(sm.h-1,Math.floor(+p.start.y)||0)),facing:['north','east','south','west'].includes(p.start.facing)?p.start.facing:'north'};}
  return p;}
+/* the checker: reads every file and lists every problem it finds, with the file and line, instead of stopping at the first.
+   Errors stop the game loading; warnings are things the builder will change or ignore. */
+function checkGame(files){const out=[],err=(f,l,m)=>out.push({bad:true,f,l,m}),warn=(f,l,m)=>out.push({bad:false,f,l,m});
+ const ln=o=>o&&o.__line||0,isInt=v=>Number.isInteger(v),parse=f=>{try{return parseYaml(files[f]);}catch(e){const m=String(e.message).match(/^line (\d+): (.*)$/);err(f,m?+m[1]:0,m?m[2]:e.message);return undefined;}};
+ const lineOfText=(f,re)=>{const t=(files[f]||'').split('\n');for(let k=0;k<t.length;k++)if(re.test(t[k]))return k+1;return 0;};
+ if(!files['game.yaml']){err('game.yaml',0,'There is no game.yaml at the top of the zip.');return out;}
+ const g=parse('game.yaml');if(g===undefined)return out;if(!g||typeof g!=='object'||Array.isArray(g)){err('game.yaml',1,'game.yaml should be a list of name: value lines.');return out;}
+ if(g.format!=='rabblings-mod')err('game.yaml',lineOfText('game.yaml',/^format:/),'format: must be "rabblings-mod".');
+ if(!g.name)warn('game.yaml',0,'The game has no name: it will be called "Imported game".');
+ const ids=Array.isArray(g.maps)?g.maps.map(String):[];if(!ids.length)err('game.yaml',lineOfText('game.yaml',/^maps:/),'maps: should list at least one map id.');
+ const sizes={};const known=new Set(CREATURES()),foes=new Set(FOES());
+ for(const f of Object.keys(files))if(/^maps\/.+\.ya?ml$/.test(f)&&!ids.includes(f.replace(/^maps\/|\.ya?ml$/g,'')))warn(f,0,'This map is not listed under maps: in game.yaml, so it is not loaded.');
+ for(const id of ids){const mf='maps/'+id+'.yaml',ef='events/'+id+'.yaml';if(!files[mf]){err('game.yaml',lineOfText('game.yaml',new RegExp('- *"?'+id.replace(/[^\w]/g,'.')+'"?\s*$')),'The map "'+id+'" is listed, but '+mf+' is missing.');continue;}
+  const d=parse(mf);if(d===undefined)continue;if(!d||typeof d!=='object'){err(mf,1,'The map file is empty or not name: value lines.');continue;}
+  if(d.id!==undefined&&String(d.id)!==id)warn(mf,lineOfText(mf,/^id:/),'id: is "'+d.id+'" but the file is '+mf+'. The file name wins.');
+  const sz=d.size||[16,16];if(!Array.isArray(sz)||!isInt(sz[0])||!isInt(sz[1])||sz[0]<1||sz[0]>64||sz[1]<1||sz[1]>64){err(mf,ln(d.size)||lineOfText(mf,/^size:/),'size: must be two whole numbers from 1 to 64.');continue;}
+  const [w,h]=sz;sizes[id]=[w,h];
+  const grid=d.grid||[];const gl=lineOfText(mf,/^grid:/);
+  if(!Array.isArray(grid)||!grid.length)warn(mf,gl,'There is no grid: the map will be an empty floor with no walls.');
+  else{if(grid.length!==2*h+1)err(mf,gl,'The grid has '+grid.length+' rows; a map '+h+' squares tall needs '+(2*h+1)+' (walls, then squares, then walls...).');
+   grid.forEach((row,r)=>{const line=gl?gl+1+r:0;row=String(row);if(row.length!==3*w+1)err(mf,line,'Grid row '+(r+1)+' is '+row.length+' characters long; it should be '+(3*w+1)+' for a map '+w+' squares wide.');
+    else if(r%2===0){for(let x=0;x<w;x++){const c=row.slice(1+x*3,3+x*3);if(!['  ','--','==','XX'].includes(c)){err(mf,line,'Grid row '+(r+1)+', square '+(x+1)+': "'+c+'" is not a wall (use two spaces, --, == or XX).');break;}}}
+    else{for(let x=0;x<=w;x++){const c=row[x*3];if(!' |:X'.includes(c)){err(mf,line,'Grid row '+(r+1)+': "'+c+'" is not a wall (use a space, |, : or X).');break;}if(x<w&&!FLOORS[row[x*3+1]]){err(mf,line,'Grid row '+(r+1)+', square '+(x+1)+': "'+row[x*3+1]+'" is not a floor (use . ~ L " or #).');break;}}}});}
+  for(const [k,v] of Object.entries(d.links||{})){if(!['north','east','south','west'].includes(k))warn(mf,ln(d.links),'links: "'+k+'" is not north, east, south or west.');else if(v&&!ids.includes(String(v)))warn(mf,ln(d.links),'links: '+k+' leads to "'+v+'", which is not a map in this game. It will be cleared.');}
+  const inMap=(o,what,file)=>{if(!isInt(o.x)||!isInt(o.y)||o.x<0||o.y<0||o.x>=w||o.y>=h)warn(file,ln(o),what+' at '+o.x+', '+o.y+' is outside the map ('+w+' by '+h+'); it will be moved to the nearest edge square.');};
+  for(const o of d.monsters||[]){inMap(o,'A monster',mf);if(!foes.has(o.type)&&known.size)warn(mf,ln(o),'Monster "'+o.type+'" is not a creature the engine knows; it will not be drawn.');}
+  for(const o of d.objects||[]){inMap(o,'An object',mf);if(!known.has(o.art)&&known.size)warn(mf,ln(o),'Object art "'+o.art+'" is not a picture the engine knows; it will not be drawn.');}
+  for(const o of d.keys||[])inMap(o,'A key',mf);
+  for(const o of d.spawners||[]){inMap(o,'A spawner',mf);if(!foes.has(o.type)&&known.size)warn(mf,ln(o),'Spawner creature "'+o.type+'" is not a creature the engine knows.');if(o.count!==undefined&&(!isInt(o.count)||o.count<1||o.count>6))warn(mf,ln(o),'count: should be 1 to 6; it will be kept in that range.');}
+  for(const o of d.teleports||[]){inMap(o,'A teleport',mf);const t=o.to;if(!Array.isArray(t)||!isInt(t[0])||!isInt(t[1])||t[0]<0||t[1]<0||t[0]>=w||t[1]>=h)warn(mf,ln(o),'A teleport\'s to: should be [x, y] inside the map.');}
+  if(files[ef]){const ev=parse(ef);if(ev===undefined)continue;if(ev!==null&&!Array.isArray(ev)){err(ef,1,'The events file should be a list (each entry starts with "- at:").');continue;}
+   const used=new Map();
+   for(const e of ev||[]){const l=ln(e),at=e&&e.at;if(!Array.isArray(at)||!isInt(at[0])||!isInt(at[1])||at[0]<0||at[1]<0||at[0]>=w||at[1]>=h){warn(ef,l,'at: should be [x, y] inside the map.');continue;}
+    const steps=Array.isArray(e.steps)?e.steps:[];if(!steps.length)warn(ef,l,'This entry has no steps, so it does nothing.');
+    for(const st of steps){const k=st&&Object.keys(st)[0];if(!['say','ask','if','move','work'].includes(k))warn(ef,ln(st)||l,'The step "'+k+'" is not one the builder knows yet; it is ignored.');
+     if(k==='move'){const m=st.move||{};if(!ids.includes(String(m.map)))err(ef,ln(st)||l,'move: leads to the map "'+m.map+'", which is not in this game.');else{const s2=sizes[m.map];if(s2&&(!isInt(m.x)||!isInt(m.y)||m.x<0||m.y<0||m.x>=s2[0]||m.y>=s2[1]))warn(ef,ln(st)||l,'move: square '+m.x+', '+m.y+' is outside the map "'+m.map+'".');}}
+     if(k==='work'&&(!Array.isArray(st.work)||!isInt(st.work[0])||!isInt(st.work[1])||st.work[0]<0||st.work[1]<0||st.work[0]>=w||st.work[1]>=h))warn(ef,ln(st)||l,'work: should be [x, y] inside the map.');}
+    if(e.kind!==undefined&&e.kind!=='lever'&&e.kind!=='plate')warn(ef,l,'kind: should be "lever" or "plate".');
+    if((e.kind==='lever'||e.kind==='plate')&&!steps.some(s=>s&&s.work))warn(ef,l,'A '+e.kind+' needs a work: [x, y] step, or it does nothing.');
+    const key=at[0]+','+at[1];if(used.has(key))warn(ef,l,'Square '+key+' already has an entry (line '+used.get(key)+'); the builder keeps one thing per square.');else used.set(key,l);}}}
+ const st=g.start;if(!st||!ids.includes(String(st.map)))warn('game.yaml',lineOfText('game.yaml',/^start:/),'start: should name one of the maps; the party will start on the first map.');
+ else{const s2=sizes[st.map];if(s2&&(!isInt(st.x)||!isInt(st.y)||st.x<0||st.y<0||st.x>=s2[0]||st.y>=s2[1]))warn('game.yaml',ln(st),'start: square '+st.x+', '+st.y+' is outside the map.');if(st.facing!==undefined&&!['north','east','south','west'].includes(st.facing))warn('game.yaml',lineOfText('game.yaml',/^\s+facing:/)||ln(st),'facing: should be north, east, south or west.');}
+ return out;}
+function showReport(list,loaded){const box=$('report');const bad=list.filter(x=>x.bad).length;box.querySelector('h3').textContent=bad?'The game could not be loaded: '+bad+' problem'+(bad>1?'s':'')+' to fix':'Loaded, with '+list.length+' note'+(list.length>1?'s':'');
+ const ul=box.querySelector('ul');ul.innerHTML='';for(const x of list){const li=document.createElement('li');li.className=x.bad?'bad':'';li.textContent=(x.bad?'Error':'Note')+' · '+x.f+(x.l?' line '+x.l:'')+': '+x.m;ul.appendChild(li);}
+ box.style.display='flex';}
+/* load files through the checker: errors stop the load and are all listed; notes are listed after loading */
+function loadChecked(files){const list=checkGame(files);if(list.some(x=>x.bad)){showReport(list,false);return false;}
+ P=importFiles(files);M=P.maps[0];sel=null;pickFor=null;undoStack=[];redoStack=[];lastSnap=snap();save();refresh();if(list.length)showReport(list,true);return true;}
 /* zip: stored files, written by hand (no compression needed for text this small); reading also takes deflated zips */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 const crc32=b=>{let c=0xFFFFFFFF;for(const v of b)c=CRC[(c^v)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
@@ -290,8 +345,8 @@ $('impb').onclick=()=>$('imp').click();
 /* the sample game that ships with the builder: plain YAML files beside this page */
 $('sample').onclick=async()=>{try{const base='samples/kilnworks-road/',list=await (await fetch(base+'files.json')).json(),files={};
  for(const f of list){const r=await fetch(base+f);if(!r.ok)throw new Error(f+' could not be read');files[f]=await r.text();}
- P=importFiles(files);M=P.maps[0];sel=null;undoStack=[];redoStack=[];lastSnap=snap();save();refresh();}catch(err){alertBox('Could not open the sample: '+err.message);}};
-$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const files=await readZip(await f.arrayBuffer());P=importFiles(files);M=P.maps[0];sel=null;undoStack=[];redoStack=[];lastSnap=snap();save();refresh();}catch(err){alertBox('Could not load that zip: '+err.message);}};
+ loadChecked(files);}catch(err){alertBox('Could not open the sample: '+err.message);}};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const files=await readZip(await f.arrayBuffer());loadChecked(files);}catch(err){alertBox('Could not load that zip: '+err.message);}};
 
 // ---------- test-play ----------
 let R=null;
@@ -384,7 +439,8 @@ function makePlayer(){
   cam.position.set(pl.x,1.2,pl.z);cam.rotation.set(0,pl.yaw,0);renderer.render(scene,cam);}
  return {begin(id,x,y,dir){st={open:new Set(),keys:0,taken:new Set(),used:new Set(),spawned:new Set(),off:new Set(),extra:[]};const m=P.maps.find(q=>q.id===id)||P.maps[0];build(m);pl.x=(x+0.5)*S;pl.z=-(y+0.5)*S;pl.yaw=-dir*Math.PI/2;lastSq=m.id+':'+x+','+y;keys={};running=true;requestAnimationFrame(frame);},
   stop(){running=false;keys={};if(closeAsk)closeAsk(false);},get map(){return map;},get st(){return st;},pl};}
-window.builder={get P(){return P;},get M(){return M;},exportFiles,importFiles,parseYaml,makeZip,readZip,startPlay,get R(){return R;}};
+$('repx').onclick=()=>{$('report').style.display='none';};
+window.builder={checkGame,loadChecked,get P(){return P;},get M(){return M;},exportFiles,importFiles,parseYaml,makeZip,readZip,startPlay,get R(){return R;}};
 loadLast();lastSnap=snap();refresh();addEventListener('resize',draw);
 $('undo').onclick=undo;$('redo').onclick=redo;
 </script>

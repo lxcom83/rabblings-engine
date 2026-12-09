@@ -1,0 +1,245 @@
+# Making games for the Rabblings Engine
+
+You can make a game in the map builder, by writing a few text files, or both. A game is a folder of plain YAML text files packed into a `.zip`. The builder saves games out in this format and loads them back. The engine will play them the same way.
+
+Start by opening the sample game: in the map builder, press **Open the sample game (Kilnworks Road)**. Every example below comes from it, and its files are in `builder/samples/kilnworks-road/`.
+
+This format is a draft. Files made now will keep loading as it grows.
+
+## What goes in the zip
+
+```
+game.yaml              the game's name, where the party starts, and its list of maps
+maps/<id>.yaml         one file per map: its look, size, walls, floors and things
+events/<id>.yaml       one file per map (optional): what happens on its squares
+```
+
+Each map has an **id**: short, with no spaces, such as `old_kiln`. The id must be the same in three places: the list in `game.yaml`, both file names, and the `id:` line inside the map file.
+
+## How YAML is written here
+
+- Each line is `name: value`. Lines inside another entry are indented by two spaces.
+- Text goes in double quotes: `name: "The Old Kiln"`. Numbers do not: `x: 5`.
+- A list has one entry per line, each starting with `- `.
+- Lines starting with `#` are notes for people. The builder ignores them and does not keep them.
+
+## Squares and directions
+
+A map is a grid of squares, from 1 to 64 squares wide and tall.
+
+- `x` counts from 0 at the west (left) edge.
+- `y` counts from 0 at the **south** (bottom) edge, so north is up.
+- Facings are `north`, `east`, `south` or `west`.
+
+## game.yaml
+
+```yaml
+format: "rabblings-mod"
+version: 1
+name: "Kilnworks Road"
+author: "Rabblings"
+start:
+  map: "kilnworks_town"
+  x: 2
+  y: 1
+  facing: "north"
+maps:
+  - "kilnworks_town"
+  - "old_kiln"
+  - "ash_road"
+```
+
+| Field | What it means |
+| --- | --- |
+| `format` | Always `"rabblings-mod"`. |
+| `version` | Always `1` for now. |
+| `name`, `author` | Shown to players. |
+| `start` | The map, square and facing the party begins on. |
+| `maps` | Every map in the game. A map file that is not listed here is not loaded. |
+
+## maps/<id>.yaml
+
+```yaml
+id: "old_kiln"
+name: "The Old Kiln"
+style: "dungeon"
+wall_art: 2
+size:
+  - 16
+  - 16
+links:
+  north: ""
+  east: ""
+  south: ""
+  west: ""
+keys:
+  - name: "Kiln key"
+    x: 1
+    y: 8
+spawners:
+  - type: "gnawling"
+    count: 2
+    x: 8
+    y: 14
+teleports:
+  - x: 5
+    y: 10
+    to:
+      - 1
+      - 1
+monsters:
+  - type: "kilnborn"
+    x: 5
+    y: 8
+objects:
+  - art: "crystals"
+    x: 13
+    y: 14
+grid:
+  - "+--+--+--+ ..."
+```
+
+| Field | What it means |
+| --- | --- |
+| `style` | `dungeon` (with a ceiling), `town` (open sky) or `outdoor`. |
+| `wall_art` | The wall picture: 0 cracked stone, 1 brick, 2 kiln oven, 3 earth, 4 carved. |
+| `size` | Width, then height, in squares. |
+| `links` | The map you reach by walking off each edge. `""` means there is no way through. Links are made both ways in the builder. |
+| `keys` | Keys lying on the floor. Each key opens one gate. |
+| `spawners` | Squares where monsters (`count` 1 to 6 of `type`) appear when a lever or plate works that square. A spawner with nothing linked to it wakes when the party steps on it. |
+| `teleports` | Squares that send the party to another square (`to: [x, y]`) on the same map. A lever or plate that works a teleport's square turns it off or on. |
+| `monsters` | Creatures standing on the map. |
+| `objects` | Pictures standing on the map, such as crystals. |
+| `grid` | A picture of the walls and floors in text (see below). |
+
+### Names of monsters and pictures
+
+Use the Rabblings art names: `gnawling`, `kilnborn`, `cinderling`, `warden`, `weaveleech`, `tallyman`, `kilnking`, `bloatmaw`, `flenser`, `hollowed`, `wretchmonger` for creatures, and `crystals` for objects. Any creature can also be used as an object picture.
+
+### The grid
+
+The grid is drawn with the north edge at the top. For a map `w` squares wide and `h` squares tall it has `2*h + 1` rows, and every row is `3*w + 1` characters long.
+
+Rows take turns:
+
+- **Edge rows** (the 1st, 3rd, 5th row and so on) hold the walls between squares. They start with `+`, then each square has two characters and a `+`.
+- **Square rows** hold one wall character, then the square's floor and a space, then the next wall, and so on.
+
+```
++--+--+==+--+     edge row: walls along the north side of the squares below
+|.  .  ~ X. |     square row: walls between squares, and each square's floor
++  +  +XX+  +     edge row
+```
+
+| In edge rows | In square rows | Means |
+| --- | --- | --- |
+| two spaces | a space | open: walk straight through |
+| `--` | `\|` | a wall |
+| `==` | `:` | a door: open, it can be walked through |
+| `XX` | `X` | a gate: shut until a lever, plate or key opens it |
+
+| Floor | Means |
+| --- | --- |
+| `.` | floor |
+| `~` | water |
+| `L` | lava |
+| `"` | grass |
+| `#` | solid rock (can't be walked into) |
+
+## events/<id>.yaml
+
+Each entry is a square (`at: [x, y]`) and the steps that happen when the party steps onto it. One thing per square: if a square has two entries, only one is kept.
+
+### A sign
+
+```yaml
+- at:
+    - 1
+    - 2
+  steps:
+    - say: "The air is hot. Something gnaws in the dark."
+```
+
+### A doorway to another map
+
+```yaml
+- at:
+    - 1
+    - 0
+  steps:
+    - ask: "Climb back up to the town?"
+    - if: "no"
+      then: "stop"
+    - move:
+        map: "kilnworks_town"
+        x: 3
+        y: 8
+```
+
+`if: "no"` with `then: "stop"` always means "stop here if the player answers No".
+
+### A lever
+
+```yaml
+- at:
+    - 12
+    - 1
+  kind: "lever"
+  steps:
+    - ask: "Pull the lever?"
+    - if: "no"
+      then: "stop"
+    - work:
+        - 14
+        - 3
+```
+
+### A pressure plate
+
+```yaml
+- at:
+    - 6
+    - 14
+  kind: "plate"
+  once: true
+  steps:
+    - say: "Click! Something shifts."
+    - work:
+        - 8
+        - 14
+```
+
+`work: [x, y]` does everything at once on that square:
+
+- it opens every shut gate on the square's four sides, or shuts them if they are open;
+- it wakes the spawner on that square;
+- it turns the teleport on that square off, or back on.
+
+A lever can be pulled again and again. A plate works only once.
+
+## Building a puzzle: the Old Kiln
+
+The Old Kiln in the sample shows every trigger working together:
+
+1. The party starts at the ladder. The only way north is shut by a gate (`XX`).
+2. A lever at 12, 1 works square 14, 3, whose north side is that gate.
+3. Past the gate, a key lies at 1, 8. A plate at 6, 14 wakes two gnawlings from the spawner at 8, 14.
+4. The key opens the gate (`X`) into the quiet middle room behind the lava.
+5. A teleport at 5, 10 there sends the party back to the ladder.
+
+## When something is wrong
+
+When you load a `.zip`, the builder checks every file first. It lists **every** problem it finds, each with its file and line number:
+
+- **Errors** stop the game loading. Examples: a missing map file, a broken line, a grid row of the wrong length, a doorway to a map that isn't in the game.
+- **Notes** let the game load, but tell you what the builder will change or ignore. Examples: a monster name the engine doesn't know, a square outside the map, a step it doesn't understand yet.
+
+Fix the errors, zip the folder again (the files `game.yaml`, `maps/` and `events/` at the top of the zip, or inside one folder) and load it once more.
+
+## What isn't in the format yet
+
+Shops, quests, items to carry, fights, sounds, and your own pictures are planned. Steps other than `say`, `ask`, `if`, `move` and `work` are ignored for now, and the checker says so.
+
+## Licence
+
+The engine and the Rabblings art are under PolyForm Noncommercial 1.0.0. You may use them and build on them for free, but not for profit.
