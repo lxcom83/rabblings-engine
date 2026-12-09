@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
 #cr{display:flex;gap:4px}#cr img{width:22px;height:22px;opacity:.25}#cr img.got{opacity:1}
 #msg{position:absolute;top:14px;left:0;right:0;text-align:center;z-index:2;text-shadow:0 2px 4px #000;font-size:17px}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffc35a;z-index:2;box-shadow:0 0 6px #ff9a2a}
-#glyph{position:absolute;left:50%;bottom:50px;width:220px;height:150px;margin-left:-110px;z-index:1;pointer-events:none}
+#hands{position:absolute;left:50%;bottom:44px;height:min(42vh,270px);width:auto;transform:translateX(-50%);z-index:1;pointer-events:none;image-rendering:pixelated;transition:transform .08s}
 #flash{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .2s}
 #over{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(18,12,8,.78)}
 #over div{max-width:520px;text-align:center;line-height:1.55;padding:24px;background:#2a1a10;border:1px solid #6b4a2a;border-radius:12px}
@@ -30,7 +30,7 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
 </head>
 <body>
 <div id="view"></div>
-<canvas id="glyph" width="220" height="150"></canvas>
+<img id="hands" alt="">
 <div id="flash"></div>
 <div id="cross"></div>
 <div id="msg"></div>
@@ -38,16 +38,16 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
 <div id="hud">
  <span>Health</span><div class="bar" id="hp"><i></i></div>
  <span>Mana</span><div class="bar" id="mp"><i></i></div>
- <span class="slot on" data-s="0">1 Ember</span><span class="slot" data-s="1">2 Shards</span><span class="slot" data-s="2">3 Rift blast</span>
+ <span class="slot on" data-s="0">1 Ember</span><span class="slot" data-s="1">2 Shards</span><span class="slot" data-s="2">3 Rift blast</span><span class="slot" data-s="3">4 Fists</span>
  <div id="cr"></div>
 </div>
 <div id="touch"><div><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></div><div><button data-k="Next">⟳</button><button data-k="Fire">✦</button></div></div>
 <div id="over"><div><h1>Kilnworks</h1>
  The Kiln-King has sealed the rift. Find the <b>five elemental crystals</b> in his works, then reach the rift portal in his yard.<br><br>
- <b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> pick a spell, <b>M</b> map.<br>
+ <b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> pick a spell, <b>4</b> fists (close combat, no mana), <b>M</b> map.<br>
  Mana does not come back on its own: find glyph scrolls, the shrine, or wait for a vortex surge.<br>
  <span id="loading">Loading...</span><br><button id="go" disabled>Play</button>
- <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Player hands, pickups, sounds and some animations are stand-ins until their art is ready.</p></div></div>
+ <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Pickups, sounds, punches and some animations are stand-ins until their art is ready.</p></div></div>
 <script>
 const BASE='../../';   // where the engine and art live, relative to this page
 {
@@ -162,9 +162,11 @@ function clearPath(ax,ay,az,bx,by,bz){const n=Math.ceil(Math.hypot(bx-ax,by-ay)/
 // ---------- the player ----------
 const P={x:info.start.x,y:info.start.y,z:0,r:RAD,vz:0,yaw:(info.start.angle||0)*Math.PI/180,pitch:0,hp:100,mp:100,spell:0,cool:0,crystals:new Set(),keys:new Set(),alive:true,won:false,hurt:0,cast:0};
 P.z=H(sec(P.x,P.y)).floor;
-const SPELLS=[{name:'Ember',cost:3,cool:.28,dmg:14,speed:900,col:'#ff9a2a',n:1,spread:0,r:10},
- {name:'Shards',cost:8,cool:.6,dmg:11,speed:800,col:'#9fe0ff',n:5,spread:.12,r:8},
- {name:'Rift blast',cost:25,cool:1.2,dmg:70,speed:550,col:'#b070ff',n:1,spread:0,r:22,blast:110}];
+const SPELLS=[{name:'Ember',cost:3,cool:.28,dmg:14,speed:900,col:'#ff9a2a',n:1,spread:0,r:10,art:'ember',hit:'emberhit',hands:'ember'},
+ {name:'Shards',cost:8,cool:.6,dmg:11,speed:800,col:'#9fe0ff',n:5,spread:.12,r:8,art:'shard',hit:'shardhit',hands:'shards'},
+ {name:'Rift blast',cost:25,cool:1.2,dmg:70,speed:550,col:'#b070ff',n:1,spread:0,r:22,blast:110,art:'rift',hit:'rifthit',hands:'rift'},
+ {name:'Fists',cost:0,cool:.45,dmg:16,melee:true,reach:72,col:'#ffcf7a',hit:null,hands:'idle'}];   /* close combat: no mana, short reach, a shove */
+const SLOTS=SPELLS.length;
 
 // ---------- sprites in the world ----------
 // every frame of a creature is drawn at the same pixel size, set by its first standing frame being hUnits tall,
@@ -234,9 +236,13 @@ $('cr').innerHTML=frames('crystals','angles').map((p,i)=>`<img src="${p}" alt="c
 // ---------- shots ----------
 const shots=[],puffs=[];
 const dotTex=new Map();function dot(col){if(!dotTex.has(col))dotTex.set(col,canvasTex(32,32,(g)=>{const gr=g.createRadialGradient(16,16,1,16,16,15);gr.addColorStop(0,'#fff');gr.addColorStop(.35,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);}));return dotTex.get(col);}
-function shoot(from,x,y,z,yaw,pitch,o){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:o.img?tex(o.img):dot(o.col),fog:false,depthWrite:false,transparent:true,blending:o.img?THREE.NormalBlending:THREE.AdditiveBlending}));
+function shoot(from,x,y,z,yaw,pitch,o){const anim=!o.img&&o.art?frames('fx',o.art):[];if(anim.length)o=Object.assign({},o,{img:anim[0]});
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:o.img?tex(o.img):dot(o.col),fog:false,depthWrite:false,transparent:true,blending:o.img?THREE.NormalBlending:THREE.AdditiveBlending}));
  const sz=(o.r||10)*2.6*S;sp.scale.set(sz,sz,1);scene.add(sp);
- shots.push({from,x,y,z,vx:Math.cos(yaw)*Math.cos(pitch)*o.speed,vy:Math.sin(yaw)*Math.cos(pitch)*o.speed,vz:Math.sin(pitch)*o.speed,dmg:o.dmg,blast:o.blast,col:o.col||'#ff7a1a',sp,life:3});}
+ shots.push({from,x,y,z,vx:Math.cos(yaw)*Math.cos(pitch)*o.speed,vy:Math.sin(yaw)*Math.cos(pitch)*o.speed,vz:Math.sin(pitch)*o.speed,dmg:o.dmg,blast:o.blast,col:o.col||'#ff7a1a',sp,life:3,anim,hit:o.hit,age:0});}
+const booms=[];   /* impact animations from the art, played once where a spell lands */
+function boom(x,y,z,set,size){const fr=frames('fx',set);if(!fr.length)return false;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(fr[0]),fog:false,depthWrite:false,transparent:true}));
+ sp.scale.set(size*S,size*S,1);sp.position.set(x*S,z*S,-y*S);scene.add(sp);booms.push({sp,fr,t:0});return true;}
 function puff(x,y,z,col,n=6){for(let i=0;i<n;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:dot(col),fog:false,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));
  sp.scale.set(.5,.5,1);scene.add(sp);puffs.push({sp,x,y,z,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,vz:Math.random()*160,life:.5});}}
 
@@ -249,30 +255,33 @@ let msgT=0;function say(t,s=2.5){$('msg').textContent=t;msgT=s;}
 
 // ---------- input ----------
 const keys={};let firing=false;
-addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[123]$/.test(e.code))pick(+e.code.slice(5)-1);if((e.code==='KeyE'||e.code==='Space')&&running&&DOOM){tryUse();e.preventDefault();}if(e.code==='KeyM')$('map').style.display=$('map').style.display==='block'?'none':'block';});
+addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-4]$/.test(e.code))pick(+e.code.slice(5)-1);if((e.code==='KeyE'||e.code==='Space')&&running&&DOOM){tryUse();e.preventDefault();}if(e.code==='KeyM')$('map').style.display=$('map').style.display==='block'?'none':'block';});
 addEventListener('keyup',e=>keys[e.code]=false);
-function pick(i){P.spell=i;for(const s of document.querySelectorAll('.slot'))s.classList.toggle('on',+s.dataset.s===i);say(SPELLS[i].name+' ('+SPELLS[i].cost+' mana)',1.2);}
+function pick(i){P.spell=i;for(const s of document.querySelectorAll('.slot'))s.classList.toggle('on',+s.dataset.s===i);say(SPELLS[i].name+(SPELLS[i].melee?' (close combat)':' ('+SPELLS[i].cost+' mana)'),1.2);}
 for(const s of document.querySelectorAll('.slot'))s.onclick=()=>pick(+s.dataset.s);
 const cv=renderer.domElement;
 cv.addEventListener('mousedown',()=>{if(document.pointerLockElement!==cv){try{cv.requestPointerLock();}catch(e){}}firing=true;});
 addEventListener('mouseup',()=>firing=false);
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0024));});
-addEventListener('wheel',e=>pick((P.spell+(e.deltaY>0?1:2))%3));
+addEventListener('wheel',e=>pick((P.spell+(e.deltaY>0?1:SLOTS-1))%SLOTS));
 let drag=null;   /* follow the finger that started the look, so a thumb on a move button does not get in the way */
 cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 cv.addEventListener('touchend',e=>{if(drag&&[...e.changedTouches].some(t=>t.identifier===drag[2]))drag=null;},{passive:true});
 cv.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
- b.addEventListener('touchstart',e=>{e.preventDefault();if(k==='Fire')firing=true;else if(k==='Next')pick((P.spell+1)%3);else keys[k]=true;});
+ b.addEventListener('touchstart',e=>{e.preventDefault();if(k==='Fire')firing=true;else if(k==='Next')pick((P.spell+1)%SLOTS);else keys[k]=true;});
  b.addEventListener('touchend',()=>{if(k==='Fire')firing=false;else keys[k]=false;});}
 
-// ---------- casting circle (stand-in for the player's hands) ----------
-const gc=$('glyph').getContext('2d');
-function drawGlyph(t){gc.clearRect(0,0,220,150);const col=SPELLS[P.spell].col,glow=.35+P.cast*1.6;
- gc.save();gc.translate(110,128);gc.scale(1,.42);gc.rotate(t*.6);gc.strokeStyle=col;gc.globalAlpha=Math.min(1,glow);gc.shadowColor=col;gc.shadowBlur=14;gc.lineWidth=4;
- for(const r of [92,66]){gc.beginPath();gc.arc(0,0,r,0,7);gc.stroke();}
- for(let i=0;i<8;i++){const a=i*Math.PI/4;gc.beginPath();gc.arc(Math.cos(a)*79,Math.sin(a)*79,7,0,7);gc.stroke();}
- gc.restore();}
+// ---------- the player's hands ----------
+/* idle: two frames bobbing; casting: the spell's frames once; fists: the idle hands thrust forward (until punch art arrives) */
+const handsEl=$('hands');let handSrc='';
+function drawHands(t){const sp=SPELLS[P.spell];let fr,i=0,lift=0;
+ if(P.swing!==undefined&&P.swing<.5&&!sp.melee){fr=frames('hands',sp.hands);i=Math.min(fr.length-1,Math.floor(P.swing/.5*fr.length));}
+ else{fr=frames('hands','idle');i=Math.floor(t*1.6)%Math.max(1,fr.length);}
+ if(sp.melee&&P.swing!==undefined&&P.swing<.3)lift=Math.sin(P.swing/.3*Math.PI);
+ const src=fr[i]||'';if(src&&src!==handSrc){handSrc=src;handsEl.src=src;}handsEl.style.display=src?'':'none';
+ const bob=running&&(keys.KeyW||keys.KeyS)?Math.sin(clock*9)*6:0;
+ handsEl.style.transform='translateX(-50%) translateY('+(bob-lift*40)+'px) scale('+(1+lift*.18)+')';}
 
 // ---------- automap ----------
 const mg=$('map').getContext('2d');const xs=map.vertices.map(v=>v.x),ys=map.vertices.map(v=>v.y);
@@ -297,10 +306,15 @@ function step(dt){clock+=dt;
   if(DOOM&&(P.x!==ox||P.y!==oy))crossLines(ox,oy);
   const fl=floorAt(P.x,P.y,P.r,P.z+STEP);if(fl!==null){if(P.z>fl+1){P.vz-=900*dt;P.z=Math.max(fl,P.z+P.vz*dt);}else{P.z+=(fl-P.z)*Math.min(1,dt*14);P.vz=0;}}
   const here=sec(P.x,P.y);if(lavaSec.has(here)&&P.z<=H(here).floor+2){P.lavaT=(P.lavaT||0)+dt;if(P.lavaT>.5){P.lavaT=0;hurtPlayer(5);say('The lava burns!',1);}}
-  P.cool-=dt;P.cast=Math.max(0,P.cast-dt*2);
-  if(firing&&P.cool<=0){const sp=SPELLS[P.spell];
+  P.cool-=dt;P.cast=Math.max(0,P.cast-dt*2);if(P.swing!==undefined)P.swing+=dt;
+  if(firing&&P.cool<=0&&SPELLS[P.spell].melee){const sp=SPELLS[P.spell];P.cool=sp.cool;P.cast=.5;P.swing=0;
+   let best=null,bd=1e9;for(const f of foes){if(f.dead)continue;const dx=f.x-P.x,dy=f.y-P.y,d=Math.hypot(dx,dy)-f.r;
+    const off=Math.abs(((Math.atan2(dy,dx)-P.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);
+    if(d<sp.reach&&off<.7&&d<bd&&Math.abs(f.z-P.z)<f.k.h){best=f;bd=d;}}
+   if(best){hurtFoe(best,sp.dmg);const a=Math.atan2(best.y-P.y,best.x-P.x);if(!best.k.boss)slide(best,Math.cos(a)*26,Math.sin(a)*26);flash('rgba(255,220,160,.12)');}}
+  else if(firing&&P.cool<=0){const sp=SPELLS[P.spell];
    if(P.mp>=sp.cost){P.mp-=sp.cost;P.cool=sp.cool;P.cast=.5;
-    for(let i=0;i<sp.n;i++)shoot('player',P.x,P.y,P.z+EYE-6,P.yaw+(i-(sp.n-1)/2)*sp.spread,P.pitch,sp);}
+    for(let i=0;i<sp.n;i++)shoot('player',P.x,P.y,P.z+EYE-6,P.yaw+(i-(sp.n-1)/2)*sp.spread,P.pitch,sp);P.swing=0;}
    else{P.cool=.4;say('Not enough mana.',1);}}
   // vortex surges: the only time mana comes back on its own
   surge-=dt;if(surge<=0){surge=80+Math.random()*70;P.mp=Math.min(100,P.mp+40);flash('rgba(140,90,255,.35)');say('A vortex surge! Mana flows back.',3);}
@@ -339,8 +353,12 @@ function step(dt){clock+=dt;
   if(!hit&&s.from==='player'){for(const f of foes){if(f.dead)continue;const fz=f.z+(f.k.float||0);
     if(Math.hypot(f.x-s.x,f.y-s.y)<f.r+12&&s.z>fz-6&&s.z<fz+f.k.h+6){hurtFoe(f,s.dmg);hit=true;break;}}}
   else if(!hit&&Math.hypot(P.x-s.x,P.y-s.y)<P.r+10&&s.z>P.z&&s.z<P.z+TALL+8){hurtPlayer(s.dmg);hit=true;}
-  if(hit){if(s.blast){for(const f of foes)if(!f.dead&&Math.hypot(f.x-s.x,f.y-s.y)<s.blast)hurtFoe(f,s.dmg*.6);puff(s.x,s.y,s.z,s.col,18);}else puff(s.x,s.y,s.z,s.col,6);
+  if(!hit&&s.anim.length>1){s.age+=dt;const t=tex(s.anim[Math.floor(s.age*12)%s.anim.length]);if(s.sp.material.map!==t){s.sp.material.map=t;s.sp.material.needsUpdate=true;}}
+  if(hit){const art=s.hit&&boom(s.x-s.vx*.02,s.y-s.vy*.02,s.z,s.hit,s.blast?s.blast*1.6:48);
+   if(s.blast){for(const f of foes)if(!f.dead&&Math.hypot(f.x-s.x,f.y-s.y)<s.blast)hurtFoe(f,s.dmg*.6);if(!art)puff(s.x,s.y,s.z,s.col,18);}else if(!art)puff(s.x,s.y,s.z,s.col,6);
    scene.remove(s.sp);shots.splice(i,1);}}
+ for(let i=booms.length-1;i>=0;i--){const b=booms[i];b.t+=dt;const k=Math.floor(b.t*14);if(k>=b.fr.length){scene.remove(b.sp);b.sp.material.dispose();booms.splice(i,1);continue;}
+  const t=tex(b.fr[k]);if(b.sp.material.map!==t){b.sp.material.map=t;b.sp.material.needsUpdate=true;}}
  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=300*dt;p.sp.position.set(p.x*S,p.z*S,-p.y*S);p.sp.material.opacity=p.life*2;
   if(p.life<=0){scene.remove(p.sp);puffs.splice(i,1);}}
  // pickups
@@ -363,7 +381,7 @@ function step(dt){clock+=dt;
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;if(running)step(dt);
  const bob=running&&(keys.KeyW||keys.KeyS)?Math.sin(clock*9)*1.2:0;
  camera.position.set(P.x*S,(P.z+EYE+bob)*S,-P.y*S);camera.rotation.set(P.pitch,P.yaw-Math.PI/2,0,'YXZ');
- renderer.render(scene,camera);drawGlyph(t/1000);if($('map').style.display==='block')drawMap();}
+ renderer.render(scene,camera);drawHands(t/1000);if($('map').style.display==='block')drawMap();}
 requestAnimationFrame(frame);
 
 function end(won){running=false;firing=false;try{document.exitPointerLock();}catch(e){}

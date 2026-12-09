@@ -17,6 +17,13 @@
    "attack_00.png",
    "attack_01.png",
    "attack_02.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png",
+   "death_02.png",
+   "death_03.png",
+   "death_04.png"
   ]
  },
  "kilnborn": {
@@ -171,6 +178,116 @@
    "fireball_00.png"
   ]
  },
+ "bloatmaw": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ],
+  "walk": [
+   "walk_00.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png",
+   "death_02.png",
+   "death_03.png",
+   "death_04.png",
+   "death_05.png"
+  ]
+ },
+ "flenser": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ],
+  "walk": [
+   "walk_00.png"
+  ]
+ },
+ "hollowed": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png"
+  ],
+  "attack": [
+   "attack_00.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png",
+   "death_02.png",
+   "death_03.png",
+   "death_04.png"
+  ]
+ },
+ "wretchmonger": {
+  "angles": [
+   "angles_00.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png"
+  ]
+ },
+ "kilnking3": {
+  "angles": [
+   "angles_00.png",
+   "angles_01.png",
+   "angles_02.png",
+   "angles_03.png",
+   "angles_04.png"
+  ],
+  "walk": [
+   "walk_00.png",
+   "walk_01.png",
+   "walk_02.png",
+   "walk_03.png"
+  ],
+  "attack": [
+   "attack_00.png",
+   "attack_01.png",
+   "attack_02.png"
+  ],
+  "fireball": [
+   "fireball_00.png"
+  ],
+  "punch": [
+   "punch_00.png",
+   "punch_01.png",
+   "punch_02.png"
+  ],
+  "hit": [
+   "hit_00.png",
+   "hit_01.png"
+  ],
+  "death": [
+   "death_00.png",
+   "death_01.png",
+   "death_02.png",
+   "death_03.png",
+   "death_04.png",
+   "death_05.png",
+   "death_06.png",
+   "death_07.png"
+  ]
+ },
  "crystals": {
   "angles": [
    "angles_00.png",
@@ -189,6 +306,70 @@
    "items_04.png",
    "items_05.png",
    "items_06.png"
+  ]
+ },
+ "hands": {
+  "idle": [
+   "idle_00.png",
+   "idle_01.png"
+  ],
+  "ember": [
+   "ember_00.png",
+   "ember_01.png",
+   "ember_02.png",
+   "ember_03.png"
+  ],
+  "shards": [
+   "shards_00.png",
+   "shards_01.png",
+   "shards_02.png",
+   "shards_03.png"
+  ],
+  "rift": [
+   "rift_00.png",
+   "rift_01.png",
+   "rift_02.png",
+   "rift_03.png",
+   "rift_04.png"
+  ]
+ },
+ "fx": {
+  "ember": [
+   "ember_00.png",
+   "ember_01.png",
+   "ember_02.png",
+   "ember_03.png"
+  ],
+  "shard": [
+   "shard_00.png",
+   "shard_01.png"
+  ],
+  "rift": [
+   "rift_00.png",
+   "rift_01.png",
+   "rift_02.png",
+   "rift_03.png"
+  ],
+  "emberhit": [
+   "emberhit_00.png",
+   "emberhit_01.png",
+   "emberhit_02.png",
+   "emberhit_03.png",
+   "emberhit_04.png"
+  ],
+  "shardhit": [
+   "shardhit_00.png",
+   "shardhit_01.png",
+   "shardhit_02.png",
+   "shardhit_03.png"
+  ],
+  "rifthit": [
+   "rifthit_00.png",
+   "rifthit_01.png",
+   "rifthit_02.png",
+   "rifthit_03.png",
+   "rifthit_04.png",
+   "rifthit_05.png"
   ]
  }
 }
