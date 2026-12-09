@@ -650,20 +650,23 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
     let dmg=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)dmg+=roll(f.st.damage||2);if(blocking.has(m))dmg=Math.ceil(dmg/2);
     m.hp=Math.max(0,m.hp-dmg);toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;}}
    if(!P.party.members.some(m=>m.hp>0)){
-    await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen)return;
-    P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();monTick=performance.now()+3000;break;}}
+    await partyFalls(gen);break;}}
  }finally{game.busy=false;}}
 /* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
 const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
 function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(e.maze);if(!m)return;
  if(e.kind==='obj'){const o=m.mob&&m.mob.objects[e.i];if(o){o.x=e.x;o.y=e.y;}return;}
  /* a wall side: find the square (it may lie in a neighbouring map) and set that side, and the matching side of the square beyond */
- const put=(mz,x,y,dir,val)=>{let mm=mz,lx=x,ly=y;for(let g=0;g<4&&(lx<0||ly<0||lx>15||ly>15);g++){const k=lx<0?'west':lx>15?'east':ly<0?'south':'north';const n=sd.mazes.get(mm[k]);if(!n)return;mm=n;lx=(lx+16)%16;ly=(ly+16)%16;}
+ const put=(mz,x,y,dir,val)=>{let mm=mz,lx=x,ly=y;for(let g=0;g<8&&(lx<0||ly<0||lx>15||ly>15);g++){let k;if(lx<0){k='west';lx+=16;}else if(lx>15){k='east';lx-=16;}else if(ly<0){k='south';ly+=16;}else{k='north';ly-=16;}const n=sd.mazes.get(mm[k]);if(!n)return;mm=n;}
   if(lx<0||ly<0||lx>15||ly>15)return;const i=ly*16+lx,sh=DIR_SHIFT[dir];mm.wall[i]=(mm.wall[i]&~(15<<sh))|((val&15)<<sh);};
  put(m,e.x,e.y,e.dir,e.val);const [dx,dy]=DIR_STEP[e.dir];put(m,e.x+dx,e.y+dy,(e.dir+2)&3,e.val);}
-function addEdit(e){const P=play();if(!P.edits)P.edits=[];P.edits.push(e);applyEdit(e);if(world)world.dirty=true;}
-function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw,pitch:player.pitch};buildWorld();Object.assign(player,st);
+function addEdit(e){const P=play();if(!P.edits)P.edits=[];const same=x=>x.side===e.side&&x.maze===e.maze&&x.kind===e.kind&&(e.kind==='obj'?x.i===e.i:x.x===e.x&&x.y===e.y&&x.dir===e.dir);P.edits=P.edits.filter(x=>!same(x));P.edits.push(e);applyEdit(e);if(world)world.dirty=true;}
+function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw,pitch:player.pitch};const pos=new Map();if(world&&world.mons)for(const [k,sp] of world.mons)pos.set(k,[sp.userData.gx,sp.userData.gy]);
+ buildWorld();Object.assign(player,st);if(world.mons)for(const [k,sp] of world.mons){const q=pos.get(k);if(q&&(q[0]!==sp.userData.gx||q[1]!==sp.userData.gy))moveMonster(sp,q[0],q[1]);}
  game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}
+/* everyone is down: wake up at the start with half the gold */
+async function partyFalls(gen){const P=play();await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen)return;
+ P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();monTick=performance.now()+3000;}
 function stopEvents(){game.gen++;if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 async function runScript(sq,start,depth=0){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
@@ -694,7 +697,8 @@ async function runScript(sq,start,depth=0){
    case 16:{const x=p[1]>127?p[1]-256:p[1],y=p[2]>127?p[2]-256:p[2],P=play();if(!P.spawned)P.spawned=new Map();P.spawned.set(side.key+':'+sq.maze.id+':'+p[0],{id:sq.maze.id,i:p[0],x,y});placeMonster(sq.maze,p[0],x,y);break;}   /* a monster arrives */
    case 19:{addEdit({side:side.key,maze:sq.maze.id,kind:'wall',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],dir:p[2]&3,val:p[3]});}break;   /* a wall changes: levers, secret doors */
    case 11:{const x=p[1]===0x80?-128:(p[1]>127?p[1]-256:p[1]),y=p[2]===0x80?-128:(p[2]>127?p[2]-256:p[2]);addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x,y});break;}   /* an object moves or goes */
-   case 22:{const P=play(),dmg=(p[0]|p[1]<<8)||1;for(const m of (P.party?P.party.members:[]))if(m.hp>0)m.hp=Math.max(0,m.hp-dmg);toast('The party takes '+dmg+' damage!');break;}   /* a trap or a hurt */
+   case 22:{const P=play(),dmg=(p[0]|p[1]<<8)||1;for(const m of (P.party?P.party.members:[]))if(m.hp>0)m.hp=Math.max(0,m.hp-dmg);toast('The party takes '+dmg+' damage!');
+    if(P.party&&!P.party.members.some(m=>m.hp>0)){await partyFalls(gen);return 'moved';}break;}   /* a trap or a hurt */
    case 26:return;
   }
   pc=next;}}
