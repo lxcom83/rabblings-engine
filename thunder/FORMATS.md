@@ -20,6 +20,26 @@ Tagged chunks: 4-byte name, `u16 version`, `u32 size`. In order: MAP, MAPC, MAPF
 - MAPN/MAPW: walls on each square's north and west edge: front and back picture, bottom, height, picture offset.
 - CUBE: 56-byte blocks (lifts, steps, levers, plaques). `u16 id` (pieces that move together share it), `u16 x, y` (64 per square), `i16 z` (bottom), `u8 width` at 8, `u8 depth` at 10, `u16 bottom flat, top flat` at 12, four side walls (north, east, south, west) at 16, height = `u16 at 26 - u16 at 24` (0 = the side picture's height), `u8 flags` at 28.
 - OBJ, DOOR, ITEM, MON: things with x, y, z (64 per square) and a picture.
+- MAP: `u16 width, u16 height`, then five 64x64 byte layers. Layer 1 is each square's light (signed: higher is darker; the map editors' filler value is often 100). Layer 3 is its light group (0-15); the game keeps it in a per-square word whose high byte is layer 4. Layers 0, 2 and 4 are not yet known.
+
+## Light
+Read from how the game's renderer works:
+- `THUNDER.DAT` `fadetob0`-`fadetob5`: 127 rows of 256 colours, one table per palette (`genpal`, `pal1`-`pal5`). Row 63 is the picture as drawn, row 0 is white, row 126 is black.
+- Darkness of a pixel = `5 + 4 x (square light + group level) + distance` (distance in wall pixels, 64 a square), kept between -640 and 639. Row = `63 + darkness x 63 / 640`. So an unlit square fades to black 10 squares away, and negative light brightens toward white.
+- Walls, floors and ceilings take the light of the square being drawn. Objects and doors carry a light of their own in their records (not yet read).
+- A per-square "passing light" from spells and missiles is added each frame (not done yet).
+- Light groups: 16 levels that start at 0 on each map and that script event 28 sets. Each group runs on its own clock of game ticks.
+
+| Event 28 bytes | Meaning |
+|---|---|
+| 0 | group (0-15) |
+| 1 | type: 0 steady (low), 1 blink (low for time A, high for time B), 2 pulse (hold low for A, ramp to high, hold for B, ramp back), 3 random blink (random times up to A and B), 4 flicker (a random level between low and high, at random times up to B), 5 steady (low) and clears passing light |
+| 2, 3 | time A, time B (game ticks) |
+| 4, 5 | low and high level (signed) |
+| 6 | starting phase |
+| 7 | ramp speed for type 2: the level moves by ticks x 2^n (n negative halves instead) |
+
+The game's tick rate is not pinned down yet; the player runs 30 ticks a second.
 
 ## Scripts (TRIG and TTXT)
 TRIG starts with a 64x64 grid of `u32` (non-zero = scripts here), then the scripts in square order (x outer, y inner). Square 63,63 holds shared scripts. Each script: id, name, conditions (`u16 type` + 20 bytes) and events (`u16 type` + 20 bytes plus a link).
@@ -43,6 +63,7 @@ What we know so far:
 | 25 x y z map facing | move the party (map 0 = this map; facing 65535 = keep) |
 | 34 n v s axis | move block n: axis 0 slides along x to v, 1 along y, 2 up or down to height v; s is the speed |
 | 1 n | wait a moment |
+| 28 ... | set a light group (see Light) |
 | 52, 53, 62, 83, 84 | item, gold, experience, joins, leaves (guesses) |
 
 | Condition | Meaning |

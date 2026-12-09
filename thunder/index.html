@@ -24,11 +24,13 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 #touch div{display:flex;gap:6px;pointer-events:auto}
 #touch button{width:52px;height:52px;border-radius:10px;background:rgba(40,32,60,.75);color:#fff;border:1px solid #6a5f8f;font-size:20px}
 @media (pointer:coarse){#touch{display:flex}}
+/* narrow screens: the four controls as a balanced 2 x 2 grid, the map name underneath; messages show above the touch buttons */
+@media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/3;order:9}#toast{top:auto;bottom:76px}}
 </style></head>
 <body>
 <div id="view"></div>
 <div id="bar"><button class="btn" id="files" style="padding:4px 10px">Game files</button><select id="mapsel"></select><span id="status"></span>
- <button class="btn" id="logbtn" style="padding:4px 10px;margin-left:auto">Trigger log</button></div>
+ <button class="btn" id="lightbtn" style="padding:4px 10px;margin-left:auto" title="Change the lighting (key B)">Light: game</button><button class="btn" id="logbtn" style="padding:4px 10px">Trigger log</button></div>
 <div id="msg"><div class="t"></div><div class="b"></div></div>
 <div id="toast"></div>
 <div id="log"></div>
@@ -84,13 +86,67 @@ const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>1
 const cutTex=n=>texOf('c'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;},true);   /* blocks: colour 0 is see-through (plaques, grates) */
 const spriteTex=n=>texOf('s'+n,()=>{const b=dat.get(n);return b?T.readSprite(b):null;},true);
 const W=64,id=(x,y)=>y*W+x,Y=h=>h/64;   /* heights are in wall pixels; a square is 64 */
+/* ---------- light: the game's own rules, read from how its renderer works (see FORMATS.md) ----------
+   Each square has a light value (MAP layer 1, signed) and a light group (layer 3, 0-15) whose level scripts change (event 28).
+   Darkness = 5 + 4 x (square light + group level) + distance in wall pixels (64 a square). 0 shows the picture as drawn,
+   640 or more is black, below 0 fades toward white; the game steps it in 63 shades each way.
+   Settings: "game" (stepped, square by square, like the original), "smooth" (no steps, blended between squares), "bright" (no darkness). */
+const LIGHTS=['game','smooth','bright'],FOG=scene.fog;
+let lightMode=(()=>{try{const v=localStorage.getItem('thunder-light');return LIGHTS.includes(v)?v:'game';}catch(e){return 'game';}})();
+const LU={uLG:{value:new Float32Array(16)},uLMode:{value:0}},LG=LU.uLG.value;let lgs=[],ltick=0,lacc=0,CL=null;
+function setLight(m){if(!LIGHTS.includes(m))return;lightMode=m;try{localStorage.setItem('thunder-light',m);}catch(e){}
+ LU.uLMode.value=LIGHTS.indexOf(m);scene.fog=m==='bright'?FOG:null;$('lightbtn').textContent='Light: '+m;}
+const s8=v=>v>127?v-256:v,sqL=i=>s8(M.L.m1[i]),sqG=i=>M.L.m3[i]&15;
+function cornerLights(){/* for "smooth": each grid corner takes the average light of the open squares touching it */
+ CL=new Float32Array((W+1)*(W+1));for(let y=0;y<=W;y++)for(let x=0;x<=W;x++){let s=0,n=0;
+  for(const [dx,dy] of [[0,0],[-1,0],[0,-1],[-1,-1]]){const X=x+dx,Z=y+dy;if(X<0||Z<0||X>=W||Z>=W)continue;const i=id(X,Z);if(!M.L.fZ[i]&&!M.L.cZ[i])continue;s+=sqL(i);n++;}
+  CL[y*(W+1)+x]=n?s/n:0;}}
+const cornerL=(x,z)=>{const X=Math.max(0,Math.min(W,Math.round(x))),Z=Math.max(0,Math.min(W,Math.round(z)));return CL[Z*(W+1)+X];};
+/* shade a material by the game's light: per corner (attribute lt = square light, group, corner light) or, for a single thing, one square */
+function litMat(mat,one){const u=one?{value:new THREE.Vector2(one[0],one[1])}:null;mat.userData.lt=u;
+ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,LU);if(u)s.uniforms.uLObj=u;
+  s.vertexShader=(u?'uniform vec2 uLObj;\n':'attribute vec3 lt;\n')+'uniform float uLG[16];uniform float uLMode;varying float vDk;varying float vDepth;\n'+s.vertexShader.replace('#include <logdepthbuf_vertex>',
+   (u?'vDk=5.0+4.0*(uLObj.x+uLG[int(uLObj.y+0.5)]);':'vDk=5.0+4.0*((uLMode>0.5?lt.z:lt.x)+uLG[int(lt.y+0.5)]);')+'vDepth=-mvPosition.z;\n#include <logdepthbuf_vertex>');
+  s.fragmentShader='uniform float uLMode;varying float vDk;varying float vDepth;\n'+s.fragmentShader.replace('#include <fog_fragment>',
+   'if(uLMode<1.5){float dk=clamp(vDk+64.0*vDepth,-640.0,639.0);if(uLMode<0.5)dk=floor(dk*63.0/640.0)*640.0/63.0;'+
+   'gl_FragColor.rgb=dk>=0.0?gl_FragColor.rgb*(1.0-dk/640.0):mix(gl_FragColor.rgb,vec3(1.0),-dk/640.0);}\n#include <fog_fragment>');};
+ mat.customProgramCacheKey=()=>u?'tl-one':'tl-corner';return mat;}
+/* things (objects, items, doors, monsters, blocks): the game lights these from their own records, which we have not read yet,
+   so for now a thing takes the brightest of its own square and the open squares beside it (door squares keep the map's
+   filler light, which would leave doors black) */
+const thingLight=(x,y)=>{const cx=Math.max(0,Math.min(W-1,Math.floor(x))),cy=Math.max(0,Math.min(W-1,Math.floor(y)));let best=id(cx,cy);
+ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=cx+dx,Z=cy+dy;if(X<0||Z<0||X>=W||Z>=W)continue;const j=id(X,Z);if(M.L.fZ[j]&&sqL(j)<sqL(best))best=j;}
+ return [sqL(best),sqG(best)];};
+/* light groups: event 28 group type timeA timeB low high phase ramp. Types: 0 steady (low), 1 blink (low for timeA, high for timeB),
+   2 pulse (hold low timeA, ramp up, hold high timeB, ramp down; ramp speed doubles per step of "ramp"), 3 random blink,
+   4 flicker (a random level between low and high, every so often), 5 steady (low; also clears passing spell light).
+   Times count game ticks; we run 30 a second (the game's own rate is not pinned down yet). */
+const rnd=n=>n>0?Math.floor(Math.random()*n):0,b8=v=>(v<<24)>>24;
+function setGroup(a){const b=[a[0]&255,a[0]>>8,a[1]&255,a[1]>>8,a[2]&255,a[2]>>8,a[3]&255,a[3]>>8],g=b[0]&15;
+ const s=lgs[g]={type:b[1],A:b[2],B:b[3],lo:s8(b[4]),hi:s8(b[5]),ph:b[6],sh:s8(b[7]),ts:0};
+ switch(s.type){case 0:case 5:s.ph=0;LG[g]=s.lo;break;
+  case 1:if(s.ph===2)LG[g]=s.hi;else{s.ph=0;LG[g]=s.lo;}s.ts=ltick;break;
+  case 2:if(s.ph===2||s.ph===3)LG[g]=s.hi;else{if(s.ph>3)s.ph=0;LG[g]=s.lo;}s.ts=ltick;break;
+  case 3:if(s.ph===2){s.ts=ltick+rnd(s.A);LG[g]=s.hi;}else{s.ph=0;s.ts=ltick+rnd(s.B);LG[g]=s.lo;}break;
+  case 4:s.ts=ltick;LG[g]=s.lo;break;}
+ return g;}
+function lightTick(){ltick++;for(let g=0;g<16;g++){const s=lgs[g];if(!s)continue;const t=ltick-s.ts,ramp=s.sh>0?t<<s.sh:t>>-s.sh;
+ switch(s.type){
+  case 1:if(s.ph===0){if(t>=s.A){s.ph=2;s.ts=ltick;LG[g]=s.hi;}}else if(s.ph===2){if(t>=s.B){s.ph=0;s.ts=ltick;LG[g]=s.lo;}}else s.ph=0;break;
+  case 2:if(s.ph===0){if(t>=s.A){s.ph=1;s.ts=ltick;LG[g]=s.lo;}}
+   else if(s.ph===1){const v=s.lo+ramp;if(s.hi<=v){s.ph=2;s.ts=ltick;LG[g]=s.hi;}else LG[g]=b8(v);}
+   else if(s.ph===2){if(t>=s.B){s.ph=3;s.ts=ltick;LG[g]=s.hi;}}
+   else if(s.ph===3){const v=s.hi-ramp;if(s.lo>=v){s.ph=0;s.ts=ltick;LG[g]=s.lo;}else LG[g]=b8(v);}else s.ph=0;break;
+  case 3:if(ltick<s.ts)break;if(s.ph===0){s.ph=2;s.ts=ltick+rnd(s.B);LG[g]=s.hi;}else if(s.ph===2){s.ph=0;s.ts=ltick+rnd(s.A);LG[g]=s.lo;}else s.ph=0;break;
+  case 4:if(ltick>=s.ts){s.ts=ltick+rnd(s.B);LG[g]=b8(s.lo+rnd(s.hi-s.lo));}break;}}}
 function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const v=A[id(x,y)];return v&&Math.abs(v-own)<400?v:own;}
 function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  world=new THREE.Group();scene.add(world);const L=M.L,groups=new Map();
- const quad=(tex,pts,uvs,sh)=>{if(!tex)return;let g=groups.get(tex);if(!g){g={p:[],u:[],c:[]};groups.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs;
-  for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);}};
+ cornerLights();
+ const quad=(tex,pts,uvs,sh,sq)=>{if(!tex)return;let g=groups.get(tex);if(!g){g={p:[],u:[],c:[],l:[]};groups.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs,ls=sqL(sq),lg=sqG(sq);
+  for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);g.l.push(ls,lg,cornerL(p[0],p[2]));}};
  const flatQ=(pic,z,x,y,down,sh,A)=>{if(!pic)return;const k=[z,cornerZ(A,x+1,y,z),cornerZ(A,x+1,y+1,z),cornerZ(A,x,y+1,z)];
-  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh);};
+  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh,id(x,y));};
  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=id(x,y);
   if(L.fZ[i])flatQ(L.fPic[i],L.fZ[i],x,y,false,.8,L.fZ);
   if(L.cZ[i]&&L.cZ[i]<4000)flatQ(L.cPic[i],L.cZ[i],x,y,true,.65,L.cZ);
@@ -99,22 +155,24 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
   for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,.82]]){const h=L[p+'H'][i],z=L[p+'Z'][i];if(!h)continue;
    for(const [side,flip] of [['A',false],['B',true]]){const t=wallTex(L[p+side][i]&0x3fff);if(!t)continue;
     const th=t.userData.h,off=L[p+'Off'][i]||0,v0=off/th,v1=(off+h)/th;let pts=[[ax,Y(z),az],[bx,Y(z),bz],[bx,Y(z+h),bz],[ax,Y(z+h),az]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
-    quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9);}}}
- for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));
-  world.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,vertexColors:true})));}
+    /* each side takes the light of the square it faces: side A this square, side B the one beyond the edge */
+    const sq=flip?(p==='n'?id(x,Math.max(0,y-1)):id(Math.max(0,x-1),y)):i;
+    quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9,sq);}}}
+ for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('lt',new THREE.Float32BufferAttribute(g.l,3));
+  world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true}))));}
  /* objects, items and monsters stand where the map puts them; a picture pixel is one height unit */
  for(const t of T.readThings(M.chunks,glb)){let pic=t.pic;if(t.tag==='MON'){const p=T.MONPIC[t.name];pic=p?p+'wlk00':null;}if(!pic)continue;
-  const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}));
+  const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y)));
   const w=tx.userData.w/64,h=tx.userData.h/64;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
  for(const c of cubes){const g=new THREE.Group();let h=c.h;
   if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;c.x0=c.x;c.y0=c.y;c.xTo=c.x;c.yTo=c.y;
-  const x0=c.x,x1=c.x+c.sx,y0=c.y,y1=c.y+c.sy,H=Y(h);
+  const x0=c.x,x1=c.x+c.sx,y0=c.y,y1=c.y+c.sy,H=Y(h),cl=thingLight(c.x+c.sx/2,c.y+c.sy/2);
   const face=(tex,pts,uv,sh)=>{if(!tex)return;const geo=new THREE.BufferGeometry();const p=[],u=[];for(const i of [0,1,2,0,2,3]){p.push(...pts[i]);u.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
-   const m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,color:new THREE.Color(sh,sh,sh),alphaTest:.5});g.add(new THREE.Mesh(geo,m));};
+   const m=litMat(new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,color:new THREE.Color(sh,sh,sh),alphaTest:.5}),cl);g.add(new THREE.Mesh(geo,m));};
   const fl=(n,y,sh)=>face(n&&flatTex(n),[[x0,y,y0],[x1,y,y0],[x1,y,y1],[x0,y,y1]],[[0,0],[c.sx,0],[c.sx,c.sy],[0,c.sy]],sh);
   fl(c.top,H,.85);fl(c.bot,0,.6);
   const sides=[[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]];
@@ -145,18 +203,20 @@ function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!m
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
    return true;})&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
-const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();});
+const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);}
 $('use').onclick=()=>useHere();
+function cycleLight(){setLight(LIGHTS[(LIGHTS.indexOf(lightMode)+1)%LIGHTS.length]);toast('Light: '+{game:'the game\'s own, shade by shade',smooth:'the game\'s own, smoothed',bright:'bright, no darkness'}[lightMode]);}
+$('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 /* ---------- maps ---------- */
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
- M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;doors={};build();buildCubes();$('mapsel').value=no;
+ M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;doors={};LG.fill(0);lgs=[];build();buildCubes();$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -205,6 +265,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 19:case 20:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.locked&&e.type===19){log('  door '+cell(a[0])+' is locked');break;}d.s=e.type===19?3:0;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}
    case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
    case 10:{const [x,y,z]=a;if(x<64&&y<64){M.L.fZ[y*64+x]=z;worldDirty=true;log('  floor '+x+','+y+' to '+z);}break;}
+   case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
    case 78:{const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
@@ -240,6 +301,7 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
   const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
+ lacc+=dt*30;while(lacc>=1){lacc--;lightTick();}
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
@@ -249,5 +311,5 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
  {const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);}
  camera.position.set(P.x,Y(P.z+EYE),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
+window.tlab={setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
 </script></body></html>
