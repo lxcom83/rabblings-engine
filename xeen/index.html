@@ -17,9 +17,9 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #info{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(13,11,20,.75);padding:4px 8px;border-radius:6px;font:12px ui-monospace,monospace;white-space:pre}
 #touch{position:absolute;left:12px;bottom:60px;z-index:2;display:none;gap:6px}
 #touch button{width:52px;height:56px;border-radius:10px;background:rgba(36,31,51,.8);color:#eee;border:1px solid #4a4166;font-size:22px}
-@media (max-width:640px){#bar{gap:4px;padding:4px 6px}#bar select,#bar button,#bar label.btn{padding:4px 6px;font-size:13px}#area{max-width:46vw}#status{display:none}#info{font-size:10px}}
+@media (max-width:640px){#bar{gap:4px;padding:4px 6px}#bar select,#bar button,#bar label.btn{padding:4px 6px;font-size:13px}#area{max-width:46vw}#art{display:none}#status{display:none}#info{font-size:10px}}
 #msg.open~#touch{visibility:hidden}
-@media (pointer:coarse){#touch{display:flex;left:8px;bottom:36px}#touch button{width:48px;height:48px}#mini{width:130px;height:130px;bottom:96px}}
+@media (pointer:coarse){#touch{display:grid;grid-template-columns:repeat(4,48px);left:8px;bottom:36px}#touch button{width:48px;height:48px}#mini{width:130px;height:130px;bottom:96px}}
 #touch #run{font-size:14px}#touch #run.on{background:#5a46a8}
 .howplay{background:#241f33;border:1px solid #4a4166;border-radius:10px;padding:10px 12px;margin:10px 0}
 .howplay .ends{display:flex;justify-content:space-between;font-size:13px;color:#c8b6ff}.howplay input[type=range]{width:100%;margin:6px 0}
@@ -91,7 +91,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 <div id="info"></div>
 <div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div>
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>
-<div id="touch"><button data-k="left" title="Step left">◀</button><button data-k="fwd">▲</button><button data-k="back">▼</button><button data-k="right" title="Step right">▶</button><button data-k="tl" title="Turn left">⟲</button><button data-k="tr" title="Turn right">⟳</button><button id="run" title="Run on or off">Run</button></div>
+<div id="touch"><button data-k="tl" title="Turn left">⟲</button><button data-k="fwd">▲</button><button data-k="tr" title="Turn right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left">◀</button><button data-k="back">▼</button><button data-k="right" title="Step right">▶</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="xeen.js"></script>
 <script>
@@ -628,7 +628,7 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
  m.sp-=sp.sp;hurtFoe(f,dice(sp.one),n+' hits',P);return true;}
 /* resting: spell points come back; hit points too if there is food (one per member) */
-async function rest(){if(!side||game.busy||$('party').style.display==='block')return;const P=play();if(!P.party)return;
+async function rest(){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;const P=play();if(!P.party)return;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);
  if(world&&world.mons)for(const sp of world.mons.values()){const u=sp.userData;if(u.stats&&!u.dead&&sp.visible&&Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py))<=4){toast('You cannot rest with monsters nearby.');return;}}
  const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
@@ -644,7 +644,7 @@ const ARMOUR_AC=[1,3,4,5,6,7,9,3,2,1,1,1,2];   /* our own: tuned so Arturius com
 function weaponDie(m){const ws=(m.gear||[]).filter(g=>g.cat==='weapons'&&g.worn),w=ws.find(g=>g.worn!==4)||ws[0];return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
 function armourClass(m){let ac=0;for(const g of (m.gear||[]))if(g.cat==='armour'&&g.worn)ac+=(ARMOUR_AC[g.id-1]||1)+(g.bonus||0);
  return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-10)/2));}
-function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block')return;if(t-monTick<800)return;monTick=t;
+function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;if(t-monTick<800)return;monTick=t;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  for(const sp of world.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const dx=px-u.gx,dy=py-u.gy,d=Math.max(Math.abs(dx),Math.abs(dy));
   if(d>5)continue;
@@ -784,10 +784,10 @@ const keys={};
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 renderer.domElement.addEventListener('click',()=>{if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
-addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;if(SET.move==='c'&&!player.fly)return;player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));return;}player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchend',e=>{if(drag&&[...e.changedTouches].some(t=>t.identifier===drag[2]))drag=null;},{passive:true});
-renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;if(SET.move==='c'&&!player.fly){const dxs=t.clientX-drag[0];if(Math.abs(dxs)>60&&!stepAnim){stepAnim={y0:player.yaw,yaw:player.yaw+(dxs<0?-1:1)*-Math.PI/2,t:0,d:.18};drag=[t.clientX,t.clientY,t.identifier];}return;}player.yaw-=(t.clientX-drag[0])*0.005;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(t.clientY-drag[1])*0.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;if(SET.move==='c'&&!player.fly){const dxs=t.clientX-drag[0];if(SET.look==='r'){player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(t.clientY-drag[1])*0.005));drag=[drag[0],t.clientY,t.identifier];}if(Math.abs(dxs)>60&&!stepAnim&&!game.busy){stepAnim={y0:player.yaw,yaw:player.yaw+(dxs<0?-1:1)*-Math.PI/2,t:0,d:.18};drag=[t.clientX,t.clientY,t.identifier];}return;}player.yaw-=(t.clientX-drag[0])*0.005;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(t.clientY-drag[1])*0.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 $('run').onclick=()=>{game.run=!game.run;$('run').classList.toggle('on',game.run);};
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys['T'+k]=true;});b.addEventListener('touchend',()=>keys['T'+k]=false);b.addEventListener('touchcancel',()=>keys['T'+k]=false);}
 function toggleFly(){player.fly=!player.fly;$('fly').textContent='Fly: '+(player.fly?'on':'off');if(!player.fly)player.y=groundY(player.x,player.z)+EYE;}
@@ -813,57 +813,64 @@ function drawMini(){if(!miniBase)return;const size=bigMap?Math.min(innerWidth,in
  mg.imageSmoothingEnabled=false;mg.fillStyle='#000';mg.fillRect(0,0,size,size);
  const ox=bigMap?(size-W*pxs)/2:size/2-px*pxs,oy=bigMap?(size-H*pxs)/2:size/2-py*pxs;
  mg.drawImage(miniBase,ox,oy,W*pxs,H*pxs);
- if(SET.map==='c'){const st=seenSet();mg.fillStyle='#000';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!st.has(x+','+y)){const sx0=ox+x*pxs,sy0=oy+(H-1-y)*pxs;if(sx0>-pxs&&sy0>-pxs&&sx0<size&&sy0<size)mg.fillRect(sx0,sy0,pxs+.5,pxs+.5);}}
+ if(SET.map==='c')mg.drawImage(seenEntry().cv,ox,oy,W*pxs,H*pxs);   /* black over the squares not yet seen */
  const cx=ox+px*pxs,cy=oy+py*pxs;mg.save();mg.translate(cx,cy);mg.rotate(-player.yaw);mg.fillStyle='#ff5050';
  mg.beginPath();mg.moveTo(0,-7);mg.lineTo(5,5);mg.lineTo(-5,5);mg.closePath();mg.fill();mg.restore();}
 
 // ---------- how it plays: Classic to full Rabblings Engine ----------
 /* each option has a classic way (as the 1990s games did it) and a Rabblings way; the slider turns on the Rabblings ways in this order */
 const OPTS=[
- {k:'art',name:'Pictures',c:'Original pixels',r:'Upscaled',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
+ {k:'art',name:'Pictures',c:'Original pixels',r:'Smoothed or upscaled',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
  {k:'look',name:'Looking',c:'Straight ahead',r:'Free look',why:'Classic keeps your view level. Free look lets you look up and down with the mouse or a drag.'},
  {k:'move',name:'Moving',c:'Square by square',r:'Free walking',why:'Classic steps one square and turns a quarter at a time, like the original. Free walking glides.'},
  {k:'light',name:'Light in dungeons',c:'Even',r:'Torchlight',why:'Torchlight darkens what is far away and flickers, so dungeons feel lit by the party\'s torch.'},
  {k:'map',name:'Map',c:'Explored squares',r:'Whole map',why:'Classic shows only the squares you have seen, as the game\'s automap did. Whole map shows everything.'},
  {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'}];
 const SETKEY='xeenlab-settings';
+let artPending=false;
 let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,'r']));
 for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r')SET[o.k]='r';
 const level=()=>{let n=0;for(const o of OPTS){if(SET[o.k]==='r')n++;else break;}return OPTS.every((o,i)=>(i<n)===(SET[o.k]==='r'))?n:null;};
 function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
 function applySet(o){/* put one option into effect now */
- if(!o||o==='art'){const want=SET.art==='r'?'up2':'orig';if(artMode!==want&&!(SET.art==='r'&&artMode!=='orig')){if(game.busy){toast('The pictures change when you are done.');}else{artMode=want;$('art').value=want;if(area)rebuildKeep();}}}
+ if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode!==want){if(game.busy){artPending=true;}else{artPending=false;artMode=want;$('art').value=want;if(area)rebuildKeep();}}}
  if(!o||o==='look'){if(SET.look==='c')player.pitch=0;}
  if(!o||o==='move'){if(SET.move==='c'&&world&&!player.fly)snapToSquare();}
  if(!o||o==='map'){}
  if(!o||o==='light'){applyLight(0);}}
 function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
-function setLevel(n){OPTS.forEach((o,i)=>SET[o.k]=i<n?'r':'c');saveSet();applySet();drawSetUI();}
-function sliderInto(box){const n=level();box.innerHTML='';const ends=document.createElement('div');ends.className='ends';ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
+function setLevel(n,from){OPTS.forEach((o,i)=>SET[o.k]=i<n?'r':'c');saveSet();applySet();drawSetUI(from);}
+const sliders=[];
+function sliderText(){const n=level();return (n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:o.c)).join(' · ');}
+function syncSliders(except){const n=level(),v=n===null?OPTS.filter(o=>SET[o.k]==='r').length:n;for(const sl of sliders){if(sl.r!==except)sl.r.value=v;sl.now.textContent=sliderText();}}
+function sliderInto(box){if(box.dataset.made)return;box.dataset.made='1';const n=level();box.innerHTML='';const ends=document.createElement('div');ends.className='ends';ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
  const r=document.createElement('input');r.type='range';r.min=0;r.max=OPTS.length;r.step=1;r.value=n===null?OPTS.filter(o=>SET[o.k]==='r').length:n;r.setAttribute('aria-label','How it plays, from Classic to full Rabblings Engine');
  const now=document.createElement('div');now.className='now';
- const say=()=>{now.textContent=(n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:o.c)).join(' · ');};
- r.oninput=()=>{setLevel(+r.value);};box.append(ends,r,now);say();}
-function drawSetUI(){sliderInto($('howplay'));sliderInto($('sethow'));const box=$('setopts');box.innerHTML='';
+ r.oninput=()=>{setLevel(+r.value,r);};box.append(ends,r,now);sliders.push({r,now});now.textContent=sliderText();}
+function drawSetUI(from){sliderInto($('howplay'));sliderInto($('sethow'));syncSliders(from);const box=$('setopts');box.innerHTML='';
  for(const o of OPTS){const h=document.createElement('h4');h.textContent=o.name;const w=document.createElement('div');w.className='why';w.textContent=o.why;const row=document.createElement('div');row.className='opt';
   for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
   box.append(h,w,row);}}
-function showSettings(){if($('party').style.display==='block')return;drawSetUI();$('setp').style.display='block';if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;}
+function showSettings(){if($('party').style.display==='block'||game.busy||$('msg').style.display==='block'){toast('Finish what you are doing first, then open Settings.');return;}drawSetUI();$('setp').style.display='block';if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;}
 $('setbtn').onclick=showSettings;$('setx').onclick=()=>{$('setp').style.display='none';};
-addEventListener('keydown',e=>{if(e.code==='KeyO'&&$('load').style.display==='none'&&!e.repeat&&!(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))){if($('setp').style.display==='block')$('setp').style.display='none';else showSettings();}
- else if(e.code==='Escape'&&$('setp').style.display==='block')$('setp').style.display='none';});
+addEventListener('keydown',e=>{const open=$('setp').style.display==='block';
+ if(open&&(e.code==='Escape'||e.code==='KeyO')){e.preventDefault();e.stopImmediatePropagation();$('setp').style.display='none';return;}
+ if(open&&!(e.target&&e.target.type==='range')){e.stopImmediatePropagation();return;}   /* while Settings is open, keys belong to it */
+ if(e.code==='KeyO'&&$('load').style.display==='none'&&!e.repeat&&!(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)))showSettings();},true);
 /* square-by-square moving: one square or a quarter turn at a time, animated */
 let stepAnim=null;
 function snapToSquare(){player.x=(Math.floor(player.x/S)+.5)*S;player.z=-(Math.floor(-player.z/S)+.5)*S;player.yaw=Math.round(player.yaw/(Math.PI/2))*(Math.PI/2);stepAnim=null;}
+function offGrid(){const q=Math.PI/2,cx=(Math.floor(player.x/S)+.5)*S,cz=-(Math.floor(-player.z/S)+.5)*S;return Math.abs(player.x-cx)>.01||Math.abs(player.z-cz)>.01||Math.abs(player.yaw-Math.round(player.yaw/q)*q)>.001;}
 function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(player.x-stepAnim.lx)>.01||Math.abs(player.z-stepAnim.lz)>.01))stepAnim=null;   /* something else moved the party (a teleport): drop the step */
  if(stepAnim){stepAnim.t=Math.min(1,stepAnim.t+dt/stepAnim.d);const e=stepAnim.t<.5?2*stepAnim.t*stepAnim.t:1-2*(1-stepAnim.t)**2;
   if(stepAnim.yaw!==undefined)player.yaw=stepAnim.y0+(stepAnim.yaw-stepAnim.y0)*e;else{player.x=stepAnim.x0+(stepAnim.x1-stepAnim.x0)*e;player.z=stepAnim.z0+(stepAnim.z1-stepAnim.z0)*e;}
   stepAnim.lx=player.x;stepAnim.lz=player.z;if(stepAnim.t>=1)stepAnim=null;return;}
- if(!canStart)return;const quarter=Math.PI/2;
+ if(!canStart)return;if(offGrid()){snapToSquare();return;}   /* after flying, a load, a teleport or a redraw: back to the middle of the square, facing straight */
+ const quarter=Math.PI/2;
  if(keys.ArrowLeft||keys.KeyQ||keys.Ttl){stepAnim={y0:player.yaw,yaw:player.yaw+quarter,t:0,d:.18};return;}
  if(keys.ArrowRight||keys.KeyE||keys.Ttr){stepAnim={y0:player.yaw,yaw:player.yaw-quarter,t:0,d:.18};return;}
  let f=0,sd=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f=1;else if(keys.KeyS||keys.ArrowDown||keys.Tback)f=-1;else if(keys.KeyA||keys.Tleft)sd=-1;else if(keys.KeyD||keys.Tright)sd=1;
- if(!f&&!sd)return;const sn=Math.round(Math.sin(player.yaw)),cs=Math.round(Math.cos(player.yaw));
+ if(!f&&!sd)return;const sn=Math.round(Math.sin(player.yaw)),cs=Math.round(Math.cos(player.yaw));if(Math.abs(sn)+Math.abs(cs)!==1){snapToSquare();return;}
  const dx=-sn*f+cs*sd,dy=cs*f+sn*sd;   /* squares: x east, y north */
  const ax=Math.floor(player.x/S),ay=Math.floor(-player.z/S),bx=ax+dx,by=ay+dy;
  if(wallBetween(ax,ay,bx,by)){if(!stepAnim)bump();return;}
@@ -876,8 +883,12 @@ function applyLight(t){if(!scene.fog)return;if(!fogBase||fogBase.fog!==scene.fog
  if(SET.light==='r'&&dark){const fl=Math.sin(t*.0071)*.18+Math.sin(t*.0173)*.1;scene.fog.near=S*1.2;scene.fog.far=S*(7.5+fl);scene.fog.color.setRGB(.035,.02,.008);}
  else{scene.fog.near=fogBase.near;scene.fog.far=fogBase.far;scene.fog.color.copy(fogBase.color);}}
 /* explored squares for the classic map, per map, kept with this browser's settings */
-const seen=new Map();function seenSet(){const k=(side?side.key:'')+':'+$('area').value;if(!seen.has(k))seen.set(k,new Set());return seen.get(k);}
-let lastSeenSq='';function markSeen(){const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),k=gx+','+gy;if(k===lastSeenSq)return;lastSeenSq=k;const st=seenSet();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)st.add((gx+dx)+','+(gy+dy));}
+const seen=new Map();   /* in memory only: forgotten when the page is reloaded */
+function seenKey(){return (side?side.key:'')+':'+$('area').value;}
+function seenEntry(){const k=seenKey();if(!seen.has(k)){const cv=document.createElement('canvas');cv.width=area.w;cv.height=area.h;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);seen.set(k,{set:new Set(),cv,g});}return seen.get(k);}
+function seenSet(){return seenEntry().set;}
+let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),k=seenKey()+':'+gx+','+gy;if(k===lastSeenSq)return;lastSeenSq=k;const e=seenEntry();
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
 // ---------- each frame ----------
 let last=performance.now();
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){renderer.render(scene,camera);return;}
@@ -888,7 +899,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1
  if(keys.ArrowLeft||keys.KeyQ||keys.Ttl)player.yaw+=turn;if(keys.ArrowRight||keys.KeyE||keys.Ttr)player.yaw-=turn;
  let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA||keys.Tleft)s--;if(keys.KeyD||keys.Tright)s++;
  if(f||s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}}
- if(SET.look==='c')player.pitch=0;applyLight(t);markSeen();
+ if(SET.look==='c')player.pitch=0;applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');
  if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+EYE;player.y+=(gy-player.y)*Math.min(1,dt*12);}
  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
@@ -901,7 +912,7 @@ requestAnimationFrame(frame);
 $('files').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};
 $('area').onchange=e=>{const [k,i]=e.target.value.split(':');const from=side&&advOf(side.key);if(from&&from!==advOf(k))saveGame();stopEvents();if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);
  if(from&&from!==advOf(k)){startParty();if(!offered.has(advOf(k)))offerContinue();}};
-drawSetUI();if(SET.art==='c'){artMode='orig';$('art').value='orig';}else if(artMode==='orig'){artMode='up2';$('art').value='up2';}
+drawSetUI();artMode=SET.art==='c'?'orig':(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2');$('art').value=artMode;
 $('enter').onclick=enter;$('openload').onclick=()=>{showChecklist();$('load').style.display='flex';$('enter').textContent='Back to the world';};
 {const d=$('drop');d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
  d.addEventListener('drop',async e=>{e.preventDefault();d.classList.remove('over');const out=[];
@@ -913,7 +924,7 @@ showChecklist();
 if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openload').onclick=()=>parent.postMessage({type:'menu'},location.origin);
  addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
  parent.postMessage({type:'ready'},location.origin);}
-$('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';saveSet();if(area)rebuildKeep();};
+$('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';if(artMode!=='orig')SET.artMode=artMode;saveSet();if($('setp').style.display==='block')drawSetUI();if(area)rebuildKeep();};
 window.lab={townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
