@@ -71,7 +71,7 @@ async function take(list){
  const notes=[];let added=0;
  for(const f of list){const nm=(f.name||'').toUpperCase();
   if(XEEN_NAMES.includes(nm)){xeenFiles.set(nm,f);added++;continue;}
-  if(nm==='XEEN.DAT'&&(f.size||0)>200000&&datFiles.length<4){datFiles.push(f);continue;}   /* item names (optional) */
+  if(nm==='XEEN.DAT'&&(f.size||0)>200000&&datFiles.length<4){datFiles.push(f);added++;continue;}   /* item names (optional) */
   if(/\.(WAD|PK3|ZIP)$/.test(nm)){try{for(const w of await WAD.openFile(f)){const sig=w.bytes.length+':'+w.maps.map(m=>m.name).join(',');
     if(w.maps.length&&!wads.some(o=>o.sig===sig)){w.sig=sig;wads.push(w);added++;}}}catch(e){notes.push(e.message);}}}
  if(!added&&!notes.length&&list.length)notes.push('None of those were game files this engine can read.');

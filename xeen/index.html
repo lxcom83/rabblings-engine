@@ -105,10 +105,10 @@ function readItemNames(b){const key=[98,111,103,117,115,0];let at=-1;
 function specialName(v){const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);return L&&i>0&&i<L.length?L[i]:'';}
 async function takeFiles(list){evCache.clear();
  $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
- const seen=[];
- for(const f of list){const nm=(f.name||'').toUpperCase();if(nm==='XEEN.DAT'){try{readItemNames(f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer()));}catch(e){}continue;}
+ const seen=[];let gotDat=false;
+ for(const f of list){const nm=(f.name||'').toUpperCase();if(nm==='XEEN.DAT'){gotDat=true;try{readItemNames(f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer()));}catch(e){}continue;}
   if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
- sides={};const notes=[];if(!seen.length&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
+ sides={};const notes=[];if(!seen.length&&!gotDat&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
  for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){
   if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
   try{const C=XEEN.readCC(files[cc],cc),U=XEEN.readCC(files[cur],cur);sides[key]=Object.assign(XEEN.readSide(C,U,label),{key});}
