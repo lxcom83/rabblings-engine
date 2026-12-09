@@ -1,5 +1,6 @@
 # Story steps for The Old Kiln. Each entry runs when the party steps onto its square (at: x, y).
 # say: shows words. ask: a yes or no question. if: no / then: stop ends it on a No. move: goes to a map and square.
+# kind: lever or plate, with work: x, y, opens or shuts the gates around that square, wakes its spawner, or turns its teleport on or off.
 - at:
     - 1
     - 2
@@ -16,6 +17,42 @@
         map: "kilnworks_town"
         x: 3
         y: 8
+- at:
+    - 12
+    - 1
+  kind: "lever"
+  steps:
+    - ask: "Pull the lever?"
+    - if: "no"
+      then: "stop"
+    - work:
+        - 14
+        - 3
+- at:
+    - 11
+    - 1
+  steps:
+    - say: "A lever. A lever opens or shuts the gates around the square it is linked to: this one works the gate to the north-east."
+- at:
+    - 6
+    - 14
+  kind: "plate"
+  once: true
+  steps:
+    - say: "Click! Something shifts."
+    - work:
+        - 8
+        - 14
+- at:
+    - 1
+    - 11
+  steps:
+    - say: "A key glints further down the passage. Each key opens one gate: try the gate into the room behind the lava."
+- at:
+    - 5
+    - 8
+  steps:
+    - say: "A quiet room. The glowing square to the north is a teleport: it takes you back to the ladder."
 - at:
     - 13
     - 14

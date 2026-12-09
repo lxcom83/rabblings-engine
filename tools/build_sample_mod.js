@@ -12,8 +12,8 @@ function wall(m,x,y,x2,y2,side,v=1){for(let yy=Math.min(y,y2);yy<=Math.max(y,y2)
 function house(m,x,y,w,h,door){wall(m,x,y,x+w-1,y,'s');wall(m,x,y+h-1,x+w-1,y+h-1,'n');wall(m,x,y,x,y+h-1,'w');wall(m,x+w-1,y,x+w-1,y+h-1,'e');
  if(door){const [dx,dy,side]=door;wall(m,dx,dy,dx,dy,side,2);}}
 function fill(m,x,y,x2,y2,f){for(let yy=y;yy<=y2;yy++)for(let xx=x;xx<=x2;xx++)m.floor[yy*W+xx]=f;}
-function gridText(m){const rows=[];for(let y=m.h;y>=0;y--){let line='+';for(let x=0;x<m.w;x++)line+=['  ','--','=='][m.hw[y*m.w+x]]+'+';rows.push(line);
-  if(y>0){const yy=y-1;let l2='';for(let x=0;x<=m.w;x++){l2+=[' ','|',':'][m.vw[yy*(m.w+1)+x]];if(x<m.w)l2+=m.floor[yy*m.w+x]+' ';}rows.push(l2);}}return rows;}
+function gridText(m){const rows=[];for(let y=m.h;y>=0;y--){let line='+';for(let x=0;x<m.w;x++)line+=['  ','--','==','XX'][m.hw[y*m.w+x]]+'+';rows.push(line);
+  if(y>0){const yy=y-1;let l2='';for(let x=0;x<=m.w;x++){l2+=[' ','|',':','X'][m.vw[yy*(m.w+1)+x]];if(x<m.w)l2+=m.floor[yy*m.w+x]+' ';}rows.push(l2);}}return rows;}
 const q=v=>JSON.stringify(String(v));
 // ---- the maps ----
 const town=blank('kilnworks_town','Kilnworks Town','town',1);
@@ -28,12 +28,21 @@ town.things.push({type:'sign',x:11,y:10,text:'An empty house. Modders: put your 
 town.things.push({type:'object',x:12,y:6,art:'crystals'});
 const kiln=blank('old_kiln','The Old Kiln','dungeon',2);
 wall(kiln,0,3,12,3,'n');wall(kiln,3,4,3,12,'e');wall(kiln,3,12,14,12,'n');wall(kiln,7,4,7,10,'e');wall(kiln,11,6,11,12,'w');
-wall(kiln,7,7,7,7,'e',2);wall(kiln,11,9,11,9,'w',2);
+wall(kiln,7,7,7,7,'e',3);wall(kiln,11,9,11,9,'w',2);   // the gate into the middle room needs the key
+wall(kiln,13,3,13,3,'n');wall(kiln,15,3,15,3,'n');wall(kiln,14,3,14,3,'n',3);   // the way north is shut by a gate the lever opens
 fill(kiln,8,4,10,6,'L');fill(kiln,13,0,15,2,'#');
 kiln.things.push({type:'sign',x:1,y:2,text:'The air is hot. Something gnaws in the dark.'});
 kiln.things.push({type:'door',x:1,y:0,ask:'Climb back up to the town?',to:'kilnworks_town',tx:3,ty:8});
 kiln.things.push({type:'monster',x:5,y:2,who:'gnawling'},{type:'monster',x:9,y:2,who:'gnawling'},{type:'monster',x:5,y:8,who:'kilnborn'},{type:'monster',x:13,y:8,who:'warden'});
 kiln.things.push({type:'object',x:13,y:14,art:'crystals'});
+// triggers: a key opens the first gate, a lever behind it opens the second, a plate wakes a spawner, a teleport takes you back
+kiln.things.push({type:'lever',x:12,y:1,target:{x:14,y:3}});
+kiln.things.push({type:'sign',x:11,y:1,text:'A lever. A lever opens or shuts the gates around the square it is linked to: this one works the gate to the north-east.'});
+kiln.things.push({type:'plate',x:6,y:14,target:{x:8,y:14}},{type:'spawner',x:8,y:14,who:'gnawling',count:2});
+kiln.things.push({type:'key',x:1,y:8,name:'Kiln key'});
+kiln.things.push({type:'sign',x:1,y:11,text:'A key glints further down the passage. Each key opens one gate: try the gate into the room behind the lava.'});
+kiln.things.push({type:'teleport',x:5,y:10,tx:1,ty:1});
+kiln.things.push({type:'sign',x:5,y:8,text:'A quiet room. The glowing square to the north is a teleport: it takes you back to the ladder.'});
 kiln.things.push({type:'sign',x:13,y:14,text:'You found the kiln crystal. In a full game a story step would give it to you here.'});
 const road=blank('ash_road','The Ash Road','outdoor',3);
 fill(road,0,0,15,15,'"');fill(road,0,2,15,3,'.');fill(road,6,8,9,11,'~');fill(road,12,10,14,13,'#');
@@ -62,12 +71,14 @@ maps:
 ${maps.map(m=>'  - '+q(m.id)).join('\n')}
 `;
 for(const m of maps){
- const events=m.things.filter(t=>t.type==='sign'||t.type==='door');
+ const events=m.things.filter(t=>t.type==='sign'||t.type==='door'||t.type==='lever'||t.type==='plate');
  out['maps/'+m.id+'.yaml']=`# ${m.name}
 # style: dungeon (with a ceiling), town (open sky) or outdoor
 # wall_art: which wall picture, 0 cracked stone, 1 brick, 2 kiln oven, 3 earth, 4 carved
 # links: the map you reach by walking off each edge ("" = no way through)
-# grid: a picture of the map. Corners are +, walls are - and |, doors are == and :
+# grid: a picture of the map. Corners are +, walls are - and |, doors are == and :, gates are XX and X
+# keys open one gate each; spawners wake when a lever or plate works their square (or when stepped on, if nothing is linked);
+# teleports send the party to another square on this map
 #   floors: . floor, ~ water, L lava, " grass, # solid rock
 # monsters and objects use the Rabblings art names (gnawling, kilnborn, warden, cinderling, weaveleech, crystals ...)
 id: ${q(m.id)}
@@ -82,6 +93,9 @@ links:
   east: ${q(m.links.east)}
   south: ${q(m.links.south)}
   west: ${q(m.links.west)}
+keys:${m.things.filter(t=>t.type==='key').map(t=>`\n  - name: ${q(t.name)}\n    x: ${t.x}\n    y: ${t.y}`).join('')||' []'}
+spawners:${m.things.filter(t=>t.type==='spawner').map(t=>`\n  - type: ${q(t.who)}\n    count: ${t.count}\n    x: ${t.x}\n    y: ${t.y}`).join('')||' []'}
+teleports:${m.things.filter(t=>t.type==='teleport').map(t=>`\n  - x: ${t.x}\n    y: ${t.y}\n    to:\n      - ${t.tx}\n      - ${t.ty}`).join('')||' []'}
 monsters:${m.things.filter(t=>t.type==='monster').map(t=>`\n  - type: ${q(t.who)}\n    x: ${t.x}\n    y: ${t.y}`).join('')||' []'}
 objects:${m.things.filter(t=>t.type==='object').map(t=>`\n  - art: ${q(t.art)}\n    x: ${t.x}\n    y: ${t.y}`).join('')||' []'}
 grid:
@@ -89,7 +103,8 @@ ${gridText(m).map(r=>'  - '+q(r)).join('\n')}
 `;
  out['events/'+m.id+'.yaml']=`# Story steps for ${m.name}. Each entry runs when the party steps onto its square (at: x, y).
 # say: shows words. ask: a yes or no question. if: no / then: stop ends it on a No. move: goes to a map and square.
-${events.map(t=>t.type==='sign'?`- at:\n    - ${t.x}\n    - ${t.y}\n  steps:\n    - say: ${q(t.text)}`:`- at:\n    - ${t.x}\n    - ${t.y}\n  steps:\n    - ask: ${q(t.ask)}\n    - if: "no"\n      then: "stop"\n    - move:\n        map: ${q(t.to)}\n        x: ${t.tx}\n        y: ${t.ty}`).join('\n')}
+# kind: lever or plate, with work: x, y, opens or shuts the gates around that square, wakes its spawner, or turns its teleport on or off.
+${events.map(t=>t.type==='lever'?`- at:\n    - ${t.x}\n    - ${t.y}\n  kind: "lever"\n  steps:\n    - ask: "Pull the lever?"\n    - if: "no"\n      then: "stop"\n    - work:\n        - ${t.target.x}\n        - ${t.target.y}`:t.type==='plate'?`- at:\n    - ${t.x}\n    - ${t.y}\n  kind: "plate"\n  once: true\n  steps:\n    - say: "Click! Something shifts."\n    - work:\n        - ${t.target.x}\n        - ${t.target.y}`:t.type==='sign'?`- at:\n    - ${t.x}\n    - ${t.y}\n  steps:\n    - say: ${q(t.text)}`:`- at:\n    - ${t.x}\n    - ${t.y}\n  steps:\n    - ask: ${q(t.ask)}\n    - if: "no"\n      then: "stop"\n    - move:\n        map: ${q(t.to)}\n        x: ${t.tx}\n        y: ${t.ty}`).join('\n')}
 `;}
 fs.mkdirSync(path.join(OUT,'maps'),{recursive:true});fs.mkdirSync(path.join(OUT,'events'),{recursive:true});
 for(const [f,t] of Object.entries(out))fs.writeFileSync(path.join(OUT,f),t);

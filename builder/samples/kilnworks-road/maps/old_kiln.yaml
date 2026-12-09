@@ -2,7 +2,9 @@
 # style: dungeon (with a ceiling), town (open sky) or outdoor
 # wall_art: which wall picture, 0 cracked stone, 1 brick, 2 kiln oven, 3 earth, 4 carved
 # links: the map you reach by walking off each edge ("" = no way through)
-# grid: a picture of the map. Corners are +, walls are - and |, doors are == and :
+# grid: a picture of the map. Corners are +, walls are - and |, doors are == and :, gates are XX and X
+# keys open one gate each; spawners wake when a lever or plate works their square (or when stepped on, if nothing is linked);
+# teleports send the party to another square on this map
 #   floors: . floor, ~ water, L lava, " grass, # solid rock
 # monsters and objects use the Rabblings art names (gnawling, kilnborn, warden, cinderling, weaveleech, crystals ...)
 id: "old_kiln"
@@ -17,6 +19,21 @@ links:
   east: ""
   south: ""
   west: ""
+keys:
+  - name: "Kiln key"
+    x: 1
+    y: 8
+spawners:
+  - type: "gnawling"
+    count: 2
+    x: 8
+    y: 14
+teleports:
+  - x: 5
+    y: 10
+    to:
+      - 1
+      - 1
 monsters:
   - type: "gnawling"
     x: 5
@@ -52,14 +69,14 @@ grid:
   - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
   - "|.  .  .  . |.  .  .  . |.  .  . |.  .  .  .  . |"
   - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
-  - "|.  .  .  . |.  .  .  . :.  .  . |.  .  .  .  . |"
+  - "|.  .  .  . |.  .  .  . X.  .  . |.  .  .  .  . |"
   - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
   - "|.  .  .  . |.  .  .  . |L  L  L |.  .  .  .  . |"
   - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
   - "|.  .  .  . |.  .  .  . |L  L  L  .  .  .  .  . |"
   - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
   - "|.  .  .  . |.  .  .  . |L  L  L  .  .  .  .  . |"
-  - "+--+--+--+--+--+--+--+--+--+--+--+--+--+  +  +  +"
+  - "+--+--+--+--+--+--+--+--+--+--+--+--+--+--+XX+--+"
   - "|.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . |"
   - "+  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +  +"
   - "|.  .  .  .  .  .  .  .  .  .  .  .  .  #  #  # |"

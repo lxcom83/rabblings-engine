@@ -1,5 +1,6 @@
 # Story steps for Kilnworks Town. Each entry runs when the party steps onto its square (at: x, y).
 # say: shows words. ask: a yes or no question. if: no / then: stop ends it on a No. move: goes to a map and square.
+# kind: lever or plate, with work: x, y, opens or shuts the gates around that square, wakes its spawner, or turns its teleport on or off.
 - at:
     - 2
     - 2

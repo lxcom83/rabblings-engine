@@ -14,7 +14,7 @@ button,select,input,textarea{background:#241f33;color:#eee;border:1px solid #4a4
 button{cursor:pointer}button.on{background:#5a46a8;border-color:#8a7ad8}
 input,select,textarea{width:100%;box-sizing:border-box}textarea{min-height:60px;resize:vertical}
 .row{display:flex;gap:6px;margin:4px 0}.row>*{flex:1}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.tools button{padding:6px 2px;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .maps button{display:block;width:100%;text-align:left;margin:3px 0}
 .small{font-size:12px;color:#8f86ad;line-height:1.4}
 label{display:block;font-size:12px;color:#b8b0d0;margin:6px 0 2px}
@@ -69,9 +69,10 @@ const $=id=>document.getElementById(id);
 const ART='../art/ascension/demo/';
 const WALL_ART=[['Cracked stone',0],['Brick',1],['Kiln oven',2],['Earth',3],['Carved',4]];
 const FLOORS={'.':['Floor','#6b5a48'],'~':['Water','#2f5f9a'],'L':['Lava','#c4441c'],'"':['Grass','#3f7a2f'],'#':['Solid rock','#222']};
-const THINGS={monster:'Monster',object:'Object',sign:'Sign',door:'Doorway',start:'Start point'};
+const THINGS={monster:'Monster',object:'Object',sign:'Sign',door:'Doorway',start:'Start point',key:'Key',lever:'Lever',plate:'Pressure plate',spawner:'Spawner',teleport:'Teleport'};
 let man={};fetch(ART+'manifest.json').then(r=>r.json()).then(j=>{man=j;draw();}).catch(()=>{});
-const CREATURES=()=>Object.keys(man).filter(k=>k!=='textures');
+const CREATURES=()=>Object.keys(man).filter(k=>!['textures','hands','fx'].includes(k));   /* player hands and spell effects are not things to place */
+const FOES=()=>{const l=CREATURES().filter(k=>man[k]&&man[k].walk);return l.length?l:CREATURES();};
 
 // ---------- the game being built ----------
 const STORE='rabblings-builder';
@@ -99,28 +100,35 @@ function sx(x){return 1+x*CS;}function sy(y){return 1+(M.h-1-y)*CS;}
 function draw(){if(!M)return;layout();g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);
  for(let y=0;y<M.h;y++)for(let x=0;x<M.w;x++){g.fillStyle=(FLOORS[M.floor[y*M.w+x]]||FLOORS['.'])[1];g.fillRect(sx(x),sy(y),CS,CS);}
  g.strokeStyle='rgba(255,255,255,.08)';g.lineWidth=1;for(let i=0;i<=M.w;i++){g.beginPath();g.moveTo(sx(i),1);g.lineTo(sx(i),cv.height-1);g.stroke();}for(let i=0;i<=M.h;i++){g.beginPath();g.moveTo(1,1+i*CS);g.lineTo(cv.width-1,1+i*CS);g.stroke();}
- const edge=(x1,y1,x2,y2,v)=>{if(!v)return;g.strokeStyle=v===2?'#e0a040':'#e8e0ff';g.lineWidth=v===2?5:4;g.setLineDash(v===2?[6,4]:[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);};
+ const edge=(x1,y1,x2,y2,v)=>{if(!v)return;g.strokeStyle=v===3?'#ff5a4a':v===2?'#e0a040':'#e8e0ff';g.lineWidth=v===1?4:5;g.setLineDash(v===2?[6,4]:v===3?[2,3]:[]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);};
  for(let y=0;y<=M.h;y++)for(let x=0;x<M.w;x++)edge(sx(x),sy(y)+CS,sx(x+1),sy(y)+CS,M.hw[y*M.w+x]);
  for(let y=0;y<M.h;y++)for(let x=0;x<=M.w;x++)edge(sx(x),sy(y),sx(x),sy(y)+CS,M.vw[y*(M.w+1)+x]);
  g.textAlign='center';g.textBaseline='middle';g.font=Math.floor(CS*0.5)+'px system-ui';
- for(const t of M.things){const cx=sx(t.x)+CS/2,cy=sy(t.y)+CS/2;g.fillStyle={monster:'#ff6b6b',object:'#9fd0ff',sign:'#ffe08a',door:'#ffb04a'}[t.type]||'#fff';
-  g.fillText({monster:'M',object:'O',sign:'S',door:'→'}[t.type]||'?',cx,cy);}
+ for(const t of M.things){const tg=t.type==='teleport'?{x:t.tx,y:t.ty}:t.target;if(!tg||(t.type!=='lever'&&t.type!=='plate'&&t.type!=='teleport'))continue;   /* links: dashed line to what it works */
+  g.strokeStyle=t.type==='teleport'?'rgba(180,140,255,.8)':'rgba(255,220,120,.8)';g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.moveTo(sx(t.x)+CS/2,sy(t.y)+CS/2);g.lineTo(sx(tg.x)+CS/2,sy(tg.y)+CS/2);g.stroke();g.setLineDash([]);}
+ for(const t of M.things){const cx=sx(t.x)+CS/2,cy=sy(t.y)+CS/2;g.fillStyle={monster:'#ff6b6b',object:'#9fd0ff',sign:'#ffe08a',door:'#ffb04a',key:'#ffd24a',lever:'#ffb070',plate:'#d0c8b0',spawner:'#ff4a8a',teleport:'#b48cff'}[t.type]||'#fff';
+  g.fillText({monster:'M',object:'O',sign:'S',door:'→',key:'K',lever:'L',plate:'P',spawner:'+',teleport:'T'}[t.type]||'?',cx,cy);}
  if(P.start.map===M.id){const cx=sx(P.start.x)+CS/2,cy=sy(P.start.y)+CS/2;g.fillStyle='#7dff9a';g.beginPath();const a={north:0,east:1,south:2,west:3}[P.start.facing]*Math.PI/2;
   g.moveTo(cx+Math.sin(a)*CS*0.38,cy-Math.cos(a)*CS*0.38);g.lineTo(cx+Math.sin(a+2.4)*CS*0.3,cy-Math.cos(a+2.4)*CS*0.3);g.lineTo(cx+Math.sin(a-2.4)*CS*0.3,cy-Math.cos(a-2.4)*CS*0.3);g.fill();}
  if(sel){g.strokeStyle='#7dff9a';g.lineWidth=2;g.strokeRect(sx(sel.x)+1,sy(sel.y)+1,CS-2,CS-2);}}
 
 // ---------- tools ----------
-const TOOLS=[['wall','Wall'],['door','Door'],['erase','Erase'],['floor','Floor'],['monster','Monster'],['object','Object'],['sign','Sign'],['doorway','Doorway'],['start','Start'],['look','Look']];
+const TOOLS=[['wall','Wall'],['door','Door'],['gate','Gate'],['erase','Erase'],['floor','Floor'],['monster','Monster'],['object','Object'],['sign','Sign'],['doorway','Doorway'],['teleport','Teleport'],['key','Key'],['lever','Lever'],['plate','Plate'],['spawner','Spawner'],['start','Start'],['look','Look']];
+let pickFor=null;   /* a lever, plate or teleport waiting for you to tap the square it works on */
 let floorPick='.',monPick='',objPick='crystals';
-function buildTools(){$('tools').innerHTML='';for(const [k,l] of TOOLS){const b=document.createElement('button');b.textContent=l;b.className=tool===k?'on':'';b.onclick=()=>{tool=k;buildTools();};$('tools').appendChild(b);}
+function buildTools(){$('tools').innerHTML='';for(const [k,l] of TOOLS){const b=document.createElement('button');b.textContent=l;b.className=tool===k?'on':'';b.onclick=()=>{tool=k;pickFor=null;buildTools();};$('tools').appendChild(b);}
  const o=$('toolopt');o.innerHTML='';
  const help={wall:'Tap near the edge of a square to add or remove a wall.',door:'Tap near an edge to add or remove a door.',erase:'Tap a square to clear what is on it, or near an edge to remove its wall or door.',
   floor:'Tap or drag to paint the floor.',monster:'Tap a square to place the monster.',object:'Tap a square to place the object.',sign:'Tap a square to put a sign there; write its words under Square.',
-  doorway:'Tap a square to make it lead to another map; choose where under Square.',start:'Tap where the party starts; tap again to turn it.',look:'Tap a square to see and change what is on it.'}[tool];
+  doorway:'Tap a square to make it lead to another map; choose where under Square.',gate:'Tap near an edge to add or remove a gate. A gate stays shut until a lever or plate opens it, or the party uses a key.',
+  key:'Tap a square to leave a key there. Each key opens one gate.',lever:'Tap a square for the lever, then tap the square it works on. It opens or shuts the gates around that square, starts a spawner there, or turns a teleport there on or off.',
+  plate:'Tap a square for the plate, then tap the square it works on. It works once, when the party steps on it.',spawner:'Tap a square: monsters appear there when a lever or plate sets it off, or when the party steps on it if nothing is linked to it.',
+  teleport:'Tap a square for the teleport, then tap where it sends the party on this map.',start:'Tap where the party starts; tap again to turn it.',look:'Tap a square to see and change what is on it.'}[tool];
  o.innerHTML='<p class="small">'+help+'</p>';
  if(tool==='floor'){const s=document.createElement('select');for(const k in FLOORS){const op=new Option(FLOORS[k][0],k);s.add(op);}s.value=floorPick;s.onchange=()=>floorPick=s.value;o.appendChild(s);}
- if(tool==='monster'||tool==='object'){const s=document.createElement('select');const list=CREATURES();for(const k of list)s.add(new Option(k,k));s.value=tool==='monster'?(monPick||list[0]||''):objPick;
-  s.onchange=()=>{if(tool==='monster')monPick=s.value;else objPick=s.value;};o.appendChild(s);if(tool==='monster'&&!monPick)monPick=s.value;}}
+ if(tool==='monster'||tool==='object'||tool==='spawner'){const s=document.createElement('select');const list=tool==='object'?CREATURES():FOES();for(const k of list)s.add(new Option(k,k));s.value=tool==='monster'?(monPick||list[0]||''):objPick;
+  s.onchange=()=>{if(tool==='object')objPick=s.value;else monPick=s.value;};o.appendChild(s);if(tool!=='object'&&!monPick)monPick=s.value;}
+ if(pickFor){const p=document.createElement('p');p.className='small';p.style.color='#ffe08a';p.textContent='Now tap the square the '+THINGS[pickFor.type].toLowerCase()+' works on.';o.appendChild(p);}}
 function hit(ev){const r=cv.getBoundingClientRect(),px=(ev.clientX-r.left)*(cv.width/r.width)-1,py=(ev.clientY-r.top)*(cv.height/r.height)-1;
  const gx=px/CS,gyTop=py/CS;const x=Math.floor(gx),yTop=Math.floor(gyTop),y=M.h-1-yTop;
  const fx=gx-x,fy=gyTop-yTop,m=0.25;let edge=null;
@@ -134,7 +142,8 @@ cv.addEventListener('pointermove',ev=>{if(dragging&&tool==='floor')apply(ev,fals
 const endStroke=()=>{dragging=false;stroke=false;strokeSnap=null;};addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);cv.addEventListener('lostpointercapture',endStroke);
 function apply(ev,first){inApply=true;try{applyGrid(ev,first);}finally{inApply=false;}}
 function applyGrid(ev,first){const h=hit(ev);if(!h.inside&&!h.edge)return;
- if(tool==='wall'||tool==='door'){if(first)setEdge(h.edge,tool==='wall'?1:2);}
+ if(pickFor){if(!first||!h.inside)return;const t=pickFor;pickFor=null;if(M.things.includes(t)){if(t.type==='teleport'){t.tx=h.x;t.ty=h.y;}else t.target={x:h.x,y:h.y};}sel={x:t.x,y:t.y};buildTools();changed();return;}
+ if(tool==='wall'||tool==='door'||tool==='gate'){if(first)setEdge(h.edge,tool==='wall'?1:tool==='door'?2:3);}
  else if(tool==='erase'){if(h.edge)setEdgeZero(h.edge);else if(h.inside)M.things=M.things.filter(t=>t.x!==h.x||t.y!==h.y);}
  else if(!h.inside)return;
  else if(tool==='floor')M.floor[h.y*M.w+h.x]=floorPick;
@@ -142,8 +151,11 @@ function applyGrid(ev,first){const h=hit(ev);if(!h.inside&&!h.edge)return;
  else if(tool==='object')M.things.push({type:'object',x:h.x,y:h.y,art:objPick});
  else if(tool==='sign'){M.things.push({type:'sign',x:h.x,y:h.y,text:'Words on the sign'});sel={x:h.x,y:h.y};}
  else if(tool==='doorway'){M.things=M.things.filter(t=>!(t.type==='door'&&t.x===h.x&&t.y===h.y));M.things.push({type:'door',x:h.x,y:h.y,ask:'Go through?',to:M.id,tx:1,ty:1});sel={x:h.x,y:h.y};}
+ else if(tool==='key'){M.things.push({type:'key',x:h.x,y:h.y,name:'Iron key'});}
+ else if(tool==='lever'||tool==='plate'||tool==='teleport'){const t=tool==='teleport'?{type:'teleport',x:h.x,y:h.y,tx:h.x,ty:h.y}:{type:tool,x:h.x,y:h.y,target:{x:h.x,y:h.y}};M.things.push(t);pickFor=t;sel={x:h.x,y:h.y};buildTools();}
+ else if(tool==='spawner'){M.things.push({type:'spawner',x:h.x,y:h.y,who:monPick||(FOES().includes('gnawling')?'gnawling':FOES()[0])||'gnawling',count:2});sel={x:h.x,y:h.y};}
  else if(tool==='start'){if(P.start.map===M.id&&P.start.x===h.x&&P.start.y===h.y){const f=['north','east','south','west'];P.start.facing=f[(f.indexOf(P.start.facing)+1)%4];}else P.start={map:M.id,x:h.x,y:h.y,facing:P.start.facing||'north'};}
- if(h.inside&&(tool==='look'||tool==='sign'||tool==='doorway'))sel={x:h.x,y:h.y};
+ if(h.inside&&(tool==='look'||tool==='sign'||tool==='doorway'||tool==='key'))sel={x:h.x,y:h.y};
  changed();}
 function setEdgeZero(e){if(e.k==='h'){const i=e.y*M.w+e.x;if(i>=0&&i<M.hw.length)M.hw[i]=0;}else{const i=e.y*(M.w+1)+e.x;if(i>=0&&i<M.vw.length)M.vw[i]=0;}}
 /* undo and redo: a copy of the game after every change; a drag of the floor brush counts as one change */
@@ -175,6 +187,15 @@ function inspector(){const box=$('insp');if(!sel){box.innerHTML='Tap a square wi
    const r=document.createElement('div');r.className='row';const ix=document.createElement('input'),iy=document.createElement('input');ix.type=iy.type='number';ix.value=t.tx;iy.value=t.ty;ix.title='x';iy.title='y';
    ix.min=iy.min=0;ix.max=15;iy.max=15;ix.oninput=()=>{t.tx=Math.max(0,Math.min(63,Math.floor(+ix.value||0)));save();};iy.oninput=()=>{t.ty=Math.max(0,Math.min(63,Math.floor(+iy.value||0)));save();};ix.onchange=iy.onchange=commit;r.append(ix,iy);d.appendChild(r);
    const p=document.createElement('div');p.className='small';p.textContent='Arrive at square x, y on that map.';d.appendChild(p);}
+  const xy=(label,gx,gy,set)=>{const r=document.createElement('div');r.className='row';const ix=document.createElement('input'),iy=document.createElement('input');ix.type=iy.type='number';ix.min=iy.min=0;ix.max=M.w-1;iy.max=M.h-1;ix.value=gx;iy.value=gy;ix.title='x';iy.title='y';
+   const upd=()=>{set(Math.max(0,Math.min(M.w-1,Math.floor(+ix.value||0))),Math.max(0,Math.min(M.h-1,Math.floor(+iy.value||0))));save();draw();};ix.oninput=iy.oninput=upd;ix.onchange=iy.onchange=commit;
+   const pk=document.createElement('button');pk.textContent='Pick on map';pk.onclick=()=>{pickFor=t;buildTools();};r.append(ix,iy,pk);d.appendChild(r);const p=document.createElement('div');p.className='small';p.textContent=label;d.appendChild(p);};
+  if(t.type==='key'){const q=document.createElement('input');q.value=t.name||'';q.placeholder='Name, e.g. Iron key';q.oninput=()=>{t.name=q.value;save();};q.onchange=commit;d.appendChild(q);}
+  if(t.type==='lever'||t.type==='plate'){t.target=t.target||{x:t.x,y:t.y};xy('Works on square x, y: its gates, spawner or teleport.',t.target.x,t.target.y,(x,y)=>{t.target={x,y};});}
+  if(t.type==='teleport')xy('Sends the party to square x, y on this map.',t.tx,t.ty,(x,y)=>{t.tx=x;t.ty=y;});
+  if(t.type==='spawner'){const s=document.createElement('select');for(const k of CREATURES())s.add(new Option(k,k));s.value=t.who;s.onchange=()=>{t.who=s.value;changed();};d.appendChild(s);
+   const n=document.createElement('input');n.type='number';n.min=1;n.max=6;n.value=t.count||1;n.title='How many';n.oninput=()=>{t.count=Math.max(1,Math.min(6,Math.floor(+n.value||1)));save();};n.onchange=commit;d.appendChild(n);
+   const p=document.createElement('div');p.className='small';p.textContent='How many appear (1 to 6).';d.appendChild(p);}
   const del=document.createElement('button');del.textContent='Remove';del.style.marginTop='6px';del.onclick=()=>{M.things.splice(M.things.indexOf(t),1);changed();};d.appendChild(del);box.appendChild(d);});}
 $('pname').oninput=e=>{P.name=e.target.value;save();};$('pauthor').oninput=e=>{P.author=e.target.value;save();};
 $('mname').oninput=e=>{M.name=e.target.value;save();mapsList();};$('mstyle').onchange=e=>{M.style=e.target.value;changed();};$('mwall').onchange=e=>{M.wall=+e.target.value;changed();};
@@ -192,11 +213,11 @@ function alertBox(t){alert(t);}
 
 // ---------- saving out: a zip of YAML files ----------
 /* the map in YAML: a picture of the walls in text. Corners '+', walls '-' and '|', doors '=' and ':', floors as their letter */
-function gridText(m){const rows=[];for(let y=m.h;y>=0;y--){let line='+';for(let x=0;x<m.w;x++)line+=['  ','--','=='][m.hw[y*m.w+x]]+'+';rows.push(line);
-  if(y>0){const yy=y-1;let l2='';for(let x=0;x<=m.w;x++){l2+=[' ','|',':'][m.vw[yy*(m.w+1)+x]];if(x<m.w)l2+=m.floor[yy*m.w+x]+' ';}rows.push(l2);}}return rows;}
+function gridText(m){const rows=[];for(let y=m.h;y>=0;y--){let line='+';for(let x=0;x<m.w;x++)line+=['  ','--','==','XX'][m.hw[y*m.w+x]]+'+';rows.push(line);
+  if(y>0){const yy=y-1;let l2='';for(let x=0;x<=m.w;x++){l2+=[' ','|',':','X'][m.vw[yy*(m.w+1)+x]];if(x<m.w)l2+=m.floor[yy*m.w+x]+' ';}rows.push(l2);}}return rows;}
 function readGrid(m,rows){const w=m.w,h=m.h;m.hw=Array(w*(h+1)).fill(0);m.vw=Array((w+1)*h).fill(0);m.floor=Array(w*h).fill('.');
- for(let r=0;r<rows.length;r++){const line=rows[r];if(r%2===0){const y=h-r/2;for(let x=0;x<w;x++){const c=line[1+x*3];m.hw[y*w+x]=c==='-'?1:c==='='?2:0;}}
-  else{const yy=h-1-(r-1)/2;for(let x=0;x<=w;x++){const c=line[x*3];m.vw[yy*(w+1)+x]=c==='|'?1:c===':'?2:0;if(x<w){const f=line[x*3+1];m.floor[yy*w+x]=FLOORS[f]?f:'.';}}}}}
+ for(let r=0;r<rows.length;r++){const line=rows[r];if(r%2===0){const y=h-r/2;for(let x=0;x<w;x++){const c=line[1+x*3];m.hw[y*w+x]=c==='-'?1:c==='='?2:c==='X'?3:0;}}
+  else{const yy=h-1-(r-1)/2;for(let x=0;x<=w;x++){const c=line[x*3];m.vw[yy*(w+1)+x]=c==='|'?1:c===':'?2:c==='X'?3:0;if(x<w){const f=line[x*3+1];m.floor[yy*w+x]=FLOORS[f]?f:'.';}}}}}
 /* a small YAML writer and reader for the files this builder makes (block style; text always in double quotes) */
 function yaml(v,ind=''){if(Array.isArray(v)){if(!v.length)return ' []';return v.map(x=>'\n'+ind+'-'+(x&&typeof x==='object'?yamlObj(x,ind+'  ',true):' '+scalar(x))).join('');}
  if(v&&typeof v==='object')return yamlObj(v,ind,false);return ' '+scalar(v);}
@@ -213,9 +234,14 @@ function parseYaml(text){const lines=text.split('\n').map(l=>l.replace(/\s+$/,''
  return block(0);}
 function exportFiles(){const files={};const slug=m=>m.id;
  files['game.yaml']='# '+String(P.name).replace(/\s+/g,' ')+': a Rabblings Engine game (made with the map builder)'+yamlObj({format:'rabblings-mod',version:1,name:P.name,author:P.author||'',start:P.start,maps:P.maps.map(slug)},'',false)+'\n';
- for(const m of P.maps){const events=m.things.filter(t=>t.type==='sign'||t.type==='door').map(t=>t.type==='sign'?{at:[t.x,t.y],steps:[{say:t.text}]}:{at:[t.x,t.y],steps:[{ask:t.ask||'Go through?'},{if:'no',then:'stop'},{move:{map:t.to,x:t.tx,y:t.ty}}]});
+ for(const m of P.maps){const events=m.things.filter(t=>t.type==='sign'||t.type==='door'||t.type==='lever'||t.type==='plate').map(t=>t.type==='sign'?{at:[t.x,t.y],steps:[{say:t.text}]}
+   :t.type==='lever'?{at:[t.x,t.y],kind:'lever',steps:[{ask:'Pull the lever?'},{if:'no',then:'stop'},{work:[t.target.x,t.target.y]}]}
+   :t.type==='plate'?{at:[t.x,t.y],kind:'plate',once:true,steps:[{say:'Click! Something shifts.'},{work:[t.target.x,t.target.y]}]}
+   :{at:[t.x,t.y],steps:[{ask:t.ask||'Go through?'},{if:'no',then:'stop'},{move:{map:t.to,x:t.tx,y:t.ty}}]});
   files['maps/'+slug(m)+'.yaml']='# '+String(m.name).replace(/\s+/g,' ')+yamlObj({id:m.id,name:m.name,style:m.style,wall_art:m.wall,size:[m.w,m.h],links:m.links,
-   monsters:m.things.filter(t=>t.type==='monster').map(t=>({type:t.who,x:t.x,y:t.y})),objects:m.things.filter(t=>t.type==='object').map(t=>({art:t.art,x:t.x,y:t.y})),grid:gridText(m)},'',false)+'\n';
+   monsters:m.things.filter(t=>t.type==='monster').map(t=>({type:t.who,x:t.x,y:t.y})),objects:m.things.filter(t=>t.type==='object').map(t=>({art:t.art,x:t.x,y:t.y})),
+   keys:m.things.filter(t=>t.type==='key').map(t=>({name:t.name||'Key',x:t.x,y:t.y})),spawners:m.things.filter(t=>t.type==='spawner').map(t=>({type:t.who,count:t.count||1,x:t.x,y:t.y})),
+   teleports:m.things.filter(t=>t.type==='teleport').map(t=>({x:t.x,y:t.y,to:[t.tx,t.ty]})),grid:gridText(m)},'',false)+'\n';
   files['events/'+slug(m)+'.yaml']='# story steps for '+m.name+yaml(events,'')+'\n';}
  return files;}
 function importFiles(files){const game=parseYaml(files['game.yaml']||'');if(!game||game.format!=='rabblings-mod')throw new Error('game.yaml is missing or is not a Rabblings game.');
@@ -224,11 +250,15 @@ function importFiles(files){const game=parseYaml(files['game.yaml']||'');if(!gam
   const sz=d.size||[16,16],okSize=v=>Number.isInteger(v)&&v>=1&&v<=64;if(!okSize(sz[0])||!okSize(sz[1]))throw new Error('maps/'+id+'.yaml: size must be two whole numbers from 1 to 64.');
   const m={id:d.id||id,name:d.name||id,style:d.style||'dungeon',wall:d.wall_art??1,w:sz[0],h:sz[1],links:Object.assign({north:'',east:'',south:'',west:''},d.links||{}),things:[]};
   readGrid(m,d.grid||[]);for(const x of d.monsters||[])m.things.push({type:'monster',x:x.x,y:x.y,who:x.type});for(const x of d.objects||[])m.things.push({type:'object',x:x.x,y:x.y,art:x.art});
+  for(const x of d.keys||[])m.things.push({type:'key',x:x.x,y:x.y,name:String(x.name||'Key')});for(const x of d.spawners||[])m.things.push({type:'spawner',x:x.x,y:x.y,who:x.type,count:Math.max(1,Math.min(6,Math.floor(+x.count)||1))});
+  for(const x of d.teleports||[]){const to=x.to||[x.x,x.y];m.things.push({type:'teleport',x:x.x,y:x.y,tx:to[0],ty:to[1]});}
   const ev=files['events/'+id+'.yaml']?parseYaml(files['events/'+id+'.yaml'])||[]:[];
   for(const e of ev){const [x,y]=e.at||[0,0],steps=e.steps||[];const say=steps.find(s=>s.say!==undefined),mv=steps.find(s=>s.move),ask=steps.find(s=>s.ask!==undefined);
-   if(mv)m.things.push({type:'door',x,y,ask:ask?ask.ask:'Go through?',to:mv.move.map,tx:mv.move.x,ty:mv.move.y});else if(say)m.things.push({type:'sign',x,y,text:say.say});}
+   const wk=steps.find(s=>s.work);
+   if(wk&&(e.kind==='lever'||e.kind==='plate'))m.things.push({type:e.kind,x,y,target:{x:wk.work[0],y:wk.work[1]}});
+   else if(mv)m.things.push({type:'door',x,y,ask:ask?ask.ask:'Go through?',to:mv.move.map,tx:mv.move.x,ty:mv.move.y});else if(say)m.things.push({type:'sign',x,y,text:say.say});}
   const inX=v=>Math.max(0,Math.min(m.w-1,Math.floor(+v)||0)),inY=v=>Math.max(0,Math.min(m.h-1,Math.floor(+v)||0));   /* keep everything inside the map */
-  m.things=m.things.filter(t=>t.x!==undefined&&t.y!==undefined);for(const t of m.things){t.x=inX(t.x);t.y=inY(t.y);if(t.type==='door'){t.tx=Math.max(0,Math.floor(+t.tx)||0);t.ty=Math.max(0,Math.floor(+t.ty)||0);}}
+  m.things=m.things.filter(t=>t.x!==undefined&&t.y!==undefined);for(const t of m.things){t.x=inX(t.x);t.y=inY(t.y);if(t.type==='door'){t.tx=Math.max(0,Math.floor(+t.tx)||0);t.ty=Math.max(0,Math.floor(+t.ty)||0);}if(t.type==='teleport'){t.tx=inX(t.tx);t.ty=inY(t.ty);}if(t.target)t.target={x:inX(t.target.x),y:inY(t.target.y)};}
   p.maps.push(m);}
  if(!p.maps.length)throw new Error('The game has no maps.');if(!p.start||!p.maps.some(m=>m.id===p.start.map))p.start={map:p.maps[0].id,x:1,y:1,facing:'north'};
  {const ids=new Set(p.maps.map(m=>m.id));for(const m of p.maps){for(const k in m.links)if(m.links[k]&&!ids.has(m.links[k]))m.links[k]='';for(const t of m.things)if(t.type==='door'&&!ids.has(t.to))t.to=m.id;}}   /* drop links to maps that are not in the game */
@@ -271,25 +301,48 @@ function makePlayer(){
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,0.05,200);const resize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();};addEventListener('resize',resize);resize();
  const loader=new THREE.TextureLoader(),texCache={};const tex=src=>{if(!texCache[src]){const t=loader.load(src);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;texCache[src]=t;}return texCache[src];};
  const S=2,H=2.4,plane0=null;let map=null,root=null,pl={x:0,z:0,yaw:0},keys={},running=false,busy=false,lastSq='',closeAsk=null;
+ /* what has happened in this play: open gates, keys carried, things used, monsters that appeared */
+ let st={open:new Set(),keys:0,taken:new Set(),used:new Set(),spawned:new Set(),off:new Set(),extra:[]},gateMsgT=0;
+ const tid=t=>map.id+':'+map.things.indexOf(t);
  const sqOf=()=>[Math.floor(pl.x/S),Math.floor(-pl.z/S)];
  function build(m){if(root){scene.remove(root);root.traverse(o=>{if(o.geometry&&o.geometry!==plane0)o.geometry.dispose();if(o.material&&!o.material.shared)o.material.dispose();});}root=new THREE.Group();map=m;
   scene.background=new THREE.Color(m.style==='dungeon'?0x000000:0x7aa8d8);scene.fog=m.style==='dungeon'?new THREE.Fog(0x000000,4,26):null;
   const wt=tex(ART+'textures/items_0'+(m.wall??1)+'.png');wt.wrapS=wt.wrapT=THREE.RepeatWrapping;const wm=new THREE.MeshBasicMaterial({map:wt,side:THREE.DoubleSide});
   const dm=new THREE.MeshBasicMaterial({color:0x8a5a2a,side:THREE.DoubleSide,transparent:true,opacity:0.85});
+  const gm=new THREE.MeshBasicMaterial({color:0x6a2a22,side:THREE.DoubleSide});
   const plane=new THREE.PlaneGeometry(S,H);
   const wall=(x,y,dir,v)=>{const p=new THREE.Mesh(plane,v===2?dm:wm);const cx=(x+0.5)*S,cz=-(y+0.5)*S;
    if(dir==='h'){p.position.set(cx,H/2,-(y)*S);}else{p.position.set(x*S,H/2,cz);p.rotation.y=Math.PI/2;}root.add(p);};
-  for(let y=0;y<=m.h;y++)for(let x=0;x<m.w;x++){const v=m.hw[y*m.w+x];if(v)wall(x,y,'h',v);}
-  for(let y=0;y<m.h;y++)for(let x=0;x<=m.w;x++){const v=m.vw[y*(m.w+1)+x];if(v){const p=new THREE.Mesh(plane,v===2?dm:wm);p.position.set(x*S,H/2,-(y+0.5)*S);p.rotation.y=Math.PI/2;root.add(p);}}
+  for(let y=0;y<=m.h;y++)for(let x=0;x<m.w;x++){const v=m.hw[y*m.w+x];if(v===3){if(!st.open.has(m.id+':h'+(y*m.w+x))){const p=new THREE.Mesh(plane,gm);p.position.set((x+0.5)*S,H/2,-y*S);root.add(p);}}else if(v)wall(x,y,'h',v);}
+  for(let y=0;y<m.h;y++)for(let x=0;x<=m.w;x++){const v=m.vw[y*(m.w+1)+x];if(v===3&&st.open.has(m.id+':v'+(y*(m.w+1)+x)))continue;if(v){const p=new THREE.Mesh(plane,v===3?gm:v===2?dm:wm);p.position.set(x*S,H/2,-(y+0.5)*S);p.rotation.y=Math.PI/2;root.add(p);}}
   const fl=new THREE.PlaneGeometry(S,S);
   for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const f=m.floor[y*m.w+x];const col=new THREE.Color((FLOORS[f]||FLOORS['.'])[1]);
    const ft=tex(ART+'textures/items_03.png');ft.wrapS=ft.wrapT=THREE.RepeatWrapping;const q=new THREE.Mesh(fl,new THREE.MeshBasicMaterial({map:f==='.'?ft:null,color:f==='.'?0xb8a890:col}));q.rotation.x=-Math.PI/2;q.position.set((x+0.5)*S,0,-(y+0.5)*S);root.add(q);
    if(f==='#'){const b=new THREE.Mesh(new THREE.BoxGeometry(S,H,S),wm);b.position.set((x+0.5)*S,H/2,-(y+0.5)*S);root.add(b);}
    if(m.style==='dungeon'){const c=new THREE.Mesh(fl,new THREE.MeshBasicMaterial({map:tex(ART+'textures/items_00.png'),color:0x6a6058}));c.rotation.x=Math.PI/2;c.position.set((x+0.5)*S,H,-(y+0.5)*S);root.add(c);}}
-  for(const t of m.things){if(t.type!=='monster'&&t.type!=='object')continue;const who=t.type==='monster'?t.who:t.art,set=man[who]?(man[who].walk||man[who].angles):null;if(!set)continue;
-   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(ART+who+'/'+set[0]),alphaTest:0.5}));const sz=t.type==='monster'?1.6:1.1;sp.scale.set(sz,sz,1);sp.position.set((t.x+0.5)*S,sz/2,-(t.y+0.5)*S);root.add(sp);}
+  const shown=m.things.filter(t=>t.type==='monster'||t.type==='object'||(t.type==='key'&&!st.taken.has(m.id+':'+m.things.indexOf(t)))).concat(st.extra.filter(e=>e.map===m.id));
+  for(const t of shown){const who=t.type==='key'?'crystals':t.type==='object'?t.art:t.who,set=man[who]?(man[who].walk||man[who].angles):null;if(!set)continue;
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(ART+who+'/'+set[0]),alphaTest:0.5}));const sz=t.type==='monster'?1.6:t.type==='key'?.6:1.1;sp.scale.set(sz,sz,1);sp.position.set((t.x+0.5+(t.dx||0))*S,sz/2,-(t.y+0.5+(t.dy||0))*S);root.add(sp);}
+  for(const t of m.things){if(t.type!=='lever'&&t.type!=='plate'&&t.type!=='teleport')continue;   /* a marker on the floor for plates, levers and teleports */
+   const used=st.used.has(m.id+':'+m.things.indexOf(t)),col=t.type==='teleport'?(st.off.has(m.id+':'+m.things.indexOf(t))?0x403050:0x9a70ff):t.type==='lever'?(used?0x70d070:0xd08040):(used?0x5a5448:0xb0a890);
+   const q=new THREE.Mesh(new THREE.PlaneGeometry(S*.6,S*.6),new THREE.MeshBasicMaterial({color:col}));q.rotation.x=-Math.PI/2;q.position.set((t.x+0.5)*S,.02,-(t.y+0.5)*S);root.add(q);
+   if(t.type==='lever'){const b=new THREE.Mesh(new THREE.BoxGeometry(.08,.7,.08),new THREE.MeshBasicMaterial({color:0x8a6a40}));b.position.set((t.x+0.5)*S,.35,-(t.y+0.5)*S);b.rotation.z=used?-.6:.6;root.add(b);}}
   scene.add(root);$('where').textContent=m.name;}
  const blocked=(x,y)=>x<0||y<0||x>=map.w||y>=map.h||map.floor[y*map.w+x]==='#';
+ const edgeKey=(ax,ay,bx,by)=>bx===ax+1?'v'+(ay*(map.w+1)+ax+1):bx===ax-1?'v'+(ay*(map.w+1)+ax):by===ay+1?'h'+((ay+1)*map.w+ax):'h'+(ay*map.w+ax);
+ async function atGate(ax,ay,bx,by){if(busy)return;const now=performance.now();if(now-gateMsgT<1500)return;gateMsgT=now;
+  if(st.keys>0){const go=await ask('The gate is locked. Use a key?',true);if(!running)return;if(go){st.keys--;st.open.add(map.id+':'+edgeKey(ax,ay,bx,by));build(map);}gateMsgT=performance.now();}
+  else{await ask('The gate is shut. A lever, a plate or a key might open it.',false);gateMsgT=performance.now();}}
+ /* a lever or plate works on a square: its gates open or shut, its spawner wakes, its teleport turns on or off */
+ function work(x,y){const said=[];
+  const es=[['h',y*map.w+x],['h',(y+1)*map.w+x],['v',y*(map.w+1)+x],['v',y*(map.w+1)+x+1]];let g=0;
+  for(const [k,i] of es){if((k==='h'?map.hw[i]:map.vw[i])===3){const id=map.id+':'+k+i;if(st.open.has(id))st.open.delete(id);else st.open.add(id);g++;}}
+  if(g)said.push('You hear a gate grind.');
+  for(const t of map.things.filter(t=>t.x===x&&t.y===y)){if(t.type==='spawner'&&spawn(t))said.push('Something stirs!');
+   if(t.type==='teleport'){const id=tid(t);if(st.off.has(id))st.off.delete(id);else st.off.add(id);said.push('The air hums.');}}
+  build(map);return said.join(' ');}
+ function spawn(t){const id=tid(t);if(st.spawned.has(id))return false;st.spawned.add(id);const n=Math.max(1,Math.min(6,t.count|0||1));
+  for(let k=0;k<n;k++){const a=k/n*Math.PI*2,r=n>1?.28:0;st.extra.push({type:'monster',who:t.who,map:map.id,x:t.x,y:t.y,dx:Math.cos(a)*r,dy:Math.sin(a)*r});}return true;}
  const edgeBetween=(ax,ay,bx,by)=>{if(bx===ax+1)return map.vw[ay*(map.w+1)+ax+1];if(bx===ax-1)return map.vw[ay*(map.w+1)+ax];if(by===ay+1)return map.hw[(ay+1)*map.w+ax];if(by===ay-1)return map.hw[ay*map.w+ax];return 0;};
  function tryMove(dx,dz){const nx=pl.x+dx,nz=pl.z+dz,[ax,ay]=sqOf(),bx=Math.floor(nx/S),by=Math.floor(-nz/S);
   if(bx!==ax||by!==ay){
@@ -298,12 +351,13 @@ function makePlayer(){
    if(off){if(edgeBetween(ax,ay,bx,by)===1)return;const to=P.maps.find(m=>m.id===map.links[off]);if(!to)return;
     const lx=off==='east'?0:off==='west'?to.w-1:Math.min(ax,to.w-1),ly=off==='north'?0:off==='south'?to.h-1:Math.min(ay,to.h-1);
     build(to);pl.x=(lx+0.5)*S;pl.z=-(ly+0.5)*S;lastSq=to.id+':'+lx+','+ly;return;}
-   if(bx!==ax&&by!==ay)return;if(edgeBetween(ax,ay,bx,by)===1||blocked(bx,by))return;}
+   if(bx!==ax&&by!==ay)return;const eb=edgeBetween(ax,ay,bx,by);if(eb===1||blocked(bx,by))return;
+   if(eb===3&&!st.open.has(map.id+':'+edgeKey(ax,ay,bx,by))){atGate(ax,ay,bx,by);return;}}
   pl.x=nx;pl.z=nz;keepClear();}
  /* stay about 0.3 units away from walls and solid squares around you */
  function keepClear(){const [x,y]=sqOf(),gap=0.3,lx=pl.x-x*S,ly=-pl.z-y*S;
-  const shut=(dx,dy)=>{const bx=x+dx,by=y+dy,e=edgeBetween(x,y,bx,by);if(e===1)return true;if(bx<0||by<0||bx>=map.w||by>=map.h)return !map.links[dx>0?'east':dx<0?'west':dy>0?'north':'south'];return map.floor[by*map.w+bx]==='#';};
-  if(lx<gap&&shut(-1,0))pl.x=x*S+gap;if(lx>S-gap&&shut(1,0))pl.x=(x+1)*S-gap;if(ly<gap&&shut(0,-1))pl.z=-(y*S+gap);if(ly>S-gap&&shut(0,1))pl.z=-((y+1)*S-gap);}
+  let touchGate=null;const shut=(dx,dy)=>{const bx=x+dx,by=y+dy,e=edgeBetween(x,y,bx,by);if(e===1)return true;if(e===3&&!st.open.has(map.id+':'+edgeKey(x,y,bx,by))){touchGate=[x,y,bx,by];return true;}if(bx<0||by<0||bx>=map.w||by>=map.h)return !map.links[dx>0?'east':dx<0?'west':dy>0?'north':'south'];return map.floor[by*map.w+bx]==='#';};
+  if(lx<gap&&shut(-1,0))pl.x=x*S+gap;if(lx>S-gap&&shut(1,0))pl.x=(x+1)*S-gap;if(ly<gap&&shut(0,-1))pl.z=-(y*S+gap);if(ly>S-gap&&shut(0,1))pl.z=-((y+1)*S-gap);if(touchGate)atGate(...touchGate);}
  function ask(text,yesno){return new Promise(res=>{const m=$('msg');m.querySelector('.t').textContent=text;const b=m.querySelector('.b');b.innerHTML='';m.style.display='block';busy=true;
   const done=v=>{m.style.display='none';busy=false;closeAsk=null;removeEventListener('keydown',kh,true);res(v);};closeAsk=done;
   const add=(l,v)=>{const x=document.createElement('button');x.textContent=l;x.onclick=()=>done(v);b.appendChild(x);};
@@ -312,6 +366,11 @@ function makePlayer(){
  async function onSquare(){const [x,y]=sqOf(),k=map.id+':'+x+','+y;if(k===lastSq)return;lastSq=k;
   for(const t of map.things.filter(t=>t.x===x&&t.y===y)){
    if(t.type==='sign'){await ask(t.text,false);if(!running)return;}
+   if(t.type==='key'&&!st.taken.has(tid(t))){st.taken.add(tid(t));st.keys++;build(map);await ask('You pick up the '+(t.name||'key')+'.',false);if(!running)return;}
+   if(t.type==='lever'){const go=await ask('Pull the lever?',true);if(!running)return;if(go){const id=tid(t);if(st.used.has(id))st.used.delete(id);else st.used.add(id);const w=work(t.target.x,t.target.y);if(w){await ask(w,false);if(!running)return;}}}
+   if(t.type==='plate'&&!st.used.has(tid(t))){st.used.add(tid(t));const w=work(t.target.x,t.target.y);await ask('Click! A plate sinks under your feet.'+(w?' '+w:''),false);if(!running)return;}
+   if(t.type==='spawner'&&!map.things.some(o=>(o.type==='lever'||o.type==='plate')&&o.target&&o.target.x===t.x&&o.target.y===t.y)&&spawn(t)){build(map);await ask('Monsters burst out!',false);if(!running)return;}
+   if(t.type==='teleport'&&!st.off.has(tid(t))){const tx=Math.max(0,Math.min(map.w-1,t.tx|0)),ty=Math.max(0,Math.min(map.h-1,t.ty|0));pl.x=(tx+0.5)*S;pl.z=-(ty+0.5)*S;lastSq=map.id+':'+tx+','+ty;return;}
    if(t.type==='door'){const go=await ask(t.ask||'Go through?',true);if(!running)return;if(go){const to=P.maps.find(m=>m.id===t.to);if(to){const tx=Math.max(0,Math.min(to.w-1,t.tx|0)),ty=Math.max(0,Math.min(to.h-1,t.ty|0));build(to);pl.x=(tx+0.5)*S;pl.z=-(ty+0.5)*S;lastSq=to.id+':'+tx+','+ty;return;}}}}}
  addEventListener('keydown',e=>{if($('play').style.display!=='block')return;if(/^(Space|Enter|Arrow)/.test(e.code))e.preventDefault();keys[e.code]=true;});addEventListener('keyup',e=>keys[e.code]=false);
  for(const b of document.querySelectorAll('#touch button')){const k='T'+b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);
@@ -321,8 +380,8 @@ function makePlayer(){
    let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA||keys.Tleft)s--;if(keys.KeyD||keys.Tright)s++;
    if(f||s){const sn=Math.sin(pl.yaw),cs=Math.cos(pl.yaw);tryMove((-sn*f+cs*s)*sp,0);tryMove(0,(-cs*f-sn*s)*sp);}onSquare();}
   cam.position.set(pl.x,1.2,pl.z);cam.rotation.set(0,pl.yaw,0);renderer.render(scene,cam);}
- return {begin(id,x,y,dir){const m=P.maps.find(q=>q.id===id)||P.maps[0];build(m);pl.x=(x+0.5)*S;pl.z=-(y+0.5)*S;pl.yaw=-dir*Math.PI/2;lastSq=m.id+':'+x+','+y;keys={};running=true;requestAnimationFrame(frame);},
-  stop(){running=false;keys={};if(closeAsk)closeAsk(false);},get map(){return map;},pl};}
+ return {begin(id,x,y,dir){st={open:new Set(),keys:0,taken:new Set(),used:new Set(),spawned:new Set(),off:new Set(),extra:[]};const m=P.maps.find(q=>q.id===id)||P.maps[0];build(m);pl.x=(x+0.5)*S;pl.z=-(y+0.5)*S;pl.yaw=-dir*Math.PI/2;lastSq=m.id+':'+x+','+y;keys={};running=true;requestAnimationFrame(frame);},
+  stop(){running=false;keys={};if(closeAsk)closeAsk(false);},get map(){return map;},get st(){return st;},pl};}
 window.builder={get P(){return P;},get M(){return M;},exportFiles,importFiles,parseYaml,makeZip,readZip,startPlay,get R(){return R;}};
 loadLast();lastSnap=snap();refresh();addEventListener('resize',draw);
 $('undo').onclick=undo;$('redo').onclick=redo;
