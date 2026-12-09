@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #loadmsg{min-height:1.4em;font-size:13px;color:#c8b6ff}
 #msg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(620px,92vw);z-index:4;display:none;background:rgba(20,16,32,.95);border:2px solid #8a7a3a;border-radius:10px;padding:14px 18px;line-height:1.45;box-shadow:0 6px 30px #000a}
 #msg h3{margin:0 0 6px;color:#f0d890;font-size:16px}#msg .t{white-space:pre-wrap}
-#msg .b{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}#msg button{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:6px 16px;font:inherit;cursor:pointer}
+#msg .b{display:grid;gap:8px;margin-top:10px}#msg .b button{min-width:0}#msg button{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:6px 16px;font:inherit;cursor:pointer}
 #toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:3;background:rgba(20,16,32,.85);border:1px solid #8a7a3a;color:#f0d890;border-radius:8px;padding:6px 14px;display:none;max-width:80vw;text-align:center}
 #party{position:absolute;inset:0;z-index:6;display:none;background:rgba(8,6,14,.8);overflow:auto;padding:12px;box-sizing:border-box}
 #party .card{max-width:760px;margin:40px auto;background:#1b1728;border:1px solid #4a4166;border-radius:12px;padding:14px}
@@ -55,6 +55,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
  <button id="fly" title="Walk through walls and fly (F)">Fly: off</button>
  <button id="mapbtn" title="Big map (M)">Map</button>
  <button id="partybtn" title="Your party (P)">Party</button>
+ <button id="restbtn" title="Rest (R)">Rest</button>
  <span id="status"></span>
 </div>
 <div id="view"></div>
@@ -386,7 +387,7 @@ function say(title,text,ask){return new Promise(res=>{const m=$('msg');m.querySe
  if(document.exitPointerLock)document.exitPointerLock();
  const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';game.closeMsg=null;res(v);};game.closeMsg=done;
  const btn=(l,v)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>done(v);bb.appendChild(b);};
- if(ask){btn('Yes (Y)',0);btn('No (N)',1);}else btn('Continue (Space)',1);
+ if(ask){btn('Yes (Y)',0);btn('No (N)',1);}else btn('Continue (Space)',1);layoutButtons(bb,ask?2:1);
  const kh=e=>{if(ask&&e.code==='KeyY'){e.preventDefault();done(0);}else if(ask&&(e.code==='KeyN'||e.code==='Escape')){e.preventDefault();done(1);}
   else if(!ask&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();done(1);}};
  addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
@@ -398,8 +399,8 @@ function giveTake(p){const w=width;let w1=w(p[0]),w2=p.length-2-w1;if(w2<1||w2>4
  return {take:[p[0],val(1,w1)],give:[p[1+w1],val(2+w1,w2)]};}
 /* what the party has: gold and gems as numbers; everything else (quest flags, keys, awards, skills) as marks by kind */
 function play(){if(!side.play){const P=XEEN.readParty(side.cur.get('maze.chr'),side.cur.get('maze.pty'));
-  if(P)for(const m of P.members){m.maxHp=Math.max(1,m.hp);m.hp=m.maxHp;}
-  side.play={party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}return side.play;}
+  if(P)for(const m of P.members){m.maxHp=Math.max(1,m.hp);m.hp=m.maxHp;m.maxSp=m.sp;}
+  side.play={food:P?P.members.length*2:0,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}return side.play;}
 function has(k,v){const m=play().marks.get(k);return !!(m&&m.has(v));}
 function take(k,v){if(!k)return;const P=play();if(k===0x22)P.gold=Math.max(0,P.gold-v);else if(k===0x23)P.gems=Math.max(0,P.gems-v);else{const m=P.marks.get(k);if(m)m.delete(v);}}
 function give(k,v){if(!k)return '';const P=play();
@@ -421,8 +422,8 @@ function showParty(){if(!side||game.busy||$('party').style.display==='block')ret
  if(document.exitPointerLock)document.exitPointerLock();
  el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
  el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map(m=>`<div class="m"><h4>${esc(m.name)}</h4>
-  <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · HP ${m.hp}/${m.maxHp} · SP ${m.sp} · ${m.exp||0} exp</div>
-  <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table></div>`).join(''):'<p>No party found in these game files.</p>';
+  <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · HP ${m.hp}/${m.maxHp} · SP ${m.sp}/${m.maxSp} · ${m.exp||0} exp</div>
+  <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table>${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
  const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
  const pk=(P.pack||[]).map(i=>i.name);
  el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(pk.length?'In the pack: '+pk.join(', ')+'. ':'')+(Object.keys(itemNames).length?'':'Add the game\'s XEEN.DAT to see item names. ')+'This is the party the game starts with. Spells, levelling and saving come in later stages.';
@@ -431,10 +432,15 @@ function showParty(){if(!side||game.busy||$('party').style.display==='block')ret
  const kh=e=>{if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();e.stopPropagation();close();}};
  el.querySelector('.x').onclick=close;addEventListener('keydown',kh,true);}
 /* a tap menu: returns the number of the option picked; keys 1-9 pick too, Escape picks the last (Leave) */
+/* buttons in even rows: at most 3 across (2 on narrow screens), the same number in every full row (4 buttons = 2 x 2) */
+function layoutButtons(bb,n){const max=innerWidth<520?2:3,rows=Math.ceil(n/max),cols=Math.ceil(n/rows);
+ bb.style.gridTemplateColumns=n===1?'minmax(0,max-content)':'repeat('+cols+',minmax(0,1fr))';bb.style.justifyContent=n===1?'end':'';
+ /* a single button left over on the last row stretches across it */
+ if(n>1&&n%cols===1&&bb.lastElementChild)bb.lastElementChild.style.gridColumn='1 / -1';}
 function choose(title,text,opts){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
  m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';if(document.exitPointerLock)document.exitPointerLock();
  const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';game.closeMsg=null;res(v);};game.closeMsg=()=>done(opts.length-1);
- opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(opts.length>1?(i+1)+'. ':'')+o;b.onclick=()=>done(i);bb.appendChild(b);});
+ opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(opts.length>1?(i+1)+'. ':'')+o;b.onclick=()=>done(i);bb.appendChild(b);});layoutButtons(bb,opts.length);
  const kh=e=>{const n=+e.key;if(n>=1&&n<=opts.length){e.preventDefault();done(n-1);}else if(e.code==='Escape'){e.preventDefault();done(opts.length-1);}};
  addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
 /* town services: the number is the building (0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training, matching the game's town music list).
@@ -448,8 +454,8 @@ async function townService(id){const P=play(),gen=game.gen;
  while(gen===game.gen){let r;
   if(id===0){r=await choose('Bank of Xeen',money()+'\nIn the bank: '+P.bank+' gold and '+P.bankGems+' gems.',['Deposit all gold','Withdraw all gold','Deposit all gems','Withdraw all gems','Leave']);
    if(r===0){P.bank+=P.gold;P.gold=0;}else if(r===1){P.gold+=P.bank;P.bank=0;}else if(r===2){P.bankGems+=P.gems;P.gems=0;}else if(r===3){P.gems+=P.bankGems;P.bankGems=0;}else return;}
-  else if(id===3){r=await choose('Tavern',money()+'\nA warm fire and a full room.',['Buy a round for the house (10 gold)','Leave']);
-   if(r===0){if(P.gold<10){toast('Not enough gold.');continue;}P.gold-=10;toast('The regulars cheer. Rumours and food come in a later stage.');}else return;}
+  else if(id===3){r=await choose('Tavern',money()+'\nA warm fire and a full room.',['Buy a round for the house (10 gold)','Buy 6 food (12 gold)','Leave']);
+   if(r===0){if(P.gold<10){toast('Not enough gold.');continue;}P.gold-=10;toast('The regulars cheer.');}else if(r===1){if(P.gold<12){toast('Not enough gold.');continue;}P.gold-=12;P.food=(P.food||0)+6;toast('+6 food');}else return;}
   else if(id===4){r=await choose('Temple',money()+'\nThe priests offer healing and blessings.',['Donate 25 gold','Heal the party (20 gold each)','Leave']);
    if(r===0){if(P.gold<25){toast('Not enough gold.');continue;}P.gold-=25;P.donations=(P.donations||0)+1;toast('The priests thank you.');}
    else if(r===1){const hurt=(P.party?P.party.members:[]).filter(m=>m.hp<m.maxHp);if(!hurt.length){toast('Your party is in good health.');continue;}const cost=20*hurt.length;
@@ -469,12 +475,49 @@ async function townService(id){const P=play(),gen=game.gen;
    if((m.exp||0)<needExp(m.level)){toast(m.name+' needs more experience.');continue;}if(P.gold<cost){toast('Training costs '+cost+' gold.');continue;}
    P.gold-=cost;m.level++;const end=(m.stats[3]||{value:12}).value,gain=Math.max(1,roll(HP_DIE[m.cls]||6)+Math.floor((end-12)/3));m.maxHp+=gain;m.hp=m.maxHp;
    toast(m.name+' is now level '+m.level+'! +'+gain+' hit points.');}
-  else{const what={2:'Spells are bought here by members of the guild. Spells come in a later stage.',}[id];
+  else if(id===2){const ms=P.party?P.party.members.filter(m=>SCHOOLS[m.cls]):[];if(!ms.length){await choose('Guild',money()+'\nNo one in your party can cast spells.',['Leave']);return;}
+   const w=await choose('Guild',money()+'\nWho wants to learn?',[...ms.map(m=>m.name+' ('+m.cls+', level '+m.level+')'),'Leave']);if(w>=ms.length)return;const m=ms[w];knownSpells(m);
+   const list=Object.keys(SPELLS).filter(n=>canLearn(m,n)&&!m.spells.has(n)&&SPELLS[n].lvl<=m.level+1);
+   if(!list.length){toast(m.name+' knows every spell open to them at this level.');continue;}
+   const c=await choose('Guild: '+m.name,money()+'\nSpells for sale (our own prices for now):',[...list.map(n=>n+' - '+(SPELLS[n].lvl*30)+' gold'),'Back']);if(c>=list.length)continue;
+   const n=list[c],cost=SPELLS[n].lvl*30;if(P.gold<cost){toast('Not enough gold.');continue;}P.gold-=cost;m.spells.add(n);toast(m.name+' learns '+n+'!');}
+  else{const what={}[id];
    await choose(name,money()+'\n'+what,['Leave']);return;}}}
 /* ---------- combat (first piece). Our own simple rules: monster numbers come from the game's monster list ---------- */
 const roll=n=>1+Math.floor(Math.random()*Math.max(1,n));
 let monTick=0;
 /* monsters that can see you come one square closer about every 0.8 s; when one is next to you, a fight starts */
+/* spells: names are the game's (spells.xen); costs and effects are our own simple ones for now */
+const SPELLS={
+ 'First Aid':{school:'c',lvl:1,sp:1,heal:[1,8,2]},'Cure Wounds':{school:'c',lvl:3,sp:3,heal:[3,8,0]},'Power Cure':{school:'c',lvl:7,sp:8,heal:[6,10,0]},
+ 'Revitalize':{school:'c',lvl:4,sp:5,revive:true},'Moon Ray':{school:'c',lvl:6,sp:7,all:[2,10]},'Holy Word':{school:'c',lvl:10,sp:15,all:[5,10]},
+ 'Magic Arrow':{school:'s',lvl:1,sp:1,one:[2,6]},'Sparks':{school:'s',lvl:2,sp:2,all:[1,6]},'Lightning Bolt':{school:'s',lvl:3,sp:4,one:[4,6]},
+ 'Fire Ball':{school:'s',lvl:5,sp:6,all:[3,8]},'Cold Ray':{school:'s',lvl:8,sp:10,all:[4,10]},'Implosion':{school:'s',lvl:12,sp:20,one:[10,10]}};
+const SCHOOLS={Cleric:'c',Paladin:'c',Sorcerer:'s',Archer:'s',Druid:'cs',Ranger:'cs'};
+function spellNames(){for(const a of (side?side.art:[])){const b=a.get('spells.xen');if(b){let t='',L=[];for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}return L;}}return null;}
+function canLearn(m,n){const sc=SCHOOLS[m.cls]||'',sp=SPELLS[n],names=spellNames();return !!(sp&&sc.includes(sp.school)&&(!names||names.includes(n)));}
+function knownSpells(m){if(!m.spells){m.spells=new Set();if((SCHOOLS[m.cls]||'').includes('c')&&canLearn(m,'First Aid'))m.spells.add('First Aid');if((SCHOOLS[m.cls]||'').includes('s')&&canLearn(m,'Magic Arrow'))m.spells.add('Magic Arrow');}
+ return [...m.spells];}
+const dice=([n,d,b])=>{let t=b||0;for(let i=0;i<n;i++)t+=roll(d);return t;};
+function hurtFoe(f,dmg,who,P){f.hp-=dmg;toast(who+' '+f.name+' for '+dmg+(f.hp<=0?' and kills it!':''));
+ if(f.hp<=0){f.sp.userData.dead=true;f.sp.visible=false;{const c=world.monSq.get(f.sp.userData.sq);if(c)world.monSq.set(f.sp.userData.sq,c-1);}if(!P.killed)P.killed=new Set();P.killed.add(f.sp.userData.key);}}
+async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
+ const r=await choose(m.name+': cast which spell?','SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+SPELLS[n].sp+' SP)'),'Back']);if(gen!==game.gen||r>=ks.length)return false;
+ const n=ks[r],sp=SPELLS[n];if(m.sp<sp.sp){toast('Not enough spell points.');return false;}
+ if(sp.heal||sp.revive){const ms=P.party.members.filter(x=>sp.revive?x.hp<=0:x.hp>0);if(!ms.length){toast('No one needs that.');return false;}
+  const t=ms.length>1?await choose(n+' on whom?','',[...ms.map(x=>x.name+' ('+x.hp+'/'+x.maxHp+')'),'Back']):0;if(gen!==game.gen||t>=ms.length)return false;
+  m.sp-=sp.sp;const who=ms[t];if(sp.revive){who.hp=Math.max(1,Math.floor(who.maxHp/4));toast(who.name+' is back on their feet!');}else{const h=dice(sp.heal);who.hp=Math.min(who.maxHp,who.hp+h);toast(m.name+' heals '+who.name+' for '+h+'.');}return true;}
+ const live=foes.filter(x=>x.hp>0);if(!live.length)return false;
+ if(sp.all){m.sp-=sp.sp;for(const f of live)hurtFoe(f,dice(sp.all),n+' hits',P);return true;}
+ let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
+ m.sp-=sp.sp;hurtFoe(f,dice(sp.one),n+' hits',P);return true;}
+/* resting: spell points come back; hit points too if there is food (one per member) */
+async function rest(){if(!side||game.busy||$('party').style.display==='block')return;const P=play();if(!P.party)return;
+ const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);
+ if(world&&world.mons)for(const sp of world.mons.values()){const u=sp.userData;if(u.stats&&!u.dead&&sp.visible&&Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py))<=4){toast('You cannot rest with monsters nearby.');return;}}
+ const ms=P.party.members,food=(P.food||0)>=ms.length;game.busy=true;
+ try{const r=await choose('Rest',food?'Rest for 8 hours? This uses '+ms.length+' food (you have '+P.food+').':'You have no food: resting brings back spell points but not hit points.',['Rest','Leave']);if(r!==0)return;
+  for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0)m.hp=m.maxHp;}if(food)P.food-=ms.length;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}}
 function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block')return;if(t-monTick<800)return;monTick=t;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  for(const sp of world.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const dx=px-u.gx,dy=py-u.gy,d=Math.max(Math.abs(dx),Math.abs(dy));
@@ -498,14 +541,15 @@ async function startFight(sprites){const P=play();if(!P.party||game.busy)return;
    /* the party's turn: each member able to act picks Fight, Block or Run */
    const blocking=new Set();
    for(const m of P.party.members){if(m.hp<=0)continue;if(!foes.some(f=>f.hp>0))break;
-    const r=await choose(m.name+' ('+m.cls+')',fightText(foes,P),['Fight','Block','Run']);if(gen!==game.gen)return;
-    if(r===2){if(Math.random()<0.5){fled=true;break;}toast(m.name+' could not get away.');continue;}
-    if(r===1){blocking.add(m);continue;}
+    const opts=['Fight',...(knownSpells(m).length?['Cast']:[]),'Block','Run'];
+    const pick=opts[await choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes,P),opts)];if(gen!==game.gen)return;
+    if(pick==='Run'){if(Math.random()<0.5){fled=true;break;}toast(m.name+' could not get away.');continue;}
+    if(pick==='Block'){blocking.add(m);continue;}
+    if(pick==='Cast'){const done=await castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(!done)blocking.add(m);await new Promise(r=>setTimeout(r,300));continue;}
     const live=foes.filter(x=>x.hp>0);let f=live[0];
     if(live.length>1){const tr=await choose(m.name+': attack which?',fightText(foes,P),[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Block instead']);if(gen!==game.gen)return;if(tr>=live.length){blocking.add(m);continue;}f=live[tr];}
     const acc=(m.stats[5]||{value:12}).value,mig=(m.stats[0]||{value:12}).value;
-    if(Math.random()*100<Math.max(10,65+(acc-10)*2-f.st.ac)){const dmg=roll(Math.floor(mig/3)+m.level*2);f.hp-=dmg;toast(m.name+' hits '+f.name+' for '+dmg+(f.hp<=0?' and kills it!':''));
-     if(f.hp<=0){f.sp.userData.dead=true;f.sp.visible=false;{const c=world.monSq.get(f.sp.userData.sq);if(c)world.monSq.set(f.sp.userData.sq,c-1);}if(!P.killed)P.killed=new Set();P.killed.add(f.sp.userData.key);}}
+    if(Math.random()*100<Math.max(10,65+(acc-10)*2-f.st.ac)){const dmg=roll(Math.floor(mig/3)+m.level*2);hurtFoe(f,dmg,m.name+' hits',P);}
     else toast(m.name+' misses.');
     await new Promise(r=>setTimeout(r,250));if(gen!==game.gen)return;}
    if(fled){toast('The party runs away!');const u=foes[0].sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);
@@ -592,7 +636,7 @@ function tryMove(dx,dz){
    else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();});
+addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 renderer.domElement.addEventListener('click',()=>{if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
@@ -601,7 +645,7 @@ renderer.domElement.addEventListener('touchmove',e=>{const t=e.touches[0];if(!dr
 $('run').onclick=()=>{game.run=!game.run;$('run').classList.toggle('on',game.run);};
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys['T'+k]=true;});b.addEventListener('touchend',()=>keys['T'+k]=false);b.addEventListener('touchcancel',()=>keys['T'+k]=false);}
 function toggleFly(){player.fly=!player.fly;$('fly').textContent='Fly: '+(player.fly?'on':'off');if(!player.fly)player.y=groundY(player.x,player.z)+EYE;}
-$('fly').onclick=toggleFly;$('mapbtn').onclick=()=>{bigMap=!bigMap;};$('partybtn').onclick=()=>showParty();
+$('fly').onclick=toggleFly;$('mapbtn').onclick=()=>{bigMap=!bigMap;};$('partybtn').onclick=()=>showParty();$('restbtn').onclick=()=>rest();
 
 // ---------- minimap ----------
 let bigMap=false;const mini=$('mini'),mg=mini.getContext('2d');let miniBase=null;
@@ -657,7 +701,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{artMode=e.target.value;if(area){const p={...player};buildWorld();Object.assign(player,p);}};
-window.lab={startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>
