@@ -104,7 +104,7 @@ function withDynLight(m){m.onBeforeCompile=sh=>{sh.uniforms.uDynP={value:DYN.p};
   sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
   sh.fragmentShader='varying vec3 vWP;\nuniform vec4 uDynP[4];\nuniform vec3 uDynC[4];\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>',
    'vec3 dynAdd=vec3(0.0);for(int k=0;k<4;k++){if(uDynP[k].w<=0.0)continue;float a=clamp(1.0-distance(vWP,uDynP[k].xyz)/uDynP[k].w,0.0,1.0);dynAdd+=uDynC[k]*a*a;}\n'+
-   '#ifdef USE_COLOR\n gl_FragColor.rgb+=diffuseColor.rgb/max(vColor,vec3(0.12))*dynAdd;\n#else\n gl_FragColor.rgb+=diffuseColor.rgb*dynAdd;\n#endif\n#include <tonemapping_fragment>');};
+   '#ifdef USE_COLOR\n gl_FragColor.rgb+=diffuseColor.rgb/max(vColor,vec3(0.1))*dynAdd;\n#else\n gl_FragColor.rgb+=diffuseColor.rgb*dynAdd;\n#endif\n#include <tonemapping_fragment>');};
  m.customProgramCacheKey=()=>'dynlight';return m;}
 const matCache=new Map();
 // a Doom map's own picture names are sorted into families, each painted with one of our Kilnworks textures
@@ -146,24 +146,27 @@ function runAction(a){
   default:return false;}}
 // ---------- light in rooms (Doom maps): blinking, strobing, glowing and flickering rooms, and light switches ----------
 const roomFx=new Map();   /* room -> {type, hi, lo, t, on, next} */
-function nbLights(s){return neighbours(s).map(o=>lv.lightLevel(o));}
-function setRoomFx(s,type){const hi=lv.lightLevel(s),nb=nbLights(s);let lo=nb.length?Math.min(hi,...nb):hi;if(lo>=hi)lo=type===8?Math.max(0,hi-64):0;
- roomFx.set(s,{type,hi,lo,t:Math.random()*2,on:true,next:Math.random()});}
-if(map.format==='doom')map.sectors.forEach((x,s)=>{const sp=x.special>=32?x.special&31:x.special;if([1,2,3,4,8,12,13,17].includes(sp))setRoomFx(s,sp);});
+function nbLights(s){return neighbours(s).map(o=>lv.lightLevel(o));}   /* current levels, after switches and effects */
+function setRoomFx(s,type){const hi=lv.lightLevel(s),nb=nbLights(s),mn=nb.length?Math.min(hi,...nb):hi;let lo=mn;
+ if([2,3,4,12,13].includes(type)&&lo>=hi)lo=0;   /* strobes with no darker neighbour go dark, as in Doom */
+ if(type===17)lo=Math.min(hi,mn+16);   /* fire flicker never goes below the darkest neighbour + 16 */
+ roomFx.set(s,{type,hi,lo,t:type===12||type===13?0:Math.random()*2,on:true,next:Math.random()});}
+const DOOMLIGHT=map.format==='doom'||(map.format==='udmf'&&!/hexen|zdoom|zandronum|vavoom/i.test(map.namespace||''));   /* Hexen-style maps number their room types differently */
+if(DOOMLIGHT)map.sectors.forEach((x,s)=>{const sp=x.special>=32?x.special&31:x.special;if([1,2,3,4,8,12,13,17].includes(sp))setRoomFx(s,sp);});
 let roomT=0;
-function stepRooms(dt){roomT+=dt;for(const f of roomFx.values())f.t+=dt;if(roomT<.05)return;const step=roomT;roomT=0;   /* repaint at most 20 times a second */
+function stepRooms(dt){roomT+=dt;for(const f of roomFx.values())f.t+=dt;if(roomT<.05){lv.flushLights();return;}const step=roomT;roomT=0;   /* repaint at most 20 times a second */
  for(const [s,f] of roomFx){let L=f.hi;
   switch(f.type){
    case 1:f.next-=step;if(f.next<=0){f.on=!f.on;f.next=f.on?Math.random()*2:Math.random()*.25;}L=f.on?f.hi:f.lo;break;   /* random blink */
    case 2:case 4:case 13:L=(f.t%.57)<.14?f.hi:f.lo;break;   /* fast strobe */
    case 3:case 12:L=(f.t%1.14)<.14?f.hi:f.lo;break;   /* slow strobe */
    case 8:{const span=Math.max(1,f.hi-f.lo),per=span*2/(8*35),ph=(f.t%per)/per;L=f.lo+span*(ph<.5?1-ph*2:(ph-.5)*2);break;}   /* glow up and down */
-   case 17:f.next-=step;if(f.next<=0){f.on=!f.on;f.next=f.on?Math.random()*.25:Math.random()*.12;}L=f.on?f.hi:Math.max(f.lo,f.hi-16-Math.random()*32);break;}   /* flicker */
+   case 17:f.next-=step;if(f.next<=0){f.next=4/35;f.L=Math.max(f.lo,f.hi-Math.floor(Math.random()*4)*16);}L=f.L===undefined?f.hi:f.L;break;}   /* fire flicker, every 4 tics as in Doom */
   lv.setLight(s,L);}
  lv.flushLights();}
 const LIGHTTO={12:'max',80:'max',13:255,81:255,138:255,35:35,79:35,139:35,104:'min'};
 function lightSwitch(a){const to=LIGHTTO[a.special];if(a.special===17){for(const s of a.sectors)setRoomFx(s,3);return true;}if(to===undefined)return false;
- for(const s of a.sectors){roomFx.delete(s);const nb=nbLights(s);const L=to==='max'?Math.max(lv.lightLevel(s),...nb):to==='min'?Math.min(lv.lightLevel(s),...nb):to;lv.setLight(s,L);}lv.flushLights();return true;}
+ for(const s of a.sectors){roomFx.delete(s);const nb=nbLights(s);const L=to==='max'?(nb.length?Math.max(...nb):lv.lightLevel(s)):to==='min'?Math.min(lv.lightLevel(s),...nb):to;lv.setLight(s,L);}return true;}   /* painted with the rooms, once per frame */
 const usedLines=new Set();
 function segHit(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!r)return null;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/r,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/r;return t>=0&&t<=1&&u>=0&&u<=1?t:null;}
 function tryUse(){const x2=P.x+Math.cos(P.yaw)*72,y2=P.y+Math.sin(P.yaw)*72;let best=null,bd=1e9;
@@ -410,17 +413,18 @@ function step(dt){clock+=dt;
  $('hp').firstChild.style.width=P.hp+'%';$('mp').firstChild.style.width=P.mp+'%';}
 
 /* each frame: rooms animate, the four spells nearest the eye light their surroundings, impacts flash, monsters take their room's light */
-const colCache=new Map();function rgb(hex){if(!colCache.has(hex)){const c=new THREE.Color(hex);colCache.set(hex,[c.r,c.g,c.b]);}return colCache.get(hex);}
+const colCache=new Map();function rgb(hex){if(!colCache.has(hex)){const c=new THREE.Color(hex).convertSRGBToLinear();colCache.set(hex,[c.r,c.g,c.b]);}return colCache.get(hex);}
 const LIGHT_REACH=300;
 function updateLights(dt){if(running)stepRooms(dt);
  const cx=P.x,cy=P.y,cand=[];
  for(const s of shots)cand.push({x:s.x,y:s.y,z:s.z,col:s.col,k:1,reach:LIGHT_REACH});
  for(const b of booms)if(b.light)cand.push({x:b.x,y:b.y,z:b.z,col:b.col,k:Math.max(0,1-b.t*3),reach:LIGHT_REACH*1.3});
+ for(let k=cand.length-1;k>=0;k--)if(cand[k].k<=0)cand.splice(k,1);
  cand.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
  for(let k=0;k<4;k++){const L=cand[k];if(!L||L.k<=0){DYN.p[k].w=0;continue;}DYN.p[k].set(L.x*S,L.z*S,-L.y*S,L.reach*S);const c=rgb(L.col);DYN.c[k].set(c[0]*L.k*.9,c[1]*L.k*.9,c[2]*L.k*.9);}
- for(const f of foes){if(f.dead||!f.sp)continue;const r=sec(f.x,f.y);let v=r>=0?lv.roomLight(r):1;
+ for(const f of foes){if(!f.sp||!f.sp.visible)continue;const r=sec(f.x,f.y);let v=r>=0?lv.roomLight(r):1;
   for(let k=0;k<4;k++){const L=cand[k];if(!L||L.k<=0)continue;const a=Math.max(0,1-Math.hypot(L.x-f.x,L.y-f.y,L.z-f.z-f.k.h*.5)/L.reach);v+=a*a*L.k*.9;}
-  f.sp.material.color.setScalar(Math.min(1.3,Math.max(.18,v)));}}
+  v=Math.min(1.3,Math.max(.18,v));if(f.state==='hurt'&&f.t<.2&&!f.dead)f.sp.material.color.setRGB(v,v*.55,v*.45);else f.sp.material.color.setScalar(v);}}
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;if(running)step(dt);updateLights(dt);
  const bob=running&&(keys.KeyW||keys.KeyS)?Math.sin(clock*9)*1.2:0;
  camera.position.set(P.x*S,(P.z+EYE+bob)*S,-P.y*S);camera.rotation.set(P.pitch,P.yaw-Math.PI/2,0,'YXZ');
