@@ -329,7 +329,11 @@ function addThings(root){
    const wx=(a.gx*16+x+0.5)*S,wz=-(a.gy*16+y+0.5)*S,key=file+'|'+wx+'|'+wz;if(seen.has(key))return;seen.add(key);sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.file=file;root.add(sp);things++;
    const n=dir===undefined?1:frameTotal(file);if(n>1){sp.userData.face={file,dir,n,k,base:sp.position.y-h/2,cur:'0'};(world.facing||(world.facing=[])).push(sp);}};
   for(const o of mob.objects){const id=mob.objectSprites[o.i];if(id!==undefined)put(objFile(id),0,o.x,o.y,id>=100?1:0.6,o.dir&3);}
-  mob.monsters.forEach((m,i)=>{if(m.x>-100&&m.y>-100)placeMonster(a,i,m.x,m.y,root);});}   /* monsters parked at -128 wait for a script */
+  /* the .mob parks unused monsters in piles off the map (-128, 100,100, corners): only place monsters standing on this map, and skip piles of 8 or more */
+  const pile=new Map();for(const m of mob.monsters){const q=m.x+','+m.y;pile.set(q,(pile.get(q)||0)+1);}
+  mob.monsters.forEach((m,i)=>{if(m.x>=0&&m.y>=0&&m.x<16&&m.y<16&&pile.get(m.x+','+m.y)<8)placeMonster(a,i,m.x,m.y,root);});}
+ /* monsters that scripts brought in earlier come back when the map is rebuilt */
+ const P=play();if(P.spawned)for(const [key,v] of P.spawned){const a=area.mazes.find(m=>m.id===v.id);if(a)placeMonster(a,v.i,v.x,v.y,root);}
  world.things=things;}
 /* a map's monster number i stands at x,y (counted from that map's corner); several on one square stand side by side */
 function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[i])return;
@@ -339,9 +343,10 @@ function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[
  const div=artMode==='up2'?2:artMode==='up4'?4:1,k=0.55,scale=S/168,w=t.image.width*scale*k/div,h=t.image.height*scale*k/div;
  if(!sp){sp=new THREE.Sprite(mat('sp|'+file+'|0|'+artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));(root||world.root).add(sp);world.mons.set(key,sp);
   sp.userData.anim={file,n:Math.min(8,frameTotal(file)),k,cur:0,phase:Math.random()*8};}
- const sq=(a.gx*16+x)+','+(a.gy*16+y);if(!world.monSq)world.monSq=new Map();const n=world.monSq.get(sq)||0;world.monSq.set(sq,n+1);
+ if(!world.monSq)world.monSq=new Map();if(sp.userData.sq){const c=world.monSq.get(sp.userData.sq);if(c)world.monSq.set(sp.userData.sq,c-1);}
+ const sq=(a.gx*16+x)+','+(a.gy*16+y);const n=world.monSq.get(sq)||0;world.monSq.set(sq,n+1);
  const off=[0,-0.3,0.3][n%3]*S,wx=(a.gx*16+x+0.5)*S+off,wz=-(a.gy*16+y+0.5)*S+(n>=3?0.25*S:0);
- sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.anim.base=sp.position.y-h/2;sp.userData.sq=sq;sp.visible=true;}
+ sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.anim.base=sp.position.y-h/2;sp.userData.sq=sq;sp.visible=n<6;}
 /* monsters shuffle through their standing frames */
 function updateAnim(t){if(!world||!world.mons)return;const scale=S/168,div=artMode==='up2'?2:artMode==='up4'?4:1;
  for(const sp of world.mons.values()){const A=sp.userData.anim;if(!A||A.n<2)continue;const i=Math.floor(t/130+A.phase)%A.n;if(i===A.cur)continue;A.cur=i;
@@ -475,7 +480,7 @@ async function runScript(sq,start,depth=0){
    case 18:return;
    case 24:game.done.add(doneKey);break;     // this square's event is used up
    case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:p[0],y:p[1]},sub,depth+1);if(r==='moved')return r;}break;}
-   case 16:placeMonster(sq.maze,p[0],p[1]>127?p[1]-256:p[1],p[2]>127?p[2]-256:p[2]);break;   /* a monster arrives */
+   case 16:{const x=p[1]>127?p[1]-256:p[1],y=p[2]>127?p[2]-256:p[2],P=play();if(!P.spawned)P.spawned=new Map();P.spawned.set(side.key+':'+sq.maze.id+':'+p[0],{id:sq.maze.id,i:p[0],x,y});placeMonster(sq.maze,p[0],x,y);break;}   /* a monster arrives */
    case 26:return;
   }
   pc=next;}}
