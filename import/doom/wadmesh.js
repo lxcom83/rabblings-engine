@@ -152,9 +152,12 @@ function buildLevel(THREE,info,opts={}){
   else{emitSector(key,out);m.lines.forEach((l,i)=>{if(owner[i]===key)emitLine(i,out);});}
   const g=new THREE.Group();g.name='piece-'+key;
   for(const [mk,b] of out){if(!b.p.length)continue;
-   {const n=b.s.length/3,ord=Array.from({length:n},(_,t)=>t).sort((x,y)=>b.s[x*3]-b.s[y*3]||x-y),P2=[],U2=[],C2=[],S2=[],H2=[];
-    for(const t of ord)for(let k=0;k<3;k++){const v=t*3+k;P2.push(b.p[v*3],b.p[v*3+1],b.p[v*3+2]);U2.push(b.u[v*2],b.u[v*2+1]);C2.push(b.c[v*3],b.c[v*3+1],b.c[v*3+2]);S2.push(b.s[v]);H2.push(b.h[v]);}
-    b.p=P2;b.u=U2;b.c=C2;b.s=S2;b.h=H2;}
+   {/* group triangles by room (a bucket pass, keeping their order) so each room is one run in the buffer */
+    const nv=b.s.length,cnt=new Map();for(let v=0;v<nv;v+=3)cnt.set(b.s[v],(cnt.get(b.s[v])||0)+3);
+    if(cnt.size>1){let o=0;const start=new Map();for(const r of [...cnt.keys()].sort((x,y)=>x-y)){start.set(r,o);o+=cnt.get(r);}
+     const P2=new Float32Array(nv*3),U2=new Float32Array(nv*2),C2=new Float32Array(nv*3),S2=new Int32Array(nv),H2=new Float32Array(nv);
+     for(let v=0;v<nv;v+=3){const r=b.s[v],d=start.get(r);start.set(r,d+3);for(let k=0;k<3;k++){const a=v+k,z=d+k;P2[z*3]=b.p[a*3];P2[z*3+1]=b.p[a*3+1];P2[z*3+2]=b.p[a*3+2];U2[z*2]=b.u[a*2];U2[z*2+1]=b.u[a*2+1];C2[z*3]=b.c[a*3];C2[z*3+1]=b.c[a*3+1];C2[z*3+2]=b.c[a*3+2];S2[z]=r;H2[z]=b.h[a];}}
+     b.p=P2;b.u=U2;b.c=C2;b.s=S2;b.h=H2;}}
    const geo=new THREE.BufferGeometry();
    geo.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));
    {const span=new Map();b.s.forEach((r,v)=>{if(r<0)return;const sp=span.get(r);if(sp)sp[1]=v+1;else span.set(r,[v,v+1]);});geo.userData.span=span;geo.userData.shade=Float32Array.from(b.h);
