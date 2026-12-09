@@ -350,7 +350,8 @@ function areaEvents(){const map=new Map();
   for(const l of ev.lines){if(calls.has(l.x+','+l.y))continue;   /* squares reached only by a subroutine call */const key=(a.gx*16+l.x)+','+(a.gy*16+l.y);if(!map.has(key))map.set(key,{maze:a,ev,x:l.x,y:l.y,lines:[]});map.get(key).lines.push(l);}}
  return map;}
 const facing=()=>((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;   // 0 north, 1 east, 2 south, 3 west
-let toastT=0;function toast(t){if(!t)return;const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3500);}
+let toastT=0,toastAt=0;function toast(t){if(!t)return;const e=$('toast');const now=performance.now();
+ e.textContent=(now-toastAt<1500&&e.style.display==='block'&&e.textContent.length<200)?e.textContent+' · '+t:t;toastAt=now;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3500);}
 function say(title,text,ask){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
  m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';
  if(document.exitPointerLock)document.exitPointerLock();
@@ -383,7 +384,7 @@ function itemList(){return itemNames[(side&&side.key==='swords'?'swords':'world'
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 /* our own simple treasure roll until the real tables are decoded: a random kind of item, better with a higher number */
 function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];let name='an item';
- if(I){const cats=['weapons','armour','jewellery','other'],c=I[cats[Math.floor(Math.random()*4)]].filter(n=>!/Xeen Slayer|Elder/.test(n));name=cap(c[Math.floor(Math.random()*c.length)]);}
+ if(I){const cats=['weapons','armour','jewellery','other'],c=I[cats[Math.floor(Math.random()*4)]].filter(n=>!/Xeen Slayer|Elder/.test(n));if(c.length)name=cap(c[Math.floor(Math.random()*c.length)]);}
  const bonus=Math.max(0,Math.floor((level||1)/2)+Math.floor(Math.random()*2)-1);const it={name:name+(bonus?' +'+bonus:''),level:level||1};P.pack.push(it);return it.name;}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function showParty(){if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
