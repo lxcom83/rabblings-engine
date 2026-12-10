@@ -73,7 +73,7 @@ function create(ctx){
    const face=el('div',null,'face');if(f){const c=el('canvas');c.width=32;c.height=32;c.getContext('2d').drawImage(f,0,0);face.appendChild(c);}
    if(m.hp<=0&&window.RabSkin){const bd=RabSkin.img('conditions','unconscious','down');bd.className='cond';face.appendChild(bd);}
    const pct=(a,b)=>Math.max(0,Math.min(100,b?a/b*100:0));
-   d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i></div>'+(m.maxSp?'<div class="bar sp"><i></i></div>':'');
+   d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i><span>HP '+m.hp+'/'+m.maxHp+'</span></div>'+(m.maxSp?'<div class="bar sp"><i></i><span>SP '+m.sp+'/'+m.maxSp+'</span></div>':'');
    info.querySelector('.nm').textContent=m.name;info.querySelector('.hp i').style.width=pct(m.hp,m.maxHp)+'%';if(m.maxSp)info.querySelector('.sp i').style.width=pct(m.sp,m.maxSp)+'%';
    info.title=m.name+' · HP '+m.hp+'/'+m.maxHp+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:'');d.appendChild(info);d.onclick=()=>ctx.act('party');box.appendChild(d);}
   w.querySelector('.compass b').textContent='NESW'[ctx.facing()]||'';
