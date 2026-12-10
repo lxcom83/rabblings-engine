@@ -674,7 +674,7 @@ function hurtFoe(f,dmg,who,P){f.hp-=dmg;toast(who+' '+f.name+' for '+dmg+(f.hp<=
  if(f.hp<=0){f.sp.userData.dead=true;f.sp.visible=false;{const c=world.monSq.get(f.sp.userData.sq);if(c)world.monSq.set(f.sp.userData.sq,c-1);}if(!P.killed)P.killed=new Set();P.killed.add(f.sp.userData.key);}}
 async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  const r=await choose(m.name+': cast which spell?','SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+SPELLS[n].sp+' SP)'),'Back']);if(gen!==game.gen||r>=ks.length)return false;
- const n=ks[r],sp=SPELLS[n];if(m.sp<sp.sp){toast('Not enough spell points.');return false;}
+ const n=ks[r],sp=SPELLS[n];m.quick=n;if(m.sp<sp.sp){toast('Not enough spell points.');return false;}
  if(sp.heal||sp.revive){const ms=P.party.members.filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp));if(!ms.length){toast('No one needs that.');return false;}
   const t=ms.length>1?await choose(n+' on whom?','',[...ms.map(x=>x.name+' ('+x.hp+'/'+x.maxHp+')'),'Back']):0;if(gen!==game.gen||t>=ms.length)return false;
   m.sp-=sp.sp;const who=ms[t];if(sp.revive){who.hp=Math.max(1,Math.floor(who.maxHp/4));toast(who.name+' is back on their feet!');}else{const h=dice(sp.heal);who.hp=Math.min(who.maxHp,who.hp+h);toast(m.name+' heals '+who.name+' for '+h+'.');}return true;}
@@ -817,10 +817,17 @@ function tryMove(dx,dz){
    else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat)combat.cast();if(e.code==='KeyQ'&&!e.repeat)combat.toggleTurns();});
+addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat)combat.cast();if(e.code==='KeyQ'&&!e.repeat)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 /* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
-renderer.domElement.addEventListener('click',()=>{if(document.pointerLockElement===renderer.domElement&&combat.style()==='mm6'){combat.attack();return;}if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
+/* Day of the Destroyer style: with a free pointer, click (or tap) a monster to attack it and right-click to cast the
+   ready hero's Quick Spell at it; click anywhere else to look around with the mouse, where clicks attack what's under the crosshair */
+const cvs=renderer.domElement,looking=()=>document.pointerLockElement===cvs;
+cvs.addEventListener('click',e=>{if(combat.style()==='mm6'){if(looking()){combat.attack();return;}const sp=combat.pickAt(e.clientX,e.clientY);if(sp){combat.attack(sp);return;}}
+ if(cvs.requestPointerLock)cvs.requestPointerLock();});
+cvs.addEventListener('contextmenu',e=>{if(combat.style()!=='mm6')return;e.preventDefault();combat.quick(looking()?null:combat.pickAt(e.clientX,e.clientY));});
+let hoverAt=0;cvs.addEventListener('mousemove',e=>{if(combat.style()!=='mm6'||looking()){combat.hover(null);return;}const t=performance.now();if(t-hoverAt<60)return;hoverAt=t;
+ const sp=combat.pickAt(e.clientX,e.clientY);combat.hover(sp);cvs.style.cursor=sp?'crosshair':'';});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));return;}player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchend',e=>{if(drag&&[...e.changedTouches].some(t=>t.identifier===drag[2]))drag=null;},{passive:true});
@@ -914,7 +921,7 @@ RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#setp',
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'map',label:'Big map',key:'KeyM',pad:['b3']},{id:'party',label:'Your party',key:'KeyP',pad:['b2']},
  {id:'rest',label:'Rest',key:'KeyR',pad:['b6']},{id:'fly',label:'Fly on or off',key:'KeyF',pad:['b11']},{id:'up',label:'Fly up',key:'Space',pad:['b5']},
- {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast (in a fight)',key:'KeyK',pad:['b7']},{id:'turns',label:'Pause into turns (Day of the Destroyer style)',key:'KeyQ',pad:['b8']},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
+ {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast (in a fight)',key:'KeyK',pad:['b7']},{id:'turns',label:'Pause into turns (Day of the Destroyer style)',key:'KeyQ',pad:['b8']},{id:'wait',label:'Wait (turn-based)',key:'KeyX',pad:[]},{id:'quick',label:'Quick Spell',key:'KeyZ',pad:[]},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
  /* free look only where the settings allow it: in square-by-square moving the look stick turns a quarter at a time */
  look:(dx,dy)=>{if(game.busy)return true;const clamp=v=>Math.max(-1.3,Math.min(1.3,v));
   if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=clamp(player.pitch-dy);return false;}
@@ -958,6 +965,7 @@ let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
 const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,armourClass,wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
+ spells:()=>SPELLS,dice,
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},
  get world(){return world;},get area(){return area;},set:k=>SET[k],stepping:()=>SET.move==='c'&&!player.fly,
  halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),

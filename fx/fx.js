@@ -63,7 +63,9 @@ function create(o){
   for(let i=live.length-1;i>=0;i--){const L=live[i];L.age+=dt;let done=false;
    if(L.type==='shot'){const to=L.to();if(!to){done=true;}else{const d=to.clone().sub(L.s.position),len=d.length(),step=L.speed*dt;
      if(len<=step+.2){done=true;if(L.onHit)L.onHit();}else{L.s.position.addScaledVector(d,step/len);
-      {const a=screen(L.s.position),b=screen(to);L.s.material.rotation=-Math.atan2(b.y-a.y,b.x-a.x);}}}
+      {const a=screen(L.s.position),b=screen(to),sd=Math.hypot(b.x-a.x,b.y-a.y);L.s.material.rotation=-Math.atan2(b.y-a.y,b.x-a.x);
+       /* flying almost straight at or away from you: seen end on, so it shortens (and turns upright for no one) */
+       if(!L.bw){L.bw=L.s.scale.x;L.bh=L.s.scale.y;}const st=Math.max(.3,Math.min(1,sd/90));if(st<.6)L.s.material.rotation=0;L.s.scale.set(Math.max(L.bh,L.bw*st),L.bh,1);}}}
     if(L.age>6)done=true;}
    else if(L.type==='burst'){const t=L.age/L.life,k=(L.miss?.4:.6)+t*(L.miss?.5:1.3),r=L.s.userData.r||1;L.s.scale.set(r<1?k:k/r,r<1?k*r:k,1);L.s.material.opacity=1-t;done=t>=1;}
    else if(L.type==='num'){const t=L.age/L.life,p=screen(L.at);L.e.style.left=p.x+'px';L.e.style.top=(p.y-t*40)+'px';L.e.style.opacity=String(1-t*t);L.e.style.display=p.behind?'none':'block';done=t>=1;}
