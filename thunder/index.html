@@ -121,7 +121,10 @@ const thingLight=(x,y)=>{const cx=Math.max(0,Math.min(W-1,Math.floor(x))),cy=Mat
 /* light groups: event 28 group type timeA timeB low high phase ramp. Types: 0 steady (low), 1 blink (low for timeA, high for timeB),
    2 pulse (hold low timeA, ramp up, hold high timeB, ramp down; ramp speed doubles per step of "ramp"), 3 random blink,
    4 flicker (a random level between low and high, every so often), 5 steady (low; also clears passing spell light).
-   Times count game ticks; we run 30 a second (the game's own rate is not pinned down yet). */
+   Times count game ticks (TPS a second, see below). */
+/* The game counts "ticks" once per pass of its main loop, so their speed followed the computer it ran on; 18 a second is about
+   what a fast 486 gave. Lights, currents and sliding walls all use it. */
+const TPS=18;
 const rnd=n=>n>0?Math.floor(Math.random()*n):0,b8=v=>(v<<24)>>24;
 function setGroup(a){const b=[a[0]&255,a[0]>>8,a[1]&255,a[1]>>8,a[2]&255,a[2]>>8,a[3]&255,a[3]>>8],g=b[0]&15;
  const s=lgs[g]={type:b[1],A:b[2],B:b[3],lo:s8(b[4]),hi:s8(b[5]),ph:b[6],sh:s8(b[7]),ts:0};
@@ -168,9 +171,11 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
- for(const c of cubes){const g=new THREE.Group();let h=c.h;
+ for(const c of cubes){let h=c.h;
   if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;c.x0=c.x;c.y0=c.y;c.xTo=c.x;c.yTo=c.y;
-  const x0=c.x,x1=c.x+c.sx,y0=c.y,y1=c.y+c.sy,H=Y(h),cl=thingLight(c.x+c.sx/2,c.y+c.sy/2);
+  cubeGroup.add(cubeMesh(c));}}
+function cubeMesh(c){const g=new THREE.Group(),h=c.h;
+  const x0=c.x0,x1=c.x0+c.sx,y0=c.y0,y1=c.y0+c.sy,H=Y(h),cl=thingLight(c.x0+c.sx/2,c.y0+c.sy/2);
   const face=(tex,pts,uv,sh)=>{if(!tex)return;const geo=new THREE.BufferGeometry();const p=[],u=[];for(const i of [0,1,2,0,2,3]){p.push(...pts[i]);u.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
    const m=litMat(new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,color:new THREE.Color(sh,sh,sh),alphaTest:.5}),cl);g.add(new THREE.Mesh(geo,m));};
@@ -179,7 +184,8 @@ function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o
   const sides=[[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]];
   sides.forEach(([a,b],k)=>{const n=c.sides[k];if(!n)return;const t=cutTex(n);if(!t)return;const len=Math.hypot(b[0]-a[0],b[1]-a[1]),vv=h/t.userData.h;
    face(t,[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],H,b[1]],[a[0],H,a[1]]],[[0,1-vv],[len,1-vv],[len,1],[0,1]],k%2?.8:.95);});
-  g.position.y=Y(c.z);c.mesh=g;cubeGroup.add(g);}}
+  g.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);c.mesh=g;return g;}
+function redrawCube(c){if(c.mesh){cubeGroup.remove(c.mesh);c.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}cubeGroup.add(cubeMesh(c));}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
 const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
@@ -226,7 +232,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 /* ---------- maps ---------- */
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
- M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;doors={};LG.fill(0);lgs=[];build();buildCubes();$('mapsel').value=no;
+ M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -275,6 +281,15 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 19:case 20:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.locked&&e.type===19){log('  door '+cell(a[0])+' is locked');break;}d.s=e.type===19?3:0;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}
    case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
    case 10:{const [x,y,z]=a;if(x<64&&y<64){M.L.fZ[y*64+x]=z;worldDirty=true;log('  floor '+x+','+y+' to '+z);}break;}
+   case 72:{const dir=a[0]&7,str=a[2]<32768?a[2]:a[2]-65536,x=varArg(a[3]),y=varArg(a[4]),[dx,dy]=DIRS[dir];   /* 72 dir repeat strength x y: a current or a shove */
+    if(a[1]>0)currents.set(x+','+y,{dx,dy,n:str});else if(!busy)tryMove(dx*str/64,dy*str/64);
+    log('  '+(a[1]>0?'current':'shove')+' '+['north','north-east','east','south-east','south','south-west','west','north-west'][dir]+' '+str+(a[1]>0?' on '+x+','+y:''));break;}
+   case 67:{wade=a[1]&255;log('  wading depth '+wade);break;}   /* 67 ? depth: the party sinks this deep into water (0 = out); the first number is not known yet */
+   case 9:{const d=a[2]<32768?a[2]:a[2]-65536;if(slideWall(a[0],a[1],d,a[3],a[4]))log('  wall '+a[0]+','+a[1]+' '+(a[3]===1?'north':'west')+' slides '+(d>0?'up ':'down ')+Math.abs(d)+(a[4]?'':' at once'));break;}   /* 9 x y distance edge speed */
+   case 12:{const x=a[0]&255,y=a[0]>>8,p=(a[1]&255)===1?'n':'w';if(x<64&&y<64){M.L[p+'H'][id(x,y)]=0;worldDirty=true;log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' removed');}break;}   /* 12 square edge */
+   case 82:{const n=varArg(a[0]),pic=a[1];let k=0;   /* 82 block picture: the block's sides showing this picture switch to the next one, and back */
+    for(const c of cubes)if(c.id===n){let ch=false;c.sides=c.sides.map(v=>v===pic?(ch=true,pic+1):v===pic+1?(ch=true,pic):v);if(ch){redrawCube(c);k++;}}
+    log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
    case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
    case 78:{const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
@@ -295,7 +310,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
  if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1,bud);}}
 async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
  if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
- if(!t.conds.length&&how!=='use')return false;
+ if(!t.conds.length&&how!=='use'&&how!=='enter')return false;   /* no conditions: runs when the party steps on the square or uses it (currents, wading, pits, teleports) */
  log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
 async function runAt(x,y,how,blocksOnly){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)&&(!blocksOnly||t.conds.some(c=>c.type===37&&c.a[0]))),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
 function useHere(){/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
@@ -305,13 +320,27 @@ function useHere(){/* use the block you face, the square you stand on, then the 
  if(usedCube!==null)log('  you use block '+usedCube);
  const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen,sqs=[[sx,sy]];if(fx!==sx||fy!==sy)sqs.push([fx,fy]);if(hit&&!sqs.some(q=>q[0]===hit[0]&&q[1]===hit[1]))sqs.push(hit);
  (async()=>{for(let i=0;i<sqs.length;i++){if(gen!==g)return;await runAt(sqs[i][0],sqs[i][1],'use',i===2);}})();}
+/* ---------- effects that run every game tick: currents and sliding walls ---------- */
+let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
+const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
+const varArg=v=>v>=32768?(vars[65536-v]||0):v;   /* a negative number in a script means "the value of flag n" */
+function gameTick(){if(!M)return;
+ /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
+ const sq=Math.floor(P.x)+','+Math.floor(P.y);
+ for(const [k,c] of currents){if(k!==sq){currents.delete(k);continue;}if(!busy)tryMove(c.dx*c.n/64,c.dy*c.n/64);}
+ /* sliding walls: 4 height units per step, a step every "speed" ticks */
+ for(let i=slides.length-1;i>=0;i--){const s=slides[i];if(++s.t<s.every)continue;s.t=0;const st=Math.sign(s.left)*Math.min(4,Math.abs(s.left));
+  M.L[s.p+'Z'][s.i]+=st;s.left-=st;slideRedraw=1;if(!s.left)slides.splice(i,1);}}
+function slideWall(x,y,d,edge,speed){if(x>63||y>63)return false;const p=edge===1?'n':'w',i=id(x,y);
+ if(!speed){M.L[p+'Z'][i]+=d;worldDirty=true;}else slides.push({p,i,left:d,every:Math.max(1,speed-1),t:0});return true;}
 /* ---------- loop ---------- */
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}
  if(!busy){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
   const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
- lacc+=dt*30;while(lacc>=1){lacc--;lightTick();}
+ lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
+ if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
@@ -319,7 +348,7 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
   k.mesh.position.set(k.x-k.x0,Y(k.zNow),k.y-k.y0);
   if(on){P.z+=k.zNow-z0;const nx=P.x+k.x-x0,ny=P.y+k.y-y0;if(nx!==P.x||ny!==P.y){P.x=nx;P.y=ny;}}}   /* a lift or slide carries whoever stands on it */
  {const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);}
- camera.position.set(P.x,Y(P.z+EYE),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
+ camera.position.set(P.x,Y(P.z+EYE-wade),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.tlab={setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
+window.tlab={rebuild:()=>build(),get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
 </script></body></html>

@@ -39,7 +39,7 @@ Read from how the game's renderer works:
 | 6 | starting phase |
 | 7 | ramp speed for type 2: the level moves by ticks x 2^n (n negative halves instead) |
 
-The game's tick rate is not pinned down yet; the player runs 30 ticks a second.
+Ticks are counted once per pass of the game's main loop, so their speed followed the computer it ran on; the player runs 18 a second, about what a fast 486 gave.
 
 ## Scripts (TRIG and TTXT)
 TRIG starts with a 64x64 grid of `u32` (non-zero = scripts here), then the scripts in square order (x outer, y inner). Square 63,63 holds shared scripts. Each script: id, name, conditions (`u16 type` + 20 bytes) and events (`u16 type` + 20 bytes plus a link).
@@ -64,6 +64,11 @@ What we know so far:
 | 34 n v s axis | move block n: axis 0 slides along x to v, 1 along y, 2 up or down to height v; s is the speed |
 | 1 n | wait a moment |
 | 28 ... | set a light group (see Light) |
+| 72 dir repeat strength x y | push the party: dir 0 north, 1 north-east, round to 7 north-west; strength in height units (64 a square). With repeat, a current that pushes every tick while the party stays on square x,y (rivers, slides); without, one shove. x or y can be a flag (negative) |
+| 67 ? depth | the party sinks this deep into water (0 = out). The first number is not known yet |
+| 9 x y distance edge speed | slide the wall on square x,y (edge 0 west, 1 north) up or down by distance; speed 0 at once, otherwise 4 units a step, a step every speed-1 ticks |
+| 12 square edge | remove that wall (edge 1 north, 0 west): it can be walked through |
+| 82 block picture | the block's sides showing this picture switch to the next one, and back (levers, buttons) |
 | 52, 53, 62, 83, 84 | item, gold, experience, joins, leaves (guesses) |
 
 | Condition | Meaning |
@@ -76,5 +81,7 @@ What we know so far:
 | 37 n | the player uses block n (a lever, drawer or plaque); 0 = uses anything on this square |
 | 38 sq s | the door on square sq is shut (0), locked (1) or open (3) |
 | 36 lo hi | the party's height is between lo and hi |
+
+A script with no conditions runs when the party steps onto its square (and when they use it). Most are currents, wading, pits and teleports.
 
 Anything else is shown in the player's Trigger log as "not done yet".
