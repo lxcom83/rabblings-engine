@@ -1,5 +1,5 @@
 """Cut a magenta-background UI sheet into transparent PNG pieces.
-   python3 cutui.py sheet.jpg outdir name1,name2,...  [merge_px]"""
+   python3 tools/cut_ui_sheet.py sheet.jpg outdir name1,name2,...  [merge_px]"""
 import sys,os,numpy as np
 from PIL import Image
 from scipy import ndimage as nd

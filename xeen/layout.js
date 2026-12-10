@@ -18,7 +18,7 @@ const TIPS={attack:'Attack (Enter)',cast:'Cast (K in real-time fights)',rest:'Re
 const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63};
 
 function create(ctx){
- let mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
+ let warned=false,mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
  const pics=new Map();
  const el=(tag,id,cls)=>{const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e;};
  /* one picture from the player's files, as a canvas (null if it isn't there) */
@@ -61,7 +61,7 @@ function create(ctx){
 
  function draw(force){if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp]),pressed&&pressed[2]]);
-  if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);return;}
+  if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Pick another screen layout in Settings.');}return;}
   g.drawImage(bk,0,0);
   for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}
   if(P)P.members.slice(0,6).forEach((m,i)=>{const f=pic(faceFile(m),0);if(f){g.drawImage(f,FACE_X[i],FACE_Y);if(m.hp<=0){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(FACE_X[i],FACE_Y,32,32);}}
@@ -93,7 +93,7 @@ function create(ctx){
  function set(m){mode=m;build();document.body.classList.remove('lay-classic','lay-wide','lay-simple','bar-open');document.body.classList.add('lay-'+mode);
   sig='';place();ctx.resized();draw(true);}
  /* new game files: forget pictures read from the old ones */
- function reset(){pics.clear();back=null;sig='';draw(true);}
+ function reset(){pics.clear();back=null;sig='';warned=false;draw(true);}
  setInterval(()=>{place();draw(false);},250);
  addEventListener('resize',()=>{place();draw(true);});
  return {set,reset,viewRect,get mode(){return mode;},draw};}

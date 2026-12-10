@@ -34,7 +34,8 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #touch #run{font-size:14px}
 /* screen layouts (layout.js) */
 #lay-classic{position:absolute;z-index:1;display:none}
-#lay-classic canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+#lay-classic{pointer-events:none}#lay-classic canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+#lay-classic .lay-hot{pointer-events:auto}
 .lay-hot{position:absolute;background:transparent;border:0;padding:0;cursor:pointer}
 #lay-menu{display:none;position:absolute;left:6px;top:6px;z-index:4;width:40px;height:40px;background:rgba(13,11,20,.6);border:1px solid #4a4166;border-radius:8px;padding:4px;cursor:pointer}
 #lay-menu img{width:100%;height:100%;object-fit:contain}
@@ -714,7 +715,7 @@ function moveMonster(sp,nx,ny){const u=sp.userData;const c=world.monSq.get(u.sq)
 /* fights live in combat.js: the Classic menu, turn by turn in the world, or real time (Settings) */
 function startFight(sprites){return combat.classic(sprites);}
 /* screen layouts live in layout.js: simple, Xeen's own frame, or widescreen (Settings) */
-const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,resized:()=>resize(),
+const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,say:t=>toast(t),resized:()=>resize(),
  shown:()=>$('load').style.display==='none'&&!!side,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
  purse:()=>{const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},
@@ -736,7 +737,7 @@ function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw
  buildWorld();Object.assign(player,st);if(world.mons)for(const [k,sp] of world.mons){const q=pos.get(k);if(q&&(q[0]!==sp.userData.gx||q[1]!==sp.userData.gy))moveMonster(sp,q[0],q[1]);}
  game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}
 /* everyone is down: wake up at the start with half the gold */
-async function partyFalls(gen){const P=play();await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen)return;
+async function partyFalls(gen){const P=play();await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen){game.busy=false;return;}
  P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();monTick=performance.now()+3000;}
 function stopEvents(){game.gen++;if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 async function runScript(sq,start,depth=0){
@@ -880,7 +881,7 @@ function applySet(o){/* put one option into effect now */
  if(!o||o==='fight'){combat.reset();}
  if(!o||o==='screen'){xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}}
 function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
-function setLevel(n,from){OPTS.forEach((o,i)=>SET[o.k]=i<n?'r':'c');saveSet();applySet();drawSetUI(from);}
+function setLevel(n,from){OPTS.forEach((o,i)=>{if(o.k!=='screen')SET[o.k]=i<n?'r':'c';});saveSet();applySet();drawSetUI(from);}
 const sliders=[];
 function sliderText(){const n=level();return (n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:SET[o.k]==='x'?o.x:o.c)).join(' · ');}
 function syncSliders(except){const n=level(),v=n===null?OPTS.filter(o=>SET[o.k]==='r').length:n;for(const sl of sliders){if(sl.r!==except)sl.r.value=v;sl.now.textContent=sliderText();}}
