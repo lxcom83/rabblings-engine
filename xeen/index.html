@@ -21,6 +21,13 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #msg.open~#touch{visibility:hidden}
 @media (pointer:coarse) and (max-width:640px){#art{display:none}}
 @media (pointer:coarse){#touch{display:grid;grid-template-columns:repeat(4,48px);left:8px;bottom:36px}#touch button{width:48px;height:48px}#mini{width:130px;height:130px;bottom:96px}}
+#hit{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;display:flex;font-size:44px;color:#ff4a3a;text-shadow:0 0 8px #000}
+#hit.left{background:linear-gradient(90deg,rgba(220,30,20,.7),transparent 16%);align-items:center;padding-left:14px}
+#hit.right{background:linear-gradient(270deg,rgba(220,30,20,.7),transparent 16%);align-items:center;justify-content:flex-end;padding-right:14px}
+#hit.back{background:linear-gradient(0deg,rgba(220,30,20,.7),transparent 18%);align-items:flex-end;justify-content:center;padding-bottom:30px}
+#cbt{position:absolute;left:50%;transform:translateX(-50%);bottom:40px;z-index:2;display:none;background:rgba(13,11,20,.85);border:1px solid #4a4166;border-radius:10px;padding:6px 10px;font-size:13px;max-width:92vw;text-align:center}
+#cbt .h{color:#f0d890;margin-bottom:4px}#cbt span{display:inline-block;margin:0 6px}#cbt .wait{opacity:.55}#cbt .down{color:#d66}
+#cbt .tc{display:none}@media (pointer:coarse){#cbt{bottom:236px;font-size:12px;padding:4px 8px}#cbt .k{display:none}#cbt .tc{display:inline}#cbt span{margin:0 4px}}
 #touch #run{font-size:14px}#touch #run.on{background:#5a46a8}
 .howplay{background:#241f33;border:1px solid #4a4166;border-radius:10px;padding:10px 12px;margin:10px 0}
 .howplay .ends{display:flex;justify-content:space-between;font-size:13px;color:#c8b6ff}.howplay input[type=range]{width:100%;margin:6px 0}
@@ -90,11 +97,12 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 <canvas id="mini" width="220" height="220"></canvas>
 <div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><div id="setopts"></div><h4>Controller and keys</h4><div class="why">Bluetooth or USB game controllers work: pair yours, then press any button. Change any button or key to suit you.</div><div class="opt"><button id="padbtn">Controller and keys</button></div></div></div>
 <div id="info"></div>
-<div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div>
+<div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div><div id="hit"></div><div id="cbt"></div>
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>
-<div id="touch"><button data-k="tl" title="Turn left">⟲</button><button data-k="fwd">▲</button><button data-k="tr" title="Turn right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left">◀</button><button data-k="back">▼</button><button data-k="right" title="Step right">▶</button></div>
+<div id="touch"><button data-k="tl" title="Turn left">⟲</button><button data-k="fwd">▲</button><button data-k="tr" title="Turn right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left">◀</button><button data-k="back">▼</button><button data-k="right" title="Step right">▶</button><button id="tatk" title="Attack (or act, turn by turn)">⚔</button><button id="tface" title="Face the attacker">◎</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="xeen.js"></script>
+<script src="combat.js"></script>
 <script src="../input/pad.js"></script>
 <script>
 'use strict';
@@ -646,53 +654,24 @@ const ARMOUR_AC=[1,3,4,5,6,7,9,3,2,1,1,1,2];   /* our own: tuned so Arturius com
 function weaponDie(m){const ws=(m.gear||[]).filter(g=>g.cat==='weapons'&&g.worn),w=ws.find(g=>g.worn!==4)||ws[0];return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
 function armourClass(m){let ac=0;for(const g of (m.gear||[]))if(g.cat==='armour'&&g.worn)ac+=(ARMOUR_AC[g.id-1]||1)+(g.bonus||0);
  return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-10)/2));}
-function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;if(t-monTick<800)return;monTick=t;
+/* one step for a monster towards the party (walls and blocked squares stop it) */
+function chase(sp,px,py){const u=sp.userData,dx=px-u.gx,dy=py-u.gy;
+ const steps=Math.abs(dx)>=Math.abs(dy)?[[Math.sign(dx),0],[0,Math.sign(dy)]]:[[0,Math.sign(dy)],[Math.sign(dx),0]];
+ for(const [sx,sy] of steps){if(!sx&&!sy)continue;const nx=u.gx+sx,ny=u.gy+sy;if(nx===px&&ny===py)continue;if(nx<0||ny<0||nx>=area.w||ny>=area.h||world.blocked[ny*area.w+nx]||wallBetween(u.gx,u.gy,nx,ny))continue;
+  moveMonster(sp,nx,ny);return true;}return false;}
+function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;
+ if(combat.tick(t))return;   /* turn-by-turn and real-time fights move the monsters themselves (combat.js) */
+ if(t-monTick<800)return;monTick=t;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  for(const sp of world.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const dx=px-u.gx,dy=py-u.gy,d=Math.max(Math.abs(dx),Math.abs(dy));
   if(d>5)continue;
   if(Math.abs(dx)+Math.abs(dy)<=1&&(d===0||!wallBetween(u.gx,u.gy,px,py))){near.push(sp);continue;}
-  const steps=Math.abs(dx)>=Math.abs(dy)?[[Math.sign(dx),0],[0,Math.sign(dy)]]:[[0,Math.sign(dy)],[Math.sign(dx),0]];
-  for(const [sx,sy] of steps){if(!sx&&!sy)continue;const nx=u.gx+sx,ny=u.gy+sy;if(nx<0||ny<0||nx>=area.w||ny>=area.h||world.blocked[ny*area.w+nx]||wallBetween(u.gx,u.gy,nx,ny))continue;
-   moveMonster(sp,nx,ny);break;}}
- if(near.length)startFight(near);}
+  chase(sp,px,py);}
+ if(near.length)combat.start(near);}
 function moveMonster(sp,nx,ny){const u=sp.userData;const c=world.monSq.get(u.sq);if(c)world.monSq.set(u.sq,c-1);u.gx=nx;u.gy=ny;u.sq=nx+','+ny;world.monSq.set(u.sq,(world.monSq.get(u.sq)||0)+1);
  const wx=(nx+0.5)*S,wz=-(ny+0.5)*S;sp.position.x=wx;sp.position.z=wz;u.anim.base=groundY(wx,wz);sp.position.y=u.anim.base+sp.scale.y/2;}
-function fightText(foes,P){return 'Enemies: '+foes.filter(f=>f.hp>0).map(f=>f.name+' ('+f.hp+' HP)').join(', ')+
- '\nParty: '+P.party.members.map(m=>m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')).join(', ');}
-async function startFight(sprites){const P=play();if(!P.party||game.busy)return;game.busy=true;const gen=game.gen;
- const foes=sprites.slice(0,6).map(sp=>({sp,name:sp.userData.stats.name,hp:Math.max(1,sp.userData.stats.hp),st:sp.userData.stats}));
- const log=[];const say2=(t)=>log.push(t);
- try{
-  await choose('Monsters attack!',foes.length+' '+(foes.length>1?'enemies':'enemy')+': '+[...new Set(foes.map(f=>f.name))].join(', ')+'.',['Fight']);
-  let fled=false;
-  while(gen===game.gen){
-   /* the party's turn: each member able to act picks Fight, Block or Run */
-   const blocking=new Set();
-   for(const m of P.party.members){if(m.hp<=0)continue;if(!foes.some(f=>f.hp>0))break;
-    const opts=['Fight',...(knownSpells(m).length?['Cast']:[]),'Block','Run'];
-    let pick;for(;;){pick=opts[await choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes,P),opts,true)];if(gen!==game.gen)return;
-     if(pick!=='Cast')break;const done=await castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(done)break;}   /* Back from a spell returns to this menu */
-    if(pick==='Run'){if(Math.random()<0.5){fled=true;break;}toast(m.name+' could not get away.');continue;}
-    if(pick==='Block'){blocking.add(m);continue;}
-    if(pick==='Cast'){await new Promise(r=>setTimeout(r,300));continue;}
-    const live=foes.filter(x=>x.hp>0);let f=live[0];
-    if(live.length>1){const tr=await choose(m.name+': attack which?',fightText(foes,P),[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Block instead']);if(gen!==game.gen)return;if(tr>=live.length){blocking.add(m);continue;}f=live[tr];}
-    const acc=(m.stats[5]||{value:12}).value,mig=(m.stats[0]||{value:12}).value;
-    if(Math.random()*100<Math.max(10,65+(acc-10)*2-f.st.ac)){const dmg=Math.max(1,roll(weaponDie(m))+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));hurtFoe(f,dmg,m.name+' hits',P);}
-    else toast(m.name+' misses.');
-    await new Promise(r=>setTimeout(r,250));if(gen!==game.gen)return;}
-   if(fled){toast('The party runs away!');const u=foes[0].sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);
-    if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&!world.blocked[by*area.w+bx]&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=performance.now()+2500;break;}
-   if(!foes.some(f=>f.hp>0)){const exp=foes.reduce((a,f)=>a+f.st.exp,0),gold=foes.reduce((a,f)=>a+f.st.gold,0);P.exp=(P.exp||0)+exp;P.gold+=gold;{const up=P.party.members.filter(m=>m.hp>0);for(const m of up)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,up.length));}
-    await choose('Victory!','The party wins: +'+exp+' experience'+(gold?', +'+gold+' gold':'')+'.',['Carry on']);break;}
-   /* the monsters' turn */
-   for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const alive=P.party.members.filter(m=>m.hp>0);if(!alive.length)break;
-    const m=alive[Math.floor(Math.random()*alive.length)];playAttack(f.sp);if(Math.random()*100>Math.min(90,Math.max(10,(blocking.has(m)?30:55)+Math.min(20,f.st.ac/4)-armourClass(m)*2))){await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;continue;}
-    let dmg=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)dmg+=roll(f.st.damage||2);if(blocking.has(m))dmg=Math.ceil(dmg/2);
-    m.hp=Math.max(0,m.hp-dmg);toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));await new Promise(r=>setTimeout(r,450));if(gen!==game.gen)return;}}
-   if(!P.party.members.some(m=>m.hp>0)){
-    await partyFalls(gen);break;}}
- }finally{game.busy=false;}}
+/* fights live in combat.js: the Classic menu, turn by turn in the world, or real time (Settings) */
+function startFight(sprites){return combat.classic(sprites);}
 /* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
 const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
 function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(e.maze);if(!m)return;
@@ -783,13 +762,14 @@ function tryMove(dx,dz){
    else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();});
+addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat)combat.cast();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 renderer.domElement.addEventListener('click',()=>{if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));return;}player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchend',e=>{if(drag&&[...e.changedTouches].some(t=>t.identifier===drag[2]))drag=null;},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;if(SET.move==='c'&&!player.fly){const dxs=t.clientX-drag[0];if(SET.look==='r'){player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(t.clientY-drag[1])*0.005));drag=[drag[0],t.clientY,t.identifier];}if(Math.abs(dxs)>60&&!stepAnim&&!game.busy){stepAnim={y0:player.yaw,yaw:player.yaw+(dxs<0?-1:1)*-Math.PI/2,t:0,d:.18};drag=[t.clientX,t.clientY,t.identifier];}return;}player.yaw-=(t.clientX-drag[0])*0.005;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-(t.clientY-drag[1])*0.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
+$('tatk').onclick=()=>combat.attack();$('tface').onclick=()=>combat.faceKey();
 $('run').onclick=()=>{game.run=!game.run;$('run').classList.toggle('on',game.run);};
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys['T'+k]=true;});b.addEventListener('touchend',()=>keys['T'+k]=false);b.addEventListener('touchcancel',()=>keys['T'+k]=false);}
 function toggleFly(){player.fly=!player.fly;$('fly').textContent='Fly: '+(player.fly?'on':'off');if(!player.fly)player.y=groundY(player.x,player.z)+EYE;}
@@ -827,11 +807,16 @@ const OPTS=[
  {k:'move',name:'Moving',c:'Square by square',r:'Free walking',why:'Classic steps one square and turns a quarter at a time, like the original. Free walking glides.'},
  {k:'light',name:'Light in dungeons',c:'Even',r:'Torchlight',why:'Torchlight darkens what is far away and flickers, so dungeons feel lit by the party\'s torch.'},
  {k:'map',name:'Map',c:'Explored squares',r:'Whole map',why:'Classic shows only the squares you have seen, as the game\'s automap did. Whole map shows everything.'},
- {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'}];
+ {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'},
+ {k:'fight',name:'Combat',c:'Fight menu',r:'Turn by turn in the world',x:'Real time',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Turn by turn in the world (like Might and Magic VI): monsters move only when you do, and you can walk away. Real time: monsters keep coming; Enter attacks with whoever is ready, K casts.'},
+ {k:'foes',name:'Monsters in a fight',c:'Line up in front of you',r:'Stay where they are',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
+ {k:'face',name:'When something attacks',c:'Turn to face it',r:'Show where it is',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the ◎ button, faces the last attacker any time.'}];
+const NEWDEF={fight:'c',foes:'r',face:'c'};   /* options added later start as the game played before they existed */
 const SETKEY='xeenlab-settings';
 let artPending=false;
-let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,o.k==='art'||o.k==='light'?'c':'r']));   /* until someone chooses, it plays as it always has */
-for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r')SET[o.k]='r';
+let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,NEWDEF[o.k]||(o.k==='art'||o.k==='light'?'c':'r')]));   /* until someone chooses, it plays as it always has */
+if(!XeenCombat.DIFF[SET.diff])SET.diff='classic';
+for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r'&&!(o.x&&SET[o.k]==='x'))SET[o.k]=NEWDEF[o.k]||'r';
 const level=()=>{let n=0;for(const o of OPTS){if(SET[o.k]==='r')n++;else break;}return OPTS.every((o,i)=>(i<n)===(SET[o.k]==='r'))?n:null;};
 function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
 function applySet(o){/* put one option into effect now */
@@ -839,11 +824,12 @@ function applySet(o){/* put one option into effect now */
  if(!o||o==='look'){if(SET.look==='c')player.pitch=0;}
  if(!o||o==='move'){if(SET.move==='c'&&world&&!player.fly)snapToSquare();}
  if(!o||o==='map'){}
- if(!o||o==='light'){applyLight(0);}}
+ if(!o||o==='light'){applyLight(0);}
+ if(!o||o==='fight'){combat.reset();}}
 function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
 function setLevel(n,from){OPTS.forEach((o,i)=>SET[o.k]=i<n?'r':'c');saveSet();applySet();drawSetUI(from);}
 const sliders=[];
-function sliderText(){const n=level();return (n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:o.c)).join(' · ');}
+function sliderText(){const n=level();return (n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:SET[o.k]==='x'?o.x:o.c)).join(' · ');}
 function syncSliders(except){const n=level(),v=n===null?OPTS.filter(o=>SET[o.k]==='r').length:n;for(const sl of sliders){if(sl.r!==except)sl.r.value=v;sl.now.textContent=sliderText();}}
 function sliderInto(box){if(box.dataset.made)return;box.dataset.made='1';const n=level();box.innerHTML='';const ends=document.createElement('div');ends.className='ends';ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
  const r=document.createElement('input');r.type='range';r.min=0;r.max=OPTS.length;r.step=1;r.value=n===null?OPTS.filter(o=>SET[o.k]==='r').length:n;r.setAttribute('aria-label','How it plays, from Classic to full Rabblings Engine');
@@ -851,7 +837,12 @@ function sliderInto(box){if(box.dataset.made)return;box.dataset.made='1';const n
  r.oninput=()=>{setLevel(+r.value,r);};box.append(ends,r,now);sliders.push({r,now});now.textContent=sliderText();}
 function drawSetUI(from){sliderInto($('howplay'));sliderInto($('sethow'));syncSliders(from);const box=$('setopts');box.innerHTML='';
  for(const o of OPTS){const h=document.createElement('h4');h.textContent=o.name;const w=document.createElement('div');w.className='why';w.textContent=o.why;const row=document.createElement('div');row.className='opt';
-  for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
+  for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r],...(o.x?[['x','Rabblings: '+o.x]]:[])]){const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
+  box.append(h,w,row);}
+ {const h=document.createElement('h4');h.textContent='Difficulty';const w=document.createElement('div');w.className='why';
+  w.textContent='The monsters keep their own Xeen strength in every setting: difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round you (Expert), and how quickly the party recovers. Classic is closest to the original game.';
+  const row=document.createElement('div');row.className='opt';row.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+  for(const [k,d] of Object.entries(XeenCombat.DIFF)){const b=document.createElement('button');b.textContent=d.name;b.className=SET.diff===k?'on':'';b.onclick=()=>{SET.diff=k;saveSet();drawSetUI();};row.appendChild(b);}
   box.append(h,w,row);}}
 function showSettings(){if($('party').style.display==='block'||game.busy||$('msg').style.display==='block'){toast('Finish what you are doing first, then open Settings.');return;}drawSetUI();$('setp').style.display='block';if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;}
 $('setbtn').onclick=showSettings;
@@ -862,7 +853,7 @@ RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#setp',
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'map',label:'Big map',key:'KeyM',pad:['b3']},{id:'party',label:'Your party',key:'KeyP',pad:['b2']},
  {id:'rest',label:'Rest',key:'KeyR',pad:['b6']},{id:'fly',label:'Fly on or off',key:'KeyF',pad:['b11']},{id:'up',label:'Fly up',key:'Space',pad:['b5']},
- {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
+ {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast (real-time fights)',key:'KeyK',pad:['b7']},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
  /* free look only where the settings allow it: in square-by-square moving the look stick turns a quarter at a time */
  look:(dx,dy)=>{if(game.busy)return true;const clamp=v=>Math.max(-1.3,Math.min(1.3,v));
   if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=clamp(player.pitch-dy);return false;}
@@ -904,13 +895,18 @@ function seenEntry(){const k=seenKey();if(!seen.has(k)){const cv=document.create
 function seenSet(){return seenEntry().set;}
 let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),k=seenKey()+':'+gx+','+gy;if(k===lastSeenSq)return;lastSeenSq=k;const e=seenEntry();
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
+const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,armourClass,wallBetween,groundY,chase,
+ get world(){return world;},get area(){return area;},set:k=>SET[k],stepping:()=>SET.move==='c'&&!player.fly,
+ halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),
+ runFrom:sp=>{const u=sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);
+  if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&!world.blocked[by*area.w+bx]&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=performance.now()+2500;}});
 // ---------- each frame ----------
 let last=performance.now();
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){renderer.render(scene,camera);return;}
  const sp=(keys.ShiftLeft||game.run?9:5)*(player.fly?2:1)*dt,turn=2.2*dt;
  if(game.busy||$('party').style.display==='block'||$('setp').style.display==='block'){for(const k in keys)keys[k]=false;}
  const stepping=SET.move==='c'&&!player.fly;
- if(stepping){stepMove(dt,!game.busy&&$('party').style.display!=='block'&&$('setp').style.display!=='block');}else{
+ if(combat.frame(dt)){}else if(stepping){stepMove(dt,!game.busy&&$('party').style.display!=='block'&&$('setp').style.display!=='block');}else{
  if(keys.ArrowLeft||keys.KeyQ||keys.Ttl)player.yaw+=turn;if(keys.ArrowRight||keys.KeyE||keys.Ttr)player.yaw-=turn;
  let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA||keys.Tleft)s--;if(keys.KeyD||keys.Tright)s++;
  if(f||s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}}
@@ -940,7 +936,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';if(artMode!=='orig')SET.artMode=artMode;saveSet();if($('setp').style.display==='block')drawSetUI();if(area)rebuildKeep();};
-window.lab={townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>

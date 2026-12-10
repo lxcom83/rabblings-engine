@@ -6,7 +6,7 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 
 - The player brings their own files (for example the GOG Might and Magic 1-6 pack). Nothing from the game goes in git or on any website.
 - Our own code only. We work from format notes and from testing against the real game, not from other projects' source code.
-- The grid stays underneath. Every square you walk across counts as one step for time, food and events. Fights snap to Xeen's turn-based combat. Spells that move you a number of squares (Jump, Teleport) still do.
+- The grid stays underneath. Every square you walk across counts as one step for time, food and events. Fights snap to Xeen's turn-based combat by default; Settings also offers turn by turn in the world (like Might and Magic VI) and real time. Spells that move you a number of squares (Jump, Teleport) still do.
 - Classic mode moves one square at a time, exactly like the original. It is also how we check our rules match.
 
 ## Stages
@@ -21,3 +21,13 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 Stage 1 first look: `xeen/index.html` reads the player's XEEN.CC/XEEN.CUR (and DARK.CC/DARK.CUR) and builds any area in 3D: the outdoor world as smoothed terrain with scattered trees, towns open to the sky, dungeons with ceilings, objects and monsters as picture cards. Art can be shown as original pixels, smooth, or upscaled 2x/4x on the player's device.
 Not yet: map events, doors that open, joining maps by their doorways, which wall number shows which picture (a guess for now), Google Drive sign-in.
 Tests: `node tests/xeen.js` (hand-made files only). File notes: `xeen/FORMATS.md`.
+
+## Combat (combat.js)
+
+Fights live in their own file, `combat.js`, so the way they run can be swapped without touching the rest of the player. The page hands it what it needs; it never reaches into the page.
+
+- **Combat style** (Settings): Classic fight menu, turn by turn in the world (monsters move only when you do, and you can walk away), or real time (Enter attacks with whoever is ready, K casts).
+- **Monsters in a fight**: line up in front of the party as Xeen drew them, or fight from where they stand.
+- **When something attacks**: turn to face it, or keep your view; a red marker always shows where an unseen hit came from. T (or the ◎ button) faces the last attacker.
+- **Difficulty**: Story, Adventurer, Classic, Expert. The monsters' own Xeen numbers stay the baseline in every setting; difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round the party (Expert) and how quickly the party recovers. Ranged attacks and retreating are still to come.
+- The hit and damage numbers are still our own stand-ins until the game's are read.
