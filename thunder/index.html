@@ -32,7 +32,8 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 #cbt button{background:#5a2a2a;color:#fff;border:1px solid #b0503a;border-radius:7px;padding:8px;font:inherit;cursor:pointer}
 #cbtlog{position:fixed;left:50%;top:96px;transform:translateX(-50%);background:rgba(20,16,32,.9);border:1px solid #8a7a3a;color:#f0e0c0;border-radius:8px;padding:5px 12px;display:none;z-index:3;max-width:86vw;text-align:center;font-size:14px}
 @media (pointer:coarse){#party{bottom:70px}#cbt{bottom:132px}}
-@media (max-width:600px){#party{grid-template-columns:repeat(2,minmax(0,1fr));width:min(300px,80vw)}#cbtlog{top:150px}}
+@media (max-width:600px){#party{grid-template-columns:repeat(2,minmax(0,1fr));width:min(300px,80vw)}#cbtlog{top:150px}#cbt{bottom:124px}}
+@media (max-width:600px) and (pointer:coarse){#cbt{bottom:186px}}
 /* narrow screens: the four controls as a balanced 2 x 2 grid, the map name underneath; messages show above the touch buttons */
 @media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr 1fr}#bar select{grid-column:2/4}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/4;order:9}#logbtn{grid-column:1/4;order:8}#toast{top:auto;bottom:76px}}
 </style></head>
