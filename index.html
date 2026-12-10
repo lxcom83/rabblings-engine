@@ -41,6 +41,7 @@ input[type=file]{display:none}
 <div id="menu">
  <h1>Rabblings Engine</h1>
  <p class="sub">One engine, three ways in. Any game files you add stay on this device: they are read in this page only, never uploaded or saved.</p>
+ <p class="sub" style="margin-top:-6px">Game controllers work too: pair yours by Bluetooth (or plug it in) and press any button. <button class="btn" id="padbtn" style="padding:4px 10px">Controller and keys</button></p>
  <div id="drop">Drop game folders or files here: Doom, Heretic or Hexen maps (.wad, .pk3), World of Xeen or Swords of Xeen files
   <div class="row"><label class="btn">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
    <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR,.dat,.DAT"></label></div>
@@ -64,9 +65,10 @@ input[type=file]{display:none}
    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><a class="go" href="builder/index.html" style="display:block;text-align:center;text-decoration:none">Open the builder</a><a class="go" href="docs/index.html" style="display:block;text-align:center;text-decoration:none">Making games</a></div></div></div>
  </div>
 </div>
-<div id="play"><iframe id="frame" title="Game" allow="fullscreen; pointer-lock"></iframe></div>
+<div id="play"><iframe id="frame" title="Game" allow="fullscreen; pointer-lock; gamepad"></iframe></div>
 <button id="back" title="Press Esc first to free the mouse">◀ Menu</button>
 <script src="import/doom/wad.js"></script>
+<script src="input/pad.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -96,6 +98,8 @@ function show(){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=s=>String(s).split('/').pop().trim().slice(0,40);
 
+/* a controller moves between the menu's buttons (each game page sets up its own controls) */
+RabPad.setup({game:'engine',title:'Rabblings Engine',menus:['#menu'],active:()=>false});$('padbtn').onclick=()=>RabPad.openSetup();
 function open(src,payload){pending=payload;$('menu').style.display='none';$('play').style.display='block';$('back').style.display='block';$('frame').src=src;$('frame').focus();}
 function close(){$('frame').src='about:blank';pending=null;$('play').style.display='none';$('back').style.display='none';$('menu').style.display='block';}
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;

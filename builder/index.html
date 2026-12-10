@@ -63,9 +63,10 @@ label{display:block;font-size:12px;color:#b8b0d0;margin:6px 0 2px}
  <div id="main"><canvas id="grid"></canvas></div>
 </div>
 <div id="report" style="position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(8,6,14,.75);padding:12px"><div style="background:#1b1728;border:1px solid #4a4166;border-radius:12px;padding:14px 16px;max-width:680px;width:100%;max-height:85vh;overflow:auto"><div style="display:flex;gap:10px;align-items:flex-start;position:sticky;top:-14px;background:#1b1728;padding:4px 0 6px"><h3 style="margin:0;flex:1;color:#f0d890"></h3><button id="repx">Close</button></div><ul style="margin:6px 0 4px;padding-left:18px;line-height:1.45;font-size:14px;overflow-wrap:anywhere"></ul></div></div>
-<div id="play"><div class="bar"><button id="back">◀ Back to the builder</button><span id="where"></span></div><div id="msg"><div class="t"></div><div class="b"></div></div>
+<div id="play"><div class="bar"><button id="back">◀ Back to the builder</button><button id="padbtn">Controls</button><span id="where"></span></div><div id="msg"><div class="t"></div><div class="b"></div></div>
  <div id="touch"><button data-k="left">◀</button><button data-k="fwd">▲</button><button data-k="back">▼</button><button data-k="right">▶</button><button data-k="tl">⟲</button><button data-k="tr">⟳</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../input/pad.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -367,6 +368,13 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 // ---------- test-play ----------
 let R=null;
 function startPlay(){if(document.activeElement)document.activeElement.blur();$('play').style.display='block';if(!R)R=makePlayer();R.begin(P.start.map,P.start.x,P.start.y,{north:0,east:1,south:2,west:3}[P.start.facing]||0);}
+/* game controllers (Bluetooth or USB) and key changes while test-playing: see input/pad.js */
+RabPad.setup({game:'builder',title:'Test play',menus:['#play #msg'],touch:{sel:'#touch',display:'flex'},active:()=>$('play').style.display==='block',
+ actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
+  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
+  {id:'turnL',label:'Turn left',key:'KeyQ',pad:['b14']},{id:'turnR',label:'Turn right',key:'KeyE',pad:['b15']},
+  {id:'leave',label:'Back to the builder',click:'#back',pad:['b9']}]});
+$('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
 $('playb').onclick=startPlay;$('back').onclick=()=>{$('play').style.display='none';if(R)R.stop();};
 function makePlayer(){
  const renderer=new THREE.WebGLRenderer({antialias:true});renderer.outputEncoding=THREE.sRGBEncoding;renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));$('play').appendChild(renderer.domElement);
@@ -445,7 +453,8 @@ function makePlayer(){
    if(t.type==='spawner'&&!map.things.some(o=>(o.type==='lever'||o.type==='plate')&&o.target&&o.target.x===t.x&&o.target.y===t.y)&&spawn(t)){build(map);await ask('Monsters burst out!',false);if(!running)return;}
    if(t.type==='teleport'&&!st.off.has(tid(t))){const tx=Math.max(0,Math.min(map.w-1,t.tx|0)),ty=Math.max(0,Math.min(map.h-1,t.ty|0));pl.x=(tx+0.5)*S;pl.z=-(ty+0.5)*S;lastSq=map.id+':'+tx+','+ty;return;}
    if(t.type==='door'){const go=await ask(t.ask||'Go through?',true);if(!running)return;if(go){const to=P.maps.find(m=>m.id===t.to);if(to){const tx=Math.max(0,Math.min(to.w-1,t.tx|0)),ty=Math.max(0,Math.min(to.h-1,t.ty|0));build(to);pl.x=(tx+0.5)*S;pl.z=-(ty+0.5)*S;lastSq=to.id+':'+tx+','+ty;return;}}}}}
- addEventListener('keydown',e=>{if($('play').style.display!=='block')return;if(/^(Space|Enter|Arrow)/.test(e.code))e.preventDefault();keys[e.code]=true;});addEventListener('keyup',e=>keys[e.code]=false);
+ addEventListener('keydown',e=>{if($('play').style.display!=='block')return;if(/^(Space|Enter|Arrow)/.test(e.code))e.preventDefault();keys[e.code]=true;});
+ RabPad.setLook((dx,dy)=>{if(running&&!busy)pl.yaw-=dx;return true;});addEventListener('keyup',e=>keys[e.code]=false);
  for(const b of document.querySelectorAll('#touch button')){const k='T'+b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);
   b.addEventListener('mousedown',()=>keys[k]=true);b.addEventListener('mouseup',()=>keys[k]=false);b.addEventListener('mouseleave',()=>keys[k]=false);}
  let last=0;function frame(t){if(!running)return;requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000||0);last=t;

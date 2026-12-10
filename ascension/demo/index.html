@@ -47,7 +47,9 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
  <b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> pick a spell, <b>4</b> fists (close combat, no mana), <b>M</b> map.<br>
  Mana does not come back on its own: find glyph scrolls, the shrine, or wait for a vortex surge.<br>
  <span id="loading">Loading...</span><br><button id="go" disabled>Play</button>
+ <button id="padbtn" style="margin-left:8px">Controller and keys</button>
  <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Pickups, sounds, punches and some animations are stand-ins until their art is ready.</p></div></div>
+<script src="../../input/pad.js"></script>
 <script>
 const BASE='../../';   // where the engine and art live, relative to this page
 {
@@ -296,6 +298,17 @@ for(const s of document.querySelectorAll('.slot'))s.onclick=()=>pick(+s.dataset.
 const cv=renderer.domElement;
 cv.addEventListener('mousedown',()=>{if(document.pointerLockElement!==cv){try{cv.requestPointerLock();}catch(e){}}firing=true;});
 addEventListener('mouseup',()=>firing=false);
+/* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
+RabPad.setup({game:'ascension',title:'Rabblings Ascension',menus:['#over'],touch:{sel:'#touch',display:'flex'},active:()=>running,
+ actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
+ {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
+ {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
+ {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'fire',label:'Cast or strike',press:()=>{firing=true;},release:()=>{firing=false;},pad:['b7','b2']},
+ {id:'use',label:'Use (doors, switches)',key:'KeyE',pad:['b0']},{id:'next',label:'Next spell',press:()=>pick((P.spell+1)%SLOTS),pad:['b5']},
+ {id:'prev',label:'Previous spell',press:()=>pick((P.spell+SLOTS-1)%SLOTS),pad:['b4']},{id:'map',label:'Map',key:'KeyM',pad:['b3']},
+ {id:'s1',label:'Spell 1',key:'Digit1'},{id:'s2',label:'Spell 2',key:'Digit2'},{id:'s3',label:'Spell 3',key:'Digit3'},{id:'s4',label:'Fists (close combat)',key:'Digit4'}],
+ look:(dx,dy)=>{P.yaw-=dx;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
+$('padbtn').onclick=()=>RabPad.openSetup();
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0024));});
 addEventListener('wheel',e=>pick((P.spell+(e.deltaY>0?1:SLOTS-1))%SLOTS));
 let drag=null;   /* follow the finger that started the look, so a thumb on a move button does not get in the way */
@@ -440,7 +453,7 @@ function end(won){running=false;firing=false;try{document.exitPointerLock();}cat
 if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
 $('loading').textContent='Ready.';$('go').disabled=false;
 $('go').onclick=()=>{$('over').style.display='none';running=true;try{cv.requestPointerLock();}catch(e){}};
-window.demo={fire:v=>{firing=v;},P,foes,items,shots,step,get running(){return running;},start(){$('go').onclick();},lv,info};
+window.demo={fire:v=>{firing=v;},get firing(){return firing;},P,foes,items,shots,step,get running(){return running;},start(){$('go').onclick();},lv,info};
 }
 }
 </script>

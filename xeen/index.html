@@ -88,13 +88,14 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
  Move with WASD or the arrow keys, click the view to look with the mouse, F to fly, M for a big map, O for how it plays (Classic to full Rabblings Engine, also under Settings). Stage 2 has begun: signs, people and doorways work, and you start with the game's own party (P or the Party button). On phones use the on-screen buttons. Shops, items and fights come later.</p>
 </div></div>
 <canvas id="mini" width="220" height="220"></canvas>
-<div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><div id="setopts"></div></div></div>
+<div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><div id="setopts"></div><h4>Controller and keys</h4><div class="why">Bluetooth or USB game controllers work: pair yours, then press any button. Change any button or key to suit you.</div><div class="opt"><button id="padbtn">Controller and keys</button></div></div></div>
 <div id="info"></div>
 <div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div>
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>
 <div id="touch"><button data-k="tl" title="Turn left">⟲</button><button data-k="fwd">▲</button><button data-k="tr" title="Turn right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left">◀</button><button data-k="back">▼</button><button data-k="right" title="Step right">▶</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="xeen.js"></script>
+<script src="../input/pad.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -853,7 +854,20 @@ function drawSetUI(from){sliderInto($('howplay'));sliderInto($('sethow'));syncSl
   for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
   box.append(h,w,row);}}
 function showSettings(){if($('party').style.display==='block'||game.busy||$('msg').style.display==='block'){toast('Finish what you are doing first, then open Settings.');return;}drawSetUI();$('setp').style.display='block';if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;}
-$('setbtn').onclick=showSettings;$('setx').onclick=()=>{$('setp').style.display='none';};
+$('setbtn').onclick=showSettings;
+/* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
+RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#setp','#msg'],touch:{sel:'#touch',display:'grid',css:'grid-template-columns:repeat(4,48px)'},active:()=>$('load').style.display==='none',
+ actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
+ {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
+ {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
+ {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'map',label:'Big map',key:'KeyM',pad:['b3']},{id:'party',label:'Your party',key:'KeyP',pad:['b2']},
+ {id:'rest',label:'Rest',key:'KeyR',pad:['b6']},{id:'fly',label:'Fly on or off',key:'KeyF',pad:['b11']},{id:'up',label:'Fly up',key:'Space',pad:['b5']},
+ {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
+ /* free look only where the settings allow it: in square-by-square moving the look stick turns a quarter at a time */
+ look:(dx,dy)=>{if(game.busy)return true;const clamp=v=>Math.max(-1.3,Math.min(1.3,v));
+  if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=clamp(player.pitch-dy);return false;}
+  player.yaw-=dx;player.pitch=clamp(player.pitch-dy);return true;}});
+$('padbtn').onclick=()=>{$('setp').style.display='none';RabPad.openSetup();};$('setx').onclick=()=>{$('setp').style.display='none';};
 addEventListener('keydown',e=>{const open=$('setp').style.display==='block';
  if(open&&(e.code==='Escape'||e.code==='KeyO')){e.preventDefault();e.stopImmediatePropagation();$('setp').style.display='none';return;}
  if(open&&!(e.target&&e.target.type==='range')){e.stopImmediatePropagation();return;}   /* while Settings is open, keys belong to it */

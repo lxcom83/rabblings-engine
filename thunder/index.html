@@ -25,12 +25,12 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 #touch button{width:52px;height:52px;border-radius:10px;background:rgba(40,32,60,.75);color:#fff;border:1px solid #6a5f8f;font-size:20px}
 @media (pointer:coarse){#touch{display:flex}}
 /* narrow screens: the four controls as a balanced 2 x 2 grid, the map name underneath; messages show above the touch buttons */
-@media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/3;order:9}#toast{top:auto;bottom:76px}}
+@media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr 1fr}#bar select{grid-column:2/4}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/4;order:9}#toast{top:auto;bottom:76px}}
 </style></head>
 <body>
 <div id="view"></div>
 <div id="bar"><button class="btn" id="files" style="padding:4px 10px">Game files</button><select id="mapsel"></select><span id="status"></span>
- <button class="btn" id="lightbtn" style="padding:4px 10px;margin-left:auto" title="Change the lighting (key B)">Light: game</button><button class="btn" id="logbtn" style="padding:4px 10px">Trigger log</button></div>
+ <button class="btn" id="lightbtn" style="padding:4px 10px;margin-left:auto" title="Change the lighting (key B)">Light: game</button><button class="btn" id="logbtn" style="padding:4px 10px">Trigger log</button><button class="btn" id="padbtn" style="padding:4px 10px" title="Controller buttons and keys">Controls</button></div>
 <div id="msg"><div class="t"></div><div class="b"></div></div>
 <div id="toast"></div>
 <div id="log"></div>
@@ -44,6 +44,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="thunder.js"></script>
+<script src="../input/pad.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
 let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
@@ -210,6 +211,15 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domEl
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);}
 $('use').onclick=()=>useHere();
 function cycleLight(){setLight(LIGHTS[(LIGHTS.indexOf(lightMode)+1)%LIGHTS.length]);toast('Light: '+{game:'the game\'s own, shade by shade',smooth:'the game\'s own, smoothed',bright:'bright, no darkness'}[lightMode]);}
+/* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
+RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#msg'],touch:{sel:'#touch',display:'flex'},active:()=>!!M,
+ actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
+ {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
+ {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
+ {id:'run',label:'Run',key:'ShiftLeft',pad:['b10','b4']},{id:'use',label:'Use',key:'KeyE',pad:['b0']},
+ {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']}],
+ look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
+$('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
