@@ -284,7 +284,15 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 72:{const dir=a[0]&7,str=a[2]<32768?a[2]:a[2]-65536,x=varArg(a[3]),y=varArg(a[4]),[dx,dy]=DIRS[dir];   /* 72 dir repeat strength x y: a current or a shove */
     if(a[1]>0)currents.set(x+','+y,{dx,dy,n:str});else if(!busy)tryMove(dx*str/64,dy*str/64);
     log('  '+(a[1]>0?'current':'shove')+' '+['north','north-east','east','south-east','south','south-west','west','north-west'][dir]+' '+str+(a[1]>0?' on '+x+','+y:''));break;}
-   case 67:{wade=a[1]&255;log('  wading depth '+wade);break;}   /* 67 ? depth: the party sinks this deep into water (0 = out); the first number is not known yet */
+   case 67:{wade=Math.max(0,50-(a[1]&255));log('  in water: eye '+(a[1]&255)+' above the surface');break;}   /* 67 ? eye: how high the party's eyes stay (50 is normal, smaller is deeper); the first number is not known yet */
+   case 66:wade=0;log('  out of the water');break;
+   case 70:{const x=a[0]&255,y=a[0]>>8,n=a[1]&255,p=n===1?'u':n===2?'t':null;   /* 70 square layer: remove a slab face (1 underside, 2 top): weak floors and pit traps */
+    if(p&&x<64&&y<64){const i=id(x,y);M.L[p+'Pic'][i]=0;M.L[p+'Z'][i]=0;worldDirty=true;log('  '+(n===1?'slab underside':'slab top')+' at '+x+','+y+' gone');}else log('  (not done yet) layer '+n+' at '+x+','+y);break;}
+   case 11:{const x=varArg(a[0]),y=varArg(a[1]),p=(a[2]&255)===1?'n':'w';   /* 11 x y edge front back bottom: put a wall there (its height is the picture's) */
+    if(x<64&&y<64){const i=id(x,y),t=wallTex(a[3]||a[4]);M.L[p+'A'][i]=a[3];M.L[p+'B'][i]=a[4];M.L[p+'Z'][i]=a[5];M.L[p+'H'][i]=t?t.userData.h:96;M.L[p+'Off'][i]=0;worldDirty=true;
+     log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' becomes picture '+a[3]+(a[4]!==a[3]?'/'+a[4]:''));}break;}
+   case 2:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.s===0&&d.locked){log('  door '+cell(a[0])+' is locked');break;}d.s=d.s?0:3;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}   /* 2 square: work the door */
+   case 3:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=!d.locked;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}   /* 3 square: lock or unlock it */
    case 9:{const d=a[2]<32768?a[2]:a[2]-65536;if(slideWall(a[0],a[1],d,a[3],a[4]))log('  wall '+a[0]+','+a[1]+' '+(a[3]===1?'north':'west')+' slides '+(d>0?'up ':'down ')+Math.abs(d)+(a[4]?'':' at once'));break;}   /* 9 x y distance edge speed */
    case 12:{const x=a[0]&255,y=a[0]>>8,p=(a[1]&255)===1?'n':'w';if(x<64&&y<64){M.L[p+'H'][id(x,y)]=0;worldDirty=true;log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' removed');}break;}   /* 12 square edge */
    case 82:{const n=varArg(a[0]),pic=a[1];let k=0;   /* 82 block picture: the block's sides showing this picture switch to the next one, and back */
@@ -297,7 +305,8 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
    case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+a[0]+' not found');break;}
-   case 50:vars[a[0]]=a[1];log('  set '+a[0]+' = '+a[1]);break;
+   case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
+   case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
     if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
    case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
@@ -350,5 +359,5 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
  {const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);}
  camera.position.set(P.x,Y(P.z+EYE-wade),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.tlab={rebuild:()=>build(),get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
+window.tlab={rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
 </script></body></html>

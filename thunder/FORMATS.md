@@ -59,13 +59,18 @@ What we know so far:
 | 21 / 22 sq | lock / unlock it |
 | 10 x y h | set the floor height of square x,y |
 | 80 n / 81 n | names a shared script / runs it |
-| 50 v x | set flag v to x |
+| 50 v x [1] | set flag v to x; with 1 after it, to the value of flag x |
 | 25 x y z map facing | move the party (map 0 = this map; facing 65535 = keep) |
 | 34 n v s axis | move block n: axis 0 slides along x to v, 1 along y, 2 up or down to height v; s is the speed |
 | 1 n | wait a moment |
 | 28 ... | set a light group (see Light) |
 | 72 dir repeat strength x y | push the party: dir 0 north, 1 north-east, round to 7 north-west; strength in height units (64 a square). With repeat, a current that pushes every tick while the party stays on square x,y (rivers, slides); without, one shove. x or y can be a flag (negative) |
-| 67 ? depth | the party sinks this deep into water (0 = out). The first number is not known yet |
+| 67 ? eye | in water: the party's eyes stay this high above the surface (50 is normal, smaller is deeper). The first number is not known yet |
+| 66 | out of the water: eyes back to normal |
+| 70 square layer | remove a slab face on that square (1 underside, 2 top): weak floors and pit traps give way |
+| 11 x y edge front back bottom | put a wall on that edge (1 north, 0 west) with these pictures and bottom height; its height is the picture's |
+| 2 sq / 3 sq | work the door on square sq (open or shut) / lock or unlock it |
+| 73 v / 74 v | add 1 to flag v / take 1 from it |
 | 9 x y distance edge speed | slide the wall on square x,y (edge 0 west, 1 north) up or down by distance; speed 0 at once, otherwise 4 units a step, a step every speed-1 ticks |
 | 12 square edge | remove that wall (edge 1 north, 0 west): it can be walked through |
 | 82 block picture | the block's sides showing this picture switch to the next one, and back (levers, buttons) |
