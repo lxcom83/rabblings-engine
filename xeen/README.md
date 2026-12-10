@@ -26,7 +26,7 @@ Tests: `node tests/xeen.js` (hand-made files only). File notes: `xeen/FORMATS.md
 
 Fights live in their own file, `combat.js`, so the way they run can be swapped without touching the rest of the player. The page hands it what it needs; it never reaches into the page.
 
-- **Combat style** (Settings): Classic fight menu, turn by turn in the world (monsters move only when you do, and you can walk away), or real time (Enter attacks with whoever is ready, K casts).
+- **Combat style** (Settings): the Classic fight menu, or the Day of the Destroyer style (Might and Magic VI): real time where the monsters stand, archers and casters shooting from afar (the game's own monster data says who shoots and with what), a crosshair and target ring, Enter or a click to attack with whoever is ready (close up, or with a bow from afar), K to cast, heroes recovering between actions, and Q to pause into turns.
 - **Monsters in a fight**: line up in front of the party as Xeen drew them, or fight from where they stand.
 - **When something attacks**: turn to face it, or keep your view; a red marker always shows where an unseen hit came from. T (or the ◎ button) faces the last attacker.
 - **Difficulty**: Story, Adventurer, Classic, Expert. The monsters' own Xeen numbers stay the baseline in every setting; difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round the party (Expert) and how quickly the party recovers. Ranged attacks and retreating are still to come.

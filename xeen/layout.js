@@ -67,15 +67,15 @@ function create(ctx){
   if(P)P.members.slice(0,6).forEach((m,i)=>{const f=pic(faceFile(m),0);if(f){g.drawImage(f,FACE_X[i],FACE_Y);if(m.hp<=0){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(FACE_X[i],FACE_Y,32,32);}}
    const gm=pic('hpbars.icn',gemOf(m));if(gm)g.drawImage(gm,GEM_X[i],GEM_Y);});}
  function drawWide(force){const P=ctx.party(),w=document.getElementById('lay-wide');if(!w)return;
-  const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.sp,m.maxSp]),ctx.facing(),ctx.purse()]);if(!force&&s===sig)return;sig=s;
+  const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.sp,m.maxSp,ctx.ready&&ctx.ready(m)]),ctx.facing(),ctx.purse()]);if(!force&&s===sig)return;sig=s;
   const box=w.querySelector('.party');box.textContent='';
-  if(P)for(const m of P.members){const d=el('div',null,'pc'+(m.hp<=0?' down':''));const f=pic(faceFile(m),0);
+  if(P)for(const m of P.members){const d=el('div',null,'pc'+(m.hp<=0?' down':'')+(ctx.ready&&ctx.ready(m)?' ready':''));const f=pic(faceFile(m),0);
    const face=el('div',null,'face');if(f){const c=el('canvas');c.width=32;c.height=32;c.getContext('2d').drawImage(f,0,0);face.appendChild(c);}
    if(m.hp<=0&&window.RabSkin){const bd=RabSkin.img('conditions','unconscious','down');bd.className='cond';face.appendChild(bd);}
    const pct=(a,b)=>Math.max(0,Math.min(100,b?a/b*100:0));
    d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i><span>HP '+m.hp+'/'+m.maxHp+'</span></div>'+(m.maxSp?'<div class="bar sp"><i></i><span>SP '+m.sp+'/'+m.maxSp+'</span></div>':'');
    info.querySelector('.nm').textContent=m.name;info.querySelector('.hp i').style.width=pct(m.hp,m.maxHp)+'%';if(m.maxSp)info.querySelector('.sp i').style.width=pct(m.sp,m.maxSp)+'%';
-   info.title=m.name+' · HP '+m.hp+'/'+m.maxHp+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:'');d.appendChild(info);d.onclick=()=>ctx.act('party');box.appendChild(d);}
+   info.title=m.name+' · HP '+m.hp+'/'+m.maxHp+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:'');d.appendChild(info);d.onclick=e=>{if(e.shiftKey||!(ctx.ready&&ctx.ready(m)))ctx.act('party');else if(ctx.pick)ctx.pick(m);};box.appendChild(d);}
   w.querySelector('.compass b').textContent='NESW'[ctx.facing()]||'';
   const pu=ctx.purse();w.querySelector('.purse').textContent=pu.gold+' gold · '+pu.gems+' gems · '+pu.food+' food';}
 

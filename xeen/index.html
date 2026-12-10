@@ -51,6 +51,7 @@ body.lay-classic.lay-on #mini{left:var(--mapx);top:var(--mapy);width:var(--mapw)
 #lay-wide .face{position:relative;width:var(--pf);height:var(--pf);border:2px solid #b08a4a;border-radius:4px;box-shadow:inset 0 0 0 1px #2a1d10;background:#111;overflow:hidden;flex:none}
 #lay-wide .face canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 #lay-wide .pc.down canvas{filter:grayscale(1) brightness(.5)}
+#lay-wide .pc.ready .face{border-color:#ffd860;box-shadow:0 0 8px 2px rgba(255,200,80,.75),inset 0 0 0 1px #2a1d10}
 #lay-wide .cond{position:absolute;right:0;bottom:0;width:30%}
 #lay-wide .info{width:calc(var(--pf)*1.7);font-size:clamp(12px,calc(var(--pf)*.2),16px);color:#f0e6cc;text-shadow:0 1px 2px #000}
 #lay-wide .nm{font-weight:600;margin-bottom:2px}
@@ -66,6 +67,7 @@ body.lay-classic.lay-on #mini{left:var(--mapx);top:var(--mapy);width:var(--mapw)
 #lay-wide .dock button{width:52px;height:52px;padding:5px;background:rgba(20,16,12,.7);border:1px solid #6a5434;border-radius:10px;cursor:pointer}
 #lay-wide .dock img{width:100%;height:100%;object-fit:contain}
 body.lay-wide.lay-on #mini{border:3px solid #8a6a3a;border-radius:6px}
+body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:none}   /* the portraits already show who is ready */
 @media (max-width:700px){#lay-wide .party{flex-direction:row;top:52px;left:56px;gap:4px;--pf:40px}#lay-wide .pc{padding:2px;border-width:1px}#lay-wide .info{display:none}#lay-wide .compass{width:56px;height:56px;top:104px;right:8px}#lay-wide .compass b{font-size:16px}#lay-wide .purse{top:164px;right:8px}#lay-wide .dock{right:8px;bottom:auto;top:186px;flex-direction:column}#lay-wide .dock button{width:44px;height:44px}}#touch #run.on{background:#5a46a8}
 .howplay{background:#241f33;border:1px solid #4a4166;border-radius:10px;padding:10px 12px;margin:10px 0}
 .howplay .ends{display:flex;justify-content:space-between;font-size:13px;color:#c8b6ff}.howplay input[type=range]{width:100%;margin:6px 0}
@@ -142,6 +144,7 @@ body.lay-wide.lay-on #mini{border:3px solid #8a6a3a;border-radius:6px}
 <script src="xeen.js"></script>
 <script src="combat.js"></script>
 <script src="layout.js"></script>
+<script src="../fx/fx.js"></script>
 <script src="../ui/skin.js"></script>
 <script src="../input/pad.js"></script>
 <script>
@@ -715,7 +718,7 @@ function moveMonster(sp,nx,ny){const u=sp.userData;const c=world.monSq.get(u.sq)
 /* fights live in combat.js: the Classic menu, turn by turn in the world, or real time (Settings) */
 function startFight(sprites){return combat.classic(sprites);}
 /* screen layouts live in layout.js: simple, Xeen's own frame, or widescreen (Settings) */
-const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,say:t=>toast(t),resized:()=>resize(),
+const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,say:t=>toast(t),ready:m=>combat.style()==='mm6'&&combat.isReady(m),pick:m=>combat.pick(m),resized:()=>resize(),
  shown:()=>$('load').style.display==='none'&&!!side,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
  purse:()=>{const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},
@@ -814,9 +817,10 @@ function tryMove(dx,dz){
    else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat)combat.cast();});
+addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat)combat.cast();if(e.code==='KeyQ'&&!e.repeat)combat.toggleTurns();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
-renderer.domElement.addEventListener('click',()=>{if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
+/* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
+renderer.domElement.addEventListener('click',()=>{if(document.pointerLockElement===renderer.domElement&&combat.style()==='mm6'){combat.attack();return;}if(renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));return;}player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchend',e=>{if(drag&&[...e.changedTouches].some(t=>t.identifier===drag[2]))drag=null;},{passive:true});
@@ -860,7 +864,7 @@ const OPTS=[
  {k:'light',name:'Light in dungeons',c:'Even',r:'Torchlight',why:'Torchlight darkens what is far away and flickers, so dungeons feel lit by the party\'s torch.'},
  {k:'map',name:'Map',c:'Explored squares',r:'Whole map',why:'Classic shows only the squares you have seen, as the game\'s automap did. Whole map shows everything.'},
  {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'},
- {k:'fight',name:'Combat',c:'Fight menu',r:'Turn by turn in the world',x:'Real time',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Turn by turn in the world (like Might and Magic VI): monsters move only when you do, and you can walk away. Real time: monsters keep coming; Enter attacks with whoever is ready, K casts.'},
+ {k:'fight',name:'Combat',c:'Fight menu',r:'Day of the Destroyer style',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Day of the Destroyer style (Might and Magic VI): fights happen in real time where the monsters are; archers and casters shoot from afar. Aim with the crosshair; Enter or a click attacks with whoever is ready (close up, or with a bow from afar), K casts, and each hero then recovers. Q pauses into turns: time stands still while every hero acts once, then the monsters move.'},
  {k:'foes',name:'Monsters in a fight',c:'Line up in front of you',r:'Stay where they are',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
  {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Widescreen',x:'Simple toolbar',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. Widescreen fills the screen, with the party down the left like Might and Magic IX. Simple keeps the toolbar along the top (best on phones). The ☰ button opens the toolbar in the other two.'},
  {k:'face',name:'When something attacks',c:'Turn to face it',r:'Show where it is',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the ◎ button, faces the last attacker any time.'}];
@@ -869,6 +873,7 @@ const SETKEY='xeenlab-settings';
 let artPending=false;
 let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,NEWDEF[o.k]||(o.k==='art'||o.k==='light'?'c':'r')]));   /* until someone chooses, it plays as it always has */
 if(!XeenCombat.DIFF[SET.diff])SET.diff='classic';
+if(SET.fight==='x')SET.fight='r';   /* the old real-time choice is now part of the Day of the Destroyer style */
 for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r'&&!(o.x&&SET[o.k]==='x'))SET[o.k]=NEWDEF[o.k]||'r';
 const level=()=>{let n=0;for(const o of OPTS){if(SET[o.k]==='r')n++;else break;}return OPTS.every((o,i)=>(i<n)===(SET[o.k]==='r'))?n:null;};
 function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
@@ -907,7 +912,7 @@ RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#setp',
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'map',label:'Big map',key:'KeyM',pad:['b3']},{id:'party',label:'Your party',key:'KeyP',pad:['b2']},
  {id:'rest',label:'Rest',key:'KeyR',pad:['b6']},{id:'fly',label:'Fly on or off',key:'KeyF',pad:['b11']},{id:'up',label:'Fly up',key:'Space',pad:['b5']},
- {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast (real-time fights)',key:'KeyK',pad:['b7']},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
+ {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast (in a fight)',key:'KeyK',pad:['b7']},{id:'turns',label:'Pause into turns (Day of the Destroyer style)',key:'KeyQ',pad:['b8']},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
  /* free look only where the settings allow it: in square-by-square moving the look stick turns a quarter at a time */
  look:(dx,dy)=>{if(game.busy)return true;const clamp=v=>Math.max(-1.3,Math.min(1.3,v));
   if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=clamp(player.pitch-dy);return false;}
@@ -949,7 +954,9 @@ function seenEntry(){const k=seenKey();if(!seen.has(k)){const cv=document.create
 function seenSet(){return seenEntry().set;}
 let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),k=seenKey()+':'+gx+','+gy;if(k===lastSeenSq)return;lastSeenSq=k;const e=seenEntry();
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
-const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,armourClass,wallBetween,groundY,chase,
+const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,armourClass,wallBetween,groundY,chase,camera,scene,
+ viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
+ bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},
  get world(){return world;},get area(){return area;},set:k=>SET[k],stepping:()=>SET.move==='c'&&!player.fly,
  halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),
  runFrom:sp=>{const u=sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);

@@ -1,0 +1,75 @@
+/* Rabblings fight effects, shared by every game: things that fly (arrows, bolts, spells), bursts where
+   hits land, damage numbers that float up, a monster sinking away when it dies, the ring and health bar
+   on the monster you're aiming at, the crosshair, and a red flash when the party is hit.
+   The pictures are the shared bronze skin's (ui/skins/bronze/shot, impact, hud); if one can't be loaded, a simple glow
+   drawn here stands in.
+   kinds (Xeen's damage types): 0 physical (arrows), 1 magic, 2 fire, 3 lightning, 4 cold, 5 poison/acid, 6 energy
+   RabFX.create({THREE, scene, camera, viewRect}) -> fx; call fx.update(dt) every frame. */
+(function(){
+'use strict';
+const ME=document.currentScript&&document.currentScript.src,ART=(ME?ME.replace(/fx\/fx\.js(\?.*)?$/,''):'../')+'ui/skins/bronze/';
+const SHOT={0:'arrow',1:'magic',2:'fire',3:'lightning',4:'frost',5:'acid',6:'energy',7:'magic',8:'curse'};
+const HIT={0:'spark',1:'magic',2:'fire',3:'lightning',4:'frost',5:'acid',6:'energy',7:'magic',8:'curse'};
+const COL={0:'#e8dcc0',1:'#b070ff',2:'#ff8a20',3:'#cfe6ff',4:'#9fdcff',5:'#86d040',6:'#ffd860',7:'#b070ff',8:'#c03030'};
+function create(o){
+ const {THREE,scene,camera}=o,live=[],tex={};
+ const layer=document.createElement('div');layer.className='rabfx';
+ Object.assign(layer.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'3',overflow:'hidden'});document.body.appendChild(layer);
+ const cross=document.createElement('div');cross.className='rabfx-cross';
+ cross.innerHTML='<img alt="" src="'+ART+'hud/cross-a.webp">';layer.appendChild(cross);
+ const bar=document.createElement('div');bar.className='rabfx-bar';bar.innerHTML='<b></b><i></i>';layer.appendChild(bar);
+ const flash=document.createElement('div');Object.assign(flash.style,{position:'absolute',inset:'0',background:'radial-gradient(ellipse at center,transparent 40%,rgba(170,0,0,.55))',opacity:'0'});layer.appendChild(flash);
+ const css=document.createElement('style');css.textContent=`
+ .rabfx-cross{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;display:none}
+ .rabfx-cross img{width:100%;height:100%;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000);transition:transform .12s}
+ .rabfx-cross.on img{transform:scale(.8) rotate(45deg);filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 4px #c03020)}
+ .rabfx-bar{position:absolute;width:70px;margin-left:-35px;display:none;text-align:center;font:600 11px system-ui,sans-serif;color:#f4ead0;text-shadow:0 1px 2px #000}
+ .rabfx-bar i{display:block;height:6px;margin-top:2px;border:1px solid #000;background:#3a1010;background-image:linear-gradient(#e0504a,#8a1c18);background-repeat:no-repeat}
+ .rabfx-num{position:absolute;font:bold 20px Georgia,serif;text-shadow:0 2px 2px #000,0 0 3px #000;transform:translate(-50%,-50%);white-space:nowrap}`;
+ document.head.appendChild(css);
+ /* a soft glow, or an arrow, drawn once per colour */
+ function texOf(kind){const k=String(kind);if(tex[k])return tex[k];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+  if(kind===0){g.strokeStyle='#5a3c20';g.lineWidth=4;g.beginPath();g.moveTo(6,32);g.lineTo(50,32);g.stroke();
+   g.fillStyle='#d8d8d8';g.beginPath();g.moveTo(62,32);g.lineTo(48,25);g.lineTo(48,39);g.closePath();g.fill();g.fillStyle='#bbb';g.fillRect(4,26,10,4);g.fillRect(4,34,10,4);}
+  else{const col=COL[kind]||COL[1],gr=g.createRadialGradient(32,32,1,32,32,31);gr.addColorStop(0,'#fff');gr.addColorStop(.25,col);gr.addColorStop(.6,col+'88');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fillRect(0,0,64,64);}
+  const t=new THREE.CanvasTexture(c);tex[k]=t;return t;}
+ const pics={};
+ function pic(name,onload){let p=pics[name];if(!p){p=pics[name]={t:null,w:1,h:1,wait:[]};new THREE.TextureLoader().load(ART+name+'.webp',t=>{t.encoding=THREE.sRGBEncoding;p.t=t;p.w=t.image.width;p.h=t.image.height;for(const f of p.wait)f(p);p.wait=[];},undefined,()=>{p.bad=true;});}
+  if(p.t)onload(p);else if(!p.bad)p.wait.push(onload);return p;}
+ /* a sprite showing a picture from the skin, sized by its longest side; the glow shows until the picture is in */
+ function picSprite(name,kind,size,blend){const s=sprite(kind,size,blend);pic(name,p=>{s.material.map=p.t;s.material.blending=THREE.NormalBlending;s.material.needsUpdate=true;const r=p.h/p.w;s.scale.set(r<1?size:size/r,r<1?size*r:size,1);s.userData.r=r;});return s;}
+ function sprite(kind,size,blend){const m=new THREE.SpriteMaterial({map:texOf(kind),transparent:true,depthWrite:false,blending:blend&&kind!==0?THREE.AdditiveBlending:THREE.NormalBlending});
+  const s=new THREE.Sprite(m);s.scale.set(size,size,1);scene.add(s);return s;}
+ function screen(v){const r=o.viewRect(),p=v.clone().project(camera);return {x:r.x+(p.x+1)/2*r.w,y:r.y+(1-p.y)/2*r.h,behind:p.z>1};}
+ /* something flies from a place to a target (a point, or a function giving the target's place now) */
+ function shot(from,to,kind,speed,onHit){const s=picSprite('shot/'+(SHOT[kind]||'magic'),kind,kind===0?1.3:1.1,true);s.position.copy(from);
+  live.push({type:'shot',s,to:typeof to==='function'?to:()=>to,kind,speed,onHit,age:0});}
+ function burst(at,kind){const s=kind<0?picSprite('impact/dust',1,.6,true):picSprite('impact/'+(HIT[kind]||'spark'),kind,.6,true);s.position.copy(at);live.push({type:'burst',s,age:0,life:kind<0?.3:.42,miss:kind<0});}
+ function float(at,text,color){const e=document.createElement('div');e.className='rabfx-num';e.textContent=text;e.style.color=color||'#ffd860';layer.appendChild(e);
+  live.push({type:'num',e,at:at.clone(),age:0,life:1.0});}
+ /* a dying monster sinks into the ground and fades (a copy, so the monsters that share its picture don't fade too) */
+ function sink(sp){const m=sp.material.clone();m.transparent=true;const s=new THREE.Sprite(m);s.position.copy(sp.position);s.scale.copy(sp.scale);scene.add(s);
+  live.push({type:'sink',s,age:0,life:.8,y0:s.position.y});}
+ function hurt(){if(flash.animate)flash.animate([{opacity:1},{opacity:0}],{duration:450});}
+ /* the monster being aimed at: a ring at its feet and its health above it */
+ let ring=null,aimAt=null,aimHp=0;
+ function aim(sp,frac,name){aimAt=sp;aimHp=frac;bar.querySelector('b').textContent=name||'';
+  if(!ring){ring=picSprite('hud/ring-gold',6,1,false);ring.material.depthTest=false;ring.renderOrder=2;}}
+ function crosshair(on,hot){cross.style.display=on?'block':'none';cross.classList.toggle('on',!!hot);}
+ function update(dt){const r=o.viewRect();cross.style.left=(r.x+r.w/2)+'px';cross.style.top=(r.y+r.h/2)+'px';
+  if(aimAt&&aimAt.visible){const sp=aimAt,base=sp.position.y-sp.scale.y/2;ring.visible=true;ring.position.set(sp.position.x,base+.08,sp.position.z);const k=Math.max(.7,sp.scale.x*1.1),r=ring.userData.r||.45;ring.scale.set(k,k*r,1);
+   const top=screen(sp.position.clone().setY(sp.position.y+sp.scale.y/2));if(top.behind)bar.style.display='none';else{bar.style.display='block';bar.style.left=top.x+'px';bar.style.top=(top.y-26)+'px';bar.querySelector('i').style.backgroundSize=Math.round(aimHp*100)+'% 100%';}}
+  else{if(ring)ring.visible=false;bar.style.display='none';}
+  for(let i=live.length-1;i>=0;i--){const L=live[i];L.age+=dt;let done=false;
+   if(L.type==='shot'){const to=L.to();if(!to){done=true;}else{const d=to.clone().sub(L.s.position),len=d.length(),step=L.speed*dt;
+     if(len<=step+.2){done=true;if(L.onHit)L.onHit();}else{L.s.position.addScaledVector(d,step/len);
+      {const a=screen(L.s.position),b=screen(to);L.s.material.rotation=-Math.atan2(b.y-a.y,b.x-a.x);}}}
+    if(L.age>6)done=true;}
+   else if(L.type==='burst'){const t=L.age/L.life,k=(L.miss?.4:.6)+t*(L.miss?.5:1.3),r=L.s.userData.r||1;L.s.scale.set(r<1?k:k/r,r<1?k*r:k,1);L.s.material.opacity=1-t;done=t>=1;}
+   else if(L.type==='num'){const t=L.age/L.life,p=screen(L.at);L.e.style.left=p.x+'px';L.e.style.top=(p.y-t*40)+'px';L.e.style.opacity=String(1-t*t);L.e.style.display=p.behind?'none':'block';done=t>=1;}
+   else if(L.type==='sink'){const t=L.age/L.life;L.s.position.y=L.y0-t*L.s.scale.y*.8;L.s.material.opacity=1-t;done=t>=1;}
+   if(done){if(L.s){scene.remove(L.s);if(L.type!=='shot'||true)L.s.material.dispose();}if(L.e)L.e.remove();live.splice(i,1);}}}
+ function clear(){for(const L of live){if(L.s){scene.remove(L.s);L.s.material.dispose();}if(L.e)L.e.remove();}live.length=0;aimAt=null;if(ring)ring.visible=false;bar.style.display='none';}
+ return {shot,burst,float,sink,hurt,aim,crosshair,update,clear};}
+window.RabFX={create,COL};
+})();
