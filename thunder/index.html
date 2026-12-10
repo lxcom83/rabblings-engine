@@ -24,7 +24,12 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 #touch div{display:flex;gap:6px;pointer-events:auto}
 #touch button{width:52px;height:52px;border-radius:10px;background:rgba(40,32,60,.75);color:#fff;border:1px solid #6a5f8f;font-size:20px}
 @media (pointer:coarse){#touch{display:flex}}
-#party{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(0,120px));gap:6px;z-index:3;pointer-events:none}
+#party{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:6px;z-index:3}#party .pm{cursor:pointer}
+#party .mp{height:3px;background:#2a1a3a;border-radius:2px;margin:0 0 3px}#party .mp i{display:block;height:100%;background:#a070e0;border-radius:2px}
+#char{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,92vw);box-sizing:border-box;background:rgba(20,16,32,.97);border:2px solid #8a7a3a;border-radius:10px;padding:12px 16px;z-index:6;display:none}
+#char .top{display:flex;align-items:center;gap:8px}#char h3{margin:0;flex:1;color:#f0d890}#char .sub{opacity:.8;text-transform:capitalize;margin:2px 0 8px}
+#char .st{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}#char .st div{display:flex;justify-content:space-between;border-bottom:1px solid #2c2540;padding:2px 0}
+#char .x{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:6px 12px;font:inherit;cursor:pointer}
 #party .pm{background:rgba(20,16,32,.85);border:1px solid #4a4168;border-radius:7px;padding:4px 6px;font-size:12px}#party .pm.on{border-color:#f0d890}#party .pm.down{opacity:.45}
 #party .hp{height:6px;background:#3a1a1a;border-radius:3px;margin:3px 0}#party .hp i{display:block;height:100%;background:#4a8ae0;border-radius:3px}#party span{opacity:.8;font-size:11px}
 #cbt{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);width:min(420px,92vw);box-sizing:border-box;background:rgba(40,16,16,.95);border:2px solid #b0503a;border-radius:10px;padding:10px 14px;z-index:4;display:none}
@@ -46,6 +51,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <div id="party"></div>
 <div id="cbt"><div id="cbtwho"></div><div id="cbtfoe"></div><div class="b"><button data-a="attack">Attack (1)</button><button data-a="defend">Defend (2)</button><button data-a="flee">Flee (3)</button></div></div>
 <div id="cbtlog"></div>
+<div id="char"><div class="top"><h3></h3><button class="x">Close</button></div><div class="sub"></div><div class="st"></div><p class="small">From the game's own party. Skills, spells and items come next.</p></div>
 <div id="log"></div>
 <div id="touch"><div><button data-k="ArrowLeft">◀</button><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowRight">▶</button></div><div><button id="use">Use</button></div></div>
 <div id="load"><div class="box">
@@ -252,11 +258,25 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
    in turn picks an action; then the creatures beside the party strike. Creature health is the game's own. The party's numbers and
    the hit and damage rules are stand-ins until the game's character records are read. */
 const MELEE=1.05;
-const PARTY0=[{name:'Gonchar',cls:'fighter',max:45,dmg:[4,12],hit:.75},{name:'Delias',cls:'healer',max:35,dmg:[3,9],hit:.65},{name:'Fylo',cls:'wizard',max:22,dmg:[1,6],hit:.55},{name:'Turoc Luckrider',cls:'thief',max:30,dmg:[2,8],hit:.7}];
-let party=PARTY0.map(m=>Object.assign({hp:m.max,def:false},m)),fight=null,expTotal=0,fleeUntil=0;
+/* the default party, as the game sets it up (MAIN.EXE): statistics Strength, Dexterity, Intelligence, Willpower, Health; health points
+   start at the Health score and mana at Intelligence (rule book page 22-23). weapon: the character's best weapon skill (raw skill
+   values, which skill is which is still being matched to the rule book). */
+const PARTY0=[
+ {name:'Gonchar',race:'jurak',cls:'fighter',st:[21,15,11,10,17],weapon:50},
+ {name:'Delias',race:'human',cls:'healer',st:[15,14,15,17,13],weapon:20},
+ {name:'Fylo',race:'goreaux',cls:'wizard',st:[10,19,20,13,12],weapon:12},
+ {name:'Turoc Luckrider',race:'faerkin',cls:'thief',st:[10,19,13,15,17],weapon:25}];
+const STATN=['Strength','Dexterity','Intelligence','Willpower','Health'];
+let party=PARTY0.map(m=>Object.assign({hp:m.st[4],max:m.st[4],mp:m.st[2],mmax:m.st[2],def:false},m)),fight=null,expTotal=0,fleeUntil=0;
+/* the rule book's rules: a combat skill works at its points, or at the character's Dexterity if that is higher; another attack for
+   every 150 points; Strength adds damage. How a hit is weighed against the opponent is a stand-in until read from the game. */
+const skillOf=m=>Math.max(m.weapon,m.st[1]),attacksOf=m=>1+Math.floor(m.weapon/150),dmgOf=m=>roll(1,6)+Math.max(0,Math.floor((m.st[0]-12)/3));
 const roll=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function drawParty(){const el=$('party');el.innerHTML='';for(const [i,m] of party.entries()){const d=document.createElement('div');d.className='pm'+(fight&&fight.who===i?' on':'')+(m.hp<=0?' down':'');
-  d.innerHTML='<b></b><div class="hp"><i></i></div><span></span>';d.querySelector('b').textContent=m.name.split(' ')[0];d.querySelector('i').style.width=Math.max(0,100*m.hp/m.max)+'%';d.querySelector('span').textContent=m.hp+' / '+m.max;el.appendChild(d);}}
+  d.innerHTML='<b></b><div class="hp"><i></i></div><div class="mp"><i></i></div><span></span>';d.querySelector('b').textContent=m.name.split(' ')[0];d.querySelector('i').style.width=Math.max(0,100*m.hp/m.max)+'%';d.querySelectorAll('i')[1].style.width=Math.max(0,100*m.mp/m.mmax)+'%';d.querySelector('span').textContent='HP '+m.hp+'/'+m.max+' · MP '+m.mp+'/'+m.mmax;d.onclick=()=>showChar(i);el.appendChild(d);}}
+function showChar(i){const m=party[i],c=$('char');c.querySelector('h3').textContent=m.name;c.querySelector('.sub').textContent=m.race+' '+m.cls;
+ c.querySelector('.st').innerHTML=m.st.map((v,k)=>'<div><span>'+STATN[k]+'</span><b>'+v+'</b></div>').join('')+'<div><span>Health points</span><b>'+m.hp+' / '+m.max+'</b></div><div><span>Mana points</span><b>'+m.mp+' / '+m.mmax+'</b></div><div><span>Weapon skill</span><b>'+skillOf(m)+'%</b></div><div><span>Party experience</span><b>'+expTotal+'</b></div>';
+ c.style.display='block';}
 function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r);}
 function startFight(){if(fight||busy||performance.now()<fleeUntil)return;const near=foesNear(MELEE+.3);if(!near.length)return;
  fight={who:-1,round:1};for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
@@ -266,8 +286,9 @@ function nextTurn(){if(!fight)return;const t=target();if(!t){endFight('The way i
  if(fight.who>=party.length){foesStrike();return;}
  const m=party[fight.who];$('cbt').style.display='block';$('cbtwho').textContent=m.name+"'s turn";$('cbtfoe').textContent=t.name+' · health '+Math.max(0,t.hp)+' / '+t.max;drawParty();}
 function act(what){if(!fight||fight.who<0||fight.who>=party.length)return;const m=party[fight.who],t=target();if(!t){endFight('The way is clear.');return;}m.def=false;
- if(what==='attack'){t.heading=Math.atan2(P.x-t.x,P.y-t.y);if(Math.random()<m.hit){const n=roll(m.dmg[0],m.dmg[1]);t.hp-=n;t.hurt=.25;say2(m.name.split(' ')[0]+' hits the '+t.name+' for '+n+'.');
-   if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;say2('The '+t.name+' dies. +'+t.exp+' experience.');}}else say2(m.name.split(' ')[0]+' misses.');}
+ if(what==='attack'){t.heading=Math.atan2(P.x-t.x,P.y-t.y);const who=m.name.split(' ')[0];let hits=0,total=0;
+  for(let k=0;k<attacksOf(m)&&t.hp>0;k++)if(Math.random()*100<Math.min(95,30+skillOf(m))){const n=dmgOf(m);t.hp-=n;total+=n;hits++;}
+  if(hits){t.hurt=.25;say2(who+' hits the '+t.name+' for '+total+'.');if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;say2('The '+t.name+' dies. +'+t.exp+' experience.');}}else say2(who+' misses.');}
  else if(what==='defend'){m.def=true;say2(m.name.split(' ')[0]+' takes a guard.');}
  else if(what==='flee'){if(Math.random()<.5){const t2=target();if(t2){const d=Math.hypot(P.x-t2.x,P.y-t2.y)||1;for(let i=0;i<6;i++)tryMove((P.x-t2.x)/d*.25,(P.y-t2.y)/d*.25);}fleeUntil=performance.now()+3500;endFight('The party flees!');return;}
   say2('The party fails to get away.');fight.who=party.length;foesStrike();return;}
@@ -276,7 +297,7 @@ function foesStrike(){if(!fight)return;$('cbt').style.display='none';const near=
  const one=()=>{if(!fight)return;if(i>=near.length){fight.who=-1;fight.round++;if(party.every(m=>m.hp<=0)){partyFalls();return;}nextTurn();return;}
   const f=near[i++];if(f.state!=='chase'){one();return;}const live=party.filter(m=>m.hp>0);if(!live.length){partyFalls();return;}const m=live[Math.floor(Math.random()*live.length)];
   f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
-  if(Math.random()<(m.def?.35:.6)){const n=roll(1,Math.max(3,Math.round(2+f.max/12)));m.hp=Math.max(0,m.hp-n);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
+  if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
   else say2('The '+f.name+' misses '+m.name.split(' ')[0]+'.');drawParty();setTimeout(one,650);};
  one();}
 function endFight(msg){fight=null;$('cbt').style.display='none';say2(msg);drawParty();}
@@ -344,11 +365,13 @@ renderer.domElement.addEventListener('click',()=>{if(!busy&&renderer.domElement.
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);}
 $('use').onclick=()=>useHere();
+$('char').querySelector('.x').onclick=()=>{$('char').style.display='none';};
+addEventListener('keydown',e=>{if(e.code==='Escape'&&$('char').style.display==='block'){e.preventDefault();$('char').style.display='none';}});
 for(const b of document.querySelectorAll('#cbt button'))b.onclick=()=>{act(b.dataset.a);b.blur();};
 addEventListener('keydown',e=>{if(!fight||$('cbt').style.display!=='block')return;const a={Digit1:'attack',Digit2:'defend',Digit3:'flee'}[e.code];if(a){e.preventDefault();act(a);}});
 function cycleLight(){setLight(LIGHTS[(LIGHTS.indexOf(lightMode)+1)%LIGHTS.length]);toast('Light: '+{game:'the game\'s own, shade by shade',smooth:'the game\'s own, smoothed',bright:'bright, no darkness'}[lightMode]);}
 /* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
-RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg'],touch:{sel:'#touch',display:'flex'},active:()=>!!M,
+RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#char'],touch:{sel:'#touch',display:'flex'},active:()=>!!M,
  actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},

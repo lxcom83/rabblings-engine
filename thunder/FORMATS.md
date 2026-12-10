@@ -51,7 +51,11 @@ Ticks are counted once per pass of the game's main loop, so their speed followed
 ## Creatures
 - MON records: u16 type, x, y, z (64 a square), the name at +0x19, at +0x2f the creature's entry number in THUNDER.GLB, at +0x48 the experience for beating it, at +0x4a / +0x4c its health now and at most (Giant Bee 20, Shadow Cat 35, Troll 125). Type numbers mean the same creature on every map (15 Mountain Cat, 16 Giant Bee, 9 Troll...).
 - THUNDER.GLB: each creature entry has its number (u16) just before its first frame's name, e.g. `sctwlk00` (the Mountain Cat). 35 picture sets. Walking frames `xxxwlkNN`: 5 views (front, front-quarter, side, back-quarter, back), N/5 steps each, view by view; the other three views are mirrored. `xxxatkNN` (attack) and `xxxdthNN` (death) are seen from the front.
-- Fights (rule book pages 7-10) are turn based: when creatures reach the party the Combat Menu opens and each character picks an action. The default party is Gonchar (fighter), Delias (healer), Fylo (wizard) and Turoc Luckrider (thief); their records are in MAIN.EXE, not read yet.
+- Fights (rule book pages 7-10) are turn based: when creatures reach the party the Combat Menu opens and each character picks an action. The default party is Gonchar (fighter), Delias (healer), Fylo (wizard) and Turoc Luckrider (thief), set up in MAIN.EXE:
+  - statistics (Strength, Dexterity, Intelligence, Willpower, Health): Gonchar 21 15 11 10 17, Delias 15 14 15 17 13, Fylo 10 19 20 13 12, Turoc 10 19 13 15 17 (the rule book confirms Gonchar's 15 Dexterity and Fylo's 20 Intelligence);
+  - health points start at the Health score and mana at Intelligence;
+  - character record: name at +0, statistics at +0x14 and +0x1e, health at +0x28/+0x2c/+0x78, mana at +0x154/+0x158/+0x80, 18 skills as words at +0xc0..+0xe2 (the rule book's 12 combat and 6 non-combat skills; the order is being matched), race at +0xee, gender at +0xef (1 male, 2 female), and starting items from a table of item numbers.
+  - Skill rules from the rule book: a combat skill works at its points or at Dexterity if that is higher (Intelligence for non-combat skills); another attack per 150 points (100 for martial arts).
 
 ## Scripts (TRIG and TTXT)
 TRIG starts with a 64x64 grid of `u32` (non-zero = scripts here), then the scripts in square order (x outer, y inner). Square 63,63 holds shared scripts. Each script: id, name, conditions (`u16 type` + 20 bytes) and events (`u16 type` + 20 bytes plus a link).
