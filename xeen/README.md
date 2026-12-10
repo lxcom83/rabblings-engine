@@ -31,3 +31,11 @@ Fights live in their own file, `combat.js`, so the way they run can be swapped w
 - **When something attacks**: turn to face it, or keep your view; a red marker always shows where an unseen hit came from. T (or the ◎ button) faces the last attacker.
 - **Difficulty**: Story, Adventurer, Classic, Expert. The monsters' own Xeen numbers stay the baseline in every setting; difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round the party (Expert) and how quickly the party recovers. Ranged attacks and retreating are still to come.
 - The hit and damage numbers are still our own stand-ins until the game's are read.
+
+## Screen layouts (layout.js)
+
+Settings, Screen layout:
+- **Xeen frame (Classic):** the view sits inside Xeen's own stone frame, read from your game files (`back.raw`), with its buttons (`main.icn`), the party's faces (`charNN.fac`) and health gems (`hpbars.icn`), at the 4:3 shape the game was drawn for. The minimap sits in the frame's top-right panel. The buttons work: attack, cast, rest, big map, purse, party, the movement arrows, and the purple gem opens Settings. Bash, dismiss and quests are not in yet.
+- **Widescreen:** the view fills the screen, the party down the left with health and spell bars (in a row on phones), a compass and the purse top right, and buttons bottom right, in the shared bronze art (`ui/`).
+- **Simple toolbar:** the toolbar along the top, as before. The default, and best on phones.
+The ☰ button opens the toolbar in the other two.

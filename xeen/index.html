@@ -31,7 +31,39 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #cbt{position:absolute;left:50%;transform:translateX(-50%);bottom:40px;z-index:2;display:none;background:rgba(13,11,20,.85);border:1px solid #4a4166;border-radius:10px;padding:6px 10px;font-size:13px;max-width:92vw;text-align:center}
 #cbt .h{color:#f0d890;margin-bottom:4px}#cbt span{display:inline-block;margin:0 6px}#cbt .wait{opacity:.55}#cbt .down{color:#d66}
 #cbt .tc{display:none}@media (pointer:coarse){#cbt{bottom:236px;font-size:12px;padding:4px 8px}#cbt .k{display:none}#cbt .tc{display:inline}#cbt span{margin:0 4px}}
-#touch #run{font-size:14px}#touch #run.on{background:#5a46a8}
+#touch #run{font-size:14px}
+/* screen layouts (layout.js) */
+#lay-classic{position:absolute;z-index:1;display:none}
+#lay-classic canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.lay-hot{position:absolute;background:transparent;border:0;padding:0;cursor:pointer}
+#lay-menu{display:none;position:absolute;left:6px;top:6px;z-index:4;width:40px;height:40px;background:rgba(13,11,20,.6);border:1px solid #4a4166;border-radius:8px;padding:4px;cursor:pointer}
+#lay-menu img{width:100%;height:100%;object-fit:contain}
+body.lay-on #lay-menu{display:block}
+body.lay-on #bar{display:none}body.lay-on.bar-open #bar{display:flex;left:52px}
+body.lay-on #info{display:none}
+body.lay-classic.lay-on #touch{display:none!important}
+body.lay-classic.lay-on #mini{left:var(--mapx);top:var(--mapy);width:var(--mapw)!important;height:var(--maph)!important;right:auto;bottom:auto;border:0;z-index:2}
+#lay-wide{position:absolute;inset:0;pointer-events:none;z-index:2;display:none}
+#lay-wide>*{pointer-events:auto}
+#lay-wide .party{position:absolute;left:10px;top:56px;display:flex;flex-direction:column;gap:8px}
+#lay-wide .pc{display:flex;gap:7px;align-items:center;cursor:pointer}
+#lay-wide .face{position:relative;width:64px;height:64px;border:3px solid #8a6a3a;border-radius:6px;box-shadow:inset 0 0 0 1px #2a1d10,0 2px 6px #000;background:#111;overflow:hidden}
+#lay-wide .face canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+#lay-wide .pc.down canvas{filter:grayscale(1) brightness(.5)}
+#lay-wide .cond{position:absolute;right:0;bottom:0;width:26px}
+#lay-wide .info{width:92px;font-size:12px;text-shadow:0 1px 2px #000,0 0 4px #000}
+#lay-wide .bar{height:6px;background:#1b1714;border:1px solid #5a4a30;border-radius:3px;margin-top:3px;overflow:hidden}
+#lay-wide .bar i{display:block;height:100%;background:linear-gradient(#6d4,#2a7a18)}
+#lay-wide .bar.sp i{background:linear-gradient(#5af,#1a4f9a)}
+#lay-wide .compass{position:absolute;right:14px;top:10px;width:84px;height:84px}
+#lay-wide .ring img{width:100%;height:100%}
+#lay-wide .compass b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 22px Georgia,serif;color:#f0d890;text-shadow:0 0 4px #000}
+#lay-wide .purse{position:absolute;right:12px;top:98px;font-size:12px;color:#f0d890;text-shadow:0 1px 2px #000,0 0 4px #000}
+#lay-wide .dock{position:absolute;right:242px;bottom:10px;display:flex;gap:6px}
+#lay-wide .dock button{width:52px;height:52px;padding:5px;background:rgba(20,16,12,.7);border:1px solid #6a5434;border-radius:10px;cursor:pointer}
+#lay-wide .dock img{width:100%;height:100%;object-fit:contain}
+body.lay-wide.lay-on #mini{border:3px solid #8a6a3a;border-radius:6px}
+@media (max-width:700px){#lay-wide .party{flex-direction:row;top:52px;left:56px;gap:4px}#lay-wide .info{display:none}#lay-wide .face{width:44px;height:44px}#lay-wide .compass{width:56px;height:56px;top:104px;right:8px}#lay-wide .compass b{font-size:16px}#lay-wide .purse{top:164px;right:8px}#lay-wide .dock{right:8px;bottom:auto;top:186px;flex-direction:column}#lay-wide .dock button{width:44px;height:44px}}#touch #run.on{background:#5a46a8}
 .howplay{background:#241f33;border:1px solid #4a4166;border-radius:10px;padding:10px 12px;margin:10px 0}
 .howplay .ends{display:flex;justify-content:space-between;font-size:13px;color:#c8b6ff}.howplay input[type=range]{width:100%;margin:6px 0}
 .howplay .now{font-size:13px;color:#b8aed8;min-height:2.6em}
@@ -106,6 +138,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="xeen.js"></script>
 <script src="combat.js"></script>
+<script src="layout.js"></script>
 <script src="../ui/skin.js"></script>
 <script src="../input/pad.js"></script>
 <script>
@@ -120,7 +153,9 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;$('view').appendChild(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(74,1,0.05,600);
 scene.add(camera);
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+/* the view fills the window, or the frame's window in the Classic layout (layout.js) */
+function resize(){const r=(window.xeenLayout&&xeenLayout.viewRect())||{x:0,y:0,w:innerWidth,h:innerHeight};renderer.setSize(r.w,r.h);
+ Object.assign(renderer.domElement.style,{position:'absolute',left:r.x+'px',top:r.y+'px'});camera.aspect=r.w/r.h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
 // ---------- the player's files ----------
@@ -186,7 +221,7 @@ async function walkEntry(e,out){if(e.isFile){await new Promise(r=>e.file(f=>{try
  else if(e.isDirectory){const rd=e.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of batch)await walkEntry(c,out);}while(batch.length);}}
 const missingArt=new Set();   // picture files a map asks for that the player's files do not have (shown in tests)
 function getArt(name){for(const a of side.art){const b=a.get(name);if(b)return b;}missingArt.add(side.key+':'+name);return null;}
-function pickSide(k,i=0){stopEvents();side=sides[k];
+function pickSide(k,i=0){stopEvents();side=sides[k];if(window.xeenLayout)xeenLayout.reset();
  let pb=getArt('mm4.pal');pal=XEEN.readPalette(pb||new Uint8Array(768));
  pickArea(i);}
 function styleName(s){return {town:'town',cave:'cave',towr:'tower',cstl:'castle',dung:'dungeon',scfi:'sci-fi'}[s]||s;}
@@ -676,6 +711,16 @@ function moveMonster(sp,nx,ny){const u=sp.userData;const c=world.monSq.get(u.sq)
  const wx=(nx+0.5)*S,wz=-(ny+0.5)*S;sp.position.x=wx;sp.position.z=wz;u.anim.base=groundY(wx,wz);sp.position.y=u.anim.base+sp.scale.y/2;}
 /* fights live in combat.js: the Classic menu, turn by turn in the world, or real time (Settings) */
 function startFight(sprites){return combat.classic(sprites);}
+/* screen layouts live in layout.js: simple, Xeen's own frame, or widescreen (Settings) */
+const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,resized:()=>resize(),
+ shown:()=>$('load').style.display==='none'&&!!side,
+ party:()=>{try{return side?play().party:null;}catch(e){return null;}},
+ purse:()=>{const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},
+ press:(k,on)=>{keys['T'+k]=on;},
+ act:a=>{if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='real')combat.cast();else if(combat.turnOn||game.busy)combat.attack();else toast('Spells are cast in a fight for now.');}
+  else if(a==='rest')rest();else if(a==='map')bigMap=!bigMap;else if(a==='party')showParty();else if(a==='settings')showSettings();
+  else if(a==='info'){const P=play();toast(P.gold+' gold · '+P.gems+' gems · '+(P.food||0)+' food');}
+  else toast({bash:'Bashing doors',dismiss:'Dismissing party members',quests:'The quest list'}[a]+' is not in yet.');}});
 /* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
 const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
 function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(e.maze);if(!m)return;
@@ -814,8 +859,9 @@ const OPTS=[
  {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'},
  {k:'fight',name:'Combat',c:'Fight menu',r:'Turn by turn in the world',x:'Real time',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Turn by turn in the world (like Might and Magic VI): monsters move only when you do, and you can walk away. Real time: monsters keep coming; Enter attacks with whoever is ready, K casts.'},
  {k:'foes',name:'Monsters in a fight',c:'Line up in front of you',r:'Stay where they are',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
+ {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Widescreen',x:'Simple toolbar',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. Widescreen fills the screen, with the party down the left like Might and Magic IX. Simple keeps the toolbar along the top (best on phones). The ☰ button opens the toolbar in the other two.'},
  {k:'face',name:'When something attacks',c:'Turn to face it',r:'Show where it is',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the ◎ button, faces the last attacker any time.'}];
-const NEWDEF={fight:'c',foes:'r',face:'c'};   /* options added later start as the game played before they existed */
+const NEWDEF={fight:'c',foes:'r',face:'c',screen:'x'};   /* options added later start as the game played before they existed */
 const SETKEY='xeenlab-settings';
 let artPending=false;
 let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,NEWDEF[o.k]||(o.k==='art'||o.k==='light'?'c':'r')]));   /* until someone chooses, it plays as it always has */
@@ -829,7 +875,8 @@ function applySet(o){/* put one option into effect now */
  if(!o||o==='move'){if(SET.move==='c'&&world&&!player.fly)snapToSquare();}
  if(!o||o==='map'){}
  if(!o||o==='light'){applyLight(0);}
- if(!o||o==='fight'){combat.reset();}}
+ if(!o||o==='fight'){combat.reset();}
+ if(!o||o==='screen'){xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}}
 function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
 function setLevel(n,from){OPTS.forEach((o,i)=>SET[o.k]=i<n?'r':'c');saveSet();applySet();drawSetUI(from);}
 const sliders=[];
@@ -927,6 +974,7 @@ requestAnimationFrame(frame);
 $('files').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};
 $('area').onchange=e=>{const [k,i]=e.target.value.split(':');const from=side&&advOf(side.key);if(from&&from!==advOf(k))saveGame();stopEvents();if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);
  if(from&&from!==advOf(k)){startParty();if(!offered.has(advOf(k)))offerContinue();}};
+xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');
 drawSetUI();artMode=SET.art==='c'?'orig':(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2');$('art').value=artMode;
 $('enter').onclick=enter;$('openload').onclick=()=>{showChecklist();$('load').style.display='flex';$('enter').textContent='Back to the world';};
 {const d=$('drop');d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));

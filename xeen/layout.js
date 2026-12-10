@@ -1,0 +1,101 @@
+/* Xeen screen layouts, kept apart from the player so they can be swapped (Settings: Screen layout).
+   simple   the toolbar along the top, the view filling the screen (phones, and the default)
+   classic  Xeen's own frame, read from the player's game files (back.raw), with its buttons (main.icn),
+            the party's faces (charNN.fac) and health gems (hpbars.icn); the view sits in the frame's window, 4:3
+   wide     a widescreen layout in the spirit of Might and Magic IX: the view fills the screen, the party
+            down the left, a compass top right, buttons bottom right, using the shared bronze interface art
+   The page hands in what it needs (ctx); nothing here reaches into the page. */
+(function(){
+'use strict';
+const FACE_X=[10,45,81,117,153,189],FACE_Y=150,GEM_X=[13,50,86,122,158,194],GEM_Y=182;
+/* the buttons on Xeen's frame: [x,y,first picture in main.icn,what it does] (two pictures each: up, pressed) */
+const BUTTONS=[[235,75,0,'attack'],[260,75,2,'cast'],[286,75,4,'rest'],[235,96,6,'bash'],[260,96,8,'dismiss'],[286,96,10,'quests'],
+ [235,117,12,'map'],[260,117,14,'info'],[286,117,16,'party'],
+ [235,148,20,'key:tl'],[260,148,22,'key:fwd'],[286,148,24,'key:tr'],[235,169,26,'key:left'],[260,169,28,'key:back'],[286,169,30,'key:right']];
+const GEM_BTN=[106,135,18,'settings'];   /* the purple gem on the sword under the view */
+const TIPS={attack:'Attack (Enter)',cast:'Cast (K in real-time fights)',rest:'Rest (R)',bash:'Bash',dismiss:'Dismiss',quests:'Quests',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Settings (O)',
+ 'key:tl':'Turn left','key:fwd':'Forward','key:tr':'Turn right','key:left':'Step left','key:back':'Back','key:right':'Step right'};
+const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63};
+
+function create(ctx){
+ let mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
+ const pics=new Map();
+ const el=(tag,id,cls)=>{const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e;};
+ /* one picture from the player's files, as a canvas (null if it isn't there) */
+ function pic(file,i){const k=file+'|'+i;if(pics.has(k))return pics.get(k);let c=null;
+  try{const b=ctx.getArt(file);if(b){const f=XEEN.readSprite(b).frame(i);if(f){c=document.createElement('canvas');c.width=f.w;c.height=f.h;
+   c.getContext('2d').putImageData(new ImageData(XEEN.frameRGBA(f,ctx.pal()),f.w,f.h),0,0);}}}catch(e){c=null;}
+  pics.set(k,c);return c;}
+ function backPic(){if(back)return back;const b=ctx.getArt('back.raw');if(!b||b.length<64000)return null;const p=ctx.pal(),d=new Uint8ClampedArray(64000*4);
+  for(let i=0;i<64000;i++){const c=b[i]*3;d[i*4]=p[c];d[i*4+1]=p[c+1];d[i*4+2]=p[c+2];d[i*4+3]=255;}
+  /* the frame's left edge has gaps the game fills with moving ornaments; patch them with the stone just above */
+  for(let x=0;x<8;x++)for(let y=8;y<200;y++){const i=y*320+x;if(b[i]!==0)continue;let k=y;while(k>8&&b[(k)*320+x]===0)k--;const j=(k-((y-k)%24))*320+x;d.set(d.subarray(j*4,j*4+4),i*4);}
+  for(let y=VIEW.y;y<VIEW.y+VIEW.h;y++)for(let x=VIEW.x;x<VIEW.x+VIEW.w;x++){const i=y*320+x;if(b[i]===0)d[i*4+3]=0;}
+  back=document.createElement('canvas');back.width=320;back.height=200;back.getContext('2d').putImageData(new ImageData(d,320,200),0,0);return back;}
+ const faceFile=m=>'char'+String(m.slot+1).padStart(2,'0')+'.fac';
+ const gemOf=m=>{if(m.hp<=0)return 3;const r=m.hp/Math.max(1,m.maxHp);return r>1?4:r>=.5?0:r>=.25?1:2;};
+
+ function build(){if(built)return;built=true;
+  // classic: the frame is one canvas; clickable spots sit over its buttons
+  frame=el('div','lay-classic');const cv=el('canvas');cv.width=320;cv.height=200;frame.appendChild(cv);g=cv.getContext('2d');
+  for(const b of [...BUTTONS,GEM_BTN]){const s=el('button',null,'lay-hot');s.title=TIPS[b[3]]||'';s.dataset.act=b[3];
+   const w=b===GEM_BTN?18:24,h=b===GEM_BTN?13:20;Object.assign(s.style,{left:b[0]/3.2+'%',top:b[1]/2+'%',width:w/3.2+'%',height:h/2+'%'});
+   hold(s,b);frame.appendChild(s);}
+  FACE_X.forEach((x,i)=>{const s=el('button',null,'lay-hot');s.dataset.face=i;Object.assign(s.style,{left:x/3.2+'%',top:FACE_Y/2+'%',width:32/3.2+'%',height:40/2+'%'});
+   s.onclick=()=>ctx.act('party');frame.appendChild(s);});
+  document.body.appendChild(frame);
+  // wide: party down the left, compass and purse top right, buttons bottom right
+  const w=el('div','lay-wide');w.innerHTML='<div class="party"></div><div class="compass"><div class="ring"></div><b></b></div><div class="purse"></div><div class="dock"></div>';
+  for(const [act,icon] of [['attack','touch/attack'],['cast','touch/cast'],['rest','icons/rest'],['map','icons/map'],['party','icons/party'],['settings','icons/settings']]){
+   const b=el('button');b.dataset.icon=icon;b.textContent=TIPS[act]||act;b.onclick=()=>ctx.act(act);w.querySelector('.dock').appendChild(b);}
+  const ring=window.RabSkin?RabSkin.img('touch','face',''):null;if(ring)w.querySelector('.ring').appendChild(ring);
+  document.body.appendChild(w);if(window.RabSkin)RabSkin.apply(w);
+  // the menu button that opens the toolbar in the classic and wide layouts
+  const mb=el('button','lay-menu');mb.title='Menu';mb.dataset.icon='icons/menu';mb.textContent='☰';mb.onclick=()=>document.body.classList.toggle('bar-open');
+  document.body.appendChild(mb);if(window.RabSkin)RabSkin.apply(mb);}
+ /* frame buttons: movement ones are held, the rest act on release; the pressed picture shows while held */
+ function hold(s,b){const act=b[3];
+  const down=e=>{e.preventDefault();pressed=b;if(act.startsWith('key:'))ctx.press(act.slice(4),true);draw(true);};
+  const up=()=>{if(pressed!==b)return;pressed=null;if(act.startsWith('key:'))ctx.press(act.slice(4),false);else ctx.act(act);draw(true);};
+  s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))ctx.press(act.slice(4),false);draw(true);}});}
+
+ function draw(force){if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
+ function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp]),pressed&&pressed[2]]);
+  if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);return;}
+  g.drawImage(bk,0,0);
+  for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}
+  if(P)P.members.slice(0,6).forEach((m,i)=>{const f=pic(faceFile(m),0);if(f){g.drawImage(f,FACE_X[i],FACE_Y);if(m.hp<=0){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(FACE_X[i],FACE_Y,32,32);}}
+   const gm=pic('hpbars.icn',gemOf(m));if(gm)g.drawImage(gm,GEM_X[i],GEM_Y);});}
+ function drawWide(force){const P=ctx.party(),w=document.getElementById('lay-wide');if(!w)return;
+  const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.sp,m.maxSp]),ctx.facing(),ctx.purse()]);if(!force&&s===sig)return;sig=s;
+  const box=w.querySelector('.party');box.textContent='';
+  if(P)for(const m of P.members){const d=el('div',null,'pc'+(m.hp<=0?' down':''));const f=pic(faceFile(m),0);
+   const face=el('div',null,'face');if(f){const c=el('canvas');c.width=32;c.height=32;c.getContext('2d').drawImage(f,0,0);face.appendChild(c);}
+   if(m.hp<=0&&window.RabSkin){const bd=RabSkin.img('conditions','unconscious','down');bd.className='cond';face.appendChild(bd);}
+   const pct=(a,b)=>Math.max(0,Math.min(100,b?a/b*100:0));
+   d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i></div>'+(m.maxSp?'<div class="bar sp"><i></i></div>':'');
+   info.querySelector('.nm').textContent=m.name;info.querySelector('.hp i').style.width=pct(m.hp,m.maxHp)+'%';if(m.maxSp)info.querySelector('.sp i').style.width=pct(m.sp,m.maxSp)+'%';
+   info.title=m.name+' · HP '+m.hp+'/'+m.maxHp+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:'');d.appendChild(info);d.onclick=()=>ctx.act('party');box.appendChild(d);}
+  w.querySelector('.compass b').textContent='NESW'[ctx.facing()]||'';
+  const pu=ctx.purse();w.querySelector('.purse').textContent=pu.gold+' gold · '+pu.gems+' gems · '+pu.food+' food';}
+
+ /* where the 3D view goes, in CSS pixels */
+ function viewRect(){if(mode!=='classic')return {x:0,y:0,w:innerWidth,h:innerHeight};const r=frameRect();
+  return {x:Math.round(r.x+VIEW.x*r.sx),y:Math.round(r.y+VIEW.y*r.sy),w:Math.round(VIEW.w*r.sx),h:Math.round(VIEW.h*r.sy)};}
+ /* the frame keeps the 4:3 shape the game was drawn for */
+ function frameRect(){const W=Math.min(innerWidth,innerHeight*4/3),H=W*3/4;return {x:(innerWidth-W)/2,y:(innerHeight-H)/2,w:W,h:H,sx:W/320,sy:H/200};}
+ let lastShow=null;
+ function place(){if(!built)return;const show=ctx.shown();if(show!==lastShow){lastShow=show;sig='';setTimeout(()=>{ctx.resized();draw(true);},0);}document.body.classList.toggle('lay-on',show&&mode!=='simple');
+  frame.style.display=show&&mode==='classic'?'block':'none';document.getElementById('lay-wide').style.display=show&&mode==='wide'?'block':'none';
+  if(mode==='classic'){const r=frameRect();Object.assign(frame.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
+   const s=document.body.style;s.setProperty('--mapx',Math.round(r.x+MAP.x*r.sx)+'px');s.setProperty('--mapy',Math.round(r.y+MAP.y*r.sy)+'px');
+   s.setProperty('--mapw',Math.round(MAP.w*r.sx)+'px');s.setProperty('--maph',Math.round(MAP.h*r.sy)+'px');}}
+ function set(m){mode=m;build();document.body.classList.remove('lay-classic','lay-wide','lay-simple','bar-open');document.body.classList.add('lay-'+mode);
+  sig='';place();ctx.resized();draw(true);}
+ /* new game files: forget pictures read from the old ones */
+ function reset(){pics.clear();back=null;sig='';draw(true);}
+ setInterval(()=>{place();draw(false);},250);
+ addEventListener('resize',()=>{place();draw(true);});
+ return {set,reset,viewRect,get mode(){return mode;},draw};}
+window.XeenLayout={create};
+})();
