@@ -25,12 +25,12 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 #touch button{width:52px;height:52px;border-radius:10px;background:rgba(40,32,60,.75);color:#fff;border:1px solid #6a5f8f;font-size:20px}
 @media (pointer:coarse){#touch{display:flex}}
 /* narrow screens: the four controls as a balanced 2 x 2 grid, the map name underneath; messages show above the touch buttons */
-@media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr 1fr}#bar select{grid-column:2/4}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/4;order:9}#toast{top:auto;bottom:76px}}
+@media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr 1fr}#bar select{grid-column:2/4}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/4;order:9}#logbtn{grid-column:1/4;order:8}#toast{top:auto;bottom:76px}}
 </style></head>
 <body>
 <div id="view"></div>
 <div id="bar"><button class="btn" id="files" style="padding:4px 10px">Game files</button><select id="mapsel"></select><span id="status"></span>
- <button class="btn" id="lightbtn" style="padding:4px 10px;margin-left:auto" title="Change the lighting (key B)">Light: game</button><button class="btn" id="logbtn" style="padding:4px 10px">Trigger log</button><button class="btn" id="padbtn" style="padding:4px 10px" title="Controller buttons and keys">Controls</button></div>
+ <button class="btn" id="lightbtn" style="padding:4px 10px;margin-left:auto" title="Change the lighting (key B)">Light: game</button><button class="btn" id="sndbtn" style="padding:4px 10px" title="Sound on or off (key M)">Sound: on</button><button class="btn" id="logbtn" style="padding:4px 10px">Trigger log</button><button class="btn" id="padbtn" style="padding:4px 10px" title="Controller buttons and keys">Controls</button></div>
 <div id="msg"><div class="t"></div><div class="b"></div></div>
 <div id="toast"></div>
 <div id="log"></div>
@@ -39,6 +39,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
  <h1>Thunderscape (test player)</h1>
  <p>Walk the maps of SSI's <i>World of Aden: Thunderscape</i> (1995) from your own copy. Your files stay on this device: nothing is uploaded or saved.</p>
  <div id="drop">Drop your Thunderscape folder here (the GOG copy's <b>game.gog</b> is enough),<br>or <label class="btn" style="display:inline-block;margin-top:8px">choose game.gog (or the loose files)<input type="file" id="pick" multiple style="display:none"></label></div>
+ <p class="small">For sound effects, add the game's <b>SOUND</b> folder too (from the installed game folder; it is not on the CD). Spoken lines come from the CD.</p>
  <p class="small">This is an early test: maps, walls, floors, objects and the map scripts' messages and questions work. Fights, the party and most scripted effects are not in yet; the Trigger log shows what each script does.</p>
  <p class="small" id="loadmsg"></p>
 </div></div>
@@ -47,10 +48,12 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <script src="../input/pad.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
-let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
+let src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
 async function take(list){$('loadmsg').textContent='Reading your files...';
+ const mels=new Map(list.filter(f=>/^\d+\.MEL$/i.test(f.name)).map(f=>[f.name.toUpperCase(),f]));
+ sndSrc=async id=>{const f=mels.get(id+'.MEL');return f?new Uint8Array(await f.arrayBuffer()):null;};
  try{const img=list.find(f=>/\.(gog|iso|bin|img)$/i.test(f.name)&&f.size>50e6);
   if(img){const im=await T.openImage(img);src=n=>im.get('THUNDER/'+n);}
   else{const by=new Map(list.map(f=>[f.name.toUpperCase(),f]));if(!by.has('THUNDER.DAT'))throw new Error('Could not find game.gog or THUNDER.DAT.');
@@ -213,8 +216,8 @@ const doorOn=(p,x,y)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y);
 function partyInDoorway(d){const R=RAD+.05;return d.edge==='n'?Math.abs(P.y-d.y)<R&&P.x>d.x-R&&P.x<d.x+1+R:Math.abs(P.x-d.x)<R&&P.y>d.y-R&&P.y<d.y+1+R;}
 function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
  if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);d.mesh.position.y=Y(d.h*d.p);}}}
-function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
- if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
+function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117);st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
+ if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}playSound(1117);st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
 const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
@@ -240,7 +243,7 @@ function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!m
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
    return true;})&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
-const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();});
+const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();if(e.code==='KeyM')setSound(!sndOn);});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
@@ -253,7 +256,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#msg'],touch:{sel
  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10','b4']},{id:'use',label:'Use',key:'KeyE',pad:['b0']},
- {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']}],
+ {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyM'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
@@ -262,7 +265,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 /* ---------- maps ---------- */
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
- M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();$('mapsel').value=no;
+ M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -330,7 +333,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
    case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
-   case 78:{const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
+   case 78:{sayVoice(a[0]);const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
@@ -344,7 +347,9 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 62:log('  experience +'+a[0]);break;
    case 83:toast('A companion joins the party.');log('  joins the party: '+a[0]);break;
    case 84:toast('A companion leaves the party.');log('  leaves the party: '+a[0]);break;
-   case 29:case 86:case 68:break;   /* sounds and screen refreshes: not needed yet */
+   case 29:playSound(a[0]);log('  sound '+a[0]);break;   /* 29 n: play SOUND/n.MEL */
+   case 86:stopSound(a[0]);log('  sound '+a[0]+' stops');break;   /* 86 n: stop a looping sound */
+   case 68:break;   /* screen refresh: not needed */
    default:log('  (not done yet) event '+e.type+' ['+a.filter((v,i)=>v||i<2).slice(0,6).join(',')+']');}}
  if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1,bud);}}
 async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
@@ -363,12 +368,36 @@ function useHere(){/* use the block you face, the square you stand on, then the 
   if(dr&&usedCube===null)useDoor(dr);}
  const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen,sqs=[[sx,sy]];if(fx!==sx||fy!==sy)sqs.push([fx,fy]);if(hit&&!sqs.some(q=>q[0]===hit[0]&&q[1]===hit[1]))sqs.push(hit);
  (async()=>{for(let i=0;i<sqs.length;i++){if(gen!==g)return;await runAt(sqs[i][0],sqs[i][1],'use',i===2);}})();}
+/* ---------- sound: SOUND/<n>.MEL effects (script event 29 plays, 86 stops) and VOICE/<n>.RAW spoken lines (event 78) ----------
+   .MEL: 24-byte header, then 8-bit unsigned sound. Header words: 0, rate (or -1: a random rate between the 3rd and 2nd words, so a
+   repeated sound varies), the two rates, 1 (play once) or -1 (loop until stopped), a volume change. .RAW: 8-bit unsigned at 22050 a second (line lengths fit natural speech at that rate).
+   Spoken lines queue up and play one after another, as in the game. */
+let actx=null,sndOn=(()=>{try{return localStorage.getItem('thunder-sound')!=='off';}catch(e){return true;}})();
+const sndCache=new Map(),loops=new Map(),voiceQ=[];let voicePlaying=null,master=null;
+function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=sndOn?.8:0;master.connect(actx.destination);}catch(e){return null;}}
+ if(actx.state==='suspended')actx.resume();return actx;}
+addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydown',()=>audio(),{once:true});
+function pcm(b,off,rate){const ac=audio();if(!ac||b.length<=off)return null;const n=b.length-off,buf=ac.createBuffer(1,n,Math.max(3000,Math.min(48000,rate))),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(b[off+i]-128)/128;return buf;}
+async function melOf(id){if(!sndCache.has(id))sndCache.set(id,(async()=>{const b=sndSrc&&await sndSrc(id);if(!b||b.length<25)return null;
+  const h=k=>(b[k]|b[k+1]<<8|b[k+2]<<16|b[k+3]<<24);return {b,rate:h(4),hi:h(8),lo:h(12),loop:h(16)===-1,vol:h(20)};})());return sndCache.get(id);}
+async function playSound(id){if(!sndOn&&!loops.has(id))return;const m=await melOf(id);const ac=audio();if(!m||!ac)return;
+ const rate=m.rate>0?m.rate:m.lo+Math.random()*Math.max(0,m.hi-m.lo),buf=pcm(m.b,24,rate);if(!buf)return;
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;s.loop=m.loop;g.gain.value=Math.max(.1,Math.min(1.2,1+m.vol/64));s.connect(g);g.connect(master);s.start();
+ if(m.loop){stopSound(id);loops.set(id,s);}}
+function stopSound(id){const s=loops.get(id);if(s){try{s.stop();}catch(e){}loops.delete(id);}}
+function stopAllSound(){for(const id of [...loops.keys()])stopSound(id);voiceQ.length=0;if(voicePlaying){try{voicePlaying.stop();}catch(e){}voicePlaying=null;}}
+async function sayVoice(n){voiceQ.push(n);if(!voicePlaying)nextVoice();}
+async function nextVoice(){const n=voiceQ.shift();if(n===undefined){voicePlaying=null;return;}const ac=audio();
+ const b=ac&&sndOn&&src&&await src('VOICE/'+n+'.RAW');const buf=b&&pcm(b,0,22050);if(!buf){voicePlaying=null;if(voiceQ.length)nextVoice();return;}
+ const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.onended=()=>{if(voicePlaying===s){voicePlaying=null;nextVoice();}};voicePlaying=s;s.start();}
+function setSound(on){sndOn=on;try{localStorage.setItem('thunder-sound',on?'on':'off');}catch(e){}if(master)master.gain.value=on?.8:0;$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on){voiceQ.length=0;}}
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
 let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
 const varArg=v=>v>=32768?(vars[65536-v]||0):v;   /* a negative number in a script means "the value of flag n" */
 function gameTick(){if(!M)return;
- for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;}}
+ for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;playSound(1117);}}
  /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
  const sq=Math.floor(P.x)+','+Math.floor(P.y);
  for(const [k,c] of currents){if(k!==sq){currents.delete(k);continue;}if(!busy)tryMove(c.dx*c.n/64,c.dy*c.n/64);}
@@ -395,5 +424,6 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
  {const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);}
  camera.position.set(P.x,Y(P.z+EYE-wade),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.tlab={get doorObjs(){return doorObjs;},rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
+$('sndbtn').onclick=()=>{audio();setSound(!sndOn);$('sndbtn').blur();};setSound(sndOn);
+window.tlab={playSound,stopSound,get loops(){return loops;},get voiceQ(){return voiceQ;},get voicePlaying(){return voicePlaying;},get sndOn(){return sndOn;},window_actx:()=>actx,get doorObjs(){return doorObjs;},rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
 </script></body></html>

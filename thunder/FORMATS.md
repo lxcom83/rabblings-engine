@@ -13,6 +13,11 @@ A raw CD image: 2352-byte sectors, MODE2, data at +24, ISO 9660. The game is und
 - Sprite: `u16 centre, u16 width`, column offsets; each column is runs of `(top, length, pixels)` counted from the bottom. Colour 0 is see-through.
 - `slugN`: lines spoken by characters (script event 78).
 
+## Sound (installed game folder) and voices (CD)
+- `SOUND/<n>.MEL`: a 24-byte header of six numbers, then 8-bit unsigned sound. The numbers: 0; the rate, or -1 for a random rate between the third (high) and fourth (low) numbers so a repeated sound varies; the two rates; 1 to play once or -1 to loop until stopped; a volume change. Numbers: 1-4, 1001-1135 (effects the maps use), 2000-2032, 10001-30040 (creatures). `.BNK` and `.RPT` are the game's bank lists.
+- `VOICE/<n>.RAW` on the CD: 8-bit unsigned spoken lines, 22050 a second, numbered like the `slugN` lines they go with.
+- Doors play 1000 + their sound number, 1117 when they have none.
+
 ## MAP files
 Tagged chunks: 4-byte name, `u16 version`, `u32 size`. In order: MAP, MAPC, MAPF, MAPN, MAPW, MAP1, MAP2, CUBE, OBJ, OTXT, DOOR, DTXT, ITEM, ITXT, MON, TTXT, TRIG.
 - Maps are 64x64 squares. Heights are in wall pixels; a square is 64.
@@ -52,7 +57,9 @@ What we know so far:
 | Event | Meaning |
 |---|---|
 | 33 n | show map text n (a question if it has answer marks) |
-| 78 n | a character says line n (`slugN`) |
+| 78 n | a character says line n (`slugN`) and speaks it (`VOICE/n.RAW`); lines queue up |
+| 29 n / 86 n | play `SOUND/n.MEL` / stop it (for looping sounds) |
+| 15 ... | make monsters (not done yet) |
 | 94 | ask the waiting question now |
 | 13 n | the events for answer n start here |
 | 14 n | jump to mark 13 n |
