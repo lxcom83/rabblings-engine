@@ -49,8 +49,9 @@ Read from how the game's renderer works:
 Ticks are counted once per pass of the game's main loop, so their speed followed the computer it ran on; the player runs 18 a second, about what a fast 486 gave.
 
 ## Creatures
-- MON records: u16 type, x, y, z (64 a square), the name at +0x19, and at +0x2f the creature's entry number in THUNDER.GLB. Type numbers mean the same creature on every map (15 Mountain Cat, 16 Giant Bee, 9 Troll...).
-- THUNDER.GLB: each creature entry has its number (u16) just before its first frame's name, e.g. `sctwlk00` (the Mountain Cat). 35 picture sets. Frames run `xxxwlk00`... by angle.
+- MON records: u16 type, x, y, z (64 a square), the name at +0x19, at +0x2f the creature's entry number in THUNDER.GLB, at +0x48 the experience for beating it, at +0x4a / +0x4c its health now and at most (Giant Bee 20, Shadow Cat 35, Troll 125). Type numbers mean the same creature on every map (15 Mountain Cat, 16 Giant Bee, 9 Troll...).
+- THUNDER.GLB: each creature entry has its number (u16) just before its first frame's name, e.g. `sctwlk00` (the Mountain Cat). 35 picture sets. Walking frames `xxxwlkNN`: 5 views (front, front-quarter, side, back-quarter, back), N/5 steps each, view by view; the other three views are mirrored. `xxxatkNN` (attack) and `xxxdthNN` (death) are seen from the front.
+- Fights (rule book pages 7-10) are turn based: when creatures reach the party the Combat Menu opens and each character picks an action. The default party is Gonchar (fighter), Delias (healer), Fylo (wizard) and Turoc Luckrider (thief); their records are in MAIN.EXE, not read yet.
 
 ## Scripts (TRIG and TTXT)
 TRIG starts with a 64x64 grid of `u32` (non-zero = scripts here), then the scripts in square order (x outer, y inner). Square 63,63 holds shared scripts. Each script: id, name, conditions (`u16 type` + 20 bytes) and events (`u16 type` + 20 bytes plus a link).
