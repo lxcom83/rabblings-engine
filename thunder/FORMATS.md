@@ -48,6 +48,10 @@ Read from how the game's renderer works:
 
 Ticks are counted once per pass of the game's main loop, so their speed followed the computer it ran on; the player runs 18 a second, about what a fast 486 gave.
 
+## Creatures
+- MON records: u16 type, x, y, z (64 a square), the name at +0x19, and at +0x2f the creature's entry number in THUNDER.GLB. Type numbers mean the same creature on every map (15 Mountain Cat, 16 Giant Bee, 9 Troll...).
+- THUNDER.GLB: each creature entry has its number (u16) just before its first frame's name, e.g. `sctwlk00` (the Mountain Cat). 35 picture sets. Frames run `xxxwlk00`... by angle.
+
 ## Scripts (TRIG and TTXT)
 TRIG starts with a 64x64 grid of `u32` (non-zero = scripts here), then the scripts in square order (x outer, y inner). Square 63,63 holds shared scripts. Each script: id, name, conditions (`u16 type` + 20 bytes) and events (`u16 type` + 20 bytes plus a link).
 TTXT holds the map's texts: `u16 id, u16 length, text`. `~(1*word)` marks an answer button.
@@ -59,7 +63,7 @@ What we know so far:
 | 33 n | show map text n (a question if it has answer marks) |
 | 78 n | a character says line n (`slugN`) and speaks it (`VOICE/n.RAW`); lines queue up |
 | 29 n / 86 n | play `SOUND/n.MEL` / stop it (for looping sounds) |
-| 15 ... | make monsters (not done yet) |
+| 15 type square height a b | make one creature of that type on the square (the game allows 50 at once); a and b are not known yet |
 | 94 | ask the waiting question now |
 | 13 n | the events for answer n start here |
 | 14 n | jump to mark 13 n |

@@ -49,7 +49,7 @@ function readThings(C,glb){const out=[];
       const x=u16(b,s+2),y=u16(b,s+4),z=u16(b,s+6);if(x>=4096||y>=4096||(!x&&!y))continue;
       const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z};
       if(tag==='ITEM'){t.name=asciiz(b,s+0x19,22);t.pic=asciiz(b,s+0x2f,9);}
-      else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);}
+      else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);}   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
       else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
          (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
         t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;}
@@ -57,6 +57,14 @@ function readThings(C,glb){const out=[];
       out.push(t);s+=0x20;}}
   return out;}
 function readGlobals(b){const names=[];let s='';for(let i=4;i<b.length;i++){const c=b[i];if(c>=97&&c<=122||c>=48&&c<=57&&s){s+=String.fromCharCode(c);}else{if(c===0&&s.length>=4&&/^[a-z]/.test(s))names.push(s);s='';}}return names;}
+/* THUNDER.GLB keeps each creature's pictures: an entry number (u16) just before its first frame's name, e.g. "sctwlk00".
+   Map monster records point at that number (+0x2f). Returns entry number -> frame name. */
+function readMonsterPictures(b){const out=new Map();if(!b)return out;
+  const low=c=>c>=97&&c<=122;
+  for(let i=2;i+12<b.length;i++){if(low(b[i-1]))continue;for(const L of [3,4]){let ok=true;for(let q=i;q<i+L;q++)if(!low(b[q]))ok=false;if(!ok)continue;const j=i+L;
+    const w=String.fromCharCode(b[j],b[j+1],b[j+2]);if(w!=='wlk'&&w!=='dth'&&w!=='atk')continue;let k=j+3;while(k<j+7&&(b[k]>=48&&b[k]<=57||low(b[k])))k++;
+    if(b[k]!==0||k===j+3)continue;let nm='';for(let q=i;q<k;q++)nm+=String.fromCharCode(b[q]);out.set(u16(b,i-2),nm);i=k;break;}}
+  return out;}
 /* monster name to its picture set: best guesses from the names (the game keeps the link elsewhere, not yet found) */
 const MONPIC={'Mountain Cat':'mnt','Troll':'trl','Troll Warrior':'trl','Dark Dwarf':'dwf','Ogre Tribesman':'ogr','Smoke Demon':'smk','Skeleton':'skl','Skeletal Warrior':'skw','Skeletal Fury':'skw','Zombie':'zom','Wraith':'wth','Gargoyle':'grg','Giant Bee':'bee','Basilisk':'liz','Nightmare':'ngt','Netherbeast':'bst','Floating Brain':'brn','Floating Intellect':'brn','Copper Steam Golem':'glc','Manite Steam Golem':'glm','Silver Steam Golem':'gls','Steel Steam Golem':'gli','Sewer Rat':'brt','Chaos Rat':'brt','Fetid Rat':'brt','Giant Scorpion':'scr','Satyr':'sct','Giant Maggot':'gmg','Shadow Demon':'smk','Wraith ':'wrt','Fallen One':'fct','Damned One':'nmr','Grimalkin':'yct','Carrion Worm':'gmg','Mantis Warrior':'inow','Worker Mantis':'ino','Greater Dragonet':'fir','Corrupted Knight':'wmg','Jailer':'ogr'};
 /* the GOG copy ships the CD as one raw image (game.gog, 2352-byte sectors, data at +24); older copies may be plain 2048-byte ISOs.
@@ -99,6 +107,6 @@ function readCubes(b){const out=[];if(!b)return out;for(let o=0;o+56<=b.length;o
   const z=v(6)<32768?v(6):v(6)-65536,h=((v(26)-v(24))<<16>>16);
   out.push({id:v(0),x:v(2)/64,y:v(4)/64,z,sx:b[o+8]/64,sy:b[o+10]/64,bot:v(12),top:v(14),sides:[v(16),v(18),v(20),v(22)],h,flags:b[o+28]});}
  return out;}
-const api={readCubes,readDat,readPalette,readFlat,readWall,readSprite,readMap,readChunks,readThings,readGlobals,MONPIC,openImage,MAPS,readTriggers,readTexts};
+const api={readMonsterPictures,readCubes,readDat,readPalette,readFlat,readWall,readSprite,readMap,readChunks,readThings,readGlobals,MONPIC,openImage,MAPS,readTriggers,readTexts};
 if(typeof module!=='undefined')module.exports=api;else root.THUNDER=api;
 })(this);
