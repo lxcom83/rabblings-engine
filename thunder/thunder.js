@@ -50,6 +50,9 @@ function readThings(C,glb){const out=[];
       const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z};
       if(tag==='ITEM'){t.name=asciiz(b,s+0x19,22);t.pic=asciiz(b,s+0x2f,9);}
       else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);}
+      else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
+         (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
+        t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;}
       else{const gi=u16(b,s+0x19);t.pic=(glb&&glb[gi-1])||asciiz(b,s+0x1b,9);}
       out.push(t);s+=0x20;}}
   return out;}

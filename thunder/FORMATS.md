@@ -20,6 +20,8 @@ Tagged chunks: 4-byte name, `u16 version`, `u32 size`. In order: MAP, MAPC, MAPF
 - MAPN/MAPW: walls on each square's north and west edge: front and back picture, bottom, height, picture offset.
 - CUBE: 56-byte blocks (lifts, steps, levers, plaques). `u16 id` (pieces that move together share it), `u16 x, y` (64 per square), `i16 z` (bottom), `u8 width` at 8, `u8 depth` at 10, `u16 bottom flat, top flat` at 12, four side walls (north, east, south, west) at 16, height = `u16 at 26 - u16 at 24` (0 = the side picture's height), `u8 flags` at 28.
 - OBJ, DOOR, ITEM, MON: things with x, y, z (64 per square) and a picture.
+- DOOR records: x, y is the corner of the door's square; the front picture by name (`wallN`) at +0x1b, front and back as picture numbers at +0x25 and +0x27 (lump numbers; the walls start at 207), a flags byte at +0x29.
+- Doors in the game (from its door loop): state shut 0, open 1, closing 2, opening 3; an open amount from 0 to 63 (or the door's height) that grows by its speed each tick; flags say which edge (north or west), whether it slides up, down or sideways, whether it is locked (8) and whether it stays open (32). An open door shuts itself after 200 ticks unless it stays open, and waits if someone is in the way. Where these flags sit in the file record is not pinned down yet, so the player works out the edge from the map and slides every door up.
 - MAP: `u16 width, u16 height`, then five 64x64 byte layers. Layer 1 is each square's light (signed: higher is darker; the map editors' filler value is often 100). Layer 3 is its light group (0-15); the game keeps it in a per-square word whose high byte is layer 4. Layers 0, 2 and 4 are not yet known.
 
 ## Light
