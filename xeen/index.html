@@ -11,6 +11,9 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #bar{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:rgba(13,11,20,.85);z-index:2}
 #bar select,#bar button,#bar label.btn{background:#241f33;color:#eee;border:1px solid #4a4166;border-radius:6px;padding:4px 8px;font:inherit;cursor:pointer}
 #bar input[type=file]{display:none}
+#bar .rabicon{width:20px;height:20px;vertical-align:-5px;margin-right:5px;object-fit:contain}
+#touch .rabicon{width:78%;height:78%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
+#touch button.rabicon-btn{display:flex;align-items:center;justify-content:center;padding:0}
 #status{opacity:.85;margin-left:4px}
 #view{position:absolute;inset:0}
 #mini{position:absolute;right:8px;bottom:8px;width:220px;height:220px;border:1px solid #4a4166;background:#000;z-index:2}
@@ -67,16 +70,16 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 </head>
 <body>
 <div id="bar">
- <button id="openload" title="Add or change game files">Game files</button>
+ <button id="openload" title="Add or change game files" data-icon="icons/load" data-icon-text>Game files</button>
  <select id="area" title="Which map"></select>
  <select id="art" title="How the game's pictures are drawn">
   <option value="orig">Art: original pixels</option><option value="smooth">Art: smooth</option>
   <option value="up2">Art: upscaled 2x</option><option value="up4">Art: upscaled 4x</option></select>
  <button id="fly" title="Walk through walls and fly (F)">Fly: off</button>
- <button id="mapbtn" title="Big map (M)">Map</button>
- <button id="partybtn" title="Your party (P)">Party</button>
- <button id="restbtn" title="Rest (R)">Rest</button>
- <button id="setbtn" title="How it plays (O)">Settings</button>
+ <button id="mapbtn" title="Big map (M)" data-icon="icons/map" data-icon-text>Map</button>
+ <button id="partybtn" title="Your party (P)" data-icon="icons/party" data-icon-text>Party</button>
+ <button id="restbtn" title="Rest (R)" data-icon="icons/rest" data-icon-text>Rest</button>
+ <button id="setbtn" title="How it plays (O)" data-icon="icons/settings" data-icon-text>Settings</button>
  <span id="status"></span>
 </div>
 <div id="view"></div>
@@ -99,10 +102,11 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 <div id="info"></div>
 <div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div><div id="hit"></div><div id="cbt"></div>
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>
-<div id="touch"><button data-k="tl" title="Turn left">⟲</button><button data-k="fwd">▲</button><button data-k="tr" title="Turn right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left">◀</button><button data-k="back">▼</button><button data-k="right" title="Step right">▶</button><button id="tatk" title="Attack (or act, turn by turn)">⚔</button><button id="tface" title="Face the attacker">◎</button></div>
+<div id="touch"><button data-k="tl" title="Turn left" data-icon="touch/turn-left">⟲</button><button data-k="fwd" title="Forward" data-icon="touch/forward">▲</button><button data-k="tr" title="Turn right" data-icon="touch/turn-right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left" data-icon="touch/left">◀</button><button data-k="back" title="Back" data-icon="touch/back">▼</button><button data-k="right" title="Step right" data-icon="touch/right">▶</button><button id="tatk" title="Attack (or act, turn by turn)" data-icon="touch/attack">⚔</button><button id="tface" title="Face the attacker" data-icon="touch/face">◎</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="xeen.js"></script>
 <script src="combat.js"></script>
+<script src="../ui/skin.js"></script>
 <script src="../input/pad.js"></script>
 <script>
 'use strict';
@@ -932,10 +936,11 @@ $('enter').onclick=enter;$('openload').onclick=()=>{showChecklist();$('load').st
   takeFiles(out);});}
 showChecklist();
 // opened from the engine menu: take the files it hands over and go straight in
-if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openload').onclick=()=>parent.postMessage({type:'menu'},location.origin);
+if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openload').dataset.icon='icons/menu';$('openload').onclick=()=>parent.postMessage({type:'menu'},location.origin);
  addEventListener('message',async e=>{if(e.origin!==location.origin||!e.data||e.data.type!=='files')return;await takeFiles(e.data.files);if(Object.keys(sides).length)enter();});
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';if(artMode!=='orig')SET.artMode=artMode;saveSet();if($('setp').style.display==='block')drawSetUI();if(area)rebuildKeep();};
+RabSkin.apply();
 window.lab={combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>

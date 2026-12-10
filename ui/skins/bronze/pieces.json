@@ -1,0 +1,308 @@
+{
+ "frames": {
+  "bronze-centre": [
+   477,
+   277
+  ],
+  "bronze-corner": [
+   456,
+   469
+  ],
+  "bronze-edge": [
+   480,
+   132
+  ],
+  "gothic-centre": [
+   478,
+   177
+  ],
+  "gothic-corner": [
+   468,
+   469
+  ],
+  "gothic-edge": [
+   480,
+   126
+  ],
+  "wood-centre": [
+   423,
+   233
+  ],
+  "wood-corner": [
+   457,
+   446
+  ],
+  "wood-edge": [
+   480,
+   133
+  ]
+ },
+ "conditions": {
+  "acting": [
+   128,
+   128
+  ],
+  "afraid": [
+   128,
+   128
+  ],
+  "asleep": [
+   128,
+   128
+  ],
+  "blinded": [
+   128,
+   128
+  ],
+  "burning": [
+   128,
+   128
+  ],
+  "confused": [
+   128,
+   128
+  ],
+  "cursed": [
+   128,
+   128
+  ],
+  "dead": [
+   128,
+   128
+  ],
+  "diseased": [
+   128,
+   128
+  ],
+  "drunk": [
+   128,
+   128
+  ],
+  "frozen": [
+   128,
+   128
+  ],
+  "paralysed": [
+   128,
+   128
+  ],
+  "poisoned": [
+   128,
+   128
+  ],
+  "silenced": [
+   128,
+   128
+  ],
+  "unconscious": [
+   128,
+   128
+  ],
+  "weakened": [
+   128,
+   128
+  ]
+ },
+ "touch": {
+  "attack": [
+   159,
+   160
+  ],
+  "back": [
+   127,
+   160
+  ],
+  "cast": [
+   130,
+   160
+  ],
+  "face": [
+   160,
+   160
+  ],
+  "fly-down": [
+   160,
+   151
+  ],
+  "fly-up": [
+   160,
+   152
+  ],
+  "forward": [
+   127,
+   160
+  ],
+  "left": [
+   160,
+   128
+  ],
+  "right": [
+   160,
+   128
+  ],
+  "turn-left": [
+   151,
+   160
+  ],
+  "turn-right": [
+   151,
+   160
+  ],
+  "use": [
+   141,
+   160
+  ]
+ },
+ "pieces": {
+  "check-empty": [
+   190,
+   191
+  ],
+  "check-hover": [
+   192,
+   192
+  ],
+  "check-off": [
+   190,
+   191
+  ],
+  "check-ticked": [
+   190,
+   190
+  ],
+  "close": [
+   190,
+   190
+  ],
+  "cursor-hand": [
+   235,
+   256
+  ],
+  "cursor-wait": [
+   171,
+   254
+  ],
+  "cursor": [
+   199,
+   256
+  ],
+  "field-on": [
+   256,
+   72
+  ],
+  "field": [
+   256,
+   71
+  ],
+  "radio-empty": [
+   190,
+   191
+  ],
+  "radio-on": [
+   189,
+   191
+  ],
+  "scroll-grip": [
+   98,
+   226
+  ],
+  "scroll-track": [
+   52,
+   256
+  ],
+  "tooltip-down": [
+   256,
+   176
+  ],
+  "tooltip-left": [
+   256,
+   135
+  ],
+  "tooltip-up": [
+   256,
+   175
+  ]
+ },
+ "icons": {
+  "back": [
+   160,
+   143
+  ],
+  "close": [
+   160,
+   160
+  ],
+  "controller": [
+   160,
+   112
+  ],
+  "exit": [
+   153,
+   160
+  ],
+  "fullscreen": [
+   160,
+   159
+  ],
+  "help": [
+   101,
+   160
+  ],
+  "inventory": [
+   152,
+   160
+  ],
+  "journal": [
+   145,
+   160
+  ],
+  "keyboard": [
+   160,
+   109
+  ],
+  "load": [
+   160,
+   112
+  ],
+  "map": [
+   160,
+   129
+  ],
+  "menu": [
+   160,
+   147
+  ],
+  "music": [
+   160,
+   157
+  ],
+  "party": [
+   160,
+   129
+  ],
+  "rest": [
+   117,
+   160
+  ],
+  "save": [
+   125,
+   160
+  ],
+  "settings": [
+   159,
+   160
+  ],
+  "sound-off": [
+   160,
+   139
+  ],
+  "sound-on": [
+   160,
+   95
+  ],
+  "spells": [
+   133,
+   160
+  ]
+ }
+}

@@ -1,0 +1,100 @@
+{
+ "parts": {
+  "arrow-down": [
+   149,
+   162
+  ],
+  "arrow-left": [
+   162,
+   149
+  ],
+  "arrow-right": [
+   161,
+   149
+  ],
+  "arrow-up": [
+   149,
+   162
+  ],
+  "bar-blue": [
+   345,
+   134
+  ],
+  "bar-frame": [
+   638,
+   214
+  ],
+  "bar-green": [
+   346,
+   134
+  ],
+  "bar-red": [
+   345,
+   134
+  ],
+  "button-hover": [
+   400,
+   205
+  ],
+  "button-off": [
+   400,
+   204
+  ],
+  "button-pressed": [
+   398,
+   184
+  ],
+  "button": [
+   400,
+   205
+  ],
+  "gold-corner": [
+   198,
+   209
+  ],
+  "gold-edge": [
+   194,
+   106
+  ],
+  "iron-corner": [
+   197,
+   209
+  ],
+  "iron-edge": [
+   194,
+   106
+  ],
+  "lamp-dark": [
+   149,
+   149
+  ],
+  "lamp-gold": [
+   150,
+   150
+  ],
+  "lamp-green": [
+   149,
+   149
+  ],
+  "lamp-red": [
+   149,
+   149
+  ],
+  "stone-corner": [
+   197,
+   209
+  ],
+  "stone-edge": [
+   194,
+   111
+  ],
+  "wood-corner": [
+   198,
+   209
+  ],
+  "wood-edge": [
+   194,
+   106
+  ]
+ }
+}
