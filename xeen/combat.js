@@ -58,6 +58,11 @@ function create(ctx){
  function nearFoes(r){const W=ctx.world;if(!W||!W.mons)return [];const [px,py]=here(),out=[];
   for(const sp of W.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const d=Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py));if(d<=r)out.push([d,sp]);}
   return out.sort((a,b)=>a[0]-b[0]).map(a=>a[1]);}
+ /* within reach in a Day of the Destroyer fight: any of the eight squares around the party (corners too, unless walls
+    close off both ways round), for heroes and monsters alike. The fight menu keeps Xeen's own four sides (beside). */
+ function reach(sp){const u=sp.userData,[px,py]=here(),dx=u.gx-px,dy=u.gy-py;if(Math.abs(dx)>1||Math.abs(dy)>1)return false;if(!dx&&!dy)return true;
+  const W=ctx.wallBetween;if(!dx||!dy)return !W(u.gx,u.gy,px,py);
+  return (!W(px,py,u.gx,py)&&!W(u.gx,py,u.gx,u.gy))||(!W(px,py,px,u.gy)&&!W(px,u.gy,u.gx,u.gy));}
  function beside(sp){const u=sp.userData,[px,py]=here(),d=Math.abs(u.gx-px)+Math.abs(u.gy-py);return d===0||(d===1&&!ctx.wallBetween(u.gx,u.gy,px,py));}
 /* Expert monsters go round: if the side of the party they would reach is taken, they head for a free side */
  function approach(sp,px,py){if(!D().smart){ctx.chase(sp,px,py);return;}const u=sp.userData,taken=new Set(nearFoes(1).filter(beside).map(s=>s.userData.gx+','+s.userData.gy));
@@ -166,7 +171,7 @@ function create(ctx){
   const m=who();if(!m){ctx.toast(M.turns?'Everyone has acted this turn.':'Everyone is still recovering.');return;}
   const sp=at||M.target||aim();if(!sp){ctx.toast('Nothing to attack ahead.');return;}if(!clear(sp)){ctx.toast('Something is in the way.');return;}
   const f=foeOf(sp);
-  if(beside(sp)){used(m);ctx.playSwing&&ctx.playSwing();lands(sp,memberHit(m,f),m,0);return;}
+  if(reach(sp)){used(m);ctx.playSwing&&ctx.playSwing();lands(sp,memberHit(m,f),m,0);return;}
   const bow=ctx.bowDie(m),F=FX();
   if(!bow){ctx.toast(m.name+' can\'t reach that far'+(up().some(x=>x!==m&&ctx.bowDie(x))?' (a bow would).':'.'));return;}
   used(m);const gen=game.gen;if(F)F.shot(eye(),()=>sp.visible?mid(sp):null,0,16*S/4,()=>{if(gen===game.gen)lands(sp,shotHit(m,f,bow),m,0);});
@@ -211,7 +216,7 @@ function create(ctx){
   Q.cur=null;holdBusy();hud();
   const gen=game.gen;Q.timer=setTimeout(()=>{if(!M.turns||gen!==game.gen)return;monsterActs(a);Q.at.set(a,Q.clock+monRec(a.userData)/1000);Q.timer=setTimeout(advance,450);},280);}
  function monsterActs(sp){const u=sp.userData;if(u.dead||!sp.visible)return;const [px,py]=here();
-  if(beside(sp)){const f=foeOf(sp);for(let a=0;a<Math.max(1,f.st.attacks);a++){const gen=game.gen;setTimeout(()=>{const ms=up();if(gen===game.gen&&M.turns&&!u.dead&&ms.length)partyHit(f,ms[Math.floor(Math.random()*ms.length)],sp);},a*250);}}
+  if(reach(sp)){const f=foeOf(sp);for(let a=0;a<Math.max(1,f.st.attacks);a++){const gen=game.gen;setTimeout(()=>{const ms=up();if(gen===game.gen&&M.turns&&!u.dead&&ms.length)partyHit(f,ms[Math.floor(Math.random()*ms.length)],sp);},a*250);}}
   else if(u.stats.ranged&&dist(sp)<=6&&clear(sp))monsterShoots(sp);
   else glideStep(sp,px,py);}
  function heroDone(m){Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();Q.timer=setTimeout(advance,250);}
@@ -223,7 +228,7 @@ function create(ctx){
   M.sq=here().join();const [px,py]=here(),dd=D(),move=t>=M.moveAt;if(move)M.moveAt=t+dd.pace;
   for(const sp of W.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const d=dist(sp);if(d>dd.engage+3)continue;
    if(d>dd.engage&&!clear(sp))continue;   /* farther off, it has to see you to come */
-   if(beside(sp)){if(!u.next||u.next<t-5000)u.next=t+500+Math.random()*600;
+   if(reach(sp)){if(!u.next||u.next<t-5000)u.next=t+500+Math.random()*600;
     if(t>=u.next){u.next=t+monRec(u);const ms=up();if(ms.length)partyHit(foeOf(sp),ms[Math.floor(Math.random()*ms.length)],sp);if(!up().length)return true;}}
    else if(u.stats.ranged&&d<=6&&clear(sp)){if(!u.next||u.next<t-8000)u.next=t+900+Math.random()*1400;
     if(t>=u.next){u.next=t+monRec(u)*1.4;monsterShoots(sp);}
