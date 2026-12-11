@@ -34,6 +34,12 @@ def build(folder):
     while len(names)<70:
         k=mem.index(b'\0',j);names.append(mem[j:k].decode('latin1').strip());j=k+1
     weapons,armour,acc,misc=names[0:34],names[34:47],names[47:57],names[57:69]
+    # special (quest) items follow 'bogus': the Deed to New Castle ... up to the list of monster kinds ('Dragons')
+    j=mem.index(b'bogus\0',DS)+6;quest=[]
+    while True:
+        k=mem.index(b'\0',j);t=mem[j:k].decode('latin1');j=k+1
+        if t=='Dragons' or len(quest)>120:break
+        quest.append(t)
     # material names (burning, fiery ... wooden, leather ... might, strength ...) from DARK.CC
     mats=None
     dk=os.path.join(folder,'DARK.CC')
@@ -73,6 +79,9 @@ def build(folder):
         w('  - id: %d\n    name: "%s"\n    metal: true\n    to_hit: %d\n    damage: %d\n    armour_class: %d\n    price_factor: %d'%(i,mname(i) or '',m_hit[k],m_dmg[k],m_ac[k],m_price[k]))
     for at,a,z in ATTRS:
         for i in range(a,z+1):w('  - id: %d\n    name: "%s"\n    attribute: "%s"\n    bonus: %d'%(i,mname(i) or '',at,attr[i-59]))
+    w('# Special items the story hands out, by the number its scripts use (game value = 81 + id).')
+    w('special_items:')
+    for i,n in enumerate(quest,1):w('  - id: %d\n    name: "%s"'%(i,n.replace('"',"'")))
     w('notes:\n  metal_prices: "wooden x1/10, leather x1/4, brass x1/2, bronze x3/4 (ids 37-40); other metals multiply the base price by price_factor"')
     return '\n'.join(Y)+'\n'
 

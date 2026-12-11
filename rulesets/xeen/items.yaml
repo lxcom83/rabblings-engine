@@ -887,5 +887,177 @@ materials:
     name: "pirate"
     attribute: "thievery"
     bonus: 25
+# Special items the story hands out, by the number its scripts use (game value = 81 + id).
+special_items:
+  - id: 1
+    name: "Deed to New Castle"
+  - id: 2
+    name: "Crystal Key to Witch Tower"
+  - id: 3
+    name: "Skeleton Key to Darzog's Tower"
+  - id: 4
+    name: "Enchanted Key to Tower of High Magic"
+  - id: 5
+    name: "Jeweled Amulet of the Northern Sphinx"
+  - id: 6
+    name: "Stone of a Thousand Terrors"
+  - id: 7
+    name: "Golem Stone of Admittance"
+  - id: 8
+    name: "Yak Stone of Opening"
+  - id: 9
+    name: "Xeen's Scepter of Temporal Distortion"
+  - id: 10
+    name: "Alacorn of Falista"
+  - id: 11
+    name: "Elixir of Restoration"
+  - id: 12
+    name: "Wand of Faery Magic"
+  - id: 13
+    name: "Princess Roxanne's Tiara"
+  - id: 14
+    name: "Holy Book of Elvenkind"
+  - id: 15
+    name: "Scarab of Imaging"
+  - id: 16
+    name: "Crystals of Piezoelectricity"
+  - id: 17
+    name: "Scroll of Insight"
+  - id: 18
+    name: "Phirna Root"
+  - id: 19
+    name: "Orothin's Bone Whistle"
+  - id: 20
+    name: "Barok's Magic Pendant"
+  - id: 21
+    name: "Ligono's Missing Skull"
+  - id: 22
+    name: "Last Flower of Summer"
+  - id: 23
+    name: "Last Raindrop of Spring"
+  - id: 24
+    name: "Last Snowflake of Winter"
+  - id: 25
+    name: "Last Leaf of Autumn"
+  - id: 26
+    name: "Ever Hot Lava Rock"
+  - id: 27
+    name: "King's Mega Credit"
+  - id: 28
+    name: "Excavation Permit"
+  - id: 29
+    name: "Cupie Doll"
+  - id: 30
+    name: "Might Doll"
+  - id: 31
+    name: "Speed Doll"
+  - id: 32
+    name: "Endurance Doll"
+  - id: 33
+    name: "Accuracy Doll"
+  - id: 34
+    name: "Luck Doll"
+  - id: 35
+    name: "Widget"
+  - id: 36
+    name: "Pass to Castleview"
+  - id: 37
+    name: "Pass to Sandcaster"
+  - id: 38
+    name: "Pass to Lakeside"
+  - id: 39
+    name: "Pass to Necropolis"
+  - id: 40
+    name: "Pass to Olympus"
+  - id: 41
+    name: "Key to Great Western Tower"
+  - id: 42
+    name: "Key to Great Southern Tower"
+  - id: 43
+    name: "Key to Great Eastern Tower"
+  - id: 44
+    name: "Key to Great Northern Tower"
+  - id: 45
+    name: "Key to Ellinger's Tower"
+  - id: 46
+    name: "Key to Dragon Tower"
+  - id: 47
+    name: "Key to Darkstone Tower"
+  - id: 48
+    name: "Key to Temple of Bark"
+  - id: 49
+    name: "Key to Dungeon of Lost Souls"
+  - id: 50
+    name: "Key to Ancient Pyramid"
+  - id: 51
+    name: "Key to Dungeon of Death"
+  - id: 52
+    name: "Amulet of the Southern Sphinx"
+  - id: 53
+    name: "Dragon Pharoah's Orb"
+  - id: 54
+    name: "Cube of Power"
+  - id: 55
+    name: "Chime of Opening"
+  - id: 56
+    name: "Gold ID Card"
+  - id: 57
+    name: "Silver ID Card"
+  - id: 58
+    name: "Vulture Repellant"
+  - id: 59
+    name: "Bridle"
+  - id: 60
+    name: "Enchanted Bridle"
+  - id: 61
+    name: "Treasure Map (Goto E1 x1, y11)"
+  - id: 62
+    name: "NOTUSED"
+  - id: 63
+    name: "Fake Map"
+  - id: 64
+    name: "Onyx Necklace"
+  - id: 65
+    name: "Dragon Egg"
+  - id: 66
+    name: "Tribble"
+  - id: 67
+    name: "Golden Pegasus Statuette"
+  - id: 68
+    name: "Golden Dragon Statuette"
+  - id: 69
+    name: "Golden Griffin Statuette"
+  - id: 70
+    name: "Chalice of Protection"
+  - id: 71
+    name: "Jewel of Ages"
+  - id: 72
+    name: "Songbird of Serenity"
+  - id: 73
+    name: "Sandro's Heart"
+  - id: 74
+    name: "Ector's Ring"
+  - id: 75
+    name: "Vespar's Emerald Handle"
+  - id: 76
+    name: "Queen Kalindra's Crown"
+  - id: 77
+    name: "Caleb's Magnifying Glass"
+  - id: 78
+    name: "Soul Box"
+  - id: 79
+    name: "Soul Box with Corak inside"
+  - id: 80
+    name: "Ruby Rock"
+  - id: 81
+    name: "Emerald Rock"
+  - id: 82
+    name: "Sapphire Rock"
+  - id: 83
+    name: "Diamond Rock"
+  - id: 84
+    name: "Monga Melon"
+  - id: 85
+    name: "Energy Disk"
 notes:
   metal_prices: "wooden x1/10, leather x1/4, brass x1/2, bronze x3/4 (ids 37-40); other metals multiply the base price by price_factor"

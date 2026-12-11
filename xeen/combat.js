@@ -29,12 +29,15 @@ function create(ctx){
  const here=()=>[Math.floor(player.x/S),Math.floor(-player.z/S)];
  const party=()=>{const P=ctx.play();return P&&P.party?P.party.members:[];};
  const up=()=>party().filter(m=>m.hp>0);
+ /* paralysed or stone heroes are alive but can't act */
+ const able=m=>m.hp>0&&(!ctx.canAct||ctx.canAct(m));
 
  // ---------- the rules (the same in every style; numbers are our own stand-ins until the game's are read) ----------
  const stat=(m,i)=>(m.stats[i]||{value:12}).value;
  function memberHit(m,f){const acc=stat(m,5),mig=stat(m,0);
-  const B=k=>ctx.buff?ctx.buff(k):0;   /* Bless: better aim; Heroism, Holy Bonus: harder blows */
-  if(Math.random()*100>=Math.max(10,65+(acc-10)*2+B('bless')*5-f.st.ac))return 0;
+  const B=k=>ctx.buff?ctx.buff(k):0,C=m.cond||{};   /* Bless: better aim; Heroism, Holy Bonus: harder blows; a curse spoils aim, confusion wastes blows */
+  if(C.confused&&Math.random()<.3)return 0;
+  if(Math.random()*100>=Math.max(10,65+(acc-10)*2+B('bless')*5-(C.cursed?10:0)-f.st.ac))return 0;
   return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+B('hero')+B('holy')+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
  function foeHit(f,m,blocking){
   if(Math.random()*100>Math.min(90,Math.max(10,(blocking?30:55)+Math.min(20,f.st.ac/4)-ctx.armourClass(m)*2)))return 0;
@@ -50,7 +53,7 @@ function create(ctx){
  /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
  const SPELL_SFX=['pow1','spell001','fire','elecspel','splash3','hiss','photon'];
  function powOf(m){const d=ctx.weaponDie?ctx.weaponDie(m):4;return 'pow'+Math.max(1,Math.min(5,Math.round((d||4)/2.4)));}
- function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;m.hp=Math.max(0,m.hp-dmg);if(m.hp<=0)sfx('unnh');if(ctx.heroHurt)ctx.heroHurt(m,dmg);
+ function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict)ctx.afflict(m,f.st.special);if(m.hp<=0)sfx('unnh');if(ctx.heroHurt)ctx.heroHurt(m,dmg);
   ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
  function memberStrikes(m,f){const dmg=memberHit(m,f);if(!dmg){sfx('miss');ctx.toast(m.name+' misses.');return;}sfx(powOf(m));
   ctx.hurtFoe(f,dmg,m.name+' hits',ctx.play());if(f.hp<=0&&style()!=='classic'){const r=reward([f]);if(r.exp||r.gold)ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':''));}}
@@ -112,7 +115,7 @@ function create(ctx){
    let fled=false;
    while(gen===game.gen){
     const blocking=new Set();
-    for(const m of party()){if(m.hp<=0)continue;if(!foes.some(f=>f.hp>0))break;
+    for(const m of party()){if(!able(m))continue;if(!foes.some(f=>f.hp>0))break;
      const opts=['Fight',...(ctx.knownSpells(m).length?['Cast']:[]),'Block','Run'];let pick;
      for(;;){pick=opts[await ctx.choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes),opts,true)];if(gen!==game.gen)return;
       if(pick!=='Cast')break;const done=await ctx.castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(done)break;}   /* Back from a spell returns to this menu */
@@ -142,7 +145,7 @@ function create(ctx){
  const SPELL_FX={'Magic Arrow':1,'Sparks':3,'Lightning Bolt':3,'Fire Ball':2,'Cold Ray':4,'Implosion':6,'Moon Ray':6,'Holy Word':6,'Energy Blast':6,'Flying Fist':1,'Acid Spray':5,'Frost Bite':4,'Toxic Cloud':5,'Shrapmetal':1,'Fiery Flail':2,'Poison Volley':5,'Incinerate':2,'Mega Volts':3,'Inferno':2,'Star Burst':6,'Sun Ray':6,'Prismatic Light':6,'Finger of Death':6,'Elemental Storm':6,'Deadly Swarm':5,'Dancing Sword':1,'Mass Distortion':6,'Insect Spray':5};
  /* turn-based: heroes and monsters share one queue; whoever's next turn comes soonest acts, so fast ones act more often */
  const Q={at:new Map(),clock:0,cur:null,timer:0,held:false};
- const isReady=m=>m.hp>0&&(M.turns?m===Q.cur:(ready.get(m)||0)<=now());
+ const isReady=m=>able(m)&&(M.turns?m===Q.cur:(ready.get(m)||0)<=now());
  function who(){if(M.turns)return Q.cur&&Q.cur.hp>0?Q.cur:null;if(M.pick&&up().includes(M.pick)&&isReady(M.pick))return M.pick;return up().find(isReady)||null;}
  const dist=sp=>{const u=sp.userData,[px,py]=here();return Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py));};
  const far=sp=>Math.hypot(sp.position.x-player.x,sp.position.z-player.z)/S;
@@ -194,6 +197,7 @@ function create(ctx){
   const SP=ctx.spells(),n=m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
+  if(sp.cure){const w=party().find(x=>x.cond&&x.cond[sp.cure]);if(!w){ctx.toast('No one needs '+n+'.');return;}if(ctx.payFor(m,n)){delete w.cond[sp.cure];used(m);ctx.toast(w.name+' is cured.');}return;}
   if(sp.do||sp.buff){if(game.busy)return;game.busy=true;Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});return;}
   if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
   if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
@@ -215,7 +219,7 @@ function create(ctx){
  function toggleTurns(){if(style()!=='mm6')return;if(M.turns){leaveTurns();ctx.toast('Real time.');hud();return;}if(game.busy)return;
   M.turns=true;Q.at.clear();Q.clock=0;Q.cur=null;M.sq=here().join();ctx.toast('Turn-based: time stands still. Heroes and monsters act in turn, the quickest most often. B for real time.');advance();}
  function leaveTurns(){clearTimeout(Q.timer);M.turns=false;Q.cur=null;releaseBusy();}
- function actors(){const dd=D(),out=up().slice();for(const sp of nearFoes(dd.engage+3))if(reach(sp)||clear(sp))out.push(sp);return out;}
+ function actors(){const dd=D(),out=up().filter(able);for(const sp of nearFoes(dd.engage+3))if(reach(sp)||clear(sp))out.push(sp);return out;}
  function nextOf(a){if(!Q.at.has(a))Q.at.set(a,Q.clock+(a.userData?Math.random()*monRec(a.userData):Math.max(0,(ready.get(a)||0)-now()))/1000);return Q.at.get(a);}
  function order(){return actors().map(a=>[nextOf(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
  function advance(){clearTimeout(Q.timer);if(!M.turns)return;const all=order(),a=all[0];

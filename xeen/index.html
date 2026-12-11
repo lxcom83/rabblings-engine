@@ -190,7 +190,11 @@ function readItemNames(b){const key=[98,111,103,117,115,0];let at=-1;
   if(r>0&&j>r&&o>j)itemNames[k+'Items']={weapons:G.slice(0,r),armour:G.slice(r,j),jewellery:G.slice(j,o),other:G.slice(o).filter(Boolean)};}}
 function findText(b,t,from,to){outer:for(let i=from;i+t.length<=to;i++){for(let j=0;j<t.length;j++)if(b[i+j]!==t.charCodeAt(j))continue outer;return i;}return -1;}
 /* special items (give/take kind 0x15): number minus 81 (World of Xeen) or 87 (Swords) is the place in that list */
-function specialName(v){const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);return L&&i>0&&i<L.length?L[i]:'';}
+function specialName(v){const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);if(L)return i>0&&i<L.length?L[i]:'';
+ const Q=!sw&&XeenRules.data.items&&XeenRules.data.items.special_items,q=Q&&Q.find(x=>x.id===i);return q?q.name:'';}   /* the ruleset's list when XEEN.DAT can't be read as it is */
+/* the quest list: the special items the party carries (Xeen's own quest screen lists these) */
+async function questList(){if(!side||game.busy)return;const P=play();const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
+ game.busy=true;try{await choose('Quests',sp.length?'Special items the party carries:\n'+sp.join('\n'):'The party carries no special items yet.',['Done']);}finally{game.busy=false;}}
 async function takeFiles(list){evCache.clear();const oldHash={};for(const k in CURS)if(files[CURS[k]])oldHash[k]=fileHash(files[CURS[k]]);
  $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
  const seen=[],pickedFile={};let gotDat=false;
@@ -594,11 +598,11 @@ function showParty(){if($('setp').style.display==='block')return;if(!side||game.
  if(document.exitPointerLock)document.exitPointerLock();
  el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
  el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map((m,mi)=>`<div class="m"><h4>${esc(m.name)} <button class="gearbtn" data-i="${mi}">Gear</button></h4>
-  <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · ${SET.health==='c'?gem(m):'HP '+m.hp+'/'+m.maxHp} · SP ${m.sp}/${m.maxSp} · AC ${armourClass(m)} · ${m.exp||0} exp</div>
+  <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · ${SET.health==='c'?gem(m):'HP '+m.hp+'/'+m.maxHp} · SP ${m.sp}/${m.maxSp} · AC ${armourClass(m)} · ${m.exp||0} exp${condList(m).length?' · <b style="color:#e88">'+esc(condList(m).join(', '))+'</b>':''}</div>
   <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table>${(m.gear||[]).length?`<div class="sub" style="margin-top:6px">Wearing: ${esc(m.gear.filter(g=>g.worn).map(gearName).join(', ')||'nothing')}${m.gear.some(g=>!g.worn)?'. Carrying: '+esc(m.gear.filter(g=>!g.worn).map(gearName).join(', ')):''}</div>`:''}${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
  const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
  const pk=(P.pack||[]).map(i=>i.name);
- el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(pk.length?'In the pack: '+pk.join(', ')+'. ':'')+(Object.keys(itemNames).length?'':'Add the game\'s XEEN.DAT to see item names. ')+'This is the party the game starts with. Spells, levelling and saving come in later stages.';
+ el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(pk.length?'In the pack: '+pk.join(', ')+'. ':'')+(Object.keys(itemNames).length||XeenRules.data.loaded?'':'Add the game\'s XEEN.DAT to see item names. ')+'This is the party the game starts with. Spells, levelling and saving come in later stages.';
  el.style.display='block';
  const close=()=>{el.style.display='none';removeEventListener('keydown',kh,true);};
  const kh=e=>{if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();e.stopPropagation();close();}};
@@ -698,10 +702,12 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;
   else if(id===3){r=await choose('Tavern',money()+'\nA warm fire and a full room.',['Buy a round for the house (10 gold)','Buy 6 food (12 gold)','Hire, dismiss or make characters','Leave']);
    if(r===2){await tavernParty(P);continue;}if(r===3)return;
    if(r===0){if(P.gold<10){toast('Not enough gold.');continue;}P.gold-=10;snd.play('gulp');toast('The regulars cheer.');}else if(r===1){if(P.gold<12){toast('Not enough gold.');continue;}P.gold-=12;P.food=(P.food||0)+6;voice('thankyou','thanks2');toast('+6 food');}else return;}
-  else if(id===4){r=await choose('Temple',money()+'\nThe priests offer healing and blessings.',['Donate 25 gold','Heal the party (20 gold each)','Leave']);
+  else if(id===4){r=await choose('Temple',money()+'\nThe priests offer healing and blessings.',['Donate 25 gold','Heal the party (20 gold each)','Cure conditions (50 gold each)','Leave']);
    if(r===0){if(P.gold<25){toast('Not enough gold.');continue;}P.gold-=25;P.donations=(P.donations||0)+1;toast('The priests thank you.');}
    else if(r===1){const hurt=(P.party?P.party.members:[]).filter(m=>m.hp<m.maxHp);if(!hurt.length){toast('Your party is in good health.');continue;}const cost=20*hurt.length;
-    if(P.gold<cost){toast('Healing costs '+cost+' gold.');continue;}P.gold-=cost;hurt.forEach(m=>m.hp=m.maxHp);snd.play('ahh');toast('Healed for '+cost+' gold.');}else return;}
+    if(P.gold<cost){toast('Healing costs '+cost+' gold.');continue;}P.gold-=cost;hurt.forEach(m=>m.hp=m.maxHp);snd.play('ahh');toast('Healed for '+cost+' gold.');}
+   else if(r===2){const ill=(P.party?P.party.members:[]).filter(m=>condList(m).length);if(!ill.length){toast('No one needs curing.');continue;}const cost=50*ill.length;
+    if(P.gold<cost){toast('Curing costs '+cost+' gold.');continue;}P.gold-=cost;ill.forEach(m=>m.cond={});snd.play('ahh');toast('Cured for '+cost+' gold.');if(window.xeenLayout)xeenLayout.draw(true);}else return;}
   else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks){P.stocks={};if(P.stock){P.stocks[1]=P.stock;delete P.stock;}}for(const k in P.stocks)if(P.stocks[k].some(x=>!x.g))delete P.stocks[k];   /* stock from before items had their details: made again */
    if(!I){await choose(SH.title,money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
    if(!P.stocks[id]){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
@@ -761,6 +767,21 @@ Object.assign(SPELLS,{
  'Wizard Eye':{school:'s',lvl:4,sp:5,do:'eye'},'Clairvoyance':{school:'s',lvl:3,sp:5,do:'eye'},
  'Bless':{school:'c',lvl:2,sp:2,buff:'bless'},'Heroism':{school:'c',lvl:5,sp:2,buff:'hero'},'Holy Bonus':{school:'c',lvl:5,sp:2,buff:'holy'},'Power Shield':{school:'s',lvl:6,sp:2,buff:'shield'},
  'Day of Protection':{school:'c',lvl:11,sp:75,buff:'shield'},'Prot. from Elements':{school:'c',lvl:6,sp:1,buff:'shield'},'Item to Gold':{school:'s',lvl:6,sp:20,do:'gold'}});
+/* ---------- conditions ----------
+   Which monsters cause what comes from their own record (its special attack: snakes and spiders poison, zombies and
+   mummies carry disease, witches curse, ghouls paralyse, gorgons turn to stone); how often and how hard is our own. */
+const CONDS={poisoned:'poisoned',diseased:'diseased',cursed:'cursed',confused:'confused',paralysed:'paralysed',stone:'turned to stone'};
+const SPECIAL_COND={5:'poisoned',7:'diseased',8:'confused',10:'cursed',14:'paralysed',22:'stone'};
+function afflict(m,special){const c=SPECIAL_COND[special];if(!c||m.hp<=0||(m.cond&&m.cond[c]))return;
+ const luck=(m.stats[6]||{value:10}).value;if(Math.random()*100>=Math.max(5,25-(luck-10)))return;   /* luck helps shake it off */
+ (m.cond||(m.cond={}))[c]=true;toast(m.name+' is '+CONDS[c]+'!');if(window.xeenLayout)xeenLayout.draw(true);}
+const canAct=m=>m.hp>0&&!(m.cond&&(m.cond.paralysed||m.cond.stone));
+const condList=m=>Object.keys(m.cond||{}).filter(k=>m.cond[k]).map(k=>CONDS[k]);
+function cure(m,c){if(!m.cond||!m.cond[c])return false;delete m.cond[c];return true;}
+/* poison bites as you walk; disease stops resting from healing */
+function stepConditions(){const P=play();if(!P||!P.party)return;for(const m of P.party.members)if(m.hp>1&&m.cond&&m.cond.poisoned&&Math.random()<.08){m.hp=Math.max(1,m.hp-roll(3));if(window.xeenLayout)xeenLayout.draw(true);}}
+Object.assign(SPELLS,{'Cure Poison':{school:'c',lvl:3,sp:8,cure:'poisoned'},'Cure Disease':{school:'c',lvl:5,sp:10,cure:'diseased'},'Cure Paralysis':{school:'c',lvl:4,sp:12,cure:'paralysed'},
+ 'Stone to Flesh':{school:'c',lvl:8,sp:35,cure:'stone'},'Awaken':{school:'c',lvl:1,sp:1,cure:'confused'},'Suppress Poison':{school:'c',lvl:2,sp:4,cure:'poisoned'},'Suppress Disease':{school:'c',lvl:3,sp:5,cure:'diseased'}});
 /* the game's own costs; spells whose cost grows with the caster's level take level into account */
 const rulesSpell=n=>rulesOn()?XeenRules.spell(n):null;
 function spCost(n,m){const r=rulesSpell(n);return r?XeenRules.spellCost(r,m&&m.level):(SPELLS[n]?SPELLS[n].sp:1);}
@@ -793,8 +814,10 @@ function lightUp(){if(scene.fog&&scene.background&&scene.background.getHex&&scen
 /* K outside a fight: a caster and a spell (healing, buffs and spells that do a job) */
 async function castMenu(){const P=play();if(!P.party||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;const ms=P.party.members.filter(m=>m.hp>0&&knownSpells(m).length);if(!ms.length){toast('No one can cast.');return;}
  game.busy=true;try{const w=ms.length>1?await choose('Cast a spell','Who casts?',[...ms.map(m=>m.name+' (SP '+m.sp+'/'+m.maxSp+')'),'Back']):0;if(w>=ms.length)return;const m=ms[w];
-  const ks=knownSpells(m).filter(n=>SPELLS[n]&&(SPELLS[n].do||SPELLS[n].buff||SPELLS[n].heal||SPELLS[n].revive));if(!ks.length){toast(m.name+' knows no spells to cast outside a fight.');return;}
+  const ks=knownSpells(m).filter(n=>SPELLS[n]&&(SPELLS[n].do||SPELLS[n].buff||SPELLS[n].heal||SPELLS[n].revive||SPELLS[n].cure));if(!ks.length){toast(m.name+' knows no spells to cast outside a fight.');return;}
   const r=await choose(m.name+': cast','SP '+m.sp+'/'+m.maxSp+' · gems '+(P.gems||0),[...ks.map(n=>n+' ('+costText(n,m)+')'),'Back']);if(r>=ks.length)return;const n=ks[r],sp=SPELLS[n];
+  if(sp.cure){const t=P.party.members.filter(x=>x.cond&&x.cond[sp.cure]);if(!t.length){toast('No one is '+CONDS[sp.cure]+'.');return;}
+   const c=t.length>1?await choose(n+' on whom?','',[...t.map(x=>x.name),'Back']):0;if(c>=t.length||!payFor(m,n))return;cure(t[c],sp.cure);toast(t[c].name+' is no longer '+CONDS[sp.cure]+'.');if(window.xeenLayout)xeenLayout.draw(true);return;}
   if(sp.heal||sp.revive){const t=P.party.members.filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp));if(!t.length){toast('No one needs that.');return;}
    const c=t.length>1?await choose(n+' on whom?','',[...t.map(x=>x.name+' ('+x.hp+'/'+x.maxHp+')'),'Back']):0;if(c>=t.length||!payFor(m,n))return;const who=t[c];
    if(sp.revive){who.hp=sp.full?who.maxHp:Math.max(1,Math.floor(who.maxHp/4));toast(who.name+' is back on their feet!');}else{const h=dice(sp.heal);who.hp=Math.min(who.maxHp,who.hp+h);toast(m.name+' heals '+who.name+' for '+h+'.');}return;}
@@ -817,6 +840,8 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  const r=await choose(m.name+': cast which spell?','SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+costText(n,m)+')'),'Back']);if(gen!==game.gen||r>=ks.length)return false;
  const n=ks[r],sp=SPELLS[n];m.quick=n;if(!sp){toast('The effect of '+n+' is not in yet.');return false;}
  if(sp.do||sp.buff)return await castWorld(m,n,true);
+ if(sp.cure){const t=P.party.members.filter(x=>x.cond&&x.cond[sp.cure]);if(!t.length){toast('No one is '+CONDS[sp.cure]+'.');return false;}
+  const c=t.length>1?await choose(n+' on whom?','',[...t.map(x=>x.name),'Back']):0;if(gen!==game.gen||c>=t.length||!payFor(m,n))return false;cure(t[c],sp.cure);toast(t[c].name+' is no longer '+CONDS[sp.cure]+'.');return true;}
  if(m.sp<spCost(n,m)){toast('Not enough spell points.');return false;}
  if(sp.heal||sp.revive){const ms=P.party.members.filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp));if(!ms.length){toast('No one needs that.');return false;}
   const t=ms.length>1?await choose(n+' on whom?','',[...ms.map(x=>x.name+' ('+x.hp+'/'+x.maxHp+')'),'Back']):0;if(gen!==game.gen||t>=ms.length)return false;
@@ -829,7 +854,7 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
 async function rest(){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;if(world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}const P=play();if(!P.party)return;
  const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
  try{const r=await choose('Rest',food?'Rest for 8 hours? This uses '+up+' food (you have '+P.food+').':'You have no food: resting brings back spell points but not hit points.',['Rest','Leave']);if(r!==0)return;
-  for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0)m.hp=m.maxHp;}P.buffs={};if(P.light&&scene.fog&&scene.background&&scene.background.getHex&&scene.background.getHex()===0){scene.fog.near=S*4;scene.fog.far=S*14;}P.light=0;if(food)P.food-=up;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}saveGame();}
+  for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0&&!(m.cond&&m.cond.diseased))m.hp=m.maxHp;}P.buffs={};if(P.light&&scene.fog&&scene.background&&scene.background.getHex&&scene.background.getHex()===0){scene.fog.near=S*4;scene.fog.far=S*14;}P.light=0;if(food)P.food-=up;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}saveGame();}
 /* belongings: names from XEEN.DAT, materials from the game's list (entry 0x3348 in DARK.CC / SWRD.CC); damage and armour numbers are our own */
 function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let L=null;for(const a of (side?side.art:[])){const b=a.getId&&a.getId(0x3348);if(b){L=[];let t='';for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}break;}}
  if(side)side.matNames=L;return L;}
@@ -873,7 +898,7 @@ const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,
  act:a=>{if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(game.busy)combat.attack();else castMenu();}
   else if(a==='rest')rest();else if(a==='map')bigMap=!bigMap;else if(a==='party')showParty();else if(a==='settings')showSettings();
   else if(a==='info'){const P=play();toast(P.gold+' gold · '+P.gems+' gems · '+(P.food||0)+' food');}
-  else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else toast({bash:'Bashing doors',quests:'The quest list'}[a]+' is not in yet.');}});
+  else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else if(a==='quests')questList();else toast({bash:'Bashing doors'}[a]+' is not in yet.');}});
 /* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
 const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
 function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(e.maze);if(!m)return;
@@ -934,7 +959,7 @@ function teleport(id,x,y){
 async function checkEvents(){
  if(game.busy||!world||player.fly)return;
  const sqk=Math.floor(player.x/S)+','+Math.floor(-player.z/S),f=facing(),key=sqk+':'+f;
- if(key===game.lastKey)return;const arrived=sqk!==game.lastSq;game.lastSq=sqk;game.lastKey=key;
+ if(key===game.lastKey)return;const arrived=sqk!==game.lastSq;if(arrived)stepConditions();game.lastSq=sqk;game.lastKey=key;
  if(!world.events)world.events=areaEvents();const sq=world.events.get(sqk);if(!sq)return;
  if(game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y))return;
  const lines=sq.lines.filter(l=>l.dir===f||l.dir===4);const first=lines.find(l=>l.line===0);if(!first)return;
@@ -972,7 +997,7 @@ function tryMove(dx,dz){
    else if((bx!==ax||by!==ay)&&(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by))){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
+addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 /* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
 /* Day of the Destroyer style: with a free pointer, click (or tap) a monster to attack it and right-click to cast the
@@ -1076,7 +1101,7 @@ RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#setp',
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'map',label:'Big map',key:'KeyM',pad:['b3']},{id:'party',label:'Your party',key:'KeyP',pad:['b2']},
  {id:'rest',label:'Rest',key:'KeyR',pad:['b6']},{id:'fly',label:'Fly on or off',key:'KeyF',pad:['b11']},{id:'up',label:'Fly up',key:'Space',pad:['b5']},
- {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast (in a fight)',key:'KeyK',pad:['b7']},{id:'turns',label:'Turn-based on or off (Day of the Destroyer style)',key:'KeyB',pad:[]},{id:'wait',label:'Wait (turn-based)',key:'KeyX',pad:[]},{id:'quick',label:'Quick Spell',key:'KeyZ',pad:[]},{id:'sound',label:'Sound on or off',key:'KeyN',pad:[]},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
+ {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast a spell',key:'KeyK',pad:['b7']},{id:'turns',label:'Turn-based on or off (Day of the Destroyer style)',key:'KeyB',pad:[]},{id:'wait',label:'Wait (turn-based)',key:'KeyX',pad:[]},{id:'quick',label:'Quick Spell',key:'KeyZ',pad:[]},{id:'sound',label:'Sound on or off',key:'KeyN',pad:[]},{id:'quests',label:'Quest list',key:'KeyJ',pad:[]},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
  /* free look only where the settings allow it: in square-by-square moving the look stick turns a quarter at a time */
  look:(dx,dy)=>{if(game.busy)return true;const clamp=v=>Math.max(-1.3,Math.min(1.3,v));
   if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=clamp(player.pitch-dy);return false;}
@@ -1119,7 +1144,7 @@ function seenSet(){return seenEntry().set;}
 let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),k=seenKey()+':'+gx+','+gy;if(k===lastSeenSq)return;lastSeenSq=k;const e=seenEntry();
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
 XeenRules.load('../rulesets/xeen/');   /* the vanilla ruleset: the game's own numbers */
-const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,wallBetween,groundY,chase,camera,scene,
+const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
  spells:()=>SPELLS,dice,sound:(n,v)=>snd.play(n,v),faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,heroHurt:(m,d)=>{if(window.xeenLayout)xeenLayout.hurt(m,d);},
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},
