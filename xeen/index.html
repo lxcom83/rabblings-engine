@@ -618,6 +618,50 @@ function choose(title,text,opts,noEsc){return new Promise(res=>{const m=$('msg')
  opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(opts.length>1?(i+1)+'. ':'')+o;b.onclick=()=>done(i);bb.appendChild(b);});layoutButtons(bb,opts.length);
  const kh=e=>{const n=+e.key;if(n>=1&&n<=opts.length){e.preventDefault();e.stopImmediatePropagation();done(n-1);}else if(e.code==='Escape'&&!noEsc){e.preventDefault();e.stopImmediatePropagation();done(opts.length-1);}};
  addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
+/* a line of text from the player (a name): Enter keeps it, Esc goes back */
+function askText(title,text,def,max){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
+ m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';m.classList.add('open');if(document.exitPointerLock)document.exitPointerLock();
+ const inp=document.createElement('input');inp.type='text';inp.maxLength=max||15;inp.value=def||'';inp.style.cssText='width:100%;font-size:18px;padding:6px;margin:4px 0 8px;box-sizing:border-box';bb.appendChild(inp);
+ const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';m.classList.remove('open');game.closeMsg=null;res(v);};game.closeMsg=()=>done(null);
+ const ok=document.createElement('button');ok.textContent='OK';ok.onclick=()=>done(inp.value.trim()||null);const no=document.createElement('button');no.textContent='Back';no.onclick=()=>done(null);bb.append(ok,no);
+ const kh=e=>{if(e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();done(inp.value.trim()||null);}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();done(null);}};
+ addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;setTimeout(()=>{inp.focus();inp.select();},0);});}
+/* a face from the game's portraits (charNN.fac): a grid of pictures to tap */
+function pickFace(title){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title;m.querySelector('h3').style.display='';m.querySelector('.t').textContent='Choose a face.';
+ const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';m.classList.add('open');
+ const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';m.classList.remove('open');game.closeMsg=null;bb.style.cssText='';res(v);};game.closeMsg=()=>done(null);
+ bb.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:6px';
+ for(let k=0;k<24;k++){const c=window.xeenLayout&&xeenLayout.face({slot:k});const b=document.createElement('button');b.title='Face '+(k+1);b.style.padding='4px';
+  if(c){c.style.cssText='width:100%;image-rendering:pixelated;display:block';b.appendChild(c);}else b.textContent='Face '+(k+1);b.onclick=()=>done(k);bb.appendChild(b);}
+ const no=document.createElement('button');no.textContent='Back';no.style.gridColumn='1/-1';no.onclick=()=>done(null);bb.appendChild(no);
+ const kh=e=>{if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();done(null);}};addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
+/* ---------- characters: making new ones, and hiring and dismissing at a tavern ----------
+   Stats are rolled 3 to 18 (re-roll as often as you like); a class needs the stats the game's manual asks for. */
+const CLASS_NEEDS={Knight:{Might:15},Paladin:{Might:13,Personality:13,Endurance:13},Archer:{Intellect:13,Accuracy:13},Cleric:{Personality:13},
+ Sorcerer:{Intellect:13},Robber:{Luck:13},Ninja:{Speed:13,Accuracy:13},Barbarian:{Endurance:15},Druid:{Intellect:15,Personality:15},Ranger:{Intellect:12,Personality:12,Endurance:12,Speed:12}};
+const STARTING_GEAR={Knight:[['weapons',2],['armour',2]],Paladin:[['weapons',2],['armour',2]],Barbarian:[['weapons',8],['armour',2]],Archer:[['weapons',2],['weapons',30]],
+ Ranger:[['weapons',8],['weapons',30]],Ninja:[['weapons',12]],Robber:[['weapons',12]],Cleric:[['weapons',15],['armour',1]],Druid:[['weapons',15],['armour',1]],Sorcerer:[['weapons',7],['armour',1]]};
+async function createCharacter(){const XN=XEEN,st=()=>XN.STATS.map(n=>({name:n,value:3+roll(6)+roll(6)+roll(6)-3}));let stats=st();
+ for(;;){const r=await choose('New character',stats.map(s=>s.name+' '+s.value).join('   ')+'\nClasses open to these: '+(classesFor(stats).join(', ')||'none'),['Keep these','Roll again','Back']);
+  if(r===2||r===undefined)return null;if(r===1){stats=st();continue;}if(!classesFor(stats).length){toast('No class can take these. Roll again.');continue;}break;}
+ const cs=classesFor(stats),c=await choose('Class','',[...cs,'Back']);if(c>=cs.length)return null;const cls=cs[c];
+ const rr=await choose('Race','',[...XN.RACES,'Back']);if(rr>=XN.RACES.length)return null;
+ const sx=await choose('Sex','',['Male','Female','Back']);if(sx===2)return null;
+ const face=await pickFace('Face');if(face==null)return null;
+ const name=await askText('Name','Up to 15 letters.','',15);if(!name)return null;
+ const end=stats[3].value,hp=Math.max(4,(HP_DIE[cls]||6)+Math.floor((end-10)/2)),caster=!!SCHOOLS[cls];
+ const sp=caster?Math.max(1,Math.floor(((cls==='Sorcerer'||cls==='Archer'?stats[1]:cls==='Cleric'||cls==='Paladin'?stats[2]:{value:(stats[1].value+stats[2].value)/2}).value-8)/2)+2):0;
+ const gear=(STARTING_GEAR[cls]||[]).map(([cat,id])=>({cat,mat:0,id,bonus:0,worn:0}));for(const g of gear)g.worn=slotFor(g);
+ return {slot:face,name,female:sx===1,race:XN.RACES[rr],cls,stats,level:1,hp,maxHp:hp,sp,maxSp:sp,gear,exp:0,made:true};}
+function classesFor(stats){const v=n=>(stats.find(s=>s.name===n)||{value:0}).value;return XEEN.CLASSES.filter(c=>Object.entries(CLASS_NEEDS[c]||{}).every(([k,need])=>v(k)>=need));}
+async function tavernParty(P){if(!P.party)return;if(!P.roster){const sd=sides[P.home]||side;P.roster=XEEN.readRoster(sd.cur&&sd.cur.get('maze.chr')).filter(c=>!P.party.members.some(m=>m.slot===c.slot&&m.name===c.name));
+  for(const c of P.roster){c.maxHp=Math.max(1,c.hp);c.hp=c.maxHp;c.maxSp=c.sp;}}
+ for(;;){const ms=P.party.members;const r=await choose('The party','In the party: '+ms.map(m=>m.name).join(', ')+'\nWaiting here: '+(P.roster.map(m=>m.name).join(', ')||'no one'),['Hire','Dismiss','Make a new character','Back']);
+  if(r===0){if(ms.length>=6){toast('The party is full (six).');continue;}if(!P.roster.length){toast('No one is waiting here.');continue;}
+   const c=await choose('Hire','',[...P.roster.map(m=>m.name+' (level '+m.level+' '+m.race+' '+m.cls+')'),'Back']);if(c>=P.roster.length)continue;ms.push(P.roster.splice(c,1)[0]);toast('Welcome aboard.');}
+  else if(r===1){if(ms.length<=1){toast('Someone has to stay in the party.');continue;}const c=await choose('Dismiss','They wait at the tavern; their belongings go with them.',[...ms.map(m=>m.name),'Back']);if(c>=ms.length)continue;P.roster.push(ms.splice(c,1)[0]);toast('They will wait here.');}
+  else if(r===2){const n=await createCharacter();if(!n)continue;if(ms.length<6){ms.push(n);toast(n.name+' joins the party!');}else{P.roster.push(n);toast(n.name+' waits here: the party is full.');}}
+  else{saveGame();if(window.xeenLayout)xeenLayout.draw(true);return;}}}
 /* town services: the number is the building (0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training, matching the game's town music list).
    Our own simple rules for now; items, spells and levels join in when those stages land. */
 const SERVICES=['Bank','Blacksmith','Guild','Tavern','Temple','Training Grounds'];
@@ -651,7 +695,8 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;
  while(gen===game.gen){let r;
   if(id===0){r=await choose('Bank of Xeen',money()+'\nIn the bank: '+P.bank+' gold and '+P.bankGems+' gems.',['Deposit all gold','Withdraw all gold','Deposit all gems','Withdraw all gems','Leave']);
    if(r<4)snd.play('coina');if(r===0){P.bank+=P.gold;P.gold=0;}else if(r===1){P.gold+=P.bank;P.bank=0;}else if(r===2){P.bankGems+=P.gems;P.gems=0;}else if(r===3){P.gems+=P.bankGems;P.bankGems=0;}else return;}
-  else if(id===3){r=await choose('Tavern',money()+'\nA warm fire and a full room.',['Buy a round for the house (10 gold)','Buy 6 food (12 gold)','Leave']);
+  else if(id===3){r=await choose('Tavern',money()+'\nA warm fire and a full room.',['Buy a round for the house (10 gold)','Buy 6 food (12 gold)','Hire, dismiss or make characters','Leave']);
+   if(r===2){await tavernParty(P);continue;}if(r===3)return;
    if(r===0){if(P.gold<10){toast('Not enough gold.');continue;}P.gold-=10;snd.play('gulp');toast('The regulars cheer.');}else if(r===1){if(P.gold<12){toast('Not enough gold.');continue;}P.gold-=12;P.food=(P.food||0)+6;voice('thankyou','thanks2');toast('+6 food');}else return;}
   else if(id===4){r=await choose('Temple',money()+'\nThe priests offer healing and blessings.',['Donate 25 gold','Heal the party (20 gold each)','Leave']);
    if(r===0){if(P.gold<25){toast('Not enough gold.');continue;}P.gold-=25;P.donations=(P.donations||0)+1;toast('The priests thank you.');}
@@ -825,7 +870,7 @@ const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,
  act:a=>{if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6'&&combat.threat())combat.cast();else if(combat.turnOn||game.busy)combat.attack();else castMenu();}
   else if(a==='rest')rest();else if(a==='map')bigMap=!bigMap;else if(a==='party')showParty();else if(a==='settings')showSettings();
   else if(a==='info'){const P=play();toast(P.gold+' gold · '+P.gems+' gems · '+(P.food||0)+' food');}
-  else toast({bash:'Bashing doors',dismiss:'Dismissing party members',quests:'The quest list'}[a]+' is not in yet.');}});
+  else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else toast({bash:'Bashing doors',quests:'The quest list'}[a]+' is not in yet.');}});
 /* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
 const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
 function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(e.maze);if(!m)return;

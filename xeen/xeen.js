@@ -131,14 +131,18 @@ function textName(id){return 'aaze'+(id>=100?'x':'0')+String(id%1000).padStart(3
 const CLASSES=['Knight','Paladin','Archer','Cleric','Sorcerer','Robber','Ninja','Barbarian','Druid','Ranger'];
 const RACES=['Human','Elf','Dwarf','Gnome','Half-orc'];
 const STATS=['Might','Intellect','Personality','Endurance','Speed','Accuracy','Luck'];
+/* one character record (354 bytes) of MAZE.CHR; null for an empty place */
+function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;if(!chr||o+354>chr.length)return null;
+ let name='';for(let j=0;j<16&&chr[o+j];j++)name+=String.fromCharCode(chr[o+j]);if(!name.trim())return null;
+ return {slot:k,name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
+  stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:u16(chr,o+342),sp:u16(chr,o+344),
+  /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried) */
+  gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3]});}return g;}).flat()};}
+/* everyone in MAZE.CHR: the game's ready-made adventurers wait at the inns */
+function readRoster(chr){const out=[];if(!chr)return out;for(let k=0;k*354+354<=chr.length;k++){const c=readCharacter(chr,k);if(c)out.push(c);}return out;}
 function readParty(chr,pty){if(!chr||!pty)return null;
  const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,s8=v=>v>127?v-256:v,members=[];
- for(let i=0;i<pty[0]&&i<8;i++){const k=pty[1+i],o=k*354;if(o+354>chr.length)continue;
-  let name='';for(let j=0;j<16&&chr[o+j];j++)name+=String.fromCharCode(chr[o+j]);if(!name)continue;
-  members.push({slot:k,name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
-   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:u16(chr,o+342),sp:u16(chr,o+344),
-   /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried) */
-   gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3]});}return g;}).flat()});}
+ for(let i=0;i<pty[0]&&i<8;i++){const c=readCharacter(chr,pty[1+i]);if(c)members.push(c);}
  return {members,dir:pty[10]&3,x:s8(pty[11]),y:s8(pty[12]),map:pty[13],gold:u32(pty,638),gems:u32(pty,642)};}
 
 // ---------- a side of the world: all its maps, joined into areas ----------
@@ -161,6 +165,6 @@ function readSide(cc,cur,label){
  areas.sort((a,b)=>(b.outdoors-a.outdoors)||(b.mazes.length-a.mazes.length)||(a.id-b.id));
  return {label,cc,cur,mazes,areas};}
 
-const XEEN={readParty,CLASSES,RACES,STATS,readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
+const XEEN={readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
 if(typeof module!=='undefined'&&module.exports)module.exports=XEEN;else root.XEEN=XEEN;
 })(typeof self!=='undefined'?self:this);
