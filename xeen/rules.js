@@ -27,7 +27,7 @@ function weaponDamage(g){const w=item('weapons',g.id);if(!w)return null;const m=
 function armourValue(g){const a=item('armour',g.id);if(!a)return null;const m=material(g.mat);return a.armour_class+(m&&m.metal?m.armour_class:0)+(g.bonus||0);}
 /* a price as the game works it out: the base price changed by a metal (wooden a tenth ... gold and up many times), with
    elemental and attribute materials adding their worth. Selling fetches half. */
-function price(g){const it=item(g.cat,g.id);if(!it)return 0;let p=it.price||0;const m=material(g.mat);
+function price(g){if(!g)return 0;const it=item(g.cat,g.id);if(!it)return 0;let p=it.price||0;const m=material(g.mat);
  if(m){if(m.metal){const k=[0.1,0.25,0.5,0.75][m.id-37];p=k!==undefined?Math.floor(p*k):p*m.price_factor;}
   else if(m.element)p+=m.price_add||0;else if(m.attribute)p+=(m.bonus||0)*100;}
  return Math.max(1,p);}

@@ -143,7 +143,7 @@ function create(ctx){
  /* turn-based: heroes and monsters share one queue; whoever's next turn comes soonest acts, so fast ones act more often */
  const Q={at:new Map(),clock:0,cur:null,timer:0,held:false};
  const isReady=m=>m.hp>0&&(M.turns?m===Q.cur:(ready.get(m)||0)<=now());
- function who(){if(M.turns)return Q.cur&&Q.cur.hp>0?Q.cur:null;if(M.pick&&isReady(M.pick))return M.pick;return up().find(isReady)||null;}
+ function who(){if(M.turns)return Q.cur&&Q.cur.hp>0?Q.cur:null;if(M.pick&&up().includes(M.pick)&&isReady(M.pick))return M.pick;return up().find(isReady)||null;}
  const dist=sp=>{const u=sp.userData,[px,py]=here();return Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py));};
  const far=sp=>Math.hypot(sp.position.x-player.x,sp.position.z-player.z)/S;
  /* nothing solid between the party and a monster: walk the squares between them */
@@ -191,10 +191,10 @@ function create(ctx){
   if(r>=ks.length)return;m.quick=ks[r];M.pick=m;quick();}
  /* right-click: the ready hero casts their Quick Spell at the monster clicked (or under the crosshair). Spells always hit. */
  function quick(at){if(style()!=='mm6'||game.busy)return;const m=who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
-  const SP=ctx.spells(),n=m.quick&&SP[m.quick]?m.quick:null;
+  const SP=ctx.spells(),n=m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
-  if(sp.do||sp.buff){if(ctx.payFor(m,n)){used(m);ctx.castWorld(m,n);}return;}
+  if(sp.do||sp.buff){if(game.busy)return;game.busy=true;Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});return;}
   if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
   if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
    if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;if(sp.revive){w.hp=sp.full?w.maxHp:Math.max(1,Math.floor(w.maxHp/4));ctx.toast(w.name+' is back on their feet!');}else{const h=ctx.dice(sp.heal);w.hp=Math.min(w.maxHp,w.hp+h);ctx.toast(m.name+'\'s '+n+' heals '+w.name+' for '+h+'.');}
