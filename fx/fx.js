@@ -54,10 +54,14 @@ function create(o){
  /* the monster being aimed at: a ring at its feet and its health above it */
  let ring=null,aimAt=null,aimHp=0;
  function aim(sp,frac,name){aimAt=sp;aimHp=frac;bar.querySelector('b').textContent=name||'';
-  if(!ring){ring=picSprite('hud/ring-gold',6,1,false);ring.material.depthTest=false;ring.renderOrder=2;}}
+  /* the ring lies flat on the ground and is drawn after the ground but before the monsters (first of the see-through things) without marking depth, so a monster always
+     covers it (never the other way round) while walls in front still hide it */
+  if(!ring){const mat=new THREE.MeshBasicMaterial({map:texOf(6),alphaTest:.4,transparent:true,fog:false,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+   ring=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);ring.rotation.x=-Math.PI/2;ring.renderOrder=-1;scene.add(ring);
+   pic('hud/ring-gold',p=>{mat.map=p.t;mat.needsUpdate=true;});}}
  function crosshair(on,hot){cross.style.display=on?'block':'none';cross.classList.toggle('on',!!hot);}
  function update(dt){const r=o.viewRect();cross.style.left=(r.x+r.w/2)+'px';cross.style.top=(r.y+r.h/2)+'px';
-  if(aimAt&&aimAt.visible){const sp=aimAt,base=sp.position.y-sp.scale.y/2;ring.visible=true;ring.position.set(sp.position.x,base+.08,sp.position.z);const k=Math.max(.7,sp.scale.x*1.1),r=ring.userData.r||.45;ring.scale.set(k,k*r,1);
+  if(aimAt&&aimAt.visible){const sp=aimAt,base=sp.position.y-sp.scale.y/2;ring.visible=true;ring.position.set(sp.position.x,base+.03,sp.position.z);const k=Math.max(.9,Math.min(2.6,sp.scale.x*1.25));ring.scale.set(k,k,1);
    const top=screen(sp.position.clone().setY(sp.position.y+sp.scale.y/2));if(top.behind)bar.style.display='none';else{bar.style.display='block';bar.style.left=top.x+'px';bar.style.top=(top.y-26)+'px';bar.querySelector('i').style.backgroundSize=Math.round(aimHp*100)+'% 100%';}}
   else{if(ring)ring.visible=false;bar.style.display='none';}
   for(let i=live.length-1;i>=0;i--){const L=live[i];L.age+=dt;let done=false;
