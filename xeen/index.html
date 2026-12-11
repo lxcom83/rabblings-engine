@@ -311,7 +311,6 @@ function rnd(seed){let s=seed>>>0||1;return ()=>{s=(s*1664525+1013904223)>>>0;re
 
 const flipTex=new Set();   /* mirrored copies of side views, freed on every rebuild */
 function buildWorld(){
- try{combat.reset();}catch(e){}   /* a new map: no fight, turn-based or shot carries over */
  if(scene.background&&scene.background.isTexture)scene.background.dispose();   /* the old sky */
  if(world){scene.remove(world.root);world.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
  for(const t of flipTex)t.dispose();flipTex.clear();
@@ -323,7 +322,8 @@ function buildWorld(){
  if(area.outdoors)buildOutdoors(root);else buildIndoors(root);
  addThings(root);
  scene.add(root);drawMiniBase();placePlayer();
- $('status').textContent=(loaded?loaded+' ':'')+'Showing '+side.label+', '+(area.outdoors?'outdoors':'map '+area.id)+'.';}
+ $('status').textContent=(loaded?loaded+' ':'')+'Showing '+side.label+', '+(area.outdoors?'outdoors':'map '+area.id)+'.';
+ try{combat.reset();}catch(e){}}   /* a new map: no fight, turn-based or shot carries over */
 
 function buildIndoors(root){
  const B=Batch(),W=area.w,H=area.h;
@@ -691,8 +691,6 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  m.sp-=sp.sp;hurtFoe(f,dice(sp.one),n+' hits',P);return true;}
 /* resting: spell points come back; hit points too if there is food (one per member) */
 async function rest(){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;if(world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}const P=play();if(!P.party)return;
- const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);
- if(world&&world.mons)for(const sp of world.mons.values()){const u=sp.userData;if(u.stats&&!u.dead&&sp.visible&&Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py))<=4){toast('You cannot rest with monsters nearby.');return;}}
  const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
  try{const r=await choose('Rest',food?'Rest for 8 hours? This uses '+up+' food (you have '+P.food+').':'You have no food: resting brings back spell points but not hit points.',['Rest','Leave']);if(r!==0)return;
   for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0)m.hp=m.maxHp;}if(food)P.food-=up;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}saveGame();}
@@ -711,8 +709,8 @@ function chase(sp,px,py){const u=sp.userData,dx=px-u.gx,dy=py-u.gy;
  const steps=Math.abs(dx)>=Math.abs(dy)?[[Math.sign(dx),0],[0,Math.sign(dy)]]:[[0,Math.sign(dy)],[Math.sign(dx),0]];
  for(const [sx,sy] of steps){if(!sx&&!sy)continue;const nx=u.gx+sx,ny=u.gy+sy;if(nx===px&&ny===py)continue;if(nx<0||ny<0||nx>=area.w||ny>=area.h||world.blocked[ny*area.w+nx]||wallBetween(u.gx,u.gy,nx,ny))continue;
   moveMonster(sp,nx,ny);return true;}return false;}
-function updateMonsters(t){if(!world||!world.mons||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;
- if(combat.tick(t))return;   /* turn-by-turn and real-time fights move the monsters themselves (combat.js) */
+function updateMonsters(t){if(!world||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;
+ if(combat.tick(t)||!world.mons)return;   /* turn-by-turn and real-time fights move the monsters themselves (combat.js) */
  if(t-monTick<800)return;monTick=t;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  for(const sp of world.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const dx=px-u.gx,dy=py-u.gy,d=Math.max(Math.abs(dx),Math.abs(dy));
@@ -820,8 +818,9 @@ let edgeAsk=0;
 function eventEdge(ax,ay,bx,by){if(!world||area.outdoors)return false;const a=cellAt(ax,ay);if(!a)return false;
  const t=bx>ax?a.sq.east:bx<ax?a.sq.west:by>ay?a.sq.north:a.sq.south;if(!t||!passable(t))return false;
  const d=by>ay?0:bx>ax?1:by<ay?2:3;if(!world.events)world.events=areaEvents();const sq=world.events.get(ax+','+ay);
- if(!sq||game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y)||!sq.lines.some(l=>l.dir===d&&l.line===0))return false;
- const n=performance.now();if(!game.busy&&facing()===d&&n-edgeAsk>900){edgeAsk=n;game.lastKey='';}return true;}
+ /* only doorways whose event takes you somewhere (a way out, a shop): sign text on a door doesn't stop you */
+ if(!sq||game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y)||!sq.lines.some(l=>l.dir===d&&l.line===0)||!sq.lines.some(l=>(l.dir===d||l.dir===4)&&(l.op===7||l.op===17)))return false;
+ const n=performance.now();if(!game.busy&&facing()===d&&n-edgeAsk>2500){edgeAsk=n;game.lastKey='';}return true;}
 function tryMove(dx,dz){
  if(player.fly){player.x+=dx;player.z+=dz;return;}
  const R=0.35,sq=(wx,wz)=>[Math.floor(wx/S),Math.floor(-wz/S)];
@@ -961,7 +960,7 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
  if(!f&&!sd)return;const sn=Math.round(Math.sin(player.yaw)),cs=Math.round(Math.cos(player.yaw));if(Math.abs(sn)+Math.abs(cs)!==1){snapToSquare();return;}
  const dx=-sn*f+cs*sd,dy=cs*f+sn*sd;   /* squares: x east, y north */
  const ax=Math.floor(player.x/S),ay=Math.floor(-player.z/S),bx=ax+dx,by=ay+dy;
- if(wallBetween(ax,ay,bx,by)){if(!stepAnim)bump();return;}
+ if(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by)){if(!stepAnim)bump();return;}
  stepAnim={x0:player.x,z0:player.z,x1:(bx+.5)*S,z1:-(by+.5)*S,t:0,d:game.run||keys.ShiftLeft?.16:.26};}
 let bumpT=0;function bump(){const n=performance.now();if(n-bumpT>600){bumpT=n;toast('The way is blocked.');}}
 /* torchlight: dungeons darken with distance and flicker a little; outdoors is left alone */
