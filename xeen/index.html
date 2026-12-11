@@ -311,6 +311,7 @@ function rnd(seed){let s=seed>>>0||1;return ()=>{s=(s*1664525+1013904223)>>>0;re
 
 const flipTex=new Set();   /* mirrored copies of side views, freed on every rebuild */
 function buildWorld(){
+ try{combat.reset();}catch(e){}   /* a new map: no fight, turn-based or shot carries over */
  if(scene.background&&scene.background.isTexture)scene.background.dispose();   /* the old sky */
  if(world){scene.remove(world.root);world.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
  for(const t of flipTex)t.dispose();flipTex.clear();
@@ -475,8 +476,9 @@ function say(title,text,ask){return new Promise(res=>{const m=$('msg');m.querySe
  const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';m.classList.remove('open');game.closeMsg=null;res(v);};game.closeMsg=done;
  const btn=(l,v)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>done(v);bb.appendChild(b);};
  if(ask){btn('Yes (Y)',0);btn('No (N)',1);}else btn('Continue (Space)',1);layoutButtons(bb,ask?2:1);
- const kh=e=>{if(ask&&e.code==='KeyY'){e.preventDefault();done(0);}else if(ask&&(e.code==='KeyN'||e.code==='Escape')){e.preventDefault();done(1);}
-  else if(!ask&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();done(1);}};
+ /* a key that closes the box stops there, so Enter doesn't also attack and Esc doesn't also leave turn-based */
+ const kh=e=>{const stop=v=>{e.preventDefault();e.stopImmediatePropagation();done(v);};if(ask&&e.code==='KeyY')stop(0);else if(ask&&(e.code==='KeyN'||e.code==='Escape'))stop(1);
+  else if(!ask&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape'))stop(1);};
  addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
 // widths of the values in give/take commands (gold and experience use 4 bytes)
 const WIDE4=new Set([0x10,0x22,0x17,0x61,0x64,0x84,0x86,0xa1,0xc3,0x75]);
@@ -600,7 +602,7 @@ function choose(title,text,opts,noEsc){return new Promise(res=>{const m=$('msg')
  m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';m.classList.add('open');if(document.exitPointerLock)document.exitPointerLock();
  const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';m.classList.remove('open');game.closeMsg=null;res(v);};game.closeMsg=()=>done(opts.length-1);
  opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(opts.length>1?(i+1)+'. ':'')+o;b.onclick=()=>done(i);bb.appendChild(b);});layoutButtons(bb,opts.length);
- const kh=e=>{const n=+e.key;if(n>=1&&n<=opts.length){e.preventDefault();done(n-1);}else if(e.code==='Escape'&&!noEsc){e.preventDefault();done(opts.length-1);}};
+ const kh=e=>{const n=+e.key;if(n>=1&&n<=opts.length){e.preventDefault();e.stopImmediatePropagation();done(n-1);}else if(e.code==='Escape'&&!noEsc){e.preventDefault();e.stopImmediatePropagation();done(opts.length-1);}};
  addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
 /* town services: the number is the building (0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training, matching the game's town music list).
    Our own simple rules for now; items, spells and levels join in when those stages land. */
@@ -688,7 +690,7 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
  m.sp-=sp.sp;hurtFoe(f,dice(sp.one),n+' hits',P);return true;}
 /* resting: spell points come back; hit points too if there is food (one per member) */
-async function rest(){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;const P=play();if(!P.party)return;
+async function rest(){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;if(world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}const P=play();if(!P.party)return;
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);
  if(world&&world.mons)for(const sp of world.mons.values()){const u=sp.userData;if(u.stats&&!u.dead&&sp.visible&&Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py))<=4){toast('You cannot rest with monsters nearby.');return;}}
  const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
@@ -746,7 +748,7 @@ function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw
  game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}
 /* everyone is down: wake up at the start with half the gold */
 async function partyFalls(gen){const P=play();await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen){game.busy=false;return;}
- P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();monTick=performance.now()+3000;}
+ P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();try{combat.reset();}catch(e){}monTick=performance.now()+3000;}
 function stopEvents(){game.gen++;try{combat.reset();}catch(e){}if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 async function runScript(sq,start,depth=0){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
@@ -813,13 +815,20 @@ function wallBetween(ax,ay,bx,by){ // can you step from square a to neighbouring
  const t=bx>ax?a.sq.east:bx<ax?a.sq.west:by>ay?a.sq.north:a.sq.south;
  const t2=bx>ax?b.sq.west:bx<ax?b.sq.east:by>ay?b.sq.south:b.sq.north;
  return !passable(t)||!passable(t2);}
+/* a doorway with an event on it (Leave the tower?) is taken through its event, never walked through; walking into it asks again */
+let edgeAsk=0;
+function eventEdge(ax,ay,bx,by){if(!world||area.outdoors)return false;const a=cellAt(ax,ay);if(!a)return false;
+ const t=bx>ax?a.sq.east:bx<ax?a.sq.west:by>ay?a.sq.north:a.sq.south;if(!t||!passable(t))return false;
+ const d=by>ay?0:bx>ax?1:by<ay?2:3;if(!world.events)world.events=areaEvents();const sq=world.events.get(ax+','+ay);
+ if(!sq||game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y)||!sq.lines.some(l=>l.dir===d&&l.line===0))return false;
+ const n=performance.now();if(!game.busy&&facing()===d&&n-edgeAsk>900){edgeAsk=n;game.lastKey='';}return true;}
 function tryMove(dx,dz){
  if(player.fly){player.x+=dx;player.z+=dz;return;}
  const R=0.35,sq=(wx,wz)=>[Math.floor(wx/S),Math.floor(-wz/S)];
  for(const [mx,mz] of [[dx,0],[0,dz]]){const nx=player.x+mx,nz=player.z+mz,[ax,ay]=sq(player.x,player.z);let ok=true;
   for(const [ox,oz] of [[R,R],[R,-R],[-R,R],[-R,-R]]){const [bx,by]=sq(nx+ox,nz+oz);
    if(bx!==ax&&by!==ay){if(wallBetween(ax,ay,bx,ay)&&wallBetween(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)||wallBetween(bx,ay,bx,by)){ok=false;break;}}
-   else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
+   else if((bx!==ax||by!==ay)&&(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by))){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat)combat.cast();if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
@@ -972,7 +981,7 @@ const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
  spells:()=>SPELLS,dice,faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},
- get world(){return world;},get area(){return area;},set:k=>SET[k],stepping:()=>SET.move==='c'&&!player.fly,
+ get world(){return world;},get area(){return area;},set:k=>SET[k],stepping:()=>SET.move==='c'&&!player.fly,cancelStep:()=>{if(stepAnim&&stepAnim.yaw!==undefined)stepAnim=null;},moving:()=>!!(stepAnim||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.KeyQ||keys.KeyE||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||keys.Tfwd||keys.Tback||keys.Tleft||keys.Tright||keys.Ttl||keys.Ttr),
  halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),
  runFrom:sp=>{const u=sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);
   if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&!world.blocked[by*area.w+bx]&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=performance.now()+2500;}});
