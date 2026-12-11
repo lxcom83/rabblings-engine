@@ -48,6 +48,8 @@ function create(o){
  function float(at,text,color){const e=document.createElement('div');e.className='rabfx-num';e.textContent=text;e.style.color=color||'#ffd860';layer.appendChild(e);
   live.push({type:'num',e,at:at.clone(),age:0,life:1.0});}
  /* a dying monster sinks into the ground and fades (a copy, so the monsters that share its picture don't fade too) */
+ /* a struck monster shudders: its picture shakes from side to side for a moment (its own anchor, so moving it is untouched) */
+ function flinch(sp){if(!sp||!sp.center)return;for(const L of live)if(L.type==='flinch'&&L.t===sp){L.age=0;return;}live.push({type:'flinch',t:sp,age:0,life:.28});}
  function sink(sp){const m=sp.material.clone();m.transparent=true;m.alphaTest=0.01;const s=new THREE.Sprite(m);s.position.copy(sp.position);s.scale.copy(sp.scale);scene.add(s);
   live.push({type:'sink',s,age:0,life:.8,y0:s.position.y});}
  function hurt(){if(flash.animate)flash.animate([{opacity:1},{opacity:0}],{duration:450});}
@@ -73,9 +75,10 @@ function create(o){
     if(L.age>6)done=true;}
    else if(L.type==='burst'){const t=L.age/L.life,k=(L.miss?.4:.6)+t*(L.miss?.5:1.3),r=L.s.userData.r||1;L.s.scale.set(r<1?k:k/r,r<1?k*r:k,1);L.s.material.opacity=1-t;done=t>=1;}
    else if(L.type==='num'){const t=L.age/L.life,p=screen(L.at);L.e.style.left=p.x+'px';L.e.style.top=(p.y-t*40)+'px';L.e.style.opacity=String(1-t*t);L.e.style.display=p.behind?'none':'block';done=t>=1;}
+   else if(L.type==='flinch'){const t=L.age/L.life;done=t>=1;L.t.center.x=done?.5:.5+Math.sin(L.age*70)*.07*(1-t);}
    else if(L.type==='sink'){const t=L.age/L.life;L.s.position.y=L.y0-t*L.s.scale.y*.8;L.s.material.opacity=1-t;done=t>=1;}
    if(done){if(L.s){scene.remove(L.s);if(L.type!=='shot'||true)L.s.material.dispose();}if(L.e)L.e.remove();live.splice(i,1);}}}
- function clear(){for(const L of live){if(L.s){scene.remove(L.s);L.s.material.dispose();}if(L.e)L.e.remove();}live.length=0;aimAt=null;if(ring)ring.visible=false;bar.style.display='none';}
- return {shot,burst,float,sink,hurt,aim,crosshair,update,clear};}
+ function clear(){for(const L of live){if(L.type==='flinch')L.t.center.x=.5;if(L.s){scene.remove(L.s);L.s.material.dispose();}if(L.e)L.e.remove();}live.length=0;aimAt=null;if(ring)ring.visible=false;bar.style.display='none';}
+ return {shot,burst,float,flinch,sink,hurt,aim,crosshair,update,clear};}
 window.RabFX={create,COL};
 })();
