@@ -33,11 +33,12 @@ function create(ctx){
  // ---------- the rules (the same in every style; numbers are our own stand-ins until the game's are read) ----------
  const stat=(m,i)=>(m.stats[i]||{value:12}).value;
  function memberHit(m,f){const acc=stat(m,5),mig=stat(m,0);
-  if(Math.random()*100>=Math.max(10,65+(acc-10)*2-f.st.ac))return 0;
-  return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
+  const B=k=>ctx.buff?ctx.buff(k):0;   /* Bless: better aim; Heroism, Holy Bonus: harder blows */
+  if(Math.random()*100>=Math.max(10,65+(acc-10)*2+B('bless')*5-f.st.ac))return 0;
+  return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+B('hero')+B('holy')+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
  function foeHit(f,m,blocking){
   if(Math.random()*100>Math.min(90,Math.max(10,(blocking?30:55)+Math.min(20,f.st.ac/4)-ctx.armourClass(m)*2)))return 0;
-  let d=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)d+=ctx.roll(f.st.damage||2);d=Math.max(1,Math.round(d*D().dmg));return blocking?Math.ceil(d/2):d;}
+  let d=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)d+=ctx.roll(f.st.damage||2);d=Math.max(1,Math.round(d*D().dmg));const sh=ctx.buff?ctx.buff('shield'):0;if(sh)d=Math.max(1,Math.round(d*Math.max(.4,1-sh*.08)));return blocking?Math.ceil(d/2):d;}   /* shields soften every blow */
  /* a monster in a fight; its wounds stay on it, so one you ran from is still hurt when you come back */
  function foeOf(sp){const u=sp.userData;if(u.hp===undefined)u.hp=Math.max(1,u.stats.hp);
   return {sp,name:u.stats.name,st:u.stats,get hp(){return u.hp;},set hp(v){u.hp=v;}};}
@@ -138,7 +139,7 @@ function create(ctx){
  let fx=null;const FX=()=>fx||(fx=window.RabFX&&ctx.camera?RabFX.create({THREE:window.THREE,scene:ctx.scene,camera:ctx.camera,viewRect:ctx.viewRect}):null);
  const recovery=m=>Math.max(700,Math.min(2200,1600-(stat(m,4)-10)*40))*D().rest;   /* speed shortens the wait between swings */
  const monRec=u=>Math.max(500,Math.min(2600,2600-(u.stats.speed||15)*35))*D().swing;   /* the game's own speed number (4 for a zombie, 35 for a ninja) */
- const SPELL_FX={'Magic Arrow':1,'Sparks':3,'Lightning Bolt':3,'Fire Ball':2,'Cold Ray':4,'Implosion':6,'Moon Ray':6,'Holy Word':6};
+ const SPELL_FX={'Magic Arrow':1,'Sparks':3,'Lightning Bolt':3,'Fire Ball':2,'Cold Ray':4,'Implosion':6,'Moon Ray':6,'Holy Word':6,'Energy Blast':6,'Flying Fist':1,'Acid Spray':5,'Frost Bite':4,'Toxic Cloud':5,'Shrapmetal':1,'Fiery Flail':2,'Poison Volley':5,'Incinerate':2,'Mega Volts':3,'Inferno':2,'Star Burst':6,'Sun Ray':6,'Prismatic Light':6,'Finger of Death':6,'Elemental Storm':6,'Deadly Swarm':5,'Dancing Sword':1,'Mass Distortion':6,'Insect Spray':5};
  /* turn-based: heroes and monsters share one queue; whoever's next turn comes soonest acts, so fast ones act more often */
  const Q={at:new Map(),clock:0,cur:null,timer:0,held:false};
  const isReady=m=>m.hp>0&&(M.turns?m===Q.cur:(ready.get(m)||0)<=now());
@@ -186,19 +187,21 @@ function create(ctx){
  async function cast(){if(style()!=='mm6'||game.busy)return;
   const m=[who(),...(M.turns?[]:up().filter(isReady))].find(x=>x&&ctx.knownSpells(x).length);if(!m){ctx.toast(M.turns?'This hero knows no spells.':'No one ready can cast.');return;}
   const ks=ctx.knownSpells(m),SP=ctx.spells();game.busy=true;let r;
-  try{r=await ctx.choose(m.name+': cast which spell?','It becomes '+m.name+'\'s Quick Spell (right-click). SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+SP[n].sp+' SP)'),'Back']);}finally{game.busy=false;}
+  try{r=await ctx.choose(m.name+': cast which spell?','It becomes '+m.name+'\'s Quick Spell (right-click). SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+(ctx.spCost?ctx.spCost(n,m):SP[n].sp)+' SP)'),'Back']);}finally{game.busy=false;}
   if(r>=ks.length)return;m.quick=ks[r];M.pick=m;quick();}
  /* right-click: the ready hero casts their Quick Spell at the monster clicked (or under the crosshair). Spells always hit. */
  function quick(at){if(style()!=='mm6'||game.busy)return;const m=who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
   const SP=ctx.spells(),n=m.quick&&SP[m.quick]?m.quick:null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
-  const sp=SP[n];if(m.sp<sp.sp){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
+  const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
+  if(sp.do||sp.buff){if(ctx.payFor(m,n)){used(m);ctx.castWorld(m,n);}return;}
+  if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
   if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
-   m.sp-=sp.sp;if(sp.revive){w.hp=Math.max(1,Math.floor(w.maxHp/4));ctx.toast(w.name+' is back on their feet!');}else{const h=ctx.dice(sp.heal);w.hp=Math.min(w.maxHp,w.hp+h);ctx.toast(m.name+'\'s '+n+' heals '+w.name+' for '+h+'.');}
+   if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;if(sp.revive){w.hp=sp.full?w.maxHp:Math.max(1,Math.floor(w.maxHp/4));ctx.toast(w.name+' is back on their feet!');}else{const h=ctx.dice(sp.heal);w.hp=Math.min(w.maxHp,w.hp+h);ctx.toast(m.name+'\'s '+n+' heals '+w.name+' for '+h+'.');}
    used(m);return;}
   const tg=sp.all?nearFoes(9).filter(x=>clear(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&clear(x));
   if(!tg.length){ctx.toast('Nothing in sight to cast '+n+' at.');return;}
-  m.sp-=sp.sp;used(m);const kind=SPELL_FX[n]!==undefined?SPELL_FX[n]:1,F=FX(),gen=game.gen;
+  if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;used(m);const kind=SPELL_FX[n]!==undefined?SPELL_FX[n]:1,F=FX(),gen=game.gen;
   for(const x of tg){const dmg=ctx.dice(sp.all||sp.one);if(F)F.shot(eye(),()=>x.visible?mid(x):null,kind,12*S/4,()=>{if(gen===game.gen)lands(x,dmg,m,kind,n);});else lands(x,dmg,m,kind,n);}}
  /* the monster under a point on the screen (a click or a tap with a free pointer) */
  let ray=null;
@@ -293,6 +296,6 @@ function create(ctx){
  function start(sprites){if(style()==='classic')return classic(sprites);}
  function reset(){leaveTurns();Q.at.clear();for(const [sp,g] of glides){sp.position.x=g.tx;sp.position.z=g.tz;}glides.clear();M.hover=null;M.target=null;M.pick=null;M.fallen=false;if(fx)fx.clear();hud();}
  function pick(m){if(m&&m.hp>0){M.pick=m;hud();}}
- return {DIFF,threat,tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
+ return {DIFF,threat,target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
 window.XeenCombat={create,DIFF};
 })();
