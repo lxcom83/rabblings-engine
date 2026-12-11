@@ -18,4 +18,8 @@ const q=X.square(side.mazes.get(25),5,5);ok(q.north===8&&q.east===0,'north wall 
 ok(X.square(side.mazes.get(1),0,0).surface===2,'outdoor surface grass');
 const m=side.mazes.get(1).mob;ok(m.objectSprites[0]===7&&m.objects.length===1&&m.objects[0].x===3&&m.monsters.length===1&&m.monsters[0].y===7,'objects and monsters placed');
 assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen/);n++;
+/* a hand-made .voc: header, a sound block (rate byte 186 = 14286 a second, 8-bit), a continuation block, the end */
+{const SND=require('../xeen/sound.js'),h=[...'Creative Voice File'].map(c=>c.charCodeAt(0));const v=new Uint8Array([...h,0x1a,26,0,0x0a,0x01,0x29,0x11,
+ 1,5,0,0,186,0,128,255,0, 2,2,0,0,128,128, 0]);const r=SND.readVoc(v);
+ ok(r&&r.rate===14286&&r.samples.length===5&&r.samples[0]===0&&r.samples[1]>.99&&r.samples[2]===-1,'voc sound read');ok(SND.readVoc(new Uint8Array(30))===null,'not a voc');}
 console.log('xeen tests passed:',n);
