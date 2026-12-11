@@ -774,7 +774,7 @@ const NOT_IN_FIGHTS=['jump','beacon','eye','gold'];
 async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor(m,n);
  if(inFight&&NOT_IN_FIGHTS.includes(sp.do)){toast(n+' can\'t be cast in a fight.');return false;}
  if(!['beacon','gold'].includes(sp.do)&&!pay())return false;   /* the beacon and Item to Gold pay once a choice is made */
- if(sp.buff){if(!P.buffs)P.buffs={};P.buffs[sp.buff]=Math.max(P.buffs[sp.buff]||0,1+Math.floor(m.level/3));toast(n+': the party feels '+({bless:'blessed',hero:'heroic',holy:'holy',shield:'shielded'})[sp.buff]+' until it rests.');return;}
+ if(sp.buff){if(!P.buffs)P.buffs={};P.buffs[sp.buff]=Math.max(P.buffs[sp.buff]||0,1+Math.floor(m.level/3));toast(n+': the party feels '+({bless:'blessed',hero:'heroic',holy:'holy',shield:'shielded'})[sp.buff]+' until it rests.');saveGame();return true;}
  const d=sp.do;
  if(d==='food'){P.food=(P.food||0)+(P.party?P.party.members.length:6);toast(n+': food for everyone.');}
  else if(d==='light'){P.light=1;toast('The way ahead brightens until the party rests.');lightUp();}
@@ -783,7 +783,7 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor
  else if(d==='detect'){const n2=world&&world.mons?[...world.mons.values()].filter(s=>s.userData.stats&&!s.userData.dead&&Math.hypot(s.position.x-player.x,s.position.z-player.z)<S*8).length:0;toast(n2?n2+' monster'+(n2>1?'s':'')+' close by.':'No monsters close by.');}
  else if(d==='identify'){const t=combat.target&&combat.target();const st=t&&t.userData.stats;toast(st?st.name+': '+(t.userData.hp!=null?t.userData.hp:st.hp)+' hit points, armour '+st.ac+', speed '+st.speed:'Point at a monster first.');}
  else if(d==='beacon'){const here={key:side.key,area:curIdx,x:player.x,z:player.z};const r=await choose(n,P.beacon?'A beacon is set.':'No beacon yet.',[...(P.beacon?['Return to the beacon']:[]),'Set the beacon here','Back']);
-  const pick=[...(P.beacon?['go']:[]),'set','back'][r];if(pick!=='back'&&pick!==undefined&&!pay())return false;if(pick==='set'){P.beacon=here;toast('Beacon set.');}else if(pick==='go'&&P.beacon.key===side.key){const b=P.beacon;pickArea(b.area);player.x=b.x;player.z=b.z;game.lastSq='';toast('The party returns to the beacon.');}else if(pick==='go')toast('The beacon is in the other world.');}
+  const pick=[...(P.beacon?['go']:[]),'set','back'][r];if(pick!=='back'&&pick!==undefined&&!pay())return false;if(pick==='set'){P.beacon=here;toast('Beacon set.');}else if(pick==='go'&&P.beacon.key===side.key){const b=P.beacon;pickArea(b.area);player.x=b.x;player.z=b.z;game.lastSq='';toast('The party returns to the beacon.');}else if(pick==='go')toast('The beacon is in the other world.');else return false;}
  else if(d==='eye'){toast('You see the land around you.');bigMap=true;}
  else if(d==='gold'){const it=(P.pack||[]).filter(x=>x.g);if(!it.length){toast('Nothing in the pack to turn to gold.');return false;}const c=await choose(n,'Which item?',[...it.map(x=>x.name),'Back']);if(c>=it.length||!pay())return false;
   const x=it[c],v=rulesOn()?XeenRules.price(x.g):30;P.pack.splice(P.pack.indexOf(x),1);P.gold+=v;toast(x.name+' turns into '+v+' gold.');}
