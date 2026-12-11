@@ -630,20 +630,25 @@ async function pyramidCrossing(id,sq){const from=side.key,to=from==='clouds'&&id
  const yaw=player.yaw;stopEvents();pickSide(to);
  const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===dest.map));if(i>=0){pickArea(i);teleport(dest.map,dest.x,dest.y);player.yaw=yaw;game.lastKey=game.lastSq+':'+facing();}
  toast('You arrive on '+(to==='dark'?'the Darkside':'the Clouds side')+'.');return true;}
-async function townService(id,sq){const P=play(),gen=game.gen;
+/* the shopkeepers' own voices: a greeting as you come in, a goodbye as you leave (Clouds name, Darkside name) */
+const SHOP_HELLO={0:['banker','bank1'],1:['whaddayo','see2'],2:['guild10','parrot1'],3:['hello','hello1'],4:['maywe2','help2'],5:['training','youtrn1']};
+const voice=(a,b)=>snd.play(side&&side.key==='dark'?b:a);
+async function townService(id,sq){const h=SHOP_HELLO[id];if(h&&(SERVICES[id]||id===1))voice(h[0],h[1]);
+ try{return await townServiceIn(id,sq);}finally{if(h)voice('goodbye','gdluck1');}}
+async function townServiceIn(id,sq){const P=play(),gen=game.gen;
  if(P.bank===undefined){P.bank=0;P.bankGems=0;}
  const money=()=>'You have '+P.gold+' gold and '+P.gems+' gems.';
  const name=SERVICES[id]||(side.key==='swords'&&SWORDS_SHOPS[id]?SWORDS_SHOPS[id].title:'');const shop=id===1?SHOPS[1]:side.key==='swords'?SWORDS_SHOPS[id]:null;
  if(!name){if(await pyramidCrossing(id,sq))return;await choose('A special place','Something unusual is here. Special places open in a later stage.',['Leave']);return;}
  while(gen===game.gen){let r;
   if(id===0){r=await choose('Bank of Xeen',money()+'\nIn the bank: '+P.bank+' gold and '+P.bankGems+' gems.',['Deposit all gold','Withdraw all gold','Deposit all gems','Withdraw all gems','Leave']);
-   if(r===0){P.bank+=P.gold;P.gold=0;}else if(r===1){P.gold+=P.bank;P.bank=0;}else if(r===2){P.bankGems+=P.gems;P.gems=0;}else if(r===3){P.gems+=P.bankGems;P.bankGems=0;}else return;}
+   if(r<4)snd.play('coina');if(r===0){P.bank+=P.gold;P.gold=0;}else if(r===1){P.gold+=P.bank;P.bank=0;}else if(r===2){P.bankGems+=P.gems;P.gems=0;}else if(r===3){P.gems+=P.bankGems;P.bankGems=0;}else return;}
   else if(id===3){r=await choose('Tavern',money()+'\nA warm fire and a full room.',['Buy a round for the house (10 gold)','Buy 6 food (12 gold)','Leave']);
-   if(r===0){if(P.gold<10){toast('Not enough gold.');continue;}P.gold-=10;toast('The regulars cheer.');}else if(r===1){if(P.gold<12){toast('Not enough gold.');continue;}P.gold-=12;P.food=(P.food||0)+6;toast('+6 food');}else return;}
+   if(r===0){if(P.gold<10){toast('Not enough gold.');continue;}P.gold-=10;snd.play('gulp');toast('The regulars cheer.');}else if(r===1){if(P.gold<12){toast('Not enough gold.');continue;}P.gold-=12;P.food=(P.food||0)+6;voice('thankyou','thanks2');toast('+6 food');}else return;}
   else if(id===4){r=await choose('Temple',money()+'\nThe priests offer healing and blessings.',['Donate 25 gold','Heal the party (20 gold each)','Leave']);
    if(r===0){if(P.gold<25){toast('Not enough gold.');continue;}P.gold-=25;P.donations=(P.donations||0)+1;toast('The priests thank you.');}
    else if(r===1){const hurt=(P.party?P.party.members:[]).filter(m=>m.hp<m.maxHp);if(!hurt.length){toast('Your party is in good health.');continue;}const cost=20*hurt.length;
-    if(P.gold<cost){toast('Healing costs '+cost+' gold.');continue;}P.gold-=cost;hurt.forEach(m=>m.hp=m.maxHp);toast('Healed for '+cost+' gold.');}else return;}
+    if(P.gold<cost){toast('Healing costs '+cost+' gold.');continue;}P.gold-=cost;hurt.forEach(m=>m.hp=m.maxHp);snd.play('ahh');toast('Healed for '+cost+' gold.');}else return;}
   else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks){P.stocks={};if(P.stock){P.stocks[1]=P.stock;delete P.stock;}}
    if(!I){await choose(SH.title,money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
    if(!P.stocks[id]){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
@@ -657,7 +662,7 @@ async function townService(id,sq){const P=play(),gen=game.gen;
    r=await choose('Training Grounds',money()+'\n'+ms.map(line).join('\n')+'\nTraining costs 50 gold per level.',[...ms.map(m=>'Train '+m.name),'Leave']);
    if(r>=ms.length)return;const m=ms[r],cost=50*m.level;
    if((m.exp||0)<needExp(m.level)){toast(m.name+' needs more experience.');continue;}if(P.gold<cost){toast('Training costs '+cost+' gold.');continue;}
-   P.gold-=cost;m.level++;const end=(m.stats[3]||{value:12}).value,gain=Math.max(1,roll(HP_DIE[m.cls]||6)+Math.floor((end-12)/3));m.maxHp+=gain;m.hp=m.maxHp;if(SCHOOLS[m.cls]){m.maxSp+=1+roll(3);m.sp=m.maxSp;}
+   P.gold-=cost;voice('trainin2','prtygd');m.level++;const end=(m.stats[3]||{value:12}).value,gain=Math.max(1,roll(HP_DIE[m.cls]||6)+Math.floor((end-12)/3));m.maxHp+=gain;m.hp=m.maxHp;if(SCHOOLS[m.cls]){m.maxSp+=1+roll(3);m.sp=m.maxSp;}
    toast(m.name+' is now level '+m.level+'! +'+gain+' hit points.');}
   else if(id===2){const ms=P.party?P.party.members.filter(m=>SCHOOLS[m.cls]):[];if(!ms.length){await choose('Guild',money()+'\nNo one in your party can cast spells.',['Leave']);return;}
    const w=await choose('Guild',money()+'\nWho wants to learn?',[...ms.map(m=>m.name+' ('+m.cls+', level '+m.level+')'),'Leave']);if(w>=ms.length)return;const m=ms[w];knownSpells(m);
