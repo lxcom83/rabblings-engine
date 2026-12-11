@@ -723,7 +723,7 @@ const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
  purse:()=>{const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},
  press:(k,on)=>{keys['T'+k]=on;},
- act:a=>{if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='real')combat.cast();else if(combat.turnOn||game.busy)combat.attack();else toast('Spells are cast in a fight for now.');}
+ act:a=>{if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6')combat.cast();else if(combat.turnOn||game.busy)combat.attack();else toast('Spells are cast in a fight for now.');}
   else if(a==='rest')rest();else if(a==='map')bigMap=!bigMap;else if(a==='party')showParty();else if(a==='settings')showSettings();
   else if(a==='info'){const P=play();toast(P.gold+' gold · '+P.gems+' gems · '+(P.food||0)+' food');}
   else toast({bash:'Bashing doors',dismiss:'Dismissing party members',quests:'The quest list'}[a]+' is not in yet.');}});
@@ -742,7 +742,7 @@ function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw
 /* everyone is down: wake up at the start with half the gold */
 async function partyFalls(gen){const P=play();await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen){game.busy=false;return;}
  P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();monTick=performance.now()+3000;}
-function stopEvents(){game.gen++;if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
+function stopEvents(){game.gen++;try{combat.reset();}catch(e){}if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 async function runScript(sq,start,depth=0){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
  const T=sq.ev.texts,tx=i=>T[i]||'';const doneKey=side.key+':'+sq.maze.id+':'+sq.x+','+sq.y;
@@ -817,7 +817,7 @@ function tryMove(dx,dz){
    else if((bx!==ax||by!==ay)&&wallBetween(ax,ay,bx,by)){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat)combat.cast();if(e.code==='KeyQ'&&!e.repeat)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
+addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat)combat.cast();if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 /* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
 /* Day of the Destroyer style: with a free pointer, click (or tap) a monster to attack it and right-click to cast the
@@ -871,7 +871,7 @@ const OPTS=[
  {k:'light',name:'Light in dungeons',c:'Even',r:'Torchlight',why:'Torchlight darkens what is far away and flickers, so dungeons feel lit by the party\'s torch.'},
  {k:'map',name:'Map',c:'Explored squares',r:'Whole map',why:'Classic shows only the squares you have seen, as the game\'s automap did. Whole map shows everything.'},
  {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'},
- {k:'fight',name:'Combat',c:'Fight menu',r:'Day of the Destroyer style',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Day of the Destroyer style (Might and Magic VI): fights happen in real time where the monsters are; archers and casters shoot from afar. Aim with the crosshair; Enter or a click attacks with whoever is ready (close up, or with a bow from afar), K casts, and each hero then recovers. Q pauses into turns: time stands still while every hero acts once, then the monsters move.'},
+ {k:'fight',name:'Combat',c:'Fight menu',r:'Day of the Destroyer style',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Day of the Destroyer style (Might and Magic VI): fights happen in real time where the monsters are; archers and casters shoot from afar. Aim with the crosshair; Enter or a click attacks with whoever is ready (close up, or with a bow from afar), right-click casts the hero\'s Quick Spell (K picks it), and each hero then recovers. B switches turn-based on and off: time stands still and heroes and monsters act one at a time, the quickest most often.'},
  {k:'foes',name:'Monsters in a fight',c:'Line up in front of you',r:'Stay where they are',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
  {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Widescreen',x:'Simple toolbar',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. Widescreen fills the screen, with the party down the left like Might and Magic IX. Simple keeps the toolbar along the top (best on phones). The ☰ button opens the toolbar in the other two.'},
  {k:'face',name:'When something attacks',c:'Turn to face it',r:'Show where it is',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the ◎ button, faces the last attacker any time.'}];
@@ -921,7 +921,7 @@ RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#setp',
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'map',label:'Big map',key:'KeyM',pad:['b3']},{id:'party',label:'Your party',key:'KeyP',pad:['b2']},
  {id:'rest',label:'Rest',key:'KeyR',pad:['b6']},{id:'fly',label:'Fly on or off',key:'KeyF',pad:['b11']},{id:'up',label:'Fly up',key:'Space',pad:['b5']},
- {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast (in a fight)',key:'KeyK',pad:['b7']},{id:'turns',label:'Pause into turns (Day of the Destroyer style)',key:'KeyQ',pad:['b8']},{id:'wait',label:'Wait (turn-based)',key:'KeyX',pad:[]},{id:'quick',label:'Quick Spell',key:'KeyZ',pad:[]},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
+ {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast (in a fight)',key:'KeyK',pad:['b7']},{id:'turns',label:'Turn-based on or off (Day of the Destroyer style)',key:'KeyB',pad:[]},{id:'wait',label:'Wait (turn-based)',key:'KeyX',pad:[]},{id:'quick',label:'Quick Spell',key:'KeyZ',pad:[]},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
  /* free look only where the settings allow it: in square-by-square moving the look stick turns a quarter at a time */
  look:(dx,dy)=>{if(game.busy)return true;const clamp=v=>Math.max(-1.3,Math.min(1.3,v));
   if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=clamp(player.pitch-dy);return false;}

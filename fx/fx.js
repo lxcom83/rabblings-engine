@@ -48,7 +48,7 @@ function create(o){
  function float(at,text,color){const e=document.createElement('div');e.className='rabfx-num';e.textContent=text;e.style.color=color||'#ffd860';layer.appendChild(e);
   live.push({type:'num',e,at:at.clone(),age:0,life:1.0});}
  /* a dying monster sinks into the ground and fades (a copy, so the monsters that share its picture don't fade too) */
- function sink(sp){const m=sp.material.clone();m.transparent=true;const s=new THREE.Sprite(m);s.position.copy(sp.position);s.scale.copy(sp.scale);scene.add(s);
+ function sink(sp){const m=sp.material.clone();m.transparent=true;m.alphaTest=0.01;const s=new THREE.Sprite(m);s.position.copy(sp.position);s.scale.copy(sp.scale);scene.add(s);
   live.push({type:'sink',s,age:0,life:.8,y0:s.position.y});}
  function hurt(){if(flash.animate)flash.animate([{opacity:1},{opacity:0}],{duration:450});}
  /* the monster being aimed at: a ring at its feet and its health above it */
