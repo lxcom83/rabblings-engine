@@ -30,6 +30,11 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #hit.back{background:linear-gradient(0deg,rgba(220,30,20,.7),transparent 18%);align-items:flex-end;justify-content:center;padding-bottom:30px}
 #cbt{position:absolute;left:50%;transform:translateX(-50%);bottom:40px;z-index:2;display:none;background:rgba(13,11,20,.85);border:1px solid #4a4166;border-radius:10px;padding:6px 10px;font-size:13px;max-width:92vw;text-align:center}
 #cbt .h{color:#f0d890;margin-bottom:4px}#cbt span{display:inline-block;margin:0 6px}#cbt .wait{opacity:.55}#cbt .down{color:#d66}
+#turnrail{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:none;gap:4px;padding:10px 18px 8px;background-size:100% 100%;pointer-events:none}
+#turnrail .slot{position:relative;width:56px;height:56px;background-size:100% 100%;display:flex;align-items:center;justify-content:center}
+#turnrail .slot.now{width:68px;height:68px}#turnrail canvas{width:68%;height:68%;image-rendering:pixelated}
+#turnrail b{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font:600 10px sans-serif;color:#f0d890;white-space:nowrap;text-shadow:0 1px 2px #000;max-width:72px;overflow:hidden;text-overflow:ellipsis}
+#turnrail .slot:not(.now) b{display:none}@media (pointer:coarse){#turnrail .slot{width:40px;height:40px}#turnrail .slot.now{width:50px;height:50px}}
 #cbt .tc{display:none}@media (pointer:coarse){#cbt{bottom:236px;font-size:12px;padding:4px 8px}#cbt .k{display:none}#cbt .tc{display:inline}#cbt span{margin:0 4px}}
 #touch #run{font-size:14px}
 /* screen layouts (layout.js) */
@@ -965,7 +970,7 @@ let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
 const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,armourClass,wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
- spells:()=>SPELLS,dice,
+ spells:()=>SPELLS,dice,faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},
  get world(){return world;},get area(){return area;},set:k=>SET[k],stepping:()=>SET.move==='c'&&!player.fly,
  halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),

@@ -238,8 +238,31 @@ function create(ctx){
    else if(move&&!glides.has(sp))glideStep(sp,px,py);}
   return true;}
 
+ // ---------- the turn-order strip across the top in turn-based (sheet N art) ----------
+ const thumbs=new Map();
+ function thumbOf(a){if(!a.userData){return ctx.faceOf?ctx.faceOf(a):null;}
+  const img=a.material&&a.material.map&&a.material.map.image;if(!img||!img.width)return null;
+  let c=thumbs.get(img);if(c)return c;
+  /* crop to the picture's opaque part so small monsters still fill the slot */
+  const w=img.width,h=img.height,t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d');tg.drawImage(img,0,0);
+  let x0=w,y0=h,x1=-1,y1=-1;try{const d=tg.getImageData(0,0,w,h).data;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}catch(e){}
+  if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1;}const cw=x1-x0+1,ch=y1-y0+1,k=Math.min(48/cw,48/ch);
+  c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  g.drawImage(t,x0,y0,cw,ch,(48-cw*k)/2,(48-ch*k)/2,cw*k,ch*k);thumbs.set(img,c);return c;}
+ let rail=null;
+ function railShow(){const on=style()==='mm6'&&M.turns&&ctx.shown();
+  if(!on){if(rail)rail.style.display='none';return;}
+  if(!rail){rail=document.createElement('div');rail.id='turnrail';document.body.appendChild(rail);}
+  const url=n=>window.RabSkin?RabSkin.url('turn',n):'';rail.style.backgroundImage='url('+url('rail')+')';
+  const list=order().slice(0,8),sig=list.map(a=>a.uuid||a.name).join('|');if(sig===rail.dataset.sig&&rail.style.display!=='none')return;rail.dataset.sig=sig;rail.innerHTML='';
+  list.forEach((a,i)=>{const mon=!!a.userData,s=document.createElement('div');s.className='slot'+(i===0?' now':'')+(mon?' mon':'');
+   s.style.backgroundImage='url('+url(i===0?(mon?'slot-red':'slot-gold'):'slot')+')';s.title=mon?a.userData.stats.name:a.name;
+   const t=thumbOf(a);if(t){const c=t.cloneNode?document.createElement('canvas'):null;if(c){c.width=t.width;c.height=t.height;c.getContext('2d').drawImage(t,0,0);s.appendChild(c);}}
+   const n=document.createElement('b');n.textContent=mon?a.userData.stats.name:a.name;s.appendChild(n);rail.appendChild(s);});
+  rail.style.display=list.length?'flex':'none';}
+
  // ---------- the strip along the bottom in a Day of the Destroyer fight ----------
- function hud(){const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||nearFoes(D().engage+1).length>0);
+ function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||nearFoes(D().engage+1).length>0);
   if(!show){el.style.display='none';return;}const act=who();
   const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act')+' · next: '+order().slice(0,6).map(a=>a.userData?a.userData.stats.name:a.name).join(', '):'Real time';
   el.innerHTML='<div class="h">'+head+'<span class="k"> · Enter/click: attack · right-click: Quick Spell · K: spells · B: '+(M.turns?'real time · X: wait':'turns')+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+

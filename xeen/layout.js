@@ -96,6 +96,8 @@ function create(ctx){
  function reset(){pics.clear();back=null;sig='';warned=false;draw(true);}
  setInterval(()=>{place();draw(false);},250);
  addEventListener('resize',()=>{place();draw(true);});
- return {set,reset,viewRect,get mode(){return mode;},draw};}
+ /* a hero's face as a small canvas (the turn-order strip uses it) */
+ function face(m){const f=m?pic(faceFile(m),0):null;if(!f)return null;const c=document.createElement('canvas');c.width=c.height=32;c.getContext('2d').drawImage(f,0,0);return c;}
+ return {set,reset,viewRect,face,get mode(){return mode;},draw};}
 window.XeenLayout={create};
 })();
