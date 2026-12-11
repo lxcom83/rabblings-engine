@@ -5,7 +5,8 @@ Usage: python3 tools/xeen_ruleset.py "<game folder>"      (pip install unicorn)
 Where each table was found (offsets from the game's data segment, GOG version): we followed the item screen's own code
 (the "%d to %d" damage line and the shop's "Buy %s for %lu gold?") to the tables it reads.
   weapon damage: dice 0x2242 x sides 0x2265     weapon price 0x2190 (words)     armour class 0x2234, price 0x21d6
-  accessory price 0x21f2      other price 0x2208      material tables 0x20a6..0x21?? (see MATERIALS below)
+  accessory price 0x21f2      other price 0x2208      material tables 0x20a6..0x218f
+  spell points 0x1eb4 (words; negative = per caster level)   gems 0x1f4e   school lists 0x2010 (the casting code's own reads)
 Only rules and numbers go in the ruleset, with the items' short names so modders can find them."""
 import os,sys,struct
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +76,59 @@ def build(folder):
     w('notes:\n  metal_prices: "wooden x1/10, leather x1/4, brass x1/2, bronze x3/4 (ids 37-40); other metals multiply the base price by price_factor"')
     return '\n'.join(Y)+'\n'
 
+def build_spells(folder):
+    """spells: costs from the program (spell points 0x1eb4, words, negative = per level of the caster; gems 0x1f4e),
+    each school's spell list in order (0x2010: cleric, sorcerer, druid, 40 places each, 76 = none), names from spells.xen"""
+    mem=unpack(os.path.join(folder,'XEEN.DAT'));DS=0x47260
+    if mem[DS+0x3295:DS+0x32a0]!=b'long sword ':raise SystemExit('This XEEN.DAT is not the version these tables were found in (GOG). Nothing written.')
+    sp=struct.unpack('<76h',mem[DS+0x1eb4:DS+0x1eb4+152]);gems=list(mem[DS+0x1f4e:DS+0x1f4e+76])
+    lists={sch:[x for x in mem[DS+0x2010+k*40:DS+0x2010+k*40+40] if x<76] for k,sch in enumerate(['cleric','sorcerer','druid'])}
+    names=None
+    for f in ('DARK.CC','XEEN.CC'):
+        pth=os.path.join(folder,f)
+        if not os.path.exists(pth):continue
+        for v in cc_files(pth).values():
+            if v.startswith(b'Acid Spray\0'):names=[x.decode('latin1').strip() for x in v.split(b'\0')];break
+        if names:break
+    Y=['# World of Xeen, vanilla ruleset: spells. Read from the player\'s own game by tools/xeen_ruleset.py. Mods override any entry by its id.',
+       'format: "rabblings-ruleset"','version: 1','game: "xeen"','','spells:']
+    for i in range(76):
+        cost='spell_points: %d'%sp[i] if sp[i]>=0 else 'spell_points_per_level: %d'%(-sp[i])
+        sch=[k for k,v in lists.items() if i in v]
+        Y.append('  - id: %d\n    name: "%s"\n    %s\n    gems: %d\n    schools: [%s]'%(i,(names[i] if names else ''),cost,gems[i],', '.join('"%s"'%k for k in sch)))
+    Y.append('# Each school\'s spells in the order its guilds teach them (by id).')
+    Y.append('schools:')
+    for k,v in lists.items():Y.append('  %s: [%s]'%(k,', '.join(str(x) for x in v)))
+    return '\n'.join(Y)+'\n'
+
+
+def build_monsters(folder):
+    """monsters: the 60-byte records of xeen.mon (Clouds) and dark.mon (Darkside), both kept in DARK.CC"""
+    pth=os.path.join(folder,'DARK.CC')
+    if not os.path.exists(pth):raise SystemExit('DARK.CC is needed for the monster lists.')
+    files=cc_files(pth)
+    def hid(n):
+        n=n.upper();t=ord(n[0])
+        for c in n[1:]:t=((t<<9|t>>7)&0xffff);t=(t+ord(c))&0xffff
+        return t
+    Y=['# World of Xeen, vanilla ruleset: monsters (the games\' own numbers). Read from the player\'s own game by tools/xeen_ruleset.py.',
+       '# ids: clouds_<n> and dark_<n>, n = the place in the game\'s list (maps name monsters by it). Mods override any entry by its id.',
+       'format: "rabblings-ruleset"','version: 1','game: "xeen"','','monsters:']
+    DMG=['physical','fire','electricity','cold','poison','energy','magic','sleep','dragon breath']
+    for world,fname in (('clouds','xeen.mon'),('dark','dark.mon')):
+        b=files.get(hid(fname))
+        if not b:continue
+        for k in range(len(b)//60):
+            r=b[k*60:k*60+60];name=r[0:16].split(b'\0')[0].decode('latin1').strip()
+            u16=lambda o:r[o]|r[o+1]<<8
+            voc=r[51:60].split(b'\0')[0].decode('latin1')
+            Y.append('  - id: "%s_%d"\n    name: "%s"\n    experience: %d\n    hit_points: %d\n    armour_class: %d\n    speed: %d\n    attacks: %d\n    strikes: %d\n    damage: %d\n    damage_type: %d\n    special: %d\n    to_hit: %d\n    ranged: %s\n    kind: %d\n    resist: [%s]\n    gold: %d\n    gems: %d\n    item_drop: %d\n    flying: %s\n    picture: %d\n    attack_sound: "%s"'%(
+              world,k,name.replace('"',"'"),struct.unpack('<I',r[16:20])[0],u16(20),r[22],r[23],r[24],u16(26),r[28],r[29],r[30],r[31],'true' if r[32] else 'false',r[33],
+              ', '.join(str(x) for x in r[34:41]),u16(42),r[44],r[45],'true' if r[46] else 'false',r[47],voc))
+    return '\n'.join(Y)+'\n'
+
 if __name__=='__main__':
     if len(sys.argv)!=2:raise SystemExit(__doc__)
     out=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'rulesets','xeen');os.makedirs(out,exist_ok=True)
-    text=build(sys.argv[1]);open(os.path.join(out,'items.yaml'),'w').write(text);print('Wrote',os.path.join(out,'items.yaml'),len(text),'bytes')
+    for name,fn in (('items.yaml',build),('spells.yaml',build_spells),('monsters.yaml',build_monsters)):
+        text=fn(sys.argv[1]);open(os.path.join(out,name),'w').write(text);print('Wrote',os.path.join(out,name),len(text),'bytes')

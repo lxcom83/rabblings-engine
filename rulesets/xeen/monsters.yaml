@@ -1,0 +1,3892 @@
+# World of Xeen, vanilla ruleset: monsters (the games' own numbers). Read from the player's own game by tools/xeen_ruleset.py.
+# ids: clouds_<n> and dark_<n>, n = the place in the game's list (maps name monsters by it). Mods override any entry by its id.
+format: "rabblings-ruleset"
+version: 1
+game: "xeen"
+
+monsters:
+  - id: "clouds_0"
+    name: "Slime"
+    experience: 50
+    hit_points: 2
+    armour_class: 0
+    speed: 25
+    attacks: 2
+    strikes: 1
+    damage: 2
+    damage_type: 5
+    special: 0
+    to_hit: 0
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 0
+    attack_sound: "Slime"
+  - id: "clouds_1"
+    name: "Giant Bat"
+    experience: 60
+    hit_points: 10
+    armour_class: 5
+    speed: 20
+    attacks: 1
+    strikes: 2
+    damage: 4
+    damage_type: 0
+    special: 0
+    to_hit: 5
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 1
+    attack_sound: "Bat"
+  - id: "clouds_2"
+    name: "Doom Bug"
+    experience: 75
+    hit_points: 5
+    armour_class: 3
+    speed: 17
+    attacks: 1
+    strikes: 6
+    damage: 1
+    damage_type: 5
+    special: 0
+    to_hit: 0
+    ranged: false
+    kind: 2
+    resist: [0, 50, 50, 100, 50, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 2
+    attack_sound: "noise"
+  - id: "clouds_3"
+    name: "Giant Snake"
+    experience: 100
+    hit_points: 15
+    armour_class: 6
+    speed: 18
+    attacks: 1
+    strikes: 1
+    damage: 10
+    damage_type: 0
+    special: 5
+    to_hit: 2
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 3
+    attack_sound: "hiss"
+  - id: "clouds_4"
+    name: "Giant Spider"
+    experience: 100
+    hit_points: 20
+    armour_class: 4
+    speed: 19
+    attacks: 1
+    strikes: 1
+    damage: 8
+    damage_type: 0
+    special: 5
+    to_hit: 6
+    ranged: false
+    kind: 2
+    resist: [0, 50, 50, 50, 50, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 4
+    attack_sound: "web"
+  - id: "clouds_5"
+    name: "Goblin"
+    experience: 150
+    hit_points: 20
+    armour_class: 6
+    speed: 15
+    attacks: 1
+    strikes: 1
+    damage: 12
+    damage_type: 0
+    special: 0
+    to_hit: 2
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 5
+    gems: 0
+    item_drop: 1
+    flying: false
+    picture: 5
+    attack_sound: "unnh"
+  - id: "clouds_6"
+    name: "Orc"
+    experience: 200
+    hit_points: 25
+    armour_class: 5
+    speed: 17
+    attacks: 1
+    strikes: 1
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 5
+    ranged: true
+    kind: 3
+    resist: [50, 50, 50, 0, 0, 0, 0]
+    gold: 10
+    gems: 0
+    item_drop: 1
+    flying: false
+    picture: 6
+    attack_sound: "Orc"
+  - id: "clouds_7"
+    name: "Mad Dwarf"
+    experience: 200
+    hit_points: 30
+    armour_class: 6
+    speed: 17
+    attacks: 2
+    strikes: 2
+    damage: 4
+    damage_type: 0
+    special: 0
+    to_hit: 6
+    ranged: false
+    kind: 3
+    resist: [50, 50, 50, 50, 50, 0, 0]
+    gold: 75
+    gems: 2
+    item_drop: 1
+    flying: false
+    picture: 7
+    attack_sound: "ooh"
+  - id: "clouds_8"
+    name: "Skeleton"
+    experience: 250
+    hit_points: 20
+    armour_class: 5
+    speed: 10
+    attacks: 1
+    strikes: 2
+    damage: 6
+    damage_type: 0
+    special: 0
+    to_hit: 4
+    ranged: false
+    kind: 4
+    resist: [50, 50, 50, 50, 0, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 8
+    attack_sound: "Skeleton"
+  - id: "clouds_9"
+    name: "Zombie"
+    experience: 300
+    hit_points: 30
+    armour_class: 2
+    speed: 4
+    attacks: 2
+    strikes: 2
+    damage: 4
+    damage_type: 0
+    special: 7
+    to_hit: 5
+    ranged: false
+    kind: 4
+    resist: [0, 80, 80, 80, 0, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 9
+    attack_sound: "laff3d2"
+  - id: "clouds_10"
+    name: "Mad Fool"
+    experience: 350
+    hit_points: 30
+    armour_class: 4
+    speed: 21
+    attacks: 2
+    strikes: 2
+    damage: 5
+    damage_type: 0
+    special: 8
+    to_hit: 8
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 10, 0]
+    gold: 0
+    gems: 0
+    item_drop: 2
+    flying: false
+    picture: 10
+    attack_sound: "spell001"
+  - id: "clouds_11"
+    name: "Tiger Mole"
+    experience: 400
+    hit_points: 40
+    armour_class: 10
+    speed: 20
+    attacks: 2
+    strikes: 2
+    damage: 12
+    damage_type: 0
+    special: 0
+    to_hit: 10
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 11
+    attack_sound: "tiger1"
+  - id: "clouds_12"
+    name: "Insane Begger"
+    experience: 450
+    hit_points: 10
+    armour_class: 3
+    speed: 20
+    attacks: 1
+    strikes: 2
+    damage: 6
+    damage_type: 1
+    special: 8
+    to_hit: 0
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 20, 0]
+    gold: 1
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 12
+    attack_sound: "Begger"
+  - id: "clouds_13"
+    name: "Giant Toad"
+    experience: 500
+    hit_points: 90
+    armour_class: 6
+    speed: 17
+    attacks: 1
+    strikes: 3
+    damage: 8
+    damage_type: 0
+    special: 9
+    to_hit: 8
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 13
+    attack_sound: "ribbit"
+  - id: "clouds_14"
+    name: "Wicked Witch"
+    experience: 1200
+    hit_points: 50
+    armour_class: 9
+    speed: 23
+    attacks: 1
+    strikes: 2
+    damage: 2
+    damage_type: 1
+    special: 10
+    to_hit: 0
+    ranged: true
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 50, 0]
+    gold: 0
+    gems: 5
+    item_drop: 0
+    flying: false
+    picture: 76
+    attack_sound: "spell002"
+  - id: "clouds_15"
+    name: "Insect Swarm"
+    experience: 1300
+    hit_points: 30
+    armour_class: 10
+    speed: 28
+    attacks: 1
+    strikes: 10
+    damage: 1
+    damage_type: 0
+    special: 0
+    to_hit: 8
+    ranged: false
+    kind: 2
+    resist: [0, 50, 50, 50, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 23
+    attack_sound: "insects"
+  - id: "clouds_16"
+    name: "Bat Queen"
+    experience: 700
+    hit_points: 50
+    armour_class: 10
+    speed: 22
+    attacks: 2
+    strikes: 2
+    damage: 15
+    damage_type: 0
+    special: 18
+    to_hit: 15
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 16
+    attack_sound: "snakeman"
+  - id: "clouds_17"
+    name: "Cleric of Yak"
+    experience: 1600
+    hit_points: 60
+    armour_class: 8
+    speed: 18
+    attacks: 1
+    strikes: 2
+    damage: 10
+    damage_type: 3
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [20, 60, 20, 20, 0, 0, 0]
+    gold: 0
+    gems: 8
+    item_drop: 2
+    flying: false
+    picture: 17
+    attack_sound: "electric"
+  - id: "clouds_18"
+    name: "Robber"
+    experience: 900
+    hit_points: 50
+    armour_class: 8
+    speed: 23
+    attacks: 2
+    strikes: 2
+    damage: 8
+    damage_type: 0
+    special: 0
+    to_hit: 10
+    ranged: true
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 200
+    gems: 0
+    item_drop: 2
+    flying: false
+    picture: 80
+    attack_sound: "whoosh2"
+  - id: "clouds_19"
+    name: "Giant Scorpion"
+    experience: 1000
+    hit_points: 100
+    armour_class: 14
+    speed: 28
+    attacks: 1
+    strikes: 2
+    damage: 40
+    damage_type: 0
+    special: 5
+    to_hit: 20
+    ranged: false
+    kind: 2
+    resist: [20, 50, 50, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 19
+    attack_sound: "Scorpion"
+  - id: "clouds_20"
+    name: "Harpy"
+    experience: 1200
+    hit_points: 80
+    armour_class: 7
+    speed: 21
+    attacks: 2
+    strikes: 2
+    damage: 15
+    damage_type: 1
+    special: 11
+    to_hit: 0
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 50, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 20
+    attack_sound: "Harpy"
+  - id: "clouds_21"
+    name: "Guardian"
+    experience: 1500
+    hit_points: 40
+    armour_class: 20
+    speed: 25
+    attacks: 2
+    strikes: 3
+    damage: 10
+    damage_type: 6
+    special: 12
+    to_hit: 0
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 100, 70, 0]
+    gold: 0
+    gems: 5
+    item_drop: 0
+    flying: true
+    picture: 83
+    attack_sound: "boltelec"
+  - id: "clouds_22"
+    name: "Killer Sprite"
+    experience: 1600
+    hit_points: 25
+    armour_class: 12
+    speed: 35
+    attacks: 2
+    strikes: 2
+    damage: 6
+    damage_type: 3
+    special: 13
+    to_hit: 0
+    ranged: false
+    kind: 0
+    resist: [20, 20, 20, 20, 20, 20, 20]
+    gold: 0
+    gems: 6
+    item_drop: 0
+    flying: true
+    picture: 22
+    attack_sound: "Sprite"
+  - id: "clouds_23"
+    name: "Stingers"
+    experience: 3600
+    hit_points: 50
+    armour_class: 15
+    speed: 30
+    attacks: 1
+    strikes: 20
+    damage: 1
+    damage_type: 0
+    special: 18
+    to_hit: 18
+    ranged: false
+    kind: 2
+    resist: [0, 50, 50, 50, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 23
+    attack_sound: "insects"
+  - id: "clouds_24"
+    name: "Ninja"
+    experience: 2000
+    hit_points: 65
+    armour_class: 25
+    speed: 35
+    attacks: 4
+    strikes: 3
+    damage: 5
+    damage_type: 0
+    special: 0
+    to_hit: 20
+    ranged: true
+    kind: 3
+    resist: [20, 20, 20, 20, 20, 20, 0]
+    gold: 50
+    gems: 0
+    item_drop: 3
+    flying: false
+    picture: 24
+    attack_sound: "whaa-kee"
+  - id: "clouds_25"
+    name: "Yak Priest"
+    experience: 5000
+    hit_points: 80
+    armour_class: 12
+    speed: 25
+    attacks: 1
+    strikes: 2
+    damage: 15
+    damage_type: 2
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [60, 20, 20, 20, 0, 0, 0]
+    gold: 400
+    gems: 12
+    item_drop: 3
+    flying: false
+    picture: 25
+    attack_sound: "gazong1"
+  - id: "clouds_26"
+    name: "Flying Feet"
+    experience: 3000
+    hit_points: 40
+    armour_class: 14
+    speed: 30
+    attacks: 2
+    strikes: 4
+    damage: 5
+    damage_type: 0
+    special: 9
+    to_hit: 15
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 60, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 26
+    attack_sound: "punchooh"
+  - id: "clouds_27"
+    name: "Ghoul"
+    experience: 3500
+    hit_points: 100
+    armour_class: 15
+    speed: 20
+    attacks: 2
+    strikes: 2
+    damage: 10
+    damage_type: 0
+    special: 14
+    to_hit: 22
+    ranged: false
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 27
+    attack_sound: "Ghoul"
+  - id: "clouds_28"
+    name: "Water Golem"
+    experience: 4000
+    hit_points: 150
+    armour_class: 16
+    speed: 15
+    attacks: 2
+    strikes: 2
+    damage: 25
+    damage_type: 4
+    special: 0
+    to_hit: 0
+    ranged: false
+    kind: 5
+    resist: [0, 0, 0, 0, 0, 0, 50]
+    gold: 0
+    gems: 5
+    item_drop: 0
+    flying: false
+    picture: 28
+    attack_sound: "splash3"
+  - id: "clouds_29"
+    name: "Jouster"
+    experience: 5000
+    hit_points: 80
+    armour_class: 20
+    speed: 25
+    attacks: 1
+    strikes: 2
+    damage: 40
+    damage_type: 0
+    special: 0
+    to_hit: 40
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 2000
+    gems: 0
+    item_drop: 3
+    flying: false
+    picture: 29
+    attack_sound: "yaa"
+  - id: "clouds_30"
+    name: "Snake Man"
+    experience: 5000
+    hit_points: 50
+    armour_class: 15
+    speed: 26
+    attacks: 1
+    strikes: 3
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 15
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 100
+    gems: 0
+    item_drop: 3
+    flying: false
+    picture: 30
+    attack_sound: "snakeman"
+  - id: "clouds_31"
+    name: "Sorceress"
+    experience: 10000
+    hit_points: 75
+    armour_class: 15
+    speed: 27
+    attacks: 1
+    strikes: 3
+    damage: 12
+    damage_type: 2
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [80, 0, 0, 0, 0, 30, 0]
+    gold: 0
+    gems: 15
+    item_drop: 3
+    flying: false
+    picture: 31
+    attack_sound: "zonga1"
+  - id: "clouds_32"
+    name: "Ogre"
+    experience: 6000
+    hit_points: 90
+    armour_class: 17
+    speed: 15
+    attacks: 1
+    strikes: 4
+    damage: 8
+    damage_type: 0
+    special: 0
+    to_hit: 25
+    ranged: true
+    kind: 0
+    resist: [40, 40, 40, 40, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 32
+    attack_sound: "ogre"
+  - id: "clouds_33"
+    name: "Tomb Guard"
+    experience: 6000
+    hit_points: 50
+    armour_class: 25
+    speed: 18
+    attacks: 1
+    strikes: 4
+    damage: 5
+    damage_type: 1
+    special: 20
+    to_hit: 0
+    ranged: false
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 0, 60]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 33
+    attack_sound: "Phantom"
+  - id: "clouds_34"
+    name: "Swamp Thing"
+    experience: 6000
+    hit_points: 130
+    armour_class: 23
+    speed: 12
+    attacks: 1
+    strikes: 2
+    damage: 30
+    damage_type: 0
+    special: 0
+    to_hit: 25
+    ranged: false
+    kind: 0
+    resist: [0, 30, 30, 30, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 34
+    attack_sound: "tree"
+  - id: "clouds_35"
+    name: "Evil Ranger"
+    experience: 7000
+    hit_points: 100
+    armour_class: 20
+    speed: 27
+    attacks: 2
+    strikes: 4
+    damage: 5
+    damage_type: 0
+    special: 5
+    to_hit: 15
+    ranged: true
+    kind: 3
+    resist: [25, 25, 25, 80, 0, 0, 0]
+    gold: 500
+    gems: 5
+    item_drop: 3
+    flying: false
+    picture: 35
+    attack_sound: "huah"
+  - id: "clouds_36"
+    name: "Snow Beast"
+    experience: 7000
+    hit_points: 75
+    armour_class: 25
+    speed: 32
+    attacks: 2
+    strikes: 2
+    damage: 12
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 1
+    resist: [0, 0, 90, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 36
+    attack_sound: "hit1"
+  - id: "clouds_37"
+    name: "Sand Golem"
+    experience: 8000
+    hit_points: 80
+    armour_class: 18
+    speed: 10
+    attacks: 1
+    strikes: 40
+    damage: 1
+    damage_type: 0
+    special: 9
+    to_hit: 30
+    ranged: false
+    kind: 5
+    resist: [80, 80, 80, 80, 0, 0, 20]
+    gold: 0
+    gems: 5
+    item_drop: 0
+    flying: false
+    picture: 37
+    attack_sound: "monsterb"
+  - id: "clouds_38"
+    name: "Yang Knight"
+    experience: 8000
+    hit_points: 120
+    armour_class: 30
+    speed: 24
+    attacks: 4
+    strikes: 3
+    damage: 15
+    damage_type: 0
+    special: 0
+    to_hit: 25
+    ranged: false
+    kind: 3
+    resist: [30, 30, 30, 30, 0, 0, 0]
+    gold: 1200
+    gems: 0
+    item_drop: 3
+    flying: false
+    picture: 38
+    attack_sound: "nyaahh"
+  - id: "clouds_39"
+    name: "Werewolf"
+    experience: 9000
+    hit_points: 100
+    armour_class: 20
+    speed: 28
+    attacks: 2
+    strikes: 2
+    damage: 25
+    damage_type: 0
+    special: 7
+    to_hit: 25
+    ranged: false
+    kind: 0
+    resist: [20, 20, 20, 20, 20, 20, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 39
+    attack_sound: "gargrwl"
+  - id: "clouds_40"
+    name: "Mummy"
+    experience: 9000
+    hit_points: 60
+    armour_class: 15
+    speed: 20
+    attacks: 2
+    strikes: 2
+    damage: 20
+    damage_type: 0
+    special: 7
+    to_hit: 20
+    ranged: false
+    kind: 4
+    resist: [0, 80, 80, 80, 80, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 40
+    attack_sound: "bang"
+  - id: "clouds_41"
+    name: "Yak Lich"
+    experience: 20000
+    hit_points: 80
+    armour_class: 20
+    speed: 27
+    attacks: 1
+    strikes: 5
+    damage: 5
+    damage_type: 1
+    special: 15
+    to_hit: 0
+    ranged: true
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 50, 40]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 83
+    attack_sound: "boltelec"
+  - id: "clouds_42"
+    name: "Wizard"
+    experience: 25000
+    hit_points: 75
+    armour_class: 17
+    speed: 30
+    attacks: 1
+    strikes: 2
+    damage: 30
+    damage_type: 2
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [100, 60, 60, 60, 60, 50, 0]
+    gold: 250
+    gems: 25
+    item_drop: 3
+    flying: true
+    picture: 42
+    attack_sound: "photon"
+  - id: "clouds_43"
+    name: "Evil Archer"
+    experience: 10000
+    hit_points: 75
+    armour_class: 22
+    speed: 35
+    attacks: 5
+    strikes: 4
+    damage: 6
+    damage_type: 3
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [20, 80, 20, 20, 20, 0, 0]
+    gold: 300
+    gems: 10
+    item_drop: 4
+    flying: false
+    picture: 43
+    attack_sound: "bow"
+  - id: "clouds_44"
+    name: "Wood Golem"
+    experience: 10000
+    hit_points: 100
+    armour_class: 10
+    speed: 10
+    attacks: 1
+    strikes: 2
+    damage: 50
+    damage_type: 0
+    special: 0
+    to_hit: 25
+    ranged: false
+    kind: 5
+    resist: [0, 50, 90, 80, 0, 0, 0]
+    gold: 0
+    gems: 5
+    item_drop: 0
+    flying: false
+    picture: 44
+    attack_sound: "fx7"
+  - id: "clouds_45"
+    name: "Barbarian"
+    experience: 10000
+    hit_points: 200
+    armour_class: 15
+    speed: 30
+    attacks: 2
+    strikes: 6
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 35
+    ranged: false
+    kind: 3
+    resist: [50, 50, 50, 50, 0, 10, 0]
+    gold: 25
+    gems: 0
+    item_drop: 4
+    flying: false
+    picture: 45
+    attack_sound: "swipe1"
+  - id: "clouds_46"
+    name: "Castle Guard"
+    experience: 10000
+    hit_points: 100
+    armour_class: 30
+    speed: 28
+    attacks: 2
+    strikes: 10
+    damage: 6
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 3
+    resist: [10, 10, 10, 10, 10, 10, 0]
+    gold: 40
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 84
+    attack_sound: "nyaahh"
+  - id: "clouds_47"
+    name: "Gargoyle"
+    experience: 11000
+    hit_points: 70
+    armour_class: 18
+    speed: 32
+    attacks: 4
+    strikes: 5
+    damage: 5
+    damage_type: 0
+    special: 14
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 20, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 47
+    attack_sound: "siktroll"
+  - id: "clouds_48"
+    name: "Gnome Vampire"
+    experience: 12000
+    hit_points: 80
+    armour_class: 18
+    speed: 36
+    attacks: 2
+    strikes: 3
+    damage: 16
+    damage_type: 0
+    special: 12
+    to_hit: 20
+    ranged: false
+    kind: 4
+    resist: [0, 90, 90, 90, 0, 10, 20]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 48
+    attack_sound: "monstera"
+  - id: "clouds_49"
+    name: "Carnage Hand"
+    experience: 12000
+    hit_points: 200
+    armour_class: 10
+    speed: 15
+    attacks: 1
+    strikes: 2
+    damage: 60
+    damage_type: 0
+    special: 0
+    to_hit: 40
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 80, 0]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: true
+    picture: 49
+    attack_sound: "zombie"
+  - id: "clouds_50"
+    name: "Sorcerer"
+    experience: 30000
+    hit_points: 90
+    armour_class: 20
+    speed: 40
+    attacks: 1
+    strikes: 8
+    damage: 10
+    damage_type: 4
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [30, 30, 100, 30, 30, 70, 0]
+    gold: 360
+    gems: 40
+    item_drop: 4
+    flying: false
+    picture: 50
+    attack_sound: "elecbolt"
+  - id: "clouds_51"
+    name: "Tomb Terror"
+    experience: 13000
+    hit_points: 150
+    armour_class: 15
+    speed: 27
+    attacks: 1
+    strikes: 4
+    damage: 20
+    damage_type: 1
+    special: 13
+    to_hit: 0
+    ranged: false
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 0, 60]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 51
+    attack_sound: "scream"
+  - id: "clouds_52"
+    name: "Earth Golem"
+    experience: 14000
+    hit_points: 150
+    armour_class: 12
+    speed: 20
+    attacks: 2
+    strikes: 4
+    damage: 20
+    damage_type: 0
+    special: 0
+    to_hit: 35
+    ranged: false
+    kind: 5
+    resist: [80, 90, 90, 80, 0, 0, 20]
+    gold: 0
+    gems: 6
+    item_drop: 0
+    flying: false
+    picture: 52
+    attack_sound: "barkl"
+  - id: "clouds_53"
+    name: "Ice Troll"
+    experience: 14000
+    hit_points: 125
+    armour_class: 15
+    speed: 25
+    attacks: 2
+    strikes: 3
+    damage: 15
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [0, 50, 100, 50, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 53
+    attack_sound: "fx7"
+  - id: "clouds_54"
+    name: "Guardian Asp"
+    experience: 15000
+    hit_points: 90
+    armour_class: 22
+    speed: 35
+    attacks: 1
+    strikes: 2
+    damage: 40
+    damage_type: 0
+    special: 16
+    to_hit: 40
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 50, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 3
+    attack_sound: "hiss"
+  - id: "clouds_55"
+    name: "Stone Golem"
+    experience: 20000
+    hit_points: 200
+    armour_class: 18
+    speed: 20
+    attacks: 2
+    strikes: 3
+    damage: 30
+    damage_type: 0
+    special: 0
+    to_hit: 40
+    ranged: false
+    kind: 5
+    resist: [100, 90, 100, 70, 0, 0, 50]
+    gold: 0
+    gems: 8
+    item_drop: 0
+    flying: false
+    picture: 55
+    attack_sound: "stonegol"
+  - id: "clouds_56"
+    name: "Sand Worm"
+    experience: 10000
+    hit_points: 250
+    armour_class: 19
+    speed: 30
+    attacks: 1
+    strikes: 6
+    damage: 25
+    damage_type: 0
+    special: 21
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 56
+    attack_sound: "fxa"
+  - id: "clouds_57"
+    name: "Cyclops"
+    experience: 10000
+    hit_points: 200
+    armour_class: 16
+    speed: 28
+    attacks: 2
+    strikes: 2
+    damage: 40
+    damage_type: 0
+    special: 16
+    to_hit: 35
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 20, 0]
+    gold: 1300
+    gems: 5
+    item_drop: 0
+    flying: false
+    picture: 57
+    attack_sound: "whip"
+  - id: "clouds_58"
+    name: "Iron Golem"
+    experience: 25000
+    hit_points: 300
+    armour_class: 24
+    speed: 24
+    attacks: 2
+    strikes: 2
+    damage: 50
+    damage_type: 0
+    special: 0
+    to_hit: 40
+    ranged: false
+    kind: 5
+    resist: [90, 100, 100, 80, 50, 0, 50]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: false
+    picture: 58
+    attack_sound: "bong"
+  - id: "clouds_59"
+    name: "Water Dragon"
+    experience: 50000
+    hit_points: 200
+    armour_class: 15
+    speed: 26
+    attacks: 1
+    strikes: 80
+    damage: 1
+    damage_type: 4
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 6
+    resist: [50, 0, 100, 90, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 59
+    attack_sound: "splash2"
+  - id: "clouds_60"
+    name: "Cloud Golem"
+    experience: 30000
+    hit_points: 175
+    armour_class: 15
+    speed: 26
+    attacks: 2
+    strikes: 5
+    damage: 12
+    damage_type: 3
+    special: 0
+    to_hit: 0
+    ranged: false
+    kind: 5
+    resist: [0, 100, 0, 100, 60, 0, 80]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: true
+    picture: 60
+    attack_sound: "windblow"
+  - id: "clouds_61"
+    name: "Acid Dragon"
+    experience: 60000
+    hit_points: 220
+    armour_class: 25
+    speed: 22
+    attacks: 1
+    strikes: 100
+    damage: 1
+    damage_type: 5
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 6
+    resist: [0, 0, 0, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 61
+    attack_sound: "explode1"
+  - id: "clouds_62"
+    name: "Xeen's Guard"
+    experience: 20000
+    hit_points: 100
+    armour_class: 50
+    speed: 50
+    attacks: 1
+    strikes: 100
+    damage: 1
+    damage_type: 6
+    special: 0
+    to_hit: 0
+    ranged: false
+    kind: 0
+    resist: [80, 80, 80, 80, 20, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 62
+    attack_sound: "beam1"
+  - id: "clouds_63"
+    name: "Darzog Clone"
+    experience: 30000
+    hit_points: 30
+    armour_class: 12
+    speed: 35
+    attacks: 1
+    strikes: 4
+    damage: 30
+    damage_type: 3
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 10, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 63
+    attack_sound: "elecspel"
+  - id: "clouds_64"
+    name: "Demon"
+    experience: 30000
+    hit_points: 300
+    armour_class: 30
+    speed: 33
+    attacks: 1
+    strikes: 3
+    damage: 33
+    damage_type: 2
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 0
+    resist: [100, 0, 0, 0, 0, 20, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 64
+    attack_sound: "boom1"
+  - id: "clouds_65"
+    name: "Lava Golem"
+    experience: 20000
+    hit_points: 500
+    armour_class: 23
+    speed: 30
+    attacks: 2
+    strikes: 2
+    damage: 50
+    damage_type: 2
+    special: 17
+    to_hit: 0
+    ranged: false
+    kind: 5
+    resist: [100, 80, 0, 100, 50, 0, 50]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: false
+    picture: 65
+    attack_sound: "fire"
+  - id: "clouds_66"
+    name: "Roc"
+    experience: 20000
+    hit_points: 300
+    armour_class: 16
+    speed: 28
+    attacks: 2
+    strikes: 4
+    damage: 15
+    damage_type: 0
+    special: 14
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 66
+    attack_sound: "Roc"
+  - id: "clouds_67"
+    name: "Diamond Golem"
+    experience: 30000
+    hit_points: 1000
+    armour_class: 40
+    speed: 30
+    attacks: 2
+    strikes: 4
+    damage: 50
+    damage_type: 0
+    special: 17
+    to_hit: 50
+    ranged: false
+    kind: 5
+    resist: [80, 80, 80, 50, 0, 0, 50]
+    gold: 0
+    gems: 20
+    item_drop: 0
+    flying: false
+    picture: 67
+    attack_sound: "pop4"
+  - id: "clouds_68"
+    name: "Fire Dragon"
+    experience: 80000
+    hit_points: 350
+    armour_class: 30
+    speed: 28
+    attacks: 1
+    strikes: 200
+    damage: 1
+    damage_type: 2
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 6
+    resist: [100, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 68
+    attack_sound: "Dragon"
+  - id: "clouds_69"
+    name: "Frost Dragon"
+    experience: 100000
+    hit_points: 450
+    armour_class: 35
+    speed: 30
+    attacks: 1
+    strikes: 250
+    damage: 1
+    damage_type: 4
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 6
+    resist: [0, 0, 100, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 88
+    attack_sound: "Dragon"
+  - id: "clouds_70"
+    name: "Devil"
+    experience: 40000
+    hit_points: 350
+    armour_class: 30
+    speed: 66
+    attacks: 1
+    strikes: 3
+    damage: 33
+    damage_type: 4
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 0
+    resist: [100, 0, 0, 0, 0, 30, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 70
+    attack_sound: "fx2"
+  - id: "clouds_71"
+    name: "Great Hydra"
+    experience: 50000
+    hit_points: 1000
+    armour_class: 27
+    speed: 30
+    attacks: 12
+    strikes: 10
+    damage: 10
+    damage_type: 0
+    special: 5
+    to_hit: 45
+    ranged: false
+    kind: 6
+    resist: [50, 50, 50, 100, 50, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 71
+    attack_sound: "blob"
+  - id: "clouds_72"
+    name: "Dragon King"
+    experience: 250000
+    hit_points: 2000
+    armour_class: 45
+    speed: 40
+    attacks: 1
+    strikes: 400
+    damage: 1
+    damage_type: 6
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 6
+    resist: [100, 100, 100, 100, 100, 100, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 72
+    attack_sound: "gleen"
+  - id: "clouds_73"
+    name: "Breeder Slime"
+    experience: 200
+    hit_points: 20
+    armour_class: 2
+    speed: 25
+    attacks: 1
+    strikes: 1
+    damage: 8
+    damage_type: 5
+    special: 0
+    to_hit: 0
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 73
+    attack_sound: "slimebos"
+  - id: "clouds_74"
+    name: "Clan Sargent"
+    experience: 600
+    hit_points: 60
+    armour_class: 10
+    speed: 20
+    attacks: 2
+    strikes: 2
+    damage: 6
+    damage_type: 0
+    special: 0
+    to_hit: 8
+    ranged: false
+    kind: 3
+    resist: [50, 50, 50, 50, 50, 0, 0]
+    gold: 120
+    gems: 3
+    item_drop: 2
+    flying: false
+    picture: 7
+    attack_sound: "ooh"
+  - id: "clouds_75"
+    name: "Clan King"
+    experience: 2000
+    hit_points: 120
+    armour_class: 12
+    speed: 22
+    attacks: 1
+    strikes: 8
+    damage: 1
+    damage_type: 1
+    special: 9
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [50, 50, 50, 50, 50, 0, 0]
+    gold: 500
+    gems: 10
+    item_drop: 3
+    flying: false
+    picture: 75
+    attack_sound: "ooh"
+  - id: "clouds_76"
+    name: "Head Witch"
+    experience: 5000
+    hit_points: 80
+    armour_class: 12
+    speed: 25
+    attacks: 1
+    strikes: 3
+    damage: 5
+    damage_type: 1
+    special: 13
+    to_hit: 0
+    ranged: true
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 60, 0]
+    gold: 0
+    gems: 10
+    item_drop: 4
+    flying: false
+    picture: 76
+    attack_sound: "spell002"
+  - id: "clouds_77"
+    name: "Spirit Bones"
+    experience: 2000
+    hit_points: 40
+    armour_class: 10
+    speed: 10
+    attacks: 1
+    strikes: 2
+    damage: 8
+    damage_type: 0
+    special: 20
+    to_hit: 10
+    ranged: false
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 0, 100]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 8
+    attack_sound: "Skeleton"
+  - id: "clouds_78"
+    name: "Polter-Fool"
+    experience: 3000
+    hit_points: 50
+    armour_class: 15
+    speed: 20
+    attacks: 1
+    strikes: 2
+    damage: 16
+    damage_type: 0
+    special: 20
+    to_hit: 20
+    ranged: false
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 0, 100]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 10
+    attack_sound: "spell001"
+  - id: "clouds_79"
+    name: "Ghost Rider"
+    experience: 4000
+    hit_points: 60
+    armour_class: 20
+    speed: 30
+    attacks: 1
+    strikes: 2
+    damage: 32
+    damage_type: 0
+    special: 20
+    to_hit: 30
+    ranged: false
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 0, 100]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 29
+    attack_sound: "yaa"
+  - id: "clouds_80"
+    name: "Robber Boss"
+    experience: 5000
+    hit_points: 115
+    armour_class: 14
+    speed: 27
+    attacks: 2
+    strikes: 2
+    damage: 12
+    damage_type: 0
+    special: 0
+    to_hit: 15
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 400
+    gems: 0
+    item_drop: 4
+    flying: false
+    picture: 80
+    attack_sound: "whoosh2"
+  - id: "clouds_81"
+    name: "Harpy Queen"
+    experience: 10000
+    hit_points: 120
+    armour_class: 10
+    speed: 25
+    attacks: 2
+    strikes: 2
+    damage: 25
+    damage_type: 1
+    special: 18
+    to_hit: 0
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 60, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 20
+    attack_sound: "harpy"
+  - id: "clouds_82"
+    name: "Captain Yang"
+    experience: 25000
+    hit_points: 200
+    armour_class: 35
+    speed: 30
+    attacks: 6
+    strikes: 3
+    damage: 16
+    damage_type: 0
+    special: 0
+    to_hit: 35
+    ranged: false
+    kind: 3
+    resist: [50, 50, 50, 50, 0, 0, 0]
+    gold: 2500
+    gems: 0
+    item_drop: 5
+    flying: false
+    picture: 38
+    attack_sound: "nyaahh"
+  - id: "clouds_83"
+    name: "Yak Master"
+    experience: 50000
+    hit_points: 160
+    armour_class: 22
+    speed: 30
+    attacks: 1
+    strikes: 5
+    damage: 10
+    damage_type: 1
+    special: 21
+    to_hit: 0
+    ranged: true
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 60, 60]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 83
+    attack_sound: "boltelec"
+  - id: "clouds_84"
+    name: "King's Guard"
+    experience: 10000
+    hit_points: 150
+    armour_class: 35
+    speed: 30
+    attacks: 4
+    strikes: 10
+    damage: 6
+    damage_type: 4
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [20, 20, 20, 20, 20, 20, 0]
+    gold: 100
+    gems: 0
+    item_drop: 5
+    flying: false
+    picture: 84
+    attack_sound: "nyaahh"
+  - id: "clouds_85"
+    name: "Cult Leader"
+    experience: 30000
+    hit_points: 110
+    armour_class: 22
+    speed: 32
+    attacks: 1
+    strikes: 3
+    damage: 30
+    damage_type: 2
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [100, 70, 70, 70, 70, 70, 0]
+    gold: 450
+    gems: 30
+    item_drop: 5
+    flying: true
+    picture: 42
+    attack_sound: "photon"
+  - id: "clouds_86"
+    name: "Count Draco"
+    experience: 35000
+    hit_points: 130
+    armour_class: 25
+    speed: 40
+    attacks: 1
+    strikes: 3
+    damage: 15
+    damage_type: 1
+    special: 12
+    to_hit: 0
+    ranged: false
+    kind: 4
+    resist: [0, 90, 90, 90, 0, 20, 60]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 48
+    attack_sound: "monstera"
+  - id: "clouds_87"
+    name: "Darzog"
+    experience: 50000
+    hit_points: 150
+    armour_class: 25
+    speed: 35
+    attacks: 1
+    strikes: 4
+    damage: 30
+    damage_type: 3
+    special: 22
+    to_hit: 0
+    ranged: true
+    kind: 3
+    resist: [20, 20, 20, 20, 20, 0, 0]
+    gold: 0
+    gems: 50
+    item_drop: 6
+    flying: false
+    picture: 63
+    attack_sound: "elecspel"
+  - id: "clouds_88"
+    name: "Xeen's Pet"
+    experience: 100000
+    hit_points: 400
+    armour_class: 35
+    speed: 30
+    attacks: 1
+    strikes: 250
+    damage: 1
+    damage_type: 5
+    special: 0
+    to_hit: 0
+    ranged: true
+    kind: 6
+    resist: [0, 0, 0, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 88
+    attack_sound: "crash2a"
+  - id: "clouds_89"
+    name: "Lord Xeen"
+    experience: 600000
+    hit_points: 500
+    armour_class: 25
+    speed: 50
+    attacks: 1
+    strikes: 1000
+    damage: 1
+    damage_type: 6
+    special: 19
+    to_hit: 0
+    ranged: true
+    kind: 0
+    resist: [100, 100, 100, 100, 100, 100, 100]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 89
+    attack_sound: "Xeen"
+  - id: "dark_0"
+    name: ""
+    experience: 0
+    hit_points: 0
+    armour_class: 0
+    speed: 0
+    attacks: 0
+    strikes: 1
+    damage: 1
+    damage_type: 0
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 0
+    attack_sound: "Slime"
+  - id: "dark_1"
+    name: "Whirlwind"
+    experience: 250000
+    hit_points: 1000
+    armour_class: 10
+    speed: 250
+    attacks: 1
+    strikes: 5
+    damage: 100
+    damage_type: 0
+    special: 16
+    to_hit: 250
+    ranged: false
+    kind: 0
+    resist: [100, 100, 100, 100, 0, 0, 100]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 1
+    attack_sound: "airmon"
+  - id: "dark_2"
+    name: "Annihilator"
+    experience: 1000000
+    hit_points: 1500
+    armour_class: 40
+    speed: 200
+    attacks: 12
+    strikes: 5
+    damage: 50
+    damage_type: 6
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 0
+    resist: [80, 80, 100, 100, 0, 0, 80]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 2
+    attack_sound: "alien1"
+  - id: "dark_3"
+    name: "Autobot"
+    experience: 1000000
+    hit_points: 2500
+    armour_class: 100
+    speed: 200
+    attacks: 2
+    strikes: 5
+    damage: 100
+    damage_type: 6
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [50, 50, 100, 100, 0, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 3
+    attack_sound: "alien2"
+  - id: "dark_4"
+    name: "Sewer Stalker"
+    experience: 50000
+    hit_points: 250
+    armour_class: 30
+    speed: 25
+    attacks: 1
+    strikes: 3
+    damage: 100
+    damage_type: 0
+    special: 0
+    to_hit: 50
+    ranged: false
+    kind: 1
+    resist: [0, 0, 50, 50, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 4
+    attack_sound: "iguana"
+  - id: "dark_5"
+    name: "Armadillo"
+    experience: 60000
+    hit_points: 800
+    armour_class: 50
+    speed: 15
+    attacks: 1
+    strikes: 100
+    damage: 6
+    damage_type: 0
+    special: 17
+    to_hit: 60
+    ranged: false
+    kind: 1
+    resist: [50, 0, 80, 80, 50, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 5
+    attack_sound: "unnh"
+  - id: "dark_6"
+    name: "Barbarian"
+    experience: 5000
+    hit_points: 50
+    armour_class: 5
+    speed: 40
+    attacks: 3
+    strikes: 1
+    damage: 20
+    damage_type: 0
+    special: 0
+    to_hit: 20
+    ranged: true
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 100
+    gems: 0
+    item_drop: 3
+    flying: false
+    picture: 6
+    attack_sound: "barbarch"
+  - id: "dark_7"
+    name: "Electrapede"
+    experience: 10000
+    hit_points: 200
+    armour_class: 10
+    speed: 50
+    attacks: 1
+    strikes: 50
+    damage: 1
+    damage_type: 3
+    special: 14
+    to_hit: 1
+    ranged: false
+    kind: 2
+    resist: [50, 100, 50, 50, 50, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 7
+    attack_sound: "centi"
+  - id: "dark_8"
+    name: "Cleric of Mok"
+    experience: 30000
+    hit_points: 125
+    armour_class: 10
+    speed: 40
+    attacks: 1
+    strikes: 250
+    damage: 1
+    damage_type: 3
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [10, 100, 10, 10, 10, 10, 0]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: false
+    picture: 8
+    attack_sound: "cleric"
+  - id: "dark_9"
+    name: "Mok Heretic"
+    experience: 50000
+    hit_points: 150
+    armour_class: 12
+    speed: 50
+    attacks: 1
+    strikes: 500
+    damage: 1
+    damage_type: 1
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [20, 50, 20, 20, 20, 30, 0]
+    gold: 0
+    gems: 25
+    item_drop: 4
+    flying: false
+    picture: 8
+    attack_sound: "cleric"
+  - id: "dark_10"
+    name: "Mantis Ant"
+    experience: 40000
+    hit_points: 300
+    armour_class: 30
+    speed: 40
+    attacks: 2
+    strikes: 2
+    damage: 100
+    damage_type: 0
+    special: 5
+    to_hit: 30
+    ranged: false
+    kind: 2
+    resist: [0, 0, 0, 100, 0, 0, 30]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 10
+    attack_sound: "spell001"
+  - id: "dark_11"
+    name: "Cloud Dragon"
+    experience: 500000
+    hit_points: 2000
+    armour_class: 40
+    speed: 150
+    attacks: 1
+    strikes: 600
+    damage: 1
+    damage_type: 4
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 6
+    resist: [0, 50, 100, 100, 50, 25, 50]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: false
+    picture: 11
+    attack_sound: "tiger1"
+  - id: "dark_12"
+    name: "Phase Dragon"
+    experience: 2000000
+    hit_points: 4000
+    armour_class: 80
+    speed: 200
+    attacks: 1
+    strikes: 750
+    damage: 1
+    damage_type: 4
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 6
+    resist: [0, 50, 100, 100, 80, 50, 50]
+    gold: 0
+    gems: 20
+    item_drop: 0
+    flying: false
+    picture: 11
+    attack_sound: "Begger"
+  - id: "dark_13"
+    name: "Green Dragon"
+    experience: 500000
+    hit_points: 2500
+    armour_class: 50
+    speed: 150
+    attacks: 1
+    strikes: 500
+    damage: 1
+    damage_type: 2
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 6
+    resist: [100, 50, 0, 100, 50, 25, 50]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: false
+    picture: 13
+    attack_sound: "tiger1"
+  - id: "dark_14"
+    name: "Energy Dragon"
+    experience: 2000000
+    hit_points: 5000
+    armour_class: 100
+    speed: 250
+    attacks: 1
+    strikes: 1000
+    damage: 1
+    damage_type: 6
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 6
+    resist: [80, 80, 60, 100, 100, 30, 50]
+    gold: 0
+    gems: 20
+    item_drop: 0
+    flying: false
+    picture: 13
+    attack_sound: "begger"
+  - id: "dark_15"
+    name: "Dragon Mummy"
+    experience: 2000000
+    hit_points: 3000
+    armour_class: 30
+    speed: 100
+    attacks: 1
+    strikes: 2000
+    damage: 2
+    damage_type: 0
+    special: 7
+    to_hit: 200
+    ranged: false
+    kind: 6
+    resist: [0, 80, 100, 100, 0, 10, 90]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 15
+    attack_sound: "dragmum"
+  - id: "dark_16"
+    name: "Scraps"
+    experience: 2000000
+    hit_points: 3000
+    armour_class: 30
+    speed: 100
+    attacks: 1
+    strikes: 2000
+    damage: 2
+    damage_type: 0
+    special: 0
+    to_hit: 200
+    ranged: false
+    kind: 6
+    resist: [0, 80, 100, 100, 0, 10, 90]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 15
+    attack_sound: "dragmum"
+  - id: "dark_17"
+    name: "Earth Blaster"
+    experience: 250000
+    hit_points: 1000
+    armour_class: 10
+    speed: 100
+    attacks: 1
+    strikes: 5
+    damage: 100
+    damage_type: 0
+    special: 0
+    to_hit: 200
+    ranged: false
+    kind: 0
+    resist: [100, 90, 90, 100, 0, 0, 90]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 17
+    attack_sound: "earthmon"
+  - id: "dark_18"
+    name: "Beholder Bat"
+    experience: 10000
+    hit_points: 75
+    armour_class: 15
+    speed: 80
+    attacks: 1
+    strikes: 5
+    damage: 5
+    damage_type: 2
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [100, 50, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 18
+    attack_sound: "eyeball"
+  - id: "dark_19"
+    name: "Fire Blower"
+    experience: 250000
+    hit_points: 1000
+    armour_class: 20
+    speed: 60
+    attacks: 1
+    strikes: 5
+    damage: 100
+    damage_type: 2
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [100, 50, 0, 100, 50, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 19
+    attack_sound: "fire"
+  - id: "dark_20"
+    name: "Hell Hornet"
+    experience: 50000
+    hit_points: 250
+    armour_class: 30
+    speed: 50
+    attacks: 2
+    strikes: 2
+    damage: 250
+    damage_type: 5
+    special: 18
+    to_hit: 1
+    ranged: false
+    kind: 2
+    resist: [50, 50, 50, 100, 50, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 20
+    attack_sound: "insect"
+  - id: "dark_21"
+    name: "Gargoyle"
+    experience: 30000
+    hit_points: 150
+    armour_class: 35
+    speed: 30
+    attacks: 2
+    strikes: 5
+    damage: 50
+    damage_type: 0
+    special: 0
+    to_hit: 60
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 20, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 21
+    attack_sound: "gargrwl"
+  - id: "dark_22"
+    name: "Giant"
+    experience: 100000
+    hit_points: 500
+    armour_class: 25
+    speed: 45
+    attacks: 2
+    strikes: 100
+    damage: 5
+    damage_type: 0
+    special: 15
+    to_hit: 100
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 1000
+    gems: 0
+    item_drop: 5
+    flying: false
+    picture: 22
+    attack_sound: "giant"
+  - id: "dark_23"
+    name: "Goblin"
+    experience: 1000
+    hit_points: 10
+    armour_class: 5
+    speed: 30
+    attacks: 2
+    strikes: 2
+    damage: 6
+    damage_type: 0
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 25
+    attack_sound: "gremlin"
+  - id: "dark_24"
+    name: "Onyx Golem"
+    experience: 1000000
+    hit_points: 10000
+    armour_class: 50
+    speed: 100
+    attacks: 1
+    strikes: 2
+    damage: 250
+    damage_type: 1
+    special: 12
+    to_hit: 1
+    ranged: false
+    kind: 5
+    resist: [100, 100, 100, 100, 100, 100, 50]
+    gold: 0
+    gems: 100
+    item_drop: 0
+    flying: true
+    picture: 24
+    attack_sound: "golem"
+  - id: "dark_25"
+    name: "Gremlin"
+    experience: 2000
+    hit_points: 20
+    armour_class: 7
+    speed: 35
+    attacks: 2
+    strikes: 2
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 10
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 26
+    attack_sound: "gremlink"
+  - id: "dark_26"
+    name: "Gremlin Guard"
+    experience: 3000
+    hit_points: 50
+    armour_class: 10
+    speed: 35
+    attacks: 2
+    strikes: 6
+    damage: 5
+    damage_type: 0
+    special: 0
+    to_hit: 20
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 26
+    attack_sound: "gremlink"
+  - id: "dark_27"
+    name: "Griffin"
+    experience: 60000
+    hit_points: 800
+    armour_class: 35
+    speed: 150
+    attacks: 2
+    strikes: 50
+    damage: 6
+    damage_type: 0
+    special: 0
+    to_hit: 150
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 80, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 27
+    attack_sound: "screech"
+  - id: "dark_28"
+    name: "Gamma Gazer"
+    experience: 1000000
+    hit_points: 5000
+    armour_class: 60
+    speed: 200
+    attacks: 7
+    strikes: 10
+    damage: 20
+    damage_type: 6
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [100, 100, 0, 100, 100, 0, 60]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 28
+    attack_sound: "hydra"
+  - id: "dark_29"
+    name: "Iguanasaurus"
+    experience: 100000
+    hit_points: 2500
+    armour_class: 20
+    speed: 30
+    attacks: 1
+    strikes: 10
+    damage: 50
+    damage_type: 0
+    special: 8
+    to_hit: 150
+    ranged: false
+    kind: 1
+    resist: [50, 50, 50, 50, 50, 0, 20]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 29
+    attack_sound: "iguana"
+  - id: "dark_30"
+    name: "Slayer Knight"
+    experience: 50000
+    hit_points: 500
+    armour_class: 30
+    speed: 50
+    attacks: 1
+    strikes: 2
+    damage: 250
+    damage_type: 0
+    special: 0
+    to_hit: 100
+    ranged: false
+    kind: 3
+    resist: [50, 50, 50, 50, 50, 0, 0]
+    gold: 50
+    gems: 0
+    item_drop: 5
+    flying: false
+    picture: 30
+    attack_sound: "knight"
+  - id: "dark_31"
+    name: "Death Knight"
+    experience: 100000
+    hit_points: 750
+    armour_class: 50
+    speed: 80
+    attacks: 2
+    strikes: 2
+    damage: 250
+    damage_type: 0
+    special: 0
+    to_hit: 150
+    ranged: false
+    kind: 3
+    resist: [50, 50, 50, 50, 50, 10, 0]
+    gold: 100
+    gems: 0
+    item_drop: 6
+    flying: false
+    picture: 30
+    attack_sound: "knight"
+  - id: "dark_32"
+    name: "Lava Dweller"
+    experience: 500000
+    hit_points: 1500
+    armour_class: 30
+    speed: 40
+    attacks: 1
+    strikes: 5
+    damage: 100
+    damage_type: 2
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [100, 100, 0, 100, 50, 0, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 19
+    attack_sound: "fire"
+  - id: "dark_33"
+    name: "Lava Roach"
+    experience: 50000
+    hit_points: 500
+    armour_class: 20
+    speed: 70
+    attacks: 1
+    strikes: 5
+    damage: 50
+    damage_type: 2
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 2
+    resist: [100, 100, 0, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 33
+    attack_sound: "Phantom"
+  - id: "dark_34"
+    name: "Power Lich"
+    experience: 200000
+    hit_points: 500
+    armour_class: 20
+    speed: 60
+    attacks: 1
+    strikes: 10
+    damage: 10
+    damage_type: 1
+    special: 15
+    to_hit: 1
+    ranged: true
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 80, 70]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 34
+    attack_sound: "lich"
+  - id: "dark_35"
+    name: "Mystic Mage"
+    experience: 100000
+    hit_points: 200
+    armour_class: 20
+    speed: 70
+    attacks: 1
+    strikes: 10
+    damage: 20
+    damage_type: 3
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 0
+    resist: [50, 100, 50, 50, 50, 30, 0]
+    gold: 0
+    gems: 50
+    item_drop: 0
+    flying: true
+    picture: 35
+    attack_sound: "monsterb"
+  - id: "dark_36"
+    name: "Magic Mage"
+    experience: 200000
+    hit_points: 300
+    armour_class: 25
+    speed: 80
+    attacks: 1
+    strikes: 10
+    damage: 30
+    damage_type: 3
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 0
+    resist: [50, 100, 50, 50, 50, 50, 0]
+    gold: 0
+    gems: 75
+    item_drop: 0
+    flying: true
+    picture: 35
+    attack_sound: "monsterb"
+  - id: "dark_37"
+    name: "Minotaur"
+    experience: 250000
+    hit_points: 3000
+    armour_class: 80
+    speed: 120
+    attacks: 1
+    strikes: 100
+    damage: 4
+    damage_type: 0
+    special: 20
+    to_hit: 150
+    ranged: false
+    kind: 0
+    resist: [0, 0, 10, 0, 0, 50, 60]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 37
+    attack_sound: "stonegol"
+  - id: "dark_38"
+    name: "Gorgon"
+    experience: 250000
+    hit_points: 4000
+    armour_class: 90
+    speed: 100
+    attacks: 1
+    strikes: 100
+    damage: 3
+    damage_type: 0
+    special: 22
+    to_hit: 100
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 60, 70]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 37
+    attack_sound: "stonegol"
+  - id: "dark_39"
+    name: "Higher Mummy"
+    experience: 100000
+    hit_points: 400
+    armour_class: 20
+    speed: 60
+    attacks: 1
+    strikes: 10
+    damage: 40
+    damage_type: 0
+    special: 10
+    to_hit: 100
+    ranged: false
+    kind: 4
+    resist: [0, 50, 50, 100, 50, 20, 75]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 39
+    attack_sound: "mummy"
+  - id: "dark_40"
+    name: "Orc Guard"
+    experience: 5000
+    hit_points: 60
+    armour_class: 10
+    speed: 20
+    attacks: 1
+    strikes: 3
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 20
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 50
+    gems: 0
+    item_drop: 2
+    flying: false
+    picture: 40
+    attack_sound: "orc"
+  - id: "dark_41"
+    name: "Octopod"
+    experience: 250000
+    hit_points: 2500
+    armour_class: 40
+    speed: 80
+    attacks: 1
+    strikes: 2
+    damage: 100
+    damage_type: 5
+    special: 5
+    to_hit: 1
+    ranged: false
+    kind: 1
+    resist: [0, 0, 50, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 41
+    attack_sound: "photon"
+  - id: "dark_42"
+    name: "Ogre"
+    experience: 10000
+    hit_points: 100
+    armour_class: 15
+    speed: 30
+    attacks: 1
+    strikes: 4
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 100
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 42
+    attack_sound: "ogre"
+  - id: "dark_43"
+    name: "Orc Shaman"
+    experience: 10000
+    hit_points: 50
+    armour_class: 15
+    speed: 30
+    attacks: 1
+    strikes: 5
+    damage: 5
+    damage_type: 4
+    special: 9
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 10, 0]
+    gold: 75
+    gems: 10
+    item_drop: 2
+    flying: false
+    picture: 43
+    attack_sound: "fx7"
+  - id: "dark_44"
+    name: "Sabertooth"
+    experience: 10000
+    hit_points: 100
+    armour_class: 20
+    speed: 60
+    attacks: 3
+    strikes: 5
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 44
+    attack_sound: "saber"
+  - id: "dark_45"
+    name: "Sand Flower"
+    experience: 10000
+    hit_points: 100
+    armour_class: 10
+    speed: 50
+    attacks: 5
+    strikes: 5
+    damage: 5
+    damage_type: 0
+    special: 11
+    to_hit: 50
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 50, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 45
+    attack_sound: "sand"
+  - id: "dark_46"
+    name: "Killer Cobra"
+    experience: 25000
+    hit_points: 1000
+    armour_class: 25
+    speed: 100
+    attacks: 1
+    strikes: 2
+    damage: 100
+    damage_type: 0
+    special: 20
+    to_hit: 30
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 100, 0, 50, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 46
+    attack_sound: "hiss"
+  - id: "dark_47"
+    name: "Sewer Rat"
+    experience: 2000
+    hit_points: 40
+    armour_class: 5
+    speed: 35
+    attacks: 1
+    strikes: 3
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 10
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 47
+    attack_sound: "rat"
+  - id: "dark_48"
+    name: "Sewer Slug"
+    experience: 1000
+    hit_points: 25
+    armour_class: 2
+    speed: 25
+    attacks: 1
+    strikes: 2
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 5
+    ranged: false
+    kind: 2
+    resist: [0, 0, 0, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 48
+    attack_sound: "zombie"
+  - id: "dark_49"
+    name: "Skeletal Lich"
+    experience: 500000
+    hit_points: 2000
+    armour_class: 30
+    speed: 200
+    attacks: 1
+    strikes: 1000
+    damage: 1
+    damage_type: 6
+    special: 19
+    to_hit: 1
+    ranged: true
+    kind: 4
+    resist: [80, 70, 80, 100, 100, 50, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 49
+    attack_sound: "elecbolt"
+  - id: "dark_50"
+    name: "Enchantress"
+    experience: 40000
+    hit_points: 100
+    armour_class: 25
+    speed: 60
+    attacks: 1
+    strikes: 3
+    damage: 150
+    damage_type: 3
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [10, 100, 10, 10, 10, 20, 0]
+    gold: 0
+    gems: 20
+    item_drop: 0
+    flying: false
+    picture: 50
+    attack_sound: "disint"
+  - id: "dark_51"
+    name: "Sorceress"
+    experience: 80000
+    hit_points: 200
+    armour_class: 30
+    speed: 80
+    attacks: 1
+    strikes: 2
+    damage: 50
+    damage_type: 1
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [10, 20, 10, 10, 10, 80, 0]
+    gold: 0
+    gems: 50
+    item_drop: 5
+    flying: false
+    picture: 50
+    attack_sound: "disint"
+  - id: "dark_52"
+    name: "Arachnoid"
+    experience: 4000
+    hit_points: 50
+    armour_class: 10
+    speed: 40
+    attacks: 1
+    strikes: 3
+    damage: 5
+    damage_type: 5
+    special: 5
+    to_hit: 1
+    ranged: false
+    kind: 2
+    resist: [0, 0, 0, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 52
+    attack_sound: "web"
+  - id: "dark_53"
+    name: "Medusa Sprite"
+    experience: 5000
+    hit_points: 30
+    armour_class: 5
+    speed: 30
+    attacks: 1
+    strikes: 3
+    damage: 3
+    damage_type: 0
+    special: 22
+    to_hit: 10
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 53
+    attack_sound: "hiss"
+  - id: "dark_54"
+    name: "Rogue"
+    experience: 5000
+    hit_points: 50
+    armour_class: 10
+    speed: 30
+    attacks: 1
+    strikes: 1
+    damage: 60
+    damage_type: 0
+    special: 0
+    to_hit: 10
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 70
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 54
+    attack_sound: "thief"
+  - id: "dark_55"
+    name: "Thief"
+    experience: 10000
+    hit_points: 100
+    armour_class: 15
+    speed: 40
+    attacks: 1
+    strikes: 1
+    damage: 100
+    damage_type: 0
+    special: 0
+    to_hit: 20
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 200
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 54
+    attack_sound: "thief"
+  - id: "dark_56"
+    name: "Troll Grunt"
+    experience: 10000
+    hit_points: 100
+    armour_class: 5
+    speed: 50
+    attacks: 1
+    strikes: 2
+    damage: 25
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [50, 50, 50, 50, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 56
+    attack_sound: "troll"
+  - id: "dark_57"
+    name: "Vampire"
+    experience: 200000
+    hit_points: 400
+    armour_class: 30
+    speed: 80
+    attacks: 1
+    strikes: 10
+    damage: 10
+    damage_type: 0
+    special: 18
+    to_hit: 100
+    ranged: false
+    kind: 4
+    resist: [50, 50, 50, 50, 50, 50, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 57
+    attack_sound: "vamp"
+  - id: "dark_58"
+    name: "Vampire Lord"
+    experience: 300000
+    hit_points: 500
+    armour_class: 35
+    speed: 100
+    attacks: 1
+    strikes: 10
+    damage: 30
+    damage_type: 0
+    special: 9
+    to_hit: 120
+    ranged: false
+    kind: 4
+    resist: [50, 50, 50, 50, 50, 50, 70]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 58
+    attack_sound: "vamp"
+  - id: "dark_59"
+    name: "Vulture Roc"
+    experience: 200000
+    hit_points: 2500
+    armour_class: 50
+    speed: 150
+    attacks: 1
+    strikes: 5
+    damage: 60
+    damage_type: 0
+    special: 0
+    to_hit: 100
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 59
+    attack_sound: "vulture"
+  - id: "dark_60"
+    name: "Sewer Hag"
+    experience: 50000
+    hit_points: 75
+    armour_class: 10
+    speed: 40
+    attacks: 1
+    strikes: 10
+    damage: 25
+    damage_type: 3
+    special: 8
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [0, 100, 0, 100, 0, 20, 0]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: false
+    picture: 62
+    attack_sound: "elecspel"
+  - id: "dark_61"
+    name: "Tidal Terror"
+    experience: 500000
+    hit_points: 1000
+    armour_class: 10
+    speed: 200
+    attacks: 1
+    strikes: 5
+    damage: 100
+    damage_type: 4
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [100, 50, 50, 100, 50, 0, 100]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 61
+    attack_sound: "splash3"
+  - id: "dark_62"
+    name: "Witch"
+    experience: 80000
+    hit_points: 150
+    armour_class: 15
+    speed: 70
+    attacks: 1
+    strikes: 10
+    damage: 10
+    damage_type: 3
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [0, 100, 0, 20, 0, 20, 0]
+    gold: 0
+    gems: 10
+    item_drop: 0
+    flying: false
+    picture: 63
+    attack_sound: "elecspel"
+  - id: "dark_63"
+    name: "Coven Leader"
+    experience: 120000
+    hit_points: 250
+    armour_class: 20
+    speed: 100
+    attacks: 1
+    strikes: 10
+    damage: 15
+    damage_type: 6
+    special: 12
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [10, 100, 0, 50, 100, 50, 0]
+    gold: 0
+    gems: 20
+    item_drop: 6
+    flying: false
+    picture: 63
+    attack_sound: "elecspel"
+  - id: "dark_64"
+    name: "Master Wizard"
+    experience: 120000
+    hit_points: 500
+    armour_class: 25
+    speed: 150
+    attacks: 2
+    strikes: 10
+    damage: 40
+    damage_type: 2
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [100, 50, 50, 50, 50, 50, 0]
+    gold: 0
+    gems: 50
+    item_drop: 0
+    flying: false
+    picture: 64
+    attack_sound: "boltelec"
+  - id: "dark_65"
+    name: "Wizard"
+    experience: 60000
+    hit_points: 250
+    armour_class: 20
+    speed: 125
+    attacks: 1
+    strikes: 10
+    damage: 25
+    damage_type: 1
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [50, 30, 30, 30, 30, 30, 0]
+    gold: 0
+    gems: 20
+    item_drop: 0
+    flying: false
+    picture: 65
+    attack_sound: "wizard"
+  - id: "dark_66"
+    name: "Dark Wolf"
+    experience: 10000
+    hit_points: 70
+    armour_class: 10
+    speed: 70
+    attacks: 3
+    strikes: 3
+    damage: 8
+    damage_type: 0
+    special: 0
+    to_hit: 10
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 66
+    attack_sound: "wolf"
+  - id: "dark_67"
+    name: "Screamer"
+    experience: 500000
+    hit_points: 3000
+    armour_class: 50
+    speed: 200
+    attacks: 1
+    strikes: 10
+    damage: 20
+    damage_type: 5
+    special: 5
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 100, 0, 0, 60]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 67
+    attack_sound: "dragon"
+  - id: "dark_68"
+    name: "Cult Leader"
+    experience: 100000
+    hit_points: 100
+    armour_class: 20
+    speed: 60
+    attacks: 1
+    strikes: 10
+    damage: 10
+    damage_type: 6
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [50, 50, 50, 50, 100, 50, 0]
+    gold: 0
+    gems: 100
+    item_drop: 6
+    flying: false
+    picture: 8
+    attack_sound: "cleric"
+  - id: "dark_69"
+    name: "Mega Dragon"
+    experience: 100000000
+    hit_points: 64000
+    armour_class: 100
+    speed: 200
+    attacks: 1
+    strikes: 10
+    damage: 200
+    damage_type: 6
+    special: 19
+    to_hit: 1
+    ranged: true
+    kind: 6
+    resist: [100, 100, 100, 100, 100, 100, 90]
+    gold: 0
+    gems: 232
+    item_drop: 0
+    flying: false
+    picture: 11
+    attack_sound: "tiger1"
+  - id: "dark_70"
+    name: "Gettlewaithe"
+    experience: 5000
+    hit_points: 100
+    armour_class: 15
+    speed: 35
+    attacks: 2
+    strikes: 5
+    damage: 5
+    damage_type: 0
+    special: 0
+    to_hit: 10
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 2000
+    gems: 0
+    item_drop: 5
+    flying: false
+    picture: 25
+    attack_sound: "gremlin"
+  - id: "dark_71"
+    name: "Doom Knight"
+    experience: 500000
+    hit_points: 1000
+    armour_class: 50
+    speed: 100
+    attacks: 4
+    strikes: 2
+    damage: 250
+    damage_type: 0
+    special: 21
+    to_hit: 150
+    ranged: false
+    kind: 3
+    resist: [80, 80, 80, 80, 80, 20, 0]
+    gold: 200
+    gems: 0
+    item_drop: 7
+    flying: false
+    picture: 30
+    attack_sound: "knight"
+  - id: "dark_72"
+    name: "Sandro"
+    experience: 200000
+    hit_points: 1000
+    armour_class: 20
+    speed: 75
+    attacks: 1
+    strikes: 10
+    damage: 10
+    damage_type: 1
+    special: 21
+    to_hit: 1
+    ranged: true
+    kind: 4
+    resist: [0, 0, 0, 0, 0, 90, 80]
+    gold: 0
+    gems: 100
+    item_drop: 7
+    flying: true
+    picture: 34
+    attack_sound: "lich"
+  - id: "dark_73"
+    name: "Mega Mage"
+    experience: 500000
+    hit_points: 500
+    armour_class: 35
+    speed: 100
+    attacks: 1
+    strikes: 10
+    damage: 40
+    damage_type: 3
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 0
+    resist: [80, 100, 80, 80, 80, 80, 0]
+    gold: 0
+    gems: 100
+    item_drop: 6
+    flying: true
+    picture: 35
+    attack_sound: "monsterb"
+  - id: "dark_74"
+    name: "Orc Elite"
+    experience: 15000
+    hit_points: 200
+    armour_class: 15
+    speed: 40
+    attacks: 2
+    strikes: 5
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 20
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 100
+    gems: 0
+    item_drop: 3
+    flying: false
+    picture: 40
+    attack_sound: "orc"
+  - id: "dark_75"
+    name: "Shaalth"
+    experience: 20000
+    hit_points: 300
+    armour_class: 15
+    speed: 50
+    attacks: 1
+    strikes: 5
+    damage: 10
+    damage_type: 4
+    special: 9
+    to_hit: 1
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 20, 0]
+    gold: 1000
+    gems: 50
+    item_drop: 5
+    flying: false
+    picture: 43
+    attack_sound: "fx7"
+  - id: "dark_76"
+    name: "Rooka"
+    experience: 5000
+    hit_points: 60
+    armour_class: 5
+    speed: 40
+    attacks: 1
+    strikes: 3
+    damage: 10
+    damage_type: 0
+    special: 7
+    to_hit: 15
+    ranged: false
+    kind: 1
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 10
+    item_drop: 4
+    flying: false
+    picture: 47
+    attack_sound: "rat"
+  - id: "dark_77"
+    name: "Morgana"
+    experience: 200000
+    hit_points: 300
+    armour_class: 35
+    speed: 100
+    attacks: 1
+    strikes: 2
+    damage: 60
+    damage_type: 6
+    special: 14
+    to_hit: 1
+    ranged: true
+    kind: 3
+    resist: [50, 50, 50, 50, 100, 80, 0]
+    gold: 0
+    gems: 100
+    item_drop: 6
+    flying: false
+    picture: 50
+    attack_sound: "disint"
+  - id: "dark_78"
+    name: "Master Thief"
+    experience: 20000
+    hit_points: 100
+    armour_class: 20
+    speed: 50
+    attacks: 1
+    strikes: 1
+    damage: 250
+    damage_type: 0
+    special: 0
+    to_hit: 40
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 250
+    gems: 20
+    item_drop: 4
+    flying: false
+    picture: 54
+    attack_sound: "thief"
+  - id: "dark_79"
+    name: "Royal Vampire"
+    experience: 400000
+    hit_points: 750
+    armour_class: 40
+    speed: 125
+    attacks: 1
+    strikes: 10
+    damage: 50
+    damage_type: 0
+    special: 10
+    to_hit: 120
+    ranged: false
+    kind: 4
+    resist: [50, 50, 50, 50, 50, 50, 65]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 57
+    attack_sound: "vamp"
+  - id: "dark_80"
+    name: "Ct. Blackfang"
+    experience: 2000000
+    hit_points: 1500
+    armour_class: 50
+    speed: 150
+    attacks: 1
+    strikes: 10
+    damage: 100
+    damage_type: 0
+    special: 21
+    to_hit: 120
+    ranged: false
+    kind: 4
+    resist: [75, 75, 75, 75, 75, 75, 75]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 58
+    attack_sound: "vamp"
+  - id: "dark_81"
+    name: "Troll Guard"
+    experience: 15000
+    hit_points: 200
+    armour_class: 10
+    speed: 60
+    attacks: 1
+    strikes: 2
+    damage: 35
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [50, 50, 50, 50, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 56
+    attack_sound: "troll"
+  - id: "dark_82"
+    name: "Troll Chief"
+    experience: 20000
+    hit_points: 300
+    armour_class: 15
+    speed: 65
+    attacks: 1
+    strikes: 2
+    damage: 50
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [50, 50, 50, 50, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 56
+    attack_sound: "troll"
+  - id: "dark_83"
+    name: "Hobstadt"
+    experience: 25000
+    hit_points: 400
+    armour_class: 20
+    speed: 70
+    attacks: 1
+    strikes: 2
+    damage: 50
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [50, 50, 50, 50, 0, 0, 0]
+    gold: 1000
+    gems: 0
+    item_drop: 4
+    flying: false
+    picture: 56
+    attack_sound: "troll"
+  - id: "dark_84"
+    name: "Graalg"
+    experience: 20000
+    hit_points: 200
+    armour_class: 15
+    speed: 50
+    attacks: 1
+    strikes: 5
+    damage: 10
+    damage_type: 0
+    special: 0
+    to_hit: 30
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 1000
+    gems: 0
+    item_drop: 5
+    flying: false
+    picture: 42
+    attack_sound: "ogre"
+  - id: "dark_85"
+    name: "Vampire King"
+    experience: 3000000
+    hit_points: 10000
+    armour_class: 60
+    speed: 200
+    attacks: 1
+    strikes: 10
+    damage: 250
+    damage_type: 0
+    special: 19
+    to_hit: 150
+    ranged: false
+    kind: 4
+    resist: [80, 80, 80, 80, 80, 80, 90]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 58
+    attack_sound: "vamp"
+  - id: "dark_86"
+    name: "Valio"
+    experience: 60000
+    hit_points: 150
+    armour_class: 15
+    speed: 60
+    attacks: 1
+    strikes: 10
+    damage: 25
+    damage_type: 1
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 3
+    resist: [50, 30, 30, 30, 40, 30, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 65
+    attack_sound: "wizard"
+  - id: "dark_87"
+    name: "Sky Golem"
+    experience: 200000
+    hit_points: 1000
+    armour_class: 50
+    speed: 100
+    attacks: 1
+    strikes: 2
+    damage: 100
+    damage_type: 4
+    special: 0
+    to_hit: 1
+    ranged: true
+    kind: 5
+    resist: [50, 50, 100, 50, 50, 50, 50]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 24
+    attack_sound: "golem"
+  - id: "dark_88"
+    name: "Gurodel"
+    experience: 100000
+    hit_points: 750
+    armour_class: 30
+    speed: 60
+    attacks: 2
+    strikes: 100
+    damage: 6
+    damage_type: 0
+    special: 15
+    to_hit: 110
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 5000
+    gems: 0
+    item_drop: 6
+    flying: false
+    picture: 22
+    attack_sound: "giant"
+  - id: "dark_89"
+    name: "Yog"
+    experience: 25000
+    hit_points: 100
+    armour_class: 5
+    speed: 60
+    attacks: 1
+    strikes: 1
+    damage: 30
+    damage_type: 0
+    special: 0
+    to_hit: 25
+    ranged: false
+    kind: 3
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 200
+    gems: 0
+    item_drop: 4
+    flying: false
+    picture: 6
+    attack_sound: "barbarch"
+  - id: "dark_90"
+    name: "Sharla"
+    experience: 10000
+    hit_points: 50
+    armour_class: 5
+    speed: 50
+    attacks: 1
+    strikes: 3
+    damage: 4
+    damage_type: 0
+    special: 0
+    to_hit: 20
+    ranged: false
+    kind: 0
+    resist: [0, 0, 0, 0, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: true
+    picture: 53
+    attack_sound: "hiss"
+  - id: "dark_91"
+    name: "Ghost Mummy"
+    experience: 500000
+    hit_points: 500
+    armour_class: 35
+    speed: 175
+    attacks: 1
+    strikes: 200
+    damage: 5
+    damage_type: 0
+    special: 20
+    to_hit: 150
+    ranged: false
+    kind: 4
+    resist: [0, 60, 80, 80, 80, 50, 80]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 40
+    attack_sound: "orc"
+  - id: "dark_92"
+    name: "Phase Mummy"
+    experience: 500000
+    hit_points: 500
+    armour_class: 35
+    speed: 175
+    attacks: 1
+    strikes: 200
+    damage: 6
+    damage_type: 0
+    special: 12
+    to_hit: 150
+    ranged: false
+    kind: 4
+    resist: [0, 70, 80, 80, 80, 60, 85]
+    gold: 0
+    gems: 0
+    item_drop: 0
+    flying: false
+    picture: 39
+    attack_sound: "mummy"
+  - id: "dark_93"
+    name: "Xenoc"
+    experience: 250000
+    hit_points: 700
+    armour_class: 35
+    speed: 175
+    attacks: 1
+    strikes: 10
+    damage: 50
+    damage_type: 6
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 3
+    resist: [50, 50, 50, 50, 100, 50, 0]
+    gold: 0
+    gems: 100
+    item_drop: 6
+    flying: false
+    picture: 64
+    attack_sound: "boltelec"
+  - id: "dark_94"
+    name: "Barkman"
+    experience: 4000000
+    hit_points: 40000
+    armour_class: 25
+    speed: 100
+    attacks: 3
+    strikes: 250
+    damage: 1
+    damage_type: 2
+    special: 0
+    to_hit: 1
+    ranged: false
+    kind: 0
+    resist: [100, 50, 0, 100, 0, 0, 0]
+    gold: 0
+    gems: 0
+    item_drop: 6
+    flying: false
+    picture: 19
+    attack_sound: "fire"

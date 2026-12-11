@@ -1,0 +1,14 @@
+# Vanilla World of Xeen ruleset
+
+The rules and numbers World of Xeen plays by, as YAML, the way OpenXcom ships its ruleset. The game's pictures, sounds, maps,
+scripts and story still come from the player's own files. Mods override any entry here by its `id`, or add new ones.
+
+| File | What it holds |
+|---|---|
+| `items.yaml` | Weapons (damage dice, price), armour (armour class, price), accessories and other items (price), all 130 materials |
+| `spells.yaml` | All 76 spells (spell points, or points per level; gems; which schools) and each school's spell list |
+| `monsters.yaml` | All Clouds and Darkside monsters: hit points, armour, speed, attacks, damage and type, resistances, gold, picture, attack sound |
+
+Built by `tools/xeen_ruleset.py` from the GOG release of the game (it checks the version before writing). The tables were found
+by following the game's own code: the item screen, the shop and the casting screen. Not yet used by the player; switching the
+Xeen player over to these files comes next.
