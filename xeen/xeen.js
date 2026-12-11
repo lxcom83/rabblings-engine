@@ -60,6 +60,7 @@ function readSprite(b){
   // returns {w,h,index:Uint8Array,alpha:Uint8Array} or null for an empty frame
   frame(i){const f=frames[i];if(!f)return null;const px=[];const put=(x,y,c)=>{if(x>=0&&y>=0&&x<1024&&y<1024)px.push(x,y,c);};
    let [w,h]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
+   if(w>1024||h>1024){w=0;h=0;}   // a damaged header (one INTRO.CC picture claims 29955 x 29959): size it from the pixels drawn instead
    if(!px.length)return null;
    for(let i=0;i<px.length;i+=3){w=Math.max(w,px[i]+1);h=Math.max(h,px[i+1]+1);}
    const index=new Uint8Array(w*h),alpha=new Uint8Array(w*h);
