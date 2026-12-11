@@ -153,6 +153,8 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 <script src="xeen.js"></script>
 <script src="combat.js"></script>
 <script src="sound.js"></script>
+<script src="../mod/yaml.js"></script>
+<script src="rules.js"></script>
 <script src="layout.js"></script>
 <script src="../fx/fx.js"></script>
 <script src="../ui/skin.js"></script>
@@ -559,7 +561,10 @@ function give(k,v){if(!k)return '';const P=play();
  if(!P.marks.has(k))P.marks.set(k,new Set());P.marks.get(k).add(v);
  if(k===0x14||k===0x12||k===0x65)return '';if(k===0x15){const n=specialName(v);return n?'You receive: '+n:'You receive a special item';}if(k===0x0d)return 'A new skill is learned';
  P.items++;return 'You find something';}
-function itemList(){return itemNames[(side&&side.key==='swords'?'swords':'world')+'Items'];}
+/* item names: from XEEN.DAT when it can be read as it is, otherwise from the vanilla ruleset (the names it took from the game) */
+function itemList(){const k=(side&&side.key==='swords'?'swords':'world')+'Items';if(itemNames[k])return itemNames[k];
+ const I=XeenRules.data.items;if(k==='worldItems'&&I){const nm=a=>(a||[]).map(x=>x.name);itemNames[k]={weapons:nm(I.weapons),armour:nm(I.armour),jewellery:nm(I.accessories),other:nm(I.other)};return itemNames[k];}
+ return null;}
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 /* our own simple treasure roll until the real tables are decoded: a random kind of item, better with a higher number */
 function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
@@ -655,10 +660,19 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;
   else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks){P.stocks={};if(P.stock){P.stocks[1]=P.stock;delete P.stock;}}
    if(!I){await choose(SH.title,money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
    if(!P.stocks[id]){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
-    P.stocks[id]=SH.cats.flatMap(([c,k])=>pick(I[c]||[],k).map(n=>({cat:c,n}))).map((x,i)=>{const g={cat:x.cat,mat:0,id:I[x.cat].indexOf(x.n)+1,bonus:0,worn:0};return {name:cap(x.n),g,price:30+i*20+Math.floor(Math.random()*4)*10};});}
-   const stock=P.stocks[id];r=await choose(SH.title,money()+'\nOur own prices for now; the real ones come with the item tables.',[...stock.map(x=>x.name+' ('+x.price+' gold)'),'Sell the pack ('+(P.pack.length*15)+' gold)','Leave']);
-   if(r<stock.length){const x=stock[r];if(P.gold<x.price){toast('Not enough gold.');continue;}P.gold-=x.price;P.pack.push({name:x.name,g:x.g?Object.assign({},x.g):undefined,level:1});toast('Bought: '+x.name+'. Use Gear on the party screen to put it on.');}
-   else if(r===stock.length){if(!P.pack.length){toast('Your pack is empty.');continue;}P.gold+=P.pack.length*15;toast('Sold '+P.pack.length+' items for '+(P.pack.length*15)+' gold.');P.pack=[];}
+    /* stock: the shop's kinds of goods, some made of a metal (wooden to silver in most towns, rarer ones now and then) */
+    const metal=c=>c==='weapons'||c==='armour'?(Math.random()<.55?0:[37,38,39,40,41,42,43][Math.floor(Math.random()*7)]+(Math.random()<.08?4:0)):0;
+    P.stocks[id]=SH.cats.flatMap(([c,k])=>pick(I[c]||[],k).map(n=>({cat:c,n}))).map(x=>{const g={cat:x.cat,mat:metal(x.cat),id:I[x.cat].indexOf(x.n)+1,bonus:0,worn:0};
+     return {name:gearName(g),g,price:30};});}
+   const stock=P.stocks[id],sellable=P.pack.filter(it=>it.g);
+   const cost=x=>rulesOn()?XeenRules.price(x.g):x.price||30,worth=it=>Math.max(1,Math.floor(cost(it)/2));
+   r=await choose(SH.title,money(),['Buy','Sell'+(sellable.length?'':' (nothing to sell)'),'Leave']);
+   if(r===0){const c=await choose(SH.title+': buy',money(),[...stock.map(x=>x.name+' ('+cost(x)+' gold)'),'Back']);if(c>=stock.length)continue;
+    const x=stock[c],pr=cost(x);if(P.gold<pr){toast('Not enough gold.');continue;}P.gold-=pr;stock.splice(c,1);snd.play('coina');
+    P.pack.push({name:x.name,g:Object.assign({},x.g),level:1});toast('Bought: '+x.name+'. Use Gear on the party screen to put it on.');}
+   else if(r===1){if(!sellable.length){toast('Your pack has nothing the smith will buy.');continue;}
+    const c=await choose(SH.title+': sell',money(),[...sellable.map(it=>it.name+' ('+worth(it)+' gold)'),'Back']);if(c>=sellable.length)continue;
+    const it=sellable[c],v=worth(it);P.pack.splice(P.pack.indexOf(it),1);P.gold+=v;snd.play('coina');toast('Sold '+it.name+' for '+v+' gold.');}
    else return;}
   else if(id===5){const ms=P.party?P.party.members:[];
    const line=m=>m.name+' (level '+m.level+'): '+(m.exp||0)+' / '+needExp(m.level)+' exp';
@@ -715,8 +729,14 @@ function gearName(g){const I=itemList(),M=matNames();const base=I&&I[g.cat]?I[g.
  const mat=M&&g.mat&&M[g.mat]?M[g.mat]:'';return cap(mat+base)+(g.bonus?' +'+g.bonus:'');}
 const WEAPON_DIE=[8,6,10,8,7,8,6,6,10,6,8,4,8,10,6,12,9,12,12,14,12,14,12,6,10,12,14,16,16,6,8,10,4,30,20,10,12,14,10,16];
 const ARMOUR_AC=[1,3,4,5,6,7,9,3,2,1,1,1,2];   /* our own: tuned so Arturius comes out at his real-game AC of 13 */
-function weaponDie(m){const ws=(m.gear||[]).filter(g=>g.cat==='weapons'&&g.worn),w=ws.find(g=>g.worn!==4)||ws[0];return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
-function armourClass(m){let ac=0;for(const g of (m.gear||[]))if(g.cat==='armour'&&g.worn)ac+=(ARMOUR_AC[g.id-1]||1)+(g.bonus||0);
+/* with the vanilla ruleset loaded (rulesets/xeen), damage and armour are the game's own: dice x sides, metals add or take away */
+/* the ruleset is World of Xeen's; Swords of Xeen keeps its own lists, so it keeps our stand-ins for now */
+const rulesOn=()=>XeenRules.data.loaded&&!(side&&side.key==='swords');
+const heldWeapon=m=>{const ws=(m.gear||[]).filter(g=>g.cat==='weapons'&&g.worn);return ws.find(g=>g.worn!==4)||ws[0]||null;};
+function weaponDie(m){const w=heldWeapon(m),d=w&&rulesOn()&&XeenRules.weaponDamage(w);if(d)return d.dice*d.sides+d.bonus;return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
+/* one blow's damage from the weapon alone (fists: 1 to 2) */
+function weaponRoll(m){const w=heldWeapon(m),d=w&&rulesOn()&&XeenRules.weaponDamage(w);if(!d)return roll(weaponDie(m));let t=d.bonus;for(let i=0;i<d.dice;i++)t+=roll(d.sides);return Math.max(1,t);}
+function armourClass(m){let ac=0;for(const g of (m.gear||[]))if(g.cat==='armour'&&g.worn){const v=rulesOn()?XeenRules.armourValue(g):null;ac+=v!=null?v:(ARMOUR_AC[g.id-1]||1)+(g.bonus||0);}
  return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-10)/2));}
 /* one step for a monster towards the party (walls and blocked squares stop it) */
 function chase(sp,px,py){const u=sp.userData,dx=px-u.gx,dy=py-u.gy;
@@ -990,7 +1010,8 @@ function seenEntry(){const k=seenKey();if(!seen.has(k)){const cv=document.create
 function seenSet(){return seenEntry().set;}
 let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),k=seenKey()+':'+gx+','+gy;if(k===lastSeenSq)return;lastSeenSq=k;const e=seenEntry();
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
-const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,armourClass,wallBetween,groundY,chase,camera,scene,
+XeenRules.load('../rulesets/xeen/');   /* the vanilla ruleset: the game's own numbers */
+const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
  spells:()=>SPELLS,dice,sound:(n,v)=>snd.play(n,v),faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,heroHurt:(m,d)=>{if(window.xeenLayout)xeenLayout.hurt(m,d);},
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},

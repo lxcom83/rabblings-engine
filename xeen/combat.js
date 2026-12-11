@@ -34,7 +34,7 @@ function create(ctx){
  const stat=(m,i)=>(m.stats[i]||{value:12}).value;
  function memberHit(m,f){const acc=stat(m,5),mig=stat(m,0);
   if(Math.random()*100>=Math.max(10,65+(acc-10)*2-f.st.ac))return 0;
-  return Math.max(1,ctx.roll(ctx.weaponDie(m))+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
+  return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
  function foeHit(f,m,blocking){
   if(Math.random()*100>Math.min(90,Math.max(10,(blocking?30:55)+Math.min(20,f.st.ac/4)-ctx.armourClass(m)*2)))return 0;
   let d=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)d+=ctx.roll(f.st.damage||2);d=Math.max(1,Math.round(d*D().dmg));return blocking?Math.ceil(d/2):d;}
