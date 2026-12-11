@@ -30,6 +30,7 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #hit.back{background:linear-gradient(0deg,rgba(220,30,20,.7),transparent 18%);align-items:flex-end;justify-content:center;padding-bottom:30px}
 #cbt{position:absolute;left:50%;transform:translateX(-50%);bottom:40px;z-index:2;display:none;background:rgba(13,11,20,.85);border:1px solid #4a4166;border-radius:10px;padding:6px 10px;font-size:13px;max-width:92vw;text-align:center}
 #cbt .h{color:#f0d890;margin-bottom:4px}#cbt span{display:inline-block;margin:0 6px}#cbt .wait{opacity:.55}#cbt .down{color:#d66}
+body.turnrail #toast{top:var(--railb,90px)}@media (pointer:coarse){body.turnrail #cbt{display:none!important}}   /* on phones the strip at the top already shows whose turn it is */
 #turnrail{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;display:none;gap:4px;padding:10px 18px 8px;background-size:100% 100%;pointer-events:none}
 #turnrail .slot{position:relative;width:56px;height:56px;background-size:100% 100%;display:flex;align-items:center;justify-content:center}
 #turnrail .slot.now{width:68px;height:68px}#turnrail canvas{width:68%;height:68%;image-rendering:pixelated}
@@ -196,7 +197,7 @@ async function takeFiles(list){evCache.clear();const oldHash={};for(const k in C
  const oldSides=sides;sides={};const notes=[];if(!seen.length&&!gotDat&&list.length)notes.push('None of the '+list.length+' file(s) were Xeen game files.');
  for(const [key,label,cc,cur] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){
   if(!files[cc]||!files[cur]){if(files[cc]||files[cur])notes.push(label+' needs both '+cc+' and '+cur+'.');continue;}
-  try{const C=XEEN.readCC(files[cc],cc),U=XEEN.readCC(files[cur],cur);sides[key]=Object.assign(XEEN.readSide(C,U,label),{key});}
+  try{try{snd.reset();}catch(e){}const C=XEEN.readCC(files[cc],cc),U=XEEN.readCC(files[cur],cur);sides[key]=Object.assign(XEEN.readSide(C,U,label),{key});}
   catch(e){notes.push(e.message);}}
  // art and the monster list can come from either archive
  const art=[];for(const k of ['XEEN.CC','DARK.CC','SWRD.CC'])if(files[k])try{art.push(XEEN.readCC(files[k],k));}catch(e){}
@@ -634,8 +635,8 @@ async function pyramidCrossing(id,sq){const from=side.key,to=from==='clouds'&&id
  toast('You arrive on '+(to==='dark'?'the Darkside':'the Clouds side')+'.');return true;}
 /* the shopkeepers' own voices: a greeting as you come in, a goodbye as you leave (Clouds name, Darkside name) */
 const SHOP_HELLO={0:['banker','bank1'],1:['whaddayo','see2'],2:['guild10','parrot1'],3:['hello','hello1'],4:['maywe2','help2'],5:['training','youtrn1']};
-const voice=(a,b)=>snd.play(side&&side.key==='dark'?b:a);
-async function townService(id,sq){const h=SHOP_HELLO[id];if(h&&(SERVICES[id]||id===1))voice(h[0],h[1]);
+const voice=(a,b)=>{const first=side&&side.key!=='clouds'?b:a,other=first===a?b:a;if(!snd.play(first))snd.play(other);};
+async function townService(id,sq){const h=SHOP_HELLO[id]&&(SERVICES[id]||id===1)?SHOP_HELLO[id]:null;if(h)voice(h[0],h[1]);
  try{return await townServiceIn(id,sq);}finally{if(h)voice('goodbye','gdluck1');}}
 async function townServiceIn(id,sq){const P=play(),gen=game.gen;
  if(P.bank===undefined){P.bank=0;P.bankGems=0;}
@@ -839,7 +840,7 @@ function tryMove(dx,dz){
  const R=0.35,sq=(wx,wz)=>[Math.floor(wx/S),Math.floor(-wz/S)];
  for(const [mx,mz] of [[dx,0],[0,dz]]){const nx=player.x+mx,nz=player.z+mz,[ax,ay]=sq(player.x,player.z);let ok=true;
   for(const [ox,oz] of [[R,R],[R,-R],[-R,R],[-R,-R]]){const [bx,by]=sq(nx+ox,nz+oz);
-   if(bx!==ax&&by!==ay){if(wallBetween(ax,ay,bx,ay)&&wallBetween(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)||wallBetween(bx,ay,bx,by)){ok=false;break;}}
+   if(bx!==ax&&by!==ay){if(eventEdge(ax,ay,bx,ay)||eventEdge(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)&&wallBetween(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)||wallBetween(bx,ay,bx,by)){ok=false;break;}}
    else if((bx!==ax||by!==ay)&&(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by))){ok=false;break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};

@@ -255,21 +255,24 @@ function create(ctx){
   g.drawImage(t,x0,y0,cw,ch,(48-cw*k)/2,(48-ch*k)/2,cw*k,ch*k);thumbs.set(img,c);return c;}
  let rail=null;
  function railShow(){const on=style()==='mm6'&&M.turns&&ctx.shown();
-  if(!on){if(rail)rail.style.display='none';return;}
+  if(!on){if(rail)rail.style.display='none';document.body.classList.remove('turnrail');return;}
   if(!rail){rail=document.createElement('div');rail.id='turnrail';document.body.appendChild(rail);}
   const url=n=>window.RabSkin?RabSkin.url('turn',n):'';rail.style.backgroundImage='url('+url('rail')+')';
-  const list=order().slice(0,8),sig=list.map(a=>a.uuid||a.name).join('|');if(sig===rail.dataset.sig&&rail.style.display!=='none')return;rail.dataset.sig=sig;rail.innerHTML='';
+  /* below the toolbar when it shows; messages move down below the strip */
+  const bar=document.getElementById('bar'),bb=bar&&bar.offsetParent?bar.getBoundingClientRect().bottom:0;rail.style.top=Math.round(bb+8)+'px';
+  document.body.classList.add('turnrail');document.body.style.setProperty('--railb',Math.round(rail.getBoundingClientRect().bottom+20)+'px');
+  const list=order().slice(0,8),sig=list.map(a=>(a.uuid||a.name)+(a.userData?'':thumbOf(a)?'+':'-')).join('|');if(sig===rail.dataset.sig&&rail.style.display!=='none')return;rail.dataset.sig=sig;rail.innerHTML='';
   list.forEach((a,i)=>{const mon=!!a.userData,s=document.createElement('div');s.className='slot'+(i===0?' now':'')+(mon?' mon':'');
    s.style.backgroundImage='url('+url(i===0?(mon?'slot-red':'slot-gold'):'slot')+')';s.title=mon?a.userData.stats.name:a.name;
    const t=thumbOf(a);if(t){const c=t.cloneNode?document.createElement('canvas'):null;if(c){c.width=t.width;c.height=t.height;c.getContext('2d').drawImage(t,0,0);s.appendChild(c);}}
    const n=document.createElement('b');n.textContent=mon?a.userData.stats.name:a.name;s.appendChild(n);rail.appendChild(s);});
-  rail.style.display=list.length?'flex':'none';}
+  rail.style.display=list.length?'flex':'none';document.body.style.setProperty('--railb',Math.round(rail.getBoundingClientRect().bottom+20)+'px');}
 
  // ---------- the strip along the bottom in a Day of the Destroyer fight ----------
  /* monsters close enough to get at the party (no resting, the strip shows) */
  function threat(){return nearFoes(D().engage+1).some(sp=>!sp.userData.dead&&(reach(sp)||clear(sp)));}
  function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat());
-  if(!show){el.style.display='none';M.inFight=false;return;}const act=who();
+  if(!show){el.style.display='none';if(M.inFight&&!M.quietAt)M.quietAt=now();if(M.quietAt&&now()-M.quietAt>10000)M.inFight=false;return;}M.quietAt=0;const act=who();
   /* the key reminders show for the first few fights, then step aside (Might and Magic VI shows none) */
   if(!M.inFight){M.inFight=true;try{M.fights=(+localStorage.getItem('xeenlab-fights')||0)+1;localStorage.setItem('xeenlab-fights',String(M.fights));}catch(e){M.fights=1;}}
   const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');

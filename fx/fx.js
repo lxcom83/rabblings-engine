@@ -61,7 +61,7 @@ function create(o){
    pic('hud/ring-gold',p=>{mat.map=p.t;mat.needsUpdate=true;});}}
  function crosshair(on,hot){cross.style.display=on?'block':'none';cross.classList.toggle('on',!!hot);}
  function update(dt){const r=o.viewRect();cross.style.left=(r.x+r.w/2)+'px';cross.style.top=(r.y+r.h/2)+'px';
-  if(aimAt&&aimAt.visible){const sp=aimAt,base=sp.position.y-sp.scale.y/2;ring.visible=true;ring.position.set(sp.position.x,base+.03,sp.position.z);const k=Math.max(.9,Math.min(2.6,sp.scale.x*1.25));ring.scale.set(k,k,1);
+  if(aimAt&&aimAt.visible){const sp=aimAt,A=sp.userData&&sp.userData.anim,base=A&&typeof A.base==='number'?A.base:sp.position.y-sp.scale.y/2;   /* the ground, even under a flyer */ring.visible=true;ring.position.set(sp.position.x,base+.03,sp.position.z);const k=Math.max(.9,Math.min(2.6,sp.scale.x*1.25));ring.scale.set(k,k,1);
    const top=screen(sp.position.clone().setY(sp.position.y+sp.scale.y/2));if(top.behind)bar.style.display='none';else{bar.style.display='block';bar.style.left=top.x+'px';bar.style.top=(top.y-26)+'px';bar.querySelector('i').style.backgroundSize=Math.round(aimHp*100)+'% 100%';}}
   else{if(ring)ring.visible=false;bar.style.display='none';}
   for(let i=live.length-1;i>=0;i--){const L=live[i];L.age+=dt;let done=false;

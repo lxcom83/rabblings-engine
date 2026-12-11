@@ -21,13 +21,16 @@ function create(opts){
  const get=opts.get;let on=opts.on!==false,ac=null,master=null;const cache=new Map(),last=new Map();
  function audio(){if(!ac){try{ac=new (root.AudioContext||root.webkitAudioContext)();master=ac.createGain();master.gain.value=on?.7:0;master.connect(ac.destination);}catch(e){return null;}}
   if(ac.state==='suspended')ac.resume();return ac;}
- if(root.addEventListener){root.addEventListener('pointerdown',()=>audio(),{once:true});root.addEventListener('keydown',()=>audio(),{once:true});}
+ /* browsers start sound only from a tap, click or key (Safari only from the end of a tap), so keep listening until it runs */
+ const EV=['pointerdown','pointerup','touchend','click','keydown'];
+ function unlock(){const a=audio();if(a&&a.state==='running')for(const e of EV)root.removeEventListener(e,unlock,true);}
+ if(root.addEventListener)for(const e of EV)root.addEventListener(e,unlock,true);
  function buffer(name){if(cache.has(name))return cache.get(name);let buf=null;
   try{const v=readVoc(get(name.toLowerCase()+'.voc'));const a=v&&audio();if(a){buf=a.createBuffer(1,v.samples.length,v.rate);buf.getChannelData(0).set(v.samples);}}catch(e){buf=null;}
   cache.set(name,buf);return buf;}
- /* the same sound over and over in a moment (six heroes struck at once) plays once */
- function play(name,vol){if(!on||!name)return;const t=performance.now();if(t-(last.get(name)||0)<90)return;last.set(name,t);
-  const a=audio();if(!a)return;const buf=buffer(name);if(!buf)return;const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(master);s.start();}
+ /* the same sound over and over in a moment (six heroes struck at once) plays once; false when the files don't have it */
+ function play(name,vol){if(!on||!name)return true;const t=performance.now();if(t-(last.get(name)||0)<90)return true;
+  const a=audio();if(!a)return true;const buf=buffer(name);if(!buf)return false;last.set(name,t);const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(master);s.start();return true;}
  function setOn(v){on=!!v;if(master)master.gain.value=on?.7:0;}
  function reset(){cache.clear();}
  return {play,setOn,reset,get on(){return on;}};}
