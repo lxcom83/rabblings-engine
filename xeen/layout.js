@@ -96,8 +96,16 @@ function create(ctx){
  function reset(){pics.clear();back=null;sig='';warned=false;draw(true);}
  setInterval(()=>{place();draw(false);},250);
  addEventListener('resize',()=>{place();draw(true);});
+ /* a hero is struck: their portrait flashes red and the damage rises off it, as in Might and Magic VI */
+ function hurt(m,dmg){if(mode!=='wide')return;const P=ctx.party(),i=P?P.members.indexOf(m):-1;if(i<0)return;draw(true);
+  const d=document.querySelectorAll('#lay-wide .party .pc')[i],f=d&&d.querySelector('.face');if(!f)return;const r=f.getBoundingClientRect();
+  /* laid over the portrait from outside, so redrawing the party doesn't cut it short */
+  const face=el('div',null,'lay-hurt');Object.assign(face.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.appendChild(face);
+  const fl=el('div',null,'hurt');face.appendChild(fl);const n=el('div',null,'dmg');n.textContent=String(dmg);face.appendChild(n);
+  if(fl.animate){fl.animate([{opacity:.85},{opacity:0}],{duration:450,easing:'ease-out'});n.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,-26px)',opacity:0}],{duration:900,easing:'ease-out'});}
+  setTimeout(()=>face.remove(),950);}
  /* a hero's face as a small canvas (the turn-order strip uses it) */
  function face(m){const f=m?pic(faceFile(m),0):null;if(!f)return null;const c=document.createElement('canvas');c.width=c.height=32;c.getContext('2d').drawImage(f,0,0);return c;}
- return {set,reset,viewRect,face,get mode(){return mode;},draw};}
+ return {set,reset,viewRect,face,hurt,get mode(){return mode;},draw};}
 window.XeenLayout={create};
 })();

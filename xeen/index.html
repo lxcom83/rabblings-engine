@@ -56,6 +56,8 @@ body.lay-classic.lay-on #mini{left:var(--mapx);top:var(--mapy);width:var(--mapw)
 #lay-wide .face{position:relative;width:var(--pf);height:var(--pf);border:2px solid #b08a4a;border-radius:4px;box-shadow:inset 0 0 0 1px #2a1d10;background:#111;overflow:hidden;flex:none}
 #lay-wide .face canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 #lay-wide .pc.down canvas{filter:grayscale(1) brightness(.5)}
+
+.lay-hurt{position:fixed;z-index:6;pointer-events:none}.lay-hurt .hurt{position:absolute;inset:0;background:#d01a10;opacity:0;pointer-events:none;mix-blend-mode:screen}.lay-hurt .dmg{position:absolute;left:50%;top:30%;transform:translateX(-50%);font:700 20px sans-serif;color:#ff5a40;text-shadow:0 0 3px #000,0 1px 2px #000;pointer-events:none}
 #lay-wide .pc.ready .face{border-color:#ffd860;box-shadow:0 0 8px 2px rgba(255,200,80,.75),inset 0 0 0 1px #2a1d10}
 #lay-wide .cond{position:absolute;right:0;bottom:0;width:30%}
 #lay-wide .info{width:calc(var(--pf)*1.7);font-size:clamp(12px,calc(var(--pf)*.2),16px);color:#f0e6cc;text-shadow:0 1px 2px #000}
@@ -989,7 +991,7 @@ let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
 const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,armourClass,wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
- spells:()=>SPELLS,dice,sound:(n,v)=>snd.play(n,v),faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,
+ spells:()=>SPELLS,dice,sound:(n,v)=>snd.play(n,v),faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,heroHurt:(m,d)=>{if(window.xeenLayout)xeenLayout.hurt(m,d);},
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},
  get world(){return world;},get area(){return area;},set:k=>SET[k],stepping:()=>SET.move==='c'&&!player.fly,cancelStep:()=>{if(stepAnim&&stepAnim.yaw!==undefined)stepAnim=null;},moving:()=>!!(stepAnim||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.KeyQ||keys.KeyE||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||keys.Tfwd||keys.Tback||keys.Tleft||keys.Tright||keys.Ttl||keys.Ttr),
  halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),
