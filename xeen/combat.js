@@ -269,9 +269,13 @@ function create(ctx){
  /* monsters close enough to get at the party (no resting, the strip shows) */
  function threat(){return nearFoes(D().engage+1).some(sp=>!sp.userData.dead&&(reach(sp)||clear(sp)));}
  function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat());
-  if(!show){el.style.display='none';return;}const act=who();
-  const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act')+' · next: '+order().slice(0,6).map(a=>a.userData?a.userData.stats.name:a.name).join(', '):'Real time';
-  el.innerHTML='<div class="h">'+head+'<span class="k"> · Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns')+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+
+  if(!show){el.style.display='none';M.inFight=false;return;}const act=who();
+  /* the key reminders show for the first few fights, then step aside (Might and Magic VI shows none) */
+  if(!M.inFight){M.inFight=true;try{M.fights=(+localStorage.getItem('xeenlab-fights')||0)+1;localStorage.setItem('xeenlab-fights',String(M.fights));}catch(e){M.fights=1;}}
+  const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');
+  if(!hints&&wide){el.style.display='none';return;}
+  const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act'):'Real time';
+  el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns')+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+
    party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+m.quick:'')+'</span>';}).join('');
   el.style.display='block';}
 
