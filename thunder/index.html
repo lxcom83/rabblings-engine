@@ -483,11 +483,14 @@ async function runAt(x,y,how,blocksOnly){if(busy)return;const here=trig.filter(t
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
 let itemSprites=[];const picked=new Set(),pack=[];
+/* chests stay where they are (opening them comes later) and never take Use from doors, levers or scripts nearby;
+   chest armour and chest keys are ordinary items */
+const isChest=t=>/^trunk/i.test(t.pic||'')||/^((Cheap|Basic|Weapon|Medicine|Armor|Scroll|Potion|Shield|Treasure) Chest|Chest of Gold)$/i.test(t.name||'');
 const itemKey=t=>mapNo+':'+t.x.toFixed(2)+','+t.y.toFixed(2)+':'+t.name;
 function pickUp(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;
- for(const sp of itemSprites){const t=sp.userData.thing,ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;
+ for(const sp of itemSprites){const t=sp.userData.thing;if(isChest(t))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;
   if(d>.35&&(ox*dx+oy*dy)/d<.35)continue;if(d<bd){bd=d;best=sp;}}
- if(!best)return false;const t=best.userData.thing;if(/chest/i.test(t.name||'')){toast('A '+t.name+'. Opening chests comes later.');return true;}picked.add(itemKey(t));pack.push(t.name||'something');world.remove(best);best.material.dispose();
+ if(!best)return false;const t=best.userData.thing;picked.add(itemKey(t));pack.push(t.name||'something');world.remove(best);best.material.dispose();
  itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return true;}
 function useHere(){if(pickUp())return;/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
  usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
