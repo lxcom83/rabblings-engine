@@ -42,11 +42,11 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Combat | Working | The game's own hit and damage rules, saving throws, resistances, extra blows by level. Two styles: the game's turn menus, or Day of the Destroyer style (real time, with a turn-based switch) |
 | Spells | Working | All 76 of the game's spells, with the game's costs, schools and guild lists |
 | Items | Working | Weapons, armour, accessories and magic items with charges; materials, slayers and the game's prices |
-| Shops and town services | Partly working | Bank, tavern (hiring and making characters), temple, training, guilds and the blacksmith. The blacksmith's stock is not yet the game's full list |
+| Shops and town services | Working | Bank, tavern (hiring and making characters), temple, training, guilds, and each town's blacksmith with the game's four kinds of goods |
 | Conditions (poison, disease, curses, paralysis, stone) | Working | Temple cures |
 | Ground effects (lava, falling from the sky and clouds, deep water) | Working | Levitate and Walk on Water work |
 | Sound effects and voices | Working | From the player's own files |
-| Music | Planned | AdLib songs |
+| Music | Working | The game's own AdLib songs, chosen as the game chooses them, on an FM synth of our own made to sound like the AdLib card |
 | Intro and ending films | Planned | The endings are reached and saved; the films are not shown yet |
 | Saving | Working | In the browser, one save per set of game files |
 
