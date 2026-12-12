@@ -571,6 +571,14 @@ function itemList(){const k=(side&&side.key==='swords'?'swords':'world')+'Items'
  return null;}
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 /* our own simple treasure roll until the real tables are decoded: a random kind of item, better with a higher number */
+/* a material (and for weapons now and then a slayer) for treasure or Enchant Item; our own odds, the deeper the better */
+function rollMaterial(cat,lv,sure){const pickIn=(a,z)=>a+Math.min(z-a,Math.floor(Math.random()*(1+lv/2)));let mat=0,b=0;
+ const ATTR=[[59,68],[69,76],[77,84],[85,92],[93,98],[99,104],[105,109],[110,115],[116,120],[121,130]],ELEM=[[1,8],[9,15],[16,20],[21,25],[26,33],[34,36]];
+ if(cat==='jewellery'){if(sure||Math.random()<.7){const r=ATTR[Math.floor(Math.random()*ATTR.length)];mat=pickIn(r[0],r[1]);}}
+ else{const r=Math.random()*(sure?.7:1);if(r<.45)mat=37+Math.min(21,Math.floor(Math.random()*(3+lv*2)));else if(cat==='weapons'&&r<.7){const e=ELEM[Math.floor(Math.random()*ELEM.length)];mat=pickIn(e[0],e[1]);}
+  else if(sure)mat=37+Math.min(21,Math.floor(Math.random()*(3+lv*2)));
+  if(cat==='weapons'&&Math.random()<.12)b=1+Math.floor(Math.random()*6);}
+ return {mat,bonus:b};}
 function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
  const bonus=Math.max(0,Math.floor((level||1)/2)+Math.floor(Math.random()*2)-1);
  if(!I){const it={name:'an item',level:level||1};P.pack.push(it);return it.name;}
@@ -580,12 +588,8 @@ function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
   const g={cat,mat:kinds[Math.floor(Math.random()*kinds.length)]||10,id:(()=>{const ok=XeenRules.data.items.item_powers.filter(p=>p.id<=top&&p.spell<76&&SPELLS[(XeenRules.spell(p.spell)||{}).name]);return ok.length?ok[Math.floor(Math.random()*ok.length)].id:1;})(),bonus:1+Math.floor(Math.random()*8),worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
  /* with the game's rules, a material instead of a +bonus (our own odds; the deeper, the better the material can be): weapons and armour a metal
    or (weapons) an element, now and then a slayer; jewellery an attribute (might, luck ...) */
- if(rulesOn()&&cat!=='other'){const lv=level||1,pickIn=(a,z)=>a+Math.min(z-a,Math.floor(Math.random()*(1+lv/2)));let mat=0,b=0;
-  const ATTR=[[59,68],[69,76],[77,84],[85,92],[93,98],[99,104],[105,109],[110,115],[116,120],[121,130]],ELEM=[[1,8],[9,15],[16,20],[21,25],[26,33],[34,36]];
-  if(cat==='jewellery'){if(Math.random()<.7){const r=ATTR[Math.floor(Math.random()*ATTR.length)];mat=pickIn(r[0],r[1]);}}
-  else{const r=Math.random();if(r<.45)mat=37+Math.min(21,Math.floor(Math.random()*(3+lv*2)));else if(cat==='weapons'&&r<.7){const e=ELEM[Math.floor(Math.random()*ELEM.length)];mat=pickIn(e[0],e[1]);}
-   if(cat==='weapons'&&Math.random()<.12)b=1+Math.floor(Math.random()*6);}
-  const g={cat,mat,id:ids[Math.floor(Math.random()*ids.length)]||1,bonus:b,worn:0,v:2};const it={name:gearName(g),g,level:lv};P.pack.push(it);return it.name;}
+ if(rulesOn()&&cat!=='other'){const lv=level||1,r=rollMaterial(cat,lv);
+  const g={cat,mat:r.mat,id:ids[Math.floor(Math.random()*ids.length)]||1,bonus:r.bonus,worn:0,v:2};const it={name:gearName(g),g,level:lv};P.pack.push(it);return it.name;}
  const g={cat,mat:0,id:ids[Math.floor(Math.random()*ids.length)]||1,bonus,worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
 /* where an item is worn (our own simple slots): hand weapon 1, bow 4, body 3, shield 2, helm 5, gauntlets 6, ring 8, boots 9, cloak 10, belt 12, other jewellery 11 */
 function slotFor(g){if(g.cat==='weapons')return g.id>=30&&g.id<=33?4:1;
@@ -779,7 +783,10 @@ Object.assign(SPELLS,{
  'Detect Monster':{school:'c',lvl:2,sp:6,do:'detect'},'Identify Monster':{school:'s',lvl:3,sp:5,do:'identify'},"Lloyd's Beacon":{school:'s',lvl:5,sp:6,do:'beacon'},
  'Wizard Eye':{school:'s',lvl:4,sp:5,do:'eye'},'Clairvoyance':{school:'s',lvl:3,sp:5,do:'eye'},
  'Bless':{school:'c',lvl:2,sp:2,buff:'bless'},'Heroism':{school:'c',lvl:5,sp:2,buff:'hero'},'Holy Bonus':{school:'c',lvl:5,sp:2,buff:'holy'},'Power Shield':{school:'s',lvl:6,sp:2,buff:'shield'},
- 'Day of Protection':{school:'c',lvl:11,sp:75,buff:'shield'},'Prot. from Elements':{school:'c',lvl:6,sp:1,buff:'shield'},'Item to Gold':{school:'s',lvl:6,sp:20,do:'gold'}});
+ 'Day of Protection':{school:'c',lvl:11,sp:75,do:'protection'},'Day of Sorcery':{school:'s',lvl:10,sp:40,do:'sorcery'},
+ 'Levitate':{school:'s',lvl:3,sp:5,buff:'levitate'},'Walk on Water':{school:'c',lvl:5,sp:7,buff:'water'},'Town Portal':{school:'c',lvl:10,sp:30,do:'portal'},
+ 'Teleport':{school:'s',lvl:7,sp:10,do:'teleport'},'Time Distortion':{school:'s',lvl:8,sp:8,do:'timewarp'},'Etherealize':{school:'s',lvl:9,sp:30,do:'ether'},
+ 'Super Shelter':{school:'s',lvl:8,sp:15,do:'shelter'},'Divine Intervention':{school:'c',lvl:12,sp:200,do:'divine'},'Enchant Item':{school:'s',lvl:10,sp:30,do:'enchant'},'Recharge Item':{school:'s',lvl:9,sp:15,do:'recharge'},'Prot. from Elements':{school:'c',lvl:6,sp:1,buff:'shield'},'Item to Gold':{school:'s',lvl:6,sp:20,do:'gold'}});
 /* ---------- conditions ----------
    Which monsters cause what comes from their own record (its special attack: snakes and spiders poison, zombies and
    mummies carry disease, witches curse, ghouls paralyse, gorgons turn to stone); how often and how hard is our own. */
@@ -815,11 +822,26 @@ let freeCast=0,freePaid=0;   /* an item's power casts free: payFor only notes th
 function payFor(m,n){if(freeCast){freePaid++;return true;}const P=play(),sp=spCost(n,m),g=gemCost(n);if(m.sp<sp){toast(m.name+' hasn\'t the spell points for '+n+' ('+sp+').');return false;}
  if((P.gems||0)<g){toast(n+' needs '+g+' gem'+(g>1?'s':'')+'.');return false;}m.sp-=sp;P.gems-=g;return true;}
 /* spells that do a job in the world (or a buff), cast from the party screen (K outside a fight) or in a fight */
-const NOT_IN_FIGHTS=['jump','beacon','eye','gold'];
+const NOT_IN_FIGHTS=['jump','beacon','eye','gold','portal','teleport','ether','shelter','enchant','recharge'];
+/* places that forbid a spell: the map's own flags (the game's) */
+const NO_SPELL_HERE={portal:0x100,shelter:0x200,timewarp:0x400,beacon:0x800,teleport:0x1000,ether:0x40};
+function hereMaze(){const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));return c&&c.maze;}
+/* outdoors, deep water can be crossed only by a party walking on water (the game's rule) */
+function waterStops(bx,by){if(!area||!area.outdoors||buff('water'))return false;const c=cellAt(bx,by);return !!c&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='dwater';}
+/* Town Portal: the towns of the side you are on, and where each puts you (Clouds: the town's own arrival square; Darkside and Swords: the game's squares) */
+const PORTAL_TOWNS={clouds:[['Vertigo',28],['Nightshadow',29],['Rivercity',30],['Asp',31],['Winterkill',32]],
+ dark:[['Castleview',29,14,11,2],['Sandcaster',31,5,12,3],['Lakeside',33,2,15,1],['Necropolis',35,8,11,0],['Olympus',37,2,6,0]],
+ swords:[['First town',53,8,3,0],['Second town',92,8,3,0],['Third town',63,8,3,0]]};
+function goToMaze(id,x,y,dir){const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===id));if(i<0)return false;pickArea(i);if(!landsOK(id,x,y)){x=8;y=8;}teleport(id,x,y);player.yaw=-dir*Math.PI/2;game.lastKey=game.lastSq+':'+facing();if(SET.move==='c')snapToSquare();return true;}
+/* a map's run square may lie past its edge, in a neighbouring map (the game's way); only a square that exists here will do */
+function landsOK(id,x,y){const a=area.mazes.find(m=>m.id===id);if(!a)return false;const ax=a.gx*16+x,ay=a.gy*16+y;return !!cellAt(ax,ay)&&!world.blocked[ay*area.w+ax];}
+function runSpot(){const mz=hereMaze();if(!mz||!mz.run)return null;return landsOK(mz.id,mz.run[0],mz.run[1])?{id:mz.id,x:mz.run[0],y:mz.run[1]}:null;}
 async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor(m,n);
  if(inFight&&NOT_IN_FIGHTS.includes(sp.do)){toast(n+' can\'t be cast in a fight.');return false;}
- if(!['beacon','gold'].includes(sp.do)&&!pay())return false;   /* the beacon and Item to Gold pay once a choice is made */
- if(sp.buff){if(!P.buffs)P.buffs={};P.buffs[sp.buff]=Math.max(P.buffs[sp.buff]||0,1+Math.floor(m.level/3));toast(n+': the party feels '+({bless:'blessed',hero:'heroic',holy:'holy',shield:'shielded'})[sp.buff]+' until it rests.');saveGame();return true;}
+ const CHOOSE_FIRST=['beacon','gold','portal','teleport','enchant','recharge','divine'];   /* these pay once a choice is made */
+ if(!CHOOSE_FIRST.includes(sp.do)&&!pay())return false;
+ const mz=hereMaze();if(sp.do&&NO_SPELL_HERE[sp.do]&&mz&&(mz.flags&NO_SPELL_HERE[sp.do])){if(CHOOSE_FIRST.includes(sp.do)&&!pay())return false;toast(n+' fails: something here stops it.');saveGame();return true;}   /* the game takes the spell points all the same */
+ if(sp.buff){if(!P.buffs)P.buffs={};P.buffs[sp.buff]=Math.max(P.buffs[sp.buff]||0,1+Math.floor(m.level/3));toast(n+': '+({bless:'the party feels blessed',hero:'the party feels heroic',holy:'the party feels holy',shield:'the party feels shielded',levitate:'the party floats a little above the ground',water:'the party can walk across deep water'})[sp.buff]+' until it rests.');saveGame();return true;}
  const d=sp.do;
  if(d==='food'){P.food=(P.food||0)+(P.party?P.party.members.length:6);toast(n+': food for everyone.');}
  else if(d==='light'){P.light=1;toast('The way ahead brightens until the party rests.');lightUp();}
@@ -830,6 +852,30 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor
  else if(d==='beacon'){const here={key:side.key,area:curIdx,x:player.x,z:player.z};const r=await choose(n,P.beacon?'A beacon is set.':'No beacon yet.',[...(P.beacon?['Return to the beacon']:[]),'Set the beacon here','Back']);
   const pick=[...(P.beacon?['go']:[]),'set','back'][r];if(pick!=='back'&&pick!==undefined&&!pay())return false;if(pick==='set'){P.beacon=here;toast('Beacon set.');}else if(pick==='go'&&P.beacon.key===side.key){const b=P.beacon;pickArea(b.area);player.x=b.x;player.z=b.z;game.lastSq='';toast('The party returns to the beacon.');}else if(pick==='go')toast('The beacon is in the other world.');else return false;}
  else if(d==='eye'){toast('You see the land around you.');bigMap=true;}
+ else if(d==='protection'||d==='sorcery'){if(!P.buffs)P.buffs={};const lv=m.level||1,set=(k,v)=>P.buffs[k]=Math.max(P.buffs[k]||0,v);
+  if(d==='protection'){set('bless',lv);set('hero',lv);set('holy',lv);set('water',1);toast(n+': blessed, heroic, holy and walking on water until the party rests.');}
+  else{set('shield',lv);set('levitate',1);P.light=1;lightUp();bigMap=true;toast(n+': shielded, floating, with light and the land in view until the party rests.');}}
+ else if(d==='portal'){const T=PORTAL_TOWNS[side.key]||[];const r=await choose(n,'To which town?',[...T.map(t=>t[0]),'Back']);if(r>=T.length)return false;if(!pay())return false;const t=T[r];
+  let ok;if(t.length>2)ok=goToMaze(t[1],t[2],t[3],t[4]);else{const i=side.areas.findIndex(a=>a.mazes.some(x=>x.id===t[1]));const e=i>=0&&side.areas[i].mazes.find(x=>x.id===t[1]),run=e&&e.maze&&e.maze.run;ok=!!e&&goToMaze(t[1],run?run[0]:8,run?run[1]:8,0);}
+  toast(ok?'The party steps out in '+t[0]+'.':'That town is not in these files.');}
+ else if(d==='teleport'){const r=await choose(n,'How many squares '+['north','east','south','west'][facing()]+'?',['1','2','3','4','5','6','7','8','9','Back']);if(r>=9)return false;
+  const k=r+1,f=facing(),[x,y]=[Math.floor(player.x/S),Math.floor(-player.z/S)],tx=x+[0,1,0,-1][f]*k,ty=y+[1,0,-1,0][f]*k,c=cellAt(tx,ty);if(!pay())return false;
+  if(!c||(area.outdoors&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='dwater')||world.blocked[ty*area.w+tx]){toast(n+' fails: nowhere to land there.');saveGame();return true;}
+  player.x=(tx+.5)*S;player.z=-(ty+.5)*S;player.y=groundY(player.x,player.z)+EYE;game.lastSq='';toast('The party moves '+k+' square'+(k>1?'s':'')+'.');}
+ else if(d==='ether'){const f=facing(),[x,y]=[Math.floor(player.x/S),Math.floor(-player.z/S)],tx=x+[0,1,0,-1][f],ty=y+[1,0,-1,0][f],c=cellAt(tx,ty);
+  if(!c||world.blocked[ty*area.w+tx]){toast(n+' fails.');saveGame();return true;}player.x=(tx+.5)*S;player.z=-(ty+.5)*S;game.lastSq='';toast('The party passes through.');}
+ else if(d==='timewarp'){const r=runSpot();if(!r){toast(n+' fails.');saveGame();return true;}teleport(r.id,r.x,r.y);if(SET.move==='c')snapToSquare();if(inFight&&combat.escape)combat.escape();toast('Time bends, and the party finds itself back where it came in.');}
+ else if(d==='shelter'){saveGame();setTimeout(()=>rest(true),0);toast('The party is sheltered.');}
+ else if(d==='divine'){if(!pay())return false;for(const x of P.party.members){x.cond={};x.hp=x.maxHp;}m.ageAdd=(m.ageAdd||0)+5;toast('The party is made whole. '+m.name+' is five years older for it.');}
+ else if(d==='enchant'||d==='recharge'){const L=[];
+  for(const x of P.party.members)for(const g of (x.gear||[]))if(d==='enchant'?['weapons','armour','jewellery'].includes(g.cat)&&!g.mat&&!g.bonus:XeenRules.power(g)&&g.mat<=9&&g.id!==53)L.push({g,who:x});
+  for(const it of (P.pack||[]))if(it.g&&(d==='enchant'?['weapons','armour','jewellery'].includes(it.g.cat)&&!it.g.mat&&!it.g.bonus:XeenRules.power(it.g)&&it.g.mat<=9&&it.g.id!==53))L.push({g:it.g,pack:it});
+  if(!L.length){toast(d==='enchant'?'Nothing plain enough to enchant.':'Nothing that can be recharged.');return false;}
+  const r=await choose(n,d==='enchant'?'Enchant which item?':'Recharge which item?',[...L.map(x=>gearName(x.g)+(x.who?' ('+x.who.name+')':' (pack)')),'Back']);if(r>=L.length||!pay())return false;const x=L[r],g=x.g;
+  if(d==='recharge'){const c=Math.min(63,((g.bonus||0)&63)+1+Math.floor(Math.random()*6));g.bonus=((g.bonus||0)&~63)|c;toast(gearName(g)+': recharged.');}
+  else{const amt=Math.min(5,1+Math.floor(Math.random()*(Math.floor((m.level||1)/5)+1))),rr=rollMaterial(g.cat,amt*3,true);   /* the game: a strength of 1 to level / 5 + 1, at most 5 */
+   if(!rr.mat&&!rr.bonus){toast(n+' fails.');}else{g.mat=rr.mat;g.bonus=rr.bonus;g.v=2;toast('It is now '+gearName(g)+'.');}}
+  if(x.pack)x.pack.name=gearName(g);}
  else if(d==='gold'){const it=(P.pack||[]).filter(x=>x.g);if(!it.length){toast('Nothing in the pack to turn to gold.');return false;}const c=await choose(n,'Which item?',[...it.map(x=>x.name),'Back']);if(c>=it.length||!pay())return false;
   const x=it[c],v=rulesOn()?XeenRules.price(x.g):30;P.pack.splice(P.pack.indexOf(x),1);P.gold+=v;toast(x.name+' turns into '+v+' gold.');}
  saveGame();return true;}
@@ -900,7 +946,7 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
  if(!payFor(m,n))return false;zap(f);return true;}
 /* resting: spell points come back; hit points too if there is food (one per member) */
-async function rest(){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;if(world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}const P=play();if(!P.party)return;
+async function rest(sheltered){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;if(!sheltered&&world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}   /* Super Shelter: rest anywhere */const P=play();if(!P.party)return;
  const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
  try{const r=await choose('Rest',food?'Rest for 8 hours? This uses '+up+' food (you have '+P.food+').':'You have no food: resting brings back spell points but not hit points.',['Rest','Leave']);if(r!==0)return;
   for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0&&!(m.cond&&m.cond.diseased))m.hp=m.maxHp;}P.buffs={};if(P.light&&scene.fog&&scene.background&&scene.background.getHex&&scene.background.getHex()===0){scene.fog.near=S*4;scene.fog.far=S*14;}P.light=0;if(food)P.food-=up;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}saveGame();}
@@ -1066,7 +1112,8 @@ function tryMove(dx,dz){
  for(const [mx,mz] of [[dx,0],[0,dz]]){const nx=player.x+mx,nz=player.z+mz,[ax,ay]=sq(player.x,player.z);let ok=true;
   for(const [ox,oz] of [[R,R],[R,-R],[-R,R],[-R,-R]]){const [bx,by]=sq(nx+ox,nz+oz);
    if(bx!==ax&&by!==ay){if(eventEdge(ax,ay,bx,ay)||eventEdge(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)&&wallBetween(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)||wallBetween(bx,ay,bx,by)){ok=false;break;}}
-   else if((bx!==ax||by!==ay)&&(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by))){ok=false;break;}}
+   else if((bx!==ax||by!==ay)&&(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by))){ok=false;break;}
+   if((bx!==ax||by!==ay)&&waterStops(bx,by)){ok=false;if(!game.waterSaid||performance.now()-game.waterSaid>4000){game.waterSaid=performance.now();toast('The water is too deep to cross without Walk on Water.');}break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
 /* Day of the Destroyer keys: each key is turned into the Xeen key that does the same thing, so one handler serves both */
@@ -1210,6 +1257,7 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
  const dx=-sn*f+cs*sd,dy=cs*f+sn*sd;   /* squares: x east, y north */
  const ax=Math.floor(player.x/S),ay=Math.floor(-player.z/S),bx=ax+dx,by=ay+dy;
  if(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by)){if(!stepAnim)bump();return;}
+ if(waterStops(bx,by)){toast('The water is too deep to cross without Walk on Water.');if(!stepAnim)bump();return;}
  stepAnim={x0:player.x,z0:player.z,x1:(bx+.5)*S,z1:-(by+.5)*S,t:0,d:game.run||keys.ShiftLeft?.16:.26};}
 let bumpT=0;function bump(){const n=performance.now();if(n-bumpT>600){bumpT=n;toast('The way is blocked.');}}
 /* torchlight: dungeons darken with distance and flicker a little; outdoors is left alone */

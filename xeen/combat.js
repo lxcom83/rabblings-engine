@@ -322,6 +322,8 @@ function create(ctx){
  function pick(m){if(m&&m.hp>0){M.pick=m;hud();}}
  /* Tab in Day of the Destroyer keys: the next ready hero (portraits show who) */
  function nextHero(){const r=up().filter(isReady);if(!r.length){ctx.toast('No one is ready yet.');return;}if(M.turns&&r.length<2){ctx.toast('It is '+r[0].name+'\'s turn.');return;}const i=r.indexOf(M.pick||who());M.pick=r[(i+1)%r.length];ctx.toast(M.pick.name+' is up.');hud();}
- return {DIFF,threat,nextHero,who,inFight:()=>style()==='mm6'&&(M.turns||threat()),target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
+ /* Time Distortion: the fight is left behind */
+ function escape(){if(M.turns)leaveTurns();M.inFight=0;M.target=null;hud();}
+ return {DIFF,threat,nextHero,who,escape,inFight:()=>style()==='mm6'&&(M.turns||threat()),target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
 window.XeenCombat={create,DIFF};
 })();

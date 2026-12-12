@@ -89,6 +89,7 @@ function readMaze(b,id){
   wallTypes:Array.from(b.slice(782,798)),surfaceTypes:Array.from(b.slice(798,814)),floorType:b[814]};
  m.outdoors=!!(m.flags2&0x8000);
  m.style=TERRAIN[b[826]]||'town';   // indoor wall style
+ m.run=[b[815],b[824]];   // where Time Distortion (and running from a fight) puts the party on this map
  return m;}
 // one square: walls are 4 bits each (west, south, east, north from low to high); y grows northward
 function square(m,x,y){const v=m.wall[y*16+x],c=m.cell[y*16+x];
