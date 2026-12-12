@@ -23,9 +23,9 @@ function item(cat,id){return R.items?find(R.items[CAT[cat]],id):null;}
 function material(id){return id&&R.items?find(R.items.materials,id):null;}
 /* a weapon's damage: its dice, plus a metal's bonus (elemental materials add their own kind of damage, returned apart) */
 function weaponDamage(g){const w=item('weapons',g.id);if(!w)return null;const m=material(g.mat);
- return {dice:w.damage.dice,sides:w.damage.sides,bonus:(m&&m.metal?m.damage:0),element:m&&m.element?{kind:m.element,amount:m.damage}:null};}
-function armourValue(g){const a=item('armour',g.id);if(!a)return null;const m=material(g.mat);return a.armour_class+(m&&m.metal?m.armour_class:0);}   /* the game: an armour's bonus byte holds no bonus */
-function slayer(g){if(!g||g.cat!=='weapons'||!R.items||!R.items.weapon_slayers)return null;return find(R.items.weapon_slayers,(g.bonus||0)&63);}
+ return {dice:w.damage.dice,sides:w.damage.sides,bonus:(m&&m.metal?m.damage:0)+(g.v?0:g.bonus||0),element:m&&m.element?{kind:m.element,amount:m.damage}:null};}
+function armourValue(g){const a=item('armour',g.id);if(!a)return null;const m=material(g.mat);return a.armour_class+(m&&m.metal?m.armour_class:0)+(g.v?0:g.bonus||0);}   /* the game's items (v: 2) hold no bonus there; our older treasure keeps its +bonus */
+function slayer(g){if(!g||!g.v||g.cat!=='weapons'||!R.items||!R.items.weapon_slayers)return null;return find(R.items.weapon_slayers,(g.bonus||0)&63);}
 /* a price as the game works it out: the base price changed by a metal (wooden a tenth ... gold and up many times), with
    elemental and attribute materials adding their worth. Selling fetches half. */
 /* other items carry a power: their material is the kind (rod, wand, potion ...), their item number the power, their bonus the charges */

@@ -43,9 +43,11 @@ function create(ctx){
  function foeHit(f,m,blocking){
   if(ctx.gameRules&&ctx.gameRules()&&f.st.hitChance!=null){   /* the game's own rule (rulesets/xeen/characters.yaml) */
    const R=ctx.rand,hc=f.st.hitChance|0,sh=ctx.buff?ctx.buff('shield'):0;
-   if(!(f.st.dmgType|0)){const v=R(1,20);if(v===1)return 0;
-    if(v!==20&&v+Math.floor(hc/4)+R(1,Math.max(1,hc))<ctx.armourClass(m)+(blocking?Math.floor((m.level||1)/2)+15:10))return 0;}
-   let d=0;for(let s=0;s<Math.max(1,Math.min(30,f.st.strikes|0));s++)d+=R(1,Math.max(1,f.st.damage|0));
+   const blow=()=>{const n=f.st.strikes|0,dm=Math.max(1,f.st.damage|0);if(dm===1)return n;let d=0;for(let s=0;s<n;s++)d+=R(1,dm);return d;};   /* one roll per strike (Lord Xeen: 1000 strikes of 1) */
+   let d=0;
+   if(!(f.st.dmgType|0)){const v=R(1,20);if(v===1)return 0;if(v===20)d+=blow();   /* a natural 20 lands, and may land again */
+    if(v+Math.floor(hc/4)+R(1,Math.max(1,hc))>=ctx.armourClass(m)+(blocking?Math.floor((m.level||1)/2)+15:10))d+=blow();}
+   else d=blow();
    return Math.max(0,Math.round(d*D().dmg)-sh);}
   if(Math.random()*100>Math.min(90,Math.max(10,(blocking?30:55)+Math.min(20,f.st.ac/4)-ctx.armourClass(m)*2)))return 0;
   let d=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)d+=ctx.roll(f.st.damage||2);d=Math.max(1,Math.round(d*D().dmg));const sh=ctx.buff?ctx.buff('shield'):0;if(sh)d=Math.max(1,Math.round(d*Math.max(.4,1-sh*.08)));return blocking?Math.ceil(d/2):d;}   /* shields soften every blow */
@@ -64,7 +66,7 @@ function create(ctx){
  function powOf(m){const d=ctx.weaponDie?ctx.weaponDie(m):4;return 'pow'+Math.max(1,Math.min(5,Math.round((d||4)/2.4)));}
  function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict)ctx.afflict(m,f.st.special);if(m.hp<=0)sfx('unnh');if(ctx.heroHurt)ctx.heroHurt(m,dmg);
   ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
- function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted)dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
+ function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
   if(dmg&&f.sp&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}   /* a blow wakes a sleeper */
   if(!dmg){sfx('miss');ctx.toast(m.name+' misses.');return;}sfx(powOf(m));
   ctx.hurtFoe(f,dmg,m.name+' hits',ctx.play());if(f.hp<=0&&style()!=='classic'){const r=reward([f]);if(r.exp||r.gold)ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':''));}}
@@ -182,7 +184,7 @@ function create(ctx){
   F.shot(mid(sp),()=>eye(),f.st.dmgType|0,9*S/4,()=>{if(gen!==game.gen||sp.userData.dead||M.fallen||(game.busy&&!Q.held))return;const u2=up();if(!u2.length)return;partyHit(f,u2.includes(m)?m:u2[Math.floor(Math.random()*u2.length)],sp);});}
  /* a hero's blow or arrow lands (or doesn't) */
  function lands(sp,dmg,m,kind,spell,note){const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
-  if(!spell&&dmg&&ctx.resisted)dmg=ctx.resisted(f.st,0,dmg);   /* weapons: the monster's physical resistance */
+  if(!spell&&dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* weapons: the monster's physical resistance (the game's rule does it in the blow) */
   if(note){if(note.held){sp.userData.held=Math.max(sp.userData.held||0,note.held);sp.userData.asleep=!!note.asleep;sp.userData.next=now()+monRec(sp.userData);}if(note.text){ctx.toast(m.name+'\'s '+spell+': '+f.name+' '+note.text);if(!dmg){if(F)F.float(mid(sp),note.short||'','#9fd0ff');return;}}}
   if(dmg&&sp.userData.asleep){sp.userData.held=0;sp.userData.asleep=false;}   /* a blow wakes a sleeper */
   if(F)F.burst(mid(sp),dmg?kind:-1);sfx(!dmg?'miss':spell?SPELL_SFX[kind|0]||'pow1':powOf(m));if(!dmg){if(F)F.float(mid(sp),'miss','#cfc8b8');ctx.toast(m.name+' misses the '+f.name+'.');return;}
@@ -209,7 +211,7 @@ function create(ctx){
   if(r>=ks.length)return;m.quick=ks[r];M.pick=m;quick();}
  /* right-click: the ready hero casts their Quick Spell at the monster clicked (or under the crosshair). Spells always hit. */
  /* spell and hero: an item's power, used by the hero who is up */
- function quick(at,spell,hero){if(style()!=='mm6'||game.busy)return;if(hero&&hero!==who()){ctx.toast(hero.name+(M.turns?' must wait for their turn.':' isn\'t ready yet.'));return;}const m=hero||who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
+ function quick(at,spell,hero){if(style()!=='mm6'||game.busy)return;if(hero&&!isReady(hero)){ctx.toast(hero.name+(M.turns?' must wait for their turn.':' isn\'t ready yet.'));return;}const m=hero||who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
   const SP=ctx.spells(),n=spell||m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
