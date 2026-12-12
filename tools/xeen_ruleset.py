@@ -86,8 +86,11 @@ def build(folder):
     for i,(n,kd) in enumerate(zip(slayers,[6,4,5,2,0,1]),1):w('  - id: %d\n    name: "%s"\n    monster_kind: %d\n    damage_times: 3'%(i,n,kd))
     w('# The powers other items carry ("wand of fireballs"): an other item\'s material is its kind (the list above), its item number')
     w('# the power, its bonus the charges left. Using one casts the spell free, at the holder\'s level, and takes a charge.')
+    w('# price: what the power adds to the kind\'s price (the game\'s steps, 100 to 600 by power number, as ScummVM records them;')
+    w('# no table of them was found in XEEN.DAT, so the game seems to work them out)')
     w('item_powers:')
-    for i in range(1,74):w('  - id: %d\n    name: "%s"\n    spell: %d'%(i,powers[i].replace('"',"'"),pspell[i]))
+    step=lambda i:100 if i<=15 else 200 if i<=30 else 300 if i<=40 else 400 if i<=50 else 500 if i<=60 else 600
+    for i in range(1,74):w('  - id: %d\n    name: "%s"\n    spell: %d\n    price: %d'%(i,powers[i].replace('"',"'"),pspell[i],step(i)))
     w('# Materials: the first word of an item\'s name. Elemental ones add damage of their element; metals change hitting,')
     w('# damage, armour and price; the rest add to an attribute. Price: base x (element price x 100 added, or metal factor).')
     w('materials:')

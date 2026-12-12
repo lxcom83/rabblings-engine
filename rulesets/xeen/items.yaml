@@ -291,226 +291,301 @@ weapon_slayers:
     damage_times: 3
 # The powers other items carry ("wand of fireballs"): an other item's material is its kind (the list above), its item number
 # the power, its bonus the charges left. Using one casts the spell free, at the holder's level, and takes a charge.
+# price: what the power adds to the kind's price (the game's steps, 100 to 600 by power number, as ScummVM records them;
+# no table of them was found in XEEN.DAT, so the game seems to work them out)
 item_powers:
   - id: 1
     name: "light"
     spell: 42
+    price: 100
   - id: 2
     name: "awakening"
     spell: 1
+    price: 100
   - id: 3
     name: "magic arrows"
     spell: 45
+    price: 100
   - id: 4
     name: "first aid"
     spell: 26
+    price: 100
   - id: 5
     name: "fists"
     spell: 27
+    price: 100
   - id: 6
     name: "energy blasts"
     spell: 20
+    price: 100
   - id: 7
     name: "sleeping"
     spell: 61
+    price: 100
   - id: 8
     name: "revitalization"
     spell: 59
+    price: 100
   - id: 9
     name: "curing"
     spell: 10
+    price: 100
   - id: 10
     name: "sparking"
     spell: 62
+    price: 100
   - id: 11
     name: "shrapmetal"
     spell: 60
+    price: 100
   - id: 12
     name: "insect repellent"
     spell: 38
+    price: 100
   - id: 13
     name: "toxic clouds"
     spell: 72
+    price: 100
   - id: 14
     name: "elemental protection"
     spell: 55
+    price: 100
   - id: 15
     name: "pain"
     spell: 50
+    price: 100
   - id: 16
     name: "jumping"
     spell: 40
+    price: 200
   - id: 17
     name: "beast control"
     spell: 2
+    price: 200
   - id: 18
     name: "clairvoyance"
     spell: 4
+    price: 200
   - id: 19
     name: "undead turning"
     spell: 73
+    price: 200
   - id: 20
     name: "levitation"
     spell: 41
+    price: 200
   - id: 21
     name: "wizard eyes"
     spell: 75
+    price: 200
   - id: 22
     name: "blessing"
     spell: 3
+    price: 200
   - id: 23
     name: "monster identification"
     spell: 34
+    price: 200
   - id: 24
     name: "lightning"
     spell: 43
+    price: 200
   - id: 25
     name: "holy bonuses"
     spell: 31
+    price: 200
   - id: 26
     name: "power curing"
     spell: 52
+    price: 200
   - id: 27
     name: "nature's cures"
     spell: 49
+    price: 200
   - id: 28
     name: "beacons"
     spell: 44
+    price: 200
   - id: 29
     name: "shielding"
     spell: 53
+    price: 200
   - id: 30
     name: "heroism"
     spell: 30
+    price: 200
   - id: 31
     name: "hypnotism"
     spell: 33
+    price: 300
   - id: 32
     name: "water walking"
     spell: 74
+    price: 300
   - id: 33
     name: "frost biting"
     spell: 28
+    price: 300
   - id: 34
     name: "monster finding"
     spell: 15
+    price: 300
   - id: 35
     name: "fireballs"
     spell: 25
+    price: 300
   - id: 36
     name: "cold rays"
     spell: 5
+    price: 300
   - id: 37
     name: "antidotes"
     spell: 9
+    price: 300
   - id: 38
     name: "acid spraying"
     spell: 0
+    price: 300
   - id: 39
     name: "time distortion"
     spell: 70
+    price: 300
   - id: 40
     name: "dragon sleep"
     spell: 17
+    price: 300
   - id: 41
     name: "vaccination"
     spell: 7
+    price: 400
   - id: 42
     name: "teleportation"
     spell: 69
+    price: 400
   - id: 43
     name: "death"
     spell: 24
+    price: 400
   - id: 44
     name: "free movement"
     spell: 8
+    price: 400
   - id: 45
     name: "golem stopping"
     spell: 29
+    price: 400
   - id: 46
     name: "poison volleys"
     spell: 51
+    price: 400
   - id: 47
     name: "deadly swarms"
     spell: 14
+    price: 400
   - id: 48
     name: "shelter"
     spell: 66
+    price: 400
   - id: 49
     name: "daily protection"
     spell: 12
+    price: 400
   - id: 50
     name: "daily sorcerery"
     spell: 13
+    price: 400
   - id: 51
     name: "feasting"
     spell: 6
+    price: 500
   - id: 52
     name: "fiery flails"
     spell: 23
+    price: 500
   - id: 53
     name: "recharging"
     spell: 57
+    price: 500
   - id: 54
     name: "freezing"
     spell: 22
+    price: 500
   - id: 55
     name: "town portals"
     spell: 71
+    price: 500
   - id: 56
     name: "stone to flesh"
     spell: 64
+    price: 500
   - id: 57
     name: "raising the dead"
     spell: 56
+    price: 500
   - id: 58
     name: "etherealization"
     spell: 21
+    price: 500
   - id: 59
     name: "dancing swords"
     spell: 11
+    price: 500
   - id: 60
     name: "moon rays"
     spell: 48
+    price: 500
   - id: 61
     name: "mass distortion"
     spell: 46
+    price: 600
   - id: 62
     name: "prismatic light"
     spell: 54
+    price: 600
   - id: 63
     name: "enchant item"
     spell: 19
+    price: 600
   - id: 64
     name: "incinerating"
     spell: 36
+    price: 600
   - id: 65
     name: "holy words"
     spell: 32
+    price: 600
   - id: 66
     name: "resurrection"
     spell: 58
+    price: 600
   - id: 67
     name: "storms"
     spell: 18
+    price: 600
   - id: 68
     name: "megavoltage"
     spell: 47
+    price: 600
   - id: 69
     name: "infernos"
     spell: 37
+    price: 600
   - id: 70
     name: "sun rays"
     spell: 65
+    price: 600
   - id: 71
     name: "implosions"
     spell: 35
+    price: 600
   - id: 72
     name: "star bursts"
     spell: 63
+    price: 600
   - id: 73
     name: "the GODS!"
     spell: 16
+    price: 600
 # Materials: the first word of an item's name. Elemental ones add damage of their element; metals change hitting,
 # damage, armour and price; the rest add to an attribute. Price: base x (element price x 100 added, or metal factor).
 materials:

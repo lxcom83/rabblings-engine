@@ -32,8 +32,8 @@ function slayer(g){if(!g||!g.v||g.cat!=='weapons'||!R.items||!R.items.weapon_sla
 function power(g){if(!g||g.cat!=='other'||!(g.mat>=1)||!R.items||!R.items.item_powers)return null;const p=find(R.items.item_powers,g.id);if(!p)return null;
  const s=p.spell<76?spell(p.spell):null;return {name:p.name,spell:s?s.name:null,charges:(g.bonus||0)&63};}
 function price(g){if(!g)return 0;
- /* the kind's price (the game's) and, our own until the game's table is found, 100 a spell point of its power */
- if(power(g)){const k=item('other',g.mat),s=spell(power(g).spell);return Math.max(1,(k?k.price:0)+(s?Math.max(1,spellCost(s,5))*100:0));}
+ /* the kind's price and the power's (both the game's) */
+ if(power(g)){const k=item('other',g.mat),p=find(R.items.item_powers,g.id);return Math.max(1,(k?k.price:0)+(p&&p.price||0));}
  const it=item(g.cat,g.id);if(!it)return 0;let p=it.price||0;const m=material(g.mat);
  if(m){if(m.metal){const k=[0.1,0.25,0.5,0.75][m.id-37];p=k!==undefined?Math.floor(p*k):p*m.price_factor;}
   else if(m.element)p+=m.price_add||0;else if(m.attribute)p+=(m.bonus||0)*100;}
