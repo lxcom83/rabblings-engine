@@ -715,6 +715,19 @@ async function pyramidCrossing(id,sq){const from=side.key,to=from==='clouds'&&id
 /* the shopkeepers' own voices: a greeting as you come in, a goodbye as you leave (Clouds name, Darkside name) */
 const SHOP_HELLO={0:['banker','bank1'],1:['whaddayo','see2'],2:['guild10','parrot1'],3:['hello','hello1'],4:['maywe2','help2'],5:['training','youtrn1']};
 const voice=(a,b)=>{const first=side&&side.key!=='clouds'?b:a,other=first===a?b:a;if(!snd.play(first))snd.play(other);};
+/* the blacksmith's stock (the game's way): each town's smith has a number of goods of each level, of any kind (weapons, armour,
+   accessories, magic things), at most 8 of a kind; the better towns stock better goods. Which smith: the game's list of their maps */
+const SMITH_MAPS={clouds:[28,30,73,49],dark:[29,31,37,43]};
+const SMITH_COUNTS={clouds:[[15,5,5,5],[5,10,5,5],[0,5,10,5],[0,0,0,5]],dark:[[10,5,0,5],[10,5,5,5],[0,5,5,10],[0,5,10,0]]};
+function smithStock(){const I=itemList(),mz=hereMaze(),k=side.key==='dark'?'dark':'clouds',slot=Math.max(0,SMITH_MAPS[k].indexOf(mz?mz.id:-1)),out=[],per={};
+ const cats=['weapons','armour','jewellery','other'],ok=c=>(I[c]||[]).map((n,i)=>i+1).filter(i=>!(c==='weapons'&&i>=34)&&!/Xeen Slayer|Elder|bogus/i.test(I[c][i-1]||''));
+ for(let lvIdx=0;lvIdx<4;lvIdx++){const lv=lvIdx+(k==='dark'&&slot>=2?3:1);
+  for(let n=0;n<SMITH_COUNTS[k][lvIdx][slot];n++){const c=cats[Math.floor(Math.random()*4)];if((per[c]|0)>=8)continue;let g;
+   if(c==='other'){const top=Math.min(73,4+lv*6),pw=(XeenRules.data.items.item_powers||[]).filter(p=>p.id<=top&&p.spell<76&&SPELLS[(XeenRules.spell(p.spell)||{}).name]);if(!pw.length)continue;
+    const kinds=ok('other');g={cat:c,mat:kinds[Math.floor(Math.random()*kinds.length)]||10,id:pw[Math.floor(Math.random()*pw.length)].id,bonus:1+Math.floor(Math.random()*8)};}
+   else{const ids=ok(c);if(!ids.length)continue;const r=rollMaterial(c,lv*2);g={cat:c,id:ids[Math.floor(Math.random()*ids.length)],mat:r.mat,bonus:r.bonus};}
+   g.worn=0;g.v=2;per[c]=(per[c]|0)+1;out.push({name:gearName(g),g,price:30});}}
+ const order={weapons:0,armour:1,jewellery:2,other:3};return out.sort((a,b)=>order[a.g.cat]-order[b.g.cat]);}
 async function townService(id,sq){const h=SHOP_HELLO[id]&&(SERVICES[id]||id===1)?SHOP_HELLO[id]:null;if(h)voice(h[0],h[1]);
  try{return await townServiceIn(id,sq);}finally{if(h)voice('goodbye','gdluck1');}}
 async function townServiceIn(id,sq){const P=play(),gen=game.gen;
@@ -736,13 +749,16 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;
     if(P.gold<cost){toast('Curing costs '+cost+' gold.');continue;}P.gold-=cost;ill.forEach(m=>m.cond={});snd.play('ahh');toast('Cured for '+cost+' gold.');if(window.xeenLayout)xeenLayout.draw(true);}else return;}
   else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks){P.stocks={};if(P.stock){P.stocks[1]=P.stock;delete P.stock;}}for(const k in P.stocks)if(P.stocks[k].some(x=>!x.g))delete P.stocks[k];   /* stock from before items had their details: made again */
    if(!I){await choose(SH.title,money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
-   if(!P.stocks[id]){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
+   const sk=rulesOn()&&id===1?'smith:'+side.key+':'+((hereMaze()||{}).id|0):id;   /* each town's smith keeps its own goods */
+   if(!P.stocks[sk]&&rulesOn()&&id===1)P.stocks[sk]=smithStock();   /* the game's blacksmith: all four kinds of goods */
+   if(!P.stocks[sk]){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
     /* stock: the shop's kinds of goods, some made of a metal (wooden to silver in most towns, rarer ones now and then) */
     const metal=c=>c==='weapons'||c==='armour'?(Math.random()<.55?0:[37,38,39,40,41,42,43][Math.floor(Math.random()*7)]+(Math.random()<.08?4:0)):0;
-    P.stocks[id]=SH.cats.flatMap(([c,k])=>pick(I[c]||[],k).map(n=>({cat:c,n}))).map(x=>{const g={cat:x.cat,mat:metal(x.cat),id:I[x.cat].indexOf(x.n)+1,bonus:0,worn:0,v:2};
+    P.stocks[sk]=SH.cats.flatMap(([c,k])=>pick(I[c]||[],k).map(n=>({cat:c,n}))).map(x=>{const g={cat:x.cat,mat:metal(x.cat),id:I[x.cat].indexOf(x.n)+1,bonus:0,worn:0,v:2};
      return {name:gearName(g),g,price:30};});}
-   const stock=P.stocks[id],sellable=P.pack;
-   const cost=x=>rulesOn()&&x.g?XeenRules.price(x.g):x.price||30,worth=it=>Math.max(1,Math.floor(cost(it)/2));
+   const stock=P.stocks[sk],sellable=P.pack;
+   const merchant=(P.party?P.party.members:[]).some(m=>m.skills&&m.skills[8]);   /* the game's: a Merchant sells at full price, anyone else at half */
+   const cost=x=>rulesOn()&&x.g?XeenRules.price(x.g):x.price||30,worth=it=>Math.max(1,Math.floor(cost(it)/(merchant?1:2)));
    r=await choose(SH.title,money(),['Buy','Sell'+(sellable.length?'':' (nothing to sell)'),'Leave']);
    if(r===0){const c=await choose(SH.title+': buy',money(),[...stock.map(x=>x.name+' ('+cost(x)+' gold)'),'Back']);if(c>=stock.length)continue;
     const x=stock[c],pr=cost(x);if(P.gold<pr){toast('Not enough gold.');continue;}P.gold-=pr;stock.splice(c,1);snd.play('coina');
