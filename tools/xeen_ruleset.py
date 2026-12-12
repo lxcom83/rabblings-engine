@@ -85,12 +85,47 @@ def build(folder):
     w('notes:\n  metal_prices: "wooden x1/10, leather x1/4, brass x1/2, bronze x3/4 (ids 37-40); other metals multiply the base price by price_factor"')
     return '\n'.join(Y)+'\n'
 
+def spell_effects(mem):
+    """each spell's handler, found through the casting code's own jump table (code segment 0x3b3a, table 0x281a);
+    attack spells set the damage (0x9a6a: fixed, or random a..b times the caster's level), its kind (0x9a68) and the targets (0x9a66)"""
+    from capstone import Cs,CS_ARCH_X86,CS_MODE_16
+    md=Cs(CS_ARCH_X86,CS_MODE_16);CSB=(0x3b3a-0x1000)*16;SB=(0x3908-0x1000)*16;out={}
+    tab=[struct.unpack('<H',mem[CSB+0x281a+2*i:CSB+0x281a+2*i+2])[0] for i in range(76)]
+    for i,t in enumerate(tab):
+        a=CSB+t;first=next(md.disasm(mem[a:a+6],a),None)
+        if first is not None and first.mnemonic=='lcall' and first.op_str.startswith('0x3908'):a=SB+int(first.op_str.split(', ')[1],16)
+        pushes=[];eff={};rnd=None;lvl=False
+        for ins in md.disasm(mem[a:a+400],a):
+            if ins.mnemonic=='push':
+                try:pushes.append(int(ins.op_str,0))
+                except ValueError:pass
+            if ins.mnemonic=='lcall':
+                if ins.op_str=='0x475c, 0x805c' and len(pushes)>=2:rnd=(pushes[-1],pushes[-2])
+                elif ins.op_str=='0x2b78, 0x3b72':lvl=True
+                pushes=[]
+            if ins.mnemonic=='mov' and ins.op_str.startswith('word ptr [0x9a6'):
+                tgt,val=ins.op_str.split(', ');addr=tgt[10:16]
+                if val.startswith('0x') or val.isdigit():eff[addr]=int(val,0)
+                elif val=='ax':eff[addr]='calc'
+            if ins.mnemonic in('retf','ret'):break
+        if '0x9a68' not in eff:continue
+        e={'kind':eff['0x9a68'],'targets':eff.get('0x9a66',0)}
+        dmg=eff.get('0x9a6a')
+        if dmg=='calc':
+            if rnd and lvl:e['per_level']=[min(rnd),max(rnd)]
+            elif lvl:e['per_level']=[1,1]
+            elif rnd:e['kind_random']=[min(rnd),max(rnd)]   # Elemental Storm, Prismatic Light: a random kind
+        elif isinstance(dmg,int):e['damage']=dmg
+        if isinstance(e['kind'],str):e['kind']=-1
+        out[i]=e
+    return out
+
 def build_spells(folder):
     """spells: costs from the program (spell points 0x1eb4, words, negative = per level of the caster; gems 0x1f4e),
     each school's spell list in order (0x2010: cleric, sorcerer, druid, 40 places each, 76 = none), names from spells.xen"""
     mem=unpack(os.path.join(folder,'XEEN.DAT'));DS=0x47260
     if mem[DS+0x3295:DS+0x32a0]!=b'long sword ':raise SystemExit('This XEEN.DAT is not the version these tables were found in (GOG). Nothing written.')
-    sp=struct.unpack('<76h',mem[DS+0x1eb4:DS+0x1eb4+152]);gems=list(mem[DS+0x1f4e:DS+0x1f4e+76])
+    sp=struct.unpack('<76h',mem[DS+0x1eb4:DS+0x1eb4+152]);gems=list(mem[DS+0x1f4e:DS+0x1f4e+76]);effects=spell_effects(mem)
     lists={sch:[x for x in mem[DS+0x2010+k*40:DS+0x2010+k*40+40] if x<76] for k,sch in enumerate(['cleric','sorcerer','druid'])}
     names=None
     for f in ('DARK.CC','XEEN.CC'):
@@ -104,7 +139,29 @@ def build_spells(folder):
     for i in range(76):
         cost='spell_points: %d'%sp[i] if sp[i]>=0 else 'spell_points_per_level: %d'%(-sp[i])
         sch=[k for k,v in lists.items() if i in v]
-        Y.append('  - id: %d\n    name: "%s"\n    %s\n    gems: %d\n    schools: [%s]'%(i,(names[i] if names else ''),cost,gems[i],', '.join('"%s"'%k for k in sch)))
+        line='  - id: %d\n    name: "%s"\n    %s\n    gems: %d\n    schools: [%s]'%(i,(names[i] if names else ''),cost,gems[i],', '.join('"%s"'%k for k in sch))
+        e=effects.get(i)
+        if e:
+            parts=['kind: %d'%e['kind'],'targets: %d'%e['targets']]
+            if 'damage' in e:parts.append('damage: %d'%e['damage'])
+            if 'per_level' in e:parts.append('per_level: [%d, %d]'%tuple(e['per_level']))
+            if 'kind_random' in e:parts.append('kind_random: [%d, %d]'%tuple(e['kind_random']))
+            line+='\n    attack: {%s}'%', '.join(parts)
+        Y.append(line)
+    Y.append('# attack: kind 0 physical, 2 fire, 3 electricity, 4 cold, 5 poison, 6 energy (7 and up: special effects such as sleep,')
+    Y.append('# death, undead, distortion); targets 0 one monster, 1 a group, 2 all in sight; damage fixed, or per_level = a..b x caster level.')
+    Y.append('# Guild price (the game\'s rule): spell points x 100, or 500 per point for spells that cost per level; Paladins, Archers and Rangers pay double.')
+    clouds=[[x for x in mem[0x470b0+t*20:0x470b0+t*20+20] if x<76] for t in range(5)]
+    dark=[list(mem[DS+0x7210+c*8:DS+0x7210+c*8+8]) for c in range(3)]
+    orders=[[x for x in mem[DS+0x1f9b+c*39:DS+0x1f9b+c*39+39]] for c in range(3)]
+    if orders[2]==list(range(39)):orders[2]=lists['druid'][:39]   # no own table for druids there: their book order
+    Y.append('guild_price: {per_point: 100, per_level_point: 500, hybrid_factor: 2}')
+    Y.append('guilds:')
+    Y.append('  clouds:   # Clouds of Xeen: maps 28-32 each sell their own list (spell ids)')
+    for t,l in enumerate(clouds):Y.append('    map_%d: [%s]'%(28+t,', '.join(str(x) for x in l)))
+    Y.append('  dark:     # Darkside of Xeen: the guilds at maps 29, 31, 33, 35 teach a stretch [from, to) of each school\'s learning order')
+    for k,sch in enumerate(['cleric','sorcerer','druid']):
+        Y.append('    %s: {order: [%s], stretches: [%s]}'%(sch,', '.join(str(x) for x in orders[k]),', '.join('[%d, %d]'%(dark[k][g*2],dark[k][g*2+1]) for g in range(4))))
     Y.append('# Each school\'s spells in the order its guilds teach them (by id).')
     Y.append('schools:')
     for k,v in lists.items():Y.append('  %s: [%s]'%(k,', '.join(str(x) for x in v)))

@@ -203,10 +203,11 @@ function create(ctx){
   if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
    if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;if(sp.revive){w.hp=sp.full?w.maxHp:Math.max(1,Math.floor(w.maxHp/4));ctx.toast(w.name+' is back on their feet!');}else{const h=ctx.dice(sp.heal);w.hp=Math.min(w.maxHp,w.hp+h);ctx.toast(m.name+'\'s '+n+' heals '+w.name+' for '+h+'.');}
    used(m);return;}
-  const tg=sp.all?nearFoes(9).filter(x=>clear(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&clear(x));
+  const atk=ctx.spellAttack?ctx.spellAttack(n,m):{all:!!sp.all,roll:()=>ctx.dice(sp.all||sp.one)};
+  const tg=atk.all?nearFoes(9).filter(x=>clear(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&clear(x));
   if(!tg.length){ctx.toast('Nothing in sight to cast '+n+' at.');return;}
   if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;used(m);const kind=SPELL_FX[n]!==undefined?SPELL_FX[n]:1,F=FX(),gen=game.gen;
-  for(const x of tg){const dmg=ctx.dice(sp.all||sp.one);if(F)F.shot(eye(),()=>x.visible?mid(x):null,kind,12*S/4,()=>{if(gen===game.gen)lands(x,dmg,m,kind,n);});else lands(x,dmg,m,kind,n);}}
+  for(const x of tg){const dmg=atk.roll();if(F)F.shot(eye(),()=>x.visible?mid(x):null,kind,12*S/4,()=>{if(gen===game.gen)lands(x,dmg,m,kind,n);});else lands(x,dmg,m,kind,n);}}
  /* the monster under a point on the screen (a click or a tap with a free pointer) */
  let ray=null;
  function pickAt(cx,cy){if(!ctx.camera||!window.THREE)return null;ray=ray||new THREE.Raycaster();const r=ctx.viewRect();

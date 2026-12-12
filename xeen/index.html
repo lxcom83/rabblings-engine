@@ -734,10 +734,11 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;
    toast(m.name+' is now level '+m.level+'! +'+gain+' hit points.');}
   else if(id===2){const ms=P.party?P.party.members.filter(m=>SCHOOLS[m.cls]):[];if(!ms.length){await choose('Guild',money()+'\nNo one in your party can cast spells.',['Leave']);return;}
    const w=await choose('Guild',money()+'\nWho wants to learn?',[...ms.map(m=>m.name+' ('+m.cls+', level '+m.level+')'),'Leave']);if(w>=ms.length)return;const m=ms[w];knownSpells(m);
-   const order=schoolList(m),place=n=>order.indexOf(n),list=order.filter((n,i)=>!m.spells.has(n)&&i<=2+m.level*3);   /* about three new spells open up per level */
-   const price=n=>25+place(n)*place(n)*5;
+   const order=schoolList(m),place=n=>order.indexOf(n),g=guildOffer(m);
+   const list=(g||order.filter((n,i)=>i<=2+m.level*3)).filter(n=>order.includes(n)&&!m.spells.has(n));   /* without the ruleset: about three new spells per level */
+   const price=n=>guildPrice(n,m)||25+place(n)*place(n)*5;
    if(!list.length){toast(m.name+' knows every spell open to them at this level.');continue;}
-   const c=await choose('Guild: '+m.name,money()+'\nSpells for sale (our own prices for now; costs to cast are the game\'s):',[...list.map(n=>n+' - '+price(n)+' gold ('+costText(n,m)+(SPELLS[n]?'':', effect not in yet')+')'),'Back']);if(c>=list.length)continue;
+   const c=await choose('Guild: '+m.name,money()+'\nSpells for sale:',[...list.map(n=>n+' - '+price(n)+' gold ('+costText(n,m)+(SPELLS[n]?'':', effect not in yet')+')'),'Back']);if(c>=list.length)continue;
    const n=list[c],cost=price(n);if(P.gold<cost){toast('Not enough gold.');continue;}P.gold-=cost;m.spells.add(n);toast(m.name+' learns '+n+'!');}
   else{const what={}[id];
    await choose(name,money()+'\n'+what,['Leave']);return;}}}
@@ -782,6 +783,14 @@ function cure(m,c){if(!m.cond||!m.cond[c])return false;delete m.cond[c];return t
 function stepConditions(){const P=play();if(!P||!P.party)return;for(const m of P.party.members)if(m.hp>1&&m.cond&&m.cond.poisoned&&Math.random()<.08){m.hp=Math.max(1,m.hp-roll(3));if(window.xeenLayout)xeenLayout.draw(true);}}
 Object.assign(SPELLS,{'Cure Poison':{school:'c',lvl:3,sp:8,cure:'poisoned'},'Cure Disease':{school:'c',lvl:5,sp:10,cure:'diseased'},'Cure Paralysis':{school:'c',lvl:4,sp:12,cure:'paralysed'},
  'Stone to Flesh':{school:'c',lvl:8,sp:35,cure:'stone'},'Awaken':{school:'c',lvl:1,sp:1,cure:'confused'},'Suppress Poison':{school:'c',lvl:2,sp:4,cure:'poisoned'},'Suppress Disease':{school:'c',lvl:3,sp:5,cure:'diseased'}});
+/* what this town's guild teaches (the game's own lists: each Clouds guild its own, each Darkside guild a stretch of the
+   school's learning order) and what it charges (spell points x 100, or 500 per point for per-level spells; hybrids pay double) */
+function guildOffer(m){const D=rulesOn()&&XeenRules.data.spells,G=D&&D.guilds;if(!G||!area)return null;const id=area.id;
+ if(side.key==='clouds'){const l=G.clouds&&G.clouds['map_'+id];return l?l.map(i=>XeenRules.spell(i).name):null;}
+ if(side.key==='dark'&&G.dark){const k=SCHOOL_OF[m.cls],e=k&&G.dark[k],gi=[29,31,33,35].indexOf(id);if(!e||gi<0)return null;const [a,b]=e.stretches[gi];return e.order.slice(a,b).map(i=>XeenRules.spell(i).name);}
+ return null;}
+function guildPrice(n,m){const D=rulesOn()&&XeenRules.data.spells,r=rulesSpell(n);if(!D||!r||!D.guild_price)return 0;const P=D.guild_price;
+ const base=r.spell_points!=null?r.spell_points*P.per_point:(r.spell_points_per_level||0)*P.per_level_point;return base*(['Paladin','Archer','Ranger'].includes(m.cls)?P.hybrid_factor:1);}
 /* the game's own costs; spells whose cost grows with the caster's level take level into account */
 const rulesSpell=n=>rulesOn()?XeenRules.spell(n):null;
 function spCost(n,m){const r=rulesSpell(n);return r?XeenRules.spellCost(r,m&&m.level):(SPELLS[n]?SPELLS[n].sp:1);}
@@ -829,7 +838,7 @@ function spellNames(){for(const a of (side?side.art:[])){const b=a.get('spells.x
 const SCHOOL_OF={Cleric:'cleric',Paladin:'cleric',Sorcerer:'sorcerer',Archer:'sorcerer',Druid:'druid',Ranger:'druid'};
 /* a school's spells in the order its guilds teach them (the ruleset), or our own short list without it */
 function schoolList(m){const D=rulesOn()&&XeenRules.data.spells,k=SCHOOL_OF[m.cls];if(D&&k&&D.schools[k])return D.schools[k].map(i=>XeenRules.spell(i).name);
- const sc=SCHOOLS[m.cls]||'',names=spellNames();return Object.keys(SPELLS).filter(n=>sc.includes(SPELLS[n].school)&&(!names||names.includes(n)));}
+ const sc=SCHOOLS[m.cls]||'',names=spellNames();if(!sc)return [];return Object.keys(SPELLS).filter(n=>SPELLS[n].school&&sc.includes(SPELLS[n].school)&&(!names||names.includes(n)));}
 function canLearn(m,n){return schoolList(m).includes(n);}
 function knownSpells(m){if(!m.spells){m.spells=new Set();if((SCHOOLS[m.cls]||'').includes('c')&&canLearn(m,'First Aid'))m.spells.add('First Aid');if((SCHOOLS[m.cls]||'').includes('s')&&canLearn(m,'Magic Arrow'))m.spells.add('Magic Arrow');}
  return [...m.spells];}
@@ -847,9 +856,10 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
   const t=ms.length>1?await choose(n+' on whom?','',[...ms.map(x=>x.name+' ('+x.hp+'/'+x.maxHp+')'),'Back']):0;if(gen!==game.gen||t>=ms.length)return false;
   if(!payFor(m,n))return false;const who=ms[t];if(sp.revive){who.hp=sp.full?who.maxHp:Math.max(1,Math.floor(who.maxHp/4));toast(who.name+' is back on their feet!');}else{const h=dice(sp.heal);who.hp=Math.min(who.maxHp,who.hp+h);toast(m.name+' heals '+who.name+' for '+h+'.');}return true;}
  const live=foes.filter(x=>x.hp>0);if(!live.length)return false;
- if(sp.all){if(!payFor(m,n))return false;for(const f of live)hurtFoe(f,dice(sp.all),n+' hits',P);return true;}
+ const at=spellAttack(n,m);
+ if(at.all){if(!payFor(m,n))return false;for(const f of live)hurtFoe(f,at.roll(),n+' hits',P);return true;}
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
- if(!payFor(m,n))return false;hurtFoe(f,dice(sp.one),n+' hits',P);return true;}
+ if(!payFor(m,n))return false;hurtFoe(f,at.roll(),n+' hits',P);return true;}
 /* resting: spell points come back; hit points too if there is food (one per member) */
 async function rest(){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;if(world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}const P=play();if(!P.party)return;
  const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
@@ -1143,8 +1153,17 @@ function seenEntry(){const k=seenKey();if(!seen.has(k)){const cv=document.create
 function seenSet(){return seenEntry().set;}
 let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),k=seenKey()+':'+gx+','+gy;if(k===lastSeenSq)return;lastSeenSq=k;const e=seenEntry();
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
-XeenRules.load('../rulesets/xeen/');   /* the vanilla ruleset: the game's own numbers */
-const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,wallBetween,groundY,chase,camera,scene,
+XeenRules.load('../rulesets/xeen/').then(()=>{   /* the vanilla ruleset: the game's own numbers */
+ /* every attack spell the game has, with the game's own damage (spells we had no entry for become castable too) */
+ const D=XeenRules.data.spells;if(!D)return;for(const r of D.spells){const a=r.attack;if(!a||a.kind>6||SPELLS[r.name])continue;
+  SPELLS[r.name]={school:'',lvl:1,sp:1,[a.targets?'all':'one']:[1,1]};}});
+/* a spell's blow: the game's own damage when the ruleset has it (fixed, or a..b per level of the caster; Elemental Storm and
+   Prismatic Light pick their kind at random), otherwise our own dice. kind < 7 are plain damage; higher kinds are special
+   (sleep, death, undead, distortion), still done our own way. */
+function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack;
+ if(a&&a.kind<=6){const lv=Math.max(1,m&&m.level||1);return {all:a.targets>0,roll:()=>a.per_level?(a.per_level[0]+Math.floor(Math.random()*(a.per_level[1]-a.per_level[0]+1)))*lv:(a.damage||1)};}
+ return {all:!!sp.all,roll:()=>dice(sp.all||sp.one||[1,6])};}
+const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,spellAttack,wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
  spells:()=>SPELLS,dice,sound:(n,v)=>snd.play(n,v),faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,heroHurt:(m,d)=>{if(window.xeenLayout)xeenLayout.hurt(m,d);},
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},

@@ -9,6 +9,7 @@ spells:
     spell_points: 8
     gems: 0
     schools: ["cleric", "druid"]
+    attack: {kind: 5, targets: 2, damage: 15}
   - id: 1
     name: "Awaken"
     spell_points: 1
@@ -19,6 +20,7 @@ spells:
     spell_points: 5
     gems: 2
     schools: ["cleric", "druid"]
+    attack: {kind: 12, targets: 1, damage: 0}
   - id: 3
     name: "Bless"
     spell_points_per_level: 2
@@ -34,6 +36,7 @@ spells:
     spell_points_per_level: 2
     gems: 4
     schools: ["cleric", "druid"]
+    attack: {kind: 4, targets: 2, per_level: [2, 4]}
   - id: 6
     name: "Create Food"
     spell_points: 20
@@ -64,6 +67,7 @@ spells:
     spell_points_per_level: 3
     gems: 10
     schools: ["sorcerer"]
+    attack: {kind: 0, targets: 1, per_level: [6, 14]}
   - id: 12
     name: "Day of Protection"
     spell_points: 75
@@ -79,6 +83,7 @@ spells:
     spell_points: 12
     gems: 0
     schools: ["cleric"]
+    attack: {kind: 0, targets: 1, damage: 40}
   - id: 15
     name: "Detect Monster"
     spell_points: 6
@@ -94,11 +99,13 @@ spells:
     spell_points: 10
     gems: 4
     schools: ["sorcerer"]
+    attack: {kind: 13, targets: 0, damage: 0}
   - id: 18
     name: "Elemental Storm"
     spell_points: 100
     gems: 10
     schools: ["sorcerer"]
+    attack: {kind: -1, targets: 2, damage: 150}
   - id: 19
     name: "Enchant Item"
     spell_points: 30
@@ -109,6 +116,7 @@ spells:
     spell_points_per_level: 1
     gems: 1
     schools: ["sorcerer", "druid"]
+    attack: {kind: 6, targets: 0, per_level: [2, 6]}
   - id: 21
     name: "Etherealize"
     spell_points: 30
@@ -119,21 +127,25 @@ spells:
     spell_points: 15
     gems: 5
     schools: ["sorcerer"]
+    attack: {kind: 4, targets: 1, damage: 40}
   - id: 23
     name: "Fiery Flail"
     spell_points: 25
     gems: 5
     schools: ["cleric"]
+    attack: {kind: 2, targets: 0, damage: 100}
   - id: 24
     name: "Finger of Death"
     spell_points: 10
     gems: 4
     schools: ["sorcerer"]
+    attack: {kind: 8, targets: 1, damage: 0}
   - id: 25
     name: "Fire Ball"
     spell_points_per_level: 2
     gems: 2
     schools: ["sorcerer", "druid"]
+    attack: {kind: 2, targets: 1, per_level: [3, 7]}
   - id: 26
     name: "First Aid"
     spell_points: 1
@@ -144,16 +156,19 @@ spells:
     spell_points: 2
     gems: 0
     schools: ["cleric", "druid"]
+    attack: {kind: 0, targets: 0, damage: 6}
   - id: 28
     name: "Frost Bite"
     spell_points: 7
     gems: 0
     schools: ["cleric", "druid"]
+    attack: {kind: 4, targets: 0, damage: 35}
   - id: 29
     name: "Golem Stopper"
     spell_points: 20
     gems: 10
     schools: ["sorcerer"]
+    attack: {kind: 14, targets: 0, damage: 0}
   - id: 30
     name: "Heroism"
     spell_points_per_level: 2
@@ -169,11 +184,13 @@ spells:
     spell_points: 100
     gems: 20
     schools: ["cleric"]
+    attack: {kind: 9, targets: 1, damage: 0}
   - id: 33
     name: "Hypnotize"
     spell_points: 15
     gems: 4
     schools: ["cleric"]
+    attack: {kind: 15, targets: 1, damage: 0}
   - id: 34
     name: "Identify Monster"
     spell_points: 5
@@ -184,21 +201,25 @@ spells:
     spell_points: 100
     gems: 20
     schools: ["sorcerer"]
+    attack: {kind: 6, targets: 0, damage: 1000}
   - id: 36
     name: "Incinerate"
     spell_points: 35
     gems: 10
     schools: ["sorcerer"]
+    attack: {kind: 2, targets: 0, damage: 250}
   - id: 37
     name: "Inferno"
     spell_points: 75
     gems: 10
     schools: ["sorcerer"]
+    attack: {kind: 2, targets: 1, damage: 250}
   - id: 38
     name: "Insect Spray"
     spell_points: 5
     gems: 1
     schools: ["sorcerer", "druid"]
+    attack: {kind: 16, targets: 1, damage: 0}
   - id: 39
     name: "Item to Gold"
     spell_points: 20
@@ -224,6 +245,7 @@ spells:
     spell_points_per_level: 2
     gems: 2
     schools: ["sorcerer", "druid"]
+    attack: {kind: 3, targets: 1, per_level: [4, 6]}
   - id: 44
     name: "Lloyd's Beacon"
     spell_points: 6
@@ -234,21 +256,25 @@ spells:
     spell_points: 2
     gems: 0
     schools: ["sorcerer", "druid"]
+    attack: {kind: 18, targets: 0, damage: 0}
   - id: 46
     name: "Mass Distortion"
     spell_points: 75
     gems: 10
     schools: ["cleric"]
+    attack: {kind: 10, targets: 1, damage: 0}
   - id: 47
     name: "Mega Volts"
     spell_points: 40
     gems: 10
     schools: ["sorcerer"]
+    attack: {kind: 3, targets: 1, damage: 150}
   - id: 48
     name: "Moon Ray"
     spell_points: 60
     gems: 10
     schools: ["cleric"]
+    attack: {kind: 6, targets: 2, damage: 30}
   - id: 49
     name: "Nature's Cure"
     spell_points: 6
@@ -259,11 +285,13 @@ spells:
     spell_points: 4
     gems: 0
     schools: ["cleric", "druid"]
+    attack: {kind: 0, targets: 1, damage: 8}
   - id: 51
     name: "Poison Volley"
     spell_points: 25
     gems: 10
     schools: ["sorcerer"]
+    attack: {kind: 17, targets: 2, damage: 10}
   - id: 52
     name: "Power Cure"
     spell_points_per_level: 2
@@ -279,6 +307,7 @@ spells:
     spell_points: 60
     gems: 10
     schools: ["sorcerer"]
+    attack: {kind: -1, targets: 2, damage: 80}
   - id: 55
     name: "Prot. from Elements"
     spell_points_per_level: 1
@@ -309,21 +338,25 @@ spells:
     spell_points_per_level: 1
     gems: 0
     schools: ["sorcerer", "druid"]
+    attack: {kind: 0, targets: 1, per_level: [1, 1]}
   - id: 61
     name: "Sleep"
     spell_points: 3
     gems: 1
     schools: ["sorcerer", "druid"]
+    attack: {kind: 7, targets: 1, damage: 0}
   - id: 62
     name: "Sparks"
     spell_points_per_level: 1
     gems: 1
     schools: ["cleric", "druid"]
+    attack: {kind: 3, targets: 1, per_level: [1, 1]}
   - id: 63
     name: "Star Burst"
     spell_points: 200
     gems: 20
     schools: ["sorcerer"]
+    attack: {kind: 2, targets: 2, damage: 500}
   - id: 64
     name: "Stone to Flesh"
     spell_points: 35
@@ -334,6 +367,7 @@ spells:
     spell_points: 150
     gems: 20
     schools: ["cleric"]
+    attack: {kind: 6, targets: 2, damage: 200}
   - id: 66
     name: "Super Shelter"
     spell_points: 15
@@ -369,11 +403,13 @@ spells:
     spell_points: 4
     gems: 1
     schools: ["sorcerer", "druid"]
+    attack: {kind: 5, targets: 1, damage: 10}
   - id: 73
     name: "Turn Undead"
     spell_points: 5
     gems: 2
     schools: ["cleric", "druid"]
+    attack: {kind: 11, targets: 1, damage: 0}
   - id: 74
     name: "Walk on Water"
     spell_points: 7
@@ -384,6 +420,21 @@ spells:
     spell_points: 5
     gems: 2
     schools: ["sorcerer", "druid"]
+# attack: kind 0 physical, 2 fire, 3 electricity, 4 cold, 5 poison, 6 energy (7 and up: special effects such as sleep,
+# death, undead, distortion); targets 0 one monster, 1 a group, 2 all in sight; damage fixed, or per_level = a..b x caster level.
+# Guild price (the game's rule): spell points x 100, or 500 per point for spells that cost per level; Paladins, Archers and Rangers pay double.
+guild_price: {per_point: 100, per_level_point: 500, hybrid_factor: 2}
+guilds:
+  clouds:   # Clouds of Xeen: maps 28-32 each sell their own list (spell ids)
+    map_28: [1, 10, 20, 26, 27, 38, 40, 42, 45, 50, 55, 59, 60, 61, 62, 68, 72, 75]
+    map_29: [3, 4, 5, 14, 15, 25, 30, 31, 34, 41, 49, 51, 53, 67, 73, 75]
+    map_30: [4, 8, 9, 12, 13, 22, 23, 24, 28, 34, 41, 44, 52, 70, 73, 74]
+    map_31: [6, 7, 9, 11, 12, 13, 17, 21, 22, 24, 29, 36, 56, 58, 64, 71]
+    map_32: [6, 7, 9, 11, 12, 13, 18, 21, 29, 32, 36, 37, 46, 51, 56, 58, 69]
+  dark:     # Darkside of Xeen: the guilds at maps 29, 31, 33, 35 teach a stretch [from, to) of each school's learning order
+    cleric: {order: [42, 1, 26, 59, 27, 10, 50, 68, 55, 62, 67, 73, 2, 5, 3, 31, 30, 52, 49, 28, 74, 0, 9, 7, 14, 8, 33, 6, 23, 71, 64, 56, 48, 46, 12, 32, 58, 65, 16], stretches: [[0, 20], [16, 35], [27, 37], [29, 39]]}
+    sorcerer: {order: [42, 1, 45, 61, 72, 40, 20, 60, 38, 41, 75, 34, 4, 43, 25, 53, 44, 15, 70, 17, 24, 69, 22, 66, 57, 11, 29, 39, 51, 21, 19, 36, 47, 13, 54, 37, 18, 35, 63], stretches: [[0, 17], [14, 34], [26, 37], [29, 39]]}
+    druid: {order: [0, 1, 2, 3, 4, 5, 7, 9, 10, 20, 25, 26, 27, 28, 30, 31, 34, 38, 40, 41, 42, 43, 44, 45, 49, 50, 52, 53, 55, 59, 60, 61, 62, 67, 68, 72, 73, 74, 75], stretches: [[0, 20], [16, 35], [27, 37], [29, 39]]}
 # Each school's spells in the order its guilds teach them (by id).
 schools:
   cleric: [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14, 16, 23, 26, 27, 28, 30, 31, 32, 33, 42, 46, 48, 49, 50, 52, 55, 56, 58, 59, 62, 64, 65, 67, 68, 71, 73, 74]
