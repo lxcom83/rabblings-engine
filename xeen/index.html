@@ -141,7 +141,7 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
  <div class="howplay" id="howplay"></div>
  <button id="enter" disabled>Enter</button>
  <p class="st">Your files stay on this device. They are read in this page only and never uploaded or saved. Your progress is saved in this browser on this device.<br>
- Move with WASD or the arrow keys, click the view to look with the mouse, F to fly, M for a big map, O for how it plays (Classic to full Rabblings Engine, also under Settings). Stage 2 has begun: signs, people and doorways work, and you start with the game's own party (P or the Party button). On phones use the on-screen buttons. Shops, items and fights come later.</p>
+ Move with the arrow keys (or WASD, under Settings), click the view to look with the mouse, M for a big map, O for how it plays (the game as it was, up to the full Rabblings Engine, also under Settings). You start with the game's own party (P or the Party button): quests, shops, spells, items, fights and music all work. On phones use the on-screen buttons.</p>
 </div></div>
 <canvas id="mini" width="220" height="220"></canvas>
 <div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><div id="setopts"></div><h4>Controller and keys</h4><div class="why">Bluetooth or USB game controllers work: pair yours, then press any button. Change any button or key to suit you.</div><div class="opt"><button id="padbtn">Controller and keys</button></div></div></div>
@@ -149,18 +149,22 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 <div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div><div id="hit"></div><div id="cbt"></div>
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>
 <div id="touch"><button data-k="tl" title="Turn left" data-icon="touch/turn-left">⟲</button><button data-k="fwd" title="Forward" data-icon="touch/forward">▲</button><button data-k="tr" title="Turn right" data-icon="touch/turn-right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left" data-icon="touch/left">◀</button><button data-k="back" title="Back" data-icon="touch/back">▼</button><button data-k="right" title="Step right" data-icon="touch/right">▶</button><button id="tatk" title="Attack (or act, turn by turn)" data-icon="touch/attack">⚔</button><button id="tface" title="Face the attacker" data-icon="touch/face">◎</button></div>
+<script>/* if anything fails while the page starts or runs, say so on the start screen instead of doing nothing */
+(function(){function show(m){var s=document.getElementById('status');if(s){s.textContent='Something went wrong: '+m+'. Try reloading with Ctrl+Shift+R (on a phone: close the tab and open it again). If it keeps happening, tell us this message.';s.style.color='#ff9a9a';}}
+addEventListener('error',function(e){show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
+addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason.message||e.reason));});})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="xeen.js"></script>
-<script src="combat.js"></script>
-<script src="sound.js"></script>
-<script src="../mod/yaml.js"></script>
-<script src="rules.js"></script>
-<script src="script-data.js"></script>
-<script src="music.js"></script>
-<script src="layout.js"></script>
-<script src="../fx/fx.js"></script>
-<script src="../ui/skin.js"></script>
-<script src="../input/pad.js"></script>
+<script src="xeen.js?v=20261212c"></script>
+<script src="combat.js?v=20261212c"></script>
+<script src="sound.js?v=20261212c"></script>
+<script src="../mod/yaml.js?v=20261212c"></script>
+<script src="rules.js?v=20261212c"></script>
+<script src="script-data.js?v=20261212c"></script>
+<script src="music.js?v=20261212c"></script>
+<script src="layout.js?v=20261212c"></script>
+<script src="../fx/fx.js?v=20261212c"></script>
+<script src="../ui/skin.js?v=20261212c"></script>
+<script src="../input/pad.js?v=20261212c"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
