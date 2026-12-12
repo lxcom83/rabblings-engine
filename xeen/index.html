@@ -150,8 +150,9 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>
 <div id="touch"><button data-k="tl" title="Turn left" data-icon="touch/turn-left">⟲</button><button data-k="fwd" title="Forward" data-icon="touch/forward">▲</button><button data-k="tr" title="Turn right" data-icon="touch/turn-right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left" data-icon="touch/left">◀</button><button data-k="back" title="Back" data-icon="touch/back">▼</button><button data-k="right" title="Step right" data-icon="touch/right">▶</button><button id="tatk" title="Attack (or act, turn by turn)" data-icon="touch/attack">⚔</button><button id="tface" title="Face the attacker" data-icon="touch/face">◎</button></div>
 <script>/* if anything fails while the page starts or runs, say so on the start screen instead of doing nothing */
-(function(){function show(m){var s=document.getElementById('status');if(s){s.textContent='Something went wrong: '+m+'. Try reloading with Ctrl+Shift+R (on a phone: close the tab and open it again). If it keeps happening, tell us this message.';s.style.color='#ff9a9a';}}
-addEventListener('error',function(e){show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
+(function(){function show(m){var t='Something went wrong: '+m+'. Try reloading with Ctrl+Shift+R (on a phone: close the tab and open it again). If it keeps happening, tell us this message.';window.__startErr=t;
+ var L=document.getElementById('load'),s=document.getElementById(L&&L.style.display!=='none'?'loadmsg':'status');if(s){s.textContent=t;s.style.color='#ff9a9a';}}   /* on the start card while it shows, else in the bar */
+addEventListener('error',function(e){if(e.message==='Script error.'&&!e.filename)return;show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
 addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason.message||e.reason));});})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="xeen.js?v=20261212c"></script>
@@ -227,6 +228,7 @@ function showChecklist(notes){
   return `<tr><td>${label}</td><td><span class="f ${files[cc]?'ok':''}">${cc}</span><span class="f ${files[cur]?'ok':''}">${cur}</span></td>
    <td class="st ${ok?'ok':''}">${ok?'Ready: '+sides[k].mazes.size+' maps':miss.length===2?'Not loaded':'Needs '+miss.join(', ')}</td></tr>`;}).join('');
  const n=Object.keys(sides).length;
+ if(window.__startErr){$('loadmsg').textContent=window.__startErr;return;}   /* an error at start-up stays in view */
  $('loadmsg').textContent=(notes||[]).join(' ')||(n?(sides.clouds&&sides.dark?'World of Xeen: both sides loaded. ':'')+'Press Enter to start.':'Add your game files to begin.')+(Object.keys(itemNames).length?' Item names found.':'');}
 function enter(){const keys=Object.keys(sides);if(!keys.length)return;$('load').style.display='none';buildMenu();
  const found=keys.map(k=>sides[k].label+': '+sides[k].mazes.size+' maps').join(', ');loaded='Loaded '+found+'.';
@@ -1344,7 +1346,7 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.rabpad)return;const c=SET.k
    ready hero's Quick Spell at it; click anywhere else to look around with the mouse, where clicks attack what's under the crosshair */
 const cvs=renderer.domElement,looking=()=>document.pointerLockElement===cvs;
 cvs.addEventListener('click',e=>{if(combat.style()==='mm6'){if(looking()){combat.attack(null,true);return;}const sp=combat.pickAt(e.clientX,e.clientY);if(sp){combat.attack(sp);return;}}
- if(cvs.requestPointerLock)cvs.requestPointerLock();});
+ if(cvs.requestPointerLock){const pl=cvs.requestPointerLock();if(pl&&pl.catch)pl.catch(()=>{});}});   /* a refused pointer lock (clicked too soon after Esc) is no error */
 cvs.addEventListener('contextmenu',e=>{if(combat.style()!=='mm6')return;e.preventDefault();combat.quick(looking()?null:combat.pickAt(e.clientX,e.clientY));});
 let hoverAt=0;cvs.addEventListener('mousemove',e=>{if(combat.style()!=='mm6'||looking()){combat.hover(null);return;}const t=performance.now();if(t-hoverAt<60)return;hoverAt=t;
  const sp=combat.pickAt(e.clientX,e.clientY);combat.hover(sp);cvs.style.cursor=sp?'crosshair':'';});
@@ -1562,9 +1564,9 @@ requestAnimationFrame(frame);
 $('files').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};
 $('area').onchange=e=>{const [k,i]=e.target.value.split(':');const from=side&&advOf(side.key);if(from&&from!==advOf(k))saveGame();stopEvents();if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);
  if(from&&from!==advOf(k)){startParty();if(!offered.has(advOf(k)))offerContinue();}};
-xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');
-drawSetUI();artMode=SET.art==='c'?'orig':(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2');$('art').value=artMode;
-$('enter').onclick=enter;$('openload').onclick=()=>{showChecklist();$('load').style.display='flex';$('enter').textContent='Back to the world';};
+$('enter').onclick=enter;   /* first, so nothing below can leave the Enter button dead */
+try{xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');drawSetUI();}catch(e){console.error(e);}   /* odd saved settings must not stop the game starting */
+artMode=SET.art==='c'?'orig':(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2');$('art').value=artMode;$('openload').onclick=()=>{showChecklist();$('load').style.display='flex';$('enter').textContent='Back to the world';};
 {const d=$('drop');d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
  d.addEventListener('drop',async e=>{e.preventDefault();d.classList.remove('over');const out=[];
   const items=[...(e.dataTransfer.items||[])].map(it=>it.webkitGetAsEntry&&it.webkitGetAsEntry()).filter(Boolean);
