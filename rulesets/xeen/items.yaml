@@ -262,6 +262,228 @@ other:
   - id: 12
     name: "bogus"
     price: 1
+# The powers other items carry ("wand of fireballs"): an other item's material is its kind (the list above), its item number
+# the power, its bonus the charges left. Using one casts the spell free, at the holder's level, and takes a charge.
+item_powers:
+  - id: 1
+    name: "light"
+    spell: 42
+  - id: 2
+    name: "awakening"
+    spell: 1
+  - id: 3
+    name: "magic arrows"
+    spell: 45
+  - id: 4
+    name: "first aid"
+    spell: 26
+  - id: 5
+    name: "fists"
+    spell: 27
+  - id: 6
+    name: "energy blasts"
+    spell: 20
+  - id: 7
+    name: "sleeping"
+    spell: 61
+  - id: 8
+    name: "revitalization"
+    spell: 59
+  - id: 9
+    name: "curing"
+    spell: 10
+  - id: 10
+    name: "sparking"
+    spell: 62
+  - id: 11
+    name: "shrapmetal"
+    spell: 60
+  - id: 12
+    name: "insect repellent"
+    spell: 38
+  - id: 13
+    name: "toxic clouds"
+    spell: 72
+  - id: 14
+    name: "elemental protection"
+    spell: 55
+  - id: 15
+    name: "pain"
+    spell: 50
+  - id: 16
+    name: "jumping"
+    spell: 40
+  - id: 17
+    name: "beast control"
+    spell: 2
+  - id: 18
+    name: "clairvoyance"
+    spell: 4
+  - id: 19
+    name: "undead turning"
+    spell: 73
+  - id: 20
+    name: "levitation"
+    spell: 41
+  - id: 21
+    name: "wizard eyes"
+    spell: 75
+  - id: 22
+    name: "blessing"
+    spell: 3
+  - id: 23
+    name: "monster identification"
+    spell: 34
+  - id: 24
+    name: "lightning"
+    spell: 43
+  - id: 25
+    name: "holy bonuses"
+    spell: 31
+  - id: 26
+    name: "power curing"
+    spell: 52
+  - id: 27
+    name: "nature's cures"
+    spell: 49
+  - id: 28
+    name: "beacons"
+    spell: 44
+  - id: 29
+    name: "shielding"
+    spell: 53
+  - id: 30
+    name: "heroism"
+    spell: 30
+  - id: 31
+    name: "hypnotism"
+    spell: 33
+  - id: 32
+    name: "water walking"
+    spell: 74
+  - id: 33
+    name: "frost biting"
+    spell: 28
+  - id: 34
+    name: "monster finding"
+    spell: 15
+  - id: 35
+    name: "fireballs"
+    spell: 25
+  - id: 36
+    name: "cold rays"
+    spell: 5
+  - id: 37
+    name: "antidotes"
+    spell: 9
+  - id: 38
+    name: "acid spraying"
+    spell: 0
+  - id: 39
+    name: "time distortion"
+    spell: 70
+  - id: 40
+    name: "dragon sleep"
+    spell: 17
+  - id: 41
+    name: "vaccination"
+    spell: 7
+  - id: 42
+    name: "teleportation"
+    spell: 69
+  - id: 43
+    name: "death"
+    spell: 24
+  - id: 44
+    name: "free movement"
+    spell: 8
+  - id: 45
+    name: "golem stopping"
+    spell: 29
+  - id: 46
+    name: "poison volleys"
+    spell: 51
+  - id: 47
+    name: "deadly swarms"
+    spell: 14
+  - id: 48
+    name: "shelter"
+    spell: 66
+  - id: 49
+    name: "daily protection"
+    spell: 12
+  - id: 50
+    name: "daily sorcerery"
+    spell: 13
+  - id: 51
+    name: "feasting"
+    spell: 6
+  - id: 52
+    name: "fiery flails"
+    spell: 23
+  - id: 53
+    name: "recharging"
+    spell: 57
+  - id: 54
+    name: "freezing"
+    spell: 22
+  - id: 55
+    name: "town portals"
+    spell: 71
+  - id: 56
+    name: "stone to flesh"
+    spell: 64
+  - id: 57
+    name: "raising the dead"
+    spell: 56
+  - id: 58
+    name: "etherealization"
+    spell: 21
+  - id: 59
+    name: "dancing swords"
+    spell: 11
+  - id: 60
+    name: "moon rays"
+    spell: 48
+  - id: 61
+    name: "mass distortion"
+    spell: 46
+  - id: 62
+    name: "prismatic light"
+    spell: 54
+  - id: 63
+    name: "enchant item"
+    spell: 19
+  - id: 64
+    name: "incinerating"
+    spell: 36
+  - id: 65
+    name: "holy words"
+    spell: 32
+  - id: 66
+    name: "resurrection"
+    spell: 58
+  - id: 67
+    name: "storms"
+    spell: 18
+  - id: 68
+    name: "megavoltage"
+    spell: 47
+  - id: 69
+    name: "infernos"
+    spell: 37
+  - id: 70
+    name: "sun rays"
+    spell: 65
+  - id: 71
+    name: "implosions"
+    spell: 35
+  - id: 72
+    name: "star bursts"
+    spell: 63
+  - id: 73
+    name: "the GODS!"
+    spell: 16
 # Materials: the first word of an item's name. Elemental ones add damage of their element; metals change hitting,
 # damage, armour and price; the rest add to an attribute. Price: base x (element price x 100 added, or metal factor).
 materials:

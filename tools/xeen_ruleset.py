@@ -70,6 +70,16 @@ def build(folder):
     for i,n in enumerate(acc,1):w('  - id: %d\n    name: "%s"\n    price: %d'%(i,n,xcost[i]))
     w('other:')
     for i,n in enumerate(misc,1):w('  - id: %d\n    name: "%s"\n    price: %d'%(i,n,mcost[i] if i<len(mcost) else 0))
+    # the powers of other items ("wand of fireballs"): names straight after "Beast Bopper", and the spell each casts (0x28c8, one byte each, 76 = none).
+    # an other item's material byte is its kind (rod, wand, potion ...), its item byte the power, its bonus byte the charges (low 6 bits)
+    j=mem.index(b'Beast Bopper\0',DS)+13;powers=['']
+    while len(powers)<74:
+        k=mem.index(b'\0',j);powers.append(mem[j:k].decode('latin1'));j=k+1
+    pspell=u8(0x28c8,74)
+    w('# The powers other items carry ("wand of fireballs"): an other item\'s material is its kind (the list above), its item number')
+    w('# the power, its bonus the charges left. Using one casts the spell free, at the holder\'s level, and takes a charge.')
+    w('item_powers:')
+    for i in range(1,74):w('  - id: %d\n    name: "%s"\n    spell: %d'%(i,powers[i].replace('"',"'"),pspell[i]))
     w('# Materials: the first word of an item\'s name. Elemental ones add damage of their element; metals change hitting,')
     w('# damage, armour and price; the rest add to an attribute. Price: base x (element price x 100 added, or metal factor).')
     w('materials:')

@@ -199,12 +199,13 @@ function create(ctx){
   try{r=await ctx.choose(m.name+': cast which spell?','It becomes '+m.name+'\'s Quick Spell (right-click). SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+(ctx.spCost?ctx.spCost(n,m):SP[n].sp)+' SP)'),'Back']);}finally{game.busy=false;}
   if(r>=ks.length)return;m.quick=ks[r];M.pick=m;quick();}
  /* right-click: the ready hero casts their Quick Spell at the monster clicked (or under the crosshair). Spells always hit. */
- function quick(at){if(style()!=='mm6'||game.busy)return;const m=who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
-  const SP=ctx.spells(),n=m.quick||null;
+ /* spell and hero: an item's power, used by the hero who is up */
+ function quick(at,spell,hero){if(style()!=='mm6'||game.busy)return;const m=hero&&hero===who()?hero:who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
+  const SP=ctx.spells(),n=spell||m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
   if(sp.cure){const w=party().find(x=>x.cond&&x.cond[sp.cure]);if(!w){ctx.toast('No one needs '+n+'.');return;}if(ctx.payFor(m,n)){delete w.cond[sp.cure];used(m);ctx.toast(w.name+' is cured.');if(window.xeenLayout)xeenLayout.draw(true);}return;}
-  if(sp.do||sp.buff){if(game.busy)return;game.busy=true;Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});return;}
+  if(sp.do||sp.buff){if(game.busy)return;game.busy=true;return Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});}
   if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
   if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
    if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;if(sp.revive){w.hp=sp.full?w.maxHp:Math.max(1,Math.floor(w.maxHp/4));ctx.toast(w.name+' is back on their feet!');}else{const h=ctx.dice(sp.heal);w.hp=Math.min(w.maxHp,w.hp+h);ctx.toast(m.name+'\'s '+n+' heals '+w.name+' for '+h+'.');}
@@ -310,6 +311,6 @@ function create(ctx){
  function pick(m){if(m&&m.hp>0){M.pick=m;hud();}}
  /* Tab in Day of the Destroyer keys: the next ready hero (portraits show who) */
  function nextHero(){const r=up().filter(isReady);if(!r.length){ctx.toast('No one is ready yet.');return;}const i=r.indexOf(M.pick);M.pick=r[(i+1)%r.length];ctx.toast(M.pick.name+' is up.');hud();}
- return {DIFF,threat,nextHero,target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
+ return {DIFF,threat,nextHero,who,inFight:()=>style()==='mm6'&&(M.turns||threat()),target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
 window.XeenCombat={create,DIFF};
 })();

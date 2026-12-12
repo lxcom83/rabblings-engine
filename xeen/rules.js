@@ -27,11 +27,17 @@ function weaponDamage(g){const w=item('weapons',g.id);if(!w)return null;const m=
 function armourValue(g){const a=item('armour',g.id);if(!a)return null;const m=material(g.mat);return a.armour_class+(m&&m.metal?m.armour_class:0)+(g.bonus||0);}
 /* a price as the game works it out: the base price changed by a metal (wooden a tenth ... gold and up many times), with
    elemental and attribute materials adding their worth. Selling fetches half. */
-function price(g){if(!g)return 0;const it=item(g.cat,g.id);if(!it)return 0;let p=it.price||0;const m=material(g.mat);
+/* other items carry a power: their material is the kind (rod, wand, potion ...), their item number the power, their bonus the charges */
+function power(g){if(!g||g.cat!=='other'||!(g.mat>=1)||!R.items||!R.items.item_powers)return null;const p=find(R.items.item_powers,g.id);if(!p)return null;
+ const s=p.spell<76?spell(p.spell):null;return {name:p.name,spell:s?s.name:null,charges:(g.bonus||0)&63};}
+function price(g){if(!g)return 0;
+ /* the kind's price (the game's) and, our own until the game's table is found, 100 a spell point of its power */
+ if(power(g)){const k=item('other',g.mat),s=spell(power(g).spell);return Math.max(1,(k?k.price:0)+(s?Math.max(1,spellCost(s,5))*100:0));}
+ const it=item(g.cat,g.id);if(!it)return 0;let p=it.price||0;const m=material(g.mat);
  if(m){if(m.metal){const k=[0.1,0.25,0.5,0.75][m.id-37];p=k!==undefined?Math.floor(p*k):p*m.price_factor;}
   else if(m.element)p+=m.price_add||0;else if(m.attribute)p+=(m.bonus||0)*100;}
  return Math.max(1,p);}
 function spell(idOrName){if(!R.spells)return null;return typeof idOrName==='number'?find(R.spells.spells,idOrName):R.spells.spells.find(s=>s.name===idOrName)||null;}
 function spellCost(s,level){if(!s)return 0;return s.spell_points!=null?s.spell_points:(s.spell_points_per_level||0)*Math.max(1,level||1);}
-root.XeenRules={load,overlay,item,material,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
+root.XeenRules={load,overlay,item,material,power,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
 })(typeof self!=='undefined'?self:this);
