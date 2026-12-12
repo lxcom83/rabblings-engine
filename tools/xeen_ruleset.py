@@ -204,8 +204,24 @@ def build_monsters(folder):
               ', '.join(str(x) for x in r[34:41]),u16(42),r[44],r[45],'true' if r[46] else 'false',r[47],voc))
     return '\n'.join(Y)+'\n'
 
+def build_characters(folder):
+    """characters: the stat bonus table (0x2de2: 24 thresholds, words; 0x2e12: the 24 bonuses, signed bytes) and the combat rules that use it"""
+    mem=unpack(os.path.join(folder,'XEEN.DAT'));DS=0x47260
+    if mem[DS+0x3295:DS+0x32a0]!=b'long sword ':raise SystemExit('This XEEN.DAT is not the version these tables were found in (GOG). Nothing written.')
+    vals=list(struct.unpack('<24H',mem[DS+0x2de2:DS+0x2de2+48]));bon=[signed(x) for x in mem[DS+0x2e12:DS+0x2e12+24]]
+    if vals[:3]!=[3,5,7]:raise SystemExit('The stat bonus table is not where it was found. Nothing written.')
+    return '\n'.join(['# World of Xeen, vanilla ruleset: characters. Read from the player\'s own game by tools/xeen_ruleset.py. Mods override any entry.',
+      'format: "rabblings-ruleset"','version: 1','game: "xeen"','',
+      '# a stat\'s bonus: the bonus beside the first threshold above the stat (a stat under 3 gives the first bonus)',
+      'stat_bonus:','  thresholds: [%s]'%', '.join(map(str,vals)),'  bonuses: [%s]'%', '.join(map(str,bon)),'',
+      '# how monsters hit heroes (the game\'s rule): a physical blow rolls 1-20, plus to_hit / 4, plus 1 to to_hit; it lands at or over the',
+      '# hero\'s armour class + 10 (blocking: + level / 2 + 15). A 1 always misses, a 20 always lands. Other kinds of attack always land.',
+      '# Damage: one roll of 1 to damage for each strike, less Power Shield. A hero shakes off a monster\'s special attack (poison, curse ...)',
+      '# with a saving throw: a roll of 1 to (luck bonus + level + 20) at or under luck bonus + level.',
+      'monster_attacks:','  roll: 20','  armour_base: 10','  block_base: 15',''])
+
 if __name__=='__main__':
     if len(sys.argv)!=2:raise SystemExit(__doc__)
     out=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'rulesets','xeen');os.makedirs(out,exist_ok=True)
-    for name,fn in (('items.yaml',build),('spells.yaml',build_spells),('monsters.yaml',build_monsters)):
+    for name,fn in (('items.yaml',build),('spells.yaml',build_spells),('monsters.yaml',build_monsters),('characters.yaml',build_characters)):
         text=fn(sys.argv[1]);open(os.path.join(out,name),'w').write(text);print('Wrote',os.path.join(out,name),len(text),'bytes')

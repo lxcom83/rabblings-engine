@@ -40,6 +40,12 @@ function create(ctx){
   if(Math.random()*100>=Math.max(10,65+(acc-10)*2+B('bless')*5-(C.cursed?10:0)+(f.sp&&f.sp.userData.held>0?20:0)-f.st.ac))return 0;   /* a held monster is easier to hit */
   return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+B('hero')+B('holy')+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
  function foeHit(f,m,blocking){
+  if(ctx.gameRules&&ctx.gameRules()&&f.st.hitChance!=null){   /* the game's own rule (rulesets/xeen/characters.yaml) */
+   const R=ctx.rand,hc=f.st.hitChance|0,sh=ctx.buff?ctx.buff('shield'):0;
+   if(!(f.st.dmgType|0)){const v=R(1,20);if(v===1)return 0;
+    if(v!==20&&v+Math.floor(hc/4)+R(1,Math.max(1,hc))<ctx.armourClass(m)+(blocking?Math.floor((m.level||1)/2)+15:10))return 0;}
+   let d=0;for(let s=0;s<Math.max(1,Math.min(30,f.st.strikes|0));s++)d+=R(1,Math.max(1,f.st.damage|0));
+   return Math.max(0,Math.round(d*D().dmg)-sh);}
   if(Math.random()*100>Math.min(90,Math.max(10,(blocking?30:55)+Math.min(20,f.st.ac/4)-ctx.armourClass(m)*2)))return 0;
   let d=0;for(let s=0;s<Math.max(1,Math.min(10,f.st.strikes));s++)d+=ctx.roll(f.st.damage||2);d=Math.max(1,Math.round(d*D().dmg));const sh=ctx.buff?ctx.buff('shield'):0;if(sh)d=Math.max(1,Math.round(d*Math.max(.4,1-sh*.08)));return blocking?Math.ceil(d/2):d;}   /* shields soften every blow */
  /* a monster in a fight; its wounds stay on it, so one you ran from is still hurt when you come back */

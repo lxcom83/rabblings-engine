@@ -3,8 +3,8 @@
 // Mods override entries by id (later mods win) or add new ones. Our own code.
 (function(root){
 'use strict';
-const FILES=['items','spells','monsters'];
-const R={items:null,spells:null,monsters:null,loaded:false};
+const FILES=['items','spells','monsters','characters'];
+const R={items:null,spells:null,monsters:null,characters:null,loaded:false};
 /* lay a mod's lists over the base, entry by entry, matched by id */
 function overlay(base,mod){if(!mod)return base;if(!base)return mod;const out=Object.assign({},base);
  for(const k of Object.keys(mod)){const a=base[k],b=mod[k];
@@ -37,7 +37,9 @@ function price(g){if(!g)return 0;
  if(m){if(m.metal){const k=[0.1,0.25,0.5,0.75][m.id-37];p=k!==undefined?Math.floor(p*k):p*m.price_factor;}
   else if(m.element)p+=m.price_add||0;else if(m.attribute)p+=(m.bonus||0)*100;}
  return Math.max(1,p);}
+/* a stat's bonus (the game's table): -5 for a stat under 3 ... +20 at 250 and over */
+function statBonus(v){const T=R.characters&&R.characters.stat_bonus;if(!T)return Math.floor(((v|0)-10)/2);let i=0;while(i<23&&T.thresholds[i]<=v)i++;return T.bonuses[i]|0;}
 function spell(idOrName){if(!R.spells)return null;return typeof idOrName==='number'?find(R.spells.spells,idOrName):R.spells.spells.find(s=>s.name===idOrName)||null;}
 function spellCost(s,level){if(!s)return 0;return s.spell_points!=null?s.spell_points:(s.spell_points_per_level||0)*Math.max(1,level||1);}
-root.XeenRules={load,overlay,item,material,power,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
+root.XeenRules={load,overlay,item,material,power,statBonus,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
 })(typeof self!=='undefined'?self:this);
