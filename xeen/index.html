@@ -566,7 +566,7 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=re
  game.altCache=null;
  {const mine=advSides(a);game.done=new Set([...game.done].filter(x=>!mine.includes(x.split(':')[0])).concat((d.done||[]).filter(x=>mine.includes(x.split(':')[0]))));}
  {const seen=new Set();for(const k of Object.keys(sides)){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}
- if(!d.doneV)for(const k of [...game.done])if(!k.includes('#')&&!k.endsWith('~old')){game.done.delete(k);game.done.add(k+'~old');}   /* older saves quietened a whole square where the game changed one line: put right as each square comes up */
+ if(!d.doneV){const mine=advSides(a);for(const k of [...game.done])if(mine.includes(k.split(':')[0])&&!k.includes('#')&&!k.endsWith('~old')){game.done.delete(k);game.done.add(k+'~old');}}   /* older saves quietened a whole square where the game changed one line: put right as each square comes up */
  if(!sides[d.side]||advOf(d.side)!==a){startParty();toast('Welcome back.');return;}   /* an old save that ended in the other adventure: keep the progress, start at the party's spot */
  stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
@@ -583,16 +583,16 @@ function sideFlag(k,v){return k===0x14&&side&&side.key==='dark'?v+256:k===0x68&&
 function flagsMigrated(P){if(P.flagSides)return;P.flagSides=1;for(const k of [0x14,0x68]){const m=P.marks.get(k);if(m)for(const v of [...m])if(v<(k===0x14?256:30))m.add(v+(k===0x14?256:30));}}   /* older saves: their flags count on both sides */
 function has(k,v){const P=play();flagsMigrated(P);const m=P.marks.get(k);return !!(m&&m.has(sideFlag(k,v)));}
 /* can this be taken? (gold, gems and the game's things must be there; the game ends the script when they are not) */
-function canTake(k,v){const P=play();if(!k)return true;if(k===0x22)return (P.gold|0)>=v;if(k===0x23)return (P.gems|0)>=v;if(k===0x15)return carriesAny(v);return true;}
+function canTake(k,v){const P=play();if(!k)return true;if(k===0x22)return (P.gold|0)>=v;if(k===0x23)return (P.gems|0)>=v;if(k===0x15)return v>=82+itemOff()||carriesAny(v);return true;}   /* the game never refuses a quest item */
 function itemOff(){return side&&side.key==='swords'?6:0;}   /* Swords of Xeen numbers its items 6 further on */
 /* an item number as a real item: weapons, armour and accessories (the game's other things and quest items stay marks) */
 function itemFromNo(n){const o=itemOff();if(n<35+o)return {cat:'weapons',id:n,mat:0,bonus:0,worn:0,v:2};if(n<49+o)return {cat:'armour',id:n-35-o,mat:0,bonus:0,worn:0,v:2};if(n<60+o)return {cat:'jewellery',id:n-49-o,mat:0,bonus:0,worn:0,v:2};return null;}
 function carriesAny(n){return scriptHeroesAll().some(m=>carries(m,n))||has(0x15,n);}
-function dropItemNo(n){const P=play(),o=itemOff(),is=g=>n<35+o?g.cat==='weapons'&&g.id===n:n<49+o?g.cat==='armour'&&g.id===n-35-o:n<60+o?g.cat==='jewellery'&&g.id===n-49-o:g.cat==='other'&&g.id===n-60-o;
+function dropItemNo(n){const P=play(),o=itemOff(),is=g=>n<35+o?g.cat==='weapons'&&g.id===n:n<49+o?g.cat==='armour'&&g.id===n-35-o:n<60+o?g.cat==='jewellery'&&g.id===n-49-o:g.cat==='other'&&g.mat===n-60-o;
  const i=(P.pack||[]).findIndex(x=>x.g&&is(x.g));if(i>=0){P.pack.splice(i,1);return;}for(const m of scriptHeroesAll()){const j=(m.gear||[]).findIndex(is);if(j>=0){m.gear.splice(j,1);return;}}}
 function take(k,v){if(!k)return;const P=play();flagsMigrated(P);v=sideFlag(k,v);
  if(k===0x15&&v<82+itemOff()&&!has(0x15,v)){dropItemNo(v);return;}
- if(k===0x15&&P.qcount&&P.qcount[v])P.qcount[v]--;if(k===0x12){for(const m of scriptHeroes())if(XeenScript.ENGINE_CONDITION[v]&&m.cond)delete m.cond[XeenScript.ENGINE_CONDITION[v]];return;}if(k===0x22)P.gold=Math.max(0,P.gold-v);else if(k===0x23)P.gems=Math.max(0,P.gems-v);else{const m=P.marks.get(k);if(m)m.delete(v);}}
+ if(k===0x15&&P.qcount&&P.qcount[v]>1){P.qcount[v]--;return;}if(k===0x15&&P.qcount)P.qcount[v]=0;   /* a counted quest item (Megacredits): the mark goes with the last one */if(k===0x12){for(const m of scriptHeroes())if(XeenScript.ENGINE_CONDITION[v]&&m.cond)delete m.cond[XeenScript.ENGINE_CONDITION[v]];return;}if(k===0x22)P.gold=Math.max(0,P.gold-v);else if(k===0x23)P.gems=Math.max(0,P.gems-v);else{const m=P.marks.get(k);if(m)m.delete(v);}}
 function give(k,v){if(!k)return '';const P=play();flagsMigrated(P);v=sideFlag(k,v);
  if(k===0x12){const c=XeenScript.ENGINE_CONDITION[v];for(const m of scriptHeroes()){if(v===16)m.cond={};else if(v>=13&&v<=15)m.hp=0;else if(c&&m.hp>0){m.cond=m.cond||{};m.cond[c]=1;}}return '';}   /* a condition: poison, a curse ... or death */
  if(k===0x13){const sp=XeenRules.spell&&XeenRules.spell(v);if(sp)for(const m of scriptHeroes())if(m.spells)m.spells.add(sp.name);return sp?'A spell is learned: '+sp.name:'';}
@@ -1124,7 +1124,7 @@ async function whoWill(title,text){const ms=scriptHeroesAll();if(ms.length<=1)re
  const r=await choose(title,text,[...ms.map(m=>m.name),'Nobody']);return r<ms.length?r+1:0;}
 /* does a hero carry item number n? (weapons 1-34, armour 35-48, accessories 49-59, other things 60-81 by power; 82 on: quest items) */
 function carries(m,n){const o=itemOff();if(n>=82+o)return has(0x15,n);const P=play(),all=[...(m.gear||[]),...(P.pack||[]).map(i=>i.g).filter(Boolean)];
- return has(0x15,n)||all.some(g=>n<35+o?g.cat==='weapons'&&g.id===n:n<49+o?g.cat==='armour'&&g.id===n-35-o:n<60+o?g.cat==='jewellery'&&g.id===n-49-o:g.cat==='other'&&g.id===n-60-o);}
+ return has(0x15,n)||all.some(g=>n<35+o?g.cat==='weapons'&&g.id===n:n<49+o?g.cat==='armour'&&g.id===n-35-o:n<60+o?g.cat==='jewellery'&&g.id===n-49-o:g.cat==='other'&&g.mat===n-60-o);}
 /* the value a script tests (the game's numbering); null when the engine keeps no such thing */
 function scriptValue(mode,val,m){const P=play(),st=i=>((m.stats[i]||{}).value)|0,NO=4294967295;   /* the game's 'not there': all bits set (0 for skills, awards, spells) */
  switch(mode){
@@ -1191,7 +1191,7 @@ async function runScript(sq,start,depth=0){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
  const T=sq.ev.texts,tx=i=>T[i]||'';if(!depth)game.topSq=sq;const top=depth?game.topSq||sq:sq;const doneKey=side.key+':'+top.maze.id+':'+top.x+','+top.y;   /* a called script changes the party's own square, as the game does */
  let pc=Math.min(...byLine.keys()),steps=0,shownLoot=false;const gen=game.gen;
- if(!depth){game.who=0;game.target=0;game.flip=null;}
+ if(!depth){game.who=0;game.target=0;game.flip=null;game.asked=false;game.lastText='';}
  while(byLine.has(pc)&&steps++<400&&gen===game.gen){const l=byLine.get(pc),p=l.p;let next=pc+1;game.msg=tx(p[0]);
   switch(altOp(sq,l)){
    case 0:case 6:case 13:case 36:case 40:case 47:break;               // nothing; sound effects and face changes the engine skips
@@ -1215,7 +1215,7 @@ async function runScript(sq,start,depth=0){
     const P=play();if(P.party&&!P.party.members.some(m=>m.hp>0)){await partyFalls(gen);return 'moved';}break;}
    case 34:addEdit({side:side.key,maze:sq.maze.id,kind:'wobj',i:p[0],x:p[1]>127?p[1]-256:p[1],y:p[2]>127?p[2]-256:p[2]});break;   // a wall picture moves
    case 35:addEdit({side:side.key,maze:sq.maze.id,kind:'surf',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],val:p[2]});break;   // the ground of a square changes
-   case 42:{const mob=sq.maze.mob,P=play(),alive=i=>{const sp=world&&world.mons&&world.mons.get(sq.maze.id+':'+i);if(sp)return !sp.userData.dead&&sp.visible!==false;   /* a monster that is placed: is it still standing? */
+   case 42:{const mob=sq.maze.maze?sq.maze.maze.mob:sq.maze.mob,P=play(),alive=i=>{const sp=world&&world.mons&&world.mons.get(sq.maze.id+':'+i);if(sp)return !sp.userData.dead&&sp.visible!==false;   /* a monster that is placed: is it still standing? */
      if(P.spawned&&P.spawned.has(side.key+':'+sq.maze.id+':'+i))return !(P.killed&&P.killed.has(side.key+':'+sq.maze.id+':'+i));
      const mm=mob&&mob.monsters[i];return !!mm&&mm.x>=0&&mm.y>=0&&mm.x<32&&mm.y<32&&false;};   /* never placed: nothing to beat */
     const any=p[0]===255?(mob?mob.monsters.some((x,i)=>alive(i)):false):alive(p[0]);if(!any)next=p[1];break;}   // go on only while the monster(s) live
@@ -1225,8 +1225,8 @@ async function runScript(sq,start,depth=0){
     g.worn=0;g.v=2;const it={name:gearName(g),g,level:1};P.pack.push(it);toast('You find: '+it.name);break;}
    case 45:game.itemType=p[0];break;
    case 46:game.done.add(doneKey);return 'exit';                             // nothing more happens here
-   case 14:{const mob=sq.maze.mob;if(mob)mob.objects.forEach((o,i)=>{if(o.x===sq.x&&o.y===sq.y)addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i,x:-128,y:-128});});game.done.add(doneKey);return 'exit';}   // the thing here goes
-   case 51:{const mob=sq.maze.mob,a=mob&&mob.objects[p[0]],b=mob&&mob.objects[p[1]];if(a&&b){const ax=a.x,ay=a.y,bx=b.x,by=b.y;addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x:bx,y:by});addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[1],x:ax,y:ay});}break;}   // two things swap places
+   case 14:{const mob=sq.maze.maze?sq.maze.maze.mob:sq.maze.mob;if(mob)mob.objects.forEach((o,i)=>{if(o.x===sq.x&&o.y===sq.y)addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i,x:-128,y:-128});});game.done.add(doneKey);return 'exit';}   // the thing here goes
+   case 51:{const mob=sq.maze.maze?sq.maze.maze.mob:sq.maze.mob,a=mob&&mob.objects[p[0]],b=mob&&mob.objects[p[1]];if(a&&b){const ax=a.x,ay=a.y,bx=b.x,by=b.y;addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x:bx,y:by});addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[1],x:ax,y:ay});}break;}   // two things swap places
    case 52:{const s8=v=>v>127?v-256:v;if(side.key==='dark'&&has(0x14,118))break;game.busy=true;
     if(!p[0]){const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S)),f=c?XS.fallTarget(side.key,c.maze.id,c.lx,c.ly):null;if(f)await fallTo(f[0],f[1],f[2],p[3]|0,f[3],f[4]);return 'moved';}
     await fallTo(p[0],s8(p[1]),s8(p[2]),p[3]|0,-1,game.flip===1?'dark':game.flip===0?'clouds':null);return 'moved';}   // a fall a script makes
