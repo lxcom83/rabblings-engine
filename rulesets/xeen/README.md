@@ -8,6 +8,7 @@ scripts and story still come from the player's own files. Mods override any entr
 | `items.yaml` | Weapons (damage dice, price), armour (armour class, price), accessories and other items (price), all 130 materials |
 | `spells.yaml` | All 76 spells (spell points, or points per level; gems; which schools) and each school's spell list |
 | `monsters.yaml` | All Clouds and Darkside monsters: hit points, armour, speed, attacks, damage and type, resistances, gold, picture, attack sound |
+| `characters.yaml` | The stat bonus table (what a stat of 13 or 18 is worth) and how monsters hit heroes |
 
 Built by `tools/xeen_ruleset.py` from the GOG release of the game (it checks the version before writing). The tables were found
 by following the game's own code: the item screen, the shop and the casting screen. Not yet used by the player; switching the
