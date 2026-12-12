@@ -155,6 +155,7 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 <script src="sound.js"></script>
 <script src="../mod/yaml.js"></script>
 <script src="rules.js"></script>
+<script src="script-data.js"></script>
 <script src="layout.js"></script>
 <script src="../fx/fx.js"></script>
 <script src="../ui/skin.js"></script>
@@ -558,9 +559,15 @@ function makePlay(sd){const P=XEEN.readParty(sd.cur.get('maze.chr'),sd.cur.get('
 /* World of Xeen is one adventure: with both sides loaded, Clouds and Darkside share one party, purse and pack */
 function play(){if(!side.play){if(sides.clouds&&sides.dark&&(side.key==='clouds'||side.key==='dark')){const c=sides.clouds;if(!c.play)c.play=makePlay(c);sides.dark.play=c.play;}
   else side.play=makePlay(side);}return side.play;}
-function has(k,v){const m=play().marks.get(k);return !!(m&&m.has(v));}
-function take(k,v){if(!k)return;const P=play();if(k===0x22)P.gold=Math.max(0,P.gold-v);else if(k===0x23)P.gems=Math.max(0,P.gems-v);else{const m=P.marks.get(k);if(m)m.delete(v);}}
-function give(k,v){if(!k)return '';const P=play();
+/* Clouds and Darkside keep their own game flags (the game's: Darkside's are 256 on) and quest flags (30 on) */
+function sideFlag(k,v){return k===0x14&&side&&side.key==='dark'?v+256:k===0x68&&side&&side.key==='dark'?v+30:v;}
+function flagsMigrated(P){if(P.flagSides)return;P.flagSides=1;for(const k of [0x14,0x68]){const m=P.marks.get(k);if(m)for(const v of [...m])if(v<(k===0x14?256:30))m.add(v+(k===0x14?256:30));}}   /* older saves: their flags count on both sides */
+function has(k,v){const P=play();flagsMigrated(P);const m=P.marks.get(k);return !!(m&&m.has(sideFlag(k,v)));}
+function take(k,v){if(!k)return;const P=play();v=sideFlag(k,v);if(k===0x12){for(const m of scriptHeroes())if(XeenScript.ENGINE_CONDITION[v]&&m.cond)delete m.cond[XeenScript.ENGINE_CONDITION[v]];return;}if(k===0x22)P.gold=Math.max(0,P.gold-v);else if(k===0x23)P.gems=Math.max(0,P.gems-v);else{const m=P.marks.get(k);if(m)m.delete(v);}}
+function give(k,v){if(!k)return '';const P=play();flagsMigrated(P);v=sideFlag(k,v);
+ if(k===0x12){const c=XeenScript.ENGINE_CONDITION[v];for(const m of scriptHeroes()){if(v===16)m.cond={};else if(v>=13&&v<=15)m.hp=0;else if(c&&m.hp>0){m.cond=m.cond||{};m.cond[c]=1;}}return '';}   /* a condition: poison, a curse ... or death */
+ if(k===0x13){const sp=XeenRules.spell&&XeenRules.spell(v);if(sp)for(const m of scriptHeroes())if(m.spells)m.spells.add(sp.name);return sp?'A spell is learned: '+sp.name:'';}
+ if(k===0x0d){for(const m of scriptHeroes()){m.skills=m.skills||[];m.skills[v]=1;}return 'A new skill is learned: '+(XeenScript.SKILLS[v]||'a skill');}
  if(k===0x22){P.gold+=v;return '+'+v+' gold';}if(k===0x23){P.gems+=v;return '+'+v+' gems';}
  if(k===0x42)return 'You find: '+randomItem(v);              /* a random item; the number is how good it is */
  if(k===0x6a){P.food=(P.food||0)+v;return '+'+v+' food';}
@@ -831,7 +838,8 @@ const NO_SPELL_HERE={portal:0x100,shelter:0x200,timewarp:0x400,beacon:0x800,tele
 function hereMaze(){const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));return c&&c.maze;}
 /* outdoors, deep water can be crossed only by a party walking on water (the game's rule) */
 const deepAt=(x,y)=>{const c=area&&area.outdoors&&cellAt(x,y);return !!c&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='dwater';};
-function waterStops(bx,by){if(!area||!area.outdoors||buff('water'))return false;const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);
+function waterStops(bx,by){if(area&&area.outdoors){const c=cellAt(bx,by);if(c&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='space')return 'edge';}   /* the edge of the world */
+ if(!area||!area.outdoors||buff('water'))return false;const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);
  if(deepAt(px,py)){if(!deepAt(bx,by))return false;return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>cellAt(px+dx,py+dy)&&!deepAt(px+dx,py+dy));}   /* in deep water: only towards the shore, unless no shore is next to you */
  return deepAt(bx,by);}
 /* Town Portal: the towns of the side you are on, and where each puts you (Clouds: the town's own arrival square; Darkside and Swords: the game's squares) */
@@ -1030,11 +1038,14 @@ const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,
 const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
 function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(e.maze);if(!m)return;
  if(e.kind==='obj'){const o=m.mob&&m.mob.objects[e.i];if(o){o.x=e.x;o.y=e.y;}return;}
+ if(e.kind==='wobj'){const o=m.mob&&m.mob.wallItems[e.i];if(o){o.x=e.x;o.y=e.y;}return;}
+ if(e.kind==='surf'){let mm=m,lx=e.x,ly=e.y;for(let g=0;g<8&&(lx<0||ly<0||lx>15||ly>15);g++){let k;if(lx<0){k='west';lx+=16;}else if(lx>15){k='east';lx-=16;}else if(ly<0){k='south';ly+=16;}else{k='north';ly-=16;}const n=sd.mazes.get(mm[k]);if(!n)return;mm=n;}
+  if(lx<0||ly<0||lx>15||ly>15)return;const i=ly*16+lx;if(mm.outdoors)mm.wall[i]=(mm.wall[i]&0xFFF0)|(e.val&15);else mm.cell[i]=(mm.cell[i]&~7)|(e.val&7);return;}   /* the ground of a square (outdoors the low four bits, indoors the cell's three) */
  /* a wall side: find the square (it may lie in a neighbouring map) and set that side, and the matching side of the square beyond */
  const put=(mz,x,y,dir,val)=>{let mm=mz,lx=x,ly=y;for(let g=0;g<8&&(lx<0||ly<0||lx>15||ly>15);g++){let k;if(lx<0){k='west';lx+=16;}else if(lx>15){k='east';lx-=16;}else if(ly<0){k='south';ly+=16;}else{k='north';ly-=16;}const n=sd.mazes.get(mm[k]);if(!n)return;mm=n;}
   if(lx<0||ly<0||lx>15||ly>15)return;const i=ly*16+lx,sh=DIR_SHIFT[dir];mm.wall[i]=(mm.wall[i]&~(15<<sh))|((val&15)<<sh);};
  put(m,e.x,e.y,e.dir,e.val);const [dx,dy]=DIR_STEP[e.dir];put(m,e.x+dx,e.y+dy,(e.dir+2)&3,e.val);}
-function addEdit(e){const P=play();if(!P.edits)P.edits=[];const same=x=>x.side===e.side&&x.maze===e.maze&&x.kind===e.kind&&(e.kind==='obj'?x.i===e.i:x.x===e.x&&x.y===e.y&&x.dir===e.dir);P.edits=P.edits.filter(x=>!same(x));P.edits.push(e);applyEdit(e);if(world)world.dirty=true;}
+function addEdit(e){const P=play();if(!P.edits)P.edits=[];const same=x=>x.side===e.side&&x.maze===e.maze&&x.kind===e.kind&&(e.kind==='obj'||e.kind==='wobj'?x.i===e.i:x.x===e.x&&x.y===e.y&&x.dir===e.dir);P.edits=P.edits.filter(x=>!same(x));P.edits.push(e);applyEdit(e);if(world)world.dirty=true;}
 function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw,pitch:player.pitch};const pos=new Map();if(world&&world.mons)for(const [k,sp] of world.mons)pos.set(k,[sp.userData.gx,sp.userData.gy]);
  buildWorld();Object.assign(player,st);if(world.mons)for(const [k,sp] of world.mons){const q=pos.get(k);if(q&&(q[0]!==sp.userData.gx||q[1]!==sp.userData.gy))moveMonster(sp,q[0],q[1]);}
  game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}
@@ -1042,23 +1053,142 @@ function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw
 async function partyFalls(gen){const P=play();await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen){game.busy=false;return;}
  P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();try{combat.reset();}catch(e){}monTick=performance.now()+3000;}
 function stopEvents(){game.gen++;try{combat.reset();}catch(e){}if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
+/* ---------- map scripts: who a line speaks to, what it tests and sets (the game's rules; tables in script-data.js) ---------- */
+const XS=XeenScript;
+const scriptHeroesAll=()=>((play().party||{}).members||[]);
+function scriptHeroes(){const ms=scriptHeroesAll();const w=game.who|0;if(w>=1&&w<=ms.length)return [ms[w-1]];if(w===8)return ms.filter((m,i)=>i!==(game.target|0)-1);return ms;}
+function readModeVal(p,i){const mode=p[i],w=XS.valueWidth(mode);let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);return [mode,v,i+1+w];}
+/* "Who will search?": pick a hero (0: nobody, the script stops); with one hero there is nothing to ask */
+async function whoWill(title,text){const ms=scriptHeroesAll();if(ms.length<=1)return ms.length;
+ const r=await choose(title,text,[...ms.map(m=>m.name),'Nobody']);return r<ms.length?r+1:0;}
+/* does a hero carry item number n? (weapons 1-34, armour 35-48, accessories 49-59, other things 60-81 by power; 82 on: quest items) */
+function carries(m,n){if(n>=82)return has(0x15,n);const P=play(),all=[...(m.gear||[]),...(P.pack||[]).map(i=>i.g).filter(Boolean)];
+ return all.some(g=>n<35?g.cat==='weapons'&&g.id===n:n<49?g.cat==='armour'&&g.id===n-35:n<60?g.cat==='jewellery'&&g.id===n-49:g.cat==='other'&&g.id===n-60);}
+/* the value a script tests (the game's numbering); null when the engine keeps no such thing */
+function scriptValue(mode,val,m){const P=play(),st=i=>((m.stats[i]||{}).value)|0;
+ switch(mode){
+  case 3:return m.female?1:0;case 4:return XEEN.RACES.indexOf(m.race);case 5:return XEEN.CLASSES.indexOf(m.cls);
+  case 8:return m.hp|0;case 9:return m.sp|0;case 10:return armourClass(m);case 11:return m.levelTemp|0;case 12:return 18+(m.ageAdd|0);
+  case 13:return m.skills&&m.skills[val]?val:-1;case 15:return has(0x0f,val)||(m.awards||[]).includes(val)?val:-1;
+  case 16:return (m.exp|0)+(P.exp|0);
+  case 18:{if(val===16)return Object.keys(m.cond||{}).length||m.hp<=0?-1:16;if(val>=13&&val<=15)return m.hp<=0?val:-1;const c=XS.ENGINE_CONDITION[val];return c&&m.cond&&m.cond[c]?val:-1;}
+  case 19:{const sp=XeenRules.spell&&XeenRules.spell(val);return sp&&knownSpells(m).includes(sp.name)?val:-1;}
+  case 20:return has(0x14,val)?val:-1;case 21:return carries(m,val)?val:-1;
+  case 25:return P.minutes==null?480:P.minutes;case 34:return P.gold|0;case 35:return P.gems|0;
+  case 37:case 38:case 39:case 40:case 41:case 42:case 43:return ((m.tmp||{})[mode-37])|0;
+  case 45:case 46:case 47:case 48:case 49:case 50:case 51:return st(mode-45);
+  case 64:return m.level|0;case 65:return P.food|0;case 69:return buff('levitate')?1:0;case 70:return P.light?1:0;
+  case 76:return P.day|0;case 77:return m.acTemp|0;case 78:return m.hp<=m.maxHp?1:0;case 79:return 0;case 81:return m.sp<=m.maxSp?1:0;
+  case 84:return facing();case 85:return P.year|0;case 86:case 87:case 88:case 89:case 90:case 91:case 92:return statNow(m,mode-86);
+  case 93:return Math.floor((P.day|0)/10);case 94:return buff('water')?1:0;
+  case 99:return scriptHeroesAll().some(x=>x.skills&&x.skills[val])?val:-1;
+  case 102:return (m.skills&&m.skills[0]?(m.level|0)*2+40:0)+Math.max(0,XeenRules.statBonus(statNow(m,6)))+(m.cls==='Robber'||m.cls==='Ninja'?20:0);   /* our own measure of thievery */
+  case 103:return has(0x67,val)?val:-1;case 104:return has(0x68,val)?val:-1;case 105:return has(0x15,82+26)?1:0;case 107:return (m.flags||[]).includes(val)?val:-1;
+  default:return has(mode,val)?val:null;}}
+function scriptTest(mode,val,cmp,m){const v=scriptValue(mode,val,m);if(v==null)return false;return cmp===0?v>=val:cmp===1?v===val:v<=val;}
+/* SetVar: set one of those values (the game's numbering; what the engine has no place for is let go) */
+function setScriptValue(mode,v,m){const P=play();
+ switch(mode){
+  case 8:m.hp=v;break;case 9:m.sp=v;break;case 10:case 77:m.acTemp=v;break;case 11:m.levelTemp=v;break;
+  case 16:m.exp=v;break;case 18:give(0x12,v);break;case 25:P.minutes=v;break;case 34:P.gold=v;break;case 35:P.gems=v;break;
+  case 37:case 38:case 39:case 40:case 41:case 42:case 43:m.tmp=m.tmp||{};m.tmp[mode-37]=v;break;
+  case 45:case 46:case 47:case 48:case 49:case 50:case 51:if(m.stats[mode-45])m.stats[mode-45].value=v;break;
+  case 64:m.level=v;break;case 65:P.food=v;break;case 69:P.buffs=P.buffs||{};P.buffs.levitate=v;break;case 70:P.light=v?1:0;break;
+  case 74:P.buffs=P.buffs||{};P.buffs.water=v?1:0;P.buffs.levitate=v;P.light=v?1:0;break;case 76:P.day=v;break;
+  case 84:player.yaw=-(v&3)*Math.PI/2;game.lastKey=game.lastSq+':'+facing();break;case 85:P.year=v;break;case 94:P.buffs=P.buffs||{};P.buffs.water=v?1:0;break;}}
+/* a line changed by AlterEvent: kept with the used-up squares, as "square#dir#line=op" */
+function altKey(sq,l){return side.key+':'+sq.maze.id+':'+sq.x+','+sq.y+'#'+l.dir+'#'+l.line;}
+function altOp(sq,l){if(!game.altCache||game.altCache.n!==game.done.size){const m=new Map();for(const d of game.done){const i=d.lastIndexOf('=');if(d.includes('#')&&i>0)m.set(d.slice(0,i),+d.slice(i+1));}game.altCache={n:game.done.size,m};}
+ const v=game.altCache.m.get(altKey(sq,l));return v===undefined?l.op:v;}
+function alterLine(sq,line,op){const f=facing();for(const l of sq.lines)if(l.line===line&&(l.dir===4||l.dir===f)){const k=altKey(sq,l);for(const d of [...game.done])if(d.startsWith(k+'='))game.done.delete(d);game.done.add(k+'='+op);}game.altCache=null;}
+/* a fall: to the map below (or the one a script names), hurting everyone */
+async function fallTo(maze,x,y,dmg,dir,sideKey){const P=play();
+ if(sideKey&&sideKey!==side.key&&sides[sideKey]){stopEvents();pickSide(sideKey);}
+ if(!goToMaze(maze,x,y,dir>=0?dir:facing()))toast('The fall leads somewhere not in these files.');
+ for(const m of (P.party?P.party.members:[]))if(m.hp>0)m.hp=Math.max(0,m.hp-dmg);
+ toast('The party falls!'+(dmg?' Everyone takes '+dmg+' damage.':''));saveGame();
+ if(P.party&&!P.party.members.some(m=>m.hp>0))await partyFalls(game.gen);}
+/* what the ground does to a party that steps on it (the game's): lava burns, open sky and (without Levitate) cloud drop you */
+async function stepSurface(){if(player.fly||!world)return false;const x=Math.floor(player.x/S),y=Math.floor(-player.z/S),c=cellAt(x,y);if(!c)return false;
+ const t=XEEN.SURFACES[c.maze.surfaceTypes[area.outdoors?c.sq.surface:(c.sq.flags&7)]];const P=play();if(!P.party)return false;
+ if(t==='lava'){for(const m of P.party.members)if(m.hp>0)m.hp=Math.max(0,m.hp-100);toast('The lava burns everyone for 100!');if(!P.party.members.some(m=>m.hp>0)){game.busy=true;try{await partyFalls(game.gen);}finally{game.busy=false;}}return false;}
+ if(t==='sky'||(t==='cloud'&&!buff('levitate'))){if(side.key==='dark'&&has(0x14,118))return false;   /* Darkside: a quest makes its sky safe */
+  const f=XS.fallTarget(side.key,c.maze.id,c.lx,c.ly);game.busy=true;try{await fallTo(f[0],f[1],f[2],100,f[3],f[4]);}finally{game.busy=false;}return true;}
+ return false;}
+/* the endings: the game's own films are not shown yet; the win is kept with the save */
+async function gameEnding(which,gen){const P=play();P.won=P.won||{};P.won[which]=true;saveGame();
+ const name={clouds:'Clouds of Xeen',dark:'Darkside of Xeen',world:'World of Xeen'}[which];
+ await choose('Victory!','You have won '+name+'! (The game\'s own ending film is not shown here yet.)',['Carry on']);
+ if(gen!==game.gen)return;
+ if(which==='clouds'){if(!P.marks.has(0x14))P.marks.set(0x14,new Set());P.marks.get(0x14).add(75);if(side.key==='clouds')goToMaze(28,18,4,0);}
+ else if(which==='dark'){give(0x15,82+53);if(side.key==='dark')goToMaze(29,25,21,0);}
+ saveGame();}
+function mirrorList(){const k=side.key==='dark'?'darkmirr.txt':'xeenmirr.txt';if(!game.mirrors)game.mirrors={};if(game.mirrors[k])return game.mirrors[k];
+ let b=null;for(const sd of Object.values(sides)){b=(sd.cc&&sd.cc.get(k))||(sd.cur&&sd.cur.get(k));if(b)break;}return game.mirrors[k]=XS.readMirrors(b);}
 async function runScript(sq,start,depth=0){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
  const T=sq.ev.texts,tx=i=>T[i]||'';const doneKey=side.key+':'+sq.maze.id+':'+sq.x+','+sq.y;
  let pc=Math.min(...byLine.keys()),steps=0,shownLoot=false;const gen=game.gen;
- while(byLine.has(pc)&&steps++<400&&gen===game.gen){const l=byLine.get(pc),p=l.p;let next=pc+1;
-  switch(l.op){
-   case 1:case 41:case 43:case 51:case 52:case 55:{   // text; a yes/no question when the next line tests the answer for 'yes'
+ if(!depth){game.who=0;game.target=0;game.flip=null;}
+ while(byLine.has(pc)&&steps++<400&&gen===game.gen){const l=byLine.get(pc),p=l.p;let next=pc+1;game.msg=tx(p[0]);
+  switch(altOp(sq,l)){
+   case 0:case 6:case 13:case 36:case 40:case 47:break;               // nothing; sound effects and face changes the engine skips
+   case 39:toast(tx(p[0]));break;                                     // a small sign
+   case 49:await say('',tx(p[1]),false);return;                       // two lines at the bottom, then the script ends
+   case 50:{const nm='aaze2'+String(sq.maze.id).padStart(3,'0')+'.txt',b=(side.cur&&side.cur.get(nm))||side.cc.get(nm);
+    const t=b?(new TextDecoder('latin1').decode(b).split('\0')[p[0]]||''):'';if(t){game.msg=XEEN.cleanText?XEEN.cleanText(t):t;await say('',game.msg,false);}break;}   // a long text
+   case 15:{const c=p[0];if(!c)game.who=0;else if(c<7)game.target=c;else if(c===7)game.who=1+Math.floor(Math.random()*Math.max(1,scriptHeroesAll().length));else{const w=await whoWill('','Who will?');if(!w)return;game.who=w;}break;}
+   case 32:{const w=await whoWill(tx(p[1]),'Who will '+(XS.WHO_ACTIONS[p[0]]||'try')+'?');if(!w)return;game.who=w;break;}   // "Who will search?"
+   case 43:game.who=1+Math.floor(Math.random()*Math.max(1,scriptHeroesAll().length));break;   // a hero picked at random
+   case 23:if(1+Math.floor(Math.random()*Math.max(1,p[0]))===p[1])next=p[2];break;            // a chance
+   case 56:next=p[1+Math.floor(Math.random()*Math.max(1,p[0]))];break;                         // one of several lines, at random
+   case 54:{const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));const g=c?(area.outdoors?c.sq.surface:(c.sq.flags&7)):-1;if(g===p[0])next=p[1];break;}   // by the ground here
+   case 48:{const n=Math.max(1,Math.min(3,p[0]));const r=await choose('',game.msg||'Choose:',[...['1','2','3'].slice(0,n),'Never mind']);if(gen!==game.gen)return;if(r<n)next=p[r+1];break;}
+   case 27:{const [mode,v]=readModeVal(p,0);for(const m of scriptHeroes())setScriptValue(mode,v,m);break;}   // set a value (facing, a stat, hit points ...)
+   case 28:case 29:case 38:{const [m1,v1,i1]=readModeVal(p,0),[m2,v2,i2]=readModeVal(p,i1),v3=l.op===29?readModeVal(p,i2)[1]:0;   // give only to those who pass a test
+    const got=[];for(const m of scriptHeroes()){const ok=l.op===29?scriptTest(m1,v1,1,m)&&scriptTest(m2,v2,1,m):scriptTest(m1,v1,l.op===38?2:1,m);
+     if(ok){const sv=game.who;game.who=scriptHeroesAll().indexOf(m)+1;const t=give(m2,l.op===29?v3:v2);game.who=sv;if(t)got.push(t);}}
+    if(got.length)toast([...new Set(got)].join(', '));break;}
+   case 33:{const d=1+Math.floor(Math.random()*Math.max(1,p[1]));for(const m of scriptHeroes())if(m.hp>0)m.hp=Math.max(0,m.hp-d);toast((game.who?scriptHeroes().map(m=>m.name).join(', ')+' takes ':'Everyone takes ')+d+' damage!');
+    const P=play();if(P.party&&!P.party.members.some(m=>m.hp>0)){await partyFalls(gen);return 'moved';}break;}
+   case 34:addEdit({side:side.key,maze:sq.maze.id,kind:'wobj',i:p[0],x:p[1]>127?p[1]-256:p[1],y:p[2]>127?p[2]-256:p[2]});break;   // a wall picture moves
+   case 35:addEdit({side:side.key,maze:sq.maze.id,kind:'surf',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],val:p[2]});break;   // the ground of a square changes
+   case 42:{const mob=sq.maze.mob,P=play(),alive=i=>{const mm=mob&&mob.monsters[i];return !!mm&&mm.x>=0&&mm.y>=0&&mm.x<32&&mm.y<32&&!(P.killed&&P.killed.has(side.key+':'+sq.maze.id+':'+i));};
+    const any=p[0]===255?(mob?mob.monsters.some((x,i)=>alive(i)):false):alive(p[0]);if(!any)next=p[1];break;}   // go on only while the monster(s) live
+   case 44:{const id=p[0],P=play();if(!P.pack)P.pack=[];let g=null;   // a particular item (the game's numbering)
+    if(id<35)g={cat:'weapons',id,mat:p[1],bonus:p[2]};else if(id<49)g={cat:'armour',id:id-35,mat:p[1],bonus:p[2]};else if(id<60)g={cat:'jewellery',id:id-49,mat:p[1],bonus:p[2]};
+    else if(id<82)g={cat:'other',mat:id-60,id:p[1],bonus:(id-60===10||id-60===11)?1:3+Math.floor(Math.random()*8)};else{const t=give(0x15,id);if(t)toast(t);break;}
+    g.worn=0;g.v=2;const it={name:gearName(g),g,level:1};P.pack.push(it);toast('You find: '+it.name);break;}
+   case 45:game.itemType=p[0];break;
+   case 46:game.done.add(doneKey);return;                             // nothing more happens here
+   case 14:{const mob=sq.maze.mob;if(mob)mob.objects.forEach((o,i)=>{if(o.x===sq.x&&o.y===sq.y)addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i,x:-128,y:-128});});game.done.add(doneKey);return;}   // the thing here goes
+   case 51:{const mob=sq.maze.mob,a=mob&&mob.objects[p[0]],b=mob&&mob.objects[p[1]];if(a&&b){const ax=a.x,ay=a.y,bx=b.x,by=b.y;addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x:bx,y:by});addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[1],x:ax,y:ay});}break;}   // two things swap places
+   case 52:{const s8=v=>v>127?v-256:v;game.busy=true;await fallTo(p[0],s8(p[1]),s8(p[2]),p[3]|0,-1,game.flip===1?'dark':game.flip===0?'clouds':null);return 'moved';}   // a fall a script makes
+   case 59:game.flip=p[0];break;                                      // the next teleport goes to the other side (0 Clouds, 1 Darkside)
+   case 30:await gameEnding('clouds',gen);return 'moved';
+   case 57:await gameEnding('dark',gen);return 'moved';
+   case 58:await gameEnding('world',gen);return 'moved';
+   case 21:case 55:{const typ=p[0],msg=tx(p[0]),exp=p[2]?tx(p[2]):msg,title=l.op===55?'':(p[3]?tx(p[3]):typ?'What\'s the password?':'Where to?');   // a password, a riddle, or a magic mirror
+    const ans=await askText(title,'','',30);if(gen!==game.gen)return;if(ans==null){break;}let a=ans.trim().toLowerCase();if(a==='iieeeoeeeouie')a='iieeeoeeaouie';let res=0;
+    if(typ){let m=msg.trim().toLowerCase();if(m==='iieeeoeeeouie')m='iieeeoeeaouie';if(a&&a===m)res=1;else if(a&&a===exp.trim().toLowerCase())res=l.op===55?-1:1;}
+    else{const L=mirrorList(),i=L.findIndex(e=>e.name.toLowerCase()===a);if(i>=0){game.mirror=L[i];res=i+1;const end=(XS.MIRROR_ENDINGS[side.key==='dark'?'dark':'clouds']||{})[res];if(end){await gameEnding(end,gen);return 'moved';}
+     if(res===59&&side.key==='clouds'){const P=play();if(!P.pack)P.pack=[];const g={cat:'weapons',id:34,mat:0,bonus:0,worn:0,v:2};P.pack.push({name:gearName(g),g,level:1});toast('You find: '+gearName(g));return;}}}
+    if(res)next=res===-1?p[3]:p[1];else toast(typ?'Nothing happens.':'The mirror stays dark.');break;}
+
+   case 1:case 41:case 53:{   // text; a yes/no question when the next line tests the answer for 'yes'
     const t=tx(p[0]),n=byLine.get(pc+1),q=/\?\s*$/.test(t)||!!(n&&n.op===9&&n.p[0]===0x2c&&n.p[1]===0);game.answer=t?await say('',t,q):1;break;}
    case 2:case 3:case 4:toast(tx(p[0]));break;                       // door and sign text
-   case 5:game.answer=await say(tx(p[0]),tx(p[1]),false);break;       // a person speaks
-   case 32:toast(tx(p[1]));break;                                     // the square's name: Crate, Well, ...
-   case 7:{if(gen!==game.gen)return;if(p[0]){teleport(p[0],p[1]>127?p[1]-256:p[1],p[2]>127?p[2]-256:p[2]);return 'moved';}break;}
+   case 5:{game.answer=await say(tx(p[0]),tx(p[1]),!!p[3]);if(p[3]&&game.answer===0)next=p[4];break;}   // a person speaks (and may ask)
+   case 7:case 31:{if(gen!==game.gen)return;const s8=v=>v>127?v-256:v;let id=p[0],x=s8(p[1]),y=s8(p[2]),dir=-1,run=false;
+    if(!id){const e=game.mirror;if(!e)break;id=e.map;x=e.x;y=e.y;dir=e.dir;run=!e.x&&!e.y;if(e.name==='dragon tower'&&side.key==='clouds'){id=13;x=10;y=5;dir=2;run=false;}}   /* a mirror's place (0,0: the map's own arrival square) */
+    const to=game.flip===1?'dark':game.flip===0?'clouds':null;
+    if(to&&to!==side.key&&sides[to]){stopEvents();pickSide(to);}
+    if(run){const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===id));const e=i>=0&&side.areas[i].mazes.find(m=>m.id===id);const r=e&&e.maze&&e.maze.run;x=r?r[0]:8;y=r?r[1]:8;}
+    if(to||dir>=0||run||!area.mazes.some(m=>m.id===id))goToMaze(id,x,y,dir>=0?dir:facing());else teleport(id,x,y);
+    if(l.op===31)game.lastSq='';return 'moved';}   /* 31: the script of the square arrived on runs too */
    case 8:case 9:case 10:{const c=p[0],to=p[p.length-1];let v=0;for(let i=p.length-2;i>=1;i--)v=v*256+p[i];let yes=false;
     if(c===0x2c)yes=game.answer===v;          /* the last yes/no answer: 0 yes, 1 no */
-    else if(c===0x09)yes=v===0;               /* not worked out yet: take the usual path */
-    else if(c===0x22)yes=play().gold>=v;else if(c===0x23)yes=play().gems>=v;
-    else yes=has(c,v);                        /* quest flags (0x14), awards and keys (0x15), and other marks */
+    else{const ms=scriptHeroes();yes=ms.some(m=>scriptTest(c,v,l.op-8,m));}   /* the game's tests: 8 at least, 9 equal, 10 at most; any hero will do unless one was chosen */
     if(yes)next=to;break;}
    case 12:{const g=giveTake(p);take(g.take[0],g.take[1]);const got=give(g.give[0],g.give[1]);if(got)toast(got);break;}
    case 20:{const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
@@ -1066,12 +1196,12 @@ async function runScript(sq,start,depth=0){
     toast(got.length?got.join(', ').replace(/(, )You find: /g,'$1'):'You find treasure.');break;}
    case 17:await townService(p[0],sq);break;
    case 18:return;
-   case 24:game.done.add(doneKey);break;     // this square's event is used up
+   case 24:alterLine(sq,p[0],p[1]);break;     // a line of this square's script changes (0: it does nothing any more)
    case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:p[0],y:p[1]},sub,depth+1);if(r==='moved')return r;}break;}
    case 16:{const x=p[1]>127?p[1]-256:p[1],y=p[2]>127?p[2]-256:p[2],P=play();if(!P.spawned)P.spawned=new Map();P.spawned.set(side.key+':'+sq.maze.id+':'+p[0],{id:sq.maze.id,i:p[0],x,y});placeMonster(sq.maze,p[0],x,y);break;}   /* a monster arrives */
-   case 19:{addEdit({side:side.key,maze:sq.maze.id,kind:'wall',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],dir:p[2]&3,val:p[3]});}break;   /* a wall changes: levers, secret doors */
+   case 19:{const x=p[0]>127?p[0]-256:p[0],y=p[1]>127?p[1]-256:p[1];for(const d of (p[2]===4?[0,1,2,3]:[p[2]&3]))addEdit({side:side.key,maze:sq.maze.id,kind:'wall',x,y,dir:d,val:p[3]});}break;   /* a wall changes: levers, secret doors (4: every side) */
    case 11:{const x=p[1]===0x80?-128:(p[1]>127?p[1]-256:p[1]),y=p[2]===0x80?-128:(p[2]>127?p[2]-256:p[2]);addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x,y});break;}   /* an object moves or goes */
-   case 22:{const P=play(),dmg=(p[0]|p[1]<<8)||1;for(const m of (P.party?P.party.members:[]))if(m.hp>0)m.hp=Math.max(0,m.hp-dmg);toast('The party takes '+dmg+' damage!');
+   case 22:{const P=play(),dmg=(p[0]|p[1]<<8)||1;for(const m of scriptHeroes())if(m.hp>0)m.hp=Math.max(0,m.hp-dmg);toast((game.who?scriptHeroes().map(m=>m.name).join(', ')+' takes ':'The party takes ')+dmg+' damage!');
     if(P.party&&!P.party.members.some(m=>m.hp>0)){await partyFalls(gen);return 'moved';}break;}   /* a trap or a hurt */
    case 26:return;
   }
@@ -1087,6 +1217,7 @@ async function checkEvents(){
  if(game.busy||!world||player.fly)return;
  const sqk=Math.floor(player.x/S)+','+Math.floor(-player.z/S),f=facing(),key=sqk+':'+f;
  if(key===game.lastKey)return;const arrived=sqk!==game.lastSq;if(arrived)stepConditions();game.lastSq=sqk;game.lastKey=key;
+ if(arrived&&rulesOn()&&await stepSurface())return;   /* lava, open sky, cloud */
  if(!world.events)world.events=areaEvents();const sq=world.events.get(sqk);if(!sq)return;
  if(game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y))return;
  const lines=sq.lines.filter(l=>l.dir===f||l.dir===4);const first=lines.find(l=>l.line===0);if(!first)return;
@@ -1122,7 +1253,7 @@ function tryMove(dx,dz){
   for(const [ox,oz] of [[R,R],[R,-R],[-R,R],[-R,-R]]){const [bx,by]=sq(nx+ox,nz+oz);
    if(bx!==ax&&by!==ay){if(eventEdge(ax,ay,bx,ay)||eventEdge(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)&&wallBetween(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)||wallBetween(bx,ay,bx,by)){ok=false;break;}}
    else if((bx!==ax||by!==ay)&&(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by))){ok=false;break;}
-   if((bx!==ax||by!==ay)&&waterStops(bx,by)){ok=false;if(!game.waterSaid||performance.now()-game.waterSaid>4000){game.waterSaid=performance.now();toast('The water is too deep to cross without Walk on Water.');}break;}}
+   if((bx!==ax||by!==ay)&&waterStops(bx,by)){ok=false;if(!game.waterSaid||performance.now()-game.waterSaid>4000){game.waterSaid=performance.now();toast(waterStops(bx,by)==='edge'?'There is nothing beyond.':'The water is too deep to cross without Walk on Water.');}break;}}
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
 /* Day of the Destroyer keys: each key is turned into the Xeen key that does the same thing, so one handler serves both */
@@ -1266,7 +1397,7 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
  const dx=-sn*f+cs*sd,dy=cs*f+sn*sd;   /* squares: x east, y north */
  const ax=Math.floor(player.x/S),ay=Math.floor(-player.z/S),bx=ax+dx,by=ay+dy;
  if(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by)){if(!stepAnim)bump();return;}
- if(waterStops(bx,by)){if(!game.waterSaid||performance.now()-game.waterSaid>4000){game.waterSaid=performance.now();toast('The water is too deep to cross without Walk on Water.');}if(!stepAnim)bump();return;}
+ if(waterStops(bx,by)){if(!game.waterSaid||performance.now()-game.waterSaid>4000){game.waterSaid=performance.now();toast(waterStops(bx,by)==='edge'?'There is nothing beyond.':'The water is too deep to cross without Walk on Water.');}if(!stepAnim)bump();return;}
  stepAnim={x0:player.x,z0:player.z,x1:(bx+.5)*S,z1:-(by+.5)*S,t:0,d:game.run||keys.ShiftLeft?.16:.26};}
 let bumpT=0;function bump(){const n=performance.now();if(n-bumpT>600){bumpT=n;toast('The way is blocked.');}}
 /* torchlight: dungeons darken with distance and flicker a little; outdoors is left alone */
