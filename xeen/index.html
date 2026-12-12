@@ -992,12 +992,16 @@ const ELEMENT_KIND={fire:2,electricity:3,cold:4,poison:5,energy:6,magic:1};
 const ATTR_STAT={might:0,intellect:1,personality:2,speed:4,accuracy:5,luck:6};
 function gearAttr(m,a){let t=0;for(const g of (m.gear||[]))if(g.worn&&g.cat!=='other'){const mt=XeenRules.material(g.mat);if(mt&&mt.attribute===a)t+=mt.bonus|0;}return t;}
 function statNow(m,n){const v=((m.stats[n]||{}).value)|0;if(!rulesOn())return v;const a=Object.keys(ATTR_STAT).find(k=>ATTR_STAT[k]===n);return v+(a?gearAttr(m,a):0);}
-function heroBlow(m,st,held,w){w=w||heldWeapon(m);const d=w&&XeenRules.weaponDamage(w),mt=w&&XeenRules.material(w.mat),SB=n=>XeenRules.statBonus(statNow(m,n));
- let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+buff('hero')+Math.floor((m.level||1)/(HIT_DIVISOR[m.cls]||1))-(m.cond&&m.cond.cursed?1:0),v;
- do{v=1+Math.floor(Math.random()*20);chance+=v;}while(v===20);if(held)chance+=20;
- if(chance<(st.ac|0)+10)return 0;
- let dmg=0;if(d){dmg=d.bonus;for(let i=0;i<d.dice;i++)dmg+=roll(d.sides);}else if(w)dmg=roll(w.worn===4?(WEAPON_DIE[w.id-1]||6):weaponDie(m));   /* no weapon: nothing but might */
- dmg=Math.max(1,SB(0)+Math.max(0,dmg)+buff('holy'));
+/* how many blows a hero lands in a round (the game's): level / the class's divisor + 1; a bow shoots once */
+const ATTACK_DIVISOR={Barbarian:4,Knight:5,Ninja:5,Paladin:6,Archer:6,Robber:6,Ranger:6,Cleric:7,Druid:7,Sorcerer:8};
+function heroBlow(m,st,held,w){const bow=!!w;w=w||heldWeapon(m);const d=w&&XeenRules.weaponDamage(w),mt=w&&XeenRules.material(w.mat),SB=n=>XeenRules.statBonus(statNow(m,n));
+ const n=bow?1:Math.floor((m.level||1)/(ATTACK_DIVISOR[m.cls]||8))+1;let dmg=0;
+ for(let a=0;a<n;a++){let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+buff('hero')+Math.floor((m.level||1)/(HIT_DIVISOR[m.cls]||1))-(m.cond&&m.cond.cursed?1:0),v;
+  do{v=1+Math.floor(Math.random()*20);chance+=v;}while(v===20);if(held)chance+=20;
+  if(chance<(st.ac|0)+10)continue;
+  let b=0;if(d){b=d.bonus;for(let i=0;i<d.dice;i++)b+=roll(d.sides);}else if(w)b=roll(w.worn===4?(WEAPON_DIE[w.id-1]||6):weaponDie(m));   /* no weapon: nothing but might */
+  dmg+=Math.max(1,SB(0)+Math.max(0,b)+buff('holy'));}
+ if(!dmg)return 0;
  const sl=XeenRules.slayer(w);if(sl&&st.kind!=null&&st.kind===sl.monster_kind)dmg*=sl.damage_times||3;   /* a slayer: three times against its kind */
  dmg=resisted(st,0,dmg);   /* physical resistance cuts the weapon's part */
  if(d&&d.element)dmg+=resisted(st,ELEMENT_KIND[d.element.kind],d.element.amount|0);
