@@ -188,7 +188,7 @@ function create(ctx){
   if(F)F.burst(mid(sp),dmg?kind:-1);sfx(!dmg?'miss':spell?SPELL_SFX[kind|0]||'pow1':powOf(m));if(!dmg){if(F)F.float(mid(sp),'miss','#cfc8b8');ctx.toast(m.name+' misses the '+f.name+'.');return;}
   if(F)F.float(mid(sp),String(dmg),'#ffd860');if(f.hp-dmg<=0&&F)F.sink(sp);else if(F&&F.flinch)F.flinch(sp);
   ctx.hurtFoe(f,dmg,spell?m.name+'\'s '+spell+' hits':m.name+' hits',ctx.play());if(f.hp<=0){const r=reward([f]);if(r.exp||r.gold)setTimeout(()=>ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':'')),600);}}
- function shotHit(m,f,die){const acc=stat(m,5);if(Math.random()*100>=Math.max(10,60+(acc-10)*3-f.st.ac))return 0;return Math.max(1,ctx.roll(die)+Math.floor(m.level/2));}
+ function shotHit(m,f,die){if(ctx.gameRules&&ctx.gameRules()&&ctx.heroBlow){const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);if(b)return ctx.heroBlow(m,f,b);}const acc=stat(m,5);if(Math.random()*100>=Math.max(10,60+(acc-10)*3-f.st.ac))return 0;return Math.max(1,ctx.roll(die)+Math.floor(m.level/2));}
  function used(m){M.pick=null;if(M.turns)heroDone(m);else ready.set(m,now()+recovery(m));hud();}
  /* quiet: a mouse-look click; with nothing to hit it just looks around and says nothing */
  function attack(at,quiet){if(style()!=='mm6'){return;}if(game.busy)return;
