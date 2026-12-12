@@ -577,7 +577,7 @@ function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
  const cats=['weapons','armour','jewellery','other'],cat=cats[Math.floor(Math.random()*4)],ids=I[cat].map((n,i)=>i+1).filter(i=>I[cat][i-1]&&!/Xeen Slayer|Elder/.test(I[cat][i-1]));
  /* other things carry a power and 1-8 charges (the game's); our own: the deeper the treasure, the stronger the power can be */
  if(cat==='other'&&rulesOn()&&XeenRules.data.items.item_powers){const kinds=ids.filter(i=>!/bogus/.test(I.other[i-1])),top=Math.min(73,4+(level||1)*6);
-  const g={cat,mat:kinds[Math.floor(Math.random()*kinds.length)]||10,id:1+Math.floor(Math.random()*top),bonus:1+Math.floor(Math.random()*8),worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
+  const g={cat,mat:kinds[Math.floor(Math.random()*kinds.length)]||10,id:(()=>{const ok=XeenRules.data.items.item_powers.filter(p=>p.id<=top&&p.spell<76&&SPELLS[(XeenRules.spell(p.spell)||{}).name]);return ok.length?ok[Math.floor(Math.random()*ok.length)].id:1;})(),bonus:1+Math.floor(Math.random()*8),worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
  /* with the game's rules, a material instead of a +bonus (our own odds; the deeper, the better the material can be): weapons and armour a metal
    or (weapons) an element, now and then a slayer; jewellery an attribute (might, luck ...) */
  if(rulesOn()&&cat!=='other'){const lv=level||1,pickIn=(a,z)=>a+Math.min(z-a,Math.floor(Math.random()*(1+lv/2)));let mat=0,b=0;
@@ -841,7 +841,7 @@ function powerItems(m){const P=play(),out=[];for(const g of (m.gear||[]))if(rule
 function spendCharge(x,m){const g=x.g,c=((g.bonus||0)&63)-1;g.bonus=((g.bonus||0)&~63)|Math.max(0,c);
  if(c<=0){toast('The '+gearName(Object.assign({},g,{bonus:1})).replace(/ \(\d+\)$/,'')+' crumbles away.');if(x.pack){const P=play();P.pack.splice(P.pack.indexOf(x.pack),1);}else m.gear.splice(m.gear.indexOf(g),1);}
  else if(x.pack)x.pack.name=gearName(g);saveGame();}
-async function useItem(m){const P=play();if(!P.party||game.busy)return;
+async function useItem(m){const P=play();if(!P.party||game.busy||$('setp').style.display==='block')return;const aimAt=combat.target&&combat.target();   /* the monster targeted before the menus open */
  const fight=combat.style()==='mm6'&&combat.inFight&&combat.inFight();
  if(!m){const ms=fight?[combat.who&&combat.who()].filter(Boolean):P.party.members.filter(x=>canAct(x)&&powerItems(x).length);
   if(!ms.length){toast(fight?'Wait for a hero who is ready.':'No one has an item to use.');return;}
@@ -851,7 +851,7 @@ async function useItem(m){const P=play();if(!P.party||game.busy)return;
  game.busy=true;let r;try{r=await choose(m.name+': use','',[...L.map(x=>gearName(x.g)+(x.pack?' (pack)':'')),'Back']);}finally{game.busy=false;}if(r>=L.length)return;
  const x=L[r],n=XeenRules.power(x.g).spell;if(!n||!SPELLS[n]){toast('The power of the '+gearName(x.g)+' is not in yet.');return;}
  freeCast=1;freePaid=0;   /* free until the spell is done (choosing whom to heal included); the menus keep everyone else waiting */
- try{if(fight)await combat.quick(null,n,m);else{game.busy=true;await castOn(m,n);}}finally{freeCast=0;if(!fight)game.busy=false;}
+ try{if(fight)await combat.quick(aimAt&&!aimAt.userData.dead?aimAt:null,n,m);else{game.busy=true;await castOn(m,n);}}finally{freeCast=0;if(!fight)game.busy=false;}
  if(freePaid)spendCharge(x,m);if(window.xeenLayout)xeenLayout.draw(true);}
 /* Light: dark places show further (until the party rests) */
 function lightUp(){if(scene.fog&&scene.background&&scene.background.getHex&&scene.background.getHex()===0){scene.fog.near=S*8;scene.fog.far=S*24;}}
@@ -1067,11 +1067,11 @@ const keys={};
 const DOTD_KEYS={Enter:'KeyB',NumpadEnter:'KeyB',KeyA:'Enter',KeyS:'KeyZ',KeyC:'KeyK',KeyQ:'KeyJ',KeyW:'',KeyD:'',KeyE:'',PageUp:'Space',Insert:'KeyC'};   /* Page Up and Insert fly up and down, as in MM6 */
 /* not while a menu, the party screen or Settings is open (Enter there presses the button), and never a controller's keys (they are Xeen keys already) */
 const menuOpen=()=>$('msg').style.display==='block'||$('party').style.display==='block'||$('setp').style.display==='block';
-function keyOf(e){if(SET.keys!=='r'||e.rabpad||menuOpen())return e.code;if(e.ctrlKey&&e.code==='ArrowLeft')return 'Tleft';if(e.ctrlKey&&e.code==='ArrowRight')return 'Tright';
+function keyOf(e){if(SET.keys!=='r'||e.rabpad||$('msg').style.display==='block')return e.code;if(menuOpen())return e.code in DOTD_KEYS||['KeyB','KeyZ','KeyX','KeyK'].includes(e.code)?'':e.code;   /* the party screen and Settings: no fight keys behind them (Escape, P and the rest still work) */if(e.ctrlKey&&e.code==='ArrowLeft')return 'Tleft';if(e.ctrlKey&&e.code==='ArrowRight')return 'Tright';
  return e.code in DOTD_KEYS?DOTD_KEYS[e.code]:e.code;}
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;
- if(SET.keys==='r'&&e.code==='Tab'&&!game.busy&&!menuOpen()&&combat.inFight()){e.preventDefault();if(!e.repeat)combat.nextHero();return;}   /* Tab: the next ready hero acts */
- const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};keys[c]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyU'&&!e.repeat&&$('party').style.display!=='block')useItem();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
+ if(SET.keys==='r'&&e.code==='Tab'&&!menuOpen()){e.preventDefault();if(game.busy||!combat.inFight())return;if(!e.repeat)combat.nextHero();return;}   /* Tab: the next ready hero acts */
+ const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};keys[c]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyU'&&!e.repeat&&!menuOpen())useItem();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.rabpad)return;const c=SET.keys==='r'&&e.code in DOTD_KEYS?DOTD_KEYS[e.code]:keyOf(e);if(c)keys[c]=false;if(e.code==='ArrowLeft'||e.code.startsWith('Control'))keys.Tleft=false;if(e.code==='ArrowRight'||e.code.startsWith('Control'))keys.Tright=false;});
 /* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
 /* Day of the Destroyer style: with a free pointer, click (or tap) a monster to attack it and right-click to cast the

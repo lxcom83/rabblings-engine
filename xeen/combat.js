@@ -209,7 +209,7 @@ function create(ctx){
   if(r>=ks.length)return;m.quick=ks[r];M.pick=m;quick();}
  /* right-click: the ready hero casts their Quick Spell at the monster clicked (or under the crosshair). Spells always hit. */
  /* spell and hero: an item's power, used by the hero who is up */
- function quick(at,spell,hero){if(style()!=='mm6'||game.busy)return;const m=hero&&hero===who()?hero:who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
+ function quick(at,spell,hero){if(style()!=='mm6'||game.busy)return;if(hero&&hero!==who()){ctx.toast(hero.name+(M.turns?' must wait for their turn.':' isn\'t ready yet.'));return;}const m=hero||who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
   const SP=ctx.spells(),n=spell||m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
