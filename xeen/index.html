@@ -156,6 +156,7 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 <script src="../mod/yaml.js"></script>
 <script src="rules.js"></script>
 <script src="script-data.js"></script>
+<script src="music.js"></script>
 <script src="layout.js"></script>
 <script src="../fx/fx.js"></script>
 <script src="../ui/skin.js"></script>
@@ -461,7 +462,22 @@ function updateAnim(t){if(!world||!world.mons)return;const scale=S/168,div=artMo
 /* the game's own sound effects (xeen/sound.js), from whichever side's files hold them */
 const snd=XeenSound.create({on:(()=>{try{return localStorage.getItem('xeenlab-sound')!=='off';}catch(e){return true;}})(),
  get:n=>{if(side&&side.cc){const b=side.cc.get(n);if(b)return b;}for(const k in sides){const b=sides[k].cc&&sides[k].cc.get(n);if(b)return b;}return null;}});
-function setSound(on){snd.setOn(on);try{localStorage.setItem('xeenlab-sound',on?'on':'off');}catch(e){}$('sndbtn').textContent='Sound: '+(on?'on':'off');}
+/* music: the game's own songs, chosen as the game chooses them (Clouds: one per kind of place; Darkside: one of seven at random) */
+const music=XeenMusic.create();
+for(const ev of ['pointerdown','keydown','touchstart'])addEventListener(ev,()=>music.unlock(),{capture:true,passive:true});
+const MUSIC_PLACES=['outdoors.m','town.m','cavern.m','dungeon.m','castle.m'];
+const MUSIC_DARK=[['outday1.m','outday2.m','outday4.m','outnght1.m','outnght2.m','outnght4.m','daydesrt.m'],['townday1.m','twnwlk.m','newbrigh.m','twnnitea.m','twnniteb.m','twnwlk.m','townday1.m'],
+ ['cavern1.m','cavern2.m','cavern3a.m','cavern1.m','cavern2.m','cavern3a.m','cavern1.m'],['dngon1.m','dngon2.m','dngon3.m','dngon1.m','dngon2.m','dngon3.m','dngon1.m'],
+ ['cstl1rev.m','cstl2rev.m','cstl3rev.m','cstl1rev.m','cstl2rev.m','cstl3rev.m','cstl1rev.m'],['sf05.m','sf05.m','sf05.m','sf05.m','sf05.m','sf05.m','sf05.m']];
+const MUSIC_SHOPS={clouds:['bank.m','smith.m','guild.m','tavern.m','temple.m','grounds.m'],dark:['bank.m','sf09.m','guild.m','tavern.m','temple.m','smith.m']};
+const songBytes=n=>(side&&side.cc&&side.cc.get(n))||null;
+function musicWanted(){return snd.on&&SET.music!=='c';}
+function musicHere(){if(!side||!musicWanted()){music.stop();return;}const mz=hereMaze();if(!mz)return;const k=mz.wallKind|0;let n;
+ if(side.key==='dark'){const i=mz.outdoors?Math.min(5,k):[1,2,3,4,3,5][k]||1;const key='dark:'+mz.id;if(game.songFor!==key){game.songFor=key;game.song=MUSIC_DARK[i][Math.floor(Math.random()*7)];}n=game.song;}
+ else n=mz.outdoors?'outdoors.m':MUSIC_PLACES[Math.min(4,[1,2,3,4,3,5][k]||1)];
+ music.play(n,songBytes(n));}
+function musicShop(id){if(!musicWanted())return;const n=(MUSIC_SHOPS[side.key==='dark'?'dark':'clouds']||[])[id];if(n&&songBytes(n))music.play('shop:'+n,songBytes(n));}
+function setSound(on){snd.setOn(on);if(on)setTimeout(musicHere,0);else music.stop();try{localStorage.setItem('xeenlab-sound',on?'on':'off');}catch(e){}$('sndbtn').textContent='Sound: '+(on?'on':'off');}
 function playAttack(sp){if(sp.userData.stats&&sp.userData.stats.voc)snd.play(sp.userData.stats.voc,.8);const A=sp.userData.anim;if(!A)return;const f=A.file.replace(/\.mon$/,'.att'),n=side.art.some(x=>x.get(f))?frameTotal(f):0;if(!side.art.some(x=>x.get(f))||n<1)return;
  const now=performance.now();A.att={file:f,n,from:now,until:now+110*n+60};A.cur='x';}
 /* our own levelling rules for now: experience needed rises with level; hit points by class */
@@ -728,8 +744,8 @@ function smithStock(){const I=itemList(),mz=hereMaze(),k=side.key==='dark'?'dark
    else{const ids=ok(c);if(!ids.length)continue;const r=rollMaterial(c,lv*2);g={cat:c,id:ids[Math.floor(Math.random()*ids.length)],mat:r.mat,bonus:r.bonus};}
    g.worn=0;g.v=2;per[c]=(per[c]|0)+1;out.push({name:gearName(g),g,price:30});}}
  const order={weapons:0,armour:1,jewellery:2,other:3};return out.sort((a,b)=>order[a.g.cat]-order[b.g.cat]);}
-async function townService(id,sq){const h=SHOP_HELLO[id]&&(SERVICES[id]||id===1)?SHOP_HELLO[id]:null;if(h)voice(h[0],h[1]);
- try{return await townServiceIn(id,sq);}finally{if(h)voice('goodbye','gdluck1');}}
+async function townService(id,sq){const h=SHOP_HELLO[id]&&(SERVICES[id]||id===1)?SHOP_HELLO[id]:null;if(h)voice(h[0],h[1]);musicShop(id);
+ try{return await townServiceIn(id,sq);}finally{if(h)voice('goodbye','gdluck1');musicHere();}}
 async function townServiceIn(id,sq){const P=play(),gen=game.gen;
  if(P.bank===undefined){P.bank=0;P.bankGems=0;}
  const money=()=>'You have '+P.gold+' gold and '+P.gems+' gems.';
@@ -1237,6 +1253,7 @@ async function checkEvents(){
  if(game.busy||!world||player.fly)return;
  const sqk=Math.floor(player.x/S)+','+Math.floor(-player.z/S),f=facing(),key=sqk+':'+f;
  if(key===game.lastKey)return;const arrived=sqk!==game.lastSq;if(arrived)stepConditions();game.lastSq=sqk;game.lastKey=key;
+ if(arrived)musicHere();
  if(arrived&&rulesOn()&&await stepSurface())return;   /* lava, open sky, cloud */
  if(!world.events)world.events=areaEvents();const sq=world.events.get(sqk);if(!sq)return;
  if(game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y))return;
@@ -1342,6 +1359,7 @@ const OPTS=[
  {k:'foes',name:'Monsters in a fight',c:'Line up in front of you',r:'Stay where they are',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
  {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Widescreen',x:'Simple toolbar',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. Widescreen fills the screen, with the party down the left like Might and Magic IX. Simple keeps the toolbar along the top (best on phones). The ☰ button opens the toolbar in the other two.'},
  {k:'face',name:'When something attacks',c:'Turn to face it',r:'Show where it is',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the ◎ button, faces the last attacker any time.'},
+ {k:'music',name:'Music',c:'Off',r:'On',why:'The game\'s own songs, played on a synth made to sound like the AdLib card they were written for. Sound off (N) silences them too.'},
  {k:'keys',name:'Keys',c:'Xeen keys (WASD)',r:'Day of the Destroyer keys',why:'Day of the Destroyer keys are Might and Magic VI\'s: arrow keys walk (Ctrl+arrows step sideways), Enter switches turn-based on and off, A attacks, S casts the Quick Spell, C casts a spell, Tab picks the next hero, Q shows the quests. With either, U uses an item (a wand, a potion, a scroll). Xeen keys walk with W A S D (Q and E turn), Enter attacks, B switches turn-based, Z casts the Quick Spell, K casts, J shows the quests.'}];
 /* PC players start with the Day of the Destroyer style; phones and tablets with the fight menu (both can change it in Settings) */
 const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
@@ -1362,7 +1380,8 @@ function applySet(o){/* put one option into effect now */
  if(!o||o==='map'){}
  if(!o||o==='light'){applyLight(0);}
  if(!o||o==='fight'){combat.reset();}
- if(!o||o==='screen'){xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}}
+ if(!o||o==='screen'){xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}
+ if(o==='music'){if(SET.music==='c')music.stop();else musicHere();}}
 function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
 function setLevel(n,from){OPTS.forEach((o,i)=>{if(o.k!=='screen')SET[o.k]=i<n?'r':'c';});saveSet();applySet();drawSetUI(from);}
 const sliders=[];
