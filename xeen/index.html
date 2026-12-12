@@ -885,7 +885,7 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
   if(!payFor(m,n))return false;const who=ms[t];if(sp.revive){who.hp=sp.full?who.maxHp:Math.max(1,Math.floor(who.maxHp/4));toast(who.name+' is back on their feet!');}else{const h=dice(sp.heal);who.hp=Math.min(who.maxHp,who.hp+h);toast(m.name+' heals '+who.name+' for '+h+'.');}return true;}
  const live=foes.filter(x=>x.hp>0);if(!live.length)return false;
  const at=spellAttack(n,m);
- const zap=f=>{const h=at.hit(f.st,f);if(h.held){f.sp.userData.held=h.held;f.sp.userData.asleep=h.asleep;}if(h.dmg){if(f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}hurtFoe(f,h.dmg,n+' hits',P);}else toast(f.name+' '+(h.text||'is unharmed')+'.');};
+ const zap=f=>{const h=at.hit(f.st,f);if(h.held){f.sp.userData.held=h.held;f.sp.userData.asleep=h.asleep;f.sp.userData.next=performance.now()+1500;}if(h.dmg){if(f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}hurtFoe(f,h.dmg,n+' hits',P);}else toast(f.name+' '+(h.text||'is unharmed')+'.');};
  if(at.all){if(!payFor(m,n))return false;for(const f of live)zap(f);return true;}
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
  if(!payFor(m,n))return false;zap(f);return true;}
@@ -1038,13 +1038,15 @@ function tryMove(dx,dz){
   if(ok){player.x=nx;player.z=nz;}}}
 const keys={};
 /* Day of the Destroyer keys: each key is turned into the Xeen key that does the same thing, so one handler serves both */
-const DOTD_KEYS={Enter:'KeyB',KeyA:'Enter',KeyS:'KeyZ',KeyC:'KeyK',KeyQ:'KeyJ',KeyW:'',KeyD:'',KeyE:'',PageUp:'Space',Insert:'KeyC'};   /* Page Up and Insert fly up and down, as in MM6 */
-function keyOf(e){if(SET.keys!=='r')return e.code;if(e.ctrlKey&&e.code==='ArrowLeft')return 'Tleft';if(e.ctrlKey&&e.code==='ArrowRight')return 'Tright';
+const DOTD_KEYS={Enter:'KeyB',NumpadEnter:'KeyB',KeyA:'Enter',KeyS:'KeyZ',KeyC:'KeyK',KeyQ:'KeyJ',KeyW:'',KeyD:'',KeyE:'',PageUp:'Space',Insert:'KeyC'};   /* Page Up and Insert fly up and down, as in MM6 */
+/* not while a menu, the party screen or Settings is open (Enter there presses the button), and never a controller's keys (they are Xeen keys already) */
+const menuOpen=()=>$('msg').style.display==='block'||$('party').style.display==='block'||$('setp').style.display==='block';
+function keyOf(e){if(SET.keys!=='r'||e.rabpad||menuOpen())return e.code;if(e.ctrlKey&&e.code==='ArrowLeft')return 'Tleft';if(e.ctrlKey&&e.code==='ArrowRight')return 'Tright';
  return e.code in DOTD_KEYS?DOTD_KEYS[e.code]:e.code;}
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;
- if(SET.keys==='r'&&e.code==='Tab'&&!game.busy){e.preventDefault();if(!e.repeat)combat.nextHero();return;}   /* Tab: the next ready hero acts */
+ if(SET.keys==='r'&&e.code==='Tab'&&!game.busy&&!menuOpen()&&combat.inFight()){e.preventDefault();if(!e.repeat)combat.nextHero();return;}   /* Tab: the next ready hero acts */
  const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};keys[c]=true;if(e.code==='KeyF')toggleFly();if(e.code==='KeyU'&&!e.repeat&&$('party').style.display!=='block')useItem();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn)combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
-addEventListener('keyup',e=>{keys[e.code]=false;const c=keyOf(e);if(c)keys[c]=false;if(e.code==='ArrowLeft'||e.code.startsWith('Control'))keys.Tleft=false;if(e.code==='ArrowRight'||e.code.startsWith('Control'))keys.Tright=false;});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.rabpad)return;const c=SET.keys==='r'&&e.code in DOTD_KEYS?DOTD_KEYS[e.code]:keyOf(e);if(c)keys[c]=false;if(e.code==='ArrowLeft'||e.code.startsWith('Control'))keys.Tleft=false;if(e.code==='ArrowRight'||e.code.startsWith('Control'))keys.Tright=false;});
 /* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
 /* Day of the Destroyer style: with a free pointer, click (or tap) a monster to attack it and right-click to cast the
    ready hero's Quick Spell at it; click anywhere else to look around with the mouse, where clicks attack what's under the crosshair */
@@ -1101,7 +1103,7 @@ const OPTS=[
  {k:'foes',name:'Monsters in a fight',c:'Line up in front of you',r:'Stay where they are',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
  {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Widescreen',x:'Simple toolbar',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. Widescreen fills the screen, with the party down the left like Might and Magic IX. Simple keeps the toolbar along the top (best on phones). The ☰ button opens the toolbar in the other two.'},
  {k:'face',name:'When something attacks',c:'Turn to face it',r:'Show where it is',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the ◎ button, faces the last attacker any time.'},
- {k:'keys',name:'Keys',c:'Xeen keys (WASD)',r:'Day of the Destroyer keys',why:'Day of the Destroyer keys are Might and Magic VI\'s: arrow keys walk (Ctrl+arrows step sideways), Enter switches turn-based on and off, A attacks, S casts the Quick Spell (or attacks), C casts a spell, Tab picks the next hero, Q shows the quests. With either, U uses an item (a wand, a potion, a scroll). Xeen keys walk with W A S D (Q and E turn), Enter attacks, B switches turn-based, Z casts the Quick Spell, K casts, J shows the quests.'}];
+ {k:'keys',name:'Keys',c:'Xeen keys (WASD)',r:'Day of the Destroyer keys',why:'Day of the Destroyer keys are Might and Magic VI\'s: arrow keys walk (Ctrl+arrows step sideways), Enter switches turn-based on and off, A attacks, S casts the Quick Spell, C casts a spell, Tab picks the next hero, Q shows the quests. With either, U uses an item (a wand, a potion, a scroll). Xeen keys walk with W A S D (Q and E turn), Enter attacks, B switches turn-based, Z casts the Quick Spell, K casts, J shows the quests.'}];
 /* PC players start with the Day of the Destroyer style; phones and tablets with the fight menu (both can change it in Settings) */
 const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
 const NEWDEF={fight:TOUCH?'c':'r',foes:'r',face:'c',screen:'x',keys:TOUCH?'c':'r'};   /* options added later start as the game played before they existed */
@@ -1110,6 +1112,7 @@ let artPending=false;
 let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,NEWDEF[o.k]||(o.k==='art'||o.k==='light'?'c':'r')]));   /* until someone chooses, it plays as it always has */
 if(!XeenCombat.DIFF[SET.diff])SET.diff='classic';
 if(SET.fight==='x')SET.fight='r';   /* the old real-time choice is now part of the Day of the Destroyer style */
+try{if(SET.keys===undefined&&localStorage.getItem(SETKEY))SET.keys='c';}catch(e){}   /* players from before the Keys choice keep the keys they know */
 for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r'&&!(o.x&&SET[o.k]==='x'))SET[o.k]=NEWDEF[o.k]||'r';
 const level=()=>{let n=0;for(const o of OPTS){if(SET[o.k]==='r')n++;else break;}return OPTS.every((o,i)=>(i<n)===(SET[o.k]==='r'))?n:null;};
 function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
@@ -1206,7 +1209,7 @@ const monSave=st=>{const k=st&&st.index|0;return 1+Math.floor(Math.random()*(50+
 const LIVING=st=>st.kind===1||st.kind===3;
 /* the special spells (kinds 7 and up): who they work on and what they do. hold: the monster loses its goes until it makes a saving throw (sleep also ends with a blow) */
 const SPECIAL_KIND={7:{on:LIVING,save:1,hold:1,asleep:1,text:'falls asleep',short:'asleep'},          // Sleep
- 8:{on:LIVING,save:1,dmg:st=>50,text:'is struck by death'},                                       // Finger of Death (up to 50)
+ 8:{on:LIVING,dmg:st=>50,text:'is struck by death'},                                       // Finger of Death (up to 50)
  9:{on:st=>st.kind===4,dmg:(st,f)=>f.hp,text:'is banished'},                                     // Holy Word: the undead
  10:{on:()=>true,dmg:(st,f)=>Math.max(1,Math.floor(f.hp/2)),text:'is crushed by the distortion'},  // Mass Distortion: half its hit points
  11:{on:st=>st.kind===4,dmg:()=>25,text:'is seared'},                                             // Turn Undead

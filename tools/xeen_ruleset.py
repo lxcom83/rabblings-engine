@@ -124,8 +124,9 @@ def spell_effects(mem):
         if dmg=='calc':
             if rnd and lvl:e['per_level']=[min(rnd),max(rnd)]
             elif lvl:e['per_level']=[1,1]
-            elif rnd:e['kind_random']=[min(rnd),max(rnd)]   # Elemental Storm, Prismatic Light: a random kind
+            elif rnd:e['kind_random']=[min(rnd),max(rnd)]
         elif isinstance(dmg,int):e['damage']=dmg
+        if eff['0x9a68']=='calc' and rnd and not lvl:e['kind_random']=[min(rnd),max(rnd)]   # Elemental Storm, Prismatic Light: a random kind
         if isinstance(e['kind'],str):e['kind']=-1
         out[i]=e
     return out
