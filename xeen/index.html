@@ -543,7 +543,8 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=re
  for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
   if(fresh)for(const m of pl.party.members){const f=fresh.members.find(x=>x.slot===m.slot);if(!m.gear){if(f)m.gear=f.gear;continue;}
    /* saves from before the v mark: gear that came from the game's own files is the game's (its bonus byte is a slayer or a flag, not a +bonus) */
-   if(f)for(const g of m.gear)if(!g.v&&f.gear.some(x=>x.cat===g.cat&&x.mat===g.mat&&x.id===g.id&&x.bonus===g.bonus))g.v=2;}}
+   if(f)for(const g of m.gear)if(!g.v&&f.gear.some(x=>x.cat===g.cat&&x.mat===g.mat&&x.id===g.id&&x.bonus===g.bonus))g.v=2;}
+  if(fresh){const all=fresh.members.flatMap(x=>x.gear||[]);for(const g of [...pl.party.members.flatMap(m=>m.gear||[]),...(pl.pack||[]).map(i=>i.g).filter(Boolean)])if(!g.v&&g.bonus&&all.some(x=>x.cat===g.cat&&x.mat===g.mat&&x.id===g.id&&x.bonus===g.bonus))g.v=2;}}   /* moved to the pack or another hero */
  {const mine=advSides(a);game.done=new Set([...game.done].filter(x=>!mine.includes(x.split(':')[0])).concat((d.done||[]).filter(x=>mine.includes(x.split(':')[0]))));}
  {const seen=new Set();for(const k of Object.keys(sides)){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}
  if(!sides[d.side]||advOf(d.side)!==a){startParty();toast('Welcome back.');return;}   /* an old save that ended in the other adventure: keep the progress, start at the party's spot */
@@ -830,7 +831,8 @@ const NO_SPELL_HERE={portal:0x100,shelter:0x200,timewarp:0x400,beacon:0x800,tele
 function hereMaze(){const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));return c&&c.maze;}
 /* outdoors, deep water can be crossed only by a party walking on water (the game's rule) */
 const deepAt=(x,y)=>{const c=area&&area.outdoors&&cellAt(x,y);return !!c&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='dwater';};
-function waterStops(bx,by){if(!area||!area.outdoors||buff('water'))return false;if(deepAt(Math.floor(player.x/S),Math.floor(-player.z/S)))return false;   /* already in deep water: never stranded */
+function waterStops(bx,by){if(!area||!area.outdoors||buff('water'))return false;const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);
+ if(deepAt(px,py)){if(!deepAt(bx,by))return false;return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>cellAt(px+dx,py+dy)&&!deepAt(px+dx,py+dy));}   /* in deep water: only towards the shore, unless no shore is next to you */
  return deepAt(bx,by);}
 /* Town Portal: the towns of the side you are on, and where each puts you (Clouds: the town's own arrival square; Darkside and Swords: the game's squares) */
 const PORTAL_TOWNS={clouds:[['Vertigo',28],['Nightshadow',29],['Rivercity',30],['Asp',31],['Winterkill',32]],
@@ -843,7 +845,7 @@ function landsOK(id,x,y){const a=area.mazes.find(m=>m.id===id);if(!a)return fals
 function runSpot(){const mz=hereMaze();if(!mz||!mz.run)return null;return landsOK(mz.id,mz.run[0],mz.run[1])?{id:mz.id,x:mz.run[0],y:mz.run[1]}:null;}
 async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor(m,n);
  if(inFight&&NOT_IN_FIGHTS.includes(sp.do)){toast(n+' can\'t be cast in a fight.');return false;}
- if(sp.do==='shelter'&&combat.turnOn){toast(n+' can\'t be cast in turn-based combat.');return false;}   /* real time: rest with monsters about */
+ if(sp.do==='shelter'&&inFight&&(combat.turnOn||combat.style()!=='mm6')){toast(n+' can\'t be cast in the middle of a fight.');return false;}   /* real time: rest with monsters about */
  const CHOOSE_FIRST=['beacon','gold','portal','teleport','enchant','recharge','divine'];   /* these pay once a choice is made */
  if(!CHOOSE_FIRST.includes(sp.do)&&!pay())return false;
  const mz=hereMaze();if(sp.do&&NO_SPELL_HERE[sp.do]&&mz&&(mz.flags&NO_SPELL_HERE[sp.do])){if(CHOOSE_FIRST.includes(sp.do)&&!pay())return false;toast(n+' fails: something here stops it.');saveGame();return true;}   /* the game takes the spell points all the same */
@@ -875,8 +877,8 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor
  else if(d==='shelter'){toast('The party is sheltered.');await rest(true,true);}
  else if(d==='divine'){if(!pay())return false;for(const x of P.party.members){x.cond={};x.hp=x.maxHp;}m.ageAdd=(m.ageAdd||0)+5;toast('The party is made whole. '+m.name+' is five years older for it.');}
  else if(d==='enchant'||d==='recharge'){const L=[];
-  for(const x of P.party.members)for(const g of (x.gear||[]))if(d==='enchant'?['weapons','armour','jewellery'].includes(g.cat)&&!g.mat&&!g.bonus&&!(g.cat==='weapons'&&g.id>=34):XeenRules.power(g)&&g.mat<=9&&g.id!==53)L.push({g,who:x});
-  for(const it of (P.pack||[]))if(it.g&&(d==='enchant'?['weapons','armour','jewellery'].includes(it.g.cat)&&!it.g.mat&&!it.g.bonus&&!(it.g.cat==='weapons'&&it.g.id>=34):XeenRules.power(it.g)&&it.g.mat<=9&&it.g.id!==53))L.push({g:it.g,pack:it});
+  for(const x of P.party.members)for(const g of (x.gear||[]))if(d==='enchant'?['weapons','armour','jewellery'].includes(g.cat)&&!g.mat&&!g.bonus&&!(g.cat==='weapons'&&g.id===34):XeenRules.power(g)&&g.mat<=9&&g.id!==53)L.push({g,who:x});
+  for(const it of (P.pack||[]))if(it.g&&(d==='enchant'?['weapons','armour','jewellery'].includes(it.g.cat)&&!it.g.mat&&!it.g.bonus&&!(it.g.cat==='weapons'&&it.g.id===34):XeenRules.power(it.g)&&it.g.mat<=9&&it.g.id!==53))L.push({g:it.g,pack:it});
   if(!L.length){toast(d==='enchant'?'Nothing plain enough to enchant.':'Nothing that can be recharged.');return false;}
   const r=await choose(n,d==='enchant'?'Enchant which item?':'Recharge which item?',[...L.map(x=>gearName(x.g)+(x.who?' ('+x.who.name+')':' (pack)')),'Back']);if(r>=L.length||!pay())return false;const x=L[r],g=x.g;
   if(d==='recharge'){const c=Math.min(63,((g.bonus||0)&63)+1+Math.floor(Math.random()*6));g.bonus=((g.bonus||0)&~63)|c;toast(gearName(g)+': recharged.');}

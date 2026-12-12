@@ -127,7 +127,7 @@ function create(ctx){
    await ctx.choose('Monsters attack!',foes.length+' '+(foes.length>1?'enemies':'enemy')+': '+[...new Set(foes.map(f=>f.name))].join(', ')+'.',['Fight']);
    let fled=false;
    while(gen===game.gen){
-    const blocking=new Set();
+    const blocking=new Set();M.escaped=false;
     for(const m of party()){if(!able(m))continue;if(!foes.some(f=>f.hp>0))break;
      const opts=['Fight',...(ctx.knownSpells(m).length?['Cast']:[]),'Block','Run'];let pick;
      for(;;){pick=opts[await ctx.choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes),opts,true)];if(gen!==game.gen)return;
