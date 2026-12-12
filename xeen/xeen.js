@@ -111,8 +111,8 @@ function readMob(b){
 // attacks 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47
 function readMonsters(b){const out=[];if(!b)return out;
  for(let o=0;o+60<=b.length;o+=60){let nm='';for(let i=0;i<16&&b[o+i];i++)nm+=String.fromCharCode(b[o+i]);
-  out.push({name:nm,image:b[o+47],exp:(b[o+16]|b[o+17]<<8|b[o+18]<<16|b[o+19]<<24)>>>0,hp:b[o+20]|b[o+21]<<8,ac:b[o+22],speed:b[o+23],attacks:b[o+24],
-   strikes:b[o+26]|b[o+27]<<8,damage:b[o+28],dmgType:b[o+29],special:b[o+30],hitChance:b[o+31],ranged:!!b[o+32],kind:b[o+33],gold:b[o+42]|b[o+43]<<8,voc:(()=>{let v='';for(let i=51;i<60&&b[o+i];i++)v+=String.fromCharCode(b[o+i]);return v;})()});}   /* voc: the attack sound's name */   /* dmgType: 0 physical, 1 magic, 2 fire, 3 lightning, 4 cold, 5 poison, 6 energy; ranged: shoots from afar */
+  out.push({name:nm,index:o/60,image:b[o+47],exp:(b[o+16]|b[o+17]<<8|b[o+18]<<16|b[o+19]<<24)>>>0,hp:b[o+20]|b[o+21]<<8,ac:b[o+22],speed:b[o+23],attacks:b[o+24],
+   strikes:b[o+26]|b[o+27]<<8,damage:b[o+28],dmgType:b[o+29],special:b[o+30],hitChance:b[o+31],ranged:!!b[o+32],kind:b[o+33],resist:Array.from(b.slice(o+34,o+41)),gold:b[o+42]|b[o+43]<<8,voc:(()=>{let v='';for(let i=51;i<60&&b[o+i];i++)v+=String.fromCharCode(b[o+i]);return v;})()});}   /* voc: the attack sound's name */   /* dmgType: 0 physical, 1 magic, 2 fire, 3 lightning, 4 cold, 5 poison, 6 energy; ranged: shoots from afar */
  return out;}
 
 // ---------- map events (maze*.evt) and their text (aaze*.txt) ----------
