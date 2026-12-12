@@ -25,7 +25,7 @@ function create(ctx){
  function pic(file,i){const k=file+'|'+i;if(pics.has(k))return pics.get(k);let c=null;
   try{const b=ctx.getArt(file);if(b){const f=XEEN.readSprite(b).frame(i);if(f){c=document.createElement('canvas');c.width=f.w;c.height=f.h;
    c.getContext('2d').putImageData(new ImageData(XEEN.frameRGBA(f,ctx.pal()),f.w,f.h),0,0);}}}catch(e){c=null;}
-  pics.set(k,c);return c;}
+  if(c)pics.set(k,c);return c;}   /* a picture not there yet (the files still loading) is looked for again next time */
  function backPic(){if(back)return back;const b=ctx.getArt('back.raw');if(!b||b.length<64000)return null;const p=ctx.pal(),d=new Uint8ClampedArray(64000*4);
   for(let i=0;i<64000;i++){const c=b[i]*3;d[i*4]=p[c];d[i*4+1]=p[c+1];d[i*4+2]=p[c+2];d[i*4+3]=255;}
   /* the frame's left edge has gaps the game fills with moving ornaments; patch them with the stone just above */

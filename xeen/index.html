@@ -674,7 +674,7 @@ function showParty(){if($('setp').style.display==='block')return;if(!side||game.
   <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table>${(m.gear||[]).length?`<div class="sub" style="margin-top:6px">Wearing: ${esc(m.gear.filter(g=>g.worn).map(gearName).join(', ')||'nothing')}${m.gear.some(g=>!g.worn)?'. Carrying: '+esc(m.gear.filter(g=>!g.worn).map(gearName).join(', ')):''}</div>`:''}${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
  const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
  const pk=(P.pack||[]).map(i=>i.name);
- el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(pk.length?'In the pack: '+pk.join(', ')+'. ':'')+(Object.keys(itemNames).length||XeenRules.data.loaded?'':'Add the game\'s XEEN.DAT to see item names. ')+'This is the party the game starts with. Spells, levelling and saving come in later stages.';
+ el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(pk.length?'In the pack: '+pk.join(', ')+'. ':'')+(Object.keys(itemNames).length||XeenRules.data.loaded?'':'Add the game\'s XEEN.DAT to see item names. ')+'Gear shows and changes what each hero wears and carries.';
  el.style.display='block';
  const close=()=>{el.style.display='none';removeEventListener('keydown',kh,true);};
  const kh=e=>{if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();e.stopPropagation();close();}};
@@ -1095,7 +1095,7 @@ function startFight(sprites){return combat.classic(sprites);}
 const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,say:t=>toast(t),ready:m=>combat.style()==='mm6'&&combat.isReady(m),pick:m=>combat.pick(m),resized:()=>resize(),
  shown:()=>$('load').style.display==='none'&&!!side,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
- purse:()=>{const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},
+ purse:()=>{if(!side)return {gold:0,gems:0,food:0};const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},   /* nothing to count before the files are in */
  press:(k,on)=>{keys['T'+k]=on;},
  act:a=>{if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(game.busy)combat.attack();else castMenu();}
   else if(a==='rest')rest();else if(a==='map')bigMap=!bigMap;else if(a==='party')showParty();else if(a==='settings')showSettings();
