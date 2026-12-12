@@ -146,7 +146,7 @@ function create(ctx){
  /* turn-based: heroes and monsters share one queue; whoever's next turn comes soonest acts, so fast ones act more often */
  const Q={at:new Map(),clock:0,cur:null,timer:0,held:false};
  const isReady=m=>able(m)&&(M.turns?m===Q.cur:(ready.get(m)||0)<=now());
- function who(){if(M.turns)return Q.cur&&Q.cur.hp>0?Q.cur:null;if(M.pick&&up().includes(M.pick)&&isReady(M.pick))return M.pick;return up().find(isReady)||null;}
+ function who(){if(M.turns)return Q.cur&&able(Q.cur)?Q.cur:null;if(M.pick&&up().includes(M.pick)&&isReady(M.pick))return M.pick;return up().find(isReady)||null;}
  const dist=sp=>{const u=sp.userData,[px,py]=here();return Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py));};
  const far=sp=>Math.hypot(sp.position.x-player.x,sp.position.z-player.z)/S;
  /* nothing solid between the party and a monster: walk the squares between them */
@@ -164,7 +164,7 @@ function create(ctx){
   sp.position.x=x;sp.position.z=z;const b=ctx.groundY(x,z);if(sp.userData.anim)sp.userData.anim.base=b;sp.position.y=b+sp.scale.y/2;if(g.t>=1)glides.delete(sp);}}
  function partyHit(f,m,sp){if(M.fallen||m.hp<=0)return;attacked(sp);const d=hitMember(f,m,false);if(d){const F=FX();if(F)F.hurt();}else ctx.toast(f.name+' misses '+m.name+'.');
   if(!up().length){M.fallen=true;if(M.turns)leaveTurns();game.busy=true;ctx.partyFalls(game.gen);return;}
-  if(M.turns&&Q.cur&&Q.cur.hp<=0){Q.cur=null;clearTimeout(Q.timer);Q.timer=setTimeout(advance,300);}}   /* the hero whose turn it was went down */
+  if(M.turns&&Q.cur&&!able(Q.cur)){Q.cur=null;clearTimeout(Q.timer);Q.timer=setTimeout(advance,300);}}   /* the hero whose turn it was went down */
  function monsterShoots(sp){const f=foeOf(sp),ms=up(),F=FX();if(!ms.length||!F)return;const m=ms[Math.floor(Math.random()*ms.length)];
   ctx.playAttack(sp);marker(sp);const gen=game.gen;
   F.shot(mid(sp),()=>eye(),f.st.dmgType|0,9*S/4,()=>{if(gen!==game.gen||sp.userData.dead||M.fallen||(game.busy&&!Q.held))return;const u2=up();if(!u2.length)return;partyHit(f,u2.includes(m)?m:u2[Math.floor(Math.random()*u2.length)],sp);});}
@@ -197,7 +197,7 @@ function create(ctx){
   const SP=ctx.spells(),n=m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
-  if(sp.cure){const w=party().find(x=>x.cond&&x.cond[sp.cure]);if(!w){ctx.toast('No one needs '+n+'.');return;}if(ctx.payFor(m,n)){delete w.cond[sp.cure];used(m);ctx.toast(w.name+' is cured.');}return;}
+  if(sp.cure){const w=party().find(x=>x.cond&&x.cond[sp.cure]);if(!w){ctx.toast('No one needs '+n+'.');return;}if(ctx.payFor(m,n)){delete w.cond[sp.cure];used(m);ctx.toast(w.name+' is cured.');if(window.xeenLayout)xeenLayout.draw(true);}return;}
   if(sp.do||sp.buff){if(game.busy)return;game.busy=true;Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});return;}
   if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
   if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}

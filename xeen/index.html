@@ -193,7 +193,7 @@ function findText(b,t,from,to){outer:for(let i=from;i+t.length<=to;i++){for(let 
 function specialName(v){const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);if(L)return i>0&&i<L.length?L[i]:'';
  const Q=!sw&&XeenRules.data.items&&XeenRules.data.items.special_items,q=Q&&Q.find(x=>x.id===i);return q?q.name:'';}   /* the ruleset's list when XEEN.DAT can't be read as it is */
 /* the quest list: the special items the party carries (Xeen's own quest screen lists these) */
-async function questList(){if(!side||game.busy)return;const P=play();const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
+async function questList(){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;const P=play();const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
  game.busy=true;try{await choose('Quests',sp.length?'Special items the party carries:\n'+sp.join('\n'):'The party carries no special items yet.',['Done']);}finally{game.busy=false;}}
 async function takeFiles(list){evCache.clear();const oldHash={};for(const k in CURS)if(files[CURS[k]])oldHash[k]=fileHash(files[CURS[k]]);
  $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
@@ -706,7 +706,7 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;
    if(r===0){if(P.gold<25){toast('Not enough gold.');continue;}P.gold-=25;P.donations=(P.donations||0)+1;toast('The priests thank you.');}
    else if(r===1){const hurt=(P.party?P.party.members:[]).filter(m=>m.hp<m.maxHp);if(!hurt.length){toast('Your party is in good health.');continue;}const cost=20*hurt.length;
     if(P.gold<cost){toast('Healing costs '+cost+' gold.');continue;}P.gold-=cost;hurt.forEach(m=>m.hp=m.maxHp);snd.play('ahh');toast('Healed for '+cost+' gold.');}
-   else if(r===2){const ill=(P.party?P.party.members:[]).filter(m=>condList(m).length);if(!ill.length){toast('No one needs curing.');continue;}const cost=50*ill.length;
+   else if(r===2){const ill=(P.party?P.party.members:[]).filter(m=>m.hp>0&&condList(m).length);if(!ill.length){toast('No one needs curing.');continue;}const cost=50*ill.length;
     if(P.gold<cost){toast('Curing costs '+cost+' gold.');continue;}P.gold-=cost;ill.forEach(m=>m.cond={});snd.play('ahh');toast('Cured for '+cost+' gold.');if(window.xeenLayout)xeenLayout.draw(true);}else return;}
   else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks){P.stocks={};if(P.stock){P.stocks[1]=P.stock;delete P.stock;}}for(const k in P.stocks)if(P.stocks[k].some(x=>!x.g))delete P.stocks[k];   /* stock from before items had their details: made again */
    if(!I){await choose(SH.title,money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
@@ -771,7 +771,7 @@ Object.assign(SPELLS,{
    Which monsters cause what comes from their own record (its special attack: snakes and spiders poison, zombies and
    mummies carry disease, witches curse, ghouls paralyse, gorgons turn to stone); how often and how hard is our own. */
 const CONDS={poisoned:'poisoned',diseased:'diseased',cursed:'cursed',confused:'confused',paralysed:'paralysed',stone:'turned to stone'};
-const SPECIAL_COND={5:'poisoned',7:'diseased',8:'confused',10:'cursed',14:'paralysed',22:'stone'};
+const SPECIAL_COND={5:'poisoned',7:'diseased',8:'confused',10:'cursed',13:'cursed',14:'paralysed',16:'confused',22:'stone'};
 function afflict(m,special){const c=SPECIAL_COND[special];if(!c||m.hp<=0||(m.cond&&m.cond[c]))return;
  const luck=(m.stats[6]||{value:10}).value;if(Math.random()*100>=Math.max(5,25-(luck-10)))return;   /* luck helps shake it off */
  (m.cond||(m.cond={}))[c]=true;toast(m.name+' is '+CONDS[c]+'!');if(window.xeenLayout)xeenLayout.draw(true);}
@@ -812,7 +812,7 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor
 /* Light: dark places show further (until the party rests) */
 function lightUp(){if(scene.fog&&scene.background&&scene.background.getHex&&scene.background.getHex()===0){scene.fog.near=S*8;scene.fog.far=S*24;}}
 /* K outside a fight: a caster and a spell (healing, buffs and spells that do a job) */
-async function castMenu(){const P=play();if(!P.party||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;const ms=P.party.members.filter(m=>m.hp>0&&knownSpells(m).length);if(!ms.length){toast('No one can cast.');return;}
+async function castMenu(){const P=play();if(!P.party||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;const ms=P.party.members.filter(m=>canAct(m)&&knownSpells(m).length);if(!ms.length){toast('No one can cast.');return;}
  game.busy=true;try{const w=ms.length>1?await choose('Cast a spell','Who casts?',[...ms.map(m=>m.name+' (SP '+m.sp+'/'+m.maxSp+')'),'Back']):0;if(w>=ms.length)return;const m=ms[w];
   const ks=knownSpells(m).filter(n=>SPELLS[n]&&(SPELLS[n].do||SPELLS[n].buff||SPELLS[n].heal||SPELLS[n].revive||SPELLS[n].cure));if(!ks.length){toast(m.name+' knows no spells to cast outside a fight.');return;}
   const r=await choose(m.name+': cast','SP '+m.sp+'/'+m.maxSp+' · gems '+(P.gems||0),[...ks.map(n=>n+' ('+costText(n,m)+')'),'Back']);if(r>=ks.length)return;const n=ks[r],sp=SPELLS[n];

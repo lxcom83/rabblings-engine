@@ -13,7 +13,7 @@ const BUTTONS=[[235,75,0,'attack'],[260,75,2,'cast'],[286,75,4,'rest'],[235,96,6
  [235,117,12,'map'],[260,117,14,'info'],[286,117,16,'party'],
  [235,148,20,'key:tl'],[260,148,22,'key:fwd'],[286,148,24,'key:tr'],[235,169,26,'key:left'],[260,169,28,'key:back'],[286,169,30,'key:right']];
 const GEM_BTN=[106,135,18,'settings'];   /* the purple gem on the sword under the view */
-const TIPS={attack:'Attack (Enter)',cast:'Cast (K in real-time fights)',rest:'Rest (R)',bash:'Bash',dismiss:'Dismiss',quests:'Quests',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Settings (O)',
+const TIPS={attack:'Attack (Enter)',cast:'Cast a spell (K)',rest:'Rest (R)',bash:'Bash',dismiss:'Dismiss',quests:'Quests (J)',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Settings (O)',
  'key:tl':'Turn left','key:fwd':'Forward','key:tr':'Turn right','key:left':'Step left','key:back':'Back','key:right':'Step right'};
 const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63};
 
@@ -46,7 +46,7 @@ function create(ctx){
   document.body.appendChild(frame);
   // wide: party down the left, compass and purse top right, buttons bottom right
   const w=el('div','lay-wide');w.innerHTML='<div class="party"></div><div class="compass"><div class="ring"></div><b></b></div><div class="purse"></div><div class="dock"></div>';
-  for(const [act,icon] of [['attack','touch/attack'],['cast','touch/cast'],['rest','icons/rest'],['map','icons/map'],['party','icons/party'],['settings','icons/settings']]){
+  for(const [act,icon] of [['attack','touch/attack'],['cast','touch/cast'],['rest','icons/rest'],['map','icons/map'],['party','icons/party'],['quests','icons/journal'],['settings','icons/settings']]){
    const b=el('button');b.dataset.icon=icon;b.textContent=TIPS[act]||act;b.onclick=()=>ctx.act(act);w.querySelector('.dock').appendChild(b);}
   const ring=window.RabSkin?RabSkin.img('touch','face',''):null;if(ring)w.querySelector('.ring').appendChild(ring);
   document.body.appendChild(w);if(window.RabSkin)RabSkin.apply(w);
