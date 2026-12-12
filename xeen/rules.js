@@ -23,8 +23,9 @@ function item(cat,id){return R.items?find(R.items[CAT[cat]],id):null;}
 function material(id){return id&&R.items?find(R.items.materials,id):null;}
 /* a weapon's damage: its dice, plus a metal's bonus (elemental materials add their own kind of damage, returned apart) */
 function weaponDamage(g){const w=item('weapons',g.id);if(!w)return null;const m=material(g.mat);
- return {dice:w.damage.dice,sides:w.damage.sides,bonus:(m&&m.metal?m.damage:0)+(g.bonus||0),element:m&&m.element?{kind:m.element,amount:m.damage}:null};}
-function armourValue(g){const a=item('armour',g.id);if(!a)return null;const m=material(g.mat);return a.armour_class+(m&&m.metal?m.armour_class:0)+(g.bonus||0);}
+ return {dice:w.damage.dice,sides:w.damage.sides,bonus:(m&&m.metal?m.damage:0),element:m&&m.element?{kind:m.element,amount:m.damage}:null};}
+function armourValue(g){const a=item('armour',g.id);if(!a)return null;const m=material(g.mat);return a.armour_class+(m&&m.metal?m.armour_class:0);}   /* the game: an armour's bonus byte holds no bonus */
+function slayer(g){if(!g||g.cat!=='weapons'||!R.items||!R.items.weapon_slayers)return null;return find(R.items.weapon_slayers,(g.bonus||0)&63);}
 /* a price as the game works it out: the base price changed by a metal (wooden a tenth ... gold and up many times), with
    elemental and attribute materials adding their worth. Selling fetches half. */
 /* other items carry a power: their material is the kind (rod, wand, potion ...), their item number the power, their bonus the charges */
@@ -41,5 +42,5 @@ function price(g){if(!g)return 0;
 function statBonus(v){const T=R.characters&&R.characters.stat_bonus;if(!T)return Math.floor(((v|0)-10)/2);let i=0;while(i<23&&T.thresholds[i]<=v)i++;return T.bonuses[i]|0;}
 function spell(idOrName){if(!R.spells)return null;return typeof idOrName==='number'?find(R.spells.spells,idOrName):R.spells.spells.find(s=>s.name===idOrName)||null;}
 function spellCost(s,level){if(!s)return 0;return s.spell_points!=null?s.spell_points:(s.spell_points_per_level||0)*Math.max(1,level||1);}
-root.XeenRules={load,overlay,item,material,power,statBonus,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
+root.XeenRules={load,overlay,item,material,power,slayer,statBonus,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
 })(typeof self!=='undefined'?self:this);

@@ -578,6 +578,14 @@ function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
  /* other things carry a power and 1-8 charges (the game's); our own: the deeper the treasure, the stronger the power can be */
  if(cat==='other'&&rulesOn()&&XeenRules.data.items.item_powers){const kinds=ids.filter(i=>!/bogus/.test(I.other[i-1])),top=Math.min(73,4+(level||1)*6);
   const g={cat,mat:kinds[Math.floor(Math.random()*kinds.length)]||10,id:1+Math.floor(Math.random()*top),bonus:1+Math.floor(Math.random()*8),worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
+ /* with the game's rules, a material instead of a +bonus (our own odds; the deeper, the better the material can be): weapons and armour a metal
+   or (weapons) an element, now and then a slayer; jewellery an attribute (might, luck ...) */
+ if(rulesOn()&&cat!=='other'){const lv=level||1,pickIn=(a,z)=>a+Math.min(z-a,Math.floor(Math.random()*(1+lv/2)));let mat=0,b=0;
+  const ATTR=[[59,68],[69,76],[77,84],[85,92],[93,98],[99,104],[105,109],[110,115],[116,120],[121,130]],ELEM=[[1,8],[9,15],[16,20],[21,25],[26,33],[34,36]];
+  if(cat==='jewellery'){if(Math.random()<.7){const r=ATTR[Math.floor(Math.random()*ATTR.length)];mat=pickIn(r[0],r[1]);}}
+  else{const r=Math.random();if(r<.45)mat=37+Math.min(21,Math.floor(Math.random()*(3+lv*2)));else if(cat==='weapons'&&r<.7){const e=ELEM[Math.floor(Math.random()*ELEM.length)];mat=pickIn(e[0],e[1]);}
+   if(cat==='weapons'&&Math.random()<.12)b=1+Math.floor(Math.random()*6);}
+  const g={cat,mat,id:ids[Math.floor(Math.random()*ids.length)]||1,bonus:b,worn:0};const it={name:gearName(g),g,level:lv};P.pack.push(it);return it.name;}
  const g={cat,mat:0,id:ids[Math.floor(Math.random()*ids.length)]||1,bonus,worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
 /* where an item is worn (our own simple slots): hand weapon 1, bow 4, body 3, shield 2, helm 5, gauntlets 6, ring 8, boots 9, cloak 10, belt 12, other jewellery 11 */
 function slotFor(g){if(g.cat==='weapons')return g.id>=30&&g.id<=33?4:1;
@@ -901,7 +909,9 @@ function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let 
  if(side)side.matNames=L;return L;}
 function gearName(g){const I=itemList(),M=matNames();const pw=rulesOn()&&XeenRules.power(g);
  if(pw&&I&&I.other[g.mat-1])return cap(I.other[g.mat-1])+' of '+pw.name+' ('+pw.charges+')';   /* "Wand of fireballs (5)": charges left */const base=I&&I[g.cat]?I[g.cat][g.id-1]:null;if(!base)return g.cat==='weapons'?'a weapon':'an item';
- const mat=M&&g.mat&&M[g.mat]?M[g.mat]:'';return cap(mat+base)+(g.bonus?' +'+g.bonus:'');}
+ const mat=M&&g.mat&&M[g.mat]?M[g.mat]:'';
+ if(rulesOn()&&g.cat!=='other'){const sl=XeenRules.slayer(g);return cap(mat+base)+(sl?' '+sl.name:'');}   /* the game's items carry no +bonus; a weapon may be a slayer */
+ return cap(mat+base)+(g.bonus?' +'+g.bonus:'');}
 const WEAPON_DIE=[8,6,10,8,7,8,6,6,10,6,8,4,8,10,6,12,9,12,12,14,12,14,12,6,10,12,14,16,16,6,8,10,4,30,20,10,12,14,10,16];
 const ARMOUR_AC=[1,3,4,5,6,7,9,3,2,1,1,1,2];   /* our own: tuned so Arturius comes out at his real-game AC of 13 */
 /* with the vanilla ruleset loaded (rulesets/xeen), damage and armour are the game's own: dice x sides, metals add or take away */
@@ -910,9 +920,23 @@ const rulesOn=()=>XeenRules.data.loaded&&!(side&&side.key==='swords');
 const heldWeapon=m=>{const ws=(m.gear||[]).filter(g=>g.cat==='weapons'&&g.worn);return ws.find(g=>g.worn!==4)||ws[0]||null;};
 function weaponDie(m){const w=heldWeapon(m),d=w&&rulesOn()&&XeenRules.weaponDamage(w);if(d)return d.dice*d.sides+d.bonus;return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
 /* one blow's damage from the weapon alone (fists: 1 to 2) */
+/* a hero's blow by the game's rule: accuracy bonus + the metal's to-hit + level / the class's divisor - 1 if cursed + 1-20 (a 20 rolls again;
+   a held monster +20) against the monster's armour class + 10. Damage: might bonus + the weapon's dice + the metal's damage (at least 1),
+   and an elemental material adds its own damage, which the monster's resistance to that element cuts */
+const HIT_DIVISOR={Knight:1,Barbarian:1,Paladin:2,Archer:2,Robber:2,Ninja:2,Ranger:2,Cleric:3,Druid:3,Sorcerer:4};
+const ELEMENT_KIND={fire:2,electricity:3,cold:4,poison:5,energy:6,magic:1};
+function heroBlow(m,st,held,w){w=w||heldWeapon(m);const d=w&&XeenRules.weaponDamage(w),mt=w&&XeenRules.material(w.mat),SB=n=>XeenRules.statBonus(((m.stats[n]||{}).value)|0);
+ let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+buff('hero')+buff('bless')+Math.floor((m.level||1)/(HIT_DIVISOR[m.cls]||1))-(m.cond&&m.cond.cursed?1:0),v;
+ do{v=1+Math.floor(Math.random()*20);chance+=v;}while(v===20);if(held)chance+=20;
+ if(chance<(st.ac|0)+10)return 0;
+ let dmg=0;if(d){dmg=d.bonus;for(let i=0;i<d.dice;i++)dmg+=roll(d.sides);}else dmg=roll(weaponDie(m));
+ dmg=Math.max(1,SB(0)+dmg+buff('holy'));
+ const sl=XeenRules.slayer(w);if(sl&&(st.kind|0)===sl.monster_kind)dmg*=sl.damage_times||3;   /* a slayer: three times against its kind */
+ if(d&&d.element)dmg+=resisted(st,ELEMENT_KIND[d.element.kind],d.element.amount|0);
+ return dmg;}
 function weaponRoll(m){const w=heldWeapon(m),d=w&&rulesOn()&&XeenRules.weaponDamage(w);if(!d)return roll(weaponDie(m));let t=d.bonus;for(let i=0;i<d.dice;i++)t+=roll(d.sides);return Math.max(1,t);}
 function armourClass(m){let ac=0;for(const g of (m.gear||[]))if(g.cat==='armour'&&g.worn){const v=rulesOn()?XeenRules.armourValue(g):null;ac+=v!=null?v:(ARMOUR_AC[g.id-1]||1)+(g.bonus||0);}
- return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-10)/2));}
+ return ac+(rulesOn()?XeenRules.statBonus(((m.stats[4]||{}).value)|0):Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-10)/2)));}   /* speed adds its bonus */
 /* one step for a monster towards the party (walls and blocked squares stop it) */
 function chase(sp,px,py){const u=sp.userData,dx=px-u.gx,dy=py-u.gy;
  const steps=Math.abs(dx)>=Math.abs(dy)?[[Math.sign(dx),0],[0,Math.sign(dy)]]:[[0,Math.sign(dy)],[Math.sign(dx),0]];
@@ -1237,7 +1261,7 @@ function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,l
   if(monSave(st))d=Math.floor(d/2);d=resisted(st,kind,d);   /* a saving throw halves it; resistance takes its share */
   return d>0?{dmg:d}:{dmg:0,text:'is unharmed',short:'immune'};};
  return {all:a.targets>0,roll,hit};}
-const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,spellAttack,resisted,monSave,gameRules:()=>rulesOn(),rand:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),wallBetween,groundY,chase,camera,scene,
+const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,spellAttack,resisted,monSave,heroBlow:(m,f,w)=>heroBlow(m,f.st,f.sp&&f.sp.userData.held>0,w),gameRules:()=>rulesOn(),rand:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
  spells:()=>SPELLS,dice,sound:(n,v)=>snd.play(n,v),faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,heroHurt:(m,d)=>{if(window.xeenLayout)xeenLayout.hurt(m,d);},
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},

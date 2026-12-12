@@ -37,6 +37,7 @@ function create(ctx){
  function memberHit(m,f){const acc=stat(m,5),mig=stat(m,0);
   const B=k=>ctx.buff?ctx.buff(k):0,C=m.cond||{};   /* Bless: better aim; Heroism, Holy Bonus: harder blows; a curse spoils aim, confusion wastes blows */
   if(C.confused&&Math.random()<.3)return 0;
+  if(ctx.gameRules&&ctx.gameRules()&&ctx.heroBlow)return ctx.heroBlow(m,f);   /* the game's own rule */
   if(Math.random()*100>=Math.max(10,65+(acc-10)*2+B('bless')*5-(C.cursed?10:0)+(f.sp&&f.sp.userData.held>0?20:0)-f.st.ac))return 0;   /* a held monster is easier to hit */
   return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+B('hero')+B('holy')+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
  function foeHit(f,m,blocking){

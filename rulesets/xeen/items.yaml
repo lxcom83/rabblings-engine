@@ -262,6 +262,33 @@ other:
   - id: 12
     name: "bogus"
     price: 1
+# A weapon's bonus (low 6 bits) is the kind of monster it slays: three times the damage against that kind.
+# monster kinds: 0 monsters, 1 animals, 2 insects, 3 humanoids, 4 undead, 5 golems, 6 dragons
+weapon_slayers:
+  - id: 1
+    name: "Dragon Slayer"
+    monster_kind: 6
+    damage_times: 3
+  - id: 2
+    name: "Undead Eater"
+    monster_kind: 4
+    damage_times: 3
+  - id: 3
+    name: "Golem Smasher"
+    monster_kind: 5
+    damage_times: 3
+  - id: 4
+    name: "Bug Zapper"
+    monster_kind: 2
+    damage_times: 3
+  - id: 5
+    name: "Monster Masher"
+    monster_kind: 0
+    damage_times: 3
+  - id: 6
+    name: "Beast Bopper"
+    monster_kind: 1
+    damage_times: 3
 # The powers other items carry ("wand of fireballs"): an other item's material is its kind (the list above), its item number
 # the power, its bonus the charges left. Using one casts the spell free, at the holder's level, and takes a charge.
 item_powers:

@@ -76,6 +76,14 @@ def build(folder):
     while len(powers)<74:
         k=mem.index(b'\0',j);powers.append(mem[j:k].decode('latin1'));j=k+1
     pspell=u8(0x28c8,74)
+    # weapons that slay one kind of monster: the six names before the powers; a weapon's bonus byte (low 6 bits) is which (the game's)
+    j=mem.index(b'Dragon Slayer\0',DS);slayers=[]
+    while len(slayers)<6:
+        k=mem.index(b'\0',j);slayers.append(mem[j:k].decode('latin1'));j=k+1
+    w('# A weapon\'s bonus (low 6 bits) is the kind of monster it slays: three times the damage against that kind.')
+    w('# monster kinds: 0 monsters, 1 animals, 2 insects, 3 humanoids, 4 undead, 5 golems, 6 dragons')
+    w('weapon_slayers:')
+    for i,(n,kd) in enumerate(zip(slayers,[6,4,5,2,0,1]),1):w('  - id: %d\n    name: "%s"\n    monster_kind: %d\n    damage_times: 3'%(i,n,kd))
     w('# The powers other items carry ("wand of fireballs"): an other item\'s material is its kind (the list above), its item number')
     w('# the power, its bonus the charges left. Using one casts the spell free, at the holder\'s level, and takes a charge.')
     w('item_powers:')
