@@ -218,7 +218,7 @@ function create(ctx){
  function holdBusy(){if(!game.busy){game.busy=true;Q.held=true;}}
  function releaseBusy(){if(Q.held){game.busy=false;Q.held=false;}}
  function toggleTurns(){if(style()!=='mm6')return;if(M.turns){leaveTurns();ctx.toast('Real time.');hud();return;}if(game.busy)return;
-  M.turns=true;Q.at.clear();Q.clock=0;Q.cur=null;M.sq=here().join();ctx.toast('Turn-based: time stands still. Heroes and monsters act in turn, the quickest most often. B for real time.');advance();}
+  M.turns=true;Q.at.clear();Q.clock=0;Q.cur=null;M.sq=here().join();ctx.toast('Turn-based: time stands still. Heroes and monsters act in turn, the quickest most often. '+(ctx.set('keys')==='r'?'Enter':'B')+' for real time.');advance();}
  function leaveTurns(){clearTimeout(Q.timer);M.turns=false;Q.cur=null;releaseBusy();}
  function actors(){const dd=D(),out=up().filter(able);for(const sp of nearFoes(dd.engage+3))if(reach(sp)||clear(sp))out.push(sp);return out;}
  function nextOf(a){if(!Q.at.has(a))Q.at.set(a,Q.clock+(a.userData?Math.random()*monRec(a.userData):Math.max(0,(ready.get(a)||0)-now()))/1000);return Q.at.get(a);}
@@ -286,7 +286,7 @@ function create(ctx){
   const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');
   if(!hints&&wide){el.style.display='none';return;}
   const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act'):'Real time';
-  el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns')+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+
+  el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · '+(ctx.set('keys')==='r'?'A/click: attack · S/right-click: Quick Spell · C: spells · Tab: next hero · '+(M.turns?'Enter or Esc: real time · X: wait':'Enter: turns'):'Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns'))+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+
    party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+m.quick:'')+'</span>';}).join('');
   el.style.display='block';}
 
@@ -301,6 +301,8 @@ function create(ctx){
  function start(sprites){if(style()==='classic')return classic(sprites);}
  function reset(){leaveTurns();Q.at.clear();for(const [sp,g] of glides){sp.position.x=g.tx;sp.position.z=g.tz;}glides.clear();M.hover=null;M.target=null;M.pick=null;M.fallen=false;if(fx)fx.clear();hud();}
  function pick(m){if(m&&m.hp>0){M.pick=m;hud();}}
- return {DIFF,threat,target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
+ /* Tab in Day of the Destroyer keys: the next ready hero (portraits show who) */
+ function nextHero(){const r=up().filter(isReady);if(!r.length){ctx.toast('No one is ready yet.');return;}const i=r.indexOf(M.pick);M.pick=r[(i+1)%r.length];ctx.toast(M.pick.name+' is up.');hud();}
+ return {DIFF,threat,nextHero,target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
 window.XeenCombat={create,DIFF};
 })();
