@@ -131,13 +131,15 @@ function create(ctx){
     for(const m of party()){if(!able(m))continue;if(!foes.some(f=>f.hp>0))break;
      const opts=['Fight',...(ctx.knownSpells(m).length?['Cast']:[]),'Block','Run'];let pick;
      for(;;){pick=opts[await ctx.choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes),opts,true)];if(gen!==game.gen)return;
-      if(pick!=='Cast')break;const done=await ctx.castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(done)break;}   /* Back from a spell returns to this menu */
+      if(pick!=='Cast')break;const done=await ctx.castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(done)break;}
+     if(M.escaped)break;   /* Time Distortion took the party out of the fight */   /* Back from a spell returns to this menu */
      if(pick==='Run'){if(Math.random()<0.5){fled=true;break;}ctx.toast(m.name+' could not get away.');continue;}
      if(pick==='Block'){blocking.add(m);continue;}
      if(pick==='Cast'){await wait(300);continue;}
      const live=foes.filter(x=>x.hp>0);let f=live[0];
      if(live.length>1){const tr=await ctx.choose(m.name+': attack which?',fightText(foes),[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Block instead']);if(gen!==game.gen)return;if(tr>=live.length){blocking.add(m);continue;}f=live[tr];}
      memberStrikes(m,f);await wait(250);if(gen!==game.gen)return;}
+    if(M.escaped){M.escaped=false;if(back){back();back=null;}break;}
     if(fled){ctx.toast('The party runs away!');if(back){back();back=null;}ctx.runFrom(foes[0].sp);break;}
     if(!foes.some(f=>f.hp>0)){const r=reward(foes);await ctx.choose('Victory!','The party wins: +'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':'')+'.',['Carry on']);break;}
     for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const u=up();if(!u.length)break;
@@ -323,7 +325,7 @@ function create(ctx){
  /* Tab in Day of the Destroyer keys: the next ready hero (portraits show who) */
  function nextHero(){const r=up().filter(isReady);if(!r.length){ctx.toast('No one is ready yet.');return;}if(M.turns&&r.length<2){ctx.toast('It is '+r[0].name+'\'s turn.');return;}const i=r.indexOf(M.pick||who());M.pick=r[(i+1)%r.length];ctx.toast(M.pick.name+' is up.');hud();}
  /* Time Distortion: the fight is left behind */
- function escape(){if(M.turns)leaveTurns();M.inFight=0;M.target=null;hud();}
+ function escape(){M.escaped=style()!=='mm6';if(M.turns)leaveTurns();M.inFight=0;M.target=null;hud();}
  return {DIFF,threat,nextHero,who,escape,inFight:()=>style()==='mm6'&&(M.turns||threat()),target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
 window.XeenCombat={create,DIFF};
 })();

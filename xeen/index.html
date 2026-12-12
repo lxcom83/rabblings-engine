@@ -541,7 +541,9 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=re
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves made before belongings were read: fill them in from the game files */
  for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
-  if(fresh)for(const m of pl.party.members)if(!m.gear){const f=fresh.members.find(x=>x.slot===m.slot);if(f)m.gear=f.gear;}}
+  if(fresh)for(const m of pl.party.members){const f=fresh.members.find(x=>x.slot===m.slot);if(!m.gear){if(f)m.gear=f.gear;continue;}
+   /* saves from before the v mark: gear that came from the game's own files is the game's (its bonus byte is a slayer or a flag, not a +bonus) */
+   if(f)for(const g of m.gear)if(!g.v&&f.gear.some(x=>x.cat===g.cat&&x.mat===g.mat&&x.id===g.id&&x.bonus===g.bonus))g.v=2;}}
  {const mine=advSides(a);game.done=new Set([...game.done].filter(x=>!mine.includes(x.split(':')[0])).concat((d.done||[]).filter(x=>mine.includes(x.split(':')[0]))));}
  {const seen=new Set();for(const k of Object.keys(sides)){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}
  if(!sides[d.side]||advOf(d.side)!==a){startParty();toast('Welcome back.');return;}   /* an old save that ended in the other adventure: keep the progress, start at the party's spot */
@@ -575,8 +577,8 @@ const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
 function rollMaterial(cat,lv,sure){const pickIn=(a,z)=>a+Math.min(z-a,Math.floor(Math.random()*(1+lv/2)));let mat=0,b=0;
  const ATTR=[[59,68],[69,76],[77,84],[85,92],[93,98],[99,104],[105,109],[110,115],[116,120],[121,130]],ELEM=[[1,8],[9,15],[16,20],[21,25],[26,33],[34,36]];
  if(cat==='jewellery'){if(sure||Math.random()<.7){const r=ATTR[Math.floor(Math.random()*ATTR.length)];mat=pickIn(r[0],r[1]);}}
- else{const r=Math.random()*(sure?.7:1);if(r<.45)mat=37+Math.min(21,Math.floor(Math.random()*(3+lv*2)));else if(cat==='weapons'&&r<.7){const e=ELEM[Math.floor(Math.random()*ELEM.length)];mat=pickIn(e[0],e[1]);}
-  else if(sure)mat=37+Math.min(21,Math.floor(Math.random()*(3+lv*2)));
+ else{const r=Math.random()*(sure?.7:1);if(r<.45)mat=sure?41+Math.min(17,Math.floor(Math.random()*(1+lv*2))):37+Math.min(21,Math.floor(Math.random()*(3+lv*2)));else if(cat==='weapons'&&r<.7){const e=ELEM[Math.floor(Math.random()*ELEM.length)];mat=pickIn(e[0],e[1]);}
+  else if(sure)mat=41+Math.min(17,Math.floor(Math.random()*(1+lv*2)));   /* Enchant: iron and better, never worse than plain */
   if(cat==='weapons'&&Math.random()<.12)b=1+Math.floor(Math.random()*6);}
  return {mat,bonus:b};}
 function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
@@ -822,22 +824,25 @@ let freeCast=0,freePaid=0;   /* an item's power casts free: payFor only notes th
 function payFor(m,n){if(freeCast){freePaid++;return true;}const P=play(),sp=spCost(n,m),g=gemCost(n);if(m.sp<sp){toast(m.name+' hasn\'t the spell points for '+n+' ('+sp+').');return false;}
  if((P.gems||0)<g){toast(n+' needs '+g+' gem'+(g>1?'s':'')+'.');return false;}m.sp-=sp;P.gems-=g;return true;}
 /* spells that do a job in the world (or a buff), cast from the party screen (K outside a fight) or in a fight */
-const NOT_IN_FIGHTS=['jump','beacon','eye','gold','portal','teleport','ether','shelter','enchant','recharge'];
+const NOT_IN_FIGHTS=['jump','beacon','eye','gold','portal','teleport','ether','enchant','recharge'];
 /* places that forbid a spell: the map's own flags (the game's) */
 const NO_SPELL_HERE={portal:0x100,shelter:0x200,timewarp:0x400,beacon:0x800,teleport:0x1000,ether:0x40};
 function hereMaze(){const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));return c&&c.maze;}
 /* outdoors, deep water can be crossed only by a party walking on water (the game's rule) */
-function waterStops(bx,by){if(!area||!area.outdoors||buff('water'))return false;const c=cellAt(bx,by);return !!c&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='dwater';}
+const deepAt=(x,y)=>{const c=area&&area.outdoors&&cellAt(x,y);return !!c&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='dwater';};
+function waterStops(bx,by){if(!area||!area.outdoors||buff('water'))return false;if(deepAt(Math.floor(player.x/S),Math.floor(-player.z/S)))return false;   /* already in deep water: never stranded */
+ return deepAt(bx,by);}
 /* Town Portal: the towns of the side you are on, and where each puts you (Clouds: the town's own arrival square; Darkside and Swords: the game's squares) */
 const PORTAL_TOWNS={clouds:[['Vertigo',28],['Nightshadow',29],['Rivercity',30],['Asp',31],['Winterkill',32]],
  dark:[['Castleview',29,14,11,2],['Sandcaster',31,5,12,3],['Lakeside',33,2,15,1],['Necropolis',35,8,11,0],['Olympus',37,2,6,0]],
  swords:[['First town',53,8,3,0],['Second town',92,8,3,0],['Third town',63,8,3,0]]};
-function goToMaze(id,x,y,dir){const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===id));if(i<0)return false;pickArea(i);if(!landsOK(id,x,y)){x=8;y=8;}teleport(id,x,y);player.yaw=-dir*Math.PI/2;game.lastKey=game.lastSq+':'+facing();if(SET.move==='c')snapToSquare();return true;}
+function goToMaze(id,x,y,dir){const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===id));if(i<0)return false;pickArea(i);if(!landsOK(id,x,y)){const a=area.mazes.find(m=>m.id===id);let f=null;for(let yy=0;yy<16&&!f;yy++)for(let xx=0;xx<16&&!f;xx++)if(landsOK(id,xx,yy))f=[xx,yy];if(!f||!a)return false;[x,y]=f;}teleport(id,x,y);player.yaw=-dir*Math.PI/2;game.lastKey=game.lastSq+':'+facing();if(SET.move==='c')snapToSquare();return true;}
 /* a map's run square may lie past its edge, in a neighbouring map (the game's way); only a square that exists here will do */
-function landsOK(id,x,y){const a=area.mazes.find(m=>m.id===id);if(!a)return false;const ax=a.gx*16+x,ay=a.gy*16+y;return !!cellAt(ax,ay)&&!world.blocked[ay*area.w+ax];}
+function landsOK(id,x,y){const a=area.mazes.find(m=>m.id===id);if(!a)return false;const ax=a.gx*16+x,ay=a.gy*16+y;return !!cellAt(ax,ay)&&!world.blocked[ay*area.w+ax]&&!deepAt(ax,ay);}
 function runSpot(){const mz=hereMaze();if(!mz||!mz.run)return null;return landsOK(mz.id,mz.run[0],mz.run[1])?{id:mz.id,x:mz.run[0],y:mz.run[1]}:null;}
 async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor(m,n);
  if(inFight&&NOT_IN_FIGHTS.includes(sp.do)){toast(n+' can\'t be cast in a fight.');return false;}
+ if(sp.do==='shelter'&&combat.turnOn){toast(n+' can\'t be cast in turn-based combat.');return false;}   /* real time: rest with monsters about */
  const CHOOSE_FIRST=['beacon','gold','portal','teleport','enchant','recharge','divine'];   /* these pay once a choice is made */
  if(!CHOOSE_FIRST.includes(sp.do)&&!pay())return false;
  const mz=hereMaze();if(sp.do&&NO_SPELL_HERE[sp.do]&&mz&&(mz.flags&NO_SPELL_HERE[sp.do])){if(CHOOSE_FIRST.includes(sp.do)&&!pay())return false;toast(n+' fails: something here stops it.');saveGame();return true;}   /* the game takes the spell points all the same */
@@ -855,7 +860,8 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor
  else if(d==='protection'||d==='sorcery'){if(!P.buffs)P.buffs={};const lv=m.level||1,set=(k,v)=>P.buffs[k]=Math.max(P.buffs[k]||0,v);
   if(d==='protection'){set('bless',lv);set('hero',lv);set('holy',lv);set('water',1);toast(n+': blessed, heroic, holy and walking on water until the party rests.');}
   else{set('shield',lv);set('levitate',1);P.light=1;lightUp();bigMap=true;toast(n+': shielded, floating, with light and the land in view until the party rests.');}}
- else if(d==='portal'){const T=PORTAL_TOWNS[side.key]||[];const r=await choose(n,'To which town?',[...T.map(t=>t[0]),'Back']);if(r>=T.length)return false;if(!pay())return false;const t=T[r];
+ else if(d==='portal'){const T=PORTAL_TOWNS[side.key]||[];const r=await choose(n,'To which town?',[...T.map(t=>t[0]),'Back']);if(r>=T.length)return false;const t=T[r];
+  if(!side.areas.some(a=>a.mazes.some(x=>x.id===t[1]))){toast('That town is not in these files.');return false;}if(!pay())return false;
   let ok;if(t.length>2)ok=goToMaze(t[1],t[2],t[3],t[4]);else{const i=side.areas.findIndex(a=>a.mazes.some(x=>x.id===t[1]));const e=i>=0&&side.areas[i].mazes.find(x=>x.id===t[1]),run=e&&e.maze&&e.maze.run;ok=!!e&&goToMaze(t[1],run?run[0]:8,run?run[1]:8,0);}
   toast(ok?'The party steps out in '+t[0]+'.':'That town is not in these files.');}
  else if(d==='teleport'){const r=await choose(n,'How many squares '+['north','east','south','west'][facing()]+'?',['1','2','3','4','5','6','7','8','9','Back']);if(r>=9)return false;
@@ -863,13 +869,13 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n],P=play(),pay=()=>payFor
   if(!c||(area.outdoors&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='dwater')||world.blocked[ty*area.w+tx]){toast(n+' fails: nowhere to land there.');saveGame();return true;}
   player.x=(tx+.5)*S;player.z=-(ty+.5)*S;player.y=groundY(player.x,player.z)+EYE;game.lastSq='';toast('The party moves '+k+' square'+(k>1?'s':'')+'.');}
  else if(d==='ether'){const f=facing(),[x,y]=[Math.floor(player.x/S),Math.floor(-player.z/S)],tx=x+[0,1,0,-1][f],ty=y+[1,0,-1,0][f],c=cellAt(tx,ty);
-  if(!c||world.blocked[ty*area.w+tx]){toast(n+' fails.');saveGame();return true;}player.x=(tx+.5)*S;player.z=-(ty+.5)*S;game.lastSq='';toast('The party passes through.');}
+  if(!c||world.blocked[ty*area.w+tx]||deepAt(tx,ty)){toast(n+' fails.');saveGame();return true;}player.x=(tx+.5)*S;player.z=-(ty+.5)*S;game.lastSq='';toast('The party passes through.');}
  else if(d==='timewarp'){const r=runSpot();if(!r){toast(n+' fails.');saveGame();return true;}teleport(r.id,r.x,r.y);if(SET.move==='c')snapToSquare();if(inFight&&combat.escape)combat.escape();toast('Time bends, and the party finds itself back where it came in.');}
- else if(d==='shelter'){saveGame();setTimeout(()=>rest(true),0);toast('The party is sheltered.');}
+ else if(d==='shelter'){toast('The party is sheltered.');await rest(true,true);}
  else if(d==='divine'){if(!pay())return false;for(const x of P.party.members){x.cond={};x.hp=x.maxHp;}m.ageAdd=(m.ageAdd||0)+5;toast('The party is made whole. '+m.name+' is five years older for it.');}
  else if(d==='enchant'||d==='recharge'){const L=[];
-  for(const x of P.party.members)for(const g of (x.gear||[]))if(d==='enchant'?['weapons','armour','jewellery'].includes(g.cat)&&!g.mat&&!g.bonus:XeenRules.power(g)&&g.mat<=9&&g.id!==53)L.push({g,who:x});
-  for(const it of (P.pack||[]))if(it.g&&(d==='enchant'?['weapons','armour','jewellery'].includes(it.g.cat)&&!it.g.mat&&!it.g.bonus:XeenRules.power(it.g)&&it.g.mat<=9&&it.g.id!==53))L.push({g:it.g,pack:it});
+  for(const x of P.party.members)for(const g of (x.gear||[]))if(d==='enchant'?['weapons','armour','jewellery'].includes(g.cat)&&!g.mat&&!g.bonus&&!(g.cat==='weapons'&&g.id>=34):XeenRules.power(g)&&g.mat<=9&&g.id!==53)L.push({g,who:x});
+  for(const it of (P.pack||[]))if(it.g&&(d==='enchant'?['weapons','armour','jewellery'].includes(it.g.cat)&&!it.g.mat&&!it.g.bonus&&!(it.g.cat==='weapons'&&it.g.id>=34):XeenRules.power(it.g)&&it.g.mat<=9&&it.g.id!==53))L.push({g:it.g,pack:it});
   if(!L.length){toast(d==='enchant'?'Nothing plain enough to enchant.':'Nothing that can be recharged.');return false;}
   const r=await choose(n,d==='enchant'?'Enchant which item?':'Recharge which item?',[...L.map(x=>gearName(x.g)+(x.who?' ('+x.who.name+')':' (pack)')),'Back']);if(r>=L.length||!pay())return false;const x=L[r],g=x.g;
   if(d==='recharge'){const c=Math.min(63,((g.bonus||0)&63)+1+Math.floor(Math.random()*6));g.bonus=((g.bonus||0)&~63)|c;toast(gearName(g)+': recharged.');}
@@ -946,10 +952,10 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
  if(!payFor(m,n))return false;zap(f);return true;}
 /* resting: spell points come back; hit points too if there is food (one per member) */
-async function rest(sheltered){if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;if(!sheltered&&world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}   /* Super Shelter: rest anywhere */const P=play();if(!P.party)return;
+async function rest(sheltered,fromSpell){if(!side)return;if(!fromSpell&&(game.busy||$('party').style.display==='block'||$('setp').style.display==='block'))return;const wasBusy=game.busy;if(!sheltered&&world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}   /* Super Shelter: rest anywhere */const P=play();if(!P.party)return;
  const ms=P.party.members,up=ms.filter(m=>m.hp>0).length,food=(P.food||0)>=up;game.busy=true;
  try{const r=await choose('Rest',food?'Rest for 8 hours? This uses '+up+' food (you have '+P.food+').':'You have no food: resting brings back spell points but not hit points.',['Rest','Leave']);if(r!==0)return;
-  for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0&&!(m.cond&&m.cond.diseased))m.hp=m.maxHp;}P.buffs={};if(P.light&&scene.fog&&scene.background&&scene.background.getHex&&scene.background.getHex()===0){scene.fog.near=S*4;scene.fog.far=S*14;}P.light=0;if(food)P.food-=up;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=false;}saveGame();}
+  for(const m of ms){m.sp=m.maxSp;if(food&&m.hp>0&&!(m.cond&&m.cond.diseased))m.hp=m.maxHp;}P.buffs={};if(P.light&&scene.fog&&scene.background&&scene.background.getHex&&scene.background.getHex()===0){scene.fog.near=S*4;scene.fog.far=S*14;}P.light=0;if(food)P.food-=up;toast('The party rests.'+(food?' Everyone is refreshed.':' Spell points restored.'));}finally{game.busy=fromSpell?wasBusy:false;}saveGame();}
 /* belongings: names from XEEN.DAT, materials from the game's list (entry 0x3348 in DARK.CC / SWRD.CC); damage and armour numbers are our own */
 function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let L=null;for(const a of (side?side.art:[])){const b=a.getId&&a.getId(0x3348);if(b){L=[];let t='';for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}break;}}
  if(side)side.matNames=L;return L;}
@@ -1257,7 +1263,7 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
  const dx=-sn*f+cs*sd,dy=cs*f+sn*sd;   /* squares: x east, y north */
  const ax=Math.floor(player.x/S),ay=Math.floor(-player.z/S),bx=ax+dx,by=ay+dy;
  if(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by)){if(!stepAnim)bump();return;}
- if(waterStops(bx,by)){toast('The water is too deep to cross without Walk on Water.');if(!stepAnim)bump();return;}
+ if(waterStops(bx,by)){if(!game.waterSaid||performance.now()-game.waterSaid>4000){game.waterSaid=performance.now();toast('The water is too deep to cross without Walk on Water.');}if(!stepAnim)bump();return;}
  stepAnim={x0:player.x,z0:player.z,x1:(bx+.5)*S,z1:-(by+.5)*S,t:0,d:game.run||keys.ShiftLeft?.16:.26};}
 let bumpT=0;function bump(){const n=performance.now();if(n-bumpT>600){bumpT=n;toast('The way is blocked.');}}
 /* torchlight: dungeons darken with distance and flicker a little; outdoors is left alone */
