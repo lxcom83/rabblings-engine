@@ -160,7 +160,7 @@ function create(ctx){
  const monRec=u=>Math.max(500,Math.min(2600,2600-(u.stats.speed||15)*35))*D().swing;   /* the game's own speed number (4 for a zombie, 35 for a ninja) */
  const SPELL_FX={'Magic Arrow':1,'Sparks':3,'Lightning Bolt':3,'Fire Ball':2,'Cold Ray':4,'Implosion':6,'Moon Ray':6,'Holy Word':6,'Energy Blast':6,'Flying Fist':1,'Acid Spray':5,'Frost Bite':4,'Toxic Cloud':5,'Shrapmetal':1,'Fiery Flail':2,'Poison Volley':5,'Incinerate':2,'Mega Volts':3,'Inferno':2,'Star Burst':6,'Sun Ray':6,'Prismatic Light':6,'Finger of Death':6,'Elemental Storm':6,'Deadly Swarm':5,'Dancing Sword':1,'Mass Distortion':6,'Insect Spray':5};
  /* turn-based: heroes and monsters share one queue; whoever's next turn comes soonest acts, so fast ones act more often */
- const Q={at:new Map(),clock:0,cur:null,timer:0,held:false};
+ const Q={at:new Map(),clock:0,cur:null,timer:0,held:false,ending:false};
  const isReady=m=>able(m)&&(M.turns?m===Q.cur:(ready.get(m)||0)<=now());
  function who(){if(M.turns)return Q.cur&&able(Q.cur)?Q.cur:null;if(M.pick&&up().includes(M.pick)&&isReady(M.pick))return M.pick;return up().find(isReady)||null;}
  const dist=sp=>{const u=sp.userData,[px,py]=here();return Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py));};
@@ -239,15 +239,18 @@ function create(ctx){
  function holdBusy(){if(!game.busy){game.busy=true;Q.held=true;}}
  function releaseBusy(){if(Q.held){game.busy=false;Q.held=false;}}
  function toggleTurns(){if(style()!=='mm6')return;if(M.turns){if(game.busy&&!Q.held)return;   /* not from behind a menu */leaveTurns();ctx.toast('Real time.');hud();return;}if(game.busy)return;
-  M.turns=true;Q.at.clear();Q.clock=0;Q.cur=null;M.sq=here().join();ctx.toast('Turn-based: time stands still. Heroes and monsters act in turn, the quickest most often. '+(ctx.set('keys')==='r'?'Enter':'B')+' for real time.');advance();}
- function leaveTurns(){clearTimeout(Q.timer);M.turns=false;Q.cur=null;releaseBusy();}
+  M.turns=true;Q.at.clear();Q.clock=0;Q.cur=null;Q.ending=false;M.sq=here().join();ctx.toast('Turn-based: time stands still. Heroes and monsters act in turn, the quickest most often. '+(ctx.set('keys')==='r'?'Enter':'B')+' for real time.');advance();}
+ function leaveTurns(){clearTimeout(Q.timer);M.turns=false;Q.cur=null;Q.ending=false;releaseBusy();}
+ /* a step in turn-based mode spends the party's turn (as the game's action points do): every ready hero is marked done,
+    and control passes to the monsters, so you can edge away but not simply outrun them */
+ function endPartyTurn(){if(Q.ending)return;Q.ending=true;for(const m of up())Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();clearTimeout(Q.timer);Q.timer=setTimeout(advance,120);}
  function actors(){const dd=D(),out=up().filter(able);for(const sp of nearFoes(dd.engage+3))if(reach(sp)||clear(sp))out.push(sp);return out;}
  function nextOf(a){if(!Q.at.has(a))Q.at.set(a,Q.clock+(a.userData?Math.random()*monRec(a.userData):Math.max(0,(ready.get(a)||0)-now()))/1000);return Q.at.get(a);}
  function order(){return actors().map(a=>[nextOf(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
  function advance(){clearTimeout(Q.timer);if(!M.turns)return;const all=order(),a=all[0];
   if(!a||!all.some(x=>x.userData)||!up().length){leaveTurns();if(up().length)ctx.toast('No monsters near: back to real time.');hud();return;}
   Q.clock=Q.at.get(a);
-  if(!a.userData){Q.cur=a;releaseBusy();hud();return;}   /* a hero: wait for the player */
+  if(!a.userData){Q.cur=a;Q.ending=false;releaseBusy();hud();return;}   /* a hero: a fresh party turn, wait for the player */
   Q.cur=null;holdBusy();hud();
   const gen=game.gen;Q.timer=setTimeout(()=>{if(!M.turns||gen!==game.gen)return;if(game.busy&&!Q.held){Q.timer=null;Q.timer=setTimeout(advance,400);return;}monsterActs(a);Q.at.set(a,Q.clock+monRec(a.userData)/1000);Q.timer=setTimeout(advance,450);},280);}
  function monsterActs(sp){const u=sp.userData;if(u.dead||!sp.visible)return;if(stays(u))return;const [px,py]=here();
@@ -259,7 +262,7 @@ function create(ctx){
  function waitTurn(){if(!M.turns||!Q.cur)return;ctx.toast(Q.cur.name+' waits.');const m=Q.cur;Q.at.set(m,Q.clock+recovery(m)/2000);Q.cur=null;clearTimeout(Q.timer);Q.timer=setTimeout(advance,150);}
  function tickMM6(t){const W=ctx.world;if(!W||!W.mons||!party().length){if(M.turns)leaveTurns();if(t>=M.hudAt){M.hudAt=t+200;hud();}return true;}
   if(t>=M.hudAt){M.hudAt=t+200;hud();}
-  if(M.turns){const sq=here().join();if(sq!==M.sq){M.sq=sq;if(Q.cur)heroDone(Q.cur);}return true;}   /* a step uses the hero's turn */
+  if(M.turns){const sq=here().join();if(sq!==M.sq){M.sq=sq;endPartyTurn();}return true;}   /* a step spends the party's turn, then the monsters act */
   {const sq=here().join();if(sq!==M.sq)M.movedAt=now();M.sq=sq;}const [px,py]=here(),dd=D(),move=t>=M.moveAt;if(move)M.moveAt=t+dd.pace;
   for(const sp of W.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const d=dist(sp);if(d>dd.engage+3)continue;
    if(u.held>0){if(!u.next||t>=u.next){u.next=t+monRec(u);if(stays(u))continue;}else continue;}   /* asleep or held by a spell: it misses its goes */
