@@ -542,7 +542,7 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=re
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves made before belongings were read: fill them in from the game files */
  for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
-  if(fresh)for(const m of pl.party.members){const f=fresh.members.find(x=>x.slot===m.slot);if(!m.gear){if(f)m.gear=f.gear;continue;}
+  if(fresh)for(const m of pl.party.members){const f=fresh.members.find(x=>x.slot===m.slot);if(f&&!m.skills){m.skills=f.skills;m.awards=f.awards;}if(!m.gear){if(f)m.gear=f.gear;continue;}
    /* saves from before the v mark: gear that came from the game's own files is the game's (its bonus byte is a slayer or a flag, not a +bonus) */
    if(f)for(const g of m.gear)if(!g.v&&f.gear.some(x=>x.cat===g.cat&&x.mat===g.mat&&x.id===g.id&&x.bonus===g.bonus))g.v=2;}
   if(fresh){const all=fresh.members.flatMap(x=>x.gear||[]);for(const g of [...pl.party.members.flatMap(m=>m.gear||[]),...(pl.pack||[]).map(i=>i.g).filter(Boolean)])if(!g.v&&g.bonus&&all.some(x=>x.cat===g.cat&&x.mat===g.mat&&x.id===g.id&&x.bonus===g.bonus))g.v=2;}}   /* moved to the pack or another hero */
