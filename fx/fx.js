@@ -53,7 +53,9 @@ function create(o){
   live.push({type:'shot',s,to:toFn,kind,speed,onHit,age:0});}
  function burst(at,kind){const s=kind<0?picSprite('impact/dust',1,.6,true):picSprite('impact/'+(HIT[kind]||'spark'),kind,.6,true);s.position.copy(at);live.push({type:'burst',s,age:0,life:kind<0?.3:.42,miss:kind<0});
   /* magic-type hits (not physical arrows or poison globs) ripple the view where they land; the page renders the shockwave */
-  if(kind>=1&&kind!==5&&window.RabImpact){try{window.RabImpact(at);}catch(e){}}}
+  if(kind>=1&&kind!==5&&window.RabImpact){try{window.RabImpact(at);}catch(e){}}
+  /* controller haptics on a landed hit (miss = no rumble); magic lands harder. Games fire RabRumble.crit() for power blows. */
+  if(kind>=0&&window.RabRumble){try{const mag=(kind>=1&&kind!==5);window.RabRumble(mag?.65:.45,mag?.4:.2,mag?150:90);}catch(e){}}}
  function float(at,text,color){const e=document.createElement('div');e.className='rabfx-num';e.textContent=text;e.style.color=color||'#ffd860';layer.appendChild(e);
   live.push({type:'num',e,at:at.clone(),age:0,life:1.0});}
  /* a dying monster sinks into the ground and fades (a copy, so the monsters that share its picture don't fade too) */

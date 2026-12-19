@@ -76,6 +76,10 @@ function firstInput(gp){for(let i=0;i<gp.buttons.length;i++){const b=gp.buttons[
  for(let i=0;i<gp.axes.length;i++){const v=gp.axes[i];if(Math.abs(v)>.7)return 'a'+i+(v<0?'-':'+');}return null;}
 const onLookStick=b=>{const L=LOOKS[pref.look];return !!(L&&G.look&&b[0]==='a'&&L.includes(+b.slice(1,-1)));};
 
+/* ---------- rumble (haptics) — works on Chromium with Xbox/DualSense-class pads; silent elsewhere ---------- */
+function rumble(strong,weak,ms){try{const gp=pads().find(p=>p.index===active)||pads()[0];const act=gp&&gp.vibrationActuator;
+ if(act&&act.playEffect)act.playEffect('dual-rumble',{duration:Math.max(0,ms==null?120:ms),strongMagnitude:Math.max(0,Math.min(1,strong==null?.5:strong)),weakMagnitude:Math.max(0,Math.min(1,weak==null?.5:weak))}).catch(()=>{});}catch(e){}}
+
 /* ---------- menus: move between buttons ---------- */
 const shown=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
 function topMenu(){if(panel&&shown(panel))return panel;let m=null;for(const s of G.menus)for(const el of document.querySelectorAll(s))if(shown(el))m=el;return m;}
@@ -92,6 +96,13 @@ function nav(box,dir){const list=items(box);if(!list.length)return;let cur=curre
   if(along<4)continue;const s=along+side*2;if(s<bs){bs=s;best=e;}}
  if(best)focusEl(best);}
 function press(box){const cur=current(box);if(cur){const l=items(box);lastAt.set(box,{i:l.indexOf(cur),n:l.length,t:performance.now()});}if(!cur){nav(box,'down');return;}if(cur.tagName==='SELECT'){cur.focus();return;}cur.click();}
+/* MODE_MENU_UI extras: LB/RB switch top-level tabs; X inspects/compares the focused item */
+function padTabs(box){let els=[];if(G.tabs)els=[...document.querySelectorAll(G.tabs)];
+ if(!els.length)els=[...box.querySelectorAll('[data-pad-tab],[role=tab]')];
+ if(!els.length){const tc=box.querySelector('.tabs');if(tc)els=[...tc.querySelectorAll('button,a')];}
+ return els.filter(shown);}
+function cycleTab(box,d){const ts=padTabs(box);if(ts.length<2)return;let i=ts.findIndex(e=>e.classList.contains('on')||e.getAttribute('aria-selected')==='true');if(i<0)i=0;const n=ts[(i+d+ts.length)%ts.length];if(n){n.click();focusEl(null);}}
+function inspectFocused(box){const cur=current(box);if(!cur)return;cur.dispatchEvent(new CustomEvent('rabpad-inspect',{bubbles:true}));const xs=cur.getAttribute('data-pad-x');if(xs){const t=document.querySelector(xs);if(t&&shown(t))t.click();}}
 
 /* ---------- the loop ---------- */
 let lastT=0;
@@ -116,6 +127,8 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1
   const use=A.find(a=>a.id==='use'),back=A.find(a=>a.id==='back');
   if(hit('b0')||(use&&(pref.binds.use||[]).filter(b=>b!=='b1').some(hit)))press(box);
   else if(hit('b1')||(back&&(pref.binds.back||[]).some(hit))){if(box===panel)closeSetup();else sendKey('keydown',box.dataset.padBack||'Escape');}
+  if(hit('b4'))cycleTab(box,-1);else if(hit('b5'))cycleTab(box,1);
+  if(hit('b2'))inspectFocused(box);
   return;}
  if(menuWas){menuWas=false;focusEl(null);}
  if(G.active&&!G.active()){releaseAll();return;}
@@ -138,6 +151,8 @@ function onKey(e){if(e.rabpad||!kpref)return;if(capture&&capture.kind==='key'){i
   e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.type==='keydown')down(a,'key');else up(a,'key');return;}}
 addEventListener('keydown',onKey,true);addEventListener('keyup',onKey,true);
 addEventListener('blur',()=>releaseAll());
+/* games fire haptics without coupling to this module: dispatchEvent(new CustomEvent('rab-rumble',{detail:{strong,weak,ms}})) */
+addEventListener('rab-rumble',e=>{const d=(e&&e.detail)||{};rumble(d.strong,d.weak,d.ms);});
 
 /* ---------- the setup panel ---------- */
 const CSS=`.rabpad-focus{outline:3px solid #f0d890!important;outline-offset:2px}
@@ -205,6 +220,9 @@ addEventListener('gamepaddisconnected',e=>{if(!started)return;setTimeout(applyTo
 function setup(o){G=Object.assign({game:'engine',actions:[],menus:[],look:null,touch:null,active:null},o||{});
  A=G.actions.filter(a=>a.id!=='controls').concat([{id:'controls',label:'Controls setup',press:()=>openSetup(),pad:['b8']}]);
  loadKeys();loadPad(pads()[0]||null);if(document.body)applyTouch();else addEventListener('DOMContentLoaded',applyTouch);if(!started){started=true;requestAnimationFrame(frame);}}
-window.RabPad={setup,inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
+window.RabPad={setup,inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
+ get mode(){return topMenu()?'menu':(G.active&&!G.active())?'idle':'game';},
  _test:{firstInput,isOn,topMenu,nav,get held(){return held;}}};
+/* convenience haptic presets: RabRumble.hit() / .crit() / .bump(), or RabRumble(strong,weak,ms) */
+window.RabRumble=Object.assign(rumble,{hit:()=>rumble(.45,.2,90),crit:()=>rumble(1,.85,240),bump:()=>rumble(.25,.1,40)});
 })();

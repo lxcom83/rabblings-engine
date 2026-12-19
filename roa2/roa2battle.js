@@ -131,7 +131,7 @@ function strike(b,u,t){
   if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.attack))){b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
   if(!b.parried.has(t.id)||b.parried.get(t.id)<rules.parry_each_round){b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
     const p=1+Math.floor(r()*20);if(p<rules.always_miss&&p<=t.parry){b.log.push([b.round,u.name,'is parried by',t.name]);return 'parry';}}
-  const sp=Math.max(0,F.roll(u.damage,r)-t.armour);t.life-=sp;if(sp)wake(t);b.log.push([b.round,u.name,'hits',t.name,sp,t.life]);
+  const sp=Math.max(0,F.roll(u.damage,r)-t.armour);t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();b.log.push([b.round,u.name,'hits',t.name,sp,t.life]);
   if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return 'hit';}
 // A shot or throw at someone further away: d20 at or under the missile value hits (no parry); damage gets the
 // distance band's change, then armour comes off. Out of reach (-99) means no shot.
@@ -142,7 +142,7 @@ function shoot(b,u,t){
   if(b.acted.has(u.id)||!canShoot(b,u,t))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;
   const r=b.rng,rules=b.rules,band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),rules),a=1+Math.floor(r()*20);
   if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.missile.value))){b.log.push([b.round,u.name,'shoots and misses',t.name]);check(b);return 'miss';}
-  const sp=Math.max(0,b.F.roll(u.missile.damage,r)+u.missile.bands[band]-t.armour);t.life-=sp;if(sp)wake(t);
+  const sp=Math.max(0,b.F.roll(u.missile.damage,r)+u.missile.bands[band]-t.armour);t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();
   b.log.push([b.round,u.name,'shoots',t.name,sp,t.life]);if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);
   check(b);return 'hit';}
 const wake=t=>{if(t.status&&t.status.wakes)t.status=null;};
