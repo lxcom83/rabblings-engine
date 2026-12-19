@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Realms of Arkania 2 Map Lab</title>
+<style>
+:root{--bg:#14101a;--panel:#211a2a;--ink:#f2ead8;--quiet:#b9ad96;--gold:#e8b84a;--line:#4a3d58}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;display:block;touch-action:none}
+#sheet{position:fixed;right:12px;top:12px;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;z-index:3;color:var(--ink);font-size:13px}
+#sheet h2{font-size:15px;margin:10px 0 4px;color:var(--gold)}#sheet table{border-collapse:collapse;width:100%}#sheet td{padding:1px 6px 1px 0;vertical-align:top}
+#sheet .cols{columns:2;column-gap:14px}#sheet .cols div{break-inside:avoid}
+#battle{position:fixed;inset:0;background:#000;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink);font-size:13px}
+#battle[hidden]{display:none}#bcanvas{image-rendering:pixelated;width:min(100vw,calc((100vh - 150px)*1.6));aspect-ratio:320/200;cursor:pointer;background:#000}
+#battle .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#blog{width:min(100vw,900px);height:70px;overflow:auto;color:var(--quiet);font-size:12px;padding:0 8px}
+#bstatus{color:var(--gold)}
+#place{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;z-index:4;font-size:13px}
+#travel{position:fixed;inset:0;background:#000;z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;font-size:13px}
+#travel[hidden]{display:none}#travel b{color:var(--gold)}#trbody{display:flex;gap:12px;align-items:flex-start;max-width:100%}#tcanvas{height:calc(100vh - 70px);aspect-ratio:560/640;image-rendering:pixelated}#trside{width:420px;display:flex;flex-direction:column;gap:8px}#trlog{color:var(--quiet);max-height:38vh;overflow:auto;line-height:1.35}#tcamp{font-size:12px}#tcamp table td{padding:1px 6px}
+#place[hidden]{display:none}#place b{color:var(--gold);font-size:15px;flex:1}#place td:first-child{width:auto}#place button{padding:3px 8px}
+#panel{position:fixed;left:12px;top:12px;width:min(360px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;z-index:2}
+h1{font-size:17px;margin:0 0 4px;color:var(--gold)}
+p{margin:6px 0;color:var(--quiet)}
+label{display:block;margin:8px 0 4px}
+select,button,input[type=file]{font:inherit;color:var(--ink);background:#2e2538;border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+button{cursor:pointer}
+button.go{background:var(--gold);color:#24180a;border-color:var(--gold);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px}
+td{padding:2px 4px;border-bottom:1px solid #2f2639;vertical-align:top}
+td:first-child{color:var(--quiet);width:45%}
+.warn{color:#ffcf6a}
+#hud{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#000a;padding:6px 12px;border-radius:8px;z-index:2;font-size:13px;text-align:center;max-width:90vw}
+#mini{position:fixed;right:12px;top:12px;width:180px;height:180px;background:#0009;border:1px solid var(--line);border-radius:8px;z-index:2}
+#use{position:fixed;right:16px;bottom:16px;z-index:2;display:none;padding:14px 18px;font-size:16px}
+@media (pointer:coarse){#use{display:block}}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8;z-index:2;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="cross"></div>
+<canvas id="mini" width="180" height="180"></canvas>
+<div id="panel">
+ <h1>Realms of Arkania 2 Map Lab</h1>
+ <p>Add your own copy of Realms of Arkania: Star Trail to walk its towns and dungeons in 3D with the game's own models and pictures. Walk in, shop, talk, fight the game's battles, travel between towns and level up. The first two levels of the Dwarven Pit have their story events (decoded from the game's program); other places' events are still to come. Your files stay on this device and nothing is uploaded; Save game keeps your party in this browser.</p>
+ <label for="files">Your game folder (the one with STAR.EXE and the DATA folder)</label>
+ <input id="files" type="file" webkitdirectory multiple>
+ <label for="files2">or choose STAR.EXE, STAR.DAT and RAW.DAT (add CHARS1.DAT from GAMES for the ready-made heroes)</label>
+ <input id="files2" type="file" accept=".DAT,.dat,.EXE,.exe" multiple>
+ <label for="maps">Map</label>
+ <div class="row"><select id="maps" disabled></select></div>
+ <div class="row" style="margin-top:8px"><button id="load" class="go" disabled>Walk this map</button><button id="hide">Hide panel</button><button id="usebtn">Use</button></div>
+ <div class="row" style="margin-top:8px"><button id="partybtn" disabled>Heroes</button><button id="yamlbtn" disabled>Save rules as YAML</button><select id="rulesel" title="Original: the game's own hit and parry rules. Faster: attack +3, parry -4, spells +2."><option value="original">Original rules</option><option value="faster">Faster rules</option></select><button id="savebtn" disabled>Save game</button><button id="loadbtn" disabled>Load game</button><button id="travelbtn" disabled>Travel</button><button id="usebtn" disabled title="Use an item the story scripts know (heather on a caught swamp rantz...)">Use item</button></div>
+ <table id="report"></table>
+ <p style="margin-top:10px">Click the view to look around. WASD or arrows move, E or Space opens and shuts doors, names the building ahead and goes into shops, inns, taverns, healers, smiths and temples, walking onto stairs takes them (blue on the small map; green is a way out), F toggles flying through walls (Space and C rise and sink while flying), Esc frees the mouse. On a phone: drag the left side to move, the right side to look.</p>
+</div>
+<div id="hud">No map loaded</div>
+<div id="battle" hidden><div id="bstatus"></div><canvas id="bcanvas" width="320" height="200"></canvas>
+ <div class="row"><select id="bspell" title="Pick a spell, then click whom to cast it at"><option value="">Strike or shoot</option></select><button id="bend">End turn</button><button id="bauto">Computer plays this turn</button><button id="ball">Computer plays to the end</button><button id="bleave">Leave</button></div>
+ <div id="blog"></div></div>
+<div id="sheet" hidden><div class="row"><select id="heroes"></select><button id="sheetclose">Close</button></div><div id="sheetbody"></div>
+ <h2>Battles</h2><p>The game's own battles, on its battlefields with its pictures. Click a hero, then a lit square to move or a monster next to them to strike. A hero with a bow or throwing weapon shoots at a monster further away. Without CHARS1.DAT the people who join fight instead (Antharon carries a long bow).</p>
+ <div class="row"><select id="battles"></select><select id="bparty"><option value="ready">Ready-made heroes</option><option value="join">People who join</option></select><button id="bstart">Start battle</button></div>
+ <h2>Fight test</h2><p>The ready-made heroes (or, without CHARS1.DAT, the people who join) against monsters, with the game's own rules. Heroes with no weapon get a plain one for their best skill, only here in the lab.</p>
+ <div class="row"><select id="monster"></select><select id="mcount"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option><option>8</option></select></div>
+ <div class="row" style="margin-top:6px"><button id="fightone">Fight once</button><button id="fightmany">Fight 200 times</button></div><div id="fightout"></div></div>
+<div id="travel" hidden><div class="row"><b>Overland travel</b><select id="tfrom"></select><span>to</span><select id="tto"></select><button id="tgo" class="go">Set off</button><button id="tclose">Close</button></div>
+ <div id="trbody"><canvas id="tcanvas" width="560" height="640"></canvas><div id="trside"><div id="trlog"></div><div id="tcamp"></div></div></div></div>
+<div id="place" hidden><div class="row"><b id="pname"></b><button id="pclose">Leave</button></div><div id="pbody"></div></div>
+<button id="use">Use</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="roa2.js"></script>
+<script src="roa2chars.js"></script>
+<script src="roa2combat.js"></script>
+<script src="roa2battle.js"></script>
+<script src="roa2spells.js"></script>
+<script src="roa2towns.js"></script>
+<script src="roa2talk.js"></script>
+<script src="roa2travel.js"></script>
+<script src="roa2camp.js"></script>
+<script src="roa2levels.js"></script>
+<script src="roa2events.js"></script>
+<script src="events/finster.js"></script>
+<script src="events/binge2.js"></script>
+<script src="events/binge3.js"></script>
+<script src="events/binge4.js"></script>
+<script src="events/binge5.js"></script>
+<script src="events/binge6.js"></script>
+<script src="events/binge7.js"></script>
+<script src="events/blut1.js"></script>
+<script src="events/blut2.js"></script>
+<script src="events/blut3.js"></script>
+<script src="events/phextemp.js"></script>
+<script src="events/nature.js"></script><script src="events/final1.js"></script><script src="events/final2.js"></script><script src="events/final3.js"></script><script src="events/tjolmar.js"></script><script src="events/gashok.js"></script><script src="events/tiefhusen.js"></script><script src="events/roads.js"></script><script src="events/kvirasim.js"></script><script src="events/lowangen.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const S=1/64;                                   // game units to metres-ish: a square is 172 units, 2.7 here
+const canvas=$('view'),renderer=new THREE.WebGLRenderer({canvas,antialias:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.05,400);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
+
+let lastAward='',skillTests=null,campTexts={},travelData=null,talkData=null,townTalkList=[],conv=null,towns=null,placeLinks=[],townParty=null,spellBook=null,fights=[],fields=[],arms=null,monsters=[],rules=null,heroes=[],star=null,raw=null,levels=[],level=null,built=null,world=null,sky=null,fly=false;
+const player={x:0,y:0,z:0,yaw:0,pitch:0},keys=new Set();
+
+// ---------- files ----------
+async function addFiles(list){
+  const files=[...list],find=re=>files.find(f=>re.test(f.webkitRelativePath||f.name)||re.test(f.name)),rep=[];
+  const fs=find(/(^|\/)star\.dat$/i),fr=find(/(^|\/)raw\.dat$/i),fe=find(/(^|\/)star\.exe$/i);
+  const sel=$('maps');sel.innerHTML='';sel.disabled=true;$('load').disabled=true;
+  try{
+    if(!fs||!fr||!fe)throw new Error('Please give STAR.EXE and, from the DATA folder, STAR.DAT and RAW.DAT.'+(fs?'':' STAR.DAT is missing.')+(fr?'':' RAW.DAT is missing.')+(fe?'':' STAR.EXE is missing.'));
+    star=ROA2.openDat(new Uint8Array(await fs.arrayBuffer()));raw=ROA2.openDat(new Uint8Array(await fr.arrayBuffer()));
+    exeBytes=new Uint8Array(await fe.arrayBuffer());levels=ROA2.linkLevels(star,ROA2.findLevels(exeBytes,star));
+    if(!levels.length)throw new Error('No maps were found in this STAR.EXE.');
+    for(const [i,l] of levels.entries()){const o=document.createElement('option');o.value=i;o.textContent=l.name+(l.sky?' (town)':'');sel.appendChild(o);}
+    sel.disabled=false;$('load').disabled=false;
+    heroes=[];rules=null;
+    try{rules=ROA2CHARS.readRules(star);
+      const fc=find(/(^|\/)chars1\.dat$/i);if(fc)heroes.push(...ROA2CHARS.readHeroes(new Uint8Array(await fc.arrayBuffer())).map(h=>(h.from='ready-made',h)));
+      for(const e of star.list.filter(e=>/\.NPC$/i.test(e.name)&&e.size))heroes.push(Object.assign(ROA2CHARS.readHero(star.get(e.name)),{from:'joins on the way'}));
+      try{arms=ROA2FIGHT.readArms(new Uint8Array(await fe.arrayBuffer()),rules.items);const nm=[];rules.monsters.forEach(m=>nm[m.id]=m.name);
+        monsters=ROA2FIGHT.readMonsters(star,nm);
+        try{towns=ROA2TOWNS.readTowns(star);rep.push(['Shops, inns and temples',towns.shops.length+' shops, '+towns.inns.length+' inns, '+towns.taverns.length+' taverns']);}catch(e){towns=null;rep.push(['<span class="warn">Places</span>','<span class="warn">'+e.message+'</span>']);}
+        try{const g=ROA2CHARS.readTexts(star.get('GLOBLTXT.LTX'));travelData={...ROA2TRAVEL.readRoutes(star),map:ROA2TRAVEL.readOverland(star),places:ROA2TRAVEL.places(g.slice(356,375))};
+          try{skillTests=ROA2CAMP.readSkillTests(new Uint8Array(await fe.arrayBuffer()),rules&&rules.skills.map(x=>x.name));const ct=ROA2CHARS.readTexts(star.get('CAMP.LTX')),as=ROA2CHARS.readTexts(star.get('ALL_SECT.LTX'));
+            campTexts={dusk:ROA2CHARS.readTexts(star.get('FEATURE.LTX'))[3],kill:ct[18],nogame:ct[19],herbfound:ct[24],noherbs:ct[25],guard:ct[28],doze:ct[44],alarm:ct[48],robbed:ct[34],sniff:ct[113],eat:ct[109],visitor:ct[105+Math.floor(Math.random()*4)],whirlweed:as[3]};}catch(e){skillTests=null;}
+          rep.push(['Overland roads',travelData.sections.length+' road sections'+(travelData.matched?'':' (drawings do not match)')]);}catch(e){travelData=null;rep.push(['<span class="warn">Overland</span>','<span class="warn">'+e.message+'</span>']);}
+        try{const tp=ROA2TALK.readTopics(star.get('TOPICS.TOP')),all=[];
+          for(const e of star.list)if(/\.TLK$/i.test(e.name)&&e.size){const b=star.get(e.name);if(ROA2TALK.isTalk(b))all.push(ROA2TALK.parseTalk(String.fromCharCode(...b)));}
+          talkData={topics:tp,std:ROA2TALK.readStandard(star.get('STDTALKS.LTX'),tp),hidden:ROA2TALK.hiddenTopics(all),state:{flags:{},unlocked:{}},count:all.length};
+          rep.push(['Conversations',all.length+' people, '+tp.length+' topics']);}catch(e){talkData=null;rep.push(['<span class="warn">Conversations</span>','<span class="warn">'+e.message+'</span>']);}
+        try{spellBook=ROA2SPELLS.readSpells(new Uint8Array(await fe.arrayBuffer()),rules.spells.map(s=>s.name));rep.push(['Spells',spellBook.spells.length]);}catch(e){spellBook=null;rep.push(['<span class="warn">Spells</span>','<span class="warn">'+e.message+'</span>']);}
+        try{fights=ROA2BATTLE.readFights(star);fields=ROA2BATTLE.readScenarios(star);rep.push(['Battles',fights.length]);}catch(e){fights=[];rep.push(['<span class="warn">Battles</span>','<span class="warn">'+e.message+'</span>']);}rep.push(['Monsters',monsters.length],['Weapons',arms.weapons.length]);}
+      catch(e){arms=null;monsters=[];rep.push(['<span class="warn">Monsters</span>','<span class="warn">'+e.message+'</span>']);}
+      fillHeroes();rep.push(['Heroes',heroes.length+(fc?'':' (add CHARS1.DAT for the ready-made six)')],['Items',rules.items.length]);
+    }catch(e){rep.push(['<span class="warn">Heroes</span>','<span class="warn">'+e.message+'</span>']);}
+    rep.push(['Maps found',levels.length],['Models in STAR.DAT',star.list.filter(e=>/\.3D$/i.test(e.name)&&e.size).length],['Pictures in RAW.DAT',raw.list.length]);
+    $('hud').textContent='Pick a map and press Walk this map';
+  }catch(e){rep.push(['<span class="warn">Problem</span>','<span class="warn">'+e.message+'</span>']);$('hud').textContent=e.message;}
+  $('report').innerHTML=rep.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');}
+// ---------- heroes ----------
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fillHeroes(){const sel=$('heroes');sel.innerHTML='';
+  heroes.forEach((h,i)=>{const o=document.createElement('option');o.value=i;const d=ROA2CHARS.describeHero(h,rules);o.textContent=h.name+', '+d.class+', level '+h.level+' ('+h.from+')';sel.appendChild(o);});
+  fillMonsters();fillBattles();$('fightone').disabled=$('fightmany').disabled=!arms||!monsters.length||!heroes.length;
+  $('partybtn').disabled=!heroes.length;$('yamlbtn').disabled=!rules;$('travelbtn').disabled=!travelData;$('usebtn').disabled=!heroes.length;$('savebtn').disabled=$('loadbtn').disabled=!heroes.length;}
+// ---------- battles ----------
+const bc=$('bcanvas'),bx=bc.getContext('2d');let battle=null,bsel=null,bart=null;const figCache=new Map();
+function rgbaOf(pal,i,fallback){const r=pal[3*i],g=pal[3*i+1],b=pal[3*i+2];if(r===255&&g===255&&b===255&&fallback)return fallback;
+  if(r===255&&g===0&&b===255||r===252&&g===0&&b===252)return [0,0,0];return [r,g,b];}
+function toCanvas(w,h,px,pal,how){const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);if(!w||!h)return c;
+  const x=c.getContext('2d'),img=x.createImageData(w,h);
+  for(let i=0;i<w*h;i++){const v=px[i];if(!v)continue;const col=how==='shadow'?[0,0,0]:rgbaOf(pal,v);
+    img.data[4*i]=col[0];img.data[4*i+1]=col[1];img.data[4*i+2]=col[2];img.data[4*i+3]=how==='shadow'?110:255;}
+  x.putImageData(img,0,0);return c;}
+function figures(i){const files=ROA2BATTLE.figureFiles(star),f=files[i];if(!f)return null;
+  if(!figCache.has(f)){let set=null;try{const a=ROA2BATTLE.readACE(star.get(f));
+    set=a.sequences.map(sq=>({id:sq.id,x:sq.x,y:sq.y,frames:sq.frames.map(fr=>({x:fr.x,y:fr.y,c:toCanvas(fr.w,fr.h,fr.pixels,a.palette)}))}));}catch(e){set=null;}
+    figCache.set(f,set);}
+  return figCache.get(f);}
+function battleArt(){if(bart)return bart;
+  const objs=ROA2BATTLE.readNVF(star.get('FIGHTOBJ.NVF'));
+  const pics=objs.pictures.map(p=>{const used=new Set();for(const v of p.pixels)if(v)used.add(rgbaOf(objs.palette,v).join());
+    const kind=[...used].every(c=>c==='252,252,252'||c==='255,255,255')?'mask':[...used].every(c=>c==='0,0,0')?'shadow':'object';
+    return {kind,w:p.w,h:p.h,c:kind==='mask'?null:toCanvas(p.w,p.h,p.pixels,objs.palette,kind)};});
+  const backs=ROA2BATTLE.BACKGROUNDS.map(n=>{try{const a=ROA2BATTLE.readAIF(star.get(n));return toCanvas(a.w,a.h,a.pixels,a.palette.map(v=>v===255?0:v));}catch(e){return null;}});
+  return bart={pics,backs};}
+function fillBattles(){const sel=$('battles');sel.innerHTML='';
+  fights.forEach((f,i)=>{const fd=fields[f.scenario];if(!fd)return;const o=document.createElement('option');o.value=i;
+    const ms={};f.monsters.forEach(m=>{const d=monsters[m.monster-1];const n=d?d.name:'?';ms[n]=(ms[n]||0)+1;});
+    o.textContent=f.name+': '+Object.entries(ms).map(([n,c])=>c+' '+n).join(', ');sel.appendChild(o);});
+  $('bstart').disabled=!fights.length;}
+function startBattle(i,who,onEnd){const f=typeof i==='object'?i:fights[i];if(!f)return null;const fd=fields[f.scenario];
+  const ctx=fightCtx();
+  const ready=heroes.some(h=>h.from==='ready-made')?getParty():[],joins=heroes.filter(h=>h.from!=='ready-made');
+  const team=Array.isArray(who)?who.filter(h=>h.life>0):((who||$('bparty').value)==='join'||!ready.length?joins:ready).slice(0,6);
+  const party=team.map(h=>({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female)}));
+  battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells});battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
+  battleArt();$('battle').hidden=false;$('panel').style.display='none';$('sheet').hidden=true;running=false;drawBattle();return battle;}
+const cellAt=(px,py)=>{const a=(px-10)/10,b=(py-118)/5;return {c:Math.round((a+b)/2),r:Math.round((a-b)/2)};};
+function drawBattle(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE;
+  bx.fillStyle='#000';bx.fillRect(0,0,320,200);const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(back,0,0);
+  const items=[];const G=S.GRID;
+  for(let r=0;r<G.rows;r++)for(let c=0;c<G.columns;c++){const v=b.field.cells[r*G.columns+c];if(v&&v!==S.OFF_FIELD)items.push({d:c-r,k:0,c,r,v});}
+  for(const u of b.units)items.push({d:u.column-u.row,k:1,c:u.column,r:u.row,u});
+  items.sort((x,y)=>x.d-y.d||x.k-y.k);
+  if(bsel){const reach=S.reach(b,bsel);bx.globalAlpha=.35;bx.fillStyle='#ffd34a';
+    if(!b.moved.has(bsel.id))for(const q of reach.values()){const p=S.screenOf(q.c,q.r);bx.beginPath();bx.moveTo(p.x-10,p.y);bx.lineTo(p.x,p.y-5);bx.lineTo(p.x+10,p.y);bx.lineTo(p.x,p.y+5);bx.fill();}
+    bx.globalAlpha=1;}
+  for(const it of items){const p=S.screenOf(it.c,it.r);
+    if(it.k===0){const pic=art.pics[it.v-S.OBJECT_BASE];if(pic&&pic.c)bx.drawImage(pic.c,Math.round(p.x-pic.w/2),p.y+5-pic.h);continue;}
+    const u=it.u,up=S.alive(b,u),set=figures(u.figure);if(!set)continue;
+    let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)continue;}
+    const fr=sq.frames[0];if(!fr)continue;
+    if(u===bsel){bx.strokeStyle='#ffd34a';bx.beginPath();bx.ellipse(p.x,p.y,9,4.5,0,0,7);bx.stroke();}
+    bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;bx.drawImage(fr.c,p.x+sq.x+fr.x,p.y+sq.y+fr.y);bx.globalAlpha=1;}
+  const party=b.units.filter(u=>u.side==='party');
+  const won=b.over==='party'?ROA2BATTLE.loot(b,rules.items):null;
+  $('bstatus').textContent=(won?'Found: '+(won.items.length?won.items.join(', ')+', ':'')+won.money+'. ':'')+(b.over?(b.over==='party'?'Victory! ':b.over==='monsters'?'The party has fallen. ':'Nobody wins. '):'')+b.fight.name+', round '+b.round+' | '+
+    party.map(u=>u.name+' '+Math.max(0,u.life)+'/'+u.lifeMax).join(', ')+(bsel?' | '+bsel.name+': AT '+bsel.attack+' PA '+bsel.parry+', '+bsel.weapon+(bsel.missile?', shoots at '+bsel.missile.value:'')+(bsel.astralMax?', astral '+bsel.astral+'/'+bsel.astralMax:''):'');
+  fillSpells();
+  const say=l=>l[1]+' '+l[2]+(l[3]?' '+l[3]:'')+(l[4]!=null&&l[5]!=null?' for '+l[4]+' ('+l[5]+' left)':'');
+  $('blog').innerHTML=b.log.slice(-30).reverse().filter(l=>l[2]!=='moves').map(l=>esc('Round '+l[0]+': '+say(l))).join('<br>');}
+bc.addEventListener('click',e=>{if(!battle||battle.over)return;const R=bc.getBoundingClientRect(),S=ROA2BATTLE,b=battle;
+  const {c,r}=cellAt((e.clientX-R.left)*320/R.width,(e.clientY-R.top)*200/R.height);
+  const u=b.units.find(x=>x.column===c&&x.row===r&&S.alive(b,x));
+  const spell=bsel&&$('bspell').value&&spellBook?spellBook.spells[+$('bspell').value-1]:null;
+  if(u&&spell){S.castSpell(b,bsel,spell,u);if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
+  else if(u&&u.side==='party'){bsel=b.acted.has(u.id)||u.status?null:u;}
+  else if(u&&bsel){if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;}
+  else if(bsel&&!b.moved.has(bsel.id)&&S.reach(b,bsel).has(r*S.GRID.columns+c)){S.moveTo(b,bsel,c,r);b.moved.add(bsel.id);if(!S.foesNextTo(b,bsel).length){b.acted.add(bsel.id);bsel=null;}}
+  drawBattle();});
+// The spells the chosen hero can cast now, for the spell picker.
+function fillSpells(){const sel=$('bspell'),keep=sel.value,b=battle;
+  const list=bsel&&b&&b.S?b.S.castable(b,bsel,ROA2BATTLE.spellsOf(b,bsel)):[];
+  sel.innerHTML='<option value="">Strike or shoot</option>'+list.map(s=>'<option value="'+s.id+'">'+esc(s.name+' ('+(s.cost>0?s.cost:'varies')+' AE, '+Math.round(100*b.S.chance(bsel,s,0,(b.spellRules||{}).cast_bonus))+'%)')+'</option>').join('');
+  sel.value=list.some(s=>String(s.id)===keep)?keep:'';sel.disabled=!list.length;}
+function battleTurn(auto){if(!battle||battle.over)return;bsel=null;
+  if(!auto)for(const u of battle.units)if(u.side==='party'&&!battle.acted.has(u.id))battle.acted.add(u.id);
+  ROA2BATTLE.endTurn(battle,auto);battle.moved=new Set();drawBattle();return battle.over;}
+$('bstart').onclick=()=>startBattle(+$('battles').value);$('bend').onclick=()=>battleTurn(false);$('bauto').onclick=()=>battleTurn(true);
+$('ball').onclick=()=>{while(battle&&!battle.over)battleTurn(true);};$('bleave').onclick=leaveBattle;
+function leaveBattle(){const b=battle;$('battle').hidden=true;battle=null;
+  if(b&&b.team){for(const u of b.units)if(u.side==='party'){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;}}
+    if(b.over==='party'){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
+      lastAward=e.each+' experience each for '+e.heroes.join(', ')+'.'+(lg.length?' '+lg.join(' ')+' Open Heroes to level up.':'');if(trip)tripSay([lastAward]);}}
+  if(b&&b.onEnd){b.onEnd(b);return;}$('panel').style.display='';running=true;}
+function fillMonsters(){const sel=$('monster');sel.innerHTML='';
+  monsters.forEach((m,i)=>{if(!m.attack&&!m.life.plus&&!m.life.count)return;const o=document.createElement('option');o.value=i;o.textContent=m.name+' (level '+m.level+', AT '+m.attack+', PA '+m.parry+', life '+ROA2FIGHT.diceText(m.life)+')';sel.appendChild(o);});
+  const orc=monsters.findIndex(m=>/^orc$/i.test(m.name));if(orc>=0)sel.value=orc;}
+function fightSides(rng){const ctx={items:rules.items,weapons:arms.weapons,armour:arms.armour,ranged:arms.ranged,rules:fightRules(),standInWeapon:true};
+  const ready=heroes.filter(h=>h.from==='ready-made'),team=(ready.length?ready:heroes).slice(0,6);
+  const m=monsters[+$('monster').value],n=+$('mcount').value;
+  return [team.map(h=>ROA2FIGHT.heroFighter(h,ctx)),Array.from({length:n},(_,k)=>ROA2FIGHT.monsterFighter(m,fightRules(),rng,n>1?k+1:0))];}
+function fightOnce(seed){const rng=seed?ROA2FIGHT.seeded(seed):Math.random,[p,m]=fightSides(rng),f=ROA2FIGHT.fight(p,m,{rng,rules:fightRules()});
+  const say={'misses':'misses','is parried by':'is parried by','hits':'hits','dies':'dies','falls':'falls'};
+  let html='<p><b>'+(f.winner==='party'?'The heroes win':f.winner==='monsters'?'The monsters win':'Nobody wins')+'</b> after '+f.rounds+' rounds. '+
+    f.stats.swings+' swings: '+f.stats.missed+' missed, '+f.stats.parried+' parried, '+f.stats.hits+' hit.</p>';
+  html+='<p>'+p.map(x=>esc(x.name+': '+x.weapon+', AT '+x.attack+', PA '+x.parry+', armour '+x.armour)).join('<br>')+'</p><p style="max-height:220px;overflow:auto">'+
+    f.log.map(l=>esc('Round '+l[0]+': '+l[1]+' '+say[l[2]]+(l[3]?' '+l[3]:'')+(l[2]==='hits'?' for '+l[4]+' ('+l[5]+' life left)':''))).join('<br>')+'</p>';
+  $('fightout').innerHTML=html;return f;}
+function fightMany(times=200){const t=ROA2FIGHT.trial(r=>fightSides(r)[0],r=>fightSides(r)[1],{times,seed:7,rules:fightRules()});
+  $('fightout').innerHTML='<p>'+t.times+' fights: the heroes win '+Math.round(t.party_wins*100)+'%, the monsters '+Math.round(t.monster_wins*100)+'%. A fight lasts '+
+    t.average_rounds.toFixed(1)+' rounds on average, and '+Math.round(t.swings_that_wound*100)+'% of swings wound.</p>';return t;}
+$('fightone').onclick=()=>fightOnce();$('fightmany').onclick=()=>fightMany();
+// The ready-made heroes on the sheet are the party's own copies, so money, life and gear show as they are now.
+function sheetHero(i){const h=heroes[i];if(h&&h.from==='ready-made'){const p=getParty().find(x=>x.name===h.name);if(p)return p;}return h;}
+function fightRules(){return ROA2FIGHT.RULE_PRESETS[$('rulesel').value]||ROA2FIGHT.DEFAULT_RULES;}
+function spellRules(){return ROA2SPELLS.SPELL_PRESETS[$('rulesel').value]||ROA2SPELLS.DEFAULT_SPELL_RULES;}
+function fightCtx(){return {items:rules.items,weapons:arms.weapons,armour:arms.armour,ranged:arms.ranged,rules:fightRules(),standInWeapon:true};}
+function showHero(i){const h=sheetHero(i);if(!h)return;$('heroes').value=i;const d=ROA2CHARS.describeHero(h,rules);
+  const tbl=o=>'<table>'+Object.entries(o).map(([k,v])=>'<tr><td>'+esc(k.replace(/_/g,' '))+'</td><td>'+esc(v)+'</td></tr>').join('')+'</table>';
+  let html='<h2>'+esc(d.name)+'</h2>'+(d.illnesses?'<p class="warn">Ill: '+esc(d.illnesses.join(', '))+'</p>':'')+tbl({class:d.class,sex:d.sex,level:d.level,experience:d.experience,god:d.god,height:d.height_cm+' cm',money:d.money,life:d.life,...(d.astral?{astral:d.astral}:{})});
+  const at=Object.entries(d.attributes);
+  html+='<h2>Attributes</h2><div class="cols"><div>'+tbl(Object.fromEntries(at.slice(0,7)))+'</div><div>'+tbl(Object.fromEntries(at.slice(7)))+'</div></div>';
+  html+='<h2>Attack / parry</h2>'+tbl(d.attack_parry);
+  html+='<h2>Skills</h2><div class="cols">'+Object.entries(d.skills).map(([g,v])=>'<div><b>'+esc(g)+'</b>'+tbl(v)+'</div>').join('')+'</div>';
+  if(d.spells){const best=[];for(const g of Object.values(d.spells))for(const [k,v] of Object.entries(g))best.push([k,v]);best.sort((a,b)=>b[1]-a[1]);
+    html+='<h2>Best spells</h2>'+tbl(Object.fromEntries(best.slice(0,12)));}
+  const C=ROA2CHARS,it=x=>rules.items[x.item-1]||{name:'item '+x.item},mine=townParty&&townParty.includes(h);
+  {const L=ROA2LEVELS,next=L.forLevel(h.level+1);html+='<h2>Experience</h2><p>'+esc((h.experience||0).toLocaleString()+' points; level '+(h.level+1)+' at '+next.toLocaleString()+'.')+(lastAward&&mine?'<br><span style="color:var(--quiet)">Last battle: '+esc(lastAward)+'</span>':'')+'</p>';
+    if(mine&&L.canLevel(h)){const ch=L.defaultChoice(h),opt=(list,sel)=>list.filter(k=>h.attributes[k]).map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(k.replace('_',' '))+' '+h.attributes[k].now+'</option>').join('');
+      html+='<div class="row">Raise <select id="lvatt">'+opt(L.POSITIVE,ch.attribute)+'</select> Lower <select id="lvneg1">'+opt(L.NEGATIVE,ch.negatives[0])+'</select> and <select id="lvneg2">'+opt(L.NEGATIVE,ch.negatives[1])+'</select>'+
+        (h.astralMax?' Astral <select id="lvast">'+[0,1,2,3,4,5,6,7,8].map(n=>'<option'+(n===4?' selected':'')+'>'+n+'</option>').join('')+'</select> of 8':'')+'<button id="lvgo" class="go">Rise to level '+(h.level+1)+'</button></div>';}}
+  if(showHero.lvlog){html+='<p style="color:var(--gold)">'+esc(showHero.lvlog)+'</p>';showHero.lvlog='';}
+  if(arms){const f=ROA2FIGHT.heroFighter(h,fightCtx());html+='<h2>In a fight</h2>'+tbl({weapon:f.weapon,attack:f.attack,parry:f.parry,armour:f.armour,hindrance:f.hindrance||0,life:h.life+'/'+h.lifeMax});}
+  const worn=h.items.filter(x=>x.slot<C.PACK_FIRST).sort((a,b)=>a.slot-b.slot),pack=h.items.filter(x=>x.slot>=C.PACK_FIRST).sort((a,b)=>a.slot-b.slot);
+  html+='<h2>Wearing</h2>'+(worn.length?'<table>'+worn.map(x=>'<tr><td>'+esc(C.SLOT_NAMES[x.slot]||'place '+x.slot)+'</td><td>'+esc(it(x).name)+'</td><td>'+(mine?'<button data-off="'+x.slot+'">Take off</button>':'')+'</td></tr>').join('')+'</table>':'<p>nothing</p>');
+  html+='<h2>Pack</h2>'+(pack.length?'<table>'+pack.map(x=>'<tr><td>'+esc(it(x).name)+'</td><td>'+(mine&&C.wornSlot(it(x))>=0?'<button data-wear="'+x.slot+'">Wear</button>':'')+'</td></tr>').join('')+'</table>':'<p>empty</p>');
+  if(!mine&&h.from==='ready-made')html+='<p class="warn">Not in the party.</p>';
+  if(mine)html+='<p style="color:var(--quiet)">Buy gear in the shops, then wear it here. The party takes what it wears into battles and on the road.</p>';
+  if(showHero.msg){html+='<p class="warn">'+esc(showHero.msg)+'</p>';showHero.msg='';}
+  $('sheetbody').innerHTML=html;
+  const lv=$('lvgo');if(lv)lv.onclick=()=>{const r=ROA2LEVELS.levelUp(h,{attribute:$('lvatt').value,negatives:[$('lvneg1').value,$('lvneg2').value],astral:$('lvast')?+$('lvast').value:0},{rng:Math.random,tests:skillTests||[]});
+    if(r)showHero.lvlog=r.log.join(' ');showHero(i);};
+  $('sheetbody').querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{const r=C.wear(h,+b.dataset.wear,rules.items);if(!r.ok)showHero.msg=r.why;showHero(i);});
+  $('sheetbody').querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const r=C.takeOff(h,+b.dataset.off);if(!r.ok)showHero.msg=r.why;showHero(i);});}
+$('heroes').onchange=e=>showHero(+e.target.value);
+$('partybtn').onclick=()=>{$('sheet').hidden=false;showHero(+$('heroes').value||0);};$('sheetclose').onclick=()=>$('sheet').hidden=true;
+$('yamlbtn').onclick=()=>{const y=yamlText();const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([y],{type:'text/yaml'}));a.download='roa2-rules.yaml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+function yamlText(){const extra=arms?ROA2FIGHT.combatYAMLParts(rules.items,arms,monsters):{};
+  extra.rule_presets={chosen:$('rulesel').value,faster_combat:{attack_bonus:3,parry_bonus:-4},faster_spells:{cast_bonus:2}};
+  if(towns){extra.place_rules=ROA2TOWNS.PLACE_RULES;extra.shops=towns.shops;extra.inns=towns.inns;extra.taverns=towns.taverns;extra.healers=towns.healers;extra.smiths=towns.smiths;}
+  extra.starting_kit=ROA2CHARS.STARTING_KIT;extra.level_rules=ROA2LEVELS.LEVEL_RULES;
+  if(travelData){extra.travel_rules=ROA2TRAVEL.TRAVEL_RULES;extra.camp_rules=ROA2CAMP.CAMP_RULES;
+    extra.weather={season_months:ROA2CAMP.SEASON_MONTHS,wheel:ROA2CAMP.WEATHER_WHEEL,words:ROA2CAMP.WEATHER_WORDS};
+    extra.illnesses=rules.illnesses;}
+  if(skillTests)extra.skill_tests=skillTests.filter(t=>t.test).map(t=>({id:t.id,name:t.name,test:ROA2CAMP.testText(t),tries_per_level:t.tries}));
+  if(spellBook){extra.spell_rules=ROA2SPELLS.DEFAULT_SPELL_RULES;extra.spell_table=ROA2SPELLS.spellsYAML(spellBook.spells);}
+  return ROA2CHARS.rulesYAML(rules,heroes,Object.keys(extra).length?extra:null);}
+$('files').onchange=e=>addFiles(e.target.files);$('files2').onchange=e=>addFiles(e.target.files);
+
+// ---------- building ----------
+const texCache=new Map();
+function material(name,clear0,side){const k=name+'|'+(clear0?1:0)+'|'+side;if(texCache.has(k))return texCache.get(k);
+  const t=ROA2.readTexture(raw.get(name)),tex=new THREE.DataTexture(ROA2.textureRGBA(t,clear0),t.w,t.h,THREE.RGBAFormat);
+  tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.needsUpdate=true;
+  const m=new THREE.MeshBasicMaterial({map:tex,side:side==='front'?THREE.FrontSide:THREE.DoubleSide,alphaTest:clear0?.5:0});
+  if(side==='over'){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;}
+  texCache.set(k,m);return m;}
+const geom=(pos,uv)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));return g;};
+// meshes(part, into) -> {textured:[mesh per group key], flat, flicker:[{frames:[mesh]}]} so movers can update positions
+function meshes(part,into){const out={textured:new Map(),flat:null,flicker:[]};
+  for(const [key,g] of part.textured){if(!g.pos.length)continue;
+    const m=new THREE.Mesh(geom(g.pos,g.uv),material(g.tex||key,g.clear0,g.over?'over':g.front?'front':'double'));into.add(m);out.textured.set(key,m);}
+  if(part.flat.pos.length){const geo=geom(part.flat.pos);geo.setAttribute('color',new THREE.Float32BufferAttribute(part.flat.col,3));
+    out.flat=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));into.add(out.flat);}
+  for(const g of (part.flicker||new Map()).values()){const set=g.frames.map((name,k)=>{const m=new THREE.Mesh(geom(g.pos,g.uv[k]),material(name,g.clear0,'double'));m.visible=k===0;into.add(m);return m;});out.flicker.push(set);}
+  return out;}
+function dispose(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose();});scene.remove(o);}
+// movers: doors open and shut when used; other moving models (trees, buoys, brooks) loop by themselves
+let movers=[],flickers=[],lastSquare='',travelling=false;
+function load(i,arrive){
+  level=levels[i];$('maps').value=i;if(world)dispose(world);if(sky)dispose(sky);world=sky=null;
+  for(const m of texCache.values()){m.map.dispose();m.dispose();}texCache.clear();
+  level.cellModels=(evState.cells||{})[mapKey(level)]||null;const t0=performance.now();built=ROA2.buildLevel(star,raw,level);
+  const townKey=String(level.map).replace(/\.MAD$/i,'').toUpperCase();
+  try{townTalkList=talkData&&level.sky?ROA2TALK.townTalks(star,townKey):[];}catch(e){townTalkList=[];}
+  try{placeLinks=towns?ROA2TOWNS.linkPlaces(towns,level.map,ROA2.readMap(star.get(level.map)),built.places,townTalkList.map(x=>({place:x.place,name:x.talk.name}))):[];}catch(e){placeLinks=[];}
+  // where the program itself says which door is which place (a town script's `doors`, from the town handler's own square
+  // table), that wins over the matching by name or kind, and doors with no name in the .INF get a link too
+  try{const sc=(window.ROA2EVENT_SCRIPTS||{})[townKey],T=towns&&towns.towns[townKey];if(sc&&sc.doors&&T){const slice=towns.places.slice(T.first,T.first+T.count).map((p,i)=>({...p,id:i+1}));
+    const detail=p=>({shop:towns.shops,inn:towns.inns,tavern:towns.taverns,healer:towns.healers,smith:towns.smiths,temple:towns.temples}[p.kind]||[])[p.number-1]||null;
+    for(const [k,id] of Object.entries(sc.doors)){const [x,y]=k.split(',').map(Number),pl=slice[id-1];if(!pl)continue;const inf=built.places.find(p=>p.x===x&&p.y===y);
+      placeLinks=placeLinks.filter(l=>!(l.x===x&&l.y===y));placeLinks.push({x,y,name:inf?inf.name:(pl.kind==='house'?'House':pl.kind),place:pl,detail:detail(pl),guessed:false,by:'program'});}}}catch(e){console.error(e);}
+  world=new THREE.Group();world.scale.setScalar(S);const ms=meshes(built,world);scene.add(world);flickers=ms.flicker.slice();
+  movers=built.movers.map(m=>{const parts=meshes(m.geometry(0),world);flickers.push(...parts.flicker);
+    return {...m,parts,frame:0,target:0,t:0,open:false,loop:!m.door};});
+  if(built.sky){sky=new THREE.Group();sky.scale.setScalar(S/8);meshes(built.sky,sky);sky.traverse(m=>{if(m.material){m.material.depthWrite=false;m.material.fog=false;m.renderOrder=-1;}});scene.add(sky);}
+  const town=!!built.sky;scene.background=new THREE.Color(town?'#86a9d8':'#000000');scene.fog=town?new THREE.Fog('#86a9d8',25,90):new THREE.Fog('#000000',4,22);
+  // ways to other levels can always be walked onto
+  for(const l of level.links)built.solid[l.row*built.w+l.column]=0;
+  player.x=built.start.x*S;player.z=built.start.z*S;player.yaw=built.start.angle;player.pitch=0;player.y=eye();
+  if(arrive){const C=built.cell*S,ok=(c,r)=>c>=0&&r>=0&&c<built.w&&r<built.h&&!built.solid[r*built.w+c]&&!level.links.some(l=>l.column===c&&l.row===r);
+    const n=[[0,-1],[-1,0],[0,1],[1,0]].map(([dc,dr])=>[arrive.column+dc,arrive.row+dr,dc,dr]).find(([c,r])=>ok(c,r));
+    if(n){player.x=n[0]*C;player.z=n[1]*C;player.yaw=Math.atan2(-n[2],-n[3]);}else{player.x=arrive.column*C;player.z=arrive.row*C;}}
+  lastSquare=squareAt(player.x,player.z).join(',');
+  let tris=0;for(const g of built.textured.values())tris+=g.pos.length/9;
+  const doors=built.movers.filter(m=>m.door).length;
+  $('report').innerHTML=[['Map',level.name+' ('+built.w+' by '+built.h+' squares)'],['Models',level.models.length],['Pictures',built.textured.size],['Triangles',tris+built.flat.pos.length/9],
+    ['Doors',doors],['Moving things',built.movers.length-doors+built.flicker.size],['Named places',built.places.length],
+    ['Built in',Math.round(performance.now()-t0)+' ms']].concat(built.missing.length?[['<span class="warn">Not found</span>','<span class="warn">'+built.missing.join(', ')+'</span>']]:[]).map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+  hud();drawMini(true);}
+// put a mover's model at a frame: rebuild its arrays and copy them into the meshes already made
+function setFrame(m,f){f=Math.max(0,Math.min(m.frames-1,Math.round(f)));if(f===m.shown)return;m.shown=f;const g=m.geometry(f);
+  for(const [key,mesh] of m.parts.textured){const src=g.textured.get(key);if(src){mesh.geometry.attributes.position.array.set(src.pos);mesh.geometry.attributes.position.needsUpdate=true;mesh.geometry.computeBoundingSphere();}}
+  if(m.parts.flat){m.parts.flat.geometry.attributes.position.array.set(g.flat.pos);m.parts.flat.geometry.attributes.position.needsUpdate=true;}
+  let k=0;for(const src of g.flicker.values()){const set=m.parts.flicker[k++];if(set)for(const mesh of set){mesh.geometry.attributes.position.array.set(src.pos);mesh.geometry.attributes.position.needsUpdate=true;}}}
+// walking onto stairs, a hole or a way out
+const WORDS={stairs:{up:'The stairs lead up',down:'The stairs lead down'},hole:'You fall to the level below',teleport:'A teleporter: where it leads is not read from the game yet',
+  out:'This way leads out to the overland map, which is not built yet'};
+function checkWays(){if(!built||fly||travelling)return;const k=squareAt(player.x,player.z).join(',');if(k===lastSquare)return;lastSquare=k;
+  const [c,r]=k.split(',').map(Number),w=level.links.find(l=>l.column===c&&l.row===r);if(!w){evStepOn(c,r);return;}
+  if(!w.to){toast(w.kind==='stairs'?(w.dir==='up'?'These stairs lead up, to a place not linked yet':'These stairs lead down, to a place not linked yet'):typeof WORDS[w.kind]==='string'?WORDS[w.kind]:'',2600);return;}
+  const to=w.to,msg=(w.kind==='stairs'?WORDS.stairs[w.dir]:WORDS[w.kind]||'')+': '+levels[to.level].name+(to.guess?' (a guess)':'');
+  travelling=true;toast(msg,2200);setTimeout(()=>{load(to.level,to.fall?null:to);if(to.fall){const C=built.cell*S;player.x=to.column*C;player.z=to.row*C;
+    if(built.solid[to.row*built.w+to.column]){let best=null,bd=1e9;for(let r=0;r<built.h;r++)for(let c=0;c<built.w;c++){if(built.solid[r*built.w+c])continue;const d=(c-to.column)**2+(r-to.row)**2;if(d<bd){bd=d;best=[c,r];}}
+      if(best){player.x=best[0]*C;player.z=best[1]*C;}}lastSquare=squareAt(player.x,player.z).join(',');}travelling=false;},350);}
+function animate(dt,t){
+  for(const m of movers){if(m.loop){setFrame(m,Math.floor(t*8)%m.frames);continue;}
+    if(m.frame!==m.target){const d=Math.sign(m.target-m.frame)*dt*16;m.frame=Math.abs(m.target-m.frame)<=Math.abs(d)?m.target:m.frame+d;setFrame(m,m.frame);
+      // the square blocks while the door is mostly shut
+      built.solid[m.cell]=m.frame>m.frames*0.6?0:2;drawMini(true);}}
+  const k=Math.floor(t*6);for(const set of flickers)set.forEach((mesh,i)=>mesh.visible=i===k%set.length);}
+// ---------- using things: E or Space opens and shuts the door ahead, and names the building ahead ----------
+const toastEl=document.createElement('div');toastEl.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);font-size:22px;font-weight:700;color:#e8b84a;text-shadow:0 2px 6px #000;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center';document.body.appendChild(toastEl);
+const toast=(t,ms=2000)=>{toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.style.opacity=0,ms);};
+function squareAt(x,z){return [Math.round(x/S/built.cell),Math.round(z/S/built.cell)];}
+function ahead(){const [c0,r0]=squareAt(player.x,player.z),out=[[c0,r0]];
+  for(const d of [.6,1,1.4]){const [c,r]=squareAt(player.x-Math.sin(player.yaw)*d*built.cell*S,player.z-Math.cos(player.yaw)*d*built.cell*S);if(!out.some(q=>q[0]===c&&q[1]===r))out.push([c,r]);}
+  return out;}
+function use(){if(!built)return;
+  if(evUse())return;   // a story event on the square ahead comes before doors and buildings
+  for(const [c,r] of ahead()){const m=movers.find(m=>!m.loop&&m.column===c&&m.row===r);
+    if(m){m.open=!m.open;m.target=m.open?m.frames-1:0;if(!m.open){const [pc,pr]=squareAt(player.x,player.z);if(pc===c&&pr===r){m.open=true;m.target=m.frames-1;}}toast(m.open?'The door opens':'The door shuts',1200);return;}
+    const p=built.places.find(p=>p.x===c&&p.y===r);if(p){const l=placeLinks.find(l=>l.x===c&&l.y===r);if(l&&openPlace(l))return;toast(p.name);return;}
+    {const l=placeLinks.find(l=>l.by==='program'&&l.x===c&&l.y===r);if(l){if(!openPlace(l))toast(l.name);return;}}}
+  toast('Nothing to use here',900);}
+// ---------- story events: scripts decoded from the program (roa2events.js, events/*.js) ----------
+// A map's script lists its events by square. Walking onto a square runs its 'step' events; E or Space runs the 'face'
+// event of the object ahead. Flags and counts are kept for the whole game and saved with it.
+let evState={flags:[],vars:{},started:[],cells:{}},evRun=null,evLogged=0;const evTexts={};
+let exeBytes=null;
+function evText(ref){if(/^STAR\.EXE#/i.test(ref))return ROA2EVENTS.exeString(exeBytes,ref);const [f,n]=String(ref).split('#');if(!evTexts[f]){const bt=/\.TLK$/i.test(f)&&star.has(f)&&ROA2TALK.binaryTalkFile(star,f);evTexts[f]=bt?bt.strings:star.has(f)?ROA2CHARS.readTexts(star.get(f)):[];}return evTexts[f][+n]||'';}
+// a level's script key: its map name, or the name in brackets where two levels share a map (FINSTER (BINGE1))
+const mapKey=l=>{const m=/\(([A-Z0-9]+)\)/i.exec(l.name||'');return (m?m[1]:String(l.map).replace(/\.MAD$/i,'')).toUpperCase();};
+function evScript(){return level&&(window.ROA2EVENT_SCRIPTS||{})[mapKey(level)];}
+function evFind(on,squares){const sc=evScript();if(!sc||!window.ROA2EVENTS)return null;
+  for(const [c,r] of squares){const e=ROA2EVENTS.eventsAt(sc,c,r).find(x=>(x.on||'step')===on);if(e)return e;}return null;}
+function evCtx(){if(!evRun.ctx){const flags=new Set(evState.flags);
+  evRun.ctx={party:getParty(),rng:Math.random,texts:evText,classes:rules.classes,gods:rules.gods,tests:skillTests||[],items:rules.items,flags,vars:evState.vars,
+    chests:ROA2EVENTS.readChests(star.has('CHEST.DAT')?star.get('CHEST.DAT'):null),spoils:ROA2EVENTS.readSpoils(star.has('SPOIL.DAT')?star.get('SPOIL.DAT'):null),
+    skillTest:ROA2CAMP.skillTest,facing:()=>((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4,castSpell:evCast,log:[],kept:evState.kept||(evState.kept={}),
+    binaryTalk:f=>star&&ROA2TALK.binaryTalkFile(star,f),talkHooks:evTalkHooks,
+    npc:n=>{const h=heroes.filter(x=>x.from==='joins on the way')[n-1];return h?JSON.parse(JSON.stringify(h)):null;}};}return evRun.ctx;}
+// the hooks the event scripts give for a binary talk's states: script.talks[file][partner] = {state: steps}
+function evTalkHooks(file,p){for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{})){const t=sc.talks&&sc.talks[file];if(t&&t[p])return t[p];}return null;}
+// a spell an event asks for (outside battles): the spell's own three-attribute test against the hero's spell value
+function evCast(h,name){const sp=spellBook&&spellBook.spells.find(x=>x.name.toLowerCase()===String(name).toLowerCase());if(!sp)return Math.random()<.5;
+  const at=sp.test.map(a=>{const v=h.attributes&&h.attributes[a];return v&&typeof v==='object'?v.now:v||0;});
+  return ROA2SPELLS.spellTest(at,(h.spells||[])[sp.id-1]||0,0,Math.random).ok;}
+function runEvent(e,title){if(!heroes.length||!rules){if(!e.at.includes('*'))toast('Load the game files first');return false;}const sc=evScript();
+  evRun={title};const ctx=evCtx();evLogged=0;
+  const steps=[];if(sc.start&&!evState.started.includes(sc.map)){evState.started.push(sc.map);steps.push(...sc.start);}
+  steps.push(...e.do);evRun.g=ROA2EVENTS.run(steps,ctx);running=false;$('pname').textContent=title||'';$('place').hidden=false;evNext();return true;}
+// Run steps that belong to no map square (road events); done(run) is called after, with run.sail / run.back set when the
+// party took a boat or turned back.
+function runSteps(steps,title,done){if(!heroes.length||!rules){done({});return;}evRun={title,done};evCtx();evLogged=evRun.ctx.log.length;
+  evRun.g=ROA2EVENTS.run(steps,evRun.ctx);running=false;$('pname').textContent=title||'';$('place').hidden=false;evNext();}
+function evNext(answer){const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx.log.slice(evLogged);evLogged=ctx.log.length;
+  const logHtml=log.length?'<p style="color:var(--dim);font-size:13px">'+log.map(esc).join('<br>')+'</p>':'';
+  if(r.done){evState.flags=[...ctx.flags];evState.vars=ctx.vars;evState.kept=ctx.kept;const fin=evRun.done?()=>{const d=evRun0.done;closePlace();running=false;
+      // a road event that opened a conversation (a village's own talk file): play it, then carry the journey on
+      if(evRun0.talk&&star&&talkData){placeThen=()=>d(evRun0);openTalkFile(evRun0.talk);return;}d(evRun0);}:evRun.road!=null?()=>{closePlace();openTravel(evRun0.road);}:evRun.talk?()=>{closePlace();openTalkFile(evRun0.talk);}:closePlace,evRun0=evRun;evRun=null;
+    if(log.length){$('pbody').innerHTML=logHtml+'<button id="evok">Close</button>';$('evok').onclick=fin;}else fin();return;}
+  // road events: a village's inn, temple or smithy; a boat; turning back
+  if(r.value.kind==='visit'){const P=getParty().filter(h=>h.life>0),k=r.value.place;
+    if(k==='inn'){const paid=ROA2TOWNS.rest(P,{price_change:0},Math.random);ctx.log.push(paid==null?'You cannot pay for the night.':'A night at the inn: '+ROA2TOWNS.money(paid)+'. Everyone rests.');}
+    else if(k==='temple')ctx.log.push('You say a prayer in the temple.');else ctx.log.push('The smith has nothing for you (repairs are not done yet).');evNext();return;}
+  if(r.value.kind==='sail'){evRun.sail=r.value.to;evRun.by=r.value.by;evNext();return;}
+  if(r.value.kind==='talk'){evRun.talk=r.value.file;evNext();return;}
+  if(r.value.kind==='title'){$('pname').textContent=r.value.text;evNext();return;}
+  if(r.value.kind==='trader'){evTraderShop=r.value.shop||{price_change:0,price_change2:0,sells:'general',size:10,always:[]};evTrader(logHtml);return;}
+  if(r.value.kind==='road'){evRun.road=r.value.point;evNext();return;}
+  if(r.value.kind==='back'){evRun.back=true;evNext();return;}
+  const y=r.value,para=t=>'<p style="white-space:pre-wrap">'+esc(t)+'</p>';let h=logHtml;
+  if(y.kind==='say'){h+=para(y.text)+'<button id="evok">Next</button>';$('pbody').innerHTML=h;$('evok').onclick=()=>evNext();return;}
+  if(y.kind==='ask'){h+=para(y.text)+y.options.map((o,i)=>'<button class="evo" data-i="'+i+'" style="display:block;margin:4px 0">'+esc(o)+'</button>').join('');
+    $('pbody').innerHTML=h;document.querySelectorAll('.evo').forEach(b=>b.onclick=()=>evNext(+b.dataset.i));return;}
+  if(y.kind==='pick'){h+='<p>Who?</p>'+y.heroes.map((n,i)=>'<button class="evo" data-i="'+i+'">'+esc(n)+'</button> ').join('');
+    $('pbody').innerHTML=h;document.querySelectorAll('.evo').forEach(b=>b.onclick=()=>evNext(+b.dataset.i));return;}
+  if(y.kind==='number'){h+=para(y.text)+'<input id="evnum" type="number" min="0" max="'+y.max+'" value="'+y.default+'" style="width:90px"> (up to '+y.max+') <button id="evok">OK</button>';
+    $('pbody').innerHTML=h;$('evok').onclick=()=>evNext(+$('evnum').value||0);return;}
+  if(y.kind==='move'){evRun.moved=true;if(evRun.done&&y.map){closeTravel();trip=null;}
+    if(y.map&&y.map!==mapKey(level)){const k=levels.findIndex(l=>mapKey(l)===y.map);if(k>=0)load(k);}
+    const sc=evScript(),c=ROA2EVENTS.toCell(y.to,sc?sc.height:built.h);if(c){const C=built.cell*S;player.x=c.column*C;player.z=c.row*C;lastSquare=squareAt(player.x,player.z).join(',');}if(y.face!=null)player.yaw=-y.face*Math.PI/2;evNext();return;}
+  if(y.kind==='turn'){player.yaw-=y.by*Math.PI/2;evNext();return;}
+  // the program changes squares of the map (a floor drops, a wall opens): keep the change with the game and rebuild
+  if(y.kind==='cell'){const sc=evScript(),key=mapKey(level),ch=evState.cells[key]=evState.cells[key]||{};
+    for(const spot of y.cells){const c=ROA2EVENTS.toCell(spot,sc.height);if(c)ch[c.row*built.w+c.column]=y.model;}
+    const keep={x:player.x,z:player.z,yaw:player.yaw};load(levels.indexOf(level));Object.assign(player,keep);lastSquare=squareAt(player.x,player.z).join(',');evNext();return;}
+  if(y.kind==='text'){h+=para(y.text)+'<input id="evtxt" style="width:160px"> <button id="evok">OK</button>';$('pbody').innerHTML=h;
+    const go=()=>evNext($('evtxt').value);$('evok').onclick=go;$('evtxt').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};$('evtxt').focus();return;}
+  if(y.kind==='item'){h+=para(y.text)+y.items.map((o,i)=>'<button class="evo" data-i="'+i+'" style="margin:2px">'+esc(o.name)+'</button>').join('')+' <button class="evo" data-i="-1">Nothing</button>';
+    $('pbody').innerHTML=h;document.querySelectorAll('.evo').forEach(b=>b.onclick=()=>evNext(+b.dataset.i));return;}
+  if(y.kind==='fight'){let i=fights.findIndex(f=>f.name===y.name);if(i<0){evNext('party');return;}$('place').hidden=true;
+    if(y.monsters){const t=fights[i],spots=t.monsters.map(m=>[m.column,m.row]).concat([[10,10],[10,8],[9,9],[11,9],[11,10],[11,8],[10,11]]),ms=[];
+      for(const [id,n] of y.monsters)for(let k=0;k<n&&ms.length<spots.length;k++){const [c,r]=spots[ms.length];ms.push({monster:id,column:c,row:r,facing:2,round:0});}
+      i={...t,name:'event',monsters:ms,items:[],money:{ducats:0,silver:0,copper:0}};}
+    startBattle(i,getParty(),b=>{$('place').hidden=false;running=false;evNext(b.over);});return;}
+  evNext();}
+function evUse(){const sq=ahead();const e=evFind('face',[...sq.slice(1),sq[0]]);if(!e)return false;return runEvent(e,level.name);}
+function evStepOn(c,r){const e=evFind('step',[[c,r]]);if(e)runEvent(e,level.name);}
+// ---------- shops, inns, taverns, temples, healers ----------
+// The lab's party for the towns: copies of the ready-made heroes (or the people who join), with their own money.
+function getParty(){if(!townParty){const ready=heroes.filter(h=>h.from==='ready-made');
+  townParty=(ready.length?ready:heroes).slice(0,6).map(h=>JSON.parse(JSON.stringify(h)));
+  for(const h of townParty)if(!h.items.length)ROA2CHARS.giveKit(h,rules);}return townParty;}
+let openLink=null;
+function talksAt(l){const own=townTalkList.filter(x=>x.place===l.place.id);
+  const pre={LOWANGEN:'TAVLOW',GASHOK:'TAVGAS'}[String(level.map).replace(/\.MAD$/i,'').toUpperCase()];
+  const guests=l.place.kind==='tavern'&&pre?star.list.filter(e=>e.name.startsWith(pre)&&e.size).map(e=>({file:e.name,guest:true,talk:ROA2TALK.parseTalk(String.fromCharCode(...star.get(e.name)))})):[];
+  // the shopkeeper: a shop with no talk of its own is served by the market traders' talks, one for each kind of ware
+  // and each sex (MARKETWM/WF armorer, GM/GF merchant, HM/HF herbalist). OUR READING: the shop's last byte picks the sex.
+  const shop=l.place.kind==='shop'?l.detail:null;
+  let keeper=[];
+  if(shop&&!own.length){const f='MARKET'+({weapons:'W',general:'G',herbs:'H'}[shop.sells]||'G')+(shop.flag?'F':'M')+'.TLK',b=star.get(f);
+    if(b&&b.length)keeper=[{file:f,talk:ROA2TALK.parseTalk(String.fromCharCode(...b))}];}
+  return [...own,...keeper,...guests];}
+// a trader inside a house (a talk's {trader:...} step): the program builds a shop of its own (price change, what he
+// deals in and how big his stock is), so the lab lays his wares out the way it does a shop's.
+let evTraderShop=null;
+function evTrader(logHtml,msg){const T=ROA2TOWNS,P=getParty(),items=rules.items,shop=evTraderShop,st=T.stock(shop,items);
+  const i=Math.min(evTrader.who||0,P.length-1),hero=P[i];
+  let h=(logHtml||'')+'<p>The wares are piled up in front of you · prices '+(shop.price_change>=0?'+':'')+shop.price_change+'% · the party has '+T.money(T.purse(P))+'</p>';
+  if(msg)h+='<p class="warn">'+esc(msg)+'</p>';
+  h+='<div class="row">For <select id="twho">'+P.map((x,k)=>'<option value="'+k+'"'+(k===i?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div>';
+  h+='<table>'+st.map((o,k)=>'<tr><td>'+esc(o.name)+'</td><td>'+T.money(o.price)+'</td><td><button class="tbuy" data-i="'+k+'">Buy</button></td></tr>').join('')+'</table>';
+  h+='<h3>Sell from '+esc(hero.name)+"'s pack</h3><table>"+hero.items.filter(x=>x.slot>=15).map(x=>{const it=items[x.item-1]||{name:'?',price:0};
+    return '<tr><td>'+esc(it.name)+'</td><td>'+T.money(Math.floor(it.price*T.PLACE_RULES.sell_share))+'</td><td><button class="tsell" data-s="'+x.slot+'">Sell</button></td></tr>';}).join('')+'</table>';
+  h+='<button id="evok">Done</button>';
+  $('pbody').innerHTML=h;
+  const sel=$('twho');if(sel)sel.onchange=()=>{evTrader.who=+sel.value;evTrader('');};
+  document.querySelectorAll('.tbuy').forEach(b=>b.onclick=()=>{const o=st[+b.dataset.i],r=T.buy(P,hero,o);
+    evTrader('',r==='ok'?hero.name+' buys '+o.name+'.':r==='not enough money'?'The party cannot afford that.':hero.name+"'s pack is full.");});
+  document.querySelectorAll('.tsell').forEach(b=>b.onclick=()=>{const got=T.sell(hero,+b.dataset.s,items);evTrader('','Sold for '+T.money(got)+'.');});
+  $('evok').onclick=()=>evNext();}
+
+function openPlace(l){const T=ROA2TOWNS,k=l.place.kind;
+  // a house the town's script knows (the program's scene for that house number)
+  {const sc=evScript();if(k==='house'&&sc&&sc.houses&&sc.houses[l.place.number]&&heroes.length){evLink=l;runEvent({at:[],do:sc.houses[l.place.number]},l.name);return true;}}if((!['shop','inn','tavern','healer','temple','smith'].includes(k)&&!talksAt(l).length)||!heroes.length)return false;
+  openLink=l;conv=null;running=false;document.exitPointerLock&&document.exitPointerLock();drawPlace();$('place').hidden=false;return true;}
+// a text talk's conditions and story actions tied to the scripts' flags: script.talkConditions[file][n] = flag,
+// script.talkActions[file][n] = steps (run at once; only steps that need no answer belong there)
+function talkBridge(file){let cs=null,as=null;for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{})){if(sc.talkConditions&&sc.talkConditions[file])cs=sc.talkConditions[file];if(sc.talkActions&&sc.talkActions[file])as=sc.talkActions[file];}
+  return {cond:cs?n=>cs[n]!=null?evState.flags.includes(cs[n]):null:null,onAction:as?n=>{if(as[n]&&heroes.length&&rules)evQuiet(as[n]);}:null};}
+function evQuiet(steps){const keep=evRun;evRun={title:''};const ctx=evCtx(),g=ROA2EVENTS.run(steps,ctx);for(let r=g.next(),i=0;!r.done&&i<100;i++)r=g.next();
+  evState.flags=[...ctx.flags];evState.vars=ctx.vars;evState.kept=ctx.kept;if(ctx.log.length)toast(ctx.log.join(' '));evRun=keep;}
+// a conversation an event opens by its file (LOW47.TLK), shown in the place panel
+let evLink=null;
+function openTalkFile(file){const t=talkData&&star&&ROA2TALK.talkFile(star,file);if(!t){toast(file+' is not a conversation the lab can read');return;}
+  openLink=evLink||{name:t.name||file,place:{kind:'house'}};conv=ROA2TALK.startTalk(t,talkData.std,talkData.topics,{state:talkData.state,hidden:talkData.hidden,town:String(level.map).replace(/\.MAD$/i,'').toUpperCase(),...talkBridge(file)});
+  running=false;document.exitPointerLock&&document.exitPointerLock();drawPlace();$('place').hidden=false;}
+let placeThen=null;
+// which god a temple belongs to: its name carries it (the gods are GLOBLTXT.LTX 5-18)
+function templeGod(l){if(!l||!rules)return 0;const n=String(l.name||'').toLowerCase();
+  for(let i=0;i<rules.gods.length;i++){const g=String(rules.gods[i]||'').toLowerCase();if(g&&n.includes(g))return i+1;}
+  return (l.place&&l.place.number)?((l.place.number-1)%12)+1:0;}
+const godFavour=g=>g?((evState.vars||{})['favour '+g]||0):0;
+function setFavour(g,v){if(!g)return;evState.vars=evState.vars||{};evState.vars['favour '+g]=v;}
+// what the lab makes of a miracle it can act on; the rest are their words alone (OUR READING)
+function miracle(text,P,hero){const C=ROA2CHARS;
+  // the texts hold %s for a name, %d for an amount and a '^LP-%s' marker where the game writes "life points"
+  const say=n=>(evText('MIRACLE.LTX#'+text)||'').replace(/@/g,' ').replace(/\^[A-Za-z]+-%s/,' life points').replace('%d',n==null?'':n).replace(/%s/g,hero.name);
+  const d6=()=>1+Math.floor(Math.random()*6);
+  if(text===22){for(const h of P)h.life=h.lifeMax;return say();}                       // Tsa heals the whole party
+  if(text===28){C.cure(hero);return say();}                                           // Peraine cures an illness
+  if(text===11||text===21||text===27){const n=d6()+d6();hero.life=Math.min(hero.lifeMax,hero.life+n);return say(n);}
+  if(text===14||text===23||text===35){if(hero.life<=0)hero.life=1;return say();}       // back among the living
+  return null;}
+
+function closePlace(){$('place').hidden=true;openLink=null;conv=null;running=true;const f=placeThen;placeThen=null;if(f)f();}
+function drawTalk(){const c=conv,K=ROA2TALK;let h='<p>'+esc(c.talk.name)+(c.talk.role?' · '+esc(c.talk.role):'')+(c.talk.tolerance!=null?' · patience '+Math.max(0,c.talk.tolerance-c.asked):'')+'</p><div style="max-height:40vh;overflow:auto" id="tlog">'+
+    c.lines.map(x=>x.who==='note'?'<p><i>'+esc(x.text)+'</i></p>':'<p><b style="font-size:13px">'+esc(x.who==='party'?'You':x.who)+':</b> '+esc(x.text)+'</p>').join('')+'</div>';
+  if(!c.over)h+='<div class="row">'+c.available().map(k=>'<button data-topic="'+k+'">'+esc(K.label(c,k))+'</button>').join('')+'<button data-bye="1">Goodbye</button></div>';
+  h+='<div class="row" style="margin-top:6px"><button data-back="1">Back</button></div>';
+  $('pbody').innerHTML=h;const g=$('tlog');if(g)g.scrollTop=g.scrollHeight;}
+function drawPlace(msg){const l=openLink;if(!l)return;if(conv){$('pname').textContent=l.name;drawTalk();return;}const T=ROA2TOWNS,P=getParty(),d=l.detail||{},k=l.place.kind,items=rules.items;
+  $('pname').textContent=l.name;
+  let h='<p>'+k[0].toUpperCase()+k.slice(1)+' '+(l.place.number||'')+(l.guessed?' (matched by kind, a guess)':'')+
+    (d.price_change!=null?' · prices '+(d.price_change>=0?'+':'')+d.price_change+'%':'')+' · the party has '+T.money(T.purse(P))+'</p>';
+  if(msg)h+='<p class="warn">'+esc(msg)+'</p>';
+  const who='<select id="pwho">'+P.map((x,i)=>'<option value="'+i+'"'+(i===+(drawPlace.who||0)?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>';
+  if(k==='shop'){const st=T.stock(d,items);h+='<div class="row">For '+who+'</div><table>'+st.map((o,i)=>'<tr><td>'+esc(o.name)+'</td><td>'+T.money(o.price)+'</td><td><button data-buy="'+i+'">Buy</button></td></tr>').join('')+'</table>';
+    const hero=P[drawPlace.who||0];h+='<h3>Sell from '+esc(hero.name)+"'s pack</h3><table>"+hero.items.filter(x=>x.slot>=15).map(x=>{const it=items[x.item-1]||{name:'?',price:0};
+      return '<tr><td>'+esc(it.name)+'</td><td>'+T.money(Math.floor(it.price*T.PLACE_RULES.sell_share))+'</td><td><button data-sell="'+x.slot+'">Sell</button></td></tr>';}).join('')+'</table>';}
+  if(k==='inn'){const n=T.priced(T.PLACE_RULES.night_price,d.price_change);h+='<p>A night costs '+T.money(n)+' a head. Resting brings back 1d6 life and astral points.</p><button data-rest="1">Stay the night</button>';}
+  if(k==='tavern'){const n=T.priced(T.PLACE_RULES.meal_price,d.price_change);h+='<p>A meal costs '+T.money(n)+' a head (hunger and thirst are not kept yet).</p><button data-eat="1">Eat and drink</button>';
+    const sc=evScript();if(sc&&sc.tavern)h+=' <button data-evtavern="1">Talk to the regulars</button>';}
+  if(k==='healer'){const n=T.priced(T.PLACE_RULES.heal_price,d.price_change),cureFee=n*20;
+    h+='<p>'+T.money(n)+' a life point'+', '+T.money(cureFee)+' to cure an illness.</p><table>'+P.map((x,i)=>{const ill=ROA2CHARS.illnessesOf(x);
+      return '<tr><td>'+esc(x.name)+'</td><td>'+x.life+'/'+x.lifeMax+(ill.length?' · '+esc(ill.map(j=>rules.illnesses[j-1]).join(', ')):'')+'</td><td>'+
+        (x.life<x.lifeMax?'<button data-heal="'+i+'">Heal</button> ':'')+(ill.length?'<button data-cure="'+i+'">Cure</button>':'')+'</td></tr>';}).join('')+'</table>';}
+  if(k==='smith')h+='<p>Smiths mend broken weapons. Weapons do not break in the lab yet, so there is nothing to mend.</p>';
+  if(k==='temple'){const g=templeGod(l),fav=godFavour(g);
+    h+='<p>'+esc(l.name)+(g?' · '+esc(rules.gods[g-1])+"'s favour "+fav:'')+'. Temples let you change the party in the game; the lab takes gifts and prayers.</p>'+
+      '<button data-gift="100">Give 1 ducat</button>'+(g?' <button data-pray="'+g+'">Pray for a miracle</button>':'');}
+  const tk=talksAt(l);if(tk.length)h+='<div class="row" style="margin-top:6px">'+tk.map((x,i)=>'<button data-talk="'+i+'">Talk to '+esc(x.talk.name)+(x.guest?' (customer)':x.version?' (later)':'')+'</button>').join('')+'</div>';
+  h+='<table>'+P.map(x=>'<tr><td>'+esc(x.name)+'</td><td>life '+x.life+'/'+x.lifeMax+(x.astralMax?', astral '+x.astral+'/'+x.astralMax:'')+', '+T.money(x.money)+'</td></tr>').join('')+'</table>';
+  $('pbody').innerHTML=h;}
+$('pclose').onclick=closePlace;
+$('place').addEventListener('change',e=>{if(e.target.id==='pwho'){drawPlace.who=+e.target.value;drawPlace();}});
+$('place').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!openLink)return;const T=ROA2TOWNS,P=getParty(),d=openLink.detail||{},hero=P[drawPlace.who||0];let msg='';
+  if(b.dataset.buy!=null){const o=T.stock(d,rules.items)[+b.dataset.buy];const r=T.buy(P,hero,o);msg=r==='ok'?hero.name+' buys '+o.name+'.':r==='not enough money'?'The party cannot afford that.':hero.name+"'s pack is full.";}
+  if(b.dataset.sell!=null){const got=T.sell(hero,+b.dataset.sell,rules.items);msg='Sold for '+T.money(got)+'.';}
+  if(b.dataset.evtavern){const sc=evScript();closePlace();runEvent({at:[],do:sc.tavern},'Tavern');return;}
+  if(b.dataset.rest){const p=T.rest(P,d,Math.random);msg=p==null?'The party cannot afford a night here.':'The party sleeps for '+T.money(p)+'.';
+    // the town's night events (a script's 'night' steps) come after a paid night
+    const sc=evScript();if(p!=null&&sc&&sc.night){closePlace();runEvent({at:[],do:sc.night},'Night');toast(msg);return;}}
+  if(b.dataset.eat){const n=T.priced(T.PLACE_RULES.meal_price,d.price_change)*P.length;msg=T.pay(P,n)?'The party eats for '+T.money(n)+'.':'The party cannot afford a meal.';}
+  if(b.dataset.cure!=null){const x=P[+b.dataset.cure],fee=T.priced(T.PLACE_RULES.heal_price,d.price_change)*20;
+    // OUR READING: the healer asks twenty life points' worth to cure one illness (HEALER.LTX 2, 13)
+    if(!T.pay(P,fee))msg='Not enough money.';else{const was=ROA2CHARS.illnessesOf(x)[0];ROA2CHARS.cure(x,was);
+      msg=(evText('HEALER.LTX#13')||'%s is cured.').replace('%s',x.name);}}
+  if(b.dataset.heal!=null){const x=P[+b.dataset.heal],r=T.heal(P,x,d);msg=r==null?'Not enough money.':x.name+' is healed for '+T.money(r)+'.';}
+  if(b.dataset.talk!=null&&talkData){const x=talksAt(openLink)[+b.dataset.talk];conv=ROA2TALK.startTalk(x.talk,talkData.std,talkData.topics,{state:talkData.state,hidden:talkData.hidden,town:String(level.map).replace(/\.MAD$/i,'').toUpperCase(),...talkBridge(x.file)});drawPlace();return;}
+  if(b.dataset.topic&&conv){ROA2TALK.ask(conv,b.dataset.topic);drawPlace();return;}
+  if(b.dataset.bye&&conv){ROA2TALK.leave(conv);drawPlace();return;}
+  if(b.dataset.back){conv=null;drawPlace();return;}
+  if(b.dataset.gift){msg=T.pay(P,+b.dataset.gift)?'The priest thanks you.':'The party has no ducat to give.';
+    // a gift is worth a little favour (OUR READING: a ducat a point, as the events give it)
+    if(/thanks/.test(msg))setFavour(templeGod(openLink),godFavour(templeGod(openLink))+1);}
+  if(b.dataset.pray){const g=+b.dataset.pray,fav=godFavour(g),r=T.pray(g,fav,Math.random);
+    setFavour(g,Math.max(0,fav-r.cost));
+    msg=(evText('MIRACLE.LTX#'+r.text)||'').replace(/@/g,' ').replace(/\^[A-Za-z]+-%s/,' life points').replace(/%s/g,hero.name)||'Nothing happens.';
+    if(r.heard)msg=miracle(r.text,P,hero)||msg;}
+  drawPlace(msg);});
+// ---------- overland travel ----------
+const tx=$('tcanvas').getContext('2d');let tback=null,tanim=null,tdest=null;
+// start: a road point to set off from (the party left a level onto the roads there, e.g. out of the swamp)
+let roadStart=null;
+function openTravel(start){if(!travelData)return;const T=travelData,O=ROA2TRAVEL.MAP_OFFSET;running=false;document.exitPointerLock&&document.exitPointerLock();
+  if(!tback){const m=T.map,c=document.createElement('canvas');c.width=m.w;c.height=m.h;const g=c.getContext('2d'),im=g.createImageData(m.w,m.h);
+    for(let i=0;i<m.w*m.h;i++){const v=m.pixels[i];im.data[4*i]=m.palette[3*v];im.data[4*i+1]=m.palette[3*v+1];im.data[4*i+2]=m.palette[3*v+2];im.data[4*i+3]=255;}
+    g.putImageData(im,0,0);tback=c;}
+  const opts=T.places.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');roadStart=start!=null?{name:'the road (point '+start+')',points:[start]}:null;
+  $('tfrom').innerHTML=(roadStart?'<option value="r">'+esc(roadStart.name)+'</option>':'')+opts;$('tto').innerHTML=opts;
+  const here=level&&T.places.findIndex(p=>p.level&&level.map.toUpperCase().startsWith(p.level));$('tfrom').value=roadStart?'r':String(here>=0?here:0);$('tto').value=String(here===3?1:3);
+  $('trlog').textContent='Pick where to go. Roads are drawn from the game\'s own route file.';drawTravel();$('travel').hidden=false;}
+function drawTravel(line,upto){const T=travelData,O=ROA2TRAVEL.MAP_OFFSET;tx.drawImage(tback,0,0);tx.lineWidth=1.5;tx.strokeStyle='#8a2a10';
+  for(const s of T.sections){if(s.line.length<2)continue;tx.beginPath();s.line.forEach(([x,y],i)=>i?tx.lineTo(x+O.x,y+O.y):tx.moveTo(x+O.x,y+O.y));tx.stroke();}
+  if(line){for(const [w,c] of [[6,'#fff'],[3,'#1838d8']]){tx.lineWidth=w;tx.strokeStyle=c;tx.beginPath();line.slice(0,upto).forEach(([x,y],i)=>i?tx.lineTo(x+O.x,y+O.y):tx.moveTo(x+O.x,y+O.y));tx.stroke();}
+    const p=line[Math.max(0,Math.min(line.length-1,upto-1))];tx.fillStyle='#1838d8';tx.beginPath();tx.arc(p[0]+O.x,p[1]+O.y,6,0,7);tx.fill();}
+  tx.font='bold 12px system-ui';for(const p of T.places){const pts=p.points.map(n=>T.sections.find(s=>s.a===n||s.b===n)).filter(Boolean);if(!pts.length)continue;
+    const s=pts[0],q=s.a===p.points[0]?s.line[0]:s.line[s.line.length-1];if(!q)continue;const x=q[0]+O.x,y=q[1]+O.y;
+    tx.fillStyle=p.level?'#c00':'#7a3';tx.fillRect(x-3,y-3,6,6);tx.fillStyle='#000';tx.fillText(p.name,x+6,y+4);}}
+// A journey goes day by day: walk a day's miles (maybe a fight on the road), then make camp (meal, night jobs, watches,
+// maybe a night fight), sleep, and march on. All chances and amounts are stand-ins in ROA2CAMP.CAMP_RULES.
+let trip=null;
+const campCtx=()=>({rng:Math.random,tests:skillTests,texts:campTexts,items:rules.items,fights:fights.map(f=>f.name),herbs:ROA2CAMP.herbList(rules.items),illnesses:rules.illnesses});
+function tripSay(lines){if(!trip)return;trip.log.push(...lines.filter(Boolean));$('trlog').innerHTML=trip.log.slice(-8).map(esc).join('<br>');const g=$('trlog');g.scrollTop=g.scrollHeight;}
+function setOff(){const T=travelData,a=$('tfrom').value==='r'?roadStart:T.places[+$('tfrom').value],b=T.places[+$('tto').value];$('tcamp').innerHTML='';
+  if(a===b){$('trlog').textContent='You are already there.';return;}
+  const r=ROA2TRAVEL.route(T.sections,a.points,b.points);if(!r){$('trlog').textContent='No road leads there.';return;}
+  const days=Math.max(1,Math.ceil(r.miles/ROA2TRAVEL.TRAVEL_RULES.miles_a_day));
+  trip={a,b,r,line:ROA2TRAVEL.routeLine(r),day:0,days,month:(trip&&trip.month)||1,weather:(trip&&trip.weather)||{trend:0,season:0,weather:0},log:[a.name+' to '+b.name+': '+r.miles+' miles, about '+days+' day'+(days>1?'s':'')+' on foot.']};
+  if(getParty().every(h=>h.life<=0)){tripSay(['Nobody in the party can walk.']);return;}
+  const ration=rules.items.find(i=>i.name==='ration package');if(ration&&!getParty().some(h=>h.items.some(x=>x.item===ration.id)))tripSay(['Nobody carries ration packages: buy some in a shop first, or hunt at night.']);
+  marchOn();return {miles:r.miles,days,sections:r.steps.length};}
+function marchOn(){const t=trip;if(!t)return;t.day++;$('tcamp').innerHTML='';const from=Math.floor(t.line.length*(t.day-1)/t.days),to=Math.ceil(t.line.length*t.day/t.days);
+  clearInterval(tanim);const t0=performance.now();
+  const step=()=>{const i=Math.min(to,from+Math.ceil((to-from)*(performance.now()-t0)/900));drawTravel(t.line,i);if(i>=to){clearInterval(tanim);dayDone();}};tanim=setInterval(step,30);}
+// The road points the party reaches on day d of a trip (the end of each section walked that day), for the road events
+// the game keeps per point (events/roads.js).
+function pointsOfDay(t,d){const out=[];let m=0;const total=t.r.miles||1;
+  for(const st of t.r.steps){m+=st.section.miles;const p=st.reversed?st.section.a:st.section.b;
+    if(m>total*(d-1)/t.days&&m<=total*d/t.days+1e-9)out.push(p);}return out;}
+function roadEvents(points,done){const sc=(window.ROA2EVENT_SCRIPTS||{}).ROADS;const next=()=>{if(!points.length){done(null);return;}
+    const p=points.shift(),steps=sc&&sc.points&&sc.points[p];if(!steps){next();return;}
+    $('travel').hidden=true;runSteps(steps,'On the road',run=>{if(run&&run.moved){running=true;return;}$('travel').hidden=false;if(run&&(run.sail||run.back||run.road!=null))done(run);else next();});};next();}
+function dayDone(){const t=trip;roadEvents(pointsOfDay(t,t.day),run=>{if(!run){dayDone2();return;}
+  if(run.back){tripSay(['You turn back to '+t.a.name+'.']);t.b=t.a;arrive();return;}
+  if(run.road!=null){trip=null;openTravel(run.road);$('trlog').textContent='You go on on foot. Pick where to go.';return;}
+  const to=travelData.places.find(p=>p.name.toLowerCase()===String(run.sail).toLowerCase());tripSay([(run.by==='foot'?'You make your way to ':'You go by boat to ')+run.sail+'.']);
+  if(to){t.b=to;arrive();}else dayDone2();});}
+function dayDone2(){const t=trip,P=getParty(),last=t.day>=t.days;
+  // the weather walks the program's wheel one place a day
+  t.weather=ROA2CAMP.nextWeather(t.weather,t.month,Math.random);
+  const rd=skillTests?ROA2CAMP.roadDay(P,campCtx()):{log:[]};
+  tripSay(['Day '+t.day+' ('+ROA2CAMP.WEATHER_WORDS[t.weather.weather]+' weather)'+(last?': you reach '+t.b.name+'.':'.'),...rd.log]);
+  const after=()=>{if(P.every(h=>h.life<=0)){fallen('The party has fallen on the road.');return;}if(last)arrive();else campScreen();};
+  if(rd.fight){tripSay([fightName(rd.fight)+' block the road!']);campButtons('<button id="tfight" class="go">Fight</button>',()=>{$('tfight').onclick=()=>roadFight(rd.fight,after);});}
+  else after();}
+function fightName(n){const f=fights.find(x=>x.name===n),c={};if(!f)return 'Enemies';for(const m of f.monsters){const x=monsters.find(y=>y.id===m.monster);const k=x?x.name:'?';c[k]=(c[k]||0)+1;}
+  return Object.entries(c).map(([k,v])=>v>1?v+' '+(/s$/.test(k)?k:/[^aeiou]y$/.test(k)?k.slice(0,-1)+'ies':k+'s'):'A '+k).join(' and ');}
+function roadFight(name,after){const i=fights.findIndex(f=>f.name===name);if(i<0){after();return;}
+  startBattle(i,getParty(),b=>{tripSay([b.over==='party'?'You win the fight ('+name+').':b.over==='monsters'?'The fight is lost.':'The fight ends.']);
+    if(b.over==='monsters')getParty().forEach(h=>h.life=Math.min(h.life,0));after();});}
+function fallen(msg){tripSay([msg]);trip=null;campButtons('<button id="tagain">Start again with fresh heroes</button>',()=>{$('tagain').onclick=()=>{townParty=null;$('tcamp').innerHTML='';$('trlog').textContent='The ready-made heroes are back, fresh and fed. Pick where to go.';};});}
+function campButtons(html,wire){$('tcamp').innerHTML='<div class="row">'+html+'</div>';wire();}
+function campScreen(){const P=getParty().filter(h=>h.life>0),K=ROA2CAMP,jobs=K.defaultJobs(P,skillTests),R=K.CAMP_RULES;
+  const pct=(h,k)=>Math.round(100*K.skillChance(h,skillTests[k]))+'%';
+  let h='<p style="text-align:center;color:var(--gold)">'+esc(campTexts.dusk||'It is getting dark. Time to set camp for the night.')+'</p><table><tr><td></td><td>Job tonight</td><td>Track</td><td>Herb Lore</td><td>Perception</td><td>Life</td></tr>'+
+    P.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td><select data-job="'+i+'">'+[['sleep','Sleep'],['watch','Keep watch'],['hunt','Hunt'],['herbs','Look for herbs']].map(([v,l])=>'<option value="'+v+'"'+(jobs[x.name]===v?' selected':'')+'>'+l+'</option>').join('')+'</select></td><td>'+pct(x,R.hunt_skill)+'</td><td>'+pct(x,R.herb_skill)+'</td><td>'+pct(x,R.guard_skill)+'</td><td>'+x.life+'/'+x.lifeMax+'</td></tr>').join('')+'</table>';
+  campButtons('',()=>{});$('tcamp').innerHTML=h+'<div class="row"><button id="tsleep" class="go">Make camp and sleep</button></div>';
+  $('tsleep').onclick=()=>{const j={};document.querySelectorAll('#tcamp [data-job]').forEach(s=>j[P[+s.dataset.job].name]=s.value);campNight(j);};}
+function campNight(jobs){const K=ROA2CAMP,P=getParty(),c=campCtx();const sup=K.supper(P,rules.items,campTexts);const n=K.night(P,jobs,c);tripSay([...sup.log,...n.log]);
+  const morning=()=>{if(P.every(h=>h.life<=0)){fallen('The party has fallen in the night.');return;}
+    tripSay([...K.weatherIllness(P,trip.weather,c).log,...K.sleep(P,c).log]);campButtons('<button id="tmarch" class="go">March on</button>',()=>{$('tmarch').onclick=marchOn;});};
+  if(n.fight){tripSay([fightName(n.fight)+' attack the camp!']);campButtons('<button id="tfight" class="go">Fight</button>',()=>{$('tfight').onclick=()=>roadFight(n.fight,morning);});}
+  else morning();}
+function arrive(){const b=trip.b;tdest=b;const ok=b.level&&levels.some(l=>l.sky&&l.map.toUpperCase().startsWith(b.level));
+  campButtons(ok?'<button id="tenter" class="go">Enter '+esc(b.name)+'</button>':'<span>'+esc(b.name)+' is not built as a town in the game.</span>',()=>{const e=$('tenter');
+    if(e)e.onclick=()=>{const k=levels.findIndex(l=>l.sky&&l.map.toUpperCase().startsWith(b.level));closeTravel();if(k>=0){$('maps').value=k;load(k);}};});
+  trip=null;}
+function closeTravel(){clearInterval(tanim);$('travel').hidden=true;running=true;}
+// Save and load: the party (with its gear, money, experience and levels), the map and place, and the rules chosen.
+// Kept in this browser (localStorage); nothing from the game files is stored except the heroes' own records.
+const SAVE_KEY='roa2-lab-save';
+function saveGame(){if(!heroes.length)return null;const g={version:1,saved:new Date().toISOString(),party:getParty(),map:level&&level.name,
+  place:{x:player.x,z:player.z,yaw:player.yaw},rules:$('rulesel').value,events:evState};localStorage.setItem(SAVE_KEY,JSON.stringify(g));return g;}
+function loadGame(){const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const g=JSON.parse(t);if(!g||g.version!==1)return null;
+  townParty=g.party;evState=g.events||{flags:[],vars:{},started:[]};evState.cells=evState.cells||{};$('rulesel').value=g.rules||'original';const k=levels.findIndex(l=>l.name===g.map);
+  if(k>=0){load(k);player.x=g.place.x;player.z=g.place.z;player.yaw=g.place.yaw;}return g;}
+$('savebtn').onclick=()=>{const g=saveGame();$('savebtn').textContent=g?'Saved':'Nothing to save';setTimeout(()=>$('savebtn').textContent='Save game',1500);};
+$('loadbtn').onclick=()=>{const g=loadGame();$('loadbtn').textContent=g?'Loaded':'No saved game';setTimeout(()=>$('loadbtn').textContent='Load game',1500);};
+$('travelbtn').onclick=()=>openTravel();
+// using an item: the scripts' `uses` (item name -> steps), offered for the items the party carries
+function usable(){const out=[];for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{}))for(const n of Object.keys(sc.uses||{})){
+  const it=rules&&rules.items.find(i=>i.name===n);if(it&&getParty().some(h=>h.items.some(x=>x.item===it.id)))out.push({name:n,steps:sc.uses[n]});}return out;}
+function openUse(){const u=usable();if(!u.length){toast('Nothing to use here');return;}evRun=null;running=false;document.exitPointerLock&&document.exitPointerLock();
+  $('pname').textContent='Use an item';$('pbody').innerHTML=u.map((x,i)=>'<button class="evu" data-i="'+i+'">'+esc(x.name)+'</button> ').join('')+' <button id="evuno">Close</button>';$('place').hidden=false;
+  document.querySelectorAll('.evu').forEach(b=>b.onclick=()=>{closePlace();runSteps(u[+b.dataset.i].steps,'Use '+u[+b.dataset.i].name,()=>{});});$('evuno').onclick=closePlace;}
+$('usebtn').onclick=openUse;$('tclose').onclick=closeTravel;$('tgo').onclick=()=>setOff();
+function hud(){if(!level)return;const [c,r]=squareAt(player.x,player.z);let near='';
+  for(const [x,y] of ahead().slice(1)){const p=built.places.find(p=>p.x===x&&p.y===y);if(p){near=' · ahead: '+p.name;break;}
+    if(movers.some(m=>!m.loop&&m.column===x&&m.row===y)){near=' · a door ahead (E to use)';break;}}
+  const t=level.name+(fly?' · flying':'')+near;if($('hud').textContent!==t)$('hud').textContent=t;}
+$('load').onclick=()=>load(+$('maps').value);
+$('hide').onclick=()=>$('panel').style.display='none';$('usebtn').onclick=()=>use();$('use').onclick=()=>use();
+const eye=()=>(-60+78)*S;   // floors sit at game y=60 (down is +y in the game), eyes 78 units above
+
+// ---------- moving ----------
+const solidAt=(x,z)=>{if(!built||fly)return false;const c=Math.round(x/S/built.cell),r=Math.round(z/S/built.cell);
+  if(c<0||r<0||c>=built.w||r>=built.h)return true;return !!built.solid[r*built.w+c];};
+function tryMove(dx,dz){const R=.35;
+  const blocked=(x,z)=>solidAt(x+R,z)||solidAt(x-R,z)||solidAt(x,z+R)||solidAt(x,z-R);
+  if(!blocked(player.x+dx,player.z))player.x+=dx;if(!blocked(player.x,player.z+dz))player.z+=dz;}
+addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyF'){fly=!fly;if(!fly)player.y=eye();hud();}if((e.code==='KeyE'||(e.code==='Space'&&!fly))&&!e.repeat&&$('place').hidden)use();if(e.code==='Escape'&&!$('place').hidden)closePlace();});
+addEventListener('keyup',e=>keys.delete(e.code));
+canvas.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;player.yaw-=e.movementX*.0025;player.pitch=Math.max(-1.4,Math.min(1.4,player.pitch-e.movementY*.0025));});
+const touch={move:null,look:null};
+canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches){const k=t.clientX<innerWidth/2?'move':'look';touch[k]={id:t.identifier,x:t.clientX,y:t.clientY,x0:t.clientX,y0:t.clientY};}},{passive:true});
+canvas.addEventListener('touchmove',e=>{for(const t of e.changedTouches)for(const k of ['move','look']){const s=touch[k];if(!s||s.id!==t.identifier)continue;
+  if(k==='look'){player.yaw-=(t.clientX-s.x)*.005;player.pitch=Math.max(-1.4,Math.min(1.4,player.pitch-(t.clientY-s.y)*.005));}s.x=t.clientX;s.y=t.clientY;}},{passive:true});
+canvas.addEventListener('touchend',e=>{for(const t of e.changedTouches)for(const k of ['move','look'])if(touch[k]&&touch[k].id===t.identifier)touch[k]=null;});
+
+// ---------- the small map ----------
+const mini=$('mini').getContext('2d');let miniBase=null;
+function drawMini(rebuild){if(!built)return;const W=180,n=Math.max(built.w,built.h),s=W/n;
+  if(rebuild||!miniBase){miniBase=document.createElement('canvas');miniBase.width=miniBase.height=W;const g=miniBase.getContext('2d');
+    for(let r=0;r<built.h;r++)for(let c=0;c<built.w;c++){const v=built.solid[r*built.w+c];g.fillStyle=v===2?'#b07a3a':v?'#6b5a7a':'#241c2c';g.fillRect(c*s,r*s,Math.ceil(s),Math.ceil(s));}
+    for(const l of level.links){g.fillStyle=l.to?'#5fd0ff':l.kind==='out'?'#7be07b':'#c0c0c0';g.fillRect(l.column*s,l.row*s,Math.ceil(s),Math.ceil(s));}}
+  mini.clearRect(0,0,W,W);mini.drawImage(miniBase,0,0);
+  const c=player.x/S/built.cell,r=player.z/S/built.cell;mini.fillStyle='#e8b84a';mini.beginPath();mini.arc((c+.5)*s,(r+.5)*s,Math.max(2,s*.4),0,7);mini.fill();
+  mini.strokeStyle='#e8b84a';mini.beginPath();mini.moveTo((c+.5)*s,(r+.5)*s);mini.lineTo((c+.5-Math.sin(player.yaw)*1.5)*s,(r+.5-Math.cos(player.yaw)*1.5)*s);mini.stroke();}
+
+// ---------- loop ----------
+let last=performance.now(),running=true;
+function step(dt){
+  const sp=(keys.has('ShiftLeft')?7:3.5)*dt;let f=0,s=0;
+  if(keys.has('KeyW')||keys.has('ArrowUp'))f+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))f-=1;
+  if(keys.has('KeyA'))s-=1;if(keys.has('KeyD'))s+=1;
+  if(keys.has('ArrowLeft'))player.yaw+=2*dt;if(keys.has('ArrowRight'))player.yaw-=2*dt;
+  if(touch.move){f-=(touch.move.y-touch.move.y0)/60;s+=(touch.move.x-touch.move.x0)/60;f=Math.max(-1,Math.min(1,f));s=Math.max(-1,Math.min(1,s));}
+  const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
+  tryMove((-sy*f+cy*s)*sp,(-cy*f-sy*s)*sp);
+  if(fly){if(keys.has('Space'))player.y+=sp;if(keys.has('KeyC'))player.y-=sp;}}
+function render(){
+  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+  if(sky)sky.position.copy(camera.position);renderer.render(scene,camera);drawMini(false);}
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(running){step(dt);if(built){animate(dt,t/1000);checkWays();}hud();render();}requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+
+// for the local check tool
+window.labEvents={list:()=>{const sc=evScript();return sc?sc.events.map(e=>e.at.join(',')+' '+(e.on||'step')):[];},
+  at:spot=>{const sc=evScript();const e=sc&&sc.events.find(x=>x.at.includes(spot));return e?runEvent(e,spot):false;},
+  scripts:()=>Object.keys(window.ROA2EVENT_SCRIPTS||{}),road:p=>{const sc=(window.ROA2EVENT_SCRIPTS||{}).ROADS;if(!sc||!sc.points[p])return false;runSteps(sc.points[p],'On the road',r=>{window.labRoadResult=r&&{sail:r.sail,back:!!r.back,moved:!!r.moved,road:r.road};});return true;},
+  answer:a=>{if(evRun)evNext(a);return $('place').hidden?null:$('pbody').innerText;},view:()=>$('place').hidden?null:$('pbody').innerText,state:()=>evState,
+  goTo:spot=>{const sc=evScript(),c=ROA2EVENTS.toCell(spot,sc.height),C=built.cell*S;player.x=c.column*C;player.z=c.row*C;return squareAt(player.x,player.z);}};
+window.lab={setFavourForCheck:()=>{evState.vars=evState.vars||{};for(let g=1;g<=14;g++)evState.vars['favour '+g]=500;return true;},heroes:()=>heroes.map(h=>h.name),showHero,yaml:yamlText,battles:()=>fights.length,startBattle:(i,who)=>{startBattle(i,who);return {units:battle.units.length,field:battle.field.name};},battleTurn,places:()=>placeLinks.map(l=>({name:l.name,kind:l.place.kind,id:l.place.id,number:l.place.number,guessed:l.guessed,by:l.by,talks:talksAt(l).length,x:l.x,y:l.y})),openPlace:i=>{const ok=openPlace(placeLinks[i]);return ok&&$('pbody').innerText;},placeClick:sel=>{const b=document.querySelector('#place '+sel);if(b)b.click();return $('pbody').innerText;},openTravel:()=>{openTravel();return travelData.places.map(p=>p.name);},travelTo:(a,b)=>{$('tfrom').value=String(a);$('tto').value=String(b);return setOff();},travelLog:()=>$('trlog').innerText+'\n'+$('tcamp').innerText,travelClick:sel=>{const e=document.querySelector(sel);if(!e)return null;e.click();return true;},trip:()=>trip&&{day:trip.day,days:trip.days},battleOver:()=>battle&&battle.over,autoBattle:()=>{while(battle&&!battle.over)battleTurn(true);return battle&&battle.over;},leaveBattle:()=>leaveBattle(),castSpell:(hero,spellId,target)=>{const b=battle,S=ROA2BATTLE,u=b.units.find(x=>x.name===hero),t=b.units.find(x=>x.name===target&&S.alive(b,x));const r=S.castSpell(b,u,spellBook.spells[spellId-1],t);drawBattle();return r;},battleUnits:()=>battle.units.filter(u=>ROA2BATTLE.alive(battle,u)).map(u=>({name:u.name,side:u.side,column:u.column,row:u.row,astral:u.astral})),battleLog:()=>battle.log.slice(-8).map(l=>l.join(' ')),saveGame:()=>{const g=saveGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience)};},loadGame:()=>{const g=loadGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience+' '+h.life+'/'+h.lifeMax)};},party:()=>getParty().map(h=>({name:h.name,level:h.level,experience:h.experience,life:h.life,lifeMax:h.lifeMax,canLevel:ROA2LEVELS.canLevel(h)})),giveExperience:(n,ep)=>{const h=getParty().find(x=>x.name===n);h.experience+=ep;return ROA2LEVELS.canLevel(h);},lastAward:()=>lastAward,resetParty:()=>{townParty=null;return getParty().length;},setRules:k=>{$('rulesel').value=k;return $('rulesel').value;},battleState:()=>battle&&{over:battle.over,round:battle.round,log:battle.log.length},drawBattle,fightOnce,fightMany,monsters:()=>monsters.length,levels:()=>levels.map(l=>l.name),load,state:()=>({x:player.x,z:player.z,y:player.y,yaw:player.yaw,level:level&&level.name}),
+  look(x,z,yaw,pitch=0,y){player.x=x;player.z=z;player.yaw=yaw;player.pitch=pitch;if(y!==undefined)player.y=y;render();},
+  pause(v){running=!v;},checkWays,links:()=>level.links,render,built:()=>built,use,animate,movers:()=>movers,hud:()=>$('hud').textContent};
+</script>
+</body>
+</html>

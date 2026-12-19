@@ -1,0 +1,714 @@
+// Tests for roa2/roa2.js with hand-made miniature files. No game files are used.
+//   node tests/roa2.js
+const assert=require('assert'),R=require('../roa2/roa2.js');
+
+// ---- tiny archive: u16 count, rows of {u16 kind, 14-byte name, u32 offset}, then the blocks ----
+function dat(files){
+  const head=Buffer.alloc(2+20*files.length);head.writeUInt16LE(files.length,0);let at=0;
+  files.forEach(([name,data],i)=>{const o=2+20*i;head.writeUInt16LE(1,o);head.write(name,o+2,'latin1');head.writeUInt32LE(at,o+16);at+=data.length;});
+  return new Uint8Array(Buffer.concat([head,...files.map(f=>f[1])]));}
+const scramble=b=>Buffer.from(b.map((x,i)=>x^R.KEY[i&15]));
+const s16=v=>{const b=Buffer.alloc(2);b.writeInt16LE(v);return b;},u16=v=>{const b=Buffer.alloc(2);b.writeUInt16LE(v);return b;};
+// a model: n vertices (x,y,z, y down) and faces {tex,flags,corners:[[v,u,t]]} or {colour,flags,corners:[v]}
+function model(verts,faces){const parts=[u16(verts.length),u16(faces.length)];
+  for(const v of verts){if(v.frames){parts.push(s16(32767),s16(v.frames.length),s16(0));for(const f of v.frames)parts.push(...f.map(s16));}else parts.push(...v.map(s16));}
+  for(const f of faces){parts.push(u16(f.corners.length),u16(f.flags));
+    if(f.tex){parts.push(Buffer.from(f.tex+'\0','latin1'));for(const c of f.corners)parts.push(u16(c[0]),s16(c[1]),s16(c[2]));}
+    else{const c=[].concat(f.colour,0,0).slice(0,3);parts.push(...c.map(u16));for(const c of f.corners)parts.push(u16(c));}}
+  return scramble(Buffer.concat(parts));}
+// a ROH picture: 28 bytes of text, 'ROH\0', last column, last row (the sizes less one), colours, palette, pixels
+function roh(w,h,colours,px){return Buffer.concat([Buffer.from('(c) test picture, not real\x1a\0','latin1').subarray(0,28),Buffer.from('ROH\0','latin1'),
+  u16(w-1),u16(h-1),u16(colours.length),Buffer.from(colours.flat()),Buffer.from(px)]);}
+
+// models, in the game's units: a square is 172 wide, y runs down, the floor is at y=60
+const H=86;
+const FLOOR=model([[-H,60,-H],[H,60,-H],[H,60,H],[-H,60,H]],[{tex:'tile.raw',flags:0xAD,corners:[[0,0,0],[1,4,0],[2,4,4],[3,0,4]]}]);
+const BLOCK=model([[-H,-80,-H],[H,-80,-H],[H,60,-H],[-H,60,-H],[-H,-80,H],[H,-80,H],[H,60,H],[-H,60,H]],[
+  {tex:'wall.raw',flags:0x0D,corners:[[0,0,0],[1,2,0],[2,2,2],[3,0,2]]},{tex:'wall.raw',flags:0x0D,corners:[[4,0,0],[5,2,0],[6,2,2],[7,0,2]]},
+  {tex:'wall.raw',flags:0x0D,corners:[[0,0,0],[4,2,0],[7,2,2],[3,0,2]]},{tex:'wall.raw',flags:0x0D,corners:[[1,0,0],[5,2,0],[6,2,2],[2,0,2]]},
+  {colour:5,flags:0x40,corners:[0,1,5,4]}]);
+// a door half: one wall on the -z side only, plus a moving corner and a second frame on the same corners
+const DOOR=model([[-H,-80,-H],[H,-80,-H],[H,60,-H],{frames:[[-H,60,-H],[-H,50,-H]]}],[
+  {tex:'wall.raw',flags:0x0D,corners:[[0,0,0],[1,2,0],[2,2,2],[3,0,2]]},{tex:'tile.raw',flags:0x0D,corners:[[0,0,0],[1,4,0],[2,4,4],[3,0,4]]},
+  {tex:'tile.raw',flags:0x2D,corners:[[0,0,0]]}]);
+const WATER=model([[-H,100,-H],[H,100,-H],[H,100,H],[-H,100,H]],[{tex:'tile.raw',flags:0x3C,corners:[[0,0,0],[1,4,0],[2,4,4],[3,0,4]]},{colour:[63,31,0],flags:0x04,corners:[0,1,2]}]);
+const SKY=model([[-9000,-5000,-9000],[9000,-5000,-9000],[0,-5000,9000]],[{tex:'sky.raw',flags:0x09,corners:[[0,0,0],[1,2,0],[2,1,2]]}]);
+
+// a 4 by 3 map: u16 columns, u16 rows, then squares (low byte: kind)
+const W=4,Hh=3,cells=[2,2,2,2, 2,0,1,2, 3,0,0,2];
+const MAD=Buffer.concat([u16(W),u16(Hh),...cells.map((k,i)=>u16(k|(i===5?0x0800:0)))]);
+// kinds: model number, turn (+0x80 mark), flags. Kind 0 floor, 1 door turned once, 2 block, 3 water
+const CYB=Buffer.alloc(768);[[0,0x00],[2,0x01],[1,0x80],[3,0x83]].forEach(([m,t],i)=>{CYB[3*i]=m;CYB[3*i+1]=t;});
+const AIF=Buffer.concat([Buffer.from('AIF\x01','latin1'),Buffer.alloc(26),Buffer.alloc(768)]);AIF[30+15]=0xFF;AIF[30+16]=0x40|31;AIF[30+17]=0; // colour 5
+const files=[['DUMMY',Buffer.alloc(0)],['T.MAD',MAD],['T.CYB',CYB],['T.DBG',Buffer.alloc(768)],['T.INF',Buffer.alloc(256)],['TPAL.AIF',AIF],
+  ['FLOOR.3D',FLOOR],['BLOCK.3D',BLOCK],['DOOR.3D',DOOR],['WATER.3D',WATER],['BLUESKY.3D',SKY],['DUMMY',Buffer.alloc(0)]];
+const star=R.openDat(dat(files));
+const num=n=>files.findIndex(f=>f[0]===n);
+const raw=R.openDat(dat([['TILE.RAW',roh(4,4,[[0,0,0],[63,32,0]],[0,1,1,0, 1,1,1,1, 0,0,1,1, 1,0,0,1])],['WALL.RAW',roh(2,2,[[10,20,30]],[0,0,0,0])],['SKY.RAW',roh(2,2,[[0,0,63]],[0,0,0,0])]]));
+
+// ---- a pretend STAR.EXE: MZ header of 2 paragraphs, a level row, and its model list behind a far pointer ----
+function exe(){const head=Buffer.alloc(32);head.write('MZ',0,'latin1');head.writeUInt16LE(2,8);
+  const list=Buffer.concat([[0,'FLOOR.3D'],[1,'BLOCK.3D'],[254,'DUMMY'],[2,'DOOR.3D'],[3,'WATER.3D'],[4,'BLUESKY.3D']].map(([id,n])=>Buffer.concat([Buffer.from([id]),u16(num(n))])).concat([Buffer.from([255,0,0])]));
+  const pad=Buffer.alloc(13,0xEE);                       // something before the row, so it is not at a round place
+  const listAt=pad.length+18+5;                           // where the list sits, counted from the end of the header
+  const row=Buffer.concat(['T.MAD','T.CYB','T.DBG','T.INF','TPAL.AIF','DUMMY'].map(n=>u16(num(n))).concat([u16(41),u16(listAt%16),u16(listAt>>4)]));
+  return new Uint8Array(Buffer.concat([head,pad,row,Buffer.alloc(5),list]));}
+
+// archive
+assert.strictEqual(star.list.length,files.length);
+assert(star.has('floor.3d')&&!star.has('NOPE.3D'),'names ignore capitals');
+assert.strictEqual(star.get('DUMMY').length,0);
+assert.strictEqual(star.get('T.MAD').length,MAD.length);
+assert.throws(()=>R.openDat(new Uint8Array([200,0,1,2])),/not a Realms/);
+
+// models
+const fl=R.readModel(star.get('FLOOR.3D'));
+assert.strictEqual(fl.verts.length,4);assert.deepStrictEqual(fl.verts[1].pos,[86,60,-86]);
+assert.strictEqual(fl.faces[0].tex,'TILE.RAW');assert.deepStrictEqual(fl.faces[0].corners[2],{v:2,u:4,t:4});
+const dr=R.readModel(star.get('DOOR.3D'));
+assert.deepStrictEqual(dr.verts[3].frames,[[-86,60,-86],[-86,50,-86]],'moving corner keeps its frames');
+assert.deepStrictEqual(dr.verts[3].pos,[-86,60,-86],'and stands at its first frame');
+assert.strictEqual(dr.faces[2].corners.length,1,'one-corner faces (picture frames) are read');
+const bl=R.readModel(star.get('BLOCK.3D'));assert.deepStrictEqual(bl.faces[4].colour,[5,0,0]);
+assert.throws(()=>R.readModel(star.get('BLOCK.3D').subarray(0,30)),/cut short/);
+assert.deepStrictEqual([...R.wallSides(bl)].sort(),['E','N','S','W']);assert.deepStrictEqual([...R.wallSides(dr)],['N']);
+assert(R.blocking(bl)&&!R.blocking(dr)&&!R.blocking(fl),'blocks close 3+ sides');
+assert(R.blocking(R.readModel(star.get('WATER.3D'))),'water below the floor blocks');
+
+// pictures
+const t=R.readTexture(raw.get('TILE.RAW'));
+assert.strictEqual(t.w,4);assert.strictEqual(t.h,4);assert.strictEqual(t.lastX,3);assert.deepStrictEqual(t.colours[1],[255,129,0]);
+const px=R.textureRGBA(t,true);assert.strictEqual(px[3],0,'colour 0 is clear when asked');assert.strictEqual(px[7],255);
+assert.strictEqual(R.textureRGBA(t,false)[3],255);
+assert.throws(()=>R.readTexture(new Uint8Array(40)),/ROH/);
+
+// palette, map, kinds
+const pal=R.readPalette(star.get('TPAL.AIF'));assert.deepStrictEqual([...pal.subarray(15,18)],[255,125,0],'6-bit colours, top bits dropped');
+const m=R.readMap(star.get('T.MAD'));assert.strictEqual(m.w,4);assert.strictEqual(m.h,3);assert.strictEqual(m.cells[5],0x0800);
+const k=R.readKinds(star.get('T.CYB'));assert.deepStrictEqual(k[3],{model:3,turn:3,mark:true,flags:0});assert.deepStrictEqual(k[1],{model:2,turn:1,mark:false,flags:0});
+
+// levels from the pretend program
+const levels=R.findLevels(exe(),star);
+assert.strictEqual(levels.length,1);
+const L=levels[0];assert.strictEqual(L.name,'T');assert.strictEqual(L.palette,'TPAL.AIF');assert(L.sky);
+assert.deepStrictEqual(L.models.map(x=>x.id+':'+x.name),['0:FLOOR.3D','1:BLOCK.3D','2:DOOR.3D','3:WATER.3D','4:BLUESKY.3D'],'254 is skipped');
+assert.throws(()=>R.findLevels(new Uint8Array(64),star),/DOS program/);
+
+// building
+const b=R.buildLevel(star,raw,L);
+assert.strictEqual(b.w,4);assert.strictEqual(b.h,3);
+assert.deepStrictEqual([...b.solid],[1,1,1,1, 1,0,2,1, 1,0,0,1],'blocks and water block (1), the shut door is 2, floors are open');
+assert.strictEqual(b.movers.length,1);const mv=b.movers[0];
+assert.deepStrictEqual([mv.column,mv.row,mv.name,mv.door,mv.frames],[2,1,'DOOR.3D',true,2],'the door has moving corners, so the page draws it');
+const shut=mv.geometry(0).textured.get('WALL.RAW').pos,open=mv.geometry(1).textured.get('WALL.RAW').pos;
+assert.strictEqual(shut.length,open.length,'every frame has the same triangles');
+assert(shut.some((v,i)=>v!==open[i]),'and the moving corner moves');
+assert.deepStrictEqual(b.missing,[]);
+const tile=b.textured.get('TILE.RAW');
+// floors on squares 5, 9, 10 (2 triangles each) + water on square 8. The door's tile face sits on the same corners as
+// its wall, so it counts as a second frame of that picture and is not drawn.
+assert.strictEqual(tile.pos.length/9,2*3+2);
+assert.strictEqual(tile.clear0,true,'flag 0x10 (water) asks for see-through colour 0');
+// the floor on column 1, row 1: x 86..258, y -60 (up is +), z 86..258 (south is +z)
+const xs=[],zs=[];for(let i=0;i<6*3;i+=3){xs.push(tile.pos[i]);zs.push(tile.pos[i+2]);}
+assert.strictEqual(Math.min(...xs),86);assert.strictEqual(Math.max(...xs),258);assert.strictEqual(tile.pos[1],-60);assert.strictEqual(Math.min(...zs),86);
+// the door (turn 1) has its wall on the -z side, turned once: (x,z) -> (-z,x), so it ends up on the +x side
+const wall=mv.geometry(0).textured.get('WALL.RAW');
+const onPlane=(ax,v,ax2,lo,hi)=>{let n=0;for(let i=0;i<wall.pos.length;i+=9){const P=[0,3,6].map(k=>wall.pos.slice(i+k,i+k+3));
+  if(P.every(p=>p[ax]===v&&p[ax2]>=lo&&p[ax2]<=hi))n++;}return n;};
+assert.strictEqual(onPlane(0,430,2,86,258),2,'turned door wall on the east edge of its square');
+assert.strictEqual(onPlane(0,258,2,86,258),0,'nothing on the door square\'s west edge');
+assert.strictEqual(onPlane(2,86,0,258,430),0,'and not on its north edge, where it was before turning');
+assert.strictEqual(b.hotspots.length,7,'the 0x40 face of each of the seven blocks is a click place');
+assert.strictEqual(b.hotspots[0].id,5);
+assert.strictEqual(b.flat.pos.length/9,1,'only the water\'s coloured face is drawn plain');
+assert.deepStrictEqual(b.flat.col.slice(0,3),[1,125/255,0],'6-bit red, green, blue');
+assert(b.sky&&b.sky.textured.get('SKY.RAW').pos.length===9,'the sky is kept apart');
+assert(!b.textured.has('SKY.RAW'));
+// start: an open square near the middle, looking down the longest open line
+assert.deepStrictEqual([b.start.x,b.start.z],[172,172]);
+assert.strictEqual(b.start.angle,Math.PI,'looks south: the first of the longest open lines');
+
+// moving pictures, a face's back, and a decal: a model with frames FIRE1..3, a back face, and moss on a wall
+const FX=model([[-H,-80,0],[H,-80,0],[H,60,0],[-H,60,0]],[
+  {tex:'fire1.raw',flags:0x0D,corners:[[0,0,0],[1,2,0],[2,2,2],[3,0,2]]},{tex:'fire2.raw',flags:0x0D,corners:[[0]] },{tex:'fire3.raw',flags:0x0D,corners:[[0]]},
+  {tex:'wall.raw',flags:0x0D,corners:[[3,0,2],[2,2,2],[1,2,0],[0,0,0]]},{tex:'moss.raw',flags:0x0D,corners:[[3,0,2],[2,2,2],[1,2,0],[0,0,0]]}]);
+assert(R.sameTurn([1,2,3,4],[3,4,1,2])&&!R.sameTurn([1,2,3,4],[4,3,2,1]));
+const star2=R.openDat(dat([['DUMMY',Buffer.alloc(0)],['T.MAD',Buffer.concat([u16(1),u16(1),u16(0)])],['T.CYB',Buffer.alloc(768)],['T.INF',(()=>{const b=Buffer.alloc(512,0);b.writeUInt16LE(0,0);b.writeUInt16LE(0,2);b.write('Temple of Test',4,'latin1');b.writeUInt16LE(0xFFFF,256);b.writeUInt16LE(0xFFFF,258);return b;})()],['FX.3D',FX]]));
+const pic=c=>roh(2,2,[c],[0,0,0,0]);
+const raw2=R.openDat(dat([['FIRE1.RAW',pic([63,0,0])],['FIRE2.RAW',pic([63,63,0])],['FIRE3.RAW',pic([63,32,0])],['WALL.RAW',pic([9,9,9])],['MOSS.RAW',pic([0,40,0])]]));
+const b2=R.buildLevel(star2,raw2,{map:'T.MAD',kinds:'T.CYB',info:'T.INF',palette:null,models:[{id:0,file:star2.entry('FX.3D').index,name:'FX.3D'}]});
+assert.deepStrictEqual([...b2.flicker.keys()],['FIRE1.RAW|FIRE2.RAW|FIRE3.RAW'],'one-corner faces after a face are its frames');
+assert.strictEqual(b2.flicker.get('FIRE1.RAW|FIRE2.RAW|FIRE3.RAW').uv.length,3);
+assert.deepStrictEqual([...b2.textured.keys()].sort(),['MOSS.RAW#front#over','WALL.RAW#front'],'the back is one-sided, the moss lies over the wall');
+assert.deepStrictEqual(b2.places,[{x:0,y:0,name:'Temple of Test'}],'places from the .INF; unused rows skipped');
+
+// ways between levels: stairs down on one level pair with stairs up on another of the same dungeon
+const STDOWN=model([[-H,60,-H],[H,180,-H],[H,180,H]],[{colour:[1,1,1],flags:0x04,corners:[0,1,2]}]),STUP=model([[-H,60,-H],[H,-180,-H],[H,-180,H]],[{colour:[1,1,1],flags:0x04,corners:[0,1,2]}]);
+const mad=(w,h,set)=>Buffer.concat([u16(w),u16(h),...Array.from({length:w*h},(_,i)=>u16(set[i]||0))]);
+const cyb=Buffer.alloc(768);cyb[3]=1;cyb[6]=2;cyb[9]=3;   // kind 0 floor (model 0), 1 down stairs, 2 up stairs, 3 a hole
+const HOLE=model([[-H,200,-H],[H,200,-H],[H,200,H]],[{colour:[1,1,1],flags:0x04,corners:[0,1,2]}]);
+const star3=R.openDat(dat([['DUMMY',Buffer.alloc(0)],['DUN1.MAD',mad(5,5,{6:1,18:1,12:3})],['DUN2.MAD',mad(5,5,{7:2,13:1})],['DUN3.MAD',mad(5,5,{13:2})],['TOWN1.MAD',mad(5,5,{7:2})],
+  ['DUN1.CYB',cyb],['DUN2.CYB',cyb],['DUN3.CYB',cyb],['TOWN.CYB',cyb],['FLOOR.3D',FLOOR],['STAIRD.3D',STDOWN],['STAIRU.3D',STUP],['HOLE.3D',HOLE]]));
+const ms=['FLOOR.3D','STAIRD.3D','STAIRU.3D','HOLE.3D'].map((n,id)=>({id,file:star3.entry(n).index,name:n}));
+const lv=[['DUN1.MAD','DUN1.CYB'],['DUN2.MAD','DUN2.CYB'],['DUN3.MAD','DUN3.CYB'],['TOWN1.MAD','TOWN.CYB']].map(([map,kinds])=>({map,kinds,models:ms,name:map}));
+assert.strictEqual(R.linkKind('F1STAIRS.3D'),'stairs');assert.strictEqual(R.linkKind('K4PIT.3D'),'hole');assert.strictEqual(R.linkKind('TRAVEL.3D'),'out');assert.strictEqual(R.linkKind('FLOOR.3D'),null);
+R.linkLevels(star3,lv);
+const at=(l,c,r)=>lv[l].links.find(x=>x.column===c&&x.row===r);
+assert.deepStrictEqual([lv[0].group,lv[1].group,lv[3].group],['DUN','DUN','TOWN']);
+assert.deepStrictEqual(at(0,1,1).to,{level:1,column:2,row:1,guess:false},'down at (1,1) meets up at (2,1), next to it');
+assert.deepStrictEqual(at(1,2,1).to,{level:0,column:1,row:1,guess:false},'and back');
+assert.deepStrictEqual(at(1,3,2).to,{level:2,column:3,row:2,guess:false},'level 2 down to level 3 on the same square');
+assert.strictEqual(at(0,3,3).to,null,'a second down stair with no partner leads nowhere yet');
+assert.deepStrictEqual(at(0,2,2).to,{level:1,column:2,row:2,fall:true},'a hole drops to the level the stairs go down to');
+assert.strictEqual(at(3,2,1).to,null,'a town is its own group, so its stairs do not join the dungeon');
+// ---- heroes and rule tables (roa2chars.js), with a made-up hero and made-up tables ----
+const C=require('../roa2/roa2chars.js');
+{
+  const h=Buffer.alloc(C.HERO_SIZE);h.write('DSA VERSION',0,'latin1');h.write('Testa',0x12,'latin1');
+  h[0x33]=9;h[0x34]=1;h[0x35]=170;h.writeUInt16LE(2000,0x36);h[0x38]=2;h[0x39]=3;h.writeUInt32LE(15000,0x3a);h.writeUInt32LE(1234,0x3e);
+  for(let i=0;i<14;i++){h[0x46+3*i]=8+i%7;h[0x47+3*i]=8+i%7;}
+  h.writeUInt16LE(30,0x70);h.writeUInt16LE(21,0x72);h.writeUInt16LE(40,0x74);h.writeUInt16LE(40,0x76);
+  h[0x7a]=9;h[0x81]=7;h[0x11a]=2;h[0x11a+51]=0xFD;h[0x150]=5;h[0x150+84]=0xF6;h[0x1a6]=4;
+  h.writeUInt16LE(1,0x1a8+3*27);h.writeUInt16LE(2,0x1a8+3*27+6);h.writeUInt16LE(2,0x1a8+22*27);
+  const two=Buffer.concat([h,h]);const hs=C.readHeroes(new Uint8Array(two));
+  assert.strictEqual(hs.length,2,'a hero file holds records back to back');
+  const x=hs[0];
+  assert.strictEqual(x.name,'Testa');assert.strictEqual(x.class,9);assert.ok(x.female);
+  assert.deepStrictEqual([x.height,x.weight,x.god,x.level,x.experience,x.money],[170,2000,2,3,15000,1234]);
+  assert.deepStrictEqual(x.attributes.courage,{now:8,normal:8,change:0});assert.strictEqual(x.attributes.violent_temper.now,14);
+  assert.deepStrictEqual([x.lifeMax,x.life,x.astralMax,x.astral],[30,21,40,40]);
+  assert.deepStrictEqual([x.attack[0],x.parry[0]],[9,7]);
+  assert.deepStrictEqual([x.skills[0],x.skills[51],x.spells[0],x.spells[84],x.school],[2,-3,5,-10,4]);
+  assert.deepStrictEqual(x.items,[{slot:3,item:1,extra:2},{slot:22,item:2,extra:0}]);
+  assert.throws(()=>C.readHero(new Uint8Array(C.HERO_SIZE)),/not a Star Trail hero/);
+
+  // GLOBLTXT.LTX: 231 strings; gods from 5, classes from 51 (male) and 63 (female), skills from 75, groups from 127,
+  // spells from 134, spell groups from 219.
+  const g=[];for(let i=0;i<231;i++)g.push('t'+i);g[5]='Praios';g[6]='Rondra';g[59]='Magician';g[71]='Magicienne';g[75]='Unarmed';g[127]='Combat';
+  g[134]='Destructibo';g[219]='Antimagic';
+  const sk=Buffer.alloc(13*52);sk[9*52]=1;const sp=Buffer.alloc(6*86);sp[2*86+1]=0xFE;
+  const it=Buffer.alloc(3*14);it.writeUInt16LE(2,14+2);it[14+4]=3;it.writeUInt16LE(80,14+6);it.writeUInt16LE(85,14+8);it[14+10]=10;it[14+11]=19;
+  const star=R.openDat(dat([['GLOBLTXT.LTX',Buffer.from(g.join('\0')+'\0','latin1')],['SKBVALS.DAT',sk],['SPBVALS.DAT',sp],['ITEMS.DAT',it],
+    ['ITEMS.LTX',Buffer.from('empty hand..s\0sword..s\0kni.fe.ves\0','latin1')],['MONNAMES.LTX',Buffer.from(' \0Ogre..s.\0','latin1')]]));
+  const rules=C.readRules(star);
+  assert.strictEqual(rules.classes.length,12);assert.strictEqual(rules.classes[8].name,'Magician');
+  assert.strictEqual(rules.classes[8].skills.Unarmed,1,'skill starting values: a row of 52 per class, after an empty row');
+  assert.strictEqual(rules.classes[8].spells.Destructibo,-2,'spell starting values: a row of 86 per magic class, from the warlock');
+  assert.ok(!rules.classes[0].spells,'only the six magic classes have spell values');
+  assert.strictEqual(rules.skills[0].group,'Combat');assert.strictEqual(rules.spells[0].group,'Antimagic');
+  assert.deepStrictEqual(rules.items[0],{id:1,name:'sword',plural:'swords',type:2,group:3,row:0,weight:80,price:850,common:19});
+  assert.deepStrictEqual(C.forms('kni.fe.ves'),{one:'knife',many:'knives'});
+  assert.deepStrictEqual(rules.monsters,[{id:1,name:'Ogre'}]);
+  const d=C.describeHero(x,rules);
+  assert.strictEqual(d.class,'Magicienne');assert.strictEqual(d.god,'Rondra');assert.strictEqual(d.money,'12D 3S 4B');
+  assert.deepStrictEqual(d.items,['sword','knife']);
+  const y=C.rulesYAML(rules,[x]);
+  assert.ok(/\nheroes:\n  - name: Testa\n    class: Magicienne\n/.test(y),'YAML lists the heroes');
+  assert.ok(/\n  - id: 1\n    name: sword\n    plural: swords\n/.test(y),'YAML lists the items');
+  assert.ok(/money: 12D 3S 4B/.test(y)&&/life: 21\/30/.test(y));
+  assert.strictEqual(C.toYAML({a:'yes',b:'1.5',c:[1,2]}),'\na: "yes"\nb: "1.5"\nc: [1, 2]','words YAML would misread are quoted');
+}
+// ---- monsters, weapons, armour and fights (roa2combat.js) ----
+const F=require('../roa2/roa2combat.js');
+{
+  const mon=Buffer.alloc(3*48),o=48;          // row 0 unused, row 1 a made-up monster, row 2 an empty one
+  mon[o+1]=7;mon[o+2]=2;mon[o+3]=1;mon[o+4]=4;mon[o+5]=0x11;mon[o+18]=5;mon[o+19]=0x31;mon[o+22]=0xE4;mon[o+23]=0x41;
+  mon[o+24]=8;mon[o+25]=1;mon[o+26]=9;mon[o+27]=5;mon[o+28]=2;mon[o+29]=0x11;mon[o+32]=8;mon[o+35]=1;mon[o+36]=3;
+  mon.writeUInt16LE(10,o+38);mon[o+40]=4;mon[o+41]=0x11;mon[o+47]=2;
+  const star=R.openDat(dat([['MONSTER.DAT',mon]]));const ms=F.readMonsters(star,[null,'Orc','Nobody']);
+  assert.strictEqual(ms.length,2);const m=ms[0];
+  assert.deepStrictEqual([m.name,m.armour,m.attack,m.parry,m.attacks,m.level,m.move,m.experience],['Orc',2,9,5,1,1,8,8]);
+  assert.strictEqual(F.diceText(m.life),'3d6+5');assert.strictEqual(F.diceText(m.damage),'1d6+2');
+  assert.strictEqual(F.diceText(m.magic_resistance),'4d6-28');assert.strictEqual(F.diceText(m.attributes.courage),'1d6+4');
+  assert.deepStrictEqual(m.missile,{shots:10,damage:{count:1,sides:6,code:1,plus:4}});
+  assert.strictEqual(F.describeMonster(m).damage,'1d6+2');
+  assert.strictEqual(F.roll(F.dice(5,0x31),()=>0),8,'lowest roll of 3d6+5');assert.strictEqual(F.roll(F.dice(5,0x31),()=>0.999),23);
+
+  // a pretend STAR.EXE: junk, the weapon table (sword, cudgel), a row of FF, then armour rows
+  const exe=Buffer.concat([Buffer.alloc(33,7),Buffer.from([1,4,14,2,0xff,0,0,2, 1,1,14,6,0xff,0xff,0xfd,1, 0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff, 3,3, 5,4])]);
+  const items=[{id:1,name:'sword',type:2,group:3,row:0},{id:2,name:'cudgel',type:2,group:1,row:1},{id:3,name:'leather harness',type:1,group:10,row:0},
+    {id:4,name:'scale armor',type:1,group:10,row:1}];
+  const arms=F.readArms(new Uint8Array(exe),items);
+  assert.strictEqual(arms.weapon_table_at,33);assert.strictEqual(arms.weapons.length,2);
+  assert.deepStrictEqual(arms.weapons[1],{damage:{count:1,sides:6,code:1,plus:1},strength_over:14,breakage:6,missile_row:-1,attack:-1,parry:-3,picture:1});
+  assert.deepStrictEqual(arms.armour,[{armour:3,hindrance:3},{armour:5,hindrance:4}]);
+  assert.throws(()=>F.readArms(new Uint8Array(40),items),/weapon table was not found/);
+
+  // a hero with a sword in hand and scale armour: AT 12-0-2 = 10, PA 10-0-2 = 8, damage 1d6+4 plus 2 for strength 16 over 14
+  const hero={name:'Testa',life:30,lifeMax:30,attack:[0,0,0,12,0,0,0],parry:[0,0,0,10,0,0,0],skills:[0,0,0,5,0,0,0],
+    attributes:{strength:{now:16}},items:[{slot:3,item:1},{slot:10,item:4},{slot:17,item:3}]};
+  const ctx={items,weapons:arms.weapons,armour:arms.armour,rules:F.DEFAULT_RULES};
+  const h=F.heroFighter(hero,ctx);
+  assert.deepStrictEqual([h.attack,h.parry,h.armour,h.hindrance,F.diceText(h.damage),h.weapon],[10,8,5,4,'1d6+6','sword'],'armour in the backpack does not count');
+  const bare=F.heroFighter({...hero,items:[]},{...ctx,standInWeapon:true});assert.strictEqual(bare.weapon,'sword (lab stand-in)');
+  const fast=F.heroFighter(hero,{...ctx,rules:{...F.DEFAULT_RULES,attack_bonus:3,parry_bonus:-4}});
+  assert.deepStrictEqual([fast.attack,fast.parry],[13,4],'a different rule set only changes numbers');
+
+  // fights replay the same with the same seed, and someone wins
+  const mk=r=>[F.monsterFighter(m,F.DEFAULT_RULES,r,1),F.monsterFighter(m,F.DEFAULT_RULES,r,2)];
+  const a=F.fight([h],mk(F.seeded(9)),{rng:F.seeded(4)}),b=F.fight([h],mk(F.seeded(9)),{rng:F.seeded(4)});
+  assert.deepStrictEqual(a,b,'same seed, same fight');assert.ok(a.winner==='party'||a.winner==='monsters');
+  assert.strictEqual(a.stats.swings,a.stats.missed+a.stats.parried+a.stats.hits);
+  // a sure thing: AT 19 against PA 0, 1 life left above the knock-out line
+  const weak=[{name:'Rat',side:'monsters',life:6,lifeMax:6,armour:0,attack:0,parry:0,attacks:1,damage:F.dice(1,0)}];
+  const sure=F.fight([{...h,attack:19}],weak,{rng:()=>0.5});
+  assert.deepStrictEqual([sure.winner,sure.rounds,sure.stats.hits],['party',1,1]);
+  const t=F.trial(()=>[h],mk,{times:20,seed:3});assert.strictEqual(t.times,20);assert.ok(Math.abs(t.party_wins+t.monster_wins-1)<1e-9);
+  const parts=F.combatYAMLParts(items,arms,[m]);
+  assert.deepStrictEqual(parts.weapons[0],{item:1,name:'sword',skill:3,damage:'1d6+4',strength_over:14,breakage:2,attack:0,parry:0});
+  assert.strictEqual(parts.combat_rules.name,'original');assert.strictEqual(parts.monsters[0].life,'3d6+5');
+}
+// ---- battles (roa2battle.js): unpacking, pictures, battlefields, a battle on the grid ----
+const B=require('../roa2/roa2battle.js');
+const SP=require('../roa2/roa2spells.js');
+{
+  // A tiny packer for the tests: bits in reading order -> 32-bit words from the end, lowest bit first.
+  function pack(bitsInOrder,size,eff=[9,10,12,13]){
+    const words=Math.ceil(bitsInOrder.length/32)||1,body=Buffer.alloc(words*4);
+    bitsInOrder.forEach((v,i)=>{const w=words-1-(i>>5),bit=i&31;if(v){const o=w*4,cur=body.readUInt32BE(o);body.writeUInt32BE((cur|(1<<bit))>>>0,o);}});
+    return new Uint8Array(Buffer.concat([Buffer.from(eff),body,Buffer.from([size>>16&255,size>>8&255,size&255,0])]));}
+  const num=(v,k)=>Array.from({length:k},(_,i)=>(v>>(k-1-i))&1);
+  const literals=bytes=>{const n=bytes.length;const out=[0];let c=n-1;while(c>=3){out.push(1,1);c-=3;}out.push(...num(c,2));
+    for(let i=n-1;i>=0;i--)out.push(...num(bytes[i],8));return out;};
+  assert.deepStrictEqual([...B.unpack(pack(literals([1,2,3,4,5]),5))],[1,2,3,4,5],'a run of plain bytes');
+  // "abcabc": plain c, b, a (read from the end), then a copy of 3 bytes from 3 further on (kind 1: offset in 10 bits = 2)
+  assert.strictEqual(Buffer.from(B.unpack(pack([...literals([97,98,99]),...num(1,2),...num(2,10)],6))).toString(),'abcabc');
+  assert.throws(()=>B.unpack(new Uint8Array(4)),/too short/);
+  assert.deepStrictEqual([...B.unrun(new Uint8Array([0xfd,7,1,9,8]),6)],[7,7,7,7,9,8],'byte runs: 253 repeats 4 times, 1 copies 2');
+
+  const px=[0,1,2,0,3,4];const packed=pack(literals(px),6);
+  // AIF, kind 3: header, u32 packed length minus 4, packed data, palette
+  const aifHead=Buffer.alloc(30);aifHead.write('AIF',0,'latin1');aifHead[3]=1;aifHead.writeUInt16LE(3,4);aifHead.writeUInt16LE(3,6);aifHead.writeUInt16LE(2,8);
+  const len=Buffer.alloc(4);len.writeUInt32LE(packed.length-4);const apal=Buffer.alloc(768,255);apal[3]=63;apal[4]=0;apal[5]=0;
+  const aif=B.readAIF(new Uint8Array(Buffer.concat([aifHead,len,packed,apal])));
+  assert.deepStrictEqual([aif.w,aif.h,[...aif.pixels]],[3,2,px]);assert.deepStrictEqual([...aif.palette.slice(3,6)],[255,0,0]);
+  assert.strictEqual(aif.palette[6],255,'255 means not set');
+  // ACE: one sequence with one packed frame and one byte-run frame
+  const frame=(w,h,kind,data,x=1,y=2)=>{const f=Buffer.alloc(14);f.writeUInt32LE(data.length,0);f.writeInt16LE(x,4);f.writeInt16LE(y,6);f.writeUInt16LE(w,8);f.writeUInt16LE(h,10);f[12]=kind;return Buffer.concat([f,data]);};
+  const f1=frame(3,2,0x32,Buffer.concat([Buffer.from([0,0,0,0]),packed])),f2=frame(2,1,2,Buffer.from([0xff,5]));
+  const aceHead=Buffer.alloc(8+16);aceHead.write('ACE',0,'latin1');aceHead[4]=1;aceHead[6]=1;
+  aceHead.writeUInt32LE(24,8);aceHead.writeUInt16LE(9,12);aceHead.writeUInt16LE(20,14);aceHead.writeUInt16LE(30,16);aceHead.writeInt16LE(-8,18);aceHead.writeInt16LE(-25,20);aceHead[22]=2;
+  const ace=B.readACE(new Uint8Array(Buffer.concat([aceHead,f1,f2,Buffer.alloc(768)])));
+  const sq=ace.sequences[0];assert.deepStrictEqual([sq.id,sq.w,sq.h,sq.x,sq.y,sq.frames.length],[9,20,30,-8,-25,2]);
+  assert.deepStrictEqual([...sq.frames[0].pixels],px);assert.deepStrictEqual([...sq.frames[1].pixels],[5,5]);
+  // NVF kind 3: count, sizes, pictures, colour count, palette
+  const nvf=Buffer.alloc(3+8);nvf[0]=3;nvf.writeUInt16LE(1,1);nvf.writeUInt16LE(3,3);nvf.writeUInt16LE(2,5);nvf.writeUInt32LE(packed.length+4,7);
+  const nv=B.readNVF(new Uint8Array(Buffer.concat([nvf,Buffer.alloc(4),packed,Buffer.from([0,1]),Buffer.alloc(768)])));
+  assert.deepStrictEqual([nv.pictures.length,[...nv.pictures[0].pixels]],[1,px]);
+
+  // a battlefield: all open but one object at (3,1) and the far corner off the field
+  const field=Buffer.alloc(621);field.write('TESTFIELD',0,'latin1');field[20]=2;field[21+1*25+3]=52;field[21+23*25+24]=0xfe;
+  const sl=Buffer.concat([Buffer.from([1,0]),field]);
+  const fight=Buffer.alloc(216);fight.write('FSTTEST',0,'latin1');fight.writeUInt16LE(1,20);
+  fight.set([7,2,1,3,0],22);fight.set([7,9,9,0,2],27);fight.set([1,1,1,0],122);fight.set([0,0,2,0],126);
+  fight.writeUInt16LE(3,150);fight.writeUInt16LE(17,212);
+  const star=R.openDat(dat([['SCENARIO.LST',sl],['FIGHT.LST',Buffer.concat([Buffer.from([1,0]),fight])]]));
+  const fields=B.readScenarios(star),fights=B.readFights(star);
+  assert.deepStrictEqual([fields[0].name,fields[0].background,fields[0].cells[28]],['TESTFIELD',2,52]);
+  const fi=fights[0];assert.strictEqual(fi.scenario,0,'battlefields count from 1 in the battle list');
+  assert.deepStrictEqual(fi.monsters,[{monster:7,column:2,row:1,facing:3,round:0},{monster:7,column:9,row:9,facing:0,round:2}]);
+  assert.deepStrictEqual(fi.heroes.slice(0,2),[{column:1,row:1,facing:1,round:0},{column:0,row:0,facing:2,round:0}]);
+  assert.deepStrictEqual([fi.items,fi.money.silver],[[3],17]);
+  assert.deepStrictEqual(B.screenOf(0,0),{x:10,y:118});assert.deepStrictEqual(B.screenOf(1,0),{x:20,y:123});assert.deepStrictEqual(B.screenOf(0,1),{x:20,y:113});
+
+  // the battle: hero at (1,1) next to a rat at (2,1); a second rat joins in round 2
+  const rat={id:7,name:'Rat',picture:30,armour:0,attacks:1,attack:0,parry:0,move:3,life:F.dice(6,0),damage:F.dice(1,0),damage2:F.dice(0,0)};
+  const defs=[];defs[6]=rat;
+  const hero={name:'Testa',side:'party',life:30,lifeMax:30,armour:0,attack:19,parry:0,attacks:1,damage:F.dice(1,0x11),figure:4};
+  const b=B.startBattle(fi,fields[0],[hero,{...hero,name:'Second'}],defs,{fight:F,rng:()=>0.01});
+  assert.strictEqual(b.units.length,3,'the late rat waits');assert.strictEqual(b.waiting.length,1);
+  const h=b.units[0];
+  // moving: 8 steps along the grid lines, not onto the object at (3,1) or through the rat
+  const reach=B.reach(b,h);assert.ok(!reach.has(1*25+3),'objects block');assert.ok(!reach.has(1*25+2),'people block');assert.ok(reach.has(9*25+1));
+  assert.strictEqual(B.attack(b,h,b.units[2]),'hit');assert.strictEqual(b.units[2].life,4,'1d6+1 rolled low is 2: 6 - 2 = 4, out at 5 or less');
+  assert.strictEqual(B.attack(b,h,b.units[2]),null,'one action per turn');
+  assert.strictEqual(b.over,null,'the late rat still counts');
+  B.endTurn(b,true);assert.strictEqual(b.round,2);assert.strictEqual(b.waiting.length,0,'the second rat joined in round 2');
+  let guard=0;while(!b.over&&guard++<50)B.endTurn(b,true);assert.strictEqual(b.over,'party');
+  assert.strictEqual(B.heroFigure(3,true),5,'a she-warrior uses the sixth figure set');assert.strictEqual(B.heroFigure(12,false),18,'elves share one');
+}
+// ---- bows, thrown weapons and loot ----
+{
+  // range table: 8-byte rows just before the weapon table's own FF row
+  const exe=Buffer.concat([Buffer.alloc(9,7),Buffer.from([1,0,0,0xff,0x9d,0x9d,0x9d,6, 2,2,1,0,0,0xff,0xfe,4, 0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff]),
+    Buffer.from([1,4,14,2,0xff,0,0,2, 1,1,14,6,0xff,0xff,0xfd,1, 1,4,99,0,1,0,0,4, 0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff, 3,3])]);
+  const items=[{id:1,name:'sword',type:2,group:3,row:0},{id:2,name:'cudgel',type:2,group:1,row:1},{id:3,name:'long bow',type:2,group:7,row:2},
+    {id:4,name:'harness',type:1,group:10,row:0}];
+  const arms=F.readArms(new Uint8Array(exe),items);
+  assert.deepStrictEqual(arms.ranged,[{bands:[1,0,0,-1,-99,-99,-99],last:6},{bands:[2,2,1,0,0,-1,-2],last:4}]);
+  const archer={name:'Archer',life:30,lifeMax:30,attack:[6,0,0,0,0,0,0],parry:[5,0,0,0,0,0,0],skills:[0,0,0,0,0,0,0,4,0],
+    attributes:{strength:{now:12},intuition:{now:13},dexterity:{now:15}},items:[{slot:3,item:3}]};
+  const ctx={items,weapons:arms.weapons,armour:arms.armour,ranged:arms.ranged,rules:F.DEFAULT_RULES};
+  const a=F.heroFighter(archer,ctx);
+  assert.deepStrictEqual([a.weapon,a.attack,F.diceText(a.damage)],['long bow',6,'1d6'],'close up, a bow-holder fights bare-handed');
+  assert.deepStrictEqual([a.missile.value,F.diceText(a.missile.damage),a.missile.bands[0]],[8+4,'1d6+4',2],'(13+15+12)/5 = 8, plus missile skill 4');
+  assert.deepStrictEqual([F.bandOf(1,F.DEFAULT_RULES),F.bandOf(3,F.DEFAULT_RULES),F.bandOf(4,F.DEFAULT_RULES)],[0,0,1]);
+
+  const field={name:'OPEN',background:2,cells:new Uint8Array(600)};
+  const fight={name:'T',scenario:0,monsters:[{monster:1,column:10,row:2,facing:0,round:0}],heroes:[{column:2,row:2,facing:0,round:0}],items:[3],
+    money:{ducats:1,silver:2,copper:3}};
+  const rat={name:'Rat',picture:30,armour:0,attacks:1,attack:0,parry:0,move:0,life:F.dice(6,0),damage:F.dice(1,0),damage2:F.dice(0,0)};
+  const b=B.startBattle(fight,field,[{...a,side:'party'}],[rat],{fight:F,rng:()=>0.01});
+  const [h,r]=b.units;
+  assert.ok(B.canShoot(b,h,r),'8 squares away is band 2, in reach');
+  assert.strictEqual(B.shoot(b,h,r),'hit');assert.strictEqual(r.life,6-(1+4+1),'1d6+4 rolled low, +1 for band 2, no armour');
+  assert.strictEqual(B.shoot(b,h,r),null,'one action per turn');
+  assert.strictEqual(b.over,'party');assert.deepStrictEqual(B.loot(b,items),{items:['long bow'],money:'1D 2S 3B'});
+  const far=B.startBattle({...fight,monsters:[{monster:1,column:24,row:20,facing:0,round:0}],heroes:[{column:0,row:0,facing:0,round:0}]},field,
+    [{...F.heroFighter(archer,{...ctx,ranged:[arms.ranged[0],arms.ranged[0],arms.ranged[0]]}),side:'party'}],[rat],{fight:F,rng:()=>0.01});
+  assert.ok(!B.canShoot(far,far.units[0],far.units[1]),'44 squares is past the last band');
+  assert.strictEqual(B.loot(far,items),null,'no loot before winning');
+}
+// ---- spells ----
+{
+  // a spell table: junk, the all-zero row 0, 85 rows, then FF
+  const rows=[Buffer.alloc(12)];
+  for(let i=1;i<86;i++){const r=Buffer.alloc(12);r.set([1,1,4,6,0xff,1,0,3,1,0,154,0]);if(i===33)r.set([3,1,5,2,0xff,0,1,2,0,0,153,0]);
+    if(i===16)r.set([5,1,2,2,8,1,0,3,1,1,146,0]);rows.push(r);}
+  const exe=new Uint8Array(Buffer.concat([Buffer.from([9,9,9,9,9]),...rows,Buffer.from([0xff,0xff])]));
+  assert.strictEqual(SP.findSpellTable(exe),5);
+  const names=[];for(let i=1;i<86;i++)names.push('spell'+i);names[51]='Fulminictus';names[32]='Balm';names[15]='Sleep';
+  const {spells}=SP.readSpells(exe,names);
+  const fu=spells[51],balm=spells[32],sleep=spells[15];
+  assert.deepStrictEqual([spells.length,fu.name,SP.testText(fu),fu.cost,fu.when,fu.target,fu.resisted],[85,'Fulminictus','KL/GE/KK',-1,1,3,false]);
+  assert.deepStrictEqual([SP.testText(balm),balm.when,sleep.cost,sleep.resisted],['KL/IN/CH',0,8,true]);
+  // the test: dice over the attribute are paid from the spell value; below 0, every die must clear the attribute by that much
+  const dice=(...d)=>{let k=0;return ()=>(d[k++]-1)/20;};
+  assert.deepStrictEqual(SP.spellTest([12,12,12],3,0,dice(14,13,5)),{ok:true,left:0,dice:[14,13,5]},'2 + 1 over, paid from 3');
+  assert.strictEqual(SP.spellTest([12,12,12],3,0,dice(15,13,5)).ok,false,'3 + 1 over is too much');
+  assert.strictEqual(SP.spellTest([12,12,12],-2,0,dice(10,10,11)).ok,false,'a value of -2 needs every die at 10 or less');
+  assert.strictEqual(SP.spellTest([12,12,12],-2,0,dice(10,10,10)).ok,true);
+  assert.strictEqual(SP.spellTest([12,12,12],18,0,dice(20,20,1)).ok,false,'two 20s always fail');
+  assert.strictEqual(SP.spellTest([5,5,5],0,0,dice(1,1,20)).ok,true,'two 1s always work');
+  assert.strictEqual(SP.spellTest([12,12,12],5,4,dice(13,13,12)).ok,false,'difficulty (magic resistance) comes off the value');
+
+  // in a battle: a mage next to a rat and a wounded friend
+  const field={name:'OPEN',background:2,cells:new Uint8Array(600)};
+  const fight={name:'T',scenario:0,monsters:[{monster:1,column:5,row:2,facing:0,round:0}],
+    heroes:[{column:2,row:2,facing:0,round:0},{column:2,row:3,facing:0,round:0}],items:[],money:{ducats:0,silver:0,copper:0}};
+  const rat={name:'Rat',picture:30,armour:3,attacks:1,attack:0,parry:0,move:0,life:F.dice(30,0),damage:F.dice(1,0),damage2:F.dice(0,0),
+    magic_resistance:F.dice(2,0),level:1};
+  const known=Array(85).fill(-20);known[51]=10;known[32]=10;known[15]=10;
+  const mage={name:'Mage',side:'party',life:20,lifeMax:20,armour:0,attack:10,parry:8,attacks:1,damage:F.dice(1,0x11),astral:30,astralMax:30,
+    attributes:{courage:12,wisdom:14,charisma:12,dexterity:12,agility:13,intuition:13,strength:12},spells:known,magic_resistance:3,level:1};
+  const start=rng=>B.startBattle(fight,field,[mage,{...mage,name:'Friend',life:8,astral:0,astralMax:0}],[rat],{fight:F,rng,spellsModule:SP,spells});
+  let b=start(()=>0.01);const [m,friend,r]=b.units;
+  assert.deepStrictEqual(SP.castable(b,m,spells).map(s=>s.name),['Sleep','Balm','Fulminictus'],'known, usable in battle, affordable, with a battle effect');
+  assert.strictEqual(B.castSpell(b,m,fu,r),'ok');
+  assert.strictEqual(r.life,30-(2+10),'2d6 rolled low, plus 10 points left; armour does not stop Fulminictus');
+  assert.strictEqual(m.astral,30-12,'Fulminictus costs what it does');
+  assert.strictEqual(B.castSpell(b,m,fu,r),null,'one action per turn');
+  b=start(()=>0.01);assert.strictEqual(B.castSpell(b,b.units[0],balm,b.units[1]),'ok');
+  assert.deepStrictEqual([b.units[1].life,b.units[0].astral],[20,18],'Balm heals 12 for 12 astral points');
+  assert.strictEqual(B.castSpell(b,b.units[1],balm,b.units[0]),null,'no astral points, no spell');
+  b=start(()=>0.01);assert.strictEqual(B.castSpell(b,b.units[0],sleep,b.units[2]),'ok');
+  assert.strictEqual(b.units[2].status.kind,'asleep');B.autoTurn(b,b.units[2]);assert.deepStrictEqual(b.log.at(-1).slice(1,3),['Rat','is asleep']);
+  b=start(()=>0.99);assert.strictEqual(B.castSpell(b,b.units[0],sleep,b.units[2]),'failed');
+  assert.strictEqual(b.units[0].astral,30-4,'a failed spell costs half, rounded up');
+  // the computer's choice: heal a friend below a third of their life first, otherwise attack
+  b=start(()=>0.01);b.units[1].life=6;assert.deepStrictEqual(SP.autoCast(b,b.units[0],spells).map(x=>x.name),['Balm','Friend']);
+  b=start(()=>0.01);assert.deepStrictEqual(SP.autoCast(b,b.units[0],spells).map(x=>x.name),['Fulminictus','Rat']);
+}
+// ---- shops, inns, taverns, temples ----
+{
+  const T=require('../roa2/roa2towns.js');
+  const sub=[];const put=(k,n,x)=>sub.push(k,n,x);
+  // KVIRASIM's 9 places, then one row for each other town is enough to test the reading
+  put(1,1,255);put(3,1,29);put(2,1,71);put(4,1,28);put(4,2,29);put(6,1,16);put(5,1,24);put(11,1,0);put(15,255,255);
+  const row=(n,...v)=>{const b=Buffer.alloc(n);let o=0;for(const [w,x] of v){if(w===2)b.writeInt16LE(x,o);else b[o]=x;o+=w;}return b;};
+  const shop=Buffer.concat([Buffer.alloc(13),row(13,[2,-20],[2,-20],[1,3],[1,10],[2,3],[2,0],[2,0],[1,1]),row(13,[2,30],[2,30],[1,2],[1,2],[2,0],[2,0],[2,0],[1,0]),Buffer.from([0xff,0xff])]);
+  const inn=Buffer.concat([Buffer.alloc(6),row(6,[2,-30],[2,4],[1,100],[1,1]),Buffer.from([0xff,0xff,0,0,0,0])]);
+  const tav=Buffer.concat([Buffer.alloc(7),row(7,[2,10],[2,6],[1,0],[2,0]),Buffer.from([0xff,0xff,0,0,0,0,0])]);
+  const heal=Buffer.concat([Buffer.alloc(5),row(5,[2,50],[1,12],[1,0],[1,0]),Buffer.from([0xff,0xff,0,0,0])]);
+  const smith=Buffer.concat([Buffer.alloc(4),row(4,[2,20],[1,15],[1,1]),Buffer.from([0xff,0xff,0,0])]);
+  const star=R.openDat(dat([['SUBLOCS.DAT',Buffer.from(sub)],['SHOP.DAT',shop],['INN.DAT',inn],['TAVERN.DAT',tav],['HEALER.DAT',heal],['SMITH.DAT',smith],['TEMPLE.DAT',Buffer.from([0,1])]]));
+  const t=T.readTowns(star);
+  assert.strictEqual(t.covers,false,'the fixture only has the first town');
+  assert.deepStrictEqual(t.towns.KVIRASIM,{first:0,count:9});assert.deepStrictEqual(t.towns.GASHOK,{first:9,count:22});
+  assert.deepStrictEqual(t.places[1],{kind:'inn',code:3,number:1,extra:29});
+  assert.deepStrictEqual(t.shops,[{id:1,price_change:-20,price_change2:-20,sells:'general',size:10,always:[3],flag:1},{id:2,price_change:30,price_change2:30,sells:'herbs',size:2,always:[],flag:0}]);
+  assert.deepStrictEqual([t.inns[0].price_change,t.inns[0].quality,t.taverns[0].quality,t.healers[0].price_change,t.smiths[0].quality,t.temples],[-30,4,6,50,15,[{id:1,flag:1}]]);
+  // linking: the square's high byte is the place's number in its town; without it, match by kind in .INF order
+  const map={w:4,h:2,cells:new Uint16Array(8)};map.cells[1]=(4<<8)|7;
+  const named=[{x:1,y:0,name:'Merchant <Somebody>'},{x:3,y:1,name:'Herbalist <Leafy>'},{x:2,y:1,name:'Castle'}];
+  const L=T.linkPlaces(t,'KVIRASIM.MAD',map,named);
+  assert.deepStrictEqual(L.map(l=>[l.name,l.place.kind,l.place.number,l.guessed]),[['Merchant <Somebody>','shop',1,false],['Herbalist <Leafy>','shop',2,true]]);
+  assert.strictEqual(L[1].detail.sells,'herbs','a herbalist is matched to a herb shop');
+  // stock: the shop's kind, commonness at least 20 - size, plus its always-stocked items; prices get the shop's change
+  const items=[{id:1,name:'rope',type:128,price:100,common:12},{id:2,name:'lute',type:4,price:500,common:3},{id:3,name:'pants',type:1,price:30,common:20},
+    {id:4,name:'sword',type:2,price:850,common:19},{id:5,name:'herb',type:52,price:40,common:20}];
+  assert.deepStrictEqual(T.stock(t.shops[0],items),[{item:1,name:'rope',price:80},{item:3,name:'pants',price:24}]);
+  assert.deepStrictEqual(T.stock(t.shops[1],items),[{item:5,name:'herb',price:52}]);
+  assert.deepStrictEqual([T.money(1234),T.money(5),T.money(100),T.money(0)],['12D 3S 4B','5B','1D','0B']);
+  // buying, selling, a night at the inn, the healer
+  const party=[{name:'A',money:150,life:10,lifeMax:20,astral:0,astralMax:0,items:[{slot:3,item:4}]},{name:'B',money:20,life:5,lifeMax:30,astral:2,astralMax:10,items:[]}];
+  assert.strictEqual(T.buy(party,party[1],{item:1,price:80}),'ok');assert.deepStrictEqual([party[0].money,party[1].money,party[1].items],[70,20,[{slot:15,item:1,extra:0}]],'paid by the richest');
+  assert.strictEqual(T.buy(party,party[0],{item:2,price:500}),'not enough money');
+  assert.strictEqual(T.sell(party[1],15,items),50);assert.deepStrictEqual([party[1].money,party[1].items],[70,[]]);
+  assert.strictEqual(T.rest(party,t.inns[0],()=>0.99),140,'70 bits a head');assert.deepStrictEqual([party[0].life,party[1].life,party[1].astral],[16,11,8]);
+  assert.strictEqual(T.heal(party,party[0],t.healers[0]),null,'nothing left to pay with');
+  party[0].money=300;assert.strictEqual(T.heal(party,party[0],t.healers[0]),120);assert.strictEqual(party[0].life,20,'30 bits a point, 4 points');
+}
+// ---- conversations ----
+{
+  const K=require('../roa2/roa2talk.js'),T=require('../roa2/roa2towns.js');
+  const topics=K.readTopics(Buffer.from('ELVES             "Elves"\r\nWEATHER "Weather"\r\nKVIRASIM "Kvirasim"\r\nZWERGENBINGE "Dwarven Pit"\r\nSECRET "Secret"\r\nGETOFF "End"\r\n','latin1'));
+  assert.deepStrictEqual(topics.map(t=>t.key),['ELVES','WEATHER','KVIRASIM','ZWERGENBINGE','SECRET','GETOFF']);
+  // standard lines: 80 fixed, Elves 20, Dwarves 20, Orcs 20, Weather/Lodge/Food/Travel 12 each, then one question per story topic
+  const lines=[];for(let i=0;i<80;i++)lines.push('std'+i);for(let i=80;i<188;i++)lines.push('line'+i);lines.push('<Pit?>','<Secret?>','Dummy1');
+  const std=K.readStandard(Buffer.from(lines.join('\0')+'\0','latin1'),topics);
+  assert.deepStrictEqual([std.greetings[0],std.dontKnow[0],std.nothingMore[0],std.goodbyes[0],std.fedUp[15]],['std16','std32','std48','std64','std15']);
+  assert.deepStrictEqual([std.questions.ELVES,std.lists.ELVES.true[0],std.lists.ELVES.false[7],std.questions.WEATHER[0],std.lists.WEATHER.true[0]],
+    [['line80','line81','line82','line83'],'line84','line99','line140','line144']);
+  assert.deepStrictEqual([std.questions.ZWERGENBINGE,std.questions.SECRET,std.questions.GETOFF],[['<Pit?>'],['<Secret?>'],undefined]);
+  const text=['#  Action Buttons:','#    1 - Pit : Topic SECRET on','#    2 - Weather : throw them out','#  Condition Buttons:','#    1 - Pit asked','',
+    '\tPIC 12','\tTOLERANCE   3','\tNAME   "Hilda Test"   # Priest (Dwarf female)','','\tTOPIC INTRO','\t0 0 "<Hello,"','\t\t"travellers.>"',
+    '\tTOPIC ZWERGENBINGE','\t0 1 "<A holy place.>"','\t1 0 "<Here is more.>"','\t0 0 NOTMORE','\tTOPIC ELVES','\t0 0 LIST_TRUE','\tTOPIC SECRET','\t0 0 "<Psst.>"',
+    '\tTOPIC WEATHER','\t0 2 "<Out!>"','\tEND'].join('\r\n');
+  const t=K.parseTalk(text);
+  assert.deepStrictEqual([t.picture,t.tolerance,t.name,t.role,t.order],[12,3,'Hilda Test','Priest (Dwarf female)',['INTRO','ZWERGENBINGE','ELVES','SECRET','WEATHER']]);
+  assert.deepStrictEqual(t.topics.INTRO,[{condition:0,action:0,text:'<Hello, travellers.>'}],'quoted lines join');
+  assert.deepStrictEqual(t.topics.ZWERGENBINGE[2],{condition:0,action:0,answer:'NOTMORE'});
+  assert.deepStrictEqual([t.actions['1'],t.conditions['1'],K.unlocks(t)],['Pit : Topic SECRET on','Pit asked',{1:'SECRET'}]);
+  const state={flags:{},unlocked:{}};
+  const c=K.startTalk(t,std,topics,{rng:()=>0,state,hidden:K.hiddenTopics([t])});
+  assert.strictEqual(c.lines[0].text,'<Hello, travellers.>');assert.deepStrictEqual(c.available(),['ZWERGENBINGE','ELVES','WEATHER'],'SECRET waits to be switched on');
+  K.ask(c,'ZWERGENBINGE');assert.deepStrictEqual(c.lines.slice(1).map(l=>l.text),['<Pit?>','<A holy place.>','(story: Pit : Topic SECRET on)']);
+  assert.ok(state.unlocked.SECRET);assert.ok(c.available().includes('SECRET'));
+  K.ask(c,'ZWERGENBINGE');assert.strictEqual(c.lines.at(-1).text,'<Here is more.>','a row whose condition now holds comes first');
+  K.ask(c,'ELVES');assert.deepStrictEqual(c.lines.slice(-2).map(l=>l.text),['line80','line84'],'standard question, then the true list');
+  K.ask(c,'SECRET');assert.strictEqual(c.lines.at(-1).text,'std0','the fourth question is past the patience of 3');assert.ok(c.over);
+  const d=K.startTalk(t,std,topics,{rng:()=>0,state,hidden:K.hiddenTopics([t])});
+  K.ask(d,'ZWERGENBINGE');assert.strictEqual(d.lines.at(-1).text,'std48','she remembers what she said; NOTMORE gives a nothing-more line');assert.ok(!d.available().includes('ZWERGENBINGE'));
+  K.ask(d,'WEATHER');assert.ok(d.over,'an action that throws the party out ends the talk');
+  const e=K.startTalk({...t,topics:{...t.topics,INTRO:[]}},std,topics,{rng:()=>0});assert.strictEqual(e.lines[0].text,'std16','a standard greeting');
+  K.leave(e);assert.strictEqual(e.lines.at(-1).text,'std64');
+  // a talk's NAME finds its building: LOW33 is place 33 even when the map does not say so
+  const t2=T.readTowns(R.openDat(dat([['SUBLOCS.DAT',Buffer.from([1,1,255, 4,1,0, 4,2,0, 3,1,0, 2,1,0, 6,1,0, 5,1,0, 11,1,0, 15,255,255])],['SHOP.DAT',Buffer.concat([Buffer.alloc(13),Buffer.from([0,0,0,0,3,5,0,0,0,0,0,0,0]),Buffer.from([0,0,0,0,3,5,0,0,0,0,0,0,0]),Buffer.from([0xff,0xff])])],
+    ['INN.DAT',Buffer.from([0,0,0,0,0,0,0xff,0xff])],['TAVERN.DAT',Buffer.from([0,0,0,0,0,0,0,0xff,0xff])],['HEALER.DAT',Buffer.from([0,0,0,0,0,0xff,0xff])],['SMITH.DAT',Buffer.from([0,0,0,0,0xff,0xff])],['TEMPLE.DAT',Buffer.from([0,1])]])));
+  const named=[{x:0,y:0,name:'Merchant <Ann>'},{x:1,y:0,name:'Merchant <Bo>'}];
+  const L=T.linkPlaces(t2,'KVIRASIM',{w:2,h:1,cells:new Uint16Array(2)},named,[{place:3,name:'Bo'}]);
+  assert.deepStrictEqual(L.map(l=>[l.name,l.place.id,l.by]),[['Merchant <Bo>',3,'name'],['Merchant <Ann>',2,'kind']]);
+}
+
+{ // overland travel: a made-up road net of three sections and a 2 x 2 picture
+  const TR=require('../roa2/roa2travel.js'),u=(...a)=>Buffer.from(new Uint16Array(a).buffer);
+  const routes=Buffer.concat([u(0,0),u(0xffff,0xffff),u(1,1,5,1),u(0xffff,0xffff),u(5,1,5,9),u(0xffff,0xffff),u(1,1,1,20,5,20)]);
+  const sec=Buffer.from([1,2,0,0,0,0,10,1,0,0, 2,3,0,0,0,0,25,1,0,0, 1,3,0,0,0,0,40,1,0,0]);
+  const pic=Buffer.concat([Buffer.alloc(6),u(2,2),Buffer.alloc(20),Buffer.from([0,1,1,0]),Buffer.alloc(768)]);
+  const star=R.openDat(dat([['ROUTES.DAT',routes],['SECTION.DAT',sec],['ORKLAND.AIF',pic]]));
+  const r=TR.readRoutes(star);assert.ok(r.matched);assert.strictEqual(r.sections.length,3);
+  assert.deepStrictEqual(r.sections[1].line,[[5,1],[5,9]]);assert.strictEqual(r.sections[2].miles,40);
+  const m=TR.readOverland(star);assert.deepStrictEqual([m.w,m.h,m.pixels[1]],[2,2,1]);
+  const way=TR.route(r.sections,[1],[3]);assert.strictEqual(way.miles,35);assert.deepStrictEqual(way.steps.map(s=>s.section.id),[0,1]);
+  assert.deepStrictEqual(TR.routeLine(TR.route(r.sections,[3],[2])),[[5,9],[5,1]]);
+  assert.strictEqual(TR.route(r.sections,[1],[9]),null);
+  const party=[{name:'Ann',life:10,lifeMax:12,items:[{slot:15,item:7},{slot:16,item:7}]},{name:'Bo',life:5,lifeMax:5,items:[]}];
+  const j=TR.journey(party,{miles:61},[{id:7,name:'ration package'}]);
+  assert.strictEqual(j.days,3);assert.deepStrictEqual(j.log,['Day 1: Bo goes hungry.','Day 2: Bo goes hungry.','Day 3: Ann, Bo go hungry.']);
+  assert.deepStrictEqual([party[0].life,party[0].items.length,party[1].life],[11,0,2]);
+}
+
+{ // on the road: skill table, skill tests, camp jobs, supper, night and sleep
+  const K=require('../roa2/roa2camp.js');
+  const rows=[];for(let i=0;i<52;i++)rows.push(i<9?[0,0,0,1]:[1,5,4,2]);rows[29]=[1,5,3,3];
+  const exe=new Uint8Array(Buffer.concat([Buffer.from('MZ junk'),Buffer.from(rows.flat()),Buffer.from([0,9,9,10,19,7,26,6,32,9,41,9,50,2]),Buffer.alloc(4)]));
+  const tests=K.readSkillTests(exe);assert.strictEqual(K.findSkillTable(exe),7);assert.strictEqual(tests[0].test,null);
+  assert.deepStrictEqual(tests[29].test,['wisdom','intuition','dexterity']);assert.strictEqual(tests[29].tries,3);assert.strictEqual(K.testText(tests[29]),'WI/IN/DX');
+  const seq=v=>{let i=0;return ()=>v[i++%v.length];},die=n=>(n-1)/20+0.001;
+  const attrs={wisdom:{now:12},intuition:12,dexterity:12,agility:12};
+  const hero=(name,sk)=>({name,life:10,lifeMax:20,astral:0,astralMax:0,attributes:attrs,skills:sk,items:[]});
+  const a=hero('Ann',{29:3}),b=hero('Bo',{29:0});
+  assert.deepStrictEqual(K.skillTest(a,tests[29],0,seq([die(14),die(12),die(10)])),{ok:true,left:1,dice:[14,12,10]});
+  assert.strictEqual(K.skillTest(b,tests[29],0,seq([die(13),die(5),die(5)])).ok,false);
+  assert.strictEqual(K.skillTest(b,tests[29],0,seq([die(1),die(1),die(20)])).ok,true);
+  const R={...K.CAMP_RULES,hunt_skill:29,herb_skill:29,guard_skill:29,guard_shifts:1};
+  assert.deepStrictEqual(K.defaultJobs([b,a,hero('Cy',{29:1})],tests,R),{Ann:'hunt',Cy:'herbs',Bo:'watch'});
+  const items=[{id:5,name:'ration package',type:24},{id:7,name:'whirlweed',type:52,common:3},{id:8,name:'dried whirlweed',type:52}];
+  assert.deepStrictEqual(K.herbList(items),[{id:7,name:'whirlweed',weight:3}]);
+  a.items.push({slot:15,item:5});const sup=K.supper([a,b],items,{});
+  assert.deepStrictEqual([a.fed,b.fed,a.items.length,sup.hungry],[true,false,0,['Bo']]);
+  // hunting: 3 points left gives 1 + 3/3 = 2 rations, 4 points left 2 more; quiet nights (no fight, thief or visitor)
+  const n=K.night([a,b],{Ann:'hunt',Bo:'watch'},{rng:seq([die(12),die(12),die(12),0.99]),rules:{...R,guard_doze_chance:0},tests,texts:{},items,herbs:[]});
+  a.skills[29]=4;
+  const n2=K.night([a,b],{Ann:'hunt'},{rng:seq([die(12),die(12),die(12),0.99]),rules:R,tests,texts:{},items,herbs:[]});
+  assert.strictEqual(a.items.filter(x=>x.item===5).length,2+2);assert.strictEqual(n2.fight,null);assert.ok(n.log.includes('Bo keeps guard!'));
+  // a night fight is picked from the night list only if the battle exists
+  const n3=K.night([a,b],{},{rng:seq([0]),rules:{...R,night_fight_chance:1,night_fights:['X','RFIGHT01']},tests,texts:{},items,fights:['RFIGHT01'],herbs:[]});
+  assert.strictEqual(n3.fight,'RFIGHT01');assert.strictEqual(n3.surprised,true);
+  const sl=K.sleep([a,b],{rng:seq([0.5])});assert.deepStrictEqual([a.life,b.life],[14,10]);assert.deepStrictEqual(sl.log,['Ann recovers 4 life.']);
+  assert.strictEqual(K.fill('%s finds %d portion%s','Ann',2,'s'),'Ann finds 2 portions');
+}
+
+{ // gear: wearing, taking off and the starting kit
+  const items=[{id:1,name:'shirt',type:1,group:10,price:20},{id:2,name:'quilt armor',type:1,group:10,price:500},{id:3,name:'shield',type:1,group:9,price:250},
+    {id:4,name:'short sword',type:2,group:3,price:450},{id:5,name:'two-handed sword',type:66,group:6,price:1350},{id:6,name:'rope',type:128,group:0,price:50},
+    {id:7,name:'knife',type:2,group:3,price:50},{id:8,name:'leather cap',type:1,group:0,price:400}];
+  const h={name:'Ann',class:1,skills:{3:5,6:2},items:[{slot:15,item:1},{slot:16,item:2},{slot:17,item:3},{slot:18,item:5},{slot:19,item:6}]};
+  assert.deepStrictEqual([C.wornSlot(items[0]),C.wornSlot(items[2]),C.wornSlot(items[4]),C.wornSlot(items[5])],[10,9,3,-1]);
+  assert.ok(C.wear(h,15,items).ok);assert.ok(C.wear(h,16,items).ok);       // armour goes on, the shirt goes back to place 16
+  assert.deepStrictEqual(h.items.find(x=>x.item===1).slot,16);assert.deepStrictEqual(h.items.find(x=>x.item===2).slot,10);
+  assert.ok(C.wear(h,17,items).ok);assert.strictEqual(C.wear(h,18,items).ok,false); // shield on: no two-handed sword
+  assert.strictEqual(C.wear(h,19,items).ok,false);                         // rope is not worn
+  assert.ok(C.takeOff(h,9).ok);assert.ok(C.wear(h,18,items).ok);assert.strictEqual(C.wear(h,h.items.find(x=>x.item===3).slot,items).ok,false);
+  const k={name:'Bo',class:1,skills:{3:5,2:1},items:[]},got=C.giveKit(k,{items,classes:[{name:'Warrior'}]},{everyone:['shirt'],weapon_from_price:100,armour_classes:['Warrior'],armour:['quilt armor','leather cap']});
+  assert.deepStrictEqual(got,['short sword','quilt armor','leather cap','shirt']);
+  assert.deepStrictEqual(k.items.map(x=>x.slot).sort((a,b)=>a-b),[0,3,10,15]);
+}
+
+{ // rule presets: the original rules stay the default; faster only moves attack, parry and casting
+  const F=require('../roa2/roa2combat.js'),SP=require('../roa2/roa2spells.js');
+  assert.strictEqual(F.RULE_PRESETS.original,F.DEFAULT_RULES);assert.strictEqual(F.DEFAULT_RULES.attack_bonus,0);
+  const fast=F.RULE_PRESETS.faster,diff=Object.keys(fast).filter(k=>fast[k]!==F.DEFAULT_RULES[k]).sort();
+  assert.deepStrictEqual(diff,['attack_bonus','name','parry_bonus']);assert.deepStrictEqual([fast.attack_bonus,fast.parry_bonus],[3,-4]);
+  const sd=SP.SPELL_PRESETS.faster;assert.strictEqual(SP.DEFAULT_SPELL_RULES.cast_bonus,0);assert.strictEqual(sd.cast_bonus,2);
+  assert.strictEqual(sd.failed_cast_cost,SP.DEFAULT_SPELL_RULES.failed_cast_cost);
+  const u={side:'party',spells:[0],attributes:{courage:11,wisdom:11,charisma:11}},s={id:1,test:['courage','wisdom','charisma']};
+  assert.ok(SP.chance(u,s,0,2)>SP.chance(u,s,0,0));
+}
+
+{ // experience and levels
+  const L=require('../roa2/roa2levels.js');
+  assert.deepStrictEqual([2,3,4,5,6].map(l=>L.forLevel(l)),[5000,15000,30000,50000,75000]);   // the manual's table
+  assert.deepStrictEqual([L.levelFor(0),L.levelFor(4999),L.levelFor(5000),L.levelFor(105800),L.levelFor(685600)],[1,1,2,7,17]);
+  const alive=(b,u)=>u.life>5,b={alive,units:[{side:'party',name:'Ann',life:20},{side:'party',name:'Bo',life:3},
+    {side:'monsters',name:'Orc',life:0,experience:8},{side:'monsters',name:'Ogre',life:2,experience:20},{side:'monsters',name:'Rat',life:9,experience:1}]};
+  assert.deepStrictEqual(L.battleExperience(b),{total:1400,each:1400,heroes:['Ann']});
+  const tri=v=>({now:v,normal:v,change:0});
+  const h={name:'Ann',class:3,level:1,experience:0,life:10,lifeMax:20,astral:0,astralMax:0,skills:[3,0],spells:[],attack:[7,7],parry:[6,6],
+    attributes:{courage:tri(12),wisdom:tri(10),superstition:tri(6),avarice:tri(3)}};
+  assert.deepStrictEqual(L.award([h],['Ann'],5000),['Ann can rise to level 2.']);
+  const seq=v=>{let i=0;return ()=>v[i++%v.length];};
+  const r=L.levelUp(h,{attribute:'courage',negatives:['superstition','avarice']},{rng:seq([0.5,0.99,0.99,0.0,0.0]),tests:[{id:0,name:'Unarmed',tries:1},{id:1,name:'Edged',tries:2}],rules:{...L.LEVEL_RULES,skill_tries:{default:2}}});
+  assert.strictEqual(h.level,2);assert.deepStrictEqual([h.attributes.courage.now,h.attributes.superstition.now,h.attributes.avarice.now],[13,5,2]);
+  assert.deepStrictEqual([r.life,h.lifeMax,h.life],[4,24,14]);
+  assert.deepStrictEqual(r.skills,['Unarmed','Edged']);   // 6+6 > 3, then 1+1 > 0; each raise goes to the lower of attack and parry
+  assert.deepStrictEqual([h.skills[0],h.attack[0],h.parry[0],h.skills[1],h.parry[1]],[4,7,7,1,7]);
+  assert.strictEqual(L.levelUp(h,{},{rng:Math.random,tests:[]}),null);   // not enough experience for level 3
+  const m={...h,class:9,level:1,experience:5000,astralMax:20,astral:20,lifeMax:20,life:20,spells:[0]};
+  L.levelUp(m,{attribute:'wisdom',negatives:[],astral:6},{rng:seq([0.0]),tests:[]});assert.deepStrictEqual([m.lifeMax,m.astralMax],[22,26]);
+}
+// ---- story events: the step runner (roa2/roa2events.js) with made-up texts, heroes and loot lists ----
+{
+  const E=require('../roa2/roa2events.js');
+  // SPOIL.DAT: lists of u16 byte length + (u16 item, u16 count) pairs
+  const sp=E.readSpoils(new Uint8Array(Buffer.concat([u16(4),u16(2),u16(3),u16(8),u16(1),u16(1),u16(2),u16(5)])));
+  assert.deepStrictEqual(sp,[[{item:2,count:3}],[{item:1,count:1},{item:2,count:5}]]);
+  assert.strictEqual(E.moneyText(234),'2 Ducats, 3 Silver Crowns, 4 Bits');assert.strictEqual(E.moneyText(100),'1 Ducat');
+  const T={'X.LTX#0':'Look: %s.','X.LTX#1':'How much?','X.LTX#2':'You took %s.','SPOIL.LTX#0':'Nothing.','SPOIL.LTX#1':'You find'};
+  const hero=(name,agility,items)=>({name,life:10,lifeMax:10,money:500,skills:[],attributes:{agility:{now:agility}},items});
+  const party=[hero('Ann',14,[]),hero('Bo',8,[{slot:15,item:1}])];
+  const ctx={party,rng:()=>0.99,texts:r=>T[r],tests:[],items:[{id:1,name:'key'},{id:2,name:'torch'}],flags:new Set(),spoils:sp,log:[]};
+  const steps=[{setCount:'coins',to:30},{pick:'worst:agility'},{say:'X.LTX#0',fill:['name']},{pick:'holder:key'},{say:'X.LTX#0',fill:['name']},
+    {number:'X.LTX#1',max:'money/10',default:100},{count:'coins',by:'input*10'},{money:{var:'input',times:-10}},
+    {move:'B2'},{ifCount:'coins',atLeast:50,do:[{say:'X.LTX#2',fill:['money:coins']}],else:[]},{spoil:1},{spoil:1}];
+  const g=E.run(steps,ctx),seen=[];let r=g.next();
+  while(!r.done){const y=r.value;seen.push(y.kind+':'+(y.text||y.to||y.max));r=g.next(y.kind==='number'?7:undefined);}
+  assert.deepStrictEqual(seen,['say:Look: Bo.','say:Look: Bo.','number:How much?','move:B2','say:You took 1 Ducat.','say:You find key, 5 x torch.','say:Nothing.']);
+  assert.strictEqual(ctx.vars.coins,100);assert.strictEqual(party[0].money+party[1].money,930);   // 7 silver = 70 bits paid
+  // map changes, other levels, typed answers, presents, chances, party size, attributes, possessive and text fills
+  const T2={'Y.LTX#0':'%s reaches in.','Y.LTX#1':'Riddle?','Y.LTX#2':'<Horse, you fools.>','Y.LTX#3':'Give what?','Y.LTX#4':'%s and%s','Y.LTX#5':' friends'};
+  const p2=[hero('Cy',10,[{slot:15,item:1},{slot:16,item:2}]),hero('Di',10,[])];p2[0].attributes.charisma={now:12};p2[1].attributes.charisma={now:9};
+  const c2={party:p2,rng:()=>0,texts:r=>T2[r],tests:[],items:[{id:1,name:'key',price:600},{id:2,name:'torch',price:5}],flags:new Set(),log:[]};
+  const st=[{cell:['A1','B1'],model:15},{move:'C18',map:'OTHER'},{pick:'any'},{say:'Y.LTX#0',fill:["name's"]},
+    {riddle:'Y.LTX#1',answerFrom:'Y.LTX#2',tries:2,pass:[{set:'right'}],fail:[]},
+    {giveAway:'Y.LTX#3',worth:500,good:[{set:'good'}],poor:[]},{chance:3,do:[{set:'lucky'}]},
+    {ifParty:2,do:[{say:'Y.LTX#4',fill:['name','text:Y.LTX#5']}]},{attr:'charisma',by:-2,who:'all'}];
+  const g2=E.run(st,c2),seen2=[];let r2=g2.next(),answers={text:['cow','HORSE '],item:[0]};
+  while(!r2.done){const y=r2.value;seen2.push(y.kind+':'+(y.text||y.to||y.cells)+(y.map?'@'+y.map:'')+(y.model!=null?'='+y.model:''));
+    r2=g2.next(y.kind in answers?answers[y.kind].shift():undefined);}
+  assert.deepStrictEqual(seen2,['cell:A1,B1=15','move:C18@OTHER',"say:Cy's reaches in.",'text:Riddle?','text:Riddle?','item:Give what?','say:Cy and friends']);
+  assert.deepStrictEqual([...c2.flags].sort(),['good','lucky','right']);
+  assert.deepStrictEqual(p2[0].items,[{slot:16,item:2}]);assert.deepStrictEqual(p2.map(h=>h.attributes.charisma.now),[10,7]);
+  // classes, worn items, putting items back, attributes added up, counts in test mods, texts joined in a question
+  const p3=[hero('Ed',10,[{slot:2,item:1},{slot:3,item:2}]),hero('Fa',10,[{slot:15,item:1}])];
+  p3[0].class=6;p3[1].class=1;p3[0].attributes.strength={now:16};p3[1].attributes.strength={now:15};
+  const c3={party:p3,rng:()=>0,texts:r=>({'Z.LTX#0':'Do you want to','Z.LTX#1':'lift it?'})[r],tests:[],classes:[{id:6,name:'Dwarf'}],
+    items:[{id:1,name:'vest'},{id:2,name:'boots'}],flags:new Set(),vars:{n:2},log:[]};
+  const st3=[{pick:'any'},{ifClass:'Dwarf',do:[{set:'dwarf'}]},{ifWearing:['vest','boots'],do:[{set:'worn'}]},{heroHas:'boots',do:[{set:'has'}]},
+    {pick:'next:strength',as:'other'},{ifStat:'strength',who:['hero','other'],plus:'1d5-1',atLeast:31,do:[{set:'lifted'}]},
+    {test:'agility',mod:{base:3,count:'n',countBy:-1},pass:[{set:'agile'}]},{ask:['Z.LTX#0','Z.LTX#1'],options:[]},{takeAll:'vest'}];
+  const g3=E.run(st3,c3);let r3=g3.next(),asked='';while(!r3.done){if(r3.value.kind==='ask')asked=r3.value.text;r3=g3.next(0);}
+  assert.deepStrictEqual([...c3.flags].sort(),['agile','dwarf','has','lifted','worn']);assert.strictEqual(asked,'Do you want to lift it?');
+  assert.deepStrictEqual(p3.map(h=>h.items.length),[1,0]);
+}
+// astral points, losses for good, and the combination lock numbers read from a made-up program image
+{
+  const E=require('../roa2/roa2events.js');
+  const h={name:'Gi',life:20,lifeMax:30,astral:10,astralMax:12,attributes:{},items:[]};
+  const c={party:[h],hero:h,rng:()=>0,texts:()=>'',tests:[],items:[],flags:new Set(),vars:{},log:[]};
+  const g=E.run([{ifAstral:5,do:[{set:'caster'}]},{lower:'astralMax',by:4},{lower:'lifeMax',by:15}],c);while(!g.next().done);
+  assert.deepStrictEqual([[...c.flags],h.astralMax,h.astral,h.lifeMax,h.life],[['caster'],8,8,15,15]);
+  const c4={party:[{name:'Ha',money:150},{name:'Ib',money:100}],rng:()=>0,texts:()=>'',tests:[],items:[],flags:new Set(),vars:{fee:2},log:[]};
+  const g4=E.run([{ifMoney:{var:'fee',times:100},do:[{set:'rich'}]},{ifMoney:300,do:[{set:'richer'}]}],c4);while(!g4.next().done);
+  assert.deepStrictEqual([...c4.flags],['rich']);
+  // a village loop: visit the inn twice, then a boat; turning back ends the steps
+  const c5={party:[{name:'Jo',money:2000,life:5}],rng:()=>0,texts:r=>r,tests:[],items:[],flags:new Set(),vars:{},log:[]};
+  const vil=[{repeat:[{ask:'Q',options:[{text:'inn',do:[{visit:'inn'}]},{text:'boat',do:[{sail:'Hilvalla'}]},{text:'on',do:[{set:'gone'}]}]}],until:'gone'},{set:'after'}];
+  const g5=E.run(vil,c5),seen5=[];let r5=g5.next(),picks=[0,0,1];while(!r5.done){const y=r5.value;seen5.push(y.kind+(y.place?':'+y.place:'')+(y.to?':'+y.to:''));r5=g5.next(y.kind==='ask'?picks.shift():undefined);}
+  assert.deepStrictEqual(seen5,['ask','visit:inn','ask','visit:inn','ask','sail:Hilvalla']);assert.ok(!c5.flags.has('after'));
+  const c6={...c5,flags:new Set(),ended:false},g6=E.run([{turnBack:true},{set:'x'}],c6),y6=g6.next().value;g6.next();
+  assert.strictEqual(y6.kind,'back');assert.ok(!c6.flags.has('x'));
+  const cmp=(n,j)=>[0x81,0x7e,0xfa,n&255,n>>8,j,2],exe=new Uint8Array([0,1,2,...cmp(11,0x74),...cmp(22,0x74),...cmp(300,0x74),...cmp(4,0x75),9]);
+  assert.deepStrictEqual([0,1,2,3].map(i=>E.exeString(exe,'STAR.EXE#lock:'+i)),['11','22','300','4']);
+}
+// facing, turning, the gods' favour and leaving a level onto the roads
+{
+  const E=require('../roa2/roa2events.js');
+  const c={party:[{name:'Ka',life:9}],rng:()=>0.6,texts:r=>r,tests:[],items:[],flags:new Set(),vars:{},log:[],facing:()=>3};
+  const st=[{ifFacing:0,do:[{set:'north'}],else:[{move:'B2',face:'random'}]},{turn:6},{favour:'all',by:-20},{favour:9,by:-15},{road:44},{set:'after'}];
+  const g=E.run(st,c),seen=[];let r=g.next();while(!r.done){seen.push(JSON.stringify(r.value));r=g.next();}
+  assert.deepStrictEqual(seen,['{"kind":"move","to":"B2","face":2}','{"kind":"turn","by":2}','{"kind":"road","point":44}']);
+  assert.deepStrictEqual([c.vars['favour 1'],c.vars['favour 9'],c.vars['favour 14'],c.flags.has('after')],[-20,-35,-20,false]);
+}
+// two heroes changing places, a spell outside battle, and a hero left behind
+{
+  const E=require('../roa2/roa2events.js');
+  const a={name:'La',life:9,astral:10,astralMax:10},b={name:'Mo',life:9,astral:0},c={party:[a,b],hero:a,other:b,rng:()=>0,texts:r=>r,tests:[],items:[],flags:new Set(),vars:{},log:[],castSpell:()=>true};
+  const g=E.run([{swap:true},{hurt:2},{swap:true},{cast:'Meekness',cost:6,pass:[{set:'calm'}]},{say:'%s and %s',fill:['name','other']},{swap:true},{dismiss:true}],c);
+  let r=g.next(),said='';while(!r.done){if(r.value.kind==='say')said=r.value.text;r=g.next();}
+  assert.deepStrictEqual([b.life,a.astral,c.flags.has('calm'),said,c.party.map(h=>h.name)],[7,4,true,'La and Mo',['La']]);
+}
+// a binary talk file (hand-made): one partner, a question with two answers, a code state with a hook, hostages
+{
+  const E=require('../roa2/roa2events.js'),T=require('../roa2/roa2talk.js');
+  const strs=['Hello %s','Yes','No','Bye','The Host',''],text=Buffer.from(strs.join('\0'),'latin1');
+  const st=[[0,0,1,2,0,1,3,0],[0xff,0xff,0,0,0,2,0,0],[3,0x80,0,0,0,0xff,0,0],[3,0,0,0,0,0xff,0,0]];
+  const b=new Uint8Array(Buffer.concat([u16(1),Buffer.from([0,0,0,0]),u16(0),u16(4),u16(7),u16(1),u16(st.length),Buffer.from(st.flat()),u16(text.length),u16(strs.length),text]));
+  assert.ok(T.isBinaryTalk(b)&&!T.isTalk(b));const t=T.parseBinaryTalk(b);
+  assert.deepStrictEqual([t.partners[0].name,t.partners[0].states[0].answers,t.partners[0].states[1].action,t.strings[4]],[4,[{text:1,to:1},{text:2,to:3}],true,'The Host']);
+  const party=[{name:'Ana',life:5,items:[]},{name:'Bo',life:5,items:[]},{name:'Cy',life:5,items:[]}];
+  const c={party,rng:()=>0,texts:r=>r,tests:[],items:[],flags:new Set(),vars:{},log:[],binaryTalk:()=>t,
+    talkHooks:()=>({1:[{set:'hooked'},{next:2}],2:[{pick:'any'},{leaveBehind:'kept'},{say:'%s stays',fill:['kept:kept:0']}]})};
+  const g=E.run([{talk:'X.TLK'},{set:'after'},{rejoin:'kept'}],c),seen=[];let r=g.next();
+  while(!r.done){seen.push(r.value.kind+':'+(r.value.text||''));r=g.next(r.value.kind==='ask'?0:undefined);}
+  assert.deepStrictEqual(seen,['title:The Host','ask:Hello Ana','say:Bye','say:Ana stays']);
+  assert.deepStrictEqual([c.flags.has('hooked'),c.flags.has('after'),party.map(h=>h.name)],[true,true,['Bo','Cy','Ana']]);
+  // a text talk's condition and action tied to flags by the page
+  const tt=T.parseTalk('NAME "Pat"\nTOPIC TRAVEL\n0 1 "first"\n1 4 "secret"\nEND\n');const acts=[];
+  const cv=T.startTalk(tt,{greetings:['hi'],questions:{},lists:{},dontKnow:['?'],nothingMore:['-'],fedUp:['!'],goodbyes:['b']},[],{cond:n=>n===1?true:null,onAction:a=>acts.push(a)});
+  T.ask(cv,'TRAVEL');assert.deepStrictEqual([cv.lines[cv.lines.length-2].text,acts],['secret',[4]]);
+}
+// ---- illnesses: catching one, what it does to a night's rest, and a cure ----
+{
+  const C=require('../roa2/roa2chars.js'),E=require('../roa2/roa2events.js'),TW=require('../roa2/roa2towns.js'),CP=require('../roa2/roa2camp.js');
+  const hero={name:'Ana',life:20,lifeMax:30,money:10000,items:[],attributes:{},skills:[],illnesses:[]};
+  const c={party:[hero],rng:()=>0,texts:r=>r==='CMASK.LTX#12'?'%s is tired and weak!':'',tests:[],items:[],flags:new Set(),vars:{},log:[]};
+  for(const r of E.run([{sicken:2,chance:100}],c));
+  assert.deepStrictEqual([C.illnessesOf(hero),c.log],[[2],['Ana is tired and weak!']]);
+  // a second roll of the same illness changes nothing, and a chance of 0 never catches
+  for(const r of E.run([{sicken:2,chance:100},{sicken:3,chance:0}],c));
+  assert.deepStrictEqual([C.illnessesOf(hero),c.log.length],[[2],1]);
+  // the night: an ill hero loses a life point instead of getting any back, at an inn or in camp
+  TW.rest([hero],{price_change:0},()=>0.5);
+  assert.strictEqual(hero.life,19);
+  CP.sleep([hero],{rng:()=>0.5});
+  assert.strictEqual(hero.life,18);
+  // cured, the night heals again
+  C.cure(hero,2);
+  assert.deepStrictEqual(C.illnessesOf(hero),[]);
+  CP.sleep([hero],{rng:()=>0.5});
+  assert.ok(hero.life>18);
+}
+console.log('roa2 tests passed');

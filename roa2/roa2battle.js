@@ -1,0 +1,192 @@
+// Realms of Arkania 2 (Star Trail): the game's own battles. Battle list (FIGHT.LST), battlefields (SCENARIO.LST),
+// packed pictures (backgrounds *.AIF, figures *.ACE, battlefield objects FIGHTOBJ.NVF) and a turn-based battle on the grid.
+// Written from our own notes in FORMATS.md ("Battles"). No DOM or THREE needed; the lab draws what this returns.
+(function(root){
+'use strict';
+const u16=(b,o)=>b[o]|b[o+1]<<8, u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0, s16=(b,o)=>(u16(b,o)<<16)>>16;
+const cstr=(b,o,n)=>{let e=o,s='';while(e<o+n&&b[e])s+=String.fromCharCode(b[e++]);return s;};
+
+// ---------- unpacking ----------
+// Packed pictures use PowerPacker-style packing: 4 table bytes (offset widths), the packed bits, and 4 closing bytes
+// (24-bit unpacked size, big-endian, then bits to skip). The bits are read from the end backwards, 32 at a time, lowest
+// bit first; the output is written from its end backwards.
+function unpack(b){
+  const n=b.length;if(n<8)throw new Error('packed data too short');
+  const eff=[b[0],b[1],b[2],b[3]],size=b[n-4]<<16|b[n-3]<<8|b[n-2],out=new Uint8Array(size);
+  let p=n-4,buf=0,left=0;
+  const bit=()=>{if(!left){p-=4;if(p<4)throw new Error('packed data is cut short');buf=(b[p]<<24|b[p+1]<<16|b[p+2]<<8|b[p+3])>>>0;left=32;}
+    const v=buf&1;buf>>>=1;left--;return v;};
+  const bits=k=>{let r=0;for(let i=0;i<k;i++)r=r<<1|bit();return r;};
+  bits(b[n-1]);let o=size;
+  while(o>0){
+    if(!bit()){let c=1,x;do{x=bits(2);c+=x;}while(x===3);
+      for(let i=0;i<c&&o>0;i++)out[--o]=bits(8);if(o<=0)break;}
+    const x=bits(2);let c=x+2,off;
+    if(x===3){off=bits(bit()?eff[3]:7);let y;do{y=bits(3);c+=y;}while(y===7);}else off=bits(eff[x]);
+    for(let i=0;i<c&&o>0;i++){const s=o+off;if(s>=size)throw new Error('packed data points outside its output');out[o-1]=out[s];o--;}}
+  return out;}
+// Byte runs (frame kind 2): a count byte n; 0..127 copies the next n+1 bytes, 128..255 repeats the next byte 257-n times.
+function unrun(b,size){const out=new Uint8Array(size);let i=0,o=0;
+  while(i<b.length&&o<size){const n=b[i++];if(n<128){for(let k=0;k<=n&&o<size;k++)out[o++]=b[i++];}else{const v=b[i++];for(let k=0;k<257-n&&o<size;k++)out[o++]=v;}}
+  return out;}
+const pal6=(b,o)=>{const p=new Uint8Array(768);for(let i=0;i<768;i++)p[i]=b[o+i]===255?255:(b[o+i]&63)*255/63|0;return p;};
+
+// AIF picture: "AIF\1", u16 kind (3 = packed), u16 width, u16 height, ..., 30-byte header; packed: u32 length L, then
+// L+4 bytes of packed data, then the 768-byte palette (6-bit; 255 means "not set by this picture").
+function readAIF(b){
+  if(cstr(b,0,3)!=='AIF')throw new Error('not an AIF picture');
+  const kind=u16(b,4),w=u16(b,6),h=u16(b,8);
+  if(kind===3){const L=u32(b,30);return {w,h,pixels:unpack(b.subarray(34,34+L+4)),palette:pal6(b,34+L+4)};}
+  if(kind===0)return {w,h,pixels:b.slice(30+768,30+768+w*h),palette:pal6(b,30)};
+  throw new Error('AIF kind '+kind+' is not read yet');}
+
+// ACE figure set: "ACE\0", u16 version, u8 sequence count, u8 speed; then 16 bytes per sequence: u32 offset, u16 id,
+// u16 width, u16 height, s16 hotspot x, s16 hotspot y, u8 frames, u8 unused. Each frame: u32 packed length L,
+// s16 x, s16 y, u16 width, u16 height, u8 kind (0x32 packed, 2 byte runs, others left blank), u8 unknown, then L bytes (packed: u32 length again, then the packed pixels). Palette: last 768 bytes.
+function readACE(b){
+  if(cstr(b,0,3)!=='ACE')throw new Error('not an ACE figure set');
+  const n=b[6],seqs=[];
+  for(let i=0;i<n;i++){const e=8+16*i;let o=u32(b,e);const s={id:u16(b,e+4),w:u16(b,e+6),h:u16(b,e+8),x:s16(b,e+10),y:s16(b,e+12),frames:[]};
+    for(let f=0;f<b[e+14];f++){const L=u32(b,o),w=u16(b,o+8),h=u16(b,o+10),mode=b[o+12];let pixels;
+      try{pixels=mode===2?unrun(b.subarray(o+14,o+14+L),w*h):unpack(b.subarray(o+18,o+14+L));}catch(err){pixels=new Uint8Array(w*h);}
+      if(pixels.length<w*h){const p=new Uint8Array(w*h);p.set(pixels);pixels=p;}
+      s.frames.push({x:s16(b,o+4),y:s16(b,o+6),w,h,pixels});o+=14+L;}
+    seqs.push(s);}
+  return {sequences:seqs,palette:pal6(b,b.length-768)};}
+
+// NVF picture set (kind 3 only): u8 kind, u16 count, then per picture u16 width, u16 height, u32 length; then the
+// pictures (u32 length, packed pixels); then u16 colour count and a 768-byte palette.
+function readNVF(b){
+  if(b[0]!==3)throw new Error('NVF kind '+b[0]+' is not read yet');
+  const n=u16(b,1),pics=[];let o=3+8*n;
+  for(let i=0;i<n;i++){const w=u16(b,3+8*i),h=u16(b,5+8*i),L=u32(b,7+8*i);pics.push({w,h,pixels:unpack(b.subarray(o+4,o+L))});o+=L;}
+  return {pictures:pics,palette:pal6(b,o+2)};}
+
+// ---------- battlefields and battles ----------
+const W=25,H=24,OFF_FIELD=0xfe,OBJECT_BASE=50;
+const BACKGROUNDS=['DUNGBACK.AIF','CITYBACK.AIF','LANDBACK.AIF','SHIPBACK.AIF'];
+// SCENARIO.LST: u16 count, then 621-byte battlefields: name (20 bytes), background (0 dungeon, 1 town, 2 land, 3 ship),
+// then 25 x 24 squares, row by row. 0 is open ground, FE is off the field, 50 and up is battlefield object (value - 50) in FIGHTOBJ.NVF.
+function readScenarios(star){
+  const b=star.get('SCENARIO.LST');if(!b||!b.length)throw new Error('SCENARIO.LST is missing from STAR.DAT.');
+  const n=u16(b,0),size=(b.length-2)/n|0,out=[];
+  for(let i=0;i<n;i++){const o=2+i*size;out.push({index:i,name:cstr(b,o,20),background:b[o+20],cells:b.slice(o+21,o+21+W*H)});}
+  return out;}
+// FIGHT.LST: u16 count, then 216-byte battles: name (20), u16 battlefield (counting from 1), 20 monsters of 5 bytes
+// (monster number, column, row, facing, round it joins), 7 hero places of 4 bytes (column, row, facing, round),
+// 30 u16 items left behind, then u16 ducats, silver, copper (our reading; not checked in play).
+function readFights(star){
+  const b=star.get('FIGHT.LST');if(!b||!b.length)throw new Error('FIGHT.LST is missing from STAR.DAT.');
+  const n=u16(b,0),size=216,out=[];
+  for(let i=0;i<n;i++){const o=2+i*size,f={index:i,name:cstr(b,o,20),scenario:u16(b,o+20)-1,monsters:[],heroes:[],items:[]};
+    for(let k=0;k<20;k++){const q=o+22+5*k;if(b[q])f.monsters.push({monster:b[q],column:b[q+1],row:b[q+2],facing:b[q+3],round:b[q+4]});}
+    for(let k=0;k<7;k++){const q=o+122+4*k;f.heroes.push({column:b[q],row:b[q+1],facing:b[q+2],round:b[q+3]});}
+    for(let k=0;k<30;k++){const id=u16(b,o+150+2*k);if(id)f.items.push(id);}
+    f.money={ducats:u16(b,o+210),silver:u16(b,o+212),copper:u16(b,o+214)};
+    out.push(f);}
+  return out;}
+
+// Where a square's middle is on the 320 x 200 battle picture: columns run down-right, rows up-right.
+const screenOf=(c,r)=>({x:10+10*c+10*r,y:118+5*c-5*r});
+// Figure sets in STAR.DAT, in archive order from M_GAUKLE.ACE: a monster's picture number counts in this list,
+// heroes use the first 20 (male and female of each class; the three elves share one).
+function figureFiles(star){const i=star.list.findIndex(e=>/^M_GAUKLE\.ACE$/i.test(e.name));
+  return i<0?[]:star.list.slice(i).filter(e=>/\.ACE$/i.test(e.name)).map(e=>e.name);}
+const HERO_FIGURE=[0,1,2,3,4,5,6,7,8,9,9,9];       // class 1..12 -> pair in the list (x2, +1 for women)
+const heroFigure=(cls,female)=>HERO_FIGURE[(cls||3)-1]*2+(female?1:0);
+
+// ---------- a battle on the grid ----------
+const STEPS=[[1,0],[-1,0],[0,1],[0,-1]];          // moving and hitting go along the grid lines only (the manual)
+function openSquare(field,c,r){return c>=0&&r>=0&&c<W&&r<H&&field.cells[r*W+c]===0;}
+function makeBattle(fight,field,party,monsterDefs,opts){
+  const F=opts.fight,rules={...F.DEFAULT_RULES,...(opts.rules||{})},rng=opts.rng||Math.random;
+  const units=[],waiting=[];
+  party.slice(0,7).forEach((h,i)=>{const p=fight.heroes[i];if(!p)return;
+    units.push({...h,id:'h'+i,column:p.column,row:p.row,facing:p.facing,move:opts.heroMove||8,figure:h.figure,joins:p.round});});
+  fight.monsters.forEach((m,i)=>{const def=monsterDefs[m.monster-1];if(!def)return;
+    const u={...F.monsterFighter(def,rules,rng,0),id:'m'+i,name:def.name,column:m.column,row:m.row,facing:m.facing,move:def.move||6,
+      figure:def.picture,monster:m.monster,joins:m.round};
+    (m.round?waiting:units).push(u);});
+  const b={fight,field,rules,rng,units,waiting,round:1,log:[],over:null,acted:new Set()};
+  units.filter(u=>u.joins).forEach(u=>{u.joins=0;});
+  return b;}
+const alive=(b,u)=>u.life>b.rules.knocked_out_at;
+const occupied=(b,c,r,except)=>b.units.some(u=>u!==except&&alive(b,u)&&u.column===c&&u.row===r);
+// Squares a unit can reach this turn, with the steps to each: open ground, not through anyone.
+function reach(b,u){
+  const key=(c,r)=>r*W+c,dist=new Map([[key(u.column,u.row),{c:u.column,r:u.row,d:0,from:null}]]),q=[[u.column,u.row]];
+  while(q.length){const [c,r]=q.shift(),cur=dist.get(key(c,r));if(cur.d>=u.move)continue;
+    for(const [dc,dr] of STEPS){const nc=c+dc,nr=r+dr,k=key(nc,nr);
+      if(dist.has(k)||!openSquare(b.field,nc,nr)||occupied(b,nc,nr,u))continue;dist.set(k,{c:nc,r:nr,d:cur.d+1,from:key(c,r)});q.push([nc,nr]);}}
+  return dist;}
+const adjacent=(a,t)=>Math.abs(a.column-t.column)+Math.abs(a.row-t.row)===1;
+function foesNextTo(b,u){return b.units.filter(t=>t.side!==u.side&&alive(b,t)&&adjacent(u,t));}
+function faceTo(u,t){const dc=t.column-u.column,dr=t.row-u.row;u.facing=Math.abs(dc)>=Math.abs(dr)?(dc>0?1:3):(dr>0?2:0);}
+function moveTo(b,u,c,r){const d=reach(b,u).get(r*W+c);if(!d)return false;
+  if(c!==u.column||r!==u.row)faceTo(u,{column:c,row:r});u.column=c;u.row=r;b.log.push([b.round,u.name,'moves',null]);return true;}
+// One blow with the rules from roa2combat (hit on d20 <= attack, parry on d20 <= parry, damage minus armour).
+function strike(b,u,t){
+  const F=b.F,r=b.rng,rules=b.rules;faceTo(u,t);
+  const a=1+Math.floor(r()*20);
+  if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.attack))){b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
+  if(!b.parried.has(t.id)||b.parried.get(t.id)<rules.parry_each_round){b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
+    const p=1+Math.floor(r()*20);if(p<rules.always_miss&&p<=t.parry){b.log.push([b.round,u.name,'is parried by',t.name]);return 'parry';}}
+  const sp=Math.max(0,F.roll(u.damage,r)-t.armour);t.life-=sp;if(sp)wake(t);b.log.push([b.round,u.name,'hits',t.name,sp,t.life]);
+  if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return 'hit';}
+// A shot or throw at someone further away: d20 at or under the missile value hits (no parry); damage gets the
+// distance band's change, then armour comes off. Out of reach (-99) means no shot.
+function canShoot(b,u,t){if(!u.missile||u.missile.shots<=0||!alive(b,t)||t.side===u.side||adjacent(u,t))return false;
+  const band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),b.rules),m=u.missile.bands[Math.min(6,band)];
+  return band<=6&&m!==-99&&Math.abs(u.column-t.column)+Math.abs(u.row-t.row)<=(b.rules.missile_max_squares||99);}
+function shoot(b,u,t){
+  if(b.acted.has(u.id)||!canShoot(b,u,t))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;
+  const r=b.rng,rules=b.rules,band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),rules),a=1+Math.floor(r()*20);
+  if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.missile.value))){b.log.push([b.round,u.name,'shoots and misses',t.name]);check(b);return 'miss';}
+  const sp=Math.max(0,b.F.roll(u.missile.damage,r)+u.missile.bands[band]-t.armour);t.life-=sp;if(sp)wake(t);
+  b.log.push([b.round,u.name,'shoots',t.name,sp,t.life]);if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);
+  check(b);return 'hit';}
+const wake=t=>{if(t.status&&t.status.wakes)t.status=null;};
+// Spells (roa2spells): the battle's spell list is b.spells; monsters only know the stand-in spell in the spell rules.
+function spellsOf(b,u){if(!b.S||!b.spells)return [];if(u.side==='party')return b.spells;
+  const id=b.S.DEFAULT_SPELL_RULES.monster_spell;return u.astral?b.spells.filter(s=>s.id===id):[];}
+function castSpell(b,u,s,t){if(b.acted.has(u.id)||u.status||!alive(b,u)||!spellsOf(b,u).includes(s)||!b.S.castable(b,u,[s]).length)return null;
+  const res=b.S.cast(b,u,s,t);if(res)b.acted.add(u.id);check(b);return res;}
+function attack(b,u,t){if(!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id))return null;b.acted.add(u.id);const res=strike(b,u,t);check(b);return res;}
+function check(b){const up=s=>b.units.some(u=>u.side===s&&alive(b,u))||(s==='monsters'&&b.waiting.length);
+  if(!up('party'))b.over='monsters';else if(!up('monsters'))b.over='party';return b.over;}
+// A computer turn for one unit: step towards the nearest standing enemy, then hit one next to it.
+function autoTurn(b,u){
+  if(!alive(b,u)||b.over)return;
+  if(u.status){b.log.push([b.round,u.name,'is '+u.status.kind,null]);b.acted.add(u.id);return;}
+  if(b.S&&u.astral){const pick=b.S.autoCast(b,u,spellsOf(b,u));
+    if(pick&&(pick[1].side===u.side||!foesNextTo(b,u).length||u.side==='monsters')&&castSpell(b,u,pick[0],pick[1]))return;}
+  if(!foesNextTo(b,u).length&&u.missile){const shots=b.units.filter(t=>canShoot(b,u,t)).sort((x,y)=>
+      (Math.abs(x.column-u.column)+Math.abs(x.row-u.row))-(Math.abs(y.column-u.column)+Math.abs(y.row-u.row)));
+    if(shots.length){shoot(b,u,shots[0]);return;}}
+  if(!foesNextTo(b,u).length){const foes=b.units.filter(t=>t.side!==u.side&&alive(b,t));if(!foes.length)return;
+    const d=reach(b,u);let best=null;
+    for(const s of d.values()){let near=1e9;for(const f of foes)near=Math.min(near,Math.abs(f.column-s.c)+Math.abs(f.row-s.r));
+      if(!best||near<best.near||(near===best.near&&s.d<best.d))best={...s,near};}
+    if(best&&(best.c!==u.column||best.r!==u.row))moveTo(b,u,best.c,best.r);}
+  const next=foesNextTo(b,u);if(next.length){next.sort((x,y)=>x.life-y.life);attack(b,u,next[0]);}
+  b.acted.add(u.id);}
+// End the party's turn: the monsters act, then a new round starts (and late monsters join if their square is free).
+function endTurn(b,autoParty){
+  if(b.over)return b.over;
+  if(autoParty)for(const u of b.units.filter(u=>u.side==='party'))autoTurn(b,u);
+  for(const u of b.units.filter(u=>u.side==='monsters'))autoTurn(b,u);
+  b.round++;b.acted=new Set();b.parried=new Map();
+  for(const u of b.units)if(u.status&&--u.status.rounds<=0){u.status=null;b.log.push([b.round,u.name,'can act again',null]);}
+  for(const u of [...b.waiting])if(u.joins<=b.round&&!occupied(b,u.column,u.row)){b.units.push(u);b.waiting.splice(b.waiting.indexOf(u),1);b.log.push([b.round,u.name,'joins',null]);}
+  if(b.round>b.rules.max_rounds)b.over='nobody';
+  return check(b);}
+// What the party finds after winning: the battle's items and money (our reading of FIGHT.LST).
+function loot(b,items){if(b.over!=='party')return null;const m=b.fight.money;
+  return {items:b.fight.items.map(id=>{const it=items&&items[id-1];return it?it.name:'item '+id;}),money:m.ducats+'D '+m.silver+'S '+m.copper+'B'};}
+function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(fight,field,party,monsterDefs,opts);b.F=opts.fight;b.parried=new Map();
+  b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.alive=alive;check(b);return b;}
+
+const api={loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
+  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,autoTurn,endTurn,foesNextTo,alive,openSquare};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
+})(typeof window!=='undefined'?window:globalThis);

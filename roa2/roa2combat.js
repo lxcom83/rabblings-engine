@@ -1,0 +1,186 @@
+// Realms of Arkania 2 (Star Trail): monsters, weapons, armour and a fight between a party and monsters.
+// Written from our own notes in FORMATS.md ("Monsters, weapons and armour", "Fights"). No THREE needed.
+// The default rules are the game's own (The Dark Eye, 3rd edition). Every number that changes how a fight goes is in
+// DEFAULT_RULES, so a faster rule set can be a separate YAML option later without touching this code.
+(function(root){
+'use strict';
+const u16=(b,o)=>b[o]|b[o+1]<<8, s8=x=>x>127?x-256:x;
+
+// ---------- dice ----------
+// A dice byte holds how many dice (high 4 bits) and which die (low 4 bits). 1 = d6, 2 = d20, 3 = d3. 4 and 5 are only
+// used for a few casters' astral points and one boss; we have not worked out their sides yet.
+const DIE_SIDES={1:6,2:20,3:3};
+function dice(plus,code){const n=code>>4,k=code&15;return {count:k?n:0,sides:k?(DIE_SIDES[k]||null):0,code:k,plus};}
+function diceText(d){if(!d.count)return String(d.plus);const s=d.sides?d.count+'d'+d.sides:d.count+'x(die '+d.code+')';
+  return s+(d.plus>0?'+'+d.plus:d.plus<0?String(d.plus):'');}
+function roll(d,rng){let t=d.plus;const sides=d.sides||6;for(let i=0;i<d.count;i++)t+=1+Math.floor(rng()*sides);return t;}
+
+// ---------- monsters: MONSTER.DAT, 48 bytes per monster, one per name in MONNAMES.LTX ----------
+const MONSTER_SIZE=48;
+const MON_ATTR=['courage','wisdom','charisma','dexterity','agility','intuition','strength'];
+function readMonsters(star,names){
+  const m=star.get('MONSTER.DAT');if(!m||!m.length)throw new Error('MONSTER.DAT is missing from STAR.DAT.');
+  const out=[];
+  for(let i=1;(i+1)*MONSTER_SIZE<=m.length;i++){const o=i*MONSTER_SIZE,b=m.subarray(o,o+MONSTER_SIZE);
+    const x={id:i,name:(names&&names[i])||'monster '+i,picture:b[1],armour:b[2],armed:!!b[3],attributes:{},
+      life:dice(b[18],b[19]),astral:dice(b[20],b[21]),magic_resistance:dice(s8(b[22]),b[23]),experience:b[24],
+      attacks:b[25],attack:b[26],parry:b[27],damage:dice(b[28],b[29]),damage2:dice(b[30],b[31]),move:b[32],
+      level:b[35],size:b[36],animal:!!b[37],treasure:b[46],special:b[47]};
+    MON_ATTR.forEach((k,j)=>x.attributes[k]=dice(b[4+2*j],b[5+2*j]));
+    if(u16(b,38))x.missile={shots:u16(b,38),damage:dice(b[40],b[41])};
+    if(u16(b,42))x.thrown={count:u16(b,42),damage:dice(b[44],b[45])};
+    out.push(x);}
+  return out;}
+
+// ---------- weapons and armour: two tables in STAR.EXE, found by pattern ----------
+// Weapon rows are 8 bytes: d6 count, plus, strength threshold (99 = none), breakage (-99 = unbreakable),
+// missile row (-1 = none), attack change, parry change, and the fighting picture. Armour rows follow, after a row of FF,
+// as 2 bytes: armour (RS) and hindrance (BE). Items point at a row with their byte +5.
+const SWORD=[1,4,14,2,0xff,0,0], CUDGEL=[1,1,14,6,0xff,0xff,0xfd];
+function findWeaponTable(exe){
+  outer:for(let o=0;o+16<exe.length;o++){for(let k=0;k<7;k++)if(exe[o+k]!==SWORD[k]||exe[o+8+k]!==CUDGEL[k])continue outer;return o;}
+  return -1;}
+function readArms(exe,items){
+  const at=findWeaponTable(exe);if(at<0)throw new Error('The weapon table was not found in this STAR.EXE.');
+  const weapons=[];let o=at;
+  while(o+8<=exe.length&&!(exe[o]===0xff&&exe[o+1]===0xff&&exe[o+2]===0xff&&exe[o+3]===0xff)){const b=exe.subarray(o,o+8);
+    weapons.push({damage:{count:b[0],sides:6,code:1,plus:b[1]},strength_over:b[2]===99?null:b[2],breakage:s8(b[3]),
+      missile_row:s8(b[4]),attack:s8(b[5]),parry:s8(b[6]),picture:b[7]});o+=8;if(weapons.length>255)break;}
+  while(o<exe.length&&exe[o]===0xff)o++;
+  // The range table sits just before the weapons, after its own row of FF: 8-byte rows, one per missile row, of damage
+  // changes for 7 distance bands (-99 = out of reach) and a last byte we have not worked out.
+  const rangedRows=Math.max(0,...weapons.map(w=>w.missile_row+1)),ranged=[];let ro=at-8-8*rangedRows;
+  if(ro>=0&&exe[at-8]===0xff&&exe[at-1]===0xff)for(let k=0;k<rangedRows;k++,ro+=8)
+    ranged.push({bands:[...exe.subarray(ro,ro+7)].map(s8),last:exe[ro+7]});
+  const armourRows=Math.max(0,...items.filter(i=>(i.type&1)&&i.type!==0xffff).map(i=>i.row+1)), armour=[];
+  for(let k=0;k<armourRows;k++)armour.push({armour:exe[o+2*k],hindrance:exe[o+2*k+1]});
+  return {weapons,armour,ranged,weapon_table_at:at,armour_table_at:o};}
+
+// ---------- the rules ----------
+// The game's own rules (The Dark Eye, 3rd edition), as we read them. The faster option later only changes these numbers.
+const DEFAULT_RULES={
+  name:'original',
+  attack_bonus:0,          // added to every attack value
+  parry_bonus:0,           // added to every parry value
+  always_hit:1,            // a d20 roll this low always hits
+  always_miss:20,          // a d20 roll this high always misses
+  parry_each_round:1,      // how many attacks a fighter may parry in one round
+  hindrance_split:true,    // armour hindrance (BE) comes off attack and parry, half each (rounding the attack half up)
+  strength_bonus:1,        // extra damage per point of strength over the weapon's threshold
+  knocked_out_at:5,        // life at or below this: out of the fight (the manual: unconscious at 5 or fewer)
+  max_rounds:200,
+  // Bows and thrown weapons. The damage change per distance comes from the game's range table; these two are our stand-ins
+  // until we find the game's own: how many squares make one distance band, and the hit value (see rangedValue).
+  squares_per_band:3,
+  missile_max_squares:10,  // the manual: missiles reach up to 10 squares
+  ranged_base:'(intuition + dexterity + strength) / 5'};
+// GHunt's faster option: the same rules with easier hits and harder parries, so more swings land and fights end sooner.
+// Pick it in the lab or in the YAML (combat_rules_presets). The original rules stay the default.
+const RULE_PRESETS={original:DEFAULT_RULES,faster:{...DEFAULT_RULES,name:'faster',attack_bonus:3,parry_bonus:-4}};
+// Our stand-in for a hero's missile value: like the attack base, (IN + DX + ST) / 5, plus the missile or thrown skill.
+function rangedValue(h,skill){const a=h.attributes;return Math.round((a.intuition.now+a.dexterity.now+a.strength.now)/5)+h.skills[skill];}
+function bandOf(distance,rules){return Math.floor(Math.max(0,distance-1)/rules.squares_per_band);}
+
+// ---------- fighters ----------
+// From a hero (roa2chars readHero) or a monster (readMonsters). Rolls the monster's life.
+function heroFighter(h,ctx){
+  const {items,weapons,armour,rules}=ctx;const it=id=>items[id-1];
+  let weapon=null,rs=0,be=0;
+  for(const x of h.items){const i=it(x.item);if(!i||x.slot>14)continue;
+    if(x.slot===3&&(i.type&2)&&weapons[i.row]&&i.group>=0&&i.group<=8)weapon={item:i,row:weapons[i.row]};
+    if((i.type&1)&&armour[i.row]){rs+=armour[i.row].armour;be+=armour[i.row].hindrance;}}
+  if(!weapon&&ctx.standInWeapon){                         // lab stand-in: an unarmed hero gets a plain weapon for their best skill
+    const best=[1,2,3,4,5,6].sort((a,b)=>h.skills[b]-h.skills[a])[0];
+    const pick=items.find(i=>(i.type&2)&&i.group===best&&weapons[i.row]&&weapons[i.row].damage.count);
+    if(pick)weapon={item:pick,row:weapons[pick.row],standIn:true};}
+  const shooter=weapon&&weapon.item.group>=7;            // with a bow or thrown weapon in hand, close fighting is bare-handed
+  const skill=weapon&&!shooter?weapon.item.group:0;
+  let at=h.attack[skill]+(weapon&&!shooter?weapon.row.attack:0), pa=h.parry[skill]+(weapon&&!shooter?weapon.row.parry:0);
+  if(rules.hindrance_split){at-=Math.ceil(be/2);pa-=Math.floor(be/2);}
+  const st=h.attributes.strength.now, w=weapon&&weapon.row;
+  const bonus=w&&w.strength_over!=null?Math.max(0,st-w.strength_over)*rules.strength_bonus:0;
+  let missile=null;
+  if(weapon&&w.missile_row>=0&&ctx.ranged&&ctx.ranged[w.missile_row]&&(weapon.item.group===7||weapon.item.group===8))
+    missile={value:rangedValue(h,weapon.item.group)+rules.attack_bonus,damage:{...w.damage},bands:ctx.ranged[w.missile_row].bands,shots:99};
+  const attributes={};for(const [k,v] of Object.entries(h.attributes))attributes[k]=v.now;
+  return {name:h.name,side:'party',life:h.life,lifeMax:h.lifeMax,armour:rs,hindrance:be,missile,
+    astral:h.astral||0,astralMax:h.astralMax||0,spells:h.spells,attributes,magic_resistance:h.magic_resistance||0,level:h.level,
+    attack:at+rules.attack_bonus,parry:pa+rules.parry_bonus,attacks:1,
+    damage:w&&!shooter?{...w.damage,plus:w.damage.plus+bonus}:{count:1,sides:6,code:1,plus:0},
+    weapon:weapon?weapon.item.name+(weapon.standIn?' (lab stand-in)':''):'bare hands'};}
+function monsterFighter(m,rules,rng,n){
+  const life=roll(m.life,rng),astral=m.astral&&(m.astral.count||m.astral.plus)?roll(m.astral,rng):0,attributes={};
+  for(const [k,v] of Object.entries(m.attributes||{}))attributes[k]=roll(v,rng);
+  return {name:m.name+(n?' '+n:''),side:'monsters',life,lifeMax:life,astral,astralMax:astral,attributes,
+    magic_resistance:m.magic_resistance?roll(m.magic_resistance,rng):0,level:m.level,armour:m.armour,hindrance:0,
+    attack:m.attack+rules.attack_bonus,parry:m.parry+rules.parry_bonus,attacks:Math.max(1,m.attacks),
+    damage:m.damage,damage2:m.damage2&&m.damage2.count?m.damage2:null,experience:m.experience,weapon:'claws or weapon',
+    // A monster's bow or thrown weapons: the monster file gives shots and damage; we use its attack value to hit and
+    // the short bow's distance changes, as stand-ins.
+    missile:m.missile?{value:m.attack+rules.attack_bonus,damage:m.missile.damage,bands:[1,1,0,0,0,-1,-99],shots:m.missile.shots}:
+      m.thrown?{value:m.attack+rules.attack_bonus,damage:m.thrown.damage,bands:[1,0,0,-1,-99,-99,-99],shots:m.thrown.count}:null};}
+
+// A small seeded random number source, so a fight can be replayed.
+function seeded(seed){let s=(seed>>>0)||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+
+// ---------- one fight ----------
+// Each round every fighter still standing, in a random order, attacks a random standing enemy. An attack hits on a d20 at
+// or under the attack value; the defender, if it still has a parry left this round, parries on a d20 at or under its parry
+// value. A hit that is not parried does its damage roll minus the defender's armour. The fight ends when one side is out.
+function fight(party,monsters,opts={}){
+  const rules={...DEFAULT_RULES,...(opts.rules||{})},rng=opts.rng||Math.random,log=[];
+  const all=[...party,...monsters].map(f=>({...f}));
+  const st={swings:0,hits:0,parried:0,missed:0,wounds:0,damage:0};
+  const up=f=>f.life>rules.knocked_out_at, side=s=>all.filter(f=>f.side===s&&up(f));
+  let round=0;
+  while(side('party').length&&side('monsters').length&&round<rules.max_rounds){
+    round++;all.forEach(f=>f.parries=rules.parry_each_round);
+    const order=all.filter(up).map(f=>[rng(),f]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+    for(const f of order){
+      for(let a=0;a<f.attacks;a++){
+        if(!up(f))break;const foes=side(f.side==='party'?'monsters':'party');if(!foes.length)break;
+        const t=foes[Math.floor(rng()*foes.length)],r=1+Math.floor(rng()*20);st.swings++;
+        const hit=r<=rules.always_hit||(r<rules.always_miss&&r<=f.attack);
+        if(!hit){st.missed++;log.push([round,f.name,'misses',t.name]);continue;}
+        if(t.parries>0){t.parries--;const p=1+Math.floor(rng()*20);
+          if(p<rules.always_miss&&p<=t.parry){st.parried++;log.push([round,f.name,'is parried by',t.name]);continue;}}
+        st.hits++;const dmg=a===1&&f.damage2?f.damage2:f.damage,sp=Math.max(0,roll(dmg,rng)-t.armour);
+        t.life-=sp;st.damage+=sp;if(sp)st.wounds++;
+        log.push([round,f.name,'hits',t.name,sp,t.life]);
+        if(!up(t))log.push([round,t.name,t.life<=0?'dies':'falls',null]);}}}
+  const winner=side('party').length&&!side('monsters').length?'party':side('monsters').length&&!side('party').length?'monsters':'nobody';
+  return {winner,rounds:round,log,stats:st,fighters:all.map(f=>({name:f.name,side:f.side,life:f.life,lifeMax:f.lifeMax}))};}
+
+// Many fights with different dice, to see how long and how one-sided a match-up is.
+function trial(makeParty,makeMonsters,opts={}){
+  const n=opts.times||200,rng=opts.rng||seeded(opts.seed||1),res={party:0,monsters:0,nobody:0,rounds:0,swings:0,landed:0};
+  for(let i=0;i<n;i++){const f=fight(makeParty(rng),makeMonsters(rng),{rules:opts.rules,rng});
+    res[f.winner]++;res.rounds+=f.rounds;res.swings+=f.stats.swings;res.landed+=f.stats.wounds;}
+  return {times:n,party_wins:res.party/n,monster_wins:res.monsters/n,average_rounds:res.rounds/n,
+    swings_that_wound:res.swings?res.landed/res.swings:0};}
+
+function describeMonster(m){
+  const d={name:m.name,level:m.level,life:diceText(m.life),armour:m.armour,attack:m.attack,parry:m.parry,
+    attacks:m.attacks,damage:diceText(m.damage),move:m.move,magic_resistance:diceText(m.magic_resistance),experience:m.experience};
+  if(m.damage2.count)d.second_damage=diceText(m.damage2);
+  if(m.astral.count||m.astral.plus)d.astral=diceText(m.astral);
+  if(m.missile)d.missile={shots:m.missile.shots,damage:diceText(m.missile.damage)};
+  if(m.thrown)d.thrown={count:m.thrown.count,damage:diceText(m.thrown.damage)};
+  d.attributes={};for(const [k,v] of Object.entries(m.attributes))d.attributes[k]=diceText(v);
+  if(m.animal)d.animal=true;
+  return d;}
+
+// Everything combat needs, for the YAML file: the rules in force, weapons and armour by item, and the monsters.
+function combatYAMLParts(items,arms,monsters,rules){
+  const weapons=[],armour=[];
+  for(const i of items){if(i.type===0xffff)continue;
+    if((i.type&2)&&arms.weapons[i.row]&&arms.weapons[i.row].damage.count){const w=arms.weapons[i.row];
+      weapons.push({item:i.id,name:i.name,skill:i.group,damage:diceText(w.damage),strength_over:w.strength_over,
+        breakage:w.breakage===-99?'unbreakable':w.breakage,attack:w.attack,parry:w.parry});}
+    if((i.type&1)&&arms.armour[i.row])armour.push({item:i.id,name:i.name,armour:arms.armour[i.row].armour,hindrance:arms.armour[i.row].hindrance});}
+  return {combat_rules:{...DEFAULT_RULES,...(rules||{})},weapons,armour,monsters:monsters.map(describeMonster)};}
+
+const api={RULE_PRESETS,rangedValue,bandOf,combatYAMLParts,DEFAULT_RULES,MONSTER_SIZE,dice,diceText,roll,readMonsters,findWeaponTable,readArms,heroFighter,monsterFighter,
+  seeded,fight,trial,describeMonster};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2FIGHT=api;
+})(typeof window!=='undefined'?window:globalThis);
