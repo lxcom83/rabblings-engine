@@ -1572,7 +1572,7 @@ const combat=XeenCombat.create({S,player,game,play,choose,toast,roll,knownSpells
   if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&!world.blocked[by*area.w+bx]&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=performance.now()+2500;}});
 // ---------- each frame ----------
 let last=performance.now();
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){renderWorld(0);return;}
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){ripples.length=0;renderWorld(0);return;}
  const sp=(keys.ShiftLeft||game.run?9:5)*(player.fly?2:1)*dt,turn=2.2*dt;
  if(game.busy||$('party').style.display==='block'||$('setp').style.display==='block'){for(const k in keys)keys[k]=false;}
  const stepping=SET.move==='c'&&!player.fly;
