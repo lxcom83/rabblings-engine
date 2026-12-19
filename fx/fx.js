@@ -13,6 +13,7 @@ const HIT={0:'spark',1:'magic',2:'fire',3:'lightning',4:'frost',5:'acid',6:'ener
 const COL={0:'#e8dcc0',1:'#b070ff',2:'#ff8a20',3:'#cfe6ff',4:'#9fdcff',5:'#86d040',6:'#ffd860',7:'#b070ff',8:'#c03030'};
 function create(o){
  const {THREE,scene,camera}=o,live=[],tex={};
+ const FWD=new THREE.Vector3(0,0,1);   /* projectile meshes are built facing +Z, then turned to face their travel */
  const layer=document.createElement('div');layer.className='rabfx';
  Object.assign(layer.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'3',overflow:'hidden'});document.body.appendChild(layer);
  const cross=document.createElement('div');cross.className='rabfx-cross';
@@ -42,8 +43,14 @@ function create(o){
   const s=new THREE.Sprite(m);s.scale.set(size,size,1);scene.add(s);return s;}
  function screen(v){const r=o.viewRect(),p=v.clone().project(camera);return {x:r.x+(p.x+1)/2*r.w,y:r.y+(1-p.y)/2*r.h,behind:p.z>1};}
  /* something flies from a place to a target (a point, or a function giving the target's place now) */
- function shot(from,to,kind,speed,onHit){const s=picSprite('shot/'+(SHOT[kind]||'magic'),kind,kind===0?1.3:1.1,true);s.position.copy(from);
-  live.push({type:'shot',s,to:typeof to==='function'?to:()=>to,kind,speed,onHit,age:0});}
+ function shot(from,to,kind,speed,onHit){const toFn=typeof to==='function'?to:()=>to;
+  /* directional kinds (arrows, bolts, beams) fly as a real 3D mesh, pointed along their travel; round
+     ones (fire, poison, curse) and anything the model module can't make stay a camera-facing sprite */
+  let mesh=null;if(window.RabProjectiles){try{mesh=window.RabProjectiles.build(THREE,kind);}catch(e){mesh=null;}}
+  if(mesh){mesh.position.copy(from);scene.add(mesh);
+   live.push({type:'shot',mesh,s:null,to:toFn,kind,speed,onHit,age:0,spin:(mesh.userData&&mesh.userData.spin)||0});return;}
+  const s=picSprite('shot/'+(SHOT[kind]||'magic'),kind,kind===0?1.3:1.1,true);s.position.copy(from);
+  live.push({type:'shot',s,to:toFn,kind,speed,onHit,age:0});}
  function burst(at,kind){const s=kind<0?picSprite('impact/dust',1,.6,true):picSprite('impact/'+(HIT[kind]||'spark'),kind,.6,true);s.position.copy(at);live.push({type:'burst',s,age:0,life:kind<0?.3:.42,miss:kind<0});}
  function float(at,text,color){const e=document.createElement('div');e.className='rabfx-num';e.textContent=text;e.style.color=color||'#ffd860';layer.appendChild(e);
   live.push({type:'num',e,at:at.clone(),age:0,life:1.0});}
@@ -67,18 +74,23 @@ function create(o){
    const top=screen(sp.position.clone().setY(sp.position.y+sp.scale.y/2));if(top.behind)bar.style.display='none';else{bar.style.display='block';bar.style.left=top.x+'px';bar.style.top=(top.y-26)+'px';bar.querySelector('i').style.backgroundSize=Math.round(aimHp*100)+'% 100%';}}
   else{if(ring)ring.visible=false;bar.style.display='none';}
   for(let i=live.length-1;i>=0;i--){const L=live[i];L.age+=dt;let done=false;
-   if(L.type==='shot'){const to=L.to();if(!to){done=true;}else{const d=to.clone().sub(L.s.position),len=d.length(),step=L.speed*dt;
-     if(len<=step+.2){done=true;if(L.onHit)L.onHit();}else{L.s.position.addScaledVector(d,step/len);
-      {const a=screen(L.s.position),b=screen(to),sd=Math.hypot(b.x-a.x,b.y-a.y);L.s.material.rotation=-Math.atan2(b.y-a.y,b.x-a.x);
+   if(L.type==='shot'){const obj=L.mesh||L.s;const to=L.to();if(!to){done=true;}else{const d=to.clone().sub(obj.position),len=d.length(),step=L.speed*dt;
+     if(len<=step+.2){done=true;if(L.onHit)L.onHit();}else{obj.position.addScaledVector(d,step/len);
+      if(L.mesh){   /* real 3D: turn +Z to face the way it is travelling, then spin on its own axis */
+       (L.dir=L.dir||new THREE.Vector3()).copy(d).multiplyScalar(1/len);
+       (L.q=L.q||new THREE.Quaternion()).setFromUnitVectors(FWD,L.dir);L.mesh.quaternion.copy(L.q);
+       if(L.spin)L.mesh.rotateZ(L.spin*dt);}
+      else{const a=screen(obj.position),b=screen(to),sd=Math.hypot(b.x-a.x,b.y-a.y);obj.material.rotation=-Math.atan2(b.y-a.y,b.x-a.x);
        /* flying almost straight at or away from you: seen end on, so it shortens (and turns upright for no one) */
-       if(!L.bw){L.bw=L.s.scale.x;L.bh=L.s.scale.y;}const st=Math.max(.3,Math.min(1,sd/90));if(st<.6)L.s.material.rotation=0;L.s.scale.set(Math.max(L.bh,L.bw*st),L.bh,1);}}}
+       if(!L.bw){L.bw=obj.scale.x;L.bh=obj.scale.y;}const st=Math.max(.3,Math.min(1,sd/90));if(st<.6)obj.material.rotation=0;obj.scale.set(Math.max(L.bh,L.bw*st),L.bh,1);}}}
     if(L.age>6)done=true;}
    else if(L.type==='burst'){const t=L.age/L.life,k=(L.miss?.4:.6)+t*(L.miss?.5:1.3),r=L.s.userData.r||1;L.s.scale.set(r<1?k:k/r,r<1?k*r:k,1);L.s.material.opacity=1-t;done=t>=1;}
    else if(L.type==='num'){const t=L.age/L.life,p=screen(L.at);L.e.style.left=p.x+'px';L.e.style.top=(p.y-t*40)+'px';L.e.style.opacity=String(1-t*t);L.e.style.display=p.behind?'none':'block';done=t>=1;}
    else if(L.type==='flinch'){const t=L.age/L.life;done=t>=1;L.t.center.x=done?.5:.5+Math.sin(L.age*70)*.07*(1-t);}
    else if(L.type==='sink'){const t=L.age/L.life;L.s.position.y=L.y0-t*L.s.scale.y*.8;L.s.material.opacity=1-t;done=t>=1;}
-   if(done){if(L.s){scene.remove(L.s);if(L.type!=='shot'||true)L.s.material.dispose();}if(L.e)L.e.remove();live.splice(i,1);}}}
- function clear(){for(const L of live){if(L.type==='flinch')L.t.center.x=.5;if(L.s){scene.remove(L.s);L.s.material.dispose();}if(L.e)L.e.remove();}live.length=0;aimAt=null;if(ring)ring.visible=false;bar.style.display='none';}
+   if(done){if(L.mesh)scene.remove(L.mesh);   /* mesh geometry/materials are shared templates: remove, never dispose */
+    if(L.s){scene.remove(L.s);L.s.material.dispose();}if(L.e)L.e.remove();live.splice(i,1);}}}
+ function clear(){for(const L of live){if(L.type==='flinch')L.t.center.x=.5;if(L.mesh)scene.remove(L.mesh);if(L.s){scene.remove(L.s);L.s.material.dispose();}if(L.e)L.e.remove();}live.length=0;aimAt=null;if(ring)ring.visible=false;bar.style.display='none';}
  return {shot,burst,float,flinch,sink,hurt,aim,crosshair,update,clear};}
 window.RabFX={create,COL};
 })();
