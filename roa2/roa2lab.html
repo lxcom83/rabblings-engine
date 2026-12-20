@@ -84,6 +84,7 @@ td:first-child{color:var(--quiet);width:45%}
 <script src="roa2travel.js"></script>
 <script src="roa2camp.js"></script>
 <script src="roa2levels.js"></script>
+<script src="roa2subclasses.js"></script>
 <script src="roa2events.js"></script>
 <script src="events/finster.js"></script>
 <script src="events/binge2.js"></script>
@@ -265,10 +266,17 @@ function showHero(i){const h=sheetHero(i);if(!h)return;$('heroes').value=i;const
   if(d.spells){const best=[];for(const g of Object.values(d.spells))for(const [k,v] of Object.entries(g))best.push([k,v]);best.sort((a,b)=>b[1]-a[1]);
     html+='<h2>Best spells</h2>'+tbl(Object.fromEntries(best.slice(0,12)));}
   const C=ROA2CHARS,it=x=>rules.items[x.item-1]||{name:'item '+x.item},mine=townParty&&townParty.includes(h);
-  {const L=ROA2LEVELS,next=L.forLevel(h.level+1);html+='<h2>Experience</h2><p>'+esc((h.experience||0).toLocaleString()+' points; level '+(h.level+1)+' at '+next.toLocaleString()+'.')+(lastAward&&mine?'<br><span style="color:var(--quiet)">Last battle: '+esc(lastAward)+'</span>':'')+'</p>';
+  {const L=ROA2LEVELS,SB=window.ROA2SUBCLASS,next=L.forLevel(h.level+1);html+='<h2>Experience</h2><p>'+esc((h.experience||0).toLocaleString()+' points; level '+(h.level+1)+' at '+next.toLocaleString()+'.')+(lastAward&&mine?'<br><span style="color:var(--quiet)">Last battle: '+esc(lastAward)+'</span>':'')+'</p>';
+    const hasBuild=mine&&SB&&SB.presetsFor(h).length>0;
+    if(hasBuild){const presets=SB.presetsFor(h),cur=h.subclass||'classic',def=SB.presetDef(h,cur)||{};
+      const pa=(def.priority_attributes||[]).map(c=>SB.ATTR_MAP[c]).filter(Boolean);
+      const foc=SB.focusIds(def,skillTests||[]).map(id=>skillTests[id].name);
+      html+='<h2>Build</h2><div class="row"><select id="subsel">'+presets.map(p=>'<option value="'+p.key+'"'+(p.key===cur?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div>'+
+        '<p style="color:var(--quiet)">Auto-levels toward '+esc(pa.join(', ')||'its best attributes')+(foc.length?'; trains '+esc(foc.slice(0,5).join(', ')):'')+'. Each level is raised and spent for you \u2014 no manual point-spending.</p>';}
     if(mine&&L.canLevel(h)){const ch=L.defaultChoice(h),opt=(list,sel)=>list.filter(k=>h.attributes[k]).map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(k.replace('_',' '))+' '+h.attributes[k].now+'</option>').join('');
-      html+='<div class="row">Raise <select id="lvatt">'+opt(L.POSITIVE,ch.attribute)+'</select> Lower <select id="lvneg1">'+opt(L.NEGATIVE,ch.negatives[0])+'</select> and <select id="lvneg2">'+opt(L.NEGATIVE,ch.negatives[1])+'</select>'+
-        (h.astralMax?' Astral <select id="lvast">'+[0,1,2,3,4,5,6,7,8].map(n=>'<option'+(n===4?' selected':'')+'>'+n+'</option>').join('')+'</select> of 8':'')+'<button id="lvgo" class="go">Rise to level '+(h.level+1)+'</button></div>';}}
+      if(hasBuild)html+='<div class="row"><button id="lvauto" class="go">Level up as '+esc(SB.presetDef(h,h.subclass||'classic').name||'build')+' \u2192 level '+(h.level+1)+'</button></div>';
+      html+='<details'+(hasBuild?'':' open')+'><summary>Advanced (choose manually)</summary><div class="row">Raise <select id="lvatt">'+opt(L.POSITIVE,ch.attribute)+'</select> Lower <select id="lvneg1">'+opt(L.NEGATIVE,ch.negatives[0])+'</select> and <select id="lvneg2">'+opt(L.NEGATIVE,ch.negatives[1])+'</select>'+
+        (h.astralMax?' Astral <select id="lvast">'+[0,1,2,3,4,5,6,7,8].map(n=>'<option'+(n===4?' selected':'')+'>'+n+'</option>').join('')+'</select> of 8':'')+'<button id="lvgo" class="go">Rise to level '+(h.level+1)+'</button></div></details>';}}
   if(showHero.lvlog){html+='<p style="color:var(--gold)">'+esc(showHero.lvlog)+'</p>';showHero.lvlog='';}
   if(arms){const f=ROA2FIGHT.heroFighter(h,fightCtx());html+='<h2>In a fight</h2>'+tbl({weapon:f.weapon,attack:f.attack,parry:f.parry,armour:f.armour,hindrance:f.hindrance||0,life:h.life+'/'+h.lifeMax});}
   const worn=h.items.filter(x=>x.slot<C.PACK_FIRST).sort((a,b)=>a.slot-b.slot),pack=h.items.filter(x=>x.slot>=C.PACK_FIRST).sort((a,b)=>a.slot-b.slot);
@@ -278,6 +286,9 @@ function showHero(i){const h=sheetHero(i);if(!h)return;$('heroes').value=i;const
   if(mine)html+='<p style="color:var(--quiet)">Buy gear in the shops, then wear it here. The party takes what it wears into battles and on the road.</p>';
   if(showHero.msg){html+='<p class="warn">'+esc(showHero.msg)+'</p>';showHero.msg='';}
   $('sheetbody').innerHTML=html;
+  const ss=$('subsel');if(ss)ss.onchange=()=>{h.subclass=ss.value;showHero(i);};
+  const la=$('lvauto');if(la)la.onclick=()=>{const choice=window.ROA2SUBCLASS.choiceFor(h,h.subclass||'classic',{tests:skillTests||[]});
+    const r=ROA2LEVELS.levelUp(h,choice,{rng:Math.random,tests:skillTests||[]});if(r)showHero.lvlog=r.log.join(' ');showHero(i);};
   const lv=$('lvgo');if(lv)lv.onclick=()=>{const r=ROA2LEVELS.levelUp(h,{attribute:$('lvatt').value,negatives:[$('lvneg1').value,$('lvneg2').value],astral:$('lvast')?+$('lvast').value:0},{rng:Math.random,tests:skillTests||[]});
     if(r)showHero.lvlog=r.log.join(' ');showHero(i);};
   $('sheetbody').querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{const r=C.wear(h,+b.dataset.wear,rules.items);if(!r.ok)showHero.msg=r.why;showHero(i);});

@@ -54,9 +54,12 @@ function levelUp(h,choice,ctx){const {rng,tests,rules=LEVEL_RULES}=ctx,log=[];if
   h.lifeMax+=life;h.life+=life;if(astral){h.astralMax+=astral;h.astral+=astral;}
   log.push('Life +'+life+(astral?', astral +'+astral:'')+'.');
   const cls=className(h),raise=(value)=>value<rules.max_value&&dice(value<10?2:3,rng)>value;
-  // skills
+  // skills. A sub-class auto-level track may pass choice.skillFocus (skill ids to raise first); without it the
+  // order is unchanged — the skills the hero is already best at, exactly as before.
   let tries=rules.skill_tries[cls]||rules.skill_tries.default;const up=[];
-  const skillOrder=tests.filter(t=>t.id<h.skills.length).map(t=>t.id).sort((x,y)=>(h.skills[y]||0)-(h.skills[x]||0));
+  const focus=(choice.skillFocus||[]).filter(id=>id<h.skills.length),focusSet=new Set(focus);
+  const rest=tests.filter(t=>t.id<h.skills.length&&!focusSet.has(t.id)).map(t=>t.id).sort((x,y)=>(h.skills[y]||0)-(h.skills[x]||0));
+  const skillOrder=[...focus,...rest];
   for(const id of skillOrder){if(tries<=0)break;const max=Math.max(1,tests[id].tries||1);
     for(let k=0;k<max&&tries>0;k++){tries--;if(raise(h.skills[id])){h.skills[id]++;up.push(tests[id].name);
       if(id<7&&h.attack&&h.parry){if(h.attack[id]<=h.parry[id])h.attack[id]++;else h.parry[id]++;}break;}}}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Realms of Arkania — choose a chronicle</title>
+<style>
+:root{--bg:#14110c;--panel:#1d1912;--line:#3a3220;--ink:#efe7d4;--quiet:#b7ab8f;--gold:#d8b45a;--dim:#6f654d;}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#241e14,var(--bg));color:var(--ink);
+  font:16px/1.5 "Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif;min-height:100vh;padding:28px 18px 48px}
+.wrap{max-width:1000px;margin:0 auto}
+a.back{color:var(--quiet);text-decoration:none;font-size:14px}
+a.back:hover{color:var(--gold)}
+h1{font-size:30px;margin:14px 0 2px;letter-spacing:.5px}
+.sub{color:var(--quiet);margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.card.soon{opacity:.72}
+.book{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)}
+.card h2{font-size:21px;margin:4px 0 8px}
+.card p{color:var(--quiet);font-size:14.5px;margin:0 0 16px;flex:1}
+.go{display:block;text-align:center;text-decoration:none;font:inherit;font-size:16px;padding:11px 14px;border-radius:9px;
+  background:var(--gold);color:#201a0c;border:0;font-weight:600;cursor:pointer}
+.go:hover{filter:brightness(1.08)}
+.soonbtn{display:block;text-align:center;padding:11px 14px;border-radius:9px;background:transparent;color:var(--dim);
+  border:1px dashed var(--line);font-size:14px}
+.pill{position:absolute;top:14px;right:14px;font-size:11px;letter-spacing:1px;text-transform:uppercase;
+  color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.pill.play{color:var(--gold);border-color:var(--gold)}
+.fine{color:var(--dim);font-size:13px;margin-top:24px;max-width:70ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../index.html">&larr; Engine</a>
+  <h1>Realms of Arkania</h1>
+  <p class="sub">One world, three chronicles. Each is brought up to date from your own copy of the game — pick where to begin.</p>
+
+  <div class="grid">
+    <div class="card soon">
+      <span class="pill">Soon</span>
+      <div class="book">Book I</div>
+      <h2>Blade of Destiny</h2>
+      <p>The journey north to Thorwal and the hunt for the lost blade. Being brought into the engine.</p>
+      <span class="soonbtn">Coming soon</span>
+    </div>
+
+    <div class="card">
+      <span class="pill play">Playable</span>
+      <div class="book">Book II</div>
+      <h2>Star Trail</h2>
+      <p>Walk the towns and dungeon levels in 3D with the game's own models — shop, talk, fight its battles, travel overland, level up. The furthest along.</p>
+      <a class="go" href="roa2lab.html">Play Star Trail</a>
+    </div>
+
+    <div class="card soon">
+      <span class="pill">Soon</span>
+      <div class="book">Book III</div>
+      <h2>Shadows over Riva</h2>
+      <p>The darkness beneath Riva and the reckoning that ends the trilogy. In progress and joining here soon.</p>
+      <span class="soonbtn">Coming soon</span>
+    </div>
+  </div>
+
+  <p class="fine">Add your own copy of each game when you open it. Your files stay on this device and nothing is uploaded.</p>
+</div>
+</body>
+</html>
