@@ -37,6 +37,23 @@ td:first-child{color:var(--quiet);width:45%}
 #use{position:fixed;right:16px;bottom:16px;z-index:2;display:none;padding:14px 18px;font-size:16px}
 @media (pointer:coarse){#use{display:block}}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8;z-index:2;pointer-events:none}
+/* ---- game mode (?game=1): a proper boot menu over the box art; dev tools hidden ---- */
+body.game .labonly{display:none!important}
+body.game #load{display:none!important}
+#gmenu{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  background:#0b0906 url("menu/startrail.jpg") center/cover no-repeat}
+#gmenu::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0906cc 0%,#0b090688 45%,#0b090633 100%)}
+body.game.booting #gmenu{display:flex}
+.gm-inner{position:relative;z-index:1;margin:0 0 0 6vw;max-width:360px;color:#efe7d4;font-family:"Iowan Old Style",Palatino,Georgia,serif}
+.gm-sub{color:#e8dcc0;font-size:15px;margin:0 0 18px;text-shadow:0 1px 3px #000}
+.gm-row{display:flex;flex-direction:column;gap:10px;max-width:280px}
+.gm-btn{display:block;text-align:left;font:inherit;font-size:18px;padding:11px 16px;border-radius:9px;cursor:pointer;
+  background:#1d1912e0;color:#efe7d4;border:1px solid #6b5a30;text-shadow:0 1px 2px #000}
+.gm-btn:hover{background:#2a2316f0;border-color:#d8b45a}
+.gm-btn.gm-go{background:#d8b45a;color:#201a0c;border:0;font-weight:600}
+.gm-btn:disabled{opacity:.4;cursor:default}
+.gm-pick{color:#cbb98a;font-size:13px;margin-top:14px}
+.gm-pick label{text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -44,14 +61,16 @@ td:first-child{color:var(--quiet);width:45%}
 <div id="cross"></div>
 <canvas id="mini" width="180" height="180"></canvas>
 <div id="panel">
- <h1>Realms of Arkania 2 Map Lab</h1>
- <p>Add your own copy of Realms of Arkania: Star Trail to walk its towns and dungeons in 3D with the game's own models and pictures. Walk in, shop, talk, fight the game's battles, travel between towns and level up. The first two levels of the Dwarven Pit have their story events (decoded from the game's program); other places' events are still to come. Your files stay on this device and nothing is uploaded; Save game keeps your party in this browser.</p>
+ <h1 class="labonly">Realms of Arkania 2 Map Lab</h1>
+ <p class="labonly">Add your own copy of Realms of Arkania: Star Trail to walk its towns and dungeons in 3D with the game's own models and pictures. Walk in, shop, talk, fight the game's battles, travel between towns and level up. The first two levels of the Dwarven Pit have their story events (decoded from the game's program); other places' events are still to come. Your files stay on this device and nothing is uploaded; Save game keeps your party in this browser.</p>
+ <div class="labonly">
  <label for="files">Your game folder (the one with STAR.EXE and the DATA folder)</label>
  <input id="files" type="file" webkitdirectory multiple>
  <label for="files2">or choose STAR.EXE, STAR.DAT and RAW.DAT (add CHARS1.DAT from GAMES for the ready-made heroes)</label>
  <input id="files2" type="file" accept=".DAT,.dat,.EXE,.exe" multiple>
  <label for="maps">Map</label>
  <div class="row"><select id="maps" disabled></select></div>
+ </div>
  <div class="row" style="margin-top:8px"><button id="load" class="go" disabled>Walk this map</button><button id="hide">Hide panel</button><button id="usebtn">Use</button></div>
  <div class="row" style="margin-top:8px"><button id="partybtn" disabled>Heroes</button><button id="yamlbtn" disabled>Save rules as YAML</button><select id="rulesel" title="Original: the game's own hit and parry rules. Faster: attack +3, parry -4, spells +2."><option value="original">Original rules</option><option value="faster">Faster rules</option></select><button id="savebtn" disabled>Save game</button><button id="loadbtn" disabled>Load game</button><button id="travelbtn" disabled>Travel</button><button id="usebtn" disabled title="Use an item the story scripts know (heather on a caught swamp rantz...)">Use item</button></div>
  <div class="row" style="margin-top:8px"><label>Graphics: <select id="artsel" title="Upscale the game's own art. Original = raw pixels."><option value="orig">Original pixels</option><option value="smooth">Smooth</option><option value="scale2x">Upscaled 2x</option><option value="scale4x">Upscaled 4x</option></select></label></div>
@@ -63,15 +82,25 @@ td:first-child{color:var(--quiet);width:45%}
  <div class="row"><select id="bspell" title="Pick a spell, then click whom to cast it at"><option value="">Strike or shoot</option></select><button id="bend">End turn</button><button id="bauto">Computer plays this turn</button><button id="ball">Computer plays to the end</button><button id="bleave">Leave</button></div>
  <div id="blog"></div></div>
 <div id="sheet" hidden><div class="row"><select id="heroes"></select><button id="sheetclose">Close</button></div><div id="sheetbody"></div>
+ <div class="labonly">
  <h2>Battles</h2><p>The game's own battles, on its battlefields with its pictures. Click a hero, then a lit square to move or a monster next to them to strike. A hero with a bow or throwing weapon shoots at a monster further away. Without CHARS1.DAT the people who join fight instead (Antharon carries a long bow).</p>
  <div class="row"><select id="battles"></select><select id="bparty"><option value="ready">Ready-made heroes</option><option value="join">People who join</option></select><button id="bstart">Start battle</button></div>
  <h2>Fight test</h2><p>The ready-made heroes (or, without CHARS1.DAT, the people who join) against monsters, with the game's own rules. Heroes with no weapon get a plain one for their best skill, only here in the lab.</p>
  <div class="row"><select id="monster"></select><select id="mcount"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option><option>8</option></select></div>
- <div class="row" style="margin-top:6px"><button id="fightone">Fight once</button><button id="fightmany">Fight 200 times</button></div><div id="fightout"></div></div>
+ <div class="row" style="margin-top:6px"><button id="fightone">Fight once</button><button id="fightmany">Fight 200 times</button></div><div id="fightout"></div></div></div>
 <div id="travel" hidden><div class="row"><b>Overland travel</b><select id="tfrom"></select><span>to</span><select id="tto"></select><button id="tgo" class="go">Set off</button><button id="tclose">Close</button></div>
  <div id="trbody"><canvas id="tcanvas" width="560" height="640"></canvas><div id="trside"><div id="trlog"></div><div id="tcamp"></div></div></div></div>
 <div id="place" hidden><div class="row"><b id="pname"></b><button id="pclose">Leave</button></div><div id="pbody"></div></div>
 <button id="use">Use</button>
+<div id="gmenu"><div class="gm-inner">
+  <p class="gm-sub" id="gmSub">Add your copy of Star Trail to begin.</p>
+  <div class="gm-row">
+    <button id="gnew" class="gm-btn gm-go" hidden>New Game</button>
+    <button id="gcont" class="gm-btn" hidden>Continue</button>
+    <button id="gopts" class="gm-btn" hidden>Options</button>
+  </div>
+  <p class="gm-pick" id="gmPick"><label>Choose game folder<input id="gfiles" type="file" webkitdirectory multiple hidden></label> · <label>or choose files<input id="gfiles2" type="file" multiple hidden></label></p>
+</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="roa2.js"></script>
 <script src="../render/upscale.js"></script>
@@ -143,7 +172,7 @@ async function addFiles(list){
       fillHeroes();rep.push(['Heroes',heroes.length+(fc?'':' (add CHARS1.DAT for the ready-made six)')],['Items',rules.items.length]);
     }catch(e){rep.push(['<span class="warn">Heroes</span>','<span class="warn">'+e.message+'</span>']);}
     rep.push(['Maps found',levels.length],['Models in STAR.DAT',star.list.filter(e=>/\.3D$/i.test(e.name)&&e.size).length],['Pictures in RAW.DAT',raw.list.length]);
-    $('hud').textContent='Pick a map and press Walk this map';
+    $('hud').textContent='Pick a map and press Walk this map';if(GAME)gameReady();
   }catch(e){rep.push(['<span class="warn">Problem</span>','<span class="warn">'+e.message+'</span>']);$('hud').textContent=e.message;}
   $('report').innerHTML=rep.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');}
 // ---------- heroes ----------
@@ -688,6 +717,18 @@ function loadGame(){const t=localStorage.getItem(SAVE_KEY);if(!t)return null;con
 $('savebtn').onclick=()=>{const g=saveGame();$('savebtn').textContent=g?'Saved':'Nothing to save';setTimeout(()=>$('savebtn').textContent='Save game',1500);};
 $('loadbtn').onclick=()=>{const g=loadGame();$('loadbtn').textContent=g?'Loaded':'No saved game';setTimeout(()=>$('loadbtn').textContent='Load game',1500);};
 $('travelbtn').onclick=()=>openTravel();
+// ---------- game mode (?game=1): boot to a menu over the box art; dev map/battle tools hidden ----------
+const GAME=/[?&]game=1/.test(location.search);
+function gameReady(){$('gmSub').textContent='Choose New Game to begin, or Continue a saved game.';
+  $('gnew').hidden=false;$('gopts').hidden=false;$('gmPick').style.display='none';
+  try{if(localStorage.getItem(SAVE_KEY))$('gcont').hidden=false;}catch(e){}}
+function startNewGame(){getParty();let k=levels.findIndex(l=>/KVIRASIM/i.test(l.map));
+  if(k<0)k=levels.findIndex(l=>l.sky);if(k<0)k=0;document.body.classList.remove('booting');$('hud').textContent='';load(k);}
+if(GAME){document.body.classList.add('game','booting');
+  $('gfiles').onchange=e=>addFiles(e.target.files);$('gfiles2').onchange=e=>addFiles(e.target.files);
+  $('gnew').onclick=startNewGame;
+  $('gcont').onclick=()=>{const g=loadGame();if(g)document.body.classList.remove('booting');else $('gmSub').textContent='No saved game found \u2014 start a New Game.';};
+  $('gopts').onclick=()=>{document.body.classList.remove('booting');$('panel').scrollIntoView();};}
 // using an item: the scripts' `uses` (item name -> steps), offered for the items the party carries
 function usable(){const out=[];for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{}))for(const n of Object.keys(sc.uses||{})){
   const it=rules&&rules.items.find(i=>i.name===n);if(it&&getParty().some(h=>h.items.some(x=>x.item===it.id)))out.push({name:n,steps:sc.uses[n]});}return out;}
