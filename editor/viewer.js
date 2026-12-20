@@ -193,11 +193,11 @@ function buildStorey3D(st,w,h,U,step,floorGroup,wallGroup,thingGroup,eventGroup,
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,sid=st.surface[i];if(!sid)continue;if(!inBand(st,i))continue;if(st.corners&&st.corners[i])continue;const c=surfColor(sid);if(!c)continue;(byCol[c]=byCol[c]||[]).push([x,y,st.floor[i]||0]);}
   const quad=new THREE.PlaneGeometry(U,U);
   for(const c in byCol){const m=new THREE.MeshLambertMaterial({color:c});const g=new THREE.InstancedMesh(quad,m,byCol[c].length);
-    const d=new THREE.Object3D();byCol[c].forEach(([x,y,fz],k)=>{d.position.set(x*U,baseY+fz*step,y*U);d.rotation.x=-Math.PI/2;d.updateMatrix();g.setMatrixAt(k,d.matrix);});floorGroup.add(g);}
+    const d=new THREE.Object3D();byCol[c].forEach(([x,y,fz],k)=>{d.position.set((x+0.5)*U,baseY+fz*step,(y+0.5)*U);d.rotation.x=-Math.PI/2;d.updateMatrix();g.setMatrixAt(k,d.matrix);});floorGroup.add(g);}
   // top-level accent — a glowing overlay on cells at the highest shown level
   if(hiGroup&&hiLite&&levels.length>1){const hv=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!st.surface[i]||!inBand(st,i))continue;if(Math.abs(absH(st,i)-bandHi)>1e-6)continue;hv.push([x,y,st.floor[i]||0]);}
     if(hv.length){const hm2=new THREE.MeshBasicMaterial({color:0xffd860,transparent:true,opacity:0.5,side:THREE.DoubleSide});const g=new THREE.InstancedMesh(quad,hm2,hv.length);
-      const d=new THREE.Object3D();hv.forEach(([x,y,fz],k)=>{d.position.set(x*U,baseY+fz*step+0.04,y*U);d.rotation.x=-Math.PI/2;d.updateMatrix();g.setMatrixAt(k,d.matrix);});hiGroup.add(g);}}
+      const d=new THREE.Object3D();hv.forEach(([x,y,fz],k)=>{d.position.set((x+0.5)*U,baseY+fz*step+0.04,(y+0.5)*U);d.rotation.x=-Math.PI/2;d.updateMatrix();g.setMatrixAt(k,d.matrix);});hiGroup.add(g);}}
   // sloped cells → tilted quads
   if(st.corners){const sv=[],sc=[];
     for(const k in st.corners){const cn=st.corners[k];if(!cn)continue;const i=+k;if(!st.surface[i]||!inBand(st,i))continue;const x=i%w,y=(i/w|0);

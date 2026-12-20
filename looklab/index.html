@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabblings engine — Look Lab</title>
+<style>
+ :root{color-scheme:dark}
+ *{box-sizing:border-box}
+ body{margin:0;background:#0f1218;color:#dfe6f2;font:14px/1.5 system-ui,sans-serif}
+ header{position:sticky;top:0;z-index:5;background:#141821;border-bottom:1px solid #2a3142;padding:10px 16px}
+ h1{font-size:15px;margin:0 0 8px}h1 span{color:#8a94a8;font-weight:400}
+ .ctrls{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+ .c{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#9aa6bb}
+ .c select,.c input[type=range]{accent-color:#3a66d6}
+ select{background:#12151c;border:1px solid #333c52;border-radius:7px;color:#cfd7e6;padding:5px 8px;font-size:13px}
+ button{background:#232a38;border:1px solid #3a4559;border-radius:7px;color:#cfd7e6;padding:6px 12px;font-size:13px;cursor:pointer}
+ button:hover{background:#2e384a}
+ main{padding:16px;display:grid;gap:18px}
+ .mat{background:#141821;border:1px solid #232a38;border-radius:12px;padding:14px}
+ .mat h2{font-size:13px;margin:0 0 10px;color:#c2cad9}.mat h2 b{color:#ffd860}
+ .tiles{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+ .tile{display:flex;flex-direction:column;align-items:center;gap:5px}
+ .tile span{font-size:11px;color:#8a94a8}
+ .tile canvas{width:150px;height:150px;border:1px solid #2a3142;border-radius:6px;background:#000;image-rendering:pixelated}
+ .wall{margin-top:14px}.wall span{font-size:11px;color:#8a94a8}
+ .wall canvas{display:block;width:100%;height:190px;border:1px solid #2a3142;border-radius:8px;margin-top:5px}
+ .note{color:#6d7891;font-size:12px;padding:0 16px 20px}
+</style></head><body>
+<header>
+ <h1>Rabblings engine — Look Lab <span>· experiment with upscaling + wall weathering on sample stone &amp; wood</span></h1>
+ <div class="ctrls">
+  <label class="c">Upscaler<select id="up"></select></label>
+  <label class="c">Weathering <span id="intv" style="color:#dfe6f2"></span><input id="int" type="range" min="0" max="100" value="60"></label>
+  <label class="c">Wood planks<select id="axis"><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
+  <label class="c">&nbsp;<button id="seed">New variation</button></label>
+ </div>
+</header>
+<main id="main"></main>
+<p class="note">Stone and wood use different overlay sets and blend rules (stone: isotropic pitting/cracks/moss · wood: grain + knots along the plank, seam darkening, floor rot). Overlays are procedural here so the look is tunable now; they can be swapped for authored art behind the same call. The upscaler and weathering are shared engine modules — this lab just drives them.</p>
+<script src="upscale.js"></script><script src="weather.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
+let SEED=1;
+// --- sample base textures (stand-ins for a game's own wall art) ---
+function rngOf(seed){let s=(seed>>>0)||1;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};}
+// Each block / plank gets its OWN shade across the whole canvas, so a big patch varies block-to-block (no repeated pattern).
+function stoneBase(size,seed){const c=cv(size,size),g=c.getContext('2d');const r=rngOf(seed);
+  g.fillStyle='#2b2822';g.fillRect(0,0,size,size);let row=0;
+  for(let y=0;y<size;y+=16){const off=(row%2)?-16:0;for(let x=off;x<size;x+=32){const sh=(r()*30-15)|0;g.fillStyle='rgb('+(118+sh)+','+(110+sh)+','+(100+sh)+')';g.fillRect(x+1,y+1,30,14);}row++;}
+  return c;}
+function woodBase(size,seed){const c=cv(size,size),g=c.getContext('2d');const r=rngOf(seed+99);
+  for(let y=0;y<size;y+=12){const sh=(r()*24-12)|0;g.fillStyle='rgb('+(124+sh)+','+(84+sh)+','+(46+sh)+')';g.fillRect(0,y,size,12);g.fillStyle='rgba(38,22,8,0.7)';g.fillRect(0,y+11,size,1);}
+  return c;}
+function show(dst,src){const c=dst.getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,dst.width,dst.height);c.drawImage(src,0,0,dst.width,dst.height);}
+function tileWall(dst,tile,smooth){const c=dst.getContext('2d');const DW=dst.width=dst.clientWidth||760,DH=dst.height;c.imageSmoothingEnabled=!!smooth;
+  const sz=tile.width>=200?220:Math.max(48,Math.round(tile.width*1.4));for(let y=0;y<DH;y+=sz)for(let x=0;x<DW;x+=sz)c.drawImage(tile,x,y,sz,sz);}
+function section(mat,label){const el=document.createElement('section');el.className='mat';
+  el.innerHTML='<h2>'+label+'</h2><div class="tiles">'+
+   ['Base art','Weathered (varied)','Weathered + upscaled'].map((t,i)=>'<div class="tile"><canvas width="150" height="150" data-i="'+i+'"></canvas><span>'+t+'</span></div>').join('')+
+   '</div><div class="wall"><span>Tiled wall</span><canvas height="190" data-wall="1"></canvas></div>';
+  return el;}
+function render(){
+  const mode=$('up').value,intensity=+$('int').value/100,axis=$('axis').value;$('intv').textContent=Math.round(intensity*100)+'%';
+  const smooth=(mode==='smooth');
+  for(const sec of document.querySelectorAll('.mat')){const mat=sec.dataset.mat;
+    const base64=mat==='wood'?woodBase(64,SEED):stoneBase(64,SEED);
+    const big=mat==='wood'?woodBase(256,SEED):stoneBase(256,SEED);
+    const weatheredBig=RabWeather.apply(big,mat,{intensity,plankAxis:axis,seed:SEED});   // a large patch, weathered whole → blocks vary
+    const upTile=RabUpscale.apply(RabWeather.apply(base64,mat,{intensity,plankAxis:axis,seed:SEED}),mode);
+    const cs=sec.querySelectorAll('.tile canvas');
+    show(cs[0],base64);
+    {const c=cs[1].getContext('2d');c.imageSmoothingEnabled=false;c.clearRect(0,0,150,150);c.drawImage(weatheredBig,0,0,150,150);}
+    {const c=cs[2].getContext('2d');c.imageSmoothingEnabled=smooth;c.clearRect(0,0,150,150);c.drawImage(upTile,0,0,150,150);}
+    const wall=sec.querySelector('[data-wall]');tileWall(wall,weatheredBig,false);
+    for(const cc of cs)cc.style.imageRendering='pixelated';wall.style.imageRendering='pixelated';}
+}
+// build
+RabUpscale.MODES.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;$('up').appendChild(o);});
+$('up').value='scale2x';
+const main=$('main');for(const [v,l] of RabWeather.MATERIALS){const s=section(v,v==='wood'?'Wood wall':'Stone wall');s.dataset.mat=v;main.appendChild(s);}
+$('up').onchange=render;$('int').oninput=render;$('axis').onchange=render;$('seed').onclick=()=>{SEED=(Math.random()*1e6)|0;render();};
+addEventListener('resize',render);render();
+</script></body></html>
