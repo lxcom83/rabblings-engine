@@ -54,6 +54,7 @@ td:first-child{color:var(--quiet);width:45%}
  <div class="row"><select id="maps" disabled></select></div>
  <div class="row" style="margin-top:8px"><button id="load" class="go" disabled>Walk this map</button><button id="hide">Hide panel</button><button id="usebtn">Use</button></div>
  <div class="row" style="margin-top:8px"><button id="partybtn" disabled>Heroes</button><button id="yamlbtn" disabled>Save rules as YAML</button><select id="rulesel" title="Original: the game's own hit and parry rules. Faster: attack +3, parry -4, spells +2."><option value="original">Original rules</option><option value="faster">Faster rules</option></select><button id="savebtn" disabled>Save game</button><button id="loadbtn" disabled>Load game</button><button id="travelbtn" disabled>Travel</button><button id="usebtn" disabled title="Use an item the story scripts know (heather on a caught swamp rantz...)">Use item</button></div>
+ <div class="row" style="margin-top:8px"><label>Graphics: <select id="artsel" title="Upscale the game's own art. Original = raw pixels."><option value="orig">Original pixels</option><option value="smooth">Smooth</option><option value="scale2x">Upscaled 2x</option><option value="scale4x">Upscaled 4x</option></select></label></div>
  <table id="report"></table>
  <p style="margin-top:10px">Click the view to look around. WASD or arrows move, E or Space opens and shuts doors, names the building ahead and goes into shops, inns, taverns, healers, smiths and temples, walking onto stairs takes them (blue on the small map; green is a way out), F toggles flying through walls (Space and C rise and sink while flying), Esc frees the mouse. On a phone: drag the left side to move, the right side to look.</p>
 </div>
@@ -73,6 +74,7 @@ td:first-child{color:var(--quiet);width:45%}
 <button id="use">Use</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="roa2.js"></script>
+<script src="../render/upscale.js"></script>
 <script src="roa2chars.js"></script>
 <script src="roa2combat.js"></script>
 <script src="roa2battle.js"></script>
@@ -104,6 +106,7 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.05,400);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 
 let lastAward='',skillTests=null,campTexts={},travelData=null,talkData=null,townTalkList=[],conv=null,towns=null,placeLinks=[],townParty=null,spellBook=null,fights=[],fields=[],arms=null,monsters=[],rules=null,heroes=[],star=null,raw=null,levels=[],level=null,built=null,world=null,sky=null,fly=false;
+let artMode='orig';   // texture upscaler: orig | smooth | scale2x | scale4x (shared RabUpscale module)
 const player={x:0,y:0,z:0,yaw:0,pitch:0},keys=new Set();
 
 // ---------- files ----------
@@ -297,9 +300,13 @@ $('files').onchange=e=>addFiles(e.target.files);$('files2').onchange=e=>addFiles
 
 // ---------- building ----------
 const texCache=new Map();
-function material(name,clear0,side){const k=name+'|'+(clear0?1:0)+'|'+side;if(texCache.has(k))return texCache.get(k);
-  const t=ROA2.readTexture(raw.get(name)),tex=new THREE.DataTexture(ROA2.textureRGBA(t,clear0),t.w,t.h,THREE.RGBAFormat);
-  tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.needsUpdate=true;
+function rgbaCanvas(rgba,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');const id=cx.createImageData(w,h);id.data.set(rgba);cx.putImageData(id,0,0);return c;}
+function material(name,clear0,side){const k=name+'|'+(clear0?1:0)+'|'+side+'|'+artMode;if(texCache.has(k))return texCache.get(k);
+  const t=ROA2.readTexture(raw.get(name)),rgba=ROA2.textureRGBA(t,clear0);let tex;
+  if(artMode!=='orig'&&window.RabUpscale){const cv=RabUpscale.apply(rgbaCanvas(rgba,t.w,t.h),artMode);tex=new THREE.CanvasTexture(cv);
+    tex.magFilter=artMode==='smooth'?THREE.LinearFilter:THREE.NearestFilter;tex.minFilter=THREE.LinearFilter;}
+  else{tex=new THREE.DataTexture(rgba,t.w,t.h,THREE.RGBAFormat);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;}
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.needsUpdate=true;
   const m=new THREE.MeshBasicMaterial({map:tex,side:side==='front'?THREE.FrontSide:THREE.DoubleSide,alphaTest:clear0?.5:0});
   if(side==='over'){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;}
   texCache.set(k,m);return m;}
@@ -677,6 +684,7 @@ function openUse(){const u=usable();if(!u.length){toast('Nothing to use here');r
   $('pname').textContent='Use an item';$('pbody').innerHTML=u.map((x,i)=>'<button class="evu" data-i="'+i+'">'+esc(x.name)+'</button> ').join('')+' <button id="evuno">Close</button>';$('place').hidden=false;
   document.querySelectorAll('.evu').forEach(b=>b.onclick=()=>{closePlace();runSteps(u[+b.dataset.i].steps,'Use '+u[+b.dataset.i].name,()=>{});});$('evuno').onclick=closePlace;}
 $('usebtn').onclick=openUse;$('tclose').onclick=closeTravel;$('tgo').onclick=()=>setOff();
+$('artsel').onchange=e=>{artMode=e.target.value;if(level)load(levels.indexOf(level));};   // reloads the current map with the chosen upscaler
 function hud(){if(!level)return;const [c,r]=squareAt(player.x,player.z);let near='';
   for(const [x,y] of ahead().slice(1)){const p=built.places.find(p=>p.x===x&&p.y===y);if(p){near=' · ahead: '+p.name;break;}
     if(movers.some(m=>!m.loop&&m.column===x&&m.row===y)){near=' · a door ahead (E to use)';break;}}
