@@ -225,6 +225,7 @@ const KINDS={
  21007:{who:'kilnking',hp:900,speed:52,h:170,r:40,melee:20,rate:2,reach:96,shoot:{dmg:12,speed:450,img:'fireball',every:2.6,n:3},boss:1},
 };
 const foes=[];
+const CORPSE_LINGER=3,CORPSE_FADE=0.8;   // a slain foe's body lingers this many seconds, then fades out over this many
 for(const t of info.things){if(!inPlay(t))continue;const k=KINDS[DOOM?(t.role==='enemy'?ROLE[t.kind]:0):t.type];if(!k)continue;
  const s=sec(t.x,t.y);if(s<0)continue;
  const kk=DOOM&&t.kind==='brute'?Object.assign({},k,{hp:90,h:44,r:18,melee:7}):k;   // Doom brutes become big gnawlings
@@ -368,10 +369,15 @@ function step(dt){clock+=dt;
  }
  // enemies
  for(const f of foes){f.t+=dt;f.anim+=dt;const k=f.k;
-  if(f.dead){const d=frames(k.who,'death');if(d.length){let i=Math.min(d.length-1,Math.floor(f.t*8));
-   if(i===d.length-1&&d.length>2){const im=tex(d[i]).image,pr=tex(d[i-1]).image;if(im&&pr&&im.height<pr.height*.5)i--;}   // keep a body you can see, not a last puff of dust
-   setCard(f.sp,d[i]);}
-   else{const w=frames(k.who,'walk'),a=frames(k.who,'angles');setCard(f.sp,(w.length?w:a)[0]);const sq=Math.max(.3,1-f.t*2.5);f.sp.scale.y*=sq;f.sp.scale.x*=1+(1-sq)*.4;const c=Math.max(.35,1-f.t*2);f.sp.material.color.setRGB(c,c*.8,c*.7);}
+  if(f.dead){if(f.gone)continue;const d=frames(k.who,'death');
+   if(d.length){const dur=d.length/8;   // the death animation, at 8 fps
+    let i=Math.min(d.length-1,Math.floor(f.t*8));
+    if(i===d.length-1&&d.length>2){const im=tex(d[i]).image,pr=tex(d[i-1]).image;if(im&&pr&&im.height<pr.height*.5)i--;}   // keep a body you can see, not a last puff of dust
+    setCard(f.sp,d[i]);
+    const fade=f.t-dur-CORPSE_LINGER;   // play the death, leave the body a moment, then fade it out and clear it
+    if(fade>0){f.sp.material.transparent=true;f.sp.material.opacity=1-fade/CORPSE_FADE;if(f.sp.material.opacity<=0){f.sp.visible=false;f.gone=true;}}}
+   else{const w=frames(k.who,'walk'),a=frames(k.who,'angles');setCard(f.sp,(w.length?w:a)[0]);const sq=Math.max(.3,1-f.t*2.5);f.sp.scale.y*=sq;f.sp.scale.x*=1+(1-sq)*.4;const c=Math.max(.35,1-f.t*2);f.sp.material.color.setRGB(c,c*.8,c*.7);
+    f.sp.material.transparent=true;f.sp.material.opacity=Math.max(0,1-f.t*1.1);if(f.sp.material.opacity<=0){f.sp.visible=false;f.gone=true;}}   // no death art: sink, darken, fade away
    place(f.sp,f.x,f.y,f.z);continue;}
   const dx=P.x-f.x,dy=P.y-f.y,dist=Math.hypot(dx,dy),fz=f.z+(k.float||0),see=dist<1400&&clearPath(f.x,f.y,fz+k.h*.6,P.x,P.y,P.z+EYE);
   if(see&&dist<700)f.seen=true;

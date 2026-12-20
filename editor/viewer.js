@@ -308,8 +308,11 @@ function walkStep(){ const st=MAP.storeys[walk.s]; if(!st)return; const [w,h]=MA
   const mvF=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0), mvS=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
   if(!mvF&&!mvS)return; const sy=Math.sin(walk.yaw),cy=Math.cos(walk.yaw);
   tryMove(st,w,h,(sy*mvF+cy*mvS)*sp,0); tryMove(st,w,h,0,(-cy*mvF+sy*mvS)*sp); }
-function walkEye(){ const st=MAP.storeys[walk.s]; if(!st)return (active().base||0)*MAP.step+MAP.step*0.6; const [w,h]=MAP.size,x=Math.max(0,Math.min(w-1,Math.floor(walk.px))),y=Math.max(0,Math.min(h-1,Math.floor(walk.py)));
-  return ((st.base||0)+(st.floor[y*w+x]||0))*MAP.step+MAP.step*0.6; }
+function walkEye(){ const st=MAP.storeys[walk.s]; if(!st)return (active().base||0)*MAP.step+MAP.grid*0.5;
+  const [w,h]=MAP.size,x=Math.max(0,Math.min(w-1,Math.floor(walk.px))),y=Math.max(0,Math.min(h-1,Math.floor(walk.py))),i=y*w+x;
+  const fz=st.floor[i]||0, cz=(st.ceiling&&st.ceiling[i])||fz+3, room=Math.max(1,cz-fz)*MAP.step;
+  // eye at ~60% of the room's height (at least ~half a cell), so you stand in the room instead of on the floor
+  return ((st.base||0)+fz)*MAP.step + Math.max(MAP.grid*0.45, room*0.6); }
 
 function loop(){requestAnimationFrame(loop); if(mode!=='3d'||!R3)return; const{rend,cam,ctl,S}=R3;
   if(walk){ walkStep(); const U=MAP.grid,ex=walk.px*U,ez=walk.py*U,ey=walkEye();
@@ -319,7 +322,7 @@ function loop(){requestAnimationFrame(loop); if(mode!=='3d'||!R3)return; const{r
     if(ctl.anim){ ctl.theta+=(ctl.tTheta-ctl.theta)*0.18; ctl.phi+=(ctl.tPhi-ctl.phi)*0.18; ctl.rad+=(ctl.tRad-ctl.rad)*0.18;
       if(Math.abs(ctl.tTheta-ctl.theta)<0.002&&Math.abs(ctl.tPhi-ctl.phi)<0.002&&Math.abs(ctl.tRad-ctl.rad)<0.01){ctl.theta=ctl.tTheta;ctl.phi=ctl.tPhi;ctl.rad=ctl.tRad;ctl.anim=false;} }
     cam.position.set(ctl.tgt.x+ctl.rad*Math.sin(ctl.phi)*Math.sin(ctl.theta),ctl.tgt.y+ctl.rad*Math.cos(ctl.phi),ctl.tgt.z+ctl.rad*Math.sin(ctl.phi)*Math.cos(ctl.theta)); cam.lookAt(ctl.tgt); }
-  S.floorGroup.visible=layers.surface;S.wallGroup.visible=layers.walls;S.thingGroup.visible=layers.things;S.eventGroup.visible=layers.events; if(S.hiGroup)S.hiGroup.visible=hiLite;
+  S.floorGroup.visible=layers.surface;S.wallGroup.visible=layers.walls;S.thingGroup.visible=layers.things;S.eventGroup.visible=layers.events; if(S.hiGroup)S.hiGroup.visible=hiLite&&!walk;   // the top-level highlight is an editing aid — hide it in the first-person walk
   if(R3.marker)R3.marker.visible=!!walkStart&&!walk;
   updateCube(ctl); rend.render(S.scene,cam); }
 
