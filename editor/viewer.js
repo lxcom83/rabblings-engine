@@ -5,6 +5,9 @@ const el=id=>document.getElementById(id);
 const layers={surface:true,walls:true,things:true,events:false,heights:false,grid:true};
 let paintCeil=false, heightsDirty=false;
 let mode='plan', tool='move', paintSurf=1, hover=null;
+let hiLite=true;                               // highlight the top shown level
+let selThing=null;                             // object-browser selection (a thing/event on the active storey)
+let walkStart=null;                            // {x,y,s} square the walkthrough starts from
 let checkSet=new Set();
 // level slicer — now stack-wide: slices by ABSOLUTE height (storey.base + cell height) across all storeys
 let levels=[], bandLo=-1e9, bandHi=1e9, idxLo=0, idxHi=0, slDrag=null, sliceBy='floor';
@@ -43,6 +46,9 @@ function drawPlan(){ if(!MAP)return; const [w,h]=MAP.size,st=active(),s=view.s;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x; if(!inBand(st,i))continue; const c=surfColor(st.surface[i]);
     if(layers.surface&&c){px.fillStyle=c;px.fillRect(x*s,y*s,s,s);}}
   if(checkSet.size){px.fillStyle='rgba(255,90,74,.42)';for(const i of checkSet){if(!inBand(st,i))continue;const x=i%w,y=(i/w|0);px.fillRect(x*s,y*s,s,s);}}
+  // highlight the top shown level so it stands out from the ones below
+  if(hiLite&&layers.surface&&levels.length>1){px.save();px.fillStyle='rgba(255,216,96,.15)';px.strokeStyle='#ffd860';px.lineWidth=2;
+    for(let i=0;i<st.surface.length;i++){if(!st.surface[i]||!inBand(st,i))continue;if(Math.abs(absH(st,i)-bandHi)>1e-6)continue;const x=i%w,y=(i/w|0);px.fillRect(x*s,y*s,s,s);px.strokeRect(x*s+1,y*s+1,s-2,s-2);}px.restore();}
   if(layers.grid){px.strokeStyle='rgba(255,255,255,.05)';px.lineWidth=1;px.beginPath();
     for(let x=0;x<=w;x++){px.moveTo(x*s,0);px.lineTo(x*s,h*s);}for(let y=0;y<=h;y++){px.moveTo(0,y*s);px.lineTo(w*s,y*s);}px.stroke();}
   if(layers.walls){for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=st.edges[y*w+x];if(!inBand(st,y*w+x))continue;
@@ -66,6 +72,13 @@ function drawPlan(){ if(!MAP)return; const [w,h]=MAP.size,st=active(),s=view.s;
   if(hover&&tool!=='move'){px.strokeStyle='#fff';px.lineWidth=1.5;px.strokeRect(hover.x*s+0.5,hover.y*s+0.5,s-1,s-1);
     if((tool==='wall'||tool==='door')&&hover.edge>=0){const X=hover.x*s,Y=hover.y*s;px.strokeStyle='#ffe15a';px.lineWidth=3;px.beginPath();
       const E=[[X,Y,X+s,Y],[X+s,Y,X+s,Y+s],[X,Y+s,X+s,Y+s],[X,Y,X,Y+s]][hover.edge];px.moveTo(E[0],E[1]);px.lineTo(E[2],E[3]);px.stroke();}}
+  // object-browser selection ring
+  if(selThing&&st.things.includes(selThing)){const X=selThing.x*s+s/2,Y=selThing.y*s+s/2;
+    px.strokeStyle='#ffe15a';px.lineWidth=2.5;px.beginPath();px.arc(X,Y,Math.max(6,s*0.72),0,7);px.stroke();
+    px.strokeStyle='rgba(255,225,90,.45)';px.lineWidth=1;px.strokeRect(selThing.x*s+0.5,selThing.y*s+0.5,s-1,s-1);}
+  // walkthrough start marker
+  if(walkStart&&walkStart.s===cur){const X=walkStart.x*s+s/2,Y=walkStart.y*s+s/2;px.strokeStyle='#c77dff';px.lineWidth=2.5;
+    px.beginPath();px.arc(X,Y,Math.max(5,s*0.4),0,7);px.stroke();px.beginPath();px.moveTo(X-s*0.55,Y);px.lineTo(X+s*0.55,Y);px.moveTo(X,Y-s*0.55);px.lineTo(X,Y+s*0.55);px.stroke();}
   px.restore(); }
 
 function screenToCell(e){ const r=pc.getBoundingClientRect(),gx=(e.clientX-r.left-view.ox)/view.s,gy=(e.clientY-r.top-view.oy)/view.s;
@@ -87,7 +100,7 @@ function applyTool(cell){ if(!cell)return; const [w,h]=MAP.size,st=active(),i=ce
   else if(tool==='slope'){ const corner=cell.fx<0.5?(cell.fy<0.5?0:3):(cell.fy<0.5?1:2); const d=paintCeil?-1:1;
     if(!st.corners)st.corners={}; const f=st.floor[i]||0; if(!st.corners[i])st.corners[i]=[f,f,f,f];
     st.corners[i][corner]=Math.max(0,st.corners[i][corner]+d); reflow(st,i); heightsDirty=true; }
-  dirty=true; drawPlan(); }
+  dirty=true; if(tool==='thing'||tool==='erase'){ if(selThing&&!active().things.includes(selThing)){selThing=null;showNote(null);} buildBrowser(); } drawPlan(); }
 function reflow(st,i){ const cn=st.corners&&st.corners[i]; if(!cn)return;
   st.floor[i]=Math.min(...cn); if((st.ceiling[i]||0)<=Math.max(...cn))st.ceiling[i]=Math.max(...cn)+1;
   if(cn.every(v=>v===cn[0])){ st.floor[i]=cn[0]; delete st.corners[i]; } }
@@ -137,10 +150,16 @@ function updateSlVals(){ const n=levels.length; const fmt=v=>(Math.round(v*100)/
     : '⌃ '+fmt(bandHi)+'<br>⌄ '+fmt(bandLo)+'<br>'+(idxHi-idxLo+1)+' / '+n+' levels'; }
 function sliceAt(e){ const r=el('slTrack').getBoundingClientRect(),n=levels.length; if(n<=1)return;
   const frac=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)); let i=Math.round((1-frac)*(n-1));
-  if(slDrag==='lo'){ idxLo=Math.min(i,idxHi); } else { idxHi=Math.max(i,idxLo); }
+  /* let a handle cross the other instead of jamming: it swaps roles, so they never get stuck together */
+  if(slDrag==='lo'){ idxLo=i; if(idxLo>idxHi){const t=idxHi;idxHi=idxLo;idxLo=t;slDrag='hi';} }
+  else { idxHi=i; if(idxHi<idxLo){const t=idxLo;idxLo=idxHi;idxHi=t;slDrag='lo';} }
   bandLo=levels[idxLo]; bandHi=levels[idxHi]; layoutHandles(); updateSlVals(); drawPlan(); if(mode==='3d')build3D(); }
 el('slLo').addEventListener('pointerdown',e=>{if(levels.length>1){slDrag='lo';e.target.setPointerCapture(e.pointerId);}});
 el('slHi').addEventListener('pointerdown',e=>{if(levels.length>1){slDrag='hi';e.target.setPointerCapture(e.pointerId);}});
+/* clicking the bar itself grabs the nearer handle and moves it there — so overlapping handles can always be split apart */
+el('slTrack').addEventListener('pointerdown',e=>{if(levels.length<2||(e.target&&e.target.classList&&e.target.classList.contains('slH')))return;
+  const r=el('slTrack').getBoundingClientRect(),frac=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),i=Math.round((1-frac)*(levels.length-1));
+  slDrag=Math.abs(i-idxHi)<=Math.abs(i-idxLo)?'hi':'lo';try{el('slTrack').setPointerCapture(e.pointerId);}catch(_){}sliceAt(e);});
 addEventListener('pointermove',e=>{if(slDrag)sliceAt(e);});
 addEventListener('pointerup',()=>{slDrag=null;});
 
@@ -154,25 +173,31 @@ function buildStoreyStrip(){ const host=el('storeys'); if(!host)return; host.inn
     b.innerHTML=(s.id||('storey '+i))+'<small>base '+(s.base||0)+'</small>'; b.onclick=()=>selectStorey(i); host.appendChild(b); }
   if(MAP.storeys.length>1){const del=document.createElement('button');del.className='stDel';del.textContent='× delete active';del.onclick=delStorey;host.appendChild(del);}
 }
-function selectStorey(i){ cur=i; buildStoreyStrip(); drawPlan(); }
+function selectStorey(i){ cur=i; selThing=null; showNote(null); buildStoreyStrip(); buildBrowser(); drawPlan(); }
 function addStorey(){ const N=MAP.size[0]*MAP.size[1]; const base=Math.max(...MAP.storeys.map(s=>(s.base||0)+Math.max(...s.ceiling,3)))+1;
   MAP.storeys.push({id:'storey'+MAP.storeys.length,base,floor:new Array(N).fill(0),ceiling:new Array(N).fill(3),surface:new Array(N).fill(0),edges:new Array(N).fill('....'),things:[]});
   cur=MAP.storeys.length-1; dirty=true; buildStoreyStrip(); buildSlicer(); drawPlan(); if(mode==='3d')build3D(); }
 function delStorey(){ if(MAP.storeys.length<=1)return; if(!confirm('Delete the active storey and everything on it?'))return;
+  stopWalk();
   MAP.storeys.splice(cur,1); cur=Math.min(cur,MAP.storeys.length-1); dirty=true; buildStoreyStrip(); buildSlicer(); drawPlan(); if(mode==='3d')build3D(); }
 
 // ---------------- SAVE ----------------
 function openSave(){ el('saveName').textContent=MAP.id||MAP.name||'map'; el('saveText').value=JSON.stringify(MAP,null,1); el('save').style.display='flex'; el('saveText').select(); }
 
 // ---------------- 3D VIEW (all storeys, stacked by base) ----------------
-let R3=null;
-function buildStorey3D(st,w,h,U,step,floorGroup,wallGroup,thingGroup,eventGroup){
+let R3=null, keys={}, walk=null, needFrame=true;
+const HINT3D='3D: left-drag orbit · right/middle/Shift-drag pan · wheel zoom · click a tile to set the walk start · G to walk';
+function buildStorey3D(st,w,h,U,step,floorGroup,wallGroup,thingGroup,eventGroup,hiGroup){
   const baseY=(st.base||0)*step;
   const byCol={};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,sid=st.surface[i];if(!sid)continue;if(!inBand(st,i))continue;if(st.corners&&st.corners[i])continue;const c=surfColor(sid);if(!c)continue;(byCol[c]=byCol[c]||[]).push([x,y,st.floor[i]||0]);}
   const quad=new THREE.PlaneGeometry(U,U);
   for(const c in byCol){const m=new THREE.MeshLambertMaterial({color:c});const g=new THREE.InstancedMesh(quad,m,byCol[c].length);
     const d=new THREE.Object3D();byCol[c].forEach(([x,y,fz],k)=>{d.position.set(x*U,baseY+fz*step,y*U);d.rotation.x=-Math.PI/2;d.updateMatrix();g.setMatrixAt(k,d.matrix);});floorGroup.add(g);}
+  // top-level accent — a glowing overlay on cells at the highest shown level
+  if(hiGroup&&hiLite&&levels.length>1){const hv=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!st.surface[i]||!inBand(st,i))continue;if(Math.abs(absH(st,i)-bandHi)>1e-6)continue;hv.push([x,y,st.floor[i]||0]);}
+    if(hv.length){const hm2=new THREE.MeshBasicMaterial({color:0xffd860,transparent:true,opacity:0.5,side:THREE.DoubleSide});const g=new THREE.InstancedMesh(quad,hm2,hv.length);
+      const d=new THREE.Object3D();hv.forEach(([x,y,fz],k)=>{d.position.set(x*U,baseY+fz*step+0.04,y*U);d.rotation.x=-Math.PI/2;d.updateMatrix();g.setMatrixAt(k,d.matrix);});hiGroup.add(g);}}
   // sloped cells → tilted quads
   if(st.corners){const sv=[],sc=[];
     for(const k in st.corners){const cn=st.corners[k];if(!cn)continue;const i=+k;if(!st.surface[i]||!inBand(st,i))continue;const x=i%w,y=(i/w|0);
@@ -213,25 +238,114 @@ function buildStorey3D(st,w,h,U,step,floorGroup,wallGroup,thingGroup,eventGroup)
 function makeScene(){ const [w,h]=MAP.size,U=MAP.grid,step=MAP.step;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x12151c);
   scene.add(new THREE.HemisphereLight(0xcfe0ff,0x20242c,1.0));const key=new THREE.DirectionalLight(0xffffff,0.7);key.position.set(1,2,1);scene.add(key);
-  const floorGroup=new THREE.Group(),wallGroup=new THREE.Group(),thingGroup=new THREE.Group(),eventGroup=new THREE.Group();
-  for(const s of MAP.storeys) buildStorey3D(s,w,h,U,step,floorGroup,wallGroup,thingGroup,eventGroup);
-  scene.add(floorGroup,wallGroup,thingGroup,eventGroup);
-  return {scene,floorGroup,wallGroup,thingGroup,eventGroup,w,h,U};
+  const floorGroup=new THREE.Group(),wallGroup=new THREE.Group(),thingGroup=new THREE.Group(),eventGroup=new THREE.Group(),hiGroup=new THREE.Group();
+  for(const s of MAP.storeys) buildStorey3D(s,w,h,U,step,floorGroup,wallGroup,thingGroup,eventGroup,hiGroup);
+  scene.add(floorGroup,wallGroup,thingGroup,eventGroup,hiGroup);
+  if(R3&&R3.marker){R3.marker.parent&&R3.marker.parent.remove(R3.marker);scene.add(R3.marker);}
+  return {scene,floorGroup,wallGroup,thingGroup,eventGroup,hiGroup,w,h,U};
 }
+// --- raycast the ground plane of the active storey, so a click maps to a cell ---
+function groundPick(e){ if(!R3)return null; const r=el('gl').getBoundingClientRect();
+  const nx=((e.clientX-r.left)/r.width)*2-1, ny=-((e.clientY-r.top)/r.height)*2+1;
+  const ray=new THREE.Raycaster(); ray.setFromCamera({x:nx,y:ny},R3.cam);
+  const base=(active().base||0)*MAP.step, pl=new THREE.Plane(new THREE.Vector3(0,1,0),-base), p=new THREE.Vector3();
+  return ray.ray.intersectPlane(pl,p)?p:null; }
+function cellFromWorld(p){ if(!p)return null; const U=MAP.grid,[w,h]=MAP.size,x=Math.floor(p.x/U),y=Math.floor(p.z/U); return (x<0||y<0||x>=w||y>=h)?null:{x,y}; }
+// --- view cube snap targets (theta, phi) ---
+const VIEWS={ home:[0.6,0.9], top:[0,0.04], bottom:[0,Math.PI-0.04], front:[0,Math.PI/2], back:[Math.PI,Math.PI/2], right:[Math.PI/2,Math.PI/2], left:[-Math.PI/2,Math.PI/2] };
+function snapView(name){ const v=VIEWS[name]; if(!v||!R3||walk)return; const c=R3.ctl; c.tTheta=v[0]; c.tPhi=v[1]; c.tRad=c.rad; c.anim=true; }
+function updateCube(ctl){ const vi=el('vcIn'); if(!vi)return; const ph=walk?Math.PI/2:ctl.phi, th=walk?walk.yaw:ctl.theta;
+  vi.style.transform='translateZ(-30px) rotateX('+((ph*180/Math.PI)-90).toFixed(1)+'deg) rotateY('+(-th*180/Math.PI).toFixed(1)+'deg)'; }
+// --- walkthrough start marker ---
+function ensureMarker(){ if(!R3)return; if(!R3.marker){const U=MAP.grid;const g=new THREE.Mesh(new THREE.TorusGeometry(U*0.4,U*0.07,8,20),new THREE.MeshBasicMaterial({color:0xc77dff}));g.rotation.x=Math.PI/2;R3.marker=g;}
+  if(R3.S&&R3.S.scene&&R3.marker.parent!==R3.S.scene)R3.S.scene.add(R3.marker); }
+function placeMarker(){ if(!R3)return; if(!walkStart){if(R3.marker)R3.marker.visible=false;return;} ensureMarker(); const U=MAP.grid,st=MAP.storeys[walkStart.s]||active();
+  R3.marker.visible=!walk; R3.marker.position.set(walkStart.x*U+U/2,(st.base||0)*MAP.step+0.15,walkStart.y*U+U/2); }
+
 function build3D(){ const S=makeScene(),{w,h,U}=S;
   if(!R3){ const rend=new THREE.WebGLRenderer({canvas:el('gl'),antialias:true});rend.setPixelRatio(Math.min(2,devicePixelRatio));
-    const cam=new THREE.PerspectiveCamera(50,1,0.1,8000),ctl={theta:0.6,phi:0.9,rad:10,tgt:new THREE.Vector3()};
-    let d2=null;el('gl').addEventListener('pointerdown',e=>d2=[e.clientX,e.clientY]);addEventListener('pointerup',()=>d2=null);
-    addEventListener('pointermove',e=>{if(!d2||mode!=='3d')return;ctl.theta-=(e.clientX-d2[0])*0.006;ctl.phi=Math.max(0.15,Math.min(1.5,ctl.phi-(e.clientY-d2[1])*0.006));d2=[e.clientX,e.clientY];});
-    el('gl').addEventListener('wheel',e=>{e.preventDefault();ctl.rad=Math.max(5,ctl.rad*(e.deltaY<0?0.9:1.1));},{passive:false});
-    function resize(){const r=el('stage').getBoundingClientRect();rend.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();}
-    addEventListener('resize',resize); R3={rend,cam,ctl,resize,S};
+    const cam=new THREE.PerspectiveCamera(50,1,0.1,8000);
+    const ctl={theta:0.6,phi:0.9,rad:10,tgt:new THREE.Vector3(),tTheta:0.6,tPhi:0.9,tRad:10,anim:false};
+    R3={rend,cam,ctl,S,marker:null,resize:null};
+    const gl=el('gl'); let dn=null;
+    gl.addEventListener('contextmenu',e=>e.preventDefault());
+    gl.addEventListener('pointerdown',e=>{ if(mode!=='3d')return; try{gl.setPointerCapture(e.pointerId);}catch(_){}
+      const pan=(e.button===1||e.button===2||e.shiftKey); dn={x:e.clientX,y:e.clientY,mode:pan?'pan':'orbit',moved:0,button:e.button}; });
+    addEventListener('pointermove',e=>{ if(!dn||mode!=='3d')return; const dx=e.clientX-dn.x,dy=e.clientY-dn.y; dn.moved+=Math.abs(dx)+Math.abs(dy); dn.x=e.clientX; dn.y=e.clientY;
+      if(walk){ walk.yaw-=dx*0.005; walk.pitch=Math.max(-1.2,Math.min(1.2,walk.pitch-dy*0.005)); return; }
+      const c=R3.ctl; c.anim=false;
+      if(dn.mode==='orbit'){ c.theta-=dx*0.006; c.phi=Math.max(0.12,Math.min(1.6,c.phi-dy*0.006)); }
+      else { const k=c.rad/Math.max(200,gl.clientHeight); const right=new THREE.Vector3(Math.cos(c.theta),0,-Math.sin(c.theta)), fwd=new THREE.Vector3(Math.sin(c.theta),0,Math.cos(c.theta));
+        c.tgt.addScaledVector(right,-dx*k); c.tgt.addScaledVector(fwd,dy*k); } });
+    addEventListener('pointerup',e=>{ if(dn&&mode==='3d'&&!walk&&dn.moved<5&&dn.button===0){ const cc=cellFromWorld(groundPick(e));
+        if(cc){ walkStart={x:cc.x,y:cc.y,s:cur}; placeMarker(); el('hint').textContent='Walk start set at '+cc.x+','+cc.y+' — press ▶ Walk (G)'; drawPlan(); } } dn=null; });
+    gl.addEventListener('wheel',e=>{e.preventDefault(); if(walk)return; const c=R3.ctl; c.anim=false; const f=e.deltaY<0?0.88:1/0.88; const P=groundPick(e);
+      c.rad=Math.max(2,Math.min(Math.max(w,h)*U*3,c.rad*f)); if(P)c.tgt.lerp(P,(1-f)*0.5);},{passive:false});
+    R3.resize=function(){const r=el('stage').getBoundingClientRect();rend.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix();};
+    addEventListener('resize',R3.resize);
   } else { R3.S=S; }
-  const cx=w*U/2,cz=h*U/2;R3.ctl.tgt.set(cx,0,cz);R3.ctl.rad=Math.max(w,h)*U*0.95;R3.ctl.theta=0.6;R3.ctl.phi=0.9;R3.resize();
+  if(needFrame){ const c=R3.ctl; c.tgt.set(w*U/2,0,h*U/2); c.rad=Math.max(w,h)*U*0.95; c.theta=c.tTheta=0.6; c.phi=c.tPhi=0.9; c.tRad=c.rad; c.anim=false; needFrame=false; }
+  placeMarker(); R3.resize();
 }
-function loop(){requestAnimationFrame(loop);if(mode==='3d'&&R3){const{rend,cam,ctl,S}=R3;
-  cam.position.set(ctl.tgt.x+ctl.rad*Math.sin(ctl.phi)*Math.sin(ctl.theta),ctl.tgt.y+ctl.rad*Math.cos(ctl.phi),ctl.tgt.z+ctl.rad*Math.sin(ctl.phi)*Math.cos(ctl.theta));cam.lookAt(ctl.tgt);
-  S.floorGroup.visible=layers.surface;S.wallGroup.visible=layers.walls;S.thingGroup.visible=layers.things;S.eventGroup.visible=layers.events;rend.render(S.scene,cam);} }
+
+// --- first-person walkthrough ---
+function walkFacing(st,x,y){ const t=st.things.find(t=>t.kind==='start'&&t.x===x&&t.y===y); if(t&&typeof t.angle==='number'){const a=t.angle*Math.PI/180;return {dx:Math.sin(a),dz:-Math.cos(a)};}
+  const [w,h]=MAP.size; let dx=w/2-(x+0.5),dz=h/2-(y+0.5); const L=Math.hypot(dx,dz)||1; return {dx:dx/L,dz:dz/L}; }
+function startWalk(){ if(mode!=='3d'||!R3)return; let ws=walkStart;
+  if(!ws){ const t=active().things.find(t=>t.kind==='start'); ws=t?{x:t.x,y:t.y,s:cur}:{x:MAP.size[0]>>1,y:MAP.size[1]>>1,s:cur}; walkStart=ws; drawPlan(); }
+  const st=MAP.storeys[ws.s]||active(), f=walkFacing(st,ws.x,ws.y);
+  walk={px:ws.x+0.5,py:ws.y+0.5,s:ws.s,yaw:Math.atan2(f.dx,-f.dz),pitch:0};
+  placeMarker(); el('walkBtn').classList.add('on'); el('walkBtn').textContent='■ Exit'; el('hint').textContent='Walkthrough — W/A/S/D move · drag to look · Shift run · Esc exit'; }
+function stopWalk(){ if(!walk)return; walk=null; el('walkBtn').classList.remove('on'); el('walkBtn').textContent='▶ Walk'; el('hint').textContent=HINT3D; if(R3)R3.ctl.anim=false; placeMarker(); }
+function walkableCell(st,x,y){ const [w,h]=MAP.size; if(x<0||y<0||x>=w||y>=h)return false; const sid=st.surface[y*w+x]; return sid!==0&&!(MAP.surfaces[sid]&&MAP.surfaces[sid].blocks); }
+function blockedEdge(st,w,h,cx,cy,dir){ if(cx<0||cy<0||cx>=w||cy>=h)return true; const e=st.edges[cy*w+cx]; return e?e[dir]==='#':false; }
+function tryMove(st,w,h,dx,dy){ const r=0.16,cx=Math.floor(walk.px),cy=Math.floor(walk.py);
+  if(dx){ const nx=walk.px+dx+Math.sign(dx)*r, ncx=Math.floor(nx);
+    if(ncx!==cx&&(blockedEdge(st,w,h,cx,cy,dx>0?1:3)||!walkableCell(st,ncx,cy))) walk.px=cx+(dx>0?1-r:r); else walk.px+=dx; }
+  if(dy){ const cx2=Math.floor(walk.px),cy2=Math.floor(walk.py),ny=walk.py+dy+Math.sign(dy)*r, ncy=Math.floor(ny);
+    if(ncy!==cy2&&(blockedEdge(st,w,h,cx2,cy2,dy>0?2:0)||!walkableCell(st,cx2,ncy))) walk.py=cy2+(dy>0?1-r:r); else walk.py+=dy; } }
+function walkStep(){ const st=MAP.storeys[walk.s]; if(!st)return; const [w,h]=MAP.size, sp=keys['shift']?0.085:0.045;
+  const mvF=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0), mvS=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0);
+  if(!mvF&&!mvS)return; const sy=Math.sin(walk.yaw),cy=Math.cos(walk.yaw);
+  tryMove(st,w,h,(sy*mvF+cy*mvS)*sp,0); tryMove(st,w,h,0,(-cy*mvF+sy*mvS)*sp); }
+function walkEye(){ const st=MAP.storeys[walk.s]; if(!st)return (active().base||0)*MAP.step+MAP.step*0.6; const [w,h]=MAP.size,x=Math.max(0,Math.min(w-1,Math.floor(walk.px))),y=Math.max(0,Math.min(h-1,Math.floor(walk.py)));
+  return ((st.base||0)+(st.floor[y*w+x]||0))*MAP.step+MAP.step*0.6; }
+
+function loop(){requestAnimationFrame(loop); if(mode!=='3d'||!R3)return; const{rend,cam,ctl,S}=R3;
+  if(walk){ walkStep(); const U=MAP.grid,ex=walk.px*U,ez=walk.py*U,ey=walkEye();
+    if(cam.fov!==72){cam.fov=72;cam.updateProjectionMatrix();}
+    cam.position.set(ex,ey,ez); cam.lookAt(ex+Math.sin(walk.yaw)*Math.cos(walk.pitch),ey+Math.sin(walk.pitch),ez-Math.cos(walk.yaw)*Math.cos(walk.pitch)); }
+  else { if(cam.fov!==50){cam.fov=50;cam.updateProjectionMatrix();}
+    if(ctl.anim){ ctl.theta+=(ctl.tTheta-ctl.theta)*0.18; ctl.phi+=(ctl.tPhi-ctl.phi)*0.18; ctl.rad+=(ctl.tRad-ctl.rad)*0.18;
+      if(Math.abs(ctl.tTheta-ctl.theta)<0.002&&Math.abs(ctl.tPhi-ctl.phi)<0.002&&Math.abs(ctl.tRad-ctl.rad)<0.01){ctl.theta=ctl.tTheta;ctl.phi=ctl.tPhi;ctl.rad=ctl.tRad;ctl.anim=false;} }
+    cam.position.set(ctl.tgt.x+ctl.rad*Math.sin(ctl.phi)*Math.sin(ctl.theta),ctl.tgt.y+ctl.rad*Math.cos(ctl.phi),ctl.tgt.z+ctl.rad*Math.sin(ctl.phi)*Math.cos(ctl.theta)); cam.lookAt(ctl.tgt); }
+  S.floorGroup.visible=layers.surface;S.wallGroup.visible=layers.walls;S.thingGroup.visible=layers.things;S.eventGroup.visible=layers.events; if(S.hiGroup)S.hiGroup.visible=hiLite;
+  if(R3.marker)R3.marker.visible=!!walkStart&&!walk;
+  updateCube(ctl); rend.render(S.scene,cam); }
+
+// ---------------- OBJECT BROWSER (feature tree) ----------------
+const GROUPS=[['start','Start'],['place','Places'],['door','Doors'],['monster','Monsters'],['prop','Props'],['event','Events']];
+let brCollapse={};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const thingLabel=t=>t.name||t.kind;
+function buildBrowser(){ if(el('brTree'))renderTree(el('brSearch').value||''); }
+function renderTree(q){ const tree=el('brTree'); if(!tree)return; tree.innerHTML=''; q=(q||'').trim().toLowerCase();
+  const st=active(), match=t=>!q||thingLabel(t).toLowerCase().includes(q)||(t.note||'').toLowerCase().includes(q)||t.kind.toLowerCase().includes(q);
+  let any=false;
+  for(const [kind,label] of GROUPS){ const items=st.things.filter(t=>kindOf(t)===kind&&match(t)); if(!items.length)continue; any=true;
+    const grp=document.createElement('div'); grp.className='brGrp'; const col=brCollapse[kind];
+    const gh=document.createElement('div'); gh.className='gh'; gh.innerHTML='<span class="tw">'+(col?'▸':'▾')+'</span>'+label+'<span class="ct">'+items.length+'</span>';
+    gh.onclick=()=>{brCollapse[kind]=!brCollapse[kind];renderTree(el('brSearch').value||'');}; grp.appendChild(gh);
+    if(!col)for(const t of items){ const it=document.createElement('div'); it.className='brItem'+(t===selThing?' sel':'')+(t.note?' hasNote':'');
+      it.innerHTML='<span class="dot" style="background:'+THING[kindOf(t)].c+'"></span><span class="nm">'+esc(thingLabel(t))+'</span><span class="co">'+t.x+','+t.y+'</span>';
+      it.onclick=()=>selectObject(t); grp.appendChild(it); }
+    tree.appendChild(grp); }
+  if(!any){ const e=document.createElement('div'); e.id='brEmpty'; e.textContent=q?'No matches for “'+q+'”':'No things on this storey'; tree.appendChild(e); } }
+function selectObject(t){ selThing=t; jumpTo(t.x,t.y); if(mode==='3d')frame3DTo(t.x,t.y); renderTree(el('brSearch').value||''); showNote(t); drawPlan(); }
+function jumpTo(x,y){ const r=pc.getBoundingClientRect(); view.ox=r.width/2-(x+0.5)*view.s; view.oy=r.height/2-(y+0.5)*view.s; drawPlan(); }
+function frame3DTo(x,y){ if(!R3)return; const U=MAP.grid,st=active(); R3.ctl.tgt.set((x+0.5)*U,(st.base||0)*MAP.step,(y+0.5)*U); R3.ctl.anim=false; }
+function showNote(t){ const box=el('brNote'); if(!box)return; if(!t){box.classList.remove('on');return;} box.classList.add('on');
+  el('brNoteTitle').textContent=thingLabel(t)+'  ('+t.kind+' @ '+t.x+','+t.y+')'; el('brNoteInput').value=t.note||''; }
 
 // ---------------- swatches ----------------
 function buildSwatches(){ const host=el('swatches');host.innerHTML='';
@@ -250,7 +364,8 @@ function onMap(){ const st=active();
   el('sub').textContent=MAP.surfaces.length+' surfaces · '+thN+' things · '+evN+' events'+(hs>1?' · '+hs+' floor heights':'')+(MAP.storeys.length>1?' · '+MAP.storeys.length+' storeys':'')+' · '+MAP.game;
   el('status').textContent='';
   view={s:Math.max(6,Math.min(20,Math.floor(640/Math.max(MAP.size[0],MAP.size[1])))),ox:40,oy:96};
-  paintSurf=Math.min(1,MAP.surfaces.length-1)||1; buildSwatches(); buildStoreyStrip(); buildSlicer();
+  selThing=null; walkStart=null; needFrame=true; showNote(null);
+  paintSurf=Math.min(1,MAP.surfaces.length-1)||1; buildSwatches(); buildStoreyStrip(); buildSlicer(); buildBrowser();
   if(mode==='3d')build3D(); drawPlan(); }
 
 function setTool(t){ tool=t; for(const b of document.querySelectorAll('.tool'))b.classList.toggle('on',b.dataset.tool===t);
@@ -276,6 +391,22 @@ function boot(){
   for(const s of document.querySelectorAll('#slMode span'))s.onclick=()=>{sliceBy=s.dataset.m;
     for(const o of document.querySelectorAll('#slMode span'))o.classList.toggle('on',o.dataset.m===sliceBy);
     buildSlicer();drawPlan();if(mode==='3d')build3D();};
+  // highlight the top shown level
+  el('slTop').onclick=()=>{hiLite=!hiLite;el('slTop').classList.toggle('on',hiLite);drawPlan();if(mode==='3d')build3D();};
+  // object browser (feature tree)
+  el('objBtn').onclick=()=>{const on=!document.body.classList.contains('browser');document.body.classList.toggle('browser',on);el('objBtn').classList.toggle('on',on);if(on)buildBrowser();};
+  el('brClose').onclick=()=>{document.body.classList.remove('browser');el('objBtn').classList.remove('on');};
+  el('brSearch').oninput=()=>renderTree(el('brSearch').value||'');
+  el('brNoteInput').oninput=()=>{if(!selThing)return;const v=el('brNoteInput').value;if(v)selThing.note=v;else delete selThing.note;dirty=true;renderTree(el('brSearch').value||'');};
+  // view cube + quick views + walkthrough
+  for(const f of document.querySelectorAll('#cube3d [data-view]'))f.onclick=()=>snapView(f.dataset.view);
+  el('walkBtn').onclick=()=>{walk?stopWalk():startWalk();};
+  // 3D keyboard (ignored while typing in a field)
+  addEventListener('keydown',e=>{const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))return;const k=e.key.toLowerCase();
+    if(mode!=='3d')return; if(k==='shift')keys['shift']=true;
+    if(walk){keys[k]=true;if(k==='escape')stopWalk();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();return;}
+    if(k==='g')startWalk();else if(k==='h')snapView('home');else if(k==='t')snapView('top');else if(k==='f')snapView('front');else if(k==='b')snapView('back');});
+  addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;if(e.key==='Shift')keys['shift']=false;});
   el('saveClose').onclick=()=>el('save').style.display='none';
   el('saveCopy').onclick=()=>{el('saveText').select();try{document.execCommand('copy');el('saveCopy').textContent='Copied';setTimeout(()=>el('saveCopy').textContent='Copy',1200);}catch(e){}};
   el('saveDl').onclick=()=>{try{const b=new Blob([el('saveText').value],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(MAP.id||'map')+'.json';a.click();}catch(e){alert('Download blocked here — use Copy instead.');}};
@@ -283,7 +414,8 @@ function boot(){
 }
 let lastFile='thunder.json';
 function setMode(m){mode=m;el('mPlan').classList.toggle('on',m==='plan');el('m3d').classList.toggle('on',m==='3d');
+  document.body.classList.toggle('view3d',m==='3d');
   el('plan').style.display=m==='plan'?'block':'none';el('gl').style.display=m==='3d'?'block':'none';
   el('editbar').style.opacity=m==='plan'?1:.4;el('editbar').style.pointerEvents=m==='plan'?'auto':'none';
-  if(m==='3d'){build3D();R3.resize();}else drawPlan();}
+  if(m!=='3d'){stopWalk();drawPlan();} else {build3D();R3.resize();el('hint').textContent=HINT3D;}}
 boot();
