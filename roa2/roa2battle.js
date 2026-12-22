@@ -56,9 +56,14 @@ function readACE(b){
     seqs.push(s);}
   return {sequences:seqs,palette:pal6(b,b.length-768)};}
 
-// NVF picture set (kind 3 only): u8 kind, u16 count, then per picture u16 width, u16 height, u32 length; then the
+// NVF picture set (kinds 3 and 1; 1 is below): u8 kind, u16 count, then per picture u16 width, u16 height, u32 length; then the
 // pictures (u32 length, packed pixels); then u16 colour count and a 768-byte palette.
 function readNVF(b){
+  // kind 1 (the fonts FONT.NVF, FONT2.NVF): per picture u16 width, u16 height; then the pictures as raw bytes; then the palette
+  if(b[0]===1){const n=u16(b,1),pics=[];let o=3+4*n;
+    for(let i=0;i<n;i++){const w=u16(b,3+4*i),h=u16(b,5+4*i);if(o+w*h>b.length)throw new Error('NVF picture cut short');
+      pics.push({w,h,pixels:b.slice(o,o+w*h)});o+=w*h;}
+    return {pictures:pics,palette:o+770<=b.length?pal6(b,o+2):null};}
   if(b[0]!==3)throw new Error('NVF kind '+b[0]+' is not read yet');
   const n=u16(b,1),pics=[];let o=3+8*n;
   for(let i=0;i<n;i++){const w=u16(b,3+8*i),h=u16(b,5+8*i),L=u32(b,7+8*i);pics.push({w,h,pixels:unpack(b.subarray(o+4,o+L))});o+=L;}
@@ -169,7 +174,7 @@ const wake=t=>{if(t.status&&t.status.wakes)t.status=null;};
 function spellsOf(b,u){if(!b.S||!b.spells)return [];if(u.side==='party')return b.spells;
   const id=b.S.DEFAULT_SPELL_RULES.monster_spell;return u.astral?b.spells.filter(s=>s.id===id):[];}
 function castSpell(b,u,s,t){if(b.acted.has(u.id)||u.status||!alive(b,u)||!spellsOf(b,u).includes(s)||!b.S.castable(b,u,[s]).length)return null;
-  const res=b.S.cast(b,u,s,t);if(res)b.acted.add(u.id);check(b);return res;}
+  const res=b.S.cast(b,u,s,t);if(res){b.acted.add(u.id);if(b.onCast)try{b.onCast(u,s);}catch(e){}}check(b);return res;}
 function attack(b,u,t){if(!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id))return null;b.acted.add(u.id);const res=strike(b,u,t);check(b);return res;}
 function check(b){const up=s=>b.units.some(u=>u.side===s&&alive(b,u))||(s==='monsters'&&b.waiting.length);
   if(!up('party'))b.over='monsters';else if(!up('monsters'))b.over='party';return b.over;}

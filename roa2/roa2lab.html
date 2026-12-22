@@ -112,6 +112,18 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 
 
 .gc-del{background:none;border:0;color:#c25a4a;cursor:pointer;font-size:18px}
+#films{position:fixed;inset:0;background:#000;z-index:300;display:none;align-items:center;justify-content:center;cursor:pointer}
+#films.on{display:flex}
+#films canvas{width:min(100vw,133.33vh);height:min(75vw,100vh);image-rendering:pixelated}
+#films .skip{position:absolute;right:14px;bottom:10px;color:#777;font:13px sans-serif}
+#glevel{position:fixed;inset:0;z-index:250;display:none;align-items:center;justify-content:center;background:#000}
+#glevel.on{display:flex}
+#glevel .box{background:linear-gradient(#8a5a2b,#6b4220);border:3px solid #c8954f;box-shadow:0 0 0 3px #3a2410;padding:18px 26px;color:#fff;
+  font:20px/1.4 "Courier New",monospace;min-width:340px}
+#glevel button{display:block;background:none;border:0;color:#fff;font:inherit;padding:2px 0 2px 26px;cursor:pointer;position:relative;text-align:left}
+#glevel button:before{content:"";position:absolute;left:4px;top:8px;width:12px;height:12px;background:#3a6bd0;border:1px solid #9cf}
+#glevel button:hover{color:#ffe08a}
+#glevel .why{font:13px/1.4 sans-serif;color:#f3dcb8;margin-top:12px;max-width:380px}
 </style>
 </head>
 <body>
@@ -150,6 +162,10 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
  <div id="trbody"><canvas id="tcanvas" width="560" height="640"></canvas><div id="trside"><div id="trlog"></div><div id="tcamp"></div></div></div></div>
 <div id="place" hidden><div class="row"><b id="pname"></b><button id="pclose">Leave</button></div><div id="pbody"></div></div>
 <button id="use">Use</button>
+<div id="films"><canvas id="fcanvas" width="320" height="200"></canvas><div class="skip">Click or press a key to skip</div></div>
+<div id="glevel"><div class="box">Please select your<br>game level!
+  <button id="glNovice">Novice</button><button id="glAdvanced">Advanced</button>
+  <div class="why" id="glWhy"></div></div></div>
 <div id="gmenu"><div class="gm-inner">
   <p class="gm-sub" id="gmSub">Add your copy of Star Trail to begin.</p>
   <div class="gm-row" id="gmMain">
@@ -170,6 +186,10 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
       <li data-f="star.dat">STAR.DAT <small>(DATA folder)</small></li>
       <li data-f="raw.dat">RAW.DAT <small>(DATA folder)</small></li>
       <li data-f="chars1.dat">CHARS1.DAT <small>(GAMES folder, optional: the ready-made heroes)</small></li>
+      <li data-f="fx.dat">FX.DAT <small>(DATA folder, optional: music and sound)</small></li>
+      <li data-f="speech.dat">SPEECH.DAT <small>(DATA folder, optional: spoken spells and the tavern voices)</small></li>
+      <li data-f="speechcd.dat">SPEECHCD.DAT <small>(DATA folder, optional: more voices, CD version)</small></li>
+      <li data-f="starcd.dat">STARCD.DAT <small>(DATA folder, optional: the films, CD version)</small></li>
     </ul>
     <p class="gm-hint">Your own copy stays on your device; nothing is uploaded. On a phone, pick the files
       in as many goes as you need: each one you add is ticked off.</p>
@@ -207,7 +227,14 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
   </div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../audio/opl.js"></script>
+<script src="../audio/voc.js"></script>
+<script src="../audio/miles.js"></script>
+<script src="../audio/mixer.js"></script>
 <script src="roa2text.js"></script>
+<script src="roa2sound.js"></script>
+<script src="roa2media.js"></script>
+<script src="roa2scene.js"></script>
 <script src="roa2.js"></script>
 <script src="../render/upscale.js"></script>
 <script src="../render/weather.js"></script>
@@ -246,6 +273,10 @@ const canvas=$('view'),renderer=new THREE.WebGLRenderer({canvas,antialias:false}
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.05,400);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 
+// sound: one mixer for the page, started by the player's first click or key (browsers insist)
+const MIX=RabMixer.create(),SND=ROA2SOUND.create(MIX);let films=null;
+addEventListener('pointerdown',()=>MIX.unlock(),{capture:true});addEventListener('keydown',()=>MIX.unlock(),{capture:true});
+let gameLevel='advanced';   // the original's Novice / Advanced choice at the start of a game
 let lastAward='',skillTests=null,campTexts={},travelData=null,talkData=null,townTalkList=[],conv=null,towns=null,placeLinks=[],townParty=null,spellBook=null,fights=[],fields=[],arms=null,monsters=[],rules=null,heroes=[],star=null,raw=null,levels=[],level=null,built=null,world=null,sky=null,fly=false;
 let artMode='orig';   // texture upscaler: orig | smooth | scale2x | scale4x (shared RabUpscale module)
 let weatherOn=false;  // procedural weathering overlays (shared RabWeather module), driven by the Surfaces option
@@ -261,6 +292,11 @@ async function addFiles(list){
     star=ROA2.openDat(new Uint8Array(await fs.arrayBuffer()));raw=ROA2.openDat(new Uint8Array(await fr.arrayBuffer()));
     exeBytes=new Uint8Array(await fe.arrayBuffer());levels=ROA2.linkLevels(star,ROA2.findLevels(exeBytes,star));try{scriptLinks();}catch(e){console.warn('script links',e);}
     if(!levels.length)throw new Error('No maps were found in this STAR.EXE.');
+    {const opt=async re=>{const f=find(re);if(!f)return null;try{return ROA2.openDat(new Uint8Array(await f.arrayBuffer()));}catch(e){return null;}};
+     const fx=await opt(/(^|\/)fx\.dat$/i),sp=await opt(/(^|\/)speech\.dat$/i),spcd=await opt(/(^|\/)speechcd\.dat$/i);
+     films=await opt(/(^|\/)starcd\.dat$/i);
+     SND.use({star,fx,speech:sp,speechcd:spcd});
+     rep.push(['Sound',(fx?'music and effects':'none (add FX.DAT)')+(sp?', spoken spells':'')+(spcd?', CD voices':'')+(films?', films':'')]);}
     for(const [i,l] of levels.entries()){const o=document.createElement('option');o.value=i;o.textContent=l.name+(l.sky?' (town)':'');sel.appendChild(o);}
     sel.disabled=false;$('load').disabled=false;
     heroes=[];rules=null;
@@ -323,8 +359,9 @@ function startBattle(i,who,onEnd){const f=typeof i==='object'?i:fights[i];if(!f)
   const ctx=fightCtx();
   const ready=heroes.some(h=>h.from==='ready-made')?getParty():[],joins=heroes.filter(h=>h.from!=='ready-made');
   const team=Array.isArray(who)?who.filter(h=>h.life>0):((who||$('bparty').value)==='join'||!ready.length?joins:ready).slice(0,6);
-  const party=team.map(h=>ROA2DIFF.hero({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female)},diffK()));
+  const party=team.map(h=>ROA2DIFF.hero({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female),female:!!h.female},diffK()));
   battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells});
+  battle.onCast=(u,sp)=>{if(u.side==='party')SND.spell(sp.id,u.female);};SND.battle();
   for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')ROA2DIFF.monster(u,diffK());battle.difficulty=diffK();battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
   battleArt();$('battle').hidden=false;$('panel').style.display='none';$('sheet').hidden=true;running=false;drawBattle();return battle;}
 const cellAt=(px,py)=>{const a=(px-10)/10,b=(py-118)/5;return {c:Math.round((a+b)/2),r:Math.round((a-b)/2)};};
@@ -370,7 +407,7 @@ function battleTurn(auto){if(!battle||battle.over)return;bsel=null;
   ROA2BATTLE.endTurn(battle,auto);battle.moved=new Set();drawBattle();return battle.over;}
 $('bstart').onclick=()=>startBattle(+$('battles').value);$('bend').onclick=()=>battleTurn(false);$('bauto').onclick=()=>battleTurn(true);
 $('ball').onclick=()=>{while(battle&&!battle.over)battleTurn(true);};$('bleave').onclick=leaveBattle;
-function leaveBattle(){const b=battle;$('battle').hidden=true;battle=null;
+function leaveBattle(){const b=battle;$('battle').hidden=true;battle=null;if($('travel').hidden)SND.back();else SND.travel();
   if(b&&b.team){for(const u of b.units)if(u.side==='party'){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;}}
     if(b.over==='party'){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
       lastAward=e.each+' experience each for '+e.heroes.join(', ')+'.'+(lg.length?' '+lg.join(' ')+' Open Heroes to level up.':'');if(trip)tripSay([lastAward]);}}
@@ -417,7 +454,9 @@ function showHero(i){const h=sheetHero(i);if(!h)return;$('heroes').value=i;const
         '<p style="color:var(--quiet)">Auto-levels toward '+esc(pa.join(', ')||'its best attributes')+(foc.length?'; trains '+esc(foc.slice(0,5).join(', ')):'')+'. Each level is raised and spent for you \u2014 no manual point-spending.</p>';}
     if(mine&&L.canLevel(h)){const ch=L.defaultChoice(h),opt=(list,sel)=>list.filter(k=>h.attributes[k]).map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(k.replace('_',' '))+' '+h.attributes[k].now+'</option>').join('');
       if(hasBuild)html+='<div class="row"><button id="lvauto" class="go">Level up as '+esc(SB.presetDef(h,h.subclass||'classic').name||'build')+' \u2192 level '+(h.level+1)+'</button></div>';
-      html+='<details'+(hasBuild?'':' open')+'><summary>Advanced (choose manually)</summary><div class="row">Raise <select id="lvatt">'+opt(L.POSITIVE,ch.attribute)+'</select> Lower <select id="lvneg1">'+opt(L.NEGATIVE,ch.negatives[0])+'</select> and <select id="lvneg2">'+opt(L.NEGATIVE,ch.negatives[1])+'</select>'+
+      // Novice: the game raises the hero for you (as the original did); Advanced: every choice is yours
+      else if(gameLevel==='novice')html+='<div class="row"><button id="lvnov" class="go">Rise to level '+(h.level+1)+'</button></div>';
+      if(gameLevel!=='novice')html+='<details'+(hasBuild&&gameLevel!=='advanced'?'':' open')+'><summary>Advanced (choose manually)</summary><div class="row">Raise <select id="lvatt">'+opt(L.POSITIVE,ch.attribute)+'</select> Lower <select id="lvneg1">'+opt(L.NEGATIVE,ch.negatives[0])+'</select> and <select id="lvneg2">'+opt(L.NEGATIVE,ch.negatives[1])+'</select>'+
         (h.astralMax?' Astral <select id="lvast">'+[0,1,2,3,4,5,6,7,8].map(n=>'<option'+(n===4?' selected':'')+'>'+n+'</option>').join('')+'</select> of 8':'')+'<button id="lvgo" class="go">Rise to level '+(h.level+1)+'</button></div></details>';}}
   if(showHero.lvlog){html+='<p style="color:var(--gold)">'+esc(showHero.lvlog)+'</p>';showHero.lvlog='';}
   if(arms){const f=ROA2FIGHT.heroFighter(h,fightCtx());html+='<h2>In a fight</h2>'+tbl({weapon:f.weapon,attack:f.attack,parry:f.parry,armour:f.armour,hindrance:f.hindrance||0,life:h.life+'/'+h.lifeMax});}
@@ -431,6 +470,7 @@ function showHero(i){const h=sheetHero(i);if(!h)return;$('heroes').value=i;const
   const ss=$('subsel');if(ss)ss.onchange=()=>{h.subclass=ss.value;showHero(i);};
   const la=$('lvauto');if(la)la.onclick=()=>{const choice=window.ROA2SUBCLASS.choiceFor(h,h.subclass||'classic',{tests:skillTests||[]});
     const r=ROA2LEVELS.levelUp(h,choice,{rng:Math.random,tests:skillTests||[]});if(r)showHero.lvlog=r.log.join(' ');showHero(i);};
+  const ln=$('lvnov');if(ln)ln.onclick=()=>{const r=ROA2LEVELS.levelUp(h,ROA2LEVELS.defaultChoice(h),{rng:Math.random,tests:skillTests||[]});if(r)showHero.lvlog=r.log.join(' ');showHero(i);};
   const lv=$('lvgo');if(lv)lv.onclick=()=>{const r=ROA2LEVELS.levelUp(h,{attribute:$('lvatt').value,negatives:[$('lvneg1').value,$('lvneg2').value],astral:$('lvast')?+$('lvast').value:0},{rng:Math.random,tests:skillTests||[]});
     if(r)showHero.lvlog=r.log.join(' ');showHero(i);};
   $('sheetbody').querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{const r=C.wear(h,+b.dataset.wear,rules.items);if(!r.ok)showHero.msg=r.why;showHero(i);});
@@ -496,7 +536,7 @@ function reloadLooks(){if(!level||battle&&!battle.over||!$('travel').hidden)retu
   const keep={x:player.x,z:player.z,y:player.y,yaw:player.yaw,pitch:player.pitch};
   load(levels.indexOf(level));Object.assign(player,keep);lastSquare=squareAt(player.x,player.z).join(',');}
 function load(i,arrive){
-  level=levels[i];$('maps').value=i;if(world)dispose(world);if(sky)dispose(sky);world=sky=null;
+  level=levels[i];if(!battle)SND.level(level.name);$('maps').value=i;if(world)dispose(world);if(sky)dispose(sky);world=sky=null;
   for(const m of texCache.values()){m.map.dispose();m.dispose();}texCache.clear();
   level.cellModels=(evState.cells||{})[mapKey(level)]||null;const t0=performance.now();built=ROA2.buildLevel(star,raw,level);
   const townKey=String(level.map).replace(/\.MAD$/i,'').toUpperCase();
@@ -629,6 +669,12 @@ function evNext(answer){const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx
     else if(k==='temple')ctx.log.push('You say a prayer in the temple.');else ctx.log.push('The smith has nothing for you (repairs are not done yet).');evNext();return;}
   if(r.value.kind==='sail'){evRun.sail=r.value.to;evRun.by=r.value.by;evNext();return;}
   if(r.value.kind==='talk'){evRun.talk=r.value.file;evNext();return;}
+  // a talking scene (the tavern introduction): full screen like the films; a click moves on a line, a key skips it all
+  if(r.value.kind==='scene'){const box=$('films'),skip={on:false,next:false};box.classList.add('on');box.querySelector('.skip').textContent='Click for the next line, or press a key to skip';
+    const key=e=>{e.preventDefault();e.stopPropagation();skip.on=true;MIX.stopSpeech();};addEventListener('keydown',key,true);box.onclick=()=>{skip.next=true;MIX.stopSpeech();};
+    SND.song('ELSURION');
+    ROA2SCENE.play(r.value.name,{star,canvas:$('fcanvas'),voice:n=>SND.voice(n),skip}).then(()=>{removeEventListener('keydown',key,true);box.onclick=null;box.classList.remove('on');
+      box.querySelector('.skip').textContent='Click or press a key to skip';SND.back();evNext();});return;}
   if(r.value.kind==='title'){$('pname').textContent=r.value.text;evNext();return;}
   if(r.value.kind==='trader'){evTraderShop=r.value.shop||{price_change:0,price_change2:0,sells:'general',size:10,always:[]};evTrader(logHtml);return;}
   if(r.value.kind==='road'){evRun.road=r.value.point;evNext();return;}
@@ -699,7 +745,7 @@ function evTrader(logHtml,msg){const T=ROA2TOWNS,P=getParty(),items=rules.items,
 function openPlace(l){const T=ROA2TOWNS,k=l.place.kind;
   // a house the town's script knows (the program's scene for that house number)
   {const sc=evScript();if(k==='house'&&sc&&sc.houses&&sc.houses[l.place.number]&&heroes.length){evLink=l;runEvent({at:[],do:sc.houses[l.place.number]},l.name);return true;}}if((!['shop','inn','tavern','healer','temple','smith'].includes(k)&&!talksAt(l).length)||!heroes.length)return false;
-  openLink=l;conv=null;running=false;document.exitPointerLock&&document.exitPointerLock();drawPlace();$('place').hidden=false;return true;}
+  openLink=l;conv=null;running=false;document.exitPointerLock&&document.exitPointerLock();SND.place(k);drawPlace();$('place').hidden=false;return true;}
 // a text talk's conditions and story actions tied to the scripts' flags: script.talkConditions[file][n] = flag,
 // script.talkActions[file][n] = steps (run at once; only steps that need no answer belong there)
 function talkBridge(file){let cs=null,as=null;for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{})){if(sc.talkConditions&&sc.talkConditions[file])cs=sc.talkConditions[file];if(sc.talkActions&&sc.talkActions[file])as=sc.talkActions[file];}
@@ -729,7 +775,7 @@ function miracle(text,P,hero){const C=ROA2CHARS;
   if(text===14||text===23||text===35){if(hero.life<=0)hero.life=1;return say();}       // back among the living
   return null;}
 
-function closePlace(){$('place').hidden=true;openLink=null;conv=null;running=true;const f=placeThen;placeThen=null;if(f)f();}
+function closePlace(){if(!$('place').hidden)SND.back();$('place').hidden=true;openLink=null;conv=null;running=true;const f=placeThen;placeThen=null;if(f)f();}
 function drawTalk(){const c=conv,K=ROA2TALK;let h='<p>'+esc(c.talk.name)+(c.talk.role?' · '+esc(c.talk.role):'')+(c.talk.tolerance!=null?' · patience '+Math.max(0,c.talk.tolerance-c.asked):'')+'</p><div style="max-height:40vh;overflow:auto" id="tlog">'+
     c.lines.map(x=>x.who==='note'?'<p><i>'+esc(x.text)+'</i></p>':'<p><b style="font-size:13px">'+esc(x.who==='party'?'You':x.who)+':</b> '+esc(x.text)+'</p>').join('')+'</div>';
   if(!c.over)h+='<div class="row">'+c.available().map(k=>'<button data-topic="'+k+'">'+esc(K.label(c,k))+'</button>').join('')+'<button data-bye="1">Goodbye</button></div>';
@@ -789,7 +835,7 @@ $('place').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 const tx=$('tcanvas').getContext('2d');let tback=null,tanim=null,tdest=null;
 // start: a road point to set off from (the party left a level onto the roads there, e.g. out of the swamp)
 let roadStart=null;
-function openTravel(start){if(!travelData)return;const T=travelData,O=ROA2TRAVEL.MAP_OFFSET;running=false;document.exitPointerLock&&document.exitPointerLock();
+function openTravel(start){if(!travelData)return;SND.travel();const T=travelData,O=ROA2TRAVEL.MAP_OFFSET;running=false;document.exitPointerLock&&document.exitPointerLock();
   if(!tback){const m=T.map,c=document.createElement('canvas');c.width=m.w;c.height=m.h;const g=c.getContext('2d'),im=g.createImageData(m.w,m.h);
     for(let i=0;i<m.w*m.h;i++){const v=m.pixels[i];im.data[4*i]=m.palette[3*v];im.data[4*i+1]=m.palette[3*v+1];im.data[4*i+2]=m.palette[3*v+2];im.data[4*i+3]=255;}
     g.putImageData(im,0,0);tback=c;}
@@ -817,7 +863,7 @@ function setOff(){const T=travelData,a=$('tfrom').value==='r'?roadStart:T.places
   if(getParty().every(h=>h.life<=0)){tripSay(['Nobody in the party can walk.']);return;}
   const ration=rules.items.find(i=>i.name==='ration package');if(ration&&!getParty().some(h=>h.items.some(x=>x.item===ration.id)))tripSay(['Nobody carries ration packages: buy some in a shop first, or hunt at night.']);
   marchOn();return {miles:r.miles,days,sections:r.steps.length};}
-function marchOn(){const t=trip;if(!t)return;t.day++;$('tcamp').innerHTML='';const from=Math.floor(t.line.length*(t.day-1)/t.days),to=Math.ceil(t.line.length*t.day/t.days);
+function marchOn(){const t=trip;if(!t)return;SND.travel();t.day++;$('tcamp').innerHTML='';const from=Math.floor(t.line.length*(t.day-1)/t.days),to=Math.ceil(t.line.length*t.day/t.days);
   clearInterval(tanim);const t0=performance.now();
   const step=()=>{const i=Math.min(to,from+Math.ceil((to-from)*(performance.now()-t0)/900));drawTravel(t.line,i);if(i>=to){clearInterval(tanim);dayDone();}};tanim=setInterval(step,30);}
 // The road points the party reaches on day d of a trip (the end of each section walked that day), for the road events
@@ -848,7 +894,7 @@ function roadFight(name,after){const i=fights.findIndex(f=>f.name===name);if(i<0
     if(b.over==='monsters')getParty().forEach(h=>h.life=Math.min(h.life,0));after();});}
 function fallen(msg){tripSay([msg]);trip=null;campButtons('<button id="tagain">Start again with fresh heroes</button>',()=>{$('tagain').onclick=()=>{townParty=null;$('tcamp').innerHTML='';$('trlog').textContent='The ready-made heroes are back, fresh and fed. Pick where to go.';};});}
 function campButtons(html,wire){$('tcamp').innerHTML='<div class="row">'+html+'</div>';wire();}
-function campScreen(){const P=getParty().filter(h=>h.life>0),K=ROA2CAMP,jobs=K.defaultJobs(P,skillTests),R=K.CAMP_RULES;
+function campScreen(){SND.camp();const P=getParty().filter(h=>h.life>0),K=ROA2CAMP,jobs=K.defaultJobs(P,skillTests),R=K.CAMP_RULES;
   const pct=(h,k)=>Math.round(100*K.skillChance(h,skillTests[k]))+'%';
   let h='<p style="text-align:center;color:var(--gold)">'+esc(campTexts.dusk||'It is getting dark. Time to set camp for the night.')+'</p><table><tr><td></td><td>Job tonight</td><td>Track</td><td>Herb Lore</td><td>Perception</td><td>Life</td></tr>'+
     P.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td><select data-job="'+i+'">'+[['sleep','Sleep'],['watch','Keep watch'],['hunt','Hunt'],['herbs','Look for herbs']].map(([v,l])=>'<option value="'+v+'"'+(jobs[x.name]===v?' selected':'')+'>'+l+'</option>').join('')+'</select></td><td>'+pct(x,R.hunt_skill)+'</td><td>'+pct(x,R.herb_skill)+'</td><td>'+pct(x,R.guard_skill)+'</td><td>'+x.life+'/'+x.lifeMax+'</td></tr>').join('')+'</table>';
@@ -863,14 +909,14 @@ function arrive(){const b=trip.b;tdest=b;const ok=b.level&&levels.some(l=>l.sky&
   campButtons(ok?'<button id="tenter" class="go">Enter '+esc(b.name)+'</button>':'<span>'+esc(b.name)+' is not built as a town in the game.</span>',()=>{const e=$('tenter');
     if(e)e.onclick=()=>{const k=levels.findIndex(l=>l.sky&&l.map.toUpperCase().startsWith(b.level));closeTravel();if(k>=0){$('maps').value=k;load(k);}};});
   trip=null;}
-function closeTravel(){clearInterval(tanim);$('travel').hidden=true;running=true;}
+function closeTravel(){clearInterval(tanim);$('travel').hidden=true;running=true;SND.back();}
 // Save and load: the party (with its gear, money, experience and levels), the map and place, and the rules chosen.
 // Kept in this browser (localStorage); nothing from the game files is stored except the heroes' own records.
 const SAVE_KEY='roa2-lab-save';
 function saveGame(){if(!heroes.length)return null;const g={version:1,saved:new Date().toISOString(),party:getParty(),map:level&&level.name,
-  place:{x:player.x,z:player.z,yaw:player.yaw},rules:$('rulesel').value,events:evState};localStorage.setItem(SAVE_KEY,JSON.stringify(g));return g;}
+  place:{x:player.x,z:player.z,yaw:player.yaw},rules:$('rulesel').value,events:evState,gameLevel};localStorage.setItem(SAVE_KEY,JSON.stringify(g));return g;}
 function loadGame(){const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const g=JSON.parse(t);if(!g||g.version!==1)return null;
-  townParty=g.party;evState=g.events||{flags:[],vars:{},started:[]};evState.cells=evState.cells||{};$('rulesel').value=g.rules||'original';const k=levels.findIndex(l=>l.name===g.map);
+  townParty=g.party;evState=g.events||{flags:[],vars:{},started:[]};evState.cells=evState.cells||{};$('rulesel').value=g.rules||'original';gameLevel=g.gameLevel==='novice'?'novice':'advanced';const k=levels.findIndex(l=>l.name===g.map);
   if(k>=0){load(k);player.x=g.place.x;player.z=g.place.z;player.yaw=g.place.yaw;}return g;}
 $('savebtn').onclick=()=>{const g=saveGame();$('savebtn').textContent=g?'Saved':'Nothing to save';setTimeout(()=>$('savebtn').textContent='Save game',1500);};
 $('loadbtn').onclick=()=>{const g=loadGame();$('loadbtn').textContent=g?'Loaded':'No saved game';setTimeout(()=>$('loadbtn').textContent='Load game',1500);};
@@ -880,7 +926,61 @@ $('optsbtn').onclick=()=>showSettings();
 const GAME=/[?&]game=1/.test(location.search);
 function gameReady(){if(!rules){$('gmSub').textContent='Could not read the rules from these files.';return;}$('gmSub').textContent='Choose New Game to begin, or Continue a saved game.';
   $('gnew').hidden=false;$('gopts').hidden=false;$('gmPick').style.display='none';
-  try{if(localStorage.getItem(SAVE_KEY))$('gcont').hidden=false;}catch(e){}}
+  try{if(localStorage.getItem(SAVE_KEY))$('gcont').hidden=false;}catch(e){}
+  playIntro();}
+// ---------- the original's films (STARCD.DAT, CD version): skippable with a click or a key ----------
+function playFilms(names,song){return new Promise(done=>{
+  // an entry is a film's name, or a screen the program draws itself: {seconds, draw(ctx2d, secondsIn)}
+  const list=names.filter(n=>typeof n==='object'||(()=>{try{const b=films&&films.get(n+'.FLI');return b&&b.length>128;}catch(e){return false;}})());
+  if(!list.length)return done(false);
+  const box=$('films'),c=$('fcanvas'),x=c.getContext('2d');let stopped=false,timer=0,img=null;
+  const end=()=>{if(stopped)return;stopped=true;clearTimeout(timer);box.classList.remove('on');removeEventListener('keydown',key,true);box.onclick=null;MIX.stopMusic();done(true);};
+  const key=e=>{e.preventDefault();e.stopPropagation();end();};
+  box.onclick=end;addEventListener('keydown',key,true);box.classList.add('on');if(song)SND.song(song);
+  let fi=0,f=null,t0=0,shown=0;
+  const open=()=>{while(fi<list.length){const it=list[fi++];
+      if(typeof it==='object'){c.width=320;c.height=200;const t0s=performance.now();
+        f={drawn:it,next(){const t=(performance.now()-t0s)/1000;if(t>it.seconds)return null;it.draw(x,t);return {own:true};},delay:40};t0=t0s;shown=0;return true;}
+      try{f=ROA2MEDIA.openFli(films.get(it+'.FLI'));c.width=f.w;c.height=f.h;img=x.createImageData(f.w,f.h);t0=performance.now();shown=0;return true;}catch(e){f=null;}}return false;};
+  const draw=fr=>{const p=fr.pixels,pal=fr.palette,d=img.data;for(let i=0,j=0;i<p.length;i++,j+=4){const k=p[i]*3;d[j]=pal[k];d[j+1]=pal[k+1];d[j+2]=pal[k+2];d[j+3]=255;}x.putImageData(img,0,0);};
+  const step=()=>{if(stopped)return;
+    if(!f&&!open())return end();
+    const fr=f.next();if(!fr){f=null;timer=setTimeout(step,0);return;}
+    if(!fr.own)draw(fr);shown++;
+    // keep to the film's own clock (a frame every delay ms), however long a frame took to draw
+    timer=setTimeout(step,Math.max(0,t0+shown*f.delay-performance.now()));};
+  step();});}
+// REALMS OF ARKANIA (DSA.AIF), drawn by the program between the FanPro and Star Trail films. Timings measured
+// from the original at 10 frames a second: the logo rolls into place over 5.4 s, holds 4.6 s, the two lines under it
+// appear, it holds 4.7 s, fades in 0.5 s, then 1 s of black. The roll itself is OUR APPROXIMATION of the program's
+// effect (bands of the logo squeezed and repeated, settling flat), not yet a copy of its routine.
+function realmsScreen(){let pic=null,rows=null;
+  try{const a=ROA2BATTLE.readAIF(star.get('DSA.AIF'));pic=a;}catch(e){return null;}
+  const W=pic.w,H=pic.h,rgba=new Uint8ClampedArray(W*H*4);
+  for(let i=0;i<W*H;i++){const k=pic.pixels[i]*3;rgba[i*4]=pic.palette[k];rgba[i*4+1]=pic.palette[k+1];rgba[i*4+2]=pic.palette[k+2];rgba[i*4+3]=255;}
+  // the logo is the top part; the two lines of text start where the first all-black gap below it ends
+  const blank=y=>{for(let x=0;x<W;x++){const o=(y*W+x)*4;if(rgba[o]+rgba[o+1]+rgba[o+2]>30)return false;}return true;};
+  let logoEnd=0;for(let y=0;y<H;y++)if(!blank(y))logoEnd=y;else if(logoEnd&&y-logoEnd>12)break;   // the logo's own gaps (REALMS / OF ARKANIA) are under 10 rows
+  const logoH=Math.min(H,logoEnd+10),out=new ImageData(W,H);
+  const T_ROLL=5.4,T_TEXT=10.0,T_FADE=14.7,T_END=15.2,T_ALL=16.2;
+  return {seconds:T_ALL,draw(g,t){const d=out.data;d.fill(0);for(let i=3;i<d.length;i+=4)d[i]=255;
+    const fade=t<T_FADE?1:Math.max(0,1-(t-T_FADE)/(T_END-T_FADE));
+    if(t<T_ROLL){const p=t/T_ROLL,top=Math.round(H-(H)*Math.min(1,p*1.25)),k=1+3*(1-p)*(1-p),off=(1-p)*logoH*2.3;
+      for(let y=Math.max(0,top);y<Math.min(H,top+logoH*1.6);y++){const sy=Math.floor(((y-top)*k+off))%logoH;
+        d.set(rgba.subarray(sy*W*4,(sy+1)*W*4),y*W*4);}}
+    else{d.set(rgba.subarray(0,(t>=T_TEXT?H:logoH)*W*4));}
+    if(fade<1)for(let i=0;i<d.length;i+=4){d[i]*=fade;d[i+1]*=fade;d[i+2]*=fade;}
+    g.putImageData(out,0,0);}};}
+const INTRO_FILMS=['SIRTECH','ATTIC','FANPRO','@REALMS','STARTR','INTRO1','INTRO2','INTRO3','INTRO4','INTRO5','INTRO6','INTRO7'];
+let introPlayed=false;
+function playIntro(){if(introPlayed)return Promise.resolve(false);introPlayed=true;
+  return playFilms(INTRO_FILMS.map(n=>n==='@REALMS'?realmsScreen():n).filter(Boolean),'THETRAIL');}
+// the original's question before a new game: Novice lets the game raise heroes for you, Advanced leaves every point to you
+function askGameLevel(){return new Promise(done=>{const g=$('glevel');
+  $('glWhy').textContent='Novice: when a hero rises a level, the game chooses what improves. Advanced: you choose every attribute, skill and spell point yourself.';
+  g.classList.add('on');
+  const pick=v=>{gameLevel=v;g.classList.remove('on');done(v);};
+  $('glNovice').onclick=()=>pick('novice');$('glAdvanced').onclick=()=>pick('advanced');});}
 function enterWorld(){
   if(!levels||!levels.length){$('gmSub').textContent='Add your copy of Star Trail first.';return;}
   let k=levels.findIndex(l=>/KVIRASIM/i.test(l.map));
@@ -909,6 +1009,9 @@ let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');
 for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r')SET[o.k]='c';
 if(!ROA2DIFF.LEVELS[SET.diff])SET.diff='classic';   // difficulty: its own setting, like the Xeen player
 const diffK=()=>SET.diff;
+// sound: its own settings (not part of the Classic-to-Rabblings slider, since the original had them too)
+if(typeof SET.music!=='boolean')SET.music=true;if(typeof SET.sfx!=='boolean')SET.sfx=true;if(!(SET.vol>=0&&SET.vol<=1))SET.vol=0.7;
+const applySound=()=>{MIX.musicOn=SET.music;MIX.soundOn=SET.sfx;MIX.setVolume(SET.vol);};applySound();
 function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
 function applySet(k){
   if(!k||k==='fight'){const want=SET.fight==='r'?'upgraded':'original';
@@ -946,6 +1049,14 @@ function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
    const row=document.createElement('div');row.className='opt';
    for(const k of ROA2DIFF.ORDER){const b=document.createElement('button');b.textContent=ROA2DIFF.LEVELS[k].name;
      b.className=SET.diff===k?'on':'';b.onclick=()=>{SET.diff=k;saveSet();drawSetUI();};row.appendChild(b);}
+   box.append(h,w,row);}
+  {const h=document.createElement('h4');h.textContent='Sound';
+   const w=document.createElement('div');w.className='why';w.textContent=SND.has.music?'Music on the AdLib chip and the game\'s sounds and voices, from your own FX.DAT and SPEECH.DAT.':'Add FX.DAT (and SPEECH.DAT for the voices) from the DATA folder to hear the game.';
+   const row=document.createElement('div');row.className='opt';
+   for(const [k,l] of [['music','Music'],['sfx','Sounds and voices']]){const b=document.createElement('button');b.textContent=l+': '+(SET[k]?'on':'off');b.className=SET[k]?'on':'';
+     b.onclick=()=>{SET[k]=!SET[k];saveSet();applySound();if(k==='music'&&SET.music&&level)SND.back();drawSetUI();};row.appendChild(b);}
+   const v=document.createElement('input');v.type='range';v.min=0;v.max=100;v.value=Math.round(SET.vol*100);v.title='Volume';v.style.width='140px';
+   v.oninput=()=>{SET.vol=v.value/100;applySound();};v.onchange=saveSet;row.appendChild(v);
    box.append(h,w,row);}
   for(const o of OPTS){
     const h=document.createElement('h4');h.textContent=o.name;
@@ -1030,9 +1141,9 @@ if(GAME){document.body.classList.add('game','booting');
   const picked=new Map();
   const NEED=['star.exe','star.dat','raw.dat'];
   const took=list=>{for(const f of list){const n=(f.name||'').toLowerCase();
-      if(!/^(star\.exe|star\.dat|raw\.dat|chars1\.dat)$/.test(n))continue;
+      if(!/^(star\.exe|star\.dat|raw\.dat|chars1\.dat|fx\.dat|speech\.dat|speechcd\.dat|starcd\.dat)$/.test(n))continue;
       // a folder can hold backups or a second copy: the .DAT files belong in DATA/, CHARS1 in GAMES/, so prefer those
-      const home={'star.dat':'/data/','raw.dat':'/data/','chars1.dat':'/games/'}[n];
+      const home={'star.dat':'/data/','raw.dat':'/data/','chars1.dat':'/games/','fx.dat':'/data/','speech.dat':'/data/','speechcd.dat':'/data/','starcd.dat':'/data/'}[n];
       const score=x=>{const p='/'+(x.webkitRelativePath||'').toLowerCase();return (!home||p.includes(home)?2:0)+(/backup|copy|old/.test(p)?0:1);};
       const old=picked.get(n);if(!old||score(f)>=score(old))picked.set(n,f);}
     document.querySelectorAll('#gmNeed li').forEach(li=>li.classList.toggle('ok',picked.has(li.dataset.f)));
@@ -1042,7 +1153,7 @@ if(GAME){document.body.classList.add('game','booting');
     addFiles([...picked.values()]);};
   $('gfiles').onchange=e=>{took(e.target.files);e.target.value='';};
   $('gfiles2').onchange=e=>{took(e.target.files);e.target.value='';};
-  $('gnew').onclick=()=>{$('gmMain').hidden=true;$('gmNewChoice').hidden=false;};
+  $('gnew').onclick=()=>askGameLevel().then(()=>{$('gmMain').hidden=true;$('gmNewChoice').hidden=false;});
   $('gback').onclick=()=>{$('gmNewChoice').hidden=true;$('gmMain').hidden=false;};
   $('gstarter').onclick=startNewGame;
   $('gcreateBtn').onclick=openCreate;
@@ -1125,7 +1236,7 @@ window.labEvents={list:()=>{const sc=evScript();return sc?sc.events.map(e=>e.at.
   scripts:()=>Object.keys(window.ROA2EVENT_SCRIPTS||{}),road:p=>{const sc=(window.ROA2EVENT_SCRIPTS||{}).ROADS;if(!sc||!sc.points[p])return false;runSteps(sc.points[p],'On the road',r=>{window.labRoadResult=r&&{sail:r.sail,back:!!r.back,moved:!!r.moved,road:r.road};});return true;},
   answer:a=>{if(evRun)evNext(a);return $('place').hidden?null:$('pbody').innerText;},view:()=>$('place').hidden?null:$('pbody').innerText,state:()=>evState,
   goTo:spot=>{const sc=evScript(),c=ROA2EVENTS.toCell(spot,sc.height),C=built.cell*S;player.x=c.column*C;player.z=c.row*C;return squareAt(player.x,player.z);}};
-window.lab={waitingMonsters:()=>battle?(battle.waiting||[]).map(u=>({name:u.name,life:u.lifeMax,attack:u.attack})):[],setDiff:k=>{SET.diff=k;saveSet();return SET.diff;},setFavourForCheck:()=>{evState.vars=evState.vars||{};for(let g=1;g<=14;g++)evState.vars['favour '+g]=500;return true;},heroes:()=>heroes.map(h=>h.name),showHero,yaml:yamlText,battles:()=>fights.length,startBattle:(i,who)=>{startBattle(i,who);return {units:battle.units.length,field:battle.field.name};},battleTurn,places:()=>placeLinks.map(l=>({name:l.name,kind:l.place.kind,id:l.place.id,number:l.place.number,guessed:l.guessed,by:l.by,talks:talksAt(l).length,x:l.x,y:l.y})),openPlace:i=>{const ok=openPlace(placeLinks[i]);return ok&&$('pbody').innerText;},placeClick:sel=>{const b=document.querySelector('#place '+sel);if(b)b.click();return $('pbody').innerText;},openTravel:()=>{openTravel();return travelData.places.map(p=>p.name);},travelTo:(a,b)=>{$('tfrom').value=String(a);$('tto').value=String(b);return setOff();},travelLog:()=>$('trlog').innerText+'\n'+$('tcamp').innerText,travelClick:sel=>{const e=document.querySelector(sel);if(!e)return null;e.click();return true;},trip:()=>trip&&{day:trip.day,days:trip.days},battleOver:()=>battle&&battle.over,autoBattle:()=>{while(battle&&!battle.over)battleTurn(true);return battle&&battle.over;},leaveBattle:()=>leaveBattle(),castSpell:(hero,spellId,target)=>{const b=battle,S=ROA2BATTLE,u=b.units.find(x=>x.name===hero),t=b.units.find(x=>x.name===target&&S.alive(b,x));const r=S.castSpell(b,u,spellBook.spells[spellId-1],t);drawBattle();return r;},battleUnits:()=>battle.units.filter(u=>ROA2BATTLE.alive(battle,u)).map(u=>({name:u.name,side:u.side,column:u.column,row:u.row,astral:u.astral})),battleLog:()=>battle.log.slice(-8).map(l=>l.join(' ')),saveGame:()=>{const g=saveGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience)};},loadGame:()=>{const g=loadGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience+' '+h.life+'/'+h.lifeMax)};},party:()=>getParty().map(h=>({name:h.name,level:h.level,experience:h.experience,life:h.life,lifeMax:h.lifeMax,canLevel:ROA2LEVELS.canLevel(h)})),giveExperience:(n,ep)=>{const h=getParty().find(x=>x.name===n);h.experience+=ep;return ROA2LEVELS.canLevel(h);},lastAward:()=>lastAward,resetParty:()=>{townParty=null;return getParty().length;},setRules:k=>{$('rulesel').value=k;return $('rulesel').value;},battleState:()=>battle&&{over:battle.over,round:battle.round,log:battle.log.length},drawBattle,fightOnce,fightMany,monsters:()=>monsters.length,levels:()=>levels.map(l=>l.name),load,state:()=>({x:player.x,z:player.z,y:player.y,yaw:player.yaw,level:level&&level.name}),
+window.lab={sound:()=>({song:MIX.current,has:SND.has,voice:SND.lastVoice,music:MIX.musicOn}),waitingMonsters:()=>battle?(battle.waiting||[]).map(u=>({name:u.name,life:u.lifeMax,attack:u.attack})):[],setDiff:k=>{SET.diff=k;saveSet();return SET.diff;},setFavourForCheck:()=>{evState.vars=evState.vars||{};for(let g=1;g<=14;g++)evState.vars['favour '+g]=500;return true;},heroes:()=>heroes.map(h=>h.name),showHero,yaml:yamlText,battles:()=>fights.length,startBattle:(i,who)=>{startBattle(i,who);return {units:battle.units.length,field:battle.field.name};},battleTurn,places:()=>placeLinks.map(l=>({name:l.name,kind:l.place.kind,id:l.place.id,number:l.place.number,guessed:l.guessed,by:l.by,talks:talksAt(l).length,x:l.x,y:l.y})),openPlace:i=>{const ok=openPlace(placeLinks[i]);return ok&&$('pbody').innerText;},placeClick:sel=>{const b=document.querySelector('#place '+sel);if(b)b.click();return $('pbody').innerText;},openTravel:()=>{openTravel();return travelData.places.map(p=>p.name);},travelTo:(a,b)=>{$('tfrom').value=String(a);$('tto').value=String(b);return setOff();},travelLog:()=>$('trlog').innerText+'\n'+$('tcamp').innerText,travelClick:sel=>{const e=document.querySelector(sel);if(!e)return null;e.click();return true;},trip:()=>trip&&{day:trip.day,days:trip.days},battleOver:()=>battle&&battle.over,autoBattle:()=>{while(battle&&!battle.over)battleTurn(true);return battle&&battle.over;},leaveBattle:()=>leaveBattle(),castSpell:(hero,spellId,target)=>{const b=battle,S=ROA2BATTLE,u=b.units.find(x=>x.name===hero),t=b.units.find(x=>x.name===target&&S.alive(b,x));const r=S.castSpell(b,u,spellBook.spells[spellId-1],t);drawBattle();return r;},battleUnits:()=>battle.units.filter(u=>ROA2BATTLE.alive(battle,u)).map(u=>({name:u.name,side:u.side,column:u.column,row:u.row,astral:u.astral})),battleLog:()=>battle.log.slice(-8).map(l=>l.join(' ')),saveGame:()=>{const g=saveGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience)};},loadGame:()=>{const g=loadGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience+' '+h.life+'/'+h.lifeMax)};},party:()=>getParty().map(h=>({name:h.name,level:h.level,experience:h.experience,life:h.life,lifeMax:h.lifeMax,canLevel:ROA2LEVELS.canLevel(h)})),giveExperience:(n,ep)=>{const h=getParty().find(x=>x.name===n);h.experience+=ep;return ROA2LEVELS.canLevel(h);},lastAward:()=>lastAward,resetParty:()=>{townParty=null;return getParty().length;},setRules:k=>{$('rulesel').value=k;return $('rulesel').value;},battleState:()=>battle&&{over:battle.over,round:battle.round,log:battle.log.length},drawBattle,fightOnce,fightMany,monsters:()=>monsters.length,levels:()=>levels.map(l=>l.name),load,state:()=>({x:player.x,z:player.z,y:player.y,yaw:player.yaw,level:level&&level.name}),
   look(x,z,yaw,pitch=0,y){player.x=x;player.z=z;player.yaw=yaw;player.pitch=pitch;if(y!==undefined)player.y=y;render();},
   pause(v){running=!v;},checkWays,links:()=>level.links,render,built:()=>built,use,animate,movers:()=>movers,hud:()=>$('hud').textContent};
 </script>
