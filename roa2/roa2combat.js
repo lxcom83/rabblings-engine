@@ -73,10 +73,26 @@ const DEFAULT_RULES={
   // until we find the game's own: how many squares make one distance band, and the hit value (see rangedValue).
   squares_per_band:3,
   missile_max_squares:10,  // the manual: missiles reach up to 10 squares
-  ranged_base:'(intuition + dexterity + strength) / 5'};
+  ranged_base:'(intuition + dexterity + strength) / 5',
+  // --- optional pacing upgrades (all off in 'original'; on in 'upgraded') — the combat_rules.yaml Lucas shared.
+  // They kill the DSA3 "whiff-fest": parries chip instead of fully blocking, low rolls become power blows, flanks hurt,
+  // and a beaten pack routs instead of being mopped up one by one.
+  glancing_on_parry:false,     // a successful parry becomes a glancing hit instead of zero (natural 1 still fully blocks)
+  glancing_weapon_mult:0.5,    // glancing damage, of (rolled damage - armour)
+  glancing_shield_mult:0.25,   // (reserved — a shield parry glances less; shields aren't modelled separately yet)
+  glancing_min:1,              // a glancing hit always does at least this
+  power_blow:false,            // DSA3 master hit: a very low attack roll, confirmed by a second roll, bypasses parry+armour for max damage
+  power_blow_roll_max:2,       // an attack roll at/under this can become a power blow
+  power_blow_high_skill:14,    // at this attack value or more...
+  power_blow_high_roll_max:3,  // ...the power-blow window widens to this
+  facing_flanking:false,       // attacks from the flank (-3 PA, +1 AT) or rear (no parry, +2 AT) — positional battle only
+  morale_rout:false,           // a monster pack whose total life falls below morale_hp_percent gives up (ends the mop-up)
+  morale_hp_percent:35};
 // GHunt's faster option: the same rules with easier hits and harder parries, so more swings land and fights end sooner.
 // Pick it in the lab or in the YAML (combat_rules_presets). The original rules stay the default.
-const RULE_PRESETS={original:DEFAULT_RULES,faster:{...DEFAULT_RULES,name:'faster',attack_bonus:3,parry_bonus:-4}};
+const RULE_PRESETS={original:DEFAULT_RULES,faster:{...DEFAULT_RULES,name:'faster',attack_bonus:3,parry_bonus:-4},
+  // the shared combat_rules.yaml upgrades, all turned on
+  upgraded:{...DEFAULT_RULES,name:'upgraded',glancing_on_parry:true,power_blow:true,facing_flanking:true,morale_rout:true}};
 // Our stand-in for a hero's missile value: like the attack base, (IN + DX + ST) / 5, plus the missile or thrown skill.
 function rangedValue(h,skill){const a=h.attributes;return Math.round((a.intuition.now+a.dexterity.now+a.strength.now)/5)+h.skills[skill];}
 function bandOf(distance,rules){return Math.floor(Math.max(0,distance-1)/rules.squares_per_band);}
@@ -132,7 +148,7 @@ function fight(party,monsters,opts={}){
   const all=[...party,...monsters].map(f=>({...f}));
   const st={swings:0,hits:0,parried:0,missed:0,wounds:0,damage:0};
   const up=f=>f.life>rules.knocked_out_at, side=s=>all.filter(f=>f.side===s&&up(f));
-  let round=0;
+  let round=0,routed=null;
   while(side('party').length&&side('monsters').length&&round<rules.max_rounds){
     round++;all.forEach(f=>f.parries=rules.parry_each_round);
     const order=all.filter(up).map(f=>[rng(),f]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
@@ -142,13 +158,27 @@ function fight(party,monsters,opts={}){
         const t=foes[Math.floor(rng()*foes.length)],r=1+Math.floor(rng()*20);st.swings++;
         const hit=r<=rules.always_hit||(r<rules.always_miss&&r<=f.attack);
         if(!hit){st.missed++;log.push([round,f.name,'misses',t.name]);continue;}
-        if(t.parries>0){t.parries--;const p=1+Math.floor(rng()*20);
-          if(p<rules.always_miss&&p<=t.parry){st.parried++;log.push([round,f.name,'is parried by',t.name]);continue;}}
-        st.hits++;const dmg=a===1&&f.damage2?f.damage2:f.damage,sp=Math.max(0,roll(dmg,rng)-t.armour);
+        const dmg=a===1&&f.damage2?f.damage2:f.damage;
+        // power blow: a very low roll, confirmed by a second roll, bypasses parry and armour for maximum damage
+        let power=false;
+        if(rules.power_blow){const pbMax=f.attack>=rules.power_blow_high_skill?rules.power_blow_high_roll_max:rules.power_blow_roll_max;
+          if(r<=pbMax){const c=1+Math.floor(rng()*20);power=(c===1)||(c<rules.always_miss&&c<=f.attack);}}
+        if(!power&&t.parries>0){t.parries--;const p=1+Math.floor(rng()*20);
+          if(p<rules.always_miss&&p<=t.parry){
+            if(rules.glancing_on_parry&&p!==1){const sp=Math.max(rules.glancing_min,Math.floor((roll(dmg,rng)-t.armour)*rules.glancing_weapon_mult));
+              t.life-=sp;st.damage+=sp;if(sp)st.wounds++;st.parried++;st.glanced=(st.glanced||0)+1;log.push([round,f.name,'glances',t.name,sp,t.life]);
+              if(!up(t))log.push([round,t.name,t.life<=0?'dies':'falls',null]);continue;}
+            st.parried++;log.push([round,f.name,'is parried by',t.name]);continue;}}
+        st.hits++;const maxd=dmg.plus+dmg.count*(dmg.sides||6),sp=power?maxd:Math.max(0,roll(dmg,rng)-t.armour);
         t.life-=sp;st.damage+=sp;if(sp)st.wounds++;
-        log.push([round,f.name,'hits',t.name,sp,t.life]);
-        if(!up(t))log.push([round,t.name,t.life<=0?'dies':'falls',null]);}}}
-  const winner=side('party').length&&!side('monsters').length?'party':side('monsters').length&&!side('party').length?'monsters':'nobody';
+        log.push([round,f.name,power?'lands a power blow on':'hits',t.name,sp,t.life]);
+        if(!up(t))log.push([round,t.name,t.life<=0?'dies':'falls',null]);}}
+    // morale: once a monster pack's total life drops below the threshold it gives up, instead of a long mop-up
+    if(rules.morale_rout&&side('monsters').length){const grp=all.filter(f=>f.side==='monsters');
+      const max=grp.reduce((a,f)=>a+(f.lifeMax||0),0),cur=grp.reduce((a,f)=>a+Math.max(0,f.life),0);
+      if(max&&cur<max*rules.morale_hp_percent/100){routed='monsters';log.push([round,'The enemies','rout',null]);break;}}}
+  const winner=routed==='monsters'?'party':routed==='party'?'monsters':
+    side('party').length&&!side('monsters').length?'party':side('monsters').length&&!side('party').length?'monsters':'nobody';
   return {winner,rounds:round,log,stats:st,fighters:all.map(f=>({name:f.name,side:f.side,life:f.life,lifeMax:f.lifeMax}))};}
 
 // Many fights with different dice, to see how long and how one-sided a match-up is.

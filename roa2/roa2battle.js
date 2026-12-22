@@ -124,15 +124,32 @@ function foesNextTo(b,u){return b.units.filter(t=>t.side!==u.side&&alive(b,t)&&a
 function faceTo(u,t){const dc=t.column-u.column,dr=t.row-u.row;u.facing=Math.abs(dc)>=Math.abs(dr)?(dc>0?1:3):(dr>0?2:0);}
 function moveTo(b,u,c,r){const d=reach(b,u).get(r*W+c);if(!d)return false;
   if(c!==u.column||r!==u.row)faceTo(u,{column:c,row:r});u.column=c;u.row=r;b.log.push([b.round,u.name,'moves',null]);return true;}
-// One blow with the rules from roa2combat (hit on d20 <= attack, parry on d20 <= parry, damage minus armour).
+// Where the attacker stands relative to the target's facing (0 N, 1 E, 2 S, 3 W): front, flank or rear.
+function arcOf(u,t){const face=[[0,-1],[1,0],[0,1],[-1,0]][t.facing||0];const dc=u.column-t.column,dr=u.row-t.row;
+  const v=Math.abs(dc)>=Math.abs(dr)?[Math.sign(dc),0]:[0,Math.sign(dr)];const d=v[0]*face[0]+v[1]*face[1];
+  return d>0?'front':d<0?'rear':'flank';}
+// One blow with the rules from roa2combat (hit on d20 <= attack, parry on d20 <= parry, damage minus armour). With the
+// upgrades on: a flank (-3 PA, +1 AT) or rear (no parry, +2 AT) shifts the odds, a low confirmed roll is a power blow
+// (bypasses parry and armour, max damage), and a parry glances for chip damage instead of fully blocking.
 function strike(b,u,t){
   const F=b.F,r=b.rng,rules=b.rules;faceTo(u,t);
-  const a=1+Math.floor(r()*20);
-  if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.attack))){b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
-  if(!b.parried.has(t.id)||b.parried.get(t.id)<rules.parry_each_round){b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
-    const p=1+Math.floor(r()*20);if(p<rules.always_miss&&p<=t.parry){b.log.push([b.round,u.name,'is parried by',t.name]);return 'parry';}}
-  const sp=Math.max(0,F.roll(u.damage,r)-t.armour);t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();b.log.push([b.round,u.name,'hits',t.name,sp,t.life]);
-  if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return 'hit';}
+  let atB=0,paB=0,canParry=true;
+  if(rules.facing_flanking){const w=arcOf(u,t);if(w==='flank'){atB=1;paB=-3;}else if(w==='rear'){atB=2;canParry=false;}}
+  const atv=u.attack+atB,a=1+Math.floor(r()*20);
+  if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=atv))){b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
+  let power=false;
+  if(rules.power_blow){const pbMax=atv>=rules.power_blow_high_skill?rules.power_blow_high_roll_max:rules.power_blow_roll_max;
+    if(a<=pbMax){const c=1+Math.floor(r()*20);power=(c===1)||(c<rules.always_miss&&c<=atv);}}
+  if(!power&&canParry&&(!b.parried.has(t.id)||b.parried.get(t.id)<rules.parry_each_round)){b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
+    const p=1+Math.floor(r()*20);if(p<rules.always_miss&&p<=t.parry+paB){
+      if(rules.glancing_on_parry&&p!==1){const sp=Math.max(rules.glancing_min,Math.floor((F.roll(u.damage,r)-t.armour)*rules.glancing_weapon_mult));
+        t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();b.log.push([b.round,u.name,'glances',t.name,sp,t.life]);
+        if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return 'glance';}
+      b.log.push([b.round,u.name,'is parried by',t.name]);return 'parry';}}
+  const maxd=u.damage.plus+u.damage.count*(u.damage.sides||6),sp=power?maxd:Math.max(0,F.roll(u.damage,r)-t.armour);
+  t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)(power?window.RabRumble.crit():window.RabRumble.hit());
+  b.log.push([b.round,u.name,power?'lands a power blow on':'hits',t.name,sp,t.life]);
+  if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return power?'power':'hit';}
 // A shot or throw at someone further away: d20 at or under the missile value hits (no parry); damage gets the
 // distance band's change, then armour comes off. Out of reach (-99) means no shot.
 function canShoot(b,u,t){if(!u.missile||u.missile.shots<=0||!alive(b,t)||t.side===u.side||adjacent(u,t))return false;
@@ -177,7 +194,13 @@ function endTurn(b,autoParty){
   for(const u of b.units.filter(u=>u.side==='monsters'))autoTurn(b,u);
   b.round++;b.acted=new Set();b.parried=new Map();
   for(const u of b.units)if(u.status&&--u.status.rounds<=0){u.status=null;b.log.push([b.round,u.name,'can act again',null]);}
-  for(const u of [...b.waiting])if(u.joins<=b.round&&!occupied(b,u.column,u.row)){b.units.push(u);b.waiting.splice(b.waiting.indexOf(u),1);b.log.push([b.round,u.name,'joins',null]);}
+  for(const u of [...b.waiting])if(u.joins<=b.round&&!occupied(b,u.column,u.row)){b.units.push(u);b.waiting.splice(b.waiting.indexOf(u),1);b.log.push([b.round,u.name,'joins',null]);
+    b.pack=b.units.filter(x=>x.side==='monsters'&&alive(b,x));}   // a fresh wave starts a new pack: earlier dead no longer count
+  // morale: a monster pack beaten below the threshold routs, ending the mop-up (party win). Never while reinforcements
+  // are still due; and after a wave joins, only the pack as it stood then counts.
+  if(b.rules.morale_rout&&!b.over&&!b.waiting.length){const grp=b.pack||b.units.filter(u=>u.side==='monsters');
+    const max=grp.reduce((a,u)=>a+(u.lifeMax||0),0),cur=grp.reduce((a,u)=>a+Math.max(0,u.life),0);
+    if(grp.length&&max&&cur<max*b.rules.morale_hp_percent/100){b.over='party';b.routed=true;b.log.push([b.round,'The enemies','rout',null]);}}
   if(b.round>b.rules.max_rounds)b.over='nobody';
   return check(b);}
 // What the party finds after winning: the battle's items and money (our reading of FIGHT.LST).

@@ -56,11 +56,23 @@ function readRules(star){
     const m=i+1-7;          // spell starting values exist for the 6 magic classes: warlock, druid, magician and the three elves
     if(m>=0&&(m+1)*86<=sp.length){c.spells={};spellNames.forEach((s,k)=>c.spells[s]=s8(sp[m*86+1+k]));}
     return c;});
+  // NEEDS.DAT: the per-class attribute requirements the original tests a rolled spread
+  // against ("These basic values fit no character class"). 156 bytes = 13 records of 12,
+  // record index = class id (0 unused). Each record is 6 entries of {attribute, value};
+  // value 0 is an empty slot, bit 7 set means a MAXIMUM, clear means a MINIMUM.
+  // Attribute order matches the hero record: 0-6 MU KL CH FF GE IN KK, 7-13 the negatives.
+  let needs=null;
+  try{const nd=star.get('NEEDS.DAT');
+    if(nd&&nd.length>=156){needs=[];
+      for(let c=0;c<13;c++){const o=c*12,r=[];
+        for(let j=0;j<6;j++){const ai=nd[o+2*j],v=nd[o+2*j+1];
+          if(v)r.push({attr:ai,max:!!(v&128),value:v&127});}
+        needs.push(r);}}}catch(e){needs=null;}
   const itemNames=readTexts(need(star,'ITEMS.LTX')), it=need(star,'ITEMS.DAT'), items=[];
   for(let i=1;i*14+14<=it.length;i++){const o=i*14,f=forms(itemNames[i]||'');
     items.push({id:i,name:f.one,plural:f.many,type:u16(it,o+2),group:it[o+4],row:it[o+5],weight:u16(it,o+6),price:u16(it,o+8)*it[o+10],common:it[o+11]});}
   const monsters=readTexts(need(star,'MONNAMES.LTX')).map((t,i)=>({id:i,name:forms(t).one})).filter(m=>m.id&&m.name);
-  return {gods,illnesses,skillGroupNames,spellGroupNames,classes,
+  return {gods,illnesses,skillGroupNames,spellGroupNames,classes,needs,
     skills:skillNames.map((name,i)=>({id:i,name,group:skillGroupNames[skillGroupOf[i]]})),
     spells:spellNames.map((name,i)=>({id:i+1,name,group:spellGroupNames[spellGroupOf[i]]})),
     items,monsters};}

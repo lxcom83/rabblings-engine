@@ -136,6 +136,10 @@
    160,
    128
   ],
+  "nav-dpad": [
+   1600,
+   1606
+  ],
   "right": [
    160,
    128
@@ -224,6 +228,10 @@
   ]
  },
  "icons": {
+  "automap": [
+   1289,
+   1268
+  ],
   "back": [
    160,
    143
@@ -235,6 +243,10 @@
   "controller": [
    160,
    112
+  ],
+  "disk-options": [
+   1336,
+   1329
   ],
   "exit": [
    153,
@@ -280,6 +292,10 @@
    160,
    129
   ],
+  "rest-camp": [
+   1390,
+   1376
+  ],
   "rest": [
    117,
    160
@@ -303,6 +319,10 @@
   "spells": [
    133,
    160
+  ],
+  "split-party": [
+   1536,
+   1510
   ]
  },
  "hud": {
@@ -533,6 +553,94 @@
   "slowed": [
    128,
    128
+  ]
+ },
+ "targeting": {
+  "target-aoe": [
+   506,
+   582
+  ],
+  "target-ranged": [
+   506,
+   582
+  ],
+  "target-self": [
+   507,
+   582
+  ],
+  "target-touch": [
+   506,
+   582
+  ]
+ },
+ "panels": {
+  "avatar-banner": [
+   1600,
+   568
+  ],
+  "cast-runes-panel": [
+   1600,
+   672
+  ],
+  "character-banner-exp": [
+   1600,
+   987
+  ],
+  "character-statistics": [
+   1600,
+   1003
+  ],
+  "compass-bar": [
+   1600,
+   244
+  ],
+  "compass-gargoyle": [
+   1600,
+   378
+  ],
+  "compass-ruler-blank": [
+   1600,
+   282
+  ],
+  "compass-strip": [
+   1476,
+   540
+  ],
+  "equipment-panel-blank": [
+   1600,
+   1919
+  ],
+  "hotbar-8": [
+   1600,
+   261
+  ],
+  "message-scroll-vitals": [
+   1600,
+   1537
+  ],
+  "party-bar-blank": [
+   1600,
+   300
+  ],
+  "radial-menu-blank": [
+   1600,
+   1589
+  ],
+  "radial-menu-fan": [
+   1600,
+   935
+  ],
+  "spellcraft-runes": [
+   1600,
+   2353
+  ],
+  "verb-icons-bar": [
+   1600,
+   765
+  ],
+  "vitals-vials-panel": [
+   1600,
+   1502
   ]
  }
 }

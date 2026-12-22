@@ -54,6 +54,61 @@ body.game.booting #gmenu{display:flex}
 .gm-btn:disabled{opacity:.4;cursor:default}
 .gm-pick{color:#cbb98a;font-size:13px;margin-top:14px}
 .gm-pick label{text-decoration:underline;cursor:pointer}
+#gcreate{position:fixed;inset:0;z-index:55;display:none;overflow:auto;background:#12100a url("menu/startrail.jpg") center/cover no-repeat}
+#gcreate::before{content:"";position:absolute;inset:0;background:#0b0906ee}
+body.creating #gcreate{display:block}
+body.creating #gmenu{display:none}
+.gc-inner{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:26px 20px 48px;color:#efe7d4}
+.gc-title{font-size:26px;margin:0 0 16px}
+.gc-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:720px){.gc-cols{grid-template-columns:1fr}}
+.gc-form label,.gc-party h3{display:block;margin:0 0 10px;color:#e8dcc0;font-size:14px}
+.gc-form input,.gc-form select{margin-left:8px;font:inherit;padding:5px 8px;background:#1d1912;color:#efe7d4;border:1px solid #6b5a30;border-radius:6px}
+.gc-row{display:flex;gap:10px;margin:14px 0}
+.gc-preview{background:#1d1912cc;border:1px solid #3a3220;border-radius:8px;padding:12px;font-size:13px;min-height:40px;white-space:pre-line;color:#cbbf9f}
+.gc-list{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.gc-hero{background:#1d1912cc;border:1px solid #3a3220;border-radius:8px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+.gc-hero b{color:#efe7d4}.gc-hero small{color:#b7ab8f}
+.gc-cols3{display:grid;grid-template-columns:auto 1fr 240px;gap:20px;align-items:start}
+@media(max-width:900px){.gc-cols3{grid-template-columns:1fr}}
+#cFig{width:256px;height:368px;image-rendering:pixelated;background:#0d0b07;border:1px solid #3a3220;border-radius:6px;display:block}
+.gc-figbox .gc-row{margin:8px 0}
+.gc-figbox label{font-size:13px}
+.gc-sheetbox{min-width:300px}
+.gc-nameline{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.gc-lab{color:#d8b45a;font-size:12px;letter-spacing:1px}
+.gc-nameline input{font:inherit;padding:5px 8px;background:#1d1912;color:#efe7d4;border:1px solid #6b5a30;border-radius:6px;flex:1;min-width:0}
+.gc-port{display:flex;align-items:center;gap:4px}
+#cPort{width:64px;height:64px;image-rendering:pixelated;background:#0d0b07;border:1px solid #6b5a30;border-radius:4px}
+.gc-nav{background:#1d1912;color:#d8b45a;border:1px solid #6b5a30;border-radius:4px;cursor:pointer;font-size:14px;padding:2px 7px}
+.gc-stats{background:#14110ccc;border:1px solid #3a3220;border-radius:8px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#cbbf9f;min-height:150px}
+.gc-stats .sr{display:flex;justify-content:space-between;gap:12px;line-height:1.55}
+.gc-stats .sk{color:#d8b45a}
+.gc-stats .sv{color:#efe7d4}
+.gc-statcols{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+.gc-derived{margin-top:9px;padding-top:9px;border-top:1px solid #3a3220}
+[hidden]{display:none!important}   /* panels hide with the hidden attribute; nothing may override it */
+body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a4132;border-radius:12px;padding:22px 28px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.gm-load{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
+.gm-load .gm-btn{min-width:260px;text-align:center}
+.gm-need{list-style:none;margin:4px 0 0;padding:0;font-size:14px;color:#cbbf9f;text-align:left}
+.gm-need li{margin:3px 0}.gm-need li.ok{color:#9fd18a}.gm-need li.ok::before{content:'\2713  '}
+.gm-need li:not(.ok)::before{content:'\25CB  ';color:#8d836a}
+.gm-hint{font-size:12px;color:#b7ab8f;max-width:340px;text-align:center;line-height:1.45}
+#setp{position:fixed;inset:0;z-index:200;display:none;background:rgba(8,7,4,.86);overflow:auto;padding:12px;box-sizing:border-box}
+#setp.on{display:block}
+#setp .card{max-width:560px;margin:40px auto;background:#17140e;border:1px solid #4a4132;border-radius:12px;padding:16px}
+#setp h4{margin:16px 0 4px;color:#d8b45a;font-size:14px}
+.howplay .ends{display:flex;justify-content:space-between;font-size:13px;color:#d8b45a}
+.howplay input[type=range]{width:100%;margin:8px 0}
+.howplay .now{font-size:13px;color:#b7ab8f;min-height:2.6em}
+#setp .why{font-size:12px;color:#8d836a;line-height:1.45}
+#setp .opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+#setp .opt button{background:#1d1912;color:#efe7d4;border:1px solid #6b5a30;border-radius:7px;padding:8px 10px;font:inherit;cursor:pointer;text-align:left}
+#setp .opt button.on{background:#d8b45a;color:#241d0c;border-color:#d8b45a}
+
+
+.gc-del{background:none;border:0;color:#c25a4a;cursor:pointer;font-size:18px}
 </style>
 </head>
 <body>
@@ -72,7 +127,7 @@ body.game.booting #gmenu{display:flex}
  <div class="row"><select id="maps" disabled></select></div>
  </div>
  <div class="row" style="margin-top:8px"><button id="load" class="go" disabled>Walk this map</button><button id="hide">Hide panel</button><button id="usebtn">Use</button></div>
- <div class="row" style="margin-top:8px"><button id="partybtn" disabled>Heroes</button><button id="yamlbtn" disabled>Save rules as YAML</button><select id="rulesel" title="Original: the game's own hit and parry rules. Faster: attack +3, parry -4, spells +2."><option value="original">Original rules</option><option value="faster">Faster rules</option></select><button id="savebtn" disabled>Save game</button><button id="loadbtn" disabled>Load game</button><button id="travelbtn" disabled>Travel</button><button id="usebtn" disabled title="Use an item the story scripts know (heather on a caught swamp rantz...)">Use item</button></div>
+ <div class="row" style="margin-top:8px"><button id="partybtn" disabled>Heroes</button><button id="yamlbtn" disabled>Save rules as YAML</button><select id="rulesel" title="Original: the game's own hit and parry rules. Faster: attack +3, parry -4, spells +2."><option value="original">Original rules</option><option value="faster">Faster rules</option><option value="upgraded">Rabblings combat</option></select><button id="savebtn" disabled>Save game</button><button id="loadbtn" disabled>Load game</button><button id="travelbtn" disabled>Travel</button><button id="usebtn" disabled title="Use an item the story scripts know (heather on a caught swamp rantz...)">Use item</button></div>
  <div class="row" style="margin-top:8px"><label>Graphics: <select id="artsel" title="Upscale the game's own art. Original = raw pixels."><option value="orig">Original pixels</option><option value="smooth">Smooth</option><option value="scale2x">Upscaled 2x</option><option value="scale4x">Upscaled 4x</option></select></label></div>
  <table id="report"></table>
  <p style="margin-top:10px">Click the view to look around. WASD or arrows move, E or Space opens and shuts doors, names the building ahead and goes into shops, inns, taverns, healers, smiths and temples, walking onto stairs takes them (blue on the small map; green is a way out), F toggles flying through walls (Space and C rise and sink while flying), Esc frees the mouse. On a phone: drag the left side to move, the right side to look.</p>
@@ -94,16 +149,66 @@ body.game.booting #gmenu{display:flex}
 <button id="use">Use</button>
 <div id="gmenu"><div class="gm-inner">
   <p class="gm-sub" id="gmSub">Add your copy of Star Trail to begin.</p>
-  <div class="gm-row">
+  <div class="gm-row" id="gmMain">
     <button id="gnew" class="gm-btn gm-go" hidden>New Game</button>
     <button id="gcont" class="gm-btn" hidden>Continue</button>
     <button id="gopts" class="gm-btn" hidden>Options</button>
   </div>
-  <p class="gm-pick" id="gmPick"><label>Choose game folder<input id="gfiles" type="file" webkitdirectory multiple hidden></label> · <label>or choose files<input id="gfiles2" type="file" multiple hidden></label></p>
+  <div class="gm-row" id="gmNewChoice" hidden>
+    <button id="gcreateBtn" class="gm-btn gm-go">Create your own party</button>
+    <button id="gstarter" class="gm-btn">Load the starter party</button>
+    <button id="gback" class="gm-btn">Back</button>
+  </div>
+  <div class="gm-load" id="gmPick">
+    <label class="gm-btn gm-go">Choose your Star Trail folder<input id="gfiles" type="file" webkitdirectory multiple hidden></label>
+    <label class="gm-btn">Or pick the files<input id="gfiles2" type="file" multiple hidden></label>
+    <ul class="gm-need" id="gmNeed">
+      <li data-f="star.exe">STAR.EXE <small>(game folder)</small></li>
+      <li data-f="star.dat">STAR.DAT <small>(DATA folder)</small></li>
+      <li data-f="raw.dat">RAW.DAT <small>(DATA folder)</small></li>
+      <li data-f="chars1.dat">CHARS1.DAT <small>(GAMES folder, optional: the ready-made heroes)</small></li>
+    </ul>
+    <p class="gm-hint">Your own copy stays on your device; nothing is uploaded. On a phone, pick the files
+      in as many goes as you need: each one you add is ticked off.</p>
+  </div>
+</div></div>
+<div id="setp"><div class="card">
+  <div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#d8b45a">How it plays</b>
+  <button class="gm-btn" id="setx">Close</button></div>
+  <div id="sethow" class="howplay"></div>
+  <div id="setopts"></div>
+</div></div>
+<div id="gcreate"><div class="gc-inner">
+  <h2 class="gc-title" id="gcTitle">Character Generation</h2>
+  <div class="gc-cols3">
+    <div class="gc-figbox">
+      <canvas id="cFig" width="128" height="184"></canvas>
+      <div class="gc-row"><label><span id="cClassLab">Choose Class</span> <select id="cClass"></select></label></div>
+      <div class="gc-row"><label>Build <select id="cBuild"></select></label></div>
+      <div class="gc-row"><label><span id="cSexLab">Gender</span> <select id="cSex"><option value="0">Male</option><option value="1">Female</option></select></label></div>
+    </div>
+    <div class="gc-sheetbox">
+      <div class="gc-nameline">
+        <span class="gc-lab" id="cNameLab">NAME</span><input id="cName" type="text" maxlength="15" placeholder="Adventurer">
+        <span class="gc-port"><button id="cPrevP" class="gc-nav" title="Previous portrait">&lsaquo;</button><canvas id="cPort" width="32" height="32"></canvas><button id="cNextP" class="gc-nav" title="Next portrait">&rsaquo;</button></span>
+      </div>
+      <div id="cSheet" class="gc-stats"></div>
+      <div class="gc-row"><label>Deity <select id="cGod"></select></label></div>
+      <div class="gc-row"><button id="cRoll" class="gm-btn">Roll</button><button id="cAdd" class="gm-btn gm-go" disabled>Add to party</button></div>
+    </div>
+    <div class="gc-party">
+      <h3>Party <span id="cCount">(0/6)</span></h3>
+      <div id="cList" class="gc-list"></div>
+      <div class="gc-row"><button id="cBegin" class="gm-btn gm-go" disabled>Begin adventure</button><button id="cBack2" class="gm-btn">Back</button></div>
+    </div>
+  </div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="roa2.js"></script>
 <script src="../render/upscale.js"></script>
+<script src="../render/weather.js"></script>
+<script src="roa2materials.js"></script>
+<script src="roa2difficulty.js"></script>
 <script src="roa2chars.js"></script>
 <script src="roa2combat.js"></script>
 <script src="roa2battle.js"></script>
@@ -114,6 +219,8 @@ body.game.booting #gmenu{display:flex}
 <script src="roa2camp.js"></script>
 <script src="roa2levels.js"></script>
 <script src="roa2subclasses.js"></script>
+<script src="roa2art.js"></script>
+<script src="roa2create.js"></script>
 <script src="roa2events.js"></script>
 <script src="events/finster.js"></script>
 <script src="events/binge2.js"></script>
@@ -137,6 +244,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=i
 
 let lastAward='',skillTests=null,campTexts={},travelData=null,talkData=null,townTalkList=[],conv=null,towns=null,placeLinks=[],townParty=null,spellBook=null,fights=[],fields=[],arms=null,monsters=[],rules=null,heroes=[],star=null,raw=null,levels=[],level=null,built=null,world=null,sky=null,fly=false;
 let artMode='orig';   // texture upscaler: orig | smooth | scale2x | scale4x (shared RabUpscale module)
+let weatherOn=false;  // procedural weathering overlays (shared RabWeather module), driven by the Surfaces option
 const player={x:0,y:0,z:0,yaw:0,pitch:0},keys=new Set();
 
 // ---------- files ----------
@@ -173,7 +281,7 @@ async function addFiles(list){
     }catch(e){rep.push(['<span class="warn">Heroes</span>','<span class="warn">'+e.message+'</span>']);}
     rep.push(['Maps found',levels.length],['Models in STAR.DAT',star.list.filter(e=>/\.3D$/i.test(e.name)&&e.size).length],['Pictures in RAW.DAT',raw.list.length]);
     $('hud').textContent='Pick a map and press Walk this map';if(GAME)gameReady();
-  }catch(e){rep.push(['<span class="warn">Problem</span>','<span class="warn">'+e.message+'</span>']);$('hud').textContent=e.message;}
+  }catch(e){rep.push(['<span class="warn">Problem</span>','<span class="warn">'+e.message+'</span>']);$('hud').textContent=e.message;if(GAME)$('gmSub').textContent='That did not work: '+e.message+' Try choosing the files again.';}
   $('report').innerHTML=rep.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');}
 // ---------- heroes ----------
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -211,8 +319,9 @@ function startBattle(i,who,onEnd){const f=typeof i==='object'?i:fights[i];if(!f)
   const ctx=fightCtx();
   const ready=heroes.some(h=>h.from==='ready-made')?getParty():[],joins=heroes.filter(h=>h.from!=='ready-made');
   const team=Array.isArray(who)?who.filter(h=>h.life>0):((who||$('bparty').value)==='join'||!ready.length?joins:ready).slice(0,6);
-  const party=team.map(h=>({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female)}));
-  battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells});battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
+  const party=team.map(h=>ROA2DIFF.hero({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female)},diffK()));
+  battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells});
+  for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')ROA2DIFF.monster(u,diffK());battle.difficulty=diffK();battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
   battleArt();$('battle').hidden=false;$('panel').style.display='none';$('sheet').hidden=true;running=false;drawBattle();return battle;}
 const cellAt=(px,py)=>{const a=(px-10)/10,b=(py-118)/5;return {c:Math.round((a+b)/2),r:Math.round((a-b)/2)};};
 function drawBattle(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE;
@@ -268,13 +377,13 @@ function fillMonsters(){const sel=$('monster');sel.innerHTML='';
 function fightSides(rng){const ctx={items:rules.items,weapons:arms.weapons,armour:arms.armour,ranged:arms.ranged,rules:fightRules(),standInWeapon:true};
   const ready=heroes.filter(h=>h.from==='ready-made'),team=(ready.length?ready:heroes).slice(0,6);
   const m=monsters[+$('monster').value],n=+$('mcount').value;
-  return [team.map(h=>ROA2FIGHT.heroFighter(h,ctx)),Array.from({length:n},(_,k)=>ROA2FIGHT.monsterFighter(m,fightRules(),rng,n>1?k+1:0))];}
+  return [team.map(h=>ROA2DIFF.hero(ROA2FIGHT.heroFighter(h,ctx),diffK())),Array.from({length:n},(_,k)=>ROA2DIFF.monster(ROA2FIGHT.monsterFighter(m,fightRules(),rng,n>1?k+1:0),diffK()))];}
 function fightOnce(seed){const rng=seed?ROA2FIGHT.seeded(seed):Math.random,[p,m]=fightSides(rng),f=ROA2FIGHT.fight(p,m,{rng,rules:fightRules()});
-  const say={'misses':'misses','is parried by':'is parried by','hits':'hits','dies':'dies','falls':'falls'};
+  const say={'misses':'misses','is parried by':'is parried by','hits':'hits','dies':'dies','falls':'falls','glances':'glances off','lands a power blow on':'lands a power blow on','rout':'rout'},hurt=new Set(['hits','glances','lands a power blow on']);
   let html='<p><b>'+(f.winner==='party'?'The heroes win':f.winner==='monsters'?'The monsters win':'Nobody wins')+'</b> after '+f.rounds+' rounds. '+
-    f.stats.swings+' swings: '+f.stats.missed+' missed, '+f.stats.parried+' parried, '+f.stats.hits+' hit.</p>';
+    f.stats.swings+' swings: '+f.stats.missed+' missed, '+f.stats.parried+' parried'+(f.stats.glanced?' ('+f.stats.glanced+' of them glancing)':'')+', '+f.stats.hits+' hit.</p>';
   html+='<p>'+p.map(x=>esc(x.name+': '+x.weapon+', AT '+x.attack+', PA '+x.parry+', armour '+x.armour)).join('<br>')+'</p><p style="max-height:220px;overflow:auto">'+
-    f.log.map(l=>esc('Round '+l[0]+': '+l[1]+' '+say[l[2]]+(l[3]?' '+l[3]:'')+(l[2]==='hits'?' for '+l[4]+' ('+l[5]+' life left)':''))).join('<br>')+'</p>';
+    f.log.map(l=>esc('Round '+l[0]+': '+l[1]+' '+say[l[2]]+(l[3]?' '+l[3]:'')+(hurt.has(l[2])?' for '+l[4]+' ('+l[5]+' life left)':''))).join('<br>')+'</p>';
   $('fightout').innerHTML=html;return f;}
 function fightMany(times=200){const t=ROA2FIGHT.trial(r=>fightSides(r)[0],r=>fightSides(r)[1],{times,seed:7,rules:fightRules()});
   $('fightout').innerHTML='<p>'+t.times+' fights: the heroes win '+Math.round(t.party_wins*100)+'%, the monsters '+Math.round(t.monster_wins*100)+'%. A fight lasts '+
@@ -341,10 +450,24 @@ $('files').onchange=e=>addFiles(e.target.files);$('files2').onchange=e=>addFiles
 // ---------- building ----------
 const texCache=new Map();
 function rgbaCanvas(rgba,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');const id=cx.createImageData(w,h);id.data.set(rgba);cx.putImageData(id,0,0);return c;}
-function material(name,clear0,side){const k=name+'|'+(clear0?1:0)+'|'+side+'|'+artMode;if(texCache.has(k))return texCache.get(k);
+function material(name,clear0,side){
+  const k=name+'|'+(clear0?1:0)+'|'+side+'|'+artMode+'|'+(weatherOn?'w':'-');
+  if(texCache.has(k))return texCache.get(k);
   const t=ROA2.readTexture(raw.get(name)),rgba=ROA2.textureRGBA(t,clear0);let tex;
-  if(artMode!=='orig'&&window.RabUpscale){const cv=RabUpscale.apply(rgbaCanvas(rgba,t.w,t.h),artMode);tex=new THREE.CanvasTexture(cv);
+  // Surfaces: lay the weathering overlay on the game's own tile first, then upscale, the same
+  // order the look lab composes them in. The material table says what each model is made of
+  // and how hard to weather it; sprites, water, plants and the sky come back null and are
+  // left exactly as the game drew them.
+  let base=null;
+  if(weatherOn&&window.RabWeather&&window.ROA2MATERIALS){
+    const mat=ROA2MATERIALS.materialOf(name);
+    if(mat){try{
+      let seed=0;for(let i=0;i<name.length;i++)seed=(seed*31+name.charCodeAt(i))>>>0;   // same tile, same wear every time
+      base=RabWeather.apply(rgbaCanvas(rgba,t.w,t.h),mat.material,{intensity:mat.intensity,seed:seed||1});
+    }catch(e){base=null;}}}
+  if(artMode!=='orig'&&window.RabUpscale){const cv=RabUpscale.apply(base||rgbaCanvas(rgba,t.w,t.h),artMode);tex=new THREE.CanvasTexture(cv);
     tex.magFilter=artMode==='smooth'?THREE.LinearFilter:THREE.NearestFilter;tex.minFilter=THREE.LinearFilter;}
+  else if(base){tex=new THREE.CanvasTexture(base);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;}
   else{tex=new THREE.DataTexture(rgba,t.w,t.h,THREE.RGBAFormat);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;}
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.needsUpdate=true;
   const m=new THREE.MeshBasicMaterial({map:tex,side:side==='front'?THREE.FrontSide:THREE.DoubleSide,alphaTest:clear0?.5:0});
@@ -698,7 +821,7 @@ function campScreen(){const P=getParty().filter(h=>h.life>0),K=ROA2CAMP,jobs=K.d
   $('tsleep').onclick=()=>{const j={};document.querySelectorAll('#tcamp [data-job]').forEach(s=>j[P[+s.dataset.job].name]=s.value);campNight(j);};}
 function campNight(jobs){const K=ROA2CAMP,P=getParty(),c=campCtx();const sup=K.supper(P,rules.items,campTexts);const n=K.night(P,jobs,c);tripSay([...sup.log,...n.log]);
   const morning=()=>{if(P.every(h=>h.life<=0)){fallen('The party has fallen in the night.');return;}
-    tripSay([...K.weatherIllness(P,trip.weather,c).log,...K.sleep(P,c).log]);campButtons('<button id="tmarch" class="go">March on</button>',()=>{$('tmarch').onclick=marchOn;});};
+    tripSay([...K.weatherIllness(P,trip.weather,c).log,...K.sleep(P,c).log,...ROA2DIFF.rest(P,diffK(),K.isIll)]);campButtons('<button id="tmarch" class="go">March on</button>',()=>{$('tmarch').onclick=marchOn;});};
   if(n.fight){tripSay([fightName(n.fight)+' attack the camp!']);campButtons('<button id="tfight" class="go">Fight</button>',()=>{$('tfight').onclick=()=>roadFight(n.fight,morning);});}
   else morning();}
 function arrive(){const b=trip.b;tdest=b;const ok=b.level&&levels.some(l=>l.sky&&l.map.toUpperCase().startsWith(b.level));
@@ -719,16 +842,183 @@ $('loadbtn').onclick=()=>{const g=loadGame();$('loadbtn').textContent=g?'Loaded'
 $('travelbtn').onclick=()=>openTravel();
 // ---------- game mode (?game=1): boot to a menu over the box art; dev map/battle tools hidden ----------
 const GAME=/[?&]game=1/.test(location.search);
-function gameReady(){$('gmSub').textContent='Choose New Game to begin, or Continue a saved game.';
+function gameReady(){if(!rules){$('gmSub').textContent='Could not read the rules from these files.';return;}$('gmSub').textContent='Choose New Game to begin, or Continue a saved game.';
   $('gnew').hidden=false;$('gopts').hidden=false;$('gmPick').style.display='none';
   try{if(localStorage.getItem(SAVE_KEY))$('gcont').hidden=false;}catch(e){}}
-function startNewGame(){getParty();let k=levels.findIndex(l=>/KVIRASIM/i.test(l.map));
-  if(k<0)k=levels.findIndex(l=>l.sky);if(k<0)k=0;document.body.classList.remove('booting');$('hud').textContent='';load(k);}
+function enterWorld(){
+  if(!levels||!levels.length){$('gmSub').textContent='Add your copy of Star Trail first.';return;}
+  let k=levels.findIndex(l=>/KVIRASIM/i.test(l.map));
+  if(k<0)k=levels.findIndex(l=>l.sky);if(k<0)k=0;
+  document.body.classList.remove('booting','creating');$('hud').textContent='';load(k);}
+function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty();enterWorld();}   // the game's starter party (ready-made six)
+// ---- how it plays: Classic to full Rabblings Engine ----
+// Same shape as the Xeen player's slider: every option has a classic way (as Star Trail did
+// it in 1994) and a Rabblings way, and the slider turns the Rabblings ways on in this order.
+// Each option drives the existing control it corresponds to, so saves, YAML export and the
+// lab's own dropdowns all keep working unchanged.
+const OPTS=[
+ {k:'art',name:'Pictures',c:'Original pixels',r:'Smoothed and upscaled',
+  why:"The game's own art, drawn as the raw VGA pixels or the same art scaled up and smoothed."},
+ {k:'fight',name:'Combat',c:"The game's own rules",r:'Rabblings combat',
+  why:'Classic fights exactly as Star Trail did. Rabblings combat adds glancing blows when a parry '
+     +'only half works, DSA3 power blows, flank and rear attacks that are harder to parry, and morale '
+     +'so a beaten enemy can break and run rather than fight to the last.'}];
+const SETKEY='roa2lab-settings';
+let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');
+  if(v&&typeof v==='object')return v;}catch(e){}return null;})()
+  ||Object.fromEntries(OPTS.map(o=>[o.k,'c']));   // until someone chooses, it plays as it always has
+for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r')SET[o.k]='c';
+if(!ROA2DIFF.LEVELS[SET.diff])SET.diff='classic';   // difficulty: its own setting, like the Xeen player
+const diffK=()=>SET.diff;
+function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
+function applySet(k){
+  if(!k||k==='fight'){const want=SET.fight==='r'?'upgraded':'original';
+    const sel=$('rulesel');
+    // leave a deliberate lab choice ("faster") alone; the slider owns the other two
+    if(sel&&(sel.value==='original'||sel.value==='upgraded'||!sel.value))sel.value=want;}
+  if(!k||k==='art'){const want=SET.art==='r'?'scale2x':'orig',sel=$('artsel');
+    // as above: a deliberate lab choice (smooth, 4x) is left alone; the slider owns these two
+    if(sel&&sel.value!==want&&(sel.value==='orig'||sel.value==='scale2x')){
+      sel.value=want;artMode=want;if(level)load(levels.indexOf(level));}}}
+function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
+function setLevel(n,from){OPTS.forEach((o,i)=>{SET[o.k]=i<n?'r':'c';});saveSet();applySet();drawSetUI(from);}
+// the slider only reads as a level when the chosen ways are a prefix of the list
+const setLevelNow=()=>{let n=0;for(const o of OPTS){if(SET[o.k]==='r')n++;else break;}
+  return OPTS.every((o,i)=>(i<n)===(SET[o.k]==='r'))?n:null;};
+function sliderText(){const n=setLevelNow();
+  return (n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:o.c)).join(' \u00b7 ');}
+const sliders=[];
+function syncSliders(except){const n=setLevelNow(),v=n===null?OPTS.filter(o=>SET[o.k]==='r').length:n;
+  for(const sl of sliders){if(sl.r!==except)sl.r.value=v;sl.now.textContent=sliderText();}}
+function sliderInto(box){if(!box||box.dataset.made)return;box.dataset.made='1';box.innerHTML='';
+  const ends=document.createElement('div');ends.className='ends';
+  ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
+  const r=document.createElement('input');r.type='range';r.min=0;r.max=OPTS.length;r.step=1;
+  r.value=setLevelNow()||0;
+  const now=document.createElement('div');now.className='now';
+  r.oninput=()=>setLevel(+r.value,r);
+  box.append(ends,r,now);sliders.push({r,now});now.textContent=sliderText();}
+function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
+  const box=$('setopts');if(!box)return;box.innerHTML='';
+  {const h=document.createElement('h4');h.textContent='Difficulty';
+   const w=document.createElement('div');w.className='why';w.textContent=ROA2DIFF.get(SET.diff).why;
+   const row=document.createElement('div');row.className='opt';
+   for(const k of ROA2DIFF.ORDER){const b=document.createElement('button');b.textContent=ROA2DIFF.LEVELS[k].name;
+     b.className=SET.diff===k?'on':'';b.onclick=()=>{SET.diff=k;saveSet();drawSetUI();};row.appendChild(b);}
+   box.append(h,w,row);}
+  for(const o of OPTS){
+    const h=document.createElement('h4');h.textContent=o.name;
+    const w=document.createElement('div');w.className='why';w.textContent=o.why;
+    const row=document.createElement('div');row.className='opt';
+    for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){
+      const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';
+      b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
+    box.append(h,w,row);}}
+function showSettings(){drawSetUI();$('setp').classList.add('on');}
+function hideSettings(){$('setp').classList.remove('on');}
+
+// ---- character creation (Create your own party), laid out like the original screen ----
+let createdParty=[],cPending=null,artFigs=null,artHeads=null,cPortIdx=0;
+function fillSel(id,html){const s=$(id);if(s)s.innerHTML=html;}
+let genText=null;
+// the original's own creation-screen strings, so the labels match the player's copy
+function gt(i,fb){const t=genText&&genText[i];return (t&&String(t).replace(/@/g,' ').trim())||fb;}
+function gtfmt(i,fb,n){return gt(i,fb).replace('%d',n);}
+function loadCharArt(){if(!star)return;
+  if(!genText){try{genText=ROA2CHARS.readTexts(star.get('GENTEXT.LTX'));}catch(e){genText=null;}}
+  if(!window.ROA2ART)return;
+  if(!artFigs)artFigs=ROA2ART.classFigures(star);
+  if(!artHeads)artHeads=ROA2ART.heads(star);}
+function drawPic(canvas,pic,pal){const c=$(canvas);if(!c)return;const x=c.getContext('2d');
+  x.clearRect(0,0,c.width,c.height);
+  if(!pic||!pic.pixels||!pic.pixels.length||!pic.w||!pic.h)return;
+  const img=x.createImageData(pic.w,pic.h);img.data.set(ROA2ART.rgba(pic,pal));
+  c.width=pic.w;c.height=pic.h;x.putImageData(img,0,0);}
+function drawFigure(){if(!artFigs)return;const c=+$('cClass').value;
+  drawPic('cFig',artFigs.pictures[c],ROA2ART.figurePalette(artFigs,c)||artFigs.palette);}
+function drawPortrait(){if(!artHeads)return;
+  const n=artHeads.pictures.length;cPortIdx=((cPortIdx%n)+n)%n;
+  drawPic('cPort',artHeads.pictures[cPortIdx],artHeads.palette);}
+function refreshBuilds(){const ps=ROA2SUBCLASS.presetsFor({class:+$('cClass').value});
+  fillSel('cBuild',ps.map(p=>'<option value="'+p.key+'">'+esc(p.name)+'</option>').join(''));}
+// the original sheet's own labels
+const POSLAB=[['CR','courage'],['WD','wisdom'],['CH','charisma'],['DX','dexterity'],['AG','agility'],['IN','intuition'],['ST','strength']];
+const NEGLAB=[['SN','superstition'],['AC','acrophobia'],['CL','claustrophobia'],['AV','avarice'],['NE','necrophobia'],['CU','curiosity'],['VI','violent_temper']];
+function renderSheet(h){const box=$('cSheet');if(!h){box.innerHTML='<span style="color:#6f654d">Press Roll to generate this hero.</span>';return;}
+  const a=h.attributes,row=(k,v)=>'<div class="sr"><span class="sk">'+k+'</span><span class="sv">'+v+'</span></div>';
+  let left='',right='';
+  POSLAB.forEach(([lab,key])=>{left+=row(lab,a[key].now);});
+  NEGLAB.forEach(([lab,key])=>{right+=row(lab,a[key].now);});
+  const god=(rules.gods[(h.god||1)-1])||'-';
+  // Height uses the game's own format string. Lucas's copy has GENTEXT 20 = "%d cm" and a
+  // recording of the English release shows "182 cm", so centimetres it is -- an earlier
+  // screenshot showing 6'3" must be a different build or setting.
+  // Weight in ounces, money in ducats/silver/bronze (100/10/1), so 340 reads "3D 4S 0B".
+  const m=h.money|0,coin=Math.floor(m/100)+'D '+Math.floor(m%100/10)+'S '+(m%10)+'B';
+  let d=row('HEIGHT',esc(gtfmt(20,'%d cm',h.height)))+row('WEIGHT',esc(gtfmt(21,'%d ounces',h.weight)).toUpperCase())
+       +row('DEITY',esc(god).toUpperCase())+row('MONEY',esc(coin))
+       +row('LP',h.life+'/'+h.lifeMax)+row('AP',h.astralMax?(h.astral+'/'+h.astralMax):'0')
+       +row('ENDURANCE',(window.ROA2CREATE&&ROA2CREATE.endurance)?ROA2CREATE.endurance(h):(h.enduranceMax||'-'))
+       +row('MAGIC RESISTANCE',h.magic_resistance);
+  box.innerHTML='<div class="gc-statcols"><div>'+left+'</div><div>'+right+'</div></div><div class="gc-derived">'+d+'</div>';}
+function rollHero(){const cid=+$('cClass').value,bk=$('cBuild').value;
+  const def=((ROA2SUBCLASS.presetsFor({class:cid}).find(p=>p.key===bk))||{}).def||{};
+  const name=($('cName').value||'').trim()||rules.classes[cid-1].name;
+  cPending=ROA2CREATE.makeHero(rules,cid,def,{name,female:$('cSex').value==='1',god:+$('cGod').value,buildKey:bk,picture:cPortIdx});
+  renderSheet(cPending);$('cAdd').disabled=false;}
+function renderParty(){const list=$('cList');
+  list.innerHTML=createdParty.map((h,i)=>'<div class="gc-hero"><span><b>'+esc(h.name)+'</b><br><small>'+esc(rules.classes[h.class-1].name)+' \u00b7 '+esc((ROA2SUBCLASS.presetDef(h,h.subclass)||{}).name||'Classic')+'</small></span><button class="gc-del" data-i="'+i+'">\u00d7</button></div>').join('');
+  $('cCount').textContent='('+createdParty.length+'/6)';$('cBegin').disabled=createdParty.length===0;
+  list.querySelectorAll('.gc-del').forEach(b=>b.onclick=()=>{createdParty.splice(+b.dataset.i,1);renderParty();});}
+function openCreate(){createdParty=[];cPending=null;cPortIdx=0;loadCharArt();
+  fillSel('cClass',rules.classes.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join(''));
+  fillSel('cGod',rules.gods.map((g,i)=>'<option value="'+(i+1)+'">'+esc(g)+'</option>').join(''));
+  $('gcTitle').textContent=gt(4,'Character Generation');
+  $('cClassLab').textContent=gt(9,'Choose Class');
+  $('cSexLab').textContent=gt(8,'Gender');
+  $('cNameLab').textContent=gt(7,'Name').toUpperCase();
+  $('cName').placeholder=gt(1,'What will the new name be?').replace(/\?$/,'');
+  refreshBuilds();renderSheet(null);$('cAdd').disabled=true;renderParty();
+  drawFigure();drawPortrait();
+  document.body.classList.add('creating');}
+if($('setx'))$('setx').onclick=hideSettings;
+applySet();
 if(GAME){document.body.classList.add('game','booting');
-  $('gfiles').onchange=e=>addFiles(e.target.files);$('gfiles2').onchange=e=>addFiles(e.target.files);
-  $('gnew').onclick=startNewGame;
+  // Files can arrive in several goes (a phone cannot pick across two folders at once), so keep
+  // what has been chosen so far, tick it off, and only start once the three required ones are in.
+  const picked=new Map();
+  const NEED=['star.exe','star.dat','raw.dat'];
+  const took=list=>{for(const f of list){const n=(f.name||'').toLowerCase();
+      if(!/^(star\.exe|star\.dat|raw\.dat|chars1\.dat)$/.test(n))continue;
+      // a folder can hold backups or a second copy: the .DAT files belong in DATA/, CHARS1 in GAMES/, so prefer those
+      const home={'star.dat':'/data/','raw.dat':'/data/','chars1.dat':'/games/'}[n];
+      const score=x=>{const p='/'+(x.webkitRelativePath||'').toLowerCase();return (!home||p.includes(home)?2:0)+(/backup|copy|old/.test(p)?0:1);};
+      const old=picked.get(n);if(!old||score(f)>=score(old))picked.set(n,f);}
+    document.querySelectorAll('#gmNeed li').forEach(li=>li.classList.toggle('ok',picked.has(li.dataset.f)));
+    const missing=NEED.filter(n=>!picked.has(n));
+    if(missing.length){$('gmSub').textContent='Still needed: '+missing.map(n=>n.toUpperCase()).join(', ')+'.';return;}
+    $('gmSub').textContent='Reading your game files\u2026';
+    addFiles([...picked.values()]);};
+  $('gfiles').onchange=e=>{took(e.target.files);e.target.value='';};
+  $('gfiles2').onchange=e=>{took(e.target.files);e.target.value='';};
+  $('gnew').onclick=()=>{$('gmMain').hidden=true;$('gmNewChoice').hidden=false;};
+  $('gback').onclick=()=>{$('gmNewChoice').hidden=true;$('gmMain').hidden=false;};
+  $('gstarter').onclick=startNewGame;
+  $('gcreateBtn').onclick=openCreate;
   $('gcont').onclick=()=>{const g=loadGame();if(g)document.body.classList.remove('booting');else $('gmSub').textContent='No saved game found \u2014 start a New Game.';};
-  $('gopts').onclick=()=>{document.body.classList.remove('booting');$('panel').scrollIntoView();};}
+  $('gopts').onclick=showSettings;
+  $('cClass').onchange=()=>{refreshBuilds();drawFigure();};
+  $('cPrevP').onclick=()=>{cPortIdx--;drawPortrait();};
+  $('cNextP').onclick=()=>{cPortIdx++;drawPortrait();};
+  $('cRoll').onclick=rollHero;
+  $('cAdd').onclick=()=>{if(!cPending||createdParty.length>=6)return;createdParty.push(cPending);cPending=null;$('cAdd').disabled=true;renderSheet(null);$('cName').value='';renderParty();};
+  $('cBack2').onclick=()=>{document.body.classList.remove('creating');$('gmNewChoice').hidden=true;$('gmMain').hidden=false;};
+  $('cBegin').onclick=()=>{if(!createdParty.length)return;
+    heroes=createdParty.map(h=>(h.from='created',h));
+    // townParty is the pristine copy "start again with fresh heroes" restores from, so it
+    // must not share objects with the party being played, as the ready-made path also clones.
+    townParty=JSON.parse(JSON.stringify(createdParty));
+    fillHeroes();enterWorld();};}
 // using an item: the scripts' `uses` (item name -> steps), offered for the items the party carries
 function usable(){const out=[];for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{}))for(const n of Object.keys(sc.uses||{})){
   const it=rules&&rules.items.find(i=>i.name===n);if(it&&getParty().some(h=>h.items.some(x=>x.item===it.id)))out.push({name:n,steps:sc.uses[n]});}return out;}
@@ -794,7 +1084,7 @@ window.labEvents={list:()=>{const sc=evScript();return sc?sc.events.map(e=>e.at.
   scripts:()=>Object.keys(window.ROA2EVENT_SCRIPTS||{}),road:p=>{const sc=(window.ROA2EVENT_SCRIPTS||{}).ROADS;if(!sc||!sc.points[p])return false;runSteps(sc.points[p],'On the road',r=>{window.labRoadResult=r&&{sail:r.sail,back:!!r.back,moved:!!r.moved,road:r.road};});return true;},
   answer:a=>{if(evRun)evNext(a);return $('place').hidden?null:$('pbody').innerText;},view:()=>$('place').hidden?null:$('pbody').innerText,state:()=>evState,
   goTo:spot=>{const sc=evScript(),c=ROA2EVENTS.toCell(spot,sc.height),C=built.cell*S;player.x=c.column*C;player.z=c.row*C;return squareAt(player.x,player.z);}};
-window.lab={setFavourForCheck:()=>{evState.vars=evState.vars||{};for(let g=1;g<=14;g++)evState.vars['favour '+g]=500;return true;},heroes:()=>heroes.map(h=>h.name),showHero,yaml:yamlText,battles:()=>fights.length,startBattle:(i,who)=>{startBattle(i,who);return {units:battle.units.length,field:battle.field.name};},battleTurn,places:()=>placeLinks.map(l=>({name:l.name,kind:l.place.kind,id:l.place.id,number:l.place.number,guessed:l.guessed,by:l.by,talks:talksAt(l).length,x:l.x,y:l.y})),openPlace:i=>{const ok=openPlace(placeLinks[i]);return ok&&$('pbody').innerText;},placeClick:sel=>{const b=document.querySelector('#place '+sel);if(b)b.click();return $('pbody').innerText;},openTravel:()=>{openTravel();return travelData.places.map(p=>p.name);},travelTo:(a,b)=>{$('tfrom').value=String(a);$('tto').value=String(b);return setOff();},travelLog:()=>$('trlog').innerText+'\n'+$('tcamp').innerText,travelClick:sel=>{const e=document.querySelector(sel);if(!e)return null;e.click();return true;},trip:()=>trip&&{day:trip.day,days:trip.days},battleOver:()=>battle&&battle.over,autoBattle:()=>{while(battle&&!battle.over)battleTurn(true);return battle&&battle.over;},leaveBattle:()=>leaveBattle(),castSpell:(hero,spellId,target)=>{const b=battle,S=ROA2BATTLE,u=b.units.find(x=>x.name===hero),t=b.units.find(x=>x.name===target&&S.alive(b,x));const r=S.castSpell(b,u,spellBook.spells[spellId-1],t);drawBattle();return r;},battleUnits:()=>battle.units.filter(u=>ROA2BATTLE.alive(battle,u)).map(u=>({name:u.name,side:u.side,column:u.column,row:u.row,astral:u.astral})),battleLog:()=>battle.log.slice(-8).map(l=>l.join(' ')),saveGame:()=>{const g=saveGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience)};},loadGame:()=>{const g=loadGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience+' '+h.life+'/'+h.lifeMax)};},party:()=>getParty().map(h=>({name:h.name,level:h.level,experience:h.experience,life:h.life,lifeMax:h.lifeMax,canLevel:ROA2LEVELS.canLevel(h)})),giveExperience:(n,ep)=>{const h=getParty().find(x=>x.name===n);h.experience+=ep;return ROA2LEVELS.canLevel(h);},lastAward:()=>lastAward,resetParty:()=>{townParty=null;return getParty().length;},setRules:k=>{$('rulesel').value=k;return $('rulesel').value;},battleState:()=>battle&&{over:battle.over,round:battle.round,log:battle.log.length},drawBattle,fightOnce,fightMany,monsters:()=>monsters.length,levels:()=>levels.map(l=>l.name),load,state:()=>({x:player.x,z:player.z,y:player.y,yaw:player.yaw,level:level&&level.name}),
+window.lab={waitingMonsters:()=>battle?(battle.waiting||[]).map(u=>({name:u.name,life:u.lifeMax,attack:u.attack})):[],setDiff:k=>{SET.diff=k;saveSet();return SET.diff;},setFavourForCheck:()=>{evState.vars=evState.vars||{};for(let g=1;g<=14;g++)evState.vars['favour '+g]=500;return true;},heroes:()=>heroes.map(h=>h.name),showHero,yaml:yamlText,battles:()=>fights.length,startBattle:(i,who)=>{startBattle(i,who);return {units:battle.units.length,field:battle.field.name};},battleTurn,places:()=>placeLinks.map(l=>({name:l.name,kind:l.place.kind,id:l.place.id,number:l.place.number,guessed:l.guessed,by:l.by,talks:talksAt(l).length,x:l.x,y:l.y})),openPlace:i=>{const ok=openPlace(placeLinks[i]);return ok&&$('pbody').innerText;},placeClick:sel=>{const b=document.querySelector('#place '+sel);if(b)b.click();return $('pbody').innerText;},openTravel:()=>{openTravel();return travelData.places.map(p=>p.name);},travelTo:(a,b)=>{$('tfrom').value=String(a);$('tto').value=String(b);return setOff();},travelLog:()=>$('trlog').innerText+'\n'+$('tcamp').innerText,travelClick:sel=>{const e=document.querySelector(sel);if(!e)return null;e.click();return true;},trip:()=>trip&&{day:trip.day,days:trip.days},battleOver:()=>battle&&battle.over,autoBattle:()=>{while(battle&&!battle.over)battleTurn(true);return battle&&battle.over;},leaveBattle:()=>leaveBattle(),castSpell:(hero,spellId,target)=>{const b=battle,S=ROA2BATTLE,u=b.units.find(x=>x.name===hero),t=b.units.find(x=>x.name===target&&S.alive(b,x));const r=S.castSpell(b,u,spellBook.spells[spellId-1],t);drawBattle();return r;},battleUnits:()=>battle.units.filter(u=>ROA2BATTLE.alive(battle,u)).map(u=>({name:u.name,side:u.side,column:u.column,row:u.row,astral:u.astral})),battleLog:()=>battle.log.slice(-8).map(l=>l.join(' ')),saveGame:()=>{const g=saveGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience)};},loadGame:()=>{const g=loadGame();return g&&{map:g.map,party:g.party.map(h=>h.name+' L'+h.level+' EP'+h.experience+' '+h.life+'/'+h.lifeMax)};},party:()=>getParty().map(h=>({name:h.name,level:h.level,experience:h.experience,life:h.life,lifeMax:h.lifeMax,canLevel:ROA2LEVELS.canLevel(h)})),giveExperience:(n,ep)=>{const h=getParty().find(x=>x.name===n);h.experience+=ep;return ROA2LEVELS.canLevel(h);},lastAward:()=>lastAward,resetParty:()=>{townParty=null;return getParty().length;},setRules:k=>{$('rulesel').value=k;return $('rulesel').value;},battleState:()=>battle&&{over:battle.over,round:battle.round,log:battle.log.length},drawBattle,fightOnce,fightMany,monsters:()=>monsters.length,levels:()=>levels.map(l=>l.name),load,state:()=>({x:player.x,z:player.z,y:player.y,yaw:player.yaw,level:level&&level.name}),
   look(x,z,yaw,pitch=0,y){player.x=x;player.z=z;player.yaw=yaw;player.pitch=pitch;if(y!==undefined)player.y=y;render();},
   pause(v){running=!v;},checkWays,links:()=>level.links,render,built:()=>built,use,animate,movers:()=>movers,hud:()=>$('hud').textContent};
 </script>

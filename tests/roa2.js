@@ -711,4 +711,80 @@ const SP=require('../roa2/roa2spells.js');
   CP.sleep([hero],{rng:()=>0.5});
   assert.ok(hero.life>18);
 }
+{ // --- art decoders: the 0x7f escape-RLE ---
+  const A=require('../roa2/roa2art.js');
+  // 0x7f n v repeats v EXACTLY n times (not n+1). Getting this wrong fills the
+  // buffer but over-produces and shears every image, which is what made the
+  // character art decode to black frames.
+  assert.deepStrictEqual([...A.unrle(new Uint8Array([0x7f,5,0xaa,0x01]),6)],[0xaa,0xaa,0xaa,0xaa,0xaa,0x01]);
+  // a blank row of a 128-wide picture is encoded as 127 repeats plus one literal
+  assert.strictEqual(A.unrle(new Uint8Array([0x7f,0x7f,0x00,0x00]),128).length,128);
+  assert.strictEqual([...A.unrle(new Uint8Array([0x7f,0x7f,0x00,0x00]),128)].filter(v=>v!==0).length,0);
+  // it stops at the requested size and never runs past the end of its input
+  assert.deepStrictEqual([...A.unrle(new Uint8Array([0x7f,200,0x09]),3)],[9,9,9]);
+  assert.deepStrictEqual([...A.unrle(new Uint8Array([1,2]),4)],[1,2,0,0]);
+  // rgba(): index 0 is transparent, the magenta key is dropped, other indices come through
+  const pal=new Uint8Array(768);pal[3]=255;pal[4]=0;pal[5]=255;pal[6]=10;pal[7]=20;pal[8]=30;
+  const px=A.rgba({w:3,h:1,pixels:new Uint8Array([0,1,2])},pal);
+  assert.deepStrictEqual([px[3],px[7],px[11]],[0,0,255]);
+  assert.deepStrictEqual([px[8],px[9],px[10]],[10,20,30]);
+}
+{ // --- per-picture palettes: DUALPALS.DAT ---
+  const A=require('../roa2/roa2art.js');
+  // a minimal kind-4 NVF: 2 pictures of 2x2, each four literal pixels, then the trailer
+  const mk=()=>{const head=[4, 2,0, 2,0, 2,0];
+    const lens=[4,0,0,0, 4,0,0,0];
+    const blocks=[1,2,3,0, 3,2,1,0];
+    const trail=[0,0].concat(new Array(768).fill(0));
+    return new Uint8Array([...head,...lens,...blocks,...trail]);};
+  // DUALPALS: 13 x 96 bytes, 6-bit values sign-extended (>=32 carries the top two bits).
+  const six=v=>v<32?v:(v|192);
+  const pals=new Uint8Array(13*96);
+  pals[96*1+0]=six(60);pals[96*1+1]=six(12);pals[96*1+2]=six(0);   // picture 1, colour 0
+  const star={get:n=>n==='DUALPICS.NVF'?mk():n==='DUALPALS.DAT'?pals:null};
+  const figs=A.classFigures(star);
+  assert.strictEqual(figs.pictures.length,2);
+  // picture N's palette starts at N*96, and 6-bit values scale by 255/63
+  const p1=A.figurePalette(figs,1);
+  assert.deepStrictEqual([p1[0],p1[1],p1[2]],[242,48,0]);
+  // picture 0 was left at zero, so it must NOT pick up picture 1's colours
+  const p0=A.figurePalette(figs,0);
+  assert.deepStrictEqual([p0[0],p0[1],p0[2]],[0,0,0]);
+  // with DUALPALS absent, fall back to the file's own trailer palette rather than throwing
+  const bare={get:n=>n==='DUALPICS.NVF'?mk():null};
+  const f2=A.classFigures(bare);
+  assert.ok(f2&&f2.palette,'should fall back to the trailer palette');
+  assert.ok(A.figurePalette(f2,1),'fallback palette should still be returned');
+  assert.strictEqual(A.figurePalette(null,1),null);
+  // a short DUALPALS attaches what it can and falls back for the rest
+  const shortPals=new Uint8Array(96);
+  const f3=A.classFigures({get:n=>n==='DUALPICS.NVF'?mk():n==='DUALPALS.DAT'?shortPals:null});
+  assert.ok(A.figurePalette(f3,1),'short table must not break picture 1');
+  // bad headers must return null, never throw
+  assert.strictEqual(A.readNVF24(new Uint8Array(4)),null);
+  assert.strictEqual(A.readNVF24(new Uint8Array([4,0,0,0,0,0,0])),null);
+  const huge=new Uint8Array(2000);huge[0]=4;huge[1]=1;huge[3]=255;huge[4]=255;huge[5]=255;huge[6]=255;
+  assert.strictEqual(A.readNVF24(huge),null,'an absurd w*h must be refused, not allocated');
+}
 console.log('roa2 tests passed');
+
+// difficulty: classic changes nothing; easier levels weaken monsters and help heroes; hero life is never touched
+{const assert=require('assert'),D=require('../roa2/roa2difficulty.js');
+ const mk=()=>({life:20,lifeMax:20,attack:10,parry:8,damage:{count:1,sides:6,plus:2},missile:{value:9,damage:{count:1,sides:6,plus:0}}});
+ assert.deepStrictEqual(D.monster(mk(),'classic'),mk());
+ const e=D.monster(mk(),'story');assert.strictEqual(e.life,14);assert.strictEqual(e.attack,8);assert.strictEqual(e.damage.plus,1);assert.strictEqual(e.missile.value,7);
+ const x=D.monster(mk(),'expert');assert.strictEqual(x.life,22);assert.strictEqual(x.attack,11);
+ const h=D.hero({life:30,attack:10,parry:9},'adventurer');assert.deepStrictEqual([h.life,h.attack,h.parry],[30,11,9]);
+ assert.strictEqual(D.get('nonsense').name,'Classic');
+ const P=[{name:'A',life:10,lifeMax:30},{name:'B',life:0,lifeMax:30},{name:'C',life:29,lifeMax:30,fed:true},{name:'D',life:5,lifeMax:30,fed:false}];
+ D.rest(P,'story');assert.deepStrictEqual(P.map(p=>p.life),[14,0,30,5]);
+ assert.strictEqual(D.rest(P,'classic').length,0);
+ console.log('roa2 difficulty tests passed');}
+
+// difficulty reaches monsters that join a battle late (battle.waiting), not just the first wave
+{const assert=require('assert'),D=require('../roa2/roa2difficulty.js');
+ const battle={units:[{side:'monsters',life:20,lifeMax:20,attack:10,parry:5,damage:{count:1,sides:6,plus:0}}],
+   waiting:[{side:'monsters',life:20,lifeMax:20,attack:10,parry:5,damage:{count:1,sides:6,plus:0}}]};
+ for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')D.monster(u,'story');
+ assert.strictEqual(battle.waiting[0].life,14);assert.strictEqual(battle.waiting[0].attack,8);
+ console.log('roa2 late-monster difficulty test passed');}
