@@ -83,7 +83,9 @@ function wood(ctx,w,h,k,rng,opts){
 // opts: { intensity 0..1 (default .6), plankAxis 'h'|'v' (wood), seed }
 function apply(base,material,opts){opts=opts||{};const w=base.width,h=base.height,k=opts.intensity==null?0.6:Math.max(0,Math.min(1,opts.intensity));
   const out=layer(w,h),c=out.getContext('2d');c.drawImage(base,0,0);const rng=mulberry32((opts.seed||1)>>>0);
-  if(k>0){if(material==='wood')wood(c,w,h,k,rng,opts);else stone(c,w,h,k,rng);}
+  if(k>0){if(material==='wood')wood(c,w,h,k,rng,opts);else stone(c,w,h,k,rng);
+    // keep the original's shape: weathering never paints into see-through pixels (cut-out gables, grilles, leaves)
+    c.globalCompositeOperation='destination-in';c.drawImage(base,0,0);c.globalCompositeOperation='source-over';}
   return out;}
 
 const api={MATERIALS,apply};

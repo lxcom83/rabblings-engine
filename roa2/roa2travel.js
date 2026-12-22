@@ -24,7 +24,9 @@ function readRoutes(star){
 const MAP_OFFSET={x:16,y:20};
 function readOverland(star){const b=star.get('ORKLAND.AIF');if(!b||b.length<30)throw new Error('ORKLAND.AIF is missing.');
   const w=u16(b,6),h=u16(b,8);if(30+w*h+768>b.length)throw new Error('ORKLAND.AIF is not laid out as expected.');
-  return {w,h,pixels:b.subarray(30,30+w*h),palette:b.subarray(30+w*h,30+w*h+768)};}
+  // the palette is 6-bit VGA values with the top bits set (as in the game's other pictures): keep the low 6 bits, scale to 8
+  const raw=b.subarray(30+w*h,30+w*h+768),palette=new Uint8Array(768);for(let i=0;i<768;i++)palette[i]=Math.round((raw[i]&63)*255/63);
+  return {w,h,pixels:b.subarray(30,30+w*h),palette};}
 
 // Which road points are which place. Towns: our own reading, from where the roads end and the game's printed map. Villages:
 // from the game's own road events (STAR.EXE gives each village's point its own event with its name in the text, see

@@ -4,10 +4,12 @@
 // No drawing here (no THREE): buildLevel hands back plain arrays that a page turns into meshes.
 (function(root){
 'use strict';
+const T437=(typeof module!=='undefined'&&module.exports)?require('./roa2text.js'):root.ROA2TEXT;  // DOS letters (umlauts); plain bytes if absent
+const tch=x=>T437?T437.ch(x):String.fromCharCode(x);
 
 const u16=(b,o)=>b[o]|b[o+1]<<8, s16=(b,o)=>{const v=u16(b,o);return v&0x8000?v-0x10000:v;},
   u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
-const str=(b,o,n)=>{let s='';for(let i=0;i<n&&b[o+i];i++)s+=String.fromCharCode(b[o+i]);return s;};
+const str=(b,o,n)=>{let s='';for(let i=0;i<n&&b[o+i];i++)s+=tch(b[o+i]);return s;};
 const six=v=>((v&63)*255/63)|0;   // VGA colours are 6-bit; the top two bits carry flags we do not use
 
 // ---------- the archives (STAR.DAT, RAW.DAT, FX.DAT, ...) ----------

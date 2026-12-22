@@ -3,8 +3,10 @@
 // Written from our own notes in FORMATS.md ("Battles"). No DOM or THREE needed; the lab draws what this returns.
 (function(root){
 'use strict';
+const T437=(typeof module!=='undefined'&&module.exports)?require('./roa2text.js'):root.ROA2TEXT;  // DOS letters (umlauts); plain bytes if absent
+const tch=x=>T437?T437.ch(x):String.fromCharCode(x);
 const u16=(b,o)=>b[o]|b[o+1]<<8, u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0, s16=(b,o)=>(u16(b,o)<<16)>>16;
-const cstr=(b,o,n)=>{let e=o,s='';while(e<o+n&&b[e])s+=String.fromCharCode(b[e++]);return s;};
+const cstr=(b,o,n)=>{let e=o,s='';while(e<o+n&&b[e])s+=tch(b[e++]);return s;};
 
 // ---------- unpacking ----------
 // Packed pictures use PowerPacker-style packing: 4 table bytes (offset widths), the packed bits, and 4 closing bytes

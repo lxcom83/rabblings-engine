@@ -19,7 +19,7 @@ const WOOD=S(`BARRIER BARRIER2 BRIDGE BUOY1 BUOY2 F1CHEST F1DOOR F1LOCKER F2BED 
   F2GATE F2SEC1 F2SEC2 F2SHELF1 F2SHELF2 F2TABLE F3DOOR1 F3DOOR2 F3SEC1 F3SEC2 F3SIGN F3TABLE
   FENCE FENCE2 K2CHEST K2DOOR K3BED K3CHEST K3DOOR K3LOCKER K4CHEST K4DOOR K5BRIDG2 K5BRIDGE
   K5DOOR K7BED K7CHEST K7DOOR1 K7DOOR2 K7DOOR3 N_CHEST PALISADE PH_CHST1 PH_DOOR1 PH_DOOR2
-  PH_SEC1 PH_SEC2 PH_SUPLY TENT TENT2 WOODEN Z1BOX1 Z1BOX2 Z1BOX3 Z1CASK1 Z1CASK2 Z1CASK3
+  PH_SEC1 PH_SEC2 PH_SUPLY WOODEN Z1BOX1 Z1BOX2 Z1BOX3 Z1CASK1 Z1CASK2 Z1CASK3
   Z1CHEST Z1DOOR Z1SEC Z1SHELF1 Z1SHELF2 Z1TABLE Z2CHEST1 Z2DOOR Z2SHELF1 Z2TABLE Z3DOOR Z3SEC`);
 // plants, water, sprites, fire, openings, backdrops, windows, sky: left exactly as the game drew them
 const SKIP=S(`BLUESKY BLUTANI BUSH CITYANI DMOUNT1 DMOUNT2 DWARF1 DWARF2 DWARF3 F1BUSH F1ICE01
@@ -36,13 +36,24 @@ const L=set(LIGHT),M=set(METAL),W=set(WOOD),K=set(SKIP);
 // Returns {material:'stone'|'wood', intensity:0..1} or null when the model takes no weathering.
 // Everything not named above is plain stone — walls, floors, stairs and carved decoration,
 // which is the great bulk of the game's models.
+const SKIP_RE=/BUSH|TREE|^F\d+TR\d|TRUNK|HEDGE|SKY|WASS|WATER|BROOK|FOUNT|FIRE|FACKEL|TORH|SMOKE|MANURE|CORPS|CROWN|KRONE|GOLD|COAL|SKEL|TELEP|PORTAL|EXIT|LOCH|BLACK|REPT|TENT|STRAW|WEB|GRASS|ABYSS|^ARM[A-Z]$|SPONG|SLIDE/;
+const METAL_RE=/GITT|LOCK|MECHA|PLATE|AXE|FPAN|LEVER|TRACK|WHEEL|BOLT|ORE/;
+const WOOD_RE=/HOLZ|WOOD|BETT|BED|TISCH|TABLE|TAFEL|REGAL|SHELF|SCHRS|CHEST|CHST|DOOR|FENCE|BARRIER|PALIS|POST|LORRY|BUCKET|CASK|BOX|ROOF|^F\d+D\d|GATE|ORDTOR/;
+const HOUSE_RE=/HAUS|HOUSE|MAGIST|MILL|SCHMIED|^TAV|ZWERG|SCHAUH|HENSGER|WEISGR|TEMPLE|HEALER|SHOP|SMITH|TAVERN|CITY/;
 function materialOf(name){
   if(!name)return null;
-  const n=String(name).toUpperCase().replace(/\.(MOD|3D)$/,'');
+  const n=String(name).toUpperCase().replace(/\.(MOD|3D|RAW)$/,'');
   if(K[n])return null;
   if(W[n])return {material:'wood',intensity:0.6};
   if(M[n])return {material:'stone',intensity:0.2};   // slight rust; RabWeather has no metal pass
   if(L[n])return {material:'stone',intensity:0.3};   // plaster render
+  // The texture names (RAW.DAT) are not the model names above, so the rest go by what their names say;
+  // many are German (Holz wood, Tisch table, Bett bed, Regal shelf, Wasser water, Fackel torch, Haus house).
+  // Anything living, wet, burning, glowing or in the sky is never weathered.
+  if(SKIP_RE.test(n))return null;
+  if(METAL_RE.test(n))return {material:'stone',intensity:0.2};
+  if(WOOD_RE.test(n))return {material:'wood',intensity:0.6};
+  if(HOUSE_RE.test(n))return {material:'stone',intensity:0.3};
   return {material:'stone',intensity:0.6};
 }
 const api={materialOf,LIGHT,METAL,WOOD,SKIP};

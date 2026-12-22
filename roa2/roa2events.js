@@ -3,6 +3,8 @@
 // no game text is stored here) and the clue book's event spots. Works in the browser and in node.
 (function(root){
 'use strict';
+const T437=(typeof module!=='undefined'&&module.exports)?require('./roa2text.js'):root.ROA2TEXT;  // DOS letters (umlauts); plain bytes if absent
+const tch=x=>T437?T437.ch(x):String.fromCharCode(x);
 
 // A script is a list of steps. Text references are 'FILE.LTX#line'.
 //  {say:ref, fill:[...]}          show a text; fill names what each %s is: 'name', 'he', 'him', 'his', 'self' (of the hero
@@ -90,7 +92,7 @@ function pronouns(h){const f=h&&h.female;return {name:h?h.name:'',"name's":h?h.n
   He:f?'She':'He',His:f?'Her':'His'};}
 function fillText(t,fill,hero,other){const p=pronouns(hero);if(other){const q=pronouns(other);p.other=other.name;p.otherHe=q.he;p.otherHim=q.him;p.otherHis=q.his;}let i=0;
   return String(t||'').replace(/%[sd]/g,()=>{const k=(fill||[])[i++]||'name';return p[k]!=null?p[k]:k;})
-    .replace(/[\r]/g,' ').replace(/\^/g,' ').replace(/@/g,'\n').replace(/[ñòð]/g,'');}
+    .replace(/[\r]/g,' ').replace(/\^/g,' ').replace(/@/g,'\n').replace(/\u200b/g,'');}
 
 // Run one event. A generator: it yields what the player must see or decide, and takes the answer back.
 //   yield {kind:'say', text}                 -> nothing
@@ -353,7 +355,7 @@ function exeLockNumber(exe,n){for(let i=0;i<exe.length-28;i++){let ok=true;
   return '';}
 function exeString(exe,ref){const lk=/#lock:([0-3])$/i.exec(ref||'');if(lk)return exe?exeLockNumber(exe,+lk[1]):'';const m=/ds:([0-9a-f]+)$/i.exec(ref||'');if(!exe||!m)return '';const hdr=(exe[8]|exe[9]<<8)*16;
   let base=-1;for(let i=hdr;i<exe.length-6;i++)if(exe[i]===77&&exe[i+1]===79&&exe[i+2]===79&&exe[i+3]===83&&exe[i+4]===69&&exe[i+5]===0){base=i-0x31fa;break;}
-  if(base<0)return '';let o=base+parseInt(m[1],16),t='';while(o<exe.length&&exe[o])t+=String.fromCharCode(exe[o++]);return t;}
+  if(base<0)return '';let o=base+parseInt(m[1],16),t='';while(o<exe.length&&exe[o])t+=tch(exe[o++]);return t;}
 const api={exeString,moneyText,toCell,fillText,pronouns,run,readChests,openChest,readSpoils,openSpoil,eventsAt,eventKey,dice};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2EVENTS=api;
 })(this);

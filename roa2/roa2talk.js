@@ -3,7 +3,10 @@
 // ("Conversations"). No THREE needed; works in the browser and in node.
 (function(root){
 'use strict';
-const latin1=b=>{let s='';for(const x of b)s+=String.fromCharCode(x);return s;};
+const T437=(typeof module!=='undefined'&&module.exports)?require('./roa2text.js'):root.ROA2TEXT;  // DOS letters (umlauts); plain bytes if absent
+const tch=x=>T437?T437.ch(x):String.fromCharCode(x);
+const latin1=b=>{let s='';for(const x of b)s+=tch(x);return s;};   // name kept; decodes code page 437
+const talkText=b=>latin1(b);
 const split0=b=>{const out=[];let s=0;for(let i=0;i<b.length;i++)if(!b[i]){out.push(latin1(b.subarray(s,i)));s=i+1;}if(s<b.length)out.push(latin1(b.subarray(s)));return out;};
 
 // ---------- TOPICS.TOP: one topic a line, KEY "Label" ----------
@@ -152,6 +155,6 @@ const talkString=(t,p,n)=>n==null?null:t.strings[t.partners[p].first+n];
 // One talk file by name, parsed (null when it is missing or not a text script).
 function talkFile(star,name){const b=star.get(name);return b&&b.length&&isTalk(b)?parseTalk(latin1(b)):null;}
 function binaryTalkFile(star,name){const b=star.get(name);return b&&isBinaryTalk(b)?parseBinaryTalk(b):null;}
-const api={talkFile,binaryTalkFile,isBinaryTalk,parseBinaryTalk,talkString,readTopics,isTalk,parseTalk,unlocks,readStandard,startTalk,ask,leave,townTalks,hiddenTopics,TOWN_PREFIX,label};
+const api={talkText,talkFile,binaryTalkFile,isBinaryTalk,parseBinaryTalk,talkString,readTopics,isTalk,parseTalk,unlocks,readStandard,startTalk,ask,leave,townTalks,hiddenTopics,TOWN_PREFIX,label};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2TALK=api;
 })(typeof window!=='undefined'?window:globalThis);

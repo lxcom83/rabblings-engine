@@ -788,3 +788,10 @@ console.log('roa2 tests passed');
  for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')D.monster(u,'story');
  assert.strictEqual(battle.waiting[0].life,14);assert.strictEqual(battle.waiting[0].attack,8);
  console.log('roa2 late-monster difficulty test passed');}
+
+// game text is DOS code page 437; the 0xF0-0xF4 formatting marks stay one invisible character each
+{const assert=require('assert'),T=require('../roa2/roa2text.js'),C=require('../roa2/roa2chars.js');
+ assert.strictEqual(T.cp437([0x48,0x94,0x76]),'Höv');assert.strictEqual(T.ch(0xe1),'ß');assert.strictEqual(T.ch(0x81),'ü');
+ const t=C.readTexts(new Uint8Array([0x47,0x72,0x75,0xe1,0x65,0,0x25,0x64,0xf0,0x58,0]));
+ assert.deepStrictEqual(t,['Gruße','%d\u200bX']);
+ console.log('roa2 text tests passed');}

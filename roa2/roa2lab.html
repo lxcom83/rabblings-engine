@@ -39,6 +39,9 @@ td:first-child{color:var(--quiet);width:45%}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8;z-index:2;pointer-events:none}
 /* ---- game mode (?game=1): a proper boot menu over the box art; dev tools hidden ---- */
 body.game .labonly{display:none!important}
+/* in the game the Options panel owns rules and pictures; the lab's tools and figures stay out of the way */
+body.game #yamlbtn,body.game #rulesel,body.game #report{display:none!important}
+#optsbtn{display:none}body.game #optsbtn{display:inline-block}
 body.game #load{display:none!important}
 #gmenu{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
   background:#0b0906 url("menu/startrail.jpg") center/cover no-repeat}
@@ -126,9 +129,9 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
  <label for="maps">Map</label>
  <div class="row"><select id="maps" disabled></select></div>
  </div>
- <div class="row" style="margin-top:8px"><button id="load" class="go" disabled>Walk this map</button><button id="hide">Hide panel</button><button id="usebtn">Use</button></div>
+ <div class="row" style="margin-top:8px"><button id="load" class="go" disabled>Walk this map</button><button id="hide">Hide panel</button><button id="usebtn">Use</button><button id="optsbtn">Options</button></div>
  <div class="row" style="margin-top:8px"><button id="partybtn" disabled>Heroes</button><button id="yamlbtn" disabled>Save rules as YAML</button><select id="rulesel" title="Original: the game's own hit and parry rules. Faster: attack +3, parry -4, spells +2."><option value="original">Original rules</option><option value="faster">Faster rules</option><option value="upgraded">Rabblings combat</option></select><button id="savebtn" disabled>Save game</button><button id="loadbtn" disabled>Load game</button><button id="travelbtn" disabled>Travel</button><button id="usebtn" disabled title="Use an item the story scripts know (heather on a caught swamp rantz...)">Use item</button></div>
- <div class="row" style="margin-top:8px"><label>Graphics: <select id="artsel" title="Upscale the game's own art. Original = raw pixels."><option value="orig">Original pixels</option><option value="smooth">Smooth</option><option value="scale2x">Upscaled 2x</option><option value="scale4x">Upscaled 4x</option></select></label></div>
+ <div class="row labonly" style="margin-top:8px"><label>Graphics: <select id="artsel" title="Upscale the game's own art. Original = raw pixels."><option value="orig">Original pixels</option><option value="smooth">Smooth</option><option value="scale2x">Upscaled 2x</option><option value="scale4x">Upscaled 4x</option></select></label></div>
  <table id="report"></table>
  <p style="margin-top:10px">Click the view to look around. WASD or arrows move, E or Space opens and shuts doors, names the building ahead and goes into shops, inns, taverns, healers, smiths and temples, walking onto stairs takes them (blue on the small map; green is a way out), F toggles flying through walls (Space and C rise and sink while flying), Esc frees the mouse. On a phone: drag the left side to move, the right side to look.</p>
 </div>
@@ -204,6 +207,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
   </div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="roa2text.js"></script>
 <script src="roa2.js"></script>
 <script src="../render/upscale.js"></script>
 <script src="../render/weather.js"></script>
@@ -255,7 +259,7 @@ async function addFiles(list){
   try{
     if(!fs||!fr||!fe)throw new Error('Please give STAR.EXE and, from the DATA folder, STAR.DAT and RAW.DAT.'+(fs?'':' STAR.DAT is missing.')+(fr?'':' RAW.DAT is missing.')+(fe?'':' STAR.EXE is missing.'));
     star=ROA2.openDat(new Uint8Array(await fs.arrayBuffer()));raw=ROA2.openDat(new Uint8Array(await fr.arrayBuffer()));
-    exeBytes=new Uint8Array(await fe.arrayBuffer());levels=ROA2.linkLevels(star,ROA2.findLevels(exeBytes,star));
+    exeBytes=new Uint8Array(await fe.arrayBuffer());levels=ROA2.linkLevels(star,ROA2.findLevels(exeBytes,star));try{scriptLinks();}catch(e){console.warn('script links',e);}
     if(!levels.length)throw new Error('No maps were found in this STAR.EXE.');
     for(const [i,l] of levels.entries()){const o=document.createElement('option');o.value=i;o.textContent=l.name+(l.sky?' (town)':'');sel.appendChild(o);}
     sel.disabled=false;$('load').disabled=false;
@@ -271,7 +275,7 @@ async function addFiles(list){
             campTexts={dusk:ROA2CHARS.readTexts(star.get('FEATURE.LTX'))[3],kill:ct[18],nogame:ct[19],herbfound:ct[24],noherbs:ct[25],guard:ct[28],doze:ct[44],alarm:ct[48],robbed:ct[34],sniff:ct[113],eat:ct[109],visitor:ct[105+Math.floor(Math.random()*4)],whirlweed:as[3]};}catch(e){skillTests=null;}
           rep.push(['Overland roads',travelData.sections.length+' road sections'+(travelData.matched?'':' (drawings do not match)')]);}catch(e){travelData=null;rep.push(['<span class="warn">Overland</span>','<span class="warn">'+e.message+'</span>']);}
         try{const tp=ROA2TALK.readTopics(star.get('TOPICS.TOP')),all=[];
-          for(const e of star.list)if(/\.TLK$/i.test(e.name)&&e.size){const b=star.get(e.name);if(ROA2TALK.isTalk(b))all.push(ROA2TALK.parseTalk(String.fromCharCode(...b)));}
+          for(const e of star.list)if(/\.TLK$/i.test(e.name)&&e.size){const b=star.get(e.name);if(ROA2TALK.isTalk(b))all.push(ROA2TALK.parseTalk(ROA2TALK.talkText(b)));}
           talkData={topics:tp,std:ROA2TALK.readStandard(star.get('STDTALKS.LTX'),tp),hidden:ROA2TALK.hiddenTopics(all),state:{flags:{},unlocked:{}},count:all.length};
           rep.push(['Conversations',all.length+' people, '+tp.length+' topics']);}catch(e){talkData=null;rep.push(['<span class="warn">Conversations</span>','<span class="warn">'+e.message+'</span>']);}
         try{spellBook=ROA2SPELLS.readSpells(new Uint8Array(await fe.arrayBuffer()),rules.spells.map(s=>s.name));rep.push(['Spells',spellBook.spells.length]);}catch(e){spellBook=null;rep.push(['<span class="warn">Spells</span>','<span class="warn">'+e.message+'</span>']);}
@@ -469,6 +473,8 @@ function material(name,clear0,side){
     tex.magFilter=artMode==='smooth'?THREE.LinearFilter:THREE.NearestFilter;tex.minFilter=THREE.LinearFilter;}
   else if(base){tex=new THREE.CanvasTexture(base);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;}
   else{tex=new THREE.DataTexture(rgba,t.w,t.h,THREE.RGBAFormat);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;}
+  // a canvas is uploaded flipped by default; the game's own rows are stored top-down like the DataTexture, so match it
+  if(tex.isCanvasTexture)tex.flipY=false;
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.needsUpdate=true;
   const m=new THREE.MeshBasicMaterial({map:tex,side:side==='front'?THREE.FrontSide:THREE.DoubleSide,alphaTest:clear0?.5:0});
   if(side==='over'){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;}
@@ -485,6 +491,10 @@ function meshes(part,into){const out={textured:new Map(),flat:null,flicker:[]};
 function dispose(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose();});scene.remove(o);}
 // movers: doors open and shut when used; other moving models (trees, buoys, brooks) loop by themselves
 let movers=[],flickers=[],lastSquare='',travelling=false;
+// Redraw the current map with new looks (pictures, surfaces) without moving the party.
+function reloadLooks(){if(!level||battle&&!battle.over||!$('travel').hidden)return;   // picked up on the next map load instead
+  const keep={x:player.x,z:player.z,y:player.y,yaw:player.yaw,pitch:player.pitch};
+  load(levels.indexOf(level));Object.assign(player,keep);lastSquare=squareAt(player.x,player.z).join(',');}
 function load(i,arrive){
   level=levels[i];$('maps').value=i;if(world)dispose(world);if(sky)dispose(sky);world=sky=null;
   for(const m of texCache.values()){m.map.dispose();m.dispose();}texCache.clear();
@@ -523,9 +533,16 @@ function setFrame(m,f){f=Math.max(0,Math.min(m.frames-1,Math.round(f)));if(f===m
   let k=0;for(const src of g.flicker.values()){const set=m.parts.flicker[k++];if(set)for(const mesh of set){mesh.geometry.attributes.position.array.set(src.pos);mesh.geometry.attributes.position.needsUpdate=true;}}}
 // walking onto stairs, a hole or a way out
 const WORDS={stairs:{up:'The stairs lead up',down:'The stairs lead down'},hole:'You fall to the level below',teleport:'A teleporter: where it leads is not read from the game yet',
-  out:'This way leads out to the overland map, which is not built yet'};
+  out:'This way out is not linked yet'};
 function checkWays(){if(!built||fly||travelling)return;const k=squareAt(player.x,player.z).join(',');if(k===lastSquare)return;lastSquare=k;
   const [c,r]=k.split(',').map(Number),w=level.links.find(l=>l.column===c&&l.row===r);if(!w){evStepOn(c,r);return;}
+  // The program's own handling comes first: stairs and ways out with a decoded script that changes map (with its
+  // conditions and questions: stairs walled up, "climb down?") run that script; the position guess is only a fallback.
+  {const fe=evFind('face',[[c,r]]);if(fe&&evChangesMap(fe)){runEvent(fe,level.name);return;}}
+  // a town gate: out onto the roads, the way the game does it (travel starts from this town)
+  if(w.kind==='out'&&!w.to&&travelData){const here=travelData.places.findIndex(p=>p.level&&level.map.toUpperCase().startsWith(p.level));
+    if(here>=0){toast('The gate out of '+travelData.places[here].name,1600);openTravel();return;}}
+  if(!w.to&&evFind('step',[[c,r]])){evStepOn(c,r);return;}   // steps with their own script (into a basin, say), not a way to another level
   if(!w.to){toast(w.kind==='stairs'?(w.dir==='up'?'These stairs lead up, to a place not linked yet':'These stairs lead down, to a place not linked yet'):typeof WORDS[w.kind]==='string'?WORDS[w.kind]:'',2600);return;}
   const to=w.to,msg=(w.kind==='stairs'?WORDS.stairs[w.dir]:WORDS[w.kind]||'')+': '+levels[to.level].name+(to.guess?' (a guess)':'');
   travelling=true;toast(msg,2200);setTimeout(()=>{load(to.level,to.fall?null:to);if(to.fall){const C=built.cell*S;player.x=to.column*C;player.z=to.row*C;
@@ -560,6 +577,24 @@ function evText(ref){if(/^STAR\.EXE#/i.test(ref))return ROA2EVENTS.exeString(exe
 // a level's script key: its map name, or the name in brackets where two levels share a map (FINSTER (BINGE1))
 const mapKey=l=>{const m=/\(([A-Z0-9]+)\)/i.exec(l.name||'');return (m?m[1]:String(l.map).replace(/\.MAD$/i,'')).toUpperCase();};
 function evScript(){return level&&(window.ROA2EVENT_SCRIPTS||{})[mapKey(level)];}
+// does this event (anywhere in its actions, choices or branches) move the party to another map?
+// Stairs from the program's own scripts. A script that moves the party to square T of another map tells us two things:
+// the stairs beside T lead back here (stairs go both ways), and a position guess that points somewhere else is wrong.
+function scriptLinks(){const S=window.ROA2EVENT_SCRIPTS||{},E=window.ROA2EVENTS;if(!E)return;
+  const keyOf=l=>mapKey(l),heightOf=l=>{const sc=S[keyOf(l)];if(sc&&sc.height)return sc.height;try{return ROA2.readMap(star.get(l.map)).h;}catch(e){return 0;}};
+  const dests=(e)=>{const out=[],seen=new Set(),walk=x=>{if(!x||typeof x!=='object'||seen.has(x))return;seen.add(x);
+    if(typeof x.move==='string'&&typeof x.map==='string')out.push(x);Object.values(x).forEach(walk);};walk(e.do||e);return out;};
+  const scripted=(l,c,r)=>{const sc=S[keyOf(l)];if(!sc)return null;const e=E.eventsAt(sc,c,r).find(x=>x.on==='face');return e&&evChangesMap(e)?e:null;};
+  const near=(a,c,r)=>Math.max(Math.abs(a.column-c),Math.abs(a.row-r))<=1;
+  levels.forEach((l,li)=>{for(const w of l.links){const e=scripted(l,w.column,w.row);if(!e)continue;w.script=true;
+    for(const d of dests(e)){const bi=levels.findIndex(x=>keyOf(x)===d.map);if(bi<0)continue;const B=levels[bi],t=E.toCell(d.move,heightOf(B));if(!t)continue;
+      for(const v of B.links)if((v.kind==='stairs'||v.kind==='out')&&!scripted(B,v.column,v.row)&&near(v,t.column,t.row)&&(!v.to||v.to.guess||v.guessed))
+        v.to={level:li,column:w.column,row:w.row,back:true};}}});
+  // a guess whose far end is scripted to lead somewhere else is dropped
+  levels.forEach((l,li)=>{for(const w of l.links){if(!w.to||w.script||w.to.back)continue;const B=levels[w.to.level],e=scripted(B,w.to.column,w.to.row);if(!e)continue;
+    const ok=dests(e).some(d=>d.map===keyOf(l)&&(t=>t&&near(w,t.column,t.row))(E.toCell(d.move,heightOf(l))));if(!ok)w.to=null;}});}
+function evChangesMap(e){const seen=new Set(),walk=x=>{if(!x||typeof x!=='object'||seen.has(x))return false;seen.add(x);
+  if(typeof x.move==='string'&&typeof x.map==='string')return true;return Object.values(x).some(walk);};return walk(e.do||e);}
 function evFind(on,squares){const sc=evScript();if(!sc||!window.ROA2EVENTS)return null;
   for(const [c,r] of squares){const e=ROA2EVENTS.eventsAt(sc,c,r).find(x=>(x.on||'step')===on);if(e)return e;}return null;}
 function evCtx(){if(!evRun.ctx){const flags=new Set(evState.flags);
@@ -634,13 +669,13 @@ function getParty(){if(!townParty){const ready=heroes.filter(h=>h.from==='ready-
 let openLink=null;
 function talksAt(l){const own=townTalkList.filter(x=>x.place===l.place.id);
   const pre={LOWANGEN:'TAVLOW',GASHOK:'TAVGAS'}[String(level.map).replace(/\.MAD$/i,'').toUpperCase()];
-  const guests=l.place.kind==='tavern'&&pre?star.list.filter(e=>e.name.startsWith(pre)&&e.size).map(e=>({file:e.name,guest:true,talk:ROA2TALK.parseTalk(String.fromCharCode(...star.get(e.name)))})):[];
+  const guests=l.place.kind==='tavern'&&pre?star.list.filter(e=>e.name.startsWith(pre)&&e.size).map(e=>({file:e.name,guest:true,talk:ROA2TALK.parseTalk(ROA2TALK.talkText(star.get(e.name)))})):[];
   // the shopkeeper: a shop with no talk of its own is served by the market traders' talks, one for each kind of ware
   // and each sex (MARKETWM/WF armorer, GM/GF merchant, HM/HF herbalist). OUR READING: the shop's last byte picks the sex.
   const shop=l.place.kind==='shop'?l.detail:null;
   let keeper=[];
   if(shop&&!own.length){const f='MARKET'+({weapons:'W',general:'G',herbs:'H'}[shop.sells]||'G')+(shop.flag?'F':'M')+'.TLK',b=star.get(f);
-    if(b&&b.length)keeper=[{file:f,talk:ROA2TALK.parseTalk(String.fromCharCode(...b))}];}
+    if(b&&b.length)keeper=[{file:f,talk:ROA2TALK.parseTalk(ROA2TALK.talkText(b))}];}
   return [...own,...keeper,...guests];}
 // a trader inside a house (a talk's {trader:...} step): the program builds a shop of its own (price change, what he
 // deals in and how big his stock is), so the lab lays his wares out the way it does a shop's.
@@ -760,9 +795,9 @@ function openTravel(start){if(!travelData)return;const T=travelData,O=ROA2TRAVEL
     g.putImageData(im,0,0);tback=c;}
   const opts=T.places.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');roadStart=start!=null?{name:'the road (point '+start+')',points:[start]}:null;
   $('tfrom').innerHTML=(roadStart?'<option value="r">'+esc(roadStart.name)+'</option>':'')+opts;$('tto').innerHTML=opts;
-  const here=level&&T.places.findIndex(p=>p.level&&level.map.toUpperCase().startsWith(p.level));$('tfrom').value=roadStart?'r':String(here>=0?here:0);$('tto').value=String(here===3?1:3);
+  const here=!level?-1:T.places.findIndex(p=>p.level&&level.map.toUpperCase().startsWith(p.level));$('tfrom').value=roadStart?'r':String(here>=0?here:0);$('tto').value=String(here===3?1:3);
   $('trlog').textContent='Pick where to go. Roads are drawn from the game\'s own route file.';drawTravel();$('travel').hidden=false;}
-function drawTravel(line,upto){const T=travelData,O=ROA2TRAVEL.MAP_OFFSET;tx.drawImage(tback,0,0);tx.lineWidth=1.5;tx.strokeStyle='#8a2a10';
+function drawTravel(line,upto){const T=travelData,O=ROA2TRAVEL.MAP_OFFSET;tx.drawImage(tback,0,0);tx.lineWidth=1.5;tx.strokeStyle='#f6f6ee';   // white roads, as the game draws them
   for(const s of T.sections){if(s.line.length<2)continue;tx.beginPath();s.line.forEach(([x,y],i)=>i?tx.lineTo(x+O.x,y+O.y):tx.moveTo(x+O.x,y+O.y));tx.stroke();}
   if(line){for(const [w,c] of [[6,'#fff'],[3,'#1838d8']]){tx.lineWidth=w;tx.strokeStyle=c;tx.beginPath();line.slice(0,upto).forEach(([x,y],i)=>i?tx.lineTo(x+O.x,y+O.y):tx.moveTo(x+O.x,y+O.y));tx.stroke();}
     const p=line[Math.max(0,Math.min(line.length-1,upto-1))];tx.fillStyle='#1838d8';tx.beginPath();tx.arc(p[0]+O.x,p[1]+O.y,6,0,7);tx.fill();}
@@ -840,6 +875,7 @@ function loadGame(){const t=localStorage.getItem(SAVE_KEY);if(!t)return null;con
 $('savebtn').onclick=()=>{const g=saveGame();$('savebtn').textContent=g?'Saved':'Nothing to save';setTimeout(()=>$('savebtn').textContent='Save game',1500);};
 $('loadbtn').onclick=()=>{const g=loadGame();$('loadbtn').textContent=g?'Loaded':'No saved game';setTimeout(()=>$('loadbtn').textContent='Load game',1500);};
 $('travelbtn').onclick=()=>openTravel();
+$('optsbtn').onclick=()=>showSettings();
 // ---------- game mode (?game=1): boot to a menu over the box art; dev map/battle tools hidden ----------
 const GAME=/[?&]game=1/.test(location.search);
 function gameReady(){if(!rules){$('gmSub').textContent='Could not read the rules from these files.';return;}$('gmSub').textContent='Choose New Game to begin, or Continue a saved game.';
@@ -859,6 +895,9 @@ function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty(
 const OPTS=[
  {k:'art',name:'Pictures',c:'Original pixels',r:'Smoothed and upscaled',
   why:"The game's own art, drawn as the raw VGA pixels or the same art scaled up and smoothed."},
+ {k:'surf',name:'Surfaces',c:'As drawn',r:'Weathered stone and wood',
+  why:'Adds worn, grimy detail to the stone and wooden walls (plaster and metal only lightly), '
+     +'generated over the game\'s own textures. The original art is never replaced.'},
  {k:'fight',name:'Combat',c:"The game's own rules",r:'Rabblings combat',
   why:'Classic fights exactly as Star Trail did. Rabblings combat adds glancing blows when a parry '
      +'only half works, DSA3 power blows, flank and rear attacks that are harder to parry, and morale '
@@ -876,10 +915,12 @@ function applySet(k){
     const sel=$('rulesel');
     // leave a deliberate lab choice ("faster") alone; the slider owns the other two
     if(sel&&(sel.value==='original'||sel.value==='upgraded'||!sel.value))sel.value=want;}
+  if(!k||k==='surf'){const want=SET.surf==='r';
+    if(weatherOn!==want){weatherOn=want;reloadLooks();}}
   if(!k||k==='art'){const want=SET.art==='r'?'scale2x':'orig',sel=$('artsel');
     // as above: a deliberate lab choice (smooth, 4x) is left alone; the slider owns these two
     if(sel&&sel.value!==want&&(sel.value==='orig'||sel.value==='scale2x')){
-      sel.value=want;artMode=want;if(level)load(levels.indexOf(level));}}}
+      sel.value=want;artMode=want;reloadLooks();}}}
 function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
 function setLevel(n,from){OPTS.forEach((o,i)=>{SET[o.k]=i<n?'r':'c';});saveSet();applySet();drawSetUI(from);}
 // the slider only reads as a level when the chosen ways are a prefix of the list

@@ -415,7 +415,7 @@ function buildOutdoors(root){
  // sky: the game's own sky picture wrapped round the world
  addSky(root,'sky.sky');
  // what each square holds
- const envName=n=>n&&!getArt(n+'.wal')?({dpalm:'palm'}[n]||null):n;   // dead palms: the files have no such picture, so ordinary palms stand in
+ const envName=n=>n&&!getArt(n+'.wal')?({dmount:'mount'}[n]||null):n;   // dark mountains (slot 12) exist only on Darkside; elsewhere plain mountains stand in
  const env=(x,y)=>{const c=cellAt(x,y);if(!c)return null;const t=c.maze.wallTypes[c.sq.env];return envName(XEEN.OUTDOOR_WALLS[t]||null);};
  const surf=(x,y)=>{const c=cellAt(x,y);if(!c)return 'space';return XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]||'dirt';};
  // heights on a half-square grid: walkable ground stays flat (as in the game); each mountain square rises to its own peak,

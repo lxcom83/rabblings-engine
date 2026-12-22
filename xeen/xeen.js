@@ -78,7 +78,7 @@ function bounds(fr){let x0=fr.w,y0=fr.h,x1=-1,y1=-1;
 // Each map file covers 16 x 16 squares and names the maps to its north, east, south and west.
 const TERRAIN=['town','cave','towr','cstl','dung','scfi'];
 const SURFACES=['water','dirt','grass','snow','swamp','lava','desert','road','dwater','tflr','sky','croad','sewer','cloud','scortch','space'];
-const OUTDOOR_WALLS=[null,'mount','ltree','dtree','grass','snotree','dsnotree','snomnt','dedltree','mount','lavamnt','palm','dpalm','dedltree','dedltree','dedltree'];
+const OUTDOOR_WALLS=[null,'mount','ltree','dtree','grass','snotree','dsnotree','snomnt','dedltree','mount','lavamnt','palm','dmount','dedltree','dedltree','dedltree'];
 function mazeName(id){return 'maze'+(id>=100?'x':'0')+String(id%1000).padStart(3,'0');}
 function readMaze(b,id){
  if(!b||b.length<830)return null;
@@ -95,12 +95,13 @@ function readMaze(b,id){
 function square(m,x,y){const v=m.wall[y*16+x],c=m.cell[y*16+x];
  return {raw:v,west:v&15,south:(v>>4)&15,east:(v>>8)&15,north:(v>>12)&15,
   surface:v&15,env:(v>>4)&15,feature:(v>>8)&15,   // outdoor meaning of the same bits
-  flags:c,floor:c&15};}
+  flags:c,floor:c&7};}   // the low 3 bits pick the surface (as the 3D floor reads them); bit 3 and up are flags
 
 // .mob: which objects and monsters stand where (positions may run into neighbouring maps)
 function readMob(b){
  if(!b||b.length<48)return null;
- const list=o=>Array.from(b.slice(o,o+16)).filter(v=>v!==255);
+ // 16 slots each, kept in place: a record's index points at its slot, and an empty slot (255) can sit between used ones
+ const list=o=>Array.from(b.slice(o,o+16),v=>v===255?undefined:v);
  const out={objectSprites:list(0),monsterTypes:list(16),wallSprites:list(32),objects:[],monsters:[],wallItems:[]};
  let p=48;const s8=v=>v>127?v-256:v;
  for(const key of ['objects','monsters','wallItems']){

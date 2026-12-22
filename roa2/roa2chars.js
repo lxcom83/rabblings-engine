@@ -2,8 +2,10 @@
 // Written from our own notes in FORMATS.md ("Heroes and rule tables"). No THREE needed; works in the browser and in node.
 (function(root){
 'use strict';
+const T437=(typeof module!=='undefined'&&module.exports)?require('./roa2text.js'):root.ROA2TEXT;  // DOS letters (umlauts); plain bytes if absent
+const tch=x=>T437?T437.ch(x):String.fromCharCode(x);
 const u16=(b,o)=>b[o]|b[o+1]<<8, u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0, s8=x=>x>127?x-256:x;
-const latin1=b=>{let s='';for(const x of b)s+=String.fromCharCode(x);return s;};
+const latin1=b=>{let s='';for(const x of b)s+=tch(x);return s;};   // name kept; decodes code page 437
 const cstr=(b,o,n)=>{let e=o;while(e<o+n&&b[e])e++;return latin1(b.subarray(o,e));};
 
 const HERO_SIZE=1519;
