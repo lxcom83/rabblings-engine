@@ -528,9 +528,9 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
     for(const [u,d] of drawn){const front=covers.filter(o=>o.n>d.n&&o.ox<d.dx+d.c.width*d.f&&o.ox+o.w>d.dx&&o.oy<d.dy+d.c.height*d.f&&o.oy+o.h>d.dy);if(!front.length)continue;
       tx.setTransform(1,0,0,1,0,0);tx.globalCompositeOperation='source-over';tx.clearRect(0,0,T.width,T.height);tx.setTransform(M);tx.imageSmoothingEnabled=bx.imageSmoothingEnabled;
       for(const o of front)tx.drawImage(o.im,o.ox,o.oy,o.w,o.h);
-      const src=RES>1?L(d.c):d.c,col=u.side==='party'?'#9cc8ff':'#ff9a88',dw=d.c.width*d.f,dh=d.c.height*d.f;
+      const src=RES>1?L(d.c):d.c,col=u.side==='party'?'#a9c3dc':'#d8a296',dw=d.c.width*d.f,dh=d.c.height*d.f;
       tx.globalCompositeOperation='source-in';tx.drawImage(silhouette(src,col,'mark'),d.dx,d.dy,dw,dh);
-      bx.save();bx.setTransform(1,0,0,1,0,0);bx.globalAlpha=.85;bx.drawImage(T,0,0);bx.restore();}}
+      bx.save();bx.setTransform(1,0,0,1,0,0);bx.globalAlpha=.6;bx.drawImage(T,0,0);bx.restore();}}
   bx.setTransform(RES,0,0,RES,0,0);
   if(Z>1)drawBattleMap(b);}
 // the small map: every square of the field, the fighters as dots, and the part the view shows
