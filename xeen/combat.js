@@ -187,7 +187,7 @@ function create(ctx){
   const ep=M.escapes|0;F.shot(mid(sp),()=>eye(),f.st.dmgType|0,9*S/4,()=>{if(gen!==game.gen||ep!==(M.escapes|0)||sp.userData.dead||M.fallen||(game.busy&&!Q.held))return;   /* a shot in the air misses a party that has slipped away */
   const u2=up();if(!u2.length)return;partyHit(f,u2.includes(m)?m:u2[Math.floor(Math.random()*u2.length)],sp);});}
  /* a hero's blow or arrow lands (or doesn't) */
- function lands(sp,dmg,m,kind,spell,note){const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
+ function lands(sp,dmg,m,kind,spell,note){if(spell&&ctx.harmOf)sp.userData.glow={kind:ctx.harmOf(spell),from:performance.now()};const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
   if(!spell&&dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* weapons: the monster's physical resistance (the game's rule does it in the blow) */
   if(note){if(note.held){sp.userData.held=Math.max(sp.userData.held||0,note.held);sp.userData.asleep=!!note.asleep;sp.userData.next=now()+monRec(sp.userData);}if(note.text){ctx.toast(m.name+'\'s '+spell+': '+f.name+' '+note.text);if(!dmg){if(F)F.float(mid(sp),note.short||'','#9fd0ff');return;}}}
   if(dmg&&sp.userData.asleep){sp.userData.held=0;sp.userData.asleep=false;}   /* a blow wakes a sleeper */

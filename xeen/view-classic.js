@@ -116,6 +116,12 @@ function dot(px,at,c,look,small,back){const way=look>>8,n=look&31;
  else if(way===5){if(Math.random()*65536<=[0x3333,0x6666,0x999a,0xcccd][n&3])return -1;}
  else c^=SWAP[n&15];
  px[at]=c;return at;}
+/* the same ways for a picture by itself, for the 3D views: a new frame. A ghost keeps its dots (it is drawn half seen), dots flung about stay near */
+function painted(f,look){const way=look>>8,n=look&31,w=f.w,h=f.h,index=new Uint8Array(f.index.length),alpha=new Uint8Array(f.alpha.length);
+ for(let i=0;i<index.length;i++){if(!f.alpha[i])continue;let c=f.index[i],at=i;if(way===1)c=(c&KEPT[n])+TINT[n]&255;else if(way===6)c^=SWAP[n&15];else if(way===4){if((c&15)<[4,7,10,13][n&3])continue;}
+  else if(way===5){if(Math.random()*65536<=[0x3333,0x6666,0x999a,0xcccd][n&3])continue;}else if(way===2){const m=[7,15,31,63][n&3],far=()=>{const r=Math.random()*(m+1)|0;return r&6?0:FLUNG[(r>>3)*2+(r&1)];},X=i%w+far(),Y=(i/w|0)+far();if(X<0||X>=w||Y<0||Y>=h)continue;at=Y*w+X;}
+  index[at]=c;alpha[at]=1;}
+ return Object.assign({},f,{index,alpha});}
 function create(ctx){
  const px=new Uint8Array(W*H);let pics=new Map();
  function sprite(n){let p=pics.get(n);if(p===undefined){const b=ctx.art(n);p=null;if(b)try{const S=root.XEEN.readSprite(b),f=new Map();p={count:S.count,get(i,k){const q=i*2+k;if(!f.has(q))f.set(q,S.frame(i,k));return f.get(q);}};}catch(e){}pics.set(n,p);}return p;}
@@ -128,7 +134,7 @@ function create(ctx){
     const X=flip?X0-M[c]:X0+M[c];if(X>=L&&X<R&&Y>=T){if(look)dot(px,Y*W+X,v,look,small,px);else px[Y*W+X]=v;}}}}
  function draw(n,i,x,y,small=0,flip=0,look=0){const S=n&&sprite(n);if(!S||i<0||i>=S.count)return;piece(S.get(i,0),x,y,small,flip,look);piece(S.get(i,1),x,y,small,flip,look);}
  /* v: {x,y,facing, square(x,y)->{raw,flags}|null, map:{id,style,outdoors,walls,ground}, side, sky, dark, tick, odd (steps taken), spun (turns taken),
-    things:[{x,y,file,id,dir}], hung:[{x,y,dir,file,id}], moves and swings: the files that say how things and hung pictures move, monsters:[{x,y,file,frame,bobs,look}], flying:[{lane,far,file,frame,flip}], own (show monsters on the party's own square), open (the door in front is opening)} */
+    things:[{x,y,file,id,dir,frame (when not its own turn)}], hung:[{x,y,dir,file,id}], moves and swings: the files that say how things and hung pictures move, monsters:[{x,y,file,frame,bobs,look}], flying:[{lane,far,file,frame,flip}], own (show monsters on the party's own square), open (the door in front is opening)} */
  function paint(v){px.fill(0);if(v.dark)return px;
   const f=v.facing&3,F=STEP[f],G=STEP[(f+1)&3],list=[],put=(o,n,i,x,y,small,flip,look)=>{if(n&&i>=0)list.push({o,n,i,x,y,small,flip,look});};
   const place=(r,a)=>[v.x+G[0]*r+F[0]*a,v.y+G[1]*r+F[1]*a],sq=AT.map(([r,a])=>v.square(...place(r,a))),out=v.map.outdoors;
@@ -150,7 +156,7 @@ function create(ctx){
    for(const [o,[r,a],x,y,small,hid] of HUNG){if(hidden.by(hid))continue;const [X,Y]=place(r,a),p=(v.hung||[]).find(q=>q.x===X&&q.y===Y&&q.dir===f);if(p)put(o,p.file,v.tick%Math.max(1,(ctx.swing?ctx.swing(v.swings,p.id):0)||1),x,y,small,0);}}
   for(const s of SPOTS){if(hidden.by(s.hid))continue;const [X,Y]=place(...s.at),d=s.at[1];
    const t=(v.things||[]).find(q=>q.x===X&&q.y===Y);if(t){const flat=t.id===(v.side==='clouds'?113:47),look=ctx.motion(v.moves,t.id,(f-t.dir)&3,sprite(t.file)),n=Math.max(1,look.last-look.first+1);
-    const x=flat?s.thing[4]-(out&&d===3&&s.at[0]===1?10:0):s.thing[out?3:2];put(s.thing[out?1:0],t.file,look.first+v.tick%n,x,flat?FLAT_Y[d]:[2,25,50,58][d],THING_SIZE[d],look.flip);}
+    const x=flat?s.thing[4]-(out&&d===3&&s.at[0]===1?10:0):s.thing[out?3:2];put(s.thing[out?1:0],t.file,t.frame!==undefined?t.frame:look.first+v.tick%n,x,flat?FLAT_Y[d]:[2,25,50,58][d],THING_SIZE[d],look.flip);}
    if(!d&&!v.own)continue;const M=(v.monsters||[]).filter(q=>q.x===X&&q.y===Y).slice(0,s.mon.length),two=M.length===2&&s.two;
    M.forEach((m,i)=>{const b=m.bobs?BOB[v.tick&7]:[0,0];put(s.mon[i][out?1:0],m.file,m.frame,(two||s.x)[i]+b[0],[2,34,53,59][d]+b[1],s.size,m.flip,m.look);});}
   for(const a of v.flying||[]){const g=FLY[a.far];if(g)put(g.o[out?1:0]+12*a.lane,a.file,a.frame,...g.at[a.lane],g.small,a.flip);}
@@ -174,5 +180,5 @@ function stage(ctx){
  /* for tests: the window's colours for the first n beats */
  const many=(n,odd,spun)=>{const out=[],pal=ctx.pal();for(let t=0;t<n;t++){const s=ctx.scene(t);s.odd=odd;s.spun=spun;const px=v.paint(s);let q='';for(let y=T;y<B;y++)for(let x=L;x<R;x++){const c=px[y*W+x]*3;q+=String.fromCharCode(pal[c],pal[c+1],pal[c+2]);}out.push(btoa(q));}return out;};
  return {frame,many,on:()=>shown,forget(){v.forget();sig='';},again(){sig='';},canvas:c,get px(){return v.px;},get beat(){return beat;}};}
-root.XeenClassicView={create,stage,lookOf,dot,STRUCK,BOX:[L,T,R-L,B-T]};
+root.XeenClassicView={create,stage,lookOf,dot,painted,STRUCK,BOX:[L,T,R-L,B-T]};
 })(typeof self!=='undefined'?self:this);

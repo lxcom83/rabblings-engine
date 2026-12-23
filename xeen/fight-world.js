@@ -64,14 +64,16 @@ function create(ctx){
   try{for(let far=3;far>=0;far--){const on=at.map((d,lane)=>d>=far?lane:-1).filter(i=>i>=0);if(!on.length)continue;await ctx.fly(on.map(lane=>({lane,far,file,frame:[0,2,1,0][far],flip:lane&1})));if(gen!==ctx.game.gen)return;}}finally{ctx.fly(null);}}
  /* what flies ahead, as far as the original looks: the party's own square and three on, a picture for each, until a wall or until each(list) says it goes no
     further. lanes: whose arrows, or which eight streams (their pictures' place across the window) */
+ /* (game) 2667:023c: whoever is struck from afar shows it for five beats, as in a fight */
+ const struck=f=>{f.sp.userData.hurtUntil=performance.now()+450;};
  async function ahead(lanes,pic,each){const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()],file='pow'+pic+'.icn',gen=ctx.game.gen;let cx=x,cy=y;
   try{for(let i=0;i<4;i++){await ctx.fly(lanes().map(lane=>({lane,far:i,file,frame:[0,1,2,0][i],flip:lane&1})));if(gen!==ctx.game.gen)return;const L=at(cx,cy).slice(0,3).map(foe);if(L.length&&!each(L))return;if(i===3)return;if(ctx.wallBetween(cx,cy,cx+dx,cy+dy)){ctx.fx.play(ctx.fx.N.wall);return;}cx+=dx;cy+=dy;}}finally{ctx.fly(null);}}
  /* S: everyone with a bow lets fly. The original says nothing about it but its sounds */
  async function shoot(){if(ctx.game.busy)return;if(here().length){await fight();return;}let arrows=party().filter(m=>HL.able(m)).map(m=>[m,(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4)]).filter(a=>a[1]);if(!arrows.length){ctx.fx.play(ctx.fx.N.no);return;}
-  ctx.game.busy=true;ctx.fx.play(ctx.fx.N.arrow);try{await ahead(()=>arrows.map(([m])=>party().indexOf(m)),11,L=>{for(const f of L)arrows=arrows.filter(([m,b])=>f.hp<=0||!hit(m,f,b));return arrows.length>0;});}finally{ctx.game.busy=false;}
+  ctx.game.busy=true;ctx.fx.play(ctx.fx.N.arrow);try{await ahead(()=>arrows.map(([m])=>party().indexOf(m)),11,L=>{for(const f of L)arrows=arrows.filter(([m,b])=>{if(f.hp<=0)return true;const d=hit(m,f,b);if(d)struck(f);return !d;});return arrows.length>0;});}finally{ctx.game.busy=false;}
   ctx.passTime(1);await moment();ctx.draw();}
  /* a fight spell with nobody at hand flies ahead */
- async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;try{await ahead(()=>n==='Poison Volley'?[0,1,2,3,4,5]:[0],s[1]|0,L=>{zap(m,n,L);return false;});}finally{ctx.game.busy=busy;}ctx.passTime(1);
+ async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;try{await ahead(()=>n==='Poison Volley'?[0,1,2,3,4,5]:[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(m,n,L)){if(d>0)struck(f);world.glow(f,harm);}return false;});}finally{ctx.game.busy=busy;}ctx.passTime(1);
   ctx.game.busy=false;try{await moment();}finally{ctx.game.busy=busy;}return true;}
  return {fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
 root.XeenFightWorld={create};

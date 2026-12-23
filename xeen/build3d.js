@@ -18,8 +18,8 @@ function upscale2x(src){ // our own Scale2x-style pass: keeps hard pixel edges b
   if(!same(A,D)&&!same(C,B)){if(same(C,A))e0=C;if(same(A,B))e1=B;if(same(C,D))e2=C;if(same(D,B))e3=B;}
   put(x*2,y*2,e0);put(x*2+1,y*2,e1);put(x*2,y*2+1,e2);put(x*2+1,y*2+1,e3);}
  oc.putImageData(od,0,0);return out;}
-function frameCanvas(file,i,crop){
- const b=ctx.getArt(file);if(!b)return null;let fr;try{fr=XEEN.readSprite(b).frame(i);}catch(e){return null;}if(!fr)return null;
+function frameCanvas(file,i,crop,look){
+ const b=ctx.getArt(file);if(!b)return null;let fr;try{fr=XEEN.readSprite(b).frame(i);}catch(e){return null;}if(!fr)return null;if(look)fr=root.XeenClassicView.painted(fr,look);
  const c=document.createElement('canvas');c.width=fr.w;c.height=fr.h;const g=c.getContext('2d');
  g.putImageData(new ImageData(XEEN.frameRGBA(fr,ctx.pal),fr.w,fr.h),0,0);
  let bx=XEEN.bounds(fr);if(!bx)return null;
@@ -39,7 +39,7 @@ const bigCache=new Map();
 function big(file){const k=ctx.side.key+file;if(!bigCache.has(k))bigCache.set(k,bigFrame(file));return bigCache.get(k);}
 function tex(file,i,opt={}){
  const key=[ctx.side.key,file,i,JSON.stringify(opt),ctx.artMode].join('|');if(texCache.has(key))return texCache.get(key);
- let c=frameCanvas(file,i,opt.crop);let t=null;
+ let c=frameCanvas(file,i,opt.crop,opt.look);let t=null;
  if(c){
   if(opt.tile){ // ground pictures are drawn in perspective (squashed front to back): stretch them back only about 2.5x and repeat the rows, instead of smearing a thin strip over the whole square
    const p=document.createElement('canvas');p.width=p.height=128;const g=p.getContext('2d');g.imageSmoothingEnabled=false;
@@ -182,7 +182,7 @@ function updateFacing(){if(!ctx.world||!ctx.world.facing)return;const scale=S/16
   const key=i+(flip?'f':'');if(f.cur===key)continue;f.cur=key;const t=tex(f.file,i);if(!t)continue;
   sp.material=mat('sp|'+f.file+'|'+key+'|'+ctx.artMode,()=>{let m=t;if(flip){m=t.clone();flipTex.add(m);m.wrapS=THREE.RepeatWrapping;m.repeat.x=-1;m.offset.x=1;m.needsUpdate=true;}return new THREE.SpriteMaterial({map:m,alphaTest:0.5});});
   const w=t.image.width*scale*f.k/div,h=t.image.height*scale*f.k/div;sp.scale.set(w,h,1);sp.position.y=f.base+h/2;}}
-function addThings(root){
+function addThings(root){hangUp(root);
  const scale=S/168;let things=0;const seen=new Set();
  for(const a of ctx.area.mazes){const mob=a.maze.mob;if(!mob)continue;
   const put=(file,frame,x,y,k,dir)=>{const t=tex(file,frame);if(!t)return;
@@ -214,11 +214,22 @@ function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[
  sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.anim.base=sp.position.y-h/2;sp.userData.sq=sq;sp.visible=n<6;
  Object.assign(sp.userData,{gx:a.gx*16+x,gy:a.gy*16+y,key:ctx.side.key+':'+a.id+':'+i,stats:mon||{name:'Monster',hp:10,ac:0,attacks:1,strikes:1,damage:4,exp:20,gold:0},w,h});}
 /* monsters shuffle through their standing frames */
-function updateAnim(t){if(!ctx.world||!ctx.world.mons)return;const scale=S/168,div=ctx.artMode==='up2'?2:ctx.artMode==='up4'?4:1;
+/* pictures hung on walls (levers, signs, torches): flat against the wall they belong to, at the size the game draws them over it. Scripts move them about, so they are looked at every time */
+const hungAt=new WeakMap();
+function updateHung(t){const W=ctx.world;if(!W||!W.hung)return;for(const h of W.hung){const o=h.o,n=h.n>1?Math.floor(t/110)%h.n:0,key=[o.x,o.y,o.dir&3,o.i,n].join();if(h.cur===key)continue;h.cur=key;const x=h.a.gx*16+o.x,y=h.a.gy*16+o.y,c=o.x>=0&&o.y>=0&&o.x<32&&o.y<32&&ctx.cellAt(x,y),P=c&&hungPic(h.file,n);if(!P){h.mesh.visible=false;continue;}
+  const d=o.dir&3,[l,top,w,ht]=P.at,e=.03,x0=x*S,x1=x0+S,z0=-y*S,z1=z0-S,A=[[x0,z1+e],[x1-e,z1],[x1,z0-e],[x0+e,z0]][d],D=[[1,0],[0,1],[-1,0],[0,-1]][d],p=u=>[A[0]+D[0]*u*S,A[1]+D[1]*u*S],a=p(l),b=p(l+w),hi=WALL_H*(1-top),lo=WALL_H*(1-top-ht),V=[a[0],lo,a[1],b[0],lo,b[1],b[0],hi,b[1],a[0],lo,a[1],b[0],hi,b[1],a[0],hi,a[1]];
+  h.mesh.geometry.setAttribute('position',new THREE.Float32BufferAttribute(V,3));h.mesh.geometry.computeBoundingSphere();h.mesh.material=mat('hung|'+h.file+'|'+n+'|'+ctx.artMode,()=>new THREE.MeshBasicMaterial({map:P.t,alphaTest:.5,side:THREE.DoubleSide}));h.mesh.visible=true;}}
+/* a hung picture's texture, and where on the wall it lies: left, top, width and height as parts of the wall's own picture (both are drawn from the same corner) */
+function hungPic(file,n){const w=ctx.getArt('f'+ctx.area.style+'1.fwl'),b=ctx.getArt(file);if(!w||!b)return null;const t=tex(file,n);if(!t)return null;if(hungAt.has(t))return {t,at:hungAt.get(t)};let at=null;
+ try{const W=XEEN.bounds(XEEN.readSprite(w).frame(0)),B=XEEN.bounds(XEEN.readSprite(b).frame(n));at=[(B.x-W.x)/W.w,(B.y-W.y)/W.h,B.w/W.w,B.h/W.h];}catch(e){return null;}hungAt.set(t,at);return {t,at};}
+function hangUp(root){const L=[];ctx.world.hung=L;if(ctx.area.outdoors)return;for(const a of ctx.area.mazes){const mob=a.maze.mob;if(!mob)continue;for(const o of mob.wallItems||[]){const id=mob.wallSprites[o.i];if(id===undefined)continue;
+  const g=new THREE.BufferGeometry();g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));const m=new THREE.Mesh(g,mat('hung|none',()=>new THREE.MeshBasicMaterial({visible:false})));m.visible=false;root.add(m);const file=String(id).padStart(3,'0')+'.pic';L.push({a,o,file,n:Math.min(frameTotal(file),Math.max(1,ctx.swingOf(id))),mesh:m,cur:''});}}}
+function updateAnim(t){updateHung(t);if(!ctx.world||!ctx.world.mons)return;const scale=S/168,div=ctx.artMode==='up2'?2:ctx.artMode==='up4'?4:1;
  for(const sp of ctx.world.mons.values()){const A=sp.userData.anim;if(!A)continue;let file=A.file,i;
-  if(A.att&&t<A.att.until){file=A.att.file;i=Math.min(A.att.n-1,Math.floor((t-A.att.from)/110));}else{if(A.att){A.att=null;A.cur='x';}if(A.n<2&&A.cur!=='x')continue;i=XeenFightRules.picture(A.n,Math.floor(t/130+A.phase),sp.userData.stats&&sp.userData.stats.sways);}
-  const key=file+i;if(key===A.cur)continue;A.cur=key;
-  const tx=tex(file,i);if(!tx)continue;sp.material=mat('sp|'+file+'|'+i+'|'+ctx.artMode,()=>new THREE.SpriteMaterial({map:tx,alphaTest:0.5}));
+  if(A.att&&t<A.att.until){file=A.att.file;i=Math.min(A.att.n-1,Math.floor((t-A.att.from)/110));}else{if(A.att){A.att=null;A.cur='x';}if(A.n<2&&A.cur!=='x'&&!sp.userData.glow&&!(sp.userData.stats&&sp.userData.stats.look))continue;i=XeenFightRules.picture(A.n,Math.floor(t/130+A.phase),sp.userData.stats&&sp.userData.stats.sways);}
+  /* a special monster in its own colours, or a spell's for a moment (view-classic.js); a ghost lets what is behind it through */
+  const look=ctx.lookOf(sp),key=file+i+'|'+look;if(key===A.cur)continue;A.cur=key;
+  const tx=tex(file,i,look?{look}:{});if(!tx)continue;sp.material=mat('sp|'+file+'|'+i+'|'+look+'|'+ctx.artMode,()=>new THREE.SpriteMaterial(look>>8===3?{map:tx,transparent:true,opacity:.25+.12*(look&3),depthWrite:false}:{map:tx,alphaTest:0.5}));
   const w=tx.image.width*scale*A.k/div,h=tx.image.height*scale*A.k/div;sp.scale.set(w,h,1);sp.position.y=A.base+h/2;}}
 function groundY(wx,wz){
  if(!ctx.world||!ctx.world.heights)return 0;const GW=ctx.world.hgw,fx=Math.max(0,Math.min(ctx.area.w*2-0.001,wx/S*2)),fy=Math.max(0,Math.min(ctx.area.h*2-0.001,-wz/S*2));
