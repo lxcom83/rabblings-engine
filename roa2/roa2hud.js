@@ -1,0 +1,142 @@
+/* Star Trail's side of the Rabblings battle interface (ui/battlehud.js). Shown only with Rabblings combat on
+   (Options); Classic keeps the original controls. Reads the lab's battle state (battle, bsel, BV, SET and the rest,
+   which live in roa2lab.html) and turns the player's choices into the battle engine's moves (roa2battle.js).
+
+   Saved per hero name: how often each spell is cast and which are pinned (rabblings-spells), so each hero's
+   quick three are their pinned spells, then their most used, then their surest. */
+(function(){
+'use strict';
+let hud=null,mode=null,spellOpen=null,preview=null,banner=null,peekT=0;
+const KEY='rabblings-spells';
+const book=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}};
+const saveBook=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
+const on=()=>!!(battle&&SET.fight==='r');
+const S=()=>ROA2BATTLE;
+// ---- pictures: a hero's portrait (CHEADS, through the roster), otherwise the head of their battle figure
+const faces=new Map();
+let rosterA=null;
+function heroRecord(u){const list=[...((battle&&battle.team)||[]),...(heroes||[]),...(typeof createdParty!=='undefined'?createdParty:[])];return list.find(h=>h&&h.name===u.name)||null;}
+function figureHead(u){const set=figures(u.figure);if(!set)return null;const sq=set[1]||set[0];const fr=sq&&sq.frames[0];if(!fr)return null;
+  const src=fr.c,w=src.width,h=Math.min(src.height,Math.max(8,Math.round(w*1.05)));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h,0,0,w,h);return c;}
+function face(u){const k=(u.side||'')+'|'+u.name+'|'+u.figure;if(faces.has(k))return faces.get(k);let c=null;
+  if(u.side==='party'){try{if(!artHeads)artHeads=ROA2ART.heads(star);
+      if(!rosterA)rosterA=ROA2ROSTER.adapter({rules,heads:()=>artHeads,figures:()=>artFigs,modPortraits:()=>modPortraits,ready:[],skillTests:()=>skillTests});
+      const h=heroRecord(u);if(h&&h.picture!=null)c=rosterA.portrait(h);}catch(e){c=null;}}
+  if(!c)c=figureHead(u);faces.set(k,c);return c;}
+// ---- spells: cost, what it does and its kind, from our battle spell rules (roa2spells.js; stand-ins where the
+// game's own numbers are not found yet)
+function spellView(u,s,used,pins){const R=(ROA2SPELLS.BATTLE_SPELLS||{})[s.id]||{};const b=battle;
+  let cost=s.cost>0?s.cost+' AE':'varies',does='';
+  if(R.does==='damage'){if(R.dice){const m=/^(\d+)d(\d+)$/.exec(R.dice);if(R.cost==='damage'&&m)cost=m[1]+'-'+(m[1]*m[2])+' AE';does='One foe: '+R.dice.toUpperCase()+' damage'+(R.cost==='damage'?', you pay what it does':'');}
+    else if(R.dice_per){cost=R.dice_per+'-'+R.dice_per*R.max_dice+' AE';does='One foe: 1D6 for every '+R.dice_per+' AE spent, up to '+R.max_dice+'D6'+(R.armour?', armour counts':'');}}
+  else if(R.does==='heal'){cost='1-'+(u.astral||0)+' AE';does=(R.touch?'A friend next to you, or yourself':'A friend')+': 1 life for each AE spent';}
+  else if(R.does==='status'){does='One foe: '+R.status+' for '+R.rounds+' round'+(R.rounds===1?'':'s')+(R.wakes_when_hurt?', wakes if hurt':'');}
+  else if(R.does==='attack'){does='One foe: attack '+(R.attack>0?'+':'')+R.attack+' for the rest of the fight';}
+  const kind=R.does==='damage'?'harm':R.does==='heal'?'heal':'control';
+  const chance=Math.round(100*b.S.chance(u,s,0,(b.spellRules||{}).cast_bonus));
+  return {id:s.id,name:s.name,cost,chance,kind,does,pinned:pins.includes(s.id),used:used[s.id]||0};}
+function spellLists(u){const b=battle;if(!b||!b.S||!u)return null;const all=S().spellsOf(b,u),can=b.S.castable(b,u,all);
+  const bk=book(),me=bk[u.name]||{},used=me.use||{},pins=me.pins||[];
+  const views=can.map(s=>spellView(u,s,used,pins));
+  const order=[...views].sort((a,c)=>(c.pinned-a.pinned)||(c.used-a.used)||(c.chance-a.chance));
+  const top=order.filter(v=>v.chance>0).slice(0,3);
+  const groups=[['Harm',views.filter(v=>v.kind==='harm')],['Heal',views.filter(v=>v.kind==='heal')],['Control',views.filter(v=>v.kind==='control')]];
+  return {top,groups,views};}
+function countCast(u,id){const bk=book(),me=bk[u.name]||(bk[u.name]={});me.use=me.use||{};me.use[id]=(me.use[id]||0)+1;saveBook(bk);}
+function togglePin(u,id){const bk=book(),me=bk[u.name]||(bk[u.name]={});me.pins=me.pins||[];const i=me.pins.indexOf(id);
+  if(i>=0)me.pins.splice(i,1);else{me.pins.push(id);if(me.pins.length>3)me.pins.shift();}saveBook(bk);}
+// ---- who acts next: the active hero, the heroes still to act, then the monsters in the order they move
+function nextFour(){const b=battle,up=u=>S().alive(b,u);const a=bvFocus(b);
+  const heroes=b.units.filter(u=>u.side==='party'&&up(u)&&!b.acted.has(u.id)&&u!==a&&!u.status);
+  const mons=b.units.filter(u=>u.side==='monsters'&&up(u));
+  return [...(a&&a.side==='party'&&!b.acted.has(a.id)?[a]:[]),...heroes,...mons].slice(0,4);}
+function state(){const b=battle,u=bsel||bvFocus(b);const party=b.units.filter(x=>x.side==='party');
+  const sel=bsel;const acted=sel?b.acted.has(sel.id):true,moved=sel?b.moved.has(sel.id):true;
+  const hasSpells=!!(sel&&b.S&&b.S.castable(b,sel,S().spellsOf(b,sel)).length);
+  const canAttack=!!(sel&&!acted&&(S().foesNextTo(b,sel).length||(S().canShoot&&b.units.some(t=>t.side!==sel.side&&S().alive(b,t)&&S().canShoot(b,sel,t)))));
+  const n4=nextFour();
+  const sp=spellOpen&&sel?spellLists(sel):null;
+  return {round:b.round,
+    hero:u?{name:u.name,portrait:face(u),life:Math.max(0,u.life),lifeMax:u.lifeMax,astral:u.astral||0,astralMax:u.astralMax||0,steps:sel&&!moved&&!acted?u.move:0,stepsMax:u.side==='party'?u.move:0}:null,
+    party:party.map(x=>({id:x.id,name:x.name,portrait:face(x),life:x.life,lifeMax:x.lifeMax,astral:x.astral||0,astralMax:x.astralMax||0,acted:b.acted.has(x.id)||!S().alive(b,x),active:x===sel})),
+    order:n4.map((x,k)=>({id:x.id,name:x.name,picture:face(x),side:x.side,now:k===0&&x.side==='party'})),
+    actions:[
+      {id:'move',label:'Move',enabled:!!(sel&&!moved&&!acted),on:mode==='move',hint:'Move: pick a lit square'},
+      {id:'attack',label:'Attack',enabled:canAttack,on:mode==='attack',hint:'Attack: pick a foe next to you, or one in range of a bow or throw'},
+      {id:'spell',icon:'cast',label:'Spell',enabled:!!(sel&&!acted&&hasSpells),on:!!spellOpen||!!$('bspell').value,hint:'Cast a spell'},
+      {id:'guard',label:'Guard',enabled:!!(sel&&!acted),hint:'Guard: give up this round\'s action for +3 parry and one more parry until the round ends'},'|',
+      {id:'wait',label:'Wait',enabled:!!(sel&&!acted),hint:'Wait: do nothing more this round'},
+      {id:'item',label:'Item',enabled:false,hint:'Using items in battle is not built yet'},
+      {id:'weapon',icon:'change-weapon',label:'Weapon',enabled:false,hint:'Changing weapons in battle is not built yet'},
+      {id:'drop',label:'Drop',enabled:false,hint:'Dropping things in battle is not built yet'},
+      {id:'values',icon:'check-values',label:'Values',enabled:!!u,hint:'Check values'},
+      {id:'flee',label:'Flee',enabled:!b.noFlee&&!b.over,hint:b.noFlee?'There is no running from this fight':'Flee: the party leaves the fight'},
+      {id:'computer',label:'Computer',enabled:!!(sel&&!acted),hint:'Let the computer fight this hero\'s turn'}],
+    rare:['item','weapon','drop','computer','values','flee'],
+    wheel:['move','attack','spell','guard','wait','flee','computer','values'],
+    spells:sp?{open:spellOpen,hero:sel.name,astral:(sel.astral||0)+'/'+(sel.astralMax||0),top:sp.top,groups:sp.groups,preview:preview?sp.views.find(v=>v.id===preview):sp.top[0]}:null,
+    banner:b.over?{text:b.over==='party'?'Victory!':b.over==='monsters'?'The party has fallen.':b.over==='fled'?'The party gets away.':'The fight is over.',buttons:[['leave','Leave the battle']]}:banner};}
+function refresh(){const bt=$('battle');const want=on();bt.classList.toggle('hud',want);
+  if(!hud&&want){hud=RabBattleHUD.create($('bview'),{onAction:act,onHero:pickHero,onFocus:peek,onSpell:pickSpell,onPin:pin,onClose:()=>{spellOpen=null;refresh();}});}
+  if(!hud)return;if(hud.shown!==want)hud.show(want);
+  // with this interface someone is always picked: when a hero has finished, the next one still to act is chosen
+  if(want&&!battle.over&&(!bsel||battle.acted.has(bsel.id)||!S().alive(battle,bsel))){const n=battle.units.find(u=>u.side==='party'&&S().alive(battle,u)&&!battle.acted.has(u.id)&&!u.status);bsel=n||null;}
+  if(want)hud.update(state());}
+function say(t){if(hud)hud.say(t);}
+// ---- the player's choices
+function act(id,arg){const b=battle;if(!b)return;
+  if(id==='leave'){banner=null;leaveBattle();return;}
+  if(b.over&&id!=='whole')return;
+  const u=bsel;
+  switch(id){
+  case 'move':mode='move';spellOpen=null;say('Pick a lit square to move to.');break;
+  case 'attack':mode='attack';spellOpen=null;say('Pick a foe next to you, or one in range.');break;
+  case 'spell':mode=null;spellOpen=spellOpen?null:'quick';break;
+  case 'more':spellOpen=null;banner={text:'More',buttons:[['values','Values'],...(b.noFlee?[]:[['flee','Flee']]),...(u&&!b.acted.has(u.id)?[['computer','Computer fights']]:[]),['ok','Close']]};break;
+  case 'guard':if(u&&S().guard(b,u)){say(u.name+' guards.');bsel=null;}break;
+  case 'wait':if(u&&S().wait(b,u)){say(u.name+' waits.');bsel=null;}break;
+  case 'values':{const x=u||bvFocus(b);if(x)banner={text:x.name+': attack '+x.attack+', parry '+x.parry+(x.weapon?', '+x.weapon:'')+(x.armour!=null?', armour '+x.armour:'')+', life '+Math.max(0,x.life)+'/'+x.lifeMax+(x.astralMax?', astral '+x.astral+'/'+x.astralMax:'')+(x.missile?', shoots at '+x.missile.value:''),buttons:[['ok','Close']]};break;}
+  case 'flee':if(!b.noFlee)banner={text:'Flee? The party leaves the fight and nobody wins.',buttons:[['fleeyes','Flee'],['ok','Stay']]};break;
+  case 'fleeyes':banner=null;b.over='fled';b.log.push([b.round,'The party','flees',null]);break;
+  case 'ok':banner=null;break;
+  case 'computer':banner=null;if(u&&!b.acted.has(u.id)){S().autoTurn(b,u);b.acted.add(u.id);bsel=null;}break;
+  case 'end':spellOpen=null;mode=null;$('bspell').value='';battleTurn(false);return;
+  case 'recentre':BV.peek=null;break;
+  case 'whole':BV.whole=arg==null?!BV.whole:!!arg;break;
+  case 'prevhero':case 'nexthero':{const list=b.units.filter(x=>x.side==='party'&&S().alive(b,x)&&!b.acted.has(x.id)&&!x.status);if(!list.length)break;
+    const i=list.indexOf(u);bsel=list[(i+(id==='nexthero'?1:list.length-1)+(i<0&&id==='nexthero'?0:0))%list.length]||list[0];mode=null;spellOpen=null;break;}
+  case 'cursor':{const h=BV.hover||(u?{c:u.column,r:u.row}:{c:10,r:10});const c=h.c+arg[0],r=h.r+arg[1];
+    BV.hover={c,r,unit:b.units.find(x=>x.column===c&&x.row===r&&S().alive(b,x))||null};drawBattleFrame();hoverUnit(BV.hover.unit);break;}
+  case 'confirm':if(BV.hover)battleClickAt(BV.hover.c,BV.hover.r);return;
+  case 'cancel':if(spellOpen||$('bspell').value){spellOpen=null;$('bspell').value='';banner=null;}else if(banner)banner=null;else{mode=null;}break;}
+  drawBattle();}
+function pickHero(id){const b=battle,u=b.units.find(x=>x.id===id);if(!u)return;
+  if(!b.acted.has(u.id)&&S().alive(b,u)&&!u.status){bsel=u;mode=null;spellOpen=null;drawBattle();}else peek(id);}
+// a short look at any fighter: the camera goes to them and the gold ring shows round them for 3 seconds
+function peek(id){const b=battle,u=b.units.find(x=>x.id===id);if(!u)return;BV.peek={u,until:performance.now()+3000};drawBattle();
+  clearTimeout(peekT);peekT=setTimeout(()=>{BV.peek=null;if(battle)drawBattle();},3050);}
+function pickSpell(id){const u=bsel;if(!u)return;if(id==='all'){spellOpen='all';refresh();return;}
+  preview=id;const sp=spellBook&&spellBook.spells[id-1];spellOpen=null;$('bspell').value=String(id);
+  banner={text:'Pick whom to cast '+(sp?sp.name:'the spell')+' at.',buttons:[['cancel','Cancel']]};drawBattle();}
+function pin(id){if(!bsel)return;togglePin(bsel,id);refresh();}
+// called by the lab once a spell has been cast, to count it for that hero's quick three
+function cast(u,id){countCast(u,id);banner=null;}
+// ---- the hover card over a fighter: name, how they are, and the chance to land a blow on them
+const stateOf=t=>{const f=t.life/t.lifeMax;return t.life<=0?'down':f>=.99?'unhurt':f>.6?'lightly hurt':f>.3?'wounded':'badly hurt';};
+function hitChance(a,t){const b=battle,R=b.rules||{};const P=v=>Math.max(.05,Math.min(.95,v/20));
+  if(S().foesNextTo(b,a).includes(t)){const parries=!b.parried.has(t.id)||b.parried.get(t.id)<(R.parry_each_round||1);return Math.round(100*P(a.attack)*(parries?1-P(t.parry):1));}
+  if(S().canShoot&&S().canShoot(b,a,t)&&a.missile)return Math.round(100*P(a.missile.value));return null;}
+function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const b=battle;
+  const Z=bvZoom(),p=S().screenOf(t.column,t.row),box=$('bcanvas').getBoundingClientRect(),k=box.width/320;
+  const x=(p.x*Z-BV.cam.x)*k,y=(p.y*Z-BV.cam.y-30*Z)*k;
+  let line=t.side==='party'?'life '+Math.max(0,t.life)+'/'+t.lifeMax+(t.astralMax?', astral '+t.astral+'/'+t.astralMax:''):stateOf(t);
+  if(t.status)line+=', '+(t.status.name||'cannot act');
+  const ch=bsel&&t.side!==bsel.side?hitChance(bsel,t):null;
+  hud.hover('<b>'+esc(t.name)+'</b><small>'+esc(line)+(ch!=null?' · about '+ch+'% to hit':'')+'</small>',x,y);}
+// keys for mouse players: M move, A attack, S spells, G guard, W wait, V values, C computer, E or Enter end turn,
+// Escape cancels, Space recentres
+addEventListener('keydown',e=>{if(!on()||$('battle').hidden||e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
+  const k={m:'move',a:'attack',s:'spell',g:'guard',w:'wait',v:'values',c:'computer',e:'end',Enter:'end',Escape:'cancel',' ':'recentre'}[e.key.length===1?e.key.toLowerCase():e.key];
+  if(!k)return;e.preventDefault();const st=state(),a=st.actions.find(x=>x&&x.id===k);if(a&&a.enabled===false)return;act(k);});
+window.ROA2HUD={refresh,hoverUnit,cast,peek,get mode(){return mode;},clearMode(){mode=null;}};
+})();

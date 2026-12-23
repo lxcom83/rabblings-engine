@@ -142,12 +142,13 @@ function strike(b,u,t){
   const F=b.F,r=b.rng,rules=b.rules;faceTo(u,t);
   let atB=0,paB=0,canParry=true;
   if(rules.facing_flanking){const w=arcOf(u,t);if(w==='flank'){atB=1;paB=-3;}else if(w==='rear'){atB=2;canParry=false;}}
+  const guarding=b.guarding&&b.guarding.has(t.id);if(guarding)paB+=3;
   const atv=u.attack+atB,a=1+Math.floor(r()*20);
   if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=atv))){b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
   let power=false;
   if(rules.power_blow){const pbMax=atv>=rules.power_blow_high_skill?rules.power_blow_high_roll_max:rules.power_blow_roll_max;
     if(a<=pbMax){const c=1+Math.floor(r()*20);power=(c===1)||(c<rules.always_miss&&c<=atv);}}
-  if(!power&&canParry&&(!b.parried.has(t.id)||b.parried.get(t.id)<rules.parry_each_round)){b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
+  if(!power&&canParry&&(!b.parried.has(t.id)||b.parried.get(t.id)<rules.parry_each_round+(guarding?1:0))){b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
     const p=1+Math.floor(r()*20);if(p<rules.always_miss&&p<=t.parry+paB){
       if(rules.glancing_on_parry&&p!==1){const sp=Math.max(rules.glancing_min,Math.floor((F.roll(u.damage,r)-t.armour)*rules.glancing_weapon_mult));
         t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();b.log.push([b.round,u.name,'glances',t.name,sp,t.life]);
@@ -175,6 +176,10 @@ function spellsOf(b,u){if(!b.S||!b.spells)return [];if(u.side==='party')return b
   const id=b.S.DEFAULT_SPELL_RULES.monster_spell;return u.astral?b.spells.filter(s=>s.id===id):[];}
 function castSpell(b,u,s,t){if(b.acted.has(u.id)||u.status||!alive(b,u)||!spellsOf(b,u).includes(s)||!b.S.castable(b,u,[s]).length)return null;
   const res=b.S.cast(b,u,s,t);if(res){b.acted.add(u.id);if(b.onCast)try{b.onCast(u,s);}catch(e){}}check(b);return res;}
+// Guard and wait, for the Rabblings battle interface: both use up the fighter's action this round. Guarding gives +3
+// parry and one more parry than usual until the round ends (our own rule, not the original's).
+function guard(b,u){if(b.acted.has(u.id)||!alive(b,u))return false;b.acted.add(u.id);(b.guarding||(b.guarding=new Set())).add(u.id);b.log.push([b.round,u.name,'guards',null]);return true;}
+function wait(b,u){if(b.acted.has(u.id)||!alive(b,u))return false;b.acted.add(u.id);b.log.push([b.round,u.name,'waits',null]);return true;}
 function attack(b,u,t){if(!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id))return null;b.acted.add(u.id);const res=strike(b,u,t);check(b);return res;}
 function check(b){const up=s=>b.units.some(u=>u.side===s&&alive(b,u))||(s==='monsters'&&b.waiting.length);
   if(!up('party'))b.over='monsters';else if(!up('monsters'))b.over='party';return b.over;}
@@ -199,7 +204,7 @@ function endTurn(b,autoParty){
   if(b.over)return b.over;
   if(autoParty)for(const u of b.units.filter(u=>u.side==='party'))autoTurn(b,u);
   for(const u of b.units.filter(u=>u.side==='monsters'))autoTurn(b,u);
-  b.round++;b.acted=new Set();b.parried=new Map();
+  b.round++;b.acted=new Set();b.parried=new Map();b.guarding=new Set();
   for(const u of b.units)if(u.status&&--u.status.rounds<=0){u.status=null;b.log.push([b.round,u.name,'can act again',null]);}
   for(const u of [...b.waiting])if(u.joins<=b.round&&!occupied(b,u.column,u.row)){b.units.push(u);b.waiting.splice(b.waiting.indexOf(u),1);b.log.push([b.round,u.name,'joins',null]);
     b.pack=b.units.filter(x=>x.side==='monsters'&&alive(b,x));}   // a fresh wave starts a new pack: earlier dead no longer count
@@ -217,6 +222,6 @@ function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(figh
   b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.alive=alive;check(b);return b;}
 
 const api={loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
-  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,autoTurn,endTurn,foesNextTo,alive,openSquare};
+  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,autoTurn,endTurn,foesNextTo,alive,openSquare};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
 })(typeof window!=='undefined'?window:globalThis);

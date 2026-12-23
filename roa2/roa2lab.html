@@ -13,7 +13,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1
 #sheet h2{font-size:15px;margin:10px 0 4px;color:var(--gold)}#sheet table{border-collapse:collapse;width:100%}#sheet td{padding:1px 6px 1px 0;vertical-align:top}
 #sheet .cols{columns:2;column-gap:14px}#sheet .cols div{break-inside:avoid}
 #battle{position:fixed;inset:0;background:#000;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink);font-size:13px}
-#battle[hidden]{display:none}#bcanvas{image-rendering:pixelated;width:min(100vw,calc((100vh - 150px)*1.6));aspect-ratio:320/200;cursor:pointer;background:#000}
+#battle[hidden]{display:none}#bview{position:relative;width:min(100vw,calc((100vh - 150px)*1.6));aspect-ratio:320/200}#bcanvas{image-rendering:pixelated;width:100%;height:100%;display:block;cursor:pointer;background:#000}
+#battle.hud #bview{width:min(100vw,calc((100vh - 64px)*1.6))}#battle.hud>#bstatus,#battle.hud>.row{display:none}#battle.hud #blog{height:44px}
+@media (max-height:520px){#battle.hud #blog{display:none}#battle.hud #bview{width:min(100vw,calc(100vh*1.6))}#battle.hud{gap:0}}
 #battle .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#blog{width:min(100vw,900px);height:70px;overflow:auto;color:var(--quiet);font-size:12px;padding:0 8px}
 #bstatus{color:var(--gold)}
 #place{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;z-index:4;font-size:13px}
@@ -187,7 +189,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
  <p style="margin-top:10px">Click the view to look around. WASD or arrows move, E or Space opens and shuts doors, names the building ahead and goes into shops, inns, taverns, healers, smiths and temples, walking onto stairs takes them (blue on the small map; green is a way out), F toggles flying through walls (Space and C rise and sink while flying), Esc frees the mouse. On a phone: drag the left side to move, the right side to look.</p>
 </div>
 <div id="hud">No map loaded</div>
-<div id="battle" hidden><div id="bstatus"></div><canvas id="bcanvas" width="320" height="200"></canvas>
+<div id="battle" hidden><div id="bstatus"></div><div id="bview"><canvas id="bcanvas" width="320" height="200"></canvas></div>
  <div class="row"><select id="bspell" title="Pick a spell, then click whom to cast it at"><option value="">Strike or shoot</option></select><button id="bend">End turn</button><button id="bauto">Computer plays this turn</button><button id="ball">Computer plays to the end</button><button id="bleave">Leave</button></div>
  <div id="blog"></div></div>
 <div id="sheet" hidden><div class="row"><select id="heroes"></select><button id="sheetclose">Close</button></div><div id="sheetbody"></div>
@@ -278,6 +280,9 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 <script src="roa2media.js"></script>
 <script src="roa2scene.js"></script>
 <script src="../ui/roster.js"></script>
+<script src="../ui/skin.js"></script>
+<script src="../ui/battlehud.js"></script>
+<script src="roa2hud.js"></script>
 <script src="roa2roster.js"></script>
 <script src="roa2.js"></script>
 <script src="../render/upscale.js"></script>
@@ -425,7 +430,7 @@ const BV={cam:{x:0,y:0},want:{x:0,y:0},raf:0,whole:false};
 const bvZoom=()=>battle&&SET.view==='r'&&!BV.whole?1.5:1;
 function bvFocus(b){const S=ROA2BATTLE,up=u=>S.alive(b,u);
   return bsel||b.units.find(u=>u.side==='party'&&up(u)&&!b.acted.has(u.id))||b.units.find(u=>u.side==='party'&&up(u))||b.units.find(up);}
-function bvTarget(){const b=battle,Z=bvZoom();if(Z===1)return {x:0,y:0};const u=bvFocus(b);if(!u)return BV.want;
+function bvTarget(){const b=battle,Z=bvZoom();if(Z===1)return {x:0,y:0};const u=BV.peek&&BV.peek.until>performance.now()&&ROA2BATTLE.alive(b,BV.peek.u)?BV.peek.u:bvFocus(b);if(!u)return BV.want;
   const p=ROA2BATTLE.screenOf(u.column,u.row);
   return {x:Math.max(0,Math.min(320*Z-320,p.x*Z-160)),y:Math.max(0,Math.min(200*Z-200,p.y*Z-115))};}
 function drawBattle(){if(!battle)return;BV.want=bvTarget();
@@ -535,7 +540,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       // facing pip: a small mark on the base, towards the square it faces
       const F=[[0,-1],[1,0],[0,1],[-1,0]][u.facing||0],q=W(u.column+F[0],u.row+F[1]),vx=q.x-p.x,vy=q.y-p.y,l=Math.hypot(vx,vy)||1,ex=p.x+vx/l*8.5*Z,ey=p.y+vy/l*4*Z;
       bx.fillStyle=bx.strokeStyle;bx.beginPath();bx.arc(ex,ey,1.4*Z,0,7);bx.fill();bx.globalAlpha=1;bx.lineWidth=1;}}
-    if(u===bsel){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
+    if(u===bsel||BV.peek&&BV.peek.u===u&&BV.peek.until>performance.now()){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
     bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;
     const dx=Math.round(p.x+(sq.x+fr.x)*f),dy=Math.round(p.y+(sq.y+fr.y)*f);bx.drawImage(RES>1?L(fr.c):fr.c,dx,dy,fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;
     if(up)drawn.set(u,{c:fr.c,dx,dy,f,n:covers.length+drawn.size});}
@@ -564,7 +569,7 @@ function drawBattleStatus(){const b=battle;if(!b)return;
   $('bstatus').textContent=(won?'Found: '+(won.items.length?won.items.join(', ')+', ':'')+won.money+'. ':'')+(b.over?(b.over==='party'?'Victory! ':b.over==='monsters'?'The party has fallen. ':'Nobody wins. '):'')+b.fight.name+', round '+b.round+' | '+
     party.map(u=>u.name+' '+Math.max(0,u.life)+'/'+u.lifeMax).join(', ')+(bsel?' | '+bsel.name+': AT '+bsel.attack+' PA '+bsel.parry+', '+bsel.weapon+(bsel.missile?', shoots at '+bsel.missile.value:'')+(bsel.astralMax?', astral '+bsel.astral+'/'+bsel.astralMax:''):'');
   if(SET.fight==='r'&&BV.hover&&BV.hover.unit){const u=BV.hover.unit;$('bstatus').textContent+=' | Pointing at: '+u.name+(u.side==='party'?' ('+Math.max(0,u.life)+'/'+u.lifeMax+')':'');}
-  fillSpells();
+  fillSpells();if(window.ROA2HUD)ROA2HUD.refresh();
   const say=l=>l[1]+' '+l[2]+(l[3]?' '+l[3]:'')+(l[4]!=null&&l[5]!=null?' for '+l[4]+' ('+l[5]+' left)':'');
   $('blog').innerHTML=b.log.slice(-30).reverse().filter(l=>l[2]!=='moves').map(l=>esc('Round '+l[0]+': '+say(l))).join('<br>');}
 addEventListener('keydown',e=>{if(e.key==='Tab'&&battle&&!$('battle').hidden&&SET.view==='r'){e.preventDefault();if(!BV.whole){BV.whole=true;drawBattle();}}});
@@ -572,17 +577,21 @@ addEventListener('keyup',e=>{if(e.key==='Tab'&&BV.whole){BV.whole=false;drawBatt
 bc.addEventListener('mousemove',e=>{if(!battle||SET.fight!=='r')return;const R=bc.getBoundingClientRect(),Z=bvZoom(),S=ROA2BATTLE;
   const {c,r}=cellAt(((e.clientX-R.left)*320/R.width+BV.cam.x)/Z,((e.clientY-R.top)*200/R.height+BV.cam.y)/Z);
   if(BV.hover&&BV.hover.c===c&&BV.hover.r===r)return;const unit=battle.units.find(x=>x.column===c&&x.row===r&&S.alive(battle,x))||null;
-  BV.hover={c,r,unit};drawBattleFrame();drawBattleStatus();});
-bc.addEventListener('mouseleave',()=>{if(BV.hover){BV.hover=null;if(battle){drawBattleFrame();drawBattleStatus();}}});
-bc.addEventListener('click',e=>{if(!battle||battle.over)return;const R=bc.getBoundingClientRect(),S=ROA2BATTLE,b=battle;
-  const Z=bvZoom(),{c,r}=cellAt(((e.clientX-R.left)*320/R.width+BV.cam.x)/Z,((e.clientY-R.top)*200/R.height+BV.cam.y)/Z);
+  BV.hover={c,r,unit};drawBattleFrame();drawBattleStatus();if(window.ROA2HUD)ROA2HUD.hoverUnit(unit);});
+bc.addEventListener('mouseleave',()=>{if(window.ROA2HUD)ROA2HUD.hoverUnit(null);if(BV.hover){BV.hover=null;if(battle){drawBattleFrame();drawBattleStatus();}}});
+bc.addEventListener('click',e=>{if(!battle||battle.over)return;const R=bc.getBoundingClientRect(),Z=bvZoom();
+  const {c,r}=cellAt(((e.clientX-R.left)*320/R.width+BV.cam.x)/Z,((e.clientY-R.top)*200/R.height+BV.cam.y)/Z);battleClickAt(c,r);});
+// a click (or the controller's A) on square c, r of the battlefield
+function battleClickAt(c,r){if(!battle||battle.over)return;const S=ROA2BATTLE,b=battle,HUD=window.ROA2HUD&&SET.fight==='r';
   const u=b.units.find(x=>x.column===c&&x.row===r&&S.alive(b,x));
   const spell=bsel&&$('bspell').value&&spellBook?spellBook.spells[+$('bspell').value-1]:null;
-  if(u&&spell){S.castSpell(b,bsel,spell,u);if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
-  else if(u&&u.side==='party'){bsel=b.acted.has(u.id)||u.status?null:u;}
+  if(u&&spell){const who=bsel,res=S.castSpell(b,bsel,spell,u);if(res!=null&&HUD)ROA2HUD.cast(who,spell.id);if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
+  else if(u&&u.side==='party'){bsel=b.acted.has(u.id)||u.status?null:u;if(HUD)ROA2HUD.clearMode();}
+  else if(u&&bsel&&(S.foesNextTo(b,bsel).includes(u)||S.canShoot&&S.canShoot(b,bsel,u))){if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;if(HUD)ROA2HUD.clearMode();}
+  else if(u&&HUD){ROA2HUD.peek(u.id);return;}
   else if(u&&bsel){if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;}
-  else if(bsel&&!b.moved.has(bsel.id)&&S.reach(b,bsel).has(r*S.GRID.columns+c)){S.moveTo(b,bsel,c,r);b.moved.add(bsel.id);if(!S.foesNextTo(b,bsel).length){b.acted.add(bsel.id);bsel=null;}}
-  drawBattle();});
+  else if(bsel&&!b.moved.has(bsel.id)&&S.reach(b,bsel).has(r*S.GRID.columns+c)){S.moveTo(b,bsel,c,r);b.moved.add(bsel.id);if(!S.foesNextTo(b,bsel).length){b.acted.add(bsel.id);bsel=null;}if(HUD)ROA2HUD.clearMode();}
+  drawBattle();}
 // The spells the chosen hero can cast now, for the spell picker.
 function fillSpells(){const sel=$('bspell'),keep=sel.value,b=battle;
   const list=bsel&&b&&b.S?b.S.castable(b,bsel,ROA2BATTLE.spellsOf(b,bsel)):[];
@@ -593,7 +602,7 @@ function battleTurn(auto){if(!battle||battle.over)return;bsel=null;
   ROA2BATTLE.endTurn(battle,auto);battle.moved=new Set();drawBattle();return battle.over;}
 $('bstart').onclick=()=>startBattle(+$('battles').value);$('bend').onclick=()=>battleTurn(false);$('bauto').onclick=()=>battleTurn(true);
 $('ball').onclick=()=>{while(battle&&!battle.over)battleTurn(true);};$('bleave').onclick=leaveBattle;
-function leaveBattle(){const b=battle;$('battle').hidden=true;battle=null;if($('travel').hidden)SND.back();else SND.travel();
+function leaveBattle(){const b=battle;$('battle').hidden=true;battle=null;if(window.ROA2HUD)ROA2HUD.refresh();if($('travel').hidden)SND.back();else SND.travel();
   if(b&&b.team){for(const u of b.units)if(u.side==='party'){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;}}
     if(b.over==='party'){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
       lastAward=e.each+' experience each for '+e.heroes.join(', ')+'.'+(lg.length?' '+lg.join(' ')+' Open Heroes to level up.':'');if(trip)tripSay([lastAward]);}}
@@ -889,7 +898,7 @@ function evNext(answer){const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx
     if(y.monsters){const t=fights[i],spots=t.monsters.map(m=>[m.column,m.row]).concat([[10,10],[10,8],[9,9],[11,9],[11,10],[11,8],[10,11]]),ms=[];
       for(const [id,n] of y.monsters)for(let k=0;k<n&&ms.length<spots.length;k++){const [c,r]=spots[ms.length];ms.push({monster:id,column:c,row:r,facing:2,round:0});}
       i={...t,name:'event',monsters:ms,items:[],money:{ducats:0,silver:0,copper:0}};}
-    startBattle(i,getParty(),b=>{$('place').hidden=false;running=false;evNext(b.over);});return;}
+    startBattle(i,getParty(),b=>{$('place').hidden=false;running=false;evNext(b.over);});if(battle)battle.noFlee=true;return;}
   evNext();}
 function evUse(){const sq=ahead();const e=evFind('face',[...sq.slice(1),sq[0]]);if(!e)return false;return runEvent(e,level.name);}
 function evStepOn(c,r){const e=evFind('step',[[c,r]]);if(e)runEvent(e,level.name);}
