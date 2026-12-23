@@ -156,8 +156,8 @@ function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;cr
 let crouch=false;
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
- $('front').hidden=false;FRQ.q.length=0;try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}$('front').hidden=true;busy=false;}
-function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:m.status||[],items:[...Object.values(m.equip||{}),...(m.pack||[])],equip:m.equip,made:true};}
+ $('front').hidden=false;FRQ.q.length=0;try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
+function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:m.status||[],items:[...Object.values(m.equip||{}),...(m.pack||[])],equip:m.equip,pack:m.pack,made:true};}
 /* the party: characters made on Create Party, or the game's own four (party.yaml); each carries its skills, the items on
    its body (equip) and in its pack */
 function member(c){const e=TSCombat.equipFrom(c.items||[],CB.byId);const st=[c.str,c.dex,c.int,c.will,c.hlt];
