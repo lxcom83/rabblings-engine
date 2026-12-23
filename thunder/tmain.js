@@ -42,7 +42,7 @@ const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(
 async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
- for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>(CB.N.difficulty||[25,50,75])[OPT.difficulty|0]});return RULES=R;}
+ for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>OPT.difficulty|0});return RULES=R;}
 let CB=null;   /* the Combat Menu's rules (combat.js) */
 const FRQ={q:[],w:null,hit:false};
 function frPush(e){if(e.type!=='move')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w=null;w(e);}else{if(e.type==='move'&&FRQ.q.length&&FRQ.q[FRQ.q.length-1].type==='move')FRQ.q.pop();FRQ.q.push(e);if(FRQ.q.length>60)FRQ.q.shift();}}
@@ -93,6 +93,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
  c.addEventListener('contextmenu',e=>e.preventDefault());
+ c.addEventListener('pointerup',e=>{if(hudState.screen&&hudState.screen.up)hudState.screen.up(...at(e));});
  c.addEventListener('pointermove',e=>{if(!HUD)return;if(hudState.screen){hudState.screen.move(...at(e));c.style.cursor='default';return;}const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?'':'default';});
  c.addEventListener('pointerdown',e=>{if(!HUD)return;if(hudState.screen){e.preventDefault();hudState.screen.down(...at(e),e.button);return;}const h=HUD.hit(...at(e));
   if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
@@ -160,7 +161,7 @@ function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files fi
 function saveSlots(){const out=[],others=SAVES?SAVES.others():[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;
   if(!r){const o=others.find(x=>x.slot===String(k));out.push(o?{name:(o.label||'Saved game')+' (another copy)',when:Date.parse(o.saved)||0,pic:null}:null);continue;}
   if(!r.ok){out.push({name:'(cannot be read)',when:0,pic:null});continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
-function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
+function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal,clk:{all:CLK.all,ex:CLK.ex}};}
 async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),viewPx=V.windowPx,pr=V.renderer.getPixelRatio();drawView();const pic=viewPx?TSScreens.thumb(V.canvas,[viewPx[0]*pr,(sz.y-viewPx[1]-viewPx[3])*pr,viewPx[2]*pr,viewPx[3]*pr],hudS.pal):null;
  const slots=saveSlots();
  openScreen(new TSScreens.LoadSave(hudArt,slots,async(kind,k)=>{
@@ -168,7 +169,7 @@ async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),view
    if(!SAVES)return {msg:'Choose your game files first.'};const r=SAVES.save(String(k),d,d.name);if(!r.ok)return {msg:r.error};slots[k]={name:d.name,pic};return {msg:'Saved.'};}
   if(kind==='load'){const r=loadSlot(k);if(!r.ok)return {msg:r.error};await loadState(r.data);return {close:true};}
   if(kind==='dos'){backToMenu();return {};}},closeScreen));}
-async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
+async function loadState(d){party=d.party;CLK.all=(d.clk&&+d.clk.all)||0;CLK.ex=(d.clk&&+d.clk.ex)||0;for(const m of party)condFx(m);vars=Object.assign({},d.vars||{});picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
  for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;fight=null;hudState.combat=null;
  hudState.active=0;await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
@@ -393,7 +394,7 @@ function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x
 function startFight(){if(fight||busy||fallen||performance.now()<fleeUntil)return;const near=foesNear(MELEE+.3);if(!near.length)return;
  if(HUD&&!LAB&&CB){classicFight(near);return;}
  fight={who:-1,round:1};for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
-function target(){const near=foesNear(MELEE+.5).sort((a,b)=>Math.hypot(P.x-a.x,P.y-a.y)-Math.hypot(P.x-b.x,P.y-b.y));return near[0]||null;}
+function target(){const near=foesNear(MELEE+.5).filter(f=>!condOn(f,'charm')).sort((a,b)=>Math.hypot(P.x-a.x,P.y-a.y)-Math.hypot(P.x-b.x,P.y-b.y));return near[0]||null;}
 function nextTurn(){if(!fight)return;const t=target();if(!t){endFight('The way is clear.');return;}
  do{fight.who++;}while(fight.who<party.length&&party[fight.who].hp<=0);
  if(fight.who>=party.length){foesStrike();return;}
@@ -435,7 +436,7 @@ async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.w
  cGive(m,ic.id==='repeat'?(m.lastOrder||'none'):ic.id);}
 function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.orderName(order));cNext();}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait([550,900,1500][OPT.delay|0]);}
+async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait((OPT.delay|0)*20);}   /* (game) the message delay: that many ticks of 50 a second */
 async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hudState.combat.resolving=true;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
  /* (game) everyone acts in order of initiative, highest first: a character Dexterity / 2 plus a roll under Dexterity, less
     the weight carried / (Strength x 10) (feinting or fleeing goes first); a creature its speed / 2 plus a roll under it */
@@ -477,9 +478,9 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   const A=fighter(m);let tt=t;t.heading=Math.atan2(P.x-t.x,P.y-t.y);
   for(let hd=0;hd<2&&tt;hd++){const h=A.v.hands[hd];if(!h.type&&hd===1)continue;if(h.type==='shield'&&o!=='shield_bash')continue;
    const oo=o==='shield_bash'&&h.type!=='shield'?'standard':(o==='backstab'&&!m.hidden?'standard':o);
-   const n=(h.blows|0)+((fight.buff&&fight.buff.haste&&h.blows)?1:0);
+   const n=h.blows|0;   /* Haste and Slow are in the hand's blows already (combat.js) */
    for(let k=0;k<n&&tt;k++){const r=CB.strike(A,foeFighter(tt),hd,oo);
-    if(r.hit&&r.damage>0){const d=r.damage+((fight.buff&&fight.buff.strength)|0);tt.hp-=d;tt.hurt=.25;playSound(1001);if(tt.cond&&tt.cond.sleep!=null)tt.cond.sleep=null;}
+    if(r.hit&&r.damage>0){const d=r.damage;tt.hp-=d;tt.hurt=.25;playSound(1001);if(tt.cond)delete tt.cond.sleep;}
     await cSay(r.text);
     if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
@@ -487,19 +488,25 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
  await roundEnd();}
 /* the two sides of a blow, for the fight rules (combat.js) */
 function fighter(m){return {name:m.name,m,v:CB.values(m),order:m.order,pronoun:m.gender==='f'?'her':'his'};}
-function foeFighter(f){if(!f.fv)f.fv=CB.monValues(f);const cd=f.cond||{},R=fight?fight.round:0,on=k=>cd[k]!=null&&cd[k]>=R;let v=f.fv;
+function foeFighter(f){if(!f.fv)f.fv=CB.monValues(f);const on=k=>condOn(f,k);let v=f.fv;
  /* (game) blinded: attack a tenth; asleep or held: defence 1 */
  if(on('blind')||on('sleep')||on('paralyse')){v=JSON.parse(JSON.stringify(v));if(on('blind'))v.hands.forEach(h=>h.attack=Math.trunc(h.attack/10));if(on('sleep')||on('paralyse'))v.defence=[1,1];}
  return {name:f.name,f,v,order:'standard',pronoun:'its'};}
 /* one creature's turn: it picks a standing character and deals each hand's blows (a braced character counters first) */
-async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]!=null&&cd[k]>=R))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
+async function foeAct(f,R){if(f.dazed===R)return;if(condOn(f,'sleep')||condOn(f,'paralyse'))return;
+  /* (game) a charmed creature changes sides: it fights its own kind (MAIN.EXE 0x218624); with none left it does nothing */
+  if(condOn(f,'charm')){const o=foesNear(MELEE+.5).filter(g=>g!==f&&g.hp>0&&g.state==='chase'&&!condOn(g,'charm'))[0];if(!o)return;
+   const A=foeFighter(f),D=foeFighter(o);f.attack=.6;f.heading=Math.atan2(o.x-f.x,o.y-f.y);
+   for(let hd=0;hd<2&&o.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&o.hp>0;k++){const r=CB.strike(A,D,hd,'standard');if(r.hit&&r.damage>0){o.hp-=r.damage;o.hurt=.25;if(o.cond)delete o.cond.sleep;}await cSay(r.text);}
+   if(o.hp<=0){o.state='dying';o.t=0;await cSay(o.name+' dies');}return;}
+  const live=party.filter(m=>m.hp>0);if(!live.length)return;
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
   if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
     for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
    if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
-   if(r.hit&&r.damage>0){const n=Math.max(0,r.damage-((fight.buff&&fight.buff.guard)|0));m.hp=Math.max(0,m.hp-n);if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
+   if(r.hit&&r.damage>0){const n=Math.max(0,r.damage);m.hp=Math.max(0,m.hp-n);if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
    await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));}}
 async function roundEnd(){if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
  fight.round++;fight.who=-1;fight.busy=false;if(hudState.combat)hudState.combat.resolving=false;for(const m of party)m.order=null;cNext();}
@@ -530,7 +537,9 @@ async function playOverlay(name,rate){const fr=hudArt&&hudArt.shp(name);if(!fr||
    (a character with Will x level) in a contest against that strength. Damage always lands: each kind's dice x L plus its
    bonus, less armour. Healing: (d + (L + 1) x d) d6. How long sleep, nets, blindness and charms last, and what Strength,
    Armor, Barrier and Haste add, follow the program's numbers where read, else ours (marked) */
-async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=>x.id===c.id),fx=(R.combat.magic||{})[c.id]||{};if(!sp)return;
+/* how long a spell's condition is set for, beyond the clocks: lasts[0] x lasts[1] x the power level (spells.yaml, from MAIN.EXE) */
+function lastsOf(sp,L){const l=sp.lasts||[0,0];return (l[0]|0)*(l[1]|0)*L;}
+async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=>x.id===c.id);if(!sp)return;
  if(m.mp<c.cost){await cSay(m.name+' has insufficient mana to cast spells');return;}m.mp-=c.cost;
  {const pic=(R.combat.spell_pictures||{})[c.id];if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate);}
  const L=Math.max(1,c.power|0),dice=sp.dice||Array(9).fill(0),bonus=sp.bonus||Array(9).fill(0),d6=n=>{let t=0;for(let i=0;i<n;i++)t+=roll(1,6);return t;};
@@ -557,13 +566,14 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
  if(sp.kind==='destroy'||sp.kind==='banish'){for(const f of foeList){if(resists(f)){await cSay(f.name+' is unaffected.');continue;}await cSay(f.name+(sp.kind==='banish'?' is banished.':' is destroyed'));f.hp=0;await killed(f);}return;}
  if(['sleep','paralyse','blind','charm'].includes(sp.kind)||c.id==='slow'){const word={sleep:'and is put to sleep.',paralyse:'is paralyzed.',blind:'is blinded.',charm:'is charmed.'}[sp.kind]||'is slowed.';
   for(const f of foeList){if(resists(f)){await cSay(f.name+' resists and is unaffected.');continue;}
-   /* (ours) how long: the rest of the fight for blindness and slowing, three rounds for the others, sleep ends when struck */
-   /* how long a condition lasts: (ours) the program's durations are not read yet; combat.yaml numbers.condition_rounds */
-   f.cond=f.cond||{};const CR=(CB.N&&CB.N.condition_rounds)||{short:3,long:99};f.cond[sp.kind==='speed'?'slow':sp.kind]=(fight?fight.round:0)+(sp.kind==='blind'||sp.kind==='speed'?CR.long:CR.short);if(sp.kind==='speed')f.fv=null;
+   /* (game) the condition lasts as condUntil says; Slowed does nothing to a creature (the program only works it into characters' blows) */
+   setCond(f,sp.kind==='speed'?'slow':sp.kind,lastsOf(sp,L));
    await cSay(f.name+' fails to resist and '+word);}return;}
- if(sp.kind==='enhance'||sp.kind==='speed'||sp.kind==='dispel'){if(!fight){await cSay(who+' casts '+sp.name+'; it lasts only in a fight.');return;}
-  fight.buff=fight.buff||{};const key={strength:'strength',armor:'guard',magical_barrier:'guard',haste:'haste'}[c.id];
-  if(key){fight.buff[key]=(fight.buff[key]||0)+(key==='haste'?Math.min(8,mult):mult*(fx.amount||1));}   /* (ours) what the amount does */
+ if(sp.kind==='enhance'||sp.kind==='speed'||sp.kind==='dispel'){
+  /* (game) Strength, Armor, Magical Barrier and Haste set a condition on each ally they reach, with the strength worked out
+     above (at most 10); Haste cancels Slow and Slow cancels Haste (MAIN.EXE 0x1fdb3b, 0x1fdbd0) */
+  const key={strength:'strength',armor:'armored',magical_barrier:'barrier',haste:'haste'}[c.id];
+  if(key){for(const t of allyList){if(!t)continue;if(key==='haste'&&condOn(t,'slow')){delete t.cond.slow;condFx(t);continue;}setCond(t,key,lastsOf(sp,L),key==='haste'?Math.min(8,mult):mult);}}
   if(sp.kind==='dispel'){for(const f of foeList)f.cond={};}
   return;}
  await cSay(who+' casts '+sp.name+'.');}
@@ -572,7 +582,7 @@ const MUS={el:null,track:0,want:0,map:0,fightOn:false,turn:0};
 function musicRow(){const R=RULES&&RULES.music;return R&&R.find(r=>r.map===T.MAPS[mapNo-1]);}
 function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tracks.get(n);if(MUS.el){MUS.el.pause();MUS.el=null;}MUS.track=n;if(!f||!sndOn||!OPT.music)return;
  /* the CD track, decoded and played by the shared mixer */
- const a=MIX.file(f,{vol:[.3,.6,.9][OPT.volume|0],onend:()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();}});a.pause=()=>a.stop();MUS.el=a;}
+ const a=MIX.file(f,{vol:.9*VOL(),onend:()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();}});a.pause=()=>a.stop();MUS.el=a;}
 function musicNow(){const r=musicRow();if(!r)return;playTrack(fight?r.fight:(MUS.turn?r.explore_next:r.explore));}
 /* ---------- experience and levels (levels.yaml) ---------- */
 function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
@@ -834,8 +844,11 @@ function useHere(){if(pickUp())return;/* use the block you face, the square you 
    repeated sound varies), the two rates, 1 (play once) or -1 (loop until stopped), a volume change. .RAW: 8-bit unsigned at 22050 a second (line lengths fit natural speech at that rate).
    Spoken lines queue up and play one after another, as in the game. */
 /* the Options screen's settings (kept in this browser) */
-const OPT=Object.assign({music:true,voice:true,sfx:true,help:true,anim:true,volume:1,difficulty:1,delay:1},(()=>{const v=SET.get('options',{});return v&&typeof v==='object'?v:{};})());
-function saveOpt(o){SET.set('options',o);MIX.setVolume(sndOn?[.35,.8,1][o.volume|0]:0);if(MUS.el)MUS.el.volume=[.3,.6,.9][o.volume|0];if(!o.music&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(o.music&&M)musicNow();}
+/* the options as the program keeps them: volume, message delay and difficulty 0-100 (defaults as the program starts, 78, 50 and 50) */
+const OPT=Object.assign({music:true,voice:true,sfx:true,help:true,anim:true,volume:78,difficulty:50,delay:50},(()=>{const v=SET.get('options',{});return v&&typeof v==='object'?v:{};})());
+if(!OPT.v100){for(const [k,m] of [['volume',[25,50,100]],['delay',[25,50,100]],['difficulty',[25,50,75]]])if(Number.isInteger(OPT[k])&&OPT[k]<=2)OPT[k]=m[OPT[k]];OPT.v100=true;}   /* settings kept before 24 Dec used three steps */
+const VOL=()=>Math.max(0,Math.min(1,(OPT.volume|0)/100));
+function saveOpt(o){SET.set('options',o);MIX.setVolume(sndOn?VOL():0);if(MUS.el)MUS.el.volume=.9*VOL();if(!o.music&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(o.music&&M)musicNow();}
 /* sound: the game's .MEL effects and .RAW voices through the engine's shared mixer (audio/mixer.js) */
 const MIX=RabMixer.create({});let sndOn=(()=>{const v=SET.get('sound','on');return v!=='off'&&v!==false;})();
 const sndCache=new Map(),loops=new Map(),voiceQ=[];let voicePlaying=null;
@@ -861,7 +874,7 @@ function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(
  const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();if(voicePlaying)try{voicePlaying.stop();}catch(x){}}};
  busy=true;for(const k in keys)keys[k]=false;addEventListener('keydown',kh,true);hudState.onText=()=>{if(voicePlaying)try{voicePlaying.stop();}catch(x){}};
  sayVoice(n).then(end);});}
-function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX.setVolume(on?[.35,.8,1][OPT.volume|0]:0);$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(on&&typeof musicNow==='function'&&M)musicNow();if(!on){for(const q of voiceQ.splice(0))q.res(false);}}
+function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX.setVolume(on?VOL():0);$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(on&&typeof musicNow==='function'&&M)musicNow();if(!on){for(const q of voiceQ.splice(0))q.res(false);}}
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
 let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
@@ -881,11 +894,29 @@ function slideWall(x,y,d,edge,speed){if(x>63||y>63)return false;const p=edge===1
    (2 for trolls, companions 2 and 3, and with a regenerating item), every 250 mana 1 + a roll under Intelligence / 3.
    The loop ran 33 passes a second in DOSBox (fixed 60000 cycles); levels.yaml regen.passes_per_second sets it */
 const REGEN={n:0,acc:0};
+/* (game) the program's two clocks, 50 ticks a second (a Miles timer, MAIN.EXE 0x205258): one runs all the time the party
+   is exploring or fighting, the other only while exploring, so it stops in a fight. Spell conditions run on them (below). */
+const CLK={all:0,ex:0},TICKS=50;
+/* (game) a condition (MAIN.EXE 0x1feab5, read 24 Dec and checked in the DOSBox debugger): it is set to end when the exploring
+   clock passes  now + (exploring clock + all-time clock + the spell's lasts[0] x lasts[1] x power level). The program adds
+   its clocks twice over, so the longer the game has been played, the longer a condition lasts. Because the exploring
+   clock stops in a fight, nothing wears off during one; out of a fight they are checked every 250 passes of the main loop.
+   A new condition of the same kind on the same person replaces the old one. Sleep also ends when the sleeper is struck. */
+function condUntil(delta){return CLK.ex+(CLK.ex+(delta|0)+CLK.all);}
+function condOn(t,k){const u=t&&t.cond&&t.cond[k];return u!=null&&u>=CLK.ex;}
+function setCond(t,k,delta,amount){t.cond=t.cond||{};t.cond[k]=condUntil(delta);if(amount!=null){t.condAmt=t.condAmt||{};t.condAmt[k]=amount;}if(party.includes(t))condFx(t);}
+/* what a character's conditions do to their values in a fight (combat.js reads m.fx) */
+function condFx(m){const A=k=>condOn(m,k)?((m.condAmt&&m.condAmt[k])|0):0,arm=Array(9).fill(0);const a=A('armored'),b=A('barrier');
+ for(let j=0;j<9;j++)arm[j]=(j<3?a:0)+b;m.fx={strength:A('strength'),haste:A('haste'),slow:A('slow'),diseased:(m.status||[]).includes('diseased'),armour:arm};}
+function condExpire(){for(const m of party){if(!m.cond)continue;for(const k of Object.keys(m.cond))if(!(m.cond[k]>=CLK.ex)){delete m.cond[k];if(m.condAmt)delete m.condAmt[k];}condFx(m);}
+ for(const f of foes)if(f&&f.cond)for(const k of Object.keys(f.cond))if(!(f.cond[k]>=CLK.ex))delete f.cond[k];}
 function regen(dt){if(fight||!party.length)return;const G=(RULES&&RULES.levels&&RULES.levels.regen)||{},pps=G.passes_per_second||33;REGEN.acc+=dt*pps;
  while(REGEN.acc>=1){REGEN.acc-=1;REGEN.n++;
+  if(REGEN.n%250===0)condExpire();
   if(REGEN.n%(G.mana_every||250)===0)for(const m of party)if(m.hp>0&&m.mp<m.mmax)m.mp=Math.min(m.mmax,m.mp+1+Math.floor(Math.random()*Math.max(1,CB.scale(Math.trunc(m.st[2]/3),true))));
   if(REGEN.n%(G.health_every||500)===0)for(const m of party)if(m.hp>0&&m.hp<m.max)m.hp=Math.min(m.max,m.hp+((m.race==='troll')?2:1));}}
-function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(!M){V.render();return;}if(!$('front').hidden&&!LAB)return;   /* the start-up screens are showing: the world waits */regen(dt);noteSeen();
+function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(!M){V.render();return;}if(!$('front').hidden&&!LAB)return;   /* the start-up screens are showing: the world waits */regen(dt);
+ if(fight)CLK.all+=dt*TICKS;else if(!hudState.screen){CLK.all+=dt*TICKS;CLK.ex+=dt*TICKS;}noteSeen();
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}

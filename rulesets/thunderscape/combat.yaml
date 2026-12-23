@@ -5,7 +5,7 @@
 # Numbers marked (game) were read from MAIN.EXE; (rule book) from the THUNDERSCAPE rule book; numbers marked (ours) are our own until the
 # game's code for them is read. Mods override any entry by its id.
 format: "rabblings-ruleset"
-version: 2
+version: 3
 game: "thunderscape"
 
 bar:
@@ -149,10 +149,26 @@ numbers:
   stop_thrust: "the most the dice can do"   # (game)
   feint: "attack against the foe's attack; its defence against blows falls by half the result, against missiles by all of it"   # (game)
   body_part: [5, 2, 2, 1]         # (game) a d10 for where a blow lands on a character: chest 1-5, leg 6-7, head 8-9, foot 10
-  condition_rounds: {short: 3, long: 99}   # (ours) how many rounds a spell's condition lasts: blind and slow long, the rest short
   difficulty: [25, 50, 75]        # (ours) the options' three steps as the program's 0-100 setting (50 changes nothing)
   aim_bonus: 0                    # (game) aiming only uses up the turn: nothing in the program reads it (the rule book: +50%)
   flee_chance: 1.0                # (game) Flee always works: the party runs away
+
+# (game) spell conditions, read from MAIN.EXE's code and checked in the DOSBox debugger, 24 Dec. How long each lasts is in
+# the code (thunder/tmain.js, condUntil) and each spell's lasts: in spells.yaml. What they do:
+conditions:
+  ticks_per_second: 50       # (game) the program's clocks (a Miles timer)
+  check_every_passes: 250    # (game) out of a fight, ended conditions are taken off every 250 passes of the main loop
+  strength: "adds its amount to Strength"                                    # (game)
+  armored: "adds its amount to the armour against impaling, crushing and cutting on every body part"   # (game)
+  barrier: "adds its amount to the armour against all nine kinds on every body part"                  # (game)
+  haste: "adds its amount (8 at most) to the blows of each hand that has any; cancels Slowed"         # (game)
+  slow: "takes its amount off each hand's blows, not below 0; characters only: it does nothing to a creature"   # (game)
+  amount: "1 + (strength - min_skill) / bonus_every when above the minimum, plus power / 5 (Haste: / 10), at most 10"   # (game)
+  sleep: "no turn; defence 1; ends when struck"            # (game)
+  paralyse: "no turn; defence 1"                            # (game)
+  blind: "attack a tenth"                                   # (game)
+  charm: "the creature changes sides and fights its own kind"   # (game)
+  diseased: "Strength - 4, Health halved (at least 1)"      # (game)
 
 # the Cast Spell panel (SPELL.SHP): picture 0 is the panel; Cast and Exit buttons (4 pictures each); the power bar is picture 9
 spell_panel:
@@ -169,39 +185,6 @@ spell_panel:
   raise: [186, 116, 204, 124]
   power_steps: 10
   gem: 10                      # the slider's gem, drawn just right of the bar's end
-
-# What spells do now follows the program (spells.yaml: kind, dice, bonus; thunder/tmain.js castSpell). These entries
-# are only used for what Strength, Armor and Magical Barrier add in a fight, which is still (ours): amount x the spell's
-# strength (1-10) as extra damage per blow (strength) or less damage taken (guard).
-magic:
-  heal: {kind: "heal", dice: 2}
-  aid: {kind: "heal", dice: 1, party: true}
-  cure_poison: {kind: "cure", condition: "poisoned"}
-  cure_disease: {kind: "cure", condition: "diseased"}
-  raise_dead: {kind: "raise"}
-  strength: {kind: "strength", amount: 2}
-  armor: {kind: "guard", amount: 10}
-  magical_barrier: {kind: "guard", amount: 20}
-  haste: {kind: "haste"}
-  mana_bolt: {kind: "damage", dice: 1}
-  acid_bolt: {kind: "damage", dice: 1}
-  poison_dart: {kind: "damage", dice: 1}
-  ice_missile: {kind: "damage", dice: 2}
-  lightning_bolt: {kind: "damage", dice: 2, all: true}
-  fire_ball: {kind: "damage", dice: 2, all: true}
-  acid_rain: {kind: "damage", dice: 1, all: true}
-  spit_fire: {kind: "damage", dice: 3}
-  maelstorm: {kind: "damage", dice: 2, all: true}
-  whirlwind: {kind: "damage", dice: 2, all: true}
-  disintegrate: {kind: "damage", dice: 4}
-  death: {kind: "damage", dice: 5}
-  banish: {kind: "damage", dice: 4}
-  sleep: {kind: "daze", resist: 40, all: true}
-  charm: {kind: "daze", resist: 50}
-  slow: {kind: "daze", resist: 40}
-  mystic_net: {kind: "daze", resist: 30}
-  flash: {kind: "daze", resist: 30, all: true}
-  dispel: {kind: "daze", resist: 60}
 
 # the picture each spell shows over the screen when cast (SHAPE/*.SHP, all frames in turn); chosen by name, ours to change
 spell_pictures:

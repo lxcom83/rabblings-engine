@@ -14,7 +14,9 @@ ok(R.items.length>300&&R.spells.length===28&&R.party.length===4&&R.music.length=
 ok(R.party.every(p=>p.items.every(id=>R.items.some(i=>i.id===id))),'every starting item exists');
 ok(R.companions.every(p=>p.items.every(id=>R.items.some(i=>i.id===id))),'every companion item exists');
 ok(R.party.every(p=>(p.spells||[]).every(id=>R.spells.some(s=>s.id===id))),'every starting spell exists');
-ok(Object.keys(R.combat.magic).every(id=>R.spells.some(s=>s.id===id)),'every spell effect names a real spell');
+ok(Object.keys(R.combat.spell_pictures||{}).every(id=>R.spells.some(s=>s.id===id)),'every spell picture names a real spell');
+ok(R.spells.every(s=>Array.isArray(s.lasts)&&s.lasts.length===2),'every spell says how long its condition lasts (from the program)');
+ok(R.spells.find(s=>s.id==='charm').lasts[0]===50&&R.spells.find(s=>s.id==='strength').lasts[1]===3000,'Charm and Strength durations as the program holds them');
 for(const [name,list] of Object.entries(R.combat.menus))ok(list.length===9,name+' menu has nine places');
 
 /* starting equipment: weapon to the right hand, shield to the left, armour to its place, the bow to the pack */

@@ -46,18 +46,27 @@ class AutoMap{
  key(k){if(k==='Escape'||k==='m'||k==='M'||k==='Tab')this.done();}}
 
 /* ---------- options ----------
-   o: {music, voice, sfx, help, anim (booleans), volume 0-2, difficulty 0-2, delay 0-2}; save(o) is called on each change */
+   o: {music, voice, sfx, help, anim (booleans), volume, delay, difficulty (0-100, as the program keeps them)};
+   save(o) is called on each change.
+   (game) As the original draws it (MAIN.EXE 0x1f6b16): each slider is a knob (OPTBUTS 0, 1 while dragged) the player
+   slides along its line, and a label beside it that changes at a third and two thirds of the way. Where each sits,
+   and the line the knob moves along, were read from the program. */
 class Options{
- constructor(art,o,save,done){this.bg=art.shp('OPTIONS')[0];this.B=art.shp('OPTBUTS');this.o=o;this.save=save;this.done=done;this.hot=null;
+ constructor(art,o,save,done){this.bg=art.shp('OPTIONS')[0];this.B=art.shp('OPTBUTS');this.o=o;this.save=save;this.done=done;this.hot=null;this.drag=null;
   this.toggles=[['music',127,41],['voice',248,41],['help',127,63],['sfx',248,63],['anim',248,109]];
-  /* the three sliders: their label (picture: first + value), and the line clicked left (lower) or right (higher) of the label */
-  this.sliders=[['delay',12,49,95,[16,86,148,12]],['volume',6,214,95,[196,86,148,12]],['difficulty',9,50,143,[16,134,148,12]]];}
+  /* [setting, first label picture, label x, y, knob line from x, to x, knob y] */
+  this.sliders=[['difficulty',9,54,144,33,107,138],['volume',6,219,96,193,268,90],['delay',12,53,95,33,108,90]];}
+ knobX(s){return s[4]+Math.round((this.o[s[0]]|0)*(s[5]-s[4])/100);}
  draw(S){S.draw(this.bg,0,0);solid(S);for(const [id,x,y] of this.toggles)S.draw(this.B[(this.o[id]?4:2)+(this.hot===id?1:0)],x,y);
-  for(const [id,k,x,y] of this.sliders)S.draw(this.B[k+(this.o[id]|0)],x,y);S.draw(this.B[this.hot==='exit'?16:15],142,182);}
- hit(x,y){for(const [id,bx,by] of this.toggles)if(x>=bx&&x<bx+38&&y>=by&&y<by+15)return id;for(const [id,,,,r] of this.sliders)if(inb(x,y,r))return id;if(x>=142&&x<180&&y>=182&&y<197)return 'exit';return null;}
- move(x,y){this.hot=this.hit(x,y);}
+  for(const s of this.sliders){const v=this.o[s[0]]|0;S.draw(this.B[s[1]+(v<33?0:v<66?1:2)],s[2],s[3]);S.draw(this.B[this.drag===s[0]?1:0],this.knobX(s),s[6]);}
+  S.draw(this.B[this.hot==='exit'?16:15],142,182);}
+ slider(x,y){return this.sliders.find(s=>x>=s[4]&&x<=s[5]&&y>=s[6]&&y<=s[6]+6);}
+ hit(x,y){for(const [id,bx,by] of this.toggles)if(x>=bx&&x<bx+38&&y>=by&&y<by+15)return id;const s=this.slider(x,y);if(s)return s[0];if(x>=142&&x<180&&y>=182&&y<197)return 'exit';return null;}
+ setFrom(s,x){const v=Math.max(0,Math.min(100,Math.trunc((Math.max(s[4],Math.min(s[5],x))-s[4])*100/(s[5]-s[4]))));if(v!==this.o[s[0]]){this.o[s[0]]=v;this.save(this.o);}}
+ move(x,y){this.hot=this.hit(x,y);if(this.drag){const s=this.sliders.find(q=>q[0]===this.drag);this.setFrom(s,x);}}
  down(x,y){const h=this.hit(x,y);if(!h)return;if(h==='exit'){this.done();return;}
-  const sl=this.sliders.find(s=>s[0]===h);if(sl){const r=sl[4],v=(this.o[h]|0)+(x<r[0]+r[2]/2?-1:1);this.o[h]=Math.max(0,Math.min(2,v));}else this.o[h]=!this.o[h];this.save(this.o);}
+  const s=this.sliders.find(q=>q[0]===h);if(s){this.drag=h;this.setFrom(s,x);return;}this.o[h]=!this.o[h];this.save(this.o);}
+ up(){this.drag=null;}
  key(k){if(k==='Escape')this.done();}}
 
 /* ---------- load and save: four places, each with a small picture of where the party stood ----------
