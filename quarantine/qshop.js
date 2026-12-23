@@ -17,7 +17,7 @@ function find(M,cityNo,rand=Math.random){const kinds=BAYS[cityNo]||{},out=[];
   return out;}
 /* The program's own lists (read from SKIPIT.EXE's loader):
    GAME.ENC, raw int16: five words, then 30 Weapon King records and 12 Repair Master records of four words each:
-     weapon price, (a number the program keeps for each weapon), the most ammunition it takes, ammunition price;
+     weapon price, the damage of each hit, the most ammunition it takes, ammunition price;
      for Repair Master: price, -, amount (seconds of battery, armour points, nitro charges), price per unit.
    BSTOCK.ENC, raw int16: for each district 50 flags; the first 30 say which of Weapon King's 30 places that
    district's shops stock (6 shelves of 5).
@@ -45,7 +45,7 @@ function goods(texts,game,stock,cityNo){const items=[];
   const rt=[];while(k<list.length&&rt.length<12){const p=list[k++];if(/YOU CAME|HOVER GRID|DRY CELLS|CHARGE YOUR|STEEL|ELEMENTS|PLASTISTEEL|ARGON/.test(p.join(' ')))rt.push(p);}
   const G=game||{weapons:[],repair:[]},st=(stock&&stock[cityNo])||null;
   for(const i of used){const W=G.weapons[i]||{price:0,max:0,unit:0},w=wt[i],am=at[i];if(!w)continue;
-    items.push({slot:i,shelf:Math.floor(i/5),name:clean(w[0]),lines:[clean(w[0]),...w.slice(1)],price:W.price,max:W.max,unit:W.unit,inStock:st?!!st[i]:true,
+    items.push({slot:i,shelf:Math.floor(i/5),name:clean(w[0]),lines:[clean(w[0]),...w.slice(1)],price:W.price,max:W.max,unit:W.unit,damage:W.keep,inStock:st?!!st[i]:true,
       ammo:am?{name:clean(am[0]),lines:[clean(am[0]),...am.slice(1)]}:null,perUnit:i>=25});}
   /* Repair Master: general repairs (a flat rate per point), batteries, armour, nitro */
   const R=G.repair,rep=[{shelf:0,name:'REPAIR',lines:rt[0]||['REPAIR'],unit:(R[0]&&R[0].unit)||PRICES.repair_per_percent,kind:'repair'}];

@@ -45,7 +45,7 @@ Open `index.html` and give it your own copy of Quarantine (Imagexcel / GameTek, 
 - **Saving.** Save Game and Load Game have five places, kept in this browser.
 - **Sound.** The VOC effects play: engine, guns, screams, taxi calls, the car door, money, explosions and garage doors. The CD music is the district's own track while driving (Old Kemo plays track 3, as in the original).
 
-Keys: arrows or WASD drive, Space fires, Y or N answers a passenger, E ejects, M opens the map, H sounds the horn, Esc opens the menu.
+Keys: arrows or WASD drive, Space fires the hood guns, Alt picks a special weapon and Ctrl fires it (as the manual has them), Y or N answers a passenger, E ejects, M opens the map, H sounds the horn, Esc opens the menu.
 
 ## Compared with the DOS game
 
@@ -55,7 +55,8 @@ Known differences:
 - Some wall pictures differ from the original's.
 - Objects' sizes are not checked.
 - The map screen is drawn by us (the program's KEMOMAP pictures are packed in a way not read yet).
-- Pedestrian and enemy behaviour, prices, fare sums, job places and which garage block is which shop are ours. They are marked "(ours)" in `rulesets/quarantine/rules.yaml`.
+- Prices, stock, weapon damage, fares and their time allowance now come from your GAME.ENC and BSTOCK.ENC, read as the program reads them. Pedestrian and enemy behaviour, how each special weapon flies, job places and which garage block is which shop are ours.
+- Not yet done: looking out of the side windows (F1/F3) with the Uzi, and jumping (Z). They are marked "(ours)" in `rulesets/quarantine/rules.yaml`.
 - The Duck TrueMotion films (BQUAR*.AVI) are not played. They are separate from the game.
 
 ## Code

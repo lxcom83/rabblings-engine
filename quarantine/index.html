@@ -72,7 +72,7 @@ let skyRGB=null;function drawSky(yaw){if(!skyRGB)return;const g=skyCan.getContex
 
 /* ---------- scenes ---------- */
 const SND=QAUDIO.Audio();let files0exe=null;let musicOn=0;
-let scene2d=null,files={},D=null,cab=null,CB=null,BAYS=[],TH=null,TK=null,GM=null,FACE=null;const keys={};
+let scene2d=null,files={},D=null,cab=null,CB=null,BAYS=[],TH=null,TK=null,GM=null,FACE=null,DGOODS=null;const keys={};
 function go(s){scene2d=s;if(s&&s.enter)s.enter();}
 /* CD music: track 2 with the cab's arrival at start-up, then each district's own (district + 2) while driving */
 function music(n){if(musicOn===n)return;musicOn=n;if(!n){SND.stopMusic();return;}if(audio)SND.track(audio(n));}
@@ -121,13 +121,14 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
   /* the program's vehicle list (first picture of each kind), matched to ENEMY.ENC's records */
   files.vehicles=[];for(const n of ['PUMTFR1','BOSSGUY1','CYCTSPR','4X4SPR1','CYCTWIN','MAKOCAM','BTANKER1','CUBVSPR1','CAB1SPR','COMPSPR','OFF2','SPINSPR1','BLIMSPR1','FALCSPR','CHOPSPR1','RMBKSPR','NOMTSPR','TARGSPR1','YZBKSPR','MONSTSPR','JITNSPR'])files.vehicles.push(await spr(n));
   const eb=await src('ENEMY.ENC');files.enemies=eb?QCOMBAT.readEnemies(eb):{lists:[[]],kinds:[]};
-  files.fx={tracer:await spr('ETRACERS'),explo:await spr('EXPLO'),damage:await spr('DAMAGE')};
+  files.fx={tracer:await spr('ETRACERS'),explo:await spr('EXPLO'),damage:await spr('DAMAGE'),missile:await spr('MISSILE1'),fire:await spr('FIRE'),plasma:await spr('PLASMA1'),mine:await spr('MINE1')};
   files.weapking=await img('WEAPKING');files.repairma=await img('REPAIRMA');files.bays=await img('BAYS0001');files.bayl=await img('BAYL0001');
   {const gb=await src('GAME.ENC'),sb=await src('BSTOCK.ENC');files.game=gb?QSHOP.readGame(gb):null;files.stock=sb?QSHOP.readStock(sb):null;}
   files.texts=files0exe?QEXE.hashTexts(files0exe):[];files.goods=QSHOP.goods(files.texts,files.game,files.stock,1);}
  BAYS=QSHOP.find(D.M,no);
  TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
  TK=QFARES.Ticker();
+ DGOODS=QSHOP.goods(files.texts,files.game,files.stock,no);
  CB=QCOMBAT.Combat(THREE,D,TH,{sheets:files.vehicles,enemies:files.enemies,fx:files.fx,sound:n=>SND.play(n),say:t=>TK.say(t)});scene.add(CB.group);
  if(!files.missions){files.missions=[];for(let c=0;c<5;c++){const b=await src('FARE'+c+'.ENC');files.missions.push(b?QFARES.parse([...b]):[]);}}
  const spawnTargets=(at,n)=>{const out=[];for(let i=0;i<n;i++){const s=TH.spot(at.x,at.z,0,1.5);if(!s)continue;const t=TH.add('enemy',s[0],s[1]);const kind=n>=5?6:1;t.sheet=files.vehicles[kind];t.kindNo=kind;t.rec=files.enemies.kinds[kind]||{hp:10,speed:16,gun:0,worth:20};t.hp=Math.max(6,t.rec.hp);t.speed=n>=5?0:Math.max(1.5,t.rec.speed/10);t.fireT=2;out.push(t);}return out;};
@@ -163,7 +164,7 @@ function cityScene(){return {name:'city',
    if(D.pushOut(P,R,P.y-HOVER,P.y+.2))P.vel*=.6;
    const g=D.groundAt(P.x,P.z,P.y-HOVER+.4);if(g!=null){const want=g+HOVER;if(P.y<want){P.y+=Math.min(want-P.y,6*dt+(want-P.y)*.3);P.vy=0;}else{P.vy-=9*dt;P.y=Math.max(want,P.y+P.vy*dt);if(P.y===want)P.vy=0;}}
    else{P.vy-=9*dt;P.y+=P.vy*dt;if(P.y<-20){P.y=4;P.vy=0;}}}
-  TH.tick(dt,P);TH.fill(P.x,P.z,26,6);GM.tick(dt,P);CB.tick(dt,P,GM.st,keys);TH.sweep();
+  TH.tick(dt,P);TH.fill(P.x,P.z,26,6);GM.tick(dt,P);CB.tick(dt,P,GM.st,keys,DGOODS&&DGOODS.weapons);TH.sweep();
   if(GM.st.armour<=0&&!G.over){G.over=3;TK.clear();TK.say('YOUR CAB HAS BEEN DESTROYED');SND.play('EXPLO1');}
   if(G.over){G.over-=dt;P.vel=0;if(G.over<=0){D=null;go(introScene());return;}}
   enterBay(dt);
@@ -171,7 +172,7 @@ function cityScene(){return {name:'city',
   if(GM.st.hurt)GM.st.hurt=Math.max(0,GM.st.hurt-dt);TK.tick(dt);SND.engine('ENG7',Math.abs(P.vel));
   render();},
  draw(S){S.hole=0;S.setPal(D.pal);S.clear(0);
-  const st=GM.st;cab.draw(S,{money:st.money,time:G.time,armour:st.armour,ammo:st.ammo,special:G.special,way:GM.way(P),face:FACE&&FACE[0],heading:((-P.yaw)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),steer:-P.steer,speed:Math.abs(P.vel)*12});
+  const st=GM.st;cab.draw(S,{money:st.money,time:G.time,armour:st.armour,ammo:st.ammo,special:(GM.st.special!=null?((GM.st.ammoOf||{})[GM.st.special]|0):0),way:GM.way(P),face:FACE&&FACE[0],heading:((-P.yaw)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),steer:-P.steer,speed:Math.abs(P.vel)*12});
   if(!G.started&&files.font){const a='WELCOME TO QUARANTINE',b='PRESS ANY KEY TO START';S.text(files.font,a,(320-S.measure(files.font,a))>>1,88);S.text(files.font,b,(320-S.measure(files.font,b))>>1,96);}
   TK.draw(S,files.font2||files.font,193,{first:32,gap:0,space:4});
   if(GM.st.hurt&&files.fx.damage){const d=files.fx.damage[28+Math.floor(Math.random()*8)];if(d)S.spr(d,120+Math.random()*80|0,60+Math.random()*40|0);}
@@ -183,11 +184,11 @@ function enterBay(dt){bayCool=Math.max(0,bayCool-dt);if(bayCool>0||Math.abs(P.ve
  const out=()=>{P.x-=-Math.sin(P.yaw)*1.4*8;P.z-=-Math.cos(P.yaw)*1.4*8;P.vel=0;bayCool=3;go(cityScene());};
  SND.stopEngine();SND.play('BAYARM');const pic=b.kind==='exit'?files.bayl:files.bays;let t=0;
  go({name:'bay',tick(dt){t+=dt;if(t>1.6){if(b.kind==='exit'){if(GM.st.exitOpen||Q.get('debug')){nextDistrict();return;}TK.say('RESTRICTED ACCESS');out();return;}
-   go(QSHOP.shopScene(b.kind,S,{img:b.kind==='weapon'?files.weapking:files.repairma,font:files.font,small:files.font2,goods:QSHOP.goods(files.texts,files.game,files.stock,D.no),G:GM.st,say:t=>TK.say(t),sound:n=>SND.play(n),onLeave:out}));}},
+   go(QSHOP.shopScene(b.kind,S,{img:b.kind==='weapon'?files.weapking:files.repairma,font:files.font,small:files.font2,goods:DGOODS,G:GM.st,say:t=>TK.say(t),sound:n=>SND.play(n),onLeave:out}));}},
   draw(S){S.hole=-1;S.setPal(pic.pal);S.clear(0);S.pic(pic,0,0);S.bright=Math.min(1,t/0.4);},key(e){if(e.code==='Escape')out();}});}
 function render(){if(TH)TH.draw(P);if(CB)CB.draw(P);camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawSky(P.yaw);renderer.render(scene,camera);}
 
-addEventListener('keydown',e=>{keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space/.test(e.code))e.preventDefault();});
+addEventListener('keydown',e=>{keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000||0);last=t;
  if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
