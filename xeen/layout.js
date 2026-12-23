@@ -7,6 +7,7 @@
    The page hands in what it needs (ctx); nothing here reaches into the page. */
 (function(){
 'use strict';
+const esc=t=>window.XeenSettings.esc(t);
 const FACE_X=[10,45,81,117,153,189],FACE_Y=150,GEM_X=[13,50,86,122,158,194],GEM_Y=182;
 /* the buttons on Xeen's frame: [x,y,first picture in main.icn,what it does] (two pictures each: up, pressed) */
 const BUTTONS=[[235,75,0,'attack'],[260,75,2,'cast'],[286,75,4,'rest'],[235,96,6,'bash'],[260,96,8,'dismiss'],[286,96,10,'quests'],
@@ -77,7 +78,7 @@ function create(ctx){
    const face=el('div',null,'face');if(f){const c=el('canvas');c.width=32;c.height=32;c.getContext('2d').drawImage(f,0,0);face.appendChild(c);}
    if(m.hp<=0&&window.RabSkin){const bd=RabSkin.img('conditions','unconscious','down');bd.className='cond';face.appendChild(bd);}
    const pct=(a,b)=>Math.max(0,Math.min(100,b?a/b*100:0));
-   d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i><span>HP '+m.hp+'/'+m.maxHp+'</span></div>'+(m.maxSp?'<div class="bar sp"><i></i><span>SP '+m.sp+'/'+m.maxSp+'</span></div>':'');
+   d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i><span>HP '+esc(m.hp+'/'+m.maxHp)+'</span></div>'+(m.maxSp?'<div class="bar sp"><i></i><span>SP '+esc(m.sp+'/'+m.maxSp)+'</span></div>':'');
    info.querySelector('.nm').textContent=m.name;info.querySelector('.hp i').style.width=pct(m.hp,m.maxHp)+'%';if(m.maxSp)info.querySelector('.sp i').style.width=pct(m.sp,m.maxSp)+'%';
    info.title=m.name+' · HP '+m.hp+'/'+m.maxHp+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:'');d.appendChild(info);d.onclick=e=>{if(e.shiftKey||!(ctx.ready&&ctx.ready(m)))ctx.act('party');else if(ctx.pick)ctx.pick(m);};box.appendChild(d);}
   w.querySelector('.compass b').textContent='NESW'[ctx.facing()]||'';

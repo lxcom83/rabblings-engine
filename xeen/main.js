@@ -99,7 +99,7 @@ function buildMenu(){ // every loaded game in one list, grouped
  const world=sides.clouds&&sides.dark;
  $('area').innerHTML=GAMES.filter(g=>sides[g[0]]).map(([k])=>{const sd=sides[k];
   const head=world&&(k==='clouds'||k==='dark')?'World of Xeen: '+(k==='clouds'?'Clouds side':'Darkside'):sd.label;
-  return `<optgroup label="${head}">`+sd.areas.map((a,i)=>`<option value="${k}:${i}">${a.outdoors?'Outdoors':mapName(a.id,sd)||'Map '+a.id+' ('+styleName(a.style)+')'}${a.outdoors&&i?' '+(i+1):''} · ${a.w/16}x${a.h/16}</option>`).join('')+'</optgroup>';}).join('');}
+  return `<optgroup label="${esc(head)}">`+sd.areas.map((a,i)=>`<option value="${k}:${i}">${a.outdoors?'Outdoors':esc(mapName(a.id,sd)||'')||'Map '+a.id+' ('+styleName(a.style)+')'}${a.outdoors&&i?' '+(i+1):''} · ${a.w/16}x${a.h/16}</option>`).join('')+'</optgroup>';}).join('');}
 /* GOG folders hold several copies of some files; always pick the same one: not a save copy, then World of Xeen's CD version (the WORLD folder:
    its DARK.CUR is a clean start, while the floppy one beside it is somebody's half-played game), then the shallowest, then by name */
 const pathOf=f=>String(f.relPath||f.webkitRelativePath||f.name||'').toLowerCase();
@@ -380,14 +380,14 @@ async function gearMenu(m){const P=play();if(!P.pack)P.pack=[];if(!m.gear)m.gear
    P.pack.splice(P.pack.indexOf(it),1);m.gear.push(Object.assign({},it.g,{worn:slot}));toast(m.name+' puts on '+it.name+'.');}
   else{const c=await choose(m.name+': take off','',[...worn.map(gearName),'Back']);if(c>=worn.length)continue;const g=worn[c];if(g.v&&(g.bonus&64)&&g.cat!=='other'){toast(gearName(g)+' won\'t come off. A temple can lift the curse.');continue;}m.gear.splice(m.gear.indexOf(g),1);P.pack.push({name:gearName(g),g:Object.assign({},g,{worn:0})});toast(m.name+' takes off '+gearName(g)+'.');}}}
  finally{game.busy=false;}}
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=XeenSettings.esc;
 function gem(m){const r=m.maxHp?m.hp/m.maxHp:0;return r<=0?'⬤ down':r<.34?'🔴 badly hurt':r<.75?'🟡 hurt':'🟢 healthy';}
 function showParty(){if(side&&classic.on()&&!game.busy&&!menuOpen()){actOn('party');return;}if($('setp').style.display==='block')return;if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
  if(document.exitPointerLock)document.exitPointerLock();
  el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
  el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map((m,mi)=>`<div class="m"><h4>${esc(m.name)} <button class="gearbtn" data-i="${mi}">Gear</button></h4>
-  <div class="sub">Level ${m.level} ${esc(m.race)} ${esc(m.cls)} · ${SET.health==='c'?gem(m):'HP '+m.hp+'/'+m.maxHp} · SP ${m.sp}/${m.maxSp} · AC ${armourClass(m)} · ${m.exp||0} exp${condList(m).length?' · <b style="color:#e88">'+esc(condList(m).join(', '))+'</b>':''}</div>
-  <table>${m.stats.map(s=>`<tr><td>${s.name}</td><td>${s.value}</td></tr>`).join('')}</table>${(m.gear||[]).length?`<div class="sub" style="margin-top:6px">Wearing: ${esc(m.gear.filter(g=>g.worn).map(gearName).join(', ')||'nothing')}${m.gear.some(g=>!g.worn)?'. Carrying: '+esc(m.gear.filter(g=>!g.worn).map(gearName).join(', ')):''}</div>`:''}${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
+  <div class="sub">Level ${esc(m.level)} ${esc(m.race)} ${esc(m.cls)} · ${SET.health==='c'?gem(m):'HP '+esc(m.hp+'/'+m.maxHp)} · SP ${esc(m.sp+'/'+m.maxSp)} · AC ${esc(armourClass(m))} · ${esc(m.exp||0)} exp${condList(m).length?' · <b style="color:#e88">'+esc(condList(m).join(', '))+'</b>':''}</div>
+  <table>${m.stats.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.value)}</td></tr>`).join('')}</table>${(m.gear||[]).length?`<div class="sub" style="margin-top:6px">Wearing: ${esc(m.gear.filter(g=>g.worn).map(gearName).join(', ')||'nothing')}${m.gear.some(g=>!g.worn)?'. Carrying: '+esc(m.gear.filter(g=>!g.worn).map(gearName).join(', ')):''}</div>`:''}${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
  const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
  const pk=(P.pack||[]).map(i=>i.name);
  el.querySelector('.note').textContent=(sp.length?'Special items: '+sp.join(', ')+'. ':'')+(pk.length?'In the pack: '+pk.join(', ')+'. ':'')+(Object.keys(itemNames).length||XeenRules.data.loaded?'':'Add the game\'s XEEN.DAT to see item names. ')+'Gear shows and changes what each hero wears and carries.';

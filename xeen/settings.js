@@ -50,5 +50,7 @@ function create(ctx){const seeded=before(ctx.touch);let kept=null;
   set(o,k,v){if(k==='screen'){if(v==='c')o.screen='c';else{o.screen='r';o.wide=v==='r'?'r':'c';}}else if(k==='light'){if(v==='c')o.light='c';else{o.light='r';o.torch=v==='r'?'r':'c';}}else o[k]=v;save();return true;}});
  function draw(){for(const id of ['howplay','sethow'])P.draw(document.getElementById(id));}
  return {set,draw,panel:P};}
-root.XeenSettings={create,OPTS,KEY,get,keep};
+/* words and numbers from the player's files, a mod or an imported save are plain text: nothing in them may turn into part of the page */
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+root.XeenSettings={create,OPTS,KEY,get,keep,esc};
 })(window);

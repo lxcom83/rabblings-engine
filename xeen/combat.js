@@ -8,6 +8,7 @@
    The page hands in everything this needs (ctx); nothing here reaches into the page. */
 (function(){
 'use strict';
+const esc=t=>window.XeenSettings.esc(t);
 const STYLES={c:'classic',r:'mm6',x:'mm6'};
 /* difficulty: the monsters' own Xeen numbers stay the baseline (a dragon is always a dragon);
    these only change what happens around them.
@@ -312,9 +313,9 @@ function create(ctx){
   if(!M.inFight){M.inFight=true;M.fights=(+window.XeenSettings.get('fights',0)||0)+1;window.XeenSettings.keep('fights',M.fights);}
   const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');
   if(!hints&&wide){el.style.display='none';return;}
-  const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act'):'Real time';
+  const head=M.turns?(Q.cur?'Turn-based: '+esc(Q.cur.name)+'\'s turn':'Turn-based: the monsters act'):'Real time';
   el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · '+(ctx.set('keys')==='r'?'A/click: attack · S/right-click: Quick Spell · C: spells · Tab: next hero · '+(M.turns?'Enter or Esc: real time · X: wait':'Enter: turns'):'Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns'))+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+
-   party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+m.quick:'')+'</span>';}).join('');
+   party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+esc(m.name)+' '+(m.hp>0?esc(m.hp+'/'+m.maxHp):'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+esc(m.quick):'')+'</span>';}).join('');
   el.style.display='block';}
 
  /* called every frame by the page; true while the view is turning (moving waits) */
