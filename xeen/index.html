@@ -160,43 +160,43 @@ body.xscreen-on #msg{z-index:9}
 addEventListener('error',function(e){if(e.message==='Script error.'&&!e.filename)return;show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
 addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason.message||e.reason));});})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="xeen.js?v=20261223h"></script>
-<script src="combat.js?v=20261223h"></script>
-<script src="sound.js?v=20261223h"></script>
+<script src="xeen.js?v=20261223i"></script>
+<script src="combat.js?v=20261223i"></script>
+<script src="sound.js?v=20261223i"></script>
 <script src="../mod/yaml.js?v=20261212d"></script>
-<script src="rules.js?v=20261223h"></script>
-<script src="script-data.js?v=20261223h"></script>
-<script src="ground.js?v=20261223h"></script>
-<script src="places.js?v=20261223h"></script>
-<script src="doors.js?v=20261223h"></script>
-<script src="heroes.js?v=20261223h"></script>
+<script src="rules.js?v=20261223i"></script>
+<script src="script-data.js?v=20261223i"></script>
+<script src="ground.js?v=20261223i"></script>
+<script src="places.js?v=20261223i"></script>
+<script src="doors.js?v=20261223i"></script>
+<script src="heroes.js?v=20261223i"></script>
 <script src="../audio/opl.js"></script>
-<script src="music.js?v=20261223h"></script>
-<script src="layout.js?v=20261223h"></script>
-<script src="program.js?v=20261223h"></script>
-<script src="health.js?v=20261223h"></script>
-<script src="goods.js?v=20261223h"></script>
-<script src="spells.js?v=20261223h"></script>
-<script src="saves.js?v=20261223h"></script>
-<script src="screen.js?v=20261223h"></script>
-<script src="screens-town.js?v=20261223h"></script>
-<script src="screens-hero.js?v=20261223h"></script>
-<script src="screens-magic.js?v=20261223h"></script>
-<script src="frame.js?v=20261223h"></script>
-<script src="fight-rules.js?v=20261223h"></script>
-<script src="warzone.js?v=20261223h"></script>
-<script src="fight-world.js?v=20261223h"></script>
-<script src="screens-fight.js?v=20261223h"></script>
-<script src="speech.js?v=20261223h"></script>
-<script src="screens-talk.js?v=20261223h"></script>
-<script src="screens-map.js?v=20261223h"></script>
-<script src="classic.js?v=20261223h"></script>
-<script src="film.js?v=20261223h"></script>
-<script src="films-world.js?v=20261223h"></script>
-<script src="films-endings.js?v=20261223h"></script>
-<script src="films-places.js?v=20261223h"></script>
-<script src="screens-start.js?v=20261223h"></script>
-<script src="opening.js?v=20261223h"></script>
+<script src="music.js?v=20261223i"></script>
+<script src="layout.js?v=20261223i"></script>
+<script src="program.js?v=20261223i"></script>
+<script src="health.js?v=20261223i"></script>
+<script src="goods.js?v=20261223i"></script>
+<script src="spells.js?v=20261223i"></script>
+<script src="saves.js?v=20261223i"></script>
+<script src="screen.js?v=20261223i"></script>
+<script src="screens-town.js?v=20261223i"></script>
+<script src="screens-hero.js?v=20261223i"></script>
+<script src="screens-magic.js?v=20261223i"></script>
+<script src="frame.js?v=20261223i"></script>
+<script src="fight-rules.js?v=20261223i"></script>
+<script src="warzone.js?v=20261223i"></script>
+<script src="fight-world.js?v=20261223i"></script>
+<script src="screens-fight.js?v=20261223i"></script>
+<script src="speech.js?v=20261223i"></script>
+<script src="screens-talk.js?v=20261223i"></script>
+<script src="screens-map.js?v=20261223i"></script>
+<script src="classic.js?v=20261223i"></script>
+<script src="film.js?v=20261223i"></script>
+<script src="films-world.js?v=20261223i"></script>
+<script src="films-endings.js?v=20261223i"></script>
+<script src="films-places.js?v=20261223i"></script>
+<script src="screens-start.js?v=20261223i"></script>
+<script src="opening.js?v=20261223i"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
 <script src="../fx/fx.js?v=20261219b"></script>
 <script src="../ui/skin.js?v=20261212d"></script>
@@ -315,11 +315,11 @@ function enter(){const keys=Object.keys(sides);if(!keys.length)return;$('load').
  const keep=k===(side&&side.key)?{...player}:null;pickSide(k,keep?curIdx:0);if(keep){Object.assign(player,keep);game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}else beginGame();}
 /* the beginning. Classic: the companies' signs and the opening film, then the title and its menus. Everything else: straight in, or on with the saved game */
 const filmsOn=()=>SET.screen==='c'&&SET.films!=='r'&&classic.on();
-async function beginGame(){if(!filmsOn()||side.key==='swords'){startParty(true);offerContinue();return;}
+async function beginGame(){if(!filmsOn()){startParty(true);offerContinue();return;}
  const a=advOf(side.key);offered.add(a);const d=readSave(a);
  if(d&&d.plays){startParty(true);game.busy=true;let r;const g=game.gen;try{r=await choose('Welcome back','A saved game from '+new Date(d.at).toLocaleString()+' is kept in this browser. Carry on from there?',['Continue','Title screen']);}finally{if(g===game.gen)game.busy=false;}   /* (ours): the original keeps no game of its own accord */
   if(g!==game.gen)return;if(r!==1){if(r===0)await loadSave(d,a);return;}try{localStorage.setItem('xeenlab-backup:'+a,JSON.stringify(d,pack));}catch(e){}}
- game.busy=true;try{await opening.film('dark',{later:!!opening.seen.opening});}finally{game.busy=false;}await titleScreen();}
+ if(side.key!=='swords'){game.busy=true;try{await opening.film('dark',{later:!!opening.seen.opening});}finally{game.busy=false;}}await titleScreen();}
 /* the title screen, until a game is begun or loaded */
 async function titleScreen(){const a=advOf(side.key);stopEvents();game.busy=true;let r;try{r=await opening.title();}finally{game.busy=false;}
  if(!r){startParty(true);return;}if(r.go==='load'){await loadSlot(r.i);musicHere();return;}
@@ -1338,8 +1338,8 @@ const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(
  options:()=>({effects:snd.on,music:SET.music!=='c',text:!SET.quiet,speech:speechOn}),setOption:k=>{if(k==='effects')setSound(!snd.on);else if(k==='speech'){speechOn=!speechOn;if(!speechOn)speech.stop();try{localStorage.setItem('xeenlab-speech',speechOn?'on':'off');}catch(e){}}else if(k==='music'){SET.music=SET.music==='c'?'r':'c';saveSet();musicHere();}else{SET.quiet=!SET.quiet;saveSet();}},
  save:()=>saveSlotNow(),saveName:()=>slotName(),slots:()=>slotList()});
 const ccCache=new Map(),archive=n=>{if(!files[n])return null;const c=ccCache.get(n);if(c&&c[0]===files[n])return c[1];let r=null;try{r=XEEN.readCC(files[n],n);}catch(e){}ccCache.set(n,[files[n],r]);return r;};
-const opening=window.xeenOpening=XeenOpening.create({archive,words:()=>programs.film||XeenProgram.read(null),text:()=>programs.world||programs.film||XeenProgram.read(null),word:(a,b)=>classic.H.word(a,b),rect:()=>xeenLayout.rect(),effects:()=>snd.on,songs:()=>musicWanted(),snd,music,fx:n=>{},
- titleSong:()=>{const b=archive('DARK.CC')&&archive('DARK.CC').get('newbrigh.m');if(b&&musicWanted())music.play('title',b);},world:()=>!!(sides.clouds&&sides.dark),places:()=>slotList(),voices:()=>{const s=sides.clouds;return s?s.monsters.map(m=>m&&m.voc):[];}});
+const opening=window.xeenOpening=XeenOpening.create({archive,words:()=>programs.film||XeenProgram.read(null),text:()=>classic.program,word:(a,b)=>classic.H.word(a,b),rect:()=>xeenLayout.rect(),effects:()=>snd.on,songs:()=>musicWanted(),snd,music,fx:n=>{},
+ swords:()=>side.key==='swords',titleSong:()=>{const c=archive(side.key==='swords'?'SWRD.CC':'DARK.CC'),b=c&&c.get('newbrigh.m');if(b&&musicWanted())music.play('title',b);},world:()=>!!(sides.clouds&&sides.dark),places:()=>slotList(),voices:()=>{const s=sides.clouds;return s?s.monsters.map(m=>m&&m.voc):[];}});
 const smithRnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 /* a thing's name the way the game writes it: small letters, the slayer or power after it, and only its bare name while it is cursed or broken */
 function goodsName(g,plain){const t=goodsWords(g,plain);return t.slice(0,1).toUpperCase()+t.slice(1);}
@@ -1350,7 +1350,7 @@ async function classicly(f){if(game.busy)return;game.busy=true;try{return await 
 /* what lay in the shared pack goes to the heroes' own, as far as they have room (nine of each kind) */
 function sharePack(){const P=play(),ms=(P.party||{members:[]}).members;for(const it of [...(P.pack||[])]){if(!it.g)continue;const m=ms.find(x=>(x.gear||[]).filter(g=>g.cat===it.g.cat).length<9);if(!m)continue;m.gear=m.gear||[];m.gear.push(Object.assign(it.g,{worn:0}));P.pack.splice(P.pack.indexOf(it),1);}}
 async function classicPanel(){await panelSays(await classicly(c=>c.hero.panel()));}
-async function panelSays(r){if(r==='saveas'||r==='load')await classicSlots(r==='load');else if(r==='quit'){if(filmsOn()&&side.key!=='swords')titleScreen();else{saveGame();location.reload();}}else if(r==='wizard')wizardHelp();}
+async function panelSays(r){if(r==='saveas'||r==='load')await classicSlots(r==='load');else if(r==='quit'){if(filmsOn())titleScreen();else{saveGame();location.reload();}}else if(r==='wizard')wizardHelp();}
 /* the wizard's help: out to the first town, for all the party's gems */
 function wizardHelp(){const P=play();P.gems=0;if(side.key==='clouds')goToMaze(28,18,4,1);else if(side.key==='dark')goToMaze(29,25,21,2);else goToMaze(49,7,0,0);saveGame();}
 async function classicSlots(load){const r=await classicly(async c=>{c.screen.start();try{return await opening.start.gameMenu(c.screen,load?'load':'save',slotList(),play().slot==null?0:play().slot+1);}finally{c.screen.stop();}});if(!r)return;if(load)await loadSlot(r.i);else{saveToSlot(r.i,r.name);}}
@@ -1415,6 +1415,7 @@ let shutAsk=0;async function shutAhead(){const w=wallAhead(),n=performance.now()
 /* everyone is down. Classic (the fight menu): the game is over, as in the original, and goes on from the last save. Otherwise our own gentler
    way: wake up at the start with half the gold */
 async function partyFalls(gen){const P=play();
+ if(filmsOn()){await opening.film(side.key==='swords'?'swordsLost':side.key==='dark'?'lostDark':'lostClouds');game.busy=false;if(gen!==game.gen)return;if(SET.fight==='c'&&SET.move==='c'){await titleScreen();return;}}
  if(SET.fight==='c'&&SET.move==='c'){const a=advOf(side.key),d=readSave(a);const r=await choose('The party has fallen','Your adventure ends here.',[...(d&&d.plays?['Load the saved game']:[]),'Start a new game'],true);if(gen!==game.gen){game.busy=false;return;}
   await freshGame();game.busy=false;if(d&&d.plays&&r===0)await loadSave(d,a);else startParty(true);return;}
 await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen){game.busy=false;return;}
@@ -1487,7 +1488,7 @@ async function stepSurface(){if(player.fly||!world)return false;const x=Math.flo
 async function gameEnding(which,gen){const P=play();P.won=P.won||{};P.won[which]=true;const score=XeenHeroes.score(scriptHeroesAll(),Math.floor((P.playedMs||0)/1000));P.score=score;
  if(which==='clouds'){if(!P.marks.has(0x14))P.marks.set(0x14,new Set());P.marks.get(0x14).add(75);if(side.key==='clouds')goToMaze(28,18,4,0);}
  else if(which==='dark'){give(0x15,82+53);if(side.key==='dark')goToMaze(29,25,21,0);}
- saveSlotNow();const k={clouds:'cloudsEnd',dark:'darkEnd',world:'worldEnd'}[which];let shown=false;
+ saveSlotNow();const k={clouds:'cloudsEnd',dark:'darkEnd',world:'worldEnd',swords:'swordsEnd'}[which];let shown=false;
  if(k&&SET.films!=='r'&&opening.has(k)){const b=game.busy;game.busy=true;try{await opening.film(k,{score});shown=true;}finally{game.busy=b;}}
  if(!shown)await choose('Victory!','You have won '+{clouds:'Clouds of Xeen',dark:'Darkside of Xeen',world:'World of Xeen',swords:'Swords of Xeen'}[which]+'! Your score is '+score+'.'+(k&&SET.films!=='r'?' (The ending film needs INTRO.CC and the game files.)':''),['Carry on']);
  if(gen!==game.gen)return;if(filmsOn()&&shown){setTimeout(titleScreen,0);return;}musicHere();}

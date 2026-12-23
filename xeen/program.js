@@ -18,9 +18,9 @@ function read(b){
  const P={strings:[],borders:null};if(!b)return P;
  const at=indexOf(b,ascii('Borland C++ - Copyright'));if(at<0)return P;
  for(let i=at,s=at;i<b.length;i++)if(b[i]===0){if(i-s>1){let t='';for(let j=s;j<i;j++)t+=String.fromCharCode(b[j]);P.strings.push(t);}s=i+1;}
- /* the edge pictures: the drawing code starts 14 bytes before its window table, and the edge routine itself says how far in they are */
+ /* the edge pictures: the drawing code's segment starts a little before its window table (14 bytes in World of Xeen, 10 in Swords; segments lie on 16s), and the edge routine itself says how far in they are */
  const w=indexOf(b,[0,0,237,0,225,0,0,0,235,0,70,0,52,0]),e=w<0?-1:indexOf(b,[0xb1,6,0xd3,0xe6,0x81,0xc6],w);
- if(e>=0){const o=w-14+u16(b,e+6);if(o+20*64<=b.length)P.borders=Array.from({length:20},(_,i)=>b.slice(o+i*64,o+i*64+64));P.partyWindowY=u16(b,w-14+0x6e+72);}
+ if(e>=0){const o=w-((w-u16(b,8)*16)&15)+u16(b,e+6);if(o+20*64<=b.length)P.borders=Array.from({length:20},(_,i)=>b.slice(o+i*64,o+i*64+64));P.partyWindowY=u16(b,w-14+0x6e+72);}
  return P;}
 /* one of the program's words, found by a piece of it ('=' in front: by the whole of it); ours when it isn't there */
 function say(P,piece,ours){const c=P.cache||(P.cache=new Map()),k=piece;if(!c.has(k))c.set(k,P.strings.find(piece[0]==='='?s=>s===piece.slice(1):s=>s.includes(piece)));const t=c.get(k);if(t===undefined)return ours;

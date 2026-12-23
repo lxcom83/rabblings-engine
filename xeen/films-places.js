@@ -37,5 +37,12 @@ async function gate(f,side,ok,o){const N=side?['town1.zom','town2.zom','town3.zo
  f.volume(0x30);f.back();f.draw(N[1],0,0,0);f.show();const V=side?['pass2.voc',ok?'ok2.voc':'back2.voc']:['dwarf10.voc','dwarf11.voc','dwarf12.voc'];
  for(i=0;i<V.length;i++){if(side&&i===1){f.draw(N[1],0,0,0);f.draw(N[2],0,0,0);f.tell();f.mark();await f.wait(7);}await speak(f,V[i],2,()=>{f.draw(N[1],0,0,0);f.draw(N[2],f.rnd(0,9-side),0,0);},true);if(!f.digital())break;}
  f.draw(N[1],0,0,0);if(!side)f.draw(N[2],1,0,0);f.show();f.volume(0x5f);}
-root.XeenFilms=Object.assign(root.XeenFilms||{},{tower,sphinx,dungeon,gate});
+/* everyone is down: the game's screen burns away and Death laughs (0564:032f). Swords shows a picture of its own instead (055f:032f) */
+const DEATHY=[196,187,179,169,159,147,138,127,113,101,86,73,60,48,36,23,10];
+async function fallen(f,side){let i,j;f.keep();f.voc('fire.voc');for(i=0;i<36;i+=2){f.mark();f.back();const F='fire'+(1+Math.floor(i/10))+'.vga';f.draw(F,i%10,0,0);f.draw(F,i%10+1,160,0);for(j=0;j<i/2;j++){f.draw('death.vga',2*j,0,DEATHY[j]);f.draw('death.vga',2*j+1,160,DEATHY[j]);}f.show();await f.wait(1);}
+ f.draw('death.vga',34,0,0);f.draw('death.vga',35,160,0);f.show();f.keep();f.voc(side?'laff1.voc':'xeenlaff.voc');await laugh(f,side,i=>{f.back();if(i)f.draw('death1.vga',i-1,0,0);f.show();});f.back();f.show();if(!side){await XeenFilms.parchment(f,true);await f.fadeOut(4);}}
+async function laugh(f,side,draw){let again=0;for(let i=0;i<=(side?10:23);i++){f.mark();draw(i);if(!side&&(i===1||i===11))f.fx(33);await f.wait(2);if(!side&&i===15)f.fx(34);if(i===10-side&&again<side+1){i=-1;again++;}if(!f.playing()&&f.digital())break;}}
+async function swordsLost(f){f.raw('blank.raw');f.pal('scr.pal');f.draw('lose.int',0,0,0);f.draw('lose.int',1,160,0);await f.fadeIn(0x81);f.voc('laff1.voc');while(f.playing())await f.breath();await f.steady(()=>f.press());await f.fadeOut(4);}
+async function swordsWon(f){f.raw('blank.raw');f.pal('scr.pal');f.draw('win.int',0,0,0);f.draw('win.int',1,160,0);await f.fadeIn(0x81);f.voc('ch1.voc');await f.steady(()=>f.press());await f.fadeOut(4);}
+root.XeenFilms=Object.assign(root.XeenFilms||{},{tower,sphinx,dungeon,gate,fallen,swordsLost,swordsWon});
 })(window);

@@ -41,7 +41,7 @@ function create(ctx){
  const pen={x:0,y:0},st={ink:0,paper:PAPER,small:0,just:0};
  function getFont(){const b=ctx.art('fnt');if(b!==fontOf&&b){font=b;fontOf=b;}return font;}
  const wide=c=>c===32?(st.small?3:4):(font?font[4096+(c|st.small)]:6);
- function letter(c,x,y){const F=getFont();if(!F)return 6;if(c===103||c===112||c===113||c===121)y++;const o=(c|st.small)*16,I=(ctx.inks||Pr.INKS)[st.ink]||[0,st.ink,st.ink,st.ink];
+ function letter(c,x,y){const F=getFont();if(!F)return 6;if(c===103||c===112||c===113||c===121)y++;const o=(c|st.small)*16,I=(ctx.inks&&ctx.inks()||Pr.INKS)[st.ink]||[0,st.ink,st.ink,st.ink];
   for(let r=0;r<8;r++){let v=F[o+r*2]|F[o+r*2+1]<<8;for(let q=0;q<8;q++,v>>=2){const k=v&3;if(!k)continue;const X=x+q,Y=y+r;if(X>=0&&X<W&&Y>=0&&Y<H){px[Y*W+X]=I[k];on[Y*W+X]=1;}}}
   return F[4096+(c|st.small)];}
  /* write in a window. Marks: \x03 l c r side, \x04nnn clear nnn dots, \x07nnn paper, \x08c back over a letter, \x09nnn column, \n next line,
@@ -108,6 +108,8 @@ function create(ctx){
   ctx.typing=true;try{let c=0;for(;;){paint(c++);const k=await key(55);if(k===null)continue;if(k==='Enter'){return t;}if(k==='Escape')return null;if(k==='Backspace'){t=t.slice(0,-1);continue;}
     if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;if(o.names)t=t.toLowerCase().replace(/(^| )./g,x=>x.toUpperCase());}}finally{ctx.typing=false;}}
  function reset(){pics.clear();font=fontOf=null;}
- return {forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
+ /* how wide a word is in the small letters */
+ const width=t=>{getFont();const was=st.small;st.small=128;let n=0;for(const c of t)n+=wide(c.charCodeAt(0));st.small=was;return n;};
+ return {width,forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
 root.XeenScreen={create};
 })(window);

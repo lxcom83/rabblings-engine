@@ -15,9 +15,9 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
  /* the Game Menu: ten places, each with its name, A or W for the kind of game, and the highest level in the party */
  async function gameMenu(s,mode,places,mark,behind){
   const ROWS=[1,2,3,4,5,6,7,8,9,0],TITLE={start:['=Start','Start'],load:['=Load','Load'],save:['=Save','Save']}[mode],empty=W('=Empty','Empty'),L=places.map(p=>p&&Object.assign({},p));let at=0;
-  const name=i=>L[i]?L[i].name:empty,tag=i=>L[i]?F('\x03r\t000\x04027\x03r\t000%c %u     \x03l',L[i].war===undefined?'?':L[i].war?'W':'A',L[i].lvl||1):'';
+  const name=i=>L[i]?L[i].name:empty,tag=i=>(L[i].war===undefined?'?':L[i].war?'W':'A')+' '+(L[i].lvl||1);
   const page=W('%s Game Menu','\x0cd\x01\x03c\t000\x0b002%s Game Menu\x02\x03l\x0b015\t0011\t010\x0c%2u%s%s\x0cd\n2\t010\x0c%2u%s%s\x0cd\n3\t010\x0c%2u%s%s\x0cd\n4\t010\x0c%2u%s%s\x0cd\n5\t010\x0c%2u%s%s\x0cd\n6\t010\x0c%2u%s%s\x0cd\n7\t010\x0c%2u%s%s\x0cd\n8\t010\x0c%2u%s%s\x0cd\n9\t010\x0c%2u%s%s\x0cd\n0\t010\x0c%2u%s%s\x0cd\x03l\t004\x0b110File: %s\x01');
-  const paint=()=>{if(behind){s.forget();behind();s.open(25);}const a=[W(...TITLE)];for(let i=0;i<10;i++)a.push(at===i+1?15:0,name(i),tag(i));a.push(at&&L[at-1]?'DARK'+String(at).padStart(2,'0')+'.WOX':'');s.text(25,'\r');s.text(25,F(page,...a));
+  const paint=()=>{if(behind){s.forget();behind();s.open(25);}const a=[W(...TITLE)];for(let i=0;i<10;i++)a.push(at===i+1?15:0,name(i),'');a.push(at&&L[at-1]?(ctx.swords&&ctx.swords()?'swrd'+String(at).padStart(2,'0')+'.SAV':'DARK'+String(at).padStart(2,'0')+'.WOX'):'');s.text(25,'\r');s.text(25,F(page,...a));for(let i=0;i<10;i++)if(L[i])s.text(25,'\x02\x03l\x0b'+String(15+i*9).padStart(3,'0')+'\t'+String(148-s.width(tag(i))).padStart(3,'0')+(at===i+1?'\x0c15':'\x0cd')+tag(i)+'\x0cd\x01');
    for(const [i,x,y] of [[4,39,26],[0,187,26],[2,187,111],[5,132,123]])s.draw('scroll.icn',i,x,y);
    s.setButtons([...ROWS.map((n,i)=>[40,28+i*9,147,9,String(n)]),[174,123,24,10,'Escape'],[132,123,36,10,'S']]);s.show();};
   const typed=async()=>{s.open(6);s.text(6,'\r\x0cd'+W('Enter a Name for this Game','\x03cEnter a Name for this Game\x03l\n\n'));s.show();const n=await s.line(6,{max:20,start:'',just:1,names:1});s.close(6);return n&&n.trim();};
@@ -55,7 +55,18 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
    const M=[['D',0,'dark'],...(world?[['C',2,'clouds']]:[]),...(o.seen.dark?[['E',4,'darkEnd']]:[]),...(world&&o.seen.clouds?[['V',6,'cloudsEnd']]:[]),...(world&&o.seen.world?[['W',8,'worldEnd']]:[])],more=(M.length-1)*25;
    const other=()=>{s.size(28,72,25,176,75+more);s.open(28);s.text(28,F(W('Might and Magic Options\n%s of Xeen','\r\x01\x03c\x0cdMight and Magic Options\n%s of Xeen\x02\n'+COPY),world?'World':'Darkside',42+more));M.forEach(([,g],i)=>s.draw('special.icn',g,93,53+25*i));s.setButtons(M.map(([q],i)=>[93,53+25*i,134,20,q]));};
    for(;;){const q=await beat(other,3);if(q===null)continue;const m=M.find(x=>x[0]===q);if(m)return {film:m[2]};break;}}}
+ /* Swords of Xeen's one title page (0616:0942): Start, Load, View Credits */
+ async function swordsTitle(f,s,o){const page=()=>{s.forget();f.black();f.draw('start.int',0,0,0);f.draw('start.int',1,160,0);s.setButtons([[124,87,53,10,'S'],[126,98,47,10,'L'],[91,110,118,10,'V']]);s.show();};f.pal('scr.pal');page();await f.fadeIn(0x81);
+  for(;;){page();const k=await s.key();if(k==='V'||k==='C'){await f.fadeOut(4);await swordsCredits(f,s);f.pal('scr.pal');page();await f.fadeIn(0x81);continue;}
+   if(k!=='S'&&k!=='L')continue;if(k==='L'&&!o.places().some(Boolean)){await note(s,W('no saved games to load','\x0cdThere are no saved games to load!'));continue;}
+   const r=await gameMenu(s,k==='S'?'start':'load',o.places(),0,page);if(r)return {go:k==='S'?'start':'load',...r};}}
+ /* its credits are written in the program itself, piece by piece (0616:0074): the names come from the player's own copy */
+ async function swordsCredits(f,s){const N=n=>W(n+'\0','')||W('='+n,''),two=(a,b,c,d)=>'\t010'+N(a)+'\t180'+N(b)+'\n\t020'+N(c)+'\t190'+N(d);
+  const P=['\x0b012\x03c\x0c35'+W('Published By New World','')+'\x0c17\n'+W('Developed By CAT','')+'\x03l\n\n\x0c01'+two('Design and Direction','Series Created by','Bill Fawcett','John Van Caneghem').replace('\t010','')+'\n\n'+two('Story Contributions','Producer & Manual','Ellen Guon','Dean Rettig')
+    +'\n\n'+two('Programming & Ideas','Original Programming','David Potter','Mark Caldwell')+'\n\t020'+N('Rod Retterath')+'\t190'+N('Dave Hathaway')+'\n\n'+two('Manual Illustrations','Graphic Artists','Todd Cameron Hamilton','Jonathan P. Gwyn')+'\n\t020'+N('James Clouse')+'\t190'+N('Bonnie Long-Hemsath')+'\n\t190'+N('Julia Ulano')+'\n\t190'+N('Ricardo Barrera'),
+   '\x0c05\x0b012\t000\x03l'+[['Sound Programming','Todd Hendrix'],['Music','Tim Tully'],['Quality Assurance Manager','Peter Ryu'],['Testers','Walter Johnson','Bryan Farina','David Baton','Jack Nalls']].map(([h,...n])=>'\n\t100'+N(h)+n.map(x=>'\n\t110'+N(x)).join('')).join('\n')];
+  s.forget();f.pal('dark.pal');f.raw('marb.raw');f.keep();s.setButtons([]);for(let i=0;i<2;i++){f.back();f.print(0,P[i]);s.show();if(!i)await f.fadeIn(0x81);await s.key();}await f.fadeOut(4);}
  async function credits(f,s){const T=ctx.lines('credits.bin');s.forget();f.raw('marb.raw');f.keep();s.setButtons([]);for(let i=0;i<4;i++){if(!T[i])continue;f.back();s.text(0,T[i]);s.show();await s.key();}}
- return {title,gameMenu,kind,credits};}
+ return {title,swordsTitle,gameMenu,kind,credits};}
 root.XeenStart={create};
 })(window);

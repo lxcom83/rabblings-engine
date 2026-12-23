@@ -32,8 +32,9 @@ function unpack(b,limit=70000){
 const FILM_INKS={5:31,11:66,38:25,39:49};   /* the film program's own inks where they are not the game's (0f91:16fc) */
 const SKIP={skip:true};
 function create(o){
+ const INKS=root.XeenProgram.INKS.map((c,i)=>i in FILM_INKS?[0,FILM_INKS[i],FILM_INKS[i],FILM_INKS[i]]:c);
  const now=()=>performance.now()*api.speed;   /* tests may run the clock faster */
- const s=root.XeenScreen.create({art:n=>file(n),program:o.program,pal:()=>shown,rect:o.rect,id:'xfilm',inks:root.XeenProgram.INKS.map((c,i)=>i in FILM_INKS?[0,FILM_INKS[i],FILM_INKS[i],FILM_INKS[i]]:c)}),px=s.px,mask=s.mask;
+ const s=root.XeenScreen.create({art:n=>file(n),program:o.program,pal:()=>shown,rect:o.rect,id:'xfilm',inks:()=>api.own?null:INKS}),px=s.px,mask=s.mask;
  let goal=new Uint8Array(768),shown=new Uint8Array(768),back=new Uint8Array(W*H),backMask=new Uint8Array(W*H),scroll=[null,null],marked=0,pics=new Map(),low=171,skipping=true,words=null,ticker=null,line='',lost=new Set(),voices=new Map();
  function file(n){const b=o.get(n);if(!b)lost.add(n);return b;}
  const ticks=()=>Math.floor(now()/TICK);
@@ -87,8 +88,8 @@ function create(o){
   async steady(fn){const was=skipping;skipping=false;keys=[];try{await fn(f);}finally{skipping=was;}},
   async part(fn){try{await fn(f);return true;}catch(e){if(e!==SKIP)throw e;f.quiet();o.fx(0);return false;}}};
  const api={speed:1,voice:null,dead:false,f,get on(){return s.on;},screen:s,get shown(){return shown;},
-  /* way.over: drawn over what is on the screen already, in the colours of palette way.pal */
-  async run(scene,way={}){api.dead=false;lost.clear();pics.clear();words=null;ticker=0;keys=[];low=171;skipping=true;scroll=[null,null];goal.fill(0);shown=new Uint8Array(768);s.start();px.fill(0);mask.fill(way.over?0:1);if(way.over){f.pal(way.pal);shown=scale(128);}s.show();
+  /* way.own: the game's own inks, not the film program's. way.over: drawn over what is on the screen already, in the colours of palette way.pal */
+  async run(scene,way={}){api.dead=false;api.own=!!way.own;lost.clear();pics.clear();words=null;ticker=0;keys=[];low=171;skipping=true;scroll=[null,null];goal.fill(0);shown=new Uint8Array(768);s.start();px.fill(0);mask.fill(way.over?0:1);if(way.over){f.pal(way.pal);shown=scale(128);}s.show();
    try{return await f.part(scene);}finally{f.quiet();o.fx(0);pics.clear();scroll=[null,null];s.stop();}},
   end(){api.dead=true;}};
  return api;}
