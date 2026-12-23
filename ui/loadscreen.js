@@ -1,0 +1,111 @@
+/* Rabblings Engine: a game's loading screen, shared by every game (Master Rules, "The loading screen"). Our own code.
+   Two steps. Step 1, load your game: a folder picker, a file picker and drag-and-drop, more than one go, and a list per
+   title of the files it needs, found or missing. Step 2, load mods for this game: optional and skippable in one click.
+   Remembered folders (lib/gamefolders.js, where the browser allows it) come first in both steps.
+
+     RabLoad.create({
+       box,                      the element to draw in
+       game,                     the game's short name (for remembered folders)
+       titles: [{id, name, needs:[name | [alternatives]], note}],   names match file names in any folder, any case;
+                                 '*.EXT' matches any file ending so
+       accept,                   the file picker's accept list, e.g. '.gog,.iso,.cue,.bin'
+       ruleset: {version, files},  for the mod loader's checks
+       start: 'Start',           the button's words
+       onStart({title, files, byPath, all, mods, report})  files: Map of UPPER-CASE file name -> File
+     }) -> {add(files), refresh(), element}
+   Mods found inside the chosen game folder (a MODS or MOD folder) are offered in Step 2 automatically. */
+(function(root){
+'use strict';
+const PROMISE='Your game files stay on this device and are never uploaded. Your saved progress is yours, and only leaves this device if you ask it to.';
+let styled=false;
+function style(){if(styled||typeof document==='undefined')return;styled=true;const s=document.createElement('style');s.textContent=
+ '.rab-load{max-width:760px;margin:0 auto;text-align:left}.rab-load h3{margin:18px 0 6px;font-size:1.1em}.rab-load .rl-fine{opacity:.8;font-size:.9em;margin:6px 0}'+
+ '.rab-load .rl-drop{border:2px dashed var(--line,#6b5a44);border-radius:10px;padding:16px;text-align:center;margin:10px 0}.rab-load .rl-drop.over{border-color:var(--gold,#d8b25a);background:rgba(216,178,90,.08)}'+
+ '.rab-load .rl-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.rab-load button,.rab-load label.rl-btn{cursor:pointer;padding:7px 12px;border-radius:6px;border:1px solid var(--line,#6b5a44);background:var(--btn,#2a2119);color:inherit;font:inherit}'+
+ '.rab-load label.rl-btn input{display:none}.rab-load .rl-title{border:1px solid var(--line,#6b5a44);border-radius:8px;padding:8px 10px;margin:8px 0}.rab-load .rl-title.ready{border-color:var(--gold,#d8b25a)}'+
+ '.rab-load .rl-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rab-load .rl-f{font:12px monospace;padding:2px 6px;border-radius:4px;border:1px solid #555}.rab-load .rl-f.ok{border-color:#6a9a52;color:#b9e3a0}.rab-load .rl-f.no{border-color:#8a4a3a;color:#e0a090}'+
+ '.rab-load .rl-report{font-size:.9em;margin:6px 0;padding-left:18px}.rab-load .rl-go{font-size:1.1em;padding:9px 20px}.rab-load .rl-go[disabled]{opacity:.45;cursor:default}.rab-load .rl-mem{display:flex;gap:6px;align-items:center;justify-content:center;margin:4px 0}';
+ document.head.appendChild(s);}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const base=p=>p.split('/').pop().toUpperCase();
+function matches(name,pat){pat=pat.toUpperCase();if(pat.startsWith('*.'))return name.endsWith(pat.slice(1));return name===pat;}
+async function filesFromDrop(dt){const out=[];const items=dt.items?[...dt.items]:[];
+  const walk=(entry,path)=>new Promise(res=>{if(entry.isFile)entry.file(f=>{out.push({file:f,path:path+f.name});res();},()=>res());
+    else if(entry.isDirectory){const r=entry.createReader(),all=[];const more=()=>r.readEntries(async es=>{if(!es.length){for(const e of all)await walk(e,path+entry.name+'/');res();}else{all.push(...es);more();}},()=>res());more();}else res();});
+  const entries=items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(entries.length){for(const e of entries)await walk(e,'');}else for(const f of dt.files||[])out.push({file:f,path:f.name});
+  return out;}
+function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.titles||[],RB=root.RBFolders,M=root.RabMods;
+  const all=[],byPath=new Map(),files=new Map(),modSources=[];let modResult={mods:[],report:[]},chosen=null,busy=false,modNote=[];
+  const el=document.createElement('div');el.className='rab-load';box.appendChild(el);
+  el.innerHTML='<h3>Step 1: Load your game</h3><p class="rl-fine">'+esc(PROMISE)+'</p><div class="rl-mem1"></div>'+
+   '<div class="rl-drop rl-d1">Drop your game folder or files here<div class="rl-row"><label class="rl-btn">Choose a folder<input type="file" webkitdirectory multiple></label>'+
+   '<label class="rl-btn">Choose files<input type="file" multiple></label></div><p class="rl-fine">You can add more than one folder, one after another.</p></div>'+
+   '<div class="rl-titles"></div><div class="rl-msg1 rl-fine"></div>'+
+   '<h3>Step 2: Load mods for this game <span class="rl-fine">(optional)</span></h3><div class="rl-mem2"></div>'+
+   '<div class="rl-drop rl-d2">Drop mod zips or a MODS folder here<div class="rl-row"><label class="rl-btn">Choose mod zips<input type="file" multiple accept=".zip,.ZIP"></label>'+
+   '<label class="rl-btn">Choose a mods folder<input type="file" webkitdirectory multiple></label></div></div><div class="rl-mods"></div>'+
+   '<div class="rl-row"><button class="rl-go" disabled></button><button class="rl-nomods" hidden>Start without mods</button></div>';
+  const q=s=>el.querySelector(s),[inDir,inFiles]=q('.rl-d1').querySelectorAll('input'),[inZip,inMDir]=q('.rl-d2').querySelectorAll('input');
+  if(cfg.accept)inFiles.accept=cfg.accept;
+  const say=(s,t)=>{q(s).textContent=t||'';};
+  function add(list){let n=0,m=0;for(const it of list){const p=(it.path||it.file.webkitRelativePath||it.file.name).replace(/\\/g,'/');
+      if(/(^|\/)MODS?\//i.test(p)){modSources.push({path:p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,''),size:it.file.size,read:async()=>new Uint8Array(await it.file.arrayBuffer())});m++;continue;}
+      const P=p.toUpperCase();if(byPath.has(P))continue;byPath.set(P,it.file);all.push({file:it.file,path:p});const b=base(p);if(!files.has(b))files.set(b,it.file);n++;}
+    if(m)modNote=['Mods found in your game folder are offered below.'];
+    refresh();if(m)loadMods();return n;}
+  function state(t){return (t.needs||[]).map(need=>{const alts=Array.isArray(need)?need:[need];let found=null;
+    for(const a of alts){for(const k of files.keys())if(matches(k,a)){found=k;break;}if(found)break;}return {label:alts.join(' or '),found};});}
+  function refresh(){const box=q('.rl-titles');box.innerHTML='';const ready=[];
+    for(const t of titles){const s=state(t),ok=s.every(x=>x.found);if(ok)ready.push(t);
+      const d=document.createElement('div');d.className='rl-title'+(ok?' ready':'');
+      d.innerHTML=(titles.length>1?'<label><input type="radio" name="rl-t-'+esc(game)+'" value="'+esc(t.id)+'"'+(ok?'':' disabled')+'> ':'<label>')+'<b>'+esc(t.name)+'</b>'+(ok?' is ready':'')+'</label>'+
+        (t.note?'<div class="rl-fine">'+esc(t.note)+'</div>':'')+'<div class="rl-files">'+s.map(x=>'<span class="rl-f '+(x.found?'ok':'no')+'">'+esc(x.found||x.label)+(x.found?' found':' missing')+'</span>').join('')+'</div>';
+      box.appendChild(d);}
+    if(!chosen||!ready.includes(chosen))chosen=ready[0]||null;
+    for(const r of box.querySelectorAll('input[type=radio]')){r.checked=chosen&&r.value===chosen.id;r.onchange=()=>{chosen=titles.find(t=>t.id===r.value);go();};}
+    say('.rl-msg1',all.length?(all.length+' file'+(all.length===1?'':'s')+' read so far.'+(ready.length?'':' Nothing is ready yet: add the files marked missing.')):'');
+    go();}
+  function go(){const b=q('.rl-go');b.textContent=(cfg.start||'Start')+(chosen&&titles.length>1?' '+chosen.name:'')+(modResult.mods.length?' with '+modResult.mods.length+' mod'+(modResult.mods.length===1?'':'s'):'');
+    b.disabled=!chosen||busy;q('.rl-nomods').hidden=!modResult.mods.length||!chosen;}
+  async function loadMods(){if(!M){q('.rl-mods').textContent='The mod loader did not load, so mods cannot be read.';return;}
+    busy=true;go();try{modResult=await M.load(modSources,{ruleset:cfg.ruleset,files:cfg.ruleset&&cfg.ruleset.files});}
+    catch(e){modResult={mods:[],report:['The mods could not be read: '+e.message]};}busy=false;
+    const r=[...modNote,...modResult.report];q('.rl-mods').innerHTML=r.length?'<ul class="rl-report">'+r.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':(modSources.length?'<p class="rl-fine">No mods were found in what you chose. A mod sits in a MODS folder, one folder per mod.</p>':'');go();}
+  async function addZips(list){for(const f of list){try{const z=await M.fromZip(f);const names=z.sources.map(s=>s.path);
+      const hasMods=names.some(p=>/(^|\/)MODS?\//i.test(p));
+      for(const s of z.sources){let p=s.path;if(!hasMods)p='MODS/'+f.name.replace(/\.zip$/i,'')+'/'+p;else p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');modSources.push(Object.assign({},s,{path:p}));}
+      modNote.push(...z.problems.map(x=>f.name+': '+x));}catch(e){modNote.push(f.name+' could not be read: '+e.message);}}
+    loadMods();}
+  inDir.onchange=()=>{add([...inDir.files].map(f=>({file:f,path:f.webkitRelativePath||f.name})));inDir.value='';};
+  inFiles.onchange=()=>{add([...inFiles.files].map(f=>({file:f,path:f.name})));inFiles.value='';};
+  inZip.onchange=()=>{addZips([...inZip.files]);inZip.value='';};
+  inMDir.onchange=()=>{for(const f of inMDir.files){let p=(f.webkitRelativePath||f.name).replace(/\\/g,'/');if(!/(^|\/)MODS?\//i.test(p))p='MODS/'+p;else p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');
+      modSources.push({path:p,size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});}inMDir.value='';loadMods();};
+  for(const [sel,fn] of [['.rl-d1',async dt=>add(await filesFromDrop(dt))],['.rl-d2',async dt=>{const got=await filesFromDrop(dt);const zips=got.filter(x=>/\.zip$/i.test(x.path)).map(x=>x.file);
+      for(const x of got)if(!/\.zip$/i.test(x.path)){let p=x.path;if(!/(^|\/)MODS?\//i.test(p))p='MODS/'+p;else p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');modSources.push({path:p,size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});}
+      if(zips.length)addZips(zips);else loadMods();}]]){
+    const d=q(sel);d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
+    d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');fn(e.dataTransfer);});}
+  function start(withMods){if(!chosen)return;const mods=withMods?modResult.mods:[];
+    cfg.onStart({title:chosen,files,byPath,all,mods,report:withMods?modResult.report:[]});}
+  q('.rl-go').onclick=()=>start(true);q('.rl-nomods').onclick=()=>start(false);
+  async function memory(which){const box=q(which===1?'.rl-mem1':'.rl-mem2');if(!RB||!RB.supported()){box.innerHTML='';return;}
+    const key=which===1?game:game+':mods',list=await RB.list(key);box.innerHTML='';
+    for(const e of list){const r=document.createElement('div');r.className='rl-mem';const o=document.createElement('button'),f=document.createElement('button');
+      o.textContent=(which===1?'Open your game: ':'Open your mods: ')+e.label;f.textContent='Forget';
+      o.onclick=async()=>{try{const got=await RB.openFolder(e.key,{maxDepth:4,limit:5000});
+          if(which===1)add(got.files.map(x=>({file:x.file,path:e.folder+'/'+x.path})));
+          else{for(const x of got.files){let p=(e.folder+'/'+x.path).replace(/\\/g,'/');p=/(^|\/)MODS?\//i.test(p)?p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,''):'MODS/'+p;
+            modSources.push({path:p,size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});}loadMods();}}
+        catch(err){say(which===1?'.rl-msg1':'.rl-mods',err.message);}};
+      f.onclick=async()=>{await RB.forget(e.key);memory(which);};r.append(o,f);box.appendChild(r);}
+    const a=document.createElement('button');a.textContent=which===1?'Remember a game folder':'Remember a mods folder';
+    a.onclick=async()=>{try{const e=await RB.add(key);if(e)memory(which);}catch(err){say(which===1?'.rl-msg1':'.rl-mods',err.message);}};
+    const r=document.createElement('div');r.className='rl-mem';r.appendChild(a);box.appendChild(r);
+    const n=document.createElement('p');n.className='rl-fine';n.textContent='A remembered folder keeps only where the files are, never the files themselves.';box.appendChild(n);}
+  memory(1);memory(2);refresh();
+  return {add,refresh,element:el,get chosen(){return chosen;}};}
+const api={create,matches,PROMISE};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabLoad=api;
+})(typeof window!=='undefined'?window:globalThis);
