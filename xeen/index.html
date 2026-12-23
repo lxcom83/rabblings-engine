@@ -529,8 +529,8 @@ function itemList(){const k=(side&&side.key==='swords'?'swords':'world')+'Items'
  const I=(rulesOn(),XeenRules.data.items);if(I){const nm=a=>(a||[]).map(x=>x.name);itemNames[k]={weapons:nm(I.weapons),armour:nm(I.armour),jewellery:nm(I.accessories),other:nm(I.other)};return itemNames[k];}
  return null;}
 const cap=t=>t?t[0].toUpperCase()+t.slice(1):t;
-/* our own simple treasure roll until the real tables are decoded: a random kind of item, better with a higher number */
-/* a material (and for weapons now and then a slayer) for treasure or Enchant Item; our own odds, the deeper the better */
+/* (ours) a plain roll of treasure, only when the ruleset will not load; with it things are made as the game makes them (goods.js) */
+/* (ours) the odds of a material, and for weapons now and then a slayer: for Enchant Item, and for treasure when the ruleset will not load; the deeper the better */
 function rollMaterial(cat,lv,sure){const pickIn=(a,z)=>a+Math.min(z-a,Math.floor(Math.random()*(1+lv/2)));let mat=0,b=0;
  const ATTR=[[59,68],[69,76],[77,84],[85,92],[93,98],[99,104],[105,109],[110,115],[116,120],[121,130]],ELEM=[[1,8],[9,15],[16,20],[21,25],[26,33],[34,36]];
  if(cat==='jewellery'){if(sure||Math.random()<.7){const r=ATTR[Math.floor(Math.random()*ATTR.length)];mat=pickIn(r[0],r[1]);}}
@@ -543,15 +543,15 @@ function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
  const bonus=Math.max(0,Math.floor((level||1)/2)+Math.floor(Math.random()*2)-1);
  if(!I){const it={name:'an item',level:level||1};P.pack.push(it);return it.name;}
  const cats=['weapons','armour','jewellery','other'],cat=cats[Math.floor(Math.random()*4)],ids=I[cat].map((n,i)=>i+1).filter(i=>I[cat][i-1]&&!/Xeen Slayer|Elder/.test(I[cat][i-1]));
- /* other things carry a power and 1-8 charges (the game's); our own: the deeper the treasure, the stronger the power can be */
+ /* other things carry a power and 1-8 charges (the game's); (ours): the deeper the treasure, the stronger the power can be */
  if(cat==='other'&&rulesOn()&&XeenRules.data.items.item_powers){const kinds=ids.filter(i=>!/bogus/.test(I.other[i-1])),top=Math.min(73,4+(level||1)*6);
   const g={cat,mat:kinds[Math.floor(Math.random()*kinds.length)]||10,id:(()=>{const ok=XeenRules.data.items.item_powers.filter(p=>p.id<=top&&p.spell<76&&SPELLS[(XeenRules.spell(p.spell)||{}).name]);return ok.length?ok[Math.floor(Math.random()*ok.length)].id:1;})(),bonus:1+Math.floor(Math.random()*8),worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
- /* with the game's rules, a material instead of a +bonus (our own odds; the deeper, the better the material can be): weapons and armour a metal
+ /* with the game's rules, a material instead of a +bonus ((ours) the odds; the deeper, the better the material can be): weapons and armour a metal
    or (weapons) an element, now and then a slayer; jewellery an attribute (might, luck ...) */
  if(rulesOn()&&cat!=='other'){const lv=level||1,r=rollMaterial(cat,lv);
   const g={cat,mat:r.mat,id:ids[Math.floor(Math.random()*ids.length)]||1,bonus:r.bonus,worn:0,v:2};const it={name:gearName(g),g,level:lv};P.pack.push(it);return it.name;}
  const g={cat,mat:0,id:ids[Math.floor(Math.random()*ids.length)]||1,bonus,worn:0};const it={name:gearName(g),g,level:level||1};P.pack.push(it);return it.name;}
-/* where an item is worn (our own simple slots): hand weapon 1, bow 4, body 3, shield 2, helm 5, gauntlets 6, ring 8, boots 9, cloak 10, belt 12, other jewellery 11 */
+/* where an item is worn ((ours) the numbers of the places; the game keeps the same list its own way): hand weapon 1, bow 4, body 3, shield 2, helm 5, gauntlets 6, ring 8, boots 9, cloak 10, belt 12, other jewellery 11 */
 function slotFor(g){if(g.cat==='weapons')return g.id>=30&&g.id<=33?4:1;
  if(g.cat==='armour')return g.id<=7?3:({8:2,9:5,10:9,11:10,12:10,13:6})[g.id]||7;
  if(g.cat==='jewellery')return g.id===2?12:8;return 0;}
@@ -646,7 +646,7 @@ async function tavernParty(P){if(!P.party)return;rosterOf(P);
   else if(r===2){const n=await createCharacter();if(!n)continue;if(ms.length<6){ms.push(n);toast(n.name+' joins the party!');}else{P.roster.push(n);toast(n.name+' waits here: the party is full.');}}
   else{saveGame();try{combat.reset();}catch(e){}if(window.xeenLayout)xeenLayout.draw(true);return;}}}
 /* town services: the number is the building (0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training, matching the game's town music list).
-   Our own simple rules for now; items, spells and levels join in when those stages land. */
+   (ours) These pages are for the wide and simple screens; Classic has the game's own (screens-town.js), with the same prices and rules. */
 const SERVICES=['Bank','Blacksmith','Guild','Tavern','Temple','Training Grounds'];
 /* shops: the blacksmith everywhere, and Swords of Xeen's own shops by their signs (game: 32c6:09c8 in its XEEN.DAT: 14 weapons, 15 armour, 16 accessories, 17 miscellaneous). The stock is the town smith's, of that one kind */
 const SHOPS={1:{title:'Blacksmith',cats:[['weapons',3],['armour',2]]}};
@@ -742,18 +742,18 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&r
    const n=list[c],cost=price(n);if(P.gold<cost){toast('Not enough gold.');continue;}P.gold-=cost;m.spells.add(n);toast(m.name+' learns '+n+'!');}
   else{const what={}[id];
    await choose(name,money()+'\n'+what,['Leave']);return;}}}
-/* ---------- combat (first piece). Our own simple rules: monster numbers come from the game's monster list ---------- */
+/* ---------- combat for the wide and simple screens (ours); monster numbers come from the game's monster list, Classic's fights from fight-world.js ---------- */
 const roll=n=>1+Math.floor(Math.random()*Math.max(1,n));
 let monTick=0,monAt='';
-/* monsters that can see you come one square closer about every 0.8 s; when one is next to you, a fight starts */
-/* spells: names are the game's (spells.xen); costs and effects are our own simple ones for now */
+/* (ours) monsters that can see you come one square closer about every 0.8 s; when one is next to you, a fight starts */
+/* spells: names are the game's (spells.xen); costs and effects here are (ours), used only for what the ruleset does not say */
 const SPELLS={
  'First Aid':{school:'c',lvl:1,sp:1,heal:[1,8,2]},'Cure Wounds':{school:'c',lvl:3,sp:3,heal:[3,8,0]},'Power Cure':{school:'c',lvl:7,sp:8,heal:[6,10,0]},
  'Revitalize':{school:'c',lvl:4,sp:5,revive:true},'Moon Ray':{school:'c',lvl:6,sp:7,all:[2,10]},'Holy Word':{school:'c',lvl:10,sp:15,all:[5,10]},
  'Magic Arrow':{school:'s',lvl:1,sp:1,one:[2,6]},'Sparks':{school:'s',lvl:2,sp:2,all:[1,6]},'Lightning Bolt':{school:'s',lvl:3,sp:4,one:[4,6]},
  'Fire Ball':{school:'s',lvl:5,sp:6,all:[3,8]},'Cold Ray':{school:'s',lvl:8,sp:10,all:[4,10]},'Implosion':{school:'s',lvl:12,sp:20,one:[10,10]}};
 /* more spells, by the game's names. Costs (spell points, gems) and who may learn what come from the vanilla ruleset;
-   the effects below are still our own: a fight spell's damage dice, a healing amount, or a job done in the world (do:) */
+   the dice below are (ours), used only when the ruleset will not load: a fight spell's damage dice, a healing amount, or a job done in the world (do:) */
 Object.assign(SPELLS,{
  'Energy Blast':{school:'s',lvl:2,sp:1,one:[2,8]},'Flying Fist':{school:'c',lvl:2,sp:2,one:[3,6]},'Acid Spray':{school:'c',lvl:5,sp:8,all:[2,8]},
  'Frost Bite':{school:'c',lvl:3,sp:7,one:[4,6]},'Toxic Cloud':{school:'s',lvl:4,sp:4,all:[2,10]},'Shrapmetal':{school:'s',lvl:4,sp:1,all:[2,6]},
@@ -773,7 +773,7 @@ Object.assign(SPELLS,{
  'Super Shelter':{school:'s',lvl:8,sp:15,do:'shelter'},'Divine Intervention':{school:'c',lvl:12,sp:200,do:'divine'},'Enchant Item':{school:'s',lvl:10,sp:30,do:'enchant'},'Recharge Item':{school:'s',lvl:9,sp:15,do:'recharge'},'Prot. from Elements':{school:'c',lvl:6,sp:1,buff:'shield'},'Item to Gold':{school:'s',lvl:6,sp:20,do:'gold'}});
 /* ---------- conditions ----------
    Which monsters cause what comes from their own record (its special attack: snakes and spiders poison, zombies and
-   mummies carry disease, witches curse, ghouls paralyse, gorgons turn to stone); how often and how hard is our own. */
+   mummies carry disease, witches curse, ghouls paralyse, gorgons turn to stone); how often and how hard is (ours) here, for the wide and simple screens; Classic follows the game (fight-rules.js). */
 const CONDS=XeenHealth.WORDS;
 /* a hero is hurt: down, and past that dead (health.js) */
 function hurtHero(m,dmg){const end=XeenHealth.wound(m,dmg,m.maxHp);if(end){if(classic.on())adlib.play(adlib.N.fell);else snd.play('unnh');}if(window.xeenLayout)xeenLayout.draw(true);return end;}
@@ -944,7 +944,7 @@ function buff(k){const B=(play().buffs||{});return B[k]||0;}
 const SCHOOLS={Cleric:'c',Paladin:'c',Sorcerer:'s',Archer:'s',Druid:'cs',Ranger:'cs'};
 function spellNames(){for(const a of (side?side.art:[])){const b=a.get('spells.xen');if(b){let t='',L=[];for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}return L;}}return null;}
 const SCHOOL_OF={Cleric:'cleric',Paladin:'cleric',Sorcerer:'sorcerer',Archer:'sorcerer',Druid:'druid',Ranger:'druid'};
-/* a school's spells in the order its guilds teach them (the ruleset), or our own short list without it */
+/* a school's spells in the order its guilds teach them (the ruleset), or (ours) a short list without it */
 function schoolList(m){const D=rulesOn()&&XeenRules.data.spells,k=SCHOOL_OF[m.cls];if(D&&k&&D.schools[k])return D.schools[k].map(i=>XeenRules.spell(i).name);
  const sc=SCHOOLS[m.cls]||'',names=spellNames();if(!sc)return [];return Object.keys(SPELLS).filter(n=>SPELLS[n].school&&sc.includes(SPELLS[n].school)&&(!names||names.includes(n)));}
 function canLearn(m,n){return schoolList(m).includes(n);}
@@ -977,7 +977,7 @@ async function rest(sheltered,fromSpell){if(!side)return;if(classicFights()){if(
    for(const m of ms)if(m.cond)delete m.cond.asleep;endSpells();P.rests=(P.rests|0)+1;P.rested=true;passTime(sheltered?480:480);P.rested=true;let fed=0;
    for(const m of ms){if((P.food||0)<1)break;if(XeenHealth.gone(m))continue;P.food--;fed++;setMax(m);XeenHealth.heal(m,m.maxHp);m.sp=m.maxSp;}
    toast(food?'8 hours pass. Rest complete. Hit points and spell points restored. '+fed+' food consumed.':'8 hours pass. The party is starving!');if(window.xeenLayout)xeenLayout.draw(true);if(!ms.some(m=>m.hp>0))await partyFalls(game.gen);}finally{game.busy=fromSpell?wasBusy:false;}saveGame();}
-/* belongings: names from XEEN.DAT, materials from the game's list (entry 0x3348 in DARK.CC / SWRD.CC); damage and armour numbers are our own */
+/* belongings: names from XEEN.DAT, materials from the game's list (entry 0x3348 in DARK.CC / SWRD.CC); damage and armour numbers below are (ours), used only when the ruleset will not load */
 function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let L=null;for(const a of (side?side.art:[])){const b=a.getId&&a.getId(0x3348);if(b){L=[];let t='';for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}break;}}
  if(side)side.matNames=L;return L;}
 /* spoiled: cursed things can't be taken off, broken ones do nothing until a smith mends them */
@@ -988,8 +988,8 @@ function gearWords(g){const I=itemList(),M=matNames();const pw=rulesOn()&&XeenRu
  const mat=M&&g.mat&&M[g.mat]?M[g.mat]:'';
  if(rulesOn()&&g.cat!=='other'&&g.v){const sl=XeenRules.slayer(g);return cap(mat+base)+(sl?' '+sl.name:'');}   /* the game's items carry no +bonus; a weapon may be a slayer */
  return cap(mat+base)+(g.bonus?' +'+g.bonus:'');}
-const WEAPON_DIE=[8,6,10,8,7,8,6,6,10,6,8,4,8,10,6,12,9,12,12,14,12,14,12,6,10,12,14,16,16,6,8,10,4,30,20,10,12,14,10,16];
-const ARMOUR_AC=[1,3,4,5,6,7,9,3,2,1,1,1,2];   /* our own: tuned so Arturius comes out at his real-game AC of 13 */
+const WEAPON_DIE=[8,6,10,8,7,8,6,6,10,6,8,4,8,10,6,12,9,12,12,14,12,14,12,6,10,12,14,16,16,6,8,10,4,30,20,10,12,14,10,16];   /* (ours) a die for each weapon, only when the ruleset will not load */
+const ARMOUR_AC=[1,3,4,5,6,7,9,3,2,1,1,1,2];   /* (ours) tuned so Arturius comes out at his real-game AC of 13 */
 /* with the vanilla ruleset loaded (rulesets/xeen), damage and armour are the game's own: dice x sides, metals add or take away */
 /* World of Xeen's ruleset, or Swords of Xeen's (the same numbers with its own additions); without one, our stand-ins */
 const rulesOn=()=>{XeenRules.use(side&&side.key);return XeenRules.data.loaded;};
@@ -1026,7 +1026,7 @@ function heroBlow(m,st,held,w){const bow=!!w;w=w||heldWeapon(m);const d=w&&XeenR
 function weaponRoll(m){const w=heldWeapon(m),d=w&&rulesOn()&&XeenRules.weaponDamage(w);if(!d)return roll(weaponDie(m));let t=d.bonus;for(let i=0;i<d.dice;i++)t+=roll(d.sides);return Math.max(1,t);}
 function armourClass(m,base){let ac=0;for(const g of (m.gear||[]))if(g.cat==='armour'&&g.worn&&!(g.v&&(g.bonus&192))){const v=rulesOn()?XeenRules.armourValue(g):null;ac+=v!=null?v:(ARMOUR_AC[g.id-1]||1)+(g.bonus||0);}
  if(rulesOn())return Math.max(0,ac+XeenRules.statBonus(statNow(m,4))+gearAttr(m,'armour_class')+(base?0:buff('bless')+(m.acTemp|0)));   /* the game's: speed bonus, items, Bless; never below 0 */
- return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-10)/2));}   /* our own: speed adds a little */
+ return ac+Math.max(0,Math.floor((((m.stats[4]||{}).value||12)-10)/2));}   /* (ours) speed adds a little */
 /* one step for a monster towards the party (walls and blocked squares stop it) */
 function chase(sp,px,py){const u=sp.userData,dx=px-u.gx,dy=py-u.gy;
  const steps=Math.abs(dx)>=Math.abs(dy)?[[Math.sign(dx),0],[0,Math.sign(dy)]]:[[0,Math.sign(dy)],[Math.sign(dx),0]];
@@ -1175,7 +1175,7 @@ async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!w.shu
 /* walking freely (and on phones): walking into something shut asks what to do about it */
 let shutAsk=0;async function shutAhead(){const w=wallAhead(),n=performance.now();if(!w||!w.shut||game.busy||n-shutAsk<1500)return;shutAsk=n;const opts=[...(w.shut.picked?['Pick the lock']:[]),'Bash it','Leave it'];
  game.busy=true;let r;try{r=await choose(w.shut.picked?'A locked '+w.shut.name:'A thin wall','',opts);}finally{game.busy=false;}shutAsk=performance.now();if(opts[r]==='Pick the lock')await pickLock();else if(opts[r]==='Bash it')await bashAhead();}
-/* everyone is down. Classic (the fight menu): the game is over, as in the original, and goes on from the last save. Otherwise our own gentler
+/* everyone is down. Classic (the fight menu): the game is over, as in the original, and goes on from the last save. Otherwise (ours) a gentler
    way: wake up at the start with half the gold */
 async function partyFalls(gen){const P=play();
  if(filmsOn()){await opening.film(side.key==='swords'?'swordsLost':side.key==='dark'?'lostDark':'lostClouds');game.busy=false;if(gen!==game.gen)return;if(SET.fight==='c'&&SET.move==='c'){await titleScreen();return;}}
@@ -1566,8 +1566,8 @@ XeenRules.load('../rulesets/xeen/').then(()=>{   /* the vanilla ruleset: the gam
  const D=XeenRules.data.spells;if(!D)return;for(const r of D.spells){const a=r.attack;if(!a||SPELLS[r.name])continue;
   SPELLS[r.name]={school:'',lvl:1,sp:1,[a.targets?'all':'one']:[1,1]};}});
 /* a spell's blow: the game's own damage when the ruleset has it (fixed, or a..b per level of the caster; Elemental Storm and
-   Prismatic Light pick their kind at random), otherwise our own dice. kind < 7 are plain damage; higher kinds are special
-   (sleep, death, undead, distortion), still done our own way. */
+   Prismatic Light pick their kind at random), otherwise dice of ours (ours). kind < 7 are plain damage; higher kinds are special
+   (sleep, death, undead, distortion), done our way (ours). */
 /* ---------- how monsters take spells and blows, by the game's rules ----------
    each monster has resistances (fire, electricity, cold, poison, energy, magic, physical; 100 = immune) and a place in the game's list:
    the later in the list, the likelier its saving throw (a roll of 1..50+place at or under its place). kinds: 1 animal, 2 insect, 3 humanoid, 4 undead, 5 golem, 6 dragon */

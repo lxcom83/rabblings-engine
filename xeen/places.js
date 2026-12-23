@@ -2,7 +2,7 @@
    town gates, the towers, mines, tombs and pyramids. Every line was collected by walking a party into the place in the original CD
    version (DOSBox, 23 December 2026) and reading where its save then stood.
    from: 'map:x,y' on that side. to: side, map, x, y, facing (0 north, 1 east, 2 south, 3 west). key: the special item (its number in
-   rulesets/xeen/items.yaml) without which nobody gets in; none: open to all. The original plays a short film at most of them; ours doesn't yet. */
+   rulesets/xeen/items.yaml) without which nobody gets in; none: open to all. The short films at most of them are in films-places.js. */
 (function(root){
 'use strict';
 const PLACES={

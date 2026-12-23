@@ -14,7 +14,7 @@ const SPELL={'Acid Spray':[17,10],'Awaken':[30],'Beast Master':[18,7],'Bless':[3
  'Finger of Death':[18,14],'Fire Ball':[13,0],'First Aid':[30],'Flying Fist':[18,14],'Frost Bite':[0,8],'Golem Stopper':[16,6],'Heroism':[30],'Holy Bonus':[30],'Holy Word':[18,13],'Hypnotize':[18,7],'Identify Monster':[20],'Implosion':[18,6],'Incinerate':[22,1],
  'Inferno':[13,1],'Insect Spray':[17,10],'Jump':[51],'Levitate':[20],'Light':[39],'Lightning Bolt':[14,3],"Lloyd's Beacon":[51],'Magic Arrow':[49,11],'Mass Distortion':[18,6],'Mega Volts':[14,4],'Moon Ray':[16,13],"Nature's Cure":[30],'Pain':[18,14],
  'Poison Volley':[49,11],'Power Cure':[30],'Power Shield':[20],'Prismatic Light':[18,14],'Prot. from Elements':[20],'Raise Dead':[30],'Resurrect':[30],'Revitalize':[30],'Shrapmetal':[16,15],'Sleep':[18,7],'Sparks':[14,5],'Star Burst':[13,15],'Stone to Flesh':[30],
- 'Sun Ray':[16,13],'Super Shelter':[30],'Suppress Disease':[20],'Suppress Poison':[20],'Teleport':[51],'Time Distortion':[51],'Town Portal':[51],'Toxic Cloud':[17,10],'Turn Undead':[18,13],'Walk on Water':[20],'Wizard Eye':[20]};
+ 'Sun Ray':[16,13],'Super Shelter':[30],'Suppress Disease':[20],'Suppress Poison':[20],'Teleport':[51],'Time Distortion':[51],'Town Portal':[51],'Toxic Cloud':[17,10],'Turn Undead':[18,13],'Walk on Water':[20],'Wizard Eye':[20]};   /* Wizard Eye's sound is (ours): its call was not found, and one routine with this sound has no caller */
 /* Elemental Storm throws its kind when it is cast: fire, electricity, cold or poison */
 const STORM=[[13,0],[14,5],[15,9],[17,10]];
 /* ctx: {on(), driver() -> the driver file's bytes, music} */

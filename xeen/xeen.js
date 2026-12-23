@@ -47,7 +47,7 @@ function readPalette(b){const p=new Uint8Array(768);for(let i=0;i<768;i++)p[i]=M
 // A sprite file is a list of frames; each frame is one or two picture pieces ("cells") drawn on top of each other.
 const STEPS=[0,1,1,1,2,2,3,3,0,-1,-1,-1,-2,-2,-3,-3];
 function readSprite(b){
- if(!b||b.length<6)throw new Error('Not a sprite.');
+ if(!b||b.length<6)throw new Error('A picture in these files is damaged.');
  const n=b[0]|b[1]<<8,frames=[];
  for(let i=0;i<n;i++){const o=2+i*4;if(o+4>b.length)break;frames.push([b[o]|b[o+1]<<8,b[o+2]|b[o+3]<<8]);}
  function cell(off,put){

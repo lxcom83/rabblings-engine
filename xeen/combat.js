@@ -32,7 +32,7 @@ function create(ctx){
  /* paralysed or stone heroes are alive but can't act */
  const able=m=>m.hp>0&&(!ctx.canAct||ctx.canAct(m));
 
- // ---------- the rules (the same in every style; numbers are our own stand-ins until the game's are read) ----------
+ // ---------- the rules (the same in every style). The game's own come from the page; the numbers here are (ours), used only when the ruleset will not load ----------
  const stat=(m,i)=>(m.stats[i]||{value:12}).value;
  function memberHit(m,f){const acc=stat(m,5),mig=stat(m,0);
   const B=k=>ctx.buff?ctx.buff(k):0,C=m.cond||{};   /* Bless: better aim; Heroism, Holy Bonus: harder blows; a curse spoils aim, confusion wastes blows */

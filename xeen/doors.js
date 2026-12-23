@@ -3,7 +3,7 @@
    look: [picture file 1 or 2, frame, can the party walk through]. Frames of f<style>2.fwl: 0 shut door, 1 open door, 2 grate, 3 smashed hole,
    4-5 arches, 6 crest, 7 raised grate, 8 double door, 9 pillars.
    Tried: 1 2 4 5 let you through (5 looks like plain wall: a secret way), 8 never does, 9 11 13 only once opened; a smashed wall becomes 3,
-   a picked grate 6, a picked door 1. Not met on any map we tried, so still a guess: 7 10 12 14 15. */
+   a picked grate 6, a picked door 1. Their pictures are the game's (the lists at 146c, 1203); whether 7 10 12 14 15 let you through is (ours), as no map we tried has them. */
 (function(root){
 'use strict';
 const LOOK={1:[2,1,1],2:[2,9,1],3:[2,3,1],4:[2,0,1],5:[1,0,1],6:[2,7,1],7:[2,8,1],8:[1,0,0],9:[2,2,0],10:[2,6,0],11:[1,6,0],12:[1,1,0],13:[2,0,0],14:[2,4,1],15:[2,5,1]};
