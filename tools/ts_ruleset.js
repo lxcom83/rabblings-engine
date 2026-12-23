@@ -59,7 +59,7 @@ save('spells.yaml','spells','cost: mana to cast; cost_more: mana for each step o
 /* ---------- items: THUNDER.GLB chunk GITM ---------- */
 let o=0,gitm=null;while(o+10<=G.length){const tag=G.toString('latin1',o,o+4),size=G.readUInt32LE(o+6);if(tag==='GITM'){gitm=o+10;break;}o+=10+size;}
 const n=u16(G,gitm),KIND={1:'armour',2:'weapon',3:'misc',5:'shield',6:'potion',8:'wand'},SKILL={16:'sword',5:'fencing',8:'knife',1:'axe_mace',12:'pole_arm',2:'bow',6:'firearms',14:'shield'},SLOT={1:'hand',3:'head',4:'legs',5:'feet',6:'chest',7:'neck',9:'finger'};
-const used=new Set(),items=[];
+const used=new Set(),items=[];const ITEMS_FOR_PEOPLE=items;
 for(let i=0;i<n;i++){const r=gitm+2+i*142,name=str(G,r+0x19,22);if(!name)continue;let id=slug(name);if(used.has(id))id+='_'+i;used.add(id);
   const k=u16(G,r+0x3d),kind=KIND[k]||'other',it={id,num:i,name,picture:str(G,r+0x2f,10),kind,cost:G.readUInt32LE(r+0x77),weight:u16(G,r+0x75),slot:SLOT[G[r+0x7b]],creation_shop:!!(G[r+0x7f]&1)};
   if(kind==='weapon'){const dice=[G[r+0x3f],G[r+0x40],G[r+0x41]],plus=[i8(G,r+0x48),i8(G,r+0x49),i8(G,r+0x4a)],T=['impaling','crushing','cutting'];
@@ -68,3 +68,18 @@ for(let i=0;i<n;i++){const r=gitm+2+i*142,name=str(G,r+0x19,22);if(!name)continu
   else if(kind==='shield'){it.defence=u16(G,r+0x41);it.skill='shield';}
   items.push(it);}
 save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book\'s tables;\nprotection: points of each kind of damage armour stops; creation_shop: offered when you make a detailed character.',list('items',items));
+
+/* ---------- the starting party and companions ----------
+   MAIN.EXE: the four default characters' statistics are a 20-byte block (Str Dex Int Will Hlt each) found by its values,
+   followed by their starting items, seven item numbers each (0xffff = none). The names are the program's own list.
+   Portraits were matched against the original's screens. Companions who join through scripts (event 83) follow. */
+{const items=new Map(ITEMS_FOR_PEOPLE.map(i=>[i.num,i.id]));
+ const blk=E.indexOf(Buffer.from([21,15,11,10,17,15,14,15,17,13]));const party=[];
+ const NAMES=['Gonchar','Delias','Fylo','Turoc Luckrider'],RACE=['jurak','human','goreaux','faerkin'],GEN=['m','m','m','f'],ARCH=['fighter','healer','wizard','thief'],PORT=[11,2,15,36];
+ /* skills: Gonchar's as his sheet shows them in the original; the other three are (ours) until their sheets are read */
+ const SKL=[{sword:50,axe_mace:10,bow:10,shield:10,see_secrets:10},{axe_mace:40,shield:20,cast_spells:50,see_secrets:10},{knife:20,pole_arm:20,cast_spells:60,xenology:20},{fencing:45,stealth:30,lock_picking:30,pick_pockets:20,see_secrets:20}];
+ for(let i=0;i<4;i++){const st=[...E.slice(blk+i*5,blk+i*5+5)];const it=[];for(let k=0;k<7;k++){const v=u16(E,blk+20+i*14+k*2);if(v!==0xffff)it.push(items.get(v)||v);}
+  party.push({id:slug(NAMES[i]),name:NAMES[i],race:RACE[i],gender:GEN[i],archetype:ARCH[i],portrait:PORT[i],str:st[0],dex:st[1],int:st[2],will:st[3],hlt:st[4],skills:SKL[i],items:it});}
+ const comp=[{id:'theros',name:'Theros',number:1,race:'ferran',gender:'m',portrait:48,items:['chain_chest_armor','chain_leg_armor','chain_coif','leather_boots','medium_shield','broad_sword']}];
+ save('party.yaml','the starting party and companions','Default party: statistics and starting items from MAIN.EXE; portraits matched against the original.\nCompanions: people who can join (script event 83 uses their number). Their statistics are still to be read.',
+  list('party',party)+'\n'+list('companions',comp));}

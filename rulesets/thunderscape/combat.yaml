@@ -1,0 +1,145 @@
+# Thunderscape (World of Aden), vanilla ruleset: the Combat Menu and fight numbers
+# Menus: the icons along the bottom bar (COMBAT.SHP: picture 0 is the bar; each icon has four pictures in a row:
+# plain, lit, pressed, shaded). Names, order and which icons are shaded were checked against the original in DOSBox.
+# "needs" says when an icon can be used; an icon that can't is shaded, as in the original.
+# Numbers marked (rule book) come from the THUNDERSCAPE rule book; numbers marked (ours) are our own until the
+# game's code for them is read. Mods override any entry by its id.
+format: "rabblings-ruleset"
+version: 1
+game: "thunderscape"
+
+bar:
+  picture: 0
+  at: [0, 164]
+  portrait: [20, 171]
+  health_bar: [50, 171]
+  first_icon: [66, 171]
+  icon_step: 26
+  tip_at: [144, 191]          # the gold name of the icon under the pointer
+  order_text_at: [20, 147]    # "Gonchar's last order was : Do Nothing"
+
+menus:
+  main:
+    - {id: "attack", icon: 37, tip: "go to attack options", menu: "attack"}
+    - {id: "defend", icon: 109, tip: "go to defend options", menu: "defend"}
+    - {id: "stealth", icon: 57, tip: "go to stealth options", menu: "stealth", needs: {skill: "stealth"}}
+    - {id: "missile", icon: 1, tip: "go to missile options", menu: "missile", needs: {ranged_in_hand: true}}
+    - {id: "spell", icon: 29, tip: "go to spell options", needs: {spells: true}}
+    - {id: "inventory", icon: 113, tip: "go to inventory options", menu: "inventory"}
+    - {id: "talk", icon: 93, tip: "go to talk options", menu: "talk", needs: {skill: "fast_talk"}}
+    - {id: "repeat", icon: 69, tip: "execute last orders"}   # usable from the first round ("Do Nothing")
+    - {id: "back", icon: 61, tip: "go back", needs: {not_first: true}}
+  attack:
+    - {id: "standard", icon: 53, tip: "Standard attack", needs: {weapon_in_hand: true}}
+    - {id: "berserk", icon: 121, tip: "Berserk attack", needs: {weapon_in_hand: true}}
+    - {id: "vitals", icon: 101, tip: "attack for vitals", needs: {weapon_in_hand: true}}
+    - {id: "feint", icon: 5, tip: "Feint attack", needs: {skill: "fencing"}}
+    - {id: "mighty_blow", icon: 33, tip: "Mighty Blow", needs: {crushing_weapon: true}}   # (rule book) clubs or maces; shaded for a hand axe in the original
+    - {id: "shield_bash", icon: 77, tip: "Shield Bash", needs: {shield_in_hand: true}}
+    - {id: "kick", icon: 117, tip: "Kick", needs: {skill: "martial_arts"}}
+    - {id: "close_combat", icon: 45, tip: "close combat", needs: {small_weapon: true}}
+    - {id: "back", icon: 61, tip: "go to main options"}
+  defend:
+    - {id: "defensive", icon: 81, tip: "defensive attack", needs: {weapon_in_hand: true}}
+    - {id: "dodge", icon: 97, tip: "Dodge", needs: {skill: "acrobatics"}}
+    - {id: "stop_thrust", icon: 17, tip: "Stop Thrust", needs: {weapon_skill: "pole_arm"}}
+    - {id: "flee", icon: 73, tip: "flee"}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {id: "back", icon: 61, tip: "go to main options"}
+  inventory:
+    - {id: "ready", icon: 113, tip: "ready and use weapons"}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {id: "back", icon: 61, tip: "go to main options"}
+  # stealth, missile and talk: icons chosen by their pictures; their names in the original are still to be read
+  stealth:
+    - {id: "hide", icon: 105, tip: "Hide"}
+    - {id: "backstab", icon: 41, tip: "Backstab", needs: {hidden: true}}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {id: "back", icon: 61, tip: "go to main options"}
+  missile:
+    - {id: "aim", icon: 13, tip: "Aim missile weapon"}
+    - {id: "shoot", icon: 21, tip: "Shoot"}
+    - {id: "missile_vitals", icon: 9, tip: "attack for vitals"}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {id: "back", icon: 61, tip: "go to main options"}
+  talk:
+    - {id: "confuse", icon: 89, tip: "Confuse foe"}
+    - {id: "parlay", icon: 85, tip: "Parlay"}
+    - {id: "bribe", icon: 65, tip: "Bribe"}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {}
+    - {id: "back", icon: 61, tip: "go to main options"}
+
+# what each order is called in "<name>'s last order was : <order>"
+order_names:
+  none: "Do Nothing"
+  standard: "Standard attack"
+  berserk: "Berserk attack"
+  vitals: "attack for vitals"
+  feint: "Feint attack"
+  mighty_blow: "Mighty Blow"
+  shield_bash: "Shield Bash"
+  kick: "Kick"
+  close_combat: "close combat"
+  defensive: "defensive attack"
+  dodge: "Dodge"
+  stop_thrust: "Stop Thrust"
+  flee: "flee"
+  hide: "Hide"
+  backstab: "Backstab"
+  aim: "Aim missile weapon"
+  shoot: "Shoot"
+  missile_vitals: "attack for vitals"
+  confuse: "Confuse foe"
+  parlay: "Parlay"
+  bribe: "Bribe"
+  spell: "Cast spell"
+
+numbers:
+  skill_floor: "dex"              # (rule book) a combat skill below Dexterity works at Dexterity
+  extra_attack_every: 150         # (rule book) one more attack per hand for each 150 points of skill
+  extra_attack_every_martial: 100 # (rule book)
+  parry: 0.5                      # (rule book) defending uses half the weapon skill to parry
+  block: 1.0                      # (rule book) the whole shield skill to block
+  dodge: 0.667                    # (rule book) two thirds of acrobatics to dodge
+  impaling_after_armour: 2.0      # (rule book) impaling damage that gets through armour is doubled
+  cutting_after_armour: 1.5       # (rule book) cutting damage that gets through armour gains half again
+  armour_blocks: "1 to rating"    # (rule book) armour of rating 6 stops 1-6 points
+  berserk_hit: 2.0                # (rule book) doubles the chance to hit
+  berserk_be_hit: 1.5             # (ours) how much easier a berserk character is to hit
+  vitals_hit: 0.5                 # (ours) harder to land
+  vitals_damage: 2.0              # (ours) more damage
+  mighty_blow_damage: 3.0         # (rule book) triples the damage
+  kick_damage: [2, 12]            # (rule book) 2-12 plus strength's crushing bonus
+  feint_help: 1.25                # (ours) others hit the feinted foe this much more easily for the round
+  defensive_hit: 0.5              # (rule book) half the weapon skill
+  defensive_damage: 0.5           # (ours) less damage
+  defensive_guard: 1.5            # (ours) defences raised by this much
+  close_combat_guard: 0.75        # (rule book: lowers defences) (ours: by how much)
+  backstab_damage: 5.0            # (rule book) up to five times
+  aim_bonus: 0.5                  # (rule book) +50% to hit for each round spent aiming
+  flee_chance: 0.5                # (ours)
+  hit_cap: 95                     # (ours) the best chance to hit, in percent
+  hit_floor: 5                    # (ours) the worst
+  strength_damage: [16, 3]        # (ours) +1 damage for every 3 points of Strength above 16
