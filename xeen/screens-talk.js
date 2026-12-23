@@ -21,7 +21,8 @@ function create(H){
  /* what did not fit on a page comes on the next one, after a key */
  async function pages(win,t){hush();const mark=win===12?'\x03c':'';let rest=t,first=true;s.start();s.open(win);for(;;){const text='\r\x0cd\x01'+(first?'':mark)+(first&&win===12?'\x03c':'')+rest;first=false;s.edge(win);rest=s.text(win,text);s.setButtons([]);s.show();
    if(!rest){change({page:{win,text}});break;}await s.anyKey();}s.close(win);s.stop();}   /* the last page stays up: the script asks for the key, or the party walks on */
- function icons(){const y=H.words()||!(held.person||s.isOpen(40))?75:101;s.draw('global.icn',7,232,74);s.draw('confirm.icn',0,235,y);s.draw('confirm.icn',2,260,y);s.setButtons([[235,y,24,20,'Y'],[260,y,24,20,'N']]);}
+ /* with Text off the speaker's little window goes over the dark stone behind the two buttons ((game) 1b98:4910) */
+ function icons(again){const y=H.words()||!(held.person||s.isOpen(40))?75:101,p=held.person;s.draw('global.icn',7,232,74);if(!H.words()){if(again)again();else if(p){show(s,p.name,p.text,p.face,0);s.forget();}}s.draw('confirm.icn',0,235,y);s.draw('confirm.icn',2,260,y);s.setButtons([[235,y,24,20,'Y'],[260,y,24,20,'N']]);}
  async function yesKey(){for(;;){const k=await s.key();if(k==='Y')return true;if(k===null||k==='N'||k==='Escape')return false;}}
  const yesNo=async()=>{s.start();icons();s.show();const r=await yesKey();s.stop();H.hushSpeech();hush();return r;};
  const anyKey=async()=>{s.start();s.setButtons([]);s.show();await s.anyKey();s.stop();};
@@ -29,9 +30,9 @@ function create(H){
   let r=0;for(;;){const k=await s.key();if(k===null||k==='Escape')break;if(/^[1-6]$/.test(k)&&+k<=max){r=+k;break;}}s.stop();return r;}
  /* someone speaks. ask: a yes or no at the end (true, false); stay: the words stay up for the question the script asks next */
  async function person(name,t,face,ask,stay){hush();if(stay){change({person:{name,text:t,face}});return false;}s.start();let rest=t,r=false;
-  for(;;){const words=rest;rest=show(s,name,words,face,0);if(!rest&&ask)icons();else s.setButtons([]);s.show();
+  for(;;){const words=rest;rest=show(s,name,words,face,0);if(!rest&&ask)icons(()=>show(s,name,words,face,0));else s.setButtons([]);s.show();
    const aloud=H.spoken(),until=performance.now()+Math.min(6000,words.length*45),talks=()=>aloud?H.spoken():performance.now()<until;let k=null;   /* the mouth moves while the line is spoken, or about as long as the words would take */
-   for(;;){k=await s.key(talks()?TICK*3:null);if(k===null&&s.on){show(s,name,words,face,talks()?H.rnd(0,3):0);if(!rest&&ask)icons();s.show();continue;}if(rest||!ask||k===null||k==='Y'||k==='N'||k==='Escape')break;}
+   for(;;){k=await s.key(talks()?TICK*3:null);if(k===null&&s.on){const mouth=talks()?H.rnd(0,3):0;show(s,name,words,face,mouth);if(!rest&&ask)icons(()=>show(s,name,words,face,mouth));s.show();continue;}if(rest||!ask||k===null||k==='Y'||k==='N'||k==='Escape')break;}
    if(rest)continue;r=k==='Y';break;}
   s.close(11);s.close(40);s.stop();H.hushSpeech();return r;}
  /* someone asks for a number (0: never mind) */
