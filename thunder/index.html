@@ -444,8 +444,8 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   t.heading=Math.atan2(P.x-t.x,P.y-t.y);
   for(let k=0;k<n&&t.hp>0;k++)if(Math.random()*100<CB.hitChance(m,kind,t,R)){const d=CB.damage(m,o==='backstab'&&m.hidden?'backstab':kind,t)+((fight.buff&&fight.buff.strength)|0);t.hp-=d;total+=d;hits++;}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
-  if(hits){t.hurt=.25;playSound(1001);await cSay(who+' hits the '+t.name+' for '+total+'.');if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;giveExp(Math.round(t.exp/party.filter(q=>q.hp>0).length));await cSay('The '+t.name+' dies.');}}
-  else await cSay(who+' misses the '+t.name+'.');
+  if(hits){t.hurt=.25;playSound(1001);await cSay(who+' attacks '+t.name+' and hits for '+total);if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;giveExp(Math.round(t.exp/party.filter(q=>q.hp>0).length));await cSay(t.name+' dies');}}
+  else await cSay(who+' attacks '+t.name+' and misses');
   if(!target()){cWon();return;}}
  await cFoes(R);}
 async function cFoes(R){if(!fight)return;const near=foesNear(MELEE+.5);
