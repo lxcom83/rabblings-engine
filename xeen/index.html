@@ -183,6 +183,7 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="screens-magic.js?v=20261223d"></script>
 <script src="frame.js?v=20261223d"></script>
 <script src="fight-rules.js?v=20261223d"></script>
+<script src="warzone.js?v=20261223d"></script>
 <script src="fight-world.js?v=20261223d"></script>
 <script src="screens-fight.js?v=20261223d"></script>
 <script src="screens-talk.js?v=20261223d"></script>
@@ -887,11 +888,19 @@ function smithStock(){const I=itemList(),mz=hereMaze(),k=side.key==='dark'?'dark
  const order={weapons:0,armour:1,jewellery:2,other:3};return out.sort((a,b)=>order[a.g.cat]-order[b.g.cat]);}
 async function townService(id,sq){const h=!classic.on()&&SHOP_HELLO[id]&&(SERVICES[id]||id===1)?SHOP_HELLO[id]:null;if(h)voice(h[0],h[1]);musicShop(id);
  try{return await townServiceIn(id,sq);}finally{if(h)voice('goodbye','gdluck1');musicHere();}}
-async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(classic.on()&&id<6){refreshHeroes();sharePack();const r=await classic.town.visit(id);if(r){if(window.xeenLayout)xeenLayout.draw(true);saveGame();return r==='moved'?'moved':undefined;}}
+/* the Warzone (warzone.js): its monsters are set loose for as long as the party stays on the map */
+let arena=null;
+async function warzone(sq){const a=sq.maze,mz=a.maze,talk=classic.on()?classic.talk:null,T=talk?sq.ev.raw:sq.ev.texts,mons=()=>world&&world.mons?[...world.mons.values()].filter(sp=>!sp.userData.dead&&sp.visible&&sp.userData.key.startsWith(side.key+':'+a.id+':')):[];
+ return XeenWarzone.visit({texts:T,rnd:smithRnd,party:scriptHeroesAll(),begun:()=>arena===mz,alive:()=>mons().length>0,end:()=>{arena=null;},
+  say:(n,t,f,ask)=>talk?talk.person(n,t,f,ask):say(n.split('\n')[0],t,ask).then(r=>ask?r===0:false),number:async(n,t,f)=>talk?talk.personNumber(n,t,f):Number(await askText(t.trim(),'','',2))||0,
+  begin:(kinds,list)=>{arena=mz;const P=play();for(const k of [...(P.killed||[])])if(k.startsWith(side.key+':'+a.id+':'))P.killed.delete(k);if(world.mons)for(const [k,sp] of [...world.mons])if(k.startsWith(a.id+':')){sp.visible=false;sp.userData.dead=true;sp.parent&&sp.parent.remove(sp);world.mons.delete(k);}
+   mz.mob.monsterTypes=kinds;mz.mob.monsters=list.map(m=>({x:-128,y:-128,i:m.i,dir:0}));list.forEach((m,i)=>placeMonster(a,i,m.x,m.y));for(const sp of mons())sp.userData.awake=true;player.yaw=-Math.PI/2;monAt='';},
+  leave:(id,x,y,d)=>{goToMaze(id,x,y,d);if(!landsOK(id,x,y))goToMaze(28,18,4,d);return 'moved';}});}
+async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&rulesOn())return warzone(sq);if(classic.on()&&id<6){refreshHeroes();sharePack();const r=await classic.town.visit(id);if(r){if(window.xeenLayout)xeenLayout.draw(true);saveGame();return r==='moved'?'moved':undefined;}}
  if(P.bank===undefined){P.bank=0;P.bankGems=0;}
  const money=()=>'You have '+P.gold+' gold and '+P.gems+' gems.';
  const name=SERVICES[id]||(side.key==='swords'&&SWORDS_SHOPS[id]?SWORDS_SHOPS[id].title:'');const shop=id===1?SHOPS[1]:side.key==='swords'?SWORDS_SHOPS[id]:null;
- if(!name){const r=await enterPlace(id,sq);if(r)return r;await choose('A special place',id===6?'The Warzone\'s battles are not in yet.':'What happens here is not in yet.',['Leave']);return;}
+ if(!name){const r=await enterPlace(id,sq);if(r)return r;await choose('A special place','What happens here is not in yet.',['Leave']);return;}
  while(gen===game.gen){let r;
   if(id===0){r=await choose('Bank of Xeen',money()+'\nIn the bank: '+P.bank+' gold and '+P.bankGems+' gems.',['Deposit all gold','Withdraw all gold','Deposit all gems','Withdraw all gems','Leave']);
    if(r<4)snd.play('coina');if(r===0){P.bank+=P.gold;P.gold=0;}else if(r===1){P.gold+=P.bank;P.bank=0;}else if(r===2){P.bankGems+=P.gems;P.gems=0;}else if(r===3){P.gems+=P.bankGems;P.bankGems=0;}else return;}

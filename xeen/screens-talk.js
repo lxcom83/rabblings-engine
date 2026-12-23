@@ -34,11 +34,13 @@ function create(H){
    for(;;){k=await s.key(performance.now()<until?TICK*3:null);if(k===null&&s.on){show(s,name,words,face,performance.now()<until?H.rnd(0,3):0);if(!rest&&ask)icons();s.show();continue;}if(rest||!ask||k===null||k==='Y'||k==='N'||k==='Escape')break;}
    if(rest)continue;r=k==='Y';break;}
   s.close(11);s.close(40);s.stop();return r;}
+ /* someone asks for a number (0: never mind) */
+ async function personNumber(name,t,face){hush();s.start();show(s,name,H.words()?t:t,face,0);s.setButtons([]);s.show();const r=await s.line(H.words()?11:40,{max:2,digits:true,just:1});s.close(11);s.close(40);s.stop();return Number(r)||0;}
  /* the number of the hero, from 1; 0: nobody */
  async function who(title,what){const L=H.party();if(L.length<2)return L.length;if(held.message||held.page)change({message:'',page:null});s.start();s.open(36);H.townScreen.faces();
   for(;;){s.text(36,put('\x0cd\x01\r\x03c%s\n\nWho will\n%s?\n\x0b055F1 - F%u',title,what,L.length));s.setButtons(FACES);s.show();const k=await s.key();if(k===null||k==='Escape'){s.close(36);s.stop();return 0;}
    const f=/^F([1-6])$/.exec(k);if(f&&+f[1]<=L.length&&await H.canAct(L[f[1]-1])){s.close(36);s.stop();return +f[1];}}}
  async function password(q){s.start();s.open(6);s.text(6,'\r\x0cd\x01\x03c'+q+'\x0b024\t000');s.show();const r=await s.line(6,{max:30,just:1});s.close(6);s.stop();return r;}
- return {drawHeld,quiet,done,message,sign,pages,yesNo,anyKey,number,person,who,password,sig:()=>n};}
+ return {drawHeld,quiet,done,message,sign,pages,yesNo,anyKey,number,person,personNumber,who,password,sig:()=>n};}
 root.XeenTalk={create};
 })(window);

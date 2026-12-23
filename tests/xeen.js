@@ -87,8 +87,13 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
 {const V=require('../xeen/saves.js'),d=new Map(),store={getItem:k=>d.has(k)?d.get(k):null,setItem:(k,v)=>{if(v==='too big')throw new Error('full');d.set(k,v);}},s=V.create(store);
  ok(s.put('world',2,'Before the tower','{"a":1}')&&s.list('world')[2].name==='Before the tow'+'e'&&s.data('world',2)==='{"a":1}'&&!s.list('swords').some(Boolean),'named saves');ok(!s.put('world',2,'x','too big')&&s.data('world',2)==='{"a":1}','a full browser keeps the old one');}
 {const Q=require('../xeen/program.js');ok(Q.fmt('%s has %lu%% %02u|%+d|%3d','Tyro',5,7,3,-1)==='Tyro has 5% 07|+3| -1'&&Q.say(Q.read(null),'x','ours')==='ours','the program\'s lettering codes, and our words without it');}
+/* warzone.js, played through with answers written down */
+const WZ=(async()=>{const W=require('../xeen/warzone.js');ok([1,2,3,4,11,12,13,21,112].map(W.nth).join()==='1st,2nd,3rd,4th,11th,12th,13th,21st,112th','first, second ... twelfth');
+ ok([1,2,3,4,5,6,7,8,9,10].every(l=>[1,2,3,4,5,6,7].every(d=>{const k=W.kind(l,()=>d);return k>=1&&k<=67&&k!==59&&k!==28;})),'the monsters of every level');ok(W.spot((a,b)=>b===11?5:8).join()==='5,5','no one starts inside a post');
+ const said=[],P=[{name:'A'},{name:'B',arena:3}];let up=false,on=false,answers=[7,99,3];const o={texts:['fight?','go','begin','the %d%s time','not yet'],rnd:(a,b)=>a,party:P,begun:()=>on,alive:()=>up,end:()=>{on=false;},say:async(n,t,f,ask)=>{said.push(t);return ask;},number:async()=>answers.shift(),begin:(k,L)=>{on=up=true;said.push(k.length+' kinds '+L.length);},leave:(...a)=>a.join()};
+ await W.visit(o);await W.visit(o);up=false;const went=await W.visit(o);ok(said.join('|')==='fight?|begin|5 kinds 3|not yet|the 1st time'&&went==='28,7,6,1'&&P[0].arena===1&&P[1].arena===4&&P[0].awards.join()==='9','a war game from start to finish');})();
 /* the CD's own archives, out of a disc image */
-(async()=>{const cc=FX.playable().cc,img=FX.disc([['README.TXT',new Uint8Array([1,2,3])],['XEEN.CC',cc]]);let read=0;const got=await X.readDisc(async(o,k)=>{read+=k;return img.subarray(o,o+k);},['XEEN.CC','DARK.CC']);
+(async()=>{await WZ;const cc=FX.playable().cc,img=FX.disc([['README.TXT',new Uint8Array([1,2,3])],['XEEN.CC',cc]]);let read=0;const got=await X.readDisc(async(o,k)=>{read+=k;return img.subarray(o,o+k);},['XEEN.CC','DARK.CC']);
  ok(got.length===1&&got[0].name==='XEEN.CC'&&Buffer.compare(Buffer.from(got[0].bytes),Buffer.from(cc))===0&&X.readCC(got[0].bytes,'XEEN.CC').has('mm4.pal'),'an archive read from a CD image');ok(read<img.length,'without reading the whole image');
  await assert.rejects(()=>X.readDisc(async(o,k)=>new Uint8Array(k),['XEEN.CC']),/not a CD-ROM image/);n++;
  console.log('xeen tests passed:',n);})().catch(e=>{console.error(e);process.exitCode=1;});

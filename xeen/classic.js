@@ -28,7 +28,7 @@ function create(ctx){
   gemOf:m=>m.hp<1?4:m.hp>m.maxHp?3:m.hp===m.maxHp?0:m.hp>=(m.maxHp>>2)?1:2,
   async canAct(m){if(HL.able(m))return true;await town.note(Pr.fmt(H.word('is not in any condition','%s is not in any condition to perform actions!'),m.name));return false;},
   condition(m,k,n){m.cond=m.cond||{};m.cond[k]=Number(m.cond[k]||0)+n;},
-  awardLines(m){const L=lines('award.bin');return (m.awards||[]).slice().sort((a,b)=>a-b).filter(a=>a<88).map(a=>Pr.fmt(L[a]||'',a===17?(m.race==='Half-orc'?'H-Orc':m.race):1));},
+  awardLines(m){const L=lines('award.bin');return (m.awards||[]).slice().sort((a,b)=>a-b).filter(a=>a<88).map(a=>Pr.fmt(L[a]||'',a===9&&ctx.side()!=='swords'?m.arena|0||1:a===17?(m.race==='Half-orc'?'H-Orc':m.race):1));},
   pass:min=>ctx.passTime(min),town:i=>lines('tavern.bin')[i]||'',
   /* the bank, the temple, the training ground */
   training(m){const most=(HR.TEACHES[ctx.side()]||{})[ctx.map()]||255,full=m.level>=most;return {full,need:full?0:HR.expNeeded(m.cls,m.level)-(m.exp||0),cost:HR.trainingCost(m.level)};},
