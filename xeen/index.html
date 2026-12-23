@@ -80,8 +80,10 @@ body.lay-wide.lay-on #mini{border:3px solid #8a6a3a;border-radius:6px}
 body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:none}   /* the portraits already show who is ready */
 @media (max-width:700px){#lay-wide .party{flex-direction:row;top:52px;left:56px;gap:4px;--pf:40px}#lay-wide .pc{padding:2px;border-width:1px}#lay-wide .info{display:none}#lay-wide .compass{width:56px;height:56px;top:104px;right:8px}#lay-wide .compass b{font-size:16px}#lay-wide .purse{top:164px;right:8px}#lay-wide .dock{right:8px;bottom:auto;top:186px;flex-direction:column}#lay-wide .dock button{width:44px;height:44px}}#touch #run.on{background:#5a46a8}
 .howplay{background:#241f33;border:1px solid #4a4166;border-radius:10px;padding:10px 12px;margin:10px 0}
-.howplay .ends{display:flex;justify-content:space-between;font-size:13px;color:#c8b6ff}.howplay input[type=range]{width:100%;margin:6px 0}
-.howplay .now{font-size:13px;color:#b8aed8;min-height:2.6em}
+.rab-ends{display:flex;justify-content:space-between;font-size:13px;color:#c8b6ff}.howplay input[type=range]{width:100%;margin:6px 0}
+.rab-now{font-size:13px;color:#b8aed8;min-height:2.6em}.rab-opts h4{margin:8px 0 0;font-size:15px}.rab-why{font-size:12px;color:#8f86ad}
+.rab-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:4px 0 12px}.rab-row button{background:#2a2440;color:#ddd;border:1px solid #4a4166;border-radius:8px;padding:10px 6px;font:inherit;font-size:14px}.rab-row button.on{background:#5a46a8;border-color:#8a7ad8;color:#fff}
+#howplay h4,#howplay .rab-why,#howplay .rab-row{display:none}   /* the start page shows only the slider */
 #setp{position:absolute;inset:0;z-index:6;display:none;background:rgba(8,6,14,.8);overflow:auto;padding:12px;box-sizing:border-box}
 #setp .card{max-width:560px;margin:40px auto;background:#1b1728;border:1px solid #4a4166;border-radius:12px;padding:14px}
 #setp .opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:4px 0 12px}
@@ -149,7 +151,7 @@ body.xscreen-on #msg{z-index:9}
  Move with the arrow keys (or WASD, under Settings), click the view to look with the mouse, M for a big map, O for how it plays (the game as it was, up to the full Rabblings Engine, also under Settings). You start with the game's own party (P or the Party button): quests, shops, spells, items, fights and music all work. On phones use the on-screen buttons.</p>
 </div></div>
 <canvas id="mini" width="220" height="220"></canvas>
-<div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><div id="setopts"></div><h4>Controller and keys</h4><div class="why">Bluetooth or USB game controllers work: pair yours, then press any button. Change any button or key to suit you.</div><div class="opt"><button id="padbtn">Controller and keys</button></div></div></div>
+<div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><h4>Music</h4><div class="why">The game's own songs, played on a synth made to sound like the card they were written for. Sound off (N) silences them too.</div><div class="opt"><button id="musicsw">Music: on</button></div><h4>Controller and keys</h4><div class="why">Bluetooth or USB game controllers work: pair yours, then press any button. Change any button or key to suit you.</div><div class="opt"><button id="padbtn">Controller and keys</button></div></div></div>
 <div id="info"></div>
 <div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div><div id="hit"></div><div id="cbt"></div>
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>
@@ -205,6 +207,8 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="opening.js?v=20261223k"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
 <script src="../fx/fx.js?v=20261219b"></script>
+<script src="../ui/options.js"></script>
+<script src="settings.js?v=20261223k"></script>
 <script src="../ui/skin.js?v=20261212d"></script>
 <script src="../input/pad.js?v=20261212d"></script>
 <script>
@@ -1467,35 +1471,11 @@ function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!ma
  mg.beginPath();mg.moveTo(0,-7);mg.lineTo(5,5);mg.lineTo(-5,5);mg.closePath();mg.fill();mg.restore();}
 
 // ---------- how it plays: Classic to full Rabblings Engine ----------
-/* each option has a classic way (as the 1990s games did it) and a Rabblings way; the slider turns on the Rabblings ways in this order */
-const OPTS=[
- {k:'art',name:'Pictures',c:'Original pixels',r:'Smoothed or upscaled',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
- {k:'look',name:'Looking',c:'Straight ahead',r:'Free look',why:'Classic keeps your view level. Free look lets you look up and down with the mouse or a drag.'},
- {k:'move',name:'Moving',c:'Square by square',r:'Free walking',why:'Classic steps one square and turns a quarter at a time, like the original; shops, chests, gates and levers wait for the space bar or a tap on the view, and monsters move when you do. Free walking glides, and things happen as you reach them.'},
- {k:'light',name:'Light in dungeons',c:'Dark until Light is cast',r:'Torchlight',x:'Even',why:'Classic: mines, sewers and tombs are pitch black until someone casts Light, as in the original. Even lights everything alike. Torchlight darkens what is far away and flickers, so dungeons feel lit by the party\'s torch.'},
- {k:'map',name:'Map',c:'Explored squares',r:'Whole map',why:'Classic: the map needs a hero with the Cartographer skill and shows only the squares you have stood on, as the original\'s did; in the Xeen frame, click the corner panel for it. Whole map shows everything.'},
- {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'},
- {k:'fight',name:'Combat',c:'Fight menu',r:'Day of the Destroyer style',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Day of the Destroyer style (Might and Magic VI): fights happen in real time where the monsters are; archers and casters shoot from afar. Aim with the crosshair; Enter or a click attacks with whoever is ready (close up, or with a bow from afar), right-click casts the hero\'s Quick Spell (K picks it), and each hero then recovers. B switches turn-based on and off: time stands still and heroes and monsters act one at a time, the quickest most often.'},
- {k:'foes',name:'Monsters in a fight',c:'Line up in front of you',r:'Stay where they are',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
- {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Widescreen',x:'Simple toolbar',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. Widescreen fills the screen, with the party down the left like Might and Magic IX. Simple keeps the toolbar along the top (best on phones). The ☰ button opens the toolbar in the other two.'},
- {k:'face',name:'When something attacks',c:'Turn to face it',r:'Show where it is',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the ◎ button, faces the last attacker any time.'},
- {k:'music',name:'Music',c:'Off',r:'On',why:'The game\'s own songs, played on a synth made to sound like the AdLib card they were written for. Sound off (N) silences them too.'},
- {k:'films',name:'Films and title screen',c:'Shown',r:'Skipped',why:'Classic: the game opens with its own films, title picture and menus, and ends with its endings, read from your files (the CD\'s INTRO.CC holds most of them). A key, a click or a tap skips a film. In the other layouts only the endings are shown.'},
- {k:'keys',name:'Keys',c:'Xeen keys (WASD)',r:'Day of the Destroyer keys',why:'Day of the Destroyer keys are Might and Magic VI\'s: arrow keys walk (Ctrl+arrows step sideways), Enter switches turn-based on and off, A attacks, S casts the Quick Spell, C casts a spell, Tab picks the next hero, Q shows the quests. With either, U uses an item (a wand, a potion, a scroll). Xeen keys walk with W A S D (Q and E turn), Enter attacks, B switches turn-based, Z casts the Quick Spell, K casts, J shows the quests.'}];
-/* PC players start with the Day of the Destroyer style; phones and tablets with the fight menu (both can change it in Settings) */
-const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
-const NEWDEF={films:'c',light:'x',fight:TOUCH?'c':'r',foes:'r',face:'c',screen:'x',keys:TOUCH?'c':'r'};   /* options added later start as the game played before they existed */
-const SETKEY='xeenlab-settings';
+/* the options themselves, and how they are kept, are in settings.js on the shared panel (ui/options.js) */
+const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;   /* phones and tablets start with the fight menu, PCs with the Day of the Destroyer style */
 let artPending=false;
-let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,NEWDEF[o.k]||(o.k==='art'||o.k==='light'?'c':'r')]));   /* until someone chooses, it plays as it always has */
-if(!XeenCombat.DIFF[SET.diff])SET.diff='classic';
-if(SET.light==='c'&&!SET.lightV&&SET.move!=='c')SET.light='x';SET.lightV=1;   /* 'c' used to mean even light: whoever plays that way keeps it */
-if(SET.fight==='x')SET.fight='r';   /* the old real-time choice is now part of the Day of the Destroyer style */
-try{if(SET.keys===undefined&&localStorage.getItem(SETKEY))SET.keys='c';}catch(e){}   /* players from before the Keys choice keep the keys they know */
-for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r'&&!(o.x&&SET[o.k]==='x'))SET[o.k]=NEWDEF[o.k]||'r';
-const SLID=()=>OPTS.filter(o=>o.k!=='music'&&o.k!=='films');   /* music is its own switch, not part of the Xeen-to-Rabblings slider */
-const level=()=>{const L=SLID();let n=0;for(const o of L){if(SET[o.k]==='r')n++;else break;}return L.every((o,i)=>(i<n)===(SET[o.k]==='r'))?n:null;};
-function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
+const settings=XeenSettings.create({levels:XeenCombat.DIFF,touch:TOUCH,apply:k=>{if(k!=='diff')applySet(k);}}),SET=settings.set;
+const saveSet=()=>{},drawSetUI=()=>{settings.draw();$('musicsw').textContent='Music: '+(SET.music==='c'?'off':'on');};   /* SET keeps itself */
 function applySet(o){/* put one option into effect now */
  if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode===want)artPending=false;else{if(game.busy){artPending=true;}else{artPending=false;artMode=want;$('art').value=want;if(area)rebuildKeep();}}}
  if(!o||o==='look'){if(SET.look==='c')player.pitch=0;}
@@ -1505,27 +1485,8 @@ function applySet(o){/* put one option into effect now */
  if(!o||o==='fight'){combat.reset();}
  if(!o||o==='screen'){xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}
  if(!o||o==='music'){if(SET.music==='c')music.stop();else if(o)musicHere();}}
-function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
-function setLevel(n,from){SLID().forEach((o,i)=>{if(o.k!=='screen')SET[o.k]=i<n?'r':'c';});if(!TOUCH){if(n===0)SET.screen='c';else if(SET.screen==='c')SET.screen='x';}   /* the Classic end is the original's own frame too (on phones the toolbar stays) */
- saveSet();applySet();drawSetUI(from);}
-const sliders=[];
-function sliderText(){const n=level();return (n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:SET[o.k]==='x'?o.x:o.c)).join(' · ');}
-function syncSliders(except){const n=level(),v=n===null?SLID().filter(o=>SET[o.k]==='r').length:n;for(const sl of sliders){if(sl.r!==except)sl.r.value=v;sl.now.textContent=sliderText();}}
-function sliderInto(box){if(box.dataset.made)return;box.dataset.made='1';const n=level();box.innerHTML='';const ends=document.createElement('div');ends.className='ends';ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
- const r=document.createElement('input');r.type='range';r.min=0;r.max=SLID().length;r.step=1;r.value=n===null?SLID().filter(o=>SET[o.k]==='r').length:n;r.setAttribute('aria-label','How it plays, from Classic to full Rabblings Engine');
- const now=document.createElement('div');now.className='now';
- r.oninput=()=>{setLevel(+r.value,r);};box.append(ends,r,now);sliders.push({r,now});now.textContent=sliderText();}
-function drawSetUI(from){sliderInto($('howplay'));sliderInto($('sethow'));syncSliders(from);const box=$('setopts');box.innerHTML='';
- for(const o of OPTS){const h=document.createElement('h4');h.textContent=o.name;const w=document.createElement('div');w.className='why';w.textContent=o.why;const row=document.createElement('div');row.className='opt';
-  for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r],...(o.x?[['x','Rabblings: '+o.x]]:[])]){const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
-  box.append(h,w,row);}
- {const h=document.createElement('h4');h.textContent='Difficulty';const w=document.createElement('div');w.className='why';
-  w.textContent='The monsters keep their own Xeen strength in every setting: difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round you (Expert), and how quickly the party recovers. Classic is closest to the original game.';
-  const row=document.createElement('div');row.className='opt';row.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
-  for(const [k,d] of Object.entries(XeenCombat.DIFF)){const b=document.createElement('button');b.textContent=d.name;b.className=SET.diff===k?'on':'';b.onclick=()=>{SET.diff=k;saveSet();drawSetUI();};row.appendChild(b);}
-  box.append(h,w,row);}}
 function showSettings(){if($('party').style.display==='block'||game.busy||$('msg').style.display==='block'){tell('Finish what you are doing first, then open Settings.');return;}drawSetUI();$('setp').style.display='block';if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;}
-$('setbtn').onclick=showSettings;
+$('setbtn').onclick=showSettings;$('musicsw').onclick=()=>{SET.music=SET.music==='c'?'r':'c';applySet('music');drawSetUI();};
 /* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
 RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#setp','#msg'],touch:{sel:'#touch',display:'grid',css:'grid-template-columns:repeat(4,48px)'},active:()=>$('load').style.display==='none',
  actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
