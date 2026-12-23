@@ -18,7 +18,7 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 
 ## Status
 
-Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, scripts, people, shops, guilds, training, fights, spells, resting, saving and the endings (as text). `docs/ENGINE-STATUS.md` has the table. Every scripted square of all three games (5,148 of them) has been run through the player with random answers, without an error, and the endings were played from just before them.
+Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, scripts, people, shops, guilds, training, fights, spells, resting, saving and the endings. `docs/ENGINE-STATUS.md` has the table. Every scripted square of all three games (5,148 of them) has been run through the player with random answers, without an error, and the endings were played from just before them.
 
 **Which files.** World of Xeen is GOG's Might and Magic 4-5. The CD version is the one we follow: its starting files are in the `WORLD` folder and its own XEEN.CC and DARK.CC are inside the disc image `GAME1.GOG`. Give the player the whole game folder and it uses those; the archives lying beside the image are the floppy version's, with slightly different wording. The floppy version's files beside them still load on their own, but GOG's floppy `DARK.CUR` is somebody's half-played game. Saves made on either are found again.
 
@@ -35,15 +35,20 @@ Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, script
 
 **Speech.** World of Xeen's CD version has people speak. Add GOG's `MUSIC` folder (choosing the whole game folder does) and they do: the maps' scripts say which track and from when to when.
 
-**Not in yet:** the films (opening, at towers and mines, endings) and the ending's score; signing in at a tavern on the original's own screen; the stock and screens of Swords of Xeen's own shops; the AdLib sound effects; the choice between Adventurer and Warrior.
+- The window on the world is painted from the game's own flat pictures as the original paints it (`view-classic.js`), and matches it dot for dot wherever we compared the two.
+- It starts as the original does: the company signs, the opening film, the title picture and its menus, ten places to save, Adventurer or Warrior. Films play at towers, mines, dungeons, the sphinx and the town gates; the endings end with the score. A key, a click or a tap skips a film. The CD's `INTRO.CC` holds most of them.
+- Swords of Xeen has its own title, credits, winning and losing pictures, and its four special shops.
+- Sound: the game's recorded sounds, its songs and the AdLib effects (steps, doors, blows, spells), the last two played as its Sound Blaster Pro driver plays them, read from the driver in your files. Arrows and spells are seen to fly. Where the original says nothing, Classic says nothing.
 
-**Files:** `index.html` the player; `xeen.js` reads the game's files; `ground.js` water, forest and mountains; `doors.js` walls, locks and bashing; `places.js` the ways into towns, towers and mines; `heroes.js` hit points, training, taverns and temples; `health.js` conditions, wounds and what the hours do; `goods.js` who may use what, making things, smiths; `spells.js` what spells do to heroes; `rules.js` the ruleset; `script-data.js` script tables; `warzone.js`; `saves.js` named saves; `speech.js` the CD's spoken lines; `combat.js`, `layout.js`, `sound.js`, `music.js`.
+**Not in yet, or not the original's:** `tests/` and our comparison say what was checked. Teleport, Town Portal, Enchant Item, Recharge Item and Item to Gold still ask in our own boxes. The magical shimmer round enchanted monsters and the clouds that follow some of them are not drawn. Nobody has played a game through from beginning to end yet.
+
+**Files:** `index.html` the player; `settings.js` how it plays, on the shared panel; `view-classic.js` Classic's window on the world; `view3d.js` and `build3d.js` the 3D world of the other layouts; `effects.js` which AdLib effect goes with what; `rest.js`; the films: `film.js` (the player), `films-world.js`, `films-endings.js`, `films-places.js`, `opening.js`, `screens-start.js`; `xeen.js` reads the game's files; `ground.js` water, forest and mountains; `doors.js` walls, locks and bashing; `places.js` the ways into towns, towers and mines; `heroes.js` hit points, training, taverns and temples; `health.js` conditions, wounds and what the hours do; `goods.js` who may use what, making things, smiths; `spells.js` what spells do to heroes; `rules.js` the ruleset; `script-data.js` script tables; `warzone.js`; `saves.js` named saves; `speech.js` the CD's spoken lines; `combat.js`, `layout.js`, `sound.js`, `music.js`.
 Fights by the original's rules: `fight-rules.js` (dice and decisions only), `fight-world.js` (monsters, bows and treasure on the map), `screens-fight.js` (the picture and the buttons).
-Classic's screens: `program.js` (words and window edges from the player's XEEN.DAT), `screen.js` (the 320 by 200 picture: windows, lettering, buttons, keys), `frame.js`, `screens-town.js`, `screens-hero.js`, `screens-magic.js`, `screens-map.js`, `screens-talk.js`, and `classic.js` between them and the page.
+Classic's screens: `program.js` (words and window edges from the player's XEEN.DAT), `screen.js` (the 320 by 200 picture: windows, lettering, buttons, keys), `frame.js`, `screens-town.js`, `screens-hero.js`, `screens-magic.js`, `screens-map.js`, `screens-talk.js`, `screens-inn.js` (the tavern's book and making heroes), and `classic.js` between them and the page.
 
-**Tests:** `node tests/xeen.js` (rules and readers) and `node tests/xeen_page.js` (the player in a real browser, needs Playwright). Both use hand-made files only.
+**Tests:** `node tests/xeen.js` (rules and readers), `node tests/xeen_page.js` and `node tests/xeen_classic_page.js` (the player and Classic's painted screens in a real browser, need Playwright), `node tests/xeen_damage.js` (damaged files by the thousand). All use hand-made files; the last can also be given a folder of your own.
 
-**Where the numbers came from:** all our own. They were measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; each file says at its top which place its rules came from. No other project's records are used.
+**Where the numbers came from:** we found them ourselves. They were measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; each file says at its top which place its rules came from, and `FORMATS.md` records the exact release and has the licence statement. What is marked (ours) is a stand-in of ours; (game) means read from the original. No other project's records are used.
 
 ## Combat (combat.js)
 
@@ -53,7 +58,7 @@ Fights live in their own file, `combat.js`, so the way they run can be swapped w
 - **Monsters in a fight**: line up in front of the party as Xeen drew them, or fight from where they stand.
 - **When something attacks**: turn to face it, or keep your view; a red marker always shows where an unseen hit came from. T (or the ◎ button) faces the last attacker.
 - **Difficulty**: Story, Adventurer, Classic, Expert. The monsters' own Xeen numbers stay the baseline in every setting; difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round the party (Expert) and how quickly the party recovers. Ranged attacks and retreating are still to come.
-- Hits, damage, saving throws and resistances follow the game's rules (`rulesets/xeen`). Swords of Xeen uses the same ones with its own additions (`rulesets/xeen-swords`). Without a ruleset, simple stand-ins of our own are used.
+- Hits, damage, saving throws and resistances follow the game's rules (`rulesets/xeen`). Swords of Xeen uses the same ones with its own additions (`rulesets/xeen-swords`). Without a ruleset, simple stand-ins of our own are used (marked (ours) in the code).
 
 ## Screen layouts (layout.js)
 

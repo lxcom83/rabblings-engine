@@ -28,8 +28,8 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Game | Status | Notes |
 |---|---|---|
 | Doom, Heretic, Hexen maps | Working | Hexen scripts, moving floors and stairs: read, not yet run |
-| World of Xeen (Clouds, Darkside, both joined) | Partly working | Stage 2, being tested. Plays from New Game; not yet played through to the end, and the films are missing. Details below |
-| Swords of Xeen | Partly working | Stage 2, being tested; not yet played through. On World of Xeen's rules with its own weapons, quest items and guilds (`rulesets/xeen-swords`). Its own shops (weapon smith, shield smith, exotica, magic shop) still have our own stock and plain boxes |
+| World of Xeen (Clouds, Darkside, both joined) | Partly working | Stage 2, being tested. Plays from New Game; not yet played through to the end. Details below |
+| Swords of Xeen | Partly working | Stage 2, being tested; not yet played through. On World of Xeen's rules with its own weapons, quest items and guilds (`rulesets/xeen-swords`). Its own title, endings and four special shops are in |
 | Thunderscape | Partly working | Paused until World of Xeen is finished |
 | Ultima Underworld I and II | Partly working | Early test. Both games playable from a new character; see `underworld/README.md` for what is missing |
 
@@ -46,16 +46,16 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Map scripts (signs, people, doors, levers, teleports, quests, passwords, mirrors, endings) | Working | Nearly all of the game's script instructions run |
 | Combat | Working | The game's own rules, read from its program: who acts when, whom monsters go for, blows, armour, saves, what a wound brings, running, bows. Two styles: the original's own fight screen in Classic, or Day of the Destroyer style (real time, with a turn-based switch) |
 | The Warzone | Working | `xeen/warzone.js` |
-| Classic's screens | Working | In Xeen's own frame every screen is the original's, drawn from the player's files: town rooms, hero sheet, belongings, spells, quests, map, control panel, fights, signs, people and messages. Compared dot by dot with DOSBox where noted in our comparison. Signing in at a tavern and Swords of Xeen's own shops still use our boxes |
+| Classic's screens | Working | In Xeen's own frame every screen is the original's, drawn from the player's files: town rooms, hero sheet, belongings, spells, quests, map, control panel, fights, signs, people and messages. Compared dot by dot with DOSBox where noted in our comparison. The window on the world is painted from the game's flat pictures as the original paints it. Teleport, Town Portal and the item spells still ask in our own boxes |
 | Spells | Working | All 76 of the game's spells, with the game's costs, schools and guild lists |
 | Items | Working | Weapons, armour, accessories and magic items with charges; materials, slayers and the game's prices; which class may use what; curses and breakage; made for shops and treasure the way the game makes them |
 | Shops and town services | Working | Prices and limits as each World of Xeen town's own screens show them. Smiths buy, sell, mend and identify; taverns have tips and rumours |
 | Conditions | Working | All sixteen of the game's, death and eradication included; what the hours do to them, and what a temple asks |
 | Ground effects (lava, falling from the sky and clouds, deep water) | Working | Levitate and Walk on Water work |
-| Sound effects and voices | Working | From the player's own files |
-| Music | Working | The game's own AdLib songs, chosen as the game chooses them, on an FM synth of our own made to sound like the AdLib card |
-| The CD's spoken lines | Partly working | People speak from the player's own CD tracks (GOG's `MUSIC` folder). The films' speech is not used |
-| Intro, ending and other films | Planned | The endings are reached and told in words. The opening film, the films at towers and mines and the ending films are not shown |
+| Sound effects and voices | Working | From the player's own files, the AdLib effects (steps, doors, blows, spells) included |
+| Music | Working | The game's own songs, chosen as the game chooses them and played as its Sound Blaster Pro driver plays them, on the shared FM synth, which is close to the card but not exact |
+| The CD's spoken lines | Partly working | People speak from the player's own CD tracks (GOG's `MUSIC` folder). The second disc's speech has not been heard |
+| Intro, ending and other films | Working | The company signs, opening, title menus, the films at towers, mines, dungeons, the sphinx and town gates, and the endings with their score |
 | Saving | Working | In the browser: an automatic save for each set of game files, and ten named ones |
 
 ## Modding
