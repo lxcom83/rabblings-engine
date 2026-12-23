@@ -78,14 +78,15 @@ function readBlk(b){if(u16(b,0)!==1)throw new Error('not a block file');const n=
 /* the style a floor or wall uses, in a style group (0-3) */
 function styles(B){const n=B.S.length/4;let k=B.P.length;const wall=[];for(const w of B.W){wall.push(k);k+=w.kind<0?Math.abs(w.n):1;}return {n,wall};}
 
-/* the districts: file name prefix, and their wall sheets, objects and floor and sky pictures (from the program's lists) */
+/* the districts (names and order of play from the program: Old Kemo, Downtown Core, The Parklands, The Projects,
+   The Wharf, The Underground): file name prefix, and their wall sheets, objects and floor and sky pictures (from the program's lists) */
 const CITIES=[
- {id:'city',name:'Kemo City',map:'CITY',walls:n=>'WALL'+n,objects:['OBJECTS'],floor:'FLOOR',sky:'SKY',no:0},
+ {id:'city',name:'Downtown Core',map:'CITY',walls:n=>'WALL'+n,objects:['OBJECTS'],floor:'FLOOR',sky:'SKY',no:0},
  {id:'kcity',name:'Old Kemo',map:'KCITY',walls:n=>'KWALL'+n,objects:['KOBJECTS'],floor:'KFLOOR',sky:'KSKY',no:1},
- {id:'pcity',name:'district P',map:'PCITY',walls:n=>n<=6?'PWALL'+n:'POBJECT'+(n-6),objects:['POBJECT9'],floor:'PFLOOR',sky:'PSKY',no:2},
- {id:'jcity',name:'district J',map:'JCITY',walls:n=>'JWALL'+n,objects:['JOBJECTS'],floor:'JFLOOR',sky:'JSKY',no:3},
- {id:'wcity',name:'district W',map:'WCITY',walls:n=>'WWALL'+n,objects:['WOBJECTS'],floor:'WFLOOR',sky:'WSKY',no:4},
- {id:'scity',name:'district S',map:'SCITY',walls:n=>'SWALL'+n,objects:['SOBJECTS'],floor:'SFLOOR',sky:'SKY',no:5}];
+ {id:'pcity',name:'The Parklands',map:'PCITY',walls:n=>n<=6?'PWALL'+n:'POBJECT'+(n-6),objects:['POBJECT9'],floor:'PFLOOR',sky:'PSKY',no:2},
+ {id:'jcity',name:'The Projects',map:'JCITY',walls:n=>'JWALL'+n,objects:['JOBJECTS'],floor:'JFLOOR',sky:'JSKY',no:3},
+ {id:'wcity',name:'The Wharf',map:'WCITY',walls:n=>'WWALL'+n,objects:['WOBJECTS'],floor:'WFLOOR',sky:'WSKY',no:4},
+ {id:'scity',name:'The Underground',map:'SCITY',walls:n=>'SWALL'+n,objects:['SOBJECTS'],floor:'SFLOOR',sky:'SKY',no:5}];
 
 const api={openNrg,readSpr,unplane,PLANAR,readImg,readMap,readBlk,styles,CITIES,u16,i16};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.QR=api;
