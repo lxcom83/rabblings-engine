@@ -485,6 +485,22 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
   for(const u of b.units)items.push({d:u.column-u.row,k:1,c:u.column,r:u.row,u});
   items.sort((x,y)=>x.d-y.d||x.k-y.k);
   const MK=SET.fight==='r';   // Rabblings combat: the battle markers (paths, targets, bases, footprints, hover)
+  const SH=MK?(SET.shadow||'cast'):'off';
+  // the picture a fighter shows now, its sequence and its size factor (shared by the shadow pass and the drawing)
+  const look=u=>{const up=S.alive(b,u),set=figures(u.figure);if(!set)return null;let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)return null;}
+    const fr=sq.frames[0];if(!fr)return null;const f=Z>1&&u.side==='monsters'&&fr.c.width>26?(window.__monScale??1.25):1;return {up,sq,fr,f};};
+  // Rabblings combat: shadows cast on the ground by a light high up on the left, from every fighter, bush, rock and wall,
+  // each its own shape laid flat and stretched away to the lower right; drawn on one layer so where they overlap the
+  // ground does not get darker twice
+  if(SH==='cast'){const T=occl(bc.width,bc.height),tx=T.getContext('2d'),M=bx.getTransform();
+    tx.setTransform(1,0,0,1,0,0);tx.globalCompositeOperation='source-over';tx.clearRect(0,0,T.width,T.height);tx.imageSmoothingEnabled=false;
+    const cast=(src,x,y,w,h,fx,fy)=>{tx.setTransform(M);tx.translate(fx,fy);tx.transform(1,0,-.6,-.3,0,0);tx.drawImage(silhouette(src,'#000'),x-fx,y-fy,w,h);};
+    for(const it of items){const p=W(it.c,it.r);
+      if(it.k===0){const pic=art.pics[it.v-S.OBJECT_BASE];if(!pic||!pic.c)continue;const ox=Math.round(p.x-pic.w*Z/2),oy=Math.round(p.y+5*Z-pic.h*Z);
+        cast(L(pic.c,{up:Z>1}),ox,oy,pic.w*Z,pic.h*Z,p.x,p.y+3*Z);continue;}
+      const g=look(it.u);if(!g||!g.up)continue;const src=RES>1?L(g.fr.c):g.fr.c;
+      cast(src,p.x+(g.sq.x+g.fr.x)*g.f,p.y+(g.sq.y+g.fr.y)*g.f,g.fr.c.width*g.f,g.fr.c.height*g.f,p.x,p.y);}
+    bx.save();bx.setTransform(1,0,0,1,0,0);bx.globalAlpha=window.__shA??.5;bx.drawImage(T,0,0);bx.restore();}
   const diamond=(c,r,s=1)=>{const p=W(c,r);bx.beginPath();bx.moveTo(p.x-10*Z*s,p.y);bx.lineTo(p.x,p.y-5*Z*s);bx.lineTo(p.x+10*Z*s,p.y);bx.lineTo(p.x,p.y+5*Z*s);bx.closePath();};
   if(bsel&&!b.moved.has(bsel.id)){const reach=S.reach(b,bsel);
     if(!MK){bx.globalAlpha=.35;bx.fillStyle='#ffd34a';for(const q of reach.values()){diamond(q.c,q.r);bx.fill();}bx.globalAlpha=1;}
@@ -504,20 +520,21 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       const ox=Math.round(p.x-pic.w*Z/2),oy=Math.round(p.y+5*Z-pic.h*Z);
       // Rabblings combat: a fighter standing just behind a rock or bush shows through it
       const im=L(pic.c,{up:Z>1});bx.drawImage(im,ox,oy,pic.w*Z,pic.h*Z);if(MK)covers.push({im,ox,oy,w:pic.w*Z,h:pic.h*Z,n:covers.length+drawn.size});continue;}
-    const u=it.u,up=S.alive(b,u),set=figures(u.figure);if(!set)continue;
-    let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)continue;}
-    const fr=sq.frames[0];if(!fr)continue;
+    const u=it.u,g=look(u);if(!g)continue;const {up,sq,fr}=g;
     // fighters stay as drawn; a monster wider than a square (a war tiger, a hound) grows with the squares it covers
-    const f=Z>1&&u.side==='monsters'&&fr.c.width>26?(window.__monScale??1.25):1;   // big monsters a little larger (1.25x, Lucas 23 Dec: 1.5x crowded the heroes); fighters and a Jester as drawn
+    const f=g.f;   // big monsters a little larger (1.25x, Lucas 23 Dec: 1.5x crowded the heroes); fighters and a Jester as drawn
     if(MK&&up){const wide=u.side==='monsters'&&fr.c.width>26,acted=b.acted.has(u.id),hov=BV.hover&&BV.hover.unit===u;
       // a two-square monster: its footprint, the square it stands on and the one behind it
       if(wide){const F=[[0,-1],[1,0],[0,1],[-1,0]][u.facing||0];diamond(u.column,u.row,.95);bx.strokeStyle='rgba(255,90,74,.4)';bx.lineWidth=.8;bx.setLineDash([2*Z,2*Z]);bx.stroke();
         diamond(u.column-F[0],u.row-F[1],.95);bx.stroke();bx.setLineDash([]);bx.lineWidth=1;}
-      bx.fillStyle='rgba(0,0,0,.32)';bx.beginPath();bx.ellipse(p.x,p.y+.5*Z,8*Z,3.6*Z,0,0,7);bx.fill();
-      bx.globalAlpha=hov?1:acted?.3:.6;bx.strokeStyle=hov?'#ffffff':u.side==='party'?'#5aa0ff':'#ff5a4a';bx.lineWidth=hov?1.6:.8;bx.beginPath();bx.ellipse(p.x,p.y,8*Z,3.8*Z,0,0,7);bx.stroke();
+      if(SH!=='off'){bx.fillStyle=SH==='cast'?'rgba(0,0,0,.18)':'rgba(0,0,0,.32)';bx.beginPath();bx.ellipse(p.x,p.y+.5*Z,(SH==='cast'?5:8)*Z,(SH==='cast'?2.2:3.6)*Z,0,0,7);bx.fill();}
+      // team rings only in a multiplayer (hot-seat) battle, or if chosen under Options; one player sees only the active
+      // fighter's gold ring (Lucas, 23 Dec)
+      const rings=b.multiplayer||SET.rings==='on';
+      if(rings){bx.globalAlpha=hov?1:acted?.3:.6;bx.strokeStyle=hov?'#ffffff':u.side==='party'?'#5aa0ff':'#ff5a4a';bx.lineWidth=hov?1.6:.8;bx.beginPath();bx.ellipse(p.x,p.y,8*Z,3.8*Z,0,0,7);bx.stroke();
       // facing pip: a small mark on the base, towards the square it faces
       const F=[[0,-1],[1,0],[0,1],[-1,0]][u.facing||0],q=W(u.column+F[0],u.row+F[1]),vx=q.x-p.x,vy=q.y-p.y,l=Math.hypot(vx,vy)||1,ex=p.x+vx/l*8.5*Z,ey=p.y+vy/l*4*Z;
-      bx.fillStyle=bx.strokeStyle;bx.beginPath();bx.arc(ex,ey,1.4*Z,0,7);bx.fill();bx.globalAlpha=1;bx.lineWidth=1;}
+      bx.fillStyle=bx.strokeStyle;bx.beginPath();bx.arc(ex,ey,1.4*Z,0,7);bx.fill();bx.globalAlpha=1;bx.lineWidth=1;}}
     if(u===bsel){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
     bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;
     const dx=Math.round(p.x+(sq.x+fr.x)*f),dy=Math.round(p.y+(sq.y+fr.y)*f);bx.drawImage(RES>1?L(fr.c):fr.c,dx,dy,fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;
@@ -1260,6 +1277,14 @@ function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
       for(const [v,t] of [['crisp','Scale2x, crisp'],['sharp','Sharp pixels'],['soft','Sharp, soft edges'],['scale2x','Scale2x, blended'],['smooth','Smooth']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.bpix||'crisp')===v?'on':'';
         b.onclick=()=>{SET.bpix=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}
       box.append(r2);}
+    if(o.k==='fight'&&SET.fight==='r'){const r2=document.createElement('div');r2.className='opt';const l=document.createElement('span');l.textContent='Shadows: ';l.style.marginRight='6px';r2.appendChild(l);
+      for(const [v,t] of [['cast','Cast by the light'],['round','Round, under the feet'],['off','None']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.shadow||'cast')===v?'on':'';
+        b.onclick=()=>{SET.shadow=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}
+      box.append(r2);
+      const r3=document.createElement('div');r3.className='opt';const l3=document.createElement('span');l3.textContent='Team rings: ';l3.style.marginRight='6px';r3.appendChild(l3);
+      for(const [v,t] of [['mp','Only in multiplayer'],['on','Always']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.rings||'mp')===v?'on':'';
+        b.onclick=()=>{SET.rings=v;saveSet();drawSetUI();if(battle)drawBattle();};r3.appendChild(b);}
+      box.append(r3);}
 }}
 function showSettings(){drawSetUI();$('setp').classList.add('on');}
 function hideSettings(){$('setp').classList.remove('on');}
