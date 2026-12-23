@@ -21,13 +21,13 @@ let which=null,G=null,R=null,game=null,view=null,mods=[],modList=[],running=fals
 const want=/(^|\/)(DATA|CRIT|SOUND|CUTS)\/[^/]+$|(^|\/)UW2?\.EXE$/;
 async function take(list){const say=m=>{$('loadmsg').textContent=m;};say('Reading your files...');
   try{const got={uw1:new Map(),uw2:new Map()};let newMods=0;
-    for(const f of list)if(/\.ya?ml$/i.test(f.name)){mods=mods.filter(m=>m[0]!==f.name);mods.push([f.name,await f.text()]);newMods++;}
+    for(const f of list)if(/\.ya?ml$/i.test(f.name))newMods++;   /* a mod now goes in a MODS folder, loaded in Step 2 */
     const img=list.filter(f=>/\.(gog|iso|bin|img)$/i.test(f.name)&&f.size>5e6).sort((a,b)=>b.size-a.size)[0];
     if(img){const iso=await RabIso.openIso(img);for(const [p,e] of iso.files){const m=p.match(/^(UW2?)\/(.*)$/);if(!m)continue;const g=m[1]==='UW2'?'uw2':'uw1';if(!want.test(m[2])||/\.(ADV|MT)$/.test(m[2]))continue;got[g].set(m[2],await iso.get(p));}}
     else for(const f of list){const p=(f.relPath||f.webkitRelativePath||f.name).toUpperCase().replace(/^\//,'');if(!want.test(p)||/SAVE\d/.test(p))continue;const k=p.match(/((DATA|CRIT|SOUND|CUTS)\/[^/]+|UW2?\.EXE)$/)[1],dir=p.slice(0,p.length-k.length);(take.dirs||(take.dirs=new Map()));if(!take.dirs.has(dir))take.dirs.set(dir,new Map());take.dirs.get(dir).set(k,new Uint8Array(await f.arrayBuffer()));}
     if(take.dirs){for(const m of take.dirs.values()){if(!m.has('DATA/LEV.ARK'))continue;const g=m.has('UW2.EXE')||m.has('DATA/T64.TR')||m.has('DATA/BYT.ARK')?'uw2':'uw1';got[g]=m;}take.dirs=null;}
     let n=0;for(const g of ['uw1','uw2'])if(got[g].has('DATA/LEV.ARK')){games[g]=UW.openGame(got[g],g==='uw2');n++;}
-    if(!n&&!games.uw1&&!games.uw2){say(newMods?'Mod added. Now add your game files.':'Those files do not hold Ultima Underworld. Look for game.gog in your GOG folder, or a folder with DATA inside.');return;}
+    if(!n&&!games.uw1&&!games.uw2){say(newMods?'Mods go in a MODS folder, one folder per mod, in Step 2. Now add your game files.':'Those files do not hold Ultima Underworld. Look for game.gog in your GOG folder, or a folder with DATA inside.');return;}
     say('');const one=['uw1','uw2'].filter(g=>games[g]);if(one.length===1&&!take.noFront)front(one[0]);else showTitle();}
   catch(e){console.error(e);say('Could not read the files: '+e.message);}}
 /* Step 1 and Step 2 of the shared loading screen (ui/loadscreen.js) */
@@ -37,8 +37,11 @@ RabLoad.create({box:$('loadbox'),game:'underworld',start:'Open Ultima Underworld
  onStart(got){modList=got.mods||[];if(got.report&&got.report.length)console.info(got.report.join('\n'));take(got.all.map(x=>{try{x.file.relPath=x.path;}catch(e){}return x.file;}));}});
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='files')take(e.data.files);});if(parent!==self)parent.postMessage({type:'ready'},location.origin==='null'?'*':location.origin);
 async function rules(g){const T=window.UW_RULES?UWRules.FILES.map(f=>[f+'.yaml',window.UW_RULES[g][f]]):await Promise.all(UWRules.FILES.map(async f=>{const r=await fetch('../rulesets/underworld/'+g+'/'+f+'.yaml');if(!r.ok)throw new Error('the ruleset file '+f+'.yaml is missing');return [f+'.yaml',await r.text()];}));
-  const extra=[];for(const m of modList){const for_=m.meta&&m.meta.game;if(for_&&for_!==g)continue;for(const [f,d] of Object.entries(m.yaml))extra.push([f,d]);}
-  const r=UWRules.load(T.concat(mods,extra),t=>typeof t==='string'?RabYaml.parse(t):t,g);return r;}
+  /* the game's own files first; then the mods from Step 2, matched by file name and laid over them by the engine's shared
+     mod loader (mod/mods.js), for the game they name (game: uw1 or uw2 in metadata.yaml) or both */
+  const files={};for(const [n,t] of T){try{files[n]=typeof t==='string'?RabYaml.parse(t):t;}catch(e){throw new Error('the ruleset file '+n+' could not be read: '+e.message);}}
+  const A=RabMods.apply(files,modList.filter(m=>!(m.meta&&m.meta.game&&m.meta.game!==g)));
+  const r=UWRules.load(Object.entries(A.rules),d=>d,g);r.notes.push(...A.report);return r;}
 
 /* ---------- pictures for the page ---------- */
 /* the body on the inventory page with the armour worn drawn on it, as the original does: ARMOR_M/F.GR picture
@@ -94,7 +97,7 @@ function showTitle(){running=false;$('load').hidden=true;$('hud').hidden=true;cl
   const bg=(games.uw1||games.uw2),pic=bg.uw2?bg.bitmap(5):bg.bitmap('OPSCR');if(pic)T.style.backgroundImage='linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.55)),url('+canv(pic,bg.pals[bg.uw2?0:2]).toDataURL()+')';
   c.innerHTML='';c.append(el('h1',{textContent:'Choose your adventure'}));
   for(const g of have){const s=saves(g),b=el('div',{className:'grid2'});b.append(el('button',{className:'go wide',textContent:'Play '+NAMES[g],onclick:()=>front(g)}));b.append(el('button',{textContent:'Quick new game',onclick:()=>create(g)}));if(s.length)b.append(el('button',{textContent:'Continue: '+s[0].name+', level '+s[0].level,onclick:()=>loadGame(g,s[0].n)}));if(s.length>1)b.append(el('button',{className:'wide',textContent:'Load another save',onclick:()=>pickSave(g,c,showTitle)}));c.append(el('h2',{textContent:NAMES[g],style:'margin-top:14px'}),b);}
-  c.append(el('p',{className:'small',style:'margin:14px 0 8px',textContent:mods.length?'Mods on: '+mods.map(m=>m[0]).join(', '):'No mods loaded.'}),el('div',{className:'grid2'},el('button',{textContent:'Game files and mods',onclick:()=>{T.hidden=true;$('load').hidden=false;}}),el('button',{textContent:'Controls',onclick:()=>RabPad.openSetup()})));}
+  c.append(el('p',{className:'small',style:'margin:14px 0 8px',textContent:modList.length?'Mods on: '+modList.map(m=>m.name+(m.num!=null?' ~'+m.num:'')).join(', '):'No mods loaded.'}),el('div',{className:'grid2'},el('button',{textContent:'Game files and mods',onclick:()=>{T.hidden=true;$('load').hidden=false;}}),el('button',{textContent:'Controls',onclick:()=>RabPad.openSetup()})));}
 function pickSave(g,box,back){box.innerHTML='';box.append(el('h2',{textContent:'Load a save'}));const l=el('div',{style:'display:grid;gap:8px'});for(const s of saves(g))l.append(el('button',{style:'text-align:left',textContent:(s.n==='auto'?'Autosave':'Slot '+s.n)+': '+s.name+', level '+s.level+' '+s.cls+', '+s.place+' ('+new Date(s.t).toLocaleString()+')',onclick:()=>loadGame(g,s.n)}));l.append(el('button',{textContent:'Back',onclick:back}));box.append(l);}
 async function start(g){which=g;G=games[g];R=await rules(g);if(R.notes.length)console.warn(R.notes.join('\n'));game=new UWGame.Game(G,R,ui);if(!view){view=new UWView.View($('view'));view.V.start((dt,t)=>loop(t),{selfDraw:true});}   /* the shared redraw loop; view.frame draws */view.use(game);view.U.uMode.value=+(opt.get('light')||0);armPics=null;}
 async function create(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}

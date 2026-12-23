@@ -45,7 +45,7 @@ const TEXTKEYS={words:[],first:''};
 function goods(texts,game,stock,cityNo){const items=[];
   /* the texts run on one after another; a few stray letters can stick to a text's start. Take off the fewest that
      leave a first word found elsewhere in the texts (or a few plain words). */
-  /* (the words that help line the texts up, and the first weapon's name, are listed in the ruleset: shops.text_keys) */
+  /* (the words that help line the texts up, and the first weapon's name, are listed in the ruleset: shop_text) */
   const dict=new Set(TEXTKEYS.words||[]);
   for(const {text} of texts)for(const w of text.split(/[#\s]+/).slice(1))if(/^[A-Z][A-Z-]{3,}$/.test(w))dict.add(w);
   const clean=s=>{s=s.replace(/^\s+/,'');for(let k=0;k<=3;k++){const w=s.slice(k).split(/\s/)[0];if(dict.has(w))return s.slice(k);}return s;};

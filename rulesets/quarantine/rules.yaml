@@ -1,7 +1,8 @@
 # Quarantine (Imagexcel / GameTek, 1994), vanilla ruleset for the Rabblings engine.
 # Numbers marked (game) were read from the DOS game: its program, its data files or its memory while running in
-# DOSBox. Numbers marked (ours) are our own until the game's code for them is read. Words and pictures are never
-# copied here: the page reads them from the player's own CD. Mods override any entry by its name.
+# DOSBox. Numbers marked (ours) are our own until the game's code for them is read. Pictures, sounds and the game's
+# texts are not copied here: the page reads them from the player's own CD. The only words here are short labels and
+# single key words used to find the game's own texts (labels, shop_text). Mods override any entry by its name.
 format: "rabblings-ruleset"
 version: 2
 game: "quarantine"

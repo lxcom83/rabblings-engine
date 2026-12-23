@@ -84,19 +84,41 @@ function menuScene(){music(0);SND.stopEngine();return QSTART.menu(files.option,f
   else if(k==='save'&&D)go(QSAVE.scene('save',{img:files.savescr,font:files.savefont,onDone:()=>{if(QSAVE.notes.length)NOTE=QSAVE.notes.splice(0).join(' ');go(menuScene());},
     make:()=>({district:D.no,x:P.x,z:P.z,yaw:P.yaw,time:G.time,st:Object.fromEntries(['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'].map(k=>[k,GM.st[k]]))})}));
   else if(k==='load')go(QSAVE.scene('load',{img:files.loadscr,font:files.savefont,onDone:()=>go(menuScene()),
-    load:async v=>{await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;}}));}});}
+    load:async v=>{await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,0.5);P.y=(g==null?0:g)+HOVER;}}));}});}
 /* the order of play (the program's list): Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, The Underground */
 let ORDER=[1,0,2,3,4,5];const NAMES={},MUSIC={};
 /* where a new game starts (game, from its memory: Old Kemo, square 135.5, 19.5, facing east); the ruleset can change it */
 const LABELS={welcome:'',press_key:'',pickup:''};   /* the game's short words, from the ruleset */
 const START={district:1,at:[69376,9984],yaw:-Math.PI/2,money:10,armour:100,ammo:250};
-/* the Underground has no garages: the cab comes in on the open road square nearest its west edge, and the way out is
-   the open road square farthest from there (ours: how the original lays out the Underground is not read yet) */
-function walkable(D){const M=D.M,SQ=8,all=[],hs=new Map();for(let ty=0;ty<M.h;ty++)for(let tx=0;tx<M.w;tx++){const x=(tx+.5)*SQ,z=(ty+.5)*SQ,g=D.groundAt(x,z,99);if(g!=null){all.push({x,z,g});const k=g.toFixed(2);hs.set(k,(hs.get(k)||0)+1);}}
-  /* the road is the height most of the open squares share (the Underground's is raised) */
-  let road=null,most=0;for(const [k,n] of hs)if(n>most){most=n;road=+k;}const open=all.filter(q=>Math.abs(q.g-road)<0.05);
-  if(!open.length)return null;let from=open[0];for(const q of open)if(q.x<from.x||(q.x===from.x&&Math.abs(q.z-M.h*4)<Math.abs(from.z-M.h*4)))from=q;
-  let to=from,d=0;for(const q of open){const e=Math.hypot(q.x-from.x,q.z-from.z);if(e>d){d=e;to=q;}}return {from,to,yaw:-Math.PI/2};}
+/* the Underground has no garages: the cab comes in at the westmost square of its longest joined stretch of road, and
+   the way out is the square farthest along the road from there (ours: how the original lays out the Underground is
+   not read yet). Its roads are raised: the top floor of each square is the road (seen in the original, run with the
+   Underground's files in Old Kemo's place); below them is nothing to drive on. */
+function walkable(D){const M=D.M,SQ=8,hs=new Map(),G=new Map();const top=(x,z)=>D.groundAt(x,z,99);
+  /* a spot on the road in a square, as near its middle as there is one */
+  const spot=(tx,ty,road)=>{const cx=(tx+.5)*SQ,cz=(ty+.5)*SQ;for(let r=0;r<=4;r+=.5)for(let a=0;a<16;a++){const x=cx+Math.cos(a*Math.PI/8)*r,z=cz+Math.sin(a*Math.PI/8)*r;
+      if(road==null?top(x,z)!=null:[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]].every(([u,v])=>{const g=top(x+u,z+v);return g!=null&&Math.abs(g-road)<.05;}))return {x,z};if(!r)break;}return null;};
+  for(let ty=0;ty<M.h;ty++)for(let tx=0;tx<M.w;tx++){const s=spot(tx,ty,null);if(!s)continue;const g=top(s.x,s.z);G.set(tx+','+ty,g);const k=g.toFixed(2);hs.set(k,(hs.get(k)||0)+1);}
+  /* the road is the height most squares share */
+  let road=null,most=0;for(const [k,n] of hs)if(n>most){most=n;road=+k;}if(road==null)return null;
+  const on=(x,z)=>{const g=top(x,z);return g!=null&&Math.abs(g-road)<0.05;};
+  /* two squares join where the road runs across the edge between them, wide enough for the cab */
+  const DIRS=[[1,0,-Math.PI/2],[-1,0,Math.PI/2],[0,1,Math.PI],[0,-1,0]];
+  const links=(tx,ty)=>DIRS.filter(([dx,dy])=>{if(!G.has((tx+dx)+','+(ty+dy)))return false;const ex=(tx+.5+dx*.5)*SQ,ez=(ty+.5+dy*.5)*SQ;
+    for(let s=-3.5;s<=3.5;s+=.25){const x=ex+(dy?s:0),z=ez+(dx?s:0);if([-.6,-.3,.3,.6].every(d=>on(x+dx*d,z+dy*d))&&on(x+(dy?.4:0),z+(dx?.4:0))&&on(x-(dy?.4:0),z-(dx?.4:0)))return true;}return false;});
+  /* every joined stretch of road, found by walking from square to square; the biggest is the one to drive */
+  const seen=new Set();let best=null;
+  for(const k of G.keys()){if(seen.has(k)||Math.abs(G.get(k)-road)>0.05)continue;const comp=[],q=[k];seen.add(k);
+    while(q.length){const s=q.shift();comp.push(s);const [tx,ty]=s.split(',').map(Number);for(const [dx,dy] of links(tx,ty)){const n=(tx+dx)+','+(ty+dy);if(!seen.has(n)){seen.add(n);q.push(n);}}}
+    if(!best||comp.length>best.length)best=comp;}
+  if(!best)return null;
+  /* come in at the stretch's westmost square, and the way out is the square farthest along the road from there */
+  let from=best[0];for(const s of best){const [a,b]=s.split(',').map(Number),[c2,d2]=from.split(',').map(Number);if(a<c2)from=s;}
+  const dist=new Map([[from,0]]),back=new Map(),q=[from];let to=from;
+  while(q.length){const s=q.shift();const [tx,ty]=s.split(',').map(Number);for(const [dx,dy] of links(tx,ty)){const n=(tx+dx)+','+(ty+dy);if(!dist.has(n)){dist.set(n,dist.get(s)+1);back.set(n,s);q.push(n);if(dist.get(n)>dist.get(to))to=n;}}}
+  const path=[];for(let s=to;s;s=back.get(s)){const [tx,ty]=s.split(',').map(Number);path.unshift(spot(tx,ty,road));}
+  const [fx,fy]=from.split(',').map(Number),dir=links(fx,fy)[0];
+  return {from:path[0],to:path[path.length-1],road,yaw:dir?dir[2]:0,squares:best.length,steps:dist.get(to),path};}
 async function newGame(){await enterDistrict(+(Q.get('city')||START.district),null);GM.st.money=START.money;GM.st.armour=START.armour;GM.st.ammo=START.ammo;}
 async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(files.wait,0,0);S.bright=1;}});
  await new Promise(r=>setTimeout(r,30));SND.stopEngine();
@@ -134,8 +156,8 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory).
     In a new district the cab comes out of one of its exit garages (ours: the first). */
  let at={x:START.at[0]/D.U,z:START.at[1]/D.U,yaw:START.yaw};
- if(keep||no!==START.district){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const w=walkable(D);if(w)at={x:w.from.x,z:w.from.z,yaw:w.yaw};}}
- Object.assign(P,{x:at.x,z:at.z,yaw:at.yaw,vel:0,vy:0,steer:0});const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;
+ if(keep||no!==START.district){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const w=walkable(D);if(w)at={x:w.from.x,z:w.from.z,yaw:w.yaw,road:w.road};}}
+ Object.assign(P,{x:at.x,z:at.z,yaw:at.yaw,vel:0,vy:0,steer:0});const g=at.road!=null?at.road:D.groundAt(P.x,P.z,0.5);P.y=(g==null?0:g)+HOVER;
  if(!keep)G={time:0,special:0,started:!!Q.get('go')};else{G.started=true;}
  if(no===5){const w=walkable(D);GM.st.target=w?{x:w.to.x,z:w.to.z}:{x:P.x,z:P.z};GM.st.label='EXIT';TK.say('THE UNDERGROUND: FIND THE WAY OUT OF KEMO');}
  TK.say((NAMES[no]||QR.CITIES[no].name).toUpperCase());music(MUSIC[no]!=null?MUSIC[no]:no+2);TH.fill(P.x,P.z,26,6);go(cityScene());}
@@ -159,7 +181,9 @@ function cityScene(){return {name:'city',
   if(!G.started){render();return;}G.time+=dt;
   if(P.free){const sp=(keys.ShiftLeft?20:6)*dt;P.yaw+=turn*1.8*dt;P.x+=-Math.sin(P.yaw)*f*sp;P.z+=-Math.cos(P.yaw)*f*sp;if(keys.KeyQ)P.y+=sp;if(keys.KeyE)P.y-=sp;}
   else{P.vel+=f*(f*P.vel<0?CAB.brake:CAB.acc)*dt;if(!f)P.vel-=Math.sign(P.vel)*Math.min(Math.abs(P.vel),CAB.glide*dt);P.vel=Math.max(-CAB.back,Math.min(CAB.top,P.vel));
-   P.yaw+=turn*(1.2+Math.min(1,Math.abs(P.vel)/6))*dt;P.x+=-Math.sin(P.yaw)*P.vel*dt;P.z+=-Math.cos(P.yaw)*P.vel*dt;
+   P.yaw+=turn*(1.2+Math.min(1,Math.abs(P.vel)/6))*dt;const ox=P.x,oz=P.z;P.x+=-Math.sin(P.yaw)*P.vel*dt;P.z+=-Math.cos(P.yaw)*P.vel*dt;
+   /* in the Underground the cab cannot drive off the raised road: where there is no road ahead it slides along the edge (ours) */
+   if(D.no===5){const t=P.y-HOVER+.4,ok=(x,z)=>D.groundAt(x,z,t)!=null;if(!ok(P.x,P.z)){if(ok(P.x,oz))P.z=oz;else if(ok(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz;}P.vel*=.85;}}
    if(D.pushOut(P,CR,P.y-HOVER,P.y+.2))P.vel*=.6;
    const g=D.groundAt(P.x,P.z,P.y-HOVER+.4);P.onGround=g!=null&&P.y<=g+HOVER+.02;if(g!=null){const want=g+HOVER;if(P.y<want&&P.vy<=0){P.y+=Math.min(want-P.y,6*dt+(want-P.y)*.3);P.vy=0;}else{P.vy-=9*dt;P.y=Math.max(want,P.y+P.vy*dt);if(P.y===want)P.vy=0;}}
    else{P.vy-=9*dt;P.y+=P.vy*dt;if(P.y<-20){P.y=4;P.vy=0;}}}
@@ -207,7 +231,7 @@ let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
  if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
  if(Q.get('debug'))$('hud').textContent=`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`;}
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; the scenes draw the view themselves */
-window.qlab={P,get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};
+window.qlab={P,walk:()=>walkable(D),get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};
 
 /* controllers and keys, through the shared set-up (input/pad.js) */
 if(window.RabPad)RabPad.setup({game:'quarantine',active:()=>!!(scene2d&&scene2d.name==='city'),menus:[],actions:[
