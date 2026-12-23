@@ -21,7 +21,12 @@ async function openNrg(blob){const read=async(o,n)=>new Uint8Array(await blob.sl
 /* ---------- pictures ----------
    SPR: a count byte, then width and height bytes for each picture, then the pictures' bytes one after another.
    Wall pictures (64 x 64) are stored column by column. */
-function readSpr(b){const n=b[0],out=[];let o=1+2*n;for(let i=0;i<n;i++){const w=b[1+2*i],h=b[2+2*i];out.push({w,h,px:b.subarray(o,o+w*h)});o+=w*h;}return out;}
+/* SPR: a count, then (width, height) bytes for each, then the pixels. The dashboard and screen pieces are kept in
+   VGA's four planes (every fourth column together, one plane after another); the world's sprites are kept row by row. */
+const PLANAR=/^(ASKFONT|BFONT4|BODA\d+|CABFONT|COPYFONT|CWICON\d|INAMES|MAPICONS|MONI\d+|OPTIONC|OW\d+|PACK\d+|RADAR2|RICONS|SAVEFONT|UZISPR2|WAYP2|WHEELSPR|WRADAR\d+)$/i;
+function unplane(w,h,raw){const q=w>>2,out=new Uint8Array(w*h);for(let p=0;p<4;p++)for(let y=0;y<h;y++)for(let x=0;x<q;x++)out[y*w+x*4+p]=raw[p*q*h+y*q+x];return out;}
+function readSpr(b,name){const n=b[0],out=[],planar=name&&PLANAR.test(name);let o=1+2*n;
+  for(let i=0;i<n;i++){const w=b[1+2*i],h=b[2+2*i],raw=b.subarray(o,o+w*h);out.push({w,h,px:planar&&w%4===0?unplane(w,h,raw):raw});o+=w*h;}return out;}
 /* IMG: a GIF picture whose first six bytes say IMAGEX instead of GIF87a. Our own small GIF reader: palette and colour
    numbers, so pictures can be drawn in the game's colours. */
 function readImg(b){let o=6;const W=u16(b,o),H=u16(b,o+2),f=b[o+4];o+=7;let pal=null;
@@ -82,6 +87,6 @@ const CITIES=[
  {id:'wcity',name:'district W',map:'WCITY',walls:n=>'WWALL'+n,objects:['WOBJECTS'],floor:'WFLOOR',sky:'WSKY',no:4},
  {id:'scity',name:'district S',map:'SCITY',walls:n=>'SWALL'+n,objects:['SOBJECTS'],floor:'SFLOOR',sky:'SKY',no:5}];
 
-const api={openNrg,readSpr,readImg,readMap,readBlk,styles,CITIES,u16,i16};
+const api={openNrg,readSpr,unplane,PLANAR,readImg,readMap,readBlk,styles,CITIES,u16,i16};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.QR=api;
 })(typeof window!=='undefined'?window:globalThis);
