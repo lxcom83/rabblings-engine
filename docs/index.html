@@ -34,7 +34,7 @@ li.ck{list-style:none;margin-left:-1.2em}li{margin:3px 0}
 <div class="dl"><a href="kilnworks-road.zip" download><b>Kilnworks Road</b><span>Three maps: a town, the Old Kiln dungeon (with a lever, key, plate, spawner and teleport puzzle) and the Ash Road. Every file explains its fields.</span></a>
 <a href="little-cellar.zip" download><b>The Little Cellar</b><span>The small two-map template from the AI guide: a yard and a cellar with a lever, a gate and a plate.</span></a></div>
 <p>The Rabblings art and the engine are under PolyForm Noncommercial 1.0.0: free to use and build on, not for profit.</p></section>
-<section id="format"><h2>The game format</h2><ul class="toc"><li><a href="#format-what-goes-in-the-zip">What goes in the zip</a></li><li><a href="#format-how-yaml-is-written-here">How YAML is written here</a></li><li><a href="#format-squares-and-directions">Squares and directions</a></li><li><a href="#format-gameyaml">game.yaml</a></li><li><a href="#format-mapsyaml">maps/&lt;id&gt;.yaml</a></li><li><a href="#format-eventsyaml">events/&lt;id&gt;.yaml</a></li><li><a href="#format-building-a-puzzle-the-old-kiln">Building a puzzle: the Old Kiln</a></li><li><a href="#format-when-something-is-wrong">When something is wrong</a></li><li><a href="#format-what-isnt-in-the-format-yet">What isn't in the format yet</a></li><li><a href="#format-licence">Licence</a></li></ul>
+<section id="format"><h2>The game format</h2><ul class="toc"><li><a href="#format-what-goes-in-the-zip">What goes in the zip</a></li><li><a href="#format-how-yaml-is-written-here">How YAML is written here</a></li><li><a href="#format-squares-and-directions">Squares and directions</a></li><li><a href="#format-gameyaml">game.yaml</a></li><li><a href="#format-mapsyaml">maps/&lt;id&gt;.yaml</a></li><li><a href="#format-eventsyaml">events/&lt;id&gt;.yaml</a></li><li><a href="#format-building-a-puzzle-the-old-kiln">Building a puzzle: the Old Kiln</a></li><li><a href="#format-when-something-is-wrong">When something is wrong</a></li><li><a href="#format-what-isnt-in-the-format-yet">What isn't in the format yet</a></li><li><a href="#format-mods-for-the-older-games">Mods for the older games</a></li><li><a href="#format-licence">Licence</a></li></ul>
 <p>You can make a game in the map builder, by writing a few text files, or both. A game is a folder of plain YAML text files packed into a <code>.zip</code>. The builder saves games out in this format and loads them back. The engine will play them the same way.</p>
 <p>Start by opening the sample game: in the map builder, press <b>Open the sample game (Kilnworks Road)</b>. Every example below comes from it, and its files are in <code>builder/samples/kilnworks-road/</code>.</p>
 <p>This format is a draft. Files made now will keep loading as it grows.</p>
@@ -177,6 +177,22 @@ grid:
 <p>Fix the errors, zip the folder again (the files <code>game.yaml</code>, <code>maps/</code> and <code>events/</code> at the top of the zip, or inside one folder) and load it once more.</p>
 <h3 id="format-what-isnt-in-the-format-yet">What isn't in the format yet</h3>
 <p>Shops, quests, items to carry, fights, sounds, and your own pictures are planned. Steps other than <code>say</code>, <code>ask</code>, <code>if</code>, <code>move</code> and <code>work</code> are ignored for now, and the checker says so.</p>
+<h3 id="format-mods-for-the-older-games">Mods for the older games</h3>
+<p>The older games the engine plays (Thunderscape, Ultima Underworld I and II, Quarantine and the rest) run on rulesets: plain YAML with each game's numbers, read from the game itself. A mod changes those numbers. It is data only: YAML, plus any art, music or levels of your own that the YAML points at. The engine never runs anything from a mod.</p>
+<p><b>The layout.</b> A mod sits in a <code>MODS</code> folder, one folder per mod, and is loaded in Step 2 of the game's loading screen (zipped or as a folder):</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre><code>MODS/
+  faster-cab~1/
+    metadata.yaml     id, name, version, author, and the ruleset version it was built on
+    rules.yaml        only the lines you change
+</code></pre></div>
+<p><b>Matching.</b> A YAML file lays over the ruleset file of the same name. In a list whose entries carry an <code>id</code>, an entry with an existing <code>id</code> changes only what you write, a new <code>id</code> adds an entry, and <code>delete: true</code> removes one. Anything else you write replaces the default.</p>
+<p><b>A worked example.</b> In Quarantine, this <code>rules.yaml</code> makes the cab quicker:</p>
+<div class="code"><button class="copy" type="button">Copy</button><pre data-lang="yaml"><code>cab:
+  top_speed: 12
+</code></pre></div>
+<p><b>Load order.</b> The last mod loaded wins. Put <code>~</code> and a number on the end of a mod's folder name to set its place: <code>~1</code> loads before <code>~2</code>, and <code>~10</code> after both. Mods with no number load first.</p>
+<p><b>Keep only what you changed.</b> The rulesets are still being corrected against the originals; a full copy would undo those fixes.</p>
+<p><b>The files.</b> Each game's ruleset can be downloaded from the engine page, file by file or as one zip, with a README naming each file and what it controls.</p>
 <h3 id="format-licence">Licence</h3>
 <p>The engine and the Rabblings art are under PolyForm Noncommercial 1.0.0. You may use them and build on them for free, but not for profit.</p>
 </section>

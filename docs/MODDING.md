@@ -243,6 +243,34 @@ Fix the errors, zip the folder again (the files `game.yaml`, `maps/` and `events
 
 Shops, quests, items to carry, fights, sounds, and your own pictures are planned. Steps other than `say`, `ask`, `if`, `move` and `work` are ignored for now, and the checker says so.
 
+## Mods for the older games
+
+The older games the engine plays (Thunderscape, Ultima Underworld I and II, Quarantine and the rest) run on rulesets: plain YAML with each game's numbers, read from the game itself. A mod changes those numbers. It is data only: YAML, plus any art, music or levels of your own that the YAML points at. The engine never runs anything from a mod.
+
+**The layout.** A mod sits in a `MODS` folder, one folder per mod, and is loaded in Step 2 of the game's loading screen (zipped or as a folder):
+
+```
+MODS/
+  faster-cab~1/
+    metadata.yaml     id, name, version, author, and the ruleset version it was built on
+    rules.yaml        only the lines you change
+```
+
+**Matching.** A YAML file lays over the ruleset file of the same name. In a list whose entries carry an `id`, an entry with an existing `id` changes only what you write, a new `id` adds an entry, and `delete: true` removes one. Anything else you write replaces the default.
+
+**A worked example.** In Quarantine, this `rules.yaml` makes the cab quicker:
+
+```yaml
+cab:
+  top_speed: 12
+```
+
+**Load order.** The last mod loaded wins. Put `~` and a number on the end of a mod's folder name to set its place: `~1` loads before `~2`, and `~10` after both. Mods with no number load first.
+
+**Keep only what you changed.** The rulesets are still being corrected against the originals; a full copy would undo those fixes.
+
+**The files.** Each game's ruleset can be downloaded from the engine page, file by file or as one zip, with a README naming each file and what it controls.
+
 ## Licence
 
 The engine and the Rabblings art are under PolyForm Noncommercial 1.0.0. You may use them and build on them for free, but not for profit.
