@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Realms of Arkania 1 Lab</title>
+<style>
+:root{--bg:#14101a;--panel:#211a2a;--ink:#f2ead8;--quiet:#b9ad96;--gold:#e8b84a;--line:#4a3d58}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:19px;margin:0;color:var(--gold)}h2{font-size:15px;margin:0 0 6px;color:var(--gold)}
+p{margin:6px 0;color:var(--quiet)}
+[hidden]{display:none!important}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+select,button,input{font:inherit;color:var(--ink);background:#2e2538;border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+button{cursor:pointer}button.on{border-color:var(--gold);color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#play{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+canvas{image-rendering:pixelated;display:block;background:#000}
+#view{width:100%;aspect-ratio:208/135}#map{width:100%}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#say{min-height:44px;color:var(--ink)}#err{color:#ff9c8a;white-space:pre-line}
+table{border-collapse:collapse}td,th{text-align:left;padding:2px 12px 2px 0;vertical-align:top}th{color:var(--gold);font-weight:600}
+#party{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}#party div{background:#2e2538;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;line-height:1.35}#party .down{opacity:.5}
+#place h2{margin-right:auto}#pbody{margin-top:8px}#pbody table{width:100%}#pbody input[type=number]{width:70px}.scroll{max-height:44vh;overflow:auto}#pmsg{color:var(--ink);white-space:pre-line}
+#browse{max-height:60vh;overflow:auto;margin-top:8px}#pics{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+#fplay{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px}#field{width:100%;aspect-ratio:320/200;cursor:crosshair;touch-action:manipulation}#fhead{margin-bottom:8px}#fhead h2{margin:0 auto 0 0}
+#fturn{color:var(--ink);min-height:21px}#flog{height:190px;overflow:auto;font-size:13px;color:var(--quiet);border-top:1px solid var(--line);margin-top:8px;padding-top:6px}#flog div:last-child{color:var(--ink)}
+#stagebox{display:grid;grid-template-columns:minmax(0,3fr) minmax(220px,2fr);gap:12px}#stage{width:100%}#head{width:64px;height:64px}#stext{color:var(--ink);white-space:pre-line}#sopts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}#sopts button{text-align:left}#walkbar{margin-top:10px}
+#frame{width:100%;max-width:960px;margin:0 auto;display:none}body.orig #frame{display:block}body.orig #view,body.orig #pad,body.orig #party,body.orig #stage,body.orig:not(.showmap) #map{display:none}body.orig #facts,body.orig #facts+.row{display:none}body.orig #play,body.orig #fplay,body.orig #stagebox{grid-template-columns:minmax(0,1fr)}body.orig #map{max-width:520px;margin:0 auto}
+body.front #game,body.front #place,body.front #hero,body.front #scene,body.front #battle,body.front #data,body.front #dark{display:none!important}body:not(.lab) .labonly,body:not(.lab) #data{display:none!important}
+.big{display:flex;flex-direction:column;gap:8px;max-width:320px;margin:12px auto}.big button{padding:10px;font-size:15px}#titleart{width:min(100%,640px);margin:0 auto}#filmart{width:min(100%,960px);margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:10px 0}.card{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#2e2538;border:1px solid var(--line);border-radius:8px;padding:8px}.card.on{border-color:var(--gold)}.card div{flex:1 1 120px;font-size:13px}
+#mpage,#spage{display:block;width:100%;max-width:960px;margin:0 auto;image-rendering:pixelated;cursor:pointer}#maker .row,#status .row{max-width:960px;margin:8px auto 0}#mtype,#stype,#ftype,#btype{width:140px;text-transform:uppercase}body.reading #game,body.reading #place,body.reading #hero{display:none}.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#framebox{position:relative;max-width:960px;margin:0 auto}#framebox #told{position:absolute;left:10%;right:10%;bottom:3%;max-height:88%;overflow:auto;padding:14px 20px;background:#286431;border:4px double #e0b45c;outline:2px solid #5a3a12;color:#fff;text-align:center;text-transform:uppercase;font:600 14px/1.4 ui-monospace,Menlo,Consolas,monospace;box-shadow:0 4px 18px #000a}#framebox #told .row{justify-content:center}#framebox #stext{color:#fff;margin:4px 0 8px}#framebox #sopts{align-items:center;gap:2px}#framebox #sopts button{background:none;border:1px solid transparent;color:#fff;font:inherit;text-transform:inherit;padding:3px 10px;text-align:center;min-height:0}#framebox #sopts button:hover,#framebox #sopts button:focus-visible{border-color:#e0b45c;color:#ffe08a}#framebox.quiet #told{display:none}body.orig #scene,body.fighting #game,body.fighting #dark{display:none}#battle select{max-width:100%}
+@media(max-width:760px){#framebox #told{position:static;margin-top:8px;max-height:none}#stagebox{grid-template-columns:minmax(0,1fr)}#fplay{grid-template-columns:minmax(0,1fr)}#play{grid-template-columns:minmax(0,1fr)}#map{max-width:260px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Realms of Arkania 1: Blade of Destiny</h1>
+<p>Pick the folder of your own copy of the game. The files are read in this page and stay on your device.</p>
+<div class="row">
+  <label>Game folder <input type="file" id="folder" webkitdirectory multiple></label>
+  <label>or single files <input type="file" id="files" multiple></label>
+</div>
+<p id="err" role="alert"></p>
+<section id="front" hidden><canvas id="titleart" width="320" height="140" aria-label="Realms of Arkania"></canvas>
+  <div class="big"><button id="backgame" hidden>Back to the game</button><button id="goon">Continue the saved game</button><button id="ownstart">New game with the ready party</button><button id="partybtn">New game with chosen heroes</button><button id="makehero">Make a hero</button><button id="watch">Watch the intro</button></div></section>
+<section id="film" hidden><canvas id="filmart" aria-label="Intro film"></canvas><div class="row" style="margin-top:8px"><button id="filmskip">Skip</button><label>Speed <select id="filmspeed"><option value="1">as in the game</option><option value="2">twice as fast</option></select></label></div></section>
+<section id="chooser" hidden><h2 id="chtitle"></h2><div id="chlist" class="cards"></div><div class="row"><button id="chgo"></button><button id="chmake">Make a hero</button><button id="chback">Back</button></div></section>
+<section id="maker" hidden><canvas id="mpage" width="320" height="200" tabindex="0" aria-label="The hero generator. Enter opens the menu, the arrow keys choose and turn the pages."></canvas><p id="mmsg" class="unseen" aria-live="polite"></p>
+  <div class="row"><button id="mmenu">Menu</button><input id="mtype" hidden aria-label="Type here" autocomplete="off"><button id="mback">Back to the title</button></div></section>
+<div class="row" id="settings" hidden style="margin-top:10px"><label><input type="checkbox" id="music" checked> music</label><label>Volume <input type="range" id="volume" min="0" max="150" value="80" style="padding:0"></label><label><input type="checkbox" id="oldscreen" checked> the game's own screen</label><label><input type="checkbox" id="labtools"> lab tools (go anywhere, look through the files)</label> <button id="yamlbtn">Save rules as YAML</button></div>
+<section id="game" hidden>
+  <div class="row labonly" style="margin-bottom:10px"><label>Go to <select id="where"></select></label><label id="levelbox">Level <select id="level"></select></label>
+    <label><input type="checkbox" id="ghost"> open every door</label><label><input type="checkbox" id="peace"> no battles</label><label><input type="checkbox" id="bright"> light everywhere</label><span id="spot"></span></div>
+  <div id="framebox"><canvas id="frame" width="320" height="200" tabindex="0" aria-label="The game's screen. Click in the view to walk and turn, or on an icon. The right button or Page Up lists what can be done."></canvas></div>
+  <p id="fsays" class="unseen" aria-live="polite"></p><input id="ftype" hidden aria-label="Type here" autocomplete="off">
+  <div id="play">
+    <div><canvas id="view" width="208" height="135" tabindex="0" aria-label="View. Arrow keys walk and turn."></canvas><p id="say" aria-live="polite"></p></div>
+    <div><canvas id="map"></canvas>
+      <div id="pad"><button data-k="turn-left">Turn left</button><button data-k="forward">Forward</button><button data-k="turn-right">Turn right</button><span></span><button data-k="back">Back</button></div></div>
+  </div>
+  <div id="party" aria-label="Party"></div>
+  <div class="row" style="margin-top:8px"><span id="clock"></span><button id="mapbtn">Map</button><button id="magicbtn">Magic</button><button id="waitbtn">Wait an hour</button><button id="restbtn">Rest</button><button id="splitbtn" hidden>Split the party</button><button id="nextbtn" hidden>Next group</button><button id="joinbtn" hidden>Join</button><button id="leverbtn" hidden>Use the lever</button><button id="marketbtn" hidden>Go to the market</button><button id="savebtn">Save</button><button id="loadbtn">Load</button><button id="titlebtn">Title</button><button id="freshbtn" class="labonly">New party</button></div>
+</section>
+<section id="place" hidden>
+  <div class="row"><h2 id="ptitle"></h2><span id="pacts" class="row"></span></div>
+  <p id="pmsg" aria-live="polite"></p><div id="pbody"></div>
+</section>
+<p id="dark" hidden style="color:var(--gold)">It is too dark to see. Use a torch (with a tinderbox) from a hero's things, or cast Fiat Lux.</p>
+<section id="hero" hidden></section>
+<section id="status" hidden><canvas id="spage" width="320" height="200" tabindex="0" aria-label="The sheet of a hero. Click a thing to take it up, then a place, the eye or the mouth. Page Up opens the menu, the arrow keys turn to the next hero."></canvas><p id="ssays" class="unseen" aria-live="polite"></p>
+  <div class="row"><button id="smenu">Menu</button><input id="stype" hidden aria-label="Type here" autocomplete="off"><button id="sleave">Close</button></div></section>
+<section id="scene" hidden>
+  <div id="stagebox"><canvas id="stage" width="640" height="400" aria-label="Picture"></canvas>
+    <div id="told"><div class="row"><canvas id="head" width="32" height="32" hidden></canvas><b id="headname"></b></div><p id="stext" aria-live="polite"></p><div id="sopts"></div>
+      <div id="walkbar" class="row" hidden><button id="halt">Stop here</button><label>Speed <select id="tspeed"><option value="40">normal</option><option value="12">fast</option><option value="0">at once</option></select></label></div></div></div>
+</section>
+<section id="battle" hidden>
+  <div class="row" id="fhead"><h2 id="ftitle"></h2>
+    <label>Rules <select id="frules"><option value="original">original</option><option value="faster">faster</option></select></label>
+    <label>Speed <select id="fspeed"><option value="75">normal</option><option value="30">fast</option><option value="0">no movement</option></select></label>
+    <label><input type="checkbox" id="fsound" checked> sound</label></div>
+  <div id="fplay">
+    <div><canvas id="field" width="640" height="400" tabindex="0" aria-label="Battlefield. Click a marked square to walk, an enemy to attack. Arrow keys walk and attack. The right button or Page Up brings the list of what can be done."></canvas><p id="bsays" class="unseen" aria-live="polite"></p><input id="btype" hidden aria-label="Type here" autocomplete="off"><p id="fover"></p></div>
+    <div><p id="fturn" aria-live="polite"></p>
+      <div id="facts" class="row"><label>Attack <select id="fstance"><option value="0">normally</option><option value="2">boldly (attack +2, parry -2)</option><option value="-2">carefully (attack -2, parry +2)</option></select></label>
+        <button data-f="guard">Guard (parry +3)</button><button data-f="wait">End turn</button><button data-f="flee">Flee</button>
+        <label id="fspells">Cast <select id="fspell"></select></label><label id="fpoints" hidden><span></span> <input type="number" id="fask" min="0" max="99" value="3" style="width:64px"></label>
+        <label id="fswap">Take in hand <select id="fweapon"></select></label></div>
+      <div class="row" style="margin-top:8px"><button id="fauto">Computer fights</button><label><input type="checkbox" id="fmagic" checked> with spells</label></div>
+      <div id="flog" aria-label="What happened"></div></div>
+  </div>
+  <div id="fend" hidden></div>
+</section>
+<section id="data" hidden>
+  <div class="row" id="tabs"></div>
+  <div id="browse"></div>
+</section>
+</main>
+<script src="roa1.js"></script>
+<script src="roa1places.js"></script>
+<script src="roa1magic.js"></script>
+<script src="roa1heroes.js"></script>
+<script src="roa1battle.js"></script>
+<script src="roa1travel.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),R=ROA1,P=ROA1PLACES,B=ROA1BATTLE,M=ROA1MAGIC,H=ROA1HEROES,FACING=['north','east','south','west'];
+const G={arc:null,tables:null,heroes:[],kind:'town',map:null,art:null,level:0,x:0,y:0,dir:0,odd:false};
+const NEW_GAME={town:1,x:9,y:9,dir:2};      // a new game begins inside the temple of Travia; this is the square outside its door
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+
+// ---------- opening ----------
+async function openFiles(list){
+  const files=[...list],problems=[];$('err').textContent='';let arc=null,tables=null,exeSeen=false;const heroes=[];
+  G.extra=G.extra||{};for(const f of files){const n=f.name.toUpperCase();
+    try{if(KEEP.test(n)){G.extra[n]=new Uint8Array(await f.arrayBuffer());genTables=undefined;}
+      if(/\.DAT$/.test(n)&&!arc&&f.size>1e3){try{const a=R.openArchive(new Uint8Array(await f.arrayBuffer()));arc=a;}catch(e){if(/^(SCHICK|BLADE)\.DAT$/.test(n))problems.push(f.name+': '+e.message);}}
+      else if(/\.EXE$/.test(n)&&f.size<4e6){exeSeen=true;const b=new Uint8Array(await f.arrayBuffer()),t=R.findTables(b);if((t.town||t.dungeon)&&!tables){tables=t;G.exe=b;}}
+      else if(/\.GAM$/.test(n)){const g=R.readGame(new Uint8Array(await f.arrayBuffer()));if(/^START/.test(n))G.start=g;(G.games=G.games||{})[f.name]=g;}
+      else if(/\.CHR$/.test(n))heroes.push(R.readHero(new Uint8Array(await f.arrayBuffer())));
+    }catch(e){problems.push(f.name+': '+e.message);}}
+  if(arc){G.arc=arc;const bad=R.checkArchive(arc);if(bad.length)problems.push('These files do not look as expected, so your version may number its files differently: '+bad.join(', '));}
+  if(tables)G.tables=tables;if(heroes.length)G.heroes=heroes;
+  if(!G.arc)problems.unshift('The game\'s archive is not among these files. Look for a large .DAT file such as BLADE.DAT or SCHICK.DAT.');
+  else if(!G.tables)problems.push((exeSeen?'The view tables were not found in the program':'The game\'s program (.EXE) is not among these files')+', so only the map can be shown.');
+  $('err').textContent=problems.join('\n');
+  if(G.arc){startParty();fillPlaces();$('game').hidden=$('data').hidden=false;enter('town',NEW_GAME.town,NEW_GAME);tab('Pictures');$('settings').hidden=false;openFrame();openFront();}
+}
+$('folder').onchange=$('files').onchange=e=>openFiles(e.target.files);
+function fillPlaces(){
+  $('where').innerHTML='<optgroup label="Towns">'+R.TOWN_NAMES.map((n,i)=>`<option value="town ${i+1}">${esc(n)}</option>`).join('')+'</optgroup><optgroup label="Dungeons">'+R.DUNGEON_NAMES.map((n,i)=>`<option value="dungeon ${i+1}">${esc(n)}</option>`).join('')+'</optgroup>';}
+
+// ---------- walking ----------
+function enter(kind,number,at){
+  try{const map=kind==='town'?R.readTown(G.arc,number):ROA1DUNGEONS.restore(S,R.readDungeon(G.arc,number));
+    let art=null;if(G.tables&&G.tables[kind])try{art=kind==='town'?R.townArt(G.arc,map):R.dungeonArt(G.arc,map);}catch(e){$('err').textContent='The pictures for this place could not be read: '+e.message;}
+    Object.assign(G,{kind,map,art,level:0,odd:false},at||(kind==='town'?arrival(map):map.start));
+  }catch(e){$('err').textContent=e.message;return;}
+  $('where').value=kind+' '+number;$('levelbox').hidden=kind==='town'||G.map.levels.length<2;
+  if(kind==='dungeon')$('level').innerHTML=G.map.levels.map((_,i)=>`<option value="${i}">${i+1}</option>`).join('');
+  if(kind==='dungeon'&&!G.map.levels[G.level])G.level=0;
+  leaveIf();leaveBattle();say(kind==='town'?'You are in '+G.map.name+'.':G.map.name+'.');draw();}
+// a town is entered at its signpost's or harbour's square; without one, at the first open square
+function arrival(t){const p=t.places.find(p=>p.arrive&&p.arrive.x<t.w);if(p)return p.arrive;
+  const i=t.cells.findIndex(v=>R.townTile(v)===0);return {x:Math.max(0,i)%t.w,y:Math.max(0,i)/t.w|0,dir:0};}
+const say=t=>{$('say').textContent=t;};
+function act(k){
+  if(!G.map||!$('place').hidden||BF||!$('scene').hidden)return;
+  if(k==='turn-left'||k==='turn-right'){G.dir=G.dir+(k==='turn-left'?3:1)&3;G.odd=!G.odd;say('');draw();if(G.kind==='dungeon')delve(true);return;}
+  const f=k==='forward'?1:-1;
+  if(G.kind==='town'){const s=R.stepTown(G.map,G.x,G.y,G.dir,f);if(!s)return say('You can not go that way.');
+    if(s.place&&(s.place.kind==='signpost'||s.place.kind==='harbour')){G.dir=G.dir+2&3;say('');draw();return depart(s.place);}
+    G.x=s.x;G.y=s.y;P.pass(S,s.enters?0:2);if(s.enters&&s.place&&!(G.map.number===40&&s.place.type<6)&&visit(s.place)){draw();return;}if(s.enters){const p=s.place;const from=G.dir;if(p.kind==='dungeon'){if(knock(p))return;}else if(knock(p)){G.dir=from+2&3;draw();return;}}say(s.enters?'Door of '+placeText(s.place):s.place?placeText(s.place):'');draw();return stroll();}
+  else{const d=f>0?G.dir:G.dir+2&3,nx=G.x+[0,1,0,-1][d],ny=G.y+[-1,0,1,0][d],kind=nx>=0&&ny>=0&&nx<16&&ny<16?G.map.levels[G.level][ny*16+nx]>>4:15;
+    if(f>0&&kind===R.DTILE.DOOR&&T.skills)return atDoor();if(f>0&&kind===R.DTILE.CHEST&&T.skills)return atChest();
+    const s=R.stepDungeon(G.map,G.level,G.x,G.y,G.dir,f);if(!s)return say('You can not go that way.');const was={x:G.x,y:G.y};
+    G.x=s.x;G.y=s.y;G.odd=!G.odd;P.pass(S,1);say('');draw();return delve(false,was);}
+  draw();}
+const placeText=p=>(p.name?p.name+' ('+p.kind+')':'a '+p.kind)+'.';
+let fights=null;const fightName=n=>{try{fights=fights||R.readFights(G.arc);}catch(e){fights=[];}return fights[n]?fights[n].name:'number '+n;};
+function draw(){
+  const c=$('view').getContext('2d');let v=null;
+  if(G.art)v=G.kind==='town'?R.drawTown(G.tables,G.art,G.map,G.x,G.y,G.dir):R.drawDungeon(G.tables,G.art,G.map,G.level,G.x,G.y,G.dir,G.odd);
+  if(v){const p=R.toRGBA(v);if(G.kind==='dungeon'&&!$('bright').checked){const n=3*(10-P.lightOf(S,G.map.levels[G.level][G.y*16+G.x]))*4;$('dark').hidden=n<108;if(n)for(let i=0;i<p.length;i++)if((i&3)!==3)p[i]=Math.max(0,p[i]-n);}c.putImageData(new ImageData(p,v.w,v.h),0,0);}else{c.fillStyle='#000';c.fillRect(0,0,208,135);}
+  $('level').value=G.level;$('spot').textContent='Square '+G.x+', '+G.y+', facing '+FACING[G.dir];drawMap();drawParty();}
+const TOWNC=['#6d675c','#c65b5b','#b08a52','#a27a48','#94704a','#866540','#3a64a8','#4c8a4a','#e8d86a','#e8b84a','#e8b84a','#777'],
+  DUNC=['#6d675c','#b0713c','#d59a5c','#58a0d8','#7fd0f0','#9a7fd0','#50407c','#8a8a8a','#e8b84a','#d59a5c','#3d3846','#8c7fa0','#54485e','#333','#333','#2a2433'];
+function drawMap(){
+  const m=$('map'),W=G.map.w,S=W>16?8:15;m.width=W*S;m.height=16*S;const c=m.getContext('2d'),cells=G.kind==='town'?G.map.cells:G.map.levels[G.level];
+  for(let i=0;i<W*16;i++){c.fillStyle=G.kind==='town'?TOWNC[R.townTile(cells[i])]||'#777':DUNC[cells[i]>>4];c.fillRect(i%W*S,(i/W|0)*S,S-1,S-1);}
+  c.save();c.translate((G.x+.5)*S,(G.y+.5)*S);c.rotate(G.dir*Math.PI/2);c.fillStyle='#fff';c.beginPath();c.moveTo(0,-S*.45);c.lineTo(S*.35,S*.4);c.lineTo(-S*.35,S*.4);c.fill();c.restore();}
+$('where').onchange=e=>{const [k,n]=e.target.value.split(' ');$('err').textContent='';enter(k,+n,k==='town'&&+n===NEW_GAME.town?NEW_GAME:null);};
+$('level').onchange=e=>{G.level=+e.target.value;const L=G.map.levels[G.level];if(L[G.y*16+G.x]>>4===15){const i=L.findIndex(v=>v>>4===0);if(i>=0){G.x=i%16;G.y=i>>4;}}draw();};
+$('pad').onclick=e=>{if(e.target.dataset.k)act(e.target.dataset.k);};
+addEventListener('keydown',e=>{const k={ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'turn-left',ArrowRight:'turn-right'}[e.key];
+  if(!k||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT)$/.test(e.target.tagName))return;e.preventDefault();act(k);});
+
+// ---------- the party and the places ----------
+let S=null,items=[],T={},texts=[],HT={},MT={},BT={},fart=null,BF=null;
+const pretty=t=>String(t).replace(/@/g,'\n').replace(/\^/g,' ').replace(/[\r\xf0-\xff]/g,'').replace(/</g,'"').replace(/>/g,'"');
+// a message [line of TEXT.LTX, ...what fills it]; '@412' stands for that line's text, 's118' for SPELLTXT.LTX
+const line=m=>{const F=m.slice(1).map(v=>typeof v==='string'&&v[0]==='@'?texts[+v.slice(1)]:v),k=m[0]===51.5?51:m[0],t=typeof k==='string'?MT.lines[+k.slice(1)]:m[0]===51.5?MT.lines[51]:texts[k];return pretty(String(t).replace(/%l?[ds]/g,()=>F.length?String(F.shift()):''));};
+const MONTHS=[22,23,24,25,26,27,28,29,30,31,32,33];     // each month is named after a god
+const roll=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const blank=()=>({heroes:[],minutes:480,day:17,town:1,favour:{},banned:{},repairs:{},market:{},won:{},known:{}});
+function startParty(only){
+  items=R.readItems(G.arc);texts=R.readTexts(G.arc.get('TEXT.LTX'));T=G.exe?P.findPlaces(G.exe,items):{};
+  BT=G.exe?B.findBattle(G.exe):{};if(BT.weapons)for(const it of items)if(it.weapon&&BT.weapons[it.row])it.breaks=BT.weapons[it.row].breaks;fart=null;
+  HT=G.exe?H.findHeroes(G.exe):{};MT=G.exe?{...M.findMagic(G.exe),lines:R.readTexts(G.arc.get('SPELLTXT.LTX')),words:texts,names:M.readNames(texts).map(title)}:{};try{HT.plans=H.readPlans(G.arc.get('BSKILLS.DAT'));}catch(e){}{const days=H.passing(items);P.setClock((S,minutes,rested,hours,steps,midnights)=>{days(S,minutes,rested,hours,steps,midnights);ROA1TALKS.tick(S,hours,midnights);ROA1DUNGEONS.tick(S,hours);for(let i=0;i<midnights;i++)ROA1TRAVEL.seaDay(context());if(S.late)tooLate();if(S.gas>0&&G.map){const m=Math.floor(S.minutes/15)-Math.floor((S.minutes-minutes)/15);ROA1DUNGEONS.gas(S,Math.max(0,m),Math.random,{kind:G.kind,number:G.map.number,level:G.level});}});}
+  // the game's own saved start: its party in its order, with their things and the clock as they stand
+  if(G.start&&(!only||only==='start')){const g=G.start;S=blank();S.heroes=JSON.parse(JSON.stringify(g.heroes.map(h=>({...h,portrait:null}))));S.minutes=g.minutes;S.favour={...g.favour};faces();return;}
+  let L=G.heroes.map(h=>JSON.parse(JSON.stringify({...h,portrait:null})));
+  if(!L.length)for(const n of ['NARIELL','HARIKA','CURIAN','ARDORA','GARSVIK','ERWO'])try{L.push({...R.readHero(G.arc.get(n+'.NPC')),portrait:null});}catch(e){}
+  S=blank();S.heroes=L.slice(0,6);for(const h of S.heroes)P.equip(h,T.kit,items);faces();}
+const weekday=()=>H.date(S.day).weekday,season=()=>H.season(H.date(S.day).month);
+// portraits stay out of the saved state; they are looked up by name
+const heads=new Map();function faces(){for(const h of [...G.heroes,...(G.start?[...G.start.heroes,...G.start.others]:[])])if(h.portrait)heads.set(h.name,h.portrait);}
+function drawParty(){if(!S)return;
+  $('party').innerHTML=S.heroes.map((h,i)=>'<div role="button" tabindex="0" data-hero="'+i+'" class="'+(P.alive(h)?'':'down')+'"><b>'+esc(P.shown(h))+'</b><br>Life '+h.life+'/'+h.lifeMax+(h.astralMax?'<br>Astral '+h.astral+'/'+h.astralMax:'')+'<br>Hunger '+h.hunger+'%, thirst '+h.thirst+'%'+(h.ill.length?'<br>'+esc(title(texts[403+h.ill[0]])):'')+(h.poisoned.length?'<br>Poisoned':'')+(h.stone?'<br>Turned to stone':'')+(H.due(h,HT)?'<br><span style="color:var(--gold)">New level!</span>':'')+'</div>').join('');
+  if(S.news&&S.news.length){const seen=new Set();for(const n of S.news)seen.add(line(n));S.news=[];say([$('say').textContent,...seen].filter(Boolean).join('\n'));}
+  if(G.map)groupButtons();const m=Math.floor(S.minutes),D=H.date(S.day);$('clock').textContent=title(texts[349+D.weekday])+', day '+(D.nameless||D.day)+' of '+(D.nameless?'the nameless days':title(texts[MONTHS[D.month-1]]))+' '+D.year+' Hal, '+String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+'. Purse: '+P.coins(P.money(S));
+  const p=G.kind==='town'&&G.map.placeAt(G.x,G.y);$('marketbtn').hidden=!(p&&p.kind==='market');}
+$('waitbtn').onclick=()=>{say('');P.pass(S,60);draw();};$('bright').onchange=()=>draw();
+$('savebtn').onclick=()=>{try{localStorage.setItem('roa1lab',JSON.stringify({S,at:[G.kind,G.map.number,{x:G.x,y:G.y,dir:G.dir,level:G.level}],prices:items.map(i=>i.base)}));say('Saved in this browser.');}catch(e){say('This browser does not allow saving here.');}};
+$('loadbtn').onclick=()=>{try{const v=JSON.parse(localStorage.getItem('roa1lab')||'null');if(!v)return say('There is no saved game in this browser.');
+  S={won:{},known:{},...v.S};v.prices.forEach((p,i)=>{if(items[i]){items[i].base=p;items[i].price=p*items[i].unit;}});leave();enter(...v.at);say('Loaded.');}catch(e){say('The saved game could not be read.');}};
+$('freshbtn').onclick=()=>{leaveBattle();startParty();leave();drawParty();say('A new party, as the game\'s own files have it.');};
+const leaveIf=()=>{if(!$('place').hidden)leave();};const msg=t=>{$('pmsg').textContent=t;};
+let here=null;
+const keyOf=()=>here.kind+(here.stall?'-market':'')+here.index;
+function leave(){TR.on=null;FD.close(-1);$('place').hidden=true;$('pbody').innerHTML='';if(here){here=null;if(S.cheap)S.cheap=null;}$('play').hidden=false;}
+// true if the place opened; false leaves only its name on the screen
+function visit(p,stall){
+  const row={shop:T.shops,inn:T.inns,tavern:T.taverns,healer:T.healers,smith:T.smiths}[p.kind];S.town=G.map.number;
+  if(!(p.kind==='temple'&&T.temples)&&!(row&&row[p.index])&&!stall)return false;
+  here={...p,row:stall||row&&row[p.index],stall:!!stall};
+  const shut=stall||p.open?null:P.closed(p.kind,here.row,S.minutes,weekday());if(shut){here=null;G.dir=G.dir+2&3;draw();say((p.name?p.name+': ':'')+shut);return true;}
+  G.dir=stall?G.dir:G.dir+2&3;                          // you leave with the door behind you
+  $('place').hidden=false;$('play').hidden=true;$('ptitle').textContent=p.kind==='temple'?'Temple of '+title(texts[21+P.godOf(T,p.index)]):stall?'Market stall':title(p.name)+' ('+p.kind+')';
+  msg(p.kind==='healer'&&P.night(S.minutes)?pretty(texts[484]):'');
+  if((S.banned[keyOf()]||0)&&p.kind!=='temple'&&!(p.kind==='shop'&&here.row.kind===3)){acts({Leave:leave});if(p.kind==='shop'&&S.banned[keyOf()]===9)msg(pretty(texts[507]));else talk();return true;}
+  const A={};if(p.kind==='shop'||stall)Object.assign(A,{Buy:buying,Sell:selling,Talk:talk});if(p.kind==='smith')Object.assign(A,{Repair:repairs,Talk:talk});
+  if(p.kind==='inn')Object.assign(A,{Eat:meal,Rooms:rooms,Talk:talk});if(p.kind==='tavern')Object.assign(A,{Eat:meal,Talk:()=>carouse()});if(p.kind==='healer')A.Treatment=treat;if(p.kind==='temple')Object.assign(A,{Pray:prayer,Donate:gift,Heroes:()=>openChooser(true)});
+  A.Leave=()=>{leave();draw();say('');};acts(A);if(p.kind!=='shop'&&p.kind!=='smith'&&!stall||!onFrame())Object.values(A)[0]();else body('');return true;}
+const title=t=>String(t).toLowerCase().replace(/(^|[ -])\p{L}/gu,c=>c.toUpperCase());
+function acts(A){$('pacts').innerHTML='';for(const k in A){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{if(k!=='Leave')msg('');A[k]();drawParty();};$('pacts').append(b);}}
+const body=(h)=>{$('pbody').innerHTML=h;};const on=(sel,f)=>{for(const e of $('pbody').querySelectorAll(sel))e.onclick=()=>{f(e);drawParty();};};
+const cheap=()=>S.cheap===keyOf()?.75:1;                // the program asks three quarters after a friendly talk
+// haggling: try a discount; a third refusal, or asking for no less than before, ends the visit
+function deal(kinds,bits,more,then){
+  const who=P.fit(S).sort((a,b)=>P.chance(b,21,P.haggle(kinds,bits,10),T.skills)-P.chance(a,21,P.haggle(kinds,bits,10),T.skills))[0];let last=100,tries=0;
+  $('dealbox').innerHTML='<label>Haggle for <input type="number" id="pct" min="0" max="50" value="0"> percent</label> <span id="odds"></span> <button id="shake">Agree</button>';
+  const p=()=>Math.max(0,Math.min(50,Math.trunc(+$('pct').value)||0)),odds=()=>{$('odds').textContent=p()?who.name+' has a chance of '+P.chance(who,21,P.haggle(kinds,bits,p())+more,T.skills)+'%.':'';};$('pct').oninput=odds;
+  $('shake').onclick=()=>{const v=p();if(!v)return then(0,true);tries++;
+    if(v<last&&P.testSkill(who,21,P.haggle(kinds,bits,v)+more,T.skills)>0)return then(v,false);
+    if(v>=last||tries>2){if(here.kind==='shop'&&!here.stall)S.banned[keyOf()]=9;msg(pretty(texts[here.kind==='smith'?493:445]));acts({Leave:()=>{leave();draw();}});body('');return;}
+    last=v;msg(pretty(texts[here.kind==='smith'?494:443]));};}
+function buying(){if(openTrade('buy'))return body('');const L=P.stock(here.row,items),cart=new Map();
+  const show=()=>{const sum=[...cart].reduce((n,[i,c])=>n+L[i].price*c,0);$('sum').textContent='Chosen: '+P.coins(sum);
+    if(sum&&!T.skills)$('dealbox').innerHTML='<button id="shake">Buy</button>';else if(sum)deal(cart.size,sum,0,(v,plain)=>{const r=P.buy(S,[...cart].map(([i,c])=>({...L[i],count:c})),v,items);
+      const t=r.ok?pretty(texts[plain?440:444])+'\nPaid '+P.coins(r.paid)+'.'+(r.left?'\n'+pretty(texts[566]):''):pretty(texts[r.why==='money'?401:438]);if(r.ok)buying();msg(t);drawParty();});else $('dealbox').innerHTML='';};
+  body('<div class="scroll">'+table(['Goods','Price','Count'],[])+'</div><p id="sum"></p><div id="dealbox" class="row"></div>');
+  $('pbody').querySelector('table').insertAdjacentHTML('beforeend',L.map((g,i)=>'<tr><td>'+esc(title(items[g.item].name))+'</td><td>'+P.coins(g.price)+'</td><td><input type="number" min="0" max="99" value="0" data-i="'+i+'" aria-label="How many '+esc(title(items[g.item].plural))+'"></td></tr>').join(''));
+  for(const e of $('pbody').querySelectorAll('[data-i]'))e.oninput=()=>{const n=Math.max(0,Math.min(99,Math.trunc(+e.value)||0));if(n)cart.set(+e.dataset.i,n);else cart.delete(+e.dataset.i);show();};}
+function own(price){const L=[];for(const h of S.heroes)for(const e of h.items){const p=price(e);L.push({hero:h,entry:e,price:p});}return L;}
+function selling(){if(openTrade('sell'))return body('');const L=own(e=>Math.trunc(P.offer(here.row,e,items)*cheap())).filter(x=>x.price),cart=new Map();
+  if(!L.length)return body('<p>'+esc(pretty(texts[452]))+'</p>');
+  body('<div class="scroll"><table><tr><th>Goods</th><th>Owner</th><th>Price</th><th>Sell</th></tr>'+L.map((x,i)=>'<tr><td>'+esc(title(items[x.entry.item].name))+(x.entry.slot<7?' (worn)':'')+'</td><td>'+esc(x.hero.name)+'</td><td>'+P.coins(x.price)+'</td><td><input type="number" min="0" max="'+Math.max(1,items[x.entry.item].stacks?x.entry.count:1)+'" value="0" data-i="'+i+'" aria-label="How many"></td></tr>').join('')+'</table></div><p id="sum"></p><div id="dealbox" class="row"></div>');
+  for(const e of $('pbody').querySelectorAll('[data-i]'))e.oninput=()=>{const n=Math.max(0,Math.min(+e.max,Math.trunc(+e.value)||0));if(n)cart.set(+e.dataset.i,n);else cart.delete(+e.dataset.i);
+    const sum=[...cart].reduce((n,[i,c])=>n+L[i].price*c,0);$('sum').textContent='Chosen: '+P.coins(sum);if(!sum)$('dealbox').innerHTML='';
+    else deal(cart.size,sum,0,(v,plain)=>{const r=P.sell(S,[...cart].map(([i,c])=>({...L[i],count:c})),v,items);const t=pretty(texts[plain?440:451])+'\nReceived '+P.coins(r.paid)+'.';selling();msg(t);drawParty();});};}
+function repairs(){if(fetchRepair()||!S.repairs[here.index]&&openTrade('repair'))return body('');const R0=S.repairs[here.index],now=S.day*1440+S.minutes;
+  if(R0){if(now<R0.ready)return void(body(''),msg(pretty(texts[485])));
+    if(!P.fit(S).some(h=>P.give(h,R0.item,1,items)))return void(body(''),msg(pretty(texts[438])));
+    delete S.repairs[here.index];body('');return msg(pretty(texts[486]).replace('%s',title(items[R0.item].name)));}
+  const L=own(e=>Math.trunc(P.mend(here.row,e,items)*cheap())).filter(x=>x.price);if(!L.length)return void(body(''),msg(pretty(texts[487])));
+  body('<table>'+L.map((x,i)=>'<tr><td>'+esc(title(items[x.entry.item].name))+'</td><td>'+esc(x.hero.name)+'</td><td>'+P.coins(x.price)+'</td><td><button data-r="'+i+'">Repair</button></td></tr>').join('')+'</table><div id="dealbox" class="row"></div>');
+  on('[data-r]',e=>{const x=L[+e.dataset.r];if(x.price>P.money(S))return msg(pretty(texts[401]));deal(1,x.price,2,v=>{const late=S.minutes>14*60;
+    P.setMoney(S,P.money(S)-x.price+Math.trunc(x.price*v/100));P.take(x.hero,x.entry,1,items);S.repairs[here.index]={item:x.entry.item,ready:late?(S.day+1)*1440:now+360};body('');msg(pretty(texts[v?492:489])+'\n'+pretty(texts[late?490:491]));drawParty();});});}
+function meal(){const p=P.mealPrice(here.row,P.fit(S).length);body('<p>'+esc(pretty(texts[473]).replace('%d',p/10))+'</p><button data-eat>Eat and drink</button>');
+  on('[data-eat]',()=>{if(p>P.money(S)){if(here.kind==='tavern'){P.eat(S,here.row);P.pass(S,60);S.banned[keyOf()]=1;acts({Leave:()=>{leave();draw();}});body('');return msg(pretty(texts[474]));}return msg(pretty(texts[401]));}
+    P.setMoney(S,P.money(S)-p);if(here.kind==='tavern')P.pass(S,60);P.eat(S,here.row);msg(pretty(texts[here.row.quality<5?475:here.row.quality<15?476:477]));});}
+function rooms(){const L=P.roomPrices(here.row),n=P.fit(S).length;
+  body('<table><tr><th>Room</th><th>A night for all</th></tr>'+['Dormitory','Single rooms','Suite'].map((r,i)=>'<tr><td>'+r+'</td><td>'+P.coins(L[i]*n)+'</td><td><button data-room="'+i+'">Sleep here</button></td></tr>').join('')+'</table><label>Nights <input type="number" id="nights" min="1" max="99" value="1"></label>');
+  on('[data-room]',e=>{const k=+e.dataset.room,d=Math.max(1,Math.min(99,Math.trunc(+$('nights').value)||1)),cost=Math.max(1,L[k]*n*d);if(cost>P.money(S))return msg(pretty(texts[401]));
+    P.setMoney(S,P.money(S)-cost);const until=(S.minutes<480?480:1920)-S.minutes+(d-1)*1440;P.pass(S,until,true);const r=P.sleep(S,P.sleepQuality(here.row,k+1),d);
+    leave();draw();say('You wake at 8 in the morning. '+r.filter(x=>x.life||x.astral).map(x=>x.hero.name+' regains '+[x.life&&x.life+' life',x.astral&&x.astral+' astral'].filter(Boolean).join(' and ')).join(', '));});}
+function treat(){const W={wounds:'Wounds',illness:'Illness',poison:'Poison'};
+  body('<table><tr><th>Hero</th>'+Object.values(W).map(w=>'<th>'+w+'</th>').join('')+'</tr>'+S.heroes.map((h,i)=>'<tr><td>'+esc(h.name)+'</td>'+Object.keys(W).map(w=>{const p=P.alive(h)?P.healPrice(h,here.row,w,T,S.minutes):0;return '<td>'+(p?'<button data-h="'+i+'" data-w="'+w+'">'+p+' crowns</button>':'')+'</td>';}).join('')+'</tr>').join('')+'</table>');
+  on('[data-h]',e=>{const h=S.heroes[+e.dataset.h],r=P.heal(S,h,here.row,e.dataset.w,T);treat();msg(r.ok?pretty(texts[467]).replace('%s',h.name):pretty(texts[r.why==='money'?401:468]));});}
+function prayer(){const g=P.godOf(T,here.index),W=R.readTexts(G.arc.get('WONDER.LTX'));body('<button data-pray>Ask for a miracle</button><p>Favour with this god: '+(S.favour[g]||0)+'. Prayers are only heard from 100, and each costs 10.</p>');
+  on('[data-pray]',()=>{const r=P.pray(S,g,T,items);prayer();const fill=[r.item?title(items[r.item].name):null,r.hero&&r.hero.name].filter(Boolean);
+    msg(pretty(W[r.line]).replace(/%s/g,()=>fill.shift()||'').replace('%d',r.points||'')+(r.told&&r.line?'\n(The lab does not act on this miracle yet.)':''));});}
+function gift(){body('<label>Crowns to give <input type="number" id="crowns" min="1" max="999" value="10"></label> <button data-give>Donate</button>');
+  on('[data-give]',()=>{const n=Math.max(0,Math.min(999,Math.trunc(+$('crowns').value)||0));if(!P.money(S))return msg(pretty(texts[401]));if(n){P.donate(S,P.godOf(T,here.index),n);msg(pretty(texts[298]));}});}
+function talk(){const file={shop:['','WHANDEL.TLK','KHANDEL.TLK','GHANDEL.TLK'][here.row&&here.row.kind]||'GHANDEL.TLK',market:['','WHANDEL.TLK','KHANDEL.TLK','GHANDEL.TLK'][here.row&&here.row.kind],inn:'HERBERG.TLK',smith:'SCHMIED.TLK'}[here.kind];
+  const who=R.readTalk(G.arc.get(file),4)[0],end=()=>{body('');if(S.banned[keyOf()]&&here){acts({Leave:()=>{leave();draw();}});}};
+  const step=k=>{const s=k===255||k===null?null:who.state(k,Math.random,file==='SCHMIED.TLK'&&k>=20);if(!s)return end();
+    const r=s.acts?P.keeper(file,k,S,keyOf(),T):{next:null,events:[]};if(r.events.includes('brawl'))msg(pretty(texts[764]));if(r.events.includes('meal'))return meal();
+    const on1=g=>{drawParty();step(g);};if(s.text===null&&!s.answers.length)return on1(r.next===null?s.next:r.next);
+    body('<p style="color:var(--ink)">'+esc(pretty((s.text||'').replace(/%s/g,()=>P.hint(file,k,G.arc,G.map)||(P.fit(S)[0]||{name:''}).name)))+'</p><div class="row"></div>');
+    for(const a of s.answers.length?s.answers:[{text:'Go on',goto:r.next===null?s.next:r.next}]){const b=document.createElement('button');b.textContent=pretty(a.text);b.onclick=()=>on1(a.goto);$('pbody').lastChild.append(b);}};
+  step(0);}
+$('marketbtn').onclick=()=>{if(onFrame()&&!SF.trade)tradeColours();const p=G.map.placeAt(G.x,G.y),row=T.markets&&T.markets[p.index];if(!row)return;const shut=P.closed('market',row,S.minutes,weekday());if(shut)return say(shut);
+  const k=S.day+'-'+p.index;if(!S.market[k])S.market={[k]:roll(row.rarity,20)};here={kind:'market',index:p.index};$('place').hidden=false;$('play').hidden=true;$('ptitle').textContent='Market';msg('');body('');
+  const go=kind=>()=>visit({...p,name:''},{price:row.price,rarity:S.market[k],kind,extra:[]});if(onFrame()){leave();let k=-1;return void FD.run(async()=>{k=await FD.ask(texts[680],[texts[676],texts[677],texts[678],texts[613]]);}).then(()=>{if(k>=0&&k<3)go(k+1)();});}acts({'Weapons and armour':go(1),'Herbs':go(2),'General goods':go(3),Leave:()=>{leave();draw();}});};
+
+// ---------- battles ----------
+const wonKey=f=>[G.map.number,f.level,f.x,f.y].join(':'),won=f=>!!S.won[wonKey(f)];
+function meet(spot){return battle(spot.fight,spot);}
+// A battle a story asks for: resolves to {won, fled, over}. o: {most, weak (starts fresh each time), surprise, ready}
+function storyBattle(n,o={}){return new Promise(done=>{const spot={fight:n,experience:0,flee:[],story:o,done};if(!battle(n,spot))done({won:true});});}
+// A battle met on the way changes the party; one picked from the list is fought by copies and changes nothing.
+function battle(n,spot=null){
+  if(!BT.figures||!BT.weapons||!BT.colours){say('The battle tables were not found in the program, so this battle can not be fought here.');return false;}
+  fightName(0);const f=fights[n];if(!f)return false;
+  try{fart=fart||B.openFigures(G.arc,BT);}catch(e){say('The battle pictures could not be read: '+e.message);return false;}
+  const before=JSON.stringify(S.heroes);BF={n,spot,before,auto:false,busy:false,run:Symbol(),logged:0};
+  const tale=spot&&spot.story||null,fallen=(S.fallen=S.fallen||{})[n];const all=spot?S.heroes:JSON.parse(before),heroes=all.filter(h=>!h.gone&&P.together(S,h)),state=spot?S:{known:{...S.known}};
+  if(!heroes.some(P.alive)){BF=null;say('Nobody in the party can fight.');return false;}
+  const b=BF.b=B.start({arc:G.arc,tables:BT,items,monsters:R.readMonsters(G.arc),heroes,fight:f,number:n,rules:B.PRESETS[$('frules').value],state,magic:MT,poison:T.poison,autoMagic:$('fmagic').checked,main:tale&&tale.main?heroes.indexOf(tale.main):-1,...(tale?{most:tale.most,first:tale.surprise?'foes':tale.ready?'party':null,fallen:tale.weak?[]:fallen}:{fallen:spot?fallen:[]})});b.films=fart.films;
+  leaveIf();$('battle').hidden=false;$('play').hidden=$('scene').hidden=true;$('fend').hidden=true;$('fplay').hidden=false;$('ftitle').textContent=title(f.name);$('flog').innerHTML='';$('fover').textContent='';autoLabel();
+  $('battle').scrollIntoView({block:'nearest'});$('field').focus({preventScroll:true});rounds();return true;}
+function leaveBattle(){if(!BF)return;BF=null;closeField();$('battle').hidden=true;if($('place').hidden&&!telling())$('play').hidden=false;}
+const autoLabel=()=>{$('fauto').textContent=BF.auto?'Take over again':'Computer fights';};
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+function paintField(tick,marks){
+  const b=BF.b,v=B.paint(b,fart,tick,marks),c=$('field').getContext('2d'),o=paintField.off=paintField.off||document.createElement('canvas');o.width=v.w;o.height=v.h;
+  o.getContext('2d').putImageData(new ImageData(fieldOn()?fieldPicture(v,tick):R.toRGBA(v),v.w,v.h),0,0);c.imageSmoothingEnabled=false;c.drawImage(o,0,0,640,400);
+  if(tick&&tick.stars)for(const s of tick.stars){const u=b.units.find(u=>u.id===s.unit);if(!u)continue;const p=B.spot(u.x,u.y);c.font='bold 22px system-ui,sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#000';c.fillStyle=s.hero?'#ff7a5c':'#ffe169';c.strokeText(s.points,p.x*2,Math.max(24,p.y*2-70));c.fillText(s.points,p.x*2,Math.max(24,p.y*2-70));}}
+function logField(){const b=BF.b,L=$('flog');for(;BF.logged<b.log.length;BF.logged++){const d=document.createElement('div');d.textContent=b.log[BF.logged].text;L.append(d);}L.scrollTop=L.scrollHeight;}
+async function playFilm(){const me=BF,film=BF.b.film;BF.b.film=[];const ms=+$('fspeed').value;
+  if(ms)for(const t of film){if(BF!==me)return false;paintField(t);if(t.sound)noise(t.sound);await nap(t.stars&&t.stars.length?Math.max(ms*5,250):ms);}
+  else await nap(0);
+  if(BF!==me)return false;logField();paintField();return true;}
+// Goes on until a hero of the player's is to act, or the battle is over.
+async function rounds(){const me=BF,b=me.b;me.busy=true;mayAct(null);
+  while(BF===me){const same=b.now&&b.now.hero&&B.canAct(b.now)&&b.now.move>0&&!b.over,u=same?b.now:B.next(b);if(!same)me.fresh=u;if(BF!==me)return;
+    if(!u){logField();paintField();me.busy=false;return over();}
+    if(u.hero&&u.move<=0){b.now=null;continue;}
+    me.actor=u;if(u.hero&&!me.auto&&!u.scared){me.busy=false;b.film=[];logField();return turn(u);}
+    b.film=[];B.auto(b,u);if(!await playFilm())return;}}
+function mayAct(u){for(const e of $('facts').querySelectorAll('button,select'))e.disabled=!u;$('fturn').textContent=u?u.name+' to act. Life '+u.life+' of '+u.lifeMax+', '+u.move+' steps left.':'';}
+function turn(u){const b=BF.b;mayAct(u);const w=B.weaponOf(b,u),spare=u.hero.items.filter(e=>{const it=items[e.item];return e.slot>=P.SLOT.PACK&&(it.weapon||it.group===9&&it.armour);});
+  $('fweapon').innerHTML='<option value="">'+esc(w?title(w.item.name)+(w.far&&!B.ammo(b,u)?' (nothing to shoot)':''):'bare hands')+'</option>'+spare.map(e=>'<option value="'+u.hero.items.indexOf(e)+'">'+esc(title(items[e.item].name))+'</option>').join('');
+  $('fweapon').disabled=u.move<b.rules.cost_change||!spare.length;$('facts').querySelector('[data-f=guard]').disabled=u.move<b.rules.cost_guard;fillSpells(u);BF.marks=marksOf(b,u);paintField(null,BF.marks);if(fieldOn())void fieldTurn(u);}
+// Spells: pick one, then its target on the field (marked); spells without a target are cast by the button.
+function fillSpells(u){const b=BF.b,L=B.spellsOf(b,u);$('fspells').hidden=!L.length;$('fpoints').hidden=true;BF.spell=0;if(!L.length)return;
+  $('fspell').innerHTML='<option value="0">a spell</option>'+L.map(s=>{const near=B.castTargets(b,u,s.id).length;return '<option value="'+s.id+'"'+(near&&s.cost<=u.hero.astral?'':' disabled')+'>'+esc(MT.names[s.id])+' ('+(s.cost<0?'varies':s.cost)+', '+M.chance(u.hero,s,0,b.rules.cast_bonus)+'%'+(near?'':', nobody in reach')+')</option>';}).join('');$('fspell').disabled=u.move<b.rules.cost_cast;}
+$('fspell').onchange=()=>{const u=mine();if(!u)return;const id=+$('fspell').value;BF.spell=id;$('fpoints').hidden=!M.ASKS[id];if(!id){BF.marks=marksOf(BF.b,u);return paintField(null,BF.marks);}
+  const b=BF.b,s=MT.spells[id],L=B.castTargets(b,u,id);if(M.ASKS[id]){$('fpoints').firstChild.textContent=id===33||id===34||id===3||id===37?'Astral points':id===53?'Level (up to '+(u.hero.level+1)+')':'How much';$('fask').value=id===53?u.hero.level+1:id===33||id===34?10:3;}
+  if(L.length===1&&(L[0]===u||s.target!==1&&!M.ASKS[id])&&!M.ASKS[id]&&!s.target)return castAt(u);
+  $('fturn').textContent=MT.names[id]+': click whom to cast it on'+(M.ASKS[id]?' after setting the number':'')+'.';BF.marks=L.map(t=>({x:t.x,y:t.y,colour:t.hero?131:133})).sort((a,b)=>b.colour-a.colour);paintField(null,BF.marks);};
+function castAt(t){const u=mine(),id=BF.spell;if(!u||!id)return;const r=B.act.cast(BF.b,u,id,t,M.ASKS[id]?+$('fask').value:undefined,u.hero.items.find(e=>e.slot>=P.SLOT.PACK));BF.spell=0;
+  if(!r||r.why==='short'||r.why==='unknown'){$('fspell').value='0';return did(false,r&&r.why==='short'?u.name+' does not have the astral points for this.':'This spell can not be cast at that.');}
+  castNews(r);did(true);}
+// What a spell of knowledge tells goes into the log
+function castNews(r){if(r.reveal)BF.b.log.push({text:r.reveal.name+': attack '+r.reveal.attack+', parry '+r.reveal.parry+', armour '+r.reveal.armour+', life '+r.reveal.life+' of '+r.reveal.lifeMax+', astral '+(r.reveal.astral||0)+'.'});
+if(r.upcoming){const W=BF.b.units.filter(u=>!u.hero&&!u.here&&!u.dead);BF.b.log.push({text:W.length?'On the way: '+W.map(w=>w.name).join(', ')+'.':pretty(MT.lines[32])});}}
+function marksOf(b,u){const L=[];for(const [k,n] of B.reach(b,u))if(n)L.push({x:k%B.N,y:k/B.N|0,colour:130});if(u.move>=b.rules.cost_attack)for(const t of B.targets(b,u))L.push({x:t.x,y:t.y,colour:129});L.push({x:u.x,y:u.y,colour:132});return L;}
+const mine=()=>BF&&!BF.busy&&!BF.b.over&&BF.b.now&&BF.b.now.hero?BF.b.now:null;
+async function did(ok,why){if(!ok){$('fturn').textContent=why;return;}BF.busy=true;mayAct(null);if(await playFilm())rounds();}
+function pick(x,y){const u=mine();if(!u)return;const b=BF.b,t=B.unitAt(b,x,y);
+  if(BF.spell){const L=B.castTargets(b,u,BF.spell),c=L.find(v=>v===t)||L.find(v=>v.x===x&&v.y===y);if(c)return castAt(c);$('fspell').value='0';BF.spell=0;$('fpoints').hidden=true;BF.marks=marksOf(b,u);paintField(null,BF.marks);return void($('fturn').textContent='The spell can not reach that. Pick it again to try somebody else.');}
+  if(t&&t.side!==u.side){
+    if(u.move<b.rules.cost_attack)return did(false,'An attack takes '+b.rules.cost_attack+' steps, and '+u.name+' has '+u.move+' left.');
+    if(B.targets(b,u).includes(t))return did(B.act.attack(b,u,t,+$('fstance').value)!==null,'This attack is not possible.');
+    const w=B.weaponOf(b,u);if(w&&w.far)return did(false,B.ammo(b,u)?'There is no clear straight line to '+t.name+', or it stands too close to shoot.':'There is nothing left to shoot or throw.');
+    const p=B.way(b,u,(a,c)=>B.unitAt(b,a,c)===t);if(p)p.pop();
+    if(!p||p.length+b.rules.cost_attack>u.move)return did(false,t.name+' is too far away to reach and attack this turn.');
+    const e=p.reduce(([a,c],k)=>[a+B.STEP[k][0],c+B.STEP[k][1]],[u.x,u.y]);if(p.length&&!B.act.move(b,u,...e))return did(true);
+    return did(b.over||!B.fighting(u)||B.act.attack(b,u,t,+$('fstance').value)!==null||p.length>0,'This attack is not possible.');}
+  if(t)return $('fturn').textContent=t.name+' stands there.';
+  did(B.act.move(b,u,x,y),u.name+' can not walk there this turn.');}
+const squareOf=e=>{const r=$('field').getBoundingClientRect(),px=(e.clientX-r.left)*320/r.width,py=(e.clientY-r.top)*200/r.height;
+  // figures stand taller than their square: a click on a body counts as its square if the square below is empty
+  const s=B.squareAt(px,py),b=BF.b;if(s&&(B.unitAt(b,s.x,s.y)||(BF.marks||[]).some(m=>m.x===s.x&&m.y===s.y&&m.colour===130)))return s;
+  const L=b.units.filter(u=>B.fighting(u)).filter(u=>{const p=B.spot(u.x,u.y);return Math.abs(px-p.x)<9&&py<p.y+2&&py>p.y-32;}).sort((a,c)=>B.spot(c.x,c.y).y-B.spot(a.x,a.y).y);return L[0]||s;};
+$('field').onclick=e=>{if(fieldClick(e)||!mine())return;const s=squareOf(e);if(s)pick(s.x,s.y);};
+$('field').onmousemove=e=>{if(!BF||fieldOver(e))return;const s=squareOf(e),u=s&&B.unitAt(BF.b,s.x,s.y);$('fover').textContent=!u?'':u.hero?u.name+', life '+u.life+' of '+u.lifeMax:title(u.name)+(u.life>=u.lifeMax?', unhurt':u.life*2>u.lifeMax?', lightly hurt':u.life*4>u.lifeMax?', badly hurt':', close to death');};
+$('field').onkeydown=e=>{if(fieldKey(e))return;const k={ArrowRight:0,ArrowDown:1,ArrowLeft:2,ArrowUp:3}[e.key],u=mine();if(k===undefined||e.altKey||e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopPropagation();if(!u)return;pick(u.x+B.STEP[k][0],u.y+B.STEP[k][1]);};
+$('facts').onclick=e=>{const k=e.target.dataset.f,u=mine();if(!k||!u)return;const b=BF.b;if(k==='flee'){B.act.flee(b,u);did(true);}else did(B.act[k](b,u),'There are not enough steps left for that.');};
+$('fweapon').onchange=e=>{const u=mine();if(!u||e.target.value==='')return;did(B.act.change(BF.b,u,u.hero.items[+e.target.value]),'That can not be taken in hand now.');};
+$('frules').onchange=()=>{if(BF)BF.b.rules=B.PRESETS[$('frules').value];};
+$('fauto').onclick=()=>{if(!BF||BF.b.over)return;BF.auto=!BF.auto;autoLabel();const u=mine();if(BF.auto&&u){closeField();rounds();}};
+function over(){const me=BF,b=me.b,r=B.finish(b),spot=me.spot,tale=spot&&spot.story;mayAct(null);$('fend').hidden=false;$('fplay').hidden=true;const end=$('fend');
+  const close=(label,f)=>{const x=document.createElement('button');x.textContent=label;x.onclick=f;end.append(x,' ');return x;},back=()=>{leaveBattle();draw();if(spot&&spot.done)spot.done({won:r.result==='won',fled:r.result==='fled',over:false});};if(spot&&!(tale&&tale.weak)&&(r.result==='won'||r.result==='fled'))S.fallen[me.n]=[...new Set([...(S.fallen[me.n]||[]),...b.units.filter(u=>!u.hero&&(u.dead||r.result==='won')).map(u=>u.row)])];
+  // the same heroes as before, since a story may be holding on to them
+  const undo=()=>{if(!spot)return;const was=JSON.parse(me.before);S.heroes=was.map((h,i)=>{const o=S.heroes[i];if(!o)return h;for(const k in o)delete o[k];return Object.assign(o,h);});};
+  if(r.result==='won'){let take=r.items.filter(i=>items[i.item]&&!(tale&&tale.noLoot));
+    end.innerHTML='<p style="color:var(--ink)">The battle is won.'+(r.each?' Each hero gains '+(r.each)+' experience.':'')+(r.money?' The purse gains '+P.coins(r.money)+'.':'')+'</p><p>'+(spot?'':'This was a trial battle, so the party stays as it was.')+'</p><div id="loot"></div>';
+    if(!spot){$('loot').innerHTML=take.length?'<p>They would find: '+esc(take.map(i=>title(items[i.item].name)).join(', '))+'.</p>':'';close('Close',back);}
+    else{if(!tale)S.won[wonKey(spot)]=1;const extra=Math.ceil(spot.experience/Math.max(1,P.fit(S).length));for(const h of P.fit(S))h.experience+=r.each+extra;
+      if(extra)end.firstChild.textContent+=' For clearing this place each gains '+extra+' more.';P.setMoney(S,P.money(S)+r.money);
+      const show=()=>{$('loot').innerHTML=take.length?table(['Found',''],[])+'':'';if(!take.length)return;$('loot').querySelector('table').insertAdjacentHTML('beforeend',take.map((i,k)=>'<tr><td>'+esc(title(items[i.item].name))+'</td><td><button data-t="'+k+'">Take</button></td></tr>').join(''));
+        for(const x of $('loot').querySelectorAll('[data-t]'))x.onclick=()=>{const ok=grab(take[+x.dataset.t]);show();if(!ok)full();drawParty();};},full=()=>$('loot').insertAdjacentHTML('afterbegin','<p style="color:var(--gold)">Nobody can carry more.</p>');
+      const grab=i=>{for(const h of P.fit(S))if(P.give(h,i.item,1,items)){const e=[...h.items].reverse().find(e=>e.item===i.item);if(e&&i.flags!==undefined&&!items[i.item].stacks){e.flags=i.flags;e.wear=i.wear;e.lost=i.lost;}take=take.filter(x=>x!==i);return true;}return false;};
+      show();if(take.length)close('Take everything',()=>{for(const i of [...take])grab(i);show();drawParty();if(take.length)full();});close('Go on',back);}}
+  else if(r.result==='fled'){end.innerHTML='<p style="color:var(--ink)">The party has fled.</p>';close('Go on',()=>{if(spot){const u=b.units.find(u=>u.hero&&u.gone),to=u&&spot.flee[u.dir+1&3];if(to&&G.map.levels[to.level]){G.level=to.level;G.x=to.x;G.y=to.y;G.dir=to.dir;}}back();});}
+  else{end.innerHTML='<p style="color:var(--ink)">'+(r.result==='lost'?'The party is beaten.':'Nobody wins this battle.')+' In the game this would be the end; here you can go back to the moment before.</p>';
+    close('Fight again',()=>{undo();const n=me.n;leaveBattle();battle(n,spot);});if(!tale)close('Back to before the battle',()=>{undo();back();});else close('End the game here',()=>{undo();S.over=true;leaveBattle();spot.done({won:false,over:true});});}
+  drawParty();const x=end.querySelector('button');if(x)x.focus({preventScroll:true});}
+// FXn.VOC: one block of 8 bit sound
+let ears=null;const heard=new Map();
+function noise(n){if(!$('fsound').checked)return;try{ears=ears||new AudioContext();if(!heard.has(n)){const v=B.readVoc(G.arc.get('FX'+n+'.VOC')),a=ears.createBuffer(1,v.samples.length,v.rate);a.getChannelData(0).set(v.samples);heard.set(n,a);}
+  const s=ears.createBufferSource(),g=ears.createGain();g.gain.value=.5;s.buffer=heard.get(n);s.connect(g).connect(ears.destination);s.start();}catch(e){}}
+
+// ---------- looking through the files ----------
+const table=(head,rows)=>'<table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';
+const picker=(names,show)=>{$('browse').innerHTML='<label>File <select id="pick">'+names.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label><div id="shown" style="margin-top:8px"></div>';
+  const go=()=>{try{show($('pick').value,$('shown'));}catch(e){$('shown').textContent='This file could not be read: '+e.message;}};$('pick').onchange=go;if(names.length)go();};
+const have=re=>G.arc.list.filter(e=>re.test(e.name)&&e.size>0).map(e=>e.name);
+const TABS={
+  Pictures(){picker(have(/\.NVF$/).filter(n=>{try{R.openNVF(G.arc.get(n));return true;}catch(e){return false;}}),(n,box)=>{const set=R.openNVF(G.arc.get(n)),{pal,grey}=palFor(n,set);box.innerHTML=(grey?'<p>These pictures are shown in grey, because their colours are kept in the program.</p>':'')+'<div id="pics"></div>';
+    for(let i=0;i<Math.min(set.count,200);i++){const p=set.get(i),c=document.createElement('canvas');c.width=p.w;c.height=p.h;c.style.width=p.w*2+'px';c.title=n+' picture '+i;
+      if(p.w&&p.h)c.getContext('2d').putImageData(new ImageData(R.toRGBA({w:p.w,h:p.h,pixels:p.pixels,palette:pal}),p.w,p.h),0,0);$('pics').append(c);}});},
+  Texts(){picker(have(/\.(LTX|DTX)$|^ITEMNAME$|^MONNAMES$/),(n,box)=>{box.innerHTML=table(['No.','Text'],R.readTexts(G.arc.get(n)).map((t,i)=>[i,t]));});},
+  Talks(){picker(have(/\.TLK$/),(n,box)=>{const L=R.readTalk(G.arc.get(n),R.EVERYDAY.includes(n)?4:1);box.innerHTML='<div class="row" id="who"></div><div id="conv"></div>';
+    L.forEach(p=>{const b=document.createElement('button');b.textContent=p.name||'(no name)';b.onclick=()=>state(p,0);$('who').append(b);});
+    const state=(p,k)=>{const s=p.state(k);if(k===255||!s){$('conv').innerHTML='<p>The talk is over.</p>';return;}
+      $('conv').innerHTML='<p style="color:var(--ink)">'+esc(s.text===null?'(the program does something here)':s.text)+'</p><div class="row"></div>';
+      for(const a of s.answers.length?s.answers:[{text:'Continue',goto:s.next}]){const b=document.createElement('button');b.textContent=a.text;b.onclick=()=>state(p,a.goto);$('conv').lastChild.append(b);}};});},
+  Items(){$('browse').innerHTML=table(['No.','Name','Weight','Price','Magic'],R.readItems(G.arc).map(i=>[i.id,i.name,i.weight,i.price,i.magic?'yes':'']));},
+  Monsters(){$('browse').innerHTML=table(['Name','Life','Attack','Parry','Attacks','Damage','Armour','Experience'],R.readMonsters(G.arc).map(m=>[m.name,m.life.text,m.attack,m.parry,m.attacks,m.damage.slice(0,m.attacks||1).map(d=>d.text).join(', '),m.armour,m.experience]));},
+  Battles(){const mon=R.readMonsters(G.arc);$('browse').innerHTML='<p>Pick a battle to try it with the party as it is now.</p>'+table(['No.','Name','Monsters'],R.readFights(G.arc).map(f=>[f.index,f.name,f.monsters.map(m=>{const x=mon[m.monster];return x?x.name:'#'+m.monster;}).join(', ')]));
+    for(const tr of [...$('browse').querySelectorAll('tr')].slice(1)){const b=document.createElement('button'),n=+tr.cells[0].textContent;b.textContent='Fight';b.setAttribute('aria-label','Fight battle '+n);b.onclick=()=>{leaveBattle();battle(n);};tr.insertCell(0).append(b);}$('browse').querySelector('tr').insertCell(0);},
+  Heroes(){const items=R.readItems(G.arc),L=[...G.heroes];for(const n of have(/\.NPC$/))try{L.push(R.readHero(G.arc.get(n)));}catch(e){}
+    $('browse').innerHTML=table(['Name','Level','Life','Astral','Carries'],L.map(h=>[h.name,h.level,h.life+'/'+h.lifeMax,h.astral+'/'+h.astralMax,h.items.map(i=>(items[i.item]||{name:'#'+i.item}).name).join(', ')]));}};
+// A set's own colours belong at 128 if most of its pixels are there, else at 0. The houses and the two towers borrow
+// the town's. Sets with no colours of their own get theirs from the program, which is not read yet, so they show in grey.
+function palFor(n,set){const pal=new Uint8Array(768),count=new Uint32Array(256);let high=0,all=0,lo=255,hi=0;
+  for(let i=0;i<set.count;i++)for(const v of set.get(i).pixels){count[v]++;if(v){all++;if(v>127)high++;if(v<lo)lo=v;if(v>hi)hi=v;}}
+  if(/^HOUSE|^FINGER/.test(n))R.setColours(pal,128,R.openNVF(G.arc.get('TDIVERSE.NVF')).palette(64));
+  else if(set.colours)R.setColours(pal,2*high>all?128:0,set.palette(set.colours));
+  else for(let v=1;v<256;v++)pal[3*v]=pal[3*v+1]=pal[3*v+2]=Math.max(0,Math.min(255,40+215*(v-lo)/Math.max(1,hi-lo)));
+  return {pal,grey:!set.colours&&!/^HOUSE|^FINGER/.test(n)};}
+function tab(n){for(const b of $('tabs').children)b.classList.toggle('on',b.textContent===n);try{TABS[n]();}catch(e){$('browse').textContent='This could not be read: '+e.message;}}
+for(const n of Object.keys(TABS)){const b=document.createElement('button');b.textContent=n;b.onclick=()=>tab(n);$('tabs').append(b);}
+window.lab={H,M,get HT(){return HT;},get MT(){return MT;},startParty,G,act,P,get S(){return S;},get T(){return T;},get items(){return items;},get BF(){return BF;},get BT(){return BT;},battle,storyBattle,meet,pick,visit,enter,openFiles,tab,tabs:Object.keys(TABS)};
+</script>
+<script src="roa1placeholders.js"></script>
+<script src="roa1sheet.js"></script>
+<script src="roa1gen.js"></script>
+<script src="../audio/opl.js"></script>
+<script src="../audio/voc.js"></script>
+<script src="../audio/miles.js"></script>
+<script src="../audio/mixer.js"></script>
+<script src="roa1intro.js"></script>
+<script src="roa1scene.js"></script>
+<script src="roa1frame.js"></script>
+<script src="roa1yaml.js"></script>
+<script src="roa1boxes.js"></script>
+<script src="roa1front.js"></script>
+<script src="roa1maker.js"></script>
+<script src="roa1status.js"></script>
+<script src="roa1trade.js"></script>
+<script src="roa1fight.js"></script>
+<script src="roa1screen.js"></script>
+</body>
+</html>

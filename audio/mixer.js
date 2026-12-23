@@ -1,7 +1,7 @@
 /* One sound output for a page: game music on the shared AdLib chip (Miles XMI songs), plus sound effects and speech
    (decoded samples). Browsers only start sound after the player touches the page, so unlock() is called on the first
    click or key; songs and sounds asked for before that wait.
-   RabMixer.create({bank}) -> {unlock, music(name, xmiBytes), stopMusic, sound(samples, rate, kind), stopSpeech,
+   RabMixer.create({bank}) -> {unlock, music(name, xmiBytes, force, once), stopMusic, sound(samples, rate, kind), stopSpeech,
                                set musicOn, set soundOn, setVolume(0..1), current} */
 (function(root){
 'use strict';
@@ -17,15 +17,15 @@ function create(opts){
     node.onaudioprocess=e=>{const out=e.outputBuffer.getChannelData(0);if(!drv.playing||!musicOn){out.fill(0);return;}
       for(let i=0;i<out.length;i++){if(i%step===0)drv.advance(dt*step);out[i]=synth.sample(dt);}};
     node.connect(musicGain);
-    if(pending){const p=pending;pending=null;api.music(p.name,p.bytes,true);}
+    if(pending){const p=pending;pending=null;api.music(p.name,p.bytes,true,p.once);}
     return true;}
   const api={
     unlock(){if(start()&&ctx.state==='suspended')ctx.resume();},
     setBank(b){bank=b||new Map();if(ctx)drv=root.RabMiles.Driver(synth,bank);},
     // play a song (by name, so asking again for the one already playing carries on)
-    music(name,bytes,force){if(!bytes){return;}if(name===current&&!force)return;current=name;
-      if(!ctx){pending={name,bytes};return;}
-      let song;try{song=root.RabMiles.readXmi(bytes);}catch(e){return;}if(musicOn)drv.play(song,true);else pending={name,bytes};},
+    music(name,bytes,force,once){if(!bytes){return;}if(name===current&&!force)return;current=name;
+      if(!ctx){pending={name,bytes,once};return;}
+      let song;try{song=root.RabMiles.readXmi(bytes);}catch(e){return;}if(musicOn)drv.play(song,!once);else pending={name,bytes,once};},
     stopMusic(){current=null;pending=null;if(drv)drv.stop();},
     // one sound: kind 'speech' stops the speech before it; returns a promise that settles when it ends
     sound(samples,rate,kind){if(!soundOn||!samples||!samples.length)return Promise.resolve();if(!ctx){api.unlock();if(!ctx)return Promise.resolve();}
