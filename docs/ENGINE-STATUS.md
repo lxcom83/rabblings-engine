@@ -43,7 +43,7 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Doors, locks, chests, bashing, secret ways | Working | Locks, traps and odds as the game's program has them |
 | Water, mountains and thick forest | Working | Need Swimmers (all), Mountaineers (two), Pathfinders (two) or Walk on Water. Each tried in the original |
 | Time | Working | Clock, days and years; a starry sky from nine in the evening to five in the morning |
-| Monsters, objects and wall pictures | Partly working | All painted in Classic, special monsters in their own colours. In the 3D views wall pictures and those colours are not drawn yet |
+| Monsters, objects and wall pictures | Working | All painted in Classic, special monsters in their own colours. The 3D views show the pictures on the walls and tint those monsters |
 | Map scripts (signs, people, doors, levers, teleports, quests, passwords, mirrors, endings) | Working | Nearly all of the game's script instructions run |
 | Combat | Working | The game's own rules, read from its program: who acts when, whom monsters go for, blows, armour, saves, what a wound brings, running, bows. Two styles: the original's own fight screen in Classic, or Day of the Destroyer style (real time, with a turn-based switch) |
 | The Warzone | Working | `xeen/warzone.js` |
@@ -54,16 +54,17 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Conditions | Working | All sixteen of the game's, death and eradication included; what the hours do to them, and what a temple asks |
 | Ground effects (lava, falling from the sky and clouds, deep water) | Working | Levitate and Walk on Water work |
 | Sound effects and voices | Working | From the player's own files, the AdLib effects (steps, doors, blows, spells) included |
-| Music | Working | The game's own songs, chosen as the game chooses them and played as its Sound Blaster Pro driver plays them, on the shared FM synth, which is close to the card but not exact |
-| The CD's spoken lines | Partly working | People speak from the player's own CD tracks (GOG's `MUSIC` folder). The second disc's speech has not been heard |
-| Intro, ending and other films | Working | The company signs, opening, title menus, the films at towers, mines, dungeons, the sphinx and town gates, and the endings with their score |
-| Saving | Working | In the browser: an automatic save for each set of game files, and ten named ones |
+| Music | Working | The game's own songs, chosen as the game chooses them and played as its Sound Blaster Pro driver plays them, on the shared AdLib chip (`audio/adlib.js`): close to recordings of the original, not exact |
+| The CD's spoken lines | Working | People speak from the player's own CD tracks (GOG's `MUSIC` folder). One wizard's track is not in GOG's folder: his words are shown |
+| Intro, ending and other films | Working | The company signs, opening, title menus, the films at towers, mines, dungeons, the sphinx and town gates, and the endings with their score, each compared with the original beside it |
+| Saving | Working | In the browser: an automatic save for each set of game files, and ten named ones. Any of them can be put in a file and brought back |
+| Mods | Working | Loaded on Xeen's own loading screen: rules by entry, and pictures, sounds and music in place of the game's |
 
 ## Modding
 
 | Part | Status | Notes |
 |---|---|---|
-| Vanilla ruleset for World of Xeen (`rulesets/xeen/*.yaml`) | Working | Items, spells, monsters and characters, read from the player's own game by `tools/xeen_ruleset.py`. Mods override entries by id, in the same way as OpenXcom rulesets |
+| Vanilla rulesets for World of Xeen and Swords of Xeen (`rulesets/xeen`, `rulesets/xeen-swords`) | Working | Items, spells, monsters and characters, read from the player's own game by `tools/xeen_ruleset.py`; `OPTIONS.md` lists the options. Mods override entries by id, in the same way as OpenXcom rulesets |
 | Vanilla rulesets for Ultima Underworld I and II (`rulesets/underworld/*/*.yaml`) | Working | The player reads them each time it starts; mods go in a `MODS` folder, one folder per mod, loaded in Step 2 of the loading screen |
 | Mods replace graphics, sounds and maps | Planned | The ruleset side works first |
 | Own Rabblings games in YAML | Working | `docs/MODDING.md` and `docs/AI-GUIDE.md` |
