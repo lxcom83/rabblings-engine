@@ -124,6 +124,44 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 #glevel button:before{content:"";position:absolute;left:4px;top:8px;width:12px;height:12px;background:#3a6bd0;border:1px solid #9cf}
 #glevel button:hover{color:#ffe08a}
 #glevel .why{font:13px/1.4 sans-serif;color:#f3dcb8;margin-top:12px;max-width:380px}
+#groster{position:fixed;inset:0;z-index:240;display:none;background:#120d08;color:#e8dcc0;overflow:auto;font:14px/1.35 Georgia,serif}
+#groster.on{display:block}
+.ros{max-width:1180px;margin:0 auto;padding:14px 18px;display:flex;flex-direction:column;gap:10px;min-height:100%;box-sizing:border-box}
+.ros h2{margin:0 0 6px;color:#d8b45a;font-size:22px}.ros h3{margin:0;color:#f0d890;font-size:18px}.ros h4{margin:6px 0 4px;color:#c9a860;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.ros button{background:#3a2a17;color:#eadcb8;border:1px solid #6b5230;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
+.ros button:hover:not(:disabled){background:#4e3920}.ros button:disabled{opacity:.4;cursor:default}
+.ros button.on{background:#7a5a24;border-color:#d8b45a;color:#fff}.ros button.go{background:#5b4115;border-color:#d8b45a;color:#ffe9b0}
+.ros select,.ros input{background:#21170d;color:#eadcb8;border:1px solid #6b5230;border-radius:4px;padding:3px 6px;font:inherit}
+.ros-chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:5px}.ros-cls button{font-size:12px;padding:3px 7px}
+.ros-note{color:#8f7d5a;font-size:12px;font-style:italic;margin-left:6px}
+.ros-mid{display:grid;grid-template-columns:300px 1fr;gap:12px;flex:1;min-height:360px}
+.ros-list{background:#1c140b;border:1px solid #4a3820;border-radius:6px;padding:6px;overflow:auto;max-height:62vh;display:flex;flex-direction:column;gap:4px}
+.ros-item{display:flex!important;align-items:center;gap:8px;text-align:left;background:#241a0f!important}.ros-item.on{background:#5b4115!important;border-color:#d8b45a!important}
+.ros-item small{display:block;color:#b9a67e;font-size:12px}.ros-item i{margin-left:auto;color:#d8b45a;font-size:11px;font-style:normal}
+.ros-pic{width:32px;height:32px;flex:none;display:inline-block;background:#000}.ros-pic canvas,.ros-pic img{width:32px;height:32px;image-rendering:pixelated;display:block}
+.ros-new{margin-top:4px}.ros-empty{color:#8f7d5a;padding:10px}
+.ros-sheet{background:#1c140b;border:1px solid #4a3820;border-radius:6px;padding:12px;overflow:auto;max-height:62vh}
+.ros-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ros-head small{color:#b9a67e}.ros-lvl{margin-left:auto;display:flex;gap:3px}
+.ros-body{display:grid;grid-template-columns:170px 1fr;gap:14px}
+.ros-art{display:flex;flex-direction:column;align-items:center;gap:6px}.ros-fig canvas{max-width:160px;image-rendering:pixelated;background:#000}
+.ros-portrow{display:flex;align-items:center;gap:4px}.ros-port canvas,.ros-port img{width:64px;height:64px;image-rendering:pixelated;display:block;background:#000}
+.ros-imp{background:#3a2a17;border:1px solid #6b5230;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:12px}
+.ros-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ros-at{display:flex;align-items:center;gap:5px;padding:1px 0}.ros-at span{flex:1;font-size:13px}.ros-at b{width:24px;text-align:center;color:#fff}
+.ros-at button{padding:0 5px;font-size:11px}.ros-at.up b{color:#8fe08f}.ros-at.down b{color:#8fc8ff}
+.ros-hint{color:#d8b45a;font-size:13px;margin:0 0 4px}
+.ros-der{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:13px;color:#cbb88f}.ros-der b{color:#fff}
+.ros-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}.ros-form label{display:flex;flex-direction:column;font-size:12px;color:#b9a67e;gap:2px}
+.ros-skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px;margin-top:8px;font-size:12px}.ros-skills span{display:block}.ros-skills b{float:right;color:#fff}
+.ros-warn{color:#ff9a7a}
+.ros-bottom{border-top:1px solid #4a3820;padding-top:8px}.ros-bottom h3{font-size:15px;margin-bottom:6px}.ros-bottom small{color:#8f7d5a}
+.ros-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:#0c0905;border:2px solid #5a4528;padding:6px;border-radius:4px}
+.ros-slot{display:grid;grid-template-columns:32px 12px 1fr;grid-template-rows:32px auto auto;gap:3px 4px;align-items:center;background:#2a1f12;padding:4px;border:1px solid #6b5230;min-height:58px;min-width:0}
+.ros-slot.empty{background:#160f08;border-style:dashed}.ros-slot b{grid-column:1/4;font-size:12px;text-align:center}
+.ros-bars{display:flex;gap:2px;height:32px;align-items:flex-end}.ros-bars i{width:4px;background:#d33}.ros-bars i.a{background:#36f}
+.ros-mv{grid-column:1/4;display:flex;gap:3px;justify-content:center}.ros-mv button{padding:0 4px;font-size:11px}
+.ros-go{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;align-items:center}.ros-begin{font-size:16px;padding:6px 22px!important}
+@media (max-width:760px){.ros-mid{grid-template-columns:1fr}.ros-body{grid-template-columns:1fr}.ros-bar{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -166,6 +204,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 <div id="glevel"><div class="box">Please select your<br>game level!
   <button id="glNovice">Novice</button><button id="glAdvanced">Advanced</button>
   <div class="why" id="glWhy"></div></div></div>
+<div id="groster"></div>
 <div id="gmenu"><div class="gm-inner">
   <p class="gm-sub" id="gmSub">Add your copy of Star Trail to begin.</p>
   <div class="gm-row" id="gmMain">
@@ -235,6 +274,8 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 <script src="roa2sound.js"></script>
 <script src="roa2media.js"></script>
 <script src="roa2scene.js"></script>
+<script src="../ui/roster.js"></script>
+<script src="roa2roster.js"></script>
 <script src="roa2.js"></script>
 <script src="../render/upscale.js"></script>
 <script src="../render/weather.js"></script>
@@ -981,6 +1022,17 @@ function askGameLevel(){return new Promise(done=>{const g=$('glevel');
   g.classList.add('on');
   const pick=v=>{gameLevel=v;g.classList.remove('on');done(v);};
   $('glNovice').onclick=()=>pick('novice');$('glAdvanced').onclick=()=>pick('advanced');});}
+// ---------- the shared hero roster (ui/roster.js): ready-made heroes and the player's own, and the party to start with ----------
+function openRoster(){loadCharArt();
+  const box=$('groster');box.classList.add('on');
+  RabRoster.open(box,ROA2ROSTER.adapter({rules,ready:heroes.filter(h=>h.from==='ready-made'),figures:()=>artFigs,heads:()=>artHeads,skillTests:()=>skillTests,
+    level:()=>gameLevel,onLevel:v=>{gameLevel=v;},
+    back:()=>{box.classList.remove('on');box.innerHTML='';},
+    begin:party=>{box.classList.remove('on');box.innerHTML='';
+      for(const h of party)if(!h.items||!h.items.length)ROA2CHARS.giveKit(h,rules);
+      // the people who join on the way stay available for battles that use them
+      heroes=party.concat(heroes.filter(h=>h.from==='joins on the way'));
+      townParty=party.map(h=>JSON.parse(JSON.stringify(h)));fillHeroes();enterWorld();}}));}
 function enterWorld(){
   if(!levels||!levels.length){$('gmSub').textContent='Add your copy of Star Trail first.';return;}
   let k=levels.findIndex(l=>/KVIRASIM/i.test(l.map));
@@ -1153,7 +1205,7 @@ if(GAME){document.body.classList.add('game','booting');
     addFiles([...picked.values()]);};
   $('gfiles').onchange=e=>{took(e.target.files);e.target.value='';};
   $('gfiles2').onchange=e=>{took(e.target.files);e.target.value='';};
-  $('gnew').onclick=()=>askGameLevel().then(()=>{$('gmMain').hidden=true;$('gmNewChoice').hidden=false;});
+  $('gnew').onclick=()=>askGameLevel().then(openRoster);
   $('gback').onclick=()=>{$('gmNewChoice').hidden=true;$('gmMain').hidden=false;};
   $('gstarter').onclick=startNewGame;
   $('gcreateBtn').onclick=openCreate;
