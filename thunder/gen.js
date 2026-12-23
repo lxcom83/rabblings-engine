@@ -131,7 +131,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
       for(const k of order)if(c.equip[k]){this.held=c.equip[k];delete c.equip[k];return true;}return true;}
     return false;}
   giveBack(c){if(this.held&&c){c.pack=c.pack||[];const k=c.pack.indexOf(null);if(k>=0)c.pack[k]=this.held;else c.pack.push(this.held);}this.held=null;}
-  slotFor(it,c,side){if(!it)return null;if(it.kind==='weapon'||it.kind==='shield'||it.kind==='wand'){if(it.kind==='shield')return 'left';const w=this.items.get(c.equip.right);if(side==='left'&&!(w&&w.hands===2)&&it.hands!==2)return 'left';return 'right';}
+  slotFor(it,c,side){if(!it)return null;if(it.kind==='weapon'||it.kind==='shield'||it.kind==='wand'){if(it.kind==='shield'){const w=this.items.get(c.equip.right);return w&&w.hands===2?null:'left';}const w=this.items.get(c.equip.right);if(side==='left'&&!(w&&w.hands===2)&&it.hands!==2)return 'left';return 'right';}
     if(it.kind==='armour'){if(it.slot==='neck')return 'neck';const n=(it.id+' '+it.name).toLowerCase();if(/boot/.test(n))return 'feet';if(/leg/.test(n))return 'legs';if(/cap|coif|helm|hat|casque/.test(n))return 'head';if(/ring\b/.test(n))return null;return 'chest';}
     return null;}
   /* ---------- Create Party ---------- */
