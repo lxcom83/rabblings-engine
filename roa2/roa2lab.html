@@ -283,6 +283,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 <script src="../ui/skin.js"></script>
 <script src="../ui/battlehud.js"></script>
 <script src="roa2hud.js"></script>
+<script src="roa2anim.js"></script>
 <script src="roa2roster.js"></script>
 <script src="roa2.js"></script>
 <script src="../render/upscale.js"></script>
@@ -430,8 +431,8 @@ const BV={cam:{x:0,y:0},want:{x:0,y:0},raf:0,whole:false};
 const bvZoom=()=>battle&&SET.view==='r'&&!BV.whole?1.5:1;
 function bvFocus(b){const S=ROA2BATTLE,up=u=>S.alive(b,u);
   return bsel||b.units.find(u=>u.side==='party'&&up(u)&&!b.acted.has(u.id))||b.units.find(u=>u.side==='party'&&up(u))||b.units.find(up);}
-function bvTarget(){const b=battle,Z=bvZoom();if(Z===1)return {x:0,y:0};const u=BV.peek&&BV.peek.until>performance.now()&&ROA2BATTLE.alive(b,BV.peek.u)?BV.peek.u:bvFocus(b);if(!u)return BV.want;
-  const p=ROA2BATTLE.screenOf(u.column,u.row);
+function bvTarget(){const b=battle,Z=bvZoom();if(Z===1)return {x:0,y:0};const AN=window.ROA2ANIM,af=AN&&AN.busy&&AN.focus;const u=af||(BV.peek&&BV.peek.until>performance.now()&&ROA2BATTLE.alive(b,BV.peek.u)?BV.peek.u:bvFocus(b));if(!u)return BV.want;
+  const av=af&&AN.visual(u),p=ROA2BATTLE.screenOf(av?av.c:u.column,av?av.r:u.row);
   return {x:Math.max(0,Math.min(320*Z-320,p.x*Z-160)),y:Math.max(0,Math.min(200*Z-200,p.y*Z-115))};}
 function drawBattle(){if(!battle)return;BV.want=bvTarget();
   // a quick glide (or a jump when the view is switched or the motion is off)
@@ -487,13 +488,14 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
   const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(L(back,{soft:SET.fight==='r',up:Z>1}),0,0,320*Z,200*Z);
   const items=[];const G=S.GRID;
   for(let r=0;r<G.rows;r++)for(let c=0;c<G.columns;c++){const v=b.field.cells[r*G.columns+c];if(v&&v!==S.OFF_FIELD)items.push({d:c-r,k:0,c,r,v});}
-  for(const u of b.units)items.push({d:u.column-u.row,k:1,c:u.column,r:u.row,u});
+  const AN=window.ROA2ANIM,VIS=u=>AN&&AN.visual(u);   // while an animation plays, fighters are drawn where it has them
+  for(const u of b.units){const v=VIS(u);const c=v?v.c:u.column,r=v?v.r:u.row;items.push({d:c-r,k:1,c,r,u});}
   items.sort((x,y)=>x.d-y.d||x.k-y.k);
   const MK=SET.fight==='r';   // Rabblings combat: the battle markers (paths, targets, bases, footprints, hover)
   const SH=MK?(SET.shadow||'cast'):'off';
   // the picture a fighter shows now, its sequence and its size factor (shared by the shadow pass and the drawing)
-  const look=u=>{const up=S.alive(b,u),set=figures(u.figure);if(!set)return null;let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)return null;}
-    const fr=sq.frames[0];if(!fr)return null;const f=Z>1&&u.side==='monsters'&&fr.c.width>26?(window.__monScale??1.25):1;return {up,sq,fr,f};};
+  const look=u=>{const v=VIS(u),up=v?v.alive:S.alive(b,u),set=figures(u.figure);if(!set)return null;let sq=set[((v?v.facing:u.facing)||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)return null;}
+    if(v&&v.sq&&up!==false)sq=v.sq;const fr=sq.frames[Math.min(sq.frames.length-1,v&&v.sq?v.frame:0)]||sq.frames[0];if(!fr)return null;const f=Z>1&&u.side==='monsters'&&fr.c.width>26?(window.__monScale??1.25):1;return {up,sq,fr,f};};
   // Rabblings combat: shadows cast on the ground by a light high up on the left, from every fighter, bush, rock and wall,
   // each its own shape laid flat and stretched away to the lower right; drawn on one layer so where they overlap the
   // ground does not get darker twice
@@ -507,7 +509,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       cast(src,p.x+(g.sq.x+g.fr.x)*g.f,p.y+(g.sq.y+g.fr.y)*g.f,g.fr.c.width*g.f,g.fr.c.height*g.f,p.x,p.y);}
     bx.save();bx.setTransform(1,0,0,1,0,0);bx.globalAlpha=window.__shA??.5;bx.drawImage(T,0,0);bx.restore();}
   const diamond=(c,r,s=1)=>{const p=W(c,r);bx.beginPath();bx.moveTo(p.x-10*Z*s,p.y);bx.lineTo(p.x,p.y-5*Z*s);bx.lineTo(p.x+10*Z*s,p.y);bx.lineTo(p.x,p.y+5*Z*s);bx.closePath();};
-  if(bsel&&!b.moved.has(bsel.id)){const reach=S.reach(b,bsel);
+  if(bsel&&S.mpOf(b,bsel)>0&&!(AN&&AN.busy)){const reach=S.reach(b,bsel);
     if(!MK){bx.globalAlpha=.35;bx.fillStyle='#ffd34a';for(const q of reach.values()){diamond(q.c,q.r);bx.fill();}bx.globalAlpha=1;}
     else{bx.fillStyle='rgba(255,226,140,.10)';bx.strokeStyle='rgba(255,226,140,.42)';bx.lineWidth=1;
       for(const q of reach.values()){diamond(q.c,q.r,.92);bx.fill();bx.stroke();}
@@ -516,7 +518,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       if(end&&end.d>0){bx.strokeStyle='#fff3c0';bx.lineWidth=Z>1?2:1.5;bx.setLineDash([3*Z,2*Z]);bx.beginPath();let q=end,first=true;
         while(q){const p=W(q.c,q.r);first?bx.moveTo(p.x,p.y):bx.lineTo(p.x,p.y);first=false;q=q.from!=null?reach.get(q.from):null;}
         bx.stroke();bx.setLineDash([]);diamond(end.c,end.r,.92);bx.strokeStyle='#ffffff';bx.lineWidth=2;bx.stroke();bx.lineWidth=1;}}}
-  if(MK&&bsel){for(const t of b.units){if(t.side===bsel.side||!S.alive(b,t))continue;
+  if(MK&&bsel&&!(AN&&AN.busy)){for(const t of b.units){if(t.side===bsel.side||!S.alive(b,t))continue;
       const melee=S.foesNextTo(b,bsel).includes(t),far=!melee&&S.canShoot&&S.canShoot(b,bsel,t);if(!melee&&!far)continue;
       diamond(t.column,t.row,.95);bx.strokeStyle=melee?'#ff4a3a':'#ffa23a';bx.lineWidth=2;if(far)bx.setLineDash([3*Z,2*Z]);bx.stroke();bx.setLineDash([]);bx.lineWidth=1;}}
   const covers=[],drawn=new Map();
@@ -553,6 +555,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       const src=RES>1?L(d.c):d.c,col=u.side==='party'?'#a9c3dc':'#d8a296',dw=d.c.width*d.f,dh=d.c.height*d.f;
       tx.globalCompositeOperation='source-in';tx.drawImage(silhouette(src,col,'mark'),d.dx,d.dy,dw,dh);
       bx.save();bx.setTransform(1,0,0,1,0,0);bx.globalAlpha=.6;bx.drawImage(T,0,0);bx.restore();}}
+  if(AN)AN.drawPops(bx,W,Z);
   bx.setTransform(RES,0,0,RES,0,0);
   if(Z>1)drawBattleMap(b);}
 // the small map: every square of the field, the fighters as dots, and the part the view shows
@@ -582,7 +585,8 @@ bc.addEventListener('mouseleave',()=>{if(window.ROA2HUD)ROA2HUD.hoverUnit(null);
 bc.addEventListener('click',e=>{if(!battle||battle.over)return;const R=bc.getBoundingClientRect(),Z=bvZoom();
   const {c,r}=cellAt(((e.clientX-R.left)*320/R.width+BV.cam.x)/Z,((e.clientY-R.top)*200/R.height+BV.cam.y)/Z);battleClickAt(c,r);});
 // a click (or the controller's A) on square c, r of the battlefield
-function battleClickAt(c,r){if(!battle||battle.over)return;const S=ROA2BATTLE,b=battle,HUD=window.ROA2HUD&&SET.fight==='r';
+function battleClickAt(c,r){if(!battle||battle.over||window.ROA2ANIM&&ROA2ANIM.busy)return;const sn=window.ROA2ANIM&&ROA2ANIM.snap(battle);battleClickAt0(c,r);if(sn&&battle)ROA2ANIM.run(battle,sn);}
+function battleClickAt0(c,r){const S=ROA2BATTLE,b=battle,HUD=window.ROA2HUD&&SET.fight==='r';
   const u=b.units.find(x=>x.column===c&&x.row===r&&S.alive(b,x));
   const spell=bsel&&$('bspell').value&&spellBook?spellBook.spells[+$('bspell').value-1]:null;
   if(u&&spell){const who=bsel,res=S.castSpell(b,bsel,spell,u);if(HUD){if(res!=null)ROA2HUD.cast(who,spell.id);else ROA2HUD.clearBanner();}if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
@@ -590,20 +594,24 @@ function battleClickAt(c,r){if(!battle||battle.over)return;const S=ROA2BATTLE,b=
   else if(u&&bsel&&(S.foesNextTo(b,bsel).includes(u)||S.canShoot&&S.canShoot(b,bsel,u))){if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;if(HUD)ROA2HUD.clearMode();}
   else if(u&&HUD){ROA2HUD.peek(u.id);return;}
   else if(u&&bsel){if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;}
-  else if(bsel&&!b.moved.has(bsel.id)&&S.reach(b,bsel).has(r*S.GRID.columns+c)){S.moveTo(b,bsel,c,r);b.moved.add(bsel.id);if(!S.foesNextTo(b,bsel).length){b.acted.add(bsel.id);bsel=null;}if(HUD)ROA2HUD.clearMode();}
+  else if(bsel&&(c!==bsel.column||r!==bsel.row)&&S.reach(b,bsel).has(r*S.GRID.columns+c)){S.moveTo(b,bsel,c,r);b.moved.add(bsel.id);
+    // the hero's turn ends when their points are spent (or too few are left for anything but a step)
+    if(S.mpOf(b,bsel)<=0){b.acted.add(bsel.id);bsel=null;}if(HUD)ROA2HUD.clearMode();}
   drawBattle();}
 // The spells the chosen hero can cast now, for the spell picker.
 function fillSpells(){const sel=$('bspell'),keep=sel.value,b=battle;
   const list=bsel&&b&&b.S?b.S.castable(b,bsel,ROA2BATTLE.spellsOf(b,bsel)):[];
   sel.innerHTML='<option value="">Strike or shoot</option>'+list.map(s=>'<option value="'+s.id+'">'+esc(s.name+' ('+(s.cost>0?s.cost:'varies')+' AE, '+Math.round(100*b.S.chance(bsel,s,0,(b.spellRules||{}).cast_bonus))+'%)')+'</option>').join('');
   sel.value=list.some(s=>String(s.id)===keep)?keep:'';sel.disabled=!list.length;}
-function battleTurn(auto){if(!battle||battle.over)return;bsel=null;
+function battleTurn(auto){if(!battle||battle.over||window.ROA2ANIM&&ROA2ANIM.busy&&!auto)return;bsel=null;const sn=window.ROA2ANIM&&!auto&&ROA2ANIM.snap(battle);
   if(!auto)for(const u of battle.units)if(u.side==='party'&&!battle.acted.has(u.id))battle.acted.add(u.id);
-  ROA2BATTLE.endTurn(battle,auto);battle.moved=new Set();drawBattle();return battle.over;}
+  ROA2BATTLE.endTurn(battle,auto);battle.moved=new Set();drawBattle();if(sn&&battle)ROA2ANIM.run(battle,sn);return battle.over;}
 $('bstart').onclick=()=>startBattle(+$('battles').value);$('bend').onclick=()=>battleTurn(false);$('bauto').onclick=()=>battleTurn(true);
 $('ball').onclick=()=>{while(battle&&!battle.over)battleTurn(true);};$('bleave').onclick=leaveBattle;
-function leaveBattle(){const b=battle;$('battle').hidden=true;battle=null;if(window.ROA2HUD)ROA2HUD.refresh();if($('travel').hidden)SND.back();else SND.travel();
+function leaveBattle(){const b=battle;if(window.ROA2ANIM)ROA2ANIM.stop();$('battle').hidden=true;battle=null;if(window.ROA2HUD)ROA2HUD.refresh();if($('travel').hidden)SND.back();else SND.travel();
   if(b&&b.team){for(const u of b.units)if(u.side==='party'){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;}}
+    // things dropped in the fight are picked up again afterwards, unless the party fell
+    if(b.dropped&&b.over!=='monsters')for(const d of b.dropped){const h=b.team.find(x=>x.name===d.hero);if(!h)continue;const sl=ROA2CHARS.freePackSlot(h);if(sl>=0){d.x.slot=sl;if(!h.items.includes(d.x))h.items.push(d.x);}}
     if(b.over==='party'){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
       lastAward=e.each+' experience each for '+e.heroes.join(', ')+'.'+(lg.length?' '+lg.join(' ')+' Open Heroes to level up.':'');if(trip)tripSay([lastAward]);}}
   if(b&&b.onEnd){b.onEnd(b);return;}$('panel').style.display='';running=true;}
@@ -1287,6 +1295,11 @@ function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
       for(const [v,t] of [['crisp','Scale2x, crisp'],['sharp','Sharp pixels'],['soft','Sharp, soft edges'],['scale2x','Scale2x, blended'],['smooth','Smooth']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.bpix||'crisp')===v?'on':'';
         b.onclick=()=>{SET.bpix=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}
       box.append(r2);}
+    if(o.k==='fight'){const ra=document.createElement('div');ra.className='opt';const la=document.createElement('span');la.textContent='Battle animations: ';la.style.marginRight='6px';ra.appendChild(la);
+      const cur=SET.aspeed||(SET.fight==='r'?'fast':'normal');
+      for(const [v,t] of [['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']]){const b=document.createElement('button');b.textContent=t;b.className=cur===v?'on':'';
+        b.onclick=()=>{SET.aspeed=v;saveSet();drawSetUI();};ra.appendChild(b);}
+      box.append(ra);}
     if(o.k==='fight'&&SET.fight==='r'){const r2=document.createElement('div');r2.className='opt';const l=document.createElement('span');l.textContent='Shadows: ';l.style.marginRight='6px';r2.appendChild(l);
       for(const [v,t] of [['cast','Cast by the light'],['round','Round, under the feet'],['off','None']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.shadow||'cast')===v?'on':'';
         b.onclick=()=>{SET.shadow=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}

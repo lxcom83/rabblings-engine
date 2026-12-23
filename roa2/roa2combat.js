@@ -92,7 +92,7 @@ const DEFAULT_RULES={
 // Pick it in the lab or in the YAML (combat_rules_presets). The original rules stay the default.
 const RULE_PRESETS={original:DEFAULT_RULES,faster:{...DEFAULT_RULES,name:'faster',attack_bonus:3,parry_bonus:-4},
   // the shared combat_rules.yaml upgrades, all turned on
-  upgraded:{...DEFAULT_RULES,name:'upgraded',glancing_on_parry:true,power_blow:true,facing_flanking:true,morale_rout:true}};
+  upgraded:{...DEFAULT_RULES,name:'upgraded',glancing_on_parry:true,power_blow:true,facing_flanking:true,morale_rout:true,guard_bonus:3}};
 // Our stand-in for a hero's missile value: like the attack base, (IN + DX + ST) / 5, plus the missile or thrown skill.
 function rangedValue(h,skill){const a=h.attributes;return Math.round((a.intuition.now+a.dexterity.now+a.strength.now)/5)+h.skills[skill];}
 function bandOf(distance,rules){return Math.floor(Math.max(0,distance-1)/rules.squares_per_band);}

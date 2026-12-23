@@ -114,23 +114,34 @@ function makeBattle(fight,field,party,monsterDefs,opts){
     const u={...F.monsterFighter(def,rules,rng,0),id:'m'+i,name:def.name,column:m.column,row:m.row,facing:m.facing,move:def.move||6,
       figure:def.picture,monster:m.monster,joins:m.round};
     (m.round?waiting:units).push(u);});
-  const b={fight,field,rules,rng,units,waiting,round:1,log:[],over:null,acted:new Set()};
+  const b={fight,field,rules,rng,units,waiting,round:1,log:[],over:null,acted:new Set(),mp:new Map(),ev:[]};
   units.filter(u=>u.joins).forEach(u=>{u.joins=0;});
   return b;}
 const alive=(b,u)=>u.life>b.rules.knocked_out_at;
+// Movement points (MP), as in the original's battle menu (FIGHT.LTX: "What are you going to do? You have %d MP left",
+// "Move (1/F)", "Attack (3)", "Cast Spell (5)", "Use Item (3)", "Change Weapon (2)", "Drop Item (1)"): each round a
+// fighter has their move value in points; walking costs 1 a square and every action its own cost. Attacking, casting,
+// using an item and guarding end the fighter's turn; changing weapons and dropping things do not. The pool size and
+// which actions end the turn are our reading, still to be checked against the program.
+const MP_COST={move:1,attack:3,shoot:3,cast:5,item:3,weapon:2,drop:1,guard:0};
+const mpOf=(b,u)=>b.acted.has(u.id)?0:(b.mp&&b.mp.has(u.id)?b.mp.get(u.id):u.move);
+const spend=(b,u,n)=>{if(!b.mp)b.mp=new Map();b.mp.set(u.id,Math.max(0,mpOf(b,u)-n));};
+const canPay=(b,u,what)=>mpOf(b,u)>=MP_COST[what];
 const occupied=(b,c,r,except)=>b.units.some(u=>u!==except&&alive(b,u)&&u.column===c&&u.row===r);
 // Squares a unit can reach this turn, with the steps to each: open ground, not through anyone.
-function reach(b,u){
+function reach(b,u,budget){const most=budget==null?mpOf(b,u):budget;
   const key=(c,r)=>r*W+c,dist=new Map([[key(u.column,u.row),{c:u.column,r:u.row,d:0,from:null}]]),q=[[u.column,u.row]];
-  while(q.length){const [c,r]=q.shift(),cur=dist.get(key(c,r));if(cur.d>=u.move)continue;
+  while(q.length){const [c,r]=q.shift(),cur=dist.get(key(c,r));if(cur.d>=most)continue;
     for(const [dc,dr] of STEPS){const nc=c+dc,nr=r+dr,k=key(nc,nr);
       if(dist.has(k)||!openSquare(b.field,nc,nr)||occupied(b,nc,nr,u))continue;dist.set(k,{c:nc,r:nr,d:cur.d+1,from:key(c,r)});q.push([nc,nr]);}}
   return dist;}
 const adjacent=(a,t)=>Math.abs(a.column-t.column)+Math.abs(a.row-t.row)===1;
 function foesNextTo(b,u){return b.units.filter(t=>t.side!==u.side&&alive(b,t)&&adjacent(u,t));}
 function faceTo(u,t){const dc=t.column-u.column,dr=t.row-u.row;u.facing=Math.abs(dc)>=Math.abs(dr)?(dc>0?1:3):(dr>0?2:0);}
-function moveTo(b,u,c,r){const d=reach(b,u).get(r*W+c);if(!d)return false;
-  if(c!==u.column||r!==u.row)faceTo(u,{column:c,row:r});u.column=c;u.row=r;b.log.push([b.round,u.name,'moves',null]);return true;}
+function moveTo(b,u,c,r){const R=reach(b,u),d=R.get(r*W+c);if(!d)return false;
+  const path=[];for(let q=d;q;q=q.from!=null?R.get(q.from):null)path.unshift([q.c,q.r]);
+  if(c!==u.column||r!==u.row)faceTo(u,{column:c,row:r});u.column=c;u.row=r;spend(b,u,d.d*MP_COST.move);
+  if(b.ev&&path.length>1)b.ev.push({k:'move',id:u.id,path});b.log.push([b.round,u.name,'moves',null]);return true;}
 // Where the attacker stands relative to the target's facing (0 N, 1 E, 2 S, 3 W): front, flank or rear.
 function arcOf(u,t){const face=[[0,-1],[1,0],[0,1],[-1,0]][t.facing||0];const dc=u.column-t.column,dr=u.row-t.row;
   const v=Math.abs(dc)>=Math.abs(dr)?[Math.sign(dc),0]:[0,Math.sign(dr)];const d=v[0]*face[0]+v[1]*face[1];
@@ -138,11 +149,12 @@ function arcOf(u,t){const face=[[0,-1],[1,0],[0,1],[-1,0]][t.facing||0];const dc
 // One blow with the rules from roa2combat (hit on d20 <= attack, parry on d20 <= parry, damage minus armour). With the
 // upgrades on: a flank (-3 PA, +1 AT) or rear (no parry, +2 AT) shifts the odds, a low confirmed roll is a power blow
 // (bypasses parry and armour, max damage), and a parry glances for chip damage instead of fully blocking.
-function strike(b,u,t){
+function strike(b,u,t){const was=t.life,res=strike0(b,u,t);if(b.ev){b.ev.push({k:'blow',id:u.id,tid:t.id,res,dmg:Math.max(0,was-t.life)});if(!alive(b,t))b.ev.push({k:'die',id:t.id});}return res;}
+function strike0(b,u,t){
   const F=b.F,r=b.rng,rules=b.rules;faceTo(u,t);
   let atB=0,paB=0,canParry=true;
   if(rules.facing_flanking){const w=arcOf(u,t);if(w==='flank'){atB=1;paB=-3;}else if(w==='rear'){atB=2;canParry=false;}}
-  const guarding=b.guarding&&b.guarding.has(t.id);if(guarding)paB+=3;
+  const guarding=b.guarding&&b.guarding.has(t.id);if(guarding)paB+=rules.guard_bonus||0;
   const atv=u.attack+atB,a=1+Math.floor(r()*20);
   if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=atv))){b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
   let power=false;
@@ -164,23 +176,27 @@ function canShoot(b,u,t){if(!u.missile||u.missile.shots<=0||!alive(b,t)||t.side=
   const band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),b.rules),m=u.missile.bands[Math.min(6,band)];
   return band<=6&&m!==-99&&Math.abs(u.column-t.column)+Math.abs(u.row-t.row)<=(b.rules.missile_max_squares||99);}
 function shoot(b,u,t){
-  if(b.acted.has(u.id)||!canShoot(b,u,t))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;
+  if(b.acted.has(u.id)||!canShoot(b,u,t)||!canPay(b,u,'shoot'))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;const was=t.life;
+  const ev=()=>{if(b.ev){b.ev.push({k:'shot',id:u.id,tid:t.id,dmg:Math.max(0,was-t.life)});if(!alive(b,t))b.ev.push({k:'die',id:t.id});}};
   const r=b.rng,rules=b.rules,band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),rules),a=1+Math.floor(r()*20);
-  if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.missile.value))){b.log.push([b.round,u.name,'shoots and misses',t.name]);check(b);return 'miss';}
+  if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.missile.value))){b.log.push([b.round,u.name,'shoots and misses',t.name]);ev();check(b);return 'miss';}
   const sp=Math.max(0,b.F.roll(u.missile.damage,r)+u.missile.bands[band]-t.armour);t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();
   b.log.push([b.round,u.name,'shoots',t.name,sp,t.life]);if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);
-  check(b);return 'hit';}
+  ev();check(b);return 'hit';}
 const wake=t=>{if(t.status&&t.status.wakes)t.status=null;};
 // Spells (roa2spells): the battle's spell list is b.spells; monsters only know the stand-in spell in the spell rules.
 function spellsOf(b,u){if(!b.S||!b.spells)return [];if(u.side==='party')return b.spells;
   const id=b.S.DEFAULT_SPELL_RULES.monster_spell;return u.astral?b.spells.filter(s=>s.id===id):[];}
-function castSpell(b,u,s,t){if(b.acted.has(u.id)||u.status||!alive(b,u)||!spellsOf(b,u).includes(s)||!b.S.castable(b,u,[s]).length)return null;
-  const res=b.S.cast(b,u,s,t);if(res){b.acted.add(u.id);if(b.onCast)try{b.onCast(u,s);}catch(e){}}check(b);return res;}
-// Guard and wait, for the Rabblings battle interface: both use up the fighter's action this round. Guarding gives +3
-// parry and one more parry than usual until the round ends (our own rule, not the original's).
-function guard(b,u){if(b.acted.has(u.id)||!alive(b,u))return false;b.acted.add(u.id);(b.guarding||(b.guarding=new Set())).add(u.id);b.log.push([b.round,u.name,'guards',null]);return true;}
-function wait(b,u){if(b.acted.has(u.id)||!alive(b,u))return false;b.acted.add(u.id);b.log.push([b.round,u.name,'waits',null]);return true;}
-function attack(b,u,t){if(!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id))return null;b.acted.add(u.id);const res=strike(b,u,t);check(b);return res;}
+function castSpell(b,u,s,t){if(b.acted.has(u.id)||u.status||!alive(b,u)||!spellsOf(b,u).includes(s)||!b.S.castable(b,u,[s]).length||!canPay(b,u,'cast'))return null;
+  const was=t&&t.life;const res=b.S.cast(b,u,s,t);
+  if(res){b.acted.add(u.id);if(b.ev&&t){b.ev.push({k:'cast',id:u.id,tid:t.id,dmg:Math.max(0,was-t.life),heal:Math.max(0,t.life-was)});if(!alive(b,t))b.ev.push({k:'die',id:t.id});}
+    if(b.onCast)try{b.onCast(u,s);}catch(e){}}check(b);return res;}
+// Guard: in the original's battle menu, with no cost shown; it ends the fighter's turn. What else it does in the
+// original is not found yet. Under the Rabblings rules (rules.guard_bonus) a guarding fighter gets that much parry and
+// one more parry until the round ends; the original rules have no bonus.
+function guard(b,u){if(b.acted.has(u.id)||!alive(b,u))return false;b.acted.add(u.id);
+  if(b.rules.guard_bonus)(b.guarding||(b.guarding=new Set())).add(u.id);b.log.push([b.round,u.name,'guards',null]);return true;}
+function attack(b,u,t){if(!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id)||!canPay(b,u,'attack'))return null;b.acted.add(u.id);const res=strike(b,u,t);check(b);return res;}
 function check(b){const up=s=>b.units.some(u=>u.side===s&&alive(b,u))||(s==='monsters'&&b.waiting.length);
   if(!up('party'))b.over='monsters';else if(!up('monsters'))b.over='party';return b.over;}
 // A computer turn for one unit: step towards the nearest standing enemy, then hit one next to it.
@@ -193,9 +209,10 @@ function autoTurn(b,u){
       (Math.abs(x.column-u.column)+Math.abs(x.row-u.row))-(Math.abs(y.column-u.column)+Math.abs(y.row-u.row)));
     if(shots.length){shoot(b,u,shots[0]);return;}}
   if(!foesNextTo(b,u).length){const foes=b.units.filter(t=>t.side!==u.side&&alive(b,t));if(!foes.length)return;
-    const d=reach(b,u);let best=null;
+    const d=reach(b,u),mp=mpOf(b,u),keep=MP_COST.attack;let best=null;
     for(const s of d.values()){let near=1e9;for(const f of foes)near=Math.min(near,Math.abs(f.column-s.c)+Math.abs(f.row-s.r));
-      if(!best||near<best.near||(near===best.near&&s.d<best.d))best={...s,near};}
+      const strikes=near===1&&s.d<=mp-keep;   // next to a foe with points left to hit it
+      if(!best||(strikes&&!best.strikes)||(strikes===best.strikes&&(near<best.near||(near===best.near&&s.d<best.d))))best={...s,near,strikes};}
     if(best&&(best.c!==u.column||best.r!==u.row))moveTo(b,u,best.c,best.r);}
   const next=foesNextTo(b,u);if(next.length){next.sort((x,y)=>x.life-y.life);attack(b,u,next[0]);}
   b.acted.add(u.id);}
@@ -204,7 +221,7 @@ function endTurn(b,autoParty){
   if(b.over)return b.over;
   if(autoParty)for(const u of b.units.filter(u=>u.side==='party'))autoTurn(b,u);
   for(const u of b.units.filter(u=>u.side==='monsters'))autoTurn(b,u);
-  b.round++;b.acted=new Set();b.parried=new Map();b.guarding=new Set();
+  b.round++;b.acted=new Set();b.parried=new Map();b.guarding=new Set();b.mp=new Map();
   for(const u of b.units)if(u.status&&--u.status.rounds<=0){u.status=null;b.log.push([b.round,u.name,'can act again',null]);}
   for(const u of [...b.waiting])if(u.joins<=b.round&&!occupied(b,u.column,u.row)){b.units.push(u);b.waiting.splice(b.waiting.indexOf(u),1);b.log.push([b.round,u.name,'joins',null]);
     b.pack=b.units.filter(x=>x.side==='monsters'&&alive(b,x));}   // a fresh wave starts a new pack: earlier dead no longer count
@@ -222,6 +239,6 @@ function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(figh
   b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.alive=alive;check(b);return b;}
 
 const api={loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
-  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,autoTurn,endTurn,foesNextTo,alive,openSquare};
+  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,autoTurn,mpOf,canPay,MP_COST,endTurn,foesNextTo,alive,openSquare};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
 })(typeof window!=='undefined'?window:globalThis);

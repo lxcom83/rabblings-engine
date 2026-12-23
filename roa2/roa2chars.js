@@ -148,6 +148,6 @@ function giveKit(h,rules,kit=STARTING_KIT){const items=rules.items,byName=n=>ite
 // Is the hero ill, and with what? The program keeps each illness going by itself; the lab only keeps the fact.
 const illnessesOf=h=>(h.illnesses||[]).filter(x=>x.state).map(x=>x.illness);
 const cure=(h,k)=>{for(const x of h.illnesses||[])if(k==null||x.illness===k)x.state=0;};
-const api={illnessesOf,cure,HERO_SIZE,STARTING_KIT,giveKit,PACK_FIRST,PACK_LAST,SLOT_NAMES,wornSlot,freePackSlot,wear,takeOff,ATTRIBUTES,readTexts,forms,readHero,readHeroes,readRules,describeHero,toYAML,rulesYAML};
+const api={illnessesOf,cure,HERO_SIZE,STARTING_KIT,giveKit,PACK_FIRST,PACK_LAST,WEAPON_SLOT,SHIELD_SLOT,SLOT_NAMES,wornSlot,freePackSlot,wear,takeOff,ATTRIBUTES,readTexts,forms,readHero,readHeroes,readRules,describeHero,toYAML,rulesYAML};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2CHARS=api;
 })(typeof window!=='undefined'?window:globalThis);

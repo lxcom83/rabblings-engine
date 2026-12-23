@@ -50,32 +50,44 @@ function nextFour(){const b=battle,up=u=>S().alive(b,u);const a=bvFocus(b);
   const heroes=b.units.filter(u=>u.side==='party'&&up(u)&&!b.acted.has(u.id)&&u!==a&&!u.status);
   const mons=b.units.filter(u=>u.side==='monsters'&&up(u));
   return [...(a&&a.side==='party'&&!b.acted.has(a.id)?[a]:[]),...heroes,...mons].slice(0,4);}
+// ---- the pack: weapons to change to, items to drop (the hero's own item list, so a change lasts after the battle)
+const itemOf=x=>rules&&rules.items&&rules.items[x.item-1];
+const itemName=x=>{const i=itemOf(x);return i&&i.name;};
+function packWeapons(u){if(!u||!u.items)return [];const P=ROA2CHARS.PACK_FIRST;
+  return u.items.filter(x=>x.slot>=P&&ROA2CHARS.wornSlot(itemOf(x))===ROA2CHARS.WEAPON_SLOT).map(x=>({slot:x.slot,name:itemName(x)})).filter(x=>x.name);}
+function refit(u){try{const f=ROA2DIFF.hero(ROA2FIGHT.heroFighter(u,fightCtx()),battle.difficulty||diffK());
+  for(const k of ['attack','parry','damage','weapon','missile','attacks','armour'])if(k in f)u[k]=f[k];}catch(e){console.warn('refit',e);}}
+function changeWeapon(u,slot){const b=battle;banner=null;if(!u||!S().canPay(b,u,'weapon'))return;
+  const r=ROA2CHARS.wear(u,slot,rules.items);if(!r.ok){say(r.why);return;}
+  refit(u);b.mp.set(u.id,S().mpOf(b,u)-S().MP_COST.weapon);b.log.push([b.round,u.name,'takes the '+(u.weapon||'weapon'),null]);say(u.name+' now fights with the '+(u.weapon||'weapon')+'.');}
+function dropItem(u,slot){const b=battle;banner=null;if(!u||!S().canPay(b,u,'drop'))return;const i=u.items.findIndex(x=>x.slot===slot);if(i<0)return;
+  const [x]=u.items.splice(i,1);(b.dropped||(b.dropped=[])).push({hero:u.name,x});b.mp.set(u.id,S().mpOf(b,u)-S().MP_COST.drop);
+  if(slot<ROA2CHARS.PACK_FIRST)refit(u);b.log.push([b.round,u.name,'drops the '+(itemName(x)||'item'),null]);say(u.name+' drops the '+(itemName(x)||'item')+'.');}
 function state(){const b=battle,u=bsel||bvFocus(b);const party=b.units.filter(x=>x.side==='party');
-  const sel=bsel;const acted=sel?b.acted.has(sel.id):true,moved=sel?b.moved.has(sel.id):true;
+  const sel=bsel;const acted=sel?b.acted.has(sel.id):true,mp=sel?S().mpOf(b,sel):0,pay=w=>!!sel&&!acted&&S().canPay(b,sel,w),C=S().MP_COST;
   const hasSpells=!!(sel&&b.S&&b.S.castable(b,sel,S().spellsOf(b,sel)).length);
-  const canAttack=!!(sel&&!acted&&(S().foesNextTo(b,sel).length||(S().canShoot&&b.units.some(t=>t.side!==sel.side&&S().alive(b,t)&&S().canShoot(b,sel,t)))));
+  const canAttack=!!(sel&&!acted&&pay('attack')&&(S().foesNextTo(b,sel).length||(S().canShoot&&b.units.some(t=>t.side!==sel.side&&S().alive(b,t)&&S().canShoot(b,sel,t)))));
   const n4=nextFour();
   const sp=spellOpen&&sel?spellLists(sel):null;
   return {round:b.round,
-    hero:u?{name:u.name,portrait:face(u),life:Math.max(0,u.life),lifeMax:u.lifeMax,astral:u.astral||0,astralMax:u.astralMax||0,steps:sel&&!moved&&!acted?u.move:0,stepsMax:u.side==='party'?u.move:0}:null,
+    hero:u?{name:u.name,portrait:face(u),life:Math.max(0,u.life),lifeMax:u.lifeMax,astral:u.astral||0,astralMax:u.astralMax||0,steps:u===sel?mp:(b.acted.has(u.id)?0:u.move),stepsMax:u.side==='party'?u.move:0}:null,
     party:party.map(x=>({id:x.id,name:x.name,portrait:face(x),life:x.life,lifeMax:x.lifeMax,astral:x.astral||0,astralMax:x.astralMax||0,acted:b.acted.has(x.id)||!S().alive(b,x),active:x===sel})),
     order:n4.map((x,k)=>({id:x.id,name:x.name,picture:face(x),side:x.side,now:k===0&&x.side==='party'})),
     actions:[
-      {id:'move',label:'Move',enabled:!!(sel&&!moved&&!acted),on:mode==='move',hint:'Move: pick a lit square'},
-      {id:'attack',label:'Attack',enabled:canAttack,on:mode==='attack',hint:'Attack: pick a foe next to you, or one in range of a bow or throw'},
-      {id:'spell',icon:'cast',label:'Spell',enabled:!!(sel&&!acted&&hasSpells),on:!!spellOpen||!!$('bspell').value,hint:'Cast a spell'},
-      {id:'guard',label:'Guard',enabled:!!(sel&&!acted),hint:'Guard: give up this round\'s action for +3 parry and one more parry until the round ends'},'|',
-      {id:'wait',label:'Wait',enabled:!!(sel&&!acted),hint:'Wait: do nothing more this round'},
-      {id:'item',label:'Item',enabled:false,hint:'Using items in battle is not built yet'},
-      {id:'weapon',icon:'change-weapon',label:'Weapon',enabled:false,hint:'Changing weapons in battle is not built yet'},
-      {id:'drop',label:'Drop',enabled:false,hint:'Dropping things in battle is not built yet'},
+      {id:'move',label:'Move',enabled:!!(sel&&!acted&&mp>0),on:mode==='move',hint:'Move: 1 point a square. Pick a lit square'},
+      {id:'attack',label:'Attack '+C.attack,enabled:canAttack,on:mode==='attack',hint:'Attack ('+C.attack+' points): pick a foe next to you, or one in range of a bow or throw'},
+      {id:'spell',icon:'cast',label:'Spell '+C.cast,enabled:!!(pay('cast')&&hasSpells),on:!!spellOpen||!!$('bspell').value,hint:'Cast a spell ('+C.cast+' points)'},
+      {id:'guard',label:'Guard',enabled:!!(sel&&!acted),hint:'Guard: end this hero\'s turn on guard'+(b.rules.guard_bonus?' (Rabblings rules: +'+b.rules.guard_bonus+' parry and one more parry until the round ends)':'')},'|',
+      {id:'item',label:'Item '+C.item,enabled:false,hint:'Using items in battle needs the items\' effects, not decoded yet'},
+      {id:'weapon',icon:'change-weapon',label:'Weapon '+C.weapon,enabled:!!(pay('weapon')&&packWeapons(sel).length),hint:'Change weapon ('+C.weapon+' points)'},
+      {id:'drop',label:'Drop '+C.drop,enabled:!!(pay('drop')&&sel&&(sel.items||[]).length),hint:'Drop an item ('+C.drop+' point)'},
       {id:'values',icon:'check-values',label:'Values',enabled:!!u,hint:'Check values'},
       {id:'flee',label:'Flee',enabled:!b.noFlee&&!b.over,hint:b.noFlee?'There is no running from this fight':'Flee: the party leaves the fight'},
       {id:'computer',label:'Computer',enabled:!!(sel&&!acted),hint:'Let the computer fight this hero\'s turn'}],
-    rare:['item','weapon','drop','computer','values','flee'],
-    wheel:['move','attack','spell','guard','wait','flee','computer','values'],
+    rare:['item','drop','computer','values','flee'],
+    wheel:['move','attack','spell','guard','weapon','flee','computer','values'],
     spells:sp?{open:spellOpen,hero:sel.name,astral:(sel.astral||0)+'/'+(sel.astralMax||0),top:sp.top,groups:sp.groups,preview:preview?sp.views.find(v=>v.id===preview):sp.top[0]}:null,
-    banner:b.over?{text:b.over==='party'?'Victory!':b.over==='monsters'?'The party has fallen.':b.over==='fled'?'The party gets away.':'The fight is over.',buttons:[['leave','Leave the battle']]}:banner};}
+    banner:window.ROA2ANIM&&ROA2ANIM.busy&&ROA2ANIM.focus&&ROA2ANIM.focus.side==='monsters'?{text:'The enemies\' turn'}:b.over?{text:b.over==='party'?'Victory!':b.over==='monsters'?'The party has fallen.':b.over==='fled'?'The party gets away.':'The fight is over.',buttons:[['leave','Leave the battle']]}:banner};}
 function refresh(){const bt=$('battle');const want=on();bt.classList.toggle('hud',want);
   if(!hud&&want){hud=RabBattleHUD.create($('bview'),{onAction:act,onHero:pickHero,onFocus:peek,onSpell:pickSpell,onPin:pin,onClose:()=>{spellOpen=null;refresh();}});}
   if(!hud)return;if(hud.shown!==want)hud.show(want);
@@ -84,7 +96,10 @@ function refresh(){const bt=$('battle');const want=on();bt.classList.toggle('hud
   if(want)hud.update(state());}
 function say(t){if(hud)hud.say(t);}
 // ---- the player's choices
-function act(id,arg){const b=battle;if(!b)return;
+function act(id,arg){const b=battle;if(!b)return;const AN=window.ROA2ANIM;
+  if(AN&&AN.busy){if(b.over&&['confirm','end','leave'].includes(id)){AN.stop();banner=null;leaveBattle();return;}if(!['whole','recentre'].includes(id))return;}
+  const sn=AN&&!['end','leave','confirm'].includes(id)&&AN.snap(b);act0(id,arg);if(sn&&battle&&!AN.busy)AN.run(battle,sn);}
+function act0(id,arg){const b=battle;if(!b)return;
   if(id==='leave'){banner=null;leaveBattle();return;}
   if(b.over){if(id==='confirm'||id==='end'){banner=null;leaveBattle();return;}if(id!=='whole')return;}
   const u=bsel;
@@ -94,12 +109,14 @@ function act(id,arg){const b=battle;if(!b)return;
   case 'spell':mode=null;spellOpen=spellOpen?null:'quick';break;
   case 'more':spellOpen=null;banner={text:'More',buttons:[['values','Values'],...(b.noFlee?[]:[['flee','Flee']]),...(u&&!b.acted.has(u.id)?[['computer','Computer fights']]:[]),['ok','Close']]};break;
   case 'guard':banner=null;$('bspell').value='';if(u&&S().guard(b,u)){say(u.name+' guards.');bsel=null;}break;
-  case 'wait':banner=null;$('bspell').value='';if(u&&S().wait(b,u)){say(u.name+' waits.');bsel=null;}break;
+  case 'weapon':if(u){const list=packWeapons(u);banner={text:'Change '+u.name+'\'s weapon to:',buttons:[...list.map(x=>['weapon:'+x.slot,x.name]),['ok','Keep it']]};}break;
+  case 'drop':if(u){const list=(u.items||[]).map(x=>({slot:x.slot,name:itemName(x)})).filter(x=>x.name);banner={text:'Drop which item?',buttons:[...list.slice(0,10).map(x=>['drop:'+x.slot,x.name]),['ok','Keep all']]};}break;
   case 'values':{const x=u||bvFocus(b);if(x)banner={text:x.name+': attack '+x.attack+', parry '+x.parry+(x.weapon?', '+x.weapon:'')+(x.armour!=null?', armour '+x.armour:'')+', life '+Math.max(0,x.life)+'/'+x.lifeMax+(x.astralMax?', astral '+x.astral+'/'+x.astralMax:'')+(x.missile?', shoots at '+x.missile.value:''),buttons:[['ok','Close']]};break;}
   case 'flee':if(!b.noFlee)banner={text:'Flee? The party leaves the fight and nobody wins.',buttons:[['fleeyes','Flee'],['ok','Stay']]};break;
   case 'fleeyes':banner=null;b.over='fled';b.log.push([b.round,'The party','flees',null]);break;
   case 'ok':banner=null;break;
-  case 'computer':banner=null;$('bspell').value='';if(u&&!b.acted.has(u.id)){if(b.moved.has(u.id)){const f=S().foesNextTo(b,u)[0];if(f)S().attack(b,u,f);b.acted.add(u.id);}else{S().autoTurn(b,u);b.acted.add(u.id);}bsel=null;}break;
+  case 'computer':banner=null;$('bspell').value='';if(u&&!b.acted.has(u.id)){S().autoTurn(b,u);b.acted.add(u.id);bsel=null;}break;
+  default:if(/^weapon:\d+$/.test(id))changeWeapon(u,+id.split(':')[1]);else if(/^drop:\d+$/.test(id))dropItem(u,+id.split(':')[1]);break;
   case 'end':spellOpen=null;mode=null;banner=null;$('bspell').value='';battleTurn(false);return;
   case 'recentre':BV.peek=null;break;
   case 'whole':BV.whole=arg==null?!BV.whole:!!arg;break;
@@ -134,10 +151,10 @@ function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const
   if(t.status)line+=', '+(t.status.kind||t.status.name||'cannot act');
   const ch=bsel&&t.side!==bsel.side?hitChance(bsel,t):null;
   hud.hover('<b>'+esc(t.name)+'</b><small>'+esc(line)+(ch!=null?' · about '+ch+'% to hit':'')+'</small>',x,y);}
-// keys for mouse players: M move, A attack, S spells, G guard, W wait, V values, C computer, E or Enter end turn,
+// keys for mouse players: M move, A attack, S spells, G guard, V values, C computer, E or Enter end turn,
 // Escape cancels, Space recentres
 addEventListener('keydown',e=>{if(!on()||$('battle').hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
-  const k={m:'move',a:'attack',s:'spell',g:'guard',w:'wait',v:'values',c:'computer',e:'end',Enter:'end',Escape:'cancel',' ':'recentre'}[e.key.length===1?e.key.toLowerCase():e.key];
+  const k={m:'move',a:'attack',s:'spell',g:'guard',v:'values',c:'computer',e:'end',Enter:'end',Escape:'cancel',' ':'recentre'}[e.key.length===1?e.key.toLowerCase():e.key];
   if(!k)return;e.preventDefault();const st=state(),a=st.actions.find(x=>x&&x.id===k);if(a&&a.enabled===false)return;act(k);});
-window.ROA2HUD={refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
+window.ROA2HUD={packWeapons,refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
 })();
