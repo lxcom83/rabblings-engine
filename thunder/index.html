@@ -683,7 +683,9 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
    case 52:toast('You receive an item.');log('  item #'+a[0]);break;
    case 62:{giveExp(a[0]);log('  experience +'+a[0]+' each');break;}
-   case 83:toast('A companion joins the party.');log('  joins the party: '+a[0]);break;
+   case 83:{/* 83 n: companion number n (party.yaml) joins, if there is room (six at most) */const c=(RULES&&RULES.companions||[]).find(x=>x.number===a[0]);
+    if(!c){log('  companion '+a[0]+' not known');break;}if(party.some(p=>p.name===c.name))break;if(party.length>=6){toast('Your party is full.');log('  party full: '+c.name+' stays');break;}
+    const m=member(c);m.weapon=CB.skill(m,CB.weaponSkill(m));party.push(m);drawParty&&drawParty();toast(c.name+' joins the party.');log('  '+c.name+' joins the party');break;}
    case 84:toast('A companion leaves the party.');log('  leaves the party: '+a[0]);break;
    case 15:{const type=varArg(a[0]),x=a[1]&255,y=a[1]>>8,nm=x<64&&y<64?spawnMonster(type,x,y,a[2]):null;log('  '+(nm?nm+' appears at '+x+','+y:'creature '+type+' could not appear'+(spawned>=50?' (50 already)':'')));break;}   /* 15 type square height ... */
    case 29:playSound(a[0]);log('  sound '+a[0]);break;   /* 29 n: play SOUND/n.MEL */

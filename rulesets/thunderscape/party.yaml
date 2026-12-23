@@ -70,5 +70,13 @@ companions:
     number: 1
     race: "ferran"
     gender: "m"
+    archetype: "fighter"
     portrait: 48
+    str: 19
+    dex: 14
+    int: 10
+    will: 13
+    hlt: 19
+    skills: {sword: 60, shield: 40, axe_mace: 20}
+    spells: []
     items: ["chain_chest_armor", "chain_leg_armor", "chain_coif", "leather_boots", "medium_shield", "broad_sword"]

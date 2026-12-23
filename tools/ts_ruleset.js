@@ -82,6 +82,7 @@ save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus]
  const SPL=[[],['cure_poison','heal'],['flash','mana_bolt','sleep'],[]];
  for(let i=0;i<4;i++){const st=[...E.slice(blk+i*5,blk+i*5+5)];const it=[];for(let k=0;k<7;k++){const v=u16(E,blk+20+i*14+k*2);if(v!==0xffff)it.push(items.get(v)||v);}
   party.push({id:slug(NAMES[i]),name:NAMES[i],race:RACE[i],gender:GEN[i],archetype:ARCH[i],portrait:PORT[i],str:st[0],dex:st[1],int:st[2],will:st[3],hlt:st[4],skills:SKL[i],spells:SPL[i],items:it});}
- const comp=[{id:'theros',name:'Theros',number:1,race:'ferran',gender:'m',portrait:48,items:['chain_chest_armor','chain_leg_armor','chain_coif','leather_boots','medium_shield','broad_sword']}];
+ /* (ours) Theros's statistics and skills until his sheet in the original is read: a ferran (race start) raised as a seasoned guard captain */
+ const comp=[{id:'theros',name:'Theros',number:1,race:'ferran',gender:'m',archetype:'fighter',portrait:48,str:19,dex:14,int:10,will:13,hlt:19,skills:{sword:60,shield:40,axe_mace:20},spells:[],items:['chain_chest_armor','chain_leg_armor','chain_coif','leather_boots','medium_shield','broad_sword']}];
  save('party.yaml','the starting party and companions','Default party: statistics and starting items from MAIN.EXE; portraits matched against the original.\nCompanions: people who can join (script event 83 uses their number). Their statistics are still to be read.',
   list('party',party)+'\n'+list('companions',comp));}
