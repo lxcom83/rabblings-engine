@@ -776,7 +776,8 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
     if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
    case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
-   case 52:toast('You receive an item.');log('  item #'+a[0]);break;
+   case 52:{/* 52 n: item n goes into the active character's pouches */const it=(RULES&&RULES.items||[]).find(i=>i.num===a[0]);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);
+    if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);toast(m.name.split(' ')[0]+' receives '+it.name+'.');}else toast('You receive an item.');log('  item #'+a[0]+(it?' '+it.name:''));break;}
    case 62:{giveExp(a[0]);log('  experience +'+a[0]+' each');break;}
    case 83:{/* 83 n: companion number n (party.yaml) joins, if there is room (six at most) */const c=(RULES&&RULES.companions||[]).find(x=>x.number===a[0]);
     if(!c){log('  companion '+a[0]+' not known');break;}if(party.some(p=>p.name===c.name))break;if(party.length>=6){toast('Your party is full.');log('  party full: '+c.name+' stays');break;}
