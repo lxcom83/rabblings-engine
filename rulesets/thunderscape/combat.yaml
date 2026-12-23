@@ -194,3 +194,27 @@ magic:
   mystic_net: {kind: "daze", resist: 30}
   flash: {kind: "daze", resist: 30, all: true}
   dispel: {kind: "daze", resist: 60}
+
+# the picture each spell shows over the screen when cast (SHAPE/*.SHP, all frames in turn); chosen by name, ours to change
+spell_pictures:
+  heal: "HEAL"
+  aid: "HEAL"
+  cure_poison: "TWINKLE"
+  cure_disease: "TWINKLE"
+  raise_dead: "TWINKLE"
+  strength: "TWINKLE"
+  armor: "BARRIER"
+  magical_barrier: "BARRIER"
+  haste: "TWINKLE"
+  fire_ball: "FIREBALL"
+  acid_rain: "ACIDRAIN"
+  disintegrate: "DISIN"
+  flash: "FLASH"
+  maelstorm: "MAELSTOR"
+  whirlwind: "WHIRL"
+  mystic_net: "WEB"
+  death: "DEATH"
+  spit_fire: "BREATH"
+  sleep: "TWINKLE"
+  charm: "TWINKLE"
+picture_rate: 15     # frames a second

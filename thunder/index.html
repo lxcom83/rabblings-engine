@@ -127,10 +127,17 @@ async function frontMain(){const R=await rules(),art=await frontArt(),F=new TSFr
    if(c==='intro'){await F.film(1);continue;}
    if(c==='create'){made=(await G.createParty(made.slice())).filter(Boolean);continue;}
    if(c==='exit'||c===null){$('front').hidden=true;$('load').style.display='flex';return;}
-   if(c==='load'){toast('Saved games come later; starting the game.');}
+   if(c==='load'){pendingLoad=await frontLoad(F,art);if(!pendingLoad)continue;}
    break;}}
  catch(e){console.error(e);}
- $('front').hidden=true;$('bar').style.visibility='';hudOn(art);startGame(made);}
+ $('front').hidden=true;$('bar').style.visibility='';hudOn(art);await startGame(made);if(pendingLoad){await loadState(pendingLoad);pendingLoad=null;}}
+let pendingLoad=null;
+/* Load Game on the main menu: the load / save screen on the start-up screen; resolves to the chosen save or null */
+async function frontLoad(F,art){let done=false,got=null;const sc=new TSScreens.LoadSave(art,saveSlots(),async(kind,k)=>{
+  if(kind==='save')return {msg:'Start a game first to save it.'};if(kind==='dos'){done=true;return {};}
+  if(kind==='load'){try{got=JSON.parse(localStorage.getItem(SAVE_KEY(k)));}catch(e){}if(!got)return {msg:'Nothing saved there.'};done=true;return {};}},()=>{done=true;});
+ while(!done){F.S.clear(0);sc.draw(F.S);F.show();const e=await F.io.input();if(!e)continue;if(e.type==='move')sc.move(e.x,e.y);else if(e.type==='down')await sc.down(e.x,e.y,e.button);else if(e.type==='key')sc.key(e.key);}
+ return got;}
 /* Start Game: the made party, or the game's own four (Gonchar, Delias, Fylo, Turoc) */
 /* ---------- the classic frame (hud.js) ---------- */
 let HUD=null,hudS=null,hudImg=null,hudState={active:0,hot:null,down:null,on:{}},hudArt=null;
@@ -139,6 +146,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
+ if(hudState.overlay)hudS.draw(hudState.overlay,0,0);
  if(hudState.screen)hudState.screen.draw(hudS);
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
@@ -500,8 +508,11 @@ function spellPanel(m){return new Promise(res=>{const R=RULES,B=R.combat.spell_p
   if(h==='cast'){const sp=known[p.sel];if(!sp)return;if(p.cost>m.mp){toast('Not enough mana.');return;}done({id:sp.id,power:p.power,cost:p.cost});return;}
   if(h==='raise'){if(p.power<p.steps){p.power++;cost();if(p.cost>m.mp){p.power--;cost();}}return;}if(h==='lower'){if(p.power>1){p.power--;cost();}return;}
   if(typeof h==='number'){p.sel=h;p.power=1;cost();}};});}
+/* a full-screen picture sequence over the view (spell effects): each frame drawn over the frame and window in turn */
+async function playOverlay(name,rate){const fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;for(const f of fr){hudState.overlay=f;await wait(1000/(rate||15));}hudState.overlay=null;}
 async function castSpell(m,c){const who=m.name.split(' ')[0],R=RULES,sp=(R.spells||[]).find(x=>x.id===c.id),fx=(R.combat.magic||{})[c.id]||{};if(!sp)return;
  if(m.mp<c.cost){await cSay(who+' has too little mana for '+sp.name+'.');return;}m.mp-=c.cost;
+ {const pic=(R.combat.spell_pictures||{})[c.id];if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate);}
  /* the power is the steps bought on the panel, plus one for each "bonus_every" points of Cast spells above the spell's minimum */
  const pw=c.power+Math.floor(Math.max(0,CB.skill(m,'cast_spells')-(sp.min_skill|0))/Math.max(1,sp.bonus_every||50));
  const d6=n=>{let t=0;for(let i=0;i<n;i++)t+=roll(1,6);return t;};const foesHere=foesNear(MELEE+.5).filter(f=>f.state==='chase');
@@ -534,7 +545,13 @@ function levelUp(p){const L=RULES&&RULES.levels;if(!L)return;p.level=p.level||1;
 function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);}
 
 let fallen=false;
-function partyFalls(){if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
+/* the whole party dead, as in the original: the nocturnal army (DEAD 0), then the words of the end (DEAD 1), then back to
+   the start, where a saved game can be loaded */
+async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true;if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();
+ const D=hudArt.shp('DEAD');for(const k of [0,1]){hudState.screen={draw:S=>{if(D[k])S.draw(D[k],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;},move(){},down(){this.go&&this.go();},key(){this.go&&this.go();}};
+  await new Promise(r=>{hudState.screen.go=r;const kh=e=>{removeEventListener('keydown',kh,true);r();};addEventListener('keydown',kh,true);setTimeout(r,20000);});}
+ location.reload();}
+function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
 function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-roll(1,n));drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
