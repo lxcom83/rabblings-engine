@@ -18,10 +18,10 @@ let rosterA=null;
 function heroRecord(u){const list=[...((battle&&battle.team)||[]),...(heroes||[]),...(typeof createdParty!=='undefined'?createdParty:[])];return list.find(h=>h&&h.name===u.name)||null;}
 function figureHead(u){const set=figures(u.figure);if(!set)return null;const sq=set[1]||set[0];const fr=sq&&sq.frames[0];if(!fr)return null;
   const src=fr.c,w=src.width,h=Math.min(src.height,Math.max(8,Math.round(w*1.05)));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h,0,0,w,h);return c;}
-function face(u){const k=(u.side||'')+'|'+u.name+'|'+u.figure;if(faces.has(k))return faces.get(k);let c=null;
+function face(u){const h0=u.side==='party'?heroRecord(u):null;const k=(u.side||'')+'|'+u.name+'|'+u.figure+'|'+(h0&&h0.picture);if(faces.has(k))return faces.get(k);let c=null;
   if(u.side==='party'){try{if(!artHeads)artHeads=ROA2ART.heads(star);
       if(!rosterA)rosterA=ROA2ROSTER.adapter({rules,heads:()=>artHeads,figures:()=>artFigs,modPortraits:()=>modPortraits,ready:[],skillTests:()=>skillTests});
-      const h=heroRecord(u);if(h&&h.picture!=null)c=rosterA.portrait(h);}catch(e){c=null;}}
+      const h=h0;if(h&&h.picture!=null)c=rosterA.portrait(h);}catch(e){c=null;}}
   if(!c)c=figureHead(u);faces.set(k,c);return c;}
 // ---- spells: cost, what it does and its kind, from our battle spell rules (roa2spells.js; stand-ins where the
 // game's own numbers are not found yet)
@@ -86,32 +86,32 @@ function say(t){if(hud)hud.say(t);}
 // ---- the player's choices
 function act(id,arg){const b=battle;if(!b)return;
   if(id==='leave'){banner=null;leaveBattle();return;}
-  if(b.over&&id!=='whole')return;
+  if(b.over){if(id==='confirm'||id==='end'){banner=null;leaveBattle();return;}if(id!=='whole')return;}
   const u=bsel;
   switch(id){
   case 'move':mode='move';spellOpen=null;say('Pick a lit square to move to.');break;
   case 'attack':mode='attack';spellOpen=null;say('Pick a foe next to you, or one in range.');break;
   case 'spell':mode=null;spellOpen=spellOpen?null:'quick';break;
   case 'more':spellOpen=null;banner={text:'More',buttons:[['values','Values'],...(b.noFlee?[]:[['flee','Flee']]),...(u&&!b.acted.has(u.id)?[['computer','Computer fights']]:[]),['ok','Close']]};break;
-  case 'guard':if(u&&S().guard(b,u)){say(u.name+' guards.');bsel=null;}break;
-  case 'wait':if(u&&S().wait(b,u)){say(u.name+' waits.');bsel=null;}break;
+  case 'guard':banner=null;$('bspell').value='';if(u&&S().guard(b,u)){say(u.name+' guards.');bsel=null;}break;
+  case 'wait':banner=null;$('bspell').value='';if(u&&S().wait(b,u)){say(u.name+' waits.');bsel=null;}break;
   case 'values':{const x=u||bvFocus(b);if(x)banner={text:x.name+': attack '+x.attack+', parry '+x.parry+(x.weapon?', '+x.weapon:'')+(x.armour!=null?', armour '+x.armour:'')+', life '+Math.max(0,x.life)+'/'+x.lifeMax+(x.astralMax?', astral '+x.astral+'/'+x.astralMax:'')+(x.missile?', shoots at '+x.missile.value:''),buttons:[['ok','Close']]};break;}
   case 'flee':if(!b.noFlee)banner={text:'Flee? The party leaves the fight and nobody wins.',buttons:[['fleeyes','Flee'],['ok','Stay']]};break;
   case 'fleeyes':banner=null;b.over='fled';b.log.push([b.round,'The party','flees',null]);break;
   case 'ok':banner=null;break;
-  case 'computer':banner=null;if(u&&!b.acted.has(u.id)){S().autoTurn(b,u);b.acted.add(u.id);bsel=null;}break;
-  case 'end':spellOpen=null;mode=null;$('bspell').value='';battleTurn(false);return;
+  case 'computer':banner=null;$('bspell').value='';if(u&&!b.acted.has(u.id)){if(b.moved.has(u.id)){const f=S().foesNextTo(b,u)[0];if(f)S().attack(b,u,f);b.acted.add(u.id);}else{S().autoTurn(b,u);b.acted.add(u.id);}bsel=null;}break;
+  case 'end':spellOpen=null;mode=null;banner=null;$('bspell').value='';battleTurn(false);return;
   case 'recentre':BV.peek=null;break;
   case 'whole':BV.whole=arg==null?!BV.whole:!!arg;break;
   case 'prevhero':case 'nexthero':{const list=b.units.filter(x=>x.side==='party'&&S().alive(b,x)&&!b.acted.has(x.id)&&!x.status);if(!list.length)break;
     const i=list.indexOf(u);bsel=list[(i+(id==='nexthero'?1:list.length-1)+(i<0&&id==='nexthero'?0:0))%list.length]||list[0];mode=null;spellOpen=null;break;}
-  case 'cursor':{const h=BV.hover||(u?{c:u.column,r:u.row}:{c:10,r:10});const c=h.c+arg[0],r=h.r+arg[1];
+  case 'cursor':{const h=BV.hover||(u?{c:u.column,r:u.row}:{c:10,r:10});const G=S().GRID,c=Math.max(0,Math.min(G.columns-1,h.c+arg[0])),r=Math.max(0,Math.min(G.rows-1,h.r+arg[1]));
     BV.hover={c,r,unit:b.units.find(x=>x.column===c&&x.row===r&&S().alive(b,x))||null};drawBattleFrame();hoverUnit(BV.hover.unit);break;}
   case 'confirm':if(BV.hover)battleClickAt(BV.hover.c,BV.hover.r);return;
   case 'cancel':if(spellOpen||$('bspell').value){spellOpen=null;$('bspell').value='';banner=null;}else if(banner)banner=null;else{mode=null;}break;}
   drawBattle();}
 function pickHero(id){const b=battle,u=b.units.find(x=>x.id===id);if(!u)return;
-  if(!b.acted.has(u.id)&&S().alive(b,u)&&!u.status){bsel=u;mode=null;spellOpen=null;drawBattle();}else peek(id);}
+  if(!b.acted.has(u.id)&&S().alive(b,u)&&!u.status){if(bsel!==u){banner=null;$('bspell').value='';}bsel=u;mode=null;spellOpen=null;drawBattle();}else peek(id);}
 // a short look at any fighter: the camera goes to them and the gold ring shows round them for 3 seconds
 function peek(id){const b=battle,u=b.units.find(x=>x.id===id);if(!u)return;BV.peek={u,until:performance.now()+3000};drawBattle();
   clearTimeout(peekT);peekT=setTimeout(()=>{BV.peek=null;if(battle)drawBattle();},3050);}
@@ -124,7 +124,8 @@ function cast(u,id){countCast(u,id);banner=null;}
 // ---- the hover card over a fighter: name, how they are, and the chance to land a blow on them
 const stateOf=t=>{const f=t.life/t.lifeMax;return t.life<=0?'down':f>=.99?'unhurt':f>.6?'lightly hurt':f>.3?'wounded':'badly hurt';};
 function hitChance(a,t){const b=battle,R=b.rules||{};const P=v=>Math.max(.05,Math.min(.95,v/20));
-  if(S().foesNextTo(b,a).includes(t)){const parries=!b.parried.has(t.id)||b.parried.get(t.id)<(R.parry_each_round||1);return Math.round(100*P(a.attack)*(parries?1-P(t.parry):1));}
+  if(S().foesNextTo(b,a).includes(t)){const g=b.guarding&&b.guarding.has(t.id),each=(R.parry_each_round==null?1:R.parry_each_round)+(g?1:0);
+    const parries=(b.parried.get(t.id)||0)<each;return Math.round(100*P(a.attack)*(parries?1-P(t.parry+(g?3:0)):1));}
   if(S().canShoot&&S().canShoot(b,a,t)&&a.missile)return Math.round(100*P(a.missile.value));return null;}
 function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const b=battle;
   const Z=bvZoom(),p=S().screenOf(t.column,t.row),box=$('bcanvas').getBoundingClientRect(),k=box.width/320;
@@ -135,8 +136,8 @@ function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const
   hud.hover('<b>'+esc(t.name)+'</b><small>'+esc(line)+(ch!=null?' · about '+ch+'% to hit':'')+'</small>',x,y);}
 // keys for mouse players: M move, A attack, S spells, G guard, W wait, V values, C computer, E or Enter end turn,
 // Escape cancels, Space recentres
-addEventListener('keydown',e=>{if(!on()||$('battle').hidden||e.ctrlKey||e.metaKey||e.altKey)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
+addEventListener('keydown',e=>{if(!on()||$('battle').hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
   const k={m:'move',a:'attack',s:'spell',g:'guard',w:'wait',v:'values',c:'computer',e:'end',Enter:'end',Escape:'cancel',' ':'recentre'}[e.key.length===1?e.key.toLowerCase():e.key];
   if(!k)return;e.preventDefault();const st=state(),a=st.actions.find(x=>x&&x.id===k);if(a&&a.enabled===false)return;act(k);});
-window.ROA2HUD={refresh,hoverUnit,cast,peek,get mode(){return mode;},clearMode(){mode=null;}};
+window.ROA2HUD={refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
 })();

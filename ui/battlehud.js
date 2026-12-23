@@ -97,7 +97,7 @@ function css(){if(cssDone)return;cssDone=true;const s=document.createElement('st
 .rbh .wheel .nm{position:absolute;left:50%;bottom:-3cqw;transform:translateX(-50%);padding:.3cqw 1.4cqw;border:0 solid transparent;border-width:0 1.5cqw;border-image:url(${U('buttons','pill')}) 0 70 fill/0 1.5cqw stretch;white-space:nowrap;font-size:1.1cqw}
 /* narrow screens (phones): bigger touch targets, the rarer actions fold behind More */
 @container (max-width:760px){
- .rbh{font-size:2cqw}.rbh .bot{height:10cqw;border-width:0 2cqw;gap:.6cqw}.rbh .tile,.rbh .bot .party .tile{width:5.4cqw}.rbh .lab{display:none}.rbh .bot .grp{gap:.4cqw;align-items:center}.rbh .bot .party .padg{display:none}
+ .rbh>*{font-size:2cqw}.rbh .bot{height:10cqw;border-width:0 2cqw;gap:.6cqw}.rbh .tile,.rbh .bot .party .tile{width:5.4cqw}.rbh .lab{display:none}.rbh .bot .grp{gap:.4cqw;align-items:center}.rbh .bot .party .padg{display:none}
  .rbh .bot .cam [data-action=recentre],.rbh .bot .cam [data-action=whole]{display:none}
  .rbh .bot .rare{display:none}.rbh .bot .more{display:flex!important}.rbh .order{height:7.6cqw}.rbh .order .sl{width:5.6cqw}.rbh .order .rd{font-size:2.2cqw}
  .rbh .card .pf{width:10cqw}.rbh .card .plate{width:26cqw;height:9.6cqw;border-width:1.6cqw}.rbh .card .nm{font-size:2.1cqw}.rbh .bar{font-size:1.7cqw}.rbh .bar .t{width:11cqw}
@@ -127,9 +127,13 @@ function create(host,on={}){css();
       el('span','tx',`<b>${esc(s.name)}</b><small class="${low?'low':''}">${esc(s.cost)} · ${s.chance}%${low?' low':''}${s.chance<=0?' · too hard':''}</small>`));
     if(s.pinned)b.appendChild(el('span','pin'));
     b.onclick=()=>{if(s.chance>0)fire('onSpell',s.id);};
-    b.oncontextmenu=e=>{e.preventDefault();fire('onPin',s.id);};
-    let hold=0;b.addEventListener('pointerdown',()=>{hold=setTimeout(()=>{hold=-1;fire('onPin',s.id);},600);});
-    b.addEventListener('pointerup',e=>{if(hold===-1)e.stopPropagation();clearTimeout(hold);});b.addEventListener('pointerleave',()=>clearTimeout(hold));
+    // pin by right-click or a long press; on phones the long press also raises contextmenu, so whichever comes first
+    // pins and the other is dropped
+    let hold=0,pinned=false;const doPin=()=>{if(pinned)return;pinned=true;clearTimeout(hold);fire('onPin',s.id);};
+    b.oncontextmenu=e=>{e.preventDefault();doPin();};
+    b.addEventListener('pointerdown',()=>{pinned=false;clearTimeout(hold);hold=setTimeout(doPin,600);});
+    for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearTimeout(hold));
+    b.addEventListener('click',e=>{if(pinned){e.stopImmediatePropagation();e.preventDefault();}},true);
     b.onmouseenter=()=>{const pv=R.querySelector('.panel .pv');if(pv)pv.innerHTML=`<b>${esc(s.name)}</b>${esc(s.does||'')}`;};
     return b;}
   function render(){R.replaceChildren();if(!S||!shown)return;R.classList.toggle('nopad',!padOn);
@@ -184,7 +188,7 @@ function create(host,on={}){css();
       const pv=el('div','pv');const f=sp.preview||sp.top[0];if(f)pv.innerHTML=`<b>${esc(f.name)}</b>${esc(f.does||'')}`;p.appendChild(pv);
       p.appendChild(el('div','tip','Right-click, or press and hold, to pin a spell to the quick three. Greyed: too hard for now.'));
       R.appendChild(p);}
-    if(S.banner){const bn=el('div','banner');bn.appendChild(el('span','',esc(S.banner.text||S.banner)));
+    if(S.banner){const bn=el('div','banner');bn.appendChild(el('span','',esc(typeof S.banner==='string'?S.banner:(S.banner.text||''))));
       for(const [id,t] of (S.banner.buttons||[])){const b=el('button','',esc(t));b.onclick=()=>fire('onAction',id);bn.appendChild(b);}R.appendChild(bn);}
     if(wheelOpen)drawWheel();
     R.appendChild(el('div','turnhint','Turn your phone sideways for a bigger battlefield'));
@@ -198,7 +202,7 @@ function create(host,on={}){css();
     w.appendChild(el('div','nm',esc(cur.label)));R.appendChild(w);}
   // ---- controller: Y opens the wheel, the stick or D-pad picks a slice, A does it, B closes;
   // LB / RB the previous or next hero, RT ends the turn, L3 recentres, X shows the whole field while held
-  let prev=[],raf=0,lastMove=0;
+  let prev=[],raf=0,lastMove=0,pillAt=0;
   function poll(){raf=requestAnimationFrame(poll);if(!shown)return;const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];const g=pads[0];if(!g)return;
     const btn=i=>!!(g.buttons[i]&&g.buttons[i].pressed),press=i=>btn(i)&&!prev[i];
     if(g.buttons.some(b=>b.pressed)||Math.hypot(g.axes[0]||0,g.axes[1]||0)>.5){if(!padOn){padOn=true;render();}}
@@ -209,12 +213,21 @@ function create(host,on={}){css();
       if(want!=null&&want!==wheelAt){wheelAt=want;render();}
       if(press(0)){const id=wheelAt===-1?'end':(S.wheel||[])[wheelAt];const a=(S.actions||[]).find(x=>x&&x.id===id);if(id&&(!a||a.enabled!==false)){wheelOpen=false;render();fire('onAction',id);}}
       if(press(1)){wheelOpen=false;render();}}
+    else if(R.querySelector('.quick,.panel')){   // spells open: the stick or D-pad moves between spells, A casts, B closes
+      const pills=[...R.querySelectorAll('.quick .pill,.panel .pill')].filter(p=>!p.classList.contains('off'));
+      const x=g.axes[0]||0,y=g.axes[1]||0,dp=[12,15,13,14].map(btn);
+      if(pills.length&&(dp.some(Boolean)||Math.hypot(x,y)>.6)&&performance.now()-lastMove>170){lastMove=performance.now();
+        const step=(dp[1]||dp[2]||x>.6||y>.6)?1:-1;pillAt=(pillAt+step+pills.length)%pills.length;}
+      pills.forEach((p,k)=>p.classList.toggle('pad',k===pillAt));
+      if(press(0)&&pills[pillAt]){pills[pillAt].click();pillAt=0;}
+      if(press(2)&&pills[pillAt]&&pills[pillAt].dataset.spell!=='all')fire('onPin',+pills[pillAt].dataset.spell);
+      if(press(1)){pillAt=0;fire('onAction','cancel');fire('onClose');}}
     else{if(press(1))fire('onAction','cancel');if(press(0))fire('onAction','confirm');
       const x=g.axes[0]||0,y=g.axes[1]||0,dp=[12,15,13,14].map(btn);
       if((dp.some(Boolean)||Math.hypot(x,y)>.6)&&performance.now()-lastMove>170){lastMove=performance.now();
         const d=dp[0]?[0,-1]:dp[1]?[1,0]:dp[2]?[0,1]:dp[3]?[-1,0]:Math.abs(x)>Math.abs(y)?[Math.sign(x),0]:[0,Math.sign(y)];fire('onAction','cursor',d);}}
     if(press(4))fire('onAction','prevhero');if(press(5))fire('onAction','nexthero');if(press(7))fire('onAction','end');if(press(10))fire('onAction','recentre');
-    if(press(2))fire('onAction','whole',true);if(!btn(2)&&prev[2])fire('onAction','whole',false);
+    if(!R.querySelector('.quick,.panel')){if(press(2))fire('onAction','whole',true);if(!btn(2)&&prev[2])fire('onAction','whole',false);}
     prev=g.buttons.map(b=>b.pressed);}
   addEventListener('mousemove',()=>{if(padOn){padOn=false;if(shown)render();}},{passive:true});
   addEventListener('touchstart',()=>{if(padOn){padOn=false;if(shown)render();}},{passive:true});
