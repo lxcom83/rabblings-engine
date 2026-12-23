@@ -12,7 +12,7 @@ const FRAG='uniform sampler2D map;uniform vec4 uSh;uniform float uMode;uniform v
  'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;vec4 a=uAmb[int(vL+0.5)];float b=uMode>1.5?1.0-0.25*clamp(vD/20.0,0.0,1.0):max(lit(uSh,vD),a.z>0.0?lit(a,vD):0.0);b=max(b,uGlow);gl_FragColor=uMode>2.5?vec4(vD/32.0,fract(vD),0.0,1.0):vec4(c.rgb*vS*b*uTint+uTint*0.0,uAlpha);}';
 class View{
   constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
-    this.V=RabView3D.create({parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
+    this.V=RabView3D.create({onError:e=>{console.error(e);if(window.UWPage&&UWPage.msg)UWPage.msg('Something went wrong: '+(e.message||e));},parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
     this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uTab:{value:Array.from({length:16},(_,i)=>1-i/15)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
   size(){this.V.fit();this.cam.fov=innerWidth<innerHeight?80:66;this.cam.updateProjectionMatrix();}

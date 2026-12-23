@@ -11,7 +11,8 @@
        lens: {fx, fy, w, h},   a game's own lens: focal lengths in its pixels over its picture size (sets fov and aspect)
        aspect,                 a fixed aspect (for a game drawn at 320x200 and stretched), else the parent's
        pixelRatio: 1|'device', antialias:false, preserve:false (keep the picture for screenshots), clipping:false,
-       background, fog: [colour, near, far], minSize: [w, h] })
+       background, fog: [colour, near, far], minSize: [w, h],
+       onError(e)              told (once per message) when a frame fails; the loop carries on })
      V.renderer, V.scene, V.camera, V.canvas, V.THREE
      V.fit()                    size to the parent now (also done on window resize)
      V.setBox(aspect|null)      keep the picture at this aspect (4/3 for an old game's screen), centred, black around it;
@@ -66,9 +67,11 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function setFog(c,n,f){scene.fog=c==null?null:new T.Fog(new T.Color(...(Array.isArray(c)?c:[c])),n,f);}
   if(o.fog)setFog(...o.fog);
   let raf=0,last=0,tick=null;
-  let selfDraw=false;
+  let selfDraw=false,lastErr=null,onError=o.onError||null;
   function frame(now){raf=root.requestAnimationFrame(frame);const dt=last?Math.min(0.1,(now-last)/1000):0;last=now;
-    try{if(tick)tick(dt,now);}catch(e){stop();throw e;}if(!selfDraw)render();}
+    try{if(tick)tick(dt,now);if(!selfDraw)render();}
+    catch(e){/* one bad frame must not stop the game: the loop carries on, and the error is told once, in words */
+      const m=String(e&&e.message||e);if(m!==lastErr){lastErr=m;if(onError)try{onError(e);}catch(x){}else setTimeout(()=>{throw e;},0);}}}
   function start(t,opt){tick=t||tick;selfDraw=!!(opt&&opt.selfDraw);if(!raf){last=0;raf=root.requestAnimationFrame(frame);}}
   function stop(){if(raf)root.cancelAnimationFrame(raf);raf=0;}
   function render(){const px=V.windowPx;if(!px){renderer.render(scene,camera);return;}

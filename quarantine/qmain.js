@@ -41,7 +41,7 @@ const fli=async n=>{const b=await src(n+'.FLI');return b?QFLI.open(b):null;};
 const S=QSCREEN.Screen($('screen'));
 /* the game's lens: 316 pixels of focal length across its 320, and 1.2 times that down its 200 (VGA's tall pixels) */
 const FX=316,FY=379,FOG=[3,26];
-const V=RabView3D.create({parent:$('wrap'),before:$('screen'),lens:{fx:FX,fy:FY,w:320,h:200},preserve:true,minSize:[320,200],near:0.05,far:400});
+const V=RabView3D.create({onError:e=>{console.error(e);$('hud').textContent='Something went wrong: '+(e.message||e)+'. The game carries on; Escape opens the menu.';},parent:$('wrap'),before:$('screen'),lens:{fx:FX,fy:FY,w:320,h:200},preserve:true,minSize:[320,200],near:0.05,far:400});
 V.canvas.style.zIndex=0;$('screen').style.zIndex=1;const scene=V.scene,camera=V.camera,THREE=V.THREE;
 /* the sky turns with the cab: the picture scrolls about one pixel per pixel of view */
 const skyCan=document.createElement('canvas');skyCan.width=320;skyCan.height=200;const skyTex=V.texture(skyCan);
@@ -203,10 +203,10 @@ function RULESET_VERSION(){return RULESET&&RULESET.version||1;}
 
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control|^F[1-3]$/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
-let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000||0);last=t;
+let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
  if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
- $('hud').textContent=Q.get('debug')?`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`:'';}
-requestAnimationFrame(frame);
+ if(Q.get('debug'))$('hud').textContent=`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`;}
+V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; the scenes draw the view themselves */
 window.qlab={P,get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};
 
 /* controllers and keys, through the shared set-up (input/pad.js) */
