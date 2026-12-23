@@ -95,13 +95,15 @@ function create(ctx){
  function press(x,y,slack){let best=null,bd=1e9;for(const b of buttons){const dx=Math.max(b[0]-x,0,x-(b[0]+b[2]-1)),dy=Math.max(b[1]-y,0,y-(b[1]+b[3]-1)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=b;}}
   give(best&&bd<=slack&&best[4]!=null&&best[4]!==0?best[4]:'click:'+Math.floor(x)+','+Math.floor(y));}
  function give(k){if(waiting){const w=waiting;waiting=null;w(k);}else if(queue.length<4)queue.push(k);}
- function onKey(e){if(e.ctrlKey||e.metaKey||e.altKey||/^F(5|11|12)$/.test(e.key))return;if(['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();
+ let away=false;function onKey(e){if(away||(ctx.boxUp&&ctx.boxUp())||e.ctrlKey||e.metaKey||e.altKey||/^F(5|11|12)$/.test(e.key))return;if(['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();
   if(e.repeat&&!/^Arrow|Backspace/.test(e.key))return;give(e.key.length===1?(ctx.typing?e.key:e.key.toUpperCase()):e.key);}
  /* the next key, or null after ms (no ms: wait for it) */
  function key(ms){if(queue.length)return Promise.resolve(queue.shift());return new Promise(r=>{let t=0;const w=k=>{clearTimeout(t);r(k);};waiting=w;if(ms!=null)t=setTimeout(()=>{if(waiting===w){waiting=null;r(null);}},ms);});}
  async function anyKey(){queue=[];for(;;){const k=await key();if(k)return k;}}
  /* type a line in a window, the way the game asks for names and sums */
- async function line(n,o={}){const max=o.max||20;let t=o.start||'';const at={...pen};const paint=c=>{const B=box(n),j=o.just||0;pen.x=at.x;pen.y=at.y;
+ async function line(n,o={}){
+  if(ctx.typeIn&&matchMedia('(pointer:coarse)').matches){away=true;try{const t=await ctx.typeIn(o);return t==null?null:String(t).slice(0,o.max||20).replace(o.digits?/[^0-9]/g:/^$/,'');}finally{away=false;}}   /* a phone has no keys: the page's own box brings up its keyboard */
+  const max=o.max||20;let t=o.start||'';const at={...pen};const paint=c=>{const B=box(n),j=o.just||0;pen.x=at.x;pen.y=at.y;
    fill(B.l,at.y,B.r-B.l,9,PAPER);text(n,(j===1?'\x03c':'')+t+(c?'_':' '));show();};
   ctx.typing=true;try{let c=true;for(;;){paint(c);const k=await key(300);if(k===null){c=!c;continue;}if(k==='Enter'){return t;}if(k==='Escape')return null;if(k==='Backspace'){t=t.slice(0,-1);continue;}
     if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;}}finally{ctx.typing=false;}}

@@ -11,7 +11,7 @@ const TEMPLE_AT={clouds:{28:'poor',30:'fair',73:'good',49:'best'},dark:{29:'poor
 const TAVERN_AT={clouds:{28:[0,15,10],30:[1,60,50],49:[2,120,100]},dark:{29:[0,15,10],31:[1,60,100],37:[2,120,250]},swords:{49:[2,120,250],53:[0,15,50],92:[1,60,100]}};
 function create(ctx){
  const Pr=root.XeenProgram,HL=root.XeenHealth,G=root.XeenGoods,HR=root.XeenHeroes;let program=Pr.read(null),texts=new Map();
- const screen=root.XeenScreen.create({art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});
+ const screen=root.XeenScreen.create({typeIn:ctx.typeIn,boxUp:ctx.boxUp,art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});
  const on=()=>ctx.framed()&&!!ctx.art('fnt')&&!!ctx.art('esc.icn');
  const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
  const lines=n=>{const k=ctx.side()+':'+n;if(!texts.has(k)){const b=/^(award|qnotes)/.test(n)?ctx.artDark(n):ctx.art(n);   /* the game keeps these two for both sides in DARK.CC */let L=[],t='';if(b)for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}texts.set(k,L);}return texts.get(k);};
@@ -70,7 +70,7 @@ function create(ctx){
  /* the frame's ornaments, for the frame itself and for the pictures that fill its window */
  const surface=root.XeenScreen.create({art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});let tick=0;
  const state=()=>({levitate:ctx.buff('levitate'),secret:ctx.secret(),danger:ctx.danger(),buff:k=>ctx.buff(k),letter:party().some(m=>m.skills&&m.skills[6])?'NESW'[ctx.facing()]:'',tick,...H.heads});
- H.heads={};H.ornaments=(s,o)=>root.XeenFrame.draw(s,{...state(),...o});
+ H.heads={};H.ornaments=(s,o)=>{root.XeenFrame.draw(s,{...state(),...o});for(const n of [2,10])if(s.isOpen(n))s.edge(n);};   /* the parchment beside the view lies over them */
  const extrasSig=()=>{if(!on())return 0;const o=state();return [root.XeenFrame.alive(o)?++tick:0,o.letter,talk?talk.sig():0,['fire','electricity','cold','poison'].map(k=>!!ctx.buff(k))];};
  function extras(g){if(!on())return;surface.wipe();root.XeenFrame.draw(surface,state());if(talk)talk.drawHeld(surface);surface.blit(g);}
  return {on,extras,extrasSig,screen,town,hero,magic,fight,map,talk,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();},get program(){return program;}};}

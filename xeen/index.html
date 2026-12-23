@@ -101,6 +101,7 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 .st{font-size:13px;color:#8f86ad}.st.ok{color:#9ff0b0}
 #enter{width:100%;font-size:17px;background:#5a46a8}#enter:disabled{opacity:.4;cursor:default}
 #loadmsg{min-height:1.4em;font-size:13px;color:#c8b6ff}
+body.xscreen-on #msg{z-index:9}
 #msg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(620px,92vw);z-index:4;display:none;background:rgba(20,16,32,.95);border:2px solid #8a7a3a;border-radius:10px;padding:14px 18px;line-height:1.45;box-shadow:0 6px 30px #000a;max-height:calc(100vh - 80px);overflow:auto;box-sizing:border-box}
 #msg h3{margin:0 0 6px;color:#f0d890;font-size:16px}#msg .t{white-space:pre-wrap}
 #msg .b{display:grid;gap:8px;margin-top:10px}#msg .b button{min-width:0}#msg button{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:6px 16px;font:inherit;cursor:pointer}
@@ -1280,7 +1281,7 @@ const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(
  cannotPay:(m,n)=>m.sp<spCost(n,m)?'Spell Points':(play().gems||0)<gemCost(n)?'Gems':'',
  itemOff,questCount:v=>has(0x15,v)?Math.max(1,((play().qcount||{})[v]|0)):0,specialName:v=>specialName(v)||'',questFlag:n=>{flagsMigrated(play());const m=play().marks.get(0x68);return !!(m&&m.has(n));},noteFlag:n=>{const m=play().marks.get(0x67);return !!(m&&m.has(n));},
  changed:()=>{if(window.xeenLayout)xeenLayout.draw(true);saveGame();},
- repaint:()=>{if(window.xeenLayout)xeenLayout.draw(true);},gameName:()=>side.key==='swords'?'Swords':sides.clouds&&sides.dark?'World':side.key==='dark'?'Darkside':'Clouds',
+ boxUp:()=>$('msg').style.display==='block',typeIn:o=>askText(o.digits?'How many?':'Type here','',o.start||'',o.max||20),repaint:()=>{if(window.xeenLayout)xeenLayout.draw(true);},gameName:()=>side.key==='swords'?'Swords':sides.clouds&&sides.dark?'World':side.key==='dark'?'Darkside':'Clouds',
  options:()=>({effects:snd.on,music:SET.music!=='c',text:!SET.quiet,speech:snd.on}),setOption:k=>{if(k==='effects'||k==='speech')setSound(!snd.on);else if(k==='music'){SET.music=SET.music==='c'?'r':'c';saveSet();musicHere();}else{SET.quiet=!SET.quiet;saveSet();}},
  save:()=>saveSlotNow(),saveName:()=>slotName(),slots:()=>slotList()});
 const smithRnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
