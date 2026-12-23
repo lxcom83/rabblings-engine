@@ -27,6 +27,15 @@ function Cab(files){
       num(S,G.green,st.ammo||0,3,104,11,4);
       /* compass: 32 headings */
       const h=((Math.round((st.heading||0)/(Math.PI*2)*32)%32)+32)%32;S.spr(font[G.compass+h],138,11);
+      /* wayfinder (bottom right): the lit arrow towards the target, what it points at, and how far in km */
+      const WA=[[280,157],[293,163],[302,171],[293,184],[280,190],[266,184],[256,171],[266,163]];
+      if(wayp&&st.way){const w=st.way;if(w.arrow>=0&&wayp[w.arrow])S.spr(wayp[w.arrow],WA[w.arrow][0],WA[w.arrow][1]);
+        const L={'REPAIR':16,'PICK UP':17,'WEAPON':18,'EXIT':19,'DROP OFF':20}[w.label];
+        if(L!==undefined&&wayp[L])S.spr(wayp[L],270,172);else if(files.text)files.text(S,w.label,270,172);
+        /* the distance: WAYP2 21 is the point, 22..31 the figures, four pixels apart */
+        const km=Math.min(99.99,w.km||0).toFixed(2).padStart(5,'0');let x=270;for(const ch of km){const g=ch==='.'?21:22+(+ch);if(wayp[g])S.spr(wayp[g],x,178);x+=4;}}
+      /* the passenger's camera (top left screen) */
+      if(st.face)S.spr(st.face,98-(st.face.w>>1),26-(st.face.h>>1));
       /* radar dots */
       if(st.radar)for(const d of st.radar){const x=181+Math.round(d.x),y=17+Math.round(d.y);if(x>162&&x<200&&y>2&&y<32)S.rect(x,y,1,1,d.c||40);}
     }};}

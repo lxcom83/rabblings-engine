@@ -26,6 +26,9 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="qstart.js"></script>
 <script src="qworld.js"></script>
 <script src="qcab.js"></script>
+<script src="qthings.js"></script>
+<script src="qfares.js"></script>
+<script src="qgame.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
@@ -62,7 +65,7 @@ let skyRGB=null;function drawSky(yaw){if(!skyRGB)return;const g=skyCan.getContex
  g.fillStyle='#000';g.fillRect(0,0,320,200);g.putImageData(skyRGB,-off,10);g.putImageData(skyRGB,320-off,10);skyTex.needsUpdate=true;}
 
 /* ---------- scenes ---------- */
-let scene2d=null,files={},D=null,cab=null;const keys={};
+let scene2d=null,files={},D=null,cab=null,TH=null,TK=null,GM=null,FACE=null;const keys={};
 function go(s){scene2d=s;if(s&&s.enter)s.enter();}
 async function boot(){
  const exe=await src('SKIPIT.EXE');
@@ -80,15 +83,23 @@ async function newGame(){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(f
  scene.fog=new THREE.Fog(new THREE.Color(...D.shade),FOG[0],FOG[1]);
  {const id=new ImageData(320,200);for(let i=0;i<64000;i++){const v=D.sky.px[i];id.data[i*4]=D.sky.pal[v*3];id.data[i*4+1]=D.sky.pal[v*3+1];id.data[i*4+2]=D.sky.pal[v*3+2];id.data[i*4+3]=255;}skyRGB=id;}
  scene.background=skyTex;
- if(!cab){cab=QCAB.Cab({cab:await img('CAB'),wheel:await spr('WHEELSPR'),font:await spr('CABFONT'),wayp:await spr('WAYP2'),radar:await spr('RADAR2')});}
+ if(!cab){cab=QCAB.Cab({cab:await img('CAB'),wheel:await spr('WHEELSPR'),font:await spr('CABFONT'),wayp:await spr('WAYP2'),radar:await spr('RADAR2'),text:(S,t,x,y)=>S.text(files.font2||files.font,t,x,y,{first:32,gap:0,space:4})});}
+ if(!files.peds){files.peds=[];for(const n of ['PEDH1','PEDH2','PEDH3','PEDK1','PEDK2','PEDK3','PEDL1','PEDL2','PEDL3']){const s=await spr(n);if(s)files.peds.push(s);}
+  files.cars=[];for(const n of ['JITNSPR','COMPSPR','CUBVSPR1','NOMTSPR','RMBKSPR','YZBKSPR','FALCSPR']){const s=await spr(n);if(s)files.cars.push(s);}
+  const fb=await src('FARE.ENC');files.talk=fb?QFARES.parse([...fb]):[{name:'?',lines:['TAKE ME SOMEWHERE','FINE','THANKS','HURRY UP','THANKS','LATE']}];
+  files.faces=[];for(let i=1;i<=62;i++){const s=await spr('BODA'+i);if(s)files.faces.push(s);}
+  files.font2=await spr('FONT2');}
+ TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
+ TK=QFARES.Ticker();
+ GM=QGAME.Game(D,TH,files.talk,{say:t=>TK.say(t),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory) */
  Object.assign(P,{x:69376/D.U,z:9984/D.U,yaw:-Math.PI/2,vel:0,vy:0,steer:0});const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;
- G={money:10,time:0,armour:100,ammo:0,special:0,started:!!Q.get('go')};go(cityScene());}
+ G={time:0,special:0,started:!!Q.get('go')};TH.fill(P.x,P.z,26,6);go(cityScene());}
 
 /* ---------- driving the hovercab ---------- */
 const HOVER=0.19,R=0.35,P={x:0,y:1,z:0,yaw:0,pitch:0,vel:0,vy:0,steer:0,free:false};let G={};
 function cityScene(){return {name:'city',
- key(e){if(e.code==='Escape'){go(menuScene());return;}if(!G.started){G.started=true;return;}if(e.code==='KeyF')P.free=!P.free;},
+ key(e){if(e.code==='Escape'){go(menuScene());return;}if(!G.started){G.started=true;return;}if(GM.key(e,P))return;if(e.code==='KeyF'&&Q.get('debug'))P.free=!P.free;},
  tick(dt){const f=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0),turn=(keys.ArrowLeft||keys.KeyA?1:0)-(keys.ArrowRight||keys.KeyD?1:0);
   P.steer+=(turn-P.steer)*Math.min(1,dt*8);
   if(!G.started){render();return;}G.time+=dt;
@@ -98,12 +109,14 @@ function cityScene(){return {name:'city',
    if(D.pushOut(P,R,P.y-HOVER,P.y+.2))P.vel*=.6;
    const g=D.groundAt(P.x,P.z,P.y-HOVER+.4);if(g!=null){const want=g+HOVER;if(P.y<want){P.y+=Math.min(want-P.y,6*dt+(want-P.y)*.3);P.vy=0;}else{P.vy-=9*dt;P.y=Math.max(want,P.y+P.vy*dt);if(P.y===want)P.vy=0;}}
    else{P.vy-=9*dt;P.y+=P.vy*dt;if(P.y<-20){P.y=4;P.vy=0;}}}
+  TH.tick(dt,P);TH.fill(P.x,P.z,26,6);GM.tick(dt,P);TK.tick(dt);
   render();},
  draw(S){S.hole=0;S.setPal(D.pal);S.clear(0);
-  cab.draw(S,{money:G.money,time:G.time,armour:G.armour,ammo:G.ammo,special:G.special,heading:((-P.yaw)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),steer:-P.steer,speed:Math.abs(P.vel)*12});
+  const st=GM.st;cab.draw(S,{money:st.money,time:G.time,armour:st.armour,ammo:st.ammo,special:G.special,way:GM.way(P),face:FACE&&FACE[0],heading:((-P.yaw)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),steer:-P.steer,speed:Math.abs(P.vel)*12});
   if(!G.started&&files.font){const a='WELCOME TO QUARANTINE',b='PRESS ANY KEY TO START';S.text(files.font,a,(320-S.measure(files.font,a))>>1,88);S.text(files.font,b,(320-S.measure(files.font,b))>>1,96);}
+  TK.draw(S,files.font2||files.font,193,{first:32,gap:0,space:4});
   S.bright=1;}};}
-function render(){camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawSky(P.yaw);renderer.render(scene,camera);}
+function render(){if(TH)TH.draw(P);camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawSky(P.yaw);renderer.render(scene,camera);}
 
 addEventListener('keydown',e=>{keys[e.code]=true;if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -111,5 +124,5 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(
  if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
  $('hud').textContent=Q.get('debug')?`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`:'';}
 requestAnimationFrame(frame);
-window.qlab={P,get D(){return D;},get scene(){return scene2d;},go,keys,files,get G(){return G;},newGame};
+window.qlab={P,get D(){return D;},get scene(){return scene2d;},go,keys,files,get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;}};
 </script></body></html>

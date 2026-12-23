@@ -23,7 +23,7 @@ async function openNrg(blob){const read=async(o,n)=>new Uint8Array(await blob.sl
    Wall pictures (64 x 64) are stored column by column. */
 /* SPR: a count, then (width, height) bytes for each, then the pixels. The dashboard and screen pieces are kept in
    VGA's four planes (every fourth column together, one plane after another); the world's sprites are kept row by row. */
-const PLANAR=/^(ASKFONT|BFONT4|BODA\d+|CABFONT|COPYFONT|CWICON\d|INAMES|MAPICONS|MONI\d+|OPTIONC|OW\d+|PACK\d+|RADAR2|RICONS|SAVEFONT|UZISPR2|WAYP2|WHEELSPR|WRADAR\d+)$/i;
+const PLANAR=/^(ASKFONT|BFONT4|FONT2|BODA\d+|CABFONT|COPYFONT|CWICON\d|INAMES|MAPICONS|MONI\d+|OPTIONC|OW\d+|PACK\d+|RADAR2|RICONS|SAVEFONT|UZISPR2|WAYP2|WHEELSPR|WRADAR\d+)$/i;
 function unplane(w,h,raw){const q=w>>2,out=new Uint8Array(w*h);for(let p=0;p<4;p++)for(let y=0;y<h;y++)for(let x=0;x<q;x++)out[y*w+x*4+p]=raw[p*q*h+y*q+x];return out;}
 function readSpr(b,name){const n=b[0],out=[],planar=name&&PLANAR.test(name);let o=1+2*n;
   for(let i=0;i<n;i++){const w=b[1+2*i],h=b[2+2*i],raw=b.subarray(o,o+w*h);out.push({w,h,px:planar&&w%4===0?unplane(w,h,raw):raw});o+=w*h;}return out;}
