@@ -165,6 +165,7 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="script-data.js?v=20261212d"></script>
 <script src="ground.js?v=20261223a"></script>
 <script src="places.js?v=20261223a"></script>
+<script src="heroes.js?v=20261223a"></script>
 <script src="music.js?v=20261212d"></script>
 <script src="layout.js?v=20261223a"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
@@ -526,9 +527,9 @@ function musicShop(id){if(!musicWanted())return;const n=(MUSIC_SHOPS[side.key===
 function setSound(on){snd.setOn(on);if(on)setTimeout(musicHere,0);else music.stop();try{localStorage.setItem('xeenlab-sound',on?'on':'off');}catch(e){}$('sndbtn').textContent='Sound: '+(on?'on':'off');}
 function playAttack(sp){if(sp.userData.stats&&sp.userData.stats.voc)snd.play(sp.userData.stats.voc,.8);const A=sp.userData.anim;if(!A)return;const f=A.file.replace(/\.mon$/,'.att'),n=side.art.some(x=>x.get(f))?frameTotal(f):0;if(!side.art.some(x=>x.get(f))||n<1)return;
  const now=performance.now();A.att={file:f,n,from:now,until:now+110*n+60};A.cur='x';}
-/* our own levelling rules for now: experience needed rises with level; hit points by class */
-const HP_DIE={Knight:10,Barbarian:12,Paladin:8,Archer:7,Ranger:8,Cleric:6,Druid:6,Ninja:7,Robber:6,Sorcerer:4};
-const needExp=l=>Math.round(1500*l*(l+1)/2);
+/* a hero's full hit and spell points, from level, class, race and stats (heroes.js) */
+const statGift=m=>k=>XeenRules.statBonus(((m.stats[k]||{}).value)|0);
+function setMax(m){m.maxHp=XeenHeroes.maxHp(m,statGift(m));m.maxSp=XeenHeroes.maxSp(m,statGift(m));}
 function groundY(wx,wz){
  if(!world||!world.heights)return 0;const GW=world.hgw,fx=Math.max(0,Math.min(area.w*2-0.001,wx/S*2)),fy=Math.max(0,Math.min(area.h*2-0.001,-wz/S*2));
  const x=Math.floor(fx),y=Math.floor(fy),tx=fx-x,ty=fy-y,h=(xx,yy)=>world.heights[yy*GW+xx];
@@ -604,6 +605,8 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=re
  if(r!==0)return;
  for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a)sides[k].play=d.plays[k];
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
+ /* saves from before levels followed the game's tables: put full hit and spell points right */
+ for(const pl of new Set(Object.values(sides).map(x=>x.play)))if(pl&&pl.party&&!pl.tables){pl.tables=1;for(const m of [...pl.party.members,...(pl.roster||[])]){setMax(m);m.hp=Math.min(m.hp,m.maxHp);m.sp=Math.min(m.sp,m.maxSp);}}
  /* saves made before belongings were read: fill them in from the game files */
  for(const k of Object.keys(sides)){const pl=sides[k].play;if(!pl||!pl.party)continue;const fresh=XEEN.readParty(sides[k].cur.get('maze.chr'),sides[k].cur.get('maze.pty'));
   if(fresh)for(const m of pl.party.members){const f=fresh.members.find(x=>x.slot===m.slot);if(f&&!m.skills){m.skills=f.skills.slice();m.awards=f.awards;if(m.exp==null)m.exp=f.exp;
@@ -621,8 +624,8 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=re
 setInterval(()=>{if(document.visibilityState==='visible'&&!game.busy)saveGame();},20000);   /* timed saves wait for scripts and fights to finish; leaving the page still saves */
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});addEventListener('pagehide',()=>saveGame());
 function makePlay(sd){const P=XEEN.readParty(sd.cur.get('maze.chr'),sd.cur.get('maze.pty'));
- if(P)for(const m of P.members){m.maxHp=Math.max(1,m.hp);m.hp=m.maxHp;m.maxSp=m.sp;}
- return {home:sd.key,food:P?P.food:0,day:P?P.day:1,year:P?P.year:0,minutes:P?P.minutes:480,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}
+ if(P)for(const m of P.members){setMax(m);if(m.hp>m.maxHp)m.maxHp=m.hp;if(m.sp>m.maxSp)m.maxSp=m.sp;}
+ return {home:sd.key,tables:1,food:P?P.food:0,day:P?P.day:1,year:P?P.year:0,minutes:P?P.minutes:480,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}
 /* World of Xeen is one adventure: with both sides loaded, Clouds and Darkside share one party, purse and pack */
 function play(){if(!side.play){if(sides.clouds&&sides.dark&&(side.key==='clouds'||side.key==='dark')){const c=sides.clouds;if(!c.play)c.play=makePlay(c);sides.dark.play=c.play;}
   else side.play=makePlay(side);}return side.play;}
@@ -773,13 +776,12 @@ async function createCharacter(){const XN=XEEN,st=()=>XN.STATS.map(n=>({name:n,v
  const sx=await choose('Sex','',['Male','Female','Back']);if(sx===2)return null;
  const face=await pickFace('Face');if(face==null)return null;
  const name=await askText('Name','Up to 15 letters.','',15);if(!name)return null;
- const end=stats[3].value,hp=Math.max(4,(HP_DIE[cls]||6)+Math.floor((end-10)/2)),caster=!!SCHOOLS[cls];
- const sp=caster?Math.max(1,Math.floor(((cls==='Sorcerer'||cls==='Archer'?stats[1]:cls==='Cleric'||cls==='Paladin'?stats[2]:{value:(stats[1].value+stats[2].value)/2}).value-8)/2)+2):0;
+ const skills=Array(18).fill(0);for(const k of [XeenHeroes.CLASS_SKILL[cls],XeenHeroes.RACE_SKILL[XN.RACES[rr]]])if(k!==undefined)skills[k]=1;   /* what the manual says each class and race starts with */
  const gear=(STARTING_GEAR[cls]||[]).map(([cat,id])=>({cat,mat:0,id,bonus:0,worn:0}));for(const g of gear)g.worn=slotFor(g);
- return {slot:face,name,female:sx===1,race:XN.RACES[rr],cls,stats,level:1,hp,maxHp:hp,sp,maxSp:sp,gear,exp:0,made:true};}
+ const m={slot:face,name,female:sx===1,race:XN.RACES[rr],cls,stats,skills,awards:[],level:1,gear,exp:0,made:true};setMax(m);m.hp=m.maxHp;m.sp=m.maxSp;return m;}
 function classesFor(stats){const v=n=>(stats.find(s=>s.name===n)||{value:0}).value;return XEEN.CLASSES.filter(c=>Object.entries(CLASS_NEEDS[c]||{}).every(([k,need])=>v(k)>=need));}
 async function tavernParty(P){if(!P.party)return;if(!P.roster){const sd=sides[P.home]||side;P.roster=XEEN.readRoster(sd.cur&&sd.cur.get('maze.chr')).filter(c=>!P.party.members.some(m=>m.slot===c.slot&&m.name===c.name));
-  for(const c of P.roster){c.maxHp=Math.max(1,c.hp);c.hp=c.maxHp;c.maxSp=c.sp;}}
+  for(const c of P.roster){setMax(c);c.hp=c.maxHp;c.sp=c.maxSp;}}
  for(;;){const ms=P.party.members;const r=await choose('The party','In the party: '+ms.map(m=>m.name).join(', ')+'\nWaiting here: '+(P.roster.map(m=>m.name).join(', ')||'no one'),['Hire','Dismiss','Make a new character','Back']);
   if(r===0){if(ms.length>=6){toast('The party is full (six).');continue;}if(!P.roster.length){toast('No one is waiting here.');continue;}
    const c=await choose('Hire','',[...P.roster.map(m=>m.name+' (level '+m.level+' '+m.race+' '+m.cls+')'),'Back']);if(c>=P.roster.length)continue;ms.push(P.roster.splice(c,1)[0]);toast('Welcome aboard.');}
@@ -860,15 +862,16 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;
     const c=await choose(SH.title+': sell',money(),[...sellable.map(it=>it.name+' ('+worth(it)+' gold)'),'Back']);if(c>=sellable.length)continue;
     const it=sellable[c],v=worth(it);P.pack.splice(P.pack.indexOf(it),1);P.gold+=v;snd.play('coina');toast('Sold '+it.name+' for '+v+' gold.');}
    else return;}
-  else if(id===5){const ms=P.party?P.party.members:[];
-   const line=m=>m.name+' (level '+m.level+'): '+(m.exp||0)+' / '+needExp(m.level)+' exp';
-   r=await choose('Training Grounds',money()+'\n'+ms.map(line).join('\n')+'\nTraining costs 50 gold per level.',[...ms.map(m=>'Train '+m.name),'Leave']);
-   if(r>=ms.length)return;const m=ms[r],cost=50*m.level;
-   if((m.exp||0)<needExp(m.level)){toast(m.name+' needs more experience.');continue;}if(P.gold<cost){toast('Training costs '+cost+' gold.');continue;}
-   P.gold-=cost;voice('trainin2','prtygd');m.level++;const end=(m.stats[3]||{value:12}).value,gain=Math.max(1,roll(HP_DIE[m.cls]||6)+Math.floor((end-12)/3));m.maxHp+=gain;m.hp=m.maxHp;if(SCHOOLS[m.cls]){m.maxSp+=1+roll(3);m.sp=m.maxSp;}
-   toast(m.name+' is now level '+m.level+'! +'+gain+' hit points.');}
+  else if(id===5){const ms=P.party?P.party.members:[],most=(XeenHeroes.TEACHES[side.key]||{})[area.id]||Infinity;
+   const need=m=>XeenHeroes.expNeeded(m.cls,m.level),fee=m=>XeenHeroes.trainingCost(m.level),full=m=>m.level>=most;
+   const line=m=>m.name+(full(m)?' has learned all we can teach!':(m.exp||0)<need(m)?' needs '+(need(m)-(m.exp||0))+' experience for level '+(m.level+1)+'.':' is eligible for level '+(m.level+1)+'. Cost '+fee(m)+' gold.');
+   r=await choose('Training Grounds',money()+'\n'+ms.map(line).join('\n'),[...ms.map(m=>'Train '+m.name),'Leave']);
+   if(r>=ms.length)return;const m=ms[r],cost=fee(m);
+   if(full(m)||(m.exp||0)<need(m)){toast(line(m));continue;}if(P.gold<cost){toast('Not enough gold.');continue;}
+   P.gold-=cost;m.exp-=need(m);voice('trainin2','prtygd');m.level++;const was=m.maxHp;setMax(m);m.hp=m.maxHp;m.sp=m.maxSp;
+   toast(m.name+' is now level '+m.level+'! +'+(m.maxHp-was)+' hit points.');if(window.xeenLayout)xeenLayout.draw(true);}
   else if(id===2){const ms=P.party?P.party.members.filter(m=>SCHOOLS[m.cls]):[];if(!ms.length){await choose('Guild',money()+'\nNo one in your party can cast spells.',['Leave']);return;}
-   const w=await choose('Guild',money()+'\nWho wants to learn?',[...ms.map(m=>m.name+' ('+m.cls+', level '+m.level+')'),'Leave']);if(w>=ms.length)return;const m=ms[w];knownSpells(m);
+   const w=await choose('Guild',money()+'\nWho wants to learn?',[...ms.map(m=>m.name+' ('+m.cls+', level '+m.level+')'),'Leave']);if(w>=ms.length)return;const m=ms[w];if(!guildMember(m)){toast(m.name+' has to be a member to shop here.');continue;}knownSpells(m);
    const order=schoolList(m),place=n=>order.indexOf(n),g=guildOffer(m);
    const list=(g||order.filter((n,i)=>i<=2+m.level*3)).filter(n=>order.includes(n)&&!m.spells.has(n));   /* without the ruleset: about three new spells per level */
    const price=n=>guildPrice(n,m)||25+place(n)*place(n)*5;
@@ -929,6 +932,9 @@ function guildOffer(m){const D=rulesOn()&&XeenRules.data.spells,G=D&&D.guilds;if
  if(side.key==='clouds'){const l=G.clouds&&G.clouds['map_'+id];return l?l.map(i=>XeenRules.spell(i).name):null;}
  const T=side.key==='dark'?G.dark:side.key==='swords'?G.swords:null;if(T){const k=SCHOOL_OF[m.cls],e=k&&T[k],gi=(side.key==='swords'?[49,53,63,92]:[29,31,33,35]).indexOf(id);if(!e||gi<0)return null;const [a,b]=e.stretches[gi];return e.order.slice(a,b).map(i=>XeenRules.spell(i).name);}
  return null;}
+/* a guild sells only to its members: membership is an award someone in the town hands out (its number, by the guild's map; from the towns' own scripts) */
+const GUILD_AWARD={clouds:{28:0,29:1,30:2,31:3,32:4,49:5},dark:{29:83,31:84,33:85,35:86,37:87},swords:{53:83,63:85}};
+function guildMember(m){const a=rulesOn()?(GUILD_AWARD[side.key]||{})[area.id]:undefined;return a===undefined||has(0x0f,a)||(m.awards||[]).includes(a);}
 function guildPrice(n,m){const D=rulesOn()&&XeenRules.data.spells,r=rulesSpell(n);if(!D||!r||!D.guild_price)return 0;const P=D.guild_price;
  const base=r.spell_points!=null?r.spell_points*P.per_point:(r.spell_points_per_level||0)*P.per_level_point;return base*(['Paladin','Archer','Ranger'].includes(m.cls)?P.hybrid_factor:1);}
 /* the game's own costs; spells whose cost grows with the caster's level take level into account */
