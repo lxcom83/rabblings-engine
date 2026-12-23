@@ -457,9 +457,13 @@ function lookOf(src,{soft=false,up=false,up4=false}={}){if(!src)return src;const
 const bvRes=()=>SET.art==='r'?4:1;
 function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE,Z=bvZoom(),RES=bvRes();
   if(bc.width!==320*RES){bc.width=320*RES;bc.height=200*RES;}
-  const L=(src,o={})=>RES>1?lookOf(src,{...o,up:false,up4:true}):lookOf(src,o);   // the picture to draw, for this look
+  // how the art is drawn at 4x (Options, under Pictures): sharp pixels (default: every original pixel an exact block),
+  // sharp with soft edges (the same, softened a little on screen), Scale2x (edge-guessing), or smooth (blended)
+  const PX=RES>1?(SET.bpix||'sharp'):'classic';
+  const L=(src,o={})=>PX==='scale2x'?lookOf(src,{...o,up:false,up4:true}):lookOf(src,{...o,up:false});
+  const wantCss=PX==='soft'||PX==='smooth'?'auto':'pixelated';if(bc.style.imageRendering!==wantCss)bc.style.imageRendering=wantCss;
   bx.setTransform(RES,0,0,RES,0,0);bx.fillStyle='#000';bx.fillRect(0,0,320,200);
-  bx.imageSmoothingEnabled=Z>1||RES>1;   // upscaled art is drawn down to its size smoothly
+  bx.imageSmoothingEnabled=PX==='scale2x'||PX==='smooth';   // sharp: exact blocks (6 or 4 screen pixels per art pixel)
   bx.setTransform(RES,0,0,RES,-Math.round(BV.cam.x*RES),-Math.round(BV.cam.y*RES));
   const W=(c,r)=>{const p=S.screenOf(c,r);return {x:p.x*Z,y:p.y*Z};};
   const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(L(back,{soft:SET.fight==='r',up:Z>1}),0,0,320*Z,200*Z);
@@ -503,7 +507,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       bx.fillStyle=bx.strokeStyle;bx.beginPath();bx.arc(ex,ey,1.4*Z,0,7);bx.fill();bx.globalAlpha=1;bx.lineWidth=1;}
     if(u===bsel){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
     bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;
-    bx.drawImage(RES>1?L(fr.c):f>1?lookOf(fr.c,{up:true}):fr.c,Math.round(p.x+(sq.x+fr.x)*f),Math.round(p.y+(sq.y+fr.y)*f),fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;}
+    bx.drawImage(RES>1?L(fr.c):fr.c,Math.round(p.x+(sq.x+fr.x)*f),Math.round(p.y+(sq.y+fr.y)*f),fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;}
   bx.setTransform(RES,0,0,RES,0,0);
   if(Z>1)drawBattleMap(b);}
 // the small map: every square of the field, the fighters as dots, and the part the view shows
@@ -1229,6 +1233,10 @@ function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
       const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';
       b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
     box.append(h,w,row);
+    if(o.k==='art'&&SET.art==='r'){const r2=document.createElement('div');r2.className='opt';const l=document.createElement('span');l.textContent='Battle pictures: ';l.style.marginRight='6px';r2.appendChild(l);
+      for(const [v,t] of [['sharp','Sharp pixels'],['soft','Sharp, soft edges'],['scale2x','Scale2x'],['smooth','Smooth']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.bpix||'sharp')===v?'on':'';
+        b.onclick=()=>{SET.bpix=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}
+      box.append(r2);}
 }}
 function showSettings(){drawSetUI();$('setp').classList.add('on');}
 function hideSettings(){$('setp').classList.remove('on');}
