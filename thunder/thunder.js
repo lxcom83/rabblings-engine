@@ -49,7 +49,11 @@ function readThings(C,glb){const out=[];
       const x=u16(b,s+2),y=u16(b,s+4),z=u16(b,s+6);if(x>=4096||y>=4096||(!x&&!y))continue;
       const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z};
       if(tag==='ITEM'){t.name=asciiz(b,s+0x19,22);t.pic=asciiz(b,s+0x2f,9);}
-      else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
+      else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);
+        /* fight numbers, read from the records but their meaning still to be checked against the game's code:
+           +0x70 damage dice (d6) and +0x72 bonus; +0x78/+0x7a/+0x7c armour against impaling, crushing, cutting;
+           +0xbe attack skill; +0xc2 defence. (Mountain Cat 1d6+2, attack 20; Giant Bee 2d6, attack 25; Troll 3d6+6, armour 3, attack 40.) */
+        t.fight={dice:u16(b,s+0x70),plus:u16(b,s+0x72),armour:{impaling:u16(b,s+0x78),crushing:u16(b,s+0x7a),cutting:u16(b,s+0x7c)},attack:u16(b,s+0xbe),defence:u16(b,s+0xc2)};}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
       else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
          (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
         t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;}

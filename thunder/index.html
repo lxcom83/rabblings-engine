@@ -356,7 +356,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
- for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp});continue;}if(!pic)continue;
+ for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y)));
   const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
@@ -394,7 +394,7 @@ function framesOf(base){if(!FRAMES.has(base)){const c=k=>{let n=0;while(dat.get(
 let foes=[];
 function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').length>=50)return null;const pic=monPic(info);if(!pic)return null;const base=pic.replace(/(wlk|dth|atk)\d+$/,''),fr=framesOf(base);
  const tx=spriteTex(pic);if(!tx)return null;const sp=new THREE.Sprite(litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(x,y)));
- const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
+ const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,name:info.name,kind:info.kind,x,y,z:zz,hp:Math.round((info.hp||20)*[.75,1,1.25][OPT.difficulty|0]),max:Math.round((info.hp||20)*[.75,1,1.25][OPT.difficulty|0]),exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,armour:(info.fight||(monTypes.get(info.kind)||{}).fight||{}).armour,defence:((info.fight||(monTypes.get(info.kind)||{}).fight||{}).defence|0)*[.7,1,1.2][OPT.difficulty|0],base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
  monGroup.add(sp);foes.push(f);setFoeFrame(f,pic,false);placeFoe(f);return f;}
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
  const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
@@ -518,8 +518,10 @@ async function cFoes(R){if(!fight)return;const near=foesNear(MELEE+.5);
  for(const f of near){if(!fight)return;if(f.state!=='chase')continue;if(f.dazed===R){await cSay('The '+f.name+' hesitates.');continue;}const live=party.filter(m=>m.hp>0);if(!live.length)break;
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
   /* creatures: health and experience are the game's own; how well they hit and how hard is ours until their records are read */
-  const hit=[48,60,70][OPT.difficulty|0]-CB.guard(m)*.6-((fight.buff&&fight.buff.guard)|0);
-  if(Math.random()*100<Math.max(5,hit)){const part=CB.part(),ar=CB.armour(m,part);let n=roll(1,Math.max(2,Math.round(1+f.max/25)));const stop=Math.max(ar.impaling|0,ar.cutting|0,ar.crushing|0);if(stop)n-=roll(0,stop);n=Math.max(0,n);
+  /* a creature's attack skill and damage dice come from its record (thunder.js: their meaning is still being checked);
+     the character's guard (parry, block or dodge) takes off from the chance; armour on the part struck stops 1 to its rating */
+  const F2=f.fight||{},att=F2.attack?F2.attack*1.8+20:60,hit=att*[.8,1,1.15][OPT.difficulty|0]-CB.guard(m)*.6-((fight.buff&&fight.buff.guard)|0);
+  if(Math.random()*100<Math.max(5,hit)){const part=CB.part(),ar=CB.armour(m,part);let n=F2.dice?F2.plus|0:0;if(F2.dice)for(let i=0;i<F2.dice;i++)n+=roll(1,6);else n=roll(1,Math.max(2,Math.round(1+f.max/25)));const stop=Math.max(ar.impaling|0,ar.cutting|0,ar.crushing|0);if(stop)n-=roll(1,stop);n=Math.max(0,n);
    m.hp=Math.max(0,m.hp-n);if(n){m.splat=n;m.splatUntil=performance.now()+900;}const PART={chest:'chest',legs:'leg',feet:'foot',head:'head'}[part];
    await cSay(n?f.name+' attacks '+who+' and hits in the '+PART+' for '+n+(m.hp<=0?'. '+who+' falls!':''):f.name+' attacks '+who+' but the armour holds.');}
   else await cSay(f.name+' attacks '+who+' and misses');}
