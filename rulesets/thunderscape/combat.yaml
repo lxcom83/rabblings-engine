@@ -24,7 +24,7 @@ menus:
     - {id: "defend", icon: 109, tip: "go to defend options", menu: "defend"}
     - {id: "stealth", icon: 57, tip: "go to stealth options", menu: "stealth", needs: {skill: "stealth"}}
     - {id: "missile", icon: 1, tip: "go to missile options", menu: "missile", needs: {ranged_in_hand: true}}
-    - {id: "spell", icon: 29, tip: "go to spell options", needs: {spells: true}}
+    - {id: "spell", icon: 29, tip: "go to cast spell options", needs: {spells: true}}
     - {id: "inventory", icon: 113, tip: "go to inventory options", menu: "inventory"}
     - {id: "talk", icon: 93, tip: "go to talk options", menu: "talk", needs: {skill: "fast_talk"}}
     - {id: "repeat", icon: 69, tip: "execute last orders"}   # usable from the first round ("Do Nothing")
@@ -143,3 +143,53 @@ numbers:
   hit_cap: 95                     # (ours) the best chance to hit, in percent
   hit_floor: 5                    # (ours) the worst
   strength_damage: [16, 3]        # (ours) +1 damage for every 3 points of Strength above 16
+
+# the Cast Spell panel (SPELL.SHP): picture 0 is the panel; Cast and Exit buttons (4 pictures each); the power bar is picture 9
+spell_panel:
+  at: [64, 30]
+  list_at: [91, 40]
+  list_step: 7
+  list_rows: 9
+  cast: [205, 41, 1]
+  exit: [205, 54, 5]
+  mana_at: [225, 85]
+  cost_at: [225, 112]
+  power_bar: [91, 112, 9]
+  lower: [84, 116, 100, 124]   # the arrowheads under the bar: click to lower or raise the power
+  raise: [186, 116, 204, 124]
+  power_steps: 10
+  gem: 10                      # the slider's gem, drawn just right of the bar's end
+
+# what each spell does when cast (ours: the rule book says only "the more powerful, the more ..."); power counts from 1
+# kind: heal (health back), damage (always hits), daze (the creature loses its blows for a round unless it resists),
+# cure (clears a condition), guard (raises the party's defence for the fight), strength (more damage for the fight),
+# haste (one more attack for the fight). dice: d6s per power level; resist: percent a creature shrugs it off.
+magic:
+  heal: {kind: "heal", dice: 2}
+  aid: {kind: "heal", dice: 1, party: true}
+  cure_poison: {kind: "cure", condition: "poisoned"}
+  cure_disease: {kind: "cure", condition: "diseased"}
+  raise_dead: {kind: "raise"}
+  strength: {kind: "strength", amount: 2}
+  armor: {kind: "guard", amount: 10}
+  magical_barrier: {kind: "guard", amount: 20}
+  haste: {kind: "haste"}
+  mana_bolt: {kind: "damage", dice: 1}
+  acid_bolt: {kind: "damage", dice: 1}
+  poison_dart: {kind: "damage", dice: 1}
+  ice_missile: {kind: "damage", dice: 2}
+  lightning_bolt: {kind: "damage", dice: 2, all: true}
+  fire_ball: {kind: "damage", dice: 2, all: true}
+  acid_rain: {kind: "damage", dice: 1, all: true}
+  spit_fire: {kind: "damage", dice: 3}
+  maelstorm: {kind: "damage", dice: 2, all: true}
+  whirlwind: {kind: "damage", dice: 2, all: true}
+  disintegrate: {kind: "damage", dice: 4}
+  death: {kind: "damage", dice: 5}
+  banish: {kind: "damage", dice: 4}
+  sleep: {kind: "daze", resist: 40, all: true}
+  charm: {kind: "daze", resist: 50}
+  slow: {kind: "daze", resist: 40}
+  mystic_net: {kind: "daze", resist: 30}
+  flash: {kind: "daze", resist: 30, all: true}
+  dispel: {kind: "daze", resist: 60}

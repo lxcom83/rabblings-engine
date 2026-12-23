@@ -136,18 +136,22 @@ function hudOn(art){HUD=new TSHud.Hud(art);hudArt=art;hudS=new TSFront.Screen();
 function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256+256)%256;
  HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  if(hudState.combat&&RULES)HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});
+ if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
  c.addEventListener('contextmenu',e=>e.preventDefault());
- c.addEventListener('pointermove',e=>{if(!HUD)return;const h=HUD.hit(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?'':'default';});
+ c.addEventListener('pointermove',e=>{if(!HUD)return;const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?'':'default';});
  c.addEventListener('pointerdown',e=>{if(!HUD)return;const h=HUD.hit(...at(e));
   if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
+  if(hudState.onSpell){e.preventDefault();hudState.onSpell(...at(e));return;}
   if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0)cPick(i);return;}
   if(h.view){if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
- if(b==='missile'||b==='spell'){hudState.on[b]=!hudState.on[b];toast(b==='missile'?'Firing missiles comes with the ranged-combat work.':'Casting spells comes with the magic work.');return;}
+ if(b==='spell'){/* Cast Spell on the Adventure Screen: the active character (right-click a portrait to choose) */const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;
+  if(!(m.spells&&m.spells.length)){toast(m.name.split(' ')[0]+' knows no spells.');return;}busy=true;hudState.on.spell=true;spellPanel(m).then(async c=>{if(c)await castSpell(m,c);hudState.on.spell=false;busy=false;});return;}
+ if(b==='missile'){hudState.on[b]=!hudState.on[b];toast('Firing missiles comes with the ranged-combat work.');return;}
  if(b==='map'){toast('The automap is coming.');return;}if(b==='options'||b==='disk'){toast(b==='disk'?'Saving and loading are coming.':'The options screen is coming.');return;}}
 let crouch=false;
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
@@ -406,12 +410,12 @@ function cShow(tip){if(!fight)return;const m=party[fight.who];if(!m){hudState.co
  const icons=CB.icons(m,fight.menu,{canGoBack:fight.menu!=='main'}),c=hudState.combat||{};
  hudState.combat={portrait:m.portrait,hp:m.hp,maxhp:m.max,icons,hot:c.hot,down:null,tip:tip!==undefined?tip:(c.hot!=null&&icons[c.hot]?icons[c.hot].tip:''),order:m.name+"'s last order was : "+CB.orderName(m.lastOrder)};}
 function cHover(i){const c=hudState.combat;if(!c||!fight||fight.busy)return;c.hot=i<0?null:i;c.tip=i>=0&&c.icons[i]?c.icons[i].tip:'';}
-async function cPick(i){if(!fight||fight.busy||fight.who<0||fight.who>=party.length)return;const m=party[fight.who],ic=hudState.combat&&hudState.combat.icons[i];if(!ic||!ic.ok)return;
+async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.who>=party.length)return;const m=party[fight.who],ic=hudState.combat&&hudState.combat.icons[i];if(!ic||!ic.ok)return;
  hudState.combat.down=i;setTimeout(()=>{if(hudState.combat)hudState.combat.down=null;},150);playSound&&0;
  if(ic.id==='back'){fight.menu=fight.back.pop()||'main';cShow('');return;}
  if(ic.menu){fight.back.push(fight.menu);fight.menu=ic.menu;cShow('');return;}
  if(ic.id==='ready'){await openSheet(fight.who);m.weapon=CB.skill(m,CB.weaponSkill(m));fight.menu='main';cShow('');return;}
- if(ic.id==='spell'){toast('The spell screen comes with the magic work; '+m.name.split(' ')[0]+' attacks instead.');cGive(m,'standard');return;}
+ if(ic.id==='spell'){const c=await spellPanel(m);if(c){m.cast=c;cGive(m,'spell');}else cShow('');return;}
  cGive(m,ic.id==='repeat'?(m.lastOrder||'none'):ic.id);}
 function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.orderName(order));cNext();}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -425,11 +429,12 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   if(o==='hide'){m.hidden=Math.random()*100<CB.chanceOf(m,'stealth');await cSay(m.hidden?who+' slips into the shadows.':who+' fails to hide.');continue;}
   if(o==='aim'){m.aim=(m.aim|0)+1;await cSay(who+' takes aim.');continue;}
   if(o==='confuse'||o==='parlay'||o==='bribe'){const ok=Math.random()*100<CB.chanceOf(m,'fast_talk')/2;if(ok&&t){t.dazed=R;await cSay('The '+t.name+' is confused.');}else await cSay(t?'The '+t.name+' will not listen.':who+' talks to no one.');continue;}
+  if(o==='spell'){await castSpell(m,m.cast);if(!target()){cWon();return;}continue;}
   if(!t)break;
   if(o==='feint'){if(Math.random()*100<CB.hitChance(m,'standard',t,R)){t.feinted=R;await cSay(who+' feints; the '+t.name+' is open.');}else await cSay(who+"'s feint fails.");continue;}
-  const kind=o==='shoot'?'standard':o;let hits=0,total=0;const n=(o==='berserk'||o==='standard'||o==='close_combat')?CB.attacks(m):1;
+  const kind=o==='shoot'?'standard':o;let hits=0,total=0;const n=((o==='berserk'||o==='standard'||o==='close_combat')?CB.attacks(m):1)+((fight.buff&&fight.buff.haste)?1:0);
   t.heading=Math.atan2(P.x-t.x,P.y-t.y);
-  for(let k=0;k<n&&t.hp>0;k++)if(Math.random()*100<CB.hitChance(m,kind,t,R)){const d=CB.damage(m,o==='backstab'&&m.hidden?'backstab':kind,t);t.hp-=d;total+=d;hits++;}
+  for(let k=0;k<n&&t.hp>0;k++)if(Math.random()*100<CB.hitChance(m,kind,t,R)){const d=CB.damage(m,o==='backstab'&&m.hidden?'backstab':kind,t)+((fight.buff&&fight.buff.strength)|0);t.hp-=d;total+=d;hits++;}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
   if(hits){t.hurt=.25;playSound(1001);await cSay(who+' hits the '+t.name+' for '+total+'.');if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;for(const p of party)if(p.hp>0)p.exp=(p.exp|0)+Math.round(t.exp/party.filter(q=>q.hp>0).length);await cSay('The '+t.name+' dies.');}}
   else await cSay(who+' misses the '+t.name+'.');
@@ -439,12 +444,41 @@ async function cFoes(R){if(!fight)return;const near=foesNear(MELEE+.5);
  for(const f of near){if(!fight)return;if(f.state!=='chase')continue;if(f.dazed===R){await cSay('The '+f.name+' hesitates.');continue;}const live=party.filter(m=>m.hp>0);if(!live.length)break;
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
   /* creatures: health and experience are the game's own; how well they hit and how hard is ours until their records are read */
-  const hit=60-CB.guard(m)*.6;
+  const hit=60-CB.guard(m)*.6-((fight.buff&&fight.buff.guard)|0);
   if(Math.random()*100<Math.max(5,hit)){const part=CB.part(),ar=CB.armour(m,part);let n=roll(1,Math.max(2,Math.round(1+f.max/25)));const stop=Math.max(ar.impaling|0,ar.cutting|0,ar.crushing|0);if(stop)n-=roll(0,stop);n=Math.max(0,n);
    m.hp=Math.max(0,m.hp-n);await cSay(n?'The '+f.name+' strikes '+who+' for '+n+'.'+(m.hp<=0?' '+who+' falls!':''):'The '+f.name+"'s blow glances off "+who+"'s armour.");}
   else await cSay('The '+f.name+' misses '+who+'.');}
  if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
  fight.round++;fight.who=-1;fight.busy=false;for(const m of party)m.order=null;cNext();}
+/* ---------- spells ----------
+   The Cast Spell panel: pick a spell, raise or lower its power (each step costs the spell's "cost_more" in mana), Cast
+   or Exit. Resolves to {id, power} or null. The cost is paid when the spell goes off. */
+function spellPanel(m){return new Promise(res=>{const R=RULES,B=R.combat.spell_panel,byId=new Map((R.spells||[]).map(x=>[x.id,x]));
+ const known=(m.spells||[]).map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
+ const p={names:known.map(x=>x.name),sel:0,top:0,mana:m.mp,cost:0,power:1,steps:B.power_steps||10,hot:null};
+ const cost=()=>{const sp=known[p.sel];p.cost=sp?sp.cost+(sp.cost_more|0)*(p.power-1):0;};cost();
+ hudState.spell=p;fight&&(fight.panel=true);
+ const done=v=>{hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight.panel=false;res(v);};
+ hudState.onSpellMove=(x,y)=>{const h=HUD.spellHit(x,y,B,p);p.hot=h==='cast'||h==='exit'?h:null;};
+ hudState.onSpell=(x,y)=>{const h=HUD.spellHit(x,y,B,p);if(h==='exit'){done(null);return;}
+  if(h==='cast'){const sp=known[p.sel];if(!sp)return;if(p.cost>m.mp){toast('Not enough mana.');return;}done({id:sp.id,power:p.power,cost:p.cost});return;}
+  if(h==='raise'){if(p.power<p.steps){p.power++;cost();if(p.cost>m.mp){p.power--;cost();}}return;}if(h==='lower'){if(p.power>1){p.power--;cost();}return;}
+  if(typeof h==='number'){p.sel=h;p.power=1;cost();}};});}
+async function castSpell(m,c){const who=m.name.split(' ')[0],R=RULES,sp=(R.spells||[]).find(x=>x.id===c.id),fx=(R.combat.magic||{})[c.id]||{};if(!sp)return;
+ if(m.mp<c.cost){await cSay(who+' has too little mana for '+sp.name+'.');return;}m.mp-=c.cost;
+ /* the power is the steps bought on the panel, plus one for each "bonus_every" points of Cast spells above the spell's minimum */
+ const pw=c.power+Math.floor(Math.max(0,CB.skill(m,'cast_spells')-(sp.min_skill|0))/Math.max(1,sp.bonus_every||50));
+ const d6=n=>{let t=0;for(let i=0;i<n;i++)t+=roll(1,6);return t;};const foesHere=foesNear(MELEE+.5).filter(f=>f.state==='chase');
+ if(fx.kind==='heal'){const list=fx.party?party.filter(p=>p.hp>0):[party.filter(p=>p.hp>0&&p.hp<p.max).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]||m];
+  for(const t of list){const n=Math.min(t.max-t.hp,d6((fx.dice||1)*pw));t.hp+=n;await cSay(n?who+' casts '+sp.name+': '+t.name.split(' ')[0]+' gains '+n+' health.':who+' casts '+sp.name+'; no one is hurt.');}return;}
+ if(fx.kind==='cure'){const t=party.find(p=>(p.status||[]).includes(fx.condition));if(t){t.status=t.status.filter(s=>s!==fx.condition);await cSay(who+' casts '+sp.name+' on '+t.name.split(' ')[0]+'.');}else await cSay(who+' casts '+sp.name+'; no one needs it.');return;}
+ if(fx.kind==='guard'||fx.kind==='strength'||fx.kind==='haste'){if(!fight){await cSay(who+' casts '+sp.name+'; it lasts only in a fight.');return;}fight.buff=fight.buff||{};fight.buff[fx.kind]=(fight.buff[fx.kind]||0)+(fx.amount||1)*pw;await cSay(who+' casts '+sp.name+'.');return;}
+ if(fx.kind==='raise'){const t=party.find(p=>p.hp<=0);if(t){t.hp=1;await cSay(who+' casts '+sp.name+': '+t.name.split(' ')[0]+' rises.');}else await cSay(who+' casts '+sp.name+'.');return;}
+ const t=(fight&&fight.target&&fight.target.hp>0&&fight.target.state==='chase')?fight.target:target();const hitList=fx.all?foesHere:(t?[t]:[]);
+ if(!hitList.length){await cSay(who+' casts '+sp.name+' at nothing.');return;}
+ for(const f of hitList){if(fx.kind==='daze'){if(Math.random()*100<(fx.resist||40)-pw*5)await cSay('The '+f.name+' resists '+sp.name+'.');else{f.dazed=fight?fight.round:0;await cSay('The '+f.name+' is caught by '+sp.name+'.');}continue;}
+  const n=d6((fx.dice||1)*pw);f.hp-=n;f.hurt=.25;await cSay(who+"'s "+sp.name+' hits the '+f.name+' for '+n+'.');
+  if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;for(const p of party)if(p.hp>0)p.exp=(p.exp|0)+Math.round(f.exp/party.filter(q=>q.hp>0).length);await cSay('The '+f.name+' dies.');}}}
 function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;hudState.combat=null;say2(msg);toast(msg);}
 
 let fallen=false;

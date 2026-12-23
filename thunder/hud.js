@@ -8,7 +8,7 @@ const L={top:[24,18,0],bottom:[25,0,166],left:[26,0,0],right:[27,302,0],garg:[[2
   slot:{x:56,y:171,dx:35,w:28,h:26},bar:{shape:38,x:86,y:171},
   /* the action buttons: four pictures each (up, lit, down, off), where they sit, and what they do (rule book page 3) */
   buttons:[['missile',4,19,171],['spell',12,36,171],['crouch',16,28,185],['map',0,269,171],['options',8,286,171],['disk',20,278,185]]};
-class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');this.CB=art.shp('COMBAT');}
+class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');this.CB=art.shp('COMBAT');this.SP=art.shp('SPELL');}
   /* st = {party:[{portrait, hp, maxhp}], active, facing (0-255, 0 east), hot / down (button id), on: {button id: lit}, text: [lines]} */
   draw(S,st){const A=this.A;S.px.fill(0);
     const put=(k,x,y)=>S.draw(A[k],x,y);put(...L.left);put(...L.right);put(...L.top);for(const g of L.garg)put(...g);
@@ -36,6 +36,19 @@ class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');
     (c.icons||[]).forEach((ic,i)=>{if(!ic)return;const k=ic.icon+(ic.ok?(c.down===i?2:c.hot===i?1:0):3);if(CB[k])S.draw(CB[k],ix+i*step,iy);});
     if(F&&c.tip){const [tx,ty]=B.tip_at||[144,191];S.text(F,c.tip,tx+1,ty+1,{9:36,11:36});S.text(F,c.tip,tx,ty,{9:114,11:115});}
     if(F&&c.order){const [ox,oy]=B.order_text_at||[20,147];S.text(F,c.order,ox+1,oy+1,{9:36,11:36});S.text(F,c.order,ox,oy);}}
+  /* the Cast Spell panel (SPELL.SHP): the character's spells (the chosen one blue), mana, the chosen spell's cost and its
+     power bar. p: {names, sel, top, mana, cost, power, steps, hot} */
+  spell(S,p,B){const SP=this.SP,F=this.font;if(!SP||!SP[0])return;S.draw(SP[0],...B.at);
+    const [lx,ly]=B.list_at,st=B.list_step||7,rows=B.list_rows||9;
+    for(let i=0;i<rows&&p.top+i<p.names.length;i++){const k=p.top+i,y=ly+i*st;S.text(F,p.names[k],lx,y,k===p.sel?{9:228,11:230}:null);}
+    for(const [id,b] of [['cast',B.cast],['exit',B.exit]]){const [x,y,k]=b;S.draw(SP[k+(p.hot===id?1:0)],x,y);}
+    const num=(v,[x,y])=>{const t=String(v);S.text(F,t,x-(F.width(t)>>1),y);};num(p.mana,B.mana_at);num(p.cost,B.cost_at);
+    const [bx,by,bk]=B.power_bar,bar=SP[bk];if(bar){const w=Math.max(1,Math.round(bar.w*(p.power-1)/Math.max(1,p.steps-1)));for(let j=0;j<bar.h;j++)for(let i=0;i<w;i++){const v=bar.px[j*bar.w+i];if(v)S.px[(by+j)*320+bx+i]=v;}
+      const g=SP[B.gem||10];if(g)S.draw(g,bx+w+7,by+6);}}   /* the gem on the slider under the bar marks the power */
+  /* what on the spell panel is at this point: 'cast', 'exit', 'lower', 'raise', a list row number, or null */
+  spellHit(x,y,B,p){const inb=(b,w,h)=>x>=b[0]&&x<b[0]+w&&y>=b[1]&&y<b[1]+h;if(inb(B.cast,42,11))return 'cast';if(inb(B.exit,42,11))return 'exit';
+    const r=(a)=>x>=a[0]&&x<a[2]&&y>=a[1]&&y<a[3];if(r(B.lower))return 'lower';if(r(B.raise))return 'raise';
+    const [lx,ly]=B.list_at,st=B.list_step||7;if(x>=lx&&x<lx+110&&y>=ly&&y<ly+st*(B.list_rows||9)){const k=p.top+Math.floor((y-ly)/st);return k<p.names.length?k:null;}return null;}
   /* which of the nine combat icons is at this point, or -1 */
   combatIcon(x,y,B){const [ix,iy]=(B&&B.first_icon)||[66,171],step=(B&&B.icon_step)||26;if(y<iy||y>=iy+23||x<ix)return -1;const i=Math.floor((x-ix)/step);return i<9&&(x-ix)%step<26?i:-1;}
   /* which answer word is under the pointer (screen pixels), or 0 */

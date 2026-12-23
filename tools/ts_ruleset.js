@@ -78,8 +78,10 @@ save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus]
  const NAMES=['Gonchar','Delias','Fylo','Turoc Luckrider'],RACE=['jurak','human','goreaux','faerkin'],GEN=['m','m','m','f'],ARCH=['fighter','healer','wizard','thief'],PORT=[11,2,15,36];
  /* skills: Gonchar's as his sheet shows them in the original; the other three are (ours) until their sheets are read */
  const SKL=[{sword:50,axe_mace:10,bow:10,shield:10,see_secrets:10},{axe_mace:40,shield:20,cast_spells:50,see_secrets:10},{knife:20,pole_arm:20,cast_spells:60,xenology:20},{fencing:45,stealth:30,lock_picking:30,pick_pockets:20,see_secrets:20}];
+/* spells: as their spell lists show them in the original (Delias and Fylo); how many a caster knows depends on Intelligence (rule book) */
+ const SPL=[[],['cure_poison','heal'],['flash','mana_bolt','sleep'],[]];
  for(let i=0;i<4;i++){const st=[...E.slice(blk+i*5,blk+i*5+5)];const it=[];for(let k=0;k<7;k++){const v=u16(E,blk+20+i*14+k*2);if(v!==0xffff)it.push(items.get(v)||v);}
-  party.push({id:slug(NAMES[i]),name:NAMES[i],race:RACE[i],gender:GEN[i],archetype:ARCH[i],portrait:PORT[i],str:st[0],dex:st[1],int:st[2],will:st[3],hlt:st[4],skills:SKL[i],items:it});}
+  party.push({id:slug(NAMES[i]),name:NAMES[i],race:RACE[i],gender:GEN[i],archetype:ARCH[i],portrait:PORT[i],str:st[0],dex:st[1],int:st[2],will:st[3],hlt:st[4],skills:SKL[i],spells:SPL[i],items:it});}
  const comp=[{id:'theros',name:'Theros',number:1,race:'ferran',gender:'m',portrait:48,items:['chain_chest_armor','chain_leg_armor','chain_coif','leather_boots','medium_shield','broad_sword']}];
  save('party.yaml','the starting party and companions','Default party: statistics and starting items from MAIN.EXE; portraits matched against the original.\nCompanions: people who can join (script event 83 uses their number). Their statistics are still to be read.',
   list('party',party)+'\n'+list('companions',comp));}

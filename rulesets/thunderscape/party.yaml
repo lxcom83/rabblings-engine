@@ -19,6 +19,7 @@ party:
     will: 10
     hlt: 17
     skills: {sword: 50, axe_mace: 10, bow: 10, shield: 10, see_secrets: 10}
+    spells: []
     items: ["leather_chest_armor", "leather_cap", "leather_boots", "leather_leg_armor", "short_sword", "short_bow", "small_shield"]
   - id: "delias"
     name: "Delias"
@@ -32,6 +33,7 @@ party:
     will: 17
     hlt: 13
     skills: {axe_mace: 40, shield: 20, cast_spells: 50, see_secrets: 10}
+    spells: ["cure_poison", "heal"]
     items: ["leather_chest_armor", "leather_leg_armor", "leather_boots", "hand_axe", "round_shield"]
   - id: "fylo"
     name: "Fylo"
@@ -45,6 +47,7 @@ party:
     will: 13
     hlt: 12
     skills: {knife: 20, pole_arm: 20, cast_spells: 60, xenology: 20}
+    spells: ["flash", "mana_bolt", "sleep"]
     items: ["quarterstaff", "dagger", "fur_chest_armor", "fur_leg_armor", "fur_cap"]
   - id: "turoc_luckrider"
     name: "Turoc Luckrider"
@@ -58,6 +61,7 @@ party:
     will: 15
     hlt: 17
     skills: {fencing: 45, stealth: 30, lock_picking: 30, pick_pockets: 20, see_secrets: 20}
+    spells: []
     items: ["leather_chest_armor", "epee", "leather_boots", "leather_leg_armor", "leather_cap"]
 
 companions:
