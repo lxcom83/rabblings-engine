@@ -80,8 +80,8 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    for(let i=0;i<80&&await pg.evaluate(()=>lab.game.busy);i++){const t=await pg.textContent('#msg');const w=/attack!|wins/.test(t)?1:1;await pg.keyboard.press(String(w));await pg.waitForTimeout(350);}
    ok(await pg.evaluate(()=>!lab.game.busy&&lab.play().party.members.some(m=>m.exp>0)),'and can be won');await pg.context().close();}
   console.log('Resting');
-  {const pg=await open(FX.playable(),CLASSIC);await pg.evaluate(()=>{const m=lab.play().party.members;m[0].hp=0;m[1].hp=1;m[1].sp=0;m[2].hp=1;m[2].cond={poisoned:true,paralysed:true};lab.rest();});await pg.waitForTimeout(300);
-   ok(await pg.P('P.party.members.every(m=>m.hp===m.maxHp)&&P.party.members[1].sp===P.party.members[1].maxSp'),'food and eight hours: everyone whole, the unconscious too');ok(await pg.P('JSON.stringify(P.party.members[2].cond)')==='{"poisoned":true}','paralysis wears off, poison does not');
+  {const pg=await open(FX.playable(),CLASSIC);await pg.evaluate(()=>{const m=lab.play().party.members;m[0].hp=0;m[1].hp=1;m[1].sp=0;m[2].hp=1;m[2].cond={poisoned:true,paralysed:true};Math.random=()=>.5;lab.rest();});await pg.waitForTimeout(300);
+   ok(await pg.P('P.party.members.every(m=>m.hp===m.maxHp)&&P.party.members[1].sp===P.party.members[1].maxSp'),'food and eight hours: everyone whole, the unconscious too');ok(await pg.P('JSON.stringify(P.party.members[2].cond)')==='{"poisoned":2}','paralysis wears off, poison gets worse');
    await pg.evaluate(()=>{const P=lab.play();P.food=0;P.party.members[1].hp=1;P.party.members[1].sp=0;lab.rest();});await pg.waitForTimeout(200);await pg.click('#msg button:has-text("Rest")');await pg.waitForTimeout(300);ok(await pg.P('[P.party.members[1].hp,P.party.members[1].sp].join()')==='1,0','no food: nothing comes back');await pg.context().close();}
   console.log('Phone');
   {const pg=await open(FX.playable(),null,{viewport:{width:390,height:780},hasTouch:true,isMobile:true});ok(await pg.isVisible('#castbtn')&&await pg.isVisible('#questbtn'),'cast and quest buttons to tap');

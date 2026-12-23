@@ -64,7 +64,7 @@ function create(ctx){
  /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
  const SPELL_SFX=['pow1','spell001','fire','elecspel','splash3','hiss','photon'];
  function powOf(m){const d=ctx.weaponDie?ctx.weaponDie(m):4;return 'pow'+Math.max(1,Math.min(5,Math.round((d||4)/2.4)));}
- function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict)ctx.afflict(m,f.st.special);if(m.hp<=0)sfx('unnh');if(ctx.heroHurt)ctx.heroHurt(m,dmg);
+ function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;if(ctx.hurtHero)ctx.hurtHero(m,dmg);else m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict)ctx.afflict(m,f.st.special);if(ctx.heroHurt)ctx.heroHurt(m,dmg);
   ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
  function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
   if(dmg&&f.sp&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}   /* a blow wakes a sleeper */
@@ -218,12 +218,12 @@ function create(ctx){
   const SP=ctx.spells(),n=spell||m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
-  if(sp.cure){const w=party().find(x=>x.cond&&x.cond[sp.cure]);if(!w){ctx.toast('No one needs '+n+'.');return;}if(ctx.payFor(m,n)){delete w.cond[sp.cure];used(m);ctx.toast(w.name+' is cured.');if(window.xeenLayout)xeenLayout.draw(true);}return;}
-  if(sp.do||sp.buff){if(game.busy)return;game.busy=true;return Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});}
+  /* a spell for one of the heroes goes to whoever needs it most */
+  const one=ctx.onOne&&ctx.onOne[n];if(one){const need={'Cure Poison':'poisoned','Suppress Poison':'poisoned','Cure Disease':'diseased','Suppress Disease':'diseased','Cure Paralysis':'paralysed','Stone to Flesh':'stone','Raise Dead':'dead','Resurrect':'eradicated','Revitalize':'weak'}[n];
+   const w=need?party().find(x=>x.cond&&x.cond[need]):party().filter(x=>x.hp<x.maxHp&&!ctx.gone(x)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
+   if(!ctx.payFor(m,n))return;ctx.toast(one(w,w.maxHp,ctx.casterNow(m))||n+' does nothing for '+w.name+'.');used(m);if(window.xeenLayout)xeenLayout.draw(true);return;}
+  if((ctx.onAll&&ctx.onAll[n])||sp.do||sp.buff){if(game.busy)return;game.busy=true;return Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});}
   if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
-  if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
-   if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;if(sp.revive){w.hp=sp.full?w.maxHp:Math.max(1,Math.floor(w.maxHp/4));ctx.toast(w.name+' is back on their feet!');}else{const h=ctx.dice(sp.heal);w.hp=Math.min(w.maxHp,w.hp+h);ctx.toast(m.name+'\'s '+n+' heals '+w.name+' for '+h+'.');}
-   used(m);return;}
   const atk=ctx.spellAttack?ctx.spellAttack(n,m):{all:!!sp.all,roll:()=>ctx.dice(sp.all||sp.one)};
   const tg=atk.all?nearFoes(9).filter(x=>clear(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&clear(x));
   if(!tg.length){ctx.toast('Nothing in sight to cast '+n+' at.');return;}

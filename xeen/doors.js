@@ -12,12 +12,14 @@ const SHUT={13:{name:'door',strong:'door',picked:1},9:{name:'grate',strong:'grat
 const SMASHED=3,RACE_THIEF={Elf:10,Dwarf:5,Gnome:10,'Half-orc':-10};   // the manual's table
 /* a hero's thievery: only with the skill (number 0). Robbers start at 30, Ninjas at 15, two more a level */
 function thievery(m,gear){return m.skills&&m.skills[0]?Math.max(0,(m.level|0)*2+(m.cls==='Robber'?30:m.cls==='Ninja'?15:0)+(RACE_THIEF[m.race]||0)+(gear|0)):0;}
-/* Both rolls below are fitted to a few dozen tries in the original, not read from its program:
-   bash: might 10 took 13 and 18 tries at a door of 40, might 20 took 2 and 5, might 28 opened it 5 times out of 5;
-   pick: thievery 42 against 60 took 8 tries, no skill at all against 10 worked first time */
+/* Read from the player's CD program (WORLD/XEEN.DAT). bash (2b95:1d39): the first two heroes who can act add up their might, and 1 to 30,
+   against the wall's number; 2 hit points each, every try. pick (070d:0004, and chests 1b98:254e): one time in four the trap goes off first,
+   then thievery and 1 to 20 against the lock; what it teaches is ten times the lock's number for every level of the hero */
 const bashes=(might,strength,roll)=>might+roll(30)>=strength;
-function picks(skill,lock,roll){const r=roll(20);return {open:skill+r>=lock,trap:r===1&&skill+r<lock};}
-const pickExp=lock=>10*lock;
-const XeenDoors={LOOK,SHUT,SMASHED,thievery,bashes,picks,pickExp};
+function picks(skill,lock,roll){const trap=roll(4)===1;return {trap,open:skill+roll(20)>=lock};}
+const pickExp=(lock,level)=>10*lock*Math.max(1,level|0);
+/* the things that hold treasure and have locks of their own: object pictures, by side */
+const CHESTS={clouds:[16,58,73],dark:[15,16,58,73],swords:[15,16,58,73]};
+const XeenDoors={CHESTS,LOOK,SHUT,SMASHED,thievery,bashes,picks,pickExp};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenDoors;else root.XeenDoors=XeenDoors;
 })(typeof self!=='undefined'?self:this);

@@ -20,10 +20,10 @@ const WHO_ACTIONS=['search','open','drink','mine','touch','read','learn','take',
 const SKILLS=['Thievery','Arms Master','Astrologer','Body Builder','Cartographer','Crusader','Direction Sense','Linguist','Merchant',
  'Mountaineer','Navigator','Path Finder','Prayer Master','Prestidigitator','Swimmer','Tracker','Spot Secret Doors','Danger Sense'];
 
-/* conditions, by the game's number, and the engine's names for the ones it keeps (dead and eradicated are 0 hit points) */
+/* conditions, by the game's number; the engine's names for them (kept in m.cond) are in health.js, in the same order */
 const CONDITION_NAMES=['cursed','heartbroken','weak','poisoned','diseased','insane','in love','drunk','asleep','depressed','confused',
  'paralysed','unconscious','dead','stone','eradicated'];
-const ENGINE_CONDITION={0:'cursed',3:'poisoned',4:'diseased',10:'confused',11:'paralysed',14:'stone'};
+const ENGINE_CONDITION=['cursed','heartbroken','weak','poisoned','diseased','insane','inlove','drunk','asleep','depressed','confused','paralysed','unconscious','dead','stone','eradicated'];
 
 /* how many bytes a value takes after a mode number (gold, experience: 4; time, gems, food: 2; the rest: 1) */
 function valueWidth(mode){return (mode===16||mode===34||mode===100)?4:(mode===25||mode===35||mode===101||mode===106)?2:1;}

@@ -31,9 +31,11 @@ function create(opts){
  /* the same sound over and over in a moment (six heroes struck at once) plays once; false when the files don't have it */
  function play(name,vol){if(!on||!name)return true;const t=performance.now();if(t-(last.get(name)||0)<90)return true;
   const a=audio();if(!a)return true;const buf=buffer(name);if(!buf)return false;last.set(name,t);const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(master);s.start();return true;}
+ /* how long a sound lasts, in seconds (0: not there, or sound is off) */
+ function seconds(name){if(!on)return 0;const b=buffer(name);return b?b.duration:0;}
  function setOn(v){on=!!v;if(master)master.gain.value=on?.7:0;}
  function reset(){cache.clear();}
- return {play,setOn,reset,get on(){return on;}};}
+ return {play,seconds,setOn,reset,get on(){return on;}};}
 const XeenSound={readVoc,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenSound;else root.XeenSound=XeenSound;
 })(typeof self!=='undefined'?self:this);

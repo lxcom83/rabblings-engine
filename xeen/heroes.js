@@ -9,10 +9,14 @@ const SP_RACE={Elf:{s:2},Dwarf:{s:-1,c:-1},Gnome:{s:1,c:1},'Half-orc':{s:-2,c:-2
 const MAGIC={Cleric:['c',1],Paladin:['c',2],Sorcerer:['s',1],Archer:['s',2],Druid:['cs',1],Ranger:['cs',2]};   // which magic; the fighters among them get half
 const EXP={Knight:1500,Paladin:2000,Archer:2000,Cleric:1500,Sorcerer:2000,Robber:1000,Ninja:1500,Barbarian:1500,Druid:1500,Ranger:2000};
 const CLASS_SKILL={Knight:1,Paladin:5,Sorcerer:4,Robber:0,Ninja:0,Druid:6,Ranger:11},RACE_SKILL={Human:14,Dwarf:16,Gnome:17};   // skills a new hero starts with
-/* bonus(statNumber): the hero's stat bonus from the game's table */
-function maxHp(m,bonus){return Math.max(1,(HP[m.cls]||6)+(HP_RACE[m.race]||0)+bonus(3))*Math.max(1,m.level|0);}
-function maxSp(m,bonus){const M=MAGIC[m.cls];if(!M)return 0;const R=SP_RACE[m.race]||{},one=k=>Math.max(1,3+bonus(k==='s'?1:2)+(R[k]||0));
- let v=[...M[0]].reduce((t,k)=>t+one(k),0)/M[0].length;v=Math.floor(v/M[1]);return Math.max(1,v)*Math.max(1,m.level|0);}
+/* bonus(statNumber): the hero's stat bonus from the game's table, for the statistic as it is now. o: {gear(attribute): what worn things add}
+   (the game's sums, 1813:2992 and 345e:1e90 in the CD's WORLD/XEEN.DAT: Body Builders gain 1 a level, Prestidigitators, Prayer Masters and
+   Astrologers 2, each in their own magic) */
+const skilled=(m,k)=>!!(m.skills&&m.skills[k]),levelNow=m=>Math.max(0,(m.level|0)+(m.levelTemp|0));
+function maxHp(m,bonus,o){return Math.max(0,Math.max(1,(HP[m.cls]||6)+bonus(3)+(HP_RACE[m.race]||0)+(skilled(m,3)?1:0))*levelNow(m)+(o&&o.gear?o.gear('hit_points'):0));}
+function maxSp(m,bonus,o){const M=MAGIC[m.cls];if(!M)return 0;const R=SP_RACE[m.race]||{},both=M[0].length>1;
+ const one=k=>{const v=Math.max(1,3+bonus(k==='s'?1:2)+(R[k]||0)+(skilled(m,both?2:k==='s'?13:12)?2:0))*levelNow(m);return M[1]>1?v>>1:v;};
+ const t=[...M[0]].reduce((n,k)=>n+one(k),0);return Math.max(0,(both?t>>1:t)+(o&&o.gear?o.gear('spell_points'):0));}
 /* experience from this level to the next: the class's number for levels 1 and 2, then double each time, and from level 12 the same for
    everyone. Training takes it away again */
 function expNeeded(cls,level){return level>=12?1024000:(EXP[cls]||1500)*Math.pow(2,Math.max(0,level-2));}
