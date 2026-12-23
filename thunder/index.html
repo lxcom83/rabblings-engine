@@ -156,8 +156,15 @@ function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;cr
 let crouch=false;
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
- $('front').hidden=false;FRQ.q.length=0;try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
-function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:m.status||[],items:[...Object.values(m.equip||{}),...(m.pack||[])],equip:m.equip,pack:m.pack,made:true};}
+ $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>useItem(party.find(p=>p.name===c.name),id);try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
+/* Use on the Items page: potions are drunk (ours: what each does, by its name, until the game's own effects are read); a
+   scroll or book is read out if a script gave it text. Returns true to keep the item in the hand. */
+function useItem(m,id){const it=(RULES.items||[]).find(i=>i.id===id);if(!m||!it)return true;const n=it.name.toLowerCase();
+ if(it.kind==='potion'){let msg='';if(/heal|elixir|remedy|grace|fortitude/.test(n)){const h=roll(2,12);m.hp=Math.min(m.max,m.hp+h);msg=m.name+' drinks the '+it.name+' and gains '+h+' health.';}
+  else if(/cure|poison/.test(n)){m.status=(m.status||[]).filter(s=>s!=='poisoned');msg=m.name+' drinks the '+it.name+'.';}else if(/mana|magic/.test(n)){m.mp=m.mmax;msg=m.name+"'s mana is restored.";}else msg=m.name+' drinks the '+it.name+'.';
+  toast(msg);log('  '+msg);return false;}
+ toast("That can't be used here.");return true;}
+function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:m.status||[],items:[...Object.values(m.equip||{}),...(m.pack||[])].filter(Boolean),equip:m.equip,pack:m.pack,made:true};}
 /* the party: characters made on Create Party, or the game's own four (party.yaml); each carries its skills, the items on
    its body (equip) and in its pack */
 function member(c){const e=TSCombat.equipFrom(c.items||[],CB.byId);const st=[c.str,c.dex,c.int,c.will,c.hlt];
@@ -414,7 +421,7 @@ async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.w
  hudState.combat.down=i;setTimeout(()=>{if(hudState.combat)hudState.combat.down=null;},150);playSound&&0;
  if(ic.id==='back'){fight.menu=fight.back.pop()||'main';cShow('');return;}
  if(ic.menu){fight.back.push(fight.menu);fight.menu=ic.menu;cShow('');return;}
- if(ic.id==='ready'){await openSheet(fight.who);m.weapon=CB.skill(m,CB.weaponSkill(m));fight.menu='main';cShow('');return;}
+ /* ready and use weapons: an order like any other; the character's sheet opens when the round reaches them (as in the original) */
  if(ic.id==='spell'){const c=await spellPanel(m);if(c){m.cast=c;cGive(m,'spell');}else cShow('');return;}
  cGive(m,ic.id==='repeat'?(m.lastOrder||'none'):ic.id);}
 function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.orderName(order));cNext();}
@@ -429,6 +436,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   if(o==='hide'){m.hidden=Math.random()*100<CB.chanceOf(m,'stealth');await cSay(m.hidden?who+' slips into the shadows.':who+' fails to hide.');continue;}
   if(o==='aim'){m.aim=(m.aim|0)+1;await cSay(who+' takes aim.');continue;}
   if(o==='confuse'||o==='parlay'||o==='bribe'){const ok=Math.random()*100<CB.chanceOf(m,'fast_talk')/2;if(ok&&t){t.dazed=R;await cSay('The '+t.name+' is confused.');}else await cSay(t?'The '+t.name+' will not listen.':who+' talks to no one.');continue;}
+  if(o==='ready'){hudState.combat.order=who+' readies weapons.';await openSheet(party.indexOf(m));m.weapon=CB.skill(m,CB.weaponSkill(m));continue;}
   if(o==='spell'){await castSpell(m,m.cast);if(!target()){cWon();return;}continue;}
   if(!t)break;
   if(o==='feint'){if(Math.random()*100<CB.hitChance(m,'standard',t,R)){t.feinted=R;await cSay(who+' feints; the '+t.name+' is open.');}else await cSay(who+"'s feint fails.");continue;}
@@ -697,7 +705,7 @@ const itemKey=t=>mapNo+':'+t.x.toFixed(2)+','+t.y.toFixed(2)+':'+t.name;
 function pickUp(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;
  for(const sp of itemSprites){const t=sp.userData.thing;if(isChest(t))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;
   if(d>.35&&(ox*dx+oy*dy)/d<.35)continue;if(d<bd){bd=d;best=sp;}}
- if(!best)return false;const t=best.userData.thing;picked.add(itemKey(t));pack.push(t.name||'something');{/* into the pouches of the active character, or the first one standing */const it=CB&&(RULES.items||[]).find(i=>i.num===t.kind);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);if(it&&m){m.pack=m.pack||[];m.pack.push(it.id);}}world.remove(best);best.material.dispose();
+ if(!best)return false;const t=best.userData.thing;picked.add(itemKey(t));pack.push(t.name||'something');{/* into the pouches of the active character, or the first one standing */const it=CB&&(RULES.items||[]).find(i=>i.num===t.kind);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);}}world.remove(best);best.material.dispose();
  itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return true;}
 function useHere(){if(pickUp())return;/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
  usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;

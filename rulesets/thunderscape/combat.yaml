@@ -115,6 +115,7 @@ order_names:
   parlay: "Parlay"
   bribe: "Bribe"
   spell: "Cast spell"
+  ready: "ready and use weapons"
 
 numbers:
   skill_floor: "dex"              # (rule book) a combat skill below Dexterity works at Dexterity

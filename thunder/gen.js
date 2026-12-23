@@ -4,11 +4,12 @@
 (function(root){
 'use strict';
 const BLUE={9:228,11:230},ORANGE={9:214,11:115};
-const DOLL_ORDER=['legs','feet','chest','neck','head','left','right'];   /* paper doll pieces, drawn back to front */
+const DOLL_ORDER=['right','legs','feet','chest','neck','head','left'];   /* paper doll pieces, drawn back to front */
 const STATS=['str','dex','int','will','hlt'],LABEL={str:'Str',dex:'Dex',int:'Int',will:'Will',hlt:'Hlt'};
 const L={
   tabs:[['skills',15,95,2,3],['spells',15,109,4,5],['status',15,123,33,34],['items',15,137,6,7]],   /* name, x, y, shape, lit shape */
-  exit:[266,175,10,11],man:[202,13,29,30],slot:[56,171,35],slots:6,stats:[131,156,6],list:[70,98,172,8,8],slider:[61,99,61,154],pouch:[66,103,29,29,4,2],
+  exit:[266,175,10,11],man:[202,13,29,30],slot:[56,171,35],slots:6,stats:[131,156,6],list:[70,98,172,8,8],slider:[61,99,61,154],pouch:[71,94,29,29,4,2],weaponUp:-11,   /* a weapon in the right hand sits 11 pixels higher than the other pieces (measured: Gonchar's short sword) */
+  bags:[[15,151],[36,151],[15,167],[36,167]],drop:[71,152,12],use:[150,152,14],
   name:[250,145],
   bar:[86,171,35,[83,82,82,231,231,228,228,228,228,231,231,231,82,82,82,82,82,83,83,83,83,84,84,84,84,84]],   /* the health bar beside each slot: three columns, 26 high */
 };
@@ -30,7 +31,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
     S.text(F,'HP '+(c?c.hp|0:0)+' / '+(c?c.maxhp|0:0),lx,y+8);S.text(F,'MP '+(c?c.mp|0:0)+' / '+(c?c.maxmp|0:0),lx,y+16);
     S.text(F,'Level '+(c?c.level|0:0),lx,y+24);S.text(F,'Exp '+(c?c.exp|0:0),lx,y+32);if(!opts.noGold)S.text(F,'Gold '+(opts.gold!=null?opts.gold:c?c.gold|0:0),lx,y+40);
     S.draw(I[c&&c.gender==='f'?L.man[3]:L.man[2]],L.man[0],L.man[1]);
-    if(c&&c.equip)for(const k of DOLL_ORDER){const it=this.items.get(c.equip[k]);const d=it&&this.doll[it.doll];if(d)S.draw(d,L.man[0],L.man[1]);}   /* what the character wears and holds, on the paper doll */
+    if(c&&c.equip)for(const k of DOLL_ORDER){const it=this.items.get(c.equip[k]);const d=it&&this.doll[it.doll];if(d)S.draw(d,L.man[0],L.man[1]+(k==='right'&&it.kind==='weapon'?L.weaponUp:0));}   /* what the character wears and holds, on the paper doll */
     if(c&&c.name)S.text(this.stone,c.name,L.name[0],L.name[1],null,'c');
     for(const [t,x,yy,s,lit] of L.tabs)S.draw(I[t===this.tab?lit:s],x,yy);
     S.draw(I[opts.exitHot?L.exit[3]:L.exit[2]],L.exit[0],L.exit[1]);
@@ -48,10 +49,13 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
     if(this.tab==='skills'&&c&&c.made)lines=lines.filter(([,v])=>v>0);
     if(this.tab==='spells'&&c)lines=(c.spells||[]).map(id=>{const s=(this.R.spells||[]).find(z=>z.id===id);return [s?s.name:id,s?s.cost:''];});
     if(this.tab==='status'&&c)lines=(c.status||[]).map(s=>[s,'']);
+    if(this.tab==='items'&&!this.inGame){S.draw(this.I[1],66,103);return;}
     if(this.tab==='items'){S.draw(this.I[1],L.pouch[0],L.pouch[1]);const [px,py,cw,ch,cols,rows]=L.pouch;const pack=(c&&c.pack)||[];
-      for(let i=0;i<cols*rows;i++){const it=this.items.get(pack[this.scroll*cols+i]);const ic=it&&this.icon[it.doll];if(!ic)continue;const cx=px+(i%cols)*cw,cy=py+Math.floor(i/cols)*ch;
-        /* a long weapon's picture is taller than a pouch: it is shown shrunk to fit */const k=Math.max(1,Math.ceil(Math.max(ic.w/(cw-2),ic.h/(ch-2)))),w=Math.floor(ic.w/k),h=Math.floor(ic.h/k),ox=cx+((cw-w)>>1),oy=cy+((ch-h)>>1);
-        for(let j=0;j<h;j++)for(let q=0;q<w;q++){const v=ic.px[(j*k)*ic.w+q*k];if(v)S.px[(oy+j)*320+ox+q]=v;}}
+      /* four pouches of eight; the bag pictures choose which is shown; Drop and Use under the pouch */
+      L.bags.forEach(([bx,by],k)=>S.draw(this.I[k===(this.bag|0)?23:24],bx,by));S.draw(this.I[L.drop[2]],L.drop[0],L.drop[1]);S.draw(this.I[L.use[2]],L.use[0],L.use[1]);
+      for(let i=0;i<cols*rows;i++){const it=this.items.get(pack[(this.bag|0)*cols*rows+i]);const ic=it&&this.icon[it.doll];if(!ic)continue;const cx=px+(i%cols)*cw,cy=py+Math.floor(i/cols)*ch;
+        /* a picture bigger than its pouch is cut at the pouch's edge, as in the original (a bow shows its top end) */const ox=cx+Math.max(1,(cw-ic.w)>>1),oy=cy+Math.max(1,(ch-ic.h)>>1);
+        for(let j=0;j<ic.h&&oy+j<cy+ch-1;j++)for(let q=0;q<ic.w&&ox+q<cx+cw-1;q++){const v=ic.px[j*ic.w+q];if(v)S.px[(oy+j)*320+ox+q]=v;}}
       return;}
     lines.slice(this.scroll,this.scroll+rows).forEach(([n,v],i)=>{S.text(F,n,x,y+i*step);if(v!==''&&v!=null)S.text(F,String(v),vx,y+i*step,null,'r');});}
   /* ---------- the original's popups: a framed list where the pointer is; the word under the pointer lights; pick with a click ---------- */
@@ -103,7 +107,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
   learn(c){const k=c.skills.cast_spells|0;c.spells=k?(this.R.spells||[]).filter(s=>s.min_skill<=Math.max(1,k)).map(s=>s.id):[];}
 
   /* ---------- in play: a character's sheet; the portraits below switch between them ---------- */
-  async sheet(party,i){const io=this.F.io;let active=i||0;
+  async sheet(party,i){const io=this.F.io;let active=i||0;this.inGame=true;this.bag=0;
     for(;;){this.drawSheet(party[active],{party,active,gold:party.reduce((a,c)=>a+(c&&c.gold|0),0)});this.F.show();const e=await io.input();if(!e)continue;
       if(e.type==='move'){this.mx=e.x;this.my=e.y;if(this.held)continue;}
       if(e.type==='key'&&(e.key==='Escape'||e.key==='i'||e.key==='I')){this.giveBack(party[active]);return;}if(e.type!=='down')continue;
@@ -114,8 +118,11 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
   /* Items: click a pouch to take its item into the hand (the pointer), click the doll to put it on or in a hand, the doll's
      piece comes off into the hand; click a pouch to put the held item back. The original's rule book page 9. */
   equipClick(c,e){const [px,py,cw,ch,cols,rows]=L.pouch;c.pack=c.pack||[];c.equip=c.equip||{};
-    if(e.x>=px&&e.x<px+cw*cols&&e.y>=py&&e.y<py+ch*rows){const k=this.scroll*cols+Math.floor((e.x-px)/cw)+cols*Math.floor((e.y-py)/ch);
-      if(this.held){c.pack.splice(Math.min(k,c.pack.length),0,this.held);this.held=null;}else if(c.pack[k]){this.held=c.pack.splice(k,1)[0];}return true;}
+    const inb=(x,y,w,h)=>e.x>=x&&e.x<x+w&&e.y>=y&&e.y<y+h;const bg=L.bags.findIndex(([x,y])=>inb(x,y,14,15));if(bg>=0){this.bag=bg;return true;}
+    if(inb(L.drop[0],L.drop[1],38,16)){if(this.held){this.dropped=(this.dropped||[]);this.dropped.push(this.held);this.held=null;}return true;}
+    if(inb(L.use[0],L.use[1],38,16)){if(this.held&&this.onUse){const keep=this.onUse(c,this.held);if(!keep)this.held=null;}return true;}
+    if(e.x>=px&&e.x<px+cw*cols&&e.y>=py&&e.y<py+ch*rows){const k=(this.bag|0)*cols*rows+Math.floor((e.x-px)/cw)+cols*Math.floor((e.y-py)/ch);
+      while(c.pack.length<k)c.pack.push(null);if(this.held){const was=c.pack[k];c.pack[k]=this.held;this.held=was||null;}else if(c.pack[k]){this.held=c.pack[k];c.pack[k]=null;}return true;}
     const [mx,my]=L.man;if(e.x>=mx&&e.x<mx+98&&e.y>=my&&e.y<my+140){
       if(this.held){const it=this.items.get(this.held),slot=this.slotFor(it,c,e.x<mx+49?'right':'left');if(!slot)return true;const old=c.equip[slot];c.equip[slot]=this.held;this.held=old||null;
         if(it.hands===2&&slot==='right'&&c.equip.left){c.pack.push(c.equip.left);delete c.equip.left;}return true;}
@@ -123,12 +130,12 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
       const y=e.y-my,side=e.x<mx+49?'right':'left';const order=y<30?['head',side]:y<75?[side,'chest','neck']:y<115?['legs',side]:['feet','legs'];
       for(const k of order)if(c.equip[k]){this.held=c.equip[k];delete c.equip[k];return true;}return true;}
     return false;}
-  giveBack(c){if(this.held&&c){c.pack=c.pack||[];c.pack.push(this.held);}this.held=null;}
+  giveBack(c){if(this.held&&c){c.pack=c.pack||[];const k=c.pack.indexOf(null);if(k>=0)c.pack[k]=this.held;else c.pack.push(this.held);}this.held=null;}
   slotFor(it,c,side){if(!it)return null;if(it.kind==='weapon'||it.kind==='shield'||it.kind==='wand'){if(it.kind==='shield')return 'left';const w=this.items.get(c.equip.right);if(side==='left'&&!(w&&w.hands===2)&&it.hands!==2)return 'left';return 'right';}
     if(it.kind==='armour'){if(it.slot==='neck')return 'neck';const n=(it.id+' '+it.name).toLowerCase();if(/boot/.test(n))return 'feet';if(/leg/.test(n))return 'legs';if(/cap|coif|helm|hat|casque/.test(n))return 'head';if(/ring\b/.test(n))return null;return 'chest';}
     return null;}
   /* ---------- Create Party ---------- */
-  async createParty(party){const io=this.F.io;party=party||[];let active=0;this.tab='skills';
+  async createParty(party){const io=this.F.io;party=party||[];let active=0;this.tab='skills';this.inGame=false;
     const show=(exitHot)=>{this.drawSheet(party[active],{party,active,exitHot});this.F.show();};
     for(;;){show();const e=await io.input();if(!e)continue;
       if(e.type==='key'&&e.key==='Escape')return party;
