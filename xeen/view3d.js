@@ -1,21 +1,19 @@
 /* World of Xeen in three dimensions, the eye: the page's 3D canvas, its camera and size, and the shockwave that bends the view where a spell lands.
    Not used by Classic, whose window is painted flat (view-classic.js). Our own code.
-     const {scene,camera,resize,renderWorld}=XeenView3D.create({xeenLayout})   ctx: what it needs of the page */
+     const {scene,camera,resize,renderWorld}=XeenView3D.create({xeenLayout})   ctx: {parent, onError(e), xeenLayout}. start(frame) runs the page's frame in the shared loop */
 (function(root){
 'use strict';
 function create(ctx){
 
 // ---------- three.js ----------
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+/* the shared 3D view (render/view3d.js) draws in a box of its own, laid where the layout wants the world */
+const box=document.createElement('div');Object.assign(box.style,{position:'absolute',left:0,top:0,width:'100%',height:'100%'});ctx.parent.appendChild(box);
+const V=root.RabView3D.create({parent:box,antialias:true,pixelRatio:'device',fov:74,near:0.05,far:600,onError:ctx.onError}),{renderer,scene,camera}=V;
+Object.assign(renderer.domElement.style,{display:'block',width:'100%',height:'100%'});
 renderer.outputEncoding=THREE.sRGBEncoding;
-const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(74,1,0.05,600);
 scene.add(camera);
 /* the view fills the window, or the frame's window in the Classic layout (layout.js) */
-function resize(){const r=(window.xeenLayout&&ctx.xeenLayout.viewRect())||{x:0,y:0,w:innerWidth,h:innerHeight};renderer.setSize(r.w,r.h);
- Object.assign(renderer.domElement.style,{position:'absolute',left:r.x+'px',top:r.y+'px'});camera.aspect=r.w/r.h;
-
- camera.updateProjectionMatrix();}
+function resize(){const r=(window.xeenLayout&&ctx.xeenLayout.viewRect())||{x:0,y:0,w:innerWidth,h:innerHeight};Object.assign(box.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});V.fit();}
 // ---------- magic-hit distortion: a shockwave ripple warps the view where a spell lands ----------
 // Normal frames go straight through renderer.render; the render-to-target post pass runs ONLY while a hit is rippling.
 const RIP_MAX=6,RIP_LIFE=0.55,ripples=[];
@@ -44,8 +42,9 @@ function renderWorld(dt){
  if(!m){renderer.render(scene,camera);return;}
  renderer.setRenderTarget(ripRT);renderer.render(scene,camera);renderer.setRenderTarget(null);
  ripMat.uniforms.tDiffuse.value=ripRT.texture;renderer.render(ripScene,ripCam);}
-addEventListener('resize',resize);
 resize();
-return {renderer,scene,camera,ripples,resize,renderWorld};}
+/* the shared redraw loop: one bad frame is told in words and the game carries on */
+const start=frame=>V.start((dt,now)=>frame(now),{selfDraw:true});
+return {renderer,scene,camera,ripples,resize,renderWorld,start,view:V};}
 root.XeenView3D={create};
 })(window);
