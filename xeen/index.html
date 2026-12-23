@@ -164,7 +164,7 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="sound.js?v=20261212d"></script>
 <script src="../mod/yaml.js?v=20261212d"></script>
 <script src="rules.js?v=20261223a"></script>
-<script src="script-data.js?v=20261212d"></script>
+<script src="script-data.js?v=20261223a"></script>
 <script src="ground.js?v=20261223a"></script>
 <script src="places.js?v=20261223a"></script>
 <script src="doors.js?v=20261223a"></script>
@@ -1302,7 +1302,7 @@ async function stepSurface(){if(player.fly||!world)return false;const x=Math.flo
  return false;}
 /* the endings: the game's own films are not shown yet; the win is kept with the save */
 async function gameEnding(which,gen){const P=play();P.won=P.won||{};P.won[which]=true;saveGame();
- const name={clouds:'Clouds of Xeen',dark:'Darkside of Xeen',world:'World of Xeen'}[which];
+ const name={clouds:'Clouds of Xeen',dark:'Darkside of Xeen',world:'World of Xeen',swords:'Swords of Xeen'}[which];
  await choose('Victory!','You have won '+name+'! (The game\'s own ending film is not shown here yet.)',['Carry on']);
  if(gen!==game.gen)return;
  if(which==='clouds'){if(!P.marks.has(0x14))P.marks.set(0x14,new Set());P.marks.get(0x14).add(75);if(side.key==='clouds')goToMaze(28,18,4,0);}
@@ -1354,7 +1354,7 @@ async function runScript(sq,start,depth=0){
     if(!p[0]){const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S)),f=c?XS.fallTarget(side.key,c.maze.id,c.lx,c.ly):null;if(f)await fallTo(f[0],f[1],f[2],p[3]|0,f[3],f[4]);return 'moved';}
     await fallTo(p[0],s8(p[1]),s8(p[2]),p[3]|0,-1,game.flip===1?'dark':game.flip===0?'clouds':null);return 'moved';}   // a fall a script makes
    case 59:game.flip=p[0];break;                                      // the next teleport goes to the other side (0 Clouds, 1 Darkside)
-   case 30:await gameEnding('clouds',gen);return 'moved';
+   case 30:{const end=XS.endingFor(side.key,sq.maze.id);if(!end)break;await gameEnding(end,gen);return 'moved';}
    case 57:await gameEnding('dark',gen);return 'moved';
    case 58:await gameEnding('world',gen);return 'moved';
    case 21:case 55:{const typ=p[0],msg=tx(p[0]),exp=p[2]?tx(p[2]):msg,title=l.op===55?'':(p[3]?tx(p[3]):typ?'What\'s the password?':'Where to?');   // a password, a riddle, or a magic mirror

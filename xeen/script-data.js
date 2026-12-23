@@ -52,6 +52,10 @@ function readMirrors(b){const out=[];if(!b)return out;const s8=v=>v>127?v-256:v;
 /* the mirror numbers that end a game instead of carrying the party (the game's): by side */
 const MIRROR_ENDINGS={dark:{33:'dark',34:'world',35:'clouds'},clouds:{40:'clouds',60:'dark',61:'world'}};
 
-root.XeenScript={WHO_ACTIONS,SKILLS,CONDITION_NAMES,ENGINE_CONDITION,valueWidth,fallTarget,readMirrors,MIRROR_ENDINGS};
+/* which game the ending command (op 30) wins, by side and map, or null where it does nothing. Swords of Xeen has a stray one just inside
+   Greyhaven's gate (map 49): walked over and tried with the space bar in the original, nothing happens */
+function endingFor(sideKey,maze){return sideKey==='swords'?(maze===49?null:'swords'):'clouds';}
+
+root.XeenScript={endingFor,WHO_ACTIONS,SKILLS,CONDITION_NAMES,ENGINE_CONDITION,valueWidth,fallTarget,readMirrors,MIRROR_ENDINGS};
 if(typeof module!=='undefined')module.exports=root.XeenScript;
 })(typeof window!=='undefined'?window:globalThis);

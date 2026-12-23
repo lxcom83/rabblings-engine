@@ -56,6 +56,7 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
  ok([1,2,3,9,14].map(H.trainingCost).join()==='10,40,90,810,1960','training costs');
  const T=H.temple('clouds',28),R=H.temple('dark',31);
  ok(H.healCost(T,9,true,1,false)===180&&H.healCost(T,9,false,0,true)===950&&H.healCost(R,9,true,0,false)===100&&H.healCost(R,1,false,0,true)===200&&H.curseCost(T,9)===180&&H.curseCost(R,9)===280,'temple prices, as their screens showed them');}
+{const S=require('../xeen/script-data.js');ok(S.endingFor('swords',49)===null&&S.endingFor('swords',84)==='swords'&&S.endingFor('clouds',78)==='clouds','no false victory at Greyhaven\'s gate in Swords of Xeen');}
 /* the CD's own archives, out of a disc image */
 (async()=>{const cc=FX.playable().cc,img=FX.disc([['README.TXT',new Uint8Array([1,2,3])],['XEEN.CC',cc]]);let read=0;const got=await X.readDisc(async(o,k)=>{read+=k;return img.subarray(o,o+k);},['XEEN.CC','DARK.CC']);
  ok(got.length===1&&got[0].name==='XEEN.CC'&&Buffer.compare(Buffer.from(got[0].bytes),Buffer.from(cc))===0&&X.readCC(got[0].bytes,'XEEN.CC').has('mm4.pal'),'an archive read from a CD image');ok(read<img.length,'without reading the whole image');
