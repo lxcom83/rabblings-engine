@@ -86,3 +86,8 @@ save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus]
  const comp=[{id:'theros',name:'Theros',number:1,race:'ferran',gender:'m',archetype:'fighter',portrait:48,str:19,dex:14,int:10,will:13,hlt:19,skills:{sword:60,shield:40,axe_mace:20},spells:[],items:['chain_chest_armor','chain_leg_armor','chain_coif','leather_boots','medium_shield','broad_sword']}];
  save('party.yaml','the starting party and companions','Default party: statistics and starting items from MAIN.EXE; portraits matched against the original.\nCompanions: people who can join (script event 83 uses their number). Their statistics are still to be read.',
   list('party',party)+'\n'+list('companions',comp));}
+
+/* ---------- music: MAIN.EXE keeps three CD tracks for each map (explore, explore again, fight), found by its values ---------- */
+{const at=E.indexOf(Buffer.from([2,3,16,2,3,16,8,9,22]));const maps=['GRAYMT_1','TROLLCAV','KEEP1','KEEP2','KEEP3','BOWELS1','BOWELS2','MINES1','MINES2','MINES3','CITY1','CITY2','CAVES1','CAVES2','CAVES3','CATACOMB','SEWERS','RADIANT1','RADIANT2','RADIANT3','RADIANT4','CAVES3X'];
+ const rows=maps.map((m,i)=>({map:m,explore:E[at+i*3],explore_next:E[at+i*3+1],fight:E[at+i*3+2]}));
+ save('music.yaml','music','CD tracks (MUSIC/TrackNN.ogg in the GOG version) for each map, read from MAIN.EXE: explore plays first, then explore_next, in turn; fight plays during combat.',list('music',rows));}
