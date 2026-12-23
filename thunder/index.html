@@ -554,7 +554,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
    case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
-   case 78:{sayVoice(a[0]);const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
+   case 78:{const txt=slug(a[0]);if(HUD&&!LAB){const heard=await heardVoice(a[0]);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
@@ -622,12 +622,18 @@ async function playSound(id){if(!sndOn&&!loops.has(id))return;const m=await melO
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;s.loop=m.loop;g.gain.value=Math.max(.1,Math.min(1.2,1+m.vol/64));s.connect(g);g.connect(master);s.start();
  if(m.loop){stopSound(id);loops.set(id,s);}}
 function stopSound(id){const s=loops.get(id);if(s){try{s.stop();}catch(e){}loops.delete(id);}}
-function stopAllSound(){for(const id of [...loops.keys()])stopSound(id);voiceQ.length=0;if(voicePlaying){try{voicePlaying.stop();}catch(e){}voicePlaying=null;}}
-async function sayVoice(n){voiceQ.push(n);if(!voicePlaying)nextVoice();}
-async function nextVoice(){const n=voiceQ.shift();if(n===undefined){voicePlaying=null;return;}const ac=audio();
- const b=ac&&sndOn&&src&&await src('VOICE/'+n+'.RAW');const buf=b&&pcm(b,0,22050);if(!buf){voicePlaying=null;if(voiceQ.length)nextVoice();return;}
- const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.onended=()=>{if(voicePlaying===s){voicePlaying=null;nextVoice();}};voicePlaying=s;s.start();}
-function setSound(on){sndOn=on;try{localStorage.setItem('thunder-sound',on?'on':'off');}catch(e){}if(master)master.gain.value=on?.8:0;$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on){voiceQ.length=0;}}
+function stopAllSound(){for(const id of [...loops.keys()])stopSound(id);for(const q of voiceQ.splice(0))q.res(false);if(voicePlaying){try{voicePlaying.stop();}catch(e){}voicePlaying=null;}}
+/* voice lines play one after another; each call's promise says whether its line was heard (true) or could not play (false) */
+function sayVoice(n){return new Promise(res=>{voiceQ.push({n,res});if(!voicePlaying)nextVoice();});}
+async function nextVoice(){const q=voiceQ.shift();if(q===undefined){voicePlaying=null;return;}const ac=audio();
+ const b=ac&&sndOn&&src&&await src('VOICE/'+q.n+'.RAW');const buf=b&&pcm(b,0,22050);if(!buf){voicePlaying=null;q.res(false);if(voiceQ.length)nextVoice();return;}
+ const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.onended=()=>{q.res(true);if(voicePlaying===s){voicePlaying=null;nextVoice();}};voicePlaying=s;s.start();}
+/* classic screen: a spoken line has no text on screen, as in the original; a click or Space cuts it short */
+function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(over)return;over=true;removeEventListener('keydown',kh,true);hudState.onText=null;busy=false;res(v);};
+ const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();if(voicePlaying)try{voicePlaying.stop();}catch(x){}}};
+ busy=true;for(const k in keys)keys[k]=false;addEventListener('keydown',kh,true);hudState.onText=()=>{if(voicePlaying)try{voicePlaying.stop();}catch(x){}};
+ sayVoice(n).then(end);});}
+function setSound(on){sndOn=on;try{localStorage.setItem('thunder-sound',on?'on':'off');}catch(e){}if(master)master.gain.value=on?.8:0;$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on){for(const q of voiceQ.splice(0))q.res(false);}}
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
 let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
