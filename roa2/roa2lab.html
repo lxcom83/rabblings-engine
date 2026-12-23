@@ -417,8 +417,9 @@ function startBattle(i,who,onEnd,opt){const f=typeof i==='object'?i:fights[i];if
   const ctx=fightCtx();
   const ready=heroes.some(h=>h.from==='ready-made')?getParty():[],joins=heroes.filter(h=>h.from!=='ready-made');
   const team=Array.isArray(who)?who.filter(h=>h.life>0):((who||$('bparty').value)==='join'||!ready.length?joins:ready).slice(0,6);
-  const party=team.map(h=>ROA2DIFF.hero({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female),female:!!h.female},diffK()));
-  battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells});
+  const party=team.map(h=>ROA2DIFF.hero({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female),female:!!h.female,
+    items:h.items,attributes:h.attributes,hero:h},diffK()));   // the hero's own item list (and record), so pack changes in a fight last
+  battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells,items:rules.items});
   battle.onCast=(u,sp)=>{if(u.side==='party')SND.spell(sp.id,u.female);};SND.battle();
   for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')ROA2DIFF.monster(u,diffK());battle.difficulty=diffK();battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.noFlee=!!(opt&&opt.noFlee);battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
   battleArt();$('battle').hidden=false;$('panel').style.display='none';$('sheet').hidden=true;running=false;drawBattle();proceed();return battle;}
@@ -594,9 +595,9 @@ function battleClickAt(c,r){if(!battle||battle.over||window.ROA2ANIM&&ROA2ANIM.b
 function battleClickAt0(c,r){const S=ROA2BATTLE,b=battle,HUD=window.ROA2HUD&&SET.fight==='r';
   const u=b.units.find(x=>x.column===c&&x.row===r&&S.alive(b,x));
   const spell=bsel&&$('bspell').value&&spellBook?spellBook.spells[+$('bspell').value-1]:null;
-  if(u&&spell){const who=bsel,res=S.castSpell(b,bsel,spell,u);if(HUD){if(res!=null)ROA2HUD.cast(who,spell.id);else ROA2HUD.clearBanner();}if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
+  if(u&&spell){const who=bsel,res=S.castSpell(b,bsel,spell,u);if(res!=null&&window.ROA2HUD)ROA2HUD.remember(who,{k:'cast',spell:spell.id,tid:u.id});if(HUD){if(res!=null)ROA2HUD.cast(who,spell.id);else ROA2HUD.clearBanner();}if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
   else if(u&&u.side==='party'){if(u===S.current(b)){bsel=u;if(HUD)ROA2HUD.clearMode();}else if(HUD){ROA2HUD.peek(u.id);return;}}
-  else if(u&&bsel&&(S.foesNextTo(b,bsel).includes(u)||S.canShoot&&S.canShoot(b,bsel,u))){if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;if(HUD)ROA2HUD.clearMode();}
+  else if(u&&bsel&&(S.foesNextTo(b,bsel).includes(u)||S.canShoot&&S.canShoot(b,bsel,u))){if(window.ROA2HUD)ROA2HUD.remember(bsel,{k:'attack',tid:u.id});if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;if(HUD)ROA2HUD.clearMode();}
   else if(u&&HUD){ROA2HUD.peek(u.id);return;}
   else if(u&&bsel){if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;}
   else if(bsel&&(c!==bsel.column||r!==bsel.row)&&S.reach(b,bsel).has(r*S.GRID.columns+c)){S.moveTo(b,bsel,c,r);b.moved.add(bsel.id);

@@ -105,11 +105,15 @@ const heroFigure=(cls,female)=>HERO_FIGURE[(cls||3)-1]*2+(female?1:0);
 // ---------- a battle on the grid ----------
 const STEPS=[[1,0],[-1,0],[0,1],[0,-1]];          // moving and hitting go along the grid lines only (the manual)
 function openSquare(field,c,r){return c>=0&&r>=0&&c<W&&r<H&&field.cells[r*W+c]===0;}
+// a hero's movement points: 8 (the manual), fewer when they carry too much (see the burden rules in roa2combat)
+function heroPoints(h,R,opts){const base=opts.heroMove||8;if(!opts.items||!h.items||!h.attributes)return base;
+  const w=h.items.reduce((a,x)=>a+((opts.items[x.item-1]||{}).weight||0),0),st=(h.attributes.strength&&h.attributes.strength.now)||10;
+  const over=w-st*(R.carry_per_strength||100);return over>0?Math.max(R.min_points||4,base-Math.ceil(over/(R.carry_step||100))):base;}
 function makeBattle(fight,field,party,monsterDefs,opts){
   const F=opts.fight,rules={...F.DEFAULT_RULES,...(opts.rules||{})},rng=opts.rng||Math.random;
   const units=[],waiting=[];
   party.slice(0,7).forEach((h,i)=>{const p=fight.heroes[i];if(!p)return;
-    units.push({...h,id:'h'+i,column:p.column,row:p.row,facing:p.facing,move:opts.heroMove||8,figure:h.figure,joins:p.round});});
+    units.push({...h,id:'h'+i,column:p.column,row:p.row,facing:p.facing,move:heroPoints(h,rules,opts),figure:h.figure,joins:p.round});});
   fight.monsters.forEach((m,i)=>{const def=monsterDefs[m.monster-1];if(!def)return;
     const u={...F.monsterFighter(def,rules,rng,0),id:'m'+i,name:def.name,column:m.column,row:m.row,facing:m.facing,move:def.move||6,
       figure:def.picture,monster:m.monster,joins:m.round};
@@ -212,7 +216,10 @@ function flee(b,u){if(!alive(b,u)||b.acted.has(u.id)||!atEdge(b,u))return false;
   b.log.push([b.round,u.name,'flees the fight',null]);if(b.ev)b.ev.push({k:'flee',id:u.id});check(b);return true;}
 // Use Item: a potion from the pack (the manual: 3 points, ends the turn). What each potion does is our stand-in.
 const POTIONS={'healing potion':{life:'1d20'},'strong healing potion':{life:'3d20'},'magic potion':{astral:'1d20'},'strong magic potion':{astral:'3d20'}};
-function useItem(b,u,x,name){if(!alive(b,u)||b.acted.has(u.id)||!canPay(b,u,'item'))return null;const P=POTIONS[name];if(!P)return null;
+const LEFT_HAND=9;   // the left hand (where a shield is carried); the manual: a character can use any item held in the left hand
+function exchangeItem(b,u,x){if(!alive(b,u)||b.acted.has(u.id)||!canPay(b,u,'exchange')||!x)return false;const held=u.items.find(y=>y.slot===LEFT_HAND);
+  const from=x.slot;if(held)held.slot=from;x.slot=LEFT_HAND;spend(b,u,MP_COST.exchange);b.log.push([b.round,u.name,'takes an item in hand',null]);return true;}
+function useItem(b,u,x,name){if(!alive(b,u)||b.acted.has(u.id)||!canPay(b,u,'item'))return null;const P=POTIONS[name];if(!P||!x||x.slot!==LEFT_HAND)return null;
   const roll=t=>{const m=/^(\d+)d(\d+)$/.exec(t);let s=0;for(let i=0;i<+m[1];i++)s+=1+Math.floor(b.rng()*+m[2]);return s;};
   let txt='';if(P.life){const g=Math.min(u.lifeMax-u.life,roll(P.life));u.life+=g;txt=g+' life';if(b.ev)b.ev.push({k:'heal',id:u.id,heal:g});}
   if(P.astral&&u.astralMax){const g=Math.min(u.astralMax-u.astral,roll(P.astral));u.astral+=g;txt=g+' astral';}
@@ -279,6 +286,6 @@ function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(figh
   b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.alive=alive;check(b);return b;}
 
 const api={loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
-  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,POTIONS,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,foesNextTo,alive,openSquare};
+  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,foesNextTo,alive,openSquare};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
 })(typeof window!=='undefined'?window:globalThis);

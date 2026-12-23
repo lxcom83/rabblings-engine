@@ -6,7 +6,7 @@
    quick three are their pinned spells, then their most used, then their surest. */
 (function(){
 'use strict';
-let hud=null,mode=null,spellOpen=null,preview=null,banner=null,peekT=0,logOpen=false,padLook=-1;
+const lastAct={};let hud=null,mode=null,spellOpen=null,preview=null,banner=null,peekT=0,logOpen=false,padLook=-1;
 const KEY='rabblings-spells';
 const book=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}};
 const saveBook=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
@@ -56,15 +56,15 @@ const itemOf=x=>rules&&rules.items&&rules.items[x.item-1];
 const itemName=x=>{const i=itemOf(x);return i&&i.name;};
 function packWeapons(u){if(!u||!u.items)return [];const P=ROA2CHARS.PACK_FIRST;
   return u.items.filter(x=>x.slot>=P&&ROA2CHARS.wornSlot(itemOf(x))===ROA2CHARS.WEAPON_SLOT).map(x=>({slot:x.slot,name:itemName(x)})).filter(x=>x.name);}
-function refit(u){try{const f=ROA2DIFF.hero(ROA2FIGHT.heroFighter(u,fightCtx()),battle.difficulty||diffK());
+function refit(u){try{const f=ROA2DIFF.hero(ROA2FIGHT.heroFighter(u.hero||u,fightCtx()),battle.difficulty||diffK());
   for(const k of ['attack','parry','damage','weapon','missile','attacks','armour'])if(k in f)u[k]=f[k];}catch(e){console.warn('refit',e);}}
 function changeWeapon(u,slot){const b=battle;banner=null;if(!u||!S().canPay(b,u,'weapon'))return;
-  const r=ROA2CHARS.wear(u,slot,rules.items);if(!r.ok){say(r.why);return;}
+  const r=ROA2CHARS.wear(u.hero||u,slot,rules.items);if(!r.ok){say(r.why);return;}
   refit(u);b.mp.set(u.id,S().mpOf(b,u)-S().MP_COST.weapon);b.log.push([b.round,u.name,'takes the '+(u.weapon||'weapon'),null]);say(u.name+' now fights with the '+(u.weapon||'weapon')+'.');}
 function dropItem(u,slot){const b=battle;banner=null;if(!u||!S().canPay(b,u,'drop'))return;const i=u.items.findIndex(x=>x.slot===slot);if(i<0)return;
   const [x]=u.items.splice(i,1);(b.dropped||(b.dropped=[])).push({hero:u.name,x});b.mp.set(u.id,S().mpOf(b,u)-S().MP_COST.drop);
   if(slot<ROA2CHARS.PACK_FIRST)refit(u);b.log.push([b.round,u.name,'drops the '+(itemName(x)||'item'),null]);say(u.name+' drops the '+(itemName(x)||'item')+'.');}
-function potions(u){if(!u||!u.items)return [];return u.items.map(x=>({slot:x.slot,name:itemName(x)})).filter(x=>x.name&&S().POTIONS[x.name]);}
+function potions(u){if(!u||!u.items)return [];return u.items.map(x=>({slot:x.slot,name:itemName(x),inHand:x.slot===S().LEFT_HAND})).filter(x=>x.name&&S().POTIONS[x.name]);}
 // the battle log: the newest blows, shots, spells and falls, coloured as the manual's damage stars, each with the dice
 // behind it (shown when the log is opened)
 function logLines(b){const name=id=>{const u=[...b.units,...(b.fled||[])].find(x=>x.id===id);return u?u.name:'?';},side=id=>{const u=[...b.units,...(b.fled||[])].find(x=>x.id===id);return u&&u.side;};
@@ -82,6 +82,13 @@ function logLines(b){const name=id=>{const u=[...b.units,...(b.fled||[])].find(x
     else if(e.k==='flee'){text=a+' flees the fight';col='#c9b28a';}
     else continue;out.push({text,col,dice});}
   return out.slice(-30);}
+// Repeat Options (the manual): do what the hero did last round, if it can still be done
+function remember(u,a){if(u&&u.side==='party')lastAct[u.id]=a;}
+function repeatLast(u){const b=battle,a=u&&lastAct[u.id];if(!a)return;const t=a.tid&&b.units.find(x=>x.id===a.tid);
+  if(a.k==='guard'){S().guard(b,u);return;}
+  if(a.k==='attack'&&t&&S().alive(b,t)){if(S().foesNextTo(b,u).includes(t))S().attack(b,u,t);else if(S().canShoot&&S().canShoot(b,u,t))S().shoot(b,u,t);else say(t.name+' is out of reach now.');return;}
+  if(a.k==='cast'&&t&&S().alive(b,t)){const sp=spellBook&&spellBook.spells[a.spell-1];if(sp&&S().castSpell(b,u,sp,t)!=null)countCast(u,sp.id);else say('That spell cannot be cast at '+t.name+' now.');return;}
+  say('Nothing to repeat.');}
 function state(){const b=battle,u=bsel||bvFocus(b);const party=b.units.filter(x=>x.side==='party');
   const sel=bsel;const acted=sel?b.acted.has(sel.id):true,mp=sel?S().mpOf(b,sel):0,pay=w=>!!sel&&!acted&&S().canPay(b,sel,w),C=S().MP_COST;
   const hasSpells=!!(sel&&b.S&&b.S.castable(b,sel,S().spellsOf(b,sel)).length);
@@ -99,13 +106,14 @@ function state(){const b=battle,u=bsel||bvFocus(b);const party=b.units.filter(x=
       {id:'spell',icon:'cast',label:'Spell '+C.cast,enabled:!!(pay('cast')&&hasSpells),on:!!spellOpen||!!$('bspell').value,hint:'Cast a spell ('+C.cast+' points)'},
       {id:'guard',label:'Guard',enabled:!!(sel&&!acted),hint:'Guard (no points): ends this hero\'s turn; parry +'+((b.rules.guard_parry||0)+(b.rules.guard_bonus||0))+' and a strike at the first foe who steps next to them'},
       {id:'wait',label:'Wait',enabled:!!(sel&&!acted&&!(b.waited&&b.waited.has(sel.id))),hint:'Wait: act later this round'},'|',
-      {id:'item',label:'Item '+C.item,enabled:!!(pay('item')&&potions(sel).length),hint:'Use an item: a potion from the pack ('+C.item+' points, ends the turn)'},
+      {id:'item',label:'Item '+C.item,enabled:!!(sel&&!acted&&potions(sel).some(p=>p.inHand?pay('item'):pay('exchange'))),hint:'Use the item in the left hand ('+C.item+' points, ends the turn), or take one from the pack into the left hand ('+C.exchange+' points)'},
+      {id:'repeat',icon:'end-turn',label:'Repeat',enabled:!!(sel&&!acted&&lastAct[sel.id]),hint:'Repeat Options: do what this hero did last round'},
       {id:'weapon',icon:'change-weapon',label:'Weapon '+C.weapon,enabled:!!(pay('weapon')&&packWeapons(sel).length),hint:'Change weapon ('+C.weapon+' points)'},
       {id:'drop',label:'Drop '+C.drop,enabled:!!(pay('drop')&&sel&&(sel.items||[]).length),hint:'Drop an item ('+C.drop+' point)'},
       {id:'values',icon:'check-values',label:'Values',enabled:!!u,hint:'Check values'},
       {id:'flee',label:'Flee',enabled:!!(sel&&!acted&&!b.noFlee&&!b.over&&S().atEdge(b,sel)),hint:b.noFlee?'There is no running from this fight':'Flee: step off the edge of the field and leave the fight for good (stand at the edge first)'},
       {id:'computer',label:'Computer',enabled:!!(sel&&!acted),hint:'Let the computer fight this hero\'s turn'}],
-    rare:['item','drop','weapon','computer','values','flee'],
+    rare:['item','drop','weapon','computer','values','flee','repeat'],
     wheel:['move','attack','spell','guard','wait','item','flee','values'],
     spells:sp?{open:spellOpen,hero:sel.name,astral:(sel.astral||0)+'/'+(sel.astralMax||0),top:sp.top,groups:sp.groups,preview:preview?sp.views.find(v=>v.id===preview):sp.top[0]}:null,
     banner:window.ROA2ANIM&&ROA2ANIM.busy&&ROA2ANIM.focus&&ROA2ANIM.focus.side==='monsters'?{text:'The enemies\' turn'}:b.over?{text:b.over==='party'?'Victory!':b.over==='monsters'?'The party has fallen.':b.over==='fled'?'The party gets away.':'The fight is over.',buttons:[['leave','Leave the battle']]}:banner};}
@@ -130,9 +138,10 @@ function act0(id,arg){const b=battle;if(!b)return;
   case 'attack':mode='attack';spellOpen=null;say('Pick a foe next to you, or one in range.');break;
   case 'spell':mode=null;spellOpen=spellOpen?null:'quick';break;
   case 'more':spellOpen=null;banner={text:'More',buttons:[['values','Values'],...(b.noFlee?[]:[['flee','Flee']]),...(u&&!b.acted.has(u.id)?[['computer','Computer fights']]:[]),['ok','Close']]};break;
-  case 'guard':banner=null;$('bspell').value='';if(u&&S().guard(b,u))say(u.name+' guards.');break;
+  case 'guard':banner=null;$('bspell').value='';if(u&&S().guard(b,u)){say(u.name+' guards.');remember(u,{k:'guard'});}break;
   case 'wait':banner=null;$('bspell').value='';if(u&&S().wait(b,u))say(u.name+' waits.');break;
-  case 'item':if(u){const list=potions(u);banner={text:'Use which item?',buttons:[...list.map(x=>['item:'+x.slot,x.name]),['ok','None']]};}break;
+  case 'item':if(u){const list=potions(u);banner={text:'Items:',buttons:[...list.map(x=>x.inHand?['item:'+x.slot,'Drink the '+x.name+' ('+S().MP_COST.item+')']:['hand:'+x.slot,'Take the '+x.name+' in hand ('+S().MP_COST.exchange+')']),['ok','None']]};}break;
+  case 'repeat':repeatLast(u);break;
   case 'weapon':if(u){const list=packWeapons(u);banner={text:'Change '+u.name+'\'s weapon to:',buttons:[...list.map(x=>['weapon:'+x.slot,x.name]),['ok','Keep it']]};}break;
   case 'drop':if(u){const list=(u.items||[]).map(x=>({slot:x.slot,name:itemName(x)})).filter(x=>x.name);banner={text:'Drop which item?',buttons:[...list.slice(0,10).map(x=>['drop:'+x.slot,x.name]),['ok','Keep all']]};}break;
   case 'values':{const x=u||bvFocus(b);if(x)banner={modes:x.side==='party',text:x.name+': attack '+x.attack+', parry '+x.parry+(x.weapon?', '+x.weapon:'')+(x.armour!=null?', armour '+x.armour:'')+', life '+Math.max(0,x.life)+'/'+x.lifeMax+(x.astralMax?', astral '+x.astral+'/'+x.astralMax:'')+(x.missile?', shoots at '+x.missile.value:''),buttons:x.side==='party'&&x===u?[['mode:aggressive',(u.mode==='aggressive'?'● ':'')+'Aggressive'],['mode:normal',(!u.mode||u.mode==='normal'?'● ':'')+'Normal'],['mode:careful',(u.mode==='careful'?'● ':'')+'Careful'],['ok','Close']]:[['ok','Close']]};break;}
@@ -142,6 +151,7 @@ function act0(id,arg){const b=battle;if(!b)return;
   case 'ok':banner=null;break;
   case 'computer':banner=null;$('bspell').value='';if(u&&!b.acted.has(u.id)){S().autoTurn(b,u);b.acted.add(u.id);bsel=null;}break;
   default:if(/^weapon:\d+$/.test(id))changeWeapon(u,+id.split(':')[1]);else if(/^drop:\d+$/.test(id))dropItem(u,+id.split(':')[1]);
+    else if(/^hand:\d+$/.test(id)){banner=null;const x=u&&u.items.find(y=>y.slot===+id.split(':')[1]);if(x&&S().exchangeItem(b,u,x))say(u.name+' takes the '+itemName(x)+' in hand.');}
     else if(/^item:\d+$/.test(id)){banner=null;const x=u&&u.items.find(y=>y.slot===+id.split(':')[1]);const t=x&&S().useItem(b,u,x,itemName(x));if(t)say(u.name+' drinks: '+t+'.');}
     else if(/^mode:/.test(id)&&u){u.mode=id.slice(5);banner=null;say(u.name+' attacks '+({aggressive:'aggressively',careful:'carefully'}[u.mode]||'normally')+' now.');}break;
   case 'end':spellOpen=null;mode=null;banner=null;$('bspell').value='';battleTurn(false);return;
@@ -181,5 +191,5 @@ function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const
 addEventListener('keydown',e=>{if(!on()||$('battle').hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
   const k={m:'move',a:'attack',s:'spell',g:'guard',v:'values',c:'computer',e:'end',Enter:'end',Escape:'cancel',' ':'recentre'}[e.key.length===1?e.key.toLowerCase():e.key];
   if(!k)return;e.preventDefault();const st=state(),a=st.actions.find(x=>x&&x.id===k);if(a&&a.enabled===false)return;act(k);});
-window.ROA2HUD={logLines,packWeapons,refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
+window.ROA2HUD={remember,logLines,packWeapons,refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
 })();
