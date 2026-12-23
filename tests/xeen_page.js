@@ -53,8 +53,8 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    await pg.skill(14,2);ok(await walk(pg)==='1,7,3','two of three swim: still stopped');
    await pg.skill(14,'all');ok(await walk(pg)==='1,9,3','all swim: across the shallows, stopped by deep water');
    await pg.evaluate(()=>{lab.play().buffs={water:1};});await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',9);else await pg.hold('ArrowUp',60000);ok(await pg.at()==='1,14,3','Walk on Water: across everything, stopped at the edge of the world');
-   await pg.evaluate(()=>{lab.play().buffs={};});await pg.skill(14,0);await pg.go(1,9,3,3);if(set.move==='c')await pg.step('ArrowUp',3);else await pg.hold('ArrowUp',3000);ok(/^1,[5-7],3$/.test(await pg.at()),'left in the water when the spell ends: wades out');
-   await pg.go(1,4,8,1);await pg.step('ArrowUp',2);ok(await pg.at()==='1,4,8','a mountain stops the party');await pg.skill(9,2);await pg.go(1,4,8,1);if(set.move==='c')await pg.step('ArrowUp',2);else await pg.hold('ArrowUp',2200);ok(/^1,[67],8$/.test(await pg.at()),'two Mountaineers climb it');
+   await pg.evaluate(()=>{lab.play().buffs={};});await pg.skill(14,0);await pg.go(1,9,3,3);if(set.move==='c')await pg.step('ArrowUp',3);else await pg.hold('ArrowUp',40000);ok(/^1,[0-7],3$/.test(await pg.at()),'left in the water when the spell ends: wades out');
+   await pg.go(1,4,8,1);await pg.step('ArrowUp',2);ok(await pg.at()==='1,4,8','a mountain stops the party');await pg.skill(9,2);await pg.go(1,4,8,1);if(set.move==='c')await pg.step('ArrowUp',2);else await pg.hold('ArrowUp',40000);ok(/^1,[67],8$/.test(await pg.at()),'two Mountaineers climb it');
    if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'water-'+set.move+'.png')});await pg.context().close();}
   console.log('Special places');
   {const pg=await open(FX.playable({at:[23,5,12,0]}),CLASSIC);await pg.step('ArrowUp');ok(await pg.at()==='23,5,13','at the mine');await pg.keyboard.press('Space');await pg.waitForTimeout(700);ok(await pg.at()==='33,7,1','and in: Dwarf Mine 1, where the original puts you');

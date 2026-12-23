@@ -75,6 +75,7 @@ body.lay-classic.lay-on #mini{left:var(--mapx);top:var(--mapy);width:var(--mapw)
 #lay-wide .dock button{width:52px;height:52px;padding:5px;background:rgba(20,16,12,.7);border:1px solid #6a5434;border-radius:10px;cursor:pointer}
 #lay-wide .dock img{width:100%;height:100%;object-fit:contain}
 body.map-shut #mini{display:none}
+body.map-big.lay-classic.lay-on #mini{left:50%;top:50%;transform:translate(-50%,-50%);width:calc(min(100vw,100vh) - 80px)!important;height:calc(min(100vw,100vh) - 80px)!important;border:3px solid #8a6a3a;z-index:5}   /* M: the big map lies over Xeen's frame */
 body.lay-wide.lay-on #mini{border:3px solid #8a6a3a;border-radius:6px}
 body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:none}   /* the portraits already show who is ready */
 @media (max-width:700px){#lay-wide .party{flex-direction:row;top:52px;left:56px;gap:4px;--pf:40px}#lay-wide .pc{padding:2px;border-width:1px}#lay-wide .info{display:none}#lay-wide .compass{width:56px;height:56px;top:104px;right:8px}#lay-wide .compass b{font-size:16px}#lay-wide .purse{top:164px;right:8px}#lay-wide .dock{right:8px;bottom:auto;top:186px;flex-direction:column}#lay-wide .dock button{width:44px;height:44px}}#touch #run.on{background:#5a46a8}
@@ -424,9 +425,9 @@ function roofOrSky(){if(!world||!area||area.outdoors||!world.ceiling)return;cons
  if(roof){scene.background=BLACK;scene.fog=new THREE.Fog(0x000000,S*4,S*14);if(play().light)lightUp();}else{scene.background=world.sky.bg;scene.fog=world.sky.fog;}}
 
 const MOUNTAIN=/mnt|mount/;
-/* what stands on an outdoor square: mountain, trees ... (Swords of Xeen's fifth kind, snotree.wal, is a green hill, and its party needs Mountaineers for it) */
+/* what stands on an outdoor square: mountain, trees ... (the fifth kind, snotree.wal, is snowy trees in Clouds that stop no one, but a green hill on Darkside and in Swords of Xeen, where it takes Mountaineers) */
 const HILL='snotree-mount';
-function sceneryOf(c){const n=XEEN.OUTDOOR_WALLS[c.maze.wallTypes[c.sq.env]]||null;return n==='snotree'&&side.key==='swords'?HILL:n;}
+function sceneryOf(c){const n=XEEN.OUTDOOR_WALLS[c.maze.wallTypes[c.sq.env]]||null;return n==='snotree'&&side.key!=='clouds'?HILL:n;}
 const sceneryFile=n=>(n===HILL?'snotree':n)+'.wal';
 function addSky(root,file){ // the game draws its sky as a fixed picture above the horizon, so we do too
  scene.fog=new THREE.Fog(0x8fb8e8,S*18,S*60);scene.background=new THREE.Color(0x8fb8e8);
@@ -815,8 +816,8 @@ const SHOPS={1:{title:'Blacksmith',cats:[['weapons',3],['armour',2]]}};
 const SWORDS_SHOPS={14:{title:'Weapon Smith',cats:[['weapons',5]]},15:{title:'Shield Smith',cats:[['armour',5]]},16:{title:'Exotica',cats:[['other',5]]},17:{title:'Magic Shop',cats:[['jewellery',5]]}};
 /* the ways in that the game program itself knows (places.js): town gates, towers, mines, tombs, and the pyramids that join the two sides.
    'moved' when the party went in, true when it was turned away, false when this is no such place */
-async function enterPlace(id,sq){const pl=XeenPlaces.find(side.key,sq.maze.id,sq.x,sq.y,id);if(!pl)return false;
- if(pl.key&&!has(0x15,81+pl.key)){await choose(placeName(pl.to),'You are not let in without the '+(specialName(81+pl.key)||'right key')+'.',['Leave']);return true;}
+async function enterPlace(id,sq){const pl=XeenPlaces.find(side.key,sq.maze.id,sq.x,sq.y,id);if(!pl)return false;if(pl.shut){await choose('A gate','You are not let in.',['Leave']);return true;}
+ const item=81+itemOff()+(pl.key||0);if(pl.key&&!has(0x15,item)){await choose(placeName(pl.to),'You are not let in without the '+(specialName(item)||'right key')+'.',['Leave']);return true;}
  const [to,map,x,y,dir]=pl.to;if(!sides[to]){await choose(placeName(pl.to),'This leads to the other half of World of Xeen. Load its files too to go in.',['Leave']);return true;}
  if(to!==side.key){stopEvents();pickSide(to);}
  if(!goToMaze(map,x,y,dir)){toast('That place is not in these files.');return true;}
@@ -1496,7 +1497,7 @@ function drawMiniBase(){const W=area.w,H=area.h,c=document.createElement('canvas
    const line=(t,x0,y0,x1,y1)=>{if(!t)return;g.fillStyle=passable(t)?'#e0a040':'#d8d0ff';g.fillRect(px+x0,py+y0,x1,y1);};
    line(q.north,0,0,4,1);line(q.south,0,3,4,1);line(q.west,0,0,1,4);line(q.east,3,0,1,4);}}
  miniBase=c;}
-function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!mapKnown()||(SET.screen==='c'&&!game.panelMap));if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}if(shut)return;}
+function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!mapKnown()||(SET.screen==='c'&&!game.panelMap));if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}document.body.classList.toggle('map-big',bigMap);if(shut)return;}
  const size=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?130:220);
  if(mini.width!==size){mini.width=mini.height=size;mini.style.width=mini.style.height=size+'px';}
  const W=area.w,H=area.h,pxs=bigMap?size/Math.max(W,H):6,px=player.x/S,py=H-(-player.z/S);

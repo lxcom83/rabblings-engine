@@ -11,5 +11,9 @@ scripts and story still come from the player's own files. Mods override any entr
 | `characters.yaml` | The stat bonus table (what a stat of 13 or 18 is worth) and how monsters hit heroes |
 
 Built by `tools/xeen_ruleset.py` from the GOG release of the game (it checks the version before writing). The tables were found
-by following the game's own code: the item screen, the shop and the casting screen. Not yet used by the player; switching the
-Xeen player over to these files comes next.
+by following the game's own code: the item screen, the shop and the casting screen. The player reads these files each time it starts.
+
+The tool uses the CD version's program (`WORLD/XEEN.DAT`) when it is there. The tables were first found in the floppy version's; both
+hold the same numbers. What each attack spell does is still followed through the floppy program's code.
+
+`../xeen-swords` holds only what Swords of Xeen changes: six weapons, its quest items and its guilds.

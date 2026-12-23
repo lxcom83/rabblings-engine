@@ -2,8 +2,8 @@
    Every rule here was tried in the original games (DOSBox, 23 December 2026), by walking a party with and without the skill:
      shallow water  only when every hero has the Swimmer skill, or walking on water          (Clouds and Swords)
      deep water     only when walking on water; swimmers are stopped                         (Clouds)
-     dense forest   only with two or more Pathfinders                                        (Swords)
-     mountains      only with two or more Mountaineers                                       (Swords; Darkside's own townsfolk say the same)
+     dense forest   only with two or more Pathfinders                                        (Clouds, Darkside and Swords)
+     mountains      only with two or more Mountaineers                                       (Clouds, Darkside and Swords)
    Light forest, tall grass, palms and dead trees never stop anyone (Swords). The edge of the world always does.
    Our own code. */
 (function(root){

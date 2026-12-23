@@ -26,6 +26,10 @@ const PLACES={
   '22:6,10':{to:['dark',78,8,14,2],key:49},       // Dungeon of Lost Souls
   '29:26,24':{to:['clouds',23,8,10,0]},           // Castleview's pyramid, to the one outside Vertigo
   '52:2,2':{to:['clouds',49,7,14,2]}}};           // Castle Alamar's dungeon, back to Shangri-La
+PLACES.swords={
+  '1:4,11':{to:['swords',53,8,1,0]},              // the City of Hart
+  '7:9,7':{to:['swords',92,8,1,0],key:2},         // the City of Impery
+  '43:5,5':{shut:true}};                          // nobody we sent was let in, whatever they carried; Sand Town's way in is a script on map 31
 /* Clouds: any pyramid not named above comes out in Castleview */
 const PYRAMID={to:['dark',29,25,21,0]};
 function find(side,map,x,y,service){const p=(PLACES[side]||{})[map+':'+x+','+y];return p||(side==='clouds'&&service===12?PYRAMID:null);}

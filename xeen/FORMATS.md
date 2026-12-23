@@ -12,8 +12,8 @@ Our own notes, worked out by reading the player's files and checking the results
 ## Maps (`maze0NNN.dat`, `mazexNNN.dat` for 100+), 892 bytes
 - 256 x 2 bytes: one per square, row by row, y going north. Four 4-bit wall numbers: west (low), south, east, north (high).
   Outdoors the same bits mean: ground type (low), scenery such as mountains and trees (next), a feature (next).
-- 256 bytes: square flags; the low 3 bits pick the floor from the floor-number-to-surface list (0 = the style's usual ground).
-- Map number, then the maps to the north, east, south and west (2 bytes each), two flag words (0x8000 in the second = outdoors).
+- 256 bytes: square flags; the low 3 bits pick the floor from the floor-number-to-surface list (0 = the style's usual ground). 8 = under a roof (the party sees a ceiling, not sky). 16 = the square's script runs by itself; without it the player has to press space.
+- Map number, then the maps to the north, east, south and west (2 bytes each), two flag words (in the second, 0x8000 = outdoors, 0x4000 = dark: nothing is seen without a Light spell).
 - 16 bytes wall-number-to-type, 16 bytes floor-number-to-surface, then more settings. Byte 826 is the indoor style: town, cave, tower, castle, dungeon, sci-fi.
 
 Checked against the real game: the squares you can see are drawn with the wall style and floor table of the map you are standing in, even where they belong to a neighbouring map (Vertigo's east half is a separate map whose own table says dirt, but the game shows cobbles).
@@ -39,7 +39,7 @@ Checked against the real game: the squares you can see are drawn with the wall s
 - Monsters `NNN.mon` (attacks `NNN.att`), objects `NNN.obj`. `<style>.til` are automap tiles.
 - Object pictures 100 and up (outdoor landmarks: towns, towers, caves, pyramids, statues) are not found under `NNN.obj`. The game's file-name pattern has a letter slot; the archive number for these matches `NNN.0bj` (with a zero), so we look them up that way. Checked against the real game: 106 is a town, 107 a stone block with a door.
 - Objects can have several frames for different sides. Frame = (direction you are facing − the object's direction) & 3. With 3 frames the last side reuses frame 1 mirrored; with 2 frames, frame 1 is every side but the front. Checked: the block at map 12 (6,6) shows its plain back from the south, as in the real game.
-- Which wall number shows which picture is still a guess (see `WALL_LOOK` in `xeen/index.html`).
+- Wall numbers were tried one by one in the original: see `xeen/doors.js`. Byte 818 is how hard the map's locks are to pick, 821 its grates and 822 its doors and thin walls to bash, 825 the damage of a sprung trap.
 
 ## Map events (stage 2)
 
@@ -73,7 +73,7 @@ Tests: 0x2c is the last yes/no answer (0 = yes, 1 = no or "carry on"); a text li
 ## Party (maze.chr, maze.pty)
 
 - Both are in each game's .CUR (and in its save files). `maze.chr` holds 30 characters of 354 bytes: name (16 bytes), then sex (16), race (17: Human, Elf, Dwarf, Gnome, Half-orc), class (19: Knight, Paladin, Archer, Cleric, Sorcerer, Robber, Ninja, Barbarian, Druid, Ranger), seven stats from byte 20 in pairs (Might, Intellect, Personality, Endurance, Speed, Accuracy, Luck), level at 35, hit points at 342, spell points at 344 (both 2 bytes).
-- `maze.pty`: party size at byte 0, then the character numbers; facing at 10, x at 11, y at 12, map at 13; gold at 638 and gems at 642 (4 bytes each). Checked: Clouds starts in Vertigo with 800 gold and 10 gems.
+- `maze.pty`: party size at bytes 0 and 1, then the character numbers from byte 2 in marching order; facing at 10, x at 11, y at 12, map at 13; gold at 638 and gems at 642 (4 bytes each). Day at 612, year 614, minutes since midnight 616, food 618 (2 bytes each). The quest items carried start at 747, one byte each, in the order of the ruleset's list. Checked: Clouds starts in Vertigo with 800 gold and 10 gems at 8:00 on day 1 of 610.
 - Give/take and tests share "kinds": 0x22 gold, 0x23 gems, 0x14 quest flags, 0x15 special items and keys (the Rettig pyramid door tests 0x15 for 0x5E). Other kinds we keep as plain marks until we know them.
 
 ## Town services (command 17)
@@ -105,18 +105,19 @@ Name (16 bytes), experience (4 bytes at 16), hit points (2 at 20), armour 22, sp
 
 `spells.xen` (in DARK.CC and SWRD.CC) is the list of spell names in alphabetical order, separated by zero bytes. Which class may cast which spell, and the real costs, live in the game program and are not decoded yet; the viewer uses its own small table of costs and effects for a dozen spells, and only offers a spell if its name is in the player's list.
 
-## Special places outdoors (command 17, numbers 6 and up)
+## Special places (command 17, numbers 6 and up)
 
-Matching the pictures that stand on those squares: on Clouds 12 = pyramids (picture 105), 10 = cave mouths (100), 9 = teal stone blocks (107), 8 = picture 113, 11 = picture 114; on Darkside 13 = pyramids (picture 48), 8 = picture 47, 9 = picture 21. The viewer uses the pyramids to join World of Xeen: the n-th pyramid on one side leads to the n-th on the other (our own pairing; the real destinations aren't decoded yet).
+The game program, not the map, knows where these lead. On World of Xeen 8 is a tower, 9 a dungeon, 10 a mine, 11 a sphinx, 12 a pyramid, 13 a town gate, and 6 the Warzone. Most play a short film first. `xeen/places.js` lists where each one leads and the key it asks for, collected by walking a party in and reading the save.
 
 ## Belongings (maze.chr)
 
 Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 166, armour 202, jewellery 238, other things 274. A slot is: material, item number (counting from 1 in that category's XEEN.DAT name list; 0 = empty), bonus, worn (0 = carried; otherwise where it is worn). Material names are entry 0x3348 in DARK.CC and SWRD.CC (0 none, 1-36 elemental words like "flaming", 37-58 materials such as wooden, leather (38), silver (42), 59 on attribute words). Checked against the real game: Arturius carries a Sabre and wears Ring mail, Shield, Gauntlets, Leather boots and a Leather belt; his armour class there is 13; our own armour numbers are tuned to give the same.
 - Swords of Xeen's own shops by the signs and shopkeepers beside them: 14 Weapon Smith (Hans), 15 Shield Smith (Roland), 16 Exotica, 17 Magic Shop. Each opens only once its shopkeeper's quest flag is set by the town's script.
-- Real game check (World of Xeen): standing on the Clouds pyramid square near Vertigo (map 23) at the very start of a game showed no message, so the pyramids' real rules for crossing are still unknown.
+- Pyramids: every Clouds pyramid comes out in Castleview (map 29) at 25,21, except Shangri-La's, which leads to Castle Alamar's dungeon and back. Castleview's leads to the one outside Vertigo. They act when the player presses space.
 
 ## Map-changing commands
 
+- Map names are in `xeen0NNN.txt` (Clouds) and `dark0NNN.txt` (Darkside, Swords) in the .CC files.
 - 19: change a wall: x, y, side (0 N, 1 E, 2 S, 3 W), new wall number. Used by levers, skull puzzles and secret doors. We set that side and the matching side of the square beyond.
 - 11: move an object: object number in the .mob list, x, y; 0x80, 0x80 takes it away (a destroyed outpost, an opened crate).
 - 22: the party takes damage: amount (2 bytes), then one more byte (kind, not worked out).
