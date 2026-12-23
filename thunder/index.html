@@ -501,7 +501,16 @@ function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait([550,900,1500][OPT.delay|0]);}
 async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hudState.combat.resolving=true;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
- for(const m of party){if(!fight)return;if(m.hp<=0||!m.order||m.order==='none')continue;const who=m.name.split(' ')[0];
+ /* (game) everyone acts in order of initiative, highest first: a character Dexterity / 2 plus a roll under Dexterity, less
+    the weight carried / (Strength x 10) (feinting or fleeing goes first); a creature its speed / 2 plus a roll under it */
+ const rnd=n=>n>0?Math.floor(Math.random()*n):0,actors=[];
+ for(const m of party)if(m.hp>0&&m.order&&m.order!=='none'){const dx=m.st[1]|0,w=[...Object.values(m.equip||{}),...(m.pack||[])].reduce((a,id)=>a+((CB.item(id)||{}).weight|0),0);
+  actors.push({m,init:(m.order==='feint'||m.order==='flee')?20000:Math.max(0,CB.scale(Math.trunc(dx/2)+rnd(dx)-Math.trunc(w/Math.max(1,(m.st[0]|0)*10)),true)),tie:rnd(100)});}
+ for(const f of foesNear(MELEE+.5))if(f.state==='chase'&&f.hp>0){const sp=(f.fight&&f.fight.speed)|0;actors.push({f,init:Math.max(0,CB.scale(Math.trunc(sp/2)+rnd(sp),false)),tie:rnd(100)});}
+ actors.sort((a,b)=>b.init-a.init||b.tie-a.tie);
+ for(const a of actors){if(!fight)return;
+  if(a.f){if(a.f.hp<=0||a.f.state!=='chase')continue;await foeAct(a.f,R);if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}continue;}
+  const m=a.m;if(m.hp<=0)continue;const who=m.name.split(' ')[0];
   hudState.combat.portrait=m.portrait;hudState.combat.hp=m.hp;hudState.combat.maxhp=m.max;const t=(fight.target&&fight.target.hp>0&&fight.target.state==='chase')?fight.target:target();
   const o=m.order;
   if(o==='flee'){if(Math.random()<(CB.N.flee_chance||.5)){const t2=target();if(t2){const d=Math.hypot(P.x-t2.x,P.y-t2.y)||1;for(let i=0;i<6;i++)tryMove((P.x-t2.x)/d*.25,(P.y-t2.y)/d*.25);}fleeUntil=performance.now()+3500;await cSay('The party flees!');endFight('The party flees!');return;}await cSay(who+' fails to get away.');continue;}
@@ -525,7 +534,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
    continue;}
   if(o==='ready'){hudState.combat.order=who+' readies weapons.';await openSheet(party.indexOf(m));m.weapon=CB.skill(m,CB.weaponSkill(m));continue;}
   if(o==='spell'){await castSpell(m,m.cast);if(!target()){cWon();return;}continue;}
-  if(!t)break;
+  if(!t)continue;
   if(o==='feint'){const ok=CB.feint(fighter(m),foeFighter(t));await cSay(m.name+' attempts a feint on the '+t.name+' '+(ok?'and succeeds.':'and fails.'));continue;}
   /* blows, as the program deals them: each hand's blows in turn; the shield hand only for a shield bash (the weapon hand
      strikes first, as a standard attack); when a foe falls, the blows left go to the next */
@@ -539,25 +548,24 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
     if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
   if(!target()){cWon();return;}}
- await cFoes(R);}
+ await roundEnd();}
 /* the two sides of a blow, for the fight rules (combat.js) */
 function fighter(m){return {name:m.name,m,v:CB.values(m),order:m.order,pronoun:m.gender==='f'?'her':'his'};}
 function foeFighter(f){if(!f.fv)f.fv=CB.monValues(f);const cd=f.cond||{},R=fight?fight.round:0,on=k=>cd[k]!=null&&cd[k]>=R;let v=f.fv;
  /* (game) blinded: attack a tenth; asleep or held: defence 1 */
  if(on('blind')||on('sleep')||on('paralyse')){v=JSON.parse(JSON.stringify(v));if(on('blind'))v.hands.forEach(h=>h.attack=Math.trunc(h.attack/10));if(on('sleep')||on('paralyse'))v.defence=[1,1];}
  return {name:f.name,f,v,order:'standard',pronoun:'its'};}
-async function cFoes(R){if(!fight)return;const near=foesNear(MELEE+.5);
- for(const f of near){if(!fight)return;if(f.state!=='chase')continue;if(f.dazed===R)continue;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]!=null&&cd[k]>=R))continue;const live=party.filter(m=>m.hp>0);if(!live.length)break;
+/* one creature's turn: it picks a standing character and deals each hand's blows (a braced character counters first) */
+async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]!=null&&cd[k]>=R))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
-  /* a creature deals each hand's blows, as the program does, to the one it picked */
   if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
     for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
-   if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');continue;}}
+   if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
    if(r.hit&&r.damage>0){const n=Math.max(0,r.damage-((fight.buff&&fight.buff.guard)|0));m.hp=Math.max(0,m.hp-n);if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
    await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));}}
- if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
+async function roundEnd(){if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
  fight.round++;fight.who=-1;fight.busy=false;if(hudState.combat)hudState.combat.resolving=false;for(const m of party)m.order=null;cNext();}
 /* ---------- spells ----------
    The Cast Spell panel: pick a spell, raise or lower its power (each step costs the spell's "cost_more" in mana), Cast
@@ -931,11 +939,14 @@ function gameTick(){if(!M)return;
 function slideWall(x,y,d,edge,speed){if(x>63||y>63)return false;const p=edge===1?'n':'w',i=id(x,y);
  if(!speed){M.L[p+'Z'][i]+=d;worldDirty=true;}else slides.push({p,i,left:d,every:Math.max(1,speed-1),t:0});return true;}
 /* ---------- loop ---------- */
-/* the rule book: health comes back slowly as the party walks about, mana only over time. (ours) one health point each
-   for every 8 squares walked, one mana point each for every 40 seconds outside a fight */
-const REGEN={walk:0,lastX:0,lastY:0,t:0};
-function regen(dt){if(fight||!party.length)return;const d=Math.hypot(P.x-REGEN.lastX,P.y-REGEN.lastY);REGEN.lastX=P.x;REGEN.lastY=P.y;if(d<1)REGEN.walk+=d;
- if(REGEN.walk>=8){REGEN.walk-=8;for(const m of party)if(m.hp>0&&m.hp<m.max)m.hp++;}REGEN.t+=dt;if(REGEN.t>=40){REGEN.t-=40;for(const m of party)if(m.hp>0&&m.mp<m.mmax)m.mp++;}}
+/* (game) out of a fight the program counts passes of its main loop: every 500 each character able to act gets 1 health back
+   (2 for trolls, companions 2 and 3, and with a regenerating item), every 250 mana 1 + a roll under Intelligence / 3.
+   The loop ran 33 passes a second in DOSBox (fixed 60000 cycles); levels.yaml regen.passes_per_second sets it */
+const REGEN={n:0,acc:0};
+function regen(dt){if(fight||!party.length)return;const G=(RULES&&RULES.levels&&RULES.levels.regen)||{},pps=G.passes_per_second||33;REGEN.acc+=dt*pps;
+ while(REGEN.acc>=1){REGEN.acc-=1;REGEN.n++;
+  if(REGEN.n%(G.mana_every||250)===0)for(const m of party)if(m.hp>0&&m.mp<m.mmax)m.mp=Math.min(m.mmax,m.mp+1+Math.floor(Math.random()*Math.max(1,CB.scale(Math.trunc(m.st[2]/3),true))));
+  if(REGEN.n%(G.health_every||500)===0)for(const m of party)if(m.hp>0&&m.hp<m.max)m.hp=Math.min(m.max,m.hp+((m.race==='troll')?2:1));}}
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}if(!$('front').hidden&&!LAB)return;   /* the start-up screens are showing: the world waits */regen(dt);noteSeen();
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;

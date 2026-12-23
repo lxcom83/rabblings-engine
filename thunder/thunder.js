@@ -52,12 +52,12 @@ function readThings(C,glb){const out=[];
       else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);
         /* Fight values, as the program copies them into its fight records (checked in the running game): two hands (attacks),
            each with d6 dice for the nine kinds of damage at +0x8e/+0x97 and signed bonuses at +0xa0/+0xa9; blows per round
-           +0xb6/+0xb8; attack skill per hand +0xba/+0xbc; defence against blows +0xbe and against missiles +0xc0; armour
+           +0xb6/+0xb8; attack skill per hand +0xba/+0xbc; defence against blows +0xbe and against missiles +0xc0; speed (initiative) +0xc2; armour
            against each kind of damage +0x7c.. (u16, 100 or more: unharmed by it). Mountain Cat: claws 2 blows of 1d6
            cutting and a 1d6 impaling bite, attack 20/15, defence 15/10. */
         {const i8=o=>{const v=b[s+o];return v>127?v-256:v;},hand=h=>({dice:[...Array(9)].map((_,j)=>b[s+0x8e+9*h+j]),bonus:[...Array(9)].map((_,j)=>i8(0xa0+9*h+j)),
           blows:b[s+0xb6+2*h],attack:u16(b,s+0xba+2*h)});
-         t.fight={hands:[hand(0),hand(1)],defence:[u16(b,s+0xbe),u16(b,s+0xc0)],armour:[...Array(9)].map((_,j)=>u16(b,s+0x7c+2*j)),flags:b[s+0xdb]};}}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
+         t.fight={hands:[hand(0),hand(1)],defence:[u16(b,s+0xbe),u16(b,s+0xc0)],speed:u16(b,s+0xc2),armour:[...Array(9)].map((_,j)=>u16(b,s+0x7c+2*j)),flags:b[s+0xdb]};}}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
       else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
          (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
         t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;}
