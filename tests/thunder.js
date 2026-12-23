@@ -15,7 +15,7 @@ ok(R.stores.find(s=>s.number===3).keeper===1&&R.stores.find(s=>s.number===4).cau
 ok(R.party.every(p=>p.items.every(id=>R.items.some(i=>i.id===id))),'every starting item exists');
 ok(R.companions.every(p=>p.items.every(id=>R.items.some(i=>i.id===id))),'every companion item exists');
 ok(R.party.every(p=>(p.spells||[]).every(id=>R.spells.some(s=>s.id===id))),'every starting spell exists');
-ok(Object.keys(R.combat.spell_pictures||{}).every(id=>R.spells.some(s=>s.id===id)),'every spell picture names a real spell');
+ok(R.spells.filter(s=>s.picture).length===28&&R.spells.find(s=>s.id==='heal').picture==='SMLTWINK'&&R.spells.find(s=>s.id==='mystic_net').picture_ticks===7,'each spell names its picture and frame time, from the program');
 ok(R.spells.every(s=>Array.isArray(s.lasts)&&s.lasts.length===2),'every spell says how long its condition lasts (from the program)');
 ok(R.spells.find(s=>s.id==='charm').lasts[0]===50&&R.spells.find(s=>s.id==='strength').lasts[1]===3000,'Charm and Strength durations as the program holds them');
 for(const [name,list] of Object.entries(R.combat.menus))ok(list.length===9,name+' menu has nine places');

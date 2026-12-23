@@ -62,10 +62,13 @@ making:
   party_size: 4                 # characters you make; up to 6 with those who join
 `);
 /* ---------- spells: 0xf6576, 64 bytes each ---------- */
-const spAt=find(E,'Heal');const TG={1:'one_ally',2:'party',3:'one_foe',4:'close_foes',5:'all_foes'};const spells=[];
+const spAt=find(E,'Heal');
+/* (game) each spell's picture: a name from the program's list of eight-letter names (spell +0x37), shown frame by frame
+   with the frame times in its table (50ths of a second, 36 a spell) */
+const PNAMES=find(E,'ACIDRAINBARRIER'),PICS=[];for(let k=0;k<13;k++)PICS.push(str(E,PNAMES+k*8,8));const PICT=E.indexOf(Buffer.from([4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4]))-3*0x24;const TG={1:'one_ally',2:'party',3:'one_foe',4:'close_foes',5:'all_foes'};const spells=[];
 for(let i=0;i<28;i++){const o=spAt+i*64,n=str(E,o,20);if(!n||n==='Do Nothing')break;
   const KIND=['heal','destroy','enhance','paralyse','sleep','damage','charm','none','none','speed','blind','dispel','banish'];
-  const dice=[...E.slice(o+0x22,o+0x2b)],bonus=[...E.slice(o+0x2b,o+0x34)];const sp={id:slug(n),name:n,cost:u16(E,o+25),cost_more:u16(E,o+27),min_skill:u16(E,o+29),bonus_every:u16(E,o+31),target:TG[E[o+33]]||String(E[o+33]),kind:KIND[E[o+0x3a]]||String(E[o+0x3a]),lasts:[E[o+0x34],E.readInt16LE(o+0x35)]};
+  const dice=[...E.slice(o+0x22,o+0x2b)],bonus=[...E.slice(o+0x2b,o+0x34)];const sp={id:slug(n),name:n,cost:u16(E,o+25),cost_more:u16(E,o+27),min_skill:u16(E,o+29),bonus_every:u16(E,o+31),target:TG[E[o+33]]||String(E[o+33]),kind:KIND[E[o+0x3a]]||String(E[o+0x3a]),lasts:[E[o+0x34],E.readInt16LE(o+0x35)],picture:PICS[E[o+0x37]]||undefined,picture_ticks:E[PICT+i*0x24]};
   if(dice.some(x=>x))sp.dice=dice;if(bonus.some(x=>x))sp.bonus=bonus;spells.push(sp);}
 save('spells.yaml','spells','cost: mana to cast; cost_more: mana for each step of extra power; min_skill: Cast spells needed to learn it;\nbonus_every: skill points above the minimum that make it stronger; target: who it works on;\nkind: what the program does with it (+0x3a); lasts: how long its condition lasts, [a, b] (+0x34, +0x35): a x b x the\npower level, in ticks of 50 a second (see combat.yaml conditions); dice and bonus: d6s and adds for the nine kinds of damage, in the\nprogram\'s order (impaling, crushing, cutting, fire, cold, death, electricity, acid, poison); for healing spells the first\nis the healing dice and the last the poison cure. Read from MAIN.EXE.',list('spells',spells));
 /* ---------- items: THUNDER.GLB chunk GITM ---------- */

@@ -88,7 +88,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
  if(!hudState.combat&&!hudState.text&&hudState.note&&hudState.note.until>performance.now()&&HUD.font){const [ox,oy]=[20,147];hudS.text(HUD.font,hudState.note.t,ox+1,oy+1,{9:36,11:36});hudS.text(HUD.font,hudState.note.t,ox,oy);}
- if(hudState.overlay)hudS.draw(hudState.overlay,0,0);
+ if(hudState.overlay){if(hudState.overlayAt)for(const [x,y] of hudState.overlayAt)hudS.draw(hudState.overlay,x,y);else hudS.draw(hudState.overlay,0,0);}
  if(hudState.screen)hudState.screen.draw(hudS);
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
@@ -179,10 +179,14 @@ async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPoint
  $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
 /* Use on the Items page: a potion or scroll casts the spell its record names (items.yaml spell and power, read from the
    game) on the one who uses it, costing no mana; a scroll or book with no spell is read out if a script gave it text.
-   (ours) how the record's power becomes the spell's strength: power / 20 steps, at least one. Returns true to keep the item. */
+   (game, MAIN.EXE 0x1ed9fb and 0x1fc135) The item's power is spent as if it were mana: the power level is
+   (power - cost) / cost_more + 1, as for a caster (a record with no power rolls 20d5); the spell's strength is four times
+   its bonus_every, not the user's skill. Returns true to keep the item. */
 function useItem(m,id){const it=(RULES.items||[]).find(i=>i.id===id);if(!m||!it)return true;
  if(it.kind==='potion'&&it.spell){const sp=(RULES.spells||[]).find(s=>s.id===it.spell);if(!sp){toast(it.name+' does nothing.');return false;}
-  castSpell(m,{id:sp.id,cost:0,power:Math.max(1,Math.round((it.power|0)/20)),on:m,value:it.power|0,item:it.name}).catch(e=>console.error(e));return false;}
+  let pw=it.power|0;if(pw<=0){pw=0;for(let k=0;k<20;k++)pw+=roll(1,5);}
+  const L=Math.max(1,Math.trunc((pw-(sp.cost|0))/Math.max(1,sp.cost_more|0))+1);
+  castSpell(m,{id:sp.id,cost:0,power:L,on:m,value:4*(sp.bonus_every|0),item:it.name}).catch(e=>console.error(e));return false;}
  if(it.kind==='potion'){toast(m.name+' uses the '+it.name+'.');log('  '+m.name+' uses the '+it.name+'.');return false;}
  toast("That can't be used here.");return true;}
 function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:m.status||[],items:[...Object.values(m.equip||{}),...(m.pack||[])].filter(Boolean),equip:m.equip,pack:m.pack,made:true};}
@@ -533,7 +537,11 @@ function spellPanel(m){return new Promise(res=>{const R=RULES,B=R.combat.spell_p
   if(typeof h==='number'){p.sel=h;p.power=1;cost();return;}
   if(x>=68&&x<86&&y>=36&&y<130){/* the arrowheads on the list's left: view more spells */p.top=Math.max(0,Math.min(Math.max(0,p.names.length-rows),p.top+(y<83?-1:1)));}};});}
 /* a full-screen picture sequence over the view (spell effects): each frame drawn over the frame and window in turn */
-async function playOverlay(name,rate){const fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;for(const f of fr){hudState.overlay=f;await wait(1000/(rate||15));}hudState.overlay=null;}
+/* (game) a spell's picture, frame by frame, each for its spell's time in 50ths of a second (0: one frame's drawing,
+   about a 50th). SMLTWINK sparkles over the portrait of the one it reaches (Aid and Magical Barrier: every standing
+   member), 8 left and 8 above the portrait (MAIN.EXE 0x1fba84); the others fill the view. */
+async function playOverlay(name,ticks,at){const fr=hudArt&&hudArt.shp(name);if(!fr||!fr.length)return;const ms=Math.max(1,ticks|0)*20;
+ for(const f of fr){hudState.overlay=f;hudState.overlayAt=at||null;await wait(ms);}hudState.overlay=null;hudState.overlayAt=null;}
 /* casting, as the program does it (spells.yaml; read from MAIN.EXE's code): the power level L is the steps bought on the
    panel (from 1); the caster's strength is Cast spells / 10 x (L + 1); a creature resists a spell with its experience / 5
    (a character with Will x level) in a contest against that strength. Damage always lands: each kind's dice x L plus its
@@ -543,7 +551,10 @@ async function playOverlay(name,rate){const fr=hudArt&&hudArt.shp(name);if(!fr||
 function lastsOf(sp,L){const l=sp.lasts||[0,0];return (l[0]|0)*(l[1]|0)*L;}
 async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=>x.id===c.id);if(!sp)return;
  if(m.mp<c.cost){await cSay(m.name+' has insufficient mana to cast spells');return;}m.mp-=c.cost;
- {const pic=(R.combat.spell_pictures||{})[c.id];if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate);}
+ {const k=(RULES.spells||[]).indexOf(sp);if(k>=0)playSound(2000+k);}   /* (game) each spell's own sound, SOUND/2000+n.MEL */
+ if(sp.picture&&OPT.anim){let at=null;if(sp.picture==='SMLTWINK'){const PT=[[56,171],[91,171],[126,171],[161,171],[196,171],[231,171]],who=(c.id==='aid'||c.id==='magical_barrier')?party.filter(p=>p.hp>0):[c.on&&party.includes(c.on)?c.on:m];
+   at=who.map(p=>PT[party.indexOf(p)]).filter(Boolean).map(([x,y])=>[x-8,y-8]);}
+  await playOverlay(sp.picture,sp.picture_ticks,at);}
  const L=Math.max(1,c.power|0),dice=sp.dice||Array(9).fill(0),bonus=sp.bonus||Array(9).fill(0),d6=n=>{let t=0;for(let i=0;i<n;i++)t+=roll(1,6);return t;};
  const value=c.value!=null?c.value:Math.trunc(CB.skill(m,'cast_spells')/10)*(L+1);
  let mult=value<=(sp.min_skill|0)?1:Math.trunc((value-(sp.min_skill|0))/Math.max(1,sp.bonus_every||50))+1;mult+=Math.trunc(L/(c.id==='haste'?10:5));mult=Math.min(10,mult);
