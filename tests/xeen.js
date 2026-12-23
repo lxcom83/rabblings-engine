@@ -22,4 +22,20 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
 {const SND=require('../xeen/sound.js'),h=[...'Creative Voice File'].map(c=>c.charCodeAt(0));const v=new Uint8Array([...h,0x1a,26,0,0x0a,0x01,0x29,0x11,
  1,5,0,0,186,0,128,255,0, 2,2,0,0,128,128, 0]);const r=SND.readVoc(v);
  ok(r&&r.rate===14286&&r.samples.length===5&&r.samples[0]===0&&r.samples[1]>.99&&r.samples[2]===-1,'voc sound read');ok(SND.readVoc(new Uint8Array(30))===null,'not a voc');}
+/* the party file: the size twice, then the heroes in marching order, and the clock */
+{const w=FX.playable(),c=X.readCC(w.cur,'XEEN.CUR'),p=X.readParty(c.get('maze.chr'),c.get('maze.pty'));
+ ok(p.members.map(m=>m.name).join()==='Test Mage,Test Cleric,Test Knight','every hero, in marching order');
+ ok(p.day===1&&p.year===610&&p.minutes===480&&p.food===90&&p.gold===800&&p.gems===10,'clock, food and purse');
+ ok(X.readCharacter(c.get('maze.chr'),1).book.length===39,'spell book flags');}
+/* which ground stops a party (ground.js) */
+{const G=require('../xeen/ground.js'),H=(...sk)=>sk.map(a=>{const s=[];for(const k of a)s[k]=1;return {skills:s};}),P=(h,w)=>G.skillsOf(h,w);
+ const none=P(H([],[],[])),one=P(H([14],[],[])),all=P(H([14],[14],[14])),walk=P(H([],[]),true);
+ ok(G.stops('water',null,none)==='shallow'&&G.stops('water',null,one)==='shallow'&&G.stops('water',null,all)===''&&G.stops('water',null,walk)==='','shallow water: every hero must swim, or Walk on Water');
+ ok(G.stops('dwater',null,all)==='deep'&&G.stops('dwater',null,walk)==='','deep water: only Walk on Water');
+ ok(G.stops('space',null,walk)==='edge'&&G.stops('grass',null,none)===''&&G.stops('lava',null,none)==='','the edge always stops, other ground never');
+ ok(G.stops('grass','mount',P(H([9],[])))==='mountain'&&G.stops('grass','mount',P(H([9],[9])))===''&&G.stops('snow','snomnt',none)==='mountain','mountains: two Mountaineers');
+ ok(G.stops('grass','dtree',P(H([11],[])))==='forest'&&G.stops('snow','dsnotree',P(H([11],[11])))===''&&['ltree','grass','palm','dedltree'].every(t=>G.stops('grass',t,none)===''),'thick forest: two Pathfinders; light growth stops no one');
+ const g={surface:'grass'},w={surface:'water'},d={surface:'dwater'};
+ ok(G.step(w,g,none,()=>[g,w,w,w])===''&&G.step(w,w,none,()=>[g,w,w,w])==='shallow'&&G.step(w,w,none,()=>[w,w,w,w])===''&&G.step(w,d,none,()=>[w,w,d,w])==='deep','a party left in the water can always wade out');
+ ok(P([],false).swim===false,'an empty party does not swim');}
 console.log('xeen tests passed:',n);

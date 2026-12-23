@@ -1,0 +1,62 @@
+// The Xeen player in a real browser, on the hand-made world in xeen_fixture.js: node tests/xeen_page.js [folder for pictures]
+// Needs Playwright (npm i -g playwright) and a connection for three.js; says so and stops when it can't run.
+const http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert'),FX=require('./xeen_fixture.js'),ROOT=path.join(__dirname,'..'),SHOTS=process.argv[2];
+let chromium;for(const m of ['playwright',path.join(process.env.NODE_PATH||'/x','playwright'),'/opt/npm-tools/node_modules/playwright'])try{chromium=chromium||require(m).chromium;}catch(e){}
+if(!chromium){console.log('SKIPPED: Playwright is not installed');process.exit(0);}
+const TYPES={'.html':'text/html','.js':'text/javascript','.yaml':'text/plain','.png':'image/png'};
+const CLASSIC=Object.fromEntries(['art','look','move','light','map','health','fight','foes','screen','face','keys','music'].map(k=>[k,'c']));
+let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
+(async()=>{
+ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,path.normalize(decodeURIComponent(q.url.split('?')[0])));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':TYPES[path.extname(f)]||'application/octet-stream'});r.end(e?'':b);});}).listen(0,'127.0.0.1');
+ await new Promise(r=>srv.on('listening',r));const url='http://127.0.0.1:'+srv.address().port+'/xeen/index.html';
+ const px=process.env.HTTPS_PROXY,b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'],...(px?{proxy:{server:px,bypass:'127.0.0.1'}}:{})});
+ const errs=[];
+ async function open(world,set,opts){const cx=await b.newContext(opts||{viewport:{width:960,height:720}}),pg=await cx.newPage();
+  pg.on('pageerror',e=>errs.push(String(e.stack||e)));pg.on('console',m=>{if(m.type()==='error'&&!/favicon|404/.test(m.text()))errs.push(m.text());});
+  if(set)await pg.addInitScript(s=>localStorage.getItem('xeenlab-settings')||localStorage.setItem('xeenlab-settings',s),JSON.stringify(set));
+  pg.enterWorld=async()=>{await pg.goto(url);await pg.waitForFunction(()=>window.lab,null,{timeout:20000});await pg.setInputFiles('#files',[['XEEN.CC',world.cc],['XEEN.CUR',world.cur]].map(([name,x])=>({name,mimeType:'application/octet-stream',buffer:Buffer.from(x)})));
+   await pg.waitForFunction(()=>!document.getElementById('enter').disabled);await pg.click('#enter');await pg.waitForTimeout(700);};
+  pg.at=()=>pg.evaluate(()=>{const m=/map (\d+)\s+square (\d+),(\d+)/.exec(document.getElementById('info').textContent)||[];return m.slice(1).join();});
+  pg.hold=async(k,ms)=>{await pg.keyboard.down(k);await pg.waitForTimeout(ms);await pg.keyboard.up(k);await pg.waitForTimeout(400);};
+  pg.step=async(k,times=1)=>{for(let i=0;i<times;i++){await pg.keyboard.press(k,{delay:60});await pg.waitForTimeout(420);}};
+  pg.go=(map,x,y,f=0)=>pg.evaluate(([m,x,y,f])=>{lab.teleport(m,x,y);lab.player.yaw=-f*Math.PI/2;lab.game.lastSq='';lab.game.lastKey='';},[map,x,y,f]).then(()=>pg.waitForTimeout(300));
+  pg.P=f=>pg.evaluate('(()=>{const P=lab.play();return '+f+';})()');
+  pg.skill=(k,who)=>pg.evaluate(([k,who])=>lab.play().party.members.forEach((m,i)=>{m.skills[k]=who==='all'||i<who?1:0;}),[k,who]);
+  await pg.enterWorld();return pg;}
+ try{
+  console.log('Classic, chosen on an earlier visit');
+  {const pg=await open(FX.playable(),CLASSIC);ok(await pg.at()==='28,8,8','the world opens with the Classic frame already chosen');ok(errs.length===0,'no errors on the way in'+(errs[0]?': '+errs[0]:''));
+   ok(await pg.P('P.party.members.map(m=>m.name).join()')==='Test Mage,Test Cleric,Test Knight','the whole party, in order');
+   ok(await pg.P('[P.food,P.minutes,P.day,P.year].join()')==='90,480,1,610','food and clock from the party file');
+   await pg.step('ArrowUp',2);ok(await pg.at()==='28,8,10','two steps north');ok(await pg.P('P.minutes')===482,'a minute a step in town');
+   await pg.go(28,6,2);await pg.waitForTimeout(300);ok(await pg.P('P.party.members.map(m=>m.exp).join()')==='5000,5000,5000','experience from a script reaches the heroes');
+   await pg.go(28,7,2);ok(await pg.P('P.gold+","+P.gems')==='900,15','a chest pays out once');await pg.go(28,8,5);await pg.go(28,7,2);ok(await pg.P('P.gold')===900,'and only once');
+   await pg.evaluate(()=>{lab.rest();});await pg.waitForTimeout(300);ok(await pg.P('P.food')===87&&await pg.P('P.minutes')>=960,'resting takes eight hours and a food each');
+   await pg.evaluate(()=>{for(let i=0;i<3;i++)lab.play().minutes=1439;});await pg.go(28,8,8);await pg.step('ArrowUp');ok(await pg.P('P.day')===2,'midnight turns the day');
+   await pg.evaluate(()=>lab.saveGame());await pg.enterWorld();await pg.click('#msg button:has-text("Continue")');await pg.waitForTimeout(500);
+   ok(await pg.at()==='28,8,9'&&await pg.P('P.gold')===900&&await pg.P('P.day')===2,'a saved game comes back where it was');
+   ok(await pg.evaluate(()=>{const P=lab.play();return Object.keys(P.seen||{}).length===1&&atob(Object.values(P.seen)[0]).split('').some(c=>c.charCodeAt(0));}),'explored squares are kept in the save');
+   if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'classic.png')});await pg.context().close();}
+  for(const [name,set] of [['square by square',CLASSIC],['free walking',{...CLASSIC,move:'r',screen:'x'}]]){console.log('Water, '+name);
+   const walk=async pg=>{await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',7);else await pg.hold('ArrowUp',6500);return pg.at();};
+   const pg=await open(FX.playable({at:[1,6,3,1]}),set);
+   ok(await walk(pg)==='1,7,3','no swimmers: stopped at the shore');ok(/swim/.test(await pg.textContent('#toast')),'and told why');
+   await pg.skill(14,2);ok(await walk(pg)==='1,7,3','two of three swim: still stopped');
+   await pg.skill(14,'all');ok(await walk(pg)==='1,9,3','all swim: across the shallows, stopped by deep water');
+   await pg.evaluate(()=>{lab.play().buffs={water:1};});await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',9);else await pg.hold('ArrowUp',8500);ok(await pg.at()==='1,14,3','Walk on Water: across everything, stopped at the edge of the world');
+   await pg.evaluate(()=>{lab.play().buffs={};});await pg.skill(14,0);await pg.go(1,9,3,3);if(set.move==='c')await pg.step('ArrowUp',3);else await pg.hold('ArrowUp',3000);ok(/^1,[5-7],3$/.test(await pg.at()),'left in the water when the spell ends: wades out');
+   await pg.go(1,4,8,1);await pg.step('ArrowUp',2);ok(await pg.at()==='1,4,8','a mountain stops the party');await pg.skill(9,2);await pg.go(1,4,8,1);if(set.move==='c')await pg.step('ArrowUp',2);else await pg.hold('ArrowUp',2200);ok(/^1,[67],8$/.test(await pg.at()),'two Mountaineers climb it');
+   if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'water-'+set.move+'.png')});await pg.context().close();}
+  console.log('Monsters');
+  {const pg=await open(FX.playable({monsters:[[8,12]]}),CLASSIC);await pg.waitForTimeout(4500);ok(await pg.evaluate(()=>!lab.game.busy&&[...lab.world.mons.values()][0].userData.gy===12),'Classic: monsters wait while the party stands still');
+   await pg.step('ArrowUp');ok(await pg.evaluate(()=>[...lab.world.mons.values()][0].userData.gy===11),'and take a step when it does');await pg.step('ArrowUp');await pg.waitForTimeout(600);
+   ok(/attack/i.test(await pg.textContent('#msg')),'then the fight starts');
+   for(let i=0;i<80&&await pg.evaluate(()=>lab.game.busy);i++){const t=await pg.textContent('#msg');const w=/attack!|wins/.test(t)?1:1;await pg.keyboard.press(String(w));await pg.waitForTimeout(350);}
+   ok(await pg.evaluate(()=>!lab.game.busy&&lab.play().party.members.some(m=>m.exp>0)),'and can be won');await pg.context().close();}
+  console.log('Phone');
+  {const pg=await open(FX.playable(),null,{viewport:{width:390,height:780},hasTouch:true,isMobile:true});ok(await pg.isVisible('#castbtn')&&await pg.isVisible('#questbtn'),'cast and quest buttons to tap');
+   await pg.tap('#castbtn');await pg.waitForTimeout(300);ok(/cast/i.test(await pg.textContent('#msg')),'the cast button opens the spells');if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'phone.png')});await pg.context().close();}
+  ok(errs.length===0,'no page errors in any run'+(errs[0]?': '+errs[0]:''));
+  console.log('xeen page tests passed:',n);
+ }catch(e){console.error('FAILED after',n,':',e.message);if(errs.length)console.error('page errors:',errs.slice(0,3).join('\n'));process.exitCode=1;}
+ await b.close();srv.close();})();

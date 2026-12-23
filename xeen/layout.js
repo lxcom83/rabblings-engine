@@ -26,7 +26,7 @@ function create(ctx){
   try{const b=ctx.getArt(file);if(b){const f=XEEN.readSprite(b).frame(i);if(f){c=document.createElement('canvas');c.width=f.w;c.height=f.h;
    c.getContext('2d').putImageData(new ImageData(XEEN.frameRGBA(f,ctx.pal()),f.w,f.h),0,0);}}}catch(e){c=null;}
   if(c)pics.set(k,c);return c;}   /* a picture not there yet (the files still loading) is looked for again next time */
- function backPic(){if(back)return back;const b=ctx.getArt('back.raw');if(!b||b.length<64000)return null;const p=ctx.pal(),d=new Uint8ClampedArray(64000*4);
+ function backPic(){if(back)return back;const p=ctx.pal();if(!p)return null;   /* no game files yet */const b=ctx.getArt('back.raw');if(!b||b.length<64000)return null;const d=new Uint8ClampedArray(64000*4);
   for(let i=0;i<64000;i++){const c=b[i]*3;d[i*4]=p[c];d[i*4+1]=p[c+1];d[i*4+2]=p[c+2];d[i*4+3]=255;}
   /* the frame's left edge has gaps the game fills with moving ornaments; patch them with the stone just above */
   for(let x=0;x<8;x++)for(let y=8;y<200;y++){const i=y*320+x;if(b[i]!==0)continue;let k=y;while(k>8&&b[(k)*320+x]===0)k--;const j=(k-((y-k)%24))*320+x;d.set(d.subarray(j*4,j*4+4),i*4);}
@@ -59,7 +59,8 @@ function create(ctx){
   const up=()=>{if(pressed!==b)return;pressed=null;if(act.startsWith('key:'))ctx.press(act.slice(4),false);else ctx.act(act);draw(true);};
   s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))ctx.press(act.slice(4),false);draw(true);}});}
 
- function draw(force){if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
+ function draw(force){if(!ctx.pal())return;   /* nothing to draw with until the game files are in */
+  if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp]),pressed&&pressed[2]]);
   if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Pick another screen layout in Settings.');}return;}
   g.drawImage(bk,0,0);
