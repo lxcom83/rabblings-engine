@@ -57,7 +57,7 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Part | Status | Notes |
 |---|---|---|
 | Vanilla ruleset for World of Xeen (`rulesets/xeen/*.yaml`) | Working | Items, spells, monsters and characters, read from the player's own game by `tools/xeen_ruleset.py`. Mods override entries by id, in the same way as OpenXcom rulesets |
-| Vanilla rulesets for Ultima Underworld I and II (`rulesets/underworld/*/*.yaml`) | Working | The player reads them each time it starts; mods are `.yaml` files added beside the game files |
+| Vanilla rulesets for Ultima Underworld I and II (`rulesets/underworld/*/*.yaml`) | Working | The player reads them each time it starts; mods go in a `MODS` folder, one folder per mod, loaded in Step 2 of the loading screen |
 | Mods replace graphics, sounds and maps | Planned | The ruleset side works first |
 | Own Rabblings games in YAML | Working | `docs/MODDING.md` and `docs/AI-GUIDE.md` |
 | Sprite sets for re-drawing art | Working | In the Asset Viewer: one picture per set, with a 1-pixel grid and a rules file for cutting it back up |

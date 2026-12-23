@@ -15,7 +15,7 @@ function saveStore(g){const GG=games[g];if(!GG)return null;if(SAVES[g])return SA
   return S;}
 const {WEAR,isDoor,isTrap,isTrig}=UWGame;
 const games={uw1:null,uw2:null},NAMES={uw1:'Ultima Underworld: The Stygian Abyss',uw2:'Ultima Underworld II: Labyrinth of Worlds'};
-let which=null,G=null,R=null,game=null,view=null,mods=[],modList=[],running=false,panel=null,sel=null,bagOpen=[],drag=null,keys={},mouse={x:0,y:0,on:false},charge=-1,how='slash',swing=null,aimAt=null;
+let which=null,G=null,R=null,game=null,view=null,modList=[],running=false,panel=null,sel=null,bagOpen=[],drag=null,keys={},mouse={x:0,y:0,on:false},charge=-1,how='slash',swing=null,aimAt=null;
 
 /* ---------- opening files ---------- */
 const want=/(^|\/)(DATA|CRIT|SOUND|CUTS)\/[^/]+$|(^|\/)UW2?\.EXE$/;
@@ -28,7 +28,7 @@ async function take(list){const say=m=>{$('loadmsg').textContent=m;};say('Readin
     if(take.dirs){for(const m of take.dirs.values()){if(!m.has('DATA/LEV.ARK'))continue;const g=m.has('UW2.EXE')||m.has('DATA/T64.TR')||m.has('DATA/BYT.ARK')?'uw2':'uw1';got[g]=m;}take.dirs=null;}
     let n=0;for(const g of ['uw1','uw2'])if(got[g].has('DATA/LEV.ARK')){games[g]=UW.openGame(got[g],g==='uw2');n++;}
     if(!n&&!games.uw1&&!games.uw2){say(newMods?'Mods go in a MODS folder, one folder per mod, in Step 2. Now add your game files.':'Those files do not hold Ultima Underworld. Look for game.gog in your GOG folder, or a folder with DATA inside.');return;}
-    say('');const one=['uw1','uw2'].filter(g=>games[g]);if(one.length===1&&!take.noFront)front(one[0]);else showTitle();}
+    say(newMods?'The .yaml files were not loaded: a mod goes in a MODS folder, one folder per mod, in Step 2.':'');const one=['uw1','uw2'].filter(g=>games[g]);if(one.length===1&&!take.noFront)front(one[0]);else showTitle();}
   catch(e){console.error(e);say('Could not read the files: '+e.message);}}
 /* Step 1 and Step 2 of the shared loading screen (ui/loadscreen.js) */
 RabLoad.create({box:$('loadbox'),game:'underworld',start:'Open Ultima Underworld',accept:'.gog,.iso,.bin,.ark,.gr,.tr,.dat,.xmi,.voc,.exe',
@@ -40,8 +40,9 @@ async function rules(g){const T=window.UW_RULES?UWRules.FILES.map(f=>[f+'.yaml',
   /* the game's own files first; then the mods from Step 2, matched by file name and laid over them by the engine's shared
      mod loader (mod/mods.js), for the game they name (game: uw1 or uw2 in metadata.yaml) or both */
   const files={};for(const [n,t] of T){try{files[n]=typeof t==='string'?RabYaml.parse(t):t;}catch(e){throw new Error('the ruleset file '+n+' could not be read: '+e.message);}}
-  const A=RabMods.apply(files,modList.filter(m=>!(m.meta&&m.meta.game&&m.meta.game!==g)));
-  const r=UWRules.load(Object.entries(A.rules),d=>d,g);r.notes.push(...A.report);return r;}
+  const {mods:ml,notes:skipped}=UWRules.forGame(modList,g);
+  const A=RabMods.apply(files,ml);
+  const r=UWRules.load(Object.entries(A.rules),d=>d,g);r.notes.push(...skipped,...A.report);return r;}
 
 /* ---------- pictures for the page ---------- */
 /* the body on the inventory page with the armour worn drawn on it, as the original does: ARMOR_M/F.GR picture
@@ -81,7 +82,7 @@ async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(
       else if(c==='create'){const roller=new UWGame.Game(G,R,{msg(){},log(){},changed(){},flash(){},fx(){},sound(){}});const o=await F.create(roller);
         if(o){await start(g);game.newPlayer(o);$('front').hidden=true;begin();ui.msg(game.t1(13));save('auto');return;}}
       else if(c==='journey'){const l=saves(g);if(!l.length)continue;const k=await F.journey(l.map(x=>x.name+', '+x.place));if(k>=0){$('front').hidden=true;loadGame(g,l[k].n);return;}}}}
-  catch(e){console.error(e);$('front').hidden=true;showTitle();}}
+  catch(e){console.error(e);$('front').hidden=true;showTitle();alert('Could not start: '+e.message);}}
 
 /* a film in the middle of play: the game stops, the film shows on the front screen, then play goes on */
 let cutQ=Promise.resolve();   /* films come one after another, never two at once */

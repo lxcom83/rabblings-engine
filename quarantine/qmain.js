@@ -84,7 +84,7 @@ function menuScene(){music(0);SND.stopEngine();return QSTART.menu(files.option,f
   else if(k==='save'&&D)go(QSAVE.scene('save',{img:files.savescr,font:files.savefont,onDone:()=>{if(QSAVE.notes.length)NOTE=QSAVE.notes.splice(0).join(' ');go(menuScene());},
     make:()=>({district:D.no,x:P.x,z:P.z,yaw:P.yaw,time:G.time,st:Object.fromEntries(['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'].map(k=>[k,GM.st[k]]))})}));
   else if(k==='load')go(QSAVE.scene('load',{img:files.loadscr,font:files.savefont,onDone:()=>go(menuScene()),
-    load:async v=>{await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,0.5);P.y=(g==null?0:g)+HOVER;}}));}});}
+    load:async v=>{await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,D.no===5?99:0.5);P.y=(g==null?0:g)+HOVER;}}));}});}
 /* the order of play (the program's list): Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, The Underground */
 let ORDER=[1,0,2,3,4,5];const NAMES={},MUSIC={};
 /* where a new game starts (game, from its memory: Old Kemo, square 135.5, 19.5, facing east); the ruleset can change it */
@@ -116,7 +116,7 @@ function walkable(D){const M=D.M,SQ=8,hs=new Map(),G=new Map();const top=(x,z)=>
   let from=best[0];for(const s of best){const [a,b]=s.split(',').map(Number),[c2,d2]=from.split(',').map(Number);if(a<c2)from=s;}
   const dist=new Map([[from,0]]),back=new Map(),q=[from];let to=from;
   while(q.length){const s=q.shift();const [tx,ty]=s.split(',').map(Number);for(const [dx,dy] of links(tx,ty)){const n=(tx+dx)+','+(ty+dy);if(!dist.has(n)){dist.set(n,dist.get(s)+1);back.set(n,s);q.push(n);if(dist.get(n)>dist.get(to))to=n;}}}
-  const path=[];for(let s=to;s;s=back.get(s)){const [tx,ty]=s.split(',').map(Number);path.unshift(spot(tx,ty,road));}
+  const path=[];for(let s=to;s;s=back.get(s)){const [tx,ty]=s.split(',').map(Number);path.unshift(spot(tx,ty,road)||spot(tx,ty,null)||{x:(tx+.5)*SQ,z:(ty+.5)*SQ});}
   const [fx,fy]=from.split(',').map(Number),dir=links(fx,fy)[0];
   return {from:path[0],to:path[path.length-1],road,yaw:dir?dir[2]:0,squares:best.length,steps:dist.get(to),path};}
 async function newGame(){await enterDistrict(+(Q.get('city')||START.district),null);GM.st.money=START.money;GM.st.armour=START.armour;GM.st.ammo=START.ammo;}
@@ -156,10 +156,11 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory).
     In a new district the cab comes out of one of its exit garages (ours: the first). */
  let at={x:START.at[0]/D.U,z:START.at[1]/D.U,yaw:START.yaw};
- if(keep||no!==START.district){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const w=walkable(D);if(w)at={x:w.from.x,z:w.from.z,yaw:w.yaw,road:w.road};}}
+ const WALK=no===5?walkable(D):null;
+ if(keep||no!==START.district){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const w=WALK||walkable(D);if(w)at={x:w.from.x,z:w.from.z,yaw:w.yaw,road:w.road};}}
  Object.assign(P,{x:at.x,z:at.z,yaw:at.yaw,vel:0,vy:0,steer:0});const g=at.road!=null?at.road:D.groundAt(P.x,P.z,0.5);P.y=(g==null?0:g)+HOVER;
  if(!keep)G={time:0,special:0,started:!!Q.get('go')};else{G.started=true;}
- if(no===5){const w=walkable(D);GM.st.target=w?{x:w.to.x,z:w.to.z}:{x:P.x,z:P.z};GM.st.label='EXIT';TK.say('THE UNDERGROUND: FIND THE WAY OUT OF KEMO');}
+ if(no===5){const w=WALK;GM.st.target=w?{x:w.to.x,z:w.to.z}:{x:P.x,z:P.z};GM.st.label='EXIT';TK.say('THE UNDERGROUND: FIND THE WAY OUT OF KEMO');}
  TK.say((NAMES[no]||QR.CITIES[no].name).toUpperCase());music(MUSIC[no]!=null?MUSIC[no]:no+2);TH.fill(P.x,P.z,26,6);go(cityScene());}
 /* the next district, through an open exit garage */
 function nextDistrict(){const i=ORDER.indexOf(D.no),next=ORDER[i+1];if(next===undefined){ending();return;}enterDistrict(next,Object.assign({},GM.st));}

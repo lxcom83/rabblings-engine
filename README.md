@@ -10,7 +10,7 @@ We ship no maps, art, music or text from any other game. Players load files they
 
 ## Rules for working on the engine
 
-Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the **Master Rules** in `docs/MASTER-RULES.md` (version 1.6). They are also on the web as `docs/rules.html`. Where any other document here disagrees with them, the Master Rules win. `CONTRIBUTING.md` says how to submit work.
+Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the **Master Rules** in `docs/MASTER-RULES.md` (version 1.7). They are also on the web as `docs/rules.html`. Where any other document here disagrees with them, the Master Rules win. `CONTRIBUTING.md` says how to submit work.
 
 ## Making games
 

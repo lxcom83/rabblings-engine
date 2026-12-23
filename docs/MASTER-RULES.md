@@ -1,9 +1,9 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.6.** The master copy is kept by the engine owner. If this copy and the
+> **This is a copy of version 1.7.** The master copy is kept by the engine owner. If this copy and the
 > master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.6, 23 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.7, 23 December 2026.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and
 engine). Any other copy, including one on the website or in a project, is a copy and says which
 version it is. Only the engine owner approves a change, and every change raises the version.
@@ -390,6 +390,12 @@ tells the truth in five parts:
    We take no money and no cut from the link.
 5. **One button to open it.**
 
+**Every game that has passed Stage 2 is listed.** Once a game passes the Stage 2 gate and is
+approved to go live, it gets its entry in the engine page's list of games in the same change.
+A live game is never left reachable only by a direct address. A game that has not passed
+Stage 2 may be listed too, but only labelled as an early test, with its status line saying
+what works and what does not.
+
 **Store links are checked once a year.** Every card's link is opened and confirmed to still
 lead to the rightful owner's own listing. A dead link is fixed or removed.
 
@@ -748,7 +754,7 @@ Nothing ships because it is finished. It ships because it is finished, reviewed 
 | Stage 4 — UI and devices | Shared interface skin on the Rabblings setting, original screens kept on Classic; controller and touch working from the shared icon set; playable on a phone; access rules met |
 | Shared resources | Used wherever possible; anything separate is justified and unique to the game |
 | Feature placement | At the narrowest layer that serves it; promoted, never duplicated |
-| Engine page | One card for the series: titles covered, honest status, what to bring, where to buy, one button. At most one small cover image. Store link checked within the last year |
+| Engine page | One card for the series: titles covered, honest status, what to bring, where to buy, one button. Every game past Stage 2 listed. At most one small cover image. Store link checked within the last year |
 | Loading screen | Two steps: load your game, load mods. Shows what was found and what is missing |
 | Modding | Ruleset published singly and zipped; mods load as data only; website modding pages updated |
 | Errors | Every failure reported in words, from the first line of code |
