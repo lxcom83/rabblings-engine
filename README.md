@@ -37,6 +37,7 @@ In menus and messages the d-pad or left stick moves between buttons, A (Cross) p
 | `input/` | Game controllers and control mapping shared by every game (`pad.js`) |
 | `fx/` | Fight effects shared by every game: projectiles, hit bursts, damage numbers, the target ring and health bar, the crosshair (`fx.js`) |
 | `ui/` | Shared interface art (bronze and pixel skins) and `skin.js`, which puts it on buttons |
+| `lib/` | Small helpers shared by every game. `gamefolders.js` remembers where a player keeps a game's folder (the location only, never the files) so they can reopen it in one click |
 | `tests/` | Node and browser tests. They use hand-made test files, never game files |
 
 ## Map kinds

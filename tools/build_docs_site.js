@@ -133,6 +133,7 @@ ${css}</head><body>
 <section id="contents"><h2>Contents</h2><p>Giving these rules to an AI helper? Give it the <a href="MASTER-RULES.md">plain text file</a>, which is the same rules word for word.</p><ul class="toc">${toc.map(([id,t])=>'<li><a href="#'+id+'">'+inline(t)+'</a></li>').join('')}</ul></section>
 <section>${body}</section>
 </main>
+${page.match(/<script>[\s\S]*?<\/script>/)[0]}
 </body></html>
 `);}
 console.log('wrote docs/index.html and docs/rules.html,',Object.keys(sample).length,'sample files,',Object.keys(tpl).length,'template files');
