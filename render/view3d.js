@@ -20,6 +20,13 @@
      V.setWindow({screen:[320,200], rect:[x,y,w,h], fovAcross}|null)  draw the 3D view only inside a window of an old
                                 game's screen (the rest is cleared), with that game's width of view across the window;
                                 V.windowPx is then the window in canvas pixels [x, y-from-bottom, w, h]
+     V.setView({full, fovAcross}) the Rabblings view settings, all off by default (Classic): full draws the 3D view across
+                                the whole picture instead of the game's window (the game lays its screen over it), and
+                                fovAcross sets the width of view in degrees across the picture. V.view says what is set.
+     V.setUpscale(mode)         'orig' (default), 'smooth', 'scale2x' or 'scale4x' (render/upscale.js) for every texture made
+                                after this; texture(src, {upscale:false}) keeps one as it is (a font, a colour table, a
+                                canvas redrawn every frame). V.picture(canvas) gives the canvas as the setting would
+                                (for a game that makes its own Three.js textures)
      V.onFit(fn)                fn(box) after every fit
      V.start(tick, {selfDraw})  tick(dt seconds, now) before each picture (with selfDraw the tick calls V.render itself); V.stop()
      V.render()                 draw one picture now
@@ -48,7 +55,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   let fov=o.fov||70,aspect=o.aspect||null;
   if(o.lens){const L=o.lens;fov=2*Math.atan((L.h/2)/L.fy)*180/Math.PI;aspect=((L.w/2)/L.fx)/((L.h/2)/L.fy);}
   const camera=new T.PerspectiveCamera(fov,aspect||1,o.near||0.05,o.far||400);
-  const min=o.minSize||[1,1],baseFov=fov,fits=[];let boxAspect=o.box||null,win=null;const V={box:null,windowPx:null};
+  const min=o.minSize||[1,1],baseFov=fov,fits=[];let boxAspect=o.box||null,win=null,upscale='orig';const view={full:false,fovAcross:null};const V={box:null,windowPx:null,view};
   function fit(){let w,h;if(parent&&!o.fixedCanvas){const r=parent.getBoundingClientRect();w=r.width;h=r.height;}else{w=root.innerWidth;h=root.innerHeight;}
     let x=0,y=0;const W0=w,H0=h;
     if(boxAspect){if(w/h>boxAspect){w=Math.floor(h*boxAspect);x=(W0-w)>>1;}else{h=Math.floor(w/boxAspect);y=(H0-h)>>1;}}
@@ -56,12 +63,17 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
     if(o.fixedCanvas){renderer.setSize(w,h);canvas.style.position='fixed';canvas.style.left=x+'px';canvas.style.top=y+'px';}
     else renderer.setSize(w,h,!!parent?false:true);
     V.box={x,y,w,h};
-    if(win){const sx=w/win.screen[0],sy=h/win.screen[1],r=win.rect;V.windowPx=[r[0]*sx,h-(r[1]+r[3])*sy,r[2]*sx,r[3]*sy];
+    if(win&&!view.full){const sx=w/win.screen[0],sy=h/win.screen[1],r=win.rect;V.windowPx=[r[0]*sx,h-(r[1]+r[3])*sy,r[2]*sx,r[3]*sy];
       camera.aspect=r[2]/r[3]*(sx/sy);camera.fov=2*Math.atan(Math.tan((win.fovAcross||90)*Math.PI/360)/camera.aspect)*180/Math.PI;camera.updateProjectionMatrix();}
-    else{V.windowPx=null;if(!aspect){camera.aspect=w/h;camera.fov=baseFov;camera.updateProjectionMatrix();}}
+    else{V.windowPx=null;const across=view.fovAcross||(view.full&&win&&win.fovAcross)||null;
+      if(!aspect||view.full){camera.aspect=w/h;camera.fov=across?2*Math.atan(Math.tan(across*Math.PI/360)/camera.aspect)*180/Math.PI:baseFov;camera.updateProjectionMatrix();}}
     for(const f of fits)f(V.box);}
   function setBox(a){boxAspect=a||null;fit();}
   function setWindow(w){win=w||null;fit();}
+  function setView(s){s=s||{};view.full=!!s.full;const f=+s.fovAcross;view.fovAcross=f>=30&&f<=150?f:null;fit();return view;}
+  const MODES=['orig','smooth','scale2x','scale4x'];
+  function setUpscale(m){upscale=MODES.includes(m)?m:'orig';return upscale;}
+  function picture(src){return src&&src.getContext&&(upscale==='scale2x'||upscale==='scale4x')&&root.RabUpscale&&src.width*src.height<=1<<20?root.RabUpscale.apply(src,upscale):src;}
   if(typeof root.addEventListener==='function')root.addEventListener('resize',fit);
   if(aspect)camera.updateProjectionMatrix();
   function setFog(c,n,f){scene.fog=c==null?null:new T.Fog(new T.Color(...(Array.isArray(c)?c:[c])),n,f);}
@@ -79,8 +91,9 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
     renderer.setViewport(...px);renderer.setScissor(...px);renderer.setScissorTest(true);renderer.render(scene,camera);renderer.setScissorTest(false);}
   function texture(src,opt){opt=opt||{};let t;
     if(src&&src.data&&src.width&&!src.getContext){const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').putImageData(src,0,0);src=c;}
+    const up=opt.upscale===false?'orig':upscale;if(up!=='orig')src=picture(src);
     t=src&&src.getContext?new T.CanvasTexture(src):new T.Texture(src);
-    if(!opt.smooth){t.magFilter=T.NearestFilter;if(!opt.mips)t.minFilter=T.NearestFilter;}
+    if(!opt.smooth&&up!=='smooth'){t.magFilter=T.NearestFilter;if(!opt.mips)t.minFilter=T.NearestFilter;}
     if(opt.repeat)t.wrapS=t.wrapT=T.RepeatWrapping;if(opt.flipY===false)t.flipY=false;t.needsUpdate=true;return t;}
   function colourTable(rgb){const n=rgb.length>=1024?4:3,d=new Uint8Array(256*4);
     for(let i=0;i<256;i++){d[i*4]=rgb[i*n];d[i*4+1]=rgb[i*n+1];d[i*4+2]=rgb[i*n+2];d[i*4+3]=255;}
@@ -102,7 +115,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function dispose(obj){if(!obj)return;obj.traverse(x=>{if(x.geometry)x.geometry.dispose();const ms=x.material?(Array.isArray(x.material)?x.material:[x.material]):[];
       for(const m of ms){if(m.map&&!m.map.userData.keep)m.map.dispose();m.dispose();}});if(obj.parent)obj.parent.remove(obj);}
   fit();
-  return Object.assign(V,{THREE:T,renderer,scene,camera,canvas,fit,setBox,setWindow,onFit:f=>{fits.push(f);f(V.box);},start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose});}
+  return Object.assign(V,{THREE:T,renderer,scene,camera,canvas,fit,setBox,setWindow,setView,setUpscale,picture,onFit:f=>{fits.push(f);f(V.box);},start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose});}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabView3D=api;
 })(typeof window!=='undefined'?window:globalThis);

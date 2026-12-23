@@ -13,6 +13,8 @@ const FRAG='uniform sampler2D map;uniform vec4 uSh;uniform float uMode;uniform v
 class View{
   constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
     this.V=RabView3D.create({onError:e=>{console.error(e);if(window.UWPage&&UWPage.msg)UWPage.msg('Something went wrong: '+(e.message||e));},parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
+    /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
+    this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'the original window',r:'the dungeon across the whole screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{this.V.setView({full:s.view==='r'});this.V.setUpscale(s.textures==='r'?'scale2x':'orig');});
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
     this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uTab:{value:Array.from({length:16},(_,i)=>1-i/15)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
   size(){this.V.fit();this.cam.fov=innerWidth<innerHeight?80:66;this.cam.updateProjectionMatrix();}
@@ -20,12 +22,12 @@ class View{
   /* ---------- pictures ---------- */
   image(p,pal){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h),a=d.data;pal=pal||this.G.pal;for(let i=0;i<p.px.length&&i<p.w*p.h;i++){const v=p.px[i];if(!v&&!p.solid)continue;a[i*4]=pal[v*3];a[i*4+1]=pal[v*3+1];a[i*4+2]=pal[v*3+2];a[i*4+3]=255;}g.putImageData(d,0,0);return c;}
   texture(key,get,solid){let t=this.tex.get(key);if(t!==undefined)return t;const p=get();if(!p||!p.w||!p.px){this.tex.set(key,null);return null;}
-    t=new THREE.CanvasTexture(this.image({w:p.w,h:p.h,px:p.px,solid}));t.magFilter=THREE.NearestFilter;t.minFilter=solid&&(p.w&(p.w-1))===0?THREE.NearestMipmapLinearFilter:THREE.NearestFilter;t.wrapS=t.wrapT=solid?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.userData={w:p.w,h:p.h,hx:p.hx,hy:p.hy};
+    t=new THREE.CanvasTexture(this.V.picture(this.image({w:p.w,h:p.h,px:p.px,solid})));t.magFilter=THREE.NearestFilter;t.minFilter=solid&&(p.w&(p.w-1))===0?THREE.NearestMipmapLinearFilter:THREE.NearestFilter;t.wrapS=t.wrapT=solid?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.userData={w:p.w,h:p.h,hx:p.hx,hy:p.hy};
     /* water and lava move by turning part of the colour table round */
     if(solid){const lo=this.G.uw2?[3,5,8,3]:[16,5,21,3],wa=this.G.uw2?224:48;let n=0;for(const v of p.px)if((v>=lo[0]&&v<lo[0]+8)||(v>=wa&&v<wa+16))n++;if(n>p.px.length*.12)this.moving.push({t,p,lo,wa});}
     this.tex.set(key,t);return t;}
   cycle(k){for(const m of this.moving){const map=v=>{const [a,n,b,q]=m.lo;if(v>=a&&v<a+n)return a+(v-a+n*99-k)%n;if(v>=b&&v<b+q)return b+(v-b+q*99-k)%q;if(v>=m.wa&&v<m.wa+16){const g=(v-m.wa)&~3;return m.wa+g+((v-m.wa)+k&3);}return v;};
-      m.t.image=this.image({w:m.p.w,h:m.p.h,solid:true,px:Uint8Array.from(m.p.px,map)});m.t.needsUpdate=true;}}
+      m.t.image=this.V.picture(this.image({w:m.p.w,h:m.p.h,solid:true,px:Uint8Array.from(m.p.px,map)}));m.t.needsUpdate=true;}}
   colourTex(hex){let t=this.tex.get(hex);if(!t){const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,4,4);t=new THREE.CanvasTexture(c);t.userData={w:4,h:4};this.tex.set(hex,t);}return t;}
   mat(t,o){o=o||{};const k=o.own?null:t.uuid+(o.two?'2':'')+(o.glow||'');if(k&&this.mats.has(k))return this.mats.get(k);
     const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:Object.assign({map:{value:t},uTint:{value:new THREE.Color(1,1,1)},uAlpha:{value:1},uGlow:{value:o.glow||0}},this.U),side:o.two?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.see});if(k)this.mats.set(k,m);return m;}

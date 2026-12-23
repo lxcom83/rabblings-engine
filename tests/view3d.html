@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Rabblings: 3D view tests</title></head>
+<body style="margin:0;background:#000;color:#ccc;font:14px sans-serif">
+<div id="box" style="width:640px;height:400px"></div><pre id="out"></pre>
+<script src="../lib/three/three.min.js"></script><script src="../render/upscale.js"></script><script src="../render/view3d.js"></script>
+<script>
+/* Tests for render/view3d.js's view settings, run in a browser (tests/view3d.py runs this page headless) */
+const out=[],ok=(c,m)=>out.push((c?'ok   ':'FAIL ')+m);
+const V=RabView3D.create({parent:document.getElementById('box'),fov:60});
+V.setWindow({screen:[320,200],rect:[0,0,320,140],fovAcross:90});
+ok(V.windowPx&&V.windowPx[3]>0,'Classic draws in the game\'s window');
+const classicFov=V.camera.fov;
+V.setView({full:true});ok(V.windowPx===null&&V.view.full,'full view draws across the whole picture');
+const across=2*Math.atan(Math.tan(V.camera.fov*Math.PI/360)*V.camera.aspect)*180/Math.PI;
+ok(Math.abs(across-90)<0.5,'full view keeps the game\'s width of view across ('+across.toFixed(1)+')');
+V.setView({full:true,fovAcross:110});const a2=2*Math.atan(Math.tan(V.camera.fov*Math.PI/360)*V.camera.aspect)*180/Math.PI;
+ok(Math.abs(a2-110)<0.5,'width of view setting ('+a2.toFixed(1)+')');
+V.setView({fovAcross:500});ok(V.view.fovAcross===null,'a width of view outside 30-150 is ignored');
+V.setView(null);ok(V.windowPx&&Math.abs(V.camera.fov-classicFov)<1e-6,'back to Classic');
+const c=document.createElement('canvas');c.width=8;c.height=8;
+ok(V.texture(c).image.width===8,'textures are left as they are by default');
+V.setUpscale('scale2x');ok(V.texture(c).image.width===16,'scale2x doubles a texture');
+ok(V.texture(c,{upscale:false}).image.width===8,'a texture can opt out');
+V.setUpscale('smooth');ok(V.texture(c).magFilter===THREE.LinearFilter,'smooth filters the texture');
+ok(V.setUpscale('nonsense')==='orig','an unknown mode falls back to the original pixels');
+document.getElementById('out').textContent=out.join('\n');window.RESULT=out;
+</script></body></html>

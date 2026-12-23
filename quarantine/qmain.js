@@ -42,9 +42,12 @@ const S=QSCREEN.Screen($('screen'));
 /* the game's lens: 316 pixels of focal length across its 320, and 1.2 times that down its 200 (VGA's tall pixels) */
 const FX=316,FY=379,FOG=[3,26];
 const V=RabView3D.create({onError:e=>{console.error(e);$('hud').textContent='Something went wrong: '+(e.message||e)+'. The game carries on; Escape opens the menu.';},parent:$('wrap'),before:$('screen'),lens:{fx:FX,fy:FY,w:320,h:200},preserve:true,minSize:[320,200],near:0.05,far:400});
+/* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
+QWORLD.picture=c=>V.picture(c);
+const HOW=RabOptions.game('quarantine',[{k:'view',name:'View',c:'the cockpit window',r:'the road across the whole screen',why:'Draw the city behind the whole cockpit, not only through its window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and signs while keeping hard edges.'}],(s)=>{V.setView({full:s.view==='r'});V.setUpscale(s.textures==='r'?'scale2x':'orig');});
 V.canvas.style.zIndex=0;$('screen').style.zIndex=1;const scene=V.scene,camera=V.camera,THREE=V.THREE;
 /* the sky turns with the cab: the picture scrolls about one pixel per pixel of view */
-const skyCan=document.createElement('canvas');skyCan.width=320;skyCan.height=200;const skyTex=V.texture(skyCan);
+const skyCan=document.createElement('canvas');skyCan.width=320;skyCan.height=200;const skyTex=V.texture(skyCan,{upscale:false});   /* redrawn every frame, so never copied */
 let skyRGB=null;function drawSky(yaw){if(!skyRGB)return;const g=skyCan.getContext('2d'),px=FX*yaw,off=((Math.round(-px)%320)+320)%320;
  g.fillStyle='#000';g.fillRect(0,0,320,200);g.putImageData(skyRGB,-off,10);g.putImageData(skyRGB,320-off,10);skyTex.needsUpdate=true;}
 
