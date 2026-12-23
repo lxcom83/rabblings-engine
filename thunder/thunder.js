@@ -45,9 +45,13 @@ function readMap(b){
 function asciiz(b,o,max){let s='';for(let i=o;i<o+max&&b[i]>=32&&b[i]<127;i++)s+=String.fromCharCode(b[i]);return s;}
 function readThings(C,glb){const out=[];
   for(const tag of ['OBJ ','ITEM','MON ','DOOR']){const c=C[tag];if(!c)continue;const b=c.data;
-    for(let s=0;s+0x40<=b.length;s++){if(b[s+8]!==7||b[s+9]>1||b[s+10]||b[s+11]||b[s+12])continue;
+    for(let s0=0;s0+0x40<=c.data.length;s0++){let b=c.data,s=s0;if(b[s+8]!==7||b[s+9]>1||b[s+10]||b[s+11]||b[s+12])continue;
       const x=u16(b,s+2),y=u16(b,s+4),z=u16(b,s+6);if(x>=4096||y>=4096||(!x&&!y))continue;
       const t={tag:tag.trim(),kind:u16(b,s),x:x/64,y:y/64,z};
+      /* (game, MAIN.EXE 0x1bf071) the 25-byte header ends with a word that is not 0 when the thing carries a trigger of its own
+         (a locked door's message, a lever): that trigger's record comes next, then the thing's own fields. Read the fields
+         from a copy with the trigger taken out, so their places are the same either way. */
+      if(u32(b,s+21)){let r=null;try{r=parseTrig(b,s+25);}catch(e){}if(r&&r.o>s+25&&r.o<=b.length){t.trig=r.t;const cp=new Uint8Array(0x140);cp.set(b.subarray(s,s+25));cp.set(b.subarray(r.o,Math.min(b.length,r.o+0x140-25)),25);b=cp;s=0;s0=r.o-25;}}
       if(tag==='ITEM'){t.name=asciiz(b,s+0x19,22);t.pic=asciiz(b,s+0x2f,9);}
       else if(tag==='MON '){t.name=asciiz(b,s+0x19,20);t.gfx=u16(b,s+0x2f);t.exp=u16(b,s+0x48);t.hp=u16(b,s+0x4c);
         /* Fight values, as the program copies them into its fight records (checked in the running game): two hands (attacks),
@@ -58,9 +62,9 @@ function readThings(C,glb){const out=[];
         {const i8=o=>{const v=b[s+o];return v>127?v-256:v;},hand=h=>({dice:[...Array(9)].map((_,j)=>b[s+0x8e+9*h+j]),bonus:[...Array(9)].map((_,j)=>i8(0xa0+9*h+j)),
           blows:b[s+0xb6+2*h],attack:u16(b,s+0xba+2*h)});
          t.fight={hands:[hand(0),hand(1)],defence:[u16(b,s+0xbe),u16(b,s+0xc0)],speed:u16(b,s+0xc2),armour:[...Array(9)].map((_,j)=>u16(b,s+0x7c+2*j)),flags:b[s+0xdb]};}}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
-      else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
+      else if(tag==='DOOR'){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
          (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
-        t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;
+        t.pic=asciiz(b,s+0x1b,10);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;
          /* (game, MAIN.EXE 0x1bf9e9) +0x29 flags: 0x10 the panel runs east-west (else north-south), 0x80 it slides sideways
             (else up), 1 locked, 2 starts open and stays open, 4 can't be picked, 0x20 starts opening, 0x40 starts closing;
             +0x2a: 1 stays open once opened, 4 the key is used up; +0x2b the key (an item number, 0 none); +0x2d speed
@@ -70,7 +74,7 @@ function readThings(C,glb){const out=[];
          t.sOpen=b[s+0x35];t.sShut=b[s+0x36];}
       else if(b[s+0x1b]){t.pic=asciiz(b,s+0x1b,9);t.gi=u16(b,s+0x19);}
       else{/* no picture name: an unseen marker the scripts use (a person's standing place, a call point), named at +0x3c */t.marker=asciiz(b,s+0x3c,32);}
-      out.push(t);s+=0x20;}}
+      out.push(t);s0+=0x20;}}
   return out;}
 function readGlobals(b){const names=[];let s='';for(let i=4;i<b.length;i++){const c=b[i];if(c>=97&&c<=122||c>=48&&c<=57&&s){s+=String.fromCharCode(c);}else{if(c===0&&s.length>=4&&/^[a-z]/.test(s))names.push(s);s='';}}return names;}
 /* THUNDER.GLB object types: GOBJ holds a record per type laid out like a map object (number u16 at +0x19, picture name at +0x1b) and
@@ -99,12 +103,14 @@ const MAPS=['GRAYMT_1','TROLLCAV','KEEP1','KEEP2','KEEP3','BOWELS1','BOWELS2','M
    u16 kind, u32, u32, u8, u32 next-on-same-square, u32, 16 bytes, 40-byte name, u32 has-conditions,
    conditions (u16 type, 20 bytes, u32 more), u32 has-events, u32, events (u16 type, 20 bytes, u32 more, u32).
    Squares take their triggers column by column (x outer, y inner); square 63,63 keeps shared ones that others call. */
+/* one trigger record: 35-byte header (flags first), a 40-byte name, its conditions and its events; returns it and where it ends */
+function parseTrig(b,o){const args=o=>{const a=[];for(let k=0;k<10;k++)a.push(u16(b,o+k*2));return a;};
+  const t={next:u32(b,o+11),flags:b[o]};   /* flags (game): 8 runs again each time the party comes back, else once */o+=19+16;let nm='';for(let k=0;k<40&&b[o+k];k++)nm+=String.fromCharCode(b[o+k]);t.name=nm;o+=40;
+  const hc=u32(b,o);o+=4;t.conds=[];if(hc)for(;o+26<=b.length;){t.conds.push({type:u16(b,o),a:args(o+2)});const more=u32(b,o+22);o+=26;if(!more)break;}
+  const he=u32(b,o);o+=8;t.events=[];if(he)for(;o+30<=b.length;){t.events.push({type:u16(b,o),a:args(o+2)});const more=u32(b,o+22);o+=30;if(!more)break;}
+  return {t,o};}
 function readTriggers(b){const grid=[];for(let i=0;i<4096;i++)grid.push(u32(b,i*4));let o=16384;const T=[];
-  const args=o=>{const a=[];for(let k=0;k<10;k++)a.push(u16(b,o+k*2));return a;};
-  while(o+79<=b.length){const t={next:u32(b,o+11),flags:b[o]};   /* flags (game): 8 runs again each time the party comes back, else once */o+=19+16;let nm='';for(let k=0;k<40&&b[o+k];k++)nm+=String.fromCharCode(b[o+k]);t.name=nm;o+=40;
-    const hc=u32(b,o);o+=4;t.conds=[];if(hc)for(;;){t.conds.push({type:u16(b,o),a:args(o+2)});const more=u32(b,o+22);o+=26;if(!more)break;}
-    const he=u32(b,o);o+=8;t.events=[];if(he)for(;;){t.events.push({type:u16(b,o),a:args(o+2)});const more=u32(b,o+22);o+=30;if(!more)break;}
-    T.push(t);}
+  while(o+79<=b.length){const r=parseTrig(b,o);o=r.o;T.push(r.t);}
   const cells=[];for(let i=0;i<4096;i++)if(grid[i])cells.push(i);cells.sort((p,q)=>(p&63)-(q&63)||(p>>6)-(q>>6));
   let k=0;for(const c of cells){while(k<T.length){T[k].x=c&63;T[k].y=c>>6;k++;if(!T[k-1].next)break;}}
   return T.filter(t=>t.x!==undefined);}

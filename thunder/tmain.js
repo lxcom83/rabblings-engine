@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id),T=THUNDER;
 /* settings: one key for the game (ui/options.js); the older thunder-options, thunder-sound and thunder-light are folded in once */
 const SET=RabOptions.store('thunder',{options:'thunder-options',sound:'thunder-sound',light:'thunder-light'});
 let RULESET_VERSION=2;   /* replaced by the version written in the ruleset files once they are read */
-let objSwaps={},placedObjs={},missiles=[],lastBlock=0,held=null,heldCur=null,lastSq=null,doorClk=0;   /* held: the item on the pointer {id, num, name}; lastSq: the square whose triggers last ran on entering */
+let ownTrig=new Map(),objSwaps={},placedObjs={},missiles=[],lastBlock=0,held=null,heldCur=null,lastSq=null,doorClk=0;   /* held: the item on the pointer {id, num, name}; lastSq: the square whose triggers last ran on entering */
 const TS_={};   /* trigger state by map and number: f8 (game flags: 4 done, 0x10 waiting, 0x40/0x80 marks), f9 (click marks) */   /* by map: object pictures a script swapped (event 89), objects it placed (event 93) */
 let OT={byId:new Map(),byName:new Map()},monPics=new Map(),monTypes=new Map(),monGroup=null,spawned=0,src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
@@ -214,9 +214,9 @@ const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went
 const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{V.setUpscale(s.textures==='r'?'scale2x':'orig');});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
-/* classic screen: the 3D picture fills only the window inside the frame (320x200 screen pixels 18-302 across, 16-166 down),
-   with a 90 degree view across, as the original draws it */
-const VIEW=[18,16,284,150],FOVH=90;
+/* classic screen: the game draws its 3D picture 306 x 161 at 7,5 (MAIN.EXE 0x1e01b9) with the frame over it; its projection
+   divides by distance with a scale of 153 (0x2a71e4), half the width, so 90 degrees across; the horizon is 80 rows down (0x2a71e8) */
+const VIEW=[7,5,306,161],FOVH=90;
 function fit(){const cl=document.body.classList.contains('classic');V.setBox(cl?4/3:null);V.setWindow(cl?{screen:[320,200],rect:VIEW,fovAcross:FOVH}:null);}
 V.onFit(b=>{const H=document.getElementById('hud');if(H&&b){H.style.left=b.x+'px';H.style.top=b.y+'px';H.style.width=b.w+'px';H.style.height=b.h+'px';}});
 function drawView(){V.render();}
@@ -367,7 +367,7 @@ function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */co
  for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
  f.x=nx;f.y=ny;f.z=fl;return true;}
 function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;const d=Math.hypot(P.x-f.x,P.y-f.y);
-  if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1){f.state='dead';}placeFoe(f);continue;}
+  if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1&&f.t*8>=n){f.state='dead';f.sp.visible=false;}placeFoe(f);continue;}   /* the body goes when its last death frame has shown */
   if(f.state==='idle'&&!busy&&fight===null&&canSee(f))f.state='chase';
   if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(d>MELEE){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
    else startFight();}
@@ -664,7 +664,7 @@ function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o
   /* the square edges it closes, for walking and for working it: its line, or both edges of its square when it stands inside */
   const edges=off<.05?[[edge,X,Yq]]:off>.95?[[edge,edge==='n'?X:X+1,edge==='n'?Yq+1:Yq]]:[[edge,X,Yq],[edge,edge==='n'?X:X+1,edge==='n'?Yq+1:Yq]];
   const d={x:X,y:Yq,edge,off,edges,z:t.z,h,mesh:g,p:0,slide,rev,speed:Math.abs(t.speed|0),key:dkey(X,Yq),item:t.key|0,usedUp:!!(t.flags2&4),lockDiff:(t.flags&4)?-1:t.lockDiff|0,
-   stay:!!((t.flags&2)||(t.flags2&1)),sOpen:t.sOpen||116,sShut:t.sShut||117};doorGroup.add(g);doorObjs.push(d);
+   trig:ownTrig.get('DOOR:'+t.x+','+t.y)||null,stay:!!((t.flags&2)||(t.flags2&1)),sOpen:t.sOpen||116,sShut:t.sShut||117};doorGroup.add(g);doorObjs.push(d);
   if(!doors[d.key]){const st={s:0,locked:!!(t.flags&1)};if(t.flags&0x22)st.s=3;else if(t.flags&0x40)st.s=2;doors[d.key]=st;}
   const st=doors[d.key];if(st.s===1){d.p=1;placeDoor(d);}}}
 const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
@@ -768,7 +768,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
  hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight=null;
- M=T.readMap(b);const newMap=mapNo!==no||!MUS.track;if(doors)doorsByMap[mapNo]=doors;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors=doorsByMap[no]||{};lastSq=null;for(const m of missiles)m.gone=true;stepMissiles();LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();P.fallFrom=undefined;$('mapsel').value=no;
+ M=T.readMap(b);const newMap=mapNo!==no||!MUS.track;if(doors)doorsByMap[mapNo]=doors;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);ownTrig=new Map();for(const th of T.readThings(M.chunks,glb))if(th.trig){const t=Object.assign(th.trig,{x:Math.floor(th.x),y:Math.floor(th.y),own:true});trig.push(t);ownTrig.set(th.tag+':'+th.x+','+th.y,t);}texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors=doorsByMap[no]||{};lastSq=null;for(const m of missiles)m.gone=true;stepMissiles();LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -781,13 +781,14 @@ let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.displa
 /* a message, with answer buttons from the game's ~(n*Word) marks */
 /* classic screen: the text goes in the 3D window as the original draws it; answers are the gold words, chosen by
    clicking them or pressing their number; with no answers a click or Space carries on */
-function sayClassic(text){journal.push(String(text).replace(/~\((\d*)\*(\d*):?([^)]*)\)/g,'$3').replace(/[\x00-\x1f]/g,''));return new Promise(res=>{const F=hudArt&&hudArt.font('SMALL'),pieces=[];let n=0;
+function textLines(text){const F=hudArt&&hudArt.font('SMALL'),pieces=[];let n=0;
  String(text).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'').split(/(~\(\d*\*\d*:?[^)]*\))/).forEach(part=>{const m=part.match(/^~\((\d*)\*(\d*):?([^)]*)\)$/);
   if(m){n++;pieces.push({s:m[3].trim(),n:+(m[1]||m[2])||n});}else for(const w of part.split(/(\s+)/))if(w)pieces.push({s:w.replace(/\s+/g,' ')});});
  const lines=[];let line=[],w=0;const W=282,wd=s=>F?F.width(s):s.length*5;
  for(const p of pieces){if(p.s===' '){if(line.length){line.push(p);w+=wd(' ');}continue;}if(w+wd(p.s)>W&&line.length){while(line.length&&line[line.length-1].s===' ')line.pop();lines.push(line);line=[];w=0;}line.push(p);w+=wd(p.s);}
  if(line.length)lines.push(line);
- const answers=pieces.filter(p=>p.n).map(p=>p.n);
+ return {lines,answers:pieces.filter(p=>p.n).map(p=>p.n)};}
+function sayClassic(text){journal.push(String(text).replace(/~\((\d*)\*(\d*):?([^)]*)\)/g,'$3').replace(/[\x00-\x1f]/g,''));return new Promise(res=>{const {lines,answers}=textLines(text);
  busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();
  hudState.text=lines;hudState.textY=Math.min(118,164-lines.length*9);
  const done=v=>{hudState.text=null;hudState.onText=null;busy=false;removeEventListener('keydown',kh,true);res(v);};
@@ -880,7 +881,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
    case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(10000,a[0]*100)));break;   /* (game 0x1e5f1a) wait n x 5 ticks of 50 a second */
-   case 78:{const txt=slug(a[0]);if(HUD&&!LAB){if(txt)journal.push(txt);const heard=await heardVoice(a[0]);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
+   case 78:{const txt=slug(a[0]);if(HUD&&!LAB){if(txt)journal.push(txt);const heard=await heardVoice(a[0],txt);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
@@ -951,9 +952,11 @@ async function runScript(t){const st=tstate(t);if(st.f8&5)return false;st.orElse
  let from=0;if(!ok){if(st.orElse==null||!st.orElse)return false;const k=t.events.findIndex(e=>e.type===13&&e.a[0]===st.orElse);if(k<0)return false;from=k+1;}
  log('▶ '+t.name+' ('+t.x+','+t.y+')'+(from?' from mark '+st.orElse:''));st.f8|=1;try{await runEvents(t,from,0);}finally{st.f8&=~1;if(!(st.f8&0x40))st.f8|=(t.flags&8)?0x10:4;}return true;}
 /* the party steps onto a square, or something there was clicked (click: {bit, hi (the other flags byte), x, y, item}) */
-async function runAt(x,y,click){if(busy||(fight&&fight.classic))return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)),g=gen;
+async function runAt(x,y,click){if(busy||(fight&&fight.classic))return;const here=trig.filter(t=>!t.own&&t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)),g=gen;
  const key=x+','+y;if(click||key!==lastSq){for(const t of here)tstate(t).f8&=~0x10;}if(!click)lastSq=key;
  if(click)for(const t of here){const st=tstate(t);st.f9|=click.bit||0;st.f8|=click.hi||0;st.cx=click.x;st.cy=click.y;st.item=click.item;}
+ if(click&&click.own){const st=tstate(click.own);st.f9|=click.bit||0;st.f8|=click.hi||0;st.cx=click.x;st.cy=click.y;st.item=click.item;st.f8&=~0x10;}
+ if(click&&click.noSquare){if(click.own&&!busy)await runScript(click.own);return;}   /* a door or a thing: its own trigger runs; its square's are only marked (0x1e9d8b) */
  for(const t of here){if(busy||gen!==g)break;const st=tstate(t);if(st.f8&0x15)continue;await runScript(t);}}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
@@ -972,7 +975,7 @@ function pickUp(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd
    the edge ahead (north 8, west 0x10, of the square it belongs to), a step ahead (4), an object or person (0x20). */
 function useHere(){const sx=Math.floor(P.x),sy=Math.floor(P.y),dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE,hn=held?held.num:-1;
  const mark=(x,y,bit,o)=>{runAt(x,y,Object.assign({bit,x,y,item:hn},o||{}));};
- {const t=pickUp();if(t){mark(Math.floor(t.x),Math.floor(t.y),1);return;}}
+ {const t=pickUp();if(t){mark(Math.floor(t.x),Math.floor(t.y),1,{noSquare:true,own:ownTrig.get('ITEM:'+t.x+','+t.y)});return;}}
  usedCube=null;let best=1e9,hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
  /* the wall on the edge ahead, and how far it is: the nearer of it and a block is what gets used */
@@ -982,10 +985,10 @@ function useHere(){const sx=Math.floor(P.x),sy=Math.floor(P.y),dx=-Math.sin(P.ya
  {const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);let dr=null;   /* a door ahead */
   if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy));
   if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy);}
-  if(dr){useDoor(dr);mark(dr.x,dr.y,2);return;}}
+  if(dr){mark(dr.x,dr.y,2,{noSquare:true,own:dr.trig});useDoor(dr);return;}}
  /* an object or person in front */
  {let ob=null,bd=1e9;for(const sp of objSprites){const t=sp.userData.thing;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;if(d>.35&&(ox*dx+oy*dy)/d<.5)continue;if(d<bd){bd=d;ob=t;}}
-  if(ob){mark(Math.floor(ob.x),Math.floor(ob.y),0x20);return;}}
+  if(ob){mark(Math.floor(ob.x),Math.floor(ob.y),0x20,{noSquare:true,own:ownTrig.get('OBJ:'+ob.x+','+ob.y)});return;}}
  /* the edge ahead: a wall on it, or a step into the next square */
  {const ax=Math.abs(dx)>Math.abs(dy),ex=ax?(dx>0?sx+1:sx):sx,ey=ax?sy:(dy>0?sy+1:sy),p=ax?'w':'n';
   if(wallD<2){mark(ex,ey,p==='n'?8:0x10);return;}
@@ -1023,7 +1026,10 @@ async function nextVoice(){const q=voiceQ.shift();if(q===undefined){voicePlaying
  const b=sndOn&&OPT.voice&&src&&await src('VOICE/'+q.n+'.RAW');const d=b&&pcm(b,0);if(!d){voicePlaying=null;q.res(false);if(voiceQ.length)nextVoice();return;}
  const s={stop(){MIX.stopSpeech();}};voicePlaying=s;MIX.sound(d,22050,'speech').then(()=>{q.res(true);if(voicePlaying===s){voicePlaying=null;nextVoice();}});}
 /* classic screen: a spoken line has no text on screen, as in the original; a click or Space cuts it short */
-function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(over)return;over=true;removeEventListener('keydown',kh,true);hudState.onText=null;busy=false;res(v);};
+/* a spoken line (game 0x21ff16): the voice plays; with Help Text on, its words are shown in the view at the top while it plays
+   (with Voice off they come up as ordinary story text, waiting for a click) */
+function heardVoice(n,txt){return new Promise(res=>{let over=false;const end=v=>{if(over)return;over=true;removeEventListener('keydown',kh,true);hudState.onText=null;if(shown)hudState.text=null;busy=false;res(v);};
+ const shown=!!(txt&&OPT.help&&OPT.voice);if(shown){hudState.text=textLines(txt).lines;hudState.textY=20;}
  const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();if(voicePlaying)try{voicePlaying.stop();}catch(x){}}};
  busy=true;for(const k in keys)keys[k]=false;addEventListener('keydown',kh,true);hudState.onText=()=>{if(voicePlaying)try{voicePlaying.stop();}catch(x){}};
  sayVoice(n).then(end);});}
