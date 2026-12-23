@@ -69,7 +69,7 @@ const coinOf=p=>p>=100&&p%100===0?100:p>=10&&p%10===0?10:1;
 const shopPrice=(price,change)=>{const u=coinOf(price);return Math.max(1,Math.ceil(price/u*(100+change)/100-1e-9))*u;};
 // ... and what it pays: half the price with the shop's change, to the nearest silver for anything priced in silver or
 // more (a crowbar of 1 ducat fetched 4 silvers, a hammer of 6 silvers 2, a water skin of 2 silvers 1)
-const sellPrice=(price,change,rules=PLACE_RULES)=>{const v=price*rules.sell_share*(100+(change||0))/100;return price>=10?Math.max(10,Math.round(v/10)*10):Math.max(0,Math.floor(v));};
+const sellPrice=(price,change,rules=PLACE_RULES)=>{const v=price*rules.sell_share*(100+(change||0))/100;const r=Math.max(10,Math.round(v/10)*10);return price>=10&&r<shopPrice(price,change||0)?r:Math.max(0,Math.floor(v));};
 function stock(shop,items,rules=PLACE_RULES){
   const fits=shopKinds[shop.sells]||(()=>false),min=rules.stock_from-shop.size;
   const out=items.filter(i=>i.type!==0xffff&&i.price>0&&i.common>0&&i.common>=min&&fits(i));

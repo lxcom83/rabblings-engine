@@ -43,7 +43,9 @@ function make(star){const B=root.ROA2BATTLE,mask=B.readAIF(star.get('PLAYMASK.AI
       const d=(Y*320+X)*4;img.data[d]=p.rgba[q];img.data[d+1]=p.rgba[q+1];img.data[d+2]=p.rgba[q+2];img.data[d+3]=255;}}
   function box(x,y,n,h){for(let yy=y+16;yy<y+h-12;yy+=32)for(let i=0;i<n;i++)putPart(popPics[i===0?8:i===n-1?9:10+(i&1)],x+32*i,yy,y+h-12-yy);
     for(let i=0;i<n;i++){put(popPics[i===0?0:i===n-1?3:1+(i&1)],x+32*i,y);put(popPics[i===0?4:i===n-1?7:5+(i&1)],x+32*i,y+h-12);}}
-  const gfx={put,fill,text,box,font,pop:popPics,icons:iconPics,clear:c=>fill(0,0,320,200,c||[0,0,0]),pic};
+  // the frame's own pixels over whatever was drawn in the view (its snakes, pillars and lamp stand in front)
+  function reframe(){for(let y=VIEW.y;y<VIEW.y+VIEW.h;y++)for(let x=VIEW.x;x<VIEW.x+VIEW.w;x++){const d=(y*320+x)*4;if(frame[d+3])for(let k=0;k<4;k++)img.data[d+k]=frame[d+k];}}
+  const gfx={reframe,put,fill,text,box,font,pop:popPics,icons:iconPics,clear:c=>fill(0,0,320,200,c||[0,0,0]),pic};
   // state: {time:0-3, dir:0-3 (N E S W), text, icons:[{icon,id,off}|null x9], party:[{name,life,lifeMax,astral,astralMax,head:canvas|null,away}] }
   let heads=[];
   function draw(st){img.data.set(frame);
@@ -56,11 +58,11 @@ function make(star){const B=root.ROA2BATTLE,mask=B.readAIF(star.get('PLAYMASK.AI
       for(let j=0;j<strip.h;j++)for(let i=0;i<24;i++){const sx=c-11+i;if(sx<0||sx>=strip.w)continue;const v=strip.pixels[j*strip.w+sx];if(!v)continue;
         const k=v*3,pal=comp.palette||mask.palette,d=((4+j)*320+106+i)*4;img.data[d]=pal[k];img.data[d+1]=pal[k+1];img.data[d+2]=pal[k+2];img.data[d+3]=255;}}
     (st.icons||[]).forEach((ic,i)=>{if(ic&&iconPics[ic.icon])put(iconPics[ic.icon],ICON_AT[i][0],ICON_AT[i][1],ic.off);});
-    fill(TEXT.x,TEXT.y,TEXT.w,TEXT.h,[0,0,0]);text(st.text,TEXT.x+3,TEXT.y+2,[255,255,255],TEXT.w-6);
+    fill(TEXT.x,TEXT.y,TEXT.w,TEXT.h,[0,0,0]);text(st.text,TEXT.x+3,TEXT.y+1,[255,255,255],TEXT.w-6);
     heads=[];(st.party||[]).slice(0,7).forEach((h,i)=>{if(!h)return;const x=SLOT_X[i],y=SLOT_Y;heads[i]=h;
       const bar=(bx,v,max,col)=>{fill(bx,y,3,32,[0,0,0]);if(max>0){const n=Math.max(0,Math.min(32,Math.round(32*v/max)));fill(bx,y+32-n,3,n,col);}};
       bar(x+34,h.life,h.lifeMax,[0,255,0]);bar(x+38,h.astral||0,h.astralMax||0,[255,0,0]);
-      fill(x-1,190,43,9,[0,0,0]);if(font){const w=font.width(h.name||'');text(h.name,x+Math.max(0,Math.round((41-w)/2)),191,h.away?[60,60,60]:[255,255,255],41);}});
+      fill(x,190,41,9,[0,0,0]);if(font){const w=font.width(h.name||'');text(h.name,x+Math.max(0,Math.round((41-w)/2)),190,h.away?[60,60,60]:[255,255,255],41);}});
     (st.party||[]).slice(0,7).forEach((h,i)=>{if(h&&h.head)put(h.head,SLOT_X[i],SLOT_Y,false);});
     if(st.over)st.over(gfx);
     cx.putImageData(img,0,0);

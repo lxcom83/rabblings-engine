@@ -770,7 +770,7 @@ let movers=[],flickers=[],lastSquare='',travelling=false;
 function reloadLooks(){if(!level||battle&&!battle.over||!$('travel').hidden)return;   // picked up on the next map load instead
   const keep={x:player.x,z:player.z,y:player.y,yaw:player.yaw,pitch:player.pitch};
   load(levels.indexOf(level));Object.assign(player,keep);lastSquare=squareAt(player.x,player.z).join(',');}
-function load(i,arrive){
+function load(i,arrive){if(window.CL){CL.anim=null;CL.queue.length=0;}
   level=levels[i];if(!battle)SND.level(level.name);$('maps').value=i;if(world)dispose(world);if(sky)dispose(sky);world=sky=null;
   for(const m of texCache.values()){m.map.dispose();m.dispose();}texCache.clear();
   level.cellModels=(evState.cells||{})[mapKey(level)]||null;const t0=performance.now();built=ROA2.buildLevel(star,raw,level);
@@ -895,8 +895,8 @@ const clOn=()=>{if(!window.CL||typeof psLayout!=='function')return false;psLayou
 // Run steps that belong to no map square (road events); done(run) is called after, with run.sail / run.back set when the
 // party took a boat or turned back.
 function runSteps(steps,title,done){if(!heroes.length||!rules){done({});return;}evRun={title,done};evCtx();evLogged=evRun.ctx.log.length;
-  evRun.g=ROA2EVENTS.run(steps,evRun.ctx);running=false;$('pname').textContent=title||'';$('place').hidden=false;evNext();}
-function evNext(answer){const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx.log.slice(evLogged);evLogged=ctx.log.length;
+  evRun.g=ROA2EVENTS.run(steps,evRun.ctx);running=false;$('pname').textContent=title||'';evShow();evNext();}
+function evNext(answer){if(clOn()){$('place').hidden=true;CL.place=CL.place||{};}const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx.log.slice(evLogged);evLogged=ctx.log.length;
   for(const t of log){const w=/^(\d+) minutes pass/.exec(t);if(w)evState.clock=(evState.clock==null?485:evState.clock)+ +w[1];}
   const logHtml=log.length?'<p style="color:var(--dim);font-size:13px">'+log.map(esc).join('<br>')+'</p>':'';
   if(r.done){evState.flags=[...ctx.flags];evState.vars=ctx.vars;evState.kept=ctx.kept;const fin=evRun.done?()=>{const d=evRun0.done;closePlace();running=false;
@@ -1142,7 +1142,7 @@ function fightName(n){const f=fights.find(x=>x.name===n),c={};if(!f)return 'Enem
 function roadFight(name,after){const i=fights.findIndex(f=>f.name===name);if(i<0){after();return;}
   startBattle(i,getParty(),b=>{tripSay([b.over==='party'?'You win the fight ('+name+').':b.over==='monsters'?'The fight is lost.':'The fight ends.']);
     if(b.over==='monsters')getParty().forEach(h=>h.life=Math.min(h.life,0));after();});}
-function fallen(msg){tripSay([msg]);trip=null;campButtons('<button id="tagain">Start again with fresh heroes</button>',()=>{$('tagain').onclick=()=>{townParty=null;$('tcamp').innerHTML='';$('trlog').textContent='The ready-made heroes are back, fresh and fed. Pick where to go.';};});}
+function fallen(msg){tripSay([msg]);trip=null;campButtons('<button id="tagain">Start again with fresh heroes</button>',()=>{$('tagain').onclick=()=>{townParty=null;evState.away=[];evState.benched=[];$('tcamp').innerHTML='';$('trlog').textContent='The ready-made heroes are back, fresh and fed. Pick where to go.';};});}
 function campButtons(html,wire){$('tcamp').innerHTML='<div class="row">'+html+'</div>';wire();}
 function campScreen(){SND.camp();const P=getParty().filter(h=>h.life>0),K=ROA2CAMP,jobs=K.defaultJobs(P,skillTests),R=K.CAMP_RULES;
   const pct=(h,k)=>Math.round(100*K.skillChance(h,skillTests[k]))+'%';
@@ -1163,9 +1163,9 @@ function closeTravel(){clearInterval(tanim);$('travel').hidden=true;running=true
 // Save and load: the party (with its gear, money, experience and levels), the map and place, and the rules chosen.
 // Kept in this browser (localStorage); nothing from the game files is stored except the heroes' own records.
 const SAVE_KEY='roa2-lab-save';
-function saveGame(){if(!heroes.length)return null;const g={version:1,saved:new Date().toISOString(),party:getParty(),map:level&&level.name,
+function saveGame(){if(!heroes.length||!getParty().length)return null;const g={version:1,saved:new Date().toISOString(),party:getParty(),map:level&&level.name,
   place:{x:player.x,z:player.z,yaw:player.yaw},rules:$('rulesel').value,events:evState,gameLevel};localStorage.setItem(SAVE_KEY,JSON.stringify(g));return g;}
-function loadGame(){const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const g=JSON.parse(t);if(!g||g.version!==1)return null;
+function loadGame(){const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const g=JSON.parse(t);if(!g||g.version!==1)return null;if(window.CL)CL.cancel();evRun=null;
   townParty=g.party;evState=g.events||{flags:[],vars:{},started:[]};evState.cells=evState.cells||{};$('rulesel').value=g.rules||'original';gameLevel=g.gameLevel==='novice'?'novice':'advanced';const k=levels.findIndex(l=>l.name===g.map);
   if(k>=0){load(k);player.x=g.place.x;player.z=g.place.z;player.yaw=g.place.yaw;}return g;}
 $('savebtn').onclick=()=>{const g=saveGame();$('savebtn').textContent=g?'Saved':'Nothing to save';setTimeout(()=>$('savebtn').textContent='Save game',1500);};
@@ -1485,9 +1485,9 @@ if(GAME){document.body.classList.add('game','booting');
 // using an item: the scripts' `uses` (item name -> steps), offered for the items the party carries
 function usable(){const out=[];for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{}))for(const n of Object.keys(sc.uses||{})){
   const it=rules&&rules.items.find(i=>i.name===n);if(it&&getParty().some(h=>h.items.some(x=>x.item===it.id)))out.push({name:n,steps:sc.uses[n]});}return out;}
-function openUse(){const u=usable();if(!u.length){toast('Nothing to use here');return;}evRun=null;running=false;document.exitPointerLock&&document.exitPointerLock();
+function openUse(){const u=usable();if(!u.length){toast('Nothing to use here');return;}if(clOn()){CL.use(u);return;}evRun=null;running=false;document.exitPointerLock&&document.exitPointerLock();
   $('pname').textContent='Use an item';$('pbody').innerHTML=u.map((x,i)=>'<button class="evu" data-i="'+i+'">'+esc(x.name)+'</button> ').join('')+' <button id="evuno">Close</button>';$('place').hidden=false;
-  document.querySelectorAll('.evu').forEach(b=>b.onclick=()=>{closePlace();runSteps(u[+b.dataset.i].steps,'Use '+u[+b.dataset.i].name,()=>{});});$('evuno').onclick=closePlace;}
+  document.querySelectorAll('.evu').forEach(b=>b.onclick=()=>{closePlace();runSteps(u[+b.dataset.i].steps,'Use '+u[+b.dataset.i].name,()=>{running=true;});});$('evuno').onclick=closePlace;}
 $('usebtn').onclick=openUse;$('tclose').onclick=closeTravel;$('tgo').onclick=()=>setOff();
 $('artsel').onchange=e=>{artMode=e.target.value;if(level)load(levels.indexOf(level));};   // reloads the current map with the chosen upscaler
 function hud(){if(!level)return;const [c,r]=squareAt(player.x,player.z);let near='';
@@ -1568,9 +1568,9 @@ const psOn=()=>GAME&&SET.ui!=='r'&&!!level&&!!star&&!!window.ROA2SCREEN&&!docume
   &&$('battle').hidden&&$('travel').hidden&&!$('films').classList.contains('on');
 function psSay(t){if(t)psMsg={t:String(t),until:performance.now()+4000};}
 function psLayout(force){const on=psOn();document.body.classList.toggle('pscreen',on);const v=renderer.domElement;
-  if(!on){if(psWas){psWas=false;v.style.left=v.style.top=v.style.width=v.style.height='';document.body.classList.remove('bigmap');psKey='';psCamera(false);resize();}return false;}
+  if(!on){if(SET.ui==='r'&&window.CL)CL.leaveClassic();if(psWas){psWas=false;v.style.left=v.style.top=v.style.width=v.style.height='';document.body.classList.remove('bigmap');psKey='';psCamera(false);resize();}return false;}
   const s=Math.min(innerWidth/320,innerHeight/200),W=320*s,H=200*s,L=Math.round((innerWidth-W)/2),T=Math.round((innerHeight-H)/2),V=ROA2SCREEN.VIEW,key=[innerWidth,innerHeight].join();
-  if(!force&&psWas&&key===psKey)return true;psKey=key;psWas=true;
+  if(!force&&psWas&&key===psKey)return true;psKey=key;if(!psWas&&fly){fly=false;player.y=eye();}psWas=true;
   const c=$('pscreen');c.style.left=L+'px';c.style.top=T+'px';c.style.width=W+'px';c.style.height=H+'px';
   const vw=Math.round(V.w*s),vh=Math.round(V.h*s);v.style.left=(L+V.x*s)+'px';v.style.top=(T+V.y*s)+'px';v.style.width=vw+'px';v.style.height=vh+'px';
   renderer.setSize(vw,vh,false);camera.aspect=vw/vh;psCamera(true,vw,vh);window.psScale={s,L,T};return true;}

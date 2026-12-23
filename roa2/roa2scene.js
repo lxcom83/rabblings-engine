@@ -21,7 +21,7 @@ function font(star){const f=root.ROA2BATTLE.readNVF(star.get('FONT.NVF')),map=ne
   const glyph=c=>map.get(c)||map.get(c.toUpperCase())||null;
   // the game writes <...> for speech; on screen the marks are „ and "
   const clean=t=>String(t).replace(/</g,'\u201e').replace(/>/g,'"').replace(/[\u200b\u00ad]/g,'');
-  const SP=4;
+  const SP=6;   // measured on the original's text line
   const width=t=>{let w=0;for(const c of clean(t)){const g=c===' '?null:glyph(c);w+=g?g.w+1:SP;}return Math.max(0,w-1);};
   function draw(rgba,W,t,x,y,col){for(const c of clean(t)){const g=c===' '?null:glyph(c);if(!g){x+=SP;continue;}
       for(let j=0;j<g.h;j++)for(let i=0;i<g.w;i++)if(g.pixels[j*g.w+i]){const o=((y+j)*W+x+i)*4;if(o>=0&&o<rgba.length){rgba[o]=col[0];rgba[o+1]=col[1];rgba[o+2]=col[2];rgba[o+3]=255;}}

@@ -49,7 +49,7 @@ function layout(m){const portrait=!!m.head,kind=m.options?'list':m.number?'numbe
       for(const w of rest){if(w==='@'){all.push(row);row='';continue;}const next=row?row+' '+w:w;if(row&&font().width(next)>width()){all.push(row);row=w;}else row=next;}
       if(row)all.push(row);rows=all.map((r,i)=>({t:r,in:i<beside}));}
     else rows=wrapNarrow(m.text,W).map(t=>({t}));};
-  make();const maxRows=()=>Math.floor((196-28-(m.options?m.options.length*8:0)-(m.number?40:0)-(kind==='input'?16:0)-(m.name?16:0))/8);
+  make();const maxRows=()=>Math.floor((196-28-(m.options?Math.min(14,m.options.length)*8:0)-(m.number?40:0)-(kind==='input'?16:0)-(m.name?16:0))/8);
   while(rows.length>maxRows()&&n<10){n++;make();}
   m.first=m.first||0;const show=Math.min(rows.length,maxRows());m.more=rows.length>m.first+show;m.show=show;
   let opts=m.options||[],vis=opts.length;const room=Math.floor((196-28)/8)-show;if(vis>room&&m.options){vis=Math.max(3,room);}
@@ -97,8 +97,9 @@ CL.talk=async conv=>{const K=ROA2TALK,m={type:'talk',conv,sel:0,top:0};
     if(i<0||i>=keys.length)K.leave(conv);else K.ask(conv,keys[i]);
     const l=last(n);if(l.length)m.lines=l;}};
 // an event's own trader or a shop: the wares in three columns of five
-function drawWares(g,m){g.fill(15,2,208,135,[0,0,0]);const P=getParty(),B=m.buy,sum=m.sum();
-  if(B){g.put(g.icons[22],47,5);g.text(coins(sum),74,5,WHITE);const right=(t,y,c)=>g.text(t,219-font().width(t),y,c);right(coins(T().purse(P)),5,YELLOW);
+function drawWares(g,m){waresIn(g,m);g.reframe();}
+function waresIn(g,m){g.fill(15,2,208,135,[0,0,0]);const P=getParty(),B=m.buy,sum=m.sum();
+  if(B){g.put(g.icons[22],47,5);g.text(coins(sum),74,5,WHITE);const right=(t,y,c)=>g.text(t,202-font().width(t),y,c);right(coins(T().purse(P)),5,YELLOW);
     const wt=m.basket.reduce((a,o)=>a+(rules.items[o.item-1]||{}).weight*o.n,0),n=m.basket.reduce((a,o)=>a+o.n,0);g.text('Weight:',74,13,WHITE);right(wt+'oz / '+room(P)+'oz',13,WHITE);g.text('Items:',74,21,WHITE);right(n+' / '+slots(P),21,WHITE);}
   else{g.put(g.icons[24],107,5);const t=coins(T().purse(P));g.text(t,103-font().width(t),13,WHITE);const s=coins(sum);g.text(s,202-font().width(s),13,YELLOW);}
   g.fill(87,34,1,97,WHITE);g.fill(152,34,1,97,WHITE);
@@ -201,7 +202,7 @@ CL.key=e=>{const m=CL.m,k=e.key;if(!m)return false;redraw();if(m.kind==='input')
       else if(k==='Enter')done(N.value);return true;}
     if(enter)nextPage(m);return true;}
   if(m.type==='talk'){const n=m.items.length;if(k==='ArrowUp')m.sel=(m.sel+n-1)%n;else if(k==='ArrowDown')m.sel=(m.sel+1)%n;else if(enter)done(m.sel);return true;}
-  if(m.type==='wares'){const n=m.offers.length;if(!n)return true;const go={ArrowUp:-1,ArrowDown:1,ArrowLeft:-5,ArrowRight:5}[k];if(go){m.sel=Math.max(0,Math.min(n-1,m.sel+go));m.page=Math.floor(m.sel/15);}else if(k==='Enter'||k==='+')toggle(m,m.sel);else if(k==='-'||k==='Backspace')toggle(m,m.sel,true);return true;}
+  if(m.type==='wares'){const n=m.offers.length;if(!n)return true;const go={ArrowUp:-1,ArrowDown:1,ArrowLeft:-5,ArrowRight:5}[k];if(go){m.sel=Math.max(0,Math.min(n-1,m.sel+go));m.page=Math.floor(m.sel/15);}else if(k===' ')done('done');else if(k==='PageDown')done('next');else if(k==='PageUp')done('prev');else if(k==='Enter'||k==='+')toggle(m,m.sel);else if(k==='-'||k==='Backspace')toggle(m,m.sel,true);return true;}
   if(m.type==='sheet'){if(k==='ArrowRight'||k==='ArrowLeft'){const n=getParty().length;m.i=(m.i+(k==='ArrowRight'?1:n-1))%n;}else if(enter)sheetMenu(m);return true;}
   if(m.type==='wait'){done(true);return true;}
   if(m.type==='icons'){if(/^[1-9]$/.test(k)&&m.list[+k-1])done(m.list[+k-1].id);return true;}
@@ -217,7 +218,7 @@ const HOUSE=/^(STONEH\d|DWARF\d|NOBLE\d|MILL)$/i;
 CL.moving=()=>!!CL.anim;
 function begin(to,yaw){CL.anim={x0:player.x,z0:player.z,y0:player.yaw,x1:to?to[0]:player.x,z1:to?to[1]:player.z,y1:yaw==null?player.yaw:yaw,t:0,len:to?.2:.22};}
 function tick(minutes){if(evState.clock==null)evState.clock=485;evState.clock+=minutes;}
-CL.step=dt=>{player.pitch=0;
+CL.step=dt=>{player.pitch=0;if(psBusy()){keys.clear();CL.queue.length=0;return;}
   if(CL.anim){const a=CL.anim;a.t=Math.min(1,a.t+dt/a.len);player.x=a.x0+(a.x1-a.x0)*a.t;player.z=a.z0+(a.z1-a.z0)*a.t;player.yaw=a.y0+(a.y1-a.y0)*a.t;if(a.t>=1){CL.anim=null;player.yaw=-dirNow()*Math.PI/2;tick(a.x0===a.x1&&a.z0===a.z1?0:2);}return;}
   if(CL.busy()){CL.queue.length=0;return;}
   let act=CL.queue.shift();
@@ -283,7 +284,7 @@ const meal=async(st,f)=>{const P=getParty(),n=T().priced(T().PLACE_RULES.meal_pr
   if(!await yesNo(fillIn(f,Math.max(1,Math.ceil(n/10)),st.name)))return;const paid=T().pay(P,n);await CL.say(paid?txt('INN',21):'The party cannot pay for that.');if(paid)tick(45);};
 const DO={
   temple:{
-    add:async()=>{if(getParty().length>=6){await CL.say(txt('TEMPLE',15));return;}const L=waiting();if(!L.length){await CL.say(txt('TEMPLE',28));return;}
+    add:async()=>{if(CL.party().length>=6){await CL.say(txt('TEMPLE',15));return;}const L=waiting();if(!L.length){await CL.say(txt('TEMPLE',28));return;}
       const i=await CL.list('Add which character?',L.map(h=>h.name));if(i<0)return;const h=JSON.parse(JSON.stringify(L[i]));if(!h.items||!h.items.length)ROA2CHARS.giveKit(h,rules);getParty().push(h);if(!heroes.some(x=>x.name===h.name))heroes.push(h);evState.benched=(evState.benched||[]).filter(x=>x.name!==h.name);},
     remove:async()=>{const h=await pickHero(txt('TEMPLE',17),getParty());if(!h)return;const P=getParty();P.splice(P.indexOf(h),1);(evState.benched=evState.benched||[]).push(h);},
     create:async()=>{await CL.say('New heroes are made on the Choose your heroes screen: New Game in the main menu. They then wait here in the temple.');},
@@ -319,24 +320,31 @@ function rest(hours,extra,guards){tick(hours*60);for(const h of getParty()){if(h
 CL.camp=async()=>{const guards=new Set();SND.song&&SND.place('camp');await visit('CAMP'+(built.sky?3:2)+'.BOB',txt('CAMP',0),async()=>{CL.lastIcons=ROA2SCREEN.PLACE_ICONS.camp;for(;;){const id=await CL.icon(CL.lastIcons);
     if(id==='leave')return;
     if(id==='guard'){guards.clear();for(let i=1;i<=3;i++){const h=await pickHero(fillIn(txt('CAMP',11),i),getParty().filter(h=>h.life>0&&!guards.has(h.name)));if(!h)break;guards.add(h.name);}continue;}
-    if(id==='sleep'){if(!await yesNo(txt('CAMP',27)))continue;let n=await CL.number(fillIn(txt('CAMP',31),3,11),11,8);n=Math.max(3,n||3);rest(n,0,guards);return;}
+    if(id==='sleep'){if(!await yesNo(txt('CAMP',27)))continue;let n=await CL.number(fillIn(txt('CAMP',31),3,11),11,8);if(!n)continue;n=Math.max(3,n);rest(n,0,guards);return;}
     await COMMON[id]({});}});SND.back();};
 // ---------- splitting and joining the party (GLOBLTXT.LTX 26, 27, 419, 424) ----------
 const spot=()=>{const [c,r]=squareAt(player.x,player.z);return {map:mapKey(level),c,r,d:dirNow()};};
 const together=a=>{const s=spot();return a.map===s.map&&a.c===s.c&&a.r===s.r;};
-CL.split=async()=>{const P=getParty(),out=[];if(P.length<2)return;for(;;){const L=P.filter(h=>!out.includes(h));if(L.length<2)break;const i=await CL.list(txt('GLOBLTXT',26),L.map(h=>h.name));if(i<0)break;out.push(L[i]);}
+CL.split=async()=>{const P=getParty(),out=[];if(P.length<2)return;for(;;){const L=P.filter(h=>!out.includes(h));const awake=L.filter(h=>h.life>0);if(L.length<2)break;const i=await CL.list(txt('GLOBLTXT',26),L.map(h=>h.name));if(i<0)break;if(awake.length===1&&awake[0]===L[i]){await CL.say('Someone has to stay on their feet here.');continue;}out.push(L[i]);}
   if(!out.length)return;townParty=P.filter(h=>!out.includes(h));(evState.away=evState.away||[]).push({...spot(),party:out});};
 CL.join=async()=>{const A=evState.away||[],here=A.filter(together);if(!here.length){await CL.say(txt('GLOBLTXT',27),{wide:6});return;}for(const a of here)townParty.push(...a.party);evState.away=A.filter(a=>!here.includes(a));};
 CL.next=async()=>{const A=evState.away||[];if(!A.length){psSay('The party is all together.');return;}const names=p=>p.map(h=>h.name).join(', ')+'.',i=await CL.list(txt('GLOBLTXT',424),[...A.map(a=>a.party),getParty()].map((p,k)=>fillIn(txt('GLOBLTXT',419),k+1)+' '+names(p)));
   if(i<0||i>=A.length)return;const a=A[i],me={...spot(),party:getParty()};A.splice(i,1);A.push(me);townParty=a.party;if(a.map!==mapKey(level)){const k=levels.findIndex(l=>mapKey(l)===a.map);if(k>=0)load(k);}
   const [x,z]=centre(a.c,a.r);player.x=x;player.z=z;player.yaw=-a.d*Math.PI/2;lastSquare=[a.c,a.r].join(',');CL.anim=null;};
 // ---------- the disk icon ----------
-CL.menu=async()=>{const O=[['Save game',()=>{const g=saveGame();return CL.say(g?'The game has been saved.':'Nothing to save.');}],['Load game',()=>{const g=loadGame();if(!g)return CL.say('There is no saved game.');}],
-    ['Heroes: gear, skills, levels',()=>{$('partybtn').click();}],['Travel (overland map)',()=>{$('travelbtn').click();}],['Use an item',()=>{$('useitem')?$('useitem').click():document.querySelectorAll('#usebtn')[1]&&document.querySelectorAll('#usebtn')[1].click();}],
+CL.menu=async()=>{const O=[['Save game',()=>{const g=saveGame();return CL.say(g?'The game has been saved.':fix(txt('DISKMENU',20)));}],['Load game',()=>{const g=loadGame();return g?new Promise(()=>{}):CL.say('There is no saved game.');}],
+    ['Heroes: gear, skills, levels',()=>{$('partybtn').click();}],['Travel (overland map)',()=>{$('travelbtn').click();}],['Use an item',()=>openUse()],
     ['Options',()=>showSettings()],['Keys',()=>CL.say('Arrows or W and S walk, left and right turn, A and D step sideways. Walk into a door to go in. Space or E opens doors and looks. A click in the view walks or turns, the number keys pick icons, Esc goes back, M opens this menu.',{wide:8})],[fix(txt('DISKMENU',10))||'Back',()=>{}]];
-  if(CL.place)O.splice(3,2);const keep=CL.place;if(!keep)CL.place={},running=false;const i=await CL.list(txt('DISKMENU',4),O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
+  if(CL.place){O.splice(5,1);O.splice(3,2);}const keep=CL.place;if(!keep)CL.place={},running=false;const i=await CL.list(txt('DISKMENU',4),O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
 CL.act=async id=>{const f={split:CL.split,join:CL.join,next:CL.next,magic:COMMON.magic,camp:CL.camp,disk:CL.menu}[id];if(!f){psAct(id);return;}
   if(id==='camp'||id==='disk'){await f();return;}CL.place={};running=false;try{await f();}finally{CL.place=null;running=true;redraw();}};
+
+// everything open is dropped at once: a saved game was loaded, or the screen was changed. Whoever waited on a box or an
+// icon simply never hears back, so nothing of the old place runs on.
+CL.cancel=()=>{if(inp)inp.remove(),inp=null;CL.m=null;setScene(null);CL.place=null;CL.title=null;CL.lastIcons=null;CL.anim=null;CL.queue.length=0;openLink=null;conv=null;placeThen=null;running=true;redraw();};
+// the Rabblings view has no icons for a split party: the groups come together
+CL.leaveClassic=()=>{if((CL.m||CL.place)&&!evRun)CL.cancel();if((evState.away||[]).length){for(const a of evState.away)getParty().push(...a.party);evState.away=[];}};
+CL.use=async u=>{CL.place={};running=false;const i=await CL.list('Use an item',u.map(x=>x.name));CL.place=null;running=true;if(i>=0)runSteps(u[i].steps,'Use '+u[i].name,()=>{running=true;});};
 
 // ---------- a story event's steps in scroll boxes ----------
 // the two men of the opening have their portraits in DIALOG.NVF (pictures 2 and 3)
