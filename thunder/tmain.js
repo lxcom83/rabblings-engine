@@ -121,14 +121,16 @@ function openMap(){const ctx={map:{w:W,door:i=>!!doorAt(i),water:i=>false,wallN:
  openScreen(new TSScreens.AutoMap(hudArt,ctx,closeScreen));}
 function doorAt(i){const x=i%W,y=Math.floor(i/W);return doors&&(doors[y*256+x]!==undefined);}
 /* shops (stores.yaml): open on script event 59 */
-const watch={};   /* each shop's watchfulness against thieves (game) */
-function openStore(n){return new Promise(res=>{const R=RULES,st=(R.stores||[]).find(x=>x.number===n)||{number:n,keeper:0,stock:'creation'},P2=R.prices||{};
- if(vars['banned'+n]){toast('The shopkeeper will not let you in.');res();return;}
+/* (game) event 59 opens a shop: 59 shop, voice on coming in, voice on leaving (-1 none; MAIN.EXE 0x1e648e). The shop's
+   watchfulness starts afresh each time it opens. A thief who is caught is thrown out to the shop's own voice line, and
+   may come back (the program sets nothing that keeps the party out). */
+function openStore(n,hi,bye){return new Promise(res=>{const R=RULES,st=(R.stores||[]).find(x=>x.number===n)||{number:n,keeper:0,stock:'creation'},P2=R.prices||{};const watch={};
+ if(OPT.voice&&hi!=null&&hi>=0&&hi<65535)sayVoice(hi);let caught=false;
  const items=R.items||[];const stock=items.filter(i=>(i.shops||[]).includes(n)||(n===0&&i.creation_shop));
  /* (game) prices from the best Merchant skill among those able to trade; stealing as stores.yaml says */
  const M=Math.max(0,...party.filter(p=>p.hp>0).map(p=>CB.skill(p,'merchant')));const tr=Math.trunc;
  const gold=()=>party.reduce((a,p)=>a+(p.gold|0),0);
- if(watch[n]==null)watch[n]=tr(((P2.steal_watch||[25,30,25])[1])*(CB.difficulty||50)/50);
+ watch[n]=tr(((P2.steal_watch||[25,30,25])[1])*(CB.difficulty||50)/50);
  const ctx={keeper:st.keeper|0,stock,party,active:hudState.active|0,item:id=>items.find(i=>i.id===id),gold,
   price:it=>{const c=it.cost|0;let p=c+tr((((P2.buy||100)-M)*c)/100);if(tr(c/(P2.buy_floor||4))>p)p=Math.max(1,tr(c/(P2.buy_floor||4)));return p;},
   worth:it=>{const c=it.cost|0,p=c-tr((100-M)*c/(P2.sell||200));return p<1?0:p;},
@@ -137,10 +139,10 @@ function openStore(n){return new Promise(res=>{const R=RULES,st=(R.stores||[]).f
   canSteal:m=>CB.skill(m,P2.steal_skill||'pick_pockets')>0,
   steal:(m,it)=>{const W=P2.steal_watch||[25,30,25];const v=Math.max(tr((it.cost|0)/W[0])+1,watch[n]);const c=TSCombat.contest(v,CB.skill(m,P2.steal_skill||'pick_pockets'),P2.steal_critical||2);
    if(c.r<0){ctx.give(m,it.id);watch[n]+=W[2];toast(m.name+' has successfully stolen a '+it.name);return true;}
-   if(c.crit){if(P2.caught_bans)vars['banned'+n]=1;toast('Caught! The party is thrown out of the shop.');return 'out';}
+   if(c.crit){caught=true;if(OPT.voice&&st.caught_voice!=null)sayVoice(st.caught_voice);return 'out';}
    watch[n]+=W[2];toast(m.name+' has failed to steal but was not caught');return false;},
-  hello:st.name||''};
- openScreen(new TSScreens.Store(hudArt,ctx,()=>{hudState.active=ctx.active;closeScreen();res();}));});}
+  hello:''};
+ openScreen(new TSScreens.Store(hudArt,ctx,()=>{hudState.active=ctx.active;closeScreen();if(!caught&&OPT.voice&&bye!=null&&bye>=0&&bye<65535)sayVoice(bye);res();}));});}
 /* a film (CINE/n.SMK) over the screen, with its sound; any key or click skips it */
 async function playFilm(n){if(!hudArt)return;const F=new TSFront.Front(hudArt,frontIO());$('front').hidden=false;FRQ.q.length=0;try{await F.film(n);}catch(e){console.error(e);}$('front').hidden=true;}
 function backToMenu(){closeScreen();if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=true;frontMain(true);}
@@ -783,7 +785,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
-   case 59:{await openStore(a[0]);log('  shop '+a[0]);break;}   /* 59 n: open shop n (stores.yaml) */
+   case 59:{await openStore(a[0]&255,a[1],a[2]);log('  shop '+(a[0]&255));break;}   /* 59 shop, voice in, voice out (stores.yaml) */
    case 55:{/* 55 n: play film n (2.SMK is the ending) */if(HUD&&!LAB){busy=true;await playFilm(a[0]);busy=false;}log('  film '+a[0]);break;}
    case 26:{/* 26: the game is won: after the ending film, back to the main menu */log('  the end');if(HUD&&!LAB)backToMenu();return;}
    case 84:{/* 84 n: companion n leaves the party */const c=(RULES.companions||[]).find(x=>x.number===a[0]);const k=c?party.findIndex(p=>p.name===c.name):-1;if(k>=0){party.splice(k,1);hudState.active=Math.min(hudState.active|0,party.length-1);toast(c.name+' leaves the party.');}log('  companion '+a[0]+' leaves');break;}
