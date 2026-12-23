@@ -23,6 +23,7 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
 - **Room lights:** flicker, strobe (slow, fast and in step), glow and fire flicker by the room's special, and line actions that set lights to a level, the brightest or dimmest neighbour, or start blinking. All waits count the game's 35 tics a second, so they stop when the game pauses.
 - **Hurting floors** (5, 10 and 20 every 32 tics) and the radiation suit that keeps them off (the 20-point floors still get through now and then). Crushers hurt 10 every 4 tics.
 - **Power-ups:** invulnerability (30 s), radiation suit (60 s), light amplification (120 s, everything full bright), berserk (health to 100, the fist does ten times the damage, for the level).
+- **The sky** sits as the game draws it: with the status bar showing, screen row y shows sky row y+16, wrapping at 128. Plutonia's first sky really is pale with grey clouds (checked in DOSBox).
 - **Sizes:** the player's size, eye height and step height (radius 16, height 56, eye 41, step 24).
 
 ## Not yet
@@ -34,7 +35,6 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
 - Floors that change their picture or kind as they move (the donut ring, "raise and change"), and the "lower to the shortest lower texture" target, which is a fixed 64 for now.
 - Room special 11 (E1M8's floor that ends the level when health falls to 10) and the 20-point floors that also flicker.
 - Partial invisibility does not yet spoil monsters' aim; the computer map waits for the automap.
-- Plutonia's MAP01 sky draws pale instead of its sky picture (to look into).
 - Music (MUS through the OPL instruments in GENMIDI), the demos the title plays, and the help and credit screens.
 - Options, saving and loading, the automap, the "Quit" message and the full-screen view (screen size).
 - The tally's time as minutes and seconds (ours shows seconds), its par time, and the story texts between parts.
@@ -48,7 +48,6 @@ In `rulesets/doom/rules.yaml`:
 
 In `doom/dmain.js`:
 - how fast things animate
-- the sky's height on screen
 - how far the weapon bobs
 - how often the face looks around
 - lift waits (3 seconds) and the pause before a perpetual lift turns round

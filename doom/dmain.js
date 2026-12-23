@@ -84,11 +84,12 @@ function startMap(name){const entry=wads.flatMap(w=>w.maps).filter(m=>m.name===n
   scene='play';fit();if(DBG)console.log(name,info.report);}
 function floorAt(x,y){const s=level.sectorAt(x,y);return s>=0?level.heights(s).floor:0;}
 
-/* the sky: the map's sky texture wrapping round four times a turn, as the game draws it (ours: its height on screen) */
-const skyCan=document.createElement('canvas');skyCan.width=1024;skyCan.height=200;
+/* the sky: the map's sky texture wrapping round four times a turn, as the game draws it. With the status bar the view is 168 rows
+   and its middle row shows sky row 100, so screen row y shows sky row y+16, wrapping at 128 as the game's does (checked against DOSBox, Plutonia MAP01) */
+const skyCan=document.createElement('canvas');skyCan.width=1024;skyCan.height=168;
 function sky(art){const n=game==='doom'?'SKY'+mapName[1]:(()=>{const k=+mapName.slice(3);return k<12?'SKY1':k<21?'SKY2':'SKY3';})();skyName=n;
-  const m=art.material(n),img=m&&m.map&&m.map.image;const g=skyCan.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,1024,200);
-  if(img)for(let i=0;i<4;i++)g.drawImage(img,i*256,0,256,img.height*(200/128>1?1.3:1));
+  const m=art.material(n),img=m&&m.map&&m.map.image;const g=skyCan.getContext('2d');g.fillStyle='#000';
+  g.fillRect(0,0,1024,168);if(img){const H=img.height||128;for(let y=0;y<168;y++){const r=(y+16)%H;for(let i=0;i<4;i++)g.drawImage(img,0,r,Math.min(256,img.width),1,i*256,y,256,1);}}
   skyTex=V.texture(skyCan,{upscale:false,repeat:true});skyTex.wrapS=THREE.RepeatWrapping;skyTex.repeat.set(.25,1);V.scene.background=skyTex;}
 
 /* ---------- things ---------- */
