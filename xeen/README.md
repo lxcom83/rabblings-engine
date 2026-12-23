@@ -18,7 +18,7 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 
 ## Status
 
-Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, scripts, people, shops, guilds, training, fights, spells, resting, saving and the endings (as text). `docs/ENGINE-STATUS.md` has the table. Every scripted square of all three games (5,148 of them) has been run through the player with random answers, without an error.
+Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, scripts, people, shops, guilds, training, fights, spells, resting, saving and the endings (as text). `docs/ENGINE-STATUS.md` has the table. Every scripted square of all three games (5,148 of them) has been run through the player with random answers, without an error, and the endings were played from just before them.
 
 **Which files.** World of Xeen is GOG's Might and Magic 4-5. The CD version is the one we follow: its starting files are in the `WORLD` folder and its own XEEN.CC and DARK.CC are inside the disc image `GAME1.GOG`. Give the player the whole game folder and it uses those; the archives lying beside the image are the floppy version's, with slightly different wording. The floppy version's files beside them still load on their own, but GOG's floppy `DARK.CUR` is somebody's half-played game. Saves made on either are found again.
 
@@ -26,22 +26,30 @@ Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, script
 - One square or a quarter turn at a time; monsters move when the party steps. Ten minutes a step outdoors, one indoors.
 - Shops, gates, chests and levers wait for the space bar or a tap on the view. Squares with flag 16 act by themselves.
 - Space at a locked door or grate picks it, B (or the frame's bash button) breaks it down.
-- Dark maps are black until someone casts Light. The map needs a Cartographer and shows only the squares stood on.
+- Dark maps are black until someone casts Light. The map shows only the squares a Cartographer has stood on.
 - A fallen party goes back to its last save.
 
-**Not in yet:** the original's own screens for the character sheet, shops, spells and fights (ours are plain boxes); the films and the CD's speech; the Warzone's battles; tavern tips and rumours; several saves and naming them; identifying and repairing goods; which class may use what; death as something worse than unconscious.
+- Every screen is the original's own, drawn while you play from your files: the town's rooms, hero sheets, belongings, spells, quests and notes, the map, the control panel, fights, signs, messages and people. The same keys work, and every button can be tapped.
+- Fights run on the original's rules and screen: up to three monsters in the party's square, everyone in order of speed. Treasure is shared out once no monster is in view.
+- The other layouts keep their own boxes, with the same rules behind them.
 
-**Files:** `index.html` the player; `xeen.js` reads the game's files; `ground.js` water, forest and mountains; `doors.js` walls, locks and bashing; `places.js` the ways into towns, towers and mines; `heroes.js` hit points, training, taverns and temples; `rules.js` the ruleset; `script-data.js` script tables; `combat.js`, `layout.js`, `sound.js`, `music.js`.
+**Speech.** World of Xeen's CD version has people speak. Add GOG's `MUSIC` folder (choosing the whole game folder does) and they do: the maps' scripts say which track and from when to when.
+
+**Not in yet:** the films (opening, at towers and mines, endings) and the ending's score; signing in at a tavern on the original's own screen; the stock and screens of Swords of Xeen's own shops; the AdLib sound effects; the choice between Adventurer and Warrior.
+
+**Files:** `index.html` the player; `xeen.js` reads the game's files; `ground.js` water, forest and mountains; `doors.js` walls, locks and bashing; `places.js` the ways into towns, towers and mines; `heroes.js` hit points, training, taverns and temples; `health.js` conditions, wounds and what the hours do; `goods.js` who may use what, making things, smiths; `spells.js` what spells do to heroes; `rules.js` the ruleset; `script-data.js` script tables; `warzone.js`; `saves.js` named saves; `speech.js` the CD's spoken lines; `combat.js`, `layout.js`, `sound.js`, `music.js`.
+Fights by the original's rules: `fight-rules.js` (dice and decisions only), `fight-world.js` (monsters, bows and treasure on the map), `screens-fight.js` (the picture and the buttons).
+Classic's screens: `program.js` (words and window edges from the player's XEEN.DAT), `screen.js` (the 320 by 200 picture: windows, lettering, buttons, keys), `frame.js`, `screens-town.js`, `screens-hero.js`, `screens-magic.js`, `screens-map.js`, `screens-talk.js`, and `classic.js` between them and the page.
 
 **Tests:** `node tests/xeen.js` (rules and readers) and `node tests/xeen_page.js` (the player in a real browser, needs Playwright). Both use hand-made files only.
 
-**Where the numbers came from:** all our own. They were measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; `script-data.js` and `tools/xeen_ruleset.py` say which place each table came from. No other project's records are used.
+**Where the numbers came from:** all our own. They were measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; each file says at its top which place its rules came from. No other project's records are used.
 
 ## Combat (combat.js)
 
 Fights live in their own file, `combat.js`, so the way they run can be swapped without touching the rest of the player. The page hands it what it needs; it never reaches into the page.
 
-- **Combat style** (Settings): the Classic fight menu, or the Day of the Destroyer style (Might and Magic VI): real time where the monsters stand, archers and casters shooting from afar (the game's own monster data says who shoots and with what), a crosshair and target ring, Enter or a click to attack with whoever is ready (close up, or with a bow from afar), K to cast, heroes recovering between actions, and B to switch turn-based on and off.
+- **Combat style** (Settings): Classic, which in Xeen's own frame is the original's fight screen (above) and in the other layouts a menu, or the Day of the Destroyer style (Might and Magic VI): real time where the monsters stand, archers and casters shooting from afar (the game's own monster data says who shoots and with what), a crosshair and target ring, Enter or a click to attack with whoever is ready (close up, or with a bow from afar), K to cast, heroes recovering between actions, and B to switch turn-based on and off.
 - **Monsters in a fight**: line up in front of the party as Xeen drew them, or fight from where they stand.
 - **When something attacks**: turn to face it, or keep your view; a red marker always shows where an unseen hit came from. T (or the ◎ button) faces the last attacker.
 - **Difficulty**: Story, Adventurer, Classic, Expert. The monsters' own Xeen numbers stay the baseline in every setting; difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round the party (Expert) and how quickly the party recovers. Ranged attacks and retreating are still to come.
@@ -50,7 +58,7 @@ Fights live in their own file, `combat.js`, so the way they run can be swapped w
 ## Screen layouts (layout.js)
 
 Settings, Screen layout:
-- **Xeen frame (Classic):** the view sits inside Xeen's own stone frame, read from your game files (`back.raw`), with its buttons (`main.icn`), the party's faces (`charNN.fac`) and health gems (`hpbars.icn`), at the 4:3 shape the game was drawn for. The top-right panel shows the game's name; click it for the map. The buttons work: attack, cast, rest, big map, purse, party, the movement arrows, and the purple gem opens Settings. Dismissing a hero is done at a tavern.
+- **Xeen frame (Classic):** the view sits inside Xeen's own stone frame, read from your game files (`back.raw`), with its buttons (`main.icn`), the party's faces (`charNN.fac`) and health gems (`hpbars.icn`), at the 4:3 shape the game was drawn for. The top-right panel shows the game's name; click it for the map. The buttons work: attack, cast, rest, big map, purse, party, the movement arrows, and the purple gem opens Settings. 
 - **Widescreen:** the view fills the screen, the party down the left with health and spell bars (in a row on phones), a compass and the purse top right, and buttons bottom right, in the shared bronze art (`ui/`).
 - **Simple toolbar:** the toolbar along the top, with buttons for casting and quests. The default, and best on phones.
 The ☰ button opens the toolbar in the other two.
