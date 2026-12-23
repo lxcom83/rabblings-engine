@@ -35,7 +35,7 @@ Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, script
 
 **Tests:** `node tests/xeen.js` (rules and readers) and `node tests/xeen_page.js` (the player in a real browser, needs Playwright). Both use hand-made files only.
 
-**Where the numbers came from:** measured in the original in DOSBox, or read from the game's program, except two places whose own comments say they follow ScummVM's records: `script-data.js`, and the item power prices in `rulesets/xeen/items.yaml`. Those should be redone from the game itself to keep the "our own work" rule above.
+**Where the numbers came from:** all our own. They were measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; `script-data.js` and `tools/xeen_ruleset.py` say which place each table came from. No other project's records are used.
 
 ## Combat (combat.js)
 

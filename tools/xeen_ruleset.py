@@ -8,7 +8,8 @@ rulesets/xeen-swords/*.yaml: only what differs from World of Xeen, which the pla
 Where each table was found (offsets from the game's data segment, GOG version): we followed the item screen's own code
 (the "%d to %d" damage line and the shop's "Buy %s for %lu gold?") to the tables it reads.
   weapon damage: dice 0x2242 x sides 0x2265     weapon price 0x2190 (words)     armour class 0x2234, price 0x21d6
-  accessory price 0x21f2      other price 0x2208      material tables 0x20a6..0x218f
+  accessory price 0x21f2      other price 0x2208      power price 0x22de (words)
+      material tables 0x20a6..0x218f
   spell points 0x1eb4 (words; negative = per caster level)   gems 0x1f4e   school lists 0x2010 (the casting code's own reads)
 Only rules and numbers go in the ruleset, with the items' short names so modders can find them."""
 import os,sys,struct
@@ -128,11 +129,10 @@ def build(folder):
     for i,(n,kd) in enumerate(zip(slayers,[6,4,5,2,0,1]),1):w('  - id: %d\n    name: "%s"\n    monster_kind: %d\n    damage_times: 3'%(i,n,kd))
     w('# The powers other items carry ("wand of fireballs"): an other item\'s material is its kind (the list above), its item number')
     w('# the power, its bonus the charges left. Using one casts the spell free, at the holder\'s level, and takes a charge.')
-    w('# price: what the power adds to the kind\'s price (the game\'s steps, 100 to 600 by power number, as ScummVM records them;')
-    w('# no table of them was found in XEEN.DAT, so the game seems to work them out)')
+    w('# price: what the power adds to the kind\'s price (the game\'s own table, which its price sum adds)')
     w('item_powers:')
-    step=lambda i:100 if i<=15 else 200 if i<=30 else 300 if i<=40 else 400 if i<=50 else 500 if i<=60 else 600
-    for i in range(1,74):w('  - id: %d\n    name: "%s"\n    spell: %d\n    price: %d'%(i,powers[i].replace('"',"'"),pspell[i],step(i)))
+    pprice=u16(0x22de,74)
+    for i in range(1,74):w('  - id: %d\n    name: "%s"\n    spell: %d\n    price: %d'%(i,powers[i].replace('"',"'"),pspell[i],pprice[i]))
     w('# Materials: the first word of an item\'s name. Elemental ones add damage of their element; metals change hitting,')
     w('# damage, armour and price; the rest add to an attribute. Price: base x (element price x 100 added, or metal factor).')
     w('materials:')
