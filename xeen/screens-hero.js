@@ -88,20 +88,20 @@ function create(H){
  async function exchange(who){const o=await pick(W('Exchange with whom','\t010\x0b005Exchange with whom?'));if(o>=0&&o!==who){H.swap(who,o);T.faces();return o;}return who;}
  /* ---------- belongings. mode: own, fight (choose one to use), buy (at the smith's), charge, enchant, gold (spells that need a thing) ---------- */
  const list=(m,c)=>{const L=(m.gear||[]).filter(g=>g.cat===CATS[c]);return L.length>9?L.slice(0,9):L;};
- async function items(who,mode='own'){const own=!s.on;if(own)s.start();s.open(29);s.open(30);
-  let cat=mode==='fight'||mode==='charge'?3:0,sel=-1,act=mode==='buy'?'buy':mode,result=who;const stock=mode==='buy'?H.stock():null;
+ async function items(who,mode='own',only=null){const own=!s.on;if(own)s.start();s.open(29);s.open(30);
+  let cat=only!==null?only:mode==='fight'||mode==='charge'?3:0,sel=-1,act=mode==='buy'?'buy':mode,result=who;const stock=mode==='buy'?H.stock():null;
   const spell=mode==='charge'||mode==='enchant'||mode==='gold',pics=mode==='buy'?'buy.icn':'items.icn';
-  const rows=()=>act==='buy'&&stock?stock[CATS[cat]].slice(0,9):list(m0(who),cat);
+  const rows=()=>only!==null&&cat!==only?[]:act==='buy'&&stock?stock[CATS[cat]].slice(0,9):list(m0(who),cat);
   const X=[12,46,80,114,148,182,216,250];
   function paint(){T.faces();T.chosen(who);const m=m0(who),shopping=mode==='buy',W4=spell?[]:shopping?[['B','uy'],['S','ell'],['I','dentify'],['F','ix']]:[cat===3?['U','se']:['E','quip'],['R','em'],['D','isc'],['Q','uest']];
-   const words=spell?F(W('isc\t153\x0c37%s\t289Exit','\x03c\x0b021\t017Weap\t051Armor\t085Acces\t119Misc\t153%s\t289Exit'),{enchant:'E\x0cdnchant',charge:'R\x0cdechrg',gold:'G\x0cdold'}[mode]):F(W('isc\t153%s\t187%s','\x03c\x0b021\t017Weap\t051Armor\t085Acces\t119Misc\t153%s\t187%s\t221%s\t255%s\t289Exit'),...W4.map(([a,b])=>'\x0c37'+a+'\x0cd'+b));
+   const words=spell?F(W('isc\t153\x0c37%s\t289Exit','\r\x02\x03c\x0b021\t017Weap\t051Armor\t085Acces\t119Misc\t153%s\t289Exit'),{enchant:'E\x0cdnchant',charge:'R\x0cdechrg',gold:'G\x0cdold'}[mode]):F(W('isc\t153%s\t187%s','\r\x02\x03c\x0b021\t017Weap\t051Armor\t085Acces\t119Misc\t153%s\t187%s\t221%s\t255%s\t289Exit'),...W4.map(([a,b])=>'\x0c37'+a+'\x0cd'+b));
    s.text(29,words);['W','A','C','M'].forEach((k,i)=>s.draw(pics,i*2,X[i],109));
    const at=[['W',X[0]],['A',X[1]],['C',X[2]],['M',X[3]]];
    if(spell){const k={enchant:'E',charge:'R',gold:'G'}[mode];s.draw(pics,8,X[4],109);at.push([k,X[4]]);}
    else{const hit={buy:0,sell:1,identify:2,fix:3}[act];W4.forEach(([k],i)=>{const f=!shopping&&cat===3&&i===0?18:8+i*2+(shopping&&hit===i?1:0);s.draw(pics,f,X[4+i],109);at.push([k,X[4+i]]);});}
    s.draw(pics,16,284,109);at.push(['Escape',284]);
    s.setButtons([...at.map(([k,x])=>[x,109,24,20,k]),...Array.from({length:9},(_,i)=>[8,20+i*9,255,8,String(i+1)]),...FACES]);
-   const L=rows(),price=act==='buy'||act==='sell'||act==='fix'||act==='identify'||mode==='gold',lines=Array.from({length:9},(_,i)=>{const g=L[i];if(!g)return i?'':W('No items available','\x03c\n\t000No items available.');const c=i===sel?15:0,nm=H.itemName(g,c);
+   const L=rows(),price=act==='buy'||act==='sell'||act==='fix'||act==='identify'||mode==='gold',lines=Array.from({length:9},(_,i)=>{const g=L[i];if(!g)return i?'':only!==null&&cat!==only?W('deal in these goods',"\x03c\n\t000I don't deal in these goods."):W('No items available','\x03c\n\t000No items available.');const c=i===sel?15:0,nm=H.itemName(g,c);
      if(cat===3&&(!price||act==='sell'&&false))return F(W('%s\x03r\t000%lu\n','\x03r\x0c%02u\t023%2d)\x03l\t028%s\x03r\t000%lu\n\x0cd'),c,i+1,nm,(g.bonus||0)&63);
      return price?F(W('%s\x03r\t000%lu\n','\x03r\x0c%02u\t023%2d)\x03l\t028%s\x03r\t000%lu\n\x0cd'),c,i+1,nm,H.price(g,act==='own'?'buy':act,m)):F(W('%2d)\x03l\t028%s\n','\x03r\x0c%02u\t023%2d)\x03l\t028%s\n\x0cd'),c,i+1,nm);});
    const C=['Weapons','Armor','Accessories','Miscellaneous'][cat],G=T.money(H.purse().gold).replace(' mil',' mil');

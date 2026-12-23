@@ -25,7 +25,8 @@ function create(H){
  /* pay from the purse: false, with the game's words, when there isn't enough */
  async function pay(n,gems,bank){const P=H.purse(),k=gems?(bank?'bankGems':'gems'):(bank?'bank':'gold');if((P[k]|0)<n){await note(fmt(say('Not enough %s in the','\x03c\x0b012Not enough %s in the %s!\x03l'),gems?'Gems':'Gold',bank?'Bank':'Party'));return false;}P[k]-=n;return true;}
  /* ---------- one visit ---------- */
- async function visit(id){const d=dark(),name=ROOMS[id],n=FILES[d][id],loop=LOOP[d][id],B=BUTTONS[id];if(!s.sprite(name+'1.twn'))return false;
+ async function visit(id){const only=id>=14&&id<=17?id-14:null;if(only!==null)id=1;   /* Swords' four shops: the smith's room, but one kind of goods */
+  const d=dark(),name=ROOMS[id],n=FILES[d][id],loop=LOOP[d][id],B=BUTTONS[id];if(!s.sprite(name+'1.twn'))return false;
   const pic=i=>name+(i+1)+'.twn';let f=0,talk=0,who=Math.max(0,H.party().findIndex(m=>H.able(m))),out=false,extra=0,drank=false,gifts=0,given=false,trained=new Set(),moved=null;
   s.start();s.open(10);
   const rnd=H.rnd,heard=()=>H.speaking();
@@ -68,7 +69,7 @@ function create(H){
    if(k==='Escape'){out=true;break;}
    if(fk){if(+fk[1]<=H.party().length){who=+fk[1]-1;drank=false;lines='';gifts=0;if(id===2)await greet(H.guildMember(m()));paint();}continue;}
    if(id===0&&(k==='D'||k==='W')){await bank(k==='W');paint();}
-   else if(id===1&&k==='B'){const w=await H.items(who,'buy');if(w>=0)who=w;paint();}
+   else if(id===1&&k==='B'){const w=await H.items(who,'buy',only);if(w>=0)who=w;paint();}
    else if(id===2&&(k==='B'||k==='S')){if(k==='B'&&!await H.canAct(m()))continue;if(H.guildMember(m())){await H.guild(who,k==='S');paint();}}
    else if(id===3)await tavern(k);
    else if(id===4)await temple(k);

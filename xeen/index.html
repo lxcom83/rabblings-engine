@@ -160,43 +160,43 @@ body.xscreen-on #msg{z-index:9}
 addEventListener('error',function(e){if(e.message==='Script error.'&&!e.filename)return;show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
 addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason.message||e.reason));});})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="xeen.js?v=20261223i"></script>
-<script src="combat.js?v=20261223i"></script>
-<script src="sound.js?v=20261223i"></script>
+<script src="xeen.js?v=20261223j"></script>
+<script src="combat.js?v=20261223j"></script>
+<script src="sound.js?v=20261223j"></script>
 <script src="../mod/yaml.js?v=20261212d"></script>
-<script src="rules.js?v=20261223i"></script>
-<script src="script-data.js?v=20261223i"></script>
-<script src="ground.js?v=20261223i"></script>
-<script src="places.js?v=20261223i"></script>
-<script src="doors.js?v=20261223i"></script>
-<script src="heroes.js?v=20261223i"></script>
+<script src="rules.js?v=20261223j"></script>
+<script src="script-data.js?v=20261223j"></script>
+<script src="ground.js?v=20261223j"></script>
+<script src="places.js?v=20261223j"></script>
+<script src="doors.js?v=20261223j"></script>
+<script src="heroes.js?v=20261223j"></script>
 <script src="../audio/opl.js"></script>
-<script src="music.js?v=20261223i"></script>
-<script src="layout.js?v=20261223i"></script>
-<script src="program.js?v=20261223i"></script>
-<script src="health.js?v=20261223i"></script>
-<script src="goods.js?v=20261223i"></script>
-<script src="spells.js?v=20261223i"></script>
-<script src="saves.js?v=20261223i"></script>
-<script src="screen.js?v=20261223i"></script>
-<script src="screens-town.js?v=20261223i"></script>
-<script src="screens-hero.js?v=20261223i"></script>
-<script src="screens-magic.js?v=20261223i"></script>
-<script src="frame.js?v=20261223i"></script>
-<script src="fight-rules.js?v=20261223i"></script>
-<script src="warzone.js?v=20261223i"></script>
-<script src="fight-world.js?v=20261223i"></script>
-<script src="screens-fight.js?v=20261223i"></script>
-<script src="speech.js?v=20261223i"></script>
-<script src="screens-talk.js?v=20261223i"></script>
-<script src="screens-map.js?v=20261223i"></script>
-<script src="classic.js?v=20261223i"></script>
-<script src="film.js?v=20261223i"></script>
-<script src="films-world.js?v=20261223i"></script>
-<script src="films-endings.js?v=20261223i"></script>
-<script src="films-places.js?v=20261223i"></script>
-<script src="screens-start.js?v=20261223i"></script>
-<script src="opening.js?v=20261223i"></script>
+<script src="music.js?v=20261223j"></script>
+<script src="layout.js?v=20261223j"></script>
+<script src="program.js?v=20261223j"></script>
+<script src="health.js?v=20261223j"></script>
+<script src="goods.js?v=20261223j"></script>
+<script src="spells.js?v=20261223j"></script>
+<script src="saves.js?v=20261223j"></script>
+<script src="screen.js?v=20261223j"></script>
+<script src="screens-town.js?v=20261223j"></script>
+<script src="screens-hero.js?v=20261223j"></script>
+<script src="screens-magic.js?v=20261223j"></script>
+<script src="frame.js?v=20261223j"></script>
+<script src="fight-rules.js?v=20261223j"></script>
+<script src="warzone.js?v=20261223j"></script>
+<script src="fight-world.js?v=20261223j"></script>
+<script src="screens-fight.js?v=20261223j"></script>
+<script src="speech.js?v=20261223j"></script>
+<script src="screens-talk.js?v=20261223j"></script>
+<script src="screens-map.js?v=20261223j"></script>
+<script src="classic.js?v=20261223j"></script>
+<script src="film.js?v=20261223j"></script>
+<script src="films-world.js?v=20261223j"></script>
+<script src="films-endings.js?v=20261223j"></script>
+<script src="films-places.js?v=20261223j"></script>
+<script src="screens-start.js?v=20261223j"></script>
+<script src="opening.js?v=20261223j"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
 <script src="../fx/fx.js?v=20261219b"></script>
 <script src="../ui/skin.js?v=20261212d"></script>
@@ -888,9 +888,9 @@ async function tavernParty(P){if(!P.party)return;rosterOf(P);
 /* town services: the number is the building (0 bank, 1 blacksmith, 2 guild, 3 tavern, 4 temple, 5 training, matching the game's town music list).
    Our own simple rules for now; items, spells and levels join in when those stages land. */
 const SERVICES=['Bank','Blacksmith','Guild','Tavern','Temple','Training Grounds'];
-/* shops: the blacksmith everywhere, and Swords of Xeen's own shops by their signs (14 weapons is our guess; 15 Shield Smith, 16 Exotica, 17 Magic Shop) */
+/* shops: the blacksmith everywhere, and Swords of Xeen's own shops by their signs (game: 32c6:09c8 in its XEEN.DAT: 14 weapons, 15 armour, 16 accessories, 17 miscellaneous). The stock is the town smith's, of that one kind */
 const SHOPS={1:{title:'Blacksmith',cats:[['weapons',3],['armour',2]]}};
-const SWORDS_SHOPS={14:{title:'Weapon Smith',cats:[['weapons',5]]},15:{title:'Shield Smith',cats:[['armour',5]]},16:{title:'Exotica',cats:[['other',5]]},17:{title:'Magic Shop',cats:[['jewellery',5]]}};
+const SWORDS_SHOPS={14:{title:'Weapon Smith',cats:[['weapons',5]]},15:{title:'Shield Smith',cats:[['armour',5]]},16:{title:'Exotica',cats:[['jewellery',5]]},17:{title:'Magic Shop',cats:[['other',5]]}};
 /* the ways in that the game program itself knows (places.js): town gates, towers, mines, tombs, and the pyramids that join the two sides.
    'moved' when the party went in, true when it was turned away, false when this is no such place */
 async function enterPlace(id,sq){const pl=XeenPlaces.find(side.key,sq.maze.id,sq.x,sq.y,id);if(!pl)return false;
@@ -909,19 +909,6 @@ const placeName=to=>(sides[to[0]]&&mapName(to[1],sides[to[0]]))||'A way in';
 /* the shopkeepers' own voices: a greeting as you come in, a goodbye as you leave (Clouds name, Darkside name) */
 const SHOP_HELLO={0:['banker','bank1'],1:['whaddayo','see2'],2:['guild10','parrot1'],3:['hello','hello1'],4:['maywe2','help2'],5:['training','youtrn1']};
 const voice=(a,b)=>{const first=side&&side.key!=='clouds'?b:a,other=first===a?b:a;if(!snd.play(first))snd.play(other);};
-/* the blacksmith's stock (the game's way): each town's smith has a number of goods of each level, of any kind (weapons, armour,
-   accessories, magic things), at most 8 of a kind; the better towns stock better goods. Which smith: the game's list of their maps */
-const SMITH_MAPS={clouds:[28,30,73,49],dark:[29,31,37,43]};
-const SMITH_COUNTS={clouds:[[15,5,5,5],[5,10,5,5],[0,5,10,5],[0,0,0,5]],dark:[[10,5,0,5],[10,5,5,5],[0,5,5,10],[0,5,10,0]]};
-function smithStock(){const I=itemList(),mz=hereMaze(),k=side.key==='dark'?'dark':'clouds',slot=Math.max(0,SMITH_MAPS[k].indexOf(mz?mz.id:-1)),out=[],per={};
- const cats=['weapons','armour','jewellery','other'],ok=c=>(I[c]||[]).map((n,i)=>i+1).filter(i=>!(c==='weapons'&&i>=34)&&!/Xeen Slayer|Elder|bogus/i.test(I[c][i-1]||''));
- for(let lvIdx=0;lvIdx<4;lvIdx++){const lv=lvIdx+(k==='dark'&&slot>=2?3:1);
-  for(let n=0;n<SMITH_COUNTS[k][lvIdx][slot];n++){const c=cats[Math.floor(Math.random()*4)];if((per[c]|0)>=8)continue;let g;
-   if(c==='other'){const top=Math.min(73,4+lv*6),pw=(XeenRules.data.items.item_powers||[]).filter(p=>p.id<=top&&p.spell<76&&SPELLS[(XeenRules.spell(p.spell)||{}).name]);if(!pw.length)continue;
-    const kinds=ok('other');g={cat:c,mat:kinds[Math.floor(Math.random()*kinds.length)]||10,id:pw[Math.floor(Math.random()*pw.length)].id,bonus:1+Math.floor(Math.random()*8)};}
-   else{const ids=ok(c);if(!ids.length)continue;const r=rollMaterial(c,lv*2);g={cat:c,id:ids[Math.floor(Math.random()*ids.length)],mat:r.mat,bonus:r.bonus};}
-   g.worn=0;g.v=2;per[c]=(per[c]|0)+1;out.push({name:gearName(g),g,price:30});}}
- const order={weapons:0,armour:1,jewellery:2,other:3};return out.sort((a,b)=>order[a.g.cat]-order[b.g.cat]);}
 async function townService(id,sq){const h=!classic.on()&&SHOP_HELLO[id]&&(SERVICES[id]||id===1)?SHOP_HELLO[id]:null;if(h)voice(h[0],h[1]);musicShop(id);
  try{return await townServiceIn(id,sq);}finally{if(h)voice('goodbye','gdluck1');musicHere();}}
 /* the Warzone (warzone.js): its monsters are set loose for as long as the party stays on the map */
@@ -932,7 +919,7 @@ async function warzone(sq){const a=sq.maze,mz=a.maze,talk=classic.on()?classic.t
   begin:(kinds,list)=>{arena=mz;const P=play();for(const k of [...(P.killed||[])])if(k.startsWith(side.key+':'+a.id+':'))P.killed.delete(k);if(world.mons)for(const [k,sp] of [...world.mons])if(k.startsWith(a.id+':')){sp.visible=false;sp.userData.dead=true;sp.parent&&sp.parent.remove(sp);world.mons.delete(k);}
    mz.mob.monsterTypes=kinds;mz.mob.monsters=list.map(m=>({x:-128,y:-128,i:m.i,dir:0}));list.forEach((m,i)=>placeMonster(a,i,m.x,m.y));for(const sp of mons())sp.userData.awake=true;player.yaw=-Math.PI/2;monAt='';},
   leave:(id,x,y,d)=>{goToMaze(id,x,y,d);if(!landsOK(id,x,y))goToMaze(28,18,4,d);return 'moved';}});}
-async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&rulesOn())return warzone(sq);if(classic.on()&&id<6){refreshHeroes();sharePack();const r=await classic.town.visit(id);if(r){if(window.xeenLayout)xeenLayout.draw(true);saveGame();return r==='moved'?'moved':undefined;}}
+async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&rulesOn())return warzone(sq);if(classic.on()&&(id<6||(side.key==='swords'&&SWORDS_SHOPS[id]))){refreshHeroes();sharePack();const r=await classic.town.visit(id);if(r){if(window.xeenLayout)xeenLayout.draw(true);saveGame();return r==='moved'?'moved':undefined;}}
  if(P.bank===undefined){P.bank=0;P.bankGems=0;}
  const money=()=>'You have '+P.gold+' gold and '+P.gems+' gems.';
  const name=SERVICES[id]||(side.key==='swords'&&SWORDS_SHOPS[id]?SWORDS_SHOPS[id].title:'');const shop=id===1?SHOPS[1]:side.key==='swords'?SWORDS_SHOPS[id]:null;
@@ -954,8 +941,8 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&r
   else if(shop){const I=itemList(),SH=shop;if(!P.pack)P.pack=[];if(!P.stocks){P.stocks={};if(P.stock){P.stocks[1]=P.stock;delete P.stock;}}for(const k in P.stocks)if(P.stocks[k].some(x=>!x.g))delete P.stocks[k];   /* stock from before items had their details: made again */
    if(!I){await choose(SH.title,money()+'\nAdd the game\'s XEEN.DAT to see what is for sale.',['Leave']);return;}
    const sk=rulesOn()&&id===1?'smith:'+side.key+':'+((hereMaze()||{}).id|0):id;   /* each town's smith keeps its own goods */
-   P.stockMade=P.stockMade||{};if(rulesOn()&&id===1&&P.stocks[sk]&&(P.rests|0)-(P.stockMade[sk]|0)>=7)delete P.stocks[sk];   /* new goods after the party has rested a week of nights (our own rhythm) */
-   if(!P.stocks[sk]&&rulesOn()&&id===1){P.stocks[sk]=smithStock();P.stockMade[sk]=P.rests|0;}   /* the game's blacksmith: all four kinds of goods */
+   P.stockMade=P.stockMade||{};
+   if(!P.stocks[sk]&&rulesOn()){const G=classic.H.stock();P.stocks[sk]=Object.entries(G).filter(([c])=>id===1||SH.cats[0][0]===c).flatMap(([,L])=>L.map(g=>({name:gearName(g),g,price:30})));}   /* the game's own goods and rhythm (goods.js) */
    if(!P.stocks[sk]){const pick=(a,n)=>a.filter(x=>!/Xeen Slayer|Elder/.test(x)).sort(()=>Math.random()-0.5).slice(0,n);
     /* stock: the shop's kinds of goods, some made of a metal (wooden to silver in most towns, rarer ones now and then) */
     const metal=c=>c==='weapons'||c==='armour'?(Math.random()<.55?0:[37,38,39,40,41,42,43][Math.floor(Math.random()*7)]+(Math.random()<.08?4:0)):0;
@@ -1058,7 +1045,7 @@ function guildOffer(m){const D=rulesOn()&&XeenRules.data.spells,G=D&&D.guilds;if
  const T=side.key==='dark'?G.dark:side.key==='swords'?G.swords:null;if(T){const k=SCHOOL_OF[m.cls],e=k&&T[k],gi=(side.key==='swords'?[49,53,63,92]:[29,31,33,35]).indexOf(id);if(!e||gi<0)return null;const [a,b]=e.stretches[gi];return e.order.slice(a,b).map(i=>XeenRules.spell(i).name);}
  return null;}
 /* a guild sells only to its members: membership is an award someone in the town hands out (its number, by the guild's map; from the towns' own scripts) */
-const GUILD_AWARD={clouds:{28:0,29:1,30:2,31:3,32:4,49:5},dark:{29:83,31:84,33:85,35:86,37:87},swords:{53:83,63:85}};
+const GUILD_AWARD={clouds:{28:0,29:1,30:2,31:3,32:4,49:5},dark:{29:83,31:84,33:85,35:86,37:87},swords:{53:83,92:84,63:85}};   /* (game) 1454:016f; Swords' first town takes everyone */
 function guildMember(m){const a=rulesOn()?(GUILD_AWARD[side.key]||{})[area.id]:undefined;return a===undefined||has(0x0f,a)||(m.awards||[]).includes(a);}
 function guildPrice(n,m){const D=rulesOn()&&XeenRules.data.spells,r=rulesSpell(n);if(!D||!r||!D.guild_price)return 0;const P=D.guild_price;
  const base=r.spell_points!=null?r.spell_points*P.per_point:(r.spell_points_per_level||0)*P.per_level_point;return base*(['Paladin','Archer','Ranger'].includes(m.cls)?P.hybrid_factor:1);}
@@ -1327,7 +1314,7 @@ const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(
  guildMember,signIn:signInScreen,inFight:()=>!!(classic.fight&&classic.fight.on),rawName:goodsName,baseName:g=>{const I=itemList(),L=I&&I[g.cat];return ((L&&L[(g.cat==='other'?g.mat:g.id)-1])||'item').replace(/^long sword $/,'long sword');},
  gearChanged:()=>{refreshHeroes();if(window.xeenLayout)xeenLayout.draw(true);saveGame();},useThing:(m,g)=>useThing(m,g),
  stock:()=>{const P=play(),k=side.key==='clouds'?'clouds':'dark';if(!P.smiths||!P.smiths[k])P.smiths={clouds:[0,1,2,3].map(i=>XeenGoods.stock('clouds',i,smithRnd)),dark:[0,1,2,3].map(i=>XeenGoods.stock('dark',i,smithRnd))};
-  return P.smiths[k][side.key==='swords'?Math.max(0,[49,53,63,92].indexOf(hereMaze().id)):XeenGoods.smithOf(side.key,hereMaze().id)];},
+  return P.smiths[k][XeenGoods.smithOf(side.key,hereMaze().id)];}   /* Swords' towns are not in the list, so all of them sell the first smith's goods, as the program does (2a10:194e) */,
  element:k=>({fire:'Fire',electricity:'Electricity',cold:'Cold',poison:'Acid/Poison',energy:'Energy',magic:'Magic'})[k]||k,attribute:k=>({armour_class:'Armor Class',hit_points:'Hit Points',spell_points:'Spell Points'})[k]||k.slice(0,1).toUpperCase()+k.slice(1),guard:mt=>XeenGoods.GUARD[mt.id]|0,
  firstReady:m=>{const L=schoolList(m);return m.ready!=null&&m.ready!==255?L[m.ready]:null;},maxSpells:m=>!!SCHOOL_OF[m.cls]&&(m.spells?m.spells.size>0:!!(m.book||[]).some(Boolean))||m.maxSp>0,spellsOf:m=>knownSpells(m).slice().sort().map(n=>({name:n,id:(rulesSpell(n)||{}).id,sp:spCost(n,m),gems:gemCost(n)})),
  guildSpells:(m,all)=>{knownSpells(m);const o=schoolList(m);return (guildOffer(m)||[]).filter(n=>o.includes(n)&&(all||!m.spells.has(n))).map(n=>({name:n,id:(rulesSpell(n)||{}).id,price:guildPrice(n,m)}));},learn:(m,n)=>{knownSpells(m);m.spells.add(n);},

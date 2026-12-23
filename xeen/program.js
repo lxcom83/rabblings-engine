@@ -24,7 +24,8 @@ function read(b){
  return P;}
 /* one of the program's words, found by a piece of it ('=' in front: by the whole of it); ours when it isn't there */
 function say(P,piece,ours){const c=P.cache||(P.cache=new Map()),k=piece;if(!c.has(k))c.set(k,P.strings.find(piece[0]==='='?s=>s===piece.slice(1):s=>s.includes(piece)));const t=c.get(k);if(t===undefined)return ours;
- const i=ours?t.indexOf(ours.slice(0,2)):0;return i>0&&i<=t.indexOf(piece.replace(/^=/,''))?t.slice(i):t;}   /* some have a few numbers of a table run on in front */
+ let i=ours?t.indexOf(ours.slice(0,2)):0;if(!(i>0&&i<=t.indexOf(piece.replace(/^=/,''))))return t;   /* some have a few numbers of a table run on in front: those go, layout marks stay */
+ const marks=/(?:[\r\n\x01\x02]|\x03[lcr]|[\x07\x09\x0b]\d{3}|\x0c(?:d|\d\d)|\x08 ?)+$/.exec(t.slice(0,i));if(marks)i-=marks[0].length;return t.slice(i);}
 /* fill in a line's blanks the way C does: %s %d %u %lu %c %+d %02u %3d %% */
 function fmt(t,...a){let i=0;return t.replace(/%([+0]?)(\d*)l?([sduc%])/g,(m,f,w,k)=>{if(k==='%')return '%';const v=a[i++];if(k==='s'||k==='c')return String(v==null?'':v);
   let s=String(Math.trunc(+v||0));if(f==='+'&&+v>=0)s='+'+s;return s.padStart(+w||0,f==='0'||(w&&w[0]==='0')?'0':' ');});}

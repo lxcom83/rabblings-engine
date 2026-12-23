@@ -5,10 +5,10 @@
 'use strict';
 const TEACH={clouds:{28:10,30:15,73:20,49:100},dark:{29:30,31:50,37:200,43:100},swords:{}};
 /* temples: what the town adds for wounds, for the dead or stoned, for the eradicated, for a curse; and the gift asked for (153c:1f4e) */
-const TEMPLES={poor:[0,0,0,0,10],fair:[10,50,500,100,25],good:[20,100,1000,200,50],best:[100,500,5000,300,100]};
-const TEMPLE_AT={clouds:{28:'poor',30:'fair',73:'good',49:'best'},dark:{29:'poor',31:'fair',37:'good',43:'best'},swords:{49:'best'}};
+const TEMPLES={poor:[0,0,0,0,10],fair:[10,50,500,100,25],good:[20,100,1000,200,50],best:[100,500,5000,300,100],third:[50,100,1000,300,100]};   /* third: Swords' map 63 (1454:2034 there) */
+const TEMPLE_AT={clouds:{28:'poor',30:'fair',73:'good',49:'best'},dark:{29:'poor',31:'fair',37:'good',43:'best'},swords:{49:'best',53:'poor',92:'fair',63:'third'}};
 /* taverns: food for so many meals a hero and its price (153c:072c), the town's own word for it, its tips and its rumours (tavern.bin) */
-const TAVERN_AT={clouds:{28:[0,15,10],30:[1,60,50],49:[2,120,100]},dark:{29:[0,15,10],31:[1,60,100],37:[2,120,250]},swords:{49:[2,120,250],53:[0,15,50],92:[1,60,100]}};
+const TAVERN_AT={clouds:{28:[0,15,10],30:[1,60,50],49:[2,120,100]},dark:{29:[0,15,10],31:[1,60,100],37:[2,120,250]},swords:{53:[0,15,50],92:[1,60,100],63:[2,120,0],49:[3,120,250]}};
 function create(ctx){
  const Pr=root.XeenProgram,HL=root.XeenHealth,G=root.XeenGoods,HR=root.XeenHeroes;let program=Pr.read(null),texts=new Map();
  const screen=root.XeenScreen.create({typeIn:ctx.typeIn,boxUp:ctx.boxUp,art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});
@@ -40,8 +40,8 @@ function create(ctx){
   healAll(m){const c=m.cond&&m.cond.cursed;m.cond=c?{cursed:c}:{};m.hp=m.maxHp;m.levelTemp=0;m.acTemp=0;m.tmp={};},
   uncurse(m){if(m.cond)delete m.cond.cursed;for(const g of (m.gear||[]))if(g.v)g.bonus=(g.bonus||0)&~64;},
   blessing(n){const p=P();p.buffs=p.buffs||{};for(const k of ['bless','shield','holy','hero'])p.buffs[k]=n;p.light=1;p.eye=1;ctx.lightUp();},
-  tavern(){const [k,meals,cost]=(TAVERN_AT[ctx.side()]||{})[ctx.map()]||[0,15,10],d=ctx.side()==='clouds'?0:1;return {food:meals*Math.max(1,party().length),cost,foodText:(d?60:75)+k,tips:[[30,45,60],[30,40,50]][d][k],rumours:[0,10,20][k]};},
-  signIn:d=>ctx.signIn(d),guildMember:m=>ctx.guildMember(m),items:async(who,mode)=>{const r=await hero.items(who,mode);return typeof r==='number'?r:who;},guild:(who,info)=>magic?magic.guild(who,info):null,
+  tavern(){const [k,meals,cost]=(TAVERN_AT[ctx.side()]||{})[ctx.map()]||[0,15,10],d=ctx.side()==='clouds'?0:1;return {food:meals*Math.max(1,party().length),cost,foodText:(d?60:75)+k,tips:[[30,45,60],[30,40,50,30]][d][k],rumours:[0,10,20,0][k]};},
+  signIn:d=>ctx.signIn(d),guildMember:m=>ctx.guildMember(m),items:async(who,mode,only)=>{const r=await hero.items(who,mode,only);return typeof r==='number'?r:who;},guild:(who,info)=>magic?magic.guild(who,info):null,
   /* belongings */
   inFight:()=>ctx.inFight(),itemName(g,ink){const pad=String(ink).padStart(2,'0'),b=g.bonus||0,flags=g.v?b&192:0,c=(flags&64?H.word('09cursed','\x0c09cursed '):'')+(flags&128?H.word('32broken','\x0c32broken '):'');return '\x0c'+pad+c+(c?'\x0c'+pad:'')+ctx.rawName(g,!!flags);},
   baseName:g=>ctx.baseName(g),mayUse:(m,g)=>G.mayUse(m.cls,g),place:G.place,stops:(m,g)=>G.stops(m.gear||[],g),

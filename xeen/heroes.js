@@ -26,12 +26,12 @@ const expTotal=(cls,level,exp)=>{const d=Math.max(0,(level|0)-1),b=EXP[cls]||150
 const score=(heroes,seconds)=>{const n=Math.max(1,heroes.length),e=Math.floor(heroes.reduce((t,m)=>t+expTotal(m.cls,m.level,m.exp),0)/n);return Math.floor(e/10000)*100000+Math.floor(seconds/3600)*100+Math.floor(seconds%3600/60);};
 const trainingCost=level=>10*level*level;
 /* the level each training ground can teach up to, by side and map */
-const TEACHES={clouds:{28:10,30:15,73:20},dark:{29:30,31:50,37:200,43:100},swords:{49:200,53:20,92:30}};   // Hart taught at 19 and not at 29, Impery at 29 and not at 49
+const TEACHES={clouds:{28:10,30:15,73:20},dark:{29:30,31:50,37:200,43:100},swords:{49:200,53:20,63:150,92:40}};   // (game) Swords' from its program, 1454:1e8e
 /* what each tavern sells, read off its own words: enough food for so many days, for so much gold. A day is three rests, one food a hero each */
-const TAVERNS={clouds:{28:[5,10],30:[20,50],49:[40,100]},dark:{29:[5,10],31:[20,100],37:[40,250]},swords:{49:[40,250],53:[5,50],92:[20,100]}};
+const TAVERNS={clouds:{28:[5,10],30:[20,50],49:[40,100]},dark:{29:[5,10],31:[20,100],37:[40,250]},swords:{49:[40,250],53:[5,50],63:[40,0],92:[20,100]}};
 /* temples, read off their own screens for heroes of level 1 and 9: a gift, then what the town adds for healing wounds, lifting a curse,
    the dead or stoned, and the eradicated. Wounds cost 10 a level, each ailment 10 a level, a curse 20, death or stone 100 */
-const TEMPLES={clouds:{28:[10,0,0,50],30:[25,10,100,100],49:[100,100,300,550],74:[0,0,0,50]},dark:{29:[10,0,0,50],31:[25,10,100,100],37:[50,20,200,150],43:[100,100,300,550]},swords:{49:[100,100,300,550]}};
+const TEMPLES={clouds:{28:[10,0,0,50],30:[25,10,100,100],49:[100,100,300,550],74:[0,0,0,50]},dark:{29:[10,0,0,50],31:[25,10,100,100],37:[50,20,200,150],43:[100,100,300,550]},swords:{49:[100,100,300,550],53:[10,0,0,50],63:[100,50,300,150],92:[25,10,100,100]}};
 const temple=(side,map)=>(TEMPLES[side]||{})[map]||TEMPLES.clouds[28];
 /* what healing this hero costs (curses apart). hurt: below full hit points or down; ailments: how many; stone */
 function healCost(t,level,hurt,ailments,stone){return (stone?100*level+t[3]:0)+(hurt?10*level+t[1]:0)+10*level*ailments;}
