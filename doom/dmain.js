@@ -7,7 +7,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const DBG=/[?&]debug/.test(location.search);
-let LINES=null,MON=new Map(),WEAPONS={},C=null,FX=[],RULES=null,THINGS=new Map(),wads=[],A=null,pal=null,game='doom2';
+let LEVELS=null,LINES=null,MON=new Map(),WEAPONS={},C=null,FX=[],RULES=null,THINGS=new Map(),wads=[],A=null,pal=null,game='doom2';
 
 /* ---------- the 320 by 200 screen, drawn in the game's own colours over the 3D view ---------- */
 const SW=320,SH=200,scr=new Uint8Array(SW*SH),smask=new Uint8Array(SW*SH);
@@ -38,6 +38,7 @@ function sfx(name){if(!soundOn)return;const k='DS'+name;if(!MIX.has(k)){const s=
 async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'+f);if(!r.ok)throw new Error('The ruleset file '+f+' could not be read.');return RabYaml.parse(await r.text());};
   RULES=(await T('rules.yaml'));const th=await T('things.yaml');THINGS=new Map(th.things.map(t=>[t.id,t]));
   const li=await T('lines.yaml');LINES={};for(const k of ['doors','floors','ceilings','crushers','stairs','lights'])LINES[k]=new Map((li[k]||[]).map(e=>[e.id,e]));LINES.perpetual=new Set(li.perpetual_lifts||[]);LINES.damage=new Map((li.damage_floors||[]).map(e=>[e.special,e.damage]));
+  LEVELS=await T('levels.yaml');
   const mo=await T('monsters.yaml');MON=new Map(mo.monsters.map(m=>[m.id,m]));WEAPONS=mo.weapons;RULES.armor_absorb=mo.armor_absorb;}
 RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
   titles:[{id:'doom2',name:'Doom II: Hell on Earth',needs:['DOOM2.WAD']},{id:'tnt',name:'Final Doom: TNT: Evilution',needs:['TNT.WAD']},
@@ -139,7 +140,7 @@ function startEffects(){for(let s=0;s<info.map.sectors.length;s++){const sp=info
   else if(sp===2||sp===4||sp===3||sp===12||sp===13)effects.set(s,{kind:'strobe',hi:L,lo:lo===L?0:lo,dark:sp===3||sp===12?35:15,t:sp===12||sp===13?1:Math.floor(Math.random()*8)+1,on:false});
   else if(sp===8)effects.set(s,{kind:'glow',hi:L,lo,dir:-1,v:L});
   else if(sp===17)effects.set(s,{kind:'fire',hi:L,lo:lo+16,t:4});}}
-function tic(){tics++;if(waits.length){const due=waits.filter(w=>w.at<=tics);if(due.length){waits=waits.filter(w=>w.at>tics);for(const w of due)w.fn();}}
+function tic(){tics++;if(tics%4===0&&P&&P.sector>=0)amLook();if(waits.length){const due=waits.filter(w=>w.at<=tics);if(due.length){waits=waits.filter(w=>w.at>tics);for(const w of due)w.fn();}}
   for(const [s,e] of effects){
     if(e.kind==='glow'){e.v+=e.dir*8;if(e.v<=e.lo){e.v=e.lo;e.dir=1;}else if(e.v>=e.hi){e.v=e.hi;e.dir=-1;}level.setLight(s,e.v);}
     else if(e.kind==='fire'){if(--e.t>0)continue;e.t=4;level.setLight(s,Math.max(e.lo,e.hi-(Math.floor(Math.random()*4))*16));}
@@ -252,10 +253,42 @@ function drawInter(){clear();pic('INTERPIC',0,0);const lv=game==='doom2'?'CWILV'
 /* ---------- the status bar and the weapon in hand ---------- */
 const WEAP={fist:'PUNG',pistol:'PISG',shotgun:'SHTG',supershotgun:'SHT2',chaingun:'CHGG',rocket:'MISG',plasma:'PLSG',bfg:'BFGG',chainsaw:'SAWG'};
 const WAMMO={pistol:'bullets',chaingun:'bullets',shotgun:'shells',supershotgun:'shells',rocket:'rockets',plasma:'cells',bfg:'cells'};
-function drawPlay(){clear();const B=RULES.status_bar,y0=168;
+/* ---------- the automap (Tab), the game's own map screen: lines once seen, in the game's colours ----------
+   Kept in the shared automap memory (ui/automap.js), one entry per line, keyed by the map's name.
+   Colours as the game's map shows them: walls red, steps (floor changes) brown, ceiling changes yellow, the player white;
+   with the computer map, lines not yet seen show grey. Lines marked secret show as walls; lines marked "never on map" never show. */
+const AMAP=RabAutomap.create(),AM={on:false,zoom:.0625,follow:true,x:0,y:0};
+const AMC={wall:176,floor:64,ceil:231,unseen:99,player:209,thing:112};
+function amKey(){return game+':'+mapName;}
+/* lines are kept as squares of a grid at most 1024 wide (the shared map's limit per side) */
+const AMW=1024;function amLevel(){const n=info.map.lines.length;AMAP.level(amKey(),Math.min(AMW,n),Math.ceil(n/AMW));}
+const amMark=i=>AMAP.mark(amKey(),i%AMW,(i/AMW)|0),amSeen=i=>AMAP.seen(amKey(),i%AMW,(i/AMW)|0);
+/* which lines the player has seen (ours: the game marks a line when it draws it; we mark lines of rooms in sight, in front, within 1600 units, through open gaps) */
+function amLook(){const M=info.map;amLevel();const seen=new Set([P.sector]),q=[[P.sector,0]];const cy=Math.cos(P.yaw),sy=Math.sin(P.yaw);
+  while(q.length){const [s,d]=q.shift();for(const i of level.linesOf(s)){const l=M.lines[i],a=M.vertices[l.v1],b=M.vertices[l.v2],mx=(a.x+b.x)/2-P.x,my=(a.y+b.y)/2-P.y,dist=Math.hypot(mx,my);
+    if(dist>1600)continue;if(dist>64&&(mx*cy+my*sy)<dist*.5)continue;   /* in front, within about 60 degrees either way */amMark(i);
+    if(l.back<0||d>=6)continue;const o=M.sides[l.front].sector===s?M.sides[l.back].sector:M.sides[l.front].sector;if(seen.has(o))continue;const h1=level.heights(s),h2=level.heights(o);
+    if(Math.min(h1.ceil,h2.ceil)-Math.max(h1.floor,h2.floor)<=0)continue;seen.add(o);q.push([o,d+1]);}}}
+function amLine(x0,y0,x1,y1,v){x0|=0;y0|=0;x1|=0;y1|=0;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+  for(let n=0;n<2000;n++){if(x0>=0&&x0<SW&&y0>=0&&y0<168){scr[y0*SW+x0]=v;smask[y0*SW+x0]=1;}if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}}
+function drawAutomap(){fill(0,0,SW,168,0);const M=info.map;amLevel();if(AM.follow){AM.x=P.x;AM.y=P.y;}
+  const z=AM.zoom,tx=x=>160+(x-AM.x)*z,ty=y=>84-(y-AM.y)*z*1.2;   /* 1.2: the game's tall pixels keep the map square on a 4:3 screen */
+  M.lines.forEach((l,i)=>{if(l.flags&128)return;const seen=amSeen(i);if(!seen&&!ST.fullmap)return;const a=M.vertices[l.v1],b=M.vertices[l.v2];let v;
+    if(!seen)v=AMC.unseen;else if(l.back<0||(l.flags&32))v=AMC.wall;else{const f=M.sides[l.front].sector,k=M.sides[l.back].sector,A1=level.heights(f),B1=level.heights(k);
+      if(A1.floor!==B1.floor)v=AMC.floor;else if(A1.ceil!==B1.ceil)v=AMC.ceil;else return;}
+    amLine(tx(a.x),ty(a.y),tx(b.x),ty(b.y),v);});
+  /* the player's arrow, pointing the way they face */
+  const arrow=[[-.875,0,1,0],[1,0,.5,.25],[1,0,.5,-.25],[-.875,0,-1.125,.25],[-.875,0,-1.125,-.25],[-.625,0,-.875,.25],[-.625,0,-.875,-.25]];
+  const R=16*8/8*2,c=Math.cos(P.yaw),s=Math.sin(P.yaw);for(const [x0,y0,x1,y1] of arrow){const p=(x,y)=>[P.x+(x*c-y*s)*R,P.y+(x*s+y*c)*R],[a0,a1]=p(x0,y0),[b0,b1]=p(x1,y1);amLine(tx(a0),ty(a1),tx(b0),ty(b1),AMC.player);}}
+/* text in the game's small font (STCFN), capitals only, as the game prints it */
+function text(s,x,y){for(const ch of s.toUpperCase()){if(ch===' '){x+=4;continue;}const p=A.picture('STCFN'+String(ch.charCodeAt(0)).padStart(3,'0'));if(!p){x+=4;continue;}pic(p,x+p.left,y+p.top);x+=p.w;}}
+function levelName(){const m=/^MAP(\d\d)$/.exec(mapName),e=/^E(\d)M(\d)$/.exec(mapName);if(!LEVELS)return mapName;
+  if(m){const n=+m[1],L=LEVELS[game]||LEVELS.doom2,t=L&&L[n-1];return t?'level '+n+': '+t:mapName;}
+  if(e){const L=LEVELS.doom&&LEVELS.doom[+e[1]-1],t=L&&L[+e[2]-1];return t?'E'+e[1]+'M'+e[2]+': '+t:mapName;}return mapName;}
+function drawPlay(){clear();const B=RULES.status_bar,y0=168;if(AM.on){drawAutomap();text(levelName(),0,168-8);}
   /* the weapon, bobbing as the player walks (ours: how far it bobs) */
   const [wl,fl,bobs]=C?C.weaponPicture():[WEAP[ST.weapon]+'A0',null,true],bx=bobs?Math.cos(P.bob)*4:0,by=bobs?Math.abs(Math.sin(P.bob))*4:0;
-  if(!C||!C.dead){pic(wl,bx|0,(16+by)|0,{sprite:true});if(fl)pic(fl,bx|0,(16+by)|0,{sprite:true});}   /* the game's weapon height, less 16 while the status bar shows */
+  if(!AM.on&&(!C||!C.dead)){pic(wl,bx|0,(16+by)|0,{sprite:true});if(fl)pic(fl,bx|0,(16+by)|0,{sprite:true});}   /* the game's weapon height, less 16 while the status bar shows */
   pic('STBAR',0,y0);if(game==='doom2'||true)pic('STARMS',B.arms[0],y0+B.arms[1]);
   const am=WAMMO[ST.weapon];if(am)num('STTNUM',ST.ammo[am],B.ammo[0],y0+B.ammo[1]);
   num('STTNUM',ST.health,B.health[0],y0+B.health[1],{pct:true,pctX:B.health[0]});num('STTNUM',ST.armor,B.armor[0],y0+B.armor[1],{pct:true,pctX:B.armor[0]});
@@ -275,6 +308,10 @@ addEventListener('keydown',e=>{if(scene==='load')return;const k=e.key;down.add(e
   if(scene==='title'){scene='menu';openMenu('main');e.preventDefault();return;}
   if(scene==='inter'){if(interT>1){if(next)startMap(next);else{scene='menu';openMenu('main');fit();}}e.preventDefault();return;}
   if(menuList&&(scene==='menu'||scene==='play')){menuKey(k==='Return'?'Enter':k);e.preventDefault();return;}
+  if(scene==='play'&&e.code==='Tab'){AM.on=!AM.on;AM.follow=true;e.preventDefault();return;}
+  if(scene==='play'&&AM.on&&/^(Equal|Minus|NumpadAdd|NumpadSubtract|Digit0|KeyF)$/.test(e.code)){if(e.code==='Equal'||e.code==='NumpadAdd')AM.zoom=Math.min(1.6,AM.zoom*1.25);else if(e.code==='Minus'||e.code==='NumpadSubtract')AM.zoom=Math.max(.02,AM.zoom/1.25);
+    else if(e.code==='Digit0'){const M=info.map;const xs=M.vertices.map(v=>v.x),ys=M.vertices.map(v=>v.y);AM.follow=false;AM.x=(Math.min(...xs)+Math.max(...xs))/2;AM.y=(Math.min(...ys)+Math.max(...ys))/2;AM.zoom=Math.min(300/(Math.max(...xs)-Math.min(...xs)),150/((Math.max(...ys)-Math.min(...ys))*1.2));}
+    else AM.follow=!AM.follow;e.preventDefault();return;}
   if(scene==='play'){if(k==='Escape'){openMenu('main');e.preventDefault();}else if(e.code==='Space'||e.code==='KeyE'){if(C&&C.dead){restart();}else tryUse();e.preventDefault();}
     else if(/^Digit[1-7]$/.test(e.code)){const pick={Digit1:['fist','chainsaw'],Digit2:['pistol'],Digit3:['shotgun','supershotgun'],Digit4:['chaingun'],Digit5:['rocket'],Digit6:['plasma'],Digit7:['bfg']}[e.code].filter(w=>ST.weapons.has(w));if(pick.length)ST.weapon=pick[0];}}});
 addEventListener('keyup',e=>{down.delete(e.code);if(/^Control/.test(e.code)&&C)C.trigger(false);});
@@ -314,5 +351,5 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
   if(skyTex)skyTex.offset.x=-(P.yaw/(Math.PI*2));level.flushLights&&level.flushLights();
   drawPlay();V.render();}
 
-window.dlab={V,runAction:a=>runAction(a),get movers(){return movers;},get effects(){return effects;},frame:dt=>frame(dt),get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
+window.dlab={V,AM,AMAP,runAction:a=>runAction(a),get movers(){return movers;},get effects(){return effects;},frame:dt=>frame(dt),get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
   setSkill:s=>skill=s,get sprites(){return sprites;},get A(){return A;}};
