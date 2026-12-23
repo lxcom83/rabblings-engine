@@ -53,6 +53,9 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    const D=await p.evaluate(()=>{const C=XeenClassicView,px=new Uint8Array(64000),at=100*320+100,go=(look,c,back=0x35)=>{px[at]=back;return [C.dot(px,at,c,look,0,px)===at,px[at]].join();};
     return [go(0x100,0x2b),go(0x302,0x0c),go(0x401,0x06),go(0x401,0x08),go(0x603,0x11),C.lookOf(6,2,false),C.lookOf(0,3,false),[0,1,2,3,4,5].map(k=>C.lookOf(5,k)&3).join('')].join(' ');});
    ok(D==='true,59 true,53 false,53 true,8 true,25 770 0 012210','special monsters: other colours, ghosts, only the bright dots, colours exchanged ('+D+')');await p.context().close();}
+  console.log('Save and load from the control panel');
+  {const p=await open(FX.playable({painted:1})),g=await p.P('P.gold');await p.press('Tab','s','Space','Escape');for(let i=0;i<4&&await p.up();i++)await p.press('Escape');await p.P('(P.gold=5)');await p.press('Tab','l','1','Enter');await p.waitForTimeout(700);
+   ok(await p.P('P.gold')===g&&g!==5&&!await p.up(),'a game saved with S is loaded again with its number and Enter');await p.press('Tab','l','1','1','Enter');ok(await p.up(),'its number a second time lets go of it, as in the original');await p.context().close();}
   console.log('A finger on a phone');
   {const p=await open(FX.playable({painted:1}),true);ok(await p.evaluate(()=>xeenClassic.on()),'the frame fits a phone');let q=await p.at320(26,166);ok(/Test Mage/.test(q),'a tap on a face opens the hero\'s page');await p.shot('phone');await p.at320(300,190);for(let i=0;i<4&&await p.up();i++)await p.press('Escape');q=await p.at320(272,85);ok(await p.up(),'a tap on the spell button opens the page to cast from');for(let i=0;i<4&&await p.up();i++)await p.press('Escape');
    const y=await p.evaluate(()=>-lab.player.z);await p.at320(272,158);ok(await p.evaluate(()=>-lab.player.z)>y,'a tap on the arrow takes a step');await p.context().close();}
