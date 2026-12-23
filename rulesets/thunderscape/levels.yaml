@@ -16,7 +16,6 @@ levels:
   health: ["hlt", 4]       # (game) a roll of 1 to Health, at least Health / 4
   mana: ["int", 4]         # (game) a roll of 1 to Intelligence, at least Intelligence / 4 (every character)
   skill_points: ["dex", "int", 3, 4]   # (game) combat points from Dexterity, others from Intelligence: best of 3 rolls, at least Dex / 4
-  skill_auto: true         # (ours) until a screen to spend them is made: each lot goes to the character's best skill of that sort
   spells_by_level: false   # (game) none learned by rising a level
   regen:                   # (game) health and mana coming back out of a fight
     passes_per_second: 33  # the main loop's rate, measured in DOSBox (the program counts passes, not seconds)

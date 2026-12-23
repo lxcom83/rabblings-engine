@@ -599,18 +599,23 @@ function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tr
 function musicNow(){const r=musicRow();if(!r)return;playTrack(fight?r.fight:(MUS.turn?r.explore_next:r.explore));}
 /* ---------- experience and levels (levels.yaml) ---------- */
 function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
-function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of who){p.exp=(p.exp|0)+n;levelUp(p);}}
-/* rising a level, as the program does it (levels.yaml): more than the table's number for the present level */
-function levelUp(p){const L=RULES&&RULES.levels;if(!L)return;p.level=p.level||1;const S={str:0,dex:1,int:2,will:3,hlt:4};
+function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of who)p.exp=(p.exp|0)+n;}
+/* (game, MAIN.EXE 0x20f2d4, 0x214477, 0x210e77) A character rises a level only when a fight has been won, and only one
+   level a fight: if their experience is past what the next level needs. The game then shows their sheet (Gen.levelUp):
+   health grows by a roll of 1 to Health, at least Health / 4; mana by a roll of 1 to Intelligence, at least Intelligence / 4;
+   then points for combat skills, the best of three rolls of 1 to Dexterity, and for the others, the best of three rolls of
+   1 to Intelligence; each at least Dexterity / 4. (It also asks for sound 1139, which is not on the disc, so nothing plays.) */
+function canLevel(p){return p.hp>0&&(p.exp|0)>expFor(p.level||1);}
+function levelGains(p){const L=RULES.levels,S={str:0,dex:1,int:2,will:3,hlt:4},q=v=>Math.trunc(v/4);
  const gain=([st,fl])=>{const v=p.st[S[st]]|0;return Math.max(roll(1,Math.max(1,v)),Math.trunc(v/(fl||4)));};
- while((p.exp|0)>expFor(p.level)){p.level++;const hp=gain(L.health);p.max+=hp;p.hp+=hp;const mp=gain(L.mana);p.mmax=(p.mmax|0)+mp;p.mp=(p.mp|0)+mp;
-  if(Array.isArray(L.skill_points)){const [cs,os,n,fl]=L.skill_points,best=v=>{let b=0;for(let i=0;i<n;i++)b=Math.max(b,roll(1,Math.max(1,v)));return Math.max(b,Math.trunc(p.st[1]/(fl||4)));};
-   const COMBAT=(RULES.characters&&RULES.characters.skills||[]).filter(k=>k.combat).map(k=>k.id);
-   for(const [stat,combat] of [[cs,true],[os,false]]){const pts=best(p.st[S[stat]]|0);p.skillPoints=(p.skillPoints|0)+pts;
-    if(L.skill_auto){const pick=Object.entries(p.skills||{}).filter(([k])=>COMBAT.includes(k)===combat).sort((a,b)=>b[1]-a[1])[0];if(pick){p.skills[pick[0]]+=pts;p.skillPoints-=pts;}}}}
-  if(L.spells_by_level&&CB.skill(p,'cast_spells')){const can=Math.floor(p.st[2]/5),k=CB.skill(p,'cast_spells');for(const sp of (RULES.spells||[]).filter(x=>(x.min_skill|0)<=k).sort((a,b)=>(a.min_skill|0)-(b.min_skill|0))){if(p.spells.length>=can)break;if(!p.spells.includes(sp.id))p.spells.push(sp.id);}}
-  toast('Congratulations! '+p.name+' has made level '+p.level);log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health, +'+mp+' mana)');}}
-function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);}
+ const [cs,os,n,fl]=Array.isArray(L.skill_points)?L.skill_points:['dex','int',3,4],best=st=>()=>{let b=0;for(let i=0;i<n;i++)b=Math.max(b,roll(1,Math.max(1,p.st[S[st]]|0)));return Math.max(b,Math.trunc((p.st[1]|0)/(fl||4)));};
+ return {gain(){p.level=(p.level||1)+1;const hp=gain(L.health);p.max+=hp;p.hp+=hp;const mp=gain(L.mana);p.mmax=(p.mmax|0)+mp;p.mp=(p.mp|0)+mp;log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health, +'+mp+' mana)');},combat:best(cs),other:best(os)};}
+async function levelScreens(){if(!RULES||!party.some(canLevel)||!hudArt)return;const due=party.filter(canLevel);busy=true;document.exitPointerLock&&document.exitPointerLock();
+ const F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,RULES);$('front').hidden=false;FRQ.q.length=0;
+ try{const sheets=party.map(sheetOf);for(const p of due){const c=sheets[party.indexOf(p)],g=levelGains(p),o={level:(p.level||1)+1,combat:g.combat,other:g.other,
+   gain(){g.gain();Object.assign(c,{level:p.level,hp:p.hp,maxhp:p.max,mp:p.mp,maxmp:p.mmax});}};c.skills=p.skills=p.skills||{};await G.levelUp(c,sheets,o);p.weapon=CB.skill(p,CB.weaponSkill(p));}}
+ catch(e){console.error(e);}$('front').hidden=true;busy=false;}
+function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);setTimeout(()=>levelScreens().catch(e=>console.error(e)),1200);}
 
 let fallen=false;
 /* the whole party dead, as in the original: the nocturnal army (DEAD 0), then the words of the end (DEAD 1), then back to

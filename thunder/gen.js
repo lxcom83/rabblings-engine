@@ -38,6 +38,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
     this.drawTab(c);
     S.draw(I[20],L.slider[0],L.slider[1]);S.draw(I[18],L.slider[2],L.slider[3]);
     const party=opts.party||[];for(let i=0;i<L.slots;i++){const p=party[i];if(p&&p.portrait!=null)S.draw(this.small[p.portrait],L.slot[0]+i*L.slot[2],L.slot[1]);this.bar(i,p&&p.maxhp?p.hp/p.maxhp:1);}
+    if(opts.active!=null&&party[opts.active]){const x=L.slot[0]+opts.active*L.slot[2],y=L.slot[1];for(let i=0;i<28;i++)S.px[y*320+x+i]=S.px[(y+25)*320+x+i]=121;for(let j=0;j<26;j++)S.px[(y+j)*320+x]=S.px[(y+j)*320+x+27]=121;}   /* the one shown, framed in red as on the game's own sheet */
     if(opts.active!=null){const x=L.slot[0]+opts.active*L.slot[2],y=L.slot[1];for(let i=0;i<28;i++){S.px[y*320+x+i]=S.px[(y+25)*320+x+i]=121;}for(let j=0;j<26;j++){S.px[(y+j)*320+x]=S.px[(y+j)*320+x+27]=121;}}
     if(this.held){const it=this.items.get(this.held),ic=it&&this.icon[it.doll];if(ic)S.draw(ic,(this.mx|0)-(ic.w>>1),(this.my|0)-(ic.h>>1));}}   /* the item in the hand follows the pointer */
   /* the bar beside a slot: blue for the health left, from the bottom up */
@@ -75,14 +76,29 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
       const r=Math.floor((e.y-(y+15))/10);if(e.x>=x+36&&e.x<x+68&&r>=0&&r<5){const k=STATS[r];
         if(e.button===2){if(c[k]>base[k]-(this.C.making.stat_below_base|0)){c[k]--;points++;}}else if(points>0&&c[k]<base[k]+max){c[k]++;points--;}this.derive(c);}}}
   /* a list panel (GEN 27): rows of a name and a number, scrolled with the slider; click a row to take it */
-  async list(rows,opts,at){const S=this.S,F=this.font,io=this.F.io,P=this.I[27],x=Math.max(0,Math.min(320-P.w,at[0]-P.w/2|0)),y=Math.max(0,Math.min(200-P.h,at[1]-60));let top=0;const under=S.px.slice();
-    const draw=()=>{S.px.set(under);S.draw(P,x,y);rows.slice(top,top+10).forEach((r,i)=>{S.text(F,r.name,x+19,y+17+i*10,r.dim?null:null);S.text(F,String(r.value),x+128,y+17+i*10,null,'r');});
-      S.text(F,String(opts.left()),x+128,y+121,null,'r');this.F.show();};
-    for(;;){draw();const e=await io.input();if(!e)continue;if(e.type==='key'){if(e.key==='Enter'||e.key==='Escape'){S.px.set(under);return;}if(e.key==='ArrowDown')top=Math.min(Math.max(0,rows.length-10),top+1);if(e.key==='ArrowUp')top=Math.max(0,top-1);continue;}
-      if(e.type==='wheel'){top=Math.max(0,Math.min(Math.max(0,rows.length-10),top+(e.dy>0?1:-1)));continue;}
+  async list(rows,opts,at){const S=this.S,F=this.font,io=this.F.io,P=this.I[27],x=Math.max(0,Math.min(320-P.w,at[0]-P.w/2|0)),y=Math.max(0,Math.min(200-P.h,at[1]-60));let top=0;const under=S.px.slice(),most=opts.most!=null?opts.most:Math.max(0,rows.length-10);
+    const draw=()=>{S.px.set(under);S.draw(P,x,y);rows.slice(top,top+10).forEach((r,i)=>{S.text(F,r.name,x+21,y+16+i*10);S.text(F,String(r.value),x+116,y+16+i*10,null,'c');});   /* rows at 21 across, values centred (measured on the original) */
+      S.text(F,String(opts.left()),x+122,y+120,null,'c');
+      /* (game, MAIN.EXE 0x20aeb3) the slider's knob, SPELL frame 10, 10 in and 20 to 106 down by how far the list is scrolled */
+      {const K=(this.F.art.shp('SPELL')||[])[10];if(K)S.draw(K,x+10,y+20+Math.trunc(86*top/Math.max(1,most)));}this.F.show();};
+    for(;;){draw();const e=await io.input();if(!e)continue;if(e.type==='key'){if(e.key==='Enter'||e.key==='Escape'){S.px.set(under);return;}if(e.key==='ArrowDown')top=Math.min(most,top+1);if(e.key==='ArrowUp')top=Math.max(0,top-1);continue;}
+      if(e.type==='wheel'){top=Math.max(0,Math.min(most,top+(e.dy>0?1:-1)));continue;}
       if(e.type!=='down')continue;if(e.x>=x+106&&e.x<x+137&&e.y>=y+128&&e.y<y+142){S.px.set(under);return;}
-      if(e.x>=x+4&&e.x<x+17&&e.y>=y+10&&e.y<y+116){top=e.y<y+60?Math.max(0,top-5):Math.min(Math.max(0,rows.length-10),top+5);continue;}   /* the slider */
+      if(e.x>=x+4&&e.x<x+17&&e.y>=y+10&&e.y<y+116){top=e.y<y+60?Math.max(0,top-5):Math.min(most,top+5);continue;}   /* the slider */
       const r=Math.floor((e.y-(y+15))/10);if(r>=0&&r<10&&rows[top+r]&&e.x>=x+15&&e.x<x+140)opts.pick(rows[top+r],e.button===2);}}
+  /* Rising a level, as the original shows it (MAIN.EXE 0x20fc6a, 0x210e77, 0x211130): the character's sheet on its Skills
+     page with the face box (ALL 43) at 30,30 saying "Congratulations! / name / has made level n"; on Exit, o.gain() adds
+     the health and mana, then two lists at 20,50 (GEN 27): the combat skills with o.combat() points, then the others with
+     o.other() points. A left click puts a point in a skill, a right click takes one back, not below where it started. */
+  async levelUp(c,party,o){const S=this.S,F=this.font,io=this.F.io,B=(this.F.art.shp('ALL')||[])[43];this.tab='skills';this.scroll=0;
+    const sheet=()=>this.drawSheet(c,{party,active:party.indexOf(c),gold:party.reduce((a,x)=>a+(x&&x.gold|0),0)});
+    sheet();if(B)S.draw(B,30,30);const f=c.portrait!=null&&this.small[c.portrait];if(f)S.draw(f,42,40);
+    ['Congratulations!',c.name,'has made level '+o.level].forEach((t,i)=>S.text(F,t,78,41+i*9));this.F.show();
+    for(;;){const e=await io.input();if(!e)continue;if(e.type==='key'&&(e.key==='Enter'||e.key==='Escape'||e.key===' '))break;if(e.type==='down'&&e.x>=42&&e.x<72&&e.y>=72&&e.y<84)break;}
+    o.gain&&o.gain();
+    for(const combat of [true,false]){let pts=(combat?o.combat:o.other)()|0;const ks=(this.C.skills||[]).filter(k=>!!k.combat===combat),start={};c.skills=c.skills||{};for(const k of ks)start[k.id]=c.skills[k.id]|0;
+      sheet();await this.list(ks.map(k=>({id:k.id,name:k.name,get value(){return c.skills[k.id]|0;}})),{left:()=>pts,
+        pick:(row,back)=>{const v=c.skills[row.id]|0;if(back){if(v>start[row.id]){c.skills[row.id]=v-1;pts++;}}else if(pts>0){c.skills[row.id]=v+1;pts--;}},most:8},[95,110]);}}
   /* the portrait picker (GEN 26): the slider underneath runs through the faces */
   async portrait(c,at){const S=this.S,io=this.F.io,P=this.I[26],n=this.big.length,x=Math.max(0,Math.min(320-P.w,at[0]-P.w/2|0)),y=Math.max(0,Math.min(200-P.h,at[1]-50));const under=S.px.slice();if(c.portrait==null)c.portrait=0;
     const draw=()=>{S.px.set(under);S.draw(P,x,y);const B=this.big[c.portrait];if(B){/* the face is drawn for the sheet's hole; show it in the panel's */for(let j=0;j<B.h;j++)for(let i=0;i<B.w;i++){const v=B.px[j*B.w+i];if(!v)continue;const X=x+i-12,Y=y+j-6;if(X>=x+20&&X<x+P.w-20&&Y>=y+8&&Y<y+86)S.px[Y*320+X]=v;}}
