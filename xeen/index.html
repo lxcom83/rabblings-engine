@@ -179,6 +179,7 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="spells.js?v=20261223k"></script>
 <script src="saves.js?v=20261223k"></script>
 <script src="screen.js?v=20261223k"></script>
+<script src="view-classic.js?v=20261223k"></script>
 <script src="screens-town.js?v=20261223k"></script>
 <script src="screens-hero.js?v=20261223k"></script>
 <script src="screens-magic.js?v=20261223k"></script>
@@ -208,13 +209,8 @@ const $=id=>document.getElementById(id);
 const S=4;                 // one map square, in world units
 let WALL_H=2.0;            // set from the wall pictures' shape
 let EYE=0.9;              // eye height; 0.9 and a 74 degree view for the wide and simple screens
-/* Classic (Xeen's frame, looking straight ahead, square by square) sees the world as the original draws it. Measured there: the wall ahead is
-   168, 104, 58 and 31 pixels wide at 0, 1, 2 and 3 squares of a 216-pixel view, half as high, with the horizon at 44% of the way down and the
-   eye halfway up the wall. No true camera shrinks things that fast, but one standing at the back of the square with a 64 degree view comes
-   within a few pixels for the nearest three; pictures are 1.2 times as tall because the game was drawn for a 4:3 screen */
-const CLASSIC_VIEW={back:.48*S,width:64,horizon:.44,tall:1.2,eye:.507};
+/* Classic (Xeen's frame, looking straight ahead, square by square) shows the original's own flat pictures instead (view-classic.js) */
 const classicView=()=>typeof SET!=='undefined'&&SET.screen==='c'&&SET.look==='c'&&SET.move==='c';
-const tall=()=>classicView()?CLASSIC_VIEW.tall:1;
 
 // ---------- three.js ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -224,8 +220,7 @@ scene.add(camera);
 /* the view fills the window, or the frame's window in the Classic layout (layout.js) */
 function resize(){const r=(window.xeenLayout&&xeenLayout.viewRect())||{x:0,y:0,w:innerWidth,h:innerHeight};renderer.setSize(r.w,r.h);
  Object.assign(renderer.domElement.style,{position:'absolute',left:r.x+'px',top:r.y+'px'});camera.aspect=r.w/r.h;
- let cv=false;try{cv=classicView();}catch(e){}   /* the settings are read further down the page */
- if(cv){camera.fov=2*Math.atan(Math.tan(CLASSIC_VIEW.width*Math.PI/360)/camera.aspect)*180/Math.PI;camera.setViewOffset(r.w,r.h,0,(.5-CLASSIC_VIEW.horizon)*r.h,r.w,r.h);}else{camera.fov=74;camera.clearViewOffset();}
+
  camera.updateProjectionMatrix();}
 // ---------- magic-hit distortion: a shockwave ripple warps the view where a spell lands ----------
 // Normal frames go straight through renderer.render; the render-to-target post pass runs ONLY while a hit is rippling.
@@ -346,9 +341,14 @@ const betterFile=(a,b)=>{if(!b)return true;const x=fileRank(a),y=fileRank(b);for
 async function walkEntry(e,out){if(e.isFile){await new Promise(r=>e.file(f=>{try{f.relPath=e.fullPath;}catch(x){}out.push(f);r();},r));}
  else if(e.isDirectory){const rd=e.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of batch)await walkEntry(c,out);}while(batch.length);}}
 const missingArt=new Set();   // picture files a map asks for that the player's files do not have (shown in tests)
-function getArt(name){if(!side)return null;for(const a of side.art){const b=name[0]==='#'?a.getId(parseInt(name.slice(1),16)):a.get(name);   /* '#659': a file whose name we don't know, by its archive number */if(b)return b;}missingArt.add(side.key+':'+name);return null;}
+/* (game) 09cc:02b4: the towers and old dungeons on maps 113 to 120 and 124 to 128 of the Darkside are furnished from Clouds: which kinds of picture come from there */
+const LENT={113:'t',114:'t',115:'t',116:'t',128:'t',117:'tm',118:'tm',119:'tm',120:'tm',124:'tm',125:'tpw',126:'tpw',127:'tpw'};
+const lent=k=>!!side&&side.key==='dark'&&!!area&&!!sides.clouds&&(LENT[area.id]||'').includes(k);
+const lentKind=n=>/\.[o0]bj$/.test(n)?'t':/\.(mon|att)$/.test(n)?'m':/\.pic$/.test(n)?'p':/\.(gnd|til|srf|fwl|swl)$|^(town|cave|towr|cstl|dung|scfi)\.sky$/.test(n)?'w':'-';
+const monsterList=()=>lent('m')?sides.clouds.monsters:side.monsters;
+function getArt(name){if(!side)return null;if(lent(lentKind(name)))for(const a of sides.clouds.art)if(a.label==='XEEN.CC'){const b=a.get(name);if(b)return b;}for(const a of side.art){const b=name[0]==='#'?a.getId(parseInt(name.slice(1),16)):a.get(name);   /* '#659': a file whose name we don't know, by its archive number */if(b)return b;}missingArt.add(side.key+':'+name);return null;}
 function pickSide(k,i=0){stopEvents();side=sides[k];classic.setProgram(programs[k==='swords'?'swords':'world']||programs.world||programs.swords);classic.reset();
- let pb=getArt('mm4.pal');pal=XEEN.readPalette(pb||new Uint8Array(768));if(window.xeenLayout)xeenLayout.reset();   /* after the palette: the Classic frame draws at once */
+ let pb=getArt('mm4.pal');pal=XEEN.readPalette(pb||new Uint8Array(768));if(typeof flat!=="undefined")flat.forget();if(window.xeenLayout)xeenLayout.reset();   /* after the palette: the Classic frame draws at once */
  pickArea(i);}
 function styleName(s){return {town:'town',cave:'cave',towr:'tower',cstl:'castle',dung:'dungeon',scfi:'sci-fi'}[s]||s;}
 
@@ -415,7 +415,7 @@ const WALL_LOOK=XeenDoors.LOOK;
 function passable(t){return !t||(WALL_LOOK[t]&&WALL_LOOK[t][2]);}
 
 // ---------- building an area ----------
-function pickArea(i){if(area)keepSeen();if(!side.areas.length){$('status').textContent=side.label+': no maps could be read from these files.';return;}curIdx=+i;area=side.areas[+i];$('area').value=side.key+':'+i;buildWorld();}
+function pickArea(i){if(area)keepSeen();if(!side.areas.length){$('status').textContent=side.label+': no maps could be read from these files.';return;}curIdx=+i;area=side.areas[+i];if(typeof flat!=='undefined')flat.forget();$('area').value=side.key+':'+i;buildWorld();}
 function cellAt(x,y){ // area-wide square -> {maze,lx,ly,sq}
  if(!world||x<0||y<0||x>=area.w||y>=area.h)return null;
  const mz=world.grid[(y>>4)*(area.w>>4)+(x>>4)];if(!mz)return null;
@@ -431,7 +431,7 @@ function buildWorld(){
  const root=new THREE.Group(),grid=new Array((area.w>>4)*(area.h>>4)).fill(null);
  for(const a of area.mazes)grid[a.gy*(area.w>>4)+a.gx]=a.maze;
  world={root,grid,heights:null,blocked:new Uint8Array(area.w*area.h)};
- const plain=tex('f'+area.style+'1.fwl',0);if(plain&&plain.userData.w)WALL_H=S*plain.image.height/plain.image.width*tall();EYE=classicView()?WALL_H*CLASSIC_VIEW.eye:.9;world.classic=classicView();
+ const plain=tex('f'+area.style+'1.fwl',0);if(plain&&plain.userData.w)WALL_H=S*plain.image.height/plain.image.width;world.classic=classicView();
  if(area.outdoors)buildOutdoors(root);else buildIndoors(root);
  addThings(root);
  scene.add(root);drawMiniBase();placePlayer();
@@ -482,7 +482,7 @@ function turnSky(){if(!world||!area||(!area.outdoors&&!world.sky))return;const f
 function addSky(root,file){ // the game draws its sky as a fixed picture above the horizon, so we do too
  scene.fog=new THREE.Fog(0x8fb8e8,S*18,S*60);scene.background=new THREE.Color(0x8fb8e8);
  const c=frameCanvas(file,big(file));if(!c)return;
- const bg=document.createElement('canvas');bg.width=c.width;bg.height=Math.round(c.height/(classicView()?CLASSIC_VIEW.horizon:.5));const g=bg.getContext('2d');
+ const bg=document.createElement('canvas');bg.width=c.width;bg.height=Math.round(c.height/.5);const g=bg.getContext('2d');
  g.drawImage(c,0,0);const row=g.getImageData(0,c.height-1,c.width,1).data;let r=0,gg=0,b=0,n=0;
  for(let k=0;k<row.length;k+=4)if(row[k+3]){r+=row[k];gg+=row[k+1];b+=row[k+2];n++;}
  const hz=n?`rgb(${r/n|0},${gg/n|0},${b/n|0})`:'#8fb8e8';g.fillStyle=hz;g.fillRect(0,c.height,c.width,bg.height-c.height);
@@ -534,13 +534,13 @@ function updateFacing(){if(!world||!world.facing)return;const scale=S/168,div=ar
   let i=rel,flip=false;if(f.n===2)i=rel?1:0;else if(f.n===3&&rel===3){i=1;flip=true;}
   const key=i+(flip?'f':'');if(f.cur===key)continue;f.cur=key;const t=tex(f.file,i);if(!t)continue;
   sp.material=mat('sp|'+f.file+'|'+key+'|'+artMode,()=>{let m=t;if(flip){m=t.clone();flipTex.add(m);m.wrapS=THREE.RepeatWrapping;m.repeat.x=-1;m.offset.x=1;m.needsUpdate=true;}return new THREE.SpriteMaterial({map:m,alphaTest:0.5});});
-  const w=t.image.width*scale*f.k/div,h=t.image.height*scale*f.k/div*tall();sp.scale.set(w,h,1);sp.position.y=f.base+h/2;}}
+  const w=t.image.width*scale*f.k/div,h=t.image.height*scale*f.k/div;sp.scale.set(w,h,1);sp.position.y=f.base+h/2;}}
 function addThings(root){
  const scale=S/168;let things=0;const seen=new Set();
  for(const a of area.mazes){const mob=a.maze.mob;if(!mob)continue;
   const put=(file,frame,x,y,k,dir)=>{const t=tex(file,frame);if(!t)return;
    const sp=new THREE.Sprite(mat('sp|'+file+'|'+frame+'|'+artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));
-   const w=t.image.width*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1),h=t.image.height*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1)*tall();
+   const w=t.image.width*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1),h=t.image.height*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1);
    const wx=(a.gx*16+x+0.5)*S,wz=-(a.gy*16+y+0.5)*S,key=file+'|'+wx+'|'+wz;if(seen.has(key))return;seen.add(key);sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.file=file;root.add(sp);things++;
    const n=dir===undefined?1:frameTotal(file);if(n>1){sp.userData.face={file,dir,n,k,base:sp.position.y-h/2,cur:'0'};(world.facing||(world.facing=[])).push(sp);}};
   for(const o of mob.objects){if(o.x<=-100||o.y<=-100)continue;const id=mob.objectSprites[o.i];if(id!==undefined)put(objFile(id),0,o.x,o.y,id>=100?1:0.6,o.dir&3);}
@@ -552,11 +552,11 @@ function addThings(root){
  world.things=things;}
 /* a map's monster number i stands at x,y (counted from that map's corner); several on one square stand side by side */
 function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[i])return;
- const m=mob.monsters[i],type=mob.monsterTypes[m.i],mon=side.monsters[type],img=mon?mon.image:type;if(img===undefined)return;
+ const m=mob.monsters[i],type=mob.monsterTypes[m.i],mon=monsterList()[type],img=mon?mon.image:type;if(img===undefined)return;
  const P0=play();if(P0.killed&&P0.killed.has(side.key+':'+a.id+':'+i))return;
  const file=String(img).padStart(3,'0')+'.mon',t=tex(file,0);if(!t)return;
  if(!world.mons)world.mons=new Map();const key=a.id+':'+i;let sp=world.mons.get(key);
- const div=artMode==='up2'?2:artMode==='up4'?4:1,k=0.55,scale=S/168,w=t.image.width*scale*k/div,h=t.image.height*scale*k/div*tall();
+ const div=artMode==='up2'?2:artMode==='up4'?4:1,k=0.55,scale=S/168,w=t.image.width*scale*k/div,h=t.image.height*scale*k/div;
  if(!sp){sp=new THREE.Sprite(mat('sp|'+file+'|0|'+artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));(root||world.root).add(sp);world.mons.set(key,sp);
   sp.userData.anim={file,n:Math.min(8,frameTotal(file)),k,cur:0,phase:Math.random()*8};}
  if(!world.monSq)world.monSq=new Map();if(sp.userData.sq){const c=world.monSq.get(sp.userData.sq);if(c)world.monSq.set(sp.userData.sq,c-1);}
@@ -570,7 +570,7 @@ function updateAnim(t){if(!world||!world.mons)return;const scale=S/168,div=artMo
   if(A.att&&t<A.att.until){file=A.att.file;i=Math.min(A.att.n-1,Math.floor((t-A.att.from)/110));}else{if(A.att){A.att=null;A.cur='x';}if(A.n<2&&A.cur!=='x')continue;i=XeenFightRules.picture(A.n,Math.floor(t/130+A.phase),sp.userData.stats&&sp.userData.stats.sways);}
   const key=file+i;if(key===A.cur)continue;A.cur=key;
   const tx=tex(file,i);if(!tx)continue;sp.material=mat('sp|'+file+'|'+i+'|'+artMode,()=>new THREE.SpriteMaterial({map:tx,alphaTest:0.5}));
-  const w=tx.image.width*scale*A.k/div,h=tx.image.height*scale*A.k/div*tall();sp.scale.set(w,h,1);sp.position.y=A.base+h/2;}}
+  const w=tx.image.width*scale*A.k/div,h=tx.image.height*scale*A.k/div;sp.scale.set(w,h,1);sp.position.y=A.base+h/2;}}
 /* a monster swings: play its NNN.att frames once */
 /* the game's own sound effects (xeen/sound.js), from whichever side's files hold them */
 /* the CD's spoken lines (speech.js), when the player has added the MUSIC folder */
@@ -1784,6 +1784,8 @@ addEventListener('keydown',e=>{const open=$('setp').style.display==='block';
  if(e.code==='KeyO'&&$('load').style.display==='none'&&!e.repeat&&!(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)))showSettings();},true);
 /* square-by-square moving: one square or a quarter turn at a time, animated */
 let stepAnim=null;
+/* the painted view goes a square at a time, as the original does: the party is there at once, and the next step waits a moment ((game) two ticks a picture) */
+function begin(a){if(a.yaw!==undefined)game.turns=(game.turns|0)+1;else game.steps=(game.steps|0)+1;if(typeof flat!=='undefined'&&flat.on()){if(a.yaw!==undefined)a.y0=player.yaw=a.yaw;else{player.x=a.x0=a.x1;player.z=a.z0=a.z1;}a.d=.11;}stepAnim=a;}
 function snapToSquare(){player.x=(Math.floor(player.x/S)+.5)*S;player.z=-(Math.floor(-player.z/S)+.5)*S;player.yaw=Math.round(player.yaw/(Math.PI/2))*(Math.PI/2);stepAnim=null;}
 function offGrid(){const q=Math.PI/2,cx=(Math.floor(player.x/S)+.5)*S,cz=-(Math.floor(-player.z/S)+.5)*S;return Math.abs(player.x-cx)>.01||Math.abs(player.z-cz)>.01||Math.abs(player.yaw-Math.round(player.yaw/q)*q)>.001;}
 function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(player.x-stepAnim.lx)>.01||Math.abs(player.z-stepAnim.lz)>.01))stepAnim=null;   /* something else moved the party (a teleport): drop the step */
@@ -1792,15 +1794,15 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
   stepAnim.lx=player.x;stepAnim.lz=player.z;if(stepAnim.t>=1)stepAnim=null;return;}
  if(!canStart)return;if(offGrid()){snapToSquare();return;}   /* after flying, a load, a teleport or a redraw: back to the middle of the square, facing straight */
  const quarter=Math.PI/2;
- if(keys.ArrowLeft||keys.KeyQ||keys.Ttl){stepAnim={y0:player.yaw,yaw:player.yaw+quarter,t:0,d:.18};return;}
- if(keys.ArrowRight||keys.KeyE||keys.Ttr){stepAnim={y0:player.yaw,yaw:player.yaw-quarter,t:0,d:.18};return;}
+ if(keys.ArrowLeft||keys.KeyQ||keys.Ttl){begin({y0:player.yaw,yaw:player.yaw+quarter,t:0,d:.18});return;}
+ if(keys.ArrowRight||keys.KeyE||keys.Ttr){begin({y0:player.yaw,yaw:player.yaw-quarter,t:0,d:.18});return;}
  let f=0,sd=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f=1;else if(keys.KeyS||keys.ArrowDown||keys.Tback)f=-1;else if(keys.KeyA||keys.Tleft)sd=-1;else if(keys.KeyD||keys.Tright)sd=1;
  if(!f&&!sd)return;const sn=Math.round(Math.sin(player.yaw)),cs=Math.round(Math.cos(player.yaw));if(Math.abs(sn)+Math.abs(cs)!==1){snapToSquare();return;}
  const dx=-sn*f+cs*sd,dy=cs*f+sn*sd;   /* squares: x east, y north */
  const ax=Math.floor(player.x/S),ay=Math.floor(-player.z/S),bx=ax+dx,by=ay+dy;
  {const why=groundStops(bx,by);if(why){sayStopped(why);return;}}
  if(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by)){if(!stepAnim)bump();return;}
- stepAnim={x0:player.x,z0:player.z,x1:(bx+.5)*S,z1:-(by+.5)*S,t:0,d:game.run||keys.ShiftLeft?.16:.26};}
+ begin({x0:player.x,z0:player.z,x1:(bx+.5)*S,z1:-(by+.5)*S,t:0,d:game.run||keys.ShiftLeft?.16:.26});}
 let bumpT=0;function bump(){const n=performance.now();if(n-bumpT>600){bumpT=n;toast('The way is blocked.');}}
 /* torchlight: dungeons darken with distance and flicker a little; outdoors is left alone */
 let fogBase=null;
@@ -1906,11 +1908,25 @@ function frame(t){requestAnimationFrame(frame);if(opening.player.on){last=t;retu
  if(SET.look==='c')player.pitch=0;turnSky();roofOrSky();applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');
  if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+EYE;player.y+=(gy-player.y)*Math.min(1,dt*12);}
- {const b=world.classic&&!player.fly?CLASSIC_VIEW.back:0;camera.position.set(player.x+Math.sin(player.yaw)*b,player.y,player.z+Math.cos(player.yaw)*b);}camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
- updateFacing();updateAnim(t);updateMonsters(t);renderWorld(dt);drawMini();checkEvents();
+ camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+ updateFacing();updateAnim(t);updateMonsters(t);if(!flat.frame())renderWorld(dt);drawMini();checkEvents();
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);
  $('info').textContent=c?`map ${c.maze.id}  square ${c.lx},${c.ly}  walls N${c.sq.north} E${c.sq.east} S${c.sq.south} W${c.sq.west}  flags ${c.sq.flags}`:'outside the map';}
 requestAnimationFrame(frame);
+/* Classic's window on the world, painted as the original does (view-classic.js): what stands where, for the page's world */
+const flatScene=beat=>{const m=hereMaze()||{id:0,style:'town',wallTypes:[],surfaceTypes:[]},x=Math.floor(player.x/S),y=Math.floor(-player.z/S),clouds=side.key==='clouds',id=m.id,mine=area.outdoors?area.mazes.filter(a=>a.maze===m):area.mazes;
+ const odd=!clouds&&(id>=53&&id<=88&&id!==73||id>=113&&id<=120||[125,126,128,129].includes(id)),out=area.outdoors?15:clouds?(id>=25&&id<=27?7:0):odd?6:0,things=[],hung=[],monsters=[];
+ for(const a of mine){const mob=a.maze.mob;if(!mob)continue;const X=a.gx*16,Y=a.gy*16;
+  for(const o of mob.objects){const n=mob.objectSprites[o.i];if(n!==undefined&&o.x>-100)things.push({x:X+o.x,y:Y+o.y,id:n,file:objFile(n),dir:o.dir&3});}
+  for(const o of mob.wallItems){const n=mob.wallSprites[o.i];if(n!==undefined)hung.push({x:X+o.x,y:Y+o.y,dir:o.dir&3,id:n,file:String(n).padStart(3,'0')+'.pic'});}}
+ const t=performance.now();for(const sp of world.mons?world.mons.values():[]){const u=sp.userData,A=u.anim;if(!sp.visible||u.dead||!A)continue;const att=A.att&&t<A.att.until;
+  monsters.push({x:u.gx,y:u.gy,bobs:u.stats.flying,file:att?A.att.file:A.file,frame:att?Math.min(A.att.n-1,Math.floor((t-A.att.from)/110)):XeenFightRules.picture(A.n,Math.floor(beat+A.phase),u.stats.sways)});}
+ return {x,y,facing:facing(),side:side.key,tick:beat,odd:(game.steps|0)+(game.turns|0),spun:game.turns|0,dark:SET.light==='c'&&inTheDark(),sky:skyFile(),own:!classicFights(),beyond:()=>out,things,hung,monsters,flying:game.flying,moves:clouds||lent('t')?'clouds.dat':'dark.dat',swings:clouds||lent('p')?'xeenpic.dat':'darkpic.dat',
+  noHorizon:side.key==='swords'||(clouds?id>=25&&id<=27:id>=89&&id<=112||id===128||id===129),map:{id,style:m.style,outdoors:!!area.outdoors,walls:m.wallTypes,ground:m.surfaceTypes},square:(a,b)=>{const c=cellAt(a,b);return c?c.sq:null;}};};
+const flat=XeenClassicView.stage({host:$('view'),rect:()=>xeenLayout.viewRect(),on:()=>!!world&&!!side&&world.classic&&classicView()&&!player.fly&&$('load').style.display==='none',scene:flatScene,pal:()=>pal,art:getArt,
+ key:()=>[area.id,artMode,swinging()].join(':'),grow:c=>artMode==='orig'?c:artMode==='up4'?upscale2x(upscale2x(c)):upscale2x(c)});
+/* monsters in the middle of a blow: their pictures change between two beats */
+function swinging(){let n=0;for(const sp of world.mons?world.mons.values():[])if(sp.userData.anim&&sp.userData.anim.att)n++;return n;}
 
 // ---------- controls ----------
 $('files').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{takeFiles([...e.target.files]);e.target.value='';};
@@ -1931,7 +1947,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';if(artMode!=='orig')SET.artMode=artMode;saveSet();if($('setp').style.display==='block')drawSetUI();if(area)rebuildKeep();};
 RabSkin.apply();
-window.lab={goToMaze,fights,moveMonster,seenSet,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={flat,goToMaze,fights,moveMonster,seenSet,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>
