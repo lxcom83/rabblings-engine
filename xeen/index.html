@@ -1551,7 +1551,8 @@ function applySet(o){/* put one option into effect now */
  if(!o||o==='screen'){xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}
  if(!o||o==='music'){if(SET.music==='c')music.stop();else if(o)musicHere();}}
 function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
-function setLevel(n,from){SLID().forEach((o,i)=>{if(o.k!=='screen')SET[o.k]=i<n?'r':'c';});saveSet();applySet();drawSetUI(from);}
+function setLevel(n,from){SLID().forEach((o,i)=>{if(o.k!=='screen')SET[o.k]=i<n?'r':'c';});if(!TOUCH){if(n===0)SET.screen='c';else if(SET.screen==='c')SET.screen='x';}   /* the Classic end is the original's own frame too (on phones the toolbar stays) */
+ saveSet();applySet();drawSetUI(from);}
 const sliders=[];
 function sliderText(){const n=level();return (n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:SET[o.k]==='x'?o.x:o.c)).join(' · ');}
 function syncSliders(except){const n=level(),v=n===null?SLID().filter(o=>SET[o.k]==='r').length:n;for(const sl of sliders){if(sl.r!==except)sl.r.value=v;sl.now.textContent=sliderText();}}
