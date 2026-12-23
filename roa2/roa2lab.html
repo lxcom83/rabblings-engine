@@ -435,12 +435,29 @@ function drawBattle(){if(!battle)return;BV.want=bvTarget();
     if(Math.abs(dx)<.5&&Math.abs(dy)<.5)BV.cam={...BV.want};else{BV.cam.x+=dx*.22;BV.cam.y+=dy*.22;BV.raf=requestAnimationFrame(step);}
     drawBattleFrame();};
   step();drawBattleStatus();}
+// Rabblings looks for the battle art, made once per picture and kept:
+//  softGrid: the battlefield's dark grid lines (pure black pixels where 2y-x is 12 or 13, or 2y+x is 11 or 12, mod 20,
+//    measured on all four backgrounds) repainted from the ground beside them, keeping a faint seam;
+//  up: the pixel-art upscaler's 2x (render/upscale.js), drawn down to the close view's 1.5x for clean edges.
+const artLook=new WeakMap();
+function lookOf(src,{soft=false,up=false}={}){if(!src)return src;const key=(soft?'s':'')+(up?'u':'');let m=artLook.get(src);if(!m){m={};artLook.set(src,m);}
+  if(m[key])return m[key];let c=src;
+  if(soft){const w=src.width,h=src.height,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(src,0,0);
+    const im=g.getImageData(0,0,w,h),d=im.data,src2=new Uint8ClampedArray(d);
+    const line=(x,y)=>{const a=((2*y-x)%20+20)%20,b=((2*y+x)%20+20)%20;return a===12||a===13||b===11||b===12;};
+    const black=i=>src2[i+3]===0||src2[i]+src2[i+1]+src2[i+2]<24;   // (the lines are colour 0: transparent, the black behind shows)
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(!black(i)||!line(x,y))continue;
+      let r=0,gg=0,bb=0,n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const j=(Y*w+X)*4;if(black(j)&&line(X,Y))continue;r+=src2[j];gg+=src2[j+1];bb+=src2[j+2];n++;}
+      if(!n)continue;const k=.9;d[i]=r/n*k;d[i+1]=gg/n*k;d[i+2]=bb/n*k;d[i+3]=255;}
+    g.putImageData(im,0,0);c=o;}
+  if(up&&window.RabUpscale){try{c=RabUpscale.scale2x(c);}catch(e){}}
+  m[key]=c;return c;}
 function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE,Z=bvZoom();
   bx.setTransform(1,0,0,1,0,0);bx.fillStyle='#000';bx.fillRect(0,0,320,200);
-  bx.imageSmoothingEnabled=Z>1&&SET.art==='r';
+  bx.imageSmoothingEnabled=Z>1;   // in the close view the art is first upscaled 2x, then drawn down to 1.5x
   bx.setTransform(1,0,0,1,-Math.round(BV.cam.x),-Math.round(BV.cam.y));
   const W=(c,r)=>{const p=S.screenOf(c,r);return {x:p.x*Z,y:p.y*Z};};
-  const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(back,0,0,320*Z,200*Z);
+  const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(lookOf(back,{soft:SET.fight==='r',up:Z>1}),0,0,320*Z,200*Z);
   const items=[];const G=S.GRID;
   for(let r=0;r<G.rows;r++)for(let c=0;c<G.columns;c++){const v=b.field.cells[r*G.columns+c];if(v&&v!==S.OFF_FIELD)items.push({d:c-r,k:0,c,r,v});}
   for(const u of b.units)items.push({d:u.column-u.row,k:1,c:u.column,r:u.row,u});
@@ -449,7 +466,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
   const diamond=(c,r,s=1)=>{const p=W(c,r);bx.beginPath();bx.moveTo(p.x-10*Z*s,p.y);bx.lineTo(p.x,p.y-5*Z*s);bx.lineTo(p.x+10*Z*s,p.y);bx.lineTo(p.x,p.y+5*Z*s);bx.closePath();};
   if(bsel&&!b.moved.has(bsel.id)){const reach=S.reach(b,bsel);
     if(!MK){bx.globalAlpha=.35;bx.fillStyle='#ffd34a';for(const q of reach.values()){diamond(q.c,q.r);bx.fill();}bx.globalAlpha=1;}
-    else{bx.fillStyle='rgba(255,211,74,.13)';bx.strokeStyle='rgba(255,211,74,.75)';bx.lineWidth=1;
+    else{bx.fillStyle='rgba(255,226,140,.10)';bx.strokeStyle='rgba(255,226,140,.42)';bx.lineWidth=1;
       for(const q of reach.values()){diamond(q.c,q.r,.92);bx.fill();bx.stroke();}
       // the way to the square under the pointer, dashed, with a marker where it ends
       const h=BV.hover,end=h&&reach.get(h.r*S.GRID.columns+h.c);
@@ -464,7 +481,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       const ox=Math.round(p.x-pic.w*Z/2),oy=Math.round(p.y+5*Z-pic.h*Z);
       // Rabblings combat: a fighter standing just behind a rock or bush shows through it
       const hides=MK&&b.units.some(u=>S.alive(b,u)&&u.column-u.row<it.d&&u.column-u.row>=it.d-2&&Math.abs((u.column+u.row)-(it.c+it.r))<=2);
-      if(hides)bx.globalAlpha=.5;bx.drawImage(pic.c,ox,oy,pic.w*Z,pic.h*Z);bx.globalAlpha=1;continue;}
+      if(hides)bx.globalAlpha=.5;bx.drawImage(lookOf(pic.c,{up:Z>1}),ox,oy,pic.w*Z,pic.h*Z);bx.globalAlpha=1;continue;}
     const u=it.u,up=S.alive(b,u),set=figures(u.figure);if(!set)continue;
     let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)continue;}
     const fr=sq.frames[0];if(!fr)continue;
@@ -481,7 +498,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       bx.fillStyle=bx.strokeStyle;bx.beginPath();bx.arc(ex,ey,1.4*Z,0,7);bx.fill();bx.globalAlpha=1;bx.lineWidth=1;}
     if(u===bsel){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
     bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;
-    bx.drawImage(fr.c,Math.round(p.x+(sq.x+fr.x)*f),Math.round(p.y+(sq.y+fr.y)*f),fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;}
+    bx.drawImage(f>1?lookOf(fr.c,{up:true}):fr.c,Math.round(p.x+(sq.x+fr.x)*f),Math.round(p.y+(sq.y+fr.y)*f),fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;}
   bx.setTransform(1,0,0,1,0,0);
   if(Z>1)drawBattleMap(b);}
 // the small map: every square of the field, the fighters as dots, and the part the view shows
