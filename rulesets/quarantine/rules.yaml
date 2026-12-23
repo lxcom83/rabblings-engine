@@ -1,0 +1,75 @@
+# Quarantine (Imagexcel / GameTek, 1994), vanilla ruleset for the Rabblings engine.
+# Numbers marked (game) were read from the DOS game: its program, its data files or its memory while running in
+# DOSBox. Numbers marked (ours) are our own until the game's code for them is read. Words and pictures are never
+# copied here: the page reads them from the player's own CD. Mods override any entry by its name.
+format: "rabblings-ruleset"
+version: 1
+game: "quarantine"
+
+start:
+  district: 1                 # Old Kemo (game)
+  at: [69376, 9984]           # game units: square (135.5, 19.5) (game, read from memory)
+  facing: "east"              # (game)
+  money: 10                   # (game: the dashboard shows $00010)
+  armour: 100                 # (game)
+  ammo: 250                   # headlight guns, standard cab issue, max 250 (game's shop text); starting count (ours)
+
+districts:                    # order of play and names from the program (game); music = CD track (game: Old Kemo plays track 3)
+  - {no: 1, name: "Old Kemo", map: "KCITY", fares: "FARE1", music: 3, garages: {b35: "weapon", b77: "repair", b36: "exit"}}
+  - {no: 0, name: "Downtown Core", map: "CITY", fares: "FARE0", music: 2, garages: {b21: "repair", b60: "exit"}}
+  - {no: 2, name: "The Parklands", map: "PCITY", fares: "FARE2", music: 4, garages: {b72: "repair", b62: "weapon", b2c: "exit", b6e: "weapon"}}
+  - {no: 3, name: "The Projects", map: "JCITY", fares: "FARE3", music: 5, garages: {b21: "repair", b70: "exit"}}
+  - {no: 4, name: "The Wharf", map: "WCITY", fares: "FARE4", music: 6, garages: {b21: "repair"}}
+  - {no: 5, name: "The Underground", map: "SCITY", music: 7}
+# Garage blocks are written bNN with NN the block number in hex. Which garage blocks each district has is the game's (its BAY?.DAT counts match); which shop each block is, is ours.
+# Music per district other than Old Kemo follows "district + 2" (ours, from Old Kemo and the start-up's track 2).
+
+cab:                          # world units: 64 game units each (a square is 8)
+  hover: 0.19                 # eye height over the road (game: matched against DOSBox views)
+  lens: {focal_x: 316, focal_y: 379}   # pixels, 1.2 times taller than wide for VGA (game: matched)
+  top_speed: 9                # (ours)
+  reverse_speed: 3            # (ours)
+  accelerate: 6               # (ours)
+  brake: 14                   # (ours)
+  glide: 3                    # slowing when no key is held (ours)
+  radius: 0.35                # (ours)
+
+fares:                        # (ours, except where marked)
+  hail_range: 3               # squares
+  pick_range: 1.1
+  stop_speed: 0.6
+  fare_min: 0                 # (game)
+  fare_per_square: 1          # (game) the fare is the straight distance in squares, give or take 3%
+  late_per_second: 10         # (game) the meter loses this much each second past the time allowed
+  time_factor: 1.1            # (game) seconds allowed a square, times the district's percentage in GAME.ENC (70, 140, 55, 90, 100)
+  trip_squares: [6, 22]
+  arrive_range: 1.2
+  run_over_speed: 2.0
+  run_over_range: 0.45
+  job_every: 2                # ordinary fares between offers of the district's next job
+  job_time: 150               # seconds
+  bomb_time: 120
+  bomb_range: 1.5
+  job_pay: 100
+  job_pay_step: 50
+# The jobs themselves, in order, and every word passengers say, come from FARE.ENC and FARE?.ENC (game).
+# The first figure of a job's code is its kind: 7 deliver, 5 bomb a place (E to throw the bomb), 3 and 1 destroy (game).
+
+combat:                       # (ours)
+  fire_every: 0.09
+  bullet_speed: 40
+  bullet_life: 1.0
+  bullet_damage: 1
+  enemy_bullet_damage: 2
+  enemy_fire_every: 1.1
+  enemy_sight: 7
+  enemy_shoot_range: 4
+  ram_damage: 6
+  max_enemies: 3
+  spawn_every: 12
+# Enemy kinds (speed, gun, hit points, size, worth) are the 21 records of ENEMY.ENC, matched to the program's list of
+# vehicle pictures; which kinds appear is its first spawn list (game).
+
+shops:                        # (game) prices, amounts and each district's stock come from your GAME.ENC and BSTOCK.ENC,
+                              # the goods' words from SKIPIT.EXE; nothing here overrides them yet
+  repair_per_percent: 5       # (game) GAME.ENC's flat rate, used only if GAME.ENC is missing
