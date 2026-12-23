@@ -40,6 +40,8 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    await pg.evaluate(()=>lab.saveGame());await pg.enterWorld();await pg.click('#msg button:has-text("Continue")');await pg.waitForTimeout(500);
    ok(await pg.at()==='28,8,9'&&await pg.P('P.gold')===900&&await pg.P('P.day')===2,'a saved game comes back where it was');
    ok(await pg.evaluate(()=>{const P=lab.play();return Object.keys(P.seen||{}).length===1&&atob(Object.values(P.seen)[0]).split('').some(c=>c.charCodeAt(0));}),'explored squares are kept in the save');
+   await pg.P('P.gold=5');await pg.go(28,9,2);await pg.keyboard.press('Space');await pg.waitForTimeout(400);ok(/fallen/.test(await pg.textContent('#msg')),'a deadly trap ends the game');
+   await pg.click('#msg button:has-text("Load the saved game")');await pg.waitForTimeout(1200);ok(await pg.at()==='28,8,9'&&await pg.P('P.gold')===900&&await pg.P('P.party.members.every(m=>m.hp>0)'),'and the last save brings it back');
    ok(await pg.isHidden('#mini'),'the corner shows the game\'s name, not a map');await pg.click('.lay-hot[title="Map"]');await pg.waitForTimeout(200);ok(await pg.isVisible('#mini'),'and the map when clicked');
    await pg.skill(4,0);await pg.waitForTimeout(200);ok(await pg.isHidden('#mini'),'no Cartographer, no map');
    await pg.go(33,8,8);ok(await pg.evaluate(()=>!lab.world.root.visible),'a dark map shows nothing');await pg.P('P.light=1');await pg.waitForTimeout(200);ok(await pg.evaluate(()=>lab.world.root.visible),'until Light is cast');
@@ -63,6 +65,10 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    ok(/attack/i.test(await pg.textContent('#msg')),'then the fight starts');
    for(let i=0;i<80&&await pg.evaluate(()=>lab.game.busy);i++){const t=await pg.textContent('#msg');const w=/attack!|wins/.test(t)?1:1;await pg.keyboard.press(String(w));await pg.waitForTimeout(350);}
    ok(await pg.evaluate(()=>!lab.game.busy&&lab.play().party.members.some(m=>m.exp>0)),'and can be won');await pg.context().close();}
+  console.log('Resting');
+  {const pg=await open(FX.playable(),CLASSIC);await pg.evaluate(()=>{const m=lab.play().party.members;m[0].hp=0;m[1].hp=1;m[1].sp=0;m[2].hp=1;m[2].cond={poisoned:true,paralysed:true};lab.rest();});await pg.waitForTimeout(300);
+   ok(await pg.P('P.party.members.every(m=>m.hp===m.maxHp)&&P.party.members[1].sp===P.party.members[1].maxSp'),'food and eight hours: everyone whole, the unconscious too');ok(await pg.P('JSON.stringify(P.party.members[2].cond)')==='{"poisoned":true}','paralysis wears off, poison does not');
+   await pg.evaluate(()=>{const P=lab.play();P.food=0;P.party.members[1].hp=1;P.party.members[1].sp=0;lab.rest();});await pg.waitForTimeout(200);await pg.click('#msg button:has-text("Rest")');await pg.waitForTimeout(300);ok(await pg.P('[P.party.members[1].hp,P.party.members[1].sp].join()')==='1,0','no food: nothing comes back');await pg.context().close();}
   console.log('Phone');
   {const pg=await open(FX.playable(),null,{viewport:{width:390,height:780},hasTouch:true,isMobile:true});ok(await pg.isVisible('#castbtn')&&await pg.isVisible('#questbtn'),'cast and quest buttons to tap');
    await pg.tap('#castbtn');await pg.waitForTimeout(300);ok(/cast/i.test(await pg.textContent('#msg')),'the cast button opens the spells');if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'phone.png')});await pg.context().close();}

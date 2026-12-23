@@ -58,7 +58,7 @@ function create(ctx){
   return {sp,name:u.stats.name,st:u.stats,get hp(){return u.hp;},set hp(v){u.hp=v;}};}
  function reward(foes){const P=ctx.play();let exp=0,gold=0;
   for(const f of foes){if(f.sp.userData.paid)continue;f.sp.userData.paid=true;exp+=f.st.exp||0;gold+=f.st.gold||0;}
-  if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=up();for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length));
+  if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=party();for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length))*((m.level||1)<15?2:1);   /* an even share, the unconscious included, twice over for heroes below level 15 (measured in the original) */
   return {exp,gold};}
  const sfx=(n,v)=>{if(ctx.sound)ctx.sound(n,v);};
  /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
