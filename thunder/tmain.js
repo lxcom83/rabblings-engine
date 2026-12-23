@@ -863,7 +863,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
    case 10:{const [x,y,z]=a;if(x<64&&y<64){M.L.fZ[y*64+x]=z;worldDirty=true;log('  floor '+x+','+y+' to '+z);}break;}
    case 72:{const dir=a[0]&7,str=a[2]<32768?a[2]:a[2]-65536,x=varArg(a[3]),y=varArg(a[4]),[dx,dy]=DIRS[dir];   /* 72 dir repeat strength x y: a current or a shove */
-    if(a[1]>0)currents.set(x+','+y,{dx,dy,n:str});else if(!busy)tryMove(dx*str/64,dy*str/64);
+    if(a[1]>0)currents.set(x+','+y,{dx,dy,n:str,every:Math.max(1,a[1]-1),last:tickNo});else if(!busy)tryMove(dx*str/64,dy*str/64);
     log('  '+(a[1]>0?'current':'shove')+' '+['north','north-east','east','south-east','south','south-west','west','north-west'][dir]+' '+str+(a[1]>0?' on '+x+','+y:''));break;}
    case 67:{wade=Math.max(0,50-(a[1]&255));log('  in water: eye '+(a[1]&255)+' above the surface');break;}   /* 67 ? eye: how high the party's eyes stay (50 is normal, smaller is deeper); the first number is not known yet */
    case 66:wade=0;log('  out of the water');break;
@@ -1035,13 +1035,15 @@ function heardVoice(n,txt){return new Promise(res=>{let over=false;const end=v=>
  sayVoice(n).then(end);});}
 function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX.setVolume(on?VOL():0);$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(on&&typeof musicNow==='function'&&M)musicNow();if(!on){for(const q of voiceQ.splice(0))q.res(false);}}
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
-let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
+let tickNo=0,currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
 const varArg=v=>v>=32768?sv(v):v;   /* a negative number in a script means "the value of script number n" (a flag, the party's square, a roll: sv) */   /* a negative number in a script means "the value of flag n" */
 function gameTick(){if(!M)return;stepMissiles();
- /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
- const sq=Math.floor(P.x)+','+Math.floor(P.y);
- for(const [k,c] of currents){if(k!==sq){currents.delete(k);continue;}if(!busy)tryMove(c.dx*c.n/64,c.dy*c.n/64);}
+ /* a current (event 72 with a repeat, MAIN.EXE 0x1fa054/0x1fa169): every "repeat - 1" ticks it pushes the party, then ends if
+    the party is no longer on its square x,y. The push comes first, so a current set from a neighbouring square still pushes once. */
+ tickNo++;
+ for(const [k,c] of currents){if(tickNo-c.last<c.every)continue;c.last=tickNo;if(!busy)tryMove(c.dx*c.n/64,c.dy*c.n/64);
+  if(k!==Math.floor(P.x)+','+Math.floor(P.y))currents.delete(k);}
  /* sliding walls: 4 height units per step, a step every "speed" ticks */
  for(let i=slides.length-1;i>=0;i--){const s=slides[i];if(++s.t<s.every)continue;s.t=0;const st=Math.sign(s.left)*Math.min(4,Math.abs(s.left));
   M.L[s.p+'Z'][s.i]+=st;s.left-=st;slideRedraw=1;if(!s.left)slides.splice(i,1);}}
