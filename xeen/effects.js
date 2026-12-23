@@ -3,7 +3,7 @@
    WORLD\XEEN.DAT (every call of 07ff:081e). Our own code. */
 (function(root){
 'use strict';
-const N={kill:4,miss:6,step:[8,7],door:10,scream:11,heal:30,item:20,no:21,drunk:28,fell:38,light:39,stairs:44,gate:45,wall:46,open:47,arrow:49,away:51,gold:54,blow:60};
+const N={kill:4,enchant:13,charge:14,wrong:15,miss:6,step:[8,7],door:10,scream:11,heal:30,item:20,no:21,drunk:28,fell:38,light:39,stairs:44,gate:45,wall:46,open:47,arrow:49,away:51,gold:54,blow:60};
 /* harm to a hero, by kind: plain, magic, fire, electricity, cold, poison, energy, sleep (1b98:2d0d and 2667:14fd say the same) */
 const BLOW=[29,27,22,23,24,26,25,38];
 /* what a monster sends from afar, by the kind of its harm: the sound (2787) and the picture pow<n>.icn (2780) */

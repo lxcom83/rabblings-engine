@@ -850,6 +850,14 @@ function runSpot(){const mz=hereMaze();if(!mz||!mz.run)return null;return landsO
 /* what a monster's blow brings with it, by number (the game's list, data 27be) */
 const SPECIAL_WORD=['None','Magic','Fire','Elec','Cold','Poison','Energy','Disease','Insane','Asleep','CurseItm','InLove','DrnSPts','Curse','Paralys','Uncons','Confuse','BrkWpn','Weak','Erad','Age+5','Dead','Stone'];
 const WORLD_WORDS={Bless:'better armour',Heroism:'surer blows','Holy Bonus':'harder blows','Power Shield':'softer wounds',Light:'the way ahead brightens',Levitate:'the party floats a little above the ground','Walk on Water':'the party can walk across deep water','Create Food':'food for everyone','Divine Intervention':'the party is made whole',Clairvoyance:'the stone heads on the frame know yes from no'};
+/* (game) 2b95:0b9e to 0f8f: what Recharge Item, Enchant Item and Item to Gold do to a thing. Words when it fails */
+const enchantable=g=>(g.cat==='weapons'||g.cat==='armour')&&!g.mat&&!g.bonus&&!(g.cat==='weapons'&&g.id===34),rechargeable=g=>g.cat==='other'&&!!XeenRules.power(g)&&(g.mat||0)<=9&&g.id!==53&&!!g.id;
+function spellThing(d,g,m,drop){const P=play(),A=adlib.N,failed=(a,b)=>{adlib.play(A.wrong);return XeenProgram.fmt(classic.H.word(a,b),classic.H.word('Spell Failed!','Spell Failed!'));};
+ if(d==='recharge'){if(!rechargeable(g))return failed('Not Rechargeable','\x0b012\x03c\x0cdNot Rechargeable.  %s');const c=((g.bonus||0)&63)+rollTo(6);g.bonus=((g.bonus||0)&~63)|Math.min(63,c);adlib.play(A.charge);return '';}
+ if(d==='enchant'){if(!enchantable(g))return failed('Not Enchantable','\x0b012\t000\x03cNot Enchantable.  %s');
+  const strength=Math.min(5,rollTo(Math.floor(casterNow(m).level/5)+1)),q=XeenGoods.make(strength,g.cat==='weapons'?1:2,smithRnd);g.mat=q.mat;g.bonus=q.bonus;g.v=2;adlib.play(A.enchant);return '';}   /* at a strength of 1 the maker makes plain things, so the spell can leave a thing as it was */
+ if(g.cat==='weapons'&&g.id===34){adlib.play(A.wrong);return '\x0b012\t000\x03c'+classic.H.word('Spell Failed!','Spell Failed!');}
+ adlib.play(A.charge);P.gold+=rulesOn()?XeenRules.price(g):30;drop();return '';}
 async function castWorld(m,n,inFight){const sp=SPELLS[n]||{},P=play(),pay=()=>payFor(m,n);
  if(inFight&&NOT_IN_FIGHTS.includes(sp.do)){toast(n+' can\'t be cast in a fight.');return false;}
  if(sp.do==='shelter'&&inFight&&(combat.turnOn||combat.style()!=='mm6')){toast(n+' can\'t be cast in the middle of a fight.');return false;}   /* real time: rest with monsters about */
@@ -888,17 +896,15 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n]||{},P=play(),pay=()=>pa
  else if(d==='timewarp'){const r=runSpot();if(!r){toast(n+' fails.');saveGame();return true;}teleport(r.id,r.x,r.y);if(SET.move==='c')snapToSquare();if(inFight&&combat.escape)combat.escape();toast('Time bends, and the party finds itself back where it came in.');}
  else if(d==='shelter'){toast('The party is sheltered.');await rest(true,true);}
  else if(d==='divine'){if(!pay())return false;for(const x of P.party.members){x.cond={};x.hp=x.maxHp;}m.ageAdd=(m.ageAdd||0)+5;toast('The party is made whole. '+m.name+' is five years older for it.');}
- else if(d==='enchant'||d==='recharge'){const L=[];
-  for(const x of P.party.members)for(const g of (x.gear||[]))if(d==='enchant'?['weapons','armour','jewellery'].includes(g.cat)&&!g.mat&&!g.bonus&&!(g.cat==='weapons'&&g.id===34):XeenRules.power(g)&&g.mat<=9&&g.id!==53)L.push({g,who:x});
-  for(const it of (P.pack||[]))if(it.g&&(d==='enchant'?['weapons','armour','jewellery'].includes(it.g.cat)&&!it.g.mat&&!it.g.bonus&&!(it.g.cat==='weapons'&&it.g.id===34):XeenRules.power(it.g)&&it.g.mat<=9&&it.g.id!==53))L.push({g:it.g,pack:it});
-  if(!L.length){toast(d==='enchant'?'Nothing plain enough to enchant.':'Nothing that can be recharged.');return false;}
-  const r=await choose(n,d==='enchant'?'Enchant which item?':'Recharge which item?',[...L.map(x=>gearName(x.g)+(x.who?' ('+x.who.name+')':' (pack)')),'Back']);if(r>=L.length||!pay())return false;const x=L[r],g=x.g;
-  if(d==='recharge'){const c=Math.min(63,((g.bonus||0)&63)+1+Math.floor(Math.random()*6));g.bonus=((g.bonus||0)&~63)|c;toast(gearName(g)+': recharged.');}
-  else{const amt=Math.min(5,1+Math.floor(Math.random()*(Math.floor((m.level||1)/5)+1))),rr=rollMaterial(g.cat,amt*3,true);   /* the game: a strength of 1 to level / 5 + 1, at most 5 */
-   if(!rr.mat&&!rr.bonus){toast(n+' fails.');}else{g.mat=rr.mat;g.bonus=rr.bonus;g.v=2;toast('It is now '+gearName(g)+'.');}}
-  if(x.pack)x.pack.name=gearName(g);}
- else if(d==='gold'){const it=(P.pack||[]).filter(x=>x.g);if(!it.length){toast('Nothing in the pack to turn to gold.');return false;}const c=await choose(n,'Which item?',[...it.map(x=>x.name),'Back']);if(c>=it.length||!pay())return false;
-  const x=it[c],v=rulesOn()?XeenRules.price(x.g):30;P.pack.splice(P.pack.indexOf(x),1);P.gold+=v;toast(x.name+' turns into '+v+' gold.');}
+ else if((d==='enchant'||d==='recharge'||d==='gold')&&classic.on()){const w=await classic.magic.onWhom();if(w<0||!pay())return false;   /* (game) 2964:1b85, 1e03, 2253: on whom, then that hero's belongings; leaving them again gives no spell points back */
+  await classic.hero.items(w,{enchant:'enchant',recharge:'charge',gold:'gold'}[d],null,{who:P.party.members.indexOf(m),then:async(g,who)=>{const h=P.party.members[who],said=spellThing(d,g,m,()=>h.gear.splice(h.gear.indexOf(g),1));if(said)await classic.town.note(said);}});}
+ else if(d==='enchant'||d==='recharge'||d==='gold'){const fit=g=>d==='enchant'?enchantable(g):d==='recharge'?rechargeable(g):!(g.cat==='weapons'&&g.id===34),L=[];
+  if(d!=='gold')for(const x of P.party.members)for(const g of (x.gear||[]))if(fit(g))L.push({g,who:x});
+  for(const it of (P.pack||[]))if(it.g&&fit(it.g))L.push({g:it.g,pack:it});
+  if(!L.length){toast({enchant:'Nothing plain enough to enchant.',recharge:'Nothing that can be recharged.',gold:'Nothing in the pack to turn to gold.'}[d]);return false;}
+  const c=await choose(n,{enchant:'Enchant which item?',recharge:'Recharge which item?',gold:'Which item?'}[d],[...L.map(x=>gearName(x.g)+(x.who?' ('+x.who.name+')':' (pack)')),'Back']);if(c>=L.length||!pay())return false;
+  const x=L[c],name=gearName(x.g),was=P.gold;spellThing(d,x.g,m,()=>P.pack.splice(P.pack.indexOf(x.pack),1));if(x.pack)x.pack.name=gearName(x.g);
+  toast(d==='gold'?name+' turns into '+(P.gold-was)+' gold.':d==='recharge'?gearName(x.g)+': recharged.':'It is now '+gearName(x.g)+'.');}
  saveGame();return true;}
 /* U, or Use in the gear menu: a hero uses an item's power (a wand, a potion, a scroll ...). It casts the spell free at the
    hero's level and takes a charge; the item is gone when the last charge is used (the game's way). In a Day of the Destroyer
