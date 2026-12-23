@@ -9,6 +9,8 @@ const $=id=>document.getElementById(id),T=THUNDER;
 /* settings: one key for the game (ui/options.js); the older thunder-options, thunder-sound and thunder-light are folded in once */
 const SET=RabOptions.store('thunder',{options:'thunder-options',sound:'thunder-sound',light:'thunder-light'});
 let RULESET_VERSION=2;   /* replaced by the version written in the ruleset files once they are read */
+let objSwaps={},placedObjs={},missiles=[],lastBlock=0,held=null,heldCur=null,lastSq=null,doorClk=0;   /* held: the item on the pointer {id, num, name}; lastSq: the square whose triggers last ran on entering */
+const TS_={};   /* trigger state by map and number: f8 (game flags: 4 done, 0x10 waiting, 0x40/0x80 marks), f9 (click marks) */   /* by map: object pictures a script swapped (event 89), objects it placed (event 93) */
 let OT={byId:new Map(),byName:new Map()},monPics=new Map(),monTypes=new Map(),monGroup=null,spawned=0,src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
@@ -670,7 +672,6 @@ const doorOn=(p,x,y)=>doorObjs.find(d=>d.edges.some(e=>e[0]===p&&e[1]===x&&e[2]=
 function partyInDoorway(d){const R=RAD+.05;if(d.edge==='n'){const ly=d.y+d.off;return Math.abs(P.y-ly)<R+(d.edges.length>1?.5:0)&&P.x>d.x-R&&P.x<d.x+1+R;}const lx=d.x+d.off;return Math.abs(P.x-lx)<R+(d.edges.length>1?.5:0)&&P.y>d.y-R&&P.y<d.y+1+R;}
 function placeDoor(d){const m=d.mesh;m.position.set(0,0,0);const k=d.p;if(!d.slide){m.position.y=Y(d.h*k)*(d.rev?-1:1);return;}const s=k*63/64*(d.rev?-1:1);if(d.edge==='n')m.position.x=s;else m.position.z=s;}
 /* the door loop: every 50th of a second, as the game counts its clock */
-let doorClk=0;
 function stepDoors(){const now=CLK.all;let n=now-doorClk;doorClk=now;if(n<=0||n>50)n=n>50?50:0;if(!n)return;
  for(const d of doorObjs){const st=doorState(d),full=d.slide?63:Math.max(1,d.h-1),step=n*d.speed/(d.slide?64:Math.max(1,d.h));
   if(st.s===3){d.p=Math.min(full/(d.slide?64:Math.max(1,d.h)),d.p+step);if(d.p>=full/(d.slide?64:Math.max(1,d.h))-1e-6){st.s=1;st.at=now;}placeDoor(d);}
@@ -685,7 +686,7 @@ function learnSkill(m,id,hard){if(!m||!id||!m.skills)return;const v=m.skills[id]
    straight along its direction (0-255, 0 east, as the party faces) until it meets a wall or the party; then a random standing
    character takes dice d6 + bonus, less armour against its kind of damage. (ours) how fast they fly: the game's speed field is
    0x2000 and we take it as 8 units (an eighth of a square) every 50th of a second. */
-const MISSILES=['firebl1','ice1','light1','acidarr0','mgcmiss0','psndart'];let missiles=[];
+const MISSILES=['firebl1','ice1','light1','acidarr0','mgcmiss0','psndart'];
 function launchMissile(x,y,z,kind,dir,dice,bonus,dkind){const tx=spriteTex(MISSILES[kind]||MISSILES[0]);if(!tx)return;
  const sp=V.sprite(tx,{material:new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true})});const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(x,Y(z)+h/2,y);scene.add(sp);
  const ang=dir/256*Math.PI*2;missiles.push({sp,x,y,z,dx:Math.cos(ang),dy:-Math.sin(ang),dice,bonus,dkind,life:400});log('  a missile flies from '+x.toFixed(1)+','+y.toFixed(1));}
@@ -696,7 +697,6 @@ function stepMissiles(){for(const m of missiles){if(m.gone)continue;const v=8/64
     const ar=CB?CB.partArmour(t,0,m.dkind):0;if(ar)d-=roll(1,ar);if(d>0){t.hp=Math.max(0,t.hp-d);t.splat=d;t.splatUntil=performance.now()+900;}drawParty();say2(t.name+' is hit for '+Math.max(0,d));if(party.every(q=>q.hp<=0))partyFalls();}}}
  for(const m of missiles)if(m.gone&&m.sp){scene.remove(m.sp);m.sp.material.dispose();m.sp=null;}missiles=missiles.filter(m=>!m.gone);}
 /* an item held on the pointer (taken out of the sheet): its pouch picture becomes the pointer; right click puts it back */
-let heldCur=null;
 function heldCursor(){heldCur=null;const it=held&&(RULES.items||[]).find(x=>x.id===held.id),fr=it&&hudArt&&hudArt.shp('ICON')[it.doll];
  if(fr){const cv=document.createElement('canvas');cv.width=fr.w;cv.height=fr.h;const g=cv.getContext('2d'),im=g.createImageData(fr.w,fr.h),P=hudArt.pal;for(let i=0;i<fr.w*fr.h;i++){const v=fr.px[i];if(!v)continue;im.data[i*4]=P[v*3];im.data[i*4+1]=P[v*3+1];im.data[i*4+2]=P[v*3+2];im.data[i*4+3]=255;}g.putImageData(im,0,0);
   heldCur='url('+cv.toDataURL()+') 0 0, auto';}}
@@ -813,7 +813,6 @@ const cell=v=>[v&255,v>>8];   /* squares in scripts: y * 256 + x */
 function sv(v){let n=v>=32768?65536-v:v;if(n<251)return vars[n]||0;switch(n){case 251:return Math.floor(P.x);case 252:return Math.floor(P.y);case 253:return Math.round(P.z+EYE+2);case 254:return facing256();
  case 255:return lastBlock|0;case 256:return held?held.num:-1;case 257:return hudState.active|0;case 258:return 0;}if(n>=300)return roll(1,n-300);return -1;}
 const facing256=()=>(((Math.round((P.yaw+Math.PI/2)/(Math.PI*2)*256))%256)+256)%256;
-let lastBlock=0,held=null;   /* held: the item on the pointer, {id, num} */
 const who=w=>w===0x80?party.map((m,i)=>i).filter(i=>party[i].hp>0):w===0x81?[hudState.active|0]:[w];   /* 0x80 anyone standing, 0x81 the active character */
 const SCRIPT_SKILL=[0,1,2,3,3,4,5,6,7,8,9,10,11,12,13,15,16,17,14];   /* the scripts' skill numbers to ours (0x25505e) */
 function facingIn(lo,hi,mode){const L=lo+16,H=hi-16,f=facing256();if(mode){if(L>H)return f<=L&&f>=H;return f<=L||f>=H;}if(L<H)return f<=L||f>=H;return f>=H&&f<=L;}
@@ -946,13 +945,11 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    A trigger runs if it is not waiting (once-only triggers stop for good when they have run; the others wait until the party
    comes back onto the square or clicks something there). If a test fails and named a mark to go to (2, 19, 20, 39), the
    script runs from that mark instead. */
-const TS_={};   /* trigger state by map and number: f8 (game flags: 4 done, 0x10 waiting, 0x40/0x80 marks), f9 (click marks) */
 function tstate(t){const k=mapNo+':'+trig.indexOf(t);return TS_[k]||(TS_[k]={f8:t.flags&8,f9:0});}
 async function runScript(t){const st=tstate(t);if(st.f8&5)return false;st.orElse=null;let ok=true;for(const c of t.conds){if(!condOk(c,t,st)){ok=false;break;}}
  if(t.conds.length){st.f8&=0x3f;st.f9=0;}
  let from=0;if(!ok){if(st.orElse==null||!st.orElse)return false;const k=t.events.findIndex(e=>e.type===13&&e.a[0]===st.orElse);if(k<0)return false;from=k+1;}
  log('▶ '+t.name+' ('+t.x+','+t.y+')'+(from?' from mark '+st.orElse:''));st.f8|=1;try{await runEvents(t,from,0);}finally{st.f8&=~1;if(!(st.f8&0x40))st.f8|=(t.flags&8)?0x10:4;}return true;}
-let lastSq=null;
 /* the party steps onto a square, or something there was clicked (click: {bit, hi (the other flags byte), x, y, item}) */
 async function runAt(x,y,click){if(busy||(fight&&fight.classic))return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)),g=gen;
  const key=x+','+y;if(click||key!==lastSq){for(const t of here)tstate(t).f8&=~0x10;}if(!click)lastSq=key;
@@ -960,7 +957,7 @@ async function runAt(x,y,click){if(busy||(fight&&fight.classic))return;const her
  for(const t of here){if(busy||gen!==g)break;const st=tstate(t);if(st.f8&0x15)continue;await runScript(t);}}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
-let itemSprites=[],objSprites=[],objSwaps={},placedObjs={};   /* by map: object pictures a script swapped (event 89), objects it placed (event 93) */const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
+let itemSprites=[],objSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
 /* chests stay where they are (opening them comes later) and never take Use from doors, levers or scripts nearby;
    chest armour and chest keys are ordinary items */
 const isChest=t=>/^trunk/i.test(t.pic||'')||/^((Cheap|Basic|Weapon|Medicine|Armor|Scroll|Potion|Shield|Treasure) Chest|Chest of Gold)$/i.test(t.name||'');
