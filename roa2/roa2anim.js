@@ -12,7 +12,8 @@ const A={busy:false,vis:new Map(),focus:null,pops:[],raf:0};
 const speed=()=>{const v=SET.aspeed||(SET.fight==='r'?'fast':'normal');return v==='off'?0:v==='faster'?2.5:v==='fast'?1.6:1;};
 const faceOf=(dc,dr)=>Math.abs(dc)>=Math.abs(dr)?(dc>0?1:3):(dr>0?2:0);
 // where everyone stands before an action
-function snap(b){if(!A.busy&&b.ev&&b.ev.length>500)b.ev.length=0;const m=new Map();for(const u of b.units)m.set(u.id,{c:u.column,r:u.row,facing:u.facing||0,alive:S().alive(b,u)});return {m,from:(b.ev||[]).length};}
+function snap(b){if(!A.busy&&b.ev&&b.ev.length>500)b.ev.splice(0,b.ev.length-80);   // keep the newest for the log
+  const m=new Map();for(const u of b.units)m.set(u.id,{c:u.column,r:u.row,facing:u.facing||0,alive:S().alive(b,u)});return {m,from:(b.ev||[]).length};}
 const seqId=(kind,f)=>kind==='walk'?22+2*f:kind==='attack'?71+2*f:kind==='attack2'?111+2*f:kind==='hit'?30+2*f:kind==='die'?38:null;
 function pick(set,kind,f){if(!set)return null;let q=set.find(x=>x.id===seqId(kind,f));if(!q&&kind==='attack')q=set.find(x=>x.id===seqId('attack2',f));return q||null;}
 // what the picture should show for a fighter right now: {c,r,facing,alive,sq,frame} or null for "as they are"

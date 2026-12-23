@@ -77,7 +77,7 @@ function logLines(b){const name=id=>{const u=[...b.units,...(b.fled||[])].find(x
       if(D.at!=null)dice='attack '+D.at+', rolled '+D.atRoll+(D.pa!=null?' · parry '+D.pa+', rolled '+D.paRoll:'')+(D.raw!=null?(D.power?' · power blow: '+(D.dmgText||'damage')+' at its most = '+D.raw+', armour ignored':' · '+(D.dmgText||'damage')+' = '+D.raw+(D.armour?' − armour '+D.armour:'')+' = '+dmg):'');}
     else if(e.k==='shot'){text=a+(e.dmg?' shoots '+t+': '+e.dmg:' shoots at '+t+' and misses');col=e.dmg?(side(e.tid)==='party'?'#ff4a3a':'#5ad86a'):'#5a7bd8';}
     else if(e.k==='cast'){text=a+' casts '+(e.spell||'a spell')+' at '+t+(e.dmg?': '+e.dmg:e.heal?': +'+e.heal:'');col='#aa78e6';}
-    else if(e.k==='die'){text=t||a;text=a+(e.out?' is knocked out':' falls');col=e.out?'#ff8ad8':'#c9b28a';}
+    else if(e.k==='die'){text=a+(e.out?' is knocked out':' falls');col=e.out?'#ff8ad8':'#c9b28a';}
     else if(e.k==='heal'){text=a+' heals '+e.heal;col='#7fe08a';}
     else if(e.k==='flee'){text=a+' flees the fight';col='#c9b28a';}
     else continue;out.push({text,col,dice});}
@@ -137,7 +137,7 @@ function act0(id,arg){const b=battle;if(!b)return;
   case 'move':mode='move';spellOpen=null;say('Pick a lit square to move to.');break;
   case 'attack':mode='attack';spellOpen=null;say('Pick a foe next to you, or one in range.');break;
   case 'spell':mode=null;spellOpen=spellOpen?null:'quick';break;
-  case 'more':spellOpen=null;banner={text:'More',buttons:[['values','Values'],...(b.noFlee?[]:[['flee','Flee']]),...(u&&!b.acted.has(u.id)?[['computer','Computer fights']]:[]),['ok','Close']]};break;
+  case 'more':spellOpen=null;banner={text:'More',buttons:[['values','Values'],...(b.noFlee||!u||!S().atEdge(b,u)?[]:[['flee','Flee']]),...(u&&!b.acted.has(u.id)?[['computer','Computer fights']]:[]),['ok','Close']]};break;
   case 'guard':banner=null;$('bspell').value='';if(u&&S().guard(b,u)){say(u.name+' guards.');remember(u,{k:'guard'});}break;
   case 'wait':banner=null;$('bspell').value='';if(u&&S().wait(b,u))say(u.name+' waits.');break;
   case 'item':if(u){const list=potions(u);banner={text:'Items:',buttons:[...list.map(x=>x.inHand?['item:'+x.slot,'Drink the '+x.name+' ('+S().MP_COST.item+')']:['hand:'+x.slot,'Take the '+x.name+' in hand ('+S().MP_COST.exchange+')']),['ok','None']]};}break;
@@ -176,8 +176,9 @@ function cast(u,id){countCast(u,id);banner=null;}
 // ---- the hover card over a fighter: name, how they are, and the chance to land a blow on them
 const stateOf=t=>{const f=t.life/t.lifeMax;return t.life<=0?'down':f>=.99?'unhurt':f>.6?'lightly hurt':f>.3?'wounded':'badly hurt';};
 function hitChance(a,t){const b=battle,R=b.rules||{};const P=v=>Math.max(.05,Math.min(.95,v/20));
+  const mode=(u,k)=>{const m=u.mode==='aggressive'?R.mode_aggressive:u.mode==='careful'?R.mode_careful:null;return m&&m[k]||0;};
   if(S().foesNextTo(b,a).includes(t)){const g=b.guarding&&b.guarding.has(t.id),each=(R.parry_each_round==null?1:R.parry_each_round)+(g?1:0);
-    const parries=(b.parried.get(t.id)||0)<each;return Math.round(100*P(a.attack)*(parries?1-P(t.parry+(g?3:0)):1));}
+    const parries=(b.parried.get(t.id)||0)<each,pa=t.parry+mode(t,'parry')+(g?(R.guard_parry||0)+(R.guard_bonus||0):0);return Math.round(100*P(a.attack+mode(a,'attack'))*(parries?1-P(pa):1));}
   if(S().canShoot&&S().canShoot(b,a,t)&&a.missile)return Math.round(100*P(a.missile.value));return null;}
 function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const b=battle;
   const Z=bvZoom(),p=S().screenOf(t.column,t.row),box=$('bcanvas').getBoundingClientRect(),root=$('battle').getBoundingClientRect(),k=box.width/320;
@@ -191,5 +192,5 @@ function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const
 addEventListener('keydown',e=>{if(!on()||$('battle').hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
   const k={m:'move',a:'attack',s:'spell',g:'guard',v:'values',c:'computer',e:'end',Enter:'end',Escape:'cancel',' ':'recentre'}[e.key.length===1?e.key.toLowerCase():e.key];
   if(!k)return;e.preventDefault();const st=state(),a=st.actions.find(x=>x&&x.id===k);if(a&&a.enabled===false)return;act(k);});
-window.ROA2HUD={remember,logLines,packWeapons,refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
+window.ROA2HUD={refit,remember,logLines,packWeapons,refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
 })();

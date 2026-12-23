@@ -184,7 +184,7 @@ function canShoot(b,u,t){if(!u.missile||u.missile.shots<=0||!alive(b,t)||t.side=
   const band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),b.rules),m=u.missile.bands[Math.min(6,band)];
   return band<=6&&m!==-99&&Math.abs(u.column-t.column)+Math.abs(u.row-t.row)<=(b.rules.missile_max_squares||99);}
 function shoot(b,u,t){
-  if(b.acted.has(u.id)||!canShoot(b,u,t)||!canPay(b,u,'shoot'))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;const was=t.life;
+  if(!alive(b,u)||u.status||b.acted.has(u.id)||!canShoot(b,u,t)||!canPay(b,u,'shoot'))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;const was=t.life;
   const ev=()=>{if(b.ev){b.ev.push({k:'shot',id:u.id,tid:t.id,dmg:Math.max(0,was-t.life)});if(!alive(b,t))b.ev.push({k:'die',id:t.id});}};
   const r=b.rng,rules=b.rules,band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),rules),a=1+Math.floor(r()*20);
   if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.missile.value))){b.log.push([b.round,u.name,'shoots and misses',t.name]);ev();check(b);return 'miss';}
@@ -218,17 +218,17 @@ function flee(b,u){if(!alive(b,u)||b.acted.has(u.id)||!atEdge(b,u))return false;
 const POTIONS={'healing potion':{life:'1d20'},'strong healing potion':{life:'3d20'},'magic potion':{astral:'1d20'},'strong magic potion':{astral:'3d20'}};
 const LEFT_HAND=9;   // the left hand (where a shield is carried); the manual: a character can use any item held in the left hand
 function exchangeItem(b,u,x){if(!alive(b,u)||b.acted.has(u.id)||!canPay(b,u,'exchange')||!x)return false;const held=u.items.find(y=>y.slot===LEFT_HAND);
-  const from=x.slot;if(held)held.slot=from;x.slot=LEFT_HAND;spend(b,u,MP_COST.exchange);b.log.push([b.round,u.name,'takes an item in hand',null]);return true;}
+  const from=x.slot;if(held)held.slot=from;x.slot=LEFT_HAND;spend(b,u,MP_COST.exchange);b.log.push([b.round,u.name,'takes an item in hand',null]);if(b.onRefit)try{b.onRefit(u);}catch(e){}return true;}
 function useItem(b,u,x,name){if(!alive(b,u)||b.acted.has(u.id)||!canPay(b,u,'item'))return null;const P=POTIONS[name];if(!P||!x||x.slot!==LEFT_HAND)return null;
   const roll=t=>{const m=/^(\d+)d(\d+)$/.exec(t);let s=0;for(let i=0;i<+m[1];i++)s+=1+Math.floor(b.rng()*+m[2]);return s;};
   let txt='';if(P.life){const g=Math.min(u.lifeMax-u.life,roll(P.life));u.life+=g;txt=g+' life';if(b.ev)b.ev.push({k:'heal',id:u.id,heal:g});}
   if(P.astral&&u.astralMax){const g=Math.min(u.astralMax-u.astral,roll(P.astral));u.astral+=g;txt=g+' astral';}
-  const i=u.items.indexOf(x);if(i>=0)u.items.splice(i,1);b.acted.add(u.id);b.log.push([b.round,u.name,'drinks a '+name+' ('+txt+')',null]);return txt;}
-function attack(b,u,t){if(!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id)||!canPay(b,u,'attack'))return null;b.acted.add(u.id);let res=strike(b,u,t);
+  if(!txt)txt='no effect';const i=u.items.indexOf(x);if(i>=0)u.items.splice(i,1);b.acted.add(u.id);b.log.push([b.round,u.name,'drinks a '+name+' ('+txt+')',null]);return txt;}
+function attack(b,u,t){if(!alive(b,u)||u.status||!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id)||!canPay(b,u,'attack'))return null;b.acted.add(u.id);let res=strike(b,u,t);
   for(let k=1;k<(u.attacks||1)&&alive(b,t)&&alive(b,u);k++){const d=u.damage;if(u.damage2&&k===1)u.damage=u.damage2;res=strike(b,u,t)||res;u.damage=d;}
   check(b);return res;}
 function check(b){const up=s=>b.units.some(u=>u.side===s&&alive(b,u))||(s==='monsters'&&b.waiting.length);
-  if(!up('party'))b.over=b.fled&&b.fled.length?'fled':'monsters';else if(!up('monsters'))b.over='party';return b.over;}
+  if(!up('party'))b.over=b.fled&&b.fled.length&&b.fled.length>=b.units.filter(u=>u.side==='party').length?'fled':'monsters';else if(!up('monsters'))b.over='party';return b.over;}
 // A computer turn for one unit: step towards the nearest standing enemy, then hit one next to it.
 function autoTurn(b,u){
   if(!alive(b,u)||b.over)return;
@@ -243,7 +243,7 @@ function autoTurn(b,u){
     for(const s of d.values()){let near=1e9;for(const f of foes)near=Math.min(near,Math.abs(f.column-s.c)+Math.abs(f.row-s.r));
       const strikes=near===1&&s.d<=mp-keep;   // next to a foe with points left to hit it
       if(!best||(strikes&&!best.strikes)||(strikes===best.strikes&&(near<best.near||(near===best.near&&s.d<best.d))))best={...s,near,strikes};}
-    if(best&&(best.c!==u.column||best.r!==u.row))moveTo(b,u,best.c,best.r);}
+    if(best&&(best.c!==u.column||best.r!==u.row))moveTo(b,u,best.c,best.r);if(!alive(b,u)||b.over){b.acted.add(u.id);return;}}
   const next=foesNextTo(b,u);if(next.length){next.sort((x,y)=>x.life-y.life);attack(b,u,next[0]);}
   b.acted.add(u.id);}
 // The round, as in the manual: everyone acts once, one after another, in order of initiative (heroes and monsters
@@ -255,7 +255,7 @@ function startRound(b){const R=b.rules,die=R.initiative_die||20;
 function current(b){if(!b.order)startRound(b);while(b.turnAt<b.order.length){const u=b.units.find(x=>x.id===b.order[b.turnAt]);if(u&&alive(b,u)&&!b.acted.has(u.id))return u;b.turnAt++;}return null;}
 function upNext(b,n){if(!b.order)startRound(b);const out=[];for(let i=b.turnAt;i<b.order.length&&out.length<n;i++){const u=b.units.find(x=>x.id===b.order[i]);if(u&&alive(b,u)&&!b.acted.has(u.id)&&!out.includes(u))out.push(u);}return out;}
 function finishTurn(b,u){if(u)b.acted.add(u.id);return current(b);}
-function runUntilHero(b,autoParty){for(let g=0;g<400&&!b.over;g++){const u=current(b);
+function runUntilHero(b,autoParty){for(let g=0;g<100000&&!b.over;g++){const u=current(b);
     if(!u){newRound(b);continue;}
     if(u.side==='party'&&!autoParty&&!u.status)return u;
     autoTurn(b,u);b.acted.add(u.id);}
