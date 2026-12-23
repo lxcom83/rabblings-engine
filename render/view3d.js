@@ -14,6 +14,12 @@
        background, fog: [colour, near, far], minSize: [w, h] })
      V.renderer, V.scene, V.camera, V.canvas, V.THREE
      V.fit()                    size to the parent now (also done on window resize)
+     V.setBox(aspect|null)      keep the picture at this aspect (4/3 for an old game's screen), centred, black around it;
+                                V.box is then {x, y, w, h} in CSS pixels, for laying a 2D screen over it
+     V.setWindow({screen:[320,200], rect:[x,y,w,h], fovAcross}|null)  draw the 3D view only inside a window of an old
+                                game's screen (the rest is cleared), with that game's width of view across the window;
+                                V.windowPx is then the window in canvas pixels [x, y-from-bottom, w, h]
+     V.onFit(fn)                fn(box) after every fit
      V.start(tick)              tick(dt seconds, now) before each picture; V.stop()
      V.render()                 draw one picture now
      V.setFog(colour, near, far) / V.setFog(null)
@@ -40,20 +46,32 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   let fov=o.fov||70,aspect=o.aspect||null;
   if(o.lens){const L=o.lens;fov=2*Math.atan((L.h/2)/L.fy)*180/Math.PI;aspect=((L.w/2)/L.fx)/((L.h/2)/L.fy);}
   const camera=new T.PerspectiveCamera(fov,aspect||1,o.near||0.05,o.far||400);
-  const min=o.minSize||[1,1];
-  function fit(){let w,h;if(parent){const r=parent.getBoundingClientRect();w=r.width;h=r.height;}else{w=root.innerWidth;h=root.innerHeight;}
-    w=Math.max(min[0],w|0);h=Math.max(min[1],h|0);renderer.setSize(w,h,!!parent?false:true);
-    if(!aspect){camera.aspect=w/h;camera.updateProjectionMatrix();}}
+  const min=o.minSize||[1,1],baseFov=fov,fits=[];let boxAspect=o.box||null,win=null;const V={box:null,windowPx:null};
+  function fit(){let w,h;if(parent&&!o.fixedCanvas){const r=parent.getBoundingClientRect();w=r.width;h=r.height;}else{w=root.innerWidth;h=root.innerHeight;}
+    let x=0,y=0;const W0=w,H0=h;
+    if(boxAspect){if(w/h>boxAspect){w=Math.floor(h*boxAspect);x=(W0-w)>>1;}else{h=Math.floor(w/boxAspect);y=(H0-h)>>1;}}
+    w=Math.max(min[0],w|0);h=Math.max(min[1],h|0);
+    if(o.fixedCanvas){renderer.setSize(w,h);canvas.style.position='fixed';canvas.style.left=x+'px';canvas.style.top=y+'px';}
+    else renderer.setSize(w,h,!!parent?false:true);
+    V.box={x,y,w,h};
+    if(win){const sx=w/win.screen[0],sy=h/win.screen[1],r=win.rect;V.windowPx=[r[0]*sx,h-(r[1]+r[3])*sy,r[2]*sx,r[3]*sy];
+      camera.aspect=r[2]/r[3]*(sx/sy);camera.fov=2*Math.atan(Math.tan((win.fovAcross||90)*Math.PI/360)/camera.aspect)*180/Math.PI;camera.updateProjectionMatrix();}
+    else{V.windowPx=null;if(!aspect){camera.aspect=w/h;camera.fov=baseFov;camera.updateProjectionMatrix();}}
+    for(const f of fits)f(V.box);}
+  function setBox(a){boxAspect=a||null;fit();}
+  function setWindow(w){win=w||null;fit();}
   if(typeof root.addEventListener==='function')root.addEventListener('resize',fit);
   if(aspect)camera.updateProjectionMatrix();
   function setFog(c,n,f){scene.fog=c==null?null:new T.Fog(new T.Color(...(Array.isArray(c)?c:[c])),n,f);}
   if(o.fog)setFog(...o.fog);
   let raf=0,last=0,tick=null;
   function frame(now){raf=root.requestAnimationFrame(frame);const dt=last?Math.min(0.1,(now-last)/1000):0;last=now;
-    try{if(tick)tick(dt,now);}catch(e){stop();throw e;}renderer.render(scene,camera);}
+    try{if(tick)tick(dt,now);}catch(e){stop();throw e;}render();}
   function start(t){tick=t||tick;if(!raf){last=0;raf=root.requestAnimationFrame(frame);}}
   function stop(){if(raf)root.cancelAnimationFrame(raf);raf=0;}
-  function render(){renderer.render(scene,camera);}
+  function render(){const px=V.windowPx;if(!px){renderer.render(scene,camera);return;}
+    const sz=renderer.getSize(new T.Vector2());renderer.setScissorTest(false);renderer.setViewport(0,0,sz.x,sz.y);renderer.clear();
+    renderer.setViewport(...px);renderer.setScissor(...px);renderer.setScissorTest(true);renderer.render(scene,camera);renderer.setScissorTest(false);}
   function texture(src,opt){opt=opt||{};let t;
     if(src&&src.data&&src.width&&!src.getContext){const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').putImageData(src,0,0);src=c;}
     t=src&&src.getContext?new T.CanvasTexture(src):new T.Texture(src);
@@ -79,7 +97,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function dispose(obj){if(!obj)return;obj.traverse(x=>{if(x.geometry)x.geometry.dispose();const ms=x.material?(Array.isArray(x.material)?x.material:[x.material]):[];
       for(const m of ms){if(m.map&&!m.map.userData.keep)m.map.dispose();m.dispose();}});if(obj.parent)obj.parent.remove(obj);}
   fit();
-  return {THREE:T,renderer,scene,camera,canvas,fit,start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose};}
+  return Object.assign(V,{THREE:T,renderer,scene,camera,canvas,fit,setBox,setWindow,onFit:f=>{fits.push(f);f(V.box);},start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose});}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabView3D=api;
 })(typeof window!=='undefined'?window:globalThis);
