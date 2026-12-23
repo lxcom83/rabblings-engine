@@ -440,7 +440,7 @@ function drawBattle(){if(!battle)return;BV.want=bvTarget();
 //    measured on all four backgrounds) repainted from the ground beside them, keeping a faint seam;
 //  up: the pixel-art upscaler's 2x (render/upscale.js), drawn down to the close view's 1.5x for clean edges.
 const artLook=new WeakMap();
-function lookOf(src,{soft=false,up=false}={}){if(!src)return src;const key=(soft?'s':'')+(up?'u':'');let m=artLook.get(src);if(!m){m={};artLook.set(src,m);}
+function lookOf(src,{soft=false,up=false,up4=false}={}){if(!src)return src;const key=(soft?'s':'')+(up4?'U':up?'u':'');let m=artLook.get(src);if(!m){m={};artLook.set(src,m);}
   if(m[key])return m[key];let c=src;
   if(soft){const w=src.width,h=src.height,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(src,0,0);
     const im=g.getImageData(0,0,w,h),d=im.data,src2=new Uint8ClampedArray(d);
@@ -450,14 +450,19 @@ function lookOf(src,{soft=false,up=false}={}){if(!src)return src;const key=(soft
       let r=0,gg=0,bb=0,n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const j=(Y*w+X)*4;if(black(j)&&line(X,Y))continue;r+=src2[j];gg+=src2[j+1];bb+=src2[j+2];n++;}
       if(!n)continue;const k=.9;d[i]=r/n*k;d[i+1]=gg/n*k;d[i+2]=bb/n*k;d[i+3]=255;}
     g.putImageData(im,0,0);c=o;}
-  if(up&&window.RabUpscale){try{c=RabUpscale.scale2x(c);}catch(e){}}
+  if((up||up4)&&window.RabUpscale){try{c=RabUpscale.scale2x(c);if(up4)c=RabUpscale.scale2x(c);}catch(e){}}
   m[key]=c;return c;}
-function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE,Z=bvZoom();
-  bx.setTransform(1,0,0,1,0,0);bx.fillStyle='#000';bx.fillRect(0,0,320,200);
-  bx.imageSmoothingEnabled=Z>1;   // in the close view the art is first upscaled 2x, then drawn down to 1.5x
-  bx.setTransform(1,0,0,1,-Math.round(BV.cam.x),-Math.round(BV.cam.y));
+// Pictures, Rabblings way: the battle is drawn at 4x the original resolution with every picture upscaled (scale2x
+// twice), fighters included, so nothing is a stretched pixel. Classic: the original 320 x 200, pixel for pixel.
+const bvRes=()=>SET.art==='r'?4:1;
+function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE,Z=bvZoom(),RES=bvRes();
+  if(bc.width!==320*RES){bc.width=320*RES;bc.height=200*RES;}
+  const L=(src,o={})=>RES>1?lookOf(src,{...o,up:false,up4:true}):lookOf(src,o);   // the picture to draw, for this look
+  bx.setTransform(RES,0,0,RES,0,0);bx.fillStyle='#000';bx.fillRect(0,0,320,200);
+  bx.imageSmoothingEnabled=Z>1||RES>1;   // upscaled art is drawn down to its size smoothly
+  bx.setTransform(RES,0,0,RES,-Math.round(BV.cam.x*RES),-Math.round(BV.cam.y*RES));
   const W=(c,r)=>{const p=S.screenOf(c,r);return {x:p.x*Z,y:p.y*Z};};
-  const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(lookOf(back,{soft:SET.fight==='r',up:Z>1}),0,0,320*Z,200*Z);
+  const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(L(back,{soft:SET.fight==='r',up:Z>1}),0,0,320*Z,200*Z);
   const items=[];const G=S.GRID;
   for(let r=0;r<G.rows;r++)for(let c=0;c<G.columns;c++){const v=b.field.cells[r*G.columns+c];if(v&&v!==S.OFF_FIELD)items.push({d:c-r,k:0,c,r,v});}
   for(const u of b.units)items.push({d:u.column-u.row,k:1,c:u.column,r:u.row,u});
@@ -481,7 +486,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       const ox=Math.round(p.x-pic.w*Z/2),oy=Math.round(p.y+5*Z-pic.h*Z);
       // Rabblings combat: a fighter standing just behind a rock or bush shows through it
       const hides=MK&&b.units.some(u=>S.alive(b,u)&&u.column-u.row<it.d&&u.column-u.row>=it.d-2&&Math.abs((u.column+u.row)-(it.c+it.r))<=2);
-      if(hides)bx.globalAlpha=.5;bx.drawImage(lookOf(pic.c,{up:Z>1}),ox,oy,pic.w*Z,pic.h*Z);bx.globalAlpha=1;continue;}
+      if(hides)bx.globalAlpha=.5;bx.drawImage(L(pic.c,{up:Z>1}),ox,oy,pic.w*Z,pic.h*Z);bx.globalAlpha=1;continue;}
     const u=it.u,up=S.alive(b,u),set=figures(u.figure);if(!set)continue;
     let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)continue;}
     const fr=sq.frames[0];if(!fr)continue;
@@ -498,8 +503,8 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
       bx.fillStyle=bx.strokeStyle;bx.beginPath();bx.arc(ex,ey,1.4*Z,0,7);bx.fill();bx.globalAlpha=1;bx.lineWidth=1;}
     if(u===bsel){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
     bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;
-    bx.drawImage(f>1?lookOf(fr.c,{up:true}):fr.c,Math.round(p.x+(sq.x+fr.x)*f),Math.round(p.y+(sq.y+fr.y)*f),fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;}
-  bx.setTransform(1,0,0,1,0,0);
+    bx.drawImage(RES>1?L(fr.c):f>1?lookOf(fr.c,{up:true}):fr.c,Math.round(p.x+(sq.x+fr.x)*f),Math.round(p.y+(sq.y+fr.y)*f),fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;}
+  bx.setTransform(RES,0,0,RES,0,0);
   if(Z>1)drawBattleMap(b);}
 // the small map: every square of the field, the fighters as dots, and the part the view shows
 function drawBattleMap(b){const S=ROA2BATTLE,G=S.GRID,k=.18,ox=246,oy=4,w=70,h=42;
