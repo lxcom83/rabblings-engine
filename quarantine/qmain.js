@@ -142,6 +142,7 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
   {const gb=await src('GAME.ENC'),sb=await src('BSTOCK.ENC');files.game=gb?QSHOP.readGame(gb):null;files.stock=sb?QSHOP.readStock(sb):null;}
   files.texts=files0exe?QEXE.hashTexts(files0exe):[];files.goods=QSHOP.goods(files.texts,files.game,files.stock,1);}
  BAYS=QSHOP.find(D.M,no,Math.random,QSHOP.readBays(await src('BAY'+no+'.DAT')));   /* each garage's kind from the game's BAY?.DAT */
+ const WALK=no===5?walkable(D):null;D.road=WALK?WALK.road:0;   /* the height people and traffic keep to */
  TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
  TK=QFARES.Ticker();if(NOTE){TK.say(NOTE.toUpperCase());NOTE='';}
  DGOODS=QSHOP.goods(files.texts,files.game,files.stock,no);
@@ -156,7 +157,6 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory).
     In a new district the cab comes out of one of its exit garages (ours: the first). */
  let at={x:START.at[0]/D.U,z:START.at[1]/D.U,yaw:START.yaw};
- const WALK=no===5?walkable(D):null;
  if(keep||no!==START.district){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const w=WALK||walkable(D);if(w)at={x:w.from.x,z:w.from.z,yaw:w.yaw,road:w.road};}}
  Object.assign(P,{x:at.x,z:at.z,yaw:at.yaw,vel:0,vy:0,steer:0});const g=at.road!=null?at.road:D.groundAt(P.x,P.z,0.5);P.y=(g==null?0:g)+HOVER;
  if(!keep)G={time:0,special:0,started:!!Q.get('go')};else{G.started=true;}

@@ -33,6 +33,11 @@ await ok('export and import',()=>{const s=S.open({game:'g',id:'aa',storage:store
   const other=S.open({game:'g',id:'zz',storage:S.memoryStore()});const r=other.importText(txt,'2');assert.ok(r.ok);assert.deepStrictEqual(other.load('2').data,{hp:5});
   assert.match(S.open({game:'h',storage:S.memoryStore()}).importText(txt).error,/another game/);assert.match(other.importText('nope').error,/not a saved game/);
   assert.ok(/\.rabsave$/.test(s.exportName('1')));});
+await ok('a save goes out as a file and comes back',async()=>{const st=S.memoryStore(),s=S.open({game:'g',id:'ff',version:1,storage:st});s.save('a',{x:5},'Here');
+  const f=s.exportFile('a');assert.ok(/\.rabsave$/.test(f.name));const back=await s.importFile({name:f.name,size:f.blob.size,text:()=>f.blob.text()},'b');
+  assert.ok(back.ok,back.error);assert.strictEqual(s.load('b').data.x,5);
+  const bad=await s.importFile({name:'x.rabsave',size:3,text:async()=>'nope'});assert.ok(!bad.ok&&/x\.rabsave/.test(bad.error));
+  const big=await s.importFile({name:'big.rabsave',size:9e6,text:async()=>''});assert.ok(!big.ok&&/8 MB/.test(big.error));});
 await ok('saves from another copy offered',()=>{const s=S.open({game:'g',id:'cc',storage:store});const o=s.others();assert.ok(o.some(x=>x.id==='aa'&&x.slot==='1'));
   assert.ok(s.adopt('aa','1','mine').ok);assert.deepStrictEqual(s.load('mine').data,{hp:5});});
 await ok('legacy key brought in once',()=>{store.setItem('old-key',JSON.stringify({gold:9}));const s=S.open({game:'l',id:'1',storage:store});

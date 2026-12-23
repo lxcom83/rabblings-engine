@@ -9,7 +9,8 @@ const U=64,SQ=8;
 function Things(THREE,D,sheets,{rand=Math.random}={}){
   const group=new THREE.Group(),list=[],cache=new Map();
   const texOf=(pic,flip)=>{const k=pic;let t=cache.get(k);if(!t){t=root.QWORLD.texFrom(THREE,pic.w,pic.h,pic.px,D.pal,true);cache.set(k,t);}return t;};
-  const onGround=(x,z)=>{const g=D.groundAt(x,z,99);return g!=null&&Math.abs(g)<0.05;};
+  /* the street is at height 0; the Underground's raised roads set D.road */
+  const onGround=(x,z)=>{const g=D.groundAt(x,z,99);return g!=null&&Math.abs(g-(D.road||0))<0.05;};
   function add(kind,x,z){const sp=new THREE.Sprite(new THREE.SpriteMaterial({alphaTest:.5}));group.add(sp);
     const peds=sheets.peds,cars=sheets.cars;
     const t={kind,x,z,y:0,hp:kind==='car'?4:1,dir:Math.floor(rand()*4),speed:kind==='car'?2.2+rand()*1.5:0.55+rand()*0.35,step:rand()*4,sp,state:'walk',
