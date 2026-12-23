@@ -22,6 +22,8 @@ Open `index.html` through a web server and give it your own copy: the GOG folder
 | Saving | Four slots and an autosave |
 | Playing on a phone or with a controller | The engine's shared touch buttons and controller setup |
 
+What was compared with the originals, what was not, and every stand-in of ours: `ORIGINAL-VS-OURS.md`. Mods load in Step 2 of the loading screen (see `rulesets/underworld/README.md`).
+
 ## Not yet, or not exact
 
 - The second game's "scheduled" triggers (driven by the file SCD.ARK, not yet read) and a few special traps whose purpose is unknown (second game 2, 11, 31, 34, 62). `?lab=1` names them as they are met.
@@ -42,8 +44,9 @@ Open `index.html` through a web server and give it your own copy: the GOG folder
 | `game.js` | The game itself: player, things, creatures, magic, traps, saves, story events. No graphics, so tests can play it |
 | `special.js` | The one-off puzzle scripts behind the multi-purpose trap |
 | `cuts.js`, `front.js` | Films, fonts, the start-up screens and character making |
-| `sound.js` | Music and sound effects (AdLib sound chip, XMI songs) |
-| `view.js` | Draws it with Three.js |
+| `view.js` | Builds the world for the engine's shared 3D view (`render/view3d.js`) |
 | `page.js`, `index.html` | The page: menus, panels, keys, touch and sound |
+
+It runs on the engine's shared pieces: `ui/loadscreen.js`, `render/view3d.js`, `audio/adlib.js` (the AdLib music and effects, which started here), `audio/mixer.js`, `audio/voc.js`, `import/iso.js`, `lib/saves.js`, `mod/mods.js`, `ui/options.js` and `input/pad.js`.
 
 Rules and numbers: `rulesets/underworld/`. Tests: `node tests/underworld.js`. File formats: `FORMATS.md`.
