@@ -1,0 +1,53 @@
+/* Rabblings Engine: reads .zip files (mods, and games that arrive zipped) without unpacking the whole thing. Our own code.
+   Stored and deflated entries are read; deflate uses the browser's own DecompressionStream.
+     RabZip.open(blob, {maxTotal, maxFile, maxRatio}) -> {entries:[{path, size, csize, method, dir, link, read()}], problems:[]}
+   Safety (Master Rules, "Load order"): an entry whose path leaves the zip's own folder (.., a leading /, a drive
+   letter), a link, or one that would unpack past the size caps is left out and named in problems; read() on it fails.
+   Zip64, encrypted and split zips are refused in words. */
+(function(root){
+'use strict';
+if(typeof module!=='undefined'&&module.exports&&!root.RabText)try{root.RabText=require('../lib/text.js');}catch(e){}
+const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+const MB=1<<20;
+function cleanPath(p){p=p.replace(/\\/g,'/');if(/^\/|^[A-Za-z]:/.test(p))return null;const parts=[];
+  for(const s of p.split('/')){if(s===''||s==='.')continue;if(s==='..')return null;parts.push(s);}return parts.join('/');}
+/* unpack, counting as it goes: it stops the moment the bytes pass what the entry says it holds (a zip bomb lies about that) */
+async function inflate(bytes,limit){const DS=root.DecompressionStream;if(!DS)throw new Error('this browser cannot unpack zipped files');
+  const rd=new Blob([bytes]).stream().pipeThrough(new DS('deflate-raw')).getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;if(n>limit){try{await rd.cancel();}catch(e){}throw new Error('it unpacks to more than it says it holds');}parts.push(value);}
+  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out;}
+async function open(blob,opt){opt=opt||{};const maxTotal=opt.maxTotal||512*MB,maxFile=opt.maxFile||128*MB,maxRatio=opt.maxRatio||200;
+  const size=blob.size,read=async(o,n)=>new Uint8Array(await blob.slice(o,o+n).arrayBuffer());
+  if(size<22)throw new Error('this file is too small to be a zip');
+  const tail=await read(Math.max(0,size-65557),Math.min(size,65557));let e=-1;
+  for(let i=tail.length-22;i>=0;i--)if(tail[i]===0x50&&tail[i+1]===0x4b&&tail[i+2]===5&&tail[i+3]===6){e=i;break;}
+  if(e<0)throw new Error('this file is not a zip, or it is damaged (no directory at its end)');
+  const n=u16(tail,e+10),cdSize=u32(tail,e+12),cdOff=u32(tail,e+16);
+  if(u16(tail,e+4)!==0||u16(tail,e+6)!==0)throw new Error('this zip is split across several files; join it into one first');
+  if(n===0xffff||cdOff===0xffffffff)throw new Error('this zip uses the large-zip format (Zip64), which is not read yet');
+  if(cdOff+cdSize>size)throw new Error('this zip is damaged: its directory points past the end of the file');
+  if(n>65535||cdSize>64*MB)throw new Error('this zip lists more entries than a mod could need');
+  const cd=await read(cdOff,cdSize),entries=[],problems=[];let o=0,total=0;
+  for(let k=0;k<n;k++){if(o+46>cd.length||u32(cd,o)!==0x02014b50){problems.push('The zip directory is damaged after '+k+' entries; the rest are left out.');break;}
+    const flags=u16(cd,o+8),method=u16(cd,o+10),csize=u32(cd,o+20),usize=u32(cd,o+24),nl=u16(cd,o+28),xl=u16(cd,o+30),cl=u16(cd,o+32),attr=u32(cd,o+38),loc=u32(cd,o+42);
+    const nameB=cd.subarray(o+46,o+46+nl);o+=46+nl+xl+cl;
+    const raw=flags&0x800?new TextDecoder().decode(nameB):(root.RabText?root.RabText.decode(nameB,'cp437'):String.fromCharCode(...nameB));   /* names not marked UTF-8 are in the old DOS code page */
+    const dir=/\/$/.test(raw),path=cleanPath(raw),link=((attr>>>16)&0xF000)===0xA000;
+    const ent={path:path||raw,size:usize,csize,method,dir,link,bad:null};
+    if(!path)ent.bad='its path leaves the zip\'s own folder';
+    else if(link)ent.bad='it is a link, and links are never followed';
+    else if(flags&1)ent.bad='it is encrypted';
+    else if(method!==0&&method!==8)ent.bad='it is packed in a way that is not read (method '+method+')';
+    else if(!dir&&usize>maxFile)ent.bad='it is larger than '+Math.round(maxFile/MB)+' MB';
+    else if(!dir&&csize>0&&usize/csize>maxRatio&&usize>MB)ent.bad='it would unpack to far more than its packed size';
+    else if(!dir&&(total+=usize)>maxTotal)ent.bad='the zip would unpack to more than '+Math.round(maxTotal/MB)+' MB';
+    if(ent.bad)problems.push(raw+' was left out: '+ent.bad+'.');
+    ent.read=async()=>{if(ent.bad)throw new Error(raw+' was left out: '+ent.bad);if(dir)return new Uint8Array(0);
+      const h=await read(loc,30);if(u32(h,0)!==0x04034b50)throw new Error(raw+': damaged entry in the zip');
+      const data=await read(loc+30+u16(h,26)+u16(h,28),csize);const out=method===0?data:await inflate(data,Math.min(usize,maxFile));
+      if(out.length!==usize)throw new Error(raw+': unpacked to the wrong size');return out;};
+    entries.push(ent);}
+  return {entries:entries.filter(x=>!x.bad),problems};}
+const api={open,cleanPath};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabZip=api;
+})(typeof window!=='undefined'?window:globalThis);

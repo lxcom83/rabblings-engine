@@ -32,6 +32,14 @@ function create(cfg){
         b.onclick=()=>{set[o.k]=v;change(o.k);draw(box);};row.appendChild(b);}
       box.append(h,w,row);}}
   return {get set(){return set;},draw,level};}
-root.RabOptions={create};
+/* One settings key per game: RabOptions.store(game, legacyKeys) -> {get(name, fallback), set(name, value), all()}
+   kept under "rabblings.<game>.settings". Older keys a game used before are read once and folded in. */
+function store(game,legacy){const key='rabblings.'+game+'.settings';let v={};
+  try{v=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){v={};}
+  if(legacy&&!v._moved){for(const [name,old] of Object.entries(legacy)){try{const raw=localStorage.getItem(old);if(raw!=null&&!(name in v)){let x;try{x=JSON.parse(raw);}catch(e){x=raw;}v[name]=x;}}catch(e){}}
+    v._moved=1;try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}}
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}};
+  return {key,get:(n,f)=>n in v?v[n]:f,set:(n,x)=>{v[n]=x;save();},all:()=>Object.assign({},v)};}
+root.RabOptions={create,store};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.RabOptions;
 })(typeof window!=='undefined'?window:globalThis);

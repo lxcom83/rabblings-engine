@@ -1,0 +1,89 @@
+# Quarantine (Imagexcel / GameTek, 1994), vanilla ruleset for the Rabblings engine.
+# Numbers marked (game) were read from the DOS game: its program, its data files or its memory while running in
+# DOSBox. Numbers marked (ours) are our own until the game's code for them is read. Pictures, sounds and the game's
+# texts are not copied here: the page reads them from the player's own CD. The only words here are short labels and
+# single key words used to find the game's own texts (labels, shop_text). Mods override any entry by its name.
+format: "rabblings-ruleset"
+version: 2
+game: "quarantine"
+
+start:
+  district: 1                 # Old Kemo (game)
+  at: [69376, 9984]           # game units: square (135.5, 19.5) (game, read from memory); other districts start at their exit garage (ours)
+  facing: "east"              # (game)
+  money: 10                   # (game: the dashboard shows $00010)
+  armour: 100                 # (game)
+  ammo: 250                   # headlight guns, standard cab issue, max 250 (game's shop text); starting count (ours)
+
+districts:                    # order of play and names from the program (game); music = the CD track played there
+  - {id: "kcity", no: 1, name: "Old Kemo", music: 3}
+  - {id: "city", no: 0, name: "Downtown Core", music: 2}
+  - {id: "pcity", no: 2, name: "The Parklands", music: 4}
+  - {id: "jcity", no: 3, name: "The Projects", music: 5}
+  - {id: "wcity", no: 4, name: "The Wharf", music: 6}
+  - {id: "scity", no: 5, name: "The Underground", music: 7}
+# Which garage is a weapon shop, a repair shop or the way out is read from the player's own BAY?.DAT (game).
+# Music: Old Kemo's track 3 was heard in the original (game); the other districts follow "district + 2" (ours).
+
+cab:                          # world units: 64 game units each (a square is 8)
+  hover: 0.19                 # eye height over the road (game: matched against DOSBox views; the lens is fixed, also matched)
+  top_speed: 9                # (ours)
+  reverse_speed: 3            # (ours)
+  accelerate: 6               # (ours)
+  brake: 14                   # (ours)
+  glide: 3                    # slowing when no key is held (ours)
+  radius: 0.35                # (ours)
+  jump_speed: 4.2             # Z jumps the cab: its speed upwards (ours; the jump itself is the game's, from the manual)
+
+views:                        # F1, F2, F3: the left window, ahead, the right window (game: LDOOR35.IMG, turned over for the right)
+  uzi_every: 0.12             # seconds between Uzi shots out of a side window (ours)
+  uzi_damage: 2               # (ours)
+
+fares:                        # (ours, except where marked)
+  hail_range: 3               # squares
+  pick_range: 1.1
+  stop_speed: 0.6
+  fare_min: 0                 # (game)
+  fare_per_square: 1          # (game) the fare is the straight distance in squares, give or take 3%
+  late_per_second: 10         # (game) the meter loses this much each second past the time allowed
+  time_factor: 1.1            # (game) seconds allowed a square, times the district's percentage in GAME.ENC (70, 140, 55, 90, 100)
+  trip_squares: [6, 22]
+  arrive_range: 1.2
+  run_over_speed: 2.0
+  run_over_range: 0.45
+  job_every: 2                # ordinary fares between offers of the district's next job
+  job_time: 150               # seconds
+  bomb_time: 120
+  bomb_range: 1.5
+  job_pay: 100
+  job_pay_step: 50
+# The jobs themselves, in order, and every word passengers say, come from FARE.ENC and FARE?.ENC (game).
+# The first figure of a job's code is its kind: 7 deliver, 5 bomb a place (E to throw the bomb), 3 and 1 destroy (game).
+
+combat:                       # (ours)
+  fire_every: 0.09
+  bullet_speed: 40
+  bullet_life: 1.0
+  bullet_damage: 1
+  enemy_bullet_damage: 2
+  enemy_fire_every: 1.1
+  enemy_sight: 7
+  enemy_shoot_range: 4
+  ram_damage: 6
+  max_enemies: 3
+  spawn_every: 12
+# Enemy kinds (speed, gun, hit points, size, worth) are the 21 records of ENEMY.ENC, matched to the program's list of
+# vehicle pictures; which kinds appear is its first spawn list (game).
+
+shop_text:                    # how the shop texts in SKIPIT.EXE are lined up: the first weapon's name, and words a text can start with
+  first: "ROOF MOUNTED RAIL GUN"
+  words: ["ADVANCED", "MODIFIED", "CIRCULAR", "EXPLOSIVE", "HOOD", "ROOF", "MATTER", "SPIKE", "HOVER", "REMOTE", "MULTI-TARGETED", "BALLISTIC", "TARGETED", "HEADLIGHT", "REGULAR", "HEAVY", "ARMOR", "URANIUM", "NAPALM...THE", "THEY'RE", "FOR", "REFILLS", "PROTECT", "INEXPENSIVE", "ROLLER", "GASOLINE", "BUMPER", "MAXI-OCTANE", "10", "20", "60", "1", "IN", "PLANNING", "FRITTERING", "WHY", "THIS", "TOUGH", "DON'T"]
+
+shops:                        # (game) prices, amounts and each district's stock come from your GAME.ENC and BSTOCK.ENC,
+                              # the goods' words from SKIPIT.EXE; nothing here overrides them yet
+  repair_per_percent: 5       # (game) GAME.ENC's flat rate, used only if GAME.ENC is missing
+
+labels:                       # short words the game shows, as in SKIPIT.EXE (game); a mod can change them
+  welcome: "WELCOME TO QUARANTINE"
+  press_key: "PRESS ANY KEY TO START"
+  pickup: "PASSENGER PICKUP"

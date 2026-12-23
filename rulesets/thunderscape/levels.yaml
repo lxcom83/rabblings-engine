@@ -1,15 +1,24 @@
 # Thunderscape (World of Aden), vanilla ruleset: experience and levels
-# The rule book: characters earn experience by defeating creatures and using skills; on reaching enough they rise a
-# level, gaining health points, skill points, mana points and spells. The amounts are not given in the rule book and the
-# program's table has not been found yet, so every number here is (ours). Mods override any of them.
+# (game) read from MAIN.EXE's code, 23 Dec. A character rises a level when their experience is more than the table's
+# number for their level; past the table each level needs 15000 more. On rising: health goes up by a roll of 1 to the
+# Health score (at least a quarter of it), mana by a roll of 1 to Intelligence (at least a quarter), for every character.
+# Two screens of skill points follow: points for combat skills, the best of three rolls of 1 to Dexterity (at least a
+# quarter of it), and points for the other skills, the best of three rolls of 1 to Intelligence (at least a quarter of
+# Dexterity, as the program has it); each point is one more in a skill. No spells are learned by rising a level.
+# A beaten creature's experience is shared out evenly (rounded down) among the characters still standing.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 levels:
-  experience: [0, 1000, 2500, 5000, 10000, 20000, 40000, 70000, 110000, 160000, 220000, 300000, 400000, 520000, 660000]
-  after_table: 160000     # each level past the table needs this much more
-  health: ["hlt", 3, 6]    # health gained: Health / 3, plus a roll of 1 to 6
-  mana: ["int", 3, 4]      # mana gained (casters only): Intelligence / 3, plus a roll of 1 to 4
-  skill_points: 20         # to spend on skills
-  skill_auto: true         # spend them for the player on the skills the character already uses most (until a skill screen spend exists)
+  experience: [0, 500, 1000, 1500, 2500, 4000, 6500, 10500, 17000, 27500]   # (game) level 2 needs more than 500, and so on
+  after_table: 15000      # (game) each level past the table needs this much more
+  health: ["hlt", 4]       # (game) a roll of 1 to Health, at least Health / 4
+  mana: ["int", 4]         # (game) a roll of 1 to Intelligence, at least Intelligence / 4 (every character)
+  skill_points: ["dex", "int", 3, 4]   # (game) combat points from Dexterity, others from Intelligence: best of 3 rolls, at least Dex / 4
+  skill_auto: true         # (ours) until a screen to spend them is made: each lot goes to the character's best skill of that sort
+  spells_by_level: false   # (game) none learned by rising a level
+  regen:                   # (game) health and mana coming back out of a fight
+    passes_per_second: 33  # the main loop's rate, measured in DOSBox (the program counts passes, not seconds)
+    health_every: 500      # passes: 1 health (2 for a troll)
+    mana_every: 250        # passes: 1 + a roll under Intelligence / 3 mana

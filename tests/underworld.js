@@ -50,4 +50,13 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
   for(let i=0;i<G.levels;i++){const L=G.level(i);if(!L)continue;lv++;ok(new W.World(L).faces().length>10,'level '+(i+1)+' builds');}ok(lv===(which==='uw2'?33:9)||lv>8,'levels: '+lv);
   for(let k=0;k<G.convCount;k++){if(!G.conv(k))continue;for(let r=0;r<3;r++){const h={globals:()=>null,getVar:n=>/name$/.test(n)?'Avatar':1,setVar(){},keep(){end++;},female:()=>false,offered:()=>[],handle:()=>1,giveToNpc:()=>0,offer:()=>0,demand:()=>0,judge:()=>'',count:()=>1,log:m=>ok(false,m),call:()=>0};const it=talk(G,k,h);let x=it.next(),q=0;while(!x.done&&q++<400)x=it.next(x.value.menu?Math.floor(Math.random()*x.value.menu.length):x.value.ask?'hello':undefined);}}ok(end>90,'talks run to their end: '+end);
   const g=new Game(G,R,{});g.newPlayer({cls:'mage'});g.P.easy=true;for(let i=0;i<9000;i++){if(i%90===0)g.P.yaw+=(Math.random()-.5)*3;g.step(1/30,{fwd:1,run:i%200<90,jump:i%77===0});if(g.P.dead){g.P.dead=false;g.P.hp=30;}}ok(isFinite(g.P.x)&&g.tile(g.P.x,g.P.y).type>0,'five minutes of wandering stays in the level');}
- console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();
+ 
+/* Step 2 mods: the shared loader lays them over the game's files; an older mod file's header never replaces the game's own */
+{const MODS=require('../mod/mods.js');const base={};for(const f of RU.FILES)base[f+'.yaml']=Y.parse(fs.readFileSync(path.join(root,'rulesets/underworld/uw2',f+'.yaml'),'utf8'));
+ const list=[{name:'old',meta:null,yaml:{'equipment.yaml':{format:'rabblings-ruleset',version:1,game:'uw1',weapons:[{id:'dagger',slash:9}]}}},
+             {name:'plain',meta:null,yaml:{'equipment.yaml':{format:'rabblings-ruleset',version:1,weapons:[{id:'dagger',slash:7}]}}},
+             {name:'other',meta:{game:'uw1'},yaml:{'equipment.yaml':{weapons:[{id:'dagger',slash:3}]}}}];
+ const F=RU.forGame(list,'uw2'),A=MODS.apply(base,F.mods);let R=null;try{R=RU.load(Object.entries(A.rules),d=>d,'uw2');}catch(e){}
+ ok(R&&R.weapons.find(w=>w.id==='dagger').slash===7,'mods for the other game are left out; an older header does not break the game');
+ ok(F.notes.length===1&&/left out/.test(F.notes[0]),'a mod file for the other game is named in the notes');}
+console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();

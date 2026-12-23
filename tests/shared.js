@@ -1,0 +1,88 @@
+/* Tests for the shared pieces: text decoding, saves, the mod loader and the zip reader. Hand-made data only.
+   node tests/shared.js */
+'use strict';
+const assert=require('assert'),zlib=require('zlib');
+global.RabYaml=require('../mod/yaml.js');
+global.RabZip=require('../import/zip.js');
+const T=require('../lib/text.js'),S=require('../lib/saves.js'),M=require('../mod/mods.js'),Z=global.RabZip;
+let n=0;const ok=(name,f)=>Promise.resolve().then(f).then(()=>{n++;},e=>{console.error('FAIL',name,e);process.exitCode=1;});
+(async()=>{
+await ok('cp437 letters',()=>{assert.strictEqual(T.decode([0x48,0x94,0x76,0x81,0xe1]),'Hövüß');assert.strictEqual(T.decode([0xc9,0xcd,0xbb]),'╔═╗');});
+await ok('cp850 differs from cp437',()=>{assert.strictEqual(T.decode([0x9b],'cp850'),'ø');assert.strictEqual(T.decode([0x9b],'cp437'),'¢');assert.strictEqual(T.decode([0xb5],'cp850'),'Á');});
+await ok('cstr stops at zero',()=>{assert.strictEqual(T.cstr(Uint8Array.from([65,66,0,67]),0),'AB');assert.strictEqual(T.cstr(Uint8Array.from([65,66,67]),1,'cp437',1),'B');});
+await ok('lines',()=>assert.deepStrictEqual(T.lines(Uint8Array.from([65,13,10,66,10,67])),['A','B','C']));
+await ok('unknown page in words',()=>assert.throws(()=>T.decode([1],'cp999'),/unknown code page/));
+await ok('control codes kept',()=>assert.strictEqual(T.decode([1,9,127]),'\u0001\t\u007f'));
+
+const store=S.memoryStore();
+await ok('fingerprint stable and distinct',()=>{const a=S.fingerprint(Uint8Array.from([1,2,3])),b=S.fingerprint(Uint8Array.from([1,2,4]));assert.strictEqual(a.length,16);assert.notStrictEqual(a,b);assert.strictEqual(a,S.fingerprint(Uint8Array.from([1,2,3])));});
+await ok('save and load',()=>{const s=S.open({game:'g',id:'aa',version:1,storage:store,ruleset:{version:3}});
+  assert.ok(s.save('1',{hp:5},'Start').ok);const r=s.load('1');assert.ok(r.ok);assert.deepStrictEqual(r.data,{hp:5});assert.strictEqual(r.meta.ruleset.version,3);
+  assert.strictEqual(s.list()[0].label,'Start');});
+await ok('migration chain',()=>{const s1=S.open({game:'g',id:'bb',version:1,storage:store});s1.save('x',{a:1});
+  const s3=S.open({game:'g',id:'bb',version:3,storage:store,migrate:{1:d=>({a:d.a,b:2}),2:d=>Object.assign({c:3},d)}});
+  const r=s3.load('x');assert.ok(r.ok);assert.deepStrictEqual(r.data,{c:3,a:1,b:2});assert.strictEqual(r.notes.length,2);});
+await ok('missing migration said in words, save kept',()=>{const s=S.open({game:'g',id:'bb',version:5,storage:store,migrate:{1:d=>d}});const r=s.load('x');
+  assert.ok(!r.ok);assert.match(r.error,/version 2/);assert.ok(store.getItem('rabsave:g:bb:x'));});
+await ok('newer save refused in words',()=>{S.open({game:'g',id:'nn',version:4,storage:store}).save('y',{});assert.match(S.open({game:'g',id:'nn',version:2,storage:store}).load('y').error,/newer version/);});
+await ok('damaged save kept',()=>{store.setItem('rabsave:g:aa:bad','{oops');const s=S.open({game:'g',id:'aa',storage:store});const r=s.load('bad');assert.ok(!r.ok);assert.match(r.error,/kept/);
+  assert.ok(s.list().some(x=>x.slot==='bad'&&x.broken));});
+await ok('mods recorded and missing mods named',()=>{const s=S.open({game:'m',id:'1',storage:store,mods:[{id:'big',name:'Big',version:'2'}]});s.save('1',{});
+  const t=S.open({game:'m',id:'1',storage:store});const r=t.load('1');assert.ok(r.ok);assert.deepStrictEqual(r.meta.mods,[{id:'big',name:'Big',version:'2'}]);assert.match(r.notes.join(),/big/);});
+await ok('export and import',()=>{const s=S.open({game:'g',id:'aa',storage:store});const txt=s.exportText('1');
+  const other=S.open({game:'g',id:'zz',storage:S.memoryStore()});const r=other.importText(txt,'2');assert.ok(r.ok);assert.deepStrictEqual(other.load('2').data,{hp:5});
+  assert.match(S.open({game:'h',storage:S.memoryStore()}).importText(txt).error,/another game/);assert.match(other.importText('nope').error,/not a saved game/);
+  assert.ok(/\.rabsave$/.test(s.exportName('1')));});
+await ok('saves from another copy offered',()=>{const s=S.open({game:'g',id:'cc',storage:store});const o=s.others();assert.ok(o.some(x=>x.id==='aa'&&x.slot==='1'));
+  assert.ok(s.adopt('aa','1','mine').ok);assert.deepStrictEqual(s.load('mine').data,{hp:5});});
+await ok('legacy key brought in once',()=>{store.setItem('old-key',JSON.stringify({gold:9}));const s=S.open({game:'l',id:'1',storage:store});
+  assert.strictEqual(s.legacy('old-key','1','Old'),true);assert.deepStrictEqual(s.load('1').data,{gold:9});assert.strictEqual(s.legacy('old-key','1','Old'),false);assert.ok(store.getItem('old-key'));});
+
+await ok('order by number, not text',()=>{const o=M.order(['b~10','a~2','plain','c~2','odd~x','z']);
+  assert.deepStrictEqual(o.list.map(x=>x.name),['odd~x','plain','z','a~2','c~2','b~10']);assert.strictEqual(o.problems.length,1);});
+await ok('merge by id, delete, maps, replace',()=>{const base={monsters:[{id:'rat',hp:3,dmg:1},{id:'bat',hp:2}],name:'x',list:[1,2]};
+  const r=M.merge(base,{monsters:[{id:'rat',hp:9},{id:'bat',delete:true},{id:'cat',hp:4}],list:[5]});
+  assert.deepStrictEqual(r,{monsters:[{id:'rat',hp:9,dmg:1},{id:'cat',hp:4}],name:'x',list:[5]});assert.strictEqual(base.monsters[0].hp,3);});
+const src=(path,text)=>{const b=Buffer.from(text);return {path,size:b.length,read:async()=>new Uint8Array(b)};};
+await ok('load and apply mods',async()=>{const R=await M.load([
+    src('MODS/second~2/monsters.yaml','monsters:\n  - id: rat\n    hp: 20\n'),
+    src('MODS/first~1/metadata.yaml','id: f1\nname: First\nversion: 1\nruleset: 2\n'),
+    src('MODS/first~1/monsters.yaml','monsters:\n  - id: rat\n    hp: 10\n    dmg: 4\n'),
+    src('MODS/first~1/art/rat.png','PNG'),src('MODS/first~1/broken.yaml','a: [\n'),
+    src('MODS/first~1/../../evil.yaml','x: 1\n'),src('elsewhere/x.yaml','y: 1\n')],{ruleset:{version:3},files:['monsters.yaml']});
+  assert.deepStrictEqual(R.mods.map(m=>m.name),['First','second']);assert.match(R.report.join('\n'),/built on ruleset version 2/);
+  assert.match(R.report.join('\n'),/broken\.yaml could not be read/);assert.match(R.report.join('\n'),/leaves the mod/);
+  const A=M.apply({'monsters.yaml':{monsters:[{id:'rat',hp:3,dmg:1}]}},R.mods);assert.deepStrictEqual(A.rules['monsters.yaml'].monsters[0],{id:'rat',hp:20,dmg:4});
+  assert.ok(M.resource(R.mods,'art/RAT.png'));assert.strictEqual(M.resource(R.mods,'art/none.png'),null);});
+await ok('old MOD folder read as one mod',async()=>{const R=await M.load([src('Game/MOD/items.yaml','items: []\n')],{});assert.strictEqual(R.mods[0].name,'MOD');assert.match(R.report.join(),/older MOD folder/);});
+
+function zip(entries){const parts=[],cd=[];let off=0;
+  for(const e of entries){const name=Buffer.from(e.name),data=Buffer.from(e.data||''),comp=e.deflate?zlib.deflateRawSync(data):data,crc=0;
+    const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(e.deflate?8:0,8);h.writeUInt32LE(crc,14);h.writeUInt32LE(comp.length,18);h.writeUInt32LE(e.usize??data.length,22);h.writeUInt16LE(name.length,26);
+    parts.push(h,name,comp);const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(e.deflate?8:0,10);c.writeUInt32LE(comp.length,20);c.writeUInt32LE(e.usize??data.length,24);c.writeUInt16LE(name.length,28);
+    c.writeUInt32LE(e.link?(0xA1FF<<16)>>>0:0,38);c.writeUInt32LE(off,42);cd.push(c,name);off+=30+name.length+comp.length;}
+  const cdb=Buffer.concat(cd),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);end.writeUInt32LE(cdb.length,12);end.writeUInt32LE(off,16);
+  return new Blob([Buffer.concat([...parts,cdb,end])]);}
+await ok('zip: stored and deflated',async()=>{const z=await Z.open(zip([{name:'MODS/a~1/x.yaml',data:'a: 1\n'},{name:'MODS/a~1/big.txt',data:'hello '.repeat(50),deflate:true}]));
+  assert.strictEqual(z.entries.length,2);assert.strictEqual(Buffer.from(await z.entries[1].read()).toString(),'hello '.repeat(50));});
+await ok('zip: escaping paths, links and bombs refused',async()=>{const z=await Z.open(zip([{name:'../evil.txt',data:'x'},{name:'/abs.txt',data:'x'},{name:'C:/win.txt',data:'x'},
+    {name:'MODS/l/link',data:'x',link:true},{name:'MODS/b/bomb.bin',data:'x'.repeat(4000),deflate:true,usize:300<<20},{name:'MODS/ok/fine.yaml',data:'a: 1\n'}]),{maxFile:256<<20});
+  assert.deepStrictEqual(z.entries.map(e=>e.path),['MODS/ok/fine.yaml']);assert.strictEqual(z.problems.length,5);});
+await ok('zip: not a zip in words',async()=>{await assert.rejects(Z.open(new Blob([Buffer.alloc(100)])),/not a zip/);});
+await ok('mods from a zip',async()=>{const z=await M.fromZip(zip([{name:'MODS/a~1/monsters.yaml',data:'monsters:\n  - id: rat\n    hp: 7\n'}]));const R=await M.load(z.sources,{});assert.strictEqual(R.mods[0].yaml['monsters.yaml'].monsters[0].hp,7);});
+const I=require('../import/iso.js');
+function iso(){const S=2048,d=Buffer.alloc(24*S);d[16*S]=1;d.write('CD001',16*S+1);
+  const rec=(name,lba,size,dir)=>{const nm=Buffer.from(name),r=Buffer.alloc(33+nm.length+((nm.length+1)&1));r[0]=r.length;r.writeUInt32LE(lba,2);r.writeUInt32LE(size,10);r[25]=dir?2:0;r[32]=nm.length;nm.copy(r,33);return r;};
+  rec('\0',18,S,true).copy(d,16*S+156);let o=18*S;for(const r of [rec('\0',18,S,true),rec('\x01',18,S,true),rec('GAME',19,S,true)]){r.copy(d,o);o+=r.length;}
+  o=19*S;for(const r of [rec('\0',19,S,true),rec('\x01',18,S,true),rec('A.TXT;1',20,5,false)]){r.copy(d,o);o+=r.length;}d.write('hello',20*S);return d;}
+await ok('iso: plain 2048',async()=>{const z=await I.openIso(new Blob([iso()]));assert.strictEqual(Buffer.from(await z.get('game/a.txt')).toString(),'hello');assert.strictEqual(z.raw,false);});
+await ok('iso: raw 2352 sectors',async()=>{const p=iso(),n=p.length/2048,r=Buffer.alloc(n*2352);for(let i=0;i<n;i++)p.copy(r,i*2352+24,i*2048,(i+1)*2048);
+  const z=await I.openIso(new Blob([r]));assert.strictEqual(z.raw,true);assert.strictEqual(Buffer.from(await z.get('GAME/A.TXT')).toString(),'hello');});
+await ok('iso: not a CD in words',async()=>{await assert.rejects(I.openIso(new Blob([Buffer.alloc(60000)])),/not a CD image/);await assert.rejects(I.openNrg(new Blob([Buffer.alloc(100)])),/not a Nero/);});
+await ok('zip: an entry that lies about its size stops early',async()=>{const z=await Z.open(zip([{name:'MODS/a/x.bin',data:'x'.repeat(3000000),deflate:true,usize:100}]));
+  const t=process.memoryUsage().rss;await assert.rejects(z.entries[0].read(),/more than it says/);assert.ok(process.memoryUsage().rss-t<200<<20);});
+await ok('iso: a folder pointing at itself does not hang',async()=>{const d=iso(),S=2048;
+  const rec=(name,lba)=>{const nm=Buffer.from(name),r=Buffer.alloc(33+nm.length+((nm.length+1)&1));r[0]=r.length;r.writeUInt32LE(lba,2);r.writeUInt32LE(S,10);r[25]=2;r[32]=nm.length;nm.copy(r,33);return r;};
+  let o=19*S+120;for(let k=0;k<20;k++){const r=rec('L'+k,19);r.copy(d,o);o+=r.length;}const t=Date.now();await I.openIso(new Blob([d]));assert.ok(Date.now()-t<5000);});
+console.log(process.exitCode?'some tests failed':'all '+n+' passed');
+})();

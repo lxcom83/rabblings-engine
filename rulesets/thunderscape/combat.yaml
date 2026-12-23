@@ -2,10 +2,10 @@
 # Menus: the icons along the bottom bar (COMBAT.SHP: picture 0 is the bar; each icon has four pictures in a row:
 # plain, lit, pressed, shaded). Names, order and which icons are shaded were checked against the original in DOSBox.
 # "needs" says when an icon can be used; an icon that can't is shaded, as in the original.
-# Numbers marked (rule book) come from the THUNDERSCAPE rule book; numbers marked (ours) are our own until the
+# Numbers marked (game) were read from MAIN.EXE; (rule book) from the THUNDERSCAPE rule book; numbers marked (ours) are our own until the
 # game's code for them is read. Mods override any entry by its id.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 bar:
@@ -118,32 +118,41 @@ order_names:
   ready: "ready and use weapons"
 
 numbers:
-  skill_floor: "dex"              # (rule book) a combat skill below Dexterity works at Dexterity
-  extra_attack_every: 150         # (rule book) one more attack per hand for each 150 points of skill
-  extra_attack_every_martial: 100 # (rule book)
-  parry: 0.5                      # (rule book) defending uses half the weapon skill to parry
-  block: 1.0                      # (rule book) the whole shield skill to block
-  dodge: 0.667                    # (rule book) two thirds of acrobatics to dodge
-  impaling_after_armour: 2.0      # (rule book) impaling damage that gets through armour is doubled
-  cutting_after_armour: 1.5       # (rule book) cutting damage that gets through armour gains half again
-  armour_blocks: "1 to rating"    # (rule book) armour of rating 6 stops 1-6 points
-  berserk_hit: 2.0                # (rule book) doubles the chance to hit
-  berserk_be_hit: 1.5             # (ours) how much easier a berserk character is to hit
-  vitals_hit: 0.5                 # (ours) harder to land
-  vitals_damage: 2.0              # (ours) more damage
-  mighty_blow_damage: 3.0         # (rule book) triples the damage
-  kick_damage: [2, 12]            # (rule book) 2-12 plus strength's crushing bonus
-  feint_help: 1.25                # (ours) others hit the feinted foe this much more easily for the round
-  defensive_hit: 0.5              # (rule book) half the weapon skill
-  defensive_damage: 0.5           # (ours) less damage
-  defensive_guard: 1.5            # (ours) defences raised by this much
-  close_combat_guard: 0.75        # (rule book: lowers defences) (ours: by how much)
-  backstab_damage: 5.0            # (rule book) up to five times
-  aim_bonus: 0.5                  # (rule book) +50% to hit for each round spent aiming
-  flee_chance: 0.5                # (ours)
-  hit_cap: 95                     # (ours) the best chance to hit, in percent
-  hit_floor: 5                    # (ours) the worst
-  strength_damage: [16, 3]        # (ours) +1 damage for every 3 points of Strength above 16
+  # (game) read from MAIN.EXE's code (its fight routines), 23 Dec. Each blow is a contest: the attacker rolls one die the
+  # size of the attack, the defender one the size of the defence, each at least a quarter of its size; it lands when the
+  # attack roll is higher.
+  roll_floor: 4                   # (game) a roll is at least its size divided by this
+  critical: 10                    # (game) a critical hit: the attack roll beats this many times the defence roll
+  critical_vitals: 4              # (game) when aiming for the vitals
+  extra_attack_every: 150         # (game) one more blow per hand for each 150 points of the weapon's skill
+  extra_attack_every_martial: 75  # (game) martial arts: each 75 points (the rule book says 100)
+  dual_weapons: 0.667             # (game) a weapon in each hand: each at two thirds of its skill
+  parry: 0.5                      # (game) a melee weapon parries at half its attack (not a reach or missile weapon)
+  acrobatics: 0.667               # (game) acrobatics above the defence makes the defence two thirds of it
+  shield_block_critical: 5        # (game) the shield-skill roll against the blow: the shield's defence is added, x5 on a critical
+  strength_need: true             # (game) each point of Strength above a weapon's need adds 1 to each kind of its damage
+  unarmed_bonus: [10, -4, 6]      # (game) bare hands: 1d6 crushing plus Strength - 10, kept between -4 and 6; plus martial arts / 25
+  impaling_vs_creatures: 2.0      # (game) impaling damage that gets through a creature's armour is doubled
+  cutting_after_armour: 1.5       # (game) cutting damage that gets through armour gains half again
+  armour_blocks: "1 to rating"    # (game) armour stops 1 to its rating of each kind of damage; 100 or more: no harm of that kind
+  physical: "worst"               # (game) a blow does the worst of its impaling, crushing and cutting, plus every other kind
+  berserk_attack: 1.5             # (game) attack raised by half (the rule book: doubled)
+  berserk_defence: 0.5            # (game) a berserk character's defence halved
+  mighty_blow: "attack less defence, damage x3"   # (game)
+  vitals: "attack less defence, damage x2 on a critical (x3d6-12 above 13)"   # (game)
+  backstab_damage: 4.0            # (game) the rule book: up to five times
+  kick_damage: [2, 6]             # (game) 2d6 crushing
+  close_combat_defence: 0.5       # (game) the foe's defence halved
+  defensive_attack: 0.5           # (game) the attack halved
+  defensive_defence: 1.5          # (game) while defending
+  dodge_defence: 2.0              # (game)
+  stop_thrust: "the most the dice can do"   # (game)
+  feint: "attack against the foe's attack; its defence against blows falls by half the result, against missiles by all of it"   # (game)
+  body_part: [5, 2, 2, 1]         # (game) a d10 for where a blow lands on a character: chest 1-5, leg 6-7, head 8-9, foot 10
+  condition_rounds: {short: 3, long: 99}   # (ours) how many rounds a spell's condition lasts: blind and slow long, the rest short
+  difficulty: [25, 50, 75]        # (ours) the options' three steps as the program's 0-100 setting (50 changes nothing)
+  aim_bonus: 0                    # (game) aiming only uses up the turn: nothing in the program reads it (the rule book: +50%)
+  flee_chance: 1.0                # (game) Flee always works: the party runs away
 
 # the Cast Spell panel (SPELL.SHP): picture 0 is the panel; Cast and Exit buttons (4 pictures each); the power bar is picture 9
 spell_panel:
@@ -161,10 +170,9 @@ spell_panel:
   power_steps: 10
   gem: 10                      # the slider's gem, drawn just right of the bar's end
 
-# what each spell does when cast (ours: the rule book says only "the more powerful, the more ..."); power counts from 1
-# kind: heal (health back), damage (always hits), daze (the creature loses its blows for a round unless it resists),
-# cure (clears a condition), guard (raises the party's defence for the fight), strength (more damage for the fight),
-# haste (one more attack for the fight). dice: d6s per power level; resist: percent a creature shrugs it off.
+# What spells do now follows the program (spells.yaml: kind, dice, bonus; thunder/tmain.js castSpell). These entries
+# are only used for what Strength, Armor and Magical Barrier add in a fight, which is still (ours): amount x the spell's
+# strength (1-10) as extra damage per blow (strength) or less damage taken (guard).
 magic:
   heal: {kind: "heal", dice: 2}
   aid: {kind: "heal", dice: 1, party: true}

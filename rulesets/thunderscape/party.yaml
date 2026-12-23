@@ -1,9 +1,9 @@
 # Thunderscape (World of Aden), vanilla ruleset: the starting party and companions
 # Default party: statistics and starting items from MAIN.EXE; portraits matched against the original.
-# Companions: people who can join (script event 83 uses their number). Their statistics are still to be read.
+# Companions: people who can join (script event 83 uses their number), as the program's join routine makes them.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 party:
@@ -32,7 +32,7 @@ party:
     int: 15
     will: 17
     hlt: 13
-    skills: {axe_mace: 40, shield: 20, cast_spells: 50, see_secrets: 10}
+    skills: {axe_mace: 20, shield: 5, see_secrets: 10, merchant: 10, xenology: 30, cast_spells: 25}
     spells: ["cure_poison", "heal"]
     items: ["leather_chest_armor", "leather_leg_armor", "leather_boots", "hand_axe", "round_shield"]
   - id: "fylo"
@@ -46,7 +46,7 @@ party:
     int: 20
     will: 13
     hlt: 12
-    skills: {knife: 20, pole_arm: 20, cast_spells: 60, xenology: 20}
+    skills: {pole_arm: 12, knife: 11, merchant: 10, xenology: 10, cast_spells: 57}
     spells: ["flash", "mana_bolt", "sleep"]
     items: ["quarterstaff", "dagger", "fur_chest_armor", "fur_leg_armor", "fur_cap"]
   - id: "turoc_luckrider"
@@ -60,7 +60,7 @@ party:
     int: 13
     will: 15
     hlt: 17
-    skills: {fencing: 45, stealth: 30, lock_picking: 30, pick_pockets: 20, see_secrets: 20}
+    skills: {fencing: 25, martial_arts: 5, firearms: 5, stealth: 15, acrobatics: 5, pick_pockets: 10, lock_picking: 10, fast_talk: 10, see_secrets: 15}
     spells: []
     items: ["leather_chest_armor", "epee", "leather_boots", "leather_leg_armor", "leather_cap"]
 
@@ -70,13 +70,198 @@ companions:
     number: 1
     race: "ferran"
     gender: "m"
-    archetype: "fighter"
     portrait: 48
-    str: 19
-    dex: 14
-    int: 10
-    will: 13
+    str: 18
+    dex: 12
+    int: 11
+    will: 14
     hlt: 19
-    skills: {sword: 60, shield: 40, axe_mace: 20}
+    skills: {sword: 62, axe_mace: 45, bow: 21, shield: 28, merchant: 12, xenology: 15}
     spells: []
     items: ["chain_chest_armor", "chain_leg_armor", "chain_coif", "leather_boots", "medium_shield", "broad_sword"]
+    hp: 59
+    maxhp: 59
+    mp: 33
+    maxmp: 33
+    level: 5
+    exp: 2600
+  - id: "bert"
+    name: "Bert"
+    number: 2
+    race: "troll"
+    gender: "m"
+    portrait: 53
+    str: 30
+    dex: 7
+    int: 5
+    will: 16
+    hlt: 21
+    skills: {axe_mace: 71, martial_arts: 43, xenology: 11}
+    spells: []
+    items: ["fur_chest_armor", "fur_leg_armor", "fur_boots", "fur_cap"]
+    hp: 64
+    maxhp: 64
+    mp: 17
+    maxmp: 17
+    level: 4
+    exp: 1600
+  - id: "bert_2"
+    name: "Bert"
+    number: 3
+    race: "troll"
+    gender: "m"
+    portrait: 53
+    str: 30
+    dex: 7
+    int: 5
+    will: 16
+    hlt: 21
+    skills: {axe_mace: 71, martial_arts: 43, xenology: 11}
+    spells: []
+    items: ["fur_chest_armor", "fur_leg_armor", "fur_boots", "fur_cap", "berts_club"]
+    hp: 64
+    maxhp: 64
+    mp: 17
+    maxmp: 17
+    level: 4
+    exp: 1600
+  - id: "selene"
+    name: "Selene"
+    number: 4
+    race: "elf"
+    gender: "f"
+    portrait: 56
+    str: 13
+    dex: 17
+    int: 19
+    will: 9
+    hlt: 14
+    skills: {martial_arts: 73, knife: 160, stealth: 100, see_secrets: 19, xenology: 24, cast_spells: 117}
+    spells: []
+    items: ["chain_chest_armor", "chain_leg_armor", "chain_coif", "leather_boots", "dagger", "dagger"]
+    hp: 96
+    maxhp: 96
+    mp: 123
+    maxmp: 123
+    level: 12
+    exp: 57600
+  - id: "prototype_17"
+    name: "Prototype 17"
+    number: 5
+    race: "golem"
+    gender: "m"
+    portrait: 54
+    str: 26
+    dex: 7
+    int: 3
+    will: 40
+    hlt: 26
+    skills: {axe_mace: 180}
+    spells: []
+    items: ["great_axe"]
+    hp: 210
+    maxhp: 210
+    mp: 0
+    maxmp: 0
+    level: 15
+    exp: 102600
+  - id: "prototype_17_omega"
+    name: "Prototype 17 Omega"
+    number: 6
+    race: "golem"
+    gender: "m"
+    portrait: 55
+    str: 28
+    dex: 10
+    int: 4
+    will: 40
+    hlt: 30
+    skills: {bow: 350, martial_arts: 300, firearms: 350, cast_spells: 175}
+    spells: []
+    items: ["auto_crossbow"]
+    hp: 400
+    maxhp: 400
+    mp: 250
+    maxmp: 250
+    level: 30
+    exp: 327600
+  - id: "drazil"
+    name: "Drazil"
+    number: 7
+    race: "rapacian"
+    gender: "m"
+    portrait: 50
+    str: 18
+    dex: 16
+    int: 14
+    will: 17
+    hlt: 20
+    skills: {sword: 120, axe_mace: 90, shield: 90, pole_arm: 300, stealth: 45, see_secrets: 60, merchant: 75}
+    spells: []
+    items: ["manite_chain_chest", "manite_chain_legs", "manite_chain_coif", "trident_of_ages"]
+    hp: 301
+    maxhp: 301
+    mp: 0
+    maxmp: 0
+    level: 20
+    exp: 177600
+  - id: "arghaan"
+    name: "Arghaan"
+    number: 8
+    race: "dwarf"
+    gender: "m"
+    portrait: 52
+    str: 20
+    dex: 13
+    int: 14
+    will: 16
+    hlt: 22
+    skills: {sword: 100, axe_mace: 350, firearms: 110, see_secrets: 90, merchant: 35}
+    spells: []
+    items: ["great_axe", "hand_cannon", "mithril_chain_chest", "mithril_chain_legs", "mithril_chain_coif"]
+    hp: 289
+    maxhp: 289
+    mp: 0
+    maxmp: 0
+    level: 20
+    exp: 177600
+  - id: "tophet"
+    name: "Tophet"
+    number: 9
+    race: "human"
+    gender: "m"
+    portrait: 51
+    str: 19
+    dex: 17
+    int: 19
+    will: 22
+    hlt: 15
+    skills: {sword: 380, bow: 187, shield: 182, stealth: 100, xenology: 151}
+    spells: []
+    items: ["manite_chain_chest", "manite_chain_legs", "manite_chain_coif", "sword_of_ashes", "tower_shield", "radiant_plate_boots"]
+    hp: 247
+    maxhp: 247
+    mp: 0
+    maxmp: 0
+    level: 28
+    exp: 297600
+  - id: "ashak"
+    name: "Ashak"
+    number: 10
+    race: "jurak"
+    gender: "m"
+    portrait: 49
+    str: 21
+    dex: 14
+    int: 14
+    will: 18
+    hlt: 19
+    skills: {sword: 276, axe_mace: 580, shield: 189, martial_arts: 291, cast_spells: 347}
+    spells: []
+    items: ["radiant_plate_chest", "radiant_plate_legs", "radiant_plate_boots", "radiant_plate_helm", "deathwish", "whisper"]
+    hp: 506
+    maxhp: 506
+    mp: 385
+    maxmp: 385
+    level: 35
+    exp: 402600

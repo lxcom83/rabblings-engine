@@ -80,20 +80,30 @@ h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{fo
 <div id="load" class="full"><div class="card">
  <h1>Ultima Underworld</h1>
  <p>Play <i>The Stygian Abyss</i> and <i>Labyrinth of Worlds</i> from your own copy. Your files stay on this device: they are read in this page only, never uploaded.</p>
- <div id="drop">Drop the GOG folder here (its <b>game.gog</b> is enough and holds both games)<br><label class="btn" style="display:inline-block;margin-top:10px">Choose game.gog<input type="file" id="pick" multiple hidden></label> <label class="btn" style="display:inline-block;margin-top:10px">Choose a folder<input type="file" id="pickdir" webkitdirectory multiple hidden></label></div>
+ <div id="loadbox"></div>
  <p id="loadmsg" style="color:var(--gold);min-height:1.4em"></p>
- <p class="small">Mods: add <b>.yaml</b> ruleset files along with the game (or after it) and they change the rules as they load.</p>
+ <p class="small">Mods go in Step 2: a MODS folder, one folder per mod (see the ruleset README).</p>
 </div></div>
 <div id="title" class="full" hidden><div class="card"></div></div>
 <div id="front" hidden><canvas width="320" height="200"></canvas><button class="opt" title="Engine options: files, mods, controls">Options</button></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/text.js"></script>
+<script src="../lib/saves.js"></script>
+<script src="../lib/gamefolders.js"></script>
+<script src="../import/zip.js"></script>
+<script src="../mod/mods.js"></script>
+<script src="../audio/voc.js"></script>
+<script src="../audio/mixer.js"></script>
+<script src="../audio/adlib.js"></script>
+<script src="../ui/options.js"></script>
+<script src="../render/view3d.js"></script>
+<script src="../ui/loadscreen.js"></script>
 <script src="../mod/yaml.js"></script>
 <script src="../import/iso.js"></script>
 <script src="../input/pad.js"></script>
 <script src="../ui/skin.js"></script>
 <script src="uw.js"></script>
 <script src="cuts.js"></script>
-<script src="sound.js"></script>
 <script src="front.js"></script>
 <script src="rules.js"></script>
 <script src="world.js"></script>

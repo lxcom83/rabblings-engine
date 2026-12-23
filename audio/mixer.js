@@ -2,16 +2,23 @@
    (decoded samples). Browsers only start sound after the player touches the page, so unlock() is called on the first
    click or key; songs and sounds asked for before that wait.
    RabMixer.create({bank}) -> {unlock, music(name, xmiBytes, force, once), stopMusic, sound(samples, rate, kind), stopSpeech,
-                               set musicOn, set soundOn, setVolume(0..1), current} */
+                               set musicOn, set soundOn, setVolume(0..1), current,
+                               add(name, samples, rate), has(name), play(name, {vol, rate, loop}) -> {stop(), rate, vol},
+                               cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd(),
+                               remove(name), file(blob, {loop, vol, onend}) -> {stop(), paused, volume} (a decoded music file),
+                               context(), output() (for a game's own sound node, such as audio/adlib.js's worklet)}
+   The AdLib music needs audio/opl.js and audio/miles.js on the page; sounds and CD tracks work without them. */
 (function(root){
 'use strict';
 function create(opts){
   opts=opts||{};let ctx=null,node=null,master=null,musicGain=null,synth=null,drv=null,bank=opts.bank||new Map();
-  let musicOn=true,soundOn=true,current=null,pending=null,speech=null,volume=opts.volume==null?0.7:opts.volume;
-  function start(){if(ctx)return true;const AC=root.AudioContext||root.webkitAudioContext;if(!AC||!root.RabOPL||!root.RabMiles)return false;
+  let musicOn=true,soundOn=true,current=null,pending=null,speech=null,volume=opts.volume==null?0.7:opts.volume,cdSrc=null,cdGain=null;const named=new Map(),raw=new Map();
+  function start(){if(ctx)return true;const AC=root.AudioContext||root.webkitAudioContext;if(!AC)return false;
     try{ctx=new AC();}catch(e){return false;}
     master=ctx.createGain();master.gain.value=volume;master.connect(ctx.destination);
     musicGain=ctx.createGain();musicGain.gain.value=0.55;musicGain.connect(master);
+    for(const [n,v] of raw)named.set(n,buffer(v.samples,v.rate));raw.clear();
+    if(!root.RabOPL||!root.RabMiles)return true;
     synth=root.RabOPL.Synth(ctx.sampleRate);drv=root.RabMiles.Driver(synth,bank);
     node=ctx.createScriptProcessor(2048,0,1);const dt=1/ctx.sampleRate,step=64;
     node.onaudioprocess=e=>{const out=e.outputBuffer.getChannelData(0);if(!drv.playing||!musicOn){out.fill(0);return;}
@@ -19,12 +26,13 @@ function create(opts){
     node.connect(musicGain);
     if(pending){const p=pending;pending=null;api.music(p.name,p.bytes,true,p.once);}
     return true;}
+  function buffer(samples,rate){const b=ctx.createBuffer(1,Math.max(1,samples.length),rate);b.getChannelData(0).set(samples);return b;}
   const api={
     unlock(){if(start()&&ctx.state==='suspended')ctx.resume();},
-    setBank(b){bank=b||new Map();if(ctx)drv=root.RabMiles.Driver(synth,bank);},
+    setBank(b){bank=b||new Map();if(ctx&&synth)drv=root.RabMiles.Driver(synth,bank);},
     // play a song (by name, so asking again for the one already playing carries on)
     music(name,bytes,force,once){if(!bytes){return;}if(name===current&&!force)return;current=name;
-      if(!ctx){pending={name,bytes,once};return;}
+      if(!ctx||!drv){pending={name,bytes,once};return;}
       let song;try{song=root.RabMiles.readXmi(bytes);}catch(e){return;}if(musicOn)drv.play(song,!once);else pending={name,bytes,once};},
     stopMusic(){current=null;pending=null;if(drv)drv.stop();},
     // one sound: kind 'speech' stops the speech before it; returns a promise that settles when it ends
@@ -34,11 +42,30 @@ function create(opts){
       if(kind==='speech'){if(speech)try{speech.stop();}catch(e){}speech=src;}
       return new Promise(done=>{src.onended=()=>{if(speech===src)speech=null;done();};src.start();});},
     stopSpeech(){if(speech)try{speech.stop();}catch(e){}speech=null;},
-    set musicOn(v){musicOn=!!v;if(!musicOn&&drv)drv.stop();else if(musicOn&&current&&pending){api.music(pending.name,pending.bytes,true);}},
+    set musicOn(v){musicOn=!!v;if(!musicOn){if(drv)drv.stop();api.stopCd();}else if(musicOn&&current&&pending){api.music(pending.name,pending.bytes,true);}},
     get musicOn(){return musicOn;},
     set soundOn(v){soundOn=!!v;if(!soundOn)api.stopSpeech();},get soundOn(){return soundOn;},
     setVolume(v){volume=Math.max(0,Math.min(1,v));if(master)master.gain.value=volume;},
-    get current(){return current;}};
+    get current(){return current;},
+    add(name,samples,rate){if(!samples)return;if(ctx)named.set(name,buffer(samples,rate));else raw.set(name,{samples,rate});},
+    has(name){return named.has(name)||raw.has(name);},
+    play(name,o){o=o||{};if(!soundOn||!ctx||!named.has(name))return null;const s=ctx.createBufferSource();s.buffer=named.get(name);s.playbackRate.value=o.rate||1;s.loop=!!o.loop;
+      const g=ctx.createGain();g.gain.value=o.vol==null?1:o.vol;s.connect(g);g.connect(master);s.start();
+      return {stop(){try{s.stop();}catch(e){}},set rate(r){s.playbackRate.value=r;},set vol(v){g.gain.value=v;}};},
+    cd(pcm,o){o=o||{};api.stopCd();if(!pcm||!ctx||!musicOn)return;const d=pcm instanceof Int16Array?pcm:new Int16Array(pcm.buffer||pcm,pcm.byteOffset||0,(pcm.byteLength||pcm.length)>>1);
+      const n=d.length>>1,b=ctx.createBuffer(2,Math.max(1,n),44100),L=b.getChannelData(0),R=b.getChannelData(1);for(let i=0;i<n;i++){L[i]=d[2*i]/32768;R[i]=d[2*i+1]/32768;}
+      cdSrc=ctx.createBufferSource();cdSrc.buffer=b;cdSrc.loop=o.loop!==false;cdGain=ctx.createGain();cdGain.gain.value=o.vol==null?0.6:o.vol;cdSrc.connect(cdGain);cdGain.connect(master);cdSrc.start();},
+    stopCd(){if(cdSrc)try{cdSrc.stop();}catch(e){}cdSrc=null;},
+    remove(name){named.delete(name);raw.delete(name);},
+    /* a music file the browser can decode (.ogg, .mp3, .wav): plays once (or looped) and calls onend when it finishes.
+       Returns at once a handle {stop(), paused, volume}; the sound starts as soon as it is decoded. */
+    file(blob,o){o=o||{};const h={paused:false,src:null,gain:null,stop(){h.paused=true;if(h.src)try{h.src.stop();}catch(e){}},set volume(v){h.v=v;if(h.gain)h.gain.gain.value=v;},v:o.vol==null?.6:o.vol};
+      if(!blob||!start()){h.paused=true;return h;}
+      blob.arrayBuffer().then(b=>ctx.decodeAudioData(b)).then(buf=>{if(h.paused)return;const s=ctx.createBufferSource();s.buffer=buf;s.loop=!!o.loop;const g=ctx.createGain();g.gain.value=h.v;
+        s.connect(g);g.connect(master);h.src=s;h.gain=g;s.onended=()=>{if(h.paused)return;h.paused=true;if(o.onend)o.onend();};s.start();}).catch(()=>{h.paused=true;});
+      return h;},
+    /* for a game's own sound node (an AudioWorklet): the one AudioContext of the page, and the volume it should join */
+    context(){start();return ctx;},output(){start();return master;}};
   return api;}
 root.RabMixer={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.RabMixer;

@@ -26,6 +26,15 @@ function index(R,notes){const by=(l,f)=>new Map((l||[]).map(e=>[e[f],e]));
   for(const need of ['objects','weapons','creatures','spells','classes','skills','movement','combat','survival','start'])if(!R[need])throw new Error('the ruleset has no "'+need+'" part');
   return R;}
 const RUNES='ABCDEFGHIJKLMNOPQRSTUVWY'.split('');      /* the 24 rune stones, in the order of their object numbers from 232 */
-const api={FILES,load,RUNES};
+/* the Step 2 mods for one game: a mod whose metadata.yaml names the other game is left out; a mod file made the older
+   way still carries its own header (format, version, game), so a file naming the other game is left out and the header
+   is never laid over the game's own */
+function forGame(mods,g){const notes=[];
+  const out=(mods||[]).filter(m=>!(m.meta&&m.meta.game&&m.meta.game!==g)).map(m=>{const yaml={};
+    for(const [n,d] of Object.entries(m.yaml||{})){if(isObj(d)&&d.game&&d.game!==g){notes.push((m.name||'a mod')+': '+n+' is for '+d.game+', so it was left out');continue;}
+      const o=Object.assign({},d);for(const k of ['format','version','game','name'])delete o[k];yaml[n]=o;}
+    return Object.assign({},m,{yaml});});
+  return {mods:out,notes};}
+const api={FILES,load,RUNES,forGame};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.UWRules=api;
 })(typeof self!=='undefined'?self:this);

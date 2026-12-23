@@ -165,8 +165,8 @@ function readModels(exe){let tab=-1,base=0;
   return out;}
 
 /* ---------- sound effects: Creative .VOC, 8-bit ---------- */
-function readVoc(b){let o=u16(b,20),rate=11025;const parts=[];while(o<b.length&&b[o]){const t=b[o],n=b[o+1]|b[o+2]<<8|b[o+3]<<16;if(t===1){rate=Math.round(1e6/(256-b[o+4]));if(b[o+5]===0)parts.push(b.subarray(o+6,o+4+n));}else if(t===2)parts.push(b.subarray(o+4,o+4+n));o+=4+n;}
-  const len=parts.reduce((s,p)=>s+p.length,0),out=new Uint8Array(len);let k=0;for(const p of parts){out.set(p,k);k+=p.length;}return {rate,data:out};}
+/* VOC sounds are read by the engine's shared audio/voc.js */
+const VOC=(typeof module!=='undefined'&&module.exports)?require('../audio/voc.js'):root.RabVOC;
 
 /* ---------- the whole game: files is a Map of "DATA/NAME.EXT" to bytes ---------- */
 function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)throw new Error(n+' is missing');return f;};
@@ -187,8 +187,10 @@ function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)t
   G.shades=files.get('DATA/SHADES.DAT')||null;G.lightmap=files.get('DATA/LIGHT.DAT')||null;
   {const b=files.get('DATA/SKILLS.DAT');G.classes=[];if(b){let o=32;for(let c=0;c<8;c++){const pick=[];for(let k=0;k<5;k++){const n=b[o++];pick.push(Array.from(b.subarray(o,o+n)));o+=n;}G.classes.push({stats:Array.from(b.subarray(c*4,c*4+4)),pick});}}}
   {const e=files.get(uw2?'UW2.EXE':'UW.EXE');G.models=e?readModels(e):[];}
-  G.sound=n=>{const f=files.get('SOUND/'+n+'.VOC');return f?readVoc(f):null;};
+  G.sound=n=>{const f=files.get('SOUND/'+n+'.VOC');if(!f)return null;try{return VOC.readVoc(f);}catch(e){return null;}};
   return G;}
-const UW={u16,s16,u32,unpack,readArk,readStrings,readPalettes,rle,readGR,readTR,readLevel,readTexMap,readComObj,readObjects,readConv,readModels,readVoc,openGame};
+/* ---------- SOUNDS.DAT: the effects ---------- */
+function readEffects(b,uw2){const out=[];if(!b)return out;const n=b[0],sz=uw2?8:5;for(let i=0;i<n;i++){const o=1+i*sz;if(o+sz>b.length)break;out.push({patch:b[o],note:b[o+1],vel:b[o+2],x:b[o+3],len:b[o+4],voc:uw2&&b[o+5]?b[o+6]:-1,y:uw2?b[o+7]:0});}return out;}
+const UW={readEffects,u16,s16,u32,unpack,readArk,readStrings,readPalettes,rle,readGR,readTR,readLevel,readTexMap,readComObj,readObjects,readConv,readModels,openGame};
 if(typeof module!=='undefined'&&module.exports)module.exports=UW;else root.UW=UW;
 })(typeof self!=='undefined'?self:this);

@@ -2,7 +2,7 @@
 # CD tracks (MUSIC/TrackNN.ogg in the GOG version) for each map, read from MAIN.EXE: explore plays first, then explore_next, in turn; fight plays during combat.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 music:

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quarantine · Rabblings engine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#wrap{position:relative;aspect-ratio:320/200;width:min(100vw,160vh);max-height:100vh}
+#wrap canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#load{position:fixed;inset:0;overflow:auto;padding:20px;background:#08080a;z-index:5;--line:#7a3030;--gold:#e05050;--btn:#1c1214}
+#load h2{text-align:center;color:#f66;margin:6px 0 0}
+#loadmsg{text-align:center;color:#f99;min-height:1.4em}
+#hud{position:fixed;left:6px;bottom:4px;font:11px monospace;color:#7c7;pointer-events:none;white-space:pre;z-index:4}
+</style></head><body>
+<div id="stage"><div id="wrap"><canvas id="screen" width="320" height="200"></canvas></div></div>
+<div id="load"><h2>Quarantine</h2><div id="loadbox"></div><p id="loadmsg"></p></div>
+<div id="hud"></div>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/text.js"></script>
+<script src="../lib/saves.js"></script>
+<script src="../lib/gamefolders.js"></script>
+<script src="../import/iso.js"></script>
+<script src="../import/zip.js"></script>
+<script src="../mod/yaml.js"></script>
+<script src="../mod/mods.js"></script>
+<script src="../audio/voc.js"></script>
+<script src="../audio/mixer.js"></script>
+<script src="../input/pad.js"></script>
+<script src="../render/view3d.js"></script>
+<script src="../ui/loadscreen.js"></script>
+<script src="qr.js"></script>
+<script src="fli.js"></script>
+<script src="qexe.js"></script>
+<script src="qscreen.js"></script>
+<script src="qstart.js"></script>
+<script src="qworld.js"></script>
+<script src="qcab.js"></script>
+<script src="qthings.js"></script>
+<script src="qfares.js"></script>
+<script src="qgame.js"></script>
+<script src="qcombat.js"></script>
+<script src="qshop.js"></script>
+<script src="qmap.js"></script>
+<script src="qsave.js"></script>
+<script src="qmain.js"></script>
+</body></html>

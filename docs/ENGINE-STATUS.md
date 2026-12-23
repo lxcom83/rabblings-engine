@@ -30,8 +30,9 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Doom, Heretic, Hexen maps | Working | Hexen scripts, moving floors and stairs: read, not yet run |
 | World of Xeen (Clouds, Darkside, both joined) | Partly working | Stage 2, being tested. Plays from New Game; not yet played through to the end. Details below |
 | Swords of Xeen | Partly working | Stage 2, being tested; not yet played through. On World of Xeen's rules with its own monsters (read from its program), weapons, quest items and guilds (`rulesets/xeen-swords`). Its own title, endings and four special shops are in |
-| Thunderscape | Partly working | Paused until World of Xeen is finished |
-| Ultima Underworld I and II | Partly working | Early test. Both games playable from a new character; see `underworld/README.md` for what is missing |
+| Thunderscape | Stage 2: playable as the original | Start-up to the ending, on the program's own rules; what was and was not compared is in `thunder/ORIGINAL-VS-OURS.md` |
+| Ultima Underworld I and II | Stage 2: playable as the original | Both games; see `underworld/ORIGINAL-VS-OURS.md` for what was compared and what is missing |
+| Quarantine | Stage 2: playable as the original | All six districts to the ending; see `quarantine/ORIGINAL-VS-OURS.md` |
 
 ### World of Xeen in detail
 
@@ -63,7 +64,7 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Part | Status | Notes |
 |---|---|---|
 | Vanilla ruleset for World of Xeen (`rulesets/xeen/*.yaml`) | Working | Items, spells, monsters and characters, read from the player's own game by `tools/xeen_ruleset.py`. Mods override entries by id, in the same way as OpenXcom rulesets |
-| Vanilla rulesets for Ultima Underworld I and II (`rulesets/underworld/*/*.yaml`) | Working | The player reads them each time it starts; mods are `.yaml` files added beside the game files |
+| Vanilla rulesets for Ultima Underworld I and II (`rulesets/underworld/*/*.yaml`) | Working | The player reads them each time it starts; mods go in a `MODS` folder, one folder per mod, loaded in Step 2 of the loading screen |
 | Mods replace graphics, sounds and maps | Planned | The ruleset side works first |
 | Own Rabblings games in YAML | Working | `docs/MODDING.md` and `docs/AI-GUIDE.md` |
 | Sprite sets for re-drawing art | Working | In the Asset Viewer: one picture per set, with a 1-pixel grid and a rules file for cutting it back up |

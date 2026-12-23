@@ -12,12 +12,14 @@ function inline(t){const codes=[];t=t.replace(/`([^`]+)`/g,(m,c)=>{codes.push('<
  return t.replace(/\u0000(\d+)\u0000/g,(m,k)=>codes[+k]);}
 
 /* block-level markdown for the subset the guides use: headings, paragraphs, lists (bullet, numbered, check),
-   tables, code fences and nested list items with indented text or code */
+   tables, code fences, rules (---), quotes (>) and nested list items with indented text or code */
 const seenIds=new Set();
 function md(src,idPrefix,toc){const L=src.replace(/\r/g,'').split('\n');let i=0,out='';
  const isList=l=>/^\s*([-*]|\d+\.)\s+/.test(l);
  while(i<L.length){const l=L[i];
   if(!l.trim()){i++;continue;}
+  if(/^---+\s*$/.test(l)){out+='<hr>\n';i++;continue;}
+  if(/^>/.test(l)){const q=[];while(i<L.length&&/^>/.test(L[i]))q.push(L[i++].replace(/^>\s?/,''));out+='<blockquote>'+md(q.join('\n'),idPrefix)+'</blockquote>\n';continue;}
   if(/^```/.test(l)){const lang=l.slice(3).trim();const buf=[];const start=i+1;i++;while(i<L.length&&!/^```/.test(L[i]))buf.push(L[i++]);if(i>=L.length)throw new Error('A code block that starts on line '+start+' is never closed with ```');i++;
    out+='<div class="code"><button class="copy" type="button">Copy</button><pre'+(lang?' data-lang="'+esc(lang)+'"':'')+'><code>'+esc(buf.join('\n')+'\n')+'</code></pre></div>\n';continue;}
   let h=l.match(/^(#{1,4})\s+(.*)$/);if(h){const n=h[1].length,txt=inline(h[2]),id=idPrefix+'-'+slug(h[2]);if(seenIds.has(id))throw new Error('Two headings make the same link: '+id);seenIds.add(id);if(n===2&&toc)toc.push([id,h[2]]);out+='<h'+(n+1)+' id="'+id+'">'+txt+'</h'+(n+1)+'>\n';i++;continue;}
@@ -29,9 +31,12 @@ function md(src,idPrefix,toc){const L=src.replace(/\r/g,'').split('\n');let i=0,
    let w=0;while(i<L.length&&(isList(L[i])||(L[i].trim()===''&&i+1<L.length&&(isList(L[i+1])||/^\s{2,}\S/.test(L[i+1])))||/^\s{2,}\S/.test(L[i]))){
     const c=L[i],mk=c.match(/^([-*]|\d+\.)\s+/);if(mk){w=mk[0].length;items.push([c.slice(w)]);i++;continue;}
     if(!items.length)break;const lead=c.match(/^ */)[0].length;items[items.length-1].push(c.slice(Math.min(lead,w)));i++;}
-   const tag=ordered?'ol':'ul';out+='<'+tag+'>'+items.map(it=>{let first=it[0],check='';const m=first.match(/^\[( |x)\]\s+(.*)$/);if(m){check='<input type="checkbox" '+(m[1]==='x'?'checked ':'')+'aria-label="done"> ';first=m[2];}
+   const tag=ordered?'ol':'ul';out+='<'+tag+'>'+items.map(it=>{it=it.slice();
+    /* lines that wrap the item's first sentence belong to it, up to a blank line or a new block */
+    while(it.length>1&&it[1].trim()&&!/^\s*(```|[-*]\s|\d+\.\s|\||#|>)/.test(it[1]))it.splice(0,2,it[0]+' '+it[1].trim());
+    let first=it[0],check='';const m=first.match(/^\[( |x)\]\s+(.*)$/);if(m){check='<input type="checkbox" '+(m[1]==='x'?'checked ':'')+'aria-label="done"> ';first=m[2];}
     const rest=it.slice(1).join('\n');return '<li'+(check?' class="ck"':'')+'>'+check+inline(first)+(rest.trim()?md(rest,idPrefix):'')+'</li>';}).join('')+'</'+tag+'>\n';continue;}
-  const para=[];while(i<L.length&&L[i].trim()&&!/^(```|#{1,4}\s|\|)/.test(L[i])&&!isList(L[i]))para.push(L[i++].trim());
+  const para=[];while(i<L.length&&L[i].trim()&&!/^(```|#{1,4}\s|\||>|---+\s*$)/.test(L[i])&&!isList(L[i]))para.push(L[i++].trim());
   out+='<p>'+inline(para.join(' '))+'</p>\n';}
  return out;}
 
@@ -90,7 +95,7 @@ li.ck{list-style:none;margin-left:-1.2em}li{margin:3px 0}
 .dl a{display:block;text-decoration:none;color:var(--ink);background:#2c1d13;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.dl a b{color:var(--ember);display:block;font-size:17px}.dl a span{font-size:14px;color:var(--dim)}
 @media (max-width:560px){section,h3{scroll-margin-top:116px}nav.top div{grid-template-columns:repeat(2,minmax(0,1fr))}.dl{grid-template-columns:1fr}section{padding:4px 12px 12px}body{font-size:15px}}
 </style></head><body>
-<header><h1>Making games for the Rabblings Engine</h1><p>The game format, a guide for AI helpers, and two example games to download. Make games in the <a href="../builder/index.html">map builder</a>, by hand, or with an AI helper.</p></header>
+<header><h1>Making games for the Rabblings Engine</h1><p>The game format, a guide for AI helpers, and two example games to download. Make games in the <a href="../builder/index.html">map builder</a>, by hand, or with an AI helper. Before adding a game to the engine or changing it, read the <a href="rules.html">Master Rules</a>.</p></header>
 <nav class="top" aria-label="Sections"><div><a href="#get">Examples</a><a href="#format">Game format</a><a href="#ai">AI helpers</a><a href="../index.html">Engine menu</a></div></nav>
 <main>
 <section id="get"><h2>Example games</h2>
@@ -100,7 +105,7 @@ li.ck{list-style:none;margin-left:-1.2em}li{margin:3px 0}
 <p>The Rabblings art and the engine are under PolyForm Noncommercial 1.0.0: free to use and build on, not for profit.</p></section>
 <section id="format"><h2>The game format</h2><ul class="toc">${toc1.map(([id,t])=>'<li><a href="#'+id+'">'+inline(t)+'</a></li>').join('')}</ul>
 ${body1}</section>
-<section id="ai"><h2>Guide for AI helpers</h2><p>Give this section to an AI helper along with what you want to make. The copy buttons copy each file exactly.</p><ul class="toc">${toc2.map(([id,t])=>'<li><a href="#'+id+'">'+inline(t)+'</a></li>').join('')}</ul>
+<section id="ai"><h2>Guide for AI helpers</h2><p>Give this section to an AI helper along with what you want to make. For anything beyond a new game in this format, give it <a href="MASTER-RULES.md">the Master Rules</a> too. The copy buttons copy each file exactly.</p><ul class="toc">${toc2.map(([id,t])=>'<li><a href="#'+id+'">'+inline(t)+'</a></li>').join('')}</ul>
 ${body2}</section>
 </main>
 <script>
@@ -111,4 +116,24 @@ for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',asy
 </body></html>
 `;
 fs.writeFileSync(path.join(DOCS,'index.html'),page);
-console.log('wrote docs/index.html,',Object.keys(sample).length,'sample files,',Object.keys(tpl).length,'template files');
+// ---- the Master Rules page ----
+{const src=fs.readFileSync(path.join(DOCS,'MASTER-RULES.md'),'utf8'),ver=(src.match(/Version (\d+\.\d+)/)||[])[1];
+ if(!ver)throw new Error('docs/MASTER-RULES.md does not say which version it is');
+ const toc=[],body=md(src.replace(/^# .*\n/,''),'rules',toc),css=page.match(/<style>[\s\S]*?<\/style>/)[0].replace('</style>',
+  'hr{border:0;border-top:1px solid var(--line);margin:22px 0}blockquote{margin:12px 0;padding:4px 14px;border-left:4px solid var(--ember);background:#2c1d13;border-radius:0 10px 10px 0}\n</style>');
+ fs.writeFileSync(path.join(DOCS,'rules.html'),`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabblings Engine — Master Rules, version ${ver}</title>
+<meta name="description" content="The rules for adding a game to the Rabblings Engine or changing it: licence, shared code, modding, saves, review and going live.">
+<!-- made by tools/build_docs_site.js from docs/MASTER-RULES.md: never edit this page, replace that file with the new version and run the script -->
+${css}</head><body>
+<header><h1>Rabblings Engine — Master Rules</h1><p>Version ${ver}. The rules for anyone adding a game to the engine or changing it, people and AI helpers alike. This page is a copy; the master is kept by the engine owner.</p></header>
+<nav class="top" aria-label="Sections"><div><a href="#contents">Contents</a><a href="MASTER-RULES.md">Plain text</a><a href="index.html">Making games</a><a href="../index.html">Engine menu</a></div></nav>
+<main>
+<section id="contents"><h2>Contents</h2><p>Giving these rules to an AI helper? Give it the <a href="MASTER-RULES.md">plain text file</a>, which is the same rules word for word.</p><ul class="toc">${toc.map(([id,t])=>'<li><a href="#'+id+'">'+inline(t)+'</a></li>').join('')}</ul></section>
+<section>${body}</section>
+</main>
+${page.match(/<script>[\s\S]*?<\/script>/)[0]}
+</body></html>
+`);}
+console.log('wrote docs/index.html and docs/rules.html,',Object.keys(sample).length,'sample files,',Object.keys(tpl).length,'template files');

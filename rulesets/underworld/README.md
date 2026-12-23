@@ -14,23 +14,32 @@ The rules and numbers the two games play by, as YAML: `uw1/` for The Stygian Aby
 
 ## A mod
 
-Write only what changes. This makes the dagger better and the giant rat tougher:
+A mod sits in a `MODS` folder, one folder per mod, and holds only what changes. Load it in Step 2 of the game's loading screen. Say in `metadata.yaml` which game it is for (`game: uw1` or `game: uw2`); a mod that names no game changes both.
+
+```
+MODS/
+  sharper-daggers~1/
+    metadata.yaml     id: "sharper-daggers", name: "Sharper daggers", version: 1, author: "you", game: "uw1", ruleset: 1
+    equipment.yaml    the lines below
+```
+
+This makes the dagger better and the giant rat tougher (the creature lines go in `creatures.yaml`):
 
 ```yaml
-format: "rabblings-ruleset"
-version: 1
-game: "uw1"
-
 weapons:
   - id: "dagger"
     slash: 9
+```
 
+```yaml
 creatures:
   - id: "giant_rat"
     hit_points: 30
 ```
 
-Give the player this `.yaml` file along with the game files. Entries are matched by `id`; fields you leave out keep their value; a new `id` adds a new entry. `rules.yaml` parts (`movement`, `combat` and so on) are matched field by field.
+Entries are matched by `id`; fields you leave out keep their value; a new `id` adds a new entry. `rules.yaml` parts (`movement`, `combat` and so on) are matched field by field. Keep only the lines you change: these files are still being corrected against the originals, and a full copy would undo those fixes.
+
+Ruleset version: 1.
 
 ## Words the engine knows
 
