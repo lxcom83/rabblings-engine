@@ -27,14 +27,14 @@ function intro(files){const parts=[];
   const loop=[];
   if(files.title)loop.push(film(files.title,60,{loop:3,hold:0}));
   for(const d of files.drake||[])loop.push(still(d,1));
-  if(files.intro)loop.push(film(files.intro,31,{fadeOut:false}));
+  if(files.intro){const f=film(files.intro,31,{fadeOut:false});f.music=true;loop.push(f);}
   if(files.cab&&files.story)loop.push(story(files.cab,files.story,files.font));
   let i=0,t=0,list=parts.concat(loop),firstRound=true;
   return {name:'intro',
     tick(dt){t+=dt;while(list[i]&&t>=list[i].len){t-=list[i].len;i++;if(list[i]&&list[i].reset)list[i].reset();
       if(i>=list.length){list=loop;i=0;firstRound=false;if(list[0].reset)list[0].reset();}}},
     draw(S){const p=list[i];if(p)p.draw(S,t);},
-    get part(){return i;},get first(){return firstRound;}};}
+    get part(){return i;},get first(){return firstRound;},get music(){return !!(list[i]&&list[i].music);}};}
 
 /* the menu: OPTION.IMG with the chosen line lit (OPTIONC.SPR holds the lit words, drawn in from the top).
    Lines that can't be used yet (Resume and Save Game before a game is going) are passed over; it doesn't wrap round. */

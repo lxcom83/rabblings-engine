@@ -29,6 +29,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="qthings.js"></script>
 <script src="qfares.js"></script>
 <script src="qgame.js"></script>
+<script src="qaudio.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
@@ -65,16 +66,20 @@ let skyRGB=null;function drawSky(yaw){if(!skyRGB)return;const g=skyCan.getContex
  g.fillStyle='#000';g.fillRect(0,0,320,200);g.putImageData(skyRGB,-off,10);g.putImageData(skyRGB,320-off,10);skyTex.needsUpdate=true;}
 
 /* ---------- scenes ---------- */
+const SND=QAUDIO.Audio();let musicOn=0;
 let scene2d=null,files={},D=null,cab=null,TH=null,TK=null,GM=null,FACE=null;const keys={};
 function go(s){scene2d=s;if(s&&s.enter)s.enter();}
+/* CD music: track 2 with the cab's arrival at start-up, then each district's own (district + 2) while driving */
+function music(n){if(musicOn===n)return;musicOn=n;if(!n){SND.stopMusic();return;}if(audio)SND.track(audio(n));}
 async function boot(){
  const exe=await src('SKIPIT.EXE');
  files={gametek:await img('GAMETEK'),ieglow:await img('IEGLOW'),title:await fli('TITLE'),drake:[],intro:await fli('INTRO'),cab:await img('CABINTRO'),
   story:exe&&QEXE.story(exe),font:await spr('FONT'),option:await img('OPTION'),lit:await spr('OPTIONC'),wait:await img('WAIT')};
  for(const n of ['DRAKESS2','DRAKESS3','DRAKESS4','DRAKESS6']){const p=await img(n);if(p)files.drake.push(p);}
+ SND.unlock();for(const n of ['HORN','ENG7','HOODGUN','AARGH1','AARGH2','AARGH3','TAXI1','TAXI2','TAXI3','TAXI4','TAXI8','CARDOOR','EJECT3','TING','IMPACT','EXPLO1','EXPLO2','RICOCHET','CLICKER','STAMP','QTITLE','BAYARM','NITRO'])SND.add(n,await src(n+'.VOC'));
  fit();if(Q.get('skip'))newGame();else go(introScene());}
-function introScene(){const s=QSTART.intro(files);s.key=()=>go(menuScene());return s;}
-function menuScene(){return QSTART.menu(files.option,files.lit,{playing:!!D,onPick:async k=>{
+function introScene(){const s=QSTART.intro(files);s.key=()=>{SND.unlock();go(menuScene());};const t=s.tick;s.tick=dt=>{t(dt);if(s.music)music(2);};music(0);return s;}
+function menuScene(){music(0);SND.stopEngine();return QSTART.menu(files.option,files.lit,{playing:!!D,onPick:async k=>{
   if(k==='new')newGame();else if(k==='resume'&&D)go(cityScene());else if(k==='quit'){D=null;go(introScene());}}});}
 async function newGame(){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(files.wait,0,0);S.bright=1;}});
  await new Promise(r=>setTimeout(r,30));
@@ -91,15 +96,15 @@ async function newGame(){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(f
   files.font2=await spr('FONT2');}
  TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
  TK=QFARES.Ticker();
- GM=QGAME.Game(D,TH,files.talk,{say:t=>TK.say(t),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
+ GM=QGAME.Game(D,TH,files.talk,{say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory) */
  Object.assign(P,{x:69376/D.U,z:9984/D.U,yaw:-Math.PI/2,vel:0,vy:0,steer:0});const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;
- G={time:0,special:0,started:!!Q.get('go')};TH.fill(P.x,P.z,26,6);go(cityScene());}
+ G={time:0,special:0,started:!!Q.get('go')};music(no+2);TH.fill(P.x,P.z,26,6);go(cityScene());}
 
 /* ---------- driving the hovercab ---------- */
 const HOVER=0.19,R=0.35,P={x:0,y:1,z:0,yaw:0,pitch:0,vel:0,vy:0,steer:0,free:false};let G={};
 function cityScene(){return {name:'city',
- key(e){if(e.code==='Escape'){go(menuScene());return;}if(!G.started){G.started=true;return;}if(GM.key(e,P))return;if(e.code==='KeyF'&&Q.get('debug'))P.free=!P.free;},
+ key(e){if(e.code==='Escape'){go(menuScene());return;}if(!G.started){G.started=true;return;}if(e.code==='KeyH')SND.play('HORN');if(GM.key(e,P))return;if(e.code==='KeyF'&&Q.get('debug'))P.free=!P.free;},
  tick(dt){const f=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0),turn=(keys.ArrowLeft||keys.KeyA?1:0)-(keys.ArrowRight||keys.KeyD?1:0);
   P.steer+=(turn-P.steer)*Math.min(1,dt*8);
   if(!G.started){render();return;}G.time+=dt;
@@ -109,7 +114,7 @@ function cityScene(){return {name:'city',
    if(D.pushOut(P,R,P.y-HOVER,P.y+.2))P.vel*=.6;
    const g=D.groundAt(P.x,P.z,P.y-HOVER+.4);if(g!=null){const want=g+HOVER;if(P.y<want){P.y+=Math.min(want-P.y,6*dt+(want-P.y)*.3);P.vy=0;}else{P.vy-=9*dt;P.y=Math.max(want,P.y+P.vy*dt);if(P.y===want)P.vy=0;}}
    else{P.vy-=9*dt;P.y+=P.vy*dt;if(P.y<-20){P.y=4;P.vy=0;}}}
-  TH.tick(dt,P);TH.fill(P.x,P.z,26,6);GM.tick(dt,P);TK.tick(dt);
+  TH.tick(dt,P);TH.fill(P.x,P.z,26,6);GM.tick(dt,P);TK.tick(dt);SND.engine('ENG7',Math.abs(P.vel));
   render();},
  draw(S){S.hole=0;S.setPal(D.pal);S.clear(0);
   const st=GM.st;cab.draw(S,{money:st.money,time:G.time,armour:st.armour,ammo:st.ammo,special:G.special,way:GM.way(P),face:FACE&&FACE[0],heading:((-P.yaw)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),steer:-P.steer,speed:Math.abs(P.vel)*12});
@@ -118,7 +123,7 @@ function cityScene(){return {name:'city',
   S.bright=1;}};}
 function render(){if(TH)TH.draw(P);camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawSky(P.yaw);renderer.render(scene,camera);}
 
-addEventListener('keydown',e=>{keys[e.code]=true;if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space/.test(e.code))e.preventDefault();});
+addEventListener('keydown',e=>{keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-last)/1000||0);last=t;
  if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
