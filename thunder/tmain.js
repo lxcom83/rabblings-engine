@@ -164,7 +164,7 @@ function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files fi
 function saveSlots(){const out=[],others=SAVES?SAVES.others():[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;
   if(!r){const o=others.find(x=>x.slot===String(k));out.push(o?{name:(o.label||'Saved game')+' (another copy)',when:Date.parse(o.saved)||0,pic:null}:null);continue;}
   if(!r.ok){out.push({name:'(cannot be read)',when:0,pic:null});continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
-function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal,clk:{all:CLK.all,ex:CLK.ex},trigs:TS_,doors:Object.assign({},doorsByMap,{[mapNo]:doors})};}
+function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal,clk:{all:CLK.all,ex:CLK.ex},trigs:TS_,objSwaps,placedObjs,doors:Object.assign({},doorsByMap,{[mapNo]:doors})};}
 async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),viewPx=V.windowPx,pr=V.renderer.getPixelRatio();drawView();const pic=viewPx?TSScreens.thumb(V.canvas,[viewPx[0]*pr,(sz.y-viewPx[1]-viewPx[3])*pr,viewPx[2]*pr,viewPx[3]*pr],hudS.pal):null;
  const slots=saveSlots();
  openScreen(new TSScreens.LoadSave(hudArt,slots,async(kind,k)=>{
@@ -173,7 +173,7 @@ async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),view
   if(kind==='load'){const r=loadSlot(k);if(!r.ok)return {msg:r.error};await loadState(r.data);return {close:true};}
   if(kind==='dos'){backToMenu();return {};}},closeScreen));}
 async function loadState(d){party=d.party;CLK.all=(d.clk&&+d.clk.all)||0;CLK.ex=(d.clk&&+d.clk.ex)||0;for(const m of party)condFx(m);vars=Object.assign({},d.vars||{});picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
- for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;for(const k in TS_)delete TS_[k];Object.assign(TS_,d.trigs||{});doorsByMap=Object.assign({},d.doors||{});doors=null;fight=null;hudState.combat=null;
+ for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;for(const k in TS_)delete TS_[k];Object.assign(TS_,d.trigs||{});objSwaps=d.objSwaps||{};placedObjs=d.placedObjs||{};doorsByMap=Object.assign({},d.doors||{});doors=null;fight=null;hudState.combat=null;
  hudState.active=0;await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
@@ -307,9 +307,12 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];objSprites=[];
- for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
+ for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='OBJ'&&pic){const sw=(objSwaps[mapNo]||{})[pic.toLowerCase()];if(sw)pic=sw;}if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
   const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);else objSprites.push(sp);}}
+ /* objects a script has placed (event 93): copies of an object type at a new place */
+ for(const o of placedObjs[mapNo]||[]){const tx=spriteTex(o.pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(o.x,o.y))});
+  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(o.x,Y(o.z)+h/2,o.y);sp.userData.thing={tag:'OBJ',x:o.x,y:o.y,z:o.z,pic:o.pic,gi:o.gi};world.add(sp);objSprites.push(sp);}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
@@ -625,7 +628,7 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
  const D=hudArt.shp('DEAD');for(const k of [0,1]){hudState.screen={draw:S=>{if(D[k])S.draw(D[k],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;},move(){},down(){this.go&&this.go();},key(){this.go&&this.go();}};
   await new Promise(r=>{let over=false;const kh=e=>{e.preventDefault();e.stopPropagation();end();};const end=()=>{if(over)return;over=true;removeEventListener('keydown',kh,true);r();};hudState.screen.go=end;addEventListener('keydown',kh,true);setTimeout(end,20000);});}
  /* back to the main menu: the party as the game starts it, everything else as a new game */
- hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];for(const k in TS_)delete TS_[k];doorsByMap={};doors=null;picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
+ hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];for(const k in TS_)delete TS_[k];doorsByMap={};doors=null;objSwaps={};placedObjs={};picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
 function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.now()+2600};return;}log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
@@ -907,6 +910,8 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
      drawParty();log('  blast at '+x+','+y+': '+n+'d6');if(party.every(m=>m.hp<=0))partyFalls();}break;}
    /* 7 kind amount: every creature of that kind gains (or loses) health; at 0 it dies (0x1f5110) */
    case 7:{const k=sv(a[0]),v=(a[1]>=32768?-sv(a[1]):a[1]);for(const f of foes)if(f.kind===k&&f.hp>0){f.hp=Math.min(f.max,f.hp+v);if(f.hp<=0){f.hp=0;f.state='dying';f.t=0;}}log('  creatures of kind '+k+' health '+(v>=0?'+':'')+v);break;}
+   /* (game 0x1f525a) 8 flag kind: with 0 first, the first standing creature of that kind (any kind for 0) wakes and hunts the party; otherwise nothing */
+   case 8:{if(a[0]===0){const f=foes.find(f=>f.hp>0&&f.state!=='dead'&&f.state!=='dying'&&(!a[1]||f.kind===a[1]));if(f){f.state='chase';log('  '+f.name+' wakes');}}break;}
    /* 16 kind: every creature of that kind is taken out of the map (0x1f4d65) */
    case 16:{const k=sv(a[0]);for(const f of foes)if(f.kind===k){f.state='dead';f.hp=0;if(f.sp)f.sp.visible=false;}log('  creatures of kind '+k+' removed');break;}
    /* 17 kind state: creatures of that kind change state; 4 hunts the party (0x1df3c6) */
@@ -921,6 +926,12 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    /* 76 item: one of that item is taken from the party (0x1ed797: the held one first, then the pouches) */
    case 76:{const num=sv(a[0]),it=(RULES.items||[]).find(i=>i.num===num);if(held&&held.num===num){held=null;log('  the held '+(it?it.name:num)+' is used up');break;}
     if(it)for(const m of party){const k=(m.pack||[]).indexOf(it.id);if(k>=0){m.pack.splice(k,1);log('  '+m.name+"'s "+it.name+' is used up');break;}}break;}
+   /* (game 0x1f6830) 89 ? picture: objects showing lump n change to lump n + 1 (a skull lights up), and back */
+   case 89:{const n=a[1],A=dat.lumps[n]&&dat.lumps[n].name.toLowerCase(),B=dat.lumps[n+1]&&dat.lumps[n+1].name.toLowerCase();if(A&&B){const S=objSwaps[mapNo]||(objSwaps[mapNo]={});
+     if(S[A]){delete S[A];}else S[A]=B;worldDirty=true;log('  '+A+(S[A]?' becomes '+B:' is itself again'));}break;}
+   /* (game 0x1f663d) 93 type x y z dx dy: a copy of an object of that type appears on square x, y (dx, dy 64ths into it) at height z */
+   case 93:{const v=k=>varArg(a[k]),ty=v(0),src=T.readThings(M.chunks,glb).find(t=>t.tag==='OBJ'&&t.gi===ty&&t.pic)||(()=>{const o=OT.byId.get(ty);return o&&o.pic?{pic:o.pic,gi:ty}:null;})();
+     if(src){(placedObjs[mapNo]=placedObjs[mapNo]||[]).push({pic:src.pic,gi:ty,x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)});worldDirty=true;log('  '+src.pic+' appears at '+v(1)+','+v(2));}else log('  no object of type '+ty+' to copy');break;}
    case 62:{giveExp(a[0]);log('  experience +'+a[0]+' each');break;}
    case 83:{/* 83 n: companion number n (party.yaml) joins, if there is room (six at most) */const c=(RULES&&RULES.companions||[]).find(x=>x.number===a[0]);
     if(!c){log('  companion '+a[0]+' not known');break;}if(party.some(p=>p.name===c.name))break;if(party.length>=6){toast('Your party is full.');log('  party full: '+c.name+' stays');break;}
@@ -949,7 +960,7 @@ async function runAt(x,y,click){if(busy||(fight&&fight.classic))return;const her
  for(const t of here){if(busy||gen!==g)break;const st=tstate(t);if(st.f8&0x15)continue;await runScript(t);}}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
-let itemSprites=[],objSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
+let itemSprites=[],objSprites=[],objSwaps={},placedObjs={};   /* by map: object pictures a script swapped (event 89), objects it placed (event 93) */const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
 /* chests stay where they are (opening them comes later) and never take Use from doors, levers or scripts nearby;
    chest armour and chest keys are ordinary items */
 const isChest=t=>/^trunk/i.test(t.pic||'')||/^((Cheap|Basic|Weapon|Medicine|Armor|Scroll|Potion|Shield|Treasure) Chest|Chest of Gold)$/i.test(t.name||'');

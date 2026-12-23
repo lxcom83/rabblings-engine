@@ -57,7 +57,7 @@ Now the game's own, read from MAIN.EXE (they were stand-ins before):
 - doors: the panel's line and how far into its square it stands, lifting or sliding (and which way), speed, the picture's height, staying open, starting open or shut, locks, keys (used up or not), picking a lock, the opening and shutting sounds, shutting itself after 200 ticks, never shutting during a fight
 - learning by doing: a landed blow, a picked lock or a script's skill test can raise the skill
 - scripts: the game's 41 conditions, triggers that run once or each time the party comes back, what a click tells the triggers of its square, the held item, the "else" marks, numbers that stand for the party's square, facing, height or a roll
-- script events 1 (waits), 6 (blasts), 7, 16, 17 (creatures of a kind), 38 (a wall taken away), 50 (flags from script numbers), 53 (gold), 57 (a spell cast by a script), 71 (missiles), 76 (an item used up)
+- script events 1 (waits), 6 (blasts), 8, 7, 16, 17 (creatures of a kind), 38 (a wall taken away), 50 (flags from script numbers), 53 (gold), 57 (a spell cast by a script), 71 (missiles), 76 (an item used up)
 - the combat icons' tips, in the program's own words
 
-Not done yet: animated wall pictures. Script events 89 and 93 start, stop and add them (the skulls' glowing eyes, Bert's scene, the mirror); ours shows such walls still. Script event 8 (used once) is read but not acted on.
+Script events 8 (a creature wakes), 89 (an object's picture changes to the next and back: the skulls light up) and 93 (a copy of an object appears somewhere: Bert, the mirror, the crystal) are the game's too.
