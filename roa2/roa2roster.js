@@ -1,7 +1,7 @@
 /* Star Trail's side of the shared hero roster (ui/roster.js): its classes, heroes, sheet values, pictures and rules.
    Everything shown comes from the player's own files (STAR.DAT rules, CHARS1.DAT heroes, CHEADS.NVF portraits, the
    class figures); creation, swaps and level-ups use the same code as the rest of the Star Trail player.
-   ROA2ROSTER.adapter({rules, ready, figures, heads, skillTests, level, onLevel, begin, back}) */
+   ROA2ROSTER.adapter({rules, ready, figures, heads, modPortraits, skillTests, level, onLevel, begin, back}) */
 (function(root){
 'use strict';
 const GOOD=[['CR','courage','Courage'],['WD','wisdom','Wisdom'],['CH','charisma','Charisma'],['DX','dexterity','Dexterity'],['AG','agility','Agility'],['IN','intuition','Intuition'],['ST','strength','Strength']];
@@ -29,8 +29,10 @@ function adapter(o){const R=o.rules,ART=root.ROA2ART,CR=root.ROA2CREATE,LV=root.
       if(h.spells&&h.spells.some(v=>v>0)){const sp=R.spells.map((s,i)=>[s.name,h.spells[i]|0]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);out.push(['Spells',sp]);}
       return out;},
     figure(h){const F=o.figures();if(!F)return null;return canvasOf(F.pictures[h.class],ART.figurePalette(F,h.class)||F.palette);},
-    portrait(h){const H=o.heads();if(!H||!H.pictures.length)return null;const n=H.pictures.length;return canvasOf(H.pictures[(((h.picture|0)%n)+n)%n],H.palette);},
-    get portraitCount(){const H=o.heads();return H?H.pictures.length:1;},
+    // the game's own portraits first, then any from the MOD folder's portraits/
+    portrait(h){const H=o.heads(),mp=(o.modPortraits&&o.modPortraits())||[],g=H?H.pictures.length:0,n=g+mp.length;if(!n)return null;
+      const i=(((h.picture|0)%n)+n)%n;if(i<g)return canvasOf(H.pictures[i],H.palette);const im=new Image();im.src=mp[i-g];im.className='ros-pimg';return im;},
+    get portraitCount(){const H=o.heads(),mp=(o.modPortraits&&o.modPortraits())||[];return Math.max(1,(H?H.pictures.length:0)+mp.length);},
     canSwap(h,a,b){const t=JSON.parse(JSON.stringify(h));A.swap(t,a,b);return fits(t)?true:'The '+(A.describe(h).class)+' needs more in that quality: this swap would break the class\'s minimums.';},
     swap(h,a,b){const x=h.attributes[a],y=h.attributes[b];h.attributes[a]=y;h.attributes[b]=x;
       h.magic_resistance=CR.magicResistance(h);h.endurance=h.enduranceMax=CR.endurance(h);},

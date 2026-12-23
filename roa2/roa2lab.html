@@ -270,6 +270,8 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 <script src="../audio/voc.js"></script>
 <script src="../audio/miles.js"></script>
 <script src="../audio/mixer.js"></script>
+<script src="../mod/yaml.js"></script>
+<script src="../mod/modfolder.js"></script>
 <script src="roa2text.js"></script>
 <script src="roa2sound.js"></script>
 <script src="roa2media.js"></script>
@@ -316,6 +318,7 @@ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=i
 
 // sound: one mixer for the page, started by the player's first click or key (browsers insist)
 const MIX=RabMixer.create(),SND=ROA2SOUND.create(MIX);let films=null;
+let modFiles=[],modPortraits=[];   // the MOD folder's files (mod/modfolder.js) and its extra portraits
 addEventListener('pointerdown',()=>MIX.unlock(),{capture:true});addEventListener('keydown',()=>MIX.unlock(),{capture:true});
 let gameLevel='advanced';   // the original's Novice / Advanced choice at the start of a game
 let lastAward='',skillTests=null,campTexts={},travelData=null,talkData=null,townTalkList=[],conv=null,towns=null,placeLinks=[],townParty=null,spellBook=null,fights=[],fields=[],arms=null,monsters=[],rules=null,heroes=[],star=null,raw=null,levels=[],level=null,built=null,world=null,sky=null,fly=false;
@@ -342,6 +345,11 @@ async function addFiles(list){
     sel.disabled=false;$('load').disabled=false;
     heroes=[];rules=null;
     try{rules=ROA2CHARS.readRules(star);
+      // the player's MOD folder (inside the game folder) overrides the game's defaults
+      if(modFiles.length){const M=await RabModFolder.collect(modFiles);modPortraits=[];
+        for(const y of M.yaml){const before=rules;try{rules=RabModFolder.overlay(rules,y.data);}catch(e){rules=before;M.errors.push(y.name+': '+e.message);}}
+        for(const p of M.pictures){try{modPortraits.push(await RabModFolder.pictureURL(p.file,64));}catch(e){M.errors.push(p.name+': '+e.message);}}
+        rep.push(['MOD folder',M.yaml.length+' rule file'+(M.yaml.length===1?'':'s')+', '+M.pictures.length+' portrait'+(M.pictures.length===1?'':'s')+(M.errors.length?'<br><span class="warn">'+M.errors.map(esc).join('<br>')+'</span>':'')]);}
       const fc=find(/(^|\/)chars1\.dat$/i);if(fc)heroes.push(...ROA2CHARS.readHeroes(new Uint8Array(await fc.arrayBuffer())).map(h=>(h.from='ready-made',h)));
       for(const e of star.list.filter(e=>/\.NPC$/i.test(e.name)&&e.size))heroes.push(Object.assign(ROA2CHARS.readHero(star.get(e.name)),{from:'joins on the way'}));
       try{arms=ROA2FIGHT.readArms(new Uint8Array(await fe.arrayBuffer()),rules.items);const nm=[];rules.monsters.forEach(m=>nm[m.id]=m.name);
@@ -1025,7 +1033,7 @@ function askGameLevel(){return new Promise(done=>{const g=$('glevel');
 // ---------- the shared hero roster (ui/roster.js): ready-made heroes and the player's own, and the party to start with ----------
 function openRoster(){loadCharArt();
   const box=$('groster');box.classList.add('on');
-  RabRoster.open(box,ROA2ROSTER.adapter({rules,ready:heroes.filter(h=>h.from==='ready-made'),figures:()=>artFigs,heads:()=>artHeads,skillTests:()=>skillTests,
+  RabRoster.open(box,ROA2ROSTER.adapter({rules,modPortraits:()=>modPortraits,ready:heroes.filter(h=>h.from==='ready-made'),figures:()=>artFigs,heads:()=>artHeads,skillTests:()=>skillTests,
     level:()=>gameLevel,onLevel:v=>{gameLevel=v;},
     back:()=>{box.classList.remove('on');box.innerHTML='';},
     begin:party=>{box.classList.remove('on');box.innerHTML='';
@@ -1193,6 +1201,7 @@ if(GAME){document.body.classList.add('game','booting');
   const picked=new Map();
   const NEED=['star.exe','star.dat','raw.dat'];
   const took=list=>{for(const f of list){const n=(f.name||'').toLowerCase();
+      if(RabModFolder.modPath(f)){if(!modFiles.includes(f))modFiles.push(f);continue;}
       if(!/^(star\.exe|star\.dat|raw\.dat|chars1\.dat|fx\.dat|speech\.dat|speechcd\.dat|starcd\.dat)$/.test(n))continue;
       // a folder can hold backups or a second copy: the .DAT files belong in DATA/, CHARS1 in GAMES/, so prefer those
       const home={'star.dat':'/data/','raw.dat':'/data/','chars1.dat':'/games/','fx.dat':'/data/','speech.dat':'/data/','speechcd.dat':'/data/','starcd.dat':'/data/'}[n];
