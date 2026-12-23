@@ -1,5 +1,24 @@
 # World of Xeen file notes
 
+## Which release this is, and how it was worked out
+
+Read, compared and tested on our own bought copies from GOG:
+
+| Game | GOG number | What was used | Size, start of its SHA-256 |
+|---|---|---|---|
+| Might and Magic 4-5: World of Xeen, CD version | 1207661233 | `WORLD/XEEN.DAT` (the game program) | 353,511, `8bf78b4850d5973c` |
+| | | `WORLD/XEEN.EXE` (the film program) | 137,737, `c5ade865b4d1f632` |
+| | | `WORLD/XEEN.CUR`, `WORLD/DARK.CUR` | 286,045, `0daf969e769b791e`; 386,264, `8d7885bb5ff534b5` |
+| | | `XEEN.CC`, `DARK.CC`, `INTRO.CC` inside `GAME1.GOG` | 13,438,429, `8c0ac4c0650080cc`; 11,288,403, `e3a39812ed90ae83`; 12,393,360, `025decc2f768b1c1` |
+| Swords of Xeen | 1207661243 | `XEEN.DAT` (its game program) | 619,778, `a25257adb8d34bef` |
+| | | `SWORDS.EXE`, `SWRD.CC`, `SWRD.CUR` | 231,852, `424f2bad378460b4`; 13,026,924, `617609c56be3b232`; 242,048, `695de552714091d2` |
+
+The CD version is the reference for World of Xeen. The floppy version's files lying beside it load too, but nothing is measured on them (its `DARK.CUR` is a half-played game).
+
+How each thing below was worked out: by reading the files' bytes and looking at what came out; by reading the two programs with a disassembler script of our own (built on Capstone), where "1813:0d05" is a place in `XEEN.DAT` as segment:offset; and by running the games in DOSBox 0.74 and comparing pictures dot by dot, sounds by spectrogram, and hit points as they changed in its memory. Each source file says at its top which places its rules came from.
+
+**Licence statement.** Everything in `xeen/` and `rulesets/xeen*/` was written by us for this engine and is under the engine's own licence (`LICENSE.md`). Read: the player's own copies of the games, and general descriptions of the AdLib (YM3812) chip's registers. Used: three.js (MIT) for the 3D layouts, and the engine's own shared files. Not read, copied or ported: any other project's source code for these games. Nothing of the games themselves (pictures, sounds, words, maps, program code) is kept here; every one of those comes from the player's files while they play. Places, sizes and rules of the program are written down as numbers in our own form.
+
 Our own notes, worked out by reading the player's files and checking the results by eye. Used to write `xeen.js`.
 
 ## Archives (.CC and .CUR)
@@ -121,3 +140,23 @@ Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 16
 - 19: change a wall: x, y, side (0 N, 1 E, 2 S, 3 W), new wall number. Used by levers, skull puzzles and secret doors. We set that side and the matching side of the square beyond.
 - 11: move an object: object number in the .mob list, x, y; 0x80, 0x80 takes it away (a destroyed outpost, an opened crate).
 - 22: the party takes damage: amount (2 bytes), then one more byte (kind, not worked out).
+
+## The program's own data (XEEN.DAT)
+- A Borland C++ program: its data segment starts at 0x4d890 in the CD's file and 0x4c390 in Swords'. Words are kept as C strings with layout marks (`program.js` lists them); the window table and the little edge pictures lie in the code.
+- `clouds.dat`, `dark.dat` (in DARK.CC and SWRD.CC): 12 bytes for each kind of thing: the first picture seen from its four sides, whether mirrored, and the last picture. `xeenpic.dat`, `darkpic.dat`: how many pictures each wall picture has.
+- Maps 113 to 120 and 124 to 128 of the Darkside take things, monsters, wall pictures or walls from Clouds' archives (09cc:02b4; the list is in `index.html`, LENT).
+
+## The window on the world (view-classic.js)
+- 216 x 132 dots at 8,8, painted from two lists of places (0962 indoors, 1166 outdoors), 12 bytes each: picture, frame, x, y, how much smaller, how. How: 0x8000 mirrored, 0x4000 only rows 17 and down, 0x2000 cut off at the window.
+- Smaller by n sixteenths: 16 masks of 16 dots say which rows and columns stay (17a2 in the code at 3853). A picture is shrunk and mirrored about its own frame (its left and width in the file), not about the dots drawn.
+- Only walls of kind 5 and 8 ahead, and any wall but kind 2 at the side, hide what is behind them.
+- The picture is drawn afresh every two ticks (of 18.2 a second). Water and lava swap pictures every four; the ground and sky are mirrored by turns as the party steps and turns.
+
+## Packed film pictures (`.frm`) and films (INTRO.CC, XEEN.CC, DARK.CC; SWRD.CC `.int`)
+- Two bytes that the window starts filled with, the size (high byte first), then LZHUF: an adaptive Huffman code with repeats from the last 4096 bytes (XEEN.EXE 0f91:a602).
+- `.raw`: 64,000 dots; `.vga`, `.zom`, `.end`, `.int`: ordinary pictures; `special.bin`: what the films say, for players with no digital sound.
+
+## Sound
+- `.voc`: Creative Voice files, blocks 1, 2 and 9.
+- `.m`: songs. `promus`, `blastmus`, `admus` ... : the sound drivers, each with 181 effects inside. The list of effects is where the driver's fourth entry looks (0adc in INTRO.CC's `promus`). The commands of both are at the top of `music.js`. The CD's settings choose `promus` (Sound Blaster Pro), which plays every note on two chips, one for each speaker. The game takes the driver from INTRO.CC, not the slightly older one in XEEN.CC: recordings of the original matched the first (0.99) and not the second.
+- Which effect goes with what: `effects.js`.

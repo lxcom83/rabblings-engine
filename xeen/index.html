@@ -1158,18 +1158,22 @@ async function treasure(p,by){const P=play(),L={gold:0,gems:0,items:[]},got=[];l
 /* a shut door, grate or thin wall ahead: pick its lock, or bash it in (rules in doors.js). Opened ones stay open, and are kept with the save */
 const wallAhead=()=>{if(!world||!area||area.outdoors)return null;const f=facing(),x=Math.floor(player.x/S),y=Math.floor(-player.z/S),c=cellAt(x,y);if(!c)return null;
  const [dx,dy]=DIR_STEP[f],n=cellAt(x+dx,y+dy),K=['north','east','south','west'],t=c.sq[K[f]]||(n?n.sq[K[(f+2)&3]]:0);return {t,shut:XeenDoors.SHUT[t]||null,maze:c.maze,lx:c.lx,ly:c.ly,dir:f};};
-function openWall(w,val){adlib.play(adlib.N.door);addEdit({side:side.key,maze:w.maze.id,kind:'wall',x:w.lx,y:w.ly,dir:w.dir,val});if(world){world.dirty=false;rebuildKeep();}saveGame();}
+/* (game) 070d:0004: a grate or door once opened can be shut and opened again with the space bar, and needs no lock picked then */
+const doorKeys=w=>{const [dx,dy]=DIR_STEP[w.dir];return [w.lx+','+w.ly,(w.lx+dx)+','+(w.ly+dy)].map(q=>side.key+':'+w.maze.id+':'+q);};
+const wasOpened=w=>{const O=play().opened;return !!O&&O.has(doorKeys(w)[0]);};
+function doorAgain(w){if(!w||!classic.on())return false;if(w.t===1&&wasOpened(w)){openWall(w,13);return true;}if(w.t===6&&!(side.key!=='clouds'&&(hereMaze()||{}).wallKind===2)){openWall(w,9);return true;}if((w.t===9||w.t===13)&&wasOpened(w)){openWall(w,w.t===9?6:1);return true;}return false;}
+function openWall(w,val){adlib.play(adlib.N.door);if(val===1||val===6){const P=play();P.opened=P.opened||new Set();for(const k of doorKeys(w))P.opened.add(k);}addEdit({side:side.key,maze:w.maze.id,kind:'wall',x:w.lx,y:w.ly,dir:w.dir,val});if(world){world.dirty=false;rebuildKeep();}saveGame();}
 const rollTo=n=>1+Math.floor(Math.random()*n);
 async function pickLock(){const w=wallAhead();if(!w||!w.shut||!w.shut.picked||game.busy)return false;const ms=scriptHeroesAll().filter(canAct);if(!ms.length)return true;const L=mainMaze(w).locks||{};game.busy=true;
- try{const r=ms.length>1?await choose('Open '+w.shut.name,'Who will try?',[...ms.map(m=>m.name),'Nobody']):0;if(r>=ms.length)return true;const m=ms[r],p=XeenDoors.picks(XeenDoors.thievery(m,rulesOn()?gearAttr(m,'thievery'):0),L.pick|0,rollTo);
+ try{const all=scriptHeroesAll(),pick=classic.on()&&classic.talk?await classic.talk.who(classic.H.word(w.t===9?'Open Grate':'Open Door',w.t===9?'Open Grate':'Open Door'),XS.WHO_ACTIONS[13])-1:ms.length>1?all.indexOf(ms[await choose('Open '+w.shut.name,'Who will try?',[...ms.map(m=>m.name),'Nobody'])]):all.indexOf(ms[0]);if(pick<0)return true;const m=all[pick],p=XeenDoors.picks(XeenDoors.thievery(m,rulesOn()?gearAttr(m,'thievery'):0),L.pick|0,rollTo);
   if(p.trap&&L.trap){harm([m],L.trap,Math.floor(Math.random()*7));await splash();toast('A trap! '+m.name+' is hurt.');}
   if(!canAct(m)){}else if(p.open){const e=XeenDoors.pickExp(L.pick|0,m.level);m.exp=(m.exp||0)+e;toast(m.name+' opens the '+w.shut.name+'.'+(e?' +'+e+' experience.':''));openWall(w,w.shut.picked);}
-  else{adlib.play(adlib.N.no);toast(m.name+' can\'t open the '+w.shut.name+'.');}if(window.xeenLayout)xeenLayout.draw(true);}
+  else toast(m.name+' can\'t open the '+w.shut.name+'.');if(window.xeenLayout)xeenLayout.draw(true);}
  finally{game.busy=false;}
  if(!scriptHeroesAll().some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}return true;}
 /* the first two heroes on their feet put their might together; each is hurt a little every time */
 async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!w.shut){toast('There is nothing here to bash.');return;}const two=scriptHeroesAll().filter(canAct).slice(0,2),L=mainMaze(w).locks||{};
- const might=two.reduce((t,m)=>t+statNow(m,0),0);for(const m of two)hurtHero(m,2);snd.play('pow2');if(window.xeenLayout)xeenLayout.draw(true);
+ const might=two.reduce((t,m)=>t+statNow(m,0),0);for(const m of two)hurtHero(m,2);if(classic.on())adlib.play(31);else snd.play('pow2');if(window.xeenLayout)xeenLayout.draw(true);
  if(XeenDoors.bashes(might,L[w.shut.strong]|0,rollTo)){toast('The '+w.shut.name+' gives way!');openWall(w,XeenDoors.SMASHED);}else toast('The '+w.shut.name+' holds.');
  if(!scriptHeroesAll().some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}}
 /* walking freely (and on phones): walking into something shut asks what to do about it */
@@ -1362,8 +1366,8 @@ function teleport(id,x,y){
 /* Classic: a square acts by itself only when its flag 16 says so (signs, meetings); the rest (shops, chests, gates, levers) wait for the
    space bar or a tap on the view, as in the original. Walking freely, everything acts as you arrive. use: the player asked */
 const actsAlone=()=>{if(SET.move!=='c')return true;const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));return !!(c&&c.sq.flags&16);};
-async function useHere(){if(game.busy||player.fly||!world||menuOpen())return;const w=wallAhead();game.lastKey='';
- if(w&&w.shut&&w.shut.picked&&!eventHere()){game.lastKey=game.lastSq+':'+facing();await pickLock();return;}if(classicFights()){waitHere();return;}checkEvents(true);}   /* the original's space bar is a wait: a moment goes by, monsters included, then the square acts */
+async function useHere(){if(game.busy||player.fly||!world||menuOpen())return;const w=wallAhead();game.lastKey='';if(doorAgain(w)){game.lastKey=game.lastSq+':'+facing();return;}
+ if(w&&w.shut&&w.shut.picked&&(classic.on()||!eventHere())){game.lastKey=game.lastSq+':'+facing();await pickLock();return;}if(classicFights()){waitHere();return;}checkEvents(true);}   /* the original's space bar is a wait: a moment goes by, monsters included, then the square acts */
 /* is there a script on this square for the way the party faces? */
 function eventHere(){if(!world.events)world.events=areaEvents();const sq=world.events.get(Math.floor(player.x/S)+','+Math.floor(-player.z/S)),f=facing();return !!sq&&!game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y)&&sq.lines.some(l=>l.line===0&&(l.dir===f||l.dir===4)&&altOp(sq,l)!==0);}
 async function checkEvents(use){
