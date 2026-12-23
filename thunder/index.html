@@ -514,7 +514,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
    for(let k=0;k<n&&t.hp>0;k++){const r=CB.strike(A,D,hd,o==='backstab'&&!m.hidden?'standard':o);
     if(r.hit&&r.damage>0){const d=r.damage+((fight.buff&&fight.buff.strength)|0);t.hp-=d;t.hurt=.25;playSound(1001);}
     await cSay(r.text);
-    if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;giveExp(Math.round(t.exp/party.filter(q=>q.hp>0).length));await cSay(t.name+' dies');break;}}}
+    if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;giveExp(Math.trunc(t.exp/party.filter(q=>q.hp>0).length));await cSay(t.name+' dies');break;}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
   if(!target()){cWon();return;}}
  await cFoes(R);}
@@ -577,14 +577,14 @@ function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tr
 function musicNow(){const r=musicRow();if(!r)return;playTrack(fight?r.fight:(MUS.turn?r.explore_next:r.explore));}
 /* ---------- experience and levels (levels.yaml) ---------- */
 function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
-function giveExp(n,list){for(const p of list||party.filter(q=>q.hp>0)){p.exp=(p.exp|0)+n;levelUp(p);}}
-function levelUp(p){const L=RULES&&RULES.levels;if(!L)return;p.level=p.level||1;
- while((p.exp|0)>=expFor(p.level)){p.level++;const S={str:0,dex:1,int:2,will:3,hlt:4};const [hs,hd,hr]=L.health,[ms,md,mr]=L.mana;
-  const hp=Math.floor(p.st[S[hs]]/hd)+roll(1,hr);p.max+=hp;p.hp+=hp;let mp=0;if(CB.skill(p,'cast_spells')){mp=Math.floor(p.st[S[ms]]/md)+roll(1,mr);p.mmax+=mp;p.mp+=mp;}
-  if(L.skill_auto){const top=Object.entries(p.skills||{}).sort((a,b)=>b[1]-a[1]).slice(0,2);let pts=L.skill_points|0;for(const [k] of top){const g=Math.ceil(pts/2);p.skills[k]+=g;pts-=g;}p.weapon=CB.skill(p,CB.weaponSkill(p));}
-  /* new spells: those whose minimum Cast spells skill is now met, while Intelligence allows more (ours: one spell per 5 Intelligence) */
-  if(CB.skill(p,'cast_spells')){const can=Math.floor(p.st[2]/5),k=CB.skill(p,'cast_spells');for(const sp of (RULES.spells||[]).filter(x=>(x.min_skill|0)<=k).sort((a,b)=>(a.min_skill|0)-(b.min_skill|0))){if(p.spells.length>=can)break;if(!p.spells.includes(sp.id))p.spells.push(sp.id);}}
-  toast(p.name+' rises to level '+p.level+'!');log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health'+(mp?', +'+mp+' mana':'')+')');}}
+function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of who){p.exp=(p.exp|0)+n;levelUp(p);}}
+/* rising a level, as the program does it (levels.yaml): more than the table's number for the present level */
+function levelUp(p){const L=RULES&&RULES.levels;if(!L)return;p.level=p.level||1;const S={str:0,dex:1,int:2,will:3,hlt:4};
+ const gain=([st,fl])=>{const v=p.st[S[st]]|0;return Math.max(roll(1,Math.max(1,v)),Math.trunc(v/(fl||4)));};
+ while((p.exp|0)>expFor(p.level)){p.level++;const hp=gain(L.health);p.max+=hp;p.hp+=hp;const mp=gain(L.mana);p.mmax=(p.mmax|0)+mp;p.mp=(p.mp|0)+mp;
+  if(L.skill_points){const top=Object.entries(p.skills||{}).sort((a,b)=>b[1]-a[1]).slice(0,2);let pts=L.skill_points|0;for(const [k] of top){const g=Math.ceil(pts/2);p.skills[k]+=g;pts-=g;}}
+  if(L.spells_by_level&&CB.skill(p,'cast_spells')){const can=Math.floor(p.st[2]/5),k=CB.skill(p,'cast_spells');for(const sp of (RULES.spells||[]).filter(x=>(x.min_skill|0)<=k).sort((a,b)=>(a.min_skill|0)-(b.min_skill|0))){if(p.spells.length>=can)break;if(!p.spells.includes(sp.id))p.spells.push(sp.id);}}
+  toast('Congratulations! '+p.name+' has made level '+p.level);log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health, +'+mp+' mana)');}}
 function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);}
 
 let fallen=false;

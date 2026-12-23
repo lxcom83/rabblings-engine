@@ -84,9 +84,30 @@ save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus]
  const SPL=[[],['cure_poison','heal'],['flash','mana_bolt','sleep'],[]];
  for(let i=0;i<4;i++){const st=[...E.slice(blk+i*5,blk+i*5+5)];const it=[];for(let k=0;k<7;k++){const v=u16(E,blk+20+i*14+k*2);if(v!==0xffff)it.push(items.get(v)||v);}
   party.push({id:slug(NAMES[i]),name:NAMES[i],race:RACE[i],gender:GEN[i],archetype:ARCH[i],portrait:PORT[i],str:st[0],dex:st[1],int:st[2],will:st[3],hlt:st[4],skills:SKL[i],spells:SPL[i],items:it});}
- /* (ours) Theros's statistics and skills until his sheet in the original is read: a ferran (race start) raised as a seasoned guard captain */
- const comp=[{id:'theros',name:'Theros',number:1,race:'ferran',gender:'m',archetype:'fighter',portrait:48,str:19,dex:14,int:10,will:13,hlt:19,skills:{sword:60,shield:40,axe_mace:20},spells:[],items:['chain_chest_armor','chain_leg_armor','chain_coif','leather_boots','medium_shield','broad_sword']}];
- save('party.yaml','the starting party and companions','Default party: statistics and starting items from MAIN.EXE; portraits matched against the original.\nCompanions: people who can join (script event 83 uses their number). Their statistics are still to be read.',
+ /* Companions, as the program's join routine (script event 83 n) makes them: statistics and items from its tables (5
+    bytes, then 6 item numbers, for each of the ten), and the rest as the routine sets them: race, sex, skills, health,
+    mana, portrait and level, with experience 100 more than the level's need. Read from MAIN.EXE, 23 Dec. */
+ const ct=E.indexOf(Buffer.from([0xff,0xff,18,12,11,14,19]))+2;
+ const RACES=['none','monster','human','elf','faerkin','jurak','rapacian','goreaux','dwarf','ferran','troll','golem'];
+ const SKO=['fencing','sword','axe_mace','bow','shield','martial_arts','pole_arm','knife','firearms','stealth','acrobatics','pick_pockets','lock_picking','fast_talk','see_secrets','merchant','xenology','cast_spells'];
+ const sk=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[SKO[(k-0xc0)/2],v]));
+ const EXP=[500,1000,1500,2500,4000,6500,10500,17000,27500],need=n=>n<9?EXP[n]:EXP[8]+(n-8)*15000;
+ const JOIN=[
+  ['Theros',9,1,{0xc2:62,0xc4:45,0xc8:28,0xc6:21,0xe0:15,0xde:12},59,33,48,5,3],
+  ['Bert',10,1,{0xc4:71,0xca:43,0xe0:11},64,17,53,4,2],
+  ['Bert',10,1,{0xc4:71,0xca:43,0xe0:11},64,17,53,4,2],
+  ['Selene',3,2,{0xca:73,0xce:160,0xd2:100,0xe2:117,0xe0:24,0xdc:19},96,123,56,12,10],
+  ['Prototype 17',11,1,{0xc4:180},210,0,54,15,13],
+  ['Prototype 17 Omega',11,1,{0xd0:350,0xc6:350,0xca:300,0xe2:175},400,250,55,30,28],
+  ['Drazil',6,1,{0xc2:120,0xcc:300,0xde:75,0xdc:60,0xd2:45,0xc8:90,0xc4:90},301,0,50,20,18],
+  ['Arghaan',8,1,{0xc4:350,0xdc:90,0xd0:110,0xde:35,0xc2:100},289,0,52,20,18],
+  ['Tophet',2,1,{0xc2:380,0xc8:182,0xd2:100,0xe0:151,0xc6:187},247,0,51,28,26],
+  ['Ashak',5,1,{0xc4:580,0xc2:276,0xc8:189,0xe2:347,0xca:291},506,385,49,35,33]];
+ const comp=JOIN.map(([name,race,sex,skills,hp,mp,portrait,level,ei],i)=>{const st=[...E.slice(ct+i*5,ct+i*5+5)];const it=[];
+  for(let k=0;k<6;k++){const v=u16(E,ct+50+i*12+k*2);if(v!==0xffff)it.push(items.get(v)||v);}
+  return {id:slug(name)+(i===2?'_2':''),name,number:i+1,race:RACES[race],gender:sex===2?'f':'m',portrait,str:st[0],dex:st[1],int:st[2],will:st[3],hlt:st[4],
+   skills:sk(skills),spells:[],items:it,hp,maxhp:hp,mp,maxmp:mp,level,exp:need(ei)+100};});
+ save('party.yaml','the starting party and companions','Default party: statistics and starting items from MAIN.EXE; portraits matched against the original.\nCompanions: people who can join (script event 83 uses their number), as the program\'s join routine makes them.',
   list('party',party)+'\n'+list('companions',comp));}
 
 /* ---------- music: MAIN.EXE keeps three CD tracks for each map (explore, explore again, fight), found by its values ---------- */
