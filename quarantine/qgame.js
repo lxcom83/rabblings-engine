@@ -25,8 +25,7 @@ function Game(D,things,talk,opts={}){const {rand=Math.random,say,face,sound=()=>
       if(w&&speed<RULES.stopSpeed){st.asked=w;w.state='ride';sound('CARDOOR');if(face)face(w);
         if(!st.job&&st.sinceJob>=RULES.jobEvery&&jobs[st.jobsDone]&&offerJob(w,P)){st.sinceJob=0;}else{w.job=null;w.who=talk[Math.floor(rand()*talk.length)];say(w.who.lines[0]);say('Y TO TAKE THE FARE, N TO TURN IT DOWN');}}}
     /* (game) the meter holds the fare until the time allowed runs out, then loses $10 a second */
-    if(st.fare){st.fare.time=(st.fare.time||0)+dt;if(st.fare.time>st.fare.allow){const before=Math.floor(st.fare.time-dt-st.fare.allow),now=Math.floor(st.fare.time-st.fare.allow);
-        if(now>before||before<0&&now>=0)st.meter=Math.max(0,st.meter-RULES.latePerSecond*(now-Math.max(before,-1)));}
+    if(st.fare){st.fare.time=(st.fare.time||0)+dt;st.meter=Math.max(0,st.fare.base-RULES.latePerSecond*Math.max(0,Math.floor(st.fare.time-st.fare.allow)));
       if(st.fare.time>st.fare.allow&&!st.fare.grumbled){st.fare.grumbled=true;say(st.fare.who.lines[3]);}   /* (ours) when the grumble is said */
       const d=Math.hypot(st.target.x-P.x,st.target.z-P.z);
       if(d<RULES.arriveRange*SQ&&speed<RULES.stopSpeed){const pay=Math.round(st.meter);st.money+=pay;say(st.fare.who.lines[st.fare.time<=st.fare.allow?4:5]);if(pay){say('FARE PAID $'+pay);sound('TING');}st.sinceJob++;
@@ -38,7 +37,7 @@ function Game(D,things,talk,opts={}){const {rand=Math.random,say,face,sound=()=>
         /* (game) the fare is the straight distance in squares, give or take a little; the time allowed is 1.1 seconds a
            square times the district's percentage (GAME.ENC) */
         const r=Math.floor(rand()*16);st.meter=Math.max(0,Math.round(RULES.fareMin+dist*RULES.farePerSquare+(r-7)*dist*RULES.farePerSquare/256));
-        w.allow=Math.trunc(Math.trunc(dist*RULES.timeFactor*10)/10*((RULES.allowPercent[opts.district|0]??100))/100);w.time=0;st.label='DROP OFF';say(w.who.lines[2]);return true;}
+        w.base=st.meter;w.allow=Math.trunc(Math.trunc(dist*RULES.timeFactor*10)/10*((RULES.allowPercent[opts.district|0]??100))/100);w.time=0;st.label='DROP OFF';say(w.who.lines[2]);return true;}
       if(e.code==='KeyN'||e.code==='KeyE'){st.asked=null;say(w.who.lines[1]);w.state='walk';w.fare=false;w.x=P.x+1;w.z=P.z;if(face)face(null);return true;}}
     if(st.fare&&e.code==='KeyE'){say(st.fare.who.lines[5]);sound('EJECT3');drop(P);return true;}
     return false;}
