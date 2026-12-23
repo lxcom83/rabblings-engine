@@ -66,6 +66,29 @@ function play(name,opt){const S=SCENES[name];if(!S)return Promise.resolve(false)
       talking=false;skip.next=false;
       if(!skip.on)await new Promise(r=>setTimeout(r,Math.max(300,700-(performance.now()-t0)/20)));}
     stopped=true;cancelAnimationFrame(raf);return true;})();}
-root.ROA2SCENE={SCENES,font,play};
+// A place's own scene (TEMPLE.BOB, SMITH.BOB ...) drawn into a canvas with its parts running their loops, until stop().
+function animate(bob,canvas){const r=bob,W=r.w,H=r.h;canvas.width=W;canvas.height=H;const g=canvas.getContext('2d'),img=g.createImageData(W,H),d=img.data;
+  const back=rgbaOf(r.pixels,r.palette,W,H,false);
+  const parts=r.parts.map(p=>({p,frames:p.frames.map(f=>f&&rgbaOf(f,r.palette,p.w,p.h,true)),step:0,left:0,cur:1}));
+  let last=performance.now(),raf=0,stopped=false;
+  function tick(){if(stopped)return;const now=performance.now(),dt=Math.min(200,now-last);last=now;
+    for(const q of parts){const L=q.p.loop;if(!L.length)continue;q.left-=dt;let guard=0;
+      while(q.left<=0&&guard++<64){const st=L[q.step%L.length];q.step++;q.cur=st.frame;q.left+=Math.max(1,st.ticks)*TICK;}}
+    d.set(back);
+    for(const q of parts){const f=q.frames[Math.max(1,q.cur)-1];if(!f)continue;const P=q.p;
+      for(let y=0;y<P.h;y++){const ty=P.y+y;if(ty<0||ty>=H)continue;for(let x=0;x<P.w;x++){const tx=P.x+x;if(tx<0||tx>=W)continue;const s=(y*P.w+x)*4;if(!f[s+3])continue;const o=(ty*W+tx)*4;d[o]=f[s];d[o+1]=f[s+1];d[o+2]=f[s+2];d[o+3]=255;}}}
+    g.putImageData(img,0,0);raf=requestAnimationFrame(tick);}
+  tick();return {stop(){stopped=true;cancelAnimationFrame(raf);}};}
+// which scene a place shows. Temples: the priestess for a goddess's temple (Kvirasim's temple of Peraine shows her in the
+// original), the priest otherwise. OUR CHOICE until the program's rule is decoded: other places alternate between the
+// keeper's two pictures by the place's number.
+const GODDESS=new Set([2,4,6,8,10,12,14]);
+function placeScene(kind,opt){const odd=((opt&&opt.number)|0)%2===1;
+  switch(kind){case 'temple':return GODDESS.has(opt&&opt.god)?'TEMPLE.BOB':'TEMPLE_M.BOB';
+    case 'healer':return odd?'HEALERES.BOB':'HEALER.BOB';case 'inn':return odd?'INN_F.BOB':'INN.BOB';
+    case 'smith':return odd?'SMITH_F.BOB':'SMITH.BOB';case 'tavern':return odd?'TAVERN_2.BOB':'TAVERN.BOB';
+    case 'shop':{const k={weapons:'WSHOP',herbs:'HSHOP',general:'GSHOP'}[opt&&opt.sells]||'GSHOP';return k+(odd?'_F':'_M')+'.BOB';}
+    case 'market':return 'MARKET.BOB';case 'brothel':return 'BROTHEL.BOB';default:return null;}}
+root.ROA2SCENE={SCENES,font,play,animate,placeScene};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.ROA2SCENE;
 })(typeof window!=='undefined'?window:globalThis);

@@ -66,18 +66,25 @@ function readBob(b,bodyAt){
   if(o==null){o=0;if(b[0]===0x42&&b[1]===0x4F&&b[2]===0x42)o=findBody(b);}
   if(o<0||o+16>b.length)throw new Error('BOB body not found');
   const picAt=u32(b,o),palAt=u32(b,o+4),w=u16(b,o+8),h=b[o+10],n=b[o+11];
-  if(!w||!h||w*h>MAXPX||o+picAt+w*h>b.length||o+palAt+768>b.length)throw new Error('BOB picture out of range');
+  // the talking scenes ("BOB" files) keep raw pictures; the place scenes (TAVERN.BOB, TEMPLE.BOB ...) pack them with the
+  // game's usual packer: a u32 length that counts its own 4 bytes, then the packed bytes
+  const packed=!(b[0]===0x42&&b[1]===0x4F&&b[2]===0x42);
+  if(!w||!h||w*h>MAXPX||o+palAt+768>b.length+6||o+picAt+(packed?8:w*h)>b.length)throw new Error('BOB picture out of range');
+  const unpackAt=(at,size)=>{const L=u32(b,at);if(L<8||at+L>b.length)return null;
+    const U=root.ROA2BATTLE||(typeof require==='function'?require('./roa2battle.js'):null);
+    try{const px=U.unpack(b.subarray(at+4,at+L));return px.length>=size?px.subarray(0,size):null;}catch(e){return null;}};
   // the colours start 6 bytes after the palette offset (checked against the original's screen: off by two
   // entries otherwise); the file can end before the last entry, which stays black
   const palette=new Uint8Array(768),pb=o+palAt+6;for(let i=0;i<768&&pb+i<b.length;i++)palette[i]=Math.round((b[pb+i]&63)*255/63);
   const parts=[];
   for(let k=0;k<n;k++){let p=o+u32(b,o+12+4*k);if(p+12>b.length)break;
     const name=String.fromCharCode(...b.subarray(p,p+4)).replace(/\0.*$/,''),x=u16(b,p+4),y=b[p+6],ph=b[p+7],pw=b[p+8],count=b[p+11];p+=12;   // height before width (ELSUR2's mouth: 163 wide, 83 high, ends on the bottom row)
-    const frames=[];for(let f=0;f<count;f++){const at=o+u32(b,p+4*f);frames.push(at+pw*ph<=b.length?b.subarray(at,at+pw*ph):null);}
+    const frames=[];for(let f=0;f<count;f++){const at=o+u32(b,p+4*f);frames.push(packed?unpackAt(at,pw*ph):at+pw*ph<=b.length?b.subarray(at,at+pw*ph):null);}
     p+=4*count;const steps=u16(b,p);p+=2;const loop=[];
     for(let s=0;s<steps&&p+4<=b.length&&s<512;s++,p+=4)loop.push({frame:b[p],mark:b[p+1],ticks:u16(b,p+2)});
     parts.push({name,x,y,w:pw,h:ph,frames,loop});}
-  return {w,h,pixels:b.subarray(o+picAt,o+picAt+w*h),palette,parts,bodyAt:o};}
+  const pixels=packed?unpackAt(o+picAt,w*h):b.subarray(o+picAt,o+picAt+w*h);if(!pixels)throw new Error('BOB picture could not be unpacked');
+  return {w,h,pixels,palette,parts,bodyAt:o,packed};}
 // the body is the first place whose header points at a picture and a palette that fit the file exactly
 function findBody(b){for(let o=3;o+16<b.length;o++){const pic=u32(b,o),pal=u32(b,o+4),w=u16(b,o+8),h=b[o+10],n=b[o+11];
     if(n<1||n>16||w<16||w>320||h<16||h>200)continue;if(o+pal+768!==b.length&&o+pal+768!==b.length-1&&o+pal+768!==b.length-3)continue;

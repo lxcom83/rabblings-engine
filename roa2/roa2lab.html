@@ -162,6 +162,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 .ros-mv{grid-column:1/4;display:flex;gap:3px;justify-content:center}.ros-mv button{padding:0 4px;font-size:11px}
 .ros-go{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;align-items:center}.ros-begin{font-size:16px;padding:6px 22px!important}
 @media (max-width:760px){.ros-mid{grid-template-columns:1fr}.ros-body{grid-template-columns:1fr}.ros-bar{grid-template-columns:repeat(3,1fr)}}
+#pscene{display:block;width:100%;max-width:416px;margin:4px auto 8px;image-rendering:pixelated;border:2px solid #5a4528}
 </style>
 </head>
 <body>
@@ -198,7 +199,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
  <div class="row" style="margin-top:6px"><button id="fightone">Fight once</button><button id="fightmany">Fight 200 times</button></div><div id="fightout"></div></div></div>
 <div id="travel" hidden><div class="row"><b>Overland travel</b><select id="tfrom"></select><span>to</span><select id="tto"></select><button id="tgo" class="go">Set off</button><button id="tclose">Close</button></div>
  <div id="trbody"><canvas id="tcanvas" width="560" height="640"></canvas><div id="trside"><div id="trlog"></div><div id="tcamp"></div></div></div></div>
-<div id="place" hidden><div class="row"><b id="pname"></b><button id="pclose">Leave</button></div><div id="pbody"></div></div>
+<div id="place" hidden><div class="row"><b id="pname"></b><button id="pclose">Leave</button></div><canvas id="pscene" hidden></canvas><div id="pbody"></div></div>
 <button id="use">Use</button>
 <div id="films"><canvas id="fcanvas" width="320" height="200"></canvas><div class="skip">Click or press a key to skip</div></div>
 <div id="glevel"><div class="box">Please select your<br>game level!
@@ -794,7 +795,12 @@ function evTrader(logHtml,msg){const T=ROA2TOWNS,P=getParty(),items=rules.items,
 function openPlace(l){const T=ROA2TOWNS,k=l.place.kind;
   // a house the town's script knows (the program's scene for that house number)
   {const sc=evScript();if(k==='house'&&sc&&sc.houses&&sc.houses[l.place.number]&&heroes.length){evLink=l;runEvent({at:[],do:sc.houses[l.place.number]},l.name);return true;}}if((!['shop','inn','tavern','healer','temple','smith'].includes(k)&&!talksAt(l).length)||!heroes.length)return false;
-  openLink=l;conv=null;running=false;document.exitPointerLock&&document.exitPointerLock();SND.place(k);drawPlace();$('place').hidden=false;return true;}
+  openLink=l;conv=null;running=false;document.exitPointerLock&&document.exitPointerLock();SND.place(k);showPlaceScene(l);drawPlace();$('place').hidden=false;return true;}
+// the place's own animated picture (the shopkeeper, the priestess ...) at the top of its panel
+let placeAnim=null;
+function showPlaceScene(l){if(placeAnim){placeAnim.stop();placeAnim=null;}const c=$('pscene');c.hidden=true;if(!l||!star)return;
+  const k=l.place.kind,d=l.detail||{},name=ROA2SCENE.placeScene(k,{number:l.place.number,god:k==='temple'?templeGod(l):0,sells:d.sells});if(!name)return;
+  try{const r=ROA2MEDIA.readBob(star.get(name));placeAnim=ROA2SCENE.animate(r,c);c.hidden=false;}catch(e){}}
 // a text talk's conditions and story actions tied to the scripts' flags: script.talkConditions[file][n] = flag,
 // script.talkActions[file][n] = steps (run at once; only steps that need no answer belong there)
 function talkBridge(file){let cs=null,as=null;for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{})){if(sc.talkConditions&&sc.talkConditions[file])cs=sc.talkConditions[file];if(sc.talkActions&&sc.talkActions[file])as=sc.talkActions[file];}
@@ -824,7 +830,7 @@ function miracle(text,P,hero){const C=ROA2CHARS;
   if(text===14||text===23||text===35){if(hero.life<=0)hero.life=1;return say();}       // back among the living
   return null;}
 
-function closePlace(){if(!$('place').hidden)SND.back();$('place').hidden=true;openLink=null;conv=null;running=true;const f=placeThen;placeThen=null;if(f)f();}
+function closePlace(){if(placeAnim){placeAnim.stop();placeAnim=null;}$('pscene').hidden=true;if(!$('place').hidden)SND.back();$('place').hidden=true;openLink=null;conv=null;running=true;const f=placeThen;placeThen=null;if(f)f();}
 function drawTalk(){const c=conv,K=ROA2TALK;let h='<p>'+esc(c.talk.name)+(c.talk.role?' · '+esc(c.talk.role):'')+(c.talk.tolerance!=null?' · patience '+Math.max(0,c.talk.tolerance-c.asked):'')+'</p><div style="max-height:40vh;overflow:auto" id="tlog">'+
     c.lines.map(x=>x.who==='note'?'<p><i>'+esc(x.text)+'</i></p>':'<p><b style="font-size:13px">'+esc(x.who==='party'?'You':x.who)+':</b> '+esc(x.text)+'</p>').join('')+'</div>';
   if(!c.over)h+='<div class="row">'+c.available().map(k=>'<button data-topic="'+k+'">'+esc(K.label(c,k))+'</button>').join('')+'<button data-bye="1">Goodbye</button></div>';
