@@ -30,6 +30,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="qfares.js"></script>
 <script src="qgame.js"></script>
 <script src="qaudio.js"></script>
+<script src="qcombat.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
@@ -67,7 +68,7 @@ let skyRGB=null;function drawSky(yaw){if(!skyRGB)return;const g=skyCan.getContex
 
 /* ---------- scenes ---------- */
 const SND=QAUDIO.Audio();let musicOn=0;
-let scene2d=null,files={},D=null,cab=null,TH=null,TK=null,GM=null,FACE=null;const keys={};
+let scene2d=null,files={},D=null,cab=null,CB=null,TH=null,TK=null,GM=null,FACE=null;const keys={};
 function go(s){scene2d=s;if(s&&s.enter)s.enter();}
 /* CD music: track 2 with the cab's arrival at start-up, then each district's own (district + 2) while driving */
 function music(n){if(musicOn===n)return;musicOn=n;if(!n){SND.stopMusic();return;}if(audio)SND.track(audio(n));}
@@ -93,9 +94,14 @@ async function newGame(){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(f
   files.cars=[];for(const n of ['JITNSPR','COMPSPR','CUBVSPR1','NOMTSPR','RMBKSPR','YZBKSPR','FALCSPR']){const s=await spr(n);if(s)files.cars.push(s);}
   const fb=await src('FARE.ENC');files.talk=fb?QFARES.parse([...fb]):[{name:'?',lines:['TAKE ME SOMEWHERE','FINE','THANKS','HURRY UP','THANKS','LATE']}];
   files.faces=[];for(let i=1;i<=62;i++){const s=await spr('BODA'+i);if(s)files.faces.push(s);}
-  files.font2=await spr('FONT2');}
+  files.font2=await spr('FONT2');
+  /* the program's vehicle list (first picture of each kind), matched to ENEMY.ENC's records */
+  files.vehicles=[];for(const n of ['PUMTFR1','BOSSGUY1','CYCTSPR','4X4SPR1','CYCTWIN','MAKOCAM','BTANKER1','CUBVSPR1','CAB1SPR','COMPSPR','OFF2','SPINSPR1','BLIMSPR1','FALCSPR','CHOPSPR1','RMBKSPR','NOMTSPR','TARGSPR1','YZBKSPR','MONSTSPR','JITNSPR'])files.vehicles.push(await spr(n));
+  const eb=await src('ENEMY.ENC');files.enemies=eb?QCOMBAT.readEnemies(eb):{lists:[[]],kinds:[]};
+  files.fx={tracer:await spr('ETRACERS'),explo:await spr('EXPLO'),damage:await spr('DAMAGE')};}
  TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
  TK=QFARES.Ticker();
+ CB=QCOMBAT.Combat(THREE,D,TH,{sheets:files.vehicles,enemies:files.enemies,fx:files.fx,sound:n=>SND.play(n),say:t=>TK.say(t)});scene.add(CB.group);
  GM=QGAME.Game(D,TH,files.talk,{say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory) */
  Object.assign(P,{x:69376/D.U,z:9984/D.U,yaw:-Math.PI/2,vel:0,vy:0,steer:0});const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;
@@ -114,14 +120,18 @@ function cityScene(){return {name:'city',
    if(D.pushOut(P,R,P.y-HOVER,P.y+.2))P.vel*=.6;
    const g=D.groundAt(P.x,P.z,P.y-HOVER+.4);if(g!=null){const want=g+HOVER;if(P.y<want){P.y+=Math.min(want-P.y,6*dt+(want-P.y)*.3);P.vy=0;}else{P.vy-=9*dt;P.y=Math.max(want,P.y+P.vy*dt);if(P.y===want)P.vy=0;}}
    else{P.vy-=9*dt;P.y+=P.vy*dt;if(P.y<-20){P.y=4;P.vy=0;}}}
-  TH.tick(dt,P);TH.fill(P.x,P.z,26,6);GM.tick(dt,P);TK.tick(dt);SND.engine('ENG7',Math.abs(P.vel));
+  TH.tick(dt,P);TH.fill(P.x,P.z,26,6);GM.tick(dt,P);CB.tick(dt,P,GM.st,keys);TH.sweep();
+  if(GM.st.armour<=0&&!G.over){G.over=3;TK.clear();TK.say('YOUR CAB HAS BEEN DESTROYED');SND.play('EXPLO1');}
+  if(G.over){G.over-=dt;P.vel=0;if(G.over<=0){D=null;go(introScene());return;}}
+  if(GM.st.hurt)GM.st.hurt=Math.max(0,GM.st.hurt-dt);TK.tick(dt);SND.engine('ENG7',Math.abs(P.vel));
   render();},
  draw(S){S.hole=0;S.setPal(D.pal);S.clear(0);
   const st=GM.st;cab.draw(S,{money:st.money,time:G.time,armour:st.armour,ammo:st.ammo,special:G.special,way:GM.way(P),face:FACE&&FACE[0],heading:((-P.yaw)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),steer:-P.steer,speed:Math.abs(P.vel)*12});
   if(!G.started&&files.font){const a='WELCOME TO QUARANTINE',b='PRESS ANY KEY TO START';S.text(files.font,a,(320-S.measure(files.font,a))>>1,88);S.text(files.font,b,(320-S.measure(files.font,b))>>1,96);}
   TK.draw(S,files.font2||files.font,193,{first:32,gap:0,space:4});
+  if(GM.st.hurt&&files.fx.damage){const d=files.fx.damage[28+Math.floor(Math.random()*8)];if(d)S.spr(d,120+Math.random()*80|0,60+Math.random()*40|0);}
   S.bright=1;}};}
-function render(){if(TH)TH.draw(P);camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawSky(P.yaw);renderer.render(scene,camera);}
+function render(){if(TH)TH.draw(P);if(CB)CB.draw(P);camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawSky(P.yaw);renderer.render(scene,camera);}
 
 addEventListener('keydown',e=>{keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -129,5 +139,5 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(
  if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
  $('hud').textContent=Q.get('debug')?`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`:'';}
 requestAnimationFrame(frame);
-window.qlab={P,get D(){return D;},get scene(){return scene2d;},go,keys,files,get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;}};
+window.qlab={P,get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;}};
 </script></body></html>
