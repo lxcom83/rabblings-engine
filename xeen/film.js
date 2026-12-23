@@ -34,7 +34,7 @@ const SKIP={skip:true};
 function create(o){
  const now=()=>performance.now()*api.speed;   /* tests may run the clock faster */
  const s=root.XeenScreen.create({art:n=>file(n),program:o.program,pal:()=>shown,rect:o.rect,id:'xfilm',inks:root.XeenProgram.INKS.map((c,i)=>i in FILM_INKS?[0,FILM_INKS[i],FILM_INKS[i],FILM_INKS[i]]:c)}),px=s.px,mask=s.mask;
- let goal=new Uint8Array(768),shown=new Uint8Array(768),back=new Uint8Array(W*H),scroll=[null,null],marked=0,pics=new Map(),low=171,skipping=true,words=null,ticker=null,line='',lost=new Set(),voices=new Map();
+ let goal=new Uint8Array(768),shown=new Uint8Array(768),back=new Uint8Array(W*H),backMask=new Uint8Array(W*H),scroll=[null,null],marked=0,pics=new Map(),low=171,skipping=true,words=null,ticker=null,line='',lost=new Set(),voices=new Map();
  function file(n){const b=o.get(n);if(!b)lost.add(n);return b;}
  const ticks=()=>Math.floor(now()/TICK);
  const scale=l=>{const p=new Uint8Array(768);for(let i=0;i<768;i++){const v=goal[i]*l>>7;p[i]=v<<2|v>>4;}return p;};
@@ -47,13 +47,13 @@ function create(o){
    /* hanging over the top: the game leaves out one line fewer than it should, and takes a run of empty lines for one (0f91:5922) */
    if(how&0x800&&!small&&y+q.top<0){const bare=r=>{for(let c=0,o=r*q.w;c<q.w;c++)if(q.alpha[o+c])return false;return true;};let r=q.top;for(let n=-(y+q.top)-1;n>0;n--){if(bare(r)){while(r<q.h&&bare(r))r++;}else r++;}y=-r;}
    for(let r=0;r<q.h;r++){if(small&&!(K>>(15-(r&15))&1))continue;const Y=y+R[r];if(Y<top||Y>=bot)continue;
-    for(let c=0,o=r*q.w;c<q.w;c++,o++){if(!q.alpha[o]||(small&&!(K>>(15-(c&15))&1)))continue;const X=x+dx+R[c];if(X>=0&&X<W)px[Y*W+X]=q.index[o];}}}
+    for(let c=0,o=r*q.w;c<q.w;c++,o++){if(!q.alpha[o]||(small&&!(K>>(15-(c&15))&1)))continue;const X=x+dx+R[c];if(X>=0&&X<W){px[Y*W+X]=q.index[o];mask[Y*W+X]=1;}}}}
  const f={OFF:0x800,LOW:0x4000,ticks,
   /* pictures and colours */
   pal(n){const b=file(n);if(b&&b.length>=768)for(let i=0;i<768;i++)goal[i]=b[i]&63;},
   raw(n){const b=file(n);if(b&&b.length>=W*H)px.set(b.subarray(0,W*H));else if(!b)px.fill(0);mask.fill(1);},
   frm(n){let p=pics.get(n);if(!p){const b=file(n);p=b?unpack(b):null;pics.set(n,p);}if(p)px.set(p.subarray(0,W*H));mask.fill(1);},
-  keep(){back.set(px);},back(){px.set(back);},black(){px.fill(0);mask.fill(1);},forget(){pics.clear();},forgetOne(n){pics.delete(n);},
+  keep(){back.set(px);backMask.set(mask);},back(){px.set(back);mask.set(backMask);},black(){px.fill(0);mask.fill(1);},forget(){pics.clear();},forgetOne(n){pics.delete(n);},
   /* a frame of a picture at x,y; small: 0 full size to 15; how: OFF may hang over the sides, LOW only rows 17 to the lower edge set by floor() */
   draw(n,i,x,y,small=0,how=0){const S=typeof n==='string'?sprite(n):n;if(!S)return;if(small||(how&0x800&&y<0)){piece(S.get(i,0),x,y,small,how);piece(S.get(i,1),x,y,small,how);}else piece(S.get(i),x,y,0,how);},
   frames:n=>{const S=sprite(n);return S?S.count:0;},floor(v){low=v;},
@@ -87,7 +87,8 @@ function create(o){
   async steady(fn){const was=skipping;skipping=false;keys=[];try{await fn(f);}finally{skipping=was;}},
   async part(fn){try{await fn(f);return true;}catch(e){if(e!==SKIP)throw e;f.quiet();o.fx(0);return false;}}};
  const api={speed:1,voice:null,dead:false,f,get on(){return s.on;},screen:s,get shown(){return shown;},
-  async run(scene){api.dead=false;lost.clear();pics.clear();words=null;ticker=0;keys=[];low=171;skipping=true;scroll=[null,null];goal.fill(0);shown=new Uint8Array(768);s.start();px.fill(0);mask.fill(1);s.show();
+  /* way.over: drawn over what is on the screen already, in the colours of palette way.pal */
+  async run(scene,way={}){api.dead=false;lost.clear();pics.clear();words=null;ticker=0;keys=[];low=171;skipping=true;scroll=[null,null];goal.fill(0);shown=new Uint8Array(768);s.start();px.fill(0);mask.fill(way.over?0:1);if(way.over){f.pal(way.pal);shown=scale(128);}s.show();
    try{return await f.part(scene);}finally{f.quiet();o.fx(0);pics.clear();scroll=[null,null];s.stop();}},
   end(){api.dead=true;}};
  return api;}

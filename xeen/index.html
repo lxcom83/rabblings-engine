@@ -160,42 +160,43 @@ body.xscreen-on #msg{z-index:9}
 addEventListener('error',function(e){if(e.message==='Script error.'&&!e.filename)return;show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
 addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason.message||e.reason));});})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="xeen.js?v=20261223g"></script>
-<script src="combat.js?v=20261223g"></script>
-<script src="sound.js?v=20261223g"></script>
+<script src="xeen.js?v=20261223h"></script>
+<script src="combat.js?v=20261223h"></script>
+<script src="sound.js?v=20261223h"></script>
 <script src="../mod/yaml.js?v=20261212d"></script>
-<script src="rules.js?v=20261223g"></script>
-<script src="script-data.js?v=20261223g"></script>
-<script src="ground.js?v=20261223g"></script>
-<script src="places.js?v=20261223g"></script>
-<script src="doors.js?v=20261223g"></script>
-<script src="heroes.js?v=20261223g"></script>
+<script src="rules.js?v=20261223h"></script>
+<script src="script-data.js?v=20261223h"></script>
+<script src="ground.js?v=20261223h"></script>
+<script src="places.js?v=20261223h"></script>
+<script src="doors.js?v=20261223h"></script>
+<script src="heroes.js?v=20261223h"></script>
 <script src="../audio/opl.js"></script>
-<script src="music.js?v=20261223g"></script>
-<script src="layout.js?v=20261223g"></script>
-<script src="program.js?v=20261223g"></script>
-<script src="health.js?v=20261223g"></script>
-<script src="goods.js?v=20261223g"></script>
-<script src="spells.js?v=20261223g"></script>
-<script src="saves.js?v=20261223g"></script>
-<script src="screen.js?v=20261223g"></script>
-<script src="screens-town.js?v=20261223g"></script>
-<script src="screens-hero.js?v=20261223g"></script>
-<script src="screens-magic.js?v=20261223g"></script>
-<script src="frame.js?v=20261223g"></script>
-<script src="fight-rules.js?v=20261223g"></script>
-<script src="warzone.js?v=20261223g"></script>
-<script src="fight-world.js?v=20261223g"></script>
-<script src="screens-fight.js?v=20261223g"></script>
-<script src="speech.js?v=20261223g"></script>
-<script src="screens-talk.js?v=20261223g"></script>
-<script src="screens-map.js?v=20261223g"></script>
-<script src="classic.js?v=20261223g"></script>
-<script src="film.js?v=20261223g"></script>
-<script src="films-world.js?v=20261223g"></script>
-<script src="films-endings.js?v=20261223g"></script>
-<script src="screens-start.js?v=20261223g"></script>
-<script src="opening.js?v=20261223g"></script>
+<script src="music.js?v=20261223h"></script>
+<script src="layout.js?v=20261223h"></script>
+<script src="program.js?v=20261223h"></script>
+<script src="health.js?v=20261223h"></script>
+<script src="goods.js?v=20261223h"></script>
+<script src="spells.js?v=20261223h"></script>
+<script src="saves.js?v=20261223h"></script>
+<script src="screen.js?v=20261223h"></script>
+<script src="screens-town.js?v=20261223h"></script>
+<script src="screens-hero.js?v=20261223h"></script>
+<script src="screens-magic.js?v=20261223h"></script>
+<script src="frame.js?v=20261223h"></script>
+<script src="fight-rules.js?v=20261223h"></script>
+<script src="warzone.js?v=20261223h"></script>
+<script src="fight-world.js?v=20261223h"></script>
+<script src="screens-fight.js?v=20261223h"></script>
+<script src="speech.js?v=20261223h"></script>
+<script src="screens-talk.js?v=20261223h"></script>
+<script src="screens-map.js?v=20261223h"></script>
+<script src="classic.js?v=20261223h"></script>
+<script src="film.js?v=20261223h"></script>
+<script src="films-world.js?v=20261223h"></script>
+<script src="films-endings.js?v=20261223h"></script>
+<script src="films-places.js?v=20261223h"></script>
+<script src="screens-start.js?v=20261223h"></script>
+<script src="opening.js?v=20261223h"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
 <script src="../fx/fx.js?v=20261219b"></script>
 <script src="../ui/skin.js?v=20261212d"></script>
@@ -892,9 +893,12 @@ const SHOPS={1:{title:'Blacksmith',cats:[['weapons',3],['armour',2]]}};
 const SWORDS_SHOPS={14:{title:'Weapon Smith',cats:[['weapons',5]]},15:{title:'Shield Smith',cats:[['armour',5]]},16:{title:'Exotica',cats:[['other',5]]},17:{title:'Magic Shop',cats:[['jewellery',5]]}};
 /* the ways in that the game program itself knows (places.js): town gates, towers, mines, tombs, and the pyramids that join the two sides.
    'moved' when the party went in, true when it was turned away, false when this is no such place */
-async function enterPlace(id,sq){const pl=XeenPlaces.find(side.key,sq.maze.id,sq.x,sq.y,id);if(!pl)return false;if(pl.shut){await choose('A gate','You are not let in.',['Leave']);return true;}
- const item=81+itemOff()+(pl.key||0);if(pl.key&&!has(0x15,item)){await choose(placeName(pl.to),'You are not let in without the '+(specialName(item)||'right key')+'.',['Leave']);return true;}
+async function enterPlace(id,sq){const pl=XeenPlaces.find(side.key,sq.maze.id,sq.x,sq.y,id);if(!pl)return false;
+ /* Classic: the game's own film there tells whether the party may go in */
+ const film=async ok=>filmsOn()&&side.key!=='swords'&&opening.way(id,side.key==='dark'?1:0,ok,play().minutes<300||play().minutes>=1260);if(pl.shut){await choose('A gate','You are not let in.',['Leave']);return true;}
+ const item=81+itemOff()+(pl.key||0);if(pl.key&&!has(0x15,item)){if(await film(false))return true;await choose(placeName(pl.to),'You are not let in without the '+(specialName(item)||'right key')+'.',['Leave']);return true;}
  const [to,map,x,y,dir]=pl.to;if(!sides[to]){await choose(placeName(pl.to),'This leads to the other half of World of Xeen. Load its files too to go in.',['Leave']);return true;}
+ await film(true);
  if(to!==side.key){stopEvents();pickSide(to);}
  if(!goToMaze(map,x,y,dir)){toast('That place is not in these files.');return true;}
  toast(mapName(map));return 'moved';}

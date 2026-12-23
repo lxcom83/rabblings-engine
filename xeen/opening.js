@@ -19,9 +19,12 @@ function create(ctx){let from=FROM.title;const S=()=>root.XeenFilms,seen=(()=>{t
  async function film(k,o={}){if(!has(k))return false;ctx.music.stop();ctx.music.setVolume(.5);
   const F=S(),score=o.score||0,scene={dark:f=>F.darkOpening(f,o.later),clouds:F.cloudsOpening,cloudsEnd:f=>F.cloudsEnding(f,score,ctx.voices()),darkEnd:f=>F.darkEnding(f,score),worldEnd:f=>F.worldEnding(f,score)}[k];
   try{const whole=await player.run(scene);if(/End$/.test(k))note(k.slice(0,-3));else if(k==='dark')note('opening');return whole;}finally{ctx.music.stop();ctx.music.setVolume(.5);}}
+ /* the film at a way in (service 8 a tower, 9 a dungeon, 10 a mine, 11 the sphinx, 13 a town's gate). The game's music plays on under it */
+ async function way(service,side,ok,night){const F=S(),scene={8:F.tower,9:F.dungeon,10:F.gate,11:F.sphinx,13:F.gate}[service];from=side?['DARK.CC','INTRO.CC','XEEN.CC']:['XEEN.CC','INTRO.CC','DARK.CC'];if(!scene||!get({8:['tower.vga','tower1.zom'],10:['dwarf1.vga','town1.zom'],13:['dwarf1.vga','town1.zom'],11:['sphinx.vga','sphinx.vga'],9:['golmback.vga','dung1.zom']}[service][side]))return false;
+  try{await player.run(f=>scene(f,side,ok,{night}),{over:true,pal:'mm4.pal'});return true;}finally{ctx.music.setVolume(.5);}}
  const start=root.XeenStart.create({word:ctx.word,lines:n=>{const b=get(n);return b?Array.from(b,c=>String.fromCharCode(c)).join('').split('\0'):[];}});
  async function title(){let r=null;for(;;){from=FROM.title;ctx.titleSong();
    await player.run(f=>f.steady(async()=>{r=await start.title(f,player.screen,{world:ctx.world(),places:ctx.places,seen});}));if(!r)return null;if(!r.film)return r;await film(r.film,{score:1234567890});}}
- return {film,title,has,start,player,seen};}
+ return {film,way,title,has,start,player,seen};}
 root.XeenOpening={create,FROM};
 })(window);
