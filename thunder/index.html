@@ -132,12 +132,13 @@ async function frontMain(){const R=await rules(),art=await frontArt(),F=new TSFr
 let HUD=null,hudS=null,hudImg=null,hudState={active:0,hot:null,down:null,on:{}},hudArt=null;
 function hudOn(art){HUD=new TSHud.Hud(art);hudArt=art;hudS=new TSFront.Screen();hudS.pal.set(art.pal);const c=$('hud');hudImg=c.getContext('2d').createImageData(320,200);c.hidden=false;document.body.classList.add('classic');fit();}
 function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256+256)%256;
- HUD.draw(hudS,{party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
+ HUD.draw(hudS,{text:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
  c.addEventListener('contextmenu',e=>e.preventDefault());
- c.addEventListener('pointermove',e=>{if(!HUD)return;const h=HUD.hit(...at(e));const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=h.view?'':'default';});
+ c.addEventListener('pointermove',e=>{if(!HUD)return;const h=HUD.hit(...at(e));const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?'':'default';});
  c.addEventListener('pointerdown',e=>{if(!HUD)return;const h=HUD.hit(...at(e));
+  if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
   if(h.view){if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
@@ -480,7 +481,23 @@ function log(s){const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>2
 function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?'none':'block';}$('logbtn').onclick=toggleLog;
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3200);}
 /* a message, with answer buttons from the game's ~(n*Word) marks */
-function say(text){return new Promise(res=>{const ans=[];const clean=text.replace(/~\((\d*)\*(\d*):?([^)]*)\)/g,(m,a,b,w)=>{ans.push({n:+(a||b)||ans.length+1,w:w.trim()});return w.trim();}).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'');
+/* classic screen: the text goes in the 3D window as the original draws it; answers are the gold words, chosen by
+   clicking them or pressing their number; with no answers a click or Space carries on */
+function sayClassic(text){return new Promise(res=>{const F=hudArt&&hudArt.font('SMALL'),pieces=[];let n=0;
+ String(text).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'').split(/(~\(\d*\*\d*:?[^)]*\))/).forEach(part=>{const m=part.match(/^~\((\d*)\*(\d*):?([^)]*)\)$/);
+  if(m){n++;pieces.push({s:m[3].trim(),n:+(m[1]||m[2])||n});}else for(const w of part.split(/(\s+)/))if(w)pieces.push({s:w.replace(/\s+/g,' ')});});
+ const lines=[];let line=[],w=0;const W=282,wd=s=>F?F.width(s):s.length*5;
+ for(const p of pieces){if(p.s===' '){if(line.length){line.push(p);w+=wd(' ');}continue;}if(w+wd(p.s)>W&&line.length){while(line.length&&line[line.length-1].s===' ')line.pop();lines.push(line);line=[];w=0;}line.push(p);w+=wd(p.s);}
+ if(line.length)lines.push(line);
+ const answers=pieces.filter(p=>p.n).map(p=>p.n);
+ busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();
+ hudState.text=lines;hudState.textY=Math.min(118,164-lines.length*9);
+ const done=v=>{hudState.text=null;hudState.onText=null;busy=false;removeEventListener('keydown',kh,true);res(v);};
+ hudState.onText=(x,y)=>{if(answers.length){const k=HUD.word(x,y);if(k)done(k);}else done(0);};
+ const kh=e=>{const k=+e.key;if(answers.length){if(answers.includes(k)){e.preventDefault();e.stopPropagation();done(k);}}
+  else if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();done(0);}};
+ addEventListener('keydown',kh,true);});}
+function say(text){if(HUD&&!LAB)return sayClassic(text);return new Promise(res=>{const ans=[];const clean=text.replace(/~\((\d*)\*(\d*):?([^)]*)\)/g,(m,a,b,w)=>{ans.push({n:+(a||b)||ans.length+1,w:w.trim()});return w.trim();}).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'');
  busy=true;$('mapsel').disabled=$('files').disabled=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();
  const m=$('msg');m.querySelector('.t').textContent=clean;const bb=m.querySelector('.b');bb.innerHTML='';const opts=ans.length?ans:[{n:0,w:'Carry on'}];
  const cols=opts.length===4?2:Math.min(3,opts.length);bb.style.gridTemplateColumns='repeat('+cols+',1fr)';
