@@ -38,7 +38,7 @@ addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',async
 const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x000000);
 /* the game's lens: 316 pixels of focal length across its 320, and 1.2 times that down its 200 (VGA's tall pixels) */
-const FX=316,FY=379,camera=new THREE.PerspectiveCamera(2*Math.atan(100/FY)*180/Math.PI,(160/FX)/(100/FY),0.05,400);
+const FOG=[3,26],FX=316,FY=379,camera=new THREE.PerspectiveCamera(2*Math.atan(100/FY)*180/Math.PI,(160/FX)/(100/FY),0.05,400);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.updateProjectionMatrix();});
 const U=64;   /* game units in a world unit: a square (512) is 8 */
 let world=null,city=null,pal=null,grid=null,cabPic=null;
@@ -73,9 +73,12 @@ async function loadCity(no,at){const C=QR.CITIES[no];city=C;
  grid={FG,WG,cell};
  if(world){scene.remove(world);}world=new THREE.Group();
  for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));
-  world.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,alphaTest:.5})));}
+  world.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,alphaTest:.5,fog:true})));}
  const sc=new Map();for(const s of spr){let t=sc.get(s.pic);if(!t){t=tex(s.pic.w,s.pic.h,s.pic.px,false,true);sc.set(s.pic,t);}const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,alphaTest:.5}));const h=s.pic.h/U,w=s.pic.w/U;m.scale.set(w,h,1);m.position.set(s.pos[0],s.pos[1]+h/2,s.pos[2]);world.add(m);}
  scene.add(world);
+ {/* the district's depth shade (DATA?.DAT): far things fade to this colour */const b=await src('DATA'+C.no+'.DAT');let rgb=[0,0,0];
+  if(b){const m=new TextDecoder().decode(b).match(/:([\d.]+):([\d.]+):([\d.]+)/);if(m)rgb=[+m[1],+m[2],+m[3]];}
+  scene.fog=new THREE.Fog(new THREE.Color(rgb[0],rgb[1],rgb[2]),FOG[0],FOG[1]);}
  const sky=QR.readImg(await src(C.sky+'.IMG'));{const keep=pal;pal=sky.pal;scene.background=tex(sky.w,sky.h,sky.px,false,false);pal=keep;}
  if(at){P.x=at.x/U;P.z=at.y/U;P.yaw=at.yaw||0;}else{P.x=M.w*4;P.z=M.h*4;}{const g=groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;}P.vel=0;
  if(!cabPic){const c=QR.readImg(await src('CAB.IMG'));cabPic=c;drawCab();}toast(C.name+': '+M.w+' x '+M.h+' squares');}
