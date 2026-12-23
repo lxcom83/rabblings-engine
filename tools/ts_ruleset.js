@@ -65,13 +65,13 @@ let o=0,gitm=null;while(o+10<=G.length){const tag=G.toString('latin1',o,o+4),siz
 const n=u16(G,gitm),KIND={1:'armour',2:'weapon',3:'misc',5:'shield',6:'potion',8:'wand'},SKILL={16:'sword',5:'fencing',8:'knife',1:'axe_mace',12:'pole_arm',2:'bow',6:'firearms',14:'shield'},SLOT={1:'hand',3:'head',4:'legs',5:'feet',6:'chest',7:'neck',9:'finger'};
 const used=new Set(),items=[];const ITEMS_FOR_PEOPLE=items;
 for(let i=0;i<n;i++){const r=gitm+2+i*142,name=str(G,r+0x19,22);if(!name)continue;let id=slug(name);if(used.has(id))id+='_'+i;used.add(id);
-  const k=u16(G,r+0x3d),kind=KIND[k]||'other',it={id,num:i,name,picture:str(G,r+0x2f,10),kind,cost:G.readUInt32LE(r+0x77),weight:u16(G,r+0x75),slot:SLOT[G[r+0x7b]],creation_shop:!!(G[r+0x7f]&1),doll:u16(G,r+0x3b)};
+  const k=u16(G,r+0x3d),kind=KIND[k]||'other',it={id,num:i,name,picture:str(G,r+0x2f,10),kind,cost:G.readUInt32LE(r+0x77),weight:u16(G,r+0x75),slot:SLOT[G[r+0x7b]],creation_shop:!!(G[r+0x7f]&1),shops:[1,2,3,4,5,6,7].filter(b=>G[r+0x7f]>>b&1),doll:u16(G,r+0x3b)};if(!it.shops.length)delete it.shops;
   if(kind==='weapon'){const T=DTYPES,dice=T.map((t,j)=>G[r+0x3f+j]),plus=T.map((t,j)=>i8(G,r+0x48+j));
     it.damage={};T.forEach((t,j)=>{if(dice[j]||plus[j])it.damage[t]=[dice[j],plus[j]];});it.max_damage=G[r+0x57];it.strength=G[r+0x58];it.hands=G[r+0x52]===2?2:1;it.ranged=G[r+0x53]===3;if(G[r+0x53]===1)it.reach=true;it.skill=SKILL[G[r+0x69]];}
   else if(kind==='armour'){it.protection={};DTYPES.slice(0,7).forEach((t,j)=>{const v=u16(G,r+0x3f+2*j);if(v||j<3)it.protection[t]=v;});}
   else if(kind==='shield'){it.defence=u16(G,r+0x41);it.skill='shield';}
   items.push(it);}
-save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book\'s tables;\nprotection: points of each kind of damage armour stops; creation_shop: offered when you make a detailed character;\ndoll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).',list('items',items));
+save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book\'s tables;\nprotection: points of each kind of damage armour stops; creation_shop: offered when you make a detailed character (shop 0);\nshops: the shops that sell it (script event 59 n; the program stocks shop n with every item that has bit n);\ndoll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).',list('items',items));
 
 /* ---------- the starting party and companions ----------
    MAIN.EXE: the four default characters' statistics are a 20-byte block (Str Dex Int Will Hlt each) found by its values,

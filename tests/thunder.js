@@ -10,7 +10,7 @@ const yaml=f=>Y.parse(fs.readFileSync(path.join(root,'rulesets/thunderscape',f+'
 
 /* the rulesets all read, and are whole */
 const R={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){const d=yaml(f);ok(d.game==='thunderscape',f+'.yaml is a Thunderscape ruleset');if(f==='characters')R.characters=d;else if(f==='combat')R.combat=d;else Object.assign(R,d);}
-ok(R.items.length>300&&R.spells.length===28&&R.party.length===4&&R.music.length===22&&R.stores.length===3,'rulesets are whole');
+ok(R.items.length>300&&R.spells.length===28&&R.party.length===4&&R.music.length===22&&R.stores.length===4,'rulesets are whole');
 ok(R.party.every(p=>p.items.every(id=>R.items.some(i=>i.id===id))),'every starting item exists');
 ok(R.companions.every(p=>p.items.every(id=>R.items.some(i=>i.id===id))),'every companion item exists');
 ok(R.party.every(p=>(p.spells||[]).every(id=>R.spells.some(s=>s.id===id))),'every starting spell exists');

@@ -180,17 +180,24 @@ function openMap(){const ctx={map:{w:W,door:i=>!!doorAt(i),water:i=>false,wallN:
  openScreen(new TSScreens.AutoMap(hudArt,ctx,closeScreen));}
 function doorAt(i){const x=i%W,y=Math.floor(i/W);return doors&&(doors[y*256+x]!==undefined);}
 /* shops (stores.yaml): open on script event 59 */
+const watch={};   /* each shop's watchfulness against thieves (game) */
 function openStore(n){return new Promise(res=>{const R=RULES,st=(R.stores||[]).find(x=>x.number===n)||{number:n,keeper:0,stock:'creation'},P2=R.prices||{};
  if(vars['banned'+n]){toast('The shopkeeper will not let you in.');res();return;}
- const items=R.items||[];const stock=items.filter(i=>(st.stock==='creation'&&i.creation_shop)||(st.also_up_to&&i.cost>0&&i.cost<=st.also_up_to&&i.kind!=='other'&&i.kind!=='misc'));
- const best=Math.max(0,...party.map(p=>CB.skill(p,'merchant')));const off=Math.min(P2.merchant_most_off||.3,best*(P2.merchant_off||.002));
+ const items=R.items||[];const stock=items.filter(i=>(i.shops||[]).includes(n)||(n===0&&i.creation_shop));
+ /* (game) prices from the best Merchant skill among those able to trade; stealing as stores.yaml says */
+ const M=Math.max(0,...party.filter(p=>p.hp>0).map(p=>CB.skill(p,'merchant')));const tr=Math.trunc;
  const gold=()=>party.reduce((a,p)=>a+(p.gold|0),0);
+ if(watch[n]==null)watch[n]=tr(((P2.steal_watch||[25,30,25])[1])*(CB.difficulty||50)/50);
  const ctx={keeper:st.keeper|0,stock,party,active:hudState.active|0,item:id=>items.find(i=>i.id===id),gold,
-  price:it=>Math.max(1,Math.round(it.cost*(1-off))),worth:it=>Math.round(it.cost*(P2.sell_part||.5)),
+  price:it=>{const c=it.cost|0;let p=c+tr((((P2.buy||100)-M)*c)/100);if(tr(c/(P2.buy_floor||4))>p)p=Math.max(1,tr(c/(P2.buy_floor||4)));return p;},
+  worth:it=>{const c=it.cost|0,p=c-tr((100-M)*c/(P2.sell||200));return p<1?0:p;},
   pay:n=>{for(const p of party){const t=Math.min(p.gold|0,n);p.gold=(p.gold|0)-t;n-=t;if(n<=0)break;}},earn:n=>{party[0].gold=(party[0].gold|0)+n;},
   give:(m,id)=>{m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=id;else m.pack.push(id);},take:(m,k)=>{m.pack[k]=null;},
   canSteal:m=>CB.skill(m,P2.steal_skill||'pick_pockets')>0,
-  steal:(m,it)=>{if(Math.random()*100<CB.chanceOf(m,P2.steal_skill||'pick_pockets')/2){ctx.give(m,it.id);return true;}if(P2.caught_bans!==false){vars['banned'+n]=1;toast('Caught! The party is thrown out of the shop.');return 'out';}return false;},
+  steal:(m,it)=>{const W=P2.steal_watch||[25,30,25];const v=Math.max(tr((it.cost|0)/W[0])+1,watch[n]);const c=TSCombat.contest(v,CB.skill(m,P2.steal_skill||'pick_pockets'),P2.steal_critical||2);
+   if(c.r<0){ctx.give(m,it.id);watch[n]+=W[2];toast(m.name+' has successfully stolen a '+it.name);return true;}
+   if(c.crit){if(P2.caught_bans)vars['banned'+n]=1;toast('Caught! The party is thrown out of the shop.');return 'out';}
+   watch[n]+=W[2];toast(m.name+' has failed to steal but was not caught');return false;},
   hello:st.name||''};
  openScreen(new TSScreens.Store(hudArt,ctx,()=>{hudState.active=ctx.active;closeScreen();res();}));});}
 /* a film (CINE/n.SMK) over the screen, with its sound; any key or click skips it */
