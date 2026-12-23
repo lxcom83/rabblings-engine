@@ -85,22 +85,7 @@ function readMonsterPictures(b){const out=new Map();if(!b)return out;
   return out;}
 /* monster name to its picture set: best guesses from the names (the game keeps the link elsewhere, not yet found) */
 const MONPIC={'Mountain Cat':'mnt','Troll':'trl','Troll Warrior':'trl','Dark Dwarf':'dwf','Ogre Tribesman':'ogr','Smoke Demon':'smk','Skeleton':'skl','Skeletal Warrior':'skw','Skeletal Fury':'skw','Zombie':'zom','Wraith':'wth','Gargoyle':'grg','Giant Bee':'bee','Basilisk':'liz','Nightmare':'ngt','Netherbeast':'bst','Floating Brain':'brn','Floating Intellect':'brn','Copper Steam Golem':'glc','Manite Steam Golem':'glm','Silver Steam Golem':'gls','Steel Steam Golem':'gli','Sewer Rat':'brt','Chaos Rat':'brt','Fetid Rat':'brt','Giant Scorpion':'scr','Satyr':'sct','Giant Maggot':'gmg','Shadow Demon':'smk','Wraith ':'wrt','Fallen One':'fct','Damned One':'nmr','Grimalkin':'yct','Carrion Worm':'gmg','Mantis Warrior':'inow','Worker Mantis':'ino','Greater Dragonet':'fir','Corrupted Knight':'wmg','Jailer':'ogr'};
-/* the GOG copy ships the CD as one raw image (game.gog, 2352-byte sectors, data at +24); older copies may be plain 2048-byte ISOs.
-   Read only the directory, then hand back a function that pulls one file out on demand. */
-async function openImage(file){
-  const rd=async(off,len)=>new Uint8Array(await file.slice(off,off+len).arrayBuffer());
-  let ss=2352,so=24;const probe=await rd(16*2352+24,6);if(String.fromCharCode(...probe.subarray(1,6))!=='CD001'){ss=2048;so=0;}
-  const sec=async(n,count=1)=>{const out=new Uint8Array(count*2048);if(ss===2048)out.set(await rd(n*2048,count*2048));else{const raw=await rd(n*ss,count*ss);for(let i=0;i<count;i++)out.set(raw.subarray(i*ss+so,i*ss+so+2048),i*2048);}return out;};
-  const pvd=await sec(16);if(String.fromCharCode(...pvd.subarray(1,6))!=='CD001')throw new Error('This does not look like the Thunderscape CD image.');
-  const files=new Map();
-  async function walk(lba,size,path,depth){if(depth>6)return;const d=await sec(lba,Math.ceil(size/2048));let i=0;
-    while(i<size){const L=d[i];if(!L){i=(Math.floor(i/2048)+1)*2048;continue;}
-      const elba=u32(d,i+2),esz=u32(d,i+10),fl=d[i+25],nl=d[i+32];let nm='';for(let k=0;k<nl;k++)nm+=String.fromCharCode(d[i+33+k]);i+=L;
-      if(nm==='\0'||nm==='\x01')continue;nm=nm.split(';')[0].toUpperCase();
-      if(fl&2)await walk(elba,esz,path+nm+'/',depth+1);else files.set(path+nm,{lba:elba,size:esz});}}
-  await walk(u32(pvd,156+2),u32(pvd,156+10),'',0);
-  const get=async name=>{const e=files.get(name);if(!e)return null;return (await sec(e.lba,Math.ceil(e.size/2048))).subarray(0,e.size);};
-  return {files,get};}
+/* CD images (GOG's game.gog, or a plain ISO) are read by the engine's shared import/iso.js */
 /* the game's numbered map list (from the program): teleports name maps by these numbers, 1 = Gray Mountains */
 const MAPS=['GRAYMT_1','TROLLCAV','KEEP1','KEEP2','KEEP3','BOWELS1','BOWELS2','MINES1','MINES2','MINES3','CITY1','CITY2','CAVES1','CAVES2','CAVES3','CATACOMB','SEWERS','RADIANT1','RADIANT2','RADIANT3','RADIANT4','CAVES3X'];
 /* TRIG: a 64x64 u32 grid (non-zero = the square has triggers), then the triggers back to back:
@@ -117,7 +102,9 @@ function readTriggers(b){const grid=[];for(let i=0;i<4096;i++)grid.push(u32(b,i*
   let k=0;for(const c of cells){while(k<T.length){T[k].x=c&63;T[k].y=c>>6;k++;if(!T[k-1].next)break;}}
   return T.filter(t=>t.x!==undefined);}
 /* TTXT: u16 id, u16 length, text. ~(n*Word) marks an answer button */
-function readTexts(b){const out=new Map();let o=0;while(o+4<=b.length){const id=u16(b,o),n=u16(b,o+2);let s='';for(let k=0;k<n;k++)s+=String.fromCharCode(b[o+4+k]);out.set(id,s);o+=4+n;}return out;}
+/* the map's screen texts, through the engine's shared code-page decoder */
+const TXT=(typeof module!=='undefined'&&module.exports)?require('../lib/text.js'):root.RabText;
+function readTexts(b){const out=new Map();let o=0;while(o+4<=b.length){const id=u16(b,o),n=u16(b,o+2);out.set(id,TXT.decode(b,'cp437',o+4,Math.min(b.length,o+4+n)));o+=4+n;}return out;}
 /* CUBE: 56-byte blocks (lifts, steps, levers, plaques, doors). id (shared by the pieces a script moves together), x, y, z (bottom),
    width and depth in bytes, bottom and top flats, four side walls (north, east, south, west), and a height (the difference of two
    u16s, or the side picture's height when that is 0). */
@@ -125,6 +112,6 @@ function readCubes(b){const out=[];if(!b)return out;for(let o=0;o+56<=b.length;o
   const z=v(6)<32768?v(6):v(6)-65536,h=((v(26)-v(24))<<16>>16);
   out.push({id:v(0),x:v(2)/64,y:v(4)/64,z,sx:b[o+8]/64,sy:b[o+10]/64,bot:v(12),top:v(14),sides:[v(16),v(18),v(20),v(22)],h,flags:b[o+28]});}
  return out;}
-const api={readObjectTypes,readMonsterPictures,readCubes,readDat,readPalette,readFlat,readWall,readSprite,readMap,readChunks,readThings,readGlobals,MONPIC,openImage,MAPS,readTriggers,readTexts};
+const api={readObjectTypes,readMonsterPictures,readCubes,readDat,readPalette,readFlat,readWall,readSprite,readMap,readChunks,readThings,readGlobals,MONPIC,MAPS,readTriggers,readTexts};
 if(typeof module!=='undefined')module.exports=api;else root.THUNDER=api;
 })(this);
