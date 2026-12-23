@@ -144,67 +144,99 @@ archetypes:
     primary: ["sword"]
     secondary: ["axe_mace", "bow", "martial_arts"]
     other: ["shield", "firearms"]
+    stat_order: ["str", "dex", "hlt", "will", "int"]
+    skill_share: {sword: 60, axe_mace: 10, bow: 10, shield: 5, martial_arts: 10, firearms: 5}
+    spells: []
   - id: "swashbuckler"
     name: "Swashbuckler"
     primary: ["fencing"]
     secondary: ["acrobatics", "stealth"]
     other: ["firearms", "martial_arts", "knife"]
+    stat_order: ["dex", "str", "hlt", "int", "will"]
+    skill_share: {fencing: 50, martial_arts: 5, knife: 5, firearms: 5, stealth: 15, acrobatics: 15, see_secrets: 5}
+    spells: []
   - id: "knight"
     name: "Knight"
     primary: ["sword"]
     secondary: ["axe_mace"]
     other: ["merchant", "cast_spells", "shield"]
+    stat_order: ["str", "will", "dex", "hlt", "int"]
+    skill_share: {sword: 55, axe_mace: 20, shield: 5, merchant: 10, cast_spells: 10}
+    spells: ["heal", "strength"]
   - id: "ranger"
     name: "Ranger"
     primary: ["sword", "bow"]
     secondary: ["stealth", "cast_spells"]
     other: ["acrobatics", "see_secrets"]
+    stat_order: ["dex", "str", "int", "hlt", "will"]
+    skill_share: {sword: 35, bow: 35, stealth: 10, acrobatics: 5, see_secrets: 5, cast_spells: 10}
+    spells: ["sleep", "mana_bolt"]
   - id: "martial_artist"
     name: "Martial Artist"
     primary: ["martial_arts"]
     secondary: ["acrobatics", "sword"]
     other: ["stealth"]
+    stat_order: ["dex", "str", "will", "hlt", "int"]
+    skill_share: {sword: 20, martial_arts: 40, stealth: 15, acrobatics: 25}
+    spells: []
   - id: "healer"
     name: "Healer"
     primary: ["cast_spells"]
     secondary: ["pole_arm"]
     other: ["merchant", "xenology"]
+    stat_order: ["int", "will", "dex", "hlt", "str"]
+    skill_share: {pole_arm: 30, merchant: 10, xenology: 10, cast_spells: 50}
+    spells: ["heal", "strength", "dispel", "cure_poison"]
   - id: "wizard"
     name: "Wizard"
     primary: ["cast_spells"]
     secondary: ["pole_arm", "xenology"]
     other: ["merchant"]
+    stat_order: ["int", "dex", "will", "hlt", "str"]
+    skill_share: {pole_arm: 20, merchant: 10, xenology: 20, cast_spells: 50}
+    spells: ["dispel", "mana_bolt", "charm"]
   - id: "sorcerer"
     name: "Sorcerer"
     primary: ["cast_spells"]
     secondary: ["firearms", "fencing"]
     other: ["pole_arm", "xenology"]
+    stat_order: ["int", "dex", "str", "hlt", "will"]
+    skill_share: {fencing: 25, pole_arm: 5, firearms: 20, xenology: 10, cast_spells: 40}
+    spells: ["dispel", "mana_bolt", "charm"]
   - id: "rogue"
     name: "Rogue"
     primary: ["fencing"]
     secondary: ["stealth", "acrobatics", "pick_pockets", "lock_picking"]
     other: ["martial_arts", "knife"]
+    stat_order: ["dex", "str", "int", "hlt", "will"]
+    skill_share: {fencing: 50, martial_arts: 5, knife: 5, stealth: 10, acrobatics: 10, pick_pockets: 10, lock_picking: 15}
+    spells: []
   - id: "thief"
     name: "Thief"
     primary: ["knife"]
     secondary: ["stealth", "acrobatics", "pick_pockets", "fast_talk"]
     other: ["firearms", "lock_picking"]
+    stat_order: ["dex", "int", "str", "hlt", "will"]
+    skill_share: {knife: 30, firearms: 5, stealth: 10, acrobatics: 10, pick_pockets: 10, lock_picking: 20, fast_talk: 10, see_secrets: 20, xenology: 5}
+    spells: []
   - id: "monk"
     name: "Monk"
     primary: ["martial_arts"]
     secondary: ["acrobatics", "cast_spells"]
     other: ["stealth", "merchant", "pole_arm"]
+    stat_order: ["dex", "int", "will", "hlt", "str"]
+    skill_share: {martial_arts: 30, pole_arm: 10, stealth: 10, acrobatics: 20, merchant: 10, cast_spells: 20}
+    spells: ["heal", "cure_poison"]
 
 making:
   detailed_stat_points: 25      # rule book: points to place on a detailed character's statistics
-  stat_above_base: 9            # no statistic can go more than this above the race's start
+  stat_above_base: 8            # (game) no statistic can go more than this above the race's start
+  stat_below_base: 5            # (game) a statistic can be lowered this far below it, for a point back
   detailed_skill_points: 100    # rule book
   skill_most_at_start: 75       # rule book: the most one skill can have when made
   detailed_gold: 500            # rule book
-  quick_primary: [40, 2, "dex"] # seen in the original: a quick character's primary skill is 40 + 2 x Dex (Int for Cast spells)
-  quick_secondary: 11           # seen in the original
-  quick_other: 5                # seen in the original
-  quick_roll: [-1, 7]           # (ours) each statistic is the race's start plus a roll between these, kept within stat_above_base
+  quick_roll: [2, 6, 6]         # (game) a quick character rolls five times 2d6+6, best first into the archetype's stat_order, plus the race's adds
+  quick_pool: [74, 180, 100]    # (game) skill pool: 180 less the five rolls' total when that is under 74, else 100; each skill gets its skill_share percent
   hp_from: "hlt"                # health points start at Health
   mana_from: "int"              # mana starts at Intelligence
   party_size: 4                 # characters you make; up to 6 with those who join

@@ -10,7 +10,7 @@ const yaml=f=>Y.parse(fs.readFileSync(path.join(root,'rulesets/thunderscape',f+'
 
 /* the rulesets all read, and are whole */
 const R={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){const d=yaml(f);ok(d.game==='thunderscape',f+'.yaml is a Thunderscape ruleset');if(f==='characters')R.characters=d;else if(f==='combat')R.combat=d;else Object.assign(R,d);}
-ok(R.items.length>300&&R.spells.length===28&&R.party.length===4&&R.music.length===22&&R.stores.length===3,'rulesets are whole');
+ok(R.items.length>300&&R.spells.length===28&&R.party.length===4&&R.music.length===22&&R.stores.length===4,'rulesets are whole');
 ok(R.party.every(p=>p.items.every(id=>R.items.some(i=>i.id===id))),'every starting item exists');
 ok(R.companions.every(p=>p.items.every(id=>R.items.some(i=>i.id===id))),'every companion item exists');
 ok(R.party.every(p=>(p.spells||[]).every(id=>R.spells.some(s=>s.id===id))),'every starting spell exists');
@@ -28,8 +28,19 @@ const CB=new C.Combat(R);
  ok(atk.join()==='true,true,true,false,false,true,false,true,true','Gonchar attack menu: '+atk.join());
  ok(CB.attacks(m)===1,'one attack under 150 skill');ok(CB.attacks({...m,skills:{sword:150}})===2,'two attacks at 150');
  ok(CB.chanceOf(m,'fast_talk')===15,'a skill below Dexterity works at Dexterity');
- let low=1e9,high=0;for(let i=0;i<400;i++){const d=CB.damage(m,'standard',{armour:{cutting:0}});low=Math.min(low,d);high=Math.max(high,d);}ok(low>=1&&high<=Math.ceil(12*1.5)+2,'short sword damage in range: '+low+'-'+high);
- let tot=0,totM=0;for(let i=0;i<400;i++){tot+=CB.damage(m,'standard',{});totM+=CB.damage(m,'defensive',{});}ok(totM<tot,'a defensive attack does less damage');}
+ /* the program's fight values and blows (combat.js; read from MAIN.EXE's code) */
+ const V=CB.values(m);ok(V.hands[0].attack===50&&V.hands[0].blows===1&&V.hands[0].cap===12,'Gonchar: sword 50, one blow, damage at most 12');
+ ok(V.hands[0].bonus[2]===13,'Strength above the sword\'s need adds to its damage: '+V.hands[0].bonus[2]);
+ ok(V.defence[0]===25&&V.defence[1]===15,'defence: parry half the sword skill against blows, Dexterity against missiles: '+V.defence);
+ ok(V.hands[1].type==='shield'&&V.hands[1].dice[1]===1,'the shield is the second hand, for a shield bash');
+ {let lo=1e9;for(let i=0;i<2000;i++){const c=C.contest(40,8,10);lo=Math.min(lo,c.r);}ok(lo>=10-8,'each roll is at least a quarter of its size');}
+ const cat={name:'Mountain Cat',fight:{hands:[{dice:[0,0,1,0,0,0,0,0,0],bonus:Array(9).fill(0),blows:2,attack:20},{dice:[1,0,0,0,0,0,0,0,0],bonus:Array(9).fill(0),blows:1,attack:15}],defence:[15,10],armour:[1,2,1,4,0,0,0,0,2]}};
+ const A={name:'Gonchar',m,v:V,order:'standard'},D={name:'Mountain Cat',v:CB.monValues(cat)};const seen=new Set();let hits=0;
+ for(let i=0;i<3000;i++){const r=CB.strike(A,D,0);if(r.hit){hits++;seen.add(r.damage);}}
+ ok([...seen].every(d=>d===16||d===18),'a capped short sword through 1 armour, half again for cutting: 16, or 18 on a critical hit: '+[...seen]);
+ ok(hits>2400,'Gonchar rarely misses a cat');
+ const B={name:'Mountain Cat',v:CB.monValues(cat)},G={name:'Gonchar',m,v:V,order:'standard'};const t=CB.strike(B,G,0).text;
+ ok(/^Mountain Cat attacks Gonchar and (misses\.|(critically )?hits in the (chest|leg|foot|head) (for \d+|but Gonchar is protected))$/.test(t),'worded as the program words it: '+t);}
 {const d=R.party[1],e=C.equipFrom(d.items,CB.byId),m={st:[d.str,d.dex,d.int,d.will,d.hlt],skills:d.skills,spells:d.spells,...e};
  ok(!CB.icons(m,'attack',{})[4].ok,'no Mighty Blow with a hand axe (shaded in the original)');ok(CB.icons(m,'main',{})[4].ok,'Delias can cast');}
 
@@ -44,4 +55,13 @@ ok(S.shelfOf(by('short_sword'))==='swords'&&S.shelfOf(by('hand_axe'))==='axes'&&
 {const b=[];const push16=v=>b.push(v&255,v>>8);push16(0);push16(1);push16(6);/* centre, width 1, one column starting at byte 6 */b.push(2,0,7,8,9);b.push(0,1);/* run: rows 0-2 from the bottom, pixels 7 8 9 top-down */
  const s=T.readSprite(Uint8Array.from(b));ok(s.w===1&&s.h===3&&Array.from(s.px).join()==='7,8,9','a run reads from its top down: '+Array.from(s.px).join());}
 
+/* a quick character, the program's way (gen.js quickRoll): rolls of 2d6+6 to the archetype's statistics in order, the
+   skill pool shared by its percentages, its spells */
+{const G=require('../thunder/gen.js').Gen;const g=Object.create(G.prototype);g.R=R;g.derive=()=>{};
+ const race=R.characters.races.find(r=>r.id==='human'),c={race:'human',base:{}};for(const k of ['str','dex','int','will','hlt'])c.base[k]=race[k];
+ let okRolls=true,okSkills=true;for(let i=0;i<300;i++){g.quickRoll(c,'wizard');const d=k=>c[k]-(c.base[k]-9);
+  if(!(d('int')>=d('dex')&&d('dex')>=d('will')&&d('will')>=d('hlt')&&d('hlt')>=d('str')&&d('str')>=8&&d('int')<=18))okRolls=false;
+  const tot=['str','dex','int','will','hlt'].reduce((a,k)=>a+d(k),0),pool=tot<74?180-tot:100;if(c.skills.cast_spells!==Math.trunc(50*pool/100))okSkills=false;}
+ ok(okRolls,'a wizard\'s best roll goes to Intelligence, then Dexterity, Will, Health, Strength');ok(okSkills,'skills are shares of the pool');
+ ok(c.spells.join()==='dispel,mana_bolt,charm','a wizard starts with Dispel, Mana Bolt and Charm');}
 console.log(bad?bad+' of '+n+' failed':'all '+n+' passed');process.exit(bad?1:0);
