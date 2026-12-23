@@ -385,12 +385,14 @@ function rgbaOf(pal,i,fallback){const r=pal[3*i],g=pal[3*i+1],b=pal[3*i+2];if(r=
   if(r===255&&g===0&&b===255||r===252&&g===0&&b===252)return [0,0,0];return [r,g,b];}
 function toCanvas(w,h,px,pal,how){const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);if(!w||!h)return c;
   const x=c.getContext('2d'),img=x.createImageData(w,h);
-  for(let i=0;i<w*h;i++){const v=px[i];if(!v)continue;const col=how==='shadow'?[0,0,0]:rgbaOf(pal,v);
+  for(let i=0;i<w*h;i++){const v=px[i];if(!v)continue;const col=how==='shadow'||how==='figure'&&v===254?[0,0,0]:rgbaOf(pal,v);
     img.data[4*i]=col[0];img.data[4*i+1]=col[1];img.data[4*i+2]=col[2];img.data[4*i+3]=how==='shadow'?110:255;}
   x.putImageData(img,0,0);return c;}
+// colour 254 in a figure is its shadow and outline: black in most files, but marked magenta in the heroes' and white in
+// the dwarves', ogres', ghouls', skeletons', zombies', Zant's and others' palettes, so it is always drawn black
 function figures(i){const files=ROA2BATTLE.figureFiles(star),f=files[i];if(!f)return null;
   if(!figCache.has(f)){let set=null;try{const a=ROA2BATTLE.readACE(star.get(f));
-    set=a.sequences.map(sq=>({id:sq.id,x:sq.x,y:sq.y,frames:sq.frames.map(fr=>({x:fr.x,y:fr.y,c:toCanvas(fr.w,fr.h,fr.pixels,a.palette)}))}));}catch(e){set=null;}
+    set=a.sequences.map(sq=>({id:sq.id,x:sq.x,y:sq.y,frames:sq.frames.map(fr=>({x:fr.x,y:fr.y,c:toCanvas(fr.w,fr.h,fr.pixels,a.palette,'figure')}))}));}catch(e){set=null;}
     figCache.set(f,set);}
   return figCache.get(f);}
 function battleArt(){if(bart)return bart;
@@ -440,6 +442,17 @@ function drawBattle(){if(!battle)return;BV.want=bvTarget();
 //    measured on all four backgrounds) repainted from the ground beside them, keeping a faint seam;
 //  up: the pixel-art upscaler's 2x (render/upscale.js), drawn down to the close view's 1.5x for clean edges.
 const artLook=new WeakMap();
+const silCache=new WeakMap();let occlCanvas=null;
+const occl=(w,h)=>{if(!occlCanvas)occlCanvas=document.createElement('canvas');if(occlCanvas.width!==w||occlCanvas.height!==h){occlCanvas.width=w;occlCanvas.height=h;}return occlCanvas;};
+// a picture's shape filled with one colour (cached per picture and colour)
+function silhouette(src,col,edge){const k=col+(edge?'e':'');let m=silCache.get(src);if(!m){m={};silCache.set(src,m);}if(m[k])return m[k];
+  const mk=()=>{const c=document.createElement('canvas');c.width=src.width;c.height=src.height;return c;};
+  const c=mk(),x=c.getContext('2d');x.drawImage(src,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);
+  if(edge){const e=mk(),ex=e.getContext('2d');ex.drawImage(c,0,0);ex.globalCompositeOperation='destination-in';   // the shape shrunk by a pixel...
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])ex.drawImage(c,dx,dy);
+    x.globalCompositeOperation='destination-out';x.drawImage(e,0,0);   // ...taken away, leaving its edge
+    if(edge==='mark'){x.globalCompositeOperation='destination-over';x.globalAlpha=.3;x.drawImage(e,0,0);x.globalAlpha=1;}}   // the edge, and the inside faintly
+  return m[k]=c;}
 function lookOf(src,{soft=false,up=false,up4=false}={}){if(!src)return src;const key=(soft?'s':'')+(up4?'U':up?'u':'');let m=artLook.get(src);if(!m){m={};artLook.set(src,m);}
   if(m[key])return m[key];let c=src;
   if(soft){const w=src.width,h=src.height,o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.drawImage(src,0,0);
@@ -485,12 +498,12 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
   if(MK&&bsel){for(const t of b.units){if(t.side===bsel.side||!S.alive(b,t))continue;
       const melee=S.foesNextTo(b,bsel).includes(t),far=!melee&&S.canShoot&&S.canShoot(b,bsel,t);if(!melee&&!far)continue;
       diamond(t.column,t.row,.95);bx.strokeStyle=melee?'#ff4a3a':'#ffa23a';bx.lineWidth=2;if(far)bx.setLineDash([3*Z,2*Z]);bx.stroke();bx.setLineDash([]);bx.lineWidth=1;}}
+  const covers=[],drawn=new Map();
   for(const it of items){const p=W(it.c,it.r);
     if(it.k===0){const pic=art.pics[it.v-S.OBJECT_BASE];if(!pic||!pic.c)continue;
       const ox=Math.round(p.x-pic.w*Z/2),oy=Math.round(p.y+5*Z-pic.h*Z);
       // Rabblings combat: a fighter standing just behind a rock or bush shows through it
-      const hides=MK&&b.units.some(u=>S.alive(b,u)&&u.column-u.row<it.d&&u.column-u.row>=it.d-2&&Math.abs((u.column+u.row)-(it.c+it.r))<=2);
-      if(hides)bx.globalAlpha=.5;bx.drawImage(L(pic.c,{up:Z>1}),ox,oy,pic.w*Z,pic.h*Z);bx.globalAlpha=1;continue;}
+      const im=L(pic.c,{up:Z>1});bx.drawImage(im,ox,oy,pic.w*Z,pic.h*Z);if(MK)covers.push({im,ox,oy,w:pic.w*Z,h:pic.h*Z,n:covers.length+drawn.size});continue;}
     const u=it.u,up=S.alive(b,u),set=figures(u.figure);if(!set)continue;
     let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)continue;}
     const fr=sq.frames[0];if(!fr)continue;
@@ -498,16 +511,26 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
     const f=Z>1&&u.side==='monsters'&&fr.c.width>26?(window.__monScale??1.25):1;   // big monsters a little larger (1.25x, Lucas 23 Dec: 1.5x crowded the heroes); fighters and a Jester as drawn
     if(MK&&up){const wide=u.side==='monsters'&&fr.c.width>26,acted=b.acted.has(u.id),hov=BV.hover&&BV.hover.unit===u;
       // a two-square monster: its footprint, the square it stands on and the one behind it
-      if(wide){const F=[[0,-1],[1,0],[0,1],[-1,0]][u.facing||0];diamond(u.column,u.row,.95);bx.strokeStyle='rgba(255,90,74,.8)';bx.setLineDash([2*Z,2*Z]);bx.stroke();
-        diamond(u.column-F[0],u.row-F[1],.95);bx.stroke();bx.setLineDash([]);}
+      if(wide){const F=[[0,-1],[1,0],[0,1],[-1,0]][u.facing||0];diamond(u.column,u.row,.95);bx.strokeStyle='rgba(255,90,74,.4)';bx.lineWidth=.8;bx.setLineDash([2*Z,2*Z]);bx.stroke();
+        diamond(u.column-F[0],u.row-F[1],.95);bx.stroke();bx.setLineDash([]);bx.lineWidth=1;}
       bx.fillStyle='rgba(0,0,0,.32)';bx.beginPath();bx.ellipse(p.x,p.y+.5*Z,8*Z,3.6*Z,0,0,7);bx.fill();
-      bx.globalAlpha=acted?.45:1;bx.strokeStyle=hov?'#ffffff':u.side==='party'?'#5aa0ff':'#ff5a4a';bx.lineWidth=hov?2:1.2;bx.beginPath();bx.ellipse(p.x,p.y,8*Z,3.8*Z,0,0,7);bx.stroke();
+      bx.globalAlpha=hov?1:acted?.3:.6;bx.strokeStyle=hov?'#ffffff':u.side==='party'?'#5aa0ff':'#ff5a4a';bx.lineWidth=hov?1.6:.8;bx.beginPath();bx.ellipse(p.x,p.y,8*Z,3.8*Z,0,0,7);bx.stroke();
       // facing pip: a small mark on the base, towards the square it faces
       const F=[[0,-1],[1,0],[0,1],[-1,0]][u.facing||0],q=W(u.column+F[0],u.row+F[1]),vx=q.x-p.x,vy=q.y-p.y,l=Math.hypot(vx,vy)||1,ex=p.x+vx/l*8.5*Z,ey=p.y+vy/l*4*Z;
       bx.fillStyle=bx.strokeStyle;bx.beginPath();bx.arc(ex,ey,1.4*Z,0,7);bx.fill();bx.globalAlpha=1;bx.lineWidth=1;}
     if(u===bsel){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
     bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;
-    bx.drawImage(RES>1?L(fr.c):fr.c,Math.round(p.x+(sq.x+fr.x)*f),Math.round(p.y+(sq.y+fr.y)*f),fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;}
+    const dx=Math.round(p.x+(sq.x+fr.x)*f),dy=Math.round(p.y+(sq.y+fr.y)*f);bx.drawImage(RES>1?L(fr.c):fr.c,dx,dy,fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;
+    if(up)drawn.set(u,{c:fr.c,dx,dy,f,n:covers.length+drawn.size});}
+  // Rabblings combat: a fighter hidden behind a bush or rock shows through it as a faint silhouette in its team's colour
+  // (only where a bush or rock drawn in front of it covers it)
+  if(MK){const T=occl(bc.width,bc.height),tx=T.getContext('2d'),M=bx.getTransform();
+    for(const [u,d] of drawn){const front=covers.filter(o=>o.n>d.n&&o.ox<d.dx+d.c.width*d.f&&o.ox+o.w>d.dx&&o.oy<d.dy+d.c.height*d.f&&o.oy+o.h>d.dy);if(!front.length)continue;
+      tx.setTransform(1,0,0,1,0,0);tx.globalCompositeOperation='source-over';tx.clearRect(0,0,T.width,T.height);tx.setTransform(M);tx.imageSmoothingEnabled=bx.imageSmoothingEnabled;
+      for(const o of front)tx.drawImage(o.im,o.ox,o.oy,o.w,o.h);
+      const src=RES>1?L(d.c):d.c,col=u.side==='party'?'#9cc8ff':'#ff9a88',dw=d.c.width*d.f,dh=d.c.height*d.f;
+      tx.globalCompositeOperation='source-in';tx.drawImage(silhouette(src,col,'mark'),d.dx,d.dy,dw,dh);
+      bx.save();bx.setTransform(1,0,0,1,0,0);bx.globalAlpha=.85;bx.drawImage(T,0,0);bx.restore();}}
   bx.setTransform(RES,0,0,RES,0,0);
   if(Z>1)drawBattleMap(b);}
 // the small map: every square of the field, the fighters as dots, and the part the view shows
