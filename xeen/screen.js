@@ -62,9 +62,9 @@ function create(ctx){
     if(s[end-1]===' ')wd-=small?3:4;
     if(st.just===2){if(p.x===B.l)p.x=B.r;p.x-=wd+1;}
     else p.x=p.x===B.l?Math.ceil((B.l+B.r+1-wd)/2):Math.ceil((2*p.x-wd)/2);}
-   while(i<end){const c=s.charCodeAt(i);if(c>32){p.x+=letter(c,p.x,p.y);i++;}else if(c===32){p.x+=st.small?3:4;i++;}else mark();}
+   while(i<end){const c=s.charCodeAt(i);if(c>32){p.x+=letter(c,p.x,p.y);i++;}else if(c===32){p.x+=st.small?3:4;i++;}else if(mark())return s.slice(i);}
    if(over){if(st.just===2)continue;if(!next())return s.slice(i);continue;}
-   if(i<s.length)mark();}
+   if(i<s.length&&mark())return s.slice(i);}
   function mark(){const c=s.charCodeAt(i++);switch(c){
    case 13:fill(B.l,B.t,B.r-B.l,B.b-B.t,st.paper);p.x=B.l;p.y=B.t;break;
    case 1:st.small=0;break;case 2:st.small=128;break;
@@ -74,10 +74,10 @@ function create(ctx){
    case 7:{const v=num(3);st.paper=v==null?PAPER:v;break;}
    case 8:{let q=s.charCodeAt(i++);if(q===32)p.x-=3;else{if(q===6)q=32;p.x-=wide(q);if(p.x<B.l)p.x=B.l;const o=(q|st.small)*16;for(let r=0;r<8;r++){let v=font?font[o+r*2]|font[o+r*2+1]<<8:0;for(let k=0;k<8;k++,v>>=2)if(v&3){const d=(p.y+r)*W+p.x+k;px[d]=st.paper;}}}if(p.x<B.l)p.x=B.l;break;}
    case 9:{const v=num(3)||0;p.x=Math.min(B.r,B.l+v);break;}
-   case 10:next();break;
+   case 10:if(!next())return true;break;   /* the page is full: what is left waits for the next one */
    case 11:{const v=num(3)||0;p.y=Math.min(B.b,B.t+v);break;}
    case 12:{if(s[i]==='d'){i++;st.ink=0;}else st.ink=num(2)||0;break;}
-   default:}}
+   default:}return false;}
   return '';}
  /* ---------- the picture on the page ---------- */
  function place(){if(!canvas)return;const r=ctx.rect();Object.assign(canvas.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});}
@@ -106,6 +106,6 @@ function create(ctx){
   ctx.typing=true;try{let c=true;for(;;){paint(c);const k=await key(300);if(k===null){c=!c;continue;}if(k==='Enter'){return t;}if(k==='Escape')return null;if(k==='Backspace'){t=t.slice(0,-1);continue;}
     if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;}}finally{ctx.typing=false;}}
  function reset(){pics.clear();font=fontOf=null;}
- return {start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
+ return {forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
 root.XeenScreen={create};
 })(window);

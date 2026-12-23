@@ -63,16 +63,16 @@ function create(ctx){
     const nm=ctx.specialName(v);L.push(!sw&&(i===17||i===26||i>=79)?n+' '+nm+(n>1?'s':' '):nm);}return L;},
   quests(){const T=lines('qnotes.bin'),L=[];let a=0,b=0;for(let i=0;i<56;i++){if(!ctx.questFlag(i+1))continue;if(ctx.side()!=='swords'){if(i<29&&!a){a=1;L.push(H.word('04Clouds of Xeen','*-- \x0c04Clouds of Xeen\x0cd --'));}if(i>28&&!b){b=1;L.push(H.word('04Darkside of Xeen','*-- \x0c04Darkside of Xeen\x0cd --'));}}L.push(T[i]||'');}return L;},
   autoNotes(){const T=lines('qnotes.bin'),L=[];let a=0,b=0;for(let i=0;i<128;i++){if(!ctx.noteFlag(i+1))continue;if(ctx.side()!=='swords'){if(i<72&&!a){a=1;L.push(H.word('04Clouds of Xeen','*-- \x0c04Clouds of Xeen\x0cd --'));}if(i>71&&!b){b=1;L.push(H.word('04Darkside of Xeen','*-- \x0c04Darkside of Xeen\x0cd --'));}}L.push(T[i+56]||'');}return L;},
-  gameName:()=>ctx.gameName(),options:()=>ctx.options(),setOption:k=>ctx.setOption(k),save:()=>ctx.save(),saveName:()=>ctx.saveName(),slots:()=>ctx.slots()};
+  gameName:()=>ctx.gameName(),repaint:()=>ctx.repaint(),options:()=>ctx.options(),words:()=>ctx.options().text,setOption:k=>ctx.setOption(k),save:()=>ctx.save(),saveName:()=>ctx.saveName(),slots:()=>ctx.slots()};
  const town=root.XeenTown.create(H);H.townScreen=town;const helpers=Object.assign({},town);H.town=Object.assign(i=>lines('tavern.bin')[i]||'',helpers);
  const hero=root.XeenHero.create(H),magic=root.XeenMagic?root.XeenMagic.create(H):null,fight=root.XeenFightScreen?root.XeenFightScreen.create(H):null;
- const map=root.XeenMap?root.XeenMap.create(H):null;H.magicScreen=magic;H.heroScreen=hero;
+ const talk=root.XeenTalk?root.XeenTalk.create(H):null;const map=root.XeenMap?root.XeenMap.create(H):null;H.magicScreen=magic;H.heroScreen=hero;
  /* the frame's ornaments, for the frame itself and for the pictures that fill its window */
  const surface=root.XeenScreen.create({art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});let tick=0;
  const state=()=>({levitate:ctx.buff('levitate'),secret:ctx.secret(),danger:ctx.danger(),buff:k=>ctx.buff(k),letter:party().some(m=>m.skills&&m.skills[6])?'NESW'[ctx.facing()]:'',tick,...H.heads});
  H.heads={};H.ornaments=(s,o)=>root.XeenFrame.draw(s,{...state(),...o});
- const extrasSig=()=>{if(!on())return 0;const o=state();return [root.XeenFrame.alive(o)?++tick:0,o.letter,['fire','electricity','cold','poison'].map(k=>!!ctx.buff(k))];};
- function extras(g){if(!on())return;surface.wipe();root.XeenFrame.draw(surface,state());surface.blit(g);}
- return {on,extras,extrasSig,screen,town,hero,magic,fight,map,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();},get program(){return program;}};}
+ const extrasSig=()=>{if(!on())return 0;const o=state();return [root.XeenFrame.alive(o)?++tick:0,o.letter,talk?talk.sig():0,['fire','electricity','cold','poison'].map(k=>!!ctx.buff(k))];};
+ function extras(g){if(!on())return;surface.wipe();root.XeenFrame.draw(surface,state());if(talk)talk.drawHeld(surface);surface.blit(g);}
+ return {on,extras,extrasSig,screen,town,hero,magic,fight,map,talk,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();},get program(){return program;}};}
 root.XeenClassic={create};
 })(window);

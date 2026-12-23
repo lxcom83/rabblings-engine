@@ -49,7 +49,7 @@ function create(ctx){
   if(gen!==ctx.game.gen||escaped){escaped=false;return;}
   if(r.end==='fallen'){show();ctx.game.busy=true;await ctx.partyFalls(gen);return;}
   if(r.end==='fled'){for(const m of r.left)if(!HL.able(m)){m.cond=m.cond||{};m.cond.dead=m.cond.dead||1;m.hp=0;}if(!r.left.length)ctx.play().loot=null;ctx.flee();look();ctx.save();return;}
-  if(r.end==='won'){await spoils();ctx.save();return;}
+  if(r.end==='won'){await spoils();ctx.save();ctx.after();return;}
   if(r.end)await ctx.panelSays(r.end);}
  /* gold, gems and things lie there until no monster is in sight */
  async function spoils(){const P=ctx.play(),L=P.loot;if(!L||!(L.gold||L.gems||L.items.length||L.special.length))return;const [x,y]=spot(),f=ctx.facing();

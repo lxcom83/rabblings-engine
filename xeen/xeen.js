@@ -140,6 +140,8 @@ function readEvents(b){const out=[];if(!b)return out;let p=0;const s8=v=>v>127?v
  return out;}
 function readTexts(b){if(!b)return [];let s='';for(const v of b)s+=String.fromCharCode(v);return s.split('\0').map(cleanText);}
 // the game marks colours and columns with a control character and digits; keep just the words
+/* the same words with their lettering codes, for the original's own windows */
+function readRaw(b){if(!b)return [];let s='';for(const v of b)s+=String.fromCharCode(v);return s.split('\0');}
 function cleanText(t){return t.replace(/\x03[clr]/g,'').replace(/\n?\t\d{3}/g,' ').replace(/[\x01-\x09\x0b-\x1f]\d{0,3}/g,'').trim();}
 function textName(id){return 'aaze'+(id>=100?'x':'0')+String(id%1000).padStart(3,'0')+'.txt';}
 
@@ -189,6 +191,6 @@ function readSide(cc,cur,label){
  areas.sort((a,b)=>(b.outdoors-a.outdoors)||(b.mazes.length-a.mazes.length)||(a.id-b.id));
  return {label,cc,cur,mazes,areas};}
 
-const XEEN={readDisc,readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
+const XEEN={readDisc,readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,readRaw,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
 if(typeof module!=='undefined'&&module.exports)module.exports=XEEN;else root.XEEN=XEEN;
 })(typeof self!=='undefined'?self:this);
