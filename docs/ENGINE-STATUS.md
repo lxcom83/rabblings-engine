@@ -27,7 +27,8 @@ The engine ships no game data. Players open their own copies, and the files stay
 
 | Game | Status | Notes |
 |---|---|---|
-| Doom, Heretic, Hexen maps | Working | Hexen scripts, moving floors and stairs: read, not yet run |
+| Doom, Heretic, Hexen maps (Ascension style) | Working | Maps played as Rabblings Ascension levels. Hexen scripts: read, not yet run |
+| Doom II, TNT and Plutonia, as the originals | Early test, not yet Stage 2 | Lighting, moving rooms, combat, music, menus, map screen and saves; monsters, demos and help screens still to do. See `doom/ORIGINAL-VS-OURS.md` |
 | World of Xeen (Clouds, Darkside, both joined) | Working | Details below |
 | Swords of Xeen | Partly working | Plays on stand-in rules, because it has no ruleset of its own yet |
 | Thunderscape | Stage 2: playable as the original | Start-up to the ending, on the program's own rules; what was and was not compared is in `thunder/ORIGINAL-VS-OURS.md` |
