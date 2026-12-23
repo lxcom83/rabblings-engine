@@ -150,7 +150,7 @@ numbers:
   feint: "attack against the foe's attack; its defence against blows falls by half the result, against missiles by all of it"   # (game)
   body_part: [5, 2, 2, 1]         # (game) a d10 for where a blow lands on a character: chest 1-5, leg 6-7, head 8-9, foot 10
   difficulty: [25, 50, 75]        # (ours) the options' three steps as the program's 0-100 setting (50 changes nothing)
-  aim_bonus: 0.5                  # (rule book) +50% to hit for each round spent aiming (ours: not yet read from the code)
+  aim_bonus: 0                    # (game) aiming only uses up the turn: nothing in the program reads it (the rule book: +50%)
   flee_chance: 1.0                # (game) Flee always works: the party runs away
 
 # the Cast Spell panel (SPELL.SHP): picture 0 is the panel; Cast and Exit buttons (4 pictures each); the power bar is picture 9
@@ -169,10 +169,9 @@ spell_panel:
   power_steps: 10
   gem: 10                      # the slider's gem, drawn just right of the bar's end
 
-# what each spell does when cast (ours: the rule book says only "the more powerful, the more ..."); power counts from 1
-# kind: heal (health back), damage (always hits), daze (the creature loses its blows for a round unless it resists),
-# cure (clears a condition), guard (raises the party's defence for the fight), strength (more damage for the fight),
-# haste (one more attack for the fight). dice: d6s per power level; resist: percent a creature shrugs it off.
+# What spells do now follows the program (spells.yaml: kind, dice, bonus; thunder/index.html castSpell). These entries
+# are only used for what Strength, Armor and Magical Barrier add in a fight, which is still (ours): amount x the spell's
+# strength (1-10) as extra damage per blow (strength) or less damage taken (guard).
 magic:
   heal: {kind: "heal", dice: 2}
   aid: {kind: "heal", dice: 1, party: true}

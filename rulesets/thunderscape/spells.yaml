@@ -1,6 +1,9 @@
 # Thunderscape (World of Aden), vanilla ruleset: spells
 # cost: mana to cast; cost_more: mana for each step of extra power; min_skill: Cast spells needed to learn it;
-# bonus_every: skill points above the minimum that make it stronger; target: who it works on. Read from MAIN.EXE.
+# bonus_every: skill points above the minimum that make it stronger; target: who it works on;
+# kind: what the program does with it (+0x3a); dice and bonus: d6s and adds for the nine kinds of damage, in the
+# program's order (impaling, crushing, cutting, fire, cold, death, electricity, acid, poison); for healing spells the first
+# is the healing dice and the last the poison cure. Read from MAIN.EXE.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
 version: 1
@@ -14,6 +17,8 @@ spells:
     min_skill: 0
     bonus_every: 50
     target: "one_ally"
+    kind: "heal"
+    dice: [1, 0, 0, 0, 0, 0, 0, 0, 0]
   - id: "strength"
     name: "Strength"
     cost: 2
@@ -21,6 +26,7 @@ spells:
     min_skill: 0
     bonus_every: 50
     target: "one_ally"
+    kind: "enhance"
   - id: "dispel"
     name: "Dispel"
     cost: 4
@@ -28,6 +34,7 @@ spells:
     min_skill: 0
     bonus_every: 75
     target: "one_ally"
+    kind: "dispel"
   - id: "sleep"
     name: "Sleep"
     cost: 4
@@ -35,6 +42,7 @@ spells:
     min_skill: 0
     bonus_every: 50
     target: "close_foes"
+    kind: "sleep"
   - id: "mana_bolt"
     name: "Mana Bolt"
     cost: 3
@@ -42,6 +50,8 @@ spells:
     min_skill: 0
     bonus_every: 50
     target: "one_foe"
+    kind: "damage"
+    dice: [0, 0, 0, 0, 0, 0, 1, 0, 0]
   - id: "cure_poison"
     name: "Cure Poison"
     cost: 6
@@ -49,6 +59,8 @@ spells:
     min_skill: 50
     bonus_every: 50
     target: "one_ally"
+    kind: "heal"
+    dice: [0, 0, 0, 0, 0, 0, 0, 0, 1]
   - id: "charm"
     name: "Charm"
     cost: 6
@@ -56,6 +68,7 @@ spells:
     min_skill: 50
     bonus_every: 50
     target: "one_foe"
+    kind: "charm"
   - id: "flash"
     name: "Flash"
     cost: 5
@@ -63,6 +76,7 @@ spells:
     min_skill: 0
     bonus_every: 50
     target: "all_foes"
+    kind: "blind"
   - id: "armor"
     name: "Armor"
     cost: 2
@@ -70,6 +84,7 @@ spells:
     min_skill: 0
     bonus_every: 50
     target: "one_ally"
+    kind: "enhance"
   - id: "haste"
     name: "Haste"
     cost: 15
@@ -77,6 +92,7 @@ spells:
     min_skill: 110
     bonus_every: 50
     target: "one_ally"
+    kind: "speed"
   - id: "slow"
     name: "Slow"
     cost: 8
@@ -84,6 +100,7 @@ spells:
     min_skill: 90
     bonus_every: 50
     target: "close_foes"
+    kind: "speed"
   - id: "aid"
     name: "Aid"
     cost: 16
@@ -91,6 +108,8 @@ spells:
     min_skill: 100
     bonus_every: 50
     target: "party"
+    kind: "heal"
+    dice: [1, 0, 0, 0, 0, 0, 0, 0, 2]
   - id: "magical_barrier"
     name: "Magical Barrier"
     cost: 20
@@ -98,6 +117,7 @@ spells:
     min_skill: 130
     bonus_every: 50
     target: "party"
+    kind: "enhance"
   - id: "fire_ball"
     name: "Fire Ball"
     cost: 8
@@ -105,6 +125,8 @@ spells:
     min_skill: 110
     bonus_every: 50
     target: "close_foes"
+    kind: "damage"
+    dice: [0, 0, 0, 1, 0, 0, 0, 0, 0]
   - id: "acid_rain"
     name: "Acid Rain"
     cost: 10
@@ -112,6 +134,8 @@ spells:
     min_skill: 120
     bonus_every: 50
     target: "close_foes"
+    kind: "damage"
+    dice: [0, 0, 0, 0, 0, 0, 0, 1, 0]
   - id: "disintegrate"
     name: "Disintegrate"
     cost: 14
@@ -119,6 +143,7 @@ spells:
     min_skill: 150
     bonus_every: 50
     target: "one_foe"
+    kind: "destroy"
   - id: "acid_bolt"
     name: "Acid Bolt"
     cost: 2
@@ -126,6 +151,8 @@ spells:
     min_skill: 80
     bonus_every: 50
     target: "one_foe"
+    kind: "damage"
+    dice: [0, 0, 0, 0, 0, 0, 0, 1, 0]
   - id: "mystic_net"
     name: "Mystic Net"
     cost: 6
@@ -133,6 +160,7 @@ spells:
     min_skill: 0
     bonus_every: 50
     target: "close_foes"
+    kind: "paralyse"
   - id: "lightning_bolt"
     name: "Lightning Bolt"
     cost: 8
@@ -140,6 +168,8 @@ spells:
     min_skill: 100
     bonus_every: 50
     target: "close_foes"
+    kind: "damage"
+    dice: [0, 0, 0, 0, 0, 0, 1, 0, 0]
   - id: "poison_dart"
     name: "Poison Dart"
     cost: 8
@@ -147,6 +177,8 @@ spells:
     min_skill: 100
     bonus_every: 50
     target: "one_foe"
+    kind: "damage"
+    dice: [0, 0, 0, 0, 0, 0, 0, 0, 1]
   - id: "ice_missile"
     name: "Ice Missile"
     cost: 10
@@ -154,6 +186,8 @@ spells:
     min_skill: 125
     bonus_every: 50
     target: "one_foe"
+    kind: "damage"
+    dice: [0, 1, 0, 1, 0, 0, 0, 0, 0]
   - id: "spit_fire"
     name: "Spit Fire"
     cost: 20
@@ -161,6 +195,8 @@ spells:
     min_skill: 125
     bonus_every: 50
     target: "one_foe"
+    kind: "damage"
+    dice: [0, 0, 0, 2, 0, 0, 0, 0, 0]
   - id: "death"
     name: "Death"
     cost: 20
@@ -168,6 +204,7 @@ spells:
     min_skill: 125
     bonus_every: 50
     target: "one_foe"
+    kind: "destroy"
   - id: "maelstorm"
     name: "Maelstorm"
     cost: 40
@@ -175,6 +212,8 @@ spells:
     min_skill: 200
     bonus_every: 50
     target: "all_foes"
+    kind: "damage"
+    dice: [0, 1, 0, 0, 0, 0, 1, 0, 0]
   - id: "whirlwind"
     name: "Whirlwind"
     cost: 30
@@ -182,6 +221,8 @@ spells:
     min_skill: 175
     bonus_every: 50
     target: "all_foes"
+    kind: "damage"
+    dice: [0, 3, 0, 0, 0, 0, 0, 0, 0]
   - id: "banish"
     name: "Banish"
     cost: 16
@@ -189,6 +230,7 @@ spells:
     min_skill: 100
     bonus_every: 50
     target: "one_foe"
+    kind: "banish"
   - id: "raise_dead"
     name: "Raise Dead"
     cost: 50
@@ -196,6 +238,8 @@ spells:
     min_skill: 200
     bonus_every: 100
     target: "one_ally"
+    kind: "heal"
+    dice: [1, 0, 0, 0, 0, 0, 0, 0, 0]
   - id: "cure_disease"
     name: "Cure Disease"
     cost: 50
@@ -203,3 +247,4 @@ spells:
     min_skill: 32000
     bonus_every: 100
     target: "one_ally"
+    kind: "heal"
