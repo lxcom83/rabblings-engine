@@ -99,7 +99,7 @@ function introScene(){const s=QSTART.intro(files);s.key=()=>{SND.unlock();go(men
 function menuScene(){music(0);SND.stopEngine();return QSTART.menu(files.option,files.lit,{playing:!!D,onPick:async k=>{
   if(k==='new')newGame();else if(k==='resume'&&D)go(cityScene());else if(k==='quit'){D=null;go(introScene());}
   else if(k==='save'&&D)go(QSAVE.scene('save',{img:files.savescr,font:files.savefont,onDone:()=>go(menuScene()),
-    make:()=>({district:D.no,x:P.x,z:P.z,yaw:P.yaw,time:G.time,st:Object.fromEntries(['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen'].map(k=>[k,GM.st[k]]))})}));
+    make:()=>({district:D.no,x:P.x,z:P.z,yaw:P.yaw,time:G.time,st:Object.fromEntries(['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'].map(k=>[k,GM.st[k]]))})}));
   else if(k==='load')go(QSAVE.scene('load',{img:files.loadscr,font:files.savefont,onDone:()=>go(menuScene()),
     load:async v=>{await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;}}));}});}
 /* the order of play (the program's list): Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, The Underground */
@@ -123,7 +123,8 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
   const eb=await src('ENEMY.ENC');files.enemies=eb?QCOMBAT.readEnemies(eb):{lists:[[]],kinds:[]};
   files.fx={tracer:await spr('ETRACERS'),explo:await spr('EXPLO'),damage:await spr('DAMAGE')};
   files.weapking=await img('WEAPKING');files.repairma=await img('REPAIRMA');files.bays=await img('BAYS0001');files.bayl=await img('BAYL0001');
-  files.goods=files0exe?QSHOP.goods(QEXE.hashTexts(files0exe)):[];}
+  {const gb=await src('GAME.ENC'),sb=await src('BSTOCK.ENC');files.game=gb?QSHOP.readGame(gb):null;files.stock=sb?QSHOP.readStock(sb):null;}
+  files.texts=files0exe?QEXE.hashTexts(files0exe):[];files.goods=QSHOP.goods(files.texts,files.game,files.stock,1);}
  BAYS=QSHOP.find(D.M,no);
  TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
  TK=QFARES.Ticker();
@@ -131,7 +132,7 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
  if(!files.missions){files.missions=[];for(let c=0;c<5;c++){const b=await src('FARE'+c+'.ENC');files.missions.push(b?QFARES.parse([...b]):[]);}}
  const spawnTargets=(at,n)=>{const out=[];for(let i=0;i<n;i++){const s=TH.spot(at.x,at.z,0,1.5);if(!s)continue;const t=TH.add('enemy',s[0],s[1]);const kind=n>=5?6:1;t.sheet=files.vehicles[kind];t.kindNo=kind;t.rec=files.enemies.kinds[kind]||{hp:10,speed:16,gun:0,worth:20};t.hp=Math.max(6,t.rec.hp);t.speed=n>=5?0:Math.max(1.5,t.rec.speed/10);t.fireT=2;out.push(t);}return out;};
  GM=QGAME.Game(D,TH,files.talk,{missions:files.missions[no]||[],seed:no+1,spawnTargets,say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
- if(keep){for(const k of ['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen'])if(keep[k]!==undefined)GM.st[k]=keep[k];}
+ if(keep){for(const k of ['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'])if(keep[k]!==undefined)GM.st[k]=keep[k];}
  if(no===5)GM.st.exitOpen=false;
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory).
     In a new district the cab comes out of one of its exit garages (ours: the first). */
@@ -181,7 +182,7 @@ function enterBay(dt){bayCool=Math.max(0,bayCool-dt);if(bayCool>0||Math.abs(P.ve
  const out=()=>{P.x-=-Math.sin(P.yaw)*1.4*8;P.z-=-Math.cos(P.yaw)*1.4*8;P.vel=0;bayCool=3;go(cityScene());};
  SND.stopEngine();SND.play('BAYARM');const pic=b.kind==='exit'?files.bayl:files.bays;let t=0;
  go({name:'bay',tick(dt){t+=dt;if(t>1.6){if(b.kind==='exit'){if(GM.st.exitOpen||Q.get('debug')){nextDistrict();return;}TK.say('RESTRICTED ACCESS');out();return;}
-   go(QSHOP.shopScene(b.kind,S,{img:b.kind==='weapon'?files.weapking:files.repairma,font:files.font,small:files.font2,goods:files.goods,G:GM.st,say:t=>TK.say(t),sound:n=>SND.play(n),onLeave:out}));}},
+   go(QSHOP.shopScene(b.kind,S,{img:b.kind==='weapon'?files.weapking:files.repairma,font:files.font,small:files.font2,goods:QSHOP.goods(files.texts,files.game,files.stock,D.no),G:GM.st,say:t=>TK.say(t),sound:n=>SND.play(n),onLeave:out}));}},
   draw(S){S.hole=-1;S.setPal(pic.pal);S.clear(0);S.pic(pic,0,0);S.bright=Math.min(1,t/0.4);},key(e){if(e.code==='Escape')out();}});}
 function render(){if(TH)TH.draw(P);if(CB)CB.draw(P);camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawSky(P.yaw);renderer.render(scene,camera);}
 

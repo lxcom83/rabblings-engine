@@ -69,8 +69,6 @@ combat:                       # (ours)
 # Enemy kinds (speed, gun, hit points, size, worth) are the 21 records of ENEMY.ENC, matched to the program's list of
 # vehicle pictures; which kinds appear is its first spawn list (game).
 
-shops:                        # prices (ours); goods and their words come from SKIPIT.EXE (game)
-  repair_per_percent: 2
-  battery: 60
-  armour: 400
-  nitro: 80
+shops:                        # (game) prices, amounts and each district's stock come from your GAME.ENC and BSTOCK.ENC,
+                              # the goods' words from SKIPIT.EXE; nothing here overrides them yet
+  repair_per_percent: 5       # (game) GAME.ENC's flat rate, used only if GAME.ENC is missing

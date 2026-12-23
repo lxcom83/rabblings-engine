@@ -38,7 +38,15 @@ const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
 // --- the program's texts: story and shop texts found by shape
 {const s='junk\0\0002022 AD\nKEMO\n2047 AD\n\0ROOF GUN#SIX BARRELS#MAX. AMMO 300 ROUNDS\0';const b=new Uint8Array([...s].map(c=>c.charCodeAt(0)));
  ok(QEXE.story(b).join('|')==='2022 AD|KEMO|2047 AD|','story text');ok(QEXE.hashTexts(b).length===1,'shop texts');
- const g=QS.goods(QEXE.hashTexts(b));ok(g.length===1&&g[0].name==='ROOF GUN'&&g[0].max===300,'goods from texts');}
+ /* the goods: 21 weapon texts in the program's order, the GUNS text, 21 ammunition texts; prices from a GAME.ENC */
+ const T=[{text:'ROOF MOUNTED RAIL GUN#SIX BARRELS#MAX. AMMO 300 ROUNDS'}];for(let i=1;i<21;i++)T.push({text:'WEAPON '+i+'#A#B'});T.push({text:'#GUNS#GUNS#GUNS'});
+ for(let i=0;i<21;i++)T.push({text:'AMMO '+i+'#A#MAX. 10'});
+ const gb=new Uint8Array(366);const w16=(o,v)=>{gb[o]=v&255;gb[o+1]=(v>>8)&255;};w16(10,549);w16(14,300);w16(16,1);w16(10+25*8,199);w16(10+25*8+4,250);w16(10+25*8+6,10);w16(0xfa+6,5);w16(0xfa+3*8,249);w16(0xfa+3*8+4,30);
+ const sb=new Uint8Array(500);sb[100]=1;   /* district 1 stocks only the rail gun */
+ const g=QS.goods(T,QS.readGame(gb),QS.readStock(sb),1);const rail=g.weapons.find(x=>x.slot===0),mg=g.weapons.find(x=>x.slot===25);
+ ok(g.weapons.length===21&&rail.name==='ROOF MOUNTED RAIL GUN'&&rail.price===549&&rail.max===300&&rail.inStock&&!mg.inStock&&rail.ammo.name==='AMMO 0','goods from texts and GAME.ENC');
+ ok(QS.ammoCost(mg,250)===25&&QS.ammoCost(rail,300)===300,'ammunition: per unit, or a dollar for every 10 bullets');
+ ok(g.repair[0].unit===5,'repairs at the program\'s flat rate');}
 
 // --- VOC sound
 {const head=[...'Creative Voice File'].map(c=>c.charCodeAt(0));const b=new Uint8Array([...head,0x1a,26,0,0x0a,1,0x29,0x11, 1,...u16(6),0,156,0, 128,255,0,128, 0]);
