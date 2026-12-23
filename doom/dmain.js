@@ -7,7 +7,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const DBG=/[?&]debug/.test(location.search);
-let RULES=null,THINGS=new Map(),wads=[],A=null,pal=null,game='doom2';
+let MON=new Map(),WEAPONS={},C=null,FX=[],RULES=null,THINGS=new Map(),wads=[],A=null,pal=null,game='doom2';
 
 /* ---------- the 320 by 200 screen, drawn in the game's own colours over the 3D view ---------- */
 const SW=320,SH=200,scr=new Uint8Array(SW*SH),smask=new Uint8Array(SW*SH);
@@ -36,7 +36,8 @@ function sfx(name){if(!soundOn)return;const k='DS'+name;if(!MIX.has(k)){const s=
 
 /* ---------- loading ---------- */
 async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'+f);if(!r.ok)throw new Error('The ruleset file '+f+' could not be read.');return RabYaml.parse(await r.text());};
-  RULES=(await T('rules.yaml'));const th=await T('things.yaml');THINGS=new Map(th.things.map(t=>[t.id,t]));}
+  RULES=(await T('rules.yaml'));const th=await T('things.yaml');THINGS=new Map(th.things.map(t=>[t.id,t]));
+  const mo=await T('monsters.yaml');MON=new Map(mo.monsters.map(m=>[m.id,m]));WEAPONS=mo.weapons;RULES.armor_absorb=mo.armor_absorb;}
 RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
   titles:[{id:'doom2',name:'Doom II: Hell on Earth',needs:['DOOM2.WAD']},{id:'tnt',name:'Final Doom: TNT: Evilution',needs:['TNT.WAD']},
           {id:'plutonia',name:'Final Doom: The Plutonia Experiment',needs:['PLUTONIA.WAD']},{id:'doom',name:'The Ultimate Doom',needs:[['DOOM.WAD','DOOMU.WAD']]}],
@@ -68,14 +69,17 @@ function menuKey(k){if(k==='ArrowDown'){menuAt=(menuAt+1)%menuRows();sfx('PSTOP'
 /* ---------- the player ---------- */
 let LIGHT=null,P=null,level=null,info=null,mapName='',movers=new Map(),used=new Set(),sprites=[],skyTex=null,skyName='';
 const ST={health:100,armor:0,aclass:0,ammo:{bullets:50,shells:0,rockets:0,cells:0},max:null,weapons:new Set(['fist','pistol']),weapon:'pistol',keys:new Set(),pal:0,palT:0,face:0,faceT:0,kills:0,items:0,secrets:0,totals:{kills:0,items:0,secrets:0},time:0};
+function restart(){Object.assign(ST,{health:RULES.player.start.health,armor:0,aclass:0,ammo:{bullets:RULES.player.start.bullets,shells:0,rockets:0,cells:0},max:Object.assign({},RULES.player.max),weapons:new Set(['fist','pistol']),weapon:'pistol',backpack:false,ouch:0});startMap(mapName);}
 function newGame(){Object.assign(ST,{health:RULES.player.start.health,armor:RULES.player.start.armor,aclass:0,ammo:{bullets:RULES.player.start.bullets,shells:0,rockets:0,cells:0},max:Object.assign({},RULES.player.max),weapons:new Set(['fist','pistol']),weapon:'pistol'});
   startMap(game==='doom'?'E1M1':'MAP01');}
 function startMap(name){const entry=wads.flatMap(w=>w.maps).filter(m=>m.name===name).pop();if(!entry){note('There is no '+name+' in this game.');scene='menu';openMenu('main');return;}
   mapName=name;info=WAD.describe(WAD.loadMap(entry),{game:'doom'});
   if(level){V.scene.remove(level.group);V.dispose(level.group);}for(const s of sprites)V.scene.remove(s.sp);sprites=[];movers.clear();used.clear();ST.keys.clear();
   const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;
-  sky(WADMESH.wadArt(THREE,wads));placeThings();V.setFog(null);   /* light falls off through the game's own light tables (doom/dlight.js) */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
+  sky(WADMESH.wadArt(THREE,wads));placeThings();for(const f of FX)V.scene.remove(f.sp);FX=[];
+  C=null;V.setFog(null);   /* light falls off through the game's own light tables (doom/dlight.js) */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
   const s=info.start||Object.assign(level.biggestRoom(),{angle:90});P={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,bob:0,sector:level.sectorAt(s.x,s.y)};
+  C=DoomCombat.create({info,level,P,ST,sprites,rules:RULES,monsters:MON,weapons:WEAPONS,sfx,skill,spawn:addThing,puff,missileSprite,showMissile,dropSprite});
   scene='play';fit();if(DBG)console.log(name,info.report);}
 function floorAt(x,y){const s=level.sectorAt(x,y);return s>=0?level.heights(s).floor:0;}
 
@@ -92,15 +96,28 @@ function spriteTex(lump){if(texCache.has(lump))return texCache.get(lump);const p
   const c=document.createElement('canvas');c.width=p.w;c.height=p.h;c.getContext('2d').putImageData(new ImageData(DoomAssets.rgba(p,A.palette(0)).data,p.w,p.h),0,0);
   const t={tex:V.texture(c),p};texCache.set(lump,t);return t;}
 const SKILL=s=>s<=1?'easy':s===2?'normal':'hard';
-function placeThings(){const S=level.scale,SPR=A.sprites();ST.totals={kills:0,items:0,secrets:info.sectors.filter(s=>s.secret).length};
+let SPR=null;
+function addThing(type,x,y,dropped){const d=THINGS.get(type);if(!d||!d.sprite)return null;const F=SPR.get(d.sprite);if(!F)return null;const sec=level.sectorAt(x,y);if(sec<0)return null;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({alphaTest:.5,fog:false}));V.scene.add(sp);
+  const o={t:{type,x,y,angle:0},d,F,sp,frame:0,ft:Math.random(),gone:false,sector:sec,angle:0,dropped:!!dropped};sprites.push(o);return o;}
+/* bullet puffs and blood: short-lived sprites (PUFF, BLUD), shown frame by frame */
+function puff(name,x,y,z){const F=SPR.get(name);if(!F)return;const sp=new THREE.Sprite(new THREE.SpriteMaterial({alphaTest:.5,fog:false}));V.scene.add(sp);FX.push({F,sp,x,y,z,t:0,letters:name==='BLUD'?'CBA':'ABCD'});}
+function missileSprite(name){const sp=new THREE.Sprite(new THREE.SpriteMaterial({alphaTest:.5,fog:false}));V.scene.add(sp);return {sp,F:SPR.get(name),t:0};}
+function showMissile(s,boom){const M=s.sprite;if(!M.F){M.sp.visible=false;return;}M.t+=1/60;const L=boom?(M.F.get('C')?'CDE'[Math.min(2,Math.floor((.35-s.boom)/.12))]:'A'):(Math.floor(M.t*8)%2?'B':'A');
+  const rots=M.F.get(L)||M.F.get('A');const T=rots&&rots[0]&&spriteTex(rots[0].lump);if(!T){M.sp.visible=false;return;}const S=level.scale,p=T.p;
+  if(M.sp.material.map!==T.tex){M.sp.material.map=T.tex;M.sp.material.needsUpdate=true;}M.sp.scale.set(p.w*S,p.h*S*1.2,1);M.sp.center.set(p.left/p.w,(p.h-p.top)/p.h);
+  M.sp.position.copy(level.toWorld(s.x,s.y,s.z-p.h/2));M.sp.visible=true;}
+function dropSprite(M){V.scene.remove(M.sp);}
+function placeThings(){const S=level.scale;SPR=A.sprites();ST.totals={kills:0,items:0,secrets:info.sectors.filter(s=>s.secret).length};
   for(const t of info.things){const d=THINGS.get(t.type);if(!d||!d.sprite)continue;if(t.together)continue;if(t.skill&&!t.skill[SKILL(skill)])continue;
     const F=SPR.get(d.sprite);if(!F)continue;const sec=level.sectorAt(t.x,t.y);if(sec<0)continue;
     const mat=new THREE.SpriteMaterial({alphaTest:.5,fog:false}),sp=new THREE.Sprite(mat);V.scene.add(sp);
     const o={t,d,F,sp,frame:0,ft:Math.random(),gone:false,sector:sec,angle:(t.angle||0)};sprites.push(o);
     if(d.kind==='monster')ST.totals.kills++;if(['health','armor','power','ammo','weapon','key'].includes(d.kind)&&d.kind!=='key'&&d.always!==false)ST.totals.items+=d.kind==='power'||d.always?1:0;}}
 function showThing(o,dt){const d=o.d;o.ft+=dt;const per=d.kind==='monster'?0.29:0.17,frames=d.frames||'A';if(o.ft>=per){o.ft=0;o.frame=(o.frame+1)%frames.length;}
-  const rots=o.F.get(frames[o.frame])||o.F.get('A');if(!rots){o.sp.visible=false;return;}
+  const FF=o.boom?(SPR.get('BEXP')||o.F):o.F,rots=FF.get(o.cur||frames[o.frame])||FF.get('A');if(!rots){o.sp.visible=false;return;}
   let r=0;if(!rots.single){const a=Math.atan2(P.y-o.t.y,P.x-o.t.x)*180/Math.PI;r=Math.floor(((a-o.angle)%360+360+22.5)%360/45)%8;}
+  if(o.gone){o.sp.visible=false;return;}
   const R=rots[r]||rots[0];if(!R){o.sp.visible=false;return;}const T=spriteTex(R.lump);if(!T){o.sp.visible=false;return;}
   const S=level.scale,p=T.p;if(o.sp.material.map!==T.tex){o.sp.material.map=T.tex;o.sp.material.needsUpdate=true;}
   const h=level.heights(o.sector),z=d.hang?h.ceil-(d.height||16):h.floor;
@@ -116,7 +133,7 @@ function pickup(o){const d=o.d,s=ST;let took=false,sound='ITEMUP';
     else if(d.always||s.health<d.max){s.health=Math.min(d.max,s.health+d.health);took=true;if(d.health>=100)sound='GETPOW';}}
   else if(d.kind==='armor'){if(d.set_armor){if(s.armor<d.set_armor){s.armor=d.set_armor;s.aclass=d.armor_class;took=true;}}else{s.armor=Math.min(d.max,s.armor+d.armor);if(!s.aclass)s.aclass=1;took=true;}}
   else if(d.kind==='ammo'||d.kind==='weapon'){if(d.backpack&&!s.backpack){s.backpack=true;for(const k of AMMO)s.max[k]*=2;}
-    for(const k of AMMO)if(d[k]){const half=skill===0||skill===4?2:1;if(s.ammo[k]<s.max[k]){s.ammo[k]=Math.min(s.max[k],s.ammo[k]+d[k]*half);took=true;}}
+    for(const k of AMMO)if(d[k]){const half=(skill===0||skill===4?2:1)*(o.dropped&&d.kind==='ammo'?.5:1);if(s.ammo[k]<s.max[k]){s.ammo[k]=Math.min(s.max[k],s.ammo[k]+Math.floor(d[k]*half));took=true;}}
     if(d.weapon&&!s.weapons.has(d.weapon)){s.weapons.add(d.weapon);s.weapon=d.weapon;took=true;sound='WPNUP';}}
   else if(d.kind==='key'){if(!s.keys.has(d.key)){s.keys.add(d.key);took=true;}}
   else if(d.kind==='power'){took=true;sound='GETPOW';}
@@ -173,13 +190,14 @@ const WEAP={fist:'PUNG',pistol:'PISG',shotgun:'SHTG',supershotgun:'SHT2',chaingu
 const WAMMO={pistol:'bullets',chaingun:'bullets',shotgun:'shells',supershotgun:'shells',rocket:'rockets',plasma:'cells',bfg:'cells'};
 function drawPlay(){clear();const B=RULES.status_bar,y0=168;
   /* the weapon, bobbing as the player walks (ours: how far it bobs) */
-  const w=WEAP[ST.weapon],bx=Math.cos(P.bob)*4,by=Math.abs(Math.sin(P.bob))*4;pic(w+'A0',bx|0,(16+by)|0,{sprite:true});   /* the game's weapon height, less 16 while the status bar shows */
+  const [wl,fl,bobs]=C?C.weaponPicture():[WEAP[ST.weapon]+'A0',null,true],bx=bobs?Math.cos(P.bob)*4:0,by=bobs?Math.abs(Math.sin(P.bob))*4:0;
+  if(!C||!C.dead){pic(wl,bx|0,(16+by)|0,{sprite:true});if(fl)pic(fl,bx|0,(16+by)|0,{sprite:true});}   /* the game's weapon height, less 16 while the status bar shows */
   pic('STBAR',0,y0);if(game==='doom2'||true)pic('STARMS',B.arms[0],y0+B.arms[1]);
   const am=WAMMO[ST.weapon];if(am)num('STTNUM',ST.ammo[am],B.ammo[0],y0+B.ammo[1]);
   num('STTNUM',ST.health,B.health[0],y0+B.health[1],{pct:true,pctX:B.health[0]});num('STTNUM',ST.armor,B.armor[0],y0+B.armor[1],{pct:true,pctX:B.armor[0]});
   const ARMS=['pistol','shotgun','chaingun','rocket','plasma','bfg'];ARMS.forEach((k,i)=>{const has=ST.weapons.has(k)||(k==='shotgun'&&ST.weapons.has('supershotgun'));const n=(has?'STYSNUM':'STGNUM')+(i+2);const p=A.picture(n);if(p)pic(p,111+(i%3)*12+p.left,y0+4+Math.floor(i/3)*10+p.top);});
   /* the face: looks around while health holds (ours: how often), by health band */
-  const band=Math.min(4,Math.floor((100-Math.min(100,ST.health))/20));pic('STFST'+band+ST.face,B.face[0],y0+B.face[1]);
+  const band=Math.min(4,Math.floor((100-Math.min(100,ST.health))/20));if(C&&C.dead)pic('STFDEAD0',B.face[0],y0+B.face[1]);else if(ST.ouch>0)pic('STFOUCH'+band,B.face[0],y0+B.face[1]);else pic('STFST'+band+ST.face,B.face[0],y0+B.face[1]);
   [['blue','blueskull'],['yellow','yellowskull'],['red','redskull']].forEach(([c,sk],i)=>{const k=ST.keys.has(sk)?i+3:ST.keys.has(c)?i:-1;if(k>=0)pic('STKEYS'+k,B.keys[i][0],y0+B.keys[i][1]);});
   AMMO.forEach((k,i)=>{num('STYSNUM',ST.ammo[k],B.counts[i][0],y0+B.counts[i][1]);num('STYSNUM',ST.max[k],B.maxes[i][0],y0+B.maxes[i][1]);});
   if(menuList)drawMenuOver();present(ST.palT>0?ST.pal:0);}
@@ -193,9 +211,11 @@ addEventListener('keydown',e=>{if(scene==='load')return;const k=e.key;down.add(e
   if(scene==='title'){scene='menu';openMenu('main');e.preventDefault();return;}
   if(scene==='inter'){if(interT>1){if(next)startMap(next);else{scene='menu';openMenu('main');fit();}}e.preventDefault();return;}
   if(menuList&&(scene==='menu'||scene==='play')){menuKey(k==='Return'?'Enter':k);e.preventDefault();return;}
-  if(scene==='play'){if(k==='Escape'){openMenu('main');e.preventDefault();}else if(e.code==='Space'||e.code==='KeyE'){tryUse();e.preventDefault();}
+  if(scene==='play'){if(k==='Escape'){openMenu('main');e.preventDefault();}else if(e.code==='Space'||e.code==='KeyE'){if(C&&C.dead){restart();}else tryUse();e.preventDefault();}
     else if(/^Digit[1-7]$/.test(e.code)){const pick={Digit1:['fist','chainsaw'],Digit2:['pistol'],Digit3:['shotgun','supershotgun'],Digit4:['chaingun'],Digit5:['rocket'],Digit6:['plasma'],Digit7:['bfg']}[e.code].filter(w=>ST.weapons.has(w));if(pick.length)ST.weapon=pick[0];}}});
-addEventListener('keyup',e=>down.delete(e.code));
+addEventListener('keyup',e=>{down.delete(e.code);if(/^Control/.test(e.code)&&C)C.trigger(false);});
+addEventListener('keydown',e=>{if(/^Control/.test(e.code)&&C&&scene==='play'&&!menuList){C.trigger(true);e.preventDefault();}});
+addEventListener('mousedown',e=>{if(document.pointerLockElement===V.canvas&&C&&!menuList)C.trigger(true);});addEventListener('mouseup',()=>{if(C)C.trigger(false);});
 $('wrap').addEventListener('click',()=>{if(scene==='title'){scene='menu';openMenu('main');return;}if(scene==='play'&&!menuList&&V.canvas.requestPointerLock)V.canvas.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==V.canvas||!P||menuList)return;P.yaw-=e.movementX*.0025;});
 
@@ -207,7 +227,8 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
   if(scene==='menu'){drawMenu();V.render();return;}
   if(scene==='inter'){interT+=dt;drawInter();V.render();return;}
   if(scene!=='play'||!P)return;
-  if(!menuList){ST.time+=dt;
+  if(!menuList&&C&&C.dead){C.tick(dt);if(!noteT)note('Press Space to try again.');}
+  if(!menuList&&!(C&&C.dead)){ST.time+=dt;if(C)C.tick(dt);ST.ouch=Math.max(0,(ST.ouch||0)-dt);
     for(const [k,mv] of movers){const h=level.heights(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,step=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=step?mv.to:cur+Math.sign(mv.to-cur)*step;
       level.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
     const R=RULES.player,run=down.has('ShiftLeft')||down.has('ShiftRight'),sp=(run?R.run:R.walk)*dt;let fx=0,fy=0;
@@ -221,10 +242,11 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
     const ns=level.sectorAt(P.x,P.y);if(ns>=0&&info.sectors[ns].secret&&!used.has('s'+ns)){used.add('s'+ns);ST.secrets++;}P.sector=ns;
     for(const o of sprites)if(!o.gone&&['health','armor','ammo','weapon','key','power'].includes(o.d.kind)&&Math.abs(o.t.x-P.x)<R.radius+20&&Math.abs(o.t.y-P.y)<R.radius+20)pickup(o);
     if(ST.palT>0)ST.palT-=dt;ST.faceT-=dt;if(ST.faceT<=0){ST.faceT=1+Math.random()*1.5;ST.face=Math.floor(Math.random()*3);}}
-  for(const o of sprites)if(!o.gone)showThing(o,dt);
+  for(const o of sprites)showThing(o,dt);
+  for(const f of FX.slice()){f.t+=dt;const k=Math.floor(f.t/(4/35));if(k>=f.letters.length){V.scene.remove(f.sp);FX.splice(FX.indexOf(f),1);continue;}const rots=f.F.get(f.letters[k]);const T=rots&&rots[0]&&spriteTex(rots[0].lump);if(!T)continue;const S=level.scale,p=T.p;if(f.sp.material.map!==T.tex){f.sp.material.map=T.tex;f.sp.material.needsUpdate=true;}f.sp.scale.set(p.w*S,p.h*S*1.2,1);f.sp.center.set(p.left/p.w,(p.h-p.top)/p.h);f.sp.position.copy(level.toWorld(f.x,f.y,f.z-p.h/2));}
   const cam=V.camera;cam.position.copy(level.toWorld(P.x,P.y,P.z+RULES.player.eye));cam.rotation.order='YXZ';cam.rotation.set(0,P.yaw-Math.PI/2,0);
   if(skyTex)skyTex.offset.x=-(P.yaw/(Math.PI*2));level.flushLights&&level.flushLights();
   drawPlay();V.render();}
 
-window.dlab={V,get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
+window.dlab={V,get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
   setSkill:s=>skill=s,get sprites(){return sprites;},get A(){return A;}};

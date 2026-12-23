@@ -14,11 +14,17 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`).
 - **Doors, lifts and teleporters:** use doors (normal and fast), locked doors and their keys, lifts, walk-over lines, exits and secret exits, and the next map in Doom II's and Doom's order, including the secret maps.
 - **The tally screen:** INTERPIC, the map's name picture, "Finished", and kills, items and secrets in percentages.
 - **Light:** walls, floors and ceilings are drawn in the game's palette numbers through its own light tables (COLORMAP). Each room's light picks a starting table, nearer surfaces step brighter, and horizontal and vertical walls get the usual contrast. MAP01's first view matches DOSBox closely (doom/dlight.js). How quickly light steps with distance (2560) was tuned by eye against DOSBox (ours). Sprites take the same table's darkness as a brightness (ours).
+- **Fighting** (doom/dcombat.js), with the game's numbers in `rulesets/doom/monsters.yaml`:
+  - **Each weapon:** its frames, flash, sound, ammo use and damage per pellet (pistol 5 × 1d3; shotgun 7 pellets; super shotgun 20; chaingun; fist and berserk; rockets with their blast; plasma; BFG as a missile).
+  - **Monsters:** their health, speed, pain chance, sight, pain and death sounds, attack (hitscan pellets, missiles, melee, the lost soul's charge), death and gib frames, and the drops they leave (a dropped clip gives half).
+  - **Barrels** explode, with blast damage falling off over 128 units. Cyberdemons and Spider Masterminds take no blast damage.
+  - **The player:** armour takes a third of the damage (green) or half (blue). The pain flash is red, the face winces and dies, and Space after dying starts the map again from a pistol start.
 - **Sizes:** the player's size, eye height and step height (radius 16, height 56, eye 41, step 24).
 
 ## Not yet
 
-- Shooting, monsters waking, moving, attacking and dying, and the player taking damage and dying.
+- Monsters as the original moves them: ours step in eight directions and go round what is in the way, but the original's choice of direction, its reaction times, its infighting and its sound travelling through rooms are not matched yet. Arch-vile resurrection, the Pain Elemental's souls coming through walls, revenant missiles homing, the Icon of Sin, Commander Keen and the boss brain are not in.
+- Comparing a fight with DOSBox for damage taken and time taken.
 - Floors, ceilings, stairs and crushers that move by line action. Light changes from line actions (flicker, glow and strobe).
 - Damaging floors (nukage, lava).
 - Music (MUS through the OPL instruments in GENMIDI), the demos the title plays, and the help and credit screens.
@@ -39,7 +45,7 @@ In `doom/dmain.js`:
 - how often the face looks around
 - door waits (150 tics) and speeds, and lift waits (3 seconds)
 - falling speed
-
+- in `doom/dcombat.js`: how often monsters look and attack, how far a shot's noise wakes them (1200 units), how they pick a way round things, the pistol's spread after the first shot, and how hitscan monsters' aim misses
 ## How it was worked out
 
 - **Formats:** from the Unofficial Doom Specs (picture, flat, WAD, palette, colormap, sound and map formats). See `FORMATS.md`.
