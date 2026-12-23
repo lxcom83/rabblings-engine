@@ -203,8 +203,8 @@ function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fi
  const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;for(const f of foes){if(f.hp<=0||f.state==='dying'||f.state==='dead')continue;const ox=f.x-P.x,oy=f.y-P.y,d=Math.hypot(ox,oy);
   if(d>10||d<.3||(ox*dx+oy*dy)/d<.85)continue;if(typeof canSee==='function'&&!canSee(f))continue;if(d<bd){bd=d;best=f;}}
  playSound(1001);if(!best){toast(m.name.split(' ')[0]+' shoots at nothing.');return;}best.state='chase';
- if(Math.random()*100<CB.hitChance(m,'standard',best,0)-bd*2){const n=CB.damage(m,'standard',best);best.hp-=n;best.hurt=.25;say2(m.name.split(' ')[0]+' shoots '+best.name+' for '+n);
-  if(best.hp<=0){best.state='dying';best.t=0;expTotal+=best.exp;giveExp(Math.round(best.exp/party.filter(q=>q.hp>0).length));say2(best.name+' dies');}}else say2(m.name.split(' ')[0]+' shoots at '+best.name+' and misses');}
+ {const r=CB.strike(fighter(m),foeFighter(best),0,'shoot');if(r.hit&&r.damage>0){best.hp-=r.damage;best.hurt=.25;}say2(r.text);
+  if(best.hp<=0){best.state='dying';best.t=0;expTotal+=best.exp;giveExp(Math.trunc(best.exp/party.filter(q=>q.hp>0).length));say2(best.name+' dies');}}}
 function openOptions(){openScreen(new TSScreens.Options(hudArt,OPT,saveOpt,closeScreen));}
 /* saves: kept in this browser, four places, as in the original */
 const SAVE_KEY=k=>'thunder-save-'+k;
@@ -498,23 +498,38 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   hudState.combat.portrait=m.portrait;hudState.combat.hp=m.hp;hudState.combat.maxhp=m.max;const t=(fight.target&&fight.target.hp>0&&fight.target.state==='chase')?fight.target:target();
   const o=m.order;
   if(o==='flee'){if(Math.random()<(CB.N.flee_chance||.5)){const t2=target();if(t2){const d=Math.hypot(P.x-t2.x,P.y-t2.y)||1;for(let i=0;i<6;i++)tryMove((P.x-t2.x)/d*.25,(P.y-t2.y)/d*.25);}fleeUntil=performance.now()+3500;await cSay('The party flees!');endFight('The party flees!');return;}await cSay(who+' fails to get away.');continue;}
-  if(o==='dodge'||o==='stop_thrust'){await cSay(who+' stands guarded.');continue;}
-  if(o==='hide'){m.hidden=Math.random()*100<CB.chanceOf(m,'stealth');await cSay(m.hidden?who+' slips into the shadows.':who+' fails to hide.');continue;}
+  if(o==='dodge')continue;   /* (game) nothing on its turn; its defence is doubled when struck */
+  if(o==='stop_thrust'){m.braced=R;await cSay(m.name+' braces '+(m.gender==='f'?'her':'his')+' weapon for attack.');continue;}
+  if(o==='hide'){const t0=target();m.hidden=!!t0&&TSCombat.contest(CB.skill(m,'stealth'),foeFighter(t0).v.hands[0].attack,5).r>0;await cSay(m.name+' attempts to hide in shadows '+(m.hidden?'and succeeds.':'and fails.'));continue;}
   if(o==='aim'){m.aim=(m.aim|0)+1;await cSay(who+' takes aim.');continue;}
-  if(o==='confuse'||o==='parlay'||o==='bribe'){const ok=Math.random()*100<CB.chanceOf(m,'fast_talk')/2;if(ok&&t){t.dazed=R;await cSay('The '+t.name+' is confused.');}else await cSay(t?'The '+t.name+' will not listen.':who+' talks to no one.');continue;}
+  /* talking (game): fast talk against the foes; see combat.js for the program's quirks */
+  if(o==='confuse'){if(t){const r=TSCombat.contest(CB.skill(m,'fast_talk'),Math.trunc((t.exp|0)/10),5).r;if(r<0){t.dazed=R;await cSay(m.name+' confuses '+t.name+' with unintelligible blather.');}else await cSay(m.name+' unintelligible blather has no effect on the '+t.name);}continue;}
+  if(o==='parlay'||o==='bribe'){const fs=foesNear(MELEE+.5).filter(f=>f.hp>0);if(!fs.length)continue;
+   if(o==='parlay'){const sum=fs.reduce((a,f)=>a+Math.trunc((f.exp|0)/2),0),r=TSCombat.contest(CB.skill(m,'fast_talk'),Math.trunc(sum/fs.length),5).r;
+    if(r>=0){await cSay(m.name+' offers to parlay. You successfully persuade your foes to leave.');for(const f of fs){f.state='dead';f.hp=0;if(f.sp)f.sp.visible=false;}endFight('Your foes leave.');return;}
+    await cSay(m.name+' offers to parlay. Your foes respond by laughing at you.');continue;}
+   let price=fs.reduce((a,f)=>a+Math.trunc(f.hp/5),0);const c=TSCombat.contest(CB.skill(m,'fast_talk'),Math.trunc(price/fs.length),5);let pitiful=false;
+   if(c.r<0){if(c.r<-20)pitiful=true;else price*=4;}else price=c.crit?Math.trunc(price/2):price*2;
+   const have=party.reduce((a,p)=>a+(p.gold|0),0);
+   if(have<price){await cSay(m.name+' offers a bribe. Your foes laugh at you, knowing you are far too poor to bribe them.');continue;}
+   if(pitiful){await cSay(m.name+' offers a bribe. Your foes laugh at your pitiful offer.');continue;}
+   const yes=await sayClassic(m.name+' offers a bribe. Your foes are willing to leave for '+price+' gold. Do you accept this offer? ~(1*:Yes) ~(2*:No)');
+   if(yes===1){let n=price;for(const p of party){const k=Math.min(p.gold|0,n);p.gold=(p.gold|0)-k;n-=k;if(n<=0)break;}for(const f of fs){f.state='dead';f.hp=0;if(f.sp)f.sp.visible=false;}await cSay('Your foes leave the battle peacefully.');endFight('Your foes leave.');return;}
+   continue;}
   if(o==='ready'){hudState.combat.order=who+' readies weapons.';await openSheet(party.indexOf(m));m.weapon=CB.skill(m,CB.weaponSkill(m));continue;}
   if(o==='spell'){await castSpell(m,m.cast);if(!target()){cWon();return;}continue;}
   if(!t)break;
   if(o==='feint'){const ok=CB.feint(fighter(m),foeFighter(t));await cSay(m.name+' attempts a feint on the '+t.name+' '+(ok?'and succeeds.':'and fails.'));continue;}
-  /* blows, as the program deals them: each hand's blows in turn (the shield only for a shield bash, one kick) */
-  const A=fighter(m),D=foeFighter(t),hands=o==='shield_bash'?[1]:o==='kick'?[0]:[0,1];
-  t.heading=Math.atan2(P.x-t.x,P.y-t.y);
-  for(const hd of hands){const h=A.v.hands[hd];if(hd===1&&h.type==='shield'&&o!=='shield_bash')continue;
-   const n=o==='kick'?1:(h.blows|0)+((fight.buff&&fight.buff.haste&&h.blows)?1:0);
-   for(let k=0;k<n&&t.hp>0;k++){const r=CB.strike(A,D,hd,o==='backstab'&&!m.hidden?'standard':o);
-    if(r.hit&&r.damage>0){const d=r.damage+((fight.buff&&fight.buff.strength)|0);t.hp-=d;t.hurt=.25;playSound(1001);}
+  /* blows, as the program deals them: each hand's blows in turn; the shield hand only for a shield bash (the weapon hand
+     strikes first, as a standard attack); when a foe falls, the blows left go to the next */
+  const A=fighter(m);let tt=t;t.heading=Math.atan2(P.x-t.x,P.y-t.y);
+  for(let hd=0;hd<2&&tt;hd++){const h=A.v.hands[hd];if(!h.type&&hd===1)continue;if(h.type==='shield'&&o!=='shield_bash')continue;
+   const oo=o==='shield_bash'&&h.type!=='shield'?'standard':(o==='backstab'&&!m.hidden?'standard':o);
+   const n=(h.blows|0)+((fight.buff&&fight.buff.haste&&h.blows)?1:0);
+   for(let k=0;k<n&&tt;k++){const r=CB.strike(A,foeFighter(tt),hd,oo);
+    if(r.hit&&r.damage>0){const d=r.damage+((fight.buff&&fight.buff.strength)|0);tt.hp-=d;tt.hurt=.25;playSound(1001);}
     await cSay(r.text);
-    if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;giveExp(Math.trunc(t.exp/party.filter(q=>q.hp>0).length));await cSay(t.name+' dies');break;}}}
+    if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
   if(!target()){cWon();return;}}
  await cFoes(R);}
@@ -525,6 +540,9 @@ async function cFoes(R){if(!fight)return;const near=foesNear(MELEE+.5);
  for(const f of near){if(!fight)return;if(f.state!=='chase')continue;if(f.dazed===R){await cSay('The '+f.name+' hesitates.');continue;}const live=party.filter(m=>m.hp>0);if(!live.length)break;
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
   /* a creature deals each hand's blows, as the program does, to the one it picked */
+  if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
+    for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
+   if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');continue;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
    if(r.hit&&r.damage>0){const n=Math.max(0,r.damage-((fight.buff&&fight.buff.guard)|0));m.hp=Math.max(0,m.hp-n);if(n){m.splat=n;m.splatUntil=performance.now()+900;}}

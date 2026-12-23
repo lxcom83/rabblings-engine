@@ -151,7 +151,7 @@ numbers:
   body_part: [5, 2, 2, 1]         # (game) a d10 for where a blow lands on a character: chest 1-5, leg 6-7, head 8-9, foot 10
   difficulty: [25, 50, 75]        # (ours) the options' three steps as the program's 0-100 setting (50 changes nothing)
   aim_bonus: 0.5                  # (rule book) +50% to hit for each round spent aiming (ours: not yet read from the code)
-  flee_chance: 0.5                # (ours)
+  flee_chance: 1.0                # (game) Flee always works: the party runs away
 
 # the Cast Spell panel (SPELL.SHP): picture 0 is the panel; Cast and Exit buttons (4 pictures each); the power bar is picture 9
 spell_panel:

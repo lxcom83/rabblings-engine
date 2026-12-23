@@ -46,36 +46,6 @@ class Combat{
  icons(m,name,ctx){return this.menu(name).slice(0,9).map(e=>{if(!e||!e.id)return null;const ok=this.ok(m,e,ctx);return {id:e.id,icon:e.icon,tip:ok?e.tip:'',ok,menu:e.menu||null};});}
  orderName(id){return (this.C.order_names&&this.C.order_names[id||'none'])||id||'Do Nothing';}
  attacks(m){const s=this.weaponSkill(m),k=s==='martial_arts'?(this.N.extra_attack_every_martial||100):(this.N.extra_attack_every||150);return 1+Math.floor(this.skill(m,s)/k);}
- /* chance to hit, in percent, before the foe's own defence */
- hitChance(m,kind,foe,round){const N=this.N;let c=this.chanceOf(m,this.weaponSkill(m));
-  if(kind==='berserk')c*=N.berserk_hit||2;if(kind==='vitals'||kind==='missile_vitals')c*=N.vitals_hit||.5;if(kind==='defensive')c*=N.defensive_hit||.5;
-  if(kind==='kick')c=this.chanceOf(m,'martial_arts');
-  if(m.aim)c*=1+(N.aim_bonus||.5)*m.aim;
-  if(foe&&foe.feinted===round)c*=N.feint_help||1.25;
-  c-=foe&&foe.defence||0;return Math.max(N.hit_floor||5,Math.min(N.hit_cap||95,Math.round(c)));}
- /* damage of one blow: the weapon's dice (d6 each) plus its bonus for each kind of damage, Strength's bonus, the
-    order's multiplier, then the foe's armour (stops 1 to its rating) and the rule book's after-armour bonuses */
- damage(m,kind,foe){const N=this.N,w=this.weapon(m);let parts=[];
-  if(kind==='kick'){const [a,b]=N.kick_damage||[2,12];parts=[['crushing',roll(a,b)]];}
-  else if(w&&w.damage){for(const [t,[d,p]] of Object.entries(w.damage)){let n=p|0;for(let i=0;i<(d|0);i++)n+=roll(1,6);parts.push([t,n]);}}
-  else parts=[['crushing',roll(1,3)]];
-  const [s0,per]=N.strength_damage||[16,3];const sb=Math.max(0,Math.floor((m.st[0]-s0)/per));
-  let mul=1;if(kind==='mighty_blow')mul=N.mighty_blow_damage||3;if(kind==='vitals'||kind==='missile_vitals')mul=N.vitals_damage||2;if(kind==='defensive')mul=N.defensive_damage||.5;if(kind==='backstab')mul=N.backstab_damage||5;
-  let total=0;for(const [t,n0] of parts){let n=Math.max(1,Math.round((n0+sb)*mul));if(w&&w.max_damage)n=Math.min(n,Math.round(w.max_damage*mul));
-   const ar=foe&&foe.armour&&foe.armour[t]||0;n-=ar?roll(1,ar):0;if(n<=0)continue;
-   if(t==='impaling')n=Math.round(n*(N.impaling_after_armour||2));else if(t==='cutting')n=Math.round(n*(N.cutting_after_armour||1.5));total+=n;}
-  return total;}
- /* how well a character keeps a creature's blow off: parry with half the weapon skill, block with the shield skill,
-    dodge with two thirds of acrobatics, whichever is best; then the order's own effect */
- guard(m){const N=this.N;const w=this.weapon(m),l=this.hand(m,'left');let g=0;
-  if(w)g=Math.max(g,this.chanceOf(m,w.skill||'sword')*(N.parry||.5));
-  if(l&&l.kind==='shield')g=Math.max(g,this.chanceOf(m,'shield')*(N.block||1)+(l.defence|0)/10);
-  if(this.skill(m,'acrobatics'))g=Math.max(g,this.chanceOf(m,'acrobatics')*(m.order==='dodge'?1:(N.dodge||.667)));
-  if(m.order==='defensive')g*=N.defensive_guard||1.5;if(m.order==='close_combat')g*=N.close_combat_guard||.75;if(m.order==='berserk')g/=N.berserk_be_hit||1.5;
-  if(m.order==='shield_bash'&&l&&l.kind==='shield')g=w?this.chanceOf(m,w.skill||'sword')*(N.parry||.5):0;
-  return g;}
- /* a blow lands on one body part (the program's list: chest, leg, foot, head); that part's armour stops 1 to its rating */
- part(){const r=Math.random();return r<.5?'chest':r<.75?'legs':r<.85?'feet':'head';}
  armour(m,part){const it=this.item(m.equip&&m.equip[part]);return it&&it.protection||{impaling:0,crushing:0,cutting:0};}
 }
 
@@ -93,7 +63,7 @@ function contest(a,d,mul,fl){fl=fl||4;let ra=die(a),rd=die(d);if(ra<q(a,fl))ra=q
 /* the order numbers' meanings in the program, by our order ids */
 const ORDER_TEXT={backstab:'%a backstabs %d ',shield_bash:'%a attacks %d with %p shield ',berserk:'%a attacks %d with berserk fury ',close_combat:'%a steps in on %d and attacks ',
  mighty_blow:'%a delivers %d a mighty blow ',kick:'%a wheels and kicks %d ',vitals:'%a aims for %d vitals ',shoot:'%a shoots %d ',missile_vitals:'%a attacks %d aiming for its head ',
- stop_thrust:'%a attacks %d but %d has %p weapon braced and counter attacks '};
+ stop_thrust:'%d attacks %a but %a has %p weapon braced and counter attacks '};
 const PARTS=['chest','leg','foot','head'];
 Combat.prototype.dtypes=DT;
 /* the difficulty setting (0-100, 50 normal) scales numbers as the program does: a creature's attack and defence, and how
