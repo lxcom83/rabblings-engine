@@ -113,7 +113,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function pick(x,y,objs){const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2(x/r.width*2-1,-(y/r.height)*2+1),camera);
     const hit=ray.intersectObjects(objs||scene.children,true);return hit.length?hit[0].object:null;}
   function dispose(obj){if(!obj)return;obj.traverse(x=>{if(x.geometry)x.geometry.dispose();const ms=x.material?(Array.isArray(x.material)?x.material:[x.material]):[];
-      for(const m of ms){if(m.map&&!m.map.userData.keep)m.map.dispose();m.dispose();}});if(obj.parent)obj.parent.remove(obj);}
+      for(const m of ms){if(m.map&&m.map.dispose&&!(m.map.userData&&m.map.userData.keep))m.map.dispose();m.dispose();}});if(obj.parent)obj.parent.remove(obj);}
   fit();
   return Object.assign(V,{THREE:T,renderer,scene,camera,canvas,fit,setBox,setWindow,setView,setUpscale,picture,onFit:f=>{fits.push(f);f(V.box);},start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose});}
 const api={create};

@@ -1,7 +1,7 @@
 # Doom in the Rabblings engine: the original and ours
 
 Stage 2 is in progress. The reference is the player's own DOS release (Doom II 1.9, Final Doom 1.9), run in DOSBox.
-Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`).
+Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). TNT and Plutonia load and play their MAP01, and leaving a map shows the tally and starts the next.
 
 ## Matches the original
 
@@ -27,6 +27,7 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`).
 - Comparing a fight with DOSBox for damage taken and time taken.
 - Floors, ceilings, stairs and crushers that move by line action. Light changes from line actions (flicker, glow and strobe).
 - Damaging floors (nukage, lava).
+- Plutonia's MAP01 sky draws pale instead of its sky picture (to look into).
 - Music (MUS through the OPL instruments in GENMIDI), the demos the title plays, and the help and credit screens.
 - Options, saving and loading, the automap, the "Quit" message and the full-screen view (screen size).
 - The tally's time as minutes and seconds (ours shows seconds), its par time, and the story texts between parts.
