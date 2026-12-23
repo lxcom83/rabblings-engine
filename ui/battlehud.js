@@ -37,7 +37,7 @@ function css(){if(cssDone)return;cssDone=true;const s=document.createElement('st
 .rbh .card{position:absolute;left:.6cqw;top:.6cqw;display:flex;align-items:flex-start}
 .rbh .card .pf{position:relative;width:7cqw;aspect-ratio:331/384;background:url(${U('card','portrait-frame')}) center/100% 100%;z-index:1}
 .rbh .card .pf canvas,.rbh .card .pf img{position:absolute;left:13%;top:21%;width:68%;height:61%;image-rendering:pixelated;object-fit:cover}
-.rbh .card .plate{margin:.5cqw 0 0 -.4cqw;width:21cqw;height:6.6cqw;border:1.2cqw solid transparent;border-image:url(${U('card','name-plate')}) 70 fill/1.2cqw stretch;padding:0 .3cqw;display:grid;grid-template-columns:auto 1fr;gap:.15cqw .6cqw;align-content:center}
+.rbh .card .plate{margin:1.16cqw 0 0 -.4cqw;width:21cqw;height:6.77cqw;border:1.2cqw solid transparent;border-image:url(${U('card','name-plate')}) 70 fill/1.2cqw stretch;padding:0 .3cqw;display:grid;grid-template-columns:auto 1fr;gap:.15cqw .6cqw;align-content:center}
 .rbh .card .nm{grid-column:1/3;font-size:1.35cqw}
 .rbh .bar{display:flex;align-items:center;gap:.5cqw;font-size:1cqw}.rbh .bar .t{position:relative;width:8cqw;aspect-ratio:512/138;background:center/100% 100%}
 .rbh .bar .f{position:absolute;left:24.5%;top:27%;height:46%;max-width:67%;border-radius:1cqw;background:center/100% 100%}
@@ -52,7 +52,7 @@ function css(){if(cssDone)return;cssDone=true;const s=document.createElement('st
 .rbh .order .sl canvas,.rbh .order .sl img{width:70%;height:70%;object-fit:cover;object-position:top;image-rendering:pixelated;pointer-events:none}
 .rbh .order .sl em{position:absolute;bottom:-.2cqw;font-style:normal;font-size:.8cqw;text-shadow:0 1px 2px #000,0 0 3px #000}
 /* bottom bar */
-.rbh .bot{position:absolute;left:.3cqw;right:.3cqw;bottom:.3cqw;height:7.4cqw;border:0 solid transparent;border-width:0 2.6cqw;border-image:url(${U('wide','panel-long')}) 0 90 fill/0 5cqw stretch;display:flex;align-items:center;gap:.5cqw;padding:0 0 .2cqw}
+.rbh .bot{position:absolute;left:0;right:0;bottom:0;height:7.4cqw;border:0 solid transparent;border-width:0 2.6cqw;border-image:url(${U('wide','panel-long')}) 0 90 fill/0 5cqw stretch;display:flex;align-items:center;gap:.5cqw;padding:0 0 .2cqw}
 .rbh .bot .grp{display:flex;align-items:flex-start;gap:.3cqw}
 .rbh .bot .sep{width:.2cqw;align-self:stretch;margin:1.2cqw .15cqw;background:linear-gradient(#0000,#b08a52,#0000)}
 .rbh .bot .party .tile{width:4cqw}.rbh .bot .party canvas,.rbh .bot .party img{width:68%;height:68%;image-rendering:pixelated;object-fit:cover}
@@ -100,12 +100,19 @@ function css(){if(cssDone)return;cssDone=true;const s=document.createElement('st
  .rbh>*{font-size:2cqw}.rbh .bot{height:10cqw;border-width:0 2cqw;gap:.6cqw}.rbh .tile,.rbh .bot .party .tile{width:5.4cqw}.rbh .lab{display:none}.rbh .bot .grp{gap:.4cqw;align-items:center}.rbh .bot .party .padg{display:none}
  .rbh .bot .cam [data-action=recentre],.rbh .bot .cam [data-action=whole]{display:none}
  .rbh .bot .rare{display:none}.rbh .bot .more{display:flex!important}.rbh .order{height:7.6cqw}.rbh .order .sl{width:5.6cqw}.rbh .order .rd{font-size:2.2cqw}
- .rbh .card .pf{width:10cqw}.rbh .card .plate{width:26cqw;height:9.6cqw;border-width:1.6cqw}.rbh .card .nm{font-size:2.1cqw}.rbh .bar{font-size:1.7cqw}.rbh .bar .t{width:11cqw}
+ .rbh .card .pf{width:10cqw}.rbh .card .plate{width:26cqw;height:9.67cqw;margin-top:1.66cqw;border-width:1.6cqw}.rbh .card .nm{font-size:2.1cqw}.rbh .bar{font-size:1.7cqw}.rbh .bar .t{width:11cqw}
  .rbh .pips{grid-template-columns:repeat(4,1.6cqw)}.rbh .pips i{width:1.6cqw}.rbh .pips b{font-size:1.4cqw}.rbh .round{width:6cqw}.rbh .round.big{width:7.2cqw}
+ .rbh .log{width:60cqw;bottom:10.6cqw;font-size:1.8cqw}.rbh .log .dc{font-size:1.5cqw}.rbh .log .tg{font-size:1.6cqw}
  .rbh .quick,.rbh .say{bottom:11cqw}.rbh .dim{bottom:11cqw}.rbh .panel{width:94cqw;bottom:11.4cqw;max-height:calc(100% - 26cqw)}.rbh .panel .srow{grid-template-columns:repeat(2,40cqw)}
  .rbh .pill{width:40cqw;height:9cqw}.rbh .pill .tx b{font-size:2.2cqw}.rbh .pill .tx small{font-size:1.7cqw}.rbh .pill img{width:4cqw;height:4cqw}.rbh .quick{flex-wrap:wrap;justify-content:center;left:2cqw;right:2cqw}
  .rbh .panel header{font-size:2.6cqw}.rbh .panel h4,.rbh .panel .pv{font-size:2cqw}.rbh .panel .x{width:5cqw}.rbh .hov,.rbh .banner,.rbh .say{font-size:2.1cqw}}
 .rbh .bot .more{display:none}
+.rbh .log{position:absolute;left:.6cqw;bottom:7.8cqw;width:34cqw;pointer-events:auto;font-size:1cqw;font-weight:500;background:#0f0b07c8;border:.12cqw solid #8a6a3a;border-radius:.6cqw;padding:.35cqw .7cqw .45cqw}
+.rbh .log .ln{display:flex;gap:.5cqw;align-items:baseline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.rbh .log .ln i{flex:none;width:.75cqw;height:.75cqw;transform:rotate(45deg);border:.1cqw solid #1a0f06;margin-top:.1cqw}
+.rbh .log .dc{display:block;margin:-.1cqw 0 .25cqw 1.25cqw;font-size:.85cqw;color:#bca983;white-space:normal}
+.rbh .log .tg{position:absolute;right:.4cqw;top:.25cqw;font-size:.9cqw;color:#f0d696;padding:0 .4cqw}
+.rbh .log.open{max-height:calc(100% - 26cqw);overflow:auto}
 .rbh .turnhint{display:none}
 @media (orientation:portrait) and (max-width:700px){.rbh .turnhint{display:block;position:absolute;left:50%;top:-9vw;transform:translateX(-50%);font-size:3.6vw;white-space:nowrap;color:#f0d696}}`;document.head.appendChild(s);}
 const pic=p=>{if(!p)return el('span');if(typeof p==='string'){const i=new Image();i.src=p;i.alt='';return i;}
@@ -190,6 +197,12 @@ function create(host,on={}){css();
       R.appendChild(p);}
     if(S.banner){const bn=el('div','banner');bn.appendChild(el('span','',esc(typeof S.banner==='string'?S.banner:(S.banner.text||''))));
       for(const [id,t] of (S.banner.buttons||[])){const b=el('button','',esc(t));b.onclick=()=>fire('onAction',id);bn.appendChild(b);}R.appendChild(bn);}
+    if(S.log&&S.log.length&&!(S.spells&&S.spells.open)){   // the log steps aside while the spells are open
+      const L=el('div','log'+(S.logOpen?' open':''));const list=S.logOpen?S.log.slice(-14):S.log.slice(-3);
+      for(const l of list){const r=el('div','ln');const g=el('i');g.style.background=l.col;r.append(g,el('span','',esc(l.text)));L.appendChild(r);
+        if(S.logOpen&&l.dice)L.appendChild(el('span','dc',esc(l.dice)));}
+      const t=el('button','tg',S.logOpen?'Less ▾':'More ▴');t.title=S.logOpen?'Show only the last blows':'Show more, with the dice behind each blow';t.onclick=()=>fire('onAction','log');L.appendChild(t);
+      if(S.logOpen)requestAnimationFrame(()=>{L.scrollTop=L.scrollHeight;});R.appendChild(L);}
     if(wheelOpen)drawWheel();
     R.appendChild(el('div','turnhint','Turn your phone sideways for a bigger battlefield'));
     R.append(sayBox,hov);}

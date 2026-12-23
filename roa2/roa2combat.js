@@ -87,7 +87,18 @@ const DEFAULT_RULES={
   power_blow_high_roll_max:3,  // ...the power-blow window widens to this
   facing_flanking:false,       // attacks from the flank (-3 PA, +1 AT) or rear (no parry, +2 AT) — positional battle only
   morale_rout:false,           // a monster pack whose total life falls below morale_hp_percent gives up (ends the mop-up)
-  morale_hp_percent:35};
+  morale_hp_percent:35,
+  // --- from the manual (pages 18-21), numbers that are our stand-ins until we find the program's own:
+  //   attack modes (Character Options): aggressive "a better chance of success" but may not parry; careful "bettering the
+  //   chances of successfully parrying", "the momentum of the strike is reduced"; normal "equal consideration".
+  mode_aggressive:{attack:2,parry:-3},
+  mode_careful:{attack:-2,parry:2},
+  //   guard: "prepares to attack anything that moves into range adjacent"; "like a careful mode attack, the character's
+  //   parry is strengthened"; costs no points and ends the turn.
+  guard_parry:2,
+  //   initiative: "Everyone has a chance based on their initiative": each round everyone rolls this die and acts in that
+  //   order, highest first (ties: heroes first). The program's own formula is still to find.
+  initiative_die:20};
 // GHunt's faster option: the same rules with easier hits and harder parries, so more swings land and fights end sooner.
 // Pick it in the lab or in the YAML (combat_rules_presets). The original rules stay the default.
 const RULE_PRESETS={original:DEFAULT_RULES,faster:{...DEFAULT_RULES,name:'faster',attack_bonus:3,parry_bonus:-4},
