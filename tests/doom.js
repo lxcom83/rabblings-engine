@@ -53,4 +53,18 @@ ok(DA.decodePicture(new Uint8Array(6))===null&&DA.decodePicture(Uint8Array.from(
  const d=8+128*36;g.set([1,0,128,26],d);const B=MU.readGenmidi(g);const I=B.get(29);
  ok(I.mod[0]===0x21&&I.mod[1]===(0x40|0x10)&&I.mod[2]===0xF1&&I.car[1]===(0x80|0x05)&&I.fbc===0x0A,'GENMIDI: registers in the Miles bank order, key scale and level joined');
  ok(I.transpose===-2+12&&B.get(127*256+35).transpose===26+12,'GENMIDI: note offset and fixed drum notes, an octave up as DMX plays them');}
+/* damaged files, as the review standard asks: empty, cut at every header byte, counts at their largest, random bytes.
+   Each must end quickly, in words or with a result, never a hang or a raw error */
+{const MU=require('../audio/mus.js');let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;
+ const tries=(name,f,base)=>{let raw=0,slow=0;const t0=Date.now();const cases=[new Uint8Array(0)];for(let i=0;i<Math.min(64,base.length);i++)cases.push(base.slice(0,i));
+   const big=base.slice();for(let i=4;i<Math.min(16,big.length);i++)big[i]=255;cases.push(big);
+   for(let k=0;k<300;k++){const x=base.slice();for(let j=0;j<4;j++)x[(rnd()*x.length)|0]=(rnd()*256)|0;cases.push(x);}
+   for(const x of cases){const t=Date.now();try{f(x);}catch(e){if(!(e instanceof Error)||!/[a-z] [a-z]/i.test(e.message)||e instanceof TypeError||e instanceof RangeError)raw++;}if(Date.now()-t>1000)slow++;}
+   ok(!raw&&!slow&&Date.now()-t0<20000,name+': '+cases.length+' damaged files end quickly, any error in words'+(raw?' ('+raw+' raw errors)':'')+(slow?' ('+slow+' slow)':''));};
+ const song=Uint8Array.from([0x4D,0x55,0x53,0x1A,12,0,16,0,1,0,0,0,0,0,0,0, 0x90,60|0x80,90,35, 0x80,60,70, 0x1F,36|0x80,127, 0x60,0,0]);
+ tries('MUS songs',x=>MU.readMus(x),song);
+ const g=new Uint8Array(8+175*36+175*32);g.set([...'#OPL_II#'].map(ch=>ch.charCodeAt(0)));for(let i=8;i<g.length;i++)g[i]=(i*31)&255;
+ tries('GENMIDI banks',x=>MU.readGenmidi(x),g);
+ const pic=Uint8Array.from([2,0,2,0,0,0,0,0, 16,0,0,0, 21,0,0,0, 0,2,0,5,6,0,255, 0,1,0,7,0,255]);
+ tries('Doom pictures',x=>DA.decodePicture(x,'T'),pic);}
 console.log(bad?bad+' of '+n+' checks failed':'doom: all '+n+' checks passed');process.exitCode=bad?1:0;

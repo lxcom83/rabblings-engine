@@ -2,7 +2,8 @@
 # sprite: the four letters of the thing's pictures in the player's own WAD; frames: the letters it shows while standing
 # (looped); radius and height in map units; kind: player, monster, weapon, ammo, health, armor, power, key, barrel,
 # decor or marker; solid: blocks the player; hang: hangs from the ceiling; bright: drawn at full light.
-# Numbers are the game's, as the Doom documentation lists them. Mods override any entry by its id.
+# Numbers are the game's, as public documentation of the game gives them (see doom/ORIGINAL-VS-OURS.md, "How it was
+# worked out"); not yet checked one by one against the original program. Mods override any entry by its id.
 format: "rabblings-ruleset"
 version: 1
 game: "doom"

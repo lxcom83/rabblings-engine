@@ -13,7 +13,7 @@
 const RATE=140;
 
 function readMus(b){
-  if(!b||b.length<16||b[0]!==0x4D||b[1]!==0x55||b[2]!==0x53||b[3]!==0x1A)throw new Error('This is not a MUS song.');
+  if(!b||typeof b.length!=='number'||b.length<16||b[0]!==0x4D||b[1]!==0x55||b[2]!==0x53||b[3]!==0x1A)throw new Error('This is not a MUS song.');
   const u16=o=>b[o]|(b[o+1]<<8),len=u16(4),start=u16(6);
   if(start>=b.length)throw new Error('The MUS song is cut short.');
   const end=Math.min(b.length,start+len),ev=[],vol=new Array(16).fill(127),open=new Map();
@@ -42,7 +42,9 @@ function readMus(b){
   return {events:ev,timbres:[],length};}
 
 function readGenmidi(b){
+  if(!b||typeof b.length!=='number'||b.length<8)throw new Error('This is not a GENMIDI instrument bank.');
   const tag=String.fromCharCode(...b.slice(0,8));if(tag!=='#OPL_II#')throw new Error('This is not a GENMIDI instrument bank.');
+  if(b.length<8+175*36)throw new Error('The GENMIDI instrument bank is cut short.');
   const n=175,bank=new Map(),dec=new TextDecoder('latin1');
   for(let i=0;i<n;i++){const o=8+i*36;if(o+36>b.length)break;const flags=b[o]|(b[o+1]<<8),fixed=b[o+3];
     const v=o+4;   /* the first of the instrument's two voices (the second, for "double voice" instruments, is not used) */

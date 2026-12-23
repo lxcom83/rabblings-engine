@@ -126,6 +126,14 @@ await ok('iso: a folder pointing at itself does not hang',async()=>{const d=iso(
    const B=JN.fromJSON(JSON.parse(JSON.stringify(J.toJSON()))).journal;assert.deepStrictEqual(B.list().map(e=>e.text),['mine','two','one']);
    assert.strictEqual(B.list({place:'Level 2'}).length,1);const id=B.add({text:'three'});assert.ok(!J.toJSON().items.some(e=>e.id===id)||id>3);
    assert.ok(JN.fromJSON(null).notes.length===1);});
- await ok('journal: an older game journal is brought in, oldest first',()=>{const J=JN.create();assert.strictEqual(J.adopt(['first','','second']),2);assert.deepStrictEqual(J.list().map(e=>e.text),['second','first']);});}
+ await ok('a damaged or hostile journal or map memory loads quickly and says what it left out',()=>{const J=require('../ui/journal.js'),A=require('../ui/automap.js');
+  const items=[];for(let i=0;i<60000;i++)items.push({id:i%7,title:'x',seq:i});let t=Date.now();const r=J.fromJSON({format:'rabblings-journal',version:1,items});assert.ok(Date.now()-t<2000);assert.ok(r.notes.length===1);
+  for(const bad of [null,5,'x',{format:'rabblings-journal',items:[null,7,'s',{id:{}},{title:{toString:null}}]}])J.fromJSON(bad);
+  const lv={};for(let i=0;i<5000;i++)lv['L'+i]={w:1024,h:1024,seen:''};lv.bad=null;lv.worse={w:'x',h:-3};t=Date.now();const m=A.fromJSON({format:'rabblings-automap',version:1,levels:lv});
+  assert.ok(Date.now()-t<2000);assert.ok(m.map.levels().length<=256);assert.ok(m.notes.some(x=>/left out/.test(x)));
+  const S=require('../lib/saves.js'),mem=new Map(),store={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size;}};
+  const s=S.open({game:'h',id:'1',storage:store});const rec={format:'rabblings-save',game:'h',id:'1',version:1,saved:{},label:{x:1},data:{}};const r2=s.importText(JSON.stringify(rec),'2');
+  if(r2.ok){const l=s.list().find(x=>x.slot==='2');assert.ok(typeof l.label==='string'&&typeof l.saved==='string');}});
+await ok('journal: an older game journal is brought in, oldest first',()=>{const J=JN.create();assert.strictEqual(J.adopt(['first','','second']),2);assert.deepStrictEqual(J.list().map(e=>e.text),['second','first']);});}
 console.log(process.exitCode?'some tests failed':'all '+n+' passed');
 })();

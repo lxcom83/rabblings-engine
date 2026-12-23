@@ -18,7 +18,7 @@
 'use strict';
 const FORMAT='rabblings-journal',VERSION=1,MAX_TEXT=8000,MAX_ITEMS=5000;
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const clip=(s,n)=>String(s==null?'':s).slice(0,n);
+const clip=(s,n)=>(typeof s==='string'?s:typeof s==='number'||typeof s==='boolean'?String(s):'').slice(0,n);
 
 function create(){let items=[],next=1,clock=0;
   const byKey=k=>items.find(e=>e.key!=null&&e.key===k);
@@ -42,14 +42,15 @@ function create(){let items=[],next=1,clock=0;
     adopt(texts,kind){let n=0;for(const t of texts||[]){if(t==null||t==='')continue;J.add({kind:kind||'event',text:String(t)});n++;}return n;},
     get size(){return items.length;},
     toJSON(){return {format:FORMAT,version:VERSION,items:items.map(e=>{const o={kind:e.kind,text:e.text,seq:e.seq};if(e.key!=null)o.key=e.key;if(e.title)o.title=e.title;if(e.place!=null)o.place=e.place;if(e.at!=null)o.at=e.at;if(e.done)o.done=true;if(e.own)o.own=true;if(e.about!=null)o.about=e.about;o.id=e.id;return o;})};},
-    _load(list){for(const o of list){if(!o||typeof o!=='object')continue;const it={id:o.id|0||next,key:o.key==null?null:String(o.key),kind:clip(o.kind||'event',24),title:clip(o.title,200),text:clip(o.text,MAX_TEXT),
-        place:o.place==null?null:clip(o.place,120),done:!!o.done,own:!!o.own,about:o.about==null?null:o.about|0,seq:o.seq|0,at:o.at==null?null:o.at};
-      if(items.some(e=>e.id===it.id))it.id=next;items.push(it);next=Math.max(next,it.id+1);clock=Math.max(clock,it.seq);}items.sort((a,b)=>a.seq-b.seq);trim();}};
+    _load(list){const ids=new Set(items.map(e=>e.id));for(const o of list.slice(-MAX_ITEMS*2)){   /* never more than twice what the journal keeps; ids looked up in a set */if(!o||typeof o!=='object')continue;const it={id:o.id|0||next,key:typeof o.key==='string'||typeof o.key==='number'?String(o.key):null,kind:clip(o.kind||'event',24),title:clip(o.title,200),text:clip(o.text,MAX_TEXT),
+        place:o.place==null?null:clip(o.place,120),done:!!o.done,own:!!o.own,about:o.about==null?null:o.about|0,seq:o.seq|0,at:typeof o.at==='string'||typeof o.at==='number'?o.at:null};
+      if(ids.has(it.id))it.id=next;ids.add(it.id);items.push(it);next=Math.max(next,it.id+1);clock=Math.max(clock,it.seq);}items.sort((a,b)=>a.seq-b.seq);trim();}};
   return J;}
 
 function fromJSON(o){const J=create(),notes=[];
   if(!o||typeof o!=='object'||o.format!==FORMAT||!Array.isArray(o.items)){notes.push('The journal in this save could not be read, so it starts empty.');return {journal:J,notes};}
   if((o.version|0)>VERSION)notes.push('This journal was made by a newer engine (version '+o.version+'); what could be read is kept.');
+  if(o.items.length>MAX_ITEMS*2)notes.push('This journal held '+o.items.length+' entries; only the newest '+(MAX_ITEMS*2)+' were read.');
   J._load(o.items);return {journal:J,notes};}
 
 const api={create,fromJSON,FORMAT,VERSION};

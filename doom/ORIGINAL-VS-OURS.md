@@ -13,7 +13,7 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
 - **Pickups:** health, armour, ammo, weapons, keys and the backpack, with their amounts (double ammo on "I'm too young to die" and "Nightmare!"). Each pickup has its sound and the yellow pickup flash (palette 9).
 - **Doors, lifts and teleporters:** use doors (normal and fast), locked doors and their keys, lifts, walk-over lines, exits and secret exits, and the next map in Doom II's and Doom's order, including the secret maps.
 - **The tally screen:** INTERPIC, the map's name picture, "Finished", and kills, items and secrets in percentages.
-- **Light:** walls, floors and ceilings are drawn in the game's palette numbers through its own light tables (COLORMAP). Each room's light picks a starting table, nearer surfaces step brighter, and horizontal and vertical walls get the usual contrast. MAP01's first view matches DOSBox closely (doom/dlight.js). How quickly light steps with distance (2560) was tuned by eye against DOSBox (ours). Sprites take the same table's darkness as a brightness (ours).
+- **Light:** walls, floors and ceilings are drawn in the game's palette numbers through its own light tables (COLORMAP), so light falls off in the game's own steps of colour. Which table a surface uses is ours (see below). Sprites take the same table's darkness as a brightness (ours).
 - **Fighting** (doom/dcombat.js), with the game's numbers in `rulesets/doom/monsters.yaml`:
   - **Each weapon:** its frames, flash, sound, ammo use and damage per pellet (pistol 5 × 1d3; shotgun 7 pellets; super shotgun 20; chaingun; fist and berserk; rockets with their blast; plasma; BFG as a missile).
   - **Monsters:** their health, speed, pain chance, sight, pain and death sounds, attack (hitscan pellets, missiles, melee, the lost soul's charge), death and gib frames, and the drops they leave (a dropped clip gives half).
@@ -40,18 +40,20 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
 - Monsters under a closing door do not make it go back up (the player does).
 - Floors that change their picture or kind as they move (the donut ring, "raise and change"), and the "lower to the shortest lower texture" target, which is a fixed 64 for now.
 - Room special 11 (E1M8's floor that ends the level when health falls to 10) and the 20-point floors that also flicker.
-- Partial invisibility does not yet spoil monsters' aim; the computer map waits for the automap.
+- Partial invisibility does not yet spoil monsters' aim.
 - Music: the bass comes out with a stronger low note and fewer overtones than the original (the shared chip's FM depth), and the GENMIDI instruments' second voice ("double voice") is not played yet.
 - The demos the title plays, and the help and credit screens.
 - The automap's own marks (M), grid (G) and cheat views; monsters and items on the map
 - Graphic detail "low" is kept as a setting but the view is not drawn at half width yet; the help screens (Read This) are not in
 - The game's pick-up and door messages ("Picked up a stimpack." and the rest): their words live in the game's program, which we do not read, so only our own short messages show
-- The quit, end-game and nightmare questions use plain words of ours for the same reason
+- The questions the menus ask (quit, end game, nightmare, saving with no game) use plain words of ours for the same reason
 - Saves keep the moving floors' targets but not a door's wait before closing, and missiles in flight are not saved
-- The "Quit" message's own wording and the full-screen view (screen size).
 - The tally's time as minutes and seconds (ours shows seconds), its par time, and the story texts between parts.
 
 ## Our stand-ins, marked "(ours)"
+
+In `doom/dlight.js`:
+- how light fades with distance: which light table a surface uses, from the room's light and how far away it is. Ours is a smooth curve set by eye against DOSBox's MAP01 first view (falling over about 100 map units, rounded to a table). It is a stand-in: the original's own fade is still to be measured from the game running, and until then our rooms are a little brighter close up and a little darker far off than the original's
 
 In `rulesets/doom/rules.yaml`:
 - walking and running speeds, turning speed
@@ -69,6 +71,8 @@ In `doom/dmain.js`:
 - in `doom/dcombat.js`: how often monsters look and attack, how far a shot's noise wakes them (1200 units), how they pick a way round things, the pistol's spread after the first shot, and how hitscan monsters' aim misses
 ## How it was worked out
 
-- **Formats:** from the Unofficial Doom Specs (picture, flat, WAD, palette, colormap, sound and map formats). See `FORMATS.md`.
-- **The thing list and pickup amounts:** from the Doom documentation.
-- No code from id Software's GPL source release was used or read.
+- **Formats:** from the Unofficial Doom Specs, a free plain-text description of the file formats (picture, flat, WAD, palette, colormap, sound and map formats), and the MUS and GENMIDI format notes. See `FORMATS.md`.
+- **Seen and measured from the original running in DOSBox** (Doom II 1.9, TNT and Plutonia): the first views, the weapon's place, the status bar, the sky, the automap, the menus and their positions, the screen sizes and border, and the music (its octave and timing).
+- **The numbers in the rulesets** (things and pickups, monsters' health, speed, pain chance and attacks, weapons' damage, line specials, room specials, power-up times, level names and songs) were written from the author's general knowledge of the game. That knowledge comes from public documentation such as the Doom Wiki (CC BY-SA) and the Unofficial Doom Specs, which in turn describe the original program. They are facts, written as plain numbers in our own YAML; no text or table was copied from those sources. They have not yet been checked against the original program one by one, and that check is part of finishing Stage 2.
+- **Light fade:** the original's own fade was not used; ours is a stand-in (see above).
+- No code from id Software's GPL source release or from any other Doom source port was copied or pasted. The code is ours.

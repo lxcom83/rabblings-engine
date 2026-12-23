@@ -1,7 +1,7 @@
 /* Doom, Doom II and Final Doom in the Rabblings engine: the game page. Our own code.
-   Stage 2 in progress (see ORIGINAL-VS-OURS.md): start-up screens, the menus, the maps with the game's own textures,
-   things and sprites, walking, doors, lifts, switches and teleporters, pickups, the status bar, the weapon in hand,
-   sounds and the next map. Not yet: shooting, monsters moving and fighting, music, saving, the automap.
+   An early test, Stage 2 in progress (see ORIGINAL-VS-OURS.md for what matches and what does not): start-up screens,
+   the menus, the maps with the game's own textures, moving rooms, things and sprites, pickups, fighting, the status bar,
+   the weapon in hand, sounds, music, the automap, saves, and the next map.
    Shared pieces: ui/loadscreen.js, render/view3d.js, audio/mixer.js, mod/yaml.js; import/doom/wad.js and wadmesh.js
    (shared with Ascension's map import); doom/dassets.js for the game's pictures. */
 'use strict';
@@ -86,8 +86,11 @@ function saveGame(slot,label){if(!SAVES||!P)return;const M=info.map,L=level;
     ST:Object.assign({},ST,{weapons:[...ST.weapons],keys:[...ST.keys],totals:Object.assign({},ST.totals)}),
     heights,lights,used:[...used],movers:[...movers.values()].map(m=>({s:m.s,what:m.what,to:m.to,speed:m.speed})),crushing:[...crushing],things,drops,
     automap:AMAP.toJSON()};
-  SAVES.save(slot,data,label);say('game saved.');}
-function loadGame(slot){if(!SAVES)return;const r=SAVES.load(slot);if(!r.ok){say('that save could not be read.');return;}const d=r.data;
+  const r=SAVES.save(slot,data,label);say(r&&r.ok===false?(r.error||'the game could not be saved.'):'game saved.');}
+function loadGame(slot){if(!SAVES)return;const r=SAVES.load(slot);if(!r.ok){say(r.error||'that save could not be read.');return;}const d=r.data;
+  if(!d||typeof d!=='object'||typeof d.map!=='string'||!d.ST||!d.P){say('that save is damaged and could not be loaded.');return;}
+  try{loadInto(d);}catch(e){say('that save is damaged: '+e.message);startMap(d.map);}}
+function loadInto(d){
   skill=d.skill;startMap(d.map);if(mapName!==d.map)return;
   Object.assign(ST,d.ST,{weapons:new Set(d.ST.weapons),keys:new Set(d.ST.keys)});
   for(const [s,f,cl] of d.heights)level.setHeights(s,f,cl);for(const [s,l] of d.lights)level.setLight(s,l);
@@ -161,7 +164,7 @@ function showThing(o,dt){const d=o.d;o.ft+=dt;const per=d.kind==='monster'?0.29:
   o.sp.scale.set(p.w*S*(R.flip?-1:1),p.h*S*1.2,1);   /* (ours) 1.2: the game's tall pixels */
   o.sp.center.set(R.flip?1-p.left/p.w:p.left/p.w,(p.h-p.top)/p.h);o.sp.position.copy(level.toWorld(o.t.x,o.t.y,z));
   /* sprites take the light table their room and distance give (ours: as a brightness, not the table itself) */
-  const row=d.bright?0:DoomLight.row(level.lightLevel(o.sector),Math.hypot(o.t.x-P.x,o.t.y-P.y),LIGHT?LIGHT.falloff:2560);o.sp.material.color.setScalar(1-row/32);o.sp.visible=true;}
+  const row=d.bright?0:DoomLight.row(level.lightLevel(o.sector),Math.hypot(o.t.x-P.x,o.t.y-P.y),LIGHT?LIGHT.falloff:undefined);o.sp.material.color.setScalar(1-row/32);o.sp.visible=true;}
 
 /* ---------- rooms each tic: floors that hurt, crushers, flickering lights, power-ups running out ---------- */
 let hurtT=0,crushT=0,tics=0,ticAcc=0,waits=[],waitId=0;

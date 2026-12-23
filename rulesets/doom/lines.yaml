@@ -3,7 +3,8 @@
 # and how fast. Targets: lnf/hnf lowest/highest neighbouring floor, nnf next higher neighbouring floor, lnc/hnc
 # lowest/highest neighbouring ceiling, floor (this room's floor), up:N (raise by N), shortest (by the shortest lower
 # texture); plus "+8" or "-8". Speeds in map units a tic: slow 1, fast 4 for floors; doors 2, blazing doors 8.
-# Numbers are the game's, as the Doom documentation lists them. Mods override any entry by its id.
+# Numbers are the game's, as public documentation of the game gives them (see doom/ORIGINAL-VS-OURS.md, "How it was
+# worked out"); not yet checked one by one against the original program. Mods override any entry by its id.
 format: "rabblings-ruleset"
 version: 1
 game: "doom"

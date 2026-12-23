@@ -21,7 +21,7 @@
      A.adopt(key, w, h, squares) bring in explored squares from a game's older save (an iterable of y*w+x), once */
 (function(root){
 'use strict';
-const FORMAT='rabblings-automap',VERSION=1,MAX_SIDE=1024,MAX_NOTE=500;
+const FORMAT='rabblings-automap',VERSION=1,MAX_SIDE=1024,MAX_NOTE=500,MAX_LEVELS=256,MAX_SQUARES=16*1024*1024,MAX_NOTES=2000;   /* a save is never trusted to need more */
 const b64=u8=>{if(typeof Buffer!=='undefined')return Buffer.from(u8).toString('base64');let s='';for(const v of u8)s+=String.fromCharCode(v);return btoa(s);};
 const unb64=s=>{if(typeof Buffer!=='undefined')return new Uint8Array(Buffer.from(s,'base64'));const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -57,14 +57,19 @@ function create(){const maps=new Map();let nextId=1;
     toJSON(){const levels={};for(const [k,L] of maps)levels[k]={w:L.w,h:L.h,seen:b64(L.bits),notes:L.notes.map(n=>({x:n.x,y:n.y,text:n.text,kind:n.kind}))};
       return {format:FORMAT,version:VERSION,levels};},
     _load(o){for(const [k,v] of Object.entries(o.levels||{})){const L=level(k,v.w,v.h),b=unb64(v.seen||'');L.bits.set(b.subarray(0,L.bits.length));
-        for(const n of v.notes||[])if(inside(L,n.x|0,n.y|0))L.notes.push({id:nextId++,x:n.x|0,y:n.y|0,text:String(n.text||'').slice(0,MAX_NOTE),kind:String(n.kind||'note').slice(0,24)});}}};
+        for(const n of v.notes||[])if(inside(L,n.x|0,n.y|0))L.notes.push({id:nextId++,x:n.x|0,y:n.y|0,text:typeof n.text==='string'?n.text.slice(0,MAX_NOTE):'',kind:typeof n.kind==='string'?n.kind.slice(0,24):'note'});}}};
   return A;}
 
 /* never throws on a damaged save: what can be read is kept, and the reason for the rest is given in notes */
 function fromJSON(o){const A=create(),notes=[];
   if(!o||typeof o!=='object'||o.format!==FORMAT){notes.push('The map memory in this save could not be read, so the map starts empty.');return {map:A,notes};}
   if((o.version|0)>VERSION)notes.push('This map memory was made by a newer engine (version '+o.version+'); what could be read is kept.');
-  for(const [k,v] of Object.entries(o.levels||{})){try{A._load({levels:{[k]:v}});}catch(e){notes.push('The map of level '+k+' could not be read: '+e.message);}}
+  const lv=o.levels&&typeof o.levels==='object'?Object.entries(o.levels):[];let squares=0,left=0;
+  for(let [k,v] of lv){if(!v||typeof v!=='object'){notes.push('The map of level '+k+' could not be read.');continue;}
+    const n=(v.w|0)*(v.h|0);if(A.levels().length>=MAX_LEVELS||squares+n>MAX_SQUARES){left++;continue;}
+    if(Array.isArray(v.notes)&&v.notes.length>MAX_NOTES)v=Object.assign({},v,{notes:v.notes.slice(0,MAX_NOTES)});
+    try{A._load({levels:{[k]:v}});squares+=n;}catch(e){notes.push('The map of level '+k+' could not be read: '+e.message);}}
+  if(left)notes.push(left+' more level'+(left>1?'s were':' was')+' left out: the map memory in this save is larger than any game needs.');
   return {map:A,notes};}
 
 const api={create,fromJSON,FORMAT,VERSION};

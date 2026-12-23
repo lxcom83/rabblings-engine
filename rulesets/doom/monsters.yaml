@@ -3,7 +3,7 @@
 # hurt; frames: the sprite letters for walking, attacking, flinching and dying (and "gib" for dying in pieces);
 # sounds: the game's own sound lumps without "DS"; attack: hitscan (bullets: pellets, damage: [dice, sides]),
 # missile (a sprite flying at speed, with damage), melee (damage, at reach 64) or charge (lost souls); drop: the
-# thing number left behind. Numbers are the game's as the Doom documentation gives them, except those marked (ours).
+# thing number left behind. Numbers are the game's as public documentation of the game gives them (see doom/ORIGINAL-VS-OURS.md), not yet checked one by one against the program, except those marked (ours).
 # Mods override any entry by its id.
 format: "rabblings-ruleset"
 version: 1

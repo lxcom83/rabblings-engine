@@ -65,12 +65,12 @@ function create(ctx){
       if(row==='M_NGAME'){open('skill');}
       else if(row==='M_OPTION')open('options');
       else if(row==='M_LOADG')open('load');
-      else if(row==='M_SAVEG'){if(!ctx.inGame()){question('you can\'t save if you aren\'t playing!\n\npress a key.',null,null);return true;}open('save');}
+      else if(row==='M_SAVEG'){if(!ctx.inGame()){question('start a game first, then save it.\n\npress a key.',null,null);return true;}open('save');}
       else if(row==='M_RDTHIS'){question('the help screens are not in yet.\n\npress a key.',null,null);}
       else if(row==='M_QUITG'){question('are you sure you want to quit?\n\n(press y to quit.)',()=>{list=null;ctx.do.quit();},null);}}
     else if(list==='skill'){const s=at;if(s===4)question('nightmare is not fair at all.\nare you sure?\n\npress y or n.',()=>{list=null;ctx.do.newGame(4);},null);else{list=null;ctx.do.newGame(s);}}
     else if(list==='options'){
-      if(row==='M_ENDGAM'){if(!ctx.inGame()){question('you are not playing a game.\n\npress a key.',null,null);return true;}question('are you sure you want to end the game?\n\npress y or n.',()=>{list=null;ctx.do.endGame();},null);}
+      if(row==='M_ENDGAM'){if(!ctx.inGame()){question('there is no game to end.\n\npress a key.',null,null);return true;}question('end this game and go back\nto the title?\n\npress y or n.',()=>{list=null;ctx.do.endGame();},null);}
       else if(row==='M_MESSG')ctx.set('messages',!ctx.get('messages'));
       else if(row==='M_DETAIL')ctx.set('detail',!ctx.get('detail'));
       else if(row==='M_SVOL')open('sound');}

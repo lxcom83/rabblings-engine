@@ -1,7 +1,20 @@
-/* Ultima Underworld II: the scheduled events in DATA/SCD.ARK. Our own code.
-   How the file is laid out and what each event does was worked out from UnderworldGodot, MIT licence,
-   copyright (c) 2023 Hank Morgan, https://github.com/hankmorgan/UnderworldGodot (src/scd/), which describes it from the
-   original program. That project calls its own handling partial; so is ours, in the same places.
+/* Ultima Underworld II: the scheduled events in DATA/SCD.ARK.
+   This file follows, and is ported from, UnderworldGodot's handling of scheduled events (src/scd/): the same split into
+   the block-0 step and the general step, its return codes, and its reading of each operation. That project is under the
+   MIT licence, copyright (c) 2023 Hank Morgan, https://github.com/hankmorgan/UnderworldGodot, and it works the format out
+   from the original program. It calls its own handling partial; so is ours, in the same places.
+   The MIT licence of that project, whose notice must travel with this code:
+     Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+     documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+     the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+     permit persons to whom the Software is furnished to do so, subject to the following conditions:
+     The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+     the Software.
+     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+     THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+     AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+     TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+     SOFTWARE.
 
    SCD.ARK holds 16 blocks. In each block:
      [0]            how many event rows it has
@@ -33,13 +46,14 @@ function varOp(P,i,op,r){
 function install(Game){
   /* the blocks in play: the game's own, or the changed copies a save carries */
   Game.prototype.scdBlocks=function(){if(!this.G.uw2)return null;if(this._scd)return this._scd;const P=this.P,own=this.G.scd;if(!own)return null;
-    const out=[];for(let b=0;b<16;b++){const s=P.scd&&P.scd[b];const d=s?unhex(s):own.get(b);out.push(d?new Uint8Array(d):null);}return this._scd=out;};
+    const out=[];for(let b=0;b<16;b++){const s=P.scd&&P.scd[b];   /* a changed block from a save: only a string of hex digits no longer than the archive allows */
+      const ok=typeof s==='string'&&s.length%2===0&&s.length<=2*65536&&/^[0-9a-f]*$/i.test(s);const d=ok&&s?unhex(s):own.get(b);out.push(d?new Uint8Array(d):null);}return this._scd=out;};
   Game.prototype.scdKeep=function(b){const B=this._scd;if(!B||!B[b])return;(this.P.scd||(this.P.scd={}))[b]=hex(B[b]);};
   Game.prototype.scdForget=function(){this._scd=null;};
 
   /* run every block, as the original does at the moments listed above. Never throws: a bad row is named in the log */
-  Game.prototype.scdRun=function(mode){const B=this.scdBlocks();if(!B)return;
-    try{for(let b=0;b<16;b++){const d=B[b];if(!d||d.length<ROW)continue;d[2]=b;this._scdBlock=b;let changed=false;
+  Game.prototype.scdRun=function(mode){let B;
+    try{B=this.scdBlocks();if(!B)return;for(let b=0;b<16;b++){const d=B[b];if(!d||d.length<ROW)continue;d[2]=b;this._scdBlock=b;let changed=false;
         const r=b===0?this.scdBlock0(d,this.P.xclock[0]|0,72,mode,()=>changed=true):this.scdGeneral(d,this.P.xclock[b]|0,mode,()=>changed=true);
         if(changed||r)this.scdKeep(b);if(r)break;}}
     catch(e){if(this.ui&&this.ui.log)this.ui.log('scheduled events stopped: '+e.message);}};
@@ -123,7 +137,8 @@ function install(Game){
     for(;;){sum+=v;i++;if(i<=top){v=getVar(P,i);v=transform(sum,d[at+8],v);}else break;}
     const same=d[at+10]===sum?0:1,want=sb(d[at+9])>0?0:1;if(same===want)return 0;
     for(let k=0;k<64;k++){at+=SIZE;if(at+SIZE>d.length)return 0;if(sb(d[at+4])>=0)return 0;
-      const keep=sb(d[at+3])>0?0:1;d[at+4]=(-d[at+4])&255;if(this.scdRow(d,at)===4)at-=SIZE;
+      const keep=sb(d[at+3])>0?0:1;d[at+4]=(-d[at+4])&255;
+      if(this.scdRow(d,at)===4){at-=SIZE;continue;}   /* the row was deleted: the one now before it keeps its own mark */
       if(keep)d[at+4]=(-d[at+4])&255;if(sb((-d[at+4])&255)===10)return 0;}
     return 0;};
 }
