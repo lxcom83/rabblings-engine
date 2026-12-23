@@ -117,7 +117,7 @@ function* run(steps,ctx){
   for(const s of steps){
     if(ctx.ended)return;
     if(s.end){ctx.ended=true;return;}
-    if(s.say!=null){const t=[].concat(s.say).map(r=>ctx.texts(r)||'').join('');yield {kind:'say',text:fillText(t,fills(s.fill,ctx),ctx.hero,ctx.other)};continue;}
+    if(s.say!=null){const t=[].concat(s.say).map(r=>ctx.texts(r)||'').join('');yield {kind:'say',text:fillText(t,fills(s.fill,ctx),ctx.hero,ctx.other),...(s.face!=null?{face:s.face,who:s.who?ctx.texts(s.who):''}:{})};continue;}
     if(s.hurtTo!=null){const h=ctx.hero;if(h&&h.life>s.hurtTo){ctx.log.push(h.name+' loses '+(h.life-s.hurtTo)+' life.');h.life=s.hurtTo;}continue;}
     if(s.ask!=null){const k=yield {kind:'ask',text:fillText([].concat(s.ask).map(r=>ctx.texts(r)||'').join(' '),fills(s.fill,ctx),ctx.hero),options:s.options.map(o=>fillText(ctx.texts(o.text),fills(o.fill,ctx),ctx.hero))};
       const o=s.options[k|0];if(o&&o.do)yield* run(o.do,ctx);continue;}

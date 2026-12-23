@@ -83,7 +83,9 @@ function animate(bob,canvas){const r=bob,W=r.w,H=r.h;canvas.width=W;canvas.heigh
 // original), the priest otherwise. OUR CHOICE until the program's rule is decoded: other places alternate between the
 // keeper's two pictures by the place's number.
 const GODDESS=new Set([2,4,6,8,10,12,14]);
-function placeScene(kind,opt){const odd=((opt&&opt.number)|0)%2===1;
+// The flag byte in the place's own table row picks the keeper's picture: checked in Kvirasim (the shop of Jadwina
+// Greenston, flag 1, shows the woman; the Lovely Meadow, flag 0, the first tavern).
+function placeScene(kind,opt){const odd=opt&&opt.flag!=null?!!opt.flag:((opt&&opt.number)|0)%2===1;
   switch(kind){case 'temple':return GODDESS.has(opt&&opt.god)?'TEMPLE.BOB':'TEMPLE_M.BOB';
     case 'healer':return odd?'HEALERES.BOB':'HEALER.BOB';case 'inn':return odd?'INN_F.BOB':'INN.BOB';
     case 'smith':return odd?'SMITH_F.BOB':'SMITH.BOB';case 'tavern':return odd?'TAVERN_2.BOB':'TAVERN.BOB';

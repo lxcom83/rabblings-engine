@@ -650,6 +650,29 @@ Read from STAR.EXE with our own disassembly (Borland overlays: a far call's segm
   magic potion (154) 10 AE, strong magic potion (155) 30 AE, these two only for classes 7 and up. Never above the
   maximum. The dice helper is dice(count, sides, bonus).
 
+## The play screen (`roa2screen.js`, `roa2classic.js`)
+Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STAR.EXE.
+- **Icons:** every screen hands its icon numbers (ICONS.NVF) to one routine (overlay row 261, entry 12): towns and
+  dungeons 12, 15 or 45 (join: possible or not), 29 or 68 (next party: possible or not), 39, 11, 65 or 47 (camp: allowed
+  or not), 40; temple 21 0 1 40 64 2 7 6 8; tavern 21 13 25 57 58 8; inn 21 13 19 8, with a room 21 13 19 25 11 17 8;
+  shop 21 22 24 25 8; buying 23 26 27 8; selling 23 28 8; healer 21 30 31 32 (59) 8; smith 21 18 8; depot 21 48 49 8;
+  town camp 9 25 11 17 8.
+- **View:** x 15-222, y 2-136 (208 x 135, the size of the place pictures). Camera: 168 pixels of focal length, the
+  horizon 4 pixels under the middle, eyes 49 units over the ground. The sky is one flat picture, the same in all four
+  directions. Things get lighter with distance and nothing is drawn past about five squares; at night they go dark
+  within three.
+- **Models:** a model's own x axis runs west. A building's door is on its north side, turned by its square's quarter turns.
+- **Walking:** a square or a quarter turn at a time ("Walk Stepwise" is on by default); walking into a door goes in, and
+  the party comes out with its back to the door. A house shows GETOFF_n.BOB and a line of GETOFF.LTX.
+- **Scroll boxes (POPUP.NVF):** columns of 32 pixels; 28 pixels high plus 8 a row; the right edge 16 pixels right of the
+  pointer, the middle at its height, kept on the screen. Portraits 64 x 64 at (16,16). Number boxes add 40.
+- **Conversation:** TALKMASK.AIF, the head HEADS.NVF[PIC - 1] at (10,10), name at (45,8), topics from (224,3).
+- **AIF kind 2:** byte runs from byte 30 (as `unrun`), the palette in the last 768 bytes. **NVF** kinds 0, 2 and 5: see `readNVF`.
+- **Clock:** START.GAM's TIME block, 5400 ticks an hour: the game starts at 08:05.
+- **Shop prices:** the shop's change is worked on the price in its own coin and rounded up; selling brings half of that,
+  to the nearest silver.
+- **Portraits of the opening:** DIALOG.NVF 2 (Elsurion) and 3 (Alatzer). **Temple emblems:** TSYMBOLS.NVF[god - 1] at (83,0).
+
 ## Not read yet
 
 `.NVF` (picture sets), `.LTX` (text; the town and dungeon texts and events),

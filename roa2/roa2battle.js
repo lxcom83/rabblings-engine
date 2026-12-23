@@ -39,6 +39,8 @@ function readAIF(b){
   if(cstr(b,0,3)!=='AIF')throw new Error('not an AIF picture');
   const kind=u16(b,4),w=u16(b,6),h=u16(b,8);
   if(kind===3){const L=u32(b,30);return {w,h,pixels:unpack(b.subarray(34,34+L+4)),palette:pal6(b,34+L+4)};}
+  // kind 2 (TALKMASK, CMASK1): byte runs from byte 30, the palette last
+  if(kind===2)return {w,h,pixels:unrun(b.subarray(30,b.length-768),w*h),palette:pal6(b,b.length-768)};
   if(kind===0)return {w,h,pixels:b.slice(30+768,30+768+w*h),palette:pal6(b,30)};
   throw new Error('AIF kind '+kind+' is not read yet');}
 

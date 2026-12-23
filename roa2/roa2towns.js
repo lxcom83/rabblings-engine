@@ -63,11 +63,18 @@ const PLACE_RULES={
   night_heals:'1d6'};        // life and astral points back after a night at an inn
 const shopKinds={weapons:i=>(i.type&3)||i.type===18,herbs:i=>i.type===52||i.type===36,general:i=>[4,8,24,128,144].includes(i.type)};
 const priced=(base,change)=>Math.max(1,Math.round(base*(100+change)/100));
+// A shop's prices, matched to the original's own list in Kvirasim (price change -20): the change is worked on the price
+// counted in its own coin (bits, silvers or ducats) and rounded up, so 5 bits become 4 and a 1 silver bottle stays at 1.
+const coinOf=p=>p>=100&&p%100===0?100:p>=10&&p%10===0?10:1;
+const shopPrice=(price,change)=>{const u=coinOf(price);return Math.max(1,Math.ceil(price/u*(100+change)/100-1e-9))*u;};
+// ... and what it pays: half the price with the shop's change, to the nearest silver for anything priced in silver or
+// more (a crowbar of 1 ducat fetched 4 silvers, a hammer of 6 silvers 2, a water skin of 2 silvers 1)
+const sellPrice=(price,change,rules=PLACE_RULES)=>{const v=price*rules.sell_share*(100+(change||0))/100;return price>=10?Math.max(10,Math.round(v/10)*10):Math.max(0,Math.floor(v));};
 function stock(shop,items,rules=PLACE_RULES){
   const fits=shopKinds[shop.sells]||(()=>false),min=rules.stock_from-shop.size;
   const out=items.filter(i=>i.type!==0xffff&&i.price>0&&i.common>0&&i.common>=min&&fits(i));
   for(const id of shop.always){const i=items[id-1];if(i&&!out.includes(i))out.push(i);}
-  return out.map(i=>({item:i.id,name:i.name,price:priced(i.price,shop.price_change)}));}
+  return out.map(i=>({item:i.id,name:i.name,price:shopPrice(i.price,shop.price_change)}));}
 const money=b=>{const d=Math.floor(b/100),s=Math.floor(b%100/10),c=b%10;return ((d?d+'D ':'')+(s?s+'S ':'')+(c||(!d&&!s)?c+'B':'')).trim();};
 // The party's purse is the sum of the heroes' money; paying takes it from the richest first.
 const purse=party=>party.reduce((a,h)=>a+(h.money||0),0);
@@ -107,6 +114,6 @@ function pray(god,favour,rng){const f=MIRACLE_FACTOR[god-1]||0,n=MIRACLE_COUNT[g
   for(const [max,t] of MIRACLE_BANDS[god-1]||[])if(si<=max)return {cost,text:t,si,heard:true};
   return {cost,text:0,heard:false};}
 
-const api={MIRACLE_FACTOR,MIRACLE_COUNT,MIRACLE_BANDS,MIRACLE_COST,pray,KINDS,TOWN_PLACES,PLACE_RULES,readTowns,kindOfName,linkPlaces,stock,money,purse,pay,buy,sell,rest,heal,priced};
+const api={shopPrice,sellPrice,MIRACLE_FACTOR,MIRACLE_COUNT,MIRACLE_BANDS,MIRACLE_COST,pray,KINDS,TOWN_PLACES,PLACE_RULES,readTowns,kindOfName,linkPlaces,stock,money,purse,pay,buy,sell,rest,heal,priced};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2TOWNS=api;
 })(typeof window!=='undefined'?window:globalThis);

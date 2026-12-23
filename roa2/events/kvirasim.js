@@ -11,7 +11,7 @@ const sq=(c,r)=>String.fromCharCode(65+c)+(24-r);
 // the market squares (the program's list; byte DS:0xd5f says the meeting has happened)
 const MARKET=[[14,7],[15,7],[15,8],[16,7],[14,8],[14,9],[15,9],[13,8],[15,6],[15,10]].map(([c,r])=>sq(c,r));
 const meeting=[{if:'kvirasim elsurion',do:[],else:[{set:'kvirasim elsurion'},
-  {say:K(1)},{say:K(2)},{scene:'ELSURION'},{say:K(3)},{diary:K(4)},{say:K(6)},{scene:'ALATZER'},{say:K(7)},{diary:K(8)},
+  {say:K(1),face:2},{say:K(2)},{scene:'ELSURION'},{say:K(3),face:2,who:K(0)},{diary:K(4)},{say:K(6),face:3},{scene:'ALATZER'},{say:K(7),face:3,who:K(5)},{diary:K(8)},
   {wait:1440},{move:sq(11,9),face:3}]}];
 const step=(squares,steps)=>({at:squares,on:'step',once:false,do:steps});
 const script={map:'KVIRASIM',height:25,start:[],events:[step(MARKET,meeting)]};

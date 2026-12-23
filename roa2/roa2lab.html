@@ -631,7 +631,7 @@ function leaveBattle(){const b=battle;if(window.ROA2ANIM)ROA2ANIM.stop();$('batt
     if(b.dropped&&b.over!=='monsters')for(const d of b.dropped){const h=(b.team||[]).find(x=>x.name===d.hero);if(!h)continue;const sl=ROA2CHARS.freePackSlot(h);if(sl>=0){d.x.slot=sl;if(!h.items.includes(d.x))h.items.push(d.x);}}
     if(b.over==='party'){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
       lastAward=e.each+' experience each for '+e.heroes.join(', ')+'.'+(lg.length?' '+lg.join(' ')+' Open Heroes to level up.':'');if(trip)tripSay([lastAward]);}}
-  if(b&&b.onEnd){b.onEnd(b);return;}$('panel').style.display='';running=true;}
+  $('panel').style.display='';if(b&&b.onEnd){b.onEnd(b);return;}running=true;}
 function fillMonsters(){const sel=$('monster');sel.innerHTML='';
   monsters.forEach((m,i)=>{if(!m.attack&&!m.life.plus&&!m.life.count)return;const o=document.createElement('option');o.value=i;o.textContent=m.name+' (level '+m.level+', AT '+m.attack+', PA '+m.parry+', life '+ROA2FIGHT.diceText(m.life)+')';sel.appendChild(o);});
   const orc=monsters.findIndex(m=>/^orc$/i.test(m.name));if(orc>=0)sel.value=orc;}
@@ -888,16 +888,21 @@ function evCast(h,name){const sp=spellBook&&spellBook.spells.find(x=>x.name.toLo
 function runEvent(e,title){if(!heroes.length||!rules){if(!e.at.includes('*'))toast('Load the game files first');return false;}const sc=evScript();
   evRun={title};const ctx=evCtx();evLogged=0;
   const steps=[];if(sc.start&&!evState.started.includes(sc.map)){evState.started.push(sc.map);steps.push(...sc.start);}
-  steps.push(...e.do);evRun.g=ROA2EVENTS.run(steps,ctx);running=false;$('pname').textContent=title||'';$('place').hidden=false;evNext();return true;}
+  steps.push(...e.do);evRun.g=ROA2EVENTS.run(steps,ctx);running=false;$('pname').textContent=title||'';evShow();evNext();return true;}
+// the event panel, or nothing on the Classic play screen, whose scroll boxes take its place
+function evShow(){if(clOn())CL.place={};else $('place').hidden=false;}
+const clOn=()=>{if(!window.CL||typeof psLayout!=='function')return false;psLayout(false);if(document.body.classList.contains('pscreen')&&!PS)psTick(performance.now()+1e6);return CL.on();};
 // Run steps that belong to no map square (road events); done(run) is called after, with run.sail / run.back set when the
 // party took a boat or turned back.
 function runSteps(steps,title,done){if(!heroes.length||!rules){done({});return;}evRun={title,done};evCtx();evLogged=evRun.ctx.log.length;
   evRun.g=ROA2EVENTS.run(steps,evRun.ctx);running=false;$('pname').textContent=title||'';$('place').hidden=false;evNext();}
 function evNext(answer){const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx.log.slice(evLogged);evLogged=ctx.log.length;
+  for(const t of log){const w=/^(\d+) minutes pass/.exec(t);if(w)evState.clock=(evState.clock==null?485:evState.clock)+ +w[1];}
   const logHtml=log.length?'<p style="color:var(--dim);font-size:13px">'+log.map(esc).join('<br>')+'</p>':'';
   if(r.done){evState.flags=[...ctx.flags];evState.vars=ctx.vars;evState.kept=ctx.kept;const fin=evRun.done?()=>{const d=evRun0.done;closePlace();running=false;
       // a road event that opened a conversation (a village's own talk file): play it, then carry the journey on
       if(evRun0.talk&&star&&talkData){placeThen=()=>d(evRun0);openTalkFile(evRun0.talk);return;}d(evRun0);}:evRun.road!=null?()=>{closePlace();openTravel(evRun0.road);}:evRun.talk?()=>{closePlace();openTalkFile(evRun0.talk);}:closePlace,evRun0=evRun;evRun=null;
+    if(clOn()){CL.event({kind:'end'},log).then(fin);return;}
     if(log.length){$('pbody').innerHTML=logHtml+'<button id="evok">Close</button>';$('evok').onclick=fin;}else fin();return;}
   // road events: a village's inn, temple or smithy; a boat; turning back
   if(r.value.kind==='visit'){const P=getParty().filter(h=>h.life>0),k=r.value.place;
@@ -913,9 +918,10 @@ function evNext(answer){const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx
       box.querySelector('.skip').textContent='Click or press a key to skip';SND.back();evNext();};
     ROA2SCENE.play(r.value.name,{star,canvas:$('fcanvas'),voice:n=>SND.voice(n),skip}).then(done,err=>{console.warn('scene',err);done();});return;}
   if(r.value.kind==='title'){$('pname').textContent=r.value.text;evNext();return;}
-  if(r.value.kind==='trader'){evTraderShop=r.value.shop||{price_change:0,price_change2:0,sells:'general',size:10,always:[]};evTrader(logHtml);return;}
+  if(r.value.kind==='trader'){evTraderShop=r.value.shop||{price_change:0,price_change2:0,sells:'general',size:10,always:[]};if(clOn()){CL.event({kind:'log'},log).then(()=>CL.trader(evTraderShop)).then(()=>evNext());return;}evTrader(logHtml);return;}
   if(r.value.kind==='road'){evRun.road=r.value.point;evNext();return;}
   if(r.value.kind==='back'){evRun.back=true;evNext();return;}
+  if(['say','ask','pick','number','text','item'].includes(r.value.kind)&&clOn()){CL.event(r.value,log).then(a=>evNext(a));return;}
   const y=r.value,para=t=>'<p style="white-space:pre-wrap">'+esc(t)+'</p>';let h=logHtml;
   if(y.kind==='say'){h+=para(y.text)+'<button id="evok">Next</button>';$('pbody').innerHTML=h;$('evok').onclick=()=>evNext();return;}
   if(y.kind==='ask'){h+=para(y.text)+y.options.map((o,i)=>'<button class="evo" data-i="'+i+'" style="display:block;margin:4px 0">'+esc(o)+'</button>').join('');
@@ -926,7 +932,7 @@ function evNext(answer){const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx
     $('pbody').innerHTML=h;$('evok').onclick=()=>evNext(+$('evnum').value||0);return;}
   if(y.kind==='move'){evRun.moved=true;if(evRun.done&&y.map){closeTravel();trip=null;}
     if(y.map&&y.map!==mapKey(level)){const k=levels.findIndex(l=>mapKey(l)===y.map);if(k>=0)load(k);}
-    const sc=evScript(),c=ROA2EVENTS.toCell(y.to,sc?sc.height:built.h);if(c){const C=built.cell*S;player.x=c.column*C;player.z=c.row*C;lastSquare=squareAt(player.x,player.z).join(',');}if(y.face!=null)player.yaw=-y.face*Math.PI/2;evNext();return;}
+    const sc=evScript(),c=ROA2EVENTS.toCell(y.to,sc?sc.height:built.h);if(c){const C=built.cell*S;player.x=c.column*C;player.z=c.row*C;lastSquare=squareAt(player.x,player.z).join(',');}if(y.face!=null)player.yaw=-y.face*Math.PI/2;if(window.CL)CL.anim=null;evNext();return;}
   if(y.kind==='turn'){player.yaw-=y.by*Math.PI/2;evNext();return;}
   // the program changes squares of the map (a floor drops, a wall opens): keep the change with the game and rebuild
   if(y.kind==='cell'){const sc=evScript(),key=mapKey(level),ch=evState.cells[key]=evState.cells[key]||{};
@@ -940,7 +946,7 @@ function evNext(answer){const r=evRun.g.next(answer),ctx=evRun.ctx;const log=ctx
     if(y.monsters){const t=fights[i],spots=t.monsters.map(m=>[m.column,m.row]).concat([[10,10],[10,8],[9,9],[11,9],[11,10],[11,8],[10,11]]),ms=[];
       for(const [id,n] of y.monsters)for(let k=0;k<n&&ms.length<spots.length;k++){const [c,r]=spots[ms.length];ms.push({monster:id,column:c,row:r,facing:2,round:0});}
       i={...t,name:'event',monsters:ms,items:[],money:{ducats:0,silver:0,copper:0}};}
-    startBattle(i,getParty(),b=>{$('place').hidden=false;running=false;evNext(b.over);},{noFlee:true});return;}
+    startBattle(i,getParty(),b=>{evShow();running=false;evNext(b.over);},{noFlee:true});return;}
   evNext();}
 function evUse(){const sq=ahead();const e=evFind('face',[...sq.slice(1),sq[0]]);if(!e)return false;return runEvent(e,level.name);}
 function evStepOn(c,r){const e=evFind('step',[[c,r]]);if(e)runEvent(e,level.name);}
@@ -982,11 +988,12 @@ function evTrader(logHtml,msg){const T=ROA2TOWNS,P=getParty(),items=rules.items,
 function openPlace(l){const T=ROA2TOWNS,k=l.place.kind;
   // a house the town's script knows (the program's scene for that house number)
   {const sc=evScript();if(k==='house'&&sc&&sc.houses&&sc.houses[l.place.number]&&heroes.length){evLink=l;runEvent({at:[],do:sc.houses[l.place.number]},l.name);return true;}}if((!['shop','inn','tavern','healer','temple','smith'].includes(k)&&!talksAt(l).length)||!heroes.length)return false;
+  if(clOn())return CL.openPlace(l);
   openLink=l;conv=null;running=false;document.exitPointerLock&&document.exitPointerLock();SND.place(k);showPlaceScene(l);drawPlace();$('place').hidden=false;return true;}
 // the place's own animated picture (the shopkeeper, the priestess ...) at the top of its panel
 let placeAnim=null;
 function showPlaceScene(l){if(placeAnim){placeAnim.stop();placeAnim=null;}const c=$('pscene');c.hidden=true;if(!l||!star)return;
-  const k=l.place.kind,d=l.detail||{},name=ROA2SCENE.placeScene(k,{number:l.place.number,god:k==='temple'?templeGod(l):0,sells:d.sells});if(!name)return;
+  const k=l.place.kind,d=l.detail||{},name=ROA2SCENE.placeScene(k,{number:l.place.number,god:k==='temple'?templeGod(l):0,sells:d.sells,flag:d.flags?d.flags[0]:d.flag});if(!name)return;
   try{const r=ROA2MEDIA.readBob(star.get(name));placeAnim=ROA2SCENE.animate(r,c);c.hidden=false;}catch(e){}}
 // a text talk's conditions and story actions tied to the scripts' flags: script.talkConditions[file][n] = flag,
 // script.talkActions[file][n] = steps (run at once; only steps that need no answer belong there)
@@ -998,6 +1005,7 @@ function evQuiet(steps){const keep=evRun;evRun={title:''};const ctx=evCtx(),g=RO
 let evLink=null;
 function openTalkFile(file){const t=talkData&&star&&ROA2TALK.talkFile(star,file);if(!t){toast(file+' is not a conversation the lab can read');return;}
   openLink=evLink||{name:t.name||file,place:{kind:'house'}};conv=ROA2TALK.startTalk(t,talkData.std,talkData.topics,{state:talkData.state,hidden:talkData.hidden,town:String(level.map).replace(/\.MAD$/i,'').toUpperCase(),...talkBridge(file)});
+  if(clOn()){running=false;CL.place={};CL.talk(conv).then(()=>{evLink=null;closePlace();});return;}
   running=false;document.exitPointerLock&&document.exitPointerLock();drawPlace();$('place').hidden=false;}
 let placeThen=null;
 // which god a temple belongs to: its name carries it (the gods are GLOBLTXT.LTX 5-18)
@@ -1017,7 +1025,7 @@ function miracle(text,P,hero){const C=ROA2CHARS;
   if(text===14||text===23||text===35){if(hero.life<=0)hero.life=1;return say();}       // back among the living
   return null;}
 
-function closePlace(){if(placeAnim){placeAnim.stop();placeAnim=null;}$('pscene').hidden=true;if(!$('place').hidden)SND.back();$('place').hidden=true;openLink=null;conv=null;running=true;const f=placeThen;placeThen=null;if(f)f();}
+function closePlace(){if(window.CL)CL.place=null;if(placeAnim){placeAnim.stop();placeAnim=null;}$('pscene').hidden=true;if(!$('place').hidden)SND.back();$('place').hidden=true;openLink=null;conv=null;running=true;const f=placeThen;placeThen=null;if(f)f();}
 function drawTalk(){const c=conv,K=ROA2TALK;let h='<p>'+esc(c.talk.name)+(c.talk.role?' · '+esc(c.talk.role):'')+(c.talk.tolerance!=null?' · patience '+Math.max(0,c.talk.tolerance-c.asked):'')+'</p><div style="max-height:40vh;overflow:auto" id="tlog">'+
     c.lines.map(x=>x.who==='note'?'<p><i>'+esc(x.text)+'</i></p>':'<p><b style="font-size:13px">'+esc(x.who==='party'?'You':x.who)+':</b> '+esc(x.text)+'</p>').join('')+'</div>';
   if(!c.over)h+='<div class="row">'+c.available().map(k=>'<button data-topic="'+k+'">'+esc(K.label(c,k))+'</button>').join('')+'<button data-bye="1">Goodbye</button></div>';
@@ -1166,7 +1174,7 @@ $('travelbtn').onclick=()=>openTravel();
 $('optsbtn').onclick=()=>showSettings();
 // ---------- game mode (?game=1): boot to a menu over the box art; dev map/battle tools hidden ----------
 const GAME=/[?&]game=1/.test(location.search);
-function gameReady(){if(!rules){$('gmSub').textContent='Could not read the rules from these files.';return;}$('gmSub').textContent='Choose New Game to begin, or Continue a saved game.';
+function gameReady(){if(window.CL)CL.ready=heroes.filter(h=>h.from==='ready-made').map(h=>JSON.parse(JSON.stringify(h)));if(!rules){$('gmSub').textContent='Could not read the rules from these files.';return;}$('gmSub').textContent='Choose New Game to begin, or Continue a saved game.';
   $('gnew').hidden=false;$('gopts').hidden=false;$('gmPick').style.display='none';
   try{if(localStorage.getItem(SAVE_KEY))$('gcont').hidden=false;}catch(e){}
   playIntro();}
@@ -1246,10 +1254,15 @@ function enterWorld(fresh){
   if(fresh&&/KVIRASIM/i.test(mapKey(level)||'')){evState={flags:[],vars:{},started:[],cells:{}};
     const sc=evScript(),c=window.ROA2EVENTS&&ROA2EVENTS.toCell(NEW_GAME_AT.square,sc?sc.height:built.h);
     if(c){const C=built.cell*S;player.x=c.column*C;player.z=c.row*C;player.yaw=-NEW_GAME_AT.face*Math.PI/2;lastSquare=squareAt(player.x,player.z).join(',');
-      evState.clock=727;setTimeout(()=>{evStepOn(c.column,c.row);placeThen=afterOpening;},400);}}}
+      evState.clock=485;const meet=()=>{evStepOn(c.column,c.row);placeThen=afterOpening;};
+      // Classic: the party stands in the temple of Peraine first, as in the original; the meeting comes on leaving it
+      const temple=placeLinks.find(l=>l.place&&l.place.kind==='temple');
+      if(temple&&clOn()){player.yaw=NEW_GAME_AT.face*-Math.PI/2+Math.PI;CL.openPlace(temple,{always:true,then:()=>setTimeout(meet,300)});}
+      else setTimeout(meet,400);}}}
 // after Elsurion and Alatzer the original leaves the party in the Lovely Meadow tavern at night (seen in DOSBox)
 function afterOpening(){if(!evState.flags.includes('kvirasim elsurion'))return;evState.clock=22*60;
-  const l=placeLinks.find(l=>/lovely meadow/i.test(l.name||''))||placeLinks.find(l=>l.place&&l.place.kind==='tavern');if(l)setTimeout(()=>openPlace(l),50);}
+  const l=placeLinks.find(l=>/lovely meadow/i.test(l.name||''))||placeLinks.find(l=>l.place&&l.place.kind==='tavern');if(l)setTimeout(()=>{if(clOn()){const C=built.cell*S,t=(built.kinds[built.map.cells[l.y*built.w+l.x]&255].turn||0)&3,o=[[0,-1],[1,0],[0,1],[-1,0]][t];
+      player.x=(l.x+o[0])*C;player.z=(l.y+o[1])*C;player.yaw=-((t+2)%4)*Math.PI/2;lastSquare=squareAt(player.x,player.z).join(',');CL.openPlace(l,{always:true});}else openPlace(l);},50);}
 function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty();enterWorld(true);}   // the game's starter party (ready-made six)
 // ---- how it plays: Classic to full Rabblings Engine ----
 // Same shape as the Xeen player's slider: every option has a classic way (as Star Trail did
@@ -1341,6 +1354,9 @@ function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
       for(const [v,t] of [['crisp','Scale2x, crisp'],['sharp','Sharp pixels'],['soft','Sharp, soft edges'],['scale2x','Scale2x, blended'],['smooth','Smooth']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.bpix||'crisp')===v?'on':'';
         b.onclick=()=>{SET.bpix=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}
       box.append(r2);}
+    if(o.k==='ui'&&SET.ui!=='r'){const rw=document.createElement('div');rw.className='opt';const lw=document.createElement('span');lw.textContent='Walk stepwise: ';lw.style.marginRight='6px';rw.appendChild(lw);
+      for(const [v,t] of [['step','On (as the original)'],['free','Off: walk freely']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.walk||'step')===v?'on':'';b.onclick=()=>{SET.walk=v;saveSet();drawSetUI();};rw.appendChild(b);}
+      box.append(rw);}
     if(o.k==='fight'){const ra=document.createElement('div');ra.className='opt';const la=document.createElement('span');la.textContent='Battle animations: ';la.style.marginRight='6px';ra.appendChild(la);
       const cur=SET.aspeed||(SET.fight==='r'?'fast':'normal');
       for(const [v,t] of [['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']]){const b=document.createElement('button');b.textContent=t;b.className=cur===v?'on':'';
@@ -1511,6 +1527,7 @@ function drawMini(rebuild){if(!built)return;const W=180,n=Math.max(built.w,built
 // ---------- loop ----------
 let last=performance.now(),running=true;
 function step(dt){
+  if(psWalk()){CL.step(dt);return;}
   const sp=(keys.has('ShiftLeft')?7:3.5)*dt;let f=0,s=0;
   if(keys.has('KeyW')||keys.has('ArrowUp'))f+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))f-=1;
   if(keys.has('KeyA'))s-=1;if(keys.has('KeyD'))s+=1;
@@ -1520,15 +1537,29 @@ function step(dt){
   tryMove((-sy*f+cy*s)*sp,(-cy*f-sy*s)*sp);
   if(fly){if(keys.has('Space'))player.y+=sp;if(keys.has('KeyC'))player.y-=sp;}}
 function render(){
-  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+  camera.position.set(player.x,psWas&&!fly?(-60+PSC.eye)*S:player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
   if(sky)sky.position.copy(camera.position);dayNight();renderer.render(scene,camera);drawMini(false);}
 // Night in towns, by the game clock: the original darkens its colours at night and shows a black, starry sky. Ours is a
 // stand-in for that palette work: the clouds go, the sky and fog turn black and the view is drawn darker (dawn and dusk
 // a little darker). Dungeons are left as they are.
 let dnWas=-1;
-function dayNight(){if(!GAME||!built||!built.sky)return;const tp=psTimePic(),k=tp===1?1:tp===0?.8:tp===2?.5:.38;if(k===dnWas)return;dnWas=k;
-  const night=tp>=2;if(sky)sky.visible=!night;const col=night?'#000000':'#86a9d8';scene.background=new THREE.Color(col);if(scene.fog)scene.fog.color.set(col);
+function dayNight(){if(!GAME||!built||!built.sky)return;if(psWas){classicSky();return;}const tp=psTimePic(),k=tp===1?1:tp===0?.8:tp===2?.5:.38;if(k===dnWas)return;dnWas=k;
+  const night=tp>=2;if(sky)sky.visible=!night;const col=night?'#000000':'#86a9d8';scene.background=new THREE.Color(col);if(scene.fog){scene.fog.color.set(col);scene.fog.near=25;scene.fog.far=90;}
   renderer.domElement.style.filter=k<1?'brightness('+k+')':'';}
+// The Classic play screen: the original draws its sky as one flat picture (BLUESKY.RAW, as wide as the view, the same in
+// all four directions) and fades things with distance: into a pale haze by day, into the dark by night, with stars.
+// By day distant colours get lighter, not greyer, and nothing is drawn past five squares or so. The page's fog does that
+// when its colour is the Classic day haze (more blue than any other fog here).
+THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+  'if(fogColor.b>.92){if(fogFactor>=1.)discard;float lf=clamp(fogFactor*1.25,0.,1.);gl_FragColor.rgb=mix(min(gl_FragColor.rgb*(1.+.75*lf)+.1*lf,vec3(1.)),fogColor,smoothstep(.72,1.,fogFactor));}else gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
+let psSky=null;
+function classicSky(){const tp=psTimePic(),key='c'+tp;if(sky)sky.visible=false;if(dnWas!==key){dnWas=key;const C=built.cell*S,night=tp===3;
+    const haze=night?'#000000':tp!==1?'#b9a5b4':'#d7dbef',c=document.createElement('canvas');c.width=208;c.height=135;const g=c.getContext('2d');g.fillStyle=haze;g.fillRect(0,0,208,135);
+    if(night){let r=7;const rnd=()=>(r=(r*1103515245+12345)%2147483648)/2147483648;for(let i=0;i<22;i++){const v=90+Math.floor(rnd()*165);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(Math.floor(rnd()*208),Math.floor(rnd()*70),1,1);}}
+    else try{const t=ROA2.readTexture(raw.get('BLUESKY.RAW'));g.drawImage(rgbaCanvas(ROA2.textureRGBA(t,false),t.w,t.h),0,0,208,80,0,0,208,80);}catch(e){}
+    psSky=new THREE.CanvasTexture(c);psSky.magFilter=THREE.NearestFilter;psSky.minFilter=THREE.NearestFilter;psSky.wrapS=THREE.RepeatWrapping;scene.background=psSky;
+    scene.fog.color.set(haze);scene.fog.near=(night?.45:.5)*C;scene.fog.far=(night?2.9:5.2)*C;renderer.domElement.style.filter=tp===0?'brightness(.8)':tp===2?'brightness(.6)':'';}
+  psSky.offset.x=-player.yaw/(Math.PI/2);}
 // ---------- the original play screen (Options: Play screen, Classic) ----------
 // roa2screen.js draws Star Trail's own 320 x 200 screen; the 3D view sits in its window and the frame goes on top.
 // Its icons do what the engine can do yet; the rest say so on the text line. The disk icon opens the game menu.
@@ -1537,28 +1568,32 @@ const psOn=()=>GAME&&SET.ui!=='r'&&!!level&&!!star&&!!window.ROA2SCREEN&&!docume
   &&$('battle').hidden&&$('travel').hidden&&!$('films').classList.contains('on');
 function psSay(t){if(t)psMsg={t:String(t),until:performance.now()+4000};}
 function psLayout(force){const on=psOn();document.body.classList.toggle('pscreen',on);const v=renderer.domElement;
-  if(!on){if(psWas){psWas=false;v.style.left=v.style.top=v.style.width=v.style.height='';document.body.classList.remove('bigmap');psKey='';resize();}return false;}
+  if(!on){if(psWas){psWas=false;v.style.left=v.style.top=v.style.width=v.style.height='';document.body.classList.remove('bigmap');psKey='';psCamera(false);resize();}return false;}
   const s=Math.min(innerWidth/320,innerHeight/200),W=320*s,H=200*s,L=Math.round((innerWidth-W)/2),T=Math.round((innerHeight-H)/2),V=ROA2SCREEN.VIEW,key=[innerWidth,innerHeight].join();
   if(!force&&psWas&&key===psKey)return true;psKey=key;psWas=true;
   const c=$('pscreen');c.style.left=L+'px';c.style.top=T+'px';c.style.width=W+'px';c.style.height=H+'px';
   const vw=Math.round(V.w*s),vh=Math.round(V.h*s);v.style.left=(L+V.x*s)+'px';v.style.top=(T+V.y*s)+'px';v.style.width=vw+'px';v.style.height=vh+'px';
-  renderer.setSize(vw,vh,false);camera.aspect=vw/vh;camera.updateProjectionMatrix();window.psScale={s,L,T};return true;}
+  renderer.setSize(vw,vh,false);camera.aspect=vw/vh;psCamera(true,vw,vh);window.psScale={s,L,T};return true;}
+// the original's camera, measured in Kvirasim: a square 2.5 squares away is 67 pixels wide, so 168 pixels of focal length
+// on a view 135 high; the horizon sits a little under the middle
+const PSC={focal:168,shift:4.3,eye:49};
+function psCamera(on,w,h){dnWas=-1;if(on){camera.fov=2*Math.atan(67.5/PSC.focal)*180/Math.PI;camera.setViewOffset(w,h,0,-PSC.shift*h/135,w,h);}else{camera.clearViewOffset();camera.fov=70;}camera.updateProjectionMatrix();}
 window.psReady=true;
-// the time of day: the clock starts where START.GAM has it (12:07); the opening ends at night, as in the original
-const psTimePic=()=>{const m=((evState.clock==null?727:evState.clock)%1440+1440)%1440,h=m/60;return h<6?3:h<8?0:h<18?1:h<21?0:2;};
+// the time of day: the clock starts where START.GAM has it (08:05; 5400 ticks an hour); the opening ends at night, as in the original
+const psTimePic=()=>{const m=((evState.clock==null?485:evState.clock)%1440+1440)%1440,h=m/60;return h<5?3:h<7?0:h<19?1:h<21?2:3;};
 const psHeads=new Map();
 function psHead(h){if(!artHeads)loadCharArt();const H=artHeads;if(!H||!H.pictures||!H.pictures.length)return null;const n=H.pictures.length,i=(((h.picture|0)%n)+n)%n;
-  if(psHeads.has(i))return psHeads.get(i);const p=H.pictures[i];if(!p||!p.pixels)return null;const c=document.createElement('canvas');c.width=p.w;c.height=p.h;
-  const g=c.getContext('2d'),im=g.createImageData(p.w,p.h);im.data.set(ROA2ART.rgba(p,H.palette));g.putImageData(im,0,0);psHeads.set(i,c);return c;}
+  if(psHeads.has(i))return psHeads.get(i);const p=H.pictures[i];if(!p||!p.pixels)return null;const pc={w:p.w,h:p.h,rgba:ROA2ART.rgba(p,H.palette)};psHeads.set(i,pc);return pc;}
 function psText(){if(psMsg&&performance.now()<psMsg.until)return psMsg.t;psMsg=null;
-  const nm=(level.name||'').replace(/\s*\(.*$/,'');let t=nm.charAt(0)+nm.slice(1).toLowerCase();
-  if(built&&built.places){for(const [x,y] of ahead().slice(1)){const p=built.places.find(p=>p.x===x&&p.y===y);if(p){t=p.name;break;}}}return t;}
-function psTick(t){if(!psLayout(false))return;if(t-psLast<90)return;psLast=t;
+  let t=window.CL?CL.levelName():level.name;
+  return t;}
+function psTick(t){if(!psLayout(false))return;if(t-psLast<(window.CL&&CL.scene?33:90))return;psLast=t;
   if(!PS){try{PS=ROA2SCREEN.make(star);}catch(e){console.error('play screen',e);SET.ui='r';return;}}
-  const dir=((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;
-  const party=getParty().map(h=>({name:h.name,life:h.life,lifeMax:h.lifeMax,astral:h.astral,astralMax:h.astralMax,head:psHead(h)}));
-  const c=PS.draw({time:psTimePic(),dir,text:psText(),icons:ROA2SCREEN.TOWN_ICONS,party});
-  $('pscreen').getContext('2d').drawImage(c,0,0);}
+  if(!window.CL)return;const inside=!!CL.scene,dir=inside?null:((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;
+  const party=CL.party().map(([h,away])=>({name:h.name,life:h.life,lifeMax:h.lifeMax,astral:h.astral,astralMax:h.astralMax,head:psHead(h),away}));
+  const h=((evState.clock==null?485:evState.clock)%1440)/60,day=h>=6&&h<20,f=day?(h-6)/14:((h+4)%24)/10;
+  const c=PS.draw({time:psTimePic(),sun:[f,Math.sin(Math.PI*f)],dir,text:CL.text()||psText(),icons:CL.icons(),party,over:CL.draw});
+  const g=$('pscreen').getContext('2d');g.clearRect(0,0,320,200);if(inside)g.drawImage(CL.scene,ROA2SCREEN.VIEW.x,ROA2SCREEN.VIEW.y);g.drawImage(c,0,0);}
 function psAct(id){
   if(id==='disk'){openGameMenu();return;}
   if(id==='automap'){document.body.classList.toggle('bigmap');drawMini(true);return;}
@@ -1567,12 +1602,27 @@ function psAct(id){
   if(id==='magic'){psSay('Spells outside battle are not in the engine yet.');return;}
   if(id==='camp'){psSay('Making camp in town is not in the engine yet.');return;}}
 const psBusy=()=>!$('place').hidden||$('gmenu').classList.contains('on')||!$('sheet').hidden||$('setp').classList.contains('on')||$('groster').classList.contains('on');
-addEventListener('pointerdown',e=>{if(!document.body.classList.contains('pscreen')||!PS||!window.psScale||psBusy())return;
-  const S2=psScale,x=(e.clientX-S2.L)/S2.s,y=(e.clientY-S2.T)/S2.s,h=PS.hit(x,y);if(!h||h.view)return;
-  e.preventDefault();e.stopPropagation();
-  if(h.icon!=null){const ic=ROA2SCREEN.TOWN_ICONS[h.icon];if(ic)psAct(ic.id);}
-  else if(h.hero!=null){const p=getParty()[h.hero];if(p){const k=heroes.findIndex(x=>x.name===p.name);$('sheet').hidden=false;showHero(k>=0?k:0);}}
-  else if(document.body.classList.contains('bigmap'))document.body.classList.remove('bigmap');},true);
+// walking a square at a time is the original's own default ("Walk Stepwise" in its options)
+const psWalk=()=>!!window.CL&&CL.on()&&SET.walk!=='free';
+const psAt=e=>[(e.clientX-psScale.L)/psScale.s,(e.clientY-psScale.T)/psScale.s];
+const psLive=()=>document.body.classList.contains('pscreen')&&PS&&window.psScale&&window.CL&&!psBusy();
+addEventListener('pointermove',e=>{if(psLive()){const [x,y]=psAt(e);CL.move(x,y);}});
+addEventListener('contextmenu',e=>{if(psLive())e.preventDefault();});
+addEventListener('pointerdown',e=>{if(!psLive()||e.target.closest&&e.target.closest('button,a,input,select'))return;
+  const [x,y]=psAt(e);e.preventDefault();e.stopPropagation();
+  if(document.body.classList.contains('bigmap')){document.body.classList.remove('bigmap');return;}
+  if(CL.click(x,y,e.button===2)||CL.busy())return;
+  const h=PS.hit(x,y);if(!h)return;
+  if(h.icon!=null){const ic=CL.icons()[h.icon];if(ic)CL.act(ic.id);}
+  else if(h.hero!=null){if(getParty()[h.hero]){CL.place={};running=false;CL.sheet(h.hero).then(()=>{CL.place=null;running=true;});}}
+  else if(h.view&&psWalk()){if(e.button===2){CL.act('disk');return;}CL.queue.push(x<67?'l':x>170?'r':y>108?'b':'f');}},true);
+addEventListener('click',e=>{if(psLive()&&e.target===canvas&&psWalk())e.stopPropagation();},true);
+addEventListener('keydown',e=>{if(!psLive()||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(document.body.classList.contains('bigmap')){document.body.classList.remove('bigmap');e.preventDefault();e.stopPropagation();return;}
+  if(CL.key(e)){e.preventDefault();e.stopPropagation();return;}
+  if(!CL.busy()&&psWalk()&&!e.repeat){const a={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',ArrowRight:'r',KeyA:'sl',KeyD:'sr'}[e.code];if(a&&!CL.moving())CL.queue.push(a);}
+  if(e.code==='KeyF'&&psWalk())e.stopPropagation();
+  if(e.code==='KeyM'&&!CL.busy())CL.act('disk');},true);
 // the game menu: what the engine panel held, behind the disk icon (or the M key)
 function openGameMenu(){const L=$('gmlist');L.innerHTML='';
   const add=(label,fn,off)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=()=>{$('gmenu').classList.remove('on');fn();};L.appendChild(b);};
@@ -1583,9 +1633,7 @@ function openGameMenu(){const L=$('gmlist');L.innerHTML='';
   add('Keys',()=>psSay('WASD or the arrows move and turn, E or Space uses what is ahead, M opens this menu.'));
   $('gmenu').classList.add('on');}
 $('gmclose').onclick=()=>$('gmenu').classList.remove('on');
-addEventListener('keydown',e=>{if(e.code!=='KeyM'||!document.body.classList.contains('pscreen')||!$('place').hidden)return;
-  if($('gmenu').classList.toggle('on'))openGameMenu();});
-function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;psTick(t);if(running){step(dt);if(built){animate(dt,t/1000);checkWays();}hud();render();}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;psTick(t);if(running){step(dt);if(built){animate(dt,t/1000);if(!(window.CL&&CL.moving()))checkWays();}hud();render();}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 
 // for the local check tool
@@ -1598,5 +1646,6 @@ window.lab={sound:()=>({song:MIX.current,has:SND.has,voice:SND.lastVoice,music:M
   look(x,z,yaw,pitch=0,y){player.x=x;player.z=z;player.yaw=yaw;player.pitch=pitch;if(y!==undefined)player.y=y;render();},
   pause(v){running=!v;},checkWays,links:()=>level.links,render,built:()=>built,use,animate,movers:()=>movers,hud:()=>$('hud').textContent};
 </script>
+<script src="roa2classic.js"></script>
 </body>
 </html>
