@@ -41,14 +41,17 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 
 In the YAML files under `rulesets/thunderscape/`, where a mod can change them:
 
-- how many rounds a spell's condition lasts (`combat.yaml`, `numbers.condition_rounds`), and what Strength, Armor and Magical Barrier add in a fight (`combat.yaml`)
-- the Options screen's three difficulty steps as the program's 0-100 setting (`combat.yaml`)
-- which picture each spell shows, and how fast (`combat.yaml`, `magic:`); the `magic:` block's old dice and resist values are no longer read, because spells now follow `spells.yaml`
-- shop names, keepers' faces, and whether a caught thief may come back (`stores.yaml`)
-- spending level-up skill points automatically (`levels.yaml`)
+- spending level-up skill points automatically (`levels.yaml`, `skill_auto`). The game asks the player instead, on two lists (combat skills, then the rest), described in FORMATS.md; that list window is not built yet.
+
+Now the game's own, read from MAIN.EXE (they were stand-ins before):
+
+- how long each spell's condition lasts (its `lasts` in `spells.yaml`, against the game's two clocks), and what Strength, Armor, Magical Barrier, Haste and Slow do in a fight
+- the Options screen's three sliders, 0 to 100 (defaults: volume 78, delay 50, difficulty 50)
+- shop keepers' faces and voices; a caught thief is never barred
+- which picture each spell shows, its frame time in 50ths of a second, and its sound (`spells.yaml` `picture`, `picture_ticks`; sound 2000 + the spell's number). The small twinkle is drawn over the portrait of the one it reaches (all the party for Aid and Magical Barrier).
+- a potion's or scroll's power is spent like mana: the spell's level is (power - cost) / cost_more + 1 (at least 1), with no power counting as 20d5; an item's lasting strength is 4 x the spell's bonus_every
 
 In the code (`thunder/tmain.js`), marked "(ours)" where they are:
 
-- how a potion's or scroll's power (its record's +0x41, read from the game) becomes the strength of the spell it casts: power / 20 steps. Which spell it casts is the game's own (+0x3f). The Potion of Armor's record names Strength, not Armor; we follow the record. Spell 9 in the items' numbering is not in the program's spell table, and no item uses it.
 - how things standing in a square are lit
 - which edge of a square a door stands on, and doors opened by a script staying open
