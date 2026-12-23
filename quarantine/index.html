@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quarantine · Rabblings engine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:20px}
+#load .box{max-width:560px;border:2px dashed #a33;border-radius:12px;padding:24px}
+#load b{color:#f66}
+#hud{position:fixed;left:8px;top:8px;font:12px monospace;color:#9f9;text-shadow:0 0 2px #000;pointer-events:none;white-space:pre}
+canvas{display:block}
+</style></head><body>
+<div id="load"><div class="box"><h2>Quarantine</h2>
+<p>Drop your own Quarantine CD here: the <b>.nrg</b> image, an <b>.iso</b> of its data track, or the CD's files (folder). Nothing is uploaded.</p>
+<p><input type="file" id="pick" multiple webkitdirectory style="display:none"><input type="file" id="pick1" multiple style="display:none">
+<button id="pf">Choose the CD files…</button> <button id="pi">Choose the image…</button></p><p id="loadmsg"></p></div></div>
+<div id="hud"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../import/iso.js"></script>
+<script src="qr.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let src=null,audio=null;   /* src(name) -> bytes of a CD file; audio(n) -> a CD audio track */
+async function take(list){$('loadmsg').textContent='Reading your files...';
+ try{const img=list.find(f=>/\.(nrg|iso)$/i.test(f.name));
+  if(img&&/\.nrg$/i.test(img.name)){const N=await QR.openNrg(img);const iso=await RabIso.openIso(N.data());src=n=>iso.get(n);audio=n=>N.audio(n);}
+  else if(img){const iso=await RabIso.openIso(img);src=n=>iso.get(n);}
+  else{const by=new Map(list.map(f=>[f.name.toUpperCase(),f]));if(!by.has('CITY.MAP'))throw new Error('Could not find CITY.MAP or a CD image.');src=async n=>{const f=by.get(n.toUpperCase());return f?new Uint8Array(await f.arrayBuffer()):null;};}
+  $('load').style.display='none';await loadCity(0);}
+ catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
+$('pf').onclick=()=>$('pick').click();$('pi').onclick=()=>$('pick1').click();
+$('pick').onchange=e=>take([...e.target.files]);$('pick1').onchange=e=>take([...e.target.files]);
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',async e=>{e.preventDefault();const out=[];
+ const walk=async en=>{if(en.isFile)await new Promise(r=>en.file(f=>{out.push(f);r();},r));else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of b)await walk(c);}while(b.length);}};
+ const items=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);if(items.length)for(const en of items)await walk(en);else out.push(...e.dataTransfer.files);take(out);});
+
+/* ---------- the world ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x000000);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.05,400);
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+const U=64;   /* game units in a world unit: a square (512) is 8 */
+let world=null,city=null,pal=null,grid=null,cabPic=null;
+function tex(w,h,px,colMajor,clear){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=colMajor?px[x*h+y]:px[y*w+x],o=(y*w+x)*4;d.data[o]=pal[v*3];d.data[o+1]=pal[v*3+1];d.data[o+2]=pal[v*3+2];d.data[o+3]=clear&&!v?0:255;}
+ g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;return t;}
+async function loadCity(no){const C=QR.CITIES[no];city=C;
+ const fl=QR.readImg(await src(C.floor+'.IMG'));pal=fl.pal;
+ const M=QR.readMap(await src(C.map+'.MAP')),B=QR.readBlk(await src(C.map+'.BLK'));
+ const sheets=[null];for(let n=1;n<=15;n++){const f=C.walls(n);const b=f&&await src(f+'.SPR');sheets.push(b?QR.readSpr(b):null);}
+ const tflags=[];{const b=await src('TEXTURE'+C.no+'.DAT');if(b){const L=new TextDecoder().decode(b).split(/\r?\n/);for(let i=0;i<15;i++)tflags.push((L[i]||'').trim());}}
+ const objSheets=[];for(const o of C.objects){const b=await src(o+'.SPR');objSheets.push(b?QR.readSpr(b):[]);}
+ const cache=new Map();
+ const floorTex=k=>{const key='f'+k;if(!cache.has(key)){const x=(k%5)*64,y=Math.floor(k/5)*64,px=new Uint8Array(4096);for(let j=0;j<64;j++)for(let i=0;i<64;i++)px[j*64+i]=fl.px[(y+j)*320+x+i];cache.set(key,tex(64,64,px,false,false));}return cache.get(key);};
+ const wallTex=(s,p)=>{if(!s)return floorTex(p);const key='w'+s+'.'+p;if(!cache.has(key)){const sh=sheets[s];const pic=sh&&sh[p];const flag=+((tflags[s-1]||'')[p]||0);cache.set(key,pic?tex(pic.w,pic.h,pic.px,true,flag&1):null);}return cache.get(key);};
+ const groups=new Map();const add=(t,pos,uv)=>{if(!t)return;if(!groups.has(t))groups.set(t,{p:[],u:[]});const g=groups.get(t);g.p.push(...pos);g.u.push(...uv);};
+ const turn=(x,y,r)=>{for(let i=0;i<r;i++)[x,y]=[512-y,x];return [x,y];};
+ const spr=[];const FG=new Map(),WG=new Map();const cell=(x,z)=>Math.floor(x)+','+Math.floor(z);
+ const putG=(G,x,z,o)=>{const k=cell(x,z);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(o);};
+ for(let ty=0;ty<M.h;ty++)for(let tx=0;tx<M.w;tx++){const v=M.t[ty*M.w+tx];if(!v)continue;const bk=B[v&127];if(!bk)continue;const r=(v>>8)&3,grp=(v>>10)&3,ST=QR.styles(bk);
+  const W=(x,y,z)=>{const [a,b]=turn(x,y,r);return [(tx*512+a)/U,(20-z)/U,(ty*512+b)/U];};
+  const style=i=>bk.S[grp*ST.n+i]||bk.S[i];
+  bk.P.forEach((p,i)=>{const s=style(i);const t=wallTex(s[0],s[1]);const P=p.v.map(([x,y])=>W(x,y,p.z));
+   const uv=p.v.map(([x,y])=>{let u=x/64,w=y/64;for(let k=0;k<p.turn;k++)[u,w]=[-w,u];return [u,w];});
+   {const xs=P.map(q=>q[0]),zs=P.map(q=>q[2]);const f={P,y:P[0][1]};for(let gx=Math.floor(Math.min(...xs));gx<=Math.floor(Math.max(...xs)-1e-6);gx++)for(let gz=Math.floor(Math.min(...zs));gz<=Math.floor(Math.max(...zs)-1e-6);gz++)putG(FG,gx,gz,f);}
+   add(t,[...P[0],...P[1],...P[2],...P[0],...P[2],...P[3]],[...uv[0],...uv[1],...uv[2],...uv[0],...uv[2],...uv[3]]);});
+  bk.W.forEach((w,i)=>{const n=Math.abs(w.n);for(let j=0;j<n;j++){const s=style(ST.wall[i]+(w.kind<0?j:0));const t=wallTex(s[0],s[1]);
+    const x0=w.x+w.dx*j,y0=w.y+w.dy*j,x1=x0+w.dx,y1=y0+w.dy,zb=w.z,zt=w.z-w.h;const a=W(x0,y0,zb),b=W(x1,y1,zb),c=W(x1,y1,zt),d=W(x0,y0,zt);const vv=w.h/64;
+    add(t,[...a,...b,...c,...a,...c,...d],[0,0,1,0,1,vv,0,0,1,vv,0,vv]);
+    {const sg={x0:a[0],z0:a[2],x1:b[0],z1:b[2],lo:a[1],hi:d[1]};for(let gx=Math.floor(Math.min(a[0],b[0]))-1;gx<=Math.floor(Math.max(a[0],b[0]))+1;gx++)for(let gz=Math.floor(Math.min(a[2],b[2]))-1;gz<=Math.floor(Math.max(a[2],b[2]))+1;gz++)putG(WG,gx,gz,sg);}}});
+  for(const o of bk.O){const sh=objSheets[o.sheet]||objSheets[0];const pic=sh&&sh[o.pic];if(!pic)continue;spr.push({pic,pos:W(o.x,o.y,o.z),size:o.size});}}
+ grid={FG,WG,cell};
+ if(world){scene.remove(world);}world=new THREE.Group();
+ for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));
+  world.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,alphaTest:.5})));}
+ const sc=new Map();for(const s of spr){let t=sc.get(s.pic);if(!t){t=tex(s.pic.w,s.pic.h,s.pic.px,false,true);sc.set(s.pic,t);}const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,alphaTest:.5}));const h=s.pic.h/U,w=s.pic.w/U;m.scale.set(w,h,1);m.position.set(s.pos[0],s.pos[1]+h/2,s.pos[2]);world.add(m);}
+ scene.add(world);
+ const sky=QR.readImg(await src(C.sky+'.IMG'));scene.background=tex(sky.w,sky.h,sky.px,false,false);
+ P.x=M.w*4;P.z=M.h*4;{const g=groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;}P.vel=0;
+ if(!cabPic){const c=QR.readImg(await src('CAB.IMG'));cabPic=c;drawCab();}toast(C.name+': '+M.w+' x '+M.h+' squares');}
+/* ---------- driving the hovercab ---------- */
+const HOVER=0.55,R=0.35;
+function inQuad(P,x,z){let ins=false;for(let i=0,j=3;i<4;j=i++){const a=P[i],b=P[j];if(((a[2]>z)!==(b[2]>z))&&(x<(b[0]-a[0])*(z-a[2])/(b[2]-a[2])+a[0]))ins=!ins;}return ins;}
+function groundAt(x,z,top){const a=grid&&grid.FG.get(grid.cell(x,z));if(!a)return null;let best=null;for(const f of a)if(f.y<=top&&(best==null||f.y>best)&&inQuad(f.P,x,z))best=f.y;return best;}
+function pushOut(){const a=grid&&grid.WG.get(grid.cell(P.x,P.z));if(!a)return;const y=P.y-HOVER*.5;
+ for(const w of a){if(y<w.lo-.01||P.y-HOVER>w.hi)continue;const ex=w.x1-w.x0,ez=w.z1-w.z0,L=ex*ex+ez*ez;if(!L)continue;let t=((P.x-w.x0)*ex+(P.z-w.z0)*ez)/L;t=Math.max(0,Math.min(1,t));
+  const cx=w.x0+ex*t,cz=w.z0+ez*t,dx=P.x-cx,dz=P.z-cz,d=Math.hypot(dx,dz);if(d<R&&d>1e-6){P.x=cx+dx/d*R;P.z=cz+dz/d*R;P.vel*=.6;}}}
+const P={x:0,y:1,z:0,yaw:0,pitch:0,vel:0,vy:0,free:false};const keys={};
+addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-6]$/.test(e.code))loadCity(+e.code.slice(5)-1);if(e.code==='KeyF'){P.free=!P.free;cab.style.display=P.free?'none':'block';}});addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock());
+addEventListener('mousemove',e=>{if(document.pointerLockElement){P.yaw-=e.movementX*.003;P.pitch=Math.max(-1.4,Math.min(1.4,P.pitch-e.movementY*.003));}});
+function toast(t){$('hud').textContent=t;}
+/* the cockpit, drawn over the street; colour 0 is the windscreen */
+const cab=document.createElement('canvas');cab.width=320;cab.height=200;Object.assign(cab.style,{position:'fixed',inset:'0',width:'100%',height:'100%',imageRendering:'pixelated',pointerEvents:'none'});document.body.appendChild(cab);
+function drawCab(){const g=cab.getContext('2d'),d=g.createImageData(320,200),c=cabPic;for(let i=0;i<64000;i++){const v=c.px[i],o=i*4;d.data[o]=c.pal[v*3];d.data[o+1]=c.pal[v*3+1];d.data[o+2]=c.pal[v*3+2];d.data[o+3]=v?255:0;}g.putImageData(d,0,0);}
+function speedo(){const g=cab.getContext('2d');g.fillStyle='#000';g.fillRect(6,160,46,14);g.fillStyle='#3f3';g.font='9px monospace';g.fillText(String(Math.round(Math.abs(P.vel)*12)).padStart(3,'0')+' MPH',8,170);}
+let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),turn=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);
+ if(P.free){const sp=(keys.ShiftLeft?20:6)*dt;P.yaw+=turn*1.8*dt;P.x+=-Math.sin(P.yaw)*f*sp;P.z+=-Math.cos(P.yaw)*f*sp;if(keys.KeyQ)P.y+=sp;if(keys.KeyE)P.y-=sp;}
+ else{const top=(keys.ShiftLeft?14:9);P.vel+=f*(f*P.vel<0?14:6)*dt;if(!f)P.vel-=Math.sign(P.vel)*Math.min(Math.abs(P.vel),3*dt);P.vel=Math.max(-3,Math.min(top,P.vel));
+  P.yaw+=turn*(1.2+Math.min(1,Math.abs(P.vel)/6))*dt;P.x+=-Math.sin(P.yaw)*P.vel*dt;P.z+=-Math.cos(P.yaw)*P.vel*dt;pushOut();
+  const g=groundAt(P.x,P.z,P.y-HOVER+.4);if(g!=null){const want=g+HOVER;if(P.y<want)P.y+=Math.min(want-P.y,6*dt+(want-P.y)*.3),P.vy=0;else{P.vy-=9*dt;P.y=Math.max(want,P.y+P.vy*dt);if(P.y===want)P.vy=0;}}else{P.vy-=9*dt;P.y+=P.vy*dt;if(P.y<-20){P.y=4;P.vy=0;}}
+  if(cabPic)speedo();}
+ camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
+requestAnimationFrame(frame);
+window.qlab={P,loadCity,keys,groundAt,get world(){return world;}};
+</script></body></html>
