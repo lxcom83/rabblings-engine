@@ -1,0 +1,27 @@
+/* Runs Xeen's films and its title screen in the page: which files each film looks in, its sound and music, and what has been seen before. The films
+   themselves are in films-world.js and films-endings.js, the title and its menus in screens-start.js, the player in film.js. Our own code.
+     const op=XeenOpening.create({archive(label), words(), text(), rect(), effects(), songs(), snd, music, fx, places()})
+     await op.film('dark'|'clouds'|'cloudsEnd'|'darkEnd'|'worldEnd', {later, score})      false when the player skipped it or its files are not there
+     await op.title()      the title picture and its menus: {go:'start'|'load', i, name, war} */
+(function(root){
+'use strict';
+/* the archives each film is read from, in the order the game opens them */
+const FROM={dark:['INTRO.CC','DARK.CC','XEEN.CC'],clouds:['XEEN.CC','INTRO.CC','DARK.CC'],cloudsEnd:['XEEN.CC','INTRO.CC','DARK.CC'],darkEnd:['INTRO.CC','DARK.CC','XEEN.CC'],worldEnd:['INTRO.CC','DARK.CC','XEEN.CC'],title:['DARK.CC','XEEN.CC','INTRO.CC']};
+/* one file each film cannot do without */
+const NEEDS={dark:'pyramid2.raw',clouds:'groupo.vga',cloudsEnd:'endtext.end',darkEnd:'scene2-b.raw',worldEnd:'foura.raw'};
+const SEEN='xeenlab-films';
+function create(ctx){let from=FROM.title;const S=()=>root.XeenFilms,seen=(()=>{try{return JSON.parse(localStorage.getItem(SEEN)||'{}')||{};}catch(e){return {};}})();
+ const note=k=>{seen[k]=1;try{localStorage.setItem(SEEN,JSON.stringify(seen));}catch(e){}};
+ const get=n=>{for(const l of from){const a=ctx.archive(l),b=a&&a.get(n);if(b)return b;}return null;};
+ const player=root.XeenFilm.create({get,rect:ctx.rect,program:ctx.text,words:ctx.words,digital:ctx.effects,fx:n=>ctx.effects()&&ctx.fx(n),voice:(n,b)=>ctx.effects()?ctx.snd.voice('film:'+from[0]+n,b):null,
+  song:(n,b)=>{if(ctx.songs())ctx.music.play('film:'+n,b);},hush:ms=>ctx.music.fade(ms),volume:v=>ctx.music.setVolume(.5*v)});
+ const has=k=>{from=FROM[k];return !!get(NEEDS[k]);};
+ async function film(k,o={}){if(!has(k))return false;ctx.music.stop();ctx.music.setVolume(.5);
+  const F=S(),score=o.score||0,scene={dark:f=>F.darkOpening(f,o.later),clouds:F.cloudsOpening,cloudsEnd:f=>F.cloudsEnding(f,score,ctx.voices()),darkEnd:f=>F.darkEnding(f,score),worldEnd:f=>F.worldEnding(f,score)}[k];
+  try{const whole=await player.run(scene);if(/End$/.test(k))note(k.slice(0,-3));else if(k==='dark')note('opening');return whole;}finally{ctx.music.stop();ctx.music.setVolume(.5);}}
+ const start=root.XeenStart.create({word:ctx.word,lines:n=>{const b=get(n);return b?Array.from(b,c=>String.fromCharCode(c)).join('').split('\0'):[];}});
+ async function title(){let r=null;for(;;){from=FROM.title;ctx.titleSong();
+   await player.run(f=>f.steady(async()=>{r=await start.title(f,player.screen,{world:ctx.world(),places:ctx.places,seen});}));if(!r)return null;if(!r.film)return r;await film(r.film,{score:1234567890});}}
+ return {film,title,has,start,player,seen};}
+root.XeenOpening={create,FROM};
+})(window);

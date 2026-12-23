@@ -21,7 +21,7 @@ function create(ctx){
  function fill(x,y,w,h,c){for(let Y=Math.max(0,y);Y<Math.min(H,y+h);Y++){px.fill(c,Y*W+Math.max(0,x),Y*W+Math.min(W,x+w));on.fill(1,Y*W+Math.max(0,x),Y*W+Math.min(W,x+w));}}
  function wipe(){px.fill(0);on.fill(0);}
  /* ---------- windows: opening one keeps what lay under it, closing puts that back ---------- */
- const PAPER=153;
+ const PAPER=153,CURSOR=[124,126,127,126,124,32];   /* the little square that pulses where the next letter goes (3853:6318) */
  function box(n){const [x,y,w,h,m]=windows(n);return {l:x+m,t:y+m,r:x+w-m,b:y+h-m};}
  function edge(n){const [x,y,w,h]=windows(n),B=ctx.program().borders;
   const tile=(i,X,Y)=>{if(!B){for(let k=0;k<8;k++)for(let j=0;j<8;j++)if(Y+k<H&&X+j<W){px[(Y+k)*W+X+j]=(i===0||i===5?k<2:i>13?k>5:j<2)?144:160;on[(Y+k)*W+X+j]=1;}return;}
@@ -35,13 +35,13 @@ function create(ctx){
  function close(n){const i=wins.findIndex(w=>w.n===n);if(i<0)return;const s=wins.splice(i,1)[0],[x,y,w,h]=windows(n);
   for(let r=0;r<h;r++){px.set(s.a.subarray(r*w,r*w+w),(y+r)*W+x);on.set(s.b.subarray(r*w,r*w+w),(y+r)*W+x);}}
  /* the game gives window 28 a new place and size for each use */
- const size=(n,x,y,w,h)=>{sized[n]=[x,y,w,h,8];};
+ const size=(n,x,y,w,h,m=8)=>{sized[n]=[x,y,w,h,m];};
  const isOpen=n=>wins.some(w=>w.n===n);
  /* ---------- lettering (the file 'fnt': 16 bytes a letter, two bits a dot; the second 128 letters are the small ones; widths from 4096) ---------- */
  const pen={x:0,y:0},st={ink:0,paper:PAPER,small:0,just:0};
  function getFont(){const b=ctx.art('fnt');if(b!==fontOf&&b){font=b;fontOf=b;}return font;}
  const wide=c=>c===32?(st.small?3:4):(font?font[4096+(c|st.small)]:6);
- function letter(c,x,y){const F=getFont();if(!F)return 6;if(c===103||c===112||c===113||c===121)y++;const o=(c|st.small)*16,I=Pr.INKS[st.ink]||[0,st.ink,st.ink,st.ink];
+ function letter(c,x,y){const F=getFont();if(!F)return 6;if(c===103||c===112||c===113||c===121)y++;const o=(c|st.small)*16,I=(ctx.inks||Pr.INKS)[st.ink]||[0,st.ink,st.ink,st.ink];
   for(let r=0;r<8;r++){let v=F[o+r*2]|F[o+r*2+1]<<8;for(let q=0;q<8;q++,v>>=2){const k=v&3;if(!k)continue;const X=x+q,Y=y+r;if(X>=0&&X<W&&Y>=0&&Y<H){px[Y*W+X]=I[k];on[Y*W+X]=1;}}}
   return F[4096+(c|st.small)];}
  /* write in a window. Marks: \x03 l c r side, \x04nnn clear nnn dots, \x07nnn paper, \x08c back over a letter, \x09nnn column, \n next line,
@@ -81,8 +81,8 @@ function create(ctx){
   return '';}
  /* ---------- the picture on the page ---------- */
  function place(){if(!canvas)return;const r=ctx.rect();Object.assign(canvas.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});}
- function start(){if(depth++)return;if(!canvas){canvas=document.createElement('canvas');canvas.id='xscreen';canvas.width=W;canvas.height=H;
-   Object.assign(canvas.style,{position:'absolute',zIndex:7,imageRendering:'pixelated',touchAction:'none',display:'none'});document.body.appendChild(canvas);g=canvas.getContext('2d');img=g.createImageData(W,H);
+ function start(){if(depth++)return;if(!canvas){canvas=document.createElement('canvas');canvas.id=ctx.id||'xscreen';canvas.width=W;canvas.height=H;
+   Object.assign(canvas.style,{position:'absolute',zIndex:ctx.id?60:7,imageRendering:'pixelated',touchAction:'none',display:'none'});document.body.appendChild(canvas);g=canvas.getContext('2d');img=g.createImageData(W,H);
    canvas.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const r=canvas.getBoundingClientRect();press((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,e.pointerType==='touch'?12:0);});
    addEventListener('resize',place);}
   wipe();wins.length=0;queue=[];st.ink=0;st.paper=PAPER;st.small=0;st.just=0;place();canvas.style.display='block';addEventListener('keydown',onKey,true);document.body.classList.add('xscreen-on');}
@@ -104,9 +104,9 @@ function create(ctx){
  async function line(n,o={}){
   if(ctx.typeIn&&matchMedia('(pointer:coarse)').matches){away=true;try{const t=await ctx.typeIn(o);return t==null?null:String(t).slice(0,o.max||20).replace(o.digits?/[^0-9]/g:/^$/,'');}finally{away=false;}}   /* a phone has no keys: the page's own box brings up its keyboard */
   const max=o.max||20;let t=o.start||'';const at={...pen};const paint=c=>{const B=box(n),j=o.just||0;pen.x=at.x;pen.y=at.y;
-   fill(B.l,at.y,B.r-B.l,9,PAPER);text(n,(j===1?'\x03c':'')+t+(c?'_':' '));show();};
-  ctx.typing=true;try{let c=true;for(;;){paint(c);const k=await key(300);if(k===null){c=!c;continue;}if(k==='Enter'){return t;}if(k==='Escape')return null;if(k==='Backspace'){t=t.slice(0,-1);continue;}
-    if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;}}finally{ctx.typing=false;}}
+   fill(B.l,at.y,B.r-B.l,9,PAPER);text(n,(j===1?'\x03c':'')+t);letter(CURSOR[c%6],pen.x,pen.y);show();};
+  ctx.typing=true;try{let c=0;for(;;){paint(c++);const k=await key(55);if(k===null)continue;if(k==='Enter'){return t;}if(k==='Escape')return null;if(k==='Backspace'){t=t.slice(0,-1);continue;}
+    if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;if(o.names)t=t.toLowerCase().replace(/(^| )./g,x=>x.toUpperCase());}}finally{ctx.typing=false;}}
  function reset(){pics.clear();font=fontOf=null;}
  return {forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
 root.XeenScreen={create};

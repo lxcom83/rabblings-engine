@@ -68,17 +68,18 @@ function readSprite(b){
     else{const n3=op&7,s=(op>>2)&14;let c=b[p++];used++;for(let i=0;i<n3+3;i++){put(x++,y,c&255);c+=STEPS[s+(i&1)];}} // colour ramp
    }
    y++;}
-  return [xo+w,yo+h];}
+  return [xo+w,yo+h,yo];}
  return {count:frames.length,frames,
   // returns {w,h,index:Uint8Array,alpha:Uint8Array} or null for an empty frame
-  frame(i){const f=frames[i];if(!f)return null;const px=[];const put=(x,y,c)=>{if(x>=0&&y>=0&&x<1024&&y<1024)px.push(x,y,c);};
-   let [w,h]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
+  /* one: just the first (0) or the second (1) of a frame's two pictures */
+  frame(i,one){let f=frames[i];if(!f)return null;if(one!=null){if(one&&(!f[1]||f[1]===f[0]))return null;f=[f[one],0];}const px=[];const put=(x,y,c)=>{if(x>=0&&y>=0&&x<1024&&y<1024)px.push(x,y,c);};
+   let [w,h,top]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
    if(w>1024||h>1024){w=0;h=0;}   // a damaged header (one INTRO.CC picture claims 29955 x 29959): size it from the pixels drawn instead
    if(!px.length)return null;
    for(let i=0;i<px.length;i+=3){w=Math.max(w,px[i]+1);h=Math.max(h,px[i+1]+1);}
    const index=new Uint8Array(w*h),alpha=new Uint8Array(w*h);
    for(let i=0;i<px.length;i+=3){const o=px[i+1]*w+px[i];index[o]=px[i+2];alpha[o]=255;}
-   return {w,h,index,alpha};}};}
+   return {w,h,index,alpha,top:top|0};}};}   /* top: how far down its first line starts */
 
 // RGBA pixels for a frame, with optional crop of the drawn area
 function frameRGBA(fr,pal){const out=new Uint8ClampedArray(fr.w*fr.h*4);

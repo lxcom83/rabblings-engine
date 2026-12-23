@@ -85,7 +85,12 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
  const p={cond:{poisoned:1,asleep:1,drunk:2},hp:5},e={stat:()=>10,save:()=>false,rnd:(a,b)=>b};H.eightHours([p],e);ok(p.cond.poisoned===2&&!p.cond.asleep&&p.cond.weak===2&&!p.cond.drunk,'eight hours: poison doubles, sleep ends, drink turns to weakness');
  ok(S.ON_ONE['Raise Dead'](m,20)&&!m.cond.dead&&m.hp>=1&&!S.ON_ONE['Raise Dead'](m,20),'the dead can be raised, once');}
 {const V=require('../xeen/saves.js'),d=new Map(),store={getItem:k=>d.has(k)?d.get(k):null,setItem:(k,v)=>{if(v==='too big')throw new Error('full');d.set(k,v);}},s=V.create(store);
- ok(s.put('world',2,'Before the tower','{"a":1}')&&s.list('world')[2].name==='Before the tow'+'e'&&s.data('world',2)==='{"a":1}'&&!s.list('swords').some(Boolean),'named saves');ok(!s.put('world',2,'x','too big')&&s.data('world',2)==='{"a":1}','a full browser keeps the old one');}
+ ok(s.put('world',2,'Before the tower','{"a":1}',{war:1,lvl:4})&&s.list('world')[2].name==='Before the tower'&&s.list('world')[2].war===1&&s.data('world',2)==='{"a":1}'&&!s.list('swords').some(Boolean),'named saves');ok(!s.put('world',2,'x','too big')&&s.data('world',2)==='{"a":1}','a full browser keeps the old one');}
+{const F=require('../xeen/film.js'),H=require('../xeen/heroes.js');ok(F.KEEP.every((m,i)=>m.toString(2).split('1').length-1===16-i)&&F.KEEP[0]===0xffff&&F.KEEP[15]===0x8000,'a picture drawn small keeps fewer dots');
+ /* a damaged packed picture ends with an error in words, and never hangs */
+ const b=new Uint8Array(300);for(let t=0;t<200;t++){for(let i=0;i<b.length;i++)b[i]=(i*31+t*17+(i*i*t))&255;let e=null,o=null;try{o=F.unpack(b);}catch(x){e=x;}assert(o||/ends too early/.test(e.message));}ok(true,'damaged film pictures');
+ const z=F.unpack(Uint8Array.from([7,7,0,0,0]));ok(z.length===0,'an empty one');
+ ok(H.expTotal('Knight',1,50)===50&&H.expTotal('Knight',2,0)===1500&&H.expTotal('Knight',3,10)===3010&&H.score([{cls:'Knight',level:5,exp:0},{cls:'Knight',level:5,exp:0}],3661)===100101&&H.score([{cls:'Sorcerer',level:4,exp:3000}],7200)===100200,'the final score');}
 {const Q=require('../xeen/program.js');ok(Q.fmt('%s has %lu%% %02u|%+d|%3d','Tyro',5,7,3,-1)==='Tyro has 5% 07|+3| -1'&&Q.say(Q.read(null),'x','ours')==='ours','the program\'s lettering codes, and our words without it');}
 {const W=require('../xeen/speech.js').where,near=(a,b)=>Math.abs(a-b)<.001;const a=W('clouds',[23,111,4,219,9]),b=W('dark',[22,30,0,14,9]),c=W('dark',[102,1,0,100,0]);
  ok(a.file==='xeen23.ogg'&&near(a.from,11.35-1/3)&&near(a.to,25.23)&&b.file==='xeen52.ogg'&&b.from===0&&near(b.to,23.18)&&c.file==='xeen32.ogg'&&near(c.from,6*60+55.36-1/3),'where a spoken line lies on the discs (the first as DOSBox-X played it)');}

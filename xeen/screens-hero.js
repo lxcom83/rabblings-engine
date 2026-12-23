@@ -167,11 +167,6 @@ function create(H){
    else if(k===null||k==='Escape')r='done';}
   s.close(23);s.stop();return r;}
  async function saved(ok){await T.note(ok?F(W('has been saved','\r\x03c\x0b010Your Game \'%s\' has been saved.\n\nPress any key.'),H.saveName()):'\x03c\x0b010This browser would not keep the save.',11);}
- /* save and load slots: ten names in a scroll-like list */
- async function slots(load){s.start();s.open(20);let r=null;const L=H.slots();
-  s.text(20,'\r\x03c'+(load?'Load':'Save')+'\x03l'+L.map((x,i)=>'\n\t005'+(i+1)%10+'. \t024'+(x?x.name:'\x0c11'+W('Empty','Empty')+'\x0cd')).join(''));s.setButtons(L.map((x,i)=>[80,55+i*10,160,10,String((i+1)%10)]));s.show();
-  while(!r){const k=await s.key();if(k===null||k==='Escape')break;if(!/^[0-9]$/.test(k))continue;const i=(+k+9)%10;if(load){if(L[i])r={i};}else{if(L[i]&&!await T.ask(F(W('Ok to save over','Ok to save over %s?'),L[i].name)))continue;s.close(20);s.open(6);s.text(6,W('Enter a Name for this Game','\x03cEnter a Name for this Game\x03l\n\n'));s.show();const n=await s.line(6,{max:15,start:L[i]?L[i].name:'',just:1});s.close(6);if(n&&n.trim())r={i,name:n.trim()};break;}}
-  s.close(20);s.stop();return r;}
- return {sheet,items,quick,notes,info,panel,slots,saved,exchange,pick};}
+ return {sheet,items,quick,notes,info,panel,saved,exchange,pick};}
 root.XeenHero={create,RATE};
 })(window);

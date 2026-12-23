@@ -20,6 +20,10 @@ function maxSp(m,bonus,o){const M=MAGIC[m.cls];if(!M)return 0;const R=SP_RACE[m.
 /* experience from this level to the next: the class's number for levels 1 and 2, then double each time, and from level 12 the same for
    everyone. Training takes it away again */
 function expNeeded(cls,level){return level>=12?1024000:(EXP[cls]||1500)*Math.pow(2,Math.max(0,level-2));}
+/* all the experience a hero has ever earned, training's included (1813:0b46) */
+const expTotal=(cls,level,exp)=>{const d=Math.max(0,(level|0)-1),b=EXP[cls]||1500;return (exp||0)+(!d?0:d<12?b*Math.pow(2,d-1):b*1024+(d-11)*1024000);};
+/* the score at an ending: experience a head in ten thousands, then the hours and minutes played (210b:2461) */
+const score=(heroes,seconds)=>{const n=Math.max(1,heroes.length),e=Math.floor(heroes.reduce((t,m)=>t+expTotal(m.cls,m.level,m.exp),0)/n);return Math.floor(e/10000)*100000+Math.floor(seconds/3600)*100+Math.floor(seconds%3600/60);};
 const trainingCost=level=>10*level*level;
 /* the level each training ground can teach up to, by side and map */
 const TEACHES={clouds:{28:10,30:15,73:20},dark:{29:30,31:50,37:200,43:100},swords:{49:200,53:20,92:30}};   // Hart taught at 19 and not at 29, Impery at 29 and not at 49
@@ -32,6 +36,6 @@ const temple=(side,map)=>(TEMPLES[side]||{})[map]||TEMPLES.clouds[28];
 /* what healing this hero costs (curses apart). hurt: below full hit points or down; ailments: how many; stone */
 function healCost(t,level,hurt,ailments,stone){return (stone?100*level+t[3]:0)+(hurt?10*level+t[1]:0)+10*level*ailments;}
 const curseCost=(t,level)=>20*level+t[2];
-const XeenHeroes={temple,healCost,curseCost,TEMPLES,TAVERNS,maxHp,maxSp,expNeeded,trainingCost,TEACHES,CLASS_SKILL,RACE_SKILL,HP,EXP};
+const XeenHeroes={temple,healCost,curseCost,TEMPLES,TAVERNS,maxHp,maxSp,expNeeded,expTotal,score,trainingCost,TEACHES,CLASS_SKILL,RACE_SKILL,HP,EXP};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenHeroes;else root.XeenHeroes=XeenHeroes;
 })(typeof self!=='undefined'?self:this);

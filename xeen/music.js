@@ -44,7 +44,7 @@ function Driver(synth){let data=null,pos=0,wait=0,playing=false,subs=[],instr=ne
  return {play(bytes){data=bytes;pos=0;wait=0;subs=[];instr.fill(-1);playing=true;reset();},stop(){playing=false;reset();},tick,get playing(){return playing;},set volume(v){volume=v;}};}
 
 /* ---------- in the page: an audio node that runs the driver and the synth ---------- */
-function create(){let ctx=null,node=null,gain=null,synth=null,drv=null,acc=0,on=true,current=null,pending=null;
+function create(){let ctx=null,node=null,gain=null,synth=null,drv=null,acc=0,on=true,current=null,pending=null,level=.5;
  function start(){if(ctx)return true;const AC=root.AudioContext||root.webkitAudioContext;if(!AC)return false;
   try{ctx=new AC();}catch(e){return false;}synth=Synth(ctx.sampleRate);drv=Driver(synth);gain=ctx.createGain();gain.gain.value=0.5;
   node=ctx.createScriptProcessor(4096,0,1);const per=ctx.sampleRate/TICKS,dt=1/ctx.sampleRate;
@@ -57,7 +57,9 @@ function create(){let ctx=null,node=null,gain=null,synth=null,drv=null,acc=0,on=
   stop(){current=null;pending=null;if(drv)drv.stop();},
   unlock(){if(start()&&ctx.state==='suspended')ctx.resume();},
   set on(v){on=!!v;if(!on&&drv)drv.stop(),current=null;},get on(){return on;},
-  setVolume(v){if(gain)gain.gain.value=v;},
+  setVolume(v){level=v;if(gain){gain.gain.cancelScheduledValues(0);gain.gain.value=v;}},
+  /* die away over so many milliseconds, then stop */
+  fade(ms){if(!gain||!ms){this.stop();return;}const t=ctx.currentTime,mine=current;gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.linearRampToValueAtTime(0,t+ms/1000);setTimeout(()=>{if(current===mine)this.stop();gain.gain.cancelScheduledValues(0);gain.gain.value=level;},ms+30);},
   /* for tests: render seconds of a song without a page */
   _render(bytes,seconds,rate){const s=Synth(rate),d=Driver(s),out=new Float32Array(Math.floor(seconds*rate)),per=rate/TICKS;let a=0;d.play(bytes);
    for(let i=0;i<out.length;i++){if((a+=1)>=per){a-=per;d.tick();}out[i]=s.sample(1/rate);}return out;}};}

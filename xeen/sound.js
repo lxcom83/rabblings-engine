@@ -33,9 +33,12 @@ function create(opts){
   const a=audio();if(!a)return true;const buf=buffer(name);if(!buf)return false;last.set(name,t);const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(master);s.start();return true;}
  /* how long a sound lasts, in seconds (0: not there, or sound is off) */
  function seconds(name){if(!on)return 0;const b=buffer(name);return b?b.duration:0;}
+ /* one voice of a film: given the bytes itself, and can be stopped. {stop, seconds}, or null where there is no sound */
+ function voice(key,bytes){const a=on&&audio();if(!a)return null;let b=cache.get(key);if(b===undefined){b=null;try{const v=readVoc(bytes());if(v){b=a.createBuffer(1,v.samples.length,v.rate);b.getChannelData(0).set(v.samples);}}catch(e){}if(cache.size>200)cache.clear();cache.set(key,b);}if(!b)return null;
+  const s=a.createBufferSource();s.buffer=b;s.connect(master);s.start();return {seconds:b.duration,stop(){try{s.stop();}catch(e){}}};}
  function setOn(v){on=!!v;if(master)master.gain.value=on?.7:0;}
  function reset(){cache.clear();}
- return {play,seconds,setOn,reset,get on(){return on;}};}
+ return {play,seconds,voice,setOn,reset,get on(){return on;}};}
 const XeenSound={readVoc,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenSound;else root.XeenSound=XeenSound;
 })(typeof self!=='undefined'?self:this);
