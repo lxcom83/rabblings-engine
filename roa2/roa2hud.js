@@ -130,7 +130,7 @@ function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const
   const Z=bvZoom(),p=S().screenOf(t.column,t.row),box=$('bcanvas').getBoundingClientRect(),k=box.width/320;
   const x=(p.x*Z-BV.cam.x)*k,y=(p.y*Z-BV.cam.y-30*Z)*k;
   let line=t.side==='party'?'life '+Math.max(0,t.life)+'/'+t.lifeMax+(t.astralMax?', astral '+t.astral+'/'+t.astralMax:''):stateOf(t);
-  if(t.status)line+=', '+(t.status.name||'cannot act');
+  if(t.status)line+=', '+(t.status.kind||t.status.name||'cannot act');
   const ch=bsel&&t.side!==bsel.side?hitChance(bsel,t):null;
   hud.hover('<b>'+esc(t.name)+'</b><small>'+esc(line)+(ch!=null?' · about '+ch+'% to hit':'')+'</small>',x,y);}
 // keys for mouse players: M move, A attack, S spells, G guard, W wait, V values, C computer, E or Enter end turn,
