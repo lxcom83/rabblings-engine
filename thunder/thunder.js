@@ -60,7 +60,14 @@ function readThings(C,glb){const out=[];
          t.fight={hands:[hand(0),hand(1)],defence:[u16(b,s+0xbe),u16(b,s+0xc0)],speed:u16(b,s+0xc2),armour:[...Array(9)].map((_,j)=>u16(b,s+0x7c+2*j)),flags:b[s+0xdb]};}}   /* +0x48 experience for beating it, +0x4a/+0x4c health now / most */   /* +0x2f: the creature's entry in THUNDER.GLB, which names its pictures */
       else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
          (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
-        t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;}
+        t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;
+         /* (game, MAIN.EXE 0x1bf9e9) +0x29 flags: 0x10 the panel runs east-west (else north-south), 0x80 it slides sideways
+            (else up), 1 locked, 2 starts open and stays open, 4 can't be picked, 0x20 starts opening, 0x40 starts closing;
+            +0x2a: 1 stays open once opened, 4 the key is used up; +0x2b the key (an item number, 0 none); +0x2d speed
+            (negative: sinks or slides the other way); +0x2e how far into the square the panel stands (64 a square);
+            +0x31 how hard the lock is to pick; +0x35/+0x36 the opening and shutting sounds (1000 + n). */
+         t.flags2=b[s+0x2a];t.key=b[s+0x2b];t.speed=b[s+0x2d]>127?b[s+0x2d]-256:b[s+0x2d];t.off=b[s+0x2e];t.lockDiff=b[s+0x31]|b[s+0x32]<<8;if(t.lockDiff>32767)t.lockDiff-=65536;
+         t.sOpen=b[s+0x35];t.sShut=b[s+0x36];}
       else if(b[s+0x1b]){t.pic=asciiz(b,s+0x1b,9);t.gi=u16(b,s+0x19);}
       else{/* no picture name: an unseen marker the scripts use (a person's standing place, a call point), named at +0x3c */t.marker=asciiz(b,s+0x3c,32);}
       out.push(t);s+=0x20;}}

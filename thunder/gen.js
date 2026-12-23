@@ -88,7 +88,8 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
       const r=Math.floor((e.y-(y+15))/10);if(r>=0&&r<10&&rows[top+r]&&e.x>=x+15&&e.x<x+140)opts.pick(rows[top+r],e.button===2);}}
   /* Rising a level, as the original shows it (MAIN.EXE 0x20fc6a, 0x210e77, 0x211130): the character's sheet on its Skills
      page with the face box (ALL 43) at 30,30 saying "Congratulations! / name / has made level n"; on Exit, o.gain() adds
-     the health and mana, then two lists at 20,50 (GEN 27): the combat skills with o.combat() points, then the others with
+     the health and mana, then two lists at 20,50 (GEN 27): the first twelve skills (the combat ones and Pick pocket, as the game splits
+     them) with o.combat() points, then the other six with
      o.other() points. A left click puts a point in a skill, a right click takes one back, not below where it started. */
   async levelUp(c,party,o){const S=this.S,F=this.font,io=this.F.io,B=(this.F.art.shp('ALL')||[])[43];this.tab='skills';this.scroll=0;
     const sheet=()=>this.drawSheet(c,{party,active:party.indexOf(c),gold:party.reduce((a,x)=>a+(x&&x.gold|0),0)});
@@ -96,7 +97,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
     ['Congratulations!',c.name,'has made level '+o.level].forEach((t,i)=>S.text(F,t,78,41+i*9));this.F.show();
     for(;;){const e=await io.input();if(!e)continue;if(e.type==='key'&&(e.key==='Enter'||e.key==='Escape'||e.key===' '))break;if(e.type==='down'&&e.x>=42&&e.x<72&&e.y>=72&&e.y<84)break;}
     o.gain&&o.gain();
-    for(const combat of [true,false]){let pts=(combat?o.combat:o.other)()|0;const ks=(this.C.skills||[]).filter(k=>!!k.combat===combat),start={};c.skills=c.skills||{};for(const k of ks)start[k.id]=c.skills[k.id]|0;
+    for(const combat of [true,false]){let pts=(combat?o.combat:o.other)()|0;const all=this.C.skills||[],ks=combat?all.slice(0,12):all.slice(12),start={};c.skills=c.skills||{};for(const k of ks)start[k.id]=c.skills[k.id]|0;
       sheet();await this.list(ks.map(k=>({id:k.id,name:k.name,get value(){return c.skills[k.id]|0;}})),{left:()=>pts,
         pick:(row,back)=>{const v=c.skills[row.id]|0;if(back){if(v>start[row.id]){c.skills[row.id]=v-1;pts++;}}else if(pts>0){c.skills[row.id]=v+1;pts--;}},most:8},[95,110]);}}
   /* the portrait picker (GEN 26): the slider underneath runs through the faces */

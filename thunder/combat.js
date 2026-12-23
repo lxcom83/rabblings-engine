@@ -114,7 +114,7 @@ Combat.prototype.strike=function(A,D,hand,o){const N=this.N,f=(k,d)=>N[k]==null?
  let text=open+(c.crit?'and critically hits':'and hits');
  if(n<=0)text+=D.v.party?' in the '+PARTS[part]+' but '+D.name+' is protected':' but '+D.name+' is protected';
  else text+=D.v.party?' in the '+PARTS[part]+' for '+n:' for '+n;
- return {hit:true,crit:c.crit,part:PARTS[part],damage:Math.max(0,n),text};};
+ return {hit:true,crit:c.crit,part:PARTS[part],damage:Math.max(0,n),text,skill:h.type||null,hard:D.v.defence[missile?1:0]};};   /* skill and hard: what the striker practised (MAIN.EXE 0x2178c6) */
 /* damage of a blow that landed: the worst of impaling, crushing and cutting, plus every other kind added on */
 Combat.prototype.blowDamage=function(A,D,h,o,crit,part){const N=this.N,f=(k,d)=>N[k]==null?d:N[k],kd=f('kick_damage',[2,6]),arm=j=>D.v.party?this.partArmour(D.m,part,j):(D.v.armour[j]|0);
  let phys=0,total=0;

@@ -153,7 +153,7 @@ function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fi
  const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;for(const f of foes){if(f.hp<=0||f.state==='dying'||f.state==='dead')continue;const ox=f.x-P.x,oy=f.y-P.y,d=Math.hypot(ox,oy);
   if(d>10||d<.3||(ox*dx+oy*dy)/d<.85)continue;if(typeof canSee==='function'&&!canSee(f))continue;if(d<bd){bd=d;best=f;}}
  playSound(1001);if(!best){toast(m.name.split(' ')[0]+' shoots at nothing.');return;}best.state='chase';
- {const r=CB.strike(fighter(m),foeFighter(best),0,'shoot');if(r.hit&&r.damage>0){best.hp-=r.damage;best.hurt=.25;}say2(r.text);
+ {const r=CB.strike(fighter(m),foeFighter(best),0,'shoot');if(r.hit)learnSkill(m,r.skill,r.hard);if(r.hit&&r.damage>0){best.hp-=r.damage;best.hurt=.25;}say2(r.text);
   if(best.hp<=0){best.state='dying';best.t=0;expTotal+=best.exp;giveExp(Math.trunc(best.exp/party.filter(q=>q.hp>0).length));say2(best.name+' dies');}}}
 function openOptions(){openScreen(new TSScreens.Options(hudArt,OPT,saveOpt,closeScreen));}
 /* saves: kept in this browser, four places, as in the original */
@@ -250,13 +250,12 @@ function litMat(mat,one){const u=one?{value:new THREE.Vector2(one[0],one[1])}:nu
    'if(uLMode<1.5){float dk=clamp(vDk+64.0*vDepth,-640.0,639.0);if(uLMode<0.5)dk=floor(dk*63.0/640.0)*640.0/63.0;'+
    'gl_FragColor.rgb=dk>=0.0?gl_FragColor.rgb*(1.0-dk/640.0):mix(gl_FragColor.rgb,vec3(1.0),-dk/640.0);}\n#include <fog_fragment>');};
  mat.customProgramCacheKey=()=>u?'tl-one':'tl-corner';return mat;}
-/* things (objects, items, doors, monsters, blocks): the game lights these from their own records, which we have not read yet,
-   so for now a thing takes the brightest of its own square and the open squares beside it (door squares keep the map's
-   filler light, which would leave doors black) */
-/* (ours) how a thing standing in a square is lit: by the brightest open square beside it */
-const thingLight=(x,y)=>{const cx=Math.max(0,Math.min(W-1,Math.floor(x))),cy=Math.max(0,Math.min(W-1,Math.floor(y)));let best=id(cx,cy);
- for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=cx+dx,Z=cy+dy;if(X<0||Z<0||X>=W||Z>=W)continue;const j=id(X,Z);if(M.L.fZ[j]&&sqL(j)<sqL(best))best=j;}
- return [sqL(best),sqG(best)];};
+/* (game, MAIN.EXE 0x1d2376, 0x1cef29) the game draws the things in a square while it draws that square, with that square's
+   light: 5 + 4 x (light + its group's level), the same as its floor. So objects, items, creatures and blocks take the light
+   of the square they stand in. A door is met from the square in front of it, so each face of a door takes the light of
+   the square on its side. In a fight the creature picked as the target is drawn 4 x 64 brighter (0x21c420). */
+const sqAt=(x,y)=>id(Math.max(0,Math.min(W-1,Math.floor(x))),Math.max(0,Math.min(W-1,Math.floor(y))));
+const thingLight=(x,y)=>{const i=sqAt(x,y);return [sqL(i),sqG(i)];};
 /* light groups: event 28 group type timeA timeB low high phase ramp. Types: 0 steady (low), 1 blink (low for timeA, high for timeB),
    2 pulse (hold low timeA, ramp up, hold high timeB, ramp down; ramp speed doubles per step of "ramp"), 3 random blink,
    4 flicker (a random level between low and high, every so often), 5 steady (low; also clears passing spell light).
@@ -348,7 +347,7 @@ function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').leng
  monGroup.add(sp);foes.push(f);setFoeFrame(f,pic,false);placeFoe(f);return f;}
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
  const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
-function placeFoe(f){f.sp.position.set(f.x,Y(f.z)+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0],v[1]);}}
+function placeFoe(f){f.sp.position.set(f.x,Y(f.z)+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0]-(fight&&fight.target===f&&HUD&&!LAB?64:0),v[1]);}}
 function foeView(f){/* which of the 8 views the camera sees */const a=Math.atan2(P.x-f.x,P.y-f.y),rel=((a-f.heading)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
  const s=((Math.round(rel/(Math.PI/4))%8)+8)%8;return s<=4?{v:s,flip:false}:{v:8-s,flip:true};}
 function spawnMonster(type,x,y,z){const ty=monTypes.get(type);if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
@@ -486,7 +485,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
    const oo=o==='shield_bash'&&h.type!=='shield'?'standard':(o==='backstab'&&!m.hidden?'standard':o);
    const n=h.blows|0;   /* Haste and Slow are in the hand's blows already (combat.js) */
    for(let k=0;k<n&&tt;k++){const r=CB.strike(A,foeFighter(tt),hd,oo);
-    if(r.hit&&r.damage>0){const d=r.damage;tt.hp-=d;tt.hurt=.25;playSound(1001);if(tt.cond)delete tt.cond.sleep;}
+    if(r.hit)learnSkill(m,r.skill,r.hard);if(r.hit&&r.damage>0){const d=r.damage;tt.hp-=d;tt.hurt=.25;playSound(1001);if(tt.cond)delete tt.cond.sleep;}
     await cSay(r.text);
     if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
@@ -508,7 +507,7 @@ async function foeAct(f,R){if(f.dazed===R)return;if(condOn(f,'sleep')||condOn(f,
   const live=party.filter(m=>m.hp>0);if(!live.length)return;
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
   if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
-    for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
+    for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit)learnSkill(m,r.skill,r.hard);if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
    if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
@@ -629,35 +628,65 @@ function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.now()+2600};return;}log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
 function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-roll(1,n));drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
-/* ---------- doors: panels on a square's north or west edge that slide up into the ceiling ----------
-   The game's rules (from its door loop): shut, opening, open, closing; a locked door stays shut; a door the party opens shuts
-   itself again after 200 ticks. (ours) Which edge a door stands on is in its flags in a way not read yet, so it is worked out from the map:
-   the edge with floor on both sides and walls lined up beside it. (ours) Doors opened by scripts stay open (the game's "stay open" flag
-   is not read yet either). */
+/* ---------- doors (game, MAIN.EXE 0x1bf9e9 loading, 0x1c3b96 the door loop, 0x1c40ab working one, 0x1d3217 drawing) ----------
+   A door is a panel across its square, east-west or north-south, standing "off" 64ths of the way in (most stand in the middle
+   of a doorway square). It lifts into the ceiling, or (flag 0x80) slides sideways; a negative speed sinks it or slides it
+   the other way. States: 0 shut, 3 opening, 1 open, 2 shutting. Opening it moves "speed" (a lift: pixels; a slide: 64ths of
+   the square) every 50th of a second, up to the picture's height less 1 (a lift) or 63 (a slide). An open door shuts again
+   after 200 ticks, while the party is not fighting, unless it stays open. Each face of the panel is lit by the square on its
+   side. Locked doors open with their key (held or carried) or a picked lock. */
 let doorObjs=[],doorGroup=null;
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
- doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&L[p+'H'][id(x,y)]>0;
+ doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L;
  for(const t of T.readThings(M.chunks,glb)){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
-  const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
-  const edge=sw>sn?'w':'n',h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
-  const a=edge==='n'?[X,Yq]:[X,Yq+1],b=edge==='n'?[X+1,Yq]:[X,Yq],z0=Y(t.z),z1=Y(t.z+h);
-  /* a door slides up into the ceiling: nothing above the lower of the two ceilings beside it shows */
+  const edge=(t.flags&0x10)?'n':'w',off=(t.off|0)/64,h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,slide=!!(t.flags&0x80),rev=(t.speed|0)<0;
+  /* the line the panel stands on, and the squares on its two sides */
+  const a=edge==='n'?[X,Yq+off]:[X+off,Yq+1],b=edge==='n'?[X+1,Yq+off]:[X+off,Yq],z0=Y(t.z),z1=Y(t.z+h);
+  const cl=edge==='n'?thingLight(X+.5,Yq+off+.01):thingLight(X+off+.01,Yq+.5),cb=edge==='n'?thingLight(X+.5,Yq+off-.01):thingLight(X+off-.01,Yq+.5);
+  /* a lifting door: nothing above the lower of the ceilings beside it shows; a sliding one: nothing past its doorway */
   const cz=[id(X,Yq),edge==='n'?id(X,Math.max(0,Yq-1)):id(Math.max(0,X-1),Yq)].map(i=>L.cZ[i]).filter(v=>v&&v<4000);
-  {const wi=id(X,Yq),wz=L[edge+'Z'][wi];if(L[edge+'H'][wi]>0&&wz>=t.z+h/2)cz.push(wz);}   /* or the wall above the doorway, in the same place as the door */
-  const clip=cz.length?[new THREE.Plane(new THREE.Vector3(0,-1,0),Y(Math.min(...cz)))]:null;
+  {const wi=id(X,Yq),wz=L[edge+'Z'][wi];if(L[edge+'H'][wi]>0&&wz>=t.z+h/2)cz.push(wz);}
+  const clip=[];if(!slide&&!rev&&cz.length)clip.push(new THREE.Plane(new THREE.Vector3(0,-1,0),Y(Math.min(...cz))));
+  if(!slide&&rev)clip.push(new THREE.Plane(new THREE.Vector3(0,1,0),-z0));
+  if(slide){if(edge==='n'){clip.push(new THREE.Plane(new THREE.Vector3(1,0,0),-X),new THREE.Plane(new THREE.Vector3(-1,0,0),X+1));}else{clip.push(new THREE.Plane(new THREE.Vector3(0,0,1),-Yq),new THREE.Plane(new THREE.Vector3(0,0,-1),Yq+1));}}
   for(const [tx,flip] of [[tex,false],[back,true]]){let pts=[[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
    const geo=new THREE.BufferGeometry(),pp=[],uu=[],uv=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3]){pp.push(...pts[i]);uu.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));
-   g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip}),cl)));}
-  const d={x:X,y:Yq,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq)};doorGroup.add(g);doorObjs.push(d);}}
+   g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip.length?clip:null}),flip?cb:cl)));}   /* front faces the square past the line, back the one before it */
+  /* the square edges it closes, for walking and for working it: its line, or both edges of its square when it stands inside */
+  const edges=off<.05?[[edge,X,Yq]]:off>.95?[[edge,edge==='n'?X:X+1,edge==='n'?Yq+1:Yq]]:[[edge,X,Yq],[edge,edge==='n'?X:X+1,edge==='n'?Yq+1:Yq]];
+  const d={x:X,y:Yq,edge,off,edges,z:t.z,h,mesh:g,p:0,slide,rev,speed:Math.abs(t.speed|0),key:dkey(X,Yq),item:t.key|0,usedUp:!!(t.flags2&4),lockDiff:(t.flags&4)?-1:t.lockDiff|0,
+   stay:!!((t.flags&2)||(t.flags2&1)),sOpen:t.sOpen||116,sShut:t.sShut||117};doorGroup.add(g);doorObjs.push(d);
+  if(!doors[d.key]){const st={s:0,locked:!!(t.flags&1)};if(t.flags&0x22)st.s=3;else if(t.flags&0x40)st.s=2;doors[d.key]=st;}
+  const st=doors[d.key];if(st.s===1){d.p=1;placeDoor(d);}}}
 const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
-const doorOn=(p,x,y)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y);
-function partyInDoorway(d){const R=RAD+.05;return d.edge==='n'?Math.abs(P.y-d.y)<R&&P.x>d.x-R&&P.x<d.x+1+R:Math.abs(P.x-d.x)<R&&P.y>d.y-R&&P.y<d.y+1+R;}
-function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
- if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);d.mesh.position.y=Y(d.h*d.p);}}}
-function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117);st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
- if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}playSound(1117);st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
+const doorOn=(p,x,y)=>doorObjs.find(d=>d.edges.some(e=>e[0]===p&&e[1]===x&&e[2]===y));
+function partyInDoorway(d){const R=RAD+.05;if(d.edge==='n'){const ly=d.y+d.off;return Math.abs(P.y-ly)<R+(d.edges.length>1?.5:0)&&P.x>d.x-R&&P.x<d.x+1+R;}const lx=d.x+d.off;return Math.abs(P.x-lx)<R+(d.edges.length>1?.5:0)&&P.y>d.y-R&&P.y<d.y+1+R;}
+function placeDoor(d){const m=d.mesh;m.position.set(0,0,0);const k=d.p;if(!d.slide){m.position.y=Y(d.h*k)*(d.rev?-1:1);return;}const s=k*63/64*(d.rev?-1:1);if(d.edge==='n')m.position.x=s;else m.position.z=s;}
+/* the door loop: every 50th of a second, as the game counts its clock */
+let doorClk=0;
+function stepDoors(){const now=CLK.all;let n=now-doorClk;doorClk=now;if(n<=0||n>50)n=n>50?50:0;if(!n)return;
+ for(const d of doorObjs){const st=doorState(d),full=d.slide?63:Math.max(1,d.h-1),step=n*d.speed/(d.slide?64:Math.max(1,d.h));
+  if(st.s===3){d.p=Math.min(full/(d.slide?64:Math.max(1,d.h)),d.p+step);if(d.p>=full/(d.slide?64:Math.max(1,d.h))-1e-6){st.s=1;st.at=now;}placeDoor(d);}
+  else if(st.s===1){if(!d.stay&&now-(st.at||0)>=200){st.s=2;st.at=now;playSound(1000+d.sShut);}}
+  else if(st.s===2){if(fight){continue;}if(partyInDoorway(d))continue;d.p=Math.max(0,d.p-step);if(d.p<=0){st.s=0;}placeDoor(d);}}}
+/* (game, MAIN.EXE 0x215d4c) learning by doing: when a skill succeeds against something harder than half the skill, the
+   character banks a roll of 1 to (2 x how hard - the skill); once more than three times the skill is banked, the skill
+   rises by one and the bank empties. The game does this for weapon blows that land, picked locks and the scripts' skill tests. */
+function learnSkill(m,id,hard){if(!m||!id||!m.skills)return;const v=m.skills[id]|0;if(v<=0||v>=10000)return;const gap=2*(hard|0)-v;if(gap<=0)return;
+ m.practice=m.practice||{};m.practice[id]=(m.practice[id]|0)+roll(1,gap);if(m.practice[id]>3*v){m.skills[id]=v+1;m.practice[id]=0;log('  '+m.name+"'s "+id.replace(/_/g,' ')+' rises to '+(v+1));if(CB)m.weapon=CB.skill(m,CB.weaponSkill(m));}}
+/* the party works a door (0x1e9de6): its key opens the lock (a held key first, then any pouch), else the active member tries
+   to pick it (0x215fab: Lock picking against how hard it is, if it can be picked); then the door opens, or shuts if it is open */
+function useDoor(d){const st=doorState(d);
+ if(st.locked&&d.item){const it=(RULES.items||[]).find(i=>i.num===d.item);if(it){const has=party.find(m=>(m.pack||[]).includes(it.id)||Object.values(m.equip||{}).includes(it.id));
+   if(has){st.locked=false;if(d.usedUp){const k=(has.pack||[]).indexOf(it.id);if(k>=0)has.pack.splice(k,1);}log('  the '+it.name+' opens the lock');}}}
+ if(st.locked&&d.lockDiff>=0){const m=party[hudState.active|0];if(m&&m.hp>0){const ok=TSCombat.contest(CB.skill(m,'lock_picking'),d.lockDiff,1).r>0;
+   if(ok){st.locked=false;learnSkill(m,'lock_picking',d.lockDiff);}toast(m.name+(ok?' successfully picks the lock on the door.':' fails to pick the lock on the door.'));log('  '+m.name+(ok?' picks':' fails to pick')+' the lock at '+d.x+','+d.y);}}
+ workDoor(d,false);}
+/* 0x1c40ab: a locked door does nothing unless forced (script event 2); an open or opening one shuts, else it opens */
+function workDoor(d,force){const st=doorState(d);if(st.locked&&!force){log('  door '+d.x+','+d.y+' is locked');return;}
+ if(st.s===1||st.s===3){st.s=2;st.at=CLK.all;playSound(1000+d.sShut);log('  door '+d.x+','+d.y+' shuts');}else{st.s=3;st.at=CLK.all;playSound(1000+d.sOpen);log('  door '+d.x+','+d.y+' opens');}}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
 const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
@@ -775,7 +804,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     const first=cubes.find(k=>k.id===a[0]),d=first?(ax===0?v/64-first.x0:ax===1?v/64-first.y0:v-first.z):0;
     for(const k of cubes)if(k.id===a[0]){if(ax===0)k.xTo=k.x0+d;else if(ax===1)k.yTo=k.y0+d;else k.zTo=k.z+d;k.speed=Math.min(600,Math.max(40,(a[2]||1)*10));n++;}
     log('  block '+a[0]+' moves '+['along x','along y','up/down'][ax>2?2:ax]+' to '+v+(n?'':' (no such block)'));break;}
-   case 19:case 20:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.locked&&e.type===19){log('  door '+cell(a[0])+' is locked');break;}d.s=e.type===19?3:0;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}
+   case 19:case 20:{const st=doors[a[0]]||(doors[a[0]]={s:0}),d=doorObjs.find(o=>o.key===a[0]);st.s=e.type===19?3:2;st.at=CLK.all;if(d)playSound(1000+(e.type===19?d.sOpen:d.sShut));log('  door '+cell(a[0])+(e.type===19?' opens':' shuts'));break;}   /* (game 0x1e1bdb, 0x1e1c91) 19 opens a door, locked or not; 20 shuts it */
    case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
    case 10:{const [x,y,z]=a;if(x<64&&y<64){M.L.fZ[y*64+x]=z;worldDirty=true;log('  floor '+x+','+y+' to '+z);}break;}
    case 72:{const dir=a[0]&7,str=a[2]<32768?a[2]:a[2]-65536,x=varArg(a[3]),y=varArg(a[4]),[dx,dy]=DIRS[dir];   /* 72 dir repeat strength x y: a current or a shove */
@@ -788,7 +817,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 11:{const x=varArg(a[0]),y=varArg(a[1]),p=(a[2]&255)===1?'n':'w';   /* 11 x y edge front back bottom: put a wall there (its height is the picture's) */
     if(x<64&&y<64){const i=id(x,y),t=wallTex(a[3]||a[4]);M.L[p+'A'][i]=a[3];M.L[p+'B'][i]=a[4];M.L[p+'Z'][i]=a[5];M.L[p+'H'][i]=t?t.userData.h:96;M.L[p+'Off'][i]=0;worldDirty=true;
      log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' becomes picture '+a[3]+(a[4]!==a[3]?'/'+a[4]:''));}break;}
-   case 2:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.s===0&&d.locked){log('  door '+cell(a[0])+' is locked');break;}d.s=d.s?0:3;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}   /* 2 square: work the door */
+   case 2:{const d=doorObjs.find(o=>o.key===a[0]);if(d)workDoor(d,true);else log('  no door at '+cell(a[0]));break;}   /* 2 square: work the door, even if it is locked (game 0x1e1a0a) */
    case 3:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=!d.locked;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}   /* 3 square: lock or unlock it */
    case 9:{const d=a[2]<32768?a[2]:a[2]-65536;if(slideWall(a[0],a[1],d,a[3],a[4]))log('  wall '+a[0]+','+a[1]+' '+(a[3]===1?'north':'west')+' slides '+(d>0?'up ':'down ')+Math.abs(d)+(a[4]?'':' at once'));break;}   /* 9 x y distance edge speed */
    case 12:{const x=a[0]&255,y=a[0]>>8,p=(a[1]&255)===1?'n':'w';if(x<64&&y<64){M.L[p+'H'][id(x,y)]=0;worldDirty=true;log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' removed');}break;}   /* 12 square edge */
@@ -898,7 +927,6 @@ let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
 const varArg=v=>v>=32768?(vars[65536-v]||0):v;   /* a negative number in a script means "the value of flag n" */
 function gameTick(){if(!M)return;
- for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;playSound(1117);}}
  /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
  const sq=Math.floor(P.x)+','+Math.floor(P.y);
  for(const [k,c] of currents){if(k!==sq){currents.delete(k);continue;}if(!busy)tryMove(c.dx*c.n/64,c.dy*c.n/64);}
@@ -941,7 +969,7 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
   const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
  lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
  if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
- stepDoors(dt);stepFoes(dt);
+ stepDoors();stepFoes(dt);
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
