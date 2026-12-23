@@ -57,12 +57,18 @@ function monsterList(){const b=new Uint8Array(120);const m=(o,n,hp,exp)=>{for(le
  m(0,'Nobody',1,0);m(60,'Test Slime',2,50);b[60+47]=1;return b;}
 function mobOf(monsters){const b=[];for(let i=0;i<16;i++)b.push(255);for(let i=0;i<16;i++)b.push(i===0?1:255);for(let i=0;i<16;i++)b.push(255);
  b.push(255,255,255,255);for(const [x,y] of monsters)b.push(x&255,y&255,0,0);b.push(255,255,255,255,255,255,255,255);return new Uint8Array(b);}
+/* a tiny CD-ROM image with raw 2352-byte sectors: GAME/<files> */
+function disc(files){const S=2352,secs=[],put=(n,b)=>{for(let i=0;i*2048<b.length||!i;i++){const s=new Uint8Array(S);s.set([0,255,255,255,255,255,255,255,255,255,255,0,0,2,0,1]);s.set(b.subarray(i*2048,i*2048+2048),16);secs[n+i]=s;}};
+ const rec=(name,lba,size,dir)=>{const n=33+name.length+(name.length%2?0:1),r=new Uint8Array(n);r[0]=n;u32(r,2,lba);u32(r,10,size);r[25]=dir?2:0;r[32]=name.length;for(let i=0;i<name.length;i++)r[33+i]=name.charCodeAt(i);return [...r];};
+ const pad=a=>{const b=new Uint8Array(2048);b.set(a);return b;};let lba=22;const recs=files.map(([n,b])=>{const r=rec(n+';1',lba,b.length);put(lba,b);lba+=Math.ceil(b.length/2048);return r;}).flat();
+ const vol=new Uint8Array(2048);vol.set([1,67,68,48,48,49]);vol.set(rec('\0',20,2048,1),156);put(16,vol);put(20,pad([...rec('\0',20,2048,1),...rec('\x01',20,2048,1),...rec('GAME',21,2048,1)]));put(21,pad([...rec('\0',21,2048,1),...rec('\x01',20,2048,1),...recs]));
+ const out=new Uint8Array(lba*S);for(let i=0;i<lba;i++)if(secs[i])out.set(secs[i],i*S);out.set(new Uint8Array([0,255,255,255,255,255,255,255,255,255,255,0,0,2,0,1]),0);return out;}
 const HEROES=[['Test Knight',{cls:0,hp:40}],['Test Cleric',{cls:3,sp:20,book:[1,14,21]}],['Test Mage',{cls:4,sp:20,book:[0,22],skills:[4]}]];
 function playable(o={}){const [chr,pty]=party(o.heroes||HEROES,o.at||[28,8,8,0]),txt=new Uint8Array([...TOWN_TEXT.join('\0')+'\0'].map(c=>c.charCodeAt(0)));
  return {cc:packCC([['mm4.pal',pal()],['ftown1.fwl',sprite()],['ftown2.fwl',sprite()],['001.mon',sprite()],['xeen.mon',monsterList()],['aaze0028.txt',txt]],true),
   cur:packCC([['maze0023.dat',land(23)],['maze0023.evt',new Uint8Array([ev(5,13,0,0,17,10),ev(2,2,0,0,17,12)].flat())],['maze0033.dat',dark(33)],['maze0001.dat',land()],['maze0001.mob',mobOf([])],['maze0028.dat',town()],['maze0028.mob',mobOf(o.monsters||[])],['maze0028.evt',new Uint8Array(TOWN_EVENTS)],
    ['maze.chr',chr],['maze.pty',pty]],false)};}
-module.exports={packCC,LAND,playable,HEROES,
+module.exports={disc,packCC,LAND,playable,HEROES,
  cc:()=>packCC([['mm4.pal',pal()],['ftown1.fwl',sprite()]],true),
  cur:()=>packCC([['maze0001.dat',maze(1,true)],['maze0001.mob',mob()],['maze0025.dat',maze(25,false)]],false)};
 if(require.main===module){const fs=require('fs'),d=process.argv[2]||'.';fs.writeFileSync(d+'/XEEN.CC',module.exports.cc());fs.writeFileSync(d+'/XEEN.CUR',module.exports.cur());console.log('wrote test XEEN.CC and XEEN.CUR to',d);}

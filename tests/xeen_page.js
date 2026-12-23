@@ -53,9 +53,15 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    await pg.skill(14,2);ok(await walk(pg)==='1,7,3','two of three swim: still stopped');
    await pg.skill(14,'all');ok(await walk(pg)==='1,9,3','all swim: across the shallows, stopped by deep water');
    await pg.evaluate(()=>{lab.play().buffs={water:1};});await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',9);else await pg.hold('ArrowUp',60000);ok(await pg.at()==='1,14,3','Walk on Water: across everything, stopped at the edge of the world');
-   await pg.evaluate(()=>{lab.play().buffs={};});await pg.skill(14,0);await pg.go(1,9,3,3);if(set.move==='c')await pg.step('ArrowUp',3);else await pg.hold('ArrowUp',40000);ok(/^1,[0-7],3$/.test(await pg.at()),'left in the water when the spell ends: wades out');
+   await pg.evaluate(()=>{lab.play().buffs={};});await pg.skill(14,0);await pg.go(1,9,3,3);if(set.move==='c')await pg.step('ArrowUp',3);else await pg.hold('ArrowUp',40000);{const at=await pg.at();ok(/^1,[0-7],3$/.test(at),'left in the water when the spell ends: wades out ('+at+')');};
    await pg.go(1,4,8,1);await pg.step('ArrowUp',2);ok(await pg.at()==='1,4,8','a mountain stops the party');await pg.skill(9,2);await pg.go(1,4,8,1);if(set.move==='c')await pg.step('ArrowUp',2);else await pg.hold('ArrowUp',40000);ok(/^1,[67],8$/.test(await pg.at()),'two Mountaineers climb it');
    if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'water-'+set.move+'.png')});await pg.context().close();}
+  console.log('Out of the water, walking freely, from many spots');
+  {const pg=await open(FX.playable({at:[1,9,3,3]}),{...CLASSIC,move:'r',screen:'x'});
+   /* step the walk itself, not the clock: small and large strides from different places in the square */
+   const stuck=await pg.evaluate(()=>{const bad=[];for(const x of [8.1,8.5,8.9,9.05,9.5,9.95])for(const d of [.05,.11,.23,.4]){lab.player.x=x*4;lab.player.z=-3.5*4;for(let i=0;i<900;i++)lab.tryMove(-d,0);if(lab.player.x/4>=8)bad.push(x+'/'+d+' ended at '+(lab.player.x/4).toFixed(2));}return bad;});
+   ok(!stuck.length,'never stuck at the edge of a square'+(stuck.length?': '+stuck[0]:''));
+   const got=await pg.evaluate(()=>{const bad=[];for(const d of [.05,.23,.4,1]){lab.player.x=6.5*4;lab.player.z=-3.5*4;for(let i=0;i<900;i++)lab.tryMove(d,0);if(lab.player.x/4>=8)bad.push(d);}return bad;});ok(!got.length,'and still never let in from the shore');await pg.context().close();}
   console.log('Special places');
   {const pg=await open(FX.playable({at:[23,5,12,0]}),CLASSIC);await pg.step('ArrowUp');ok(await pg.at()==='23,5,13','at the mine');await pg.keyboard.press('Space');await pg.waitForTimeout(700);ok(await pg.at()==='33,7,1','and in: Dwarf Mine 1, where the original puts you');
    await pg.go(23,2,2);await pg.keyboard.press('Space');await pg.waitForTimeout(400);ok(/other half/.test(await pg.textContent('#msg')),'a pyramid without the Darkside files says so');await pg.context().close();}

@@ -20,7 +20,7 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 
 Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, scripts, people, shops, guilds, training, fights, spells, resting, saving and the endings (as text). `docs/ENGINE-STATUS.md` has the table. Every scripted square of all three games (5,148 of them) has been run through the player with random answers, without an error.
 
-**Which files.** World of Xeen is GOG's Might and Magic 4-5. The CD version is the one we follow: its starting files are in the `WORLD` folder, and the player picks those when it is given the whole game folder. The floppy version's files beside them still load on their own, but GOG's floppy `DARK.CUR` is somebody's half-played game. Saves made on either are found again.
+**Which files.** World of Xeen is GOG's Might and Magic 4-5. The CD version is the one we follow: its starting files are in the `WORLD` folder and its own XEEN.CC and DARK.CC are inside the disc image `GAME1.GOG`. Give the player the whole game folder and it uses those; the archives lying beside the image are the floppy version's, with slightly different wording. The floppy version's files beside them still load on their own, but GOG's floppy `DARK.CUR` is somebody's half-played game. Saves made on either are found again.
 
 **Classic** (the slider's left end) plays as the original does:
 - One square or a quarter turn at a time; monsters move when the party steps. Ten minutes a step outdoors, one indoors.

@@ -27,6 +27,19 @@ function readCC(bytes,label){
   getId(id){const e=entries.get(id);if(!e)return null;const out=u8.slice(e.pos,e.pos+e.size);if(xor)for(let i=0;i<out.length;i++)out[i]^=xor;return out;},
   get(nm){const e=entries.get(nameId(nm));if(!e)return null;const out=u8.slice(e.pos,e.pos+e.size);if(xor)for(let i=0;i<out.length;i++)out[i]^=xor;return out;}};}
 
+// ---------- the CD version's disc image (GAME1.GOG): an ordinary CD-ROM image, whose GAME folder holds the CD's own XEEN.CC and DARK.CC ----------
+// at(offset, length) gives a piece of the file, so a 40 MB image is not read whole. Returns [{name, bytes}] for the names asked for.
+async function readDisc(at,want){
+ const head=await at(0,16),raw=head[0]===0&&head[1]===255&&head[10]===255&&head[11]===0,SZ=raw?2352:2048,SKIP=raw?(head[15]===2?24:16):0;   // raw sectors carry a header round their 2048 bytes
+ const read=async(lba,size)=>{const n=Math.ceil(size/2048),b=await at(lba*SZ,n*SZ),out=new Uint8Array(n*2048);if(!raw)return b.subarray(0,size);for(let i=0;i<n;i++)out.set(b.subarray(i*SZ+SKIP,i*SZ+SKIP+2048),i*2048);return out.subarray(0,size);};
+ const u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,vol=await read(16,2048);
+ if(String.fromCharCode(...vol.subarray(1,6))!=='CD001')throw new Error('This is not a CD-ROM image.');
+ const out=[],dirs=[[u32(vol,158),u32(vol,166)]];
+ for(let d=0;d<dirs.length&&d<64;d++){const b=await read(...dirs[d]);
+  for(let p=0;p<b.length;){const n=b[p];if(!n){p=(Math.floor(p/2048)+1)*2048;continue;}const name=String.fromCharCode(...b.subarray(p+33,p+33+b[p+32])).split(';')[0].toUpperCase(),lba=u32(b,p+2),size=u32(b,p+10);
+   if(b[p+32]>1||name>' '){if(b[p+25]&2)dirs.push([lba,size]);else if(want.includes(name)&&!out.some(o=>o.name===name))out.push({name,bytes:await read(lba,size)});}p+=n;}}
+ return out;}
+
 // ---------- palette: 256 colours, 0-63 per channel ----------
 function readPalette(b){const p=new Uint8Array(768);for(let i=0;i<768;i++)p[i]=Math.min(255,Math.round((b[i]&63)*255/63));return p;}
 
@@ -174,6 +187,6 @@ function readSide(cc,cur,label){
  areas.sort((a,b)=>(b.outdoors-a.outdoors)||(b.mazes.length-a.mazes.length)||(a.id-b.id));
  return {label,cc,cur,mazes,areas};}
 
-const XEEN={readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
+const XEEN={readDisc,readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
 if(typeof module!=='undefined'&&module.exports)module.exports=XEEN;else root.XEEN=XEEN;
 })(typeof self!=='undefined'?self:this);

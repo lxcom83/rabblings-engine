@@ -138,7 +138,7 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
  <p>Walk the Might and Magic Xeen worlds in 3D from your own copy of the games. Load as many as you have: Clouds and Darkside join up as World of Xeen, and Swords of Xeen can sit alongside.</p>
  <div id="drop">Drop your game folders or files here
   <div class="row"><label class="btn">Choose game folder<input id="folder" type="file" webkitdirectory multiple></label>
-  <label class="btn">Choose files<input id="files" type="file" multiple accept=".cc,.cur,.dat,.CC,.CUR,.DAT"></label></div>
+  <label class="btn">Choose files<input id="files" type="file" multiple accept=".cc,.cur,.dat,.gog,.CC,.CUR,.DAT,.GOG"></label></div>
   <p class="st">You can add more than one folder, one after another. The game's XEEN.DAT is optional: add it to see item names.</p></div>
  <table id="games"></table>
  <div id="loadmsg"></div>
@@ -252,6 +252,10 @@ async function questList(){if(!side||game.busy||$('party').style.display==='bloc
 async function takeFiles(list){evCache.clear();const oldHash={};for(const k in CURS)if(files[CURS[k]])oldHash[k]=fileHash(files[CURS[k]]);
  $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
  const seen=[],pickedFile={};let gotDat=false;
+ /* World of Xeen's CD version keeps its own XEEN.CC and DARK.CC on its disc (GAME1.GOG); the ones beside it are the floppy version's */
+ {const disc=[...list].find(f=>/^GAME[12]\.(GOG|BIN|IMG|ISO)$/i.test(f.name||''));if(disc){$('loadmsg').textContent='Reading the CD...';
+  try{const at=async(o,n)=>disc.bytes instanceof Uint8Array?disc.bytes.subarray(o,o+n):new Uint8Array(await disc.slice(o,o+n).arrayBuffer());
+   list=[...list,...(await XEEN.readDisc(at,['XEEN.CC','DARK.CC'])).map(f=>({name:f.name,bytes:f.bytes,relPath:'world/'+f.name}))];}catch(e){console.warn('the disc image could not be read:',e.message);}}}   /* then the files beside it do */
  for(const f of list){const nm=(f.name||'').toUpperCase();if(nm==='XEEN.DAT'){gotDat=true;try{readItemNames(f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer()));}catch(e){}continue;}
   if(/^(XEEN|DARK|SWRD)\.(CC|CUR)$/.test(nm)){if(/CUR$/.test(nm)&&fileRank(f)[0]===0){const b=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());(otherCurs[nm]=otherCurs[nm]||new Set()).add(fileHash(b));}   /* saves made on the other version are still found */
    if(seen.includes(nm)&&!betterFile(f,pickedFile[nm]))continue;pickedFile[nm]=f;$('loadmsg').textContent='Reading '+nm+'...';seen.push(nm);}else continue;files[nm]=f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(await f.arrayBuffer());}
@@ -1447,11 +1451,11 @@ function tryMove(dx,dz){
  if(player.fly){player.x+=dx;player.z+=dz;return;}
  const R=0.35,sq=(wx,wz)=>[Math.floor(wx/S),Math.floor(-wz/S)];
  for(const [mx,mz] of [[dx,0],[0,dz]]){const nx=player.x+mx,nz=player.z+mz,[ax,ay]=sq(player.x,player.z);let ok=true;
-  for(const [ox,oz] of [[R,R],[R,-R],[-R,R],[-R,-R]]){const [bx,by]=sq(nx+ox,nz+oz);
-   if(area.outdoors&&(bx!==ax||by!==ay)){const why=groundStops(bx,by);if(why==='mountain'){ok=false;sayStopped(why);break;}}   /* say why, not just stop */
+  for(const [ox,oz] of [[R,R],[R,-R],[-R,R],[-R,-R]]){const [bx,by]=sq(nx+ox,nz+oz),[wx,wy]=sq(player.x+ox,player.z+oz),fresh=bx!==wx||by!==wy;   /* fresh: this corner enters a new square. One still trailing in the square being left must not hold the party there */
+   if(area.outdoors&&fresh&&(bx!==ax||by!==ay)){const why=groundStops(bx,by);if(why==='mountain'){ok=false;sayStopped(why);break;}}   /* say why, not just stop */
    if(bx!==ax&&by!==ay){if(eventEdge(ax,ay,bx,ay)||eventEdge(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)&&wallBetween(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)||wallBetween(bx,ay,bx,by)){ok=false;break;}}
    else if((bx!==ax||by!==ay)&&(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by))){ok=false;break;}
-   if(bx!==ax||by!==ay){const why=groundStops(bx,by);if(why){ok=false;sayStopped(why);break;}}}
+   if(fresh&&(bx!==ax||by!==ay)){const why=groundStops(bx,by);if(why){ok=false;sayStopped(why);break;}}}
   if(ok){player.x=nx;player.z=nz;}else if(!area.outdoors&&!game.busy)shutAhead();}}
 const keys={};
 /* Day of the Destroyer keys: each key is turned into the Xeen key that does the same thing, so one handler serves both */
