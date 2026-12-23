@@ -31,7 +31,7 @@ function create(H){
  /* ---------- blows ---------- */
  async function monsterGo(st,f,far){const o=st.world;if(f.held()||f.hp<=0)return true;if(!far)o.attackLook(f);o.voice(f);await pause(st,far?120:260);
   for(let a=0;a<Math.max(1,f.st.attacks|0);a++){const here=st.heroes(),T=FR.targets(f.st,here,H.rnd);if(!T.length)return false;
-   for(const m of T){const B=o.strike(f,m,st.block.has(m));if(!B.length){H.fx('miss');continue;}for(const b of B)st.hurt.set(m,{kind:SPLAT[b.kind|0]|0,until:performance.now()+320});}
+   for(const m of T){const B=o.strike(f,m,st.block.has(m));if(!B.length){H.fx(6);continue;}for(const b of B)st.hurt.set(m,{kind:SPLAT[b.kind|0]|0,until:performance.now()+320});}
    await pause(st,180);if(o.fallen())return true;}
   return true;}
  /* those hit show it, the fallen for the last time */
@@ -63,7 +63,7 @@ function create(H){
     if(!x){st.acted.clear();st.block.clear();const shots=await world.round();for(const f of shots)if(!await monsterGo(st,f,true)){end='down';break;}continue;}
     if(!x.hero){st.acted.add(x.key);st.hero=null;if(!await monsterGo(st,x.f))end='down';continue;}
     st.hero=x.m;let idle=0;
-    for(;;){draw(st);const k=await s.key(TICK*3);if(!world.still())break;if(k===null){if(++idle===30)idle=0;continue;}
+    for(;;){draw(st);const k=await s.key(TICK*3);if(!world.still())break;if(k===null){if(++idle===5&&st.foes[st.pick])H.fx(st.foes[st.pick].st.growl);continue;}
      const f=/^F([1-6])$/.exec(k);
      if(/^[123]$/.test(k)){if(st.foes[k-1])st.pick=k-1;continue;}
      if(k==='ArrowLeft'||k==='ArrowRight'){await world.turn(k==='ArrowLeft'?-1:1);const shots=await world.round();for(const q of shots)if(!await monsterGo(st,q,true)){end='down';break;}if(end||world.fallen()||!world.foes().length)break;continue;}
@@ -81,15 +81,17 @@ function create(H){
   try{for(const f of list){if(!world.still())break;world.voice(f);await show(150);
     for(let a=0;a<Math.max(1,f.st.attacks|0);a++){const T=FR.targets(f.st,H.party(),H.rnd);if(!T.length)return false;for(const m of T)for(const b of world.strike(f,m,false))st.hurt.set(m,{kind:SPLAT[b.kind|0]|0,until:performance.now()+320});await show(220);}
     if(world.fallen())return false;}}finally{s.stop();}return true;}
+ /* harm outside a fight: a splash of its kind over each face it struck */
+ async function splash(L){L=L.map(([m,k])=>[H.party().indexOf(m),SPLAT[k]|0]).filter(([i])=>i>=0);if(!L.length)return;s.start();try{s.wipe();H.townScreen.faces();for(const [i,k] of L)s.draw('charpow.icn',k,X[i],150);s.show();await new Promise(r=>setTimeout(r,220));}finally{s.stop();}}
  /* ---------- "The Party Found": gold and gems, then each thing with the hero who takes it ---------- */
- async function found(L,first){s.start();s.open(10);s.text(10,'\r\x0cd'+F(W('The Party Found:','\x03cThe Party Found:\n\n\x03r\t000%lu Gold\n%lu Gems'),L.gold||0,L.gems||0));s.show();
+ async function found(L,first){if(L.gold||L.gems)H.fx(54);s.start();s.open(10);s.text(10,'\r\x0cd'+F(W('The Party Found:','\x03cThe Party Found:\n\n\x03r\t000%lu Gold\n%lu Gems'),L.gold||0,L.gems||0));s.show();
   const room=(cat)=>FR.finder(H.party(),cat,first);let lost=false;
   const hold=ms=>s.key(ms);
   for(const cat of ['weapons','armour','jewellery','other'])for(const g of L.items.filter(x=>x.cat===cat)){const i=room(cat);if(i<0){lost=true;continue;}const m=H.party()[i];m.gear=m.gear||[];m.gear.push(Object.assign({},g,{worn:0}));
-    H.fx('found');s.text(10,W('04077\n','\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077'));s.show();await hold(60);s.text(10,F(W('%s found: %s','\x0b060\t000\x03c%s found: %s'),m.name,H.baseName(g)));s.show();await hold(1100);}
-  for(const v of L.special||[]){const i=Math.max(0,H.party().findIndex(m=>H.able(m)));s.text(10,'\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077');s.text(10,F(W('%s found: %s','\x0b060\t000\x03c%s found: %s'),H.party()[i].name,'\x0c04 * \x0cd'+v));s.show();await hold(1100);}
+    H.fx(20);s.text(10,W('04077\n','\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077'));s.show();await hold(60);s.text(10,F(W('%s found: %s','\x0b060\t000\x03c%s found: %s'),m.name,H.baseName(g)));s.show();await hold(1100);}
+  for(const v of L.special||[]){H.fx(20);const i=Math.max(0,H.party().findIndex(m=>H.able(m)));s.text(10,'\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077');s.text(10,F(W('%s found: %s','\x0b060\t000\x03c%s found: %s'),H.party()[i].name,'\x0c04 * \x0cd'+v));s.show();await hold(1100);}
   if(lost){s.text(10,W('Warning!  BackPacks Full','\x0b007\x0c12Warning!  BackPacks Full!\x0cd\nPress a Key'));}
   s.text(10,W('37Hit a key','\x03l\x0b120\t000\x04077\x03c\x0c37Hit a key\x0cd'));s.setButtons([]);s.show();await s.anyKey();s.close(10);s.stop();return !lost;}
- return {run,shots,found,redraw:()=>live&&draw(live),get on(){return !!live;},get state(){return live;}};}
+ return {run,shots,splash,found,redraw:()=>live&&draw(live),get on(){return !!live;},get state(){return live;}};}
 root.XeenFightScreen={create};
 })(window);

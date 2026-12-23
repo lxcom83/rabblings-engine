@@ -109,7 +109,7 @@ function create(ctx){
     const X=flip?X0-M[c]:X0+M[c];if(X>=L&&X<R&&Y>=T)px[Y*W+X]=v;}}}
  function draw(n,i,x,y,small=0,flip=0){const S=n&&sprite(n);if(!S||i<0||i>=S.count)return;piece(S.get(i,0),x,y,small,flip);piece(S.get(i,1),x,y,small,flip);}
  /* v: {x,y,facing, square(x,y)->{raw,flags}|null, map:{id,style,outdoors,walls,ground}, side, sky, dark, tick, odd (steps taken), spun (turns taken),
-    things:[{x,y,file,id,dir}], hung:[{x,y,dir,file,id}], moves and swings: the files that say how things and hung pictures move, monsters:[{x,y,file,frame,bobs}], flying:[{lane,far,file,frame,flip}], own (show monsters on the party's own square)} */
+    things:[{x,y,file,id,dir}], hung:[{x,y,dir,file,id}], moves and swings: the files that say how things and hung pictures move, monsters:[{x,y,file,frame,bobs}], flying:[{lane,far,file,frame,flip}], own (show monsters on the party's own square), open (the door in front is opening)} */
  function paint(v){px.fill(0);if(v.dark)return px;
   const f=v.facing&3,F=STEP[f],G=STEP[(f+1)&3],list=[],put=(o,n,i,x,y,small,flip)=>{if(n&&i>=0)list.push({o,n,i,x,y,small,flip});};
   const place=(r,a)=>[v.x+G[0]*r+F[0]*a,v.y+G[1]*r+F[1]*a],sq=AT.map(([r,a])=>v.square(...place(r,a))),out=v.map.outdoors;
@@ -126,7 +126,7 @@ function create(ctx){
    for(const w of WALLS){const t=hidden.wall[w.n];if(!t||hidden.by(w.hid))continue;
     if(w.pic==='F'||w.pic==='M'||w.pic==='N'){const i=t===12?slow+1:FAR[t];put(w.o,'f'+st+(w.pic==='F'?4:3)+'.fwl',i+(w.pic==='M'?17:0),w.x,w.y,0,0);}
     else put(w.o,side,w.pic+(t===2?24:0),w.x,w.y,0,w.flip);}
-   const own=hidden.wall[0x1b];if(own){const [k,i]=NEAR[own];put(0x102e,'f'+st+k+'.fwl',own===12?slow+1:i,32,24,0,0);}
+   const own=hidden.wall[0x1b];if(own){const [k,i]=NEAR[own];put(0x102e,'f'+st+k+'.fwl',own===12?slow+1:own===4&&v.open?(st==='town'?10:1):i,32,24,0,0);}
    for(const [n,by,o,x] of [[0x19,0x1c,0x1016,-136],[0x1a,0x1d,0x1046,200]]){const t=hidden.wall[n];if(!t||hidden.by([[by]]))continue;if(t===2)put(o,'f'+st+'2.fwl',9,x,24,0,0);else if([1,3,4,5,8,9,12,13].includes(t))put(o,'f'+st+'1.fwl',0,x,24,0,0);}
    for(const [o,[r,a],x,y,small,hid] of HUNG){if(hidden.by(hid))continue;const [X,Y]=place(r,a),p=(v.hung||[]).find(q=>q.x===X&&q.y===Y&&q.dir===f);if(p)put(o,p.file,v.tick%Math.max(1,(ctx.swing?ctx.swing(v.swings,p.id):0)||1),x,y,small,0);}}
   for(const s of SPOTS){if(hidden.by(s.hid))continue;const [X,Y]=place(...s.at),d=s.at[1];

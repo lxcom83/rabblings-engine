@@ -44,5 +44,7 @@ async function fallen(f,side){let i,j;f.keep();f.voc('fire.voc');for(i=0;i<36;i+
 async function laugh(f,side,draw){let again=0;for(let i=0;i<=(side?10:23);i++){f.mark();draw(i);if(!side&&(i===1||i===11))f.fx(33);await f.wait(2);if(!side&&i===15)f.fx(34);if(i===10-side&&again<side+1){i=-1;again++;}if(!f.playing()&&f.digital())break;}}
 async function swordsLost(f){f.raw('blank.raw');f.pal('scr.pal');f.draw('lose.int',0,0,0);f.draw('lose.int',1,160,0);await f.fadeIn(0x81);f.voc('laff1.voc');while(f.playing())await f.breath();await f.steady(()=>f.press());await f.fadeOut(4);}
 async function swordsWon(f){f.raw('blank.raw');f.pal('scr.pal');f.draw('win.int',0,0,0);f.draw('win.int',1,160,0);await f.fadeIn(0x81);f.voc('ch1.voc');await f.steady(()=>f.press());await f.fadeOut(4);}
-root.XeenFilms=Object.assign(root.XeenFilms||{},{tower,sphinx,dungeon,gate,fallen,swordsLost,swordsWon});
+/* one night in twenty Alamar is in the party's dreams (1813:0e15) */
+async function dream(f){await f.fadeOut(4);f.raw('scene1.raw');await f.fadeIn(4);f.mark();await f.wait(7);for(const v of ['dreams2.voc','laff1.voc']){f.voc(v);while(f.playing())await f.breath();}f.mark();await f.wait(7);await f.fadeOut(4);}
+root.XeenFilms=Object.assign(root.XeenFilms||{},{dream,tower,sphinx,dungeon,gate,fallen,swordsLost,swordsWon});
 })(window);
