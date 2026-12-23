@@ -557,7 +557,7 @@ function drawBattleMap(b){const S=ROA2BATTLE,G=S.GRID,k=.18,ox=246,oy=4,w=70,h=4
   bx.fillStyle='#4a5a32';for(let r=0;r<G.rows;r++)for(let c=0;c<G.columns;c++){const v=b.field.cells[r*G.columns+c];if(v===S.OFF_FIELD)continue;const p=M(c,r);if(p.x<ox||p.x>ox+w||p.y<oy||p.y>oy+h)continue;bx.fillRect(p.x,p.y,1.5,1);}
   for(const u of b.units){if(!S.alive(b,u))continue;const p=M(u.column,u.row);bx.fillStyle=u===bsel?'#ffd34a':u.side==='party'?'#5aa0ff':'#ff5a4a';bx.fillRect(p.x-1,p.y-1,2.5,2.5);}
   const Z=bvZoom(),a=M(0,0),q=S.screenOf(0,0),sx=k*1.15;
-  bx.strokeStyle='#ffd34a';bx.strokeRect(ox+(BV.cam.x/Z)*sx-2-q.x*0,oy+(BV.cam.y/Z-20)*sx,320/Z*sx,200/Z*sx);}
+  bx.strokeStyle='rgba(236,208,150,.85)';bx.lineWidth=.6;bx.strokeRect(ox+(BV.cam.x/Z)*sx-2-q.x*0,oy+(BV.cam.y/Z-20)*sx,320/Z*sx,200/Z*sx);bx.lineWidth=1;}   // a pale gold hairline for the part in view
 function drawBattleStatus(){const b=battle;if(!b)return;
   const party=b.units.filter(u=>u.side==='party');
   const won=b.over==='party'?ROA2BATTLE.loot(b,rules.items):null;
