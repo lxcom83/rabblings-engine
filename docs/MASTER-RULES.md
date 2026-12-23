@@ -1,9 +1,9 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.3.** The master copy is kept by the engine owner. If this copy and the
+> **This is a copy of version 1.6.** The master copy is kept by the engine owner. If this copy and the
 > master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.3, 23 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.6, 23 December 2026.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and
 engine). Any other copy, including one on the website or in a project, is a copy and says which
 version it is. Only the engine owner approves a change, and every change raises the version.
@@ -64,7 +64,7 @@ small cover image on the engine page (see "Game assets").
 Every item is explained further down. If you read only one section, read this one.
 
 1. **The owner gets paid.** Every player brings a copy they own. Nothing from an original game
-   is ever shipped, hosted or bundled by us.
+   is ever shipped, hosted or bundled by us, except the one cover image allowed on a game's card.
 2. **Playable first.** A game plays the same as the original, tested side by side, before any
    improvement is added.
 3. **Licence before code.** Record what you read to learn the game. Learn from the player's own
@@ -128,8 +128,8 @@ before.
 
 **The player's files are never stored.** Read them in the page. Never upload them, never cache
 them, never write them to disk or browser storage. Two things are not storage in this sense:
-remembering *where* a folder is (a permission handle, not the bytes), and a level export the
-player asks for, which is written to their own machine (see "Levels").
+remembering *where* a folder is (a permission handle, not the bytes), and a level or art export
+the player asks for, which is written to their own machine (see "Levels" and "Art and audio").
 
 **One exception: cover art on the engine page.** A game's card may show one small image of its
 original cover, only to identify the game, beside the link to where it can be bought. Nothing
@@ -476,8 +476,10 @@ my-mods.zip
 
 - **A mod is data, never code.** YAML, levels, art and audio only. The engine never runs
   anything from a mod.
-- **A mod never contains the original game's files.** Its art, audio and levels are the
-  modder's own, or changes to be applied to the player's own copy.
+- **A mod never contains the original game's files unchanged.** Untouched art, audio and text
+  always come from the player's own copy.
+- **A mod may contain reworked material:** a level that began as an export of an original one,
+  or art the modder exported and recoloured or reworked. See "Levels" and "Art and audio".
 - **`MODS` holds one subfolder per mod.**
 - **Matching is by file name.** A YAML file in a mod lays over the ruleset file of the same
   name.
@@ -520,15 +522,42 @@ my-mods.zip
 
 ### Levels
 
-- **Level export is planned.** Once the engine has a unified level format and a level editor,
-  it will include a tool that converts an original level from the player's own copy into our
-  format. This is required for modding: it is the only way a modder can see how a level was
-  made and alter it.
-- **We never host exported levels.** They exist only on the machine of the person who exported
-  them.
+- **Converting original levels into our format is a core part of modding.** Once the engine
+  has a unified level format and a level editor, it will include a tool that converts an
+  original level from the player's own copy into our format. Without it there is no level
+  modding: it is the only way a modder can see how a level was made and alter it.
+- **A level file holds layout only.** It references the game's art, sound and text and never
+  contains them, so a level cannot be played without a copy of the original game.
+- **A mod may include a level that began as an export.** The modder alters it and loads it as
+  part of their mod.
+- **We never host exported levels.** The engine and its website do not publish them.
 - **What a modder does with an exported level is their own responsibility.**
-- **A level file references the game's assets and never contains them.** It carries no art,
-  sound or text, so a level cannot be played without a copy of the original game.
+
+### Who owns exported and reworked material
+
+- **The rights stay with the original creator.** A level or a piece of art exported from an
+  original game, and anything reworked from it, is derived from the original owner's work.
+  Exporting or reworking it does not change who owns it.
+- **The engine claims no rights in it and grants none.** Our licence covers our own code, art
+  and rulesets only.
+- **A modder's use of it rests on fair use, in the engine owner's view.** That is an opinion,
+  not legal advice, and the law differs from country to country. Each modder is responsible
+  for their own use.
+- **If the rightful owner objects,** we remove anything of theirs that we control and do not
+  argue the point on a modder's behalf.
+
+### Art and audio
+
+- **Exporting original art is part of modding too.** The engine will include a tool that
+  exports art from the player's own copy, so a modder can recolour or rework it. It is treated
+  the same way as an exported level.
+- **A mod may include art the modder has reworked.** It is loaded from the mod's own folder.
+- **We never host exported or reworked original art.** The engine and its website do not
+  publish it.
+- **What a modder does with exported art is their own responsibility.**
+- **Recommended, not required:** where a change is only a recolour, ship it as a palette or
+  colour table for the engine to apply to the player's own copy. The mod then carries no
+  original art at all.
 
 ### What the website gains, in the same change
 
@@ -663,12 +692,15 @@ Submissions arrive as a pull request against `github.com/lxcom83/rabblings-engin
 of the module plus a patch against a named commit.
 
 **By submitting work to the engine, you agree that the engine owner may use, change and
-relicense it in any way, and you confirm it is your own work.** Your contribution is still
-published under PolyForm Noncommercial 1.0.0 for everyone else.
+relicense it in any way, and you confirm it is your own work, or work you have the right to
+submit, with every third-party part named.** Your contribution is still published under
+PolyForm Noncommercial 1.0.0 for everyone else. The same terms are kept in `CONTRIBUTING.md` in
+the engine repository.
 
 ### What the review checks
 
-1. **Licence.** Nothing derived from an incompatible source. No assets shipped.
+1. **Licence.** Nothing derived from an incompatible source. No assets shipped, except the one
+   cover image allowed on a game's card.
 2. **Security.** No `eval`. No network calls while loading or playing, except to the engine's
    own files. Any text read from the player's files or from a mod is escaped before it reaches
    the page.
@@ -682,7 +714,8 @@ published under PolyForm Noncommercial 1.0.0 for everyone else.
 
 ### Rejected outright
 
-- Any asset from the original game, however it is licensed.
+- Any asset from the original game, however it is licensed, except the one cover image allowed
+  on a game's card.
 - Code derived from an incompatible licence.
 - `eval`, anything that uploads a player's files, or a network call while loading or playing
   other than to the engine's own files.
@@ -708,7 +741,7 @@ Nothing ships because it is finished. It ships because it is finished, reviewed 
 | Item | Done when |
 | --- | --- |
 | Path A — new game | Plays start to finish from its zip; nothing outside the YAML format; suite passes |
-| Licence | Finding recorded; nothing derived from an incompatible licence; no asset shipped |
+| Licence | Finding recorded; nothing derived from an incompatible licence; no asset shipped except the one cover image on the card |
 | Stage 1 — files | Decoders byte-exact on size *and* consumed length; release and version recorded; text decoded through the right code page; tests added; suite passes |
 | Stage 2 — playable | Plays through and matches the original side by side; original-vs-ours document current and listing what was and was not compared; every guess marked; YAML ruleset shipped with a README; mouse and keyboard and local saves working; engine pages honest |
 | Stage 3 — improvements | Modern features present, each optional on the slider; mod loading working; save export and import working; runs smoothly on phone-class hardware |
