@@ -41,6 +41,7 @@ function create(ctx){
   for(const b of [...BUTTONS,GEM_BTN]){const s=el('button',null,'lay-hot');s.title=TIPS[b[3]]||'';s.dataset.act=b[3];
    const w=b===GEM_BTN?18:24,h=b===GEM_BTN?13:20;Object.assign(s.style,{left:b[0]/3.2+'%',top:b[1]/2+'%',width:w/3.2+'%',height:h/2+'%'});
    hold(s,b);frame.appendChild(s);}
+  {const s=el('button',null,'lay-hot');s.title='Map';Object.assign(s.style,{left:MAP.x/3.2+'%',top:MAP.y/2+'%',width:MAP.w/3.2+'%',height:MAP.h/2+'%'});s.onclick=()=>ctx.act('panel');frame.appendChild(s);}   /* the corner panel: the game's name, or the map when clicked */
   FACE_X.forEach((x,i)=>{const s=el('button',null,'lay-hot');s.dataset.face=i;Object.assign(s.style,{left:x/3.2+'%',top:FACE_Y/2+'%',width:32/3.2+'%',height:40/2+'%'});
    s.onclick=()=>ctx.act('party');frame.appendChild(s);});
   document.body.appendChild(frame);

@@ -74,6 +74,7 @@ body.lay-classic.lay-on #mini{left:var(--mapx);top:var(--mapy);width:var(--mapw)
 #lay-wide .dock{position:absolute;right:242px;bottom:10px;display:flex;gap:6px}
 #lay-wide .dock button{width:52px;height:52px;padding:5px;background:rgba(20,16,12,.7);border:1px solid #6a5434;border-radius:10px;cursor:pointer}
 #lay-wide .dock img{width:100%;height:100%;object-fit:contain}
+body.map-shut #mini{display:none}
 body.lay-wide.lay-on #mini{border:3px solid #8a6a3a;border-radius:6px}
 body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:none}   /* the portraits already show who is ready */
 @media (max-width:700px){#lay-wide .party{flex-direction:row;top:52px;left:56px;gap:4px;--pf:40px}#lay-wide .pc{padding:2px;border-width:1px}#lay-wide .info{display:none}#lay-wide .compass{width:56px;height:56px;top:104px;right:8px}#lay-wide .compass b{font-size:16px}#lay-wide .purse{top:164px;right:8px}#lay-wide .dock{right:8px;bottom:auto;top:186px;flex-direction:column}#lay-wide .dock button{width:44px;height:44px}}#touch #run.on{background:#5a46a8}
@@ -1159,7 +1160,7 @@ const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,
  press:(k,on)=>{keys['T'+k]=on;},
  act:a=>actOn(a)});
 function actOn(a){if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(game.busy)combat.attack();else castMenu();}
-  else if(a==='rest')rest();else if(a==='map')bigMap=!bigMap;else if(a==='party')showParty();else if(a==='settings')showSettings();
+  else if(a==='rest')rest();else if(a==='map')toggleMap();else if(a==='panel'){if(!mapKnown())toast('No one in the party is a Cartographer.');else game.panelMap=!game.panelMap;}else if(a==='party')showParty();else if(a==='settings')showSettings();
   else if(a==='info')infoText();
   else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else if(a==='quests')questList();else toast({bash:'Bashing doors'}[a]+' is not in yet.');}
 /* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
@@ -1411,7 +1412,7 @@ function keyOf(e){if(e.rabpad||$('msg').style.display==='block')return e.code;if
  return e.code in DOTD_KEYS?DOTD_KEYS[e.code]:e.code;}
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;
  if(SET.keys==='r'&&e.code==='Tab'&&!menuOpen()){e.preventDefault();if(game.busy||!combat.inFight())return;if(!e.repeat)combat.nextHero();return;}   /* Tab: the next ready hero acts */
- const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};keys[c]=true;if(e.code==='KeyF')toggleFly();if(e.code==='Space'&&!e.repeat&&SET.move==='c')useHere();if(e.code==='KeyU'&&!e.repeat&&!menuOpen())useItem();if(e.code==='KeyM')bigMap=!bigMap;if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn&&!menuOpen())combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
+ const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};keys[c]=true;if(e.code==='KeyF')toggleFly();if(e.code==='Space'&&!e.repeat&&SET.move==='c')useHere();if(e.code==='KeyU'&&!e.repeat&&!menuOpen())useItem();if(e.code==='KeyM')toggleMap();if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn&&!menuOpen())combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.rabpad)return;const c=SET.keys==='r'&&e.code in DOTD_KEYS?DOTD_KEYS[e.code]:keyOf(e);if(c)keys[c]=false;if(e.code==='ArrowLeft'||e.code.startsWith('Control'))keys.Tleft=false;if(e.code==='ArrowRight'||e.code.startsWith('Control'))keys.Tright=false;});
 /* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
 /* Day of the Destroyer style: with a free pointer, click (or tap) a monster to attack it and right-click to cast the
@@ -1430,7 +1431,7 @@ $('tatk').onclick=()=>combat.attack();$('tface').onclick=()=>combat.faceKey();
 $('run').onclick=()=>{game.run=!game.run;$('run').classList.toggle('on',game.run);};
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys['T'+k]=true;});b.addEventListener('touchend',()=>keys['T'+k]=false);b.addEventListener('touchcancel',()=>keys['T'+k]=false);}
 function toggleFly(){player.fly=!player.fly;$('fly').textContent='Fly: '+(player.fly?'on':'off');if(!player.fly)player.y=groundY(player.x,player.z)+EYE;}
-$('fly').onclick=toggleFly;$('mapbtn').onclick=()=>{bigMap=!bigMap;};$('partybtn').onclick=()=>showParty();$('restbtn').onclick=()=>rest();$('castbtn').onclick=()=>xeenLayout&&actOn('cast');$('questbtn').onclick=()=>questList();$('sndbtn').onclick=()=>setSound(!snd.on);$('sndbtn').textContent='Sound: '+(snd.on?'on':'off');
+$('fly').onclick=toggleFly;$('mapbtn').onclick=toggleMap;$('partybtn').onclick=()=>showParty();$('restbtn').onclick=()=>rest();$('castbtn').onclick=()=>xeenLayout&&actOn('cast');$('questbtn').onclick=()=>questList();$('sndbtn').onclick=()=>setSound(!snd.on);$('sndbtn').textContent='Sound: '+(snd.on?'on':'off');
 
 // ---------- minimap ----------
 let bigMap=false;const mini=$('mini'),mg=mini.getContext('2d');let miniBase=null;
@@ -1446,7 +1447,8 @@ function drawMiniBase(){const W=area.w,H=area.h,c=document.createElement('canvas
    const line=(t,x0,y0,x1,y1)=>{if(!t)return;g.fillStyle=passable(t)?'#e0a040':'#d8d0ff';g.fillRect(px+x0,py+y0,x1,y1);};
    line(q.north,0,0,4,1);line(q.south,0,3,4,1);line(q.west,0,0,1,4);line(q.east,3,0,1,4);}}
  miniBase=c;}
-function drawMini(){if(!miniBase)return;const size=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?130:220);
+function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!mapKnown()||(SET.screen==='c'&&!game.panelMap));if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}if(shut)return;}
+ const size=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?130:220);
  if(mini.width!==size){mini.width=mini.height=size;mini.style.width=mini.style.height=size+'px';}
  const W=area.w,H=area.h,pxs=bigMap?size/Math.max(W,H):6,px=player.x/S,py=H-(-player.z/S);
  mg.imageSmoothingEnabled=false;mg.fillStyle='#000';mg.fillRect(0,0,size,size);
@@ -1462,8 +1464,8 @@ const OPTS=[
  {k:'art',name:'Pictures',c:'Original pixels',r:'Smoothed or upscaled',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
  {k:'look',name:'Looking',c:'Straight ahead',r:'Free look',why:'Classic keeps your view level. Free look lets you look up and down with the mouse or a drag.'},
  {k:'move',name:'Moving',c:'Square by square',r:'Free walking',why:'Classic steps one square and turns a quarter at a time, like the original; shops, chests, gates and levers wait for the space bar or a tap on the view, and monsters move when you do. Free walking glides, and things happen as you reach them.'},
- {k:'light',name:'Light in dungeons',c:'Even',r:'Torchlight',why:'Torchlight darkens what is far away and flickers, so dungeons feel lit by the party\'s torch.'},
- {k:'map',name:'Map',c:'Explored squares',r:'Whole map',why:'Classic shows only the squares you have seen, as the game\'s automap did. Whole map shows everything.'},
+ {k:'light',name:'Light in dungeons',c:'Dark until Light is cast',r:'Torchlight',x:'Even',why:'Classic: mines, sewers and tombs are pitch black until someone casts Light, as in the original. Even lights everything alike. Torchlight darkens what is far away and flickers, so dungeons feel lit by the party\'s torch.'},
+ {k:'map',name:'Map',c:'Explored squares',r:'Whole map',why:'Classic: the map needs a hero with the Cartographer skill and shows only the squares you have stood on, as the original\'s did; in the Xeen frame, click the corner panel for it. Whole map shows everything.'},
  {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'},
  {k:'fight',name:'Combat',c:'Fight menu',r:'Day of the Destroyer style',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Day of the Destroyer style (Might and Magic VI): fights happen in real time where the monsters are; archers and casters shoot from afar. Aim with the crosshair; Enter or a click attacks with whoever is ready (close up, or with a bow from afar), right-click casts the hero\'s Quick Spell (K picks it), and each hero then recovers. B switches turn-based on and off: time stands still and heroes and monsters act one at a time, the quickest most often.'},
  {k:'foes',name:'Monsters in a fight',c:'Line up in front of you',r:'Stay where they are',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
@@ -1473,11 +1475,12 @@ const OPTS=[
  {k:'keys',name:'Keys',c:'Xeen keys (WASD)',r:'Day of the Destroyer keys',why:'Day of the Destroyer keys are Might and Magic VI\'s: arrow keys walk (Ctrl+arrows step sideways), Enter switches turn-based on and off, A attacks, S casts the Quick Spell, C casts a spell, Tab picks the next hero, Q shows the quests. With either, U uses an item (a wand, a potion, a scroll). Xeen keys walk with W A S D (Q and E turn), Enter attacks, B switches turn-based, Z casts the Quick Spell, K casts, J shows the quests.'}];
 /* PC players start with the Day of the Destroyer style; phones and tablets with the fight menu (both can change it in Settings) */
 const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
-const NEWDEF={fight:TOUCH?'c':'r',foes:'r',face:'c',screen:'x',keys:TOUCH?'c':'r'};   /* options added later start as the game played before they existed */
+const NEWDEF={light:'x',fight:TOUCH?'c':'r',foes:'r',face:'c',screen:'x',keys:TOUCH?'c':'r'};   /* options added later start as the game played before they existed */
 const SETKEY='xeenlab-settings';
 let artPending=false;
 let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');if(v&&typeof v==='object')return v;}catch(e){}return null;})()||Object.fromEntries(OPTS.map(o=>[o.k,NEWDEF[o.k]||(o.k==='art'||o.k==='light'?'c':'r')]));   /* until someone chooses, it plays as it always has */
 if(!XeenCombat.DIFF[SET.diff])SET.diff='classic';
+if(SET.light==='c'&&!SET.lightV&&SET.move!=='c')SET.light='x';SET.lightV=1;   /* 'c' used to mean even light: whoever plays that way keeps it */
 if(SET.fight==='x')SET.fight='r';   /* the old real-time choice is now part of the Day of the Destroyer style */
 try{if(SET.keys===undefined&&localStorage.getItem(SETKEY))SET.keys='c';}catch(e){}   /* players from before the Keys choice keep the keys they know */
 for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r'&&!(o.x&&SET[o.k]==='x'))SET[o.k]=NEWDEF[o.k]||'r';
@@ -1552,8 +1555,14 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
 let bumpT=0;function bump(){const n=performance.now();if(n-bumpT>600){bumpT=n;toast('The way is blocked.');}}
 /* torchlight: dungeons darken with distance and flicker a little; outdoors is left alone */
 let fogBase=null;
+const inTheDark=()=>{if(!area||area.outdoors||play().light)return false;const m=hereMaze();return !!(m&&m.dark);};
+const hasSkill=k=>((play().party||{}).members||[]).some(m=>m.skills&&m.skills[k]);
+/* Classic: may the party look at a map at all? */
+const mapKnown=()=>SET.map!=='c'||hasSkill(4);
+function toggleMap(){if(!mapKnown()){toast('No one in the party is a Cartographer.');return;}bigMap=!bigMap;}
 function applyLight(t){if(!scene.fog)return;if(!fogBase||fogBase.fog!==scene.fog)fogBase={fog:scene.fog,near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()};
  const dark=area&&!area.outdoors&&fogBase.color.r+fogBase.color.g+fogBase.color.b<.05;
+ if(world)world.root.visible=!(SET.light==='c'&&!player.fly&&inTheDark());
  if(SET.light==='r'&&dark){const fl=Math.sin(t*.0071)*.18+Math.sin(t*.0173)*.1;scene.fog.near=S*1.2;scene.fog.far=S*(7.5+fl);scene.fog.color.setRGB(.035,.02,.008);}
  else{scene.fog.near=fogBase.near;scene.fog.far=fogBase.far;scene.fog.color.copy(fogBase.color);}}
 /* explored squares for the classic map, per map */
@@ -1569,7 +1578,8 @@ function keepSeen(){if(!side||!area)return;const e=seen.get(seenId()),P=play();i
  let t='';for(const v of b)t+=String.fromCharCode(v);P.seen=P.seen||{};P.seen[seenId()]=btoa(t);}
 function seenSet(){return seenEntry().set;}
 let lastSeenSq='';function markSeen(){if(!area)return;const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),k=seenKey()+':'+gx+','+gy;if(k===lastSeenSq)return;lastSeenSq=k;const e=seenEntry();
- for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
+ const r=SET.map==='c'?0:1;if(SET.map==='c'&&!mapKnown())return;   /* Classic: only the squares stood on, and only with a Cartographer */
+ for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=area.w||y>=area.h)continue;e.set.add(x+','+y);e.g.clearRect(x,area.h-1-y,1,1);}}
 XeenRules.load('../rulesets/xeen/').then(()=>{   /* the vanilla ruleset: the game's own numbers */
  /* every attack spell the game has, with the game's own damage (spells we had no entry for become castable too) */
  const D=XeenRules.data.spells;if(!D)return;for(const r of D.spells){const a=r.attack;if(!a||SPELLS[r.name])continue;
@@ -1658,7 +1668,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';if(artMode!=='orig')SET.artMode=artMode;saveSet();if($('setp').style.display==='block')drawSetUI();if(area)rebuildKeep();};
 RabSkin.apply();
-window.lab={combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={goToMaze,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>

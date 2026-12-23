@@ -45,6 +45,6 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
 {const H=require('../xeen/heroes.js'),flat=()=>0,four=k=>k===3||k===1||k===2?4:0,h=(cls,race,level)=>({cls,race,level});
  ok(H.maxHp(h('Paladin','Human',1),four)===12&&H.maxHp(h('Knight','Half-orc',9),four)===144&&H.maxHp(h('Sorcerer','Elf',1),()=>-5)===1,'hit points: class, race, endurance, times level');
  ok(H.maxSp(h('Cleric','Human',9),four)===63&&H.maxSp(h('Sorcerer','Elf',1),four)===9&&H.maxSp(h('Paladin','Human',1),four)===3&&H.maxSp(h('Knight','Human',9),four)===0,'spell points: fighters get half, knights none');
- ok([['Paladin',1,2000],['Paladin',2,2000],['Knight',3,3000],['Ranger',4,8000],['Robber',5,8000],['Cleric',6,24000],['Sorcerer',7,64000],['Paladin',8,128000],['Knight',9,192000]].every(([c,l,n])=>H.expNeeded(c,l)===n),'experience for the next level');
+ ok([['Paladin',1,2000],['Paladin',2,2000],['Knight',3,3000],['Ranger',4,8000],['Robber',5,8000],['Cleric',6,24000],['Sorcerer',7,64000],['Paladin',8,128000],['Knight',9,192000],['Paladin',10,512000],['Knight',11,768000],['Ranger',12,1024000],['Cleric',19,1024000]].every(([c,l,n])=>H.expNeeded(c,l)===n),'experience for the next level');
  ok([1,2,3,9,14].map(H.trainingCost).join()==='10,40,90,810,1960','training costs');}
 console.log('xeen tests passed:',n);

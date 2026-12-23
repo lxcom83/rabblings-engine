@@ -87,7 +87,7 @@ function readMaze(b,id){
  const m={id,wall,cell:b.slice(512,768),number:u16(768),
   north:u16(770),east:u16(772),south:u16(774),west:u16(776),flags:u16(778),flags2:u16(780),
   wallTypes:Array.from(b.slice(782,798)),surfaceTypes:Array.from(b.slice(798,814)),floorType:b[814]};
- m.outdoors=!!(m.flags2&0x8000);
+ m.outdoors=!!(m.flags2&0x8000);m.dark=!!(m.flags2&0x4000);   // dark: the game shows nothing at all here without a Light spell
  m.style=TERRAIN[b[826]]||'town';   // indoor wall style
  m.run=[b[815],b[824]];m.wallKind=b[826];   // where Time Distortion (and running from a fight) puts the party on this map
  return m;}

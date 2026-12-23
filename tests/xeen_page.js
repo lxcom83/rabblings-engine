@@ -39,6 +39,9 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    await pg.evaluate(()=>lab.saveGame());await pg.enterWorld();await pg.click('#msg button:has-text("Continue")');await pg.waitForTimeout(500);
    ok(await pg.at()==='28,8,9'&&await pg.P('P.gold')===900&&await pg.P('P.day')===2,'a saved game comes back where it was');
    ok(await pg.evaluate(()=>{const P=lab.play();return Object.keys(P.seen||{}).length===1&&atob(Object.values(P.seen)[0]).split('').some(c=>c.charCodeAt(0));}),'explored squares are kept in the save');
+   ok(await pg.isHidden('#mini'),'the corner shows the game\'s name, not a map');await pg.click('.lay-hot[title="Map"]');await pg.waitForTimeout(200);ok(await pg.isVisible('#mini'),'and the map when clicked');
+   await pg.skill(4,0);await pg.waitForTimeout(200);ok(await pg.isHidden('#mini'),'no Cartographer, no map');
+   await pg.go(33,8,8);ok(await pg.evaluate(()=>!lab.world.root.visible),'a dark map shows nothing');await pg.P('P.light=1');await pg.waitForTimeout(200);ok(await pg.evaluate(()=>lab.world.root.visible),'until Light is cast');
    if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'classic.png')});await pg.context().close();}
   for(const [name,set] of [['square by square',CLASSIC],['free walking',{...CLASSIC,move:'r',screen:'x'}]]){console.log('Water, '+name);
    const walk=async pg=>{await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',7);else await pg.hold('ArrowUp',6500);return pg.at();};
