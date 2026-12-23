@@ -1,0 +1,35 @@
+/* Doom module tests: node tests/doom.js. Hand-made data only, never the game's files. */
+'use strict';
+const assert=require('assert'),WAD=require('../import/doom/wad.js'),DA=require('../doom/dassets.js');
+let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FAIL: '+m);}};
+
+/* a WAD made by hand: lumps given as [name, bytes] */
+function wad(kind,lumps){let size=12;for(const [,b] of lumps)size+=b.length;const out=new Uint8Array(size+lumps.length*16),dv=new DataView(out.buffer);
+  out.set([...kind].map(c=>c.charCodeAt(0)),0);dv.setInt32(4,lumps.length,true);let o=12;const at=[];for(const [,b] of lumps){out.set(b,o);at.push(o);o+=b.length;}
+  dv.setInt32(8,o,true);lumps.forEach(([nm,b],i)=>{const d=o+i*16;dv.setInt32(d,at[i],true);dv.setInt32(d+4,b.length,true);for(let k=0;k<8&&k<nm.length;k++)out[d+8+k]=nm.charCodeAt(k);});
+  return WAD.readWad(out,kind);}
+const pal=new Uint8Array(768*14);for(let i=0;i<256;i++){pal[i*3]=i;pal[i*3+1]=255-i;pal[i*3+2]=7;}
+const cmap=new Uint8Array(256*34);for(let m=0;m<34;m++)for(let i=0;i<256;i++)cmap[m*256+i]=Math.max(0,i-m);
+/* a 3x4 picture: column 0 has a post of 2 at row 1, column 1 is empty, column 2 has two posts */
+function pic(){const cols=[[ [1,[5,6]] ],[],[ [0,[9]],[2,[10,11]] ]],head=[3,0,4,0,1,0,2,0];const body=[];const offs=[];let o=8+3*4;
+  for(const c of cols){offs.push(o);for(const [top,p] of c){body.push(top,p.length,0,...p,0);o+=4+p.length;}body.push(255);o+=1;}
+  const b=new Uint8Array(o);b.set(head,0);offs.forEach((v,i)=>{b[8+i*4]=v&255;b[9+i*4]=v>>8;});b.set(body,8+12);return b;}
+const snd=()=>{const s=[3,0,0x11,0x2b,40,0,0,0];for(let i=0;i<40;i++)s.push(i<16||i>=24?128:255);return Uint8Array.from(s);};
+
+{const w=wad('IWAD',[['PLAYPAL',pal],['COLORMAP',cmap],['MAP01',new Uint8Array(0)],['TITLEPIC',pic()],['DSPISTOL',snd()],
+   ['S_START',new Uint8Array(0)],['TROOA1',pic()],['TROOA2A8',pic()],['TROOB0',pic()],['S_END',new Uint8Array(0)],
+   ['F_START',new Uint8Array(0)],['FLOOR1',new Uint8Array(4096).fill(3)],['F_END',new Uint8Array(0)]]);
+ const A=DA.open([w]);
+ ok(A.game==='doom2','a WAD with MAP01 is Doom II');ok(A.palettes===14&&A.palette(0)[3]===1,'fourteen palettes');ok(A.colormap()&&A.colormap()[256+5]===4,'light tables');
+ const p=A.picture('TITLEPIC');ok(p&&p.w===3&&p.h===4&&p.left===1&&p.top===2,'picture size and offsets');
+ ok(p.px[1*3+0]===5&&p.px[2*3+0]===6&&p.mask[0]===0,'a post starts at its row');ok(!p.mask[0*3+1]&&!p.mask[3*3+1],'an empty column stays see-through');
+ ok(p.px[0*3+2]===9&&p.px[2*3+2]===10&&p.px[3*3+2]===11&&!p.mask[1*3+2],'two posts in one column');
+ const S=A.sprites(),T=S.get('TROO');ok(T&&T.get('A')[0].lump==='TROOA1'&&T.get('A')[1].lump==='TROOA2A8'&&T.get('A')[7].flip,'rotations, with mirrored ones');
+ ok(T.get('B').single&&T.get('B').every(r=>r.lump==='TROOB0'),'a frame with one picture for every angle');
+ ok(A.flat('FLOOR1')&&A.flat('FLOOR1').px[100]===3&&!A.flat('NOPE'),'flats between their markers');
+ const s=A.sound('DSPISTOL');ok(s&&s.rate===11025&&s.samples.length===8&&s.samples[0]>0.98,'a sound without its padding');
+ const r=DA.rgba(p,A.palette(0),A.colormap(),1);ok(r.data[(1*3)*4]===4&&r.data[(1*3)*4+3]===255&&r.data[3]===0,'drawn through a light table, see-through kept');
+ const w2=wad('PWAD',[['TITLEPIC',pic().map((v,i)=>i===8+12+4?77:v)]]);const B=DA.open([w,w2]);ok(B.picture('TITLEPIC').px[6]===77,'a later file replaces a lump');}
+{let e=null;try{DA.open([wad('PWAD',[['X',new Uint8Array(4)]])]);}catch(x){e=x;}ok(e&&/PLAYPAL/.test(e.message),'without the base game, says which file is missing');}
+ok(DA.decodePicture(new Uint8Array(6))===null&&DA.decodePicture(Uint8Array.from([0,1,1,0,0,0,0,0]))===null,'a damaged picture is refused, not thrown');
+console.log(bad?bad+' of '+n+' checks failed':'doom: all '+n+' checks passed');process.exitCode=bad?1:0;

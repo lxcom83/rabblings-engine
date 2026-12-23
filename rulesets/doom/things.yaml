@@ -1,0 +1,141 @@
+# Doom, Doom II and Final Doom, vanilla ruleset: the things a map places, by their thing number.
+# sprite: the four letters of the thing's pictures in the player's own WAD; frames: the letters it shows while standing
+# (looped); radius and height in map units; kind: player, monster, weapon, ammo, health, armor, power, key, barrel,
+# decor or marker; solid: blocks the player; hang: hangs from the ceiling; bright: drawn at full light.
+# Numbers are the game's, as the Doom documentation lists them. Mods override any entry by its id.
+format: "rabblings-ruleset"
+version: 1
+game: "doom"
+
+things:
+  - {id: 1, name: "Player 1 start", kind: "marker"}
+  - {id: 2, name: "Player 2 start", kind: "marker"}
+  - {id: 3, name: "Player 3 start", kind: "marker"}
+  - {id: 4, name: "Player 4 start", kind: "marker"}
+  - {id: 11, name: "Deathmatch start", kind: "marker"}
+  - {id: 14, name: "Teleport landing", kind: "marker"}
+  - {id: 87, name: "Monster spawn spot", kind: "marker"}
+  - {id: 89, name: "Monster spawner", kind: "marker"}
+
+  - {id: 3004, name: "Zombieman", sprite: "POSS", frames: "AB", radius: 20, height: 56, kind: "monster", solid: true, health: 20}
+  - {id: 9, name: "Shotgun guy", sprite: "SPOS", frames: "AB", radius: 20, height: 56, kind: "monster", solid: true, health: 30}
+  - {id: 65, name: "Heavy weapon dude", sprite: "CPOS", frames: "AB", radius: 20, height: 56, kind: "monster", solid: true, health: 70}
+  - {id: 3001, name: "Imp", sprite: "TROO", frames: "AB", radius: 20, height: 56, kind: "monster", solid: true, health: 60}
+  - {id: 3002, name: "Demon", sprite: "SARG", frames: "AB", radius: 30, height: 56, kind: "monster", solid: true, health: 150}
+  - {id: 58, name: "Spectre", sprite: "SARG", frames: "AB", radius: 30, height: 56, kind: "monster", solid: true, health: 150, fuzz: true}
+  - {id: 3006, name: "Lost soul", sprite: "SKUL", frames: "AB", radius: 16, height: 56, kind: "monster", solid: true, health: 100, bright: true, float: true}
+  - {id: 3005, name: "Cacodemon", sprite: "HEAD", frames: "A", radius: 31, height: 56, kind: "monster", solid: true, health: 400, float: true}
+  - {id: 69, name: "Hell knight", sprite: "BOS2", frames: "AB", radius: 24, height: 64, kind: "monster", solid: true, health: 500}
+  - {id: 3003, name: "Baron of Hell", sprite: "BOSS", frames: "AB", radius: 24, height: 64, kind: "monster", solid: true, health: 1000}
+  - {id: 68, name: "Arachnotron", sprite: "BSPI", frames: "AB", radius: 64, height: 64, kind: "monster", solid: true, health: 500}
+  - {id: 71, name: "Pain elemental", sprite: "PAIN", frames: "A", radius: 31, height: 56, kind: "monster", solid: true, health: 400, float: true}
+  - {id: 66, name: "Revenant", sprite: "SKEL", frames: "AB", radius: 20, height: 56, kind: "monster", solid: true, health: 300}
+  - {id: 67, name: "Mancubus", sprite: "FATT", frames: "AB", radius: 48, height: 64, kind: "monster", solid: true, health: 600}
+  - {id: 64, name: "Arch-vile", sprite: "VILE", frames: "AB", radius: 20, height: 56, kind: "monster", solid: true, health: 700}
+  - {id: 7, name: "Spider Mastermind", sprite: "SPID", frames: "AB", radius: 128, height: 100, kind: "monster", solid: true, health: 3000}
+  - {id: 16, name: "Cyberdemon", sprite: "CYBR", frames: "AB", radius: 40, height: 110, kind: "monster", solid: true, health: 4000}
+  - {id: 84, name: "Wolfenstein SS", sprite: "SSWV", frames: "AB", radius: 20, height: 56, kind: "monster", solid: true, health: 50}
+  - {id: 72, name: "Commander Keen", sprite: "KEEN", frames: "A", radius: 16, height: 72, kind: "monster", solid: true, hang: true, health: 100}
+  - {id: 88, name: "Boss brain", sprite: "BBRN", frames: "A", radius: 16, height: 16, kind: "monster", solid: true, health: 250}
+
+  - {id: 2005, name: "Chainsaw", sprite: "CSAW", frames: "A", radius: 20, height: 16, kind: "weapon", weapon: "chainsaw"}
+  - {id: 2001, name: "Shotgun", sprite: "SHOT", frames: "A", radius: 20, height: 16, kind: "weapon", weapon: "shotgun", shells: 8}
+  - {id: 82, name: "Super shotgun", sprite: "SGN2", frames: "A", radius: 20, height: 16, kind: "weapon", weapon: "supershotgun", shells: 8}
+  - {id: 2002, name: "Chaingun", sprite: "MGUN", frames: "A", radius: 20, height: 16, kind: "weapon", weapon: "chaingun", bullets: 20}
+  - {id: 2003, name: "Rocket launcher", sprite: "LAUN", frames: "A", radius: 20, height: 16, kind: "weapon", weapon: "rocket", rockets: 2}
+  - {id: 2004, name: "Plasma gun", sprite: "PLAS", frames: "A", radius: 20, height: 16, kind: "weapon", weapon: "plasma", cells: 40}
+  - {id: 2006, name: "BFG 9000", sprite: "BFUG", frames: "A", radius: 20, height: 16, kind: "weapon", weapon: "bfg", cells: 40}
+
+  - {id: 2007, name: "Clip", sprite: "CLIP", frames: "A", radius: 20, height: 16, kind: "ammo", bullets: 10}
+  - {id: 2048, name: "Box of bullets", sprite: "AMMO", frames: "A", radius: 20, height: 16, kind: "ammo", bullets: 50}
+  - {id: 2008, name: "Shotgun shells", sprite: "SHEL", frames: "A", radius: 20, height: 16, kind: "ammo", shells: 4}
+  - {id: 2049, name: "Box of shells", sprite: "SBOX", frames: "A", radius: 20, height: 16, kind: "ammo", shells: 20}
+  - {id: 2010, name: "Rocket", sprite: "ROCK", frames: "A", radius: 20, height: 16, kind: "ammo", rockets: 1}
+  - {id: 2046, name: "Box of rockets", sprite: "BROK", frames: "A", radius: 20, height: 16, kind: "ammo", rockets: 5}
+  - {id: 2047, name: "Energy cell", sprite: "CELL", frames: "A", radius: 20, height: 16, kind: "ammo", cells: 20}
+  - {id: 17, name: "Energy cell pack", sprite: "CELP", frames: "A", radius: 20, height: 16, kind: "ammo", cells: 100}
+  - {id: 8, name: "Backpack", sprite: "BPAK", frames: "A", radius: 20, height: 16, kind: "ammo", backpack: true, bullets: 10, shells: 4, rockets: 1, cells: 20}
+
+  - {id: 2014, name: "Health bonus", sprite: "BON1", frames: "ABCDCB", radius: 20, height: 16, kind: "health", health: 1, max: 200, always: true}
+  - {id: 2011, name: "Stimpack", sprite: "STIM", frames: "A", radius: 20, height: 16, kind: "health", health: 10, max: 100}
+  - {id: 2012, name: "Medikit", sprite: "MEDI", frames: "A", radius: 20, height: 16, kind: "health", health: 25, max: 100}
+  - {id: 2013, name: "Soulsphere", sprite: "SOUL", frames: "ABCDCB", radius: 20, height: 16, kind: "health", health: 100, max: 200, always: true, bright: true}
+  - {id: 83, name: "Megasphere", sprite: "MEGA", frames: "ABCD", radius: 20, height: 16, kind: "health", set_health: 200, set_armor: 200, armor_class: 2, always: true, bright: true}
+  - {id: 2015, name: "Armor bonus", sprite: "BON2", frames: "ABCDCB", radius: 20, height: 16, kind: "armor", armor: 1, max: 200, always: true}
+  - {id: 2018, name: "Green armor", sprite: "ARM1", frames: "AB", radius: 20, height: 16, kind: "armor", set_armor: 100, armor_class: 1, bright: true}
+  - {id: 2019, name: "Blue armor", sprite: "ARM2", frames: "AB", radius: 20, height: 16, kind: "armor", set_armor: 200, armor_class: 2, bright: true}
+
+  - {id: 2022, name: "Invulnerability", sprite: "PINV", frames: "ABCD", radius: 20, height: 16, kind: "power", power: "invulnerable", bright: true}
+  - {id: 2023, name: "Berserk", sprite: "PSTR", frames: "A", radius: 20, height: 16, kind: "power", power: "berserk", bright: true}
+  - {id: 2024, name: "Partial invisibility", sprite: "PINS", frames: "ABCD", radius: 20, height: 16, kind: "power", power: "invisible", bright: true}
+  - {id: 2025, name: "Radiation suit", sprite: "SUIT", frames: "A", radius: 20, height: 16, kind: "power", power: "suit", bright: true}
+  - {id: 2026, name: "Computer area map", sprite: "PMAP", frames: "ABCDCB", radius: 20, height: 16, kind: "power", power: "map", bright: true}
+  - {id: 2045, name: "Light amplification visor", sprite: "PVIS", frames: "AB", radius: 20, height: 16, kind: "power", power: "visor", bright: true}
+
+  - {id: 5, name: "Blue keycard", sprite: "BKEY", frames: "AB", radius: 20, height: 16, kind: "key", key: "blue", bright: true}
+  - {id: 6, name: "Yellow keycard", sprite: "YKEY", frames: "AB", radius: 20, height: 16, kind: "key", key: "yellow", bright: true}
+  - {id: 13, name: "Red keycard", sprite: "RKEY", frames: "AB", radius: 20, height: 16, kind: "key", key: "red", bright: true}
+  - {id: 40, name: "Blue skull key", sprite: "BSKU", frames: "AB", radius: 20, height: 16, kind: "key", key: "blueskull", bright: true}
+  - {id: 39, name: "Yellow skull key", sprite: "YSKU", frames: "AB", radius: 20, height: 16, kind: "key", key: "yellowskull", bright: true}
+  - {id: 38, name: "Red skull key", sprite: "RSKU", frames: "AB", radius: 20, height: 16, kind: "key", key: "redskull", bright: true}
+
+  - {id: 2035, name: "Barrel", sprite: "BAR1", frames: "AB", radius: 10, height: 42, kind: "barrel", solid: true, health: 20}
+
+  - {id: 2028, name: "Floor lamp", sprite: "COLU", frames: "A", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 34, name: "Candle", sprite: "CAND", frames: "A", radius: 20, height: 16, kind: "decor", bright: true}
+  - {id: 35, name: "Candelabra", sprite: "CBRA", frames: "A", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 44, name: "Tall blue firestick", sprite: "TBLU", frames: "ABCD", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 45, name: "Tall green firestick", sprite: "TGRN", frames: "ABCD", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 46, name: "Tall red firestick", sprite: "TRED", frames: "ABCD", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 55, name: "Short blue firestick", sprite: "SMBT", frames: "ABCD", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 56, name: "Short green firestick", sprite: "SMGT", frames: "ABCD", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 57, name: "Short red firestick", sprite: "SMRT", frames: "ABCD", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 85, name: "Tall techno lamp", sprite: "TLMP", frames: "ABCD", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 86, name: "Short techno lamp", sprite: "TLP2", frames: "ABCD", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 70, name: "Burning barrel", sprite: "FCAN", frames: "ABC", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 30, name: "Tall green pillar", sprite: "COL1", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 31, name: "Short green pillar", sprite: "COL2", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 32, name: "Tall red pillar", sprite: "COL3", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 33, name: "Short red pillar", sprite: "COL4", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 36, name: "Short green pillar with heart", sprite: "COL5", frames: "AB", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 37, name: "Short red pillar with skull", sprite: "COL6", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 48, name: "Tall techno pillar", sprite: "ELEC", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 43, name: "Burnt tree", sprite: "TRE1", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 54, name: "Large brown tree", sprite: "TRE2", frames: "A", radius: 32, height: 16, kind: "decor", solid: true}
+  - {id: 47, name: "Brown stump", sprite: "SMIT", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 41, name: "Evil eye", sprite: "CEYE", frames: "ABCB", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 42, name: "Floating skull rock", sprite: "FSKU", frames: "ABC", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+
+  - {id: 10, name: "Bloody mess", sprite: "PLAY", frames: "W", radius: 20, height: 16, kind: "decor"}
+  - {id: 12, name: "Bloody mess 2", sprite: "PLAY", frames: "W", radius: 20, height: 16, kind: "decor"}
+  - {id: 15, name: "Dead player", sprite: "PLAY", frames: "N", radius: 20, height: 16, kind: "decor"}
+  - {id: 18, name: "Dead zombieman", sprite: "POSS", frames: "L", radius: 20, height: 16, kind: "decor"}
+  - {id: 19, name: "Dead shotgun guy", sprite: "SPOS", frames: "L", radius: 20, height: 16, kind: "decor"}
+  - {id: 20, name: "Dead imp", sprite: "TROO", frames: "M", radius: 20, height: 16, kind: "decor"}
+  - {id: 21, name: "Dead demon", sprite: "SARG", frames: "N", radius: 20, height: 16, kind: "decor"}
+  - {id: 22, name: "Dead cacodemon", sprite: "HEAD", frames: "L", radius: 20, height: 16, kind: "decor"}
+  - {id: 24, name: "Pool of blood", sprite: "POL5", frames: "A", radius: 20, height: 16, kind: "decor"}
+  - {id: 25, name: "Impaled human", sprite: "POL1", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 26, name: "Twitching impaled human", sprite: "POL6", frames: "AB", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 27, name: "Skull on a pole", sprite: "POL4", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 28, name: "Skull shish kebab", sprite: "POL2", frames: "A", radius: 16, height: 16, kind: "decor", solid: true}
+  - {id: 29, name: "Pile of skulls and candles", sprite: "POL3", frames: "AB", radius: 16, height: 16, kind: "decor", solid: true, bright: true}
+  - {id: 49, name: "Hanging victim, twitching", sprite: "GOR1", frames: "ABCB", radius: 16, height: 68, kind: "decor", solid: true, hang: true}
+  - {id: 50, name: "Hanging victim, arms out", sprite: "GOR2", frames: "A", radius: 16, height: 84, kind: "decor", solid: true, hang: true}
+  - {id: 51, name: "Hanging victim, one-legged", sprite: "GOR3", frames: "A", radius: 16, height: 84, kind: "decor", solid: true, hang: true}
+  - {id: 52, name: "Hanging pair of legs", sprite: "GOR4", frames: "A", radius: 16, height: 68, kind: "decor", solid: true, hang: true}
+  - {id: 53, name: "Hanging leg", sprite: "GOR5", frames: "A", radius: 16, height: 52, kind: "decor", solid: true, hang: true}
+  - {id: 59, name: "Hanging victim, arms out (not solid)", sprite: "GOR2", frames: "A", radius: 20, height: 84, kind: "decor", hang: true}
+  - {id: 60, name: "Hanging pair of legs (not solid)", sprite: "GOR4", frames: "A", radius: 20, height: 68, kind: "decor", hang: true}
+  - {id: 61, name: "Hanging victim, one-legged (not solid)", sprite: "GOR3", frames: "A", radius: 20, height: 52, kind: "decor", hang: true}
+  - {id: 62, name: "Hanging leg (not solid)", sprite: "GOR5", frames: "A", radius: 20, height: 52, kind: "decor", hang: true}
+  - {id: 63, name: "Hanging victim, twitching (not solid)", sprite: "GOR1", frames: "ABCB", radius: 20, height: 68, kind: "decor", hang: true}
+  - {id: 73, name: "Hanging victim, guts removed", sprite: "HDB1", frames: "A", radius: 16, height: 88, kind: "decor", solid: true, hang: true}
+  - {id: 74, name: "Hanging victim, guts and brain removed", sprite: "HDB2", frames: "A", radius: 16, height: 88, kind: "decor", solid: true, hang: true}
+  - {id: 75, name: "Hanging torso, looking down", sprite: "HDB3", frames: "A", radius: 16, height: 64, kind: "decor", solid: true, hang: true}
+  - {id: 76, name: "Hanging torso, open skull", sprite: "HDB4", frames: "A", radius: 16, height: 64, kind: "decor", solid: true, hang: true}
+  - {id: 77, name: "Hanging torso, looking up", sprite: "HDB5", frames: "A", radius: 16, height: 64, kind: "decor", solid: true, hang: true}
+  - {id: 78, name: "Hanging torso, brain removed", sprite: "HDB6", frames: "A", radius: 16, height: 64, kind: "decor", solid: true, hang: true}
+  - {id: 79, name: "Pool of blood and guts", sprite: "POB1", frames: "A", radius: 20, height: 16, kind: "decor"}
+  - {id: 80, name: "Pool of blood", sprite: "POB2", frames: "A", radius: 20, height: 16, kind: "decor"}
+  - {id: 81, name: "Pool of brains", sprite: "BRS1", frames: "A", radius: 20, height: 16, kind: "decor"}

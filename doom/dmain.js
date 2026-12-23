@@ -1,0 +1,229 @@
+/* Doom, Doom II and Final Doom in the Rabblings engine: the game page. Our own code.
+   Stage 2 in progress (see ORIGINAL-VS-OURS.md): start-up screens, the menus, the maps with the game's own textures,
+   things and sprites, walking, doors, lifts, switches and teleporters, pickups, the status bar, the weapon in hand,
+   sounds and the next map. Not yet: shooting, monsters moving and fighting, music, saving, the automap.
+   Shared pieces: ui/loadscreen.js, render/view3d.js, audio/mixer.js, mod/yaml.js; import/doom/wad.js and wadmesh.js
+   (shared with Ascension's map import); doom/dassets.js for the game's pictures. */
+'use strict';
+const $=id=>document.getElementById(id);
+const DBG=/[?&]debug/.test(location.search);
+let RULES=null,THINGS=new Map(),wads=[],A=null,pal=null,game='doom2';
+
+/* ---------- the 320 by 200 screen, drawn in the game's own colours over the 3D view ---------- */
+const SW=320,SH=200,scr=new Uint8Array(SW*SH),smask=new Uint8Array(SW*SH);
+const sc=$('scr'),sg=sc.getContext('2d'),simg=sg.createImageData(SW,SH);
+function clear(){scr.fill(0);smask.fill(0);}
+function fill(x,y,w,h,v){for(let j=Math.max(0,y);j<Math.min(SH,y+h);j++)for(let i=Math.max(0,x);i<Math.min(SW,x+w);i++){scr[j*SW+i]=v;smask[j*SW+i]=1;}}
+/* draw a picture with its offsets, as the game does: (x, y) is where its offset point goes */
+function pic(name,x,y,o){const p=typeof name==='string'?(o&&o.sprite?A.spritePicture(name):A.picture(name)):name;if(!p)return null;const X=x-p.left,Y=y-p.top,flip=o&&o.flip;
+  for(let j=0;j<p.h;j++){const sy=Y+j;if(sy<0||sy>=SH)continue;for(let i=0;i<p.w;i++){const k=j*p.w+(flip?p.w-1-i:i);if(!p.mask[k])continue;const sx=X+i;if(sx<0||sx>=SW)continue;scr[sy*SW+sx]=p.px[k];smask[sy*SW+sx]=1;}}
+  return p;}
+function present(palNo){const P=A.palette(palNo|0),d=simg.data;for(let i=0;i<SW*SH;i++){if(!smask[i]){d[i*4+3]=0;continue;}const c=scr[i]*3;d[i*4]=P[c];d[i*4+1]=P[c+1];d[i*4+2]=P[c+2];d[i*4+3]=255;}sg.putImageData(simg,0,0);}
+/* numbers in the status bar's fonts, right-aligned at x */
+function num(prefix,n,x,y,o){const s=String(Math.max(0,n|0));for(let i=s.length-1;i>=0;i--){const p=A.picture(prefix+s[i]);if(!p)continue;x-=p.w;pic(p,x+p.left,y+p.top);}if(o&&o.pct){const p=A.picture('STTPRCNT');if(p)pic(p,o.pctX+p.left,y+p.top);}}
+
+/* ---------- the 3D view: the game's window above the status bar, with tall pixels ---------- */
+const V=RabView3D.create({parent:$('wrap'),fov:74,near:.05,far:600,fixedCanvas:true,onError:e=>{console.error(e);note('Something went wrong: '+(e.message||e)+'. The game carries on.');}});
+const THREE=V.THREE;
+function fit(){V.setBox(4/3);V.setWindow(scene==='play'?{screen:[SW,SH],rect:[0,0,SW,168],fovAcross:90}:{screen:[SW,SH],rect:[0,0,SW,SH],fovAcross:90});
+  const b=V.box;Object.assign(sc.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});}
+V.onFit(()=>{const b=V.box;if(b)Object.assign(sc.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});});
+let noteT=0;function note(t){$('note').textContent=t;noteT=4;}
+
+/* ---------- sound ---------- */
+const MIX=RabMixer.create({});let soundOn=true;
+function sfx(name){if(!soundOn)return;const k='DS'+name;if(!MIX.has(k)){const s=A&&A.sound(k);if(!s)return;MIX.add(k,s.samples,s.rate);}MIX.play(k,{vol:.8});}
+
+/* ---------- loading ---------- */
+async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'+f);if(!r.ok)throw new Error('The ruleset file '+f+' could not be read.');return RabYaml.parse(await r.text());};
+  RULES=(await T('rules.yaml'));const th=await T('things.yaml');THINGS=new Map(th.things.map(t=>[t.id,t]));}
+RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
+  titles:[{id:'doom2',name:'Doom II: Hell on Earth',needs:['DOOM2.WAD']},{id:'tnt',name:'Final Doom: TNT: Evilution',needs:['TNT.WAD']},
+          {id:'plutonia',name:'Final Doom: The Plutonia Experiment',needs:['PLUTONIA.WAD']},{id:'doom',name:'The Ultimate Doom',needs:[['DOOM.WAD','DOOMU.WAD']]}],
+  async onStart({title,files,mods}){try{
+    $('load').textContent='Reading the game...';await rules();
+    const want={doom2:['DOOM2.WAD'],tnt:['TNT.WAD'],plutonia:['PLUTONIA.WAD'],doom:['DOOM.WAD','DOOMU.WAD']}[title.id];
+    const f=want.map(n=>files.get(n)).find(Boolean);if(!f)throw new Error('The game file '+want[0]+' was not found.');
+    wads=[WAD.readWad(new Uint8Array(await f.arrayBuffer()),f.name)];A=DoomAssets.open(wads);game=A.game==='doom'?'doom':'doom2';
+    $('loadbox').hidden=true;$('load').hidden=true;MIX.unlock&&MIX.unlock();start();}
+   catch(e){console.error(e);$('load').hidden=false;$('load').textContent=e.message;}}});
+
+/* ---------- start-up: the title picture, then the menu ---------- */
+let scene='load',tScene=0,menuAt=0,menuList=null,skill=2,skullT=0;
+function start(){scene='title';tScene=0;fit();loop();}
+function drawTitle(){clear();pic('TITLEPIC',0,0);present();}
+function openMenu(list){menuList=list;menuAt=list==='skill'?(RULES.menu.skill_default|0):0;sfx('SWTCHN');}
+function drawMenu(){const back=scene==='play'?null:'TITLEPIC';if(back){clear();pic(back,0,0);}
+  if(menuList==='main'){pic('M_DOOM',94,2);RULES.menu.main.forEach((m,i)=>{if(game==='doom2'&&m==='M_RDTHIS')return;pic(m,97,64+i*16);});
+    pic(skullT%0.5<0.25?'M_SKULL1':'M_SKULL2',65,59+menuAt*16);}
+  else if(menuList==='skill'){pic('M_NEWG',96,14);pic('M_SKILL',54,38);RULES.menu.skills.forEach((m,i)=>pic(m,48,63+i*16));pic(skullT%0.5<0.25?'M_SKULL1':'M_SKULL2',16,58+menuAt*16);}
+  present();}
+function menuRows(){return menuList==='main'?RULES.menu.main.filter(m=>!(game==='doom2'&&m==='M_RDTHIS')).length:RULES.menu.skills.length;}
+function menuKey(k){if(k==='ArrowDown'){menuAt=(menuAt+1)%menuRows();sfx('PSTOP');}else if(k==='ArrowUp'){menuAt=(menuAt+menuRows()-1)%menuRows();sfx('PSTOP');}
+  else if(k==='Escape'){if(menuList==='skill'){menuList='main';menuAt=0;}else if(scene==='play'){menuList=null;}sfx('SWTCHX');}
+  else if(k==='Enter'){const rows=RULES.menu.main.filter(m=>!(game==='doom2'&&m==='M_RDTHIS'));
+    if(menuList==='main'){const m=rows[menuAt];sfx('PISTOL');if(m==='M_NGAME'){menuList='skill';menuAt=RULES.menu.skill_default|0;}else if(m==='M_QUITG'){location.reload();}else note('That part of the menu is not in yet.');}
+    else if(menuList==='skill'){skill=menuAt;menuList=null;sfx('PISTOL');newGame();}}}
+
+/* ---------- the player ---------- */
+let P=null,level=null,info=null,mapName='',movers=new Map(),used=new Set(),sprites=[],skyTex=null,skyName='';
+const ST={health:100,armor:0,aclass:0,ammo:{bullets:50,shells:0,rockets:0,cells:0},max:null,weapons:new Set(['fist','pistol']),weapon:'pistol',keys:new Set(),pal:0,palT:0,face:0,faceT:0,kills:0,items:0,secrets:0,totals:{kills:0,items:0,secrets:0},time:0};
+function newGame(){Object.assign(ST,{health:RULES.player.start.health,armor:RULES.player.start.armor,aclass:0,ammo:{bullets:RULES.player.start.bullets,shells:0,rockets:0,cells:0},max:Object.assign({},RULES.player.max),weapons:new Set(['fist','pistol']),weapon:'pistol'});
+  startMap(game==='doom'?'E1M1':'MAP01');}
+function startMap(name){const entry=wads.flatMap(w=>w.maps).filter(m=>m.name===name).pop();if(!entry){note('There is no '+name+' in this game.');scene='menu';openMenu('main');return;}
+  mapName=name;info=WAD.describe(WAD.loadMap(entry),{game:'doom'});
+  if(level){V.scene.remove(level.group);V.dispose(level.group);}for(const s of sprites)V.scene.remove(s.sp);sprites=[];movers.clear();used.clear();ST.keys.clear();
+  const art=WADMESH.wadArt(THREE,wads);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);
+  sky(art);placeThings();V.setFog('#000',1,30);   /* (ours) light falls off with distance; the game's own light bands are not drawn yet */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
+  const s=info.start||Object.assign(level.biggestRoom(),{angle:90});P={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,bob:0,sector:level.sectorAt(s.x,s.y)};
+  scene='play';fit();if(DBG)console.log(name,info.report);}
+function floorAt(x,y){const s=level.sectorAt(x,y);return s>=0?level.heights(s).floor:0;}
+
+/* the sky: the map's sky texture wrapping round four times a turn, as the game draws it (ours: its height on screen) */
+const skyCan=document.createElement('canvas');skyCan.width=1024;skyCan.height=200;
+function sky(art){const n=game==='doom'?'SKY'+mapName[1]:(()=>{const k=+mapName.slice(3);return k<12?'SKY1':k<21?'SKY2':'SKY3';})();skyName=n;
+  const m=art.material(n),img=m&&m.map&&m.map.image;const g=skyCan.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,1024,200);
+  if(img)for(let i=0;i<4;i++)g.drawImage(img,i*256,0,256,img.height*(200/128>1?1.3:1));
+  skyTex=V.texture(skyCan,{upscale:false,repeat:true});skyTex.wrapS=THREE.RepeatWrapping;skyTex.repeat.set(.25,1);V.scene.background=skyTex;}
+
+/* ---------- things ---------- */
+const texCache=new Map();
+function spriteTex(lump){if(texCache.has(lump))return texCache.get(lump);const p=A.spritePicture(lump);if(!p){texCache.set(lump,null);return null;}
+  const c=document.createElement('canvas');c.width=p.w;c.height=p.h;c.getContext('2d').putImageData(new ImageData(DoomAssets.rgba(p,A.palette(0)).data,p.w,p.h),0,0);
+  const t={tex:V.texture(c),p};texCache.set(lump,t);return t;}
+const SKILL=s=>s<=1?'easy':s===2?'normal':'hard';
+function placeThings(){const S=level.scale,SPR=A.sprites();ST.totals={kills:0,items:0,secrets:info.sectors.filter(s=>s.secret).length};
+  for(const t of info.things){const d=THINGS.get(t.type);if(!d||!d.sprite)continue;if(t.together)continue;if(t.skill&&!t.skill[SKILL(skill)])continue;
+    const F=SPR.get(d.sprite);if(!F)continue;const sec=level.sectorAt(t.x,t.y);if(sec<0)continue;
+    const mat=new THREE.SpriteMaterial({alphaTest:.5,fog:!d.bright}),sp=new THREE.Sprite(mat);V.scene.add(sp);
+    const o={t,d,F,sp,frame:0,ft:Math.random(),gone:false,sector:sec,angle:(t.angle||0)};sprites.push(o);
+    if(d.kind==='monster')ST.totals.kills++;if(['health','armor','power','ammo','weapon','key'].includes(d.kind)&&d.kind!=='key'&&d.always!==false)ST.totals.items+=d.kind==='power'||d.always?1:0;}}
+function showThing(o,dt){const d=o.d;o.ft+=dt;const per=d.kind==='monster'?0.29:0.17,frames=d.frames||'A';if(o.ft>=per){o.ft=0;o.frame=(o.frame+1)%frames.length;}
+  const rots=o.F.get(frames[o.frame])||o.F.get('A');if(!rots){o.sp.visible=false;return;}
+  let r=0;if(!rots.single){const a=Math.atan2(P.y-o.t.y,P.x-o.t.x)*180/Math.PI;r=Math.floor(((a-o.angle)%360+360+22.5)%360/45)%8;}
+  const R=rots[r]||rots[0];if(!R){o.sp.visible=false;return;}const T=spriteTex(R.lump);if(!T){o.sp.visible=false;return;}
+  const S=level.scale,p=T.p;if(o.sp.material.map!==T.tex){o.sp.material.map=T.tex;o.sp.material.needsUpdate=true;}
+  const h=level.heights(o.sector),z=d.hang?h.ceil-(d.height||16):h.floor;
+  o.sp.scale.set(p.w*S*(R.flip?-1:1),p.h*S*1.2,1);   /* (ours) 1.2: the game's tall pixels */
+  o.sp.center.set(R.flip?1-p.left/p.w:p.left/p.w,(p.h-p.top)/p.h);o.sp.position.copy(level.toWorld(o.t.x,o.t.y,z));
+  const L=d.bright?1:level.roomLight(o.sector);o.sp.material.color.setScalar(Math.max(.15,L));o.sp.visible=true;}
+
+/* ---------- pickups (amounts from things.yaml) ---------- */
+const AMMO=['bullets','shells','rockets','cells'];
+function pickup(o){const d=o.d,s=ST;let took=false,sound='ITEMUP';
+  if(d.kind==='health'){if(d.set_health){s.health=Math.max(s.health,d.set_health);s.armor=Math.max(s.armor,d.set_armor||0);s.aclass=d.armor_class||s.aclass;took=true;sound='GETPOW';}
+    else if(d.always||s.health<d.max){s.health=Math.min(d.max,s.health+d.health);took=true;if(d.health>=100)sound='GETPOW';}}
+  else if(d.kind==='armor'){if(d.set_armor){if(s.armor<d.set_armor){s.armor=d.set_armor;s.aclass=d.armor_class;took=true;}}else{s.armor=Math.min(d.max,s.armor+d.armor);if(!s.aclass)s.aclass=1;took=true;}}
+  else if(d.kind==='ammo'||d.kind==='weapon'){if(d.backpack&&!s.backpack){s.backpack=true;for(const k of AMMO)s.max[k]*=2;}
+    for(const k of AMMO)if(d[k]){const half=skill===0||skill===4?2:1;if(s.ammo[k]<s.max[k]){s.ammo[k]=Math.min(s.max[k],s.ammo[k]+d[k]*half);took=true;}}
+    if(d.weapon&&!s.weapons.has(d.weapon)){s.weapons.add(d.weapon);s.weapon=d.weapon;took=true;sound='WPNUP';}}
+  else if(d.kind==='key'){if(!s.keys.has(d.key)){s.keys.add(d.key);took=true;}}
+  else if(d.kind==='power'){took=true;sound='GETPOW';}
+  if(!took)return;o.gone=true;o.sp.visible=false;if(d.always||d.kind==='power')s.items++;sfx(sound);s.pal=9;s.palT=.2;}
+
+/* ---------- walking (the game's sizes: rules.yaml player) ---------- */
+function blocking(l,z){const m=info.map,R=RULES.player;if(l.back<0||(l.flags&1))return true;const a=level.heights(m.sides[l.front].sector),b=level.heights(m.sides[l.back].sector);
+  const fl=Math.max(a.floor,b.floor),ce=Math.min(a.ceil,b.ceil);return fl-z>R.step||ce-Math.max(fl,z)<R.height;}
+function collide(){const m=info.map,R=RULES.player.radius;
+  for(let it=0;it<3;it++){for(const l of m.lines){const p=m.vertices[l.v1],q=m.vertices[l.v2],dx=q.x-p.x,dy=q.y-p.y,L2=dx*dx+dy*dy;if(!L2)continue;
+      let t=((P.x-p.x)*dx+(P.y-p.y)*dy)/L2;t=Math.max(0,Math.min(1,t));const cx=p.x+t*dx,cy=p.y+t*dy,ex=P.x-cx,ey=P.y-cy,d=Math.hypot(ex,ey);
+      if(d>=R||d===0||!blocking(l,P.z))continue;P.x=cx+ex/d*R;P.y=cy+ey/d*R;}
+    for(const o of sprites){if(o.gone||!o.d.solid)continue;const rr=R+(o.d.radius||16),ex=P.x-o.t.x,ey=P.y-o.t.y,d=Math.hypot(ex,ey);if(d>=rr||d===0)continue;P.x=o.t.x+ex/d*rr;P.y=o.t.y+ey/d*rr;}}}
+function hit(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!r)return null;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/r,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/r;return t>=0&&t<=1&&u>=0&&u<=1?t:null;}
+function side(px,py,l){const m=info.map,p=m.vertices[l.v1],q=m.vertices[l.v2];return (q.x-p.x)*(py-p.y)-(q.y-p.y)*(px-p.x)>0;}
+function neighbours(s){const out=new Set(),m=info.map;for(const i of level.linesOf(s)){const l=m.lines[i];for(const sd of [l.front,l.back])if(sd>=0){const o=m.sides[sd].sector;if(o!==s)out.add(o);}}return [...out];}
+function move(s,what,to,speed,then){movers.set(s+':'+what,{s,what,to,speed,then});}
+const KEYS={blue:['blue','blueskull'],yellow:['yellow','yellowskull'],red:['red','redskull']};
+function hasKey(k){if(!k)return true;if(k==='any')return ST.keys.size>0;if(k==='all')return ['blue','yellow','red'].every(c=>KEYS[c].some(x=>ST.keys.has(x)));return (KEYS[k]||[k]).some(x=>ST.keys.has(x));}
+/* door speeds and waits in tics (ours, until read from the game): normal doors 2 units a tic, waiting 150 tics */
+function runAction(a){
+  if(a.key&&!hasKey(a.key)){note('You need a '+a.key+' key to open this door.');sfx('OOF');return false;}
+  if(a.unsupported){return false;}
+  switch(a.action){
+    case 'door':{let any=false;for(const s of a.sectors){if(movers.has(s+':ceil'))continue;const n=neighbours(s).map(o=>level.heights(o).ceil),open=Math.min(...n)-4,h=level.heights(s);if(!(open>h.floor))continue;any=true;
+      const fast=a.fast,sp=fast?8:2;sfx(fast?'BDOPN':'DOROPN');move(s,'ceil',open,sp,a.repeat||a.manual?()=>setTimeout(()=>{sfx(fast?'BDCLS':'DORCLS');move(s,'ceil',h.floor,sp);},150/35*1000):null);}return any;}
+    case 'doorclose':for(const s of a.sectors){sfx('DORCLS');move(s,'ceil',level.heights(s).floor,2);}return true;
+    case 'lift':for(const s of a.sectors){const up=level.heights(s).floor,low=Math.min(up,...neighbours(s).map(o=>level.heights(o).floor));sfx('PSTART');move(s,'floor',low,4,()=>{sfx('PSTOP');setTimeout(()=>{sfx('PSTART');move(s,'floor',up,4,()=>sfx('PSTOP'));},3000);});}return true;
+    case 'floor':case 'ceiling':case 'stairs':case 'crusher':return false;
+    case 'exit':case 'secretexit':sfx('SWTCHN');leave(a.action==='secretexit');return true;
+    case 'teleport':{const dest=info.things.find(t=>t.type===14&&a.sectors.includes(level.sectorAt(t.x,t.y)));
+      if(dest){P.x=dest.x;P.y=dest.y;P.z=floorAt(dest.x,dest.y);P.yaw=(dest.angle||0)*Math.PI/180;sfx('TELEPT');}return !!dest;}
+    case 'light':case 'scroll':return true;
+    default:return false;}}
+function tryUse(){if(!P)return;const reach=RULES.player.use_reach,x2=P.x+Math.cos(P.yaw)*reach,y2=P.y+Math.sin(P.yaw)*reach,m=info.map;let best=null,bd=1e9,wall=1e9;
+  for(let i=0;i<m.lines.length;i++){const l=m.lines[i],p=m.vertices[l.v1],q=m.vertices[l.v2],t=hit(P.x,P.y,x2,y2,p.x,p.y,q.x,q.y);if(t===null)continue;
+    const a=info.actions.find(x=>x.line===i&&x.trigger==='use');if(a&&t<bd){bd=t;best=a;}else if(!a&&blocking(l,P.z)&&t<wall)wall=t;}
+  if(best&&bd<wall&&!(best.repeat===false&&used.has(best.line))){if(runAction(best)){if(!best.repeat)used.add(best.line);if(!best.manual)sfx('SWTCHN');}}else sfx('NOWAY');}
+
+/* ---------- leaving a map: the tally screen, then the next map ---------- */
+let interT=0,next='';
+function leave(secret){const M=RULES.maps[game];let n;
+  if(game==='doom2'){const k=+mapName.slice(3);n=secret&&M.secret_from[mapName]?M.secret_from[mapName]:M.after_secret[mapName]||(mapName===M.last?null:'MAP'+String(k+1).padStart(2,'0'));}
+  else{const e=+mapName[1],m=+mapName[3];n=secret&&M.secret_from[mapName]?M.secret_from[mapName]:M.after_secret[mapName]||(m<8?'E'+e+'M'+(m+1):null);}
+  next=n;scene='inter';interT=0;fit();}
+function drawInter(){clear();pic('INTERPIC',0,0);const lv=game==='doom2'?'CWILV'+String(+mapName.slice(3)-1).padStart(2,'0'):'WILV'+(+mapName[1]-1)+(+mapName[3]-1);
+  const p=A.picture(lv);if(p)pic(p,160-(p.w>>1)+p.left,2+p.top);pic('WIF',160-((A.picture('WIF')||{w:0}).w>>1),24);
+  const pct=(a,b)=>b?Math.round(a*100/b):100,row=(nm,v,y)=>{pic(nm,50,y);num('WINUM',v,270,y,{pct:true,pctX:270});};
+  row('WIOSTK',pct(ST.kills,ST.totals.kills),50);row('WIOSTI',pct(ST.items,ST.totals.items),66);row('WIOSTS',pct(ST.secrets,ST.totals.secrets),82);
+  pic('WITIME',16,168);num('WINUM',Math.floor(ST.time),140,168);present();}   /* (ours) the time in seconds only, until minutes and seconds are laid out */
+
+/* ---------- the status bar and the weapon in hand ---------- */
+const WEAP={fist:'PUNG',pistol:'PISG',shotgun:'SHTG',supershotgun:'SHT2',chaingun:'CHGG',rocket:'MISG',plasma:'PLSG',bfg:'BFGG',chainsaw:'SAWG'};
+const WAMMO={pistol:'bullets',chaingun:'bullets',shotgun:'shells',supershotgun:'shells',rocket:'rockets',plasma:'cells',bfg:'cells'};
+function drawPlay(){clear();const B=RULES.status_bar,y0=168;
+  /* the weapon, bobbing as the player walks (ours: how far it bobs) */
+  const w=WEAP[ST.weapon],bx=Math.cos(P.bob)*4,by=Math.abs(Math.sin(P.bob))*4;pic(w+'A0',bx|0,(16+by)|0,{sprite:true});   /* the game's weapon height, less 16 while the status bar shows */
+  pic('STBAR',0,y0);if(game==='doom2'||true)pic('STARMS',B.arms[0],y0+B.arms[1]);
+  const am=WAMMO[ST.weapon];if(am)num('STTNUM',ST.ammo[am],B.ammo[0],y0+B.ammo[1]);
+  num('STTNUM',ST.health,B.health[0],y0+B.health[1],{pct:true,pctX:B.health[0]});num('STTNUM',ST.armor,B.armor[0],y0+B.armor[1],{pct:true,pctX:B.armor[0]});
+  const ARMS=['pistol','shotgun','chaingun','rocket','plasma','bfg'];ARMS.forEach((k,i)=>{const has=ST.weapons.has(k)||(k==='shotgun'&&ST.weapons.has('supershotgun'));const n=(has?'STYSNUM':'STGNUM')+(i+2);const p=A.picture(n);if(p)pic(p,111+(i%3)*12+p.left,y0+4+Math.floor(i/3)*10+p.top);});
+  /* the face: looks around while health holds (ours: how often), by health band */
+  const band=Math.min(4,Math.floor((100-Math.min(100,ST.health))/20));pic('STFST'+band+ST.face,B.face[0],y0+B.face[1]);
+  [['blue','blueskull'],['yellow','yellowskull'],['red','redskull']].forEach(([c,sk],i)=>{const k=ST.keys.has(sk)?i+3:ST.keys.has(c)?i:-1;if(k>=0)pic('STKEYS'+k,B.keys[i][0],y0+B.keys[i][1]);});
+  AMMO.forEach((k,i)=>{num('STYSNUM',ST.ammo[k],B.counts[i][0],y0+B.counts[i][1]);num('STYSNUM',ST.max[k],B.maxes[i][0],y0+B.maxes[i][1]);});
+  if(menuList)drawMenuOver();present(ST.palT>0?ST.pal:0);}
+function drawMenuOver(){pic('M_DOOM',94,2);const rows=RULES.menu.main.filter(m=>!(game==='doom2'&&m==='M_RDTHIS'));
+  if(menuList==='main'){rows.forEach((m,i)=>pic(m,97,64+i*16));pic(skullT%0.5<0.25?'M_SKULL1':'M_SKULL2',65,59+menuAt*16);}
+  else{pic('M_NEWG',96,14);pic('M_SKILL',54,38);RULES.menu.skills.forEach((m,i)=>pic(m,48,63+i*16));pic(skullT%0.5<0.25?'M_SKULL1':'M_SKULL2',16,58+menuAt*16);}}
+
+/* ---------- input ---------- */
+const down=new Set();
+addEventListener('keydown',e=>{if(scene==='load')return;const k=e.key;down.add(e.code);
+  if(scene==='title'){scene='menu';openMenu('main');e.preventDefault();return;}
+  if(scene==='inter'){if(interT>1){if(next)startMap(next);else{scene='menu';openMenu('main');fit();}}e.preventDefault();return;}
+  if(menuList&&(scene==='menu'||scene==='play')){menuKey(k==='Return'?'Enter':k);e.preventDefault();return;}
+  if(scene==='play'){if(k==='Escape'){openMenu('main');e.preventDefault();}else if(e.code==='Space'||e.code==='KeyE'){tryUse();e.preventDefault();}
+    else if(/^Digit[1-7]$/.test(e.code)){const pick={Digit1:['fist','chainsaw'],Digit2:['pistol'],Digit3:['shotgun','supershotgun'],Digit4:['chaingun'],Digit5:['rocket'],Digit6:['plasma'],Digit7:['bfg']}[e.code].filter(w=>ST.weapons.has(w));if(pick.length)ST.weapon=pick[0];}}});
+addEventListener('keyup',e=>down.delete(e.code));
+$('wrap').addEventListener('click',()=>{if(scene==='title'){scene='menu';openMenu('main');return;}if(scene==='play'&&!menuList&&V.canvas.requestPointerLock)V.canvas.requestPointerLock();});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==V.canvas||!P||menuList)return;P.yaw-=e.movementX*.0025;});
+
+/* ---------- the loop ---------- */
+let looping=false;
+function loop(){if(looping)return;looping=true;V.start((dt)=>frame(dt),{selfDraw:true});}
+function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent='';}
+  if(scene==='title'){tScene+=dt;drawTitle();V.render();return;}
+  if(scene==='menu'){drawMenu();V.render();return;}
+  if(scene==='inter'){interT+=dt;drawInter();V.render();return;}
+  if(scene!=='play'||!P)return;
+  if(!menuList){ST.time+=dt;
+    for(const [k,mv] of movers){const h=level.heights(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,step=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=step?mv.to:cur+Math.sign(mv.to-cur)*step;
+      level.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
+    const R=RULES.player,run=down.has('ShiftLeft')||down.has('ShiftRight'),sp=(run?R.run:R.walk)*dt;let fx=0,fy=0;
+    if(down.has('KeyW')||down.has('ArrowUp'))fy+=1;if(down.has('KeyS')||down.has('ArrowDown'))fy-=1;if(down.has('KeyA')||down.has('Comma'))fx-=1;if(down.has('KeyD')||down.has('Period'))fx+=1;
+    if(down.has('ArrowLeft'))P.yaw+=R.turn*dt*(run?1.5:1);if(down.has('ArrowRight'))P.yaw-=R.turn*dt*(run?1.5:1);
+    const c=Math.cos(P.yaw),s=Math.sin(P.yaw),ox=P.x,oy=P.y;P.x+=(c*fy+s*fx)*sp;P.y+=(s*fy-c*fx)*sp;if(fx||fy)P.bob+=dt*7;
+    collide();if(level.sectorAt(P.x,P.y)<0){P.x=ox;P.y=oy;}
+    const fl=floorAt(P.x,P.y);if(P.z<fl)P.z=Math.min(fl,P.z+R.step*8*35*dt*.1+ (fl-P.z)*.5);if(P.z>fl){P.vz-=1225*dt;P.z=Math.max(fl,P.z+P.vz*dt);}else P.vz=0;
+    for(const a of info.actions){if(a.trigger!=='walk'||(!a.repeat&&used.has(a.line)))continue;const l=info.map.lines[a.line],p=info.map.vertices[l.v1],q=info.map.vertices[l.v2];
+      if(hit(ox,oy,P.x,P.y,p.x,p.y,q.x,q.y)!==null&&side(ox,oy,l)!==side(P.x,P.y,l)){if(runAction(a)&&!a.repeat)used.add(a.line);}}
+    const ns=level.sectorAt(P.x,P.y);if(ns>=0&&info.sectors[ns].secret&&!used.has('s'+ns)){used.add('s'+ns);ST.secrets++;}P.sector=ns;
+    for(const o of sprites)if(!o.gone&&['health','armor','ammo','weapon','key','power'].includes(o.d.kind)&&Math.abs(o.t.x-P.x)<R.radius+20&&Math.abs(o.t.y-P.y)<R.radius+20)pickup(o);
+    if(ST.palT>0)ST.palT-=dt;ST.faceT-=dt;if(ST.faceT<=0){ST.faceT=1+Math.random()*1.5;ST.face=Math.floor(Math.random()*3);}}
+  for(const o of sprites)if(!o.gone)showThing(o,dt);
+  const cam=V.camera;cam.position.copy(level.toWorld(P.x,P.y,P.z+RULES.player.eye));cam.rotation.order='YXZ';cam.rotation.set(0,P.yaw-Math.PI/2,0);
+  if(skyTex)skyTex.offset.x=-(P.yaw/(Math.PI*2));level.flushLights&&level.flushLights();
+  drawPlay();V.render();}
+
+window.dlab={V,get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
+  setSkill:s=>skill=s,get sprites(){return sprites;},get A(){return A;}};

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doom in the Rabblings Engine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#e8e0d0;font:15px/1.45 system-ui,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0}
+#scr{position:fixed;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;z-index:2}
+#loadbox{position:fixed;inset:0;overflow:auto;padding:24px;background:#120d0c;z-index:5}
+#loadbox h1{color:#d84a2a;margin:0 0 4px;text-align:center}
+#loadbox p.lead{text-align:center;opacity:.85;margin:0 0 10px}
+#load{position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:6;font-size:18px}
+#note{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:4;color:#ffd27a;text-shadow:0 1px 3px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<canvas id="scr" width="320" height="200"></canvas>
+<div id="loadbox"><h1>Doom</h1><p class="lead">Doom II, Final Doom and The Ultimate Doom, from your own copy. Choose the game's folder or its WAD file.</p></div>
+<div id="load" hidden></div>
+<div id="note"></div>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/saves.js"></script>
+<script src="../lib/gamefolders.js"></script>
+<script src="../import/zip.js"></script>
+<script src="../mod/yaml.js"></script>
+<script src="../mod/mods.js"></script>
+<script src="../audio/mixer.js"></script>
+<script src="../input/pad.js"></script>
+<script src="../ui/options.js"></script>
+<script src="../render/upscale.js"></script>
+<script src="../render/view3d.js"></script>
+<script src="../ui/loadscreen.js"></script>
+<script src="../import/doom/wad.js"></script>
+<script src="../import/doom/wadmesh.js"></script>
+<script src="dassets.js"></script>
+<script src="dmain.js"></script>
+</body>
+</html>
