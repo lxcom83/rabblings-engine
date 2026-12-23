@@ -1,0 +1,15 @@
+# Thunderscape (World of Aden), vanilla ruleset: experience and levels
+# The rule book: characters earn experience by defeating creatures and using skills; on reaching enough they rise a
+# level, gaining health points, skill points, mana points and spells. The amounts are not given in the rule book and the
+# program's table has not been found yet, so every number here is (ours). Mods override any of them.
+format: "rabblings-ruleset"
+version: 1
+game: "thunderscape"
+
+levels:
+  experience: [0, 1000, 2500, 5000, 10000, 20000, 40000, 70000, 110000, 160000, 220000, 300000, 400000, 520000, 660000]
+  after_table: 160000     # each level past the table needs this much more
+  health: ["hlt", 3, 6]    # health gained: Health / 3, plus a roll of 1 to 6
+  mana: ["int", 3, 4]      # mana gained (casters only): Intelligence / 3, plus a roll of 1 to 4
+  skill_points: 20         # to spend on skills
+  skill_auto: true         # spend them for the player on the skills the character already uses most (until a skill screen spend exists)

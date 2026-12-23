@@ -100,7 +100,7 @@ async function take(list){$('loadmsg').textContent='Reading your files...';
 $('pick').onchange=e=>take([...e.target.files]);
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={};for(const f of ['characters','spells','items','combat','party']){const t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text(),d=RabYaml.parse(t);if(f==='characters')R.characters=d;else if(f==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);return RULES=R;}
+async function rules(){if(RULES)return RULES;const R={};for(const f of ['characters','spells','items','combat','party','levels']){const t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text(),d=RabYaml.parse(t);if(f==='characters')R.characters=d;else if(f==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);return RULES=R;}
 let CB=null;   /* the Combat Menu's rules (combat.js) */
 const FRQ={q:[],w:null,hit:false};
 function frPush(e){if(e.type!=='move')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w=null;w(e);}else{if(e.type==='move'&&FRQ.q.length&&FRQ.q[FRQ.q.length-1].type==='move')FRQ.q.pop();FRQ.q.push(e);if(FRQ.q.length>60)FRQ.q.shift();}}
@@ -436,7 +436,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
   t.heading=Math.atan2(P.x-t.x,P.y-t.y);
   for(let k=0;k<n&&t.hp>0;k++)if(Math.random()*100<CB.hitChance(m,kind,t,R)){const d=CB.damage(m,o==='backstab'&&m.hidden?'backstab':kind,t)+((fight.buff&&fight.buff.strength)|0);t.hp-=d;total+=d;hits++;}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
-  if(hits){t.hurt=.25;playSound(1001);await cSay(who+' hits the '+t.name+' for '+total+'.');if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;for(const p of party)if(p.hp>0)p.exp=(p.exp|0)+Math.round(t.exp/party.filter(q=>q.hp>0).length);await cSay('The '+t.name+' dies.');}}
+  if(hits){t.hurt=.25;playSound(1001);await cSay(who+' hits the '+t.name+' for '+total+'.');if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;giveExp(Math.round(t.exp/party.filter(q=>q.hp>0).length));await cSay('The '+t.name+' dies.');}}
   else await cSay(who+' misses the '+t.name+'.');
   if(!target()){cWon();return;}}
  await cFoes(R);}
@@ -478,7 +478,17 @@ async function castSpell(m,c){const who=m.name.split(' ')[0],R=RULES,sp=(R.spell
  if(!hitList.length){await cSay(who+' casts '+sp.name+' at nothing.');return;}
  for(const f of hitList){if(fx.kind==='daze'){if(Math.random()*100<(fx.resist||40)-pw*5)await cSay('The '+f.name+' resists '+sp.name+'.');else{f.dazed=fight?fight.round:0;await cSay('The '+f.name+' is caught by '+sp.name+'.');}continue;}
   const n=d6((fx.dice||1)*pw);f.hp-=n;f.hurt=.25;await cSay(who+"'s "+sp.name+' hits the '+f.name+' for '+n+'.');
-  if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;for(const p of party)if(p.hp>0)p.exp=(p.exp|0)+Math.round(f.exp/party.filter(q=>q.hp>0).length);await cSay('The '+f.name+' dies.');}}}
+  if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.round(f.exp/party.filter(q=>q.hp>0).length));await cSay('The '+f.name+' dies.');}}}
+/* ---------- experience and levels (levels.yaml) ---------- */
+function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
+function giveExp(n,list){for(const p of list||party.filter(q=>q.hp>0)){p.exp=(p.exp|0)+n;levelUp(p);}}
+function levelUp(p){const L=RULES&&RULES.levels;if(!L)return;p.level=p.level||1;
+ while((p.exp|0)>=expFor(p.level)){p.level++;const S={str:0,dex:1,int:2,will:3,hlt:4};const [hs,hd,hr]=L.health,[ms,md,mr]=L.mana;
+  const hp=Math.floor(p.st[S[hs]]/hd)+roll(1,hr);p.max+=hp;p.hp+=hp;let mp=0;if(CB.skill(p,'cast_spells')){mp=Math.floor(p.st[S[ms]]/md)+roll(1,mr);p.mmax+=mp;p.mp+=mp;}
+  if(L.skill_auto){const top=Object.entries(p.skills||{}).sort((a,b)=>b[1]-a[1]).slice(0,2);let pts=L.skill_points|0;for(const [k] of top){const g=Math.ceil(pts/2);p.skills[k]+=g;pts-=g;}p.weapon=CB.skill(p,CB.weaponSkill(p));}
+  /* new spells: those whose minimum Cast spells skill is now met, while Intelligence allows more (ours: one spell per 5 Intelligence) */
+  if(CB.skill(p,'cast_spells')){const can=Math.floor(p.st[2]/5),k=CB.skill(p,'cast_spells');for(const sp of (RULES.spells||[]).filter(x=>(x.min_skill|0)<=k).sort((a,b)=>(a.min_skill|0)-(b.min_skill|0))){if(p.spells.length>=can)break;if(!p.spells.includes(sp.id))p.spells.push(sp.id);}}
+  toast(p.name+' rises to level '+p.level+'!');log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health'+(mp?', +'+mp+' mana':'')+')');}}
 function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;hudState.combat=null;say2(msg);toast(msg);}
 
 let fallen=false;
@@ -663,7 +673,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
    case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
    case 52:toast('You receive an item.');log('  item #'+a[0]);break;
-   case 62:log('  experience +'+a[0]);break;
+   case 62:{giveExp(a[0]);log('  experience +'+a[0]+' each');break;}
    case 83:toast('A companion joins the party.');log('  joins the party: '+a[0]);break;
    case 84:toast('A companion leaves the party.');log('  leaves the party: '+a[0]);break;
    case 15:{const type=varArg(a[0]),x=a[1]&255,y=a[1]>>8,nm=x<64&&y<64?spawnMonster(type,x,y,a[2]):null;log('  '+(nm?nm+' appears at '+x+','+y:'creature '+type+' could not appear'+(spawned>=50?' (50 already)':'')));break;}   /* 15 type square height ... */
@@ -687,7 +697,7 @@ const itemKey=t=>mapNo+':'+t.x.toFixed(2)+','+t.y.toFixed(2)+':'+t.name;
 function pickUp(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;
  for(const sp of itemSprites){const t=sp.userData.thing;if(isChest(t))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;
   if(d>.35&&(ox*dx+oy*dy)/d<.35)continue;if(d<bd){bd=d;best=sp;}}
- if(!best)return false;const t=best.userData.thing;picked.add(itemKey(t));pack.push(t.name||'something');world.remove(best);best.material.dispose();
+ if(!best)return false;const t=best.userData.thing;picked.add(itemKey(t));pack.push(t.name||'something');{/* into the pouches of the active character, or the first one standing */const it=CB&&(RULES.items||[]).find(i=>i.num===t.kind);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);if(it&&m){m.pack=m.pack||[];m.pack.push(it.id);}}world.remove(best);best.material.dispose();
  itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return true;}
 function useHere(){if(pickUp())return;/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
  usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
@@ -745,7 +755,12 @@ function gameTick(){if(!M)return;
 function slideWall(x,y,d,edge,speed){if(x>63||y>63)return false;const p=edge===1?'n':'w',i=id(x,y);
  if(!speed){M.L[p+'Z'][i]+=d;worldDirty=true;}else slides.push({p,i,left:d,every:Math.max(1,speed-1),t:0});return true;}
 /* ---------- loop ---------- */
-let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}
+/* the rule book: health comes back slowly as the party walks about, mana only over time. (ours) one health point each
+   for every 8 squares walked, one mana point each for every 40 seconds outside a fight */
+const REGEN={walk:0,lastX:0,lastY:0,t:0};
+function regen(dt){if(fight||!party.length)return;const d=Math.hypot(P.x-REGEN.lastX,P.y-REGEN.lastY);REGEN.lastX=P.x;REGEN.lastY=P.y;if(d<1)REGEN.walk+=d;
+ if(REGEN.walk>=8){REGEN.walk-=8;for(const m of party)if(m.hp>0&&m.hp<m.max)m.hp++;}REGEN.t+=dt;if(REGEN.t>=40){REGEN.t-=40;for(const m of party)if(m.hp>0&&m.mp<m.mmax)m.mp++;}}
+let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}regen(dt);
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
