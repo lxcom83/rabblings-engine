@@ -37,9 +37,11 @@ function Game(D,things,talk,{rand=Math.random,say,face,sound=()=>{}}={}){
     if(st.fare&&e.code==='KeyE'){say(st.fare.who.lines[5]);sound('EJECT3');drop(P);return true;}
     return false;}
   /* the wayfinder: distance in km (a square is about 50 m, as the DOS game's figures run) and which of 8 arrows */
+  /* the map sets the wayfinder on a garage (while no passenger is aboard) */
+  function setTarget(b){if(st.fare)return;st.target={x:b.x,z:b.z};st.label=b.kind==='weapon'?'WEAPON':b.kind==='repair'?'REPAIR':'EXIT';}
   function way(P){if(!st.target)return {label:st.label,km:0,arrow:-1};const dx=st.target.x-P.x,dz=st.target.z-P.z,km=Math.hypot(dx,dz)/SQ*0.05;
-    const ang=Math.atan2(dx,-dz)+P.yaw;const k=((Math.round(ang/(Math.PI/4))%8)+8)%8;return {label:st.label,km,arrow:k};}
-  return {st,tick,key,way,RULES,drop};}
+    const ang=Math.atan2(dx,-dz)+P.yaw;const k=((Math.round(ang/(Math.PI/4))%8)+8)%8;return {label:st.label,km,arrow:k,target:st.target};}
+  return {st,tick,key,way,setTarget,RULES,drop};}
 const api={Game,RULES};
 if(typeof module!=='undefined')module.exports=api;else root.QGAME=api;
 })(typeof window!=='undefined'?window:globalThis);

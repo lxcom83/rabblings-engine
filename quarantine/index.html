@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="qaudio.js"></script>
 <script src="qcombat.js"></script>
 <script src="qshop.js"></script>
+<script src="qmap.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
@@ -114,7 +115,7 @@ async function newGame(){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(f
 /* ---------- driving the hovercab ---------- */
 const HOVER=0.19,R=0.35,P={x:0,y:1,z:0,yaw:0,pitch:0,vel:0,vy:0,steer:0,free:false};let G={};
 function cityScene(){return {name:'city',
- key(e){if(e.code==='Escape'){go(menuScene());return;}if(!G.started){G.started=true;return;}if(e.code==='KeyH')SND.play('HORN');if(GM.key(e,P))return;if(e.code==='KeyF'&&Q.get('debug'))P.free=!P.free;},
+ key(e){if(e.code==='Escape'){go(menuScene());return;}if(!G.started){G.started=true;return;}if(e.code==='KeyH')SND.play('HORN');if(e.code==='KeyM'){SND.stopEngine();go(QMAP.mapScene(D,{P,bays:BAYS,way:()=>GM.way(P),setTarget:b=>GM.setTarget(b),font:files.font,onLeave:()=>go(cityScene())}));return;}if(GM.key(e,P))return;if(e.code==='KeyF'&&Q.get('debug'))P.free=!P.free;},
  tick(dt){const f=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0),turn=(keys.ArrowLeft||keys.KeyA?1:0)-(keys.ArrowRight||keys.KeyD?1:0);
   P.steer+=(turn-P.steer)*Math.min(1,dt*8);
   if(!G.started){render();return;}G.time+=dt;
