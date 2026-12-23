@@ -64,6 +64,20 @@ function readNVF(b){
     for(let i=0;i<n;i++){const w=u16(b,3+4*i),h=u16(b,5+4*i);if(o+w*h>b.length)throw new Error('NVF picture cut short');
       pics.push({w,h,pixels:b.slice(o,o+w*h)});o+=w*h;}
     return {pictures:pics,palette:o+770<=b.length?pal6(b,o+2):null};}
+  // kind 0 (ICONS.NVF, BICONS.NVF, MOUSE.NVF): u16 count, u16 width, u16 height, then the pictures as raw bytes, all one size
+  if(b[0]===0){const n=u16(b,1),w=u16(b,3),h=u16(b,5),pics=[];let o=7;
+    for(let i=0;i<n;i++){pics.push({w,h,pixels:b.slice(o,o+w*h)});o+=w*h;}
+    return {pictures:pics,palette:o+770<=b.length?pal6(b,o+2):null};}
+  // kind 2 (HEADS.NVF): u16 count, u16 width, u16 height, then u32 length per picture; each picture packed like kind 3
+  if(b[0]===2){const n=u16(b,1),w=u16(b,3),h=u16(b,5),pics=[];let o=7+4*n;
+    for(let i=0;i<n;i++){const L=u32(b,7+4*i);pics.push({w,h,pixels:unpack(b.subarray(o+4,o+L))});o+=L;}
+    return {pictures:pics,palette:o+770<=b.length?pal6(b,o+2):null};}
+  // kind 5 (TIMEDISP.NVF): like kind 3, but each picture is run-length packed: 0x7f, count, colour repeats; any other byte is itself
+  if(b[0]===5){const n=u16(b,1),pics=[];let o=3+8*n;
+    for(let i=0;i<n;i++){const w=u16(b,3+8*i),h=u16(b,5+8*i),L=u32(b,7+8*i),src=b.subarray(o,o+L),px=new Uint8Array(w*h);let j=0,q=0;
+      while(j<src.length&&q<px.length){const c=src[j++];if(c===0x7f){const k=src[j++],v=src[j++];for(let t=0;t<k&&q<px.length;t++)px[q++]=v;}else px[q++]=c;}
+      pics.push({w,h,pixels:px});o+=L;}
+    return {pictures:pics,palette:o+770<=b.length?pal6(b,o+2):null};}
   if(b[0]!==3)throw new Error('NVF kind '+b[0]+' is not read yet');
   const n=u16(b,1),pics=[];let o=3+8*n;
   for(let i=0;i<n;i++){const w=u16(b,3+8*i),h=u16(b,5+8*i),L=u32(b,7+8*i);pics.push({w,h,pixels:unpack(b.subarray(o+4,o+L))});o+=L;}

@@ -164,11 +164,20 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 .ros-mv{grid-column:1/4;display:flex;gap:3px;justify-content:center}.ros-mv button{padding:0 4px;font-size:11px}
 .ros-go{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;align-items:center}.ros-begin{font-size:16px;padding:6px 22px!important}
 @media (max-width:760px){.ros-mid{grid-template-columns:1fr}.ros-body{grid-template-columns:1fr}.ros-bar{grid-template-columns:repeat(3,1fr)}}
+#pscreen{position:fixed;display:none;z-index:2;image-rendering:pixelated;pointer-events:none}
+body.pscreen #pscreen{display:block}body.pscreen{background:#000}
+body.pscreen #panel,body.pscreen #mini,body.pscreen #hud,body.pscreen #cross{display:none!important}
+body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;transform:translate(-50%,-50%);width:min(70vmin,560px);height:min(70vmin,560px);z-index:6}
+#gmenu{position:fixed;inset:0;background:#000a;z-index:20;display:none;align-items:center;justify-content:center}#gmenu.on{display:flex}
+#gmenu .gmbox{background:#2a1f12;border:2px solid #8a6a3a;border-radius:6px;padding:14px 18px;min-width:260px;color:#e8d8b0}
+#gmenu h3{margin:0 0 10px;color:#e0b860}#gmlist{display:grid;gap:6px;margin-bottom:10px}#gmenu button{width:100%;text-align:left}
 #pscene{display:block;width:100%;max-width:416px;margin:4px auto 8px;image-rendering:pixelated;border:2px solid #5a4528}
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
+<canvas id="pscreen" width="320" height="200"></canvas>
+<div id="gmenu"><div class="gmbox"><h3>Game</h3><div id="gmlist"></div><button id="gmclose">Back to the game</button></div></div>
 <div id="cross"></div>
 <canvas id="mini" width="180" height="180"></canvas>
 <div id="panel">
@@ -282,7 +291,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 <script src="../ui/roster.js"></script>
 <script src="../ui/skin.js"></script>
 <script src="../ui/battlehud.js"></script>
-<script src="roa2hud.js"></script>
+<script src="roa2hud.js"></script><script src="roa2screen.js"></script>
 <script src="roa2anim.js"></script>
 <script src="roa2roster.js"></script>
 <script src="roa2.js"></script>
@@ -321,7 +330,7 @@ const $=id=>document.getElementById(id);
 const S=1/64;                                   // game units to metres-ish: a square is 172 units, 2.7 here
 const canvas=$('view'),renderer=new THREE.WebGLRenderer({canvas,antialias:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(70,1,.05,400);
-function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
+function resize(){if(window.psReady&&psLayout(true))return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
 
 // sound: one mixer for the page, started by the player's first click or key (browsers insist)
 const MIX=RabMixer.create(),SND=ROA2SOUND.create(MIX);let films=null;
@@ -779,7 +788,7 @@ function load(i,arrive){
   movers=built.movers.map(m=>{const parts=meshes(m.geometry(0),world);flickers.push(...parts.flicker);
     return {...m,parts,frame:0,target:0,t:0,open:false,loop:!m.door};});
   if(built.sky){sky=new THREE.Group();sky.scale.setScalar(S/8);meshes(built.sky,sky);sky.traverse(m=>{if(m.material){m.material.depthWrite=false;m.material.fog=false;m.renderOrder=-1;}});scene.add(sky);}
-  const town=!!built.sky;scene.background=new THREE.Color(town?'#86a9d8':'#000000');scene.fog=town?new THREE.Fog('#86a9d8',25,90):new THREE.Fog('#000000',4,22);
+  dnWas=-1;renderer.domElement.style.filter='';const town=!!built.sky;scene.background=new THREE.Color(town?'#86a9d8':'#000000');scene.fog=town?new THREE.Fog('#86a9d8',25,90):new THREE.Fog('#000000',4,22);
   // ways to other levels can always be walked onto
   for(const l of level.links)built.solid[l.row*built.w+l.column]=0;
   player.x=built.start.x*S;player.z=built.start.z*S;player.yaw=built.start.angle;player.pitch=0;player.y=eye();
@@ -823,7 +832,7 @@ function animate(dt,t){
   const k=Math.floor(t*6);for(const set of flickers)set.forEach((mesh,i)=>mesh.visible=i===k%set.length);}
 // ---------- using things: E or Space opens and shuts the door ahead, and names the building ahead ----------
 const toastEl=document.createElement('div');toastEl.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);font-size:22px;font-weight:700;color:#e8b84a;text-shadow:0 2px 6px #000;z-index:3;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center';document.body.appendChild(toastEl);
-const toast=(t,ms=2000)=>{toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.style.opacity=0,ms);};
+const toast=(t,ms=2000)=>{if(document.body.classList.contains('pscreen')){psSay(t);return;}toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.style.opacity=0,ms);};
 function squareAt(x,z){return [Math.round(x/S/built.cell),Math.round(z/S/built.cell)];}
 function ahead(){const [c0,r0]=squareAt(player.x,player.z),out=[[c0,r0]];
   for(const d of [.6,1,1.4]){const [c,r]=squareAt(player.x-Math.sin(player.yaw)*d*built.cell*S,player.z-Math.cos(player.yaw)*d*built.cell*S);if(!out.some(q=>q[0]===c&&q[1]===r))out.push([c,r]);}
@@ -1237,7 +1246,10 @@ function enterWorld(fresh){
   if(fresh&&/KVIRASIM/i.test(mapKey(level)||'')){evState={flags:[],vars:{},started:[],cells:{}};
     const sc=evScript(),c=window.ROA2EVENTS&&ROA2EVENTS.toCell(NEW_GAME_AT.square,sc?sc.height:built.h);
     if(c){const C=built.cell*S;player.x=c.column*C;player.z=c.row*C;player.yaw=-NEW_GAME_AT.face*Math.PI/2;lastSquare=squareAt(player.x,player.z).join(',');
-      setTimeout(()=>evStepOn(c.column,c.row),400);}}}
+      evState.clock=727;setTimeout(()=>{evStepOn(c.column,c.row);placeThen=afterOpening;},400);}}}
+// after Elsurion and Alatzer the original leaves the party in the Lovely Meadow tavern at night (seen in DOSBox)
+function afterOpening(){if(!evState.flags.includes('kvirasim elsurion'))return;evState.clock=22*60;
+  const l=placeLinks.find(l=>/lovely meadow/i.test(l.name||''))||placeLinks.find(l=>l.place&&l.place.kind==='tavern');if(l)setTimeout(()=>openPlace(l),50);}
 function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty();enterWorld(true);}   // the game's starter party (ready-made six)
 // ---- how it plays: Classic to full Rabblings Engine ----
 // Same shape as the Xeen player's slider: every option has a classic way (as Star Trail did
@@ -1257,7 +1269,9 @@ const OPTS=[
  {k:'view',name:'Battle view',c:'The whole field on one screen',r:'Close view: squares 50% bigger, the camera on the fighter whose turn it is',
   why:'Classic shows the whole battlefield at the original size. The close view makes every square 50% bigger (fighters keep '
      +'their size; monsters that cover two squares grow to fill them) with the camera following the active fighter; a small map '
-     +'shows the whole field, and holding Tab shows it all.'}];
+     +'shows the whole field, and holding Tab shows it all.'},
+ {k:'ui',name:'Play screen',c:"The original's own screen: the frame, the icons and the party",r:'The full-screen view with the engine panel',
+  why:'Classic draws Star Trail\'s own play screen (its frame, compass, time of day, icons, text line and hero portraits) with the 3D view inside it, as on the original 320 x 200 screen. The Rabblings view fills the whole window instead.'}];
 const SETKEY='roa2lab-settings';
 let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');
   if(v&&typeof v==='object')return v;}catch(e){}return null;})()
@@ -1507,8 +1521,71 @@ function step(dt){
   if(fly){if(keys.has('Space'))player.y+=sp;if(keys.has('KeyC'))player.y-=sp;}}
 function render(){
   camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
-  if(sky)sky.position.copy(camera.position);renderer.render(scene,camera);drawMini(false);}
-function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(running){step(dt);if(built){animate(dt,t/1000);checkWays();}hud();render();}requestAnimationFrame(frame);}
+  if(sky)sky.position.copy(camera.position);dayNight();renderer.render(scene,camera);drawMini(false);}
+// Night in towns, by the game clock: the original darkens its colours at night and shows a black, starry sky. Ours is a
+// stand-in for that palette work: the clouds go, the sky and fog turn black and the view is drawn darker (dawn and dusk
+// a little darker). Dungeons are left as they are.
+let dnWas=-1;
+function dayNight(){if(!GAME||!built||!built.sky)return;const tp=psTimePic(),k=tp===1?1:tp===0?.8:tp===2?.5:.38;if(k===dnWas)return;dnWas=k;
+  const night=tp>=2;if(sky)sky.visible=!night;const col=night?'#000000':'#86a9d8';scene.background=new THREE.Color(col);if(scene.fog)scene.fog.color.set(col);
+  renderer.domElement.style.filter=k<1?'brightness('+k+')':'';}
+// ---------- the original play screen (Options: Play screen, Classic) ----------
+// roa2screen.js draws Star Trail's own 320 x 200 screen; the 3D view sits in its window and the frame goes on top.
+// Its icons do what the engine can do yet; the rest say so on the text line. The disk icon opens the game menu.
+let PS=null,psWas=false,psLast=0,psMsg=null,psKey='';
+const psOn=()=>GAME&&SET.ui!=='r'&&!!level&&!!star&&!!window.ROA2SCREEN&&!document.body.classList.contains('booting')&&!document.body.classList.contains('creating')
+  &&$('battle').hidden&&$('travel').hidden&&!$('films').classList.contains('on');
+function psSay(t){if(t)psMsg={t:String(t),until:performance.now()+4000};}
+function psLayout(force){const on=psOn();document.body.classList.toggle('pscreen',on);const v=renderer.domElement;
+  if(!on){if(psWas){psWas=false;v.style.left=v.style.top=v.style.width=v.style.height='';document.body.classList.remove('bigmap');psKey='';resize();}return false;}
+  const s=Math.min(innerWidth/320,innerHeight/200),W=320*s,H=200*s,L=Math.round((innerWidth-W)/2),T=Math.round((innerHeight-H)/2),V=ROA2SCREEN.VIEW,key=[innerWidth,innerHeight].join();
+  if(!force&&psWas&&key===psKey)return true;psKey=key;psWas=true;
+  const c=$('pscreen');c.style.left=L+'px';c.style.top=T+'px';c.style.width=W+'px';c.style.height=H+'px';
+  const vw=Math.round(V.w*s),vh=Math.round(V.h*s);v.style.left=(L+V.x*s)+'px';v.style.top=(T+V.y*s)+'px';v.style.width=vw+'px';v.style.height=vh+'px';
+  renderer.setSize(vw,vh,false);camera.aspect=vw/vh;camera.updateProjectionMatrix();window.psScale={s,L,T};return true;}
+window.psReady=true;
+// the time of day: the clock starts where START.GAM has it (12:07); the opening ends at night, as in the original
+const psTimePic=()=>{const m=((evState.clock==null?727:evState.clock)%1440+1440)%1440,h=m/60;return h<6?3:h<8?0:h<18?1:h<21?0:2;};
+const psHeads=new Map();
+function psHead(h){if(!artHeads)loadCharArt();const H=artHeads;if(!H||!H.pictures||!H.pictures.length)return null;const n=H.pictures.length,i=(((h.picture|0)%n)+n)%n;
+  if(psHeads.has(i))return psHeads.get(i);const p=H.pictures[i];if(!p||!p.pixels)return null;const c=document.createElement('canvas');c.width=p.w;c.height=p.h;
+  const g=c.getContext('2d'),im=g.createImageData(p.w,p.h);im.data.set(ROA2ART.rgba(p,H.palette));g.putImageData(im,0,0);psHeads.set(i,c);return c;}
+function psText(){if(psMsg&&performance.now()<psMsg.until)return psMsg.t;psMsg=null;
+  const nm=(level.name||'').replace(/\s*\(.*$/,'');let t=nm.charAt(0)+nm.slice(1).toLowerCase();
+  if(built&&built.places){for(const [x,y] of ahead().slice(1)){const p=built.places.find(p=>p.x===x&&p.y===y);if(p){t=p.name;break;}}}return t;}
+function psTick(t){if(!psLayout(false))return;if(t-psLast<90)return;psLast=t;
+  if(!PS){try{PS=ROA2SCREEN.make(star);}catch(e){console.error('play screen',e);SET.ui='r';return;}}
+  const dir=((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;
+  const party=getParty().map(h=>({name:h.name,life:h.life,lifeMax:h.lifeMax,astral:h.astral,astralMax:h.astralMax,head:psHead(h)}));
+  const c=PS.draw({time:psTimePic(),dir,text:psText(),icons:ROA2SCREEN.TOWN_ICONS,party});
+  $('pscreen').getContext('2d').drawImage(c,0,0);}
+function psAct(id){
+  if(id==='disk'){openGameMenu();return;}
+  if(id==='automap'){document.body.classList.toggle('bigmap');drawMini(true);return;}
+  if(id==='join'||id==='next'){psSay('The party is all together.');return;}
+  if(id==='split'){psSay('Splitting the party is not in the engine yet.');return;}
+  if(id==='magic'){psSay('Spells outside battle are not in the engine yet.');return;}
+  if(id==='camp'){psSay('Making camp in town is not in the engine yet.');return;}}
+const psBusy=()=>!$('place').hidden||$('gmenu').classList.contains('on')||!$('sheet').hidden||$('setp').classList.contains('on')||$('groster').classList.contains('on');
+addEventListener('pointerdown',e=>{if(!document.body.classList.contains('pscreen')||!PS||!window.psScale||psBusy())return;
+  const S2=psScale,x=(e.clientX-S2.L)/S2.s,y=(e.clientY-S2.T)/S2.s,h=PS.hit(x,y);if(!h||h.view)return;
+  e.preventDefault();e.stopPropagation();
+  if(h.icon!=null){const ic=ROA2SCREEN.TOWN_ICONS[h.icon];if(ic)psAct(ic.id);}
+  else if(h.hero!=null){const p=getParty()[h.hero];if(p){const k=heroes.findIndex(x=>x.name===p.name);$('sheet').hidden=false;showHero(k>=0?k:0);}}
+  else if(document.body.classList.contains('bigmap'))document.body.classList.remove('bigmap');},true);
+// the game menu: what the engine panel held, behind the disk icon (or the M key)
+function openGameMenu(){const L=$('gmlist');L.innerHTML='';
+  const add=(label,fn,off)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=()=>{$('gmenu').classList.remove('on');fn();};L.appendChild(b);};
+  add('Save game',()=>$('savebtn').click());add('Load game',()=>$('loadbtn').click());
+  add('Heroes',()=>$('partybtn').click(),$('partybtn').disabled);add('Travel (overland map)',()=>$('travelbtn').click(),$('travelbtn').disabled);
+  add('Use an item',()=>{const b=document.querySelectorAll('#usebtn');(b[1]||b[0]).click();});add('Look at or use what is ahead (E)',()=>use());
+  add('Options',()=>showSettings());
+  add('Keys',()=>psSay('WASD or the arrows move and turn, E or Space uses what is ahead, M opens this menu.'));
+  $('gmenu').classList.add('on');}
+$('gmclose').onclick=()=>$('gmenu').classList.remove('on');
+addEventListener('keydown',e=>{if(e.code!=='KeyM'||!document.body.classList.contains('pscreen')||!$('place').hidden)return;
+  if($('gmenu').classList.toggle('on'))openGameMenu();});
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;psTick(t);if(running){step(dt);if(built){animate(dt,t/1000);checkWays();}hud();render();}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 
 // for the local check tool
