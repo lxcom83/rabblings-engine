@@ -234,6 +234,7 @@ items:
     strength: 10
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "scythe"
     num: 24
@@ -250,6 +251,7 @@ items:
     strength: 13
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "boots_of_balance"
     num: 25
@@ -261,7 +263,7 @@ items:
     slot: "feet"
     creation_shop: false
     doll: 156
-    protection: {impaling: 5, crushing: 5, cutting: 5}
+    protection: {impaling: 5, crushing: 5, cutting: 5, fire: 3, cold: 4, death: 2, electricity: 2}
   - id: "faerie_dust_pouch"
     num: 26
     name: "Faerie Dust Pouch"
@@ -281,7 +283,7 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 42
-    damage: {cutting: [2, 2]}
+    damage: {cutting: [2, 2], cold: [0, 2]}
     max_damage: 12
     strength: 11
     hands: 1
@@ -789,6 +791,7 @@ items:
     strength: 8
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "spiked_club"
     num: 63
@@ -837,6 +840,7 @@ items:
     strength: 14
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "awl_pike"
     num: 66
@@ -853,6 +857,7 @@ items:
     strength: 13
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "spetum"
     num: 67
@@ -869,6 +874,7 @@ items:
     strength: 11
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "bardiche"
     num: 68
@@ -885,6 +891,7 @@ items:
     strength: 10
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "military_fork"
     num: 69
@@ -901,6 +908,7 @@ items:
     strength: 10
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "trident"
     num: 70
@@ -917,6 +925,7 @@ items:
     strength: 14
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "whip"
     num: 71
@@ -933,6 +942,7 @@ items:
     strength: 9
     hands: 1
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "crystal_bow"
     num: 72
@@ -1097,7 +1107,7 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 95
-    damage: {}
+    damage: {fire: [3, 0]}
     max_damage: 0
     strength: 0
     hands: 2
@@ -1381,7 +1391,7 @@ items:
     slot: "chest"
     creation_shop: false
     doll: 33
-    protection: {impaling: 10, crushing: 10, cutting: 10}
+    protection: {impaling: 10, crushing: 10, cutting: 10, fire: 5, cold: 5, death: 3, electricity: 5}
   - id: "radiant_plate_legs"
     num: 107
     name: "Radiant Plate Legs"
@@ -1392,7 +1402,7 @@ items:
     slot: "legs"
     creation_shop: false
     doll: 36
-    protection: {impaling: 10, crushing: 10, cutting: 10}
+    protection: {impaling: 10, crushing: 10, cutting: 10, fire: 5, cold: 5, death: 3, electricity: 5}
   - id: "radiant_plate_boots"
     num: 108
     name: "Radiant Plate Boots"
@@ -1403,7 +1413,7 @@ items:
     slot: "feet"
     creation_shop: false
     doll: 34
-    protection: {impaling: 10, crushing: 10, cutting: 10}
+    protection: {impaling: 10, crushing: 10, cutting: 10, fire: 5, cold: 5, death: 3, electricity: 5}
   - id: "radiant_plate_helm"
     num: 109
     name: "Radiant Plate Helm"
@@ -1414,7 +1424,7 @@ items:
     slot: "head"
     creation_shop: false
     doll: 35
-    protection: {impaling: 10, crushing: 10, cutting: 10}
+    protection: {impaling: 10, crushing: 10, cutting: 10, fire: 5, cold: 5, death: 3, electricity: 5}
   - id: "falchion"
     num: 110
     name: "Falchion"
@@ -1638,6 +1648,7 @@ items:
     strength: 11
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "composite_bow"
     num: 124
@@ -1994,7 +2005,7 @@ items:
     slot: "finger"
     creation_shop: false
     doll: 171
-    protection: {impaling: 1, crushing: 1, cutting: 1}
+    protection: {impaling: 1, crushing: 1, cutting: 1, fire: 1, cold: 1, death: 1, electricity: 1}
   - id: "ring_of_perception"
     num: 161
     name: "Ring of Perception"
@@ -2051,7 +2062,7 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 107
-    damage: {impaling: [2, 2]}
+    damage: {impaling: [2, 2], electricity: [3, 1]}
     max_damage: 14
     strength: 11
     hands: 2
@@ -2072,6 +2083,7 @@ items:
     strength: 8
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "shatter_storm"
     num: 168
@@ -2104,6 +2116,7 @@ items:
     strength: 8
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "war_monger"
     num: 170
@@ -2163,7 +2176,7 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 108
-    damage: {impaling: [1, 4]}
+    damage: {impaling: [1, 4], poison: [2, 2]}
     max_damage: 18
     strength: 6
     hands: 1
@@ -2211,11 +2224,12 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 106
-    damage: {impaling: [2, 2], cutting: [3, 3]}
+    damage: {impaling: [2, 2], cutting: [3, 3], fire: [1, 3]}
     max_damage: 28
     strength: 13
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "demon_slayer"
     num: 177
@@ -2232,6 +2246,7 @@ items:
     strength: 14
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "death_dealer"
     num: 178
@@ -2259,11 +2274,12 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 99
-    damage: {cutting: [2, 4]}
+    damage: {cutting: [2, 4], death: [1, 4]}
     max_damage: 22
     strength: 13
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "berts_club"
     num: 180
@@ -2318,7 +2334,7 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 101
-    damage: {cutting: [1, 0]}
+    damage: {cutting: [1, 0], poison: [1, 2]}
     max_damage: 12
     strength: 8
     hands: 1
@@ -2386,7 +2402,7 @@ items:
     slot: "chest"
     creation_shop: false
     doll: 147
-    protection: {impaling: 6, crushing: 6, cutting: 6}
+    protection: {impaling: 6, crushing: 6, cutting: 6, cold: 5}
   - id: "theros_note"
     num: 189
     name: "Theros' Note"
@@ -3446,7 +3462,7 @@ items:
     slot: "neck"
     creation_shop: false
     doll: 160
-    protection: {impaling: 0, crushing: 0, cutting: 0}
+    protection: {impaling: 0, crushing: 0, cutting: 0, cold: 6, death: 6}
   - id: "smithys_ember"
     num: 306
     name: "Smithy's Ember"
@@ -3457,7 +3473,7 @@ items:
     slot: "neck"
     creation_shop: false
     doll: 161
-    protection: {impaling: 0, crushing: 0, cutting: 0}
+    protection: {impaling: 0, crushing: 0, cutting: 0, fire: 6}
   - id: "eye_of_the_storm"
     num: 307
     name: "Eye of the Storm"
@@ -3468,7 +3484,7 @@ items:
     slot: "neck"
     creation_shop: false
     doll: 158
-    protection: {impaling: 0, crushing: 0, cutting: 0}
+    protection: {impaling: 0, crushing: 0, cutting: 0, electricity: 6}
   - id: "klesas_ring"
     num: 308
     name: "Klesa's Ring"
@@ -3509,7 +3525,7 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 119
-    damage: {cutting: [3, 4]}
+    damage: {cutting: [3, 4], death: [0, 5]}
     max_damage: 32
     strength: 11
     hands: 1
@@ -3525,7 +3541,7 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 122
-    damage: {cutting: [3, 2]}
+    damage: {cutting: [3, 2], death: [1, 0]}
     max_damage: 28
     strength: 11
     hands: 1
@@ -3562,6 +3578,7 @@ items:
     strength: 14
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "thunderclap"
     num: 315
@@ -3573,7 +3590,7 @@ items:
     slot: "hand"
     creation_shop: false
     doll: 121
-    damage: {cutting: [4, 0]}
+    damage: {cutting: [4, 0], electricity: [2, 1]}
     max_damage: 34
     strength: 15
     hands: 2
@@ -3605,7 +3622,7 @@ items:
     slot: "legs"
     creation_shop: false
     doll: 150
-    protection: {impaling: 6, crushing: 6, cutting: 6}
+    protection: {impaling: 6, crushing: 6, cutting: 6, cold: 5}
   - id: "founders_helm"
     num: 318
     name: "Founder's Helm"
@@ -3616,7 +3633,7 @@ items:
     slot: "head"
     creation_shop: false
     doll: 149
-    protection: {impaling: 6, crushing: 6, cutting: 6}
+    protection: {impaling: 6, crushing: 6, cutting: 6, cold: 5}
   - id: "founders_boots"
     num: 319
     name: "Founder's Boots"
@@ -3627,7 +3644,7 @@ items:
     slot: "feet"
     creation_shop: false
     doll: 148
-    protection: {impaling: 6, crushing: 6, cutting: 6}
+    protection: {impaling: 6, crushing: 6, cutting: 6, cold: 5}
   - id: "magical_claymore"
     num: 320
     name: "Magical Claymore"
@@ -3803,6 +3820,7 @@ items:
     strength: 8
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "magical_glaive"
     num: 331
@@ -3819,6 +3837,7 @@ items:
     strength: 14
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "magical_spear"
     num: 332
@@ -3835,6 +3854,7 @@ items:
     strength: 10
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "magical_bardiche"
     num: 333
@@ -3851,6 +3871,7 @@ items:
     strength: 10
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "magic_hvy_crossbow"
     num: 334
@@ -4068,7 +4089,7 @@ items:
     slot: "chest"
     creation_shop: false
     doll: 0
-    protection: {impaling: 3, crushing: 2, cutting: 4}
+    protection: {impaling: 3, crushing: 2, cutting: 4, fire: 3, cold: 3, death: 3, electricity: 3}
   - id: "gold_chain_legs"
     num: 352
     name: "Gold Chain Legs"
@@ -4079,7 +4100,7 @@ items:
     slot: "legs"
     creation_shop: false
     doll: 2
-    protection: {impaling: 3, crushing: 2, cutting: 4}
+    protection: {impaling: 3, crushing: 2, cutting: 4, fire: 3, cold: 3, death: 3, electricity: 3}
   - id: "gold_chain_coif"
     num: 353
     name: "Gold Chain Coif"
@@ -4090,7 +4111,7 @@ items:
     slot: "head"
     creation_shop: false
     doll: 1
-    protection: {impaling: 3, crushing: 2, cutting: 4}
+    protection: {impaling: 3, crushing: 2, cutting: 4, fire: 3, cold: 3, death: 3, electricity: 3}
   - id: "blood_staff"
     num: 354
     name: "Blood Staff"
@@ -4106,6 +4127,7 @@ items:
     strength: 8
     hands: 2
     ranged: false
+    reach: true
     skill: "pole_arm"
   - id: "frivlars_note"
     num: 355
@@ -4126,7 +4148,7 @@ items:
     slot: "finger"
     creation_shop: false
     doll: 166
-    protection: {impaling: 0, crushing: 0, cutting: 0}
+    protection: {impaling: 0, crushing: 0, cutting: 0, fire: 3}
   - id: "ring_of_warmth"
     num: 357
     name: "Ring of Warmth"
@@ -4137,7 +4159,7 @@ items:
     slot: "finger"
     creation_shop: false
     doll: 167
-    protection: {impaling: 0, crushing: 0, cutting: 0}
+    protection: {impaling: 0, crushing: 0, cutting: 0, cold: 3}
   - id: "breath_of_life"
     num: 358
     name: "Breath of Life"
@@ -4148,7 +4170,7 @@ items:
     slot: "finger"
     creation_shop: false
     doll: 168
-    protection: {impaling: 0, crushing: 0, cutting: 0}
+    protection: {impaling: 0, crushing: 0, cutting: 0, death: 3}
   - id: "olmars_ring"
     num: 359
     name: "Olmar's Ring"
@@ -4159,7 +4181,7 @@ items:
     slot: "finger"
     creation_shop: false
     doll: 169
-    protection: {impaling: 0, crushing: 0, cutting: 0}
+    protection: {impaling: 0, crushing: 0, cutting: 0, electricity: 3}
   - id: "pho_hums_ring"
     num: 360
     name: "Pho Hum's Ring"
@@ -4242,7 +4264,7 @@ items:
     slot: "chest"
     creation_shop: false
     doll: 37
-    protection: {impaling: 3, crushing: 4, cutting: 6}
+    protection: {impaling: 3, crushing: 4, cutting: 6, fire: 3, cold: 4}
   - id: "rucks_greaves"
     num: 368
     name: "Ruck's Greaves"
@@ -4253,7 +4275,7 @@ items:
     slot: "legs"
     creation_shop: false
     doll: 39
-    protection: {impaling: 3, crushing: 4, cutting: 3}
+    protection: {impaling: 3, crushing: 4, cutting: 3, fire: 4}
   - id: "rucks_casque"
     num: 369
     name: "Ruck's Casque"
@@ -4264,7 +4286,7 @@ items:
     slot: "head"
     creation_shop: false
     doll: 38
-    protection: {impaling: 3, crushing: 4, cutting: 6}
+    protection: {impaling: 3, crushing: 4, cutting: 6, fire: 3, cold: 4}
   - id: "empty_flask"
     num: 370
     name: "Empty Flask"

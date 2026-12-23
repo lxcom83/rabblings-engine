@@ -57,14 +57,16 @@ for(let i=0;i<28;i++){const o=spAt+i*64,n=str(E,o,20);if(!n||n==='Do Nothing')br
   spells.push({id:slug(n),name:n,cost:u16(E,o+25),cost_more:u16(E,o+27),min_skill:u16(E,o+29),bonus_every:u16(E,o+31),target:TG[E[o+33]]||String(E[o+33])});}
 save('spells.yaml','spells','cost: mana to cast; cost_more: mana for each step of extra power; min_skill: Cast spells needed to learn it;\nbonus_every: skill points above the minimum that make it stronger; target: who it works on. Read from MAIN.EXE.',list('spells',spells));
 /* ---------- items: THUNDER.GLB chunk GITM ---------- */
+/* the program's nine kinds of damage, in its order: d6 dice for each at +0x3f, bonus at +0x48; armour: u16 for each at +0x3f */
+const DTYPES=['impaling','crushing','cutting','fire','cold','death','electricity','acid','poison'];
 let o=0,gitm=null;while(o+10<=G.length){const tag=G.toString('latin1',o,o+4),size=G.readUInt32LE(o+6);if(tag==='GITM'){gitm=o+10;break;}o+=10+size;}
 const n=u16(G,gitm),KIND={1:'armour',2:'weapon',3:'misc',5:'shield',6:'potion',8:'wand'},SKILL={16:'sword',5:'fencing',8:'knife',1:'axe_mace',12:'pole_arm',2:'bow',6:'firearms',14:'shield'},SLOT={1:'hand',3:'head',4:'legs',5:'feet',6:'chest',7:'neck',9:'finger'};
 const used=new Set(),items=[];const ITEMS_FOR_PEOPLE=items;
 for(let i=0;i<n;i++){const r=gitm+2+i*142,name=str(G,r+0x19,22);if(!name)continue;let id=slug(name);if(used.has(id))id+='_'+i;used.add(id);
   const k=u16(G,r+0x3d),kind=KIND[k]||'other',it={id,num:i,name,picture:str(G,r+0x2f,10),kind,cost:G.readUInt32LE(r+0x77),weight:u16(G,r+0x75),slot:SLOT[G[r+0x7b]],creation_shop:!!(G[r+0x7f]&1),doll:u16(G,r+0x3b)};
-  if(kind==='weapon'){const dice=[G[r+0x3f],G[r+0x40],G[r+0x41]],plus=[i8(G,r+0x48),i8(G,r+0x49),i8(G,r+0x4a)],T=['impaling','crushing','cutting'];
-    it.damage={};T.forEach((t,j)=>{if(dice[j]||plus[j])it.damage[t]=[dice[j],plus[j]];});it.max_damage=G[r+0x57];it.strength=G[r+0x58];it.hands=G[r+0x52]===2?2:1;it.ranged=G[r+0x53]===3;it.skill=SKILL[G[r+0x69]];}
-  else if(kind==='armour'){it.protection={impaling:u16(G,r+0x3f),crushing:u16(G,r+0x41),cutting:u16(G,r+0x43)};}
+  if(kind==='weapon'){const T=DTYPES,dice=T.map((t,j)=>G[r+0x3f+j]),plus=T.map((t,j)=>i8(G,r+0x48+j));
+    it.damage={};T.forEach((t,j)=>{if(dice[j]||plus[j])it.damage[t]=[dice[j],plus[j]];});it.max_damage=G[r+0x57];it.strength=G[r+0x58];it.hands=G[r+0x52]===2?2:1;it.ranged=G[r+0x53]===3;if(G[r+0x53]===1)it.reach=true;it.skill=SKILL[G[r+0x69]];}
+  else if(kind==='armour'){it.protection={};DTYPES.slice(0,7).forEach((t,j)=>{const v=u16(G,r+0x3f+2*j);if(v||j<3)it.protection[t]=v;});}
   else if(kind==='shield'){it.defence=u16(G,r+0x41);it.skill='shield';}
   items.push(it);}
 save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book\'s tables;\nprotection: points of each kind of damage armour stops; creation_shop: offered when you make a detailed character;\ndoll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).',list('items',items));
@@ -76,8 +78,8 @@ save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus]
 {const items=new Map(ITEMS_FOR_PEOPLE.map(i=>[i.num,i.id]));
  const blk=E.indexOf(Buffer.from([21,15,11,10,17,15,14,15,17,13]));const party=[];
  const NAMES=['Gonchar','Delias','Fylo','Turoc Luckrider'],RACE=['jurak','human','goreaux','faerkin'],GEN=['m','m','m','f'],ARCH=['fighter','healer','wizard','thief'],PORT=[11,2,15,36];
- /* skills: Gonchar's as his sheet shows them in the original; the other three are (ours) until their sheets are read */
- const SKL=[{sword:50,axe_mace:10,bow:10,shield:10,see_secrets:10},{axe_mace:40,shield:20,cast_spells:50,see_secrets:10},{knife:20,pole_arm:20,cast_spells:60,xenology:20},{fencing:45,stealth:30,lock_picking:30,pick_pockets:20,see_secrets:20}];
+ /* skills: as the running game holds them after Start Game (read from its memory in DOSBox, 23 Dec) */
+ const SKL=[{sword:50,axe_mace:10,bow:10,shield:10,see_secrets:10},{axe_mace:20,shield:5,see_secrets:10,merchant:10,xenology:30,cast_spells:25},{pole_arm:12,knife:11,merchant:10,xenology:10,cast_spells:57},{fencing:25,martial_arts:5,firearms:5,stealth:15,acrobatics:5,pick_pockets:10,lock_picking:10,fast_talk:10,see_secrets:15}];
 /* spells: as their spell lists show them in the original (Delias and Fylo); how many a caster knows depends on Intelligence (rule book) */
  const SPL=[[],['cure_poison','heal'],['flash','mana_bolt','sleep'],[]];
  for(let i=0;i<4;i++){const st=[...E.slice(blk+i*5,blk+i*5+5)];const it=[];for(let k=0;k<7;k++){const v=u16(E,blk+20+i*14+k*2);if(v!==0xffff)it.push(items.get(v)||v);}

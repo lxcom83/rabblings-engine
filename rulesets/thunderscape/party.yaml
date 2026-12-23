@@ -32,7 +32,7 @@ party:
     int: 15
     will: 17
     hlt: 13
-    skills: {axe_mace: 40, shield: 20, cast_spells: 50, see_secrets: 10}
+    skills: {axe_mace: 20, shield: 5, see_secrets: 10, merchant: 10, xenology: 30, cast_spells: 25}
     spells: ["cure_poison", "heal"]
     items: ["leather_chest_armor", "leather_leg_armor", "leather_boots", "hand_axe", "round_shield"]
   - id: "fylo"
@@ -46,7 +46,7 @@ party:
     int: 20
     will: 13
     hlt: 12
-    skills: {knife: 20, pole_arm: 20, cast_spells: 60, xenology: 20}
+    skills: {pole_arm: 12, knife: 11, merchant: 10, xenology: 10, cast_spells: 57}
     spells: ["flash", "mana_bolt", "sleep"]
     items: ["quarterstaff", "dagger", "fur_chest_armor", "fur_leg_armor", "fur_cap"]
   - id: "turoc_luckrider"
@@ -60,7 +60,7 @@ party:
     int: 13
     will: 15
     hlt: 17
-    skills: {fencing: 45, stealth: 30, lock_picking: 30, pick_pockets: 20, see_secrets: 20}
+    skills: {fencing: 25, martial_arts: 5, firearms: 5, stealth: 15, acrobatics: 5, pick_pockets: 10, lock_picking: 10, fast_talk: 10, see_secrets: 15}
     spells: []
     items: ["leather_chest_armor", "epee", "leather_boots", "leather_leg_armor", "leather_cap"]
 
