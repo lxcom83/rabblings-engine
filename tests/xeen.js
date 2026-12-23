@@ -41,6 +41,12 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
 /* the ways in kept in the game program (places.js) */
 {const L=require('../xeen/places.js');ok(L.find('clouds',23,5,13,10).to.join()==='clouds,33,7,1,0'&&L.find('clouds',23,8,10,12)===L.PYRAMID&&L.find('clouds',3,5,8,12)===L.PYRAMID&&L.find('dark',29,26,24,12).to[0]==='clouds'&&!L.find('dark',29,1,1,12),'special places');
  ok([36,37,38,39,40].every(k=>Object.values(L.PLACES.dark).some(p=>p.key===k)),'five Darkside town gates, five passes');}
+/* doors.js, with the dice held still */
+{const D=require('../xeen/doors.js'),at=v=>()=>v,H=(cls,race,level,has)=>({cls,race,level,skills:[has?1:0]});
+ ok([1,2,3,4,5,6].every(n=>D.LOOK[n][2])&&[8,9,11,13].every(n=>!D.LOOK[n][2]),'which walls let you through');
+ ok(D.SHUT[13].picked===1&&D.SHUT[9].picked===6&&!D.SHUT[8]&&!D.SHUT[11].picked,'what can be opened, and how');
+ ok(D.thievery(H('Robber','Gnome',1,true))===42&&D.thievery(H('Ninja','Human',9,true))===33&&D.thievery(H('Robber','Gnome',30,false))===0,'thievery: class, race, level, and only with the skill');
+ ok(D.bashes(28,40,at(12))&&!D.bashes(28,40,at(11))&&D.bashes(1,0,at(1)),'bashing');ok(D.picks(42,60,at(18)).open&&!D.picks(42,60,at(17)).open&&D.picks(0,10,at(1)).trap&&D.pickExp(40)===400,'picking');}
 /* heroes.js: hand-made heroes against the manual's tables and what the original's training screens asked */
 {const H=require('../xeen/heroes.js'),flat=()=>0,four=k=>k===3||k===1||k===2?4:0,h=(cls,race,level)=>({cls,race,level});
  ok(H.maxHp(h('Paladin','Human',1),four)===12&&H.maxHp(h('Knight','Half-orc',9),four)===144&&H.maxHp(h('Sorcerer','Elf',1),()=>-5)===1,'hit points: class, race, endurance, times level');

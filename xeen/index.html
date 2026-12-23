@@ -166,6 +166,7 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="script-data.js?v=20261212d"></script>
 <script src="ground.js?v=20261223a"></script>
 <script src="places.js?v=20261223a"></script>
+<script src="doors.js?v=20261223a"></script>
 <script src="heroes.js?v=20261223a"></script>
 <script src="music.js?v=20261212d"></script>
 <script src="layout.js?v=20261223a"></script>
@@ -178,7 +179,14 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 const $=id=>document.getElementById(id);
 const S=4;                 // one map square, in world units
 let WALL_H=2.0;            // set from the wall pictures' shape
-const EYE=0.9;            // eye height and view width measured against the real game
+let EYE=0.9;              // eye height; 0.9 and a 74 degree view for the wide and simple screens
+/* Classic (Xeen's frame, looking straight ahead, square by square) sees the world as the original draws it. Measured there: the wall ahead is
+   168, 104, 58 and 31 pixels wide at 0, 1, 2 and 3 squares of a 216-pixel view, half as high, with the horizon at 44% of the way down and the
+   eye halfway up the wall. No true camera shrinks things that fast, but one standing at the back of the square with a 64 degree view comes
+   within a few pixels for the nearest three; pictures are 1.2 times as tall because the game was drawn for a 4:3 screen */
+const CLASSIC_VIEW={back:.48*S,width:64,horizon:.44,tall:1.2,eye:.507};
+const classicView=()=>typeof SET!=='undefined'&&SET.screen==='c'&&SET.look==='c'&&SET.move==='c';
+const tall=()=>classicView()?CLASSIC_VIEW.tall:1;
 
 // ---------- three.js ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -187,7 +195,10 @@ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(74,1,0.05,600);
 scene.add(camera);
 /* the view fills the window, or the frame's window in the Classic layout (layout.js) */
 function resize(){const r=(window.xeenLayout&&xeenLayout.viewRect())||{x:0,y:0,w:innerWidth,h:innerHeight};renderer.setSize(r.w,r.h);
- Object.assign(renderer.domElement.style,{position:'absolute',left:r.x+'px',top:r.y+'px'});camera.aspect=r.w/r.h;camera.updateProjectionMatrix();}
+ Object.assign(renderer.domElement.style,{position:'absolute',left:r.x+'px',top:r.y+'px'});camera.aspect=r.w/r.h;
+ let cv=false;try{cv=classicView();}catch(e){}   /* the settings are read further down the page */
+ if(cv){camera.fov=2*Math.atan(Math.tan(CLASSIC_VIEW.width*Math.PI/360)/camera.aspect)*180/Math.PI;camera.setViewOffset(r.w,r.h,0,(.5-CLASSIC_VIEW.horizon)*r.h,r.w,r.h);}else{camera.fov=74;camera.clearViewOffset();}
+ camera.updateProjectionMatrix();}
 // ---------- magic-hit distortion: a shockwave ripple warps the view where a spell lands ----------
 // Normal frames go straight through renderer.render; the render-to-target post pass runs ONLY while a hit is rippling.
 const RIP_MAX=6,RIP_LIFE=0.55,ripples=[];
@@ -288,7 +299,7 @@ const betterFile=(a,b)=>{if(!b)return true;const x=fileRank(a),y=fileRank(b);for
 async function walkEntry(e,out){if(e.isFile){await new Promise(r=>e.file(f=>{try{f.relPath=e.fullPath;}catch(x){}out.push(f);r();},r));}
  else if(e.isDirectory){const rd=e.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of batch)await walkEntry(c,out);}while(batch.length);}}
 const missingArt=new Set();   // picture files a map asks for that the player's files do not have (shown in tests)
-function getArt(name){if(!side)return null;for(const a of side.art){const b=a.get(name);if(b)return b;}missingArt.add(side.key+':'+name);return null;}
+function getArt(name){if(!side)return null;for(const a of side.art){const b=name[0]==='#'?a.getId(parseInt(name.slice(1),16)):a.get(name);   /* '#659': a file whose name we don't know, by its archive number */if(b)return b;}missingArt.add(side.key+':'+name);return null;}
 function pickSide(k,i=0){stopEvents();side=sides[k];
  let pb=getArt('mm4.pal');pal=XEEN.readPalette(pb||new Uint8Array(768));if(window.xeenLayout)xeenLayout.reset();   /* after the palette: the Classic frame draws at once */
  pickArea(i);}
@@ -352,10 +363,8 @@ function Batch(){const groups=new Map();return {
   geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));
   geo.computeBoundingSphere();parent.add(new THREE.Mesh(geo,m));}}};}
 
-// ---------- wall looks: wall number -> picture, worked out by looking at each number in the real game ----------
-// [file 1 or 2, frame, can walk through]. Frames of f<style>2: 0 closed door, 1 open door, 2 grate, 4-5 special arches, 6 crest, 8 double door, 9 pillars.
-// 3 and 5 look like plain wall in the game (likely secret ways), so they stay solid here.
-const WALL_LOOK={1:[2,1,1],2:[2,9,1],3:[1,0,0],4:[2,0,1],5:[1,0,0],6:[2,2,0],7:[2,8,1],8:[1,0,0],9:[2,2,0],10:[2,6,0],11:[1,6,0],12:[1,1,0],13:[2,0,1],14:[2,4,1],15:[2,5,1]};
+// ---------- wall looks: wall number -> picture, and which can be walked through (doors.js) ----------
+const WALL_LOOK=XeenDoors.LOOK;
 function passable(t){return !t||(WALL_LOOK[t]&&WALL_LOOK[t][2]);}
 
 // ---------- building an area ----------
@@ -368,14 +377,14 @@ function rnd(seed){let s=seed>>>0||1;return ()=>{s=(s*1664525+1013904223)>>>0;re
 
 const flipTex=new Set();   /* mirrored copies of side views, freed on every rebuild */
 function buildWorld(){
- if(scene.background&&scene.background.isTexture)scene.background.dispose();   /* the old sky */
+ if(world&&world.sky&&world.sky.bg.isTexture)world.sky.bg.dispose();if(scene.background&&scene.background.isTexture)scene.background.dispose();   /* the old sky */
  if(world){scene.remove(world.root);world.root.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
  for(const t of flipTex)t.dispose();flipTex.clear();
  bigCache.clear();for(const m of matCache.values()){m.dispose();}matCache.clear();for(const t of texCache.values())if(t)t.dispose();texCache.clear();
  const root=new THREE.Group(),grid=new Array((area.w>>4)*(area.h>>4)).fill(null);
  for(const a of area.mazes)grid[a.gy*(area.w>>4)+a.gx]=a.maze;
  world={root,grid,heights:null,blocked:new Uint8Array(area.w*area.h)};
- const plain=tex('f'+area.style+'1.fwl',0);if(plain&&plain.userData.w)WALL_H=S*plain.image.height/plain.image.width*(artMode.startsWith('up')?1:1);
+ const plain=tex('f'+area.style+'1.fwl',0);if(plain&&plain.userData.w)WALL_H=S*plain.image.height/plain.image.width*tall();EYE=classicView()?WALL_H*CLASSIC_VIEW.eye:.9;world.classic=classicView();
  if(area.outdoors)buildOutdoors(root);else buildIndoors(root);
  addThings(root);
  scene.add(root);drawMiniBase();placePlayer();
@@ -386,8 +395,10 @@ function buildIndoors(root){
  const B=Batch(),W=area.w,H=area.h;
  // the game draws every square in view with the tables of the map you are in (checked in Vertigo), so use the area's main map
  const MAIN=side.mazes.get(area.id)||area.mazes[0].maze;
- const open=area.style==='town';
- if(open)addSky(root,'sky.sky');else{scene.background=new THREE.Color(0x000000);scene.fog=new THREE.Fog(0x000000,S*4,S*14);if(play().light)lightUp();}
+ /* a square's flag 8 says it has a roof. As in the original, the party sees a ceiling everywhere while it stands under a roof and open sky while it
+    does not (roofOrSky) */
+ const C=Batch();let anyOpen=false;for(let y=0;y<H&&!anyOpen;y++)for(let x=0;x<W;x++){const c=cellAt(x,y);if(c&&!(c.sq.flags&8)){anyOpen=true;break;}}
+ if(anyOpen){addSky(root,'sky.sky');world.sky={bg:scene.background,fog:scene.fog};}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=cellAt(x,y);if(!c)continue;const q=c.sq,st=MAIN.style;
   const solid=q.north&&q.east&&q.south&&q.west&&!passable(q.north)&&!passable(q.east)&&!passable(q.south)&&!passable(q.west);
   if(solid){world.blocked[y*W+x]=1;continue;}
@@ -398,16 +409,19 @@ function buildIndoors(root){
   const sv=MAIN.surfaceTypes[q.flags&7],sn=sv?XEEN.SURFACES[sv]:null;
   const fm=sn&&getArt(sn+'.srf')?texMat(sn+'.srf',big(sn+'.srf'),{crop:[0.25,0.15,0.5,0.65],tile:1},0x554433):texMat(st+'.gnd',0,{crop:[0.3,0.62,0.4,0.36],tile:1},0x554433);
   B.quad(fm,[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1],[0,0,2,0,2,2,0,2]);   // the ground picture covers half a square, as in the game
-  if(!open)B.quad(texMat(st+'.sky',0,{crop:[0.3,0.2,0.4,0.6],tile:1},0x222233),[x0,WALL_H,z1],[x1,WALL_H,z1],[x1,WALL_H,z0],[x0,WALL_H,z0]);
+  C.quad(texMat(st+'.sky',0,{crop:[0.3,0.2,0.4,0.6],tile:1},0x222233),[x0,WALL_H,z1],[x1,WALL_H,z1],[x1,WALL_H,z0],[x0,WALL_H,z0]);
   const e=0.002;
   // an edge is a wall if either square says so: some maps only mark it on the solid square next door (seen on Darkside)
   const nb=(dx,dy,k)=>{const o=cellAt(x+dx,y+dy);return o?o.sq[k]:0;};
   for(const [t,a,b] of [[q.north||nb(0,1,'south'),[x0,z1+e],[x1,z1+e]],[q.east||nb(1,0,'west'),[x1-e,z1],[x1-e,z0]],[q.south||nb(0,-1,'north'),[x1,z0-e],[x0,z0-e]],[q.west||nb(-1,0,'east'),[x0+e,z0],[x0+e,z1]]]){
    if(!t)continue;const look=WALL_LOOK[t]||[1,0,0];
    // the face is seen from inside this square; draw left-to-right as seen from the square
-   const m=texMat('f'+st+look[0]+'.fwl',look[1],{},0x886655);
+   const m=texMat('f'+st+look[0]+'.fwl',look[1],look[0]===2?{cut:1}:{},0x886655);   /* openings are see-through */
    B.quad(m,[a[0],0,a[1]],[b[0],0,b[1]],[b[0],WALL_H,b[1]],[a[0],WALL_H,a[1]]);}}
- B.build(root);}
+ B.build(root);world.ceiling=new THREE.Group();C.build(world.ceiling);root.add(world.ceiling);}
+const BLACK=new THREE.Color(0x000000);
+function roofOrSky(){if(!world||!area||area.outdoors||!world.ceiling)return;const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S)),roof=!world.sky||!world.root.visible||!!(c&&c.sq.flags&8);if(world.roof===roof)return;world.roof=roof;world.ceiling.visible=roof;
+ if(roof){scene.background=BLACK;scene.fog=new THREE.Fog(0x000000,S*4,S*14);if(play().light)lightUp();}else{scene.background=world.sky.bg;scene.fog=world.sky.fog;}}
 
 const MOUNTAIN=/mnt|mount/;
 /* what stands on an outdoor square: mountain, trees ... (Swords of Xeen's fifth kind, snotree.wal, is a green hill, and its party needs Mountaineers for it) */
@@ -417,10 +431,10 @@ const sceneryFile=n=>(n===HILL?'snotree':n)+'.wal';
 function addSky(root,file){ // the game draws its sky as a fixed picture above the horizon, so we do too
  scene.fog=new THREE.Fog(0x8fb8e8,S*18,S*60);scene.background=new THREE.Color(0x8fb8e8);
  const c=frameCanvas(file,big(file));if(!c)return;
- const bg=document.createElement('canvas');bg.width=c.width;bg.height=c.height*2;const g=bg.getContext('2d');
+ const bg=document.createElement('canvas');bg.width=c.width;bg.height=Math.round(c.height/(classicView()?CLASSIC_VIEW.horizon:.5));const g=bg.getContext('2d');
  g.drawImage(c,0,0);const row=g.getImageData(0,c.height-1,c.width,1).data;let r=0,gg=0,b=0,n=0;
  for(let k=0;k<row.length;k+=4)if(row[k+3]){r+=row[k];gg+=row[k+1];b+=row[k+2];n++;}
- const hz=n?`rgb(${r/n|0},${gg/n|0},${b/n|0})`:'#8fb8e8';g.fillStyle=hz;g.fillRect(0,c.height,c.width,c.height);
+ const hz=n?`rgb(${r/n|0},${gg/n|0},${b/n|0})`:'#8fb8e8';g.fillStyle=hz;g.fillRect(0,c.height,c.width,bg.height-c.height);
  const t=new THREE.CanvasTexture(bg);t.encoding=THREE.sRGBEncoding;t.magFilter=artMode==='orig'?THREE.NearestFilter:THREE.LinearFilter;
  scene.background=t;scene.fog.color=new THREE.Color(hz).convertSRGBToLinear();}
 function buildOutdoors(root){
@@ -469,13 +483,13 @@ function updateFacing(){if(!world||!world.facing)return;const scale=S/168,div=ar
   let i=rel,flip=false;if(f.n===2)i=rel?1:0;else if(f.n===3&&rel===3){i=1;flip=true;}
   const key=i+(flip?'f':'');if(f.cur===key)continue;f.cur=key;const t=tex(f.file,i);if(!t)continue;
   sp.material=mat('sp|'+f.file+'|'+key+'|'+artMode,()=>{let m=t;if(flip){m=t.clone();flipTex.add(m);m.wrapS=THREE.RepeatWrapping;m.repeat.x=-1;m.offset.x=1;m.needsUpdate=true;}return new THREE.SpriteMaterial({map:m,alphaTest:0.5});});
-  const w=t.image.width*scale*f.k/div,h=t.image.height*scale*f.k/div;sp.scale.set(w,h,1);sp.position.y=f.base+h/2;}}
+  const w=t.image.width*scale*f.k/div,h=t.image.height*scale*f.k/div*tall();sp.scale.set(w,h,1);sp.position.y=f.base+h/2;}}
 function addThings(root){
  const scale=S/168;let things=0;const seen=new Set();
  for(const a of area.mazes){const mob=a.maze.mob;if(!mob)continue;
   const put=(file,frame,x,y,k,dir)=>{const t=tex(file,frame);if(!t)return;
    const sp=new THREE.Sprite(mat('sp|'+file+'|'+frame+'|'+artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));
-   const w=t.image.width*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1),h=t.image.height*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1);
+   const w=t.image.width*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1),h=t.image.height*scale*k/(artMode==='up2'?2:artMode==='up4'?4:1)*tall();
    const wx=(a.gx*16+x+0.5)*S,wz=-(a.gy*16+y+0.5)*S,key=file+'|'+wx+'|'+wz;if(seen.has(key))return;seen.add(key);sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.file=file;root.add(sp);things++;
    const n=dir===undefined?1:frameTotal(file);if(n>1){sp.userData.face={file,dir,n,k,base:sp.position.y-h/2,cur:'0'};(world.facing||(world.facing=[])).push(sp);}};
   for(const o of mob.objects){if(o.x<=-100||o.y<=-100)continue;const id=mob.objectSprites[o.i];if(id!==undefined)put(objFile(id),0,o.x,o.y,id>=100?1:0.6,o.dir&3);}
@@ -491,7 +505,7 @@ function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[
  const P0=play();if(P0.killed&&P0.killed.has(side.key+':'+a.id+':'+i))return;
  const file=String(img).padStart(3,'0')+'.mon',t=tex(file,0);if(!t)return;
  if(!world.mons)world.mons=new Map();const key=a.id+':'+i;let sp=world.mons.get(key);
- const div=artMode==='up2'?2:artMode==='up4'?4:1,k=0.55,scale=S/168,w=t.image.width*scale*k/div,h=t.image.height*scale*k/div;
+ const div=artMode==='up2'?2:artMode==='up4'?4:1,k=0.55,scale=S/168,w=t.image.width*scale*k/div,h=t.image.height*scale*k/div*tall();
  if(!sp){sp=new THREE.Sprite(mat('sp|'+file+'|0|'+artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));(root||world.root).add(sp);world.mons.set(key,sp);
   sp.userData.anim={file,n:Math.min(8,frameTotal(file)),k,cur:0,phase:Math.random()*8};}
  if(!world.monSq)world.monSq=new Map();if(sp.userData.sq){const c=world.monSq.get(sp.userData.sq);if(c)world.monSq.set(sp.userData.sq,c-1);}
@@ -505,7 +519,7 @@ function updateAnim(t){if(!world||!world.mons)return;const scale=S/168,div=artMo
   if(A.att&&t<A.att.until){file=A.att.file;i=Math.min(A.att.n-1,Math.floor((t-A.att.from)/110));}else{if(A.att){A.att=null;A.cur='x';}if(A.n<2&&A.cur!=='x')continue;i=Math.floor(t/130+A.phase)%Math.max(1,A.n);}
   const key=file+i;if(key===A.cur)continue;A.cur=key;
   const tx=tex(file,i);if(!tx)continue;sp.material=mat('sp|'+file+'|'+i+'|'+artMode,()=>new THREE.SpriteMaterial({map:tx,alphaTest:0.5}));
-  const w=tx.image.width*scale*A.k/div,h=tx.image.height*scale*A.k/div;sp.scale.set(w,h,1);sp.position.y=A.base+h/2;}}
+  const w=tx.image.width*scale*A.k/div,h=tx.image.height*scale*A.k/div*tall();sp.scale.set(w,h,1);sp.position.y=A.base+h/2;}}
 /* a monster swings: play its NNN.att frames once */
 /* the game's own sound effects (xeen/sound.js), from whichever side's files hold them */
 const snd=XeenSound.create({on:(()=>{try{return localStorage.getItem('xeenlab-sound')!=='off';}catch(e){return true;}})(),
@@ -1160,7 +1174,7 @@ function moveMonster(sp,nx,ny){const u=sp.userData;const c=world.monSq.get(u.sq)
 /* fights live in combat.js: the Classic menu, turn by turn in the world, or real time (Settings) */
 function startFight(sprites){return combat.classic(sprites);}
 /* screen layouts live in layout.js: simple, Xeen's own frame, or widescreen (Settings) */
-const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,say:t=>toast(t),ready:m=>combat.style()==='mm6'&&combat.isReady(m),pick:m=>combat.pick(m),resized:()=>resize(),
+const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,logo:()=>side&&side.key==='swords'?'#659':null,pal:()=>pal,facing,say:t=>toast(t),ready:m=>combat.style()==='mm6'&&combat.isReady(m),pick:m=>combat.pick(m),resized:()=>resize(),
  shown:()=>$('load').style.display==='none'&&!!side,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
  purse:()=>{if(!side)return {gold:0,gems:0,food:0};const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},   /* nothing to count before the files are in */
@@ -1169,7 +1183,7 @@ const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,pal:()=>pal,facing,
 function actOn(a){if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(game.busy)combat.attack();else castMenu();}
   else if(a==='rest')rest();else if(a==='map')toggleMap();else if(a==='panel'){if(!mapKnown())toast('No one in the party is a Cartographer.');else game.panelMap=!game.panelMap;}else if(a==='party')showParty();else if(a==='settings')showSettings();
   else if(a==='info')infoText();
-  else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else if(a==='quests')questList();else toast({bash:'Bashing doors'}[a]+' is not in yet.');}
+  else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else if(a==='quests')questList();else if(a==='bash')bashAhead();}
 /* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
 const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
 function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(e.maze);if(!m)return;
@@ -1189,6 +1203,25 @@ function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw
 function infoText(){const P=play(),m=P.minutes==null?480:P.minutes,h=Math.floor(m/60),B=P.buffs||{};
  const on=[P.light&&'Light',B.levitate&&'Levitate',B.water&&'Walk on Water',B.bless&&'Bless',B.hero&&'Heroism',B.holy&&'Holy Bonus',B.shield&&'Power Shield'].filter(Boolean);
  toast((h%12||12)+':'+String(m%60).padStart(2,'0')+(h<12?'a':'p')+' · day '+(P.day||1)+' · year '+(P.year||0)+' · '+P.gold+' gold · '+P.gems+' gems · '+(P.food||0)+' food'+(on.length?' · '+on.join(', '):''));}
+/* a shut door, grate or thin wall ahead: pick its lock, or bash it in (rules in doors.js). Opened ones stay open, and are kept with the save */
+const wallAhead=()=>{if(!world||!area||area.outdoors)return null;const f=facing(),x=Math.floor(player.x/S),y=Math.floor(-player.z/S),c=cellAt(x,y);if(!c)return null;
+ const [dx,dy]=DIR_STEP[f],n=cellAt(x+dx,y+dy),K=['north','east','south','west'],t=c.sq[K[f]]||(n?n.sq[K[(f+2)&3]]:0);return {t,shut:XeenDoors.SHUT[t]||null,maze:c.maze,lx:c.lx,ly:c.ly,dir:f};};
+function openWall(w,val){addEdit({side:side.key,maze:w.maze.id,kind:'wall',x:w.lx,y:w.ly,dir:w.dir,val});if(world){world.dirty=false;rebuildKeep();}saveGame();}
+const rollTo=n=>1+Math.floor(Math.random()*n);
+async function pickLock(){const w=wallAhead();if(!w||!w.shut||!w.shut.picked||game.busy)return false;const ms=scriptHeroesAll().filter(canAct);if(!ms.length)return true;const L=w.maze.locks||{};game.busy=true;
+ try{const r=ms.length>1?await choose('Open '+w.shut.name,'Who will try?',[...ms.map(m=>m.name),'Nobody']):0;if(r>=ms.length)return true;const m=ms[r],p=XeenDoors.picks(XeenDoors.thievery(m,rulesOn()?gearAttr(m,'thievery'):0),L.pick|0,rollTo);
+  if(p.open){const e=XeenDoors.pickExp(L.pick|0);m.exp=(m.exp||0)+e;toast(m.name+' opens the '+w.shut.name+'.'+(e?' +'+e+' experience.':''));openWall(w,w.shut.picked);}
+  else{if(p.trap&&L.trap){m.hp=Math.max(0,m.hp-L.trap);toast('A trap! '+m.name+' takes '+L.trap+' damage.');}else toast(m.name+' can\'t open the '+w.shut.name+'.');if(window.xeenLayout)xeenLayout.draw(true);}}
+ finally{game.busy=false;}
+ if(!scriptHeroesAll().some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}return true;}
+/* the first two heroes on their feet put their might together; each is hurt a little every time */
+async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!w.shut){toast('There is nothing here to bash.');return;}const two=scriptHeroesAll().filter(m=>m.hp>0).slice(0,2),L=w.maze.locks||{};
+ const might=two.reduce((t,m)=>t+statNow(m,0),0);for(const m of two)m.hp=Math.max(0,m.hp-2);snd.play('pow2');if(window.xeenLayout)xeenLayout.draw(true);
+ if(XeenDoors.bashes(might,L[w.shut.strong]|0,rollTo)){toast('The '+w.shut.name+' gives way!');openWall(w,XeenDoors.SMASHED);}else toast('The '+w.shut.name+' holds.');
+ if(!scriptHeroesAll().some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}}
+/* walking freely (and on phones): walking into something shut asks what to do about it */
+let shutAsk=0;async function shutAhead(){const w=wallAhead(),n=performance.now();if(!w||!w.shut||game.busy||n-shutAsk<1500)return;shutAsk=n;const opts=[...(w.shut.picked?['Pick the lock']:[]),'Bash it','Leave it'];
+ game.busy=true;let r;try{r=await choose(w.shut.picked?'A locked '+w.shut.name:'A thin wall','',opts);}finally{game.busy=false;}shutAsk=performance.now();if(opts[r]==='Pick the lock')await pickLock();else if(opts[r]==='Bash it')await bashAhead();}
 /* everyone is down. Classic (the fight menu): the game is over, as in the original, and goes on from the last save. Otherwise our own gentler
    way: wake up at the start with half the gold */
 async function partyFalls(gen){const P=play();
@@ -1367,7 +1400,10 @@ function teleport(id,x,y){
 /* Classic: a square acts by itself only when its flag 16 says so (signs, meetings); the rest (shops, chests, gates, levers) wait for the
    space bar or a tap on the view, as in the original. Walking freely, everything acts as you arrive. use: the player asked */
 const actsAlone=()=>{if(SET.move!=='c')return true;const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));return !!(c&&c.sq.flags&16);};
-function useHere(){if(game.busy||player.fly||!world||menuOpen())return;game.lastKey='';checkEvents(true);}
+async function useHere(){if(game.busy||player.fly||!world||menuOpen())return;const w=wallAhead();game.lastKey='';
+ if(w&&w.shut&&w.shut.picked&&!eventHere()){game.lastKey=game.lastSq+':'+facing();await pickLock();return;}checkEvents(true);}
+/* is there a script on this square for the way the party faces? */
+function eventHere(){if(!world.events)world.events=areaEvents();const sq=world.events.get(Math.floor(player.x/S)+','+Math.floor(-player.z/S)),f=facing();return !!sq&&!game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y)&&sq.lines.some(l=>l.line===0&&(l.dir===f||l.dir===4)&&altOp(sq,l)!==0);}
 async function checkEvents(use){
  if(game.busy||!world||player.fly)return;
  const sqk=Math.floor(player.x/S)+','+Math.floor(-player.z/S),f=facing(),key=sqk+':'+f;
@@ -1415,7 +1451,7 @@ function tryMove(dx,dz){
    if(bx!==ax&&by!==ay){if(eventEdge(ax,ay,bx,ay)||eventEdge(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)&&wallBetween(ax,ay,ax,by)){ok=false;break;}if(wallBetween(ax,ay,bx,ay)||wallBetween(bx,ay,bx,by)){ok=false;break;}}
    else if((bx!==ax||by!==ay)&&(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by))){ok=false;break;}
    if(bx!==ax||by!==ay){const why=groundStops(bx,by);if(why){ok=false;sayStopped(why);break;}}}
-  if(ok){player.x=nx;player.z=nz;}}}
+  if(ok){player.x=nx;player.z=nz;}else if(!area.outdoors&&!game.busy)shutAhead();}}
 const keys={};
 /* Day of the Destroyer keys: each key is turned into the Xeen key that does the same thing, so one handler serves both */
 const DOTD_KEYS={Enter:'KeyB',NumpadEnter:'KeyB',KeyA:'Enter',KeyS:'KeyZ',KeyC:'KeyK',KeyQ:'KeyJ',KeyW:'',KeyD:'',KeyE:'',PageUp:'Space',Insert:'KeyC'};   /* Page Up and Insert fly up and down, as in MM6 */
@@ -1425,7 +1461,7 @@ function keyOf(e){if(e.rabpad||$('msg').style.display==='block')return e.code;if
  return e.code in DOTD_KEYS?DOTD_KEYS[e.code]:e.code;}
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;
  if(SET.keys==='r'&&e.code==='Tab'&&!menuOpen()){e.preventDefault();if(game.busy||!combat.inFight())return;if(!e.repeat)combat.nextHero();return;}   /* Tab: the next ready hero acts */
- const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};keys[c]=true;if(e.code==='KeyF')toggleFly();if(e.code==='Space'&&!e.repeat&&SET.move==='c')useHere();if(e.code==='KeyU'&&!e.repeat&&!menuOpen())useItem();if(e.code==='KeyM')toggleMap();if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat)combat.toggleTurns();if(e.code==='Escape'&&!e.repeat&&combat.turnOn&&!menuOpen())combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
+ const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};keys[c]=true;if(e.code==='KeyF')toggleFly();if(e.code==='Space'&&!e.repeat&&SET.move==='c')useHere();if(e.code==='KeyU'&&!e.repeat&&!menuOpen())useItem();if(e.code==='KeyM')toggleMap();if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat){if(SET.fight==='c'&&!menuOpen())bashAhead();else combat.toggleTurns();}if(e.code==='Escape'&&!e.repeat&&combat.turnOn&&!menuOpen())combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.rabpad)return;const c=SET.keys==='r'&&e.code in DOTD_KEYS?DOTD_KEYS[e.code]:keyOf(e);if(c)keys[c]=false;if(e.code==='ArrowLeft'||e.code.startsWith('Control'))keys.Tleft=false;if(e.code==='ArrowRight'||e.code.startsWith('Control'))keys.Tright=false;});
 /* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
 /* Day of the Destroyer style: with a free pointer, click (or tap) a monster to attack it and right-click to cast the
@@ -1504,7 +1540,7 @@ function applySet(o){/* put one option into effect now */
  if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode===want)artPending=false;else{if(game.busy){artPending=true;}else{artPending=false;artMode=want;$('art').value=want;if(area)rebuildKeep();}}}
  if(!o||o==='look'){if(SET.look==='c')player.pitch=0;}
  if(!o||o==='move'){if(SET.move==='c'&&world&&!player.fly)snapToSquare();}
- if(!o||o==='map'){}
+ if((!o||o==='screen'||o==='look'||o==='move')&&world&&world.classic!==classicView()&&!game.busy){resize();rebuildKeep();player.y=groundY(player.x,player.z)+EYE;}
  if(!o||o==='light'){applyLight(0);}
  if(!o||o==='fight'){combat.reset();}
  if(!o||o==='screen'){xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}
@@ -1653,10 +1689,10 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1
  if(keys.ArrowLeft||keys.KeyQ||keys.Ttl)player.yaw+=turn;if(keys.ArrowRight||keys.KeyE||keys.Ttr)player.yaw-=turn;
  let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA||keys.Tleft)s--;if(keys.KeyD||keys.Tright)s++;
  if(f||s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}}
- if(SET.look==='c')player.pitch=0;applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');
+ if(SET.look==='c')player.pitch=0;roofOrSky();applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');
  if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+EYE;player.y+=(gy-player.y)*Math.min(1,dt*12);}
- camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+ {const b=world.classic&&!player.fly?CLASSIC_VIEW.back:0;camera.position.set(player.x+Math.sin(player.yaw)*b,player.y,player.z+Math.cos(player.yaw)*b);}camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
  updateFacing();updateAnim(t);updateMonsters(t);renderWorld(dt);drawMini();checkEvents();
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);
  $('info').textContent=c?`map ${c.maze.id}  square ${c.lx},${c.ly}  walls N${c.sq.north} E${c.sq.east} S${c.sq.south} W${c.sq.west}  flags ${c.sq.flags}`:'outside the map';}

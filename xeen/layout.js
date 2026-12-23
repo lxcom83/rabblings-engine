@@ -13,9 +13,9 @@ const BUTTONS=[[235,75,0,'attack'],[260,75,2,'cast'],[286,75,4,'rest'],[235,96,6
  [235,117,12,'map'],[260,117,14,'info'],[286,117,16,'party'],
  [235,148,20,'key:tl'],[260,148,22,'key:fwd'],[286,148,24,'key:tr'],[235,169,26,'key:left'],[260,169,28,'key:back'],[286,169,30,'key:right']];
 const GEM_BTN=[106,135,18,'settings'];   /* the purple gem on the sword under the view */
-const TIPS={attack:'Attack (Enter)',cast:'Cast a spell (K)',rest:'Rest (R)',bash:'Bash',dismiss:'Dismiss',quests:'Quests (J)',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Settings (O)',
+const TIPS={attack:'Attack (Enter)',cast:'Cast a spell (K)',rest:'Rest (R)',bash:'Bash a door or thin wall (B)',dismiss:'Dismiss',quests:'Quests (J)',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Settings (O)',
  'key:tl':'Turn left','key:fwd':'Forward','key:tr':'Turn right','key:left':'Step left','key:back':'Back','key:right':'Step right'};
-const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63};
+const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63},LOGO=[232,9];
 
 function create(ctx){
  let warned=false,mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
@@ -64,7 +64,7 @@ function create(ctx){
   if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp]),pressed&&pressed[2]]);
   if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Pick another screen layout in Settings.');}return;}
-  g.drawImage(bk,0,0);
+  g.drawImage(bk,0,0);{const l=ctx.logo&&ctx.logo(),p=l&&pic(l,0);if(p)g.drawImage(p,LOGO[0],LOGO[1]);}   /* Swords of Xeen lays its own name over Might and Magic's */
   for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}
   if(P)P.members.slice(0,6).forEach((m,i)=>{const f=pic(faceFile(m),0);if(f){g.drawImage(f,FACE_X[i],FACE_Y);if(m.hp<=0){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(FACE_X[i],FACE_Y,32,32);}}
    const gm=pic('hpbars.icn',gemOf(m));if(gm)g.drawImage(gm,GEM_X[i],GEM_Y);});}

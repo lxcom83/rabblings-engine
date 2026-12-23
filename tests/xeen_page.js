@@ -59,6 +59,14 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
   console.log('Special places');
   {const pg=await open(FX.playable({at:[23,5,12,0]}),CLASSIC);await pg.step('ArrowUp');ok(await pg.at()==='23,5,13','at the mine');await pg.keyboard.press('Space');await pg.waitForTimeout(700);ok(await pg.at()==='33,7,1','and in: Dwarf Mine 1, where the original puts you');
    await pg.go(23,2,2);await pg.keyboard.press('Space');await pg.waitForTimeout(400);ok(/other half/.test(await pg.textContent('#msg')),'a pyramid without the Darkside files says so');await pg.context().close();}
+  console.log('Doors');
+  {const pg=await open(FX.playable({heroes:[['Test Robber',{cls:5,hp:40,skills:[0,4]}],['Test Knight',{cls:0,hp:40}]]}),CLASSIC);const north=async x=>{await pg.go(28,x,5,0);await pg.step('ArrowUp');return pg.at();};
+   ok(await north(5)==='28,5,6','a door opens by walking');ok(await north(11)==='28,11,6','a secret way lets you through');ok(await north(7)==='28,7,5'&&await north(9)==='28,9,5'&&await north(13)==='28,13,5','a locked grate, a locked door and a thin wall do not');
+   await pg.go(28,9,5,0);await pg.keyboard.press('Space');await pg.waitForTimeout(300);ok(/Who will try/.test(await pg.textContent('#msg')),'space at a lock: who will try?');await pg.keyboard.press('2');await pg.waitForTimeout(700);ok(await north(9)==='28,9,6','picked: the door is open');
+   await pg.go(28,7,5,0);await pg.keyboard.press('b');await pg.waitForTimeout(700);ok(await north(7)==='28,7,6'&&await pg.P('P.party.members[0].hp')===38,'bashed: the grate is gone, and it hurt');
+   await pg.go(28,13,5,0);await pg.click('.lay-hot[data-act="bash"]');await pg.waitForTimeout(700);ok(await north(13)==='28,13,6','the bash button works on a thin wall');
+   await pg.evaluate(()=>lab.saveGame());await pg.enterWorld();await pg.click('#msg button:has-text("Continue")');await pg.waitForTimeout(600);ok(await north(9)==='28,9,6','opened doors stay open in the save');await pg.context().close();}
+  {const pg=await open(FX.playable(),{...CLASSIC,move:'r',screen:'x'});await pg.go(28,7,5,0);await pg.keyboard.down('ArrowUp');await pg.waitForTimeout(1500);await pg.keyboard.up('ArrowUp');ok(/locked grate/i.test(await pg.textContent('#msg')),'walking freely into a locked grate asks what to do');await pg.context().close();}
   console.log('Monsters');
   {const pg=await open(FX.playable({monsters:[[8,12]]}),CLASSIC);await pg.waitForTimeout(4500);ok(await pg.evaluate(()=>!lab.game.busy&&[...lab.world.mons.values()][0].userData.gy===12),'Classic: monsters wait while the party stands still');
    await pg.step('ArrowUp');ok(await pg.evaluate(()=>[...lab.world.mons.values()][0].userData.gy===11),'and take a step when it does');await pg.step('ArrowUp');await pg.waitForTimeout(600);

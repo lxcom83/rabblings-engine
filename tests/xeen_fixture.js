@@ -34,7 +34,7 @@ function land(id){const b=maze(id||1,true);for(let i=0;i<16;i++)b[798+i]=2;b[798
 function town(id){const b=new Uint8Array(892);b[768]=id||28;for(let i=0;i<16;i++){b[782+i]=i;b[798+i]=0;}b[826]=0;b[815]=8;b[824]=8;
  const wall=(x,y,side,v)=>{const o=(y*16+x)*2,sh=[12,8,4,0][side],w=(b[o]|b[o+1]<<8)&~(15<<sh)|(v<<sh);u16(b,o,w);};
  for(let i=0;i<16;i++){wall(i,15,0,8);wall(i,0,2,8);wall(15,i,1,8);wall(0,i,3,8);}
- wall(5,5,0,4);wall(5,6,2,4);wall(7,5,0,6);wall(7,6,2,6);return b;}     // a door north of 5,5 and a grate north of 7,5
+ for(const [x,n] of [[5,4],[7,9],[9,13],[11,5],[13,11]]){wall(x,5,0,n);wall(x,6,2,n);}return b;}     // along row 5, to the north: a door, a locked grate, a locked door, a secret way, a thin wall. The locks are all 0: they open first time
 const dark=id=>{const b=town(id);b[781]|=0x40;return b;};   // a mine nobody sees anything in without a Light spell
 const ev=(x,y,dir,line,op,...p)=>[5+p.length,x,y,dir,line,op,...p];
 const TOWN_TEXT=['Welcome','A sign','Do you agree?','Agreed'];
