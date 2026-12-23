@@ -40,7 +40,8 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
  ok(P([],false).swim===false,'an empty party does not swim');}
 /* the ways in kept in the game program (places.js) */
 {const L=require('../xeen/places.js');ok(L.find('clouds',23,5,13,10).to.join()==='clouds,33,7,1,0'&&L.find('clouds',23,8,10,12)===L.PYRAMID&&L.find('clouds',3,5,8,12)===L.PYRAMID&&L.find('dark',29,26,24,12).to[0]==='clouds'&&!L.find('dark',29,1,1,12),'special places');
- ok([36,37,38,39,40].every(k=>Object.values(L.PLACES.dark).some(p=>p.key===k)),'five Darkside town gates, five passes');}
+ ok([36,37,38,39,40].every(k=>Object.values(L.PLACES.dark).some(p=>p.key===k)),'five Darkside town gates, five passes');
+ ok(Object.keys(L.PLACES.clouds).length===17&&Object.keys(L.PLACES.dark).length===14&&L.find('dark',29,12,10,8).key===45&&L.find('dark',12,2,8,9).key===48,'every place in the game files has its entry (checked against them by hand)');}
 /* doors.js, with the dice held still */
 {const D=require('../xeen/doors.js'),at=v=>()=>v,H=(cls,race,level,has)=>({cls,race,level,skills:[has?1:0]});
  ok([1,2,3,4,5,6].every(n=>D.LOOK[n][2])&&[8,9,11,13].every(n=>!D.LOOK[n][2]),'which walls let you through');

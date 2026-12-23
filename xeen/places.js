@@ -24,6 +24,8 @@ const PLACES={
   '4:14,10':{to:['dark',29,15,31,2],key:36},'19:4,12':{to:['dark',31,31,16,3],key:37},'22:3,15':{to:['dark',33,0,3,1],key:38},'6:8,12':{to:['dark',35,15,8,3],key:39},'98:2,7':{to:['dark',37,7,0,0],key:40},   // Castleview, Sandcaster, Lakeside, Necropolis, Olympus
   '3:4,9':{to:['dark',57,11,8,3],key:41},'16:2,7':{to:['dark',61,7,12,2],key:42},'23:10,9':{to:['dark',65,3,8,1],key:43},'13:2,10':{to:['dark',69,7,4,0],key:44},   // the Great Towers: Western, Southern, Eastern, Northern
   '22:6,10':{to:['dark',78,8,14,2],key:49},       // Dungeon of Lost Souls
+  '29:12,10':{to:['dark',53,11,8,3],key:45},      // Ellinger's Tower
+  '12:2,8':{to:['dark',73,0,7,1],key:48},         // Temple of Bark
   '29:26,24':{to:['clouds',23,8,10,0]},           // Castleview's pyramid, to the one outside Vertigo
   '52:2,2':{to:['clouds',49,7,14,2]}}};           // Castle Alamar's dungeon, back to Shangri-La
 PLACES.swords={
