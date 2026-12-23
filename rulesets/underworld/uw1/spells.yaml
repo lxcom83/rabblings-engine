@@ -1,0 +1,481 @@
+# Ultima Underworld, vanilla ruleset: spells
+# runes: first letters of the rune stones, in order. circle: 1 to 8; costs three mana a circle and needs a level of at least twice the circle, less one.
+# does: the effect (see rulesets/underworld/README.md); power and seconds set its strength. hidden: not in the manual.
+# enchant: numbers of the same spell on enchanted things and in traps.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw1"
+
+spells:
+  - id: "create_food"
+    name: "Create Food"
+    runes: "IMY"
+    circle: 1
+    does: "create"
+    makes: ["piece_of_meat", "loaf_of_bread", "piece_of_cheese", "apple"]
+    enchant: [129, 259]
+  - id: "light"
+    name: "Light"
+    runes: "IL"
+    circle: 1
+    does: "light"
+    power: 4
+    seconds: 480
+    enchant: [3, 256, 401]
+  - id: "magic_arrow"
+    name: "Magic Arrow"
+    runes: "OJ"
+    circle: 1
+    does: "missile"
+    power: 8
+    picture: "magic"
+    enchant: [81, 258]
+  - id: "resist_blows"
+    name: "Resist Blows"
+    runes: "BIS"
+    circle: 1
+    does: "armour"
+    power: 2
+    seconds: 240
+    enchant: [34, 257, 399]
+  - id: "stealth"
+    name: "Stealth"
+    runes: "SH"
+    circle: 1
+    does: "stealth"
+    power: 1
+    seconds: 240
+    enchant: [50, 260, 390]
+  - id: "cause_fear"
+    name: "Cause Fear"
+    runes: "QC"
+    circle: 2
+    does: "fear"
+    seconds: 20
+    enchant: [113, 266]
+  - id: "detect_monster"
+    name: "Detect Monster"
+    runes: "WM"
+    circle: 2
+    does: "detect"
+    enchant: [177, 265]
+  - id: "lesser_heal"
+    name: "Lesser Heal"
+    runes: "IBM"
+    circle: 2
+    does: "heal"
+    power: 8
+    enchant: [64, 65, 66, 67, 264]
+  - id: "rune_of_warding"
+    name: "Rune of Warding"
+    runes: "IJ"
+    circle: 2
+    does: "ward"
+    enchant: [131, 267]
+  - id: "slow_fall"
+    name: "Slow Fall"
+    runes: "RDP"
+    circle: 2
+    does: "slow_fall"
+    seconds: 180
+    enchant: [18, 263, 385]
+  - id: "conceal"
+    name: "Conceal"
+    runes: "BSL"
+    circle: 3
+    does: "stealth"
+    power: 2
+    seconds: 180
+    enchant: [51, 269, 391]
+  - id: "lightning"
+    name: "Electrical Bolt"
+    runes: "OG"
+    circle: 3
+    does: "missile"
+    power: 16
+    picture: "lightning"
+    enchant: [82, 271]
+  - id: "night_vision"
+    name: "Night Vision"
+    runes: "QL"
+    circle: 3
+    does: "light"
+    power: 5
+    seconds: 480
+    enchant: [5, 270, 403]
+  - id: "speed"
+    name: "Speed"
+    runes: "RTP"
+    circle: 3
+    does: "speed"
+    seconds: 120
+    enchant: [176, 268]
+  - id: "strengthen_door"
+    name: "Strengthen Door"
+    runes: "SJ"
+    circle: 3
+    does: "spike_door"
+    enchant: [178, 272]
+  - id: "heal"
+    name: "Heal"
+    runes: "IM"
+    circle: 4
+    does: "heal"
+    power: 20
+    enchant: [68, 69, 70, 71, 275]
+  - id: "levitate"
+    name: "Levitate"
+    runes: "HP"
+    circle: 4
+    does: "levitate"
+    seconds: 120
+    enchant: [19, 276, 386]
+  - id: "poison"
+    name: "Poison"
+    runes: "NM"
+    circle: 4
+    does: "poison"
+    power: 8
+    enchant: [116, 277]
+  - id: "remove_trap"
+    name: "Remove Trap"
+    runes: "AJ"
+    circle: 4
+    does: "remove_trap"
+    enchant: [179, 279]
+  - id: "resist_fire"
+    name: "Flameproof"
+    runes: "SF"
+    circle: 4
+    does: "fireproof"
+    seconds: 240
+    enchant: [54, 278, 394]
+  - id: "cure_poison"
+    name: "Cure Poison"
+    runes: "AN"
+    circle: 5
+    does: "cure_poison"
+    enchant: [182, 285]
+  - id: "fireball"
+    name: "Fireball"
+    runes: "PF"
+    circle: 5
+    does: "missile"
+    power: 24
+    burst: 1.5
+    picture: "fire"
+    enchant: [83, 280]
+  - id: "missile_protection"
+    name: "Missile Protection"
+    runes: "GSP"
+    circle: 5
+    does: "missile_shield"
+    seconds: 240
+    enchant: [53, 283, 393]
+  - id: "name_enchantment"
+    name: "Name Enchantment"
+    runes: "OWY"
+    circle: 5
+    does: "identify"
+    enchant: [180, 282]
+  - id: "open"
+    name: "Open"
+    runes: "EY"
+    circle: 5
+    does: "open"
+    enchant: [181, 284]
+  - id: "daylight"
+    name: "Daylight"
+    runes: "VIL"
+    circle: 6
+    does: "light"
+    power: 6
+    seconds: 900
+    enchant: [6, 290, 404]
+  - id: "gate_travel"
+    name: "Gate Travel"
+    runes: "VRP"
+    circle: 6
+    does: "gate"
+    enchant: [186, 288]
+  - id: "greater_heal"
+    name: "Greater Heal"
+    runes: "VIM"
+    circle: 6
+    does: "heal"
+    power: 255
+    enchant: [76, 77, 78, 79, 286]
+  - id: "paralyze"
+    name: "Paralyze"
+    runes: "AEP"
+    circle: 6
+    does: "paralyse"
+    seconds: 15
+    enchant: [117, 289]
+  - id: "telekinesis"
+    name: "Telekinesis"
+    runes: "OPY"
+    circle: 6
+    does: "telekinesis"
+    seconds: 120
+    enchant: [184, 291, 398]
+  - id: "ally"
+    name: "Ally"
+    runes: "IMR"
+    circle: 7
+    does: "charm"
+    seconds: 120
+    enchant: [115, 293]
+  - id: "confusion"
+    name: "Confusion"
+    runes: "VAW"
+    circle: 7
+    does: "confuse"
+    seconds: 30
+    enchant: [99, 296]
+  - id: "fly"
+    name: "Fly"
+    runes: "VHP"
+    circle: 7
+    does: "fly"
+    seconds: 180
+    enchant: [21, 292, 388]
+  - id: "invisibility"
+    name: "Invisibility"
+    runes: "VSL"
+    circle: 7
+    does: "stealth"
+    power: 4
+    seconds: 180
+    enchant: [52, 295, 392]
+  - id: "reveal"
+    name: "Reveal"
+    runes: "OAQ"
+    circle: 7
+    does: "reveal"
+    enchant: [97, 297]
+  - id: "flame_wind"
+    name: "Flame Wind"
+    runes: "FH"
+    circle: 8
+    does: "wind"
+    power: 30
+    picture: "fire"
+    enchant: [100, 301]
+  - id: "freeze_time"
+    name: "Freeze Time"
+    runes: "AT"
+    circle: 8
+    does: "freeze_time"
+    seconds: 20
+    enchant: [187, 302, 395]
+  - id: "iron_flesh"
+    name: "Iron Flesh"
+    runes: "IVS"
+    circle: 8
+    does: "armour"
+    power: 8
+    seconds: 300
+    enchant: [37, 298, 402]
+  - id: "roaming_sight"
+    name: "Roaming Sight"
+    runes: "OPW"
+    circle: 8
+    does: "map_area"
+    power: 20
+    enchant: [183, 300, 396]
+  - id: "tremor"
+    name: "Tremor"
+    runes: "VPY"
+    circle: 8
+    does: "wind"
+    power: 14
+    picture: "rock"
+    enchant: [185, 299]
+  - id: "leap"
+    name: "Leap"
+    runes: "UP"
+    circle: 2
+    does: "leap"
+    seconds: 120
+    hidden: true
+    enchant: [17, 261, 384]
+  - id: "curse"
+    name: "Curse"
+    runes: "AS"
+    circle: 1
+    does: "curse"
+    hidden: true
+    enchant: [49, 262, 389]
+  - id: "thick_skin"
+    name: "Thick Skin"
+    runes: "IS"
+    circle: 4
+    does: "armour"
+    power: 4
+    seconds: 240
+    hidden: true
+    enchant: [35, 273, 400]
+  - id: "water_walk"
+    name: "Water Walk"
+    runes: "YP"
+    circle: 4
+    does: "water_walk"
+    seconds: 180
+    hidden: true
+    enchant: [20, 274, 387]
+  - id: "smite_undead"
+    name: "Smite Undead"
+    runes: "ACM"
+    circle: 5
+    does: "smite_undead"
+    power: 60
+    hidden: true
+    enchant: [114, 281]
+  - id: "sheet_lightning"
+    name: "Sheet Lightning"
+    runes: "VOG"
+    circle: 6
+    does: "wind"
+    power: 22
+    picture: "lightning"
+    hidden: true
+    enchant: [98, 287]
+  - id: "summon_monster"
+    name: "Summon Monster"
+    runes: "KM"
+    circle: 6
+    does: "summon"
+    hidden: true
+    enchant: [132, 294]
+  - id: "armageddon"
+    name: "Armageddon"
+    runes: "VKC"
+    circle: 8
+    does: "armageddon"
+    hidden: true
+    enchant: [188, 303]
+  - id: "increase_mana"
+    name: "Increase Mana"
+    runes: ""
+    circle: 0
+    does: "mana"
+    power: 5
+    enchant: [160, 161, 162, 163]
+  - id: "mana_boost"
+    name: "Mana Boost"
+    runes: ""
+    circle: 0
+    does: "mana"
+    power: 12
+    enchant: [164, 165, 166, 167, 307]
+  - id: "regain_mana"
+    name: "Regain Mana"
+    runes: ""
+    circle: 0
+    does: "mana"
+    power: 25
+    enchant: [168, 169, 170, 171]
+  - id: "restore_mana"
+    name: "Restore Mana"
+    runes: ""
+    circle: 0
+    does: "mana"
+    power: 255
+    enchant: [172, 173, 174, 175, 308]
+  - id: "enhanced_heal"
+    name: "Enhanced Heal"
+    runes: ""
+    circle: 0
+    does: "heal"
+    power: 35
+    enchant: [72, 73, 74, 75]
+  - id: "regeneration"
+    name: "Regeneration"
+    runes: ""
+    circle: 0
+    does: "regen"
+    seconds: 300
+    enchant: [190]
+  - id: "mana_regeneration"
+    name: "Mana Regeneration"
+    runes: ""
+    circle: 0
+    does: "mana_regen"
+    seconds: 300
+    enchant: [191]
+  - id: "hallucination"
+    name: "Hallucination"
+    runes: ""
+    circle: 0
+    does: "hallucinate"
+    seconds: 60
+    enchant: [213]
+  - id: "cursed"
+    name: "Cursed"
+    runes: ""
+    circle: 0
+    does: "curse"
+    enchant: [144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159]
+  - id: "poison_resistance"
+    name: "Poison Resistance"
+    runes: ""
+    circle: 0
+    does: "poison_proof"
+    seconds: 240
+    enchant: [55]
+  - id: "haste"
+    name: "Haste"
+    runes: ""
+    circle: 0
+    does: "speed"
+    seconds: 120
+    enchant: [397]
+  - id: "mass_paralyze"
+    name: "Mass Paralyze"
+    runes: ""
+    circle: 0
+    does: "paralyse"
+    seconds: 15
+    enchant: [304]
+  - id: "acid"
+    name: "Acid"
+    runes: ""
+    circle: 0
+    does: "missile"
+    power: 12
+    picture: "magic"
+    enchant: [305]
+  - id: "candlelight"
+    name: "Candlelight"
+    runes: ""
+    circle: 0
+    does: "light"
+    power: 2
+    seconds: 480
+    enchant: [2]
+  - id: "magic_lantern"
+    name: "Magic Lantern"
+    runes: ""
+    circle: 0
+    does: "light"
+    power: 4
+    seconds: 480
+    enchant: [4]
+  - id: "sunlight"
+    name: "Sunlight"
+    runes: ""
+    circle: 0
+    does: "light"
+    power: 7
+    seconds: 900
+    enchant: [7]
+  - id: "burning_match"
+    name: "Burning Match"
+    runes: ""
+    circle: 0
+    does: "light"
+    power: 1
+    seconds: 480
+    enchant: [1]

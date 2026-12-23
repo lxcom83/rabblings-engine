@@ -1,0 +1,163 @@
+# Ultima Underworld II, vanilla ruleset: the rules of play
+# These are the numbers to change first when tuning the game. Those marked (ours) are stand-ins of our own until the
+# game's exact rule has been read from its program; the rest come from the game or its manual.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw2"
+
+start:
+  level: 0            # counted from 0
+  square: [19, 48]
+  facing: 0           # degrees, 0 = north, 90 = east (both games start facing north)
+  items: []           # object ids to begin with
+
+movement:             # squares a second; walk, run, back and turn measured in the original under DOSBox
+  walk: 1.0           # with the walk key (Shift): you stop at ledges
+  run: 3.0            # forward, as the game's own W key does
+  back: 0.62
+  swim: 1.7           # (ours)
+  turn: 2.05          # turns a second, in radians (about 117 degrees)
+  jump: 3.1
+  gravity: 9.5
+  step_up: 0.32       # one height step is 0.25; two need a jump
+  eye_height: 0.62
+  body_radius: 0.17
+  body_height: 0.75
+  reach: 2.2
+
+carry:                # what you can carry, in tenths of a stone: base + strength x per (read from the original's saves)
+  base: 300
+  per: 13
+
+vitality:
+  base: 30            # vitality = base + strength x level / per
+  per: 5
+mana:
+  per: 8              # mana = (mana skill + 1) x intelligence / per
+
+experience: [0, 50, 100, 150, 250, 400, 600, 900, 1300, 1800, 2400, 3200, 4200, 5400, 7000, 9000]   # (ours) points needed for each level
+
+combat:
+  roll: 30            # d30 + attack score - defence score: below 16 misses, 29 or more is a telling blow
+  hit_from: 16
+  crit_from: 29
+  crit_damage: 2
+  creature_reach: 1.05
+  player_reach: 1.35
+  notice: 8           # squares
+  creature_pause: 1.4 # seconds between a creature's blows (ours)
+  draw_base: 0.12     # how fast the arm draws back: base + charge_speed / draw_by, in full draws a second (ours)
+  draw_by: 26
+  spare_strength: 14  # a creature's strength / this is added to its damage; the player's strength / this to his (ours)
+  easy_damage: 0.6    # damage taken when playing on Easy (ours)
+
+survival:             # (ours) game minutes; one real second is six game seconds
+  hunger_start: 192   # the original's own start
+  hunger_max: 255
+  hunger_per_hour: 12
+  sleep_hours: 8
+  regen_minutes: 6    # one point of vitality; mana is quicker with the mana skill
+  drown_seconds: 40
+  drown_per_swimming: 6
+  lava_damage: 6
+
+sounds:               # game event: the original's sound effect (its number in SOUND/SOUNDS.DAT); a list picks in turn
+  step: [1, 2]        # Step2, two pitches
+  swim: 5             # Splash
+  land: 15            # Thud
+  door: 11            # Door
+  door_shut: 12       # Doorslam
+  lock: 19            # Click
+  locked: 19
+  switch: 19
+  take: 7             # Clink
+  swing: 10           # Whoosh
+  miss: 10
+  hit: [3, 4]         # Hit
+  block: 17           # Klang
+  hurt: 6             # Cry
+  die: 6
+  cast: 16            # Spell
+  spell_wait: 21      # spell not ready yet
+  spell_fail: 22
+  teleport: 20        # Port
+  rumble: 18          # Rumble
+  bow: 9              # Thwang
+  water: 0            # running water nearby
+  rat: 14             # Skitter
+  bat: 23             # Flutter
+  snake: 13           # Slither
+  level: null         # (no effect in the original)
+  notice: null
+
+music:                # songs from SOUND/ (the AdLib versions, as our synthesiser plays the AdLib instruments)
+  title: "UWA01"
+  explore: ["UWA02", "UWA03", "UWA04", "UWA05", "UWA06", "UWA07", "UWA10", "UWA11", "UWA12", "UWA13", "UWA14", "UWA15", "UWA16", "UWA17"]
+  combat: ["UWA30", "UWA31"]
+  injured: null
+  victory: null
+  death: null
+  map: null
+
+films:                # the original's films, by their file names (CUTS/CSnnn.Nxx); change or drop any of these; write each in quotes, as a number like 012 would be read differently
+  title: "011"
+  intro: ["000", "001"]
+  credits: "012"
+  ending: "002"
+  death: "403"
+
+story:                # how the story events play; our choices where the original's exact rule is not known
+  gem_returns: true        # dying away from Britannia wakes you by the great blackrock gem (string 361)
+  gem_free_choice: false   # true: touching the gem lets you pick any world, lit or not
+  timer_tick: 1            # (ours) seconds in one tick of a timer trigger
+
+world:
+  picture_scale: 64   # picture dots to a square
+  # how light falls off comes from the game's own SHADES.DAT. To change it, add here
+  # shades: [[start, rate, reach, lead], ...] for lights 0 (none) to 7 (sunlight): darkness (0 to 15) is
+  # start + rate x (squares away + lead/8) / 10, and nothing shows beyond reach squares. (Checked against the original.)
+
+worlds:
+  - id: "castle"
+    name: "Castle of Lord British"
+    level: 0
+    square: [31, 50]
+  - id: "prison_tower"
+    name: "The Prison Tower"
+    level: 8
+    square: [33, 32]
+  - id: "killorn_keep"
+    name: "Killorn Keep"
+    level: 16
+    square: [27, 34]
+  - id: "ice_caverns"
+    name: "The Ice Caverns"
+    level: 24
+    square: [18, 39]
+  - id: "talorus"
+    name: "Talorus"
+    level: 32
+    square: [32, 31]
+  - id: "academy"
+    name: "The Scintillus Academy"
+    level: 40
+    square: [4, 38]
+  - id: "tomb"
+    name: "The Tomb of Praecor Loth"
+    level: 48
+    square: [32, 32]
+  - id: "pits"
+    name: "The Pits of Carnage"
+    level: 56
+    square: [59, 20]
+  - id: "void"
+    name: "The Ethereal Void"
+    level: 68
+    square: [33, 4]
+
+gem:                  # the great blackrock gem in the castle sewers (level 5)
+  # which worlds' faces can carry you, by story clock 1 (x_clock 1 goes up as the story moves on): below each number, these faces (0 = Prison Tower ... 7 = Ethereal Void)
+  open_by_clock: [[4, [0]], [8, [0, 1, 2]], [13, [0, 1, 2, 3, 4, 6]], [999, [0, 1, 2, 3, 4, 5, 6, 7]]]
+  # the stepping stones round the gem (trap 55): the spot inside the square -> the face used when variable 6 is 0, and when it is not
+  pads: [[[2, 7], [5, 6]], [[7, 3], [4, 6]], [[5, 6], [0, 0]], [[7, 4], [1, 2]], [[6, 0], [3, 4]], [[1, 6], [5, 7]]]

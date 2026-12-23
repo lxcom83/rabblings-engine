@@ -1,0 +1,122 @@
+# Ultima Underworld, vanilla ruleset: the rules of play
+# These are the numbers to change first when tuning the game. Those marked (ours) are stand-ins of our own until the
+# game's exact rule has been read from its program; the rest come from the game or its manual.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw1"
+
+start:
+  level: 0            # counted from 0
+  square: [32, 2]
+  facing: 0           # degrees, 0 = north, 90 = east (both games start facing north)
+  items: []           # object ids to begin with
+
+movement:             # squares a second; walk, run, back and turn measured in the original under DOSBox
+  walk: 1.0           # with the walk key (Shift): you stop at ledges
+  run: 3.0            # forward, as the game's own W key does
+  back: 0.62
+  swim: 1.7           # (ours)
+  turn: 2.05          # turns a second, in radians (about 117 degrees)
+  jump: 3.1
+  gravity: 9.5
+  step_up: 0.32       # one height step is 0.25; two need a jump
+  eye_height: 0.62
+  body_radius: 0.17
+  body_height: 0.75
+  reach: 2.2
+
+carry:                # what you can carry, in tenths of a stone: base + strength x per (read from the original's saves)
+  base: 0
+  per: 20
+
+vitality:
+  base: 30            # vitality = base + strength x level / per
+  per: 5
+mana:
+  per: 8              # mana = (mana skill + 1) x intelligence / per
+
+experience: [0, 50, 100, 150, 250, 400, 600, 900, 1300, 1800, 2400, 3200, 4200, 5400, 7000, 9000]   # (ours) points needed for each level
+
+combat:
+  roll: 30            # d30 + attack score - defence score: below 16 misses, 29 or more is a telling blow
+  hit_from: 16
+  crit_from: 29
+  crit_damage: 2
+  creature_reach: 1.05
+  player_reach: 1.35
+  notice: 8           # squares
+  creature_pause: 1.4 # seconds between a creature's blows (ours)
+  draw_base: 0.12     # how fast the arm draws back: base + charge_speed / draw_by, in full draws a second (ours)
+  draw_by: 26
+  spare_strength: 14  # a creature's strength / this is added to its damage; the player's strength / this to his (ours)
+  easy_damage: 0.6    # damage taken when playing on Easy (ours)
+
+survival:             # (ours) game minutes; one real second is six game seconds
+  hunger_start: 192   # the original's own start
+  hunger_max: 255
+  hunger_per_hour: 12
+  sleep_hours: 8
+  regen_minutes: 6    # one point of vitality; mana is quicker with the mana skill
+  drown_seconds: 40
+  drown_per_swimming: 6
+  lava_damage: 6
+
+sounds:               # game event: the original's sound effect (its number in SOUND/SOUNDS.DAT); a list picks in turn
+  step: [1, 2]        # Step2, two pitches
+  swim: 5             # Splash
+  land: 15            # Thud
+  door: 11            # Door
+  door_shut: 12       # Doorslam
+  lock: 19            # Click
+  locked: 19
+  switch: 19
+  take: 7             # Clink
+  swing: 10           # Whoosh
+  miss: 10
+  hit: [3, 4]         # Hit
+  block: 17           # Klang
+  hurt: 6             # Cry
+  die: 6
+  cast: 16            # Spell
+  spell_wait: 21      # spell not ready yet
+  spell_fail: 22
+  teleport: 20        # Port
+  rumble: 18          # Rumble
+  bow: 9              # Thwang
+  water: 0            # running water nearby
+  rat: 14             # Skitter
+  bat: 23             # Flutter
+  snake: 13           # Slither
+  level: null         # (no effect in the original)
+  notice: null
+
+music:                # songs from SOUND/ (the AdLib versions, as our synthesiser plays the AdLib instruments)
+  title: "AW01"
+  explore: ["AW02", "AW03", "AW04"]   # Dark Abyss, Descent, Wanderer
+  combat: ["AW05", "AW06"]      # Battlefield, Combat
+  injured: "AW07"
+  victory: "AW11"
+  death: "AW12"
+  map: "AW15"            # Maps & Legends
+
+films:                # the original's films, by their file names (CUTS/CSnnn.Nxx); change or drop any of these; write each in quotes, as a number like 012 would be read differently
+  title: "011"
+  intro: ["000"]
+  credits: "012"
+  ending: "001"
+  death: "403"
+  tyball_dies: "002"   # when Tyball falls
+  arial_thanks: "003"
+  sapling: "402"   # dying with a silver tree planted
+  dreams: ["030", "031", "032", "033", "034", "035", "036", "037"]   # Garamon's visits while you sleep, in order
+
+story:                # how the story events play; our choices where the original's exact rule is not known
+  silver_tree: true        # a planted silver tree brings you back when you die; "once" uses it up, false turns it off
+  dreams_follow_depth: true   # a new Garamon dream needs you to have gone deeper since the last one
+
+world:
+  picture_scale: 64   # picture dots to a square
+  # how light falls off comes from the game's own SHADES.DAT. To change it, add here
+  # shades: [[start, rate, reach, lead], ...] for lights 0 (none) to 7 (sunlight): darkness (0 to 15) is
+  # start + rate x (squares away + lead/8) / 10, and nothing shows beyond reach squares. (Checked against the original.)

@@ -1,0 +1,1039 @@
+# Ultima Underworld, vanilla ruleset: creatures
+# num: the number the maps use. attacks: to_hit, damage and chance (out of 100) of each kind of blow. speed is the walking speed, 0 to 12.
+# remains: what is left behind. race: creatures of one race stand together when one is attacked.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw1"
+
+creatures:
+  - id: "rotworm"
+    num: 64
+    name: "rotworm"
+    level: 1
+    hit_points: 5
+    strength: 0
+    dexterity: 7
+    intelligence: 0
+    armour: [1, 1, 1]
+    defence: 0
+    to_hit: 1
+    attacks: [{to_hit: 2, damage: 3, chance: 100}]
+    speed: 3
+    poison: 0
+    kind: "crawling"
+    race: 1
+    experience: 6
+    remains: "dead_rotworm"
+  - id: "flesh_slug"
+    num: 65
+    name: "flesh slug"
+    level: 0
+    hit_points: 7
+    strength: 0
+    dexterity: 6
+    intelligence: 0
+    armour: [0, 0, 0]
+    defence: 0
+    to_hit: 2
+    attacks: [{to_hit: 2, damage: 3, chance: 50}, {to_hit: 2, damage: 3, chance: 50}]
+    speed: 1
+    poison: 0
+    kind: "crawling"
+    race: 2
+    experience: 6
+    remains: "blood_stain_222"
+  - id: "cave_bat"
+    num: 66
+    name: "cave bat"
+    level: 1
+    hit_points: 7
+    strength: 0
+    dexterity: 30
+    intelligence: 2
+    armour: [1, 1, 1]
+    defence: 7
+    to_hit: 4
+    attacks: [{to_hit: 3, damage: 4, chance: 100}]
+    speed: 12
+    poison: 0
+    kind: "flying"
+    race: 3
+    experience: 7
+  - id: "giant_rat"
+    num: 67
+    name: "giant rat"
+    level: 1
+    hit_points: 8
+    strength: 0
+    dexterity: 15
+    intelligence: 4
+    armour: [1, 1, 1]
+    defence: 6
+    to_hit: 4
+    attacks: [{to_hit: 4, damage: 4, chance: 100}]
+    speed: 6
+    poison: 0
+    kind: "creeping"
+    race: 4
+    experience: 8
+    remains: "blood_stain_222"
+  - id: "giant_spider"
+    num: 68
+    name: "giant spider"
+    level: 2
+    hit_points: 20
+    strength: 0
+    dexterity: 9
+    intelligence: 7
+    armour: [1, 1, 1]
+    defence: 6
+    to_hit: 3
+    attacks: [{to_hit: 4, damage: 7, chance: 50}, {to_hit: 3, damage: 9, chance: 50}]
+    speed: 5
+    poison: 0
+    kind: "creeping"
+    race: 5
+    experience: 9
+    remains: "blood_stain_223"
+  - id: "acid_slug"
+    num: 69
+    name: "acid slug"
+    level: 1
+    hit_points: 12
+    strength: 0
+    dexterity: 12
+    intelligence: 0
+    armour: [1, 1, 1]
+    defence: 3
+    to_hit: 3
+    attacks: [{to_hit: 3, damage: 6, chance: 50}, {to_hit: 4, damage: 5, chance: 50}]
+    speed: 1
+    poison: 0
+    kind: "crawling"
+    race: 2
+    experience: 12
+    remains: "blood_stain"
+  - id: "goblin"
+    num: 70
+    name: "goblin"
+    level: 3
+    hit_points: 21
+    strength: 0
+    dexterity: 17
+    intelligence: 10
+    armour: [2, 2, 2]
+    defence: 8
+    to_hit: 5
+    attacks: [{to_hit: 5, damage: 6, chance: 40}, {to_hit: 7, damage: 4, chance: 30}, {to_hit: 6, damage: 5, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 6
+    experience: 5
+    remains: "blood_stain"
+  - id: "goblin_71"
+    num: 71
+    name: "goblin"
+    level: 3
+    hit_points: 21
+    strength: 0
+    dexterity: 17
+    intelligence: 10
+    armour: [2, 2, 2]
+    defence: 9
+    to_hit: 6
+    attacks: [{to_hit: 4, damage: 8, chance: 40}, {to_hit: 8, damage: 5, chance: 30}, {to_hit: 5, damage: 7, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 6
+    experience: 5
+    remains: "blood_stain"
+  - id: "giant_rat_72"
+    num: 72
+    name: "giant rat"
+    level: 1
+    hit_points: 13
+    strength: 0
+    dexterity: 15
+    intelligence: 4
+    armour: [1, 1, 1]
+    defence: 8
+    to_hit: 4
+    attacks: [{to_hit: 4, damage: 6, chance: 100}]
+    speed: 6
+    poison: 2
+    kind: "creeping"
+    race: 4
+    experience: 22
+    remains: "blood_stain_222"
+  - id: "vampire_bat"
+    num: 73
+    name: "vampire bat"
+    level: 1
+    hit_points: 10
+    strength: 0
+    dexterity: 28
+    intelligence: 2
+    armour: [1, 1, 1]
+    defence: 9
+    to_hit: 5
+    attacks: [{to_hit: 5, damage: 5, chance: 100}]
+    speed: 12
+    poison: 4
+    kind: "flying"
+    race: 3
+    experience: 27
+  - id: "skeleton"
+    num: 74
+    name: "skeleton"
+    level: 3
+    hit_points: 20
+    strength: 0
+    dexterity: 13
+    intelligence: 8
+    armour: [3, 3, 3]
+    defence: 7
+    to_hit: 7
+    attacks: [{to_hit: 5, damage: 8, chance: 50}, {to_hit: 7, damage: 6, chance: 50}]
+    speed: 5
+    poison: 0
+    kind: "human"
+    race: 7
+    experience: 29
+    remains: "pile_of_bones_220"
+  - id: "imp"
+    num: 75
+    name: "imp"
+    level: 2
+    hit_points: 15
+    strength: 0
+    dexterity: 24
+    intelligence: 10
+    armour: [2, 2, 2]
+    defence: 6
+    to_hit: 5
+    attacks: [{to_hit: 6, damage: 5, chance: 100}]
+    speed: 7
+    poison: 0
+    kind: "flying"
+    race: 8
+    experience: 37
+  - id: "goblin_76"
+    num: 76
+    name: "goblin"
+    level: 3
+    hit_points: 25
+    strength: 0
+    dexterity: 14
+    intelligence: 10
+    armour: [2, 2, 2]
+    defence: 11
+    to_hit: 7
+    attacks: [{to_hit: 4, damage: 8, chance: 40}, {to_hit: 8, damage: 5, chance: 30}, {to_hit: 6, damage: 7, chance: 30}]
+    speed: 6
+    poison: 0
+    kind: "human"
+    race: 9
+    experience: 11
+    remains: "blood_stain"
+  - id: "goblin_77"
+    num: 77
+    name: "goblin"
+    level: 3
+    hit_points: 27
+    strength: 0
+    dexterity: 17
+    intelligence: 10
+    armour: [2, 2, 2]
+    defence: 8
+    to_hit: 5
+    attacks: [{to_hit: 5, damage: 8, chance: 40}, {to_hit: 7, damage: 4, chance: 30}, {to_hit: 6, damage: 5, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 28
+    experience: 25
+    remains: "blood_stain"
+  - id: "goblin_78"
+    num: 78
+    name: "goblin"
+    level: 3
+    hit_points: 31
+    strength: 0
+    dexterity: 14
+    intelligence: 10
+    armour: [2, 2, 2]
+    defence: 11
+    to_hit: 7
+    attacks: [{to_hit: 4, damage: 8, chance: 40}, {to_hit: 8, damage: 5, chance: 30}, {to_hit: 6, damage: 7, chance: 30}]
+    speed: 6
+    poison: 0
+    kind: "human"
+    race: 28
+    experience: 43
+    remains: "blood_stain"
+  - id: "goblin_80"
+    num: 80
+    name: "goblin"
+    level: 3
+    hit_points: 25
+    strength: 0
+    dexterity: 14
+    intelligence: 10
+    armour: [2, 2, 2]
+    defence: 11
+    to_hit: 7
+    attacks: [{to_hit: 5, damage: 9, chance: 40}, {to_hit: 9, damage: 6, chance: 30}, {to_hit: 7, damage: 8, chance: 30}]
+    speed: 6
+    poison: 0
+    kind: "human"
+    race: 9
+    experience: 12
+    remains: "blood_stain"
+  - id: "mongbat"
+    num: 81
+    name: "mongbat"
+    level: 1
+    hit_points: 20
+    strength: 0
+    dexterity: 23
+    intelligence: 8
+    armour: [1, 1, 1]
+    defence: 10
+    to_hit: 10
+    attacks: [{to_hit: 8, damage: 6, chance: 100}]
+    speed: 12
+    poison: 0
+    kind: "flying"
+    race: 3
+    experience: 57
+    remains: "blood_stain_222"
+  - id: "bloodworm"
+    num: 82
+    name: "bloodworm"
+    level: 1
+    hit_points: 18
+    strength: 0
+    dexterity: 8
+    intelligence: 0
+    armour: [1, 1, 1]
+    defence: 5
+    to_hit: 8
+    attacks: [{to_hit: 4, damage: 7, chance: 100}]
+    speed: 3
+    poison: 4
+    kind: "crawling"
+    race: 1
+    experience: 54
+    remains: "blood_stain"
+  - id: "wolf_spider"
+    num: 83
+    name: "wolf spider"
+    level: 2
+    hit_points: 20
+    strength: 0
+    dexterity: 11
+    intelligence: 5
+    armour: [1, 1, 1]
+    defence: 10
+    to_hit: 10
+    attacks: [{to_hit: 5, damage: 8, chance: 50}, {to_hit: 4, damage: 10, chance: 50}]
+    speed: 5
+    poison: 5
+    kind: "creeping"
+    race: 5
+    experience: 73
+    remains: "blood_stain_222"
+  - id: "mountainman"
+    num: 84
+    name: "mountainman"
+    level: 4
+    hit_points: 30
+    strength: 0
+    dexterity: 13
+    intelligence: 15
+    armour: [3, 3, 3]
+    defence: 11
+    to_hit: 11
+    attacks: [{to_hit: 5, damage: 11, chance: 40}, {to_hit: 7, damage: 8, chance: 30}, {to_hit: 8, damage: 6, chance: 30}]
+    speed: 7
+    poison: 0
+    kind: "human"
+    race: 10
+    experience: 20
+    remains: "blood_stain_222"
+  - id: "green_lizardman"
+    num: 85
+    name: "green lizardman"
+    level: 2
+    hit_points: 40
+    strength: 0
+    dexterity: 12
+    intelligence: 14
+    armour: [2, 2, 2]
+    defence: 13
+    to_hit: 10
+    attacks: [{to_hit: 5, damage: 11, chance: 70}, {to_hit: 4, damage: 10, chance: 30}]
+    speed: 5
+    poison: 0
+    kind: "humanoid"
+    race: 11
+    experience: 23
+    remains: "blood_stain_223"
+  - id: "mountainman_86"
+    num: 86
+    name: "mountainman"
+    level: 4
+    hit_points: 33
+    strength: 0
+    dexterity: 13
+    intelligence: 15
+    armour: [3, 3, 3]
+    defence: 15
+    to_hit: 11
+    attacks: [{to_hit: 6, damage: 12, chance: 40}, {to_hit: 8, damage: 9, chance: 30}, {to_hit: 9, damage: 7, chance: 30}]
+    speed: 7
+    poison: 0
+    kind: "human"
+    race: 10
+    experience: 25
+    remains: "blood_stain_222"
+  - id: "lurker"
+    num: 87
+    name: "lurker"
+    level: 2
+    hit_points: 20
+    strength: 0
+    dexterity: 10
+    intelligence: 2
+    armour: [2, 2, 2]
+    defence: 19
+    to_hit: 10
+    attacks: [{to_hit: 4, damage: 12, chance: 25}, {to_hit: 5, damage: 8, chance: 35}, {to_hit: 6, damage: 6, chance: 40}]
+    speed: 3
+    poison: 0
+    kind: "swimming"
+    race: 12
+    experience: 115
+  - id: "red_lizardman"
+    num: 88
+    name: "red lizardman"
+    level: 2
+    hit_points: 42
+    strength: 0
+    dexterity: 12
+    intelligence: 14
+    armour: [2, 2, 2]
+    defence: 14
+    to_hit: 12
+    attacks: [{to_hit: 6, damage: 12, chance: 70}, {to_hit: 5, damage: 11, chance: 30}]
+    speed: 7
+    poison: 0
+    kind: "humanoid"
+    race: 11
+    experience: 32
+    remains: "blood_stain_223"
+  - id: "gray_lizardman"
+    num: 89
+    name: "gray lizardman"
+    level: 2
+    hit_points: 44
+    strength: 0
+    dexterity: 12
+    intelligence: 14
+    armour: [2, 2, 2]
+    defence: 14
+    to_hit: 12
+    attacks: [{to_hit: 7, damage: 13, chance: 70}, {to_hit: 6, damage: 12, chance: 30}]
+    speed: 7
+    poison: 0
+    kind: "humanoid"
+    race: 11
+    experience: 36
+    remains: "blood_stain_223"
+  - id: "outcast"
+    num: 90
+    name: "outcast"
+    level: 5
+    hit_points: 45
+    strength: 0
+    dexterity: 27
+    intelligence: 20
+    armour: [4, 4, 4]
+    defence: 19
+    to_hit: 12
+    attacks: [{to_hit: 9, damage: 8, chance: 40}, {to_hit: 6, damage: 10, chance: 30}, {to_hit: 10, damage: 6, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 27
+    experience: 50
+    remains: "blood_stain_222"
+  - id: "headless"
+    num: 91
+    name: "headless"
+    level: 3
+    hit_points: 50
+    strength: 0
+    dexterity: 9
+    intelligence: 8
+    armour: [3, 3, 8]
+    defence: 14
+    to_hit: 9
+    attacks: [{to_hit: 5, damage: 13, chance: 70}, {to_hit: 4, damage: 12, chance: 30}]
+    speed: 6
+    poison: 0
+    kind: "humanoid"
+    race: 14
+    experience: 162
+    remains: "blood_stain_222"
+  - id: "dread_spider"
+    num: 92
+    name: "dread spider"
+    level: 3
+    hit_points: 35
+    strength: 0
+    dexterity: 11
+    intelligence: 8
+    armour: [2, 2, 2]
+    defence: 17
+    to_hit: 13
+    attacks: [{to_hit: 7, damage: 10, chance: 50}, {to_hit: 6, damage: 12, chance: 50}]
+    speed: 5
+    poison: 8
+    kind: "creeping"
+    race: 5
+    experience: 167
+    remains: "blood_stain"
+  - id: "fighter"
+    num: 93
+    name: "fighter"
+    level: 5
+    hit_points: 45
+    strength: 0
+    dexterity: 27
+    intelligence: 20
+    armour: [4, 4, 4]
+    defence: 20
+    to_hit: 13
+    attacks: [{to_hit: 11, damage: 10, chance: 40}, {to_hit: 8, damage: 12, chance: 30}, {to_hit: 12, damage: 8, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 13
+    experience: 55
+    remains: "blood_stain_222"
+  - id: "fighter_94"
+    num: 94
+    name: "fighter"
+    level: 5
+    hit_points: 45
+    strength: 0
+    dexterity: 27
+    intelligence: 20
+    armour: [4, 4, 4]
+    defence: 20
+    to_hit: 13
+    attacks: [{to_hit: 11, damage: 10, chance: 40}, {to_hit: 8, damage: 12, chance: 30}, {to_hit: 12, damage: 8, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 13
+    experience: 55
+    remains: "blood_stain_222"
+  - id: "fighter_95"
+    num: 95
+    name: "fighter"
+    level: 5
+    hit_points: 45
+    strength: 0
+    dexterity: 27
+    intelligence: 20
+    armour: [4, 4, 4]
+    defence: 20
+    to_hit: 13
+    attacks: [{to_hit: 11, damage: 10, chance: 40}, {to_hit: 8, damage: 12, chance: 30}, {to_hit: 12, damage: 8, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 13
+    experience: 55
+    remains: "blood_stain_222"
+  - id: "troll"
+    num: 96
+    name: "troll"
+    level: 4
+    hit_points: 55
+    strength: 0
+    dexterity: 10
+    intelligence: 12
+    armour: [4, 4, 4]
+    defence: 15
+    to_hit: 18
+    attacks: [{to_hit: 10, damage: 18, chance: 70}, {to_hit: 12, damage: 16, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "humanoid"
+    race: 15
+    experience: 45
+    remains: "blood_stain_223"
+  - id: "ghost"
+    num: 97
+    name: "ghost"
+    level: 1
+    hit_points: 40
+    strength: 0
+    dexterity: 25
+    intelligence: 5
+    armour: [1, 1, 1]
+    defence: 20
+    to_hit: 11
+    attacks: [{to_hit: 8, damage: 10, chance: 100}]
+    speed: 6
+    poison: 0
+    kind: "ethereal"
+    race: 16
+    experience: 202
+  - id: "fighter_98"
+    num: 98
+    name: "fighter"
+    level: 5
+    hit_points: 50
+    strength: 0
+    dexterity: 27
+    intelligence: 20
+    armour: [4, 4, 4]
+    defence: 20
+    to_hit: 13
+    attacks: [{to_hit: 11, damage: 10, chance: 40}, {to_hit: 8, damage: 12, chance: 30}, {to_hit: 12, damage: 8, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 13
+    experience: 55
+    remains: "blood_stain_222"
+  - id: "ghoul"
+    num: 99
+    name: "ghoul"
+    level: 2
+    hit_points: 50
+    strength: 0
+    dexterity: 13
+    intelligence: 12
+    armour: [2, 2, 1]
+    defence: 18
+    to_hit: 10
+    attacks: [{to_hit: 12, damage: 12, chance: 50}, {to_hit: 8, damage: 11, chance: 30}, {to_hit: 8, damage: 13, chance: 20}]
+    speed: 4
+    poison: 0
+    kind: "humanoid"
+    race: 17
+    experience: 236
+    remains: "blood_stain"
+  - id: "ghost_100"
+    num: 100
+    name: "ghost"
+    level: 2
+    hit_points: 50
+    strength: 0
+    dexterity: 25
+    intelligence: 5
+    armour: [2, 2, 2]
+    defence: 23
+    to_hit: 11
+    attacks: [{to_hit: 8, damage: 12, chance: 100}]
+    speed: 6
+    poison: 0
+    kind: "ethereal"
+    race: 16
+    experience: 250
+  - id: "ghost_101"
+    num: 101
+    name: "ghost"
+    level: 2
+    hit_points: 5
+    strength: 0
+    dexterity: 25
+    intelligence: 5
+    armour: [2, 2, 2]
+    defence: 22
+    to_hit: 11
+    attacks: [{to_hit: 6, damage: 6, chance: 100}]
+    speed: 6
+    poison: 0
+    kind: "ethereal"
+    race: 16
+    experience: 273
+  - id: "gazer"
+    num: 102
+    name: "gazer"
+    level: 2
+    hit_points: 60
+    strength: 0
+    dexterity: 13
+    intelligence: 22
+    armour: [2, 2, 2]
+    defence: 23
+    to_hit: 13
+    attacks: [{to_hit: 13, damage: 12, chance: 40}, {to_hit: 12, damage: 10, chance: 40}, {to_hit: 11, damage: 13, chance: 20}]
+    speed: 4
+    poison: 0
+    kind: "ethereal"
+    race: 18
+    experience: 280
+  - id: "mage"
+    num: 103
+    name: "mage"
+    level: 4
+    hit_points: 55
+    strength: 0
+    dexterity: 15
+    intelligence: 25
+    armour: [4, 4, 4]
+    defence: 22
+    to_hit: 14
+    attacks: [{to_hit: 16, damage: 15, chance: 50}, {to_hit: 19, damage: 25, chance: 50}]
+    speed: 8
+    poison: 0
+    kind: "humanoid"
+    race: 19
+    experience: 78
+    remains: "blood_stain_222"
+  - id: "fighter_104"
+    num: 104
+    name: "fighter"
+    level: 6
+    hit_points: 95
+    strength: 0
+    dexterity: 26
+    intelligence: 20
+    armour: [5, 5, 4]
+    defence: 27
+    to_hit: 19
+    attacks: [{to_hit: 17, damage: 16, chance: 40}, {to_hit: 14, damage: 17, chance: 30}, {to_hit: 17, damage: 13, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "human"
+    race: 13
+    experience: 325
+    remains: "blood_stain_222"
+  - id: "dark_ghoul"
+    num: 105
+    name: "dark ghoul"
+    level: 3
+    hit_points: 80
+    strength: 0
+    dexterity: 13
+    intelligence: 12
+    armour: [3, 3, 3]
+    defence: 22
+    to_hit: 14
+    attacks: [{to_hit: 15, damage: 16, chance: 50}, {to_hit: 12, damage: 13, chance: 30}, {to_hit: 11, damage: 17, chance: 20}]
+    speed: 5
+    poison: 5
+    kind: "humanoid"
+    race: 17
+    experience: 350
+    remains: "blood_stain"
+  - id: "mage_106"
+    num: 106
+    name: "mage"
+    level: 4
+    hit_points: 60
+    strength: 0
+    dexterity: 16
+    intelligence: 25
+    armour: [4, 4, 4]
+    defence: 22
+    to_hit: 15
+    attacks: [{to_hit: 13, damage: 16, chance: 100}]
+    speed: 8
+    poison: 0
+    kind: "humanoid"
+    race: 19
+    experience: 94
+    remains: "blood_stain_222"
+  - id: "mage_107"
+    num: 107
+    name: "mage"
+    level: 4
+    hit_points: 55
+    strength: 0
+    dexterity: 17
+    intelligence: 25
+    armour: [4, 4, 4]
+    defence: 23
+    to_hit: 15
+    attacks: [{to_hit: 13, damage: 16, chance: 100}]
+    speed: 8
+    poison: 0
+    kind: "humanoid"
+    race: 19
+    experience: 100
+    remains: "blood_stain_222"
+  - id: "mage_108"
+    num: 108
+    name: "mage"
+    level: 4
+    hit_points: 60
+    strength: 0
+    dexterity: 14
+    intelligence: 25
+    armour: [4, 4, 4]
+    defence: 22
+    to_hit: 14
+    attacks: [{to_hit: 12, damage: 17, chance: 50}, {to_hit: 19, damage: 25, chance: 50}]
+    speed: 8
+    poison: 0
+    kind: "humanoid"
+    race: 19
+    experience: 104
+    remains: "blood_stain_222"
+  - id: "mage_109"
+    num: 109
+    name: "mage"
+    level: 4
+    hit_points: 55
+    strength: 0
+    dexterity: 15
+    intelligence: 25
+    armour: [4, 4, 4]
+    defence: 22
+    to_hit: 14
+    attacks: [{to_hit: 12, damage: 15, chance: 50}, {to_hit: 19, damage: 25, chance: 50}]
+    speed: 8
+    poison: 0
+    kind: "humanoid"
+    race: 19
+    experience: 78
+    remains: "blood_stain_222"
+  - id: "ghoul_110"
+    num: 110
+    name: "ghoul"
+    level: 2
+    hit_points: 60
+    strength: 0
+    dexterity: 13
+    intelligence: 12
+    armour: [2, 2, 1]
+    defence: 18
+    to_hit: 15
+    attacks: [{to_hit: 14, damage: 12, chance: 50}, {to_hit: 10, damage: 11, chance: 30}, {to_hit: 10, damage: 15, chance: 20}]
+    speed: 4
+    poison: 0
+    kind: "humanoid"
+    race: 28
+    experience: 236
+    remains: "blood_stain"
+  - id: "feral_troll"
+    num: 111
+    name: "feral troll"
+    level: 4
+    hit_points: 65
+    strength: 0
+    dexterity: 10
+    intelligence: 12
+    armour: [4, 4, 4]
+    defence: 15
+    to_hit: 18
+    attacks: [{to_hit: 10, damage: 18, chance: 70}, {to_hit: 12, damage: 16, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "humanoid"
+    race: 28
+    experience: 191
+    remains: "blood_stain_223"
+  - id: "great_troll"
+    num: 112
+    name: "great troll"
+    level: 5
+    hit_points: 100
+    strength: 0
+    dexterity: 9
+    intelligence: 12
+    armour: [4, 4, 4]
+    defence: 25
+    to_hit: 25
+    attacks: [{to_hit: 17, damage: 22, chance: 50}, {to_hit: 20, damage: 20, chance: 50}]
+    speed: 7
+    poison: 0
+    kind: "humanoid"
+    race: 15
+    experience: 438
+    remains: "blood_stain_223"
+  - id: "dire_ghost"
+    num: 113
+    name: "dire ghost"
+    level: 2
+    hit_points: 70
+    strength: 0
+    dexterity: 25
+    intelligence: 5
+    armour: [2, 2, 2]
+    defence: 24
+    to_hit: 16
+    attacks: [{to_hit: 12, damage: 15, chance: 100}]
+    speed: 6
+    poison: 0
+    kind: "ethereal"
+    race: 16
+    experience: 460
+  - id: "earth_golem"
+    num: 114
+    name: "earth golem"
+    level: 4
+    hit_points: 80
+    strength: 0
+    dexterity: 6
+    intelligence: 10
+    armour: [4, 4, 3]
+    defence: 23
+    to_hit: 23
+    attacks: [{to_hit: 15, damage: 18, chance: 70}, {to_hit: 15, damage: 15, chance: 30}]
+    speed: 4
+    poison: 0
+    kind: "golem"
+    race: 20
+    experience: 484
+  - id: "mage_115"
+    num: 115
+    name: "mage"
+    level: 4
+    hit_points: 70
+    strength: 0
+    dexterity: 16
+    intelligence: 28
+    armour: [4, 4, 4]
+    defence: 21
+    to_hit: 16
+    attacks: [{to_hit: 25, damage: 15, chance: 100}]
+    speed: 8
+    poison: 0
+    kind: "humanoid"
+    race: 19
+    experience: 125
+    remains: "blood_stain_222"
+  - id: "deep_lurker"
+    num: 116
+    name: "deep lurker"
+    level: 2
+    hit_points: 80
+    strength: 0
+    dexterity: 10
+    intelligence: 4
+    armour: [2, 2, 2]
+    defence: 25
+    to_hit: 18
+    attacks: [{to_hit: 12, damage: 20, chance: 25}, {to_hit: 15, damage: 15, chance: 35}, {to_hit: 17, damage: 10, chance: 40}]
+    speed: 4
+    poison: 10
+    kind: "swimming"
+    race: 12
+    experience: 540
+  - id: "shadow_beast"
+    num: 117
+    name: "shadow beast"
+    level: 4
+    hit_points: 80
+    strength: 0
+    dexterity: 22
+    intelligence: 10
+    armour: [4, 4, 4]
+    defence: 25
+    to_hit: 20
+    attacks: [{to_hit: 10, damage: 11, chance: 40}, {to_hit: 10, damage: 11, chance: 30}, {to_hit: 10, damage: 11, chance: 30}]
+    speed: 8
+    poison: 0
+    kind: "ethereal"
+    race: 21
+    experience: 567
+  - id: "reaper"
+    num: 118
+    name: "reaper"
+    level: 4
+    hit_points: 100
+    strength: 0
+    dexterity: 12
+    intelligence: 18
+    armour: [4, 4, 4]
+    defence: 25
+    to_hit: 25
+    attacks: [{to_hit: 20, damage: 18, chance: 50}, {to_hit: 22, damage: 16, chance: 50}]
+    speed: 1
+    poison: 0
+    kind: "crawling"
+    race: 22
+    experience: 585
+    remains: "pile_of_wood_chips"
+  - id: "stone_golem"
+    num: 119
+    name: "stone golem"
+    level: 5
+    hit_points: 125
+    strength: 0
+    dexterity: 6
+    intelligence: 14
+    armour: [5, 5, 4]
+    defence: 27
+    to_hit: 25
+    attacks: [{to_hit: 18, damage: 20, chance: 70}, {to_hit: 15, damage: 18, chance: 30}]
+    speed: 4
+    poison: 0
+    kind: "human"
+    race: 20
+    experience: 612
+    remains: "rubble"
+  - id: "fire_elemental"
+    num: 120
+    name: "fire elemental"
+    level: 3
+    hit_points: 80
+    strength: 0
+    dexterity: 20
+    intelligence: 12
+    armour: [3, 3, 3]
+    defence: 35
+    to_hit: 16
+    attacks: [{to_hit: 20, damage: 18, chance: 60}, {to_hit: 15, damage: 22, chance: 40}]
+    speed: 10
+    poison: 0
+    kind: "crawling"
+    race: 23
+    experience: 630
+  - id: "metal_golem"
+    num: 121
+    name: "metal golem"
+    level: 7
+    hit_points: 200
+    strength: 0
+    dexterity: 5
+    intelligence: 18
+    armour: [7, 7, 7]
+    defence: 32
+    to_hit: 30
+    attacks: [{to_hit: 25, damage: 25, chance: 50}, {to_hit: 22, damage: 25, chance: 50}]
+    speed: 4
+    poison: 0
+    kind: "human"
+    race: 20
+    experience: 685
+    remains: "rubble"
+  - id: "wisp"
+    num: 122
+    name: "wisp"
+    level: 15
+    hit_points: 200
+    strength: 0
+    dexterity: 19
+    intelligence: 30
+    armour: [15, 15, 15]
+    defence: 50
+    to_hit: 30
+    attacks: [{to_hit: 20, damage: 15, chance: 100}]
+    speed: 10
+    poison: 0
+    kind: "ethereal"
+    race: 24
+    experience: 720

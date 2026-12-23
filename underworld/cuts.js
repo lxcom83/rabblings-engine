@@ -1,0 +1,126 @@
+/* Ultima Underworld films: the original's own animations (CUTS/CSxxx.Nyy, Deluxe Paint "LPF" pages),
+   their control scripts (CSxxx.N00), the bitmap fonts (DATA/FONT*.SYS) and a player that runs a film on a canvas.
+   Our own code, written from the published format notes; no original code is used. */
+(function(root){
+'use strict';
+const u16=(b,o)=>b[o]|b[o+1]<<8,s16=(b,o)=>{const v=u16(b,o);return v>32767?v-65536:v;},u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+
+/* ---------- an animation file: header, palette, large pages, frames drawn over the last ---------- */
+function readLPF(b){
+  if(!b||b.length<0xb00||String.fromCharCode(b[0],b[1],b[2],b[3])!=='LPF ')return null;
+  const pages=u16(b,6),records=u32(b,8),w=u16(b,0x14),h=u16(b,0x16),rate=u16(b,0x44)||10;
+  const pal=new Uint8Array(768);for(let i=0;i<256;i++){pal[i*3]=b[0x100+i*4+2];pal[i*3+1]=b[0x100+i*4+1];pal[i*3+2]=b[0x100+i*4];}
+  const lp=[];for(let i=0;i<pages;i++){const o=0x500+i*6;lp.push({first:u16(b,o),count:u16(b,o+2),bytes:u16(b,o+4),at:0xb00+i*0x10000});}
+  /* where each record lives */
+  const rec=new Array(records);
+  for(const p of lp){if(p.at+8>b.length)continue;const n=u16(b,p.at+2);let o=p.at+8+n*2;for(let k=0;k<n;k++){const len=u16(b,p.at+8+k*2);if(p.first+k<records)rec[p.first+k]={o,len};o+=len;}}
+  const px=new Uint8Array(w*h);let at=-1;
+  function apply(r){if(!r||r.len<4)return;let o=r.o;const flag=b[o+1];o+=4;if(flag){let x=u16(b,o-2);if(x&1)x++;o+=x;}
+    let d=0;const end=w*h,stop=Math.min(b.length,r.o+r.len);
+    for(;;){if(o>=stop)break;let c=b[o++];c=c>127?c-256:c;
+      if(c>0){for(let i=0;i<c&&d<end;i++)px[d++]=b[o++];if(d>=end&&c)o+=0;}
+      else if(c===0){const n=b[o++],v=b[o++];for(let i=0;i<n&&d<end;i++)px[d++]=v;}
+      else{c&=127;if(c)d+=c;else{let l=u16(b,o);o+=2;if(l===0)break;if(l<32768)d+=l;else{l&=32767;if(l>=16384){const n=l-16384,v=b[o++];for(let i=0;i<n&&d<end;i++)px[d++]=v;}else{for(let i=0;i<l&&d<end;i++)px[d++]=b[o++];}}}}
+      if(d>end)break;}}
+  /* frame n, drawn in order; going back starts again from the first */
+  function frame(n){n=Math.max(0,Math.min(records-1,n));if(n<at){px.fill(0);at=-1;}while(at<n){at++;apply(rec[at]);}return px;}
+  /* DPaint keeps one extra record that turns the last frame back into the first; it is not a frame to show */
+  const frames=records>1?records-1:records;
+  return {w,h,rate,pal,frames,frame};
+}
+
+/* ---------- a control script: frame, command, arguments ---------- */
+const ARGS1=[2,0,2,1,2,1,0,1,2,1,1,1,1,3,2,0];
+function readScript(b,uw2){const out=[];let o=0;const r=()=>{const v=s16(b,o);o+=2;return v;};
+  while(o+4<=b.length){const frame=r(),cmd=r();let n;
+    if(cmd===0x10){const a=[r(),r()];for(let i=0;i<a[1]*3;i++)a.push(r());out.push({frame,cmd,a});continue;}
+    if(cmd===0x11){const a=[r(),r(),r(),r()];for(let i=0;i<a[3]*3;i++)a.push(r());out.push({frame,cmd,a});continue;}
+    if(cmd<16)n=uw2&&cmd===5?0:ARGS1[cmd];else n={0x12:4,0x13:3,0x14:3,0x15:2,0x16:3,0x17:3,0x18:1,0x19:1,0x1a:1,0x1b:1}[cmd];
+    if(n===undefined)break;const a=[];for(let i=0;i<n;i++)a.push(r());out.push({frame,cmd,a});}
+  return out;}
+
+/* ---------- bitmap fonts ---------- */
+function readFont(b){if(!b||b.length<12)return null;const size=u16(b,2),space=u16(b,4),h=u16(b,6),row=u16(b,8);let maxw=u16(b,10);const n=Math.floor((b.length-12)/(size+1)),chars=[];
+  for(let c=0;c<n;c++){const o=12+c*(size+1),w=b[o+size],bits=[];const wide=w>row*8;let bit=0;
+    for(let y=0;y<h;y++){if(!wide)bit=y*row*8;const line=[];for(let x=0;x<w;x++,bit++){const by=o+(bit>>3);line.push(by<o+size?(b[by]>>(7-(bit&7)))&1:0);}bits.push(line);}
+    chars.push({w,bits});if(w>maxw)maxw=w;}
+  return {h,space,chars,gap:0,
+    width(s){let x=0;for(const ch of s){const c=chars[ch.charCodeAt(0)];x+=ch===' '?space:c?c.w+this.gap:space;}return x;},
+    draw(px,W,H,s,x0,y0,col){let x=x0;for(const ch of s){const c=chars[ch.charCodeAt(0)];if(ch===' '||!c){x+=space;continue;}for(let y=0;y<h;y++)for(let i=0;i<c.w;i++)if(c.bits[y][i]){const X=x+i,Y=y0+y;if(X>=0&&Y>=0&&X<W&&Y<H)px[Y*W+X]=col;}x+=c.w+this.gap;}return x;},
+    wrap(s,maxw){const words=s.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(cur&&this.width(t)>maxw){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}};}
+
+/* ---------- which films there are ---------- */
+const oct=n=>n.toString(8).padStart(3,'0'),oct2=n=>n.toString(8).padStart(2,'0');
+function filmName(n,part){return 'CUTS/CS'+oct(n)+'.N'+oct2(part);}
+/* the films each game plays, and when (see rulesets/underworld/<game>/rules.yaml "films") */
+
+/* ---------- the player ---------- */
+/* env: {files, text(block,i), font, canvas, voice(n) -> Promise (resolves when the line has been spoken), klang(), wait(ms), skip() -> bool} */
+class Film{
+  constructor(G,n,env){this.G=G;this.n=n;this.env=env;this.uw2=G.uw2;const f=G.files.get(filmName(n,0));this.script=f?readScript(f,this.uw2):[];this.block=0xc00+n;this.anim=null;this.text=[];this.fade=1;this.part=1;this.col=0;}
+  /* the death films are drawn for the 3D view window of the game screen (they fill only part of the page); shown on their own, they are centred */
+  open(part){const f=this.G.files.get(filmName(this.n,part));const a=readLPF(f);if(a){this.anim=a;this.part=part;this.at=0;this.pal=a.pal;
+      const px=a.frame(a.frames-1);let x0=a.w,y0=a.h,x1=-1,y1=-1;for(let i=0;i<a.w*a.h;i++)if(px[i]){const x=i%a.w,y=i/a.w|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+      a.frame(0);a.shift=x1>=0&&x0>a.w/4&&y0>a.h/4?[Math.round((320-(x1-x0+1))/2)-x0,Math.round((200-(y1-y0+1))/2)-y0]:null;}return !!a;}
+  frameNow(){return this.anim?this.anim.frame(this.at):null;}
+  /* the second game's panoramas: big pictures made of LBACKnnn.BYT pieces, scrolled under a 320x160 window */
+  lback(n){const f=this.G.files.get('CUTS/LBACK'+String(n).padStart(3,'0')+'.BYT');return f||null;}
+  canvasSet(w,h){if(w===320&&h===200){this.cv=null;return;}this.cv={w,h,win:Math.min(h,168),px:new Uint8Array(w*h),x:0,y:0,dir:-1,step:0};}
+  /* positions count up from the bottom of the big picture, as DPaint's do */
+  canvasPut(x,y,n){const c=this.cv,b=this.lback(n);if(!c||!b)return;const top=c.h-1-y;for(let j=0;j<200;j++){const Y=top+j;if(Y<0||Y>=c.h)continue;for(let i=0;i<320;i++){const X=x+i,v=b[j*320+i];if(X>=0&&X<c.w)c.px[Y*c.w+X]=v;}}}
+  canvasView(x,y){const c=this.cv;if(!c)return;c.x=x;c.y=c.h-1-y;}
+  canvasStep(){const c=this.cv;if(!c||c.dir<0)return;const d=[[0,-1],[1,0],[0,1],[-1,0]][c.dir];c.x=Math.max(0,Math.min(c.w-320,c.x+d[0]*c.step));c.y=Math.max(0,Math.min(c.h-c.win,c.y+d[1]*c.step));}   /* 0 up, 1 right, 2 down, 3 left */
+  draw(){const c=this.env.canvas,x=c.getContext('2d');if(!this.img)this.img=x.createImageData(320,200);const d=this.img.data,pal=this.pal||new Uint8Array(768);
+    const px=this.pixels();
+    /* words: the big font, at the foot of the picture, centred, in the colour the script gives */
+    if(this.text.length&&this.env.font){const F=this.env.font,lh=F.h+2;let y=200-6-this.text.length*lh;for(const l of this.text){F.draw(px,320,200,l,Math.round((320-F.width(l))/2),y,this.col);y+=lh;}}
+    const k=Math.max(0,Math.min(1,this.fade));for(let i=0;i<64000;i++){const v=px[i]*3;d[i*4]=pal[v]*k;d[i*4+1]=pal[v+1]*k;d[i*4+2]=pal[v+2]*k;d[i*4+3]=255;}x.putImageData(this.img,0,0);}
+  pixels(){const px=new Uint8Array(320*200),a=this.anim,c=this.cv;
+    if(c){for(let y=0;y<c.win;y++){const Y=c.y+y;if(Y<0||Y>=c.h)continue;for(let i=0;i<320;i++)px[y*320+i]=c.px[Y*c.w+c.x+i];}}
+    else if(a){const f=a.frame(this.at),[dx,dy]=a.shift||[0,0];for(let y=0;y<Math.min(200,a.h);y++){const Y=y+dy;if(Y<0||Y>=200)continue;for(let i=0;i<Math.min(320,a.w);i++){const X=i+dx;if(X>=0&&X<320)px[Y*320+X]=f[y*a.w+i];}}}
+    const o=this.over;if(o){const f=o.a.frame(o.at);for(let i=0;i<64000;i++)if(f[i])px[i]=f[i];}
+    return px;}
+  async tick(ms){const E=this.env;for(let left=ms;left>0;left-=50){if(E.skip())throw 'skip';await E.wait(Math.min(50,left));}}
+  async playTo(f,loop){if(this.cv){while(this.at<f){this.at++;this.canvasStep();this.draw();await this.tick(55);}return;}   /* panoramas step with the PC timer, 18.2 a second */
+    const a=this.anim;if(!a)return;const step=1000/Math.max(1,a.rate);
+    /* step on to frame f; a short animation loops round on the way (counting steps, so it always ends) */
+    let n=f-this.at;while(n-->0){if(this.at+1>=a.frames){if(!loop)break;this.at=0;}else this.at++;this.draw();await this.tick(step);}if(loop&&f>=a.frames)this.at=f%a.frames;}
+  /* a palette fade: measured in the original, the argument is how long it takes, about a third of a second each (0 is at once) */
+  async fadeTo(v,rate){const ms=Math.max(0,rate||0)*350,steps=Math.max(1,Math.round(ms/55));const from=this.fade;for(let i=1;i<=steps;i++){this.fade=from+(v-from)*i/steps;this.draw();await this.tick(ms?55:0);}}
+  say(col,i){if(i<0){this.text=[];return;}const s=this.env.text(this.block,i)||'';this.col=col;const t=s.replace(/`/g,'"').replace(/''/g,'"').replace(/_/g,'');this.text=this.env.font?[].concat(...t.split('\n').map(l=>this.env.font.wrap(l.trim(),300))):t.split('\n');}
+  async run(){const E=this.env;this.open(1);const f=this.script.find(c=>c.cmd===0xa||c.cmd===9);this.fade=f&&f.cmd===0xa?0:1;this.draw();   /* a film with no fade-in starts lit (the death skulls) */let speaking=Promise.resolve(),rep=null;
+    try{for(let k=0;k<this.script.length;k++){const c=this.script[k],a=c.a;
+      if(E.trace)E.trace(k,c,this.at);
+      /* wait for the frame each command is stamped with; 999 means straight after the last, and commands stamped like the one that opened a new file belong to the old one */
+      if((this.anim||this.cv)&&c.frame<999&&!(this.opened!=null&&c.frame<=this.opened)&&c.frame>this.at)await this.playTo(c.frame,false);
+      switch(c.cmd){
+        case 0:this.say(a[0],a[1]);this.draw();break;
+        case 0xd:this.say(a[0],a[1]);this.draw();speaking=E.voice(a[2]);break;
+        case 3:await this.tick(a[0]*500);break;
+        case 4:await this.playTo(a[0],false);break;
+        case 0xe:{/* lip-sync: while the line is still being spoken, play the last a frames over and over (a talking mouth) */
+          let done=false;speaking.then(()=>done=true);await this.tick(0);const end=this.at,from=Math.max(0,end-a[0]);if(end>from)while(!done){this.at=from;await this.playTo(end,false);}else await this.loopWhile(speaking);break;}
+        case 5:await this.loopWhile(speaking);this.at=0;this.opened=null;break;   /* the end of a segment: frames count again from 0 */
+        case 6:k=this.script.length;break;
+        case 7:if(rep===null)rep=a[0];if(rep-->0){let j=k-1;while(j>0&&this.script[j].cmd!==8)j--;k=j-(j===0?1:0);this.at=0;}else rep=null;break;   /* repeat from the last file opened (or the start) */
+        case 8:{const part=a[1]===996?0:a[1];this.cv=null;this.over=null;this.opened=c.frame;this.open(a[0]===996?28+Math.floor(Math.random()*4):part);this.draw();break;}
+        case 9:await this.fadeTo(0,a[0]);this.text=[];break;
+        case 0xa:await this.fadeTo(1,a[0]);break;
+        case 0xf:E.klang&&E.klang();break;
+        case 0x14:this.canvasSet(a[0],a[1]);if(this.cv){this.at=0;this.panos=(this.panos||0)+1;   /* each panorama takes the colours of the next part file (N02, N03, ...), which carries no animation of its own */
+          const pf=readLPF(this.G.files.get(filmName(this.n,1+this.panos)));if(pf)this.pal=pf.pal;}else if(this.anim)this.pal=this.anim.pal;this.draw();break;
+        case 0x16:this.canvasPut(a[0],a[1],a[2]);break;
+        case 0x15:this.canvasView(a[0],a[1]);this.at=0;this.draw();break;
+        case 0x17:if(this.cv){this.cv.dir=a[0];this.cv.step=a[1];}break;
+        case 0x13:{/* play the current animation from frame a to frame c, b timer ticks (1/18.2 s) a frame: the night falling, the fireworks */
+          const A=this.anim;if(!A)break;const to=Math.min(A.frames-1,a[2]),ms=55*Math.max(1,a[1]);this.at=Math.min(A.frames-1,a[0]);this.draw();while(this.at<to){this.at++;this.draw();await this.tick(ms);}break;}
+        default:break;}}
+      await this.loopWhile(speaking);}catch(e){if(e!=='skip')throw e;}
+    E.stopVoice&&E.stopVoice();}
+  /* keep the picture moving while a line is spoken */
+  async loopWhile(p){let done=false;p.then(()=>done=true);const a=this.anim;while(!done){if(this.cv){this.canvasStep();this.draw();await this.tick(55);continue;}if(a&&a.frames>1){this.at=(this.at+1)%a.frames;this.draw();}await this.tick(a?1000/Math.max(1,a.rate):50);}}
+}
+
+const Cuts={readLPF,readScript,readFont,filmName,Film};
+if(typeof module!=='undefined'&&module.exports)module.exports=Cuts;else root.UWCuts=Cuts;
+})(typeof self!=='undefined'?self:this);

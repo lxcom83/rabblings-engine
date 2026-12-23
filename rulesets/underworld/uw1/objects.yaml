@@ -1,0 +1,4881 @@
+# Ultima Underworld, vanilla ruleset: every kind of object
+# num: the number the maps use. mass is in tenths of a stone; height and radius in map units (a square is 8 wide, 32 high units make one square).
+# use: what happens when the player uses it.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw1"
+
+objects:
+  - id: "hand_axe"
+    num: 0
+    name: "hand axe"
+    mass: 24
+    height: 0
+    radius: 2
+    take: true
+    value: 20
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "battle_axe"
+    num: 1
+    name: "battle axe"
+    mass: 40
+    height: 0
+    radius: 2
+    take: true
+    value: 60
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "axe"
+    num: 2
+    name: "axe"
+    mass: 32
+    height: 0
+    radius: 2
+    take: true
+    value: 100
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "dagger"
+    num: 3
+    name: "dagger"
+    mass: 8
+    height: 0
+    radius: 2
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 1
+    shows_quality: true
+  - id: "shortsword"
+    num: 4
+    name: "shortsword"
+    mass: 16
+    height: 0
+    radius: 2
+    take: true
+    value: 50
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "longsword"
+    num: 5
+    name: "longsword"
+    mass: 24
+    height: 0
+    radius: 2
+    take: true
+    value: 80
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "broadsword"
+    num: 6
+    name: "broadsword"
+    mass: 32
+    height: 0
+    radius: 2
+    take: true
+    value: 100
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "cudgel"
+    num: 7
+    name: "cudgel"
+    mass: 16
+    height: 0
+    radius: 2
+    take: true
+    value: 15
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "light_mace"
+    num: 8
+    name: "light mace"
+    mass: 24
+    height: 0
+    radius: 2
+    take: true
+    value: 55
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "mace"
+    num: 9
+    name: "mace"
+    mass: 32
+    height: 0
+    radius: 2
+    take: true
+    value: 90
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "shiny_sword"
+    num: 10
+    name: "shiny sword"
+    mass: 34
+    height: 0
+    radius: 2
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 1
+    shows_quality: true
+  - id: "jeweled_axe"
+    num: 11
+    name: "jeweled axe"
+    mass: 32
+    height: 0
+    radius: 2
+    take: true
+    value: 250
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "black_sword"
+    num: 12
+    name: "black sword"
+    mass: 36
+    height: 0
+    radius: 2
+    take: true
+    value: 200
+    owned: true
+    quality_class: 3
+    quality_type: 1
+    shows_quality: true
+  - id: "jeweled_sword"
+    num: 13
+    name: "jeweled sword"
+    mass: 28
+    height: 0
+    radius: 2
+    take: true
+    value: 250
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "jeweled_mace"
+    num: 14
+    name: "jeweled mace"
+    mass: 28
+    height: 0
+    radius: 2
+    take: true
+    value: 250
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "fist"
+    num: 15
+    name: "fist"
+    mass: 0
+    height: 0
+    radius: 2
+    take: true
+    value: 0
+    owned: true
+    quality_class: 0
+    quality_type: 1
+    shows_quality: true
+  - id: "sling_stone"
+    num: 16
+    name: "sling stone"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 1
+    owned: true
+    quality_class: 1
+    quality_type: 15
+    shows_quality: true
+  - id: "crossbow_bolt"
+    num: 17
+    name: "crossbow bolt"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 4
+    owned: true
+    quality_class: 1
+    quality_type: 15
+    shows_quality: true
+  - id: "arrow"
+    num: 18
+    name: "arrow"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    owned: true
+    quality_class: 1
+    quality_type: 15
+    shows_quality: true
+  - id: "stone"
+    num: 19
+    name: "stone"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 1
+    quality_type: 15
+    shows_quality: true
+  - id: "fireball"
+    num: 20
+    name: "fireball"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "lightning_bolt"
+    num: 21
+    name: "lightning bolt"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "acid"
+    num: 22
+    name: "acid"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "magic_missile"
+    num: 23
+    name: "magic missile"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "sling"
+    num: 24
+    name: "sling"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "bow"
+    num: 25
+    name: "bow"
+    mass: 12
+    height: 0
+    radius: 1
+    take: true
+    value: 50
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "crossbow"
+    num: 26
+    name: "crossbow"
+    mass: 24
+    height: 0
+    radius: 1
+    take: true
+    value: 70
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "jeweled_bow"
+    num: 31
+    name: "jeweled bow"
+    mass: 16
+    height: 0
+    radius: 1
+    take: true
+    value: 150
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "leather_vest"
+    num: 32
+    name: "leather vest"
+    mass: 20
+    height: 0
+    radius: 2
+    take: true
+    value: 20
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "mail_shirt"
+    num: 33
+    name: "mail shirt"
+    mass: 40
+    height: 0
+    radius: 2
+    take: true
+    value: 45
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "breastplate"
+    num: 34
+    name: "breastplate"
+    mass: 80
+    height: 0
+    radius: 2
+    take: true
+    value: 70
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "leather_leggings"
+    num: 35
+    name: "leather leggings"
+    plural: "pairs of leather leggings"
+    mass: 16
+    height: 0
+    radius: 2
+    take: true
+    value: 15
+    owned: true
+    quality_class: 1
+    quality_type: 13
+    shows_quality: true
+  - id: "mail_leggings"
+    num: 36
+    name: "mail leggings"
+    plural: "pairs of mail leggings"
+    mass: 32
+    height: 0
+    radius: 2
+    take: true
+    value: 35
+    owned: true
+    quality_class: 2
+    quality_type: 13
+    shows_quality: true
+  - id: "plate_leggings"
+    num: 37
+    name: "plate leggings"
+    plural: "pairs of plate leggings"
+    mass: 64
+    height: 0
+    radius: 2
+    take: true
+    value: 60
+    owned: true
+    quality_class: 2
+    quality_type: 13
+    shows_quality: true
+  - id: "leather_gloves"
+    num: 38
+    name: "leather gloves"
+    plural: "pairs of leather gloves"
+    mass: 8
+    height: 0
+    radius: 2
+    take: true
+    value: 10
+    owned: true
+    quality_class: 1
+    quality_type: 13
+    shows_quality: true
+  - id: "chain_gauntlets"
+    num: 39
+    name: "chain gauntlets"
+    plural: "pairs of chain gauntlets"
+    mass: 12
+    height: 0
+    radius: 2
+    take: true
+    value: 20
+    owned: true
+    quality_class: 2
+    quality_type: 13
+    shows_quality: true
+  - id: "plate_gauntlets"
+    num: 40
+    name: "plate gauntlets"
+    plural: "pairs of plate gauntlets"
+    mass: 16
+    height: 0
+    radius: 2
+    take: true
+    value: 30
+    owned: true
+    quality_class: 2
+    quality_type: 13
+    shows_quality: true
+  - id: "leather_boots"
+    num: 41
+    name: "leather boots"
+    plural: "pairs of leather boots"
+    mass: 12
+    height: 0
+    radius: 2
+    take: true
+    value: 12
+    owned: true
+    quality_class: 1
+    quality_type: 13
+    shows_quality: true
+  - id: "chain_boots"
+    num: 42
+    name: "chain boots"
+    plural: "pairs of chain boots"
+    mass: 16
+    height: 0
+    radius: 2
+    take: true
+    value: 25
+    owned: true
+    quality_class: 2
+    quality_type: 13
+    shows_quality: true
+  - id: "plate_boots"
+    num: 43
+    name: "plate boots"
+    plural: "pairs of plate boots"
+    mass: 20
+    height: 0
+    radius: 2
+    take: true
+    value: 40
+    owned: true
+    quality_class: 2
+    quality_type: 13
+    shows_quality: true
+  - id: "leather_cap"
+    num: 44
+    name: "leather cap"
+    mass: 8
+    height: 0
+    radius: 2
+    take: true
+    value: 15
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "chain_cowl"
+    num: 45
+    name: "chain cowl"
+    mass: 12
+    height: 0
+    radius: 2
+    take: true
+    value: 30
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "helmet"
+    num: 46
+    name: "helmet"
+    mass: 16
+    height: 0
+    radius: 2
+    take: true
+    value: 50
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "pair_of_dragon_skin_boots"
+    num: 47
+    name: "pair of dragon skin boots"
+    plural: "pairs of dragon skin boots"
+    mass: 32
+    height: 0
+    radius: 2
+    take: true
+    value: 150
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "crown"
+    num: 48
+    name: "crown"
+    mass: 4
+    height: 0
+    radius: 2
+    take: true
+    value: 90
+    owned: true
+    quality_class: 0
+    quality_type: 7
+    shows_quality: true
+  - id: "crown_49"
+    num: 49
+    name: "crown"
+    mass: 16
+    height: 0
+    radius: 2
+    take: true
+    value: 120
+    owned: true
+    quality_class: 0
+    quality_type: 7
+    shows_quality: true
+  - id: "crown_50"
+    num: 50
+    name: "crown"
+    mass: 16
+    height: 0
+    radius: 2
+    take: true
+    value: 120
+    owned: true
+    quality_class: 0
+    quality_type: 7
+    shows_quality: true
+  - id: "iron_ring"
+    num: 54
+    name: "iron ring"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 7
+    shows_quality: true
+  - id: "shiny_shield"
+    num: 55
+    name: "shiny shield"
+    mass: 48
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "gold_ring"
+    num: 56
+    name: "gold ring"
+    mass: 1
+    height: 0
+    radius: 2
+    take: true
+    value: 60
+    owned: true
+    quality_class: 0
+    quality_type: 7
+    shows_quality: true
+  - id: "silver_ring"
+    num: 57
+    name: "silver ring"
+    mass: 1
+    height: 0
+    radius: 2
+    take: true
+    value: 40
+    owned: true
+    quality_class: 0
+    quality_type: 7
+    shows_quality: true
+  - id: "red_ring"
+    num: 58
+    name: "red ring"
+    mass: 1
+    height: 0
+    radius: 2
+    take: true
+    value: 25
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "tower_shield"
+    num: 59
+    name: "tower shield"
+    mass: 48
+    height: 0
+    radius: 2
+    take: true
+    value: 50
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "wooden_shield"
+    num: 60
+    name: "wooden shield"
+    mass: 28
+    height: 0
+    radius: 2
+    take: true
+    value: 35
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "small_shield"
+    num: 61
+    name: "small shield"
+    mass: 22
+    height: 0
+    radius: 2
+    take: true
+    value: 20
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "buckler"
+    num: 62
+    name: "buckler"
+    mass: 28
+    height: 0
+    radius: 2
+    take: true
+    value: 15
+    owned: true
+    quality_class: 2
+    quality_type: 1
+    shows_quality: true
+  - id: "jeweled_shield"
+    num: 63
+    name: "jeweled shield"
+    mass: 52
+    height: 0
+    radius: 2
+    take: true
+    value: 150
+    owned: true
+    quality_class: 1
+    quality_type: 1
+    shows_quality: true
+  - id: "rotworm"
+    num: 64
+    name: "rotworm"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "flesh_slug"
+    num: 65
+    name: "flesh slug"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "cave_bat"
+    num: 66
+    name: "cave bat"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "giant_rat"
+    num: 67
+    name: "giant rat"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "giant_spider"
+    num: 68
+    name: "giant spider"
+    mass: 300
+    height: 14
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "acid_slug"
+    num: 69
+    name: "acid slug"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "goblin"
+    num: 70
+    name: "goblin"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "goblin_71"
+    num: 71
+    name: "goblin"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "giant_rat_72"
+    num: 72
+    name: "giant rat"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "vampire_bat"
+    num: 73
+    name: "vampire bat"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "skeleton"
+    num: 74
+    name: "skeleton"
+    mass: 500
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "imp"
+    num: 75
+    name: "imp"
+    mass: 100
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "goblin_76"
+    num: 76
+    name: "goblin"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "goblin_77"
+    num: 77
+    name: "goblin"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "goblin_78"
+    num: 78
+    name: "goblin"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "goblin_80"
+    num: 80
+    name: "goblin"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mongbat"
+    num: 81
+    name: "mongbat"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "bloodworm"
+    num: 82
+    name: "bloodworm"
+    mass: 40
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "wolf_spider"
+    num: 83
+    name: "wolf spider"
+    mass: 300
+    height: 14
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mountainman"
+    num: 84
+    name: "mountainman"
+    plural: "mountainmen"
+    mass: 700
+    height: 18
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "green_lizardman"
+    num: 85
+    name: "green lizardman"
+    plural: "green lizardmen"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mountainman_86"
+    num: 86
+    name: "mountainman"
+    plural: "mountainmen"
+    mass: 700
+    height: 18
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "lurker"
+    num: 87
+    name: "lurker"
+    mass: 2000
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "red_lizardman"
+    num: 88
+    name: "red lizardman"
+    plural: "red lizardmen"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "gray_lizardman"
+    num: 89
+    name: "gray lizardman"
+    plural: "red lizardmen"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "outcast"
+    num: 90
+    name: "outcast"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "headless"
+    num: 91
+    name: "headless"
+    plural: "headlesses"
+    mass: 1000
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "dread_spider"
+    num: 92
+    name: "dread spider"
+    mass: 300
+    height: 14
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "fighter"
+    num: 93
+    name: "fighter"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "fighter_94"
+    num: 94
+    name: "fighter"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "fighter_95"
+    num: 95
+    name: "fighter"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "troll"
+    num: 96
+    name: "troll"
+    mass: 1300
+    height: 28
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "ghost"
+    num: 97
+    name: "ghost"
+    mass: 1
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "fighter_98"
+    num: 98
+    name: "fighter"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "ghoul"
+    num: 99
+    name: "ghoul"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "ghost_100"
+    num: 100
+    name: "ghost"
+    mass: 1
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "ghost_101"
+    num: 101
+    name: "ghost"
+    mass: 1
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "gazer"
+    num: 102
+    name: "gazer"
+    mass: 300
+    height: 18
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mage"
+    num: 103
+    name: "mage"
+    mass: 500
+    height: 22
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "fighter_104"
+    num: 104
+    name: "fighter"
+    mass: 800
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "dark_ghoul"
+    num: 105
+    name: "dark ghoul"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mage_106"
+    num: 106
+    name: "mage"
+    mass: 500
+    height: 22
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mage_107"
+    num: 107
+    name: "mage"
+    mass: 500
+    height: 22
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mage_108"
+    num: 108
+    name: "mage"
+    mass: 500
+    height: 22
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mage_109"
+    num: 109
+    name: "mage"
+    mass: 500
+    height: 22
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "ghoul_110"
+    num: 110
+    name: "ghoul"
+    mass: 600
+    height: 20
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "feral_troll"
+    num: 111
+    name: "feral troll"
+    mass: 1300
+    height: 28
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "great_troll"
+    num: 112
+    name: "great troll"
+    mass: 1600
+    height: 28
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "dire_ghost"
+    num: 113
+    name: "dire ghost"
+    mass: 1
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "earth_golem"
+    num: 114
+    name: "earth golem"
+    mass: 4000
+    height: 32
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "mage_115"
+    num: 115
+    name: "mage"
+    mass: 500
+    height: 22
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "deep_lurker"
+    num: 116
+    name: "deep lurker"
+    mass: 2000
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "shadow_beast"
+    num: 117
+    name: "shadow beast"
+    mass: 1000
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "reaper"
+    num: 118
+    name: "reaper"
+    mass: 1500
+    height: 26
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "stone_golem"
+    num: 119
+    name: "stone golem"
+    mass: 4000
+    height: 32
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "fire_elemental"
+    num: 120
+    name: "fire elemental"
+    mass: 1000
+    height: 26
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "metal_golem"
+    num: 121
+    name: "metal golem"
+    mass: 4000
+    height: 32
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "wisp"
+    num: 122
+    name: "wisp"
+    mass: 1
+    height: 9
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "adventurer"
+    num: 127
+    name: "adventurer"
+    mass: 613
+    height: 23
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "sack"
+    num: 128
+    name: "sack"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 4
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "open_sack"
+    num: 129
+    name: "open sack"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 4
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "pack"
+    num: 130
+    name: "pack"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 8
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "open_pack"
+    num: 131
+    name: "open pack"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 8
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "box"
+    num: 132
+    name: "box"
+    plural: "boxes"
+    mass: 6
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 6
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "open_box"
+    num: 133
+    name: "open box"
+    plural: "open boxes"
+    mass: 6
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 6
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "pouch"
+    num: 134
+    name: "pouch"
+    plural: "pouches"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 3
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "open_pouch"
+    num: 135
+    name: "open pouch"
+    plural: "pouches"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 3
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "map_case"
+    num: 136
+    name: "map case"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 3
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "open_map_case"
+    num: 137
+    name: "open map case"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 3
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "gold_coffer"
+    num: 138
+    name: "gold coffer"
+    mass: 12
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 40
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "open_gold_coffer"
+    num: 139
+    name: "open gold coffer"
+    mass: 12
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 40
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "urn"
+    num: 140
+    name: "urn"
+    mass: 12
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 5
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "quiver"
+    num: 141
+    name: "quiver"
+    mass: 8
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "bowl"
+    num: 142
+    name: "bowl"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 3
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "rune_bag"
+    num: 143
+    name: "rune bag"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    container: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune_bag"
+  - id: "lantern"
+    num: 144
+    name: "lantern"
+    mass: 6
+    height: 0
+    radius: 1
+    take: true
+    value: 30
+    owned: true
+    quality_class: 2
+    quality_type: 11
+    shows_quality: true
+    use: "light"
+  - id: "torch"
+    num: 145
+    name: "torch"
+    plural: "torches"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    owned: true
+    quality_class: 1
+    quality_type: 10
+    shows_quality: true
+    use: "light"
+  - id: "candle"
+    num: 146
+    name: "candle"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    owned: true
+    quality_class: 0
+    quality_type: 10
+    shows_quality: true
+    use: "light"
+  - id: "taper"
+    num: 147
+    name: "taper"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 1
+    owned: true
+    quality_class: 3
+    quality_type: 10
+    shows_quality: true
+    use: "light"
+  - id: "lit_lantern"
+    num: 148
+    name: "lit lantern"
+    mass: 6
+    height: 0
+    radius: 1
+    take: true
+    value: 30
+    owned: true
+    quality_class: 2
+    quality_type: 11
+    shows_quality: true
+    use: "light"
+  - id: "lit_torch"
+    num: 149
+    name: "lit torch"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    owned: true
+    quality_class: 1
+    quality_type: 10
+    shows_quality: true
+    use: "light"
+  - id: "lit_candle"
+    num: 150
+    name: "lit candle"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    owned: true
+    quality_class: 0
+    quality_type: 10
+    shows_quality: true
+    use: "light"
+  - id: "lit_taper"
+    num: 151
+    name: "lit taper"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 1
+    owned: true
+    quality_class: 3
+    quality_type: 10
+    shows_quality: true
+    use: "light"
+  - id: "wand"
+    num: 152
+    name: "wand"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 70
+    owned: true
+    quality_class: 0
+    quality_type: 12
+    shows_quality: true
+    use: "wand"
+  - id: "wand_153"
+    num: 153
+    name: "wand"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 70
+    owned: true
+    quality_class: 0
+    quality_type: 12
+    shows_quality: true
+    use: "wand"
+  - id: "wand_154"
+    num: 154
+    name: "wand"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 70
+    owned: true
+    quality_class: 0
+    quality_type: 12
+    shows_quality: true
+    use: "wand"
+  - id: "wand_155"
+    num: 155
+    name: "wand"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 70
+    owned: true
+    quality_class: 0
+    quality_type: 12
+    shows_quality: true
+    use: "wand"
+  - id: "broken_wand"
+    num: 156
+    name: "broken wand"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_wand_157"
+    num: 157
+    name: "broken wand"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_wand_158"
+    num: 158
+    name: "broken wand"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_wand_159"
+    num: 159
+    name: "broken wand"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "coin"
+    num: 160
+    name: "coin"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 3
+    owned: true
+    quality_class: 1
+    quality_type: 15
+    shows_quality: true
+  - id: "gold_coin"
+    num: 161
+    name: "gold coin"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 3
+    owned: true
+    quality_class: 1
+    quality_type: 15
+    shows_quality: true
+  - id: "ruby"
+    num: 162
+    name: "ruby"
+    plural: "rubies"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 25
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "red_gem"
+    num: 163
+    name: "red gem"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 15
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "small_blue_gem"
+    num: 164
+    name: "small blue gem"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "large_blue_gem"
+    num: 165
+    name: "large blue gem"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 30
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "sapphire"
+    num: 166
+    name: "sapphire"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 40
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "emerald"
+    num: 167
+    name: "emerald"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 35
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "amulet"
+    num: 168
+    name: "amulet"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 60
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "goblet"
+    num: 169
+    name: "goblet"
+    mass: 8
+    height: 0
+    radius: 1
+    take: true
+    value: 50
+    owned: true
+    quality_class: 0
+    quality_type: 7
+    shows_quality: true
+  - id: "sceptre"
+    num: 170
+    name: "sceptre"
+    mass: 12
+    height: 0
+    radius: 1
+    take: true
+    value: 50
+    owned: true
+    quality_class: 0
+    quality_type: 6
+    shows_quality: true
+  - id: "gold_chain"
+    num: 171
+    name: "gold chain"
+    mass: 8
+    height: 0
+    radius: 1
+    take: true
+    value: 75
+    owned: true
+    quality_class: 0
+    quality_type: 7
+    shows_quality: true
+  - id: "gold_plate"
+    num: 172
+    name: "gold plate"
+    mass: 16
+    height: 0
+    radius: 1
+    take: true
+    value: 100
+    owned: true
+    quality_class: 0
+    quality_type: 7
+    shows_quality: true
+  - id: "ankh_pendant"
+    num: 173
+    name: "ankh pendant"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 25
+    owned: true
+    quality_class: 0
+    quality_type: 5
+    shows_quality: true
+  - id: "shiny_cup"
+    num: 174
+    name: "shiny cup"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "large_gold_nugget"
+    num: 175
+    name: "large gold nugget"
+    mass: 16
+    height: 0
+    radius: 1
+    take: true
+    value: 50
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "piece_of_meat"
+    num: 176
+    name: "piece of meat"
+    plural: "pieces of meat"
+    mass: 7
+    height: 0
+    radius: 1
+    take: true
+    value: 4
+    owned: true
+    quality_class: 0
+    quality_type: 3
+    shows_quality: true
+    use: "eat"
+    nutrition: 64
+  - id: "loaf_of_bread"
+    num: 177
+    name: "loaf of bread"
+    plural: "loaves of bread"
+    mass: 5
+    height: 0
+    radius: 1
+    take: true
+    value: 3
+    owned: true
+    quality_class: 0
+    quality_type: 3
+    shows_quality: true
+    use: "eat"
+    nutrition: 16
+  - id: "piece_of_cheese"
+    num: 178
+    name: "piece of cheese"
+    plural: "pieces of cheese"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    owned: true
+    quality_class: 0
+    quality_type: 4
+    shows_quality: true
+    use: "eat"
+    nutrition: 12
+  - id: "apple"
+    num: 179
+    name: "apple"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    owned: true
+    quality_class: 0
+    quality_type: 3
+    shows_quality: true
+    use: "eat"
+    nutrition: 6
+  - id: "ear_of_corn"
+    num: 180
+    name: "ear of corn"
+    plural: "ears of corn"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    owned: true
+    quality_class: 0
+    quality_type: 3
+    shows_quality: true
+    use: "eat"
+    nutrition: 25
+  - id: "loaf_of_bread_181"
+    num: 181
+    name: "loaf of bread"
+    plural: "loaves of bread"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    owned: true
+    quality_class: 0
+    quality_type: 4
+    shows_quality: true
+    use: "eat"
+    nutrition: 12
+  - id: "fish"
+    num: 182
+    name: "fish"
+    plural: "fish"
+    mass: 10
+    height: 0
+    radius: 1
+    take: true
+    value: 3
+    owned: true
+    quality_class: 0
+    quality_type: 3
+    shows_quality: true
+    use: "eat"
+    nutrition: 48
+  - id: "popcorn"
+    num: 183
+    name: "popcorn"
+    plural: "bunches of popcorn"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 1
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+    nutrition: 2
+  - id: "mushroom"
+    num: 184
+    name: "mushroom"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 1
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+    nutrition: 0
+  - id: "toadstool"
+    num: 185
+    name: "toadstool"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 1
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+    nutrition: 6
+  - id: "bottle_of_ale"
+    num: 186
+    name: "bottle of ale"
+    plural: "bottles of ale"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "drink"
+    nutrition: -3
+  - id: "red_potion"
+    num: 187
+    name: "red potion"
+    mass: 3
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "potion"
+    nutrition: -127
+  - id: "green_potion"
+    num: 188
+    name: "green potion"
+    mass: 3
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "potion"
+    nutrition: -127
+  - id: "bottle_of_water"
+    num: 189
+    name: "bottle of water"
+    plural: "bottles of water"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 3
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "drink"
+    nutrition: -1
+  - id: "flask_of_port"
+    num: 190
+    name: "flask of port"
+    plural: "flasks of port"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "drink"
+    nutrition: -8
+  - id: "bottle_of_wine"
+    num: 191
+    name: "bottle of wine"
+    plural: "bottles of wine"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "drink"
+    nutrition: 0
+  - id: "plant"
+    num: 192
+    name: "plant"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+  - id: "grass"
+    num: 193
+    name: "grass"
+    plural: "bunches of grass"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "skull"
+    num: 194
+    name: "skull"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "skull_195"
+    num: 195
+    name: "skull"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "bone"
+    num: 196
+    name: "bone"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "bone_197"
+    num: 197
+    name: "bone"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "pile_of_bones"
+    num: 198
+    name: "pile of bones"
+    plural: "piles of bones"
+    mass: 4
+    height: 0
+    radius: 2
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "vines"
+    num: 199
+    name: "vines"
+    plural: "bunches of vines"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_axe"
+    num: 200
+    name: "broken axe"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_sword"
+    num: 201
+    name: "broken sword"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_mace"
+    num: 202
+    name: "broken mace"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_shield"
+    num: 203
+    name: "broken shield"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "piece_of_wood"
+    num: 204
+    name: "piece of wood"
+    plural: "pieces of wood"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "piece_of_wood_205"
+    num: 205
+    name: "piece of wood"
+    plural: "pieces of wood"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "plant_206"
+    num: 206
+    name: "plant"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+  - id: "plant_207"
+    num: 207
+    name: "plant"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+  - id: "pile_of_debris"
+    num: 208
+    name: "pile of debris"
+    plural: "piles of debris"
+    mass: 4
+    height: 0
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "pile_of_debris_209"
+    num: 209
+    name: "pile of debris"
+    plural: "piles of debris"
+    mass: 4
+    height: 0
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "pile_of_debris_210"
+    num: 210
+    name: "pile of debris"
+    plural: "piles of debris"
+    mass: 4
+    height: 0
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "stalactite"
+    num: 211
+    name: "stalactite"
+    mass: 4
+    height: 0
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "plant_212"
+    num: 212
+    name: "plant"
+    mass: 4
+    height: 0
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+  - id: "pile_of_debris_213"
+    num: 213
+    name: "pile of debris"
+    plural: "piles of debris"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "pile_of_debris_214"
+    num: 214
+    name: "pile of debris"
+    plural: "piles of debris"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "anvil"
+    num: 215
+    name: "anvil"
+    mass: 4
+    height: 0
+    radius: 4
+    take: false
+    value: 0
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "anvil"
+  - id: "pole"
+    num: 216
+    name: "pole"
+    mass: 4
+    height: 0
+    radius: 2
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "pole"
+  - id: "dead_rotworm"
+    num: 217
+    name: "dead rotworm"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 1
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+  - id: "rubble"
+    num: 218
+    name: "rubble"
+    plural: "piles of rubble"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "pile_of_wood_chips"
+    num: 219
+    name: "pile of wood chips"
+    plural: "piles of wood chips"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "pile_of_bones_220"
+    num: 220
+    name: "pile of bones"
+    plural: "piles of bones"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "blood_stain"
+    num: 221
+    name: "blood stain"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "blood_stain_222"
+    num: 222
+    name: "blood stain"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "blood_stain_223"
+    num: 223
+    name: "blood stain"
+    mass: 4
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "runestone"
+    num: 224
+    name: "runestone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "key_of_truth"
+    num: 225
+    name: "Key of Truth"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "key_of_love"
+    num: 226
+    name: "Key of Love"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "key_of_courage"
+    num: 227
+    name: "Key of Courage"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "two_part_key"
+    num: 228
+    name: "two part key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "two_part_key_229"
+    num: 229
+    name: "two part key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "two_part_key_230"
+    num: 230
+    name: "two part key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "key_of_infinity"
+    num: 231
+    name: "Key of Infinity"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "an_stone"
+    num: 232
+    name: "An stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "bet_stone"
+    num: 233
+    name: "Bet stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "corp_stone"
+    num: 234
+    name: "Corp stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "des_stone"
+    num: 235
+    name: "Des stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "ex_stone"
+    num: 236
+    name: "Ex stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "flam_stone"
+    num: 237
+    name: "Flam stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "grav_stone"
+    num: 238
+    name: "Grav stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "hur_stone"
+    num: 239
+    name: "Hur stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "in_stone"
+    num: 240
+    name: "In stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "jux_stone"
+    num: 241
+    name: "Jux stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "kal_stone"
+    num: 242
+    name: "Kal stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "lor_stone"
+    num: 243
+    name: "Lor stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "mani_stone"
+    num: 244
+    name: "Mani stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "nox_stone"
+    num: 245
+    name: "Nox stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "ort_stone"
+    num: 246
+    name: "Ort stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "por_stone"
+    num: 247
+    name: "Por stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "quas_stone"
+    num: 248
+    name: "Quas stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "rel_stone"
+    num: 249
+    name: "Rel stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "sanct_stone"
+    num: 250
+    name: "Sanct stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "tym_stone"
+    num: 251
+    name: "Tym stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "uus_stone"
+    num: 252
+    name: "Uus stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "vas_stone"
+    num: 253
+    name: "Vas stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "wis_stone"
+    num: 254
+    name: "Wis stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "ylem_stone"
+    num: 255
+    name: "Ylem stone"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "rune"
+  - id: "key"
+    num: 256
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "lockpick"
+    num: 257
+    name: "lockpick"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+    use: "lockpick"
+  - id: "key_258"
+    num: 258
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_259"
+    num: 259
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_260"
+    num: 260
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_261"
+    num: 261
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_262"
+    num: 262
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_263"
+    num: 263
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_264"
+    num: 264
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_265"
+    num: 265
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_266"
+    num: 266
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_267"
+    num: 267
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_268"
+    num: 268
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_269"
+    num: 269
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "key_270"
+    num: 270
+    name: "key"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "key"
+  - id: "lock"
+    num: 271
+    name: "lock"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "picture_of_tom"
+    num: 272
+    name: "picture of Tom"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "crystal_splinter"
+    num: 273
+    name: "crystal splinter"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "orb_rock"
+    num: 274
+    name: "orb rock"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "gem_cutter_of_coulnes"
+    num: 275
+    name: "Gem Cutter of Coulnes"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "book"
+    num: 276
+    name: "book"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "block_of_burning_incense"
+    num: 277
+    name: "block of burning incense"
+    plural: "blocks of burning incense"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "block_of_incense"
+    num: 278
+    name: "block of incense"
+    plural: "blocks of incense"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 4
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "orb"
+    num: 279
+    name: "orb"
+    mass: 4
+    height: 4
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_blade"
+    num: 280
+    name: "broken blade"
+    mass: 20
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "broken_hilt"
+    num: 281
+    name: "broken hilt"
+    mass: 12
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "figurine"
+    num: 282
+    name: "figurine"
+    mass: 40
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "rotworm_stew"
+    num: 283
+    name: "rotworm stew"
+    plural: "servings of rotworm stew"
+    mass: 8
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "eat"
+  - id: "strong_thread"
+    num: 284
+    name: "strong thread"
+    plural: "pieces of strong thread"
+    mass: 1
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "dragon_scales"
+    num: 285
+    name: "dragon scales"
+    plural: "bunches of dragon scales"
+    mass: 30
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "resilient_sphere"
+    num: 286
+    name: "resilient sphere"
+    plural: "some_resilient spheres"
+    mass: 3
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "standard"
+    num: 287
+    name: "standard"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "spell"
+    num: 288
+    name: "spell"
+    mass: 4
+    height: 0
+    radius: 0
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "bedroll"
+    num: 289
+    name: "bedroll"
+    mass: 12
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "bedroll"
+  - id: "silver_seed"
+    num: 290
+    name: "silver seed"
+    mass: 0
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "plant"
+  - id: "mandolin"
+    num: 291
+    name: "mandolin"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 60
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "instrument"
+  - id: "flute"
+    num: 292
+    name: "flute"
+    mass: 16
+    height: 0
+    radius: 1
+    take: true
+    value: 40
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "instrument"
+  - id: "leeches"
+    num: 293
+    name: "leeches"
+    plural: "bunches of leeches"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "leeches"
+  - id: "moonstone"
+    num: 294
+    name: "moonstone"
+    mass: 8
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "moonstone"
+  - id: "spike"
+    num: 295
+    name: "spike"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 2
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "spike"
+  - id: "rock_hammer"
+    num: 296
+    name: "rock hammer"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 30
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "rock_hammer"
+  - id: "glowing_rock"
+    num: 297
+    name: "glowing rock"
+    mass: 0
+    height: 4
+    radius: 1
+    take: true
+    value: 1
+    owned: true
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "campfire"
+    num: 298
+    name: "campfire"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "fishing_pole"
+    num: 299
+    name: "fishing pole"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 15
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "fishing_pole"
+  - id: "medallion"
+    num: 300
+    name: "medallion"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 30
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "oil_flask"
+    num: 301
+    name: "oil flask"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 5
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+    use: "oil"
+  - id: "fountain"
+    num: 302
+    name: "fountain"
+    mass: 0
+    height: 20
+    radius: 2
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "fountain"
+  - id: "cauldron"
+    num: 303
+    name: "cauldron"
+    mass: 0
+    height: 0
+    radius: 2
+    take: true
+    value: 5
+    owned: true
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "book_304"
+    num: 304
+    name: "book"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 9
+    shows_quality: true
+    use: "read"
+  - id: "book_305"
+    num: 305
+    name: "book"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 9
+    shows_quality: true
+    use: "read"
+  - id: "book_306"
+    num: 306
+    name: "book"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 9
+    shows_quality: true
+    use: "read"
+  - id: "book_307"
+    num: 307
+    name: "book"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 9
+    shows_quality: true
+    use: "read"
+  - id: "book_308"
+    num: 308
+    name: "book"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 9
+    shows_quality: true
+    use: "read"
+  - id: "book_309"
+    num: 309
+    name: "book"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 9
+    shows_quality: true
+    use: "read"
+  - id: "book_310"
+    num: 310
+    name: "book"
+    mass: 8
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    owned: true
+    quality_class: 3
+    quality_type: 9
+    shows_quality: true
+    use: "read"
+  - id: "book_311"
+    num: 311
+    name: "book"
+    mass: 4
+    height: 0
+    radius: 1
+    take: true
+    value: 20
+    owned: true
+    quality_class: 0
+    quality_type: 9
+    shows_quality: true
+    use: "read"
+  - id: "scroll"
+    num: 312
+    name: "scroll"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 2
+    shows_quality: true
+    use: "read"
+  - id: "scroll_313"
+    num: 313
+    name: "scroll"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 2
+    shows_quality: true
+    use: "read"
+  - id: "scroll_314"
+    num: 314
+    name: "scroll"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 2
+    shows_quality: true
+    use: "read"
+  - id: "map"
+    num: 315
+    name: "map"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 8
+    owned: true
+    quality_class: 0
+    quality_type: 2
+    shows_quality: true
+    use: "map"
+  - id: "scroll_316"
+    num: 316
+    name: "scroll"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 2
+    shows_quality: true
+    use: "read"
+  - id: "scroll_317"
+    num: 317
+    name: "scroll"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 2
+    shows_quality: true
+    use: "read"
+  - id: "scroll_318"
+    num: 318
+    name: "scroll"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 2
+    shows_quality: true
+    use: "read"
+  - id: "scroll_319"
+    num: 319
+    name: "scroll"
+    mass: 2
+    height: 0
+    radius: 1
+    take: true
+    value: 10
+    owned: true
+    quality_class: 0
+    quality_type: 2
+    shows_quality: true
+    use: "read"
+  - id: "door"
+    num: 320
+    name: "door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "door_321"
+    num: 321
+    name: "door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 1
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "door_322"
+    num: 322
+    name: "door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 1
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "door_323"
+    num: 323
+    name: "door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "door_324"
+    num: 324
+    name: "door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "door_325"
+    num: 325
+    name: "door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "portcullis"
+    num: 326
+    name: "portcullis"
+    plural: "portcullises"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "door"
+  - id: "secret_door"
+    num: 327
+    name: "secret door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+    use: "door"
+  - id: "open_door"
+    num: 328
+    name: "open door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "open_door_329"
+    num: 329
+    name: "open door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 1
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "open_door_330"
+    num: 330
+    name: "open door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 1
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "open_door_331"
+    num: 331
+    name: "open door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "open_door_332"
+    num: 332
+    name: "open door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "open_door_333"
+    num: 333
+    name: "open door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 0
+    shows_quality: true
+    use: "door"
+  - id: "open_portcullis"
+    num: 334
+    name: "open portcullis"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "door"
+  - id: "secret_door_335"
+    num: 335
+    name: "secret door"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+    use: "door"
+  - id: "bench"
+    num: 336
+    name: "bench"
+    plural: "benches"
+    mass: 0
+    height: 6
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+  - id: "arrow_337"
+    num: 337
+    name: "arrow"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 2
+    owned: true
+    quality_class: 1
+    quality_type: 15
+    shows_quality: true
+  - id: "crossbow_bolt_338"
+    num: 338
+    name: "crossbow bolt"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 4
+    owned: true
+    quality_class: 1
+    quality_type: 15
+    shows_quality: true
+  - id: "large_boulder"
+    num: 339
+    name: "large boulder"
+    mass: 0
+    height: 12
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "large_boulder_340"
+    num: 340
+    name: "large boulder"
+    mass: 0
+    height: 15
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "boulder"
+    num: 341
+    name: "boulder"
+    mass: 128
+    height: 7
+    radius: 2
+    take: true
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "small_boulder"
+    num: 342
+    name: "small boulder"
+    mass: 32
+    height: 0
+    radius: 1
+    take: true
+    value: 0
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+  - id: "shrine"
+    num: 343
+    name: "shrine"
+    mass: 0
+    height: 28
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "shrine"
+  - id: "table"
+    num: 344
+    name: "table"
+    mass: 0
+    height: 12
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+  - id: "beam"
+    num: 345
+    name: "beam"
+    mass: 0
+    height: 0
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+  - id: "moongate"
+    num: 346
+    name: "moongate"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "barrel"
+    num: 347
+    name: "barrel"
+    mass: 0
+    height: 9
+    radius: 2
+    take: false
+    container: true
+    value: 0
+    owned: true
+    quality_class: 1
+    quality_type: 0
+    shows_quality: true
+    use: "container"
+  - id: "chair"
+    num: 348
+    name: "chair"
+    mass: 80
+    height: 6
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+  - id: "chest"
+    num: 349
+    name: "chest"
+    mass: 0
+    height: 6
+    radius: 2
+    take: false
+    container: true
+    value: 0
+    owned: true
+    quality_class: 2
+    quality_type: 0
+    shows_quality: true
+    use: "container"
+  - id: "nightstand"
+    num: 350
+    name: "nightstand"
+    mass: 0
+    height: 6
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 2
+    quality_type: 15
+    shows_quality: true
+    use: "container"
+  - id: "lotus_turbo_esprit"
+    num: 351
+    name: "lotus turbo esprit"
+    mass: 0
+    height: 6
+    radius: 2
+    take: true
+    value: 900
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "pillar"
+    num: 352
+    name: "pillar"
+    mass: 0
+    height: 128
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "lever"
+    num: 353
+    name: "lever"
+    mass: 0
+    height: 8
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "switch"
+    num: 354
+    name: "switch"
+    plural: "switches"
+    mass: 0
+    height: 8
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "bridge"
+    num: 356
+    name: "bridge"
+    mass: 0
+    height: 2
+    radius: 4
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+  - id: "gravestone"
+    num: 357
+    name: "gravestone"
+    mass: 0
+    height: 12
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+  - id: "writing"
+    num: 358
+    name: "writing"
+    mass: 0
+    height: 0
+    radius: 1
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+  - id: "force_field"
+    num: 365
+    name: "force field"
+    mass: 0
+    height: 128
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+  - id: "special_tmap_obj"
+    num: 366
+    name: "special tmap obj"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+  - id: "special_tmap_obj_367"
+    num: 367
+    name: "special tmap obj"
+    mass: 0
+    height: 32
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+  - id: "button"
+    num: 368
+    name: "button"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "button_369"
+    num: 369
+    name: "button"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "button_370"
+    num: 370
+    name: "button"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "switch_371"
+    num: 371
+    name: "switch"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "switch_372"
+    num: 372
+    name: "switch"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "lever_373"
+    num: 373
+    name: "lever"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "pull_chain"
+    num: 374
+    name: "pull chain"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "pull_chain_375"
+    num: 375
+    name: "pull chain"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "button_376"
+    num: 376
+    name: "button"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "button_377"
+    num: 377
+    name: "button"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "button_378"
+    num: 378
+    name: "button"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "switch_379"
+    num: 379
+    name: "switch"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "switch_380"
+    num: 380
+    name: "switch"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "lever_381"
+    num: 381
+    name: "lever"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "pull_chain_382"
+    num: 382
+    name: "pull chain"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "pull_chain_383"
+    num: 383
+    name: "pull chain"
+    mass: 0
+    height: 8
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "switch"
+  - id: "damage_trap"
+    num: 384
+    name: "damage trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "teleport_trap"
+    num: 385
+    name: "teleport trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "arrow_trap"
+    num: 386
+    name: "arrow trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "do_trap"
+    num: 387
+    name: "do trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "pit_trap"
+    num: 388
+    name: "pit trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "change_terrain_trap"
+    num: 389
+    name: "change terrain trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "spelltrap"
+    num: 390
+    name: "spelltrap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "create_object_trap"
+    num: 391
+    name: "create object trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "door_trap"
+    num: 392
+    name: "door trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "ward_trap"
+    num: 393
+    name: "ward trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "tell_trap"
+    num: 394
+    name: "tell trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "delete_object_trap"
+    num: 395
+    name: "delete object trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "inventory_trap"
+    num: 396
+    name: "inventory trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "set_variable_trap"
+    num: 397
+    name: "set variable trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "check_variable_trap"
+    num: 398
+    name: "check variable trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "combination_trap"
+    num: 399
+    name: "combination trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "text_string_trap"
+    num: 400
+    name: "text string trap"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "move_trigger"
+    num: 416
+    name: "move trigger"
+    mass: 0
+    height: 32
+    radius: 2
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "pick_up_trigger"
+    num: 417
+    name: "pick up trigger"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "use_trigger"
+    num: 418
+    name: "use trigger"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "look_trigger"
+    num: 419
+    name: "look trigger"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "step_on_trigger"
+    num: 420
+    name: "step on trigger"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "open_trigger"
+    num: 421
+    name: "open trigger"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "unlock_trigger"
+    num: 422
+    name: "unlock trigger"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 0
+    quality_type: 15
+    shows_quality: true
+  - id: "blood"
+    num: 448
+    name: "blood"
+    mass: 0
+    height: 0
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "mist_cloud"
+    num: 449
+    name: "mist cloud"
+    mass: 0
+    height: 0
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "explosion"
+    num: 450
+    name: "explosion"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "explosion_451"
+    num: 451
+    name: "explosion"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "explosion_452"
+    num: 452
+    name: "explosion"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "splash"
+    num: 453
+    name: "splash"
+    plural: "splashes"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "splash_454"
+    num: 454
+    name: "splash"
+    plural: "splahes"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "spell_effect"
+    num: 455
+    name: "spell effect"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "smoke"
+    num: 456
+    name: "smoke"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "fountain_457"
+    num: 457
+    name: "fountain"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "fountain"
+  - id: "silver_tree"
+    num: 458
+    name: "silver tree"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+    use: "silver_tree"
+  - id: "damage"
+    num: 459
+    name: "damage"
+    mass: 0
+    height: 0
+    radius: 3
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "sound_source"
+    num: 461
+    name: "sound source"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "changing_terrain"
+    num: 462
+    name: "changing terrain"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true
+  - id: "moving_door"
+    num: 463
+    name: "moving door"
+    mass: 0
+    height: 0
+    radius: 0
+    take: false
+    value: 0
+    quality_class: 3
+    quality_type: 15
+    shows_quality: true

@@ -1,0 +1,567 @@
+/* Ultima Underworld I and II, the game itself: the player, things, creatures, fights, magic, traps, talking and saving.
+   No graphics and no page here (index.html and view.js draw it), so tests can play it. Rules come from the YAML ruleset. Our own code.
+   ui: {msg(text), sound(name), fx(kind,x,y,z), changed(what), flash(colour), talk(who), ending(name), film([names]) -> promise, log(text)} */
+(function(root){
+'use strict';
+const need=(n,g)=>typeof require!=='undefined'?require(n):root[g];
+const {World,TOP}=need('./world.js','UWWorld'),{RUNES}=need('./rules.js','UWRules'),{talk}=need('./conv.js','UWTalk');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=n=>Math.floor(Math.random()*n),die=n=>1+rnd(Math.max(1,n)),TAU=Math.PI*2;
+const Z=z=>z/32;
+const isTrap=i=>i>=384&&i<416,isTrig=i=>i>=416&&i<448,isDoor=i=>i>=320&&i<336,isNpc=o=>!!o.npc;
+const T_USE=[418,434],T_LOOK=[419,435],T_PICK=[417,433];
+const WEAR=['head','body','hands','legs','feet','ring1','ring2','shoulder1','shoulder2','weapon','shield'],LIGHT_SLOTS=['shoulder1','shoulder2','weapon','shield'];
+
+class Game{
+  constructor(G,R,ui){this.G=G;this.R=R;this.ui=Object.assign({msg(){},sound(){},fx(){},changed(){},flash(){},talk(){},ending(){},film(){return Promise.resolve();},log(){}},ui);
+    this.levels=new Map();this.P=null;this.shots=[];this.clock=0;this.frozen=0;this.lastTile=-1;this.charging=0;this.conv=null;this.handles=[];this.uid=2000;}
+  t1(i,...a){return this.G.text.get(1,i).replace(/\\\d/g,'').replace(/\0/g,'').trim();}
+
+  /* ---------- making a character ---------- */
+  newPlayer(o){const R=this.R,c=R.classes.find(x=>x.id===o.cls)||R.classes[0];
+    const P=this.P={name:o.name||'Avatar',female:!!o.female,left:!!o.left,cls:c.id,easy:!!o.easy,face:o.face||0,str:c.strength,dex:c.dexterity,int:c.intelligence,skills:{},level:1,exp:0,points:0,hunger:R.survival.hunger_start,fatigue:0,poison:0,
+      x:0,y:0,z:0,vz:0,yaw:0,pitch:0,runes:[],shelf:[],spells:[],quest:{},vars:new Array(256).fill(0),xclock:new Array(32).fill(0),globals:{},wear:{},pack:[],drawn:false,time:8*60,swim:0,hp:1,mana:0,seen:{},notes:{}};
+    for(const s of R.skills)P.skills[s.id]=0;
+    if(this.G.uw2)this.newVoidPuzzle();
+    const r=o.rolled||this.roll1(c.id,o.skills);P.str=r.str;P.dex=r.dex;P.int=r.int;Object.assign(P.skills,r.skills);
+    this.derive();P.hp=P.maxhp;P.mana=P.maxmana;
+    for(const id of R.start.items||[]){const n=R.num(id);if(n)P.pack.push(this.make(n));}
+    const S=R.start;this.enter(S.level,S.square[0]+.5,S.square[1]+.5,S.facing*Math.PI/180);return P;}
+  /* making a character, a step at a time as the original shows it: roll1(class) gives the stats and the automatic skills,
+     then pickSkill(r, skill) for each choice. With picks given, all of it at once. */
+  roll1(cls,picks){const R=this.R,c=R.classes.find(x=>x.id===cls)||R.classes[0],r={cls:c.id,str:c.strength,dex:c.dexterity,int:c.intelligence,skills:{},order:[]};
+    for(let i=0;i<c.spare;i++)r[['str','dex','int'][rnd(3)]]++;
+    for(const s of (R.skill_roll&&R.skill_roll.always)||[])this.pickSkill(r,s);c.skills.forEach(l=>{if(l.length===1)this.pickSkill(r,l[0]);});
+    if(picks)c.skills.forEach((l,i)=>{if(l.length>1){const s=picks[i]||l[0];this.pickSkill(r,s);}});
+    r.vit=this.vitality(r);return r;}
+  choices(cls){const c=this.R.classes.find(x=>x.id===cls)||this.R.classes[0];return c.skills.filter(l=>l.length>1);}
+  pickSkill(r,s){this.rollSkill(s,r);if(!r.order.includes(s))r.order.push(s);}
+  vitality(r){const V=this.R.vitality;return V.base+Math.floor(r.str/V.per);}
+  rollSkill(s,P){P=P||this.P;const R=this.R,k=R.skill_roll||{per:5,low:-1,high:6,again:2},sk=R.skills.find(x=>x.id===s);if(!sk)return;if(P.skills[s]){P.skills[s]=clamp(P.skills[s]+(k.again||2),0,30);return;}const st=P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]];P.skills[s]=clamp(Math.floor(st/k.per)+k.low+rnd(k.high-k.low+1),1,30);}
+  raise(s,by){const P=this.P,sk=this.R.skills.find(x=>x.id===s);if(!sk)return false;const st=P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]];const before=P.skills[s];P.skills[s]=clamp(before+by+Math.floor(st/12),0,30);return P.skills[s]>before;}
+  derive(){const P=this.P,R=this.R;P.maxhp=R.vitality.base+Math.floor(P.str*P.level/R.vitality.per);P.maxmana=Math.floor((P.skills.mana+1)*P.int/R.mana.per);P.hp=Math.min(P.hp,P.maxhp);P.mana=Math.min(P.mana,P.maxmana);const C=R.carry||{base:300,per:13};P.maxload=C.base+C.per*P.str;}
+
+  /* ---------- levels ---------- */
+  level(n){if(this.levels.has(n))return this.levels.get(n);const L=this.G.level(n);if(!L)return null;const T=L.things;
+    for(const t of L.tiles){t.list=[];const seen=new Set();for(let i=t.first;i&&!seen.has(i);i=T[i].next){seen.add(i);t.list.push(T[i]);}}
+    L.world=new World(L);L.tiles.forEach((t,k)=>{for(const o of t.list){o.tx=k&63;o.ty=k>>6;}});
+    this.levels.set(n,L);
+    /* lit torches and open or shut doors start as the map says; creatures get their play numbers */
+    for(const t of L.tiles)for(const o of t.list)if(o.npc)this.wake(o,L);
+    return L;}
+  wake(o){o.fx=o.tx+(o.x+.5)/8;o.fy=o.ty+(o.y+.5)/8;o.fz=Z(o.z);o.face=o.heading*Math.PI/4;const m=this.R.mon.get(o.id);if(!o.npc.hp&&m)o.npc.hp=m.hit_points;o.npc.max=Math.max(o.npc.hp,m?m.hit_points:1);o.act='idle';o.t=Math.random()*4;o.cool=0;}
+  kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
+  enter(n,x,y,yaw){const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
+    const P=this.P,was=this.no;this.L=L;this.no=n;P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
+    const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();return true;}
+  lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
+  tile(x,y){return this.w.tile(x,y);}
+  liquid(x,y){const t=this.tile(x,y);if(!t||!t.type)return '';const k=this.G.terrainF(this.L.tex.floors[t.ftex]??0);return k===0x10||(k&0xc0)===0x40?'water':k===0x20||(k&0xc0)===0x80?'lava':(k&0xc0)===0xc0?'ice':'';}
+
+  /* ---------- things that block or carry you ---------- */
+  boxes(x,y){const out=[],X=Math.floor(x),Y=Math.floor(y);
+    for(let j=Y-1;j<=Y+1;j++)for(let i=X-1;i<=X+1;i++){if(i<0||j<0||i>63||j>63)continue;const t=this.L.tiles[j*64+i];if(!t.type)continue;
+      for(const o of t.list){const c=this.R.obj.get(o.id);if(!c)continue;const z=Z(o.z),cx=i+(o.x+.5)/8,cy=j+(o.y+.5)/8;
+        if(isDoor(o.id)){const alongX=!(o.heading&2),z1=z+.8125,d=.05,open=o.id>=328||o.moving;
+          const seg=(a,b,z0,zz,sight)=>out.push(alongX?{x0:i+a,x1:i+b,y0:cy-d,y1:cy+d,z0,z1:zz,o,sight}:{x0:cx-d,x1:cx+d,y0:j+a,y1:j+b,z0,z1:zz,o,sight});
+          seg(0,.25,z,TOP,true);seg(.75,1,z,TOP,true);seg(.25,.75,z1,TOP,true);if(!open)seg(.25,.75,z,z1,(o.id&7)!==6);}
+        else if(o.id===356)out.push({x0:i,x1:i+1,y0:j,y1:j+1,z0:z-.03,z1:z+.0625,o,bridge:true});
+        else if(o.id===367){const along=!(o.heading&2),d=.03;out.push(along?{x0:i,x1:i+1,y0:cy-d,y1:cy+d,z0:z,z1:z+1,o,sight:true}:{x0:cx-d,x1:cx+d,y0:j,y1:j+1,z0:z,z1:z+1,o,sight:true});}
+        else if(o.id===365&&this.G.uw2&&o.z<127)out.push({x0:i,x1:i+1,y0:j,y1:j+1,z0:z,z1:z+1.5,o});   /* a force field, until a switch lifts it away */
+        else if(o.id===352)out.push({x0:cx-.08,x1:cx+.08,y0:cy-.08,y1:cy+.08,z0:z,z1:TOP,o});
+        else if(((o.id>=336&&o.id<352)||o.id===359||o.id===360)&&![337,338,342,346].includes(o.id)&&c.height){const r=c.radius/16+.03;out.push({x0:cx-r,x1:cx+r,y0:cy-r,y1:cy+r,z0:z,z1:z+c.height/32,o});}
+        else if(o.id===365&&!o.invis)out.push({x0:i,x1:i+1,y0:j,y1:j+1,z0:z,z1:TOP,o});}}
+    return out;}
+  npcs(){const out=[];for(const t of this.L.tiles)for(const o of t.list)if(o.npc)out.push(o);return out;}
+  tileOf(o){return this.L.tiles[o.ty*64+o.tx];}
+  put(o,x,y,z){x=clamp(x,.05,63.95);y=clamp(y,.05,63.95);o.tx=Math.floor(x);o.ty=Math.floor(y);o.x=clamp(Math.floor((x-o.tx)*8),0,7);o.y=clamp(Math.floor((y-o.ty)*8),0,7);if(z!==undefined)o.z=clamp(Math.round(z*32),0,127);this.L.tiles[o.ty*64+o.tx].list.push(o);if(o.npc){this.wake(o);o.fx=x;o.fy=y;if(z!==undefined)o.fz=z;}this.ui.changed('things');}
+  lift(o){const t=o.tx===undefined?null:this.tileOf(o),k=t?t.list.indexOf(o):-1;if(k>=0)t.list.splice(k,1);if(o.id===425||o.id===441)o.gone=true;this.ui.changed('things');}
+  make(id,q){return {i:this.uid++,id,flags:0,enchant:0,doordir:0,invis:0,isq:0,tex:0,z:0,heading:0,x:3,y:3,quality:q===undefined?40:q,next:0,owner:0,link:0,kids:[]};}
+  copy(o){const n=Object.assign({},o,{i:this.uid++});this.kids(o);n.kids=o.kids.map(k=>isTrap(k.id)||isTrig(k.id)?k:this.copy(k));if(o.npc)n.npc=Object.assign({},o.npc);return n;}
+
+  /* ---------- words ---------- */
+  count(o){return o.isq&&o.link>0&&o.link<512?o.link:1;}
+  plain(o,n){const b=this.G.text.get(4,o.id),p=b.split('&'),q=n===undefined?this.count(o):n;if(q>1){const pl=(p[1]||p[0].replace(/^[a-zA-Z]*_/,'')+'s').trim();return q+' '+pl;}return p[0].replace('_',' ').trim();}
+  enchantOf(o){/* which spell a thing carries */if(!o||!this.R.obj.get(o.id))return null;
+    let v=-1;if(o.isq&&o.enchant&&o.link>=512)v=o.link-512;else{const k=this.kids(o).find(k=>k.id===288);if(k&&k.isq)v=k.link-512;if(v<0)return null;if(v<64)v+=256;else v+=144;return this.bySpell(v);}
+    if(o.id<64||(o.id>=48&&o.id<60)){if(v>=192&&v<208){const n=v-192+(o.id>=32?464:448);return {plus:true,num:n,name:this.G.text.get(6,n),kind:n<456?'accuracy':n<464?'damage':n<472?'protection':'toughness',power:(n%8)+1};}return this.bySpell(v);}
+    if(o.id===457||o.id===302)return this.bySpell(v);
+    return this.bySpell(v<64?v+256:v+144);}
+  bySpell(n){const s=this.R.spellNum.get(n),name=this.G.text.get(6,n);return s||name?{num:n,name:name||s.name,spell:s||null}:null;}
+  describe(o){const R=this.R,c=R.obj.get(o.id)||{};
+    if(o.npc){const m=this.mood(o),nm=o.npc.whoami?this.G.text.get(7,o.npc.whoami+16):'';const b=this.plain(o,1).split(' ');return this.t1(260-(-this.seeShift()))+' '+(/^[aeiou]/.test(m)?'an ':'a ')+m+' '+b.slice(1).join(' ')+(nm?' named '+nm:'')+'.';}
+    let s=this.plain(o);
+    if(c.shows_quality&&c.quality_type<14&&this.count(o)===1){const w=this.G.text.get(5,c.quality_type*6+Math.min(5,Math.floor(o.quality*6/64)));if(w){const b=s.split(' ');const art=/^(a|an|the|some)$/.test(b[0]);s=(art?(b[0]==='the'||b[0]==='some'?b[0]:/^[aeiou]/.test(w)?'an':'a')+' ':'')+w+' '+(art?b.slice(1):b).join(' ');}}
+    const e=(o.known||this.P.skills.lore+die(20)>22)&&!isDoor(o.id)?this.enchantOf(o):null;if(e&&e.name){o.known=true;s+=' of '+e.name;}
+    if(o.id>=256&&o.id<271&&o.id!==257){const k=this.G.text.get(5,100+o.owner).trim();if(k)s+='. '+k.replace(/\.$/,'');}
+    if(c.owned&&o.owner&&o.owner<30){const w=this.t1(370+o.owner);if(w)s+=' belonging to '+w;}
+    return this.t1(this.G.uw2?276:260)+' '+s+'.';}
+  seeShift(){return this.G.uw2?-16:0;}
+  mood(o){return ['hostile','upset','mellow','friendly'][clamp(o.npc.attitude,0,3)];}
+
+  /* ---------- looking, using, taking ---------- */
+  look(o){const P=this.P;if(!o)return;
+    if(isDoor(o.id)&&(o.id&7)===7&&o.id<328){if(P.skills.search+die(20)>14){o.found=true;this.say('You see a secret door.');}else this.lookWall(o.tx,o.ty);this.fire(o,T_LOOK);return;}
+    if(o.id===357||o.id===358){const t=this.G.text.get(8,o.link-512)||'';this.say((this.G.text.get(8,(o.id===357?352:368)+(o.tex&7))||'').trim()+(t?'\n“'+t.trim()+'”':''));}
+    else if(o.id===356)this.say(this.t1(this.G.uw2?186:171));
+    else if(o.id===366||o.id===367)this.lookWallTex(this.L.tex.walls[o.owner]);
+    else if((this.R.obj.get(o.id)||{}).use==='read')this.read(o);
+    else this.say(this.describe(o));
+    this.fire(o,T_LOOK);}
+  lookWall(tx,ty){const t=this.L.tiles[ty*64+tx];if(t)this.lookWallTex(this.L.tex.walls[t.wtex]);}
+  lookWallTex(n){const s=this.G.text.get(10,n);if(s)this.say(this.t1(this.G.uw2?276:260)+' '+s.trim()+'.');}
+  lookFloor(tx,ty){const t=this.L.tiles[ty*64+tx];if(!t)return;const n=this.L.tex.floors[t.ftex],s=this.G.text.get(10,this.G.uw2?256+n:510-n);if(s)this.say(this.t1(this.G.uw2?276:260)+' '+s.trim()+'.');}
+  say(s){s=String(s||'').replace(/\\\w/g,'').trim();if(s)this.ui.msg(s);}
+  fire(o,kinds){for(const k of this.kids(o).slice())if(kinds.includes(k.id)){this.trigger(k,o);if(!(k.flags&2)){const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);}return true;}return false;}
+  near(o,r){const P=this.P,x=o.fx??o.tx+(o.x+.5)/8,y=o.fy??o.ty+(o.y+.5)/8;return Math.hypot(x-P.x,y-P.y)<(r||this.R.movement.reach)*(this.on('telekinesis')?4:1);}
+  use(o){const R=this.R,c=R.obj.get(o.id)||{},P=this.P;
+    if(o.npc)return this.talkTo(o);
+    if(this.holding&&this.holding!==o){const h=this.holding;this.holding=null;this.ui.changed('hold');if(this.useOn(h,o))return true;}
+    switch(c.use){
+      case 'door':return this.door(o);
+      case 'switch':return this.flip(o);
+      case 'container':return this.ui.open?this.ui.open(o):0;
+      case 'rune_bag':return this.ui.runes&&this.ui.runes();
+      case 'rune':return this.runeIn(o);
+      case 'light':return this.toggleLight(o);
+      case 'eat':case 'drink':return this.eat(o,c);
+      case 'potion':case 'wand':return this.magicItem(o,c);
+      case 'read':return this.read(o);
+      case 'map':this.say(this.t1(this.G.uw2?142:151));return this.ui.map&&this.ui.map();
+      case 'bedroll':case 'bed':return this.sleep(true);
+      case 'plant':return this.plant(o);
+      case 'silver_tree':return this.pickTree(o);
+      case 'fountain':{const e=this.enchantOf(o);P.hp=Math.min(P.maxhp,P.hp+10);this.say(this.t1(this.G.uw2?264:249));if(e&&e.spell)this.effect(e.spell,{free:true});return true;}
+      case 'shrine':return this.ui.shrine&&this.ui.shrine();
+      case 'leeches':if(P.poison){P.poison=0;P.hp=Math.max(1,P.hp-3);}this.say(this.t1(this.G.uw2?239:224));return this.consume(o);
+      case 'instrument':this.say(this.t1(this.G.uw2?267:250).split('(')[0]);return this.ui.tune&&this.ui.tune();
+      case 'fishing_pole':{const f=[0,1,2,3].some(k=>this.liquid(P.x+Math.sin(k*1.57),P.y+Math.cos(k*1.57))==='water');if(!f)this.say(this.t1(this.G.uw2?114:101));else if(rnd(3)===0){this.give(this.make(182));this.say(this.t1(this.G.uw2?112:99));}else this.say(this.t1(this.G.uw2?113:100));return true;}
+      case 'key_gem':case 'key':case 'lockpick':case 'oil':case 'rock_hammer':case 'spike':case 'anvil':case 'pole':this.holding=o;this.ui.changed('hold');this.say(c.use==='key'?this.t1(7):c.use==='lockpick'?this.t1(8):'Use the '+c.name+' on...');return true;}
+    if(this.fire(o,T_USE))return true;
+    if(R.wear.has(o.id)||R.weapon.has(o.id)||R.missile.has(o.id))return this.equip(o);
+    if((R.combine||[]).some(k=>R.num(k.a)===o.id||R.num(k.b)===o.id)){this.holding=o;this.ui.changed('hold');this.say('Use the '+c.name+' on...');return true;}
+    this.say(this.t1(this.G.uw2?166:152));return false;}
+  useOn(h,o){const R=this.R,G=this.G,u=(R.obj.get(h.id)||{}).use,P=this.P,uw2=G.uw2,lock=isDoor(o.id)||this.kids(o).some(k=>k.id===271)?this.kids(o).find(k=>k.id===271):null;
+    if(u==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem'){const k=h.id-280;P.faces=(P.faces|0)|1<<k;P.vars[6]=this.gemOpen().indexOf(k);this.consume(h);this.holding=null;this.say(this.t1(338));return true;}
+    for(const k of R.combine||[]){const a=R.num(k.a),b=R.num(k.b);if((a===h.id&&b===o.id)||(a===o.id&&b===h.id)){const A=a===h.id?h:o,B=A===h?o:h,own=this.has(o);if(k.uses_a)this.consume(A);if(k.uses_b)this.consume(B);const n=this.make(R.num(k.makes));if(own)this.give(n);else this.put(n,P.x,P.y,P.z);this.say('You make '+this.plain(n)+'.');return true;}}
+    if(u==='key'){if(!lock)this.say(this.t1(3));else if((lock.link&63)===h.owner){const was=lock.flags&1;lock.flags^=1;this.say(this.t1(was?5:4));this.ui.sound('lock');if(was)this.fire(o,[422,424,440].slice(uw2?1:0,uw2?3:1));}else this.say(this.t1(2));return true;}
+    if(u==='lockpick'){if(!lock||!(lock.flags&1))this.say(this.t1(uw2?136:122));else if(P.skills.picklock+1+rnd(16)>lock.z+(lock.z>14?99:3)){lock.flags&=~1;this.say(this.t1(uw2?135:121));this.gain(2);}else this.say(this.t1(uw2?133:120));return true;}
+    if(u==='spike'){if(isDoor(o.id)&&o.id<328){o.owner|=2;this.consume(h);this.say(this.t1(129));}else this.say(this.t1(128));return true;}
+    if(u==='oil'){const l=R.light.get(o.id);if(l&&!l.on&&/lantern|torch/.test(l.id)){o.quality=63;this.consume(h);this.say(this.t1(uw2?(l.id==='torch'?198:194):(l.id==='torch'?183:179)));}else if(o.id===204||o.id===205){this.consume(o);this.consume(h);this.give(this.make(R.num('torch'),63));this.say(this.t1(uw2?196:181));}else this.say(this.t1(uw2?192:177));return true;}
+    if(u==='rock_hammer'&&o.id>=339&&o.id<=342){this.lift(o);if(o.id<342)for(let i=0;i<2;i++)this.put(this.make(o.id===341?342:341),o.tx+.3+i*.3,o.ty+.5,Z(o.z));this.say(this.t1(uw2?149:135));return true;}
+    if(u==='anvil'||(R.obj.get(o.id)||{}).use==='anvil'){const it=u==='anvil'?o:h;if(!R.weapon.has(it.id)&&!R.wear.has(it.id)){this.say(this.t1(uw2?156:142));return true;}const r=P.skills.repair+die(20);if(r>18){it.quality=63;this.say(this.t1(uw2?159:145)+' '+R.obj.get(it.id).name+'.');}else if(r>9){it.quality=Math.min(63,it.quality+10);this.say(this.t1(uw2?158:144)+' '+R.obj.get(it.id).name+'.');}else{it.quality=Math.max(1,it.quality-5);this.say(this.t1(uw2?155:141)+' '+R.obj.get(it.id).name+'.');}return true;}
+    if(u==='pole'&&(R.obj.get(o.id)||{}).use==='switch'){this.say(this.t1(uw2?171:157));this.flip(o);return true;}
+    return false;}
+  door(o){const lock=this.kids(o).find(k=>k.id===271),uw2=this.G.uw2;
+    if(o.id>=328){this.setDoor(o,false);return true;}
+    if((o.id&7)===6){this.say('The portcullis will not move.');return false;}
+    if(o.owner&2){this.say(uw2?'The door is spiked.':this.t1(131));return false;}
+    if(lock&&(lock.flags&1)){const key=this.all().find(k=>(this.R.obj.get(k.id)||{}).use==='key'&&k.owner===(lock.link&63));if(key)return this.useOn(key,o)&&this.setDoor(o,true);this.say('The '+(this.R.obj.get(o.id)||{name:'door'}).name+' is locked.');this.ui.sound('locked');return false;}
+    this.setDoor(o,true);this.fire(o,uw2?[426,442]:[421]);return true;}
+  setDoor(o,open){if(open===(o.id>=328))return;if(!open){const P=this.P;if(Math.floor(P.x)===o.tx&&Math.floor(P.y)===o.ty)return;o.id-=8;}else o.id+=8;o.swing=1;this.ui.sound('door');this.ui.changed('doors');if(!open&&this.G.uw2)this.fire(o,[427,443]);return true;}
+  flip(o){const w=o.id>=368?this.t1((this.G.uw2?209:194)+(o.id-368)):'You move the lever.';
+    if(o.id===353||o.id===354){o.flags=(o.flags+1)&7;o.tex=(o.tex&~7)|o.flags;}else if(o.id>=368)o.id^=8;
+    this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.fire(o,T_USE);return true;}
+  read(o){const t=o.link>=512?this.G.text.get(3,o.link-512):'';const e=o.enchant?this.enchantOf(o):null;
+    if(e&&e.spell&&o.id>=304){this.say('You read the '+(this.R.obj.get(o.id)||{}).name+': '+e.name+'.');this.effect(e.spell,{free:true});this.consume(o);return true;}
+    if(this.ui.book&&t.length>60)this.ui.book(this.describe(o),t);else this.say(t||this.describe(o));this.fire(o,T_LOOK);return true;}
+  eat(o,c){const P=this.P,S=this.R.survival,uw2=this.G.uw2;let n=c.nutrition||10;if(P.hunger+Math.max(0,n)>S.hunger_max+20){this.say(this.t1(uw2?140:126));return false;}
+    if(c.use==='drink'||n<0){this.say(c.name.includes('water')?this.t1(uw2?252:237):c.name.includes('ale')?this.t1(uw2?254:239):this.t1(uw2?253:238));P.hunger=clamp(P.hunger+Math.max(4,n),0,S.hunger_max);}
+    else{P.hunger=clamp(P.hunger+n,0,S.hunger_max);const e=this.enchantOf(o);if(e&&e.spell)this.effect(e.spell,{free:true});this.say('The '+c.name+(uw2?' '+this.t1(187+clamp(Math.floor(o.quality/13),0,4)):' '+this.t1(172+clamp(Math.floor(o.quality/13),0,4))));}
+    return this.consume(o);}
+  magicItem(o,c){const e=this.enchantOf(o),uw2=this.G.uw2;if(c.use==='potion')this.say(this.t1(uw2?255:240));else this.say(this.t1(uw2?230:215));
+    if(c.use==='wand'){const s=this.kids(o).find(k=>k.id===288);if(s){if(s.quality<=0){o.id+=4;this.say(this.t1(uw2?139:125));this.ui.changed('inv');return true;}s.quality--;}}
+    if(o.spoiled){this.P.poison=Math.min(20,(this.P.poison|0)+10);this.ui.changed('stats');}else if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(uw2?146:132));
+    return c.use==='potion'?this.consume(o):true;}
+  toggleLight(o){const l=this.R.light.get(o.id);if(!l)return false;if(!this.has(o)){if(l.on){o.id=l.other;this.ui.changed('things');return true;}return this.take(o);}
+    if(!l.on&&o.quality<=0&&l.minutes){this.say(this.t1(this.G.uw2?138:124));return false;}
+    if(this.count(o)>1){const one=this.split(o,1);one.id=l.other;this.give(one);}else o.id=l.other;this.ui.changed('inv');return true;}
+  runeIn(o){const P=this.P,k=RUNES[o.id-232];if(!this.all().some(x=>x.id===143)){if(!this.has(o))return this.take(o);this.say('You need a rune bag to keep the stones in.');return false;}
+    if(!P.runes.includes(k)){P.runes.push(k);P.runes.sort();}this.consume(o);this.say('You put '+this.plain(o,1)+' in the rune bag.');return true;}
+
+  /* ---------- carrying ---------- */
+  all(){const out=[],go=l=>{for(const o of l)if(o){out.push(o);if(o.kids&&!o.npc)go(o.kids.filter(k=>!isTrig(k.id)&&!isTrap(k.id)&&k.id!==288&&k.id!==271));}};go(WEAR.map(s=>this.P.wear[s]));go(this.P.pack);return out;}
+  has(o){return this.all().includes(o);}
+  mass(o){const c=this.R.obj.get(o.id)||{mass:0};let m=c.mass*this.count(o);if(o.kids&&(this.R.hold.has(o.id)))for(const k of o.kids)m+=this.mass(k);return m;}
+  load(){return WEAR.map(s=>this.P.wear[s]).concat(this.P.pack).filter(Boolean).reduce((s,o)=>s+this.mass(o),0);}
+  canTake(o){const c=this.R.obj.get(o.id);return !!c&&c.take&&!o.npc&&!isDoor(o.id);}
+  take(o){const uw2=this.G.uw2;if(!this.canTake(o)){this.say(this.t1(uw2?109:96));return false;}
+    if(this.load()+this.mass(o)>this.P.maxload){this.say(this.t1(uw2?108:95));return false;}
+    this.kids(o);if((this.R.obj.get(o.id)||{}).owned&&o.owner&&o.owner<30)this.theft(o);
+    this.lift(o);this.fire(o,T_PICK);if(this.R.hold.has(o.id))this.unpackKids(o);this.give(o);this.ui.sound('take');return true;}
+  unpackKids(o){for(const k of this.kids(o))if(!isTrig(k.id)&&!isTrap(k.id))this.unpackKids(k);}
+  theft(o){let seen=false;for(const n of this.npcs()){const m=this.R.mon.get(n.id);if(m&&m.race===o.owner&&this.dist(n)<6&&this.sees(n)){n.npc.attitude=Math.max(0,n.npc.attitude-1);seen=true;if(!n.npc.attitude)n.npc.goal=5;}}if(seen)this.say((this.t1(370+o.owner)||'Somebody')+' '+this.t1(this.G.uw2?241:226));o.owner=0;}
+  same(a,b){return a.id===b.id&&!a.enchant&&!b.enchant&&a.quality===b.quality&&a.owner===b.owner&&!(a.kids&&a.kids.length)&&!(b.kids&&b.kids.length)&&(a.isq?a.link<512:!a.link)&&(b.isq?b.link<512:!b.link)&&!this.R.hold.has(a.id)&&!(a.id>=256&&a.id<288)&&a.id>=16;}
+  give(o,into){const list=into?this.kids(into):this.P.pack;o.tx=undefined;if((this.R.obj.get(o.id)||{}).use==='rune'&&this.all().some(x=>x.id===143)&&!into)return this.runeIn(Object.assign(o,{given:true}));
+    for(const k of list)if(this.same(k,o)){const n=this.count(k)+this.count(o);if(n<256){k.isq=1;k.link=n;this.ui.changed('inv');return k;}}
+    list.push(o);this.ui.changed('inv');return o;}
+  remove(o){const P=this.P;for(const s of WEAR)if(P.wear[s]===o){P.wear[s]=null;this.ui.changed('inv');return true;}
+    const go=l=>{const i=l.indexOf(o);if(i>=0){l.splice(i,1);return true;}return l.some(k=>k.kids&&!isTrig(k.id)&&go(k.kids));};
+    if(go(P.pack)||WEAR.some(s=>P.wear[s]&&P.wear[s].kids&&go(P.wear[s].kids))){this.ui.changed('inv');return true;}return false;}
+  split(o,n){if(this.count(o)<=n){this.remove(o);return o;}const c=this.copy(o);c.isq=1;c.link=n;o.link=this.count(o)-n;return c;}
+  consume(o){if(this.count(o)>1){o.link--;this.ui.changed('inv');return true;}if(!this.remove(o))this.lift(o);if(this.holding===o)this.holding=null;return true;}
+  drop(o,n){const P=this.P,it=this.split(o,n||this.count(o)),d=.45;let x=P.x+Math.sin(P.yaw)*d,y=P.y+Math.cos(P.yaw)*d;if(this.w.stand(x,y,P.z,.04,.1,.4,this.boxes(x,y))===null){x=P.x;y=P.y;}
+    const f=this.w.stand(x,y,P.z,.02,.05,.4,this.boxes(x,y));const lq=this.liquid(x,y);if((lq==='water'||lq==='lava')&&f!==null&&f<=this.w.floorH(x,y)+.01){this.ui.fx('splash',x,y,f);this.ui.changed('inv');this.sunk(it,lq);return true;}
+    this.put(it,x,y,f===null?P.z:f);this.ui.changed('inv');return true;}
+  sunk(it,lq){if(!this.G.uw2&&lq==='lava'&&this.no===7){const tal=[10,55,147,174,191,276,287,280].concat([50,51]);if(it.id===10||[55,147,174,191,287].includes(it.id)||tal.includes(it.id)){const q=this.P.quest;q[36]=(q[36]===undefined?8:q[36])-1;this.say('The '+(this.R.obj.get(it.id)||{}).name+' is swallowed by the fire.');}}}
+  slotFor(o){const a=this.R.wear.get(o.id);if(a){if(a.slot==='finger')return this.P.wear.ring1?'ring2':'ring1';return a.slot;}if(this.R.weapon.has(o.id)||this.R.missile.has(o.id))return 'weapon';return null;}
+  equip(o,slot){const P=this.P;if(!this.has(o)&&!this.take(o))return false;slot=slot||this.slotFor(o);if(!slot)return false;
+    const a=this.R.wear.get(o.id);const fits={weapon:true,shield:true,shoulder1:true,shoulder2:true}[slot]||(a&&(a.slot===slot||(a.slot==='finger'&&/^ring/.test(slot))));if(!fits){this.say(this.t1(this.G.uw2?263:248));return false;}
+    if(P.wear[slot]===o)return false;this.remove(o);const old=P.wear[slot];P.wear[slot]=o;if(old)P.pack.push(old);this.ui.changed('inv');return true;}
+  unequip(slot){const o=this.P.wear[slot];if(!o)return;this.P.wear[slot]=null;this.P.pack.push(o);this.ui.changed('inv');}
+  worn(kind){let n=0;for(const s of WEAR){const o=this.P.wear[s];if(!o||s.startsWith('shoulder'))continue;const e=this.enchantOf(o);if(!e)continue;if(e.plus?e.kind===kind:e.spell&&e.spell.does===kind)n+=e.plus?e.power:(e.spell.power||1);}return n;}
+
+  /* ---------- magic ---------- */
+  on(does){const s=this.P.spells.find(s=>s.does===does);let p=s?s.power||1:0;return Math.max(p,this.worn(does));}
+  cast(spell){const P=this.P,uw2=this.G.uw2,s=spell||this.R.spellRune.get(P.shelf.join(''));if(!s){this.say(this.t1(uw2?227:212));return false;}
+    if(Math.ceil(P.level/2)<s.circle){this.say(this.t1(uw2?225:210));return false;}const cost=s.circle*3;if(P.mana<cost){this.say(this.t1(uw2?226:211));return false;}
+    if((this.castWait||0)>0){this.say(uw2?this.t1(11):'You are not yet ready to cast another spell.');return false;}
+    const roll=P.skills.casting+die(30)-s.circle*3;this.castWait=1.2;
+    if(roll<4){if(roll<0&&rnd(2)){this.say(this.t1(uw2?229:214));this.hurt(die(s.circle*2),'spell');}else this.say(this.t1(uw2?228:213));return false;}
+    P.mana-=cost;this.ui.sound('cast');this.effect(s,{});return true;}
+  effect(s,o){const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
+    const foe=()=>this.aimed(8);const nearby=r=>this.npcs().filter(n=>this.dist(n)<r&&this.sees(n));const undead=n=>/skeleton|ghost|ghoul|lich|spectre|haunt|reaper/.test((R.mon.get(n.id)||{}).name||'');
+    switch(s.does){
+      case 'heal':P.hp=Math.min(P.maxhp,P.hp+s.power);this.ui.flash('#40c060');break;
+      case 'mana':P.mana=Math.min(P.maxmana,P.mana+s.power);this.ui.flash('#4060ff');break;
+      case 'restore':P.hp=P.maxhp;P.poison=0;this.ui.flash('#40c060');break;
+      case 'cure_poison':P.poison=0;this.ui.flash('#40c060');break;
+      case 'feed':P.hunger=clamp(P.hunger+s.power,0,R.survival.hunger_max);break;
+      case 'create':{const l=(s.makes||[]).map(R.num).filter(Boolean);if(l.length)this.put(this.make(l[rnd(l.length)],55),P.x+Math.sin(P.yaw)*.4,P.y+Math.cos(P.yaw)*.4,P.z);this.say(uw2?'Food appears before you.':'Food appears before you.');break;}
+      case 'light':case 'armour':case 'stealth':case 'slow_fall':case 'levitate':case 'fly':case 'speed':case 'leap':case 'water_walk':case 'fireproof':case 'missile_shield':case 'telekinesis':case 'luck':case 'valor':case 'poison_weapon':case 'poison_proof':case 'regen':case 'mana_regen':case 'hallucinate':add();break;
+      case 'freeze_time':this.frozen=s.seconds;add();break;
+      case 'missile':this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...this.line(),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;
+      case 'wind':for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
+      case 'poison':{const n=foe();if(n){n.poisoned=s.power;n.poisonT=0;this.anger(n);}else this.nothing();break;}
+      case 'paralyse':{const n=foe();if(n)n.held=s.seconds;else this.nothing();break;}
+      case 'charm':{const n=foe();if(n){n.npc.attitude=3;n.npc.goal=8;n.held=0;}else this.nothing();break;}
+      case 'fear':{for(const n of nearby(7))if(!s.undead||undead(n))n.scared=s.seconds;break;}
+      case 'confuse':for(const n of nearby(7))n.dizzy=s.seconds;break;
+      case 'smite_undead':{const n=foe();if(n&&undead(n))this.wound(n,s.power);else this.nothing();break;}
+      case 'study':{const n=foe();if(n)this.say(this.describe(n)+' Vitality '+n.npc.hp+' of '+n.npc.max+'.');else this.nothing();break;}
+      case 'detect':{const l=this.npcs().filter(n=>this.dist(n)<12);const k=uw2?63:59;if(!l.length)this.say(this.t1(k+3));else{const n=l.sort((a,b)=>this.dist(a)-this.dist(b))[0],a=(Math.round(Math.atan2(n.fx-P.x,n.fy-P.y)/(Math.PI/4))+8)%8;this.say(this.t1(k+(l.length===1?0:l.length<5?1:2))+' '+this.t1((uw2?40:36)+a)+'.');}break;}
+      case 'open':{const d=this.aimThing;if(d&&this.near(d,4)){const l=this.kids(d).find(k=>k.id===271);if(l&&(l.flags&1)){l.flags&=~1;this.say(this.t1(uw2?286:270));}else if(isDoor(d.id)&&d.id<328&&(d.id&7)!==6)this.setDoor(d,true);else this.nothing();}else this.nothing();break;}
+      case 'spike_door':{const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<328)d.owner|=2;else this.nothing();break;}
+      case 'identify':{const l=this.all();let n=0;for(const x of l)if(!x.known&&this.enchantOf(x)){x.known=true;n++;this.say(this.describe(x));}if(!n)this.nothing();break;}
+      case 'mend':{const w=P.wear.weapon;if(w)w.quality=63;for(const k of WEAR)if(P.wear[k]&&R.wear.has(P.wear[k].id))P.wear[k].quality=63;break;}
+      case 'remove_trap':case 'detect_trap':case 'reveal':{let n=0;const X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(!t)continue;for(const o of t.list.slice()){if(isDoor(o.id)&&(o.id&7)===7)o.found=true;if(o.id===416&&this.L.things[o.link]&&[384,386,390].includes(this.L.things[o.link].id)){n++;if(s.does==='remove_trap')this.lift(o);}if(s.does==='reveal'&&o.invis&&o.id<384)o.invis=0;}}this.say(n?(s.does==='remove_trap'?'You disarm a trap.':this.t1(uw2?304:98).split('!')[0]+'!'):this.t1(uw2?110:97));this.ui.changed('things');break;}
+      case 'map_area':{const X=Math.floor(P.x),Y=Math.floor(P.y),r=Math.min(20,s.power);for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const t=this.w.tile(X+i,Y+j);if(t&&t.type)this.mark(X+i,Y+j);}this.ui.map&&this.ui.map();break;}
+      case 'locate':this.say(uw2?this.t1(298):'You are at '+Math.floor(P.x)+', '+Math.floor(P.y));this.ui.map&&this.ui.map();break;
+      case 'gate':{if(P.moon){const m=P.moon;this.enter(m.no,m.x,m.y);this.ui.flash('#a060ff');}else this.say(this.t1(uw2?289:273));break;}
+      case 'ward':this.put(Object.assign(this.make(uw2?414:455),{ward:s.power||12,quality:63}),P.x+Math.sin(P.yaw)*.6,P.y+Math.cos(P.yaw)*.6,P.z);this.say(uw2?'The rune is placed.':this.t1(276));break;
+      case 'summon':{const l=[...R.mon.values()].filter(m=>m.level<=P.level+2&&m.level>0&&m.speed);const m=l[rnd(l.length)];if(m)this.spawn(m.num,P.x+Math.sin(P.yaw),P.y+Math.cos(P.yaw),0);break;}
+      case 'curse':this.hurt(die(8),'spell');this.say('You feel cursed.');break;
+      case 'armageddon':for(const n of this.npcs())this.wound(n,9999);this.ui.flash('#ff4020');break;
+      case 'enchant':{const w=P.wear.weapon;if(w&&!w.enchant&&!this.kids(w).length){w.enchant=1;w.isq=1;w.link=512+192+rnd(uw2?4:3);w.known=true;this.say(this.t1(uw2?301:26)+' '+R.obj.get(w.id).name+'.');}else this.nothing();break;}
+      default:this.ui.log('spell effect "'+s.does+'" is not known');}
+    this.ui.changed('stats');}
+  nothing(){this.say(this.t1(this.G.uw2?287:271));}
+
+  /* ---------- fights ---------- */
+  dist(n){return Math.hypot((n.fx??n.tx+.5)-this.P.x,(n.fy??n.ty+.5)-this.P.y);}
+  sees(n){const P=this.P,h=Z((this.R.obj.get(n.id)||{height:20}).height)*.8;return this.w.clear(n.fx,n.fy,n.fz+Math.max(.15,h),P.x,P.y,P.z+.55,(x,y)=>this.boxes(x,y));}
+  aimed(r,wide){const P=this.P;let best=null,bs=9;for(const n of this.npcs()){if(n.act==='dying')continue;const d=this.dist(n);if(d>r)continue;const a=Math.abs(((Math.atan2(n.fx-P.x,n.fy-P.y)-P.yaw+Math.PI*3)%TAU)-Math.PI);if(a>(wide||.35)+.25/Math.max(.4,d))continue;if(Math.abs(n.fz-P.z)>1.2&&!wide&&r<3)continue;const s=a+d*.12;if(s<bs&&this.sees(n)){bs=s;best=n;}}return best;}
+  roll(att,def){const c=this.R.combat,r=die(c.roll)+att-def;return r>=c.crit_from?2:r>=c.hit_from?1:0;}
+  weapon(){const o=this.P.wear.weapon;return o&&(this.R.weapon.has(o.id)||this.R.missile.has(o.id))?o:null;}
+  drawRate(){const o=this.weapon(),w=o&&this.R.weapon.get(o.id)||this.R.weapon.get(15),C=this.R.combat;return C.draw_base+w.charge_speed/C.draw_by;}
+  /* hold to draw the arm back, let go to strike; high in the view bashes, middle slashes, low stabs */
+  strike(charge,how){const P=this.P,R=this.R,o=this.weapon();
+    const mw=o&&R.missile.get(o.id);if(mw){const am=this.all().find(x=>x.id===R.num(mw.ammo));if(!am){this.say('You have no '+(R.objId.get(mw.ammo)||{name:'missiles'}).name+'s left.');return false;}this.consume(am);
+      this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...this.line(),speed:9,power:Math.round(mw.damage*(.5+charge*.8)+P.skills.missile/3),picture:'object',id:am.id,mine:true,drops:am.id});this.ui.sound('swing');return true;}
+    const w=o?R.weapon.get(o.id):R.weapon.get(15);this.ui.sound('swing');const n=this.aimed(R.combat.player_reach,.5);if(!n){const d=this.aimThing;if(d&&isDoor(d.id)&&d.id<326&&this.near(d,1.3)){d.quality-=1+Math.floor(w.bash*charge/3);this.ui.sound('hit');if(d.quality<=0&&!(this.kids(d).find(k=>k.id===271)||{z:0}).z){this.setDoor(d,true);d.owner&=~2;this.say('The door breaks open.');}}return false;}
+    this.anger(n);const m=R.mon.get(n.id)||{defence:5,armour:[0,0,0]};
+    const att=P.skills.attack/2+P.skills[w.skill]+P.dex/7+this.worn('accuracy')+this.on('valor')+(P.easy?4:0),r=this.roll(att,m.defence);
+    if(!r){this.ui.sound('miss');return true;}
+    let d=(w[how]+(w.skill==='unarmed'?P.skills.unarmed/4:0)+P.str/R.combat.spare_strength)*(w.charge_min+(w.charge_max-w.charge_min)*charge)/128*(.6+Math.random()*.5)+this.worn('damage')+this.on('poison_weapon');
+    if(r===2)d*=R.combat.crit_damage;d=Math.max(1,Math.round(d-(m.armour[how==='bash'?2:0]||0)));
+    this.wound(n,d);this.ui.sound('hit');if(o&&w.durability<255&&rnd(w.durability+12)===0){o.quality=Math.max(0,o.quality-3);if(!o.quality){this.say('Your '+R.obj.get(o.id).name+' breaks.');P.wear.weapon=null;this.ui.changed('inv');}}
+    return true;}
+  anger(n){if(n.act==='dying')return;const m=this.R.mon.get(n.id)||{};n.npc.attitude=0;n.npc.goal=5;n.held=0;for(const k of this.npcs())if(k!==n&&(this.R.mon.get(k.id)||{}).race===m.race&&m.race&&Math.hypot(k.fx-n.fx,k.fy-n.fy)<5&&k.npc.attitude>0){k.npc.attitude=0;k.npc.goal=5;}}
+  wound(n,d){if(n.act==='dying')return;const m=this.R.mon.get(n.id)||{};n.npc.hp-=d;n.hurt=.25;this.ui.fx('blood',n.fx,n.fy,n.fz+.4,d);if(n.npc.hp<=0)this.kill(n,m);else if(n.npc.hp<n.npc.max*.2&&m.intelligence>6&&rnd(4)===0)n.scared=8;}
+  kill(n,m){n.act='dying';n.t=0;this.gain(m.experience||1);this.ui.sound('die');const G=this.G,nm=n.npc.whoami?G.text.get(7,n.npc.whoami+16):'';
+    if(!G.uw2){const q=this.P.quest;if(nm==='Rodrick')q[11]=1;if(n.id===102&&this.no===1)q[4]=1;if(nm==='Tyball'){q[37]=1;this.tyball();}}}
+  /* Tyball's last words, then Arial's: she takes her amulet of travel home, so she leaves the Abyss */
+  tyball(){const F=this.R.films||{},G=this.G;this.ui.ending('tyball');this.ui.film([F.tyball_dies,F.arial_thanks]).then(()=>{
+    for(const n of this.npcs())if(n.npc.whoami&&G.text.get(7,n.npc.whoami+16)==='Arial'){this.lift(n);}this.ui.changed('things');});}
+  bury(n){const m=this.R.mon.get(n.id)||{};this.lift(n);for(const k of this.kids(n))if(!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id))this.put(k,n.fx+(Math.random()-.5)*.4,n.fy+(Math.random()-.5)*.4,n.fz);
+    else if(isTrig(k.id))this.trigger(k,n);
+    const c=m.remains&&this.R.num(m.remains);if(c)this.put(this.make(c),n.fx,n.fy,n.fz);}
+  gain(x){const P=this.P,E=this.R.experience;P.exp+=x;let l=1;while(l<E.length&&l<16&&P.exp>=E[l])l++;if(l>P.level){while(P.level<l){P.level++;P.points+=1;}const h=P.maxhp;this.derive();P.hp+=P.maxhp-h;this.say(this.t1(this.G.uw2?161:147)+' '+P.level+'!');this.ui.sound('level');}P.points+=0;P.expPoint=(P.expPoint||0)+x;if(P.expPoint>150){P.expPoint-=150;P.points++;}this.ui.changed('stats');}
+  chant(text){const P=this.P,uw2=this.G.uw2,m=(this.R.mantras||[]).find(x=>x.id===String(text).trim().toLowerCase());
+    if(!m){const q=String(text).trim().toUpperCase();if(!uw2&&q==='INSAHN')this.say(this.t1(35)+' '+'to be found on the third level.');else if(!uw2&&q==='FANLO'){if(!this.all().some(o=>o.id===225)&&!P.quest.truth){P.quest.truth=1;this.give(this.make(225));this.say(this.t1(136));}}else this.say(this.t1(uw2?29:25));return;}
+    if(P.points<=0){this.say(this.t1(uw2?28:24));return;}P.points--;this.say(this.t1(uw2?30:26));let l=m.skills.slice();if(l.length>1){l=l.sort(()=>Math.random()-.5).slice(0,3);}let any=false;
+    for(const s of l){const nm=this.R.skills.find(x=>x.id===s).name;if(this.raise(s,l.length===1?3:1)){any=true;this.say(this.t1((uw2?32:28)+(l.length===1?0:1))+' '+nm+'.');}}if(!any)this.say(this.t1(uw2?34:30));this.derive();this.ui.changed('stats');}
+  hurt(d,why){const P=this.P;if(P.dead||d<=0)return;if(P.easy)d=Math.max(1,Math.round(d*this.R.combat.easy_damage));P.hp-=d;this.ui.flash('#c02020');this.ui.sound('hurt');this.ui.changed('stats');if(P.hp<=0){P.hp=0;P.dead=true;this.died();}}
+  /* death: in the first game a planted silver tree brings you back beside it; in the second, dying away from Britannia
+     wakes you by the great blackrock gem. Otherwise the death film, then the end. The rules file can turn either off. */
+  died(){const P=this.P,F=this.R.films||{},S=this.R.story||{},uw2=this.G.uw2;
+    if(!uw2&&P.sapling&&S.silver_tree!==false){const t=P.sapling;this.ui.film([F.sapling]).then(()=>{this.revive(t.no,t.x,t.y);if(S.silver_tree==='once'){const L=this.level(t.no),tl=L&&L.tiles[Math.floor(t.y)*64+Math.floor(t.x)];if(tl){const k=tl.list.findIndex(o=>o.id===458);if(k>=0)tl.list.splice(k,1);}P.sapling=null;}});return;}
+    if(uw2&&this.no>=8&&S.gem_returns!==false){const g=this.gemRoom();if(g){this.ui.film([F.death]).then(()=>{this.revive(g.no,g.x,g.y);this.say(this.t1(361));});return;}}
+    this.ui.film([F.death]).then(()=>this.ui.ending('death'));}
+  revive(no,x,y){const P=this.P;P.dead=false;P.hp=P.maxhp;P.mana=Math.max(P.mana,0);P.poison=0;this.enter(no,x,y);this.ui.changed('stats');}
+  gemRoom(){for(let n=0;n<8;n++){const L=this.level(n);if(!L)continue;for(let i=0;i<4096;i++)for(const o of L.tiles[i].list)if(o.id===360){const x=i%64+.5,y=(i>>6)+.5;
+      for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]]){const tt=L.world.tile(x+dx,y+dy);if(tt&&tt.type===1)return {no:n,x:x+dx,y:y+dy};}return {no:n,x,y};}}return null;}
+  strikePlayer(n,m){let r=rnd(100),a=m.attacks&&m.attacks[0];for(const k of m.attacks||[]){if(r<k.chance){a=k;break;}r-=k.chance;}if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;
+    const P=this.P,w=this.weapon(),sk=w&&this.R.weapon.get(w.id)?this.R.weapon.get(w.id).skill:'unarmed',def=P.skills.defence+P.skills[sk]/2+P.dex/7+(P.easy?4:0),k=this.roll((m.to_hit||0)+a.to_hit,def);
+    if(!k){this.ui.sound('miss');return;}const place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
+    let d=die(a.damage)+Math.floor(m.level/2+(m.strength||0)/this.R.combat.spare_strength);if(k===2)d=Math.round(d*1.5);d-=(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');
+    if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
+    if(d>0){this.hurt(d,'blow');if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(20,P.poison+m.poison);}}else this.ui.sound('block');}
+  spawn(id,x,y,att){const o=this.make(id);const m=this.R.mon.get(id)||{hit_points:10,level:1};o.npc={hp:m.hit_points,goal:5,gtarg:1,level:m.level,talked:0,attitude:att||0,xhome:Math.floor(x),yhome:Math.floor(y),hunger:0,whoami:0};const f=this.w.stand(x,y,this.P.z,.15,.4,.5,this.boxes(x,y));if(f===null){x=this.P.x+.7;y=this.P.y;}this.put(o,x,y,f===null?this.P.z:f);return o;}
+
+  /* ---------- flying things: arrows, spells ---------- */
+  /* shots go where you look, bent a little toward a creature close to the middle of the view, so low ones can be hit */
+  line(){const P=this.P,n=this.aimed(9,.06);if(n){const d=this.dist(n),h=Z((this.R.obj.get(n.id)||{height:20}).height),p=Math.atan2(n.fz+h*.6-(P.z+this.R.movement.eye_height-.08),d);if(Math.abs(p-P.pitch)<.55)return {yaw:Math.atan2(n.fx-P.x,n.fy-P.y),pitch:p};}return {yaw:P.yaw,pitch:P.pitch};}
+  shoot(s){s.vx=Math.sin(s.yaw)*Math.cos(s.pitch)*s.speed;s.vy=Math.cos(s.yaw)*Math.cos(s.pitch)*s.speed;s.vz=Math.sin(s.pitch)*s.speed;s.age=0;this.shots.push(s);}
+  stepShots(dt){for(const s of this.shots.slice()){s.age+=dt;if(s.picture==='object')s.vz-=1.1*dt;
+      if(s.homing){const n=this.aimed(9,.9);if(n){const d=Math.hypot(n.fx-s.x,n.fy-s.y)||1;s.vx+=(n.fx-s.x)/d*12*dt;s.vy+=(n.fy-s.y)/d*12*dt;}}
+      const steps=Math.max(1,Math.ceil(s.speed*dt/.08));let gone=s.age>5;
+      for(let i=0;i<steps&&!gone;i++){const x=s.x+s.vx*dt/steps,y=s.y+s.vy*dt/steps,z=s.z+s.vz*dt/steps;
+        if(s.mine){for(const n of this.npcs())if(n.act!=='dying'&&n!==s.from&&Math.hypot(n.fx-x,n.fy-y)<.28&&z>n.fz-.1&&z<n.fz+Z((this.R.obj.get(n.id)||{height:20}).height)+.25){this.anger(n);this.wound(n,Math.max(1,Math.round(s.power*(.6+Math.random()*.6))));s.hitNpc=true;gone=true;break;}}
+        else if(Math.hypot(this.P.x-x,this.P.y-y)<.24&&z>this.P.z&&z<this.P.z+.8){gone=true;if(this.on('missile_shield')&&s.picture==='object'){}else{let d=Math.round(s.power*(.5+Math.random()*.6));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);this.hurt(Math.max(1,d-Math.floor(this.on('armour')/2)),'missile');}}
+        if(!gone&&(!this.w.open(x,y)||this.w.floorH(x,y)>z||z>TOP||this.boxes(x,y).some(b=>b.o.id!==356&&x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1&&z>b.z0&&z<b.z1)))gone=true;
+        if(!gone){s.x=x;s.y=y;s.z=z;}}
+      if(gone){this.shots.splice(this.shots.indexOf(s),1);this.ui.fx(s.picture==='object'?'hit':s.picture,s.x,s.y,s.z);
+        if(s.burst)for(const n of this.npcs())if(!s.hitNpc&&n.act!=='dying'&&Math.hypot(n.fx-s.x,n.fy-s.y)<s.burst){if(s.mine)this.anger(n);this.wound(n,die(s.power/2));}
+        if(s.drops&&!s.hitNpc&&rnd(3)){const f=this.w.floorH(s.x,s.y);this.put(this.make(s.drops),s.x,s.y,Math.min(f,s.z));}}}}
+
+  /* ---------- traps and triggers ---------- */
+  trigger(t,src,d){if((d|0)>60)return;const T=this.L.things,trap=T[t.link];this.ui.log('trigger '+t.id+' at '+t.quality+','+t.owner+' sets off '+(trap?trap.id:'nothing'));if(trap&&trap.id)this.trap(trap,t.quality,t.owner,src,(d|0)+1);}
+  next(o,x,y,src,d){if(o.isq||!o.link||d>40)return;const n=this.L.things[o.link];if(!n)return;if(isTrap(n.id))this.trap(n,x,y,src,d+1);else if(isTrig(n.id))this.trigger(n,src,d+1);}
+  trap(o,x,y,src,d){const P=this.P,L=this.L,T=L.things,G=this.G,uw2=G.uw2,tl=L.tiles[(y&63)*64+(x&63)],go=()=>this.next(o,x,y,src,d);
+    switch(o.id){
+      case 384:if(uw2&&o.owner){P.poison=Math.min(20,P.poison+o.quality);}else if(o.owner)P.hp=Math.min(P.maxhp,P.hp+o.quality);else this.hurt(Math.max(1,Math.round(o.quality*(.5+Math.random()*.5))),'trap');this.ui.changed('stats');return go();
+      case 385:{const n=o.z?o.z-1:this.no,q=o.quality,w=o.owner;if(n===this.no&&Math.floor(P.x)===q&&Math.floor(P.y)===w)return go();if(!this.level(n)){this.ui.log('level '+(n+1)+' is missing');return;}this.teleporting=true;this.enter(n,q+.5,w+.5);this.ui.flash('#000000');this.ui.sound('teleport');return;}
+      case 386:{const id=(o.quality<<5|o.owner)&511,sx=(src&&src.tx!==undefined&&!o.tx?x:x)+(o.x+.5)/8,sy=y+(o.y+.5)/8,c=this.R.obj.get(id)||{name:''},mg=id>=20&&id<24;this.shoot({x:sx,y:sy,z:Z(o.z)+.03,yaw:o.heading*Math.PI/4,pitch:0,speed:5,power:mg?12:8,burst:mg?.8:0,picture:id===20?'fire':id===21?'lightning':id===22||id===23?'magic':'object',id});return go();}
+      case 387:return uw2?this.hack2(o,x,y,src,d):this.hack1(o,x,y,src,d);
+      case 389:{const ty=(o.quality&1)|(o.heading<<1),ft=o.quality>>1,nf=L.tex.floors.length-(uw2?1:0);for(let j=0;j<=o.y;j++)for(let i=0;i<=o.x;i++){const t=L.tiles[((y+j)&63)*64+((x+i)&63)];t.type=ty>9?1:ty;t.floor=o.z>>3;if(ft<Math.min(nf,uw2?15:10))t.ftex=ft;if(o.owner<(uw2?63:48))t.wtex=o.owner;t.changed=true;for(const k of t.list){if(k.npc)k.fz=Math.max(k.fz,0);}}
+        this.ui.changed('tiles');if(Math.hypot(P.x-x,P.y-y)<8)this.ui.sound('rumble');if(this.w.floorH(P.x,P.y)>P.z)P.z=this.w.floorH(P.x,P.y);return go();}
+      case 390:{const e=this.bySpell(((o.quality&15)<<4)|(o.owner&15));if(e&&e.spell){const s=e.spell;if(s.does==='missile')this.shoot({x:x+(o.x+.5)/8,y:y+(o.y+.5)/8,z:Z(o.z)+.1,yaw:o.heading*Math.PI/4,pitch:0,speed:6,power:s.power,burst:s.burst||0,picture:s.picture});else if(s.does==='wind'){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}else this.effect(s,{free:true});}return go();}
+      case 391:{const c=T[o.link];if(!c||rnd(64)<o.quality)return;if(!c.id)return;const n=this.copy(c);if(n.npc&&this.npcs().length>140)return;this.put(n,x+(c.x+.5)/8,y+(c.y+.5)/8,Math.max(Z(c.z),0));if(n.npc)n.fz=this.w.floorH(n.fx,n.fy);return;}
+      case 392:{const dr=tl&&tl.list.find(k=>isDoor(k.id));if(!dr)return go();const lk=this.kids(dr).find(k=>k.id===271),op=dr.id>=328,want=o.quality===1?true:o.quality===2?false:!op;if(lk)lk.flags&=~1;else if(!want&&o.link&&!o.isq&&T[o.link]&&T[o.link].id===271)dr.kids.push(this.copy(T[o.link]));if(want!==op)this.setDoor(dr,want);return go();}
+      case 395:{const t=L.tiles[o.owner*64+o.quality],k=T[o.link];if(t&&k){const i=t.list.indexOf(k);if(i>=0){t.list.splice(i,1);this.ui.changed('things');}}return;}
+      case 396:{const id=(o.quality<<5|o.owner)&511;if(this.all().some(k=>k.id===id))return go();return;}
+      case 397:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y,b=P.vars;if(o.z===0){const w=v>>5,m=1<<(v&31),q=P.bits||(P.bits={});q[w]=o.heading===1?(q[w]|0)&~m:o.heading===5?(q[w]|0)^m:(q[w]|0)|m;}
+        else{const a=b[o.z]|0;b[o.z]=[a+v,a-v,v,a&v,a|v,a^v,a<<v,a][o.heading]&63;}return go();}
+      case 398:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y;let c=0;for(let i=o.z;i<=o.z+o.heading;i++){if(o.x)c+=P.vars[i]|0;else c=c<<3|((P.vars[i]|0)&7);}if(c===v)return go();if(uw2&&o.next&&T[o.next]&&(isTrap(T[o.next].id)||isTrig(T[o.next].id)))isTrap(T[o.next].id)?this.trap(T[o.next],x,y,src,d+1):this.trigger(T[o.next],src);return;}
+      case 399:return go();
+      case 400:this.say(G.text.get(9,o.quality<<5|o.owner));return go();
+      case 401:if(uw2)this.gain(o.quality<<5|o.owner);return go();
+      case 402:P.vz=Math.max(P.vz,o.quality/24*this.R.movement.jump);P.air=true;return go();
+      case 394:if(uw2){const s=this.R.skills[o.quality];if(s&&this.raise(s.id,o.owner))this.say(this.t1(33)+' '+s.name+'.');}return go();
+      case 405:{const lo=Math.min(o.quality,o.owner),hi=Math.max(o.quality,o.owner),t=tl;t.up=t.up===undefined?true:t.up;if(t.floor>=hi)t.up=false;if(t.floor<=lo)t.up=true;t.floor=clamp(t.floor+(t.up?1:-1),lo,hi);t.changed=true;this.ui.changed('tiles');return go();}
+      case 407:{const f=o.owner,t=tl;const was=t.floor;t.floor=clamp(o.z>>3,0,15);if(was===t.floor)t.floor=clamp(f,0,15);t.ftex=(o.x|((o.y>>1&1)<<3));t.changed=true;this.ui.changed('tiles');return go();}
+      case 408:{const v=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]][o.heading];for(let i=0;i<Math.max(1,o.quality);i++){const X=x+v[0]*i,Y=y+v[1]*i,t=L.tiles[Y*64+X];if(!t)break;const ex=t.list.find(k=>k.id===356&&k.trapBridge===o.i);if(ex)this.lift(ex);else{const b=this.make(356);b.tex=o.owner;b.trapBridge=o.i;this.put(b,X+.45,Y+.45,Z(o.z));}}return go();}
+      default:this.ui.log('trap '+o.id+' ('+(G.text.get(4,o.id)||'?')+' q'+o.quality+' o'+o.owner+') does nothing yet');return go();}}
+  hack1(o,x,y,src,d){const P=this.P,L=this.L,t=L.tiles[y*64+x];
+    switch(o.quality){
+      case 2:return this.next(o,x,y,src,d);
+      case 3:if(this.lever){t.floor=clamp(this.lever.flags+(o.z>>3)-1,0,15);t.changed=true;this.ui.changed('tiles');this.ui.sound('rumble');}break;
+      case 5:for(const n of this.npcs())if((this.R.mon.get(n.id)||{}).race===o.owner&&this.dist(n)<9){n.npc.attitude=0;n.npc.goal=5;}break;
+      case 24:{/* the bullfrog puzzle: two levers aim at a square of the pond, two more raise or lower it */const f=P.frog||(P.frog={x:0,y:0});if(this.no!==4&&this.no!==3){this.say(this.t1(191));break;}
+        if(o.owner===2)f.x=(f.x+1)&7;else if(o.owner===3)f.y=(f.y+1)&7;else if(o.owner===4){for(let j=0;j<8;j++)for(let i=0;i<8;i++)L.tiles[(y+j)*64+x+i].floor=4;this.say(this.t1(193));}
+        else{const ox=48,oy=48,c=f.x,r=f.y;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=c+i,Y=r+j;if(X<0||Y<0||X>7||Y>7)continue;const k=L.tiles[(oy+Y)*64+ox+X];const s=(i===0&&j===0?2:1)*(o.owner?1:-1);if(k.type){k.floor=clamp(k.floor+s,0,12);k.changed=true;}}}this.ui.changed('tiles');break;}
+      case 42:this.talkTo({id:127,tx:x,ty:y,npc:{whoami:25,attitude:2,goal:0,hp:1,level:1,talked:0},kids:[]});break;
+      case 63:this.ui.ending('win');break;
+      default:if(!this.special(o,x,y,src,d))return;}
+    return this.next(o,x,y,src,d);}
+  hack2(o,x,y,src,d){const P=this.P,L=this.L,t=L.tiles[y*64+x];
+    switch(o.quality){
+      case 3:if(this.lever){t.floor=clamp(this.lever.flags+(o.z>>3)-1,0,15);t.changed=true;this.ui.changed('tiles');}break;
+      case 5:for(const n of this.npcs())if((this.R.mon.get(n.id)||{}).race===o.owner&&this.dist(n)<9){n.npc.attitude=0;n.npc.goal=5;}break;
+      case 54:{/* the gem turns (a timer sets this off): variable 6 counts round the faces that are open */const n=this.gemOpen().length-1;P.vars[6]=(P.vars[6]|0)+1>Math.max(0,n)?0:(P.vars[6]|0)+1;break;}
+      case 55:this.gemPad(src);break;
+      default:if(!this.special(o,x,y,src,d))return;}
+    return this.next(o,x,y,src,d);}
+  gemName(i){return this.t1([75,76,77,78,79,80,81,82,83][i+1]);}
+  /* the great blackrock gem. Which faces can carry you follows story clock 1 (rules: gem.open_by_clock); a fused key gem
+     (string 338) opens its face too. The stepping stones round the gem (trap 55) each lead to one of two worlds, picked by
+     variable 6, which a timer turns (trap 54); a closed face bounces you back (348). Touching the gem itself uses the face
+     variable 6 points at. story.gem_free_choice in the rules lets you pick any world instead. */
+  gemOpen(){const P=this.P,g=this.R.gem||{},c=P.xclock[1]|0;let open=[0];for(const [lim,l] of g.open_by_clock||[])if(c<lim){open=l.slice();break;}
+    for(let k=0;k<8;k++)if((P.faces|0)>>k&1&&!open.includes(k))open.push(k);return open.sort((a,b)=>a-b);}
+  gemGo(k){const W=this.R.worlds||[],w=W[k+1];if(k<0||!w){this.say(this.t1(348));return true;}
+    this.ui.film([]).then(()=>{this.enter(w.level,w.square[0]+.5,w.square[1]+.5);this.say(this.t1(73)+this.gemName(k)+'.');});return true;}
+  gemPad(src){const P=this.P,g=this.R.gem||{},open=this.gemOpen(),v=P.vars[6]|0,pad=(g.pads||[]).find(p=>src&&p[0][0]===src.x&&p[0][1]===src.y);
+    if(!pad)return this.gem();const [a,b]=pad[1],pick=v===0?[a,b]:[b,a];return this.gemGo(pick.find(k=>open.includes(k))??-1);}
+  gem(){const W=this.R.worlds||[],P=this.P,S=this.R.story||{};if(S.gem_free_choice){this.ui.gem&&this.ui.gem(W);return true;}
+    const open=this.gemOpen(),k=open[(P.vars[6]|0)%open.length];return this.gemGo(k);}
+
+  /* ---------- talking ---------- */
+  handle(o){let i=this.handles.indexOf(o);if(i<0){this.handles.push(o);i=this.handles.length-1;}return i+1;}
+  talkTo(n){const P=this.P,G=this.G;if(this.conv||n.act==='dying')return false;let slot=n.npc.whoami;if(!slot||!G.conv(slot))slot=256+(n.id-64);
+    if((n.npc.attitude===0&&n.npc.goal===5&&n.id!==127)||!G.conv(slot)){this.say(this.t1(G.uw2?170:156));return false;}
+    this.handles=[];const kids=()=>this.kids(n).filter(k=>!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id)&&k.id!==271);
+    const C=this.conv={npc:n,slot,name:G.text.get(7,n.npc.whoami+16)||this.plain(n,1).replace(/^an? /,''),mine:[],theirs:[],barter:false,likes:[],dislikes:[],goods:kids,patience:3+rnd(3)};
+    const val=o=>((this.R.obj.get(o.id)||{}).value||0)*this.count(o)*(.4+o.quality/80),liked=(l,o)=>l.some(v=>v===o.id||(v>=1000&&(o.id>>4)===v-1000));
+    const worth=l=>l.reduce((s,o)=>s+val(o)*(liked(C.likes,o)?1.5:liked(C.dislikes,o)?.5:1),0);
+    const give=(o)=>{const i=n.kids.indexOf(o);if(i>=0)n.kids.splice(i,1);C.theirs=C.theirs.filter(k=>k!==o);if(this.load()+this.mass(o)>P.maxload){this.put(o,P.x,P.y,P.z);return 2;}this.give(o);return 1;};
+    const list=a=>{const l=[];const m=this.convMem;return l;};
+    const VARS={play_hunger:()=>P.hunger,play_health:()=>P.hp,play_hp:()=>P.hp,play_arms:()=>0,play_power:()=>P.str,play_mana:()=>P.mana,play_level:()=>P.level,new_player_exp:()=>0,play_name:()=>P.name,play_poison:()=>P.poison,play_drawn:()=>P.drawn?1:0,play_sex:()=>P.female?1:0,
+      npc_xhome:()=>n.npc.xhome,npc_yhome:()=>n.npc.yhome,npc_whoami:()=>n.npc.whoami,npc_hunger:()=>n.npc.hunger,npc_health:()=>n.npc.hp,npc_hp:()=>n.npc.hp,npc_arms:()=>0,npc_power:()=>(this.R.mon.get(n.id)||{}).strength||0,npc_goal:()=>n.npc.goal,npc_attitude:()=>n.npc.attitude,npc_gtarg:()=>n.npc.gtarg,npc_talkedto:()=>n.npc.talked,npc_level:()=>n.npc.level,npc_name:()=>C.name,
+      dungeon_level:()=>this.no+1,riddlecounter:()=>P.riddle||0,game_time:()=>Math.floor(P.time),game_days:()=>Math.floor(P.time/1440),game_mins:()=>Math.floor(P.time%1440)};
+    const self=this,host={globals:s=>P.globals[s],keep:(s,m)=>{P.globals[s]=m;},getVar:v=>VARS[v]?VARS[v]():0,female:()=>P.female,log:m=>this.ui.log(m),count:o=>this.count(o),handle:o=>this.handle(o),offered:()=>C.mine,
+      setVar(v,x){const a={npc_goal:'goal',npc_attitude:'attitude',npc_gtarg:'gtarg',npc_xhome:'xhome',npc_yhome:'yhome'}[v];if(a)n.npc[a]=x;else if(v==='npc_talkedto')n.npc.talked=1;else if(v==='npc_hp'&&x>0)n.npc.hp=x;else if(v==='riddlecounter')P.riddle=x;else if(v==='play_hunger')P.hunger=clamp(x,0,255);else if(v==='play_hp'&&x>0&&x<=P.maxhp)P.hp=x;else if(v==='play_mana'&&x>=0)P.mana=Math.min(P.maxmana,x);else if(v==='play_poison')P.poison=Math.max(0,x);},
+      giveToNpc(l,q){let ok=false;for(const h of l){const o=self.handles[h-1];if(!o)continue;const it=q>0&&self.count(o)>q?self.split(o,q):o;C.mine=C.mine.filter(k=>k!==it);if(self.remove(it)||it!==o){self.kids(n).push(it);ok=true;}else if(n.kids.includes(o))ok=true;}self.ui.changed('barter');return ok;},
+      judge(){const a=worth(C.mine),b=C.theirs.reduce((s,o)=>s+val(o),0),r=b?a/b:9,sk=P.skills.appraise+die(12);if(sk<8)return 'You are not sure what to make of this trade.';return r>1.6?'This trade is much in their favour.':r>1.1?'This trade is a little in their favour.':r>.85?'This seems a fair trade.':r>.5?'This trade is in your favour.':'You would be getting a wonderful bargain.';},
+      offer(){const a=worth(C.mine)*(1+P.skills.charm/60),b=C.theirs.reduce((s,o)=>s+val(o),0);if(!C.mine.length&&C.theirs.length||a<b*(1.15-n.npc.attitude*.08)){C.patience--;return false;}for(const o of C.mine.slice()){self.remove(o);self.kids(n).push(o);}C.mine=[];for(const o of C.theirs.slice())give(o);C.theirs=[];self.ui.changed('barter');return true;},
+      demand(){const m=self.R.mon.get(n.id)||{level:3};if(P.level*3+P.str/3+P.skills.charm/3+die(12)>m.level*3+18){for(const o of C.theirs.slice())give(o);n.npc.attitude=Math.max(1,n.npc.attitude-1);self.ui.changed('barter');return true;}n.npc.attitude=0;n.npc.goal=5;return false;},
+      call(f,a){const H=i=>self.handles[i-1],match=(o,id)=>o.id===id||(id>=1000&&(o.id>>4)===id-1000);
+        switch(f){
+          case 'get_quest':return P.quest[a[0]]|0;case 'set_quest':P.quest[a[1]]=a[0];return 0;
+          case 'x_skills':{const s=self.R.skills[a[1]];if(!s)return 0;if(a[0]>=0&&a[0]<=30)P.skills[s.id]=a[0];else if(a[0]===9999)self.raise(s.id,1);self.derive();return P.skills[s.id];}
+          case 'x_traps':if(a[0]>=0&&a[0]<=63)P.vars[a[1]]=a[0];return P.vars[a[1]]|0;
+          case 'x_clock':if(a[0]>=0&&a[0]<10000)P.xclock[a[1]]=a[0];return P.xclock[a[1]]|0;
+          case 'x_exp':self.gain(a[0]);return 0;
+          case 'take_from_npc':{let r=1,any=0;for(const o of kids())if(match(o,a[0])){any=1;if(give(o)===2)r=2;if(a[0]<1000)break;}return any?r:1;}
+          case 'take_id_from_npc':{const o=H(a[0]);return o?give(o):1;}
+          case 'take_from_npc_inv':{const o=kids()[0];return o?self.handle(o):0;}
+          case 'find_inv':{const l=a[0]?self.all():kids(),o=l.find(k=>match(k,a[1]));return o?self.handle(o):0;}
+          case 'find_barter':{const o=C.mine.find(k=>match(k,a[0]));return o?self.handle(o):0;}
+          case 'count_inv':{const o=H(a[0]);return o?self.count(o):0;}
+          case 'do_inv_create':{const o=self.make(a[0]);self.kids(n).push(o);return self.handle(o);}
+          case 'do_inv_delete':{const k=self.kids(n),i=k.findIndex(o=>match(o,a[0]));if(i>=0)k.splice(i,1);return 0;}
+          case 'check_inv_quality':{const o=H(a[0]);return o?o.quality:0;}case 'set_inv_quality':{const o=H(a[1]);if(o)o.quality=a[0]&63;return 0;}
+          case 'identify_inv':{const o=H(a[3]);return o?Math.round(val(o)):0;}
+          case 'x_obj_stuff':{const o=H(a[8]);if(o){if(a[3]>=0){o.isq=1;o.link=a[3]>=512?a[3]:a[3]+512;}if(a[5]>=0)o.owner=a[5]&63;if(a[6]>=0)o.quality=a[6]&63;if(a[7]>0)o.known=true;}return 0;}
+          case 'place_object':{const o=H(a[2]);if(o){const i=n.kids.indexOf(o);if(i>=0)n.kids.splice(i,1);self.put(o,a[1]+.5,a[0]+.5,self.w.floorH(a[1]+.5,a[0]+.5));}return 0;}
+          case 'gronk_door':{const t=self.L.tiles[a[1]*64+a[2]],dr=t&&t.list.find(k=>isDoor(k.id));if(dr){const l=self.kids(dr).find(k=>k.id===271);if(l)l.flags&=~1;self.setDoor(dr,!a[0]);}return dr?1:0;}
+          case 'set_attitude':for(const k of self.npcs())if(k.npc.whoami===a[1]){k.npc.attitude=a[0]&3;}return 0;
+          case 'set_race_attitude':{const rc=(self.R.mon.get(n.id)||{}).race;for(const k of self.npcs())if((self.R.mon.get(k.id)||{}).race===rc&&Math.hypot(k.fx-(n.fx||P.x),k.fy-(n.fy||P.y))<12)k.npc.attitude=a[0]&3;n.npc.attitude=a[0]&3;return 0;}
+          case 'set_likes_dislikes':C.wantLists=a;return 0;
+          case 'setup_to_barter':C.barter=true;self.ui.changed('barter');return 0;
+          case 'end_barter':case 'do_decline':C.mine=[];C.theirs=[];self.ui.changed('barter');return 0;
+          case 'remove_talker':C.leave=true;return 0;
+          case 'teleport_talker':if(n.fx!==undefined){self.lift(n);self.put(n,a[1]+.5,a[0]+.5,self.w.floorH(a[1]+.5,a[0]+.5));}return 0;
+          case 'teleport_player':C.go=[a[0],a[2],a[1]];return 1;
+          case 'transform_talker':if(a[3]>=0)n.id=64+(a[3]&63);if(a[2]>=0)n.npc.whoami=a[2];self.ui.changed('things');return 0;
+          case 'switch_pic':C.face=a[0];C.name=G.text.get(7,a[0]+16)||C.name;return 0;
+          case 'give_all_stuff':{for(const o of kids())give(o);return 1;}
+          case 'x_obj_pos':case 'babl_hack':case 'add_event':case 'gronk_trigger':case 'set_sequence':self.ui.log('talk: '+f+'('+a.join(', ')+') does nothing yet');return 0;}
+        self.ui.log('talk: '+f+' does nothing yet');return 0;}};
+    C.run=talk(G,slot,host);this.ui.talk(C);return true;}
+  /* the page asks for the next line; answer is the picked choice or typed words */
+  talkStep(answer){const C=this.conv;if(!C)return null;const r=C.run.next(answer);if(!r.done)return r.value;this.endTalk();return null;}
+  endTalk(){const C=this.conv;if(!C)return;this.conv=null;const n=C.npc;n.npc.talked=1;if(C.leave)this.lift(n);if(n.npc.attitude===0&&n.npc.goal!==5&&n.id!==127)n.npc.goal=5;this.ui.changed('stats');if(C.go)this.enter(C.go[0]?C.go[0]-1:this.no,C.go[1]+.5,C.go[2]+.5);}
+
+  /* ---------- time ---------- */
+  sleep(bed){const P=this.P,uw2=this.G.uw2,S=this.R.survival;if(this.npcs().some(n=>n.npc.attitude===0&&n.npc.goal===5&&this.dist(n)<7&&n.act!=='dying')){this.say(this.t1(14));return false;}if(this.liquid(P.x,P.y)==='water'){this.say(this.t1(20));return false;}
+    this.say(this.t1(uw2?(bed?23:15):15));const good=P.hunger>40;P.hp=Math.min(P.maxhp,P.hp+Math.round(P.maxhp*(good?bed?.9:.7:.3)));P.mana=Math.min(P.maxmana,P.mana+Math.round(P.maxmana*(good?1:.5)));P.fatigue=0;P.time+=S.sleep_hours*60;P.hunger=Math.max(0,P.hunger-S.sleep_hours*S.hunger_per_hour*.6);P.spells=[];
+    this.douse();
+    for(const o of this.all()){const l=this.R.light.get(o.id);if(l&&l.on&&l.minutes){o.quality=0;o.id=l.other;}}
+    const d=!uw2&&good?this.dream():null;this.say(this.t1(good?18:19));if(d)this.ui.film([d]);this.ui.ending('sleep');this.ui.changed('stats');return true;}
+  /* the silver seed: planted on open ground it grows into a tree you come back to if you die */
+  plant(o){const P=this.P;if(this.G.uw2)return false;const x=P.x+Math.sin(P.yaw)*.5,y=P.y+Math.cos(P.yaw)*.5,lq=this.liquid(x,y),t=this.tile(x,y);
+    if(!t||t.type!==1&&!(t.type>=2&&t.type<=5)||lq||Math.abs(this.w.floorH(x,y)-P.z)>.3){this.say(this.t1(10));return true;}
+    if(P.sapling){const L=this.level(P.sapling.no),tl=L&&L.tiles[Math.floor(P.sapling.y)*64+Math.floor(P.sapling.x)];if(tl){const k=tl.list.findIndex(q=>q.id===458);if(k>=0)tl.list.splice(k,1);}}
+    this.consume(o);const tree=this.make(458);this.put(tree,x,y,this.w.floorH(x,y));P.sapling={no:this.no,x,y};this.say(this.t1(12));this.ui.changed('things');return true;}
+  pickTree(o){const P=this.P;this.lift(o);P.sapling=null;this.give(this.make(290));this.say(this.t1(9));return true;}
+  /* Garamon's visits: a new dream each time you sleep well after going deeper than at your last dream */
+  dream(){const P=this.P,F=(this.R.films||{}).dreams||[],n=P.dreams|0;if(n>=F.length)return null;const deep=Math.max(P.deepest|0,this.no);
+    if(n>0&&deep<n&&(this.R.story||{}).dreams_follow_depth!==false)return null;P.dreams=n+1;return F[n];}
+  condition(){const P=this.P,uw2=this.G.uw2,h=(uw2?117:104)+clamp(Math.floor(P.hunger/29),0,8),f=(uw2?131:118)-clamp(Math.floor(P.fatigue/30),0,5),hr=Math.floor(P.time%1440/120),d=Math.floor(P.time/1440);
+    return [this.t1(uw2?68:64)+' '+this.t1(h)+(uw2?' and ':' and ')+this.t1(f)+'.',uw2?'':this.t1(65)+' '+this.t1(411+this.no)+' '+this.t1(66),this.t1(uw2?69:67)+' '+this.t1(411+Math.min(d,60))+' '+this.t1(uw2?70:68),this.t1(uw2?72:70)+' '+this.t1((uw2?84:71)+hr)+'.',P.poison?this.t1(uw2?104:91)+' '+this.t1((uw2?97:84)+clamp(Math.floor(P.poison/4),0,4))+' '+this.t1(uw2?105:92):''].filter(Boolean).join('\n');}
+  /* as in the original, a light only shines from a hand or a shoulder; one put away in the pack goes out */
+  light(){let b=0;for(const s of LIGHT_SLOTS){const o=this.P.wear[s],l=o&&this.R.light.get(o.id);if(l&&l.on)b=Math.max(b,l.brightness);}return clamp(Math.max(b,this.on('light')),0,7);}
+  douse(){const held=new Set(LIGHT_SLOTS.map(s=>this.P.wear[s]).filter(Boolean));let n=0;const walk=l=>{for(const o of l){const L=this.R.light.get(o.id);if(L&&L.on&&!held.has(o)){o.id=L.other;n++;}if(o.kids)walk(o.kids);}};walk(this.P.pack);for(const s of WEAR){const o=this.P.wear[s];if(o&&!held.has(o)){const L=this.R.light.get(o.id);if(L&&L.on){o.id=L.other;n++;}}}if(n)this.ui.changed('inv');return n;}
+  mark(x,y){const k=this.no,s=this.P.seen[k]||(this.P.seen[k]={});s[y*64+x]=1;}
+  see(){const P=this.P,X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(t&&t.type&&(Math.abs(i)+Math.abs(j)<2||this.w.clear(P.x,P.y,P.z+.6,X+i+.5,Y+j+.5,Math.max(this.w.floorH(X+i+.5,Y+j+.5)+.3,P.z+.3),(x,y)=>this.boxes(x,y))))this.mark(X+i,Y+j);}}
+
+  /* one step of play. inp: {fwd, side, turn, run, jump, up, down} each -1..1 or true */
+  step(dt,inp){const P=this.P,M=this.R.movement;if(!P||P.dead||this.conv)return;dt=Math.min(dt,.05);this.clock+=dt;if(this.castWait>0)this.castWait-=dt;
+    P.time+=dt*.1;                                         /* one second of play is six of the game's */
+    const boxes=(x,y)=>this.boxes(x,y).concat(this.bodies(x,y)),lq=P.z<=this.w.floorH(P.x,P.y)+.03?this.liquid(P.x,P.y):'',swim=lq==='water'&&!this.on('water_walk'),fly=this.on('fly'),lev=fly||this.on('levitate');
+    P.swimming=swim;P.yaw=(P.yaw+(inp.turn||0)*M.turn*dt+TAU)%TAU;
+    const walking=inp.walk||(inp.run===false);let sp=(swim?M.swim:walking?M.walk:M.run)*(this.on('speed')?1.5:1);if(this.load()>P.maxload*.9)sp*=.7;let f=inp.fwd||0,s=inp.side||0;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}if(f<0)f*=(M.back||sp*.6)/sp;
+    if(P.stun>0){P.stun-=dt;f=s=0;}
+    const want={x:(Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,y:(Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp},g=P.air&&!lev?2.2:lq==='ice'?1.5:14;P.vx=(P.vx||0)+(want.x-(P.vx||0))*Math.min(1,g*dt);P.vy=(P.vy||0)+(want.y-(P.vy||0))*Math.min(1,g*dt);
+    const ox=P.x,oy=P.y,slow=walking&&!P.air&&!lev&&l>0,p={x:P.x,y:P.y,z:P.z};
+    const mv=()=>this.w.move(p,P.vx*dt,P.vy*dt,M.body_radius,M.body_height,P.air?.12:M.step_up,boxes);mv();
+    /* walking slowly you stop at a ledge, as in the game; running takes you over */
+    if(slow&&p.floor!==undefined&&p.floor<P.z-.55&&!swim){p.x=ox;p.y=oy;p.floor=undefined;P.vx=P.vy=0;}
+    P.x=p.x;P.y=p.y;const fl=this.w.stand(P.x,P.y,P.z,M.body_radius,M.body_height,P.air?.12:M.step_up,boxes(P.x,P.y))??this.w.floorH(P.x,P.y);
+    if(lev){P.vz=((inp.up||inp.jump?1:0)-(inp.down?1:0))*1.4;P.z=clamp(P.z+P.vz*dt,fl,TOP-M.body_height);P.air=P.z>fl+.02;}
+    else{if(inp.jump&&!P.air&&!swim){P.vz=M.jump*(this.on('leap')?1.45:1);P.air=true;}
+      if(P.air||P.z>fl+.02){const sl=this.on('slow_fall');P.air=true;P.vz-=(sl?2:M.gravity)*dt;if(sl)P.vz=Math.max(P.vz,-1);const nz=P.z+P.vz*dt;if(P.vz>0&&this.w.stand(P.x,P.y,nz,M.body_radius,M.body_height,.05,boxes(P.x,P.y))===null)P.vz=0;else P.z=nz;
+        if(P.z<=fl){const v=-P.vz;P.z=fl;P.vz=0;P.air=false;const lq2=this.liquid(P.x,P.y);if(lq2==='water'&&v>2)this.ui.fx('splash',P.x,P.y,P.z);else if(v>5.2){const d=Math.round((v-5.2)*7-P.skills.acrobat/3);if(d>0)this.hurt(d,'fall');}else if(v>1.5)this.ui.sound('land');}}
+      else{P.z+=(fl-P.z)*Math.min(1,16*dt);if(Math.abs(fl-P.z)<.004)P.z=fl;}}
+    P.walk=(P.walk||0)+Math.hypot(P.x-ox,P.y-oy);if(!P.air&&Math.floor(P.walk/.75)!==this.foot){this.foot=Math.floor(P.walk/.75);if(l>0)this.ui.sound(swim?'swim':'step');}
+    if(lq==='lava'&&!lev){this.lavaT=(this.lavaT||0)-dt;if(this.lavaT<=0){this.lavaT=.8;const b=P.wear.feet;if(!(b&&/dragon/.test((this.R.obj.get(b.id)||{}).name||''))&&!this.G.uw2||this.G.uw2&&!this.on('fireproof'))this.hurt(this.R.survival.lava_damage,'lava');}}
+    if(swim){P.swim+=dt;const S=this.R.survival;if(P.swim>S.drown_seconds+P.skills.swimming*S.drown_per_swimming){P.swim-=3;this.hurt(3,'drown');this.ui.flash('#2040c0');}}else P.swim=Math.max(0,P.swim-dt*3);
+    const k=Math.floor(P.y)*64+Math.floor(P.x);if(k!==this.lastTile){const was=this.lastTile;this.lastTile=k;this.see();if(this.G.uw2&&was>=0)this.leave(was);this.tread(k);}
+    if(this.G.uw2)this.timers(dt);else if(l>0)this.push(dt);
+    if(this.frozen>0)this.frozen-=dt;else{this.stepNpcs(dt);}
+    this.stepShots(dt);this.slowTick(dt);}
+  /* creatures get in the way */
+  bodies(x,y){const out=[];for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=this.w.tile(x+i,y+j);if(!t)continue;for(const o of t.list)if(o.npc&&o.act!=='dying'&&Math.hypot(o.fx-this.P.x,o.fy-this.P.y)>.2)out.push({x0:o.fx-.12,x1:o.fx+.12,y0:o.fy-.12,y1:o.fy+.12,z0:o.fz,z1:o.fz+Z((this.R.obj.get(o.id)||{height:20}).height),o});}return out;}
+  tread(k){const t=this.L.tiles[k],P=this.P;for(const o of t.list.slice()){if(![416,432,422,438,420,436].includes(o.id))continue;if([420,436].includes(o.id)&&P.air)continue;if(Math.abs(Z(o.z)-P.z)>1.3)continue;
+      this.trigger(o,o);if(!(o.flags&2)){const i=t.list.indexOf(o);if(i>=0)t.list.splice(i,1);}if(this.teleporting){this.teleporting=false;return;}}}
+  /* the second game's exit and pressure-release triggers go off when you step off their square */
+  leave(k){const t=this.L.tiles[k],P=this.P;if(!t)return;for(const o of t.list.slice()){if(![423,439,421,437].includes(o.id))continue;if(Math.abs(Z(o.z)-P.z)>1.3)continue;
+      this.trigger(o,o);if(!(o.flags&2)){const i=t.list.indexOf(o);if(i>=0)t.list.splice(i,1);}if(this.teleporting){this.teleporting=false;return;}}}
+  /* timer triggers (second game): each sets off its trap again and again while you are on its level, every "zpos" ticks;
+     story.timer_tick in the rules file is how long a tick lasts in seconds */
+  timers(dt){const L=this.L;if(!L.timers){L.timers=[];for(let i=0;i<4096;i++)for(const o of L.tiles[i].list)if(o.id===425||o.id===441)L.timers.push(o);}
+    if(!L.timers.length)return;const tick=(this.R.story||{}).timer_tick||1;
+    for(const o of L.timers){if(o.gone)continue;o.tt=(o.tt||0)+dt;if(o.tt>=Math.max(1,o.z)*tick){o.tt=0;this.trigger(o,o);if(this.teleporting){this.teleporting=false;return;}}}}
+  /* stairs in the second game are a picture on a wall: the trigger sits in the solid square behind it and goes off when you walk into it */
+  push(dt){if((this.pushWait=(this.pushWait||0)-dt)>0)return;const P=this.P,X=Math.floor(P.x),Y=Math.floor(P.y);
+    for(const [i,j] of [[0,1],[0,-1],[1,0],[-1,0]]){const t=this.w.tile(X+i,Y+j);if(!t||t.type)continue;if((i?(i>0?X+1-P.x:P.x-X):(j>0?Y+1-P.y:P.y-Y))>.24||(Math.sin(P.yaw)*i+Math.cos(P.yaw)*j)<.35)continue;
+      for(const o of t.list.slice())if([416,432].includes(o.id)&&Math.abs(Z(o.z)-P.z)<1){this.pushWait=1.5;this.trigger(o,o);this.teleporting=false;return;}}}
+  slowTick(dt){this.slow=(this.slow||0)+dt;if(this.slow<1)return;this.slow-=1;const P=this.P,S=this.R.survival;const min=.1;
+    for(const s of P.spells)s.left-=1;const n=P.spells.length;P.spells=P.spells.filter(s=>s.left>0);if(P.spells.length!==n)this.ui.changed('spells');
+    P.hunger=Math.max(0,P.hunger-S.hunger_per_hour*min/60);P.fatigue=Math.min(180,P.fatigue+min/6);
+    this.reg=(this.reg||0)+min*(this.on('regen')?25:1);if(this.reg>=S.regen_minutes){this.reg=0;if(P.hunger>0&&!P.poison&&P.hp<P.maxhp)P.hp++;else if(P.hunger<=0){this.hurt(1,'hunger');this.say(this.t1(17));}}
+    this.mreg=(this.mreg||0)+min*(1+P.skills.mana/6)*(this.on('mana_regen')?20:1);if(this.mreg>=S.regen_minutes/2){this.mreg=0;if(P.mana<P.maxmana)P.mana++;}
+    if(P.poison){this.pois=(this.pois||0)+1;if(this.pois>=8){this.pois=0;P.poison--;this.hurt(1+Math.floor(P.poison/6),'poison');}}
+    this.douse();
+    for(const o of this.all()){const l=this.R.light.get(o.id);if(l&&l.on&&l.minutes){o.burn=(o.burn||0)+min;if(o.burn>=l.minutes/6){o.burn=0;o.quality--;if(o.quality<=0){o.quality=0;o.id=l.other;this.say('Your '+this.R.obj.get(o.id).name+' goes out.');this.ui.changed('inv');}}}}
+    this.ui.changed('stats');}
+
+  /* ---------- creatures ---------- */
+  stepNpcs(dt){const P=this.P,C=this.R.combat;
+    for(const n of this.npcs()){const m=this.R.mon.get(n.id);n.t+=dt;if(n.hurt>0)n.hurt-=dt;
+      if(n.act==='dying'){if(n.t>1.1)this.bury(n);continue;}
+      const d=this.dist(n);if(!m||d>14)continue;if(n.cool>0)n.cool-=dt;
+      if(n.poisoned>0){n.poisonT=(n.poisonT||0)+dt;if(n.poisonT>1.5){n.poisonT=0;n.poisoned-=2;this.wound(n,3);if(n.act==='dying')continue;}}
+      if(n.held>0){n.held-=dt;n.act='idle';continue;}
+      if(/^attack/.test(n.act)){if(n.t>.7){n.act='ready';n.t=0;}continue;}
+      const hostile=n.npc.attitude===0||n.npc.goal===5||n.npc.goal===9;n.look=(n.look||0)-dt;
+      if(n.look<=0){n.look=.4+Math.random()*.3;const st=this.on('stealth'),r=C.notice-P.skills.sneak/6-st*1.6;n.seen=hostile&&d<(n.hunting?r+4:r)&&this.sees(n);if(n.seen){if(!n.hunting)this.ui.sound('notice');n.hunting=6;n.lx=P.x;n.ly=P.y;}}
+      if(n.hunting>0)n.hunting-=dt;const sp=m.speed/12*2.5;let tx,ty,go=0;
+      if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
+      else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
+        const caster=m.intelligence>=20&&/mage|human|gazer|liche|Tyball|brain|imp/i.test(m.name+(n.npc.whoami===231?'Tyball':''));
+        if(d<reach&&Math.abs(n.fz-P.z)<.9){if(n.cool<=0&&n.seen){n.cool=C.creature_pause*(.7+Math.random()*.6);this.strikePlayer(n,m);}else if(!/^attack/.test(n.act))n.act='ready';if(d<.5){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}}
+        else{if(caster&&n.seen&&n.cool<=0&&d<7){n.cool=C.creature_pause*2;n.act='attack2';n.t=0;const a=Math.atan2(P.x-n.fx,P.y-n.fy)+(Math.random()-.5)*.12;this.shoot({x:n.fx+Math.sin(a)*.3,y:n.fy+Math.cos(a)*.3,z:n.fz+.5,yaw:a,pitch:Math.atan2(P.z+.45-n.fz-.5,d),speed:4.5,power:6+m.level,picture:m.level>14?'fire':'magic',from:n});continue;}tx=n.lx;ty=n.ly;go=1;}}
+      else{/* wander near home, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;if(!still){n.wait=(n.wait||Math.random()*5)-dt;if(n.wait<=0){n.wait=2+Math.random()*6;if(Math.random()<.6){n.wx=n.npc.xhome+.5+(Math.random()-.5)*5;n.wy=n.npc.yhome+.5+(Math.random()-.5)*5;}else n.wx=undefined;}if(n.wx!==undefined&&Math.hypot(n.wx-n.fx,n.wy-n.fy)>.3){tx=n.wx;ty=n.wy;go=.45;}}}
+      if(go){const a=Math.atan2(tx-n.fx,ty-n.fy)+(n.dizzy>0?(n.dizzy-=dt,Math.sin(n.t*3)*1.5):0)+(n.side||0),st=sp*go*dt;n.face=a;const q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
+        const solids=(x,y)=>this.boxes(x,y).concat(this.near2(n,x,y));const before=q.x*1e3+q.y;let ok=this.w.move(q,Math.sin(a)*st,Math.cos(a)*st,.16,Math.min(.6,Z((this.R.obj.get(n.id)||{height:16}).height)),fly?1:.3,solids);
+        const lq=ok?this.liquid(q.x,q.y):'';if(ok&&((m.kind==='swimming')!==(lq==='water'))&&!fly&&m.kind!=='ethereal')ok=false;if(ok&&lq==='lava'&&!/fire|golem/.test(m.name)&&!fly)ok=false;if(ok&&q.floor<n.fz-.6&&!fly&&!(n.hunting>0))ok=false;
+        if(ok){this.moveNpc(n,q.x,q.y,q.floor);n.act='walk';n.stuck=0;if(n.side)n.side*=.96;}
+        else{n.act=hostile&&n.hunting>0?'ready':'idle';n.stuck=(n.stuck||0)+1;n.side=(n.stuck%2?1:-1)*(.8+Math.random());n.wx=undefined;const dr=hostile&&n.hunting>0&&m.intelligence>6&&this.boxes(q.x,q.y).find(b=>isDoor(b.o.id)&&b.o.id<326&&Math.hypot(b.o.tx+.5-n.fx,b.o.ty+.5-n.fy)<1.1);if(dr&&!(this.kids(dr.o).find(k=>k.id===271&&(k.flags&1)))&&!(dr.o.owner&2))this.setDoor(dr.o,true);}}
+      else if(!/^attack|ready/.test(n.act)||!(n.hunting>0))n.act='idle';
+      const fly=m.kind==='flying',f=this.w.floorH(n.fx,n.fy)+(fly?.45+Math.sin(n.t*2)*.08:0);const br=this.boxes(n.fx,n.fy).find(b=>b.bridge&&Math.floor(n.fx)===b.x0&&Math.floor(n.fy)===b.y0&&b.z1<=n.fz+.3);const aim=br?Math.max(f,b2(br)):f;n.fz+=clamp(aim-n.fz,-4*dt,3*dt);}}
+  near2(n,x,y){const out=[],P=this.P;if(Math.hypot(P.x-x,P.y-y)<1)out.push({x0:P.x-.15,x1:P.x+.15,y0:P.y-.15,y1:P.y+.15,z0:P.z,z1:P.z+.75,o:P});for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=this.w.tile(x+i,y+j);if(t)for(const o of t.list)if(o.npc&&o!==n&&o.act!=='dying'&&Math.hypot(o.fx-n.fx,o.fy-n.fy)>.2)out.push({x0:o.fx-.1,x1:o.fx+.1,y0:o.fy-.1,y1:o.fy+.1,z0:o.fz,z1:o.fz+.6,o});}return out;}
+  moveNpc(n,x,y,fl){const tx=Math.floor(x),ty=Math.floor(y);if(tx!==n.tx||ty!==n.ty){const t=this.tileOf(n),i=t.list.indexOf(n);if(i>=0)t.list.splice(i,1);n.tx=tx;n.ty=ty;this.tileOf(n).list.push(n);for(const w of this.tileOf(n).list.slice())if(w.ward&&n.npc.attitude===0){this.lift(w);this.wound(n,w.ward);this.say(this.t1(this.G.uw2?260:245).trim()+'.');}}n.fx=x;n.fy=y;n.x=clamp(Math.floor((x-tx)*8),0,7);n.y=clamp(Math.floor((y-ty)*8),0,7);}
+
+  /* ---------- saving: the player whole, and for each visited level only what has changed ---------- */
+  save(){const P=this.P,F=['id','flags','enchant','doordir','invis','isq','tex','z','heading','y','x','quality','owner','link'],pack=o=>{const r={i:o.i,f:F.map(k=>o[k]|0)};if(o.npc)r.n=Object.assign({},o.npc);if(o.npc)r.p=[+o.fx.toFixed(2),+o.fy.toFixed(2),+o.fz.toFixed(2)];if(o.known)r.k=1;if(o.found)r.s=1;if(o.ward)r.w=o.ward;if(o.kids&&(o.kids.length||o.link||o.i>=1024))r.c=o.kids.map(k=>isTrap(k.id)||isTrig(k.id)?k.i:pack(k));return r;};
+    const out={v:1,game:this.G.uw2?'uw2':'uw1',no:this.no,uid:this.uid,P:Object.assign({},P,{pack:P.pack.map(pack),wear:Object.fromEntries(Object.entries(P.wear).filter(([,o])=>o).map(([k,o])=>[k,pack(o)]))}),L:{}};
+    for(const [n,L] of this.levels){const raw=this.G.level(n),S={t:[],l:[]};L.tiles.forEach((t,k)=>{const r=raw.tiles[k];if(t.type!==r.type||t.floor!==r.floor||t.ftex!==r.ftex||t.wtex!==r.wtex)S.t.push([k,t.type,t.floor,t.ftex,t.wtex]);
+        const ids=[];const seen=new Set();for(let i=r.first;i&&!seen.has(i);i=raw.things[i].next){seen.add(i);ids.push(i);}
+        const same=ids.length===t.list.length&&t.list.every((o,j)=>{const w=raw.things[ids[j]];return o.i===w.i&&!o.npc&&!(o.kids&&o.link&&!isTrap(o.id)&&!isTrig(o.id))&&F.every(f=>(o[f]|0)===(w[f]|0));});
+        if(!same)S.l.push([k,t.list.map(o=>isTrap(o.id)||isTrig(o.id)?o.i:pack(o))]);});out.L[n]=S;}
+    return JSON.stringify(out);}
+  restore(text){const S=JSON.parse(text);if(S.v!==1||S.game!==(this.G.uw2?'uw2':'uw1'))throw new Error('this save is for another game');const F=['id','flags','enchant','doordir','invis','isq','tex','z','heading','y','x','quality','owner','link'];
+    this.levels.clear();this.conv=null;this.shots=[];this.uid=S.uid;
+    const un=(r,L)=>{if(typeof r==='number')return L?L.things[r]:null;let o=L&&r.i<1024&&r.i>=0?L.things[r.i]:null;if(!o||!L)o={i:r.i,next:0};F.forEach((k,j)=>{o[k]=r.f[j];});if(r.n)o.npc=Object.assign({},r.n);if(r.k)o.known=true;if(r.s)o.found=true;if(r.w)o.ward=r.w;if(r.c)o.kids=r.c.map(k=>un(k,L)).filter(Boolean);else if(o.i>=1024)o.kids=[];return o;};
+    for(const [n,D] of Object.entries(S.L)){const L=this.level(+n);if(!L)continue;for(const [k,a,b,c,d] of D.t)Object.assign(L.tiles[k],{type:a,floor:b,ftex:c,wtex:d,changed:true});
+      for(const [k,l] of D.l){const t=L.tiles[k];t.list=l.map(r=>{const o=un(r,L);if(!o)return null;o.tx=k&63;o.ty=k>>6;if(o.npc){this.wake(o);if(r.p)[o.fx,o.fy,o.fz]=r.p;}return o;}).filter(Boolean);}}
+    const P=S.P;P.vars=P.vars||new Array(256).fill(0);P.xclock=P.xclock||new Array(32).fill(0);P.quest=P.quest||{};P.pack=P.pack.map(r=>un(r,null));for(const k in P.wear)P.wear[k]=un(P.wear[k],null);this.P=P;this.L=this.levels.get(S.no)||this.level(S.no);this.no=S.no;this.w=this.L.world;this.lastTile=Math.floor(P.y)*64+Math.floor(P.x);P.dead=false;P.vx=P.vy=P.vz=0;
+    this.ui.changed('level');this.ui.changed('inv');this.ui.changed('stats');}
+}
+const b2=b=>b.z1;
+need('./special.js','UWSpecial').install(Game);
+const api={Game,WEAR,isDoor,isTrap,isTrig,isNpc};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.UWGame=api;
+})(typeof self!=='undefined'?self:this);

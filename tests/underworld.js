@@ -1,0 +1,53 @@
+/* Underworld module tests: node tests/underworld.js
+   Uses only hand-made data, never game files. Give a game folder to test against your own copy as well:
+   node tests/underworld.js <folder with DATA, CRIT, SOUND and the EXE> uw1|uw2 */
+'use strict';
+const fs=require('fs'),path=require('path'),root=path.join(__dirname,'..'),UW=require('../underworld/uw.js'),W=require('../underworld/world.js'),RU=require('../underworld/rules.js'),{talk}=require('../underworld/conv.js'),{Game}=require('../underworld/game.js'),Y=require('../mod/yaml.js'),{openIso}=require('../import/iso.js');
+let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FAIL: '+m);}};
+const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+const rules=(g,mods)=>RU.load(RU.FILES.map(f=>[f+'.yaml',fs.readFileSync(path.join(root,'rulesets/underworld',g,f+'.yaml'),'utf8')]).concat(mods||[]),Y.parse,g);
+
+/* pictures: a run of three words, then five of the same */
+{const words=[3,1,2,3, 5,7],b=[];for(let i=0;i<words.length;i+=2)b.push(words[i]<<4|(words[i+1]||0));/* starts with a repeat count of 1 = skip */
+ const w2=[1,...words],c=[];for(let i=0;i<w2.length;i+=2)c.push(w2[i]<<4|(w2[i+1]||0));ok(Array.from(UW.rle(Uint8Array.from(c),0,w2.length,4,8)).join()==='1,2,3,7,7,7,7,7','run-length picture');}
+/* packing: eight plain bytes come back as they were */
+ok(Array.from(UW.unpack(Uint8Array.from([0,0,0,0,255,1,2,3,4,5,6,7,8]))).join()==='1,2,3,4,5,6,7,8','UW2 packing, plain bytes');
+
+/* rulesets: both load, mods change only what they name, wrong ones are refused */
+for(const g of ['uw1','uw2']){const R=rules(g);ok(!R.notes.length,g+' ruleset has no loose ends: '+R.notes.join('; '));ok(R.objects.length>380&&R.creatures.length>50&&R.spells.length>60,g+' ruleset is whole');
+ ok(R.spells.every(s=>!s.runes||[...s.runes].every(r=>RU.RUNES.includes(r))),g+' spells use real runes');const seen=new Set();ok(R.spells.every(s=>!s.runes||(!seen.has(s.runes)&&seen.add(s.runes))),g+' no two spells share runes');}
+{const R=rules('uw1',[['m.yaml','format: "rabblings-ruleset"\nversion: 1\ngame: "uw1"\nweapons:\n  - id: "dagger"\n    slash: 50\n']]);ok(R.weapon.get(3).slash===50&&R.weapon.get(3).stab===5,'a mod changes one field and leaves the rest');
+ const S=rules('uw1',[['m.yaml','format: "rabblings-ruleset"\ngame: "uw2"\nweapons:\n  - id: "dagger"\n    slash: 50\n']]);ok(S.weapon.get(3).slash===4&&S.notes.length===1,'a mod for the other game is left out');
+ let e='';try{rules('uw1',[['x.yaml','weapons:\n  - id: "dagger"\n']]);}catch(x){e=x.message;}ok(/x\.yaml/.test(e),'a file that is no ruleset is named in the error');}
+
+/* a hand-made level: a room of 6 x 6, a step, a slope, a diagonal and a pit */
+function level(){const tiles=[];for(let i=0;i<4096;i++)tiles.push({type:0,floor:15,light:0,ftex:0,wtex:0,first:0,door:0,nomagic:0});const T=(x,y,t,f)=>Object.assign(tiles[y*64+x],{type:t,floor:f});
+ for(let y=10;y<16;y++)for(let x=10;x<16;x++)T(x,y,1,8);T(12,15,1,9);T(13,15,1,10);T(10,10,4,8);T(15,12,1,2);T(16,13,8,8);T(17,13,1,9);
+ const things=[];for(let i=0;i<1024;i++)things.push({i,id:0,flags:0,enchant:0,doordir:0,invis:0,isq:0,tex:0,z:0,heading:0,x:3,y:3,quality:40,next:0,owner:0,link:0});
+ return {tiles,things,no:0,tex:{walls:new Array(48).fill(0),floors:new Array(10).fill(0),doors:[0,0,0,0,0,0],ceil:0}};}
+{const w=new W.World(level());ok(w.stand(11.5,11.5,2,.17,.75,.32)===2,'stands on the floor');ok(w.stand(9.9,11.5,2,.17,.75,.32)===null,'not in a wall');ok(w.stand(10.2,10.2,2,.05,.75,.32)===null&&w.stand(10.8,10.8,2,.05,.75,.32)===2,'diagonal wall');
+ ok(w.stand(12.5,15.5,2,.17,.75,.32)!==null&&w.stand(13.5,15.5,2,.17,.75,.32)===null,'climbs one step, not two');const p={x:15.5,y:13.5,z:2};w.move(p,1.6,0,.17,.75,.32);ok(p.x>17&&Math.abs(p.floor-2.25)<.01,'walks up a slope: '+p.x+' '+p.floor);
+ const f=w.faces();ok(f.length>60&&f.every(q=>q.p.length===4&&q.p.flat().every(isFinite)),'every face is whole');}
+
+/* a hand-made game around it */
+function fake(uw2){return {uw2:!!uw2,level:n=>n<2?Object.assign(level(),{no:n}):null,hasLevel:n=>n<2,terrainF:()=>0,terrainW:()=>0,text:{get:(b,i)=>b===4?'a_thing '+i:b+':'+i,block:()=>[]},conv:n=>n===5?{code:CODE,strings:1,vars:4,imports:[{name:'babl_menu',id:0,func:true},{name:'npc_attitude',id:1,func:false}]}:null,files:new Map()};}
+/* say 7; menu of strings 8 and 9; set attitude to the answer; end */
+const CODE=Uint16Array.from([0x16,7,0x27, 0x16,2,0x16,8,0x20, 0x16,3,0x16,9,0x20, 0x16,4,0x16,0,0x20, 0x16,2,0x16,0,0x14,0,0x18,0x18, 0x16,1,0x24,0x20, 0x26]);
+function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push(m)});g.log=[];g.R=Object.assign({},g.R,{start:{level:0,square:[11,12],facing:90}});if(setup)setup(G);g.newPlayer({cls:'fighter',name:'Test'});return g;}
+{const g=game(),P=g.P;for(let i=0;i<60;i++)g.step(1/30,{fwd:1,walk:true});ok(P.x>13&&Math.abs(P.y-12.5)<.01,'walks east');for(let i=0;i<200;i++)g.step(1/30,{fwd:1,walk:true});ok(P.z===2&&P.x<15.2,'stops at the ledge when walking: '+P.x);for(let i=0;i<60;i++)g.step(1/30,{fwd:1,run:true});ok(P.z<1&&P.hp<P.maxhp,'running goes over it, and the fall hurts: '+P.z);}
+{const g=game(),P=g.P,k=g.make(256);k.owner=9;g.give(k);const d=g.make(320),l=g.make(271);d.heading=0;l.flags=1;l.link=512+9;d.kids=[l];g.put(d,13.45,12.45,2);
+ ok(g.door(d)&&d.id===328&&!(l.flags&1),'the right key opens a locked door');const s=g.save();ok(JSON.parse(s).L[0].l.length>0,'the save holds the change');g.restore(s);ok(g.save()===s||JSON.stringify(JSON.parse(g.save()).L)===JSON.stringify(JSON.parse(s).L),'a save comes back the same');ok(g.P.pack[0].id===256&&g.P.pack[0].owner===9,'the key is still in the pack');}
+{const g=game(),P=g.P,T=g.L.things,tr=T[600],tp=T[601];Object.assign(tr,{id:416,flags:2,quality:12,owner:12,link:601,isq:0,z:64});Object.assign(tp,{id:385,quality:14,owner:14,z:2});g.L.tiles[12*64+12].list.push(tr);for(let i=0;i<40&&g.no===0;i++)g.step(1/30,{fwd:1});ok(g.no===1&&Math.floor(P.x)===14&&Math.floor(P.y)===14,'a step trigger sets off a teleport to the next level');}
+{const g=game(),n=g.spawn(67,13,12.5,1);n.npc.whoami=5;g.talkTo(n);let v=g.talkStep();ok(v.say==='1:7','the script speaks: '+JSON.stringify(v));v=g.talkStep();ok(v.menu&&v.menu.length===2,'and offers two answers');v=g.talkStep(1);ok(v.said==='1:9','the second is chosen');g.talkStep();ok(!g.conv&&n.npc.attitude===2,'and changes the mood');}
+{const g=game(),P=g.P;P.level=10;P.maxmana=P.mana=60;P.skills.casting=30;P.runes=['I','M','B'];P.shelf=['I','B','M'];P.hp=5;g.cast();ok(P.hp>5&&P.mana===54,'In Bet Mani heals for six mana');const n=g.spawn(67,13,12.5,0);P.yaw=Math.PI/2;g.effect(g.R.spellId.get('fireball'),{});for(let i=0;i<40;i++)g.stepShots(1/30);ok(n.act==='dying','a fireball fells a rat');}
+
+/* a small CD image */
+(async()=>{const S=2048,d=new Uint8Array(S*22),put=(o,b)=>d.set(b,o),rec=(name,lba,size,dir)=>{const nm=[...name].map(c=>c.charCodeAt(0)),l=33+nm.length+(nm.length%2?0:1),r=new Uint8Array(l);r[0]=l;r.set(u32(lba),2);r.set(u32(size),10);r[25]=dir?2:0;r[32]=nm.length;r.set(nm,33);return r;};
+ put(16*S,[1,...'CD001'].map(c=>typeof c==='string'?c.charCodeAt(0):c));put(16*S+156,rec('\0',18,S,true));let o=18*S;for(const r of [rec('\0',18,S,true),rec('\x01',18,S,true),rec('UW',19,S,true)]){put(o,r);o+=r.length;}o=19*S;for(const r of [rec('\0',19,S,true),rec('\x01',18,S,true),rec('A.TXT;1',20,5,false)]){put(o,r);o+=r.length;}put(20*S,[...'hello'].map(c=>c.charCodeAt(0)));
+ const iso=await openIso(new Blob([d]));ok(String.fromCharCode(...await iso.get('uw/a.txt'))==='hello','reads a file in a folder on a CD image');
+ const [dir,which]=process.argv.slice(2);if(dir){const files=new Map();for(const s of ['DATA','CRIT','SOUND'])for(const f of fs.readdirSync(path.join(dir,s)))files.set(s+'/'+f.toUpperCase(),new Uint8Array(fs.readFileSync(path.join(dir,s,f))));const e=which==='uw2'?'UW2.EXE':'UW.EXE';files.set(e,new Uint8Array(fs.readFileSync(path.join(dir,e))));
+  const G=UW.openGame(files,which==='uw2'),R=rules(which);let miss=0,lv=0,end=0;for(let i=0;i<64;i++){const c=G.crit.get(i);if(!c)continue;for(const a of ['idle','walk','ready','attack1','die'])for(let v=0;v<8;v++)for(const f of c.anim(a,v))if(!c.frame(f))miss++;}ok(!miss,'every creature picture reads');
+  for(let i=0;i<G.levels;i++){const L=G.level(i);if(!L)continue;lv++;ok(new W.World(L).faces().length>10,'level '+(i+1)+' builds');}ok(lv===(which==='uw2'?33:9)||lv>8,'levels: '+lv);
+  for(let k=0;k<G.convCount;k++){if(!G.conv(k))continue;for(let r=0;r<3;r++){const h={globals:()=>null,getVar:n=>/name$/.test(n)?'Avatar':1,setVar(){},keep(){end++;},female:()=>false,offered:()=>[],handle:()=>1,giveToNpc:()=>0,offer:()=>0,demand:()=>0,judge:()=>'',count:()=>1,log:m=>ok(false,m),call:()=>0};const it=talk(G,k,h);let x=it.next(),q=0;while(!x.done&&q++<400)x=it.next(x.value.menu?Math.floor(Math.random()*x.value.menu.length):x.value.ask?'hello':undefined);}}ok(end>90,'talks run to their end: '+end);
+  const g=new Game(G,R,{});g.newPlayer({cls:'mage'});g.P.easy=true;for(let i=0;i<9000;i++){if(i%90===0)g.P.yaw+=(Math.random()-.5)*3;g.step(1/30,{fwd:1,run:i%200<90,jump:i%77===0});if(g.P.dead){g.P.dead=false;g.P.hp=30;}}ok(isFinite(g.P.x)&&g.tile(g.P.x,g.P.y).type>0,'five minutes of wandering stays in the level');}
+ console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();

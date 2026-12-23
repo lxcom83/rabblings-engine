@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ultima Underworld in the Rabblings Engine</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#120e0c;--panel:rgba(26,20,17,.96);--line:#6a5236;--gold:#e8c878;--ink:#efe4cf;--dim:#b3a288;--btn:#3a2c20;--red:#c23a34;--blue:#4a78d8}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0}#view canvas{display:block;touch-action:none}
+button,.btn{font:inherit;background:var(--btn);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:42px;cursor:pointer}button:hover{border-color:var(--gold)}button:disabled{opacity:.4;cursor:default}
+button.go{background:#8a5a1e;border-color:var(--gold);color:#fff;font-weight:600}input[type=text]{font:inherit;background:#1a1410;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:42px;width:100%;user-select:text;-webkit-user-select:text}
+.full{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(circle at 50% 0,#3a2a1c,var(--bg) 65%);display:flex;justify-content:center;align-items:flex-start;padding:24px 14px;touch-action:auto}
+.card{width:min(620px,100%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin:auto}
+h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}p{margin:0 0 12px}.small{font-size:13px;color:var(--dim)}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:18px 14px;text-align:center;margin:12px 0}#drop.over{border-color:var(--gold);background:#2c2018}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid2>.wide,.grid2>:last-child:nth-child(odd){grid-column:1/-1}
+#title{background-size:cover;background-position:center;image-rendering:pixelated}
+#title .card{background:rgba(18,14,12,.88)}
+/* the original's own screens: start-up, films, menu, making a character (320x200, shown 4:3 like the old monitors) */
+#front{position:fixed;inset:0;z-index:30;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none}
+#front canvas{width:min(100vw,133.33vh);height:min(75vw,100vh);image-rendering:pixelated;cursor:crosshair}
+#front .opt{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));opacity:.55;min-height:34px;padding:5px 10px;font-size:13px}#front .opt:hover{opacity:1}
+/* heads-up display */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3}#hud>*{pointer-events:auto}
+#bars{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:190px;pointer-events:none}
+.bar{height:16px;border:1px solid var(--line);border-radius:4px;background:rgba(20,14,12,.8);margin-bottom:5px;position:relative;overflow:hidden}.bar i{position:absolute;inset:0;width:50%;background:var(--red)}.bar.m i{background:var(--blue)}.bar.p i{background:#3f9a48}.bar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:14px;text-shadow:0 1px 2px #000}
+#buffs{display:flex;gap:5px;flex-wrap:wrap}#buffs button{font-size:11px;padding:2px 7px;min-height:24px;pointer-events:auto}
+#tools{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:6px}#tools button{width:44px;height:44px;padding:4px;font-size:11px;background:rgba(40,30,22,.8)}.rabicon{width:100%;height:100%;object-fit:contain;display:block}
+#compass{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);color:var(--gold);font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;letter-spacing:.04em}
+#log{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(620px,64vw);max-height:118px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none;text-shadow:0 1px 2px #000,0 0 4px #000}#log div{white-space:pre-wrap;transition:opacity 1s}#log .old{opacity:.0}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(240,220,170,.75);pointer-events:none}#aim{position:absolute;left:50%;top:calc(50% + 14px);transform:translateX(-50%);font-size:14px;color:var(--gold);text-shadow:0 1px 3px #000,0 0 5px #000;pointer-events:none;white-space:nowrap}
+#power{position:absolute;left:50%;top:calc(50% + 40px);width:110px;height:7px;margin-left:-55px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.5);pointer-events:none}#power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c23a34,#e8c040,#4ab04a);background-size:108px}
+#arm{position:absolute;left:0;right:0;bottom:0;pointer-events:none;image-rendering:pixelated;width:100%;height:100%}
+#held{position:absolute;left:50%;bottom:140px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:5px 10px}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4}
+#touch{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:flex-end;padding:0 max(10px,env(safe-area-inset-left));pointer-events:none}
+@media (pointer:coarse){#touch{display:flex}#log{bottom:178px;width:92vw}}
+#pad,#acts{display:grid;grid-template-columns:repeat(3,54px);gap:6px;pointer-events:auto}#acts{grid-template-columns:repeat(2,64px)}#touch button{width:54px;height:54px;padding:5px;background:rgba(40,30,22,.72);font-size:12px;touch-action:none}#acts button{width:64px;height:64px}
+/* panels */
+.panel{position:fixed;z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-height:calc(100vh - 20px);overflow:auto;touch-action:pan-y}
+.panel .top{display:flex;align-items:center;gap:8px;margin-bottom:8px}.panel .top h2{flex:1;margin:0}.panel .x{padding:4px 12px;min-height:34px}
+#bag{right:10px;top:62px;width:min(400px,calc(100vw - 20px))}
+.doll{display:grid;grid-template-columns:1fr 92px 1fr;gap:8px;align-items:center;margin-bottom:10px}.doll .col{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:6px;justify-items:center}.doll canvas.body{width:92px;image-rendering:pixelated;justify-self:center}
+.slot{width:48px;height:48px;border:1px solid var(--line);border-radius:7px;background:#1c1511;position:relative;padding:0;min-height:0;display:flex;align-items:center;justify-content:center}.slot canvas,.slot img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}.slot.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.slot em{position:absolute;right:3px;bottom:0;font:600 11px system-ui;color:#fff;text-shadow:0 1px 2px #000}.slot small{font-size:9.5px;color:#7d6b52;line-height:1;text-align:center}
+.pack{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;justify-items:center;min-height:54px}
+.pack>.small{grid-column:1/-1;justify-self:start}
+#itembar{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;min-height:88px}#itembar .b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#itembar .b button{padding:5px 11px;min-height:36px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}.stats div{display:flex;justify-content:space-between;border-bottom:1px solid #3a2c20;padding:2px 0}
+#mid{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 20px))}
+#map canvas{width:100%;display:block;image-rendering:pixelated;background:#cdb98d;border-radius:6px}#map{left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,calc(100vh - 130px),760px)}
+.runes{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}.runes button{padding:3px;min-height:0;display:flex;flex-direction:column;align-items:center;font-size:12px}.runes canvas{width:32px;height:32px;image-rendering:pixelated}
+#shelf{display:flex;gap:6px;align-items:center;margin:8px 0}.spells button{display:flex;justify-content:space-between;width:100%;margin-bottom:5px;padding:6px 10px;min-height:38px;text-align:left}
+#talk{left:50%;bottom:10px;transform:translateX(-50%);width:min(760px,calc(100vw - 16px));max-height:min(74vh,620px);display:flex;flex-direction:column}
+#talk .who{display:flex;gap:10px;align-items:center;margin-bottom:8px}#talk canvas.face{width:68px;height:68px;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000;object-fit:contain}
+#says{overflow:auto;flex:1;min-height:90px;max-height:240px;padding-right:6px;touch-action:pan-y}#says p{margin:0 0 8px;white-space:pre-wrap}#says .me{color:#a9c6ff}#says .pr{color:var(--dim);font-style:italic}
+#opts{display:grid;gap:6px;margin-top:8px}#opts button{text-align:left;padding:8px 12px;min-height:40px}
+#trade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px;max-height:200px;overflow:auto;touch-action:pan-y}#trade h3{font-size:13px}
+#lab{position:absolute;left:10px;top:120px;display:flex;gap:6px;flex-wrap:wrap;max-width:230px}#lab select{font:inherit;background:#1a1410;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;max-width:220px}
+#trig{position:absolute;left:10px;top:176px;width:250px;max-height:34vh;overflow:auto;font:11px ui-monospace,monospace;background:rgba(10,8,6,.75);padding:6px;border-radius:6px;white-space:pre-wrap}
+@media (max-width:620px){#bars{width:128px}#tools{flex-wrap:wrap;width:150px;justify-content:flex-end}#compass{top:auto;bottom:158px;font-size:12px}#bag{top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:74vh}}
+@media (max-height:480px) and (pointer:coarse){#log{bottom:12px;width:44vw}#pad{grid-template-columns:repeat(3,48px)}#pad button{width:48px;height:48px}}
+</style></head>
+<body>
+<div id="view"></div>
+<div id="hud" hidden>
+ <canvas id="arm"></canvas>
+ <div id="bars"><div class="bar h"><i></i><span></span></div><div class="bar m"><i></i><span></span></div><div id="buffs"></div></div>
+ <div id="compass"></div><div id="cross"></div><div id="aim"></div><div id="power" hidden><i></i></div>
+ <div id="tools"><button id="bInv" data-icon="icons/inventory" title="Bag (I)">Bag</button><button id="bChar" data-icon="icons/party" title="Character (C)">Stats</button><button id="bMagic" data-icon="icons/spells" title="Magic (R)">Magic</button><button id="bMap" data-icon="icons/map" title="Map (M)">Map</button><button id="bMenu" data-icon="icons/menu" title="Menu (Esc)">Menu</button></div>
+ <div id="held" hidden><span></span><button style="padding:3px 10px;min-height:32px">Put away</button></div>
+ <div id="log"></div>
+ <div id="lab" hidden><select id="lvl"></select><button id="labfly" style="padding:4px 10px;min-height:34px">Fly: off</button></div><div id="trig" hidden></div>
+ <div id="touch"><div id="pad"><button data-k="ArrowLeft" data-icon="touch/turn-left">Turn left</button><button data-k="KeyW" data-icon="touch/forward">Forward</button><button data-k="ArrowRight" data-icon="touch/turn-right">Turn right</button><button data-k="KeyA" data-icon="touch/left">Step left</button><button data-k="KeyS" data-icon="touch/back">Back</button><button data-k="KeyD" data-icon="touch/right">Step right</button></div>
+  <div id="acts"><button data-k="KeyV" data-icon="touch/cast">Cast</button><button data-k="Space" data-icon="touch/fly-up">Jump</button><button data-k="KeyE" data-icon="touch/use">Use</button><button data-k="KeyF" data-icon="touch/attack">Attack</button></div></div>
+</div>
+<div id="flash"></div>
+<div id="bag" class="panel" hidden></div><div id="mid" class="panel" hidden></div>
+<div id="map" class="panel" hidden><div class="top"><h2></h2><button class="x">Close</button></div><canvas width="768" height="768"></canvas><p class="small" style="margin:6px 0 0">Tap a place on the map to write a note there.</p></div>
+<div id="talk" class="panel" hidden><div class="who"><canvas class="face" width="64" height="64"></canvas><h2></h2></div><div id="says"></div><div id="opts"></div><div id="trade" hidden></div></div>
+<div id="load" class="full"><div class="card">
+ <h1>Ultima Underworld</h1>
+ <p>Play <i>The Stygian Abyss</i> and <i>Labyrinth of Worlds</i> from your own copy. Your files stay on this device: they are read in this page only, never uploaded.</p>
+ <div id="drop">Drop the GOG folder here (its <b>game.gog</b> is enough and holds both games)<br><label class="btn" style="display:inline-block;margin-top:10px">Choose game.gog<input type="file" id="pick" multiple hidden></label> <label class="btn" style="display:inline-block;margin-top:10px">Choose a folder<input type="file" id="pickdir" webkitdirectory multiple hidden></label></div>
+ <p id="loadmsg" style="color:var(--gold);min-height:1.4em"></p>
+ <p class="small">Mods: add <b>.yaml</b> ruleset files along with the game (or after it) and they change the rules as they load.</p>
+</div></div>
+<div id="title" class="full" hidden><div class="card"></div></div>
+<div id="front" hidden><canvas width="320" height="200"></canvas><button class="opt" title="Engine options: files, mods, controls">Options</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../mod/yaml.js"></script>
+<script src="../import/iso.js"></script>
+<script src="../input/pad.js"></script>
+<script src="../ui/skin.js"></script>
+<script src="uw.js"></script>
+<script src="cuts.js"></script>
+<script src="sound.js"></script>
+<script src="front.js"></script>
+<script src="rules.js"></script>
+<script src="world.js"></script>
+<script src="conv.js"></script>
+<script src="special.js"></script>
+<script src="game.js"></script>
+<script src="view.js"></script>
+<script src="page.js"></script>
+</body></html>

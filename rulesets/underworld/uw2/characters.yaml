@@ -1,0 +1,143 @@
+# Ultima Underworld II, vanilla ruleset: classes, skills and mantras
+# stats: strength, dexterity and intelligence before the dice; spare points are shared out at random.
+# skills: one line for each step of making a character. A step with one skill is given; with more, the player picks.
+# mantras: chanted at a shrine. A mantra with several skills raises some of them.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw2"
+
+skill_roll:            # a skill given when making a character: stat / per + a number from low to high (ours, fitted to rolls in the original)
+  per: 2
+  low: -6
+  high: 3
+  again: 2             # picking a skill you already have adds this
+  always: [attack, defence]   # every class starts with these, before any choice (as the original shows)
+
+classes:
+  - id: "fighter"
+    name: "Fighter"
+    strength: 20
+    dexterity: 16
+    intelligence: 12
+    spare: 12
+    skills: [["attack"], ["defence"], ["attack", "defence"], ["unarmed", "sword", "axe", "mace", "missile"], ["swimming", "traps", "search", "charm", "acrobat", "appraise"]]
+  - id: "mage"
+    name: "Mage"
+    strength: 12
+    dexterity: 16
+    intelligence: 20
+    spare: 12
+    skills: [["attack"], ["defence"], ["mana"], ["casting"], ["mana", "casting"]]
+  - id: "bard"
+    name: "Bard"
+    strength: 14
+    dexterity: 20
+    intelligence: 14
+    spare: 12
+    skills: [["attack"], ["defence"], ["lore", "charm"], ["appraise", "acrobat", "sneak", "picklock", "search", "swimming"], ["mana", "casting", "sword", "axe", "mace", "unarmed", "missile"]]
+  - id: "tinker"
+    name: "Tinker"
+    strength: 16
+    dexterity: 18
+    intelligence: 14
+    spare: 12
+    skills: [["attack"], ["defence"], ["repair"], ["unarmed", "sword", "axe", "mace", "missile"], ["picklock", "traps", "search", "appraise", "repair"]]
+  - id: "druid"
+    name: "Druid"
+    strength: 16
+    dexterity: 14
+    intelligence: 18
+    spare: 12
+    skills: [["attack"], ["defence"], ["casting"], ["mana"], ["track", "lore", "search"]]
+  - id: "paladin"
+    name: "Paladin"
+    strength: 18
+    dexterity: 15
+    intelligence: 15
+    spare: 12
+    skills: [["attack"], ["defence"], ["charm", "mana", "casting", "lore"], ["appraise", "charm", "acrobat", "repair", "mana"], ["unarmed", "sword", "axe", "mace", "missile"]]
+  - id: "ranger"
+    name: "Ranger"
+    strength: 15
+    dexterity: 15
+    intelligence: 15
+    spare: 15
+    skills: [["attack"], ["defence"], ["track"], ["traps", "acrobat", "sneak", "search", "swimming", "repair"], ["unarmed", "sword", "axe", "mace", "missile", "attack", "defence", "track"]]
+  - id: "shepherd"
+    name: "Shepherd"
+    strength: 12
+    dexterity: 12
+    intelligence: 12
+    spare: 20
+    skills: [["attack"], ["defence"], ["unarmed", "sword", "axe", "mace", "missile", "defence"], ["traps", "search", "sneak", "acrobat", "appraise", "swimming", "track", "casting", "lore", "mana"], ["traps", "search", "sneak", "acrobat", "appraise", "swimming", "track", "casting", "lore", "mana"]]
+
+skills:
+  - id: "attack"
+    name: "Attack"
+    stat: "strength"
+  - id: "defence"
+    name: "Defense"
+    stat: "strength"
+  - id: "unarmed"
+    name: "Barehand"
+    stat: "strength"
+  - id: "sword"
+    name: "Sword"
+    stat: "strength"
+  - id: "axe"
+    name: "Axe"
+    stat: "strength"
+  - id: "mace"
+    name: "Mace"
+    stat: "strength"
+  - id: "missile"
+    name: "Missile"
+    stat: "strength"
+  - id: "mana"
+    name: "Mana"
+    stat: "intelligence"
+  - id: "lore"
+    name: "Lore"
+    stat: "intelligence"
+  - id: "casting"
+    name: "Casting"
+    stat: "intelligence"
+  - id: "traps"
+    name: "Traps"
+    stat: "dexterity"
+  - id: "search"
+    name: "Search"
+    stat: "dexterity"
+  - id: "track"
+    name: "Track"
+    stat: "dexterity"
+  - id: "sneak"
+    name: "Stealth"
+    stat: "dexterity"
+  - id: "repair"
+    name: "Repair"
+    stat: "dexterity"
+  - id: "charm"
+    name: "Charisma"
+    stat: "dexterity"
+  - id: "picklock"
+    name: "Picklock"
+    stat: "dexterity"
+  - id: "acrobat"
+    name: "Acrobat"
+    stat: "dexterity"
+  - id: "appraise"
+    name: "Appraise"
+    stat: "dexterity"
+  - id: "swimming"
+    name: "Swimming"
+    stat: "dexterity"
+
+mantras:
+  - id: "summ ra"
+    skills: ["attack", "defence", "unarmed", "sword", "axe", "mace", "missile"]
+  - id: "mu ahm"
+    skills: ["mana", "lore", "casting"]
+  - id: "om cah"
+    skills: ["traps", "search", "track", "sneak", "repair", "charm", "picklock", "acrobat", "appraise", "swimming"]

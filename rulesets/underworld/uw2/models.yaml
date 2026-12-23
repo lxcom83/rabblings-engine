@@ -1,0 +1,104 @@
+# Ultima Underworld II, vanilla ruleset: 3D models
+# model: which shape inside the game's program to draw. colours: the game's own colours for the plain faces (read from its program); each face picks one by number.
+# picture: a picture file and number for the faces that carry one (pillars, bridges and stones add their own number).
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw2"
+
+models:
+  - id: "bridge"
+    num: 356
+    model: 2
+    colours: ["#864d18"]
+    picture: ["tmobj", 30]
+  - id: "bench"
+    num: 336
+    model: 3
+    colours: ["#b67945"]
+  - id: "small_boulder"
+    num: 342
+    model: 5
+    colours: ["#9e9e9e", "#454545"]
+  - id: "medium_boulder"
+    num: 341
+    model: 6
+    colours: ["#9e9e9e", "#454545"]
+  - id: "large_boulder"
+    num: 339
+    model: 7
+    colours: ["#9e9e9e", "#454545"]
+  - id: "large_boulder_b"
+    num: 340
+    model: 7
+    colours: ["#9e9e9e", "#454545"]
+  - id: "arrow"
+    num: 337
+    model: 8
+    colours: ["#ffc7a2", "#8a040c", "#000018"]
+  - id: "bolt"
+    num: 338
+    model: 8
+    colours: ["#ffc7a2", "#8a040c", "#000018"]
+  - id: "beam"
+    num: 345
+    model: 9
+    colours: ["#b67945"]
+  - id: "pillar"
+    num: 352
+    model: 10
+    colours: ["#b67945"]
+    picture: ["tmobj", 0]
+  - id: "shrine"
+    num: 343
+    model: 11
+    colours: ["#8e3c0c", "#7d2c00", "#612000"]
+  - id: "gravestone"
+    num: 357
+    model: 19
+    colours: ["#515151"]
+    picture: ["tmobj", 28]
+  - id: "moongate"
+    num: 346
+    model: 23
+    colours: ["#ffffff", "#ff7110"]
+  - id: "table"
+    num: 344
+    model: 24
+    colours: ["#b67945", "#616161"]
+    picture: ["tmobj", 32]
+  - id: "chest"
+    num: 349
+    model: 25
+    colours: ["#965924", "#616161"]
+  - id: "nightstand"
+    num: 350
+    model: 26
+    colours: ["#b67945"]
+  - id: "barrel"
+    num: 347
+    model: 27
+    colours: ["#b67945", "#515151"]
+  - id: "chair"
+    num: 348
+    model: 28
+    colours: ["#864d18"]
+    picture: ["tmobj", 38]
+  - id: "painting"
+    num: 355
+    model: 13
+    colours: ["#a66934"]
+    picture: ["tmobj", 42]
+  - id: "bed"
+    num: 359
+    model: 29
+    colours: ["#8a4500", "#9e9e9e", "#00009a"]
+  - id: "blackrock_gem"
+    num: 360
+    model: 30
+    colours: ["#454545", "#ffffff"]
+  - id: "shelf"
+    num: 361
+    model: 31
+    colours: ["#8a5508", "#180800"]
+    picture: ["tmobj", 36]

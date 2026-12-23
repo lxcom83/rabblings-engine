@@ -1,0 +1,400 @@
+# Ultima Underworld, vanilla ruleset: weapons, armour, lights and containers
+# slash, bash, stab: damage of each blow. charge_min, charge_max, charge_speed: how the blow builds up while held.
+# slot: body legs hands feet head finger shield. protection is taken off each blow that lands there.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw1"
+
+weapons:
+  - id: "hand_axe"
+    skill: "axe"
+    slash: 6
+    bash: 4
+    stab: 2
+    charge_min: 90
+    charge_max: 160
+    charge_speed: 25
+    durability: 10
+  - id: "battle_axe"
+    skill: "axe"
+    slash: 14
+    bash: 7
+    stab: 2
+    charge_min: 70
+    charge_max: 220
+    charge_speed: 5
+    durability: 34
+  - id: "axe"
+    skill: "axe"
+    slash: 10
+    bash: 6
+    stab: 8
+    charge_min: 80
+    charge_max: 190
+    charge_speed: 13
+    durability: 25
+  - id: "dagger"
+    skill: "sword"
+    slash: 4
+    bash: 2
+    stab: 5
+    charge_min: 100
+    charge_max: 145
+    charge_speed: 30
+    durability: 5
+  - id: "shortsword"
+    skill: "sword"
+    slash: 6
+    bash: 3
+    stab: 6
+    charge_min: 90
+    charge_max: 170
+    charge_speed: 20
+    durability: 18
+  - id: "longsword"
+    skill: "sword"
+    slash: 10
+    bash: 4
+    stab: 8
+    charge_min: 80
+    charge_max: 190
+    charge_speed: 15
+    durability: 28
+  - id: "broadsword"
+    skill: "sword"
+    slash: 13
+    bash: 6
+    stab: 10
+    charge_min: 70
+    charge_max: 205
+    charge_speed: 9
+    durability: 34
+  - id: "cudgel"
+    skill: "mace"
+    slash: 3
+    bash: 6
+    stab: 2
+    charge_min: 95
+    charge_max: 145
+    charge_speed: 20
+    durability: 2
+  - id: "light_mace"
+    skill: "mace"
+    slash: 6
+    bash: 10
+    stab: 4
+    charge_min: 85
+    charge_max: 175
+    charge_speed: 15
+    durability: 15
+  - id: "mace"
+    skill: "mace"
+    slash: 8
+    bash: 16
+    stab: 5
+    charge_min: 75
+    charge_max: 190
+    charge_speed: 9
+    durability: 25
+  - id: "shiny_sword"
+    skill: "sword"
+    slash: 14
+    bash: 7
+    stab: 11
+    charge_min: 70
+    charge_max: 190
+    charge_speed: 11
+    durability: 255
+  - id: "jeweled_axe"
+    skill: "axe"
+    slash: 13
+    bash: 8
+    stab: 5
+    charge_min: 75
+    charge_max: 200
+    charge_speed: 8
+    durability: 255
+  - id: "black_sword"
+    skill: "sword"
+    slash: 15
+    bash: 7
+    stab: 12
+    charge_min: 60
+    charge_max: 200
+    charge_speed: 5
+    durability: 255
+  - id: "jeweled_sword"
+    skill: "sword"
+    slash: 14
+    bash: 7
+    stab: 11
+    charge_min: 70
+    charge_max: 190
+    charge_speed: 11
+    durability: 255
+  - id: "jeweled_mace"
+    skill: "mace"
+    slash: 9
+    bash: 17
+    stab: 5
+    charge_min: 65
+    charge_max: 220
+    charge_speed: 6
+    durability: 255
+  - id: "fist"
+    skill: "unarmed"
+    slash: 2
+    bash: 4
+    stab: 3
+    charge_min: 90
+    charge_max: 140
+    charge_speed: 15
+    durability: 255
+
+missile_weapons:
+  - id: "sling"
+    ammo: "magic_missile"
+    damage: 6
+  - id: "bow"
+    ammo: "magic_missile"
+    damage: 10
+  - id: "crossbow"
+    ammo: "magic_missile"
+    damage: 14
+  - id: "jeweled_bow"
+    ammo: "magic_missile"
+    damage: 16
+
+armour:
+  - id: "leather_vest"
+    slot: "body"
+    protection: 2
+    durability: 8
+  - id: "mail_shirt"
+    slot: "body"
+    protection: 4
+    durability: 22
+  - id: "breastplate"
+    slot: "body"
+    protection: 6
+    durability: 34
+  - id: "leather_leggings"
+    slot: "legs"
+    protection: 2
+    durability: 4
+  - id: "mail_leggings"
+    slot: "legs"
+    protection: 4
+    durability: 12
+  - id: "plate_leggings"
+    slot: "legs"
+    protection: 6
+    durability: 20
+  - id: "leather_gloves"
+    slot: "hands"
+    protection: 1
+    durability: 2
+  - id: "chain_gauntlets"
+    slot: "hands"
+    protection: 3
+    durability: 9
+  - id: "plate_gauntlets"
+    slot: "hands"
+    protection: 5
+    durability: 15
+  - id: "leather_boots"
+    slot: "feet"
+    protection: 1
+    durability: 3
+  - id: "chain_boots"
+    slot: "feet"
+    protection: 3
+    durability: 10
+  - id: "plate_boots"
+    slot: "feet"
+    protection: 5
+    durability: 17
+  - id: "leather_cap"
+    slot: "head"
+    protection: 2
+    durability: 6
+  - id: "chain_cowl"
+    slot: "head"
+    protection: 4
+    durability: 15
+  - id: "helmet"
+    slot: "head"
+    protection: 6
+    durability: 24
+  - id: "pair_of_dragon_skin_boots"
+    slot: "feet"
+    protection: 3
+    durability: 255
+  - id: "crown"
+    slot: "head"
+    protection: 0
+    durability: 255
+  - id: "crown_49"
+    slot: "head"
+    protection: 0
+    durability: 255
+  - id: "crown_50"
+    slot: "head"
+    protection: 0
+    durability: 255
+  - id: "iron_ring"
+    slot: "finger"
+    protection: 0
+    durability: 255
+  - id: "shiny_shield"
+    slot: "shield"
+    protection: 3
+    durability: 255
+  - id: "gold_ring"
+    slot: "finger"
+    protection: 0
+    durability: 255
+  - id: "silver_ring"
+    slot: "finger"
+    protection: 0
+    durability: 255
+  - id: "red_ring"
+    slot: "finger"
+    protection: 0
+    durability: 255
+  - id: "tower_shield"
+    slot: "shield"
+    protection: 3
+    durability: 30
+  - id: "wooden_shield"
+    slot: "shield"
+    protection: 1
+    durability: 5
+  - id: "small_shield"
+    slot: "shield"
+    protection: 2
+    durability: 17
+  - id: "buckler"
+    slot: "shield"
+    protection: 1
+    durability: 9
+  - id: "jeweled_shield"
+    slot: "shield"
+    protection: 2
+    durability: 255
+
+lights:
+  - id: "lantern"
+    lit: "lit_lantern"
+    brightness: 4
+    minutes: 100
+  - id: "torch"
+    lit: "lit_torch"
+    brightness: 2
+    minutes: 30
+  - id: "candle"
+    lit: "lit_candle"
+    brightness: 1
+    minutes: 120
+  - id: "taper"
+    lit: "lit_taper"
+    brightness: 3
+    minutes: 0
+
+containers:
+  - id: "sack"
+    capacity: 125
+    accepts: "any"
+  - id: "open_sack"
+    capacity: 125
+    accepts: "any"
+  - id: "pack"
+    capacity: 250
+    accepts: "any"
+  - id: "open_pack"
+    capacity: 250
+    accepts: "any"
+  - id: "box"
+    capacity: 125
+    accepts: "any"
+  - id: "open_box"
+    capacity: 125
+    accepts: "any"
+  - id: "pouch"
+    capacity: 20
+    accepts: "any"
+  - id: "open_pouch"
+    capacity: 20
+    accepts: "any"
+  - id: "map_case"
+    capacity: 30
+    accepts: "scrolls"
+  - id: "open_map_case"
+    capacity: 30
+    accepts: "scrolls"
+  - id: "gold_coffer"
+    capacity: 125
+    accepts: "any"
+  - id: "open_gold_coffer"
+    capacity: 125
+    accepts: "any"
+  - id: "urn"
+    capacity: 200
+    accepts: "any"
+  - id: "quiver"
+    capacity: 0
+    accepts: "arrows"
+  - id: "bowl"
+    capacity: 50
+    accepts: "food"
+  - id: "rune_bag"
+    capacity: 0
+    accepts: "runes"
+
+combine:
+  - a: "lit_torch"
+    b: "block_of_incense"
+    makes: "block_of_burning_incense"
+    uses_a: false
+    uses_b: true
+  - a: "key_of_truth"
+    b: "key_of_love"
+    makes: "two_part_key_230"
+    uses_a: true
+    uses_b: true
+  - a: "key_of_truth"
+    b: "key_of_courage"
+    makes: "two_part_key"
+    uses_a: true
+    uses_b: true
+  - a: "key_of_love"
+    b: "key_of_courage"
+    makes: "two_part_key_229"
+    uses_a: true
+    uses_b: true
+  - a: "key_of_truth"
+    b: "two_part_key_229"
+    makes: "key_of_infinity"
+    uses_a: true
+    uses_b: true
+  - a: "key_of_love"
+    b: "two_part_key"
+    makes: "key_of_infinity"
+    uses_a: true
+    uses_b: true
+  - a: "key_of_courage"
+    b: "two_part_key_230"
+    makes: "key_of_infinity"
+    uses_a: true
+    uses_b: true
+  - a: "lit_torch"
+    b: "ear_of_corn"
+    makes: "popcorn"
+    uses_a: false
+    uses_b: true
+  - a: "strong_thread"
+    b: "pole"
+    makes: "fishing_pole"
+    uses_a: true
+    uses_b: true

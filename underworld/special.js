@@ -1,0 +1,128 @@
+/* Ultima Underworld I and II: the hand-made puzzle traps. Both games have a multi-purpose trap (object 387, "a_do trap" in the
+   first game, "a_hack trap" in the second) whose quality picks one of a set of one-off scripts: a vending machine, a colour puzzle,
+   a crystal-ball vision. This file holds those scripts so game.js keeps to the general rules.
+   The behaviour and the puzzle data (object numbers, squares, the vending table, where people go) come from the source of the
+   Underworld Exporter project, MIT licence, copyright (c) 2017 Hank Morgan, https://github.com/hankmorgan/UnderworldExporter;
+   the code is our own. Installed onto UWGame's Game. */
+(function(root){
+'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=n=>Math.floor(Math.random()*n);
+
+/* objects in a square, of one kind (and quality, if given) */
+function inSquare(g,x,y,id,q){const t=g.L.tiles[(y&63)*64+(x&63)];return t?t.list.filter(o=>o.id===id&&(q===undefined||o.quality===q)):[];}
+function npcByWho(g,w){return g.npcs().find(n=>n.npc.whoami===w);}
+function moveNpc(g,n,x,y,goal){if(!n)return;g.lift(n);g.put(n,x+.5,y+.5,g.w.floorH(x+.5,y+.5));n.npc.goal=goal;n.npc.attitude=Math.max(1,n.npc.attitude);}
+function retile(g){g.ui.changed('tiles');}
+function hop(g,lvl,x,y){if(g.no!==lvl)g.enter(lvl,x+.5,y+.5);else{const P=g.P;P.x=x+.5;P.y=y+.5;P.z=g.w.floorH(P.x,P.y);P.vz=0;}g.teleporting=true;}
+
+/* the vending machines of the Scintillus Academy: what each selection sells, and its price in gold */
+const VEND=[[182,3],[176,3],[187,4],[293,4],[188,3],[3,11],[257,6],[145,4]];
+
+/* the first game */
+const one={
+  /* a crystal ball shows a far place for a few seconds */
+  2(o,x,y,src){this.ui.vision&&this.ui.vision({x:x+.5,y:y+.5,z:this.w.floorH(x+.5,y+.5)+.6,yaw:(o.heading||0)*Math.PI/4,seconds:5});return true;},
+  /* four emeralds on the four plinths of level 6 make a rune stone appear */
+  40(o,x,y){const P=this.P;if(P.emeralds)return false;const ok=[[49,22],[49,14],[57,14],[57,22]].every(([a,b])=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(inSquare(this,a+i,b+j,167).length)return true;return false;});
+    if(!ok)return false;P.emeralds=true;const r=this.make(253);this.put(r,x+.5,y+.5,this.w.floorH(x+.5,y+.5)+.2);this.ui.changed('things');return false;},
+  /* the jailer troll in Tyball's lair speaks when you are locked in, if he still lives */
+  50(){const n=npcByWho(this,216);if(n&&n.act!=='dying')this.talkTo(n);return false;},
+};
+
+/* the second game */
+const two={
+  /* 10: the gift waiting in the castle at the start fits your best skill */
+  10(o){const T=this.L.things,it=T[o.next];if(!it)return true;const S=this.P.skills,mg=Math.max(S.casting|0,S.mana|0);let best=0,kind=0;
+    [['sword',4],['axe',0],['mace',7],['missile',16],['unarmed',38]].forEach(([k,id],i)=>{if((S[k]|0)>best){best=S[k]|0;kind=i+1;}});
+    if(!mg&&!best)it.id=60;else if(mg>best)it.id=244;else{it.id=[4,0,7,16,38][kind-1];if(it.id===16){it.isq=1;it.link=10;}}this.ui.changed('things');return true;},
+  /* 12: a row of platforms in the Void rises and falls in a wave */
+  12(o){o.owner=o.owner+1>15?1:o.owner+1;const H={1:[8,9,8,10,9,10],3:[10,11,10,8,7,8],5:[11,12,11,7,6,7],7:[10,11,10,8,7,8],9:[9,9,9,9,9,9],11:[8,7,8,10,11,10],13:[7,6,7,11,12,11],15:[8,7,8,10,11,10]}[o.owner];
+    if(!H)return true;[49,50,51,45,46,47].forEach((Y,i)=>{const t=this.L.tiles[Y*64+10];t.floor=H[i];t.changed=true;});retile(this);return true;},
+  /* 14: a room in Talorus cycles its colours between two pictures */
+  14(o,x,y){const L=this.L;for(let j=0;j<=4;j++)for(let i=0;i<=4;i++){const t=L.tiles[((y+j)&63)*64+((x+i)&63)];if(!t)continue;t.ftex=t.ftex+1>o.quality?o.owner:t.ftex+1;t.wtex=t.wtex+1>o.quality?o.owner:t.wtex+1;t.changed=true;}retile(this);return true;},
+  /* 17: cracked ice gives way under you */
+  17(o,x,y){const P=this.P,X=Math.floor(P.x),Y=Math.floor(P.y);if(Math.abs(X-x)>10||Math.abs(Y-y)>10||P.air)return true;const t=this.L.tiles[Y*64+X];
+    if(t.ftex===o.owner&&t.floor>=1){t.ftex=(o.y<<3)|o.x;t.floor-=1;t.changed=true;retile(this);this.ui.sound('rumble');}return true;},
+  /* 18: reset the five switches of the Academy's fifth floor */
+  18(o){const b=this.P.bits||(this.P.bits={});b[o.z]=0;return true;},
+  /* 19: reset the Academy's platform puzzle */
+  19(){const L=this.L,put=(X,Y,f)=>{const t=L.tiles[Y*64+X];t.ftex=f;t.floor=9;t.changed=true;};
+    [[25,32,0],[25,35,2],[25,38,1],[25,41,2],[25,44,2],[28,32,3],[28,35,1],[28,38,0],[28,41,1],[28,44,3],[31,32,0],[31,35,3],[31,38,1],[31,41,0],[31,44,2],[34,32,3],[34,35,0],[34,38,0],[34,41,0],[34,44,3]].forEach(a=>put(...a));retile(this);return true;},
+  /* 20: the Academy's terraforming test: each bit of x, y, heading and z flips one square of a 5 by 3 grid between raised and low */
+  20(o,x,y){const L=this.L,P=this.P,cols=[o.x,o.y,o.heading,o.z&7,(o.z>>3)&7];cols.forEach((bits,c)=>{for(let i=0;i<3;i++)if(bits>>i&1){const X=x+c*3,Y=y+i*3,t=L.tiles[Y*64+X];if(!t)continue;
+      t.floor=t.floor===o.owner-2?2:o.owner-2;t.changed=true;if(Math.floor(P.x)===X&&Math.floor(P.y)===Y)P.z=this.w.floorH(P.x,P.y);}});retile(this);return true;},
+  /* 21: in Praecor Loth's tomb pressing a button slides two of the five buttons up or down */
+  21(o,x,y,src){const T=this.L.things,pairs={1:[950,951],2:[951,952],4:[952,953],8:[953,954],16:[954,950]}[src?src.owner:0]||[];
+    for(const i of pairs){const b=T[i];if(b)b.z=b.z===o.z?o.z+o.owner:o.z;}this.ui.changed('things');return true;},
+  /* 23, 28: a wall picture changes */
+  23(o){const k=this.L.things[o.link];if(k&&(k.id===366||k.id===367)){k.owner=o.owner;this.ui.changed('things');}return true;},
+  /* 24: wall pictures still showing the blank (63) change to another */
+  24(o){for(let i=0;i<4096;i++)for(const k of this.L.tiles[i].list)if((k.id===366||k.id===367)&&k.owner===63)k.owner=40+o.owner;this.ui.changed('things');return true;},
+  /* 25: the bliy scup: two crystals and the delganiser in their places bring it forth */
+  25(o,x,y,src,d){const a=inSquare(this,59,4,161,2)[0],b=inSquare(this,57,4,161,6)[0];if(!a||!b||!inSquare(this,58,4,174).length)return false;
+    const T=this.L.things,t=T[642];this.P.quest[38]=1;this.P.quest[122]=0;for(const k of [a,b])this.lift(k);if(t&&t.id>=416)this.trigger(t,o,d);else return true;return false;},
+  /* 26: a force field on the Academy's fifth floor comes and goes */
+  26(o,x,y){let f=null;for(let j=-2;j<=2&&!f;j++)for(let i=-2;i<=2&&!f;i++)f=inSquare(this,x+i,y+j,365)[0];if(f){f.z=f.z===127?0:127;this.ui.changed('things');}return true;},
+  /* 27: a thing forgets what it was linked to */
+  27(o){const k=this.L.things[o.link];if(k)k.link=0;return false;},
+  /* 29: buttons in Talorus flick on and off by themselves */
+  29(){for(let i=0;i<4096;i++)for(const k of this.L.tiles[i].list)if([368,372,376,380,376^8,368^8,380^8,372^8].includes(k.id)&&!k.link&&rnd(2))k.id^=8;this.ui.changed('things');return true;},
+  /* 30: run from the arena in the Pits and your foes give up the fight; your record takes a loss */
+  30(o,x,y){let n=0;for(const k of this.npcs())if(k.npc.attitude===0&&k.npc.goal===5&&Math.hypot(k.fx-x,k.fy-y)<14){k.npc.attitude=1;k.npc.goal=8;n++;}
+    if(n){const q=this.P.quest;q[129]=Math.max(0,(q[129]|0)-n);q[133]=0;}return true;},
+  /* 32: the coloured pyramid of the Ethereal Void (see qbert below) */
+  32(o,x,y,src){return qbert.call(this,o,x,y,src);},
+  /* 33: empty bottles left here turn to gold */
+  33(o,x,y){for(const k of inSquare(this,x,y,317))k.id=160;this.ui.changed('things');return true;},
+  /* 35: light spheres left here are charged */
+  35(o,x,y){for(const id of [147,151])for(const k of inSquare(this,x,y,id))k.quality=63;return true;},
+  /* 36: after Lord British's first words everyone in the castle goes to their places */
+  36(){if((this.P.xclock[0]|0)!==0)return true;const W=(w,X,Y,g)=>moveNpc(this,npcByWho(this,w),X,Y,g),I=(i,X,Y,g)=>{const n=this.L.things[i];if(n&&n.npc)moveNpc(this,n,X,Y,g);};
+    W(138,43,49,2);I(227,42,35,2);W(131,36,51,2);I(230,29,36,2);I(231,30,52,1);W(140,21,34,1);I(233,34,35,2);W(142,31,52,1);W(139,22,37,2);W(141,24,39,2);W(137,44,48,2);
+    W(143,25,34,2);I(248,33,52,1);W(136,27,36,1);W(133,37,35,2);W(135,25,43,2);W(132,21,42,2);W(134,22,51,2);W(130,42,43,1);W(168,42,36,2);this.ui.changed('things');return true;},
+  /* 38: in the Tomb your potion of cure poison is swapped for poison */
+  38(){for(const k of this.all())if(k.link===529&&(this.R.obj.get(k.id)||{}).use==='potion'){k.id=228;k.spoiled=true;}this.ui.changed('inv');return true;},
+  /* 39: something hidden shows itself */
+  39(o){const k=this.L.things[o.link];if(k){k.invis=0;this.ui.changed('things');}return true;},
+  /* 40: choose what the vending machine sells */
+  40(o){const v=this.P.vars;v[o.owner]=((v[o.owner]|0)+1)%8;return true;},
+  /* 41: the machine takes gold left in its tray and gives the choice */
+  41(o,x,y){const s=VEND[this.P.vars[o.owner]|0];if(!s)return true;const [id,price]=s;const c=inSquare(this,x,y,160).find(k=>this.count(k)>=price);if(!c)return true;
+    if(this.count(c)===price)this.lift(c);else c.link-=price;const it=this.make(id);this.put(it,x+.5,y+.5,this.w.floorH(x+.5,y+.5)+.3);this.ui.changed('things');return true;},
+  /* 42: the machine's sign */
+  42(o){const s=VEND[this.P.vars[o.owner]|0];if(!s)return true;const nm=(this.R.obj.get(s[0])||{}).name||'';this.say(this.G.text.get(8,369)+nm+String(this.G.text.get(1,349)).replace(/\0/g,'')+'('+s[1]+' gp)');return true;},
+  /* 43: creatures of one kind change what they are doing */
+  43(o){for(const n of this.npcs())if(n.npc.whoami===o.z)n.npc.goal=o.owner;return true;},
+  /* 44: a bed made of a bridge: you sleep */
+  44(){this.sleep(true);return true;},
+};
+
+/* the pyramid of the Ethereal Void: stepping on a square turns it to the next colour you have earned; when every square matches,
+   a moongate opens at the top. Variables 101-105 hold the colours earned (255: none yet), 107 says you are in the pyramid room,
+   108 the last square stepped on. Colours are floor pictures: 0 red, 2 blue, 3 purple, 4 gold, 5 orange, 6 white. */
+const PYR=[[45,51],[46,51],[46,52],[47,51],[47,52],[47,53],[48,51],[48,52],[48,53],[48,54],[49,51],[49,52],[49,53],[49,54],[49,55]];
+function qbert(o,x,y,src){const P=this.P,v=P.vars,L=this.L,T=L.things;
+  const seq=()=>{const s=[];for(let i=101;i<=105;i++){if(v[i]===255||v[i]===undefined)break;s.push(v[i]);}s.push(6);return s;};
+  const tp=(lvl,X,Y)=>hop(this,lvl,X,Y),pick=l=>l[rnd(l.length)];
+  const zones={red:[[68,19,3],[68,17,31],[68,22,50],[68,46,23],this.no!==64?[64,44,56]:[68,19,3]],blue:[[68,33,38],[68,47,14],[68,22,50],[68,12,6],this.no!==64?[64,10,60]:[68,33,38]],
+    yellow:[[68,44,19],[68,21,17],[68,22,50],[68,24,38],this.no!==67?[67,2,20]:[68,44,19]],purple:[[68,49,19],[68,45,38],[68,22,50],[68,21,34],this.no!==64?[64,26,13]:[68,49,19]],white:[[68,13,34],[68,20,28],[68,22,50],[68,41,4]]};
+  const w=o.owner;
+  if(w<=5){const s=seq().slice(0,-1);if(!s.includes(w)){for(let i=101;i<=105;i++)if(v[i]===255||v[i]===undefined){v[i]=w;break;}}tp(68,49,51);return false;}
+  if(w===16){tp(...pick(zones.white));v[107]=0;return false;}
+  if(w===32||w===12){const g=src&&inSquare(this,src.tx??x,src.ty??y,346)[0];const c={545:'red',557:'red',591:'blue',603:'purple',528:'yellow'}[g&&g.link];if(c)tp(...pick(zones[c]));return false;}
+  if(w===62){v[107]=1;return true;}
+  if(w===63){const X=Math.floor(P.x),Y=Math.floor(P.y);if(v[108]===((Y<<6)|X))return true;v[108]=(Y<<6)|X;const t=L.tiles[Y*64+X],s=seq(),i=s.indexOf(t.ftex);
+    t.ftex=i<0?6:s[(i+1)%s.length];t.changed=true;const done=s.find(c=>PYR.every(([a,b])=>L.tiles[b*64+a].ftex===c));const gate=T[974],trap=T[973];
+    if(done!==undefined){for(const [a,b] of [[44,51],[45,52],[46,53],[47,54],[48,55],[49,56]].concat(PYR))L.tiles[b*64+a].wtex=done;if(gate)gate.invis=0;
+      if(trap){const m={2:[4,16],4:[4,28],3:[4,22],0:[4,4],6:[4,40],5:[32,25]}[done];if(m){trap.quality=m[0];trap.owner=m[1];}}
+      if(s.length>=5){v[105]=5;if(T[666])T[666].invis=0;}}else if(gate)gate.invis=1;retile(this);this.ui.changed('things');return true;}
+  return true;}
+
+function install(Game){
+  /* returns true when the trap's chain should carry on */
+  Game.prototype.special=function(o,x,y,src,d){const f=(this.G.uw2?two:one)[o.quality];if(!f){this.ui.log('special trap '+o.quality+' (owner '+o.owner+') does nothing yet');return true;}return f.call(this,o,x,y,src,d)!==false;};
+  Game.prototype.newVoidPuzzle=function(){for(let i=101;i<=105;i++)this.P.vars[i]=255;};
+}
+const api={install,VEND};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.UWSpecial=api;
+})(typeof self!=='undefined'?self:this);

@@ -28,6 +28,8 @@ In menus and messages the d-pad or left stick moves between buttons, A (Cross) p
 | --- | --- |
 | `import/doom/` | Doom-engine map reader (`wad.js`), level builder (`wadmesh.js`) and the Map Lab test page (`wadlab.html`) |
 | `xeen/` | World of Xeen player (being built; see its README) |
+| `underworld/` | Ultima Underworld I and II player (early test; see its README) |
+| `import/iso.js` | Reads files from CD images, for any game that comes on one |
 | `input/` | Game controllers and control mapping shared by every game (`pad.js`) |
 | `fx/` | Fight effects shared by every game: projectiles, hit bursts, damage numbers, the target ring and health bar, the crosshair (`fx.js`) |
 | `ui/` | Shared interface art (bronze and pixel skins) and `skin.js`, which puts it on buttons |
@@ -49,6 +51,7 @@ The engine builds every world from three kinds of map, joined by doorways:
 node tests/wad_fixture.js <dir>
 NODE_PATH=<folder with three> node tests/wad.js
 python3 tests/wad_lab.py <dir> <three r128 three.min.js>
+node tests/underworld.js
 python3 tests/pad.py <three r128 three.min.js>        # game controllers, with a pretend controller
 ```
 

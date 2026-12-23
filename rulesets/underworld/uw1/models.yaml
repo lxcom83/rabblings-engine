@@ -1,0 +1,86 @@
+# Ultima Underworld, vanilla ruleset: 3D models
+# model: which shape inside the game's program to draw. colours: the game's own colours for the plain faces (read from its program); each face picks one by number.
+# picture: a picture file and number for the faces that carry one (pillars, bridges and stones add their own number).
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "uw1"
+
+models:
+  - id: "bridge"
+    num: 356
+    model: 2
+    colours: ["#49280c"]
+    picture: ["tmobj", 30]
+  - id: "bench"
+    num: 336
+    model: 3
+    colours: ["#ba6d34"]
+  - id: "small_boulder"
+    num: 342
+    model: 5
+    colours: ["#a6a6ba", "#383849"]
+  - id: "medium_boulder"
+    num: 341
+    model: 6
+    colours: ["#a6a6ba", "#383849"]
+  - id: "large_boulder"
+    num: 339
+    model: 7
+    colours: ["#a6a6ba", "#383849"]
+  - id: "large_boulder_b"
+    num: 340
+    model: 7
+    colours: ["#a6a6ba", "#383849"]
+  - id: "arrow"
+    num: 337
+    model: 8
+    colours: ["#7d4514", "#8e1810"]
+  - id: "bolt"
+    num: 338
+    model: 8
+    colours: ["#7d4514", "#8e1810"]
+  - id: "beam"
+    num: 345
+    model: 9
+    colours: ["#ba6d34"]
+  - id: "pillar"
+    num: 352
+    model: 10
+    colours: ["#ba6d34"]
+    picture: ["tmobj", 0]
+  - id: "shrine"
+    num: 343
+    model: 11
+    colours: ["#cf920c", "#ba820c", "#9e650c"]
+  - id: "gravestone"
+    num: 357
+    model: 19
+    colours: ["#4d4d65"]
+    picture: ["tmobj", 28]
+  - id: "moongate"
+    num: 346
+    model: 23
+    colours: ["#4060ff"]
+  - id: "table"
+    num: 344
+    model: 24
+    colours: ["#ba6d34", "#65657d"]
+    picture: ["tmobj", 32]
+  - id: "chest"
+    num: 349
+    model: 25
+    colours: ["#96591c", "#65657d"]
+  - id: "nightstand"
+    num: 350
+    model: 26
+    colours: ["#ba6d34"]
+  - id: "barrel"
+    num: 347
+    model: 27
+    colours: ["#ba6d34", "#4d4d65"]
+  - id: "chair"
+    num: 348
+    model: 28
+    colours: ["#96591c", "#4d4d65", "#f3d786"]
+    picture: ["tmobj", 38]
