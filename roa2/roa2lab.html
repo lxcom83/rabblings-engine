@@ -439,7 +439,7 @@ function drawBattle(){if(!battle)return;BV.want=bvTarget();
   if(reduce||bvZoom()===1||!BV.started){BV.cam={...BV.want};BV.started=true;}
   cancelAnimationFrame(BV.raf);
   const step=()=>{const dx=BV.want.x-BV.cam.x,dy=BV.want.y-BV.cam.y;
-    if(Math.abs(dx)<.5&&Math.abs(dy)<.5)BV.cam={...BV.want};else{BV.cam.x+=dx*.22;BV.cam.y+=dy*.22;BV.raf=requestAnimationFrame(step);}
+    if(Math.abs(dx)<.5&&Math.abs(dy)<.5)BV.cam={...BV.want};else{BV.cam.x+=dx*.3;BV.cam.y+=dy*.3;BV.raf=requestAnimationFrame(step);}
     drawBattleFrame();};
   step();drawBattleStatus();}
 // Rabblings looks for the battle art, made once per picture and kept:
