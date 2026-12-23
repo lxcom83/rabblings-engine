@@ -115,4 +115,7 @@ const WZ=(async()=>{const W=require('../xeen/warzone.js');ok([1,2,3,4,11,12,13,2
 /* the CD's own archives, out of a disc image */
 (async()=>{await WZ;const cc=FX.playable().cc,img=FX.disc([['README.TXT',new Uint8Array([1,2,3])],['XEEN.CC',cc]]);const {openIso}=require('../import/iso.js'),im=await openIso(new Blob([img])),k=[...im.files.keys()].find(p=>p.endsWith('/XEEN.CC')),got=await im.get(k);
  ok(Buffer.compare(Buffer.from(got),Buffer.from(cc))===0&&X.readCC(got,'XEEN.CC').has('mm4.pal'),'an archive read from a CD image by the shared reader');
+ {const O=require('../tools/xeen_options.js');ok(O.text()===require('fs').readFileSync(O.OUT,'utf8'),'the published list of options is the one the panel has (tools/xeen_options.js writes it)');}
+ /* ids are for good: every list a mod can reach has them, and none twice */
+ {const Y=require('../mod/yaml.js'),fs=require('fs');let lists=0;for(const d of ['xeen','xeen-swords'])for(const f of fs.readdirSync(__dirname+'/../rulesets/'+d).filter(f=>/yaml$/.test(f))){const D=Y.parse(fs.readFileSync(__dirname+'/../rulesets/'+d+'/'+f,'utf8'));for(const k in D){const L=D[k];if(!Array.isArray(L)||!L.length||typeof L[0]!=='object')continue;lists++;ok(L.every(e=>e.id!=null)&&new Set(L.map(e=>e.id)).size===L.length,d+'/'+f+' '+k+': every entry has its own id');}}ok(lists>5,'lists looked at');}
  console.log('xeen tests passed:',n);})().catch(e=>{console.error(e);process.exitCode=1;});
