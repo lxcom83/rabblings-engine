@@ -66,13 +66,13 @@ function create(ctx){
   gameName:()=>ctx.gameName(),options:()=>ctx.options(),setOption:k=>ctx.setOption(k),save:()=>ctx.save(),saveName:()=>ctx.saveName(),slots:()=>ctx.slots()};
  const town=root.XeenTown.create(H);H.townScreen=town;const helpers=Object.assign({},town);H.town=Object.assign(i=>lines('tavern.bin')[i]||'',helpers);
  const hero=root.XeenHero.create(H),magic=root.XeenMagic?root.XeenMagic.create(H):null,fight=root.XeenFightScreen?root.XeenFightScreen.create(H):null;
- H.magicScreen=magic;H.heroScreen=hero;
+ const map=root.XeenMap?root.XeenMap.create(H):null;H.magicScreen=magic;H.heroScreen=hero;
  /* the frame's ornaments, for the frame itself and for the pictures that fill its window */
  const surface=root.XeenScreen.create({art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});let tick=0;
  const state=()=>({levitate:ctx.buff('levitate'),secret:ctx.secret(),danger:ctx.danger(),buff:k=>ctx.buff(k),letter:party().some(m=>m.skills&&m.skills[6])?'NESW'[ctx.facing()]:'',tick,...H.heads});
  H.heads={};H.ornaments=(s,o)=>root.XeenFrame.draw(s,{...state(),...o});
  const extrasSig=()=>{if(!on())return 0;const o=state();return [root.XeenFrame.alive(o)?++tick:0,o.letter,['fire','electricity','cold','poison'].map(k=>!!ctx.buff(k))];};
  function extras(g){if(!on())return;surface.wipe();root.XeenFrame.draw(surface,state());surface.blit(g);}
- return {on,extras,extrasSig,screen,town,hero,magic,fight,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();},get program(){return program;}};}
+ return {on,extras,extrasSig,screen,town,hero,magic,fight,map,H,lines,setProgram(p){program=p||Pr.read(null);},reset(){texts=new Map();screen.reset();},get program(){return program;}};}
 root.XeenClassic={create};
 })(window);

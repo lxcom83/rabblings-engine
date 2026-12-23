@@ -184,6 +184,7 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="fight-rules.js?v=20261223c"></script>
 <script src="fight-world.js?v=20261223c"></script>
 <script src="screens-fight.js?v=20261223c"></script>
+<script src="screens-map.js?v=20261223c"></script>
 <script src="classic.js?v=20261223c"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
 <script src="../fx/fx.js?v=20261219b"></script>
@@ -1749,7 +1750,12 @@ const inTheDark=()=>{if(!area||area.outdoors||play().light)return false;const m=
 const hasSkill=k=>((play().party||{}).members||[]).some(m=>m.skills&&m.skills[k]);
 /* Classic: may the party look at a map at all? */
 const mapKnown=()=>SET.map!=='c'||hasSkill(4);
-function toggleMap(){if(!mapKnown()){toast('No one in the party is a Cartographer.');return;}bigMap=!bigMap;}
+/* Classic: the original's own map window (screens-map.js) */
+function mapPage(){const base=area.outdoors?null:area.mazes.reduce((a,b)=>b.id<a.id?b:a),x=Math.floor(player.x/S),y=Math.floor(-player.z/S),here=cellAt(x,y),m=base?base.maze:here&&here.maze,mz=base||area.mazes.find(q=>q.maze===m)||{gx:0,gy:0},set=seenSet();
+ return {w:area.w,h:area.h,x,y,facing:facing(),outdoors:!!area.outdoors,name:mapName(m.id),X:x-mz.gx*16,Y:y-mz.gy*16,kind:m.wallKind|0,seen:(a,b)=>set.has(a+','+b),
+  west:mz.gx===0,east:mz.gx*16+16>=area.w,south:mz.gy===0,north:mz.gy*16+16>=area.h,
+  cell:(a,b)=>{const c=cellAt(a,b);if(!c||(base&&c.sq.raw===0x8888))return null;const q=c.sq,T=area.outdoors?c.maze:m;return {north:q.north,west:q.west,ground:q.floor,surface:T.surfaceTypes[area.outdoors?q.surface:q.floor],scenery:T.wallTypes[q.env]|0,top:q.raw>>8&255};}};}
+function toggleMap(){if(classic.on()&&classic.map){if(!game.busy&&!menuOpen())classicly(c=>c.map.map(mapPage));return;}if(!mapKnown()){toast('No one in the party is a Cartographer.');return;}bigMap=!bigMap;}
 function applyLight(t){if(!scene.fog)return;if(!fogBase||fogBase.fog!==scene.fog)fogBase={fog:scene.fog,near:scene.fog.near,far:scene.fog.far,color:scene.fog.color.clone()};
  const dark=area&&!area.outdoors&&fogBase.color.r+fogBase.color.g+fogBase.color.b<.05;
  if(world)world.root.visible=!(SET.light==='c'&&!player.fly&&inTheDark());
@@ -1866,7 +1872,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';if(artMode!=='orig')SET.artMode=artMode;saveSet();if($('setp').style.display==='block')drawSetUI();if(area)rebuildKeep();};
 RabSkin.apply();
-window.lab={goToMaze,fights,moveMonster,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={goToMaze,fights,moveMonster,seenSet,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>
