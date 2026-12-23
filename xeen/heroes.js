@@ -8,7 +8,7 @@ const HP_RACE={Human:0,Elf:-2,Dwarf:1,Gnome:-1,'Half-orc':2};
 const SP_RACE={Elf:{s:2},Dwarf:{s:-1,c:-1},Gnome:{s:1,c:1},'Half-orc':{s:-2,c:-2}};                       // spell points a level, sorcerer and cleric magic
 const MAGIC={Cleric:['c',1],Paladin:['c',2],Sorcerer:['s',1],Archer:['s',2],Druid:['cs',1],Ranger:['cs',2]};   // which magic; the fighters among them get half
 const EXP={Knight:1500,Paladin:2000,Archer:2000,Cleric:1500,Sorcerer:2000,Robber:1000,Ninja:1500,Barbarian:1500,Druid:1500,Ranger:2000};
-const CLASS_SKILL={Knight:1,Paladin:5,Sorcerer:4,Robber:0,Ninja:0,Druid:6,Ranger:11},RACE_SKILL={Human:14,Dwarf:16,Gnome:17};   // skills a new hero starts with
+const CLASS_SKILL={Knight:1,Paladin:5,Sorcerer:4,Robber:0,Ninja:0,Druid:6,Ranger:11},RACE_SKILL={Human:14,Dwarf:17,Gnome:16};   // (game) skills a new hero starts with (480b:0, 480c:0; the ready-made heroes have the Dwarf's and the Gnome's the other way round)
 /* bonus(statNumber): the hero's stat bonus from the game's table, for the statistic as it is now. o: {gear(attribute): what worn things add}
    (the game's sums, 1813:2992 and 345e:1e90 in the CD's WORLD/XEEN.DAT: Body Builders gain 1 a level, Prestidigitators, Prayer Masters and
    Astrologers 2, each in their own magic) */

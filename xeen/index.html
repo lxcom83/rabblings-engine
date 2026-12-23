@@ -160,43 +160,44 @@ body.xscreen-on #msg{z-index:9}
 addEventListener('error',function(e){if(e.message==='Script error.'&&!e.filename)return;show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
 addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason.message||e.reason));});})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="xeen.js?v=20261223j"></script>
-<script src="combat.js?v=20261223j"></script>
-<script src="sound.js?v=20261223j"></script>
+<script src="xeen.js?v=20261223k"></script>
+<script src="combat.js?v=20261223k"></script>
+<script src="sound.js?v=20261223k"></script>
 <script src="../mod/yaml.js?v=20261212d"></script>
-<script src="rules.js?v=20261223j"></script>
-<script src="script-data.js?v=20261223j"></script>
-<script src="ground.js?v=20261223j"></script>
-<script src="places.js?v=20261223j"></script>
-<script src="doors.js?v=20261223j"></script>
-<script src="heroes.js?v=20261223j"></script>
+<script src="rules.js?v=20261223k"></script>
+<script src="script-data.js?v=20261223k"></script>
+<script src="ground.js?v=20261223k"></script>
+<script src="places.js?v=20261223k"></script>
+<script src="doors.js?v=20261223k"></script>
+<script src="heroes.js?v=20261223k"></script>
 <script src="../audio/opl.js"></script>
-<script src="music.js?v=20261223j"></script>
-<script src="layout.js?v=20261223j"></script>
-<script src="program.js?v=20261223j"></script>
-<script src="health.js?v=20261223j"></script>
-<script src="goods.js?v=20261223j"></script>
-<script src="spells.js?v=20261223j"></script>
-<script src="saves.js?v=20261223j"></script>
-<script src="screen.js?v=20261223j"></script>
-<script src="screens-town.js?v=20261223j"></script>
-<script src="screens-hero.js?v=20261223j"></script>
-<script src="screens-magic.js?v=20261223j"></script>
-<script src="frame.js?v=20261223j"></script>
-<script src="fight-rules.js?v=20261223j"></script>
-<script src="warzone.js?v=20261223j"></script>
-<script src="fight-world.js?v=20261223j"></script>
-<script src="screens-fight.js?v=20261223j"></script>
-<script src="speech.js?v=20261223j"></script>
-<script src="screens-talk.js?v=20261223j"></script>
-<script src="screens-map.js?v=20261223j"></script>
-<script src="classic.js?v=20261223j"></script>
-<script src="film.js?v=20261223j"></script>
-<script src="films-world.js?v=20261223j"></script>
-<script src="films-endings.js?v=20261223j"></script>
-<script src="films-places.js?v=20261223j"></script>
-<script src="screens-start.js?v=20261223j"></script>
-<script src="opening.js?v=20261223j"></script>
+<script src="music.js?v=20261223k"></script>
+<script src="layout.js?v=20261223k"></script>
+<script src="program.js?v=20261223k"></script>
+<script src="health.js?v=20261223k"></script>
+<script src="goods.js?v=20261223k"></script>
+<script src="spells.js?v=20261223k"></script>
+<script src="saves.js?v=20261223k"></script>
+<script src="screen.js?v=20261223k"></script>
+<script src="screens-town.js?v=20261223k"></script>
+<script src="screens-hero.js?v=20261223k"></script>
+<script src="screens-magic.js?v=20261223k"></script>
+<script src="frame.js?v=20261223k"></script>
+<script src="fight-rules.js?v=20261223k"></script>
+<script src="warzone.js?v=20261223k"></script>
+<script src="fight-world.js?v=20261223k"></script>
+<script src="screens-fight.js?v=20261223k"></script>
+<script src="speech.js?v=20261223k"></script>
+<script src="screens-talk.js?v=20261223k"></script>
+<script src="screens-map.js?v=20261223k"></script>
+<script src="screens-inn.js?v=20261223k"></script>
+<script src="classic.js?v=20261223k"></script>
+<script src="film.js?v=20261223k"></script>
+<script src="films-world.js?v=20261223k"></script>
+<script src="films-endings.js?v=20261223k"></script>
+<script src="films-places.js?v=20261223k"></script>
+<script src="screens-start.js?v=20261223k"></script>
+<script src="opening.js?v=20261223k"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
 <script src="../fx/fx.js?v=20261219b"></script>
 <script src="../ui/skin.js?v=20261212d"></script>
@@ -1305,13 +1306,20 @@ function actOn(a){if(classic.on()&&!game.busy&&!menuOpen()){if(a==='party'){shar
   else if(a==='rest')rest();else if(a==='map')toggleMap();else if(a==='panel'){if(!mapKnown())toast('No one in the party is a Cartographer.');else game.panelMap=!game.panelMap;}else if(a==='party')showParty();else if(a==='settings')showSettings();
   else if(a==='info')infoText();
   else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else if(a==='quests')questList();else if(a==='bash')bashAhead();}
+/* where the party stands after signing out of a tavern's book: map: x, y, facing ((game) 2e1c and 153c:0c3a; Swords 1454:0d0a) */
+const INN_DOOR={clouds:{28:[18,4,3],30:[19,16,3],49:[11,12,3]},dark:{29:[17,24,3],31:[14,13,1],37:[9,4,2]},swords:{49:[9,2,3],53:[13,1,1],63:[13,1,2],92:[10,1,1]}};
 /* ---------- Classic's own screens (classic.js and the screens-*.js files); used while Xeen's frame is on ---------- */
 const NEXT_SONG=()=>musicHere();
 const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(const a of (side?side.art:[]))if(a.label!=='XEEN.CC'){const b=a.get(n);if(b)return b;}return getArt(n);},pal:()=>pal,rect:()=>xeenLayout.rect(),
  framed:()=>SET.screen==='c'&&!!side&&$('load').style.display==='none',side:()=>side?side.key:'clouds',map:()=>{const c=hereMaze();return c?c.id:area?area.id:0;},play:()=>play(),
  facing,secret:()=>{const w=hasSkill(16)&&wallAhead();return !!w&&(w.t===5||w.t===8);},danger:()=>hasSkill(17)&&!!world&&!!world.mons&&[...world.mons.values()].some(sp=>{const u=sp.userData;return !u.dead&&sp.visible&&Math.max(Math.abs(u.gx-Math.floor(player.x/S)),Math.abs(u.gy-Math.floor(-player.z/S)))<=3;}),sound:n=>{snd.play(n);return snd.seconds(n);},fx:()=>{},passTime,lightUp,setMax,stat:(m,i,base)=>statNow(m,i,base),ac:(m,base)=>armourClass(m,base),age:heroAge,resist:resistNow,buff:k=>buff(k),
  thievery:m=>XeenDoors.thievery(m,gearAttr(m,'thievery')),attacks:m=>Math.floor(((m.level|0)+(m.levelTemp|0))/(ATTACK_DIVISOR[m.cls]||8))+1,
- guildMember,signIn:signInScreen,inFight:()=>!!(classic.fight&&classic.fight.on),rawName:goodsName,baseName:g=>{const I=itemList(),L=I&&I[g.cat];return ((L&&L[(g.cat==='other'?g.mat:g.id)-1])||'item').replace(/^long sword $/,'long sword');},
+ guildMember,signIn:signInScreen,
+ /* the tavern's book: everyone staying in this town, the party's own first in the order of their numbers */
+ inn:{start:()=>{const id=hereMaze().id;rosterOf(play());for(const m of play().party.members){m.town=id;m.townSide=side.key==='swords'?m.townSide:side.key;}},here:()=>{const P=play(),id=hereMaze().id;return [...P.party.members,...rosterOf(P)].filter(m=>P.party.members.includes(m)||(m.town===id&&(side.key==='swords'||!m.townSide||m.townSide===side.key))||m.town==null).sort((a,b)=>a.slot-b.slot);},
+  inParty:m=>play().party.members.includes(m),join:m=>{const P=play();P.roster.splice(P.roster.indexOf(m),1);P.party.members.push(m);refreshHeroes();},leave:m=>{const P=play(),i=P.party.members.indexOf(m);if(i>=0)P.roster.push(P.party.members.splice(i,1)[0]);},
+  drop:m=>{const P=play();for(const L of [P.party.members,P.roster]){const i=L.indexOf(m);if(i>=0)L.splice(i,1);}},free:()=>{const P=play(),used=new Set([...P.party.members,...rosterOf(P)].map(m=>m.slot));return Array.from({length:24},(_,i)=>i).filter(i=>!used.has(i));},
+  add:m=>{const P=play();m.town=hereMaze().id;m.townSide=side.key==='dark'?'dark':'clouds';m.born=(P.year||610)-18;m.bornDay=P.day||1;setMax(m);m.hp=m.maxHp;m.sp=m.maxSp;rosterOf(P).push(m);},end:()=>{const a=hereMaze().id,o=INN_DOOR[side.key]||{};passTime(1440);if(o[a])goToMaze(a,...o[a]);saveGame();try{combat.reset();}catch(e){}if(window.xeenLayout)xeenLayout.draw(true);}},inFight:()=>!!(classic.fight&&classic.fight.on),rawName:goodsName,baseName:g=>{const I=itemList(),L=I&&I[g.cat];return ((L&&L[(g.cat==='other'?g.mat:g.id)-1])||'item').replace(/^long sword $/,'long sword');},
  gearChanged:()=>{refreshHeroes();if(window.xeenLayout)xeenLayout.draw(true);saveGame();},useThing:(m,g)=>useThing(m,g),
  stock:()=>{const P=play(),k=side.key==='clouds'?'clouds':'dark';if(!P.smiths||!P.smiths[k])P.smiths={clouds:[0,1,2,3].map(i=>XeenGoods.stock('clouds',i,smithRnd)),dark:[0,1,2,3].map(i=>XeenGoods.stock('dark',i,smithRnd))};
   return P.smiths[k][XeenGoods.smithOf(side.key,hereMaze().id)];}   /* Swords' towns are not in the list, so all of them sell the first smith's goods, as the program does (2a10:194e) */,

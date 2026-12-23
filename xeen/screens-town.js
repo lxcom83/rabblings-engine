@@ -99,13 +99,13 @@ function create(H){
      drank=false;if((m().cond||{}).drunk){lines=H.word("You're Drunk","\n\nYou're Drunk\n\nHit a key!");paint();await key();lines='';paint();return;}
      if(!await pay(1))return;voice('thankyou','thanks2');P.tips=(P.tips|0);const t=H.town(T.tips+P.tips);P.tips=(P.tips+1)%(d?10:15);await over('\x03c\x0b012'+t);}
    else if(k==='R')await over('\x03c\x0b012'+H.town(T.rumours+((P.day|0)%10)));
-   else if(k==='S'){s.close(10);s.stop();await H.signIn(d);moved='moved';}}
+   else if(k==='S'){s.close(10);s.stop();await H.signIn(d);moved=true;}}
   async function temple(k){const T=H.temple(m(),given),P=H.purse();
    if(k==='H'&&T.heal){if(!await pay(T.heal))return;H.healAll(m());trained.extra=(trained.extra||0)+1440;H.snd('ahh');paint();}
    else if(k==='U'&&T.curse){if(!await pay(T.curse))return;H.uncurse(m());trained.extra=(trained.extra||0)+1440;H.snd('ahh');paint();}
    else if(k==='D'&&T.gift){if(!await pay(T.gift))return;H.snd('coina');gifts=(gifts+1)%10;if(gifts===(P.day|0)%10){H.blessing(gifts||10);given=true;H.snd('ahh');}paint();}}
   async function train(){const t=H.training(m());if(t.full||t.need>0){voice(t.full?'trainin1':'trainin0','gtlost');return;}if(!await H.canAct(m()))return;
    if(!await pay(t.cost)){voice('trainin1','gtlost');return;}voice('trainin2','prtygd');H.trainUp(m());if(!trained.has(m())){trained.add(m());H.pass(1440);}paint();}}
- return {visit,faces,chosen,note,ask,pay,money};}
+ return {FACES,visit,faces,chosen,note,ask,pay,money};}
 root.XeenTown={create};
 })(window);

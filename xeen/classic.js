@@ -41,7 +41,7 @@ function create(ctx){
   uncurse(m){if(m.cond)delete m.cond.cursed;for(const g of (m.gear||[]))if(g.v)g.bonus=(g.bonus||0)&~64;},
   blessing(n){const p=P();p.buffs=p.buffs||{};for(const k of ['bless','shield','holy','hero'])p.buffs[k]=n;p.light=1;p.eye=1;ctx.lightUp();},
   tavern(){const [k,meals,cost]=(TAVERN_AT[ctx.side()]||{})[ctx.map()]||[0,15,10],d=ctx.side()==='clouds'?0:1;return {food:meals*Math.max(1,party().length),cost,foodText:(d?60:75)+k,tips:[[30,45,60],[30,40,50,30]][d][k],rumours:[0,10,20,0][k]};},
-  signIn:d=>ctx.signIn(d),guildMember:m=>ctx.guildMember(m),items:async(who,mode,only)=>{const r=await hero.items(who,mode,only);return typeof r==='number'?r:who;},guild:(who,info)=>magic?magic.guild(who,info):null,
+  signIn:async d=>{if(!inn)return ctx.signIn(d);ctx.inn.start();await inn.visit();ctx.inn.end();},inn:ctx.inn,guildMember:m=>ctx.guildMember(m),items:async(who,mode,only)=>{const r=await hero.items(who,mode,only);return typeof r==='number'?r:who;},guild:(who,info)=>magic?magic.guild(who,info):null,
   /* belongings */
   inFight:()=>ctx.inFight(),itemName(g,ink){const pad=String(ink).padStart(2,'0'),b=g.bonus||0,flags=g.v?b&192:0,c=(flags&64?H.word('09cursed','\x0c09cursed '):'')+(flags&128?H.word('32broken','\x0c32broken '):'');return '\x0c'+pad+c+(c?'\x0c'+pad:'')+ctx.rawName(g,!!flags);},
   baseName:g=>ctx.baseName(g),mayUse:(m,g)=>G.mayUse(m.cls,g),place:G.place,stops:(m,g)=>G.stops(m.gear||[],g),
@@ -66,7 +66,7 @@ function create(ctx){
   gameName:()=>ctx.gameName(),repaint:()=>ctx.repaint(),spoken:()=>ctx.spoken(),hushSpeech:()=>ctx.hushSpeech(),options:()=>ctx.options(),words:()=>ctx.options().text,setOption:k=>ctx.setOption(k),save:()=>ctx.save(),saveName:()=>ctx.saveName(),slots:()=>ctx.slots()};
  const town=root.XeenTown.create(H);H.townScreen=town;const helpers=Object.assign({},town);H.town=Object.assign(i=>lines('tavern.bin')[i]||'',helpers);
  const hero=root.XeenHero.create(H),magic=root.XeenMagic?root.XeenMagic.create(H):null,fight=root.XeenFightScreen?root.XeenFightScreen.create(H):null;
- const talk=root.XeenTalk?root.XeenTalk.create(H):null;const map=root.XeenMap?root.XeenMap.create(H):null;H.magicScreen=magic;H.heroScreen=hero;
+ const inn=root.XeenInn&&ctx.inn?root.XeenInn.create(H):null;const talk=root.XeenTalk?root.XeenTalk.create(H):null;const map=root.XeenMap?root.XeenMap.create(H):null;H.magicScreen=magic;H.innScreen=inn;H.heroScreen=hero;
  /* the frame's ornaments, for the frame itself and for the pictures that fill its window */
  const surface=root.XeenScreen.create({art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});let tick=0;
  const state=()=>({levitate:ctx.buff('levitate'),secret:ctx.secret(),danger:ctx.danger(),buff:k=>ctx.buff(k),letter:party().some(m=>m.skills&&m.skills[6])?'NESW'[ctx.facing()]:'',tick,...H.heads});
