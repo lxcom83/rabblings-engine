@@ -77,7 +77,7 @@ function styles(B){const n=B.S.length/4;let k=B.P.length;const wall=[];for(const
 const CITIES=[
  {id:'city',name:'Kemo City',map:'CITY',walls:n=>'WALL'+n,objects:['OBJECTS'],floor:'FLOOR',sky:'SKY',no:0},
  {id:'kcity',name:'Old Kemo',map:'KCITY',walls:n=>'KWALL'+n,objects:['KOBJECTS'],floor:'KFLOOR',sky:'KSKY',no:1},
- {id:'pcity',name:'district P',map:'PCITY',walls:n=>n<=6?'PWALL'+n:null,objects:['POBJECT1','POBJECT2','POBJECT3','POBJECT4','POBJECT5','POBJECT6','POBJECT7','POBJECT8','POBJECT9'],floor:'PFLOOR',sky:'PSKY',no:2},
+ {id:'pcity',name:'district P',map:'PCITY',walls:n=>n<=6?'PWALL'+n:'POBJECT'+(n-6),objects:['POBJECT9'],floor:'PFLOOR',sky:'PSKY',no:2},
  {id:'jcity',name:'district J',map:'JCITY',walls:n=>'JWALL'+n,objects:['JOBJECTS'],floor:'JFLOOR',sky:'JSKY',no:3},
  {id:'wcity',name:'district W',map:'WCITY',walls:n=>'WWALL'+n,objects:['WOBJECTS'],floor:'WFLOOR',sky:'WSKY',no:4},
  {id:'scity',name:'district S',map:'SCITY',walls:n=>'SWALL'+n,objects:['SOBJECTS'],floor:'SFLOOR',sky:'SKY',no:5}];
