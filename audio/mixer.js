@@ -2,7 +2,7 @@
    (decoded samples). Browsers only start sound after the player touches the page, so unlock() is called on the first
    click or key; songs and sounds asked for before that wait.
    RabMixer.create({bank}) -> {unlock, music(name, xmiBytes or a song already read (such as audio/mus.js gives), force, once), stopMusic, sound(samples, rate, kind), stopSpeech,
-                               set musicOn, set soundOn, setVolume(0..1), current,
+                               set musicOn, set soundOn, setVolume(0..1), setMusicVolume(0..1) (music only), current,
                                add(name, samples, rate), has(name), play(name, {vol, rate, loop}) -> {stop(), rate, vol},
                                cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd(),
                                remove(name), file(blob, {loop, vol, onend}) -> {stop(), paused, volume} (a decoded music file),
@@ -12,11 +12,11 @@
 'use strict';
 function create(opts){
   opts=opts||{};let ctx=null,node=null,master=null,musicGain=null,synth=null,drv=null,bank=opts.bank||new Map();
-  let musicOn=true,soundOn=true,current=null,pending=null,speech=null,volume=opts.volume==null?0.7:opts.volume,cdSrc=null,cdGain=null;const named=new Map(),raw=new Map();
+  let musicLevel=1,musicOn=true,soundOn=true,current=null,pending=null,speech=null,volume=opts.volume==null?0.7:opts.volume,cdSrc=null,cdGain=null;const named=new Map(),raw=new Map();
   function start(){if(ctx)return true;const AC=root.AudioContext||root.webkitAudioContext;if(!AC)return false;
     try{ctx=new AC();}catch(e){return false;}
     master=ctx.createGain();master.gain.value=volume;master.connect(ctx.destination);
-    musicGain=ctx.createGain();musicGain.gain.value=0.55;musicGain.connect(master);
+    musicGain=ctx.createGain();musicGain.gain.value=0.55*musicLevel;musicGain.connect(master);
     for(const [n,v] of raw)named.set(n,buffer(v.samples,v.rate));raw.clear();
     if(!root.RabOPL||!root.RabMiles)return true;
     synth=root.RabOPL.Synth(ctx.sampleRate);drv=root.RabMiles.Driver(synth,bank);
@@ -46,6 +46,7 @@ function create(opts){
     get musicOn(){return musicOn;},
     set soundOn(v){soundOn=!!v;if(!soundOn)api.stopSpeech();},get soundOn(){return soundOn;},
     setVolume(v){volume=Math.max(0,Math.min(1,v));if(master)master.gain.value=volume;},
+    setMusicVolume(v){musicLevel=Math.max(0,Math.min(1,v));if(musicGain)musicGain.gain.value=0.55*musicLevel;},
     get current(){return current;},
     add(name,samples,rate){if(!samples)return;if(ctx)named.set(name,buffer(samples,rate));else raw.set(name,{samples,rate});},
     has(name){return named.has(name)||raw.has(name);},

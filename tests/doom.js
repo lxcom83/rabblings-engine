@@ -30,6 +30,9 @@ const snd=()=>{const s=[3,0,0x11,0x2b,40,0,0,0];for(let i=0;i<40;i++)s.push(i<16
  const s=A.sound('DSPISTOL');ok(s&&s.rate===11025&&s.samples.length===8&&s.samples[0]>0.98,'a sound without its padding');
  const r=DA.rgba(p,A.palette(0),A.colormap(),1);ok(r.data[(1*3)*4]===4&&r.data[(1*3)*4+3]===255&&r.data[3]===0,'drawn through a light table, see-through kept');
  const w2=wad('PWAD',[['TITLEPIC',pic().map((v,i)=>i===8+12+4?77:v)]]);const B=DA.open([w,w2]);ok(B.picture('TITLEPIC').px[6]===77,'a later file replaces a lump');}
+{const E=new Uint8Array(0),F=n=>new Uint8Array(4096).fill(n);
+ const w=wad('IWAD',[['PLAYPAL',new Uint8Array(768*14)],['COLORMAP',new Uint8Array(256*34)],['F_START',E],['F1_START',E],['FA',F(1)],['F1_END',E],['F2_START',E],['FB',F(2)],['F2_END',E],['F3_START',E],['FC',F(3)],['F3_END',E],['F_END',E],['FD',F(4)]]);
+ const A=DA.open([w]);ok(A.flat('FA')&&A.flat('FB')&&A.flat('FC')&&A.flat('FC').px[0]===3&&!A.flat('FD'),'flats inside nested sections (F1 to F3) are all found, and nothing after F_END');}
 {let e=null;try{DA.open([wad('PWAD',[['X',new Uint8Array(4)]])]);}catch(x){e=x;}ok(e&&/PLAYPAL/.test(e.message),'without the base game, says which file is missing');}
 ok(DA.decodePicture(new Uint8Array(6))===null&&DA.decodePicture(Uint8Array.from([0,1,1,0,0,0,0,0]))===null,'a damaged picture is refused, not thrown');
 /* the line table: every moving-room special the map reader knows has an entry saying how far and how fast */

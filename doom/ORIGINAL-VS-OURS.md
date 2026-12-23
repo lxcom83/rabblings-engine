@@ -26,6 +26,10 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
 - **The sky** sits as the game draws it: with the status bar showing, screen row y shows sky row y+16, wrapping at 128. Plutonia's first sky really is pale with grey clouds (checked in DOSBox).
 - **Music:** each map's MUS song, the title song (once) and the tally's, played on the shared AdLib chip with the game's own GENMIDI instruments. Timing and notes match DOSBox (MAP01, recorded through its Sound Blaster); DMX sounds each note an octave above its MIDI number, which we measured and copied.
 - **The automap** (Tab): lines appear once seen, walls red, steps brown, ceiling changes yellow, the player's arrow white, the level's name at the foot in the game's font; + and - zoom, 0 shows the whole map, F stops following; the computer map shows the rest in grey. Its starting zoom matches DOSBox. Kept in the shared automap memory (ui/automap.js).
+- **Menus**, drawn with the game's own pictures where it places them (checked against DOSBox): main, new game and skill, options (end game, messages, graphic detail, screen size, mouse sensitivity, sound volume), sound volume with its two sliders, load and save game with six slots and the slot boxes, typing a save's name, and the yes-or-no questions.
+- **Screen size** 3 to 11 as the game sizes it: 11 drops the status bar, 10 fills above it, smaller sizes shrink the view in the middle with the game's border flat and bevels round it, and the weapon shrinks with it.
+- **Saving and loading** in six slots, kept in this browser by the shared saves: the map, skill, the player's place and kit, moved floors and ceilings, changed lights, used switches, crushers, every monster and item, dropped items and what the automap has seen.
+- **Controllers** and key changes through the shared controls (input/pad.js).
 - **Sizes:** the player's size, eye height and step height (radius 16, height 56, eye 41, step 24).
 
 ## Not yet
@@ -40,7 +44,11 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
 - Music: the bass comes out with a stronger low note and fewer overtones than the original (the shared chip's FM depth), and the GENMIDI instruments' second voice ("double voice") is not played yet.
 - The demos the title plays, and the help and credit screens.
 - The automap's own marks (M), grid (G) and cheat views; monsters and items on the map
-- Options, saving and loading, the "Quit" message and the full-screen view (screen size).
+- Graphic detail "low" is kept as a setting but the view is not drawn at half width yet; the help screens (Read This) are not in
+- The game's pick-up and door messages ("Picked up a stimpack." and the rest): their words live in the game's program, which we do not read, so only our own short messages show
+- The quit, end-game and nightmare questions use plain words of ours for the same reason
+- Saves keep the moving floors' targets but not a door's wait before closing, and missiles in flight are not saved
+- The "Quit" message's own wording and the full-screen view (screen size).
 - The tally's time as minutes and seconds (ours shows seconds), its par time, and the story texts between parts.
 
 ## Our stand-ins, marked "(ours)"
@@ -51,6 +59,7 @@ In `rulesets/doom/rules.yaml`:
 - where the status bar's numbers sit (measured from STBAR, then checked by eye against DOSBox)
 
 In `doom/dmain.js`:
+- mouse sensitivity's effect (5 is the speed we tuned)
 - which lines the automap counts as seen (the game marks lines as it draws them; we mark lines of rooms in sight, in front, within 1600 units)
 - how fast things animate
 - how far the weapon bobs

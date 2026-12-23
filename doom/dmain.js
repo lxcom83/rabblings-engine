@@ -25,10 +25,15 @@ function num(prefix,n,x,y,o){const s=String(Math.max(0,n|0));for(let i=s.length-
 /* ---------- the 3D view: the game's window above the status bar, with tall pixels ---------- */
 const V=RabView3D.create({parent:$('wrap'),fov:74,near:.05,far:600,fixedCanvas:true,onError:e=>{console.error(e);note('Something went wrong: '+(e.message||e)+'. The game carries on.');}});
 const THREE=V.THREE;
-function fit(){V.setBox(4/3);V.setWindow(scene==='play'?{screen:[SW,SH],rect:[0,0,SW,168],fovAcross:90}:{screen:[SW,SH],rect:[0,0,SW,SH],fovAcross:90});
+/* the 3D window by screen size, as the game sizes it: 11 fills the screen with no status bar, 10 fills above the bar,
+   3 to 9 shrink it (32 pixels across a step) in the middle of the space above the bar, with the border picture round it */
+function viewRect(){const s=SET?SET.screen:10;if(s>=11)return [0,0,SW,SH];if(s===10)return [0,0,SW,168];const w=s*32,h=Math.floor(s*168/10)&~7;return [(SW-w)>>1,(168-h)>>1,w,h];}
+function fit(){V.setBox(4/3);V.setWindow(scene==='play'?{screen:[SW,SH],rect:viewRect(),fovAcross:90}:{screen:[SW,SH],rect:[0,0,SW,SH],fovAcross:90});
   const b=V.box;Object.assign(sc.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});}
 V.onFit(()=>{const b=V.box;if(b)Object.assign(sc.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});});
 let noteT=0;function note(t){$('note').textContent=t;noteT=4;}
+/* the game's own messages, top left in its font, for four seconds (when Messages is on) */
+let msg='',msgT=0;function say(t){msg=t;msgT=4;}
 
 /* ---------- sound ---------- */
 const MIX=RabMixer.create({});let soundOn=true,musicBank=null;
@@ -37,7 +42,7 @@ function song(lump,once){if(!A||!A.has(lump))return;if(!musicBank){const g=A.lum
   let s;try{s=RabMus.readMus(A.lump(lump));}catch(e){return;}MIX.music(lump,s,false,once);}
 const isDoom1=()=>game==='doom'||/^E\dM\d$/.test(mapName);
 function mapSong(){if(!LEVELS)return null;const e=/^E(\d)M(\d)$/.exec(mapName),m=/^MAP(\d\d)$/.exec(mapName);if(e)return 'D_E'+e[1]+'M'+e[2];if(m)return LEVELS.music_doom2[+m[1]-1]||null;return null;}
-function sfx(name){if(!soundOn)return;const k='DS'+name;if(!MIX.has(k)){const s=A&&A.sound(k);if(!s)return;MIX.add(k,s.samples,s.rate);}MIX.play(k,{vol:.8});}
+function sfx(name){if(!soundOn||!SET.sfx)return;const k='DS'+name;if(!MIX.has(k)){const s=A&&A.sound(k);if(!s)return;MIX.add(k,s.samples,s.rate);}MIX.play(k,{vol:Math.min(1,.8*SET.sfx/8)});}
 
 /* ---------- loading ---------- */
 async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'+f);if(!r.ok)throw new Error('The ruleset file '+f+' could not be read.');return RabYaml.parse(await r.text());};
@@ -57,21 +62,45 @@ RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
    catch(e){console.error(e);$('load').hidden=false;$('load').textContent=e.message;}}});
 
 /* ---------- start-up: the title picture, then the menu ---------- */
-let scene='load',tScene=0,menuAt=0,menuList=null,skill=2,skullT=0;
-function start(){scene='title';tScene=0;fit();loop();song(LEVELS.music_title[game==='doom'?'doom':'doom2'],true);}
+let scene='load',tScene=0,skill=2,skullT=0,SAVES=null;
+function start(){makeMenu();applySettings();openSaves();scene='title';tScene=0;fit();loop();song(LEVELS.music_title[game==='doom'?'doom':'doom2'],true);}
 function drawTitle(){clear();pic('TITLEPIC',0,0);present();}
-function openMenu(list){menuList=list;menuAt=list==='skill'?(RULES.menu.skill_default|0):0;sfx('SWTCHN');}
-function drawMenu(){const back=scene==='play'?null:'TITLEPIC';if(back){clear();pic(back,0,0);}
-  if(menuList==='main'){pic('M_DOOM',94,2);RULES.menu.main.forEach((m,i)=>{if(game==='doom2'&&m==='M_RDTHIS')return;pic(m,97,64+i*16);});
-    pic(skullT%0.5<0.25?'M_SKULL1':'M_SKULL2',65,59+menuAt*16);}
-  else if(menuList==='skill'){pic('M_NEWG',96,14);pic('M_SKILL',54,38);RULES.menu.skills.forEach((m,i)=>pic(m,48,63+i*16));pic(skullT%0.5<0.25?'M_SKULL1':'M_SKULL2',16,58+menuAt*16);}
-  present();}
-function menuRows(){return menuList==='main'?RULES.menu.main.filter(m=>!(game==='doom2'&&m==='M_RDTHIS')).length:RULES.menu.skills.length;}
-function menuKey(k){if(k==='ArrowDown'){menuAt=(menuAt+1)%menuRows();sfx('PSTOP');}else if(k==='ArrowUp'){menuAt=(menuAt+menuRows()-1)%menuRows();sfx('PSTOP');}
-  else if(k==='Escape'){if(menuList==='skill'){menuList='main';menuAt=0;}else if(scene==='play'){menuList=null;}sfx('SWTCHX');}
-  else if(k==='Enter'){const rows=RULES.menu.main.filter(m=>!(game==='doom2'&&m==='M_RDTHIS'));
-    if(menuList==='main'){const m=rows[menuAt];sfx('PISTOL');if(m==='M_NGAME'){menuList='skill';menuAt=RULES.menu.skill_default|0;}else if(m==='M_QUITG'){location.reload();}else note('That part of the menu is not in yet.');}
-    else if(menuList==='skill'){skill=menuAt;menuList=null;sfx('PISTOL');newGame();}}}
+/* the menus: doom/dmenu.js draws them with the game's pictures; the settings they change are kept in this browser */
+/* kept through the shared options store (ui/options.js), under the game's one settings key */
+const OPT=RabOptions.store('doom'),SET={messages:true,detail:false,screen:10,mouse:5,sfx:8,music:8};for(const k in SET)SET[k]=OPT.get(k,SET[k]);
+function keepSettings(){for(const k in SET)OPT.set(k,SET[k]);}
+function applySettings(){MIX.setMusicVolume&&MIX.setMusicVolume(SET.music/15);fit();}
+let MENU=null;const menuUp=()=>!!(MENU&&(MENU.list||MENU.asking));
+function openMenu(l){MENU.open(l);}
+function makeMenu(){MENU=DoomMenu.create({pic:(n,x,y)=>pic(n,x,y),text,textWidth,sfx,rules:RULES.menu,game,inGame:()=>scene==='play'&&!!P&&!(C&&C.dead),
+  slots:()=>{const L=new Array(6).fill(null);if(SAVES)for(const s of SAVES.list())if(s.slot>=0&&s.slot<6)L[s.slot]=s.label;return L;},
+  get:n=>SET[n],set:(n,v)=>{SET[n]=v;keepSettings();applySettings();},
+  do:{newGame:s=>{skill=s;newGame();},endGame:()=>{endGame();},quit:()=>{endGame();},save:(slot,label)=>saveGame(slot,label),load:slot=>loadGame(slot)}});}
+/* ---------- saving and loading: six slots, kept in this browser by the shared saves (lib/saves.js) ---------- */
+function openSaves(){try{const w=wads[0],head=w.bytes?w.bytes.slice(0,65536):new Uint8Array(0);SAVES=RabSaves.open({game:'doom-'+(A.game||game),id:RabSaves.fingerprint(head),version:1,ruleset:{version:1}});}catch(e){SAVES=null;}}
+function saveGame(slot,label){if(!SAVES||!P)return;const M=info.map,L=level;
+  const heights=[],lights=[];for(let s=0;s<M.sectors.length;s++){const h=L.heights(s),o=M.sectors[s];if(h.floor!==o.floor||h.ceil!==o.ceil)heights.push([s,h.floor,h.ceil]);if(L.lightLevel(s)!==o.light&&!effects.has(s))lights.push([s,L.lightLevel(s)]);}
+  const things=sprites.map((o,i)=>o.dropped?null:{i,g:o.gone?1:0,x:o.t.x,y:o.t.y,a:o.angle||0,hp:o.hp,st:o.state,cur:o.cur,anim:o.anim,ai:o.ai,boom:o.boom?1:0}).filter(Boolean);
+  const drops=sprites.filter(o=>o.dropped&&!o.gone).map(o=>[o.t.type,o.t.x,o.t.y]);
+  const data={map:mapName,skill,game:A.game,P:{x:P.x,y:P.y,z:P.z,yaw:P.yaw},
+    ST:Object.assign({},ST,{weapons:[...ST.weapons],keys:[...ST.keys],totals:Object.assign({},ST.totals)}),
+    heights,lights,used:[...used],movers:[...movers.values()].map(m=>({s:m.s,what:m.what,to:m.to,speed:m.speed})),crushing:[...crushing],things,drops,
+    automap:AMAP.toJSON()};
+  SAVES.save(slot,data,label);say('game saved.');}
+function loadGame(slot){if(!SAVES)return;const r=SAVES.load(slot);if(!r.ok){say('that save could not be read.');return;}const d=r.data;
+  skill=d.skill;startMap(d.map);if(mapName!==d.map)return;
+  Object.assign(ST,d.ST,{weapons:new Set(d.ST.weapons),keys:new Set(d.ST.keys)});
+  for(const [s,f,cl] of d.heights)level.setHeights(s,f,cl);for(const [s,l] of d.lights)level.setLight(s,l);
+  for(const k of d.used)used.add(k);for(const m of d.movers)move(m.s,m.what,m.to,m.speed);
+  /* crushers carry on going up and down from where they were (ours: the game also keeps each one's top) */
+  for(const s of d.crushing){const a=info.actions.find(a=>a.action==='crusher'&&a.sectors.includes(s));if(a&&!crushing.has(s))runAction(a);}
+  for(const t of d.things){const o=sprites[t.i];if(!o)continue;o.t.x=t.x;o.t.y=t.y;o.angle=t.a;o.sector=level.sectorAt(t.x,t.y);
+    if(t.g){o.gone=true;o.sp.visible=false;}if(t.hp!=null)o.hp=t.hp;if(t.st)o.state=t.st;if(t.cur)o.cur=t.cur;if(t.anim)o.anim=t.anim;if(t.ai!=null)o.ai=t.ai;if(t.boom)o.boom=true;}
+  for(const [type,x,y] of d.drops)addThing(type,x,y,true);
+  try{const am=RabAutomap.fromJSON(d.automap).map;for(const k of am.levels()){const L=d.automap.levels[k],sq=[];for(let i=0;i<L.w*L.h;i++)if(am.seen(k,i%L.w,(i/L.w)|0))sq.push(i);AMAP.adopt(k,L.w,L.h,sq);}}catch(e){}   /* (ours) what was seen joins what is known now */
+  Object.assign(P,d.P);P.vz=0;say('game loaded.');}
+function endGame(){scene='title';tScene=0;P=null;if(level){V.scene.remove(level.group);}MIX.stopMusic();fit();song(LEVELS.music_title[game==='doom'?'doom':'doom2'],true);}
+function drawMenu(){const back=scene==='play'?null:'TITLEPIC';if(back){clear();pic(back,0,0);}MENU.draw(skullT);present();}
 
 /* ---------- the player ---------- */
 let LIGHT=null,P=null,level=null,info=null,mapName='',movers=new Map(),used=new Set(),sprites=[],skyTex=null,skyName='';
@@ -158,7 +187,7 @@ function tic(){tics++;if(tics%4===0&&P&&P.sector>=0)amLook();if(waits.length){co
   if(dmg&&P.z<=h.floor+1){if(++hurtT>=32){hurtT=0;if(!ST.powers.suit||(dmg>=20&&Math.random()<5/256)){C.hurtPlayer(dmg);ST.ouch=.3;}}}else hurtT=0;
   /* a crusher coming down on the player: 10 every 4 tics while the gap is less than the player's height */
   if(crushing.has(s)&&h.ceil-h.floor<RULES.player.height){if(++crushT>=4){crushT=0;C.hurtPlayer(10);ST.ouch=.3;}}else crushT=0;}
-function rooms(dt){ticAcc+=dt*35;while(ticAcc>=1){ticAcc-=1;tic();}}
+function rooms(dt){if(msgT>0)msgT-=dt;ticAcc+=dt*35;while(ticAcc>=1){ticAcc-=1;tic();}}
 
 /* ---------- pickups (amounts from things.yaml) ---------- */
 const AMMO=['bullets','shells','rockets','cells'];
@@ -286,44 +315,65 @@ function drawAutomap(){fill(0,0,SW,168,0);const M=info.map;amLevel();if(AM.follo
   const arrow=[[-.875,0,1,0],[1,0,.5,.25],[1,0,.5,-.25],[-.875,0,-1.125,.25],[-.875,0,-1.125,-.25],[-.625,0,-.875,.25],[-.625,0,-.875,-.25]];
   const R=16*8/8*2,c=Math.cos(P.yaw),s=Math.sin(P.yaw);for(const [x0,y0,x1,y1] of arrow){const p=(x,y)=>[P.x+(x*c-y*s)*R,P.y+(x*s+y*c)*R],[a0,a1]=p(x0,y0),[b0,b1]=p(x1,y1);amLine(tx(a0),ty(a1),tx(b0),ty(b1),AMC.player);}}
 /* text in the game's small font (STCFN), capitals only, as the game prints it */
+function textWidth(s){let w=0;for(const ch of String(s).toUpperCase()){const p=ch===' '?null:A.picture('STCFN'+String(ch.charCodeAt(0)).padStart(3,'0'));w+=p?p.w:4;}return w;}
 function text(s,x,y){for(const ch of s.toUpperCase()){if(ch===' '){x+=4;continue;}const p=A.picture('STCFN'+String(ch.charCodeAt(0)).padStart(3,'0'));if(!p){x+=4;continue;}pic(p,x+p.left,y+p.top);x+=p.w;}}
 function levelName(){const m=/^MAP(\d\d)$/.exec(mapName),e=/^E(\d)M(\d)$/.exec(mapName);if(!LEVELS)return mapName;
   if(m){const n=+m[1],L=LEVELS[game]||LEVELS.doom2,t=L&&L[n-1];return t?'level '+n+': '+t:mapName;}
   if(e){const L=LEVELS.doom&&LEVELS.doom[+e[1]-1],t=L&&L[+e[2]-1];return t?'E'+e[1]+'M'+e[2]+': '+t:mapName;}return mapName;}
-function drawPlay(){clear();const B=RULES.status_bar,y0=168;if(AM.on){drawAutomap();text(levelName(),0,168-8);}
+/* the border round a small view: the game's border flat, tiled, with its bevel pictures along the window's edges */
+function drawBorder(){const [x,y,w,h]=viewRect();if(w>=SW)return;const f=A.flat(game==='doom'?'FLOOR7_2':'GRNROCK');
+  if(f)for(let j=0;j<168;j++)for(let i=0;i<SW;i++){if(i>=x&&i<x+w&&j>=y&&j<y+h)continue;scr[j*SW+i]=f.px[(j&63)*64+(i&63)];smask[j*SW+i]=1;}
+  for(let i=0;i<w;i+=8){pic('BRDR_T',x+i,y-8);pic('BRDR_B',x+i,y+h);}for(let j=0;j<h;j+=8){pic('BRDR_L',x-8,y+j);pic('BRDR_R',x+w,y+j);}
+  pic('BRDR_TL',x-8,y-8);pic('BRDR_TR',x+w,y-8);pic('BRDR_BL',x-8,y+h);pic('BRDR_BR',x+w,y+h);}
+/* the weapon, scaled into a small view as the game scales it (sprites shrink with the window) */
+function weaponPic(name,bx,by){const [x,y,w,h]=viewRect();const full=SET.screen>=11;if(w>=SW){pic(name,bx|0,((full?0:16)+by)|0,{sprite:true});return;}
+  const p=A.spritePicture(name);if(!p)return;const k=w/SW,X0=x+(bx-p.left)*k,Y0=y+(16+by-p.top)*k-(16*k);
+  for(let j=0;j<Math.ceil(p.h*k);j++){const sy=Math.floor(Y0+j);if(sy<y||sy>=y+h)continue;const pj=Math.min(p.h-1,Math.floor(j/k));
+    for(let i=0;i<Math.ceil(p.w*k);i++){const sx=Math.floor(X0+i);if(sx<x||sx>=x+w)continue;const q=pj*p.w+Math.min(p.w-1,Math.floor(i/k));if(!p.mask[q])continue;scr[sy*SW+sx]=p.px[q];smask[sy*SW+sx]=1;}}}
+function drawPlay(){clear();const B=RULES.status_bar,y0=168;drawBorder();if(msgT>0&&SET.messages&&!AM.on)text(msg,0,0);if(AM.on){drawAutomap();text(levelName(),0,168-8);}
   /* the weapon, bobbing as the player walks (ours: how far it bobs) */
   const [wl,fl,bobs]=C?C.weaponPicture():[WEAP[ST.weapon]+'A0',null,true],bx=bobs?Math.cos(P.bob)*4:0,by=bobs?Math.abs(Math.sin(P.bob))*4:0;
-  if(!AM.on&&(!C||!C.dead)){pic(wl,bx|0,(16+by)|0,{sprite:true});if(fl)pic(fl,bx|0,(16+by)|0,{sprite:true});}   /* the game's weapon height, less 16 while the status bar shows */
-  pic('STBAR',0,y0);if(game==='doom2'||true)pic('STARMS',B.arms[0],y0+B.arms[1]);
+  if(!AM.on&&(!C||!C.dead)){weaponPic(wl,bx,by);if(fl)weaponPic(fl,bx,by);}   /* the game's weapon height, less 16 while the status bar shows */
+  if(SET.screen<11){statusBar(B,y0);}
+  if(menuUp())MENU.draw(skullT);present(ST.palT>0?ST.pal:0);}
+function statusBar(B,y0){
+  pic('STBAR',0,y0);pic('STARMS',B.arms[0],y0+B.arms[1]);
   const am=WAMMO[ST.weapon];if(am)num('STTNUM',ST.ammo[am],B.ammo[0],y0+B.ammo[1]);
   num('STTNUM',ST.health,B.health[0],y0+B.health[1],{pct:true,pctX:B.health[0]});num('STTNUM',ST.armor,B.armor[0],y0+B.armor[1],{pct:true,pctX:B.armor[0]});
   const ARMS=['pistol','shotgun','chaingun','rocket','plasma','bfg'];ARMS.forEach((k,i)=>{const has=ST.weapons.has(k)||(k==='shotgun'&&ST.weapons.has('supershotgun'));const n=(has?'STYSNUM':'STGNUM')+(i+2);const p=A.picture(n);if(p)pic(p,111+(i%3)*12+p.left,y0+4+Math.floor(i/3)*10+p.top);});
   /* the face: looks around while health holds (ours: how often), by health band */
   const band=Math.min(4,Math.floor((100-Math.min(100,ST.health))/20));if(C&&C.dead)pic('STFDEAD0',B.face[0],y0+B.face[1]);else if(ST.ouch>0)pic('STFOUCH'+band,B.face[0],y0+B.face[1]);else pic('STFST'+band+ST.face,B.face[0],y0+B.face[1]);
   [['blue','blueskull'],['yellow','yellowskull'],['red','redskull']].forEach(([c,sk],i)=>{const k=ST.keys.has(sk)?i+3:ST.keys.has(c)?i:-1;if(k>=0)pic('STKEYS'+k,B.keys[i][0],y0+B.keys[i][1]);});
-  AMMO.forEach((k,i)=>{num('STYSNUM',ST.ammo[k],B.counts[i][0],y0+B.counts[i][1]);num('STYSNUM',ST.max[k],B.maxes[i][0],y0+B.maxes[i][1]);});
-  if(menuList)drawMenuOver();present(ST.palT>0?ST.pal:0);}
-function drawMenuOver(){pic('M_DOOM',94,2);const rows=RULES.menu.main.filter(m=>!(game==='doom2'&&m==='M_RDTHIS'));
-  if(menuList==='main'){rows.forEach((m,i)=>pic(m,97,64+i*16));pic(skullT%0.5<0.25?'M_SKULL1':'M_SKULL2',65,59+menuAt*16);}
-  else{pic('M_NEWG',96,14);pic('M_SKILL',54,38);RULES.menu.skills.forEach((m,i)=>pic(m,48,63+i*16));pic(skullT%0.5<0.25?'M_SKULL1':'M_SKULL2',16,58+menuAt*16);}}
-
+  AMMO.forEach((k,i)=>{num('STYSNUM',ST.ammo[k],B.counts[i][0],y0+B.counts[i][1]);num('STYSNUM',ST.max[k],B.maxes[i][0],y0+B.maxes[i][1]);});}
+/* ---------- input ----------
+   Keys as the original's defaults; controllers and key changes through the shared controls (input/pad.js), which press these keys for the game */
+if(window.RabPad)RabPad.setup({game:'doom',title:'Doom',menus:[],active:()=>scene==='play'&&!menuUp(),
+  look:(dx)=>{if(!P||menuUp())return false;P.yaw-=dx;return true;},actions:[
+  {id:'forward',label:'Move forward',key:'ArrowUp',pad:['a1-','b12']},{id:'back',label:'Move back',key:'ArrowDown',pad:['a1+','b13']},
+  {id:'left',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'right',label:'Turn right',key:'ArrowRight',pad:['b15']},
+  {id:'strafeL',label:'Step left',key:'Comma',pad:['a0-']},{id:'strafeR',label:'Step right',key:'Period',pad:['a0+']},
+  {id:'fire',label:'Fire',press:()=>{if(C&&scene==='play'&&!menuUp())C.trigger(true);},release:()=>{if(C)C.trigger(false);},pad:['b7']},
+  {id:'use',label:'Use (open, press switches)',key:'Space',pad:['b0']},{id:'run',label:'Run',key:'ShiftLeft',pad:['b6']},
+  {id:'map',label:'Map',key:'Tab',pad:['b8']},{id:'menu',label:'Menu',key:'Escape',pad:['b9']},
+  {id:'w1',label:'Fist or chainsaw',key:'Digit1',pad:[]},{id:'w2',label:'Pistol',key:'Digit2',pad:['b2']},{id:'w3',label:'Shotgun',key:'Digit3',pad:['b3']},
+  {id:'w4',label:'Chaingun',key:'Digit4',pad:['b4']},{id:'w5',label:'Rocket launcher',key:'Digit5',pad:['b5']},{id:'w6',label:'Plasma gun',key:'Digit6',pad:[]},{id:'w7',label:'BFG 9000',key:'Digit7',pad:[]}]});
 /* ---------- input ---------- */
 const down=new Set();
 addEventListener('keydown',e=>{if(scene==='load')return;const k=e.key;down.add(e.code);
   if(scene==='title'){scene='menu';openMenu('main');e.preventDefault();return;}
   if(scene==='inter'){if(interT>1){if(next)startMap(next);else{scene='menu';openMenu('main');fit();}}e.preventDefault();return;}
-  if(menuList&&(scene==='menu'||scene==='play')){menuKey(k==='Return'?'Enter':k);e.preventDefault();return;}
+  if((scene==='menu'||scene==='play')&&MENU&&(menuUp()||k==='Escape')){if(MENU.key(k==='Return'?'Enter':k,e.key)){e.preventDefault();return;}}
   if(scene==='play'&&e.code==='Tab'){AM.on=!AM.on;AM.follow=true;e.preventDefault();return;}
   if(scene==='play'&&AM.on&&/^(Equal|Minus|NumpadAdd|NumpadSubtract|Digit0|KeyF)$/.test(e.code)){if(e.code==='Equal'||e.code==='NumpadAdd')AM.zoom=Math.min(1.6,AM.zoom*1.25);else if(e.code==='Minus'||e.code==='NumpadSubtract')AM.zoom=Math.max(.02,AM.zoom/1.25);
     else if(e.code==='Digit0'){const M=info.map;const xs=M.vertices.map(v=>v.x),ys=M.vertices.map(v=>v.y);AM.follow=false;AM.x=(Math.min(...xs)+Math.max(...xs))/2;AM.y=(Math.min(...ys)+Math.max(...ys))/2;AM.zoom=Math.min(300/(Math.max(...xs)-Math.min(...xs)),150/((Math.max(...ys)-Math.min(...ys))*1.2));}
     else AM.follow=!AM.follow;e.preventDefault();return;}
-  if(scene==='play'){if(k==='Escape'){openMenu('main');e.preventDefault();}else if(e.code==='Space'||e.code==='KeyE'){if(C&&C.dead){restart();}else tryUse();e.preventDefault();}
+  if(scene==='play'){if(false){}else if(e.code==='Space'||e.code==='KeyE'){if(C&&C.dead){restart();}else tryUse();e.preventDefault();}
     else if(/^Digit[1-7]$/.test(e.code)){const pick={Digit1:['fist','chainsaw'],Digit2:['pistol'],Digit3:['shotgun','supershotgun'],Digit4:['chaingun'],Digit5:['rocket'],Digit6:['plasma'],Digit7:['bfg']}[e.code].filter(w=>ST.weapons.has(w));if(pick.length)ST.weapon=pick[0];}}});
 addEventListener('keyup',e=>{down.delete(e.code);if(/^Control/.test(e.code)&&C)C.trigger(false);});
-addEventListener('keydown',e=>{if(/^Control/.test(e.code)&&C&&scene==='play'&&!menuList){C.trigger(true);e.preventDefault();}});
-addEventListener('mousedown',e=>{if(document.pointerLockElement===V.canvas&&C&&!menuList)C.trigger(true);});addEventListener('mouseup',()=>{if(C)C.trigger(false);});
-$('wrap').addEventListener('click',()=>{if(scene==='title'){scene='menu';openMenu('main');return;}if(scene==='play'&&!menuList&&V.canvas.requestPointerLock)V.canvas.requestPointerLock();});
-addEventListener('mousemove',e=>{if(document.pointerLockElement!==V.canvas||!P||menuList)return;P.yaw-=e.movementX*.0025;});
+addEventListener('keydown',e=>{if(/^Control/.test(e.code)&&C&&scene==='play'&&!menuUp()){C.trigger(true);e.preventDefault();}});
+addEventListener('mousedown',e=>{if(document.pointerLockElement===V.canvas&&C&&!menuUp())C.trigger(true);});addEventListener('mouseup',()=>{if(C)C.trigger(false);});
+$('wrap').addEventListener('click',()=>{if(scene==='title'){scene='menu';openMenu('main');return;}if(scene==='play'&&!menuUp()&&V.canvas.requestPointerLock)V.canvas.requestPointerLock();});
+addEventListener('mousemove',e=>{if(document.pointerLockElement!==V.canvas||!P||menuUp())return;P.yaw-=e.movementX*.0025*(SET.mouse+5)/10;   /* (ours) sensitivity 5 is the speed we tuned; 0 is half that, 9 nearly half as fast again */});
 
 /* ---------- the loop ---------- */
 let looping=false;
@@ -333,8 +383,8 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
   if(scene==='menu'){drawMenu();V.render();return;}
   if(scene==='inter'){interT+=dt;drawInter();V.render();return;}
   if(scene!=='play'||!P)return;
-  if(!menuList&&C&&C.dead){C.tick(dt);if(!noteT)note('Press Space to try again.');}
-  if(!menuList&&!(C&&C.dead)){ST.time+=dt;if(C)C.tick(dt);ST.ouch=Math.max(0,(ST.ouch||0)-dt);
+  if(!menuUp()&&C&&C.dead){C.tick(dt);if(!noteT)note('Press Space to try again.');}
+  if(!menuUp()&&!(C&&C.dead)){ST.time+=dt;if(C)C.tick(dt);ST.ouch=Math.max(0,(ST.ouch||0)-dt);
     for(const [k,mv] of movers){const h=level.heights(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,step=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=step?mv.to:cur+Math.sign(mv.to-cur)*step;
       if(mv.reopen&&nx<cur&&mv.s===P.sector&&nx-h.floor<RULES.player.height){movers.delete(k);mv.reopen();continue;}
       level.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
@@ -356,5 +406,5 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
   if(skyTex)skyTex.offset.x=-(P.yaw/(Math.PI*2));level.flushLights&&level.flushLights();
   drawPlay();V.render();}
 
-window.dlab={V,MIX,AM,AMAP,runAction:a=>runAction(a),get movers(){return movers;},get effects(){return effects;},frame:dt=>frame(dt),get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
+window.dlab={V,get MENU(){return MENU;},SET,saveGame,loadGame,get SAVES(){return SAVES;},MIX,AM,AMAP,runAction:a=>runAction(a),get movers(){return movers;},get effects(){return effects;},frame:dt=>frame(dt),get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
   setSkill:s=>skill=s,get sprites(){return sprites;},get A(){return A;}};

@@ -42,8 +42,10 @@ function open(wads){if(!wads||!wads.length)throw new Error('No game file was giv
   const has=n=>where.has(String(n).toUpperCase());
   /* lumps between markers (F_START..F_END, S_START..S_END, with the FF_/SS_ spellings PWADs use) */
   function between(starts,ends){const out=new Map();
-    for(const w of wads){let on=false;w.lumps.forEach((l,i)=>{if(starts.includes(l.name)){on=true;return;}if(ends.includes(l.name)){on=false;return;}
-      if(on&&l.size>0)out.set(l.name,{w,i});});}
+    /* sections nest (F_START holds F1_START to F3_START), so count how deep we are rather than switching on and off */
+    for(const w of wads){let depth=0;w.lumps.forEach((l,i)=>{if(starts.includes(l.name)||/^[FS]\d_START$|^[FS]{2}_START$/.test(l.name)&&starts.some(s=>s[0]===l.name[0])){depth++;return;}
+      if(ends.includes(l.name)||/^[FS]\d_END$|^[FS]{2}_END$/.test(l.name)&&ends.some(s=>s[0]===l.name[0])){depth=Math.max(0,depth-1);return;}
+      if(depth>0&&l.size>0)out.set(l.name,{w,i});});}
     return out;}
   const flats=between(['F_START','FF_START','F1_START','F2_START'],['F_END','FF_END','F1_END','F2_END']);
   const spriteLumps=between(['S_START','SS_START'],['S_END','SS_END']);
