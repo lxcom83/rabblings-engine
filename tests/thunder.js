@@ -55,4 +55,13 @@ ok(S.shelfOf(by('short_sword'))==='swords'&&S.shelfOf(by('hand_axe'))==='axes'&&
 {const b=[];const push16=v=>b.push(v&255,v>>8);push16(0);push16(1);push16(6);/* centre, width 1, one column starting at byte 6 */b.push(2,0,7,8,9);b.push(0,1);/* run: rows 0-2 from the bottom, pixels 7 8 9 top-down */
  const s=T.readSprite(Uint8Array.from(b));ok(s.w===1&&s.h===3&&Array.from(s.px).join()==='7,8,9','a run reads from its top down: '+Array.from(s.px).join());}
 
+/* a quick character, the program's way (gen.js quickRoll): rolls of 2d6+6 to the archetype's statistics in order, the
+   skill pool shared by its percentages, its spells */
+{const G=require('../thunder/gen.js').Gen;const g=Object.create(G.prototype);g.R=R;g.derive=()=>{};
+ const race=R.characters.races.find(r=>r.id==='human'),c={race:'human',base:{}};for(const k of ['str','dex','int','will','hlt'])c.base[k]=race[k];
+ let okRolls=true,okSkills=true;for(let i=0;i<300;i++){g.quickRoll(c,'wizard');const d=k=>c[k]-(c.base[k]-9);
+  if(!(d('int')>=d('dex')&&d('dex')>=d('will')&&d('will')>=d('hlt')&&d('hlt')>=d('str')&&d('str')>=8&&d('int')<=18))okRolls=false;
+  const tot=['str','dex','int','will','hlt'].reduce((a,k)=>a+d(k),0),pool=tot<74?180-tot:100;if(c.skills.cast_spells!==Math.trunc(50*pool/100))okSkills=false;}
+ ok(okRolls,'a wizard\'s best roll goes to Intelligence, then Dexterity, Will, Health, Strength');ok(okSkills,'skills are shares of the pool');
+ ok(c.spells.join()==='dispel,mana_bolt,charm','a wizard starts with Dispel, Mana Bolt and Charm');}
 console.log(bad?bad+' of '+n+' failed':'all '+n+' passed');process.exit(bad?1:0);

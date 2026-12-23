@@ -635,7 +635,10 @@ function giveExp(n,list){const who=list||party.filter(q=>q.hp>0);for(const p of 
 function levelUp(p){const L=RULES&&RULES.levels;if(!L)return;p.level=p.level||1;const S={str:0,dex:1,int:2,will:3,hlt:4};
  const gain=([st,fl])=>{const v=p.st[S[st]]|0;return Math.max(roll(1,Math.max(1,v)),Math.trunc(v/(fl||4)));};
  while((p.exp|0)>expFor(p.level)){p.level++;const hp=gain(L.health);p.max+=hp;p.hp+=hp;const mp=gain(L.mana);p.mmax=(p.mmax|0)+mp;p.mp=(p.mp|0)+mp;
-  if(L.skill_points){const top=Object.entries(p.skills||{}).sort((a,b)=>b[1]-a[1]).slice(0,2);let pts=L.skill_points|0;for(const [k] of top){const g=Math.ceil(pts/2);p.skills[k]+=g;pts-=g;}}
+  if(Array.isArray(L.skill_points)){const [cs,os,n,fl]=L.skill_points,best=v=>{let b=0;for(let i=0;i<n;i++)b=Math.max(b,roll(1,Math.max(1,v)));return Math.max(b,Math.trunc(p.st[1]/(fl||4)));};
+   const COMBAT=(RULES.characters&&RULES.characters.skills||[]).filter(k=>k.combat).map(k=>k.id);
+   for(const [stat,combat] of [[cs,true],[os,false]]){const pts=best(p.st[S[stat]]|0);p.skillPoints=(p.skillPoints|0)+pts;
+    if(L.skill_auto){const pick=Object.entries(p.skills||{}).filter(([k])=>COMBAT.includes(k)===combat).sort((a,b)=>b[1]-a[1])[0];if(pick){p.skills[pick[0]]+=pts;p.skillPoints-=pts;}}}}
   if(L.spells_by_level&&CB.skill(p,'cast_spells')){const can=Math.floor(p.st[2]/5),k=CB.skill(p,'cast_spells');for(const sp of (RULES.spells||[]).filter(x=>(x.min_skill|0)<=k).sort((a,b)=>(a.min_skill|0)-(b.min_skill|0))){if(p.spells.length>=can)break;if(!p.spells.includes(sp.id))p.spells.push(sp.id);}}
   toast('Congratulations! '+p.name+' has made level '+p.level);log('  '+p.name+' reaches level '+p.level+' (+'+hp+' health, +'+mp+' mana)');}}
 function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);}

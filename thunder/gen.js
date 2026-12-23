@@ -73,7 +73,7 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
     for(;;){draw();const e=await io.input();if(!e)continue;if(e.type==='key'&&(e.key==='Enter'||e.key==='Escape')){S.px.set(under);return points;}
       if(e.type!=='down')continue;if(e.x>=x+35&&e.x<x+63&&e.y>=y+84&&e.y<y+97){S.px.set(under);return points;}
       const r=Math.floor((e.y-(y+15))/10);if(e.x>=x+36&&e.x<x+68&&r>=0&&r<5){const k=STATS[r];
-        if(e.button===2){if(c[k]>base[k]){c[k]--;points++;}}else if(points>0&&c[k]<base[k]+max){c[k]++;points--;}this.derive(c);}}}
+        if(e.button===2){if(c[k]>base[k]-(this.C.making.stat_below_base|0)){c[k]--;points++;}}else if(points>0&&c[k]<base[k]+max){c[k]++;points--;}this.derive(c);}}}
   /* a list panel (GEN 27): rows of a name and a number, scrolled with the slider; click a row to take it */
   async list(rows,opts,at){const S=this.S,F=this.font,io=this.F.io,P=this.I[27],x=Math.max(0,Math.min(320-P.w,at[0]-P.w/2|0)),y=Math.max(0,Math.min(200-P.h,at[1]-60));let top=0;const under=S.px.slice();
     const draw=()=>{S.px.set(under);S.draw(P,x,y);rows.slice(top,top+10).forEach((r,i)=>{S.text(F,r.name,x+19,y+17+i*10,r.dim?null:null);S.text(F,String(r.value),x+128,y+17+i*10,null,'r');});
@@ -99,10 +99,16 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
   /* ---------- the rules of making a character ---------- */
   derive(c){const M=this.C.making||{};c.maxhp=c[M.hp_from||'hlt'];c.hp=c.maxhp;c.maxmp=c[M.mana_from||'int'];c.mp=c.maxmp;}
   fresh(race,gender){const R=this.race(race),c={race,gender,level:0,exp:0,skills:{},spells:[],status:[],items:[],gold:0,base:{}};for(const k of STATS){c[k]=R[k];c.base[k]=R[k];}this.derive(c);return c;}
-  quickRoll(c,arc){const M=this.C.making,[lo,hi]=M.quick_roll||[-1,7],max=M.stat_above_base||9;for(const k of STATS)c[k]=Math.max(3,Math.min(c.base[k]+max,c.base[k]+rnd(lo,hi)));this.derive(c);
-    const A=(this.C.archetypes||[]).find(a=>a.id===arc);c.skills={};if(A){const [b,m,stat]=M.quick_primary||[40,2,'dex'];
-      for(const s of A.primary)c.skills[s]=b+m*(s==='cast_spells'?c.int:c[stat]);for(const s of A.secondary)c.skills[s]=M.quick_secondary||11;for(const s of A.other)c.skills[s]=M.quick_other||5;}
-    c.archetype=arc;this.learn(c);}
+  /* a quick character, as the program makes one: five rolls of 2d6+6, best first into the archetype's statistics in
+     its order, plus the race's adds; a skill pool (180 less the rolls' total, if under 74, else 100) shared out by the
+     archetype's percentages; and the archetype's spells */
+  quickRoll(c,arc){const M=this.C.making,[n,d,p]=M.quick_roll||[2,6,6],A=(this.C.archetypes||[]).find(a=>a.id===arc);
+    const rolls=[0,1,2,3,4].map(()=>{let t=p;for(let i=0;i<n;i++)t+=rnd(1,d);return t;}).sort((x,y)=>y-x),total=rolls.reduce((a,b)=>a+b,0);
+    const order=(A&&A.stat_order)||STATS;order.forEach((k,i)=>{c[k]=(c.base[k]-9)+rolls[i];});this.derive(c);
+    const [lim,top,flat]=M.quick_pool||[74,180,100],pool=total<lim?top-total:flat;let left=pool;c.skills={};
+    for(const [k,pc] of Object.entries((A&&A.skill_share)||{})){const v=Math.min(left,Math.trunc(pc*pool/100));if(v>0)c.skills[k]=v;left-=v;}
+    c.spells=((A&&A.spells)||[]).slice();
+    c.archetype=arc;}
   /* spells come with the Cast spells skill: every spell whose minimum the skill reaches (rule book) */
   learn(c){const k=c.skills.cast_spells|0;c.spells=k?(this.R.spells||[]).filter(s=>s.min_skill<=Math.max(1,k)).map(s=>s.id):[];}
 

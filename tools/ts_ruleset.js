@@ -33,20 +33,27 @@ const ARC=[['fighter','Fighter',['sword'],['axe_mace','bow','martial_arts'],['sh
  ['rogue','Rogue',['fencing'],['stealth','acrobatics','pick_pockets','lock_picking'],['martial_arts','knife']],
  ['thief','Thief',['knife'],['stealth','acrobatics','pick_pockets','fast_talk'],['firearms','lock_picking']],
  ['monk','Monk',['martial_arts'],['acrobatics','cast_spells'],['stealth','merchant','pole_arm']]];
-const archetypes=ARC.map(([id,name,p,s,o])=>({id,name,primary:p,secondary:s,other:o}));
+/* the program's own tables for a quick character (MAIN.EXE, found next to the archetype names' use): the order its five
+   rolls go to the statistics (best first), the share of the skill pool each skill gets, and the spells it starts with */
+const STO=['str','dex','int','will','hlt'],SKN=['fencing','sword','axe_mace','bow','shield','martial_arts','pole_arm','knife','firearms','stealth','acrobatics','pick_pockets','lock_picking','fast_talk','see_secrets','merchant','xenology','cast_spells'];
+const SPN=['heal','strength','dispel','sleep','mana_bolt','cure_poison','charm'];
+const ordAt=E.indexOf(Buffer.from([0,0,1,0,4,0,3,0,2,0,1,0,0,0,4,0,2,0,3,0])),shAt=E.indexOf(Buffer.from([0,60,10,10,5,10,0,0,5,0,0,0,0,0,0,0,0,0,50])),spAt0=ordAt-88;
+const archetypes=ARC.map(([id,name,p,s,o],i)=>({id,name,primary:p,secondary:s,other:o,
+  stat_order:[0,1,2,3,4].map(k=>STO[E.readInt16LE(ordAt+i*10+k*2)]),
+  skill_share:Object.fromEntries(SKN.map((k,j)=>[k,E[shAt+i*18+j]]).filter(([,v])=>v)),
+  spells:SPN.filter((k,j)=>E[spAt0+i*8+j])}));
 save('characters.yaml','races, archetypes, skills and making characters',
  'Races: the five statistics a new character starts with (Str, Dex, Int, Will, Hlt), read from MAIN.EXE.\nArchetypes: the rule book\'s skill lists for quick characters. Skills: in the program\'s order; base: the statistic a skill falls back on.',
  list('skills',skills)+'\n'+list('races',races)+'\n'+list('archetypes',archetypes)+`
 making:
   detailed_stat_points: 25      # rule book: points to place on a detailed character's statistics
-  stat_above_base: 9            # no statistic can go more than this above the race's start
+  stat_above_base: 8            # (game) no statistic can go more than this above the race's start
+  stat_below_base: 5            # (game) a statistic can be lowered this far below it, for a point back
   detailed_skill_points: 100    # rule book
   skill_most_at_start: 75       # rule book: the most one skill can have when made
   detailed_gold: 500            # rule book
-  quick_primary: [40, 2, "dex"] # seen in the original: a quick character's primary skill is 40 + 2 x Dex (Int for Cast spells)
-  quick_secondary: 11           # seen in the original
-  quick_other: 5                # seen in the original
-  quick_roll: [-1, 7]           # (ours) each statistic is the race's start plus a roll between these, kept within stat_above_base
+  quick_roll: [2, 6, 6]         # (game) a quick character rolls five times 2d6+6, best first into the archetype's stat_order, plus the race's adds
+  quick_pool: [74, 180, 100]    # (game) skill pool: 180 less the five rolls' total when that is under 74, else 100; each skill gets its skill_share percent
   hp_from: "hlt"                # health points start at Health
   mana_from: "int"              # mana starts at Intelligence
   party_size: 4                 # characters you make; up to 6 with those who join
