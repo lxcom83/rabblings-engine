@@ -6,17 +6,7 @@ const u16=(b,o)=>b[o]|b[o+1]<<8,i16=(b,o)=>{const v=u16(b,o);return v>32767?v-65
 /* ---------- the CD image ----------
    A Nero image (.nrg, "NER5" at the end): a table of tracks. Track 1 is the data (2048-byte sectors, the ISO 9660 disc
    starts 150 sectors in); the rest are CD audio (2352-byte sectors, 16-bit little-endian stereo at 44100 a second). */
-async function openNrg(blob){const read=async(o,n)=>new Uint8Array(await blob.slice(o,o+n).arrayBuffer());
-  const tail=await read(blob.size-12,12);const be64=(b,o)=>Number(BigInt.asUintN(64,(BigInt(u32be(b,o))<<32n)|BigInt(u32be(b,o+4))));
-  function u32be(b,o){return (b[o]<<24|b[o+1]<<16|b[o+2]<<8|b[o+3])>>>0;}
-  if(String.fromCharCode(...tail.subarray(0,4))!=='NER5')throw new Error('not a Nero CD image');
-  let o=be64(tail,4);const tracks=[];
-  for(;;){const h=await read(o,8),tag=String.fromCharCode(...h.subarray(0,4)),n=u32be(h,4);if(tag==='END!'||!n&&tag!=='SINF'&&tag!=='MTYP')break;
-    if(tag==='DAOX'){const d=await read(o+8,n);const first=d[20],last=d[21];let p=22;
-      for(let t=first;t<=last;t++){const ss=d[p+12]<<8|d[p+13];tracks.push({n:t,sector:ss,mode:d[p+14],start:be64(d,p+18),index1:be64(d,p+26),end:be64(d,p+34)});p+=42;}}
-    o+=8+n;if(tag==='END!')break;}
-  return {tracks,data:()=>{const t=tracks.find(x=>x.sector===2048);return t?blob.slice(t.index1,t.end):null;},
-    audio:n=>{const t=tracks.find(x=>x.n===n&&x.sector===2352);return t?blob.slice(t.index1,t.end):null;}};}
+/* CD images (Nero .nrg and ISO) are read by the shared import/iso.js */
 
 /* ---------- pictures ----------
    SPR: a count byte, then width and height bytes for each picture, then the pictures' bytes one after another.
@@ -88,6 +78,6 @@ const CITIES=[
  {id:'wcity',name:'The Wharf',map:'WCITY',walls:n=>'WWALL'+n,objects:['WOBJECTS'],floor:'WFLOOR',sky:'WSKY',no:4},
  {id:'scity',name:'The Underground',map:'SCITY',walls:n=>'SWALL'+n,objects:['SOBJECTS'],floor:'SFLOOR',sky:'SKY',no:5}];
 
-const api={openNrg,readSpr,unplane,PLANAR,readImg,readMap,readBlk,styles,CITIES,u16,i16};
+const api={readSpr,unplane,PLANAR,readImg,readMap,readBlk,styles,CITIES,u16,i16};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.QR=api;
 })(typeof window!=='undefined'?window:globalThis);

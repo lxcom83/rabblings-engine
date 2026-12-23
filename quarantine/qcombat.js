@@ -83,7 +83,9 @@ function Combat(THREE,D,things,{sheets,enemies,fx,rand=Math.random,sound=()=>{},
       show(b.s,pic||(fx.tracer&&fx.tracer[b.owner==='cab'?0:1]),b.x,b.y-0.05,b.z,0.6);}
     for(const m of mines)show(m.s,fx.mine&&fx.mine[0],m.x,0,m.z,0.5);
     for(const e of booms){const f=Math.floor(e.t*14);show(e.s,fx.explo&&(f<12?fx.explo[f]:(e.wreck?fx.explo[12]:null)),e.x,e.y,e.z);}}
-  return {group,tick,draw,st,RULES,bullets,booms,mines,SPEC};}
+  /* a shot from the cab in any direction (the Uzi out of a side window) */
+  function shootFrom(P,yaw,damage){const dir=Math.atan2(-Math.sin(yaw),-Math.cos(yaw));fire(P,{x:P.x-Math.sin(yaw)*0.3,z:P.z-Math.cos(yaw)*0.3,y:P.y-0.02},dir,'cab',damage);}
+  return {group,tick,draw,st,RULES,bullets,booms,mines,SPEC,shootFrom};}
 const api={Combat,readEnemies,RULES};
 if(typeof module!=='undefined')module.exports=api;else root.QCOMBAT=api;
 })(typeof window!=='undefined'?window:globalThis);

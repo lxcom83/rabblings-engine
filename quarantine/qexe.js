@@ -4,12 +4,13 @@
 (function(root){
 'use strict';
 const find=(b,str,from=0)=>{const t=[...str].map(c=>c.charCodeAt(0));outer:for(let i=from;i<=b.length-t.length;i++){for(let j=0;j<t.length;j++)if(b[i+j]!==t[j])continue outer;return i;}return -1;};
-const cstr=(b,o)=>{let e=o;while(e<b.length&&b[e])e++;return String.fromCharCode(...b.subarray(o,e));};
+const TXT=(typeof module!=='undefined'&&module.exports)?require('../lib/text.js'):root.RabText;   /* the game's words, through the shared code-page decoder */
+const cstr=(b,o)=>TXT.cstr(b,o,'cp437');
 /* the story told over the cab at start-up: lines from "2022 AD" to the end of that text */
 function story(b){const o=find(b,'2022 AD');if(o<0)return null;return cstr(b,o).split(/\r?\n/);}
 /* "#"-separated shop and weapon texts: every zero-ended text holding a '#' */
 function hashTexts(b){const out=[];let i=0;while(i<b.length){let e=i;while(e<b.length&&b[e]>=32&&b[e]<127)e++;
-  if(e-i>12&&b[e]===0){const s=String.fromCharCode(...b.subarray(i,e));if(s.includes('#'))out.push({at:i,text:s});}i=e+1;}return out;}
+  if(e-i>12&&b[e]===0){const s=TXT.decode(b,'cp437',i,e);if(s.includes('#'))out.push({at:i,text:s});}i=e+1;}return out;}
 const api={find,cstr,story,hashTexts};
 if(typeof module!=='undefined')module.exports=api;else root.QEXE=api;
 })(typeof window!=='undefined'?window:globalThis);

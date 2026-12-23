@@ -4,7 +4,8 @@
    Missions (FARE0..FARE4.ENC, one per district) start their first line with a two-figure code. */
 (function(root){
 'use strict';
-function parse(bytes){const t=String.fromCharCode(...bytes.map(b=>b^0x55));const out=[];let cur=null;
+const TXT=(typeof module!=='undefined'&&module.exports)?require('../lib/text.js'):root.RabText;
+function parse(bytes){const t=TXT.decode(bytes.map(b=>b^0x55),'cp437');const out=[];let cur=null;
   for(const raw of t.split(/\r?\n/)){const l=raw.trim();if(!l)continue;
     if(l[0]==='/'){cur={name:l.slice(1).trim(),lines:[]};out.push(cur);continue;}
     const m=l.match(/^"(.*)"\s*,?\s*$/);if(m&&cur)cur.lines.push(m[1]);}

@@ -1,6 +1,6 @@
 // Quarantine player checks, using hand-made data only (no game files). node tests/quarantine.js
 const assert=require('assert');
-const QR=require('../quarantine/qr.js'),QFLI=require('../quarantine/fli.js'),QEXE=require('../quarantine/qexe.js'),QA=require('../quarantine/qaudio.js');
+const QR=require('../quarantine/qr.js'),QFLI=require('../quarantine/fli.js'),QEXE=require('../quarantine/qexe.js'),QA=require('../audio/voc.js');
 const QF=require('../quarantine/qfares.js'),QC=require('../quarantine/qcombat.js'),QS=require('../quarantine/qshop.js'),QSC=require('../quarantine/qscreen.js');
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
@@ -50,7 +50,7 @@ const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
 
 // --- VOC sound
 {const head=[...'Creative Voice File'].map(c=>c.charCodeAt(0));const b=new Uint8Array([...head,0x1a,26,0,0x0a,1,0x29,0x11, 1,...u16(6),0,156,0, 128,255,0,128, 0]);
- const v=QA.readVoc(b);ok(v&&v.rate===10000&&v.data.length===4&&v.data[1]>0.99&&v.data[2]===-1,'VOC: rate and samples');}
+ const v=QA.readVoc(b);ok(v&&v.rate===10000&&v.samples.length===4&&v.samples[1]>0.99&&v.samples[2]===-1,'VOC: rate and samples');}
 
 // --- fares: XOR 0x55, names and lines, mission codes
 {const t='/ GROUCH\n"RIDE?",\n"NO.",\n"YES.",\n"SLOW!",\n"THANKS.",\n"LATE!",\n/ PACKAGE A\n"70DELIVER THIS?",\n"FINE.",\n"GO.",\n"DONE.",\n"LATE."\n';
