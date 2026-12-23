@@ -41,8 +41,8 @@ menus:
     - {id: "back", icon: 61, tip: "go to main options"}
   defend:
     - {id: "defensive", icon: 81, tip: "defensive attack", needs: {weapon_in_hand: true}}
-    - {id: "dodge", icon: 97, tip: "Dodge", needs: {skill: "acrobatics"}}
-    - {id: "stop_thrust", icon: 17, tip: "Stop Thrust", needs: {weapon_skill: "pole_arm"}}
+    - {id: "stop_thrust", icon: 97, tip: "Stop Thrust", needs: {weapon_skill: "pole_arm"}}   # order from the rule book's hot keys (F2)
+    - {id: "dodge", icon: 17, tip: "Dodge", needs: {skill: "acrobatics"}}                 # F3
     - {id: "flee", icon: 73, tip: "flee"}
     - {}
     - {}
@@ -71,9 +71,9 @@ menus:
     - {}
     - {id: "back", icon: 61, tip: "go to main options"}
   missile:
-    - {id: "aim", icon: 13, tip: "Aim missile weapon"}
-    - {id: "shoot", icon: 21, tip: "Shoot"}
+    - {id: "shoot", icon: 21, tip: "Shoot"}                     # the rule book's hot keys: F1 shoot, F2 vitals, F3 aim
     - {id: "missile_vitals", icon: 9, tip: "attack for vitals"}
+    - {id: "aim", icon: 13, tip: "Aim missile weapon"}
     - {}
     - {}
     - {}

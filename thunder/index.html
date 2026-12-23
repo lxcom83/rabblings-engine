@@ -49,7 +49,7 @@ body.classic #party,body.classic #bar{display:none!important}
 <body>
 <div id="view"></div>
 <div id="bar"><button class="btn" id="files" style="padding:4px 10px">Game files</button><select id="mapsel"></select><span id="status"></span>
- <button class="btn" id="lightbtn" style="padding:4px 10px;margin-left:auto" title="Change the lighting (key B)">Light: game</button><button class="btn" id="sndbtn" style="padding:4px 10px" title="Sound on or off (key M)">Sound: on</button><button class="btn" id="logbtn" style="padding:4px 10px">Trigger log</button><button class="btn" id="padbtn" style="padding:4px 10px" title="Controller buttons and keys">Controls</button></div>
+ <button class="btn" id="lightbtn" style="padding:4px 10px;margin-left:auto" title="Change the lighting (key B)">Light: game</button><button class="btn" id="sndbtn" style="padding:4px 10px" title="Sound on or off (key N)">Sound: on</button><button class="btn" id="logbtn" style="padding:4px 10px">Trigger log</button><button class="btn" id="padbtn" style="padding:4px 10px" title="Controller buttons and keys">Controls</button></div>
 <div id="msg"><div class="t"></div><div class="b"></div></div>
 <div id="toast"></div>
 <div id="party"></div>
@@ -76,6 +76,7 @@ body.classic #party,body.classic #bar{display:none!important}
 <script src="gen.js"></script>
 <script src="hud.js"></script>
 <script src="combat.js"></script>
+<script src="screens.js"></script>
 <script src="../input/pad.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
@@ -138,11 +139,12 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
+ if(hudState.screen)hudState.screen.draw(hudS);
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
  c.addEventListener('contextmenu',e=>e.preventDefault());
- c.addEventListener('pointermove',e=>{if(!HUD)return;const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?'':'default';});
- c.addEventListener('pointerdown',e=>{if(!HUD)return;const h=HUD.hit(...at(e));
+ c.addEventListener('pointermove',e=>{if(!HUD)return;if(hudState.screen){hudState.screen.move(...at(e));c.style.cursor='default';return;}const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?'':'default';});
+ c.addEventListener('pointerdown',e=>{if(!HUD)return;if(hudState.screen){e.preventDefault();hudState.screen.down(...at(e),e.button);return;}const h=HUD.hit(...at(e));
   if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
   if(hudState.onSpell){e.preventDefault();hudState.onSpell(...at(e));return;}
   if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0)cPick(i);return;}
@@ -153,8 +155,32 @@ function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;cr
  if(b==='spell'){/* Cast Spell on the Adventure Screen: the active character (right-click a portrait to choose) */const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;
   if(!(m.spells&&m.spells.length)){toast(m.name.split(' ')[0]+' knows no spells.');return;}busy=true;hudState.on.spell=true;spellPanel(m).then(async c=>{if(c)await castSpell(m,c);hudState.on.spell=false;busy=false;});return;}
  if(b==='missile'){hudState.on[b]=!hudState.on[b];toast('Firing missiles comes with the ranged-combat work.');return;}
- if(b==='map'){toast('The automap is coming.');return;}if(b==='options'||b==='disk'){toast(b==='disk'?'Saving and loading are coming.':'The options screen is coming.');return;}}
+ if(busy||fight)return;if(b==='map'){openMap();return;}if(b==='options'){openOptions();return;}if(b==='disk'){openSaves();return;}}
 let crouch=false;
+/* ---------- the automap, options and load / save screens (screens.js) ---------- */
+const seen={},journal=[];   /* squares the party has seen, by map; the screen texts so far */
+function noteSeen(){if(!M)return;const k=mapNo,S=seen[k]||(seen[k]=new Set());const X=Math.floor(P.x),Y=Math.floor(P.y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=X+dx,y=Y+dy;if(x>=0&&y>=0&&x<W&&y<W&&(M.L.fZ[id(x,y)]||M.L.cZ[id(x,y)]))S.add(id(x,y));}}
+function openScreen(sc){busy=true;for(const k in keys)keys[k]=false;if(document.exitPointerLock)document.exitPointerLock();hudState.screen=sc;
+ const kh=e=>{e.preventDefault();e.stopPropagation();sc.key(e.key);};addEventListener('keydown',kh,true);sc._off=()=>{removeEventListener('keydown',kh,true);};}
+function closeScreen(){const sc=hudState.screen;if(sc&&sc._off)sc._off();hudState.screen=null;busy=false;}
+function openMap(){const ctx={map:{w:W,door:i=>!!doorAt(i),water:i=>false,wallN:i=>!!(M.L.nA[i]||M.L.nB[i]),wallW:i=>!!(M.L.wA[i]||M.L.wB[i])},seen:seen[mapNo]||new Set(),x:P.x,y:P.y,facing:P.yaw,name:T.MAPS[mapNo-1],journal};
+ openScreen(new TSScreens.AutoMap(hudArt,ctx,closeScreen));}
+function doorAt(i){const x=i%W,y=Math.floor(i/W);return doors&&(doors[y*256+x]!==undefined);}
+function openOptions(){openScreen(new TSScreens.Options(hudArt,OPT,saveOpt,closeScreen));}
+/* saves: kept in this browser, four places, as in the original */
+const SAVE_KEY=k=>'thunder-save-'+k;
+function saveSlots(){const out=[];for(let k=0;k<4;k++){try{const t=localStorage.getItem(SAVE_KEY(k));if(!t){out.push(null);continue;}const d=JSON.parse(t);out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}catch(e){out.push(null);}}return out;}
+function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
+async function openSaves(){const sz=renderer.getSize(new THREE.Vector2());drawView();const pic=viewPx?TSScreens.thumb(renderer.domElement,[viewPx[0]*renderer.getPixelRatio(),(sz.y-viewPx[1]-viewPx[3])*renderer.getPixelRatio(),viewPx[2]*renderer.getPixelRatio(),viewPx[3]*renderer.getPixelRatio()],hudS.pal):null;
+ const slots=saveSlots();
+ openScreen(new TSScreens.LoadSave(hudArt,slots,async(kind,k)=>{
+  if(kind==='save'){const d=gameState();d.name=T.MAPS[mapNo-1]+' '+new Date().toLocaleDateString();d.when=Date.now();if(pic)d.pic=btoa(String.fromCharCode(...pic));
+   try{localStorage.setItem(SAVE_KEY(k),JSON.stringify(d));}catch(e){return {msg:'This browser would not keep the save.'};}slots[k]={name:d.name,pic};return {msg:'Saved.'};}
+  if(kind==='load'){let d;try{d=JSON.parse(localStorage.getItem(SAVE_KEY(k)));}catch(e){}if(!d)return {msg:'Nothing saved there.'};await loadState(d);return {close:true};}
+  if(kind==='dos'){location.reload();return {close:true};}},closeScreen));}
+async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
+ for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;fight=null;hudState.combat=null;
+ await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
  $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>useItem(party.find(p=>p.name===c.name),id);try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
@@ -417,7 +443,7 @@ function cNext(){if(!fight)return;if(!target()){cWon();return;}
 function cShow(tip){if(!fight)return;const m=party[fight.who];if(!m){hudState.combat=null;return;}
  const icons=CB.icons(m,fight.menu,{canGoBack:fight.menu!=='main'}),c=hudState.combat||{};
  hudState.combat={portrait:m.portrait,hp:m.hp,maxhp:m.max,icons,hot:c.hot,down:null,tip:tip!==undefined?tip:(c.hot!=null&&icons[c.hot]?icons[c.hot].tip:''),order:m.name+"'s last order was : "+CB.orderName(m.lastOrder)};}
-function cHover(i){const c=hudState.combat;if(!c||!fight||fight.busy)return;c.hot=i<0?null:i;c.tip=i>=0&&c.icons[i]?c.icons[i].tip:'';}
+function cHover(i){const c=hudState.combat;if(!c||!fight||fight.busy)return;c.hot=i<0?null:i;c.tip=OPT.help&&i>=0&&c.icons[i]?c.icons[i].tip:'';}
 async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.who>=party.length)return;const m=party[fight.who],ic=hudState.combat&&hudState.combat.icons[i];if(!ic||!ic.ok)return;
  hudState.combat.down=i;setTimeout(()=>{if(hudState.combat)hudState.combat.down=null;},150);playSound&&0;
  if(ic.id==='back'){fight.menu=fight.back.pop()||'main';cShow('');return;}
@@ -427,7 +453,7 @@ async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.w
  cGive(m,ic.id==='repeat'?(m.lastOrder||'none'):ic.id);}
 function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.orderName(order));cNext();}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait(900);}
+async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait([550,900,1500][OPT.delay|0]);}
 async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hudState.combat.resolving=true;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
  for(const m of party){if(!fight)return;if(m.hp<=0||!m.order||m.order==='none')continue;const who=m.name.split(' ')[0];
   hudState.combat.portrait=m.portrait;hudState.combat.hp=m.hp;hudState.combat.maxhp=m.max;const t=(fight.target&&fight.target.hp>0&&fight.target.state==='chase')?fight.target:target();
@@ -453,7 +479,7 @@ async function cFoes(R){if(!fight)return;const near=foesNear(MELEE+.5);
  for(const f of near){if(!fight)return;if(f.state!=='chase')continue;if(f.dazed===R){await cSay('The '+f.name+' hesitates.');continue;}const live=party.filter(m=>m.hp>0);if(!live.length)break;
   const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
   /* creatures: health and experience are the game's own; how well they hit and how hard is ours until their records are read */
-  const hit=60-CB.guard(m)*.6-((fight.buff&&fight.buff.guard)|0);
+  const hit=[48,60,70][OPT.difficulty|0]-CB.guard(m)*.6-((fight.buff&&fight.buff.guard)|0);
   if(Math.random()*100<Math.max(5,hit)){const part=CB.part(),ar=CB.armour(m,part);let n=roll(1,Math.max(2,Math.round(1+f.max/25)));const stop=Math.max(ar.impaling|0,ar.cutting|0,ar.crushing|0);if(stop)n-=roll(0,stop);n=Math.max(0,n);
    m.hp=Math.max(0,m.hp-n);if(n){m.splat=n;m.splatUntil=performance.now()+900;}const PART={chest:'chest',legs:'leg',feet:'foot',head:'head'}[part];
    await cSay(n?f.name+' attacks '+who+' and hits in the '+PART+' for '+n+(m.hp<=0?'. '+who+' falls!':''):f.name+' attacks '+who+' but the armour holds.');}
@@ -492,8 +518,8 @@ async function castSpell(m,c){const who=m.name.split(' ')[0],R=RULES,sp=(R.spell
 /* ---------- CD music (music.yaml: three tracks per map; the GOG version has them as MUSIC/TrackNN.ogg) ---------- */
 const MUS={el:null,track:0,want:0,map:0,fightOn:false,turn:0};
 function musicRow(){const R=RULES&&RULES.music;return R&&R.find(r=>r.map===T.MAPS[mapNo-1]);}
-function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tracks.get(n);if(MUS.el){MUS.el.pause();MUS.el=null;}MUS.track=n;if(!f||!sndOn)return;
- const a=new Audio(URL.createObjectURL(f));a.volume=.6;a.onended=()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();};MUS.el=a;a.play().catch(()=>{});}
+function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tracks.get(n);if(MUS.el){MUS.el.pause();MUS.el=null;}MUS.track=n;if(!f||!sndOn||!OPT.music)return;
+ const a=new Audio(URL.createObjectURL(f));a.volume=[.3,.6,.9][OPT.volume|0];a.onended=()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();};MUS.el=a;a.play().catch(()=>{});}
 function musicNow(){const r=musicRow();if(!r)return;playTrack(fight?r.fight:(MUS.turn?r.explore_next:r.explore));}
 /* ---------- experience and levels (levels.yaml) ---------- */
 function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
@@ -566,7 +592,10 @@ function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!m
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
    return true;})&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
-const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();if(e.code==='KeyM')setSound(!sndOn);});
+/* the rule book's hot keys on the Adventure Screen: i inventory, c cast spell, m automap, o options. (Its s save, l load and d duck
+   would clash with walking on W A S D, so those are on the screen's buttons.) */
+addEventListener('keydown',e=>{if(!HUD||LAB||busy||fight||e.repeat)return;const k=e.key.toLowerCase();const go={i:()=>openSheet(hudState.active|0),c:()=>hudButton('spell'),m:openMap,o:openOptions}[k];if(go){e.preventDefault();go();}});
+const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();if(e.code==='KeyN')setSound(!sndOn);});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
@@ -583,7 +612,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10','b4']},{id:'use',label:'Use',key:'KeyE',pad:['b0']},
- {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyM'}],
+ {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
@@ -605,7 +634,7 @@ let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.displa
 /* a message, with answer buttons from the game's ~(n*Word) marks */
 /* classic screen: the text goes in the 3D window as the original draws it; answers are the gold words, chosen by
    clicking them or pressing their number; with no answers a click or Space carries on */
-function sayClassic(text){return new Promise(res=>{const F=hudArt&&hudArt.font('SMALL'),pieces=[];let n=0;
+function sayClassic(text){journal.push(String(text).replace(/~\((\d*)\*(\d*):?([^)]*)\)/g,'$3').replace(/[\x00-\x1f]/g,''));return new Promise(res=>{const F=hudArt&&hudArt.font('SMALL'),pieces=[];let n=0;
  String(text).replace(/[\x00-\x09\x0b\x0c\x0e-\x1f]/g,'').split(/(~\(\d*\*\d*:?[^)]*\))/).forEach(part=>{const m=part.match(/^~\((\d*)\*(\d*):?([^)]*)\)$/);
   if(m){n++;pieces.push({s:m[3].trim(),n:+(m[1]||m[2])||n});}else for(const w of part.split(/(\s+)/))if(w)pieces.push({s:w.replace(/\s+/g,' ')});});
  const lines=[];let line=[],w=0;const W=282,wd=s=>F?F.width(s):s.length*5;
@@ -676,7 +705,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
    case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
-   case 78:{const txt=slug(a[0]);if(HUD&&!LAB){const heard=await heardVoice(a[0]);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
+   case 78:{const txt=slug(a[0]);if(HUD&&!LAB){if(txt)journal.push(txt);const heard=await heardVoice(a[0]);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
@@ -732,6 +761,9 @@ function useHere(){if(pickUp())return;/* use the block you face, the square you 
    .MEL: 24-byte header, then 8-bit unsigned sound. Header words: 0, rate (or -1: a random rate between the 3rd and 2nd words, so a
    repeated sound varies), the two rates, 1 (play once) or -1 (loop until stopped), a volume change. .RAW: 8-bit unsigned at 22050 a second (line lengths fit natural speech at that rate).
    Spoken lines queue up and play one after another, as in the game. */
+/* the Options screen's settings (kept in this browser) */
+const OPT=(()=>{const d={music:true,voice:true,sfx:true,help:true,anim:true,volume:1,difficulty:1,delay:1};try{return Object.assign(d,JSON.parse(localStorage.getItem('thunder-options')||'{}'));}catch(e){return d;}})();
+function saveOpt(o){try{localStorage.setItem('thunder-options',JSON.stringify(o));}catch(e){}if(master)master.gain.value=sndOn?[.35,.8,1][o.volume|0]:0;if(MUS.el)MUS.el.volume=[.3,.6,.9][o.volume|0];if(!o.music&&MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}else if(o.music&&M)musicNow();}
 let actx=null,sndOn=(()=>{try{return localStorage.getItem('thunder-sound')!=='off';}catch(e){return true;}})();
 const sndCache=new Map(),loops=new Map(),voiceQ=[];let voicePlaying=null,master=null;
 function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=sndOn?.8:0;master.connect(actx.destination);}catch(e){return null;}}
@@ -741,7 +773,7 @@ function pcm(b,off,rate){const ac=audio();if(!ac||b.length<=off)return null;cons
  for(let i=0;i<n;i++)d[i]=(b[off+i]-128)/128;return buf;}
 async function melOf(id){if(!sndCache.has(id))sndCache.set(id,(async()=>{const b=sndSrc&&await sndSrc(id);if(!b||b.length<25)return null;
   const h=k=>(b[k]|b[k+1]<<8|b[k+2]<<16|b[k+3]<<24);return {b,rate:h(4),hi:h(8),lo:h(12),loop:h(16)===-1,vol:h(20)};})());return sndCache.get(id);}
-async function playSound(id){if(!sndOn&&!loops.has(id))return;const m=await melOf(id);const ac=audio();if(!m||!ac)return;
+async function playSound(id){if((!sndOn||!OPT.sfx)&&!loops.has(id))return;const m=await melOf(id);const ac=audio();if(!m||!ac)return;
  const rate=m.rate>0?m.rate:m.lo+Math.random()*Math.max(0,m.hi-m.lo),buf=pcm(m.b,24,rate);if(!buf)return;
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;s.loop=m.loop;g.gain.value=Math.max(.1,Math.min(1.2,1+m.vol/64));s.connect(g);g.connect(master);s.start();
  if(m.loop){stopSound(id);loops.set(id,s);}}
@@ -750,7 +782,7 @@ function stopAllSound(){for(const id of [...loops.keys()])stopSound(id);for(cons
 /* voice lines play one after another; each call's promise says whether its line was heard (true) or could not play (false) */
 function sayVoice(n){return new Promise(res=>{voiceQ.push({n,res});if(!voicePlaying)nextVoice();});}
 async function nextVoice(){const q=voiceQ.shift();if(q===undefined){voicePlaying=null;return;}const ac=audio();
- const b=ac&&sndOn&&src&&await src('VOICE/'+q.n+'.RAW');const buf=b&&pcm(b,0,22050);if(!buf){voicePlaying=null;q.res(false);if(voiceQ.length)nextVoice();return;}
+ const b=ac&&sndOn&&OPT.voice&&src&&await src('VOICE/'+q.n+'.RAW');const buf=b&&pcm(b,0,22050);if(!buf){voicePlaying=null;q.res(false);if(voiceQ.length)nextVoice();return;}
  const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.onended=()=>{q.res(true);if(voicePlaying===s){voicePlaying=null;nextVoice();}};voicePlaying=s;s.start();}
 /* classic screen: a spoken line has no text on screen, as in the original; a click or Space cuts it short */
 function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(over)return;over=true;removeEventListener('keydown',kh,true);hudState.onText=null;busy=false;res(v);};
@@ -778,7 +810,7 @@ function slideWall(x,y,d,edge,speed){if(x>63||y>63)return false;const p=edge===1
 const REGEN={walk:0,lastX:0,lastY:0,t:0};
 function regen(dt){if(fight||!party.length)return;const d=Math.hypot(P.x-REGEN.lastX,P.y-REGEN.lastY);REGEN.lastX=P.x;REGEN.lastY=P.y;if(d<1)REGEN.walk+=d;
  if(REGEN.walk>=8){REGEN.walk-=8;for(const m of party)if(m.hp>0&&m.hp<m.max)m.hp++;}REGEN.t+=dt;if(REGEN.t>=40){REGEN.t-=40;for(const m of party)if(m.hp>0&&m.mp<m.mmax)m.mp++;}}
-let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}regen(dt);
+let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}regen(dt);noteSeen();
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
