@@ -95,6 +95,13 @@ class Gen{constructor(F,R){this.F=F;this.R=R;this.S=F.S;this.I=F.art.shp('GEN');
   /* spells come with the Cast spells skill: every spell whose minimum the skill reaches (rule book) */
   learn(c){const k=c.skills.cast_spells|0;c.spells=k?(this.R.spells||[]).filter(s=>s.min_skill<=Math.max(1,k)).map(s=>s.id):[];}
 
+  /* ---------- in play: a character's sheet; the portraits below switch between them ---------- */
+  async sheet(party,i){const io=this.F.io;let active=i||0;
+    for(;;){this.drawSheet(party[active],{party,active,gold:party.reduce((a,c)=>a+(c&&c.gold|0),0)});this.F.show();const e=await io.input();if(!e)continue;
+      if(e.type==='key'&&(e.key==='Escape'||e.key==='i'||e.key==='I'))return;if(e.type!=='down')continue;
+      if(e.x>=L.exit[0]&&e.x<L.exit[0]+37&&e.y>=L.exit[1]&&e.y<L.exit[1]+15)return;
+      const tb=L.tabs.find(([,x,y])=>e.x>=x&&e.x<x+34&&e.y>=y&&e.y<y+12);if(tb){this.tab=tb[0];this.scroll=0;continue;}
+      const s=Math.floor((e.x-L.slot[0])/L.slot[2]);if(e.y>=L.slot[1]&&e.y<L.slot[1]+26&&s>=0&&s<L.slots&&party[s])active=s;}}
   /* ---------- Create Party ---------- */
   async createParty(party){const io=this.F.io;party=party||[];let active=0;this.tab='skills';
     const show=(exitHot)=>{this.drawSheet(party[active],{party,active,exitHot});this.F.show();};

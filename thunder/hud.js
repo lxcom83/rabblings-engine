@@ -1,0 +1,32 @@
+/* Thunderscape: the adventure screen's frame (SHAPE/ALL.SHP) drawn over the 3D view, as the original lays it out: pillars,
+   gargoyles, the compass, the bar of six portraits with their health bars, and the six action buttons. Our own code.
+   new Hud(art) ; hud.draw(screen, state) ; hud.hit(x, y) -> what is under the pointer. Positions measured in DOSBox. */
+(function(root){
+'use strict';
+const L={top:[24,18,0],bottom:[25,0,166],left:[26,0,0],right:[27,302,0],garg:[[28,18,16],[29,237,16]],
+  compass:{strip:37,win:[134,3,52,9],needle:[42,158,3],e:25.5},
+  slot:{x:56,y:171,dx:35,w:28,h:26},bar:{shape:38,x:86,y:171},
+  /* the action buttons: four pictures each (up, lit, down, off), where they sit, and what they do (rule book page 3) */
+  buttons:[['missile',4,19,171],['spell',12,36,171],['crouch',16,28,185],['map',0,269,171],['options',8,286,171],['disk',20,278,185]]};
+class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');this.font=art.font('SMALL');}
+  /* st = {party:[{portrait, hp, maxhp}], active, facing (0-255, 0 east), hot / down (button id), on: {button id: lit}, text: [lines]} */
+  draw(S,st){const A=this.A;S.px.fill(0);
+    const put=(k,x,y)=>S.draw(A[k],x,y);put(...L.left);put(...L.right);put(...L.top);for(const g of L.garg)put(...g);
+    /* the compass: the strip of letters slides under the window so the way the party faces sits under the needle */
+    const C=L.compass,strip=A[C.strip],[wx,wy,ww,wh]=C.win;if(strip){const c=C.e+((st.facing|0)&255);for(let i=0;i<ww;i++){let sx=Math.round(c-ww/2+i)%strip.w;if(sx<0)sx+=strip.w;for(let j=0;j<wh&&j<strip.h;j++){const v=strip.px[j*strip.w+sx];if(v)S.px[(wy+j)*320+wx+i]=v;}}}
+    put(C.needle[0],C.needle[1],C.needle[2]);
+    put(...L.bottom);
+    const P=st.party||[];for(let i=0;i<6;i++){const p=P[i],x=L.slot.x+i*L.slot.dx;if(p&&p.portrait!=null)S.draw(this.small[p.portrait],x,L.slot.y);this.bar(S,i,p&&p.maxhp?Math.max(0,p.hp)/p.maxhp:1,!p);}
+    if(st.active!=null&&P[st.active]){const x=L.slot.x+st.active*L.slot.dx,y=L.slot.y;for(let i=0;i<28;i++)S.px[y*320+x+i]=S.px[(y+25)*320+x+i]=121;for(let j=0;j<26;j++)S.px[(y+j)*320+x]=S.px[(y+j)*320+x+27]=121;}
+    for(const [id,k,x,y] of L.buttons){const on=st.on&&st.on[id],lit=on||st.hot===id;put(k+(st.down===id?2:0)+(lit?1:0),x,y);}   /* pictures: plain, lit (red), pressed, pressed and lit */
+    if(st.text&&st.text.length&&this.font){/* the game's screen text, white with a dark edge, in the 3D window */const F=this.font;let y=st.textY||118;
+      for(const line of st.text){S.text(F,line,21,y+1,{9:16,11:16});S.text(F,line,20,y);y+=9;}}}
+  /* the blue health bar: the picture's own colours, cut down from the top as health falls */
+  bar(S,i,f,empty){const B=this.A[L.bar.shape];if(!B)return;const x=L.bar.x+i*L.slot.dx,y=L.bar.y,keep=Math.round(B.h*f);
+    for(let j=0;j<B.h;j++)for(let k=0;k<B.w;k++)S.px[(y+j)*320+x+k]=j>=B.h-keep?B.px[j*B.w+k]:16;}
+  hit(x,y){for(const [id,k,bx,by] of L.buttons){const s=this.A[k];if(s&&x>=bx&&x<bx+s.w&&y>=by&&y<by+s.h)return {button:id};}
+    if(y>=L.slot.y&&y<L.slot.y+L.slot.h){const i=Math.floor((x-L.slot.x)/L.slot.dx);if(i>=0&&i<6&&x-L.slot.x-i*L.slot.dx<L.slot.w)return {slot:i};}
+    if(y>=166||x<18||x>=302)return {frame:true};return {view:true};}}
+const api={Hud,LAYOUT:L};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TSHud=api;
+})(typeof self!=='undefined'?self:this);

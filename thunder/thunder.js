@@ -53,10 +53,20 @@ function readThings(C,glb){const out=[];
       else if(tag==='DOOR'&&b[s+0x1b]===119){/* doors: front picture by name (wallN) at +0x1b, front and back as picture numbers at +0x25 and +0x27
          (lump numbers; the walls start at 207), a flags byte at +0x29. The square's corner is x, y. */
         t.pic=asciiz(b,s+0x1b,9);t.front=u16(b,s+0x25)-207;t.back=u16(b,s+0x27)-207;t.flags=b[s+0x29];t.door=true;}
-      else{const gi=u16(b,s+0x19);t.pic=(glb&&glb[gi-1])||asciiz(b,s+0x1b,9);}
+      else if(b[s+0x1b]){t.pic=asciiz(b,s+0x1b,9);t.gi=u16(b,s+0x19);}
+      else{/* no picture name: an unseen marker the scripts use (a person's standing place, a call point), named at +0x3c */t.marker=asciiz(b,s+0x3c,32);}
       out.push(t);s+=0x20;}}
   return out;}
 function readGlobals(b){const names=[];let s='';for(let i=4;i<b.length;i++){const c=b[i];if(c>=97&&c<=122||c>=48&&c<=57&&s){s+=String.fromCharCode(c);}else{if(c===0&&s.length>=4&&/^[a-z]/.test(s))names.push(s);s='';}}return names;}
+/* THUNDER.GLB object types: GOBJ holds a record per type laid out like a map object (number u16 at +0x19, picture name at +0x1b) and
+   GOTX their names (u16 length, the name, the type number u16). A map marker named like a type (a person such as
+   "Theros") stands as that type's picture. Returns {byId: number -> {pic, name}, byName: lower-case name -> number}. */
+function readObjectTypes(b){const byId=new Map(),byName=new Map();if(!b)return {byId,byName};
+  const find=tag=>{for(let i=0;i+4<b.length;i++)if(b[i]===tag.charCodeAt(0)&&b[i+1]===tag.charCodeAt(1)&&b[i+2]===tag.charCodeAt(2)&&b[i+3]===tag.charCodeAt(3))return i;return -1;};
+  const g=find('GOBJ');if(g>=0){const end=g+10+u32(b,g+6);for(let r=g+4;r+0x30<=end;r++){if(b[r+8]!==7)continue;const id=u16(b,r+0x19),pic=asciiz(b,r+0x1b,9);if(id&&id<1000&&pic.length>=3&&!byId.has(id)){byId.set(id,{pic,name:''});r+=0x24;}}}
+  const t=find('GOTX');if(t>=0){const end=t+10+u32(b,t+6);let o=t+12;while(o+2<end){const n=u16(b,o);if(!n||n>40)break;const nm=asciiz(b,o+2,n),id=u16(b,o+2+n);o+=4+n;
+    if(!byId.has(id))byId.set(id,{pic:'',name:nm});else byId.get(id).name=nm;if(!byName.has(nm.toLowerCase()))byName.set(nm.toLowerCase(),id);}}
+  return {byId,byName};}
 /* THUNDER.GLB keeps each creature's pictures: an entry number (u16) just before its first frame's name, e.g. "sctwlk00".
    Map monster records point at that number (+0x2f). Returns entry number -> frame name. */
 function readMonsterPictures(b){const out=new Map();if(!b)return out;
@@ -107,6 +117,6 @@ function readCubes(b){const out=[];if(!b)return out;for(let o=0;o+56<=b.length;o
   const z=v(6)<32768?v(6):v(6)-65536,h=((v(26)-v(24))<<16>>16);
   out.push({id:v(0),x:v(2)/64,y:v(4)/64,z,sx:b[o+8]/64,sy:b[o+10]/64,bot:v(12),top:v(14),sides:[v(16),v(18),v(20),v(22)],h,flags:b[o+28]});}
  return out;}
-const api={readMonsterPictures,readCubes,readDat,readPalette,readFlat,readWall,readSprite,readMap,readChunks,readThings,readGlobals,MONPIC,openImage,MAPS,readTriggers,readTexts};
+const api={readObjectTypes,readMonsterPictures,readCubes,readDat,readPalette,readFlat,readWall,readSprite,readMap,readChunks,readThings,readGlobals,MONPIC,openImage,MAPS,readTriggers,readTexts};
 if(typeof module!=='undefined')module.exports=api;else root.THUNDER=api;
 })(this);

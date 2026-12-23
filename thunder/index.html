@@ -42,6 +42,8 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 /* narrow screens: the four controls as a balanced 2 x 2 grid, the map name underneath; messages show above the touch buttons */
 @media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr 1fr}#bar select{grid-column:2/4}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/4;order:9}#logbtn{grid-column:1/4;order:8}#toast{top:auto;bottom:76px}}
 #front{position:fixed;inset:0;background:#000;z-index:6;display:flex;align-items:center;justify-content:center}#front[hidden]{display:none}
+#hud{position:fixed;z-index:4;image-rendering:pixelated;touch-action:none}#hud[hidden]{display:none}
+body.classic #party,body.classic #bar{display:none!important}
 #front canvas{image-rendering:pixelated;width:min(100vw,133.33vh);height:min(75vw,100vh);touch-action:none}
 </style></head>
 <body>
@@ -56,6 +58,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <div id="char"><div class="top"><h3></h3><button class="x">Close</button></div><div class="sub"></div><div class="st"></div><p class="small">From the game's own party. Skills, spells and items come next.</p></div>
 <div id="log"></div>
 <div id="touch"><div><button data-k="ArrowLeft">◀</button><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowRight">▶</button></div><div><button id="use">Use</button></div></div>
+<canvas id="hud" width="320" height="200" hidden></canvas>
 <div id="front" hidden><canvas width="320" height="200"></canvas></div>
 <div id="load"><div class="box">
  <h1>Thunderscape (test player)</h1>
@@ -71,10 +74,11 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <script src="smk.js"></script>
 <script src="front.js"></script>
 <script src="gen.js"></script>
+<script src="hud.js"></script>
 <script src="../input/pad.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
-let monPics=new Map(),monTypes=new Map(),monGroup=null,spawned=0,src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
+let OT={byId:new Map(),byName:new Map()},monPics=new Map(),monTypes=new Map(),monGroup=null,spawned=0,src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
 async function take(list){$('loadmsg').textContent='Reading your files...';
@@ -86,7 +90,7 @@ async function take(list){$('loadmsg').textContent='Reading your files...';
    src=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};}
   const d=await src('THUNDER.DAT');if(!d)throw new Error('THUNDER.DAT is missing from the CD image.');dat=T.readDat(d);
   for(const t of texCache.values())if(t)t.dispose();texCache.clear();vars={};
-  pal=T.readPalette(dat.get('genpal'));const gb=await src('THUNDER.GLB')||new Uint8Array(0);glb=T.readGlobals(gb);monPics=T.readMonsterPictures(gb);monTypes=new Map();
+  pal=T.readPalette(dat.get('genpal'));const gb=await src('THUNDER.GLB')||new Uint8Array(0);glb=T.readGlobals(gb);OT=T.readObjectTypes(gb);monPics=T.readMonsterPictures(gb);monTypes=new Map();
   shapes=new Map(list.filter(f=>/\.SHP$/i.test(f.name)).map(f=>[f.name.toUpperCase().replace(/\.SHP$/,''),f]));
   $('load').style.display='none';
   if(LAB||!shapes.size){await loadMap(1,9.5,52.5,0);learnMonsters();if(!shapes.size&&!LAB)toast('Add the game folder\'s SHAPE folder for the start-up screens.');}
@@ -122,11 +126,32 @@ async function frontMain(){const R=await rules(),art=await frontArt(),F=new TSFr
    if(c==='load'){toast('Saved games come later; starting the game.');}
    break;}}
  catch(e){console.error(e);}
- $('front').hidden=true;$('bar').style.visibility='';startGame(made);}
+ $('front').hidden=true;$('bar').style.visibility='';hudOn(art);startGame(made);}
 /* Start Game: the made party, or the game's own four (Gonchar, Delias, Fylo, Turoc) */
+/* ---------- the classic frame (hud.js) ---------- */
+let HUD=null,hudS=null,hudImg=null,hudState={active:0,hot:null,down:null,on:{}},hudArt=null;
+function hudOn(art){HUD=new TSHud.Hud(art);hudArt=art;hudS=new TSFront.Screen();hudS.pal.set(art.pal);const c=$('hud');hudImg=c.getContext('2d').createImageData(320,200);c.hidden=false;document.body.classList.add('classic');fit();}
+function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256+256)%256;
+ HUD.draw(hudS,{party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
+ const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
+{const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
+ c.addEventListener('contextmenu',e=>e.preventDefault());
+ c.addEventListener('pointermove',e=>{if(!HUD)return;const h=HUD.hit(...at(e));const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=h.view?'':'default';});
+ c.addEventListener('pointerdown',e=>{if(!HUD)return;const h=HUD.hit(...at(e));
+  if(h.view){if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
+  e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
+  if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
+function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
+ if(b==='missile'||b==='spell'){hudState.on[b]=!hudState.on[b];toast(b==='missile'?'Firing missiles comes with the ranged-combat work.':'Casting spells comes with the magic work.');return;}
+ if(b==='map'){toast('The automap is coming.');return;}if(b==='options'||b==='disk'){toast(b==='disk'?'Saving and loading are coming.':'The options screen is coming.');return;}}
+let crouch=false;
+/* a character's sheet and inventory: the same screen as Create Party (gen.js) */
+async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
+ $('front').hidden=false;FRQ.q.length=0;try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}$('front').hidden=true;busy=false;}
+function sheetOf(m){if(m.made)return m.made;const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.name==='Turoc Luckrider'?'f':'m',str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:1,exp:expTotal|0,portrait:m.portrait,skills:{},spells:[],status:[],items:[],made:true};}
 function startGame(m){if(m&&m.length){const best=c=>Math.max(...['fencing','sword','axe_mace','bow','martial_arts','pole_arm','knife','firearms'].map(k=>c.skills[k]|0));
   party=m.map(c=>({name:c.name,race:c.race,cls:c.archetype||'adventurer',st:[c.str,c.dex,c.int,c.will,c.hlt],weapon:best(c),hp:c.hp,max:c.maxhp,mp:c.mp,mmax:c.maxmp,def:false,portrait:c.portrait,made:c}));}
- drawParty&&drawParty();loadMap(1,9.5,52.5,0).then(learnMonsters);}
+ drawParty&&drawParty();loadMap(1,8.5,52.5,angOf(0)).then(learnMonsters);}
 {const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over');};d.ondragleave=()=>d.classList.remove('over');
  d.ondrop=async e=>{e.preventDefault();d.classList.remove('over');const out=[];
   const walk=async en=>{if(en.isFile)await new Promise(r=>en.file(f=>{out.push(f);r();},r));else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of b)await walk(c);}while(b.length);}};
@@ -137,13 +162,25 @@ T.MAPS.forEach((n,i)=>$('mapsel').add(new Option((i+1)+' '+n,i+1)));
 /* where the game's own scripts bring you into each map (square x, y and facing in 256ths of a turn) */
 const ENTRY={1:[9,52,0],2:[48,61,64],3:[32,62,64],4:[31,37,64],5:[30,7,192],6:[8,61,64],7:[62,34,0],8:[1,9,0],9:[31,40,0],10:[2,50,0],11:[61,10,0],
  13:[56,10,128],14:[45,10,0],15:[4,36,0],16:[60,2,0],17:[60,61,128],18:[31,32,64],19:[42,3,0],20:[6,4,0],21:[24,27,0],22:[5,10,64]};
-const angOf=a=>a>=65535?P.yaw:-a/256*Math.PI*2;
+const angOf=a=>a>=65535?P.yaw:-Math.PI/2+a/256*Math.PI*2; // game facing: 0 = east, rising anticlockwise
 $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n,s[0]+.5,s[1]+.5,angOf(s[2]),true);};
 /* ---------- the world ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:false});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);$('view').appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07060a);scene.fog=new THREE.Fog(0x07060a,4,22);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.02,200);
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+/* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
+/* classic screen: the 3D picture fills only the window inside the frame (320x200 screen pixels 18-302 across, 16-166 down),
+   with a 90 degree view across, as the original draws it */
+const VIEW=[18,16,284,150],FOVH=90;let viewPx=null;
+function fit(){const cl=document.body.classList.contains('classic');let w=innerWidth,h=innerHeight,x=0,y=0;if(cl){if(w/h>4/3){w=Math.floor(h*4/3);x=(innerWidth-w)>>1;}else{h=Math.floor(w*3/4);y=(innerHeight-h)>>1;}}
+ renderer.setSize(w,h);const c=renderer.domElement;c.style.position='fixed';c.style.left=x+'px';c.style.top=y+'px';
+ if(cl){const sx=w/320,sy=h/200;viewPx=[VIEW[0]*sx,h-(VIEW[1]+VIEW[3])*sy,VIEW[2]*sx,VIEW[3]*sy];camera.aspect=VIEW[2]/VIEW[3]*(sx/sy);
+  camera.fov=2*Math.atan(Math.tan(FOVH*Math.PI/360)/camera.aspect)*180/Math.PI;}else{viewPx=null;camera.aspect=w/h;camera.fov=70;}
+ camera.updateProjectionMatrix();
+ const H=document.getElementById('hud');if(H){H.style.left=x+'px';H.style.top=y+'px';H.style.width=w+'px';H.style.height=h+'px';}}
+function drawView(){if(viewPx){renderer.setScissorTest(false);const sz=renderer.getSize(new THREE.Vector2());renderer.setViewport(0,0,sz.x,sz.y);renderer.clear();
+  renderer.setViewport(...viewPx);renderer.setScissor(...viewPx);renderer.setScissorTest(true);renderer.render(scene,camera);renderer.setScissorTest(false);}else renderer.render(scene,camera);}
+addEventListener('resize',fit);
 const texCache=new Map();
 function canvasOf(img,clear){const c=document.createElement('canvas');c.width=img.w;c.height=img.h;const g=c.getContext('2d'),id=g.createImageData(img.w,img.h);
  for(let i=0;i<img.w*img.h;i++){const v=img.px[i];if(clear&&!v)continue;id.data[i*4]=pal[v*3];id.data[i*4+1]=pal[v*3+1];id.data[i*4+2]=pal[v*3+2];id.data[i*4+3]=255;}g.putImageData(id,0,0);return c;}
@@ -230,11 +267,12 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
     quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9,sq);}}}
  for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('lt',new THREE.Float32BufferAttribute(g.l,3));
   world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true}))));}
- /* objects, items and monsters stand where the map puts them; a picture pixel is one height unit */
+ /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
+    height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
- for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp});continue;}if(!pic)continue;
+ for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y)));
-  const w=tx.userData.w/64,h=tx.userData.h/64;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
+  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
@@ -273,7 +311,7 @@ function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').leng
  const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
  monGroup.add(sp);foes.push(f);setFoeFrame(f,pic,false);placeFoe(f);return f;}
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
- const w=tx.userData.w/64,h=tx.userData.h/64;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
+ const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
 function placeFoe(f){f.sp.position.set(f.x,Y(f.z)+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0],v[1]);}}
 function foeView(f){/* which of the 8 views the camera sees */const a=Math.atan2(P.x-f.x,P.y-f.y),rel=((a-f.heading)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
  const s=((Math.round(rel/(Math.PI/4))%8)+8)%8;return s<=4?{v:s,flip:false}:{v:8-s,flip:true};}
@@ -307,10 +345,10 @@ const MELEE=1.05;
    start at the Health score and mana at Intelligence (rule book page 22-23). weapon: the character's best weapon skill (raw skill
    values, which skill is which is still being matched to the rule book). */
 const PARTY0=[
- {name:'Gonchar',race:'jurak',cls:'fighter',st:[21,15,11,10,17],weapon:50},
- {name:'Delias',race:'human',cls:'healer',st:[15,14,15,17,13],weapon:20},
- {name:'Fylo',race:'goreaux',cls:'wizard',st:[10,19,20,13,12],weapon:12},
- {name:'Turoc Luckrider',race:'faerkin',cls:'thief',st:[10,19,13,15,17],weapon:25}];
+ {name:'Gonchar',race:'jurak',cls:'fighter',st:[21,15,11,10,17],weapon:50,portrait:11},
+ {name:'Delias',race:'human',cls:'healer',st:[15,14,15,17,13],weapon:20,portrait:2},
+ {name:'Fylo',race:'goreaux',cls:'wizard',st:[10,19,20,13,12],weapon:12,portrait:15},
+ {name:'Turoc Luckrider',race:'faerkin',cls:'thief',st:[10,19,13,15,17],weapon:25,portrait:36}];
 const STATN=['Strength','Dexterity','Intelligence','Willpower','Health'];
 let party=PARTY0.map(m=>Object.assign({hp:m.st[4],max:m.st[4],mp:m.st[2],mmax:m.st[2],def:false},m)),fight=null,expTotal=0,fleeUntil=0;
 /* the rule book's rules: a combat skill works at its points, or at the character's Dexterity if that is higher; another attack for
@@ -503,6 +541,8 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
+   case 92:{/* 92 x,y: the person standing on that square leaves (Theros after joining or being refused) */const k=mapNo+':'+a[0]+','+a[1];gone.add(k);
+    if(world)for(const o of [...world.children])if(o.userData&&o.userData.thing&&o.userData.thing.person&&Math.floor(o.userData.thing.x)===a[0]&&Math.floor(o.userData.thing.y)===a[1]){world.remove(o);log('  '+o.userData.thing.person+' leaves');}break;}
    case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+a[0]+' not found');break;}
    case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
    case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
@@ -526,7 +566,7 @@ async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.som
 async function runAt(x,y,how,blocksOnly){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)&&(!blocksOnly||t.conds.some(c=>c.type===37&&c.a[0]))),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
-let itemSprites=[];const picked=new Set(),pack=[];
+let itemSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
 /* chests stay where they are (opening them comes later) and never take Use from doors, levers or scripts nearby;
    chest armour and chest keys are ordinary items */
 const isChest=t=>/^trunk/i.test(t.pic||'')||/^((Cheap|Basic|Weapon|Medicine|Armor|Scroll|Potion|Shield|Treasure) Chest|Chest of Gold)$/i.test(t.name||'');
@@ -602,7 +642,7 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
   if(on){P.z+=k.zNow-z0;const nx=P.x+k.x-x0,ny=P.y+k.y-y0;if(nx!==P.x||ny!==P.y){P.x=nx;P.y=ny;}}}   /* a lift or slide carries whoever stands on it */
  {const fl=floorAt(P.x,P.y);if(fl!==null){if(fl<P.z-80&&P.fallFrom===undefined)P.fallFrom=P.z;P.z+=(fl-P.z)*Math.min(1,dt*12);
   if(P.fallFrom!==undefined&&Math.abs(fl-P.z)<4){const drop=P.fallFrom-P.z;P.fallFrom=undefined;if(drop>120)hurtParty(Math.round(drop/40),'The party falls '+(drop>300?'a long way':'and lands hard')+'!');}}}
- camera.position.set(P.x,Y(P.z+EYE-wade),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
+ camera.position.set(P.x,Y(P.z+EYE-wade-(crouch?20:0)),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawView();hudDraw();}
 requestAnimationFrame(frame);
 drawParty();
 $('sndbtn').onclick=()=>{audio();setSound(!sndOn);$('sndbtn').blur();};setSound(sndOn);
