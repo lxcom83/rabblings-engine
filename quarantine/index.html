@@ -75,7 +75,7 @@ async function loadCity(no){const C=QR.CITIES[no];city=C;
   world.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,alphaTest:.5})));}
  const sc=new Map();for(const s of spr){let t=sc.get(s.pic);if(!t){t=tex(s.pic.w,s.pic.h,s.pic.px,false,true);sc.set(s.pic,t);}const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,alphaTest:.5}));const h=s.pic.h/U,w=s.pic.w/U;m.scale.set(w,h,1);m.position.set(s.pos[0],s.pos[1]+h/2,s.pos[2]);world.add(m);}
  scene.add(world);
- const sky=QR.readImg(await src(C.sky+'.IMG'));scene.background=tex(sky.w,sky.h,sky.px,false,false);
+ const sky=QR.readImg(await src(C.sky+'.IMG'));{const keep=pal;pal=sky.pal;scene.background=tex(sky.w,sky.h,sky.px,false,false);pal=keep;}
  P.x=M.w*4;P.z=M.h*4;{const g=groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;}P.vel=0;
  if(!cabPic){const c=QR.readImg(await src('CAB.IMG'));cabPic=c;drawCab();}toast(C.name+': '+M.w+' x '+M.h+' squares');}
 /* ---------- driving the hovercab ---------- */
