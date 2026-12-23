@@ -65,10 +65,13 @@ function fromJSON(o){const A=create(),notes=[];
   if(!o||typeof o!=='object'||o.format!==FORMAT){notes.push('The map memory in this save could not be read, so the map starts empty.');return {map:A,notes};}
   if((o.version|0)>VERSION)notes.push('This map memory was made by a newer engine (version '+o.version+'); what could be read is kept.');
   const lv=o.levels&&typeof o.levels==='object'?Object.entries(o.levels):[];let squares=0,left=0;
-  for(let [k,v] of lv){if(!v||typeof v!=='object'){notes.push('The map of level '+k+' could not be read.');continue;}
+  let tried=0,bad=0;
+  for(let [k,v] of lv){if(++tried>MAX_LEVELS*4){left++;continue;}   /* every entry counts, read or not */
+    if(!v||typeof v!=='object'){bad++;continue;}
     const n=(v.w|0)*(v.h|0);if(A.levels().length>=MAX_LEVELS||squares+n>MAX_SQUARES){left++;continue;}
     if(Array.isArray(v.notes)&&v.notes.length>MAX_NOTES)v=Object.assign({},v,{notes:v.notes.slice(0,MAX_NOTES)});
-    try{A._load({levels:{[k]:v}});squares+=n;}catch(e){notes.push('The map of level '+k+' could not be read: '+e.message);}}
+    try{A._load({levels:{[k]:v}});squares+=n;}catch(e){if(++bad<=5)notes.push('The map of level '+k+' could not be read: '+e.message);}}
+  if(bad>5)notes.push((bad-5)+' more levels could not be read.');
   if(left)notes.push(left+' more level'+(left>1?'s were':' was')+' left out: the map memory in this save is larger than any game needs.');
   return {map:A,notes};}
 
