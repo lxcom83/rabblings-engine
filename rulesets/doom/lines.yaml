@@ -1,0 +1,149 @@
+# Doom, Doom II and Final Doom, vanilla ruleset: what each line special does to the rooms it acts on.
+# The trigger (walk, switch, shoot; once or repeatable) and the key come from the map reader; this file says how far
+# and how fast. Targets: lnf/hnf lowest/highest neighbouring floor, nnf next higher neighbouring floor, lnc/hnc
+# lowest/highest neighbouring ceiling, floor (this room's floor), up:N (raise by N), shortest (by the shortest lower
+# texture); plus "+8" or "-8". Speeds in map units a tic: slow 1, fast 4 for floors; doors 2, blazing doors 8.
+# Numbers are the game's, as public documentation of the game gives them (see doom/ORIGINAL-VS-OURS.md, "How it was
+# worked out"); not yet checked one by one against the original program. Mods override any entry by its id.
+format: "rabblings-ruleset"
+version: 1
+game: "doom"
+
+doors:      # kind: normal (opens, waits, closes), open (stays open), close, close30 (closes, opens after 30 s)
+  - {id: 1, kind: normal}
+  - {id: 2, kind: open}
+  - {id: 3, kind: close}
+  - {id: 4, kind: normal}
+  - {id: 16, kind: close30}
+  - {id: 26, kind: normal}
+  - {id: 27, kind: normal}
+  - {id: 28, kind: normal}
+  - {id: 29, kind: normal}
+  - {id: 31, kind: open}
+  - {id: 32, kind: open}
+  - {id: 33, kind: open}
+  - {id: 34, kind: open}
+  - {id: 42, kind: close}
+  - {id: 46, kind: open}
+  - {id: 50, kind: close}
+  - {id: 61, kind: open}
+  - {id: 63, kind: normal}
+  - {id: 75, kind: close}
+  - {id: 76, kind: close30}
+  - {id: 86, kind: open}
+  - {id: 90, kind: normal}
+  - {id: 103, kind: open}
+  - {id: 105, kind: normal, fast: true}
+  - {id: 106, kind: open, fast: true}
+  - {id: 107, kind: close, fast: true}
+  - {id: 108, kind: normal, fast: true}
+  - {id: 109, kind: open, fast: true}
+  - {id: 110, kind: close, fast: true}
+  - {id: 111, kind: normal, fast: true}
+  - {id: 112, kind: open, fast: true}
+  - {id: 113, kind: close, fast: true}
+  - {id: 114, kind: normal, fast: true}
+  - {id: 115, kind: open, fast: true}
+  - {id: 116, kind: close, fast: true}
+  - {id: 117, kind: normal, fast: true}
+  - {id: 118, kind: open, fast: true}
+  - {id: 99, kind: open, fast: true}
+  - {id: 133, kind: open, fast: true}
+  - {id: 134, kind: open, fast: true}
+  - {id: 135, kind: open, fast: true}
+  - {id: 136, kind: open, fast: true}
+  - {id: 137, kind: open, fast: true}
+
+floors:
+  - {id: 5, to: "lnc", speed: 1}
+  - {id: 9, to: "donut", speed: 0.5}   # the pillar sinks to the floor outside its ring, and the ring rises to meet it
+  - {id: 14, to: "up:32", speed: 0.5}
+  - {id: 15, to: "up:24", speed: 0.5}
+  - {id: 18, to: "nnf", speed: 1}
+  - {id: 19, to: "hnf", speed: 1}
+  - {id: 20, to: "nnf", speed: 0.5}
+  - {id: 22, to: "nnf", speed: 0.5}
+  - {id: 23, to: "lnf", speed: 1}
+  - {id: 24, to: "lnc", speed: 1}
+  - {id: 30, to: "shortest", speed: 1}
+  - {id: 36, to: "hnf+8", speed: 4}
+  - {id: 37, to: "lnf", speed: 1}
+  - {id: 38, to: "lnf", speed: 1}
+  - {id: 45, to: "hnf", speed: 1}
+  - {id: 47, to: "nnf", speed: 0.5}
+  - {id: 55, to: "lnc-8", speed: 1, crush: true}
+  - {id: 56, to: "lnc-8", speed: 1, crush: true}
+  - {id: 58, to: "up:24", speed: 1}
+  - {id: 59, to: "up:24", speed: 1}
+  - {id: 60, to: "lnf", speed: 1}
+  - {id: 64, to: "lnc", speed: 1}
+  - {id: 65, to: "lnc-8", speed: 1, crush: true}
+  - {id: 66, to: "up:24", speed: 0.5}
+  - {id: 67, to: "up:32", speed: 0.5}
+  - {id: 68, to: "nnf", speed: 0.5}
+  - {id: 69, to: "nnf", speed: 1}
+  - {id: 70, to: "hnf+8", speed: 4}
+  - {id: 71, to: "hnf+8", speed: 4}
+  - {id: 78, to: "floor", speed: 1}   # listed by the game but does nothing in the released version
+  - {id: 82, to: "lnf", speed: 1}
+  - {id: 83, to: "hnf", speed: 1}
+  - {id: 84, to: "lnf", speed: 1}
+  - {id: 91, to: "lnc", speed: 1}
+  - {id: 92, to: "up:24", speed: 1}
+  - {id: 93, to: "up:24", speed: 1}
+  - {id: 94, to: "lnc-8", speed: 1, crush: true}
+  - {id: 95, to: "nnf", speed: 0.5}
+  - {id: 96, to: "shortest", speed: 1}
+  - {id: 98, to: "hnf+8", speed: 4}
+  - {id: 101, to: "lnc", speed: 1}
+  - {id: 102, to: "hnf", speed: 1}
+  - {id: 119, to: "nnf", speed: 1}
+  - {id: 128, to: "nnf", speed: 1}
+  - {id: 129, to: "nnf", speed: 4}
+  - {id: 130, to: "nnf", speed: 4}
+  - {id: 131, to: "nnf", speed: 4}
+  - {id: 132, to: "nnf", speed: 4}
+  - {id: 140, to: "up:512", speed: 2}
+
+ceilings:
+  - {id: 40, to: "hnc", speed: 1}
+  - {id: 41, to: "floor", speed: 1}
+  - {id: 43, to: "floor", speed: 1}
+  - {id: 44, to: "floor+8", speed: 1}
+  - {id: 72, to: "floor+8", speed: 1}
+
+crushers:   # the ceiling goes down to floor + 8 and back up, again and again, until stopped
+  - {id: 6, speed: 2}
+  - {id: 25, speed: 1}
+  - {id: 49, speed: 1}
+  - {id: 73, speed: 1}
+  - {id: 77, speed: 2}
+  - {id: 141, speed: 1, silent: true}
+
+stairs:     # each step is the next room joined by the same floor picture, one step higher
+  - {id: 7, step: 8, speed: 0.25}
+  - {id: 8, step: 8, speed: 0.25}
+  - {id: 100, step: 16, speed: 4}
+  - {id: 127, step: 16, speed: 4}
+
+lights:     # to: a light level, or brightest / dimmest neighbour; blink: start blinking
+  - {id: 12, to: "brightest"}
+  - {id: 13, to: 255}
+  - {id: 17, blink: true}
+  - {id: 35, to: 35}
+  - {id: 79, to: 35}
+  - {id: 80, to: "brightest"}
+  - {id: 81, to: 255}
+  - {id: 104, to: "dimmest"}
+  - {id: 138, to: 255}
+  - {id: 139, to: 35}
+
+perpetual_lifts: [53, 87]   # lifts that keep going down and up until stopped (54, 89 stop them)
+
+# rooms whose floor hurts, by room special: damage every 32 tics, unless wearing the radiation suit
+damage_floors:
+  - {special: 5, damage: 10}
+  - {special: 7, damage: 5}
+  - {special: 4, damage: 20}
+  - {special: 16, damage: 20}
+  - {special: 11, damage: 20}

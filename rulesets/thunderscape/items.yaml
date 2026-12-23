@@ -1,6 +1,6 @@
 # Thunderscape (World of Aden), vanilla ruleset: items
 # Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book's tables;
-# protection: points of each kind of damage armour stops; creation_shop: offered when you make a detailed character (shop 0);
+# protection: points of each kind of damage armour stops; spell and power: what a potion or scroll casts, and how strongly (+0x3f, +0x41); creation_shop: offered when you make a detailed character (shop 0);
 # shops: the shops that sell it (script event 59 n; the program stocks shop n with every item that has bit n);
 # doll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).
 # Mods override any entry by its id, or add new ones.
@@ -131,6 +131,7 @@ items:
     weight: 1
     creation_shop: false
     doll: 180
+    spell: "haste"
   - id: "hourglass"
     num: 13
     name: "Hourglass"
@@ -277,6 +278,8 @@ items:
     weight: 1
     creation_shop: false
     doll: 182
+    spell: "sleep"
+    power: 120
   - id: "crystal_sword"
     num: 27
     name: "Crystal Sword"
@@ -302,6 +305,8 @@ items:
     weight: 0
     creation_shop: false
     doll: 208
+    spell: "armor"
+    power: 120
   - id: "ring_of_reflexes"
     num: 29
     name: "Ring of Reflexes"
@@ -1810,6 +1815,8 @@ items:
     creation_shop: false
     shops: [3]
     doll: 180
+    spell: "strength"
+    power: 50
   - id: "ptn_of_cure_poison"
     num: 131
     name: "Ptn of Cure Poison"
@@ -1820,6 +1827,7 @@ items:
     creation_shop: false
     shops: [1, 2, 3, 4]
     doll: 180
+    spell: "cure_poison"
   - id: "potion_of_healing"
     num: 132
     name: "Potion of Healing"
@@ -1830,6 +1838,8 @@ items:
     creation_shop: false
     shops: [1, 2, 3]
     doll: 180
+    spell: "heal"
+    power: 40
   - id: "ptn_of_cure_disease"
     num: 133
     name: "Ptn of Cure Disease"
@@ -1840,6 +1850,8 @@ items:
     creation_shop: false
     shops: [1, 2, 3]
     doll: 180
+    spell: "cure_disease"
+    power: 60
   - id: "potion_of_armor"
     num: 134
     name: "Potion of Armor"
@@ -1850,6 +1862,7 @@ items:
     creation_shop: false
     shops: [2, 4]
     doll: 180
+    spell: "strength"
   - id: "potion_of_mana"
     num: 135
     name: "Potion of Mana"
@@ -1869,6 +1882,7 @@ items:
     creation_shop: false
     shops: [1, 2, 3]
     doll: 186
+    spell: "mana_bolt"
   - id: "scroll_of_flash"
     num: 137
     name: "Scroll of Flash"
@@ -1879,6 +1893,7 @@ items:
     creation_shop: false
     shops: [1, 2]
     doll: 186
+    spell: "flash"
   - id: "scroll_poison_dart"
     num: 138
     name: "Scroll Poison Dart"
@@ -1889,6 +1904,7 @@ items:
     creation_shop: false
     shops: [1, 2]
     doll: 186
+    spell: "poison_dart"
   - id: "scroll_of_banish"
     num: 139
     name: "Scroll of Banish"
@@ -1898,6 +1914,7 @@ items:
     weight: 0
     creation_shop: false
     doll: 186
+    spell: "banish"
   - id: "scroll_breathe_fire"
     num: 140
     name: "Scroll Breathe Fire"
@@ -1908,6 +1925,7 @@ items:
     creation_shop: false
     shops: [2]
     doll: 186
+    spell: "spit_fire"
   - id: "scroll_ltng_bolt"
     num: 141
     name: "Scroll Ltng Bolt"
@@ -1918,6 +1936,7 @@ items:
     creation_shop: false
     shops: [3]
     doll: 186
+    spell: "lightning_bolt"
   - id: "scroll_of_fireball"
     num: 142
     name: "Scroll of Fireball"
@@ -1927,6 +1946,7 @@ items:
     weight: 0
     creation_shop: false
     doll: 186
+    spell: "fire_ball"
   - id: "scroll_mgcl_barrier"
     num: 143
     name: "Scroll Mgcl Barrier"
@@ -1936,6 +1956,7 @@ items:
     weight: 0
     creation_shop: false
     doll: 186
+    spell: "magical_barrier"
   - id: "scroll_acid_arrow"
     num: 144
     name: "Scroll Acid Arrow"
@@ -1946,6 +1967,7 @@ items:
     creation_shop: false
     shops: [3]
     doll: 186
+    spell: "acid_bolt"
   - id: "scroll_disintegrate"
     num: 145
     name: "Scroll Disintegrate"
@@ -1955,6 +1977,7 @@ items:
     weight: 0
     creation_shop: false
     doll: 186
+    spell: "disintegrate"
   - id: "merchants_handbook"
     num: 146
     name: "Merchant's Handbook"
@@ -2471,6 +2494,7 @@ items:
     weight: 1
     creation_shop: false
     doll: 190
+    spell: "banish"
   - id: "radiant_shield"
     num: 187
     name: "Radiant Shield"
@@ -2889,6 +2913,8 @@ items:
     weight: 1
     creation_shop: false
     doll: 184
+    spell: "charm"
+    power: 100
   - id: "talon_of_the_anarch"
     num: 233
     name: "Talon of the Anarch"
@@ -2898,6 +2924,8 @@ items:
     weight: 1
     creation_shop: false
     doll: 184
+    spell: "maelstorm"
+    power: 120
   - id: "magical_stone"
     num: 234
     name: "Magical Stone"
@@ -3544,6 +3572,8 @@ items:
     weight: 1
     creation_shop: false
     doll: 180
+    spell: "heal"
+    power: 80
   - id: "amulet_of_the_void"
     num: 305
     name: "Amulet of the Void"

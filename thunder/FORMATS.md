@@ -55,7 +55,7 @@ Ticks are counted once per pass of the game's main loop, so their speed followed
 - The 3D picture fills only the window inside the frame (screen pixels 18-302 across, 16-166 down), 90 degrees across.
 
 ## Items, the paper doll and pouches
-- GITM item records (142 bytes): +0x3b is the item's picture on the paper doll (`PAPRDOLL.SHP`) and in the pouches (`ICON.SHP`). Doll pieces are full-size pictures drawn at the doll's corner (202,13); a weapon in the right hand sits 11 pixels higher.
+- GITM item records (142 bytes): for potions and scrolls (kind 6), +0x3f is the spell cast and +0x41 its power. The spell numbers count the program's table with two places added: 9 (not in the table) and Cure Disease at 12, which the table keeps last; worked out by matching every scroll named for its spell. +0x3b is the item's picture on the paper doll (`PAPRDOLL.SHP`) and in the pouches (`ICON.SHP`). Doll pieces are full-size pictures drawn at the doll's corner (202,13); a weapon in the right hand sits 11 pixels higher.
 - Items page: four pouches of eight (bag pictures GEN 23/24 at 15,151 / 36,151 / 15,167 / 36,167), the pouch grid (GEN 1) at 71,94 with 29-pixel places, Drop (GEN 12) at 71,152 and Use (GEN 14) at 150,152. A picture larger than its place is cut at the edge.
 - MAIN.EXE: the default party's statistics are a 20-byte block (found by its values), followed by their starting items, seven item numbers each (0xffff none). The companions' item lists come just before it.
 

@@ -1,0 +1,50 @@
+# Doom, Doom II and Final Doom, vanilla ruleset: the player, the menus, the order of the maps and the status bar.
+# Numbers marked (ours) are our own until checked against the original in DOSBox. Pictures, sounds and the game's
+# texts are not copied here: the page reads them from the player's own WAD. The only words here are short labels and
+# the names of the game's own pictures. Mods override any entry by its name.
+format: "rabblings-ruleset"
+version: 1
+game: "doom"
+
+player:
+  radius: 16
+  height: 56
+  eye: 41
+  step: 24
+  walk: 292      # map units a second, walking (ours)
+  run: 583       # map units a second, running (ours)
+  turn: 3.2      # turns a second, in radians (ours)
+  use_reach: 64
+  start: {health: 100, armor: 0, bullets: 50, weapon: "pistol"}
+  max: {bullets: 200, shells: 50, rockets: 50, cells: 300}
+
+# how long each power-up lasts, in seconds (the game counts tics: 30, 60, 60 and 120 seconds); berserk and the map last the level
+powers: {invulnerable: 30, invisible: 60, suit: 60, visor: 120}
+
+# the main menu and the skill menu, as the game's own pictures (M_*) and their order
+menu:
+  main: ["M_NGAME", "M_OPTION", "M_LOADG", "M_SAVEG", "M_RDTHIS", "M_QUITG"]
+  skills: ["M_JKILL", "M_ROUGH", "M_HURT", "M_ULTRA", "M_NMARE"]
+  skill_default: 2
+  title_seconds: 11      # how long the title picture shows before the next screen (ours)
+
+# Doom II and Final Doom: MAP01 to MAP30, with the secret maps reached from MAP15 and MAP31
+maps:
+  doom2:
+    secret_from: {MAP15: "MAP31", MAP31: "MAP32"}
+    after_secret: {MAP31: "MAP16", MAP32: "MAP16"}
+    last: "MAP30"
+  doom:
+    secret_from: {E1M3: "E1M9", E2M5: "E2M9", E3M6: "E3M9", E4M2: "E4M9"}
+    after_secret: {E1M9: "E1M4", E2M9: "E2M6", E3M9: "E3M7", E4M9: "E4M3"}
+
+# where the status bar's pieces go on its 320 by 32 picture (ours: measured from STBAR)
+status_bar:
+  ammo: [44, 3]
+  health: [90, 3]
+  arms: [104, 0]
+  face: [143, 0]
+  armor: [221, 3]
+  keys: [[239, 3], [239, 13], [239, 23]]
+  counts: [[288, 5], [288, 11], [288, 17], [288, 23]]
+  maxes: [[314, 5], [314, 11], [314, 17], [314, 23]]

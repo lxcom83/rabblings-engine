@@ -42,9 +42,12 @@ const S=QSCREEN.Screen($('screen'));
 /* the game's lens: 316 pixels of focal length across its 320, and 1.2 times that down its 200 (VGA's tall pixels) */
 const FX=316,FY=379,FOG=[3,26];
 const V=RabView3D.create({onError:e=>{console.error(e);$('hud').textContent='Something went wrong: '+(e.message||e)+'. The game carries on; Escape opens the menu.';},parent:$('wrap'),before:$('screen'),lens:{fx:FX,fy:FY,w:320,h:200},preserve:true,minSize:[320,200],near:0.05,far:400});
+/* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
+QWORLD.picture=c=>V.picture(c);
+const HOW=RabOptions.game('quarantine',[{k:'view',name:'View',c:'the cockpit window',r:'the road across the whole screen',why:'Draw the city behind the whole cockpit, not only through its window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and signs while keeping hard edges.'}],(s)=>{V.setView({full:s.view==='r'});V.setUpscale(s.textures==='r'?'scale2x':'orig');});
 V.canvas.style.zIndex=0;$('screen').style.zIndex=1;const scene=V.scene,camera=V.camera,THREE=V.THREE;
 /* the sky turns with the cab: the picture scrolls about one pixel per pixel of view */
-const skyCan=document.createElement('canvas');skyCan.width=320;skyCan.height=200;const skyTex=V.texture(skyCan);
+const skyCan=document.createElement('canvas');skyCan.width=320;skyCan.height=200;const skyTex=V.texture(skyCan,{upscale:false});   /* redrawn every frame, so never copied */
 let skyRGB=null;function drawSky(yaw){if(!skyRGB)return;const g=skyCan.getContext('2d'),px=FX*yaw,off=((Math.round(-px)%320)+320)%320;
  g.fillStyle='#000';g.fillRect(0,0,320,200);g.putImageData(skyRGB,-off,10);g.putImageData(skyRGB,320-off,10);skyTex.needsUpdate=true;}
 
@@ -142,6 +145,7 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
   {const gb=await src('GAME.ENC'),sb=await src('BSTOCK.ENC');files.game=gb?QSHOP.readGame(gb):null;files.stock=sb?QSHOP.readStock(sb):null;}
   files.texts=files0exe?QEXE.hashTexts(files0exe):[];files.goods=QSHOP.goods(files.texts,files.game,files.stock,1);}
  BAYS=QSHOP.find(D.M,no,Math.random,QSHOP.readBays(await src('BAY'+no+'.DAT')));   /* each garage's kind from the game's BAY?.DAT */
+ const WALK=no===5?walkable(D):null;D.road=WALK?WALK.road:0;   /* the height people and traffic keep to */
  TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
  TK=QFARES.Ticker();if(NOTE){TK.say(NOTE.toUpperCase());NOTE='';}
  DGOODS=QSHOP.goods(files.texts,files.game,files.stock,no);
@@ -156,7 +160,6 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory).
     In a new district the cab comes out of one of its exit garages (ours: the first). */
  let at={x:START.at[0]/D.U,z:START.at[1]/D.U,yaw:START.yaw};
- const WALK=no===5?walkable(D):null;
  if(keep||no!==START.district){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const w=WALK||walkable(D);if(w)at={x:w.from.x,z:w.from.z,yaw:w.yaw,road:w.road};}}
  Object.assign(P,{x:at.x,z:at.z,yaw:at.yaw,vel:0,vy:0,steer:0});const g=at.road!=null?at.road:D.groundAt(P.x,P.z,0.5);P.y=(g==null?0:g)+HOVER;
  if(!keep)G={time:0,special:0,started:!!Q.get('go')};else{G.started=true;}

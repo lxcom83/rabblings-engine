@@ -1,0 +1,46 @@
+# Doom, Doom II and Final Doom, vanilla ruleset: how monsters and the player's weapons fight.
+# Monsters, by thing number: speed in map units a tic (35 tics a second); pain: the chance in 256 of flinching when
+# hurt; frames: the sprite letters for walking, attacking, flinching and dying (and "gib" for dying in pieces);
+# sounds: the game's own sound lumps without "DS"; attack: hitscan (bullets: pellets, damage: [dice, sides]),
+# missile (a sprite flying at speed, with damage), melee (damage, at reach 64) or charge (lost souls); drop: the
+# thing number left behind. Numbers are the game's as public documentation of the game gives them (see doom/ORIGINAL-VS-OURS.md), not yet checked one by one against the program, except those marked (ours).
+# Mods override any entry by its id.
+format: "rabblings-ruleset"
+version: 1
+game: "doom"
+
+monsters:
+  - {id: 3004, speed: 8, pain: 200, walk: "ABCD", attack: "EF", flinch: "G", die: "HIJKL", gib: "MNOPQRSTU", sounds: {see: "POSIT1", pain: "POPAIN", die: "PODTH1", act: "POSACT", shot: "PISTOL"}, hitscan: {bullets: 1, damage: [3, 5]}, drop: 2007}
+  - {id: 9, speed: 8, pain: 170, walk: "ABCD", attack: "EF", flinch: "G", die: "HIJKL", gib: "MNOPQRSTU", sounds: {see: "POSIT2", pain: "POPAIN", die: "PODTH2", act: "POSACT", shot: "SHOTGN"}, hitscan: {bullets: 3, damage: [3, 5]}, drop: 2001}
+  - {id: 65, speed: 8, pain: 170, walk: "ABCD", attack: "EFEF", flinch: "G", die: "HIJKLMN", gib: "OPQRST", sounds: {see: "POSIT2", pain: "POPAIN", die: "PODTH2", act: "POSACT", shot: "SHOTGN"}, hitscan: {bullets: 1, damage: [3, 5], rapid: true}, drop: 2002}
+  - {id: 84, speed: 8, pain: 170, walk: "ABCD", attack: "EFG", flinch: "H", die: "IJKLM", gib: "NOPQRSTUV", sounds: {see: "SSSIT", pain: "POPAIN", die: "SSDTH", act: "POSACT", shot: "PISTOL"}, hitscan: {bullets: 1, damage: [3, 5], rapid: true}, drop: 2007}
+  - {id: 3001, speed: 8, pain: 200, walk: "ABCD", attack: "EFG", flinch: "H", die: "IJKLM", gib: "NOPQRSTU", sounds: {see: "BGSIT1", pain: "POPAIN", die: "BGDTH1", act: "BGACT", shot: "FIRSHT", hit: "FIRXPL"}, missile: {sprite: "BAL1", speed: 10, damage: [3, 8]}, melee: {damage: [3, 8]}}
+  - {id: 3002, speed: 10, pain: 180, walk: "ABCD", attack: "EFG", flinch: "H", die: "IJKLMN", sounds: {see: "SGTSIT", pain: "DMPAIN", die: "SGTDTH", act: "DMACT", shot: "SGTATK"}, melee: {damage: [4, 10]}}
+  - {id: 58, speed: 10, pain: 180, walk: "ABCD", attack: "EFG", flinch: "H", die: "IJKLMN", sounds: {see: "SGTSIT", pain: "DMPAIN", die: "SGTDTH", act: "DMACT", shot: "SGTATK"}, melee: {damage: [4, 10]}}
+  - {id: 3006, speed: 8, pain: 256, walk: "AB", attack: "CD", flinch: "E", die: "FGHIJK", sounds: {see: "", pain: "DMPAIN", die: "FIRXPL", act: "DMACT", shot: "SKLATK"}, charge: {speed: 20, damage: [3, 8]}}
+  - {id: 3005, speed: 8, pain: 128, walk: "A", attack: "BCD", flinch: "EF", die: "GHIJKL", sounds: {see: "CACSIT", pain: "DMPAIN", die: "CACDTH", act: "DMACT", shot: "FIRSHT", hit: "FIRXPL"}, missile: {sprite: "BAL2", speed: 10, damage: [5, 8]}, melee: {damage: [10, 6]}}
+  - {id: 69, speed: 8, pain: 50, walk: "ABCD", attack: "EFG", flinch: "H", die: "IJKLMNO", sounds: {see: "KNTSIT", pain: "DMPAIN", die: "KNTDTH", act: "DMACT", shot: "FIRSHT", hit: "FIRXPL"}, missile: {sprite: "BAL7", speed: 15, damage: [8, 8]}, melee: {damage: [10, 8]}}
+  - {id: 3003, speed: 8, pain: 50, walk: "ABCD", attack: "EFG", flinch: "H", die: "IJKLMNO", sounds: {see: "BRSSIT", pain: "DMPAIN", die: "BRSDTH", act: "DMACT", shot: "FIRSHT", hit: "FIRXPL"}, missile: {sprite: "BAL7", speed: 15, damage: [8, 8]}, melee: {damage: [10, 8]}}
+  - {id: 68, speed: 12, pain: 128, walk: "ABCDEF", attack: "GH", flinch: "I", die: "JKLMNOP", sounds: {see: "BSPSIT", pain: "DMPAIN", die: "BSPDTH", act: "BSPACT", shot: "PLASMA", hit: "FIRXPL"}, missile: {sprite: "APLS", speed: 25, damage: [5, 8], rapid: true}}
+  - {id: 71, speed: 8, pain: 128, walk: "ABC", attack: "DEF", flinch: "G", die: "HIJKLM", sounds: {see: "PESIT", pain: "PEPAIN", die: "PEDTH", act: "DMACT", shot: "SKLATK"}, spawns: 3006}
+  - {id: 66, speed: 10, pain: 100, walk: "ABCDEF", attack: "JK", flinch: "L", die: "MNOPQ", sounds: {see: "SKESIT", pain: "POPAIN", die: "SKEDTH", act: "SKEACT", shot: "SKEATK", hit: "BAREXP"}, missile: {sprite: "FATB", speed: 10, damage: [10, 8]}, melee: {damage: [6, 10]}}
+  - {id: 67, speed: 8, pain: 80, walk: "ABCDEF", attack: "GHI", flinch: "J", die: "KLMNOPQRST", sounds: {see: "MANSIT", pain: "MNPAIN", die: "MANDTH", act: "POSACT", shot: "FIRSHT", hit: "FIRXPL"}, missile: {sprite: "MANF", speed: 20, damage: [8, 8], pair: true}}
+  - {id: 64, speed: 15, pain: 10, walk: "ABCDEF", attack: "GHIJKLMNOP", flinch: "Q", die: "RSTUVWXYZ", sounds: {see: "VILSIT", pain: "VIPAIN", die: "VILDTH", act: "VILACT", shot: "VILATK"}, flame: {damage: 20, blast: 70}}
+  - {id: 7, speed: 12, pain: 40, walk: "ABCDEF", attack: "GH", flinch: "I", die: "JKLMNOPQRS", sounds: {see: "SPISIT", pain: "DMPAIN", die: "SPIDTH", act: "DMACT", shot: "SHOTGN"}, hitscan: {bullets: 3, damage: [3, 5], rapid: true}}
+  - {id: 16, speed: 16, pain: 20, walk: "ABCD", attack: "EF", flinch: "G", die: "HIJKLMNOP", sounds: {see: "CYBSIT", pain: "DMPAIN", die: "CYBDTH", act: "DMACT", shot: "RLAUNC", hit: "BAREXP"}, missile: {sprite: "MISL", speed: 20, damage: [20, 8]}}
+
+# the player's weapons: frames to show when ready and when firing (sprite letters, frame 0), the flash, the sound,
+# shots a second (ours), ammo used, and the damage of each pellet as [dice, sides] (times the multiplier)
+weapons:
+  fist: {sprite: "PUNG", ready: "A", fire: "BCDCB", sound: "PUNCH", rate: 1.6, melee: {damage: [2, 10]}}
+  chainsaw: {sprite: "SAWG", ready: "CD", fire: "AB", sound: "SAWFUL", rate: 8, melee: {damage: [2, 10]}}
+  pistol: {sprite: "PISG", ready: "A", fire: "ABCB", flash: "PISF", sound: "PISTOL", rate: 2.8, ammo: "bullets", use: 1, bullets: 1, damage: [5, 3]}
+  shotgun: {sprite: "SHTG", ready: "A", fire: "ABCDCB", flash: "SHTF", sound: "SHOTGN", rate: 1.2, ammo: "shells", use: 1, bullets: 7, damage: [5, 3]}
+  supershotgun: {sprite: "SHT2", ready: "A", fire: "ABCDEFGH", flash: "SHT2", flash_frames: "IJ", sound: "DSHTGN", rate: 0.9, ammo: "shells", use: 2, bullets: 20, damage: [5, 3]}
+  chaingun: {sprite: "CHGG", ready: "A", fire: "AB", flash: "CHGF", sound: "PISTOL", rate: 8.75, ammo: "bullets", use: 1, bullets: 1, damage: [5, 3]}
+  rocket: {sprite: "MISG", ready: "A", fire: "B", flash: "MISF", sound: "RLAUNC", rate: 1.75, ammo: "rockets", use: 1, missile: {sprite: "MISL", speed: 20, damage: [20, 8], hit: "BAREXP"}}
+  plasma: {sprite: "PLSG", ready: "A", fire: "AB", flash: "PLSF", sound: "PLASMA", rate: 11.7, ammo: "cells", use: 1, missile: {sprite: "PLSS", speed: 25, damage: [5, 8], hit: "FIRXPL"}}
+  bfg: {sprite: "BFGG", ready: "A", fire: "BC", flash: "BFGF", sound: "BFG", rate: 0.6, ammo: "cells", use: 40, missile: {sprite: "BFS1", speed: 25, damage: [100, 8], hit: "RXPLOD"}}
+
+# how the player takes damage: green armour takes a third, blue armour half; red pain flash (ours: its length)
+armor_absorb: {green: 3, blue: 2}

@@ -77,8 +77,13 @@ for(let i=0;i<n;i++){const r=gitm+2+i*142,name=str(G,r+0x19,22);if(!name)continu
     it.damage={};T.forEach((t,j)=>{if(dice[j]||plus[j])it.damage[t]=[dice[j],plus[j]];});it.max_damage=G[r+0x57];it.strength=G[r+0x58];it.hands=G[r+0x52]===2?2:1;it.ranged=G[r+0x53]===3;if(G[r+0x53]===1)it.reach=true;it.skill=SKILL[G[r+0x69]];}
   else if(kind==='armour'){it.protection={};DTYPES.slice(0,7).forEach((t,j)=>{const v=u16(G,r+0x3f+2*j);if(v||j<3)it.protection[t]=v;});}
   else if(kind==='shield'){it.defence=u16(G,r+0x41);it.skill='shield';}
+  /* potions and scrolls: +0x3f the spell they cast, +0x41 how strong. The item numbers count two places the program's
+     spell table does not have where it stands: one after Armor (9, unknown) and Cure Disease at 12 (the table keeps it
+     last). Every scroll named for its spell fits this. */
+  else if(kind==='potion'){const s=G[r+0x3f],cd=spells.findIndex(x=>x.id==='cure_disease'),j=s<=8?s:s===9?-1:s<12?s-1:s===12?cd:s-2;
+    if(j>=0&&spells[j])it.spell=spells[j].id;else it.spell_number=s;if(G[r+0x41])it.power=G[r+0x41];}
   items.push(it);}
-save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book\'s tables;\nprotection: points of each kind of damage armour stops; creation_shop: offered when you make a detailed character (shop 0);\nshops: the shops that sell it (script event 59 n; the program stocks shop n with every item that has bit n);\ndoll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).',list('items',items));
+save('items.yaml','items','Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book\'s tables;\nprotection: points of each kind of damage armour stops; spell and power: what a potion or scroll casts, and how strongly (+0x3f, +0x41); creation_shop: offered when you make a detailed character (shop 0);\nshops: the shops that sell it (script event 59 n; the program stocks shop n with every item that has bit n);\ndoll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).',list('items',items));
 
 /* ---------- the starting party and companions ----------
    MAIN.EXE: the four default characters' statistics are a 20-byte block (Str Dex Int Will Hlt each) found by its values,

@@ -33,6 +33,11 @@ await ok('export and import',()=>{const s=S.open({game:'g',id:'aa',storage:store
   const other=S.open({game:'g',id:'zz',storage:S.memoryStore()});const r=other.importText(txt,'2');assert.ok(r.ok);assert.deepStrictEqual(other.load('2').data,{hp:5});
   assert.match(S.open({game:'h',storage:S.memoryStore()}).importText(txt).error,/another game/);assert.match(other.importText('nope').error,/not a saved game/);
   assert.ok(/\.rabsave$/.test(s.exportName('1')));});
+await ok('a save goes out as a file and comes back',async()=>{const st=S.memoryStore(),s=S.open({game:'g',id:'ff',version:1,storage:st});s.save('a',{x:5},'Here');
+  const f=s.exportFile('a');assert.ok(/\.rabsave$/.test(f.name));const back=await s.importFile({name:f.name,size:f.blob.size,text:()=>f.blob.text()},'b');
+  assert.ok(back.ok,back.error);assert.strictEqual(s.load('b').data.x,5);
+  const bad=await s.importFile({name:'x.rabsave',size:3,text:async()=>'nope'});assert.ok(!bad.ok&&/x\.rabsave/.test(bad.error));
+  const big=await s.importFile({name:'big.rabsave',size:9e6,text:async()=>''});assert.ok(!big.ok&&/8 MB/.test(big.error));});
 await ok('saves from another copy offered',()=>{const s=S.open({game:'g',id:'cc',storage:store});const o=s.others();assert.ok(o.some(x=>x.id==='aa'&&x.slot==='1'));
   assert.ok(s.adopt('aa','1','mine').ok);assert.deepStrictEqual(s.load('mine').data,{hp:5});});
 await ok('legacy key brought in once',()=>{store.setItem('old-key',JSON.stringify({gold:9}));const s=S.open({game:'l',id:'1',storage:store});
@@ -84,5 +89,51 @@ await ok('zip: an entry that lies about its size stops early',async()=>{const z=
 await ok('iso: a folder pointing at itself does not hang',async()=>{const d=iso(),S=2048;
   const rec=(name,lba)=>{const nm=Buffer.from(name),r=Buffer.alloc(33+nm.length+((nm.length+1)&1));r[0]=r.length;r.writeUInt32LE(lba,2);r.writeUInt32LE(S,10);r[25]=2;r[32]=nm.length;nm.copy(r,33);return r;};
   let o=19*S+120;for(let k=0;k<20;k++){const r=rec('L'+k,19);r.copy(d,o);o+=r.length;}const t=Date.now();await I.openIso(new Blob([d]));assert.ok(Date.now()-t<5000);});
+
+/* the shared automap's memory (ui/automap.js): the ways an automap usually goes wrong */
+{const AM=require('../ui/automap.js');
+ /* a 5x5 level with a wall down column 2, except a door at (2,1) and a secret door at (2,3) */
+ const wall=(x,y,dx)=>dx!==0&&((x===1&&dx===1)||(x===2&&dx===-1)||(x===2&&dx===1&&false)||(x===3&&dx===-1));
+ const blocked=(x,y,dx,dy,secretFound)=>{const nx=x+dx;if(dx===0)return false;const crosses=(x<=1&&nx>=2)||(x>=2&&nx<=1);if(!crosses)return false;if(y===1)return false;if(y===3)return !secretFound;return true;};
+ const look=(found)=>({radius:6,open:(x,y,dx,dy)=>!blocked(x,y,dx,dy,found)});
+ await ok('automap: nothing seen through a wall',()=>{const A=AM.create().level('a',5,5);A.reveal('a',0,4,look(false));
+   assert.ok(A.seen('a',1,4)&&!A.seen('a',2,4)&&!A.seen('a',4,4),'the far side of the wall stays unseen');});
+ await ok('automap: an open door lets sight through, a secret one only once found',()=>{const A=AM.create().level('a',5,5);A.reveal('a',1,1,look(false));
+   assert.ok(A.seen('a',3,1),'seen through the door');const B=AM.create().level('b',5,5);B.reveal('b',1,3,{radius:1,open:look(false).open});assert.ok(!B.seen('b',2,3),'secret door hides the square');
+   B.reveal('b',1,3,{radius:1,open:look(true).open});assert.ok(B.seen('b',2,3),'found, it shows');});
+ await ok('automap: explored squares and notes survive saving, loading and changing level',()=>{const A=AM.create().level('lv1',5,5).level('lv2',8,8);
+   A.reveal('lv1',0,0,{radius:2});A.mark('lv2',7,7);const id=A.note('lv1',1,1,'Lever here','note');A.note('lv2',3,3,'Trap!','danger');
+   const back=AM.fromJSON(JSON.parse(JSON.stringify(A.toJSON())));assert.deepStrictEqual(back.notes,[]);const B=back.map;
+   assert.strictEqual(B.count('lv1'),A.count('lv1'));assert.ok(B.seen('lv2',7,7)&&!B.seen('lv2',6,7));
+   assert.strictEqual(B.notes('lv1')[0].text,'Lever here');assert.strictEqual(B.notes('lv2')[0].kind,'danger');assert.ok(A.unnote('lv1',id)&&!A.notes('lv1').length);});
+ await ok('automap: two levels with the same number or name never share a map',()=>{const A=AM.create().level('uw1:2',64,64).level('uw2:2',64,64);A.mark('uw1:2',5,5);
+   assert.ok(A.seen('uw1:2',5,5)&&!A.seen('uw2:2',5,5));assert.throws(()=>A.level('uw1:2',32,32),/64 by 64/);});
+ await ok('automap: a damaged map memory is named, never thrown',()=>{const r=AM.fromJSON({format:'nope'});assert.ok(r.notes.length&&r.map.levels().length===0);
+   const r2=AM.fromJSON({format:'rabblings-automap',version:1,levels:{good:{w:4,h:4,seen:'',notes:[]},bad:{w:-1,h:4}}});assert.deepStrictEqual(r2.map.levels(),['good']);assert.ok(/bad/.test(r2.notes[0]));});
+ await ok('automap: an older save\'s explored squares are brought in',()=>{const A=AM.create();assert.strictEqual(A.adopt('x',10,10,[0,11,99,500,-1]),3);assert.ok(A.seen('x',1,1)&&A.seen('x',9,9));});}
+
+/* the shared journal's memory (ui/journal.js) */
+{const JN=require('../ui/journal.js');
+ await ok('journal: the same key adds to one entry, quests open and close',()=>{const J=JN.create();const a=J.add({key:'q:gem',kind:'quest',title:'The gem',text:'Find the gem.'});
+   assert.strictEqual(J.add({key:'q:gem',text:'It is on level 3.'}),a);assert.strictEqual(J.size,1);assert.ok(/Find the gem\.\nIt is on level 3\./.test(J.list()[0].text));
+   J.add({key:'q:gem',text:'It is on level 3.'});assert.strictEqual((J.list()[0].text.match(/level 3/g)||[]).length,1,'the same words are not added twice');
+   assert.strictEqual(J.list({kind:'quest',open:true}).length,1);J.done('q:gem');assert.strictEqual(J.list({open:true}).length,0);});
+ await ok('journal: search finds every word, ignoring case and accents',()=>{const J=JN.create();J.add({kind:'talk',title:'Gwen',text:'The Café is past the bridge.'});J.add({kind:'talk',text:'Nothing here.'});
+   assert.strictEqual(J.search('cafe BRIDGE').length,1);assert.strictEqual(J.search('cafe moon').length,0);});
+ await ok('journal: only the player\'s own notes can be changed',()=>{const J=JN.create();const g=J.add({text:'Game text'}),n=J.note('Mine',{about:g});
+   assert.ok(!J.edit(g,'x')&&!J.remove(g));assert.ok(J.edit(n,'Mine, changed')&&J.list({kind:'note'})[0].text==='Mine, changed');assert.ok(J.remove(n)&&J.size===1);});
+ await ok('journal: saved and read back, newest first, and damage is named',()=>{const J=JN.create();J.add({text:'one'});J.add({text:'two',place:'Level 2'});J.note('mine');
+   const B=JN.fromJSON(JSON.parse(JSON.stringify(J.toJSON()))).journal;assert.deepStrictEqual(B.list().map(e=>e.text),['mine','two','one']);
+   assert.strictEqual(B.list({place:'Level 2'}).length,1);const id=B.add({text:'three'});assert.ok(!J.toJSON().items.some(e=>e.id===id)||id>3);
+   assert.ok(JN.fromJSON(null).notes.length===1);});
+ await ok('a damaged or hostile journal or map memory loads quickly and says what it left out',()=>{const J=require('../ui/journal.js'),A=require('../ui/automap.js');
+  const items=[];for(let i=0;i<60000;i++)items.push({id:i%7,title:'x',seq:i});let t=Date.now();const r=J.fromJSON({format:'rabblings-journal',version:1,items});assert.ok(Date.now()-t<2000);assert.ok(r.notes.length===1);
+  for(const bad of [null,5,'x',{format:'rabblings-journal',items:[null,7,'s',{id:{}},{title:{toString:null}}]}])J.fromJSON(bad);
+  const lv={};for(let i=0;i<5000;i++)lv['L'+i]={w:1024,h:1024,seen:''};lv.bad=null;lv.worse={w:'x',h:-3};t=Date.now();const m=A.fromJSON({format:'rabblings-automap',version:1,levels:lv});
+  assert.ok(Date.now()-t<2000);assert.ok(m.map.levels().length<=256);assert.ok(m.notes.some(x=>/left out/.test(x)));
+  const S=require('../lib/saves.js'),mem=new Map(),store={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k),key:i=>[...mem.keys()][i],get length(){return mem.size;}};
+  const s=S.open({game:'h',id:'1',storage:store});const rec={format:'rabblings-save',game:'h',id:'1',version:1,saved:{},label:{x:1},data:{}};const r2=s.importText(JSON.stringify(rec),'2');
+  if(r2.ok){const l=s.list().find(x=>x.slot==='2');assert.ok(typeof l.label==='string'&&typeof l.saved==='string');}});
+await ok('journal: an older game journal is brought in, oldest first',()=>{const J=JN.create();assert.strictEqual(J.adopt(['first','','second']),2);assert.deepStrictEqual(J.list().map(e=>e.text),['second','first']);});}
 console.log(process.exitCode?'some tests failed':'all '+n+' passed');
 })();

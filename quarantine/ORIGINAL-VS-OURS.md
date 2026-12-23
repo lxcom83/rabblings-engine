@@ -29,7 +29,7 @@ Release built against: the CD release of Quarantine (Imagexcel / GameTek, 1994),
 - **The jump (Z).** The original jumps; its height and speed were not measured.
 - **Driving speed and timing.** Timed key presses through DOSBox are not reliable, so these are soft.
 - **The Save Game and Load Game screens** beyond their pictures.
-- **The Underground.** It has no garages in the game's files. Where the cab comes in and where the way out is are ours. Its roads are raised: the top floor of each square is the road, with nothing to drive on below. This was checked by running the original with the Underground's map, blocks, walls, objects and floor in Old Kemo's place, which draws the same raised roads. The original was not played into the Underground the normal way. In ours the cab cannot drive off the road's edge; it slides along it (ours). People, traffic and job targets look for ground at street height, so there are none on the Underground's raised roads in ours; whether the original has any there is not checked.
+- **The Underground.** It has no garages in the game's files. Where the cab comes in and where the way out is are ours. Its roads are raised: the top floor of each square is the road, with nothing to drive on below. This was checked by running the original with the Underground's map, blocks, walls, objects and floor in Old Kemo's place, which draws the same raised roads. The original was not played into the Underground the normal way. In ours the cab cannot drive off the road's edge; it slides along it (ours). People, traffic, enemies and job targets keep to the raised roads. The original's radar shows vehicles about when the Underground's roads are loaded, but how many and which kinds was not compared.
 
 ## Known differences
 

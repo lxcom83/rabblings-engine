@@ -26,7 +26,7 @@ What was compared with the originals, what was not, and every stand-in of ours: 
 
 ## Not yet, or not exact
 
-- The second game's "scheduled" triggers (driven by the file SCD.ARK, not yet read) and a few special traps whose purpose is unknown (second game 2, 11, 31, 34, 62). `?lab=1` names them as they are met.
+- The second game's scheduled events (SCD.ARK) are read and run by `scd.js`: at the end of a conversation, after moving to another level, and after sleeping, as the original does. `scd.js` follows and is ported from UnderworldGodot's handling (MIT licence, copyright (c) 2023 Hank Morgan; its licence notice is in the file). Its licence was checked: MIT allows this as long as the notice is kept with the code, as it is for `special.js` (Underworld Exporter, same author, same licence). Like that project, ours is partial in the same places: "change a quest" rows do nothing, events are not run while Killorn Keep crashes, and an event that cannot move someone does not try again later. A few special traps whose purpose is unknown (second game 2, 11, 31, 34, 62) still do nothing. `?lab=1` names the unknown traps as they are met.
 - The second game's ending film is in the rules but nothing in play calls it yet.
 - Film timing is close but not exact: the first game's intro runs about 15% quicker than in DOSBox, and the second game's night-falling and fireworks palette effect is missing.
 - Rules marked "(ours)" in `rules.yaml` (when Garamon's dreams come, how often timers tick, the silver tree) are our best reading until checked further.

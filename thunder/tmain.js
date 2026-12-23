@@ -174,12 +174,13 @@ async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});pick
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
  $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
-/* Use on the Items page: potions are drunk ((ours) what each does, by its name, until the game's own effects are read); a
-   scroll or book is read out if a script gave it text. Returns true to keep the item in the hand. */
-function useItem(m,id){const it=(RULES.items||[]).find(i=>i.id===id);if(!m||!it)return true;const n=it.name.toLowerCase();
- if(it.kind==='potion'){let msg='';if(/heal|elixir|remedy|grace|fortitude/.test(n)){const h=roll(2,12);m.hp=Math.min(m.max,m.hp+h);msg=m.name+' drinks the '+it.name+' and gains '+h+' health.';}
-  else if(/cure|poison/.test(n)){m.status=(m.status||[]).filter(s=>s!=='poisoned');msg=m.name+' drinks the '+it.name+'.';}else if(/mana|magic/.test(n)){m.mp=m.mmax;msg=m.name+"'s mana is restored.";}else msg=m.name+' drinks the '+it.name+'.';
-  toast(msg);log('  '+msg);return false;}
+/* Use on the Items page: a potion or scroll casts the spell its record names (items.yaml spell and power, read from the
+   game) on the one who uses it, costing no mana; a scroll or book with no spell is read out if a script gave it text.
+   (ours) how the record's power becomes the spell's strength: power / 20 steps, at least one. Returns true to keep the item. */
+function useItem(m,id){const it=(RULES.items||[]).find(i=>i.id===id);if(!m||!it)return true;
+ if(it.kind==='potion'&&it.spell){const sp=(RULES.spells||[]).find(s=>s.id===it.spell);if(!sp){toast(it.name+' does nothing.');return false;}
+  castSpell(m,{id:sp.id,cost:0,power:Math.max(1,Math.round((it.power|0)/20)),on:m,value:it.power|0,item:it.name}).catch(e=>console.error(e));return false;}
+ if(it.kind==='potion'){toast(m.name+' uses the '+it.name+'.');log('  '+m.name+' uses the '+it.name+'.');return false;}
  toast("That can't be used here.");return true;}
 function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:m.status||[],items:[...Object.values(m.equip||{}),...(m.pack||[])].filter(Boolean),equip:m.equip,pack:m.pack,made:true};}
 /* the party: characters made on Create Party, or the game's own four (party.yaml); each carries its skills, the items on
@@ -198,6 +199,8 @@ const angOf=a=>a>=65535?P.yaw:-Math.PI/2+a/256*Math.PI*2; // game facing: 0 = ea
 $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n,s[0]+.5,s[1]+.5,angOf(s[2]),true);};
 /* ---------- the world ---------- */
 const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},parent:$('view'),fixedCanvas:true,pixelRatio:'device',clipping:true,background:0x07060a,fog:[0x07060a,4,22],fov:70,near:0.02,far:200});
+/* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
+const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{V.setUpscale(s.textures==='r'?'scale2x':'orig');});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
 /* classic screen: the 3D picture fills only the window inside the frame (320x200 screen pixels 18-302 across, 16-166 down),
@@ -531,14 +534,14 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
  if(m.mp<c.cost){await cSay(m.name+' has insufficient mana to cast spells');return;}m.mp-=c.cost;
  {const pic=(R.combat.spell_pictures||{})[c.id];if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate);}
  const L=Math.max(1,c.power|0),dice=sp.dice||Array(9).fill(0),bonus=sp.bonus||Array(9).fill(0),d6=n=>{let t=0;for(let i=0;i<n;i++)t+=roll(1,6);return t;};
- const value=Math.trunc(CB.skill(m,'cast_spells')/10)*(L+1);
+ const value=c.value!=null?c.value:Math.trunc(CB.skill(m,'cast_spells')/10)*(L+1);
  let mult=value<=(sp.min_skill|0)?1:Math.trunc((value-(sp.min_skill|0))/Math.max(1,sp.bonus_every||50))+1;mult+=Math.trunc(L/(c.id==='haste'?10:5));mult=Math.min(10,mult);
  const resists=f=>{const F=f.fight||{};if(F.flags&2)return true;let r=Math.trunc((f.exp|0)/5);if(F.flags&1)r*=5;return TSCombat.contest(r,value,1).r>0;};
  const foesHere=foesNear(MELEE+.5).filter(f=>f.state==='chase'&&f.hp>0);
  const t0=(fight&&fight.target&&fight.target.hp>0&&fight.target.state==='chase')?fight.target:target();
  const foeList=sp.target==='one_foe'?(t0?[t0]:[]):foesHere;   /* close_foes and all_foes: every foe in the fight */
- const allyList=sp.target==='party'?party.filter(p=>p.hp>0||c.id==='raise_dead'):[(c.id==='raise_dead'?party.find(p=>p.hp<=0):party.filter(p=>p.hp>0).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0])||m];
- await cSay(m.name+' cast '+sp.name);
+ const allyList=c.on&&sp.target!=='party'?[c.on]:sp.target==='party'?party.filter(p=>p.hp>0||c.id==='raise_dead'):[(c.id==='raise_dead'?party.find(p=>p.hp<=0):party.filter(p=>p.hp>0).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0])||m];
+ await cSay(c.item?m.name+' uses the '+c.item:m.name+' cast '+sp.name);
  const killed=async f=>{f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');};
  if(sp.kind==='heal'){for(const t of allyList){if(!t)continue;
    if(c.id==='raise_dead'){if(t.hp<=0){t.hp=1;t.status=[];await cSay(t.name+' rises.');}continue;}

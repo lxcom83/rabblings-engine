@@ -11,7 +11,7 @@ const RULES={hailRange:3,pickRange:1.1,stopSpeed:0.6,fareMin:0,farePerSquare:1,l
 function Game(D,things,talk,opts={}){const {rand=Math.random,say,face,sound=()=>{}}=opts;opts.seed=opts.seed||1;
   const st={money:10,armour:100,ammo:250,fare:null,meter:0,target:null,label:'FOR HIRE',kills:0,asked:null};
   function pickTarget(cam){for(let k=0;k<60;k++){const a=rand()*Math.PI*2,d=(RULES.minTrip+rand()*(RULES.maxTrip-RULES.minTrip))*SQ,x=cam.x+Math.sin(a)*d,z=cam.z+Math.cos(a)*d;
-    const g=D.groundAt(x,z,99);if(g!=null&&Math.abs(g)<0.05)return {x,z};}return {x:cam.x+4*SQ,z:cam.z};}
+    const g=D.groundAt(x,z,99);if(g!=null&&Math.abs(g-(D.road||0))<0.05)return {x,z};}return {x:cam.x+4*SQ,z:cam.z};}
   function tick(dt,P){
     const speed=Math.abs(P.vel);
     /* people near the road wave; a waving one comes back into the cab's reach */
@@ -52,7 +52,7 @@ function Game(D,things,talk,opts={}){const {rand=Math.random,say,face,sound=()=>
   const kindOf=code=>{const d=code?+code[0]:7;return d===5?'bomb':(d===3||d===1)?'hit':'deliver';};
   function jobPlace(j,P){/* where the job leads: a fixed spot for the district and the code's second figure (ours) */
     const k=(j.code?+j.code[1]:0)+jobs.indexOf(j)*3;const r=(Math.sin(k*12.9898+opts.seed*78.233)*43758.5453)%1;const a=Math.abs(r)*Math.PI*2;
-    for(let d=12;d<26;d+=2){const x=P.x+Math.sin(a)*d*SQ,z=P.z+Math.cos(a)*d*SQ,g=D.groundAt(x,z,99);if(g!=null&&Math.abs(g)<0.05)return {x,z};}return pickTarget(P);}
+    for(let d=12;d<26;d+=2){const x=P.x+Math.sin(a)*d*SQ,z=P.z+Math.cos(a)*d*SQ,g=D.groundAt(x,z,99);if(g!=null&&Math.abs(g-(D.road||0))<0.05)return {x,z};}return pickTarget(P);}
   function offerJob(w,P){const j=jobs[st.jobsDone];if(!j)return false;const tell=j.tells[Math.floor(rand()*j.tells.length)];w.who=tell;w.job=j;say(tell.lines[0]);say('Y TO TAKE THE JOB, N TO TURN IT DOWN');return true;}
   function startJob(w,P){const j=w.job,tell=w.who,kind=kindOf(j.code);st.job={j,tell,kind,w,t:kind==='bomb'?RULES.bombTime:RULES.jobTime};st.target=jobPlace(j,P);
     st.label=kind==='hit'?'PICK UP':'DROP OFF';say(tell.lines[2]);if(tell.lines.length>5)say(tell.lines[3]);

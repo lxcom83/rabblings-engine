@@ -59,4 +59,25 @@ function game(setup){const G=fake(),g=new Game(G,rules('uw1'),{msg:m=>g.log.push
  const F=RU.forGame(list,'uw2'),A=MODS.apply(base,F.mods);let R=null;try{R=RU.load(Object.entries(A.rules),d=>d,'uw2');}catch(e){}
  ok(R&&R.weapons.find(w=>w.id==='dagger').slash===7,'mods for the other game are left out; an older header does not break the game');
  ok(F.notes.length===1&&/left out/.test(F.notes[0]),'a mod file for the other game is named in the notes');}
+
+/* the second game's scheduled events (scd.js), over a hand-made block */
+{const SCD=require('../underworld/scd.js');class F{};SCD.install(F);
+ const mk=()=>{const g=new F();const n1={id:80,act:'idle',fx:10.5,fy:10.5,npc:{whoami:7,attitude:1,goal:1,gtarg:0,xhome:10,yhome:10}};
+  g.no=3;g.P={x:40,y:40,yaw:0,vars:new Array(256).fill(0),quest:{},xclock:new Array(32).fill(0)};g.R={mon:new Map([[80,{race:2}]])};
+  g.L={things:[],tiles:Array.from({length:4096},()=>({type:1,list:[],ftex:0,floor:0}))};g.L.tiles[10*64+10].list.push(n1);
+  g.npcs=()=>[n1];g.lift=n=>{for(const t of g.L.tiles){const i=t.list.indexOf(n);if(i>=0)t.list.splice(i,1);}};g.put=(n,x,y)=>{n.fx=x;n.fy=y;g.L.tiles[Math.floor(y)*64+Math.floor(x)].list.push(n);};
+  g.w={floorH:()=>0};g.ui={log(){},changed(){},sound(){}};g.G={uw2:true};g.n1=n1;return g;};
+ const block=rows=>{const d=new Uint8Array(324+rows.length*16);d[0]=rows.length;rows.forEach((r,i)=>d.set(r,324+i*16));return d;};
+ /* at clock 2 on level 3: set who-am-I 7's attitude to 0 and delete the row; at clock 5, any level: variable 4 = 9 */
+ let g=mk();g.G.scd={get:b=>b===1?block([[2,0,3,1,8,0,7,0],[5,0,255,0,9,4,0,2,9]]):null};
+ g.P.xclock[1]=1;g.scdRun(1);ok(g.n1.npc.attitude===1,'no event before its time');
+ g.P.xclock[1]=2;g.scdRun(1);ok(g.n1.npc.attitude===0&&g._scd[1][0]===1,'an event runs at its time and a one-off row is deleted');
+ g.P.xclock[1]=5;g.scdRun(1);ok(g.P.vars[4]===9,'a variable is set by a scheduled row');
+ ok(g.P.scd&&typeof g.P.scd[1]==='string','changed blocks are kept for the save');
+ g=mk();g.no=9;g.G.scd={get:b=>b===1?block([[2,0,3,1,8,0,7,0]]):null};g.P.xclock[1]=2;g.scdRun(1);ok(g.n1.npc.attitude===1,'a row for another level waits');
+ /* move people only out of the player's sight unless told otherwise */
+ g=mk();g.G.scd={get:b=>b===2?block([[1,0,3,0,2,20,20,0,7,0,0,0]]):null};g.P.xclock[2]=1;g.P.x=20.5;g.P.y=15.5;g.P.yaw=0;g.scdRun(1);
+ ok(g.n1.fx===10.5,'a move the player would see does not happen');
+ g.P.yaw=Math.PI;g._scd=null;g.P.scd=null;g.scdRun(1);ok(g.n1.fx===20.5&&g.n1.npc.xhome===20,'a move out of sight happens');
+ ok(SCD.transform(5,7,5)===0&&SCD.transform(4,7,5)===5&&SCD.transform(3,6,2)===12,'variable operations');}
 console.log(bad?bad+' of '+n+' checks failed':'all '+n+' checks passed');process.exit(bad?1:0);})();
