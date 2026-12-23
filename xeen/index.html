@@ -292,7 +292,7 @@ async function titleScreen(){const a=advOf(side.key);stopEvents();game.busy=true
 async function freshGame(){const a=advOf(side.key);for(const k of advSides(a))sides[k].play=null;for(const x of [...game.done])if(advSides(a).includes(x.split(':')[0]))game.done.delete(x);game.altCache=null;
  await takeFiles([]);side=sides[side.key]||Object.values(sides)[0];$('load').style.display='none';pickSide(side.key);}
 /* fresh: a new game, where the first square's own script runs too (Swords of Xeen opens with one: the Pharaoh's servant and his purse) */
-function startParty(fresh){const P=play();if(P.started||!P.party)return;P.started=true;const pp=P.party;
+function startParty(fresh){unmoved='new';const P=play();if(P.started||!P.party)return;P.started=true;const pp=P.party;
  if(P.home&&side.key!==P.home&&sides[P.home]){const yaw=player.yaw;pickSide(P.home);player.yaw=yaw;}   /* back to the side the party started on */
  if(side.mazes.has(pp.map)){teleport(pp.map,pp.x,pp.y);player.yaw=-pp.dir*Math.PI/2;if(fresh)game.lastSq=game.lastKey='';else game.lastKey=game.lastSq+':'+facing();}}
 function buildMenu(){ // every loaded game in one list, grouped
@@ -445,7 +445,7 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=re
  if(r!==0)return;
  await loadSave(d,a);}
 /* put a saved game into play */
-async function loadSave(d,a){
+async function loadSave(d,a){unmoved='new';
  for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a)sides[k].play=d.plays[k];
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves from before levels followed the game's tables: put full hit and spell points right */
@@ -747,6 +747,8 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&r
 /* ---------- combat for the wide and simple screens (ours); monster numbers come from the game's monster list, Classic's fights from fight-world.js ---------- */
 const roll=n=>1+Math.floor(Math.random()*Math.max(1,n));
 let monTick=0,monAt='';
+/* (ours) where monsters walk by the clock they still wait for the party's first step or turn after a game begins or is loaded, as nobody in the original moves before the party does */
+let unmoved='new';const standing=()=>{if(!unmoved)return false;const at=[player.x.toFixed(2),player.z.toFixed(2),player.yaw.toFixed(3)].join();if(unmoved==='new')unmoved=at;if(unmoved===at)return true;unmoved='';return false;};
 /* (ours) monsters that can see you come one square closer about every 0.8 s; when one is next to you, a fight starts */
 /* spells: names are the game's (spells.xen); costs and effects here are (ours), used only for what the ruleset does not say */
 const SPELLS={
@@ -1045,7 +1047,7 @@ const classicFights=()=>classic.on()&&!!classic.fight&&SET.fight==='c'&&SET.move
 function updateMonsters(t){if(!world||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;
  if(!classicFights())fights.show();else{if(!world.mons||stepAnim)return;const at=side.key+':'+curIdx+':'+Math.floor(player.x/S)+','+Math.floor(-player.z/S),same=monAt===at,first=!monAt||!monAt.startsWith(side.key+':'+curIdx+':');monAt=at;
   if(same||first){fights.look();if(fights.here().length)fights.fight();else if(fights.lying()&&!same)fights.spoils();}else fights.moment();return;}
- if(combat.tick(t)||!world.mons)return;   /* turn-by-turn and real-time fights move the monsters themselves (combat.js) */
+ if(combat.tick(t)||!world.mons||SET.move!=='c'&&standing())return;   /* turn-by-turn and real-time fights move the monsters themselves (combat.js) */
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  /* moving square by square, the monsters take a turn when the party takes a step and wait while it stands still or turns (seen in the original) */
  if(SET.move==='c'&&!player.fly){const at=side.key+':'+curIdx+':'+px+','+py;if(monAt===at)return;const first=!monAt||!monAt.startsWith(side.key+':'+curIdx+':');monAt=at;if(first)return;}
@@ -1618,7 +1620,7 @@ function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,l
 /* what a monster's attack does to a hero, by the game's rule (fight-rules.js) */
 const shieldOf=(m,blocking,scale)=>({rnd:smithRnd,ac:armourClass(m),level:(m.level|0)+(m.levelTemp|0),luck:()=>luckSave(m,0),resists:k=>luckSave(m,k),guard:k=>buff(k),shield:buff('shield'),blocking,scale});
 function monsterStrike(st,m,blocking,scale){let d=0;for(const b of XeenFightRules.strike(st,m,shieldOf(m,blocking,scale))){d+=b.dmg;if(b.special){const t=XeenFightRules.brings(m,b.special);if(t&&CONDS[t])toast(m.name+' is '+CONDS[t]+'!');}}return d;}
-const combat=XeenCombat.create({monsterStrike,noteFight:()=>notePos(true),onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,gone:XeenHealth.gone,casterNow,hurtHero,S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,spellAttack,resisted,monSave,heroBlow:(m,f,w)=>heroBlow(m,f.st,f.sp&&f.sp.userData.held>0,w),gameRules:()=>rulesOn(),rand:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),wallBetween,groundY,chase,camera,scene,
+const combat=XeenCombat.create({standing,monsterStrike,noteFight:()=>notePos(true),onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,gone:XeenHealth.gone,casterNow,hurtHero,S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,spellAttack,resisted,monSave,heroBlow:(m,f,w)=>heroBlow(m,f.st,f.sp&&f.sp.userData.held>0,w),gameRules:()=>rulesOn(),rand:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
  spells:()=>SPELLS,dice,sound:(n,v)=>snd.play(n,v),faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,heroHurt:(m,d)=>{if(window.xeenLayout)xeenLayout.hurt(m,d);},
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},
