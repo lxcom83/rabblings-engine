@@ -193,7 +193,9 @@ function addThings(root){
   for(const o of mob.objects){if(o.x<=-100||o.y<=-100)continue;const id=mob.objectSprites[o.i];if(id!==undefined)put(objFile(id),0,o.x,o.y,id>=100?1:0.6,o.dir&3);}
   /* the .mob parks unused monsters in piles off the map (-128, 100,100, corners): only place monsters standing on this map, and skip piles of 8 or more */
   const pile=new Map();for(const m of mob.monsters){const q=m.x+','+m.y;pile.set(q,(pile.get(q)||0)+1);}
-  mob.monsters.forEach((m,i)=>{if(m.x>=0&&m.y>=0&&m.x<16&&m.y<16&&pile.get(m.x+','+m.y)<8)placeMonster(a,i,m.x,m.y,root);});}
+  /* a town or dungeon of four parts has one list for all of it, with places up to 31; outdoors every part has its own list, and what lies past its edge is parked */
+  const most=ctx.area.outdoors?16:32;
+  mob.monsters.forEach((m,i)=>{if(m.x>=0&&m.y>=0&&m.x<most&&m.y<most&&pile.get(m.x+','+m.y)<8&&ctx.cellAt(a.gx*16+m.x,a.gy*16+m.y))placeMonster(a,i,m.x,m.y,root);});}
  /* monsters that scripts brought in earlier come back when the map is rebuilt */
  const P=ctx.play();if(P.spawned)for(const [key,v] of P.spawned){if(!key.startsWith(ctx.side.key+':'))continue;const a=ctx.area.mazes.find(m=>m.id===v.id);if(a)placeMonster(a,v.i,v.x,v.y,root);}
  ctx.world.things=things;}

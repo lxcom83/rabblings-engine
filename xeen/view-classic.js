@@ -97,21 +97,40 @@ const BOB=[[-2,-2],[-1,0],[0,2],[1,0],[2,-1],[1,0],[0,2],[-1,0]];   /* monsters 
 /* pictures drawn smaller: which of every 16 dots stay (the same masks as the films, film.js) */
 const KEEP=[0xffff,0xffef,0xefef,0xefee,0xeeee,0xeeae,0xaeae,0xaeaa,0xaaaa,0xaa8a,0x8a8a,0x8a88,0x8888,0x8880,0x8080,0x8000];
 const RANK=KEEP.map(m=>{const r=[0];for(let i=0;i<1024;i++)r.push(r[i]+((m>>(15-(i&15)))&1));return r;});
+/* (game) data 49ca: how a monster of a special kind is painted (its record's byte 49), by kind and step: which way in the high byte, how strongly in the low one.
+   The ways are 3853:3e9c, 477c, 4c2c, 4c80, 4c48 and 4c6e: other colours, dots flung about, a ghost that only dims or lights what is behind it, only its bright dots, dots at random, colours exchanged */
+const run=(a,n)=>Array.from({length:8},(_,i)=>i<n?a+i:0),same=a=>Array(8).fill(a);
+const LOOKS=[same(0),run(0x104,8),run(0x10c,4),run(0x110,4),run(0x114,4),run(0x200,4),[0x300,0x301,0x302,0x303,0x400,0x401,0x402,0x403],run(0x500,4),run(0x600,4),run(0x604,8),run(0x60c,4),same(0x100),same(0x101),same(0x102),same(0x103),same(0x108)];
+const TINT=[0x30,0xc0,0xb0,0x10,0x41,0x20,0x40,0x21,0x48,0x46,0x43,0x40,0xd0,0xd3,0xd6,0xd8,1,4,7,10,0xea,0xee,0xf2,0xf6],KEPT=[15,15,15,15,15,7,7,15,7,7,7,7,7,7,7,7,15,15,15,15,7,7,7,7];
+const FLUNG=[-3,3,-5,5,-7,7,-9,9,-7,7,-9,9,-11,11,-13,13],SWAP=[1,2,4,8,1,3,7,15,8,12,14,15,1,2,1,2];
+/* what a spell of each kind of harm (0 to 18) makes of whoever it strikes, for eight steps */
+const STRUCK=[3,10,4,11,1,2,5,9,5,14,5,14,10,8,3,9,2,2,3];
+/* the look of a monster: its own goes to and fro over three steps (09cc:1554), one from a spell runs through once */
+const lookOf=(kind,step,once)=>(LOOKS[kind]||LOOKS[0])[once?step&7:[0,1,2,2,1][((step%5)+5)%5]];
+/* one dot (colour c, for place at) in one of the special ways. back: what is behind it. Gives the place it went to, or -1 */
+function dot(px,at,c,look,small,back){const way=look>>8,n=look&31;
+ if(way===1)c=(c&KEPT[n])+TINT[n]&255;
+ else if(way===2){const m=Math.min([7,15,31,63][n&3],[63,31,15,7][small>>2&3]),far=()=>{const r=Math.random()*(m+1)|0;return r&6?0:FLUNG[(r>>3)*2+(r&1)];},X=at%W+far(),Y=(at/W|0)+far();if(X<L||X>=R||Y<T||Y>=B)return -1;at=Y*W+X;}
+ else if(way===3){const b=back[at];c=b&240|Math.max(0,Math.min(15,(b&15)+(c&[1,3,7,15][n&3])-[1,2,4,8][n&3]));}
+ else if(way===4){if((c&15)<[4,7,10,13][n&3])return -1;}
+ else if(way===5){if(Math.random()*65536<=[0x3333,0x6666,0x999a,0xcccd][n&3])return -1;}
+ else c^=SWAP[n&15];
+ px[at]=c;return at;}
 function create(ctx){
  const px=new Uint8Array(W*H);let pics=new Map();
  function sprite(n){let p=pics.get(n);if(p===undefined){const b=ctx.art(n);p=null;if(b)try{const S=root.XEEN.readSprite(b),f=new Map();p={count:S.count,get(i,k){const q=i*2+k;if(!f.has(q))f.set(q,S.frame(i,k));return f.get(q);}};}catch(e){}pics.set(n,p);}return p;}
  /* one picture: small 0 full size to 15, -1 twice the size. Each picture's own frame (left, wide) says where it shrinks to and what it is mirrored about (3853:2988, 2d4c, 5866) */
- function piece(q,x,y,small,flip){if(!q)return;const l=q.left,w=q.wide,big=small<0,M=RANK[big?0:small],K=KEEP[big?0:small];
+ function piece(q,x,y,small,flip,look=0){if(!q)return;const l=q.left,w=q.wide,big=small<0,M=RANK[big?0:small],K=KEEP[big?0:small];
   const all=M[l+w]-M[l],less=M[l+w-1]-M[l],top=y+q.top<9?2*(y+q.top)-7:y+q.top,X0=flip?x+less+((w-less)>>1):x+((w-all)>>1);
   for(let r=0;r<q.h;r++){if(small>0&&!(K>>(15-(r&15))&1))continue;const Y=big?top+(r-q.top)*2:y+M[r];if(Y<T-1||Y>=B)continue;
    for(let c=0,o=r*q.w;c<q.w;c++,o++){if(!q.alpha[o]||(small>0&&!(K>>(15-(c&15))&1)))continue;const v=q.index[o];
     if(big){const X=9+x+l+(c-l)*2;for(let j=0;j<4;j++){const xx=X+(j&1),yy=Y+(j>>1);if(xx>=L&&xx<R&&yy>=T&&yy<B)px[yy*W+xx]=v;}continue;}
-    const X=flip?X0-M[c]:X0+M[c];if(X>=L&&X<R&&Y>=T)px[Y*W+X]=v;}}}
- function draw(n,i,x,y,small=0,flip=0){const S=n&&sprite(n);if(!S||i<0||i>=S.count)return;piece(S.get(i,0),x,y,small,flip);piece(S.get(i,1),x,y,small,flip);}
+    const X=flip?X0-M[c]:X0+M[c];if(X>=L&&X<R&&Y>=T){if(look)dot(px,Y*W+X,v,look,small,px);else px[Y*W+X]=v;}}}}
+ function draw(n,i,x,y,small=0,flip=0,look=0){const S=n&&sprite(n);if(!S||i<0||i>=S.count)return;piece(S.get(i,0),x,y,small,flip,look);piece(S.get(i,1),x,y,small,flip,look);}
  /* v: {x,y,facing, square(x,y)->{raw,flags}|null, map:{id,style,outdoors,walls,ground}, side, sky, dark, tick, odd (steps taken), spun (turns taken),
-    things:[{x,y,file,id,dir}], hung:[{x,y,dir,file,id}], moves and swings: the files that say how things and hung pictures move, monsters:[{x,y,file,frame,bobs}], flying:[{lane,far,file,frame,flip}], own (show monsters on the party's own square), open (the door in front is opening)} */
+    things:[{x,y,file,id,dir}], hung:[{x,y,dir,file,id}], moves and swings: the files that say how things and hung pictures move, monsters:[{x,y,file,frame,bobs,look}], flying:[{lane,far,file,frame,flip}], own (show monsters on the party's own square), open (the door in front is opening)} */
  function paint(v){px.fill(0);if(v.dark)return px;
-  const f=v.facing&3,F=STEP[f],G=STEP[(f+1)&3],list=[],put=(o,n,i,x,y,small,flip)=>{if(n&&i>=0)list.push({o,n,i,x,y,small,flip});};
+  const f=v.facing&3,F=STEP[f],G=STEP[(f+1)&3],list=[],put=(o,n,i,x,y,small,flip,look)=>{if(n&&i>=0)list.push({o,n,i,x,y,small,flip,look});};
   const place=(r,a)=>[v.x+G[0]*r+F[0]*a,v.y+G[1]*r+F[1]*a],sq=AT.map(([r,a])=>v.square(...place(r,a))),out=v.map.outdoors;
   const slow=v.tick%5,wave=v.tick>>2&1,spun=v.spun&1,odd=v.odd&1;
   const here=v.square(v.x,v.y),roof=!out&&here&&here.flags&8,skyPic=roof?v.map.style+'.sky':v.sky,base=out?0x1166:0x962;
@@ -133,9 +152,9 @@ function create(ctx){
    const t=(v.things||[]).find(q=>q.x===X&&q.y===Y);if(t){const flat=t.id===(v.side==='clouds'?113:47),look=ctx.motion(v.moves,t.id,(f-t.dir)&3,sprite(t.file)),n=Math.max(1,look.last-look.first+1);
     const x=flat?s.thing[4]-(out&&d===3&&s.at[0]===1?10:0):s.thing[out?3:2];put(s.thing[out?1:0],t.file,look.first+v.tick%n,x,flat?FLAT_Y[d]:[2,25,50,58][d],THING_SIZE[d],look.flip);}
    if(!d&&!v.own)continue;const M=(v.monsters||[]).filter(q=>q.x===X&&q.y===Y).slice(0,s.mon.length),two=M.length===2&&s.two;
-   M.forEach((m,i)=>{const b=m.bobs?BOB[v.tick&7]:[0,0];put(s.mon[i][out?1:0],m.file,m.frame,(two||s.x)[i]+b[0],[2,34,53,59][d]+b[1],s.size,m.flip);});}
+   M.forEach((m,i)=>{const b=m.bobs?BOB[v.tick&7]:[0,0];put(s.mon[i][out?1:0],m.file,m.frame,(two||s.x)[i]+b[0],[2,34,53,59][d]+b[1],s.size,m.flip,m.look);});}
   for(const a of v.flying||[]){const g=FLY[a.far];if(g)put(g.o[out?1:0]+12*a.lane,a.file,a.frame,...g.at[a.lane],g.small,a.flip);}
-  list.sort((a,b)=>a.o-b.o);for(const q of list)draw(q.n,q.i,q.x,q.y,q.small,q.flip);
+  list.sort((a,b)=>a.o-b.o);for(const q of list)draw(q.n,q.i,q.x,q.y,q.small,q.flip,q.look);
   return px;}
  return {paint,forget(){pics=new Map();},px};}
 /* the page's side of it: turns the page's world into a scene, and shows the picture in the frame's window over the 3D one.
@@ -154,6 +173,6 @@ function stage(ctx){
   sg.putImageData(img,0,0);const e=ctx.grow(small);if(c.width!==e.width||c.height!==e.height){c.width=e.width;c.height=e.height;}c.getContext('2d').drawImage(e,0,0);return true;}
  /* for tests: the window's colours for the first n beats */
  const many=(n,odd,spun)=>{const out=[],pal=ctx.pal();for(let t=0;t<n;t++){const s=ctx.scene(t);s.odd=odd;s.spun=spun;const px=v.paint(s);let q='';for(let y=T;y<B;y++)for(let x=L;x<R;x++){const c=px[y*W+x]*3;q+=String.fromCharCode(pal[c],pal[c+1],pal[c+2]);}out.push(btoa(q));}return out;};
- return {frame,many,on:()=>shown,forget(){v.forget();sig='';},again(){sig='';},canvas:c,get beat(){return beat;}};}
-root.XeenClassicView={create,stage,BOX:[L,T,R-L,B-T]};
+ return {frame,many,on:()=>shown,forget(){v.forget();sig='';},again(){sig='';},canvas:c,get px(){return v.px;},get beat(){return beat;}};}
+root.XeenClassicView={create,stage,lookOf,dot,STRUCK,BOX:[L,T,R-L,B-T]};
 })(typeof self!=='undefined'?self:this);

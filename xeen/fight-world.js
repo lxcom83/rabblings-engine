@@ -33,11 +33,11 @@ function create(ctx){
  /* a spell at one monster or at all of them; gives the splashes */
  function zap(m,n,list){const A=ctx.spellAttack(n,m),out=[];for(const f of A.all?list:list.slice(0,1)){const h=A.hit(f.st,f),u=f.sp.userData;if(h.held){u.held=1;u.asleep=!!h.asleep;}if(h.dmg)wound(f,h.dmg);out.push([f,h.dmg||0]);}return out;}
  const attacks=n=>!ctx.onAll[n]&&!ctx.onOne[n]&&!(ctx.spells()[n]||{}).do&&!(ctx.spells()[n]||{}).buff;
- async function cast(m,n,f){if(ctx.onOne[n])return await ctx.castOnOne(m,n);if(!attacks(n))return await ctx.castWorld(m,n,true);const L=here();if(!L.length||!ctx.payFor(m,n))return false;world.kindOf=ctx.kindOf(n);const Z=zap(m,n,f?[f,...L.filter(x=>x!==f)]:L);ctx.draw();return Z;}
+ async function cast(m,n,f){if(ctx.onOne[n])return await ctx.castOnOne(m,n);if(!attacks(n))return await ctx.castWorld(m,n,true);const L=here();if(!L.length||!ctx.payFor(m,n))return false;world.kindOf=ctx.kindOf(n);world.harm=ctx.harmOf(n);const Z=zap(m,n,f?[f,...L.filter(x=>x!==f)]:L);ctx.draw();return Z;}
  const world={foes:here,still:()=>!escaped&&gen0===ctx.game.gen,look(f){const A=f.sp.userData.anim,t=performance.now(),q=f.pose&&t<f.pose.until?f.pose:null,att=A.file.replace(/\.mon$/,'.att');
    /* its attack is the first three pictures of the .att file, the fourth is how it takes a blow */
-   return q&&ctx.has(att)?{file:att,frame:q.hurt?3:Math.min(2,Math.floor((t-q.from)/110))}:{file:A.file,frame:FR.picture(A.n,Math.floor(t/130+A.phase),f.st.sways)};},
-  attackLook(f){const t=performance.now();f.pose={from:t,until:t+330};},hurtLook(f,ms){const t=performance.now();f.pose={hurt:true,from:t,until:t+ms};},voice:f=>ctx.sound(f.st.voc),strike,hit,cast,
+   const lit=ctx.lookOf(f.sp);return q&&ctx.has(att)?{look:lit,file:att,frame:q.hurt?3:Math.min(2,Math.floor((t-q.from)/110))}:{look:lit,file:A.file,frame:FR.picture(A.n,Math.floor(t/130+A.phase),f.st.sways)};},
+  behind:()=>ctx.behind(),glow(f,kind){f.sp.userData.glow={kind,from:performance.now()};},attackLook(f){const t=performance.now();f.pose={from:t,until:t+330};},hurtLook(f,ms){const t=performance.now();f.pose={hurt:true,from:t,until:t+ms};},voice:f=>ctx.sound(f.st.voc),strike,hit,cast,
   use:async(m,g)=>ctx.free(m,g,n=>cast(m,n,here()[0])),runChance:()=>ctx.runChance(),ran(){},
   fallen:()=>party().every(m=>{const w=HL.worst(m);return w>=11&&w<16;}),
   async pass(n){ctx.passTime(n);look();},

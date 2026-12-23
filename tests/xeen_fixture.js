@@ -35,6 +35,7 @@ function town(id){const b=new Uint8Array(892);b[768]=id||28;for(let i=0;i<16;i++
  const wall=(x,y,side,v)=>{const o=(y*16+x)*2,sh=[12,8,4,0][side],w=(b[o]|b[o+1]<<8)&~(15<<sh)|(v<<sh);u16(b,o,w);};
  for(let i=0;i<16;i++){wall(i,15,0,8);wall(i,0,2,8);wall(15,i,1,8);wall(0,i,3,8);}
  for(const [x,n] of [[5,4],[7,9],[9,13],[11,5],[13,11]]){wall(x,5,0,n);wall(x,6,2,n);}return b;}     // along row 5, to the north: a door, a locked grate, a locked door, a secret way, a thin wall. The locks are all 0: they open first time
+const beside=(b,o,id)=>{u16(b,o,id);return b;};   /* a town of more than one part: 772 names the part to the east, 776 to the west */
 const dark=id=>{const b=town(id);b[781]|=0x40;return b;};   // a mine nobody sees anything in without a Light spell
 const ev=(x,y,dir,line,op,...p)=>[5+p.length,x,y,dir,line,op,...p];
 const TOWN_TEXT=['Welcome','A sign','Do you agree?','Agreed'];
@@ -69,7 +70,7 @@ function painted(){const f=new Uint8Array(4096+256);for(let c=33;c<256;c++){for(
  return [['fnt',f],['back.raw',back],...['esc.icn','main.icn','border.icn','view.icn','confirm.icn','combat.icn','cpanel.icn','train.icn','buy.icn','cast.icn','inn.icn','hpbars.icn','charpow.icn','town.til','global.icn','bnkr1.twn','blck1.twn','gild1.twn','tvrn1.twn','tmpl1.twn','trng1.twn','char01.fac','char02.fac','char03.fac','dse.fac'].map(n=>[n,sprite()])];}
 function playable(o={}){const [chr,pty]=party(o.heroes||HEROES,o.at||[28,8,8,0]),txt=new Uint8Array([...TOWN_TEXT.join('\0')+'\0'].map(c=>c.charCodeAt(0)));
  return {cc:packCC([['mm4.pal',pal()],['ftown1.fwl',sprite()],['ftown2.fwl',sprite()],['001.mon',sprite()],['xeen.mon',monsterList()],['aaze0028.txt',txt],...(o.painted?painted():[])],true),
-  cur:packCC([['maze0023.dat',land(23)],['maze0023.evt',new Uint8Array([ev(5,13,0,0,17,10),ev(2,2,0,0,17,12)].flat())],['maze0033.dat',dark(33)],['maze0001.dat',land()],['maze0001.mob',mobOf([])],['maze0028.dat',town()],['maze0028.mob',mobOf(o.monsters||[])],['maze0028.evt',new Uint8Array(TOWN_EVENTS)],
+  cur:packCC([['maze0023.dat',land(23)],['maze0023.evt',new Uint8Array([ev(5,13,0,0,17,10),ev(2,2,0,0,17,12)].flat())],['maze0033.dat',dark(33)],['maze0001.dat',land()],['maze0001.mob',mobOf([])],['maze0028.dat',o.wide?beside(town(),772,100):town()],...(o.wide?[['mazex100.dat',beside(town(100),776,28)]]:[]),['maze0028.mob',mobOf(o.monsters||[])],['maze0028.evt',new Uint8Array(TOWN_EVENTS)],
    ['maze.chr',chr],['maze.pty',pty]],false)};}
 module.exports={disc,packCC,LAND,playable,HEROES,
  cc:()=>packCC([['mm4.pal',pal()],['ftown1.fwl',sprite()]],true),

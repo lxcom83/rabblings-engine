@@ -15,7 +15,7 @@ function create(ctx){
  /* o.clip: a window's inside; o.flip: mirrored; o.size: a part of the full size, 1 the whole; o.tint: every dot in one colour */
  function draw(name,i,x,y,o={}){const s=typeof name==='string'?sprite(name):name,f=s&&s.get(i);if(!f)return false;const k=o.size||1,c=o.box||[0,0,W,H],w=Math.round(f.w*k),h=Math.round(f.h*k);
   for(let yy=0;yy<h;yy++){const Y=y+yy;if(Y<c[1]||Y>=c[1]+c[3])continue;for(let xx=0;xx<w;xx++){const X=x+xx;if(X<c[0]||X>=c[0]+c[2])continue;
-   const sx=k===1?xx:Math.min(f.w-1,Math.floor(xx/k)),sy=k===1?yy:Math.min(f.h-1,Math.floor(yy/k)),q=sy*f.w+(o.flip?f.w-1-sx:sx);if(!f.alpha[q])continue;const d=Y*W+X;px[d]=o.tint||f.index[q];on[d]=1;}}
+   const sx=k===1?xx:Math.min(f.w-1,Math.floor(xx/k)),sy=k===1?yy:Math.min(f.h-1,Math.floor(yy/k)),q=sy*f.w+(o.flip?f.w-1-sx:sx);if(!f.alpha[q])continue;let d=Y*W+X;if(o.look){d=root.XeenClassicView.dot(px,d,f.index[q],o.look,0,o.back||px);if(d<0)continue;}else px[d]=o.tint||f.index[q];on[d]=1;}}
   return true;}
  function raw(name){const b=ctx.art(name);if(!b||b.length<W*H)return false;px.set(b.subarray(0,W*H));on.fill(1);return true;}
  function fill(x,y,w,h,c){for(let Y=Math.max(0,y);Y<Math.min(H,y+h);Y++){px.fill(c,Y*W+Math.max(0,x),Y*W+Math.min(W,x+w));on.fill(1,Y*W+Math.max(0,x),Y*W+Math.min(W,x+w));}}

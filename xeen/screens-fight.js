@@ -17,7 +17,7 @@ function create(H){
  /* ---------- the picture ---------- */
  function clearView(){for(let y=VIEW[1];y<VIEW[1]+VIEW[3];y++){s.px.fill(0,y*320+8,y*320+224);s.mask.fill(0,y*320+8,y*320+224);}}
  function paint(st){const o=st.world,foes=st.foes,n=Math.min(3,foes.length),at=AT[n];clearView();
-  for(const i of [1,2,0])if(i<n){const L=o.look(foes[i]);s.draw(L.file,L.frame,at[i],2,{box:VIEW});}
+  for(const i of [1,2,0])if(i<n){const L=o.look(foes[i]);s.draw(L.file,L.frame,at[i],2,{box:VIEW,look:L.look,back:o.behind()});}
   for(const i of [1,2,0]){const h=i<n&&st.hits.get(foes[i]);if(h&&h.until>performance.now()){const k=h.dmg<10?11/16:h.dmg<100?1:2,c=s.sprite('charpow.icn'),f=c&&c.get(h.kind);if(f)s.draw('charpow.icn',h.kind,Math.round(SPLASH[i]+f.w/2-f.w*k/2),Math.round(73+f.h/2-f.h*k/2),{size:k,box:VIEW});}}
   H.ornaments(s,{});}
  function heroes(st){H.townScreen.faces();for(const [m,h] of st.hurt)if(h.until>performance.now()){const i=H.party().indexOf(m);if(i>=0)s.draw('charpow.icn',h.kind,X[i],150);}
@@ -35,7 +35,7 @@ function create(H){
    await pause(st,180);if(o.fallen())return true;}
   return true;}
  /* those hit show it, the fallen for the last time */
- async function struck(st,L,kind){const foes=st.foes.slice(),gone=L.some(([f])=>f.hp<=0),ms=L.length?270:160;for(const [f,d] of L)if(d>0){st.world.hurtLook(f,ms);st.hits.set(f,{kind,dmg:d,until:performance.now()+ms});}
+ async function struck(st,L,kind,glow){if(glow!==undefined)for(const [f] of L)st.world.glow(f,glow);const foes=st.foes.slice(),gone=L.some(([f])=>f.hp<=0),ms=L.length?270:160;for(const [f,d] of L)if(d>0){st.world.hurtLook(f,ms);st.hits.set(f,{kind,dmg:d,until:performance.now()+ms});}
   st.last=gone?foes:null;await pause(st,ms);st.last=null;}
  async function heroGo(st,m,k){const o=st.world,f=st.foes[st.pick];
   if(k==='F'){k=['A','C','B','R'][m.quickDo|0];if(k==='C'){const q=H.ready(m);if(!q||H.cannotPay(m,q.name))k='A';else return spell(st,m,q.name,f);}}
@@ -43,9 +43,9 @@ function create(H){
   if(k==='B'){st.block.add(m);return true;}
   if(k==='R'){if(H.rnd(1,100)<o.runChance()){st.out.add(m);o.ran(m);}return true;}
   if(k==='C'){const r=await H.magicScreen.cast(H.party().indexOf(m),{fight:true});if(!r)return false;return spell(st,m,r.spell,f);}
-  if(k==='U'){const r=await H.heroScreen.items(H.party().indexOf(m),'fight');if(!r||!r.use)return false;const r2=await o.use(m,r.g,f);if(Array.isArray(r2))await struck(st,r2,o.kindOf);return !!r2;}
+  if(k==='U'){const r=await H.heroScreen.items(H.party().indexOf(m),'fight');if(!r||!r.use)return false;const r2=await o.use(m,r.g,f);if(Array.isArray(r2))await struck(st,r2,o.kindOf,o.harm);return !!r2;}
   return false;}
- async function spell(st,m,n,f){const r=await st.world.cast(m,n,f);if(Array.isArray(r))await struck(st,r,st.world.kindOf|0);return !!r;}
+ async function spell(st,m,n,f){const r=await st.world.cast(m,n,f);if(Array.isArray(r))await struck(st,r,st.world.kindOf|0,st.world.harm|0);return !!r;}
  /* what a hero does on F. N goes to the next, Escape is done */
  async function options(st,m){s.open(10);for(;;){s.text(10,F(W('QuickFight Options','\r\x0cd\x03c\x0b000\t000QuickFight Options\n\n%s\x03l\n\nCurrent\x03r\n\t000%s\x02\x03c\x0b122\t021\x0c37N\x0c04ext\t060Exit\x01'),m.name,QUICK[m.quickDo|0]));s.draw('train.icn',0,281,108);s.draw('train.icn',2,242,108);
    s.setButtons([[281,108,24,20,'Escape'],[242,108,24,20,'N'],...FACES]);H.townScreen.faces();H.townScreen.chosen(H.party().indexOf(m));s.show();const k=await s.key();if(k===null||k==='Escape'||k==='Enter')break;if(k==='N'||k==='T')m.quickDo=((m.quickDo|0)+1)%4;const f=/^F([1-6])$/.exec(k);if(f&&H.party()[f[1]-1])m=H.party()[f[1]-1];}
