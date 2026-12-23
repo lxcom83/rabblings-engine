@@ -24,6 +24,8 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
 - **Hurting floors** (5, 10 and 20 every 32 tics) and the radiation suit that keeps them off (the 20-point floors still get through now and then). Crushers hurt 10 every 4 tics.
 - **Power-ups:** invulnerability (30 s), radiation suit (60 s), light amplification (120 s, everything full bright), berserk (health to 100, the fist does ten times the damage, for the level).
 - **The sky** sits as the game draws it: with the status bar showing, screen row y shows sky row y+16, wrapping at 128. Plutonia's first sky really is pale with grey clouds (checked in DOSBox).
+- **Music:** each map's MUS song, the title song (once) and the tally's, played on the shared AdLib chip with the game's own GENMIDI instruments. Timing and notes match DOSBox (MAP01, recorded through its Sound Blaster); DMX sounds each note an octave above its MIDI number, which we measured and copied.
+- **The automap** (Tab): lines appear once seen, walls red, steps brown, ceiling changes yellow, the player's arrow white, the level's name at the foot in the game's font; + and - zoom, 0 shows the whole map, F stops following; the computer map shows the rest in grey. Its starting zoom matches DOSBox. Kept in the shared automap memory (ui/automap.js).
 - **Sizes:** the player's size, eye height and step height (radius 16, height 56, eye 41, step 24).
 
 ## Not yet
@@ -35,8 +37,10 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
 - Floors that change their picture or kind as they move (the donut ring, "raise and change"), and the "lower to the shortest lower texture" target, which is a fixed 64 for now.
 - Room special 11 (E1M8's floor that ends the level when health falls to 10) and the 20-point floors that also flicker.
 - Partial invisibility does not yet spoil monsters' aim; the computer map waits for the automap.
-- Music (MUS through the OPL instruments in GENMIDI), the demos the title plays, and the help and credit screens.
-- Options, saving and loading, the automap, the "Quit" message and the full-screen view (screen size).
+- Music: the bass comes out with a stronger low note and fewer overtones than the original (the shared chip's FM depth), and the GENMIDI instruments' second voice ("double voice") is not played yet.
+- The demos the title plays, and the help and credit screens.
+- The automap's own marks (M), grid (G) and cheat views; monsters and items on the map
+- Options, saving and loading, the "Quit" message and the full-screen view (screen size).
 - The tally's time as minutes and seconds (ours shows seconds), its par time, and the story texts between parts.
 
 ## Our stand-ins, marked "(ours)"
@@ -47,6 +51,7 @@ In `rulesets/doom/rules.yaml`:
 - where the status bar's numbers sit (measured from STBAR, then checked by eye against DOSBox)
 
 In `doom/dmain.js`:
+- which lines the automap counts as seen (the game marks lines as it draws them; we mark lines of rooms in sight, in front, within 1600 units)
 - how fast things animate
 - how far the weapon bobs
 - how often the face looks around

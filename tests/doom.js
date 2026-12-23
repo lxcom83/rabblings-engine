@@ -39,4 +39,15 @@ ok(DA.decodePicture(new Uint8Array(6))===null&&DA.decodePicture(Uint8Array.from(
   if(d&&has[d.action]&&!L[has[d.action]].some(e=>e.id===sp))miss.push(sp);}
  ok(!miss.length,'every floor, ceiling, crusher and stairs special has a table entry'+(miss.length?' (missing '+miss+')':''));
  ok(L.damage_floors.find(e=>e.special===7).damage===5&&L.damage_floors.find(e=>e.special===16).damage===20,'hurting floors: 5 and 20');}
+/* music: a hand-made MUS song and GENMIDI bank */
+{const MU=require('../audio/mus.js');
+ const ev=[0x10|0x80,60|0x80,90,35,  0x00|0x80,60,70,  0x1F|0x00,36|0x80,127, 0x0F|0x80,36,1, 0x60];   /* note on (vol 90) wait 35; release wait 70; drum on; drum off wait 1; end */
+ const h=[0x4D,0x55,0x53,0x1A,ev.length,0,16,0,1,0,0,0,0,0,0,0];const s=MU.readMus(Uint8Array.from(h.concat(ev)));
+ const notes=s.events.filter(e=>e.kind==='note');ok(notes.length===2&&notes[0].a===60&&notes[0].b===90&&Math.abs(notes[0].dur-0.25)<1e-9,'a MUS note keeps its volume and lasts until its release (35 ticks at 140 a second)');
+ ok(notes[1].ch===9&&Math.abs(notes[1].t-105/140)<1e-9,'MUS channel 15 is the drums (MIDI channel 9), timed after both waits');
+ let e=null;try{MU.readMus(new Uint8Array(20));}catch(x){e=x;}ok(e&&/not a MUS/.test(e.message),'a file that is not MUS is refused with a reason');
+ const g=new Uint8Array(8+175*36+175*32);g.set([...'#OPL_II#'].map(ch=>ch.charCodeAt(0)));const o=8+29*36;g.set([0,0,128,0, 0x21,0xF1,0xFF,0,0x40,0x10,0x0A, 0x51,0xF0,0xFF,1,0x80,0x05,0, 0xFE,0xFF],o);
+ const d=8+128*36;g.set([1,0,128,26],d);const B=MU.readGenmidi(g);const I=B.get(29);
+ ok(I.mod[0]===0x21&&I.mod[1]===(0x40|0x10)&&I.mod[2]===0xF1&&I.car[1]===(0x80|0x05)&&I.fbc===0x0A,'GENMIDI: registers in the Miles bank order, key scale and level joined');
+ ok(I.transpose===-2+12&&B.get(127*256+35).transpose===26+12,'GENMIDI: note offset and fixed drum notes, an octave up as DMX plays them');}
 console.log(bad?bad+' of '+n+' checks failed':'doom: all '+n+' checks passed');process.exitCode=bad?1:0;

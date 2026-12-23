@@ -31,7 +31,12 @@ V.onFit(()=>{const b=V.box;if(b)Object.assign(sc.style,{left:b.x+'px',top:b.y+'p
 let noteT=0;function note(t){$('note').textContent=t;noteT=4;}
 
 /* ---------- sound ---------- */
-const MIX=RabMixer.create({});let soundOn=true;
+const MIX=RabMixer.create({});let soundOn=true,musicBank=null;
+/* music: the game's MUS songs on the shared AdLib chip, with the game's own GENMIDI instruments (audio/mus.js) */
+function song(lump,once){if(!A||!A.has(lump))return;if(!musicBank){const g=A.lump('GENMIDI');if(!g)return;try{musicBank=RabMus.readGenmidi(g);}catch(e){return;}MIX.setBank(musicBank);}
+  let s;try{s=RabMus.readMus(A.lump(lump));}catch(e){return;}MIX.music(lump,s,false,once);}
+const isDoom1=()=>game==='doom'||/^E\dM\d$/.test(mapName);
+function mapSong(){if(!LEVELS)return null;const e=/^E(\d)M(\d)$/.exec(mapName),m=/^MAP(\d\d)$/.exec(mapName);if(e)return 'D_E'+e[1]+'M'+e[2];if(m)return LEVELS.music_doom2[+m[1]-1]||null;return null;}
 function sfx(name){if(!soundOn)return;const k='DS'+name;if(!MIX.has(k)){const s=A&&A.sound(k);if(!s)return;MIX.add(k,s.samples,s.rate);}MIX.play(k,{vol:.8});}
 
 /* ---------- loading ---------- */
@@ -53,7 +58,7 @@ RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
 
 /* ---------- start-up: the title picture, then the menu ---------- */
 let scene='load',tScene=0,menuAt=0,menuList=null,skill=2,skullT=0;
-function start(){scene='title';tScene=0;fit();loop();}
+function start(){scene='title';tScene=0;fit();loop();song(LEVELS.music_title[game==='doom'?'doom':'doom2'],true);}
 function drawTitle(){clear();pic('TITLEPIC',0,0);present();}
 function openMenu(list){menuList=list;menuAt=list==='skill'?(RULES.menu.skill_default|0):0;sfx('SWTCHN');}
 function drawMenu(){const back=scene==='play'?null:'TITLEPIC';if(back){clear();pic(back,0,0);}
@@ -77,7 +82,7 @@ function newGame(){Object.assign(ST,{health:RULES.player.start.health,armor:RULE
 function startMap(name){const entry=wads.flatMap(w=>w.maps).filter(m=>m.name===name).pop();if(!entry){note('There is no '+name+' in this game.');scene='menu';openMenu('main');return;}
   mapName=name;info=WAD.describe(WAD.loadMap(entry),{game:'doom'});
   if(level){V.scene.remove(level.group);V.dispose(level.group);}for(const s of sprites)V.scene.remove(s.sp);sprites=[];movers.clear();used.clear();ST.keys.clear();waits=[];lifts.clear();crushing.clear();effects.clear();ST.powers={};ST.berserk=false;ST.fullmap=false;hurtT=0;crushT=0;tics=0;
-  const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;startEffects();
+  const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;startEffects();{const s=mapSong();if(s)song(s,false);}
   sky(WADMESH.wadArt(THREE,wads));placeThings();for(const f of FX)V.scene.remove(f.sp);FX=[];
   C=null;V.setFog(null);   /* light falls off through the game's own light tables (doom/dlight.js) */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
   const s=info.start||Object.assign(level.biggestRoom(),{angle:90});P={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,bob:0,sector:level.sectorAt(s.x,s.y)};
@@ -243,7 +248,7 @@ let interT=0,next='';
 function leave(secret){const M=RULES.maps[game];let n;
   if(game==='doom2'){const k=+mapName.slice(3);n=secret&&M.secret_from[mapName]?M.secret_from[mapName]:M.after_secret[mapName]||(mapName===M.last?null:'MAP'+String(k+1).padStart(2,'0'));}
   else{const e=+mapName[1],m=+mapName[3];n=secret&&M.secret_from[mapName]?M.secret_from[mapName]:M.after_secret[mapName]||(m<8?'E'+e+'M'+(m+1):null);}
-  next=n;scene='inter';interT=0;fit();}
+  next=n;scene='inter';interT=0;fit();song(LEVELS.music_tally[isDoom1()?'doom':'doom2'],false);}
 function drawInter(){clear();pic('INTERPIC',0,0);const lv=game==='doom2'?'CWILV'+String(+mapName.slice(3)-1).padStart(2,'0'):'WILV'+(+mapName[1]-1)+(+mapName[3]-1);
   const p=A.picture(lv);if(p)pic(p,160-(p.w>>1)+p.left,2+p.top);pic('WIF',160-((A.picture('WIF')||{w:0}).w>>1),24);
   const pct=(a,b)=>b?Math.round(a*100/b):100,row=(nm,v,y)=>{pic(nm,50,y);num('WINUM',v,270,y,{pct:true,pctX:270});};
@@ -351,5 +356,5 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
   if(skyTex)skyTex.offset.x=-(P.yaw/(Math.PI*2));level.flushLights&&level.flushLights();
   drawPlay();V.render();}
 
-window.dlab={V,AM,AMAP,runAction:a=>runAction(a),get movers(){return movers;},get effects(){return effects;},frame:dt=>frame(dt),get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
+window.dlab={V,MIX,AM,AMAP,runAction:a=>runAction(a),get movers(){return movers;},get effects(){return effects;},frame:dt=>frame(dt),get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
   setSkill:s=>skill=s,get sprites(){return sprites;},get A(){return A;}};

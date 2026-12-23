@@ -1,7 +1,7 @@
 /* One sound output for a page: game music on the shared AdLib chip (Miles XMI songs), plus sound effects and speech
    (decoded samples). Browsers only start sound after the player touches the page, so unlock() is called on the first
    click or key; songs and sounds asked for before that wait.
-   RabMixer.create({bank}) -> {unlock, music(name, xmiBytes, force, once), stopMusic, sound(samples, rate, kind), stopSpeech,
+   RabMixer.create({bank}) -> {unlock, music(name, xmiBytes or a song already read (such as audio/mus.js gives), force, once), stopMusic, sound(samples, rate, kind), stopSpeech,
                                set musicOn, set soundOn, setVolume(0..1), current,
                                add(name, samples, rate), has(name), play(name, {vol, rate, loop}) -> {stop(), rate, vol},
                                cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd(),
@@ -33,7 +33,7 @@ function create(opts){
     // play a song (by name, so asking again for the one already playing carries on)
     music(name,bytes,force,once){if(!bytes){return;}if(name===current&&!force)return;current=name;
       if(!ctx||!drv){pending={name,bytes,once};return;}
-      let song;try{song=root.RabMiles.readXmi(bytes);}catch(e){return;}if(musicOn)drv.play(song,!once);else pending={name,bytes,once};},
+      let song;if(bytes.events)song=bytes;else try{song=root.RabMiles.readXmi(bytes);}catch(e){return;}if(musicOn)drv.play(song,!once);else pending={name,bytes,once};},
     stopMusic(){current=null;pending=null;if(drv)drv.stop();},
     // one sound: kind 'speech' stops the speech before it; returns a promise that settles when it ends
     sound(samples,rate,kind){if(!soundOn||!samples||!samples.length)return Promise.resolve();if(!ctx){api.unlock();if(!ctx)return Promise.resolve();}
