@@ -17,7 +17,8 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
   pg.enterWorld=async()=>{await pg.goto(url);await pg.waitForFunction(()=>window.lab,null,{timeout:20000});await pg.setInputFiles('#files',[['XEEN.CC',world.cc],['XEEN.CUR',world.cur]].map(([name,x])=>({name,mimeType:'application/octet-stream',buffer:Buffer.from(x)})));
    await pg.waitForFunction(()=>!document.getElementById('enter').disabled);await pg.click('#enter');await pg.waitForTimeout(700);};
   pg.at=()=>pg.evaluate(()=>{const m=/map (\d+)\s+square (\d+),(\d+)/.exec(document.getElementById('info').textContent)||[];return m.slice(1).join();});
-  pg.hold=async(k,ms)=>{await pg.keyboard.down(k);await pg.waitForTimeout(ms);await pg.keyboard.up(k);await pg.waitForTimeout(400);};
+  /* hold a key until the party has stopped moving (or ms is up): how long a walk takes depends on how busy the machine is */
+  pg.hold=async(k,ms)=>{await pg.keyboard.down(k);const spot=()=>pg.evaluate(()=>lab.player.x.toFixed(2)+','+lab.player.z.toFixed(2));let was='',same=0;for(const end=Date.now()+ms;Date.now()<end&&same<4;){await pg.waitForTimeout(300);const now=await spot();same=now===was?same+1:0;was=now;}await pg.keyboard.up(k);await pg.waitForTimeout(400);};
   pg.step=async(k,times=1)=>{for(let i=0;i<times;i++){await pg.keyboard.press(k,{delay:60});await pg.waitForTimeout(420);}};
   pg.go=(map,x,y,f=0)=>pg.evaluate(([m,x,y,f])=>{lab.teleport(m,x,y);lab.player.yaw=-f*Math.PI/2;lab.game.lastSq='';lab.game.lastKey='';},[map,x,y,f]).then(()=>pg.waitForTimeout(300));
   pg.P=f=>pg.evaluate('(()=>{const P=lab.play();return '+f+';})()');
@@ -44,12 +45,12 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    await pg.go(33,8,8);ok(await pg.evaluate(()=>!lab.world.root.visible),'a dark map shows nothing');await pg.P('P.light=1');await pg.waitForTimeout(200);ok(await pg.evaluate(()=>lab.world.root.visible),'until Light is cast');
    if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'classic.png')});await pg.context().close();}
   for(const [name,set] of [['square by square',CLASSIC],['free walking',{...CLASSIC,move:'r',screen:'x'}]]){console.log('Water, '+name);
-   const walk=async pg=>{await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',7);else await pg.hold('ArrowUp',6500);return pg.at();};
+   const walk=async pg=>{await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',7);else await pg.hold('ArrowUp',40000);return pg.at();};
    const pg=await open(FX.playable({at:[1,6,3,1]}),set);
    ok(await walk(pg)==='1,7,3','no swimmers: stopped at the shore');ok(/swim/.test(await pg.textContent('#toast')),'and told why');
    await pg.skill(14,2);ok(await walk(pg)==='1,7,3','two of three swim: still stopped');
    await pg.skill(14,'all');ok(await walk(pg)==='1,9,3','all swim: across the shallows, stopped by deep water');
-   await pg.evaluate(()=>{lab.play().buffs={water:1};});await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',9);else await pg.hold('ArrowUp',8500);ok(await pg.at()==='1,14,3','Walk on Water: across everything, stopped at the edge of the world');
+   await pg.evaluate(()=>{lab.play().buffs={water:1};});await pg.go(1,6,3,1);if(set.move==='c')await pg.step('ArrowUp',9);else await pg.hold('ArrowUp',60000);ok(await pg.at()==='1,14,3','Walk on Water: across everything, stopped at the edge of the world');
    await pg.evaluate(()=>{lab.play().buffs={};});await pg.skill(14,0);await pg.go(1,9,3,3);if(set.move==='c')await pg.step('ArrowUp',3);else await pg.hold('ArrowUp',3000);ok(/^1,[5-7],3$/.test(await pg.at()),'left in the water when the spell ends: wades out');
    await pg.go(1,4,8,1);await pg.step('ArrowUp',2);ok(await pg.at()==='1,4,8','a mountain stops the party');await pg.skill(9,2);await pg.go(1,4,8,1);if(set.move==='c')await pg.step('ArrowUp',2);else await pg.hold('ArrowUp',2200);ok(/^1,[67],8$/.test(await pg.at()),'two Mountaineers climb it');
    if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'water-'+set.move+'.png')});await pg.context().close();}
