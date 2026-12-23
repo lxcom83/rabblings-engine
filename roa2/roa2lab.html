@@ -739,6 +739,21 @@ function meshes(part,into){const out={textured:new Map(),flat:null,flicker:[]};
     out.flat=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));into.add(out.flat);}
   for(const g of (part.flicker||new Map()).values()){const set=g.frames.map((name,k)=>{const m=new THREE.Mesh(geom(g.pos,g.uv[k]),material(name,g.clear0,'double'));m.visible=k===0;into.add(m);return m;});out.flicker.push(set);}
   return out;}
+// Towns: the game's house models stop a little short of their square's edge and have no floor of their own, so the sky
+// colour showed through as a thin line along every house's foot. A plane just under the ground, in the average colour
+// of the town's most used floor picture, fills those slivers (it is only ever seen through them).
+function groundUnder(part,into){const F=part.floorY!=null?part.floorY:-60;let best=null,n=0,minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9,low=1e9;
+  for(const [key,g] of part.textured){const P=g.pos;let flat=true;
+    for(let i=0;i<P.length;i+=3){minX=Math.min(minX,P[i]);maxX=Math.max(maxX,P[i]);minZ=Math.min(minZ,P[i+2]);maxZ=Math.max(maxZ,P[i+2]);low=Math.min(low,P[i+1]);if(Math.abs(P[i+1]-F)>.01)flat=false;}
+    if(flat&&P.length/3>n){n=P.length/3;best=g.tex||key;}}
+  let col='#4a3428';
+  if(best){try{const t=ROA2.readTexture(raw.get(best)),c=ROA2.textureRGBA(t,false);let r=0,gg=0,b=0,k=0;
+    for(let i=0;i<c.length;i+=4){if(!c[i+3])continue;r+=c[i];gg+=c[i+1];b+=c[i+2];k++;}
+    if(k)col='rgb('+Math.round(r/k)+','+Math.round(gg/k)+','+Math.round(b/k)+')';}catch(e){}}
+  const pad=4000,geo=new THREE.PlaneGeometry(maxX-minX+2*pad,maxZ-minZ+2*pad);geo.rotateX(Math.PI/2);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:new THREE.Color(col),side:THREE.DoubleSide}));
+  // a little below the lowest face of the town (water and sunken squares stay visible)
+  m.position.set((minX+maxX)/2,Math.min(low,F)-2,(minZ+maxZ)/2);into.add(m);return m;}
 function dispose(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose();});scene.remove(o);}
 // movers: doors open and shut when used; other moving models (trees, buoys, brooks) loop by themselves
 let movers=[],flickers=[],lastSquare='',travelling=false;
@@ -760,6 +775,7 @@ function load(i,arrive){
     for(const [k,id] of Object.entries(sc.doors)){const [x,y]=k.split(',').map(Number),pl=slice[id-1];if(!pl)continue;const inf=built.places.find(p=>p.x===x&&p.y===y);
       placeLinks=placeLinks.filter(l=>!(l.x===x&&l.y===y));placeLinks.push({x,y,name:inf?inf.name:(pl.kind==='house'?'House':pl.kind),place:pl,detail:detail(pl),guessed:false,by:'program'});}}}catch(e){console.error(e);}
   world=new THREE.Group();world.scale.setScalar(S);const ms=meshes(built,world);scene.add(world);flickers=ms.flicker.slice();
+  if(built.sky)groundUnder(built,world);
   movers=built.movers.map(m=>{const parts=meshes(m.geometry(0),world);flickers.push(...parts.flicker);
     return {...m,parts,frame:0,target:0,t:0,open:false,loop:!m.door};});
   if(built.sky){sky=new THREE.Group();sky.scale.setScalar(S/8);meshes(built.sky,sky);sky.traverse(m=>{if(m.material){m.material.depthWrite=false;m.material.fog=false;m.renderOrder=-1;}});scene.add(sky);}
@@ -1208,13 +1224,21 @@ function openRoster(){loadCharArt();
       for(const h of party)if(!h.items||!h.items.length)ROA2CHARS.giveKit(h,rules);
       // the people who join on the way stay available for battles that use them
       heroes=party.concat(heroes.filter(h=>h.from==='joins on the way'));
-      townParty=party.map(h=>JSON.parse(JSON.stringify(h)));fillHeroes();enterWorld();}}));}
-function enterWorld(){
+      townParty=party.map(h=>JSON.parse(JSON.stringify(h)));fillHeroes();enterWorld(true);}}));}
+// Where a new game begins: the party group in the game's own GAMES/START.GAM (its GUYE block) stands in Kvirasim at
+// column 15, row 8 of the program's grid, facing west: one of the market squares, so Elsurion's greeting, the walk to
+// the tavern and both talking scenes play straight away, as in the original.
+const NEW_GAME_AT={map:'KVIRASIM',square:'P16',face:3};
+function enterWorld(fresh){
   if(!levels||!levels.length){$('gmSub').textContent='Add your copy of Star Trail first.';return;}
   let k=levels.findIndex(l=>/KVIRASIM/i.test(l.map));
   if(k<0)k=levels.findIndex(l=>l.sky);if(k<0)k=0;
-  document.body.classList.remove('booting','creating');$('hud').textContent='';load(k);}
-function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty();enterWorld();}   // the game's starter party (ready-made six)
+  document.body.classList.remove('booting','creating');$('hud').textContent='';load(k);
+  if(fresh&&/KVIRASIM/i.test(mapKey(level)||'')){evState={flags:[],vars:{},started:[],cells:{}};
+    const sc=evScript(),c=window.ROA2EVENTS&&ROA2EVENTS.toCell(NEW_GAME_AT.square,sc?sc.height:built.h);
+    if(c){const C=built.cell*S;player.x=c.column*C;player.z=c.row*C;player.yaw=-NEW_GAME_AT.face*Math.PI/2;lastSquare=squareAt(player.x,player.z).join(',');
+      setTimeout(()=>evStepOn(c.column,c.row),400);}}}
+function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty();enterWorld(true);}   // the game's starter party (ready-made six)
 // ---- how it plays: Classic to full Rabblings Engine ----
 // Same shape as the Xeen player's slider: every option has a classic way (as Star Trail did
 // it in 1994) and a Rabblings way, and the slider turns the Rabblings ways on in this order.
