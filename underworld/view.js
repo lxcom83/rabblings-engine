@@ -11,10 +11,11 @@ const FRAG='uniform sampler2D map;uniform vec4 uSh;uniform float uMode;uniform v
  'float lit(vec4 s,float d){if(d>s.z+0.5)return 0.0;float r=s.x+s.y*max(0.0,d+s.w/8.0)/10.0;if(r>16.0)return 0.0;float l=clamp(r,0.0,15.0);if(uMode<0.5)l=floor(l+0.5);return tab(l);}'+
  'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;vec4 a=uAmb[int(vL+0.5)];float b=uMode>1.5?1.0-0.25*clamp(vD/20.0,0.0,1.0):max(lit(uSh,vD),a.z>0.0?lit(a,vD):0.0);b=max(b,uGlow);gl_FragColor=uMode>2.5?vec4(vD/32.0,fract(vD),0.0,1.0):vec4(c.rgb*vS*b*uTint+uTint*0.0,uAlpha);}';
 class View{
-  constructor(el){this.r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:!!window.UW_TEST});this.r.setPixelRatio(Math.min(2,devicePixelRatio||1));el.appendChild(this.r.domElement);
-    this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0);this.cam=new THREE.PerspectiveCamera(68,1,.03,60);this.cam.rotation.order='YXZ';
+  constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
+    this.V=RabView3D.create({parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
+    this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
     this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uTab:{value:Array.from({length:16},(_,i)=>1-i/15)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
-  size(){const w=innerWidth,h=innerHeight;this.r.setSize(w,h);this.cam.aspect=w/h;this.cam.fov=w<h?80:66;this.cam.updateProjectionMatrix();}
+  size(){this.V.fit();this.cam.fov=innerWidth<innerHeight?80:66;this.cam.updateProjectionMatrix();}
   use(game){this.g=game;this.G=game.G;this.R=game.R;for(const t of this.tex.values())t.dispose();this.tex.clear();for(const m of this.mats.values())m.dispose();this.mats.clear();this.moving=[];}
   /* ---------- pictures ---------- */
   image(p,pal){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h),a=d.data;pal=pal||this.G.pal;for(let i=0;i<p.px.length&&i<p.w*p.h;i++){const v=p.px[i];if(!v&&!p.solid)continue;a[i*4]=pal[v*3];a[i*4+1]=pal[v*3+1];a[i*4+2]=pal[v*3+2];a[i*4+3]=255;}g.putImageData(d,0,0);return c;}

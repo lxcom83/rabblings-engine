@@ -4,7 +4,8 @@
    RabMixer.create({bank}) -> {unlock, music(name, xmiBytes, force, once), stopMusic, sound(samples, rate, kind), stopSpeech,
                                set musicOn, set soundOn, setVolume(0..1), current,
                                add(name, samples, rate), has(name), play(name, {vol, rate, loop}) -> {stop(), rate, vol},
-                               cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd()}
+                               cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd(),
+                               context(), output() (for a game's own sound node, such as audio/adlib.js's worklet)}
    The AdLib music needs audio/opl.js and audio/miles.js on the page; sounds and CD tracks work without them. */
 (function(root){
 'use strict';
@@ -53,7 +54,9 @@ function create(opts){
     cd(pcm,o){o=o||{};api.stopCd();if(!pcm||!ctx||!musicOn)return;const d=pcm instanceof Int16Array?pcm:new Int16Array(pcm.buffer||pcm,pcm.byteOffset||0,(pcm.byteLength||pcm.length)>>1);
       const n=d.length>>1,b=ctx.createBuffer(2,Math.max(1,n),44100),L=b.getChannelData(0),R=b.getChannelData(1);for(let i=0;i<n;i++){L[i]=d[2*i]/32768;R[i]=d[2*i+1]/32768;}
       cdSrc=ctx.createBufferSource();cdSrc.buffer=b;cdSrc.loop=o.loop!==false;cdGain=ctx.createGain();cdGain.gain.value=o.vol==null?0.6:o.vol;cdSrc.connect(cdGain);cdGain.connect(master);cdSrc.start();},
-    stopCd(){if(cdSrc)try{cdSrc.stop();}catch(e){}cdSrc=null;}};
+    stopCd(){if(cdSrc)try{cdSrc.stop();}catch(e){}cdSrc=null;},
+    /* for a game's own sound node (an AudioWorklet): the one AudioContext of the page, and the volume it should join */
+    context(){start();return ctx;},output(){start();return master;}};
   return api;}
 root.RabMixer={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.RabMixer;

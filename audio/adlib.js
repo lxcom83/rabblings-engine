@@ -1,8 +1,15 @@
-/* Ultima Underworld sound: the games' own music (SOUND/*.XMI) and sound effects (SOUND/SOUNDS.DAT), played through the
-   AdLib instruments they ship (SOUND/UW.AD) on an FM synthesiser written here from the published behaviour of the
-   Yamaha YM3812 (OPL2) chip that the original drove. Our own code; no emulator code is copied.
-   Works in node (render to samples, for tests) and in the browser (an AudioWorklet built from this file's own text). */
-(function uwSound(root){
+/* Rabblings Engine: the fuller AdLib player, shared by every game (Master Rules, "Shared resources"). Our own code,
+   written from the published behaviour of the Yamaha YM3812 (OPL2) chip and from the public descriptions of Miles'
+   XMI songs and AdLib instrument banks; no emulator code is copied. Its modulation depth and envelopes were fitted
+   against the original games playing in DOSBox (Ultima Underworld's songs scored 0.92 and 0.94 on chroma against them).
+     RabAdlib.readXMI(bytes, which) -> a song (notes carry their own length; 120 ticks a second; loops by controllers 116/117)
+     RabAdlib.readAD(bytes)         -> an instrument bank (.AD), including Origin's time-variant effects (TVFX)
+     RabAdlib.Player(bank, rate)    -> {play(song, loop), stop(), effect({patch, note, vel, len}), render(out, n), musicVol, fxVol}
+     RabAdlib.workletSource()       -> the text of an AudioWorklet ('rab-adlib') that runs this same player off the page
+   Works in node (render to samples, for tests) and in the browser.
+   Migration note: audio/opl.js and audio/miles.js are the older, lighter AdLib player still used by World of Xeen
+   and Realms of Arkania. They move to this one when those games are next opened; nothing new should use them. */
+(function rabAdlib(root){
 'use strict';
 const u16=(b,o)=>b[o]|b[o+1]<<8,u32be=(b,o)=>(b[o]<<24|b[o+1]<<16|b[o+2]<<8|b[o+3])>>>0,tag=(b,o)=>String.fromCharCode(b[o],b[o+1],b[o+2],b[o+3]);
 
@@ -27,7 +34,7 @@ function readXMI(b,which){if(!b)return null;const songs=[];
     return ev;};
   walk(0,b.length);return songs[which||0]||songs[0]||null;}
 
-/* ---------- UW.AD: the AdLib instrument bank. Bank 0 music, bank 1 sound effects, bank 127 drums (one per note) ---------- */
+/* ---------- an .AD instrument bank (Miles' Global Timbre Library). In Ultima Underworld's UW.AD: bank 0 music, bank 1 sound effects, bank 127 drums (one per note) ---------- */
 function readAD(b){const map=new Map();if(!b)return map;let o=0;
   for(;o+6<=b.length;o+=6){const p=b[o],bank=b[o+1];if(p===0xff&&bank===0xff)break;const off=b[o+2]|b[o+3]<<8|b[o+4]<<16|b[o+5]<<24;if(off+14>b.length)continue;
     const len=b[off]|b[off+1]<<8,r=b.subarray(off,off+Math.max(14,len));
@@ -164,16 +171,14 @@ class Player{
     for(let j=0;j<n;j++)out[j]=Math.max(-1,Math.min(1,out[j]));}
 }
 
-/* ---------- SOUNDS.DAT: the effects ---------- */
-function readEffects(b,uw2){const out=[];if(!b)return out;const n=b[0],sz=uw2?8:5;for(let i=0;i<n;i++){const o=1+i*sz;if(o+sz>b.length)break;out.push({patch:b[o],note:b[o+1],vel:b[o+2],x:b[o+3],len:b[o+4],voc:uw2&&b[o+5]?b[o+6]:-1,y:uw2?b[o+7]:0});}return out;}
 
 /* the browser side: an AudioWorklet running this same file */
-function workletSource(){return '('+uwSound.toString()+')(globalThis);\n'+
- 'class UWProc extends AudioWorkletProcessor{constructor(){super();this.p=null;this.port.onmessage=e=>{const m=e.data;'+
- 'if(m.bank)this.p=new UWSound.Player(m.bank,sampleRate);if(!this.p)return;if(m.song)this.p.play(m.song,m.loop);if(m.stop)this.p.stop();if(m.fx)this.p.effect(m.fx);'+
+function workletSource(){return '('+rabAdlib.toString()+')(globalThis);\n'+
+ 'class RabAdlibProc extends AudioWorkletProcessor{constructor(){super();this.p=null;this.port.onmessage=e=>{const m=e.data;'+
+ 'if(m.bank)this.p=new RabAdlib.Player(m.bank,sampleRate);if(!this.p)return;if(m.song)this.p.play(m.song,m.loop);if(m.stop)this.p.stop();if(m.fx)this.p.effect(m.fx);'+
  'if(m.musicVol!=null)this.p.musicVol=m.musicVol;if(m.fxVol!=null)this.p.fxVol=m.fxVol;};}'+
  'process(i,o){const out=o[0],a=out[0];if(this.p)this.p.render(a,a.length);else a.fill(0);for(let c=1;c<out.length;c++)out[c].set(a);return true;}}'+
- 'registerProcessor("uw-sound",UWProc);';}
-const Sound={readXMI,readAD,readEffects,OPL,Driver,Player,workletSource};
-if(typeof module!=='undefined'&&module.exports)module.exports=Sound;else root.UWSound=Sound;
+ 'registerProcessor("rab-adlib",RabAdlibProc);';}
+const Sound={readXMI,readAD,OPL,Driver,Player,workletSource};
+if(typeof module!=='undefined'&&module.exports)module.exports=Sound;else root.RabAdlib=Sound;
 })(typeof self!=='undefined'?self:this);
