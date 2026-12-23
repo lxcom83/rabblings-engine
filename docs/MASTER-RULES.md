@@ -1,16 +1,52 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.7.** The master copy is kept by the engine owner. If this copy and the
-> master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.8.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.7, 23 December 2026.
-**Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and
-engine). Any other copy, including one on the website or in a project, is a copy and says which
-version it is. Only the engine owner approves a change, and every change raises the version.
-**Supersedes:** every earlier integration or "adding a game" document. Where another document
-disagrees with this one, this one wins.
-**Audience:** anyone adding to the engine or changing it, including an AI working on its own.
-This document is self-contained; you should not need another one to follow it.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.8, 24 December 2026.
+**Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
+**Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
+**Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
+
+---
+
+## The rules in plain words
+
+This page is a summary for people. Everything after it is the rules in full, and where the two differ, the full rules win.
+
+### If you play
+
+- **Bring your own copy.** You play from a game you own. We never give out, host or bundle anyone's game (apart from a small cover picture on each game's card). Where a game is still sold, we point you to the rightful seller.
+- **Your files stay yours.** They are read on your device and never uploaded or stored. We can remember where your folder is, but not what's in it.
+- **Classic means classic.** The original's screens and rules are always there. Every modern improvement is optional, and you choose how modern the game feels.
+- **Your saves are yours.** They are kept on your device, can be exported as a file, and only leave your device if you ask.
+- **Nothing fails silently.** If something goes wrong, you're told in plain words.
+- **You never have to sign in to play.** Only playing online with others needs a free account.
+
+### If you make mods
+
+- **Mods are data, never code.** YAML rules, levels, art and audio. The engine never runs anything from a mod.
+- **Change only what you need.** A mod lays over the game's published rules, entry by entry. The last mod loaded wins, and you set the order with a number on the folder name, like `my-mod~2`.
+- **Say how it should be played.** A mod can set the game's options, say what it needs (keyboard, touch, screen size) and what it was tested on. The player keeps the final say.
+- **Full colour, at 2, 3 or 4 times the original size, or more.** New art isn't held to the old colour limits.
+- **Never ship the original's files.** Reworked material is your own responsibility, and the rights stay with the original creator.
+- **We don't list or link mods.** Share yours wherever you like.
+
+### If you build on the engine
+
+- **Playable first.** A game must play the same as the original, checked side by side, before anything modern is added.
+- **Write your own code.** Learn the game from your own copy and the original running, not from someone else's rewrite. Say what you read.
+- **Mark every guess.** Where the original's behaviour isn't known yet, say so in writing.
+- **Share, don't copy.** Use the engine's shared parts. Build something separate only when they truly can't do the job.
+- **Test everything,** including with broken files.
+- **Multiplayer costs nothing.** It uses only free services that can't start a bill, and no game depends on it.
+- **Nothing goes live until it has been independently reviewed and the engine owner says so.**
+
+### The four stages every game goes through
+
+1. **Read the files.**
+2. **Playable, the same as the original.** This is the gate.
+3. **Improvements,** each one optional. Mods and save files arrive here.
+4. **Controllers, touch and phones.**
 
 ---
 
@@ -18,22 +54,14 @@ This document is self-contained; you should not need another one to follow it.
 
 **We preserve old games and bring them to the next generation.**
 
-We do this with respect for the people who made them. Every player plays from a copy they own,
-bought where the game is still sold, so the rightful owner is paid. The engine adds to a game;
-it never replaces the purchase. We are not here to undermine anyone's work. We are here to keep
-it alive.
+We do this with respect for the people who made them. Every player plays from a copy they own, bought where the game is still sold, so the rightful owner is paid. The engine adds to a game; it never replaces the purchase. We are not here to undermine anyone's work. We are here to keep it alive.
 
 ## Vision
 
-- **Old games stay alive when people can keep playing them and keep changing them.** A game
-  nobody can run has already expired. A game nobody can modify has an expiry date.
-- **One engine, many games.** Each game is first made to play exactly as it did. Then every
-  game gains the same optional improvements together, built once and shared.
-- **Open to modders.** Each game's rules are published as plain YAML files that anyone can read
-  and override, in the way OpenXcom does it. Levels become editable too, once the engine has a
-  unified level format and an editor.
-- **Faithful by default.** The player chooses how modern the game feels. "Classic" always
-  behaves as the original did.
+- **Old games stay alive when people can keep playing them and keep changing them.** A game nobody can run has already expired. A game nobody can modify has an expiry date.
+- **One engine, many games.** Each game is first made to play exactly as it did. Then every game gains the same optional improvements together, built once and shared.
+- **Open to modders.** Each game's rules are published as plain YAML files that anyone can read and override, in the way OpenXcom does it. Levels become editable too, once the engine has a unified level format and an editor.
+- **Faithful by default.** The player chooses how modern the game feels. "Classic" always behaves as the original did.
 
 ## Scope
 
@@ -42,7 +70,8 @@ it alive.
 - bringing an existing older game into the engine, played from the player's own copy (Path B)
 - building a brand-new game on the engine (Path A)
 - the shared code every game uses
-- modding, saves, the loading screen and the engine page
+- modding, saves, multiplayer, the loading screen and the engine page
+- the fixed limits and file contracts that reviews check against
 - how work is reviewed and when it goes live
 
 **This document does not cover:**
@@ -53,44 +82,34 @@ it alive.
 - any individual game's status. Those live in each game's own import document.
 
 **What the engine ships:** our own code, our own art, and the YAML rulesets.
-**What the engine never ships:** any art, audio, text, level or file from another company's
-game. The player always supplies those from a copy they own. The one stated exception is a
-small cover image on the engine page (see "Game assets").
+**What the engine never ships:** any art, audio, text, level or file from another company's game. The player always supplies those from a copy they own. Nothing from another company's game is shipped except the one cover image allowed on a game's card (see "Game assets").
 
 ---
 
 ## The rules on one screen
 
-Every item is explained further down. If you read only one section, read this one.
+Every item is explained further down. If you are adding to the engine or changing it and read only one section, read this one. "The rules in plain words", at the top, is the version for everyone else.
 
-1. **The owner gets paid.** Every player brings a copy they own. Nothing from an original game
-   is ever shipped, hosted or bundled by us, except the one cover image allowed on a game's card.
-2. **Playable first.** A game plays the same as the original, tested side by side, before any
-   improvement is added.
-3. **Licence before code.** Record what you read to learn the game. Learn from the player's own
-   copy and the original running, not from someone else's rewrite of it.
-4. **Use the shared resources wherever possible.** Build something separate only when the shared
-   version cannot do the job, and then extend the shared version if you can.
+1. **The owner gets paid.** Every player brings a copy they own. Nothing from an original game is ever shipped, hosted or bundled by us, except the one cover image allowed on a game's card.
+2. **Playable first.** A game plays the same as the original, tested side by side, before any improvement is added.
+3. **Licence before code.** Record what you read to learn the game. Learn from the player's own copy and the original running, not from someone else's rewrite of it.
+4. **Use the shared resources wherever possible.** Build something separate only when the shared version cannot do the job, and then extend the shared version if you can.
 5. **Decode byte-exact, with tests,** and compare against the original from day one.
-6. **Every guess is marked.** Where the original's behaviour is not yet known, our stand-in is
-   labelled "(ours)" and listed in the game's original-vs-ours document.
-7. **One card per series.** The engine page describes and opens a game. Files are loaded on the
-   game's own loading screen, in two steps: load your game, then load mods.
-8. **Features live at the narrowest layer that serves them** (engine, series or title) and are
-   promoted, never copied.
+6. **Every guess is marked.** Where the original's behaviour is not yet known, our stand-in is labelled "(ours)" and listed in the game's original-vs-ours document.
+7. **One card per series.** The engine page describes and opens a game. Files are loaded on the game's own loading screen, in two steps: load your game, then load mods.
+8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied.
 9. **Improvements are optional,** on the Classic / Rabblings slider.
-10. **Moddable.** A data-only YAML ruleset for every game, overridden by mods the player loads.
-    Mods are data too: never code.
+10. **Moddable.** A data-only YAML ruleset for every game, overridden by mods the player loads. Mods are data too: never code. A mod can say which settings it is meant to be played with, and which devices it was built for; the player keeps the final say.
 11. **Saves** are kept locally, can be exported and imported as a file, and carry a version.
 12. **Fail in words.** Every error reaches the player as a plain sentence, never a blank screen.
-13. **Reviewed before it is added. Live only when the engine owner says so.**
+13. **Multiplayer costs nothing.** It is built only from free services that cannot start a bill, players send moves and never game files, and no game depends on it.
+14. **Reviewed before it is added. Live only when the engine owner says so.**
 
 ---
 
 ## The four stages
 
-Every imported game moves through the same four stages, in this order. A game can be live and
-honestly described well before Stage 4, but it is only called finished after it.
+Every imported game moves through the same four stages, in this order. A game can be live and honestly described well before Stage 4, but it is only called finished after it.
 
 | Stage | Name | What it means |
 | --- | --- | --- |
@@ -99,43 +118,27 @@ honestly described well before Stage 4, but it is only called finished after it.
 | **3** | User-friendly improvements and Rabblings slider options | Modern features, each optional. Mod loading and save export arrive here. Runs smoothly on phone-class hardware |
 | **4** | UI, controllers and other devices | The shared interface skin, controller support, phone and tablet touch controls. Playable on a phone |
 
-**Improvements are built once, for every game together.** Do not write a modern feature inside
-one title's code. It belongs in the shared layer, or in the series layer when it only makes
-sense for one series (see "Where a feature lives").
+**Improvements are built once, for every game together.** Do not write a modern feature inside one title's code. It belongs in the shared layer, or in the series layer when it only makes sense for one series (see "Where a feature lives").
 
-**Classic always keeps the original.** Whatever Stages 3 and 4 add, the Classic setting still
-shows the original's own screens and plays by the original's own rules.
+**Classic always keeps the original.** Whatever Stages 3 and 4 add, the Classic setting still shows the original's own screens and plays by the original's own rules. Those screens are drawn at run time from the player's own copy. Classic never means original art bundled with the engine.
 
-**Until a game passes Stage 2, the engine's own pages must not call it supported, playable or
-emulated.** Say what works and what does not, in the player's terms.
+**Until a game passes Stage 2, the engine's own pages must not call it supported, playable or emulated.** Say what works and what does not, in the player's terms.
 
 ---
 
 ## Game assets: always the player's own copy
 
-**The engine ships no art, audio, maps, text or level data from any other company's game. The
-player supplies their own files by folder pick, file pick or drag-and-drop.**
+**The engine ships no art, audio, maps, text or level data from any other company's game. The player supplies their own files by folder pick, file pick or drag-and-drop.**
 
-This rule does not bend for any of the following. Each is a trap that has caught projects
-before.
+This rule does not bend for any of the following. Each is a trap that has caught projects before.
 
-- **Freeware, shareware or a free download.** Free to obtain is not licensed to redistribute.
-  Being able to download something says nothing about your right to ship it.
-- **Open-sourced code.** A company releasing its source does not necessarily release the art,
-  music and level data with it. Check what the licence covers, asset by asset, before assuming.
-- **Convenience.** No auto-download, no bundled starter assets, no mirroring, no fetching from
-  an archive, no "we'll include the demo so people can try it".
+- **Freeware, shareware or a free download.** Free to obtain is not licensed to redistribute. Being able to download something says nothing about your right to ship it.
+- **Open-sourced code.** A company releasing its source does not necessarily release the art, music and level data with it. Check what the licence covers, asset by asset, before assuming.
+- **Convenience.** No auto-download, no bundled starter assets, no mirroring, no fetching from an archive, no "we'll include the demo so people can try it".
 
-**The player's files are never stored.** Read them in the page. Never upload them, never cache
-them, never write them to disk or browser storage. Two things are not storage in this sense:
-remembering *where* a folder is (a permission handle, not the bytes), and a level or art export
-the player asks for, which is written to their own machine (see "Levels" and "Art and audio").
+**The player's files are never stored.** Read them in the page. Never upload them, never cache them, never write them to disk or browser storage. Two things are not storage in this sense: remembering *where* a folder is (a permission handle, not the bytes), and a level or art export the player asks for, which is written to their own machine (see "Levels" and "Art and audio").
 
-**One exception: cover art on the engine page.** A game's card may show one small image of its
-original cover, only to identify the game, beside the link to where it can be bought. Nothing
-else from an original game is ever shown or shipped. The image is removed at once if the
-rightful owner asks. This is the engine owner's decision and an accepted risk; it is not a
-licence to add screenshots or in-game art.
+**One exception: cover art on the engine page.** A game's card may show one small image of its original cover, only to identify the game, beside the link to where it can be bought. Nothing else from an original game is ever shown or shipped. The image is removed at once if the rightful owner asks. This is the engine owner's decision and an accepted risk; it is not a licence to add screenshots or in-game art.
 
 **If in doubt, require the upload.** It costs the player one folder pick.
 
@@ -145,10 +148,7 @@ licence to add screenshots or in-game art.
 
 Everything contributed ships under **PolyForm Noncommercial 1.0.0**.
 
-**Allowed:** learning a game's formats and rules from the player's own copy. That includes its
-data files, its program, and the original running. We read, we understand, and then we write
-our own code. This is our position under the law as it stands; if the law changes, this rule is
-revisited.
+**Allowed:** learning a game's formats and rules from the player's own copy. That includes its data files, its program, and the original running. We read, we understand, and then we write our own code. This is our position under the law as it stands; if the law changes, this rule is revisited.
 
 **Not allowed:**
 
@@ -156,36 +156,19 @@ revisited.
 - pasting in decompiler output or anyone else's source
 - tracing, sampling or lifting anything
 
-**Other people's rewrites and decompiles.** Going forward, we do not learn a game from someone
-else's rewrite or decompile under an incompatible licence. A copyleft licence forbids adding
-restrictions, so nothing derived from such a project can ship under PolyForm Noncommercial. We
-learn the game from the player's own copy and the original running. If there is truly no other
-way to get a fact, ask the engine owner first and record it in the licence statement.
+**Other people's rewrites and decompiles.** Going forward, we do not learn a game from someone else's rewrite or decompile under an incompatible licence. A copyleft licence forbids adding restrictions, so nothing derived from such a project can ship under PolyForm Noncommercial. We learn the game from the player's own copy and the original running. If there is truly no other way to get a fact, ask the engine owner first and record it in the licence statement.
 
-**Older work is checked when it is next opened.** Where existing code says it followed such a
-project, its position is "unchecked", not "fine". When that game is brought up to this
-standard, the code is compared, and anything shaped like the other project is rebuilt from the
-game itself.
+**Older work is checked when it is next opened.** Where existing code says it followed such a project, its position is "unchecked", not "fine". When that game is brought up to this standard, the code is compared, and anything shaped like the other project is rebuilt from the game itself.
 
-**Why this matters.** A loader was once submitted that had been "made by reading" a copyleft
-decompile. Its scripts matched that project's code step for step and dozens of its addresses
-matched that project's list. The whole derived portion had to be rebuilt from scratch from the
-game's own program. Code written from someone else's source copies its shape: the same names,
-the same order of steps. Code written from the game itself has none of that to copy.
+**Why this matters.** A loader was once submitted that had been "made by reading" a copyleft decompile. Its scripts matched that project's code step for step and dozens of its addresses matched that project's list. The whole derived portion had to be rebuilt from scratch from the game's own program. Code written from someone else's source copies its shape: the same names, the same order of steps. Code written from the game itself has none of that to copy.
 
-**Disclose up front.** Each game's import document records what was read, what was used and
-what was written by us, with a short record of the tools used and how each format and rule was
-worked out, so a review does not rely on anyone's memory. A declared dependency can be worked
-around; a discovered one means a rewrite. Where a third-party project is credited, that credit
-is deliberate and its licence was checked first.
+**Disclose up front.** Each game's import document records what was read, what was used and what was written by us, with a short record of the tools used and how each format and rule was worked out, so a review does not rely on anyone's memory. A declared dependency can be worked around; a discovered one means a rewrite. Where a third-party project is credited, that credit is deliberate and its licence was checked first.
 
 ---
 
 ## Shared resources
 
-**Use the shared resources wherever possible. Build something separate only when the shared
-version cannot do the job, and then extend the shared version if you can. A game keeps its own
-code only for what is truly unique to it, such as how its world is stored.**
+**Use the shared resources wherever possible. Build something separate only when the shared version cannot do the job, and then extend the shared version if you can. A game keeps its own code only for what is truly unique to it, such as how its world is stored.**
 
 A thin per-game adapter is fine. A second copy of something the engine already provides is not.
 
@@ -194,57 +177,67 @@ A thin per-game adapter is fine. A second copy of something the engine already p
 | Module | Covers |
 | --- | --- |
 | `audio/opl.js` | OPL2 / AdLib synthesis |
+| `audio/adlib.js` | AdLib instrument and music playback |
 | `audio/miles.js` | Miles Sound System |
 | `audio/mixer.js` | Mixing and playback |
 | `audio/voc.js` | VOC sample decoding |
 | `input/pad.js` | Controllers, key and button remapping |
 | `mod/yaml.js` | YAML reading |
-| `mod/modfolder.js` | Mod overrides (being upgraded to the layout in this document) |
+| `mod/mods.js` | The mod loader: the `MODS` layout, laying mods over a ruleset by `id`, load order and the load report |
+| `mod/modfolder.js` | The older single `MOD` folder layout, kept only until the games still using it move across. Never build on it |
 | `import/iso.js` | CD images and loose CD files |
+| `import/zip.js` | Zip reading |
 | `import/doom/wad.js`, `wadmesh.js` | WAD reading and mesh building |
 | `ui/options.js` | Options screen, including the Classic / Rabblings slider |
 | `ui/battlehud.js` | Combat HUD |
 | `ui/skin.js` | The shared interface skin and icon set |
+| `ui/loadscreen.js` | The loading screen: load your game, then load mods |
+| `ui/roster.js` | Party and character lists |
 | `render/upscale.js` | Sprite and texture upscaling |
 | `render/weather.js` | Weather effects |
+| `fx/fx.js`, `projectiles.js` | Fight effects: projectiles, hit bursts, damage numbers, target ring |
+| `lib/three/` | The engine's own copy of the 3D library, served from the engine's address |
+| `render/view3d.js` | The shared 3D machinery: the camera, the redraw loop, fitting the picture to the screen, flat pictures that face the player, colour tables, distance fade |
+| `lib/saves.js` | Shared saves: the local store, export and import, versions and migrations |
+| `lib/text.js` | The shared text decoder for old code pages |
+| `lib/gamefolders.js` | Remembered folders: one-click return to a game folder and its usual mods |
+
+This table is checked against the engine repository whenever the version is raised, and a branch that adds a shared module adds its row when it is merged. Where the two disagree, the repository is right: look there before asking, and never write a second copy of something it already holds.
 
 ### What is planned
 
-These are part of the standard, and they are built before the games that depend on them. Until
-each one lands, ask the engine owner how to proceed rather than writing a private version.
+These are part of the standard, and they are built before the games that depend on them. Until each one lands, ask the engine owner how to proceed rather than writing a private version.
 
 | Planned piece | Covers |
 | --- | --- |
-| Shared 3D machinery | The camera, the redraw loop, fitting the picture to the screen, flat pictures that face the player, colour tables, distance fade |
-| Mod loader | The "load mods" step, the `MODS` layout, load order and the load report. It replaces the older single `MOD` folder in one deliberate change, with a note telling modders how to move an existing mod across |
-| Shared saves | Local store, export and import, versions and migrations |
-| Shared text decoder | Old code pages (CP437, CP850 and others) |
-| Remembered folders (`lib/gamefolders.js`) | One-click return to a game folder and its usual mods |
+| Shared option names | One published list of names for the options every game shares, so a mod's `settings:` block means the same in every game. Until it lands, each game's options keep their own names |
+| Events for every game | The shared event language, today used by Path A games, offered to mods of imported games |
+| Schemas and "Check a mod" | A JSON Schema for each ruleset, and the checking step on the engine page |
+| Strings files | `strings/<language>.yaml` for mods and translations |
+| Full-colour sprite sets | Declared scales, tint and glow masks, and the replacements for palette effects |
+| Save pictures and the header fields new in 1.8 | The settings in effect, and the optional small picture in exported saves, and separate version numbers for the wrapper and the game's data (today `version` is the data's) |
+| Original-save converters | Per game, where the format is known |
+| Multiplayer | Hot seat first, then turn-based online, then live play |
+| Mod loader brought up to 1.8 | Size goals that warn instead of leaving files out, the safety limits, required metadata keys, settings, devices and dependencies. Until this lands, the loader still leaves out files over the size goals |
+| Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
+
+**Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
 
 ### 3D code
 
-- **The general 3D machinery is shared.** Each game supplies only its own world-builder: the
-  part that turns that game's level data into walls, floors and objects.
-- **Differences that are really settings stay settings.** Eye height, width of view and
-  stretched old-monitor pixels are options a game sets on the shared machinery, not separate
-  code.
+- **The general 3D machinery is shared.** Each game supplies only its own world-builder: the part that turns that game's level data into walls, floors and objects.
+- **Differences that are really settings stay settings.** Eye height, width of view and stretched old-monitor pixels are options a game sets on the shared machinery, not separate code.
 - **No 3D code in a web page.** It lives in a `.js` module, never inline in `index.html`.
 - **If a game truly cannot fit the shared machinery, ask before building around it.**
 
 ### Rules for all code
 
-1. **Game-specific code stays in the game's folder.** The shared layer never learns a game's
-   name. No `if (game === '…')` in `render/`, `audio/` or `ui/`.
-2. **Settings go through `ui/options.js`,** one namespaced key per game. Do not invent a new
-   storage key.
-3. **Keys are read through `input/pad.js` from the start,** so Stage 4 adds controllers and
-   touch without rewriting a game's controls.
-4. **Tests are not optional.** Add the game's test file to `tests/`. The whole suite must still
-   pass.
-5. **No breaking change to a shared module without a migration note.** Say what changed, which
-   games use it, and how each one moves across.
-6. **If these rules do not cover your case, ask before inventing.** A new shared module is a
-   decision for the engine owner, not for the game being added.
+1. **Game-specific code stays in the game's folder.** The shared layer never learns a game's name. No `if (game === '…')` in `render/`, `audio/` or `ui/`.
+2. **Settings go through `ui/options.js`,** one namespaced key per game. Do not invent a new storage key.
+3. **Keys are read through `input/pad.js` from the start,** so Stage 4 adds controllers and touch without rewriting a game's controls.
+4. **Tests are not optional.** Add the game's test file to `tests/`. The whole suite must still pass. A test is one file run as `node tests/<game>.js`, with no network, needing nothing beyond what the repository's README lists under "Tests". It builds its own hand-made data, never reads a real game file, prints what it checked and exits with an error if anything failed. Anything that needs a real browser is a separate, named test and says how to run it.
+5. **No breaking change to a shared module without a migration note.** Say what changed, which games use it, and how each one moves across.
+6. **If these rules do not cover your case, ask before inventing.** A new shared module is a decision for the engine owner, not for the game being added.
 
 ---
 
@@ -252,49 +245,34 @@ each one lands, ask the engine owner how to proceed rather than writing a privat
 
 ### Before any code: the licence check
 
-Record the finding in the game's import document before building anything. See "Licence"
-above.
+Record the finding in the game's import document before building anything. See "Licence" above.
 
 ### Stage 1 — Read the files
 
 Write decoders for the game's formats, with tests over hand-made data.
 
-- **Verify byte-exact.** Check the output size **and** the input consumed. Never accept "it
-  renders". A decoder once used a repeat count one too high: it filled the buffer correctly
-  and sheared every image, and only the consumed-length check caught it.
-- **Say which release you built against.** Different releases of the same game differ in file
-  names, layout, version and sometimes content. Record the release and version in the game's
-  import document and in its `FORMATS.md`.
-- **Make the loader forgiving.** Recognise files by what they are, not only by name. Treat file
-  names as case-insensitive.
-- **Unknown versions.** If the player's copy is a version you have not tested, say so and carry
-  on if you can. If you cannot read it, say which version it is and which ones work.
-- **Decode text deliberately.** Old games store text in old code pages, not in anything a
-  browser assumes. Decode every string through the right code page, using the shared decoder.
+- **Verify byte-exact.** Check the output size **and** the input consumed. Never accept "it renders". A decoder once used a repeat count one too high: it filled the buffer correctly and sheared every image, and only the consumed-length check caught it.
+- **What byte-exact means.** For a compressed or packed format, the decoded output matches a known-good decode byte for byte, and the decoder consumed exactly the bytes the format says it should. For a container, every entry is found, at the right offset and length. For a converter that writes a format back, such as an original save, the file written matches the original byte for byte.
+- **Say which release you built against.** Different releases of the same game differ in file names, layout, version and sometimes content. Record the release and version in the game's import document and in its `FORMATS.md`.
+- **Make the loader forgiving.** Recognise files by what they are, not only by name. Treat file names as case-insensitive.
+- **Unknown versions.** If the player's copy is a version you have not tested, say so and carry on if you can. If you cannot read it, say which version it is and which ones work.
+- **Decode text deliberately.** Old games store text in old code pages, not in anything a browser assumes. Decode every string through the right code page, using the shared decoder.
 
-**Done when** maps, art, sound and text all load, text reads correctly in every language the
-release ships, and the tests pass.
+**Done when** maps, art, sound and text all load, text reads correctly in every language the release ships, and the tests pass.
 
 ### Stage 2 — Playable in our engine, the same as the original, tested
 
-The game runs start to finish and matches the original side by side: start-up order, first
-view, numbers, timing. Mouse and keyboard work as the original's did. Basic saving works. The
-game's YAML ruleset exists, because the game cannot run without it.
+The game runs start to finish and matches the original side by side: start-up order, first view, numbers, timing. Mouse and keyboard work as the original's did. Basic saving works. The game's YAML ruleset exists, because the game cannot run without it.
 
-**Done when** a player who owns the game can play it through and recognise it, and the
-original-vs-ours document lists what was compared and what was not. **This is the gate.**
+**Done when** a player who owns the game can play it through and recognise it, and the original-vs-ours document lists what was compared and what was not. **This is the gate.**
 
 ### Compare against the original, constantly
 
-**Run the original beside what you have built and compare them. Start in Stage 1; do not save
-it for the end.** The original is the specification, and it is sitting right there.
+**Run the original beside what you have built and compare them. Start in Stage 1; do not save it for the end.** The original is the specification, and it is sitting right there.
 
-**Keep a `<game>-original-vs-ours.md` document** from day one. Every known difference goes in
-it, so nothing is carried only in someone's head.
+**Keep a `<game>-original-vs-ours.md` document** from day one. Every known difference goes in it, so nothing is carried only in someone's head.
 
-**Say how much was compared.** The same document lists which screens, maps and rules were
-checked against the original and which were not. "Only the opening was compared" is an honest
-entry. Silence is not.
+**Say how much was compared.** The same document lists which screens, maps and rules were checked against the original and which were not. "Only the opening was compared" is an honest entry. Silence is not.
 
 **Mark every guess.** Where the original's behaviour is not yet known and we use a stand-in:
 
@@ -315,64 +293,43 @@ entry. Silence is not.
 
 **Two traps.**
 
-- *Version mismatch produces false differences.* Confirm you are comparing the same version
-  before chasing anything.
-- *Timed key presses through an emulator are unreliable.* Visual and numeric comparisons can be
-  trusted. Treat timing results as soft and verify them another way.
+- *Version mismatch produces false differences.* Confirm you are comparing the same version before chasing anything.
+- *Timed key presses through an emulator are unreliable.* Visual and numeric comparisons can be trusted. Treat timing results as soft and verify them another way.
 
-Where one emulator will not run the original faithfully, use whatever does. The rule is
-"compare against the original", not "use one particular tool".
+Where one emulator will not run the original faithfully, use whatever does. The rule is "compare against the original", not "use one particular tool".
 
 ### Stage 3 — User-friendly improvements and Rabblings slider options
 
-Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sharper sprites,
-modern combat options and the like.
+Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sharper sprites, modern combat options and the like.
 
-- **Every one is optional, on the Classic / Rabblings slider.** Classic behaves as the original
-  did. No feature is always on.
+- **Every one is optional, on the Classic / Rabblings slider.** Classic behaves as the original did. No feature is always on.
 - **Mod loading arrives here.** See "Modding".
 - **Save export and import arrive here.** See "Saves".
-- **Speed work happens here.** The game runs smoothly on phone-class hardware, even though
-  touch controls do not arrive until Stage 4. See "Treating the player properly".
-- **New screens use the shared skin from the start.** A screen the original never had, such as
-  a quest journal, is drawn with the shared interface skin, not a one-off look.
+- **Speed work happens here.** The game runs smoothly on phone-class hardware, even though touch controls do not arrive until Stage 4. See "Treating the player properly".
+- **New screens use the shared skin from the start.** A screen the original never had, such as a quest journal, is drawn with the shared interface skin, not a one-off look.
 
 ### Stage 4 — UI, controllers and other devices
 
-- **The shared interface skin,** as the Rabblings setting. Classic always keeps the original's
-  own screens.
+- **The shared interface skin,** as the Rabblings setting. Classic always keeps the original's own screens.
 - **Controllers,** through `input/pad.js`, with the key and button set-up screen.
-- **Phone and tablet touch controls,** as on-screen buttons declared `data-icon="touch/<name>"`
-  and drawn by `ui/skin.js`. Buttons meet a minimum size that a thumb can hit.
-- **Remapping never leaves a control unreachable.** If two actions are given the same key or
-  button, say so and keep the old setting until the player resolves it.
+- **Phone and tablet touch controls,** as on-screen buttons declared `data-icon="touch/<name>"` and drawn by `ui/skin.js`. Buttons meet a minimum size that a thumb can hit.
+- **Remapping never leaves a control unreachable.** If two actions are given the same key or button, say so and keep the old setting until the player resolves it.
 
-**Use the shared artwork that already exists.** If the icon set does not cover what a game
-needs, raise it. Do not draw a substitute, fall back to a text label or an emoji, or borrow an
-icon that means something else. Put the missing icon on that game's art-needed list. Interface
-art is commissioned as generic Rabblings stock and joins the shared skin, so one request serves
-every game that follows.
+**Use the shared artwork that already exists.** If the icon set does not cover what a game needs, raise it. Do not draw a substitute, fall back to a text label or an emoji, or borrow an icon that means something else. Put the missing icon on that game's art-needed list. Interface art is commissioned as generic Rabblings stock and joins the shared skin, so one request serves every game that follows.
 
 ---
 
 ## Path A — building a new game on the engine
 
-**Format.** Plain YAML: one `game.yaml`, one `maps/<id>.yaml` per map, optional
-`events/<id>.yaml`. Zip it and load it with "Load .zip" in the map builder. The engine's
-"Making games" page has the hard rules, a working template and a checklist.
+**Format.** Plain YAML: one `game.yaml`, one `maps/<id>.yaml` per map, optional `events/<id>.yaml`. Zip it and load it with "Load .zip" in the map builder. The engine's "Making games" page has the hard rules, a working template and a checklist.
 
-**Map format.** One format, versioned additively, **never forked**. Each map declares a
-`model:` and the loader dispatches on it. New capabilities arrive as optional fields; absent
-means old behaviour, and a loader that does not know a field ignores it.
+**Map format.** One format, versioned additively, **never forked**. Each map declares a `model:` and the loader dispatches on it. New capabilities arrive as optional fields; absent means old behaviour, and a loader that does not know a field ignores it.
 
-**Creatures.** The engine has art for these: gnawling, kilnborn, cinderling, warden,
-weaveleech, tallyman, kilnking, bloatmaw, flenser, hollowed, wretchmonger. A name outside that
-list is not drawn unless the game brings its own creature, with its own art, in its YAML.
+**Creatures.** The engine has art for these: gnawling, kilnborn, cinderling, warden, weaveleech, tallyman, kilnking, bloatmaw, flenser, hollowed, wretchmonger. A name outside that list is not drawn unless the game brings its own creature, with its own art, in its YAML.
 
 **Art.** Must be yours or the engine's. Nothing traced, sampled or lifted from another game.
 
-**Done when** the game plays start to finish from its zip, with no file outside the format, and
-the test suite passes.
+**Done when** the game plays start to finish from its zip, with no file outside the format, and the test suite passes.
 
 ---
 
@@ -380,40 +337,30 @@ the test suite passes.
 
 ### One card per series
 
-A game with more than one title in its series is listed once, under the series name. The card
-tells the truth in five parts:
+A game with more than one title in its series is listed once, under the series name. The card tells the truth in five parts:
 
 1. **The series name,** and which titles in it are covered.
 2. **An honest status line.** What works today and what does not, in the player's terms.
 3. **What the player needs to bring.** The exact files or folder, by name.
-4. **Where to buy it,** where the game is still sold. This sends buyers to the rightful owner.
-   We take no money and no cut from the link.
+4. **Where to buy it,** where the game is still sold. This sends buyers to the rightful owner. We take no money and no cut from the link.
 5. **One button to open it.**
 
-**Every game that has passed Stage 2 is listed.** Once a game passes the Stage 2 gate and is
-approved to go live, it gets its entry in the engine page's list of games in the same change.
-A live game is never left reachable only by a direct address. A game that has not passed
-Stage 2 may be listed too, but only labelled as an early test, with its status line saying
-what works and what does not.
+**Every game that has passed Stage 2 is listed.** Once a game passes the Stage 2 gate and is approved to go live, it gets its entry in the engine page's list of games in the same change. A live game is never left reachable only by a direct address. A game that has not passed Stage 2 may be listed too, but only labelled as an early test, with its status line saying what works and what does not.
 
-**Store links are checked once a year.** Every card's link is opened and confirmed to still
-lead to the rightful owner's own listing. A dead link is fixed or removed.
+**Store links are checked once a year.** Every card's link is opened and confirmed to still lead to the rightful owner's own listing. A dead link is fixed or removed.
 
-**If no licensed seller exists,** the card says "No licensed seller could be found" and leaves
-it at that. It never points to an unlicensed download. The player still needs their own copy.
+**If no licensed seller exists,** the card says "No licensed seller could be found" and leaves it at that. It never points to an unlicensed download. The player still needs their own copy.
 
 ### The loading screen
 
-**Files are loaded on the game's own loading screen, not on the engine page.** It has two
-steps.
+**Files are loaded on the game's own loading screen, not on the engine page.** It has two steps.
 
 **Step 1 — Load your game.** The player's own copy.
 
 - Take the files three ways: a folder picker, a file picker and drag-and-drop.
 - Accept more than one go. The player can add another folder and the screen updates.
 - Show what was found, per title in the series, with required files marked found or missing.
-- Let the player choose which title to play. Where titles combine, say so and load them
-  together.
+- Let the player choose which title to play. Where titles combine, say so and load them together.
 
 **Step 2 — Load mods for this game.** Optional, and skippable with one click.
 
@@ -423,40 +370,30 @@ steps.
 
 **Both steps:**
 
-- Offer remembered folders first, so a returning player gets their game and their usual mods
-  back in one click.
-- Say plainly what happens to the files: read in the page, never uploaded, never stored. If
-  folders are remembered, say that the location is kept and the files are not.
+- Offer remembered folders first, so a returning player gets their game and their usual mods back in one click.
+- Say plainly what happens to the files: read in the page, never uploaded, never stored. If folders are remembered, say that the location is kept and the files are not.
 
-Because mods load in their own step, it does not matter whether a game arrives as a folder, a
-zip or a CD image. A modder shares only their mod, never a copy of the game.
+Because mods load in their own step, it does not matter whether a game arrives as a folder, a zip or a CD image. A modder shares only their mod, never a copy of the game.
 
 ---
 
 ## Modding
 
-**The model is OpenXcom's: YAML files control all the rules.** When a game is brought in, we
-create the common YAML files for it. A modder takes a copy of those files, alters them, and
-loads their version as a mod.
+**The model is OpenXcom's: YAML files control all the rules.** When a game is brought in, we create the common YAML files for it. A modder takes a copy of those files, alters them, and loads their version as a mod.
 
 ### Rulesets
 
-- **Every game ships `rulesets/<game>/` as plain YAML,** read from the game itself so the
-  rebuilt version behaves correctly. The engine loads it at every start. It is due in Stage 2.
+- **Every game ships `rulesets/<game>/` as plain YAML,** read from the game itself so the rebuilt version behaves correctly. The engine loads it at every start. It is due in Stage 2.
 - **Each ruleset carries a version number,** raised whenever its contents change.
-- **Data only.** Numbers and rules: creatures and their values, items, spells, characters,
-  which music plays where. No art, no audio, no embedded files, no base64, ever.
-- **Names and short labels are allowed.** Items, spells, creatures, characters and short
-  on-screen phrases may be listed, so modders can change them.
-- **No descriptions, story text or dialogue.** Those are read from the player's own files as
-  the game runs.
+- **Data only.** Numbers and rules: creatures and their values, items, spells, characters, which music plays where. No art, no audio, no embedded files, no base64, ever.
+- **Names and short labels are allowed.** Items, spells, creatures, characters and short on-screen phrases may be listed, so modders can change them. This is the one kind of text a ruleset holds, and it stays in the ruleset.
+- **No descriptions, story text or dialogue.** Those are read from the player's own files as the game runs.
+- **Ids are permanent.** Every entry a mod can reach carries an `id` that never changes once published, because mods and saves depend on it. An entry that is renamed keeps its old id in an `aliases:` list, and the engine reads the old id as the new one. An entry that is removed stays in the file marked `retired: true`, so a mod or save that names it is told what happened rather than failing. A ruleset published before 1.8 with entries that have no `id` is given them when its game is next opened; until then, those entries behave as the merge rule says, and are replaced outright.
 - **A README beside it** names each file and what it controls.
-- **The file set is per game.** Ship what that game's rules need. `characters.yaml` and
-  `spells.yaml` are a reasonable floor.
+- **The file set is per game.** Ship what that game's rules need. `characters.yaml` and `spells.yaml` are a reasonable floor.
 - **Published on the engine page,** each file singly and as one zip.
 
-The YAML describes and references; it does not carry. A reference can be pointed somewhere
-else. A blob cannot.
+The YAML describes and references; it does not carry. A reference can be pointed somewhere else. A blob cannot.
 
 ### What a mod is
 
@@ -480,90 +417,168 @@ my-mods.zip
       art/
 ```
 
-- **A mod is data, never code.** YAML, levels, art and audio only. The engine never runs
-  anything from a mod.
-- **A mod never contains the original game's files unchanged.** Untouched art, audio and text
-  always come from the player's own copy.
-- **A mod may contain reworked material:** a level that began as an export of an original one,
-  or art the modder exported and recoloured or reworked. See "Levels" and "Art and audio".
+- **A mod is data, never code.** YAML, levels, art and audio only. The engine never runs anything from a mod.
+- **A mod never contains the original game's files unchanged.** Untouched art, audio and text always come from the player's own copy.
+- **A mod may contain reworked material:** a level that began as an export of an original one, or art the modder exported and recoloured or reworked. See "Levels" and "Art and audio".
 - **`MODS` holds one subfolder per mod.**
-- **Matching is by file name.** A YAML file in a mod lays over the ruleset file of the same
-  name.
-- **Merging is by `id`.** Within a file, a list whose entries carry an `id` merges entry by
-  entry. An existing `id` changes only the values written. A new `id` adds an entry. Anything
-  without an `id` replaces the default outright.
+- **Matching is by file name.** A YAML file in a mod lays over the ruleset file of the same name.
+- **Merging is by `id`.** Within a file, a list whose entries carry an `id` merges entry by entry. An existing `id` changes only the values written. A new `id` adds an entry. Anything without an `id` replaces the default outright.
 - **Deleting an entry.** An entry with an `id` and `delete: true` removes that entry.
-- **Keep only what you changed.** A modder starts from a copy of our file. We recommend
-  deleting every entry they did not touch, because our files are still being corrected against
-  the originals, and a full copy would silently undo later fixes. A full copy still loads.
-- **Each mod carries a `metadata.yaml`:** `id`, `name`, `version`, `author`, and the ruleset
-  version it was built on, so the loader can warn when ours has moved on.
-- **The YAML points at resources; it does not contain them.** New levels, music and art sit in
-  the mod's own subfolders and are referenced by relative path.
-- **New content is added only through mods.** New races, classes and the like come from YAML in
-  a mod, never from an in-game button.
+- **Keep only what you changed.** A modder starts from a copy of our file. We recommend deleting every entry they did not touch, because our files are still being corrected against the originals, and a full copy would silently undo later fixes. A full copy still loads.
+- **Each mod carries a `metadata.yaml`:** `id`, `name`, `version`, `author`, and the ruleset version it was built on, so the loader can warn when ours has moved on. It may also carry the settings the mod is meant to be played with and the devices it was built for (see "Mod settings" and "Devices").
+- **The YAML points at resources; it does not contain them.** New levels, music and art sit in the mod's own subfolders and are referenced by relative path.
+- **New content is added only through mods.** New races, classes and the like come from YAML in a mod, never from an in-game button.
+
+### Sharing mods
+
+- **The engine and its website never list, link to, host or recommend mods.** Not a directory, not a "featured mods" box, not a download link. We cannot check what a mod contains, and a link from us would look like approval of it.
+- **Modders share their work in their own places,** such as a Discord server or a forum, and host it wherever they choose. Those places are theirs to run.
+- **The engine page may say that mods exist** and explain how to load one. It never says where to get one.
+- **Example mods we write ourselves are not covered by this.** They are the engine's own work, hold nothing from any original game, and live with the modding guide to show how a mod is put together.
 
 ### Load order
 
 - **The last mod loaded wins.**
-- **Modders set the order with `~` and a number** on the end of the folder name:
-  `bigger-monsters~1`, `new-music~2`, `total-conversion~10`. A higher number loads later.
-- **Why `~`.** It never needs encoding in a web address, it is legal in folder names on every
-  system and inside a zip, and it rarely appears in a real name. `#` would be cut off silently
-  wherever a path is treated as a web address.
+- **Modders set the order with `~` and a number** on the end of the folder name: `bigger-monsters~1`, `new-music~2`, `total-conversion~10`. A higher number loads later.
+- **Why `~`.** It never needs encoding in a web address, it is legal in folder names on every system and inside a zip, and it rarely appears in a real name. `#` would be cut off silently wherever a path is treated as a web address.
 - **The number is compared as a number, never as text.** As text, `~10` sorts before `~2`.
-- **No number** means no stated preference. Those mods load first, in codepoint order of their
-  names.
+- **No number** means no stated preference. Those mods load first, in codepoint order of their names.
 - **Equal numbers** fall back to codepoint order of the name.
-- **Digits after the final `~` only.** A folder ending in `~` with no digits, or `~` followed
-  by something that is not a number, is a mistake. Say so in the load report; do not guess.
-- **Sort explicitly.** Never rely on the zip's own entry order, file dates or a locale-aware
-  comparison.
-- **Report the resolved order** where the player and the modder can see it: the mods loaded, in
-  the order applied, by name and number.
-- **A broken file is skipped, not fatal.** It is left out and the reason reported, with the
-  line number for YAML. The rest of the mod still applies.
-- **Unsafe zips are refused.** The loader rejects any entry whose path leaves the mod's folder,
-  any link, and any zip that unpacks beyond a stated size cap, and says why.
+- **Digits after the final `~` only.** A folder ending in `~` with no digits, or `~` followed by something that is not a number, is a mistake. Say so in the load report; do not guess.
+- **Sort explicitly.** Never rely on the zip's own entry order, file dates or a locale-aware comparison.
+- **Mods can depend on other mods.** A mod's `metadata.yaml` may carry `requires:` (mods it needs, by `id`, with the lowest version that works), `conflicts_with:` (mods it cannot run beside) and `load_after:` (mods it expects to load before it). Each is a list of mod ids; `requires` may give a version after the id, as in `requires: [kilnworks-remaster 1.2, new-music]`.
+  - A required mod that is missing, or too old, means this mod is not loaded, and the load report names what is needed.
+  - Two mods that conflict are both named, and the player chooses which to keep.
+  - The `~` number still decides the order. `load_after` never reorders anything: when the order breaks it, the load report says so, so the player or modder can fix the numbers.
+- **Report the resolved order** where the player and the modder can see it: the mods loaded, in the order applied, by name and number.
+- **A broken file is skipped, not fatal.** It is left out and the reason reported, with the line number for YAML. The rest of the mod still applies.
+- **Unsafe zips are refused.** The loader rejects any entry whose path leaves the mod's folder, any link, and any zip that breaks a safety limit, and says why. Size is a goal, not a bar: a mod larger than the size goals still loads, with a warning. The exact rules and figures are under "Fixed limits".
+
+### Mod settings
+
+**A mod says how it is meant to be played.** Its `metadata.yaml` may carry a `settings:` block naming the engine's options, Rabblings settings included, that load by default whenever the mod is loaded. The mod then plays the way its maker intended, without the player hunting through the options screen.
+
+```
+settings:
+  slider: rabblings
+  sprites:
+    upscale: orig     # the mod brings its own 4x art, so the engine does not smooth it
+  movement:
+    free: true
+  combat:
+    quicker: false
+  required: [movement.free]     # optional: settings this mod depends on
+```
+
+- **The keys are the engine's own option names.** Options every game shares have one name across all games, from the shared list of option names; a game's own options are named in that game's list. Each game publishes its full list, with allowed values and what each one does, beside its ruleset on the engine page. The names in the example above only show the shape. A key that is later renamed gets a migration, as saves do.
+- **A mod's settings block is honoured once the game has published its option list.** Before that, the block is read, listed in the load report as not yet supported, and changes nothing.
+- **They are defaults, not locks.** The options screen marks each one as set by the mod. The player can change any of them, and one button puts them back as the mod intends.
+- **Some settings are never the mod's to set:** text size, controls and key mapping, volume, subtitles, the touch layout, and anything that tunes performance for the player's own device. These belong to the player and to the access rules. A mod that lists one has it ignored and named in the load report.
+- **The player's own settings are kept apart.** A mod's settings sit on top of them while the mod is loaded. When the mod is removed, the player's own settings return untouched.
+- **A setting a mod truly depends on** may be named in the block's `required:` list, written as `group.name`. The player can still change it; the engine warns that the mod may not work as built. It warns, and never refuses.
+- **Several mods: the last loaded wins,** setting by setting, as with everything else. The load report lists every setting two mods disagreed on and which one won.
+- **An unknown key or a value that is not allowed** is skipped and named in the load report, with its line number. The rest of the mod still applies.
+
+### Devices
+
+**Not every mod plays on every device, and a mod says which ones it was made for.** Its `metadata.yaml` may carry a `devices:` block:
+
+```
+devices:
+  needs: [keyboard, mouse]
+  min_screen: 1024x600
+  aimed_at: desktop and laptop computers
+  tested_on:
+    - desktop, Chrome, keyboard and mouse
+    - laptop, Firefox, controller
+```
+
+- **`needs`** lists what the mod cannot be played without, from this list: `keyboard`, `mouse`, `touch`, `controller`. **`min_screen`** is the smallest screen it fits, in pixels. These are things the engine can check on the player's device.
+- **`aimed_at`** says in the modder's own words what the mod is meant for. It is shown to the player as written; the engine does not try to check it, because a browser cannot tell a laptop from a desktop.
+- **`tested_on`** lists what the modder actually played it on: the kind of device, the browser and the controls.
+- **When the device lacks something the mod needs,** or its screen is smaller than `min_screen`, the mods step says so in plain words before the mod loads, for example that it needs a keyboard and none was found. The player may load it anyway.
+- **A mod that declares nothing** is treated as untested and the mods step says that too.
+- **When a device cannot hold a mod's art,** the engine says so in words, never with a blank screen. It may shrink the art to fit, and says so in the load report.
+- **The engine page's own games are held to the four stages.** This section is about mods, which the engine does not review or host, so their reach is the modder's call.
+
+### Events without code
+
+**Mods change what happens through one shared event language written in YAML,** never through code. It is the same language as a Path A game's `events/<id>.yaml`, and it lives at the same place in a mod: an `events/` folder inside the mod's own subfolder, one `events/<id>.yaml` for each map or subject. There is one path and one language, for new games and mods alike.
+
+- **An event is a trigger, optional conditions, and actions:** when the party steps on this square, if they carry the brass key and the lever is down, open the door and play this sound.
+- **A mod's events add to the original's own behaviour, and can switch parts of it off.** An original's own scripts, such as a door that opens on a switch or an event set for a certain day, are read from the player's copy as the game runs. Each game publishes the ids of the ones a mod may switch off. To replace one, a mod switches it off and adds its own. A mod never edits the original's script itself.
+- **Every trigger, condition and action comes from a published list.** Common ones, such as stepping on a square, a timer, an item being used or a flag being set, live in the shared layer. A game or series adds its own to the list and documents them beside its ruleset.
+- **Nothing in an event is run as code.** There are no expressions to evaluate, no scripts and no file or network access. Values are plain numbers, names, ids and flags.
+- **Events cannot hang the game.** One event can set off another only up to a fixed limit. Past it, the chain stops and the load report or an on-screen note names the event.
+- **An event naming something that does not exist** is skipped and named, with its line number.
+
+### Checking a mod
+
+- **Every ruleset publishes a schema,** written as JSON Schema: a machine-readable description of each file, its fields and the values allowed. Modders' own editors can use it to flag mistakes as they type.
+- **The engine page has a "Check a mod" step.** The modder chooses their mod and sees every problem the loader would report, with file names and line numbers, before anyone plays it. It runs the same checks as the loader, in the page. The mod is never uploaded.
+
+### Text and translations
+
+- **Text a mod adds lives in `strings/<language>.yaml`,** such as `strings/en.yaml` and `strings/de.yaml`, keyed by `id`, in UTF-8. A mod's rules files refer to its own new text by `id` rather than holding it. Our rulesets keep their names and short labels where they are (see "Rulesets").
+- **A translation can be a mod of its own.** It carries only a strings file, for our rulesets' names and labels or for another mod's text, and loads like any other mod.
+- **A missing string falls back to English,** then to the `id` itself, and the load report lists what was missing.
+- **From the original, a strings file holds names and short labels only,** the same kind of text a ruleset may hold. A modder's own new writing may be of any length. The original's descriptions, story text and dialogue are never copied into one. They are read from the player's copy, through the right code page, as always.
 
 ### Levels
 
-- **Converting original levels into our format is a core part of modding.** Once the engine
-  has a unified level format and a level editor, it will include a tool that converts an
-  original level from the player's own copy into our format. Without it there is no level
-  modding: it is the only way a modder can see how a level was made and alter it.
-- **A level file holds layout only.** It references the game's art, sound and text and never
-  contains them, so a level cannot be played without a copy of the original game.
-- **A mod may include a level that began as an export.** The modder alters it and loads it as
-  part of their mod.
+- **Converting original levels into our format is a core part of modding.** Once the engine has a unified level format and a level editor, it will include a tool that converts an original level from the player's own copy into our format. Without it there is no level modding: it is the only way a modder can see how a level was made and alter it.
+- **A level file holds layout only.** It references the game's art, sound and text and never contains them, so a level cannot be played without a copy of the original game.
+- **A mod may include a level that began as an export.** The modder alters it and loads it as part of their mod.
 - **We never host exported levels.** The engine and its website do not publish them.
 - **What a modder does with an exported level is their own responsibility.**
 
 ### Who owns exported and reworked material
 
-- **The rights stay with the original creator.** A level or a piece of art exported from an
-  original game, and anything reworked from it, is derived from the original owner's work.
-  Exporting or reworking it does not change who owns it.
-- **The engine claims no rights in it and grants none.** Our licence covers our own code, art
-  and rulesets only.
-- **A modder's use of it rests on fair use, in the engine owner's view.** That is an opinion,
-  not legal advice, and the law differs from country to country. Each modder is responsible
-  for their own use.
-- **If the rightful owner objects,** we remove anything of theirs that we control and do not
-  argue the point on a modder's behalf.
+- **The rights stay with the original creator.** A level or a piece of art exported from an original game, and anything reworked from it, is derived from the original owner's work. Exporting or reworking it does not change who owns it.
+- **The engine claims no rights in it and grants none.** Our licence covers our own code, art and rulesets only.
+- **A modder's use of it rests on fair use, in the engine owner's view.** That is an opinion, not legal advice, and the law differs from country to country. Each modder is responsible for their own use.
+- **If the rightful owner objects,** we remove anything of theirs that we control and do not argue the point on a modder's behalf.
 
 ### Art and audio
 
-- **Exporting original art is part of modding too.** The engine will include a tool that
-  exports art from the player's own copy, so a modder can recolour or rework it. It is treated
-  the same way as an exported level.
+- **Exporting original art is part of modding too.** The engine will include a tool that exports art from the player's own copy, so a modder can recolour or rework it. It is treated the same way as an exported level.
 - **A mod may include art the modder has reworked.** It is loaded from the mod's own folder.
-- **We never host exported or reworked original art.** The engine and its website do not
-  publish it.
+- **We never host exported or reworked original art.** The engine and its website do not publish it.
 - **What a modder does with exported art is their own responsibility.**
-- **Recommended, not required:** where a change is only a recolour, ship it as a palette or
-  colour table for the engine to apply to the player's own copy. The mod then carries no
-  original art at all.
+- **Recommended, not required:** where a change is only a recolour, ship it as a palette or colour table for the engine to apply to the player's own copy. The mod then carries no original art at all.
+
+### Upscaled and full-colour sprites
+
+**A mod's sprites may be any size multiple of the original and in full colour.** They are never cut back to the original's palette.
+
+**Scale.**
+
+- **Each sprite set in a mod declares one whole-number `scale:`,** such as 2, 3 or 4, against the original. Every frame in the set is exactly the original frame's size multiplied by it. A 32 by 48 original at scale 3 is 96 by 144. A frame of any other size is refused and named in the load report.
+- **Whole numbers only.** At 2.5 times, pixels no longer line up with the original's grid, edges shimmer, and the frames a mod did not replace cannot be matched cleanly.
+- **A sprite is drawn at the original's size in the world.** A 4-times sprite has more detail, not more body. Positions, hit areas, anchor points and reach stay as the original had them, and a mod changes those only through its YAML, never through the size of an image.
+- **Anchor points are the original's, multiplied by the scale.** A modder only gives one when moving it.
+- **Different scales may be mixed,** between mods and within one mod, one scale for each set. The engine upscales every lower-scale set, and any original frames still in use, to the highest scale in use, with the player's chosen upscaling method, so everything on screen sits together. A lower-scale set is always brought up from its own art by the smallest whole-number step that reaches or passes the highest scale, then drawn at the size it should be, so no set is ever stretched by a part-number.
+- **Frames a set leaves out** fall back to the original, upscaled the same way. The load report lists them, so a half-finished mod still plays and its maker knows what is left.
+
+**Colour.**
+
+- **Replacement art is full-colour PNG or WebP with an alpha channel.** Any colour is allowed, and soft edges.
+- **Transparency comes from the alpha channel only.** An original often marks one palette colour as see-through; replacement art never relies on a colour like that.
+
+**What the palette used to do.** Old games use the palette for effects, and full-colour art does not respond to palette changes. Each effect has a defined replacement:
+
+| The original's palette trick | What a full-colour mod does |
+| --- | --- |
+| Colour variants: the same creature in several colours, or team colours | One image per variant, or one image plus a greyscale tint mask that the engine recolours with each variant's colour from the YAML |
+| Colour cycling: flowing water, flickering fire, glowing runes | Real animation frames, or a glow mask that the engine pulses |
+| Darkness and distance fade, from colour tables | Nothing. The engine darkens full-colour art by multiplying, so it fades and lights as the original sprites do |
+| Flashes: damage, freezing, poison | Nothing. The engine tints full-colour art from shared settings |
+| A whole-screen colour map: everything turned grey, inverted, or washed one colour | Nothing. The engine applies the same effect to the finished picture, so full-colour art is changed with everything else |
+| A see-through shimmer or blur drawn through a colour table | Nothing. The engine draws the effect from the sprite's shape, in full colour. A mod may supply its own mask for it |
+
+**A mod that leaves out a variant or an animation the original had still loads.** The load report names what will look different. The engine never invents one.
+
+**Who owns it.** The engine's own upscaling is done in memory from the player's copy and never stored, like every other player file. Art reworked from an exported original falls under "Who owns exported and reworked material". Art drawn new is the modder's own.
 
 ### What the website gains, in the same change
 
@@ -571,13 +586,83 @@ my-mods.zip
 - A worked example of overriding one entry by `id`.
 - The `MODS` layout, and how levels, music and art are referenced by path.
 - A download link to that game's ruleset, singly and zipped.
+- The game's full list of options, with allowed values, for a mod's `settings:` block.
+- The game's schema, its list of event triggers, conditions and actions, and the "Check a mod" step.
+
+---
+
+## Fixed limits
+
+These are the exact figures and contracts the rest of this document refers to. Some are goals to aim for and some are fixed safety limits; each says which it is. Only the engine owner changes them, and a change raises the version.
+
+**Mod sizes are goals, not limits.** A modder aims to stay within these. A mod that truly needs more is still loaded.
+
+| Size goal | Aim for |
+| --- | --- |
+| Unpacked size of one mod | 512 MB |
+| One art or audio file | 64 MB |
+| One YAML file | 1 MB |
+
+- **Over a goal, the mod still loads.** The load report names each file or mod that is over, by how much, and the mods step tells the player before loading that it is larger than usual and may be slow or not fit on a small device. The player decides.
+- **A goal is passed only when there is no way around it.** Splitting a mod in two, a more compact file format, or leaving out frames the mod did not change come first. "Check a mod" shows a modder where they stand against each goal.
+- **The device has the last word.** When a device truly cannot hold a file, the engine says so in words and carries on with the rest. It never hangs and never shows a blank screen (see "Sprites and device limits").
+- **The goals are reviewed from real mods.** When good mods keep passing a goal, the goal is raised.
+
+**Mod safety limits are fixed.** These guard against a damaged or hostile zip, not against a large mod, and nothing passes them.
+
+| Safety limit | Value |
+| --- | --- |
+| Number of entries in one zip | 20,000 |
+| Folder depth | 12 |
+
+- **A backslash in a path is read as `/`,** since zips made on Windows often use it. The path is then checked like any other.
+- **Refused outright:** any entry whose path is absolute, contains `..` or a drive letter; any link; any nested zip; any entry outside a `MODS/<mod>/` folder. The reason is given in words.
+- **One exception, for now:** an older single `MOD` folder is still read as one mod, with a note in the load report saying how to move it into `MODS`. This ends when the games still using it have moved across, and `mod/modfolder.js` is removed in the same change.
+- **A zip over a safety limit is refused whole,** and the reason is given in words.
+- **Never run or opened as a page:** anything in a mod. Files of a type the loader does not know are ignored and listed.
+
+**`metadata.yaml`.**
+
+| Key | Required | Holds |
+| --- | --- | --- |
+| `id` | yes | Lower-case letters, digits and hyphens. Permanent |
+| `name` | yes | The name shown to players |
+| `version` | yes | The mod's own version |
+| `author` | yes | Who made it |
+| `ruleset` | yes | The ruleset version it was built on |
+| `game` | no | Which title in a series the mod is for, such as `uw1` |
+| `settings` | no | See "Mod settings" |
+| `devices` | no | See "Devices" |
+| `requires`, `conflicts_with`, `load_after` | no | See "Load order" |
+
+A mod with a required key missing is not loaded, and the load report says which key. The older `MOD` folder, which has no `metadata.yaml`, is the one exception. A key the loader does not know is ignored and listed.
+
+**Mod art and audio.** Art is PNG or WebP. Audio is OGG, MP3 or WAV. Nothing else is loaded.
+
+**Sprites and device limits.** Every device has a largest picture size it can hold. When a sprite set at its declared scale would pass that size or the game's memory budget, the engine lowers the scale of that set alone to the highest whole number that fits, and draws it at that scale. It is not scaled back up to match the others, which keep their own scale. It never fails to draw, and the load report says which sets were lowered and to what.
+
+**`.rabsave` contents.** One JSON text file. The goal is to stay under 8 MB; a larger save still opens, with a note that it is unusually large.
+
+| Field | Required | Holds |
+| --- | --- | --- |
+| `format`, `version` | yes | That this is a Rabblings save, and the save-format version |
+| `game`, `id` | yes | The game, and the fingerprint of the player's copy |
+| `ruleset`, `mods`, `settings` | yes | What was loaded: ruleset version, mods in order, settings in effect |
+| `saved`, `label`, `played` | yes | Date, name and play time |
+| `data` | yes | The game's own state, with its own version |
+| `picture` | no | A small picture, in exported files only, aiming to stay under 100 KB |
+
+- **Unknown fields are kept and ignored,** so a save from a newer engine still opens in an older one where its state can be read, and is written back without losing them.
+- **A save written before a field existed still loads.** `settings` and `played` are new in 1.8; an older save without them opens, and gains them when it is next saved.
+- **Field names follow the shared save code.** Once the 1.8 header lands, where this table and `lib/saves.js` differ, the code is corrected or the table is, in the same change; they are never left apart.
+
+**Text from outside.** Every string read from the player's files, a mod, a save or another player is treated as plain text. It is escaped before it reaches the page and is never placed into the page as markup, a link target, a style or a script.
 
 ---
 
 ## Saves
 
-**Saving is shared engine behaviour, not something each game invents.** A player should never
-be asked to sign in to play.
+**Saving is shared engine behaviour, not something each game invents.** A player should never be asked to sign in to play on their own.
 
 | Tier | Who | What it is | Stage |
 | --- | --- | --- | --- |
@@ -585,49 +670,94 @@ be asked to sign in to play.
 | **Save file** | Everyone, no account | Export and import. A backup, and a way between devices | 3 |
 | **Account sync** | Signed-in players | Saves kept with the player's Rabblings account | Later |
 
-- **The local store is always the source of truth.** Sync is a copy made afterwards. Play never
-  waits on the network.
-- **The save file tier must never be skipped.** It survives a player clearing site data, and it
-  is the only way a bug report can arrive with the exact state that broke.
-- **Keying.** Saves are keyed by game plus a hash of one small identifying file from the
-  player's copy. Not the whole game, which may be hundreds of megabytes, and not a folder path.
-- **Different releases.** Two releases of the same game may identify differently. When a save
-  exists for another release of the same game, offer it; do not hide it.
-- **Versioning.** Every save carries a `version`. Migrations live in the shared layer, as an
-  ordered chain.
-- **What was loaded.** Every save records the ruleset version and the mods that were loaded, in
-  order, so a bug report can be reproduced and a missing mod can be named on loading.
+- **The local store is always the source of truth.** Sync is a copy made afterwards. Play never waits on the network.
+- **The save file tier must never be skipped.** It survives a player clearing site data, and it is the only way a bug report can arrive with the exact state that broke.
+- **Keying.** Saves are keyed by game plus a hash of one small identifying file from the player's copy. Not the whole game, which may be hundreds of megabytes, and not a folder path.
+- **Different releases.** Two releases of the same game may identify differently. When a save exists for another release of the same game, offer it; do not hide it.
 - **Never silently discard a save you cannot read.** Say which version it is and what happened.
-- **Two devices.** Last write wins on a timestamp, but when the account's save is newer than
-  the local one, tell the player and let them choose.
-- **The original game's own saves.** Where the format is known, reading them is worth doing as
-  a Stage 3 feature, especially between titles in a series.
+- **Two devices.** Last write wins on a timestamp, but when the account's save is newer than the local one, tell the player and let them choose.
+
+### One save format for every game
+
+**Every game saves in the same outer format, the `.rabsave`, with that game's own state inside it.** No single layout could hold every game's state, so the shared part is the wrapper and what is true of every save. The shared save code owns the wrapper; each game owns its body.
+
+- **The header is the same for every game:** the save-format version, the game, the release (the identifying hash above), the ruleset version, the mods that were loaded in order, the settings in effect, the date, the play time, and a name.
+- **The body is the game's own state,** with its own version number. Its migrations live in the game's module, as an ordered chain. Migrations of the header live in the shared layer.
+- **A `.rabsave` is one plain JSON text file.** It is readable in a bug report, a modder can look inside it, and it never carries code.
+- **The picture is optional, small, and only in exported files.** It is never kept in the local store, which lives in the browser's own storage and holds only a few megabytes.
+- **When the local store is full,** the player is told in words, nothing already saved is lost, and they are offered an export.
+- **Saves exported before 1.8 still load.** Moving them to the newer header is a migration, like any other.
+- **A save file the player imports is untrusted.** It is checked the way a mod is: a damaged or unsafe file is refused in words, never run, never allowed to hang the page.
+- **What was loaded.** Because the header records the ruleset version, the mods in order and the settings in effect, a bug report can be reproduced exactly and a missing mod can be named on loading. A save that needs a mod the player has not loaded says which one before it opens.
+
+### The original games' own saves
+
+**Each game can convert to and from the original's own save files.** The converter lives in the game's module and is a Stage 3 feature.
+
+- **Import** lets a player bring a save from their own original copy and carry on in the engine.
+- **Export** lets a player take their progress back to the original, run in an emulator. It respects the original, and it is the strongest test that we have read the game correctly.
+- **Round trip, byte-exact where the format allows.** An original save converted to ours and straight back, with nothing played in between, matches the original byte for byte, except in fields the game's `FORMATS.md` lists as time stamps, unused padding or leftover memory. Those are named one by one, never waved through as a group. It is held to the same standard as the decoders, with tests.
+- **A converter is not needed to pass a stage.** A game is not held back for lacking one. Where one is built, it meets this section.
+- **Export says what it cannot carry.** Anything the original never had, such as a free-movement position, a journal entry, or an item or class a mod added, cannot be written in the old format. The exporter lists what will be lost before it writes anything, and loses nothing silently.
+- **An original save file is the player's file.** It is read, converted, and not kept, like every other file of theirs. The progress it becomes is the player's own and is saved like any other.
+- **Series hand-overs.** Where titles in a series passed characters on in the originals, the character part of the body belongs to the series layer, so a party exported from one title can be imported into the next, as the originals allowed.
 
 **The promise on screen:**
 
-> Your game files stay on this device and are never uploaded. Your saved progress is yours, and
-> only leaves this device if you ask it to.
+> Your game files stay on this device and are never uploaded. Your saved progress is yours, and only leaves this device if you ask it to.
 
 Keep that promise literally true.
 
 ---
 
+## Multiplayer
+
+**Multiplayer is built only from what costs the engine owner nothing.** Whether to spend money on it is decided on 24 March 2027, from how many players actually use it. Until then, nothing is built that needs paying for, and nothing is built in a way that could start a bill.
+
+**What is supported, cheapest first:**
+
+| Kind | How it works | Suits |
+| --- | --- | --- |
+| **Hot seat** | Everyone plays on one screen. No network at all | Every turn-based game, such as Realms of Arkania battles |
+| **Turn-based online** | Moves are passed between players through the Rabblings account service, inside its free allowance | Party games, battles, Rabblings Skirmish, Thy Will Be Mud |
+| **Live, player to player** | Browsers connect straight to each other, so game traffic never passes through a paid server. The account service only introduces the players | Real-time play, where the players' own networks allow a direct connection |
+
+- **Free allowances only, with no way to overspend.** Every service used stays on a free plan, or behind a hard spending cap of zero. Reaching a free limit stops new multiplayer matches; it never starts charges.
+- **Reaching a limit fails in words.** The player is told multiplayer is full for now and that hot seat and single-player still work. A match already under way is finished where possible. The same goes for a free service that is asleep or unreachable: free plans can pause when unused, so the player is told multiplayer is waking up or unavailable, never left on a frozen screen.
+- **Finding a direct route is allowed; relaying is not.** Live play needs a small "what is my address" lookup (STUN) to connect two browsers. One free, unlimited lookup service may be used, named in one place in the shared multiplayer code. A relay that carries game traffic (TURN) is not used before the review, even where a free allowance exists. No other outside server is contacted, and none is added by a game or a mod.
+- **The player is told** before a live match that their network address is visible to the other players and to the lookup service.
+- **No paid relay before the review.** Some home networks block a direct connection between players. Until the review decides otherwise, those players are told plainly that live play cannot connect on their network; turn-based online still works for them.
+- **Online play needs a free Rabblings account,** because the account service is what connects the players. Hot seat and everything single-player never need one.
+- **The engine works fully without multiplayer.** No game depends on it, and no single-player feature waits on the network.
+
+**What the rules require, whatever the cost decision:**
+
+- **Players send moves, never game files.** Each player brings their own copy of the game, as always. Nothing from anyone's original game is ever sent over the network.
+- **Every machine must reach the same result.** Because only moves are sent, each player's browser plays them out for itself. Game logic in a multiplayer game uses random numbers from a shared seed, whole-number or fixed-point arithmetic wherever a result decides what happens, and a fixed order for everything that occurs in the same moment. Nothing that decides the game may depend on frame rate, the clock or the browser.
+- **Each game records whether it meets this.** Its original-vs-ours document carries one line: "same result on every machine: yes, no, or not checked". A game is offered for online play only when the answer is yes. Using the original's own random number table, where it has one, also keeps the original's recorded demos in step.
+- **Drift is caught, not hidden.** Players' machines compare a short check of the game state at set points. When they differ, the match stops and says so in words.
+- **No free-text chat.** Players may use a fixed set of ready-made messages. Typed chat would need moderating, and it is not built.
+- **Everyone must match before a match starts:** the same game release, ruleset version, mods in the same order, and the settings in effect. The `.rabsave` header already records all of these, so the engine compares them and says plainly what differs.
+- **Multiplayer is network use the player starts,** like syncing saves (see "The network rule, in full").
+- **The engine and its website never link to other multiplayer clients** or to communities for playing the originals online, for the same reason they never link to mods.
+
+**The review on 24 March 2027** looks at how many players used each kind of multiplayer, how close the free allowances came to their limits, and how many players could not connect live. The engine owner then decides whether to expand it, keep it as it is, or remove it.
+
+---
+
 ## Where a feature lives: the three layers
 
-Put code at the **narrowest level that serves the need**, and promote it when a second consumer
-appears.
+Put code at the **narrowest level that serves the need**, and promote it when a second consumer appears.
 
 | Layer | Serves | Lives in |
 | --- | --- | --- |
-| **Engine** | Every game | `audio/`, `render/`, `input/`, `ui/`, `mod/`, `import/`, `lib/` |
+| **Engine** | Every game | `audio/`, `render/`, `input/`, `ui/`, `mod/`, `import/`, `fx/`, `lib/` |
 | **Series** | Every title in one series | the series module |
 | **Title** | One game only | a subfolder of the series module |
 
-- **The test:** count what it serves. More than one series means the engine layer. More than
-  one title in one series means the series layer. Exactly one title means the title layer.
+- **The test:** count what it serves. More than one series means the engine layer. More than one title in one series means the series layer. Exactly one title means the title layer.
 - **New features for a series go in the series layer,** never in one of its titles.
-- **Promote, never duplicate.** When a second series needs a feature, move it to the engine
-  layer. Do not copy it sideways.
+- **Promote, never duplicate.** When a second series needs a feature, move it to the engine layer. Do not copy it sideways.
 - **Name a series module for the series,** not for one of its titles.
 
 ---
@@ -648,8 +778,7 @@ appears.
 
 - **The page is usable before the game files are.** The loading screen appears at once.
 - **Decode on demand.** Read a level, a sprite set or a piece of music when it is needed.
-- **Hold a steady frame rate on phone-class hardware.** Smooth is the default; prettier is an
-  option.
+- **Hold a steady frame rate on phone-class hardware.** Smooth is the default; prettier is an option.
 - **Never block the page.** Long work is split up or moved off the main thread.
 
 ### Access — Stages 3 and 4
@@ -665,22 +794,15 @@ appears.
 ## Working on the engine
 
 - **Several sessions work on the engine at once,** each game on its own branch.
-- **Announce shared-layer changes before they land.** A change to `render/`, `audio/` or `ui/`
-  lands underneath whoever is mid-flight in a game. Check which branches are active first.
-- **Any game can be reopened,** to add something new or to bring it up to this standard. When
-  it is, its tests are run again, it is re-checked against the original, and it goes through
-  review before going live again.
-- **Existing games are brought up to this standard.** Work that predates this document is not
-  exempt from it.
+- **Announce shared-layer changes before they land.** A change to `render/`, `audio/` or `ui/` lands underneath whoever is mid-flight in a game. Check which branches are active first.
+- **Any game can be reopened,** to add something new or to bring it up to this standard. When it is, its tests are run again, it is re-checked against the original, and it goes through review before going live again.
+- **Existing games are brought up to this standard.** Work that predates this document is not exempt from it.
 
 ---
 
 ## Review, and going live
 
-Work is reviewed independently before it is added: by the engine owner, or by an AI reviewing
-work it did not write. The reviewer reads the actual branch or patch, not the author's summary,
-and checks it against "Rejected outright". Verdicts come back as "safe", "safe with fixes" plus
-a list, or "not yet".
+Work is reviewed independently before it is added: by the engine owner, or by an AI reviewing work it did not write. The reviewer reads the actual branch or patch, not the author's summary, and checks it against "Rejected outright". Verdicts come back as "safe", "safe with fixes" plus a list, or "not yet".
 
 ### What a submission contains
 
@@ -694,51 +816,44 @@ a list, or "not yet".
 | `<game>-original-vs-ours.md` | What matches the original, what does not, what is still a guess |
 | A short honest status | What works and what does not |
 
-Submissions arrive as a pull request against `github.com/lxcom83/rabblings-engine`, or as a zip
-of the module plus a patch against a named commit.
+Submissions arrive as a pull request against `github.com/lxcom83/rabblings-engine`, or as a zip of the module plus a patch against a named commit.
 
-**By submitting work to the engine, you agree that the engine owner may use, change and
-relicense it in any way, and you confirm it is your own work, or work you have the right to
-submit, with every third-party part named.** Your contribution is still published under
-PolyForm Noncommercial 1.0.0 for everyone else. The same terms are kept in `CONTRIBUTING.md` in
-the engine repository.
+**By submitting work to the engine, you agree that the engine owner may use, change and relicense it in any way, and you confirm it is your own work, or work you have the right to submit, with every third-party part named.** Your contribution is still published under PolyForm Noncommercial 1.0.0 for everyone else. The same terms are kept in `CONTRIBUTING.md` in the engine repository.
+
+- **You keep the copyright in what you wrote.** You give the engine owner a permanent right to use, change and relicense it; you do not hand over ownership, and you may use your own work elsewhere.
+- **These terms apply to work that is accepted.** Work that is rejected, or that you withdraw before it is accepted, is not used and stays yours alone. Once work has been accepted, the permission cannot be taken back.
 
 ### What the review checks
 
-1. **Licence.** Nothing derived from an incompatible source. No assets shipped, except the one
-   cover image allowed on a game's card.
-2. **Security.** No `eval`. No network calls while loading or playing, except to the engine's
-   own files. Any text read from the player's files or from a mod is escaped before it reaches
-   the page.
-3. **Robustness.** Parsers fail cleanly on damaged input. Feed them corrupt files in bulk and
-   confirm nothing hangs. Zips are checked for escaping paths, links and oversized contents.
+1. **Licence.** Nothing derived from an incompatible source. No assets shipped, except the one cover image allowed on a game's card.
+2. **Security.** No `eval`. No network calls while loading or playing, except to the engine's own files, and nothing fetched from outside hosts (the exceptions are under "The network rule, in full"). Any text read from the player's files, a mod, a save or another player is escaped before it reaches the page (see "Fixed limits").
+3. **Robustness.** Parsers fail cleanly on damaged input. Feed them corrupt files in bulk and confirm nothing hangs: for each format, at least an empty file, a file cut short at every point in its header, a file with every length and count field set to its largest value, and a few hundred files with random bytes changed. Each must end in an error in words within a second or two, never a hang, a crash or a blank screen. Zips are checked against "Fixed limits". A game whose tests predate this standard is brought up to it when the game is next opened.
 4. **Tests.** The game's own tests pass, and so does every other game's.
 5. **Shared resources.** Used wherever possible; no private copies.
-6. **Faithfulness.** The comparison against the original is real and current, and every guess
-   is marked.
+6. **Faithfulness.** The comparison against the original is real and current, and every guess is marked.
 7. **Modding.** Ruleset present and data only. Nothing from a mod is ever run as code.
 
 ### Rejected outright
 
-- Any asset from the original game, however it is licensed, except the one cover image allowed
-  on a game's card.
+- Any asset from the original game, however it is licensed, except the one cover image allowed on a game's card.
 - Code derived from an incompatible licence.
-- `eval`, anything that uploads a player's files, or a network call while loading or playing
-  other than to the engine's own files.
+- `eval`, anything that uploads a player's files, or a network call while loading or playing other than to the engine's own files. The exceptions are under "The network rule, in full".
 - A ruleset with art, audio, descriptions, story text or binary data in it.
 - Anything that runs code from a mod.
 - A private copy of something the shared layer already provides.
 
 ### The network rule, in full
 
-The engine makes no network calls while loading or playing, except to fetch its own files.
-Three things are outside that rule because the player starts them: following a link to a store,
-signing in, and syncing saves to their own account.
+The engine makes no network calls while loading or playing, except to fetch its own files. Four things are outside that rule because the player starts them: following a link to a store, signing in, syncing saves to their own account, and playing a multiplayer match. A multiplayer match may reach two outside services and no others: the Rabblings account service, which introduces the players and carries turn-based moves, and one address-lookup service (see "Multiplayer").
+
+- **"Its own files" means files served from the engine's own address.** Scripts, fonts and styles fetched from anyone else's servers are not the engine's own files, even when free and well known. They are copied into the engine and served from there.
+- **No outside analytics or tracking,** on any engine page.
+- **The site's own page counter** may count that a page was opened. It runs once when the page opens, never while a game is loading or playing, and never sends anything about the player's files, saves or mods.
+- **Known gap, to be closed:** these pages still fetch the 3D library or fonts from outside hosts: the engine menu page, `editor/`, `builder/`, `tiling/`, `xeen/`, `roa2/roa2lab.html`, `ascension/demo/` and `import/doom/wadlab.html`. New work must not add to the list. Each page is brought into line when it is next opened, and struck from this list in the same change.
 
 ### Going live
 
-Fixes are applied, the reviewer confirms, and **the engine owner decides when it goes live.**
-Nothing ships because it is finished. It ships because it is finished, reviewed and approved.
+Fixes are applied, the reviewer confirms, and **the engine owner decides when it goes live.** Nothing ships because it is finished. It ships because it is finished, reviewed and approved.
 
 ---
 
@@ -747,15 +862,17 @@ Nothing ships because it is finished. It ships because it is finished, reviewed 
 | Item | Done when |
 | --- | --- |
 | Path A — new game | Plays start to finish from its zip; nothing outside the YAML format; suite passes |
-| Licence | Finding recorded; nothing derived from an incompatible licence; no asset shipped except the one cover image on the card |
+| Licence | Finding recorded; nothing derived from an incompatible licence; no asset shipped, except the one cover image allowed on a game's card |
 | Stage 1 — files | Decoders byte-exact on size *and* consumed length; release and version recorded; text decoded through the right code page; tests added; suite passes |
 | Stage 2 — playable | Plays through and matches the original side by side; original-vs-ours document current and listing what was and was not compared; every guess marked; YAML ruleset shipped with a README; mouse and keyboard and local saves working; engine pages honest |
-| Stage 3 — improvements | Modern features present, each optional on the slider; mod loading working; save export and import working; runs smoothly on phone-class hardware |
+| Stage 3 — improvements | Modern features present, each optional on the slider; mod loading working; `.rabsave` export and import working; schema, option list and event list published; runs smoothly on phone-class hardware |
 | Stage 4 — UI and devices | Shared interface skin on the Rabblings setting, original screens kept on Classic; controller and touch working from the shared icon set; playable on a phone; access rules met |
 | Shared resources | Used wherever possible; anything separate is justified and unique to the game |
 | Feature placement | At the narrowest layer that serves it; promoted, never duplicated |
-| Engine page | One card for the series: titles covered, honest status, what to bring, where to buy, one button. Every game past Stage 2 listed. At most one small cover image. Store link checked within the last year |
+| Engine page | One card for the series: titles covered, honest status, what to bring, where to buy, one button. Every game past Stage 2 listed. No original asset, except the one cover image allowed on a game's card. Store link checked within the last year |
 | Loading screen | Two steps: load your game, load mods. Shows what was found and what is missing |
-| Modding | Ruleset published singly and zipped; mods load as data only; website modding pages updated |
+| Modding | Stage 2: ruleset published, singly and zipped, with a README, ids permanent. Stage 3: mods load as data only; schema, option list, event list and the ids of the original's scripts a mod may switch off published; mod settings and device needs honoured; website modding pages updated. A game already live is brought up to this when it is next opened |
+| Saves | Local store from Stage 2; `.rabsave` export and import from Stage 3; nothing silently discarded. Original-save converter optional; where built, its round trip is tested |
+| Multiplayer | Optional. Where built: costs nothing and cannot start a bill; moves only; every machine reaches the same result, with drift caught; fails in words when a service is full, asleep or unreachable |
 | Errors | Every failure reported in words, from the first line of code |
 | Review | Independently reviewed; live only on the engine owner's say |

@@ -9,6 +9,7 @@ The short version (the Master Rules explain each point):
 3. **Playable first.** A game matches the original, checked side by side, before any improvement is added.
 4. **Use the shared modules** instead of writing your own copy of something the engine already has.
 5. **Rulesets are data only,** with no art, audio or story text. **Mods are data, never code.** A mod never carries an original game's files unchanged.
+6. **Nothing fetched from outside hosts.** No outside scripts, fonts or analytics. The engine serves its own files.
 
 ## Submitting work
 
@@ -17,3 +18,5 @@ Open a pull request against this repository, or send the engine owner a zip of y
 Every submission is reviewed independently before it is added. Nothing goes live until the engine owner says so.
 
 By submitting work, you agree that the engine owner may use, change and relicense it in any way, and you confirm it is your own work, or work you have the right to submit, with every third-party part named. Your contribution is still published under PolyForm Noncommercial 1.0.0 for everyone else.
+
+You keep the copyright in what you wrote. You give the engine owner a permanent right to use, change and relicense it; you do not hand over ownership, and you may use your own work elsewhere. These terms apply to work that is accepted. Work that is rejected, or that you withdraw before it is accepted, is not used and stays yours alone. Once work has been accepted, the permission cannot be taken back.

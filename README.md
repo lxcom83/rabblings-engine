@@ -10,7 +10,7 @@ We ship no maps, art, music or text from any other game. Players load files they
 
 ## Rules for working on the engine
 
-Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the **Master Rules** in `docs/MASTER-RULES.md` (version 1.7). They are also on the web as `docs/rules.html`. Where any other document here disagrees with them, the Master Rules win. `CONTRIBUTING.md` says how to submit work.
+Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the **Master Rules** in `docs/MASTER-RULES.md` (version 1.8). They are also on the web as `docs/rules.html`. Where any other document here disagrees with them, the Master Rules win. `CONTRIBUTING.md` says how to submit work.
 
 ## Making games
 
@@ -57,6 +57,11 @@ node tests/wad_fixture.js <dir>
 NODE_PATH=<folder with three> node tests/wad.js
 python3 tests/wad_lab.py <dir> <three r128 three.min.js>
 node tests/underworld.js
+node tests/shared.js
+node tests/xeen.js
+node tests/roa2.js
+node tests/thunder.js
+node tests/quarantine.js
 python3 tests/pad.py <three r128 three.min.js>        # game controllers, with a pretend controller
 ```
 
