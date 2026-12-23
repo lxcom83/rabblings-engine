@@ -7,7 +7,7 @@
 # Dexterity, as the program has it); each point is one more in a skill. No spells are learned by rising a level.
 # A beaten creature's experience is shared out evenly (rounded down) among the characters still standing.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 levels:

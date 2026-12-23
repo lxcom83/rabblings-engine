@@ -11,7 +11,7 @@ const u16=(b,o)=>b.readUInt16LE(o),i8=(b,o)=>b.readInt8(o),str=(b,o,n)=>{let s='
 const find=(b,s,from)=>b.indexOf(Buffer.from(s+'\0','latin1'),from||0);
 const q=v=>Array.isArray(v)?'['+v.map(q).join(', ')+']':v&&typeof v==='object'?'{'+Object.entries(v).map(([k,x])=>k+': '+q(x)).join(', ')+'}':typeof v==='string'?JSON.stringify(v):String(v);
 const list=(name,rows)=>name+':\n'+rows.map(r=>Object.entries(r).filter(([,v])=>v!==undefined).map(([k,v],i)=>(i?'    ':'  - ')+k+': '+q(v)).join('\n')).join('\n')+'\n';
-const save=(file,what,notes,body)=>{fs.writeFileSync(path.join(out,file),`# Thunderscape (World of Aden), vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 1\ngame: "thunderscape"\n\n${body}`);console.log(file,'written');};
+const save=(file,what,notes,body)=>{fs.writeFileSync(path.join(out,file),`# Thunderscape (World of Aden), vanilla ruleset: ${what}\n${notes.split('\n').map(l=>'# '+l).join('\n')}\n# Mods override any entry by its id, or add new ones.\nformat: "rabblings-ruleset"\nversion: 2\ngame: "thunderscape"\n\n${body}`);console.log(file,'written');};
 const slug=s=>s.toLowerCase().replace(/'/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
 
 /* ---------- skills, in the program's order (0xf5f6e, 20 bytes each) ---------- */

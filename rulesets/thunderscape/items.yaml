@@ -5,7 +5,7 @@
 # doll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 items:

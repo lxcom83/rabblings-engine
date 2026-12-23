@@ -6,7 +6,7 @@
 # try) against Pick pockets in a contest: losing it steals the item; winning it on a critical (x2) catches the thief and
 # throws the party out; otherwise the try fails unnoticed. Names and keepers' faces are (ours).
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 stores:

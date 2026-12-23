@@ -2,7 +2,7 @@
 
 The rules and numbers *World of Aden: Thunderscape* plays by, as YAML. **The game reads these files every time it starts**, so changing them changes the game. Pictures, maps, scripts, music, voices and story still come from the player's own copy.
 
-Ruleset version: 1.
+Ruleset version: 2.
 
 | File | What it holds |
 |---|---|
@@ -23,8 +23,8 @@ A mod sits in a `MODS` folder, one folder per mod, and holds only what changes. 
 
 ```
 MODS/
-  tougher-trolls~1/
-    metadata.yaml     id: "tougher-trolls", name: "Tougher trolls", version: 1, author: "you", ruleset: 1
+  slower-levels~1/
+    metadata.yaml     id: "slower-levels", name: "Slower levels", version: 1, author: "you", ruleset: 2
     levels.yaml       the lines below
 ```
 

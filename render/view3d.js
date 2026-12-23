@@ -20,10 +20,11 @@
                                 game's screen (the rest is cleared), with that game's width of view across the window;
                                 V.windowPx is then the window in canvas pixels [x, y-from-bottom, w, h]
      V.onFit(fn)                fn(box) after every fit
-     V.start(tick)              tick(dt seconds, now) before each picture; V.stop()
+     V.start(tick, {selfDraw})  tick(dt seconds, now) before each picture (with selfDraw the tick calls V.render itself); V.stop()
      V.render()                 draw one picture now
      V.setFog(colour, near, far) / V.setFog(null)
-     V.texture(src, {smooth, repeat, flipY})    a picture (canvas, image or ImageData) as a texture, kept crisp by default
+     V.texture(src, {smooth, mips, repeat, flipY})  a picture (canvas, image or ImageData) as a texture, kept crisp by default
+                                (mips: crisp close up, smoothed far away)
      V.colourTable(rgb)         a 256-colour palette (Uint8Array of 768 or 1024) as a 256x1 texture, for a game's shading
      V.mesh(pos, uv, material, extra)   a mesh from flat arrays (3 per point, 2 per uv); extra: {color:[...]} vertex colours
      V.quad(pts4, material, uv4)        two triangles for four corner points
@@ -65,9 +66,10 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function setFog(c,n,f){scene.fog=c==null?null:new T.Fog(new T.Color(...(Array.isArray(c)?c:[c])),n,f);}
   if(o.fog)setFog(...o.fog);
   let raf=0,last=0,tick=null;
+  let selfDraw=false;
   function frame(now){raf=root.requestAnimationFrame(frame);const dt=last?Math.min(0.1,(now-last)/1000):0;last=now;
-    try{if(tick)tick(dt,now);}catch(e){stop();throw e;}render();}
-  function start(t){tick=t||tick;if(!raf){last=0;raf=root.requestAnimationFrame(frame);}}
+    try{if(tick)tick(dt,now);}catch(e){stop();throw e;}if(!selfDraw)render();}
+  function start(t,opt){tick=t||tick;selfDraw=!!(opt&&opt.selfDraw);if(!raf){last=0;raf=root.requestAnimationFrame(frame);}}
   function stop(){if(raf)root.cancelAnimationFrame(raf);raf=0;}
   function render(){const px=V.windowPx;if(!px){renderer.render(scene,camera);return;}
     const sz=renderer.getSize(new T.Vector2());renderer.setScissorTest(false);renderer.setViewport(0,0,sz.x,sz.y);renderer.clear();
@@ -75,7 +77,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function texture(src,opt){opt=opt||{};let t;
     if(src&&src.data&&src.width&&!src.getContext){const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').putImageData(src,0,0);src=c;}
     t=src&&src.getContext?new T.CanvasTexture(src):new T.Texture(src);
-    if(!opt.smooth){t.magFilter=T.NearestFilter;t.minFilter=T.NearestFilter;}
+    if(!opt.smooth){t.magFilter=T.NearestFilter;if(!opt.mips)t.minFilter=T.NearestFilter;}
     if(opt.repeat)t.wrapS=t.wrapT=T.RepeatWrapping;if(opt.flipY===false)t.flipY=false;t.needsUpdate=true;return t;}
   function colourTable(rgb){const n=rgb.length>=1024?4:3,d=new Uint8Array(256*4);
     for(let i=0;i<256;i++){d[i*4]=rgb[i*n];d[i*4+1]=rgb[i*n+1];d[i*4+2]=rgb[i*n+2];d[i*4+3]=255;}

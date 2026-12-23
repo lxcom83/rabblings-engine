@@ -5,6 +5,7 @@
                                set musicOn, set soundOn, setVolume(0..1), current,
                                add(name, samples, rate), has(name), play(name, {vol, rate, loop}) -> {stop(), rate, vol},
                                cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd(),
+                               remove(name), file(blob, {loop, vol, onend}) -> {stop(), paused, volume} (a decoded music file),
                                context(), output() (for a game's own sound node, such as audio/adlib.js's worklet)}
    The AdLib music needs audio/opl.js and audio/miles.js on the page; sounds and CD tracks work without them. */
 (function(root){
@@ -55,6 +56,14 @@ function create(opts){
       const n=d.length>>1,b=ctx.createBuffer(2,Math.max(1,n),44100),L=b.getChannelData(0),R=b.getChannelData(1);for(let i=0;i<n;i++){L[i]=d[2*i]/32768;R[i]=d[2*i+1]/32768;}
       cdSrc=ctx.createBufferSource();cdSrc.buffer=b;cdSrc.loop=o.loop!==false;cdGain=ctx.createGain();cdGain.gain.value=o.vol==null?0.6:o.vol;cdSrc.connect(cdGain);cdGain.connect(master);cdSrc.start();},
     stopCd(){if(cdSrc)try{cdSrc.stop();}catch(e){}cdSrc=null;},
+    remove(name){named.delete(name);raw.delete(name);},
+    /* a music file the browser can decode (.ogg, .mp3, .wav): plays once (or looped) and calls onend when it finishes.
+       Returns at once a handle {stop(), paused, volume}; the sound starts as soon as it is decoded. */
+    file(blob,o){o=o||{};const h={paused:false,src:null,gain:null,stop(){h.paused=true;if(h.src)try{h.src.stop();}catch(e){}},set volume(v){h.v=v;if(h.gain)h.gain.gain.value=v;},v:o.vol==null?.6:o.vol};
+      if(!blob||!start()){h.paused=true;return h;}
+      blob.arrayBuffer().then(b=>ctx.decodeAudioData(b)).then(buf=>{if(h.paused)return;const s=ctx.createBufferSource();s.buffer=buf;s.loop=!!o.loop;const g=ctx.createGain();g.gain.value=h.v;
+        s.connect(g);g.connect(master);h.src=s;h.gain=g;s.onended=()=>{if(h.paused)return;h.paused=true;if(o.onend)o.onend();};s.start();}).catch(()=>{h.paused=true;});
+      return h;},
     /* for a game's own sound node (an AudioWorklet): the one AudioContext of the page, and the volume it should join */
     context(){start();return ctx;},output(){start();return master;}};
   return api;}

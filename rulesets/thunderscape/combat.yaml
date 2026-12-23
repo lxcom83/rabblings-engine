@@ -5,7 +5,7 @@
 # Numbers marked (game) were read from MAIN.EXE; (rule book) from the THUNDERSCAPE rule book; numbers marked (ours) are our own until the
 # game's code for them is read. Mods override any entry by its id.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 bar:
@@ -149,6 +149,7 @@ numbers:
   stop_thrust: "the most the dice can do"   # (game)
   feint: "attack against the foe's attack; its defence against blows falls by half the result, against missiles by all of it"   # (game)
   body_part: [5, 2, 2, 1]         # (game) a d10 for where a blow lands on a character: chest 1-5, leg 6-7, head 8-9, foot 10
+  condition_rounds: {short: 3, long: 99}   # (ours) how many rounds a spell's condition lasts: blind and slow long, the rest short
   difficulty: [25, 50, 75]        # (ours) the options' three steps as the program's 0-100 setting (50 changes nothing)
   aim_bonus: 0                    # (game) aiming only uses up the turn: nothing in the program reads it (the rule book: +50%)
   flee_chance: 1.0                # (game) Flee always works: the party runs away
@@ -169,7 +170,7 @@ spell_panel:
   power_steps: 10
   gem: 10                      # the slider's gem, drawn just right of the bar's end
 
-# What spells do now follows the program (spells.yaml: kind, dice, bonus; thunder/index.html castSpell). These entries
+# What spells do now follows the program (spells.yaml: kind, dice, bonus; thunder/tmain.js castSpell). These entries
 # are only used for what Strength, Armor and Magical Barrier add in a fight, which is still (ours): amount x the spell's
 # strength (1-10) as extra damage per blow (strength) or less damage taken (guard).
 magic:

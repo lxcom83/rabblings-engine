@@ -1,6 +1,6 @@
 # World of Aden: Thunderscape: the original against ours
 
-Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE` from the installed folder for reading the rules). The original was run in DOSBox 0.74 and in the DOSBox debugger beside ours. Updated 23 December 2026.
+Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE` from the installed folder for reading the rules). The original was run in DOSBox 0.74 and in the DOSBox debugger beside ours. Updated 23 December 2026, after the first independent review.
 
 ## What was compared, and how
 
@@ -39,9 +39,16 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 
 ## Our stand-ins, marked "(ours)"
 
-In the YAML files under `rulesets/thunderscape/`:
+In the YAML files under `rulesets/thunderscape/`, where a mod can change them:
 
-- how long spell conditions last, and what Strength, Armor and Magical Barrier add in a fight (`combat.yaml`)
+- how many rounds a spell's condition lasts (`combat.yaml`, `numbers.condition_rounds`), and what Strength, Armor and Magical Barrier add in a fight (`combat.yaml`)
 - the Options screen's three difficulty steps as the program's 0-100 setting (`combat.yaml`)
+- which picture each spell shows, and how fast (`combat.yaml`, `magic:`); the `magic:` block's old dice and resist values are no longer read, because spells now follow `spells.yaml`
 - shop names, keepers' faces, and whether a caught thief may come back (`stores.yaml`)
 - spending level-up skill points automatically (`levels.yaml`)
+
+In the code (`thunder/tmain.js`), marked "(ours)" where they are:
+
+- what a potion does, worked out from its name, until the game's own potion effects are read
+- how things standing in a square are lit
+- which edge of a square a door stands on, and doors opened by a script staying open

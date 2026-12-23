@@ -8,7 +8,7 @@
 const $=id=>document.getElementById(id),T=THUNDER;
 /* settings: one key for the game (ui/options.js); the older thunder-options, thunder-sound and thunder-light are folded in once */
 const SET=RabOptions.store('thunder',{options:'thunder-options',sound:'thunder-sound',light:'thunder-light'});
-const RULESET_VERSION=1;
+let RULESET_VERSION=2;   /* replaced by the version written in the ruleset files once they are read */
 let OT={byId:new Map(),byName:new Map()},monPics=new Map(),monTypes=new Map(),monGroup=null,spawned=0,src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
@@ -22,6 +22,7 @@ async function take(got){$('loadmsg').textContent='Reading your files...';const 
    const path=n=>{const k=n.toUpperCase();for(const [p,f] of got.byPath)if(p===k||p.endsWith('/'+k))return f;return null;};
    src=async n=>{const f=by.get(n)||path(n);return f?new Uint8Array(await f.arrayBuffer()):null;};}
   const d=await src('THUNDER.DAT');if(!d)throw new Error('THUNDER.DAT is missing from the CD image.');dat=T.readDat(d);
+  await rules();   /* read first, so saves record the ruleset version really in use */
   SAVES=RabSaves.open({game:'thunderscape',id:RabSaves.fingerprint(d.subarray(0,65536)),version:1,ruleset:{version:RULESET_VERSION},mods:MODS});
   for(let k=0;k<4;k++)SAVES.legacy('thunder-save-'+k,String(k),null,v=>v);
   for(const t of texCache.values())if(t)t.dispose();texCache.clear();vars={};
@@ -32,7 +33,7 @@ async function take(got){$('loadmsg').textContent='Reading your files...';const 
   if(LAB||!shapes.size){await loadMap(1,8.5,52.5,-Math.PI/2);learnMonsters();if(!shapes.size&&!LAB)toast('Add the game folder\'s SHAPE folder for the start-up screens.');}
   else frontMain();}
  catch(e){$('loadmsg').textContent='Could not read the files: '+e.message;}}
-RabLoad.create({box:$('loadbox'),game:'thunderscape',start:'Start Thunderscape',accept:'.gog,.iso,.bin,.img,.dat,.glb,.mel,.raw,.ogg,.shp',
+RabLoad.create({box:$('loadbox'),game:'thunderscape',start:'Start Thunderscape',accept:'.gog,.iso,.bin,.img,.dat,.glb,.map,.fnt,.smk,.mel,.raw,.ogg,.shp',
  titles:[{id:'thunderscape',name:'World of Aden: Thunderscape',needs:[['*.GOG','*.ISO','*.BIN','THUNDER.DAT']],
   note:'Your own copy: the GOG copy\'s game.gog is enough to play. Add the installed game folder too for the start-up screens (its SHAPE folder), the sound effects (SOUND) and the music (MUSIC).'}],
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
@@ -40,6 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',start:'Start Thunderscape',
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
 async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
+ {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>(CB.N.difficulty||[25,50,75])[OPT.difficulty|0]});return RULES=R;}
 let CB=null;   /* the Combat Menu's rules (combat.js) */
 const FRQ={q:[],w:null,hit:false};
@@ -51,8 +53,7 @@ function frPush(e){if(e.type!=='move')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w
 function frontIO(){const fc=$('front').firstElementChild,g=fc.getContext('2d'),img=g.createImageData(320,200);
  return {show(S){S.rgba(img.data);g.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),now:()=>performance.now(),
   input(){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());FRQ.w=r;});},skip(){if(!FRQ.hit)return false;FRQ.hit=false;FRQ.q.length=0;return true;},
-  sound(samples,rate){audio();const k='film'+(++filmSnd);MIX.add(k,samples,rate);const h=MIX.play(k,{});return h?{stop(){h.stop();}}:null;}};}
-let filmSnd=0;
+  sound(samples,rate){audio();MIX.remove('film');MIX.add('film',samples,rate);const h=MIX.play('film',{});return h?{stop(){h.stop();}}:null;}};}
 async function frontArt(){const pal0=T.readPalette(dat.get('genpal')),cache=new Map(),fonts=new Map(),films=new Map();
  for(const [k,f] of shapes)cache.set(k,TSFront.readShp(new Uint8Array(await f.arrayBuffer())));
  for(const n of ['SMALL','STONE']){const b=await src(n+'.FNT');if(b)fonts.set(n,TSFront.readFont(b));}
@@ -154,8 +155,11 @@ function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fi
 function openOptions(){openScreen(new TSScreens.Options(hudArt,OPT,saveOpt,closeScreen));}
 /* saves: kept in this browser, four places, as in the original */
 /* the four places, kept by the engine's shared saves (lib/saves.js); games saved before under thunder-save-N are brought in once */
-function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files first.'};if(!SAVES.list().some(x=>x.slot===String(k)))return {ok:false,error:'Nothing saved there.'};const r=SAVES.load(String(k));if(r.ok&&r.notes&&r.notes.length)toast(r.notes.join(' '));return r;}
-function saveSlots(){const out=[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;if(!r||!r.ok){out.push(r?{name:'(cannot be read)',when:0,pic:null}:null);continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
+function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files first.'};
+ if(!SAVES.list().some(x=>x.slot===String(k))){const o=SAVES.others().find(x=>x.slot===String(k));if(!o)return {ok:false,error:'Nothing saved there.'};const a=SAVES.adopt(o.id,o.slot,String(k));if(!a.ok)return a;}const r=SAVES.load(String(k));if(r.ok&&r.notes&&r.notes.length)toast(r.notes.join(' '));return r;}
+function saveSlots(){const out=[],others=SAVES?SAVES.others():[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;
+  if(!r){const o=others.find(x=>x.slot===String(k));out.push(o?{name:(o.label||'Saved game')+' (another copy)',when:Date.parse(o.saved)||0,pic:null}:null);continue;}
+  if(!r.ok){out.push({name:'(cannot be read)',when:0,pic:null});continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
 function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal};}
 async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),viewPx=V.windowPx,pr=V.renderer.getPixelRatio();drawView();const pic=viewPx?TSScreens.thumb(V.canvas,[viewPx[0]*pr,(sz.y-viewPx[1]-viewPx[3])*pr,viewPx[2]*pr,viewPx[3]*pr],hudS.pal):null;
  const slots=saveSlots();
@@ -170,7 +174,7 @@ async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});pick
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
  $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
-/* Use on the Items page: potions are drunk (ours: what each does, by its name, until the game's own effects are read); a
+/* Use on the Items page: potions are drunk ((ours) what each does, by its name, until the game's own effects are read); a
    scroll or book is read out if a script gave it text. Returns true to keep the item in the hand. */
 function useItem(m,id){const it=(RULES.items||[]).find(i=>i.id===id);if(!m||!it)return true;const n=it.name.toLowerCase();
  if(it.kind==='potion'){let msg='';if(/heal|elixir|remedy|grace|fortitude/.test(n)){const h=roll(2,12);m.hp=Math.min(m.max,m.hp+h);msg=m.name+' drinks the '+it.name+' and gains '+h+' health.';}
@@ -205,7 +209,7 @@ function drawView(){V.render();}
 const texCache=new Map();
 function canvasOf(img,clear){const c=document.createElement('canvas');c.width=img.w;c.height=img.h;const g=c.getContext('2d'),id=g.createImageData(img.w,img.h);
  for(let i=0;i<img.w*img.h;i++){const v=img.px[i];if(clear&&!v)continue;id.data[i*4]=pal[v*3];id.data[i*4+1]=pal[v*3+1];id.data[i*4+2]=pal[v*3+2];id.data[i*4+3]=255;}g.putImageData(id,0,0);return c;}
-function texOf(key,make,clear){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=new THREE.CanvasTexture(canvasOf(img,clear));t.magFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.userData={w:img.w,h:img.h};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
+function texOf(key,make,clear){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=V.texture(canvasOf(img,clear),{mips:true,repeat:true});t.userData={w:img.w,h:img.h};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
 const flatTex=n=>texOf('f'+n,()=>{const b=dat.get('flat'+n);return b&&b.length===4096?T.readFlat(b):null;});
 const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;});
 const cutTex=n=>texOf('c'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;},true);   /* blocks: colour 0 is see-through (plaques, grates) */
@@ -239,6 +243,7 @@ function litMat(mat,one){const u=one?{value:new THREE.Vector2(one[0],one[1])}:nu
 /* things (objects, items, doors, monsters, blocks): the game lights these from their own records, which we have not read yet,
    so for now a thing takes the brightest of its own square and the open squares beside it (door squares keep the map's
    filler light, which would leave doors black) */
+/* (ours) how a thing standing in a square is lit: by the brightest open square beside it */
 const thingLight=(x,y)=>{const cx=Math.max(0,Math.min(W-1,Math.floor(x))),cy=Math.max(0,Math.min(W-1,Math.floor(y)));let best=id(cx,cy);
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=cx+dx,Z=cy+dy;if(X<0||Z<0||X>=W||Z>=W)continue;const j=id(X,Z);if(M.L.fZ[j]&&sqL(j)<sqL(best))best=j;}
  return [sqL(best),sqG(best)];};
@@ -292,7 +297,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
  for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
-  const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y)));
+  const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
   const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
@@ -328,7 +333,7 @@ const FRAMES=new Map();
 function framesOf(base){if(!FRAMES.has(base)){const c=k=>{let n=0;while(dat.get(base+k+String(n).padStart(2,'0')))n++;return n;};FRAMES.set(base,{wlk:c('wlk'),atk:c('atk'),dth:c('dth')});}return FRAMES.get(base);}
 let foes=[];
 function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').length>=50)return null;const pic=monPic(info);if(!pic)return null;const base=pic.replace(/(wlk|dth|atk)\d+$/,''),fr=framesOf(base);
- const tx=spriteTex(pic);if(!tx)return null;const sp=new THREE.Sprite(litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(x,y)));
+ const tx=spriteTex(pic);if(!tx)return null;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(x,y))});
  const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
  monGroup.add(sp);foes.push(f);setFoeFrame(f,pic,false);placeFoe(f);return f;}
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
@@ -359,8 +364,8 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
   placeFoe(f);}}
 /* ---------- the party and fights ----------
    Fights work as the game's do (rule book pages 7-10): when a creature reaches the party the Combat Menu opens and each character
-   in turn picks an action; then the creatures beside the party strike. Creature health is the game's own. The party's numbers and
-   the hit and damage rules are stand-ins until the game's character records are read. */
+   in turn picks an action; then the creatures beside the party strike. Creature health is the game's own. The classic Combat Menu below
+   uses the program's own rules for blows, damage and initiative (combat.js, read from MAIN.EXE); this older simple fight is the lab's. */
 const MELEE=1.05;
 /* the default party, as the game sets it up (MAIN.EXE): statistics Strength, Dexterity, Intelligence, Willpower, Health; health points
    start at the Health score and mana at Intelligence (rule book page 22-23). weapon: the character's best weapon skill (raw skill
@@ -550,7 +555,8 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
  if(['sleep','paralyse','blind','charm'].includes(sp.kind)||c.id==='slow'){const word={sleep:'and is put to sleep.',paralyse:'is paralyzed.',blind:'is blinded.',charm:'is charmed.'}[sp.kind]||'is slowed.';
   for(const f of foeList){if(resists(f)){await cSay(f.name+' resists and is unaffected.');continue;}
    /* (ours) how long: the rest of the fight for blindness and slowing, three rounds for the others, sleep ends when struck */
-   f.cond=f.cond||{};f.cond[sp.kind==='speed'?'slow':sp.kind]=(fight?fight.round:0)+(sp.kind==='blind'||sp.kind==='speed'?99:3);if(sp.kind==='speed')f.fv=null;
+   /* how long a condition lasts: (ours) the program's durations are not read yet; combat.yaml numbers.condition_rounds */
+   f.cond=f.cond||{};const CR=(CB.N&&CB.N.condition_rounds)||{short:3,long:99};f.cond[sp.kind==='speed'?'slow':sp.kind]=(fight?fight.round:0)+(sp.kind==='blind'||sp.kind==='speed'?CR.long:CR.short);if(sp.kind==='speed')f.fv=null;
    await cSay(f.name+' fails to resist and '+word);}return;}
  if(sp.kind==='enhance'||sp.kind==='speed'||sp.kind==='dispel'){if(!fight){await cSay(who+' casts '+sp.name+'; it lasts only in a fight.');return;}
   fight.buff=fight.buff||{};const key={strength:'strength',armor:'guard',magical_barrier:'guard',haste:'haste'}[c.id];
@@ -562,7 +568,8 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
 const MUS={el:null,track:0,want:0,map:0,fightOn:false,turn:0};
 function musicRow(){const R=RULES&&RULES.music;return R&&R.find(r=>r.map===T.MAPS[mapNo-1]);}
 function playTrack(n){if(MUS.track===n&&MUS.el&&!MUS.el.paused)return;const f=tracks.get(n);if(MUS.el){MUS.el.pause();MUS.el=null;}MUS.track=n;if(!f||!sndOn||!OPT.music)return;
- const a=new Audio(URL.createObjectURL(f));a.volume=[.3,.6,.9][OPT.volume|0];a.onended=()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();};MUS.el=a;a.play().catch(()=>{});}
+ /* the CD track, decoded and played by the shared mixer */
+ const a=MIX.file(f,{vol:[.3,.6,.9][OPT.volume|0],onend:()=>{if(MUS.el!==a)return;MUS.turn^=1;MUS.track=0;musicNow();}});a.pause=()=>a.stop();MUS.el=a;}
 function musicNow(){const r=musicRow();if(!r)return;playTrack(fight?r.fight:(MUS.turn?r.explore_next:r.explore));}
 /* ---------- experience and levels (levels.yaml) ---------- */
 function expFor(n){const L=RULES&&RULES.levels;if(!L)return Infinity;const t=L.experience;return n<t.length?t[n]:t[t.length-1]+(n-t.length+1)*(L.after_table||160000);}
@@ -593,8 +600,8 @@ function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.no
 function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-roll(1,n));drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
 /* ---------- doors: panels on a square's north or west edge that slide up into the ceiling ----------
    The game's rules (from its door loop): shut, opening, open, closing; a locked door stays shut; a door the party opens shuts
-   itself again after 200 ticks. Which edge a door stands on is in its flags in a way not read yet, so it is worked out from the map:
-   the edge with floor on both sides and walls lined up beside it. Doors opened by scripts stay open (the game's "stay open" flag
+   itself again after 200 ticks. (ours) Which edge a door stands on is in its flags in a way not read yet, so it is worked out from the map:
+   the edge with floor on both sides and walls lined up beside it. (ours) Doors opened by scripts stay open (the game's "stay open" flag
    is not read yet either). */
 let doorObjs=[],doorGroup=null;
 const dkey=(x,y)=>y*256+x;
@@ -725,7 +732,7 @@ function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
 /* how a script flows (worked out from the maps): 33 n shows map text n and 78 n has a character speak line n (the slug texts);
    a text with answer marks waits as a question until 94 or the next "13 n" mark, then play goes on from the mark for the chosen answer.
    14 n jumps to mark n; 80 n names a shared script that 81 n runs. */
-function slug(n){const b=dat.get('slug'+n);let s='';if(b)for(const c of b)s+=String.fromCharCode(c);return s.trim();}
+function slug(n){const b=dat.get('slug'+n);return b?RabText.decode(b,'cp437').replace(/\0+$/,'').trim():'';}
 function labelOf(n){for(const t of trig){const i=t.events.findIndex(e=>e.type===80&&e.a[0]===n);if(i>=0)return {t,i};}return null;}
 async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=gen;let pc=from,pending=null,answer=null;
  const jump=n=>{const k=ev.findIndex(e=>e.type===13&&e.a[0]===n);if(k>=0){bud.j=bud.j||{};const key=t.name+'#'+n;if((bud.j[key]=(bud.j[key]||0)+1)>40){if(!bud.stop)log('  script stopped: it keeps jumping back to mark '+n);bud.stop=true;return -1;}}return k;};
@@ -875,7 +882,7 @@ function regen(dt){if(fight||!party.length)return;const G=(RULES&&RULES.levels&&
  while(REGEN.acc>=1){REGEN.acc-=1;REGEN.n++;
   if(REGEN.n%(G.mana_every||250)===0)for(const m of party)if(m.hp>0&&m.mp<m.mmax)m.mp=Math.min(m.mmax,m.mp+1+Math.floor(Math.random()*Math.max(1,CB.scale(Math.trunc(m.st[2]/3),true))));
   if(REGEN.n%(G.health_every||500)===0)for(const m of party)if(m.hp>0&&m.hp<m.max)m.hp=Math.min(m.max,m.hp+((m.race==='troll')?2:1));}}
-let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){V.render();return;}if(!$('front').hidden&&!LAB)return;   /* the start-up screens are showing: the world waits */regen(dt);noteSeen();
+function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(!M){V.render();return;}if(!$('front').hidden&&!LAB)return;   /* the start-up screens are showing: the world waits */regen(dt);noteSeen();
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
@@ -892,7 +899,7 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,
  {const fl=floorAt(P.x,P.y);if(fl!==null){if(fl<P.z-80&&P.fallFrom===undefined)P.fallFrom=P.z;P.z+=(fl-P.z)*Math.min(1,dt*12);
   if(P.fallFrom!==undefined&&Math.abs(fl-P.z)<4){const drop=P.fallFrom-P.z;P.fallFrom=undefined;if(drop>120)hurtParty(Math.round(drop/40),'The party falls '+(drop>300?'a long way':'and lands hard')+'!');}}}
  camera.position.set(P.x,Y(P.z+EYE-wade-(crouch?20:0)),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawView();hudDraw();}
-requestAnimationFrame(frame);
+V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; frame() draws the view itself (into the classic window) */
 drawParty();
 $('sndbtn').onclick=()=>{audio();setSound(!sndOn);$('sndbtn').blur();};setSound(sndOn);
 window.tlab={get foes(){return foes;},get party(){return party;},get fight(){return fight;},act,get expTotal(){return expTotal;},get monTypes(){return monTypes;},get spawned(){return spawned;},get monGroup(){return monGroup;},playSound,stopSound,get loops(){return loops;},get voiceQ(){return voiceQ;},get voicePlaying(){return voicePlaying;},get sndOn(){return sndOn;},window_actx:()=>actx,get doorObjs(){return doorObjs;},rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};

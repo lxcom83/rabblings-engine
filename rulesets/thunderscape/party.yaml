@@ -3,7 +3,7 @@
 # Companions: people who can join (script event 83 uses their number), as the program's join routine makes them.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 party:

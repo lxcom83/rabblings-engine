@@ -3,7 +3,7 @@
 # Archetypes: the rule book's skill lists for quick characters. Skills: in the program's order; base: the statistic a skill falls back on.
 # Mods override any entry by its id, or add new ones.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "thunderscape"
 
 skills:
