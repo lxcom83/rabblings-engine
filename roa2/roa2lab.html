@@ -415,22 +415,60 @@ function startBattle(i,who,onEnd){const f=typeof i==='object'?i:fights[i];if(!f)
   for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')ROA2DIFF.monster(u,diffK());battle.difficulty=diffK();battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
   battleArt();$('battle').hidden=false;$('panel').style.display='none';$('sheet').hidden=true;running=false;drawBattle();return battle;}
 const cellAt=(px,py)=>{const a=(px-10)/10,b=(py-118)/5;return {c:Math.round((a+b)/2),r:Math.round((a-b)/2)};};
-function drawBattle(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE;
-  bx.fillStyle='#000';bx.fillRect(0,0,320,200);const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(back,0,0);
+// ---- the battle view. Classic: the original's whole field on one 320 x 200 screen. Rabblings close view: squares 50%
+// bigger (the background and obstacles with them); fighters keep their own size (Lucas, 23 Dec), only monsters that
+// cover more than one square grow with the squares so they still fill them; and a camera that glides to the fighter whose turn it is; a small map shows the whole
+// field and Tab, held, shows it all at the original size.
+const BV={cam:{x:0,y:0},want:{x:0,y:0},raf:0,whole:false};
+const bvZoom=()=>battle&&SET.view==='r'&&!BV.whole?1.5:1;
+function bvFocus(b){const S=ROA2BATTLE,up=u=>S.alive(b,u);
+  return bsel||b.units.find(u=>u.side==='party'&&up(u)&&!b.acted.has(u.id))||b.units.find(u=>u.side==='party'&&up(u))||b.units.find(up);}
+function bvTarget(){const b=battle,Z=bvZoom();if(Z===1)return {x:0,y:0};const u=bvFocus(b);if(!u)return BV.want;
+  const p=ROA2BATTLE.screenOf(u.column,u.row);
+  return {x:Math.max(0,Math.min(320*Z-320,p.x*Z-160)),y:Math.max(0,Math.min(200*Z-200,p.y*Z-115))};}
+function drawBattle(){if(!battle)return;BV.want=bvTarget();
+  // a quick glide (or a jump when the view is switched or the motion is off)
+  const reduce=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce||bvZoom()===1||!BV.started){BV.cam={...BV.want};BV.started=true;}
+  cancelAnimationFrame(BV.raf);
+  const step=()=>{const dx=BV.want.x-BV.cam.x,dy=BV.want.y-BV.cam.y;
+    if(Math.abs(dx)<.5&&Math.abs(dy)<.5)BV.cam={...BV.want};else{BV.cam.x+=dx*.22;BV.cam.y+=dy*.22;BV.raf=requestAnimationFrame(step);}
+    drawBattleFrame();};
+  step();drawBattleStatus();}
+function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE,Z=bvZoom();
+  bx.setTransform(1,0,0,1,0,0);bx.fillStyle='#000';bx.fillRect(0,0,320,200);
+  bx.imageSmoothingEnabled=Z>1&&SET.art==='r';
+  bx.setTransform(1,0,0,1,-Math.round(BV.cam.x),-Math.round(BV.cam.y));
+  const W=(c,r)=>{const p=S.screenOf(c,r);return {x:p.x*Z,y:p.y*Z};};
+  const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(back,0,0,320*Z,200*Z);
   const items=[];const G=S.GRID;
   for(let r=0;r<G.rows;r++)for(let c=0;c<G.columns;c++){const v=b.field.cells[r*G.columns+c];if(v&&v!==S.OFF_FIELD)items.push({d:c-r,k:0,c,r,v});}
   for(const u of b.units)items.push({d:u.column-u.row,k:1,c:u.column,r:u.row,u});
   items.sort((x,y)=>x.d-y.d||x.k-y.k);
   if(bsel){const reach=S.reach(b,bsel);bx.globalAlpha=.35;bx.fillStyle='#ffd34a';
-    if(!b.moved.has(bsel.id))for(const q of reach.values()){const p=S.screenOf(q.c,q.r);bx.beginPath();bx.moveTo(p.x-10,p.y);bx.lineTo(p.x,p.y-5);bx.lineTo(p.x+10,p.y);bx.lineTo(p.x,p.y+5);bx.fill();}
+    if(!b.moved.has(bsel.id))for(const q of reach.values()){const p=W(q.c,q.r);bx.beginPath();bx.moveTo(p.x-10*Z,p.y);bx.lineTo(p.x,p.y-5*Z);bx.lineTo(p.x+10*Z,p.y);bx.lineTo(p.x,p.y+5*Z);bx.fill();}
     bx.globalAlpha=1;}
-  for(const it of items){const p=S.screenOf(it.c,it.r);
-    if(it.k===0){const pic=art.pics[it.v-S.OBJECT_BASE];if(pic&&pic.c)bx.drawImage(pic.c,Math.round(p.x-pic.w/2),p.y+5-pic.h);continue;}
+  for(const it of items){const p=W(it.c,it.r);
+    if(it.k===0){const pic=art.pics[it.v-S.OBJECT_BASE];if(pic&&pic.c)bx.drawImage(pic.c,Math.round(p.x-pic.w*Z/2),Math.round(p.y+5*Z-pic.h*Z),pic.w*Z,pic.h*Z);continue;}
     const u=it.u,up=S.alive(b,u),set=figures(u.figure);if(!set)continue;
     let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)continue;}
     const fr=sq.frames[0];if(!fr)continue;
-    if(u===bsel){bx.strokeStyle='#ffd34a';bx.beginPath();bx.ellipse(p.x,p.y,9,4.5,0,0,7);bx.stroke();}
-    bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;bx.drawImage(fr.c,p.x+sq.x+fr.x,p.y+sq.y+fr.y);bx.globalAlpha=1;}
+    // fighters stay as drawn; a monster wider than a square (a war tiger, a hound) grows with the squares it covers
+    const f=Z>1&&u.side==='monsters'&&fr.c.width>26?Z:1;   // (a Jester's picture is wide too, but heroes keep their size)
+    if(u===bsel){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
+    bx.globalAlpha=up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;
+    bx.drawImage(fr.c,Math.round(p.x+(sq.x+fr.x)*f),Math.round(p.y+(sq.y+fr.y)*f),fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;}
+  bx.setTransform(1,0,0,1,0,0);
+  if(Z>1)drawBattleMap(b);}
+// the small map: every square of the field, the fighters as dots, and the part the view shows
+function drawBattleMap(b){const S=ROA2BATTLE,G=S.GRID,k=.18,ox=246,oy=4,w=70,h=42;
+  bx.fillStyle='rgba(10,8,5,.78)';bx.fillRect(ox,oy,w,h);bx.strokeStyle='#8a6a34';bx.strokeRect(ox+.5,oy+.5,w-1,h-1);
+  const M=(c,r)=>{const p=S.screenOf(c,r);return {x:ox+p.x*k*1.15-2,y:oy+(p.y-20)*k*1.15};};
+  bx.fillStyle='#4a5a32';for(let r=0;r<G.rows;r++)for(let c=0;c<G.columns;c++){const v=b.field.cells[r*G.columns+c];if(v===S.OFF_FIELD)continue;const p=M(c,r);if(p.x<ox||p.x>ox+w||p.y<oy||p.y>oy+h)continue;bx.fillRect(p.x,p.y,1.5,1);}
+  for(const u of b.units){if(!S.alive(b,u))continue;const p=M(u.column,u.row);bx.fillStyle=u===bsel?'#ffd34a':u.side==='party'?'#5aa0ff':'#ff5a4a';bx.fillRect(p.x-1,p.y-1,2.5,2.5);}
+  const Z=bvZoom(),a=M(0,0),q=S.screenOf(0,0),sx=k*1.15;
+  bx.strokeStyle='#ffd34a';bx.strokeRect(ox+(BV.cam.x/Z)*sx-2-q.x*0,oy+(BV.cam.y/Z-20)*sx,320/Z*sx,200/Z*sx);}
+function drawBattleStatus(){const b=battle;if(!b)return;
   const party=b.units.filter(u=>u.side==='party');
   const won=b.over==='party'?ROA2BATTLE.loot(b,rules.items):null;
   $('bstatus').textContent=(won?'Found: '+(won.items.length?won.items.join(', ')+', ':'')+won.money+'. ':'')+(b.over?(b.over==='party'?'Victory! ':b.over==='monsters'?'The party has fallen. ':'Nobody wins. '):'')+b.fight.name+', round '+b.round+' | '+
@@ -438,8 +476,10 @@ function drawBattle(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE;
   fillSpells();
   const say=l=>l[1]+' '+l[2]+(l[3]?' '+l[3]:'')+(l[4]!=null&&l[5]!=null?' for '+l[4]+' ('+l[5]+' left)':'');
   $('blog').innerHTML=b.log.slice(-30).reverse().filter(l=>l[2]!=='moves').map(l=>esc('Round '+l[0]+': '+say(l))).join('<br>');}
+addEventListener('keydown',e=>{if(e.key==='Tab'&&battle&&!$('battle').hidden&&SET.view==='r'){e.preventDefault();if(!BV.whole){BV.whole=true;drawBattle();}}});
+addEventListener('keyup',e=>{if(e.key==='Tab'&&BV.whole){BV.whole=false;drawBattle();}});
 bc.addEventListener('click',e=>{if(!battle||battle.over)return;const R=bc.getBoundingClientRect(),S=ROA2BATTLE,b=battle;
-  const {c,r}=cellAt((e.clientX-R.left)*320/R.width,(e.clientY-R.top)*200/R.height);
+  const Z=bvZoom(),{c,r}=cellAt(((e.clientX-R.left)*320/R.width+BV.cam.x)/Z,((e.clientY-R.top)*200/R.height+BV.cam.y)/Z);
   const u=b.units.find(x=>x.column===c&&x.row===r&&S.alive(b,x));
   const spell=bsel&&$('bspell').value&&spellBook?spellBook.spells[+$('bspell').value-1]:null;
   if(u&&spell){S.castSpell(b,bsel,spell,u);if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
@@ -1067,13 +1107,18 @@ const OPTS=[
  {k:'fight',name:'Combat',c:"The game's own rules",r:'Rabblings combat',
   why:'Classic fights exactly as Star Trail did. Rabblings combat adds glancing blows when a parry '
      +'only half works, DSA3 power blows, flank and rear attacks that are harder to parry, and morale '
-     +'so a beaten enemy can break and run rather than fight to the last.'}];
+     +'so a beaten enemy can break and run rather than fight to the last.'},
+ {k:'view',name:'Battle view',c:'The whole field on one screen',r:'Close view: squares 50% bigger, the camera on the fighter whose turn it is',
+  why:'Classic shows the whole battlefield at the original size. The close view makes every square 50% bigger (fighters keep '
+     +'their size; monsters that cover two squares grow to fill them) with the camera following the active fighter; a small map '
+     +'shows the whole field, and holding Tab shows it all.'}];
 const SETKEY='roa2lab-settings';
 let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');
   if(v&&typeof v==='object')return v;}catch(e){}return null;})()
   ||Object.fromEntries(OPTS.map(o=>[o.k,'c']));   // until someone chooses, it plays as it always has
 for(const o of OPTS)if(SET[o.k]!=='c'&&SET[o.k]!=='r')SET[o.k]='c';
-if(!ROA2DIFF.LEVELS[SET.diff])SET.diff='classic';   // difficulty: its own setting, like the Xeen player
+if(!ROA2DIFF.LEVELS[SET.diff])SET.diff='classic';
+   // difficulty: its own setting, like the Xeen player
 const diffK=()=>SET.diff;
 // sound: its own settings (not part of the Classic-to-Rabblings slider, since the original had them too)
 if(typeof SET.music!=='boolean')SET.music=true;if(typeof SET.sfx!=='boolean')SET.sfx=true;if(!(SET.vol>=0&&SET.vol<=1))SET.vol=0.7;
@@ -1131,7 +1176,8 @@ function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
     for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){
       const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';
       b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
-    box.append(h,w,row);}}
+    box.append(h,w,row);
+}}
 function showSettings(){drawSetUI();$('setp').classList.add('on');}
 function hideSettings(){$('setp').classList.remove('on');}
 
