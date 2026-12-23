@@ -27,7 +27,9 @@ const SHELVES=['ROOF','HOOD','MISSILES','MINES','BUMPER','GUNS'];
 const PRICES={repair_per_percent:5};
 function readGame(b){const v=o=>{const x=b[o]|b[o+1]<<8;return x>32767?x-65536:x;},rec=o=>({price:v(o),keep:v(o+2),max:v(o+4),unit:v(o+6)});
   const weapons=[],repair=[];for(let i=0;i<30;i++)weapons.push(rec(10+i*8));for(let i=0;i<12;i++)repair.push(rec(0xfa+i*8));
-  return {head:[0,2,4,6,8].map(o=>v(o)),weapons,repair};}
+  /* then two lists of five, one per district: a number the program uses for its people, and the percentage of
+     1.1 seconds a square a fare allows */
+  return {head:[0,2,4,6,8].map(o=>v(o)),weapons,repair,people:[0,1,2,3,4].map(i=>v(0x15a+i*2)),allow:[0,1,2,3,4].map(i=>v(0x164+i*2))};}
 function readStock(b){const out=[];for(let c=0;c*100+100<=b.length;c++){const f=[];for(let i=0;i<50;i++)f.push((b[c*100+i*2]|b[c*100+i*2+1]<<8)!==0);out.push(f);}return out;}
 function goods(texts,game,stock,cityNo){const items=[];
   /* the texts run on one after another; a few stray letters can stick to a text's start. Take off the fewest that

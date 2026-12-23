@@ -38,9 +38,10 @@ fares:                        # (ours, except where marked)
   hail_range: 3               # squares
   pick_range: 1.1
   stop_speed: 0.6
-  fare_min: 20
-  fare_per_square: 4
-  meter_per_second: 1
+  fare_min: 0                 # (game)
+  fare_per_square: 1          # (game) the fare is the straight distance in squares, give or take 3%
+  late_per_second: 10         # (game) the meter loses this much each second past the time allowed
+  time_factor: 1.1            # (game) seconds allowed a square, times the district's percentage in GAME.ENC (70, 140, 55, 90, 100)
   trip_squares: [6, 22]
   arrive_range: 1.2
   run_over_speed: 2.0

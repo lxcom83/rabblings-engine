@@ -87,7 +87,7 @@ async function boot(){
 let RULESET=null;
 async function rules(){if(RULESET)return RULESET;try{RULESET=RabYaml.parse(await (await fetch('../rulesets/quarantine/rules.yaml')).text());}catch(e){console.warn('no ruleset',e);RULESET={};}
  const R=RULESET,map=(dst,src,names)=>{if(!src)return;for(const [a,b] of names)if(src[a]!==undefined)dst[b]=src[a];};
- map(QGAME.RULES,R.fares,[['hail_range','hailRange'],['pick_range','pickRange'],['stop_speed','stopSpeed'],['fare_min','fareMin'],['fare_per_square','farePerSquare'],['meter_per_second','ticksPerSecond'],['arrive_range','arriveRange'],['run_over_speed','runOverSpeed'],['run_over_range','runOverRange'],['job_every','jobEvery'],['job_time','jobTime'],['bomb_time','bombTime'],['bomb_range','bombRange'],['job_pay','jobPay'],['job_pay_step','jobPayStep']]);
+ map(QGAME.RULES,R.fares,[['hail_range','hailRange'],['pick_range','pickRange'],['stop_speed','stopSpeed'],['fare_min','fareMin'],['fare_per_square','farePerSquare'],['late_per_second','latePerSecond'],['time_factor','timeFactor'],['arrive_range','arriveRange'],['run_over_speed','runOverSpeed'],['run_over_range','runOverRange'],['job_every','jobEvery'],['job_time','jobTime'],['bomb_time','bombTime'],['bomb_range','bombRange'],['job_pay','jobPay'],['job_pay_step','jobPayStep']]);
  if(R.fares&&R.fares.trip_squares){QGAME.RULES.minTrip=R.fares.trip_squares[0];QGAME.RULES.maxTrip=R.fares.trip_squares[1];}
  map(QCOMBAT.RULES,R.combat,[['fire_every','fireEvery'],['bullet_speed','bulletSpeed'],['bullet_life','bulletLife'],['bullet_damage','bulletDamage'],['enemy_bullet_damage','enemyBulletDamage'],['enemy_fire_every','enemyFireEvery'],['enemy_sight','enemySight'],['enemy_shoot_range','enemyShootRange'],['ram_damage','ramDamage'],['max_enemies','maxEnemies'],['spawn_every','spawnEvery']]);
  if(R.cab){if(R.cab.top_speed)CAB.top=R.cab.top_speed;if(R.cab.reverse_speed)CAB.back=R.cab.reverse_speed;if(R.cab.accelerate)CAB.acc=R.cab.accelerate;if(R.cab.brake)CAB.brake=R.cab.brake;if(R.cab.glide)CAB.glide=R.cab.glide;}
@@ -131,7 +131,8 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
  CB=QCOMBAT.Combat(THREE,D,TH,{sheets:files.vehicles,enemies:files.enemies,fx:files.fx,sound:n=>SND.play(n),say:t=>TK.say(t)});scene.add(CB.group);
  if(!files.missions){files.missions=[];for(let c=0;c<5;c++){const b=await src('FARE'+c+'.ENC');files.missions.push(b?QFARES.parse([...b]):[]);}}
  const spawnTargets=(at,n)=>{const out=[];for(let i=0;i<n;i++){const s=TH.spot(at.x,at.z,0,1.5);if(!s)continue;const t=TH.add('enemy',s[0],s[1]);const kind=n>=5?6:1;t.sheet=files.vehicles[kind];t.kindNo=kind;t.rec=files.enemies.kinds[kind]||{hp:10,speed:16,gun:0,worth:20};t.hp=Math.max(6,t.rec.hp);t.speed=n>=5?0:Math.max(1.5,t.rec.speed/10);t.fireT=2;out.push(t);}return out;};
- GM=QGAME.Game(D,TH,files.talk,{missions:files.missions[no]||[],seed:no+1,spawnTargets,say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
+ if(files.game&&files.game.allow)QGAME.RULES.allowPercent=files.game.allow;
+ GM=QGAME.Game(D,TH,files.talk,{district:no,missions:files.missions[no]||[],seed:no+1,spawnTargets,say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
  if(keep){for(const k of ['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'])if(keep[k]!==undefined)GM.st[k]=keep[k];}
  if(no===5)GM.st.exitOpen=false;
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory).

@@ -6,7 +6,7 @@
 (function(root){
 'use strict';
 const SQ=8;
-const RULES={hailRange:3,pickRange:1.1,stopSpeed:0.6,fareMin:20,farePerSquare:4,ticksPerSecond:1,minTrip:6,maxTrip:22,arriveRange:1.2,
+const RULES={hailRange:3,pickRange:1.1,stopSpeed:0.6,fareMin:0,farePerSquare:1,latePerSecond:10,timeFactor:1.1,allowPercent:[70,140,55,90,100],minTrip:6,maxTrip:22,arriveRange:1.2,
   runOverSpeed:2.0,runOverRange:0.45,jobEvery:2,jobTime:150,bombTime:120,bombRange:1.5,jobPay:100,jobPayStep:50};
 function Game(D,things,talk,opts={}){const {rand=Math.random,say,face,sound=()=>{}}=opts;opts.seed=opts.seed||1;
   const st={money:10,armour:100,ammo:250,fare:null,meter:0,target:null,label:'FOR HIRE',kills:0,asked:null};
@@ -24,16 +24,21 @@ function Game(D,things,talk,opts={}){const {rand=Math.random,say,face,sound=()=>
     if(!st.fare&&!st.asked&&!st.job){const w=things.list.find(t=>t.state==='wave'&&Math.hypot(t.x-P.x,t.z-P.z)<RULES.pickRange*SQ);
       if(w&&speed<RULES.stopSpeed){st.asked=w;w.state='ride';sound('CARDOOR');if(face)face(w);
         if(!st.job&&st.sinceJob>=RULES.jobEvery&&jobs[st.jobsDone]&&offerJob(w,P)){st.sinceJob=0;}else{w.job=null;w.who=talk[Math.floor(rand()*talk.length)];say(w.who.lines[0]);say('Y TO TAKE THE FARE, N TO TURN IT DOWN');}}}
-    if(st.fare){st.meter=Math.max(0,st.meter-RULES.ticksPerSecond*dt);
-      if(st.meter===0&&!st.fare.grumbled){st.fare.grumbled=true;say(st.fare.who.lines[3]);}
+    /* (game) the meter holds the fare until the time allowed runs out, then loses $10 a second */
+    if(st.fare){st.fare.time=(st.fare.time||0)+dt;if(st.fare.time>st.fare.allow){const before=Math.floor(st.fare.time-dt-st.fare.allow),now=Math.floor(st.fare.time-st.fare.allow);
+        if(now>before||before<0&&now>=0)st.meter=Math.max(0,st.meter-RULES.latePerSecond*(now-Math.max(before,-1)));}
+      if(st.fare.time>st.fare.allow&&!st.fare.grumbled){st.fare.grumbled=true;say(st.fare.who.lines[3]);}   /* (ours) when the grumble is said */
       const d=Math.hypot(st.target.x-P.x,st.target.z-P.z);
-      if(d<RULES.arriveRange*SQ&&speed<RULES.stopSpeed){const pay=Math.round(st.meter);st.money+=pay;say(st.fare.who.lines[st.meter>0?4:5]);if(pay){say('FARE PAID $'+pay);sound('TING');}st.sinceJob++;
+      if(d<RULES.arriveRange*SQ&&speed<RULES.stopSpeed){const pay=Math.round(st.meter);st.money+=pay;say(st.fare.who.lines[st.fare.time<=st.fare.allow?4:5]);if(pay){say('FARE PAID $'+pay);sound('TING');}st.sinceJob++;
         drop(P);}}}
   function drop(P){const f=st.fare;if(!f)return;f.x=P.x+1;f.z=P.z;f.state='walk';f.fare=false;st.fare=null;st.target=null;st.label='FOR HIRE';st.meter=0;if(face)face(null);}
   function key(e,P){
     if(st.asked){const w=st.asked;
       if(e.code==='KeyY'||e.code==='Enter'){st.asked=null;st.fare=w;st.target=pickTarget(P);const dist=Math.hypot(st.target.x-P.x,st.target.z-P.z)/SQ;
-        st.meter=Math.round(RULES.fareMin+dist*RULES.farePerSquare);st.label='DROP OFF';say(w.who.lines[2]);return true;}
+        /* (game) the fare is the straight distance in squares, give or take a little; the time allowed is 1.1 seconds a
+           square times the district's percentage (GAME.ENC) */
+        const r=Math.floor(rand()*16);st.meter=Math.max(0,Math.round(RULES.fareMin+dist*RULES.farePerSquare+(r-7)*dist*RULES.farePerSquare/256));
+        w.allow=Math.trunc(Math.trunc(dist*RULES.timeFactor*10)/10*((RULES.allowPercent[opts.district|0]??100))/100);w.time=0;st.label='DROP OFF';say(w.who.lines[2]);return true;}
       if(e.code==='KeyN'||e.code==='KeyE'){st.asked=null;say(w.who.lines[1]);w.state='walk';w.fare=false;w.x=P.x+1;w.z=P.z;if(face)face(null);return true;}}
     if(st.fare&&e.code==='KeyE'){say(st.fare.who.lines[5]);sound('EJECT3');drop(P);return true;}
     return false;}
