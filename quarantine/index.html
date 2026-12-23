@@ -84,9 +84,12 @@ async function boot(){
 function introScene(){const s=QSTART.intro(files);s.key=()=>{SND.unlock();go(menuScene());};const t=s.tick;s.tick=dt=>{t(dt);if(s.music)music(2);};music(0);return s;}
 function menuScene(){music(0);SND.stopEngine();return QSTART.menu(files.option,files.lit,{playing:!!D,onPick:async k=>{
   if(k==='new')newGame();else if(k==='resume'&&D)go(cityScene());else if(k==='quit'){D=null;go(introScene());}}});}
-async function newGame(){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(files.wait,0,0);S.bright=1;}});
- await new Promise(r=>setTimeout(r,30));
- const no=+(Q.get('city')||1);D=await QWORLD.build(THREE,src,no);
+/* the order of play (the program's list): Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, The Underground */
+const ORDER=[1,0,2,3,4,5];
+async function newGame(){await enterDistrict(+(Q.get('city')||1),null);}
+async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(files.wait,0,0);S.bright=1;}});
+ await new Promise(r=>setTimeout(r,30));SND.stopEngine();
+ D=await QWORLD.build(THREE,src,no);D.no=no;
  scene.children.slice().forEach(c=>scene.remove(c));scene.add(D.group);
  scene.fog=new THREE.Fog(new THREE.Color(...D.shade),FOG[0],FOG[1]);
  {const id=new ImageData(320,200);for(let i=0;i<64000;i++){const v=D.sky.px[i];id.data[i*4]=D.sky.pal[v*3];id.data[i*4+1]=D.sky.pal[v*3+1];id.data[i*4+2]=D.sky.pal[v*3+2];id.data[i*4+3]=255;}skyRGB=id;}
@@ -107,10 +110,25 @@ async function newGame(){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(f
  TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
  TK=QFARES.Ticker();
  CB=QCOMBAT.Combat(THREE,D,TH,{sheets:files.vehicles,enemies:files.enemies,fx:files.fx,sound:n=>SND.play(n),say:t=>TK.say(t)});scene.add(CB.group);
- GM=QGAME.Game(D,TH,files.talk,{say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
- /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory) */
- Object.assign(P,{x:69376/D.U,z:9984/D.U,yaw:-Math.PI/2,vel:0,vy:0,steer:0});const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;
- G={time:0,special:0,started:!!Q.get('go')};music(no+2);TH.fill(P.x,P.z,26,6);go(cityScene());}
+ if(!files.missions){files.missions=[];for(let c=0;c<5;c++){const b=await src('FARE'+c+'.ENC');files.missions.push(b?QFARES.parse([...b]):[]);}}
+ const spawnTargets=(at,n)=>{const out=[];for(let i=0;i<n;i++){const s=TH.spot(at.x,at.z,0,1.5);if(!s)continue;const t=TH.add('enemy',s[0],s[1]);const kind=n>=5?6:1;t.sheet=files.vehicles[kind];t.kindNo=kind;t.rec=files.enemies.kinds[kind]||{hp:10,speed:16,gun:0,worth:20};t.hp=Math.max(6,t.rec.hp);t.speed=n>=5?0:Math.max(1.5,t.rec.speed/10);t.fireT=2;out.push(t);}return out;};
+ GM=QGAME.Game(D,TH,files.talk,{missions:files.missions[no]||[],seed:no+1,spawnTargets,say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
+ if(keep){for(const k of ['money','armour','ammo','owned','armourKind','nitro','battery','kills'])if(keep[k]!==undefined)GM.st[k]=keep[k];}
+ if(no===5)GM.st.exitOpen=false;
+ /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory).
+    In a new district the cab comes out of one of its exit garages (ours: the first). */
+ let at={x:69376/D.U,z:9984/D.U,yaw:-Math.PI/2};
+ if(keep||no!==1){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const s=TH.spot(D.M.w*4,D.M.h*4,0,8);if(s)at={x:s[0],z:s[1],yaw:0};}}
+ Object.assign(P,{x:at.x,z:at.z,yaw:at.yaw,vel:0,vy:0,steer:0});const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;
+ if(!keep)G={time:0,special:0,started:!!Q.get('go')};else{G.started=true;}
+ if(no===5){GM.st.target=(()=>{const s=TH.spot(P.x,P.z,10,20);return s?{x:s[0],z:s[1]}:{x:P.x+80,z:P.z};})();GM.st.label='EXIT';TK.say('THE UNDERGROUND: FIND THE WAY OUT OF KEMO');}
+ TK.say(QR.CITIES[no].name.toUpperCase());music(no+2);TH.fill(P.x,P.z,26,6);go(cityScene());}
+/* the next district, through an open exit garage */
+function nextDistrict(){const i=ORDER.indexOf(D.no),next=ORDER[i+1];if(next===undefined){ending();return;}enterDistrict(next,Object.assign({},GM.st));}
+/* the end: END.FLI, then the ending pictures */
+async function ending(){music(0);SND.stopEngine();const f=await fli('END'),pics=[];for(const n of ['ENDSS2','ENDSS3','ENDSS4']){const p=await img(n);if(p)pics.push(p);}
+ const parts=[];if(f)parts.push(QSTART.film(f,60,{}));for(const p of pics)parts.push(QSTART.still(p,3));let i=0,t=0;
+ go({name:'end',tick(dt){t+=dt;if(parts[i]&&t>=parts[i].len){t=0;i++;}if(i>=parts.length){D=null;go(introScene());}},draw(S){S.hole=-1;if(parts[i])parts[i].draw(S,t);},key(e){if(e.code==='Escape'){D=null;go(introScene());}}});}
 
 /* ---------- driving the hovercab ---------- */
 const HOVER=0.19,R=0.35,P={x:0,y:1,z:0,yaw:0,pitch:0,vel:0,vy:0,steer:0,free:false};let G={};
@@ -129,6 +147,7 @@ function cityScene(){return {name:'city',
   if(GM.st.armour<=0&&!G.over){G.over=3;TK.clear();TK.say('YOUR CAB HAS BEEN DESTROYED');SND.play('EXPLO1');}
   if(G.over){G.over-=dt;P.vel=0;if(G.over<=0){D=null;go(introScene());return;}}
   enterBay(dt);
+  if(D.no===5&&GM.st.target&&Math.hypot(GM.st.target.x-P.x,GM.st.target.z-P.z)<1.5*8){ending();return;}
   if(GM.st.hurt)GM.st.hurt=Math.max(0,GM.st.hurt-dt);TK.tick(dt);SND.engine('ENG7',Math.abs(P.vel));
   render();},
  draw(S){S.hole=0;S.setPal(D.pal);S.clear(0);
@@ -143,7 +162,7 @@ function enterBay(dt){bayCool=Math.max(0,bayCool-dt);if(bayCool>0||Math.abs(P.ve
  const b=BAYS.find(b=>Math.hypot(b.x-P.x,b.z-P.z)<0.35*8);if(!b)return;
  const out=()=>{P.x-=-Math.sin(P.yaw)*1.4*8;P.z-=-Math.cos(P.yaw)*1.4*8;P.vel=0;bayCool=3;go(cityScene());};
  SND.stopEngine();SND.play('BAYARM');const pic=b.kind==='exit'?files.bayl:files.bays;let t=0;
- go({name:'bay',tick(dt){t+=dt;if(t>1.6){if(b.kind==='exit'){TK.say('RESTRICTED ACCESS');out();return;}
+ go({name:'bay',tick(dt){t+=dt;if(t>1.6){if(b.kind==='exit'){if(GM.st.exitOpen||Q.get('debug')){nextDistrict();return;}TK.say('RESTRICTED ACCESS');out();return;}
    go(QSHOP.shopScene(b.kind,S,{img:b.kind==='weapon'?files.weapking:files.repairma,font:files.font,small:files.font2,goods:files.goods,G:GM.st,say:t=>TK.say(t),sound:n=>SND.play(n),onLeave:out}));}},
   draw(S){S.hole=-1;S.setPal(pic.pal);S.clear(0);S.pic(pic,0,0);S.bright=Math.min(1,t/0.4);},key(e){if(e.code==='Escape')out();}});}
 function render(){if(TH)TH.draw(P);if(CB)CB.draw(P);camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawSky(P.yaw);renderer.render(scene,camera);}
@@ -154,5 +173,5 @@ let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(
  if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
  $('hud').textContent=Q.get('debug')?`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`:'';}
 requestAnimationFrame(frame);
-window.qlab={P,get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;}};
+window.qlab={P,get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};
 </script></body></html>
