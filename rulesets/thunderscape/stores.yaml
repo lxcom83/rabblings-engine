@@ -1,0 +1,29 @@
+# Thunderscape (World of Aden), vanilla ruleset: shops
+# Script event 59 opens a shop: its first number is the shop. The rule book: three shops, each with its own wares;
+# Finea's at Skellon's Pass sells standard weapons and armour. What each shop stocks and its prices are (ours) until the
+# program's own lists are read: "creation" means the goods a detailed character can buy when made (items.yaml).
+format: "rabblings-ruleset"
+version: 1
+game: "thunderscape"
+
+stores:
+  - number: 1
+    keeper: 0            # the face in the corner (STORE.SHP 1-3)
+    name: "Finea's shop"
+    stock: "creation"
+  - number: 2
+    keeper: 1
+    name: "a shop"
+    stock: "creation"
+    also_up_to: 2500     # also anything costing up to this much
+  - number: 3
+    keeper: 2
+    name: "a shop"
+    stock: "creation"
+    also_up_to: 20000
+prices:
+  sell_part: 0.5         # a shop pays this part of an item's cost
+  merchant_off: 0.002    # each point of the Merchant skill takes this part off buying prices (best in the party)
+  merchant_most_off: 0.3
+  steal_skill: "pick_pockets"
+  caught_bans: true      # caught stealing: thrown out, and that shop stays closed to the party

@@ -1,0 +1,210 @@
+# Thunderscape (World of Aden), vanilla ruleset: races, archetypes, skills and making characters
+# Races: the five statistics a new character starts with (Str, Dex, Int, Will, Hlt), read from MAIN.EXE.
+# Archetypes: the rule book's skill lists for quick characters. Skills: in the program's order; base: the statistic a skill falls back on.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "thunderscape"
+
+skills:
+  - id: "fencing"
+    name: "Fencing"
+    base: "dex"
+    combat: true
+  - id: "sword"
+    name: "Sword"
+    base: "dex"
+    combat: true
+  - id: "axe_mace"
+    name: "Axe/mace"
+    base: "dex"
+    combat: true
+  - id: "bow"
+    name: "Bow"
+    base: "dex"
+    combat: true
+  - id: "shield"
+    name: "Shield"
+    base: "dex"
+    combat: true
+  - id: "martial_arts"
+    name: "Martial arts"
+    base: "dex"
+    combat: true
+  - id: "pole_arm"
+    name: "Pole arm"
+    base: "dex"
+    combat: true
+  - id: "knife"
+    name: "Knife"
+    base: "dex"
+    combat: true
+  - id: "firearms"
+    name: "Firearms"
+    base: "dex"
+    combat: true
+  - id: "stealth"
+    name: "Stealth"
+    base: "dex"
+    combat: true
+  - id: "acrobatics"
+    name: "Acrobatics"
+    base: "dex"
+    combat: true
+  - id: "pick_pockets"
+    name: "Pick pocket"
+    base: "int"
+    combat: false
+  - id: "lock_picking"
+    name: "Lock picking"
+    base: "int"
+    combat: false
+  - id: "fast_talk"
+    name: "Fast talk"
+    base: "int"
+    combat: false
+  - id: "see_secrets"
+    name: "See Secrets"
+    base: "int"
+    combat: false
+  - id: "merchant"
+    name: "Merchant"
+    base: "int"
+    combat: false
+  - id: "xenology"
+    name: "Xenology"
+    base: "int"
+    combat: false
+  - id: "cast_spells"
+    name: "Cast spells"
+    base: "int"
+    combat: false
+
+races:
+  - id: "human"
+    name: "Human"
+    str: 10
+    dex: 9
+    int: 10
+    will: 10
+    hlt: 10
+  - id: "elf"
+    name: "Elf"
+    str: 8
+    dex: 11
+    int: 11
+    will: 10
+    hlt: 9
+  - id: "faerkin"
+    name: "Faerkin"
+    str: 6
+    dex: 12
+    int: 9
+    will: 11
+    hlt: 11
+  - id: "jurak"
+    name: "Jurak"
+    str: 12
+    dex: 8
+    int: 8
+    will: 10
+    hlt: 11
+  - id: "rapacian"
+    name: "Rapacian"
+    str: 10
+    dex: 11
+    int: 9
+    will: 8
+    hlt: 11
+  - id: "goreaux"
+    name: "Goreaux"
+    str: 7
+    dex: 10
+    int: 11
+    will: 11
+    hlt: 10
+  - id: "dwarf"
+    name: "Dwarf"
+    str: 11
+    dex: 8
+    int: 9
+    will: 10
+    hlt: 11
+  - id: "ferran"
+    name: "Ferran"
+    str: 11
+    dex: 10
+    int: 8
+    will: 9
+    hlt: 11
+
+archetypes:
+  - id: "fighter"
+    name: "Fighter"
+    primary: ["sword"]
+    secondary: ["axe_mace", "bow", "martial_arts"]
+    other: ["shield", "firearms"]
+  - id: "swashbuckler"
+    name: "Swashbuckler"
+    primary: ["fencing"]
+    secondary: ["acrobatics", "stealth"]
+    other: ["firearms", "martial_arts", "knife"]
+  - id: "knight"
+    name: "Knight"
+    primary: ["sword"]
+    secondary: ["axe_mace"]
+    other: ["merchant", "cast_spells", "shield"]
+  - id: "ranger"
+    name: "Ranger"
+    primary: ["sword", "bow"]
+    secondary: ["stealth", "cast_spells"]
+    other: ["acrobatics", "see_secrets"]
+  - id: "martial_artist"
+    name: "Martial Artist"
+    primary: ["martial_arts"]
+    secondary: ["acrobatics", "sword"]
+    other: ["stealth"]
+  - id: "healer"
+    name: "Healer"
+    primary: ["cast_spells"]
+    secondary: ["pole_arm"]
+    other: ["merchant", "xenology"]
+  - id: "wizard"
+    name: "Wizard"
+    primary: ["cast_spells"]
+    secondary: ["pole_arm", "xenology"]
+    other: ["merchant"]
+  - id: "sorcerer"
+    name: "Sorcerer"
+    primary: ["cast_spells"]
+    secondary: ["firearms", "fencing"]
+    other: ["pole_arm", "xenology"]
+  - id: "rogue"
+    name: "Rogue"
+    primary: ["fencing"]
+    secondary: ["stealth", "acrobatics", "pick_pockets", "lock_picking"]
+    other: ["martial_arts", "knife"]
+  - id: "thief"
+    name: "Thief"
+    primary: ["knife"]
+    secondary: ["stealth", "acrobatics", "pick_pockets", "fast_talk"]
+    other: ["firearms", "lock_picking"]
+  - id: "monk"
+    name: "Monk"
+    primary: ["martial_arts"]
+    secondary: ["acrobatics", "cast_spells"]
+    other: ["stealth", "merchant", "pole_arm"]
+
+making:
+  detailed_stat_points: 25      # rule book: points to place on a detailed character's statistics
+  stat_above_base: 9            # no statistic can go more than this above the race's start
+  detailed_skill_points: 100    # rule book
+  skill_most_at_start: 75       # rule book: the most one skill can have when made
+  detailed_gold: 500            # rule book
+  quick_primary: [40, 2, "dex"] # seen in the original: a quick character's primary skill is 40 + 2 x Dex (Int for Cast spells)
+  quick_secondary: 11           # seen in the original
+  quick_other: 5                # seen in the original
+  quick_roll: [-1, 7]           # (ours) each statistic is the race's start plus a roll between these, kept within stat_above_base
+  hp_from: "hlt"                # health points start at Health
+  mana_from: "int"              # mana starts at Intelligence
+  party_size: 4                 # characters you make; up to 6 with those who join

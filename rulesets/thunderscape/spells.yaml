@@ -1,0 +1,205 @@
+# Thunderscape (World of Aden), vanilla ruleset: spells
+# cost: mana to cast; cost_more: mana for each step of extra power; min_skill: Cast spells needed to learn it;
+# bonus_every: skill points above the minimum that make it stronger; target: who it works on. Read from MAIN.EXE.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "thunderscape"
+
+spells:
+  - id: "heal"
+    name: "Heal"
+    cost: 2
+    cost_more: 2
+    min_skill: 0
+    bonus_every: 50
+    target: "one_ally"
+  - id: "strength"
+    name: "Strength"
+    cost: 2
+    cost_more: 2
+    min_skill: 0
+    bonus_every: 50
+    target: "one_ally"
+  - id: "dispel"
+    name: "Dispel"
+    cost: 4
+    cost_more: 4
+    min_skill: 0
+    bonus_every: 75
+    target: "one_ally"
+  - id: "sleep"
+    name: "Sleep"
+    cost: 4
+    cost_more: 4
+    min_skill: 0
+    bonus_every: 50
+    target: "close_foes"
+  - id: "mana_bolt"
+    name: "Mana Bolt"
+    cost: 3
+    cost_more: 3
+    min_skill: 0
+    bonus_every: 50
+    target: "one_foe"
+  - id: "cure_poison"
+    name: "Cure Poison"
+    cost: 6
+    cost_more: 2
+    min_skill: 50
+    bonus_every: 50
+    target: "one_ally"
+  - id: "charm"
+    name: "Charm"
+    cost: 6
+    cost_more: 6
+    min_skill: 50
+    bonus_every: 50
+    target: "one_foe"
+  - id: "flash"
+    name: "Flash"
+    cost: 5
+    cost_more: 5
+    min_skill: 0
+    bonus_every: 50
+    target: "all_foes"
+  - id: "armor"
+    name: "Armor"
+    cost: 2
+    cost_more: 4
+    min_skill: 0
+    bonus_every: 50
+    target: "one_ally"
+  - id: "haste"
+    name: "Haste"
+    cost: 15
+    cost_more: 15
+    min_skill: 110
+    bonus_every: 50
+    target: "one_ally"
+  - id: "slow"
+    name: "Slow"
+    cost: 8
+    cost_more: 8
+    min_skill: 90
+    bonus_every: 50
+    target: "close_foes"
+  - id: "aid"
+    name: "Aid"
+    cost: 16
+    cost_more: 8
+    min_skill: 100
+    bonus_every: 50
+    target: "party"
+  - id: "magical_barrier"
+    name: "Magical Barrier"
+    cost: 20
+    cost_more: 4
+    min_skill: 130
+    bonus_every: 50
+    target: "party"
+  - id: "fire_ball"
+    name: "Fire Ball"
+    cost: 8
+    cost_more: 8
+    min_skill: 110
+    bonus_every: 50
+    target: "close_foes"
+  - id: "acid_rain"
+    name: "Acid Rain"
+    cost: 10
+    cost_more: 10
+    min_skill: 120
+    bonus_every: 50
+    target: "close_foes"
+  - id: "disintegrate"
+    name: "Disintegrate"
+    cost: 14
+    cost_more: 8
+    min_skill: 150
+    bonus_every: 50
+    target: "one_foe"
+  - id: "acid_bolt"
+    name: "Acid Bolt"
+    cost: 2
+    cost_more: 2
+    min_skill: 80
+    bonus_every: 50
+    target: "one_foe"
+  - id: "mystic_net"
+    name: "Mystic Net"
+    cost: 6
+    cost_more: 4
+    min_skill: 0
+    bonus_every: 50
+    target: "close_foes"
+  - id: "lightning_bolt"
+    name: "Lightning Bolt"
+    cost: 8
+    cost_more: 4
+    min_skill: 100
+    bonus_every: 50
+    target: "close_foes"
+  - id: "poison_dart"
+    name: "Poison Dart"
+    cost: 8
+    cost_more: 6
+    min_skill: 100
+    bonus_every: 50
+    target: "one_foe"
+  - id: "ice_missile"
+    name: "Ice Missile"
+    cost: 10
+    cost_more: 5
+    min_skill: 125
+    bonus_every: 50
+    target: "one_foe"
+  - id: "spit_fire"
+    name: "Spit Fire"
+    cost: 20
+    cost_more: 6
+    min_skill: 125
+    bonus_every: 50
+    target: "one_foe"
+  - id: "death"
+    name: "Death"
+    cost: 20
+    cost_more: 20
+    min_skill: 125
+    bonus_every: 50
+    target: "one_foe"
+  - id: "maelstorm"
+    name: "Maelstorm"
+    cost: 40
+    cost_more: 20
+    min_skill: 200
+    bonus_every: 50
+    target: "all_foes"
+  - id: "whirlwind"
+    name: "Whirlwind"
+    cost: 30
+    cost_more: 15
+    min_skill: 175
+    bonus_every: 50
+    target: "all_foes"
+  - id: "banish"
+    name: "Banish"
+    cost: 16
+    cost_more: 10
+    min_skill: 100
+    bonus_every: 50
+    target: "one_foe"
+  - id: "raise_dead"
+    name: "Raise Dead"
+    cost: 50
+    cost_more: 2
+    min_skill: 200
+    bonus_every: 100
+    target: "one_ally"
+  - id: "cure_disease"
+    name: "Cure Disease"
+    cost: 50
+    cost_more: 2
+    min_skill: 32000
+    bonus_every: 100
+    target: "one_ally"

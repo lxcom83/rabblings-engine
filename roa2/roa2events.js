@@ -108,6 +108,7 @@ function fillText(t,fill,hero,other){const p=pronouns(hero);if(other){const q=pr
 //   yield {kind:'turn', by:n}                 -> nothing (the party turns n quarter turns clockwise)
 //   yield {kind:'cell', cells:['J16'], model} -> nothing (the page rebuilds those squares)
 //   yield {kind:'text', text}                 -> the words typed
+//   yield {kind:'scene', name}                -> nothing (the page plays that talking scene: 'ELSURION', 'ALATZER'; none without the files)
 //   yield {kind:'item', text, items:[{name, slot}]} -> the index picked, or -1
 //   yield {kind:'visit', place} / {kind:'sail', to} -> nothing
 // ctx.facing() (optional) gives the party's facing 0..3 for {ifFacing}.
@@ -116,7 +117,7 @@ function* run(steps,ctx){
   for(const s of steps){
     if(ctx.ended)return;
     if(s.end){ctx.ended=true;return;}
-    if(s.say!=null){const t=[].concat(s.say).map(r=>ctx.texts(r)||'').join('');yield {kind:'say',text:fillText(t,fills(s.fill,ctx),ctx.hero,ctx.other)};continue;}
+    if(s.say!=null){const t=[].concat(s.say).map(r=>ctx.texts(r)||'').join('');yield {kind:'say',text:fillText(t,fills(s.fill,ctx),ctx.hero,ctx.other),...(s.face!=null?{face:s.face,who:s.who?ctx.texts(s.who):''}:{})};continue;}
     if(s.hurtTo!=null){const h=ctx.hero;if(h&&h.life>s.hurtTo){ctx.log.push(h.name+' loses '+(h.life-s.hurtTo)+' life.');h.life=s.hurtTo;}continue;}
     if(s.ask!=null){const k=yield {kind:'ask',text:fillText([].concat(s.ask).map(r=>ctx.texts(r)||'').join(' '),fills(s.fill,ctx),ctx.hero),options:s.options.map(o=>fillText(ctx.texts(o.text),fills(o.fill,ctx),ctx.hero))};
       const o=s.options[k|0];if(o&&o.do)yield* run(o.do,ctx);continue;}
@@ -163,6 +164,7 @@ function* run(steps,ctx){
       if(s.face!=null)y.face=s.face==='random'?Math.floor(ctx.rng()*4):s.face&3;yield y;continue;}
     if(s.favour!=null){const v=ctx.vars||(ctx.vars={});for(let g=1;g<=14;g++)if(s.favour==='all'||s.favour===g)v['favour '+g]=(v['favour '+g]||0)+(s.by|0);continue;}
     if(s.diary!=null){ctx.flags.add('diary '+s.diary);ctx.log.push('Diary: '+fillText(ctx.texts(s.diary),fills(s.fill,ctx),ctx.hero));continue;}
+    if(s.scene!=null){yield {kind:'scene',name:s.scene};continue;}
     if(s.talk!=null){const t=ctx.binaryTalk&&ctx.binaryTalk(s.talk);if(t){yield* runTalk(t,s.talk,s.partner|0,ctx);continue;}
       yield {kind:'talk',file:s.talk,start:s.start||0};ctx.ended=true;return;}
     if(s.next!=null){ctx.talkNext=s.next;continue;}

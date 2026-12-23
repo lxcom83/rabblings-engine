@@ -65,7 +65,7 @@ const DEFAULT_RULES={
   always_hit:1,            // a d20 roll this low always hits
   always_miss:20,          // a d20 roll this high always misses
   parry_each_round:1,      // how many attacks a fighter may parry in one round
-  hindrance_split:true,    // armour hindrance (BE) comes off attack and parry, half each (rounding the attack half up)
+  hindrance_split:true,    // armour hindrance (BE) comes off attack and parry, half each (STAR.EXE: the parry half is rounded up)
   strength_bonus:1,        // extra damage per point of strength over the weapon's threshold
   knocked_out_at:5,        // life at or below this: out of the fight (the manual: unconscious at 5 or fewer)
   max_rounds:200,
@@ -87,12 +87,34 @@ const DEFAULT_RULES={
   power_blow_high_roll_max:3,  // ...the power-blow window widens to this
   facing_flanking:false,       // attacks from the flank (-3 PA, +1 AT) or rear (no parry, +2 AT) — positional battle only
   morale_rout:false,           // a monster pack whose total life falls below morale_hp_percent gives up (ends the mop-up)
-  morale_hp_percent:35};
+  morale_hp_percent:35,
+  // --- read from STAR.EXE (our own disassembly; notes in roa2/FORMATS.md, "Battle numbers from the program"):
+  //   attack modes: the hero's mode (0 normal, 1 aggressive, 2 careful) becomes a bonus of +2 / 0 / -2 that is added to
+  //   the attack value and taken off the parry value.
+  mode_aggressive:{attack:2,parry:-2},
+  mode_careful:{attack:-2,parry:2},
+  //   guard: a guarding fighter parries at +3. Costs no points and ends the turn.
+  guard_parry:3,
+  //   turn order: there is no initiative roll. The two sides take turns; which side starts is a coin toss (unless the
+  //   fight says who starts), and the side with more fighters able to act takes (more / fewer) turns in a row, so the
+  //   turns are shared out evenly. Heroes act in party order, monsters in list order.
+  turn_order:'sides',
+  //   burden: 8 points, -1 at 50 x strength ounces carried, -2 more at 75 x, -2 more at 100 x; 110 x or more leaves 1.
+  //   (Strength here is the hero's value plus its change.) Never more than 12.
+  burden_steps:[[50,1],[75,2],[100,2]],burden_limit:110,max_points:12,
+  //   and carrying item 340 (the second "sword" in ITEMS.LTX) anywhere costs one more point.
+  heavy_item:340};
 // GHunt's faster option: the same rules with easier hits and harder parries, so more swings land and fights end sooner.
 // Pick it in the lab or in the YAML (combat_rules_presets). The original rules stay the default.
 const RULE_PRESETS={original:DEFAULT_RULES,faster:{...DEFAULT_RULES,name:'faster',attack_bonus:3,parry_bonus:-4},
   // the shared combat_rules.yaml upgrades, all turned on
-  upgraded:{...DEFAULT_RULES,name:'upgraded',glancing_on_parry:true,power_blow:true,facing_flanking:true,morale_rout:true}};
+  // Rabblings combat: glancing parries, power blows, flanking and rear attacks, packs routing, a firmer guard.
+  rabblings:{...DEFAULT_RULES,name:'rabblings',glancing_on_parry:true,power_blow:true,facing_flanking:true,morale_rout:true,guard_bonus:3}};
+// Rabblings with quicker fights (the Options toggle, on by default). Tuned 23 Dec on the game's first 40 battles to
+// bring fights from about 16 rounds (original rules) to about 8: everyone hits easier (+3) and parries worse (-2),
+// parries glance for three quarters, wider power-blow windows, and a pack routs below half its life.
+RULE_PRESETS.upgraded={...RULE_PRESETS.rabblings,name:'upgraded',attack_bonus:3,parry_bonus:-2,glancing_weapon_mult:.75,
+  power_blow_roll_max:3,power_blow_high_roll_max:4,morale_hp_percent:50};
 // Our stand-in for a hero's missile value: like the attack base, (IN + DX + ST) / 5, plus the missile or thrown skill.
 function rangedValue(h,skill){const a=h.attributes;return Math.round((a.intuition.now+a.dexterity.now+a.strength.now)/5)+h.skills[skill];}
 function bandOf(distance,rules){return Math.floor(Math.max(0,distance-1)/rules.squares_per_band);}
@@ -112,7 +134,7 @@ function heroFighter(h,ctx){
   const shooter=weapon&&weapon.item.group>=7;            // with a bow or thrown weapon in hand, close fighting is bare-handed
   const skill=weapon&&!shooter?weapon.item.group:0;
   let at=h.attack[skill]+(weapon&&!shooter?weapon.row.attack:0), pa=h.parry[skill]+(weapon&&!shooter?weapon.row.parry:0);
-  if(rules.hindrance_split){at-=Math.ceil(be/2);pa-=Math.floor(be/2);}
+  if(rules.hindrance_split){at-=Math.floor(be/2);pa-=Math.ceil(be/2);}
   const st=h.attributes.strength.now, w=weapon&&weapon.row;
   const bonus=w&&w.strength_over!=null?Math.max(0,st-w.strength_over)*rules.strength_bonus:0;
   let missile=null;

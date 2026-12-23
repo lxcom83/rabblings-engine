@@ -1,0 +1,4483 @@
+# Thunderscape (World of Aden), vanilla ruleset: items
+# Read from THUNDER.GLB (GITM). damage: [d6 dice, plus] for each kind of damage; max_damage and strength as in the rule book's tables;
+# protection: points of each kind of damage armour stops; creation_shop: offered when you make a detailed character;
+# doll: its picture on the paper doll (PAPRDOLL.SHP) and in the pouches (ICON.SHP).
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "thunderscape"
+
+items:
+  - id: "radiant_ruby_amulet"
+    num: 0
+    name: "Radiant Ruby Amulet"
+    picture: "amulet"
+    kind: "armour"
+    cost: 20000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 161
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "cheap_chest"
+    num: 1
+    name: "Cheap Chest"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 15
+    creation_shop: false
+    doll: 0
+  - id: "book"
+    num: 2
+    name: "Book"
+    picture: "book"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 201
+  - id: "blue_crystal"
+    num: 3
+    name: "Blue Crystal"
+    picture: "crystgrn"
+    kind: "misc"
+    cost: 0
+    weight: 1
+    creation_shop: false
+    doll: 195
+  - id: "green_crystal"
+    num: 4
+    name: "Green Crystal"
+    picture: "crystgrn"
+    kind: "misc"
+    cost: 0
+    weight: 1
+    creation_shop: false
+    doll: 196
+  - id: "red_crystal"
+    num: 5
+    name: "Red Crystal"
+    picture: "crystgrn"
+    kind: "misc"
+    cost: 0
+    weight: 1
+    creation_shop: false
+    doll: 197
+  - id: "yellow_crystal"
+    num: 6
+    name: "Yellow Crystal"
+    picture: "crystgrn"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 198
+  - id: "sovc"
+    num: 7
+    name: "SOVC"
+    picture: "clamp"
+    kind: "misc"
+    cost: 0
+    weight: 1
+    creation_shop: false
+    doll: 206
+  - id: "pick"
+    num: 8
+    name: "Pick"
+    picture: "pick"
+    kind: "misc"
+    cost: 75
+    weight: 4
+    creation_shop: false
+    doll: 199
+  - id: "small_rock"
+    num: 9
+    name: "Small Rock"
+    picture: "rock9"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 202
+  - id: "amulet_of_vigor"
+    num: 10
+    name: "Amulet of Vigor"
+    picture: "amgold"
+    kind: "misc"
+    cost: 20000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 162
+  - id: "radiant_onyx_amulet"
+    num: 11
+    name: "Radiant Onyx Amulet"
+    picture: "amstone"
+    kind: "misc"
+    cost: 6500
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 163
+  - id: "potion_of_haste"
+    num: 12
+    name: "Potion of Haste"
+    picture: "flask"
+    kind: "potion"
+    cost: 1500
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "hourglass"
+    num: 13
+    name: "Hourglass"
+    picture: "hrglass"
+    kind: "misc"
+    cost: 0
+    weight: 1
+    creation_shop: false
+    doll: 187
+  - id: "scroll"
+    num: 14
+    name: "Scroll"
+    picture: "scroll"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "wand_of_undoing"
+    num: 15
+    name: "Wand of Undoing"
+    picture: "wand03"
+    kind: "wand"
+    cost: 12000
+    weight: 1
+    creation_shop: false
+    doll: 207
+  - id: "lantern"
+    num: 16
+    name: "Lantern"
+    picture: "lantern"
+    kind: "misc"
+    cost: 12
+    weight: 1
+    creation_shop: false
+    doll: 181
+  - id: "mountain_key"
+    num: 17
+    name: "Mountain Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "lightning_rod"
+    num: 18
+    name: "Lightning Rod"
+    picture: "wand"
+    kind: "wand"
+    cost: 150000
+    weight: 1
+    creation_shop: false
+    doll: 207
+  - id: "back_gear"
+    num: 19
+    name: "Back gear"
+    picture: "backgear"
+    kind: "misc"
+    cost: 0
+    weight: 10
+    creation_shop: false
+    doll: 204
+  - id: "golem_exhaust_pipe"
+    num: 20
+    name: "Golem Exhaust Pipe"
+    picture: "newgear"
+    kind: "misc"
+    cost: 0
+    weight: 10
+    creation_shop: false
+    doll: 204
+  - id: "gear"
+    num: 21
+    name: "Gear"
+    picture: "gear"
+    kind: "misc"
+    cost: 0
+    weight: 10
+    creation_shop: false
+    doll: 205
+  - id: "leg_gear"
+    num: 22
+    name: "Leg gear"
+    picture: "leggear"
+    kind: "misc"
+    cost: 0
+    weight: 5
+    creation_shop: false
+    doll: 203
+  - id: "spear"
+    num: 23
+    name: "Spear"
+    picture: "spear"
+    kind: "weapon"
+    cost: 150
+    weight: 5
+    slot: "hand"
+    creation_shop: true
+    doll: 51
+    damage: {impaling: [1, 2]}
+    max_damage: 10
+    strength: 10
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "scythe"
+    num: 24
+    name: "Scythe"
+    picture: "scythe"
+    kind: "weapon"
+    cost: 250
+    weight: 7
+    slot: "hand"
+    creation_shop: true
+    doll: 78
+    damage: {cutting: [2, 1]}
+    max_damage: 15
+    strength: 13
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "boots_of_balance"
+    num: 25
+    name: "Boots of Balance"
+    picture: "Boots"
+    kind: "armour"
+    cost: 8000
+    weight: 1
+    slot: "feet"
+    creation_shop: false
+    doll: 156
+    protection: {impaling: 5, crushing: 5, cutting: 5}
+  - id: "faerie_dust_pouch"
+    num: 26
+    name: "Faerie Dust Pouch"
+    picture: "dust"
+    kind: "potion"
+    cost: 12000
+    weight: 1
+    creation_shop: false
+    doll: 182
+  - id: "crystal_sword"
+    num: 27
+    name: "Crystal Sword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 25000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 42
+    damage: {cutting: [2, 2]}
+    max_damage: 12
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "vespahs_monacle"
+    num: 28
+    name: "Vespah's Monacle"
+    picture: "monacle"
+    kind: "potion"
+    cost: 2500
+    weight: 0
+    creation_shop: false
+    doll: 208
+  - id: "ring_of_reflexes"
+    num: 29
+    name: "Ring of Reflexes"
+    picture: "ring"
+    kind: "misc"
+    cost: 15000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 166
+  - id: "chamberlains_key"
+    num: 30
+    name: "Chamberlain's Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "brick"
+    num: 31
+    name: "Brick"
+    picture: "brick"
+    kind: "misc"
+    cost: 0
+    weight: 3
+    creation_shop: false
+    doll: 194
+  - id: "fur_chest_armor"
+    num: 32
+    name: "Fur Chest Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 40
+    weight: 8
+    slot: "chest"
+    creation_shop: true
+    doll: 16
+    protection: {impaling: 1, crushing: 1, cutting: 1}
+  - id: "fur_leg_armor"
+    num: 33
+    name: "Fur Leg Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 20
+    weight: 2
+    slot: "legs"
+    creation_shop: true
+    doll: 19
+    protection: {impaling: 1, crushing: 1, cutting: 1}
+  - id: "fur_boots"
+    num: 34
+    name: "Fur Boots"
+    picture: "armor"
+    kind: "armour"
+    cost: 10
+    weight: 1
+    slot: "feet"
+    creation_shop: true
+    doll: 17
+    protection: {impaling: 1, crushing: 1, cutting: 1}
+  - id: "fur_cap"
+    num: 35
+    name: "Fur Cap"
+    picture: "armor"
+    kind: "armour"
+    cost: 10
+    weight: 1
+    slot: "head"
+    creation_shop: true
+    doll: 18
+    protection: {impaling: 1, crushing: 1, cutting: 1}
+  - id: "leather_chest_armor"
+    num: 36
+    name: "Leather Chest Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 150
+    weight: 12
+    slot: "chest"
+    creation_shop: true
+    doll: 20
+    protection: {impaling: 2, crushing: 2, cutting: 2}
+  - id: "manite_plate_chest"
+    num: 37
+    name: "Manite Plate Chest"
+    picture: "armor"
+    kind: "armour"
+    cost: 250000
+    weight: 45
+    slot: "chest"
+    creation_shop: false
+    doll: 25
+    protection: {impaling: 10, crushing: 10, cutting: 10}
+  - id: "two_handed_sword"
+    num: 38
+    name: "Two Handed Sword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 2500
+    weight: 15
+    slot: "hand"
+    creation_shop: false
+    doll: 44
+    damage: {cutting: [4, 0]}
+    max_damage: 30
+    strength: 17
+    hands: 2
+    ranged: false
+    skill: "sword"
+  - id: "claymore"
+    num: 39
+    name: "Claymore"
+    picture: "sword"
+    kind: "weapon"
+    cost: 2000
+    weight: 10
+    slot: "hand"
+    creation_shop: false
+    doll: 79
+    damage: {cutting: [3, 0]}
+    max_damage: 25
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "sword"
+  - id: "katana"
+    num: 40
+    name: "Katana"
+    picture: "sword"
+    kind: "weapon"
+    cost: 3000
+    weight: 5
+    slot: "hand"
+    creation_shop: false
+    doll: 82
+    damage: {cutting: [2, 1]}
+    max_damage: 22
+    strength: 12
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "bastard_sword"
+    num: 41
+    name: "Bastard Sword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 250
+    weight: 8
+    slot: "hand"
+    creation_shop: true
+    doll: 46
+    damage: {cutting: [2, 3]}
+    max_damage: 20
+    strength: 11
+    hands: 2
+    ranged: false
+    skill: "sword"
+  - id: "broad_sword"
+    num: 42
+    name: "Broad Sword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 400
+    weight: 4
+    slot: "hand"
+    creation_shop: true
+    doll: 85
+    damage: {cutting: [1, 3]}
+    max_damage: 16
+    strength: 10
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "cutlass"
+    num: 43
+    name: "Cutlass"
+    picture: "sword"
+    kind: "weapon"
+    cost: 1500
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 83
+    damage: {cutting: [1, 4]}
+    max_damage: 17
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "fencing"
+  - id: "long_sword"
+    num: 44
+    name: "Long Sword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 500
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 43
+    damage: {cutting: [2, 0]}
+    max_damage: 18
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "sabre"
+    num: 45
+    name: "Sabre"
+    picture: "sword"
+    kind: "weapon"
+    cost: 500
+    weight: 2
+    slot: "hand"
+    creation_shop: true
+    doll: 175
+    damage: {cutting: [1, 3]}
+    max_damage: 15
+    strength: 9
+    hands: 1
+    ranged: false
+    skill: "fencing"
+  - id: "scimitar"
+    num: 46
+    name: "Scimitar"
+    picture: "sword"
+    kind: "weapon"
+    cost: 250
+    weight: 4
+    slot: "hand"
+    creation_shop: true
+    doll: 47
+    damage: {cutting: [1, 2]}
+    max_damage: 14
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "rapier"
+    num: 47
+    name: "Rapier"
+    picture: "sword"
+    kind: "weapon"
+    cost: 800
+    weight: 2
+    slot: "hand"
+    creation_shop: false
+    doll: 71
+    damage: {impaling: [1, 1], cutting: [1, 2]}
+    max_damage: 14
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "fencing"
+  - id: "short_sword"
+    num: 48
+    name: "Short Sword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 75
+    weight: 3
+    slot: "hand"
+    creation_shop: true
+    doll: 84
+    damage: {cutting: [1, 0]}
+    max_damage: 12
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "dagger"
+    num: 49
+    name: "Dagger"
+    picture: "sword"
+    kind: "weapon"
+    cost: 50
+    weight: 1
+    slot: "hand"
+    creation_shop: true
+    doll: 72
+    damage: {impaling: [1, -1]}
+    max_damage: 8
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "knife"
+  - id: "knife"
+    num: 50
+    name: "Knife"
+    picture: "sword"
+    kind: "weapon"
+    cost: 10
+    weight: 1
+    slot: "hand"
+    creation_shop: true
+    doll: 69
+    damage: {impaling: [1, -3]}
+    max_damage: 6
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "knife"
+  - id: "great_axe"
+    num: 51
+    name: "Great Axe"
+    picture: "axe"
+    kind: "weapon"
+    cost: 2500
+    weight: 17
+    slot: "hand"
+    creation_shop: false
+    doll: 59
+    damage: {cutting: [4, 0]}
+    max_damage: 30
+    strength: 17
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "two_handed_axe"
+    num: 52
+    name: "Two Handed Axe"
+    picture: "axe"
+    kind: "weapon"
+    cost: 1500
+    weight: 15
+    slot: "hand"
+    creation_shop: false
+    doll: 87
+    damage: {cutting: [2, 4]}
+    max_damage: 22
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "battle_axe"
+    num: 53
+    name: "Battle Axe"
+    picture: "axe"
+    kind: "weapon"
+    cost: 1000
+    weight: 7
+    slot: "hand"
+    creation_shop: false
+    doll: 40
+    damage: {cutting: [2, 0]}
+    max_damage: 18
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "huntsmans_axe"
+    num: 54
+    name: "Huntsman's Axe"
+    picture: "axe"
+    kind: "weapon"
+    cost: 800
+    weight: 5
+    slot: "hand"
+    creation_shop: false
+    doll: 57
+    damage: {cutting: [2, -2]}
+    max_damage: 16
+    strength: 10
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "hand_axe"
+    num: 55
+    name: "Hand Axe"
+    picture: "axe"
+    kind: "weapon"
+    cost: 20
+    weight: 2
+    slot: "hand"
+    creation_shop: true
+    doll: 60
+    damage: {cutting: [1, -2]}
+    max_damage: 10
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "great_hammer"
+    num: 56
+    name: "Great Hammer"
+    picture: "mace"
+    kind: "weapon"
+    cost: 2000
+    weight: 18
+    slot: "hand"
+    creation_shop: false
+    doll: 86
+    damage: {crushing: [4, 0]}
+    max_damage: 30
+    strength: 17
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "battle_mace"
+    num: 57
+    name: "Battle Mace"
+    picture: "mace"
+    kind: "weapon"
+    cost: 1500
+    weight: 17
+    slot: "hand"
+    creation_shop: false
+    doll: 88
+    damage: {crushing: [3, 0]}
+    max_damage: 25
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "morning_star"
+    num: 58
+    name: "Morning Star"
+    picture: "mace"
+    kind: "weapon"
+    cost: 800
+    weight: 6
+    slot: "hand"
+    creation_shop: false
+    doll: 73
+    damage: {crushing: [2, 2]}
+    max_damage: 22
+    strength: 13
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "flail"
+    num: 59
+    name: "Flail"
+    picture: "mace"
+    kind: "weapon"
+    cost: 500
+    weight: 6
+    slot: "hand"
+    creation_shop: true
+    doll: 77
+    damage: {crushing: [2, 0]}
+    max_damage: 18
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "war_hammer"
+    num: 60
+    name: "War Hammer"
+    picture: "mace"
+    kind: "weapon"
+    cost: 600
+    weight: 6
+    slot: "hand"
+    creation_shop: true
+    doll: 70
+    damage: {impaling: [1, 2], crushing: [2, -1]}
+    max_damage: 18
+    strength: 10
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "mace"
+    num: 61
+    name: "Mace"
+    picture: "mace"
+    kind: "weapon"
+    cost: 200
+    weight: 4
+    slot: "hand"
+    creation_shop: true
+    doll: 74
+    damage: {crushing: [1, 3]}
+    max_damage: 14
+    strength: 9
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "quarterstaff"
+    num: 62
+    name: "Quarterstaff"
+    picture: "staff"
+    kind: "weapon"
+    cost: 20
+    weight: 4
+    slot: "hand"
+    creation_shop: true
+    doll: 75
+    damage: {crushing: [1, 2]}
+    max_damage: 10
+    strength: 8
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "spiked_club"
+    num: 63
+    name: "Spiked Club"
+    picture: "mace"
+    kind: "weapon"
+    cost: 40
+    weight: 3
+    slot: "hand"
+    creation_shop: true
+    doll: 80
+    damage: {crushing: [1, 1]}
+    max_damage: 12
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "club"
+    num: 64
+    name: "Club"
+    picture: "mace"
+    kind: "weapon"
+    cost: 10
+    weight: 2
+    slot: "hand"
+    creation_shop: true
+    doll: 81
+    damage: {crushing: [1, 0]}
+    max_damage: 10
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "glaive"
+    num: 65
+    name: "Glaive"
+    picture: "spear"
+    kind: "weapon"
+    cost: 1800
+    weight: 8
+    slot: "hand"
+    creation_shop: false
+    doll: 52
+    damage: {impaling: [2, 0], cutting: [3, 0]}
+    max_damage: 23
+    strength: 14
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "awl_pike"
+    num: 66
+    name: "Awl Pike"
+    picture: "spear"
+    kind: "weapon"
+    cost: 1500
+    weight: 12
+    slot: "hand"
+    creation_shop: false
+    doll: 58
+    damage: {impaling: [1, 2], cutting: [2, 2]}
+    max_damage: 18
+    strength: 13
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "spetum"
+    num: 67
+    name: "Spetum"
+    picture: "spear"
+    kind: "weapon"
+    cost: 400
+    weight: 7
+    slot: "hand"
+    creation_shop: true
+    doll: 56
+    damage: {impaling: [1, 2]}
+    max_damage: 15
+    strength: 11
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "bardiche"
+    num: 68
+    name: "Bardiche"
+    picture: "spear"
+    kind: "weapon"
+    cost: 400
+    weight: 7
+    slot: "hand"
+    creation_shop: false
+    doll: 53
+    damage: {impaling: [1, 1], cutting: [2, 0]}
+    max_damage: 14
+    strength: 10
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "military_fork"
+    num: 69
+    name: "Military Fork"
+    picture: "spear"
+    kind: "weapon"
+    cost: 300
+    weight: 7
+    slot: "hand"
+    creation_shop: true
+    doll: 54
+    damage: {impaling: [1, 2]}
+    max_damage: 12
+    strength: 10
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "trident"
+    num: 70
+    name: "Trident"
+    picture: "spear"
+    kind: "weapon"
+    cost: 2500
+    weight: 5
+    slot: "hand"
+    creation_shop: false
+    doll: 67
+    damage: {impaling: [3, 0]}
+    max_damage: 22
+    strength: 14
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "whip"
+    num: 71
+    name: "Whip"
+    picture: "whip"
+    kind: "weapon"
+    cost: 30
+    weight: 2
+    slot: "hand"
+    creation_shop: false
+    doll: 66
+    damage: {cutting: [1, -2]}
+    max_damage: 4
+    strength: 9
+    hands: 1
+    ranged: false
+    skill: "pole_arm"
+  - id: "crystal_bow"
+    num: 72
+    name: "Crystal Bow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 25000
+    weight: 3
+    slot: "hand"
+    creation_shop: false
+    doll: 64
+    damage: {impaling: [3, -2]}
+    max_damage: 20
+    strength: 16
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "heavy_crossbow"
+    num: 73
+    name: "Heavy Crossbow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 1500
+    weight: 14
+    slot: "hand"
+    creation_shop: false
+    doll: 65
+    damage: {impaling: [2, 0]}
+    max_damage: 20
+    strength: 16
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "long_bow"
+    num: 74
+    name: "Long Bow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 300
+    weight: 3
+    slot: "hand"
+    creation_shop: false
+    doll: 61
+    damage: {impaling: [1, 2]}
+    max_damage: 8
+    strength: 11
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "light_crossbow"
+    num: 75
+    name: "Light Crossbow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 200
+    weight: 7
+    slot: "hand"
+    creation_shop: true
+    doll: 62
+    damage: {impaling: [1, 1]}
+    max_damage: 7
+    strength: 9
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "short_bow"
+    num: 76
+    name: "Short Bow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 100
+    weight: 2
+    slot: "hand"
+    creation_shop: true
+    doll: 63
+    damage: {impaling: [1, 0]}
+    max_damage: 6
+    strength: 9
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "rescue_drazil"
+    num: 77
+    name: "Rescue Drazil"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "hand_cannon"
+    num: 78
+    name: "Hand Cannon"
+    picture: "gun"
+    kind: "weapon"
+    cost: 10000
+    weight: 18
+    slot: "hand"
+    creation_shop: false
+    doll: 94
+    damage: {impaling: [2, 3]}
+    max_damage: 15
+    strength: 14
+    hands: 2
+    ranged: true
+    skill: "firearms"
+  - id: "musket"
+    num: 79
+    name: "Musket"
+    picture: "gun"
+    kind: "weapon"
+    cost: 10000
+    weight: 18
+    slot: "hand"
+    creation_shop: false
+    doll: 68
+    damage: {impaling: [2, 0]}
+    max_damage: 15
+    strength: 14
+    hands: 2
+    ranged: true
+    skill: "firearms"
+  - id: "hand_gun"
+    num: 80
+    name: "Hand Gun"
+    picture: "gun"
+    kind: "weapon"
+    cost: 600
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 92
+    damage: {impaling: [1, 1]}
+    max_damage: 7
+    strength: 10
+    hands: 2
+    ranged: true
+    skill: "firearms"
+  - id: "zip_gun"
+    num: 81
+    name: "Zip Gun"
+    picture: "gun"
+    kind: "weapon"
+    cost: 400
+    weight: 2
+    slot: "hand"
+    creation_shop: true
+    doll: 93
+    damage: {impaling: [1, -1]}
+    max_damage: 5
+    strength: 9
+    hands: 2
+    ranged: true
+    skill: "firearms"
+  - id: "steam_thrower"
+    num: 82
+    name: "Steam Thrower"
+    picture: "gear"
+    kind: "weapon"
+    cost: 1000
+    weight: 30
+    slot: "hand"
+    creation_shop: false
+    doll: 95
+    damage: {}
+    max_damage: 0
+    strength: 0
+    hands: 2
+    ranged: true
+    skill: "firearms"
+  - id: "needler_pistol"
+    num: 83
+    name: "Needler Pistol"
+    picture: "gun"
+    kind: "weapon"
+    cost: 1500
+    weight: 25
+    slot: "hand"
+    creation_shop: false
+    doll: 90
+    damage: {impaling: [1, -4]}
+    max_damage: 0
+    strength: 0
+    hands: 2
+    ranged: true
+    skill: "firearms"
+  - id: "auto_crossbow"
+    num: 84
+    name: "Auto Crossbow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 2000
+    weight: 30
+    slot: "hand"
+    creation_shop: false
+    doll: 91
+    damage: {impaling: [3, 3]}
+    max_damage: 0
+    strength: 0
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "spore_launcher"
+    num: 85
+    name: "Spore Launcher"
+    picture: "gear"
+    kind: "weapon"
+    cost: 1000
+    weight: 20
+    slot: "hand"
+    creation_shop: false
+    doll: 98
+    damage: {}
+    max_damage: 0
+    strength: 0
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "leather_leg_armor"
+    num: 86
+    name: "Leather Leg Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 65
+    weight: 4
+    slot: "legs"
+    creation_shop: true
+    doll: 23
+    protection: {impaling: 2, crushing: 2, cutting: 2}
+  - id: "leather_boots"
+    num: 87
+    name: "Leather Boots"
+    picture: "armor"
+    kind: "armour"
+    cost: 20
+    weight: 1
+    slot: "feet"
+    creation_shop: true
+    doll: 21
+    protection: {impaling: 2, crushing: 2, cutting: 2}
+  - id: "leather_cap"
+    num: 88
+    name: "Leather Cap"
+    picture: "armor"
+    kind: "armour"
+    cost: 20
+    weight: 1
+    slot: "head"
+    creation_shop: true
+    doll: 22
+    protection: {impaling: 2, crushing: 2, cutting: 2}
+  - id: "chain_chest_armor"
+    num: 89
+    name: "Chain Chest Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 1000
+    weight: 25
+    slot: "chest"
+    creation_shop: false
+    doll: 140
+    protection: {impaling: 3, crushing: 2, cutting: 4}
+  - id: "chain_leg_armor"
+    num: 90
+    name: "Chain Leg Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 450
+    weight: 15
+    slot: "legs"
+    creation_shop: false
+    doll: 141
+    protection: {impaling: 3, crushing: 2, cutting: 4}
+  - id: "chain_coif"
+    num: 91
+    name: "Chain Coif"
+    picture: "armor"
+    kind: "armour"
+    cost: 100
+    weight: 4
+    slot: "head"
+    creation_shop: false
+    doll: 142
+    protection: {impaling: 3, crushing: 2, cutting: 4}
+  - id: "plate_chest_armor"
+    num: 92
+    name: "Plate Chest Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 2500
+    weight: 45
+    slot: "chest"
+    creation_shop: false
+    doll: 143
+    protection: {impaling: 6, crushing: 6, cutting: 6}
+  - id: "plate_leg_armor"
+    num: 93
+    name: "Plate Leg Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 1750
+    weight: 25
+    slot: "legs"
+    creation_shop: false
+    doll: 146
+    protection: {impaling: 6, crushing: 6, cutting: 6}
+  - id: "plate_mail_boots"
+    num: 94
+    name: "Plate Mail Boots"
+    picture: "armor"
+    kind: "armour"
+    cost: 200
+    weight: 7
+    slot: "feet"
+    creation_shop: false
+    doll: 144
+    protection: {impaling: 6, crushing: 6, cutting: 6}
+  - id: "plate_pot_helm"
+    num: 95
+    name: "Plate Pot Helm"
+    picture: "armor"
+    kind: "armour"
+    cost: 200
+    weight: 6
+    slot: "head"
+    creation_shop: false
+    doll: 145
+    protection: {impaling: 6, crushing: 6, cutting: 6}
+  - id: "mithril_chain_chest"
+    num: 96
+    name: "Mithril Chain Chest"
+    picture: "armor"
+    kind: "armour"
+    cost: 10000
+    weight: 12
+    slot: "chest"
+    creation_shop: false
+    doll: 3
+    protection: {impaling: 4, crushing: 3, cutting: 5}
+  - id: "mithril_chain_legs"
+    num: 97
+    name: "Mithril Chain Legs"
+    picture: "armor"
+    kind: "armour"
+    cost: 4500
+    weight: 7
+    slot: "legs"
+    creation_shop: false
+    doll: 5
+    protection: {impaling: 4, crushing: 3, cutting: 5}
+  - id: "mithril_chain_coif"
+    num: 98
+    name: "Mithril Chain Coif"
+    picture: "armor"
+    kind: "armour"
+    cost: 1000
+    weight: 2
+    slot: "head"
+    creation_shop: false
+    doll: 4
+    protection: {impaling: 4, crushing: 3, cutting: 5}
+  - id: "mithril_plate_chest"
+    num: 99
+    name: "Mithril Plate Chest"
+    picture: "armor"
+    kind: "armour"
+    cost: 25000
+    weight: 21
+    slot: "chest"
+    creation_shop: false
+    doll: 29
+    protection: {impaling: 7, crushing: 7, cutting: 7}
+  - id: "mithril_plate_legs"
+    num: 100
+    name: "Mithril Plate Legs"
+    picture: "armor"
+    kind: "armour"
+    cost: 17500
+    weight: 10
+    slot: "legs"
+    creation_shop: false
+    doll: 32
+    protection: {impaling: 7, crushing: 7, cutting: 7}
+  - id: "mithril_plate_boots"
+    num: 101
+    name: "Mithril Plate Boots"
+    picture: "armor"
+    kind: "armour"
+    cost: 2000
+    weight: 5
+    slot: "feet"
+    creation_shop: false
+    doll: 30
+    protection: {impaling: 7, crushing: 7, cutting: 7}
+  - id: "mithril_plate_helm"
+    num: 102
+    name: "Mithril Plate Helm"
+    picture: "armor"
+    kind: "armour"
+    cost: 2000
+    weight: 3
+    slot: "head"
+    creation_shop: false
+    doll: 31
+    protection: {impaling: 7, crushing: 7, cutting: 7}
+  - id: "manite_chain_chest"
+    num: 103
+    name: "Manite Chain Chest"
+    picture: "armor"
+    kind: "armour"
+    cost: 100000
+    weight: 25
+    slot: "chest"
+    creation_shop: false
+    doll: 6
+    protection: {impaling: 8, crushing: 7, cutting: 9}
+  - id: "manite_chain_legs"
+    num: 104
+    name: "Manite Chain Legs"
+    picture: "armor"
+    kind: "armour"
+    cost: 45000
+    weight: 15
+    slot: "legs"
+    creation_shop: false
+    doll: 8
+    protection: {impaling: 8, crushing: 7, cutting: 9}
+  - id: "manite_chain_coif"
+    num: 105
+    name: "Manite Chain Coif"
+    picture: "armor"
+    kind: "armour"
+    cost: 1000
+    weight: 4
+    slot: "head"
+    creation_shop: false
+    doll: 7
+    protection: {impaling: 8, crushing: 7, cutting: 9}
+  - id: "radiant_plate_chest"
+    num: 106
+    name: "Radiant Plate Chest"
+    picture: "armor"
+    kind: "armour"
+    cost: 300000
+    weight: 45
+    slot: "chest"
+    creation_shop: false
+    doll: 33
+    protection: {impaling: 10, crushing: 10, cutting: 10}
+  - id: "radiant_plate_legs"
+    num: 107
+    name: "Radiant Plate Legs"
+    picture: "armor"
+    kind: "armour"
+    cost: 200000
+    weight: 25
+    slot: "legs"
+    creation_shop: false
+    doll: 36
+    protection: {impaling: 10, crushing: 10, cutting: 10}
+  - id: "radiant_plate_boots"
+    num: 108
+    name: "Radiant Plate Boots"
+    picture: "armor"
+    kind: "armour"
+    cost: 20000
+    weight: 7
+    slot: "feet"
+    creation_shop: false
+    doll: 34
+    protection: {impaling: 10, crushing: 10, cutting: 10}
+  - id: "radiant_plate_helm"
+    num: 109
+    name: "Radiant Plate Helm"
+    picture: "armor"
+    kind: "armour"
+    cost: 20000
+    weight: 5
+    slot: "head"
+    creation_shop: false
+    doll: 35
+    protection: {impaling: 10, crushing: 10, cutting: 10}
+  - id: "falchion"
+    num: 110
+    name: "Falchion"
+    picture: "sword"
+    kind: "weapon"
+    cost: 900
+    weight: 8
+    slot: "hand"
+    creation_shop: false
+    doll: 47
+    damage: {cutting: [1, 6]}
+    max_damage: 18
+    strength: 14
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "kama"
+    num: 111
+    name: "Kama"
+    picture: "sword"
+    kind: "weapon"
+    cost: 650
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 83
+    damage: {}
+    max_damage: 0
+    strength: 0
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "khopesh"
+    num: 112
+    name: "Khopesh"
+    picture: "sword"
+    kind: "weapon"
+    cost: 250
+    weight: 7
+    slot: "hand"
+    creation_shop: true
+    doll: 83
+    damage: {cutting: [1, 4]}
+    max_damage: 15
+    strength: 14
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "gladius"
+    num: 113
+    name: "Gladius"
+    picture: "sword"
+    kind: "weapon"
+    cost: 300
+    weight: 3
+    slot: "hand"
+    creation_shop: true
+    doll: 84
+    damage: {impaling: [1, 0]}
+    max_damage: 10
+    strength: 10
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "foil"
+    num: 114
+    name: "Foil"
+    picture: "sword"
+    kind: "weapon"
+    cost: 350
+    weight: 2
+    slot: "hand"
+    creation_shop: true
+    doll: 71
+    damage: {impaling: [1, 1]}
+    max_damage: 12
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "fencing"
+  - id: "epee"
+    num: 115
+    name: "Epee"
+    picture: "sword"
+    kind: "weapon"
+    cost: 200
+    weight: 2
+    slot: "hand"
+    creation_shop: true
+    doll: 71
+    damage: {impaling: [1, 1]}
+    max_damage: 12
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "fencing"
+  - id: "smallsword"
+    num: 116
+    name: "Smallsword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 100
+    weight: 1
+    slot: "hand"
+    creation_shop: true
+    doll: 84
+    damage: {impaling: [1, 0]}
+    max_damage: 8
+    strength: 5
+    hands: 1
+    ranged: false
+    skill: "fencing"
+  - id: "kukri"
+    num: 117
+    name: "Kukri"
+    picture: "sword"
+    kind: "weapon"
+    cost: 1500
+    weight: 2
+    slot: "hand"
+    creation_shop: false
+    doll: 178
+    damage: {cutting: [1, 3]}
+    max_damage: 16
+    strength: 12
+    hands: 1
+    ranged: false
+    skill: "knife"
+  - id: "stiletto"
+    num: 118
+    name: "Stiletto"
+    picture: "sword"
+    kind: "weapon"
+    cost: 500
+    weight: 1
+    slot: "hand"
+    creation_shop: false
+    doll: 96
+    damage: {impaling: [1, 1]}
+    max_damage: 10
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "knife"
+  - id: "main_gauche"
+    num: 119
+    name: "Main-gauche"
+    picture: "sword"
+    kind: "weapon"
+    cost: 100
+    weight: 1
+    slot: "hand"
+    creation_shop: true
+    doll: 176
+    damage: {impaling: [1, 0]}
+    max_damage: 10
+    strength: 7
+    hands: 1
+    ranged: false
+    skill: "knife"
+  - id: "dirk"
+    num: 120
+    name: "Dirk"
+    picture: "sword"
+    kind: "weapon"
+    cost: 20
+    weight: 1
+    slot: "hand"
+    creation_shop: true
+    doll: 177
+    damage: {impaling: [1, -2]}
+    max_damage: 7
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "knife"
+  - id: "maul"
+    num: 121
+    name: "Maul"
+    picture: "mace"
+    kind: "weapon"
+    cost: 2500
+    weight: 20
+    slot: "hand"
+    creation_shop: false
+    doll: 97
+    damage: {crushing: [5, 0]}
+    max_damage: 40
+    strength: 18
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "halberd"
+    num: 122
+    name: "Halberd"
+    picture: "spear"
+    kind: "weapon"
+    cost: 2000
+    weight: 16
+    slot: "hand"
+    creation_shop: false
+    doll: 52
+    damage: {cutting: [4, 0]}
+    max_damage: 30
+    strength: 17
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "long_spear"
+    num: 123
+    name: "Long Spear"
+    picture: "spear"
+    kind: "weapon"
+    cost: 500
+    weight: 8
+    slot: "hand"
+    creation_shop: false
+    doll: 51
+    damage: {impaling: [1, 3]}
+    max_damage: 18
+    strength: 11
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "composite_bow"
+    num: 124
+    name: "Composite Bow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 1000
+    weight: 3
+    slot: "hand"
+    creation_shop: false
+    doll: 63
+    damage: {impaling: [1, 3]}
+    max_damage: 9
+    strength: 12
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "ring_chest_armor"
+    num: 125
+    name: "Ring Chest Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 500
+    weight: 25
+    slot: "chest"
+    creation_shop: false
+    doll: 140
+    protection: {impaling: 1, crushing: 2, cutting: 4}
+  - id: "ring_leg_armor"
+    num: 126
+    name: "Ring Leg Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 250
+    weight: 15
+    slot: "legs"
+    creation_shop: false
+    doll: 141
+    protection: {impaling: 1, crushing: 2, cutting: 4}
+  - id: "plate_great_helm"
+    num: 127
+    name: "Plate Great Helm"
+    picture: "armor"
+    kind: "armour"
+    cost: 400
+    weight: 6
+    slot: "head"
+    creation_shop: false
+    doll: 35
+    protection: {impaling: 7, crushing: 7, cutting: 7}
+  - id: "mithril_great_helm"
+    num: 128
+    name: "Mithril Great Helm"
+    picture: "armor"
+    kind: "armour"
+    cost: 4000
+    weight: 3
+    slot: "head"
+    creation_shop: false
+    doll: 31
+    protection: {impaling: 8, crushing: 8, cutting: 8}
+  - id: "manite_great_helm"
+    num: 129
+    name: "Manite Great Helm"
+    picture: "armor"
+    kind: "armour"
+    cost: 40000
+    weight: 6
+    slot: "head"
+    creation_shop: false
+    doll: 27
+    protection: {impaling: 11, crushing: 11, cutting: 11}
+  - id: "potion_of_strength"
+    num: 130
+    name: "Potion of Strength"
+    picture: "flask"
+    kind: "potion"
+    cost: 1000
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "ptn_of_cure_poison"
+    num: 131
+    name: "Ptn of Cure Poison"
+    picture: "flask"
+    kind: "potion"
+    cost: 600
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "potion_of_healing"
+    num: 132
+    name: "Potion of Healing"
+    picture: "flask"
+    kind: "potion"
+    cost: 750
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "ptn_of_cure_disease"
+    num: 133
+    name: "Ptn of Cure Disease"
+    picture: "flask"
+    kind: "potion"
+    cost: 750
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "potion_of_armor"
+    num: 134
+    name: "Potion of Armor"
+    picture: "flask"
+    kind: "potion"
+    cost: 1000
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "potion_of_mana"
+    num: 135
+    name: "Potion of Mana"
+    picture: "flask"
+    kind: "other"
+    cost: 1500
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "scroll_of_mana_bolt"
+    num: 136
+    name: "Scroll of Mana Bolt"
+    picture: "scroll"
+    kind: "potion"
+    cost: 2500
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_of_flash"
+    num: 137
+    name: "Scroll of Flash"
+    picture: "scroll"
+    kind: "potion"
+    cost: 2500
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_poison_dart"
+    num: 138
+    name: "Scroll Poison Dart"
+    picture: "scroll"
+    kind: "potion"
+    cost: 2500
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_of_banish"
+    num: 139
+    name: "Scroll of Banish"
+    picture: "scroll"
+    kind: "potion"
+    cost: 4000
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_breathe_fire"
+    num: 140
+    name: "Scroll Breathe Fire"
+    picture: "scroll"
+    kind: "potion"
+    cost: 3000
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_ltng_bolt"
+    num: 141
+    name: "Scroll Ltng Bolt"
+    picture: "scroll"
+    kind: "potion"
+    cost: 3000
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_of_fireball"
+    num: 142
+    name: "Scroll of Fireball"
+    picture: "scroll"
+    kind: "potion"
+    cost: 3000
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_mgcl_barrier"
+    num: 143
+    name: "Scroll Mgcl Barrier"
+    picture: "scroll"
+    kind: "potion"
+    cost: 3000
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_acid_arrow"
+    num: 144
+    name: "Scroll Acid Arrow"
+    picture: "scroll"
+    kind: "potion"
+    cost: 3000
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "scroll_disintegrate"
+    num: 145
+    name: "Scroll Disintegrate"
+    picture: "scroll"
+    kind: "potion"
+    cost: 5000
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "merchants_handbook"
+    num: 146
+    name: "Merchant's Handbook"
+    picture: "oldbook"
+    kind: "other"
+    cost: 150
+    weight: 1
+    creation_shop: false
+    doll: 200
+  - id: "whirlwind_spellbook"
+    num: 147
+    name: "Whirlwind Spellbook"
+    picture: "book"
+    kind: "other"
+    cost: 30000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "slow_spellbook"
+    num: 148
+    name: "Slow Spellbook"
+    picture: "book"
+    kind: "other"
+    cost: 8000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "acid_rain_spellbook"
+    num: 149
+    name: "Acid Rain Spellbook"
+    picture: "book"
+    kind: "other"
+    cost: 15000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "disintegrate_spllbk"
+    num: 150
+    name: "Disintegrate Spllbk"
+    picture: "book"
+    kind: "other"
+    cost: 30000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "maelstrom_spellbook"
+    num: 151
+    name: "Maelstrom Spellbook"
+    picture: "book"
+    kind: "other"
+    cost: 30000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "death_spellbook"
+    num: 152
+    name: "Death Spellbook"
+    picture: "book"
+    kind: "other"
+    cost: 30000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "ice_missile_spellbk"
+    num: 153
+    name: "Ice Missile Spellbk"
+    picture: "book"
+    kind: "other"
+    cost: 10000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "aid_spellbook"
+    num: 154
+    name: "Aid Spellbook"
+    picture: "book"
+    kind: "other"
+    cost: 8000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "banish_spellbook"
+    num: 155
+    name: "Banish Spellbook"
+    picture: "book"
+    kind: "other"
+    cost: 12000
+    weight: 1
+    creation_shop: false
+    doll: 201
+  - id: "ring_of_the_cat"
+    num: 156
+    name: "Ring of the Cat"
+    picture: "ring"
+    kind: "misc"
+    cost: 7500
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 167
+  - id: "thaumaturges_ring"
+    num: 157
+    name: "Thaumaturge's Ring"
+    picture: "ring"
+    kind: "misc"
+    cost: 11250
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 168
+  - id: "thiefs_ring"
+    num: 158
+    name: "Thief's Ring"
+    picture: "ring"
+    kind: "misc"
+    cost: 7500
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 169
+  - id: "geoffs_ring"
+    num: 159
+    name: "Geoff's Ring"
+    picture: "ring"
+    kind: "misc"
+    cost: 25000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 170
+  - id: "ring_of_protection"
+    num: 160
+    name: "Ring of Protection"
+    picture: "ring"
+    kind: "armour"
+    cost: 10000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 171
+    protection: {impaling: 1, crushing: 1, cutting: 1}
+  - id: "ring_of_perception"
+    num: 161
+    name: "Ring of Perception"
+    picture: "ring"
+    kind: "misc"
+    cost: 14000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 166
+  - id: "wand_of_magic"
+    num: 162
+    name: "Wand of Magic"
+    picture: "wand"
+    kind: "other"
+    cost: 7500
+    weight: 1
+    creation_shop: false
+    doll: 207
+  - id: "wand_of_ashes"
+    num: 163
+    name: "Wand of Ashes"
+    picture: "wand"
+    kind: "wand"
+    cost: 15000
+    weight: 1
+    creation_shop: false
+    doll: 207
+  - id: "wilhelms_wand"
+    num: 164
+    name: "Wilhelm's Wand"
+    picture: "wand"
+    kind: "wand"
+    cost: 15000
+    weight: 1
+    creation_shop: false
+    doll: 207
+  - id: "wand_of_whispers"
+    num: 165
+    name: "Wand of Whispers"
+    picture: "wand"
+    kind: "wand"
+    cost: 10000
+    weight: 1
+    creation_shop: false
+    doll: 207
+  - id: "radiant_bow"
+    num: 166
+    name: "Radiant Bow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 120000
+    weight: 3
+    slot: "hand"
+    creation_shop: false
+    doll: 107
+    damage: {impaling: [2, 2]}
+    max_damage: 14
+    strength: 11
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "dreamer"
+    num: 167
+    name: "Dreamer"
+    picture: "staff"
+    kind: "weapon"
+    cost: 35000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 114
+    damage: {crushing: [1, 5]}
+    max_damage: 18
+    strength: 8
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "shatter_storm"
+    num: 168
+    name: "Shatter Storm"
+    picture: "mace"
+    kind: "weapon"
+    cost: 50000
+    weight: 6
+    slot: "hand"
+    creation_shop: false
+    doll: 116
+    damage: {crushing: [2, 4]}
+    max_damage: 30
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "battle_spawn"
+    num: 169
+    name: "Battle Spawn"
+    picture: "spear"
+    kind: "weapon"
+    cost: 13000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 113
+    damage: {cutting: [1, -2]}
+    max_damage: 4
+    strength: 8
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "war_monger"
+    num: 170
+    name: "War Monger"
+    picture: "mace"
+    kind: "weapon"
+    cost: 45000
+    weight: 18
+    slot: "hand"
+    creation_shop: false
+    doll: 112
+    damage: {crushing: [4, 4]}
+    max_damage: 36
+    strength: 15
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "avenger"
+    num: 171
+    name: "Avenger"
+    picture: "sword"
+    kind: "weapon"
+    cost: 40000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 111
+    damage: {cutting: [2, 4]}
+    max_damage: 28
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "ripper"
+    num: 172
+    name: "Ripper"
+    picture: "sword"
+    kind: "weapon"
+    cost: 25000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 109
+    damage: {cutting: [2, 6]}
+    max_damage: 30
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "shadowblade"
+    num: 173
+    name: "Shadowblade"
+    picture: "sword"
+    kind: "weapon"
+    cost: 15000
+    weight: 1
+    slot: "hand"
+    creation_shop: false
+    doll: 108
+    damage: {impaling: [1, 4]}
+    max_damage: 18
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "knife"
+  - id: "bone_crusher"
+    num: 174
+    name: "Bone Crusher"
+    picture: "mace"
+    kind: "weapon"
+    cost: 20000
+    weight: 17
+    slot: "hand"
+    creation_shop: false
+    doll: 102
+    damage: {crushing: [3, 8]}
+    max_damage: 34
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "skull_splitter"
+    num: 175
+    name: "Skull Splitter"
+    picture: "axe"
+    kind: "weapon"
+    cost: 18000
+    weight: 2
+    slot: "hand"
+    creation_shop: false
+    doll: 103
+    damage: {cutting: [1, 3]}
+    max_damage: 18
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "dragons_talon"
+    num: 176
+    name: "Dragon's Talon"
+    picture: "spear"
+    kind: "weapon"
+    cost: 38000
+    weight: 5
+    slot: "hand"
+    creation_shop: false
+    doll: 106
+    damage: {impaling: [2, 2], cutting: [3, 3]}
+    max_damage: 28
+    strength: 13
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "demon_slayer"
+    num: 177
+    name: "Demon Slayer"
+    picture: "spear"
+    kind: "weapon"
+    cost: 75000
+    weight: 5
+    slot: "hand"
+    creation_shop: false
+    doll: 110
+    damage: {impaling: [3, 3]}
+    max_damage: 26
+    strength: 14
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "death_dealer"
+    num: 178
+    name: "Death Dealer"
+    picture: "sword"
+    kind: "weapon"
+    cost: 16000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 72
+    damage: {impaling: [1, 3]}
+    max_damage: 13
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "knife"
+  - id: "reaper"
+    num: 179
+    name: "Reaper"
+    picture: "scythe"
+    kind: "weapon"
+    cost: 65000
+    weight: 7
+    slot: "hand"
+    creation_shop: false
+    doll: 99
+    damage: {cutting: [2, 4]}
+    max_damage: 22
+    strength: 13
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "berts_club"
+    num: 180
+    name: "Bert's Club"
+    picture: "bertsclb"
+    kind: "weapon"
+    cost: 45
+    weight: 17
+    slot: "hand"
+    creation_shop: false
+    doll: 115
+    damage: {crushing: [6, 12]}
+    max_damage: 90
+    strength: 25
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "drythens_shield"
+    num: 181
+    name: "Drythen's Shield"
+    picture: "shield"
+    kind: "shield"
+    cost: 24000
+    weight: 15
+    creation_shop: false
+    doll: 173
+    defence: 40
+    skill: "shield"
+  - id: "vermillion"
+    num: 182
+    name: "Vermillion"
+    picture: "sword"
+    kind: "weapon"
+    cost: 65000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 105
+    damage: {cutting: [2, 6]}
+    max_damage: 28
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "venom"
+    num: 183
+    name: "Venom"
+    picture: "sword"
+    kind: "weapon"
+    cost: 82000
+    weight: 3
+    slot: "hand"
+    creation_shop: false
+    doll: 101
+    damage: {cutting: [1, 0]}
+    max_damage: 12
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "executioners_axe"
+    num: 184
+    name: "Executioner's Axe"
+    picture: "axe"
+    kind: "weapon"
+    cost: 45000
+    weight: 17
+    slot: "hand"
+    creation_shop: false
+    doll: 100
+    damage: {cutting: [3, 2]}
+    max_damage: 30
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "fang"
+    num: 185
+    name: "Fang"
+    picture: "sword"
+    kind: "weapon"
+    cost: 50000
+    weight: 2
+    slot: "hand"
+    creation_shop: false
+    doll: 104
+    damage: {impaling: [1, 4], cutting: [1, 6]}
+    max_damage: 18
+    strength: 6
+    hands: 1
+    ranged: false
+    skill: "fencing"
+  - id: "radiant_sceptre"
+    num: 186
+    name: "Radiant Sceptre"
+    picture: "wand"
+    kind: "potion"
+    cost: 25000
+    weight: 1
+    creation_shop: false
+    doll: 190
+  - id: "radiant_shield"
+    num: 187
+    name: "Radiant Shield"
+    picture: "shield"
+    kind: "shield"
+    cost: 15000
+    weight: 4
+    creation_shop: false
+    doll: 174
+    defence: 50
+    skill: "shield"
+  - id: "founders_armor"
+    num: 188
+    name: "Founder's Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 225000
+    weight: 45
+    slot: "chest"
+    creation_shop: false
+    doll: 147
+    protection: {impaling: 6, crushing: 6, cutting: 6}
+  - id: "theros_note"
+    num: 189
+    name: "Theros' Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "traders_note"
+    num: 190
+    name: "Trader's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "cerras_note"
+    num: 191
+    name: "Cerra's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "password_note"
+    num: 192
+    name: "Password Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "droogs_contract"
+    num: 193
+    name: "Droog's Contract"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "keep_wardens_note"
+    num: 194
+    name: "Keep Warden's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "jailors_note"
+    num: 195
+    name: "Jailor's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "shield_scroll"
+    num: 196
+    name: "Shield Scroll"
+    picture: "scroll"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 186
+  - id: "vychons_note"
+    num: 197
+    name: "Vychon's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "altar_scroll"
+    num: 198
+    name: "Altar Scroll"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "beacon_masters_note"
+    num: 199
+    name: "Beacon Masters Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "8_wraith_scroll"
+    num: 200
+    name: "8 Wraith Scroll"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "puzzle_scroll"
+    num: 201
+    name: "Puzzle Scroll"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "requisition_note"
+    num: 202
+    name: "Requisition Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "maintenance_note_1"
+    num: 203
+    name: "Maintenance Note 1"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "flood_control_note"
+    num: 204
+    name: "Flood Control Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "maintenance_note_2"
+    num: 205
+    name: "Maintenance Note 2"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "old_maint_note_1"
+    num: 206
+    name: "Old Maint. Note 1"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "old_maint_note_2"
+    num: 207
+    name: "Old Maint. Note 2"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "aux_passage_note"
+    num: 208
+    name: "Aux. Passage Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "wizards_note"
+    num: 209
+    name: "Wizard's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "library_scroll"
+    num: 210
+    name: "Library Scroll"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "stablemaster_note"
+    num: 211
+    name: "Stablemaster Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "tower_orders"
+    num: 212
+    name: "Tower Orders"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "kitchen_recipes"
+    num: 213
+    name: "Kitchen Recipes"
+    picture: "oldbook"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "advisors_note"
+    num: 214
+    name: "Advisor's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "avatars_note"
+    num: 215
+    name: "Avatar's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "prisoners_note"
+    num: 216
+    name: "Prisoner's Note"
+    picture: "scroll"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "korbins_book"
+    num: 217
+    name: "Korbin's Book"
+    picture: "oldbook"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "vermin_note"
+    num: 218
+    name: "Vermin Note"
+    picture: "scroll"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "shield_instructions"
+    num: 219
+    name: "Shield Instructions"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "automated_defense_i"
+    num: 220
+    name: "Automated Defense I"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "automated_defense_2"
+    num: 221
+    name: "Automated Defense 2"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "boiler_instructions"
+    num: 222
+    name: "Boiler Instructions"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "dwarven_hwy_desc"
+    num: 223
+    name: "Dwarven Hwy Desc."
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "old_mines_desc"
+    num: 224
+    name: "Old Mines Desc."
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "collapsingentrances"
+    num: 225
+    name: "CollapsingEntrances"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "the_nether_beast"
+    num: 226
+    name: "The Nether Beast..."
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "old_mine_mission"
+    num: 227
+    name: "Old Mine Mission"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "ogre_agreement"
+    num: 228
+    name: "Ogre Agreement"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "ogres_turn_evil"
+    num: 229
+    name: "Ogres Turn Evil"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "ogre_background"
+    num: 230
+    name: "Ogre Background"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "white_crystal"
+    num: 231
+    name: "White Crystal"
+    picture: "whtgem"
+    kind: "misc"
+    cost: 0
+    weight: 1
+    creation_shop: false
+    doll: 185
+  - id: "tear_of_the_beast"
+    num: 232
+    name: "Tear of the Beast"
+    picture: "blkgem"
+    kind: "potion"
+    cost: 25000
+    weight: 1
+    creation_shop: false
+    doll: 184
+  - id: "talon_of_the_anarch"
+    num: 233
+    name: "Talon of the Anarch"
+    picture: "blkgem"
+    kind: "potion"
+    cost: 45000
+    weight: 1
+    creation_shop: false
+    doll: 184
+  - id: "magical_stone"
+    num: 234
+    name: "Magical Stone"
+    picture: "magicrok"
+    kind: "wand"
+    cost: 7000
+    weight: 1
+    creation_shop: false
+    doll: 188
+  - id: "small_powder_keg"
+    num: 235
+    name: "Small Powder Keg"
+    picture: "keg"
+    kind: "misc"
+    cost: 250
+    weight: 5
+    creation_shop: false
+    doll: 183
+  - id: "slimy_water"
+    num: 236
+    name: "Slimy Water"
+    picture: "flask"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 209
+  - id: "pure_water"
+    num: 237
+    name: "Pure Water"
+    picture: "flask"
+    kind: "misc"
+    cost: 0
+    weight: 1
+    creation_shop: false
+    doll: 210
+  - id: "manite_plate"
+    num: 238
+    name: "Manite Plate"
+    picture: "slab"
+    kind: "misc"
+    cost: 0
+    weight: 8
+    creation_shop: false
+    doll: 194
+  - id: "shovel"
+    num: 239
+    name: "Shovel"
+    picture: "shovel"
+    kind: "misc"
+    cost: 30
+    weight: 3
+    creation_shop: false
+    doll: 192
+  - id: "rad_sapphire_amulet"
+    num: 240
+    name: "Rad.Sapphire Amulet"
+    picture: "amulet"
+    kind: "armour"
+    cost: 12000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 158
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "rad_diamond_amulet"
+    num: 241
+    name: "Rad. Diamond Amulet"
+    picture: "amulet"
+    kind: "misc"
+    cost: 12000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 159
+  - id: "demon_amulet"
+    num: 242
+    name: "Demon Amulet"
+    picture: "amulet"
+    kind: "misc"
+    cost: 35000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 161
+  - id: "dancers_amulet"
+    num: 243
+    name: "Dancer's Amulet"
+    picture: "amulet"
+    kind: "misc"
+    cost: 18000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 157
+  - id: "mine_storage_rm_key"
+    num: 244
+    name: "Mine Storage Rm Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "mine_foremans_key"
+    num: 245
+    name: "Mine Foreman's Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "old_mine_key"
+    num: 246
+    name: "Old Mine Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "gem_cave_key"
+    num: 247
+    name: "Gem Cave Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "troll_cave_gate_key"
+    num: 248
+    name: "Troll Cave Gate Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "droogs_chest_key"
+    num: 249
+    name: "Droog's Chest Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "troll_chambers_key"
+    num: 250
+    name: "Troll Chambers Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "cell_control_rm_key"
+    num: 251
+    name: "Cell Control Rm Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wardens_room_key"
+    num: 252
+    name: "Warden's Room Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "portcullis_key"
+    num: 253
+    name: "Portcullis Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "keep_armory_key"
+    num: 254
+    name: "Keep Armory Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "keep_storeroom_key"
+    num: 255
+    name: "Keep Storeroom Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "capstan_room_key_a"
+    num: 256
+    name: "Capstan Room Key A"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "capstan_room_key_b"
+    num: 257
+    name: "Capstan Room Key B"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "capstan_room_key_c"
+    num: 258
+    name: "Capstan Room Key C"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "capstan_room_key_d"
+    num: 259
+    name: "Capstan Room Key D"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "keep_library_key"
+    num: 260
+    name: "Keep Library Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "beacon_masters_key"
+    num: 261
+    name: "Beacon Master's Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "beacon_altars_key"
+    num: 262
+    name: "Beacon Altar's Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wraiths_key_1"
+    num: 263
+    name: "Wraith's Key 1"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wraiths_key_2"
+    num: 264
+    name: "Wraith's Key 2"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wraiths_key_3"
+    num: 265
+    name: "Wraith's Key 3"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wraiths_key_4"
+    num: 266
+    name: "Wraith's Key 4"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wraiths_key_5"
+    num: 267
+    name: "Wraith's Key 5"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wraiths_key_6"
+    num: 268
+    name: "Wraith's Key 6"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wraiths_key_7"
+    num: 269
+    name: "Wraith's Key 7"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "wraiths_key_8"
+    num: 270
+    name: "Wraith's Key 8"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "hero_key_1"
+    num: 271
+    name: "Hero Key 1"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "hero_key_2"
+    num: 272
+    name: "Hero Key 2"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "hero_key_3"
+    num: 273
+    name: "Hero Key 3"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "crypt_key"
+    num: 274
+    name: "Crypt Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "tomb_key"
+    num: 275
+    name: "Tomb Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "old_sewers_brdg_key"
+    num: 276
+    name: "Old Sewers Brdg Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "flood_cntrl_rm_key"
+    num: 277
+    name: "Flood Cntrl Rm Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "bridge_key"
+    num: 278
+    name: "Bridge Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "engine_room_key"
+    num: 279
+    name: "Engine Room Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "storage_areas_key"
+    num: 280
+    name: "Storage Areas Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "old_gates_key"
+    num: 281
+    name: "Old Gates Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "flooded_area_key_1"
+    num: 282
+    name: "Flooded Area Key 1"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "flooded_area_key_2"
+    num: 283
+    name: "Flooded Area Key 2"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "water_grate_key"
+    num: 284
+    name: "Water Grate Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "ebony_key"
+    num: 285
+    name: "Ebony Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "ivory_key"
+    num: 286
+    name: "Ivory Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "jailers_key"
+    num: 287
+    name: "Jailer's Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "ashaks_key"
+    num: 288
+    name: "Ashak's Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "radiant_3_key"
+    num: 289
+    name: "Radiant 3 Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "sludge_key"
+    num: 290
+    name: "Sludge Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "warped_area_key"
+    num: 291
+    name: "Warped Area Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "guardhouse_key"
+    num: 292
+    name: "Guardhouse Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "capacitor_key_1"
+    num: 293
+    name: "Capacitor Key 1"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "capacitor_key_2"
+    num: 294
+    name: "Capacitor Key 2"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "capacitor_key_3"
+    num: 295
+    name: "Capacitor Key 3"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "round_room_key"
+    num: 296
+    name: "Round Room Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "generator_keyring"
+    num: 297
+    name: "Generator Keyring"
+    picture: "keyring"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 189
+  - id: "elixir_of_might"
+    num: 298
+    name: "Elixir of Might"
+    picture: "flask"
+    kind: "other"
+    cost: 28000
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "enlightenmnt_elixir"
+    num: 299
+    name: "Enlightenmnt Elixir"
+    picture: "flask"
+    kind: "other"
+    cost: 28000
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "discipline_elixir"
+    num: 300
+    name: "Discipline Elixir"
+    picture: "flask"
+    kind: "other"
+    cost: 28000
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "elixir_of_fortitude"
+    num: 301
+    name: "Elixir of Fortitude"
+    picture: "flask"
+    kind: "other"
+    cost: 28000
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "elixir_of_grace"
+    num: 302
+    name: "Elixir of Grace"
+    picture: "flask"
+    kind: "other"
+    cost: 28000
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "herbal_remedy"
+    num: 303
+    name: "Herbal Remedy"
+    picture: "flask"
+    kind: "other"
+    cost: 10000
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "major_heal_potion"
+    num: 304
+    name: "Major Heal Potion"
+    picture: "flask"
+    kind: "potion"
+    cost: 1500
+    weight: 1
+    creation_shop: false
+    doll: 180
+  - id: "amulet_of_the_void"
+    num: 305
+    name: "Amulet of the Void"
+    picture: "amulet"
+    kind: "armour"
+    cost: 32000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 160
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "smithys_ember"
+    num: 306
+    name: "Smithy's Ember"
+    picture: "amulet"
+    kind: "armour"
+    cost: 20000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 161
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "eye_of_the_storm"
+    num: 307
+    name: "Eye of the Storm"
+    picture: "amulet"
+    kind: "armour"
+    cost: 18500
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 158
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "klesas_ring"
+    num: 308
+    name: "Klesa's Ring"
+    picture: "ring"
+    kind: "misc"
+    cost: 40000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 167
+  - id: "roscoes_belt"
+    num: 309
+    name: "Roscoe's Belt"
+    picture: "belt"
+    kind: "misc"
+    cost: 8000
+    weight: 1
+    creation_shop: false
+    doll: 164
+  - id: "shadow_boots"
+    num: 310
+    name: "Shadow Boots"
+    picture: "armor"
+    kind: "armour"
+    cost: 5000
+    weight: 1
+    slot: "feet"
+    creation_shop: false
+    doll: 172
+    protection: {impaling: 4, crushing: 4, cutting: 4}
+  - id: "deathwish"
+    num: 311
+    name: "Deathwish"
+    picture: "axe"
+    kind: "weapon"
+    cost: 25000
+    weight: 7
+    slot: "hand"
+    creation_shop: false
+    doll: 119
+    damage: {cutting: [3, 4]}
+    max_damage: 32
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "sword_of_ashes"
+    num: 312
+    name: "Sword of Ashes"
+    picture: "sword"
+    kind: "weapon"
+    cost: 125000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 122
+    damage: {cutting: [3, 2]}
+    max_damage: 28
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "whisper"
+    num: 313
+    name: "Whisper"
+    picture: "sword"
+    kind: "weapon"
+    cost: 35000
+    weight: 3
+    slot: "hand"
+    creation_shop: false
+    doll: 118
+    damage: {cutting: [1, 2]}
+    max_damage: 16
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "trident_of_ages"
+    num: 314
+    name: "Trident of Ages"
+    picture: "spear"
+    kind: "weapon"
+    cost: 65000
+    weight: 5
+    slot: "hand"
+    creation_shop: false
+    doll: 117
+    damage: {impaling: [3, 5]}
+    max_damage: 28
+    strength: 14
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "thunderclap"
+    num: 315
+    name: "Thunderclap"
+    picture: "sword"
+    kind: "weapon"
+    cost: 50000
+    weight: 15
+    slot: "hand"
+    creation_shop: false
+    doll: 121
+    damage: {cutting: [4, 0]}
+    max_damage: 34
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "sword"
+  - id: "bredes_katana"
+    num: 316
+    name: "Brede's Katana"
+    picture: "sword"
+    kind: "weapon"
+    cost: 35000
+    weight: 5
+    slot: "hand"
+    creation_shop: false
+    doll: 120
+    damage: {cutting: [2, 3]}
+    max_damage: 24
+    strength: 12
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "founders_leg_armor"
+    num: 317
+    name: "Founder's Leg Armor"
+    picture: "armor"
+    kind: "armour"
+    cost: 175000
+    weight: 25
+    slot: "legs"
+    creation_shop: false
+    doll: 150
+    protection: {impaling: 6, crushing: 6, cutting: 6}
+  - id: "founders_helm"
+    num: 318
+    name: "Founder's Helm"
+    picture: "armor"
+    kind: "armour"
+    cost: 35000
+    weight: 7
+    slot: "head"
+    creation_shop: false
+    doll: 149
+    protection: {impaling: 6, crushing: 6, cutting: 6}
+  - id: "founders_boots"
+    num: 319
+    name: "Founder's Boots"
+    picture: "armor"
+    kind: "armour"
+    cost: 20000
+    weight: 8
+    slot: "feet"
+    creation_shop: false
+    doll: 148
+    protection: {impaling: 6, crushing: 6, cutting: 6}
+  - id: "magical_claymore"
+    num: 320
+    name: "Magical Claymore"
+    picture: "sword"
+    kind: "weapon"
+    cost: 25000
+    weight: 15
+    slot: "hand"
+    creation_shop: false
+    doll: 126
+    damage: {cutting: [3, 5]}
+    max_damage: 30
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "sword"
+  - id: "magical_broadsword"
+    num: 321
+    name: "Magical Broadsword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 4000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 136
+    damage: {cutting: [1, 8]}
+    max_damage: 21
+    strength: 10
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "magical_longsword"
+    num: 322
+    name: "Magical Longsword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 5000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 127
+    damage: {cutting: [2, 5]}
+    max_damage: 23
+    strength: 11
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "magical_shortsword"
+    num: 323
+    name: "Magical Shortsword"
+    picture: "sword"
+    kind: "weapon"
+    cost: 750
+    weight: 3
+    slot: "hand"
+    creation_shop: false
+    doll: 131
+    damage: {cutting: [1, 5]}
+    max_damage: 17
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "sword"
+  - id: "magical_rapier"
+    num: 324
+    name: "Magical Rapier"
+    picture: "sword"
+    kind: "weapon"
+    cost: 8000
+    weight: 2
+    slot: "hand"
+    creation_shop: false
+    doll: 123
+    damage: {impaling: [1, 3], cutting: [1, 4]}
+    max_damage: 19
+    strength: 8
+    hands: 1
+    ranged: false
+    skill: "fencing"
+  - id: "magic_2handed_axe"
+    num: 325
+    name: "Magic 2Handed Axe"
+    picture: "axe"
+    kind: "weapon"
+    cost: 15000
+    weight: 15
+    slot: "hand"
+    creation_shop: false
+    doll: 129
+    damage: {cutting: [3, 4]}
+    max_damage: 27
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "magical_battle_axe"
+    num: 326
+    name: "Magical Battle Axe"
+    picture: "axe"
+    kind: "weapon"
+    cost: 10000
+    weight: 7
+    slot: "hand"
+    creation_shop: false
+    doll: 130
+    damage: {cutting: [2, 5]}
+    max_damage: 23
+    strength: 10
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "magical_battle_mace"
+    num: 327
+    name: "Magical Battle Mace"
+    picture: "mace"
+    kind: "weapon"
+    cost: 15000
+    weight: 17
+    slot: "hand"
+    creation_shop: false
+    doll: 135
+    damage: {crushing: [4, 4]}
+    max_damage: 30
+    strength: 15
+    hands: 2
+    ranged: false
+    skill: "axe_mace"
+  - id: "magical_flail"
+    num: 328
+    name: "Magical Flail"
+    picture: "mace"
+    kind: "weapon"
+    cost: 5000
+    weight: 6
+    slot: "hand"
+    creation_shop: false
+    doll: 134
+    damage: {crushing: [3, 6]}
+    max_damage: 25
+    strength: 10
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "magical_warhammer"
+    num: 329
+    name: "Magical Warhammer"
+    picture: "axe"
+    kind: "weapon"
+    cost: 6000
+    weight: 6
+    slot: "hand"
+    creation_shop: false
+    doll: 128
+    damage: {impaling: [1, 6], crushing: [3, 4]}
+    max_damage: 25
+    strength: 10
+    hands: 1
+    ranged: false
+    skill: "axe_mace"
+  - id: "magical_staff"
+    num: 330
+    name: "Magical Staff"
+    picture: "stick"
+    kind: "weapon"
+    cost: 2000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 50
+    damage: {crushing: [2, 6]}
+    max_damage: 17
+    strength: 8
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "magical_glaive"
+    num: 331
+    name: "Magical Glaive"
+    picture: "spear"
+    kind: "weapon"
+    cost: 18000
+    weight: 8
+    slot: "hand"
+    creation_shop: false
+    doll: 132
+    damage: {impaling: [2, 3], cutting: [3, 5]}
+    max_damage: 28
+    strength: 14
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "magical_spear"
+    num: 332
+    name: "Magical Spear"
+    picture: "spear"
+    kind: "weapon"
+    cost: 1500
+    weight: 5
+    slot: "hand"
+    creation_shop: false
+    doll: 138
+    damage: {impaling: [1, 5]}
+    max_damage: 15
+    strength: 10
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "magical_bardiche"
+    num: 333
+    name: "Magical Bardiche"
+    picture: "spear"
+    kind: "weapon"
+    cost: 4000
+    weight: 7
+    slot: "hand"
+    creation_shop: false
+    doll: 139
+    damage: {impaling: [1, 4], cutting: [2, 5]}
+    max_damage: 19
+    strength: 10
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "magic_hvy_crossbow"
+    num: 334
+    name: "Magic Hvy Crossbow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 15000
+    weight: 14
+    slot: "hand"
+    creation_shop: false
+    doll: 65
+    damage: {impaling: [2, 3]}
+    max_damage: 17
+    strength: 9
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "magical_longbow"
+    num: 335
+    name: "Magical Longbow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 3000
+    weight: 3
+    slot: "hand"
+    creation_shop: false
+    doll: 125
+    damage: {impaling: [1, 5]}
+    max_damage: 11
+    strength: 11
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "magic_lt_crossbow"
+    num: 336
+    name: "Magic Lt. Crossbow"
+    picture: "bow"
+    kind: "weapon"
+    cost: 2000
+    weight: 7
+    slot: "hand"
+    creation_shop: false
+    doll: 137
+    damage: {impaling: [1, 4]}
+    max_damage: 12
+    strength: 9
+    hands: 2
+    ranged: true
+    skill: "bow"
+  - id: "magical_musket"
+    num: 337
+    name: "Magical Musket"
+    picture: "gun"
+    kind: "weapon"
+    cost: 50000
+    weight: 13
+    slot: "hand"
+    creation_shop: false
+    doll: 124
+    damage: {impaling: [2, 3]}
+    max_damage: 17
+    strength: 12
+    hands: 2
+    ranged: true
+    skill: "firearms"
+  - id: "magical_handgun"
+    num: 338
+    name: "Magical Handgun"
+    picture: "gun"
+    kind: "weapon"
+    cost: 6000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 133
+    damage: {impaling: [1, 4]}
+    max_damage: 12
+    strength: 10
+    hands: 2
+    ranged: true
+    skill: "firearms"
+  - id: "chefs_key"
+    num: 339
+    name: "Chef's Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "stair_gate_key"
+    num: 340
+    name: "Stair Gate Key"
+    picture: "key2"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "lockless_key"
+    num: 341
+    name: "Lockless Key"
+    picture: "key1"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 193
+  - id: "tower_shield"
+    num: 342
+    name: "Tower Shield"
+    picture: "shield"
+    kind: "shield"
+    cost: 1000
+    weight: 30
+    creation_shop: false
+    doll: 154
+    defence: 50
+    skill: "shield"
+  - id: "medium_shield"
+    num: 343
+    name: "Medium Shield"
+    picture: "shield"
+    kind: "shield"
+    cost: 500
+    weight: 16
+    creation_shop: false
+    doll: 153
+    defence: 40
+    skill: "shield"
+  - id: "round_shield"
+    num: 344
+    name: "Round Shield"
+    picture: "shield"
+    kind: "shield"
+    cost: 200
+    weight: 12
+    creation_shop: true
+    doll: 152
+    defence: 30
+    skill: "shield"
+  - id: "small_shield"
+    num: 345
+    name: "Small Shield"
+    picture: "shield"
+    kind: "shield"
+    cost: 100
+    weight: 8
+    creation_shop: true
+    doll: 151
+    defence: 20
+    skill: "shield"
+  - id: "buckler"
+    num: 346
+    name: "Buckler"
+    picture: "shield"
+    kind: "shield"
+    cost: 50
+    weight: 2
+    creation_shop: true
+    doll: 155
+    defence: 10
+    skill: "shield"
+  - id: "manite_plate_legs"
+    num: 347
+    name: "Manite Plate Legs"
+    picture: "armor"
+    kind: "armour"
+    cost: 175000
+    weight: 25
+    slot: "legs"
+    creation_shop: false
+    doll: 28
+    protection: {impaling: 10, crushing: 10, cutting: 10}
+  - id: "radiant_ruby_amulet_348"
+    num: 348
+    name: "Radiant Ruby Amulet"
+    picture: "amulet"
+    kind: "armour"
+    cost: 20000
+    weight: 0
+    slot: "neck"
+    creation_shop: false
+    doll: 161
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "manite_plate_boots"
+    num: 349
+    name: "Manite Plate Boots"
+    picture: "armor"
+    kind: "armour"
+    cost: 20000
+    weight: 7
+    slot: "feet"
+    creation_shop: false
+    doll: 26
+    protection: {impaling: 10, crushing: 10, cutting: 10}
+  - id: "manite_plate_helm"
+    num: 350
+    name: "Manite Plate Helm"
+    picture: "armor"
+    kind: "armour"
+    cost: 20000
+    weight: 5
+    slot: "head"
+    creation_shop: false
+    doll: 27
+    protection: {impaling: 10, crushing: 10, cutting: 10}
+  - id: "gold_chain_chest"
+    num: 351
+    name: "Gold Chain Chest"
+    picture: "armor"
+    kind: "armour"
+    cost: 1000
+    weight: 25
+    slot: "chest"
+    creation_shop: false
+    doll: 0
+    protection: {impaling: 3, crushing: 2, cutting: 4}
+  - id: "gold_chain_legs"
+    num: 352
+    name: "Gold Chain Legs"
+    picture: "armor"
+    kind: "armour"
+    cost: 450
+    weight: 15
+    slot: "legs"
+    creation_shop: false
+    doll: 2
+    protection: {impaling: 3, crushing: 2, cutting: 4}
+  - id: "gold_chain_coif"
+    num: 353
+    name: "Gold Chain Coif"
+    picture: "armor"
+    kind: "armour"
+    cost: 100
+    weight: 4
+    slot: "head"
+    creation_shop: false
+    doll: 1
+    protection: {impaling: 3, crushing: 2, cutting: 4}
+  - id: "blood_staff"
+    num: 354
+    name: "Blood Staff"
+    picture: "staff"
+    kind: "weapon"
+    cost: 30000
+    weight: 4
+    slot: "hand"
+    creation_shop: false
+    doll: 55
+    damage: {crushing: [2, 4]}
+    max_damage: 22
+    strength: 8
+    hands: 2
+    ranged: false
+    skill: "pole_arm"
+  - id: "frivlars_note"
+    num: 355
+    name: "Frivlar's Note"
+    picture: "scroll"
+    kind: "other"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 191
+  - id: "kelvins_ring"
+    num: 356
+    name: "Kelvin's Ring"
+    picture: "ring"
+    kind: "armour"
+    cost: 8000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 166
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "ring_of_warmth"
+    num: 357
+    name: "Ring of Warmth"
+    picture: "ring"
+    kind: "armour"
+    cost: 8000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 167
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "breath_of_life"
+    num: 358
+    name: "Breath of Life"
+    picture: "ring"
+    kind: "armour"
+    cost: 8000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 168
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "olmars_ring"
+    num: 359
+    name: "Olmar's Ring"
+    picture: "ring"
+    kind: "armour"
+    cost: 8000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 169
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "pho_hums_ring"
+    num: 360
+    name: "Pho Hum's Ring"
+    picture: "ring"
+    kind: "armour"
+    cost: 8000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 169
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "palmeas_ring"
+    num: 361
+    name: "Palmea's Ring"
+    picture: "ring"
+    kind: "armour"
+    cost: 8000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 170
+    protection: {impaling: 0, crushing: 0, cutting: 0}
+  - id: "crusaders_ring"
+    num: 362
+    name: "Crusader's Ring"
+    picture: "ring"
+    kind: "misc"
+    cost: 10000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 171
+  - id: "sages_ring"
+    num: 363
+    name: "Sage's Ring"
+    picture: "ring"
+    kind: "misc"
+    cost: 10000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 170
+  - id: "ring_of_agility"
+    num: 364
+    name: "Ring of Agility"
+    picture: "ring"
+    kind: "misc"
+    cost: 10000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 169
+  - id: "martyrs_ring"
+    num: 365
+    name: "Martyr's Ring"
+    picture: "ring"
+    kind: "misc"
+    cost: 10000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 168
+  - id: "frivlars_ring"
+    num: 366
+    name: "Frivlar's Ring"
+    picture: "ring"
+    kind: "misc"
+    cost: 10000
+    weight: 0
+    slot: "finger"
+    creation_shop: false
+    doll: 167
+  - id: "rucks_cuirass"
+    num: 367
+    name: "Ruck's Cuirass"
+    picture: "armor"
+    kind: "armour"
+    cost: 100000
+    weight: 12
+    slot: "chest"
+    creation_shop: false
+    doll: 37
+    protection: {impaling: 3, crushing: 4, cutting: 6}
+  - id: "rucks_greaves"
+    num: 368
+    name: "Ruck's Greaves"
+    picture: "armor"
+    kind: "armour"
+    cost: 75000
+    weight: 4
+    slot: "legs"
+    creation_shop: false
+    doll: 39
+    protection: {impaling: 3, crushing: 4, cutting: 3}
+  - id: "rucks_casque"
+    num: 369
+    name: "Ruck's Casque"
+    picture: "armor"
+    kind: "armour"
+    cost: 50000
+    weight: 2
+    slot: "head"
+    creation_shop: false
+    doll: 38
+    protection: {impaling: 3, crushing: 4, cutting: 6}
+  - id: "empty_flask"
+    num: 370
+    name: "Empty Flask"
+    picture: "flask"
+    kind: "misc"
+    cost: 0
+    weight: 0
+    creation_shop: false
+    doll: 180
+  - id: "archers_handbook"
+    num: 371
+    name: "Archer's Handbook"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "the_duelists_craft"
+    num: 372
+    name: "The Duelist's Craft"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "the_hunters_track"
+    num: 373
+    name: "The Hunter's Track"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "annals_of_a_rogue"
+    num: 374
+    name: "Annals of a Rogue"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "a_knights_treatise"
+    num: 375
+    name: "A Knight's Treatise"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "hidden_paths"
+    num: 376
+    name: "Hidden Paths"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "waers_bestiary"
+    num: 377
+    name: "Waer's Bestiary"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "theurgic_principles"
+    num: 378
+    name: "Theurgic Principles"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "a_master_halberdier"
+    num: 379
+    name: "A Master Halberdier"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "powder_and_shot"
+    num: 380
+    name: "Powder and Shot"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "the_hammer_stroke"
+    num: 381
+    name: "The Hammer Stroke"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "the_physical_adept"
+    num: 382
+    name: "The Physical Adept"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "the_cutters_edge"
+    num: 383
+    name: "The Cutter's Edge"
+    picture: "oldbook"
+    kind: "other"
+    cost: 25000
+    weight: 0
+    creation_shop: false
+    doll: 200
+  - id: "chest_of_gold"
+    num: 384
+    name: "Chest of Gold"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 30
+    creation_shop: false
+    doll: 0
+  - id: "lots_of_gold"
+    num: 385
+    name: "Lots of Gold"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 45
+    creation_shop: false
+    doll: 0
+  - id: "kings_ransom"
+    num: 386
+    name: "King's Ransom"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 60
+    creation_shop: false
+    doll: 0
+  - id: "basic_chest"
+    num: 387
+    name: "Basic Chest"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 25
+    creation_shop: false
+    doll: 0
+  - id: "armor_chest"
+    num: 388
+    name: "Armor Chest"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 25
+    creation_shop: false
+    doll: 0
+  - id: "weapon_chest"
+    num: 389
+    name: "Weapon Chest"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 30
+    creation_shop: false
+    doll: 0
+  - id: "shield_chest"
+    num: 390
+    name: "Shield Chest"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 25
+    creation_shop: false
+    doll: 0
+  - id: "potion_chest"
+    num: 391
+    name: "Potion Chest"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 40
+    creation_shop: false
+    doll: 0
+  - id: "medicine_chest"
+    num: 392
+    name: "Medicine Chest"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 60
+    creation_shop: false
+    doll: 0
+  - id: "scroll_chest"
+    num: 393
+    name: "Scroll Chest"
+    picture: "trunkclo"
+    kind: "other"
+    cost: 0
+    weight: 50
+    creation_shop: false
+    doll: 0

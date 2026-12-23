@@ -1,0 +1,45 @@
+/* One sound output for a page: game music on the shared AdLib chip (Miles XMI songs), plus sound effects and speech
+   (decoded samples). Browsers only start sound after the player touches the page, so unlock() is called on the first
+   click or key; songs and sounds asked for before that wait.
+   RabMixer.create({bank}) -> {unlock, music(name, xmiBytes, force, once), stopMusic, sound(samples, rate, kind), stopSpeech,
+                               set musicOn, set soundOn, setVolume(0..1), current} */
+(function(root){
+'use strict';
+function create(opts){
+  opts=opts||{};let ctx=null,node=null,master=null,musicGain=null,synth=null,drv=null,bank=opts.bank||new Map();
+  let musicOn=true,soundOn=true,current=null,pending=null,speech=null,volume=opts.volume==null?0.7:opts.volume;
+  function start(){if(ctx)return true;const AC=root.AudioContext||root.webkitAudioContext;if(!AC||!root.RabOPL||!root.RabMiles)return false;
+    try{ctx=new AC();}catch(e){return false;}
+    master=ctx.createGain();master.gain.value=volume;master.connect(ctx.destination);
+    musicGain=ctx.createGain();musicGain.gain.value=0.55;musicGain.connect(master);
+    synth=root.RabOPL.Synth(ctx.sampleRate);drv=root.RabMiles.Driver(synth,bank);
+    node=ctx.createScriptProcessor(2048,0,1);const dt=1/ctx.sampleRate,step=64;
+    node.onaudioprocess=e=>{const out=e.outputBuffer.getChannelData(0);if(!drv.playing||!musicOn){out.fill(0);return;}
+      for(let i=0;i<out.length;i++){if(i%step===0)drv.advance(dt*step);out[i]=synth.sample(dt);}};
+    node.connect(musicGain);
+    if(pending){const p=pending;pending=null;api.music(p.name,p.bytes,true,p.once);}
+    return true;}
+  const api={
+    unlock(){if(start()&&ctx.state==='suspended')ctx.resume();},
+    setBank(b){bank=b||new Map();if(ctx)drv=root.RabMiles.Driver(synth,bank);},
+    // play a song (by name, so asking again for the one already playing carries on)
+    music(name,bytes,force,once){if(!bytes){return;}if(name===current&&!force)return;current=name;
+      if(!ctx){pending={name,bytes,once};return;}
+      let song;try{song=root.RabMiles.readXmi(bytes);}catch(e){return;}if(musicOn)drv.play(song,!once);else pending={name,bytes,once};},
+    stopMusic(){current=null;pending=null;if(drv)drv.stop();},
+    // one sound: kind 'speech' stops the speech before it; returns a promise that settles when it ends
+    sound(samples,rate,kind){if(!soundOn||!samples||!samples.length)return Promise.resolve();if(!ctx){api.unlock();if(!ctx)return Promise.resolve();}
+      const buf=ctx.createBuffer(1,samples.length,rate);buf.getChannelData(0).set(samples);
+      const src=ctx.createBufferSource();src.buffer=buf;src.connect(master);
+      if(kind==='speech'){if(speech)try{speech.stop();}catch(e){}speech=src;}
+      return new Promise(done=>{src.onended=()=>{if(speech===src)speech=null;done();};src.start();});},
+    stopSpeech(){if(speech)try{speech.stop();}catch(e){}speech=null;},
+    set musicOn(v){musicOn=!!v;if(!musicOn&&drv)drv.stop();else if(musicOn&&current&&pending){api.music(pending.name,pending.bytes,true);}},
+    get musicOn(){return musicOn;},
+    set soundOn(v){soundOn=!!v;if(!soundOn)api.stopSpeech();},get soundOn(){return soundOn;},
+    setVolume(v){volume=Math.max(0,Math.min(1,v));if(master)master.gain.value=volume;},
+    get current(){return current;}};
+  return api;}
+root.RabMixer={create};
+if(typeof module!=='undefined'&&module.exports)module.exports=root.RabMixer;
+})(typeof window!=='undefined'?window:globalThis);

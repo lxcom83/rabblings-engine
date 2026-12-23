@@ -144,13 +144,13 @@ const frameCount=m=>Math.max(1,...m.verts.map(v=>v.frames?v.frames.length:1));
 function emitter(raw,missing){
   const texSize=new Map(),size=name=>{if(!texSize.has(name)){let s=null;const b=raw&&raw.get(name);if(b){try{const t=readTexture(b);s=[Math.max(1,t.lastX),Math.max(1,t.lastY)];}catch(e){}}if(!s)missing.add(name);texSize.set(name,s);}return texSize.get(name);};
   return function emit(m,ox,oz,turn,frame,sink){
-    const rot=p=>{let x=p[0],z=p[2];for(let k=0;k<turn;k++){const t=x;x=-z;z=t;}return [ox+x,-p[1],oz+z];};
+    const rot=p=>{let x=-p[0],z=p[2];for(let k=0;k<turn;k++){const t=x;x=-z;z=t;}return [ox+x,-p[1],oz+z];};
     const at=v=>v.frames?v.frames[Math.min(frame,v.frames.length-1)]:v.pos;
     const used=new Set(),F=m.faces;
     for(let i=0;i<F.length;i++){const f=F[i];if(f.corners.length<3||used.has(i))continue;
       const P=f.corners.map(c=>rot(at(m.verts[c.v])));
       if(f.flags&0x40){if(sink.hotspots)sink.hotspots.push({model:m.name,id:f.colour[0],corners:P});continue;}  // a place to click, not drawn
-      if(!(f.flags&8)){const c=f.colour.map(v=>six(v)/255);for(let k=1;k+1<P.length;k++)for(const j of [0,k,k+1]){sink.flat.pos.push(...P[j]);sink.flat.col.push(...c);}continue;}
+      if(!(f.flags&8)){const c=f.colour.map(v=>six(v)/255);for(let k=1;k+1<P.length;k++)for(const j of [0,k+1,k]){sink.flat.pos.push(...P[j]);sink.flat.col.push(...c);}continue;}
       // frames of a moving picture: later faces on the very same corners, and the one- or two-corner faces right after
       // (the same corners in the opposite order are the face's back, with its own picture: both are drawn one-sided)
       const key=f.corners.map(c=>c.v).sort((x,y)=>x-y).join(','),order=f.corners.map(c=>c.v).join(','),frames=[f];let backed=false;
@@ -165,10 +165,10 @@ function emitter(raw,missing){
       const uvOf=(g,s,j)=>{const c=g.corners.length>=3?g.corners[j]:f.corners[j];return [c.u/s[0],c.t/s[1]];};
       if(frames.every(g=>g.tex===f.tex))frames.length=1;
       if(frames.length===1){const gk=f.tex+(backed?'#front':'')+(over?'#over':'');let g=sink.textured.get(gk);if(!g){g={tex:f.tex,front:backed,over,pos:[],uv:[],clear0:false};sink.textured.set(gk,g);}if(f.flags&0x10)g.clear0=true;
-        for(let k=1;k+1<P.length;k++)for(const j of [0,k,k+1]){g.pos.push(...P[j]);g.uv.push(...uvOf(f,sizes[0],j));}}
+        for(let k=1;k+1<P.length;k++)for(const j of [0,k+1,k]){g.pos.push(...P[j]);g.uv.push(...uvOf(f,sizes[0],j));}}
       else{const names=frames.map((g,k)=>sizes[k]?g.tex:f.tex),fk=names.join('|');let g=sink.flicker.get(fk);
         if(!g){g={frames:names,pos:[],uv:names.map(()=>[]),clear0:false};sink.flicker.set(fk,g);}if(f.flags&0x10)g.clear0=true;
-        for(let k=1;k+1<P.length;k++)for(const j of [0,k,k+1]){g.pos.push(...P[j]);frames.forEach((h,q)=>g.uv[q].push(...uvOf(h,sizes[q]||sizes[0],j)));}}}};}
+        for(let k=1;k+1<P.length;k++)for(const j of [0,k+1,k]){g.pos.push(...P[j]);frames.forEach((h,q)=>g.uv[q].push(...uvOf(h,sizes[q]||sizes[0],j)));}}}};}
 // true when two corner lists go round the same way (one is a rotation of the other)
 const stem=n=>n.replace(/\.RAW$/,'').replace(/\d+$/,'');   // SMOKE2, SMOKE3 -> SMOKE: frames of one picture
 function sameTurn(a,b){if(a.length!==b.length)return false;const k=b.indexOf(a[0]);if(k<0)return false;return a.every((v,i)=>v===b[(k+i)%b.length]);}
@@ -181,7 +181,8 @@ const newSink=()=>({textured:new Map(),flat:{pos:[],col:[]},flicker:new Map(),ho
 //   hotspots: [{model, id, corners}] the invisible click places (doors, chests, wells)
 //   places: [{x, y, name}] named buildings from the .INF   sky: a sink or null (centred on the viewer by the page)
 //   solid: Uint8Array(w*h): 1 blocks, 2 a closed door   start: {x,z,angle}   missing: names not found
-// World x = column*172 + model x (east), world y = -model y (up), world z = row*172 + model z (south). The game's
+// World x = column*172 - model x (a model's own x runs west: with it the other way every house front came out
+// mirrored against the original, whose temple in Kvirasim has its door on the left), world y = -model y (up), world z = row*172 + model z (south). The game's
 // axes are east, down, south; flipping only y gives three.js the same layout, not a mirror image. Checked against the
 // clue book's town maps, and by houses: with this turn direction 787 of 790 house fronts face a street.
 function buildLevel(star,raw,level){

@@ -1,0 +1,37 @@
+/* The Rabblings "How it plays" panel, shared by the party games: a slider from Classic (the game exactly as it was made)
+   to the full Rabblings Engine, one row per option (its classic way and its Rabblings way), and a difficulty row.
+   Classic changes nothing, and nothing is on until the player chooses it.
+   RabOptions.create({key, opts:[{k,name,c,r,why}], difficulty:{levels:{k:{name,why}}, order:[k], start:'classic'},
+                      onChange(set, changedKey)}) -> {set, draw(box), level()}   (set is kept in this browser under key) */
+(function(root){
+'use strict';
+function create(cfg){
+  const opts=cfg.opts||[],D=cfg.difficulty;
+  let set=(()=>{try{const v=JSON.parse(localStorage.getItem(cfg.key)||'null');if(v&&typeof v==='object')return v;}catch(e){}return {};})();
+  for(const o of opts)if(set[o.k]!=='c'&&set[o.k]!=='r')set[o.k]='c';
+  if(D&&!D.levels[set.diff])set.diff=D.start||'classic';
+  const save=()=>{try{localStorage.setItem(cfg.key,JSON.stringify(set));}catch(e){}};
+  const change=k=>{save();if(cfg.onChange)cfg.onChange(set,k);};
+  // the slider reads as a level only when the chosen ways are a prefix of the list
+  const level=()=>{let n=0;for(const o of opts){if(set[o.k]==='r')n++;else break;}return opts.every((o,i)=>(i<n)===(set[o.k]==='r'))?n:null;};
+  const text=()=>(level()===null?'Your own mix. ':'')+opts.map(o=>o.name+': '+(set[o.k]==='r'?o.r:o.c)).join(' \u00b7 ');
+  function draw(box){if(!box)return;box.innerHTML='';box.classList.add('rab-opts');
+    const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
+    const r=document.createElement('input');r.type='range';r.min=0;r.max=opts.length;r.step=1;r.setAttribute('aria-label','How it plays, from Classic to the full Rabblings Engine');
+    const n=level();r.value=n===null?opts.filter(o=>set[o.k]==='r').length:n;
+    const now=document.createElement('div');now.className='rab-now';now.textContent=text();
+    r.oninput=()=>{opts.forEach((o,i)=>{set[o.k]=i<+r.value?'r':'c';});change(null);draw(box);};
+    box.append(ends,r,now);
+    if(D){const h=document.createElement('h4');h.textContent='Difficulty';const w=document.createElement('div');w.className='rab-why';w.textContent=D.levels[set.diff].why;
+      const row=document.createElement('div');row.className='rab-row';
+      for(const k of D.order){const b=document.createElement('button');b.textContent=D.levels[k].name;b.className=set.diff===k?'on':'';b.onclick=()=>{set.diff=k;change('diff');draw(box);};row.appendChild(b);}
+      box.append(h,w,row);}
+    for(const o of opts){const h=document.createElement('h4');h.textContent=o.name;const w=document.createElement('div');w.className='rab-why';w.textContent=o.why;
+      const row=document.createElement('div');row.className='rab-row';
+      for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){const b=document.createElement('button');b.textContent=l;b.className=set[o.k]===v?'on':'';
+        b.onclick=()=>{set[o.k]=v;change(o.k);draw(box);};row.appendChild(b);}
+      box.append(h,w,row);}}
+  return {get set(){return set;},draw,level};}
+root.RabOptions={create};
+if(typeof module!=='undefined'&&module.exports)module.exports=root.RabOptions;
+})(typeof window!=='undefined'?window:globalThis);

@@ -84,7 +84,10 @@ function startTalk(talk,std,topics,opts={}){
   const c={talk,std,topics,rng,state,town:opts.town||null,cond:opts.cond||null,onAction:opts.onAction||null,asked:0,seen:mem.rows,dropped:{has:k=>mem.dropped.includes(k),add:k=>{if(!mem.dropped.includes(k))mem.dropped.push(k);}},over:false,lines:[],offers:[]};
   const intro=talk.topics.INTRO&&talk.topics.INTRO.find(r=>r.text);
   c.lines.push({who:talk.name,text:intro?intro.text:pick(std.greetings,rng)});
-  c.available=()=>talk.order.filter(k=>!['INTRO','GETOFF','IGNORANCE'].includes(k)&&!c.dropped.has(k)&&(!hidden.has(k)||state.unlocked[k]));
+  // opts.extra: topics everyone can be asked about, as on the original's own list (in TOPICS.TOP order); whoever has no
+  // rows for one does not know
+  c.extra=opts.extra||null;const own=()=>talk.order.filter(k=>!['INTRO','GETOFF','IGNORANCE'].includes(k)&&!c.dropped.has(k)&&(!hidden.has(k)||state.unlocked[k]));
+  c.available=()=>{const o=own();if(!c.extra)return o;const all=new Set([...o,...c.extra.filter(k=>!c.dropped.has(k))]);return topics.map(t=>t.key).filter(k=>all.has(k)).concat(o.filter(k=>!topics.some(t=>t.key===k)));};
   return c;}
 const label=(c,k)=>{const t=c.topics.find(t=>t.key===k);return t?t.label:k;};
 function question(c,k){const q=c.std.questions[k];return q&&q.length?pick(q,c.rng):'<'+label(c,k)+'?>';}
@@ -101,6 +104,7 @@ function ask(c,k){
   if(c.over||!c.available().includes(k))return null;
   c.lines.push({who:'party',text:question(c,k)});c.asked++;
   if(c.talk.tolerance!=null&&c.asked>c.talk.tolerance){c.lines.push({who:c.talk.name,text:pick(c.std.fedUp,c.rng)});c.over=true;return c;}
+  if(c.extra&&!c.talk.topics[k]){const ig=(c.talk.topics.IGNORANCE||[]).filter(r=>r.text);c.lines.push({who:c.talk.name,text:ig.length?pick(ig,c.rng).text:pick(c.std.dontKnow,c.rng)});return c;}
   const rows=c.talk.topics[k]||[],seen=c.seen[k]=c.seen[k]||new Set();
   const open=rows.map((r,i)=>[r,i]).filter(([r,i])=>(!seen.has(i)||(r.answer&&/^LIST/.test(r.answer)))&&holds(c,r.condition,k));
   const fresh=open.filter(([r,i])=>!seen.has(i)),pool=fresh.length?fresh:open;

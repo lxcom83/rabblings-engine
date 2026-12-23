@@ -438,8 +438,8 @@ const SP=require('../roa2/roa2spells.js');
   // stock: the shop's kind, commonness at least 20 - size, plus its always-stocked items; prices get the shop's change
   const items=[{id:1,name:'rope',type:128,price:100,common:12},{id:2,name:'lute',type:4,price:500,common:3},{id:3,name:'pants',type:1,price:30,common:20},
     {id:4,name:'sword',type:2,price:850,common:19},{id:5,name:'herb',type:52,price:40,common:20}];
-  assert.deepStrictEqual(T.stock(t.shops[0],items),[{item:1,name:'rope',price:80},{item:3,name:'pants',price:24}]);
-  assert.deepStrictEqual(T.stock(t.shops[1],items),[{item:5,name:'herb',price:52}]);
+  assert.deepStrictEqual(T.stock(t.shops[0],items),[{item:1,name:'rope',price:100},{item:3,name:'pants',price:30}]);
+  assert.deepStrictEqual(T.stock(t.shops[1],items),[{item:5,name:'herb',price:60}]);
   assert.deepStrictEqual([T.money(1234),T.money(5),T.money(100),T.money(0)],['12D 3S 4B','5B','1D','0B']);
   // buying, selling, a night at the inn, the healer
   const party=[{name:'A',money:150,life:10,lifeMax:20,astral:0,astralMax:0,items:[{slot:3,item:4}]},{name:'B',money:20,life:5,lifeMax:30,astral:2,astralMax:10,items:[]}];

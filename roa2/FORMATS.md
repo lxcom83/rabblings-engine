@@ -627,6 +627,52 @@ Lowangen's doors: the town handler (stub 298) compares the square (column << 8 |
 sets the location to 0x80 + the place number; places 46-69 are houses, house n being place n+41 (stub 20 entry n-3).
 Scripts' `doors` (`'column,row': place`); the lab links these doors first.
 
+## Battle numbers from the program (`roa2combat.js` DEFAULT_RULES, `roa2battle.js`)
+Read from STAR.EXE with our own disassembly (Borland overlays: a far call's segment is the overlay row x 8, its offset
+0x20 + 5 x the entry). Hero record offsets are the in-memory record (the CHARS file's layout plus the battle fields).
+- **Attack mode:** byte 0x4fa (0 normal, 1 aggressive, 2 careful; the Check Values menu lists Normally, Aggressively,
+  Carefully). When the hero attacks it becomes byte 0x8b: +2 aggressive, 0 normal, -2 careful.
+- **Attack and parry values:** AT = attack[weapon kind] + weapon AT change (0x88) + 0x8b - BE/2 (rounded down);
+  PA = parry[weapon kind] + weapon PA change (0x89) - 0x8b - BE/2 (rounded up). Never below 0. BE is byte 0x44.
+- **Guard:** action 3. A guarding fighter's parry is +3 (also +3 for a fighter about to act this way in the spell code).
+  The fighter's movement points go to 0.
+- **Actions:** 1 move, 2 attack, 3 guard, 4 cast, 5/6/8 the item submenu (use, change weapon, drop), 7, 0xa quit
+  and reload, 0xb repeat, 0xc nothing / done. Attacking takes 3 points off byte 0x45 (movement points).
+- **Movement points** (each round): 8; strength = attribute 6 value + change (bytes 0x59, 0x5a); carried weight (word
+  0x4ed, ounces) at 50 x strength or more -1, at 75 x -2 more, at 100 x -2 more; a hero under the haste effect (0xb2)
+  +4; at 110 x strength or more just 1; carrying item 340 costs one more (above 1). Never more than 12.
+- **Turn order:** no initiative roll. A coin toss (random 0 or 1) decides which side starts unless the fight sets it
+  (fight field 0x1ea: 2 heroes first, 1 monsters first). The sides then take turns; the side whose turn it is takes 1
+  turn if it has no more fighters left to act than the other side, otherwise (its count / the other's count) turns
+  (whole numbers), all of them when the other side has none left. Heroes take turns in party order (the first who
+  still has an action, byte 0x95: 1 a round, 2 under haste), monsters in list order.
+- **Potions** (item use switch): healing potion (145) 10 LP; strong healing (146) 1d20+10; super healing (296) 40;
+  magic potion (154) 10 AE, strong magic potion (155) 30 AE, these two only for classes 7 and up. Never above the
+  maximum. The dice helper is dice(count, sides, bonus).
+
+## The play screen (`roa2screen.js`, `roa2classic.js`)
+Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STAR.EXE.
+- **Icons:** every screen hands its icon numbers (ICONS.NVF) to one routine (overlay row 261, entry 12): towns and
+  dungeons 12, 15 or 45 (join: possible or not), 29 or 68 (next party: possible or not), 39, 11, 65 or 47 (camp: allowed
+  or not), 40; temple 21 0 1 40 64 2 7 6 8; tavern 21 13 25 57 58 8; inn 21 13 19 8, with a room 21 13 19 25 11 17 8;
+  shop 21 22 24 25 8; buying 23 26 27 8; selling 23 28 8; healer 21 30 31 32 (59) 8; smith 21 18 8; depot 21 48 49 8;
+  town camp 9 25 11 17 8.
+- **View:** x 15-222, y 2-136 (208 x 135, the size of the place pictures). Camera: 168 pixels of focal length, the
+  horizon 4 pixels under the middle, eyes 49 units over the ground. The sky is one flat picture, the same in all four
+  directions. Things get lighter with distance and nothing is drawn past about five squares; at night they go dark
+  within three.
+- **Models:** a model's own x axis runs west. A building's door is on its north side, turned by its square's quarter turns.
+- **Walking:** a square or a quarter turn at a time ("Walk Stepwise" is on by default); walking into a door goes in, and
+  the party comes out with its back to the door. A house shows GETOFF_n.BOB and a line of GETOFF.LTX.
+- **Scroll boxes (POPUP.NVF):** columns of 32 pixels; 28 pixels high plus 8 a row; the right edge 16 pixels right of the
+  pointer, the middle at its height, kept on the screen. Portraits 64 x 64 at (16,16). Number boxes add 40.
+- **Conversation:** TALKMASK.AIF, the head HEADS.NVF[PIC - 1] at (10,10), name at (45,8), topics from (224,3).
+- **AIF kind 2:** byte runs from byte 30 (as `unrun`), the palette in the last 768 bytes. **NVF** kinds 0, 2 and 5: see `readNVF`.
+- **Clock:** START.GAM's TIME block, 5400 ticks an hour: the game starts at 08:05.
+- **Shop prices:** the shop's change is worked on the price in its own coin and rounded up; selling brings half of that,
+  to the nearest silver.
+- **Portraits of the opening:** DIALOG.NVF 2 (Elsurion) and 3 (Alatzer). **Temple emblems:** TSYMBOLS.NVF[god - 1] at (83,0).
+
 ## Not read yet
 
 `.NVF` (picture sets), `.LTX` (text; the town and dungeon texts and events),

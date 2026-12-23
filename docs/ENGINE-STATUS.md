@@ -28,8 +28,8 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Game | Status | Notes |
 |---|---|---|
 | Doom, Heretic, Hexen maps | Working | Hexen scripts, moving floors and stairs: read, not yet run |
-| World of Xeen (Clouds, Darkside, both joined) | Working | Details below |
-| Swords of Xeen | Working | On World of Xeen's rules with its own weapons, quest items and guilds (`rulesets/xeen-swords`). Its own shops (weapon smith, shield smith, exotica, magic shop) still have our own stock and plain boxes |
+| World of Xeen (Clouds, Darkside, both joined) | Partly working | Stage 2, being tested. Plays from New Game; not yet played through to the end, and the films are missing. Details below |
+| Swords of Xeen | Partly working | Stage 2, being tested; not yet played through. On World of Xeen's rules with its own weapons, quest items and guilds (`rulesets/xeen-swords`). Its own shops (weapon smith, shield smith, exotica, magic shop) still have our own stock and plain boxes |
 | Thunderscape | Partly working | Paused until World of Xeen is finished |
 | Ultima Underworld I and II | Partly working | Early test. Both games playable from a new character; see `underworld/README.md` for what is missing |
 
