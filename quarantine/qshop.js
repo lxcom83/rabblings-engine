@@ -17,6 +17,7 @@ function find(M,cityNo,rand=Math.random){const kinds=BAYS[cityNo]||{},out=[];
   return out;}
 /* the goods: name and words from the program's "#"-separated texts, sorted into Weapon King's seven shelves.
    price and amount are ours */
+const PRICES={repair_per_percent:2,battery:60,armour:400,nitro:80};   /* ours; the ruleset can change them */
 const SHELVES=['CANNON','FIRE','MISSILE','MINES','BUMPER','STANDARD','AMMO'];
 function goods(texts){const items=[];
   /* the texts run on one after another; a few stray letters can stick to a text's start. Take off the fewest that
@@ -32,7 +33,7 @@ function goods(texts){const items=[];
     items.push({name:first,lines:[first,...parts.slice(1)],shelf:isAmmo?6:shelf(text),max,price:isAmmo?Math.max(5,Math.round(400/Math.max(1,max))):Math.round(150+items.length*35)});}
   return items;}
 function shopScene(kind,S0,{img,font,small,goods:all,G,say,sound,onLeave}){let shelf=kind==='weapon'?6:0,sel=0,t=0,fix=0;
-  const repair=[{name:'REPAIR',price:2},{name:'BATTERY',price:60},{name:'ARMOUR',price:400},{name:'NITRO',price:80}];
+  const repair=[{name:'REPAIR',price:PRICES.repair_per_percent},{name:'BATTERY',price:PRICES.battery},{name:'ARMOUR',price:PRICES.armour},{name:'NITRO',price:PRICES.nitro}];
   const list=()=>kind==='weapon'?all.filter(g=>g.shelf===shelf):[repair[shelf]];
   return {name:'shop',
     tick(dt){t+=dt;},
@@ -52,6 +53,6 @@ function shopScene(kind,S0,{img,font,small,goods:all,G,say,sound,onLeave}){let s
         if(kind==='repair'){if(shelf===2)G.armourKind=Math.min(3,(G.armourKind||0)+1);if(shelf===3)G.nitro=(G.nitro||0)+1;if(shelf===1)G.battery=100;}}
       else if(e.code==='Escape'){onLeave();}},
     get shelf(){return shelf;},get sel(){return sel;}};}
-const api={BAYS,find,goods,shopScene,SHELVES};
+const api={BAYS,find,goods,shopScene,SHELVES,PRICES};
 if(typeof module!=='undefined')module.exports=api;else root.QSHOP=api;
 })(typeof window!=='undefined'?window:globalThis);
