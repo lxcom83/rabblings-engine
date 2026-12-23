@@ -41,6 +41,7 @@ function create(ctx){
   if(Math.random()*100>=Math.max(10,65+(acc-10)*2+B('bless')*5-(C.cursed?10:0)+(f.sp&&f.sp.userData.held>0?20:0)-f.st.ac))return 0;   /* a held monster is easier to hit */
   return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+B('hero')+B('holy')+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
  function foeHit(f,m,blocking){
+  if(ctx.gameRules&&ctx.gameRules()&&f.st.hitChance!=null&&ctx.monsterStrike)return ctx.monsterStrike(f.st,m,blocking,D().dmg);   /* the game's own rule (fight-rules.js), what comes with the wound included */
   if(ctx.gameRules&&ctx.gameRules()&&f.st.hitChance!=null){   /* the game's own rule (rulesets/xeen/characters.yaml) */
    const R=ctx.rand,hc=f.st.hitChance|0,sh=ctx.buff?ctx.buff('shield'):0;
    const blow=()=>{const n=f.st.strikes|0,dm=Math.max(1,f.st.damage|0);if(dm===1)return n;let d=0;for(let s=0;s<n;s++)d+=R(1,dm);return d;};   /* one roll per strike (Lord Xeen: 1000 strikes of 1) */
@@ -58,13 +59,13 @@ function create(ctx){
   return {sp,name:u.stats.name,st:u.stats,get hp(){return u.hp;},set hp(v){u.hp=v;}};}
  function reward(foes){const P=ctx.play();let exp=0,gold=0;
   for(const f of foes){if(f.sp.userData.paid)continue;f.sp.userData.paid=true;exp+=f.st.exp||0;gold+=f.st.gold||0;}
-  if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=party();for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length))*((m.level||1)<15?2:1);   /* an even share, the unconscious included, twice over for heroes below level 15 (measured in the original) */
+  if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=party().filter(m=>!ctx.gone(m));for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length))*((m.level||1)<15?2:1);   /* an even share, the unconscious included, twice over for heroes below level 15 (measured in the original) */
   return {exp,gold};}
  const sfx=(n,v)=>{if(ctx.sound)ctx.sound(n,v);};
  /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
  const SPELL_SFX=['pow1','spell001','fire','elecspel','splash3','hiss','photon'];
  function powOf(m){const d=ctx.weaponDie?ctx.weaponDie(m):4;return 'pow'+Math.max(1,Math.min(5,Math.round((d||4)/2.4)));}
- function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;if(ctx.hurtHero)ctx.hurtHero(m,dmg);else m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict)ctx.afflict(m,f.st.special);if(ctx.heroHurt)ctx.heroHurt(m,dmg);
+ function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;if(ctx.hurtHero)ctx.hurtHero(m,dmg);else m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict&&!(ctx.monsterStrike&&ctx.gameRules&&ctx.gameRules()))ctx.afflict(m,f.st.special);if(ctx.heroHurt)ctx.heroHurt(m,dmg);
   ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
  function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
   if(dmg&&f.sp&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}   /* a blow wakes a sleeper */
@@ -118,7 +119,7 @@ function create(ctx){
  // ---------- classic: the fight menu ----------
  const fightText=foes=>'Enemies: '+foes.filter(f=>f.hp>0).map(f=>f.name+' ('+f.hp+' HP)').join(', ')+
   '\nParty: '+party().map(m=>m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')).join(', ');
- async function classic(sprites){const P=ctx.play();if(!P.party||game.busy)return;game.busy=true;const gen=game.gen;let back=null;
+ async function classic(sprites){const P=ctx.play();if(!P.party||game.busy)return;if(ctx.noteFight)ctx.noteFight();game.busy=true;const gen=game.gen;let back=null;
   const extra=D().join>1?nearFoes(D().join).filter(sp=>!sprites.includes(sp)):[];
   const foes=ahead([...sprites,...extra]).slice(0,6).map(foeOf);
   try{

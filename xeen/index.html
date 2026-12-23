@@ -159,29 +159,32 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 addEventListener('error',function(e){if(e.message==='Script error.'&&!e.filename)return;show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
 addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason.message||e.reason));});})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="xeen.js?v=20261223b"></script>
-<script src="combat.js?v=20261223b"></script>
+<script src="xeen.js?v=20261223c"></script>
+<script src="combat.js?v=20261223c"></script>
 <script src="sound.js?v=20261212d"></script>
 <script src="../mod/yaml.js?v=20261212d"></script>
-<script src="rules.js?v=20261223b"></script>
-<script src="script-data.js?v=20261223b"></script>
-<script src="ground.js?v=20261223b"></script>
-<script src="places.js?v=20261223b"></script>
-<script src="doors.js?v=20261223b"></script>
-<script src="heroes.js?v=20261223b"></script>
+<script src="rules.js?v=20261223c"></script>
+<script src="script-data.js?v=20261223c"></script>
+<script src="ground.js?v=20261223c"></script>
+<script src="places.js?v=20261223c"></script>
+<script src="doors.js?v=20261223c"></script>
+<script src="heroes.js?v=20261223c"></script>
 <script src="music.js?v=20261212d"></script>
-<script src="layout.js?v=20261223b"></script>
-<script src="program.js?v=20261223b"></script>
-<script src="health.js?v=20261223b"></script>
-<script src="goods.js?v=20261223b"></script>
-<script src="spells.js?v=20261223b"></script>
-<script src="saves.js?v=20261223b"></script>
-<script src="screen.js?v=20261223b"></script>
-<script src="screens-town.js?v=20261223b"></script>
-<script src="screens-hero.js?v=20261223b"></script>
-<script src="screens-magic.js?v=20261223b"></script>
-<script src="frame.js?v=20261223b"></script>
-<script src="classic.js?v=20261223b"></script>
+<script src="layout.js?v=20261223c"></script>
+<script src="program.js?v=20261223c"></script>
+<script src="health.js?v=20261223c"></script>
+<script src="goods.js?v=20261223c"></script>
+<script src="spells.js?v=20261223c"></script>
+<script src="saves.js?v=20261223c"></script>
+<script src="screen.js?v=20261223c"></script>
+<script src="screens-town.js?v=20261223c"></script>
+<script src="screens-hero.js?v=20261223c"></script>
+<script src="screens-magic.js?v=20261223c"></script>
+<script src="frame.js?v=20261223c"></script>
+<script src="fight-rules.js?v=20261223c"></script>
+<script src="fight-world.js?v=20261223c"></script>
+<script src="screens-fight.js?v=20261223c"></script>
+<script src="classic.js?v=20261223c"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
 <script src="../fx/fx.js?v=20261219b"></script>
 <script src="../ui/skin.js?v=20261212d"></script>
@@ -556,7 +559,7 @@ function musicHere(){if(!side||!musicWanted()){music.stop();return;}const mz=her
  music.play(n,songBytes(n));}
 function musicShop(id){if(!musicWanted())return;const n=(MUSIC_SHOPS[side.key==='dark'?'dark':'clouds']||[])[id];if(n&&songBytes(n))music.play('shop:'+n,songBytes(n));}
 function setSound(on){snd.setOn(on);if(on)setTimeout(musicHere,0);else music.stop();try{localStorage.setItem('xeenlab-sound',on?'on':'off');}catch(e){}$('sndbtn').textContent='Sound: '+(on?'on':'off');}
-function playAttack(sp){if(sp.userData.stats&&sp.userData.stats.voc)snd.play(sp.userData.stats.voc,.8);const A=sp.userData.anim;if(!A)return;const f=A.file.replace(/\.mon$/,'.att'),n=side.art.some(x=>x.get(f))?frameTotal(f):0;if(!side.art.some(x=>x.get(f))||n<1)return;
+function playAttack(sp,quiet){if(!quiet&&sp.userData.stats&&sp.userData.stats.voc)snd.play(sp.userData.stats.voc,.8);const A=sp.userData.anim;if(!A)return;const f=A.file.replace(/\.mon$/,'.att'),n=side.art.some(x=>x.get(f))?frameTotal(f):0;if(!side.art.some(x=>x.get(f))||n<1)return;
  const now=performance.now();A.att={file:f,n,from:now,until:now+110*n+60};A.cur='x';}
 /* a hero's full hit and spell points, from level, class, race and stats (heroes.js) */
 const statGift=m=>k=>XeenRules.statBonus(statNow(m,k));
@@ -613,7 +616,8 @@ const pack=(k,v)=>v instanceof Set?{__set:[...v]}:v instanceof Map?{__map:[...v]
 const unpack=(k,v)=>v&&v.__set?new Set(v.__set):v&&v.__map?new Map(v.__map):v;
 let lastSave=0,safePos=null;
 /* where the party stands, kept only while walking normally: not mid-dialog, not flying through rock */
-function notePos(){if(!side||!world||game.busy||player.fly||sides[side.key]!==side)return;
+/* sure: the party stands on solid ground though something is going on (a fight, a square's own script) */
+function notePos(sure){if(!side||!world||(game.busy&&sure!==true)||player.fly||sides[side.key]!==side)return;
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);if(!c)return;const at=area.mazes.find(m=>m.maze===c.maze)||{gx:0,gy:0};
  safePos={side:side.key,map:c.maze.id,lx:gx-at.gx*16,ly:gy-at.gy*16,yaw:player.yaw};}
 /* the whole game as it stands, as text */
@@ -740,6 +744,7 @@ function rollMaterial(cat,lv,sure){const pickIn=(a,z)=>a+Math.min(z-a,Math.floor
   if(cat==='weapons'&&Math.random()<.12)b=1+Math.floor(Math.random()*6);}
  return {mat,bonus:b};}
 function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
+ if(I&&rulesOn()){const g=XeenGoods.make(Math.max(1,level|0),0,smithRnd);if(g){const it={name:gearName(g),g,level};P.pack.push(it);return it.name;}}   /* the game's own way of making things (goods.js) */
  const bonus=Math.max(0,Math.floor((level||1)/2)+Math.floor(Math.random()*2)-1);
  if(!I){const it={name:'an item',level:level||1};P.pack.push(it);return it.name;}
  const cats=['weapons','armour','jewellery','other'],cat=cats[Math.floor(Math.random()*4)],ids=I[cat].map((n,i)=>i+1).filter(i=>I[cat][i-1]&&!/Xeen Slayer|Elder/.test(I[cat][i-1]));
@@ -1017,7 +1022,10 @@ function payFor(m,n){if(freeCast){freePaid++;return true;}const P=play(),sp=spCo
 const NOT_IN_FIGHTS=['jump','beacon','eye','gold','portal','teleport','ether','enchant','recharge'];
 /* places that forbid a spell: the map's own flags (the game's) */
 const NO_SPELL_HERE={portal:0x100,shelter:0x200,timewarp:0x400,beacon:0x800,teleport:0x1000,ether:0x40};
-function hereMaze(){const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));return c&&c.maze;}
+/* the map the game counts the party as being on: outdoors the one underfoot; a town or dungeon is one map (the lowest number) however many
+   pieces it is made of, and that piece holds its locks, its run spot, its shops' levels and its music */
+function mainMaze(cell){if(!area||area.outdoors)return cell&&cell.maze;return area.mazes.reduce((a,b)=>b.id<a.id?b:a).maze;}
+function hereMaze(){return mainMaze(cellAt(Math.floor(player.x/S),Math.floor(-player.z/S)));}
 /* outdoors, water, mountains and thick forest stop a party without the skill or spell for them (the rules are in ground.js) */
 const deepAt=(x,y)=>{const c=area&&area.outdoors&&cellAt(x,y);return !!c&&XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]==='dwater';};
 const groundAt=(x,y)=>{const c=cellAt(x,y);return c&&{surface:XEEN.SURFACES[c.maze.surfaceTypes[c.sq.surface]]||'dirt',scenery:sceneryOf(c)};};
@@ -1054,7 +1062,7 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n]||{},P=play(),pay=()=>pa
  else if(d==='jump'){const f=facing(),[x,y]=[Math.floor(player.x/S),Math.floor(-player.z/S)],dx=[0,1,0,-1][f],dy=[1,0,-1,0][f];
   if(!wallBetween(x,y,x+dx,y+dy)&&!wallBetween(x+dx,y+dy,x+2*dx,y+2*dy)&&canStand(x+2*dx,y+2*dy)){player.x=(x+2*dx+.5)*S;player.z=-(y+2*dy+.5)*S;toast('The party jumps two squares.');}else toast('Something is in the way.');}
  else if(d==='detect'){const n2=world&&world.mons?[...world.mons.values()].filter(s=>s.userData.stats&&!s.userData.dead&&Math.hypot(s.position.x-player.x,s.position.z-player.z)<S*8).length:0;toast(n2?n2+' monster'+(n2>1?'s':'')+' close by.':'No monsters close by.');}
- else if(d==='identify'&&classic.on()){const F=(combat.facing?combat.facing():[]).slice(0,3);await classic.magic.monsters(F.map(f=>[f.name,f.hp>9999?Math.floor(f.hp/1000)+'k':String(f.hp),f.st.ac,f.st.attacks,SPECIAL_WORD[f.st.special]||'None']));}
+ else if(d==='identify'&&classic.on()){const F=fights.facing().slice(0,3);await classic.magic.monsters(F.map(f=>[f.name,f.hp>9999?Math.floor(f.hp/1000)+'k':String(f.hp),f.st.ac,f.st.attacks,SPECIAL_WORD[f.st.special]||'None']));}
  else if(d==='identify'){const t=combat.target&&combat.target();const st=t&&t.userData.stats;toast(st?st.name+': '+(t.userData.hp!=null?t.userData.hp:st.hp)+' hit points, armour '+st.ac+', speed '+st.speed:'Point at a monster first.');}
  else if(d==='beacon'){const here={key:side.key,area:curIdx,x:player.x,z:player.z};if(P.beacon&&!m.beacon)m.beacon=P.beacon;   /* every caster has a beacon of their own; an older save's belongs to whoever casts first */
   if(classic.on()){const B=m.beacon&&m.beacon.map?m.beacon:{key:side.key==='dark'?'dark':side.key,...(side.key==='clouds'?{map:28,x:18,y:4}:side.key==='dark'?{map:29,x:25,y:21}:{map:49,x:7,y:0})},c=await classic.magic.beacon(mapName(B.map,sides[B.key]||side),B.x,B.y);
@@ -1110,6 +1118,9 @@ async function useItem(m){const P=play();if(!P.party||game.busy||$('setp').style
  freeCast=1;freePaid=0;   /* free until the spell is done (choosing whom to heal included); the menus keep everyone else waiting */
  try{if(fight)await combat.quick(aimAt&&!aimAt.userData.dead?aimAt:null,n,m);else{game.busy=true;await castOn(m,n);}}finally{freeCast=0;if(!fight)game.busy=false;}
  if(freePaid)spendCharge(x,m);if(window.xeenLayout)xeenLayout.draw(true);}
+/* Classic: a thing of the hero's own is used from the hero's own screens. how(spell): what casting means just then */
+async function freely(m,g,how){const n=(XeenRules.power(g)||{}).spell;if(!n||!SPELLS[n]){toast('Nothing happens.');return false;}freeCast=1;freePaid=0;let r;try{r=await how(n);}finally{freeCast=0;}if(freePaid)spendCharge({g,own:m},m);if(window.xeenLayout)xeenLayout.draw(true);return r;}
+async function useThing(m,g){const was=game.busy;game.busy=true;try{await freely(m,g,n=>castOn(m,n));}finally{game.busy=was;}}
 /* Light: dark places show further (until the party rests) */
 function lightUp(){if(scene.fog&&scene.background&&scene.background.getHex&&scene.background.getHex()===0){scene.fog.near=S*8;scene.fog.far=S*24;}}
 /* K outside a fight: a caster and a spell (healing, buffs and spells that do a job) */
@@ -1122,7 +1133,7 @@ async function castOn(m,n){const P=play(),sp=SPELLS[n];if(!sp){toast('The effect
  if(XeenSpells.ON_ONE[n]){await castOnOne(m,n);return;}
  if(XeenSpells.ON_ALL[n]||sp.do||sp.buff){await castWorld(m,n);return;}
  /* a spell for fights: outside one it flies ahead at whatever stands in the way */
- if(classic.on()&&combat.shootSpell){await combat.shootSpell(m,n);return;}toast(n+' needs a monster to cast it at.');}
+ if(classicFights()){await fights.shootSpell(m,n);return;}toast(n+' needs a monster to cast it at.');}
 const casterNow=m=>({level:Math.max(1,(m.level|0)+(m.levelTemp|0)),rnd:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),max:x=>x.maxHp});
 /* on whom? (in any layout) */
 async function whomFor(n){const ms=play().party.members;if(classic.on())return await classic.magic.onWhom();const c=await choose(n+' on whom?','',[...ms.map(x=>x.name+' ('+Math.max(0,x.hp)+'/'+x.maxHp+(condList(x).length?', '+condList(x).join(', '):'')+')'),'Back']);return c<ms.length?c:-1;}
@@ -1142,8 +1153,9 @@ function recordSpells(m){const D=rulesOn()&&XeenRules.data.spells,L=D&&D.schools
 function knownSpells(m){if(!m.spells){const own=recordSpells(m);if(own){m.spells=new Set(own);return own;}m.spells=new Set();if((SCHOOLS[m.cls]||'').includes('c')&&canLearn(m,'First Aid'))m.spells.add('First Aid');if((SCHOOLS[m.cls]||'').includes('s')&&canLearn(m,'Magic Arrow'))m.spells.add('Magic Arrow');}
  return [...m.spells];}
 const dice=([n,d,b])=>{let t=b||0;for(let i=0;i<n;i++)t+=roll(d);return t;};
-function hurtFoe(f,dmg,who,P){f.hp-=dmg;toast(who+' '+f.name+' for '+dmg+(f.hp<=0?' and kills it!':''));
- if(f.hp<=0){f.sp.userData.dead=true;f.sp.visible=false;{const c=world.monSq.get(f.sp.userData.sq);if(c)world.monSq.set(f.sp.userData.sq,c-1);}if(!P.killed)P.killed=new Set();P.killed.add(f.sp.userData.key);}}
+function hurtFoe(f,dmg,who,P){f.hp-=dmg;toast(who+' '+f.name+' for '+dmg+(f.hp<=0?' and kills it!':''));if(f.hp<=0)removeFoe(f);}
+/* a monster is gone for good */
+function removeFoe(f){const P=play();{f.sp.userData.dead=true;f.sp.visible=false;{const c=world.monSq.get(f.sp.userData.sq);if(c)world.monSq.set(f.sp.userData.sq,c-1);}if(!P.killed)P.killed=new Set();P.killed.add(f.sp.userData.key);}}
 async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  const r=await choose(m.name+': cast which spell?','SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+costText(n,m)+')'),'Back']);if(gen!==game.gen||r>=ks.length)return false;
  const n=ks[r],sp=SPELLS[n];m.quick=n;if(!sp){toast('The effect of '+n+' is not in yet.');return false;}
@@ -1197,14 +1209,15 @@ function statNow(m,n,base){let v=((m.stats[n]||{}).value)|0;if(!rulesOn())return
 const ATTACK_DIVISOR={Barbarian:4,Knight:5,Ninja:5,Paladin:6,Archer:6,Robber:6,Ranger:6,Cleric:7,Druid:7,Sorcerer:8};
 function heroBlow(m,st,held,w){const bow=!!w;w=w||heldWeapon(m);const d=w&&XeenRules.weaponDamage(w),mt=w&&XeenRules.material(w.mat),SB=n=>XeenRules.statBonus(statNow(m,n));
  const n=bow?1:Math.floor((m.level||1)/(ATTACK_DIVISOR[m.cls]||8))+1;let dmg=0;
- for(let a=0;a<n;a++){let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+buff('hero')+Math.floor((m.level||1)/(HIT_DIVISOR[m.cls]||1))-(m.cond&&m.cond.cursed?1:0),v;
+ for(let a=0;a<n;a++){let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+(w?buff('hero'):0)+Math.floor((m.level||1)/(HIT_DIVISOR[m.cls]||1))-(m.cond&&m.cond.cursed?1:0),v;
   do{v=1+Math.floor(Math.random()*20);chance+=v;}while(v===20);if(held)chance+=20;
   if(chance<(st.ac|0)+10)continue;
   let b=0;if(d){b=d.bonus;for(let i=0;i<d.dice;i++)b+=roll(d.sides);}else if(w)b=roll(w.worn===4?(WEAPON_DIE[w.id-1]||6):weaponDie(m));   /* no weapon: nothing but might */
-  dmg+=Math.max(1,SB(0)+Math.max(0,b)+buff('holy'));}
+  dmg+=Math.max(0,SB(0)+Math.max(0,b+(w?buff('holy'):0)));}
  if(!dmg)return 0;
  const sl=XeenRules.slayer(w);if(sl&&st.kind!=null&&st.kind===sl.monster_kind)dmg*=sl.damage_times||3;   /* a slayer: three times against its kind */
- dmg=resisted(st,0,dmg);   /* physical resistance cuts the weapon's part */
+ const slays=!!w&&w.cat==='weapons'&&w.id===34;if(side.key==='clouds'&&st.index===89)dmg=slays?dmg+100:dmg;   /* Lord Xeen: only the Xeen Slayer Sword goes through */
+ if(!slays)dmg=resisted(st,0,dmg);   /* physical resistance cuts the weapon's part */
  if(d&&d.element)dmg+=resisted(st,ELEMENT_KIND[d.element.kind],d.element.amount|0);
  return dmg;}
 function weaponRoll(m){const w=heldWeapon(m),d=w&&rulesOn()&&XeenRules.weaponDamage(w);if(!d)return roll(weaponDie(m));let t=d.bonus;for(let i=0;i<d.dice;i++)t+=roll(d.sides);return Math.max(1,t);}
@@ -1216,7 +1229,11 @@ function chase(sp,px,py){const u=sp.userData,dx=px-u.gx,dy=py-u.gy;
  const steps=Math.abs(dx)>=Math.abs(dy)?[[Math.sign(dx),0],[0,Math.sign(dy)]]:[[0,Math.sign(dy)],[Math.sign(dx),0]];
  for(const [sx,sy] of steps){if(!sx&&!sy)continue;const nx=u.gx+sx,ny=u.gy+sy;if(nx===px&&ny===py)continue;if(nx<0||ny<0||nx>=area.w||ny>=area.h||world.blocked[ny*area.w+nx]||wallBetween(u.gx,u.gy,nx,ny))continue;
   moveMonster(sp,nx,ny);return true;}return false;}
+/* Classic, square by square, in Xeen's own frame: the original's fights (fight-world.js, screens-fight.js) */
+const classicFights=()=>classic.on()&&!!classic.fight&&SET.fight==='c'&&SET.move==='c'&&rulesOn();
 function updateMonsters(t){if(!world||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;
+ if(!classicFights())fights.show();else{if(!world.mons||stepAnim)return;const at=side.key+':'+curIdx+':'+Math.floor(player.x/S)+','+Math.floor(-player.z/S),same=monAt===at,first=!monAt||!monAt.startsWith(side.key+':'+curIdx+':');monAt=at;
+  if(same||first){fights.look();if(fights.here().length)fights.fight();else if(fights.lying()&&!same)fights.spoils();}else fights.moment();return;}
  if(combat.tick(t)||!world.mons)return;   /* turn-by-turn and real-time fights move the monsters themselves (combat.js) */
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
  /* moving square by square, the monsters take a turn when the party takes a step and wait while it stands still or turns (seen in the original) */
@@ -1251,7 +1268,7 @@ const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(
  framed:()=>SET.screen==='c'&&!!side&&$('load').style.display==='none',side:()=>side?side.key:'clouds',map:()=>{const c=hereMaze();return c?c.id:area?area.id:0;},play:()=>play(),
  facing,secret:()=>{const w=hasSkill(16)&&wallAhead();return !!w&&(w.t===5||w.t===8);},danger:()=>hasSkill(17)&&!!world&&!!world.mons&&[...world.mons.values()].some(sp=>{const u=sp.userData;return !u.dead&&sp.visible&&Math.max(Math.abs(u.gx-Math.floor(player.x/S)),Math.abs(u.gy-Math.floor(-player.z/S)))<=3;}),sound:n=>{snd.play(n);return snd.seconds(n);},fx:()=>{},passTime,lightUp,setMax,stat:(m,i,base)=>statNow(m,i,base),ac:(m,base)=>armourClass(m,base),age:heroAge,resist:resistNow,buff:k=>buff(k),
  thievery:m=>XeenDoors.thievery(m,gearAttr(m,'thievery')),attacks:m=>Math.floor(((m.level|0)+(m.levelTemp|0))/(ATTACK_DIVISOR[m.cls]||8))+1,
- guildMember,signIn:signInScreen,inFight:()=>!!(combat.classicOn&&combat.classicOn()),rawName:goodsName,baseName:g=>{const I=itemList(),L=I&&I[g.cat];return ((L&&L[(g.cat==='other'?g.mat:g.id)-1])||'item').replace(/^long sword $/,'long sword');},
+ guildMember,signIn:signInScreen,inFight:()=>!!(classic.fight&&classic.fight.on),rawName:goodsName,baseName:g=>{const I=itemList(),L=I&&I[g.cat];return ((L&&L[(g.cat==='other'?g.mat:g.id)-1])||'item').replace(/^long sword $/,'long sword');},
  gearChanged:()=>{refreshHeroes();if(window.xeenLayout)xeenLayout.draw(true);saveGame();},useThing:(m,g)=>useThing(m,g),
  stock:()=>{const P=play(),k=side.key==='clouds'?'clouds':'dark';if(!P.smiths||!P.smiths[k])P.smiths={clouds:[0,1,2,3].map(i=>XeenGoods.stock('clouds',i,smithRnd)),dark:[0,1,2,3].map(i=>XeenGoods.stock('dark',i,smithRnd))};
   return P.smiths[k][side.key==='swords'?Math.max(0,[49,53,63,92].indexOf(hereMaze().id)):XeenGoods.smithOf(side.key,hereMaze().id)];},
@@ -1273,7 +1290,8 @@ function goodsWords(g,plain){const I=itemList(),M=matNames();if(g.cat==='other')
 async function classicly(f){if(game.busy)return;game.busy=true;try{return await f(classic);}finally{game.busy=false;if(window.xeenLayout)xeenLayout.draw(true);}}
 /* what lay in the shared pack goes to the heroes' own, as far as they have room (nine of each kind) */
 function sharePack(){const P=play(),ms=(P.party||{members:[]}).members;for(const it of [...(P.pack||[])]){if(!it.g)continue;const m=ms.find(x=>(x.gear||[]).filter(g=>g.cat===it.g.cat).length<9);if(!m)continue;m.gear=m.gear||[];m.gear.push(Object.assign(it.g,{worn:0}));P.pack.splice(P.pack.indexOf(it),1);}}
-async function classicPanel(){const r=await classicly(c=>c.hero.panel());if(r==='saveas'||r==='load')await classicSlots(r==='load');else if(r==='quit'){saveGame();location.reload();}else if(r==='wizard')wizardHelp();}
+async function classicPanel(){await panelSays(await classicly(c=>c.hero.panel()));}
+async function panelSays(r){if(r==='saveas'||r==='load')await classicSlots(r==='load');else if(r==='quit'){saveGame();location.reload();}else if(r==='wizard')wizardHelp();}
 /* the wizard's help: out to the first town, for all the party's gems */
 function wizardHelp(){const P=play();P.gems=0;if(side.key==='clouds')goToMaze(28,18,4,1);else if(side.key==='dark')goToMaze(29,25,21,2);else goToMaze(49,7,0,0);saveGame();}
 async function classicSlots(load){const r=await classicly(c=>c.hero.slots(load));if(!r)return;if(load)await loadSlot(r.i);else{saveToSlot(r.i,r.name);}}
@@ -1296,17 +1314,31 @@ function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw
  buildWorld();Object.assign(player,st);if(world.mons)for(const [k,sp] of world.mons){const q=pos.get(k);if(q&&(q[0]!==sp.userData.gx||q[1]!==sp.userData.gy))moveMonster(sp,q[0],q[1]);}
  game.lastSq=Math.floor(player.x/S)+','+Math.floor(-player.z/S);game.lastKey=game.lastSq+':'+facing();}
 /* W: a turn goes by where the party stands: time, the monsters, and the square's own script */
-function waitHere(){if(game.busy||player.fly||!world)return;passTime(area.outdoors?10:1);monAt='';game.lastKey='';checkEvents(true);}
+function waitHere(){if(game.busy||player.fly||!world)return;passTime(area.outdoors?10:1);if(classicFights()){monAt=side.key+':'+curIdx+':'+Math.floor(player.x/S)+','+Math.floor(-player.z/S);fights.moment().then(()=>{if(!game.busy&&world){game.lastKey='';checkEvents(true);}});return;}monAt='';game.lastKey='';checkEvents(true);}
 /* I: the time, day and year, and what is active (the original's Game Information) */
 function infoText(){if(classic.on()&&!game.busy&&!menuOpen()){classicly(c=>c.hero.info());return;}const P=play(),m=P.minutes==null?480:P.minutes,h=Math.floor(m/60),B=P.buffs||{};
  const on=[P.light&&'Light',B.levitate&&'Levitate',B.water&&'Walk on Water',B.bless&&'Bless',B.hero&&'Heroism',B.holy&&'Holy Bonus',B.shield&&'Power Shield'].filter(Boolean);
  toast((h%12||12)+':'+String(m%60).padStart(2,'0')+(h<12?'a':'p')+' · day '+(P.day||1)+' · year '+(P.year||0)+' · '+P.gold+' gold · '+P.gems+' gems · '+(P.food||0)+' food'+(on.length?' · '+on.join(', '):''));}
+/* a chest (by its picture) on the square: locked until someone has picked it, and sometimes trapped (rules in doors.js, read from the program at 1b98:254e) */
+function chestHere(sq){const mob=sq.maze.mob;if(!mob)return null;const o=mob.objects.find(o=>o.x===sq.x&&o.y===sq.y),id=o&&mob.objectSprites[o.i];return o&&(XeenDoors.CHESTS[side.key]||[]).includes(id)?{key:side.key+':'+sq.maze.id+':'+o.x+','+o.y,L:mainMaze(sq).locks||{}}:null;}
+async function openChest(c,sq,m){const P=play();P.picked=P.picked||new Set();if(P.picked.has(c.key)||!m)return true;
+ const r=XeenDoors.picks(XeenDoors.thievery(m,gearAttr(m,'thievery')),c.L.chest|0,rollTo);if(r.trap&&c.L.trap){harm([m],c.L.trap,Math.floor(Math.random()*7));if(!classic.on())toast('A trap! '+m.name+' is hurt.');}
+ if(window.xeenLayout)xeenLayout.draw(true);const tell=async(a,b)=>{const t=classic.H.word(a,b).replace('%s',m.name);if(classic.on())await classicNote(t);else toast(t.replace(/[\x00-\x1f]\d*/g,' ').replace(/Press any key\./,'').trim());};
+ if(!r.open){await tell('was unable to pick the lock','\x03c\x0b010%s was unable to pick the lock!\nPress any key.');return false;}
+ P.picked.add(c.key);const e=XeenDoors.pickExp(c.L.chest|0,(m.level|0)+(m.levelTemp|0));m.exp=(m.exp||0)+e;await tell('picks the lock','\x03c\x0b010%s picks the lock!\nPress any key.');return true;}
+const classicNote=async t=>{classic.screen.start();try{await classic.town.note(t);}finally{classic.screen.stop();}};
+/* what lies there: gold, gems and food (some of them a throw of the dice), things made on the spot, and gifts of every other kind */
+async function treasure(p,by){const P=play(),L={gold:0,gems:0,items:[]},got=[];let food=0;for(let i=0,n=0;n<3&&i<p.length;n++){const k=p[i];if(!k){i+=2;continue;}const w=width(k);let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const any=()=>smithRnd(1,Math.max(1,v));
+  if(k===0x64)L.gold+=any();else if(k===0x65)L.gems+=any();else if(k===0x6a)food+=any();else if(k===0x22)L.gold+=v;else if(k===0x23)L.gems+=v;else if(k===0x42){const g=XeenGoods.make(Math.max(1,v),0,smithRnd);if(g)L.items.push(g);}else{const t=give(k,v);if(t)got.push(t);}}
+ P.food=(P.food||0)+food;if(classic.on()&&classic.fight&&(L.gold||L.gems||L.items.length)){const i=by?scriptHeroesAll().indexOf(by):-1;await classic.fight.found(L,i);P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;if(got.length)toast(got.join(', '));}
+ else{P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;P.pack=P.pack||[];for(const g of L.items){const it={name:gearName(g),g};P.pack.push(it);got.push('You find: '+it.name);}if(food)got.unshift('+'+food+' food');if(L.gems)got.unshift('+'+L.gems+' gems');if(L.gold)got.unshift('+'+L.gold+' gold');toast(got.join(', ')||'You find treasure.');}
+ if(window.xeenLayout)xeenLayout.draw(true);return true;}
 /* a shut door, grate or thin wall ahead: pick its lock, or bash it in (rules in doors.js). Opened ones stay open, and are kept with the save */
 const wallAhead=()=>{if(!world||!area||area.outdoors)return null;const f=facing(),x=Math.floor(player.x/S),y=Math.floor(-player.z/S),c=cellAt(x,y);if(!c)return null;
  const [dx,dy]=DIR_STEP[f],n=cellAt(x+dx,y+dy),K=['north','east','south','west'],t=c.sq[K[f]]||(n?n.sq[K[(f+2)&3]]:0);return {t,shut:XeenDoors.SHUT[t]||null,maze:c.maze,lx:c.lx,ly:c.ly,dir:f};};
 function openWall(w,val){addEdit({side:side.key,maze:w.maze.id,kind:'wall',x:w.lx,y:w.ly,dir:w.dir,val});if(world){world.dirty=false;rebuildKeep();}saveGame();}
 const rollTo=n=>1+Math.floor(Math.random()*n);
-async function pickLock(){const w=wallAhead();if(!w||!w.shut||!w.shut.picked||game.busy)return false;const ms=scriptHeroesAll().filter(canAct);if(!ms.length)return true;const L=w.maze.locks||{};game.busy=true;
+async function pickLock(){const w=wallAhead();if(!w||!w.shut||!w.shut.picked||game.busy)return false;const ms=scriptHeroesAll().filter(canAct);if(!ms.length)return true;const L=mainMaze(w).locks||{};game.busy=true;
  try{const r=ms.length>1?await choose('Open '+w.shut.name,'Who will try?',[...ms.map(m=>m.name),'Nobody']):0;if(r>=ms.length)return true;const m=ms[r],p=XeenDoors.picks(XeenDoors.thievery(m,rulesOn()?gearAttr(m,'thievery'):0),L.pick|0,rollTo);
   if(p.trap&&L.trap){harm([m],L.trap,Math.floor(Math.random()*7));toast('A trap! '+m.name+' is hurt.');}
   if(!canAct(m)){}else if(p.open){const e=XeenDoors.pickExp(L.pick|0,m.level);m.exp=(m.exp||0)+e;toast(m.name+' opens the '+w.shut.name+'.'+(e?' +'+e+' experience.':''));openWall(w,w.shut.picked);}
@@ -1314,7 +1346,7 @@ async function pickLock(){const w=wallAhead();if(!w||!w.shut||!w.shut.picked||ga
  finally{game.busy=false;}
  if(!scriptHeroesAll().some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}return true;}
 /* the first two heroes on their feet put their might together; each is hurt a little every time */
-async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!w.shut){toast('There is nothing here to bash.');return;}const two=scriptHeroesAll().filter(canAct).slice(0,2),L=w.maze.locks||{};
+async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!w.shut){toast('There is nothing here to bash.');return;}const two=scriptHeroesAll().filter(canAct).slice(0,2),L=mainMaze(w).locks||{};
  const might=two.reduce((t,m)=>t+statNow(m,0),0);for(const m of two)hurtHero(m,2);snd.play('pow2');if(window.xeenLayout)xeenLayout.draw(true);
  if(XeenDoors.bashes(might,L[w.shut.strong]|0,rollTo)){toast('The '+w.shut.name+' gives way!');openWall(w,XeenDoors.SMASHED);}else toast('The '+w.shut.name+' holds.');
  if(!scriptHeroesAll().some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}}
@@ -1474,7 +1506,9 @@ async function runScript(sq,start,depth=0){
     else{const ms=scriptHeroes();yes=ms.some(m=>scriptTest(c,v,l.op-8,m));}   /* the game's tests: 8 at least, 9 equal, 10 at most; any hero will do unless one was chosen */
     if(yes)next=to;break;}
    case 12:{const g=giveTake(p);if(!canTake(g.take[0],g.take[1])){toast(g.take[0]===0x22?'Not enough gold.':g.take[0]===0x23?'Not enough gems.':'You don\'t have what is needed.');return 'exit';}take(g.take[0],g.take[1]);const got=give(g.give[0],g.give[1]);if(got)toast(got);break;}   /* what can't be paid ends the script */
-   case 20:{const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
+   case 20:{const by=game.who>=1&&game.who<9?scriptHeroes()[0]:null,box=rulesOn()&&chestHere(sq);if(box){const r=await openChest(box,sq,by||scriptHeroesAll().find(canAct)||scriptHeroesAll()[0]);if(!r)return scriptHeroesAll().some(m=>m.hp>0)?'exit':(await partyFalls(gen),'moved');}
+    if(rulesOn()&&await treasure(p,by))break;
+    const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
      let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const t=give(k,v);if(t)got.push(t);}
     toast(got.length?got.join(', ').replace(/(, )You find: /g,'$1'):'You find treasure.');break;}
    case 17:if(await townService(p[0],sq)==='moved')return 'moved';break;
@@ -1500,14 +1534,14 @@ function teleport(id,x,y){
    space bar or a tap on the view, as in the original. Walking freely, everything acts as you arrive. use: the player asked */
 const actsAlone=()=>{if(SET.move!=='c')return true;const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));return !!(c&&c.sq.flags&16);};
 async function useHere(){if(game.busy||player.fly||!world||menuOpen())return;const w=wallAhead();game.lastKey='';
- if(w&&w.shut&&w.shut.picked&&!eventHere()){game.lastKey=game.lastSq+':'+facing();await pickLock();return;}checkEvents(true);}
+ if(w&&w.shut&&w.shut.picked&&!eventHere()){game.lastKey=game.lastSq+':'+facing();await pickLock();return;}if(classicFights()){waitHere();return;}checkEvents(true);}   /* the original's space bar is a wait: a moment goes by, monsters included, then the square acts */
 /* is there a script on this square for the way the party faces? */
 function eventHere(){if(!world.events)world.events=areaEvents();const sq=world.events.get(Math.floor(player.x/S)+','+Math.floor(-player.z/S)),f=facing();return !!sq&&!game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y)&&sq.lines.some(l=>l.line===0&&(l.dir===f||l.dir===4)&&altOp(sq,l)!==0);}
 async function checkEvents(use){
  if(game.busy||!world||player.fly)return;
  const sqk=Math.floor(player.x/S)+','+Math.floor(-player.z/S),f=facing(),key=sqk+':'+f;
  if(key===game.lastKey)return;const arrived=sqk!==game.lastSq||use===true;const stepped=sqk!==game.lastSq;if(stepped&&game.lastSq){stepConditions();passTime(area.outdoors?10:1);}game.lastSq=sqk;   /* a step takes ten minutes outdoors and one indoors (timed in the original) */
- game.lastKey=key;
+ game.lastKey=key;if(stepped)notePos(true);   /* a save made while something goes on here keeps this step */
  if(stepped)musicHere();
  if(stepped&&rulesOn()&&await stepSurface())return;   /* lava, open sky, cloud */
  if(!world.events)world.events=areaEvents();const sq=world.events.get(sqk);if(!sq)return;
@@ -1778,7 +1812,10 @@ function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,l
   if(monSave(st))d=Math.floor(d/2);d=resisted(st,kind,d);   /* a saving throw halves it; resistance takes its share */
   return d>0?{dmg:d}:{dmg:0,text:'is unharmed',short:'immune'};};
  return {all:a.targets>0,roll,hit};}
-const combat=XeenCombat.create({onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,gone:XeenHealth.gone,casterNow,hurtHero,S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,spellAttack,resisted,monSave,heroBlow:(m,f,w)=>heroBlow(m,f.st,f.sp&&f.sp.userData.held>0,w),gameRules:()=>rulesOn(),rand:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),wallBetween,groundY,chase,camera,scene,
+/* what a monster's attack does to a hero, by the game's rule (fight-rules.js) */
+const shieldOf=(m,blocking,scale)=>({rnd:smithRnd,ac:armourClass(m),level:(m.level|0)+(m.levelTemp|0),luck:()=>luckSave(m,0),resists:k=>luckSave(m,k),guard:k=>buff(k),shield:buff('shield'),blocking,scale});
+function monsterStrike(st,m,blocking,scale){let d=0;for(const b of XeenFightRules.strike(st,m,shieldOf(m,blocking,scale))){d+=b.dmg;if(b.special){const t=XeenFightRules.brings(m,b.special);if(t&&CONDS[t])toast(m.name+' is '+CONDS[t]+'!');}}return d;}
+const combat=XeenCombat.create({monsterStrike,noteFight:()=>notePos(true),onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,gone:XeenHealth.gone,casterNow,hurtHero,S,player,game,play,choose,toast,roll,knownSpells,castInFight,hurtFoe,playAttack,partyFalls,weaponDie,weaponRoll,armourClass,spCost,payFor,castWorld,buff,afflict,canAct,spellAttack,resisted,monSave,heroBlow:(m,f,w)=>heroBlow(m,f.st,f.sp&&f.sp.userData.held>0,w),gameRules:()=>rulesOn(),rand:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),wallBetween,groundY,chase,camera,scene,
  viewRect:()=>window.xeenLayout?xeenLayout.viewRect():{x:0,y:0,w:innerWidth,h:innerHeight},shown:()=>$('load').style.display==='none'&&!!world,
  spells:()=>SPELLS,dice,sound:(n,v)=>snd.play(n,v),faceOf:m=>window.xeenLayout?xeenLayout.face(m):null,heroHurt:(m,d)=>{if(window.xeenLayout)xeenLayout.hurt(m,d);},
  bowDie:m=>{const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);return b?(WEAPON_DIE[b.id-1]||6)+(b.bonus||0):0;},
@@ -1786,6 +1823,11 @@ const combat=XeenCombat.create({onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,
  halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),
  runFrom:sp=>{const u=sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);
   if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&canStand(bx,by)&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=performance.now()+2500;}});
+const fights=XeenFightWorld.create({S,player,game,play,world:()=>world,facing,side:()=>side.key,mapId:()=>{const c=hereMaze();return c?c.id:0;},screen:()=>classic.fight,wallBetween,moveMonster,monSave,remove:removeFoe,heroBlow,weaponDie,shieldOf,hurtHero,spellAttack,castOnOne,castWorld,payFor,onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,spells:()=>SPELLS,
+ free:freely,has:n=>!!getArt(n),kindOf:n=>{const a=(rulesSpell(n)||{}).attack;return a&&a.kind>=0&&a.kind<7?[0,6,1,2,3,4,5][a.kind]:6;},sound:n=>{if(n)snd.play(n);},toast,passTime,partyFalls,save:saveGame,noteFight:()=>notePos(true),draw:()=>{if(window.xeenLayout)xeenLayout.draw(true);},panelSays,
+ mark:(k,v)=>{const P=play();flagsMigrated(P);if(!P.marks.has(k))P.marks.set(k,new Set());P.marks.get(k).add(v);},unmark:(k,v)=>{const m=play().marks.get(k);if(m)m.delete(v);},receive:v=>give(0x15,v),specialName:v=>specialName(v)||'',
+ runChance:()=>{const c=hereMaze();return c&&c.locks?c.locks.run|0:0;},turnBy:d=>{player.yaw-=d*Math.PI/2;snapToSquare();game.lastKey=game.lastSq+':'+facing();},flee:()=>{const r=runSpot();if(r){teleport(r.id,r.x,r.y);snapToSquare();}monAt='';}});
+{const mm=combat.attack;combat.attack=(...a)=>classicFights()?fights.shoot():mm(...a);const esc0=combat.escape;combat.escape=()=>{fights.escape();esc0();};}
 // ---------- each frame ----------
 let last=performance.now();
 function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){ripples.length=0;renderWorld(0);return;}
@@ -1824,7 +1866,7 @@ if(/[?&]embed/.test(location.search)){$('openload').textContent='Menu';$('openlo
  parent.postMessage({type:'ready'},location.origin);}
 $('art').onchange=e=>{if(game.busy){e.target.value=artMode;toast('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';if(artMode!=='orig')SET.artMode=artMode;saveSet();if($('setp').style.display==='block')drawSetUI();if(area)rebuildKeep();};
 RabSkin.apply();
-window.lab={goToMaze,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={goToMaze,fights,moveMonster,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};
 </script>
 </body>

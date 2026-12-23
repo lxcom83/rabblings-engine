@@ -58,7 +58,7 @@ function create(ctx){
    while(step())if(x>=B.r){over=true;break;}
    let end=j;                 // [i,end) is written on this line
    if(over){let k=j-1;while(k>i&&s[k]!==' ')k--;if(s[k]!==' '){if(st.just!==2){if(p.x!==B.l){if(!next())return s.slice(i);continue;}end=j;}else end=j;}else{while(k>i&&s[k-1]===' ')k--;end=k;}}
-   if(st.just){let q=i,wd=0;while(q<end){const c=s.charCodeAt(q);if(c>=32){wd+=w0(c);q++;}else if(c===8){if(s[q+1]===' ')wd-=2;q+=2;}else if(c===12)q+=s[q+1]==='d'?2:3;else break;}
+   if(st.just){let q=i,wd=0;while(q<end){const c=s.charCodeAt(q);if(c>=32){wd+=c===32&&st.just===1?4:w0(c);q++;}else if(c===8){if(s[q+1]===' ')wd-=2;q+=2;}else if(c===12)q+=s[q+1]==='d'?2:3;else break;}
     if(s[end-1]===' ')wd-=small?3:4;
     if(st.just===2){if(p.x===B.l)p.x=B.r;p.x-=wd+1;}
     else p.x=p.x===B.l?Math.ceil((B.l+B.r+1-wd)/2):Math.ceil((2*p.x-wd)/2);}

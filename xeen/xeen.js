@@ -102,7 +102,7 @@ function readMaze(b,id){
   wallTypes:Array.from(b.slice(782,798)),surfaceTypes:Array.from(b.slice(798,814)),floorType:b[814]};
  m.outdoors=!!(m.flags2&0x8000);m.dark=!!(m.flags2&0x4000);   // dark: the game shows nothing at all here without a Light spell
  m.style=TERRAIN[b[826]]||'town';   // indoor wall style
- m.locks={pick:b[818],grate:b[821],door:b[822],trap:b[825]};   /* how hard this map's locks and doors are (doors.js). Thin walls go by the door's number; 819, 820 and 823 look like more of the same, but we have not seen what they do */
+ m.locks={pick:b[818],grate:b[821],door:b[822],trap:b[825],chest:b[819],run:b[823]};   /* how hard this map's locks, chests and doors are (doors.js; thin walls go by the door's number), and how likely the party is to get away from a fight here, in a hundred. 820: not seen in use */
  m.run=[b[815],b[824]];m.wallKind=b[826];   // where Time Distortion (and running from a fight) puts the party on this map
  return m;}
 // one square: walls are 4 bits each (west, south, east, north from low to high); y grows northward
@@ -128,7 +128,7 @@ function readMob(b){
 function readMonsters(b){const out=[];if(!b)return out;
  for(let o=0;o+60<=b.length;o+=60){let nm='';for(let i=0;i<16&&b[o+i];i++)nm+=String.fromCharCode(b[o+i]);
   out.push({name:nm,index:o/60,image:b[o+47],exp:(b[o+16]|b[o+17]<<8|b[o+18]<<16|b[o+19]<<24)>>>0,hp:b[o+20]|b[o+21]<<8,ac:b[o+22],speed:b[o+23],attacks:b[o+24],
-   strikes:b[o+26]|b[o+27]<<8,damage:b[o+28],dmgType:b[o+29],special:b[o+30],hitChance:b[o+31],ranged:!!b[o+32],kind:b[o+33],resist:Array.from(b.slice(o+34,o+41)),gold:b[o+42]|b[o+43]<<8,voc:(()=>{let v='';for(let i=51;i<60&&b[o+i];i++)v+=String.fromCharCode(b[o+i]);return v;})()});}   /* voc: the attack sound's name */   /* dmgType: 0 physical, 1 magic, 2 fire, 3 lightning, 4 cold, 5 poison, 6 energy; ranged: shoots from afar */
+   strikes:b[o+26]|b[o+27]<<8,damage:b[o+28],dmgType:b[o+29],special:b[o+30],hitChance:b[o+31],ranged:!!b[o+32],kind:b[o+33],hates:b[o+25],resist:Array.from(b.slice(o+34,o+41)),gold:b[o+42]|b[o+43]<<8,gems:b[o+44],drop:b[o+45],flying:!!b[o+46],voc:(()=>{let v='';for(let i=51;i<60&&b[o+i];i++)v+=String.fromCharCode(b[o+i]);return v;})()});}   /* voc: the attack sound's name */   /* dmgType: 0 physical, 1 magic, 2 fire, 3 lightning, 4 cold, 5 poison, 6 energy; ranged: shoots from afar */
  return out;}
 
 // ---------- map events (maze*.evt) and their text (aaze*.txt) ----------
@@ -158,7 +158,7 @@ function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;if(!chr||o
   res:Object.fromEntries([0,4,2,6,8,10].map((q,i)=>[52+i,chr[o+311+q]])),bornDay:chr[o+37]||1,
   exp:(chr[o+348]|chr[o+349]<<8|chr[o+350]<<16|chr[o+351]<<24)>>>0,born:u16(chr,o+346),
   /* the spell book: 39 flags at 121, in the order of the school's list */
-  book:Array.from(chr.slice(o+121,o+160)),ready:chr[o+164],
+  book:Array.from(chr.slice(o+121,o+160)),ready:chr[o+164],quickDo:chr[o+165]&3,
   /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried) */
   gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3],v:2});}return g;}).flat()};}
 /* everyone in MAZE.CHR: the game's ready-made adventurers wait at the inns */

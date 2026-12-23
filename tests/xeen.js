@@ -57,6 +57,36 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
  const T=H.temple('clouds',28),R=H.temple('dark',31);
  ok(H.healCost(T,9,true,1,false)===180&&H.healCost(T,9,false,0,true)===950&&H.healCost(R,9,true,0,false)===100&&H.healCost(R,1,false,0,true)===200&&H.curseCost(T,9)===180&&H.curseCost(R,9)===280,'temple prices, as their screens showed them');}
 {const S=require('../xeen/script-data.js');ok(S.endingFor('swords',49)===null&&S.endingFor('swords',84)==='swords'&&S.endingFor('clouds',78)==='clouds','no false victory at Greyhaven\'s gate in Swords of Xeen');}
+/* fight-rules.js, goods.js, health.js, spells.js, saves.js and program.js: hand-made heroes and monsters, the dice held still or seeded */
+{const R=require('../xeen/fight-rules.js'),h=(cls,cond,o)=>Object.assign({cls,cond:cond||{},hp:10,level:1,gear:[]},o),hi=(a,b)=>b,lo=(a,b)=>a;
+ ok(R.order([{speed:9,n:'a'},{speed:14,n:'b'},{speed:14,n:'c'},{speed:20,n:'d'}]).map(x=>x.n).join('')==='dbca','the quickest first, heroes before monsters as quick');
+ const P=[h('Knight'),h('Cleric',{paralysed:1}),h('Sorcerer',{asleep:1}),h('Robber',{dead:1},{hp:0})];
+ ok(R.targets({hates:4},P,lo)[0]===P[2]&&R.targets({hates:3},P,lo)[0]===P[0]&&R.targets({hates:15},P,lo).length===4&&R.targets({hates:16},P,hi)[0]!==P[3]&&!R.targets({hates:16},[P[1],P[3]],lo).length,'whom a monster goes for');
+ const o={rnd:hi,ac:10,level:4,luck:()=>false,resists:()=>false,guard:()=>0,shield:0},st={strikes:2,damage:6,hitChance:40,dmgType:0};
+ ok(R.strike(st,P[0],o).map(b=>b.dmg).join()==='12,12'&&R.strike(st,P[0],{...o,rnd:lo}).length===0,'a natural 20 strikes twice, a 1 not at all');
+ ok(R.strike({...st,damage:1,strikes:1000,dmgType:1},P[0],{...o,rnd:lo})[0].dmg===1000&&R.strike({...st,dmgType:2},P[0],{...o,guard:k=>k==='fire'?5:0,shield:3})[0].dmg===4&&R.strike({...st,dmgType:2},P[0],{...o,guard:()=>99})[0].dmg===0,'elements always arrive, less what guards against them');
+ {let mid=true;const roll=(a,b)=>{if(mid){mid=false;return 10;}return a;};ok(R.strike({...st,hitChance:8},P[0],{...o,ac:4,rnd:roll}).length===0,'armour stops a blow');}
+ const v=h('Knight',{asleep:1},{gear:[{cat:'weapons',id:3,worn:1,bonus:0},{cat:'weapons',id:34,worn:0,bonus:0}]});ok(R.strike(st,v,{...o,rnd:lo}).length===1&&!v.cond.asleep,'a sleeper is always hit, and wakes');
+ ok(R.brings(v,17)==='broken weapon'&&v.gear[0].bonus===128&&!v.gear[0].worn&&!v.gear[1].bonus&&R.brings(v,5)==='poisoned'&&R.brings(v,5)&&v.cond.poisoned===2&&R.brings(v,21)==='dead'&&v.hp===0,'what comes with a wound');
+ const T=[h('Knight',null,{level:14,exp:0}),h('Knight',null,{level:15,exp:0}),h('Knight',{dead:1},{hp:0,exp:0})];R.share(101,T);ok(T.map(m=>m.exp).join()==='100,50,0','shares of experience');
+ ok(R.leaves({gold:5,gems:1,drop:1},()=>10).item===1&&R.leaves({drop:1},()=>11).item===0&&R.leaves({drop:4},()=>100).item===4&&R.leaves({},()=>1).item===0,'what is left behind');
+ const full=h('Knight',null,{gear:Array.from({length:9},()=>({cat:'other'}))});ok(R.finder([full,h('Knight',{dead:1}),h('Cleric')],'other',0)===2&&R.finder([full,h('Knight',{dead:1})],'other',-1)===1&&R.finder([full],'other',-1)===-1,'who takes what is found');
+ const turn=(list,f,open)=>{const s=R.turn({x:10,y:10,f,list,open:open||(()=>true),line:()=>true,move(){}});return list.map(m=>m.x+','+m.y).join(' ')+(s.length?' shot '+s.length:'');},m=(x,y,o)=>Object.assign({x,y,awake:true},o);
+ ok(turn([m(7,11),m(7,9)],3)==='7,10 7,10'&&turn([m(7,11)],0)==='8,11'&&turn([m(6,10)],3)==='6,10'&&turn([m(8,10,{awake:false})],3)==='8,10'&&turn([m(8,10,{held:true})],3)==='8,10','monsters come closer, the way the party faces deciding how (as in DOSBox)');
+ ok(turn([m(8,10,{ranged:true})],3)==='9,10 shot 1'&&turn([m(9,10),m(10,9),m(10,11),m(11,10)],0).split('10,10').length===4&&turn([m(9,11)],0,(q,x,y,dx,dy)=>!dx)==='9,10','they shoot along rows, three to a square, and go round walls');
+ ok(R.inSight(0,4,0)&&R.inSight(-3,1,3)&&!R.inSight(0,-1,0)&&!R.inSight(5,0,1),'what is in view');}
+{const G=require('../xeen/goods.js'),H=require('../xeen/health.js'),S=require('../xeen/spells.js');let z=7;const rnd=(a,b)=>{z=(z*1103515245+12345)&0x7fffffff;return a+(z>>8)%(b-a+1);};
+ let good=true;for(let i=0;i<4000;i++){const lv=1+i%6,g=G.make(lv,0,rnd);if(!g||!G.CATS.includes(g.cat)||g.cat==='weapons'&&(g.id<1||g.id>33)||g.cat==='armour'&&(g.id<1||g.id>13)||g.cat==='jewellery'&&(g.id<1||g.id>10)||g.cat!=='other'&&(g.mat<0||g.mat>130)||g.cat==='other'&&!(g.bonus>0)||lv===1&&g.cat!=='other'&&g.mat)good=false;}ok(good&&G.make(0,0,rnd)===null,'four thousand things made, every one real');
+ ok(G.mayUse('Knight',{cat:'weapons',id:9})&&!G.mayUse('Sorcerer',{cat:'armour',id:7})&&G.mayUse('Sorcerer',{cat:'jewellery',id:1}),'who may use what');
+ const sh={cat:'armour',id:8,worn:2},two={cat:'weapons',id:20,worn:0},ring=()=>({cat:'jewellery',id:1,worn:8});ok(G.stops([sh,two],two).by===sh&&G.stops([ring(),ring()],{cat:'jewellery',id:1}).full==='ring'&&G.stops([ring()],{cat:'jewellery',id:1})===null,'one thing in the way of another');
+ ok(G.cost(100,'sell')===50&&G.cost(100,'sell',true)===100&&G.cost(100,'fix')===10&&G.cost(100,'identify')===1&&G.cost(5,'identify')===1,'the smith\'s prices');
+ const c={cat:'weapons',id:4,mat:0,bonus:0};ok(G.enchant(c,20,rnd)&&(c.mat>0)&&!G.enchant(c,20,rnd)&&!G.enchant({cat:'weapons',id:34,mat:0,bonus:0},20,rnd),'only plain things can be enchanted');
+ const m={cls:'Knight',hp:8,cond:{},stats:[],gear:[{cat:'armour',id:2,worn:3,v:2,bonus:0}]};ok(H.wound(m,10,20)==='unconscious'&&m.hp===-2&&!m.gear[0].bonus&&H.wound(m,20,20)==='dead'&&m.gear[0].bonus===128&&H.gone(m)&&H.worst(m)===13,'down, then dead, and the armour with it');
+ const p={cond:{poisoned:1,asleep:1,drunk:2},hp:5},e={stat:()=>10,save:()=>false,rnd:(a,b)=>b};H.eightHours([p],e);ok(p.cond.poisoned===2&&!p.cond.asleep&&p.cond.weak===2&&!p.cond.drunk,'eight hours: poison doubles, sleep ends, drink turns to weakness');
+ ok(S.ON_ONE['Raise Dead'](m,20)&&!m.cond.dead&&m.hp>=1&&!S.ON_ONE['Raise Dead'](m,20),'the dead can be raised, once');}
+{const V=require('../xeen/saves.js'),d=new Map(),store={getItem:k=>d.has(k)?d.get(k):null,setItem:(k,v)=>{if(v==='too big')throw new Error('full');d.set(k,v);}},s=V.create(store);
+ ok(s.put('world',2,'Before the tower','{"a":1}')&&s.list('world')[2].name==='Before the tow'+'e'&&s.data('world',2)==='{"a":1}'&&!s.list('swords').some(Boolean),'named saves');ok(!s.put('world',2,'x','too big')&&s.data('world',2)==='{"a":1}','a full browser keeps the old one');}
+{const Q=require('../xeen/program.js');ok(Q.fmt('%s has %lu%% %02u|%+d|%3d','Tyro',5,7,3,-1)==='Tyro has 5% 07|+3| -1'&&Q.say(Q.read(null),'x','ours')==='ours','the program\'s lettering codes, and our words without it');}
 /* the CD's own archives, out of a disc image */
 (async()=>{const cc=FX.playable().cc,img=FX.disc([['README.TXT',new Uint8Array([1,2,3])],['XEEN.CC',cc]]);let read=0;const got=await X.readDisc(async(o,k)=>{read+=k;return img.subarray(o,o+k);},['XEEN.CC','DARK.CC']);
  ok(got.length===1&&got[0].name==='XEEN.CC'&&Buffer.compare(Buffer.from(got[0].bytes),Buffer.from(cc))===0&&X.readCC(got[0].bytes,'XEEN.CC').has('mm4.pal'),'an archive read from a CD image');ok(read<img.length,'without reading the whole image');
