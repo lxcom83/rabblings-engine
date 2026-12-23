@@ -67,6 +67,7 @@ function create(ctx){
   if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.cond]),pressed&&pressed[2],ctx.extrasSig&&ctx.extrasSig()]);
   if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Pick another screen layout in Settings.');}return;}
+  g.clearRect(0,0,320,200);   /* a sign, or a page of talk, that hung over the view a moment ago */
   g.drawImage(bk,0,0);{const l=ctx.logo&&ctx.logo(),p=l&&pic(l,0);if(p)g.drawImage(p,LOGO[0],LOGO[1]);}   /* Swords of Xeen lays its own name over Might and Magic's */
   for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}
   if(P)P.members.slice(0,6).forEach((m,i)=>{const ff=ctx.faceOf?ctx.faceOf(m):[faceFile(m),0],f=pic(ff[0],ff[1])||pic(faceFile(m),0);if(f)g.drawImage(f,FACE_X[i],FACE_Y);

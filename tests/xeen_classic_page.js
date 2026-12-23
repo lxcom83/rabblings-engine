@@ -35,6 +35,8 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
   t=await pg.press('m');ok(await pg.up()&&/X = 8/.test(t)&&/Y = 10/.test(t),'M: the map, and where the party stands');await pg.shot('map');await pg.press('Escape');
   console.log('The control panel');
   t=await pg.press('Tab');ok(/Control Panel/.test(t),'Tab opens it');const was=await pg.evaluate(()=>SET.music);await pg.press('m');ok(await pg.evaluate(()=>SET.music)!==was,'M turns the music on or off');t=await pg.press('s');ok(/saved/i.test(t),'S saves and says so');await pg.press('Space','Escape');ok(!await pg.up(),'Escape closes it');
+  console.log('A sign goes with the step');
+  {await pg.go(8,8);const inks=()=>pg.evaluate(()=>{const d=document.querySelector('#lay-classic canvas').getContext('2d').getImageData(40,28,150,12).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;return n;}),none=await inks();await pg.evaluate(()=>xeenClassic.talk.sign(2,'Norman and sons'));const hung=await inks();await pg.press('ArrowRight');await pg.waitForTimeout(300);ok(hung>none+50&&await inks()===none,'it hangs over the view, and is gone when the party turns');}
   console.log('Resting and finding nothing');
   await pg.P('P.party.members.forEach(m=>{m.hp=1;})');await pg.said();await pg.keyboard.press('r');await pg.waitForTimeout(3200);t=await pg.said();ok(/8 hours pass/.test(t)&&/3 food consumed/.test(t),'R: eight hours, and what it cost');await pg.press('Space');ok(await pg.P('P.party.members.every(m=>m.hp===m.maxHp)')&&await pg.P('P.minutes')>=960&&await pg.P('P.food')===87,'everyone is whole again');
   console.log('Magic');
