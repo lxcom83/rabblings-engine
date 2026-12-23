@@ -1,0 +1,96 @@
+# Thunderscape (World of Aden), vanilla ruleset: music
+# CD tracks (MUSIC/TrackNN.ogg in the GOG version) for each map, read from MAIN.EXE: explore plays first, then explore_next, in turn; fight plays during combat.
+# Mods override any entry by its id, or add new ones.
+format: "rabblings-ruleset"
+version: 1
+game: "thunderscape"
+
+music:
+  - map: "GRAYMT_1"
+    explore: 2
+    explore_next: 3
+    fight: 16
+  - map: "TROLLCAV"
+    explore: 2
+    explore_next: 3
+    fight: 16
+  - map: "KEEP1"
+    explore: 8
+    explore_next: 9
+    fight: 22
+  - map: "KEEP2"
+    explore: 8
+    explore_next: 9
+    fight: 22
+  - map: "KEEP3"
+    explore: 8
+    explore_next: 9
+    fight: 22
+  - map: "BOWELS1"
+    explore: 4
+    explore_next: 5
+    fight: 18
+  - map: "BOWELS2"
+    explore: 4
+    explore_next: 5
+    fight: 18
+  - map: "MINES1"
+    explore: 5
+    explore_next: 4
+    fight: 19
+  - map: "MINES2"
+    explore: 5
+    explore_next: 4
+    fight: 19
+  - map: "MINES3"
+    explore: 5
+    explore_next: 4
+    fight: 19
+  - map: "CITY1"
+    explore: 6
+    explore_next: 7
+    fight: 20
+  - map: "CITY2"
+    explore: 6
+    explore_next: 7
+    fight: 20
+  - map: "CAVES1"
+    explore: 3
+    explore_next: 2
+    fight: 17
+  - map: "CAVES2"
+    explore: 3
+    explore_next: 2
+    fight: 17
+  - map: "CAVES3"
+    explore: 3
+    explore_next: 2
+    fight: 17
+  - map: "CATACOMB"
+    explore: 7
+    explore_next: 6
+    fight: 21
+  - map: "SEWERS"
+    explore: 7
+    explore_next: 6
+    fight: 21
+  - map: "RADIANT1"
+    explore: 9
+    explore_next: 8
+    fight: 23
+  - map: "RADIANT2"
+    explore: 9
+    explore_next: 8
+    fight: 23
+  - map: "RADIANT3"
+    explore: 9
+    explore_next: 8
+    fight: 23
+  - map: "RADIANT4"
+    explore: 15
+    explore_next: 15
+    fight: 15
+  - map: "CAVES3X"
+    explore: 19
+    explore_next: 3
+    fight: 17
