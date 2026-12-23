@@ -39,7 +39,7 @@ function create(ctx){
    const lit=ctx.lookOf(f.sp);return q&&ctx.has(att)?{look:lit,file:att,frame:q.hurt?3:Math.min(2,Math.floor((t-q.from)/110))}:{look:lit,file:A.file,frame:FR.picture(A.n,Math.floor(t/130+A.phase),f.st.sways)};},
   behind:()=>ctx.behind(),glow(f,kind){f.sp.userData.glow={kind,from:performance.now()};},attackLook(f){const t=performance.now();f.pose={from:t,until:t+330};},hurtLook(f,ms){const t=performance.now();f.pose={hurt:true,from:t,until:t+ms};},voice:f=>ctx.sound(f.st.voc),strike,hit,cast,
   use:async(m,g)=>ctx.free(m,g,n=>cast(m,n,here()[0])),runChance:()=>ctx.runChance(),ran(){},
-  fallen:()=>party().every(m=>{const w=HL.worst(m);return w>=11&&w<16;}),
+  fallen:(L=party())=>L.every(m=>{const w=HL.worst(m);return w>=11&&w<16;}),   /* L: only these heroes */
   async pass(n){ctx.passTime(n);look();},
   async round(){if(ctx.side()==='clouds')for(const f of here())if((f.st.index|0)===53)f.hp=f.st.hp;const s=turn();ctx.passTime(1);ctx.draw();return s;},
   async turn(d){ctx.turnBy(d);look();}};

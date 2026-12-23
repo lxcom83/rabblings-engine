@@ -57,7 +57,7 @@ function create(H){
   try{while(!end&&world.still()){
     draw(st);
     if(world.fallen()){end='fallen';break;}
-    if(!st.heroes().length){end='fled';break;}
+    if(world.fallen(st.heroes())){end='fled';break;}   /* (game) whoever did not get away lies there: the fight is over (24f7:1201 in Swords' program) */
     if(!world.foes().length){await world.pass(1);if(!world.foes().length){end='won';break;}}
     const x=next();
     if(!x){st.acted.clear();st.block.clear();const shots=await world.round();for(const f of shots)if(!await monsterGo(st,f,true)){end='down';break;}continue;}
