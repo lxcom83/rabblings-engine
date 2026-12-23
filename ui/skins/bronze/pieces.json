@@ -225,6 +225,34 @@
   "tooltip-up": [
    256,
    175
+  ],
+  "mark-warn": [
+   117,
+   117
+  ],
+  "row-on": [
+   218,
+   59
+  ],
+  "row": [
+   217,
+   58
+  ],
+  "slider-handle-hi": [
+   91,
+   165
+  ],
+  "slider-handle": [
+   90,
+   164
+  ],
+  "slider-notch": [
+   20,
+   77
+  ],
+  "slider-track": [
+   226,
+   46
   ]
  },
  "icons": {
