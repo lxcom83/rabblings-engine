@@ -457,13 +457,13 @@ function lookOf(src,{soft=false,up=false,up4=false}={}){if(!src)return src;const
 const bvRes=()=>SET.art==='r'?4:1;
 function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTLE,Z=bvZoom(),RES=bvRes();
   if(bc.width!==320*RES){bc.width=320*RES;bc.height=200*RES;}
-  // how the art is drawn at 4x (Options, under Pictures): sharp pixels (default: every original pixel an exact block),
-  // sharp with soft edges (the same, softened a little on screen), Scale2x (edge-guessing), or smooth (blended)
-  const PX=RES>1?(SET.bpix||'sharp'):'classic';
-  const L=(src,o={})=>PX==='scale2x'?lookOf(src,{...o,up:false,up4:true}):lookOf(src,{...o,up:false});
+  // how the art is drawn at 4x (Options, under Pictures): Scale2x crisp (default: one Scale2x pass, drawn as exact
+  // blocks, so diagonals round off with no blur), sharp pixels (every original pixel an exact block), sharp with soft edges (the same, softened a little on screen), Scale2x (edge-guessing), or smooth (blended)
+  const PX=RES>1?(SET.bpix||'crisp'):'classic';
+  const L=(src,o={})=>PX==='crisp'?lookOf(src,{...o,up:true}):PX==='scale2x'?lookOf(src,{...o,up:false,up4:true}):lookOf(src,{...o,up:false});   // crisp: one Scale2x pass, drawn as exact blocks
   const wantCss=PX==='soft'||PX==='smooth'?'auto':'pixelated';if(bc.style.imageRendering!==wantCss)bc.style.imageRendering=wantCss;
   bx.setTransform(RES,0,0,RES,0,0);bx.fillStyle='#000';bx.fillRect(0,0,320,200);
-  bx.imageSmoothingEnabled=PX==='scale2x'||PX==='smooth';   // sharp: exact blocks (6 or 4 screen pixels per art pixel)
+  bx.imageSmoothingEnabled=PX==='scale2x'||PX==='smooth';   // crisp and sharp: exact blocks, never blended
   bx.setTransform(RES,0,0,RES,-Math.round(BV.cam.x*RES),-Math.round(BV.cam.y*RES));
   const W=(c,r)=>{const p=S.screenOf(c,r);return {x:p.x*Z,y:p.y*Z};};
   const back=art.backs[b.field.background]||art.backs[2];if(back)bx.drawImage(L(back,{soft:SET.fight==='r',up:Z>1}),0,0,320*Z,200*Z);
@@ -1234,7 +1234,7 @@ function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
       b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
     box.append(h,w,row);
     if(o.k==='art'&&SET.art==='r'){const r2=document.createElement('div');r2.className='opt';const l=document.createElement('span');l.textContent='Battle pictures: ';l.style.marginRight='6px';r2.appendChild(l);
-      for(const [v,t] of [['sharp','Sharp pixels'],['soft','Sharp, soft edges'],['scale2x','Scale2x'],['smooth','Smooth']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.bpix||'sharp')===v?'on':'';
+      for(const [v,t] of [['crisp','Scale2x, crisp'],['sharp','Sharp pixels'],['soft','Sharp, soft edges'],['scale2x','Scale2x, blended'],['smooth','Smooth']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.bpix||'crisp')===v?'on':'';
         b.onclick=()=>{SET.bpix=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}
       box.append(r2);}
 }}
