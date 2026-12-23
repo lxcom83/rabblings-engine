@@ -134,8 +134,8 @@ async function frontMain(){const R=await rules(),art=await frontArt(),F=new TSFr
 let HUD=null,hudS=null,hudImg=null,hudState={active:0,hot:null,down:null,on:{}},hudArt=null;
 function hudOn(art){HUD=new TSHud.Hud(art);hudArt=art;hudS=new TSFront.Screen();hudS.pal.set(art.pal);const c=$('hud');hudImg=c.getContext('2d').createImageData(320,200);c.hidden=false;document.body.classList.add('classic');fit();}
 function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256+256)%256;
- HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
- if(hudState.combat&&RULES)HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});
+ HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
+ if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
@@ -427,7 +427,7 @@ async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.w
 function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.orderName(order));cNext();}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait(900);}
-async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
+async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hudState.combat.resolving=true;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
  for(const m of party){if(!fight)return;if(m.hp<=0||!m.order||m.order==='none')continue;const who=m.name.split(' ')[0];
   hudState.combat.portrait=m.portrait;hudState.combat.hp=m.hp;hudState.combat.maxhp=m.max;const t=(fight.target&&fight.target.hp>0&&fight.target.state==='chase')?fight.target:target();
   const o=m.order;
@@ -454,10 +454,11 @@ async function cFoes(R){if(!fight)return;const near=foesNear(MELEE+.5);
   /* creatures: health and experience are the game's own; how well they hit and how hard is ours until their records are read */
   const hit=60-CB.guard(m)*.6-((fight.buff&&fight.buff.guard)|0);
   if(Math.random()*100<Math.max(5,hit)){const part=CB.part(),ar=CB.armour(m,part);let n=roll(1,Math.max(2,Math.round(1+f.max/25)));const stop=Math.max(ar.impaling|0,ar.cutting|0,ar.crushing|0);if(stop)n-=roll(0,stop);n=Math.max(0,n);
-   m.hp=Math.max(0,m.hp-n);await cSay(n?'The '+f.name+' strikes '+who+' for '+n+'.'+(m.hp<=0?' '+who+' falls!':''):'The '+f.name+"'s blow glances off "+who+"'s armour.");}
-  else await cSay('The '+f.name+' misses '+who+'.');}
+   m.hp=Math.max(0,m.hp-n);if(n){m.splat=n;m.splatUntil=performance.now()+900;}const PART={chest:'chest',legs:'leg',feet:'foot',head:'head'}[part];
+   await cSay(n?f.name+' attacks '+who+' and hits in the '+PART+' for '+n+(m.hp<=0?'. '+who+' falls!':''):f.name+' attacks '+who+' but the armour holds.');}
+  else await cSay(f.name+' attacks '+who+' and misses');}
  if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
- fight.round++;fight.who=-1;fight.busy=false;for(const m of party)m.order=null;cNext();}
+ fight.round++;fight.who=-1;fight.busy=false;if(hudState.combat)hudState.combat.resolving=false;for(const m of party)m.order=null;cNext();}
 /* ---------- spells ----------
    The Cast Spell panel: pick a spell, raise or lower its power (each step costs the spell's "cost_more" in mana), Cast
    or Exit. Resolves to {id, power} or null. The cost is paid when the spell goes off. */

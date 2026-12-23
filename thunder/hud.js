@@ -16,7 +16,8 @@ class Hud{constructor(art){this.A=art.shp('ALL');this.small=art.shp('SMALLPRT');
     const C=L.compass,strip=A[C.strip],[wx,wy,ww,wh]=C.win;if(strip){const c=C.e+((st.facing|0)&255);for(let i=0;i<ww;i++){let sx=Math.round(c-ww/2+i)%strip.w;if(sx<0)sx+=strip.w;for(let j=0;j<wh&&j<strip.h;j++){const v=strip.px[j*strip.w+sx];if(v)S.px[(wy+j)*320+wx+i]=v;}}}
     put(C.needle[0],C.needle[1],C.needle[2]);
     put(...L.bottom);
-    const P=st.party||[];for(let i=0;i<6;i++){const p=P[i],x=L.slot.x+i*L.slot.dx;if(p&&p.portrait!=null)S.draw(this.small[p.portrait],x,L.slot.y);this.bar(S,i,p&&p.maxhp?Math.max(0,p.hp)/p.maxhp:1,!p);}
+    const P=st.party||[];for(let i=0;i<6;i++){const p=P[i],x=L.slot.x+i*L.slot.dx;if(p&&p.portrait!=null)S.draw(this.small[p.portrait],x,L.slot.y);this.bar(S,i,p&&p.maxhp?Math.max(0,p.hp)/p.maxhp:1,!p);
+      if(p&&p.splat!=null&&this.A[40]&&this.font){/* a blow: the red splat on the portrait with the damage in white */const B=this.A[40];S.draw(B,x+3,L.slot.y+2);const t=String(p.splat);S.text(this.font,t,x+14-(this.font.width(t)>>1),L.slot.y+9);}}
     if(st.active!=null&&P[st.active]){const x=L.slot.x+st.active*L.slot.dx,y=L.slot.y;for(let i=0;i<28;i++)S.px[y*320+x+i]=S.px[(y+25)*320+x+i]=121;for(let j=0;j<26;j++)S.px[(y+j)*320+x]=S.px[(y+j)*320+x+27]=121;}
     for(const [id,k,x,y] of L.buttons){const on=st.on&&st.on[id],lit=on||st.hot===id;put(k+(st.down===id?2:0)+(lit?1:0),x,y);}   /* pictures: plain, lit (red), pressed, pressed and lit */
     this.words=[];
