@@ -147,6 +147,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
  if(hudState.combat&&RULES){if(hudState.combat.resolving){/* while the round is fought the party's portraits show, and what happens is written in the 3D window */const F=HUD.font,[ox,oy]=RULES.combat.bar.order_text_at||[20,147];if(F&&hudState.combat.order){hudS.text(F,hudState.combat.order,ox+1,oy+1,{9:36,11:36});hudS.text(F,hudState.combat.order,ox,oy);}}else HUD.combat(hudS,hudState.combat,RULES.combat.bar||{});}
  if(hudState.spell&&RULES)HUD.spell(hudS,hudState.spell,RULES.combat.spell_panel);
+ if(!hudState.combat&&!hudState.text&&hudState.note&&hudState.note.until>performance.now()&&HUD.font){const [ox,oy]=[20,147];hudS.text(HUD.font,hudState.note.t,ox+1,oy+1,{9:36,11:36});hudS.text(HUD.font,hudState.note.t,ox,oy);}
  if(hudState.overlay)hudS.draw(hudState.overlay,0,0);
  if(hudState.screen)hudState.screen.draw(hudS);
  const d=hudImg.data,P2=hudS.pal;for(let i=0;i<64000;i++){const v=hudS.px[i];if(!v){d[i*4+3]=0;continue;}d[i*4]=P2[v*3];d[i*4+1]=P2[v*3+1];d[i*4+2]=P2[v*3+2];d[i*4+3]=255;}$('hud').getContext('2d').putImageData(hudImg,0,0);}
@@ -156,14 +157,17 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
  c.addEventListener('pointerdown',e=>{if(!HUD)return;if(hudState.screen){e.preventDefault();hudState.screen.down(...at(e),e.button);return;}const h=HUD.hit(...at(e));
   if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
   if(hudState.onSpell){e.preventDefault();hudState.onSpell(...at(e));return;}
-  if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0)cPick(i);return;}
+  if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0){cPick(i);return;}
+   if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
+    for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
+    if(best){fight.target=best;toast('Target: '+best.name);}}return;}
   if(h.view){if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
   if(h.button){hudState.down=h.button;setTimeout(()=>{hudState.down=null;},150);hudButton(h.button);}});}
 function hudButton(b){if(b==='crouch'){hudState.on.crouch=!hudState.on.crouch;crouch=hudState.on.crouch;return;}
  if(b==='spell'){/* Cast Spell on the Adventure Screen: the active character (right-click a portrait to choose) */const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;
   if(!(m.spells&&m.spells.length)){toast(m.name.split(' ')[0]+' knows no spells.');return;}busy=true;hudState.on.spell=true;spellPanel(m).then(async c=>{if(c)await castSpell(m,c);hudState.on.spell=false;busy=false;});return;}
- if(b==='missile'){hudState.on[b]=!hudState.on[b];toast('Firing missiles comes with the ranged-combat work.');return;}
+ if(b==='missile'){fireMissile();return;}
  if(busy||fight)return;if(b==='map'){openMap();return;}if(b==='options'){openOptions();return;}if(b==='disk'){openSaves();return;}}
 let crouch=false;
 /* ---------- the automap, options and load / save screens (screens.js) ---------- */
@@ -192,6 +196,15 @@ function openStore(n){return new Promise(res=>{const R=RULES,st=(R.stores||[]).f
 /* a film (CINE/n.SMK) over the screen, with its sound; any key or click skips it */
 async function playFilm(n){if(!hudArt)return;const F=new TSFront.Front(hudArt,frontIO());$('front').hidden=false;FRQ.q.length=0;try{await F.film(n);}catch(e){console.error(e);}$('front').hidden=true;}
 function backToMenu(){closeScreen();if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=false;frontMain(true);}
+/* Fire Missile on the Adventure Screen (rule book page 9): the active character shoots the readied bow or gun at the
+   nearest creature ahead, before it reaches the party */
+function fireMissile(){const m=party[hudState.active|0];if(!m||m.hp<=0||busy||fight)return;const w=CB.hand(m,'right');
+ if(!(w&&w.ranged)){toast(m.name.split(' ')[0]+' has no missile weapon ready.');return;}
+ const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd=1e9;for(const f of foes){if(f.hp<=0||f.state==='dying'||f.state==='dead')continue;const ox=f.x-P.x,oy=f.y-P.y,d=Math.hypot(ox,oy);
+  if(d>10||d<.3||(ox*dx+oy*dy)/d<.85)continue;if(typeof canSee==='function'&&!canSee(f))continue;if(d<bd){bd=d;best=f;}}
+ playSound(1001);if(!best){toast(m.name.split(' ')[0]+' shoots at nothing.');return;}best.state='chase';
+ if(Math.random()*100<CB.hitChance(m,'standard',best,0)-bd*2){const n=CB.damage(m,'standard',best);best.hp-=n;best.hurt=.25;say2(m.name.split(' ')[0]+' shoots '+best.name+' for '+n);
+  if(best.hp<=0){best.state='dying';best.t=0;expTotal+=best.exp;giveExp(Math.round(best.exp/party.filter(q=>q.hp>0).length));say2(best.name+' dies');}}else say2(m.name.split(' ')[0]+' shoots at '+best.name+' and misses');}
 function openOptions(){openScreen(new TSScreens.Options(hudArt,OPT,saveOpt,closeScreen));}
 /* saves: kept in this browser, four places, as in the original */
 const SAVE_KEY=k=>'thunder-save-'+k;
@@ -572,7 +585,7 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
  hudState.screen=null;busy=false;fallen=false;hudOff();for(const k in vars)delete vars[k];picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
 function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
-function say2(t){log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
+function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.now()+2600};return;}log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
 function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-roll(1,n));drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
 /* ---------- doors: panels on a square's north or west edge that slide up into the ceiling ----------
    The game's rules (from its door loop): shut, opening, open, closing; a locked door stays shut; a door the party opens shuts
