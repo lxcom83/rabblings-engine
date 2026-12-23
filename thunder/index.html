@@ -41,6 +41,8 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 @media (max-width:600px) and (pointer:coarse){#cbt{bottom:186px}}
 /* narrow screens: the four controls as a balanced 2 x 2 grid, the map name underneath; messages show above the touch buttons */
 @media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr 1fr}#bar select{grid-column:2/4}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/4;order:9}#logbtn{grid-column:1/4;order:8}#toast{top:auto;bottom:76px}}
+#front{position:fixed;inset:0;background:#000;z-index:6;display:flex;align-items:center;justify-content:center}#front[hidden]{display:none}
+#front canvas{image-rendering:pixelated;width:min(100vw,133.33vh);height:min(75vw,100vh);touch-action:none}
 </style></head>
 <body>
 <div id="view"></div>
@@ -54,6 +56,7 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 <div id="char"><div class="top"><h3></h3><button class="x">Close</button></div><div class="sub"></div><div class="st"></div><p class="small">From the game's own party. Skills, spells and items come next.</p></div>
 <div id="log"></div>
 <div id="touch"><div><button data-k="ArrowLeft">◀</button><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowRight">▶</button></div><div><button id="use">Use</button></div></div>
+<div id="front" hidden><canvas width="320" height="200"></canvas></div>
 <div id="load"><div class="box">
  <h1>Thunderscape (test player)</h1>
  <p>Walk the maps of SSI's <i>World of Aden: Thunderscape</i> (1995) from your own copy. Your files stay on this device: nothing is uploaded or saved.</p>
@@ -63,7 +66,11 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
  <p class="small" id="loadmsg"></p>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../mod/yaml.js"></script>
 <script src="thunder.js"></script>
+<script src="smk.js"></script>
+<script src="front.js"></script>
+<script src="gen.js"></script>
 <script src="../input/pad.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
@@ -80,9 +87,46 @@ async function take(list){$('loadmsg').textContent='Reading your files...';
   const d=await src('THUNDER.DAT');if(!d)throw new Error('THUNDER.DAT is missing from the CD image.');dat=T.readDat(d);
   for(const t of texCache.values())if(t)t.dispose();texCache.clear();vars={};
   pal=T.readPalette(dat.get('genpal'));const gb=await src('THUNDER.GLB')||new Uint8Array(0);glb=T.readGlobals(gb);monPics=T.readMonsterPictures(gb);monTypes=new Map();
-  $('load').style.display='none';await loadMap(1,9.5,52.5,0);learnMonsters();}
+  shapes=new Map(list.filter(f=>/\.SHP$/i.test(f.name)).map(f=>[f.name.toUpperCase().replace(/\.SHP$/,''),f]));
+  $('load').style.display='none';
+  if(LAB||!shapes.size){await loadMap(1,9.5,52.5,0);learnMonsters();if(!shapes.size&&!LAB)toast('Add the game folder\'s SHAPE folder for the start-up screens.');}
+  else frontMain();}
  catch(e){$('loadmsg').textContent='Could not read the files: '+e.message;}}
 $('pick').onchange=e=>take([...e.target.files]);
+/* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
+const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),RULES=null;
+async function rules(){if(RULES)return RULES;const R={};for(const f of ['characters','spells','items']){const t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text(),d=RabYaml.parse(t);if(f==='characters')R.characters=d;else Object.assign(R,d);}return RULES=R;}
+const FRQ={q:[],w:null,hit:false};
+function frPush(e){if(e.type!=='move')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w=null;w(e);}else{if(e.type==='move'&&FRQ.q.length&&FRQ.q[FRQ.q.length-1].type==='move')FRQ.q.pop();FRQ.q.push(e);if(FRQ.q.length>60)FRQ.q.shift();}}
+{const fc=$('front').firstElementChild,at=e=>{const r=fc.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};};
+ fc.addEventListener('pointermove',e=>frPush({type:'move',...at(e)}));fc.addEventListener('pointerdown',e=>{e.preventDefault();frPush({type:'down',button:e.button,...at(e)});});
+ fc.addEventListener('contextmenu',e=>e.preventDefault());fc.addEventListener('wheel',e=>{e.preventDefault();frPush({type:'wheel',dy:e.deltaY,...at(e)});},{passive:false});
+ addEventListener('keydown',e=>{if($('front').hidden)return;e.preventDefault();frPush({type:'key',key:e.key});});}
+function frontIO(){const fc=$('front').firstElementChild,g=fc.getContext('2d'),img=g.createImageData(320,200);
+ return {show(S){S.rgba(img.data);g.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),now:()=>performance.now(),
+  input(){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());FRQ.w=r;});},skip(){if(!FRQ.hit)return false;FRQ.hit=false;FRQ.q.length=0;return true;},
+  sound(samples,rate){const a=audio();if(!a)return null;if(a.state==='suspended')a.resume();const b=a.createBuffer(1,samples.length,rate);b.getChannelData(0).set(samples);const n=a.createBufferSource();n.buffer=b;n.connect(master);n.start();return {stop(){try{n.stop();}catch(e){}}};}};}
+async function frontArt(){const pal0=T.readPalette(dat.get('genpal')),cache=new Map(),fonts=new Map(),films=new Map();
+ for(const [k,f] of shapes)cache.set(k,TSFront.readShp(new Uint8Array(await f.arrayBuffer())));
+ for(const n of ['SMALL','STONE']){const b=await src(n+'.FNT');if(b)fonts.set(n,TSFront.readFont(b));}
+ for(const n of [1,2]){const b=await src('CINE/'+n+'.SMK');if(b)films.set(n,b);}
+ return {pal:pal0,shp:n=>cache.get(n)||[],font:n=>fonts.get(n),film:n=>films.has(n)?RabSmk.openSmk(films.get(n)):null};}
+let made=[];   /* the party made with Create Party; empty means the game's own four */
+async function frontMain(){const R=await rules(),art=await frontArt(),F=new TSFront.Front(art,frontIO()),G=new TSGen.Gen(F,R);
+ $('front').hidden=false;$('bar').style.visibility='hidden';FRQ.q.length=0;FRQ.hit=false;
+ try{await F.boot();
+  for(;;){FRQ.hit=false;const c=await F.menu();
+   if(c==='intro'){await F.film(1);continue;}
+   if(c==='create'){made=(await G.createParty(made.slice())).filter(Boolean);continue;}
+   if(c==='exit'||c===null){$('front').hidden=true;$('load').style.display='flex';return;}
+   if(c==='load'){toast('Saved games come later; starting the game.');}
+   break;}}
+ catch(e){console.error(e);}
+ $('front').hidden=true;$('bar').style.visibility='';startGame(made);}
+/* Start Game: the made party, or the game's own four (Gonchar, Delias, Fylo, Turoc) */
+function startGame(m){if(m&&m.length){const best=c=>Math.max(...['fencing','sword','axe_mace','bow','martial_arts','pole_arm','knife','firearms'].map(k=>c.skills[k]|0));
+  party=m.map(c=>({name:c.name,race:c.race,cls:c.archetype||'adventurer',st:[c.str,c.dex,c.int,c.will,c.hlt],weapon:best(c),hp:c.hp,max:c.maxhp,mp:c.mp,mmax:c.maxmp,def:false,portrait:c.portrait,made:c}));}
+ drawParty&&drawParty();loadMap(1,9.5,52.5,0).then(learnMonsters);}
 {const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over');};d.ondragleave=()=>d.classList.remove('over');
  d.ondrop=async e=>{e.preventDefault();d.classList.remove('over');const out=[];
   const walk=async en=>{if(en.isFile)await new Promise(r=>en.file(f=>{out.push(f);r();},r));else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of b)await walk(c);}while(b.length);}};
