@@ -8,6 +8,7 @@
 const VOC=(typeof module!=='undefined'&&module.exports)?require('../audio/voc.js'):root.RabVOC;
 /* the shared reader (audio/voc.js); null where there is no sound to be had from the bytes */
 function readVoc(b){try{const v=VOC.readVoc(b);return v.samples.length?v:null;}catch(e){return null;}}
+const LOUD=.43;   /* (game) beside the AdLib chips: see music.js */
 /* get(name) -> a file's bytes; mixer: the page's one sound output (audio/mixer.js) */
 function create(opts){const get=opts.get,mix=opts.mixer,known=new Map(),last=new Map(),going=new Set();let on=opts.on!==false;mix.soundOn=on;
  /* browsers start sound only from a tap, click or key (Safari only from the end of a tap), so keep listening until it runs */
@@ -17,7 +18,7 @@ function create(opts){const get=opts.get,mix=opts.mixer,known=new Map(),last=new
  /* a sound's length in seconds, 0 when the files don't have it; the mixer is given it the first time */
  function learn(key,bytes){if(known.has(key))return known.get(key);let n=0;try{const v=readVoc(bytes());if(v){mix.add(key,v.samples,v.rate);n=v.samples.length/v.rate;}}catch(e){}known.set(key,n);return n;}
  const file=name=>learn(name,()=>get(name.toLowerCase()+'.voc'));
- function start(key,vol,secs){mix.unlock();const h=mix.play(key,{vol:vol==null?1:vol});if(h){going.add(h);setTimeout(()=>going.delete(h),secs*1000+200);}return h;}
+ function start(key,vol,secs){mix.unlock();const h=mix.play(key,{vol:(vol==null?1:vol)*LOUD});if(h){going.add(h);setTimeout(()=>going.delete(h),secs*1000+200);}return h;}
  /* the same sound over and over in a moment (six heroes struck at once) plays once; false when the files don't have it */
  function play(name,vol){if(!on||!name)return true;const t=performance.now();if(t-(last.get(name)||0)<90)return true;const n=file(name);if(!n)return false;last.set(name,t);start(name,vol,n);return true;}
  /* how long a sound lasts, in seconds (0: not there, or sound is off) */
