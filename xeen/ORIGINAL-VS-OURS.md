@@ -10,7 +10,7 @@ Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4
 |---|---|---|
 | Start-up | Seen side by side | Company signs, opening film, title picture, menus, ten places, Adventurer or Warrior: the same order. Swords: its logo, title and menu |
 | A new game | Screens and saves | The same party, square, facing, purse, food, date and points |
-| The window on the world | Dot for dot, from a square, four ways | Vertigo, Rivercity, outdoors, thick forest, mines, towers, castles, clouds, Darkside and Swords maps: at most 0.03% of the dots differ; one Swords map was 0.65% before a fix and was not measured again |
+| The window on the world | Dot for dot, from a square, four ways | Vertigo, Rivercity, outdoors, thick forest, mines, towers, castles, clouds, Darkside and Swords maps: at most 0.05% of the dots differ; one Swords map was 0.65% before a fix and was not measured again |
 | Monsters in it | Dot for dot at one and two squares; five special kinds by eye | The same apart from which beat of the animation is showing. Tints, ghosts, scattering, dissolving and exchanged colours are the same kind of picture; they are random by nature |
 | How many monsters, and where | Eight places on Clouds and Darkside | The same. Swords' own list was checked on three maps |
 | Hero, belongings, spells, quests, map, control panel, signs, people, questions | Dot for dot where noted | The same but for the mouse pointer |

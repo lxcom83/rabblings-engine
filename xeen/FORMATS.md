@@ -162,3 +162,6 @@ Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 16
 - `.voc`: Creative Voice files, blocks 1, 2 and 9.
 - `.m`: songs. `promus`, `blastmus`, `admus` ... : the sound drivers, each with 181 effects inside. The list of effects is where the driver's fourth entry looks (0adc in INTRO.CC's `promus`). The commands of both are at the top of `music.js`. The CD's settings choose `promus` (Sound Blaster Pro), which plays every note on two chips, one for each speaker. The game takes the driver from INTRO.CC, not the slightly older one in XEEN.CC: recordings of the original matched the first (0.99) and not the second.
 - Which effect goes with what: `effects.js`.
+
+## Our own saves
+Kept by the engine's shared code (`lib/saves.js`), as games `xeen` and `xeen-swords`, for each copy of the game's files: `auto`, `place1` to `place10`, and `aside` (what a loaded game replaced). As a file, one of these is a `.rabsave`. Its `data.save` holds `plays` (for each side: the party, purse, clock, marks, belongings and played time), where the party stands, and what scripts, doors and monsters have changed. Nothing of the game's files is in it. Saves from before 24 December 2026 (`xeenlab-...` in the browser) are copied in once and left where they were. The original's own save files are not read or written.
