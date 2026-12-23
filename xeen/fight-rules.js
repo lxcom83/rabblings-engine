@@ -56,6 +56,8 @@ function turn(o){const key=(x,y)=>x+','+y,count=new Map(),moved=new Set(),shots=
  return shots;}
 /* the squares in view, ahead of the party: monsters wake when they are first seen there */
 function inSight(dx,dy,f){const [fx,fy]=[[0,1],[1,0],[0,-1],[-1,0]][f],a=dx*fx+dy*fy,s=Math.abs(dx*fy-dy*fx);return a>=0&&a<=4&&s<=(a===0?1:a===1?1:a===2?2:4);}
-const XeenFightRules={order,targets,strike,brings,share,leaves,finder,turn,inSight,HATES};
+/* which of its pictures a monster shows: some run round and round, others sway there and back (09cc:14c0) */
+const picture=(n,step,sways)=>{n=Math.max(1,n);if(!sways||n<2)return step%n;const k=step%(2*n-2);return k<n?k:2*n-2-k;};
+const XeenFightRules={picture,order,targets,strike,brings,share,leaves,finder,turn,inSight,HATES};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenFightRules;else root.XeenFightRules=XeenFightRules;
 })(typeof self!=='undefined'?self:this);

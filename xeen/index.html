@@ -421,7 +421,7 @@ function buildIndoors(root){
  /* a square's flag 8 says it has a roof. As in the original, the party sees a ceiling everywhere while it stands under a roof and open sky while it
     does not (roofOrSky) */
  const C=Batch();let anyOpen=false;for(let y=0;y<H&&!anyOpen;y++)for(let x=0;x<W;x++){const c=cellAt(x,y);if(c&&!(c.sq.flags&8)){anyOpen=true;break;}}
- if(anyOpen){addSky(root,'sky.sky');world.sky={bg:scene.background,fog:scene.fog};}
+ if(anyOpen){addSky(root,world.skyFile=skyFile());world.sky={bg:scene.background,fog:scene.fog};}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=cellAt(x,y);if(!c)continue;const q=c.sq,st=MAIN.style;
   const solid=q.north&&q.east&&q.south&&q.west&&!passable(q.north)&&!passable(q.east)&&!passable(q.south)&&!passable(q.west);
   if(solid){world.blocked[y*W+x]=1;continue;}
@@ -451,6 +451,10 @@ const MOUNTAIN=/mnt|mount/;
 const HILL='snotree-mount';
 function sceneryOf(c){const n=XEEN.OUTDOOR_WALLS[c.maze.wallTypes[c.sq.env]]||null;return n==='snotree'&&side.key!=='clouds'?HILL:n;}
 const sceneryFile=n=>(n===HILL?'snotree':n)+'.wal';
+/* night falls at nine in the evening and lifts at five in the morning, except where it is always day (the game's: 1813:1fcb) */
+function skyFile(){const m=side&&side.play&&side.play.minutes,min=m==null?480:m,mz=hereMaze(),id=mz?mz.id:area.id;return (min<300||min>=1260)&&!(id>=89&&id<=112)&&id!==128&&id!==129&&getArt('night.sky')?'night.sky':'sky.sky';}
+function turnSky(){if(!world||!area||(!area.outdoors&&!world.sky))return;const f=skyFile();if(world.skyFile===f)return;world.skyFile=f;const old=area.outdoors?scene.background:world.sky.bg;addSky(null,f);
+ if(!area.outdoors){world.sky={bg:scene.background,fog:scene.fog};world.roof=undefined;}if(old&&old.isTexture)old.dispose();}
 function addSky(root,file){ // the game draws its sky as a fixed picture above the horizon, so we do too
  scene.fog=new THREE.Fog(0x8fb8e8,S*18,S*60);scene.background=new THREE.Color(0x8fb8e8);
  const c=frameCanvas(file,big(file));if(!c)return;
@@ -463,7 +467,7 @@ function addSky(root,file){ // the game draws its sky as a fixed picture above t
 function buildOutdoors(root){
  const B=Batch(),W=area.w,H=area.h,r=rnd(area.id*977+(side.key==='dark'?5:1));
  // sky: the game's own sky picture wrapped round the world
- addSky(root,'sky.sky');
+ addSky(root,world.skyFile=skyFile());
  // what each square holds
  const envName=n=>n&&!getArt(sceneryFile(n))?({dmount:'mount'}[n]||null):n;   // dark mountains (slot 12) exist only on Darkside; elsewhere plain mountains stand in
  const env=(x,y)=>{const c=cellAt(x,y);return c?envName(sceneryOf(c)):null;};
@@ -539,7 +543,7 @@ function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[
 /* monsters shuffle through their standing frames */
 function updateAnim(t){if(!world||!world.mons)return;const scale=S/168,div=artMode==='up2'?2:artMode==='up4'?4:1;
  for(const sp of world.mons.values()){const A=sp.userData.anim;if(!A)continue;let file=A.file,i;
-  if(A.att&&t<A.att.until){file=A.att.file;i=Math.min(A.att.n-1,Math.floor((t-A.att.from)/110));}else{if(A.att){A.att=null;A.cur='x';}if(A.n<2&&A.cur!=='x')continue;i=Math.floor(t/130+A.phase)%Math.max(1,A.n);}
+  if(A.att&&t<A.att.until){file=A.att.file;i=Math.min(A.att.n-1,Math.floor((t-A.att.from)/110));}else{if(A.att){A.att=null;A.cur='x';}if(A.n<2&&A.cur!=='x')continue;i=XeenFightRules.picture(A.n,Math.floor(t/130+A.phase),sp.userData.stats&&sp.userData.stats.sways);}
   const key=file+i;if(key===A.cur)continue;A.cur=key;
   const tx=tex(file,i);if(!tx)continue;sp.material=mat('sp|'+file+'|'+i+'|'+artMode,()=>new THREE.SpriteMaterial({map:tx,alphaTest:0.5}));
   const w=tx.image.width*scale*A.k/div,h=tx.image.height*scale*A.k/div*tall();sp.scale.set(w,h,1);sp.position.y=A.base+h/2;}}
@@ -770,12 +774,14 @@ async function gearMenu(m){const P=play();if(!P.pack)P.pack=[];if(!m.gear)m.gear
   const pick=[...(can.length?['on']:[]),...(worn.length?['off']:[]),...(powerItems(m).length?['use']:[]),'done'][r];if(pick==='done'||pick===undefined)return;
   if(pick==='use'){game.busy=false;try{await useItem(m);}finally{game.busy=true;}continue;}
   if(pick==='on'){const c=await choose(m.name+': put on','',[...can.map(it=>it.name),'Back']);if(c>=can.length)continue;const it=can[c],slot=slotFor(it.g);
+   if(rulesOn()&&!XeenGoods.mayUse(m.cls,it.g)){toast(m.cls+'s can\'t use that.');continue;}   /* the game's own class limits (goods.js) */
    /* rings: two may be worn; any other piece replaces what is already worn in its place (jewellery: the same kind) */
    const isRing=x=>x.cat==='jewellery'&&x.id===1,ng=it.g;
    const out=slot===8?(isRing(ng)?(m.gear.filter(x=>x.worn===8&&isRing(x)).length>=2?m.gear.find(x=>x.worn===8&&isRing(x)):null):m.gear.find(x=>x.worn===8&&x.cat===ng.cat&&x.id===ng.id)):m.gear.find(x=>x.worn===slot);
+   if(out&&out.v&&(out.bonus&64)&&out.cat!=='other'){toast(gearName(out)+' won\'t come off.');continue;}
    if(out){m.gear.splice(m.gear.indexOf(out),1);P.pack.push({name:gearName(out),g:Object.assign({},out,{worn:0})});}
    P.pack.splice(P.pack.indexOf(it),1);m.gear.push(Object.assign({},it.g,{worn:slot}));toast(m.name+' puts on '+it.name+'.');}
-  else{const c=await choose(m.name+': take off','',[...worn.map(gearName),'Back']);if(c>=worn.length)continue;const g=worn[c];m.gear.splice(m.gear.indexOf(g),1);P.pack.push({name:gearName(g),g:Object.assign({},g,{worn:0})});toast(m.name+' takes off '+gearName(g)+'.');}}}
+  else{const c=await choose(m.name+': take off','',[...worn.map(gearName),'Back']);if(c>=worn.length)continue;const g=worn[c];if(g.v&&(g.bonus&64)&&g.cat!=='other'){toast(gearName(g)+' won\'t come off. A temple can lift the curse.');continue;}m.gear.splice(m.gear.indexOf(g),1);P.pack.push({name:gearName(g),g:Object.assign({},g,{worn:0})});toast(m.name+' takes off '+gearName(g)+'.');}}}
  finally{game.busy=false;}}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function gem(m){const r=m.maxHp?m.hp/m.maxHp:0;return r<=0?'⬤ down':r<.34?'🔴 badly hurt':r<.75?'🟡 hurt':'🟢 healthy';}
@@ -928,7 +934,12 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&r
    const stock=P.stocks[sk],sellable=P.pack;
    const merchant=(P.party?P.party.members:[]).some(m=>m.skills&&m.skills[8]);   /* the game's: a Merchant sells at full price, anyone else at half */
    const cost=x=>rulesOn()&&x.g?XeenRules.price(x.g):x.price||30,worth=it=>Math.max(1,Math.floor(cost(it)/(merchant?1:2)));
-   r=await choose(SH.title,money(),['Buy','Sell'+(sellable.length?'':' (nothing to sell)'),'Leave']);
+   const smith=rulesOn()&&id===1&&SH===SHOPS[1],every=smith?[...(P.party?P.party.members:[]).flatMap(m=>(m.gear||[]).map(g=>({g,at:m.name}))),...(P.pack||[]).filter(it=>it.g).map(it=>({g:it.g,it,at:'pack'}))]:[],broken=every.filter(x=>x.g.v&&(x.g.bonus&128));
+   r=await choose(SH.title,money(),['Buy','Sell'+(sellable.length?'':' (nothing to sell)'),...(smith?['Repair'+(broken.length?'':' (nothing broken)'),'Identify']:[]),'Leave']);
+   if(smith&&(r===2||r===3)){const fix=r===2,L=fix?broken:every,what=fix?'fix':'identify',pr=x=>XeenGoods.cost(XeenRules.price(x.g),what);if(!L.length){toast(fix?'Nothing is broken.':'There is nothing to look at.');continue;}
+    const c=await choose(SH.title+(fix?': repair':': identify'),money(),[...L.map(x=>gearName(x.g)+' · '+x.at+' ('+pr(x)+' gold)'),'Back']);if(c>=L.length)continue;const x=L[c],v=pr(x);if(P.gold<v){toast('Not enough gold.');continue;}P.gold-=v;snd.play('coina');
+    if(fix){x.g.bonus&=~128;if(x.it)x.it.name=gearName(x.g);refreshHeroes();toast(gearName(x.g)+' is as good as new.');}
+    else{const W=['Who can use it','To hit','Damage','Of an element','Resistance','Armour','Attribute','Power'],V=classic.H.whatItDoes(x.g);await say(gearName(x.g),W.map((w,i)=>V[i]&&V[i]!=='None'?w+': '+V[i]:'').filter(Boolean).join('\n'),false);}continue;}
    if(r===0){const c=await choose(SH.title+': buy',money(),[...stock.map(x=>x.name+' ('+cost(x)+' gold)'),'Back']);if(c>=stock.length)continue;
     const x=stock[c],pr=cost(x);if(P.gold<pr){toast('Not enough gold.');continue;}P.gold-=pr;stock.splice(c,1);snd.play('coina');
     P.pack.push({name:x.name,g:Object.assign({},x.g),level:1});toast('Bought: '+x.name+'. Use Gear on the party screen to put it on.');}
@@ -1192,7 +1203,10 @@ async function rest(sheltered,fromSpell){if(!side)return;if(!fromSpell&&(game.bu
 /* belongings: names from XEEN.DAT, materials from the game's list (entry 0x3348 in DARK.CC / SWRD.CC); damage and armour numbers are our own */
 function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let L=null;for(const a of (side?side.art:[])){const b=a.getId&&a.getId(0x3348);if(b){L=[];let t='';for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}break;}}
  if(side)side.matNames=L;return L;}
-function gearName(g){const I=itemList(),M=matNames();const pw=rulesOn()&&XeenRules.power(g);
+/* spoiled: cursed things can't be taken off, broken ones do nothing until a smith mends them */
+const spoiled=g=>g&&g.v&&g.cat!=='other'?(g.bonus&64?' (cursed)':'')+(g.bonus&128?' (broken)':''):'';
+function gearName(g){return gearWords(g)+spoiled(g);}
+function gearWords(g){const I=itemList(),M=matNames();const pw=rulesOn()&&XeenRules.power(g);
  if(pw&&I&&I.other[g.mat-1])return cap(I.other[g.mat-1])+' of '+pw.name+' ('+pw.charges+')';   /* "Wand of fireballs (5)": charges left */const base=I&&I[g.cat]?I[g.cat][g.id-1]:null;if(!base)return g.cat==='weapons'?'a weapon':'an item';
  const mat=M&&g.mat&&M[g.mat]?M[g.mat]:'';
  if(rulesOn()&&g.cat!=='other'&&g.v){const sl=XeenRules.slayer(g);return cap(mat+base)+(sl?' '+sl.name:'');}   /* the game's items carry no +bonus; a weapon may be a slayer */
@@ -1859,7 +1873,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1
  if(keys.ArrowLeft||keys.KeyQ||keys.Ttl)player.yaw+=turn;if(keys.ArrowRight||keys.KeyE||keys.Ttr)player.yaw-=turn;
  let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA||keys.Tleft)s--;if(keys.KeyD||keys.Tright)s++;
  if(f||s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}}
- if(SET.look==='c')player.pitch=0;roofOrSky();applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');
+ if(SET.look==='c')player.pitch=0;turnSky();roofOrSky();applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');
  if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+EYE;player.y+=(gy-player.y)*Math.min(1,dt*12);}
  {const b=world.classic&&!player.fly?CLASSIC_VIEW.back:0;camera.position.set(player.x+Math.sin(player.yaw)*b,player.y,player.z+Math.cos(player.yaw)*b);}camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
