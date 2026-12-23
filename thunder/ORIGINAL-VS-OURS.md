@@ -49,6 +49,6 @@ In the YAML files under `rulesets/thunderscape/`, where a mod can change them:
 
 In the code (`thunder/tmain.js`), marked "(ours)" where they are:
 
-- what a potion does, worked out from its name, until the game's own potion effects are read
+- how a potion's or scroll's power (its record's +0x41, read from the game) becomes the strength of the spell it casts: power / 20 steps. Which spell it casts is the game's own (+0x3f). The Potion of Armor's record names Strength, not Armor; we follow the record. Spell 9 in the items' numbering is not in the program's spell table, and no item uses it.
 - how things standing in a square are lit
 - which edge of a square a door stands on, and doors opened by a script staying open
