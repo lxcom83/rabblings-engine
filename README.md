@@ -8,6 +8,10 @@ A first-person 3D engine for the browser, built on Three.js. It is planned to ru
 
 We ship no maps, art, music or text from any other game. Players load files they own, and those files stay on their device.
 
+## Rules for working on the engine
+
+Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the **Master Rules** in `docs/MASTER-RULES.md` (version 1.3). They are also on the web as `docs/rules.html`. Where any other document here disagrees with them, the Master Rules win. `CONTRIBUTING.md` says how to submit work.
+
 ## Making games
 
 - `docs/MODDING.md`: the game format (YAML files in a zip) that the map builder saves and loads, with examples from the sample game.
