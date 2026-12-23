@@ -221,7 +221,7 @@ function notePos(sure){if(!side||!world||(game.busy&&sure!==true)||player.fly||s
 function saveText(a){const plays={};for(const k of advSides(a))if(sides[k].play&&!(k==='dark'&&sides.clouds&&sides[k].play===sides.clouds.play))plays[k]=sides[k].play;
  const mine=advSides(a),done=[...game.done].filter(d=>mine.includes(d.split(':')[0]));
  return JSON.stringify(Object.assign({v:2,doneV:2,at:Date.now()},safePos,{plays,done}),pack);}
-function saveGame(){if(!side||!world||sides[side.key]!==side||!side.play)return false;{const p=side.play.party;if(p&&p.members.length&&!p.members.some(m=>m.hp>0))return false;}   /* never save a fallen party over a living one */notePos();keepSeen();
+function saveGame(){if(!side||!world||sides[side.key]!==side||!side.play)return false;{const p=side.play.party;if(p&&p.members.length&&!anyUp(p.members))return false;}   /* never save a fallen party over a living one */notePos();keepSeen();
  const a=advOf(side.key);if(!curOf(a)||!safePos||advOf(safePos.side)!==a)return false;
  if(!saves.putAuto(a,saveText(a)))return false;lastSave=performance.now();return true;}
 function readSave(a=advOf(side.key)){const t=saves.auto(a);return t?JSON.parse(t,unpack):null;}
@@ -606,6 +606,8 @@ function afflict(m,special){const c=SPECIAL_COND[special];if(!c||m.hp<=0||(m.con
  else if(Math.random()*100>=Math.max(5,25-(luck-10)))return;   /* luck helps shake it off */
  (m.cond||(m.cond={}))[c]=true;toast(m.name+' is '+CONDS[c]+'!');if(window.xeenLayout)xeenLayout.draw(true);}
 const canAct=m=>m.hp>0&&XeenHealth.able(m);
+/* (game) 1b98 (1a90:3d00 in Swords' program): a party goes on while one hero is not paralysed, down, dead, stone or gone for good, whatever the hit points say */
+const anyUp=L=>L.some(m=>{const w=XeenHealth.worst(m);return m.hp>0&&(w<11||w>15);});
 const condList=m=>Object.keys(m.cond||{}).filter(k=>m.cond[k]).map(k=>CONDS[k]);
 function cure(m,c){if(!m.cond||!m.cond[c])return false;delete m.cond[c];return true;}
 /* poison bites as you walk; disease stops resting from healing */
@@ -787,14 +789,14 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
  if(!payFor(m,n))return false;zap(f);return true;}
 /* resting: spell points come back; hit points too if there is food (one per member) */
-async function rest(sheltered,fromSpell){if(!side)return;if(classicFights()){if(!fromSpell&&game.busy)return;const was=game.busy;game.busy=true;try{await resting.rest(!!sheltered);}finally{game.busy=was;}if(!play().party.members.some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}saveGame();return;}if(!fromSpell&&(game.busy||$('party').style.display==='block'||$('setp').style.display==='block'))return;const wasBusy=game.busy;if(!sheltered&&world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}   /* Super Shelter: rest anywhere */const P=play();if(!P.party)return;
+async function rest(sheltered,fromSpell){if(!side)return;if(classicFights()){if(!fromSpell&&game.busy)return;const was=game.busy;game.busy=true;try{await resting.rest(!!sheltered);}finally{game.busy=was;}if(!anyUp(play().party.members)){game.busy=true;await partyFalls(game.gen);}saveGame();return;}if(!fromSpell&&(game.busy||$('party').style.display==='block'||$('setp').style.display==='block'))return;const wasBusy=game.busy;if(!sheltered&&world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}   /* Super Shelter: rest anywhere */const P=play();if(!P.party)return;
  const ms=P.party.members,up=ms.length,food=(P.food||0)>=ms.filter(m=>!XeenHealth.gone(m)).length;game.busy=true;
  try{const r=food&&SET.move==='c'?0:await choose('Rest',food?'Rest for 8 hours? This uses '+up+' food (you have '+P.food+').':'You have no food: resting will not bring back any hit points or spell points.',['Rest','Leave']);if(r!==0)return;   /* with food and no monsters about, the original rests at once */
   /* as the original: with food everyone is whole again, the unconscious too, and paralysis wears off; poison, disease and curses stay. Without food, nothing comes back */
    /* (1813:0d05: a rest takes 470 minutes indoors and 380 outdoors besides the ten turns it lasts; one food for everyone it helps; not the dead, stone or eradicated) */
    for(const m of ms)if(m.cond)delete m.cond.asleep;endSpells();P.rests=(P.rests|0)+1;P.rested=true;passTime(sheltered?480:480);P.rested=true;let fed=0;
    for(const m of ms){if((P.food||0)<1)break;if(XeenHealth.gone(m))continue;P.food--;fed++;setMax(m);XeenHealth.heal(m,m.maxHp);m.sp=m.maxSp;}
-   toast(food?'8 hours pass. Rest complete. Hit points and spell points restored. '+fed+' food consumed.':'8 hours pass. The party is starving!');if(window.xeenLayout)xeenLayout.draw(true);if(!ms.some(m=>m.hp>0))await partyFalls(game.gen);}finally{game.busy=fromSpell?wasBusy:false;}saveGame();}
+   toast(food?'8 hours pass. Rest complete. Hit points and spell points restored. '+fed+' food consumed.':'8 hours pass. The party is starving!');if(window.xeenLayout)xeenLayout.draw(true);if(!anyUp(ms))await partyFalls(game.gen);}finally{game.busy=fromSpell?wasBusy:false;}saveGame();}
 /* belongings: names from XEEN.DAT, materials from the game's list (entry 0x3348 in DARK.CC / SWRD.CC); damage and armour numbers below are (ours), used only when the ruleset will not load */
 function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let L=null;for(const a of (side?side.art:[])){const b=a.getId&&a.getId(0x3348);if(b){L=[];let t='';for(const v of b){if(v===0){L.push(t);t='';}else t+=LETTER[v];}break;}}
  if(side)side.matNames=L;return L;}
@@ -988,23 +990,25 @@ async function pickLock(){const w=wallAhead();if(!w||!w.shut||!w.shut.picked||ga
   if(!canAct(m)){}else if(p.open){const e=XeenDoors.pickExp(L.pick|0,m.level);m.exp=(m.exp||0)+e;toast(m.name+' opens the '+w.shut.name+'.'+(e?' +'+e+' experience.':''));openWall(w,w.shut.picked);}
   else toast(m.name+' can\'t open the '+w.shut.name+'.');if(window.xeenLayout)xeenLayout.draw(true);}
  finally{game.busy=false;}
- if(!scriptHeroesAll().some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}return true;}
+ if(!anyUp(scriptHeroesAll())){game.busy=true;await partyFalls(game.gen);}return true;}
 /* the first two heroes on their feet put their might together; each is hurt a little every time */
 async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!w.shut){toast('There is nothing here to bash.');return;}const two=scriptHeroesAll().filter(canAct).slice(0,2),L=mainMaze(w).locks||{};
  const might=two.reduce((t,m)=>t+statNow(m,0),0);for(const m of two)hurtHero(m,2);if(classic.on())adlib.play(31);else snd.play('pow2');if(window.xeenLayout)xeenLayout.draw(true);
  if(XeenDoors.bashes(might,L[w.shut.strong]|0,rollTo)){toast('The '+w.shut.name+' gives way!');openWall(w,XeenDoors.SMASHED);}else toast('The '+w.shut.name+' holds.');
- if(!scriptHeroesAll().some(m=>m.hp>0)){game.busy=true;await partyFalls(game.gen);}}
+ if(!anyUp(scriptHeroesAll())){game.busy=true;await partyFalls(game.gen);}}
 /* walking freely (and on phones): walking into something shut asks what to do about it */
 let shutAsk=0;async function shutAhead(){const w=wallAhead(),n=performance.now();if(!w||!w.shut||game.busy||n-shutAsk<1500)return;shutAsk=n;const opts=[...(w.shut.picked?['Pick the lock']:[]),'Bash it','Leave it'];
  game.busy=true;let r;try{r=await choose(w.shut.picked?'A locked '+w.shut.name:'A thin wall','',opts);}finally{game.busy=false;}shutAsk=performance.now();if(opts[r]==='Pick the lock')await pickLock();else if(opts[r]==='Bash it')await bashAhead();}
 /* everyone is down. Classic (the fight menu): the game is over, as in the original, and goes on from the last save. Otherwise (ours) a gentler
    way: wake up at the start with half the gold */
+/* (game) looked at after every step and every script: sickness and hunger can finish a party without a fight */
+async function allFallen(){const P=side&&play();if(!P||!P.party||!P.party.members.length||game.busy||anyUp(P.party.members))return false;game.busy=true;await partyFalls(game.gen);return true;}
 async function partyFalls(gen){const P=play();
  if(filmsOn()){await opening.film(side.key==='swords'?'swordsLost':side.key==='dark'?'lostDark':'lostClouds');game.busy=false;if(gen!==game.gen)return;if(SET.fight==='c'&&SET.move==='c'){await titleScreen();return;}}
  if(SET.fight==='c'&&SET.move==='c'){const a=advOf(side.key),d=readSave(a);const r=await choose('The party has fallen','Your adventure ends here.',[...(d&&d.plays?['Load the saved game']:[]),'Start a new game'],true);if(gen!==game.gen){game.busy=false;return;}
   await freshGame();game.busy=false;if(d&&d.plays&&r===0)await loadSave(d,a);else startParty(true);return;}
 await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen){game.busy=false;return;}
- P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>m.hp=Math.max(1,Math.floor(m.maxHp/2)));P.started=false;game.busy=false;startParty();try{combat.reset();}catch(e){}monTick=performance.now()+3000;}
+ P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>{m.hp=Math.max(1,Math.floor(m.maxHp/2));for(const k of ['paralysed','unconscious','dead','stone','eradicated'])if(m.cond)delete m.cond[k];});P.started=false;game.busy=false;startParty();try{combat.reset();}catch(e){}monTick=performance.now()+3000;}
 function stopEvents(){game.gen++;try{combat.reset();}catch(e){}if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 /* ---------- map scripts: who a line speaks to, what it tests and sets (the game's rules; tables in script-data.js) ---------- */
 const XS=XeenScript;
@@ -1061,11 +1065,11 @@ async function fallTo(maze,x,y,dmg,dir,sideKey){const P=play();
  if(!goToMaze(maze,x,y,dir>=0?dir:facing()))tell('The fall leads somewhere not in these files.');
  harm(P.party?P.party.members:[],dmg,0);await splash();
  toast('The party falls!'+(dmg?' Everyone takes '+dmg+' damage.':''));saveGame();
- if(P.party&&!P.party.members.some(m=>m.hp>0))await partyFalls(game.gen);}
+ if(P.party&&!anyUp(P.party.members))await partyFalls(game.gen);}
 /* what the ground does to a party that steps on it (the game's): lava burns, open sky and (without Levitate) cloud drop you */
 async function stepSurface(){if(player.fly||!world)return false;const x=Math.floor(player.x/S),y=Math.floor(-player.z/S),c=cellAt(x,y);if(!c)return false;
  const t=XEEN.SURFACES[c.maze.surfaceTypes[area.outdoors?c.sq.surface:(c.sq.flags&7)]];const P=play();if(!P.party)return false;
- if(t==='lava'){harm(P.party.members,100,2);await splash();toast('The lava burns!');if(!P.party.members.some(m=>m.hp>0)){game.busy=true;try{await partyFalls(game.gen);}finally{game.busy=false;}}return false;}
+ if(t==='lava'){harm(P.party.members,100,2);await splash();toast('The lava burns!');if(!anyUp(P.party.members)){game.busy=true;try{await partyFalls(game.gen);}finally{game.busy=false;}}return false;}
  if(t==='sky'||(t==='cloud'&&!buff('levitate'))){if(side.key==='dark'&&has(0x14,118))return false;   /* Darkside: a quest makes its sky safe */
   const f=XS.fallTarget(side.key,c.maze.id,c.lx,c.ly);game.busy=true;try{await fallTo(f[0],f[1],f[2],100,f[3],f[4]);}finally{game.busy=false;}return true;}
  return false;}
@@ -1111,7 +1115,7 @@ async function runLines(sq,start,depth){
      if(ok){const sv=game.who;game.who=scriptHeroesAll().indexOf(m)+1;const t=give(m2,l.op===29?v3:v2);game.who=sv;if(t)got.push(t);}}
     if(got.length)toast([...new Set(got)].join(', '));break;}
    case 33:{const d=1+Math.floor(Math.random()*Math.max(1,p[1]));harm(scriptHeroes(),d,p[0]);await splash();toast((game.who?scriptHeroes().map(m=>m.name).join(', ')+' takes ':'Everyone takes ')+'up to '+d+' damage!');
-    const P=play();if(P.party&&!P.party.members.some(m=>m.hp>0)){await partyFalls(gen);return 'moved';}break;}
+    const P=play();if(P.party&&!anyUp(P.party.members)){await partyFalls(gen);return 'moved';}break;}
    case 34:addEdit({side:side.key,maze:sq.maze.id,kind:'wobj',i:p[0],x:p[1]>127?p[1]-256:p[1],y:p[2]>127?p[2]-256:p[2]});break;   // a wall picture moves
    case 35:addEdit({side:side.key,maze:sq.maze.id,kind:'surf',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],val:p[2]});break;   // the ground of a square changes
    case 42:{const mob=sq.maze.maze?sq.maze.maze.mob:sq.maze.mob,P=play(),alive=i=>{const sp=world&&world.mons&&world.mons.get(sq.maze.id+':'+i);if(sp)return !sp.userData.dead&&sp.visible!==false;   /* a monster that is placed: is it still standing? */
@@ -1159,7 +1163,7 @@ async function runLines(sq,start,depth){
     else{const ms=scriptHeroes();yes=ms.some(m=>scriptTest(c,v,l.op-8,m));}   /* the game's tests: 8 at least, 9 equal, 10 at most; any hero will do unless one was chosen */
     if(yes)next=to;break;}
    case 12:{const g=giveTake(p);if(!canTake(g.take[0],g.take[1])){if(classic.on()&&(g.take[0]===0x22||g.take[0]===0x23)){adlib.play(adlib.N.no);await classicNote(XeenProgram.fmt(classic.H.word('Not enough %s in the','\x03c\x0b012Not enough %s in the %s!\x03l'),g.take[0]===0x22?'Gold':'Gems','Party'));return 'exit';}toast(g.take[0]===0x22?'Not enough gold.':g.take[0]===0x23?'Not enough gems.':'You don\'t have what is needed.');return 'exit';}take(g.take[0],g.take[1]);const got=give(g.give[0],g.give[1]);if(got)toast(got);break;}   /* what can't be paid ends the script */
-   case 20:{const by=game.who>=1&&game.who<9?scriptHeroes()[0]:null,box=rulesOn()&&chestHere(sq);if(box){const r=await openChest(box,sq,by||scriptHeroesAll().find(canAct)||scriptHeroesAll()[0]);if(!r)return scriptHeroesAll().some(m=>m.hp>0)?'exit':(await partyFalls(gen),'moved');}
+   case 20:{const by=game.who>=1&&game.who<9?scriptHeroes()[0]:null,box=rulesOn()&&chestHere(sq);if(box){const r=await openChest(box,sq,by||scriptHeroesAll().find(canAct)||scriptHeroesAll()[0]);if(!r)return anyUp(scriptHeroesAll())?'exit':(await partyFalls(gen),'moved');}
     if(rulesOn()&&await treasure(p,by))break;
     const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
      let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const t=give(k,v);if(t)got.push(t);}
@@ -1172,7 +1176,7 @@ async function runLines(sq,start,depth){
    case 19:{const x=p[0]>127?p[0]-256:p[0],y=p[1]>127?p[1]-256:p[1];for(const d of (p[2]===4?[0,1,2,3]:[p[2]&3]))addEdit({side:side.key,maze:sq.maze.id,kind:'wall',x,y,dir:d,val:p[3]});}break;   /* a wall changes: levers, secret doors (4: every side) */
    case 11:{const x=p[1]===0x80?-128:(p[1]>127?p[1]-256:p[1]),y=p[2]===0x80?-128:(p[2]>127?p[2]-256:p[2]);addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x,y});break;}   /* an object moves or goes */
    case 22:{const P=play(),dmg=(p[0]|p[1]<<8)||1;harm(scriptHeroes(),dmg,p[2]);await splash();toast((game.who?scriptHeroes().map(m=>m.name).join(', ')+' takes ':'The party takes ')+(p[2]?'up to ':'')+dmg+' damage!');
-    if(P.party&&!P.party.members.some(m=>m.hp>0)){await partyFalls(gen);return 'moved';}break;}   /* a trap or a hurt */
+    if(P.party&&!anyUp(P.party.members)){await partyFalls(gen);return 'moved';}break;}   /* a trap or a hurt */
    case 26:return;
   }
   pc=next;}}
@@ -1198,6 +1202,7 @@ async function checkEvents(use){
  game.lastKey=key;if(classic.talk)classic.talk.quiet();if(stepped)notePos(true);   /* a save made while something goes on here keeps this step */
  if(stepped)musicHere();
  if(stepped&&rulesOn()&&await stepSurface())return;   /* lava, open sky, cloud */
+ if(await allFallen())return;
  if(!world.events)world.events=areaEvents();const sq=world.events.get(sqk);const idle=async()=>{if(use&&classic.on()&&thingAt()){game.busy=true;try{await classicNote(classic.H.word('Nothing here','\x03c\x0b010Nothing here.'));}finally{game.busy=false;}}};if(!sq)return idle();
  {const k=side.key+':'+sq.maze.id+':'+sq.x+','+sq.y;if(game.done.has(k+'~old')){game.done.delete(k+'~old');   /* an older save: undo the whole-square silence, keep the lines the game changed */
    for(const l of sq.lines)if(l.op===24)for(const t of sq.lines)if(t.line===l.p[0]&&(t.dir===l.dir||t.dir===4||l.dir===4))game.done.add(altKey(sq,t)+'='+l.p[1]);game.altCache=null;}}
@@ -1205,7 +1210,7 @@ async function checkEvents(use){
  const lines=sq.lines.filter(l=>l.dir===f||l.dir===4);const first=lines.find(l=>l.line===0);if(!first)return idle();
  if(!use&&!actsAlone())return;
  if(first.dir===4&&!arrived)return;   // events for any direction only run as you step on
- game.busy=true;try{await runScript(sq,lines.filter(l=>l.dir===first.dir||l.dir===4||l.dir===f).sort((a,b)=>a.line-b.line));}catch(e){console.error(e);}finally{game.busy=false;if(world&&world.dirty){world.dirty=false;rebuildKeep();}}}
+ game.busy=true;try{await runScript(sq,lines.filter(l=>l.dir===first.dir||l.dir===4||l.dir===f).sort((a,b)=>a.line-b.line));}catch(e){console.error(e);}finally{game.busy=false;if(world&&world.dirty){world.dirty=false;rebuildKeep();}}await allFallen();}
 
 // ---------- the player ----------
 const player={x:0,z:0,y:build3d.eye,yaw:0,pitch:0,fly:false};
