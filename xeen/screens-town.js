@@ -23,7 +23,7 @@ function create(H){
  async function ask(t){s.open(21);s.draw('confirm.icn',0,129,112);s.draw('confirm.icn',2,185,112);s.text(21,t);s.setButtons([[129,112,24,20,'Y'],[185,112,24,20,'N']]);s.show();
   let r;for(;;){const k=await s.key();if(k==='Y'||k==='N'||k==='Escape'||k===null){r=k==='Y';break;}}s.close(21);s.show();return r;}
  /* pay from the purse: false, with the game's words, when there isn't enough */
- async function pay(n,gems,bank){const P=H.purse(),k=gems?(bank?'bankGems':'gems'):(bank?'bank':'gold');if((P[k]|0)<n){await note(fmt(say('Not enough %s in the','\x03c\x0b012Not enough %s in the %s!\x03l'),gems?'Gems':'Gold',bank?'Bank':'Party'));return false;}P[k]-=n;return true;}
+ async function pay(n,gems,bank){const P=H.purse(),k=gems?(bank?'bankGems':'gems'):(bank?'bank':'gold');if((P[k]|0)<n){H.fx(21);await note(fmt(say('Not enough %s in the','\x03c\x0b012Not enough %s in the %s!\x03l'),gems?'Gems':'Gold',bank?'Bank':'Party'));return false;}P[k]-=n;return true;}
  /* ---------- one visit ---------- */
  async function visit(id){const only=id>=14&&id<=17?id-14:null;if(only!==null)id=1;   /* Swords' four shops: the smith's room, but one kind of goods */
   const d=dark(),name=ROOMS[id],n=FILES[d][id],loop=LOOP[d][id],B=BUTTONS[id];if(!s.sprite(name+'1.twn'))return false;

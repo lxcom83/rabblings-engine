@@ -56,10 +56,11 @@ function create(ctx){
   const mb=el('button','lay-menu');mb.title='Menu';mb.dataset.icon='icons/menu';mb.textContent='☰';mb.onclick=()=>document.body.classList.toggle('bar-open');
   document.body.appendChild(mb);if(window.RabSkin)RabSkin.apply(mb);}
  /* frame buttons: movement ones are held, the rest act on release; the pressed picture shows while held */
- function hold(s,b){const act=b[3];
-  const down=e=>{e.preventDefault();pressed=b;if(act.startsWith('key:'))ctx.press(act.slice(4),true);draw(true);};
-  const up=()=>{if(pressed!==b)return;pressed=null;if(act.startsWith('key:'))ctx.press(act.slice(4),false);else ctx.act(act);draw(true);};
-  s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))ctx.press(act.slice(4),false);draw(true);}});}
+ function hold(s,b){const act=b[3];let since=0;
+  const release=()=>{const wait=70-(performance.now()-since);if(wait>0)setTimeout(()=>ctx.press(act.slice(4),false),wait);else ctx.press(act.slice(4),false);};   /* the quickest tap still counts as a step */
+  const down=e=>{e.preventDefault();pressed=b;if(act.startsWith('key:')){since=performance.now();ctx.press(act.slice(4),true);}draw(true);};
+  const up=()=>{if(pressed!==b)return;pressed=null;if(act.startsWith('key:'))release();else ctx.act(act);draw(true);};
+  s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))release();draw(true);}});}
 
  function draw(force){if(!ctx.pal())return;   /* nothing to draw with until the game files are in */
   if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
