@@ -63,7 +63,7 @@ function create(ctx){
     const nm=ctx.specialName(v);L.push(!sw&&(i===17||i===26||i>=79)?n+' '+nm+(n>1?'s':' '):nm);}return L;},
   quests(){const T=lines('qnotes.bin'),L=[];let a=0,b=0;for(let i=0;i<56;i++){if(!ctx.questFlag(i+1))continue;if(ctx.side()!=='swords'){if(i<29&&!a){a=1;L.push(H.word('04Clouds of Xeen','*-- \x0c04Clouds of Xeen\x0cd --'));}if(i>28&&!b){b=1;L.push(H.word('04Darkside of Xeen','*-- \x0c04Darkside of Xeen\x0cd --'));}}L.push(T[i]||'');}return L;},
   autoNotes(){const T=lines('qnotes.bin'),L=[];let a=0,b=0;for(let i=0;i<128;i++){if(!ctx.noteFlag(i+1))continue;if(ctx.side()!=='swords'){if(i<72&&!a){a=1;L.push(H.word('04Clouds of Xeen','*-- \x0c04Clouds of Xeen\x0cd --'));}if(i>71&&!b){b=1;L.push(H.word('04Darkside of Xeen','*-- \x0c04Darkside of Xeen\x0cd --'));}}L.push(T[i+56]||'');}return L;},
-  gameName:()=>ctx.gameName(),repaint:()=>ctx.repaint(),options:()=>ctx.options(),words:()=>ctx.options().text,setOption:k=>ctx.setOption(k),save:()=>ctx.save(),saveName:()=>ctx.saveName(),slots:()=>ctx.slots()};
+  gameName:()=>ctx.gameName(),repaint:()=>ctx.repaint(),spoken:()=>ctx.spoken(),hushSpeech:()=>ctx.hushSpeech(),options:()=>ctx.options(),words:()=>ctx.options().text,setOption:k=>ctx.setOption(k),save:()=>ctx.save(),saveName:()=>ctx.saveName(),slots:()=>ctx.slots()};
  const town=root.XeenTown.create(H);H.townScreen=town;const helpers=Object.assign({},town);H.town=Object.assign(i=>lines('tavern.bin')[i]||'',helpers);
  const hero=root.XeenHero.create(H),magic=root.XeenMagic?root.XeenMagic.create(H):null,fight=root.XeenFightScreen?root.XeenFightScreen.create(H):null;
  const talk=root.XeenTalk?root.XeenTalk.create(H):null;const map=root.XeenMap?root.XeenMap.create(H):null;H.magicScreen=magic;H.heroScreen=hero;

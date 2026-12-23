@@ -87,6 +87,8 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
 {const V=require('../xeen/saves.js'),d=new Map(),store={getItem:k=>d.has(k)?d.get(k):null,setItem:(k,v)=>{if(v==='too big')throw new Error('full');d.set(k,v);}},s=V.create(store);
  ok(s.put('world',2,'Before the tower','{"a":1}')&&s.list('world')[2].name==='Before the tow'+'e'&&s.data('world',2)==='{"a":1}'&&!s.list('swords').some(Boolean),'named saves');ok(!s.put('world',2,'x','too big')&&s.data('world',2)==='{"a":1}','a full browser keeps the old one');}
 {const Q=require('../xeen/program.js');ok(Q.fmt('%s has %lu%% %02u|%+d|%3d','Tyro',5,7,3,-1)==='Tyro has 5% 07|+3| -1'&&Q.say(Q.read(null),'x','ours')==='ours','the program\'s lettering codes, and our words without it');}
+{const W=require('../xeen/speech.js').where,near=(a,b)=>Math.abs(a-b)<.001;const a=W('clouds',[23,111,4,219,9]),b=W('dark',[22,30,0,14,9]),c=W('dark',[102,1,0,100,0]);
+ ok(a.file==='xeen23.ogg'&&near(a.from,11.35-1/3)&&near(a.to,25.23)&&b.file==='xeen52.ogg'&&b.from===0&&near(b.to,23.18)&&c.file==='xeen32.ogg'&&near(c.from,6*60+55.36-1/3),'where a spoken line lies on the discs (the first as DOSBox-X played it)');}
 /* warzone.js, played through with answers written down */
 const WZ=(async()=>{const W=require('../xeen/warzone.js');ok([1,2,3,4,11,12,13,21,112].map(W.nth).join()==='1st,2nd,3rd,4th,11th,12th,13th,21st,112th','first, second ... twelfth');
  ok([1,2,3,4,5,6,7,8,9,10].every(l=>[1,2,3,4,5,6,7].every(d=>{const k=W.kind(l,()=>d);return k>=1&&k<=67&&k!==59&&k!==28;})),'the monsters of every level');ok(W.spot((a,b)=>b===11?5:8).join()==='5,5','no one starts inside a post');
