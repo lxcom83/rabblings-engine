@@ -120,6 +120,8 @@ The game program's data file XEEN.DAT (in the WORLD folder for World of Xeen, in
 
 Name (16 bytes), experience (4 bytes at 16), hit points (2 at 20), armour 22, speed 23, attacks per round 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47. Checked: Slime 50 exp / 2 HP, Giant Bat 60 / 10, Snake Man 5000 / 50, Cloud Golem 175 HP, Robber Boss carries 400 gold. The fight rules in the viewer are our own simple ones that use these numbers.
 
+**Swords of Xeen's monsters are in its program** (`XEEN.DAT` of Swords, read at 0959:0896; the table begins the program's segment 3ea0): 151 records of the same 60 bytes, number 0 without a name, number 1 Whirlwind. Its archive also holds World of Xeen's `xeen.mon` and `dark.mon`, but the program never opens them; 26 of Darkside's first 95 have other numbers in Swords, and 95 to 150 are its own. Checked in play: number 55, a blue thief, on maps 24 and 38.
+
 ## Spells (spells.xen)
 
 `spells.xen` (in DARK.CC and SWRD.CC) is the list of spell names in alphabetical order, separated by zero bytes. Which class may cast which spell, and the real costs, live in the game program and are not decoded yet; the viewer uses its own small table of costs and effects for a dozen spells, and only offers a spell if its name is in the player's list.

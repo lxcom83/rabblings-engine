@@ -22,6 +22,11 @@ function read(b){
  const w=indexOf(b,[0,0,237,0,225,0,0,0,235,0,70,0,52,0]),e=w<0?-1:indexOf(b,[0xb1,6,0xd3,0xe6,0x81,0xc6],w);
  if(e>=0){const o=w-((w-u16(b,8)*16)&15)+u16(b,e+6);if(o+20*64<=b.length)P.borders=Array.from({length:20},(_,i)=>b.slice(o+i*64,o+i*64+64));P.partyWindowY=u16(b,w-14+0x6e+72);}
  return P;}
+/* (game) 0959:0896: Swords of Xeen keeps its monsters in the program itself (60 bytes each, as in xeen.mon), and never opens the two lists of World of Xeen that lie in its archive. The bytes of that table, or null */
+function monsterTable(b){
+ if(!b)return null;const first=ascii('Whirlwind\0'),name=o=>{let i=0;while(i<16&&b[o+i]>31&&b[o+i]<127)i++;if(!i)return false;for(;i<16;i++)if(b[o+i])return false;return true;};
+ for(let at=indexOf(b,first);at>=0;at=indexOf(b,first,at+1)){let n=0;while(at+(n+1)*60<=b.length&&name(at+n*60)&&n<255)n++;if(n>=20&&at>=60)return b.slice(at-60,at+n*60);}   /* number 0 has no name; the list begins with it */
+ return null;}
 /* one of the program's words, found by a piece of it ('=' in front: by the whole of it); ours when it isn't there */
 function say(P,piece,ours){const c=P.cache||(P.cache=new Map()),k=piece;if(!c.has(k))c.set(k,P.strings.find(piece[0]==='='?s=>s===piece.slice(1):s=>s.includes(piece)));const t=c.get(k);if(t===undefined)return ours;
  let i=ours?t.indexOf(ours.slice(0,2)):0;if(!(i>0&&i<=t.indexOf(piece.replace(/^=/,''))))return t;   /* some have a few numbers of a table run on in front: those go, layout marks stay */
@@ -29,6 +34,6 @@ function say(P,piece,ours){const c=P.cache||(P.cache=new Map()),k=piece;if(!c.ha
 /* fill in a line's blanks the way C does: %s %d %u %lu %c %+d %02u %3d %% */
 function fmt(t,...a){let i=0;return t.replace(/%([+0]?)(\d*)l?([sduc%])/g,(m,f,w,k)=>{if(k==='%')return '%';const v=a[i++];if(k==='s'||k==='c')return String(v==null?'':v);
   let s=String(Math.trunc(+v||0));if(f==='+'&&+v>=0)s='+'+s;return s.padStart(+w||0,f==='0'||(w&&w[0]==='0')?'0':' ');});}
-const XeenProgram={read,say,fmt,WINDOWS,INKS};
+const XeenProgram={read,monsterTable,say,fmt,WINDOWS,INKS};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenProgram;else root.XeenProgram=XeenProgram;
 })(typeof self!=='undefined'?self:this);

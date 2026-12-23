@@ -56,6 +56,8 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
  ok([1,2,3,9,14].map(H.trainingCost).join()==='10,40,90,810,1960','training costs');
  const T=H.temple('clouds',28),R=H.temple('dark',31);
  ok(H.healCost(T,9,true,1,false)===180&&H.healCost(T,9,false,0,true)===950&&H.healCost(R,9,true,0,false)===100&&H.healCost(R,1,false,0,true)===200&&H.curseCost(T,9)===180&&H.curseCost(R,9)===280,'temple prices, as their screens showed them');}
+{/* Swords' monsters lie in its program */const Pr=require('../xeen/program.js'),b=new Uint8Array(60*30+50),put=(o,t)=>{for(let i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i);};for(let k=1;k<=25;k++){put(17+60*k,k===1?'Whirlwind':'Beast'+k);b[17+60*k+47]=k+100;}b.fill(200,17+60*26);
+ const t=Pr.monsterTable(b),L=t&&X.readMonsters(t);ok(L&&L.length===26&&L[0].name===''&&L[1].name==='Whirlwind'&&L[25].image===125&&Pr.monsterTable(new Uint8Array(500))===null&&Pr.monsterTable(null)===null,'the monsters in Swords of Xeen\'s program are found, and nothing is made of a file without them');}
 {const S=require('../xeen/script-data.js');ok(S.endingFor('swords',49)===null&&S.endingFor('swords',84)==='swords'&&S.endingFor('clouds',78)==='clouds','no false victory at Greyhaven\'s gate in Swords of Xeen');}
 /* fight-rules.js, goods.js, health.js, spells.js, saves.js and program.js: hand-made heroes and monsters, the dice held still or seeded */
 {const R=require('../xeen/fight-rules.js'),h=(cls,cond,o)=>Object.assign({cls,cond:cond||{},hp:10,level:1,gear:[]},o),hi=(a,b)=>b,lo=(a,b)=>a;
