@@ -46,6 +46,7 @@ Monsters of cold, poison, energy and magic were not counted.
 - The roads that lead to the endings: each was reached from a save changed to stand before it.
 - Views: monsters that bob in the air, more than one hung picture at once, the exact beat of the animation.
 - Swords' tavern and temple prices in Sand Town; Darkside water.
+- A party that dies of sickness between fights: the rule is from the program, seen in ours only.
 - Dreams while resting and being interrupted at night: from the program, seen in ours only.
 - What byte 820 of a map does is not known.
 
@@ -66,4 +67,12 @@ Monsters of cold, poison, energy and magic were not counted.
 
 **Only when a file is missing:** plain stand-ins for treasure, weapon dice, armour, spells and fight numbers without the ruleset; our own words and plain window edges without `XEEN.DAT`.
 
-LONGPLAY
+## Long play
+
+A program that presses only a player's keys played four hours on 24 December. It hunts, dresses the party, casts, rests, shops, trains, brings quest things back, saves and loads. It finished no game.
+
+- **World of Xeen,** from New Game, two hours: Vertigo and the lands around it, the first level of the Dwarf Mine, Castleview by the pyramid, its sewers and two Darkside lands. The best party reached levels 5, 5, 5, 6, 1 and 5, and was then lost with only an old save to go back to. No quest finished.
+- **Darkside,** no session of its own; a party put into Castleview played 24 minutes the day before.
+- **Swords of Xeen,** two hours: Greyhaven, the land outside, Hart, its tower door and its sewers. One errand done. The party stayed at level 9 and fell often.
+
+Not reached by playing: most towns, dungeons and quests, and every ending. All 87 saves that were left and loaded again came back the same.
