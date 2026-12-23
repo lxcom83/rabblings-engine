@@ -1,5 +1,5 @@
 /* Rabblings engine: Quarantine's game rules for driving a fare. Our own code.
-   A waving person stops the cab ("PASSENGER PICKUP"); pull up beside them and stop, and they get in and ask.
+   A waving person stops the cab (the ruleset's pickup words); pull up beside them and stop, and they get in and ask.
    Y (or Enter) takes the fare, N (or E) turns it down; E also throws a passenger out on the way.
    The wayfinder points at where they want to go; the meter starts at the fare and ticks down; arrive and stop to be
    paid what is left on the meter. Rules a modder might change are in RULES (and the YAML ruleset). */
@@ -16,7 +16,7 @@ function Game(D,things,talk,opts={}){const {rand=Math.random,say,face,sound=()=>
     const speed=Math.abs(P.vel);
     /* people near the road wave; a waving one comes back into the cab's reach */
     for(const t of things.list){if(t.kind!=='ped')continue;const d=Math.hypot(t.x-P.x,t.z-P.z);
-      if(t.state==='walk'&&t.fare&&!st.fare&&!st.job&&d<RULES.hailRange*SQ){t.state='wave';say('PASSENGER PICKUP');sound(['TAXI1','TAXI2','TAXI3','TAXI4','TAXI8'][Math.floor(rand()*5)]);}
+      if(t.state==='walk'&&t.fare&&!st.fare&&!st.job&&d<RULES.hailRange*SQ){t.state='wave';say((opts.labels&&opts.labels.pickup)||'');sound(['TAXI1','TAXI2','TAXI3','TAXI4','TAXI8'][Math.floor(rand()*5)]);}
       if(t.state==='wave'&&(st.fare||d>RULES.hailRange*SQ*1.6))t.state='walk';
       /* running people over */
       if((t.state==='walk'||t.state==='wave')&&speed>RULES.runOverSpeed&&d<RULES.runOverRange+0.3){t.state='dead';t.dead=0;st.kills++;sound(['AARGH1','AARGH2','AARGH3'][Math.floor(rand()*3)]);}}

@@ -4,16 +4,26 @@
    links up: Weapon King (WEAPKING.IMG) sells guns, missiles, mines and ammunition; Repair Master (REPAIRMA.IMG)
    fixes the cab and sells batteries, armour and nitro. An exit garage (BAYL, "restricted access") leads on to
    the next district once its work is done. Prices, stock and amounts come from the player's GAME.ENC and BSTOCK.ENC,
-   the goods' words from SKIPIT.EXE; which garage block is which shop is ours (marked so in the YAML ruleset). */
+   the goods' words from SKIPIT.EXE; which garage is which kind comes from the game's own BAY?.DAT. */
 (function(root){
 'use strict';
 const SQ=8;
-/* garage blocks per district (from the program) and which kind each is (ours, from the signs on its walls) */
+/* garage blocks per district (from the program); used to find the garages when BAY?.DAT is not to hand */
 const BAYS={0:{0x21:'repair',0x60:'exit'},1:{0x35:'weapon',0x77:'repair',0x36:'exit'},2:{0x72:'repair',0x62:'weapon',0x2c:'exit',0x6e:'weapon'},3:{0x21:'repair',0x70:'exit'},4:{0x21:'repair'}};
-function find(M,cityNo,rand=Math.random){const kinds=BAYS[cityNo]||{},out=[];
+/* BAY?.DAT: 40-byte records, one per garage: kind (1 repair, 2 exit, 3 weapon: the program opens Weapon King for 3 and
+   Repair Master otherwise, and labels them REPAIR BAY, EXIT BAY, WEAPON BAY), the district, then x and y in game units
+   (512 to a square) measured from the city's own corner, which sits at a fixed offset from the map's (game) */
+const KIND={1:'repair',2:'exit',3:'weapon'};
+function readBays(b){const out=[];if(!b)return out;const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
+  for(let o=0;o+40<=b.length;o+=40)out.push({kind:KIND[dv.getInt16(o,true)]||'repair',x:dv.getUint32(o+4,true)/512,y:dv.getUint32(o+8,true)/512});return out;}
+function find(M,cityNo,rand=Math.random,recs){const kinds=BAYS[cityNo]||{},out=[];
   for(let ty=0;ty<M.h;ty++)for(let tx=0;tx<M.w;tx++){const v=M.t[ty*M.w+tx],k=kinds[v&127];if(!k)continue;
-    let kind=k;if(cityNo===4)kind=(tx*7+ty*13)%4===0?'weapon':'repair';   /* the Wharf has one garage block: some sell guns (ours) */
-    out.push({kind,tx,ty,rot:(v>>8)&3,x:(tx+0.5)*SQ,z:(ty+0.5)*SQ});}
+    out.push({kind:k,tx,ty,rot:(v>>8)&3,x:(tx+0.5)*SQ,z:(ty+0.5)*SQ});}
+  /* each garage's kind from the game's own records: the offset that lines every record up with a garage square */
+  if(recs&&recs.length){const votes=new Map();for(const r of recs)for(const q of out){const k=(r.x-q.tx)+','+(r.y-q.ty);votes.set(k,(votes.get(k)||0)+1);}
+    let best=null,n=0;for(const [k,v] of votes)if(v>n){n=v;best=k;}
+    if(best&&n>=Math.min(out.length,recs.length)*0.8){const [dx,dy]=best.split(',').map(Number),at=new Map(out.map(q=>[q.tx+','+q.ty,q]));
+      for(const r of recs){const q=at.get((r.x-dx)+','+(r.y-dy));if(q){q.kind=r.kind;q.game=true;}}}}
   return out;}
 /* The program's own lists (read from SKIPIT.EXE's loader):
    GAME.ENC, raw int16: five words, then 30 Weapon King records and 12 Repair Master records of four words each:
@@ -31,14 +41,16 @@ function readGame(b){const v=o=>{const x=b[o]|b[o+1]<<8;return x>32767?x-65536:x
      1.1 seconds a square a fare allows */
   return {head:[0,2,4,6,8].map(o=>v(o)),weapons,repair,people:[0,1,2,3,4].map(i=>v(0x15a+i*2)),allow:[0,1,2,3,4].map(i=>v(0x164+i*2))};}
 function readStock(b){const out=[];for(let c=0;c*100+100<=b.length;c++){const f=[];for(let i=0;i<50;i++)f.push((b[c*100+i*2]|b[c*100+i*2+1]<<8)!==0);out.push(f);}return out;}
+const TEXTKEYS={words:[],first:''};
 function goods(texts,game,stock,cityNo){const items=[];
   /* the texts run on one after another; a few stray letters can stick to a text's start. Take off the fewest that
      leave a first word found elsewhere in the texts (or a few plain words). */
-  const dict=new Set(['ADVANCED','MODIFIED','CIRCULAR','EXPLOSIVE','HOOD','ROOF','MATTER','SPIKE','HOVER','REMOTE','MULTI-TARGETED','BALLISTIC','TARGETED','HEADLIGHT','REGULAR','HEAVY','ARMOR','URANIUM','NAPALM...THE','THEY\'RE','FOR','REFILLS','PROTECT','INEXPENSIVE','ROLLER','GASOLINE','BUMPER','MAXI-OCTANE','10','20','60','1','IN','PLANNING','FRITTERING','WHY','THIS','TOUGH','DON\'T']);
+  /* (the words that help line the texts up, and the first weapon's name, are listed in the ruleset: shops.text_keys) */
+  const dict=new Set(TEXTKEYS.words||[]);
   for(const {text} of texts)for(const w of text.split(/[#\s]+/).slice(1))if(/^[A-Z][A-Z-]{3,}$/.test(w))dict.add(w);
   const clean=s=>{s=s.replace(/^\s+/,'');for(let k=0;k<=3;k++){const w=s.slice(k).split(/\s/)[0];if(dict.has(w))return s.slice(k);}return s;};
   const list=texts.map(t=>t.text.split('#').map(x=>x.trim())).filter(p=>p.length>=3);
-  const start=list.findIndex(p=>/ROOF MOUNTED RAIL GUN/.test(p[0]));if(start<0)return {weapons:[],repair:[]};
+  const first=TEXTKEYS.first||'';const start=first?list.findIndex(p=>p[0].includes(first)):-1;if(start<0)return {weapons:[],repair:[]};
   const used=[...Array(30).keys()].filter(i=>!SLOTS_EMPTY.has(i)&&i!==GUNS_SLOT);
   let k=start;const wt={},at={};for(const i of used)wt[i]=list[k++];k++;   /* then the "GUNS" text */
   for(const i of used)at[i]=list[k++];
@@ -81,6 +93,6 @@ function shopScene(kind,S0,{img,font,small,goods:all,G,say,sound,onLeave}){let s
         G.owned=G.owned||[];if(!G.owned.includes(it.slot))G.owned.push(it.slot);if(it.slot>=25){G.gun=it.slot;G.ammoMax=it.max;}}
       else if(e.code==='Escape'){onLeave();}},
     get shelf(){return shelf;},get sel(){return sel;}};}
-const api={BAYS,find,goods,shopScene,SHELVES,PRICES,readGame,readStock,ammoCost};
+const api={TEXTKEYS,readBays,BAYS,find,goods,shopScene,SHELVES,PRICES,readGame,readStock,ammoCost};
 if(typeof module!=='undefined')module.exports=api;else root.QSHOP=api;
 })(typeof window!=='undefined'?window:globalThis);

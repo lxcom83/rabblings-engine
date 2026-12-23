@@ -2,6 +2,7 @@
 const assert=require('assert');
 const QR=require('../quarantine/qr.js'),QFLI=require('../quarantine/fli.js'),QEXE=require('../quarantine/qexe.js'),QA=require('../audio/voc.js');
 const QF=require('../quarantine/qfares.js'),QC=require('../quarantine/qcombat.js'),QS=require('../quarantine/qshop.js'),QSC=require('../quarantine/qscreen.js');
+{const Y=require('../mod/yaml.js'),R=Y.parse(require('fs').readFileSync(require('path').join(__dirname,'../rulesets/quarantine/rules.yaml'),'utf8'));Object.assign(QS.TEXTKEYS,R.shop_text);}   /* the shop texts' keys come from the ruleset */
 let n=0;const ok=(c,m)=>{assert(c,m);n++;};
 const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
 
@@ -72,6 +73,9 @@ const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
 
 // --- the ruleset parses
 {const vm=require('vm'),fs=require('fs');const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../mod/yaml.js','utf8')+';this.Y=RabYaml;',ctx);
- const d=ctx.Y.parse(fs.readFileSync(__dirname+'/../rulesets/quarantine/rules.yaml','utf8'));ok(d.game==='quarantine'&&d.districts.length===6&&d.districts[0].garages.b35==='weapon'&&d.start.at[0]===69376,'ruleset');}
+ const d=ctx.Y.parse(fs.readFileSync(__dirname+'/../rulesets/quarantine/rules.yaml','utf8'));ok(d.game==='quarantine'&&d.districts.length===6&&d.districts[0].id==='kcity'&&d.labels.pickup.length>0&&d.start.at[0]===69376,'ruleset');}
 
+{const R=[];const b=new Uint8Array(80);const dv=new DataView(b.buffer);dv.setInt16(0,3,true);dv.setUint32(4,(10+5)*512,true);dv.setUint32(8,(2+7)*512,true);dv.setInt16(40,2,true);dv.setUint32(44,(1+5)*512,true);dv.setUint32(48,(3+7)*512,true);
+ const recs=QS.readBays(b);const M={w:20,h:10,t:new Uint16Array(200)};M.t[2*20+10]=0x21;M.t[3*20+1]=0x21;const B=QS.find(M,4,Math.random,recs);
+ ok(recs[0].kind==='weapon'&&recs[1].kind==='exit'&&B.find(x=>x.tx===10).kind==='weapon'&&B.find(x=>x.tx===1).kind==='exit','garage kinds from BAY?.DAT records, lined up by their offset');}
 console.log('quarantine: all '+n+' checks passed');

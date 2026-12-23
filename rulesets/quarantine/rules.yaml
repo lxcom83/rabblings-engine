@@ -8,25 +8,24 @@ game: "quarantine"
 
 start:
   district: 1                 # Old Kemo (game)
-  at: [69376, 9984]           # game units: square (135.5, 19.5) (game, read from memory)
+  at: [69376, 9984]           # game units: square (135.5, 19.5) (game, read from memory); other districts start at their exit garage (ours)
   facing: "east"              # (game)
   money: 10                   # (game: the dashboard shows $00010)
   armour: 100                 # (game)
   ammo: 250                   # headlight guns, standard cab issue, max 250 (game's shop text); starting count (ours)
 
-districts:                    # order of play and names from the program (game); music = CD track (game: Old Kemo plays track 3)
-  - {no: 1, name: "Old Kemo", map: "KCITY", fares: "FARE1", music: 3, garages: {b35: "weapon", b77: "repair", b36: "exit"}}
-  - {no: 0, name: "Downtown Core", map: "CITY", fares: "FARE0", music: 2, garages: {b21: "repair", b60: "exit"}}
-  - {no: 2, name: "The Parklands", map: "PCITY", fares: "FARE2", music: 4, garages: {b72: "repair", b62: "weapon", b2c: "exit", b6e: "weapon"}}
-  - {no: 3, name: "The Projects", map: "JCITY", fares: "FARE3", music: 5, garages: {b21: "repair", b70: "exit"}}
-  - {no: 4, name: "The Wharf", map: "WCITY", fares: "FARE4", music: 6, garages: {b21: "repair"}}
-  - {no: 5, name: "The Underground", map: "SCITY", music: 7}
-# Garage blocks are written bNN with NN the block number in hex. Which garage blocks each district has is the game's (its BAY?.DAT counts match); which shop each block is, is ours.
-# Music per district other than Old Kemo follows "district + 2" (ours, from Old Kemo and the start-up's track 2).
+districts:                    # order of play and names from the program (game); music = the CD track played there
+  - {id: "kcity", no: 1, name: "Old Kemo", music: 3}
+  - {id: "city", no: 0, name: "Downtown Core", music: 2}
+  - {id: "pcity", no: 2, name: "The Parklands", music: 4}
+  - {id: "jcity", no: 3, name: "The Projects", music: 5}
+  - {id: "wcity", no: 4, name: "The Wharf", music: 6}
+  - {id: "scity", no: 5, name: "The Underground", music: 7}
+# Which garage is a weapon shop, a repair shop or the way out is read from the player's own BAY?.DAT (game).
+# Music: Old Kemo's track 3 was heard in the original (game); the other districts follow "district + 2" (ours).
 
 cab:                          # world units: 64 game units each (a square is 8)
-  hover: 0.19                 # eye height over the road (game: matched against DOSBox views)
-  lens: {focal_x: 316, focal_y: 379}   # pixels, 1.2 times taller than wide for VGA (game: matched)
+  hover: 0.19                 # eye height over the road (game: matched against DOSBox views; the lens is fixed, also matched)
   top_speed: 9                # (ours)
   reverse_speed: 3            # (ours)
   accelerate: 6               # (ours)
@@ -75,6 +74,15 @@ combat:                       # (ours)
 # Enemy kinds (speed, gun, hit points, size, worth) are the 21 records of ENEMY.ENC, matched to the program's list of
 # vehicle pictures; which kinds appear is its first spawn list (game).
 
+shop_text:                    # how the shop texts in SKIPIT.EXE are lined up: the first weapon's name, and words a text can start with
+  first: "ROOF MOUNTED RAIL GUN"
+  words: ["ADVANCED", "MODIFIED", "CIRCULAR", "EXPLOSIVE", "HOOD", "ROOF", "MATTER", "SPIKE", "HOVER", "REMOTE", "MULTI-TARGETED", "BALLISTIC", "TARGETED", "HEADLIGHT", "REGULAR", "HEAVY", "ARMOR", "URANIUM", "NAPALM...THE", "THEY'RE", "FOR", "REFILLS", "PROTECT", "INEXPENSIVE", "ROLLER", "GASOLINE", "BUMPER", "MAXI-OCTANE", "10", "20", "60", "1", "IN", "PLANNING", "FRITTERING", "WHY", "THIS", "TOUGH", "DON'T"]
+
 shops:                        # (game) prices, amounts and each district's stock come from your GAME.ENC and BSTOCK.ENC,
                               # the goods' words from SKIPIT.EXE; nothing here overrides them yet
   repair_per_percent: 5       # (game) GAME.ENC's flat rate, used only if GAME.ENC is missing
+
+labels:                       # short words the game shows, as in SKIPIT.EXE (game); a mod can change them
+  welcome: "WELCOME TO QUARANTINE"
+  press_key: "PRESS ANY KEY TO START"
+  pickup: "PASSENGER PICKUP"

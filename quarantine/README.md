@@ -37,10 +37,10 @@ Open `index.html` and give it your own copy of Quarantine (Imagexcel / GameTek, 
   - Vehicles blow up (EXPLO.SPR) and leave wrecks. Enemies pay their worth.
   - Hits crack the windscreen. At no armour the cab is destroyed.
 - **Garages.**
-  - A square is a garage when it holds one of the district's garage blocks. This is how the program finds them, and our counts match its BAY?.DAT files in every district.
+  - The garages and which kind each one is (Weapon King, Repair Master or the way out) come from your BAY?.DAT, as the program reads them.
   - Drive in slowly and the Vendomatic links up. Weapon King sells guns, missiles, mines and ammunition, with the words from your SKIPIT.EXE. Repair Master fixes the cab and sells batteries, armour and nitro.
   - An exit garage shows "restricted access" until the district's jobs are done; after that it leads to the next district.
-- **The districts, in the program's order:** Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, then The Underground. Finding the way out of the Underground plays the ending (END.FLI and the ending pictures).
+- **The districts, in the program's order:** Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, then The Underground. Each district's exit garage opens when its jobs are done and leads to the next. Finding the way out of the Underground plays the ending (END.FLI and the ending pictures); where that way out is, is ours.
 - **The map (M).** Arrow keys set the wayfinder on the nearest garage in that direction.
 - **Saving.** Save Game and Load Game have five places, kept in this browser by the engine's shared saves. Games saved before are brought in once.
 - **Side windows.** F1 looks out of the left window and F3 out of the right (the cab's door from inside, as in the original); F2 looks ahead again. Space there fires the Uzi out of the window.

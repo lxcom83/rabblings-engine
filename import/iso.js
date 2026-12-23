@@ -17,9 +17,10 @@ async function openIso(blob){
   const sec=async(n,count)=>{if(ss===SEC)return rd(n*SEC,count*SEC);const raw=await rd(n*ss,count*ss),out=new Uint8Array(count*SEC);
     for(let i=0;i<count;i++)out.set(raw.subarray(i*ss+so,i*ss+so+SEC),i*SEC);return out;};
   const read=async(off,len)=>{if(ss===SEC)return rd(off,len);const first=Math.floor(off/SEC),n=Math.ceil((off+len)/SEC)-first;const b=await sec(first,n);return b.subarray(off-first*SEC,off-first*SEC+len);};
-  const pvd=await sec(16,1),files=new Map();
+  const pvd=await sec(16,1),files=new Map(),seen=new Set();let reads=0;
   async function walk(lba,size,path,depth){
-    if(depth>8||size>4e6)return;                       /* a damaged disc must not send us round in circles */
+    /* a damaged disc must not send us round in circles: each folder is read once, and only so many in all */
+    if(depth>8||size>4e6||seen.has(lba)||++reads>4096||files.size>200000)return;seen.add(lba);
     const d=await read(lba*SEC,size);
     for(let o=0;o<d.length;){const n=d[o];if(!n){o=(Math.floor(o/SEC)+1)*SEC;continue;}
       if(o+33>d.length)break;
@@ -39,7 +40,7 @@ async function openNrg(blob){const read=async(o,n)=>new Uint8Array(await blob.sl
   let o=be64(tail,4);const tracks=[];
   for(let guard=0;guard<256&&o+8<=blob.size;guard++){const h=await read(o,8),tag=String.fromCharCode(...h.subarray(0,4)),n=be32(h,4);
     if(tag==='END!')break;
-    if(tag==='DAOX'){const d=await read(o+8,n);const first=d[20],last=d[21];let p=22;
+    if(tag==='DAOX'){if(n>22+42*100)throw new Error('this Nero CD image is damaged: its track list is too long');const d=await read(o+8,n);const first=d[20],last=d[21];let p=22;
       for(let t=first;t<=last&&p+42<=d.length;t++){tracks.push({n:t,sector:d[p+12]<<8|d[p+13],mode:d[p+14],start:be64(d,p+18),index1:be64(d,p+26),end:be64(d,p+34)});p+=42;}}
     o+=8+n;}
   if(!tracks.length)throw new Error('this Nero CD image lists no tracks');

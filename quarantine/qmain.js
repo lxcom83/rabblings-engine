@@ -17,7 +17,7 @@ function QSOUND(){const M=RabMixer.create({});let engine=null;
     stopMusic(){M.stopCd();},mixer:M};}
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 let src=null,audio=null;   /* src(name) -> bytes of a CD file; audio(n) -> a CD audio track */
-let MODS=[],MODREPORT=[];
+let MODS=[],MODREPORT=[],NOTE='';   /* NOTE: a message for the player, shown on the strip once the city is up */
 /* Step 1 and Step 2 of the loading screen (ui/loadscreen.js): the player's own CD, then any mods */
 async function take(got){$('loadmsg').textContent='Reading your CD...';
  try{const img=got.all.map(x=>x.file).find(f=>/\.(nrg|iso|gog|bin)$/i.test(f.name));
@@ -25,7 +25,9 @@ async function take(got){$('loadmsg').textContent='Reading your CD...';
   else{const by=got.files;if(!by.has('SKIPIT.EXE'))throw new Error('SKIPIT.EXE was not found among your files, and no CD image was chosen.');src=async n=>{const f=by.get(n.toUpperCase());return f?new Uint8Array(await f.arrayBuffer()):null;};}
   MODS=got.mods||[];MODREPORT=got.report||[];
   const id=await src('SKIPIT.EXE');if(!id)throw new Error('SKIPIT.EXE could not be read from your CD.');
+  await rules();   /* read first, so saves record the ruleset version really in use */
   QSAVE.use(RabSaves.open({game:'quarantine',id:RabSaves.fingerprint(id.subarray(0,65536)),version:1,ruleset:{version:RULESET_VERSION()},mods:MODS}));
+  if(QSAVE.notes.length)NOTE=QSAVE.notes.join(' ');
   await boot();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
 RabLoad.create({box:$('loadbox'),game:'quarantine',start:'Start Quarantine',accept:'.nrg,.iso,.gog,.bin,.cue,.exe,.enc,.spr,.img',
@@ -67,22 +69,35 @@ async function rules(){if(RULESET)return RULESET;try{RULESET=RabYaml.parse(await
  map(QGAME.RULES,R.fares,[['hail_range','hailRange'],['pick_range','pickRange'],['stop_speed','stopSpeed'],['fare_min','fareMin'],['fare_per_square','farePerSquare'],['late_per_second','latePerSecond'],['time_factor','timeFactor'],['arrive_range','arriveRange'],['run_over_speed','runOverSpeed'],['run_over_range','runOverRange'],['job_every','jobEvery'],['job_time','jobTime'],['bomb_time','bombTime'],['bomb_range','bombRange'],['job_pay','jobPay'],['job_pay_step','jobPayStep']]);
  if(R.fares&&R.fares.trip_squares){QGAME.RULES.minTrip=R.fares.trip_squares[0];QGAME.RULES.maxTrip=R.fares.trip_squares[1];}
  map(QCOMBAT.RULES,R.combat,[['fire_every','fireEvery'],['bullet_speed','bulletSpeed'],['bullet_life','bulletLife'],['bullet_damage','bulletDamage'],['enemy_bullet_damage','enemyBulletDamage'],['enemy_fire_every','enemyFireEvery'],['enemy_sight','enemySight'],['enemy_shoot_range','enemyShootRange'],['ram_damage','ramDamage'],['max_enemies','maxEnemies'],['spawn_every','spawnEvery']]);
- if(R.cab&&R.cab.jump_speed)JUMP=R.cab.jump_speed;if(R.views){if(R.views.uzi_every)UZI.every=R.views.uzi_every;if(R.views.uzi_damage)UZI.damage=R.views.uzi_damage;}
+ if(R.labels)Object.assign(LABELS,R.labels);if(R.shop_text){if(Array.isArray(R.shop_text.words))QSHOP.TEXTKEYS.words=R.shop_text.words;if(R.shop_text.first)QSHOP.TEXTKEYS.first=R.shop_text.first;}
+ if(R.cab&&R.cab.jump_speed)JUMP=R.cab.jump_speed;if(R.cab&&R.cab.hover!=null)HOVER=R.cab.hover;if(R.cab&&R.cab.radius!=null)CR=R.cab.radius;
+ if(R.start){const s=R.start;if(s.district!=null)START.district=s.district;if(Array.isArray(s.at))START.at=s.at;if(s.facing)START.yaw={east:-Math.PI/2,north:0,west:Math.PI/2,south:Math.PI}[s.facing]??START.yaw;
+   for(const k of ['money','armour','ammo'])if(s[k]!=null)START[k]=s[k];}
+ if(Array.isArray(R.districts)){const o=R.districts.filter(d=>d&&d.no!=null).map(d=>d.no);if(o.length)ORDER=o;for(const d of R.districts){if(d.name)NAMES[d.no]=d.name;if(d.music!=null)MUSIC[d.no]=d.music;}}if(R.views){if(R.views.uzi_every)UZI.every=R.views.uzi_every;if(R.views.uzi_damage)UZI.damage=R.views.uzi_damage;}
  if(R.cab){if(R.cab.top_speed)CAB.top=R.cab.top_speed;if(R.cab.reverse_speed)CAB.back=R.cab.reverse_speed;if(R.cab.accelerate)CAB.acc=R.cab.accelerate;if(R.cab.brake)CAB.brake=R.cab.brake;if(R.cab.glide)CAB.glide=R.cab.glide;}
- if(R.districts)for(const d of R.districts){if(d.garages)QSHOP.BAYS[d.no]=Object.fromEntries(Object.entries(d.garages).map(([k,v])=>[parseInt(k.slice(1),16),v]));}
  if(R.shops)Object.assign(QSHOP.PRICES,R.shops);
  return R;}
 const CAB={top:9,back:3,acc:6,brake:14,glide:3};
 function introScene(){const s=QSTART.intro(files);s.key=()=>{SND.unlock();go(menuScene());};const t=s.tick;s.tick=dt=>{t(dt);if(s.music)music(2);};music(0);return s;}
 function menuScene(){music(0);SND.stopEngine();return QSTART.menu(files.option,files.lit,{playing:!!D,onPick:async k=>{
   if(k==='new')newGame();else if(k==='resume'&&D)go(cityScene());else if(k==='quit'){D=null;go(introScene());}
-  else if(k==='save'&&D)go(QSAVE.scene('save',{img:files.savescr,font:files.savefont,onDone:()=>go(menuScene()),
+  else if(k==='save'&&D)go(QSAVE.scene('save',{img:files.savescr,font:files.savefont,onDone:()=>{if(QSAVE.notes.length)NOTE=QSAVE.notes.splice(0).join(' ');go(menuScene());},
     make:()=>({district:D.no,x:P.x,z:P.z,yaw:P.yaw,time:G.time,st:Object.fromEntries(['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'].map(k=>[k,GM.st[k]]))})}));
   else if(k==='load')go(QSAVE.scene('load',{img:files.loadscr,font:files.savefont,onDone:()=>go(menuScene()),
     load:async v=>{await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;}}));}});}
 /* the order of play (the program's list): Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, The Underground */
-const ORDER=[1,0,2,3,4,5];
-async function newGame(){await enterDistrict(+(Q.get('city')||1),null);}
+let ORDER=[1,0,2,3,4,5];const NAMES={},MUSIC={};
+/* where a new game starts (game, from its memory: Old Kemo, square 135.5, 19.5, facing east); the ruleset can change it */
+const LABELS={welcome:'',press_key:'',pickup:''};   /* the game's short words, from the ruleset */
+const START={district:1,at:[69376,9984],yaw:-Math.PI/2,money:10,armour:100,ammo:250};
+/* the Underground has no garages: the cab comes in on the open road square nearest its west edge, and the way out is
+   the open road square farthest from there (ours: how the original lays out the Underground is not read yet) */
+function walkable(D){const M=D.M,SQ=8,all=[],hs=new Map();for(let ty=0;ty<M.h;ty++)for(let tx=0;tx<M.w;tx++){const x=(tx+.5)*SQ,z=(ty+.5)*SQ,g=D.groundAt(x,z,99);if(g!=null){all.push({x,z,g});const k=g.toFixed(2);hs.set(k,(hs.get(k)||0)+1);}}
+  /* the road is the height most of the open squares share (the Underground's is raised) */
+  let road=null,most=0;for(const [k,n] of hs)if(n>most){most=n;road=+k;}const open=all.filter(q=>Math.abs(q.g-road)<0.05);
+  if(!open.length)return null;let from=open[0];for(const q of open)if(q.x<from.x||(q.x===from.x&&Math.abs(q.z-M.h*4)<Math.abs(from.z-M.h*4)))from=q;
+  let to=from,d=0;for(const q of open){const e=Math.hypot(q.x-from.x,q.z-from.z);if(e>d){d=e;to=q;}}return {from,to,yaw:-Math.PI/2};}
+async function newGame(){await enterDistrict(+(Q.get('city')||START.district),null);GM.st.money=START.money;GM.st.armour=START.armour;GM.st.ammo=START.ammo;}
 async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(files.wait,0,0);S.bright=1;}});
  await new Promise(r=>setTimeout(r,30));SND.stopEngine();
  D=await QWORLD.build(THREE,src,no);D.no=no;
@@ -104,25 +119,26 @@ async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.cle
   files.weapking=await img('WEAPKING');files.repairma=await img('REPAIRMA');files.bays=await img('BAYS0001');files.bayl=await img('BAYL0001');
   {const gb=await src('GAME.ENC'),sb=await src('BSTOCK.ENC');files.game=gb?QSHOP.readGame(gb):null;files.stock=sb?QSHOP.readStock(sb):null;}
   files.texts=files0exe?QEXE.hashTexts(files0exe):[];files.goods=QSHOP.goods(files.texts,files.game,files.stock,1);}
- BAYS=QSHOP.find(D.M,no);
+ BAYS=QSHOP.find(D.M,no,Math.random,QSHOP.readBays(await src('BAY'+no+'.DAT')));   /* each garage's kind from the game's BAY?.DAT */
  TH=QTHINGS.Things(THREE,D,{peds:files.peds,cars:files.cars});scene.add(TH.group);
- TK=QFARES.Ticker();
+ TK=QFARES.Ticker();if(NOTE){TK.say(NOTE.toUpperCase());NOTE='';}
  DGOODS=QSHOP.goods(files.texts,files.game,files.stock,no);
  CB=QCOMBAT.Combat(THREE,D,TH,{sheets:files.vehicles,enemies:files.enemies,fx:files.fx,sound:n=>SND.play(n),say:t=>TK.say(t)});scene.add(CB.group);
  if(!files.missions){files.missions=[];for(let c=0;c<5;c++){const b=await src('FARE'+c+'.ENC');files.missions.push(b?QFARES.parse([...b]):[]);}}
+ /* a job's targets: which vehicle, its hit points and speed (ours: the program's choice is not read yet) */
  const spawnTargets=(at,n)=>{const out=[];for(let i=0;i<n;i++){const s=TH.spot(at.x,at.z,0,1.5);if(!s)continue;const t=TH.add('enemy',s[0],s[1]);const kind=n>=5?6:1;t.sheet=files.vehicles[kind];t.kindNo=kind;t.rec=files.enemies.kinds[kind]||{hp:10,speed:16,gun:0,worth:20};t.hp=Math.max(6,t.rec.hp);t.speed=n>=5?0:Math.max(1.5,t.rec.speed/10);t.fireT=2;out.push(t);}return out;};
  if(files.game&&files.game.allow)QGAME.RULES.allowPercent=files.game.allow;
- GM=QGAME.Game(D,TH,files.talk,{district:no,missions:files.missions[no]||[],seed:no+1,spawnTargets,say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
+ GM=QGAME.Game(D,TH,files.talk,{labels:LABELS,district:no,missions:files.missions[no]||[],seed:no+1,spawnTargets,say:t=>TK.say(t),sound:n=>SND.play(n),face:w=>{FACE=w?files.faces[Math.floor(Math.random()*files.faces.length)]:null;}});
  if(keep){for(const k of ['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'])if(keep[k]!==undefined)GM.st[k]=keep[k];}
  if(no===5)GM.st.exitOpen=false;
  /* where the DOS game starts a new game: Old Kemo, square (135.5, 19.5), facing east (read from its memory).
     In a new district the cab comes out of one of its exit garages (ours: the first). */
- let at={x:69376/D.U,z:9984/D.U,yaw:-Math.PI/2};
- if(keep||no!==1){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const s=TH.spot(D.M.w*4,D.M.h*4,0,8);if(s)at={x:s[0],z:s[1],yaw:0};}}
+ let at={x:START.at[0]/D.U,z:START.at[1]/D.U,yaw:START.yaw};
+ if(keep||no!==START.district){const e=BAYS.find(b=>b.kind==='exit')||BAYS[0];if(e)at={x:e.x,z:e.z+1.5*8,yaw:Math.PI};else{const w=walkable(D);if(w)at={x:w.from.x,z:w.from.z,yaw:w.yaw};}}
  Object.assign(P,{x:at.x,z:at.z,yaw:at.yaw,vel:0,vy:0,steer:0});const g=D.groundAt(P.x,P.z,99);P.y=(g==null?0:g)+HOVER;
  if(!keep)G={time:0,special:0,started:!!Q.get('go')};else{G.started=true;}
- if(no===5){GM.st.target=(()=>{const s=TH.spot(P.x,P.z,10,20);return s?{x:s[0],z:s[1]}:{x:P.x+80,z:P.z};})();GM.st.label='EXIT';TK.say('THE UNDERGROUND: FIND THE WAY OUT OF KEMO');}
- TK.say(QR.CITIES[no].name.toUpperCase());music(no+2);TH.fill(P.x,P.z,26,6);go(cityScene());}
+ if(no===5){const w=walkable(D);GM.st.target=w?{x:w.to.x,z:w.to.z}:{x:P.x,z:P.z};GM.st.label='EXIT';TK.say('THE UNDERGROUND: FIND THE WAY OUT OF KEMO');}
+ TK.say((NAMES[no]||QR.CITIES[no].name).toUpperCase());music(MUSIC[no]!=null?MUSIC[no]:no+2);TH.fill(P.x,P.z,26,6);go(cityScene());}
 /* the next district, through an open exit garage */
 function nextDistrict(){const i=ORDER.indexOf(D.no),next=ORDER[i+1];if(next===undefined){ending();return;}enterDistrict(next,Object.assign({},GM.st));}
 /* the end: END.FLI, then the ending pictures */
@@ -131,7 +147,7 @@ async function ending(){music(0);SND.stopEngine();const f=await fli('END'),pics=
  go({name:'end',tick(dt){t+=dt;if(parts[i]&&t>=parts[i].len){t=0;i++;}if(i>=parts.length){D=null;go(introScene());}},draw(S){S.hole=-1;if(parts[i])parts[i].draw(S,t);},key(e){if(e.code==='Escape'){D=null;go(introScene());}}});}
 
 /* ---------- driving the hovercab ---------- */
-const HOVER=0.19,R=0.35,P={x:0,y:1,z:0,yaw:0,pitch:0,vel:0,vy:0,steer:0,free:false,look:0,uzi:0};let G={};
+let HOVER=0.19,CR=0.35;const P={x:0,y:1,z:0,yaw:0,pitch:0,vel:0,vy:0,steer:0,free:false,look:0,uzi:0};let G={};
 function cityScene(){return {name:'city',
  key(e){if(e.code==='Escape'){go(menuScene());return;}if(!G.started){G.started=true;return;}if(e.code==='KeyH')SND.play('HORN');
   /* F1, F2, F3: look out of the left window, ahead, out of the right window (game) */
@@ -144,7 +160,7 @@ function cityScene(){return {name:'city',
   if(P.free){const sp=(keys.ShiftLeft?20:6)*dt;P.yaw+=turn*1.8*dt;P.x+=-Math.sin(P.yaw)*f*sp;P.z+=-Math.cos(P.yaw)*f*sp;if(keys.KeyQ)P.y+=sp;if(keys.KeyE)P.y-=sp;}
   else{P.vel+=f*(f*P.vel<0?CAB.brake:CAB.acc)*dt;if(!f)P.vel-=Math.sign(P.vel)*Math.min(Math.abs(P.vel),CAB.glide*dt);P.vel=Math.max(-CAB.back,Math.min(CAB.top,P.vel));
    P.yaw+=turn*(1.2+Math.min(1,Math.abs(P.vel)/6))*dt;P.x+=-Math.sin(P.yaw)*P.vel*dt;P.z+=-Math.cos(P.yaw)*P.vel*dt;
-   if(D.pushOut(P,R,P.y-HOVER,P.y+.2))P.vel*=.6;
+   if(D.pushOut(P,CR,P.y-HOVER,P.y+.2))P.vel*=.6;
    const g=D.groundAt(P.x,P.z,P.y-HOVER+.4);P.onGround=g!=null&&P.y<=g+HOVER+.02;if(g!=null){const want=g+HOVER;if(P.y<want&&P.vy<=0){P.y+=Math.min(want-P.y,6*dt+(want-P.y)*.3);P.vy=0;}else{P.vy-=9*dt;P.y=Math.max(want,P.y+P.vy*dt);if(P.y===want)P.vy=0;}}
    else{P.vy-=9*dt;P.y+=P.vy*dt;if(P.y<-20){P.y=4;P.vy=0;}}}
   TH.tick(dt,P);TH.fill(P.x,P.z,26,6);GM.tick(dt,P);
@@ -158,7 +174,7 @@ function cityScene(){return {name:'city',
  draw(S){S.hole=0;S.setPal(D.pal);S.clear(0);
   if(P.look){side(S);S.bright=1;return;}   /* the side windows show no message strip (game) */
   const st=GM.st;cab.draw(S,{money:st.money,time:G.time,armour:st.armour,ammo:st.ammo,special:(GM.st.special!=null?((GM.st.ammoOf||{})[GM.st.special]|0):0),way:GM.way(P),face:FACE&&FACE[0],heading:((-P.yaw)%(2*Math.PI)+2*Math.PI)%(2*Math.PI),steer:-P.steer,speed:Math.abs(P.vel)*12});
-  if(!G.started&&files.font){const a='WELCOME TO QUARANTINE',b='PRESS ANY KEY TO START';S.text(files.font,a,(320-S.measure(files.font,a))>>1,88);S.text(files.font,b,(320-S.measure(files.font,b))>>1,96);}
+  if(!G.started&&files.font){const a=LABELS.welcome,b=LABELS.press_key;S.text(files.font,a,(320-S.measure(files.font,a))>>1,88);S.text(files.font,b,(320-S.measure(files.font,b))>>1,96);}
   TK.draw(S,files.font2||files.font,193,{first:32,gap:0,space:4});
   if(GM.st.hurt&&files.fx.damage){const d=files.fx.damage[28+Math.floor(Math.random()*8)];if(d)S.spr(d,120+Math.random()*80|0,60+Math.random()*40|0);}
   S.bright=1;}};}

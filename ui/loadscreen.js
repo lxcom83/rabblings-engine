@@ -74,7 +74,9 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     const r=[...modNote,...modResult.report];q('.rl-mods').innerHTML=r.length?'<ul class="rl-report">'+r.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':(modSources.length?'<p class="rl-fine">No mods were found in what you chose. A mod sits in a MODS folder, one folder per mod.</p>':'');go();}
   async function addZips(list){for(const f of list){try{const z=await M.fromZip(f);const names=z.sources.map(s=>s.path);
       const hasMods=names.some(p=>/(^|\/)MODS?\//i.test(p));
-      for(const s of z.sources){let p=s.path;if(!hasMods)p='MODS/'+f.name.replace(/\.zip$/i,'')+'/'+p;else p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');modSources.push(Object.assign({},s,{path:p}));}
+      /* a zip of one mod: its files straight in the zip, or inside one folder of its own (that folder is the mod) */
+      const tops=new Set(names.map(p=>p.split('/')[0])),one=tops.size===1&&names.every(p=>p.includes('/'))?[...tops][0]:null;
+      for(const s of z.sources){let p=s.path;if(hasMods)p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');else if(one)p='MODS/'+p;else p='MODS/'+f.name.replace(/\.zip$/i,'')+'/'+p;modSources.push(Object.assign({},s,{path:p}));}
       modNote.push(...z.problems.map(x=>f.name+': '+x));}catch(e){modNote.push(f.name+' could not be read: '+e.message);}}
     loadMods();}
   inDir.onchange=()=>{add([...inDir.files].map(f=>({file:f,path:f.webkitRelativePath||f.name})));inDir.value='';};
