@@ -183,7 +183,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
  <div class="row"><select id="maps" disabled></select></div>
  </div>
  <div class="row" style="margin-top:8px"><button id="load" class="go" disabled>Walk this map</button><button id="hide">Hide panel</button><button id="usebtn">Use</button><button id="optsbtn">Options</button></div>
- <div class="row" style="margin-top:8px"><button id="partybtn" disabled>Heroes</button><button id="yamlbtn" disabled>Save rules as YAML</button><select id="rulesel" title="Original: the game's own hit and parry rules. Faster: attack +3, parry -4, spells +2."><option value="original">Original rules</option><option value="faster">Faster rules</option><option value="upgraded">Rabblings combat</option></select><button id="savebtn" disabled>Save game</button><button id="loadbtn" disabled>Load game</button><button id="travelbtn" disabled>Travel</button><button id="usebtn" disabled title="Use an item the story scripts know (heather on a caught swamp rantz...)">Use item</button></div>
+ <div class="row" style="margin-top:8px"><button id="partybtn" disabled>Heroes</button><button id="yamlbtn" disabled>Save rules as YAML</button><select id="rulesel" title="Original: the game's own hit and parry rules. Faster: attack +3, parry -4, spells +2."><option value="original">Original rules</option><option value="faster">Faster rules</option><option value="rabblings">Rabblings combat</option><option value="upgraded">Rabblings, quicker fights</option></select><button id="savebtn" disabled>Save game</button><button id="loadbtn" disabled>Load game</button><button id="travelbtn" disabled>Travel</button><button id="usebtn" disabled title="Use an item the story scripts know (heather on a caught swamp rantz...)">Use item</button></div>
  <div class="row labonly" style="margin-top:8px"><label>Graphics: <select id="artsel" title="Upscale the game's own art. Original = raw pixels."><option value="orig">Original pixels</option><option value="smooth">Smooth</option><option value="scale2x">Upscaled 2x</option><option value="scale4x">Upscaled 4x</option></select></label></div>
  <table id="report"></table>
  <p style="margin-top:10px">Click the view to look around. WASD or arrows move, E or Space opens and shuts doors, names the building ahead and goes into shops, inns, taverns, healers, smiths and temples, walking onto stairs takes them (blue on the small map; green is a way out), F toggles flying through walls (Space and C rise and sink while flying), Esc frees the mouse. On a phone: drag the left side to move, the right side to look.</p>
@@ -423,8 +423,8 @@ function startBattle(i,who,onEnd,opt){const f=typeof i==='object'?i:fights[i];if
   battle.onCast=(u,sp)=>{if(u.side==='party')SND.spell(sp.id,u.female);};battle.onRefit=u=>{if(window.ROA2HUD)ROA2HUD.refit(u);};SND.battle();
   for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')ROA2DIFF.monster(u,diffK());battle.difficulty=diffK();battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.noFlee=!!(opt&&opt.noFlee);battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
   battleArt();$('battle').hidden=false;$('panel').style.display='none';$('sheet').hidden=true;running=false;drawBattle();proceed();return battle;}
-// play everyone who goes before the next hero the player moves (the round runs in initiative order, heroes and monsters
-// mixed, as in the manual), then hand that hero to the player; the monsters' moves are animated
+// play everyone who goes before the next hero the player moves (the round runs in turn order, the two sides taking turns
+// in blocks, as in STAR.EXE), then hand that hero to the player; the monsters' moves are animated
 function proceed(sn){const b=battle;if(!b)return;sn=sn||(window.ROA2ANIM&&ROA2ANIM.snap(b));if(!b.over)bsel=ROA2BATTLE.runUntilHero(b);else bsel=null;
   drawBattle();if(sn&&window.ROA2ANIM)ROA2ANIM.run(b,sn);}
 const cellAt=(px,py)=>{const a=(px-10)/10,b=(py-118)/5;return {c:Math.round((a+b)/2),r:Math.round((a-b)/2)};};
@@ -1247,10 +1247,10 @@ if(typeof SET.music!=='boolean')SET.music=true;if(typeof SET.sfx!=='boolean')SET
 const applySound=()=>{MIX.musicOn=SET.music;MIX.soundOn=SET.sfx;MIX.setVolume(SET.vol);};applySound();
 function saveSet(){try{localStorage.setItem(SETKEY,JSON.stringify(SET));}catch(e){}}
 function applySet(k){
-  if(!k||k==='fight'){const want=SET.fight==='r'?'upgraded':'original';
+  if(!k||k==='fight'){const want=SET.fight==='r'?(SET.quick===false?'rabblings':'upgraded'):'original';
     const sel=$('rulesel');
     // leave a deliberate lab choice ("faster") alone; the slider owns the other two
-    if(sel&&(sel.value==='original'||sel.value==='upgraded'||!sel.value))sel.value=want;}
+    if(sel&&(sel.value==='original'||sel.value==='upgraded'||sel.value==='rabblings'||!sel.value))sel.value=want;}
   if(!k||k==='surf'){const want=SET.surf==='r';
     if(weatherOn!==want){weatherOn=want;reloadLooks();}}
   if(!k||k==='art'){const want=SET.art==='r'?'scale2x':'orig',sel=$('artsel');
@@ -1308,6 +1308,11 @@ function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
       for(const [v,t] of [['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']]){const b=document.createElement('button');b.textContent=t;b.className=cur===v?'on':'';
         b.onclick=()=>{SET.aspeed=v;saveSet();drawSetUI();};ra.appendChild(b);}
       box.append(ra);}
+    if(o.k==='fight'&&SET.fight==='r'){const rq=document.createElement('div');rq.className='opt';const lq=document.createElement('span');lq.textContent='Quicker fights: ';lq.style.marginRight='6px';rq.appendChild(lq);
+      rq.title='On: everyone hits easier (+3) and parries worse (-2), glancing parries let more through, power blows come more often and monsters give up below half their life, so fights take about 8 rounds instead of about 12. Off: the other Rabblings rules without these.';
+      for(const [v,t] of [[true,'On'],[false,'Off']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.quick!==false)===v?'on':'';
+        b.onclick=()=>{SET.quick=v;saveSet();applySet('fight');drawSetUI();};rq.appendChild(b);}
+      box.append(rq);}
     if(o.k==='fight'&&SET.fight==='r'){const r2=document.createElement('div');r2.className='opt';const l=document.createElement('span');l.textContent='Shadows: ';l.style.marginRight='6px';r2.appendChild(l);
       for(const [v,t] of [['cast','Cast by the light'],['round','Round, under the feet'],['off','None']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.shadow||'cast')===v?'on':'';
         b.onclick=()=>{SET.shadow=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}

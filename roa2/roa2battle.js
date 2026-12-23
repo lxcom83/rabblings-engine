@@ -105,10 +105,14 @@ const heroFigure=(cls,female)=>HERO_FIGURE[(cls||3)-1]*2+(female?1:0);
 // ---------- a battle on the grid ----------
 const STEPS=[[1,0],[-1,0],[0,1],[0,-1]];          // moving and hitting go along the grid lines only (the manual)
 function openSquare(field,c,r){return c>=0&&r>=0&&c<W&&r<H&&field.cells[r*W+c]===0;}
-// a hero's movement points: 8 (the manual), fewer when they carry too much (see the burden rules in roa2combat)
+// a hero's movement points, as STAR.EXE works them out: 8, fewer the more they carry for their strength
 function heroPoints(h,R,opts){const base=opts.heroMove||8;if(!opts.items||!h.items||!h.attributes)return base;
-  const w=h.items.reduce((a,x)=>a+((opts.items[x.item-1]||{}).weight||0),0),st=(h.attributes.strength&&h.attributes.strength.now)||10;
-  const over=w-st*(R.carry_per_strength||100);return over>0?Math.max(R.min_points||4,base-Math.ceil(over/(R.carry_step||100))):base;}
+  const w=h.items.reduce((a,x)=>a+((opts.items[x.item-1]||{}).weight||0),0),A=h.attributes.strength||{};
+  const st=(A.normal!=null?A.normal+(A.change||0):A.now)||10;let p=base;
+  for(const [k,n] of (R.burden_steps||[]))if(w>=st*k)p-=n;
+  if(R.burden_limit&&w>=st*R.burden_limit)p=1;
+  if(p>1&&R.heavy_item&&h.items.some(x=>x.item===R.heavy_item))p--;   // carrying this one item anywhere costs a point (STAR.EXE)
+  return Math.min(R.max_points||12,Math.max(1,p));}
 function makeBattle(fight,field,party,monsterDefs,opts){
   const F=opts.fight,rules={...F.DEFAULT_RULES,...(opts.rules||{})},rng=opts.rng||Math.random;
   const units=[],waiting=[];
@@ -214,15 +218,19 @@ function wait(b,u){if(!b.order||b.acted.has(u.id)||(b.waited&&b.waited.has(u.id)
 function atEdge(b,u){return STEPS.some(([dc,dr])=>{const c=u.column+dc,r=u.row+dr;return c<0||r<0||c>=W||r>=H||b.field.cells[r*W+c]===OFF_FIELD;});}
 function flee(b,u){if(!alive(b,u)||b.acted.has(u.id)||!atEdge(b,u))return false;b.acted.add(u.id);b.units.splice(b.units.indexOf(u),1);(b.fled||(b.fled=[])).push(u);
   b.log.push([b.round,u.name,'flees the fight',null]);if(b.ev)b.ev.push({k:'flee',id:u.id});check(b);return true;}
-// Use Item: a potion from the pack (the manual: 3 points, ends the turn). What each potion does is our stand-in.
-const POTIONS={'healing potion':{life:'1d20'},'strong healing potion':{life:'3d20'},'magic potion':{astral:'1d20'},'strong magic potion':{astral:'3d20'}};
+// Use Item: a potion from the pack (the manual: 3 points, ends the turn). What each potion does, from STAR.EXE:
+// healing 10 life, strong healing 1d20+10, super healing 40; magic 10 astral, strong magic 30 astral (magic potions
+// only for the magic classes, 7 and up). Never above the hero's maximum.
+const POTIONS={'healing potion':{life:'10'},'strong healing potion':{life:'1d20+10'},'super healing potion':{life:'40'},
+  'magic potion':{astral:'10',magic:true},'strong magic potion':{astral:'30',magic:true}};
 const LEFT_HAND=9;   // the left hand (where a shield is carried); the manual: a character can use any item held in the left hand
 function exchangeItem(b,u,x){if(!alive(b,u)||b.acted.has(u.id)||!canPay(b,u,'exchange')||!x)return false;const held=u.items.find(y=>y.slot===LEFT_HAND);
   const from=x.slot;if(held)held.slot=from;x.slot=LEFT_HAND;spend(b,u,MP_COST.exchange);b.log.push([b.round,u.name,'takes an item in hand',null]);if(b.onRefit)try{b.onRefit(u);}catch(e){}return true;}
 function useItem(b,u,x,name){if(!alive(b,u)||b.acted.has(u.id)||!canPay(b,u,'item'))return null;const P=POTIONS[name];if(!P||!x||x.slot!==LEFT_HAND)return null;
-  const roll=t=>{const m=/^(\d+)d(\d+)$/.exec(t);let s=0;for(let i=0;i<+m[1];i++)s+=1+Math.floor(b.rng()*+m[2]);return s;};
+  const roll=t=>{const m=/^(?:(\d+)d(\d+))?\+?(\d+)?$/.exec(t);let s=+(m[3]||0);for(let i=0;i<+(m[1]||0);i++)s+=1+Math.floor(b.rng()*+m[2]);return s;};
   let txt='';if(P.life){const g=Math.min(u.lifeMax-u.life,roll(P.life));u.life+=g;txt=g+' life';if(b.ev)b.ev.push({k:'heal',id:u.id,heal:g});}
-  if(P.astral&&u.astralMax){const g=Math.min(u.astralMax-u.astral,roll(P.astral));u.astral+=g;txt=g+' astral';}
+  const cls=u.class!=null?u.class:(u.hero&&u.hero.class)||0;
+  if(P.astral&&u.astralMax&&!(P.magic&&cls<7)){const g=Math.min(u.astralMax-u.astral,roll(P.astral));u.astral+=g;txt=g+' astral';}
   if(!txt)txt='no effect';const i=u.items.indexOf(x);if(i>=0)u.items.splice(i,1);b.acted.add(u.id);b.log.push([b.round,u.name,'drinks a '+name+' ('+txt+')',null]);return txt;}
 function attack(b,u,t){if(!alive(b,u)||u.status||!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id)||!canPay(b,u,'attack'))return null;b.acted.add(u.id);let res=strike(b,u,t);
   for(let k=1;k<(u.attacks||1)&&alive(b,t)&&alive(b,u);k++){const d=u.damage;if(u.damage2&&k===1)u.damage=u.damage2;res=strike(b,u,t)||res;u.damage=d;}
@@ -246,14 +254,43 @@ function autoTurn(b,u){
     if(best&&(best.c!==u.column||best.r!==u.row))moveTo(b,u,best.c,best.r);if(!alive(b,u)||b.over){b.acted.add(u.id);return;}}
   const next=foesNextTo(b,u);if(next.length){next.sort((x,y)=>x.life-y.life);attack(b,u,next[0]);}
   b.acted.add(u.id);}
-// The round, as in the manual: everyone acts once, one after another, in order of initiative (heroes and monsters
-// mixed). startRound rolls the order; current is whose turn it is; runUntilHero plays the monsters (and anyone who
-// cannot act) until a hero the player controls is up.
-function startRound(b){const R=b.rules,die=R.initiative_die||20;
-  const roll=b.units.filter(u=>alive(b,u)).map(u=>({id:u.id,v:1+Math.floor(b.rng()*die)+(u.initiative||0),p:u.side==='party'?1:0}));
-  roll.sort((x,y)=>y.v-x.v||y.p-x.p);b.order=roll.map(x=>x.id);b.turnAt=0;b.waited=new Set();return b.order;}
-function current(b){if(!b.order)startRound(b);while(b.turnAt<b.order.length){const u=b.units.find(x=>x.id===b.order[b.turnAt]);if(u&&alive(b,u)&&!b.acted.has(u.id))return u;b.turnAt++;}return null;}
-function upNext(b,n){if(!b.order)startRound(b);const out=[];for(let i=b.turnAt;i<b.order.length&&out.length<n;i++){const u=b.units.find(x=>x.id===b.order[i]);if(u&&alive(b,u)&&!b.acted.has(u.id)&&!out.includes(u))out.push(u);}return out;}
+// The round: everyone acts once. STAR.EXE has no initiative roll: the sides take turns. Which side starts is a coin
+// toss each round (the fight could also set fight.first 'party' or 'monsters' for round 1; not read from the files yet); then the side with more fighters still to act takes
+// (more / fewer) turns in a row, at least one, so the turns are shared out evenly; a side with nobody left hands over.
+// Heroes go in party order, monsters in list order. The whole round's order is worked out at its start (the fight
+// order strip shows it) and again for the rest of the round whenever someone falls.
+function sideOrder(b,party,monsters,side){const P=[...party],M=[...monsters],out=[];
+  while(P.length||M.length){side=side==='party'?'monsters':'party';
+    const mine=side==='party'?P:M,theirs=side==='party'?M:P;if(!mine.length)continue;
+    const n=!theirs.length?mine.length:mine.length<=theirs.length?1:Math.floor(mine.length/theirs.length);
+    for(let k=0;k<n&&mine.length;k++)out.push(mine.shift());}
+  return out;}
+function startRound(b){const R=b.rules,up=b.units.filter(u=>alive(b,u));
+  if(R.turn_order==='sides'){const first=b.round===1&&b.fight&&b.fight.first||(b.rng()<.5?'party':'monsters');
+    b.order=sideOrder(b,up.filter(u=>u.side==='party').map(u=>u.id),up.filter(u=>u.side!=='party').map(u=>u.id),first==='party'?'monsters':'party');}
+  else{const die=R.initiative_die||20;
+    const roll=up.map(u=>({id:u.id,v:1+Math.floor(b.rng()*die)+(u.initiative||0),p:u.side==='party'?1:0}));
+    roll.sort((x,y)=>y.v-x.v||y.p-x.p);b.order=roll.map(x=>x.id);}
+  b.turnAt=0;b.waited=new Set();b.orderCount=up.length;return b.order;}
+// someone fell (or fled) mid-round: share out the rest of the round again from the new counts, as the program does.
+// A run of turns already under way finishes first (the program counts the run down before it looks at the sides again).
+function reshare(b){if(b.rules.turn_order!=='sides'||!b.order)return;const live=b.units.filter(u=>alive(b,u)).length;if(live===b.orderCount)return;b.orderCount=live;
+  const all=[...b.units,...(b.fled||[])],byId=id=>all.find(x=>x.id===id);
+  // the fighter at turnAt counts as the last one if they have acted, or fell (or fled) during their own turn
+  const at=b.order[b.turnAt],au=at!=null?byId(at):null,atDone=!!au&&(b.acted.has(at)||!b.units.includes(au)||!alive(b,au));
+  const lastId=atDone?at:b.order[b.turnAt-1],last=lastId!=null?byId(lastId):null;
+  const cut=atDone?b.turnAt+1:b.turnAt,done=b.order.slice(0,cut);
+  const waited=b.waited?[...b.waited]:[];
+  const rest=b.order.slice(cut).map(byId).filter(u=>u&&b.units.includes(u)&&alive(b,u)&&!b.acted.has(u.id)&&!waited.includes(u.id));
+  const late=b.order.slice(cut).filter(id=>waited.includes(id)).map(byId).filter(u=>u&&b.units.includes(u)&&alive(b,u)&&!b.acted.has(u.id));
+  const side=last?(last.side==='party'?'party':'monsters'):'monsters',run=[];
+  // the rest of the run in progress: the units straight after, on the same side, in the old order
+  if(last){for(const id of b.order.slice(cut)){const u=byId(id);if(!u||waited.includes(id))continue;if((u.side==='party')!==(side==='party'))break;
+      if(rest.includes(u))run.push(u);}}
+  const others=rest.filter(u=>!run.includes(u));
+  b.order=[...done,...run.map(u=>u.id),...sideOrder(b,others.filter(u=>u.side==='party').map(u=>u.id),others.filter(u=>u.side!=='party').map(u=>u.id),side),...late.map(u=>u.id)];}
+function current(b){if(!b.order)startRound(b);reshare(b);while(b.turnAt<b.order.length){const u=b.units.find(x=>x.id===b.order[b.turnAt]);if(u&&alive(b,u)&&!b.acted.has(u.id))return u;b.turnAt++;}return null;}
+function upNext(b,n){if(!b.order)startRound(b);reshare(b);const out=[];for(let i=b.turnAt;i<b.order.length&&out.length<n;i++){const u=b.units.find(x=>x.id===b.order[i]);if(u&&alive(b,u)&&!b.acted.has(u.id)&&!out.includes(u))out.push(u);}return out;}
 function finishTurn(b,u){if(u)b.acted.add(u.id);return current(b);}
 function runUntilHero(b,autoParty){for(let g=0;g<100000&&!b.over;g++){const u=current(b);
     if(!u){newRound(b);continue;}
@@ -286,6 +323,6 @@ function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(figh
   b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.alive=alive;check(b);return b;}
 
 const api={loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
-  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,foesNextTo,alive,openSquare};
+  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,sideOrder,foesNextTo,alive,openSquare};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
 })(typeof window!=='undefined'?window:globalThis);

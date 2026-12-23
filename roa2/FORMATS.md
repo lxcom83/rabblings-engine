@@ -627,6 +627,29 @@ Lowangen's doors: the town handler (stub 298) compares the square (column << 8 |
 sets the location to 0x80 + the place number; places 46-69 are houses, house n being place n+41 (stub 20 entry n-3).
 Scripts' `doors` (`'column,row': place`); the lab links these doors first.
 
+## Battle numbers from the program (`roa2combat.js` DEFAULT_RULES, `roa2battle.js`)
+Read from STAR.EXE with our own disassembly (Borland overlays: a far call's segment is the overlay row x 8, its offset
+0x20 + 5 x the entry). Hero record offsets are the in-memory record (the CHARS file's layout plus the battle fields).
+- **Attack mode:** byte 0x4fa (0 normal, 1 aggressive, 2 careful; the Check Values menu lists Normally, Aggressively,
+  Carefully). When the hero attacks it becomes byte 0x8b: +2 aggressive, 0 normal, -2 careful.
+- **Attack and parry values:** AT = attack[weapon kind] + weapon AT change (0x88) + 0x8b - BE/2 (rounded down);
+  PA = parry[weapon kind] + weapon PA change (0x89) - 0x8b - BE/2 (rounded up). Never below 0. BE is byte 0x44.
+- **Guard:** action 3. A guarding fighter's parry is +3 (also +3 for a fighter about to act this way in the spell code).
+  The fighter's movement points go to 0.
+- **Actions:** 1 move, 2 attack, 3 guard, 4 cast, 5/6/8 the item submenu (use, change weapon, drop), 7, 0xa quit
+  and reload, 0xb repeat, 0xc nothing / done. Attacking takes 3 points off byte 0x45 (movement points).
+- **Movement points** (each round): 8; strength = attribute 6 value + change (bytes 0x59, 0x5a); carried weight (word
+  0x4ed, ounces) at 50 x strength or more -1, at 75 x -2 more, at 100 x -2 more; a hero under the haste effect (0xb2)
+  +4; at 110 x strength or more just 1; carrying item 340 costs one more (above 1). Never more than 12.
+- **Turn order:** no initiative roll. A coin toss (random 0 or 1) decides which side starts unless the fight sets it
+  (fight field 0x1ea: 2 heroes first, 1 monsters first). The sides then take turns; the side whose turn it is takes 1
+  turn if it has no more fighters left to act than the other side, otherwise (its count / the other's count) turns
+  (whole numbers), all of them when the other side has none left. Heroes take turns in party order (the first who
+  still has an action, byte 0x95: 1 a round, 2 under haste), monsters in list order.
+- **Potions** (item use switch): healing potion (145) 10 LP; strong healing (146) 1d20+10; super healing (296) 40;
+  magic potion (154) 10 AE, strong magic potion (155) 30 AE, these two only for classes 7 and up. Never above the
+  maximum. The dice helper is dice(count, sides, bonus).
+
 ## Not read yet
 
 `.NVF` (picture sets), `.LTX` (text; the town and dungeon texts and events),

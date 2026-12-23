@@ -120,7 +120,7 @@ function state(){const b=battle,u=bsel||bvFocus(b);const party=b.units.filter(x=
 function refresh(){const bt=$('battle');const want=on();bt.classList.toggle('hud',want);
   if(!hud&&want){hud=RabBattleHUD.create($('battle'),{onAction:act,onHero:pickHero,onFocus:peek,onSpell:pickSpell,onPin:pin,onClose:()=>{spellOpen=null;refresh();}});}
   if(!hud)return;if(hud.shown!==want)hud.show(want);
-  // whose turn it is comes from the round's initiative order
+  // whose turn it is comes from the round's turn order (the sides take turns, as in STAR.EXE)
   if(want&&!battle.over&&!(window.ROA2ANIM&&ROA2ANIM.busy)){const n=S().current(battle);if(n&&n.side==='party')bsel=n;}
   if(want)hud.update(state());}
 function say(t){if(hud)hud.say(t);}
