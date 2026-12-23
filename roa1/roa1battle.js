@@ -272,6 +272,7 @@ function castSpell(b,u,id,t,ask,entry){                  // returns what M.cast 
   if(t!==u&&!u.hero&&t.hero&&t.hidden)t.hidden=false;
   if(before){hurt(b,u,u.life+1);say(b,u.name+' casts a spell, and it turns on its caster.',u);b.stars=[];film(b,[{unit:u,list:[20]}]);check(b);return {ok:false,why:'failed'};}
   const r=M.cast(casting(b,u,t,ask,entry),id);if(r.why==='short'||r.why==='unknown')return r;
+  if(b.onCast)try{b.onCast(u,id,r);}catch(e){}   // the page's hook (a Rabblings option speaks the spell)
   const name=u.hero&&b.M.names?b.M.names[id]:null;say(b,u.name+(name?' casts '+name:' casts a spell')+(t!==u&&t.name?' at '+t.name:'')+(r.why==='failed'?', but it fails.':'.'),u);
   if(r.ok||r.why==='nothing'){spoken(b,r);if(r.dead)say(b,'Nothing happens.',u);}for(const x of b.stars)say(b,unitById(b,x.unit).name+' loses '+x.points+' life.',unitById(b,x.unit),x.points);
   u.hidden=u.hidden&&r.ok;castFilms(b,u,t,s,r.ok);u.move=u.hero?0:Math.max(0,u.move-b.rules.cost_cast);if(u.hero)b.now=null;check(b);return r;}

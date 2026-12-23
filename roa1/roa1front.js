@@ -1,7 +1,7 @@
 // ---------- the lab's front page: title, music, intro, making heroes, choosing the party ----------
 'use strict';
 const GN=ROA1GEN,IN=ROA1INTRO;
-const KEEP=/^(DSAGEN\.DAT|INTRODAT\.(DIR|VOL)|SAMPLE\.AD|[A-Z]+\.XMI|GEN\.EXE)$/;      // read by openFiles() into G.extra
+const KEEP=/^(DSAGEN\.DAT|INTRODAT\.(DIR|VOL)|SAMPLE\.AD|[A-Z]+\.XMI|GEN\.EXE|SPEECH\.DAT)$/;   // SPEECH.DAT: Star Trail's, for the spoken spells option      // read by openFiles() into G.extra
 let genTables,genFiles,genWords;
 function generator(){if(genTables!==undefined)return genTables;genTables=null;try{const x=G.extra||{};if(x['GEN.EXE']&&x['DSAGEN.DAT']){genFiles=GN.openFiles(x['DSAGEN.DAT']);genWords=R.readTexts(genFiles.get('E_GENTXT')).map(s=>pretty(s));genTables=GN.findGen(x['GEN.EXE']);}}catch(e){$('err').textContent='The hero generator could not be read: '+e.message;}return genTables;}
 

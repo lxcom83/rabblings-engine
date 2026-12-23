@@ -37,6 +37,10 @@ body.front #game,body.front #place,body.front #hero,body.front #scene,body.front
 #mpage,#spage{display:block;width:100%;max-width:960px;margin:0 auto;image-rendering:pixelated;cursor:pointer}#maker .row,#status .row{max-width:960px;margin:8px auto 0}#mtype,#stype,#ftype,#btype{width:140px;text-transform:uppercase}body.reading #game,body.reading #place,body.reading #hero{display:none}.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #framebox{position:relative;max-width:960px;margin:0 auto}#framebox #told{position:absolute;left:10%;right:10%;bottom:3%;max-height:88%;overflow:auto;padding:14px 20px;background:#286431;border:4px double #e0b45c;outline:2px solid #5a3a12;color:#fff;text-align:center;text-transform:uppercase;font:600 14px/1.4 ui-monospace,Menlo,Consolas,monospace;box-shadow:0 4px 18px #000a}#framebox #told .row{justify-content:center}#framebox #stext{color:#fff;margin:4px 0 8px}#framebox #sopts{align-items:center;gap:2px}#framebox #sopts button{background:none;border:1px solid transparent;color:#fff;font:inherit;text-transform:inherit;padding:3px 10px;text-align:center;min-height:0}#framebox #sopts button:hover,#framebox #sopts button:focus-visible{border-color:#e0b45c;color:#ffe08a}#framebox.quiet #told{display:none}body.orig #scene,body.fighting #game,body.fighting #dark{display:none}#battle select{max-width:100%}
 @media(max-width:760px){#framebox #told{position:static;margin-top:8px;max-height:none}#stagebox{grid-template-columns:minmax(0,1fr)}#fplay{grid-template-columns:minmax(0,1fr)}#play{grid-template-columns:minmax(0,1fr)}#map{max-width:260px}}
+#optpanel{border:1px solid #4a3820;background:#1c140b;border-radius:6px;padding:12px 16px;margin:8px 0;max-width:760px}
+.rab-opts h4{margin:12px 0 4px;color:#d8b45a}.rab-why{font-size:13px;color:#b9a67e;margin-bottom:6px}.rab-row{display:flex;flex-wrap:wrap;gap:6px}
+.rab-row button.on{background:#7a5a24;border-color:#d8b45a;color:#fff}.rab-ends{display:flex;justify-content:space-between;font-size:13px;color:#c9a860}
+.rab-opts input[type=range]{width:100%}.rab-now{font-size:13px;color:#cbb88f;margin-top:4px}
 </style>
 </head>
 <body>
@@ -54,7 +58,8 @@ body.front #game,body.front #place,body.front #hero,body.front #scene,body.front
 <section id="chooser" hidden><h2 id="chtitle"></h2><div id="chlist" class="cards"></div><div class="row"><button id="chgo"></button><button id="chmake">Make a hero</button><button id="chback">Back</button></div></section>
 <section id="maker" hidden><canvas id="mpage" width="320" height="200" tabindex="0" aria-label="The hero generator. Enter opens the menu, the arrow keys choose and turn the pages."></canvas><p id="mmsg" class="unseen" aria-live="polite"></p>
   <div class="row"><button id="mmenu">Menu</button><input id="mtype" hidden aria-label="Type here" autocomplete="off"><button id="mback">Back to the title</button></div></section>
-<div class="row" id="settings" hidden style="margin-top:10px"><label><input type="checkbox" id="music" checked> music</label><label>Volume <input type="range" id="volume" min="0" max="150" value="80" style="padding:0"></label><label><input type="checkbox" id="oldscreen" checked> the game's own screen</label><label><input type="checkbox" id="labtools"> lab tools (go anywhere, look through the files)</label> <button id="yamlbtn">Save rules as YAML</button></div>
+<div class="row" id="settings" hidden style="margin-top:10px"><button id="optsbtn">Options</button><label><input type="checkbox" id="music" checked> music</label><label>Volume <input type="range" id="volume" min="0" max="150" value="80" style="padding:0"></label><label><input type="checkbox" id="oldscreen" checked> the game's own screen</label><label><input type="checkbox" id="labtools"> lab tools (go anywhere, look through the files)</label> <button id="yamlbtn">Save rules as YAML</button></div>
+<div id="optpanel" hidden></div>
 <section id="game" hidden>
   <div class="row labonly" style="margin-bottom:10px"><label>Go to <select id="where"></select></label><label id="levelbox">Level <select id="level"></select></label>
     <label><input type="checkbox" id="ghost"> open every door</label><label><input type="checkbox" id="peace"> no battles</label><label><input type="checkbox" id="bright"> light everywhere</label><span id="spot"></span></div>
@@ -305,7 +310,8 @@ function battle(n,spot=null){
   const before=JSON.stringify(S.heroes);BF={n,spot,before,auto:false,busy:false,run:Symbol(),logged:0};
   const tale=spot&&spot.story||null,fallen=(S.fallen=S.fallen||{})[n];const all=spot?S.heroes:JSON.parse(before),heroes=all.filter(h=>!h.gone&&P.together(S,h)),state=spot?S:{known:{...S.known}};
   if(!heroes.some(P.alive)){BF=null;say('Nobody in the party can fight.');return false;}
-  const b=BF.b=B.start({arc:G.arc,tables:BT,items,monsters:R.readMonsters(G.arc),heroes,fight:f,number:n,rules:B.PRESETS[$('frules').value],state,magic:MT,poison:T.poison,autoMagic:$('fmagic').checked,main:tale&&tale.main?heroes.indexOf(tale.main):-1,...(tale?{most:tale.most,first:tale.surprise?'foes':tale.ready?'party':null,fallen:tale.weak?[]:fallen}:{fallen:spot?fallen:[]})});b.films=fart.films;
+  const b=BF.b=B.start({arc:G.arc,tables:BT,items,monsters:R.readMonsters(G.arc),heroes,fight:f,number:n,rules:rulesNow(),state,magic:MT,poison:T.poison,autoMagic:$('fmagic').checked,main:tale&&tale.main?heroes.indexOf(tale.main):-1,...(tale?{most:tale.most,first:tale.surprise?'foes':tale.ready?'party':null,fallen:tale.weak?[]:fallen}:{fallen:spot?fallen:[]})});b.films=fart.films;
+  b.onCast=(u,id,r)=>{if(u.hero&&(r.ok||r.why==='failed'))speakSpell(id,u.hero.female);};
   leaveIf();$('battle').hidden=false;$('play').hidden=$('scene').hidden=true;$('fend').hidden=true;$('fplay').hidden=false;$('ftitle').textContent=title(f.name);$('flog').innerHTML='';$('fover').textContent='';autoLabel();
   $('battle').scrollIntoView({block:'nearest'});$('field').focus({preventScroll:true});rounds();return true;}
 function leaveBattle(){if(!BF)return;BF=null;closeField();$('battle').hidden=true;if($('place').hidden&&!telling())$('play').hidden=false;}
@@ -368,7 +374,7 @@ $('field').onmousemove=e=>{if(!BF||fieldOver(e))return;const s=squareOf(e),u=s&&
 $('field').onkeydown=e=>{if(fieldKey(e))return;const k={ArrowRight:0,ArrowDown:1,ArrowLeft:2,ArrowUp:3}[e.key],u=mine();if(k===undefined||e.altKey||e.ctrlKey||e.metaKey)return;e.preventDefault();e.stopPropagation();if(!u)return;pick(u.x+B.STEP[k][0],u.y+B.STEP[k][1]);};
 $('facts').onclick=e=>{const k=e.target.dataset.f,u=mine();if(!k||!u)return;const b=BF.b;if(k==='flee'){B.act.flee(b,u);did(true);}else did(B.act[k](b,u),'There are not enough steps left for that.');};
 $('fweapon').onchange=e=>{const u=mine();if(!u||e.target.value==='')return;did(B.act.change(BF.b,u,u.hero.items[+e.target.value]),'That can not be taken in hand now.');};
-$('frules').onchange=()=>{if(BF)BF.b.rules=B.PRESETS[$('frules').value];};
+$('frules').onchange=()=>{if(BF)BF.b.rules=rulesNow();};
 $('fauto').onclick=()=>{if(!BF||BF.b.over)return;BF.auto=!BF.auto;autoLabel();const u=mine();if(BF.auto&&u){closeField();rounds();}};
 function over(){const me=BF,b=me.b,r=B.finish(b),spot=me.spot,tale=spot&&spot.story;mayAct(null);$('fend').hidden=false;$('fplay').hidden=true;const end=$('fend');
   const close=(label,f)=>{const x=document.createElement('button');x.textContent=label;x.onclick=f;end.append(x,' ');return x;},back=()=>{leaveBattle();draw();if(spot&&spot.done)spot.done({won:r.result==='won',fled:r.result==='fled',over:false});};if(spot&&!(tale&&tale.weak)&&(r.result==='won'||r.result==='fled'))S.fallen[me.n]=[...new Set([...(S.fallen[me.n]||[]),...b.units.filter(u=>!u.hero&&(u.dead||r.result==='won')).map(u=>u.row)])];
@@ -432,6 +438,9 @@ window.lab={H,M,get HT(){return HT;},get MT(){return MT;},startParty,G,act,P,get
 <script src="../audio/voc.js"></script>
 <script src="../audio/miles.js"></script>
 <script src="../audio/mixer.js"></script>
+<script src="../roa2/roa2.js"></script>
+<script src="../roa2/roa2difficulty.js"></script>
+<script src="../ui/options.js"></script>
 <script src="roa1intro.js"></script>
 <script src="roa1scene.js"></script>
 <script src="roa1frame.js"></script>
@@ -443,5 +452,6 @@ window.lab={H,M,get HT(){return HT;},get MT(){return MT;},startParty,G,act,P,get
 <script src="roa1trade.js"></script>
 <script src="roa1fight.js"></script>
 <script src="roa1screen.js"></script>
+<script src="roa1options.js"></script>
 </body>
 </html>
