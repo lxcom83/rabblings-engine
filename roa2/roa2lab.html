@@ -495,7 +495,7 @@ function drawBattleFrame(){if(!battle)return;const b=battle,art=bart,S=ROA2BATTL
     let sq=set[(u.facing||0)%4];if(!up){sq=set.find(q=>q.id===9);if(!sq)continue;}
     const fr=sq.frames[0];if(!fr)continue;
     // fighters stay as drawn; a monster wider than a square (a war tiger, a hound) grows with the squares it covers
-    const f=1;   // every figure as drawn: big monsters already fill their two squares, and scaling them up crowded the heroes
+    const f=Z>1&&u.side==='monsters'&&fr.c.width>26?(window.__monScale??1.25):1;   // big monsters a little larger (1.25x, Lucas 23 Dec: 1.5x crowded the heroes); fighters and a Jester as drawn
     if(MK&&up){const wide=u.side==='monsters'&&fr.c.width>26,acted=b.acted.has(u.id),hov=BV.hover&&BV.hover.unit===u;
       // a two-square monster: its footprint, the square it stands on and the one behind it
       if(wide){const F=[[0,-1],[1,0],[0,1],[-1,0]][u.facing||0];diamond(u.column,u.row,.95);bx.strokeStyle='rgba(255,90,74,.8)';bx.setLineDash([2*Z,2*Z]);bx.stroke();
