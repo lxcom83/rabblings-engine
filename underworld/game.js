@@ -17,7 +17,7 @@ class Game{
   t1(i,...a){return this.G.text.get(1,i).replace(/\\\d/g,'').replace(/\0/g,'').trim();}
 
   /* ---------- making a character ---------- */
-  newPlayer(o){const R=this.R,c=R.classes.find(x=>x.id===o.cls)||R.classes[0];
+  newPlayer(o){this._scd=null;const R=this.R,c=R.classes.find(x=>x.id===o.cls)||R.classes[0];
     const P=this.P={name:o.name||'Avatar',female:!!o.female,left:!!o.left,cls:c.id,easy:!!o.easy,face:o.face||0,str:c.strength,dex:c.dexterity,int:c.intelligence,skills:{},level:1,exp:0,points:0,hunger:R.survival.hunger_start,fatigue:0,poison:0,
       x:0,y:0,z:0,vz:0,yaw:0,pitch:0,runes:[],shelf:[],spells:[],quest:{},vars:new Array(256).fill(0),xclock:new Array(32).fill(0),globals:{},wear:{},pack:[],drawn:false,time:8*60,swim:0,hp:1,mana:0,seen:{},notes:{}};
     for(const s of R.skills)P.skills[s.id]=0;
@@ -52,7 +52,7 @@ class Game{
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
   enter(n,x,y,yaw){const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
     const P=this.P,was=this.no;this.L=L;this.no=n;P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
-    const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();return true;}
+    const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);return true;}
   lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
   tile(x,y){return this.w.tile(x,y);}
   liquid(x,y){const t=this.tile(x,y);if(!t||!t.type)return '';const k=this.G.terrainF(this.L.tex.floors[t.ftex]??0);return k===0x10||(k&0xc0)===0x40?'water':k===0x20||(k&0xc0)===0x80?'lava':(k&0xc0)===0xc0?'ice':'';}
@@ -441,11 +441,11 @@ class Game{
     C.run=talk(G,slot,host);this.ui.talk(C);return true;}
   /* the page asks for the next line; answer is the picked choice or typed words */
   talkStep(answer){const C=this.conv;if(!C)return null;const r=C.run.next(answer);if(!r.done)return r.value;this.endTalk();return null;}
-  endTalk(){const C=this.conv;if(!C)return;this.conv=null;const n=C.npc;n.npc.talked=1;if(C.leave)this.lift(n);if(n.npc.attitude===0&&n.npc.goal!==5&&n.id!==127)n.npc.goal=5;this.ui.changed('stats');if(C.go)this.enter(C.go[0]?C.go[0]-1:this.no,C.go[1]+.5,C.go[2]+.5);}
+  endTalk(){const C=this.conv;if(!C)return;this.conv=null;const n=C.npc;n.npc.talked=1;if(C.leave)this.lift(n);if(n.npc.attitude===0&&n.npc.goal!==5&&n.id!==127)n.npc.goal=5;this.ui.changed('stats');this.lastTalker=n;if(C.go)this.enter(C.go[0]?C.go[0]-1:this.no,C.go[1]+.5,C.go[2]+.5);if(this.G.uw2)this.scdRun(1);this.lastTalker=null;}
 
   /* ---------- time ---------- */
   sleep(bed){const P=this.P,uw2=this.G.uw2,S=this.R.survival;if(this.npcs().some(n=>n.npc.attitude===0&&n.npc.goal===5&&this.dist(n)<7&&n.act!=='dying')){this.say(this.t1(14));return false;}if(this.liquid(P.x,P.y)==='water'){this.say(this.t1(20));return false;}
-    this.say(this.t1(uw2?(bed?23:15):15));const good=P.hunger>40;P.hp=Math.min(P.maxhp,P.hp+Math.round(P.maxhp*(good?bed?.9:.7:.3)));P.mana=Math.min(P.maxmana,P.mana+Math.round(P.maxmana*(good?1:.5)));P.fatigue=0;P.time+=S.sleep_hours*60;P.hunger=Math.max(0,P.hunger-S.sleep_hours*S.hunger_per_hour*.6);P.spells=[];
+    this.say(this.t1(uw2?(bed?23:15):15));const good=P.hunger>40;P.hp=Math.min(P.maxhp,P.hp+Math.round(P.maxhp*(good?bed?.9:.7:.3)));P.mana=Math.min(P.maxmana,P.mana+Math.round(P.maxmana*(good?1:.5)));P.fatigue=0;P.time+=S.sleep_hours*60;if(uw2){P.xclock[0]=Math.floor(P.time/20)%72;this.scdRun(1);}P.hunger=Math.max(0,P.hunger-S.sleep_hours*S.hunger_per_hour*.6);P.spells=[];
     this.douse();
     for(const o of this.all()){const l=this.R.light.get(o.id);if(l&&l.on&&l.minutes){o.quality=0;o.id=l.other;}}
     const d=!uw2&&good?this.dream():null;this.say(this.t1(good?18:19));if(d)this.ui.film([d]);this.ui.ending('sleep');this.ui.changed('stats');return true;}
@@ -552,7 +552,7 @@ class Game{
         const same=ids.length===t.list.length&&t.list.every((o,j)=>{const w=raw.things[ids[j]];return o.i===w.i&&!o.npc&&!(o.kids&&o.link&&!isTrap(o.id)&&!isTrig(o.id))&&F.every(f=>(o[f]|0)===(w[f]|0));});
         if(!same)S.l.push([k,t.list.map(o=>isTrap(o.id)||isTrig(o.id)?o.i:pack(o))]);});out.L[n]=S;}
     return JSON.stringify(out);}
-  restore(text){const S=JSON.parse(text);if(S.v!==1||S.game!==(this.G.uw2?'uw2':'uw1'))throw new Error('this save is for another game');const F=['id','flags','enchant','doordir','invis','isq','tex','z','heading','y','x','quality','owner','link'];
+  restore(text){const S=JSON.parse(text);this.scdForget&&this.scdForget();if(S.v!==1||S.game!==(this.G.uw2?'uw2':'uw1'))throw new Error('this save is for another game');const F=['id','flags','enchant','doordir','invis','isq','tex','z','heading','y','x','quality','owner','link'];
     this.levels.clear();this.conv=null;this.shots=[];this.uid=S.uid;
     const un=(r,L)=>{if(typeof r==='number')return L?L.things[r]:null;let o=L&&r.i<1024&&r.i>=0?L.things[r.i]:null;if(!o||!L)o={i:r.i,next:0};F.forEach((k,j)=>{o[k]=r.f[j];});if(r.n)o.npc=Object.assign({},r.n);if(r.k)o.known=true;if(r.s)o.found=true;if(r.w)o.ward=r.w;if(r.c)o.kids=r.c.map(k=>un(k,L)).filter(Boolean);else if(o.i>=1024)o.kids=[];return o;};
     for(const [n,D] of Object.entries(S.L)){const L=this.level(+n);if(!L)continue;for(const [k,a,b,c,d] of D.t)Object.assign(L.tiles[k],{type:a,floor:b,ftex:c,wtex:d,changed:true});
@@ -562,6 +562,7 @@ class Game{
 }
 const b2=b=>b.z1;
 need('./special.js','UWSpecial').install(Game);
+need('./scd.js','UWScd').install(Game);
 const api={Game,WEAR,isDoor,isTrap,isTrig,isNpc};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.UWGame=api;
 })(typeof self!=='undefined'?self:this);

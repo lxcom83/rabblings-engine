@@ -14,3 +14,9 @@ The byte layouts were taken from the community's published format notes (the "Ul
 - **UW2 creature pictures**: the offsets in every page of a creature are numbered from the creature's first picture. Colour 253 is a floor shadow.
 - **UW2 `WEAP.DAT`**: eight blocks of 97 bytes: a count (31); three lengths; the order of pictures for slash, bash and stab (low five bits: picture); then 31 x and 31 y positions, measured from the bottom left of a 208 by 128 view.
 - **Portraits**: `CHARHEAD.GR` picture = conversation number - 1, in both games.
+
+## SCD.ARK (second game only): scheduled events
+
+An archive of 16 blocks, read with the same reader as LEV.ARK. In each block, byte 0 is the number of event rows. Bytes 4 + level × 4 and 6 + level × 4 hold, for each of the 80 levels, the clock value the block last ran at and the next row to look at. The rows start at byte 324, 16 bytes each and in time order: [0] the clock value the row waits for, [2] the level it acts on (255 any, 246 + n world n), [3] delete after running, [4] what it does (1 goal and target, 2 move people, 3 kill, 5 set off the scheduled triggers in a square, 7 one of seven further kinds given by [5], 8 attitude, 9 a variable, 10 a test that lets the following rows run, 11 remove; a negative value marks a row that only a test row runs). Block 0 follows x-clock 0, the time of day in 72 steps of 20 minutes; block n follows x-clock n.
+
+How it was worked out: from the description in UnderworldGodot's src/scd/ (MIT licence, copyright (c) 2023 Hank Morgan, https://github.com/hankmorgan/UnderworldGodot), checked against the player's own SCD.ARK, whose blocks 0, 1, 14 and 15 hold 51, 78, 6 and 84 rows in this shape. UWXtract (GPL-3.0) also decodes the file; its code was not read or used.

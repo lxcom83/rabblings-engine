@@ -171,6 +171,7 @@ const VOC=(typeof module!=='undefined'&&module.exports)?require('../audio/voc.js
 /* ---------- the whole game: files is a Map of "DATA/NAME.EXT" to bytes ---------- */
 function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)throw new Error(n+' is missing');return f;};
   const lev=readArk(need('LEV.ARK'),uw2),cnv=readArk(need('CNV.ARK'),uw2),aux=need('ALLPALS.DAT'),gr=new Map(),G={uw2,files,levels:uw2?80:9};
+  G.scd=uw2&&files.get('DATA/SCD.ARK')?readArk(files.get('DATA/SCD.ARK'),true):null;   /* the second game's scheduled events (scd.js) */
   G.pals=readPalettes(need('PALS.DAT'));G.pal=G.pals[0];G.text=readStrings(need('STRINGS.PAK'));G.aux=aux;
   G.gr=n=>{if(!gr.has(n)){const f=files.get('DATA/'+n+'.GR');gr.set(n,f?readGR(f,aux):[]);}return gr.get(n);};
   if(uw2)G.walls=G.floors=readTR(need('T64.TR'));else{G.walls=readTR(need('W64.TR'));G.floors=readTR(need('F32.TR'));}
