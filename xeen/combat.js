@@ -309,7 +309,7 @@ function create(ctx){
  function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat());
   if(!show){el.style.display='none';if(M.inFight&&!M.quietAt)M.quietAt=now();if(M.quietAt&&now()-M.quietAt>10000)M.inFight=false;return;}M.quietAt=0;const act=who();
   /* the key reminders show for the first few fights, then step aside (Might and Magic VI shows none) */
-  if(!M.inFight){M.inFight=true;try{M.fights=(+localStorage.getItem('xeenlab-fights')||0)+1;localStorage.setItem('xeenlab-fights',String(M.fights));}catch(e){M.fights=1;}}
+  if(!M.inFight){M.inFight=true;M.fights=(+window.XeenSettings.get('fights',0)||0)+1;window.XeenSettings.keep('fights',M.fights);}
   const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');
   if(!hints&&wide){el.style.display='none';return;}
   const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act'):'Real time';

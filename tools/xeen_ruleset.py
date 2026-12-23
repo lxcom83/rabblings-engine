@@ -237,6 +237,33 @@ def build_spells(folder):
     return '\n'.join(Y)+'\n'
 
 
+def monster_entry(mid,r):
+    """one 60-byte monster record as YAML"""
+    name=r[0:16].split(b'\0')[0].decode('latin1').strip();u16=lambda o:r[o]|r[o+1]<<8;voc=r[51:60].split(b'\0')[0].decode('latin1')
+    return '  - id: "%s"\n    name: "%s"\n    experience: %d\n    hit_points: %d\n    armour_class: %d\n    speed: %d\n    attacks: %d\n    strikes: %d\n    damage: %d\n    damage_type: %d\n    special: %d\n    to_hit: %d\n    ranged: %s\n    kind: %d\n    resist: [%s]\n    gold: %d\n    gems: %d\n    item_drop: %d\n    flying: %s\n    picture: %d\n    attack_sound: "%s"\n    hates: %d\n    sways: %s\n    look: %d\n    growl: %d'%(
+              mid,name.replace('"',"'"),struct.unpack('<I',r[16:20])[0],u16(20),r[22],r[23],r[24],u16(26),r[28],r[29],r[30],r[31],'true' if r[32] else 'false',r[33],
+              ', '.join(str(x) for x in r[34:41]),u16(42),r[44],r[45],'true' if r[46] else 'false',r[47],voc,r[25],'true' if r[48] else 'false',r[49],r[50])
+
+LOOKS=['# hates: who it goes for (a class number, or 15 all of them). sways: its pictures go to and fro. look: painted in a special way (0 plain, 1 to 15: tints, ghosts,',
+       '# shimmer; xeen/view-classic.js says which). growl: the AdLib effect it makes while it waits.']
+def build_swords_monsters(folder):
+    """Swords of Xeen keeps its monsters in its program (XEEN.DAT): 60-byte records, number 0 without a name, number 1 Whirlwind"""
+    d=open(os.path.join(folder,'XEEN.DAT'),'rb').read();at=d.find(b'Whirlwind\0')
+    while at>=0:
+        n=0
+        while at+(n+1)*60<=len(d) and n<255:
+            nm=d[at+n*60:at+n*60+16];t=nm.split(b'\0')[0]
+            if not t or any(c<32 or c>126 for c in t) or nm[len(t):].strip(b'\0'):break
+            n+=1
+        if n>=20:break
+        at=d.find(b'Whirlwind\0',at+1)
+    if at<60:raise SystemExit('The monster table is not where it was found. Nothing written.')
+    Y=['# Swords of Xeen, vanilla ruleset: monsters (the game\'s own numbers). Read from the player\'s own game by tools/xeen_ruleset.py.',
+       '# ids: swords_<n>, n = the place in the game\'s list (maps name monsters by it). Mods override any entry by its id.']+LOOKS+[
+       'format: "rabblings-ruleset"','version: 2','game: "xeen-swords"','','monsters:']
+    for k in range(n+1):Y.append(monster_entry('swords_%d'%k,d[at-60+k*60:at+k*60]))
+    return '\n'.join(Y)+'\n'
+
 def build_monsters(folder):
     """monsters: the 60-byte records of xeen.mon (Clouds) and dark.mon (Darkside), both kept in DARK.CC"""
     pth=os.path.join(folder,'DARK.CC')
@@ -247,19 +274,14 @@ def build_monsters(folder):
         for c in n[1:]:t=((t<<9|t>>7)&0xffff);t=(t+ord(c))&0xffff
         return t
     Y=['# World of Xeen, vanilla ruleset: monsters (the games\' own numbers). Read from the player\'s own game by tools/xeen_ruleset.py.',
-       '# ids: clouds_<n> and dark_<n>, n = the place in the game\'s list (maps name monsters by it). Mods override any entry by its id.',
-       'format: "rabblings-ruleset"','version: 1','game: "xeen"','','monsters:']
+       '# ids: clouds_<n> and dark_<n>, n = the place in the game\'s list (maps name monsters by it). Mods override any entry by its id.']+LOOKS+[
+       'format: "rabblings-ruleset"','version: 2','game: "xeen"','','monsters:']
     DMG=['physical','fire','electricity','cold','poison','energy','magic','sleep','dragon breath']
     for world,fname in (('clouds','xeen.mon'),('dark','dark.mon')):
         b=files.get(hid(fname))
         if not b:continue
         for k in range(len(b)//60):
-            r=b[k*60:k*60+60];name=r[0:16].split(b'\0')[0].decode('latin1').strip()
-            u16=lambda o:r[o]|r[o+1]<<8
-            voc=r[51:60].split(b'\0')[0].decode('latin1')
-            Y.append('  - id: "%s_%d"\n    name: "%s"\n    experience: %d\n    hit_points: %d\n    armour_class: %d\n    speed: %d\n    attacks: %d\n    strikes: %d\n    damage: %d\n    damage_type: %d\n    special: %d\n    to_hit: %d\n    ranged: %s\n    kind: %d\n    resist: [%s]\n    gold: %d\n    gems: %d\n    item_drop: %d\n    flying: %s\n    picture: %d\n    attack_sound: "%s"'%(
-              world,k,name.replace('"',"'"),struct.unpack('<I',r[16:20])[0],u16(20),r[22],r[23],r[24],u16(26),r[28],r[29],r[30],r[31],'true' if r[32] else 'false',r[33],
-              ', '.join(str(x) for x in r[34:41]),u16(42),r[44],r[45],'true' if r[46] else 'false',r[47],voc))
+            Y.append(monster_entry('%s_%d'%(world,k),b[k*60:k*60+60]))
     return '\n'.join(Y)+'\n'
 
 def build_characters(folder):
@@ -281,7 +303,7 @@ if __name__=='__main__':
     rules=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'rulesets')
     if os.path.exists(os.path.join(sys.argv[1],'SWRD.CC')) and Program(sys.argv[1]).kind=='swords':
         out=os.path.join(rules,'xeen-swords');os.makedirs(out,exist_ok=True)
-        for name,text in zip(('items.yaml','spells.yaml'),build_swords(sys.argv[1])):open(os.path.join(out,name),'w').write(text);print('Wrote',os.path.join(out,name),len(text),'bytes')
+        for name,text in list(zip(('items.yaml','spells.yaml'),build_swords(sys.argv[1])))+[('monsters.yaml',build_swords_monsters(sys.argv[1]))]:open(os.path.join(out,name),'w').write(text);print('Wrote',os.path.join(out,name),len(text),'bytes')
         sys.exit(0)
     out=os.path.join(rules,'xeen');os.makedirs(out,exist_ok=True)
     for name,fn in (('items.yaml',build),('spells.yaml',build_spells),('monsters.yaml',build_monsters),('characters.yaml',build_characters)):

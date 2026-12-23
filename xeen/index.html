@@ -89,19 +89,15 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 #setp .opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:4px 0 12px}
 #setp .opt button{background:#2a2440;color:#ddd;border:1px solid #4a4166;border-radius:8px;padding:10px 6px;font:inherit;font-size:14px}
 #setp .opt button.on{background:#5a46a8;border-color:#8a7ad8;color:#fff}
+#setp .opt select,#setp .opt .filebtn{background:#2a2440;color:#ddd;border:1px solid #4a4166;border-radius:8px;padding:10px 6px;font:inherit;font-size:14px;text-align:center;min-width:0;cursor:pointer}#setp .filebtn input{display:none}
 #setp h4{margin:8px 0 0;font-size:15px}#setp .why{font-size:12px;color:#8f86ad}
-#load{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#2a2440,#0d0b14 70%);overflow:auto;padding:16px;box-sizing:border-box}
+#load{--line:#4a4166;--gold:#f0d890;--btn:#3a3158;position:absolute;inset:0;z-index:5;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(circle at 50% 30%,#2a2440,#0d0b14 70%);overflow:auto;padding:16px;box-sizing:border-box}
 #load .card{width:min(640px,100%);background:#1b1728;border:1px solid #4a4166;border-radius:14px;padding:22px 24px;line-height:1.5}
 #load h1{margin:0 0 4px;font-size:28px;color:#e8d9ff}#load p{margin:6px 0}
-#drop{margin:14px 0;border:2px dashed #6a5f8f;border-radius:12px;padding:20px;text-align:center;transition:background .15s}
-#drop.over{background:#2c2545;border-color:#c8b6ff}
-#drop .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-#load .btn,#enter{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+#load .btn{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
 #load input[type=file]{display:none}
-#games{width:100%;border-collapse:collapse;margin:8px 0 14px}#games td{padding:7px 6px;border-top:1px solid #2f2945}
 .f{display:inline-block;margin-right:8px;font:12px ui-monospace,monospace;padding:2px 6px;border-radius:5px;background:#2a2440;color:#8f86ad}.f.ok{background:#1f4a2a;color:#9ff0b0}
 .st{font-size:13px;color:#8f86ad}.st.ok{color:#9ff0b0}
-#enter{width:100%;font-size:17px;background:#5a46a8}#enter:disabled{opacity:.4;cursor:default}
 #loadmsg{min-height:1.4em;font-size:13px;color:#c8b6ff}
 body.xscreen-on #msg{z-index:9}
 #msg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(620px,92vw);z-index:4;display:none;background:rgba(20,16,32,.95);border:2px solid #8a7a3a;border-radius:10px;padding:14px 18px;line-height:1.45;box-shadow:0 6px 30px #000a;max-height:calc(100vh - 80px);overflow:auto;box-sizing:border-box}
@@ -137,21 +133,16 @@ body.xscreen-on #msg{z-index:9}
 </div>
 <div id="view"></div>
 <div id="load"><div class="card">
- <h1>Xeen Lab</h1>
- <p>Walk the Might and Magic Xeen worlds in 3D from your own copy of the games. Load as many as you have: Clouds and Darkside join up as World of Xeen, and Swords of Xeen can sit alongside.</p>
- <div id="drop">Drop your game folders or files here
-  <div class="row"><label class="btn">Choose game folder<input id="folder" type="file" webkitdirectory multiple></label>
-  <label class="btn">Choose files<input id="files" type="file" multiple accept=".cc,.cur,.dat,.gog,.ogg,.CC,.CUR,.DAT,.GOG,.OGG"></label></div>
-  <p class="st">You can add more than one folder, one after another. The game's XEEN.DAT is optional: add it to see item names. The MUSIC folder of World of Xeen's CD version is optional too: with it, people speak.</p></div>
- <table id="games"></table>
- <div id="loadmsg"></div>
+ <h1>World of Xeen and Swords of Xeen</h1>
+ <p>Might and Magic IV and V (New World Computing, 1992 and 1993) and Swords of Xeen, played from your own copy.</p>
  <div class="howplay" id="howplay"></div>
- <button id="enter" disabled>Enter</button>
- <p class="st">Your files stay on this device. They are read in this page only and never uploaded or saved. Your progress is saved in this browser on this device.<br>
- Move with the arrow keys (or WASD, under Settings), click the view to look with the mouse, M for a big map, O for how it plays (the game as it was, up to the full Rabblings Engine, also under Settings). You start with the game's own party (P or the Party button): quests, shops, spells, items, fights and music all work. On phones use the on-screen buttons.</p>
+ <div id="loadbox"></div>
+ <div id="loadmsg"></div>
+ <button id="backin" class="btn" hidden>Back to the world</button>
+ <p class="st">The arrow keys walk and turn, M opens the map and O how it plays: the game as it was made, up to the full Rabblings Engine. On phones use the on-screen buttons.</p>
 </div></div>
 <canvas id="mini" width="220" height="220"></canvas>
-<div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><h4>Music</h4><div class="why">The game's own songs, played on a synth made to sound like the card they were written for. Sound off (N) silences them too.</div><div class="opt"><button id="musicsw">Music: on</button></div><h4>Controller and keys</h4><div class="why">Bluetooth or USB game controllers work: pair yours, then press any button. Change any button or key to suit you.</div><div class="opt"><button id="padbtn">Controller and keys</button></div></div></div>
+<div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><h4>Music</h4><div class="why">The game's own songs, played on a synth made to sound like the card they were written for. Sound off (N) silences them too.</div><div class="opt"><button id="musicsw">Music: on</button></div><h4>Saved games as files</h4><div class="why">Your games are kept in this browser on this device. Put one in a file to keep it safe or take it to another device, and bring it back here. The file holds only your progress, nothing of the game.</div><div class="opt"><select id="saveslot" title="Which game"></select><button id="saveout">Save to a file</button><label class="filebtn">Bring in a file<input id="savein" type="file" accept=".rabsave,.json"></label><span id="savemsg" class="why"></span></div><h4>Controller and keys</h4><div class="why">Bluetooth or USB game controllers work: pair yours, then press any button. Change any button or key to suit you.</div><div class="opt"><button id="padbtn">Controller and keys</button></div></div></div>
 <div id="info"></div>
 <div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div><div id="hit"></div><div id="cbt"></div>
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>

@@ -3,6 +3,7 @@
 // Reads: CC and CUR archives, palettes, sprites, maps (maze .dat), map contents (.mob) and the monster list.
 (function(root){
 'use strict';
+const TXT=(typeof module!=='undefined'&&module.exports)?require('../lib/text.js'):root.RabText;   /* old code pages (lib/text.js) */
 
 // ---------- archives (.CC game data, .CUR starting state) ----------
 // Names are not stored, only a 16-bit number made from the name.
@@ -26,19 +27,6 @@ function readCC(bytes,label){
   has(nm){return entries.has(nameId(nm));},
   getId(id){const e=entries.get(id);if(!e)return null;const out=u8.slice(e.pos,e.pos+e.size);if(xor)for(let i=0;i<out.length;i++)out[i]^=xor;return out;},
   get(nm){const e=entries.get(nameId(nm));if(!e)return null;const out=u8.slice(e.pos,e.pos+e.size);if(xor)for(let i=0;i<out.length;i++)out[i]^=xor;return out;}};}
-
-// ---------- the CD version's disc image (GAME1.GOG): an ordinary CD-ROM image, whose GAME folder holds the CD's own XEEN.CC and DARK.CC ----------
-// at(offset, length) gives a piece of the file, so a 40 MB image is not read whole. Returns [{name, bytes}] for the names asked for.
-async function readDisc(at,want){
- const head=await at(0,16),raw=head[0]===0&&head[1]===255&&head[10]===255&&head[11]===0,SZ=raw?2352:2048,SKIP=raw?(head[15]===2?24:16):0;   // raw sectors carry a header round their 2048 bytes
- const read=async(lba,size)=>{const n=Math.ceil(size/2048),b=await at(lba*SZ,n*SZ),out=new Uint8Array(n*2048);if(!raw)return b.subarray(0,size);for(let i=0;i<n;i++)out.set(b.subarray(i*SZ+SKIP,i*SZ+SKIP+2048),i*2048);return out.subarray(0,size);};
- const u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,vol=await read(16,2048);
- if(String.fromCharCode(...vol.subarray(1,6))!=='CD001')throw new Error('This is not a CD-ROM image.');
- const out=[],dirs=[[u32(vol,158),u32(vol,166)]];
- for(let d=0;d<dirs.length&&d<64;d++){const b=await read(...dirs[d]);
-  for(let p=0;p<b.length;){const n=b[p];if(!n){p=(Math.floor(p/2048)+1)*2048;continue;}const name=String.fromCharCode(...b.subarray(p+33,p+33+b[p+32])).split(';')[0].toUpperCase(),lba=u32(b,p+2),size=u32(b,p+10);
-   if(b[p+32]>1||name>' '){if(b[p+25]&2)dirs.push([lba,size]);else if(want.includes(name)&&!out.some(o=>o.name===name))out.push({name,bytes:await read(lba,size)});}p+=n;}}
- return out;}
 
 // ---------- palette: 256 colours, 0-63 per channel ----------
 function readPalette(b){const p=new Uint8Array(768);for(let i=0;i<768;i++)p[i]=Math.min(255,Math.round((b[i]&63)*255/63));return p;}
@@ -127,7 +115,7 @@ function readMob(b){
 // monster list (xeen.mon / dark.mon): 60 bytes each: name (16), experience (4 bytes at 16), hit points (2 at 20), armour 22, speed 23,
 // attacks 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47
 function readMonsters(b){const out=[];if(!b)return out;
- for(let o=0;o+60<=b.length;o+=60){let nm='';for(let i=0;i<16&&b[o+i];i++)nm+=String.fromCharCode(b[o+i]);
+ for(let o=0;o+60<=b.length;o+=60){const nm=TXT.cstr(b,o,'cp437',16);
   out.push({name:nm,index:o/60,image:b[o+47],exp:(b[o+16]|b[o+17]<<8|b[o+18]<<16|b[o+19]<<24)>>>0,hp:b[o+20]|b[o+21]<<8,ac:b[o+22],speed:b[o+23],attacks:b[o+24],
    strikes:b[o+26]|b[o+27]<<8,damage:b[o+28],dmgType:b[o+29],special:b[o+30],hitChance:b[o+31],ranged:!!b[o+32],look:b[o+49],kind:b[o+33],hates:b[o+25],resist:Array.from(b.slice(o+34,o+41)),gold:b[o+42]|b[o+43]<<8,gems:b[o+44],sways:!!b[o+48],drop:b[o+45],flying:!!b[o+46],growl:b[o+50],voc:(()=>{let v='';for(let i=51;i<60&&b[o+i];i++)v+=String.fromCharCode(b[o+i]);return v;})()});}   /* voc: the attack sound's name */   /* dmgType: 0 physical, 1 magic, 2 fire, 3 lightning, 4 cold, 5 poison, 6 energy; ranged: shoots from afar */
  return out;}
@@ -139,10 +127,10 @@ function readEvents(b){const out=[];if(!b)return out;let p=0;const s8=v=>v>127?v
  while(p<b.length){const n=b[p];if(n<5||p+1+n>b.length)break;
   out.push({x:s8(b[p+1]),y:s8(b[p+2]),dir:b[p+3],line:b[p+4],op:b[p+5],p:Array.from(b.slice(p+6,p+1+n))});p+=1+n;}
  return out;}
-function readTexts(b){if(!b)return [];let s='';for(const v of b)s+=String.fromCharCode(v);return s.split('\0').map(cleanText);}
+function readTexts(b){if(!b)return [];return TXT.decode(b).split('\0').map(cleanText);}
 // the game marks colours and columns with a control character and digits; keep just the words
 /* the same words with their lettering codes, for the original's own windows */
-function readRaw(b){if(!b)return [];let s='';for(const v of b)s+=String.fromCharCode(v);return s.split('\0');}
+function readRaw(b){if(!b)return [];return TXT.decode(b).split('\0');}
 function cleanText(t){return t.replace(/\x03[clr]/g,'').replace(/\n?\t\d{3}/g,' ').replace(/[\x01-\x09\x0b-\x1f]\d{0,3}/g,'').trim();}
 function textName(id){return 'aaze'+(id>=100?'x':'0')+String(id%1000).padStart(3,'0')+'.txt';}
 
@@ -153,7 +141,7 @@ const STATS=['Might','Intellect','Personality','Endurance','Speed','Accuracy','L
 /* one character record (354 bytes) of MAZE.CHR; null for an empty place */
 function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;   /* town: the map of the tavern where a hero not in the party waits, and its side */
  if(!chr||o+354>chr.length)return null;
- let name='';for(let j=0;j<16&&chr[o+j];j++)name+=String.fromCharCode(chr[o+j]);if(!name.trim())return null;
+ const name=TXT.cstr(chr,o,'cp437',16);if(!name.trim())return null;
  return {slot:k,town:u16(chr,o+340),townSide:chr[o+18]?'dark':'clouds',name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:(u16(chr,o+342)<<16)>>16,sp:u16(chr,o+344),
   /* skills (18 at 39), awards (64 at 57: low and high nibble), experience (4 at 348), the year of birth (2 at 346) */
@@ -193,6 +181,6 @@ function readSide(cc,cur,label){
  areas.sort((a,b)=>(b.outdoors-a.outdoors)||(b.mazes.length-a.mazes.length)||(a.id-b.id));
  return {label,cc,cur,mazes,areas};}
 
-const XEEN={readDisc,readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,readRaw,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
+const XEEN={readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,readRaw,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
 if(typeof module!=='undefined'&&module.exports)module.exports=XEEN;else root.XEEN=XEEN;
 })(typeof self!=='undefined'?self:this);

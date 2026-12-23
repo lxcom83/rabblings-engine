@@ -3,7 +3,7 @@
    Both the CD version of World of Xeen and Swords of Xeen hold them the same way (a Borland C++ program whose data follows its code). */
 (function(root){
 'use strict';
-const u16=(b,o)=>b[o]|b[o+1]<<8;
+const u16=(b,o)=>b[o]|b[o+1]<<8,TXT=(typeof module!=='undefined'&&module.exports)?require('../lib/text.js'):root.RabText;
 function indexOf(b,pat,from=0,to=b.length){outer:for(let i=from;i<=to-pat.length;i++){for(let j=0;j<pat.length;j++)if(b[i+j]!==pat[j])continue outer;return i;}return -1;}
 const ascii=t=>[...t].map(c=>c.charCodeAt(0));
 /* the 40 windows the game opens: x, y, width, height and margin on its 320 x 200 screen (read from its window table) */
@@ -17,7 +17,7 @@ const INKS=[25,8,15,21,1,33,38,43,49,54,61,65,70,76,80,85,93,96,101,108,112,117,
 function read(b){
  const P={strings:[],borders:null};if(!b)return P;
  const at=indexOf(b,ascii('Borland C++ - Copyright'));if(at<0)return P;
- for(let i=at,s=at;i<b.length;i++)if(b[i]===0){if(i-s>1){let t='';for(let j=s;j<i;j++)t+=String.fromCharCode(b[j]);P.strings.push(t);}s=i+1;}
+ for(let i=at,s=at;i<b.length;i++)if(b[i]===0){if(i-s>1){P.strings.push(TXT.decode(b,'cp437',s,i));}s=i+1;}
  /* the edge pictures: the drawing code's segment starts a little before its window table (14 bytes in World of Xeen, 10 in Swords; segments lie on 16s), and the edge routine itself says how far in they are */
  const w=indexOf(b,[0,0,237,0,225,0,0,0,235,0,70,0,52,0]),e=w<0?-1:indexOf(b,[0xb1,6,0xd3,0xe6,0x81,0xc6],w);
  if(e>=0){const o=w-((w-u16(b,8)*16)&15)+u16(b,e+6);if(o+20*64<=b.length)P.borders=Array.from({length:20},(_,i)=>b.slice(o+i*64,o+i*64+64));P.partyWindowY=u16(b,w-14+0x6e+72);}

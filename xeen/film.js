@@ -76,7 +76,7 @@ function create(o){
   playing:()=>!!api.voice&&now()<api.voice.until,quiet(){if(api.voice){api.voice.stop();api.voice=null;}},
   fx:n=>o.fx(n),song(n){const b=file(n);if(b)o.song(n,b);},hush(ms){o.hush(ms);},volume(v){o.volume(v/0x5f);},
   /* what is being said, a line running along under the picture. The game shows it only where it has no digital sound */
-  say(k,at=1,most=1000){if(!words){const b=file('special.bin');words=b?Array.from(b,c=>String.fromCharCode(c)).join('').split('\0'):[];}line=(words[k]||'').slice(0,most);ticker=line?at:0;f.marked=ticks();},
+  say(k,at=1,most=1000){if(!words){const b=file('special.bin');words=b?root.RabText.decode(b).split('\0'):[];}line=(words[k]||'').slice(0,most);ticker=line?at:0;f.marked=ticks();},
   saying:()=>ticker!==0&&ticker!==null,start(v){ticker=v;if(!v)line='';},
   tell(){if(o.digital()){ticker=0;f.show();return;}
    if(line&&ticks()-f.marked>1){ticker=(ticker+1)%line.length;f.marked=ticks();}

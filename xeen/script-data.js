@@ -11,6 +11,7 @@
      endingFor        op 30's handler (210b:2428); Greyhaven's stray one was tried in the original */
 (function(root){
 'use strict';
+const TXT=(typeof module!=='undefined'&&module.exports)?require('../lib/text.js'):root.RabText;   /* old code pages */
 
 /* "Who will search?" (op 32, WhoWill): the action words, by number */
 const WHO_ACTIONS=['search','open','drink','mine','touch','read','learn','take','bang','steal','bribe','pay','sit','try','turn','bathe',
@@ -46,7 +47,7 @@ function fallTarget(sideKey,maze,x,y){
 /* the passwords to the magic mirrors (op 21 with type 0): read from DARK.CC's xeenmirr.txt / darkmirr.txt (32 bytes each:
    a name of up to 27 letters, the map, x, y, facing; 0,0 means the map's own arrival square) */
 function readMirrors(b){const out=[];if(!b)return out;const s8=v=>v>127?v-256:v;
- for(let o=0;o+32<=b.length;o+=32){let n='';for(let i=0;i<27&&b[o+i];i++)n+=String.fromCharCode(b[o+i]);out.push({name:n.trim(),map:b[o+28],x:s8(b[o+29]),y:s8(b[o+30]),dir:s8(b[o+31])});}
+ for(let o=0;o+32<=b.length;o+=32){const n=TXT.cstr(b,o,'cp437',27);out.push({name:n.trim(),map:b[o+28],x:s8(b[o+29]),y:s8(b[o+30]),dir:s8(b[o+31])});}
  return out;}
 
 /* the mirror numbers that end a game instead of carrying the party (the game's): by side */

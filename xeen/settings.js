@@ -3,10 +3,15 @@
    the frame and what fills the window without it, and the dark and how it looks when there is light.
      const st=XeenSettings.create({levels, touch, apply(k)})
      st.set.screen 'c' Xeen's frame, 'r' widescreen, 'x' the simple toolbar; st.set.light 'c' dark, 'r' torchlight, 'x' even; the others 'c' or 'r'.
-     Writing to st.set keeps it. st.draw() fills the panel and the start page's slider */
+     Writing to st.set keeps it. st.draw() fills the panel and the start page's slider
+     XeenSettings.get(name, otherwise), XeenSettings.keep(name, value): the few things that are not on the panel, in the same key */
 (function(root){
 'use strict';
-const KEY='xeenlab-settings';   /* the name it has always had, so that nobody's choices are lost */
+/* one key for the whole game (RabOptions.store): the choices of the panel, whether sound and speech are on, which films were seen. What older versions kept under
+   names of their own is folded in once and left where it was */
+const BOX=root.RabOptions.store('xeen',{sound:'xeenlab-sound',speech:'xeenlab-speech',seenFilms:'xeenlab-films',fights:'xeenlab-fights',old:'xeenlab-settings'}),KEY=BOX.key;let live=null;
+const get=(k,f)=>{const v=live?live[k]:BOX.get(k);return v===undefined?f:v;};
+const keep=(k,v)=>{if(live){live[k]=v;try{localStorage.setItem(KEY,JSON.stringify(live));}catch(e){}}else BOX.set(k,v);};
 const OPTS=[
  {k:'screen',name:'Screen layout',c:'Xeen\'s own frame',r:'The whole window',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. The ☰ button opens the toolbar in the frame and in widescreen.'},
  {k:'art',name:'Pictures',c:'Original pixels',r:'Smoothed or upscaled',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
@@ -25,17 +30,19 @@ const OPTS=[
 ];
 const WHY='The monsters keep their own Xeen strength in every setting: difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round you (Expert), and how quickly the party recovers. Classic is closest to the original game.';
 /* settings from before they were on the shared panel, and what a new player starts with: it plays as it always has until someone chooses */
-function before(touch){let v=null;try{v=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}if(v&&v.panel)return;
+function before(touch){if(BOX.get('panel'))return;let v=BOX.get('old',null);if(v&&typeof v==='object')v=Object.assign({},v);else v=null;
+ if(v&&v.panel)return into(v);
  const NEW={films:'c',light:'x',fight:touch?'c':'r',foes:'r',face:'c',screen:'x',keys:touch?'c':'r',art:'c',music:'r'},had=!!v&&typeof v==='object';if(!had)v={};
  if(v.light==='c'&&!v.lightV&&v.move!=='c'&&had)v.light='x';if(v.fight==='x')v.fight='r';if(had&&v.keys===undefined)v.keys='c';
  for(const k of ['art','look','move','light','map','health','fight','foes','screen','face','music','films','keys'])if(v[k]!=='c'&&v[k]!=='r'&&!(v[k]==='x'&&(k==='light'||k==='screen')))v[k]=NEW[k]||'r';
  v.torch=v.light==='r'?'r':'c';if(v.light==='x')v.light='r';v.wide=v.screen==='r'?'r':'c';if(v.screen==='x')v.screen='r';v.panel=1;
- try{localStorage.setItem(KEY,JSON.stringify(v));}catch(e){}return v;}
+ return into(v);}
+function into(v){for(const k in v)BOX.set(k,v[k]);BOX.set('old',1);return v;}
 function create(ctx){const seeded=before(ctx.touch);let kept=null;
  const levels={};for(const k in ctx.levels)levels[k]={name:ctx.levels[k].name,why:WHY};
  const P=root.RabOptions.create({key:KEY,opts:OPTS,difficulty:{levels,order:Object.keys(levels),start:'classic'},onChange(set,k){
   if(k===null&&ctx.touch&&kept){set.screen=kept.screen;set.wide=kept.wide;save();}   /* on phones the slider leaves the layout alone */
-  kept={screen:set.screen,wide:set.wide};ctx.apply({wide:'screen',torch:'light'}[k]||k);setTimeout(draw,0);}}),O=P.set;
+  kept={screen:set.screen,wide:set.wide};ctx.apply({wide:'screen',torch:'light'}[k]||k);setTimeout(draw,0);}}),O=live=P.set;
  if(seeded)for(const k in seeded)if(!(k in O)||seeded[k]!==O[k])O[k]=seeded[k];   /* where this browser keeps nothing */
  kept={screen:O.screen,wide:O.wide};
  function save(){try{localStorage.setItem(KEY,JSON.stringify(O));}catch(e){}}
@@ -43,5 +50,5 @@ function create(ctx){const seeded=before(ctx.touch);let kept=null;
   set(o,k,v){if(k==='screen'){if(v==='c')o.screen='c';else{o.screen='r';o.wide=v==='r'?'r':'c';}}else if(k==='light'){if(v==='c')o.light='c';else{o.light='r';o.torch=v==='r'?'r':'c';}}else o[k]=v;save();return true;}});
  function draw(){for(const id of ['howplay','sethow'])P.draw(document.getElementById(id));}
  return {set,draw,panel:P};}
-root.XeenSettings={create,OPTS,KEY};
+root.XeenSettings={create,OPTS,KEY,get,keep};
 })(window);

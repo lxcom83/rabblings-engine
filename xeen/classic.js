@@ -14,7 +14,7 @@ function create(ctx){
  const screen=root.XeenScreen.create({typeIn:ctx.typeIn,boxUp:ctx.boxUp,art:ctx.art,program:()=>program,pal:ctx.pal,rect:ctx.rect});
  const on=()=>ctx.framed()&&!!ctx.art('fnt')&&!!ctx.art('esc.icn');
  const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
- const lines=n=>{const k=ctx.side()+':'+n;if(!texts.has(k)){const b=/^(award|qnotes)/.test(n)?ctx.artDark(n):ctx.art(n);   /* the game keeps these two for both sides in DARK.CC */let L=[],t='';if(b)for(const v of b){if(v===0){L.push(t);t='';}else t+=String.fromCharCode(v);}texts.set(k,L);}return texts.get(k);};
+ const lines=n=>{const k=ctx.side()+':'+n;if(!texts.has(k)){const b=/^(award|qnotes)/.test(n)?ctx.artDark(n):ctx.art(n);   /* the game keeps these two for both sides in DARK.CC */const L=b?root.RabText.decode(b).split('\0').slice(0,-1):[];texts.set(k,L);}return texts.get(k);};
  const P=()=>ctx.play(),party=()=>((P().party||{}).members||[]);
  const speech={until:0};
  const H={screen,side:ctx.side,party,rnd,purse:()=>{const p=P();if(p.bank===undefined){p.bank=0;p.bankGems=0;}return p;},word:(a,b)=>Pr.say(program,a,b),

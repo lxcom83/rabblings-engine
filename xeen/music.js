@@ -77,13 +77,12 @@ const tables=new WeakMap();
 function table(b){if(!b||b.length<1000)return 0;if(tables.has(b))return tables.get(b);let t=0;if(b[9]===0xE9){const s=12+(b[10]|b[11]<<8);for(let i=s;i<s+80&&i+6<b.length;i++)if(b[i]===0xD1&&b[i+1]===0xE3&&b[i+2]===0x8B&&b[i+3]===0x87){t=b[i+4]|b[i+5]<<8;break;}}if(t+362>b.length)t=0;tables.set(b,t);return t;}
 
 /* ---------- in the page: an audio node that runs the driver and the synth ---------- */
-function create(){let ctx=null,node=null,gain=null,chips=null,drv=null,acc=0,on=true,current=null,pending=null,level=.5;
- function start(){if(ctx)return true;const AC=root.AudioContext||root.webkitAudioContext;if(!AC)return false;
-  try{ctx=new AC();}catch(e){return false;}chips=[Synth(ctx.sampleRate),Synth(ctx.sampleRate)];drv=Driver(chips);gain=ctx.createGain();gain.gain.value=level;
+function create(opts){const mix=opts&&opts.mixer;let ctx=null,node=null,gain=null,chips=null,drv=null,acc=0,on=true,current=null,pending=null,level=.5/.7;
+ function start(){if(ctx)return true;ctx=mix?mix.context():null;if(!ctx)return false;chips=[Synth(ctx.sampleRate),Synth(ctx.sampleRate)];drv=Driver(chips);gain=ctx.createGain();gain.gain.value=level;
   node=ctx.createScriptProcessor(2048,0,2);const per=ctx.sampleRate/TICKS,dt=1/ctx.sampleRate;let tail=0;
   node.onaudioprocess=e=>{const R=e.outputBuffer.getChannelData(1),L=e.outputBuffer.getChannelData(0);if(!on||(!drv.playing&&!drv.sounding&&--tail<0)){R.fill(0);L.fill(0);return;}if(drv.playing||drv.sounding)tail=40;
    for(let i=0;i<R.length;i++){if((acc+=1)>=per){acc-=per;drv.tick();}R[i]=chips[0].sample(dt);L[i]=chips[1].sample(dt);}};
-  node.connect(gain);gain.connect(ctx.destination);if(pending){drv.play(pending);pending=null;}return true;}
+  node.connect(gain);gain.connect(mix.output());if(pending){drv.play(pending);pending=null;}return true;}
  return {
   /* play a song (its bytes); the same song again carries on */
   play(name,bytes){if(!bytes||name===current)return;current=name;if(!ctx){pending=bytes;return;}drv.play(bytes);},
@@ -92,7 +91,7 @@ function create(){let ctx=null,node=null,gain=null,chips=null,drv=null,acc=0,on=
   fx(file,n){if(!file||!on||!start())return false;if(ctx.state==='suspended')ctx.resume();return drv.fx(file,n);},hushFx(){if(drv)drv.hushFx();},get sounding(){return !!drv&&drv.sounding;},
   unlock(){if(start()&&ctx.state==='suspended')ctx.resume();},
   set on(v){on=!!v;if(!on&&drv)drv.stop(),current=null;},get on(){return on;},
-  setVolume(v){level=v;if(gain){gain.gain.cancelScheduledValues(0);gain.gain.value=v;}},
+  setVolume(v){level=v/.7;v=level;if(gain){gain.gain.cancelScheduledValues(0);gain.gain.value=v;}},
   /* die away over so many milliseconds, then stop */
   fade(ms){if(!gain||!ms){this.stop();return;}const t=ctx.currentTime,mine=current;gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.linearRampToValueAtTime(0,t+ms/1000);setTimeout(()=>{if(current===mine)this.stop();gain.gain.cancelScheduledValues(0);gain.gain.value=level;},ms+30);},
   /* for tests: render seconds of a song, or of effect n of a driver file, without a page: [right, left] */
