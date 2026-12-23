@@ -7,7 +7,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const DBG=/[?&]debug/.test(location.search);
-let MON=new Map(),WEAPONS={},C=null,FX=[],RULES=null,THINGS=new Map(),wads=[],A=null,pal=null,game='doom2';
+let LINES=null,MON=new Map(),WEAPONS={},C=null,FX=[],RULES=null,THINGS=new Map(),wads=[],A=null,pal=null,game='doom2';
 
 /* ---------- the 320 by 200 screen, drawn in the game's own colours over the 3D view ---------- */
 const SW=320,SH=200,scr=new Uint8Array(SW*SH),smask=new Uint8Array(SW*SH);
@@ -37,6 +37,7 @@ function sfx(name){if(!soundOn)return;const k='DS'+name;if(!MIX.has(k)){const s=
 /* ---------- loading ---------- */
 async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'+f);if(!r.ok)throw new Error('The ruleset file '+f+' could not be read.');return RabYaml.parse(await r.text());};
   RULES=(await T('rules.yaml'));const th=await T('things.yaml');THINGS=new Map(th.things.map(t=>[t.id,t]));
+  const li=await T('lines.yaml');LINES={};for(const k of ['doors','floors','ceilings','crushers','stairs','lights'])LINES[k]=new Map((li[k]||[]).map(e=>[e.id,e]));LINES.perpetual=new Set(li.perpetual_lifts||[]);LINES.damage=new Map((li.damage_floors||[]).map(e=>[e.special,e.damage]));
   const mo=await T('monsters.yaml');MON=new Map(mo.monsters.map(m=>[m.id,m]));WEAPONS=mo.weapons;RULES.armor_absorb=mo.armor_absorb;}
 RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
   titles:[{id:'doom2',name:'Doom II: Hell on Earth',needs:['DOOM2.WAD']},{id:'tnt',name:'Final Doom: TNT: Evilution',needs:['TNT.WAD']},
@@ -68,14 +69,14 @@ function menuKey(k){if(k==='ArrowDown'){menuAt=(menuAt+1)%menuRows();sfx('PSTOP'
 
 /* ---------- the player ---------- */
 let LIGHT=null,P=null,level=null,info=null,mapName='',movers=new Map(),used=new Set(),sprites=[],skyTex=null,skyName='';
-const ST={health:100,armor:0,aclass:0,ammo:{bullets:50,shells:0,rockets:0,cells:0},max:null,weapons:new Set(['fist','pistol']),weapon:'pistol',keys:new Set(),pal:0,palT:0,face:0,faceT:0,kills:0,items:0,secrets:0,totals:{kills:0,items:0,secrets:0},time:0};
+const ST={health:100,armor:0,aclass:0,ammo:{bullets:50,shells:0,rockets:0,cells:0},max:null,weapons:new Set(['fist','pistol']),weapon:'pistol',keys:new Set(),pal:0,palT:0,face:0,faceT:0,kills:0,items:0,secrets:0,totals:{kills:0,items:0,secrets:0},time:0,powers:{},berserk:false,fullmap:false};
 function restart(){Object.assign(ST,{health:RULES.player.start.health,armor:0,aclass:0,ammo:{bullets:RULES.player.start.bullets,shells:0,rockets:0,cells:0},max:Object.assign({},RULES.player.max),weapons:new Set(['fist','pistol']),weapon:'pistol',backpack:false,ouch:0});startMap(mapName);}
 function newGame(){Object.assign(ST,{health:RULES.player.start.health,armor:RULES.player.start.armor,aclass:0,ammo:{bullets:RULES.player.start.bullets,shells:0,rockets:0,cells:0},max:Object.assign({},RULES.player.max),weapons:new Set(['fist','pistol']),weapon:'pistol'});
   startMap(game==='doom'?'E1M1':'MAP01');}
 function startMap(name){const entry=wads.flatMap(w=>w.maps).filter(m=>m.name===name).pop();if(!entry){note('There is no '+name+' in this game.');scene='menu';openMenu('main');return;}
   mapName=name;info=WAD.describe(WAD.loadMap(entry),{game:'doom'});
-  if(level){V.scene.remove(level.group);V.dispose(level.group);}for(const s of sprites)V.scene.remove(s.sp);sprites=[];movers.clear();used.clear();ST.keys.clear();
-  const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;
+  if(level){V.scene.remove(level.group);V.dispose(level.group);}for(const s of sprites)V.scene.remove(s.sp);sprites=[];movers.clear();used.clear();ST.keys.clear();waits=[];lifts.clear();crushing.clear();effects.clear();ST.powers={};ST.berserk=false;ST.fullmap=false;hurtT=0;crushT=0;tics=0;
+  const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;startEffects();
   sky(WADMESH.wadArt(THREE,wads));placeThings();for(const f of FX)V.scene.remove(f.sp);FX=[];
   C=null;V.setFog(null);   /* light falls off through the game's own light tables (doom/dlight.js) */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
   const s=info.start||Object.assign(level.biggestRoom(),{angle:90});P={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,bob:0,sector:level.sectorAt(s.x,s.y)};
@@ -126,6 +127,32 @@ function showThing(o,dt){const d=o.d;o.ft+=dt;const per=d.kind==='monster'?0.29:
   /* sprites take the light table their room and distance give (ours: as a brightness, not the table itself) */
   const row=d.bright?0:DoomLight.row(level.lightLevel(o.sector),Math.hypot(o.t.x-P.x,o.t.y-P.y),LIGHT?LIGHT.falloff:2560);o.sp.material.color.setScalar(1-row/32);o.sp.visible=true;}
 
+/* ---------- rooms each tic: floors that hurt, crushers, flickering lights, power-ups running out ---------- */
+let hurtT=0,crushT=0,tics=0,ticAcc=0,waits=[],waitId=0;
+/* waits counted in game tics, so they stop while the game is paused or in a menu */
+function later(fn,ms){const id=++waitId;waits.push({id,at:tics+Math.max(1,Math.round(ms/1000*35)),fn});return id;}
+function cancel(id){waits=waits.filter(w=>w.id!==id);}
+function startEffects(){for(let s=0;s<info.map.sectors.length;s++){const sp=info.map.sectors[s].special,L=level.lightLevel(s);
+  const n=neighbours(s).map(o=>level.lightLevel(o)).filter(x=>x<L),lo=n.length?Math.min(...n):0;
+  if(sp===1)effects.set(s,{kind:'blink',hi:L,lo,t:Math.floor(Math.random()*64)});
+  else if(sp===2||sp===4||sp===3||sp===12||sp===13)effects.set(s,{kind:'strobe',hi:L,lo:lo===L?0:lo,dark:sp===3||sp===12?35:15,t:sp===12||sp===13?1:Math.floor(Math.random()*8)+1,on:false});
+  else if(sp===8)effects.set(s,{kind:'glow',hi:L,lo,dir:-1,v:L});
+  else if(sp===17)effects.set(s,{kind:'fire',hi:L,lo:lo+16,t:4});}}
+function tic(){tics++;if(waits.length){const due=waits.filter(w=>w.at<=tics);if(due.length){waits=waits.filter(w=>w.at>tics);for(const w of due)w.fn();}}
+  for(const [s,e] of effects){
+    if(e.kind==='glow'){e.v+=e.dir*8;if(e.v<=e.lo){e.v=e.lo;e.dir=1;}else if(e.v>=e.hi){e.v=e.hi;e.dir=-1;}level.setLight(s,e.v);}
+    else if(e.kind==='fire'){if(--e.t>0)continue;e.t=4;level.setLight(s,Math.max(e.lo,e.hi-(Math.floor(Math.random()*4))*16));}
+    else if(e.kind==='strobe'){if(--e.t>0)continue;e.on=!e.on;level.setLight(s,e.on?e.hi:e.lo);e.t=e.on?5:e.dark;}
+    else if(e.kind==='blink'){if(--e.t>0)continue;e.on=!e.on;level.setLight(s,e.on?e.hi:e.lo);e.t=e.on?Math.floor(Math.random()*64)+1:Math.floor(Math.random()*8)+1;}}
+  for(const k in ST.powers){ST.powers[k]-=1/35;if(ST.powers[k]<=0){delete ST.powers[k];if(k==='visor'&&LIGHT)LIGHT.setFullBright(false);}}
+  const s=P.sector;if(s==null||s<0||!C||C.dead)return;const h=level.heights(s);
+  /* floors that hurt: every 32 tics while standing on them, unless in the radiation suit (the 20-point floors still get through now and then) */
+  const dmg=LINES.damage.get(info.map.sectors[s].special&31)||info.sectors[s].damage;
+  if(dmg&&P.z<=h.floor+1){if(++hurtT>=32){hurtT=0;if(!ST.powers.suit||(dmg>=20&&Math.random()<5/256)){C.hurtPlayer(dmg);ST.ouch=.3;}}}else hurtT=0;
+  /* a crusher coming down on the player: 10 every 4 tics while the gap is less than the player's height */
+  if(crushing.has(s)&&h.ceil-h.floor<RULES.player.height){if(++crushT>=4){crushT=0;C.hurtPlayer(10);ST.ouch=.3;}}else crushT=0;}
+function rooms(dt){ticAcc+=dt*35;while(ticAcc>=1){ticAcc-=1;tic();}}
+
 /* ---------- pickups (amounts from things.yaml) ---------- */
 const AMMO=['bullets','shells','rockets','cells'];
 function pickup(o){const d=o.d,s=ST;let took=false,sound='ITEMUP';
@@ -136,7 +163,9 @@ function pickup(o){const d=o.d,s=ST;let took=false,sound='ITEMUP';
     for(const k of AMMO)if(d[k]){const half=(skill===0||skill===4?2:1)*(o.dropped&&d.kind==='ammo'?.5:1);if(s.ammo[k]<s.max[k]){s.ammo[k]=Math.min(s.max[k],s.ammo[k]+Math.floor(d[k]*half));took=true;}}
     if(d.weapon&&!s.weapons.has(d.weapon)){s.weapons.add(d.weapon);s.weapon=d.weapon;took=true;sound='WPNUP';}}
   else if(d.kind==='key'){if(!s.keys.has(d.key)){s.keys.add(d.key);took=true;}}
-  else if(d.kind==='power'){took=true;sound='GETPOW';}
+  else if(d.kind==='power'){took=true;sound='GETPOW';const T=RULES.powers||{};
+    if(d.power==='berserk'){s.berserk=true;s.health=Math.max(s.health,100);s.weapon='fist';}else if(d.power==='map')s.fullmap=true;
+    else s.powers[d.power]=T[d.power]||30;if(d.power==='visor'&&LIGHT)LIGHT.setFullBright(true);}
   if(!took)return;o.gone=true;o.sp.visible=false;if(d.always||d.kind==='power')s.items++;sfx(sound);s.pal=9;s.palT=.2;}
 
 /* ---------- walking (the game's sizes: rules.yaml player) ---------- */
@@ -150,7 +179,17 @@ function collide(){const m=info.map,R=RULES.player.radius;
 function hit(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!r)return null;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/r,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/r;return t>=0&&t<=1&&u>=0&&u<=1?t:null;}
 function side(px,py,l){const m=info.map,p=m.vertices[l.v1],q=m.vertices[l.v2];return (q.x-p.x)*(py-p.y)-(q.y-p.y)*(px-p.x)>0;}
 function neighbours(s){const out=new Set(),m=info.map;for(const i of level.linesOf(s)){const l=m.lines[i];for(const sd of [l.front,l.back])if(sd>=0){const o=m.sides[sd].sector;if(o!==s)out.add(o);}}return [...out];}
-function move(s,what,to,speed,then){movers.set(s+':'+what,{s,what,to,speed,then});}
+/* where a floor or ceiling goes, by the ruleset's words (see rulesets/doom/lines.yaml) */
+function target(s,word,what){const h=level.heights(s),n=neighbours(s).map(o=>level.heights(o)),m=/^([a-z]+)(?::(\d+))?([+-]\d+)?$/.exec(word)||[];const k=m[1],add=+(m[3]||0);let v;
+  if(k==='up')v=h.floor+(+m[2]);else if(k==='lnf')v=Math.min(h.floor,...n.map(x=>x.floor));else if(k==='hnf')v=n.length?Math.max(...n.map(x=>x.floor)):h.floor;
+  else if(k==='nnf'){const up=n.map(x=>x.floor).filter(f=>f>h.floor);v=up.length?Math.min(...up):h.floor;}
+  else if(k==='lnc')v=n.length?Math.min(...n.map(x=>x.ceil)):h.ceil;else if(k==='hnc')v=n.length?Math.max(...n.map(x=>x.ceil)):h.ceil;
+  else if(k==='floor')v=h.floor;else if(k==='shortest')v=h.floor+64;   /* (ours) the shortest lower texture: 64 until texture heights are read here */
+  else v=what==='floor'?h.floor:h.ceil;v+=add;if(what==='floor')v=Math.min(v,h.ceil);return v;}
+const lifts=new Map(),crushing=new Set(),effects=new Map();
+function move(s,what,to,speed,then){const m={s,what,to,speed,then};movers.set(s+':'+what,m);return m;}
+/* a door coming down on the player goes back up, waits and tries again, as the game's doors do */
+function closeDoor(s,open,sp,fast){sfx(fast?'BDCLS':'DORCLS');const m=move(s,'ceil',level.heights(s).floor,sp);m.reopen=()=>{sfx(fast?'BDOPN':'DOROPN');move(s,'ceil',open,sp,()=>later(()=>{if(!movers.has(s+':ceil'))closeDoor(s,open,sp,fast);},150/35*1000));};}
 const KEYS={blue:['blue','blueskull'],yellow:['yellow','yellowskull'],red:['red','redskull']};
 function hasKey(k){if(!k)return true;if(k==='any')return ST.keys.size>0;if(k==='all')return ['blue','yellow','red'].every(c=>KEYS[c].some(x=>ST.keys.has(x)));return (KEYS[k]||[k]).some(x=>ST.keys.has(x));}
 /* door speeds and waits in tics (ours, until read from the game): normal doors 2 units a tic, waiting 150 tics */
@@ -158,15 +197,39 @@ function runAction(a){
   if(a.key&&!hasKey(a.key)){note('You need a '+a.key+' key to open this door.');sfx('OOF');return false;}
   if(a.unsupported){return false;}
   switch(a.action){
-    case 'door':{let any=false;for(const s of a.sectors){if(movers.has(s+':ceil'))continue;const n=neighbours(s).map(o=>level.heights(o).ceil),open=Math.min(...n)-4,h=level.heights(s);if(!(open>h.floor))continue;any=true;
-      const fast=a.fast,sp=fast?8:2;sfx(fast?'BDOPN':'DOROPN');move(s,'ceil',open,sp,a.repeat||a.manual?()=>setTimeout(()=>{sfx(fast?'BDCLS':'DORCLS');move(s,'ceil',h.floor,sp);},150/35*1000):null);}return any;}
-    case 'doorclose':for(const s of a.sectors){sfx('DORCLS');move(s,'ceil',level.heights(s).floor,2);}return true;
-    case 'lift':for(const s of a.sectors){const up=level.heights(s).floor,low=Math.min(up,...neighbours(s).map(o=>level.heights(o).floor));sfx('PSTART');move(s,'floor',low,4,()=>{sfx('PSTOP');setTimeout(()=>{sfx('PSTART');move(s,'floor',up,4,()=>sfx('PSTOP'));},3000);});}return true;
-    case 'floor':case 'ceiling':case 'stairs':case 'crusher':return false;
+    case 'door':case 'doorclose':{const D=LINES.doors.get(a.special)||{kind:a.action==='doorclose'?'close':'normal'},sp=D.fast?8:2;let any=false;
+      for(const s of a.sectors){const h=level.heights(s),open=Math.min(...neighbours(s).map(o=>level.heights(o).ceil))-4;const busy=movers.get(s+':ceil');
+        if(D.kind==='close'||D.kind==='close30'){if(busy&&busy.to<=h.floor)continue;any=true;sfx(D.fast?'BDCLS':'DORCLS');move(s,'ceil',h.floor,sp,D.kind==='close30'?()=>later(()=>{sfx('DOROPN');move(s,'ceil',open,sp);},30000):null);continue;}
+        if(busy&&a.manual&&busy.to>h.floor+1){closeDoor(s,open,sp,D.fast);any=true;continue;}   /* using an opening door again closes it */
+        if(!(open>h.floor)||h.ceil>=open)continue;any=true;sfx(D.fast?'BDOPN':'DOROPN');
+        move(s,'ceil',open,sp,D.kind==='normal'?()=>later(()=>{if(movers.has(s+':ceil'))return;closeDoor(s,open,sp,D.fast);},150/35*1000):null);}
+      return any;}
+    case 'lift':{const perp=LINES.perpetual.has(a.special),fast=a.special>=120&&a.special<=123,sp=fast?8:4;
+      for(const s of a.sectors){if(movers.has(s+':floor'))continue;const up=level.heights(s).floor,low=Math.min(up,...neighbours(s).map(o=>level.heights(o).floor));
+        const cycle=()=>{sfx('PSTART');move(s,'floor',low,sp,()=>{sfx('PSTOP');lifts.set(s,later(()=>{sfx('PSTART');move(s,'floor',up,sp,()=>{sfx('PSTOP');if(perp)lifts.set(s,later(cycle,3000));});},3000));});};
+        cycle();}return true;}
+    case 'stop':{for(const s of a.sectors){cancel(lifts.get(s));lifts.delete(s);const m=movers.get(s+':ceil');if(m&&m.crush){movers.delete(s+':ceil');}crushing.delete(s);}return true;}
+    case 'floor':{const F=LINES.floors.get(a.special);if(!F)return false;let any=false;
+      if(F.to==='donut'){for(const s of a.sectors){const ring=neighbours(s)[0];if(ring==null||movers.has(ring+':floor'))continue;const out=neighbours(ring).filter(o=>o!==s)[0];if(out==null)continue;
+        const to=level.heights(out).floor;any=true;sfx('STNMOV');move(s,'floor',to,F.speed);move(ring,'floor',to,F.speed);}return any;}
+      for(const s of a.sectors){if(movers.has(s+':floor'))continue;const to=target(s,F.to,'floor');if(to===level.heights(s).floor)continue;any=true;sfx('STNMOV');move(s,'floor',to,F.speed,()=>sfx('PSTOP'));}return any;}
+    case 'ceiling':{const F=LINES.ceilings.get(a.special);if(!F)return false;let any=false;
+      for(const s of a.sectors){if(movers.has(s+':ceil'))continue;const to=target(s,F.to,'ceil');if(to===level.heights(s).ceil)continue;any=true;sfx('STNMOV');move(s,'ceil',to,F.speed);}return any;}
+    case 'crusher':{const F=LINES.crushers.get(a.special)||{speed:1};
+      for(const s of a.sectors){if(crushing.has(s))continue;const top=level.heights(s).ceil;crushing.add(s);
+        const down=()=>{if(!crushing.has(s))return;move(s,'ceil',level.heights(s).floor+8,F.speed,up);const m=movers.get(s+':ceil');if(m)m.crush=true;},up=()=>{if(!crushing.has(s))return;move(s,'ceil',top,F.speed,down);};
+        if(!F.silent)sfx('STNMOV');down();}return true;}
+    case 'stairs':{const F=LINES.stairs.get(a.special);if(!F)return false;const M=info.map,seen=new Set();
+      for(const s0 of a.sectors){if(seen.has(s0))continue;let s=s0,h=level.heights(s0).floor+F.step,flat=M.sectors[s0].floorTex;seen.add(s);move(s,'floor',h,F.speed);
+        for(let guard=0;guard<64;guard++){let nxt=-1;for(const i of level.linesOf(s)){const l=M.lines[i];if(l.back<0||M.sides[l.front].sector!==s)continue;const b=M.sides[l.back].sector;if(seen.has(b)||M.sectors[b].floorTex!==flat)continue;nxt=b;break;}
+          if(nxt<0)break;s=nxt;seen.add(s);h+=F.step;move(s,'floor',h,F.speed);}}sfx('STNMOV');return true;}
+    case 'light':{const F=LINES.lights.get(a.special);if(!F)return true;
+      for(const s of a.sectors){if(F.blink){effects.set(s,{kind:'strobe',t:0,hi:level.lightLevel(s),lo:Math.min(level.lightLevel(s),...neighbours(s).map(o=>level.lightLevel(o)))});continue;}
+        const n=neighbours(s).map(o=>level.lightLevel(o));level.setLight(s,F.to==='brightest'?Math.max(...n,0):F.to==='dimmest'?Math.min(...n,255):F.to);}return true;}
     case 'exit':case 'secretexit':sfx('SWTCHN');leave(a.action==='secretexit');return true;
     case 'teleport':{const dest=info.things.find(t=>t.type===14&&a.sectors.includes(level.sectorAt(t.x,t.y)));
       if(dest){P.x=dest.x;P.y=dest.y;P.z=floorAt(dest.x,dest.y);P.yaw=(dest.angle||0)*Math.PI/180;sfx('TELEPT');}return !!dest;}
-    case 'light':case 'scroll':return true;
+    case 'scroll':return true;
     default:return false;}}
 function tryUse(){if(!P)return;const reach=RULES.player.use_reach,x2=P.x+Math.cos(P.yaw)*reach,y2=P.y+Math.sin(P.yaw)*reach,m=info.map;let best=null,bd=1e9,wall=1e9;
   for(let i=0;i<m.lines.length;i++){const l=m.lines[i],p=m.vertices[l.v1],q=m.vertices[l.v2],t=hit(P.x,P.y,x2,y2,p.x,p.y,q.x,q.y);if(t===null)continue;
@@ -230,6 +293,7 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
   if(!menuList&&C&&C.dead){C.tick(dt);if(!noteT)note('Press Space to try again.');}
   if(!menuList&&!(C&&C.dead)){ST.time+=dt;if(C)C.tick(dt);ST.ouch=Math.max(0,(ST.ouch||0)-dt);
     for(const [k,mv] of movers){const h=level.heights(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,step=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=step?mv.to:cur+Math.sign(mv.to-cur)*step;
+      if(mv.reopen&&nx<cur&&mv.s===P.sector&&nx-h.floor<RULES.player.height){movers.delete(k);mv.reopen();continue;}
       level.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
     const R=RULES.player,run=down.has('ShiftLeft')||down.has('ShiftRight'),sp=(run?R.run:R.walk)*dt;let fx=0,fy=0;
     if(down.has('KeyW')||down.has('ArrowUp'))fy+=1;if(down.has('KeyS')||down.has('ArrowDown'))fy-=1;if(down.has('KeyA')||down.has('Comma'))fx-=1;if(down.has('KeyD')||down.has('Period'))fx+=1;
@@ -241,6 +305,7 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
       if(hit(ox,oy,P.x,P.y,p.x,p.y,q.x,q.y)!==null&&side(ox,oy,l)!==side(P.x,P.y,l)){if(runAction(a)&&!a.repeat)used.add(a.line);}}
     const ns=level.sectorAt(P.x,P.y);if(ns>=0&&info.sectors[ns].secret&&!used.has('s'+ns)){used.add('s'+ns);ST.secrets++;}P.sector=ns;
     for(const o of sprites)if(!o.gone&&['health','armor','ammo','weapon','key','power'].includes(o.d.kind)&&Math.abs(o.t.x-P.x)<R.radius+20&&Math.abs(o.t.y-P.y)<R.radius+20)pickup(o);
+    rooms(dt);
     if(ST.palT>0)ST.palT-=dt;ST.faceT-=dt;if(ST.faceT<=0){ST.faceT=1+Math.random()*1.5;ST.face=Math.floor(Math.random()*3);}}
   for(const o of sprites)showThing(o,dt);
   for(const f of FX.slice()){f.t+=dt;const k=Math.floor(f.t/(4/35));if(k>=f.letters.length){V.scene.remove(f.sp);FX.splice(FX.indexOf(f),1);continue;}const rots=f.F.get(f.letters[k]);const T=rots&&rots[0]&&spriteTex(rots[0].lump);if(!T)continue;const S=level.scale,p=T.p;if(f.sp.material.map!==T.tex){f.sp.material.map=T.tex;f.sp.material.needsUpdate=true;}f.sp.scale.set(p.w*S,p.h*S*1.2,1);f.sp.center.set(p.left/p.w,(p.h-p.top)/p.h);f.sp.position.copy(level.toWorld(f.x,f.y,f.z-p.h/2));}
@@ -248,5 +313,5 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
   if(skyTex)skyTex.offset.x=-(P.yaw/(Math.PI*2));level.flushLights&&level.flushLights();
   drawPlay();V.render();}
 
-window.dlab={V,get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
+window.dlab={V,runAction:a=>runAction(a),get movers(){return movers;},get effects(){return effects;},frame:dt=>frame(dt),get C(){return C;},get P(){return P;},get ST(){return ST;},get scene(){return scene;},get info(){return info;},get level(){return level;},startMap,newGame,tryUse,leave,
   setSkill:s=>skill=s,get sprites(){return sprites;},get A(){return A;}};

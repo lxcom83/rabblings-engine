@@ -19,14 +19,21 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`). 
   - **Monsters:** their health, speed, pain chance, sight, pain and death sounds, attack (hitscan pellets, missiles, melee, the lost soul's charge), death and gib frames, and the drops they leave (a dropped clip gives half).
   - **Barrels** explode, with blast damage falling off over 128 units. Cyberdemons and Spider Masterminds take no blast damage.
   - **The player:** armour takes a third of the damage (green) or half (blue). The pain flash is red, the face winces and dies, and Space after dying starts the map again from a pistol start.
+- **Rooms that move**, from the line specials in `rulesets/doom/lines.yaml`, as the Doom documentation lists them: doors (normal, stay open, close, close for 30 seconds, and the fast ones), lifts (and the ones that keep going until stopped), floors raising and lowering to the neighbouring floors and ceilings, ceilings, crushers going up and down until stopped, stairs built step by step along rooms that share a floor picture, and the donut. A door coming down on the player goes back up and tries again. Every moving-room special used in Doom II, TNT and Plutonia has an entry, and a test checks it stays that way.
+- **Room lights:** flicker, strobe (slow, fast and in step), glow and fire flicker by the room's special, and line actions that set lights to a level, the brightest or dimmest neighbour, or start blinking. All waits count the game's 35 tics a second, so they stop when the game pauses.
+- **Hurting floors** (5, 10 and 20 every 32 tics) and the radiation suit that keeps them off (the 20-point floors still get through now and then). Crushers hurt 10 every 4 tics.
+- **Power-ups:** invulnerability (30 s), radiation suit (60 s), light amplification (120 s, everything full bright), berserk (health to 100, the fist does ten times the damage, for the level).
 - **Sizes:** the player's size, eye height and step height (radius 16, height 56, eye 41, step 24).
 
 ## Not yet
 
 - Monsters as the original moves them: ours step in eight directions and go round what is in the way, but the original's choice of direction, its reaction times, its infighting and its sound travelling through rooms are not matched yet. Arch-vile resurrection, the Pain Elemental's souls coming through walls, revenant missiles homing, the Icon of Sin, Commander Keen and the boss brain are not in.
 - Comparing a fight with DOSBox for damage taken and time taken.
-- Floors, ceilings, stairs and crushers that move by line action. Light changes from line actions (flicker, glow and strobe).
-- Damaging floors (nukage, lava).
+- Crushers hurt the player but nothing else yet: monsters and items under them are not crushed, and the ceiling does not slow down on something under it. Floors rising into the player do not stop.
+- Monsters under a closing door do not make it go back up (the player does).
+- Floors that change their picture or kind as they move (the donut ring, "raise and change"), and the "lower to the shortest lower texture" target, which is a fixed 64 for now.
+- Room special 11 (E1M8's floor that ends the level when health falls to 10) and the 20-point floors that also flicker.
+- Partial invisibility does not yet spoil monsters' aim; the computer map waits for the automap.
 - Plutonia's MAP01 sky draws pale instead of its sky picture (to look into).
 - Music (MUS through the OPL instruments in GENMIDI), the demos the title plays, and the help and credit screens.
 - Options, saving and loading, the automap, the "Quit" message and the full-screen view (screen size).
@@ -44,7 +51,7 @@ In `doom/dmain.js`:
 - the sky's height on screen
 - how far the weapon bobs
 - how often the face looks around
-- door waits (150 tics) and speeds, and lift waits (3 seconds)
+- lift waits (3 seconds) and the pause before a perpetual lift turns round
 - falling speed
 - in `doom/dcombat.js`: how often monsters look and attack, how far a shot's noise wakes them (1200 units), how they pick a way round things, the pistol's spread after the first shot, and how hitscan monsters' aim misses
 ## How it was worked out

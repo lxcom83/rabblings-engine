@@ -18,6 +18,9 @@ player:
   start: {health: 100, armor: 0, bullets: 50, weapon: "pistol"}
   max: {bullets: 200, shells: 50, rockets: 50, cells: 300}
 
+# how long each power-up lasts, in seconds (the game counts tics: 30, 60, 60 and 120 seconds); berserk and the map last the level
+powers: {invulnerable: 30, invisible: 60, suit: 60, visor: 120}
+
 # the main menu and the skill menu, as the game's own pictures (M_*) and their order
 menu:
   main: ["M_NGAME", "M_OPTION", "M_LOADG", "M_SAVEG", "M_RDTHIS", "M_QUITG"]

@@ -32,7 +32,7 @@ function create(ctx){const {info,level,P,ST,sprites}=ctx,M=ctx.monsters,W=ctx.we
     if(Math.hypot(P.x-x,P.y-y)<r+16)return false;return true;}
 
   /* ---------- the player getting hurt ---------- */
-  function hurtPlayer(n){if(dead||n<=0)return;if(ST.god)return;let a=0;const k=ctx.rules.armor_absorb[ST.aclass===2?'blue':'green'];if(ST.armor>0&&k){a=Math.min(ST.armor,Math.floor(n/k));ST.armor-=a;if(!ST.armor)ST.aclass=0;}
+  function hurtPlayer(n){if(dead||n<=0)return;if(ST.god||(ST.powers&&ST.powers.invulnerable>0))return;let a=0;const k=ctx.rules.armor_absorb[ST.aclass===2?'blue':'green'];if(ST.armor>0&&k){a=Math.min(ST.armor,Math.floor(n/k));ST.armor-=a;if(!ST.armor)ST.aclass=0;}
     ST.health-=n-a;ST.pal=Math.min(8,1+Math.floor(n/8));ST.palT=.35;ST.ouch=.6;
     if(ST.health<=0){ST.health=0;dead=true;ctx.sfx('PLDETH');}else ctx.sfx('PLPAIN');}
 

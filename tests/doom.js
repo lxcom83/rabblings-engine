@@ -32,4 +32,11 @@ const snd=()=>{const s=[3,0,0x11,0x2b,40,0,0,0];for(let i=0;i<40;i++)s.push(i<16
  const w2=wad('PWAD',[['TITLEPIC',pic().map((v,i)=>i===8+12+4?77:v)]]);const B=DA.open([w,w2]);ok(B.picture('TITLEPIC').px[6]===77,'a later file replaces a lump');}
 {let e=null;try{DA.open([wad('PWAD',[['X',new Uint8Array(4)]])]);}catch(x){e=x;}ok(e&&/PLAYPAL/.test(e.message),'without the base game, says which file is missing');}
 ok(DA.decodePicture(new Uint8Array(6))===null&&DA.decodePicture(Uint8Array.from([0,1,1,0,0,0,0,0]))===null,'a damaged picture is refused, not thrown');
+/* the line table: every moving-room special the map reader knows has an entry saying how far and how fast */
+{const Y=require('../mod/yaml.js'),L=Y.parse(require('fs').readFileSync(__dirname+'/../rulesets/doom/lines.yaml','utf8'));const has={floor:'floors',ceiling:'ceilings',crusher:'crushers',stairs:'stairs'};
+ const ids=new Set();let dup=0;for(const k of ['doors','floors','ceilings','crushers','stairs','lights'])for(const e of L[k]){if(ids.has(e.id))dup++;ids.add(e.id);}ok(!dup,'no special is listed twice in lines.yaml');
+ const miss=[];for(let sp=1;sp<200;sp++){const d=WAD.describe({format:'doom',game:'doom',things:[],sectors:[{special:0,tag:1,floorTex:'F',ceilTex:'C'}],lines:[{special:sp,tag:1,front:0,back:-1,flags:0}],sides:[{sector:0}],vertices:[],warnings:[]}).actions[0];
+  if(d&&has[d.action]&&!L[has[d.action]].some(e=>e.id===sp))miss.push(sp);}
+ ok(!miss.length,'every floor, ceiling, crusher and stairs special has a table entry'+(miss.length?' (missing '+miss+')':''));
+ ok(L.damage_floors.find(e=>e.special===7).damage===5&&L.damage_floors.find(e=>e.special===16).damage===20,'hurting floors: 5 and 20');}
 console.log(bad?bad+' of '+n+' checks failed':'doom: all '+n+' checks passed');process.exitCode=bad?1:0;
