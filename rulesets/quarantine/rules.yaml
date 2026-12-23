@@ -3,7 +3,7 @@
 # DOSBox. Numbers marked (ours) are our own until the game's code for them is read. Words and pictures are never
 # copied here: the page reads them from the player's own CD. Mods override any entry by its name.
 format: "rabblings-ruleset"
-version: 1
+version: 2
 game: "quarantine"
 
 start:
@@ -33,6 +33,11 @@ cab:                          # world units: 64 game units each (a square is 8)
   brake: 14                   # (ours)
   glide: 3                    # slowing when no key is held (ours)
   radius: 0.35                # (ours)
+  jump_speed: 4.2             # Z jumps the cab: its speed upwards (ours; the jump itself is the game's, from the manual)
+
+views:                        # F1, F2, F3: the left window, ahead, the right window (game: LDOOR35.IMG, turned over for the right)
+  uzi_every: 0.12             # seconds between Uzi shots out of a side window (ours)
+  uzi_damage: 2               # (ours)
 
 fares:                        # (ours, except where marked)
   hail_range: 3               # squares

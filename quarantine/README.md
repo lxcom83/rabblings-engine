@@ -1,6 +1,6 @@
 # Quarantine player
 
-Open `index.html` and give it your own copy of Quarantine (Imagexcel / GameTek, 1994). The Nero image (`.nrg`) is best, because it holds the CD music. An `.iso` of the data track works too, or the CD's files (choose the folder). Nothing is uploaded.
+Open `index.html` and give it your own copy of Quarantine (Imagexcel / GameTek, 1994) on its loading screen. The Nero image (`.nrg`) is best, because it holds the CD music. An `.iso` of the data track works too, or the CD's files (choose the folder). Step 2 of the loading screen takes mods (see `rulesets/quarantine/README.md`). Nothing is uploaded.
 
 ## What plays
 
@@ -42,22 +42,16 @@ Open `index.html` and give it your own copy of Quarantine (Imagexcel / GameTek, 
   - An exit garage shows "restricted access" until the district's jobs are done; after that it leads to the next district.
 - **The districts, in the program's order:** Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, then The Underground. Finding the way out of the Underground plays the ending (END.FLI and the ending pictures).
 - **The map (M).** Arrow keys set the wayfinder on the nearest garage in that direction.
-- **Saving.** Save Game and Load Game have five places, kept in this browser.
+- **Saving.** Save Game and Load Game have five places, kept in this browser by the engine's shared saves. Games saved before are brought in once.
+- **Side windows.** F1 looks out of the left window and F3 out of the right (the cab's door from inside, as in the original); F2 looks ahead again. Space there fires the Uzi out of the window.
+- **Jumping.** Z jumps the cab.
 - **Sound.** The VOC effects play: engine, guns, screams, taxi calls, the car door, money, explosions and garage doors. The CD music is the district's own track while driving (Old Kemo plays track 3, as in the original).
 
-Keys: arrows or WASD drive, Space fires the hood guns, Alt picks a special weapon and Ctrl fires it (as the manual has them), Y or N answers a passenger, E ejects, M opens the map, H sounds the horn, Esc opens the menu.
+Keys: arrows or WASD drive, Space fires the hood guns (the Uzi in a side window), F1, F2 and F3 look left, ahead and right, Z jumps, Alt picks a special weapon and Ctrl fires it (as the manual has them), Y or N answers a passenger, E ejects, M opens the map, H sounds the horn, Esc opens the menu. A controller works too; its buttons can be changed under Controls.
 
 ## Compared with the DOS game
 
-We ran the original in DOSBox. You answer its start-up question from the manual's chart, which you supplied; our version leaves the question out. We compared the start-up screen by screen with timings, the menu's lit-word places, the start view and the cockpit readouts. We also read the start position and the map from the running game's memory, and found which CD tracks play from a sound recording.
-
-Known differences:
-- Some wall pictures differ from the original's.
-- Objects' sizes are not checked.
-- The map screen is drawn by us (the program's KEMOMAP pictures are packed in a way not read yet).
-- Prices, stock, weapon damage, fares and their time allowance now come from your GAME.ENC and BSTOCK.ENC, read as the program reads them. Pedestrian and enemy behaviour, how each special weapon flies, job places and which garage block is which shop are ours.
-- Not yet done: looking out of the side windows (F1/F3) with the Uzi, and jumping (Z). They are marked "(ours)" in `rulesets/quarantine/rules.yaml`.
-- The Duck TrueMotion films (BQUAR*.AVI) are not played. They are separate from the game.
+See `ORIGINAL-VS-OURS.md`: what was compared with the original running in DOSBox, what was not, and every stand-in of ours.
 
 ## Code
 
@@ -77,6 +71,6 @@ Known differences:
 | `qshop.js` | Garages and shops |
 | `qmap.js` | The map |
 | `qsave.js` | Saving |
-| `qaudio.js` | Sound and music |
+| `qmain.js` | The game itself: start-up, the city, the cab, side windows, fares, fights, shops and the ending, on the engine's shared pieces |
 
 `index.html` ties them together. The format notes are in `FORMATS.md`. Tests: `node tests/quarantine.js` uses hand-made data only.

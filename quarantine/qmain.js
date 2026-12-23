@@ -30,7 +30,7 @@ async function take(got){$('loadmsg').textContent='Reading your CD...';
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
 RabLoad.create({box:$('loadbox'),game:'quarantine',start:'Start Quarantine',accept:'.nrg,.iso,.gog,.bin,.cue,.exe,.enc,.spr,.img',
  titles:[{id:'quarantine',name:'Quarantine',needs:[['*.NRG','*.ISO','*.GOG','*.BIN','SKIPIT.EXE']],note:'Your own Quarantine CD: the Nero image (.nrg), an .iso of its data track, or the files from the CD. The music plays only from a whole CD image.'}],
- ruleset:{version:1,files:['rules.yaml']},onStart:take});
+ ruleset:{version:2,files:['rules.yaml']},onStart:take});
 const img=async n=>{const b=await src(n+'.IMG');return b?QR.readImg(b):null;};
 const spr=async n=>{const b=await src(n+'.SPR');return b?QR.readSpr(b,n):null;};
 const fli=async n=>{const b=await src(n+'.FLI');return b?QFLI.open(b):null;};
@@ -67,6 +67,7 @@ async function rules(){if(RULESET)return RULESET;try{RULESET=RabYaml.parse(await
  map(QGAME.RULES,R.fares,[['hail_range','hailRange'],['pick_range','pickRange'],['stop_speed','stopSpeed'],['fare_min','fareMin'],['fare_per_square','farePerSquare'],['late_per_second','latePerSecond'],['time_factor','timeFactor'],['arrive_range','arriveRange'],['run_over_speed','runOverSpeed'],['run_over_range','runOverRange'],['job_every','jobEvery'],['job_time','jobTime'],['bomb_time','bombTime'],['bomb_range','bombRange'],['job_pay','jobPay'],['job_pay_step','jobPayStep']]);
  if(R.fares&&R.fares.trip_squares){QGAME.RULES.minTrip=R.fares.trip_squares[0];QGAME.RULES.maxTrip=R.fares.trip_squares[1];}
  map(QCOMBAT.RULES,R.combat,[['fire_every','fireEvery'],['bullet_speed','bulletSpeed'],['bullet_life','bulletLife'],['bullet_damage','bulletDamage'],['enemy_bullet_damage','enemyBulletDamage'],['enemy_fire_every','enemyFireEvery'],['enemy_sight','enemySight'],['enemy_shoot_range','enemyShootRange'],['ram_damage','ramDamage'],['max_enemies','maxEnemies'],['spawn_every','spawnEvery']]);
+ if(R.cab&&R.cab.jump_speed)JUMP=R.cab.jump_speed;if(R.views){if(R.views.uzi_every)UZI.every=R.views.uzi_every;if(R.views.uzi_damage)UZI.damage=R.views.uzi_damage;}
  if(R.cab){if(R.cab.top_speed)CAB.top=R.cab.top_speed;if(R.cab.reverse_speed)CAB.back=R.cab.reverse_speed;if(R.cab.accelerate)CAB.acc=R.cab.accelerate;if(R.cab.brake)CAB.brake=R.cab.brake;if(R.cab.glide)CAB.glide=R.cab.glide;}
  if(R.districts)for(const d of R.districts){if(d.garages)QSHOP.BAYS[d.no]=Object.fromEntries(Object.entries(d.garages).map(([k,v])=>[parseInt(k.slice(1),16),v]));}
  if(R.shops)Object.assign(QSHOP.PRICES,R.shops);
@@ -173,7 +174,7 @@ function enterBay(dt){bayCool=Math.max(0,bayCool-dt);if(bayCool>0||Math.abs(P.ve
 function render(){if(TH)TH.draw(P);if(CB)CB.draw(P);const yaw=P.yaw-P.look*Math.PI/2;camera.position.set(P.x,P.y,P.z);camera.rotation.set(P.pitch,yaw,0,'YXZ');drawSky(yaw);V.render();}
 /* the side windows: LDOOR35.IMG is the cab's left door from inside; the right one is the same picture turned over (game).
    Colour 0 is the window, where the 3D view shows. */
-const JUMP=4.2;   /* (ours) the cab's jump: its speed upwards, in squares of 8 a second */
+let JUMP=4.2;   /* (ours) the cab's jump: its speed upwards, in squares of 8 a second */
 function flip(p){const out=new Uint8Array(p.px.length);for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++)out[y*p.w+x]=p.px[y*p.w+p.w-1-x];return Object.assign({},p,{px:out});}
 function side(S){const L=files.ldoor;if(!L)return;S.hole=0;S.setPal(L.pal);S.clear(0);S.pic(P.look<0?L:(files.rdoor||(files.rdoor=flip(L))),0,0,{key:0});
   /* the Uzi held out of the window while Space is down (ours: where it is drawn, how fast it fires and what it does) */
