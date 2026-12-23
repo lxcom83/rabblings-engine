@@ -66,15 +66,15 @@ function menuKey(k){if(k==='ArrowDown'){menuAt=(menuAt+1)%menuRows();sfx('PSTOP'
     else if(menuList==='skill'){skill=menuAt;menuList=null;sfx('PISTOL');newGame();}}}
 
 /* ---------- the player ---------- */
-let P=null,level=null,info=null,mapName='',movers=new Map(),used=new Set(),sprites=[],skyTex=null,skyName='';
+let LIGHT=null,P=null,level=null,info=null,mapName='',movers=new Map(),used=new Set(),sprites=[],skyTex=null,skyName='';
 const ST={health:100,armor:0,aclass:0,ammo:{bullets:50,shells:0,rockets:0,cells:0},max:null,weapons:new Set(['fist','pistol']),weapon:'pistol',keys:new Set(),pal:0,palT:0,face:0,faceT:0,kills:0,items:0,secrets:0,totals:{kills:0,items:0,secrets:0},time:0};
 function newGame(){Object.assign(ST,{health:RULES.player.start.health,armor:RULES.player.start.armor,aclass:0,ammo:{bullets:RULES.player.start.bullets,shells:0,rockets:0,cells:0},max:Object.assign({},RULES.player.max),weapons:new Set(['fist','pistol']),weapon:'pistol'});
   startMap(game==='doom'?'E1M1':'MAP01');}
 function startMap(name){const entry=wads.flatMap(w=>w.maps).filter(m=>m.name===name).pop();if(!entry){note('There is no '+name+' in this game.');scene='menu';openMenu('main');return;}
   mapName=name;info=WAD.describe(WAD.loadMap(entry),{game:'doom'});
   if(level){V.scene.remove(level.group);V.dispose(level.group);}for(const s of sprites)V.scene.remove(s.sp);sprites=[];movers.clear();used.clear();ST.keys.clear();
-  const art=WADMESH.wadArt(THREE,wads);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);
-  sky(art);placeThings();V.setFog('#000',1,30);   /* (ours) light falls off with distance; the game's own light bands are not drawn yet */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
+  const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;
+  sky(WADMESH.wadArt(THREE,wads));placeThings();V.setFog(null);   /* light falls off through the game's own light tables (doom/dlight.js) */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
   const s=info.start||Object.assign(level.biggestRoom(),{angle:90});P={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,bob:0,sector:level.sectorAt(s.x,s.y)};
   scene='play';fit();if(DBG)console.log(name,info.report);}
 function floorAt(x,y){const s=level.sectorAt(x,y);return s>=0?level.heights(s).floor:0;}
@@ -95,7 +95,7 @@ const SKILL=s=>s<=1?'easy':s===2?'normal':'hard';
 function placeThings(){const S=level.scale,SPR=A.sprites();ST.totals={kills:0,items:0,secrets:info.sectors.filter(s=>s.secret).length};
   for(const t of info.things){const d=THINGS.get(t.type);if(!d||!d.sprite)continue;if(t.together)continue;if(t.skill&&!t.skill[SKILL(skill)])continue;
     const F=SPR.get(d.sprite);if(!F)continue;const sec=level.sectorAt(t.x,t.y);if(sec<0)continue;
-    const mat=new THREE.SpriteMaterial({alphaTest:.5,fog:!d.bright}),sp=new THREE.Sprite(mat);V.scene.add(sp);
+    const mat=new THREE.SpriteMaterial({alphaTest:.5,fog:false}),sp=new THREE.Sprite(mat);V.scene.add(sp);
     const o={t,d,F,sp,frame:0,ft:Math.random(),gone:false,sector:sec,angle:(t.angle||0)};sprites.push(o);
     if(d.kind==='monster')ST.totals.kills++;if(['health','armor','power','ammo','weapon','key'].includes(d.kind)&&d.kind!=='key'&&d.always!==false)ST.totals.items+=d.kind==='power'||d.always?1:0;}}
 function showThing(o,dt){const d=o.d;o.ft+=dt;const per=d.kind==='monster'?0.29:0.17,frames=d.frames||'A';if(o.ft>=per){o.ft=0;o.frame=(o.frame+1)%frames.length;}
@@ -106,7 +106,8 @@ function showThing(o,dt){const d=o.d;o.ft+=dt;const per=d.kind==='monster'?0.29:
   const h=level.heights(o.sector),z=d.hang?h.ceil-(d.height||16):h.floor;
   o.sp.scale.set(p.w*S*(R.flip?-1:1),p.h*S*1.2,1);   /* (ours) 1.2: the game's tall pixels */
   o.sp.center.set(R.flip?1-p.left/p.w:p.left/p.w,(p.h-p.top)/p.h);o.sp.position.copy(level.toWorld(o.t.x,o.t.y,z));
-  const L=d.bright?1:level.roomLight(o.sector);o.sp.material.color.setScalar(Math.max(.15,L));o.sp.visible=true;}
+  /* sprites take the light table their room and distance give (ours: as a brightness, not the table itself) */
+  const row=d.bright?0:DoomLight.row(level.lightLevel(o.sector),Math.hypot(o.t.x-P.x,o.t.y-P.y),LIGHT?LIGHT.falloff:2560);o.sp.material.color.setScalar(1-row/32);o.sp.visible=true;}
 
 /* ---------- pickups (amounts from things.yaml) ---------- */
 const AMMO=['bullets','shells','rockets','cells'];

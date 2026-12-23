@@ -13,12 +13,12 @@ Checked so far: Doom II MAP01's first view against DOSBox (`-warp 1 -skill 3`).
 - **Pickups:** health, armour, ammo, weapons, keys and the backpack, with their amounts (double ammo on "I'm too young to die" and "Nightmare!"). Each pickup has its sound and the yellow pickup flash (palette 9).
 - **Doors, lifts and teleporters:** use doors (normal and fast), locked doors and their keys, lifts, walk-over lines, exits and secret exits, and the next map in Doom II's and Doom's order, including the secret maps.
 - **The tally screen:** INTERPIC, the map's name picture, "Finished", and kills, items and secrets in percentages.
+- **Light:** walls, floors and ceilings are drawn in the game's palette numbers through its own light tables (COLORMAP). Each room's light picks a starting table, nearer surfaces step brighter, and horizontal and vertical walls get the usual contrast. MAP01's first view matches DOSBox closely (doom/dlight.js). How quickly light steps with distance (2560) was tuned by eye against DOSBox (ours). Sprites take the same table's darkness as a brightness (ours).
 - **Sizes:** the player's size, eye height and step height (radius 16, height 56, eye 41, step 24).
 
 ## Not yet
 
 - Shooting, monsters waking, moving, attacking and dying, and the player taking damage and dying.
-- Doom's light: the original darkens by distance in steps, through COLORMAP, and less in bright rooms. Ours uses one smooth fade to black (marked "(ours)"), so bright far rooms look too dark.
 - Floors, ceilings, stairs and crushers that move by line action. Light changes from line actions (flicker, glow and strobe).
 - Damaging floors (nukage, lava).
 - Music (MUS through the OPL instruments in GENMIDI), the demos the title plays, and the help and credit screens.
@@ -33,7 +33,6 @@ In `rulesets/doom/rules.yaml`:
 - where the status bar's numbers sit (measured from STBAR, then checked by eye against DOSBox)
 
 In `doom/dmain.js`:
-- the distance fade
 - how fast things animate
 - the sky's height on screen
 - how far the weapon bobs
