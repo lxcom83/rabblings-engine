@@ -94,9 +94,10 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
 {const c=$('hud'),at=e=>{const r=c.getBoundingClientRect();return [Math.floor((e.clientX-r.left)/r.width*320),Math.floor((e.clientY-r.top)/r.height*200)];};
  c.addEventListener('contextmenu',e=>e.preventDefault());
  c.addEventListener('pointerup',e=>{if(hudState.screen&&hudState.screen.up)hudState.screen.up(...at(e));});
- c.addEventListener('pointermove',e=>{if(!HUD)return;if(hudState.screen){hudState.screen.move(...at(e));c.style.cursor='default';return;}const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?'':'default';});
+ c.addEventListener('pointermove',e=>{if(!HUD)return;if(hudState.screen){hudState.screen.move(...at(e));c.style.cursor='default';return;}const h=HUD.hit(...at(e));if(hudState.onSpellMove)hudState.onSpellMove(...at(e));if(hudState.combat&&fight&&fight.classic){cHover(HUD.combatIcon(...at(e),RULES.combat.bar));c.style.cursor='default';return;}const hot=h.button||null;if(hot!==hudState.hot)hudState.hot=hot;c.style.cursor=hudState.onText?(HUD.word(...at(e))?'pointer':'default'):h.view?(held&&heldCur?heldCur:''):'default';});
  c.addEventListener('pointerdown',e=>{if(!HUD)return;if(hudState.screen){e.preventDefault();hudState.screen.down(...at(e),e.button);return;}const h=HUD.hit(...at(e));
   if(hudState.onText&&(h.view||h.frame)){e.preventDefault();hudState.onText(...at(e));return;}
+  if(held&&h.view&&e.button===2){e.preventDefault();putBackHeld();return;}
   if(hudState.onSpell){e.preventDefault();hudState.onSpell(...at(e));return;}
   if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0){cPick(i);return;}
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
@@ -163,7 +164,7 @@ function loadSlot(k){if(!SAVES)return {ok:false,error:'Choose your game files fi
 function saveSlots(){const out=[],others=SAVES?SAVES.others():[];for(let k=0;k<4;k++){const r=SAVES&&SAVES.list().some(x=>x.slot===String(k))?SAVES.load(String(k)):null;
   if(!r){const o=others.find(x=>x.slot===String(k));out.push(o?{name:(o.label||'Saved game')+' (another copy)',when:Date.parse(o.saved)||0,pic:null}:null);continue;}
   if(!r.ok){out.push({name:'(cannot be read)',when:0,pic:null});continue;}const d=r.data;out.push({name:d.name,when:d.when,pic:d.pic?Uint8Array.from(atob(d.pic),c=>c.charCodeAt(0)):null});}return out;}
-function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal,clk:{all:CLK.all,ex:CLK.ex}};}
+function gameState(){return {map:mapNo,x:P.x,y:P.y,z:P.z,yaw:P.yaw,party,vars,picked:[...picked],gone:[...gone],seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v]])),journal,expTotal,clk:{all:CLK.all,ex:CLK.ex},trigs:TS_,doors:Object.assign({},doorsByMap,{[mapNo]:doors})};}
 async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),viewPx=V.windowPx,pr=V.renderer.getPixelRatio();drawView();const pic=viewPx?TSScreens.thumb(V.canvas,[viewPx[0]*pr,(sz.y-viewPx[1]-viewPx[3])*pr,viewPx[2]*pr,viewPx[3]*pr],hudS.pal):null;
  const slots=saveSlots();
  openScreen(new TSScreens.LoadSave(hudArt,slots,async(kind,k)=>{
@@ -172,11 +173,12 @@ async function openSaves(){const sz=V.renderer.getSize(new THREE.Vector2()),view
   if(kind==='load'){const r=loadSlot(k);if(!r.ok)return {msg:r.error};await loadState(r.data);return {close:true};}
   if(kind==='dos'){backToMenu();return {};}},closeScreen));}
 async function loadState(d){party=d.party;CLK.all=(d.clk&&+d.clk.all)||0;CLK.ex=(d.clk&&+d.clk.ex)||0;for(const m of party)condFx(m);vars=Object.assign({},d.vars||{});picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
- for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;fight=null;hudState.combat=null;
+ for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;for(const k in TS_)delete TS_[k];Object.assign(TS_,d.trigs||{});doorsByMap=Object.assign({},d.doors||{});doors=null;fight=null;hudState.combat=null;
  hudState.active=0;await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
 /* a character's sheet and inventory: the same screen as Create Party (gen.js) */
 async function openSheet(i){if(!hudArt||busy)return;busy=true;document.exitPointerLock&&document.exitPointerLock();const R=await rules(),F=new TSFront.Front(hudArt,frontIO()),G=new TSGen.Gen(F,R);
- $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
+ $('front').hidden=false;FRQ.q.length=0;G.onUse=(c,id)=>{const m=party.find(p=>p.name===c.name),r=useItem(m,id);if(m){c.hp=m.hp;c.mp=m.mp;}return r;};G.keepHeld=true;if(held){G.held=held.id;held=null;heldCursor();}try{await G.sheet(party.map(sheetOf),i);}catch(e){console.error(e);}
+ if(G.kept){const it=(RULES.items||[]).find(x=>x.id===G.kept);held={id:G.kept,num:it?it.num:-1,name:it?it.name:G.kept};heldCursor();log('  holding '+held.name);}for(const p of party)p.weapon=CB?CB.skill(p,CB.weaponSkill(p)):p.weapon;$('front').hidden=true;busy=false;}
 /* Use on the Items page: a potion or scroll casts the spell its record names (items.yaml spell and power, read from the
    game) on the one who uses it, costing no mana; a scroll or book with no spell is read out if a script gave it text.
    (game, MAIN.EXE 0x1ed9fb and 0x1fc135) The item's power is spent as if it were mana: the power level is
@@ -192,9 +194,9 @@ function useItem(m,id){const it=(RULES.items||[]).find(i=>i.id===id);if(!m||!it)
 function sheetOf(m){const [str,dex,int,will,hlt]=m.st;return {name:m.name,race:m.race,gender:m.gender||'m',archetype:m.cls,str,dex,int,will,hlt,hp:m.hp,maxhp:m.max,mp:m.mp,maxmp:m.mmax,level:m.level||1,exp:m.exp|0,gold:m.gold|0,portrait:m.portrait,skills:m.skills||{},spells:m.spells||[],status:m.status||[],items:[...Object.values(m.equip||{}),...(m.pack||[])].filter(Boolean),equip:m.equip,pack:m.pack,made:true};}
 /* the party: characters made on Create Party, or the game's own four (party.yaml); each carries its skills, the items on
    its body (equip) and in its pack */
-function member(c){const e=TSCombat.equipFrom(c.items||[],CB.byId);const st=[c.str,c.dex,c.int,c.will,c.hlt];
+function member(c){const e=TSCombat.equipFrom(c.items||[],CB.byId);/* cid: the companion's number, for the scripts (party.yaml) */const st=[c.str,c.dex,c.int,c.will,c.hlt];
  return {name:c.name,race:c.race,cls:c.archetype||'adventurer',st,skills:Object.assign({},c.skills||{}),equip:e.equip,pack:e.pack,spells:(c.spells||[]).slice(),
-  hp:c.hp||c.hlt,max:c.maxhp||c.hlt,mp:c.mp!=null?c.mp:c.int,mmax:c.maxmp!=null?c.maxmp:c.int,portrait:c.portrait,gender:c.gender,level:c.level||1,exp:c.exp|0,gold:c.gold|0,weapon:0,def:false,lastOrder:'none'};}
+  hp:c.hp||c.hlt,max:c.maxhp||c.hlt,mp:c.mp!=null?c.mp:c.int,mmax:c.maxmp!=null?c.maxmp:c.int,portrait:c.portrait,gender:c.gender,cid:c.number|0,level:c.level||1,exp:c.exp|0,gold:c.gold|0,weapon:0,def:false,lastOrder:'none'};}
 async function startGame(m,noMap){const R=await rules();party=(m&&m.length?m:R.party).map(member);for(const p of party)p.weapon=CB.skill(p,CB.weaponSkill(p));
  drawParty&&drawParty();hudState.active=0;if(noMap)return;await loadMap(1,8.5,52.5,angOf(0));learnMonsters();}
 $('files').onclick=()=>{$('load').style.display='flex';};
@@ -304,10 +306,10 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
   world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true}))));}
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
- itemSprites=[];
+ itemSprites=[];objSprites=[];
  for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
-  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
+  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);else objSprites.push(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
@@ -623,7 +625,7 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
  const D=hudArt.shp('DEAD');for(const k of [0,1]){hudState.screen={draw:S=>{if(D[k])S.draw(D[k],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;},move(){},down(){this.go&&this.go();},key(){this.go&&this.go();}};
   await new Promise(r=>{let over=false;const kh=e=>{e.preventDefault();e.stopPropagation();end();};const end=()=>{if(over)return;over=true;removeEventListener('keydown',kh,true);r();};hudState.screen.go=end;addEventListener('keydown',kh,true);setTimeout(end,20000);});}
  /* back to the main menu: the party as the game starts it, everything else as a new game */
- hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
+ hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];for(const k in TS_)delete TS_[k];doorsByMap={};doors=null;picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
 function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.now()+2600};return;}log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
@@ -635,7 +637,7 @@ function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-ro
    the square) every 50th of a second, up to the picture's height less 1 (a lift) or 63 (a slide). An open door shuts again
    after 200 ticks, while the party is not fighting, unless it stays open. Each face of the panel is lit by the square on its
    side. Locked doors open with their key (held or carried) or a picked lock. */
-let doorObjs=[],doorGroup=null;
+let doorObjs=[],doorGroup=null,doorsByMap={};   /* door states are kept for every map visited, as the game keeps each map's state */
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L;
@@ -676,11 +678,32 @@ function stepDoors(){const now=CLK.all;let n=now-doorClk;doorClk=now;if(n<=0||n>
    rises by one and the bank empties. The game does this for weapon blows that land, picked locks and the scripts' skill tests. */
 function learnSkill(m,id,hard){if(!m||!id||!m.skills)return;const v=m.skills[id]|0;if(v<=0||v>=10000)return;const gap=2*(hard|0)-v;if(gap<=0)return;
  m.practice=m.practice||{};m.practice[id]=(m.practice[id]|0)+roll(1,gap);if(m.practice[id]>3*v){m.skills[id]=v+1;m.practice[id]=0;log('  '+m.name+"'s "+id.replace(/_/g,' ')+' rises to '+(v+1));if(CB)m.weapon=CB.skill(m,CB.weaponSkill(m));}}
+/* (game, 0x1fe6d9, 0x1fe619) missiles launched by scripts: firebl1, ice1, light1, acidarr0, mgcmiss0, psndart. Each flies
+   straight along its direction (0-255, 0 east, as the party faces) until it meets a wall or the party; then a random standing
+   character takes dice d6 + bonus, less armour against its kind of damage. (ours) how fast they fly: the game's speed field is
+   0x2000 and we take it as 8 units (an eighth of a square) every 50th of a second. */
+const MISSILES=['firebl1','ice1','light1','acidarr0','mgcmiss0','psndart'];let missiles=[];
+function launchMissile(x,y,z,kind,dir,dice,bonus,dkind){const tx=spriteTex(MISSILES[kind]||MISSILES[0]);if(!tx)return;
+ const sp=V.sprite(tx,{material:new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true})});const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(x,Y(z)+h/2,y);scene.add(sp);
+ const ang=dir/256*Math.PI*2;missiles.push({sp,x,y,z,dx:Math.cos(ang),dy:-Math.sin(ang),dice,bonus,dkind,life:400});log('  a missile flies from '+x.toFixed(1)+','+y.toFixed(1));}
+function stepMissiles(){for(const m of missiles){if(m.gone)continue;const v=8/64*50/TPS;   /* 8 units every 50th of a second, in our 18 game ticks a second */
+  const nx=m.x+m.dx*v,ny=m.y+m.dy*v;if(--m.life<=0||(Math.floor(nx)!==Math.floor(m.x)||Math.floor(ny)!==Math.floor(m.y))&&wallBetween(Math.floor(m.x),Math.floor(m.y),Math.floor(nx),Math.floor(m.y),m.z)&&wallBetween(Math.floor(m.x),Math.floor(m.y),Math.floor(m.x),Math.floor(ny),m.z)){m.gone=true;continue;}
+  m.x=nx;m.y=ny;m.sp.position.x=nx;m.sp.position.z=ny;
+  if(Math.hypot(P.x-nx,P.y-ny)<.4&&Math.abs(P.z+EYE/2-m.z)<80){m.gone=true;const live=party.filter(q=>q.hp>0);if(live.length){const t=live[Math.floor(Math.random()*live.length)];let d=m.bonus|0;for(let k=0;k<m.dice;k++)d+=roll(1,6);
+    const ar=CB?CB.partArmour(t,0,m.dkind):0;if(ar)d-=roll(1,ar);if(d>0){t.hp=Math.max(0,t.hp-d);t.splat=d;t.splatUntil=performance.now()+900;}drawParty();say2(t.name+' is hit for '+Math.max(0,d));if(party.every(q=>q.hp<=0))partyFalls();}}}
+ for(const m of missiles)if(m.gone&&m.sp){scene.remove(m.sp);m.sp.material.dispose();m.sp=null;}missiles=missiles.filter(m=>!m.gone);}
+/* an item held on the pointer (taken out of the sheet): its pouch picture becomes the pointer; right click puts it back */
+let heldCur=null;
+function heldCursor(){heldCur=null;const it=held&&(RULES.items||[]).find(x=>x.id===held.id),fr=it&&hudArt&&hudArt.shp('ICON')[it.doll];
+ if(fr){const cv=document.createElement('canvas');cv.width=fr.w;cv.height=fr.h;const g=cv.getContext('2d'),im=g.createImageData(fr.w,fr.h),P=hudArt.pal;for(let i=0;i<fr.w*fr.h;i++){const v=fr.px[i];if(!v)continue;im.data[i*4]=P[v*3];im.data[i*4+1]=P[v*3+1];im.data[i*4+2]=P[v*3+2];im.data[i*4+3]=255;}g.putImageData(im,0,0);
+  heldCur='url('+cv.toDataURL()+') 0 0, auto';}}
+function putBackHeld(){if(!held)return;const m=party[hudState.active|0]||party[0];m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=held.id;else m.pack.push(held.id);log('  '+held.name+' put back');held=null;heldCur=null;}
 /* the party works a door (0x1e9de6): its key opens the lock (a held key first, then any pouch), else the active member tries
    to pick it (0x215fab: Lock picking against how hard it is, if it can be picked); then the door opens, or shuts if it is open */
 function useDoor(d){const st=doorState(d);
  if(st.locked&&d.item){const it=(RULES.items||[]).find(i=>i.num===d.item);if(it){const has=party.find(m=>(m.pack||[]).includes(it.id)||Object.values(m.equip||{}).includes(it.id));
-   if(has){st.locked=false;if(d.usedUp){const k=(has.pack||[]).indexOf(it.id);if(k>=0)has.pack.splice(k,1);}log('  the '+it.name+' opens the lock');}}}
+   if(held&&held.num===d.item){st.locked=false;if(d.usedUp){held=null;heldCur=null;}log('  the held '+it.name+' opens the lock');}
+   else if(has){st.locked=false;if(d.usedUp){const k=(has.pack||[]).indexOf(it.id);if(k>=0)has.pack.splice(k,1);}log('  the '+it.name+' opens the lock');}}}
  if(st.locked&&d.lockDiff>=0){const m=party[hudState.active|0];if(m&&m.hp>0){const ok=TSCombat.contest(CB.skill(m,'lock_picking'),d.lockDiff,1).r>0;
    if(ok){st.locked=false;learnSkill(m,'lock_picking',d.lockDiff);}toast(m.name+(ok?' successfully picks the lock on the door.':' fails to pick the lock on the door.'));log('  '+m.name+(ok?' picks':' fails to pick')+' the lock at '+d.x+','+d.y);}}
  workDoor(d,false);}
@@ -742,7 +765,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
  hudState.combat=null;hudState.spell=null;hudState.onSpell=null;hudState.onSpellMove=null;if(fight)fight=null;
- M=T.readMap(b);const newMap=mapNo!==no||!MUS.track;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();P.fallFrom=undefined;$('mapsel').value=no;
+ M=T.readMap(b);const newMap=mapNo!==no||!MUS.track;if(doors)doorsByMap[mapNo]=doors;mapNo=no;if(newMap){MUS.turn=0;setTimeout(musicNow,0);}trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors=doorsByMap[no]||{};lastSq=null;for(const m of missiles)m.gone=true;stepMissiles();LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -777,18 +800,47 @@ function say(text){if(HUD&&!LAB)return sayClassic(text);return new Promise(res=>
  const kh=e=>{const n=+e.key;const o=opts.find(o=>o.n===n)||(n>=1&&n<=opts.length?opts[n-1]:null);if(o){e.preventDefault();e.stopPropagation();bb.children[opts.indexOf(o)].click();}else if(!ans.length&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();e.stopPropagation();bb.children[0].click();}};
  addEventListener('keydown',kh,true);m.style.display='block';});}
 const cell=v=>[v&255,v>>8];   /* squares in scripts: y * 256 + x */
-/* what the conditions mean is worked out from how the game's own maps use them; unknown ones count as not met */
-function condOk(c,how){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y);
+/* ---------- script conditions, as the game tests them (MAIN.EXE 0x1e4e46; 41 kinds) ----------
+   A trigger's conditions must all hold. What the party clicks marks the triggers of that square (0x1ea2f1): a wall on the
+   square's north edge (8) or west edge (0x10), a step (4), a door (2), an object (0x20), an item (1), a creature (0x80 in
+   the other flags byte), a block (0x40, with its number); the square clicked and the item held go with it. Conditions 4-17
+   and 37/40 ask about those marks; the marks are cleared once the trigger has been tested. Numbers in scripts: under 251 a
+   flag (negative: also a flag); 251 the party's x, 252 y, 253 eye height, 254 facing (0-255), 255 the last block used,
+   256 the held item, 257 the active character, 300 + n a roll of 1 to n (0x1e70dc). */
+function sv(v){let n=v>=32768?65536-v:v;if(n<251)return vars[n]||0;switch(n){case 251:return Math.floor(P.x);case 252:return Math.floor(P.y);case 253:return Math.round(P.z+EYE+2);case 254:return facing256();
+ case 255:return lastBlock|0;case 256:return held?held.num:-1;case 257:return hudState.active|0;case 258:return 0;}if(n>=300)return roll(1,n-300);return -1;}
+const facing256=()=>(((Math.round((P.yaw+Math.PI/2)/(Math.PI*2)*256))%256)+256)%256;
+let lastBlock=0,held=null;   /* held: the item on the pointer, {id, num} */
+const who=w=>w===0x80?party.map((m,i)=>i).filter(i=>party[i].hp>0):w===0x81?[hudState.active|0]:[w];   /* 0x80 anyone standing, 0x81 the active character */
+const SCRIPT_SKILL=[0,1,2,3,3,4,5,6,7,8,9,10,11,12,13,15,16,17,14];   /* the scripts' skill numbers to ours (0x25505e) */
+function facingIn(lo,hi,mode){const L=lo+16,H=hi-16,f=facing256();if(mode){if(L>H)return f<=L&&f>=H;return f<=L||f>=H;}if(L<H)return f<=L||f>=H;return f>=H&&f<=L;}
+function condOk(c,t,st){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y),[cx,cy]=cell(a[0]),at=(st.cx===cx&&st.cy===cy),it=st.item;
  switch(c.type){
-  case 1:{const [x,y]=cell(a[0]);return x===sx&&y===sy;}
-  case 4:return how==='use';
-  case 5:case 6:return how==='enter';
-  case 28:return (vars[a[0]]||0)===a[1];
-  case 29:return (vars[a[0]]||0)<a[1];   /* flag below a value: the game sets it right after, so the scene runs once */
-  case 38:{const d=doors[a[0]]||{};return a[1]===1?!!d.locked:(d.s||0)===a[1];}   /* door on square: 0 shut, 1 locked, 3 open */
-  case 37:return how==='use'&&(a[0]===0||(usedCube!==null&&usedCube===a[0]));   /* 0: using anything here */   /* using block n: a lever, drawer or plaque */
-  case 36:return P.z>=a[0]-4&&P.z<=a[1]+4;
-  default:return null;}}
+  case 1:return cx===sx&&cy===sy;
+  case 2:{const ok=party.some(m=>m.cid===a[0]);if(!ok)st.orElse=a[1];return ok;}   /* this companion is in the party (else go to mark a1) */
+  case 3:return party.some(m=>m.cid===a[0]&&m.hp<=0);   /* this companion is in the party and fallen */
+  case 4:return !!(st.f9&8);case 5:return !!(st.f9&0x10);case 6:return !!(st.f9&4);case 7:return !!(st.f9&2);case 8:return !!(st.f9&0x20);case 9:return !!(st.f9&1);
+  case 10:return !!(st.f8&0x80)&&st.foe===t.foe;
+  case 11:return at&&it===a[1]&&!!(st.f9&8);case 12:return at&&it===a[1]&&!!(st.f9&0x10);case 13:return at&&it===a[1]&&!!(st.f9&4);case 14:return at&&it===a[1]&&!!(st.f9&2);
+  case 15:return at&&it===a[1]&&!!(st.f9&0x20);case 16:return st.cx===cx&&!!(st.f9&1);case 17:return at&&it===a[1]&&!!(st.f8&0x80);
+  case 19:{let ok=false;for(const i of who(a[0])){const m=party[i];if(!m||m.hp<=0)continue;const k=(RULES.characters.skills||[])[SCRIPT_SKILL[a[1]]];const id=k&&k.id;
+    if(id&&TSCombat.contest(m.skills[id]|0,a[2],1).r>0){ok=true;learnSkill(m,id,a[2]);break;}}if(!ok)st.orElse=a[3];return ok;}   /* a skill test (0x215e38) */
+  case 20:{let ok=false;if(a[1]<5)for(const i of who(a[0])){const m=party[i];if(m&&m.hp>0&&TSCombat.contest(m.st[a[1]]|0,a[2],1).r>0){ok=true;break;}}if(!ok)st.orElse=a[3];return ok;}   /* a statistic test */
+  case 21:return a[1]>=1&&a[1]<12&&who(a[0]).some(i=>party[i]&&party[i].hp>0&&raceNo(party[i])===a[1]);   /* race */
+  case 22:return a[1]>=1&&a[1]<3&&who(a[0]).some(i=>party[i]&&party[i].hp>0&&(party[i].gender==='f'?2:1)===a[1]);   /* 1 male, 2 female */
+  case 23:return !!(st.f8&0x40);
+  case 28:return sv(a[0])===a[1];case 29:return sv(a[0])<a[1];case 30:return sv(a[0])>a[1];
+  case 33:return facingIn(a[0],a[0],1);case 34:return facingIn(a[0],a[1],a[2]&255);
+  case 36:{const z=Math.round(P.z+2);return z>=a[0]&&z<=a[1];}   /* the party's height in the range */
+  case 37:return !!(st.f9&0x40)&&lastBlock===a[0];   /* block a0 used */
+  case 38:{const s=doors[a[0]];return (s?s.s|0:-1)===a[1];}   /* door state: 0 shut, 1 open, 2 shutting, 3 opening */
+  case 39:{const ok=carries(a[0],a[1]);if(!ok)st.orElse=a[2];return ok;}   /* carries an item of this number */
+  case 40:return st.cx===a[0]&&!!(st.f9&0x40)&&lastBlock===a[1];   /* item a0 used on block a1 */
+  case 41:{const k=sv(a[0]);return !foes.some(f=>f.hp>0&&f.state!=='dead'&&f.state!=='dying'&&(f.kind===k));}   /* no creature of this kind left */
+  default:return false;}}
+function raceNo(m){const R=(RULES.characters.races||[]);const i=R.findIndex(r=>r.id===m.race);return i+1;}
+function carries(w,num){if(held&&held.num===num)return true;const it=(RULES.items||[]).find(i=>i.num===num);if(!it)return false;
+ return who(w).some(i=>{const m=party[i];return m&&((m.pack||[]).includes(it.id)||Object.values(m.equip||{}).includes(it.id));});}
 /* how a script flows (worked out from the maps): 33 n shows map text n and 78 n has a character speak line n (the slug texts);
    a text with answer marks waits as a question until 94 or the next "13 n" mark, then play goes on from the mark for the chosen answer.
    14 n jumps to mark n; 80 n names a shared script that 81 n runs. */
@@ -825,7 +877,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     for(const c of cubes)if(c.id===n){let ch=false;c.sides=c.sides.map(v=>v===pic?(ch=true,pic+1):v===pic+1?(ch=true,pic):v);if(ch){redrawCube(c);k++;}}
     log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
    case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
-   case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
+   case 1:await new Promise(r=>setTimeout(r,Math.min(10000,a[0]*100)));break;   /* (game 0x1e5f1a) wait n x 5 ticks of 50 a second */
    case 78:{const txt=slug(a[0]);if(HUD&&!LAB){if(txt)journal.push(txt);const heard=await heardVoice(a[0]);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
@@ -841,13 +893,34 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 92:{/* 92 x,y: the person standing on that square leaves (Theros after joining or being refused) */const k=mapNo+':'+a[0]+','+a[1];gone.add(k);
     if(world)for(const o of [...world.children])if(o.userData&&o.userData.thing&&o.userData.thing.person&&Math.floor(o.userData.thing.x)===a[0]&&Math.floor(o.userData.thing.y)===a[1]){world.remove(o);log('  '+o.userData.thing.person+' leaves');}break;}
    case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+a[0]+' not found');break;}
-   case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
+   case 50:{const v=(a[2]===1?sv(a[1]):a[1])<<16>>16;if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
    case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
     if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
-   case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
+   case 53:{if(party[0])party[0].gold=(party[0].gold|0)+a[0];toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;}   /* (game 0x1e6417) the party's purse grows */
    case 52:{/* 52 n: item n goes into the active character's pouches */const it=(RULES&&RULES.items||[]).find(i=>i.num===a[0]);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);
     if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);toast(m.name.split(' ')[0]+' receives '+it.name+'.');}else toast('You receive an item.');log('  item #'+a[0]+(it?' '+it.name:''));break;}
+   /* (game, MAIN.EXE 0x20d87c) 6 who ? dice bonus ? x y: a blast around a square (x, y may be script numbers: 251/252 the
+      party's own); each character hit takes (dice - squares away) d6 + bonus */
+   case 6:{const x=sv(a[5]),y=sv(a[6]),dist=Math.max(Math.abs(Math.floor(P.x)-x),Math.abs(Math.floor(P.y)-y)),n=(a[2]|0)-dist;
+    if(n>0){const hit=who(a[0]);for(const i of hit){const m=party[i];if(!m||m.hp<=0)continue;let d=a[3]|0;for(let k=0;k<n;k++)d+=roll(1,6);m.hp=Math.max(0,m.hp-d);if(d){m.splat=d;m.splatUntil=performance.now()+900;}}
+     drawParty();log('  blast at '+x+','+y+': '+n+'d6');if(party.every(m=>m.hp<=0))partyFalls();}break;}
+   /* 7 kind amount: every creature of that kind gains (or loses) health; at 0 it dies (0x1f5110) */
+   case 7:{const k=sv(a[0]),v=(a[1]>=32768?-sv(a[1]):a[1]);for(const f of foes)if(f.kind===k&&f.hp>0){f.hp=Math.min(f.max,f.hp+v);if(f.hp<=0){f.hp=0;f.state='dying';f.t=0;}}log('  creatures of kind '+k+' health '+(v>=0?'+':'')+v);break;}
+   /* 16 kind: every creature of that kind is taken out of the map (0x1f4d65) */
+   case 16:{const k=sv(a[0]);for(const f of foes)if(f.kind===k){f.state='dead';f.hp=0;if(f.sp)f.sp.visible=false;}log('  creatures of kind '+k+' removed');break;}
+   /* 17 kind state: creatures of that kind change state; 4 hunts the party (0x1df3c6) */
+   case 17:{const k=a[0]&255;for(const f of foes)if(f.kind===k&&f.hp>0){if(a[1]===4)f.state='chase';else if(a[1]===0)f.state='idle';}log('  creatures of kind '+k+' state '+a[1]);break;}
+   /* 38 square side: a wall panel on the square's west (0) or north (1) edge is taken away (0x1d6bdf) */
+   case 38:{const [x,y]=cell(a[0]),p=(a[1]&255)===1?'n':'w';if(x<64&&y<64){const i=id(x,y);M.L[p+'A'][i]=0;M.L[p+'B'][i]=0;M.L[p+'H'][i]=0;worldDirty=true;log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' opens');}break;}
+   /* 57 ? spell who power: a spell is cast on the party with no one casting it (0x1fe8eb; the scripts number spells through a table) */
+   case 57:{const S=[0,1,2,3,4,5,6,7,8,8,8,9,9,10,11,11,11,12,13,14,15,16,17,18,19,20,21,22,23,24,22,25],sp=(RULES.spells||[])[S[a[1]]];
+    if(sp)for(const i of who(a[2])){const m=party[i];if(m&&m.hp>0)await castSpell(m,{id:sp.id,cost:0,power:Math.max(1,a[3]|0),on:m,value:10});}break;}
+   /* 71 x y z kind+dir dice/bonus damage-kind: a missile flies from a point (an urn, a trap) and strikes whoever it reaches (0x1fe6d9) */
+   case 71:launchMissile((a[0]+16)/64,(a[1]+16)/64,a[2],a[3]&255,a[3]>>8,a[4]&255,a[4]>>8,a[5]&255);break;
+   /* 76 item: one of that item is taken from the party (0x1ed797: the held one first, then the pouches) */
+   case 76:{const num=sv(a[0]),it=(RULES.items||[]).find(i=>i.num===num);if(held&&held.num===num){held=null;log('  the held '+(it?it.name:num)+' is used up');break;}
+    if(it)for(const m of party){const k=(m.pack||[]).indexOf(it.id);if(k>=0){m.pack.splice(k,1);log('  '+m.name+"'s "+it.name+' is used up');break;}}break;}
    case 62:{giveExp(a[0]);log('  experience +'+a[0]+' each');break;}
    case 83:{/* 83 n: companion number n (party.yaml) joins, if there is room (six at most) */const c=(RULES&&RULES.companions||[]).find(x=>x.number===a[0]);
     if(!c){log('  companion '+a[0]+' not known');break;}if(party.some(p=>p.name===c.name))break;if(party.length>=6){toast('Your party is full.');log('  party full: '+c.name+' stays');break;}
@@ -858,14 +931,25 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 68:break;   /* screen refresh: not needed */
    default:log('  (not done yet) event '+e.type+' ['+a.filter((v,i)=>v||i<2).slice(0,6).join(',')+']');}}
  if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1,bud);}}
-async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
- if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
- if(!t.conds.length&&how!=='use'&&how!=='enter')return false;   /* no conditions: runs when the party steps on the square or uses it (currents, wading, pits, teleports) */
- log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
-async function runAt(x,y,how,blocksOnly){if(busy||(fight&&fight.classic))return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)&&(!blocksOnly||t.conds.some(c=>c.type===37&&c.a[0]))),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
+/* ---------- triggers, as the game runs them (0x1e58bf, 0x1e5a0e) ----------
+   A trigger runs if it is not waiting (once-only triggers stop for good when they have run; the others wait until the party
+   comes back onto the square or clicks something there). If a test fails and named a mark to go to (2, 19, 20, 39), the
+   script runs from that mark instead. */
+const TS_={};   /* trigger state by map and number: f8 (game flags: 4 done, 0x10 waiting, 0x40/0x80 marks), f9 (click marks) */
+function tstate(t){const k=mapNo+':'+trig.indexOf(t);return TS_[k]||(TS_[k]={f8:t.flags&8,f9:0});}
+async function runScript(t){const st=tstate(t);if(st.f8&5)return false;st.orElse=null;let ok=true;for(const c of t.conds){if(!condOk(c,t,st)){ok=false;break;}}
+ if(t.conds.length){st.f8&=0x3f;st.f9=0;}
+ let from=0;if(!ok){if(st.orElse==null||!st.orElse)return false;const k=t.events.findIndex(e=>e.type===13&&e.a[0]===st.orElse);if(k<0)return false;from=k+1;}
+ log('▶ '+t.name+' ('+t.x+','+t.y+')'+(from?' from mark '+st.orElse:''));st.f8|=1;try{await runEvents(t,from,0);}finally{st.f8&=~1;if(!(st.f8&0x40))st.f8|=(t.flags&8)?0x10:4;}return true;}
+let lastSq=null;
+/* the party steps onto a square, or something there was clicked (click: {bit, hi (the other flags byte), x, y, item}) */
+async function runAt(x,y,click){if(busy||(fight&&fight.classic))return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)),g=gen;
+ const key=x+','+y;if(click||key!==lastSq){for(const t of here)tstate(t).f8&=~0x10;}if(!click)lastSq=key;
+ if(click)for(const t of here){const st=tstate(t);st.f9|=click.bit||0;st.f8|=click.hi||0;st.cx=click.x;st.cy=click.y;st.item=click.item;}
+ for(const t of here){if(busy||gen!==g)break;const st=tstate(t);if(st.f8&0x15)continue;await runScript(t);}}
 /* items lying on the ground: Use picks up the nearest one in front of you; it goes into the party's pack.
    Picked items stay picked while you play (no saved games yet). */
-let itemSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
+let itemSprites=[],objSprites=[];const picked=new Set(),pack=[],gone=new Set();   /* gone: people who have left their place (event 92), by map:x,y */
 /* chests stay where they are (opening them comes later) and never take Use from doors, levers or scripts nearby;
    chest armour and chest keys are ordinary items */
 const isChest=t=>/^trunk/i.test(t.pic||'')||/^((Cheap|Basic|Weapon|Medicine|Armor|Scroll|Potion|Shield|Treasure) Chest|Chest of Gold)$/i.test(t.name||'');
@@ -874,18 +958,30 @@ function pickUp(){const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw);let best=null,bd
  for(const sp of itemSprites){const t=sp.userData.thing;if(isChest(t))continue;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;
   if(d>.35&&(ox*dx+oy*dy)/d<.35)continue;if(d<bd){bd=d;best=sp;}}
  if(!best)return false;const t=best.userData.thing;picked.add(itemKey(t));pack.push(t.name||'something');{/* into the pouches of the active character, or the first one standing */const it=CB&&(RULES.items||[]).find(i=>i.num===t.kind);const m=party[hudState.active|0]&&party[hudState.active|0].hp>0?party[hudState.active|0]:party.find(q=>q.hp>0);if(it&&m){m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=it.id;else m.pack.push(it.id);}}world.remove(best);best.material.dispose();
- itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return true;}
-function useHere(){if(pickUp())return;/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
- usedCube=null;let best=1e9;const dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE;
- let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
+ itemSprites=itemSprites.filter(x=>x!==best);toast('Picked up: '+(t.name||'something')+'.');log('  picked up '+(t.name||'?'));return t;}
+/* Use (the game's click, MAIN.EXE 0x1e9d28): what is in front is used, and the triggers of its square are told what it was
+   (see the conditions): an item on the ground is picked up (1), a block (0x40, its number), a door is worked (2), a wall on
+   the edge ahead (north 8, west 0x10, of the square it belongs to), a step ahead (4), an object or person (0x20). */
+function useHere(){const sx=Math.floor(P.x),sy=Math.floor(P.y),dx=-Math.sin(P.yaw),dy=-Math.cos(P.yaw),eye=P.z+EYE,hn=held?held.num:-1;
+ const mark=(x,y,bit,o)=>{runAt(x,y,Object.assign({bit,x,y,item:hn},o||{}));};
+ {const t=pickUp();if(t){mark(Math.floor(t.x),Math.floor(t.y),1);return;}}
+ usedCube=null;let best=1e9,hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
- if(usedCube!==null)log('  you use block '+usedCube);
- {const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);let dr=null;   /* a door on the edge in front of you */
+ if(usedCube!==null){lastBlock=usedCube;log('  you use block '+usedCube);mark(hit[0],hit[1],0x40,{x:hn,y:0});return;}   /* a block: the held item goes where the square would */
+ {const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);let dr=null;   /* a door ahead */
   if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy));
   if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy);}
-  if(dr&&usedCube===null)useDoor(dr);}
- const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen,sqs=[[sx,sy]];if(fx!==sx||fy!==sy)sqs.push([fx,fy]);if(hit&&!sqs.some(q=>q[0]===hit[0]&&q[1]===hit[1]))sqs.push(hit);
- (async()=>{for(let i=0;i<sqs.length;i++){if(gen!==g)return;await runAt(sqs[i][0],sqs[i][1],'use',i===2);}})();}
+  if(dr){useDoor(dr);mark(dr.x,dr.y,2);return;}}
+ /* an object or person in front */
+ {let ob=null,bd=1e9;for(const sp of objSprites){const t=sp.userData.thing;const ox=t.x-P.x,oy=t.y-P.y,d=Math.hypot(ox,oy);if(d>1.35||Math.abs(t.z-P.z)>96)continue;if(d>.35&&(ox*dx+oy*dy)/d<.5)continue;if(d<bd){bd=d;ob=t;}}
+  if(ob){mark(Math.floor(ob.x),Math.floor(ob.y),0x20);return;}}
+ /* the edge ahead: a wall on it, or a step into the next square */
+ {const ax=Math.abs(dx)>Math.abs(dy),ex=ax?(dx>0?sx+1:sx):sx,ey=ax?sy:(dy>0?sy+1:sy),p=ax?'w':'n';
+  if(ex>=0&&ey>=0&&ex<W&&ey<W){const i=id(ex,ey),L=M.L,h=L[p+'H'][i],z=L[p+'Z'][i];
+   if((L[p+'A'][i]||L[p+'B'][i])&&h>0&&z<eye+24&&z+h>P.z){mark(ex,ey,p==='n'?8:0x10);return;}}
+  const nx=ax?sx+(dx>0?1:-1):sx,ny=ax?sy:sy+(dy>0?1:-1);
+  if(nx>=0&&ny>=0&&nx<W&&ny<W){const j=id(nx,ny),L=M.L;if(L.uPic[j]||L.tPic[j]||Math.abs((L.fZ[j]|0)-(L.fZ[id(sx,sy)]|0))>=8){mark(nx,ny,4);return;}}}
+ log('  nothing here to use');}
 /* ---------- sound: SOUND/<n>.MEL effects (script event 29 plays, 86 stops) and VOICE/<n>.RAW spoken lines (event 78) ----------
    .MEL: 24-byte header, then 8-bit unsigned sound. Header words: 0, rate (or -1: a random rate between the 3rd and 2nd words, so a
    repeated sound varies), the two rates, 1 (play once) or -1 (loop until stopped), a volume change. .RAW: 8-bit unsigned at 22050 a second (line lengths fit natural speech at that rate).
@@ -925,8 +1021,8 @@ function setSound(on){sndOn=on;SET.set('sound',on?'on':'off');MIX.soundOn=on;MIX
 /* ---------- effects that run every game tick: currents and sliding walls ---------- */
 let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
-const varArg=v=>v>=32768?(vars[65536-v]||0):v;   /* a negative number in a script means "the value of flag n" */
-function gameTick(){if(!M)return;
+const varArg=v=>v>=32768?sv(v):v;   /* a negative number in a script means "the value of script number n" (a flag, the party's square, a roll: sv) */   /* a negative number in a script means "the value of flag n" */
+function gameTick(){if(!M)return;stepMissiles();
  /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
  const sq=Math.floor(P.x)+','+Math.floor(P.y);
  for(const [k,c] of currents){if(k!==sq){currents.delete(k);continue;}if(!busy)tryMove(c.dx*c.n/64,c.dy*c.n/64);}
@@ -966,7 +1062,7 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
-  const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
+  const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),null);}}
  lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
  if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
  stepDoors();stepFoes(dt);
