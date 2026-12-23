@@ -4,7 +4,8 @@
 (function(root){
 'use strict';
 const FILES=['items','spells','monsters','characters'];
-const R={items:null,spells:null,monsters:null,characters:null,loaded:false};
+const WORLD={items:null,spells:null,monsters:null,characters:null,loaded:false};
+let SWORDS=null,R=WORLD;   /* Swords of Xeen: the same rules with its own few changes laid over (rulesets/xeen-swords) */
 /* lay a mod's lists over the base, entry by entry, matched by id */
 function overlay(base,mod){if(!mod)return base;if(!base)return mod;const out=Object.assign({},base);
  for(const k of Object.keys(mod)){const a=base[k],b=mod[k];
@@ -12,11 +13,13 @@ function overlay(base,mod){if(!mod)return base;if(!base)return mod;const out=Obj
    for(const e of b){const i=list.findIndex(x=>x.id===e.id);if(i>=0)list[i]=Object.assign(list[i],e);else list.push(e);}out[k]=list;}
   else if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a))out[k]=Object.assign({},a,b);else out[k]=b;}
  return out;}
-async function load(base,mods){const Y=root.RabYaml;
+async function load(base,mods){const Y=root.RabYaml,R=WORLD;
  const get=async f=>{try{const r=await fetch(base+f+'.yaml');return r.ok?Y.parse(await r.text()):null;}catch(e){return null;}};
- const got=await Promise.all(FILES.map(get));FILES.forEach((f,i)=>R[f]=got[i]);
+ const got=await Promise.all(FILES.map(get));FILES.forEach((f,i)=>R[f]=got[i]);const own=await Promise.all(['items','spells'].map(f=>get('../xeen-swords/'+f)));
  for(const m of (mods||[]))for(const f of FILES)if(m[f])R[f]=overlay(R[f],m[f]);
- R.loaded=!!R.items;return R;}
+ R.loaded=!!R.items;SWORDS=Object.assign({},R,{items:overlay(R.items,own[0]),spells:overlay(R.spells,own[1]),loaded:R.loaded&&!!own[0]});return R;}
+/* which game's numbers to answer with: 'swords', or World of Xeen's */
+function use(game){R=game==='swords'&&SWORDS?SWORDS:WORLD;}
 const find=(list,id)=>list?list.find(x=>x.id===id)||null:null;
 const CAT={weapons:'weapons',armour:'armour',jewellery:'accessories',other:'other'};
 function item(cat,id){return R.items?find(R.items[CAT[cat]],id):null;}
@@ -42,5 +45,5 @@ function price(g){if(!g)return 0;
 function statBonus(v){const T=R.characters&&R.characters.stat_bonus;if(!T)return Math.floor(((v|0)-10)/2);let i=0;while(i<23&&T.thresholds[i]<=v)i++;return T.bonuses[i]|0;}
 function spell(idOrName){if(!R.spells)return null;return typeof idOrName==='number'?find(R.spells.spells,idOrName):R.spells.spells.find(s=>s.name===idOrName)||null;}
 function spellCost(s,level){if(!s)return 0;return s.spell_points!=null?s.spell_points:(s.spell_points_per_level||0)*Math.max(1,level||1);}
-root.XeenRules={load,overlay,item,material,power,slayer,statBonus,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
+root.XeenRules={load,use,overlay,item,material,power,slayer,statBonus,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
 })(typeof self!=='undefined'?self:this);

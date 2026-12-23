@@ -29,8 +29,8 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    ok(await pg.P('P.party.members.map(m=>m.name).join()')==='Test Mage,Test Cleric,Test Knight','the whole party, in order');
    ok(await pg.P('[P.food,P.minutes,P.day,P.year].join()')==='90,480,1,610','food and clock from the party file');
    await pg.step('ArrowUp',2);ok(await pg.at()==='28,8,10','two steps north');ok(await pg.P('P.minutes')===482,'a minute a step in town');
-   await pg.go(28,6,2);await pg.waitForTimeout(300);ok(await pg.P('P.party.members.map(m=>m.exp).join()')==='5000,5000,5000','experience from a script reaches the heroes');
-   await pg.go(28,7,2);ok(await pg.P('P.gold+","+P.gems')==='900,15','a chest pays out once');await pg.go(28,8,5);await pg.go(28,7,2);ok(await pg.P('P.gold')===900,'and only once');
+   await pg.go(28,6,2);ok(await pg.P('P.party.members[0].exp')===0,'nothing happens until asked');await pg.keyboard.press('Space');await pg.waitForTimeout(400);ok(await pg.P('P.party.members.map(m=>m.exp).join()')==='5000,5000,5000','space: a script runs, and its experience reaches the heroes');
+   await pg.go(28,7,2);await pg.mouse.click(300,200);await pg.waitForTimeout(400);ok(await pg.P('P.gold+","+P.gems')==='900,15','a click on the view opens a chest');await pg.go(28,8,5);await pg.go(28,7,2);await pg.keyboard.press('Space');await pg.waitForTimeout(300);ok(await pg.P('P.gold')===900,'and only once');
    await pg.evaluate(()=>{lab.rest();});await pg.waitForTimeout(300);ok(await pg.P('P.food')===87&&await pg.P('P.minutes')>=960,'resting takes eight hours and a food each');
    await pg.evaluate(()=>{for(let i=0;i<3;i++)lab.play().minutes=1439;});await pg.go(28,8,8);await pg.step('ArrowUp');ok(await pg.P('P.day')===2,'midnight turns the day');
    await pg.evaluate(()=>lab.saveGame());await pg.enterWorld();await pg.click('#msg button:has-text("Continue")');await pg.waitForTimeout(500);
@@ -47,6 +47,9 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    await pg.evaluate(()=>{lab.play().buffs={};});await pg.skill(14,0);await pg.go(1,9,3,3);if(set.move==='c')await pg.step('ArrowUp',3);else await pg.hold('ArrowUp',3000);ok(/^1,[5-7],3$/.test(await pg.at()),'left in the water when the spell ends: wades out');
    await pg.go(1,4,8,1);await pg.step('ArrowUp',2);ok(await pg.at()==='1,4,8','a mountain stops the party');await pg.skill(9,2);await pg.go(1,4,8,1);if(set.move==='c')await pg.step('ArrowUp',2);else await pg.hold('ArrowUp',2200);ok(/^1,[67],8$/.test(await pg.at()),'two Mountaineers climb it');
    if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'water-'+set.move+'.png')});await pg.context().close();}
+  console.log('Special places');
+  {const pg=await open(FX.playable({at:[23,5,12,0]}),CLASSIC);await pg.step('ArrowUp');ok(await pg.at()==='23,5,13','at the mine');await pg.keyboard.press('Space');await pg.waitForTimeout(700);ok(await pg.at()==='33,7,1','and in: Dwarf Mine 1, where the original puts you');
+   await pg.go(23,2,2);await pg.keyboard.press('Space');await pg.waitForTimeout(400);ok(/other half/.test(await pg.textContent('#msg')),'a pyramid without the Darkside files says so');await pg.context().close();}
   console.log('Monsters');
   {const pg=await open(FX.playable({monsters:[[8,12]]}),CLASSIC);await pg.waitForTimeout(4500);ok(await pg.evaluate(()=>!lab.game.busy&&[...lab.world.mons.values()][0].userData.gy===12),'Classic: monsters wait while the party stands still');
    await pg.step('ArrowUp');ok(await pg.evaluate(()=>[...lab.world.mons.values()][0].userData.gy===11),'and take a step when it does');await pg.step('ArrowUp');await pg.waitForTimeout(600);

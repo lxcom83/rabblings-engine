@@ -25,13 +25,13 @@ function pal(){const p=new Uint8Array(768);for(let i=0;i<256;i++){p[i*3]=i&63;p[
 const u16=(b,o,v)=>{b[o]=v&255;b[o+1]=(v>>8)&255;},u32=(b,o,v)=>{u16(b,o,v&0xFFFF);u16(b,o+2,v>>>16);};
 /* the land. Its ground numbers deliberately do not equal the ground kinds, so reading the number without the map's own table fails */
 const LAND={grass:3,shallow:5,deep:9,space:12,lava:7};
-function land(){const b=maze(1,true);for(let i=0;i<16;i++)b[798+i]=2;b[798+LAND.shallow]=0;b[798+LAND.deep]=8;b[798+LAND.space]=15;b[798+LAND.lava]=5;
+function land(id){const b=maze(id||1,true);for(let i=0;i<16;i++)b[798+i]=2;b[798+LAND.shallow]=0;b[798+LAND.deep]=8;b[798+LAND.space]=15;b[798+LAND.lava]=5;
  for(let i=0;i<16;i++)b[782+i]=0;b[782+1]=1;                           // scenery number 1 is a mountain
  const put=(x,y,g,env)=>{b[(y*16+x)*2]=(g&15)|((env||0)<<4);};
  for(let y=0;y<16;y++)for(let x=0;x<16;x++)put(x,y,LAND.grass);
  for(let y=0;y<16;y++){put(8,y,LAND.shallow);put(9,y,LAND.shallow);put(10,y,LAND.deep);put(11,y,LAND.deep);put(15,y,LAND.space);}   // a river: two shallow squares, then two deep
  put(5,8,LAND.grass,1);b[815]=6;b[824]=6;return b;}
-function town(){const b=new Uint8Array(892);b[768]=28;for(let i=0;i<16;i++){b[782+i]=i;b[798+i]=0;}b[826]=0;b[815]=8;b[824]=8;
+function town(id){const b=new Uint8Array(892);b[768]=id||28;for(let i=0;i<16;i++){b[782+i]=i;b[798+i]=0;}b[826]=0;b[815]=8;b[824]=8;
  const wall=(x,y,side,v)=>{const o=(y*16+x)*2,sh=[12,8,4,0][side],w=(b[o]|b[o+1]<<8)&~(15<<sh)|(v<<sh);u16(b,o,w);};
  for(let i=0;i<16;i++){wall(i,15,0,8);wall(i,0,2,8);wall(15,i,1,8);wall(0,i,3,8);}
  wall(5,5,0,4);wall(5,6,2,4);wall(7,5,0,6);wall(7,6,2,6);return b;}     // a door north of 5,5 and a grate north of 7,5
@@ -59,7 +59,7 @@ function mobOf(monsters){const b=[];for(let i=0;i<16;i++)b.push(255);for(let i=0
 const HEROES=[['Test Knight',{cls:0,hp:40}],['Test Cleric',{cls:3,sp:20,book:[1,14,21]}],['Test Mage',{cls:4,sp:20,book:[0,22]}]];
 function playable(o={}){const [chr,pty]=party(o.heroes||HEROES,o.at||[28,8,8,0]),txt=new Uint8Array([...TOWN_TEXT.join('\0')+'\0'].map(c=>c.charCodeAt(0)));
  return {cc:packCC([['mm4.pal',pal()],['ftown1.fwl',sprite()],['ftown2.fwl',sprite()],['001.mon',sprite()],['xeen.mon',monsterList()],['aaze0028.txt',txt]],true),
-  cur:packCC([['maze0001.dat',land()],['maze0001.mob',mobOf([])],['maze0028.dat',town()],['maze0028.mob',mobOf(o.monsters||[])],['maze0028.evt',new Uint8Array(TOWN_EVENTS)],
+  cur:packCC([['maze0023.dat',land(23)],['maze0023.evt',new Uint8Array([ev(5,13,0,0,17,10),ev(2,2,0,0,17,12)].flat())],['maze0033.dat',town(33)],['maze0001.dat',land()],['maze0001.mob',mobOf([])],['maze0028.dat',town()],['maze0028.mob',mobOf(o.monsters||[])],['maze0028.evt',new Uint8Array(TOWN_EVENTS)],
    ['maze.chr',chr],['maze.pty',pty]],false)};}
 module.exports={packCC,LAND,playable,HEROES,
  cc:()=>packCC([['mm4.pal',pal()],['ftown1.fwl',sprite()]],true),
