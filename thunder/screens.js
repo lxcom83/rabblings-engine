@@ -86,3 +86,44 @@ function thumb(canvas,rect,pal){const c=document.createElement('canvas');c.width
 const api={AutoMap,Options,LoadSave,thumb};
 if(typeof module!=='undefined')module.exports=api;else window.TSScreens=api;
 })();
+/* ---------- shops (STORE.SHP) ----------
+   The shop's picture: the shelves are the kinds of goods (pointing at one lights it, clicking shows its goods in the six
+   places above the portraits), the shopkeeper's face, Buy / Sell, Steal, Identify and Exit along the top.
+   ctx: {keeper (0-2), stock: [item], party: [member], active, gold(), pay(n), earn(n), give(member,id), take(member,k),
+   steal(member) -> true/false, price(item) -> buying price, worth(item) -> selling price, said(text)} */
+(function(){
+const SHELVES=[['axes',7,14,41],['swords',4,77,44],['polearms',8,107,36],['shields',5,141,51],['armour',9,192,58],['potions',6,220,25],['guns',10,213,120]];
+function shelfOf(it){if(it.kind==='armour')return 'armour';if(it.kind==='shield')return 'shields';if(it.kind==='weapon'){if(it.ranged||it.skill==='firearms'||it.skill==='bow')return 'guns';if(it.skill==='axe_mace')return 'axes';if(it.skill==='pole_arm')return 'polearms';return 'swords';}return 'potions';}
+class Store{
+ constructor(art,ctx,done){this.A=art.shp('STORE');this.F=art.font('SMALL');this.small=art.shp('SMALLPRT');this.icon=art.shp('ICON');this.c=ctx;this.done=done;
+  this.mode='buy';this.shelf=null;this.hot=null;this.page=0;this.msg=ctx.hello||'';
+  this.btn=[['buysell',11,12,3],['steal',20,59,3],['identify',23,217,3],['exit',17,264,3]];this.cells=[0,1,2,3,4,5].map(i=>[103+i*34,141,31,25]);this.ports=[0,1,2,3,4,5].map(i=>[103+i*34,170,28,26]);}
+ goods(){const c=this.c;if(this.mode==='sell'){const m=c.party[c.active];return (m&&m.pack||[]).map((id,k)=>({it:c.item(id),k})).filter(x=>x.it);}
+  return c.stock.filter(it=>!this.shelf||shelfOf(it)===this.shelf).map(it=>({it}));}
+ draw(S){const A=this.A,F=this.F,c=this.c;S.draw(A[0],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;S.draw(A[1+(c.keeper|0)],0,140);
+  for(const [id,k,x,y] of SHELVES)if(this.hot===id||this.shelf===id)S.draw(A[k],x,y);
+  for(const [id,k,x,y] of this.btn){const kk=id==='buysell'?(this.mode==='buy'?11:14):k;S.draw(A[kk+(this.hot===id?1:0)],x,y);}
+  const g=this.goods(),top=this.page*6;g.slice(top,top+6).forEach((x,i)=>{const ic=this.icon[x.it.doll];if(!ic)return;const [cx,cy,cw,ch]=this.cells[i];
+   const ox=cx+Math.max(0,(cw-ic.w)>>1),oy=cy+Math.max(0,(ch-ic.h)>>1);for(let j=0;j<ic.h&&oy+j<cy+ch;j++)for(let q=0;q<ic.w&&ox+q<cx+cw;q++){const v=ic.px[j*ic.w+q];if(v)S.px[(oy+j)*320+ox+q]=v;}});
+  c.party.forEach((m,i)=>{if(i<6&&m.portrait!=null&&this.small[m.portrait])S.draw(this.small[m.portrait],this.ports[i][0],this.ports[i][1]);});
+  {const [x,y]=this.ports[c.active|0]||[0,0];for(let i=-1;i<29;i++){S.px[(y-1)*320+x+i]=S.px[(y+26)*320+x+i]=119;}for(let j=-1;j<27;j++){S.px[(y+j)*320+x-1]=S.px[(y+j)*320+x+28]=119;}}
+  const line=this.msg||('Party gold '+c.gold());S.text(F,line.length>27?line.slice(0,27):line,107,4);
+  if(this.tip){const t=this.tip;S.text(F,t,104,132+1,{9:36,11:36});S.text(F,t,103,132,{9:114,11:115});}}
+ hitIn(x,y){for(const [id,,bx,by] of this.btn)if(x>=bx&&x<bx+44&&y>=by&&y<by+11)return id;let k=this.cells.findIndex(([cx,cy,w,h])=>x>=cx&&x<cx+w&&y>=cy&&y<cy+h);if(k>=0)return 'cell'+k;
+  k=this.ports.findIndex(([cx,cy,w,h])=>x>=cx&&x<cx+w&&y>=cy&&y<cy+h);if(k>=0)return 'port'+k;
+  for(const [id,k2,sx,sy] of SHELVES){const s=this.A[k2];if(x>=sx&&x<sx+s.w&&y>=sy&&y<sy+s.h&&s.px[(y-sy)*s.w+x-sx])return id;}if(x>=103&&x<305&&y>=128&&y<140)return 'more';return null;}
+ move(x,y){this.hot=this.hitIn(x,y);this.tip='';if(this.hot&&this.hot.startsWith('cell')){const g=this.goods()[this.page*6+ +this.hot.slice(4)];if(g){const p=this.mode==='buy'?this.c.price(g.it):this.c.worth(g.it);this.tip=g.it.name+'  '+p;}}}
+ down(x,y,b){const h=this.hitIn(x,y),c=this.c;if(!h)return;
+  if(h==='exit'){this.done();return;}if(h==='buysell'){this.mode=this.mode==='buy'?'sell':'buy';this.page=0;this.msg=this.mode==='buy'?'Buying':'Selling';return;}
+  if(SHELVES.some(s=>s[0]===h)){this.shelf=h;this.page=0;this.mode='buy';this.msg='';return;}
+  if(h==='more'){const n=this.goods().length;this.page=(this.page+1)*6<n?this.page+1:0;return;}
+  if(h.startsWith('port')){const k=+h.slice(4);if(c.party[k])c.active=k;return;}
+  if(h==='identify'){this.msg='Everything here is known.';return;}
+  if(h.startsWith('cell')){const g=this.goods()[this.page*6+ +h.slice(4)];if(!g)return;const m=c.party[c.active];if(!m)return;
+   if(this.stealing){this.stealing=false;const ok=c.steal(m,g.it);if(ok==='out'){this.done();return;}this.msg=ok?'Got it!':'Caught!';return;}
+   if(this.mode==='buy'){const p=c.price(g.it);if(c.gold()<p){this.msg='Not enough gold.';return;}c.pay(p);c.give(m,g.it.id);this.msg='Bought: '+g.it.name;}
+   else{const p=c.worth(g.it);c.take(m,g.k);c.earn(p);this.msg='Sold for '+p;}return;}
+  if(h==='steal'){const m=c.party[c.active];if(!m||!c.canSteal(m)){this.msg='Needs pick pockets.';return;}this.stealing=true;this.mode='buy';this.msg='Pick what to steal';return;}}
+ key(k){if(k==='Escape')this.done();}}
+{const host=typeof module!=="undefined"?module.exports:window.TSScreens;host.Store=Store;host.shelfOf=shelfOf;}
+})();

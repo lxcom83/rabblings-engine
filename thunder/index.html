@@ -102,7 +102,7 @@ async function take(list){$('loadmsg').textContent='Reading your files...';
 $('pick').onchange=e=>take([...e.target.files]);
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={};for(const f of ['characters','spells','items','combat','party','levels','music']){const t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text(),d=RabYaml.parse(t);if(f==='characters')R.characters=d;else if(f==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);return RULES=R;}
+async function rules(){if(RULES)return RULES;const R={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){const t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text(),d=RabYaml.parse(t);if(f==='characters')R.characters=d;else if(f==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);return RULES=R;}
 let CB=null;   /* the Combat Menu's rules (combat.js) */
 const FRQ={q:[],w:null,hit:false};
 function frPush(e){if(e.type!=='move')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w=null;w(e);}else{if(e.type==='move'&&FRQ.q.length&&FRQ.q[FRQ.q.length-1].type==='move')FRQ.q.pop();FRQ.q.push(e);if(FRQ.q.length>60)FRQ.q.shift();}}
@@ -120,9 +120,9 @@ async function frontArt(){const pal0=T.readPalette(dat.get('genpal')),cache=new 
  for(const n of [1,2]){const b=await src('CINE/'+n+'.SMK');if(b)films.set(n,b);}
  return {pal:pal0,shp:n=>cache.get(n)||[],font:n=>fonts.get(n),film:n=>films.has(n)?RabSmk.openSmk(films.get(n)):null};}
 let made=[];   /* the party made with Create Party; empty means the game's own four */
-async function frontMain(){const R=await rules(),art=await frontArt(),F=new TSFront.Front(art,frontIO()),G=new TSGen.Gen(F,R);
+async function frontMain(again){const R=await rules(),art=await frontArt(),F=new TSFront.Front(art,frontIO()),G=new TSGen.Gen(F,R);
  $('front').hidden=false;$('bar').style.visibility='hidden';FRQ.q.length=0;FRQ.hit=false;
- try{await F.boot();
+ try{if(!again)await F.boot();
   for(;;){FRQ.hit=false;const c=await F.menu();
    if(c==='intro'){await F.film(1);continue;}
    if(c==='create'){made=(await G.createParty(made.slice())).filter(Boolean);continue;}
@@ -141,6 +141,7 @@ async function frontLoad(F,art){let done=false,got=null;const sc=new TSScreens.L
 /* Start Game: the made party, or the game's own four (Gonchar, Delias, Fylo, Turoc) */
 /* ---------- the classic frame (hud.js) ---------- */
 let HUD=null,hudS=null,hudImg=null,hudState={active:0,hot:null,down:null,on:{}},hudArt=null;
+function hudOff(){HUD=null;$('hud').hidden=true;document.body.classList.remove('classic');fit();}
 function hudOn(art){HUD=new TSHud.Hud(art);hudArt=art;hudS=new TSFront.Screen();hudS.pal.set(art.pal);const c=$('hud');hudImg=c.getContext('2d').createImageData(320,200);c.hidden=false;document.body.classList.add('classic');fit();}
 function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%256+256)%256;
  HUD.draw(hudS,{text:hudState.combat?null:hudState.text,textY:hudState.textY,party:party.map(m=>({portrait:m.portrait,hp:m.hp,maxhp:m.max,splat:m.splatUntil>performance.now()?m.splat:null})),active:hudState.active,facing:a,hot:hudState.hot,down:hudState.down,on:hudState.on});
@@ -174,6 +175,23 @@ function closeScreen(){const sc=hudState.screen;if(sc&&sc._off)sc._off();hudStat
 function openMap(){const ctx={map:{w:W,door:i=>!!doorAt(i),water:i=>false,wallN:i=>!!(M.L.nA[i]||M.L.nB[i]),wallW:i=>!!(M.L.wA[i]||M.L.wB[i])},seen:seen[mapNo]||new Set(),x:P.x,y:P.y,facing:P.yaw,name:T.MAPS[mapNo-1],journal};
  openScreen(new TSScreens.AutoMap(hudArt,ctx,closeScreen));}
 function doorAt(i){const x=i%W,y=Math.floor(i/W);return doors&&(doors[y*256+x]!==undefined);}
+/* shops (stores.yaml): open on script event 59 */
+function openStore(n){return new Promise(res=>{const R=RULES,st=(R.stores||[]).find(x=>x.number===n)||{number:n,keeper:0,stock:'creation'},P2=R.prices||{};
+ if(vars['banned'+n]){toast('The shopkeeper will not let you in.');res();return;}
+ const items=R.items||[];const stock=items.filter(i=>(st.stock==='creation'&&i.creation_shop)||(st.also_up_to&&i.cost>0&&i.cost<=st.also_up_to&&i.kind!=='other'&&i.kind!=='misc'));
+ const best=Math.max(0,...party.map(p=>CB.skill(p,'merchant')));const off=Math.min(P2.merchant_most_off||.3,best*(P2.merchant_off||.002));
+ const gold=()=>party.reduce((a,p)=>a+(p.gold|0),0);
+ const ctx={keeper:st.keeper|0,stock,party,active:hudState.active|0,item:id=>items.find(i=>i.id===id),gold,
+  price:it=>Math.max(1,Math.round(it.cost*(1-off))),worth:it=>Math.round(it.cost*(P2.sell_part||.5)),
+  pay:n=>{for(const p of party){const t=Math.min(p.gold|0,n);p.gold=(p.gold|0)-t;n-=t;if(n<=0)break;}},earn:n=>{party[0].gold=(party[0].gold|0)+n;},
+  give:(m,id)=>{m.pack=m.pack||[];const k=m.pack.indexOf(null);if(k>=0)m.pack[k]=id;else m.pack.push(id);},take:(m,k)=>{m.pack[k]=null;},
+  canSteal:m=>CB.skill(m,P2.steal_skill||'pick_pockets')>0,
+  steal:(m,it)=>{if(Math.random()*100<CB.chanceOf(m,P2.steal_skill||'pick_pockets')/2){ctx.give(m,it.id);return true;}if(P2.caught_bans!==false){vars['banned'+n]=1;toast('Caught! The party is thrown out of the shop.');return 'out';}return false;},
+  hello:st.name||''};
+ openScreen(new TSScreens.Store(hudArt,ctx,()=>{hudState.active=ctx.active;closeScreen();res();}));});}
+/* a film (CINE/n.SMK) over the screen, with its sound; any key or click skips it */
+async function playFilm(n){if(!hudArt)return;const F=new TSFront.Front(hudArt,frontIO());$('front').hidden=false;FRQ.q.length=0;try{await F.film(n);}catch(e){console.error(e);}$('front').hidden=true;}
+function backToMenu(){closeScreen();if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;busy=false;frontMain(true);}
 function openOptions(){openScreen(new TSScreens.Options(hudArt,OPT,saveOpt,closeScreen));}
 /* saves: kept in this browser, four places, as in the original */
 const SAVE_KEY=k=>'thunder-save-'+k;
@@ -185,7 +203,7 @@ async function openSaves(){const sz=renderer.getSize(new THREE.Vector2());drawVi
   if(kind==='save'){const d=gameState();d.name=T.MAPS[mapNo-1]+' '+new Date().toLocaleDateString();d.when=Date.now();if(pic)d.pic=btoa(String.fromCharCode(...pic));
    try{localStorage.setItem(SAVE_KEY(k),JSON.stringify(d));}catch(e){return {msg:'This browser would not keep the save.'};}slots[k]={name:d.name,pic};return {msg:'Saved.'};}
   if(kind==='load'){let d;try{d=JSON.parse(localStorage.getItem(SAVE_KEY(k)));}catch(e){}if(!d)return {msg:'Nothing saved there.'};await loadState(d);return {close:true};}
-  if(kind==='dos'){location.reload();return {close:true};}},closeScreen));}
+  if(kind==='dos'){closeScreen();if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();fight=null;hudState.combat=null;hudOff();for(const q in vars)delete vars[q];picked.clear();gone.clear();for(const q in seen)delete seen[q];journal.length=0;frontMain(true);return {};}},closeScreen));}
 async function loadState(d){party=d.party;vars=Object.assign({},d.vars||{});picked.clear();for(const k of d.picked||[])picked.add(k);gone.clear();for(const k of d.gone||[])gone.add(k);
  for(const k in seen)delete seen[k];for(const [k,v] of Object.entries(d.seen||{}))seen[k]=new Set(v);journal.length=0;journal.push(...(d.journal||[]));expTotal=d.expTotal|0;fight=null;hudState.combat=null;
  await loadMap(d.map,d.x,d.y,d.yaw,false,d.z);drawParty&&drawParty();toast('Game loaded.');}
@@ -550,7 +568,8 @@ let fallen=false;
 async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true;if(MUS.el){MUS.el.pause();MUS.el=null;MUS.track=0;}stopAllSound();
  const D=hudArt.shp('DEAD');for(const k of [0,1]){hudState.screen={draw:S=>{if(D[k])S.draw(D[k],0,0);for(let i=0;i<64000;i++)if(!S.px[i])S.px[i]=36;},move(){},down(){this.go&&this.go();},key(){this.go&&this.go();}};
   await new Promise(r=>{hudState.screen.go=r;const kh=e=>{removeEventListener('keydown',kh,true);r();};addEventListener('keydown',kh,true);setTimeout(r,20000);});}
- location.reload();}
+ /* back to the main menu: the party as the game starts it, everything else as a new game */
+ hudState.screen=null;busy=false;fallen=false;hudOff();for(const k in vars)delete vars[k];picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
 function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
@@ -726,6 +745,14 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
+   case 59:{await openStore(a[0]);log('  shop '+a[0]);break;}   /* 59 n: open shop n (stores.yaml) */
+   case 55:{/* 55 n: play film n (2.SMK is the ending) */if(HUD&&!LAB){busy=true;await playFilm(a[0]);busy=false;}log('  film '+a[0]);break;}
+   case 26:{/* 26: the game is won: after the ending film, back to the main menu */log('  the end');if(HUD&&!LAB)backToMenu();return;}
+   case 84:{/* 84 n: companion n leaves the party */const c=(RULES.companions||[]).find(x=>x.number===a[0]);const k=c?party.findIndex(p=>p.name===c.name):-1;if(k>=0){party.splice(k,1);toast(c.name+' leaves the party.');}log('  companion '+a[0]+' leaves');break;}
+   case 4:{/* 4: healing water: 128 = health and mana; 129 with 65535 in the second place = mana, in the third = health */const all=a[0]===128,mp=all||a[1]===65535,hp=all||a[2]===65535;
+    for(const m of party)if(m.hp>0){if(hp)m.hp=m.max;if(mp)m.mp=m.mmax;}toast(hp&&mp?'The party is restored.':hp?'The party is healed.':'The party feels its mana return.');log('  healing water');break;}
+   case 90:{/* 90 129,skill,points: a book teaches a skill (the program's skill order) to whoever reads it */const sk=(RULES.characters.skills||[])[a[1]];const m=party[hudState.active|0]||party[0];
+    if(sk&&m){m.skills[sk.id]=(m.skills[sk.id]|0)+a[2];m.weapon=CB.skill(m,CB.weaponSkill(m));toast(m.name.split(' ')[0]+' learns '+sk.name+' (+'+a[2]+').');}log('  book: '+(sk?sk.name:a[1])+' +'+a[2]);break;}
    case 92:{/* 92 x,y: the person standing on that square leaves (Theros after joining or being refused) */const k=mapNo+':'+a[0]+','+a[1];gone.add(k);
     if(world)for(const o of [...world.children])if(o.userData&&o.userData.thing&&o.userData.thing.person&&Math.floor(o.userData.thing.x)===a[0]&&Math.floor(o.userData.thing.y)===a[1]){world.remove(o);log('  '+o.userData.thing.person+' leaves');}break;}
    case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+a[0]+' not found');break;}
