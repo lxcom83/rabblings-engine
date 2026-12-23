@@ -967,7 +967,10 @@ function useHere(){const sx=Math.floor(P.x),sy=Math.floor(P.y),dx=-Math.sin(P.ya
  {const t=pickUp();if(t){mark(Math.floor(t.x),Math.floor(t.y),1);return;}}
  usedCube=null;let best=1e9,hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
- if(usedCube!==null){lastBlock=usedCube;log('  you use block '+usedCube);mark(hit[0],hit[1],0x40,{x:hn,y:0});return;}   /* a block: the held item goes where the square would */
+ /* the wall on the edge ahead, and how far it is: the nearer of it and a block is what gets used */
+ const ax=Math.abs(dx)>Math.abs(dy),ex=ax?(dx>0?sx+1:sx):sx,ey=ax?sy:(dy>0?sy+1:sy),wp=ax?'w':'n';let wallD=1e9;
+ if(ex>=0&&ey>=0&&ex<W&&ey<W){const i=id(ex,ey),L=M.L,z=L[wp+'Z'][i];if((L[wp+'A'][i]||L[wp+'B'][i])&&z<eye+24)wallD=ax?Math.abs(ex-P.x)/Math.abs(dx):Math.abs(ey-P.y)/Math.abs(dy);}
+ if(usedCube!==null&&best<wallD){lastBlock=usedCube;log('  you use block '+usedCube);mark(hit[0],hit[1],0x40,{x:hn,y:0});return;}   /* a block: the held item goes where the square would */
  {const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);let dr=null;   /* a door ahead */
   if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy));
   if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy);}
@@ -977,8 +980,7 @@ function useHere(){const sx=Math.floor(P.x),sy=Math.floor(P.y),dx=-Math.sin(P.ya
   if(ob){mark(Math.floor(ob.x),Math.floor(ob.y),0x20);return;}}
  /* the edge ahead: a wall on it, or a step into the next square */
  {const ax=Math.abs(dx)>Math.abs(dy),ex=ax?(dx>0?sx+1:sx):sx,ey=ax?sy:(dy>0?sy+1:sy),p=ax?'w':'n';
-  if(ex>=0&&ey>=0&&ex<W&&ey<W){const i=id(ex,ey),L=M.L,h=L[p+'H'][i],z=L[p+'Z'][i];
-   if((L[p+'A'][i]||L[p+'B'][i])&&h>0&&z<eye+24&&z+h>P.z){mark(ex,ey,p==='n'?8:0x10);return;}}
+  if(wallD<2){mark(ex,ey,p==='n'?8:0x10);return;}
   const nx=ax?sx+(dx>0?1:-1):sx,ny=ax?sy:sy+(dy>0?1:-1);
   if(nx>=0&&ny>=0&&nx<W&&ny<W){const j=id(nx,ny),L=M.L;if(L.uPic[j]||L.tPic[j]||Math.abs((L.fZ[j]|0)-(L.fZ[id(sx,sy)]|0))>=8){mark(nx,ny,4);return;}}}
  log('  nothing here to use');}

@@ -1,6 +1,6 @@
 # World of Aden: Thunderscape: the original against ours
 
-Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE` from the installed folder for reading the rules). The original was run in DOSBox 0.74 and in the DOSBox debugger beside ours. Updated 23 December 2026, after the first independent review.
+Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE` from the installed folder for reading the rules). The original was run in DOSBox 0.74 and in the DOSBox debugger beside ours. Updated 24 December 2026: every stand-in but one replaced with the game's own rules, read from MAIN.EXE.
 
 ## What was compared, and how
 
@@ -21,6 +21,9 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 | Shops | Read from MAIN.EXE | Stock by shop, prices by the Merchant skill, stealing as a contest |
 | Quick characters | Read from MAIN.EXE | The rolls, each archetype's stat order, skill shares and spells |
 | Music | Read from MAIN.EXE | Three CD tracks per map: exploring, exploring again, fighting |
+| Rising a level | Forced in the DOSBox debugger and screen-captured | The sheet with the Congratulations box, then the two skill-point lists, laid beside ours pixel for pixel |
+| Scripts | Read from MAIN.EXE (0x1e4e46 conditions, 0x1e58bf running, 0x1e5d67 events, 0x1ea2f1 clicks) | All 41 conditions; once-only and come-back triggers; what each click tells a trigger |
+| Doors | Read from MAIN.EXE (loading, the door loop, working one, drawing) | Where each panel stands, lifting or sliding, speed, staying open, locks, keys, picking |
 
 ## What was not compared
 
@@ -34,24 +37,27 @@ Release built against: the GOG copy (game.gog, a raw image of the CD; `MAIN.EXE`
 ## Known differences
 
 - There is no copy-protection question.
-- Spending skill points after a level-up happens by itself (each lot goes to the character's best skill of that sort) until a screen for it is made.
-- The names of the stealth, missile and talk icons are ours.
+- Every combat icon's tip is the program's own wording (its list of orders and menus).
 
 ## Our stand-ins, marked "(ours)"
 
-In the YAML files under `rulesets/thunderscape/`, where a mod can change them:
+One is left, in the code (`thunder/tmain.js`):
 
-- spending level-up skill points automatically (`levels.yaml`, `skill_auto`). The game asks the player instead, on two lists (combat skills, then the rest), described in FORMATS.md; that list window is not built yet.
+- how fast a missile launched by a script (an urn, a trap: script event 71) flies. Everything else about it is the game's.
 
 Now the game's own, read from MAIN.EXE (they were stand-ins before):
 
+- rising a level: only after a won fight, one level a fight; the sheet with the Congratulations box, then two lists of points to spend, the first twelve skills and then the other six
 - how long each spell's condition lasts (its `lasts` in `spells.yaml`, against the game's two clocks), and what Strength, Armor, Magical Barrier, Haste and Slow do in a fight
 - the Options screen's three sliders, 0 to 100 (defaults: volume 78, delay 50, difficulty 50)
 - shop keepers' faces and voices; a caught thief is never barred
 - which picture each spell shows, its frame time in 50ths of a second, and its sound (`spells.yaml` `picture`, `picture_ticks`; sound 2000 + the spell's number). The small twinkle is drawn over the portrait of the one it reaches (all the party for Aid and Magical Barrier).
 - a potion's or scroll's power is spent like mana: the spell's level is (power - cost) / cost_more + 1 (at least 1), with no power counting as 20d5; an item's lasting strength is 4 x the spell's bonus_every
+- light: a thing takes the light of the square it stands in; each face of a door the light of the square on its side; the creature picked as a target in a fight is drawn brighter
+- doors: the panel's line and how far into its square it stands, lifting or sliding (and which way), speed, the picture's height, staying open, starting open or shut, locks, keys (used up or not), picking a lock, the opening and shutting sounds, shutting itself after 200 ticks, never shutting during a fight
+- learning by doing: a landed blow, a picked lock or a script's skill test can raise the skill
+- scripts: the game's 41 conditions, triggers that run once or each time the party comes back, what a click tells the triggers of its square, the held item, the "else" marks, numbers that stand for the party's square, facing, height or a roll
+- script events 1 (waits), 6 (blasts), 7, 16, 17 (creatures of a kind), 38 (a wall taken away), 50 (flags from script numbers), 53 (gold), 57 (a spell cast by a script), 71 (missiles), 76 (an item used up)
+- the combat icons' tips, in the program's own words
 
-In the code (`thunder/tmain.js`), marked "(ours)" where they are:
-
-- how things standing in a square are lit
-- which edge of a square a door stands on, and doors opened by a script staying open
+Not done yet: animated wall pictures. Script events 89 and 93 start, stop and add them (the skulls' glowing eyes, Bert's scene, the mirror); ours shows such walls still. Script event 8 (used once) is read but not acted on.

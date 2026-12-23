@@ -28,21 +28,21 @@ menus:
     - {id: "inventory", icon: 113, tip: "go to inventory options", menu: "inventory"}
     - {id: "talk", icon: 93, tip: "go to talk options", menu: "talk", needs: {skill: "fast_talk"}}
     - {id: "repeat", icon: 69, tip: "execute last orders"}   # usable from the first round ("Do Nothing")
-    - {id: "back", icon: 61, tip: "go back", needs: {not_first: true}}
+    - {id: "back", icon: 61, tip: "go back to previous character", needs: {not_first: true}}
   attack:
     - {id: "standard", icon: 53, tip: "Standard attack", needs: {weapon_in_hand: true}}
     - {id: "berserk", icon: 121, tip: "Berserk attack", needs: {weapon_in_hand: true}}
     - {id: "vitals", icon: 101, tip: "attack for vitals", needs: {weapon_in_hand: true}}
-    - {id: "feint", icon: 5, tip: "Feint attack", needs: {skill: "fencing"}}
-    - {id: "mighty_blow", icon: 33, tip: "Mighty Blow", needs: {crushing_weapon: true}}   # (rule book) clubs or maces; shaded for a hand axe in the original
+    - {id: "feint", icon: 5, tip: "feint", needs: {skill: "fencing"}}
+    - {id: "mighty_blow", icon: 33, tip: "mighty blow", needs: {crushing_weapon: true}}   # (rule book) clubs or maces; shaded for a hand axe in the original
     - {id: "shield_bash", icon: 77, tip: "Shield Bash", needs: {shield_in_hand: true}}
-    - {id: "kick", icon: 117, tip: "Kick", needs: {skill: "martial_arts"}}
+    - {id: "kick", icon: 117, tip: "drop kick", needs: {skill: "martial_arts"}}
     - {id: "close_combat", icon: 45, tip: "close combat", needs: {small_weapon: true}}
     - {id: "back", icon: 61, tip: "go to main options"}
   defend:
     - {id: "defensive", icon: 81, tip: "defensive attack", needs: {weapon_in_hand: true}}
-    - {id: "stop_thrust", icon: 97, tip: "Stop Thrust", needs: {weapon_skill: "pole_arm"}}   # order from the rule book's hot keys (F2)
-    - {id: "dodge", icon: 17, tip: "Dodge", needs: {skill: "acrobatics"}}                 # F3
+    - {id: "stop_thrust", icon: 97, tip: "stop thrust", needs: {weapon_skill: "pole_arm"}}   # order from the rule book's hot keys (F2)
+    - {id: "dodge", icon: 17, tip: "dodge", needs: {skill: "acrobatics"}}                 # F3
     - {id: "flee", icon: 73, tip: "flee"}
     - {}
     - {}
@@ -59,9 +59,9 @@ menus:
     - {}
     - {}
     - {id: "back", icon: 61, tip: "go to main options"}
-  # stealth, missile and talk: icons chosen by their pictures; their names in the original are still to be read
+  # stealth, missile and talk: icons chosen by their pictures; every tip is the program's own text (its order and menu names)
   stealth:
-    - {id: "hide", icon: 105, tip: "Hide"}
+    - {id: "hide", icon: 105, tip: "hide in shadows"}
     - {id: "backstab", icon: 41, tip: "Backstab", needs: {hidden: true}}
     - {}
     - {}
@@ -71,9 +71,9 @@ menus:
     - {}
     - {id: "back", icon: 61, tip: "go to main options"}
   missile:
-    - {id: "shoot", icon: 21, tip: "Shoot"}                     # the rule book's hot keys: F1 shoot, F2 vitals, F3 aim
+    - {id: "shoot", icon: 21, tip: "shoot missile weapon"}                     # the rule book's hot keys: F1 shoot, F2 vitals, F3 aim
     - {id: "missile_vitals", icon: 9, tip: "attack for vitals"}
-    - {id: "aim", icon: 13, tip: "Aim missile weapon"}
+    - {id: "aim", icon: 13, tip: "aim missile weapon"}
     - {}
     - {}
     - {}
@@ -81,9 +81,9 @@ menus:
     - {}
     - {id: "back", icon: 61, tip: "go to main options"}
   talk:
-    - {id: "confuse", icon: 89, tip: "Confuse foe"}
-    - {id: "parlay", icon: 85, tip: "Parlay"}
-    - {id: "bribe", icon: 65, tip: "Bribe"}
+    - {id: "confuse", icon: 89, tip: "confuse foe"}
+    - {id: "parlay", icon: 85, tip: "talk to foe"}
+    - {id: "bribe", icon: 65, tip: "bribe"}
     - {}
     - {}
     - {}
@@ -149,7 +149,6 @@ numbers:
   stop_thrust: "the most the dice can do"   # (game)
   feint: "attack against the foe's attack; its defence against blows falls by half the result, against missiles by all of it"   # (game)
   body_part: [5, 2, 2, 1]         # (game) a d10 for where a blow lands on a character: chest 1-5, leg 6-7, head 8-9, foot 10
-  difficulty: [25, 50, 75]        # (ours) the options' three steps as the program's 0-100 setting (50 changes nothing)
   aim_bonus: 0                    # (game) aiming only uses up the turn: nothing in the program reads it (the rule book: +50%)
   flee_chance: 1.0                # (game) Flee always works: the party runs away
 
