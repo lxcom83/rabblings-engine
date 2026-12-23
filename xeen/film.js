@@ -88,8 +88,8 @@ function create(o){
   async steady(fn){const was=skipping;skipping=false;keys=[];try{await fn(f);}finally{skipping=was;}},
   async part(fn){try{await fn(f);return true;}catch(e){if(e!==SKIP)throw e;f.quiet();o.fx(0);return false;}}};
  const api={speed:1,voice:null,dead:false,f,get on(){return s.on;},screen:s,get shown(){return shown;},
-  /* way.own: the game's own inks, not the film program's. way.over: drawn over what is on the screen already, in the colours of palette way.pal */
-  async run(scene,way={}){api.dead=false;api.own=!!way.own;lost.clear();pics.clear();words=null;ticker=0;keys=[];low=171;skipping=true;scroll=[null,null];goal.fill(0);shown=new Uint8Array(768);s.start();px.fill(0);mask.fill(way.over?0:1);if(way.over){f.pal(way.pal);shown=scale(128);}s.show();
+  /* way.whole: keys do not cut it short. way.own: the game's own inks, not the film program's. way.over: drawn over what is on the screen already, in the colours of palette way.pal */
+  async run(scene,way={}){api.dead=false;api.own=!!way.own;lost.clear();pics.clear();words=null;ticker=0;keys=[];low=171;skipping=!way.whole;scroll=[null,null];goal.fill(0);shown=new Uint8Array(768);s.start();px.fill(0);mask.fill(way.over?0:1);if(way.over){f.pal(way.pal);shown=scale(128);}s.show();
    try{return await f.part(scene);}finally{f.quiet();o.fx(0);pics.clear();scroll=[null,null];s.stop();}},
   end(){api.dead=true;}};
  return api;}
