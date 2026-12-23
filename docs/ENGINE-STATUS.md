@@ -29,7 +29,7 @@ The engine ships no game data. Players open their own copies, and the files stay
 |---|---|---|
 | Doom, Heretic, Hexen maps | Working | Hexen scripts, moving floors and stairs: read, not yet run |
 | World of Xeen (Clouds, Darkside, both joined) | Partly working | Stage 2, being tested. Plays from New Game; not yet played through to the end. Details below |
-| Swords of Xeen | Partly working | Stage 2, being tested; not yet played through. On World of Xeen's rules with its own weapons, quest items and guilds (`rulesets/xeen-swords`). Its own title, endings and four special shops are in |
+| Swords of Xeen | Partly working | Stage 2, being tested; not yet played through. On World of Xeen's rules with its own monsters (read from its program), weapons, quest items and guilds (`rulesets/xeen-swords`). Its own title, endings and four special shops are in |
 | Thunderscape | Partly working | Paused until World of Xeen is finished |
 | Ultima Underworld I and II | Partly working | Early test. Both games playable from a new character; see `underworld/README.md` for what is missing |
 
@@ -42,7 +42,7 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Doors, locks, chests, bashing, secret ways | Working | Locks, traps and odds as the game's program has them |
 | Water, mountains and thick forest | Working | Need Swimmers (all), Mountaineers (two), Pathfinders (two) or Walk on Water. Each tried in the original |
 | Time | Working | Clock, days and years; a starry sky from nine in the evening to five in the morning |
-| Monsters, objects and wall pictures | Partly working | Wall pictures can be moved by scripts, but are not drawn yet |
+| Monsters, objects and wall pictures | Partly working | All painted in Classic, special monsters in their own colours. In the 3D views wall pictures and those colours are not drawn yet |
 | Map scripts (signs, people, doors, levers, teleports, quests, passwords, mirrors, endings) | Working | Nearly all of the game's script instructions run |
 | Combat | Working | The game's own rules, read from its program: who acts when, whom monsters go for, blows, armour, saves, what a wound brings, running, bows. Two styles: the original's own fight screen in Classic, or Day of the Destroyer style (real time, with a turn-based switch) |
 | The Warzone | Working | `xeen/warzone.js` |
