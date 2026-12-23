@@ -10,7 +10,7 @@ A raw CD image: 2352-byte sectors, MODE2, data at +24, ISO 9660. The game is und
 - Palette: 768 bytes, 6-bit colour. `genpal` is the main one.
 - Flat (floor/ceiling): 64x64 raw bytes.
 - Wall: `u16 height/4`, 64 `u16` column offsets, columns of `4*h` bytes from byte 130.
-- Sprite: `u16 centre, u16 width`, column offsets; each column is runs of `(top, length, pixels)` counted from the bottom. Colour 0 is see-through.
+- Sprite: `u16 centre, u16 width`, column offsets; each column is runs of `(top, bottom, pixels)` with rows counted from the bottom, and each run's pixels go from its top row down. Colour 0 is see-through. The game draws objects, items, people and creatures at half size: a picture pixel is half a height unit (Theros at the dock is 95 screen pixels tall from 1.8 squares away).
 - `slugN`: lines spoken by characters (script event 78).
 
 ## Sound (installed game folder) and voices (CD)
@@ -47,6 +47,26 @@ Read from how the game's renderer works:
 | 7 | ramp speed for type 2: the level moves by ticks x 2^n (n negative halves instead) |
 
 Ticks are counted once per pass of the game's main loop, so their speed followed the computer it ran on; the player runs 18 a second, about what a fast 486 gave.
+
+## Objects, people and the starting view
+- OBJ records with a picture name at +0x1b are things to see; the picture is that name. Records with no name there are unseen markers the scripts use, named at +0x3c (a person's standing place such as `Theros`, a call point).
+- THUNDER.GLB `GOBJ`: object types laid out like map objects (type number u16 at +0x19, picture name at +0x1b); `GOTX`: their names (`u16 length, name, u16 type`). A marker named like a type (Theros = type 52 = `npcrhino`) is where that person stands; script event 92 x,y makes them leave.
+- The game starts the party on the dock at square 8,52 of GRAYMT_1, facing east (checked against the original's view of Theros). Facing in scripts: 256ths of a turn, 0 = east, rising anticlockwise.
+- The 3D picture fills only the window inside the frame (screen pixels 18-302 across, 16-166 down), 90 degrees across.
+
+## Items, the paper doll and pouches
+- GITM item records (142 bytes): +0x3b is the item's picture on the paper doll (`PAPRDOLL.SHP`) and in the pouches (`ICON.SHP`). Doll pieces are full-size pictures drawn at the doll's corner (202,13); a weapon in the right hand sits 11 pixels higher.
+- Items page: four pouches of eight (bag pictures GEN 23/24 at 15,151 / 36,151 / 15,167 / 36,167), the pouch grid (GEN 1) at 71,94 with 29-pixel places, Drop (GEN 12) at 71,152 and Use (GEN 14) at 150,152. A picture larger than its place is cut at the edge.
+- MAIN.EXE: the default party's statistics are a 20-byte block (found by its values), followed by their starting items, seven item numbers each (0xffff none). The companions' item lists come just before it.
+
+## Combat Menu, spells and the screens
+- The Combat Menu bar is COMBAT.SHP 0 at 0,164; the active character's portrait at 20,171 and health bar at 50,171; nine icons from 66,171, 26 apart; each icon has four pictures (plain, lit, pressed, shaded). The icon's name shows in gold at 144,191 and "<name>'s last order was : <order>" at 20,147. Menus, icon numbers and which are shaded: `rulesets/thunderscape/combat.yaml` (checked in DOSBox and against the rule book's hot keys).
+- Orders are given character by character; then the round is fought with the party's portraits showing; blows read "Giant Bee attacks Delias and hits in the leg for 1" with a red splat (ALL.SHP 40) and the damage on the portrait.
+- "ready and use weapons" is an order: the character's sheet opens when the round reaches them.
+- The Cast Spell panel is SPELL.SHP 0 at 64,30: the spell list (alphabetical, the chosen one blue) at 91,40 in 7-pixel rows, Cast (1) at 205,41, Exit (5) at 205,54, mana at 225,85 and cost at 225,112 (centred), the power bar (9) at 91,112.
+- Creature records (MON) also hold, by what the records show (still to be checked against the code): +0x70 damage dice and +0x72 bonus, +0x78/+0x7a/+0x7c armour against impaling, crushing, cutting, +0xbe attack skill, +0xc2 defence.
+- MAIN.EXE keeps three CD tracks per map (explore, explore again, fight), 22 maps in order (`music.yaml`).
+- Automap MAPBACK with MAPBTTS buttons at 229/270 across and 95, 109, 123, 137 down, Journal at 242,173. Options OPTIONS with OPTBUTS: Off/On (2-5) at 127,41 / 248,41 / 127,63 / 248,63 / 248,109, labels Low-High (6-8) at 214,95, Easy-Hard (9-11), Short-Long (12-14), Exit (15) at 142,182. Load and save LOADSAVE: four places at 14,11 / 197,11 / 14,98 / 197,98; Save, Load, Exit, Dos at 136,143 / 154 / 165 / 177. Shops STORE.SHP: shelves 4-10 light where the goods are, the keeper's face (1-3) at 0,140, Buy/Sell (11/14) at 12,3, Steal (20) at 59,3, Identify (23) at 217,3, Exit (17) at 264,3. Party death: DEAD 0 then DEAD 1. Spell pictures: HEAL, FIREBALL, ACIDRAIN, DISIN, FLASH, MAELSTOR, WHIRL, WEB, DEATH, BREATH, BARRIER, TWINKLE.
 
 ## Creatures
 - MON records: u16 type, x, y, z (64 a square), the name at +0x19, at +0x2f the creature's entry number in THUNDER.GLB, at +0x48 the experience for beating it, at +0x4a / +0x4c its health now and at most (Giant Bee 20, Shadow Cat 35, Troll 125). Type numbers mean the same creature on every map (15 Mountain Cat, 16 Giant Bee, 9 Troll...).
@@ -106,5 +126,7 @@ What we know so far:
 | 36 lo hi | the party's height is between lo and hi |
 
 A script with no conditions runs when the party steps onto its square (and when they use it). Most are currents, wading, pits and teleports.
+
+More events now done: 4 healing water (128 health and mana; 129 with 65535 second = mana, third = health), 26 the game is won, 55 n plays film n (2 = the ending), 59 n opens shop n, 62 n experience for each standing character, 78 n a spoken line (no text on screen in the classic screen, as in the original), 80 n marks a shared script that 81 n calls, 83 n companion n joins, 84 n companion n leaves, 90 129 skill points a book teaches a skill, 92 x y the person on that square leaves.
 
 Anything else is shown in the player's Trigger log as "not done yet".
