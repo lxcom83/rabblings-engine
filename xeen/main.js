@@ -1129,7 +1129,7 @@ function scriptValue(mode,val,m){const P=play(),st=i=>((m.stats[i]||{}).value)|0
   case 64:return m.level|0;case 65:return P.food|0;case 69:return buff('levitate')?1:0;case 70:return P.light?1:0;
   case 76:return P.day|0;case 77:return m.acTemp|0;case 78:return m.hp<=m.maxHp?1:0;case 79:return P.wizardEye?1:0;case 81:return m.sp<=m.maxSp?1:0;
   case 84:return facing();case 85:return P.year|0;case 86:case 87:case 88:case 89:case 90:case 91:case 92:return statNow(m,mode-86);
-  case 93:return Math.floor((P.day|0)/10);case 94:return buff('water')?1:0;
+  case 93:return (P.day|0)%10;case 94:return buff('water')?1:0;
   case 99:return scriptHeroesAll().some(x=>x.skills&&x.skills[val])?val:NO;
   case 102:return m.skills&&m.skills[0]?(m.level|0)*2+(m.cls==='Ninja'?15:m.cls==='Robber'?30:0)+gearAttr(m,'thievery'):0;   /* thievery (the game's, less its race part): only with the skill */
   case 103:return has(0x67,val)?val:NO;case 104:return has(0x68,val)?val:NO;case 105:return ((P.qcount||{})[82+26+itemOff()]|0)||(has(0x15,82+26+itemOff())?1:0);case 107:return (m.flags||[]).includes(val)?val:NO;
