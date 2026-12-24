@@ -27,11 +27,38 @@ What was found and fixed:
 - **Things sunk in the floor.** A thing whose height is a step or two under its square's floor (the levels have many) now stands on that floor, as the original draws it; before, the floor and the step in front of it hid its lower part (seen on the coffer on the seventh level).
 
 What still differs:
-- **Panels not yet in the original's form:** the character (stats) panel behind the chain, the rune bag panel, conversations, the map and the options screen still open our own panels; the inventory's original panel shows and moves things (pick up, put on, put in a bag, drop in front of you) but scrolling past eight things in a bag is not drawn yet.
-- **The message parchment's** font and line places are our best reading (no screenshot of the original's own message was caught).
-- **Looking up and down**: the original turns about a tenth of a radian a key press (measured); ours lets the mouse look further.
+- (The panels, messages and looking up and down listed here on the first pass are now in the original's form: see the second pass below.)
 - **Light**: the far edge of the light, where the last steps checker into black, comes about a fifth of a square nearer than in the original in some places; the light's numbers were not changed.
 - **Wall picture offsets**: on some walls the picture sits a pixel or two along from the original's.
+
+## Second pass, 24 December 2026 (the open issues, and the playthrough pass)
+
+How: DOSBox on its own display, the original's saves edited to put things in the pack (the first game's PLAYER.DAT: records from 0x138, the slots at 0xF8, the record count + 1 at 0xD3 and the list head in the player's own record at 0xDB, both outside the scrambled bytes; worked out from UnderworldGodot's notes, MIT) and to mark a whole level seen on the map (LEV.ARK block 27). Screens compared pixel for pixel at 320x200. Pairs kept in /tmp/underworld/pairs and /tmp/underworld/p2.
+
+| Screen or thing | Result |
+|---|---|
+| Messages (both games) | Fixed: five lines six pixels apart from (15, 169) / (16, 169), the ink colour 46 / 118 measured; the game's colour marks (\\6) kept, as on "Save Game Succeeded." Now pixel for pixel |
+| Character panel (both) | Fixed: the original's PANELS.GR 2 with the name, class, level, values and six skills scrolled one at a time by its two buttons (the second game's list starts with the skill points). Pixel for pixel |
+| Rune bag and shelf (first game) | Fixed: PANELS.GR 1 with the runes known, picked runes on the shelf under the window; the rune-to-bag picture clears the shelf, the chain closes the panel, a right click looks at a rune. Pixel for pixel |
+| An open bag (first game) | Fixed: INV.GR 6 over the pack, the open bag's picture beside the body, BUTTONS.GR 27/28 scroll a row of four past eight things. Pixel for pixel with an 11-thing sack |
+| Map (first game) | Fixed: the original's own map (BLNKMAP.BYT, palette 1): squares 3 pixels from (7, 4), floor the parchment 2-4 steps darker, water two blues, walls a line in the solid square beside the floor, diagonals, doors, the pin, the level number. Compared with level 1 wholly marked seen: the same plan; the dither of single pixels is not the original's own |
+| Options (both) | Fixed: OPTBTNS screens (save with a typed description, restore, music, sound, detail, quit, return), the headers, one button always lit as the original's keyboard choice, the saves listed in the scroll in the game's words. Pixel for pixel on the main, save, music and detail screens of both games |
+| Looking up and down | Fixed: four steps each way (keys 1, 2, 3), the horizon moving 9 pixels a step, 36 at most, and in the original's window the picture slides rather than tilts, as the original (measured: a pure shift) |
+| Creature size, first game | Fixed: 50 picture dots to a square (Drog behind his bars and two mountainmen were half again as tall in the original); the second game keeps 80 (its castle guards) |
+| Portcullis | Fixed: drawn as the original's grid of five uprights and four cross bars (it was five thin bars and two) |
+| Save labels | Fixed (ours): names were lost from saves' labels (lib/saves.js keeps 60 letters); written short now |
+
+Places compared in the playthrough pass (first game): 18 places, two by a creature on each of the 9 levels (pairs u1_*): walls, floors, ledges, water, light match the original apart from the points below.
+
+Still differs or not compared:
+- **Talking**: the conversation screens (both games) are drawn from the games' own pictures (CONVERSE.GR; BYT.ARK 2) placed after UnderworldGodot's recreation of the DOS screens (whose options places matched our measurements exactly), but not checked against DOSBox: DOSBox would not pass a left click in the 3D window to either game (only held presses, which move, and right clicks, which look), so a conversation, picking up and using could not be started in the original.
+- **The second game's rune bag, open bag and map** are the first game's measured layouts moved to its panel; its saves would not take things put in by hand, so they were not compared.
+- **Creature light**: in the original, creatures two squares away are about one and a half light steps brighter than the walls at the same depth (skeletons on level 4, the gazer on level 9); ours shade them like the walls, so they are darker. Drog (one square, in his cell) looked the other way round, so this was not changed.
+- **Light edge**: the original's light-level byte in the save did not change its light, so the edge could only be compared without a light; the front walls of a corridor darken toward the corners in the original and not in ours.
+- **Water** floors: the original's water pattern is finer (about half the size) than ours.
+- **Wall picture offsets** of a pixel or two: not re-checked in this pass.
+- **Ledges with the player's light**: the original's light could not be raised from the save, so not compared.
+- Creatures move as soon as the original runs, so most creature pairs differ in place; sizes were measured on ones that stood still.
 
 ## What was not compared
 
