@@ -233,7 +233,7 @@ function uzi(dt){P.uziShow=Math.max(0,(P.uziShow||0)-dt);if(!keys.Space||GM.st.a
 const UZI={every:0.12,damage:2};   /* (ours) */
 function RULESET_VERSION(){return RULESET&&RULESET.version||1;}
 
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control|^F[1-3]$/.test(e.code))e.preventDefault();});
+addEventListener('keydown',e=>{if(menuPaused||$('load').style.display!=='none')return;keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control|^F[1-3]$/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
  if(!scene2d)return;S.hole=-1;if(scene2d.tick&&!menuPaused)scene2d.tick(dt);scene2d.draw(S);S.present();   /* the Rabblings menu holds everything still */

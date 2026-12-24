@@ -142,7 +142,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1
   if(on)down(a);else up(a);}}
 
 /* ---------- keyboard: keys the player moved ---------- */
-function onKey(e){if(e.rabpad||!kpref)return;if(capture&&capture.kind==='key'){if(e.type!=='keydown')return;e.preventDefault();e.stopImmediatePropagation();
+function onKey(e){if(e.rabpad||!kpref||e.code==='F10')return;   /* F10 opens the Rabblings menu in every game and is never given to anything else */if(capture&&capture.kind==='key'){if(e.type!=='keydown')return;e.preventDefault();e.stopImmediatePropagation();
   if(e.code!=='Escape'){const l=kpref[capture.id]||(kpref[capture.id]=[]);if(capture.add){if(!l.includes(e.code))l.push(e.code);}else kpref[capture.id]=[e.code];saveKeys();}
   capture=null;drawPanel();return;}
  if(panel&&shown(panel)){if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeSetup();}return;}

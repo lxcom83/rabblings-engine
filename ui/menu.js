@@ -39,7 +39,7 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '@media (pointer:coarse){.rab-badge{width:56px;height:56px}}'+
  '.rab-menu{position:fixed;inset:0;z-index:9001;background:rgba(8,6,4,.78);display:flex;align-items:center;justify-content:center;font:16px/1.45 Georgia,"Times New Roman",serif;color:#efe2c4}'+
  '.rab-menu[hidden]{display:none}.rab-menu *{box-sizing:border-box}.rab-mbox{width:min(760px,96vw);max-height:94vh;display:flex;flex-direction:column;background:#221a12;border:2px solid #8a6a3a;border-radius:10px;box-shadow:0 0 0 1px #000,0 10px 40px #000}'+
- '.rab-mhead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #5a4528}.rab-mhead img{width:56px;height:56px}.rab-mhead b{font-size:1.25em;color:#f0d890}.rab-mhead span{opacity:.8;font-size:.9em}'+
+ '.rab-mhead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #5a4528}.rab-mhead img{width:96px;height:96px}.rab-mhead b{font-size:1.25em;color:#f0d890}.rab-mhead span{opacity:.8;font-size:.9em}'+
  '.rab-mtabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0}.rab-menu button{font:inherit;color:inherit;cursor:pointer;background:#33261a;border:1px solid #8a6a3a;border-radius:6px;padding:8px 12px;min-height:40px}'+
  '.rab-menu button:focus-visible{outline:2px solid #f0d890;outline-offset:1px}.rab-mtabs button{border-radius:6px 6px 0 0;border-bottom:0}.rab-mtabs button.on,.rab-seg button.on{background:#c9a04a;color:#1c140a;font-weight:700}'+
  '.rab-mbody{padding:12px 14px;overflow:auto;flex:1;min-height:220px;border-top:1px solid #5a4528}.rab-mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #3a2c1c}'+
@@ -62,7 +62,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   if(cfg.fade){for(const ev of ['mousemove','touchstart','keydown'])addEventListener(ev,wake,{passive:true,capture:true});wake();}
   /* ---- the menu ---- */
   const el=document.createElement('div');el.className='rab-menu';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Rabblings menu');
-  el.innerHTML='<div class="rab-mbox"><div class="rab-mhead"><img alt="" src="'+esc(badgeSrc('menu-badge'))+'"><div><b>'+esc(cfg.title||'Rabblings menu')+'</b><br><span class="rab-mstate"></span></div></div>'+
+  el.innerHTML='<div class="rab-mbox"><div class="rab-mhead"><img alt="" src="'+esc(badgeSrc('menu-badge-full'))+'"><div><b>'+esc(cfg.title||'Rabblings menu')+'</b><br><span class="rab-mstate"></span></div></div>'+
     '<div class="rab-mtabs" role="tablist"></div><div class="rab-mbody"></div><div class="rab-mask" hidden></div>'+
     '<div class="rab-mbar"><button class="rab-apply">Apply</button><button class="rab-defs">Back to defaults</button><span class="sp"></span>'+
     '<button class="rab-own">The game\'s own menu</button><button class="rab-leave">Leave game</button><button class="rab-resume">Resume</button></div></div>';
