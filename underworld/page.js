@@ -119,7 +119,7 @@ async function create(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert
     cl.skills.forEach((l,i)=>{if(l.length<2)return;if(!o.skills[i])o.skills[i]=l[0];const s=el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px'});for(const x of l)s.append(el('button',{className:o.skills[i]===x?'go':'',style:'padding:5px 11px;min-height:36px',textContent:R.skills.find(k=>k.id===x).name,onclick:()=>{o.skills[i]=x;draw();}}));c.append(el('h3',{textContent:'Pick a skill'}),s);});
     c.append(el('div',{className:'grid2',style:'margin-top:10px'},el('button',{textContent:'Back',onclick:showTitle}),el('button',{className:'go',textContent:'Enter',onclick:async()=>{o.name=inp.value.trim()||'Avatar';try{await start(g);game.newPlayer(o);begin();ui.msg(game.t1(13));save('auto');}catch(e){console.error(e);alert(e.message);}}})));T.scrollTop=draw.top||0;};
   T.addEventListener('scroll',()=>{draw.top=T.scrollTop;});draw.top=0;draw();}
-function begin(){if(classic){classic.talkEnd();classic.panel=null;classic.open=[];classic.use(G,R);classic.set(classicOn());}$('talk').hidden=true;$('trade').hidden=true;document.body.classList.remove('uwctalk');   /* a talk left open in a game given up is closed */
+function begin(){if(classic){classic.talkEnd();classic.panel=null;classic.open=[];classic.roll=0;   /* the scroll's rolled ends start straight, as after loading in the original */classic.use(G,R);classic.set(classicOn());}$('talk').hidden=true;$('trade').hidden=true;document.body.classList.remove('uwctalk');   /* a talk left open in a game given up is closed */
   SND.mood=null;sndGame(which).then(()=>mood('explore'));$('title').hidden=true;$('load').hidden=true;$('hud').hidden=false;$('log').innerHTML='';view.level();stats();running=true;last=performance.now();if(LAB)lab();}
 const place=()=>which==='uw1'?'level '+(game.no+1)+' of the Abyss':((R.worlds||[]).filter(w=>w.level<=game.no).sort((a,b)=>b.level-a.level)[0]||{name:'level'}).name+', floor '+(game.no%8+1);
 /* the slot this game was last loaded from or saved in: the original's save and restore screens light its button */
@@ -201,12 +201,15 @@ const cTalk=()=>classic&&classic.on;
 function talkOpen(C){closeAll();$('says').innerHTML='';$('talk').hidden=false;document.body.classList.toggle('uwctalk',!!cTalk());if(cTalk())classic.talkStart(C);talkFace(C);talkNext();}
 function talkFace(C){const f=$('talk').querySelector('.face'),p=portrait(C),g=f.getContext('2d');f.width=p.width;f.height=p.height;g.drawImage(p,0,0);$('talk').querySelector('h2').textContent=C.name.charAt(0).toUpperCase()+C.name.slice(1);talkOpen.face=C.face;}
 let talkHeard=false;   /* the talker has said something since your last answer */
-function line(t,c){talkHeard=c!=='me';if(cTalk())classic.talkLine(t,c==='me');const s=$('says');s.append(el('p',{className:c||'',textContent:String(t).replace(/\\\w/g,'').trim()}));s.scrollTop=1e6;}
+function line(t,c){talkHeard=c!=='me';if(cTalk())classic.talkLine(t,c==='me'?'me':c==='pr'?'pr':'say');const s=$('says');s.append(el('p',{className:c||'',textContent:String(t).replace(/\\\w/g,'').trim()}));s.scrollTop=1e6;}
 function talkNext(a){const C=game.conv,O=$('opts');O.innerHTML='';for(let n=0;n<300;n++){let v;try{v=game.talkStep(a);}catch(e){console.error(e);ui.log(e.message);game.endTalk();v=null;}a=undefined;
     if(!v){const leave=()=>{$('talk').hidden=true;$('trade').hidden=true;keys={};view.sync();if(classic)classic.talkEnd();document.body.classList.remove('uwctalk');};/* the original, at the end: when the talker had the last word it waits for a key or a click (with nothing written on the
        scroll), then fades out; when your answer ended it, it fades out at once (seen on DOSBox with Julia and Shak) */
       if(cTalk()){const out=()=>classic.fadeOut(()=>{if(!game.conv&&!$('talk').hidden)leave();});if(talkHeard)classic.talkWait(out,true);else{classic.lines=[];out();}}O.append(el('button',{className:'go',textContent:'Leave',onclick:leave}));$('trade').hidden=true;stats();break;}
-    if(C.face!==talkOpen.face)talkFace(C);if(v.say)line(v.say);else if(v.print)line(v.print,'pr');else if(v.said)line(v.said,'me');
+    if(C.face!==talkOpen.face)talkFace(C);
+    if(v.say)line(v.say);else if(v.print)line(v.print,'pr');else if(v.said)line(v.said,'me');
+    /* in Classic, words ending in the script's \m wait behind the original's [MORE], then a blank row */
+    if(v.say&&/\\m\s*$/.test(v.say)&&cTalk()){classic.talkMore(()=>{classic.talkBlank();talkNext();});break;}
     else if(v.menu){v.menu.forEach((m,i)=>O.append(el('button',{textContent:(i+1)+'. '+m.replace(/\\\w/g,'').trim(),onclick:()=>talkNext(i)})));if(cTalk())classic.talkMenu(v.menu,i=>talkNext(i));trade();break;}
     else if(v.ask){if(cTalk()){classic.talkAsk(t=>talkNext(t));break;}const i=el('input',{type:'text',maxLength:40,placeholder:'Your answer'}),go=()=>talkNext(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};O.append(i,el('button',{className:'go',textContent:'Say it',onclick:go}));setTimeout(()=>i.focus(),50);break;}
     else if(v.wait){if(cTalk())classic.talkWait(()=>talkNext());O.append(el('button',{textContent:'Go on',onclick:()=>talkNext()}));break;}}}
