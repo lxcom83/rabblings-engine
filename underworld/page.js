@@ -134,7 +134,8 @@ const ui={msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of Strin
   gem(W){const b=el('div',{className:'grid2'});for(const w of W)b.append(el('button',{textContent:w.name,onclick:()=>{closeAll();game.enter(w.level,w.square[0]+.5,w.square[1]+.5);}}));mid('The blackrock gem',el('p',{className:'small',textContent:'Free choice is on in the rules file, so choose a world.'}),b);},
   film:l=>cut(l),
   vision(v){view.vision=Object.assign({},v);},
-  ending(k){if(k==='death'){const s=saves(which);mid('You have died',el('p',{textContent:'The Abyss claims another.'}),el('div',{className:'grid2'},s.length?el('button',{className:'go',textContent:'Load the last save',onclick:()=>loadGame(which,s[0].n)}):'',el('button',{textContent:'Main menu',onclick:showTitle})));$('mid').querySelector('.x').hidden=true;}
+  /* death: in Classic, as the original (seen on DOSBox, killed by the skeletons of level 4): after the skull, back to the game's own main menu */
+  ending(k){if(k==='death'&&classic&&classic.on){front(which);return;}   /* (no save is made: the original keeps the last one) */if(k==='death'){const s=saves(which);mid('You have died',el('p',{textContent:'The Abyss claims another.'}),el('div',{className:'grid2'},s.length?el('button',{className:'go',textContent:'Load the last save',onclick:()=>loadGame(which,s[0].n)}):'',el('button',{textContent:'Main menu',onclick:showTitle})));$('mid').querySelector('.x').hidden=true;}
    else if(k==='win'){const F=R.films||{};running=false;save('auto');cut([F.ending,F.credits]).then(()=>{running=false;front(which);});}else if(k==='tyball')ui.msg('Tyball falls.');else if(k==='sleep'){ui.flash('#000');save('auto');}}};
 
 /* ---------- panels ---------- */
