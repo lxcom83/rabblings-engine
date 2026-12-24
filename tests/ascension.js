@@ -31,7 +31,8 @@ ok(Math.floor(A.MANA.max/A.SPELLS[1].cost)>=40&&A.MANA.start>=A.SPELLS[2].cost*2
  const a=A.spray(7,.1,rnd);ok(a.length===7&&a[0]===0&&a.every(v=>Math.abs(v)<=.1)&&new Set(a).size>4,'a spray sends one shard straight and scatters the rest');ok(A.spray(1,0)[0]===0,'a single bolt goes straight');}
 
 // ---- the cast ----
-ok(Object.values(A.KINDS).every(k=>k.who&&k.hp>0&&k.h>0&&k.r>0&&k.mass>0&&k.pain>=0&&k.pain<=1&&(k.melee||k.shoot)),'every monster has health, a size, a weight, a flinch chance and an attack');
+ok(Object.values(A.KINDS).every(k=>k.who&&k.hp>0&&k.h>0&&k.r>0&&k.mass>0&&k.pain>=0&&k.pain<=1&&(k.melee||k.shoot||k.burst)),'every monster has health, a size, a weight, a flinch chance and an attack');
+{const b=A.KINDS[21009].burst;ok(b&&A.burstHurt(b,0,16,()=>0)===b.lo&&A.burstHurt(b,0,16,()=>.999)===b.hi&&A.burstHurt(b,b.blast+16,16)===0&&A.burstHurt(b,100,16,()=>.5)<A.burstHurt(b,20,16,()=>.5),'a bloatmaw bursts for its full roll up close, less farther off, and nothing past its blast');}
 ok(Object.values(A.ROLE).every(t=>A.KINDS[t]),'every kind a Doom-engine map can place has one of ours to stand in');
 {const K=Object.values(A.KINDS),fast=K.filter(k=>k.speed>A.MOVE.walk).length;ok(fast===0,'no monster outruns a walking player, so running always gets you clear');}
 ok(A.KINDS[21001].pain>A.KINDS[21004].pain&&A.KINDS[21004].pain>A.KINDS[21007].pain,'small things flinch often, the big seldom, the boss almost never');

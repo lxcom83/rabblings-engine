@@ -33,7 +33,8 @@ const SPELLS=[
 const MANA={max:200,start:60,surge:60,drop:6};          // (ours) a full store is 50 casts of Shards or 10 Rift blasts
 
 /* The cast. speed: how fast it walks. pain: the chance a blow makes it flinch. mass: how hard it is to shove.
-   melee/shoot: what it does to the player, rolled between lo and hi. drops: leaves a little mana when it falls. */
+   melee/shoot: what it does to the player, rolled between lo and hi. drops: leaves a little mana when it falls.
+   burst: it blows up when it dies or gets within reach, hurting everything inside blast, less the farther off. */
 const KINDS={
  21001:{who:'gnawling',hp:20,speed:190,h:30,r:12,melee:{lo:3,hi:12},rate:.7,reach:44,pain:.7,mass:60,voice:1.9},
  21002:{who:'kilnborn',hp:60,speed:105,h:66,r:16,melee:{lo:4,hi:18},rate:1,reach:52,pain:.5,mass:100,voice:1,drops:1},
@@ -43,6 +44,8 @@ const KINDS={
  21006:{who:'tallyman',hp:130,speed:0,h:76,r:16,shoot:{lo:6,hi:22,speed:500,col:'#a46bff',every:1.7},blink:6,pain:.25,mass:400,voice:1.2,drops:1},
  21007:{who:'kilnking',hp:900,speed:70,h:170,r:40,melee:{lo:20,hi:50},rate:1.8,reach:96,shoot:{lo:8,hi:24,speed:450,img:'fireball',every:2.4,n:3},boss:1,pain:.05,mass:1000,voice:.3},
  21008:{who:'hollowed',hp:30,speed:95,h:60,r:16,shoot:{lo:3,hi:12,speed:600,col:'#d8e070',every:1.6},pain:.75,mass:100,voice:1.1,drops:1},
+ /* (ours) the bloatmaw: it waddles up and bursts, and it bursts when anything else kills it, hurting all that stand near, its own kind included */
+ 21009:{who:'bloatmaw',hp:45,speed:130,h:58,r:20,burst:{reach:54,blast:150,lo:18,hi:42},pain:.4,mass:140,voice:.7,drops:1},
 };
 /* which of ours stands in for each kind of monster a Doom-engine map places */
 const ROLE={swarm:21001,grunt:21008,soldier:21002,thrower:21003,heavy:21004,floater:21005,raiser:21006,boss:21007,'boss-heart':21007,brute:21001,oddity:21002};
@@ -67,8 +70,10 @@ function heard(start,ways){const best=new Map([[start,0]]),todo=[[start,0]];
 
 /* inFront(face, fromX, fromY, toX, toY): is the target in the half of the world a monster is facing? */
 const inFront=(face,fx,fy,tx,ty)=>Math.cos(Math.atan2(ty-fy,tx-fx)-face)>=0;
+/* burstHurt(b, d, r): what a burst of kind b does to something d units away that is r wide */
+const burstHurt=(b,d,r,rnd=Math.random)=>d>=b.blast+r?0:Math.max(1,Math.round(roll(b.lo,b.hi,rnd)*Math.max(.25,1-d/(b.blast+r))));
 const clock=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 
-const api={TIC,GLIDE,K,MOVE,MANA,SPELLS,KINDS,ROLE,push,glide,shove,roll,spray,chase,heard,inFront,clock};
+const api={TIC,GLIDE,K,MOVE,MANA,SPELLS,KINDS,ROLE,push,glide,shove,roll,spray,chase,heard,inFront,clock,burstHurt};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAscension=api;
 })(typeof window!=='undefined'?window:globalThis);

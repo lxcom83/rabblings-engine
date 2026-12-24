@@ -49,6 +49,9 @@ input[type=file]{display:none}
   <div class="door"><div class="ic"><img src="art/ascension/demo/kilnborn/angles_00.png" alt=""></div><div>
    <h2>Rabblings Ascension: Kilnworks demo</h2><p>Fight through the Kiln-King's works, gather five elemental crystals and reach the rift.</p>
    <button class="go" id="playKiln">Play</button></div></div>
+  <div class="door"><div class="ic"><img src="art/ascension/demo/bloatmaw/angles_00.png" alt=""></div><div>
+   <h2>Rabblings Ascension: Cinderfall</h2><p>A show map made in the map editor: a gantry that falls, crushers, lifts over lava, a crypt that locks, a stair that rises, and the Kiln-King under a storm.</p>
+   <button class="go" id="playCinder">Play</button></div></div>
   <div class="door"><div class="ic"><img src="art/ascension/demo/gnawling/angles_00.png" alt=""></div><div>
    <h2>Your Doom maps, Ascension style</h2><p>Add a .wad or .pk3 and pick a map. Its monsters become the Kilnworks creatures, its weapons and ammo become mana, its exit becomes a rift.</p>
    <div class="maps" id="maps"><span class="small">No map files added yet.</span></div></div></div>
@@ -111,6 +114,7 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;
  if(e.data.type==='menu')close();});
 $('back').onclick=()=>{$('back').classList.remove('right');close();};$('playKiln').addEventListener('click',()=>$('back').classList.remove('right'));
 $('playKiln').onclick=()=>open('ascension/demo/index.html?embed=1',{type:'kilnworks'});
+$('playCinder').onclick=()=>open('ascension/demo/index.html?embed=1',{type:'map',name:'cinderfall'});
 $('files').onchange=e=>{take([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{take([...e.target.files]);e.target.value='';};
 async function walk(en,out){if(en.isFile)await new Promise(r=>en.file(f=>{try{f.relPath=en.fullPath;}catch(e){}out.push(f);r();},r));
  else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r,()=>r([])));for(const c of b)await walk(c,out);}while(b.length);}}

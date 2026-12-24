@@ -7,6 +7,11 @@
    Heights are in steps and are whole-map heights (not counted from a storey).
    Two rooms that use the same two points one after the other share that side. A shared side is open unless walls says
    otherwise; a side with no room beyond it is a wall. A room standing inside another is a hole in the outer one.
+   A room may also say how a game treats it: light (0 to 255), sky, wall and roof (picture names), glow (flicker, pulse,
+   strobe or blink), secret, and moves: 'door' (shut until opened; key names the ward-stone it needs, held means only a
+   trigger opens it), 'lift' (rides between its floor and low, in steps), 'crusher' (its ceiling comes down and goes back).
+   m.drawn.triggers = [{id, when:'enter'|'use'|'take'|'clear', room?, thing?, group?, again?, does:[{act, rooms?, to?,
+   group?, text?, after?}]}] are the things that happen: see TRIGGER below. m.drawn.mood = {fog, far, storm} sets the air.
    A room's outline is kept turning one way (area above zero) and its holes the other way, so the room's own floor is
    always on the same hand of every side.
 
@@ -196,16 +201,41 @@ function walker(m,walk={}){const D=m.drawn,H=m.step,S=sides(D),climb=walk.climb?
 // ---------- the checker ----------
 function check(m,startRoom){const out=[];if(!has(m))return out;const D=m.drawn,W=walker(m,m.walk||{}),name=(r,i)=>r.name||'Drawn room '+(i+1);
   D.rooms.forEach((r,i)=>{if(r.ceiling<=r.floor)out.push({bad:false,room:i,text:name(r,i)+' has its ceiling at or under its floor, so nobody can stand in it.'});});
+  {const ids=new Set(D.rooms.map(r=>r.id));for(const t of D.triggers||[]){const nm=t.name||TRIGGER.when[t.when]||'A trigger';if(t.when==='enter'&&!ids.has(t.room))out.push({bad:false,text:nm+': the room it watches is no longer on the map.'});for(const d of t.does||[]){for(const r of d.rooms||[])if(!ids.has(r))out.push({bad:false,text:nm+': a room it works is no longer on the map.'});
+      if(['open','shut','floor','ceiling','light','stop'].includes(d.act)&&!(d.rooms&&d.rooms.length))out.push({bad:false,text:nm+': the step "'+TRIGGER.act[d.act]+'" has no rooms chosen, so it will not be saved.'});if((d.act==='summon'||d.act==='wake')&&!d.group)out.push({bad:false,text:nm+': the step "'+TRIGGER.act[d.act]+'" names no group, so it will not be saved.'});}
+     if((t.when==='use'||t.when==='take')&&!t.thing)out.push({bad:false,text:nm+': it names no thing, so it will not be saved.'});if(t.when==='clear'&&!t.group)out.push({bad:false,text:nm+': it names no group, so it will not be saved.'});}
+   D.rooms.forEach((r,i)=>{if(r.moves==='lift'&&!(Number.isFinite(+r.low)&&+r.low<r.floor))out.push({bad:false,room:i,text:name(r,i)+' is a lift with nowhere lower to go: give it a low height under its floor.'});});}
   if(startRoom==null||startRoom<0)return out;
-  const got=new Set([startRoom]),todo=[startRoom];while(todo.length){const r=todo.pop();for(const e of W.edges){if(e.left!==r&&e.right!==r)continue;const to=e.left===r?e.right:e.left;if(to<0||got.has(to)||e.kind==='wall'||e.kind==='rail')continue;
-      const F=W.floor,C=W.ceil;if(C(to)<=F(to)||F(to)-F(r)>(m.walk&&m.walk.climb||.65)+1e-6||Math.min(C(r),C(to))-Math.max(F(r),F(to))<(m.walk&&m.walk.head||1.1)-1e-6)continue;got.add(to);todo.push(to);}}
+  /* what can be reached counts the map as it stands and as it ends up: floors and ceilings where triggers send them, lifts at the bottom of their ride */
+  const after={drawn:{points:D.points,walls:D.walls,rooms:D.rooms.map(r=>Object.assign({},r,r.moves==='lift'&&Number.isFinite(+r.low)?{floor:+r.low}:null))}};for(const k of ['grid','step','size','walk','surfaces'])after[k]=m[k];
+  {const at=new Map(D.rooms.map((r,i)=>[r.id,i]));for(const t of D.triggers||[])for(const d of t.does||[])if(d.act==='floor'||d.act==='ceiling')for(const id of d.rooms||[])if(at.has(id)&&Number.isFinite(+d.to))after.drawn.rooms[at.get(id)][d.act]=+d.to;}
+  const states=[W],moved=after.drawn.rooms.some((r,i)=>r.floor!==D.rooms[i].floor||r.ceiling!==D.rooms[i].ceiling);if(moved)states.push(walker(after,m.walk||{}));
+  const got=new Set([startRoom]);let grew=true;
+  while(grew){grew=false;for(const V of states){const todo=[...got];while(todo.length){const r=todo.pop();for(const e of V.edges){if(e.left!==r&&e.right!==r)continue;const to=e.left===r?e.right:e.left;if(to<0||got.has(to)||e.kind==='wall'||e.kind==='rail')continue;
+      const F=V.floor,C=V.ceil;if(C(to)<=F(to)||F(to)-F(r)>(m.walk&&m.walk.climb||.65)+1e-6||Math.min(C(r),C(to))-Math.max(F(r),F(to))<(m.walk&&m.walk.head||1.1)-1e-6)continue;got.add(to);todo.push(to);grew=true;}}}}
   D.rooms.forEach((r,i)=>{if(!got.has(i)&&r.ceiling>r.floor&&!r.moves)out.push({bad:false,room:i,text:name(r,i)+' cannot be reached from the start.'});});return out;}
 
 // ---------- in a map file: y counts up from the south there, as everything else in a map file does ----------
-const EXTRA=['name','light','sky','wall','moves'];        // moves: a door, lift or floor that a game moves, so the checker leaves it be
+const EXTRA=['name','light','sky','wall','roof','moves','low','key','held','glow','secret','speed'];
+/* What can happen in a map, in the words the editor shows. when: what sets it off. act: what it does. */
+const TRIGGER={when:{enter:'Someone walks into a room',use:'Someone uses a thing',take:'Someone takes a thing',clear:'A group of monsters is beaten'},
+  act:{open:'Open doors',shut:'Shut doors',floor:'Move floors to a height',ceiling:'Move ceilings to a height',summon:'Bring in a group of monsters',wake:'Wake a group of monsters',say:'Show some words',light:'Set the light',quake:'Shake the ground',stop:'Stop a lift or crusher'}};
+const GLOWS=['flicker','pulse','strobe','blink'],MOVES=['door','lift','crusher'];
+function cleanTriggers(D,list){const ids=new Set(D.rooms.map(r=>r.id)),out=[],str=(v,n=80)=>String(v==null?'':v).replace(/[\x00-\x1f]/g,' ').trim().slice(0,n),num=v=>Number.isFinite(+v)?+(+v).toFixed(4):undefined;
+  for(const t of Array.isArray(list)?list:[]){if(!t||typeof t!=='object'||!TRIGGER.when[t.when])continue;const q={id:str(t.id,40)||newId(),when:t.when};
+    if(t.name)q.name=str(t.name,60);if(t.when==='enter'){if(!ids.has(String(t.room)))continue;q.room=String(t.room);}else if(t.when==='clear'){if(!str(t.group,40))continue;q.group=str(t.group,40);}else{if(!str(t.thing,40))continue;q.thing=str(t.thing,40);}
+    if(t.again)q.again=true;q.does=[];
+    for(const d of Array.isArray(t.does)?t.does:[]){if(!d||typeof d!=='object'||!TRIGGER.act[d.act])continue;const e={act:d.act};
+      if(d.rooms!=null){const r=(Array.isArray(d.rooms)?d.rooms:String(d.rooms).split(/\s+/)).map(String).filter(x=>ids.has(x));if(r.length)e.rooms=r;}
+      for(const k of ['to','after','speed'])if(num(d[k])!==undefined)e[k]=num(d[k]);if(d.group)e.group=str(d.group,40);if(d.text)e.text=str(d.text,120);
+      if(['open','shut','floor','ceiling','light','stop'].includes(e.act)&&!e.rooms)continue;if(['floor','ceiling','light'].includes(e.act)&&e.to===undefined)continue;if(['summon','wake'].includes(e.act)&&!e.group)continue;if(e.act==='say'&&!e.text)continue;
+      q.does.push(e);}
+    if(q.does.length)out.push(q);}
+  return out;}
+function cleanMood(o){if(!o||typeof o!=='object')return null;const q={};if(/^#[0-9a-f]{6}$/i.test(o.fog||''))q.fog=o.fog.toLowerCase();if(Number.isFinite(+o.far)&&+o.far>=8&&+o.far<=400)q.far=+o.far;if(o.storm)q.storm=true;if(Array.isArray(o.sky)&&o.sky.length>=2&&o.sky.every(c=>/^#[0-9a-f]{6}$/i.test(c)))q.sky=o.sky.slice(0,4).map(c=>c.toLowerCase());return Object.keys(q).length?q:null;}        // moves: a door, lift or floor that a game moves, so the checker leaves it be
 function write(m){if(!has(m))return null;const D=m.drawn,h=m.size[1],n=v=>+(+v).toFixed(4);
   const o={points:D.points.map(p=>n(p[0])+' '+n(h-p[1])),rooms:D.rooms.map(r=>{const q={id:r.id,corners:r.pts.join(' '),floor:n(r.floor),ceiling:n(r.ceiling),surface:r.surface};if(r.holes&&r.holes.length)q.holes=r.holes.map(l=>l.join(' '));for(const k of EXTRA)if(r[k]!=null&&r[k]!==''&&r[k]!==false)q[k]=r[k];return q;})};
-  const w=Object.keys(D.walls).map(k=>k.replace('-',' ')+' '+D.walls[k]);if(w.length)o.walls=w;return o;}
+  const w=Object.keys(D.walls).map(k=>k.replace('-',' ')+' '+D.walls[k]);if(w.length)o.walls=w;const t=cleanTriggers(D,D.triggers);if(t.length)o.triggers=t;const md=cleanMood(D.mood);if(md)o.mood=md;return o;}
 function read(m,o){if(!o||typeof o!=='object'||!Array.isArray(o.points)||!Array.isArray(o.rooms))return false;const h=m.size[1],nums=s=>String(s).trim().split(/\s+/).map(Number);
   const D=fresh();D.points=o.points.map(s=>{const [x,y]=nums(s);return [snap(x),snap(h-y)];});if(D.points.some(p=>!Number.isFinite(p[0])||!Number.isFinite(p[1])))return false;
   const ok=l=>l.length>=3&&l.every(i=>Number.isInteger(i)&&i>=0&&i<D.points.length);
@@ -215,14 +245,14 @@ function read(m,o){if(!o||typeof o!=='object'||!Array.isArray(o.points)||!Array.
   // a file made by hand may have its outlines turning the wrong way: put them right, then refuse what is still broken
   for(const r of D.rooms){if(area(xy(D,r.pts))<0)r.pts.reverse();for(const l of r.holes||[])if(area(xy(D,l))>0)l.reverse();}
   D.rooms=D.rooms.filter(r=>{const o=xy(D,r.pts);if(!simple(o)||area(o)<=EPS)return false;if(r.holes){r.holes=r.holes.filter(l=>simple(xy(D,l))&&area(xy(D,l))<-EPS);if(!r.holes.length)delete r.holes;}return true;});
-  if(!D.rooms.length)return false;m.drawn=D;tidy(D);return true;}
+  if(!D.rooms.length)return false;{const t=cleanTriggers(D,o.triggers);if(t.length)D.triggers=t;const md=cleanMood(o.mood);if(md)D.mood=md;}m.drawn=D;tidy(D);return true;}
 // the plan has to hold every drawn room: how far they reach
 // rooms that came in a map file as they are held in memory: checked the same way as any others
 function adopt(m){try{const w=write(m);if(!w)return false;m.drawn=null;return read(m,w);}catch(e){return false;}}
 function bounds(m){if(!has(m))return null;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;const D=m.drawn,used=new Set();for(const r of D.rooms)for(const l of loopsOf(r))for(const i of l)used.add(i);for(const i of used){const p=D.points[i];x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}return {x0,y0,x1,y1};}
 function shift(m,dx,dy){if(!m.drawn)return;for(const p of m.drawn.points){p[0]=snap(p[0]+dx);p[1]=snap(p[1]+dy);}}
 
-const api={Q,snap,key,KINDS,WORDS,of,has,fresh,area,triangles,loopsOf,inRoom,locate:(m,x,y,hint)=>has(m)?locate(m.drawn,x,y,hint):-1,sides:m=>sides(of(m)),pointAt:(m,x,y,tol)=>pointAt(of(m),x,y,tol),sideAt:(m,x,y,tol)=>sideAt(of(m),x,y,tol),
+const api={Q,snap,key,KINDS,WORDS,TRIGGER,GLOWS,MOVES,cleanTriggers:(m,l)=>cleanTriggers(of(m),l),of,has,fresh,area,triangles,loopsOf,inRoom,locate:(m,x,y,hint)=>has(m)?locate(m.drawn,x,y,hint):-1,sides:m=>sides(of(m)),pointAt:(m,x,y,tol)=>pointAt(of(m),x,y,tol),sideAt:(m,x,y,tol)=>sideAt(of(m),x,y,tol),
   middle:(m,r)=>middle(m.drawn,m.drawn.rooms[r]),sound:m=>sound(of(m)),addRoom,split,movePoint,moveRoom,addCorner,removePoint,deleteRoom,setWall,gaps,shape,faces,simple,walker,check,write,read,adopt,bounds,shift,RAIL,xy:(m,l)=>xy(m.drawn,l),tidy:m=>tidy(of(m))};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabDrawn=api;
 })(typeof window!=='undefined'?window:globalThis);

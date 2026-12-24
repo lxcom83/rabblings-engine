@@ -47,6 +47,11 @@ function create(){let ctx=null,out=null,hiss=null,E={x:0,y:0,yaw:0},level=.6;con
     step:(d,t)=>rush(d,t,340,160,.06,.16),
     land:(d,t)=>{tone(d,t,110,50,.12,'sine',.5);rush(d,t,500,150,.1,.3);},
     way:(d,t)=>{tone(d,t,300,1500,.3,'sine',.3);rush(d,t,3000,800,.3,.2,'bandpass',3);},
+    thunder:(d,t)=>{rush(d,t,2400,90,.25,.7);rush(d,t+.12,400,40,2.2,.9,'lowpass',.7,.05);tone(d,t+.1,60,24,1.8,'sine',.5,.08);},
+    burst:(d,t)=>{rush(d,t,2600,90,.55,1);tone(d,t,140,34,.45,'sine',.8);rush(d,t+.04,900,300,.3,.4,'bandpass',2);},
+    crush:(d,t)=>{tone(d,t,90,30,.3,'sine',.9);rush(d,t,1800,100,.3,.7);tone(d,t,620,410,.08,'square',.12);},
+    lever:(d,t)=>{tone(d,t,240,120,.12,'square',.25);rush(d,t+.08,1500,300,.12,.3);tone(d,t+.16,90,70,.2,'sine',.5);},
+    quake:(d,t)=>{rush(d,t,160,40,2.4,1,'lowpass',.7,.3);tone(d,t,44,30,2.2,'sine',.6,.3);},
     win:(d,t)=>notes(d,t,[523,659,784,1047,1319],.12,.5,'triangle',.3),
     fall:(d,t)=>notes(d,t,[330,262,208,165,110],.16,.6,'sawtooth',.22)};
   /* play(name, {x,y, voice, vol, gap}): gap (seconds) stops the same sound piling up on itself */
