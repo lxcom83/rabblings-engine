@@ -77,10 +77,12 @@ const films2=new Map();
 function shadow(name){if(!films2.has(name)){let v=null;try{const a=S.readACE(star.get(name)),s=a.sequences[0];v=s.frames.map(f=>{const o=new Uint8ClampedArray(f.w*f.h*4);for(let i=0;i<f.w*f.h;i++)if(f.pixels[i])o[4*i+3]=255;return {x:f.x,y:f.y,w:f.w,h:f.h,rgba:o};});}catch(e){}films2.set(name,v);}return films2.get(name);}
 const small=new WeakMap();
 function half(p,n){if(!p)return null;if(!small.has(p)){const o=new Uint8ClampedArray(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const s=(Math.floor((y+.99)*p.h/n)*p.w+Math.floor((x+.99)*p.w/n))*4;for(let k=0;k<4;k++)o[(y*n+x)*4+k]=p.rgba[s+k];}small.set(p,{w:n,h:n,rgba:o});}return small.get(p);}
+// a creature on the player's side has no portrait: the top of its figure stands in (ours)
+const busts=new WeakMap();function bust(u){const p=figure(u);if(!p)return null;if(!busts.has(p)){const n=Math.min(p.w,p.h);busts.set(p,{w:p.w,h:n,rgba:p.rgba.slice(0,p.w*n*4)});}return busts.get(p);}
 function windowPic(g){const w=F.win,b=battle;g.clear();const back=C.pics('FI_CBACK.NVF')[0];if(back)g.put(back,w.x,w.y);
   const f=shadow(w.film);if(f&&f.length){const q=f[Math.min(f.length-1,w.loop?w.i%f.length:w.i)];if(q&&q.w)g.put(q,w.fx+q.x,w.fy+q.y);}
   w.party.forEach((u,j)=>{const x=63+28*j,box=(p,y)=>{g.fill(x,y,18,18,GREY);g.fill(x+1,y+1,16,16,[0,0,0]);if(p)g.put(p,x+1,y+1);};
-    box(half(headOf(u),16),25);const gone=!b.units.includes(u);
+    box(half(u.hero?headOf(u):bust(u),16),25);const gone=!b.units.includes(u);
     if(u.life<=0)box(half(C.pics('CHEADS.NVF')[123],16),6);else if(!S.alive(b,u)||u.status||gone)box(half(screen().gfx.icons[2],16),6);   // dead: a skull; out of it: a figure crossed out
     const bar=(bx,v,m,col,dim)=>{if(!(m>0))return;const n=Math.max(0,Math.min(36,Math.round(36*Math.max(0,v)/m)));g.fill(bx,42-n,3,1,dim);if(n)g.fill(bx,43-n,3,n,col);};
     bar(x+19,u.life,u.lifeMax,GREEN,DARKGREEN);if(u.astralMax)bar(x+23,u.astral,u.astralMax,RED,DARKRED);});
@@ -89,8 +91,8 @@ function windowPic(g){const w=F.win,b=battle;g.clear();const back=C.pics('FI_CBA
 // yes, no, or back (null)
 async function magic(u){const i=await CL.list(txt('FIGHT',47),[C.fix(txt('GLOBLTXT',446)),C.fix(txt('GLOBLTXT',447))],place(u));return i<0?null:i===0;}
 async function computerCombat(run){const b=battle,m=await magic();if(m==null||F.run!==run)return;b.noMagic=!m;
-  const w=F.win={x:54,y:45,fx:62,fy:52,film:'FI_CALC.ACE',loop:true,i:0,t:performance.now(),party:b.units.filter(u=>u.monster==null),most:b.units.concat(b.waiting||[]).filter(u=>u.side==='monsters').reduce((a,u)=>a+u.lifeMax,0)};
-  w.party.sort((p,q)=>+p.id.slice(1)-+q.id.slice(1));let stop=false;F.break=()=>{stop=true;};F.u=null;
+  const w=F.win={x:54,y:45,fx:62,fy:52,film:'FI_CALC.ACE',loop:true,i:0,t:performance.now(),party:b.units.filter(u=>b.instant?S.own(u):u.monster==null),most:b.units.concat(b.waiting||[]).filter(u=>u.side==='monsters').reduce((a,u)=>a+u.lifeMax,0)};
+  w.party.sort((p,q)=>+p.id.slice(1)-+q.id.slice(1));w.party.splice(7);let stop=false;F.break=()=>{stop=true;};F.u=null;
   const len=()=>(shadow(w.film)||[]).length;
   while(F.run===run&&!stop&&(!b.over||w.i<len()-1)){await wait(FILM/3);w.i=Math.floor((performance.now()-w.t)/FILM);
     for(let k=0;k<4&&!b.over;k++){const u=S.current(b);if(!u)S.newRound(b);else{S.autoTurn(b,u);b.acted.add(u.id);}}}
@@ -145,8 +147,8 @@ async function items(u,run){const use=usable(u),id=await menu(asks(u),[{id:'use'
   if(!await enough(u,'exchange'))return;const l=pack(u),held=inHand(u);if(!l.length){await say(fillIn(txt('FIGHT',59),u.name),u);return;}
   const k=await CL.list(held?fillIn(txt('FIGHT',31),u.name,itemName(held)):fillIn(txt('FIGHT',48),u.name),l.map(itemName),place(u));if(k<0||F.run!==run)return;S.exchangeItem(b,u,l[k]);spent(u);}
 async function options(u,run){const id=await menu(asks(u),[{id:'values',t:txt('FIGHT',26)},{id:'mode',t:txt('FIGHT',93)}],u);if(!id||F.run!==run)return;
-  if(id==='values'){const d=u.damage||{count:0,sides:6,plus:0},cls=(ROA2CHARS.describeHero(u.hero,rules)||{}).class||'';
-    await CL.say(fillIn(txt('FIGHT',0),u.name,cls,u.hero.level,u.attack,u.parry,u.armour,u.weapon,d.plus+d.count,d.plus+d.count*(d.sides||6),Math.max(0,u.life),u.lifeMax,u.astral||0,u.astralMax||0,'',''),{...place(u),wide:5,raw:true});return;}
+  if(id==='values'){const d=u.damage||{count:0,sides:6,plus:0},cls=u.hero?(ROA2CHARS.describeHero(u.hero,rules)||{}).class||'':'';
+    await CL.say(fillIn(txt('FIGHT',0),u.name,cls,u.hero?u.hero.level:(monsters[u.monster-1]||{}).level||1,u.attack,u.parry,u.armour,u.weapon,d.plus+d.count,d.plus+d.count*(d.sides||6),Math.max(0,u.life),u.lifeMax,u.astral||0,u.astralMax||0,'',''),{...place(u),wide:5,raw:true});return;}
   const M=['normal','aggressive','careful'],L=[54,53,55].map(n=>C.fix(txt('FIGHT',n))),k=await CL.list(fillIn(txt('FIGHT',52),L[Math.max(0,M.indexOf(u.mode||'normal'))]),L,place(u));if(k>=0)u.mode=M[k];}
 async function weapon(u,run){if(!await enough(u,'weapon'))return;const b=battle,l=pack(u).filter(isWeapon),k=await CL.list(fillIn(txt('FIGHT',2),u.name,'the '+(u.weapon||'weapon').replace(/ \(lab stand-in\)/,'')),[...l.map(itemName),'empty hand'],{...place(u),wide:8});if(k<0||F.run!==run)return;
   if(k<l.length){const r=ROA2CHARS.wear(u.hero||u,l[k].slot,rules.items);if(!r.ok){await say(r.why,u);return;}}
@@ -160,7 +162,7 @@ const auto=u=>act(()=>{S.autoTurn(battle,u);battle.acted.add(u.id);});
 function again(u,run){const a=F.last.get(u.id),b=battle;if(!a)return;const t=a.t&&b.units.find(x=>x.id===a.t);if(a.k==='guard'){act(()=>S.guard(b,u));return;}
   if(!t||!S.alive(b,t))return;if(a.k==='attack'&&S.canPay(b,u,'attack'))attackOn(u,t);else if(a.k==='cast'&&S.canPay(b,u,'cast'))return castAt(u,spellBook.spells[a.spell-1],{c:t.column,r:t.row},run);}
 async function turn(u,run){F.u=u;const b=battle;if(F.auto){auto(u);return;}b.noMagic=false;
-  const id=await menu(asks(u),[{id:'move',t:txt('FIGHT',19)},{id:'attack',t:txt('FIGHT',20)},{id:'cast',t:txt('FIGHT',22),off:!caster(u)},{id:'items',t:txt('FIGHT',25)},{id:'options',t:txt('FIGHT',94)},{id:'quit',t:txt('FIGHT',45)},{id:'computer',t:txt('FIGHT',34)},{id:'weapon',t:txt('FIGHT',24)},{id:'guard',t:txt('FIGHT',21)},{id:'again',t:txt('FIGHT',27)}],u);
+  const id=await menu(asks(u),[{id:'move',t:txt('FIGHT',19)},{id:'attack',t:txt('FIGHT',20)},{id:'cast',t:txt('FIGHT',22),off:!caster(u)},{id:'items',t:txt('FIGHT',25),off:!u.items},{id:'options',t:txt('FIGHT',94)},{id:'quit',t:txt('FIGHT',45)},{id:'computer',t:txt('FIGHT',34)},{id:'weapon',t:txt('FIGHT',24),off:!u.items},{id:'guard',t:txt('FIGHT',21)},{id:'again',t:txt('FIGHT',27)}],u);
   if(!id||F.run!==run)return;
   if(id==='move')await move(u,run);else if(id==='attack')await strikeAt(u,run);else if(id==='cast')await cast(u,run);else if(id==='items')await items(u,run);else if(id==='options')await options(u,run);
   else if(id==='computer')await computer(u,run);else if(id==='weapon')await weapon(u,run);else if(id==='again')await again(u,run);

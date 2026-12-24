@@ -1,10 +1,14 @@
-/* The Instant Battle screen of Star Trail's start menu: pick heroes and creatures, see both sides' points and the chance
-   to win, and fight. The heroes that fight are copies: nothing that happens here touches a saved game or the roster.
+/* The Instant Battle screen of Star Trail's start menu: fill two armies with heroes and creatures, see both sides' points
+   and the chance to win, and fight. While the screen is open the computer plays the very match-up shown many times over
+   behind the scenes, so the chance is measured rather than only worked out. The heroes that fight are copies: nothing
+   that happens here touches a saved game or the roster.
    What fights and points are is in roa2instant.js and roa2points.js; this uses the game page's own state (roa2lab.html). */
 (function(){
 'use strict';
 const I=ROA2INSTANT,S=ROA2BATTLE,TOP=20;
-const st={pool:null,team:[],foes:new Map(),place:'',sort:'points',find:'',note:'',grounds:null,cache:new Map()};
+// an army is a list of {p: one of the pool, level} and {id: a creature, n}
+const st={pool:null,armies:[[],[]],tab:'heroes',level:0,rivals:'creatures',place:'',sort:'points',find:'',note:'',grounds:null,cache:new Map(),units:new Map(),tests:new Map(),timer:0,busy:0};
+const FIGHTS=300;
 const book=()=>ROA2POINTS[SET.fight==='r'?'rabblings':'original'];
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
 const btn=(text,fn,cls,title)=>{const b=el('button',cls,text);b.onclick=fn;if(title)b.title=title;return b;};
@@ -21,12 +25,19 @@ function pool(){const out=[],add=(h,from)=>{try{h=copy(h);if(typeof h.name!=='st
 function raised(p,level){const key=p.id+'|'+level;if(!st.cache.has(key)){const h=copy(p.h),rng=ROA2FIGHT.seeded(seedOf(h.name+h.class));
     while(h.level<level){h.experience=Math.max(h.experience||0,ROA2LEVELS.forLevel(h.level+1));if(!ROA2LEVELS.levelUp(h,ROA2LEVELS.defaultChoice(h),{rng,tests:skillTests||[]}))break;}
     h.life=h.lifeMax;h.astral=h.astralMax;st.cache.set(key,h);}return st.cache.get(key);}
-function fighter(h){const f=ROA2FIGHT.heroFighter(h,fightCtx());f.magic=spellBook?I.magicOf(f,spellBook.spells,(u,s,hard)=>ROA2SPELLS.chance(u,s,hard,spellRules().cast_bonus||0)):{};return f;}
-const heroScore=h=>I.heroPoints(fighter(h),book().hero),party=()=>I.partyPoints(teamHeroes().map(fighter),book().hero);
+// a hero ready to fight, with their battle spells weighed; kept, as the screen asks for the same ones again and again
+function fighter(h){const key=SET.fight;if(st.units.key!==key){st.units=new Map();st.units.key=key;}if(!st.units.has(h)){const f=heroUnit(h,fightCtx());f.magic=spellBook?I.magicOf(f,spellBook.spells,(u,s,hard)=>ROA2SPELLS.chance(u,s,hard,spellRules().cast_bonus||0)):{};st.units.set(h,f);}return st.units.get(h);}
+const heroScore=h=>I.heroPoints(fighter(h),book().hero);
 const foeScore=id=>book().points[id]||(monsters[id-1]?I.heroPoints(I.typical(monsters[id-1]),book().hero):0);
 const real=()=>monsters.filter(m=>m.life.count||m.life.plus);
-const teamHeroes=()=>st.team.map(t=>raised(t.p,t.level)),mine=()=>party().all;
-const foeIds=()=>[...st.foes].flatMap(([id,n])=>Array(n).fill(id)),theirs=()=>I.total(foeIds().map(foeScore));
+const hero=e=>raised(e.p,e.level),size=a=>a.reduce((n,e)=>n+(e.p?1:e.n),0);
+// the army as the battle takes it: heroes as fighters, creatures by their number
+const list=a=>a.flatMap(e=>e.p?[fighter(hero(e))]:Array(e.n).fill(e.id));
+const member=x=>typeof x==='number'?I.creatureMember(monsters[x-1],foeScore(x)):I.heroMember(x,book().hero);
+const points=a=>I.armyPoints(list(a).map(member),book().hero),mine=()=>points(st.armies[0]).all,theirs=()=>points(st.armies[1]).all;
+const battleKit=()=>({fight:ROA2FIGHT,monsters,fields,rules:fightRules(),options:{spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells,
+  monsterSpells:spellBook&&spellBook.monster_spells&&spellBook.monster_spells.length?{spells:spellBook.monster_spells,lists:spellBook.spell_lists}:null,items:rules.items}});
+const places=()=>st.grounds.filter(g=>st.place===''||g.kind===+st.place);
 function picture(m){const set=figures(m.picture),q=set&&S.pose(set,{monster:m.id},'stand',1),f=q&&q.frames[0];const c=el('canvas','ib-fig');c.width=48;c.height=48;
   if(f&&f.c){const k=Math.min(1.5,46/f.c.width,46/f.c.height),w=Math.round(f.c.width*k),h=Math.round(f.c.height*k),g=c.getContext('2d');g.imageSmoothingEnabled=k<1;g.drawImage(f.c,(48-w)>>1,47-h,w,h);}return c;}
 let roster=null;function face(h){if(!roster){if(!artHeads)loadCharArt();roster=ROA2ROSTER.adapter({rules,heads:()=>artHeads,figures:()=>artFigs,modPortraits:()=>modPortraits,ready:[],skillTests:()=>skillTests});}
@@ -34,51 +45,96 @@ let roster=null;function face(h){if(!roster){if(!artHeads)loadCharArt();roster=R
 const classOf=h=>(ROA2CHARS.describeHero(h,rules)||{}).class||'';
 const num=n=>Math.round(n).toLocaleString('en-AU');
 
-function add(id,n){const have=foeIds().length,now=st.foes.get(id)||0,to=Math.max(0,Math.min(now+n,now+I.MOST-have));if(to)st.foes.set(id,to);else st.foes.delete(id);st.note='';draw();}
-// creatures to match the party: the points that give about this chance to win
-function match(win){const all=mine();if(!all)return;const b=book(),target=all*Math.pow(1/win-1,1/b.steep),pts={};for(const m of real())pts[m.id]=foeScore(m.id);
-  const r=I.opponents(pts,target,Math.random);st.foes=new Map();if(r)for(const id of r.ids)st.foes.set(id,(st.foes.get(id)||0)+1);st.note='';draw();}
-function open(){applySet('fight');if(!st.pool||st.stale){st.pool=pool().map((x,i)=>({...x,id:i}));st.cache.clear();st.stale=false;st.team=st.pool.slice(0,6).map(p=>({p,level:p.h.level}));}
-  if(!st.grounds)st.grounds=I.grounds(fights,fields);$('ginst').classList.add('on');if(!st.foes.size)match(.5);else draw();}
-function close(){$('ginst').classList.remove('on');st.stale=true;}
+// ---- the measured chance: the match-up on screen, played by the computer a little at a time
+const said=()=>I.chance(mine(),theirs(),book().steep);
+const matchKey=()=>JSON.stringify([SET.fight,st.place,st.armies.map(a=>a.map(e=>e.p?[e.p.id,e.level]:[e.id,-e.n]))]);
+function score(){const key=matchKey();let t=st.tests.get(key);if(!t){if(st.tests.size>60)st.tests.clear();const [a,b]=st.armies.map(list);t={won:0,n:0,said:said(),a,b};st.tests.set(key,t);}return t;}
+const odds=()=>{const t=score();return I.measured(t.won,t.n,t.said);};
+function play(t,n,kit){const P=places();for(let k=0;k<n;k++){let y=null;for(let q=0;q<20&&y==null&&P.length;q++)y=I.trial(kit,t.a,t.b,P[Math.floor(Math.random()*P.length)].fight,Math.random);if(y==null){t.n=t.n||0;t.full=true;return;}t.won+=y;t.n++;}}
+const showing=()=>$('ginst').classList.contains('on')&&!battle;
+function measure(){clearTimeout(st.timer);if(!st.armies[0].length||!st.armies[1].length)return;const kit=battleKit();let last=0;
+  const step=()=>{if(!showing()||st.busy)return;const t=score(),t0=performance.now();if(t.n>=FIGHTS||t.full){tell();return;}
+    try{do play(t,1,kit);while(performance.now()-t0<12&&t.n<FIGHTS&&!t.full);}catch(e){console.error('trial fight',e);t.full=true;}
+    if(performance.now()-last>150||t.n>=FIGHTS){last=performance.now();tell();}st.timer=setTimeout(step,6);};
+  st.timer=setTimeout(step,120);}
+const pct=v=>v>.99?'99%+':v<.01?'under 1%':Math.round(100*v)+'%';
+function tell(){const w=$('ginst').querySelector('.ib-win'),f=$('ginst').querySelector('.ib-bar i');if(!w)return;const both=st.armies[0].length&&st.armies[1].length;
+  if(st.busy){w.textContent='Finding a match\u2026';return;}if(!both){w.textContent='Fill both sides';f.style.width='50%';return;}
+  const t=score(),v=odds();w.textContent=pct(v)+' to win';f.style.width=100*v+'%';w.title=t.n?'The computer has played this very fight '+t.n+' times, for both sides, and your side won '+Math.round(t.won)+'. By points alone: '+pct(t.said)+'. You should do better than the computer.':'By the points of both sides.';}
 
-function fight(){const ids=foeIds();if(!ids.length||!st.team.length)return;const of=st.grounds.filter(g=>st.place===''||g.kind===+st.place);if(!of.length)return;
-  let f=null;for(let k=0;k<30&&!f;k++){const g=of[Math.floor(Math.random()*of.length)].fight;f=I.setUp(g,fields[g.scenario],ids);}if(!f){st.note='No room for that many there.';draw();return;}
-  applySet('fight');const win=I.chance(mine(),theirs(),book().steep),seen=new Map(),team=teamHeroes().map(copy);
-  // the battle knows heroes by name: the same hero picked twice gets a number
-  for(const h of team){const n=(seen.get(h.name)||0)+1;seen.set(h.name,n);if(n>1)h.name+=' '+n;}
-  const box=$('ginst');box.classList.remove('on');document.body.classList.remove('booting');document.body.classList.add('instant');
-  startBattle(f,team,b=>{document.body.classList.remove('instant');document.body.classList.add('booting');running=false;MIX.stopMusic();
-    const up=team.filter(h=>h.life>0).length;st.note=(b.over==='party'?'Victory! '+up+' of '+team.length+' still standing.':b.over==='monsters'?'Defeat.':b.over==='fled'?'You got away.':'You left the fight.')+' Your chance was '+Math.round(100*win)+'%.';
-    box.classList.add('on');draw();},{instant:true});}
+// ---- filling the armies
+function change(fn){st.note='';st.busy=0;fn();draw();}
+function put(k,x){const a=st.armies[k];if(size(a)>=I.MOST)return;if(x.p)a.push({p:x.p,level:x.level});else{const e=a.find(e=>e.id===x.id);if(e)e.n++;else a.push({id:x.id,n:1});}}
+const pooled=l=>{const a=[];for(const c of l){if(c.p)a.push({p:c.p,level:c.level});else{const e=a.find(e=>e.id===c.id);if(e)e.n++;else a.push({id:c.id,n:1});}}return a.sort((x,y)=>!!y.p-!!x.p);};
+// everybody who could be hired for an army of a kind; its heroes are all of about one level
+function hire(kind){const out=[];if(kind!=='heroes')for(const m of real())out.push({...I.creatureMember(m,foeScore(m.id)),id:m.id});
+  if(kind!=='creatures'){const at=1+Math.floor(Math.random()*TOP);for(const p of st.pool){const level=Math.max(p.h.level,at);out.push({...I.heroMember(fighter(raised(p,level)),book().hero),p,level,once:true});}}return out;}
+function gather(kind,target){let best=null;for(let k=0;k<(kind==='creatures'?1:6);k++){let r=I.muster(hire(kind),target,book().hero,Math.random);if(!r)continue;const h=r.list.some(c=>c.p),c=r.list.some(c=>!c.p);r.off+=kind==='mixed'&&!(h&&c)?.3:0;if(!best||r.off<best.off)best=r;if(best.off<.02)break;}return best&&pooled(best.list);}
+// rivals for our side who give about this chance to win: picked by points, tried out, and picked again a little stronger or
+// weaker until the fights agree
+function match(win,done){const all=mine();if(!all)return;clearTimeout(st.timer);const id=st.busy=Math.random(),kit=battleKit(),steep=book().steep,t0=performance.now(),lift=v=>v/(1-v);let target=all*Math.pow(1/win-1,1/steep),best=null,tries=0;st.note='';
+  const next=()=>{if(st.busy!==id||!showing())return;const a=gather(st.rivals,target);if(!a){st.busy=0;draw();return;}st.armies[1]=a;const t=score();
+    const run=()=>{if(st.busy!==id||!showing())return;const s0=performance.now();try{while(t.n<60&&!t.full&&performance.now()-s0<14)play(t,1,kit);}catch(e){console.error('trial fight',e);t.full=true;}
+      if(t.n<60&&!t.full){setTimeout(run,4);return;}
+      const v=I.measured(t.won,t.n,t.said),off=Math.abs(v-win);if(!best||off<best.off)best={off,a};tries++;
+      if(off<.06||tries>=10||performance.now()-t0>5000){st.armies[1]=best.a;st.busy=0;draw();if(done)done();return;}
+      target*=Math.max(.75,Math.min(1.35,Math.pow(lift(Math.max(.03,Math.min(.97,v)))/lift(win),1/steep)));setTimeout(next,4);};run();};
+  draw();setTimeout(next,20);}
+const START=()=>st.pool.slice(0,6).map(p=>({p,level:p.h.level}));
+function open(){applySet('fight');if(!st.pool||st.stale){const old=st.pool,at=x=>x.from+'|'+x.h.name;st.pool=pool().map((x,i)=>({...x,id:i}));st.cache.clear();st.units=new Map();st.tests.clear();st.stale=false;
+    // whoever was picked before stays picked, as they are now
+    st.armies=st.armies.map(a=>a.flatMap(e=>{if(!e.p)return [e];const p=st.pool.find(q=>at(q)===at(e.p));return p?[{p,level:Math.max(p.h.level,e.level)}]:[];}));if(!old)st.armies[0]=START();}
+  if(!st.grounds)st.grounds=I.grounds(fights,fields);$('ginst').classList.add('on');if(!st.armies[1].length&&st.armies[0].length)match(.5);else draw();}
+function close(){$('ginst').classList.remove('on');clearTimeout(st.timer);st.busy=0;st.stale=true;}
 
-function draw(){const box=$('ginst'),keep=[...box.querySelectorAll('.ib-list')].map(l=>l.scrollTop);box.innerHTML='';const A=el('div','ib');box.appendChild(A);
-  const a=mine(),b=theirs(),n=foeIds().length,win=I.chance(a,b,book().steep);
+function fight(){if(st.busy||!st.armies.every(a=>a.length))return;const P=places();applySet('fight');clearTimeout(st.timer);const win=odds(),kit=battleKit(),seen=new Map();
+  // copies, by name: the same hero twice, on either side, gets a number
+  const [ours,foes]=st.armies.map(a=>a.flatMap(e=>{if(!e.p)return Array(e.n).fill(e.id);const h=copy(hero(e)),n=(seen.get(h.name)||0)+1;seen.set(h.name,n);if(n>1)h.name+=' '+n;const f=heroUnit(h,fightCtx());f.magic=fighter(hero(e)).magic;return [f];}));
+  let d=null;for(let k=0;k<40&&!d&&P.length;k++)d=I.deploy(kit,ours,foes,P[Math.floor(Math.random()*P.length)].fight,Math.random);if(!d){st.note='No room for that many there.';draw();return;}
+  // the same kinds on both sides: rings show whose is whose
+  d.fight.tellApart=ours.some(x=>typeof x==='number'?foes.includes(x):foes.some(y=>typeof y!=='number'));
+  const box=$('ginst'),team=ours.filter(x=>x.hero).map(x=>x.hero);box.classList.remove('on');document.body.classList.remove('booting');document.body.classList.add('instant');
+  startBattle(d.fight,team,b=>{document.body.classList.remove('instant');document.body.classList.add('booting');running=false;MIX.stopMusic();
+    const up=[...b.units,...(b.fled||[])].filter(u=>(u.home||u.side)==='party'&&!/^c/.test(u.id)&&S.alive(b,u)).length;st.note=(b.over==='party'?'Victory! '+up+' of '+ours.length+' still standing.':b.over==='monsters'?'Defeat.':b.over==='fled'?'You got away.':'You left the fight.')+' Your chance was '+pct(win)+'.';
+    box.classList.add('on');draw();},{instant:true,fighters:d.team});}
+
+// ---- the screen
+const about=h=>{const q=fighter(h);return 'Attack '+q.attack+', parry '+q.parry+', armour '+q.armour+', life '+q.lifeMax+(q.astralMax?', astral '+q.astralMax:'')+'. '+q.weapon.replace('lab stand-in','lent')+', '+ROA2FIGHT.diceText(q.damage)+(q.missile?', shoots at '+q.missile.value:'')+'.';};
+const aboutM=m=>'Attack '+m.attack+', parry '+m.parry+', armour '+m.armour+', life '+ROA2FIGHT.diceText(m.life)+', damage '+ROA2FIGHT.diceText(m.damage)+(m.attacks>1?', '+m.attacks+' attacks a round':'')+(m.spell_list!=null?', casts spells':'')+'.';
+const who=(name,small)=>{const w=el('span','ib-who');w.append(el('b',null,name),el('small',null,small));return w;};
+function stepper(text,title,down,up,noDown,noUp){const s=el('span','ib-step'),a=btn('\u2212',down),b=btn('+',up);s.title=title;a.disabled=noDown;b.disabled=noUp;s.append(a,el('span',null,text),b);return s;}
+const choose=(opts,v,fn,title)=>{const s=el('select');s.title=title;for(const [k,t] of opts){const o=el('option',null,t);o.value=k;s.appendChild(o);}s.value=v;s.onchange=()=>fn(s.value);return s;};
+function army(k){const a=st.armies[k],box=el('div','ib-col ib-side'+k),n=size(a),p=points(a),h=el('h3'),tools=el('span','ib-all'),heroes=a.filter(e=>e.p);
+  h.append(el('span',null,(k?'Theirs ':'Yours ')+n+'/'+I.MOST));if(heroes.length)tools.append('Levels ',btn('\u2212',()=>change(()=>heroes.forEach(e=>e.level=Math.max(e.p.h.level,e.level-1))),null,'All heroes here down a level'),btn('+',()=>change(()=>heroes.forEach(e=>e.level=Math.max(e.level,Math.min(TOP,e.level+1)))),null,'All heroes here up a level'));
+  const clear=btn('Clear',()=>change(()=>{st.armies[k]=[];}));clear.disabled=!n;tools.append(clear);h.appendChild(tools);box.appendChild(h);const l=el('div','ib-list');box.appendChild(l);
+  if(!n)l.appendChild(el('p','ib-empty','Nobody yet'));
+  if(p.bonus){const r=el('div','ib-row');r.title='Fighters in front, with archers and spellcasters behind them, are worth more together than one by one.';r.append(who('Teamwork','Front line and back line'),el('b','ib-pts','+'+num(p.bonus)));l.appendChild(r);}
+  a.forEach(e=>{const r=el('div','ib-row');if(e.p){const q=hero(e);r.title=about(q);r.append(face(q),who(q.name,classOf(q)),stepper('L'+q.level,'Level: raised the way the game raises heroes by itself',()=>change(()=>e.level--),()=>change(()=>e.level++),e.level<=e.p.h.level,e.level>=TOP),el('b','ib-pts',num(heroScore(q))),btn('\u00d7',()=>change(()=>a.splice(a.indexOf(e),1)),'ib-x','Take out'));}
+    else{const m=monsters[e.id-1];r.title=aboutM(m)+' '+num(foeScore(e.id))+' points each.';r.append(picture(m),who(m.name,'Level '+m.level),stepper('\u00d7'+e.n,'How many',()=>change(()=>{if(--e.n<1)a.splice(a.indexOf(e),1);}),()=>change(()=>e.n++),false,n>=I.MOST),el('b','ib-pts',num(foeScore(e.id)*e.n)),btn('\u00d7',()=>change(()=>a.splice(a.indexOf(e),1)),'ib-x','Take out'));}l.appendChild(r);});
+  return box;}
+function shelf(){const box=el('div','ib-col ib-shelf'),h=el('h3'),tabs=el('span','ib-tabs'),tools=el('span','ib-all'),H=st.tab==='heroes';box.appendChild(h);
+  for(const [k,t] of [['heroes','Heroes'],['creatures','Creatures']])tabs.appendChild(btn(t,()=>{st.tab=k;st.scroll=0;draw();},st.tab===k?'on':''));
+  const find=el('input');find.type='search';find.placeholder='Find';find.value=st.find;find.oninput=()=>{st.find=find.value;fill();};tools.appendChild(find);
+  if(H)tools.appendChild(choose([[0,'Own level'],...[1,3,5,8,10,12,15,18,20].map(n=>[n,'Level '+n])],st.level,v=>{st.level=+v;draw();},'The level heroes join at (never below their own)'));
+  else tools.appendChild(btn(st.sort==='points'?'By points':'By name',()=>{st.sort=st.sort==='points'?'name':'points';draw();},null,'Sort the list'));
+  h.append(tabs,tools);const l=el('div','ib-list');box.appendChild(l);const full=st.armies.map(a=>size(a)>=I.MOST);
+  const adds=x=>[0,1].map(k=>{const b=btn(k?'Theirs':'Yours',()=>change(()=>put(k,x)),'ib-add'+k,k?'Add to their side':'Add to your side');b.disabled=full[k];return b;});
+  function fill(){l.innerHTML='';const q=st.find.trim().toLowerCase(),hit=t=>!q||t.toLowerCase().includes(q);
+    if(H)for(const p of st.pool){const level=Math.max(p.h.level,st.level),x=raised(p,level),c=classOf(x);if(!hit(x.name+' '+c))continue;const r=el('div','ib-row');r.title=about(x);r.append(face(x),who(x.name,'L'+x.level+' '+c+' \u00b7 '+p.from),el('b','ib-pts',num(heroScore(x))),...adds({p,level:x.level}));l.appendChild(r);}
+    else for(const m of real().filter(m=>hit(m.name)).sort((x,y)=>st.sort==='points'?foeScore(x.id)-foeScore(y.id):x.name.localeCompare(y.name)||x.level-y.level)){const r=el('div','ib-row');r.title=aboutM(m);r.append(picture(m),who(m.name,'Level '+m.level),el('b','ib-pts',num(foeScore(m.id))),...adds({id:m.id}));l.appendChild(r);}
+    if(!l.children.length)l.appendChild(el('p','ib-empty','Nobody by that name'));}
+  fill();return box;}
+function draw(){const box=$('ginst'),keep=[...box.querySelectorAll('.ib-list')].map(l=>l.scrollTop),at=box.scrollTop;if(st.scroll===0&&keep.length)keep[2]=0;delete st.scroll;box.innerHTML='';const A=el('div','ib');box.appendChild(A);
+  const both=st.armies.every(a=>a.length);
   const head=el('div','ib-head');head.append(btn('Back',close),el('h2',null,'Instant Battle'));A.appendChild(head);if(st.note)A.appendChild(el('p','ib-note',st.note));
-  // the two scores and the chance
-  const sc=el('div','ib-score');sc.title='The two sides\' points. Equal points are an even fight. The points come from thousands of trial fights the computer played against itself; playing well does better, and so do experienced parties.';
-  sc.append(el('b','ib-us',num(a)),el('span','ib-win',st.team.length&&n?Math.round(100*win)+'% to win':'Pick both sides'),el('b','ib-them',num(b)));
-  const bar=el('div','ib-bar'),fill=el('i');fill.style.width=(a+b?100*a/(a+b):50)+'%';bar.appendChild(fill);A.append(sc,bar);
-  const go=el('div','ib-go');go.append(btn('Easy',()=>match(.8),null,'Creatures you should beat about 8 times in 10'),btn('Even',()=>match(.5),null,'Creatures you should beat about half the time'),btn('Hard',()=>match(.25),null,'Creatures you should beat about 1 time in 4'));
-  const place=el('select');place.title='Where the fight is';for(const [v,t] of [['','Any place'],...[...new Set(st.grounds.map(g=>g.kind))].sort().map(k=>[k,I.KIND[k]])]){const o=el('option',null,t);o.value=v;place.appendChild(o);}place.value=st.place;place.onchange=()=>{st.place=place.value;};
-  const f=btn('Fight!',fight,'go');f.disabled=!st.team.length||!n;go.append(place,f);A.appendChild(go);
-  const cols=el('div','ib-cols');A.appendChild(cols);
-  // the heroes
-  const bonus=party().bonus,L=el('div','ib-col');cols.appendChild(L);const all=el('span','ib-all');all.append('All levels ',btn('\u2212',()=>{st.team.forEach(t=>t.level=Math.max(t.p.h.level,t.level-1));draw();},null,'Everyone down a level'),btn('+',()=>{st.team.forEach(t=>t.level=Math.max(t.level,Math.min(TOP,t.level+1)));draw();},null,'Everyone up a level'));
-  const lh=el('h3',null,'Heroes '+st.team.length+'/6');lh.appendChild(all);L.appendChild(lh);const hl=el('div','ib-list');L.appendChild(hl);
-  if(bonus){const r=el('div','ib-row on');r.title='Fighters in front, with archers and spellcasters behind them, are worth more together than one by one.';const w=el('span','ib-who');w.append(el('b',null,'Teamwork'));r.append(w,el('b','ib-pts','+'+num(bonus)));hl.appendChild(r);}
-  for(const p of [...st.team.map(t=>t.p),...st.pool.filter(p=>!st.team.some(t=>t.p===p))]){const t=st.team.find(x=>x.p===p),h=raised(p,t?t.level:p.h.level),r=el('div','ib-row'+(t?' on':'')),q=ROA2FIGHT.heroFighter(h,fightCtx());
-    r.title='Attack '+q.attack+', parry '+q.parry+', armour '+q.armour+', life '+q.lifeMax+(q.astralMax?', astral '+q.astralMax:'')+'. '+q.weapon.replace('lab stand-in','lent')+', '+ROA2FIGHT.diceText(q.damage)+(q.missile?', shoots at '+q.missile.value:'')+'.';
-    const who=el('span','ib-who');who.append(el('b',null,h.name),el('small',null,classOf(h)+' \u00b7 '+p.from));r.append(face(h),who);
-    if(t){const lv=el('span','ib-step');lv.title='Level: raised the way the game raises heroes by itself';const dn=btn('\u2212',()=>{t.level--;draw();}),upb=btn('+',()=>{t.level++;draw();});dn.disabled=t.level<=p.h.level;upb.disabled=t.level>=TOP;lv.append(dn,el('span',null,'L'+h.level),upb);r.appendChild(lv);}
-    else r.appendChild(el('span','ib-step','L'+h.level));
-    r.appendChild(el('b','ib-pts',num(heroScore(h))));const pick=btn(t?'Out':'In',()=>{if(t)st.team.splice(st.team.indexOf(t),1);else st.team.push({p,level:p.h.level});st.note='';draw();});pick.disabled=!t&&st.team.length>=6;r.appendChild(pick);hl.appendChild(r);}
-  // the creatures
-  const R=el('div','ib-col');cols.appendChild(R);const rh=el('h3',null,'Creatures '+n+'/'+I.MOST),tools=el('span','ib-all');const find=el('input');find.type='search';find.placeholder='Find';find.value=st.find;find.oninput=()=>{st.find=find.value;list();};
-  const by=btn(st.sort==='points'?'By points':'By name',()=>{st.sort=st.sort==='points'?'name':'points';draw();},null,'Sort the list'),clear=btn('Clear',()=>{st.foes.clear();draw();});clear.disabled=!n;tools.append(find,by,clear);rh.appendChild(tools);R.appendChild(rh);const ml=el('div','ib-list');R.appendChild(ml);
-  function list(){ml.innerHTML='';const q=st.find.trim().toLowerCase(),ms=real().filter(m=>!q||m.name.toLowerCase().includes(q)||st.foes.has(m.id)).sort((x,y)=>(st.foes.has(y.id)-st.foes.has(x.id))||(st.sort==='points'?foeScore(x.id)-foeScore(y.id):x.name.localeCompare(y.name)||x.level-y.level));
-    for(const m of ms){const c=st.foes.get(m.id)||0,r=el('div','ib-row'+(c?' on':'')),who=el('span','ib-who');who.append(el('b',null,m.name),el('small',null,'Level '+m.level));r.title='Attack '+m.attack+', parry '+m.parry+', armour '+m.armour+', life '+ROA2FIGHT.diceText(m.life)+', damage '+ROA2FIGHT.diceText(m.damage)+(m.attacks>1?', '+m.attacks+' attacks a round':'')+(m.spell_list!=null?', casts spells':'')+'.';
-      const s=el('span','ib-step'),dn=btn('\u2212',()=>add(m.id,-1)),upb=btn('+',()=>add(m.id,1));dn.disabled=!c;upb.disabled=n>=I.MOST;s.append(dn,el('span',null,String(c)),upb);r.append(picture(m),who,el('b','ib-pts',num(foeScore(m.id))),s);ml.appendChild(r);}}
-  list();[...box.querySelectorAll('.ib-list')].forEach((l,i)=>{if(keep[i])l.scrollTop=keep[i];});}
-window.ROA2INSTANTUI={open,close,state:st,heroScore,foeScore,match,fight,mine,theirs};
+  const sc=el('div','ib-score'),us=el('b','ib-us',num(mine())),them=el('b','ib-them',num(theirs()));us.title=them.title='Points: equal points are about an even fight. An ordinary Orc is 100.';sc.append(us,el('span','ib-win'),them);
+  const bar=el('div','ib-bar');bar.appendChild(el('i'));A.append(sc,bar);
+  const go=el('div','ib-go');go.appendChild(choose([['creatures','Creatures'],['heroes','Heroes'],['mixed','Mixed']],st.rivals,v=>{st.rivals=v;},'Who comes against you with Easy, Even, Hard and Random'));
+  for(const [t,w,d] of [['Easy',.8,'Rivals you should beat about 8 times in 10'],['Even',.5,'Rivals you should beat about half the time'],['Hard',.25,'Rivals you should beat about 1 time in 4']]){const b=btn(t,()=>match(w),null,d);b.disabled=!st.armies[0].length;go.appendChild(b);}
+  go.append(btn('Random',()=>{change(()=>{st.armies[0]=gather(['creatures','heroes','mixed'][Math.floor(Math.random()*3)],500*Math.pow(12,Math.random()))||START();});match(.5);},null,'Two new armies, about even'),btn('Swap',()=>change(()=>st.armies.reverse()),null,'Change sides'));
+  go.appendChild(choose([['','Any place'],...[...new Set(st.grounds.map(g=>g.kind))].sort().map(k=>[k,I.KIND[k]])],st.place,v=>change(()=>{st.place=v;}),'Where the fight is'));
+  const f=btn('Fight!',fight,'go');f.disabled=!both||!!st.busy;go.appendChild(f);A.appendChild(go);
+  const cols=el('div','ib-cols');cols.append(army(0),army(1),shelf());A.appendChild(cols);
+  [...box.querySelectorAll('.ib-list')].forEach((l,i)=>{if(keep[i])l.scrollTop=keep[i];});box.scrollTop=at;tell();if(!st.busy)measure();}
+window.ROA2INSTANTUI={open,close,state:st,heroScore,foeScore,match,fight,mine,theirs,odds,score,put,change,draw,raised,gather};
 })();

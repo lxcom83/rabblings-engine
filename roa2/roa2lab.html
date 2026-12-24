@@ -132,20 +132,23 @@ body.game.booting .gm-inner{margin-top:auto;margin-bottom:auto;max-width:min(560
 #groster.on{display:block}
 #ginst{position:fixed;inset:0;z-index:60;display:none;background:#120d08;color:#e8dcc0;overflow:auto;font:14px/1.35 Georgia,serif}#ginst.on{display:block}
 #iend{display:none;position:fixed;right:8px;top:30%;z-index:8;background:#3a2a17;color:#eadcb8;border:1px solid #6b5230;border-radius:6px;padding:8px 12px;font:14px Georgia,serif;cursor:pointer;opacity:.85}body.instant #iend{display:block}body.instant.oldfight #iend{display:none}
-.ib{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;min-height:100%;box-sizing:border-box}
+.ib{max-width:1440px;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;min-height:100%;box-sizing:border-box}
 .ib button,.ib select,.ib input{background:#3a2a17;color:#eadcb8;border:1px solid #6b5230;border-radius:5px;padding:6px 11px;min-height:34px;font:inherit;cursor:pointer}.ib select,.ib input{background:#21170d}.ib input{width:90px;cursor:text}
 .ib button:hover:not(:disabled){background:#4e3920}.ib button:disabled{opacity:.35;cursor:default}.ib button.go{background:#c9a04a;color:#1c140a;border-color:#f0d890;font-weight:700;padding:6px 26px;font-size:17px}
 .ib-head{display:flex;align-items:center;gap:14px}.ib-head h2{margin:0;color:#d8b45a;font-size:22px}.ib-note{margin:0;color:#ffe9b0;font-size:16px}
 .ib-score{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.ib-score b{font-size:30px;min-width:120px}.ib-us{color:#8fc8ff}.ib-them{color:#ff9a7a;text-align:right}.ib-win{font-size:19px;color:#f0d890}
 .ib-bar{height:10px;background:#b9482e;border:1px solid #6b5230;border-radius:5px;overflow:hidden}.ib-bar i{display:block;height:100%;background:#4f8fd0}
 .ib-go{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.ib-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1}.ib-col{min-width:0}.ib-col h3{margin:0 0 6px;color:#f0d890;font-size:17px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.ib-cols{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:14px;flex:1}.ib-col{min-width:0}.ib-col h3{margin:0 0 6px;color:#f0d890;font-size:17px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 .ib-all{display:flex;gap:5px;align-items:center;font-size:13px;color:#b9a67e;font-weight:400}.ib-list{background:#1c140b;border:1px solid #4a3820;border-radius:6px;padding:6px;overflow:auto;height:calc(100vh - 225px);min-height:260px;display:flex;flex-direction:column;gap:4px}
 .ib-row{display:flex;align-items:center;gap:8px;background:#241a0f;border:1px solid transparent;border-radius:5px;padding:4px 8px}.ib-row.on{background:#4a3513;border-color:#d8b45a}
 .ib-who{flex:1;min-width:0}.ib-who b,.ib-who small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ib-who small{color:#b9a67e;font-size:12px}
+.ib-side0 h3{color:#8fc8ff}.ib-side1 h3{color:#ff9a7a}.ib-empty{color:#b9a67e;text-align:center;margin:14px}.ib-row .ib-x{padding:2px 9px;min-height:30px}.ib-row .ib-add0,.ib-row .ib-add1{padding:2px 8px;min-height:30px;font-size:13px}.ib-row .ib-add0{color:#a9d6ff;border-color:#3d6d9a}.ib-row .ib-add1{color:#ffb69c;border-color:#9a4d36}
+.ib-tabs{display:flex;gap:4px}.ib .ib-tabs .on,.ib .ib-tabs .on:hover{background:#c9a04a;color:#1c140a;border-color:#f0d890}
 .ib-pts{color:#f0d890;min-width:44px;text-align:right}.ib-step{display:flex;align-items:center;gap:5px;color:#b9a67e}.ib-step>span{min-width:26px;text-align:center;color:#fff}.ib-step button{padding:2px 10px;min-height:30px}
 .ib-face,.ib-face canvas,.ib-face img{width:36px;height:36px;display:block;image-rendering:pixelated;flex:none}.ib-fig{width:44px;height:44px;flex:none;image-rendering:pixelated}
-@media (max-width:760px){.ib{padding:8px}.ib-cols{grid-template-columns:1fr}.ib-list{height:auto;max-height:44vh;min-height:0}.ib-score b{font-size:23px;min-width:70px}.ib-win{font-size:16px}.ib-row{padding:4px 5px;gap:5px}}
+@media (max-width:1050px){.ib-cols{grid-template-columns:1fr 1fr}.ib-shelf{grid-column:1/-1}.ib-list{height:auto;max-height:46vh}}
+@media (max-width:760px){.ib{padding:8px}.ib-cols{grid-template-columns:1fr}.ib-list{max-height:40vh;min-height:0}.ib-score b{font-size:23px;min-width:70px}.ib-win{font-size:16px}.ib-row{padding:4px 5px;gap:5px}}
 .ros{max-width:1180px;margin:0 auto;padding:14px 18px;display:flex;flex-direction:column;gap:10px;min-height:100%;box-sizing:border-box}
 .ros h2{margin:0 0 6px;color:#d8b45a;font-size:22px}.ros h3{margin:0;color:#f0d890;font-size:18px}.ros h4{margin:6px 0 4px;color:#c9a860;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
 .ros button{background:#3a2a17;color:#eadcb8;border:1px solid #6b5230;border-radius:4px;padding:4px 9px;font:inherit;cursor:pointer}
@@ -461,12 +464,12 @@ function fillBattles(){const sel=$('battles');sel.innerHTML='';
     const ms={};f.monsters.forEach(m=>{const d=monsters[m.monster-1];const n=d?d.name:'?';ms[n]=(ms[n]||0)+1;});
     o.textContent=f.name+': '+Object.entries(ms).map(([n,c])=>c+' '+n).join(', ');sel.appendChild(o);});
   $('bstart').disabled=!fights.length;}
+const heroUnit=(h,ctx)=>({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female),female:!!h.female,items:h.items,attributes:h.attributes,hero:h});
 function startBattle(i,who,onEnd,opt){plainFight=!!(opt&&opt.instant);const f=typeof i==='object'?i:fights[i];if(!f)return null;const fd=fields[f.scenario];
   const ctx=fightCtx();
   const ready=heroes.some(h=>h.from==='ready-made')?getParty():[],joins=heroes.filter(h=>h.from!=='ready-made');
   const team=Array.isArray(who)?who.filter(h=>h.life>0):((who||$('bparty').value)==='join'||!ready.length?joins:ready).slice(0,6);
-  const party=team.map(h=>ROA2DIFF.hero({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female),female:!!h.female,
-    items:h.items,attributes:h.attributes,hero:h},diffK()));   // the hero's own item list (and record), so pack changes in a fight last
+  const party=opt&&opt.fighters||team.map(h=>ROA2DIFF.hero(heroUnit(h,ctx),diffK()));   // the hero's own item list (and record), so pack changes in a fight last
   battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells,monsterSpells:spellBook&&spellBook.monster_spells&&spellBook.monster_spells.length?{spells:spellBook.monster_spells,lists:spellBook.spell_lists}:null,items:rules.items});
   battle.onCast=(u,sp)=>{if(u.monster==null)SND.spell(sp.id,u.female);};battle.onRefit=u=>{if(window.ROA2HUD)ROA2HUD.refit(u);};SND.battle();
   for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')ROA2DIFF.monster(u,diffK());battle.difficulty=diffK();battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.noFlee=!!(opt&&opt.noFlee);battle.instant=plainFight;battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
@@ -550,7 +553,7 @@ function drawBattleFrame(){if(!battle)return;const CF=arena();if(CF)BV.cam={x:0,
   // the picture a fighter shows now, its sequence and its size factor (shared by the shadow pass and the drawing)
   const go=u=>{const v=VIS(u);return v&&v.go&&Z>1?{x:(10*v.go[0]+10*v.go[1])*(Z-1),y:(5*v.go[0]-5*v.go[1])*(Z-1)}:{x:0,y:0};};
   const look=u=>{const v=VIS(u),up=v?v.alive:S.alive(b,u),set=figures(u.figure);if(!set)return null;let sq=S.pose(set,u,'stand',v?v.facing:u.facing);const cap=up&&u.status&&u.status.kind==='toadstool'&&(battleFx()||[]).find(q=>q.id===217);if(cap)sq=cap;if(!up){sq=S.pose(set,u,'lie');if(!sq)return null;}
-    if(v&&v.sq&&up!==false)sq=v.sq;const fr=sq.frames[Math.min(sq.frames.length-1,v&&v.sq?v.frame:0)]||sq.frames[0];if(!fr)return null;const f=Z>1&&u.side==='monsters'&&fr.c.width>26?(window.__monScale??1.25):1;return {up,sq,fr,f};};
+    if(v&&v.sq&&up!==false)sq=v.sq;const fr=sq.frames[Math.min(sq.frames.length-1,v&&v.sq?v.frame:0)]||sq.frames[0];if(!fr)return null;const f=Z>1&&u.monster!=null&&fr.c.width>26?(window.__monScale??1.25):1;return {up,sq,fr,f};};
   // Rabblings combat: shadows cast on the ground by a light high up on the left, from every fighter, bush, rock and wall,
   // each its own shape laid flat and stretched away to the lower right; drawn on one layer so where they overlap the
   // ground does not get darker twice
@@ -586,18 +589,20 @@ function drawBattleFrame(){if(!battle)return;const CF=arena();if(CF)BV.cam={x:0,
     const u=it.u,g=look(u);if(!g)continue;const {up,sq,fr}=g;{const m=go(u);p.x+=m.x;p.y+=m.y;}
     // fighters stay as drawn; a monster wider than a square (a war tiger, a hound) grows with the squares it covers
     const f=g.f;   // big monsters a little larger (1.25x, Lucas 23 Dec: 1.5x crowded the heroes); fighters and a Jester as drawn
-    if(MK&&up){const wide=u.side==='monsters'&&fr.c.width>26,acted=b.acted.has(u.id),hov=BV.hover&&BV.hover.unit===u;
+    if(MK&&up){const wide=u.monster!=null&&fr.c.width>26,acted=b.acted.has(u.id),hov=BV.hover&&BV.hover.unit===u;
       // a two-square monster: its footprint, the square it stands on and the one behind it
-      if(wide){const F=S.FACE[u.facing||0];diamond(u.column,u.row,.95);bx.strokeStyle='rgba(255,90,74,.4)';bx.lineWidth=.8;bx.setLineDash([2*Z,2*Z]);bx.stroke();
+      if(wide){const F=S.FACE[u.facing||0];diamond(u.column,u.row,.95);bx.strokeStyle=u.side==='party'?'rgba(90,160,255,.4)':'rgba(255,90,74,.4)';bx.lineWidth=.8;bx.setLineDash([2*Z,2*Z]);bx.stroke();
         diamond(u.column-F[0],u.row-F[1],.95);bx.stroke();bx.setLineDash([]);bx.lineWidth=1;}
       if(SH!=='off'){bx.fillStyle=SH==='cast'?'rgba(0,0,0,.18)':'rgba(0,0,0,.32)';bx.beginPath();bx.ellipse(p.x,p.y+.5*Z,(SH==='cast'?5:8)*Z,(SH==='cast'?2.2:3.6)*Z,0,0,7);bx.fill();}
       // team rings only in a multiplayer (hot-seat) battle, or if chosen under Options; one player sees only the active
       // fighter's gold ring (Lucas, 23 Dec)
-      const rings=b.multiplayer||SET.rings==='on';
+      const rings=b.multiplayer||SET.rings==='on'||b.fight.tellApart;
       if(rings){bx.globalAlpha=hov?1:acted?.3:.6;bx.strokeStyle=hov?'#ffffff':u.side==='party'?'#5aa0ff':'#ff5a4a';bx.lineWidth=hov?1.6:.8;bx.beginPath();bx.ellipse(p.x,p.y,8*Z,3.8*Z,0,0,7);bx.stroke();
       // facing pip: a small mark on the base, towards the square it faces
       const F=S.FACE[u.facing||0],q=W(u.column+F[0],u.row+F[1]),vx=q.x-p.x,vy=q.y-p.y,l=Math.hypot(vx,vy)||1,ex=p.x+vx/l*8.5*Z,ey=p.y+vy/l*4*Z;
       bx.fillStyle=bx.strokeStyle;bx.beginPath();bx.arc(ex,ey,1.4*Z,0,7);bx.fill();bx.globalAlpha=1;bx.lineWidth=1;}}
+    // the original's screen has no rings: an instant battle with the same kinds on both sides gets thin ones (ours)
+    if(CF&&up&&b.fight.tellApart){bx.strokeStyle=u.side==='party'?'#5aa0ff':'#ff5a4a';bx.globalAlpha=.8;bx.lineWidth=1;bx.beginPath();bx.ellipse(p.x,p.y,8,3.8,0,0,7);bx.stroke();bx.globalAlpha=1;}
     if(!CF&&(u===bsel||BV.peek&&BV.peek.u===u&&BV.peek.until>performance.now())){bx.strokeStyle='#ffd34a';bx.lineWidth=Z>1?1.5:1;bx.beginPath();bx.ellipse(p.x,p.y,9*Z,4.5*Z,0,0,7);bx.stroke();bx.lineWidth=1;}
     bx.globalAlpha=CF?1:up?(u.side==='party'&&b.acted.has(u.id)?.75:1):.8;
     const dx=Math.round(p.x+(sq.x+fr.x)*f),dy=Math.round(p.y+(sq.y+fr.y)*f);bx.drawImage(RES>1?L(fr.c):fr.c,dx,dy,fr.c.width*f,fr.c.height*f);bx.globalAlpha=1;
@@ -670,7 +675,7 @@ $('bstart').onclick=()=>startBattle(+$('battles').value);$('bend').onclick=()=>b
 $('ball').onclick=()=>{if(window.ROA2ANIM)ROA2ANIM.stop();while(battle&&!battle.over)ROA2BATTLE.endTurn(battle,true);bsel=null;drawBattle();};$('bleave').onclick=leaveBattle;
 // the fight is over: how the heroes came out of it goes onto their own records, and what they dropped comes back to them (or
 // to whoever has room) before anything else is handed out, unless the party fell
-function settleBattle(b){if(b.settled||!b.team)return;b.settled=true;for(const u of [...b.units,...(b.fled||[])])if(u.monster==null){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;if(u.astralMax<h.astralMax)h.astralMax=u.astralMax;}}
+function settleBattle(b){if(b.settled||!b.team)return;b.settled=true;for(const u of [...b.units,...(b.fled||[])])if(u.monster==null){const h=b.team.find(x=>u.hero?x===u.hero:x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;if(u.astralMax<h.astralMax)h.astralMax=u.astralMax;}}
   if(b.dropped&&b.over!=='monsters')for(const d of b.dropped){const own=b.team.find(x=>x.name===d.hero),h=[own,...b.team].find(x=>x&&ROA2CHARS.freePackSlot(x)>=0);if(!h||h.items.includes(d.x))continue;d.x.slot=ROA2CHARS.freePackSlot(h);h.items.push(d.x);}}
 function leaveBattle(){const b=battle;plainFight=false;if(window.ROA2ANIM)ROA2ANIM.stop();$('battle').hidden=true;battle=null;if(window.ROA2HUD)ROA2HUD.refresh();if($('travel').hidden)SND.back();else SND.travel();
   if(b&&!b.team&&b.dropped&&b.over!=='monsters')for(const d of b.dropped){const u=[...b.units,...(b.fled||[])].find(x=>x.name===d.hero),h=u&&u.hero;if(!h)continue;const sl=ROA2CHARS.freePackSlot(h);if(sl>=0){d.x.slot=sl;if(!h.items.includes(d.x))h.items.push(d.x);}}

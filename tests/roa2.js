@@ -922,21 +922,39 @@ console.log('roa2 tests passed');
  assert.deepStrictEqual(R.unpack('{"format":"rabblings-heroes","version":1,"heroes":[null,5,{"hero":[]}]}',A).heroes,[]);
  console.log('roa2 roads and hero file tests passed');}
 
-{ // instant battle: the ground, the points, the chance and the matching
-  const I=require('../roa2/roa2instant.js'),P=require('../roa2/roa2points.js'),B=require('../roa2/roa2battle.js'),G=B.GRID,cells=new Uint8Array(G.columns*G.rows);
-  for(let r=0;r<G.rows;r++)cells[r*G.columns+12]=60;                         // a wall down the middle: nobody may start behind it
-  const base={scenario:0,heroes:[0,1,2,3,4,5,6].map(i=>({column:2+i%3,row:2+(i/3|0),facing:0,round:0})),monsters:[{monster:9,column:8,row:8,facing:0,round:0}]},ids=Array(20).fill(2),f=I.setUp(base,{cells},ids);
-  assert.strictEqual(f.monsters.length,20);assert.deepStrictEqual([f.monsters[0].column,f.monsters[0].row],[8,8],'the fight\'s own places first');
-  assert.strictEqual(new Set(f.monsters.map(m=>m.column+','+m.row)).size,20,'one to a square');
-  assert.ok(f.monsters.every(m=>m.column<12&&base.heroes.every(h=>Math.abs(h.column-m.column)+Math.abs(h.row-m.row)>=3)));
-  assert.strictEqual(I.setUp(base,{cells:cells.map((v,i)=>i%G.columns>6||i>=G.columns*6?60:0)},ids),null,'no room');
+{ // instant battle: the ground, the points, the chance, the matching, and heroes and creatures on either side
+  const I=require('../roa2/roa2instant.js'),P=require('../roa2/roa2points.js'),B=require('../roa2/roa2battle.js'),K=require('../roa2/roa2combat.js'),SP=require('../roa2/roa2spells.js'),G=B.GRID,cells=new Uint8Array(G.columns*G.rows);
+  for(let r=0;r<G.rows;r++)cells[r*G.columns+20]=60;                         // a wall: nobody may start behind it
+  const base={scenario:0,heroes:[0,1,2,3,4,5,6].map(i=>({column:3+i%3,row:8+(i/3|0),facing:0,round:0})),monsters:[{monster:9,column:14,row:9,facing:0,round:0}]},ids=Array(20).fill(2),f=I.setUp(base,{cells},20,ids),at=m=>m.column+','+m.row;
+  assert.strictEqual(f.monsters.length,20);assert.strictEqual(f.heroes.length,20);assert.ok(f.instant);
+  assert.strictEqual(new Set([...f.monsters,...f.heroes].map(at)).size,40,'one to a square');
+  assert.ok(f.monsters.every(m=>m.column<20&&f.heroes.every(h=>Math.abs(h.column-m.column)+Math.abs(h.row-m.row)>=3)));
+  assert.strictEqual(I.setUp(base,{cells:cells.map((v,i)=>i%G.columns>8||i>=G.columns*12?60:0)},20,ids),null,'no room');
+  { const g=I.setUp(base,{cells},[true,false,false,false],[{monster:2,behind:true},2,2,2]),near=(a,l)=>Math.min(...l.map(b=>Math.abs(a.column-b.column)+Math.abs(a.row-b.row)));
+    assert.ok(near(g.heroes[0],g.monsters)>=Math.max(...g.heroes.slice(1).map(h=>near(h,g.monsters)))-1,'archers and casters stand behind');assert.strictEqual(g.monsters[0].behind,undefined); }
   assert.strictEqual(I.chance(500,500,5),.5);assert.ok(I.chance(600,500,5)>.6&&I.chance(500,600,5)<.4);assert.strictEqual(I.chance(5,0,5),1);assert.strictEqual(I.chance(0,5,5),0);
-  for(const k of ['original','rabblings']){const w=P[k].hero,h={attack:10,parry:8,armour:2,lifeMax:30,damage:{count:1,sides:6,plus:4},attacks:1},v=x=>I.heroPoints({...h,...x},w),b=v({});
-    assert.strictEqual(P[k].points[2],100,'an ordinary Orc is 100');for(const x of [{attack:14},{parry:12},{armour:5},{lifeMax:60},{damage:{count:1,sides:6,plus:8}},{magic:{52:3}}])assert.ok(v(x)>b,k+' '+JSON.stringify(x)+' counts');
-    let n=0;const rng=()=>(n=(n*16807+11)%2147483647)/2147483647,o=I.opponents(P[k].points,1400,rng);assert.ok(o.ids.length>=1&&o.ids.length<=20&&Math.abs(o.points-1400)<200);
-    assert.strictEqual(o.points,I.total(o.ids.map(i=>P[k].points[i])));
-    const F=h,A={...h,missile:{value:12,damage:{count:1,sides:6,plus:4}}},t=I.partyPoints([F,F,A],w);assert.strictEqual(t.all,t.sum+t.bonus);assert.ok(t.bonus>0,'fighters with an archer behind');assert.strictEqual(I.partyPoints([F,F,F],w).bonus,0);}
-  {const sp=[];sp[51]={id:52,cost:-1};const u={astralMax:46,level:1,spells:Array(85).fill(8)},m=(c,l)=>I.magicOf({...u,level:l},sp,()=>c);assert.strictEqual(m(.5,1)[52],2);assert.deepStrictEqual(m(.2,1),{},'too unsure to cast');assert.deepStrictEqual(I.magicOf({astralMax:0},sp,()=>1),{});}
-  assert.strictEqual(I.opponents({1:50,2:900},10,Math.random).ids.length,1,'always somebody');
+  assert.ok(Math.abs(I.measured(0,0,.7)-.7)<1e-9);assert.ok(I.measured(300,300,.1)>.95);
+  const h={name:'A',level:1,attack:10,parry:8,armour:2,life:30,lifeMax:30,astral:0,astralMax:0,magic_resistance:0,damage:{count:1,sides:6,plus:4},attacks:1};let n=0;const rng=()=>(n=(n*16807+11)%2147483647)/2147483647;
+  for(const k of ['original','rabblings']){const w=P[k].hero,v=x=>I.heroPoints({...h,...x},w),b=v({});
+    assert.strictEqual(P[k].points[2],100,'an ordinary Orc is 100');for(const x of [{attack:14},{armour:5},{lifeMax:60},{damage:{count:1,sides:6,plus:8}},{magic:{52:3}}])assert.ok(v(x)>b,k+' '+JSON.stringify(x)+' counts');
+    // more of anything never costs points
+    for(let a=2;a<20;a+=3)for(let q=0;q<16;q+=3)for(let r=0;r<10;r+=3)for(const m of [null,{value:a,damage:{count:1,sides:6,plus:5}}]){const x={attack:a,parry:q,armour:r,missile:m},o=v(x);for(const y of [{attack:a+1},{parry:q+1},{armour:r+1},{lifeMax:33},{level:9}])assert.ok(v({...x,...y})>=o,k+' '+JSON.stringify([x,y]));}
+    const cands=[...Object.keys(P[k].points).map(id=>({v:P[k].points[id]/100,back:id%5===0,id:+id})),{v:6,back:true,once:true,p:1},{v:7,back:false,once:true,p:2}];
+    for(const t of [300,1400,6000]){const o=I.muster(cands,t,w,rng);assert.ok(o.list.length>=1&&o.list.length<=I.MOST&&Math.abs(o.all-t)<t*.12,k+' '+t+' '+o.all);for(const c of o.list)if(c.once)assert.strictEqual(o.list.filter(x=>x===c).length,1,'a hero comes once');}
+    assert.strictEqual(I.muster(cands.filter(c=>c.v>1),10,w,rng).list.length,1,'always somebody');assert.strictEqual(I.muster([],10,w,rng),null);
+    const A={...h,missile:{value:12,damage:{count:1,sides:6,plus:4}}},m=x=>I.heroMember(x,w),t=I.armyPoints([m(h),m(h),m(A)],w);assert.strictEqual(t.all,t.sum+t.bonus);assert.ok(t.bonus>0,'fighters with an archer behind them');assert.strictEqual(I.armyPoints([m(h),m(h)],w).bonus,0);}
+  // creatures on our side are ours to move, heroes among the foes are the computer's
+  const def=(id,x)=>({id,name:'C'+id,picture:1,attack:10,parry:6,armour:1,attacks:1,life:{count:0,sides:6,plus:15},astral:{count:0,sides:6,plus:0},damage:{count:1,sides:6,plus:2},damage2:null,magic_resistance:0,level:1,move:6,spell_list:null,...x}),M=[1,2,3].map(i=>def(i)),
+    X={fight:K,monsters:M,fields:[{cells}],rules:{...K.DEFAULT_RULES,morale_rout:true},options:{}};
+  const d=I.deploy(X,[h,2,3],[1,{...h,name:'B'},h],base,rng),b=B.startBattle(d.fight,X.fields[0],d.team,M,{fight:K,rules:X.rules,rng}),who=id=>b.units.find(u=>u.id===id);
+  assert.deepStrictEqual(b.units.map(u=>[u.id,u.side,u.monster==null]),[['h0','party',true],['h1','party',false],['h2','party',false],['m0','monsters',false],['m1','monsters',true],['m2','monsters',true]]);
+  assert.ok(B.own(who('h1'))&&!B.own(who('m1')));assert.strictEqual(who('h1').name,'C2');
+  who('h0').life=who('h1').life=-20;assert.ok(!B.check(b),'a creature of ours still stands');who('m0').life=who('m1').life=-20;who('m2').life=8;B.newRound(b);assert.ok(!b.over,'no pack gives up in an instant battle');
+  who('m2').life=-20;assert.strictEqual(B.check(b),'party');
+  { const c=B.startBattle(I.deploy(X,[2],[1],base,rng).fight,X.fields[0],I.deploy(X,[2],[1],base,rng).team,M,{fight:K,rules:X.rules,rng}),u=c.units[0],v=c.units[1];
+    const x=c.newMonster(c,M[2],true,v,'monsters'),y=c.newMonster(c,M[2],true,u,'party'),z=c.newMonster(c,M[2],false,v,'monsters');assert.deepStrictEqual([x.side,y.side,z.side],['monsters','party','party']);assert.ok(!B.own(y)&&!B.own(z));
+    v.life=-20;assert.strictEqual(B.check(c),'party','what was called does not keep a fallen side in the fight'); }
+  // the same army on both sides is an even fight, and a trial leaves the fighters as they were
+  { const team=[h,{...h,name:'B'},2,2],was=JSON.stringify(team);let w=0;for(let i=0;i<600;i++)w+=I.trial(X,team,team,base,rng);assert.ok(w>240&&w<360,'even: '+w);assert.strictEqual(JSON.stringify(team),was); }
   console.log('roa2 instant battle tests passed');
 }

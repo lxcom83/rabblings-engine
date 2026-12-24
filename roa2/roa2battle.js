@@ -177,9 +177,12 @@ function heroPoints(h,R,opts){const base=opts.heroMove||8;if(!opts.items||!h.ite
 function makeBattle(fight,field,party,monsterDefs,opts){
   const F=opts.fight,rules={...F.DEFAULT_RULES,...(opts.rules||{})},rng=opts.rng||Math.random;
   const units=[],waiting=[];
-  party.slice(0,7).forEach((h,i)=>{const p=fight.heroes[i];if(!p)return;
-    units.push({...h,id:'h'+i,column:p.column,row:p.row,facing:p.facing,move:heroPoints(h,rules,opts),figure:h.figure,joins:p.round});});
-  fight.monsters.forEach((m,i)=>{const def=monsterDefs[m.monster-1];if(!def)return;
+  // anybody can stand on either side (the Instant Battle): a creature among the party's fighters comes with its number in
+  // `monster`, a hero among the foes as the `hero` of their place, a fighter ready made
+  party.slice(0,Math.max(7,fight.heroes.length)).forEach((h,i)=>{const p=fight.heroes[i];if(!p)return;
+    units.push({...h,id:'h'+i,column:p.column,row:p.row,facing:p.facing,move:h.monster!=null?h.move||6:heroPoints(h,rules,opts),figure:h.figure,joins:p.round});});
+  fight.monsters.forEach((m,i)=>{if(m.hero){units.push({...m.hero,side:'monsters',id:'m'+i,column:m.column,row:m.row,facing:m.facing,move:heroPoints(m.hero,rules,opts),joins:0});return;}
+    const def=monsterDefs[m.monster-1];if(!def)return;
     const u={...F.monsterFighter(def,rules,rng,0),id:'m'+i,name:def.name,column:m.column,row:m.row,facing:m.facing,move:def.move||6,
       figure:def.picture,monster:m.monster,joins:m.round};
     (m.round?waiting:units).push(u);});
@@ -187,11 +190,12 @@ function makeBattle(fight,field,party,monsterDefs,opts){
   units.filter(u=>u.joins).forEach(u=>{u.joins=0;});b.monsterDefs=monsterDefs;b.newMonster=(...x)=>newMonster(F,...x);b.tried=new Set();
   return b;}
 // a creature called into the fight: it stands on the nearest open square and acts from the next round on
-function newMonster(F,b,def,friend,by){let at=null;for(let r=0;r<H;r++)for(let c=0;c<W;c++){if(!openSquare(b.field,c,r)||occupied(b,c,r))continue;
+// (friend: it fights for the side of its caller, by itself)
+function newMonster(F,b,def,friend,by,side){let at=null;for(let r=0;r<H;r++)for(let c=0;c<W;c++){if(!openSquare(b.field,c,r)||occupied(b,c,r))continue;
     const d=Math.abs(c-by.column)+Math.abs(r-by.row);if(!at||d<at.d)at={c,r,d};}
   if(!at)return null;b.called=(b.called||0)+1;
   const u={...F.monsterFighter(def,b.rules,b.rng,0),id:'c'+b.called,name:def.name,column:at.c,row:at.r,facing:by.facing||0,move:def.move||6,figure:def.picture,monster:def.id,joins:0};
-  if(friend){u.side='party';u.ally=true;}b.units.push(u);b.acted.add(u.id);return u;}
+  side=side||'party';u.side=friend?side:side==='party'?'monsters':'party';if(friend||u.side==='party')u.ally=true;b.units.push(u);b.acted.add(u.id);return u;}
 const alive=(b,u)=>u.life>b.rules.knocked_out_at;
 // under a spell that takes the turn away; a dominated fighter still acts, for the other side
 const held=u=>!!(u.status&&u.status.kind!=='dominated');
@@ -312,13 +316,13 @@ function attack(b,u,t){if(!alive(b,u)||held(u)||!adjacent(u,t)||!alive(b,t)||b.a
   check(b);return res;}
 // A foe turned to stone or into a toadstool, or fighting for the heroes, is out of it: the heroes have won when nobody else stands.
 const out=u=>!!(u.status&&(u.status.kind==='petrified'||u.status.kind==='toadstool'));
-function check(b){const up=s=>b.units.some(u=>alive(b,u)&&!out(u)&&(s==='party'?own(u):u.side===s&&!u.turned))||(s==='monsters'&&b.waiting.length);
+function check(b){const up=s=>b.units.some(u=>alive(b,u)&&!out(u)&&(s==='party'?own(u):u.side===s&&!u.turned&&!(b.fight.instant&&u.ally)))||(s==='monsters'&&b.waiting.length);
   // Heroes who got away save the party. When nobody got away and all who stand are stone or under a foe's will, the program calls it lost.
-  if(!up('party'))b.over=b.fled&&b.fled.some(u=>u.monster==null&&alive(b,u))?'fled':'monsters';else if(!up('monsters'))b.over='party';
+  if(!up('party'))b.over=b.fled&&b.fled.some(u=>(u.monster==null||b.fight.instant)&&(u.home||u.side)==='party'&&alive(b,u))?'fled':'monsters';else if(!up('monsters'))b.over='party';
   if(b.over&&b.S)for(const u of b.units)if(u.monster==null&&u.turned)b.S.freed(b,u);return b.over;}
 function tryRecover(b,u){if(!u.status||!b.S||b.tried&&b.tried.has(u.id))return;(b.tried||(b.tried=new Set())).add(u.id);b.S.recover(b,u);}
 // in panic: away from the foes to the nearest edge, and off the field
-function runAway(b,u){const edge=(c,r)=>Math.min(c,r,W-1-c,H-1-r);if(atEdge(b,u)){b.units.splice(b.units.indexOf(u),1);if(u.monster==null)(b.fled||(b.fled=[])).push(u);
+function runAway(b,u){const edge=(c,r)=>Math.min(c,r,W-1-c,H-1-r);if(atEdge(b,u)){b.units.splice(b.units.indexOf(u),1);if(u.monster==null||b.fight.instant)(b.fled||(b.fled=[])).push(u);
     b.log.push([b.round,u.name,'runs from the fight',null]);if(b.ev)b.ev.push({k:'flee',id:u.id});b.acted.add(u.id);check(b);return;}
   let best=null;for(const s of reach(b,u).values()){const o=[[0,1],[0,-1],[1,0],[-1,0]].some(([x,y])=>{const c=s.c+x,r=s.r+y;return c<0||r<0||c>=W||r>=H||b.field.cells[r*W+c]===OFF_FIELD;}),v=o?-100+s.d:edge(s.c,s.r)*4-s.d*.1;if(!best||v<best.v)best={...s,v};}
   if(best&&(best.c!==u.column||best.r!==u.row))moveTo(b,u,best.c,best.r);b.acted.add(u.id);}
@@ -328,7 +332,7 @@ function autoTurn(b,u){
   tryRecover(b,u);if(u.status&&u.status.kind==='fleeing')return runAway(b,u);
   if(held(u)){b.log.push([b.round,u.name,'is '+(u.status.kind==='toadstool'?'a toadstool':u.status.kind),null]);b.acted.add(u.id);return;}
   if(b.S&&u.astral&&!(b.noMagic&&u.side==='party')){const pick=b.S.autoCast(b,u,spellsOf(b,u));
-    if(pick&&(pick[1].side===u.side||!foesNextTo(b,u).length||u.side==='monsters')&&castSpell(b,u,pick[0],pick[1]))return;}
+    if(pick&&(pick[1].side===u.side||!foesNextTo(b,u).length||u.side==='monsters'||b.fight.instant)&&castSpell(b,u,pick[0],pick[1]))return;}
   if(!foesNextTo(b,u).length&&u.missile){const shots=b.units.filter(t=>canShoot(b,u,t)).sort((x,y)=>
       (Math.abs(x.column-u.column)+Math.abs(x.row-u.row))-(Math.abs(y.column-u.column)+Math.abs(y.row-u.row)));
     if(shots.length){shoot(b,u,shots[0]);return;}}
@@ -396,7 +400,7 @@ function newRound(b){if(b.over)return b.over;
     b.pack=b.units.filter(x=>x.side==='monsters'&&alive(b,x));}   // a fresh wave starts a new pack: earlier dead no longer count
   // morale: a monster pack beaten below the threshold routs, ending the mop-up (party win). Never while reinforcements
   // are still due; and after a wave joins, only the pack as it stood then counts.
-  if(b.rules.morale_rout&&!b.over&&!b.waiting.length){const grp=b.pack||b.units.filter(u=>u.side==='monsters');
+  if(b.rules.morale_rout&&!b.fight.instant&&!b.over&&!b.waiting.length){const grp=b.pack||b.units.filter(u=>u.side==='monsters');
     const max=grp.reduce((a,u)=>a+(u.lifeMax||0),0),cur=grp.reduce((a,u)=>a+Math.max(0,u.life),0);
     if(grp.length&&max&&cur<max*b.rules.morale_hp_percent/100){b.over='party';b.routed=true;b.log.push([b.round,'The enemies','rout',null]);}}
   if(b.lying)b.lying.clear();startRound(b);
@@ -409,6 +413,6 @@ function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(figh
   b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.monsterSpells=opts.monsterSpells||null;b.alive=alive;check(b);return b;}
 
 const api={FACE,faceOf,pose,strides,own,tryRecover,held,meter,unrle,loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,objectOffsets,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
-  GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,sideOrder,foesNextTo,alive,openSquare};
+  GRID:{columns:W,rows:H},startBattle,check,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,sideOrder,foesNextTo,alive,openSquare};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
 })(typeof window!=='undefined'?window:globalThis);

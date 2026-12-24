@@ -137,7 +137,7 @@ function castable(b,u,spells){
     if(e.item&&!carries(u,[e.item]))return false;
     return u.astral>=Math.max(1,s.cost,e.needs||0,(e.start||0)+(e.each&&e.ask?e.each:0));});}
 function canTarget(b,u,s,t){const e=BATTLE_SPELLS[s.id];if(!e||!t)return false;
-  if(e.target==='corpse')return t.side!=='party'&&t.monster!=null&&!b.alive(b,t);
+  if(e.target==='corpse')return t.side!==u.side&&t.monster!=null&&!b.alive(b,t);
   if(!b.alive(b,t))return false;const near=dist(u,t)===1,friend=t.side===u.side;
   if(e.target==='self')return t===u;
   if(e.target==='foe')return !friend;if(e.target==='near')return !friend&&near;
@@ -175,7 +175,7 @@ function recover(b,t){const st=t.status;if(!st)return true;const sr={...DEFAULT_
 const wake=t=>{if(t.status&&t.status.wakes)t.status=null;};
 const under=t=>t.status&&UNDER[t.status.kind]||0;
 
-function call(b,id,friend,near){const def=b.monsterDefs&&b.monsterDefs[id-1];if(!def||!b.newMonster)return null;return b.newMonster(b,def,friend,near);}
+function call(b,id,friend,near,by){const def=b.monsterDefs&&b.monsterDefs[id-1];if(!def||!b.newMonster)return null;return b.newMonster(b,def,friend,near,(by||near).side);}
 // Cast one spell in a battle. Returns 'ok', 'failed' or null (not allowed). opts.power: what the caster chose to put in.
 function cast(b,u,s,t,opts={}){
   const sr={...DEFAULT_SPELL_RULES,...(b.spellRules||{})},e=BATTLE_SPELLS[s.id],rng=b.rng;
@@ -222,7 +222,7 @@ function cast(b,u,s,t,opts={}){
   else if(e.does==='heal'){let n=monster?7:Math.min(opts.power||1e9,t.lifeMax-t.life,Math.floor(u.astral/e.each));
     n=Math.min(n,t.lifeMax-t.life);pay=monster?s.cost>0?s.cost:7:Math.max(e.least,n*e.each);if(pay>u.astral)pay=u.astral;t.life+=n;
     say(u.name,'casts '+name+' on',t.name+' (+'+n+' life, now '+t.life+')');}
-  else if(e.does==='raise'){const c=call(b,e.monster,true,t);if(!c)return lose(half(pay));b.units.splice(b.units.indexOf(t),1);say(c.name,'rises and fights for',u.name);}
+  else if(e.does==='raise'){const c=call(b,e.monster,true,t,u);if(!c)return lose(half(pay));b.units.splice(b.units.indexOf(t),1);say(c.name,'rises and fights for',u.name);}
   else if(e.does==='demon'){
     const D=e.demon,no=(what,n)=>{u.astral=Math.max(0,u.astral-n);say(u.name,what,null);return 'failed';};
     const come=(id,friend,n)=>{const c=call(b,id,friend,u);if(!c)return no('calls, and nothing comes',n);u.astral=Math.max(0,u.astral-n);say(c.name,friend?'comes and fights for':'comes, and attacks',u.name);return 'ok';};

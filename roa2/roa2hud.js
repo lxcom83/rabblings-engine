@@ -15,11 +15,11 @@ const S=()=>ROA2BATTLE;
 // ---- pictures: a hero's portrait (CHEADS, through the roster), otherwise the head of their battle figure
 const faces=new Map();
 let rosterA=null;
-function heroRecord(u){const list=[...((battle&&battle.team)||[]),...(heroes||[]),...(typeof createdParty!=='undefined'?createdParty:[])];return list.find(h=>h&&h.name===u.name)||null;}
+function heroRecord(u){if(u.hero)return u.hero;const list=[...((battle&&battle.team)||[]),...(heroes||[]),...(typeof createdParty!=='undefined'?createdParty:[])];return list.find(h=>h&&h.name===u.name)||null;}
 function figureHead(u){const set=figures(u.figure);if(!set)return null;const sq=S().pose(set,u,'stand',1);const fr=sq&&sq.frames[0];if(!fr)return null;
   const src=fr.c,w=src.width,h=Math.min(src.height,Math.max(8,Math.round(w*1.05)));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h,0,0,w,h);return c;}
-function face(u){const h0=u.side==='party'?heroRecord(u):null;const k=(u.side||'')+'|'+u.name+'|'+u.figure+'|'+(h0&&h0.picture);if(faces.has(k))return faces.get(k);let c=null;
-  if(u.side==='party'){try{if(!artHeads)artHeads=ROA2ART.heads(star);
+function face(u){const h0=u.monster==null?heroRecord(u):null;const k=(u.side||'')+'|'+u.name+'|'+u.figure+'|'+(h0&&h0.picture);if(faces.has(k))return faces.get(k);let c=null;
+  if(h0){try{if(!artHeads)artHeads=ROA2ART.heads(star);
       if(!rosterA)rosterA=ROA2ROSTER.adapter({rules,heads:()=>artHeads,figures:()=>artFigs,modPortraits:()=>modPortraits,ready:[],skillTests:()=>skillTests});
       const h=h0;if(h&&h.picture!=null)c=rosterA.portrait(h);}catch(e){c=null;}}
   if(!c)c=figureHead(u);faces.set(k,c);return c;}
@@ -85,7 +85,8 @@ function repeatLast(u){const b=battle,a=u&&lastAct[u.id];if(!a)return;const t=a.
   if(a.k==='attack'&&t&&S().alive(b,t)){if(S().foesNextTo(b,u).includes(t))S().attack(b,u,t);else if(S().canShoot&&S().canShoot(b,u,t))S().shoot(b,u,t);else say(t.name+' is out of reach now.');return;}
   if(a.k==='cast'&&t&&S().alive(b,t)){const sp=spellBook&&spellBook.spells[a.spell-1];if(sp&&S().castSpell(b,u,sp,t)!=null)countCast(u,sp.id);else say('That spell cannot be cast at '+t.name+' now.');return;}
   say('Nothing to repeat.');}
-function state(){const b=battle,u=bsel||bvFocus(b);const party=b.units.filter(x=>x.side==='party');
+function state(){const b=battle,u=bsel||bvFocus(b);let party=b.units.filter(x=>x.side==='party');
+  if(party.length>7){const up=party.filter(x=>S().alive(b,x)),k=Math.max(0,up.indexOf(bsel));party=up.slice(Math.max(0,Math.min(k-2,up.length-6))).slice(0,6);}   // a big army: the six round whoever's turn it is
   const sel=bsel;const acted=sel?b.acted.has(sel.id):true,mp=sel?S().mpOf(b,sel):0,pay=w=>!!sel&&!acted&&S().canPay(b,sel,w),C=S().MP_COST;
   const hasSpells=!!(sel&&b.S&&b.S.castable(b,sel,S().spellsOf(b,sel)).length);
   const canAttack=!!(sel&&!acted&&pay('attack')&&(S().foesNextTo(b,sel).length||(S().canShoot&&b.units.some(t=>t.side!==sel.side&&S().alive(b,t)&&S().canShoot(b,sel,t)))));
