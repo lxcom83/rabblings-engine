@@ -65,7 +65,11 @@ function frontPush(e){if(e.type!=='move')FR.hit=true;if(FR.waiter){const w=FR.wa
  addEventListener('keydown',e=>{if(box.hidden)return;if(e.key.length===1||/^(Enter|Escape|Backspace|Arrow|Space)/.test(e.key)){e.preventDefault();ac();frontPush({type:'key',key:e.key===' '?' ':e.key});}});
  box.querySelector('.opt').onclick=()=>{FR.leave=true;frontPush({type:'key',key:'Escape'});};}
 function frontIO(){const cv=$('front').firstElementChild,ctx=cv.getContext('2d'),img=ctx.createImageData(320,200);
-  return {show(S){S.rgba(img.data);ctx.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),
+  return {show(S){S.rgba(img.data);
+      /* the death film in Classic plays inside the play screen, as the original's: only its picture of the window (film pixels
+         from (74, 38), 172 x 124) is shown, at (52, 9) over the original's screen (measured on DOSBox, pixel for pixel) */
+      if(FR.clip){const [X,Y,W,H,dx,dy]=FR.clip,d=img.data,o=new Uint8ClampedArray(d.length);for(let y=Y;y<Y+H;y++)for(let x=X;x<X+W;x++){const a=(y*320+x)*4,b=((y+dy)*320+x+dx)*4;o[a]=d[b];o[a+1]=d[b+1];o[a+2]=d[b+2];o[a+3]=255;}d.set(o);}
+      ctx.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),
     input(ms){return new Promise(r=>{if(FR.q.length)return r(FR.q.shift());FR.waiter=r;if(ms)setTimeout(()=>{if(FR.waiter===r){FR.waiter=null;r(null);}},ms);});},
     skip(){if(!FR.hit)return false;FR.hit=false;FR.q.length=0;return true;},
     voice(n){const v=G&&G.sound(String(n).padStart(2,'0'));ac();if(!v||!AC||mute)return new Promise(r=>setTimeout(r,v?v.samples.length/v.rate*1000:0));
@@ -84,12 +88,16 @@ async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(
       else if(c==='journey'){const l=saves(g);if(!l.length)continue;const k=await F.journey(l.map(x=>x.name+', '+x.place));if(k>=0){$('front').hidden=true;loadGame(g,l[k].n);return;}}}}
   catch(e){console.error(e);$('front').hidden=true;showTitle();alert('Could not start: '+e.message);}}
 
+/* the original's fade to black at the end of the death film (about 0.6 s, measured): the whole page dims, then comes back for what follows */
+function fadeBlack(ms){return new Promise(r=>{const t0=performance.now(),b=document.body,st=t=>{const k=Math.min(1,(t-t0)/ms);b.style.filter='brightness('+(1-k)+')';if(k<1)requestAnimationFrame(st);else{setTimeout(()=>{b.style.filter='';r();},30);}};requestAnimationFrame(st);});}
 /* a film in the middle of play: the game stops, the film shows on the front screen, then play goes on */
 let cutQ=Promise.resolve();   /* films come one after another, never two at once */
-function cut(list){return cutQ=cutQ.then(()=>cut1(list));}
-async function cut1(list){list=(list||[]).filter(n=>n!=null&&n!=='');if(!list.length||!G)return;running=false;closeAll();if(classic&&classic.cur)classic.cur.hidden=true;
-  $('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;FR.leave=false;
+function cut(list,inWin){return cutQ=cutQ.then(()=>cut1(list,inWin));}
+async function cut1(list,inWin){list=(list||[]).filter(n=>n!=null&&n!=='');if(!list.length||!G)return;running=false;closeAll();if(classic&&classic.cur)classic.cur.hidden=true;
+  const win=inWin&&classic&&classic.on;if(win){classic.frame();FR.clip=[52,9,172,124,22,29];$('front').style.background='transparent';}else $('hud').hidden=true;
+  $('front').hidden=false;FR.q.length=0;FR.hit=false;FR.leave=false;
   try{const F=new UWFront.Front(G,R,frontIO());for(const n of list){FR.hit=false;await F.film(n);if(FR.leave)break;}}catch(e){console.error(e);}
+  if(win){FR.clip=null;$('front').style.background='';}
   frontIO().stopVoice();$("front").hidden=true;if(game){$("hud").hidden=false;last=performance.now();running=true;}}
 
 /* ---------- title, new game ---------- */
@@ -132,10 +140,10 @@ const ui={msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of Strin
   runes:()=>show('magic'),map:()=>show('map'),tune(){show('tune');},shrine(){ask(game.t1(13)?'Chant the mantra':'',s=>game.chant(s));},
   book(h,t){mid(h.replace(/^You see /,''),el('p',{style:'white-space:pre-wrap;max-height:60vh;overflow:auto',textContent:t.replace(/\\\w/g,'')}));},
   gem(W){const b=el('div',{className:'grid2'});for(const w of W)b.append(el('button',{textContent:w.name,onclick:()=>{closeAll();game.enter(w.level,w.square[0]+.5,w.square[1]+.5);}}));mid('The blackrock gem',el('p',{className:'small',textContent:'Free choice is on in the rules file, so choose a world.'}),b);},
-  film:l=>cut(l),
+  film:(l,inWin)=>cut(l,inWin),
   vision(v){view.vision=Object.assign({},v);},
   /* death: in Classic, as the original (seen on DOSBox, killed by the skeletons of level 4): after the skull, back to the game's own main menu */
-  ending(k){if(k==='death'&&classic&&classic.on){front(which);return;}   /* (no save is made: the original keeps the last one) */if(k==='death'){const s=saves(which);mid('You have died',el('p',{textContent:'The Abyss claims another.'}),el('div',{className:'grid2'},s.length?el('button',{className:'go',textContent:'Load the last save',onclick:()=>loadGame(which,s[0].n)}):'',el('button',{textContent:'Main menu',onclick:showTitle})));$('mid').querySelector('.x').hidden=true;}
+  ending(k){if(k==='death'&&classic&&classic.on){running=false;fadeBlack(600).then(()=>front(which));return;}   /* (no save is made: the original keeps the last one) */if(k==='death'){const s=saves(which);mid('You have died',el('p',{textContent:'The Abyss claims another.'}),el('div',{className:'grid2'},s.length?el('button',{className:'go',textContent:'Load the last save',onclick:()=>loadGame(which,s[0].n)}):'',el('button',{textContent:'Main menu',onclick:showTitle})));$('mid').querySelector('.x').hidden=true;}
    else if(k==='win'){const F=R.films||{};running=false;save('auto');cut([F.ending,F.credits]).then(()=>{running=false;front(which);});}else if(k==='tyball')ui.msg('Tyball falls.');else if(k==='sleep'){ui.flash('#000');save('auto');}}};
 
 /* ---------- panels ---------- */

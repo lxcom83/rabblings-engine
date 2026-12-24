@@ -300,7 +300,7 @@ class Game{
   died(){const P=this.P,F=this.R.films||{},S=this.R.story||{},uw2=this.G.uw2;
     if(!uw2&&P.sapling&&S.silver_tree!==false){const t=P.sapling;this.ui.film([F.sapling]).then(()=>{this.revive(t.no,t.x,t.y);if(S.silver_tree==='once'){const L=this.level(t.no),tl=L&&L.tiles[Math.floor(t.y)*64+Math.floor(t.x)];if(tl){const k=tl.list.findIndex(o=>o.id===458);if(k>=0)tl.list.splice(k,1);}P.sapling=null;}});return;}
     if(uw2&&this.no>=8&&S.gem_returns!==false){const g=this.gemRoom();if(g){this.ui.film([F.death]).then(()=>{this.revive(g.no,g.x,g.y);this.say(this.t1(361));});return;}}
-    this.ui.film([F.death]).then(()=>this.ui.ending('death'));}
+    this.ui.film([F.death],true).then(()=>this.ui.ending('death'));}   /* true: in the original's window */
   revive(no,x,y){const P=this.P;P.dead=false;P.hp=P.maxhp;P.mana=Math.max(P.mana,0);P.poison=0;this.enter(no,x,y);this.ui.changed('stats');}
   gemRoom(){for(let n=0;n<8;n++){const L=this.level(n);if(!L)continue;for(let i=0;i<4096;i++)for(const o of L.tiles[i].list)if(o.id===360){const x=i%64+.5,y=(i>>6)+.5;
       for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]]){const tt=L.world.tile(x+dx,y+dy);if(tt&&tt.type===1)return {no:n,x:x+dx,y:y+dy};}return {no:n,x,y};}}return null;}

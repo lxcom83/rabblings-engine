@@ -92,17 +92,20 @@ class Film{
     try{for(let k=0;k<this.script.length;k++){const c=this.script[k],a=c.a;
       if(E.trace)E.trace(k,c,this.at);
       /* wait for the frame each command is stamped with; 999 means straight after the last, and commands stamped like the one that opened a new file belong to the old one */
-      if((this.anim||this.cv)&&c.frame<999&&!(this.opened!=null&&c.frame<=this.opened)&&c.frame>this.at)await this.playTo(c.frame,false);
+      if(c.cmd!==7&&(this.anim||this.cv)&&c.frame<999&&!(this.opened!=null&&c.frame<=this.opened)&&c.frame>this.at)await this.playTo(c.frame,false);   /* (a repeat's stamp is its length, not a frame to wait for) */
       switch(c.cmd){
         case 0:this.say(a[0],a[1]);this.draw();break;
         case 0xd:this.say(a[0],a[1]);this.draw();speaking=E.voice(a[2]);break;
-        case 3:await this.tick(a[0]*500);break;
+        case 3:await this.tick(a[0]*(a[0]>=999?500:1083));break;   /* a wait: the death film's 3 lasts 3.25 s in the original (measured), about 1.08 s a step */
         case 4:await this.playTo(a[0],false);break;
         case 0xe:{/* lip-sync: while the line is still being spoken, play the last a frames over and over (a talking mouth) */
           let done=false;speaking.then(()=>done=true);await this.tick(0);const end=this.at,from=Math.max(0,end-a[0]);if(end>from)while(!done){this.at=from;await this.playTo(end,false);}else await this.loopWhile(speaking);break;}
         case 5:await this.loopWhile(speaking);this.at=0;this.opened=null;break;   /* the end of a segment: frames count again from 0 */
         case 6:k=this.script.length;break;
-        case 7:if(rep===null)rep=a[0];if(rep-->0){let j=k-1;while(j>0&&this.script[j].cmd!==8)j--;k=j-(j===0?1:0);this.at=0;}else rep=null;break;   /* repeat from the last file opened (or the start) */
+        /* repeat: play the last n frames (n is the command's stamp) a[0] more times. Measured on DOSBox with the death film (36 frames
+           at 10 a second, then the skull's eyes glint 5 frames at a time for about 5.8 s): it used to restart the whole film */
+        case 7:{const A=this.anim;if(!A||A.frames<2)break;const n=Math.max(1,c.frame),end=this.at>0?this.at:A.frames-1,from=Math.max(0,end-n+1),ms=1000/Math.max(1,A.rate);
+          for(let r=0;r<a[0];r++)for(let f=from;f<=end;f++){this.at=f;this.draw();await this.tick(ms);}this.at=end;break;}
         case 8:{const part=a[1]===996?0:a[1];this.cv=null;this.over=null;this.opened=c.frame;this.open(a[0]===996?28+Math.floor(Math.random()*4):part);this.draw();break;}
         case 9:await this.fadeTo(0,a[0]);this.text=[];break;
         case 0xa:await this.fadeTo(1,a[0]);break;
