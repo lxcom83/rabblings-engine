@@ -117,7 +117,7 @@ function create(opts){const mix=opts&&opts.mixer;let ctx=null,gain=null,send=nul
   set on(v){on=!!v;if(!on&&send)send({stop:1}),current=null;},get on(){return on;},
   setVolume(v){level=v*2*LOUD;v=level;if(gain){gain.gain.cancelScheduledValues(0);gain.gain.value=v;}},
   /* die away over so many milliseconds, then stop */
-  fade(ms){if(!gain||!ms){this.stop();return;}const t=ctx.currentTime,mine=current;gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.linearRampToValueAtTime(0,t+ms/1000);XeenClock.later(()=>{if(current===mine)this.stop();gain.gain.cancelScheduledValues(0);gain.gain.value=level;},ms+30);},
+  fade(ms){if(!gain||!ms){this.stop();return;}const t=ctx.currentTime,mine=current;gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.linearRampToValueAtTime(0,t+ms/1000);const over=()=>{const left=t+ms/1000-ctx.currentTime;if(left>0){setTimeout(over,left*1000+30);return;}if(current===mine)this.stop();gain.gain.cancelScheduledValues(0);gain.gain.value=level;};setTimeout(over,ms+30);}   /* by the sound's own time, whatever the game's clock does */,
   /* for tests: render seconds of a song, or of effect n of a driver file, without a page: [right, left] */
   _render(bytes,seconds,rate,n){const C=[Synth(rate),Synth(rate)],d=Driver(C),N=Math.floor(seconds*rate),out=[new Float32Array(N),new Float32Array(N)],clock={left:0};if(n==null)d.play(bytes);else d.fx(bytes,n);
    pour(d,C,out,clock,rate/TICKS);return out;}};

@@ -324,6 +324,7 @@ async function loadSave(d,a){unmoved='new';
   if(fresh){const all=fresh.members.flatMap(x=>x.gear||[]);for(const g of [...pl.party.members.flatMap(m=>m.gear||[]),...(pl.pack||[]).map(i=>i.g).filter(Boolean)])if(!g.v&&g.bonus&&all.some(x=>x.cat===g.cat&&x.mat===g.mat&&x.id===g.id&&x.bonus===g.bonus))g.v=2;}}   /* moved to the pack or another hero */
  game.altCache=null;
  {const mine=advSides(a);game.done=new Set([...game.done].filter(x=>!mine.includes(x.split(':')[0])).concat((d.done||[]).filter(x=>mine.includes(x.split(':')[0]))));}
+ if(sides.swords&&sides.swords.play&&d.plays.swords&&XeenOldSaves.elder(sides.swords.play,game.done,m=>{setMax(m);m.hp=Math.min(m.hp,m.maxHp);m.sp=Math.min(m.sp,m.maxSp);},gearName))tell('An older version gave armour in place of the Elder weapons. They are weapons now.');
  {const seen=new Set();for(const k of Object.keys(sides)){const pl=sides[k].play;if(pl&&pl.edits&&!seen.has(pl)){seen.add(pl);for(const e of pl.edits)applyEdit(e);}}}
  if(!d.doneV){const mine=advSides(a);for(const k of [...game.done])if(mine.includes(k.split(':')[0])&&!k.includes('#')&&!k.endsWith('~old')){game.done.delete(k);game.done.add(k+'~old');}}   /* older saves quietened a whole square where the game changed one line: put right as each square comes up */
  if(!sides[d.side]||advOf(d.side)!==a){startParty();toast('Welcome back.');return;}   /* an old save that ended in the other adventure: keep the progress, start at the party's spot */
@@ -336,7 +337,7 @@ function makePlay(sd){const P=XEEN.readParty(sd.cur.get('maze.chr'),sd.cur.get('
  /* (ours) the CD's DARK.CUR says Vertigo, which is on the Clouds side: with the Darkside alone that is a place off the edge of a sea */
  {const m=P&&sd.key==='dark'&&sd.mazes.get(P.map);if(m&&m.outdoors&&(P.x>15||P.y>15)&&sd.mazes.has(29))Object.assign(P,CASTLEVIEW);}
  if(P)for(const m of P.members){setMax(m);if(m.hp>m.maxHp)m.maxHp=m.hp;if(m.sp>m.maxSp)m.maxSp=m.sp;}
- return {gid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),home:sd.key,tables:1,food:P?P.food:0,day:P?P.day:1,year:P?P.year:0,minutes:P?P.minutes:480,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}
+ return {gid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),home:sd.key,tables:1,elder:1,food:P?P.food:0,day:P?P.day:1,year:P?P.year:0,minutes:P?P.minutes:480,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}
 /* World of Xeen is one adventure: with both sides loaded, Clouds and Darkside share one party, purse and pack */
 function play(){if(!side.play){if(sides.clouds&&sides.dark&&(side.key==='clouds'||side.key==='dark')){const c=sides.clouds;if(!c.play)c.play=makePlay(c);sides.dark.play=c.play;}
   else side.play=makePlay(side);}return side.play;}
