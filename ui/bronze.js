@@ -29,6 +29,7 @@ const CSS=`
 :is(#rab,.rab-play).bronze .mapbox{border:6px solid transparent;border-image:url(ART/turn/slot.webp) 24 fill/8px}
 body.rab-bronze #msg{box-sizing:border-box;border:0;border-radius:0;box-shadow:0 -4px 14px #000a;padding:16px 18px;color:#2c1d0c;font:16px/1.35 Georgia,serif;background:url(ART/panels/parchment-wide.webp) center/100% 100% no-repeat}
 body.rab-bronze #msg h3{color:#6a2412;font-size:18px}
+body.rab-bronze #msg .face{float:left;width:72px;height:72px;margin:0 12px 4px 0;box-sizing:border-box;border:6px solid transparent;border-image:url(ART/turn/slot.webp) 24 fill/8px}body.rab-bronze #msg .face canvas{width:100%;height:100%;image-rendering:pixelated;display:block;object-fit:contain}body.rab-bronze #msg .b{clear:both}
 body.rab-bronze #msg button{border:9px solid transparent;border-image:url(ART/buttons/segment-off.webp) 26 fill/11px;border-radius:0;background:none;color:#efe2c4;min-height:48px;padding:0 8px;font:15px Georgia,serif;text-shadow:0 1px 1px #000;display:flex;align-items:center;justify-content:center;gap:6px}
 body.rab-bronze #msg button:active{border-image-source:url(ART/buttons/segment-on.webp);color:#1c140a;text-shadow:none}body.rab-bronze #msg button img{height:26px}
 #heroes{position:fixed;inset:0;z-index:7;display:none;background:#171512;color:#efe2c4;font:15px/1.35 Georgia,"Times New Roman",serif;box-sizing:border-box}#heroes.open{display:flex;flex-direction:column}
