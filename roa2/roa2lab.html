@@ -761,7 +761,7 @@ $('files').onchange=e=>addFiles(e.target.files);$('files2').onchange=e=>addFiles
 const texCache=new Map();
 function rgbaCanvas(rgba,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');const id=cx.createImageData(w,h);id.data.set(rgba);cx.putImageData(id,0,0);return c;}
 function material(name,clear0,side){
-  const k=name+'|'+(clear0?1:0)+'|'+side+'|'+artMode+'|'+(weatherOn?'w':'-');
+  const k=name+'|'+(clear0?1:0)+'|'+side+'|'+artMode+'|'+(weatherOn?'w'+JSON.stringify(SET.wear||0):'-');
   if(texCache.has(k))return texCache.get(k);
   const t=ROA2.readTexture(raw.get(name)),rgba=ROA2.textureRGBA(t,clear0);let tex;
   // Surfaces: lay the weathering overlay on the game's own tile first, then upscale, the same
@@ -773,7 +773,7 @@ function material(name,clear0,side){
     const mat=ROA2MATERIALS.materialOf(name);
     if(mat){try{
       let seed=0;for(let i=0;i<name.length;i++)seed=(seed*31+name.charCodeAt(i))>>>0;   // same tile, same wear every time
-      base=RabWeather.apply(rgbaCanvas(rgba,t.w,t.h),mat.material,{intensity:mat.intensity,seed:seed||1});
+      const wear=RabWeather.wear(SET.wear,mat.material,mat.intensity);if(wear)base=RabWeather.apply(rgbaCanvas(rgba,t.w,t.h),mat.material,{...wear,seed:seed||1});
     }catch(e){base=null;}}}
   if(artMode!=='orig'&&window.RabUpscale){const cv=RabUpscale.apply(base||rgbaCanvas(rgba,t.w,t.h),artMode);tex=new THREE.CanvasTexture(cv);
     tex.magFilter=artMode==='smooth'?THREE.LinearFilter:THREE.NearestFilter;tex.minFilter=THREE.LinearFilter;}

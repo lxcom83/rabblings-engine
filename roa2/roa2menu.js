@@ -9,6 +9,9 @@ const keep=(k,v)=>{SET[k]=v;saveSet();if(battle)drawBattle();};
 // two kinds of picture, each with a style of its own; Pictures is on Original when both are
 const styleNow=(k,def)=>SET.art==='r'?SET[k]||def:'orig';
 const style=(k,v)=>{if(SET.art!=='r')SET.wpix=SET.bpix='orig';SET[k]=v;SET.art=SET.wpix==='orig'&&SET.bpix==='orig'?'c':'r';saveSet();applySet('art');if(battle)drawBattle();};
+// a choice of wear shows at once, so it brings the worn surfaces with it; several choices applied together redraw the place once
+let redraw=false;const plain=o=>!o||(!o.amount||o.amount==='normal')&&!Object.values(o).includes(false);
+const worn=(o,chosen)=>{SET.wear=plain(o)?undefined:o;if(chosen)SET.surf='r';saveSet();if(redraw)return;redraw=true;Promise.resolve().then(()=>{redraw=false;if(SET.surf!=='r')return;if(!weatherOn)applySet('surf');else reloadLooks();});};
 const HOW={opts:OPTS,set:SET,choose(k,v){if(k==='art'&&v==='r'&&SET.wpix==='orig'&&SET.bpix==='orig'){delete SET.wpix;delete SET.bpix;}setOpt(k,v);},
   waits:k=>k==='fight'&&battle&&!battle.over?'The battle screen changes now, the rules from the next fight on.':''};
 const settings=[
@@ -22,6 +25,8 @@ const settings=[
   RabUpscale.setting({id:'wpix',under:'art',label:'World',get:()=>styleNow('wpix','scale2x'),set:v=>style('wpix',v)}),
   RabUpscale.setting({id:'bpix',under:'art',label:'Battles',styles:[['orig','Original'],['crisp','Crisp'],['sharp','Pixels'],['soft','Soft'],['scale2x','Finer'],['smooth','Smooth']],get:()=>styleNow('bpix','crisp'),set:v=>style('bpix',v),
     note:'How fighters and the battlefield are drawn. Crisp rounds the corners and keeps hard edges, Pixels keeps every pixel, Soft is Pixels with softer edges, Finer smooths twice, Smooth blends the pixels.'}),
+  // the overlays on walls, floors and doors: how much, and which
+  ...RabWeather.settings({under:'surf',get:()=>SET.wear,set:worn}),
   {id:'music',tab:'sound',label:'Music',type:'toggle',note:'From your own FX.DAT.',get:()=>SET.music,set:v=>{SET.music=v;saveSet();applySound();if(v&&level&&!document.body.classList.contains('booting')&&!battle)SND.back();},def:true},
   {id:'sfx',tab:'sound',label:'Sounds',type:'toggle',note:'Sounds and voices, from your own FX.DAT and SPEECH.DAT.',get:()=>SET.sfx,set:v=>{SET.sfx=v;saveSet();applySound();},def:true},
   {id:'vol',tab:'sound',label:'Volume',type:'range',min:0,max:10,get:()=>Math.round(SET.vol*10),set:v=>{SET.vol=v/10;saveSet();applySound();},def:7}];

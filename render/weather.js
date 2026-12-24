@@ -11,30 +11,30 @@ const layer=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=
 function blend(ctx,lay,mode,alpha){ctx.save();ctx.globalCompositeOperation=mode;ctx.globalAlpha=alpha;ctx.drawImage(lay,0,0);ctx.restore();}
 
 // --- stone: pitting speckle (multiply), branching cracks (multiply), soot vignette (multiply), moss+seepage from the top (normal) ---
-function stone(ctx,w,h,k,rng){
+function stone(ctx,w,h,k,rng,opts){const no=opts&&opts.without||[];   /* a layer left out is still drawn aside, so the others fall where they did */
   const area=Math.max(1,(w*h)/4096); // keep crack/moss density consistent at any texture size, so bigger walls vary block-to-block
   // micro pitting / mineral speckle
   const sp=layer(w,h),sg=sp.getContext('2d'),id=sg.createImageData(w,h),d=id.data;
   for(let i=0;i<w*h;i++){const r=rng();let v=255;if(r<0.22)v=150+((rng()*90)|0);else if(r<0.5)v=225+((rng()*30)|0);
     d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255;}
-  sg.putImageData(id,0,0);blend(ctx,sp,'multiply',0.35+0.45*k);
+  sg.putImageData(id,0,0);if(!no.includes('pitting'))blend(ctx,sp,'multiply',0.35+0.45*k);
   // a few branching cracks
   const cr=layer(w,h),cg=cr.getContext('2d');cg.strokeStyle='rgba(40,32,24,1)';cg.lineCap='round';
   const cracks=Math.max(1,Math.round((0.12+0.5*k)*area));
   for(let n=0;n<cracks;n++){let x=rng()*w,y=rng()*h,a=rng()*6.28;const segs=5+((rng()*6)|0);cg.lineWidth=0.4+rng()*0.5;cg.beginPath();cg.moveTo(x,y);
     for(let s=0;s<segs;s++){a+=(rng()-0.5)*1.2;x+=Math.cos(a)*(2+rng()*5);y+=Math.sin(a)*(2+rng()*5);cg.lineTo(x,y);}cg.stroke();
     if(rng()<0.5){cg.lineWidth=0.4;cg.beginPath();cg.moveTo(x,y);let a2=a+(rng()-0.5)*2;for(let s=0;s<4;s++){a2+=(rng()-0.5)*1.2;x+=Math.cos(a2)*4;y+=Math.sin(a2)*4;cg.lineTo(x,y);}cg.stroke();}}
-  blend(ctx,cr,'multiply',0.14+0.18*k);
+  if(!no.includes('cracks'))blend(ctx,cr,'multiply',0.14+0.18*k);
   // soot / grime vignette, darker at edges and base
   const vg=layer(w,h),vgc=vg.getContext('2d');const grad=vgc.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,'rgba(90,90,90,1)');grad.addColorStop(0.5,'rgba(255,255,255,1)');grad.addColorStop(1,'rgba(120,120,120,1)');
-  vgc.fillStyle=grad;vgc.fillRect(0,0,w,h);blend(ctx,vg,'multiply',0.25*k);
+  vgc.fillStyle=grad;vgc.fillRect(0,0,w,h);if(!no.includes('grime'))blend(ctx,vg,'multiply',0.25*k);
   // moss + seepage streaking down from the top edge
   const mo=layer(w,h),mg=mo.getContext('2d');const streaks=Math.max(0,Math.round((0.15+0.7*k)*area));
   for(let n=0;n<streaks;n++){const x=rng()*w,len=h*(0.12+rng()*0.4),wd=2+rng()*4;const g=mg.createLinearGradient(x,0,x,len);
     const green=rng()<0.5;g.addColorStop(0,green?'rgba(74,92,52,0.42)':'rgba(44,54,60,0.4)');g.addColorStop(1,'rgba(0,0,0,0)');
     mg.fillStyle=g;mg.fillRect(x-wd/2,0,wd,len);}
-  blend(ctx,mo,'source-over',0.3+0.3*k);}
+  if(!no.includes('moss'))blend(ctx,mo,'source-over',0.3+0.3*k);}
 
 // --- wood: directional grain (soft-light) + knots, plank-seam darkening (multiply), floor rot (normal) ---
 function wood(ctx,w,h,k,rng,opts){
@@ -80,14 +80,24 @@ function wood(ctx,w,h,k,rng,opts){
   blend(ctx,rt,'source-over',0.25+0.35*k);}
 
 // apply(base, material, opts) → a new canvas = base with the material's weathering composited on top.
-// opts: { intensity 0..1 (default .6), plankAxis 'h'|'v' (wood), seed }
+// opts: { intensity 0..1 (default .6), plankAxis 'h'|'v' (wood), seed, without: ['pitting','cracks','moss','grime'] (stone) }
 function apply(base,material,opts){opts=opts||{};const w=base.width,h=base.height,k=opts.intensity==null?0.6:Math.max(0,Math.min(1,opts.intensity));
   const out=layer(w,h),c=out.getContext('2d');c.drawImage(base,0,0);const rng=mulberry32((opts.seed||1)>>>0);
-  if(k>0){if(material==='wood')wood(c,w,h,k,rng,opts);else stone(c,w,h,k,rng);
+  if(k>0){if(material==='wood')wood(c,w,h,k,rng,opts);else stone(c,w,h,k,rng,opts);
     // keep the original's shape: weathering never paints into see-through pixels (cut-out gables, grilles, leaves)
     c.globalCompositeOperation='destination-in';c.drawImage(base,0,0);c.globalCompositeOperation='source-over';}
   return out;}
 
-const api={MATERIALS,apply};
+/* The player's own mix, the same rows for every game's Rabblings menu (ui/menu.js `settings`): how much wear, and which overlays.
+   under: the option they belong to; get() -> what is kept, {amount, pitting, cracks, moss, grime, wood}; set(o, chosen)
+   keeps it and shows it; chosen: something other than the usual was picked, so the overlays should be on to see it.
+   wear(kept, material, intensity) -> the options for apply(), or null where nothing is to be laid on. */
+const AMOUNT={light:.5,normal:1,heavy:1.6},LAYERS=[['pitting','Pitting','Fine speckle and pits all over stone.'],['cracks','Cracks','Fine cracks in stone and plaster.'],['moss','Moss','Moss and damp running down from the top of stone.'],['grime','Grime','Soot and dirt at the top and foot of stone.'],['wood','Wood wear','Grain, knots, scuffs and dark seams on doors, beams and furniture.']];
+function wear(kept,material,intensity){const o=kept||{};if(material==='wood'&&o.wood===false)return null;
+  return {intensity:Math.min(1,intensity*(AMOUNT[o.amount]||1)),without:['pitting','cracks','moss','grime'].filter(k=>o[k]===false)};}
+function settings(o){const now=()=>o.get()||{},put=(k,v)=>o.set({...now(),[k]:v},k==='amount'?v!=='normal':!v),row=x=>({tab:o.under?'how':'sound',under:o.under,...x});
+  return [row({id:'wear-amount',label:'Amount',type:'choice',def:'normal',options:[['light','Light'],['normal','Normal'],['heavy','Heavy']],note:'How worn everything looks.',get:()=>AMOUNT[now().amount]?now().amount:'normal',set:v=>put('amount',v)}),
+    ...LAYERS.map(([k,label,note])=>row({id:'wear-'+k,label,note,type:'toggle',def:true,get:()=>now()[k]!==false,set:v=>put(k,v)}))];}
+const api={MATERIALS,LAYERS,apply,wear,settings};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabWeather=api;
 })(typeof window!=='undefined'?window:globalThis);

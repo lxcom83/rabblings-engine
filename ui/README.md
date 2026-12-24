@@ -39,6 +39,7 @@ const MENU = RabMenu.create({
 - **F10 opens the menu in every game** and cannot be remapped. Do not use F10 for anything else.
 - **Customise:** a setting with `under: 'art'` leaves the first page and sits behind a Customise button beside the option `art` of `how`. Use it for finer choices that belong to one option.
 - **Picture styles** (upscaling and smoothing) are the player's choice in every game: `RabUpscale.setting({under, get, set})` of `render/upscale.js` gives the row.
+- **Overlays** (wear on walls and doors) are the player's own mix too: `RabWeather.settings({under, get, set})` of `render/weather.js` gives the rows, `RabWeather.wear(kept, material, intensity)` what to draw.
 - **A tab the game gives nothing for is left out.** Do not add empty settings to fill one.
 - **Do not build a second settings screen.** Move what the old one held into `settings`, then remove it.
 - Controls are the shared set-up panel of `input/pad.js`; the Controls tab opens it when the game has called `RabPad.setup`.
