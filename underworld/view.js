@@ -17,16 +17,16 @@ const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float 
    colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
    16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the
    next; uPix is the size of one of the game's pixels on the screen, so the checker is as coarse as the original's. */
-const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
+const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
  'float lev(vec4 s,float d){float g=(d+uLO)/uLU;if(g>s.z+0.5)return 16.0;return clamp(s.x+max(0.0,g*s.y*0.1767767+s.w),0.0,14.0);}'+
  'vec3 col(float i,float l){return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
  'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;float i=floor(c.r*255.0+0.5);'+
  'if(uMode>3.5){gl_FragColor=vec4(col(i,0.0),1.0);return;}if(uMode>2.5){gl_FragColor=vec4(vD/32.0,fract(vD),0.0,1.0);return;}'+
- 'vec4 a=uAmb[int(vL+0.5)];float dd=uDist>2.5?vA/vW:uDist>1.5?vH:uDist>0.5?vR:vD;float l=min(lev(uSh,dd),a.z>0.0?lev(a,dd):16.0);if(uVoid>0.5||uTR>0.5){vec2 e=vT-vec2(cameraPosition.x,-cameraPosition.z);vec2 q=floor(vT+e*(0.01/max(length(e),0.01)))-uTile;bool past=floor(sqrt(dot(q,q))+0.001)>uSh.z+0.01;if(uVoid>0.5)l=past?16.0:0.0;else if(past)l=16.0;}if(uGlow>0.0)l=min(l,(1.0-uGlow)*16.0);vec3 k;'+
+ 'vec4 a=uAmb[int(vL+0.5)];float dd=uDist>2.5?vA/vW:uDist>1.5?vH:uDist>0.5?vR:vD;float l=min(lev(uSh,dd),a.z>0.0?lev(a,dd):16.0);if(uVoid>0.5||uTR>0.5){vec2 e=vT-vec2(cameraPosition.x,-cameraPosition.z);vec2 q=floor(vT+e*(0.01/max(length(e),0.01)))-uTile;bool past=floor(sqrt(dot(q,q))+0.001)>uSh.z+0.01;if(uVoid>0.5&&uKeep<0.5)l=past?16.0:0.0;else if(past)l=16.0;}if(uGlow>0.0)l=min(l,(1.0-uGlow)*16.0);vec3 k;'+
  'if(uMode>1.5)k=col(i,0.0)*(1.0-0.25*clamp(vD/20.0,0.0,1.0));'+
  'else if(uMode>0.5){float f=floor(l);k=mix(col(i,f),col(i,f+1.0),l-f);}'+
  'else{vec2 p=floor(gl_FragCoord.xy/uPix);float q=mod(p.x+p.y,2.0);k=col(i,floor(l+(q>0.5?0.25:-0.25)+0.5));}'+
- 'gl_FragColor=vec4(k*vS*uTint,uAlpha);}';
+ 'gl_FragColor=vec4(k*(uKeep>0.5?1.0:vS)*uTint,uAlpha);}';
 class View{
   constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
     this.V=RabView3D.create({onError:e=>{console.error(e);if(window.UWPage&&UWPage.msg)UWPage.msg('Something went wrong: '+(e.message||e));},parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
@@ -60,11 +60,13 @@ class View{
     this.tex.set(key,t);return t;}
   cycle(k){for(const m of this.moving){const map=v=>{const [a,n,b,q]=m.lo;if(v>=a&&v<a+n)return a+(v-a+n*99-k)%n;if(v>=b&&v<b+q)return b+(v-b+q*99-k)%q;if(v>=m.wa&&v<m.wa+16){const g=(v-m.wa)&~3;return m.wa+g+((v-m.wa)+k&3);}return v;};
       m.t.image=this.V.picture(this.image({w:m.p.w,h:m.p.h,solid:true,px:Uint8Array.from(m.p.px,map)}));m.t.needsUpdate=true;}}
+  /* one palette colour by its number */
+  indexTex(n){const key='#'+n;let t=this.tex.get(key);if(!t){const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='rgb('+n+',0,0)';g.fillRect(0,0,4,4);t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.userData={w:4,h:4};this.tex.set(key,t);}return t;}
   /* a plain colour, as the palette's nearest colour number */
   colourTex(hex){let t=this.tex.get(hex);if(!t){const r=parseInt(hex.slice(1,3),16),g0=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16),pal=this.G.pal;let best=1,bd=1e9;for(let i=1;i<256;i++){const e=(pal[i*3]-r)**2+(pal[i*3+1]-g0)**2+(pal[i*3+2]-b)**2;if(e<bd){bd=e;best=i;}}
     const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='rgb('+best+',0,0)';g.fillRect(0,0,4,4);t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.userData={w:4,h:4};this.tex.set(hex,t);}return t;}
   mat(t,o){o=o||{};const k=o.own?null:t.uuid+(o.two?'2':'')+(o.glow||'');if(k&&this.mats.has(k))return this.mats.get(k);
-    const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:Object.assign({map:{value:t},uTint:{value:new THREE.Color(1,1,1)},uAlpha:{value:1},uGlow:{value:o.glow||0}},this.U),side:o.two?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.see});if(k)this.mats.set(k,m);return m;}
+    const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:Object.assign({map:{value:t},uTint:{value:new THREE.Color(1,1,1)},uAlpha:{value:1},uGlow:{value:o.glow||0},uKeep:{value:o.keep||0}},this.U),side:o.two?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.see});if(k)this.mats.set(k,m);return m;}
   geo(tris){const g=new THREE.BufferGeometry(),n=tris.p.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(tris.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(tris.u,2));g.setAttribute('sh',new THREE.Float32BufferAttribute(tris.s,1));g.setAttribute('lt',new THREE.Float32BufferAttribute(tris.l||new Array(n).fill(0),1));return g;}
   quad(q,pts,uvs,sh,lt){for(const i of [0,1,2,0,2,3]){const [x,y,z]=pts[i];q.p.push(x,z,-y);q.u.push(uvs[i][0],uvs[i][1]);q.s.push(sh);q.l.push(lt||0);}}
   /* which light a square has of its own: UW2 marks squares as lit and says how bright by level */
@@ -132,7 +134,11 @@ class View{
         for(let i=1;i<p.length-1;i++)for(const k of [0,i,i+1]){q.p.push(p[k][0],p[k][2],-p[k][1]);const uv=use?f.uv[k]:[.5,.5];q.u.push(uv[0],use?1-uv[1]:.5);q.s.push(sh);q.l.push(am);}}
       }
     for(const q of by.values())v.g.add(new THREE.Mesh(this.geo(q),q.mat));
-    if(o.id===346){v.g.children.forEach(c=>{c.material=this.mat(this.colourTex(cols[0]),{own:true,two:true,glow:.9,see:true});c.material.uniforms.uAlpha.value=.55;c.userData.own=true;});}
+    /* a moongate. In the second game (the Ethereal Void's gates) it is solid, in the palette colour its link field names (link & 255:
+       90 purple, 33 red, 79 blue, 16 yellow...), and shaded by the level's light like any thing, not drawn at full colour as the Void's
+       floors and walls are: on DOSBox the purple gate 1.3 squares off (level 65, 29, 12) is colours 91-93, LIGHT.DAT's colour 90 at
+       steps 2-5 in the checker, as ours now (its faces take no shading of their own: the colour is LIGHT.DAT's alone). Ours drew it as a see-through white glow. The first game's is left as it was (not seen) */
+    if(o.id===346){const gc=G.uw2?(o.link&255):0;v.g.children.forEach(c=>{c.material=gc?this.mat(this.indexTex(gc),{own:true,two:true,keep:1}):this.mat(this.colourTex(cols[0]),{own:true,two:true,glow:.9,see:true});if(!gc)c.material.uniforms.uAlpha.value=.55;c.userData.own=true;});}
     /* bridges lie square with the map; the rest turn with their heading */
     if(o.id===356){v.g.position.copy(V(Math.floor(o.tx)+(o.heading&2?.5:.4375),o.ty+(o.heading&2?.5:.4375),o.z/32));}
     v.g.rotation.y=-o.heading*Math.PI/4;return v;}
@@ -155,20 +161,23 @@ class View{
   spark(kind,x,y,z,n){const G=this.G;const id={blood:0,fire:2,lightning:5,magic:7,hit:3,splash:6,ice:5,rock:3}[kind]??3,a=G.obj.anims[id];if(!a||!a.count)return;const pic=k=>this.texture('an'+(a.start+k),()=>G.gr('ANIMO')[a.start+k]),p=pic(0);if(!p)return;const m=this.billboard(p,{glow:kind==='blood'||kind==='hit'?0:.95});this.setPic(m,p);m.position.copy(V(x,y,z-.1));this.scene.add(m);this.fx.push({m,t:0,n:a.count,pic});}
   shotPic(s){const G=this.G;if(s.picture==='object')return this.texture('ob'+s.id,()=>G.gr('OBJECTS')[s.id]);const id={fire:20,lightning:21,magic:23,ice:22}[s.picture]||20;return this.texture('ob'+id,()=>G.gr('OBJECTS')[id]);}
   frame(dt){const g=this.g,P=g&&g.P;if(!P||!this.root)return;this.anim+=dt;const k=Math.floor(this.anim*5);if(k!==this.k){this.k=k;this.cycle(k);}
-    const M=this.R.movement,bob=P.air||P.swimming?0:Math.sin((P.walk||0)*Math.PI*2/.75)*.012;let eye=M.eye_height+bob;if(P.swimming)eye=(this.G.uw2?.2:.29)+Math.sin(this.anim*2)*.03;   /* swimming: the first game's eye 0.29 of a square up (fitted on DOSBox, swimming along the first level's water channel); the second's not measured */this.eye=this.eye===undefined?eye:this.eye+(eye-this.eye)*Math.min(1,10*dt);
+    const M=this.R.movement,bob=P.air||P.swimming?0:Math.sin((P.walk||0)*Math.PI*2/.75)*.012;let eye=M.eye_height+bob;if(P.swimming)eye=(this.G.uw2?.3:.29)+Math.sin(this.anim*2)*.03;   /* swimming: the first game's eye 0.29 of a square up (fitted on DOSBox, swimming along the first level's water channel); the second's 0.3 (fitted the same way: a step into the lake on its third level, 24.5, 25.5 facing south; ours had 0.2) */this.eye=this.eye===undefined?eye:this.eye+(eye-this.eye)*Math.min(1,10*dt);
     const sv=this.vision;if(sv&&(sv.seconds-=dt)<=0)this.vision=null;   /* a crystal ball's vision of a far place (special trap 2) */
     if(this.vision){this.cam.position.copy(V(sv.x,sv.y,Math.min(3.95,sv.z)));this.cam.rotation.set(0,-sv.yaw,0);}else{    this.cam.position.copy(V(P.x,P.y,Math.min(3.95,P.z+this.eye)));
       /* In the original's window the original does not tilt the eye to look up or down: it slides the picture (the horizon moves
          about 9 of its pixels a key press, 36 at most in both games, straight lines stay upright). So there the camera stays level and the centre of view moves. */
       const sh=this.shear;if(sh){const off=sh.oy-sh.fy*sh.look*(P.pitch/.465);if(sh.at!==off){sh.at=off;this.cam.setViewOffset(sh.ws,sh.h,sh.ox,off,sh.ws,sh.h);this.cam.updateProjectionMatrix();}}
       this.cam.rotation.set(sh?0:P.pitch,-P.yaw,(this.shake||0)*(Math.random()-.5));}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
-    const here=g.L&&g.L.tiles[Math.floor(P.y)*64+Math.floor(P.x)],lv=here?this.amb(here):0,sh=this.shades()[Math.max(0,Math.min(7,Math.max(g.light(),lv-1)))];   /* the second game lights the whole view by the square you stand in */this.U.uSh.value.set(sh[0],sh[1],sh[2],sh[3]);
+    const here=g.L&&g.L.tiles[Math.floor(P.y)*64+Math.floor(P.x)],lv=here?this.amb(here):0,voidL=this.G.uw2&&g.no>=64&&g.no<72,sh=this.shades()[Math.max(0,Math.min(7,Math.max(g.light(),voidL?lv:lv-1)))];   /* the second game lights the whole view by the square you stand in */
+    /* ...and in its Ethereal Void by the level's whole light (DL.DAT 14: light 5, whose reach is 6 squares): on DOSBox (level 65 at 30.5,
+       11.5 facing north, no light of your own) the raised square 6 squares ahead shows and from 7 squares it does not, where ours,
+       a light lower, stopped at 5; the purple gate 2 squares off is as bright as light 5 makes it, too */this.U.uSh.value.set(sh[0],sh[1],sh[2],sh[3]);
     /* The first game's Ethereal Void (its ninth level) is not darkened: every square within the light's reach (no light: 3 squares;
        a lantern: 5), counted from your square to the square drawn as whole squares (isqrt(dx^2 + dy^2), as the original's light map),
        is drawn at full brightness, and nothing past it (a face on a square's edge counts with the square beyond it, as there). Measured on DOSBox: ours drew the Void about five times too dark, and
        a floor patch shows up all at once when you step to within 3 squares of it (whole, at full colour), 5 with a lantern. */
     this.U.uVoid.value=(!this.G.uw2&&g.no===8)||(this.G.uw2&&g.no>=64&&g.no<72)?1:0;   /* the second game's Ethereal Void (world 8) too: its colours matched ours unshaded on DOSBox (the near floor 245,131,18
-       against 244,129,17; ours drew it at about half that); its reach is the brighter of your light's and the level's, not measured */
+       against 244,129,17; ours drew it at about half that); its reach is the brighter of your light's and the level's (measured: 6 squares on level 65 with no light, above) */
     /* The light's reach (the row's fourth number) counts whole squares the same way everywhere: past it, black.
        Before, the reach was 2 squares a step, as the darkening is (fitted), so with no light ours showed a dim corridor out to
        6.7 squares where the original is black past the third square; over the 30 first-game pairs this rule fits better in
