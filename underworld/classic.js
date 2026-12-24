@@ -22,7 +22,7 @@ const LAYOUT={
     dragons:[[0,36,134],[1,36,145],[14,40,65],[18,228,134],[19,204,145],[32,224,65]],   /* DRAGONS.GR at rest */
     slots:{shoulder1:[245,13],shoulder2:[294,13],weapon:[242,34],shield:[296,34],ring1:[254,51],ring2:[285,51]},
     pack:{x:242,y:82,dx:19,dy:18,n:8},
-    weight:[305,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
+    weight:[304,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
     scroll:{x:16,y:170,w:288,lines:4,lh:7,font:'FONT5X6P',col:1,fill:[15,169,291,30,42],edges:[[0,11,169],[5,306,169]]},   /* the parchment: colour 42, SCRLEDGE.GR at each end */
     chain:[272,121,10,18],noTalk:156},   /* noTalk: the game's line for talking to a thing */
   uw2:{bg:()=>4,pal:0,                          /* BYT.ARK picture 4 */
@@ -38,7 +38,7 @@ const LAYOUT={
     dragons:[],
     slots:{shoulder1:[243,12],shoulder2:[292,12],weapon:[240,34],shield:[295,34],ring1:[253,51],ring2:[283,51]},
     pack:{x:240,y:80,dx:18.6,dy:19,n:8},
-    weight:[305,56,136],
+    weight:[304,56,136],
     scroll:{x:17,y:170,w:204,lines:4,lh:7,font:'FONT5X6P',col:1,fill:[16,169,208,30,113],edges:[[0,12,169],[5,224,169]]},
     chain:[272,119,15,32],noTalk:170},
 };
@@ -82,7 +82,7 @@ class Classic{
     const O=gr('OBJECTS'),pic=o=>O[o.id];
     for(const s in L.slots){const o=P.wear[this.side(s,P)];if(o&&o!==this.hand)S.blit(pic(o),L.slots[s][0],L.slots[s][1]);}
     const pk=L.pack,list=this.packList(g);for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o!==this.hand)S.blit(pic(o),Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy);}
-    const f4=this.F('FONT4X5P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');
+    const f4=this.F('FONT5X6P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');
     /* icons: the one in use is lit */
     if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
     if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}

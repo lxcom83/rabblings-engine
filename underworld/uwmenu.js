@@ -6,7 +6,7 @@ const num=(k,d)=>{const v=+h.opt.get(k);return isFinite(v)&&h.opt.get(k)!=null?v
 window.UWMENU=RabMenu.create({
   game:'underworld',title:()=>h.title(),skin:'../ui/skins/bronze/',pad:true,
   pause:()=>h.hold(true),resume:()=>h.hold(false),
-  classic:()=>{const v=h.view();return !!(v&&v.HOW&&!v.HOW.get('view'));},picture:()=>{const v=h.view();return v&&v.V&&v.V.canvas&&v.V.canvas.getBoundingClientRect();},
+  classic:()=>{const v=h.view();return !!(v&&v.HOW&&!v.HOW.get('view'));},picture:()=>{if(h.picture){const r=h.picture();if(r)return r;}const v=h.view();return v&&v.V&&v.V.canvas&&v.V.canvas.getBoundingClientRect();},   /* in Classic the whole original screen, so the badge sits beside it */
   how:()=>{const v=h.view();return v&&v.HOW||null;},
   sound:[
     {k:'snd',name:'Sound',type:'toggle',def:true,get:()=>!h.mute(),set:v=>h.setMute(!v)},

@@ -303,6 +303,6 @@ if(window.UWMenuSetup)UWMenuSetup({opt,
   saves:()=>which?saves(which):[],store:()=>which?saveStore(which):null,load:n=>loadGame(which,n),
   light:()=>view?view.U.uMode.value:+(opt.get('light')||0),setLight:v=>{opt.set('light',v);if(view)view.U.uMode.value=v;},
   mute:()=>mute,setMute:v=>{mute=!!v;opt.set('mute',v?'1':'0');sndVol();},sndVol,
-  ownMenu:()=>{if(running&&game&&!panel)menu();},mods:()=>modList,view:()=>view});
+  ownMenu:()=>{if(running&&game&&!panel)menu();},mods:()=>modList,view:()=>view,picture:()=>classic&&classic.on?classic.cv.getBoundingClientRect():null});
 window.UWPage={msg:t=>{try{ui.msg(t);}catch(e){}},take,front,snd:()=>{let rms=0;if(SND.an){const d=new Float32Array(2048);SND.an.getFloatTimeDomainData(d);rms=Math.sqrt(d.reduce((a,v)=>a+v*v,0)/d.length);}return {node:!!SND.node,song:SND.song,mood:SND.mood,fx:SND.fx.length,ctx:AC&&AC.state,rms};},play:s=>play(s),get game(){return game;},get view(){return view;},update,draw,show,closeAll,start:async(g,o)=>{await start(g);game.newPlayer(Object.assign({name:'Tester',cls:'fighter'},o));begin();},stop(){running=false;},go(){running=true;last=performance.now();},act,target,useAhead,save,loadGame,talkNext,showTitle,create};
 })();
