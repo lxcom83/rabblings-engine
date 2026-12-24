@@ -8,7 +8,7 @@ const S=4;                 // one map square, in world units
 /* Classic (Xeen's frame, looking straight ahead, square by square) shows the original's own flat pictures instead (view-classic.js) */
 const classicView=()=>typeof SET!=='undefined'&&SET.screen==='c'&&SET.look==='c'&&SET.move==='c';
 // ---------- three.js (view3d.js, build3d.js) ----------
-const {renderer,scene,camera,ripples,resize,renderWorld,start:runFrames}=XeenView3D.create({parent:$('view'),onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},get xeenLayout(){return xeenLayout;}});
+const {renderer,scene,camera,ripples,resize,renderWorld,view:view3d,start:runFrames}=XeenView3D.create({parent:$('view'),onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},get xeenLayout(){return xeenLayout;}});
 addEventListener('resize',()=>resize());
 
 // ---------- the player's files ----------
@@ -120,7 +120,7 @@ function styleName(s){return {town:'town',cave:'cave',towr:'tower',cstl:'castle'
 
 // ---------- pictures to textures, with the art option ----------
 let artMode='orig';
-const build3d=XeenBuild3D.create({S,lookOf:sp=>{const u=sp.userData;return u.anim&&(u.glow||u.stats&&u.stats.look)?monsterLook(u,u.anim,Math.floor(performance.now()/110),performance.now()):0;},swingOf:id=>{const b=getArt(side.key==='clouds'||lent('p')?'xeenpic.dat':'darkpic.dat');return b?b[id]|0:0;},get getArt(){return getArt;},get pal(){return pal;},get side(){return side;},get artMode(){return artMode;},get renderer(){return renderer;},get world(){return world;},get scene(){return scene;},get area(){return area;},get classicView(){return classicView;},get drawMiniBase(){return drawMiniBase;},get placePlayer(){return placePlayer;},get $(){return $;},get loaded(){return loaded;},get combat(){return combat;},get cellAt(){return cellAt;},get player(){return player;},get play(){return play;},get hereMaze(){return hereMaze;},get monsterList(){return monsterList;},get SET(){return SET;},get inTheDark(){return inTheDark;},set world(w){world=w;}}),{buildWorld,frameTotal,darken,placeMonster,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x}=build3d;
+const build3d=XeenBuild3D.create({S,modernLooks:()=>{try{return !!(LOOKS&&LOOKS.on);}catch(e){return false;}},lookOf:sp=>{const u=sp.userData;return u.anim&&(u.glow||u.stats&&u.stats.look)?monsterLook(u,u.anim,Math.floor(performance.now()/110),performance.now()):0;},swingOf:id=>{const b=getArt(side.key==='clouds'||lent('p')?'xeenpic.dat':'darkpic.dat');return b?b[id]|0:0;},get getArt(){return getArt;},get pal(){return pal;},get side(){return side;},get artMode(){return artMode;},get renderer(){return renderer;},get world(){return world;},get scene(){return scene;},get area(){return area;},get classicView(){return classicView;},get drawMiniBase(){return drawMiniBase;},get placePlayer(){return placePlayer;},get $(){return $;},get loaded(){return loaded;},get combat(){return combat;},get cellAt(){return cellAt;},get player(){return player;},get play(){return play;},get hereMaze(){return hereMaze;},get monsterList(){return monsterList;},get SET(){return SET;},get inTheDark(){return inTheDark;},set world(w){world=w;}}),{buildWorld,frameTotal,darken,placeMonster,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x}=build3d;
 
 // ---------- building an area ----------
 function pickArea(i){if(area)keepSeen();if(!side.areas.length){$('status').textContent=side.label+': no maps could be read from these files.';return;}curIdx=+i;area=side.areas[+i];if(typeof flat!=='undefined')flat.forget();$('area').value=side.key+':'+i;buildWorld();}
@@ -1322,6 +1322,7 @@ let artPending=false;
 const settings=XeenSettings.create({levels:XeenCombat.DIFF,touch:TOUCH,apply:k=>{if(k!=='diff')applySet(k);}}),SET=settings.set;
 const saveSet=()=>{},drawSetUI=()=>{settings.draw();if(side)drawSaves();$('musicsw').textContent='Music: '+(SET.music==='c'?'off':'on');};   /* SET keeps itself */
 function applySet(o){/* put one option into effect now */
+ if((!o||o==='looks')&&LOOKS&&LOOKS.on!==(SET.looks==='r'))LOOKS.choose(SET.looks==='r');
  if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode===want)artPending=false;else{if(game.busy){artPending=true;}else{artPending=false;artMode=want;$('art').value=want;if(area)rebuildKeep();}}}
  if(!o||o==='look'){if(SET.look==='c')player.pitch=0;}
  if(!o||o==='move'){if(SET.move==='c'&&world&&!player.fly)snapToSquare();}
@@ -1381,6 +1382,11 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
  begin(step);}
 let doorway=null;
 let bumpT=0;function bump(){const n=performance.now();if(n-bumpT>400){bumpT=n;adlib.play(area&&area.outdoors?adlib.N.no:adlib.N.wall);if(!classic.on())toast('The way is blocked.');}}
+/* modern looks (render/gamelooks.js; off unless chosen): fires, orbs and crystals by their picture numbers in each half of the world */
+const GLOW={clouds:{90:'candle',56:'chandelier',8:'fire_crystal',18:'crystal_purple',21:'orb_red',22:'orb_blue',24:'orb_teal',120:'orb_teal',36:'crystals',55:'portal',93:'book_green',32:'cauldron',87:'lightning',88:'lightning'},dark:{8:'cauldron_green',14:'chandelier'}};
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V:view3d,rules:'../rulesets/xeen/looks.yaml',store:{get:()=>SET.looks==='r',set(){}},unit:1.6,ownLight:()=>applyLight(performance.now()),
+ place:()=>!area?'dungeon':area.outdoors?'outdoor':skyFile&&scene.background&&!(scene.background.getHex&&scene.background.getHex()===0)?'town':hereMaze()&&hereMaze().dark?'cave':'dungeon',
+ lamps(){const L=[],T=GLOW[side.key]||{};if(!world)return L;for(const o of world.root.children){const f=o.userData&&o.userData.file;if(!f||!/bj$/.test(f)||!o.visible)continue;const k=T[parseInt(f,10)];if(!k)continue;if(Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z)>44)continue;L.push({key:o.uuid,kind:k,x:o.position.x,y:o.position.y-o.scale.y/2,z:o.position.z});}return L;}}):null;
 const inTheDark=()=>{if(!area||area.outdoors||play().light)return false;const m=hereMaze();return !!(m&&m.dark);};
 const hasSkill=k=>((play().party||{}).members||[]).some(m=>m.skills&&m.skills[k]);
 /* Classic: may the party look at a map at all? */

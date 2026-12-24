@@ -48,7 +48,7 @@ function create(H){
   else if(i===7){h=53;t=F(W('Current / Natural',O.ageLine),'Age',H.age(m),H.age(m,true),m.bornDay||1,m.born||0);}
   else if(i===8){h=53;const a=H.attacks(m);t=F(W('Attack%s/Round',O.levelLine),'Level',H.level(m),m.level,a,a===1?'':'s');}
   else if(i===10){h=42;t=F(W('Maximum\n\x03r\t054%d',O.healthLine),'Hit Points',m.hp,H.maxHp(m));}
-  else if(i===9||i===11){h=42;t=F('\x02'+W('\x03c%s\nCurrent / Maximum\n\x03r\t054%lu\x03l\t058/ %lu\x01',O.pairLine).replace(/^\x02/,''),LINES[i],i===9?H.ac(m):m.sp,i===9?H.ac(m,true):H.maxSp(m));}
+  else if(i===9||i===11){h=42;t=F('\x02'+W('=\x02\x03c%s\nCurrent / Maximum\n\x03r\t054%lu\x03l\t058/ %lu',O.pairLine).replace(/^\x02/,''),LINES[i],i===9?H.ac(m):m.sp,i===9?H.ac(m,true):H.maxSp(m));}
   else if(i===12){h=80;t=F(W('Electricity\t100%u',O.guardLine),'Resistances',H.resist(m,11),H.resist(m,13),H.resist(m,12),H.resist(m,14),H.resist(m,15),H.resist(m,16));}
   else if(i===13||i===19){let L=[];
    if(i===13)L=H.skills(m).map(k=>k===0?F(W('\n\t020%s%u','\n\t020%s%u'),'Thievery\t100',H.thievery(m)):'\n\t020'+H.skillName(k));

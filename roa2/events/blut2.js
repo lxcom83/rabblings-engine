@@ -35,7 +35,7 @@ const hole=[{ask:B2(31),options:[{text:B2(32),do:[{pick:'worst:Climb'},{test:'Cl
 
 // the dead man in the cell (B25/B24): the Salamander Stone sewn into his coat (once)
 const deadMan=[{if:'blut2 stone',do:[{say:B2(58)}],else:[{say:B2(105)},{pick:'any'},{say:B2(106),fill:['name']},{say:B2(107)},
-  {give:'Salamander Stone'},{set:'blut2 stone'}]}];
+  {give:'#279'},{set:'blut2 stone'}]}];
 
 // the spiders' nest at C22: destroy it (the nest square clears)
 const nest=[{if:'blut2 nest',do:[],else:[yesNo(B2(91),[{wait:30},{say:B2(92)},{set:'blut2 nest'},{cell:sq(1,38),model:0}])]}];

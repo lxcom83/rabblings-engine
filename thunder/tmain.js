@@ -200,7 +200,7 @@ $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n
 /* ---------- the world ---------- */
 const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},parent:$('view'),fixedCanvas:true,pixelRatio:'device',clipping:true,background:0x07060a,fog:[0x07060a,4,22],fov:70,near:0.02,far:200});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
-const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{V.setUpscale(s.textures==='r'?'scale2x':'orig');});
+const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');V.setUpscale(s.textures==='r'?'scale2x':'orig');});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
 /* classic screen: the 3D picture fills only the window inside the frame (320x200 screen pixels 18-302 across, 16-166 down),
@@ -409,7 +409,7 @@ function act(what){if(!fight||fight.who<0||fight.who>=party.length)return;const 
 function foesStrike(){if(!fight)return;$('cbt').style.display='none';const near=foesNear(MELEE+.5);let i=0;
  const one=()=>{if(!fight)return;if(i>=near.length){fight.who=-1;fight.round++;if(party.every(m=>m.hp<=0)){partyFalls();return;}nextTurn();return;}
   const f=near[i++];if(f.state!=='chase'){one();return;}const live=party.filter(m=>m.hp>0);if(!live.length){partyFalls();return;}const m=live[Math.floor(Math.random()*live.length)];
-  f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
+  f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001,f);
   if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
   else say2('The '+f.name+' misses '+m.name.split(' ')[0]+'.');drawParty();setTimeout(one,650);};
  one();}
@@ -479,7 +479,7 @@ async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hud
    const oo=o==='shield_bash'&&h.type!=='shield'?'standard':(o==='backstab'&&!m.hidden?'standard':o);
    const n=(h.blows|0)+((fight.buff&&fight.buff.haste&&h.blows)?1:0);
    for(let k=0;k<n&&tt;k++){const r=CB.strike(A,foeFighter(tt),hd,oo);
-    if(r.hit&&r.damage>0){const d=r.damage+((fight.buff&&fight.buff.strength)|0);tt.hp-=d;tt.hurt=.25;playSound(1001);if(tt.cond&&tt.cond.sleep!=null)tt.cond.sleep=null;}
+    if(r.hit&&r.damage>0){const d=r.damage+((fight.buff&&fight.buff.strength)|0);tt.hp-=d;tt.hurt=.25;playSound(1001,tt);if(tt.cond&&tt.cond.sleep!=null)tt.cond.sleep=null;}
     await cSay(r.text);
     if(tt.hp<=0){tt.state='dying';tt.t=0;expTotal+=tt.exp;giveExp(Math.trunc(tt.exp/party.filter(q=>q.hp>0).length));await cSay(tt.name+' dies');tt=target();}}}
   if(o==='backstab')m.hidden=false;if(o==='shoot'||o==='missile_vitals')m.aim=0;
@@ -493,7 +493,7 @@ function foeFighter(f){if(!f.fv)f.fv=CB.monValues(f);const cd=f.cond||{},R=fight
  return {name:f.name,f,v,order:'standard',pronoun:'its'};}
 /* one creature's turn: it picks a standing character and deals each hand's blows (a braced character counters first) */
 async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]!=null&&cd[k]>=R))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
-  const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
+  const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001,f);
   if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
     for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
    if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
@@ -628,8 +628,8 @@ const doorOn=(p,x,y)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y);
 function partyInDoorway(d){const R=RAD+.05;return d.edge==='n'?Math.abs(P.y-d.y)<R&&P.x>d.x-R&&P.x<d.x+1+R:Math.abs(P.x-d.x)<R&&P.y>d.y-R&&P.y<d.y+1+R;}
 function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
  if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);d.mesh.position.y=Y(d.h*d.p);}}}
-function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117);st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
- if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}playSound(1117);st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
+function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117,atDoor(d));st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
+ if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}playSound(1117,atDoor(d));st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
 const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
@@ -668,6 +668,7 @@ $('char').querySelector('.x').onclick=()=>{$('char').style.display='none';};
 addEventListener('keydown',e=>{if(e.code==='Escape'&&$('char').style.display==='block'){e.preventDefault();$('char').style.display='none';}});
 for(const b of document.querySelectorAll('#cbt button'))b.onclick=()=>{act(b.dataset.a);b.blur();};
 addEventListener('keydown',e=>{if(fight&&fight.classic){const k=/^Digit([1-9])$/.exec(e.code)||/^F([1-9])$/.exec(e.code);if(k){e.preventDefault();cPick(+k[1]-1);}return;}if(!fight||$('cbt').style.display!=='block')return;const a={Digit1:'attack',Digit2:'defend',Digit3:'flee'}[e.code];if(a){e.preventDefault();act(a);}});
+const LOOKS_OF={M:null,list:[]};
 function cycleLight(){setLight(LIGHTS[(LIGHTS.indexOf(lightMode)+1)%LIGHTS.length]);toast('Light: '+{game:'the game\'s own, shade by shade',smooth:'the game\'s own, smoothed',bright:'bright, no darkness'}[lightMode]);}
 /* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
 RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#char'],touch:{sel:'#touch',display:'flex'},active:()=>!!M,
@@ -678,6 +679,8 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+  lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=T.readThings(M.chunks,glb).filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -844,10 +847,14 @@ addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydow
 function pcm(b,off){if(b.length<=off)return null;const n=b.length-off,d=new Float32Array(n);for(let i=0;i<n;i++)d[i]=(b[off+i]-128)/128;return d;}
 async function melOf(id){if(!sndCache.has(id))sndCache.set(id,(async()=>{const b=sndSrc&&await sndSrc(id);if(!b||b.length<25)return null;
   const h=k=>(b[k]|b[k+1]<<8|b[k+2]<<16|b[k+3]<<24);return {b,rate:h(4),hi:h(8),lo:h(12),loop:h(16)===-1,vol:h(20)};})());return sndCache.get(id);}
-async function playSound(id){if((!sndOn||!OPT.sfx)&&!loops.has(id))return;const m=await melOf(id);audio();if(!m)return;
+/* sounds from where they happen (audio/space.js), when the player chose that */
+const EAR=RabSpace.create(MIX,{unit:.45,blocked:(a,b)=>clearBetween(a.x,a.z,b.x,b.z)?0:.8}),atDoor=d=>({x:d.x+(d.edge==='n'?.5:0),y:d.y+(d.edge==='n'?0:.5),z:d.z});let measured=0;
+function clearBetween(x0,y0,x1,y1){if(!M)return true;const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*4);let px=Math.floor(x0),py=Math.floor(y0);for(let i=1;i<=n;i++){const qx=Math.floor(x0+(x1-x0)*i/n),qy=Math.floor(y0+(y1-y0)*i/n);if(qx<0||qy<0||qx>=W||qy>=W)return false;if(qx!==px&&wallBetween(px,py,qx,py))return false;if(qy!==py&&wallBetween(qx,py,qx,qy))return false;px=qx;py=qy;}return true;}
+function hear(){if(!M||!HOW.get('space'))return;EAR.listen({x:P.x,y:Y(P.z+EYE),z:P.y,yaw:P.yaw,pitch:P.pitch});if(performance.now()-measured>500){measured=performance.now();EAR.measure((dx,dy,dz)=>{if(dy)return Infinity;for(let d=.5;d<14;d+=.5)if(!clearBetween(P.x,P.y,P.x+dx*d,P.y+dz*d))return d/.45;return Infinity;});}EAR.update();}
+async function playSound(id,at){if((!sndOn||!OPT.sfx)&&!loops.has(id))return;const m=await melOf(id);audio();if(!m)return;
  const name='mel'+id;if(!MIX.has(name)){const d=pcm(m.b,24);if(!d)return;MIX.add(name,d,22050);}
  const rate=Math.max(3000,Math.min(48000,m.rate>0?m.rate:m.lo+Math.random()*Math.max(0,m.hi-m.lo)));
- const s=MIX.play(name,{loop:m.loop,vol:Math.max(.1,Math.min(1.2,1+m.vol/64)),rate:rate/22050});if(!s)return;
+ const how={loop:m.loop,vol:Math.max(.1,Math.min(1.2,1+m.vol/64)),rate:rate/22050},s=at&&HOW.get('space')?EAR.play(name,{...how,x:at.x,y:Y((at.z||0)+EYE*.7),z:at.y,range:18}):MIX.play(name,how);if(!s)return;
  if(m.loop){stopSound(id);loops.set(id,s);}}
 function stopSound(id){const s=loops.get(id);if(s){try{s.stop();}catch(e){}loops.delete(id);}}
 function stopAllSound(){for(const id of [...loops.keys()])stopSound(id);for(const q of voiceQ.splice(0))q.res(false);if(voicePlaying){try{voicePlaying.stop();}catch(e){}voicePlaying=null;}}
@@ -867,7 +874,7 @@ let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
 const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
 const varArg=v=>v>=32768?(vars[65536-v]||0):v;   /* a negative number in a script means "the value of flag n" */
 function gameTick(){if(!M)return;
- for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;playSound(1117);}}
+ for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;playSound(1117,atDoor(d));}}
  /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
  const sq=Math.floor(P.x)+','+Math.floor(P.y);
  for(const [k,c] of currents){if(k!==sq){currents.delete(k);continue;}if(!busy)tryMove(c.dx*c.n/64,c.dy*c.n/64);}
@@ -901,7 +908,7 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
   if(on){P.z+=k.zNow-z0;const nx=P.x+k.x-x0,ny=P.y+k.y-y0;if(nx!==P.x||ny!==P.y){P.x=nx;P.y=ny;}}}   /* a lift or slide carries whoever stands on it */
  {const fl=floorAt(P.x,P.y);if(fl!==null){if(fl<P.z-80&&P.fallFrom===undefined)P.fallFrom=P.z;P.z+=(fl-P.z)*Math.min(1,dt*12);
   if(P.fallFrom!==undefined&&Math.abs(fl-P.z)<4){const drop=P.fallFrom-P.z;P.fallFrom=undefined;if(drop>120)hurtParty(Math.round(drop/40),'The party falls '+(drop>300?'a long way':'and lands hard')+'!');}}}
- camera.position.set(P.x,Y(P.z+EYE-wade-(crouch?20:0)),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawView();hudDraw();}
+ camera.position.set(P.x,Y(P.z+EYE-wade-(crouch?20:0)),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawView();hear();hudDraw();}
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; frame() draws the view itself (into the classic window) */
 drawParty();
 $('sndbtn').onclick=()=>{audio();setSound(!sndOn);$('sndbtn').blur();};setSound(sndOn);

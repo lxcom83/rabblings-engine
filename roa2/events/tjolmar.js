@@ -31,7 +31,7 @@ const sealed=[yesNo(T(14),[{say:T(15)},{ask:T(17),options:[
 
 const face=(squares,steps)=>({at:squares,on:'face',once:false,do:steps});
 const script={map:'TJOLMAR',height:25,start:[],events:[
-  face([sq(5,10)],[{if:'tjolmar door broken',do:breakInFinal,else:[{has:'Salamander Stone',do:dwarf,else:sealed}]}])]};
+  face([sq(5,10)],[{if:'tjolmar door broken',do:breakInFinal,else:[{has:'#279',do:dwarf,else:sealed}]}])]};
 
 if(typeof module==='object'&&module.exports)module.exports=script;
 else (root.ROA2EVENT_SCRIPTS=root.ROA2EVENT_SCRIPTS||{})[script.map]=script;

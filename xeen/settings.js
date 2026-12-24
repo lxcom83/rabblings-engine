@@ -18,6 +18,7 @@ const OPTS=[
  {k:'look',name:'Looking',c:'Straight ahead',r:'Free look',why:'Classic keeps your view level. Free look lets you look up and down with the mouse or a drag.'},
  {k:'move',name:'Moving',c:'Square by square',r:'Free walking',why:'Classic steps one square and turns a quarter at a time, like the original; shops, chests, gates and levers wait for the space bar or a tap on the view, and monsters move when you do. Free walking glides, and things happen as you reach them.'},
  {k:'light',name:'Light in dungeons',c:'Dark until Light is cast',r:'Always enough to see',why:'Classic: mines, sewers and tombs are pitch black until someone casts Light, as in the original.'},
+ {k:'looks',name:'Light and shadow',c:'As the game drew them',r:'Modern looks',why:'Lamps and sunlight that throw shadows, depth in the stone, glow and mist. It asks more of your device, and lowers its own detail if it has to.'},
  {k:'torch',name:'Torchlight',c:'Even light',r:'Torchlight',why:'Where there is enough light to see: everything alike, or darker with distance and flickering, as if lit by the party\'s torch.'},
  {k:'map',name:'Map',c:'Explored squares',r:'Whole map',why:'Classic: the map needs a hero with the Cartographer skill and shows only the squares you have stood on, as the original\'s did; in the Xeen frame, click the corner panel for it. Whole map shows everything.'},
  {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'},

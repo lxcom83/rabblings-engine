@@ -1,4 +1,4 @@
-"""Game controllers (input/pad.js) with a pretend controller: the engine menu, the Kilnworks demo and the builder's test play.
+"""Game controllers (input/pad.js) with a pretend controller: the engine menu, the Kilnworks demo and the map editor's test play.
 No game files needed.
 
     python3 tests/pad.py <three.min.js r128>
@@ -73,15 +73,17 @@ with sync_playwright() as p:
     tap(pg, 1); s0 = pg.evaluate('demo.P.spell'); tap(pg, 3); check(pg.evaluate('demo.P.spell') != s0, 'demo: Y now changes spell')
     check(not errs, 'demo: no page errors %s' % errs)
 
-    # the builder: the controller only plays during test play
+    # the map editor: the controller only plays during test play
     pg, errs = page()
-    pg.goto(base + 'builder/index.html'); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(800); pg.evaluate('__connect()')
+    pg.goto(base + 'editor/index.html'); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(800); pg.evaluate('__connect()')
     pg.click('#sample'); pg.wait_for_timeout(600); pg.click('#playb'); pg.wait_for_timeout(800)
     for i in range(6):
         if pg.evaluate("getComputedStyle(document.querySelector('#play #msg')).display!=='none'"): tap(pg, 0)
         pg.wait_for_timeout(150)
-    s0 = pg.screenshot(); stick(pg, 1, -1, 900); check(pg.screenshot() != s0, 'builder: left stick walks in test play')
-    tap(pg, 9); pg.wait_for_timeout(200); check(pg.evaluate("document.getElementById('play').style.display") == 'none', 'builder: Menu goes back to the builder')
-    check(not errs, 'builder: no page errors %s' % errs)
+    s0 = pg.screenshot(); stick(pg, 1, -1, 900); check(pg.screenshot() != s0, 'editor: left stick walks in test play')
+    seen = pg.is_visible('#play #msg')   # the walk ends at a sign: A closes its words
+    if seen: tap(pg, 0); pg.wait_for_timeout(200); check(not pg.is_visible('#play #msg'), 'editor: A closes a sign')
+    tap(pg, 9); pg.wait_for_timeout(200); check(pg.evaluate("document.getElementById('play').style.display") == 'none', 'editor: Menu goes back to the editor')
+    check(not errs, 'editor: no page errors %s' % errs)
     b.close()
 print('%d failed' % len(fails) if fails else 'all passed'); sys.exit(1 if fails else 0)

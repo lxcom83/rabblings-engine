@@ -61,7 +61,7 @@ const S=1/32;              // map units to world units
 const EYE=41,RAD=16,STEP=24,TALL=56;
 
 async function start(){
- await load('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+ await load('../../lib/three/three.min.js');
  await load(BASE+'import/doom/wad.js');await load(BASE+'import/doom/wadmesh.js');
  const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('could not fetch '+u+' ('+r.status+')');return r;};
  const man=await (await get(ART+'manifest.json')).json();
