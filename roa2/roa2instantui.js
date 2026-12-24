@@ -64,7 +64,8 @@ function tell(){const w=$('ginst').querySelector('.ib-win'),f=$('ginst').querySe
   const t=score(),v=odds();w.textContent=pct(v)+' to win';f.style.width=100*v+'%';w.title=t.n?'The computer has played this very fight '+t.n+' times, for both sides, and your side won '+Math.round(t.won)+'. By points alone: '+pct(t.said)+'.':'By the points of both sides.';}
 
 // ---- filling the armies
-function change(fn){st.note='';st.busy=0;fn();draw();}
+// a change stops a search; if that leaves nobody to fight, as on a fresh screen, the search starts again for the changed army
+function change(fn){const searching=st.busy&&!st.armies[1].length;st.note='';st.busy=0;fn();if(searching&&st.armies[0].length&&!st.armies[1].length)match(.5);else draw();}
 function put(k,x){const a=st.armies[k];if(size(a)>=I.MOST)return;if(x.p)a.push({p:x.p,level:x.level});else{const e=a.find(e=>e.id===x.id);if(e)e.n++;else a.push({id:x.id,n:1});}}
 const pooled=l=>{const a=[];for(const c of l){if(c.p)a.push({p:c.p,level:c.level});else{const e=a.find(e=>e.id===c.id);if(e)e.n++;else a.push({id:c.id,n:1});}}return a.sort((x,y)=>!!y.p-!!x.p);};
 // everybody who could be hired for an army of a kind; its heroes are all of about one level
@@ -107,7 +108,7 @@ function stepper(text,title,down,up,noDown,noUp){const s=el('span','ib-step'),a=
 const choose=(opts,v,fn,title)=>{const s=el('select');s.title=title;for(const [k,t] of opts){const o=el('option',null,t);o.value=k;s.appendChild(o);}s.value=v;s.onchange=()=>fn(s.value);return s;};
 function army(k){const a=st.armies[k],box=el('div','ib-col ib-side'+k),n=size(a),p=points(a),h=el('h3'),tools=el('span','ib-all'),heroes=a.filter(e=>e.p);
   h.append(el('span',null,(k?'Theirs ':'Yours ')+n+'/'+I.MOST));if(heroes.length)tools.append('Levels ',btn('\u2212',()=>change(()=>heroes.forEach(e=>e.level=Math.max(e.p.h.level,e.level-1))),null,'All heroes here down a level'),btn('+',()=>change(()=>heroes.forEach(e=>e.level=Math.max(e.level,Math.min(TOP,e.level+1)))),null,'All heroes here up a level'));
-  const clear=btn('Clear',()=>change(()=>{st.armies[k]=[];}));clear.disabled=!n;tools.append(clear);h.appendChild(tools);box.appendChild(h);const l=el('div','ib-list');box.appendChild(l);
+  const clear=btn('Clear',()=>{st.busy=0;change(()=>{st.armies[k]=[];});});clear.disabled=!n;tools.append(clear);h.appendChild(tools);box.appendChild(h);const l=el('div','ib-list');box.appendChild(l);
   if(!n)l.appendChild(el('p','ib-empty','Nobody yet'));
   if(p.bonus){const r=el('div','ib-row');r.title='Fighters in front, with archers and spellcasters behind them, are worth more together than one by one.';r.append(who('Teamwork','Front line and back line'),el('b','ib-pts','+'+num(p.bonus)));l.appendChild(r);}
   let at=0;a.forEach(e=>{const r=el('div','ib-row'),here=e.p?p.each[at++]:p.each.slice(at,at+=e.n).reduce((x,y)=>x+y,0);if(e.p){const q=hero(e);r.title=about(q);r.append(face(q),who(q.name,classOf(q)),stepper('L'+q.level,'Level: raised the way the game raises heroes by itself',()=>change(()=>e.level--),()=>change(()=>e.level++),e.level<=e.p.h.level,e.level>=TOP),el('b','ib-pts',num(here)),btn('\u00d7',()=>change(()=>a.splice(a.indexOf(e),1)),'ib-x','Take out'));}
