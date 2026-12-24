@@ -211,6 +211,15 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    for(const [v,look] of [['c','stone'],['r','bronze']]){await pg.evaluate(v=>{settings.how.all(v);},v);await pg.waitForTimeout(500);ok(await pg.evaluate(k=>document.body.classList.contains('phone')&&document.querySelector('#phone').classList.contains(k),look),'the loading screen\'s '+(v==='c'?'Original':'Rabblings')+' gives the '+look+' phone look');}
    await pg.evaluate(()=>{SET.screen='x';applySet('screen');});
    await pg.setViewportSize({width:900,height:820});await pg.waitForTimeout(500);ok(await pg.evaluate(()=>!document.body.classList.contains('phone')&&!!document.querySelector('#bar').offsetParent),'a tablet keeps its own layout');if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'phone.png')});await pg.context().close();}
+  {const pg=await open(FX.playable({monsters:[[14,14]]}),null,{viewport:{width:390,height:844},hasTouch:true,isMobile:true}),off=[];let seen=0;
+   for(const look of ['bronze','stone']){await pg.evaluate(k=>{SET.screen=k==='stone'?'c':'x';applySet('screen');},look);
+    for(const [w,h] of [[390,844],[360,640],[390,750]])for(const [W,H] of [[w,h],[h,w]]){await pg.setViewportSize({width:W,height:H});await pg.waitForTimeout(350);
+     for(const page of look==='bronze'?['walk','heroes']:['walk']){if(page==='heroes')await pg.evaluate(()=>showParty(0));await pg.waitForTimeout(150);
+      const m=await pg.evaluate(p=>{const r=e=>{const b=e.getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom,x:b.left+b.width/2,y:b.top+b.height/2};},q=s=>r(document.querySelector(s));return {hit:r(xeenMenu.badge),pic:r(xeenMenu.badge.firstChild),box:q(p==='heroes'?'#heroes .seat':'#phone .badgebox'),near:p==='heroes'?[q('#heroes .faces button'),q('#heroes .page'),q('#heroes .foot button:last-child')]:null};},page);
+      const {hit,pic,box,near}=m,up=H>=W,bad=Math.abs(pic.x-box.x)>1||Math.abs(pic.y-box.y)>1||pic.l<box.l||pic.r>box.r||pic.t<box.t||pic.b>box.b||['l','t','r','b'].some(k=>Math.abs(hit[k]-box[k])>1)||hit.r-hit.l<47.5||(near&&(up?Math.abs(box.t-near[0].t)>1||Math.abs(box.b-near[0].b)>1||Math.abs(box.r-near[1].r)>1:Math.abs(box.t-near[1].t)>1||Math.abs(box.r-near[2].r)>1||box.l<near[1].r));
+      seen++;if(bad)off.push(look+' '+W+'x'+H+' '+page+' '+JSON.stringify(m));if(page==='heroes')await pg.evaluate(()=>xeenLayout.phone.close());}}}
+   if(off.length)console.log(off.join('\n'));ok(!off.length,'the badge sits in the middle of its box, and the box in line with its neighbours, in '+seen+' places');
+   await pg.setViewportSize({width:900,height:820});await pg.waitForTimeout(500);ok(await pg.evaluate(()=>!xeenMenu.badge.classList.contains('seated')&&xeenMenu.badge.getBoundingClientRect().right===innerWidth-8),'off the phone it is back in its corner');await pg.context().close();}
   ok(errs.length===0,'no page errors in any run'+(errs[0]?': '+errs[0]:''));
   console.log('xeen page tests passed:',n);
  }catch(e){console.error('FAILED after',n,':',e.message);if(errs.length)console.error('page errors:',errs.slice(0,3).join('\n'));process.exitCode=1;}

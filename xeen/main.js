@@ -937,6 +937,7 @@ function startFight(sprites){return combat.classic(sprites);}
 const FACING=['North','East','South','West'],ILL={cursed:'cursed',weak:'weakened',poisoned:'poisoned',diseased:'diseased',insane:'confused',drunk:'drunk',asleep:'asleep',confused:'confused',paralysed:'paralysed',unconscious:'unconscious',dead:'dead',stone:'paralysed',eradicated:'dead'};
 const fighting=()=>combat.style()==='mm6'&&(combat.turnOn||combat.threat());
 const PHONE={
+ badge:(r,n)=>MENU.seat(r,n),
  windowed:()=>classic.on()&&(classic.screen.on||!!(classic.talk&&classic.talk.up)),windowButtons:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.buttons:[];},windowCanvas:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.canvas:null;},
  key:k=>{if(opening.player.on)opening.player.screen.send(k);else if(classic.screen.on)classic.screen.send(k);else if(classic.talk)classic.talk.quiet();},
  where:()=>{const m=side&&area&&hereMaze();return m?(mapName(m.id)||'')+' · '+FACING[facing()]:'';},

@@ -19,7 +19,10 @@
        corner: 'tr'|'tl'|'br'|'bl',   where the badge sits (default top right)
        fade: true,                    the badge fades after a few seconds without input (for Classic screens with no margin)
        parent                         where to put the badge and menu (default document.body)
-     }) -> {open(tab), close(), isOpen(), badge, element}
+     }) -> {open(tab), close(), isOpen(), seat(box, size), badge, element}
+
+   seat({x,y,w,h}, size) gives the badge a place of the game's own, in the page's pixels: all of the box answers to the finger, and the badge, size
+   pixels across (48 if left out, never more than fits), sits exactly in its middle. The game draws whatever lies behind it. seat(null): back to the corner
 
    The key that opens it is F10 in every game and cannot be remapped away. Key and button remapping itself is the
    shared set-up panel of input/pad.js, opened from the Controls tab. */
@@ -37,7 +40,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let styled=false;
 function style(){if(styled)return;styled=true;const s=document.createElement('style');s.textContent=
  '.rab-badge{position:fixed;z-index:9000;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;transition:opacity .4s;filter:drop-shadow(0 0 1px #f4e6c0) drop-shadow(0 1px 2px #000)}'+
- '.rab-badge img{width:100%;height:100%;display:block}.rab-badge.tr{top:8px;right:8px}.rab-badge.tl{top:8px;left:8px}.rab-badge.br{bottom:8px;right:8px}.rab-badge.bl{bottom:8px;left:8px}.rab-badge.away{opacity:0}.rab-badge.away,.rab-badge.waking{pointer-events:none}'+
+ '.rab-badge img{width:100%;height:100%;display:block}.rab-badge.tr{top:8px;right:8px}.rab-badge.tl{top:8px;left:8px}.rab-badge.br{bottom:8px;right:8px}.rab-badge.bl{bottom:8px;left:8px}.rab-badge.seated{display:flex;align-items:center;justify-content:center;right:auto;bottom:auto}.rab-badge.seated img{flex:none}.rab-badge.away{opacity:0}.rab-badge.away,.rab-badge.waking{pointer-events:none}'+
  '@media (pointer:coarse){.rab-badge{width:56px;height:56px}}'+
  '.rab-menu{position:fixed;inset:0;z-index:9001;background:rgba(8,6,4,.78);display:flex;align-items:center;justify-content:center;font:16px/1.45 Georgia,"Times New Roman",serif;color:#efe2c4}'+
  '.rab-menu[hidden]{display:none}.rab-menu *{box-sizing:border-box}.rab-mbox{width:min(760px,96vw);max-height:94vh;display:flex;flex-direction:column;background:#221a12;border:2px solid #8a6a3a;border-radius:10px;box-shadow:0 0 0 1px #000,0 10px 40px #000}'+
@@ -78,6 +81,9 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   /* ---- the badge ---- */
   const badge=document.createElement('button');badge.type='button';badge.className='rab-badge '+(cfg.corner||'tr');badge.title='Rabblings menu ('+KEY+')';badge.setAttribute('aria-label','Rabblings menu');
   badge.innerHTML='<img alt="" src="'+esc(badgeSrc('menu-badge-letter'))+'">';parent.appendChild(badge);badge.onclick=()=>open();
+  let seatAt='';
+  function seat(r,size){const key=r?[r.x,r.y,r.w,r.h,size].join():'';if(key===seatAt)return;seatAt=key;const s=badge.style,i=badge.firstChild.style;badge.classList.toggle('seated',!!r);
+    if(!r){s.left=s.top=s.width=s.height='';i.width=i.height='';return;}const n=Math.min(size||48,r.w,r.h);Object.assign(s,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});i.width=i.height=n+'px';}
   let idle=0,woke=0;const wake=()=>{if(badge.classList.contains('away')){badge.classList.add('waking');clearTimeout(woke);woke=setTimeout(()=>badge.classList.remove('waking'),400);}badge.classList.remove('away');   /* the press that brings it back belongs to what lies under it */
     if(cfg.fade){clearTimeout(idle);idle=setTimeout(()=>{if(!shown)badge.classList.add('away');},4000);}};
   if(cfg.fade){for(const ev of ['mousemove','touchstart','keydown'])addEventListener(ev,wake,{passive:true,capture:true});wake();}
@@ -155,7 +161,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     for(const [l,f] of [[filed?'Save it to a file again':'Save it to a file',()=>stuck(s,s.file()!==false)],[filed?'Leave':'Leave anyway',()=>{a.hidden=true;shut();s.go();}],['Stay',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
     a.querySelector('button').focus();}
   q('.rab-leave').onclick=()=>{const go=()=>{if(typeof cfg.leave==='function'){const s=cfg.leave();if(s&&s.why)stuck(s);else shut();}else location.href='../index.html';};if(P.size)ask(go,'Leave with them or without them?');else go();};
-  return {open,close,isOpen:()=>shown,badge,element:el,get waiting(){return P.size;}};}
+  return {open,close,isOpen:()=>shown,seat,badge,element:el,get waiting(){return P.size;}};}
 const api={create,pending,levelOf,KEY,TABS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMenu=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -33,6 +33,7 @@ const MENU = RabMenu.create({
 ```
 
 - **A choice that has to wait** (for the end of a fight, say): give `how.waits(k)`, which returns a short sentence while it would wait. The menu shows it before the player chooses. `how.choose` may return a sentence to show instead of "Applied."
+- **The badge's place:** a corner of the window, or, where that lies badly with the game's own panels, a box of the game's: `MENU.seat({x,y,w,h}, 44)`. The badge sits in the middle of the box and the whole box can be pressed; the game draws the box. `MENU.seat(null)` puts it back in its corner.
 - **`set(v)` must take effect at once and keep the value.** It is called when the player presses Apply, not before.
 - **`pause()` must stop everything,** and the game must not read keys while paused: the menu already keeps key presses from reaching the page.
 - **F10 opens the menu in every game** and cannot be remapped. Do not use F10 for anything else.

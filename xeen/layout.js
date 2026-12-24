@@ -21,7 +21,7 @@ const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63},LOGO=[232,9];
 function create(ctx){
  /* a phone has places of its own (phone.js) */
  const phone=window.XeenPhone&&ctx.phone?XeenPhone.create(Object.assign({mode:()=>mode,party:ctx.party,purse:ctx.purse,press:ctx.press,act:ctx.act,shown:ctx.shown,film:()=>!!(ctx.film&&ctx.film()),resized:ctx.resized,ready:m=>!!(ctx.ready&&ctx.ready(m)),face:m=>pic(faceFile(m),0),pic:(f,i)=>pic(f,i),buttons:BUTTONS,tips:TIPS,
-  frame:()=>{build();return ctx.pal()&&backPic()?frame.querySelector('canvas'):null;},frameSig:()=>JSON.stringify([ctx.extrasSig&&ctx.extrasSig()])},ctx.phone)):null;
+  frame:()=>{build();return ctx.pal()&&backPic()?frame.querySelector('canvas'):null;},blank:backPic,frameSig:()=>JSON.stringify([ctx.extrasSig&&ctx.extrasSig()])},ctx.phone)):null;
  let warned=false,mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
  const pics=new Map();
  const el=(tag,id,cls)=>{const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e;};
