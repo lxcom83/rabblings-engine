@@ -84,6 +84,8 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    ok(/attack/i.test(await pg.textContent('#msg')),'then the fight starts');
    for(let i=0;i<80&&await pg.evaluate(()=>lab.game.busy);i++){const t=await pg.textContent('#msg');const w=/attack!|wins/.test(t)?1:1;await pg.keyboard.press(String(w));await pg.waitForTimeout(350);}
    ok(await pg.evaluate(()=>!lab.game.busy&&lab.play().party.members.some(m=>m.exp>0)),'and can be won');await pg.context().close();}
+  {const pg=await open(FX.playable(),{...CLASSIC,screen:'x'});await pg.go(28,13,2);await pg.keyboard.press('Space');await pg.waitForTimeout(400);await pg.click('#msg button:has-text("Deposit all gold")');await pg.waitForTimeout(300);
+   const r=await pg.evaluate(()=>{dispatchEvent(new Event('pagehide'));const d=JSON.parse(saves.auto('world')).plays.clouds;return [game.busy,d.gold,d.bank].join();});ok(r==='true,0,800','the page left while still in the bank: what was done there is kept ('+r+')');await pg.context().close();}
   {const pg=await open(FX.playable(),{...CLASSIC,screen:'x'});
   console.log('A find, and the page closed while the script waits');
   {const have=()=>pg.evaluate(()=>{const P=lab.play();return [P.gold,P.gems,P.party.members.reduce((n,m)=>n+m.gear.length,0)+(P.pack||[]).length];}),/* what the closed page leaves in the browser, played again once this one has come to rest */
