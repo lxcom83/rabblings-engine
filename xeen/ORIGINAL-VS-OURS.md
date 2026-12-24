@@ -24,6 +24,8 @@ Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4
 | Films at places | Seen at eight | The same films, words and voices |
 | Enchant Item, Recharge Item, Item to Gold | Pressed in both | The same windows, cost and outcome |
 | Songs and AdLib effects | Spectrogram and pitch against recordings | Two songs 0.89 and 0.92, five effects 0.88 to 0.99 (1.00 is identical). Loudness beside the recorded voices set from a recording |
+| Map scripts: whom they mean, tests, gifts, prices, harm | The CD's program read whole (210b:0004 and what it calls), Swords' compared with it; two rules tried in the original (Swords 90 at 1,14, Clouds 79 at 8,8) | With nobody named a script means the first hero alone; a trap goes by a word of its own: that hero, everyone, or the first two on their feet. The same now |
+| Clairvoyance | Seen in both at Winterkill's gate | The two stone heads nod or shake while a question is up |
 | Speech | DOSBox-X's own log: one line of disc one, two of disc two | The same stretch of the same track |
 | Endings | Both games stood just before each of the four from a changed save, then the same keys | Clouds, Darkside, the World and Swords: the same scenes in the same order at the same pace to within a second or two a minute, the same words and score. No key cuts one short, in either. The slow pan over the throne room goes by the speed of the computer in the original; ours takes one step a tick |
 
@@ -57,6 +59,7 @@ Monsters of cold, poison, energy and magic were not counted.
 - The browser keeps an automatic save, and offers it on return. Saves can be put in a file and brought back.
 - There is no "Please Wait" window: it covers the time a disc took, and there is none.
 - Wizard's Help and Quit lead back to our own page.
+- Three things in the program's script runner are left out, because no script in the files uses them: gifts of sex, race or class, a price of nothing (it asks how much), and one and the same thing both taken and given (it takes a random part).
 - Ellinger the Queen's Wizard (map 56) speaks from track 31 of the second disc, which GOG's `MUSIC` folder does not have. His words are shown.
 - Everything past Classic is an option: the simple and wide screens, free walking, fights in real time, torchlight, larger pictures, the whole map.
 
