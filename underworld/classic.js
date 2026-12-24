@@ -23,7 +23,8 @@ const LAYOUT={
     slots:{shoulder1:[245,13],shoulder2:[294,13],weapon:[242,34],shield:[296,34],ring1:[254,51],ring2:[285,51]},
     pack:{x:242,y:82,dx:19,dy:18,n:8},
     weight:[304,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
-    scroll:{x:16,y:170,w:288,lines:4,lh:7,font:'FONT5X6P',col:1,fill:[15,169,291,30,42],edges:[[0,11,169],[5,306,169]]},   /* the parchment: colour 42, SCRLEDGE.GR at each end */
+    scroll:{x:15,y:169,w:288,lines:5,lh:6,font:'FONT5X6P',col:46,   /* measured on the original's own messages: five lines, six pixels apart, ink colour 46 */
+      fill:[15,169,291,30,42],edges:[[0,11,169],[5,306,169]]},   /* the parchment: colour 42, SCRLEDGE.GR at each end */
     chain:[272,121,10,18],noTalk:156},   /* noTalk: the game's line for talking to a thing */
   uw2:{bg:()=>4,pal:0,                          /* BYT.ARK picture 4 */
     view:[16,18,208,126],

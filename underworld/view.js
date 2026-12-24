@@ -38,8 +38,8 @@ class View{
       /* r.lens: the original's lens as shares of its window: centre of view (cx, cy) and focal lengths (fx, fy) */
       /* (three.js keeps pixels square in the 'full' picture of setViewOffset, so a part of it ws wide, stretched to the window, gives fx and fy) */
       const L=r.lens||{cx:.5,cy:.5,fx:.5,fy:.5*r.w/r.h},fx=L.fx*r.w,fy=L.fy*r.h,ws=r.w*fy/fx;this.cam.fov=2*Math.atan(r.h/(2*fy))*180/Math.PI;
-      this.cam.setViewOffset(ws,r.h,(.5-L.cx)*ws,(.5-L.cy)*r.h,ws,r.h);}
-    else{this.cam.clearViewOffset();this.cam.fov=innerWidth<innerHeight?80:66;}this.cam.updateProjectionMatrix();
+      this.cam.setViewOffset(ws,r.h,(.5-L.cx)*ws,(.5-L.cy)*r.h,ws,r.h);this.shear={ws,h:r.h,ox:(.5-L.cx)*ws,oy:(.5-L.cy)*r.h,fy,at:null};}
+    else{this.shear=null;this.cam.clearViewOffset();this.cam.fov=innerWidth<innerHeight?80:66;}this.cam.updateProjectionMatrix();
     /* one of the game's pixels on the screen, for the light checker: the window's own, or as if the whole page were the original's 112-row view */
     const dpr=this.r.getPixelRatio(),sz=this.r.getSize(new THREE.Vector2());if(r&&r.px)this.U.uPix.value.set(r.px[0]*dpr,r.px[1]*dpr);else this.U.uPix.value.set(sz.y/112*dpr,sz.y/112*dpr);}
   use(game){this.g=game;this.G=game.G;this.R=game.R;for(const t of this.tex.values())t.dispose();this.tex.clear();for(const m of this.mats.values())m.dispose();this.mats.clear();this.moving=[];}
@@ -143,7 +143,10 @@ class View{
     const M=this.R.movement,bob=P.air||P.swimming?0:Math.sin((P.walk||0)*Math.PI*2/.75)*.012;let eye=M.eye_height+bob;if(P.swimming)eye=.2+Math.sin(this.anim*2)*.03;this.eye=this.eye===undefined?eye:this.eye+(eye-this.eye)*Math.min(1,10*dt);
     const sv=this.vision;if(sv&&(sv.seconds-=dt)<=0)this.vision=null;   /* a crystal ball's vision of a far place (special trap 2) */
     if(this.vision){this.cam.position.copy(V(sv.x,sv.y,Math.min(3.95,sv.z)));this.cam.rotation.set(0,-sv.yaw,0);}else{    this.cam.position.copy(V(P.x,P.y,Math.min(3.95,P.z+this.eye)));
-      this.cam.rotation.set(P.pitch,-P.yaw,(this.shake||0)*(Math.random()-.5));}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
+      /* In the original's window the original does not tilt the eye to look up or down: it slides the picture (the horizon moves
+         about 9 of its pixels a key press, straight lines stay upright). So there the camera stays level and the centre of view moves. */
+      const sh=this.shear;if(sh){const off=sh.oy-sh.fy*Math.tan(.465)*(P.pitch/.465);if(sh.at!==off){sh.at=off;this.cam.setViewOffset(sh.ws,sh.h,sh.ox,off,sh.ws,sh.h);this.cam.updateProjectionMatrix();}}
+      this.cam.rotation.set(sh?0:P.pitch,-P.yaw,(this.shake||0)*(Math.random()-.5));}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
     const here=g.L&&g.L.tiles[Math.floor(P.y)*64+Math.floor(P.x)],lv=here?this.amb(here):0,sh=this.shades()[Math.max(0,Math.min(7,Math.max(g.light(),lv-1)))];   /* the second game lights the whole view by the square you stand in */this.U.uSh.value.set(sh[0],sh[1],sh[2],sh[3]);
     const reach=this.U.uMode.value>1.5?30:Math.max(sh[2],...this.U.uAmb.value.map(v=>v.z?9:0))+1.5,yaw=-P.yaw;
     for(const [o,v] of this.objs){if(v.npc){const n=o,d=Math.hypot(n.fx-P.x,n.fy-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;const a=Math.atan2(P.x-n.fx,P.y-n.fy),rel=(((n.face||0)-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);let view=Math.round(rel/(Math.PI/4))&7;const act=n.act==='dying'?'die':/^attack/.test(n.act)?n.act:n.act;if(act!=='idle'&&act!=='walk')view=0;
