@@ -20,7 +20,7 @@ function start(o){const store=o.store||{get:(k,f)=>f,set(){}},ask=typeof locatio
   const api={get on(){return on;},get looks(){return L;},choose(v){on=!!v;store.set('looks',on);return apply();},refresh,use};
   root.RabGameLooks.current=api;if(on)apply();return api;}
 /* the same words for this choice in every game's options (ui/options.js), and a store that keeps it there: RabGameLooks.kept(HOW) */
-const OPTION={k:'looks',name:'Light and shadow',c:'as the game drew them',r:'modern looks',why:'Lamps that light the walls and throw shadows, depth in the stone, glow and mist. It asks more of your device, and lowers its own detail if it has to.'};
+const OPTION={k:'looks',name:'Light and shadow',c:'Original',r:'Modern',why:'Lamps that light the walls and throw shadows, depth in the stone, glow and mist. It asks more of your device, and lowers its own detail if it has to.'};
 const kept=how=>({get:(k,f)=>{const h=how();return h?h.get('looks'):f;},set(){}});
 root.RabGameLooks={start,OPTION,kept};
 })(typeof window!=='undefined'?window:globalThis);

@@ -61,14 +61,14 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
    '<label class="rl-btn">Choose a mods folder<input type="file" webkitdirectory multiple></label></div></div><div class="rl-mods"></div></div>'+
    '<h3>Step 3: Choose how to play</h3><div class="rl-play"><div class="rl-tog" role="group" aria-label="How to play"><button type="button" class="rl-c">Original</button><button type="button" class="rl-r">Rabblings</button></div>'+
    '<p class="rl-fine rl-how"></p>'+
-   (root.RabMenu?'<p class="rl-hint rl-fine"><span>You can change this at any time in the game by pressing this button</span><img alt="the Rabblings badge" src="'+esc(cfg.badge||'../ui/skins/bronze/buttons/menu-badge-letter.webp')+'"></p>':'')+'</div>'+
+   (root.RabMenu?'<p class="rl-hint rl-fine"><span>Change this any time in the game with this button</span><img alt="the Rabblings badge" src="'+esc(cfg.badge||'../ui/skins/bronze/buttons/menu-badge-letter.webp')+'"></p>':'')+'</div>'+
    '<div class="rl-row"><button class="rl-go" disabled></button><button class="rl-nomods" hidden>Start without mods</button></div>';
   const q=s=>el.querySelector(s),[inDir,inFiles]=q('.rl-d1').querySelectorAll('input'),[inZip,inMDir]=q('.rl-d2').querySelectorAll('input');
   if(cfg.accept)inFiles.accept=cfg.accept;
   const say=(s,t)=>{q(s).textContent=t||'';};
   const H=cfg.how||null,mode=()=>{try{return H?H.mode():'c';}catch(e){return 'c';}};
   function how(){const m=mode();q('.rl-c').className='rl-c'+(m==='c'?' on':'');q('.rl-r').className='rl-r'+(m==='r'?' on':'');q('.rl-tog').hidden=!H;
-    q('.rl-how').textContent=!H?'This game has no Rabblings features to choose yet.':m==='c'?'The game as it was made, with nothing added.':m==='r'?'The game with every Rabblings improvement switched on.':'A mix of the two. Choose a side here, or set each one in the game.';}
+    q('.rl-how').textContent=!H?'No Rabblings features for this game yet.':m==='c'?'As it was made.':m==='r'?'Every Rabblings improvement on.':'A mix. Pick a side, or set each one in the game.';}
   q('.rl-c').onclick=()=>{try{H.set('c');}catch(e){}how();};q('.rl-r').onclick=()=>{try{H.set('r');}catch(e){}how();};
   how();setTimeout(how,0);   /* again once the game's own script has finished setting up its options */
   if(!useMods){q('.rl-s2').hidden=true;q('.rl-nomod').textContent=cfg.modsNote||'Mods for this game come later.';}

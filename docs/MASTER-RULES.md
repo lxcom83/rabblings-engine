@@ -1,8 +1,8 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.10.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.11.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.10, 24 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.11, 24 December 2026.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
 **Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
 **Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
@@ -220,12 +220,14 @@ These are part of the standard, and they are built before the games that depend 
 | Save pictures and the header fields new in 1.8 | The settings in effect, and the optional small picture in exported saves, and separate version numbers for the wrapper and the game's data (today `version` is the data's) |
 | Original-save converters | Per game, where the format is known |
 | Multiplayer | Hot seat first, then turn-based online, then live play |
-| The badge and menu in every game | The menu itself exists (`ui/menu.js`). Each game adds it as its next piece of work, moves its own settings screen into it, and then removes the old one. Until a game has done so, it keeps the way into its settings that it has now. Still to come in the menu: drawing with the bronze skin pieces, and the controller's menu button |
+| The badge and menu in every game | The menu itself exists (`ui/menu.js`). Each game adds it as its next piece of work, moves its own settings screen into it, and then removes the old one. Until a game has done so, it keeps the way into its settings that it has now. Still to come in the menu: the key caps in the controls list, and the controller's menu button |
 | Picture comparison tools | One shared tool that takes a screenshot of ours at a listed comparison point, lines it up with the original's, makes the difference picture and the measurements, and reports which pairs have changed since last time; and the contact sheet of everything decoded. Until it lands, the same steps are done by hand |
 | Mod loader brought up to the current rules | Size goals that warn instead of leaving files out, the safety limits, required metadata keys, settings, devices and dependencies. Until this lands, the loader still leaves out files over the size goals |
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
+
+**Changed in version 1.11:** option words are kept short, with explanations in a popup; the menu is drawn with the bronze kit pieces; the note under the loading screen's toggle is reworded.
 
 **Changed in version 1.10:** the shared menu now exists as `ui/menu.js`, and every game is to add it; the engine page's cards are cut to a name, one status line and a button; what to bring and where to buy move to the top of the game's loading screen; the loading screen gains a third step, an Original / Rabblings toggle with a note that it can be changed in the game from the badge; every game uses the one shared loading screen; and the screen tells the player about the badge. A game still loading files its own way is moved across as its next piece of work.
 
@@ -449,7 +451,7 @@ Then three steps.
 
 - **Original** is the game as it was made, with nothing added. **Rabblings** is the game with every Rabblings improvement switched on. They are the two ends of the Classic / Rabblings slider, and the toggle sets the same kept settings the slider does.
 - **The slider itself stays in the game's menu,** where each improvement can be set on its own. A player who has made their own mix there sees the toggle say so, with neither side lit.
-- **Under the toggle, a note with the badge beside it:** "You can change this at any time in the game by pressing this button", followed by the picture of the Rabblings badge. The note appears only in a game that has the badge; the engine page says the same once every listed game has it.
+- **Under the toggle, a note with the badge beside it:** "Change this any time in the game with this button", followed by the picture of the Rabblings badge. The note appears only in a game that has the badge; the engine page says the same once every listed game has it.
 - **A game with no Rabblings features yet shows no toggle,** and says so in one line.
 - **Mods loaded in Step 2 are used.** The Start button says how many, and a second button starts without them.
 - **A part a game does not have yet is said in one line,** not left as a control that does nothing: a game that cannot load mods yet says so in Step 2.
@@ -496,6 +498,7 @@ Because mods load in their own step, it does not matter whether a game arrives a
 Along the bottom, on every tab: **Apply**, **Back to defaults**, **The game's own menu** (where the original has one), **Leave game**, and **Resume**.
 
 - **The slider is always kept.** Classic at one end and the full Rabblings Engine at the other is how every game offers its improvements. No game replaces it with a list of switches, hides it, or moves it off the first tab.
+- **Words are kept short.** An option's two sides are a word or two each, such as "Original" and "Full screen". Anything that needs explaining goes in a popup shown on hover, on focus, or on a tap of the small "?" beside the name, never in a line of text under every row.
 - **The settings are this game's only.** The menu never offers to switch to another game or another title. That is done on the loading screen.
 
 **Paused means paused.**
