@@ -203,6 +203,20 @@ Still differs or not done (and why):
 - The page browser (srv.py) now serves the worktree's files itself and takes its commands on the same port, 8133 (8134 is another agent's); rs.sh restarts only its own process (srv.pid).
 - Tools added: /tmp/underworld/mk2light.py (second game start save with one lit light), o2light.py and o2shot.py (the original at a pose, second game), l2ours.py (ours at a pose with a light), l2fit.py (darkness step by depth, second game), swim2.py and swim2fit.py (swimming eye), fit2lens.py (the second game's lens over chosen pairs). Measurements depend a little on what the page did before (pair 16 of the first game scores 0.72 or 0.67 depending on the order of renders), so compare like with like.
 
+## Tenth pass (25 December 2026): the full playthrough, level by level
+
+How: the original put at each stop by its start save with the position and level written in (/tmp/underworld/stop1.py: a list of clicks, keys and shots after loading; fight1.py, fvid1.py, fser1.py for fights: the vitality read from a save made every second or so, the options screen stopping the game meanwhile); ours at the same place through the page server (/tmp/underworld/ours1.py: the same character as the original's start save, Lucas: strength 25, dexterity 17, intelligence 18, vitality 35 and its skills, so the weight shows 50 in both). Pictures in /tmp/underworld/play/.
+
+### Level 1
+
+| Stop | Result |
+|---|---|
+| Talk: Eb (45, 52), "I am on urgent business from the Green Goblins" | Same words, answers, names, portraits and scroll in both, pixel for pixel apart from the pointer; the talk ends on a key after his last words in both |
+| Fight: a giant spider (29, 26), standing still beside it with no weapon | The original: the spider bites every 1.5-2.8 s while it stays, wanders off now and then, and killed the character in 12-20 s in three of four long tries (the fourth lost 23 in 31 s); single bites took 1 to 6, once 15-16 in about a second. Ours: a bite every 1.4 s, about 5 a bite, dead in 17-25 s. A goblin (36, 28): the original killed in about 15 s, ours in 8-22 s. Within the spread of the original's tries: not changed |
+| Way down, the pit at (47, 53) | Fixed: in the original you fall into the pit and arrive in the water of level 2, unhurt. Ours left you at the bottom of the pit: its move trigger lies at the bottom (height 0) and ours only looked at triggers on entering the square, at the top. Ours now sets it off as you fall past it |
+| Wall pictures: the pull chain (32, 7), a button (49, 2), writings (30, 2), (35, 3) | Fixed: a switch, lever, button or chain sits at n/8 along its wall (the chain at 4 is in the middle, the button at 3 three eighths along; ours had (n + .5)/8, 11 px off at half a square); every small wall picture's foot is at its height (ours hung them 0.06 square lower: 8-9 px at half a square). Both switches now match. Writings: the height now matches; along the wall the one at 5 (30, 2) still sits about 20 px nearer the middle in ours and looks a fifth smaller, the one at 3 (35, 3) is in the middle in the original: no single rule found, left |
+| Using a switch in the original | Not done: with the use icon lit, a right click on the chain or the button gives no message and no change in the original (a right click on the wall beside it says "You cannot use that.", a plain right click "You see a pull chain."), a left click walks. Ours says "You pull the chain." / "The button returns to its original state." and flips the picture. How the original takes a use on a switch through DOSBox was not found, so switches are not compared |
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
