@@ -1228,9 +1228,10 @@ async function runLines(sq,start,depth){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
  const T=sq.ev.texts,tx=i=>T[i]||'',raw=i=>(sq.ev.raw||T)[i]||'',talk=classic.on()?classic.talk:null;   /* talk: Classic's own windows (screens-talk.js) */
  if(!depth)game.topSq=sq;const top=depth?game.topSq||sq:sq;const doneKey=side.key+':'+top.maze.id+':'+top.x+','+top.y;   /* a called script changes the party's own square, as the game does */
+ /* the game itself never counts a script's steps (Lilith's pool goes some 600 over its thirty gems); ours stops only one that would never end */
  let pc=Math.min(...byLine.keys()),steps=0,shownLoot=false;const gen=game.gen,P0=play();
  if(!depth){game.who=1;game.target=1;game.each=false;game.itemType=0;game.harmKind=game.harmKind|0;game.heads=null;game.flip=null;game.asked=false;game.lastText='';}
- while(byLine.has(pc)&&steps++<400&&gen===game.gen){const l=byLine.get(pc),p=l.p;let next=pc+1;game.msg=tx(p[0]);
+ while(byLine.has(pc)&&steps++<20000&&gen===game.gen){const l=byLine.get(pc),p=l.p;let next=pc+1;game.msg=tx(p[0]);
   switch(altOp(sq,l)){
    case 6:adlib.play(p[0]);break;                                      // a sound effect
    case 0:case 13:case 47:break;                                       // nothing
