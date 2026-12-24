@@ -1,5 +1,5 @@
 /* Opens the maps of the games the engine plays, from the player's own files, as maps this editor can show, change and play.
-   Each game keeps its own reader (xeen/xeen.js, thunder/thunder.js, roa2/roa2.js, underworld/uw.js); this file only turns what they
+   Each game keeps its own reader (xeen/xeen.js, thunder/thunder.js, roa2/roa2.js, underworld/uw.js, import/doom/wad.js); this file only turns what they
    read into rabblings-map/1. Nothing from a game is stored here, and pictures are never put in a map: it holds numbers and names.
      await RabGames.open([{path, blob}], readers) -> [{id, title, maps:[{key, name, group}], load(keys) -> a game for the editor}]
    What a game's file says that the editor has no tool for is kept with the map (st.layers, a thing's data) and saved out again. */
@@ -79,6 +79,47 @@ function underworld(G){const W=64,n=W*W,U=2/32,TOP=128,maps=[];for(let k=0;k<G.l
   return {id:G.uw2?'uw2':'uw1',title:G.uw2?'Ultima Underworld II':'Ultima Underworld',maps,load:async keys=>gameOf(G.uw2?'Ultima Underworld II':'Ultima Underworld',maps.filter(q=>keys.includes(q.key)).map(conv),keys.includes('0')&&!G.uw2?{map:'level0',storey:0,x:32,y:61,facing:'north'}:null)};}
 
 // ---------- what is in these files? ----------
+// ---------- Doom-engine maps (Doom, Doom II, Heretic, Hexen and maps made for them; Ascension plays these) ----------
+// A WAD's rooms are any shape, so they come in as drawn rooms (drawn.js), with an empty grid under them. One square is 64 of
+// the map's own units, or more when the map is too wide for the plan; a step is 8 units. Doors are opened, since nothing
+// moves in the editor; lifts and moving floors stay where the file has them and are marked, so the checker leaves them be.
+const SURF={solid:['Floor','#6b5a48'],water:['Water','#2f5f9a'],lava:['Lava','#c4441c'],ooze:['Ooze','#5f8a2a'],blood:['Blood','#7a1f1f']};
+function doomMap(R,entry){const W=R.WAD,Dr=R.RabDrawn||(typeof require!=='undefined'?require('./drawn.js'):null),raw=W.loadMap(entry),info=W.describe(raw),{loops}=R.WADMESH.sectorLoops(raw),V=raw.vertices;
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const L of loops)for(const l of L)for(const p of l){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}
+  if(!Number.isFinite(x0))throw new Error(entry.name+' has no closed rooms.');
+  let U=64;while(Math.max(x1-x0,y1-y0)/U+2>E.BIG&&U<512)U*=2;if(Math.max(x1-x0,y1-y0)/U+2>E.BIG)throw new Error(entry.name+' is too wide for the editor.');
+  const w=Math.ceil((x1-x0)/U)+2,h=Math.ceil((y1-y0)/U)+2,px=x=>(x-x0)/U+1,py=y=>(y1-y)/U+1,surf=surfaces();
+  const m=mapOf('doom',entry.name,entry.name,w,h,U/32,.25,surf,[blank('ground',0,w*h)],{walk:{climb:.76,head:1.75,low:.4,high:1.75}}),D=Dr.fresh(),at=new Map();
+  const point=p=>{const k=p.x+','+p.y;if(!at.has(k)){at.set(k,D.points.length);D.points.push([Dr.snap(px(p.x)),Dr.snap(py(p.y))]);}return at.get(k);};
+  const area=l=>{let a=0;for(let i=0,j=l.length-1;i<l.length;j=i++)a+=l[j].x*l[i].y-l[i].x*l[j].y;return a/2;},inside=(l,p)=>{let c=false;for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c;}return c;};
+  // which rooms a game moves: doors are opened to the lowest ceiling beside them, less a little, as the game opens them
+  const moves=new Map();for(const a of info.actions)if(['door','lift','floor','ceiling','stairs','crusher'].includes(a.action))for(const q of a.sectors||[])if(!moves.has(q)||a.action==='door')moves.set(q,a.action);
+  const beside=raw.sectors.map(()=>new Set());for(const l of raw.lines){const f=l.front>=0?raw.sides[l.front].sector:-1,b=l.back>=0?raw.sides[l.back].sector:-1;if(f>=0&&b>=0&&f!==b){beside[f].add(b);beside[b].add(f);}}
+  const roomOf=[];let skipped=0;
+  raw.sectors.forEach((sec,i)=>{const L=(loops[i]||[]).filter(l=>l.length>=3&&Math.abs(area(l))>.5),outers=L.filter(l=>area(l)<0),holes=L.filter(l=>area(l)>0);if(!outers.length)return;
+    let floor=sec.floor,ceil=sec.ceil,door=false;if(moves.get(i)==='door'&&ceil<=floor){const c=[...beside[i]].map(q=>raw.sectors[q].ceil).filter(c=>c>floor);ceil=c.length?Math.min(...c)-4:floor+72;if(ceil-floor<56)ceil=floor+72;door=true;}
+    const sid=surf.id(info.sectors[i].surface,SURF[info.sectors[i].surface]?SURF[info.sectors[i].surface][0]:info.sectors[i].surface,false,{color:(SURF[info.sectors[i].surface]||SURF.solid)[1],ch:info.sectors[i].surface==='solid'?'.':undefined});
+    for(const o of outers){const mine=holes.filter(hh=>inside(o,hh[0])&&!outers.some(q=>q!==o&&inside(q,hh[0])&&inside(o,q[0])));
+      const r={id:'s'+i+(outers.length>1?'_'+outers.indexOf(o):''),pts:o.map(point),floor:floor/8,ceiling:ceil/8,surface:sid};
+      if(new Set(r.pts).size!==r.pts.length){skipped++;continue;}
+      if(Dr.area(r.pts.map(k=>D.points[k]))<0)r.pts.reverse();const hs=mine.map(hh=>{const q=hh.map(point);if(Dr.area(q.map(k=>D.points[k]))>0)q.reverse();return q;}).filter(q=>new Set(q).size===q.length);if(hs.length)r.holes=hs;
+      if(info.sectors[i].sky)r.sky=true;if(sec.light!=null&&sec.light<255)r.light=sec.light;if(moves.has(i))r.moves=moves.get(i);if(door)r.name='Door';else if(info.sectors[i].secret)r.name='Secret';
+      roomOf.push(i);D.rooms.push(r);}});
+  if(!D.rooms.length)throw new Error(entry.name+' has no rooms the editor can show.');
+  m.drawn=D;const S=Dr.sides(m),doorSec=new Set(D.rooms.map((r,k)=>r.name==='Door'?k:-1).filter(k=>k>=0));
+  // sides people cannot cross though nothing stands there are railings; the sides of a door are doors
+  for(const l of raw.lines){if(l.back<0||l.front<0)continue;const a=at.get(V[l.v1].x+','+V[l.v1].y),b=at.get(V[l.v2].x+','+V[l.v2].y);if(a==null||b==null)continue;const r1=S.across(a,b),r2=S.across(b,a);if(r1<0||r2<0)continue;
+    if(l.flags&1)D.walls[Dr.key(a,b)]='rail';else if(doorSec.has(r1)!==doorSec.has(r2))D.walls[Dr.key(a,b)]='door';}
+  // things: where they stand is kept to the spot, by a square and how far from its middle
+  const st=m.storeys[0],cast=W.ASCENSION_CAST,spot=t=>{const x=px(t.x),y=py(t.y),X=Math.max(0,Math.min(w-1,Math.floor(x))),Y=Math.max(0,Math.min(h-1,Math.floor(y)));return {x:X,y:Y,dx:+(x-X-.5).toFixed(4),dy:+(y-Y-.5).toFixed(4)};};
+  for(const t of info.things){if(t.role==='start'||t.role==='marker'||t.role==='unknown')continue;const c=cast[t.role],name=t.role==='decor'?t.kind:typeof c==='string'?(t.role==='key'?t.kind+' '+c.toLowerCase():c):c&&c[t.kind]||t.role+' '+t.kind;
+    st.things.push({...spot(t),kind:t.role==='enemy'?'monster':t.role==='decor'&&t.kind==='light'?'lamp':'prop',name:t.role==='decor'&&t.kind==='light'?'lantern':name,data:{type:t.type,angle:t.angle,role:t.role,kind:t.kind}});}
+  let start=null;if(info.start){const a=((Math.round(info.start.angle/90)%4)+4)%4;start={map:m.id,storey:0,...spot(info.start),facing:['east','north','west','south'][a]};if(Dr.locate(m,start.x+.5+start.dx,start.y+.5+start.dy)<0)start=null;}
+  if(!start){let best=0,ba=0;D.rooms.forEach((r,k)=>{const a=Dr.area(r.pts.map(q=>D.points[q]));if(a>ba&&r.ceiling>r.floor){ba=a;best=k;}});const c=Dr.middle(m,best),X=Math.floor(c[0]),Y=Math.floor(c[1]);start={map:m.id,storey:0,x:X,y:Y,dx:+(c[0]-X-.5).toFixed(4),dy:+(c[1]-Y-.5).toFixed(4),facing:'north'};}
+  const notes=[...(info.report.warnings||[])];if(skipped)notes.push(skipped+' room'+(skipped>1?'s':'')+' with a tangled outline '+(skipped>1?'were':'was')+' left out.');if(U>64)notes.push('This map is wide, so one square is '+U+' of its units and not 64.');
+  return {map:m,start,notes,units:U};}
+function doom(R,wad,title){const maps=wad.maps.map(e=>({key:e.name,name:e.name,group:'Maps',e}));if(!maps.length)return null;
+  return {id:'doom:'+title,title:title+' (Doom-engine maps)',maps:maps.map(({key,name,group})=>({key,name,group})),load:async keys=>{const got=keys.map(k=>doomMap(R,maps.find(q=>q.key===k).e)),g=gameOf(title,got.map(q=>q.map),got[0].start);g.start=got[0].start;g.notes=got.flatMap(q=>q.notes);return g;}};}
 async function open(files,R){const out=[],notes=[],by=new Map();for(const f of files)if(!by.has(base(f.path)))by.set(base(f.path),f);const bytes=async n=>{const f=by.get(n);return f?new Uint8Array(await f.blob.arrayBuffer()):null;},attempt=async(what,f)=>{try{const g=await f();for(const q of [].concat(g||[]))out.push(q);}catch(e){notes.push(what+': '+(e.message||e));}};
   await attempt('World of Xeen',async()=>{const sides=[],X=R.XEEN;let dark=null;for(const [key,label,a,b] of [['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']]){if(!by.has(a)||!by.has(b))continue;const cc=X.readCC(await bytes(a),a),S=Object.assign(X.readSide(cc,X.readCC(await bytes(b),b),label),{key});S.monsterNames=[];for(const n of ['xeen.mon','dark.mon','swrd.mon']){const l=X.readMonsters(cc.get(n)||S.cur.get(n));if(l.length)S.monsterNames=l.map(q=>q.name.trim());}if(S.monsterNames.length)dark=S.monsterNames;sides.push(S);}
     for(const S of sides)if(!S.monsterNames.length&&dark)S.monsterNames=dark;return sides.length?xeen(R,sides):null;});
@@ -88,7 +129,8 @@ async function open(files,R){const out=[],notes=[],by=new Map();for(const f of f
       const uw=new Map();for(const k of keys){const m=/(?:^|\/)(UW2?)\/(.*)$/.exec(k),n=m?m[1]:'';if(/(DATA|CRIT)\/[^/]+$/.test(k)||/UW2?\.EXE$/.test(k)){if(!uw.has(n))uw.set(n,[]);uw.get(n).push([m?m[2]:k,k]);}}
       for(const [n,l] of uw){if(!l.some(q=>q[0]==='DATA/LEV.ARK'))continue;const F=new Map();for(const [a,b] of l)F.set(a,await img.get(b));got.push(underworld(R.UW.openGame(F,F.has('UW2.EXE')||n==='UW2')));}
       return got;});}
+  for(const f of files){if(!/\.WAD$/i.test(f.path)||!R.WAD||!R.WADMESH)continue;await attempt(base(f.path),async()=>doom(R,R.WAD.readWad(new Uint8Array(await f.blob.arrayBuffer()),base(f.path)),base(f.path)));}
   await attempt('Ultima Underworld',async()=>{if(!by.has('LEV.ARK'))return null;const F=new Map();for(const f of files){const m=/((?:DATA|CRIT)\/[^/]+|UW2?\.EXE)$/.exec(String(f.path).replace(/\\/g,'/').toUpperCase());if(m)F.set(m[1],new Uint8Array(await f.blob.arrayBuffer()));}return underworld(R.UW.openGame(F,F.has('UW2.EXE')||F.has('DATA/T64.TR')));});
   return {games:out,notes};}
-const api={open};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabGames=api;
+const api={open,doomMap,doom};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabGames=api;
 })(typeof window!=='undefined'?window:globalThis);

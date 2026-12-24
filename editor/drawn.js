@@ -2,7 +2,7 @@
    No screen and no Three.js here, so it can be tested in node (tests/editor_drawn.js).
 
    A map may carry   m.drawn = { points:[[x,y]...], rooms:[{id, pts:[point numbers], holes:[[point numbers]...],
-                                 floor, ceiling, surface, name?, light?}], walls:{'a-b':'wall'|'open'|'door'} }
+                                 floor, ceiling, surface, name?, light?}], walls:{'a-b':'wall'|'open'|'door'|'rail'} }
    Points are in squares, the same as the grid (x east, y south in memory), kept to 1/256 of a square.
    Heights are in steps and are whole-map heights (not counted from a storey).
    Two rooms that use the same two points one after the other share that side. A shared side is open unless walls says
@@ -21,7 +21,7 @@
 'use strict';
 const Q=256,snap=v=>Math.round(v*Q)/Q,EPS=1e-9;
 const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
-const KINDS=['wall','open','door'];
+const KINDS=['wall','open','door','rail'],RAIL=1;      // a railing is a low wall, a metre high: seen over, never crossed
 const fresh=()=>({points:[],rooms:[],walls:{}});
 const of=m=>m.drawn||(m.drawn=fresh());
 const has=m=>!!(m&&m.drawn&&m.drawn.rooms&&m.drawn.rooms.length);
@@ -124,7 +124,7 @@ function addRoom(m,list,props={}){let p=clean(list);if(p.length>1&&same(p[0],p[p
     const keep=[],take=[];for(const h of outer.holes||[])(inPoly(p,...D.points[h[0]])?take:keep).push(h);outer.holes=keep.concat([pts.slice().reverse()]);if(take.length)room.holes=take;room.floor=props.floor??outer.floor;room.ceiling=props.ceiling??outer.ceiling;room.surface=props.surface??outer.surface;}
   else{const mine=new Set(pts),holes=[];D.rooms.forEach(r=>{const [mx,my]=middle(D,r);if(!inPoly(p,mx,my))return;if(r.pts.some(i=>mine.has(i)))holes.push(null);else holes.push(r.pts.slice().reverse());});
     if(holes.includes(null))return fail(WORDS.wrap);const top=holes.filter(h=>!holes.some(o=>o!==h&&inPoly(xy(D,o),...D.points[h[0]])));if(top.length)room.holes=top;}
-  D.rooms.push(room);if(!sound(D)){return fail(WORDS.cut);}return {room:D.rooms.length-1};}
+  D.rooms.push(room);if(!sound(D,pts)){return fail(WORDS.cut);}return {room:D.rooms.length-1};}
 function split(m,list){const p0=clean(list);if(p0.length<2)return {error:WORDS.ends};const before=clone(of(m)),fail=w=>{m.drawn=before;return {error:w};},D=of(m);
   const p=weld(D,p0,false),A=p[0],B=p[p.length-1],ia=pointAt(D,A[0],A[1]),ib=pointAt(D,B[0],B[1]);if(ia<0||ib<0||ia===ib)return fail(WORDS.ends);
   const R=D.rooms.findIndex(r=>r.pts.includes(ia)&&r.pts.includes(ib)&&(p.length>2?inRoom(D,r,(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2):inRoom(D,r,(A[0]+B[0])/2,(A[1]+B[1])/2)));if(R<0)return fail(WORDS.ends);
@@ -134,7 +134,7 @@ function split(m,list){const p0=clean(list);if(p0.length<2)return {error:WORDS.e
   if(area(xy(D,one))<=EPS||area(xy(D,two))<=EPS)return fail(WORDS.through);
   const holes=r.holes||[],h1=[],h2=[];for(const h of holes)(inPoly(xy(D,one),...D.points[h[0]])?h1:h2).push(h);
   const other={...clone(r),id:newId(),pts:two};delete other.holes;if(h2.length)other.holes=h2;r.pts=one;if(h1.length)r.holes=h1;else delete r.holes;D.rooms.push(other);
-  if(!sound(D))return fail(WORDS.through);return {room:D.rooms.length-1,from:R};}
+  if(!sound(D,one.concat(two)))return fail(WORDS.through);return {room:D.rooms.length-1,from:R};}
 const movePoint=(m,i,x,y)=>attempt(m,D=>{if(!D.points[i])return false;D.points[i]=[snap(x),snap(y)];},[i]);
 const moveRoom=(m,r,dx,dy)=>attempt(m,D=>{const R=D.rooms[r];if(!R)return false;const set=new Set(R.pts);for(const h of R.holes||[])for(const i of h)set.add(i);for(const i of set)D.points[i]=[snap(D.points[i][0]+dx),snap(D.points[i][1]+dy)];});
 const addCorner=(m,a,b,x,y)=>{const D=of(m),n=nearSeg(D.points[a],D.points[b],x,y);if(n.t<.02||n.t>.98)return -1;let got=-1;return attempt(m,d=>{got=insertPoint(d,a,b,n.x,n.y);})?got:-1;};
@@ -147,7 +147,7 @@ function deleteRoom(m,r){const D=of(m),X=D.rooms[r];if(!X)return false;const min
 function setWall(m,a,b,kind){const D=of(m),k=key(a,b),n=sides(D).list.filter(s=>key(s.a,s.b)===k).length;if(!n||!KINDS.includes(kind))return false;
   if(kind===(n>1?'open':'wall'))delete D.walls[k];else D.walls[k]=kind;return true;}
 // the sides of grid squares that a drawn room opens onto: f(x,y,d) is true where the grid should leave its wall out
-function gaps(m){const set=new Set();if(has(m)){const D=m.drawn,S=sides(D);for(const s of S.list){if(S.across(s.a,s.b)>=0||S.kind(s.a,s.b)==='wall')continue;const A=D.points[s.a],B=D.points[s.b];
+function gaps(m){const set=new Set();if(has(m)){const D=m.drawn,S=sides(D);for(const s of S.list){if(S.across(s.a,s.b)>=0||S.kind(s.a,s.b)==='wall'||S.kind(s.a,s.b)==='rail')continue;const A=D.points[s.a],B=D.points[s.b];
       if(A[1]===B[1]&&Number.isInteger(A[1])){const Y=A[1];for(let x=Math.ceil(Math.min(A[0],B[0]));x+1<=Math.max(A[0],B[0]);x++){set.add(x+','+(Y-1)+',2');set.add(x+','+Y+',0');}}
       if(A[0]===B[0]&&Number.isInteger(A[0])){const X=A[0];for(let y=Math.ceil(Math.min(A[1],B[1]));y+1<=Math.max(A[1],B[1]);y++){set.add((X-1)+','+y+',1');set.add(X+','+y+',3');}}}}
   return (x,y,d)=>set.has(x+','+y+','+d);}
@@ -164,11 +164,12 @@ function faces(m){const out=[];if(!has(m))return out;const D=m.drawn,G=m.grid,H=
     for(const l of loopsOf(r))for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length],A=D.points[a],B=D.points[b],len=Math.hypot(B[0]-A[0],B[1]-A[1]),o=S.across(a,b),kind=S.kind(a,b);
       const quad=(k,lo,hi)=>{if(hi-lo<.004)return;out.push({k,room,a,b,p:[[A[0]*G,lo,A[1]*G],[B[0]*G,lo,B[1]*G],[B[0]*G,hi,B[1]*G],[A[0]*G,hi,A[1]*G]],uv:[[0,lo/G],[len,lo/G],[len,hi/G],[0,hi/G]]});};
       if(kind==='wall'){quad('wall',f,c);continue;}
-      if(o<0){if(kind==='door')quad('door',f,c);continue;}
+      if(o<0){if(kind==='door')quad('door',f,c);if(kind==='rail')quad('half',f,Math.min(c,f+RAIL));continue;}
       const O=D.rooms[o],of2=O.floor*H,oc=O.ceiling*H;
       if(oc<=of2){quad('wall',f,c);continue;}
       if(of2>f)quad('step',f,Math.min(of2,c));if(oc<c)quad('step',Math.max(oc,f),c);
-      if(kind==='door'&&room<o)quad('door',Math.max(f,of2),Math.min(c,oc));}});
+      if(kind==='door'&&room<o)quad('door',Math.max(f,of2),Math.min(c,oc));
+      if(kind==='rail'&&room<o)quad('half',Math.max(f,of2),Math.min(c,oc,Math.max(f,of2)+RAIL));}});
   return out;}
 
 // ---------- walking, for test play ----------
@@ -179,7 +180,7 @@ function walker(m,walk={}){const D=m.drawn,H=m.step,S=sides(D),climb=walk.climb?
   const fl=r=>D.rooms[r].floor*H,ce=r=>D.rooms[r].ceiling*H;
   const hit=(A,B,e)=>{const d1=cross(e.a,e.b,A),d2=cross(e.a,e.b,B),d3=cross(A,B,e.a),d4=cross(A,B,e.b);return d1*d2<0&&d3*d4<0;};
   // may a walker at height h, standing at x,y, go over this side? beyond(e,x,y) answers for a side that lets onto the grid
-  function open(e,x,y,h,beyond){if(e.kind==='wall')return false;const side=cross(e.a,e.b,[x,y]),from=side>=0?e.left:e.right,to=side>=0?e.right:e.left;
+  function open(e,x,y,h,beyond){if(e.kind==='wall'||e.kind==='rail')return false;const side=cross(e.a,e.b,[x,y]),from=side>=0?e.left:e.right,to=side>=0?e.right:e.left;
     if(to<0)return !!(beyond&&beyond(e,x,y));if(ce(to)-fl(to)<head-1e-6)return false;
     if(from<0)return fl(to)-h<=climb+1e-6;
     if(fl(to)-Math.max(h,fl(from))>climb+1e-6)return false;return Math.min(ce(from),ce(to))-Math.max(fl(from),fl(to))>=head-1e-6;}
@@ -196,23 +197,25 @@ function walker(m,walk={}){const D=m.drawn,H=m.step,S=sides(D),climb=walk.climb?
 function check(m,startRoom){const out=[];if(!has(m))return out;const D=m.drawn,W=walker(m,m.walk||{}),name=(r,i)=>r.name||'Drawn room '+(i+1);
   D.rooms.forEach((r,i)=>{if(r.ceiling<=r.floor)out.push({bad:false,room:i,text:name(r,i)+' has its ceiling at or under its floor, so nobody can stand in it.'});});
   if(startRoom==null||startRoom<0)return out;
-  const got=new Set([startRoom]),todo=[startRoom];while(todo.length){const r=todo.pop();for(const e of W.edges){if(e.left!==r&&e.right!==r)continue;const to=e.left===r?e.right:e.left;if(to<0||got.has(to)||e.kind==='wall')continue;
+  const got=new Set([startRoom]),todo=[startRoom];while(todo.length){const r=todo.pop();for(const e of W.edges){if(e.left!==r&&e.right!==r)continue;const to=e.left===r?e.right:e.left;if(to<0||got.has(to)||e.kind==='wall'||e.kind==='rail')continue;
       const F=W.floor,C=W.ceil;if(C(to)<=F(to)||F(to)-F(r)>(m.walk&&m.walk.climb||.65)+1e-6||Math.min(C(r),C(to))-Math.max(F(r),F(to))<(m.walk&&m.walk.head||1.1)-1e-6)continue;got.add(to);todo.push(to);}}
-  D.rooms.forEach((r,i)=>{if(!got.has(i)&&r.ceiling>r.floor)out.push({bad:false,room:i,text:name(r,i)+' cannot be reached from the start.'});});return out;}
+  D.rooms.forEach((r,i)=>{if(!got.has(i)&&r.ceiling>r.floor&&!r.moves)out.push({bad:false,room:i,text:name(r,i)+' cannot be reached from the start.'});});return out;}
 
 // ---------- in a map file: y counts up from the south there, as everything else in a map file does ----------
+const EXTRA=['name','light','sky','wall','moves'];        // moves: a door, lift or floor that a game moves, so the checker leaves it be
 function write(m){if(!has(m))return null;const D=m.drawn,h=m.size[1],n=v=>+(+v).toFixed(4);
-  const o={points:D.points.map(p=>n(p[0])+' '+n(h-p[1])),rooms:D.rooms.map(r=>{const q={id:r.id,corners:r.pts.join(' '),floor:n(r.floor),ceiling:n(r.ceiling),surface:r.surface};if(r.holes&&r.holes.length)q.holes=r.holes.map(l=>l.join(' '));for(const k of ['name','light','sky','wall'])if(r[k]!=null&&r[k]!==''&&r[k]!==false)q[k]=r[k];return q;})};
+  const o={points:D.points.map(p=>n(p[0])+' '+n(h-p[1])),rooms:D.rooms.map(r=>{const q={id:r.id,corners:r.pts.join(' '),floor:n(r.floor),ceiling:n(r.ceiling),surface:r.surface};if(r.holes&&r.holes.length)q.holes=r.holes.map(l=>l.join(' '));for(const k of EXTRA)if(r[k]!=null&&r[k]!==''&&r[k]!==false)q[k]=r[k];return q;})};
   const w=Object.keys(D.walls).map(k=>k.replace('-',' ')+' '+D.walls[k]);if(w.length)o.walls=w;return o;}
 function read(m,o){if(!o||typeof o!=='object'||!Array.isArray(o.points)||!Array.isArray(o.rooms))return false;const h=m.size[1],nums=s=>String(s).trim().split(/\s+/).map(Number);
   const D=fresh();D.points=o.points.map(s=>{const [x,y]=nums(s);return [snap(x),snap(h-y)];});if(D.points.some(p=>!Number.isFinite(p[0])||!Number.isFinite(p[1])))return false;
   const ok=l=>l.length>=3&&l.every(i=>Number.isInteger(i)&&i>=0&&i<D.points.length);
   for(const r of o.rooms){if(!r||typeof r!=='object')continue;const pts=nums(r.corners);if(!ok(pts))continue;const q={id:String(r.id||newId()),pts,floor:Number.isFinite(+r.floor)?+r.floor:0,ceiling:Number.isFinite(+r.ceiling)?+r.ceiling:10,surface:Number.isInteger(+r.surface)&&m.surfaces[+r.surface]?+r.surface:1};
-    const holes=(Array.isArray(r.holes)?r.holes:[]).map(nums).filter(ok);if(holes.length)q.holes=holes;for(const k of ['name','light','sky','wall'])if(r[k]!=null)q[k]=r[k];D.rooms.push(q);}
+    const holes=(Array.isArray(r.holes)?r.holes:[]).map(nums).filter(ok);if(holes.length)q.holes=holes;for(const k of EXTRA)if(r[k]!=null&&typeof r[k]!=='object')q[k]=r[k];D.rooms.push(q);}
   for(const s of Array.isArray(o.walls)?o.walls:[]){const [a,b,k]=String(s).trim().split(/\s+/);if(KINDS.includes(k)&&D.points[+a]&&D.points[+b])D.walls[key(+a,+b)]=k;}
   // a file made by hand may have its outlines turning the wrong way: put them right, then refuse what is still broken
   for(const r of D.rooms){if(area(xy(D,r.pts))<0)r.pts.reverse();for(const l of r.holes||[])if(area(xy(D,l))>0)l.reverse();}
-  if(!D.rooms.length)return false;if(!sound(D))return false;m.drawn=D;tidy(D);return true;}
+  D.rooms=D.rooms.filter(r=>{const o=xy(D,r.pts);if(!simple(o)||area(o)<=EPS)return false;if(r.holes){r.holes=r.holes.filter(l=>simple(xy(D,l))&&area(xy(D,l))<-EPS);if(!r.holes.length)delete r.holes;}return true;});
+  if(!D.rooms.length)return false;m.drawn=D;tidy(D);return true;}
 // the plan has to hold every drawn room: how far they reach
 // rooms that came in a map file as they are held in memory: checked the same way as any others
 function adopt(m){try{const w=write(m);if(!w)return false;m.drawn=null;return read(m,w);}catch(e){return false;}}
@@ -220,6 +223,6 @@ function bounds(m){if(!has(m))return null;let x0=Infinity,y0=Infinity,x1=-Infini
 function shift(m,dx,dy){if(!m.drawn)return;for(const p of m.drawn.points){p[0]=snap(p[0]+dx);p[1]=snap(p[1]+dy);}}
 
 const api={Q,snap,key,KINDS,WORDS,of,has,fresh,area,triangles,loopsOf,inRoom,locate:(m,x,y,hint)=>has(m)?locate(m.drawn,x,y,hint):-1,sides:m=>sides(of(m)),pointAt:(m,x,y,tol)=>pointAt(of(m),x,y,tol),sideAt:(m,x,y,tol)=>sideAt(of(m),x,y,tol),
-  middle:(m,r)=>middle(m.drawn,m.drawn.rooms[r]),sound:m=>sound(of(m)),addRoom,split,movePoint,moveRoom,addCorner,removePoint,deleteRoom,setWall,gaps,shape,faces,simple,walker,check,write,read,adopt,bounds,shift,tidy:m=>tidy(of(m))};
+  middle:(m,r)=>middle(m.drawn,m.drawn.rooms[r]),sound:m=>sound(of(m)),addRoom,split,movePoint,moveRoom,addCorner,removePoint,deleteRoom,setWall,gaps,shape,faces,simple,walker,check,write,read,adopt,bounds,shift,RAIL,xy:(m,l)=>xy(m.drawn,l),tidy:m=>tidy(of(m))};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabDrawn=api;
 })(typeof window!=='undefined'?window:globalThis);

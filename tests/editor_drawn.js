@@ -66,6 +66,7 @@ ok(!D.removePoint(m,D.pointAt(m,2,2))||m.drawn.rooms[0].pts.length>=3,'a room ne
 m=blank();D.addRoom(m,sq(0,0,4,4));D.addRoom(m,sq(4,0,4,4));const p1=D.pointAt(m,4,0),p2=D.pointAt(m,4,4);
 ok(D.setWall(m,p1,p2,'wall')&&D.sides(m).kind(p1,p2)==='wall','the open side between two rooms can be made a wall');
 ok(D.setWall(m,p1,p2,'door')&&D.sides(m).kind(p1,p2)==='door','or a door');
+ok(D.setWall(m,p1,p2,'rail')&&D.faces(m).filter(f=>f.k==='half').length===1&&D.walker(m).move({x:3,y:2,r:0},1.5,0,0).x<4,'or a railing: seen over, and never crossed');
 ok(D.setWall(m,p1,p2,'open')&&!Object.keys(m.drawn.walls).length,'and opened again, which is how it began');
 
 // ---- surfaces ----

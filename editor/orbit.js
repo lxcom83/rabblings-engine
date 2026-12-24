@@ -20,7 +20,7 @@ function create(o){
       else if(f.k==='riser')put(floor,f.p,tint(S.surface[f.i]),.62,cell);else if(f.k==='diag')put(wall,f.p,hex(WALL['#']),.7,cell);else if(f.k==='step')put(wall,f.p,STEP,SHADE[f.d],cell);}
     // rooms of any shape (editor/drawn.js): shown here, and made in the plan
     const Dr=root.RabDrawn,drawn=bag(),hi=q.room;if(Dr&&Dr.has(m))for(const f of Dr.faces(m)){if(f.k==='ceil')continue;const R=m.drawn.rooms[f.room];
-      if(f.k==='floor')put(drawn,f.p,tint(R.surface),f.room===hi?1.15:.92,0);else{const dx=f.p[1][0]-f.p[0][0],dz=f.p[1][2]-f.p[0][2];put(drawn,f.p,f.k==='step'?STEP:hex(f.k==='door'?WALL.D:WALL['#']),.6+.22*Math.abs(dx)/(Math.hypot(dx,dz)||1),0);}}
+      if(f.k==='floor')put(drawn,f.p,tint(R.surface),f.room===hi?1.15:.92,0);else{const dx=f.p[1][0]-f.p[0][0],dz=f.p[1][2]-f.p[0][2];put(drawn,f.p,f.k==='step'?STEP:hex(f.k==='door'?WALL.D:f.k==='half'?WALL.h:WALL['#']),.6+.22*Math.abs(dx)/(Math.hypot(dx,dz)||1),0);}}
     // walls with a thickness, so they read well from above
     m.storeys.forEach((S,s)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=E.at(m,x,y);if(S.edges[i]==='....'||!q.shown(s,i))continue;for(let d=0;d<4;d++){const e=E.getEdge(m,s,x,y,d);if(e==='.')continue;const X=x+E.DIRS[d][0],Y=y+E.DIRS[d][1],j=E.inside(m,X,Y)?E.at(m,X,Y):-1;if(j>=0&&S.edges[j][(d+2)%4]!=='.'&&q.shown(s,j)&&(d===1||d===2))continue;
         const v=E.wallSpan(m,s,x,y,d);if(!v||v[1]-v[0]<.02)continue;const K=hex(WALL[e]||WALL['#']),cell=s*1e6+i,[A,B]=E.SIDE[d].map(([a,b])=>[(x+a)*G,(y+b)*G]),nx=E.DIRS[d][0]*thick,nz=E.DIRS[d][1]*thick,P=(p,yy,k)=>[p[0]+nx*k,yy,p[1]+nz*k],[l,t]=v;

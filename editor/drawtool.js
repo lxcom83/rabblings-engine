@@ -12,7 +12,7 @@
 const D=root.RabDrawn;
 const HELP={draw:'Click corner after corner. Click the first corner again, or press Enter, to close the room. Draw against another room to join them, or inside one to make a room within it.',
   shape:'Click on the plan to drop the shape there.',
-  change:'Drag a corner to move it. Click a side to make it a wall, a door or open. Click a room to set its heights. Drag a room to move it.',
+  change:'Drag a corner to move it. Click a side to make it a wall, a door, a railing or open. Click a room to set its heights. Drag a room to move it.',
   split:'Click on one wall of a room, then on another wall of the same room. The line between cuts the room in two.'};
 function create(h){
   const el=h.el,S={mode:'draw',path:[],room:-1,side:null,point:-1,drag:null,kind:'square',w:4,d:4,floor:0,ceiling:10,hover:null};
@@ -56,7 +56,7 @@ function create(h){
       m.drawn.rooms.forEach((r,i)=>{g.beginPath();for(const l of D.loopsOf(r)){l.forEach((k,n)=>g[n?'lineTo':'moveTo'](X(P[k][0]),Y(P[k][1])));g.closePath();}g.fillStyle=h.colour(m,r.surface)||'#777';g.globalAlpha=r.ceiling<=r.floor?.35:1;g.fill('evenodd');
         if(r.floor>0){g.fillStyle='#fff';g.globalAlpha=Math.min(.4,.04+r.floor*.03);g.fill('evenodd');}g.globalAlpha=1;if(i===S.room&&active){g.fillStyle='rgba(255,216,96,.20)';g.fill('evenodd');}});
       const seen=new Set();for(const s of Sd.list){const k=D.key(s.a,s.b);if(seen.has(k))continue;seen.add(k);const a=P[s.a],b=P[s.b],kind=Sd.kind(s.a,s.b),line=(u,v,col,w,dash)=>{g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();g.moveTo(X(a[0]+(b[0]-a[0])*u),Y(a[1]+(b[1]-a[1])*u));g.lineTo(X(a[0]+(b[0]-a[0])*v),Y(a[1]+(b[1]-a[1])*v));g.stroke();g.setLineDash([]);};
-        if(kind==='wall')line(0,1,'#e9e3f5',t);else if(kind==='door'){line(0,.2,'#e9e3f5',t);line(.8,1,'#e9e3f5',t);line(.2,.8,'#ffa938',t*1.8);}else line(0,1,'rgba(233,227,245,.45)',1.5,[5,4]);
+        if(kind==='wall')line(0,1,'#e9e3f5',t);else if(kind==='door'){line(0,.2,'#e9e3f5',t);line(.8,1,'#e9e3f5',t);line(.2,.8,'#ffa938',t*1.8);}else if(kind==='rail')line(0,1,'#6fd0a8',t);else line(0,1,'rgba(233,227,245,.45)',1.5,[5,4]);
         if(active&&S.side&&D.key(S.side.a,S.side.b)===k)line(0,1,'#ffd860',t+2);}
       if(active){const used=new Set();for(const r of m.drawn.rooms)for(const l of D.loopsOf(r))for(const k of l)used.add(k);const big=S.mode==='change'?4:2.5;for(const k of used){const on=k===S.point;g.fillStyle=on?'#ffd860':'#fff';g.strokeStyle='#1a1424';g.lineWidth=1;const R=on?big+2:big;g.fillRect(X(P[k][0])-R,Y(P[k][1])-R,R*2,R*2);g.strokeRect(X(P[k][0])-R,Y(P[k][1])-R,R*2,R*2);}
         if(S.room>=0&&m.drawn.rooms[S.room]&&z>9){const r=m.drawn.rooms[S.room],c=D.middle(m,S.room);g.fillStyle='#fff';g.font='600 12px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText((r.name?r.name+'  ':'')+'floor '+r.floor+', ceiling '+r.ceiling,X(c[0]),Y(c[1]));}}}
@@ -82,7 +82,7 @@ function create(h){
         el('p',{className:'small',textContent:'A step is '+(m.step*100).toFixed(0)+' cm. The room is '+((r.ceiling-r.floor)*m.step).toFixed(2)+' m high.'}),el('label',{textContent:'Floor'}),floors(r.surface,k=>put('surface',k)),
         el('div',{className:'chips',css:'margin-top:10px'},el('button',{textContent:'Raise one step',onclick:()=>{r.floor++;r.ceiling++;h.changed();}}),el('button',{textContent:'Lower one step',onclick:()=>{r.floor--;r.ceiling--;h.changed();}}),el('button',{textContent:'Delete this room',onclick:()=>{D.deleteRoom(m,S.room);clear();h.changed();}})));}
     if(S.side&&D.has(m)){const Sd=D.sides(m),{a,b}=S.side,now=Sd.kind(a,b),two=Sd.list.filter(s=>D.key(s.a,s.b)===D.key(a,b)).length>1;
-      if(two||Sd.list.some(s=>D.key(s.a,s.b)===D.key(a,b))){out.push(el('h2',{textContent:'This side'}),el('div',{className:'chips'},[['wall','Wall'],['open','Open'],['door','Door']].map(([k,t])=>el('button',{className:now===k?'on':'',textContent:t,onclick:()=>{D.setWall(m,a,b,k);h.changed();}}))),
+      if(two||Sd.list.some(s=>D.key(s.a,s.b)===D.key(a,b))){out.push(el('h2',{textContent:'This side'}),el('div',{className:'chips'},[['wall','Wall'],['open','Open'],['door','Door'],['rail','Railing']].map(([k,t])=>el('button',{className:now===k?'on':'',textContent:t,onclick:()=>{D.setWall(m,a,b,k);h.changed();}}))),
           el('p',{className:'small',textContent:two?'It stands between two drawn rooms.':'Nothing is drawn beyond it. Open or Door lets onto the squares beside it, where it runs along their edge.'}),
           el('div',{className:'chips'},el('button',{textContent:'Add a corner in the middle',onclick:()=>{const p=m.drawn.points,k=D.addCorner(m,a,b,(p[a][0]+p[b][0])/2,(p[a][1]+p[b][1])/2);if(k>=0){clear();S.point=k;S.mode='change';h.changed();}}})));}}
     if(S.point>=0&&D.has(m)&&m.drawn.points[S.point]){const p=m.drawn.points[S.point];out.push(el('h2',{textContent:'Corner'}),el('p',{className:'small',textContent:'At '+(+p[0].toFixed(2))+', '+(+(m.size[1]-p[1]).toFixed(2))+'. Drag it to move it.'}),
