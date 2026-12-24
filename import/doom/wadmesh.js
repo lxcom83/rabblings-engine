@@ -121,14 +121,21 @@ function buildLevel(THREE,info,opts={}){
 
  function wall(out,key,a,b,bot,topZ,col,side,texTop,len){ // a->b seen from its right side
   if(topZ<=bot)return;const [w,h]=size(key),dx=b.x-a.x,dy=b.y-a.y,want=[dy,0,dx];
-  const u0=(side.xoff)/w,u1=(side.xoff+len)/w,v=z=>(texTop-z+side.yoff)/h*-1;
+  /* a side may ask for its picture to be laid by where the wall stands in the world, so that it runs on unbroken from one
+     stretch of wall to the next and from room to room (side.world, with side.base the height its bottom edge sits at);
+     or to be fitted, a whole number of times, between two marks along a longer wall (side.fit=[from,to]); or centred (side.center) */
+  const F=side.fit,along=side.world?(a.x*dx+a.y*dy)/(len||1):side.center?(w-len)/2:side.xoff;
+  const u0=F?F[0]:along/w,u1=F?F[1]:(along+len)/w,v=side.world||F?z=>(z-(side.base||0))/h:z=>(texTop-z+side.yoff)/h*-1;
   const A=[a.x*S,bot*S,-a.y*S],B=[b.x*S,bot*S,-b.y*S],C=[b.x*S,topZ*S,-b.y*S],D=[a.x*S,topZ*S,-a.y*S];
   const k=glow(key)?1:col,c=[k,k,k];if(glow(key))curSec=-1;
   tri(batch(out,key),[A,B,C],[[u0,v(bot)],[u1,v(bot)],[u1,v(topZ)]],c,want);
   tri(batch(out,key),[A,C,D],[[u0,v(bot)],[u1,v(topZ)],[u0,v(topZ)]],c,want);}
  function emitLine(i,out){const l=m.lines[i],a=V[l.v1],b=V[l.v2],len=Math.hypot(b.x-a.x,b.y-a.y),shade=a.y===b.y?-16/255:a.x===b.x?16/255:0;
   const doSide=(sideIdx,otherIdx,p,q)=>{if(sideIdx<0)return;const sd=m.sides[sideIdx],s=sd.sector,f=live[s],col=Math.min(1,Math.max(.1,lightOf(s)+shade));const wallS=(...a)=>{curSec=s;curSh=shade;wall(...a);};
-   if(otherIdx<0){const key=famOrName(sd.middle,'-');wallS(out,key,p,q,f.floor,f.ceil,col,sd,l.flags&16?f.floor+size(key)[1]:f.ceil,len);return;}
+   if(otherIdx<0){const key=famOrName(sd.middle,'-'),B=sd.band;
+    /* a feature picture (an oven mouth, say) as one row along the wall, standing at B.base, with the plain wall under and over it */
+    if(B){const bh=size(B.pic)[1],z0=Math.min(f.ceil,Math.max(f.floor,B.base)),z1=Math.min(f.ceil,B.base+bh);if(z0>f.floor)wallS(out,key,p,q,f.floor,z0,col,sd,0,len);if(z1>z0)wallS(out,B.pic,p,q,z0,z1,col,{fit:B.fit,base:B.base},0,len);if(f.ceil>z1)wallS(out,key,p,q,Math.max(z1,f.floor),f.ceil,col,sd,0,len);return;}
+    wallS(out,key,p,q,f.floor,f.ceil,col,sd,l.flags&16?f.floor+size(key)[1]:f.ceil,len);return;}
    const o=live[m.sides[otherIdx].sector],osc=m.sectors[m.sides[otherIdx].sector],sc=m.sectors[s];
    if(o.floor>f.floor){const key=famOrName(sd.lower,'-');wallS(out,key,p,q,f.floor,Math.min(o.floor,f.ceil),col,sd,l.flags&16?f.ceil:o.floor,len);}
    if(o.ceil<f.ceil&&!(W.isSky(sc.ceilTex)&&W.isSky(osc.ceilTex))){const key=famOrName(sd.upper,'-');wallS(out,key,p,q,Math.max(o.ceil,f.floor),f.ceil,col,sd,l.flags&8?f.ceil:o.ceil+size(key)[1],len);}

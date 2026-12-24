@@ -40,15 +40,35 @@ function level(m){
   const dir=new Map();
   R.forEach((r,i)=>{[r.pts,...(r.holes||[])].forEach((l,n)=>{let L=l.slice();const a=area(L.map(k=>vertices[k]));if(n===0?a>0:a<0)L.reverse();
     for(let k=0;k<L.length;k++)dir.set(L[k]+'>'+L[(k+1)%L.length],i);});});
+  /* How the walls are dressed. Plain pictures are laid by where the wall stands, so they run on unbroken round a room and
+     from room to room. A feature picture (the oven mouths) is not wallpaper: it is one row standing at the floor people
+     walk on, a whole number of mouths to each straight wall, with plain brick under and over; low rooms, short walls,
+     steps and lintels get plain brick. A door's face is the one place a feature picture is used whole. (ours) */
+  const FEATURE={KOVEN:{plain:'KBRICK',wide:224,tall:224}},plain=p=>FEATURE[p]?FEATURE[p].plain:p;
+  const beside=R.map(()=>new Set());for(const [k,r1] of dir){const [a,b]=k.split('>'),r2=dir.get(b+'>'+a);if(r2!==undefined&&r2!==r1)beside[r1].add(r2);}
+  const baseOf=i=>{const fl=sectors[i].floor;if(!lava(R[i]))return fl;const up=[...beside[i]].filter(o=>!lava(R[o])&&sectors[o].floor>fl&&R[o].moves!=='lift').map(o=>sectors[o].floor);return up.length?Math.min(...up):fl;};
+  const solid=(a,b)=>!dir.has(b+'>'+a)||(D.walls||{})[a<b?a+'-'+b:b+'-'+a]==='wall';
+  const runs=new Map();   /* 'a>b' of a bare wall -> where it lies along its straight run, and how long the run is */
+  R.forEach((r,i)=>{[r.pts,...(r.holes||[])].forEach((l,n)=>{let L=l.slice();const ar=area(L.map(k=>vertices[k]));if(n===0?ar>0:ar<0)L.reverse();const N=L.length,E=[];
+    for(let k=0;k<N;k++){const a=L[k],b=L[(k+1)%N],A=vertices[a],B=vertices[b],len=Math.hypot(B.x-A.x,B.y-A.y)||1;E.push({a,b,len,ux:(B.x-A.x)/len,uy:(B.y-A.y)/len,solid:solid(a,b)});}
+    const joins=k=>{const p=E[(k+N-1)%N],q=E[k];return p.solid&&q.solid&&Math.abs(p.ux*q.uy-p.uy*q.ux)<1e-6&&p.ux*q.ux+p.uy*q.uy>0;};
+    let s0=0;while(s0<N&&joins(s0))s0++;if(s0===N)s0=0;
+    for(let c=0;c<N;){const k=(s0+c)%N;if(!E[k].solid){c++;continue;}let m=1;while(m<N-c&&joins((k+m)%N))m++;let tot=0;for(let j=0;j<m;j++)tot+=E[(k+j)%N].len;let off=0;for(let j=0;j<m;j++){const e=E[(k+j)%N];runs.set(e.a+'>'+e.b,{off,len:e.len,total:tot});off+=e.len;}c+=m;}});});
+  /* rooms that move: the pictures on their faces ride with them, and are not laid by where the wall stands */
+  const moves=new Set();R.forEach((r,i)=>{if(['door','lift','crusher'].includes(r.moves))moves.add(i);});for(const t of D.triggers||[])for(const d of t.does||[])if(d.act==='floor'||d.act==='ceiling')for(const id of d.rooms||[])if(idx.has(id))moves.add(idx.get(id));
+  const ride=(d,a,b)=>{const A=vertices[a],B=vertices[b],len=Math.hypot(B.x-A.x,B.y-A.y)||1;d.world=false;d.xoff=(A.x*(B.x-A.x)+A.y*(B.y-A.y))/len;};
   const sides=[],lines=[],blocks=[],done=new Set();
-  const side=(sec,o)=>{const d={xoff:0,yoff:0,upper:'-',lower:'-',middle:'-',sector:sec};
-    if(o<0)d.middle=wall(sec);else{d.upper=R[o].moves==='door'?pic(R[o].wall,'KOVEN'):wall(sec);d.lower=wall(o);}sides.push(d);return sides.length-1;};
+  const side=(sec,o,a,b)=>{const d={xoff:0,yoff:0,upper:'-',lower:'-',middle:'-',sector:sec,world:true,base:0};
+    if(o<0){const w=wall(sec),F=FEATURE[w],run=runs.get(a+'>'+b);d.middle=plain(w);
+      if(F&&run){const base=baseOf(sec),n=Math.round(run.total/F.wide);if(n>=1&&run.total>=F.wide*.55&&sectors[sec].ceil-base>=F.tall*.7)d.band={pic:w,base,fit:[run.off/run.total*n,(run.off+run.len)/run.total*n]};}}
+    else if(R[o].moves==='door'){d.upper=pic(R[o].wall,'KOVEN');d.lower=plain(wall(o));d.world=false;d.center=true;}   /* the door's face: its picture whole, centred, riding with the door */
+    else{d.upper=plain(wall(sec));d.lower=plain(wall(o));if(moves.has(sec)||moves.has(o))ride(d,a,b);}sides.push(d);return sides.length-1;};
   for(const [k,r1] of dir){const [a,b]=k.split('>').map(Number);if(done.has(k))continue;done.add(k);const back=b+'>'+a,r2=dir.has(back)?dir.get(back):-1;
-    if(r2<0||r2===r1){lines.push({v1:a,v2:b,flags:1,special:0,tag:0,front:side(r1,-1),back:-1});continue;}
+    if(r2<0||r2===r1){lines.push({v1:a,v2:b,flags:1,special:0,tag:0,front:side(r1,-1,a,b),back:-1});continue;}
     done.add(back);const kind=(D.walls||{})[a<b?a+'-'+b:b+'-'+a]||'open',A=vertices[a],B=vertices[b];
-    if(kind==='wall'){lines.push({v1:a,v2:b,flags:1,special:0,tag:0,front:side(r1,-1),back:-1},{v1:b,v2:a,flags:1,special:0,tag:0,front:side(r2,-1),back:-1});blocks.push({x1:A.x,y1:A.y,x2:B.x,y2:B.y,solid:true});continue;}
-    const f=side(r1,r2),bk=side(r2,r1);
-    if(kind==='rail'){sides[f].middle='KRAIL';lines.push({v1:a,v2:b,flags:4|1|16,special:0,tag:0,front:f,back:bk});blocks.push({x1:A.x,y1:A.y,x2:B.x,y2:B.y,solid:false});}
+    if(kind==='wall'){lines.push({v1:a,v2:b,flags:1,special:0,tag:0,front:side(r1,-1,a,b),back:-1},{v1:b,v2:a,flags:1,special:0,tag:0,front:side(r2,-1,b,a),back:-1});blocks.push({x1:A.x,y1:A.y,x2:B.x,y2:B.y,solid:true});continue;}
+    const f=side(r1,r2,a,b),bk=side(r2,r1,b,a);
+    if(kind==='rail'){sides[f].middle='KRAIL';ride(sides[f],a,b);lines.push({v1:a,v2:b,flags:4|1|16,special:0,tag:0,front:f,back:bk});blocks.push({x1:A.x,y1:A.y,x2:B.x,y2:B.y,solid:false});}
     else lines.push({v1:a,v2:b,flags:4,special:0,tag:0,front:f,back:bk});}
   const map={name:m.name||'A map',format:'rabblings',game:'rabblings',vertices,sectors,sides,lines,things:[],warnings:[]};
   /* things */
