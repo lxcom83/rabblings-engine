@@ -104,6 +104,10 @@ const LAYOUT={
     stats:{at:[235,7],font:'FONT5X6I',ink:196,sk:201,name:[275,10],rows:[17,24,31,38,45,52,59],left:240,skLeft:240,right:309,skills:[67,7,6],up:[257,107,13,12],down:[272,107,13,12],points:'SKILL PT'},   /* measured as the first game's; the skill list starts with the skill points */
     chain:[272,119,15,32],noTalk:170},
 };
+/* the original's own pointer (CURSORS.GR), drawn by the game, centred on the mouse: in the 3D window one of nine pictures by where it
+   is (a column and a row of the window; measured on DOSBox by moving the mouse across it), elsewhere the cross (0), on the map the quill (12) */
+LAYOUT.uw1.cursor={cols:[109,168],rows:[88,110],map:12};
+LAYOUT.uw2.cursor={cols:[85,156],rows:[93,120],map:12};
 LAYOUT.uw1.needle={4:[136,131],5:[128,133],6:[120,134],7:[116,137],8:[112,141],9:[112,145],10:[116,147],11:[124,150],12:[136,152],13:[144,150],14:[156,147],15:[160,145],16:[160,141],17:[156,137],18:[152,134],19:[144,133]};   /* the red point for each sixteenth */
 const MODES=['talk','get','look','fight','use'];
 
@@ -115,11 +119,25 @@ class Classic{
     document.body.insertBefore(c,document.getElementById('view'));
     this.ctx=c.getContext('2d');this.img=this.ctx.createImageData(320,200);
     c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('pointermove',e=>{this.hover=this.at(e);});c.addEventListener('contextmenu',e=>e.preventDefault());
-    addEventListener('resize',()=>{if(this.on)this.layout();});}
+    addEventListener('resize',()=>{if(this.on)this.layout();});
+    /* the pointer: its own canvas over everything, so it shows over the 3D window too; the system pointer is hidden over the screen */
+    const k=this.cur=document.createElement('canvas');k.width=320;k.height=200;k.hidden=true;k.style.cssText='position:fixed;left:0;top:0;z-index:60;image-rendering:pixelated;pointer-events:none';document.body.appendChild(k);
+    this.curCtx=k.getContext('2d');this.curImg=this.curCtx.createImageData(320,200);
+    const st=document.createElement('style');st.textContent='body.uwclassic #classic,body.uwclassic #view,body.uwclassic #view canvas{cursor:none!important}';document.head.appendChild(st);
+    addEventListener('pointermove',e=>{if(!this.on||!this.box)return;const b=this.box;this.ms={x:Math.floor((e.clientX-b.x)/b.w*320),y:Math.floor((e.clientY-b.y)/b.h*200)};});}
+  /* which of the original's pointers: the thing in the hand, the map's quill, the nine in the 3D window, or the cross */
+  cursorPic(){const L=this.L,C=L.cursor,m=this.ms;if(!C||!m)return null;const O=this.G.gr('OBJECTS'),P=this.G.gr('CURSORS');
+    if(this.hand)return O[this.hand.id];if(this.mapView)return P[C.map];
+    const [vx,vy,vw,vh]=L.view;if(!this.talkOn&&!this.opt&&m.x>=vx&&m.x<vx+vw&&m.y>=vy&&m.y<vy+vh){const c=m.x<C.cols[0]?0:m.x<C.cols[1]?1:2,r=m.y<C.rows[0]?0:m.y<C.rows[1]?1:2;return P[[[7,1,8],[5,0,6],[3,2,4]][r][c]];}
+    return P[0];}
+  drawCursor(){const k=this.cur;if(!k||!this.on)return;const b=this.box;if(b)Object.assign(k.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});k.hidden=false;
+    const d=this.curImg.data;d.fill(0);const p=this.cursorPic(),m=this.ms,pal=this.S.pal;
+    if(p&&m&&m.x>=0&&m.y>=0&&m.x<320&&m.y<200){const x0=m.x-(p.w>>1)+1,y0=m.y-(p.h>>1);for(let j=0;j<p.h;j++)for(let i=0;i<p.w;i++){const v=p.px[j*p.w+i];if(!v)continue;const X=x0+i,Y=y0+j;if(X<0||Y<0||X>=320||Y>=200)continue;const o=(Y*320+X)*4;d[o]=pal[v*3];d[o+1]=pal[v*3+1];d[o+2]=pal[v*3+2];d[o+3]=255;}}
+    this.curCtx.putImageData(this.curImg,0,0);}
   use(G,R){this.G=G;this.R=R;this.L=LAYOUT[G.uw2?'uw2':'uw1']||null;this.S=new Front.Screen();this.S.pal=this.L&&G.pals[this.L.pal]||G.pal;this.font={};this.lines=[];this.mode=null;}
   F(n){if(!(n in this.font)){const f=this.G.files.get('DATA/'+n+'.SYS');this.font[n]=f?root.UWCuts.readFont(f):null;}return this.font[n];}
   /* turn the original's screen on or off */
-  set(on){on=!!on&&!!this.L;if(on===this.on&&!on)return;this.on=on;this.cv.hidden=!on;document.body.classList.toggle('uwclassic',on);
+  set(on){on=!!on&&!!this.L;if(on===this.on&&!on)return;this.on=on;this.cv.hidden=!on;if(this.cur)this.cur.hidden=true;document.body.classList.toggle('uwclassic',on);
     if(!on){const V=this.page.view();if(V){V.win=null;V.size();}if(this.onLayout)this.onLayout(null);this.drop();return;}this.layout();}
   /* a 4:3 box in the middle of the page, black round it, and the 3D view laid over the original's window */
   /* look: both originals slide the picture at most 36 of their pixels up or down (measured), as a share of the focal length */
@@ -218,7 +236,7 @@ class Classic{
   talkKey(e){if(!this.talkOn)return false;if(this.asking){const A=this.asking;if(e.key==='Enter'){this.asking=null;this.lines=[];A.go(A.text);}else if(e.key==='Backspace')A.text=A.text.slice(0,-1);else if(e.key.length===1&&A.text.length<30)A.text+=e.key;return true;}
     if(this.menu){const n=/^[1-9]$/.exec(e.key);if(!this.menu.list.length&&(e.key.length===1||e.key==='Enter'||e.key==='Escape')){this.menu.pick();return true;}if(n&&+e.key<=this.menu.list.length){this.menu.pick(+e.key-1);return true;}}return false;}
   frame(){if(!this.on)return;const g=this.page.game();if(!g||!g.P)return;
-    if(this.mapView){this.drawMap(g);this.S.rgba(this.img.data);this.ctx.putImageData(this.img,0,0);return;}const G=this.G,L=this.L,S=this.S,P=g.P,gr=n=>G.gr(n);
+    if(this.mapView){this.drawMap(g);this.S.rgba(this.img.data);this.ctx.putImageData(this.img,0,0);this.drawCursor();return;}const G=this.G,L=this.L,S=this.S,P=g.P,gr=n=>G.gr(n);
     S.pal=G.pals[L.pal]||G.pal;S.bitmap(G.bitmap(L.bg()));
     const [vx,vy,vw,vh]=L.view;for(let y=vy;y<vy+vh;y++)S.px.fill(0,y*320+vx,y*320+vx+vw);
     for(const [i,x,y] of L.dragons)S.blit(gr('DRAGONS')[i],x,y);
@@ -244,7 +262,7 @@ class Classic{
        talks runs the whole width (measured) */
     if(this.talkOn){this.drawTalk(g);if(L.talk.more)this.drawFlasks(P);}   /* the second game's flasks stand over its talk screen's foot */
     /* the scroll */const sc=this.talkOn&&L.talk.scroll?Object.assign({},L.scroll,L.talk.scroll):L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i+(this.roll|0)%5],x,y);}if(F)(this.opt&&this.optLines?this.optLines():this.lines).forEach((l,i)=>{const t=typeof l==='string'?{s:l}:l;S.text(F,t.s,t.x??sc.x,sc.y+i*sc.lh,t.c??sc.col);});
-    S.rgba(this.img.data);if(!this.talkOn)for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
+    S.rgba(this.img.data);if(!this.talkOn)for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);this.drawCursor();}
   ink(){return this.L.scroll.col;}
   /* the flasks: the glass, then a band for each twelfth full */
   drawFlasks(P){const S=this.S,L=this.L,Fk=this.G.gr('FLASKS'),fl=L.flasks;
@@ -328,7 +346,7 @@ class Classic{
   /* the thing in the hand stays where it is (so a save never loses it) until it is put somewhere; it is the mouse pointer meanwhile */
   take(o){this.hand=o;this.pointer();}
   drop(){this.hand=null;this.pointer();}
-  pointer(){const o=this.hand,s=this.box?Math.max(1,Math.round(this.box.w/320)):2;if(!o){document.body.style.cursor='';return;}
+  pointer(){const o=this.hand,s=this.box?Math.max(1,Math.round(this.box.w/320)):2;if(!o||(this.on&&this.L&&this.L.cursor)){document.body.style.cursor='';return;}   /* in Classic the thing in the hand is the drawn pointer */
     const p=this.G.gr('OBJECTS')[o.id];if(!p)return;const c=document.createElement('canvas');c.width=p.w*s;c.height=p.h*s;const k=c.getContext('2d'),d=k.createImageData(p.w,p.h),pal=this.S.pal;
     for(let i=0;i<p.w*p.h;i++){const v=p.px[i];if(!v)continue;d.data[i*4]=pal[v*3];d.data[i*4+1]=pal[v*3+1];d.data[i*4+2]=pal[v*3+2];d.data[i*4+3]=255;}
     const t=document.createElement('canvas');t.width=p.w;t.height=p.h;t.getContext('2d').putImageData(d,0,0);k.imageSmoothingEnabled=false;k.drawImage(t,0,0,c.width,c.height);

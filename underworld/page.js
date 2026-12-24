@@ -72,7 +72,7 @@ function frontIO(){const cv=$('front').firstElementChild,ctx=cv.getContext('2d')
       FR.voices.push(1);return MIX.sound(v.samples,v.rate,'speech').then(()=>{FR.voices.pop();});},
     stopVoice(){MIX.stopSpeech();FR.voices=[];},sfx(n){play(n==='klang'?'block':n);}};}
 async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}
-  running=false;closeAll();$('title').hidden=true;$('load').hidden=true;$('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;FR.leave=false;
+  running=false;closeAll();if(classic&&classic.cur)classic.cur.hidden=true;$('title').hidden=true;$('load').hidden=true;$('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;FR.leave=false;
   const F=new UWFront.Front(G,R,frontIO());
   sndGame(g).then(()=>{SND.mood=null;mood('title');});
   try{if(!FR.booted[g]){FR.booted[g]=true;await F.boot();}
@@ -87,14 +87,14 @@ async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(
 /* a film in the middle of play: the game stops, the film shows on the front screen, then play goes on */
 let cutQ=Promise.resolve();   /* films come one after another, never two at once */
 function cut(list){return cutQ=cutQ.then(()=>cut1(list));}
-async function cut1(list){list=(list||[]).filter(n=>n!=null&&n!=='');if(!list.length||!G)return;running=false;closeAll();
+async function cut1(list){list=(list||[]).filter(n=>n!=null&&n!=='');if(!list.length||!G)return;running=false;closeAll();if(classic&&classic.cur)classic.cur.hidden=true;
   $('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;FR.leave=false;
   try{const F=new UWFront.Front(G,R,frontIO());for(const n of list){FR.hit=false;await F.film(n);if(FR.leave)break;}}catch(e){console.error(e);}
   frontIO().stopVoice();$("front").hidden=true;if(game){$("hud").hidden=false;last=performance.now();running=true;}}
 
 /* ---------- title, new game ---------- */
 function saves(g){const S=saveStore(g),l=[];if(!S)return l;for(const x of S.list()){let i={};try{i=JSON.parse(x.label||'{}')||{};}catch(e){}if(i.n!==undefined)i={name:i.n,level:i.l,cls:i.c||'',place:i.p||''};l.push(Object.assign({n:x.slot,t:Date.parse(x.saved)||0,name:'?',level:'?',cls:'',place:''},i,{desc:opt.get('desc'+g+x.slot)||''},x.broken?{name:'(this save cannot be read)'}:{}));}return l.sort((a,b)=>b.t-a.t);}
-function showTitle(){running=false;$('load').hidden=true;$('hud').hidden=true;closeAll();const T=$('title'),c=T.firstElementChild;T.hidden=false;const have=['uw1','uw2'].filter(g=>games[g]);
+function showTitle(){running=false;if(classic&&classic.cur)classic.cur.hidden=true;$('load').hidden=true;$('hud').hidden=true;closeAll();const T=$('title'),c=T.firstElementChild;T.hidden=false;const have=['uw1','uw2'].filter(g=>games[g]);
   const bg=(games.uw1||games.uw2),pic=bg.uw2?bg.bitmap(5):bg.bitmap('OPSCR');if(pic)T.style.backgroundImage='linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.55)),url('+canv(pic,bg.pals[bg.uw2?0:2]).toDataURL()+')';
   c.innerHTML='';c.append(el('h1',{textContent:'Choose your adventure'}));
   for(const g of have){const s=saves(g),b=el('div',{className:'grid2'});b.append(el('button',{className:'go wide',textContent:'Play '+NAMES[g],onclick:()=>front(g)}));b.append(el('button',{textContent:'Quick new game',onclick:()=>create(g)}));if(s.length)b.append(el('button',{textContent:'Continue: '+s[0].name+', level '+s[0].level,onclick:()=>loadGame(g,s[0].n)}));if(s.length>1)b.append(el('button',{className:'wide',textContent:'Load another save',onclick:()=>pickSave(g,c,showTitle)}));c.append(el('h2',{textContent:NAMES[g],style:'margin-top:14px'}),b);}
