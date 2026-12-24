@@ -921,3 +921,22 @@ console.log('roa2 tests passed');
  for(const bad of ['','{','{}','[]','null','{"format":"rabblings-heroes","version":9,"heroes":[]}','{"format":"rabblings-heroes","version":1,"heroes":{}}'])assert.throws(()=>R.unpack(bad,A));
  assert.deepStrictEqual(R.unpack('{"format":"rabblings-heroes","version":1,"heroes":[null,5,{"hero":[]}]}',A).heroes,[]);
  console.log('roa2 roads and hero file tests passed');}
+
+{ // instant battle: the ground, the points, the chance and the matching
+  const I=require('../roa2/roa2instant.js'),P=require('../roa2/roa2points.js'),B=require('../roa2/roa2battle.js'),G=B.GRID,cells=new Uint8Array(G.columns*G.rows);
+  for(let r=0;r<G.rows;r++)cells[r*G.columns+12]=60;                         // a wall down the middle: nobody may start behind it
+  const base={scenario:0,heroes:[0,1,2,3,4,5,6].map(i=>({column:2+i%3,row:2+(i/3|0),facing:0,round:0})),monsters:[{monster:9,column:8,row:8,facing:0,round:0}]},ids=Array(20).fill(2),f=I.setUp(base,{cells},ids);
+  assert.strictEqual(f.monsters.length,20);assert.deepStrictEqual([f.monsters[0].column,f.monsters[0].row],[8,8],'the fight\'s own places first');
+  assert.strictEqual(new Set(f.monsters.map(m=>m.column+','+m.row)).size,20,'one to a square');
+  assert.ok(f.monsters.every(m=>m.column<12&&base.heroes.every(h=>Math.abs(h.column-m.column)+Math.abs(h.row-m.row)>=3)));
+  assert.strictEqual(I.setUp(base,{cells:cells.map((v,i)=>i%G.columns>6||i>=G.columns*6?60:0)},ids),null,'no room');
+  assert.strictEqual(I.chance(500,500,5),.5);assert.ok(I.chance(600,500,5)>.6&&I.chance(500,600,5)<.4);assert.strictEqual(I.chance(5,0,5),1);assert.strictEqual(I.chance(0,5,5),0);
+  for(const k of ['original','rabblings']){const w=P[k].hero,h={attack:10,parry:8,armour:2,lifeMax:30,damage:{count:1,sides:6,plus:4},attacks:1},v=x=>I.heroPoints({...h,...x},w),b=v({});
+    assert.strictEqual(P[k].points[2],100,'an ordinary Orc is 100');for(const x of [{attack:14},{parry:12},{armour:5},{lifeMax:60},{damage:{count:1,sides:6,plus:8}},{magic:{52:3}}])assert.ok(v(x)>b,k+' '+JSON.stringify(x)+' counts');
+    let n=0;const rng=()=>(n=(n*16807+11)%2147483647)/2147483647,o=I.opponents(P[k].points,1400,rng);assert.ok(o.ids.length>=1&&o.ids.length<=20&&Math.abs(o.points-1400)<200);
+    assert.strictEqual(o.points,I.total(o.ids.map(i=>P[k].points[i])));
+    const F=h,A={...h,missile:{value:12,damage:{count:1,sides:6,plus:4}}},t=I.partyPoints([F,F,A],w);assert.strictEqual(t.all,t.sum+t.bonus);assert.ok(t.bonus>0,'fighters with an archer behind');assert.strictEqual(I.partyPoints([F,F,F],w).bonus,0);}
+  {const sp=[];sp[51]={id:52,cost:-1};const u={astralMax:46,level:1,spells:Array(85).fill(8)},m=(c,l)=>I.magicOf({...u,level:l},sp,()=>c);assert.strictEqual(m(.5,1)[52],2);assert.deepStrictEqual(m(.2,1),{},'too unsure to cast');assert.deepStrictEqual(I.magicOf({astralMax:0},sp,()=>1),{});}
+  assert.strictEqual(I.opponents({1:50,2:900},10,Math.random).ids.length,1,'always somebody');
+  console.log('roa2 instant battle tests passed');
+}

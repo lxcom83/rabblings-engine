@@ -167,7 +167,7 @@ async function turn(u,run){F.u=u;const b=battle;if(F.auto){auto(u);return;}b.noM
   else if(id==='guard'){F.last.set(u.id,{k:'guard'});act(()=>S.guard(b,u));}
   else if(id==='quit'&&await C.yesNo(txt('FIGHT',46),place(u))&&F.run===run)await reload();}
 // back to the last saved game, as the original does; with none, the menu stays
-async function reload(){let ok=false;const t=localStorage.getItem(SAVE_KEY);try{ok=!!t&&goodSave(JSON.parse(t));}catch(e){}if(!ok){await say(t?'The saved game cannot be read.':'There is no saved game yet.');return;}const b=battle;stop();if(b)b.onEnd=null;ROA2ANIM.stop();battle=null;$('battle').hidden=true;$('panel').style.display='';loadGame();}
+async function reload(){if(battle.instant){stop();leaveBattle();return;}let ok=false;const t=localStorage.getItem(SAVE_KEY);try{ok=!!t&&goodSave(JSON.parse(t));}catch(e){}if(!ok){await say(t?'The saved game cannot be read.':'There is no saved game yet.');return;}const b=battle;stop();if(b)b.onEnd=null;ROA2ANIM.stop();battle=null;$('battle').hidden=true;$('panel').style.display='';loadGame();}
 
 // ---------- the course of the fight ----------
 function act(fn){const b=battle,sn=ROA2ANIM.snap(b);keep();fn();ROA2ANIM.run(b,sn);}

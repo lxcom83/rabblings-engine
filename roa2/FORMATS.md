@@ -483,6 +483,19 @@ ration packages, blanket, pants), then four for each of the twelve classes (0xff
 nothing for her upper body gets a shirt, and a long bow comes with 20 arrows in place 12. Checked against the `CHARS2.DAT` the
 running original keeps in `TEMP`.
 
+## Instant Battle (`roa2instant.js`, `roa2instantui.js`, `roa2points.js`): ours
+
+A side's score is its fighters' points added up; an ordinary Orc is 100. The chance to win is 1 / (1 + (foes / heroes) ^ steep).
+- **Creatures** have a fixed number each. **Heroes** are worked out from their numbers in the fight (harm a turn, how long they last,
+  shooting, each battle spell), so a level, a better weapon or armour all count. Fighters in front with archers or casters
+  behind get a teamwork bonus.
+- **Where the numbers come from:** `tools/roa2_points.js`, about 42,000 trial fights for each set of rules (original, Rabblings) with
+  the computer playing both sides. Run it again after a change to the battle rules.
+- **How good they are** (24 Dec 2026): on trial fights kept out of the solving, the chance said and the wins agree within about 4 points for
+  the original rules. For the ready-made six on the screen itself, "50%" won 55% at level 1, 67% at level 4 and about 70 to 75% from level 8
+  (original), and 44, 54 and 67 to 76% (Rabblings): experienced parties do better than their score. Not solved yet.
+- Always fought at the Classic difficulty, with copies of the heroes: no saved game or roster is touched.
+
 ## Rule presets (`roa2combat.js`, `roa2spells.js`)
 
 - **Original** (the default): the game's own attack and parry rules as we read them.
