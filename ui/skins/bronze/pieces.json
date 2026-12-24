@@ -805,6 +805,18 @@
   "view": [
    160,
    105
+  ],
+  "key": [
+   141,
+   141
+  ],
+  "key-wait": [
+   142,
+   142
+  ],
+  "key-wide": [
+   205,
+   141
   ]
  },
  "buttons": {
@@ -863,6 +875,42 @@
   "whole-field": [
    255,
    256
+  ],
+  "menu-badge": [
+   192,
+   192
+  ],
+  "menu-badge-full": [
+   256,
+   256
+  ],
+  "menu-badge-letter": [
+   128,
+   128
+  ],
+  "segment-off": [
+   208,
+   98
+  ],
+  "segment-on": [
+   208,
+   98
+  ],
+  "tab-off": [
+   217,
+   66
+  ],
+  "tab-on": [
+   217,
+   66
+  ],
+  "wide-gold": [
+   216,
+   98
+  ],
+  "wide-red": [
+   216,
+   98
   ]
  },
  "card": {
