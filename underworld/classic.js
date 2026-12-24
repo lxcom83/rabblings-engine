@@ -1,0 +1,116 @@
+/* The original's own play screen, for the Classic setting: the frame picture with the 3D view in its window, the compass,
+   the flasks, the gargoyle's eyes, the dragons, the body with what is worn and carried, the weight you can still carry, the
+   message scroll and the command icons. Everything is drawn from the player's own files onto a 320x200 screen, shown at 4:3
+   as the original's monitor showed it. Our own code; every place below was measured on screenshots of the originals running
+   in DOSBox (matching each picture of the game's own .GR files against the screen).
+   page.js keeps its names inside its own function, so it gives this file what it needs (see Classic's constructor). */
+(function(root){
+'use strict';
+const Front=root.UWFront;
+/* where things are on the screen, in the original's 320x200 pixels */
+const LAYOUT={
+  uw1:{bg:()=>'MAIN',pal:0,
+    view:[52,19,172,112],                       /* the 3D window: left, top, width, height */
+    lens:{cx:90,cy:62,fx:90,fy:71.7},           /* the centre of view inside that window and the focal lengths, in the game's pixels (fitted to DOSBox screenshots) */
+    compass:[112,131],                          /* COMPASS.GR 0-3, the rose turned by sixteenths; 4-19 the red point at north */
+    eyes:[128,4],power:[4,139],
+    body:[260,11],                              /* BODIES.GR: face + 5 for a woman */
+    armour:{legs:[268,26],body:[262,22],hands:[261,42],feet:[266,66],head:[267,10]},
+    flasks:{x:[248,284],y:125,glass:75,strips:[0,25],poison:50,
+      top:[151,149,147,145,143,141,140,139,138,136,134,132]},   /* FLASKS.GR: twelve bands from the bottom up, red, blue, green when poisoned */
+    icons:[['options',8,10,0],['talk',7,27,2],['get',6,47,4],['look',6,65,6],['fight',8,80,8],['use',8,99,10]],   /* LFTI.GR: dark, then lit */
+    dragons:[[0,36,134],[1,36,145],[14,40,65],[18,228,134],[19,204,145],[32,224,65]],   /* DRAGONS.GR at rest */
+    slots:{shoulder1:[245,13],shoulder2:[294,13],weapon:[242,34],shield:[296,34],ring1:[254,51],ring2:[285,51]},
+    pack:{x:242,y:82,dx:19,dy:18,n:8},
+    weight:[304,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
+    scroll:{x:16,y:170,w:288,lines:4,lh:7,font:'FONT5X6P',col:1,fill:[15,169,291,30,42],edges:[[0,11,169],[5,306,169]]},   /* the parchment: colour 42, SCRLEDGE.GR at each end */
+    chain:[272,121,10,18]},
+};
+const MODES=['talk','get','look','fight','use'];
+
+class Classic{
+  /* page gives: G, R, game(), view, act(hit,mode), target(nx,ny), show(panel), menu(), onClick hooks */
+  constructor(page){this.page=page;this.on=false;this.mode=null;this.lines=[];this.hand=null;
+    const c=this.cv=document.createElement('canvas');c.id='classic';c.width=320;c.height=200;c.hidden=true;
+    c.style.cssText='position:fixed;left:0;top:0;z-index:0;image-rendering:pixelated;touch-action:none';
+    document.body.insertBefore(c,document.getElementById('view'));
+    this.ctx=c.getContext('2d');this.img=this.ctx.createImageData(320,200);
+    c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('contextmenu',e=>e.preventDefault());
+    addEventListener('resize',()=>{if(this.on)this.layout();});}
+  use(G,R){this.G=G;this.R=R;this.L=LAYOUT[G.uw2?'uw2':'uw1'];this.S=new Front.Screen();this.S.pal=G.pals[this.L.pal]||G.pal;this.font={};this.lines=[];this.mode=null;}
+  F(n){if(!(n in this.font)){const f=this.G.files.get('DATA/'+n+'.SYS');this.font[n]=f?root.UWCuts.readFont(f):null;}return this.font[n];}
+  /* turn the original's screen on or off */
+  set(on){on=!!on&&!!this.L;if(on===this.on&&!on)return;this.on=on;this.cv.hidden=!on;document.body.classList.toggle('uwclassic',on);
+    if(!on){const V=this.page.view();if(V){V.win=null;V.size();}if(this.onLayout)this.onLayout(null);this.drop();return;}this.layout();}
+  /* a 4:3 box in the middle of the page, black round it, and the 3D view laid over the original's window */
+  layout(){const W=innerWidth,H=innerHeight;let w=W,h=Math.round(W*3/4);if(h>H){h=H;w=Math.round(H*4/3);}const x=(W-w)>>1,y=(H-h)>>1;this.box={x,y,w,h};
+    Object.assign(this.cv.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+    const [vx,vy,vw,vh]=this.L.view,sx=w/320,sy=h/200,X=Math.round(x+vx*sx),Y=Math.round(y+vy*sy);
+    this.win={x:X,y:Y,w:Math.round(x+(vx+vw)*sx)-X,h:Math.round(y+(vy+vh)*sy)-Y,lens:{cx:this.L.lens.cx/vw,cy:this.L.lens.cy/vh,fx:this.L.lens.fx/vw,fy:this.L.lens.fy/vh},px:[sx,sy]};const V=this.page.view();if(V){V.win=this.win;V.size();}if(this.onLayout)this.onLayout(this.win);this.pointer();}
+  /* the message scroll keeps the last lines */
+  msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n'))for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(l);while(this.lines.length>this.L.scroll.lines)this.lines.shift();}
+  /* ---------- drawing ---------- */
+  frame(){if(!this.on)return;const g=this.page.game();if(!g||!g.P)return;const G=this.G,L=this.L,S=this.S,P=g.P,gr=n=>G.gr(n);
+    S.pal=G.pals[L.pal]||G.pal;S.bitmap(G.bitmap(L.bg()));
+    const [vx,vy,vw,vh]=L.view;for(let y=vy;y<vy+vh;y++)S.px.fill(0,y*320+vx,y*320+vx+vw);
+    for(const [i,x,y] of L.dragons)S.blit(gr('DRAGONS')[i],x,y);
+    /* compass: the rose for the sixteenth you face, and the red point toward north */
+    const h16=Math.round(((P.yaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/8))&15,C=gr('COMPASS');S.blit(C[h16&3],L.compass[0],L.compass[1]);
+    S.blit(gr('EYES')[0],L.eyes[0],L.eyes[1]);S.blit(gr('POWER')[0],L.power[0],L.power[1]);
+    /* flasks */const Fk=gr('FLASKS'),fl=L.flasks;
+    [[P.hp,P.maxhp,P.poison?fl.poison:fl.strips[0]],[P.mana,P.maxmana,fl.strips[1]]].forEach(([v,m,base],k)=>{const x=fl.x[k];S.blit(Fk[fl.glass],x,fl.y);const n=m>0?Math.min(12,Math.ceil(12*Math.max(0,v)/m)):0;for(let i=0;i<n;i++){const p=Fk[base+i];if(p)S.blit(p,x,fl.top[i]);}});
+    /* the body, what it wears, and the pack */
+    const B=gr('BODIES')[P.face+(P.female?5:0)];S.blit(B,L.body[0],L.body[1]);const A=gr(P.female?'ARMOR_F':'ARMOR_M')||[];
+    for(const s of ['legs','body','hands','feet','head']){const o=P.wear[s];if(!o||o.id<32)continue;const q=Math.min(3,Math.floor((o.quality|0)/16)),i=o.id<0x2f?(o.id-0x20)+15*q:o.id-0x2f+60,at=L.armour[s];S.blit(A[i],at[0],at[1]);}
+    const O=gr('OBJECTS'),pic=o=>O[o.id];
+    for(const s in L.slots){const o=P.wear[this.side(s,P)];if(o&&o!==this.hand)S.blit(pic(o),L.slots[s][0],L.slots[s][1]);}
+    const pk=L.pack,list=this.packList(g);for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o!==this.hand)S.blit(pic(o),pk.x+(i&3)*pk.dx,pk.y+(i>>2)*pk.dy);}
+    const f4=this.F('FONT4X5P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');
+    /* icons: the one in use is lit */
+    const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);
+    /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i],x,y);}if(F)this.lines.forEach((l,i)=>S.text(F,l,sc.x,sc.y+i*sc.lh,sc.col));
+    S.rgba(this.img.data);for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
+  ink(){return this.L.scroll.col;}
+  /* the game's own words for talking to something that cannot talk */
+  noTalk(g){return g.t1(this.L.noTalk)||'';}
+  /* the slots on the left of the panel are the body's right side (it faces you); a left-handed player holds the weapon on the other side */
+  side(s,P){if(s==='weapon'||s==='shield')return P.left?(s==='weapon'?'shield':'weapon'):s;return s;}
+  packList(g){const b=this.open&&this.open.length?this.open[this.open.length-1]:null;return b?g.kids(b).filter(o=>o.id<464&&!(o.id>=384)):g.P.pack;}
+  /* ---------- the mouse on the screen ---------- */
+  at(e){const r=this.cv.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};}
+  down(e){e.preventDefault();const {x,y}=this.at(e),L=this.L,g=this.page.game();if(!g||!g.P)return;const right=e.button===2;
+    for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h){if(m==='options'){this.page.menu();return;}this.mode=this.mode===m?null:m;return;}}
+    const hit=(px,py,w,h)=>x>=px&&x<px+(w||16)&&y>=py&&y<py+(h||16);
+    for(const s in L.slots)if(hit(...L.slots[s])){this.slot(g,this.side(s,g.P),right);return;}
+    const pk=L.pack;for(let i=0;i<pk.n;i++)if(hit(pk.x+(i&3)*pk.dx,pk.y+(i>>2)*pk.dy)){this.packSlot(g,i,right);return;}
+    if(hit(L.body[0],L.body[1],36,69)){this.wearHand(g);return;}
+    const c=L.chain;if(hit(c[0],c[1],c[2],c[3])){this.page.show('char');return;}}
+  /* the thing in the hand stays where it is (so a save never loses it) until it is put somewhere; it is the mouse pointer meanwhile */
+  take(o){this.hand=o;this.pointer();}
+  drop(){this.hand=null;this.pointer();}
+  pointer(){const o=this.hand,s=this.box?Math.max(1,Math.round(this.box.w/320)):2;if(!o){document.body.style.cursor='';return;}
+    const p=this.G.gr('OBJECTS')[o.id];if(!p)return;const c=document.createElement('canvas');c.width=p.w*s;c.height=p.h*s;const k=c.getContext('2d'),d=k.createImageData(p.w,p.h),pal=this.S.pal;
+    for(let i=0;i<p.w*p.h;i++){const v=p.px[i];if(!v)continue;d.data[i*4]=pal[v*3];d.data[i*4+1]=pal[v*3+1];d.data[i*4+2]=pal[v*3+2];d.data[i*4+3]=255;}
+    const t=document.createElement('canvas');t.width=p.w;t.height=p.h;t.getContext('2d').putImageData(d,0,0);k.imageSmoothingEnabled=false;k.drawImage(t,0,0,c.width,c.height);
+    document.body.style.cursor='url('+c.toDataURL()+') '+(c.width>>1)+' '+(c.height>>1)+', auto';}
+  wornSlot(g,o){return Object.keys(g.P.wear).find(k=>g.P.wear[k]===o)||null;}
+  /* a slot on the body: pick up what is there, or put the hand's thing on */
+  slot(g,s,right){const o=g.P.wear[s],h=this.hand;if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');return;}
+    if(h){if(h===o){this.drop();return;}if(!o){if(g.equip(h,s))this.drop();return;}if(g.useOn(h,o))this.drop();return;}
+    if(o)this.take(o);}
+  /* a place in the pack (or in the open bag shown there) */
+  packSlot(g,i,right){const list=this.packList(g),o=list[i],h=this.hand,box=this.open&&this.open[this.open.length-1];
+    if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');else if(right&&box){this.open.pop();}return;}
+    if(h){if(h===o){this.drop();return;}
+      if(o&&g.R.hold.has(o.id)){if(this.page.putIn(o,h))this.drop();return;}
+      if(o&&g.useOn(h,o)){this.drop();return;}
+      if(!o){if(box){if(this.page.putIn(box,h))this.drop();}else{const w=this.wornSlot(g,h);if(w)g.unequip(w);else{g.remove(h);g.give(h);}this.drop();}}return;}
+    if(o)this.take(o);}
+  /* the hand's thing dropped on the body: worn or readied where it belongs */
+  wearHand(g){const h=this.hand;if(!h)return;if(g.equip(h))this.drop();}
+  /* a click in the 3D window with something in the hand puts it down in front of you */
+  view(g){const h=this.hand;if(!h)return false;g.drop(h);this.drop();return true;}
+  lookOrUse(g,o,use){if(use){if(g.R.hold.has(o.id)&&o.id!==143){this.open=(this.open||[]).concat(o);return;}g.use(o);}else g.look(o);}
+}
+root.UWClassic={Classic,LAYOUT};
+})(self);

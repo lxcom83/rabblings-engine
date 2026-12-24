@@ -4,31 +4,61 @@
 'use strict';
 const PX=64;                                   /* picture dots to a square */
 const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
-const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;void main(){vU=uv;vS=sh;vL=lt;vec4 p=modelViewMatrix*vec4(position,1.0);vD=length(p.xyz);gl_Position=projectionMatrix*p;}';
-/* light as the game works it out: darkness (0 bright to 15 black) starts at a level for the light you carry and grows with distance; nothing shows past its reach */
-const FRAG='uniform sampler2D map;uniform vec4 uSh;uniform float uMode;uniform vec4 uAmb[10];uniform float uTab[16];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
- 'float tab(float l){float r=0.0;for(int i=0;i<15;i++){float f=clamp(l-float(i),0.0,1.0);r+=f*(uTab[i+1]-uTab[i]);}return uTab[0]+r;}'+
- 'float lit(vec4 s,float d){if(d>s.z+0.5)return 0.0;float r=s.x+s.y*max(0.0,d+s.w/8.0)/10.0;if(r>16.0)return 0.0;float l=clamp(r,0.0,15.0);if(uMode<0.5)l=floor(l+0.5);return tab(l);}'+
- 'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;vec4 a=uAmb[int(vL+0.5)];float b=uMode>1.5?1.0-0.25*clamp(vD/20.0,0.0,1.0):max(lit(uSh,vD),a.z>0.0?lit(a,vD):0.0);b=max(b,uGlow);gl_FragColor=uMode>2.5?vec4(vD/32.0,fract(vD),0.0,1.0):vec4(c.rgb*vS*b*uTint+uTint*0.0,uAlpha);}';
+/* vD: how far a point is straight ahead of the eye (depth, not distance), as the original's light goes by */
+const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;void main(){vU=uv;vS=sh;vL=lt;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;gl_Position=projectionMatrix*p;}';
+/* uMode: 0 the game's light steps, 1 smooth, 2 bright; 3 and 4 are for tests (distance, and the pictures unlit) */
+/* light as the game works it out: darkness (0 bright to 15 darkest, 16 black) starts at a level for the light you carry and
+   grows with distance; nothing shows past its reach. The pictures hold the game's colour numbers, not colours, and each
+   darkness step turns a colour number into another through the game's own LIGHT.DAT table, as the original does (so dark
+   colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
+   16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the
+   next; uPix is the size of one of the game's pixels on the screen, so the checker is as coarse as the original's. */
+const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uMode;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform vec2 uPix;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
+ 'float lev(vec4 s,float d){if(d>s.z+0.5)return 16.0;return clamp(s.x+s.y*max(0.0,d+s.w/8.0)/10.0,0.0,16.0);}'+
+ 'vec3 col(float i,float l){return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
+ 'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;float i=floor(c.r*255.0+0.5);'+
+ 'if(uMode>3.5){gl_FragColor=vec4(col(i,0.0),1.0);return;}if(uMode>2.5){gl_FragColor=vec4(vD/32.0,fract(vD),0.0,1.0);return;}'+
+ 'vec4 a=uAmb[int(vL+0.5)];float l=min(lev(uSh,vD),a.z>0.0?lev(a,vD):16.0);if(uGlow>0.0)l=min(l,(1.0-uGlow)*16.0);vec3 k;'+
+ 'if(uMode>1.5)k=col(i,0.0)*(1.0-0.25*clamp(vD/20.0,0.0,1.0));'+
+ 'else if(uMode>0.5){float f=floor(l);k=mix(col(i,f),col(i,f+1.0),l-f);}'+
+ 'else{vec2 p=floor(gl_FragCoord.xy/uPix);float q=mod(p.x+p.y,2.0);k=col(i,floor(l+(q>0.5?0.25:-0.25)+0.5));}'+
+ 'gl_FragColor=vec4(k*vS*uTint,uAlpha);}';
 class View{
   constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
     this.V=RabView3D.create({onError:e=>{console.error(e);if(window.UWPage&&UWPage.msg)UWPage.msg('Something went wrong: '+(e.message||e));},parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
     /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
-    this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'the original window',r:'the dungeon across the whole screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{this.V.setView({full:s.view==='r'});this.V.setUpscale(s.textures==='r'?'scale2x':'orig');});
+    this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'the original window',r:'the dungeon across the whole screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{this.V.setView({full:s.view==='r'});this.V.setUpscale(s.textures==='r'?'scale2x':'orig');if(this.onHow)this.onHow(s);});
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
-    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uTab:{value:Array.from({length:16},(_,i)=>1-i/15)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
-  size(){this.V.fit();this.cam.fov=innerWidth<innerHeight?80:66;this.cam.updateProjectionMatrix();}
+    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uPix:{value:new THREE.Vector2(3,3)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
+  /* in the original's window (Classic, set by classic.js as win {x,y,w,h} in page pixels) the view is drawn only there,
+     90 degrees across and as tall as that window is on the 4:3 screen; otherwise across the whole page, as before */
+  size(){this.V.fit();const r=this.win;
+    if(r&&r.w>0&&r.h>0){this.r.setSize(r.w,r.h);const c=this.V.canvas.style;c.left=r.x+'px';c.top=r.y+'px';
+      /* r.lens: the original's lens as shares of its window: centre of view (cx, cy) and focal lengths (fx, fy) */
+      /* (three.js keeps pixels square in the 'full' picture of setViewOffset, so a part of it ws wide, stretched to the window, gives fx and fy) */
+      const L=r.lens||{cx:.5,cy:.5,fx:.5,fy:.5*r.w/r.h},fx=L.fx*r.w,fy=L.fy*r.h,ws=r.w*fy/fx;this.cam.fov=2*Math.atan(r.h/(2*fy))*180/Math.PI;
+      this.cam.setViewOffset(ws,r.h,(.5-L.cx)*ws,(.5-L.cy)*r.h,ws,r.h);}
+    else{this.cam.clearViewOffset();this.cam.fov=innerWidth<innerHeight?80:66;}this.cam.updateProjectionMatrix();
+    /* one of the game's pixels on the screen, for the light checker: the window's own, or as if the whole page were the original's 112-row view */
+    const dpr=this.r.getPixelRatio(),sz=this.r.getSize(new THREE.Vector2());if(r&&r.px)this.U.uPix.value.set(r.px[0]*dpr,r.px[1]*dpr);else this.U.uPix.value.set(sz.y/112*dpr,sz.y/112*dpr);}
   use(game){this.g=game;this.G=game.G;this.R=game.R;for(const t of this.tex.values())t.dispose();this.tex.clear();for(const m of this.mats.values())m.dispose();this.mats.clear();this.moving=[];}
   /* ---------- pictures ---------- */
-  image(p,pal){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h),a=d.data;pal=pal||this.G.pal;for(let i=0;i<p.px.length&&i<p.w*p.h;i++){const v=p.px[i];if(!v&&!p.solid)continue;a[i*4]=pal[v*3];a[i*4+1]=pal[v*3+1];a[i*4+2]=pal[v*3+2];a[i*4+3]=255;}g.putImageData(d,0,0);return c;}
+  /* a picture as the game's colour numbers (in red); colour 0 is see-through unless the picture is solid */
+  image(p){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h),a=d.data;for(let i=0;i<p.px.length&&i<p.w*p.h;i++){const v=p.px[i];if(!v&&!p.solid)continue;a[i*4]=v;a[i*4+3]=255;}g.putImageData(d,0,0);return c;}
+  /* the colours of every colour number at every darkness step, from the game's palette and LIGHT.DAT */
+  lut(){const L=this.G.lightmap,pal=this.G.pal,d=new Uint8Array(256*17*4);for(let l=0;l<17;l++)for(let i=0;i<256;i++){const o=(l*256+i)*4;if(l===16){d[o+3]=255;continue;}const v=L&&L.length>=4096?L[l*256+i]:i,k=L&&L.length>=4096?1:1-l/16;d[o]=pal[v*3]*k;d[o+1]=pal[v*3+1]*k;d[o+2]=pal[v*3+2]*k;d[o+3]=255;}
+    if(this.U.uLut.value)this.U.uLut.value.dispose();const t=new THREE.DataTexture(d,256,17,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.NearestFilter;t.needsUpdate=true;this.U.uLut.value=t;}
   texture(key,get,solid){let t=this.tex.get(key);if(t!==undefined)return t;const p=get();if(!p||!p.w||!p.px){this.tex.set(key,null);return null;}
-    t=new THREE.CanvasTexture(this.V.picture(this.image({w:p.w,h:p.h,px:p.px,solid})));t.magFilter=THREE.NearestFilter;t.minFilter=solid&&(p.w&(p.w-1))===0?THREE.NearestMipmapLinearFilter:THREE.NearestFilter;t.wrapS=t.wrapT=solid?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.userData={w:p.w,h:p.h,hx:p.hx,hy:p.hy};
+    t=new THREE.CanvasTexture(this.V.picture(this.image({w:p.w,h:p.h,px:p.px,solid})));t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;   /* colour numbers cannot be averaged, so no smaller copies: far walls shimmer as in the original */
+    t.wrapS=t.wrapT=solid?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;t.userData={w:p.w,h:p.h,hx:p.hx,hy:p.hy};
     /* water and lava move by turning part of the colour table round */
     if(solid){const lo=this.G.uw2?[3,5,8,3]:[16,5,21,3],wa=this.G.uw2?224:48;let n=0;for(const v of p.px)if((v>=lo[0]&&v<lo[0]+8)||(v>=wa&&v<wa+16))n++;if(n>p.px.length*.12)this.moving.push({t,p,lo,wa});}
     this.tex.set(key,t);return t;}
   cycle(k){for(const m of this.moving){const map=v=>{const [a,n,b,q]=m.lo;if(v>=a&&v<a+n)return a+(v-a+n*99-k)%n;if(v>=b&&v<b+q)return b+(v-b+q*99-k)%q;if(v>=m.wa&&v<m.wa+16){const g=(v-m.wa)&~3;return m.wa+g+((v-m.wa)+k&3);}return v;};
       m.t.image=this.V.picture(this.image({w:m.p.w,h:m.p.h,solid:true,px:Uint8Array.from(m.p.px,map)}));m.t.needsUpdate=true;}}
-  colourTex(hex){let t=this.tex.get(hex);if(!t){const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle=hex;g.fillRect(0,0,4,4);t=new THREE.CanvasTexture(c);t.userData={w:4,h:4};this.tex.set(hex,t);}return t;}
+  /* a plain colour, as the palette's nearest colour number */
+  colourTex(hex){let t=this.tex.get(hex);if(!t){const r=parseInt(hex.slice(1,3),16),g0=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16),pal=this.G.pal;let best=1,bd=1e9;for(let i=1;i<256;i++){const e=(pal[i*3]-r)**2+(pal[i*3+1]-g0)**2+(pal[i*3+2]-b)**2;if(e<bd){bd=e;best=i;}}
+    const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='rgb('+best+',0,0)';g.fillRect(0,0,4,4);t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.userData={w:4,h:4};this.tex.set(hex,t);}return t;}
   mat(t,o){o=o||{};const k=o.own?null:t.uuid+(o.two?'2':'')+(o.glow||'');if(k&&this.mats.has(k))return this.mats.get(k);
     const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:Object.assign({map:{value:t},uTint:{value:new THREE.Color(1,1,1)},uAlpha:{value:1},uGlow:{value:o.glow||0}},this.U),side:o.two?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.see});if(k)this.mats.set(k,m);return m;}
   geo(tris){const g=new THREE.BufferGeometry(),n=tris.p.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(tris.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(tris.u,2));g.setAttribute('sh',new THREE.Float32BufferAttribute(tris.s,1));g.setAttribute('lt',new THREE.Float32BufferAttribute(tris.l||new Array(n).fill(0),1));return g;}
@@ -44,7 +74,7 @@ class View{
   /* how bright each of the 16 darkness steps is, from the game's LIGHT.DAT (the share of the colours' brightness each step keeps) */
   lightTable(){const L=this.G.lightmap,p=this.G.pals[0],out=[];if(!L||L.length<4096){for(let i=0;i<16;i++)out.push(1-i/15);return out;}
     const lum=c=>p[c*3]*.3+p[c*3+1]*.59+p[c*3+2]*.11;for(let l=0;l<16;l++){let a=0,t=0;for(let c=1;c<256;c++){const x=lum(c);if(x<20)continue;a+=lum(L[l*256+c]);t+=x;}out.push(a/t);}out[0]=1;return out;}
-  level(){this.clearLevel();const g=this.g,L=g.L,S=this.shades();this.U.uTab.value=this.lightTable();this.U.uAmb.value.forEach(v=>v.set(0,0,0,0));
+  level(){this.clearLevel();const g=this.g,L=g.L,S=this.shades();this.lut();this.U.uAmb.value.forEach(v=>v.set(0,0,0,0));
     this.root=new THREE.Group();this.scene.add(this.root);this.things=new THREE.Group();this.scene.add(this.things);this.walls();this.sync();}
   clearLevel(){for(const k of ['root','things'])if(this[k]){this.scene.remove(this[k]);this[k].traverse(o=>{if(o.geometry)o.geometry.dispose();});}this.objs.clear();for(const f of this.fx)this.scene.remove(f.m);this.fx=[];}
   walls(){const g=this.g,L=g.L,G=this.G;for(const c of this.root.children.slice()){this.root.remove(c);c.geometry.dispose();}const by=new Map();
@@ -66,6 +96,9 @@ class View{
     if(o.id===366||o.id===367||o.id===358||o.id===353||o.id===354||(o.id>=368&&o.id<384))return this.decal(o,tx,ty,v,am);
     const md=R.model.get(o.id);if(md&&G.models[md.model]&&G.models[md.model].faces.length)return this.shape(o,md,v,t,am);
     if(o.id>=448&&o.id<464){const a=G.obj.anims[o.id-448];if(!a||!a.count)return null;const pic=k=>this.texture('an'+(a.start+k),()=>G.gr('ANIMO')[a.start+k]);const p=pic(0);if(!p)return null;const m=this.billboard(p,{glow:.7});this.setPic(m,p);g.add(m);v.m=m;v.cycle=[a.count,pic];return v;}
+    /* a thing whose height is a little under the floor of its square (the levels have many, two or three steps down) stands
+       on that floor, as the original draws it: otherwise the floor and the step in front of it would hide its lower part */
+    const fl=g.position.y,fh=this.g.w.floorH(x,y);if(fh<4&&fh>fl&&fh-fl<.25)g.position.y=fh;
     const id=o.ward?232:o.id,p=this.texture('ob'+id,()=>G.gr('OBJECTS')[id]);if(!p)return null;const l=R.light.get(o.id),m=this.billboard(p,{glow:l&&l.on?.9:o.ward?.7:0});this.setPic(m,p);g.add(m);v.m=m;return v;}
   critTex(o,f){const c=this.G.crit.get(o.id-64);return this.texture('cr'+o.id+'_'+f,()=>{const p=c.frame(f);return p&&p.w?p:null;});}
   /* flat pictures on walls: heading says which way the wall lies */
@@ -108,7 +141,8 @@ class View{
   frame(dt){const g=this.g,P=g&&g.P;if(!P||!this.root)return;this.anim+=dt;const k=Math.floor(this.anim*5);if(k!==this.k){this.k=k;this.cycle(k);}
     const M=this.R.movement,bob=P.air||P.swimming?0:Math.sin((P.walk||0)*Math.PI*2/.75)*.012;let eye=M.eye_height+bob;if(P.swimming)eye=.2+Math.sin(this.anim*2)*.03;this.eye=this.eye===undefined?eye:this.eye+(eye-this.eye)*Math.min(1,10*dt);
     const sv=this.vision;if(sv&&(sv.seconds-=dt)<=0)this.vision=null;   /* a crystal ball's vision of a far place (special trap 2) */
-    if(this.vision){this.cam.position.copy(V(sv.x,sv.y,Math.min(3.95,sv.z)));this.cam.rotation.set(0,-sv.yaw,0);}else{    this.cam.position.copy(V(P.x,P.y,Math.min(3.95,P.z+this.eye)));this.cam.rotation.set(P.pitch,-P.yaw,(this.shake||0)*(Math.random()-.5));}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
+    if(this.vision){this.cam.position.copy(V(sv.x,sv.y,Math.min(3.95,sv.z)));this.cam.rotation.set(0,-sv.yaw,0);}else{    this.cam.position.copy(V(P.x,P.y,Math.min(3.95,P.z+this.eye)));
+      this.cam.rotation.set(P.pitch,-P.yaw,(this.shake||0)*(Math.random()-.5));}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
     const here=g.L&&g.L.tiles[Math.floor(P.y)*64+Math.floor(P.x)],lv=here?this.amb(here):0,sh=this.shades()[Math.max(0,Math.min(7,Math.max(g.light(),lv-1)))];   /* the second game lights the whole view by the square you stand in */this.U.uSh.value.set(sh[0],sh[1],sh[2],sh[3]);
     const reach=this.U.uMode.value>1.5?30:Math.max(sh[2],...this.U.uAmb.value.map(v=>v.z?9:0))+1.5,yaw=-P.yaw;
     for(const [o,v] of this.objs){if(v.npc){const n=o,d=Math.hypot(n.fx-P.x,n.fy-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;const a=Math.atan2(P.x-n.fx,P.y-n.fy),rel=(((n.face||0)-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);let view=Math.round(rel/(Math.PI/4))&7;const act=n.act==='dying'?'die':/^attack/.test(n.act)?n.act:n.act;if(act!=='idle'&&act!=='walk')view=0;

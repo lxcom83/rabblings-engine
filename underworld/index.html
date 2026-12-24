@@ -32,6 +32,7 @@ h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{fo
 #power{position:absolute;left:50%;top:calc(50% + 40px);width:110px;height:7px;margin-left:-55px;border:1px solid var(--line);border-radius:4px;background:rgba(0,0,0,.5);pointer-events:none}#power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c23a34,#e8c040,#4ab04a);background-size:108px}
 #arm{position:absolute;left:0;right:0;bottom:0;pointer-events:none;image-rendering:pixelated;width:100%;height:100%}
 #held{position:absolute;left:50%;bottom:140px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:5px 10px}
+body.uwclassic #bars,body.uwclassic #compass,body.uwclassic #tools,body.uwclassic #log,body.uwclassic #cross,body.uwclassic #aim{display:none!important}body.uwclassic #view{pointer-events:none}body.uwclassic #view canvas{pointer-events:auto}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4}
 #touch{position:absolute;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:flex-end;padding:0 max(10px,env(safe-area-inset-left));pointer-events:none}
 @media (pointer:coarse){#touch{display:flex}#log{bottom:178px;width:92vw}}
@@ -114,6 +115,7 @@ h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{fo
 <script src="scd.js"></script>
 <script src="game.js"></script>
 <script src="view.js"></script>
+<script src="classic.js"></script>
 <script src="uwmenu.js"></script>
 <script src="page.js"></script>
 </body></html>
