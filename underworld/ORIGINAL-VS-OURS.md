@@ -237,12 +237,12 @@ The way down (the original: put on the square before the level's main move trigg
 |---|---|
 | 1 | Fixed (above: the pit) |
 | 2 to 7 | The arrival views agree (wall, stair, lava hall, a guard face to face on level 7); from level 7 the square at (11, 33) leads to a trap on level 8 that kills you as you arrive in both (the skull film) |
-| 4 to 5 | The original shows an orange-brown thing at the top of the view on arrival (by 38, 26, where the level has things 193, 194, 209, 221, 222 and a wall picture 366) that ours does not draw. Not looked into |
+| 4 to 5 | The original shows an orange-brown thing at the top of the view on arrival (by 38, 26, where the level has things 193, 194, 209, 221, 222 and a wall picture 366) that ours does not draw. Seen again from the arrival square (39.5, 26.5 facing west, play/l5a_pairs.png): round the banner on the far wall the original shows a patch of large stone blocks, about a square wide (most likely the wall picture 366 at (38, 26), which takes a whole wall texture), and ours shows only the small bricks; the original is also about a step brighter there. Not fixed |
 
 ### Tenth pass: where this stopped (for the next agent)
 
 - Reached: level 1 in full (a talk, a fight, the way down, wall pictures; switches could not be used in the original); levels 2 to 8 one talk each (three of them not reached in the original) and the way down. Not done: fights on levels 2 to 9, puzzles and keys on levels 2 to 9, items picked up and used, level 9 and the ending (the ending was compared in the sixth pass), and the whole second game.
-- Open, in order: (1) how to use a switch in the original through DOSBox (use icon plus right click gives nothing), then compare switches and doors; (2) the thing missing on arrival on level 5 (38, 26); (3) writings' place along the wall (30, 2); (4) talks on levels 3, 5 and 8 in the original (stand nearer, or click lower); (5) the second game world by world; then the ninth pass's items 2 to 5.
+- Open, in order: (1) how to use a switch in the original through DOSBox (use icon plus right click gives nothing), then compare switches and doors; (2) the wall patch (object 366) missing round the banner on arrival on level 5 (38, 26), and the light there; (3) writings' place along the wall (30, 2); (4) talks on levels 3, 5 and 8 in the original (stand nearer, or click lower); (5) the second game world by world; then the ninth pass's items 2 to 5.
 - Tools: /tmp/underworld/stop1.py, ours1.py (setup(fresh=True), pose, talk, ans(index from 0), walk, snap, pairs, near, CHAR1), talkall.py, linkall.py, fser1.py, fvid1.py; play/talks.json and play/links.json hold the stops.
 
 ## What was not compared
