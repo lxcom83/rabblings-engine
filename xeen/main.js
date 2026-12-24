@@ -1668,6 +1668,7 @@ runFrames(frame);
 function monsterLook(u,A,beat,t){const C=XeenClassicView,g=u.glow;if(g){const k=Math.floor((t-g.from)/110);if(k<8)return C.lookOf(C.STRUCK[g.kind]||0,k,true);u.glow=null;}return u.stats.look?C.lookOf(u.stats.look,Math.floor(beat+A.phase)):0;}
 /* (game) 09cc:18fa: while a chest is being emptied its pictures 1 to 4 go round, one a beat */
 const chestFrame=beat=>{const c=game.chest;if(c.from===null)c.from=beat;return 1+((beat-c.from)&3);};
+XeenWays.create({screen:()=>{if($('load').style.display!=='none')return null;const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s:null;},film:()=>opening.player.on,busy:()=>boxUp()||!!document.querySelector('.rab-menu:not([hidden])')});   /* a way on and back by hand, for windows the original leaves by a key alone */
 const flatScene=beat=>{const m=hereMaze()||{id:0,style:'town',wallTypes:[],surfaceTypes:[]},x=Math.floor(player.x/S),y=Math.floor(-player.z/S),clouds=side.key==='clouds',id=m.id,mine=area.outdoors?area.mazes.filter(a=>a.maze===m):area.mazes;
  const odd=!clouds&&(id>=53&&id<=88&&id!==73||id>=113&&id<=120||[125,126,128,129].includes(id)),out=area.outdoors?15:clouds?(id>=25&&id<=27?7:0):odd?6:0,things=[],hung=[],monsters=[];
  for(const a of mine){const mob=a.maze.mob;if(!mob)continue;const X=a.gx*16,Y=a.gy*16;

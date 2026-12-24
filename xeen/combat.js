@@ -222,7 +222,7 @@ function create(ctx){
  /* spell and hero: an item's power, used by the hero who is up */
  function quick(at,spell,hero){if(style()!=='mm6'||game.busy)return;if(hero&&!isReady(hero)){ctx.toast(hero.name+(M.turns?' must wait for their turn.':' isn\'t ready yet.'));return;}const m=hero||who();if(!m){ctx.toast(M.turns?'Wait for a hero\'s turn.':'Everyone is still recovering.');return;}
   const SP=ctx.spells(),n=spell||m.quick||null;
-  if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
+  if(!n){ctx.toast(m.name+' has no Quick Spell yet: choose one under Cast.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
   /* a spell for one of the heroes goes to whoever needs it most */
   const one=ctx.onOne&&ctx.onOne[n];if(one){const need={'Cure Poison':'poisoned','Suppress Poison':'poisoned','Cure Disease':'diseased','Suppress Disease':'diseased','Cure Paralysis':'paralysed','Stone to Flesh':'stone','Raise Dead':'dead','Resurrect':'eradicated','Revitalize':'weak'}[n];

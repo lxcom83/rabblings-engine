@@ -112,9 +112,7 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
   const only=K.length&&K.every(face),big=P.frame&&P.frame.w*32/320>=44&&P.frame.h*32/200>=44;K=K.filter(b=>!face(b)||((only||!big)&&+b[4][1]<=M));
   K=K.map(b=>({key:b[4],at:b[5]||(b[2]===74?[b[0],b[1],78,b[3]]:b),word:PAGE[b[4]],kind:PAGE[b[4]]?'digit':b[5]?'row':face(b)?'face':b[2]>60?many&&/^\d$/.test(b[4])?'digit':'row':'pic'}));
   const rank=q=>/^line:/.test(q.key)?1:q.kind==='row'||q.kind==='digit'?2:q.kind==='face'?3:0;K.sort((a,b)=>rank(a)-rank(b));   /* the lines of the hero's sheet, which can be touched on the sheet itself, come late */
-  const all=L.map(b=>b[4]);if(!K.length){if(!P.film||how==='any')K=[{key:'Enter',kind:'word',word:'Go on'}];}
-  else if(!how&&!all.includes('Escape')&&!all.every(k=>k==='Y'||k==='N'))K.push({key:'Escape',kind:'word',word:'Back'});
-  return K;}
+  return K.concat(root.XeenWays.extra(L,how,P.film).map(q=>({...q,kind:'word'})));}   /* a way on and a way back where the original has only a key for it */
  /* the largest size at which every key fits; no key is ever smaller than a thumb (44), and what still does not fit is swiped to */
  function fitKeys(K,w,h){const gap=4,T=44,sizes=(e,n)=>K.map(q=>{const line=Math.floor((w-gap*(n-1))/n);return q.kind==='row'?[Math.min(w,Math.max(78,line)),Math.max(T,Math.min(e,52))]:q.kind==='word'?[Math.max(q.word==='Go on'?140:72,e),Math.max(T,Math.min(e,56))]:q.kind==='digit'?[Math.max(T,Math.min(e,56)),Math.max(T,Math.min(e,56))]:[Math.max(T,Math.min(w,2*e,Math.round(e*q.at[2]/(q.at[3]*1.2)))),e];});
   const tall=S=>{let x=0,y=0,row=0;for(const [a,b] of S){if(x&&x+a>w){x=0;y+=row+gap;row=0;}x+=a+gap;row=Math.max(row,b);}return y+row;};

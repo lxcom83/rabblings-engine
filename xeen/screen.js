@@ -91,7 +91,7 @@ function create(ctx){
  /* the same picture for somebody else's canvas */
  let spare=null;function blit(to){const p=ctx.pal();if(!p)return;if(!spare){spare=document.createElement('canvas');spare.width=W;spare.height=H;}const q=spare.getContext('2d'),im=q.createImageData(W,H),d=im.data;for(let i=0,j=0;i<W*H;i++,j+=4){if(!on[i])continue;const c=px[i]*3;d[j]=p[c];d[j+1]=p[c+1];d[j+2]=p[c+2];d[j+3]=255;}q.putImageData(im,0,0);to.drawImage(spare,0,0);}
  /* ---------- keys and the mouse. Buttons: [x,y,w,h,key]; a finger may land a little beside one ---------- */
- /* how: 'any' (a film's picture that waits for any key), 'fight' or 'must' (no way back out of it but by its own buttons), for the phone's keys */
+ /* how: 'any' (a film's picture that waits for any key), 'type' (letters are being typed), 'fight' or 'must' (no way back out of it but by its own buttons), for the phone's keys */
  let how='';function setButtons(list,h){buttons=list||[];how=h||'';}
  function press(x,y,slack){let best=null,bd=1e9;for(const b of buttons){const dx=Math.max(b[0]-x,0,x-(b[0]+b[2]-1)),dy=Math.max(b[1]-y,0,y-(b[1]+b[3]-1)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=b;}}
   give(best&&bd<=slack&&best[4]!=null&&best[4]!==0?best[4]:'click:'+Math.floor(x)+','+Math.floor(y));}
@@ -106,9 +106,9 @@ function create(ctx){
   if(ctx.typeIn&&matchMedia('(pointer:coarse)').matches){away=true;try{const t=await ctx.typeIn(o);return t==null?null:String(t).slice(0,o.max||20).replace(o.digits?/[^0-9]/g:/^$/,'');}finally{away=false;}}   /* a phone has no keys: the page's own box brings up its keyboard */
   const max=o.max||20;let t=o.start||'';const at={...pen};const paint=c=>{const B=box(n),j=o.just||0;pen.x=at.x;pen.y=at.y;
    fill(B.l,at.y,B.r-B.l,9,PAPER);text(n,(j===1?'\x03c':'')+t);letter(CURSOR[c%6],pen.x,pen.y);show();};
-  const were=buttons;buttons=buttons.filter(b=>b[4]==='Escape'||b[4]==='Enter');   /* a click on an older question's Yes must not type a letter */
+  const were=buttons,wasHow=how;buttons=buttons.filter(b=>b[4]==='Escape'||b[4]==='Enter');how='type';   /* a click on an older question's Yes must not type a letter */
   ctx.typing=true;try{let c=0;for(;;){paint(c++);const k=await key(55);if(k===null)continue;if(k==='Enter'){return t;}if(k==='Escape')return null;if(k==='Backspace'){t=t.slice(0,-1);continue;}
-    if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;if(o.names)t=t.toLowerCase().replace(/(^| )./g,x=>x.toUpperCase());}}finally{ctx.typing=false;buttons=were;}}
+    if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;if(o.names)t=t.toLowerCase().replace(/(^| )./g,x=>x.toUpperCase());}}finally{ctx.typing=false;buttons=were;how=wasHow;}}
  function reset(){pics.clear();font=fontOf=null;}
  /* how wide a word is in the small letters */
  const width=t=>{getFont();const was=st.small;st.small=128;let n=0;for(const c of t)n+=wide(c.charCodeAt(0));st.small=was;return n;};
