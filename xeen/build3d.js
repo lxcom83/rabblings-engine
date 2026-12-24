@@ -202,6 +202,9 @@ function addThings(root){hangUp(root);
    walks off. Seen in DOSBox: Swords 61, 63 and 64 (heaps of eight and ten), and Darkside 115, whose eight golems wait at 0,0 for a script. Most waiting monsters
    stand shut in solid rock, where nobody ever sees them. u.waits: there, but not in the world's picture (Classic's own view and fights count for themselves) */
 const SOLID=0x8888,PLACES=[0,-0.3,0.3];
+/* who stands on a square, seen: the places they have there. A square with three is full; the first free place for one more (0: the middle) */
+const others=(sp,sq)=>{const T=new Set();for(const o of ctx.world&&ctx.world.mons?ctx.world.mons.values():[]){const v=o.userData;if(o!==sp&&v.sq===sq&&!v.dead&&!v.waits)T.add(v.slot);}return T;};
+const full=(sp,sq)=>others(sp,sq).size>2,freeSlot=(sp,sq)=>{const T=others(sp,sq);return [0,1,2].find(k=>!T.has(k))||0;};
 function standUp(){const W=ctx.world;if(!W||!W.mons||!W.waiting||!W.waiting.size)return;const taken=new Map();for(const sp of W.mons.values()){const u=sp.userData;if(!u.dead&&!u.waits)taken.set(u.sq,(taken.get(u.sq)||new Set()).add(u.slot));}
  for(const sp of [...W.waiting].sort((a,b)=>a.userData.n-b.userData.n)){const u=sp.userData;if(u.dead||!u.waits){W.waiting.delete(sp);continue;}if(u.shut)continue;const T=taken.get(u.sq)||new Set();if(T.size>2)continue;
   u.slot=[0,1,2].find(k=>!T.has(k));taken.set(u.sq,T.add(u.slot));u.waits=false;W.waiting.delete(sp);sp.position.x=(u.gx+0.5+PLACES[u.slot])*S;sp.visible=true;}}
@@ -215,7 +218,7 @@ function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[
  if(!sp){sp=new THREE.Sprite(mat('sp|'+file+'|0|'+ctx.artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));(root||ctx.world.root).add(sp);ctx.world.mons.set(key,sp);
   sp.userData.anim={file,n:Math.min(8,frameTotal(file)),k,cur:0,phase:Math.random()*8};}
  const sq=(a.gx*16+x)+','+(a.gy*16+y);const cell=!ctx.area.outdoors&&ctx.cellAt(a.gx*16+x,a.gy*16+y),shut=!!cell&&cell.sq.raw===SOLID;
- const T=new Set();for(const o of ctx.world.mons.values()){const v=o.userData;if(o!==sp&&v.sq===sq&&!v.dead&&!v.waits)T.add(v.slot);}const waits=shut||T.size>2,slot=waits?0:[0,1,2].find(k=>!T.has(k));
+ const waits=shut||full(sp,sq),slot=waits?0:freeSlot(sp,sq);
  const wx=(a.gx*16+x+0.5+PLACES[slot])*S,wz=-(a.gy*16+y+0.5)*S;
  sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.anim.base=sp.position.y-h/2;sp.userData.sq=sq;sp.visible=!waits;const W=ctx.world;W.waiting=W.waiting||new Set();if(waits)W.waiting.add(sp);else W.waiting.delete(sp);
  Object.assign(sp.userData,{waits,shut,slot,n:i,gx:a.gx*16+x,gy:a.gy*16+y,key:ctx.side.key+':'+a.id+':'+i,stats:mon||{name:'Monster',hp:10,ac:0,attacks:1,strikes:1,damage:4,exp:20,gold:0},w,h});}
@@ -252,6 +255,6 @@ function applyLight(t){if(!ctx.scene.fog)return;const modern=ctx.modernLooks&&ct
  if(modern&&dark){ctx.scene.fog.near=S*30;ctx.scene.fog.far=S*60;return;}
  if(ctx.SET.light==='r'&&dark){const fl=Math.sin(t*.0071)*.18+Math.sin(t*.0173)*.1;ctx.scene.fog.near=S*1.2;ctx.scene.fog.far=S*(7.5+fl);ctx.scene.fog.color.setRGB(.035,.02,.008);}
  else{ctx.scene.fog.near=fogBase.near;ctx.scene.fog.far=fogBase.far;ctx.scene.fog.color.copy(fogBase.color);}}
-return {buildWorld,frameTotal,darken,placeMonster,standUp,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x,get eye(){return EYE;}};}
+return {buildWorld,frameTotal,darken,placeMonster,standUp,full,freeSlot,PLACES,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x,get eye(){return EYE;}};}
 root.XeenBuild3D={create};
 })(window);

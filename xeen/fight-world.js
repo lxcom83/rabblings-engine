@@ -15,7 +15,7 @@ function create(ctx){
  const at=(x,y)=>mons().filter(sp=>sp.userData.gx===x&&sp.userData.gy===y);
  const here=()=>{const [x,y]=spot();return at(x,y).slice(0,3).map(foe);};
  /* monsters in the party's own square are drawn by the fight screen, not in the world; new ones in view wake up */
- function look(){const [x,y]=spot(),f=ctx.facing(),now=new Set();for(const sp of mons()){const u=sp.userData,dx=u.gx-x,dy=u.gy-y;if(!dx&&!dy)now.add(sp);if(!u.awake&&FR.inSight(dx,dy,f))u.awake=true;}
+ function look(){const [x,y]=spot(),now=new Set(),wakes=new Set(ctx.spots().filter(s=>s.wakes).map(s=>s.x+','+s.y));for(const sp of mons()){const u=sp.userData;if(u.gx===x&&u.gy===y)now.add(sp);if(!u.awake&&wakes.has(u.gx+','+u.gy))u.awake=true;}
   for(const sp of hidden)if(!now.has(sp))sp.layers.enable(0);for(const sp of now)sp.layers.disable(0);hidden=now;}
  function show(){for(const sp of hidden)sp.layers.enable(0);hidden=new Set();}
  const clear=(x0,y0,x1,y1)=>{let x=x0,y=y0;while(x!==x1||y!==y1){const nx=x+Math.sign(x1-x),ny=nx!==x?y:y+Math.sign(y1-y);if(ctx.wallBetween(x,y,nx,ny))return false;x=nx;y=ny;}return true;};
@@ -64,8 +64,8 @@ function create(ctx){
   if(r.end==='won'){await spoils();ctx.save();ctx.after();return;}
   if(r.end)await ctx.panelSays(r.end);}
  /* gold, gems and things lie there until no monster is in sight */
- async function spoils(){const P=ctx.play(),L=P.loot;if(!L||!(L.gold||L.gems||L.items.length||L.special.length||(L.got||[]).length))return;const [x,y]=spot(),f=ctx.facing();
-  if(mons().some(sp=>FR.inSight(sp.userData.gx-x,sp.userData.gy-y,f)))return;P.loot=null;ctx.game.busy=true;P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;for(const v of L.special)ctx.receive(v);try{const shown=ctx.screen().found(Object.assign({},L,{special:[...(L.got||[]),...L.special].map(v=>ctx.specialName(v))}),L.first==null?-1:L.first);ctx.save();await shown;}
+ async function spoils(){const P=ctx.play(),L=P.loot;if(!L||!(L.gold||L.gems||L.items.length||L.special.length||(L.got||[]).length))return;const seen=new Set(ctx.spots().filter(s=>s.shown).map(s=>s.x+','+s.y));
+  if(mons().some(sp=>seen.has(sp.userData.gx+','+sp.userData.gy)))return;   /* (game) 1b98:30e8: nobody has a place in the view, where walls hide what is behind them */P.loot=null;ctx.game.busy=true;P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;for(const v of L.special)ctx.receive(v);try{const shown=ctx.screen().found(Object.assign({},L,{special:[...(L.got||[]),...L.special].map(v=>ctx.specialName(v))}),L.first==null?-1:L.first);ctx.save();await shown;}
   finally{ctx.game.busy=false;}ctx.draw();ctx.save();}
  /* what was left lying in Classic is picked up at once when the player goes over to another way of fighting. Gives the words for it, or '' */
  function collect(){const P=ctx.play(),L=P.loot;if(!lying())return '';P.loot=null;P.gold+=L.gold|0;P.gems=(P.gems||0)+(L.gems|0);for(const v of L.special)ctx.receive(v);const things=[...(L.got||[]),...L.special].map(v=>ctx.specialName(v)).concat(L.items.map(it=>ctx.keep(it)));ctx.draw();ctx.save();

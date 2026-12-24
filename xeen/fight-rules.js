@@ -54,8 +54,8 @@ function turn(o){const key=(x,y)=>x+','+y,count=new Map(),moved=new Set(),shots=
   const sx=-Math.sign(wx),sy=-Math.sign(wy),a=wx?[sx,0]:[0,sy],b=wy?[0,sy]:[sx,0],tries=o.f===0||o.f===2?[a,b]:[b,a];
   const t=tries.find(([dx,dy])=>o.open(m,m.x,m.y,dx,dy));if(t)go(m,...t);}
  return shots;}
-/* the squares in view, ahead of the party: monsters wake when they are first seen there */
-function inSight(dx,dy,f){const [fx,fy]=[[0,1],[1,0],[0,-1],[-1,0]][f],a=dx*fx+dy*fy,s=Math.abs(dx*fy-dy*fx);return a>=0&&a<=4&&s<=(a===0?1:a===1?1:a===2?2:4);}
+/* (game) 0da2:1326 and 384c, tables 650 and 710: the squares of the view, up to three ahead. What walls hide of them is view-classic.js, spots() */
+function inSight(dx,dy,f){const [fx,fy]=[[0,1],[1,0],[0,-1],[-1,0]][f],a=dx*fx+dy*fy,s=Math.abs(dx*fy-dy*fx);return a>=0&&a<=3&&s<=[0,1,1,2][a];}
 /* which of its pictures a monster shows: some run round and round, others sway there and back (09cc:14c0) */
 const picture=(n,step,sways)=>{n=Math.max(1,n);if(!sways||n<2)return step%n;const k=step%(2*n-2);return k<n?k:2*n-2-k;};
 const XeenFightRules={picture,order,targets,strike,brings,share,leaves,finder,turn,inSight,HATES};

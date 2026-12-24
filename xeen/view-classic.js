@@ -144,8 +144,7 @@ function create(ctx){
   put(base+24,out?'water.out':v.map.style+'.gnd',0,8,67,0,out?0:spun);
   GROUND.forEach(([n,x,y,a,b],i)=>{const q=sq[n];let s=q?out?q.raw&15:q.flags&7:v.beyond?v.beyond(...place(AT[n][0],AT[n][1])):0;if(s===-1)return;const t=v.map.ground[s]|0;if(!t&&!(s===4&&!out))return;   /* number 4 is water when the map does not say */
    const flows=out?t===8||t===5:t===0||t===5||t===12,u=flows?wave:odd;put(base+36+12*i,root.XEEN.SURFACES[t]+'.srf',u?b:a,x,y,0,u);});
-  const hidden=(()=>{const wall={};for(const n in NAME){const k=NAME[n],q=sq[k];let t=0;if(q&&!out){const d=(f+AT[k][2]+4)&3;t=q.raw>>[12,8,4,0][d]&15;}wall[n]=t;}
-   const shut=n=>{const t=wall[n];return AT[NAME[n]][2]?t>0&&t!==2:t===5||t===8;};return {wall,by:c=>c.some(p=>p.every(shut))};})();
+  const hidden=hiding(sq,f,out);
   if(out){for(const [o,n,i,x,y,small,flip] of WILD){const q=sq[n],w=q?v.map.walls[q.raw>>4&15]:0,name=root.XEEN.OUTDOOR_WALLS[w|0];if(name)put(o,name+'.wal',i,x,y,small,flip);}}
   else{const st=v.map.style,side='s'+st+'.swl';if(!v.noHorizon)put(0xab2,'f'+st+'1.fwl',7,8,64,0,0);
    for(const w of WALLS){const t=hidden.wall[w.n];if(!t||hidden.by(w.hid))continue;
@@ -163,6 +162,13 @@ function create(ctx){
   list.sort((a,b)=>a.o-b.o);for(const q of list)draw(q.n,q.i,q.x,q.y,q.small,q.flip,q.look);
   return px;}
  return {paint,forget(){pics=new Map();},px};}
+/* the walls around the party, and what they hide */
+function hiding(sq,f,out){const wall={};for(const n in NAME){const k=NAME[n],q=sq[k];let t=0;if(q&&!out){const d=(f+AT[k][2]+4)&3;t=q.raw>>[12,8,4,0][d]&15;}wall[n]=t;}
+ const shut=n=>{const t=wall[n];return AT[NAME[n]][2]?t>0&&t!==2:t===5||t===8;};return {wall,by:c=>c.some(p=>p.every(shut))};}
+/* the twelve squares where monsters are seen: shown, unless a wall is in the way; wakes: a monster there comes to life. (game) 0da2:1326 marks it awake at 1433, 15b6
+   and 190f before it looks at the walls (the party's own square, and one and two straight ahead), and after that everywhere else */
+function spots(v){const f=v.facing&3,F=STEP[f],G=STEP[(f+1)&3],sq=AT.map(([r,a])=>v.square(v.x+G[0]*r+F[0]*a,v.y+G[1]*r+F[1]*a)),h=hiding(sq,f,v.outdoors);
+ return SPOTS.map(s=>{const [r,a]=s.at,shown=!h.by(s.hid);return {x:v.x+G[0]*r+F[0]*a,y:v.y+G[1]*r+F[1]*a,shown,wakes:shown||(!r&&a<3)};});}
 /* the page's side of it: turns the page's world into a scene, and shows the picture in the frame's window over the 3D one.
    ctx: {host, rect(), on(), scene(tick), pal(), art(name), grow(canvas)->canvas, side()} */
 function stage(ctx){
@@ -180,5 +186,5 @@ function stage(ctx){
  /* for tests: the window's colours for the first n beats */
  const many=(n,odd,spun)=>{const out=[],pal=ctx.pal();for(let t=0;t<n;t++){const s=ctx.scene(t);s.odd=odd;s.spun=spun;const px=v.paint(s);let q='';for(let y=T;y<B;y++)for(let x=L;x<R;x++){const c=px[y*W+x]*3;q+=String.fromCharCode(pal[c],pal[c+1],pal[c+2]);}out.push(btoa(q));}return out;};
  return {frame,many,on:()=>shown,forget(){v.forget();sig='';},again(){sig='';},canvas:c,get px(){return v.px;},get beat(){return beat;}};}
-root.XeenClassicView={create,stage,lookOf,dot,painted,STRUCK,BOX:[L,T,R-L,B-T]};
+root.XeenClassicView={create,stage,spots,lookOf,dot,painted,STRUCK,BOX:[L,T,R-L,B-T]};
 })(typeof self!=='undefined'?self:this);
