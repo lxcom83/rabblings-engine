@@ -864,8 +864,8 @@ function heroBlow(m,st,held,w){const bow=!!w;w=w||heldWeapon(m);const d=w&&XeenR
   dmg+=Math.max(0,SB(0)+Math.max(0,b+(w?buff('holy'):0))*(easy?3:1));}
  if(!dmg)return 0;
  const sl=XeenRules.slayer(w);if(sl&&st.kind!=null&&st.kind===sl.monster_kind)dmg*=sl.damage_times||3;   /* a slayer: three times against its kind */
- const slays=!!w&&w.cat==='weapons'&&w.id===34;if(side.key==='clouds'&&st.index===89)dmg=slays?dmg+100:dmg;   /* Lord Xeen: only the Xeen Slayer Sword goes through */
- if(!slays)dmg=resisted(st,0,dmg);   /* physical resistance cuts the weapon's part */
+ const slays=!!w&&w.cat==='weapons'&&w.id>=34;if(XeenFightRules.sourceGuard(side.key,st.index))dmg=XeenFightRules.onGuard(dmg,w?w.id:0,bow);if(side.key==='clouds'&&st.index===89)dmg=slays?dmg+100:dmg;   /* Lord Xeen: only the Xeen Slayer Sword goes through */
+ if(!slays)dmg=resisted(st,0,dmg);   /* physical resistance cuts the weapon's part; the Slayer and the Elder weapons go through it */
  if(d&&d.element)dmg+=resisted(st,ELEMENT_KIND[d.element.kind],d.element.amount|0);
  return dmg;}
 function weaponRoll(m){const w=heldWeapon(m),d=w&&rulesOn()&&XeenRules.weaponDamage(w);if(!d)return roll(weaponDie(m));let t=d.bonus;for(let i=0;i<d.dice;i++)t+=roll(d.sides);return Math.max(1,t);}
@@ -1474,7 +1474,7 @@ function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,l
   let d=X?X.dmg():roll();if(X)kind=X.kind;
   if(monSave(st))d=Math.floor(d/2);d=resisted(st,kind,d);   /* a saving throw halves it; resistance takes its share */
   return d>0?{dmg:d}:{dmg:0,text:'is unharmed',short:'immune'};};
- return {all:a.targets>0,roll,hit};}
+ return {all:a.targets>0,roll,hit:(st,f)=>{const h=hit(st,f);return h.dmg&&st&&XeenFightRules.sourceGuard(side.key,st.index)?{dmg:0,text:'is unharmed',short:'immune'}:h;}};}
 /* what a monster's attack does to a hero, by the game's rule (fight-rules.js) */
 const shieldOf=(m,blocking,scale)=>({rnd:smithRnd,ac:armourClass(m),level:(m.level|0)+(m.levelTemp|0),luck:()=>luckSave(m,0),resists:k=>luckSave(m,k),guard:k=>buff(k),shield:buff('shield'),blocking,scale});
 function monsterStrike(st,m,blocking,scale){let d=0;for(const b of XeenFightRules.strike(st,m,shieldOf(m,blocking,scale))){d+=b.dmg;if(b.special){const t=XeenFightRules.brings(m,b.special);if(t&&CONDS[t])toast(m.name+' is '+CONDS[t]+'!');}}return d;}
