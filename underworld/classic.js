@@ -86,6 +86,12 @@ const LAYOUT={
     /* talking: BYT.ARK picture 2 is the second game's conversation screen; portraits, names and text placed as UnderworldGodot's
        recreation of it (MIT, as the first game's), not checked on DOSBox */
     talk:{bg:2,region:[0,0,236,200],faces:[[2,3],[168,3]],name:[[115,66],[118,1]],text:{x:24,y:82,w:194,lines:13,lh:6,ink:118,me:72},nameInk:199},
+    /* the rune bag, an open bag and the map as the first game's, moved to the second game's panel; these could not be compared on
+       DOSBox (the second game's saves would not take things put in by hand), so their places are the first game's measured ones
+       carried over: runes in the panel's own grid (lines every 18 across, 15 down), the bag's pieces by the pack */
+    runes:{at:[235,7],x:237,y:10,dx:18,dy:15,shelf:[178,150,15],shelfBox:[174,147,49,18]},
+    bag:{back:[6,238,78],pic:[239,62],more:[27,294,68],less:[28,304,68]},
+    map:{bg:0,pal:1,x:7,y:4,s:3,water:[177,178],lava:[50,51],num:[279,9],close:[255,142,48,24],erase:[263,108,32,28]},
     stats:{at:[235,7],font:'FONT5X6I',ink:196,sk:201,name:[275,10],rows:[17,24,31,38,45,52,59],left:240,skLeft:240,right:309,skills:[67,7,6],up:[257,107,13,12],down:[272,107,13,12],points:'SKILL PT'},   /* measured as the first game's; the skill list starts with the skill points */
     chain:[272,119,15,32],noTalk:170},
 };
