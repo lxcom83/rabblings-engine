@@ -5,7 +5,7 @@
      T.begin({map,storey,x,y,facing}); T.stop(); T.key(code,down); T.turn(radians) */
 (function(root){
 'use strict';
-const E=root.RabMap,Shape=root.RabShape,T3=root.THREE;
+const E=root.RabMap,Shape=root.RabShape,Dr=root.RabDrawn,T3=root.THREE;
 const EYE=1.3,GAP=.15,SPEED=4,TURN=2.3,DOOR=0x8a5a2a,GATE=0x6a2a22;
 const DOT={place:0xffd860,door:0xc08a3a,event:0xa877e8,prop:0x7cdc8c,monster:0xff8a3a};
 /* what gives light on a map: colour, how far (metres), how strong, how it flickers, how high it hangs */
@@ -18,7 +18,16 @@ function create(o){
   /* real light and shadow (render/looks.js), chosen with the Light button; otherwise the plain picture as before */
   function light(v){lit=!!v;if(lit&&!looks&&root.RabLooks){looks=root.RabLooks.attach(V,{unit:1});if(root.RabParticles)parts3=root.RabParticles.create(V);}if(!looks){lit=false;return false;}looks.set({on:lit});if(m)build();return lit;}
   function lightUp(){if(parts3)for(const f of lamps.fx||[])f.remove();lamps.fx=[];if(!lit){if(looks)looks.lamps([]);return;}const dungeon=m.style==='dungeon';looks.preset(dungeon?'dungeon':'town').set({on:true,ambient:dungeon?.3:.6,torch:dungeon?(lamps.length?.5:1.1):0});looks.sun(dungeon?null:{dir:[.5,.75,.4],colour:'#fff0d0',power:1.05,reach:34});V.setFog(null);looks.lamps(lamps.map((q,i)=>({key:m.id+i,x:q.x,y:q.y+q.L.up,z:q.z,colour:q.L.colour,range:q.L.range,power:q.L.power,flicker:q.L.flicker})));if(parts3)for(const q of lamps)if(q.L.fx)lamps.fx.push(parts3.at(q.L.fx,{x:q.x,y:q.y+q.L.up-.1,z:q.z}));looks.touch();}
-  let m=null,s=0,world=null,p={x:0,y:0,a:0,h:0},keys={},on=false,busy=false,lastSq='',closeAsk=null,bump=0,st=null;
+  let m=null,s=0,world=null,p={x:0,y:0,a:0,h:0,r:null},keys={},on=false,busy=false,lastSq='',closeAsk=null,bump=0,st=null;
+  /* rooms of any shape (editor/drawn.js): W walks them, p.r is the one the walker is in (null on the squares), gap says
+     which sides of squares let onto one */
+  let W=null,gap=null;const drawnMap=()=>{const d=Dr&&Dr.has(m);W=d?Dr.walker(m,E.walkOf(m)):null;gap=d?Dr.gaps(m):null;};
+  const floorOf=(q,t)=>{const r=E.drawnAt(m,t.x,t.y,t);return r>=0?m.drawn.rooms[r].floor*m.step:E.floorAt(m,q,t.x,t.y);};
+  // the storey whose floor a walker at this height could stand on at x,y on the squares, or null
+  const squaresAt=(x,y)=>{const X=Math.floor(x),Y=Math.floor(y);if(!E.inside(m,X,Y))return null;let best=null,bd=Infinity;m.storeys.forEach((S,q)=>{if(E.solid(m,q,X,Y))return;const f=E.floorAt(m,q,X,Y),d=Math.abs(f-p.h);if(f-p.h<=E.walkOf(m).climb+1e-6&&d<bd){bd=d;best=q;}});return best;};
+  // a side that lets onto the squares: can the squares just across it from the walker be stood on?
+  const beyond=(e,x,y)=>{const ex=e.b[0]-e.a[0],ey=e.b[1]-e.a[1],l=Math.hypot(ex,ey)||1,t=Math.max(0,Math.min(1,((x-e.a[0])*ex+(y-e.a[1])*ey)/(l*l))),side=ex*(y-e.a[1])-ey*(x-e.a[0])>=0?1:-1;
+    return squaresAt(e.a[0]+ex*t+ey/l*side*.3,e.a[1]+ey*t-ex/l*side*.3)!=null;};
   const fresh=()=>({open:new Set(),keys:0,taken:new Set(),used:new Set(),spawned:new Set(),off:new Set(),extra:[]});
   const id=t=>m.id+':'+s+':'+m.storeys[s].things.indexOf(t);
   const edgeId=(x,y,d)=>d===1?edgeId(x+1,y,3):d===2?edgeId(x,y+1,0):m.id+':'+s+':'+x+','+y+','+d;
@@ -26,15 +35,16 @@ function create(o){
   // where the next square's floor is from here, at the very spot the walker crosses; null when it cannot be done
   const next=(x,y,d,at)=>E.step(m,s,x,y,d,{gate:openGate,at});
   // ---------- drawing ----------
-  function build(){{const f=lamps.fx;lamps=[];lamps.fx=f;}if(world)V.dispose(world);world=V.group();const G=m.grid,[w,h]=m.size,dungeon=m.style==='dungeon';V.scene.background=flat(dungeon?0x000000:0x7aa8d8);if(dungeon)V.setFog(0x000000,4,32);else V.setFog(null);
+  function build(){drawnMap();{const f=lamps.fx;lamps=[];lamps.fx=f;}if(world)V.dispose(world);world=V.group();const G=m.grid,[w,h]=m.size,dungeon=m.style==='dungeon';V.scene.background=flat(dungeon?0x000000:0x7aa8d8);if(dungeon)V.setFog(0x000000,4,32);else V.setFog(null);
     const parts={},NAME={diag:'wall',secret:'wall',half:'wall'};
-    for(const f of Shape.faces(m,{gate:openGate})){if(f.k==='ceil'&&!dungeon&&!m.storeys.some((q,k)=>k!==f.s&&(q.base||0)>(m.storeys[f.s].base||0)&&q.surface[f.i]))continue;
+    if(W)for(const f of Dr.faces(m)){if(f.k==='ceil'&&f.sky)continue;const k=f.k==='floor'?'f'+f.surf:f.k==='half'?'wall':f.k,q=parts[k]||(parts[k]={p:[],u:[]});for(const v of [0,1,2,0,2,3]){q.p.push(...f.p[v]);q.u.push(...f.uv[v]);}}
+    for(const f of Shape.faces(m,{gate:openGate,gap})){if(f.k==='ceil'&&!dungeon&&!m.storeys.some((q,k)=>k!==f.s&&(q.base||0)>(m.storeys[f.s].base||0)&&q.surface[f.i]))continue;
       const k=f.k==='tread'||f.k==='riser'?f.k:f.k==='floor'?'f'+m.storeys[f.s].surface[f.i]:NAME[f.k]||f.k,q=parts[k]||(parts[k]={p:[],u:[]});for(const v of [0,1,2,0,2,3]){q.p.push(...f.p[v]);q.u.push(...f.uv[v]);}}
     const wall='textures/items_0'+(m.wall??1)+'.png',mat=k=>{const x={side:T3.DoubleSide};if(k==='wall')x.map=pic(wall,true);else if(k==='step')Object.assign(x,{map:pic(wall,true),color:0xb0a8a0});else if(k==='door')Object.assign(x,{color:flat(DOOR),transparent:true,opacity:.85});else if(k==='gate')x.color=flat(GATE);else if(k==='tread'||k==='riser')Object.assign(x,{map:pic('textures/items_03.png',true),color:k==='tread'?0xffffff:0x8f8a9a}),x.color=k==='tread'?new T3.Color(2.1,2,1.8):new T3.Color(1.1,1.05,1);else if(k==='ceil')Object.assign(x,{map:pic('textures/items_00.png',true),color:0x6a6058});
       else{const S=m.surfaces[+k.slice(1)]||{};if(S.ch==='.')Object.assign(x,{map:pic('textures/items_03.png',true),color:0xb8a890});else x.color=flat(o.colour(m,+k.slice(1))||'#777777');}return new T3.MeshBasicMaterial(x);};
     for(const k of Object.keys(parts)){const q=V.mesh(parts[k].p,parts[k].u,mat(k));q.frustumCulled=false;world.add(q);}
     m.storeys.forEach((S,q)=>{const list=S.things.map((t,i)=>[t,m.id+':'+q+':'+i]).concat(st.extra.filter(e=>e.map===m.id&&e.s===q).map(e=>[e,'']));
-      for(const [t,k] of list){if(!E.inside(m,t.x,t.y)||(t.kind==='key'&&st.taken.has(k)))continue;const x=(t.x+.5+(t.dx||0))*G,z=(t.y+.5+(t.dy||0))*G,f=E.floorAt(m,q,t.x,t.y),mark=(col,r)=>{const g=new T3.Mesh(new T3.PlaneGeometry(r,r),new T3.MeshBasicMaterial({color:flat(col)}));g.rotation.x=-Math.PI/2;g.position.set(x,f+.03,z);world.add(g);};
+      for(const [t,k] of list){if(!E.inside(m,t.x,t.y)||(t.kind==='key'&&st.taken.has(k)))continue;const x=(t.x+.5+(t.dx||0))*G,z=(t.y+.5+(t.dy||0))*G,f=floorOf(q,t),mark=(col,r)=>{const g=new T3.Mesh(new T3.PlaneGeometry(r,r),new T3.MeshBasicMaterial({color:flat(col)}));g.rotation.x=-Math.PI/2;g.position.set(x,f+.03,z);world.add(g);};
         if(t.kind==='monster'||t.kind==='prop'||t.kind==='key'){const A=o.art(),who=t.kind==='key'?'crystals':t.name,set=A[who]&&(A[who].walk||A[who].angles);
           if(set){const z0=t.kind==='monster'?1.6:t.kind==='key'?.6:1.1;world.add(V.sprite(pic(who+'/'+set[0]),{x,y:f+z0/2,z,w:z0,h:z0}));}else{const b=new T3.Mesh(new T3.SphereGeometry(t.kind==='monster'?.35:.2,10,8),new T3.MeshBasicMaterial({color:flat(DOT[t.kind])}));b.position.set(x,f+.5,z);world.add(b);}}
         else if(t.kind==='lamp'){const L=LAMPS[t.name]||LAMPS.torch,c=new T3.Mesh(new T3.CylinderGeometry(.1,.07,.16,8),new T3.MeshBasicMaterial({color:flat(L.fx==='torch'||L.fx==='fire'?0x5a4632:L.colour)}));c.position.set(x,f+L.up-.14,z);c.userData.noShadow=true;world.add(c);if(!lit){const g=new T3.Mesh(new T3.SphereGeometry(.07,8,6),new T3.MeshBasicMaterial({color:flat(L.colour)}));g.position.set(x,f+L.up,z);world.add(g);}lamps.push({x,y:f,z,L});}
@@ -46,14 +56,17 @@ function create(o){
     lightUp();where();}
   // ---------- moving ----------
   const sq=()=>[Math.floor(p.x),Math.floor(p.y)];
-  function place(map,storey,x,y){m=map;s=m.storeys[storey]?storey:0;p.x=x+.5;p.y=y+.5;{const g=m.storeys[s].diag&&m.storeys[s].diag[E.at(m,x,y)];if(g){const o={nw:[1,1],ne:[-1,1],se:[-1,-1],sw:[1,-1]}[g]||(g==='/'?[1,1]:[-1,1]);p.x+=o[0]*.22;p.y+=o[1]*.22;}}p.h=E.floorAt(m,s,x,y);lastSq=m.id+':'+s+':'+x+','+y;build();}
+  function place(map,storey,x,y){m=map;s=m.storeys[storey]?storey:0;p.x=x+.5;p.y=y+.5;{const g=m.storeys[s].diag&&m.storeys[s].diag[E.at(m,x,y)];if(g){const o={nw:[1,1],ne:[-1,1],se:[-1,-1],sw:[1,-1]}[g]||(g==='/'?[1,1]:[-1,1]);p.x+=o[0]*.22;p.y+=o[1]*.22;}}drawnMap();p.r=W&&E.solid(m,s,x,y)?W.locate(p.x,p.y):null;if(p.r!=null)s=0;p.h=p.r!=null?W.floor(p.r):E.floorAt(m,s,x,y);lastSq=m.id+':'+s+':'+x+','+y;build();}
   const crosses=(x0,y0,x1,y1)=>{const [cx,cy]=[Math.floor(x0),Math.floor(y0)],g=m.storeys[s].diag&&m.storeys[s].diag[E.at(m,cx,cy)];if(!g)return false;const side=(x,y)=>g==='/'||g==='nw'||g==='se'?(x-cx)+(y-cy)-1:(x-cx)-(y-cy);const a=side(x0,y0),b=side(x1,y1);return a*b<0||Math.abs(b)<.12&&Math.abs(b)<Math.abs(a);};
-  function move(dx,dy){const [cx,cy]=sq(),nx=p.x+dx,ny=p.y+dy;if(crosses(p.x,p.y,nx,ny))return;const d=dx>0?1:dx<0?3:dy>0?2:0,X=Math.floor(nx),Y=Math.floor(ny);
+  function move(dx,dy){
+    if(W){if(p.r!=null){const q=W.move(p,dx,dy,p.h,beyond);if(q.stuck)return;if(q.r==null){const g=squaresAt(q.x,q.y);if(g==null)return;p.r=null;if(g!==s){s=g;where();}}else p.r=q.r;p.x=q.x;p.y=q.y;return;}
+      if(W.locate(p.x+dx,p.y+dy)!=null){const q=W.move({x:p.x,y:p.y,r:null},dx,dy,p.h);if(!q.stuck&&q.r!=null){p.x=q.x;p.y=q.y;p.r=q.r;if(s){s=0;where();}}return;}}
+    const [cx,cy]=sq(),nx=p.x+dx,ny=p.y+dy;if(crosses(p.x,p.y,nx,ny))return;const d=dx>0?1:dx<0?3:dy>0?2:0,X=Math.floor(nx),Y=Math.floor(ny);
     if(X!==cx||Y!==cy){const at=[d===1?1:d===3?0:Math.max(0,Math.min(1,p.x-cx)),d===2?1:d===0?0:Math.max(0,Math.min(1,p.y-cy))],n=next(cx,cy,d,at);if(!n)return touch(cx,cy,d);if(p.h>E.floorAt(m,s,cx,cy,...at)+.9&&!n.link)return;
       if(n.link){const to=o.game().maps.find(q=>q.id===m.links[E.SIDES[d]]);if(!to)return;const [ax,ay]=E.arrive(m,to,d,cx,cy),q=to.storeys[s]&&!E.solid(to,s,ax,ay)?s:0;if(E.solid(to,q,ax,ay)){if(!busy&&performance.now()-bump>1500){bump=performance.now();ask('The way is blocked on the other side.',false);}return;}place(to,q,ax,ay);return;}
       if(inBlock(nx,ny))return;if(n.s!==s){s=n.s;where();}}
     else if(inBlock(nx,ny))return;
-    p.x=nx;p.y=ny;const [x,y]=sq(),fx=p.x-x,fy=p.y-y,shut=k=>{if(next(x,y,k,[k===1?1:k===3?0:fx,k===2?1:k===0?0:fy]))return false;if(E.getEdge(m,s,x,y,k)==='G')touch(x,y,k);return true;};
+    p.x=nx;p.y=ny;const [x,y]=sq(),fx=p.x-x,fy=p.y-y,shut=k=>{if(gap&&gap(x,y,k))return false;if(next(x,y,k,[k===1?1:k===3?0:fx,k===2?1:k===0?0:fy]))return false;if(E.getEdge(m,s,x,y,k)==='G')touch(x,y,k);return true;};
     if(fx<GAP&&shut(3))p.x=x+GAP;if(fx>1-GAP&&shut(1))p.x=x+1-GAP;if(fy<GAP&&shut(0))p.y=y+GAP;if(fy>1-GAP&&shut(2))p.y=y+1-GAP;}
   // blocks: walk on top of a low one, and never through one
   const blocks=()=>m.storeys[s].things.filter(t=>t.kind==='block'),over=(t,x,y,r)=>{const X=t.x+(t.ox||0),Y=t.y+(t.oy||0);return x+r>X&&x-r<X+(t.w||1)&&y+r>Y&&y-r<Y+(t.deep||1);},tall=t=>[((m.storeys[s].base||0)+t.low)*m.step,((m.storeys[s].base||0)+t.low+t.high)*m.step];
@@ -89,9 +102,9 @@ function create(o){
     if(!busy){if(K('ArrowLeft','KeyQ','Ttl'))p.a-=TURN*dt;if(K('ArrowRight','KeyE','Ttr'))p.a+=TURN*dt;const f=K('KeyW','ArrowUp','Tfwd')-K('KeyS','ArrowDown','Tback'),r=K('KeyD','Tright')-K('KeyA','Tleft'),go=f||r,v=SPEED*(K('ShiftLeft','ShiftRight')?2:1)*Math.min(dt,.05)/m.grid;
       if(go)route=null;else if(route)follow(dt);
       if(f||r){const S=Math.sin(p.a),C=Math.cos(p.a),n=Math.hypot(f,r),dx=(S*f+C*r)/n*v,dy=(-C*f+S*r)/n*v;if(dx)move(dx,0);if(dy&&!busy)move(0,dy);}if(!busy)enter();}
-    const [x,y]=sq(),g=ground(x,y),room=E.ceilAt(m,s,x,y)-g;if(p.h>g+.7){p.v=(p.v||0)+12*dt;p.h=Math.max(g,p.h-p.v*dt);}else{p.v=0;p.h+=(g-p.h)*Math.min(1,dt*12);}
+    const [x,y]=sq(),g=p.r!=null?W.floor(p.r):ground(x,y),room=(p.r!=null?W.ceil(p.r):E.ceilAt(m,s,x,y))-g;if(p.h>g+.7){p.v=(p.v||0)+12*dt;p.h=Math.max(g,p.h-p.v*dt);}else{p.v=0;p.h+=(g-p.h)*Math.min(1,dt*12);}
     V.camera.position.set(p.x*m.grid,p.h+Math.max(.4,Math.min(EYE,room-.2)),p.y*m.grid);V.camera.rotation.set(0,-p.a,0);}
-  return {V,light,get lit(){return lit;},begin(at){st=fresh();route=null;on=true;busy=false;closeAsk=null;keys={};const map=o.game().maps.find(q=>q.id===at.map)||o.game().maps[0];p.a=Math.max(0,E.SIDES.indexOf(at.facing))*Math.PI/2;place(map,at.storey||0,at.x,at.y);V.fit();V.start(tick);},
+  return {V,light,get lit(){return lit;},begin(at){st=fresh();route=null;on=true;busy=false;closeAsk=null;keys={};const map=o.game().maps.find(q=>q.id===at.map)||o.game().maps[0];p.a=Math.max(0,E.SIDES.indexOf(at.facing))*Math.PI/2;place(map,at.storey||0,at.x,at.y);if(at.dx||at.dy){p.x+=at.dx||0;p.y+=at.dy||0;if(W&&p.r!=null){p.r=W.locate(p.x,p.y,p.r);if(p.r!=null)p.h=W.floor(p.r);}}V.fit();V.start(tick);},
     stop(){on=false;keys={};if(closeAsk)closeAsk(false);V.stop();},key(c,down){keys[c]=down;},clear(){keys={};},walkTo,get walking(){return !!route;},turn(a){if(on&&!busy){p.a+=a;route=null;}},get at(){return {map:m,storey:s,x:p.x,y:p.y,a:p.a,h:p.h};},get state(){return st;},get busy(){return busy;}};}
 root.RabPlay={create,LAMPS};
 })(window);

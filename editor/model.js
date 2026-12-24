@@ -10,6 +10,10 @@
 (function(root){
 'use strict';
 const RabYaml=root.RabYaml||(typeof require!=='undefined'?require('../mod/yaml.js'):null);
+// rooms of any shape, beside the squares (editor/drawn.js); looked up when wanted, since that file may load after this one
+const Dr=()=>root.RabDrawn||(typeof require!=='undefined'?require('./drawn.js'):null);
+// which drawn room a square's middle is in (or a thing's own spot), or -1
+const drawnAt=(m,x,y,t)=>{const d=m.drawn&&Dr();return d?d.locate(m,x+.5+(t&&t.dx||0),y+.5+(t&&t.dy||0)):-1;};
 const FLOORS={'.':['Floor','#6b5a48'],'~':['Water','#2f5f9a'],'L':['Lava','#c4441c'],'"':['Grass','#3f7a2f'],'#':['Solid rock','#222']};
 const creatures=art=>Object.keys(art||{}).filter(k=>!['textures','hands','fx'].includes(k));
 const foesIn=art=>{const l=creatures(art).filter(k=>art[k]&&art[k].walk);return l.length?l:creatures(art);};
@@ -49,6 +53,7 @@ function resize(P,m,w,h){w=Math.max(4,Math.min(BIG,w|0));h=Math.max(4,Math.min(B
     for(const k of ['corners','diag','stair'])if(st[k])n[k]=move(st[k]);if(st.walls){n.walls={};for(const k in st.walls){const c=k>>2,x=c%ow,y=(c/ow|0)+dy;if(inn(x,y))n.walls[(y*w+x)*4+(k&3)]=st.walls[k];}}
     n.things=st.things.filter(t=>inn(t.x,t.y+dy)).map(t=>{t=clone(t);t.y+=dy;if(t.target)t.target={x:Math.min(w-1,t.target.x),y:Math.max(0,Math.min(h-1,t.target.y+dy))};if(t.kind==='teleport'){t.tx=Math.min(w-1,t.tx);t.ty=Math.max(0,Math.min(h-1,t.ty+dy));}return t;});
     for(const k of Object.keys(st))delete st[k];Object.assign(st,n);}
+  if(m.drawn&&Dr())Dr().shift(m,0,dy);
   m.size=[w,h];if(P.start.map===m.id){P.start.y+=dy;P.start.x=Math.min(w-1,P.start.x);P.start.y=Math.max(0,Math.min(h-1,P.start.y));}return true;}
 function deleteMap(P,id){if(P.maps.length<2)return false;P.maps=P.maps.filter(m=>m.id!==id);
   for(const m of P.maps){for(const d of SIDES)if(m.links[d]===id)m.links[d]='';for(const st of m.storeys)st.things=st.things.filter(t=>!(t.kind==='doorway'&&t.to===id));}
@@ -184,7 +189,7 @@ function writeStorey(m,s,whole){const st=m.storeys[s],[w,h]=m.size,o={};
 function writeDetail(m){const g=writeStorey(m,0,false),o={};if(m.grid!==GRID)o.grid=m.grid;if(m.step!==STEP)o.step=m.step;if((m.storeys[0].base||0)!==0)g.base=m.storeys[0].base;
   if(m.storeys[0].id!=='ground')g.id=m.storeys[0].id;
   if(m.game&&m.game!=='rabblings')o.game=m.game;if(m.walk)o.walk=m.walk;const own=surfacesOf();if(JSON.stringify(m.surfaces)!==JSON.stringify(own))o.surfaces=m.surfaces.slice(1).map(s=>{const q={...s};delete q.id;return q;});
-  if(Object.keys(g).length)o.ground=g;if(m.storeys.length>1)o.storeys=m.storeys.slice(1).map((st,i)=>writeStorey(m,i+1,true));return Object.keys(o).length?o:null;}
+  if(Object.keys(g).length)o.ground=g;if(m.storeys.length>1)o.storeys=m.storeys.slice(1).map((st,i)=>writeStorey(m,i+1,true));{const d=m.drawn&&Dr()&&Dr().write(m);if(d)o.drawn=d;}return Object.keys(o).length?o:null;}
 function readDetail(m,d){if(!d||typeof d!=='object')return;const [w,h]=m.size,n=w*h,num=(v,a,b,f)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):f;
   if(d.grid)m.grid=num(d.grid,.5,16,GRID);if(d.step)m.step=num(d.step,.001,8,STEP);if(d.game)m.game=String(d.game);if(d.walk&&typeof d.walk==='object')m.walk=Object.fromEntries(Object.entries(clean(d.walk)).filter(([k,v])=>k in WALK&&Number.isFinite(v)));
   if(Array.isArray(d.surfaces))m.surfaces=[surfacesOf()[0],...d.surfaces.filter(s=>s&&typeof s==='object').map((s,i)=>tidySurface({...clean(s),id:i+1,name:String(s.name||'Surface '+(i+1)),blocks:!!s.blocks},i+1))];
@@ -203,7 +208,8 @@ function readDetail(m,d){if(!d||typeof d!=='object')return;const [w,h]=m.size,n=
     for(const e of Array.isArray(o.notes)?o.notes:[]){const p=String(e&&e.at).split(' '),q=st.things.filter(t=>t.x===+p[0]&&h-1-t.y===+p[1]&&t.kind===p[2])[(+p[3]||1)-1];if(q)q.note=String(e.note);}};
   rest(m.storeys[0],d.ground,0,false);
   if(Array.isArray(d.storeys)&&d.storeys.length>TALL-1)throw new Error(m.name+' has '+(d.storeys.length+1)+' storeys, and a map can have at most '+TALL+'.');
-  for(const o of Array.isArray(d.storeys)?d.storeys:[]){if(!o||typeof o!=='object')continue;const st=storeyOf('storey '+m.storeys.length,0,n,0);m.storeys.push(st);rest(st,o,m.storeys.length-1,true);}}
+  for(const o of Array.isArray(d.storeys)?d.storeys:[]){if(!o||typeof o!=='object')continue;const st=storeyOf('storey '+m.storeys.length,0,n,0);m.storeys.push(st);rest(st,o,m.storeys.length-1,true);}
+  if(d.drawn&&Dr())Dr().read(m,clean(d.drawn));}
 const clean=o=>{const r={};for(const k of Object.keys(o))if(!k.startsWith('__')&&k!=='constructor'&&k!=='prototype')r[k]=o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])?clean(o[k]):o[k];return r;};
 
 // a floor from somebody's file: a name that is words, and a colour that is a colour and nothing else
@@ -212,6 +218,7 @@ function tidySurface(q,i){q=q&&typeof q==='object'?q:{};q.name=String(q.name==nu
 // ---------- a single rabblings-map/1 file ----------
 function readMap(j){if(!j||typeof j!=='object'||!/^rabblings-map\//.test(j.format||''))throw new Error('it is not a Rabblings map');if(j.model&&j.model!=='grid')throw new Error('it is a "'+j.model+'" map, which this editor cannot open yet');
   const m=clone(j),[w,h]=Array.isArray(m.size)?m.size:[];if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1)throw new Error('its size is not usable');if(w>BIG||h>BIG)throw new Error('it is '+w+' by '+h+' squares, and a map can be at most '+BIG+' by '+BIG);const n=w*h;
+  if(m.drawn){const d=Dr();if(!d||!d.adopt(m))delete m.drawn;}
   if(!Array.isArray(m.storeys)||!m.storeys.length)throw new Error('it has no storeys');if(m.storeys.length>TALL)throw new Error('it has '+m.storeys.length+' storeys, and a map can have at most '+TALL);
   if(!Array.isArray(m.surfaces)||m.surfaces.length<2)m.surfaces=surfacesOf();m.surfaces=m.surfaces.map((q,i)=>tidySurface(q,i));
   for(const st of m.storeys){for(const [k,v] of [['floor',0],['ceiling',CEIL],['surface',0],['edges','....']]){if(!Array.isArray(st[k])||st[k].length!==n)st[k]=Array.isArray(st[k])?Array.from({length:n},(_,i)=>st[k][i]??v):Array(n).fill(v);}
@@ -232,7 +239,7 @@ function gameOfMap(j){const {map,start}=readMap(j);let s=start;if(!s)for(let k=0
 function checkMaps(P,art){const out=[],known=new Set(creatures(art)),byId=new Map(P.maps.map(m=>[m.id,m]));const add=(bad,text,m,s,x,y,fixText,fix)=>out.push({bad,text,map:m&&m.id,s:s||0,x,y,fixText,fix});
   const seen=new Set(),q=[],go=(m,s,x,y)=>{if(!m||!m.storeys[s]||solid(m,s,x,y))return;const k=m.id+'|'+s+'|'+at(m,x,y);if(!seen.has(k)){seen.add(k);q.push([m,s,x,y]);}};
   const sm=byId.get(P.start.map);
-  if(!sm)add(true,'The game has no start point.');else{if(solid(sm,P.start.storey||0,P.start.x,P.start.y))add(true,'The party starts inside solid rock or on nothing.',sm,P.start.storey||0,P.start.x,P.start.y,'Put floor there',()=>{sm.storeys[P.start.storey||0].surface[at(sm,P.start.x,P.start.y)]=floorOf(sm);});go(sm,P.start.storey||0,P.start.x,P.start.y);}
+  if(!sm)add(true,'The game has no start point.');else{if(solid(sm,P.start.storey||0,P.start.x,P.start.y)&&drawnAt(sm,P.start.x,P.start.y,P.start)<0)add(true,'The party starts inside solid rock or on nothing.',sm,P.start.storey||0,P.start.x,P.start.y,'Put floor there',()=>{sm.storeys[P.start.storey||0].surface[at(sm,P.start.x,P.start.y)]=floorOf(sm);});go(sm,P.start.storey||0,P.start.x,P.start.y);}
   while(q.length){const [m,s,x,y]=q.pop();for(let d=0;d<4;d++){const n=step(m,s,x,y,d,{gates:true});if(!n)continue;if(!n.link)go(m,n.s,n.x,n.y);else{const to=byId.get(m.links[SIDES[d]]);if(to)go(to,to.storeys[s]&&!solid(to,s,...arrive(m,to,d,x,y))?s:0,...arrive(m,to,d,x,y));}}
     if(s&&m.storeys[s-1].things.some(t=>t.kind==='ladder'&&t.x===x&&t.y===y))go(m,s-1,x,y);
     for(const t of m.storeys[s].things)if(t.x===x&&t.y===y){if(t.kind==='teleport')go(m,t.ts|0,t.tx,t.ty);if(t.kind==='ladder')go(m,s+1,x,y);if(t.kind==='doorway'){const to=byId.get(t.to);if(to)go(to,t.ts|0,Math.min(t.tx,to.size[0]-1),Math.max(0,gameY(to,t.ty)));}}}
@@ -240,7 +247,7 @@ function checkMaps(P,art){const out=[],known=new Set(creatures(art)),byId=new Ma
     const [w,h]=m.size,cut=[];let all=0;for(let i=0;i<w*h;i++){const x=i%w,y=i/w|0;if(solid(m,s,x,y))continue;all++;if(!seen.has(m.id+'|'+s+'|'+i))cut.push(i);}
     if(cut.length&&all&&cut.length===all&&m.storeys.length>1){lost.push([st.id||'storey '+s,s,cut]);}else if(cut.length&&all){const i=cut[0];out.push({bad:false,text:cut.length===all?'Nobody can get to this map. Lead a doorway or an edge of another map here.':cut.length+' of '+all+' squares'+(m.storeys.length>1?' on "'+(st.id||'storey '+s)+'"':'')+' cannot be reached. They may need a door.',map:m.id,s,x:i%w,y:i/w|0,cells:cut,...doorFix(m,s,cut)});}
     for(const t of st.things){const what=NAMES[t.kind]||t.kind,drop=()=>{st.things.splice(st.things.indexOf(t),1);},A=/^[aeiou]/i.test(what)?'An':'A',it=A+' '+what.toLowerCase();
-      if(solid(m,s,t.x,t.y)&&['monster','sign','doorway','key','lever','plate','spawner','teleport','ladder'].includes(t.kind))add(true,it+' is inside solid rock or on nothing.',m,s,t.x,t.y,'Remove it',drop);
+      if(solid(m,s,t.x,t.y)&&drawnAt(m,t.x,t.y,t)<0&&['monster','sign','doorway','key','lever','plate','spawner','teleport','ladder'].includes(t.kind))add(true,it+' is inside solid rock or on nothing.',m,s,t.x,t.y,'Remove it',drop);
       if(m.game==='rabblings'&&known.size&&['monster','prop','spawner'].includes(t.kind)&&!known.has(t.name))add(false,it+' ("'+t.name+'") has no picture in the engine.',m,s,t.x,t.y,'Remove it',drop);
       if(t.kind==='sign'&&!String(t.text||'').trim())add(false,'A sign has no words.',m,s,t.x,t.y,'Remove it',drop);
       if(t.kind==='doorway'){const to=byId.get(t.to);if(!to)add(true,'A doorway leads to a map that is not in the game.',m,s,t.x,t.y,'Remove it',drop);else if(!to.storeys[t.ts|0]||solid(to,t.ts|0,t.tx,gameY(to,t.ty)))add(true,'A doorway puts the party inside solid rock or off the map "'+to.name+'".',m,s,t.x,t.y);}
@@ -248,6 +255,10 @@ function checkMaps(P,art){const out=[],known=new Set(creatures(art)),byId=new Ma
       if(t.kind==='ladder'&&(!m.storeys[s+1]||solid(m,s+1,t.x,t.y)))add(true,'A ladder leads up to nothing.',m,s,t.x,t.y,'Make a floor above',()=>{ladder(P,m,s,t.x,t.y);});
       if(t.kind==='teleport'&&t.tx===t.x&&t.ty===t.y&&(t.ts|0)===s)add(false,'A teleport leads to its own square.',m,s,t.x,t.y,'Remove it',drop);
       if((t.kind==='lever'||t.kind==='plate')&&!works(m,s,t.target))add(false,it+' is not joined to anything. Select it and pick the gate, spawner or teleport it works.',m,s,t.x,t.y);}});
+    if(m.drawn&&Dr()){let l=Dr().check(m,sm===m?drawnAt(m,P.start.x,P.start.y,P.start):-1);const cut=l.filter(q=>/cannot be reached/.test(q.text));
+      // a map out of a game has many rooms nobody is meant to reach (ledges, windows, lifts at rest, ornaments): one line for them all
+      if(cut.length>5)l=l.filter(q=>!cut.includes(q)).concat({...cut[0],text:cut.length+' drawn rooms cannot be reached from the start. In a map from a game that is usual: ledges, windows, lifts and ornaments are all rooms.'});
+      for(const q of l){const c=Dr().middle(m,q.room);out.push({bad:q.bad,text:q.text,map:m.id,s:0,x:Math.max(0,Math.min(m.size[0]-1,Math.floor(c[0]))),y:Math.max(0,Math.min(m.size[1]-1,Math.floor(c[1]))),room:q.room});}}
     if(lost.length){const [,s,c]=lost[0],w=m.size[0],n=lost.map(q=>'"'+q[0].replace(/^./,v=>v.toUpperCase())+'"');out.push({bad:false,text:'Nobody can get to '+(n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0])+'. Build stairs or a ladder that can be reached from the start.',map:m.id,s,x:c[0]%w,y:c[0]/w|0,cells:c});}
     for(let d=0;d<4;d++){const to=m.links[SIDES[d]];if(!to)continue;if(!byId.has(to)){add(true,'The '+SIDES[d]+' edge leads to a map that is not in the game.',m,0,undefined,undefined,'Clear it',()=>{m.links[SIDES[d]]='';});continue;}
       let open=false;const n=d%2?m.size[1]:m.size[0];for(let k=0;k<n&&!open;k++){const x=d===1?m.size[0]-1:d===3?0:k,y=d===0?0:d===2?m.size[1]-1:k;open=!solid(m,0,x,y)&&canStep(m,0,x,y,d,{gates:true});}
@@ -383,6 +394,6 @@ async function readZip(buf){const u=new Uint8Array(buf),dv=new DataView(buf),out
  return out;}
 
 const exportFiles=P=>filesOf(toOld(P)),importFiles=f=>fromOld(gameOf(f));
-const api={FLOORS,STEP,GRID,CEIL,DIRS,SIDES,NAMES,creatures,foes:foesIn,clone,gameY,newMap,newGame,storeyOf,at,inside,setEdge,getEdge,room,clearSquare,resize,deleteMap,raise,tilt,solid,floorAt,canStep,step,wallSpan,wallOf,walkOf,ceilAt,surfacesOf,addStorey,deleteStorey,opening,pave,roomAt,hole,stairs,ladder,copyArea,turnPiece,pastePiece,clearArea,MID,SIDE,CLIMB,HEAD,RAIL,BIG,TALL,FULL,HUE,ROOM,arrive,fromOld,toOld,readMap,mapFile,gameOfMap,checkMaps,works,floorOf,history,exportFiles,importFiles,checkGame,makeZip,readZip};
+const api={drawnAt,FLOORS,STEP,GRID,CEIL,DIRS,SIDES,NAMES,creatures,foes:foesIn,clone,gameY,newMap,newGame,storeyOf,at,inside,setEdge,getEdge,room,clearSquare,resize,deleteMap,raise,tilt,solid,floorAt,canStep,step,wallSpan,wallOf,walkOf,ceilAt,surfacesOf,addStorey,deleteStorey,opening,pave,roomAt,hole,stairs,ladder,copyArea,turnPiece,pastePiece,clearArea,MID,SIDE,CLIMB,HEAD,RAIL,BIG,TALL,FULL,HUE,ROOM,arrive,fromOld,toOld,readMap,mapFile,gameOfMap,checkMaps,works,floorOf,history,exportFiles,importFiles,checkGame,makeZip,readZip};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMap=api;
 })(typeof window!=='undefined'?window:globalThis);

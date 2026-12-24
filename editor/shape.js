@@ -1,6 +1,6 @@
 /* The surfaces of a map: every floor, ceiling and wall as flat faces, with storeys, stairs, slopes, openings and wall heights
    worked out. The editor's 3D view and the test play both draw from it. No Three.js and no screen here.
-     RabShape.faces(m, {shown(s,i), sky}) -> [{k, s, i, d, p:[4 points x,y,z], uv, n:[own]}]
+     RabShape.faces(m, {shown(s,i), sky, gap(x,y,d)}) -> [{k, s, i, d, p:[4 points x,y,z], uv, n:[own]}]
        k: floor, ceil, wall, step (the side of a higher floor), door, gate, half, secret, diag, tread, riser
    Points are in metres, x east, y up, z south. */
 (function(root){
@@ -26,7 +26,7 @@ function faces(m,o={}){const out=[],[w,h]=m.size,G=m.grid,shown=o.shown||(()=>tr
     flat('ceil',()=>C,false);
     if(g){const [a,b]=lineOf(g);put('diag',s,i,-1,[P(...a,F(...a)),P(...b,F(...b)),P(...b,C),P(...a,C)],[[0,F(...a)/G],[1,F(...b)/G],[1,C/G],[0,C/G]]);}
     // sides: whatever of this square's air has no air beside it, or a wall in the way
-    for(let d=0;d<4;d++){if(cut>=0&&SOLID[g].includes(d))continue;const X=x+E.DIRS[d][0],Y=y+E.DIRS[d][1],into=E.inside(m,X,Y),[e0,e1]=E.SIDE[d],f=[F(...e0),F(...e1)],top=[C,C],air=[],shut=[];let any=false;
+    for(let d=0;d<4;d++){if(cut>=0&&SOLID[g].includes(d))continue;if(o.gap&&o.gap(x,y,d))continue;const X=x+E.DIRS[d][0],Y=y+E.DIRS[d][1],into=E.inside(m,X,Y),[e0,e1]=E.SIDE[d],f=[F(...e0),F(...e1)],top=[C,C],air=[],shut=[];let any=false;
       if(!into&&m.links&&m.links[E.SIDES[d]]&&E.getEdge(m,s,x,y,d)==='.')continue;
       for(let q=0;q<m.storeys.length;q++){if(into&&!E.solid(m,q,X,Y)){any=true;const o2=([a,b])=>E.floorAt(m,q,X,Y,a-E.DIRS[d][0],b-E.DIRS[d][1]),c=E.ceilAt(m,q,X,Y);air.push([[o2(e0),o2(e1)],[c,c]]);}
         const e=E.getEdge(m,q,x,y,d);if(e!=='.'&&!(o.gate&&o.gate(q,x,y,d))){let v=E.wallSpan(m,q,x,y,d);if(v){const own=E.wallOf(m,q,x,y,d),lv=own&&own.high!=null;let lows=[v[0],v[0]];if(!lv&&q===s&&e!=='h')lows=[Math.min(f[0],v[0]),Math.min(f[1],v[0])];shut.push([lows,[v[1],v[1]],KIND[e]]);}}}

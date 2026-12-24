@@ -15,6 +15,7 @@ const TOOLS=[   // name, words, key, picture, help, advanced, group
  ['pan','Move','H','<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>','Drag to move the view. The wheel, or two fingers, zooms.',0,'Choose'],
  ['piece','Pieces','Q','<path d="M4 10h6V4h10v10h-6v6H4z"/>','Pick a ready-made piece in the panel, then click where it goes. R turns it, M mirrors it.',0,'Build'],
  ['room','Room','R','<rect x="4" y="5" width="16" height="14"/>','Drag from corner to corner to make a room with walls round it.',0,'Build'],
+ ['draw','Draw','N','<path d="M5 18L4 7l9-3 7 6-3 9z"/><circle cx="5" cy="18" r="1.6" fill="currentColor"/><circle cx="4" cy="7" r="1.6" fill="currentColor"/><circle cx="13" cy="4" r="1.6" fill="currentColor"/><circle cx="20" cy="10" r="1.6" fill="currentColor"/><circle cx="17" cy="19" r="1.6" fill="currentColor"/>','Rooms of any shape. Click corner after corner and click the first one again to close the room. The panel has ready shapes, and ways to change and split rooms.',0,'Build'],
  ['wall','Wall','W','<path d="M3 7h18M3 12h18M3 17h18M9 7v5M15 12v5"/>','Click the side of a square for one wall, or drag for a straight run. The same again takes it away.',0,'Build'],
  ['door','Door','D','<path d="M6 21V4h12v17M3 21h18M14 12v1"/>','Click the side of a square to put a door there, or to take it away.',0,'Build'],
  ['stairs','Stairs','E','<path d="M4 20v-4h4v-4h4V8h4V4h4"/>','Drag from the bottom step the way the stairs should climb. If there is no storey above, one is added. The opening and the railings are made for you.',0,'Build'],
@@ -45,13 +46,16 @@ let levels=[0],lo=0,hi=0,view={x:0,y:0,z:26},find='';
 let hist=null;
 const st=()=>M.storeys[s],absH=(q,i)=>(M.storeys[q].base||0)+(M.storeys[q].floor[i]||0),shown=(q,i)=>{const v=absH(q,i);return v>=levels[lo]-1e-6&&v<=levels[hi]+1e-6;};
 const flat=()=>mode!=='3d',three=()=>mode!=='plan';
+// rooms of any shape (drawn.js), and the tool that makes them (drawtool.js)
+const Dr=window.RabDrawn,DT=window.RabDrawTool.create({map:()=>M,surf:()=>surf,setSurf:k=>{surf=k;},colour:(m,k)=>colour(m,k),zoom:()=>view.z,toast:t=>toast(t),el,field:(n,q)=>field(n,q),number:(...a)=>number(...a),words:(...a)=>words(...a),choice:(...a)=>choice(...a),pretty:k=>pretty(k),
+  changed:()=>done(),dragBegin:()=>hist.begin(),dragEnd:c=>{if(hist.end()){if(c)swap(hist.undo());else saveSoon();}refresh();},redraw:()=>look(),repanel:()=>refresh()});
 function openGame(p,keep){area=null;P=p;hist=E.history(()=>P);M=P.maps.find(m=>m.id===P.start.map)||P.maps[0];s=Math.min(P.start.storey||0,M.storeys.length-1);sel=pick=null;changed=!!keep;surf=E.floorOf(M);slices(true);if(keep)saveSoon();$('filebox').style.display='none';fit();refresh();}
 let saveT=0;function saveNow(){clearTimeout(saveT);if(!P||!changed)return;const ok=store.set(KEY+':'+P.id,{saved:Date.now(),game:P})&&store.set(KEY+':last',P.id);$('saved').textContent=ok?'Saved in this browser':'Not saved: this browser is full';
   if(!ok&&!saveNow.told){saveNow.told=true;toast('This browser could not save your work. Use Files, Save a copy.');}}
 function saveSoon(){changed=true;clearTimeout(saveT);saveT=setTimeout(saveNow,400);}
 addEventListener('pagehide',saveNow);
 function done(){if(hist.commit())saveSoon();refresh();}            // after any single change
-function swap(p){if(!p)return;P=p;M=P.maps.find(m=>m.id===M.id)||P.maps[0];s=Math.min(s,M.storeys.length-1);sel=area=null;endPick();saveSoon();refresh();}
+function swap(p){if(!p)return;DT.reset();P=p;M=P.maps.find(m=>m.id===M.id)||P.maps[0];s=Math.min(s,M.storeys.length-1);sel=area=null;endPick();saveSoon();refresh();}
 const undo=()=>swap(hist.undo()),redo=()=>swap(hist.redo());
 function goto(map,q){if(map!==M){M=map;s=0;area=null;sel=pick?sel:null;surf=Math.min(surf,M.surfaces.length-1);slices(true);fit();}if(q!=null)s=Math.min(q,M.storeys.length-1);refresh();}
 let toastT=0;function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').style.display='none';},4500);}
@@ -66,6 +70,7 @@ function paint(){if(!flat()||!M)return;const r=cv.getBoundingClientRect(),dpr=Ma
   const cells=(q,ghost)=>{const Q=M.storeys[q];for(let i=0;i<w*h;i++){const x=i%w,y=i/w|0;if(X(x+1)<0||X(x)>W||Y(y+1)<0||Y(y)>H)continue;if(!Q.surface[i]||(!ghost&&!shown(q,i)))continue;g.fillStyle=colour(M,Q.surface[i]);g.globalAlpha=ghost?.18:1;g.fillRect(X(x),Y(y),z+.5,z+.5);
       if(!ghost){const f=Q.floor[i]||0;if(f){g.fillStyle='#fff';g.globalAlpha=Math.min(.4,.04+f*.03);g.fillRect(X(x),Y(y),z+.5,z+.5);}}}g.globalAlpha=1;};
   g.fillStyle='#17131f';g.fillRect(X(0),Y(0),w*z,h*z);if(s>0)cells(s-1,true);cells(s);
+  if(Dr&&(Dr.has(M)||tool==='draw'))DT.paint(g,X,Y,z,over,tool==='draw');
   if(bad.size&&tab==='check'){g.fillStyle='rgba(255,90,74,.42)';for(const k of bad){const [q,i]=k.split(':').map(Number);if(q===s)g.fillRect(X(i%w),Y(i/w|0),z,z);}}
   if(z>8){g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=1;g.beginPath();for(let x=0;x<=w;x++){g.moveTo(X(x),Y(0));g.lineTo(X(x),Y(h));}for(let y=0;y<=h;y++){g.moveTo(X(0),Y(y));g.lineTo(X(w),Y(y));}g.stroke();}
   // slopes, and heights as numbers while working on them
@@ -79,9 +84,9 @@ function paint(){if(!flat()||!M)return;const r=cv.getBoundingClientRect(),dpr=Ma
     g.strokeStyle='#e9e3f5';g.lineWidth=t;for(const k in S.diag){const x=k%w,y=k/w|0,f=['/','nw','se'].includes(S.diag[k]);g.beginPath();g.moveTo(X(x),Y(y+(f?1:0)));g.lineTo(X(x+1),Y(y+(f?0:1)));g.stroke();}}
   // things
   const here=(o)=>o&&o.map===M.id&&(o.storey||0)===s;
-  for(const q of S.things){if(!shown(s,E.at(M,q.x,q.y))||(q.kind==='event'&&!adv&&S.things.length>150))continue;if(q.kind==='block'){g.strokeStyle='#c8c0dd';g.lineWidth=1;g.strokeRect(X(q.x+(q.ox||0)),Y(q.y+(q.oy||0)),(q.w||1)*z,(q.deep||1)*z);continue;}const [c,r]=lookOf(q),cx=X(q.x+.5),cy=Y(q.y+.5),R=Math.max(3,z*(r+.14));g.fillStyle=c;g.beginPath();if(q.kind==='monster'||q.kind==='prop'||q.kind==='key')g.arc(cx,cy,R,0,7);else g.rect(cx-R,cy-R,R*2,R*2);g.fill();g.strokeStyle='#0009';g.lineWidth=1;g.stroke();
+  for(const q of S.things){if(!shown(s,E.at(M,q.x,q.y))||(q.kind==='event'&&!adv&&S.things.length>150))continue;if(q.kind==='block'){g.strokeStyle='#c8c0dd';g.lineWidth=1;g.strokeRect(X(q.x+(q.ox||0)),Y(q.y+(q.oy||0)),(q.w||1)*z,(q.deep||1)*z);continue;}const [c,r]=lookOf(q),cx=X(q.x+.5+(q.dx||0)),cy=Y(q.y+.5+(q.dy||0)),R=Math.max(3,z*(r+.14));g.fillStyle=c;g.beginPath();if(q.kind==='monster'||q.kind==='prop'||q.kind==='key')g.arc(cx,cy,R,0,7);else g.rect(cx-R,cy-R,R*2,R*2);g.fill();g.strokeStyle='#0009';g.lineWidth=1;g.stroke();
     if(z>16){g.fillStyle='#1a1424';g.font='700 '+Math.round(R*1.25)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(LETTER[q.kind]||'?',cx,cy+1);}}
-  if(here(P.start)){const cx=X(P.start.x+.5),cy=Y(P.start.y+.5),R=z*.36;g.save();g.translate(cx,cy);g.rotate(E.SIDES.indexOf(P.start.facing)*Math.PI/2);g.fillStyle='#78f09a';g.strokeStyle='#0b2414';g.lineWidth=1.5;g.beginPath();g.moveTo(0,-R);g.lineTo(R*.75,R*.8);g.lineTo(0,R*.4);g.lineTo(-R*.75,R*.8);g.closePath();g.fill();g.stroke();g.restore();}
+  if(here(P.start)){const cx=X(P.start.x+.5+(P.start.dx||0)),cy=Y(P.start.y+.5+(P.start.dy||0)),R=z*.36;g.save();g.translate(cx,cy);g.rotate(E.SIDES.indexOf(P.start.facing)*Math.PI/2);g.fillStyle='#78f09a';g.strokeStyle='#0b2414';g.lineWidth=1.5;g.beginPath();g.moveTo(0,-R);g.lineTo(R*.75,R*.8);g.lineTo(0,R*.4);g.lineTo(-R*.75,R*.8);g.closePath();g.fill();g.stroke();g.restore();}
   // what the selected thing works on
   if(sel&&sel.t&&sel.s===s){const q=sel.t,to=q.target||(q.kind==='teleport'&&(q.ts|0)===s?{x:q.tx,y:q.ty}:null);if(to){g.strokeStyle='#ffd860';g.setLineDash([5,4]);g.lineWidth=2;g.beginPath();g.moveTo(X(q.x+.5),Y(q.y+.5));g.lineTo(X(to.x+.5),Y(to.y+.5));g.stroke();g.strokeRect(X(to.x)+2,Y(to.y)+2,z-4,z-4);g.setLineDash([]);}}
   if(S.stair)for(const k in S.stair){const x=k%w,y=k/w|0,d=S.stair[k]-1;if(!shown(s,+k))continue;g.strokeStyle='rgba(20,14,30,.75)';g.lineWidth=Math.max(1,z*.05);g.beginPath();for(let q=1;q<4;q++){const t=q/4;if(d%2){g.moveTo(X(x+t),Y(y));g.lineTo(X(x+t),Y(y+1));}else{g.moveTo(X(x),Y(y+t));g.lineTo(X(x+1),Y(y+t));}}g.stroke();}
@@ -111,7 +116,7 @@ function tap(p,shift){const c=cellOf(p);if(!c)return;const i=E.at(M,c.x,c.y),S=s
   if(tool==='pan')return;if(tool==='look'){choose(c);return;}
   if(EDGE_OF[tool]){const d=sideOf(p),e=E.getEdge(M,s,c.x,c.y,d);E.setEdge(M,s,c.x,c.y,d,e===EDGE_OF[tool]?'.':EDGE_OF[tool]);}
   else if(tool==='thing'){if(S.stair&&S.stair[i])return toast('That square is part of some stairs. Pick another one.');place(c);}
-  else if(tool==='start'){const a=P.start;if(a.map===M.id&&(a.storey||0)===s&&a.x===c.x&&a.y===c.y)a.facing=E.SIDES[(E.SIDES.indexOf(a.facing)+1)%4];else P.start={...a,map:M.id,storey:s,x:c.x,y:c.y};}
+  else if(tool==='start'){const a=P.start;if(a.map===M.id&&(a.storey||0)===s&&a.x===c.x&&a.y===c.y)a.facing=E.SIDES[(E.SIDES.indexOf(a.facing)+1)%4];else{P.start={...a,map:M.id,storey:s,x:c.x,y:c.y};delete P.start.dx;delete P.start.dy;}}
   else if(tool==='slope'){if(!S.surface[i])return;const x=p.x-c.x,y=p.y-c.y,k=shift?-1:1,near=v=>Math.abs(v-.5)>.25;if(near(x)&&near(y))E.tilt(M,s,c.x,c.y,y<.5?(x<.5?0:1):(x<.5?3:2),k);else for(const q of [[0,1],[1,2],[2,3],[3,0]][sideOf(p)])E.tilt(M,s,c.x,c.y,q,k*2);}
   else if(tool==='diag'){const D=S.diag||(S.diag={});if(!S.surface[i])return;D[i]=D[i]==='/'?'\\':D[i]?null:'/';if(!D[i])delete D[i];}
   else if(tool==='ladder'){const had=S.things.find(t=>t.kind==='ladder'&&t.x===c.x&&t.y===c.y);if(had)S.things.splice(S.things.indexOf(had),1);else{const n=M.storeys.length;const no=E.ladder(P,M,s,c.x,c.y,surf);if(no)return toast(no);if(M.storeys.length>n)toast('A new storey was added above.');}}
@@ -138,6 +143,7 @@ function runOf(a,b){const dx=b.x-a.x,dy=b.y-a.y,[w,h]=M.size,out=[];if(Math.hypo
   else{const x=Math.max(0,Math.min(w,Math.round(a.x)));let y0=Math.round(Math.min(a.y,b.y)),y1=Math.round(Math.max(a.y,b.y));if(y1===y0)y1++;for(let y=Math.max(0,y0);y<Math.min(h,y1);y++)out.push(x<w?[x,y,3]:[w-1,y,1]);}return out;}
 function stairRun(a,b){const dx=b.x-a.x,dy=b.y-a.y,along=Math.abs(dx)>=Math.abs(dy);return along?{x:b.x,y:a.y}:{x:a.x,y:b.y};}
 function begin(p,e,solid3){const c=cellOf(p),q=clampCell(p);if(pick)G={tap:p};
+  else if(tool==='draw'){if(solid3)return;G={draw:true};DT.down(p,e);return;}
   else if(tool==='room'||tool==='hole'||(tool==='floor'&&e.shiftKey))G={box:true,a:q,b:q};
   else if(tool==='stairs')G={stairs:true,a:q,b:q};
   else if(tool==='area'){if(inArea(c)){G={shift:true,a:q,b:q,tap0:true};}else{area=null;G={box:true,a:q,b:q};}}
@@ -146,13 +152,13 @@ function begin(p,e,solid3){const c=cellOf(p),q=clampCell(p);if(pick)G={tap:p};
   else if(tool==='look'&&c){const l=thingsAt(c.x,c.y),t=sel&&l.includes(sel.t)?sel.t:l[0],isStart=P.start.map===M.id&&(P.start.storey||0)===s&&P.start.x===c.x&&P.start.y===c.y;G={tap:p,at:c,carry:t||(isStart?P.start:null)};}
   else G={tap:p,a:p,edge:!!EDGE_OF[tool]};
   look();}
-function moveTo(p,e){if(!G)return;const c=cellOf(p);if(G.box||G.shift||G.stairs)G.b=clampCell(p);
+function moveTo(p,e){if(!G)return;if(G.draw){DT.drag(p,e);return;}const c=cellOf(p);if(G.box||G.shift||G.stairs)G.b=clampCell(p);
   else if(G.pull){const want=Math.round((p.dy||0)/14);if(want!==G.done){for(const q of G.l)if(st().surface[E.at(M,q.x,q.y)])E.raise(M,s,q.x,q.y,want-G.done,opt.what==='ceiling');G.done=want;note=(want>0?'Up ':'Down ')+Math.abs(want)+' steps';slices();}}
   else if(G.live){const a=G.last||p,n=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)*2));for(let k=1;k<=n;k++)dab({x:a.x+(p.x-a.x)*k/n,y:a.y+(p.y-a.y)*k/n},G,e.shiftKey);G.last=p;}
   else if(G.edge){G.run=runOf(G.a,p);G.off=!!G.run&&G.run.length>0&&G.run.every(([x,y,d])=>E.getEdge(M,s,x,y,d)===EDGE_OF[tool]);}
-  else if(G.carry&&c&&(c.x!==G.at.x||c.y!==G.at.y||G.moved)){if(!G.moved){G.moved=true;hist.begin();}G.carry.x=c.x;G.carry.y=c.y;sel={map:M.id,s,x:c.x,y:c.y,t:G.carry===P.start?null:G.carry};}
+  else if(G.carry&&c&&(c.x!==G.at.x||c.y!==G.at.y||G.moved)){if(!G.moved){G.moved=true;hist.begin();}G.carry.x=c.x;G.carry.y=c.y;delete G.carry.dx;delete G.carry.dy;sel={map:M.id,s,x:c.x,y:c.y,t:G.carry===P.start?null:G.carry};}
   look();}
-function end(e,cancelled){const d=G;G=null;note='';if(!d)return;if(cancelled){if((d.live||d.moved)&&hist.end())swap(hist.undo());return look();}
+function end(e,cancelled){const d=G;G=null;note='';if(!d)return;if(d.draw){DT.up(e,cancelled);return;}if(cancelled){if((d.live||d.moved)&&hist.end())swap(hist.undo());return look();}
   if(d.live||d.moved){if(d.pull&&!d.done)for(const q of d.l)E.raise(M,s,q.x,q.y,(tool==='raise')!==e.shiftKey?1:-1,opt.what==='ceiling');if(hist.end())saveSoon();return refresh();}
   if(d.box){const r=span(d.a,d.b);if(tool==='room')E.room(M,s,d.a.x,d.a.y,d.b.x,d.b.y,surf);else if(tool==='area'){const one=r.w===1&&r.h===1&&E.roomAt(M,s,r.x,r.y);if(one&&one.n>1){area={s,x0:one.x0,y0:one.y0,x1:one.x1,y1:one.y1};tab='tool';return refresh();}area={s,x0:r.x,y0:r.y,x1:r.x+r.w-1,y1:r.y+r.h-1};tab='tool';return refresh();}
     else if(tool==='hole'){if(!s){toast('The lowest storey has nothing below it to open onto. Go up a storey first.');return look();}const L=[];for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)L.push([x,y]);for(const [x,y] of L)E.hole(M,s,x,y);}
@@ -168,7 +174,7 @@ function plans(){const out=[],ch=EDGE_OF[tool];if(note)out.push();
   else if(G&&G.run)for(const [x,y,d] of G.run)out.push({s,x,y,d,ch:G.off?'.':ch});
   else if(over&&!G){const c=cellOf(over);if(!c)return out;if(pick)out.push({s,...c,w:1,h:1,warn:true});else if(ch){const d=sideOf(over);out.push({s,...c,d,ch:E.getEdge(M,s,c.x,c.y,d)===ch?'.':ch});}
     else if(tool==='piece'){const o=corner(c),r={x:Math.max(0,o.x),y:Math.max(0,o.y)};out.push({s,...r,w:Math.min(M.size[0],o.x+piece.w)-r.x,h:Math.min(M.size[1],o.y+piece.h)-r.y,text:piece.name,high:Math.max(1,(piece.storeys.length-1)*E.ROOM+E.CEIL)*M.step});}
-    else if(tool!=='pan')out.push({s,...c,w:1,h:1,soft:true});}
+    else if(tool!=='pan'&&tool!=='draw')out.push({s,...c,w:1,h:1,soft:true});}
   if(area&&area.s===s&&!(G&&G.shift)&&three())out.push({s,x:area.x0,y:area.y0,w:area.x1-area.x0+1,h:area.y1-area.y0+1,mark:true});return out.filter(q=>!(q.mark&&cur3===false));}
 let cur3=false,solidT=0;
 const TINT={'#':0xffffff,D:0xe39a3b,G:0xf0604c,h:0x6fd0a8,S:0xa877e8,'.':0xff6a5a};
@@ -211,7 +217,7 @@ $('slTrack').addEventListener('pointermove',slMove);for(const k of ['pointerup',
 
 // ---------- 3D ----------
 let O=null;function orbit(){if(!O){const onto=h=>{if(h&&h.s!==s&&!['room','floor','piece','stairs','hole','area'].includes(tool)&&!G){s=h.s;refresh();}return h;};
-    O=RabOrbit.create({parent:$('solid'),colour,thing:lookOf,builds:()=>!!pick||!['pan'].includes(tool),begin(h,e){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();begin(onto(h),e,true);},move:moveTo,end,missed(){toast('Start on the map to build. Dragging out here turns the view.');},hover(h){over=h;const c=h&&cellOf(h);$('pos').textContent=c?'Square '+c.x+', '+E.gameY(M,c.y):'';look();},
+    O=RabOrbit.create({parent:$('solid'),colour,thing:lookOf,builds:()=>!!pick||!['pan','draw'].includes(tool),begin(h,e){if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();begin(onto(h),e,true);},move:moveTo,end,missed(){toast('Start on the map to build. Dragging out here turns the view.');},hover(h){over=h;const c=h&&cellOf(h);$('pos').textContent=c?'Square '+c.x+', '+E.gameY(M,c.y):'';look();},
       onTurn(a,b){$('vcIn').style.transform='translateZ(-23px) rotateX('+(b*180/Math.PI-90).toFixed(1)+'deg) rotateY('+(-a*180/Math.PI).toFixed(1)+'deg)';}});}return O;}
 function solid(){const start=P.start.map===M.id?{s:P.start.storey||0,x:P.start.x,y:P.start.y,facing:P.start.facing}:null;orbit().show(M,{storey:s,shown:(q,i)=>shown(q,i)&&(opt.above||q<=s),things:true,sel,start:start&&(opt.above||start.s<=s)?start:null,bad:tab==='check'?bad:null});}
 function setView(v){if(v!=='plan')try{orbit();}catch(e){toast(e.message);v='plan';}mode=v;const c=document.body.classList;c.toggle('solid',v!=='plan');c.toggle('both',v==='both');c.toggle('only3',v==='3d');for(const [id,k] of [['v2','plan'],['vb','both'],['v3','3d']])$(id).classList.toggle('on',v===k);if(v==='plan'&&O)O.stop();$('pos').textContent='';store.set(KEY+':view',v);fit();refresh();}
@@ -248,7 +254,7 @@ function areaPanel(){if(!area||area.s!==s)return [el('h2',{textContent:'Area'}),
    el('label',{textContent:'Fill it with'}),el('div',{className:'chips'},M.surfaces.slice(0,24).map((q,k)=>k?el('button',{onclick:()=>each((x,y,i)=>{st().surface[i]=k;})},el('span',{className:'dot',css:'background:'+colour(M,k)}),pretty(q.name)):null)),
    el('label',{textContent:'Walls'}),el('div',{className:'grid2'},B('Round the outside',()=>{for(let x=a.x0;x<=a.x1;x++){E.setEdge(M,s,x,a.y0,0,'#');E.setEdge(M,s,x,a.y1,2,'#');}for(let y=a.y0;y<=a.y1;y++){E.setEdge(M,s,a.x0,y,3,'#');E.setEdge(M,s,a.x1,y,1,'#');}done();}),B('None inside',()=>{for(const c of cellsOf(a)){if(c.x<a.x1)E.setEdge(M,s,c.x,c.y,1,'.');if(c.y<a.y1)E.setEdge(M,s,c.x,c.y,2,'.');}done();})),
    B('Keep as a piece',()=>{const l=mine(),p=takeArea();p.name='Piece '+(l.length+1);l.push(p);if(store.set(KEY+'-pieces',l))toast('Kept. It is under Pieces, Yours.');else toast('This browser has no room to keep it.');},'wide')].filter(Boolean);}
-function toolPanel(){const out=[];if(tool==='piece')return piecePanel();if(tool==='area')return areaPanel();
+function toolPanel(){const out=[];if(tool==='piece')return piecePanel();if(tool==='area')return areaPanel();if(tool==='draw')return DT.panel();
   if(sel&&sel.map===M.id&&sel.t){out.push(...thingPanel(sel.t));if(tool!=='thing')return out;}
   else if(sel&&sel.map===M.id&&tool==='look'){const i=E.at(M,sel.x,sel.y),S=M.storeys[sel.s],sid=S.surface[i];out.push(el('h2',{textContent:'Square '+sel.x+', '+E.gameY(M,sel.y)}),field('Floor',choice(M.surfaces.map((q,k)=>[k,q.name]),sid,v=>{S.surface[i]=+v;done();})));
     if(adv&&sid)out.push(field('Floor height, in steps of '+M.step+' m',number(S.floor[i]||0,0,400,v=>{E.raise(M,sel.s,sel.x,sel.y,v-(S.floor[i]||0));done();})),field('Ceiling height, in the same steps',number(S.ceiling[i]||0,1,400,v=>{E.raise(M,sel.s,sel.x,sel.y,v-(S.ceiling[i]||0),true);done();})));
@@ -288,7 +294,7 @@ function refresh(){if(!P)return;document.body.classList.toggle('adv',adv);$('adv
   document.querySelectorAll('#tools button').forEach(b=>{const d=TOOLS.find(t=>t[0]===b.dataset.tool);b.style.display=d[5]&&!adv?'none':'';b.classList.toggle('on',b.dataset.tool===tool);b.setAttribute('aria-pressed',b.dataset.tool===tool);});document.querySelectorAll('#tools .cap').forEach(q=>{q.style.display=q.dataset.adv&&!adv?'none':'';});
   strip();
   hint();panel();clearTimeout(checkT);checkT=setTimeout(check,200);draw();if(three()){solid();look();}}
-function setTool(t){if(TOOLS.find(q=>q[0]===t)[5]&&!adv)setAdv(true);if(t!==tool){sel=t==='look'?sel:null;if(t!=='area')area=null;}G=null;tool=t;tab='tool';endPick();refresh();}
+function setTool(t){DT.reset();if(TOOLS.find(q=>q[0]===t)[5]&&!adv)setAdv(true);if(t!==tool){sel=t==='look'?sel:null;if(t!=='area')area=null;}G=null;tool=t;tab='tool';endPick();refresh();}
 function setAdv(v){adv=v;store.set(KEY+':advanced',v);if(!v&&TOOLS.find(q=>q[0]===tool)[5])tool='look';refresh();}
 TOOLS.forEach(([id,name,key,d,,a,group],i)=>{if(!i||TOOLS[i-1][6]!==group){const c=el('span',{className:'cap',textContent:group});if(a)c.dataset.adv='1';$('tools').append(c);}const b=el('button',{title:name+' ('+key+')',onclick:()=>setTool(id)});b.dataset.tool=id;b.innerHTML=svg(d);b.append(el('span',{textContent:name}));$('tools').append(b);});
 
@@ -309,10 +315,10 @@ function showFiles(){saveNow();const mine=$('mine'),rows=[];
   $('exp').disabled=$('expj').disabled=!P;$('filebox').style.display='flex';}
 $('demos').append(...DEMOS.map(([f,n,d,look])=>el('button',{onclick:()=>fetch(f).then(r=>r.json()).then(j=>{roomy(j);const p=E.gameOfMap(j);p.name=p.maps[0].name=n;p.maps[0].style=look||'dungeon';openGame(p);}).catch(e=>toast('It did not load: '+e.message))},el('b',{textContent:n}),el('span',{textContent:d}))));
 // ---------- maps out of the games people own ----------
-const READERS=['../lib/text.js','../import/iso.js','../xeen/xeen.js','../thunder/thunder.js','../roa2/roa2text.js','../roa2/roa2.js','../underworld/uw.js','games.js'];let ready=null;
+const READERS=['../lib/text.js','../import/iso.js','../xeen/xeen.js','../thunder/thunder.js','../roa2/roa2text.js','../roa2/roa2.js','../underworld/uw.js','../import/doom/wad.js','../import/doom/wadmesh.js','games.js'];let ready=null;
 const loadReaders=()=>ready||(ready=READERS.reduce((p,u)=>p.then(()=>new Promise((ok,no)=>{const t=el('script',{src:u});t.onload=ok;t.onerror=()=>no(new Error(u+' did not load'));document.head.append(t);})),Promise.resolve()).catch(e=>{ready=null;throw e;}));
 async function readGames(list){const files=[...list].map(f=>({path:f.webkitRelativePath||f.name,blob:f}));if(!files.length)return;toast('Reading the game files...');
-  try{await loadReaders();const {games,notes}=await RabGames.open(files,window);if(!games.length)return say('No maps were found',notes.map(m=>({bad:true,m})),'Pick the folder of World of Xeen, Star Trail, Thunderscape or Ultima Underworld. For the last two, game.gog alone is enough.');pickMaps(games);}catch(e){say('Those files could not be read',[{bad:true,m:e.message}]);}}
+  try{await loadReaders();const {games,notes}=await RabGames.open(files,window);if(!games.length)return say('No maps were found',notes.map(m=>({bad:true,m})),'Pick the folder of World of Xeen, Star Trail, Thunderscape or Ultima Underworld, or a Doom-engine .wad file. For Thunderscape and Underworld, game.gog alone is enough.');pickMaps(games);}catch(e){say('Those files could not be read',[{bad:true,m:e.message}]);}}
 function pickMaps(games){$('rtitle').textContent='Pick a map';const open=async(g,keys)=>{toast('Opening...');try{const p=await g.load(keys);if(keys.length===1)p.name=g.title+': '+p.maps[0].name;$('report').style.display='none';openGame(p,true);if(!adv&&M.storeys.length>1)setAdv(true);}catch(e){say('That map did not open',[{bad:true,m:e.message}]);}};
   const list=el('div'),q=el('input',{placeholder:'Find a map',oninput:()=>fill()});function fill(){const t=q.value.toLowerCase();list.replaceChildren(...games.flatMap(g=>[el('h2',{textContent:g.title}),...[...new Set(g.maps.map(m=>m.group))].flatMap(k=>{const l=g.maps.filter(m=>m.group===k&&(!t||m.name.toLowerCase().includes(t)));return l.length?[el('div',{className:'row'},el('label',{textContent:k}),el('button',{className:'fix',textContent:l.length===1?'Open it':'Open all '+l.length,onclick:()=>open(g,l.map(m=>m.key))})),el('div',{className:'chips'},l.map(m=>btn(m.name,()=>open(g,[m.key]))))]:[];})]));}fill();
   $('rbody').replaceChildren(el('p',{className:'small',textContent:'Read on this device only; nothing is sent anywhere. Open several together to follow the stairs between them. These maps belong to the people who made the games, so keep them to yourself.'}),q,list);$('filebox').style.display='none';$('report').style.display='flex';}
@@ -327,10 +333,11 @@ addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e
 // ---------- test play ----------
 let R=null;const playing=()=>$('play').style.display==='block';
 function ask(text,yesno,answer){const box=$('msg'),b=box.querySelector('.b');box.querySelector('.t').textContent=text;const end=v=>{box.style.display='none';answer(v);};b.replaceChildren(...(yesno?[btn('Yes',()=>end(true),'go'),btn('No',()=>end(false))]:[btn('OK',()=>end(true),'go')]));box.style.display='block';b.firstChild.focus();}
-function play(at){const m=P.maps.find(q=>q.id===at.map);if(!m||!m.storeys[at.storey||0]||E.solid(m,at.storey||0,at.x,at.y))return toast('The start is inside rock or on nothing. Use the Start tool to move it.');saveNow();$('toast').style.display='none';if(O)O.stop();$('play').style.display='block';$('msg').style.display='none';
+function play(at){const m=P.maps.find(q=>q.id===at.map);if(!m||!m.storeys[at.storey||0]||(E.solid(m,at.storey||0,at.x,at.y)&&E.drawnAt(m,at.x,at.y,at)<0))return toast('The start is inside rock or on nothing. Use the Start tool to move it.');saveNow();$('toast').style.display='none';if(O)O.stop();$('play').style.display='block';$('msg').style.display='none';
   try{R=R||RabPlay.create({parent:$('play'),game:()=>P,art:()=>art,artBase:ART,colour,ask,onWhere:t=>{$('where').textContent=t;}});R.light(litNow());showLight();R.begin(at);$('how').style.display='block';clearTimeout(play.t);play.t=setTimeout(()=>{$('how').style.display='none';},14000);mini();}catch(e){$('play').style.display='none';toast(e.message);}}
 // a small map while playing: this storey, and where you are
 function mini(){if(!playing()||!R)return;clearTimeout(mini.t);mini.t=setTimeout(mini,90);const a=R.at,m=a.map;if(!m)return;const k=$('mini'),q=k.getContext('2d'),[w,h]=m.size,D=k.width,z=Math.max(D/Math.max(w,h),D/22),ox=D/Math.max(w,h)>=D/22?(D-w*z)/2:D/2-a.x*z,oy=D/Math.max(w,h)>=D/22?(D-h*z)/2:D/2-a.y*z,S=m.storeys[a.storey];mini.at=[ox,oy,z];q.fillStyle='#0e0c15';q.fillRect(0,0,D,D);
+  if(Dr&&Dr.has(m)){const Pn=m.drawn.points;for(const r of m.drawn.rooms){q.beginPath();for(const l of Dr.loopsOf(r)){l.forEach((i,n)=>q[n?'lineTo':'moveTo'](ox+Pn[i][0]*z,oy+Pn[i][1]*z));q.closePath();}q.fillStyle=colour(m,r.surface)||'#777';q.fill('evenodd');}q.strokeStyle='#e9e3f5';q.lineWidth=1;const Sd=Dr.sides(m);q.beginPath();for(const e of Sd.list)if(Sd.kind(e.a,e.b)==='wall'){q.moveTo(ox+Pn[e.a][0]*z,oy+Pn[e.a][1]*z);q.lineTo(ox+Pn[e.b][0]*z,oy+Pn[e.b][1]*z);}q.stroke();}
   for(let i=0;i<w*h;i++){const x=i%w,y=i/w|0,X=ox+x*z,Y=oy+y*z;if(X<-z||Y<-z||X>D||Y>D)continue;if(S.surface[i]){q.fillStyle=S.stair&&S.stair[i]?'#d9c9ff':colour(m,S.surface[i]);q.fillRect(X,Y,z+.5,z+.5);if(S.stair&&S.stair[i]){q.fillStyle='#4a3a78';const d=S.stair[i]-1;for(let n=1;n<4;n++)d%2?q.fillRect(X+z*n/4,Y,1.5,z):q.fillRect(X,Y+z*n/4,z,1.5);}}
     for(const d of [0,3,1,2]){const e=S.edges[i][d];if(e==='.')continue;q.fillStyle=e==='D'?'#e39a3b':e==='G'?'#f0604c':e==='h'?'#6fd0a8':'#efe9fa';if(d===0)q.fillRect(X-1,Y-1,z+2,2);if(d===2)q.fillRect(X-1,Y+z-1,z+2,2);if(d===1)q.fillRect(X+z-1,Y-1,2,z+2);if(d===3)q.fillRect(X-1,Y-1,2,z+2);}}
   for(const t of S.things){if(t.kind==='event')continue;q.fillStyle=lookOf(t)[0];q.beginPath();q.arc(ox+(t.x+.5)*z,oy+(t.y+.5)*z,Math.max(2,z*.2),0,7);q.fill();}
@@ -350,6 +357,7 @@ let space=false;const typing=e=>/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagNam
 addEventListener('keydown',e=>{if(playing()){if(e.code==='Escape'){if($('msg').style.display==='block')$('msg').querySelector('.b').lastChild.click();else leave();e.preventDefault();}else if(e.code==='KeyL'&&!e.repeat)$('lightb').click();else if(R){R.key(e.code,true);if(/^Arrow/.test(e.code))e.preventDefault();}return;}
   const veil=[...document.querySelectorAll('.veil')].reverse().find(v=>v.style.display==='flex');if(veil){if(e.key==='Escape'&&P)veil.style.display='none';return;}if(typing(e))return;const k=e.key.toLowerCase();
   if(e.ctrlKey||e.metaKey){if(k==='c'&&area){e.preventDefault();copy();}else if(k==='x'&&area){e.preventDefault();const a=area;copy();wipe(a);area=null;done();}else if(k==='v'&&pieceId==='copy'){e.preventDefault();setTool('piece');}else if(k==='z'){e.preventDefault();e.shiftKey?redo():undo();}else if(k==='y'){e.preventDefault();redo();}else if(k==='s'){e.preventDefault();$('exp').click();}return;}if(e.altKey)return;
+  if(tool==='draw'&&!pick&&DT.key(k)){e.preventDefault();return;}
   if(k===' '){if(e.target.tagName!=='BUTTON'){space=true;e.preventDefault();}}else if(k==='escape'){if(pick)endPick();else if(sel||area){sel=area=null;refresh();}else setTool('look');draw();}else if(k==='delete'||k==='backspace'){if(area&&tool==='area'){wipe(area);done();}else removeSel();}else if(tool==='piece'&&(k==='r'||k==='m'))spin(k==='m');else if(k==='pageup')goto(M,Math.min(M.storeys.length-1,s+1));else if(k==='pagedown')goto(M,Math.max(0,s-1));else if(k==='p')play(P.start);else if(k==='1'||k==='2'||k==='3')setView(['plan','both','3d'][k-1]);else if(k==='0')fit();else if(k==='+'||k==='=')zoomAt(1.2);else if(k==='-')zoomAt(1/1.2);
   else if(/^arrow/.test(k)&&flat()){e.preventDefault();const n=60;view.x+=k==='arrowleft'?n:k==='arrowright'?-n:0;view.y+=k==='arrowup'?n:k==='arrowdown'?-n:0;draw();}else{const t=TOOLS.find(q=>q[2].toLowerCase()===k);if(t)setTool(t[0]);}});
 addEventListener('keyup',e=>{if(e.key===' ')space=false;if(R)R.key(e.code,false);});addEventListener('blur',()=>{space=false;if(R)R.clear();});
@@ -361,5 +369,5 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(three()&&O)O.V.fit();draw();
 {const last=store.get(KEY+':last'),q=last&&store.get(KEY+':'+last),old=store.get(OLD),oid=(()=>{try{return localStorage.getItem(OLD+':last');}catch(e){return null;}})();let ok=false;
  try{if(q&&q.game){openGame(q.game);ok=true;}else if(old&&old[oid]){openGame(E.fromOld(old[oid]),true);ok=true;}}catch(e){console.error(e);}if(!ok){openGame(E.newGame());showFiles();}changed=false;clearTimeout(saveT);if(ok&&!q)saveSoon();}
 {const v=store.get(KEY+':view'),wide=innerWidth>1000;setView(v&&(wide||v!=='both')?v:wide?'both':'plan');}
-window.editor={get game(){return P;},get map(){return M;},get storey(){return s;},get tool(){return tool;},get selected(){return sel;},get issues(){return issues;},get view(){return view;},get player(){return R;},get orbit(){return O;},get area(){return area;},readGames,setStorey(k){goto(M,k);},get mode(){return mode;},get piece(){return piece;},setTool,setView,setAdv,openGame,openFiles,play,undo,redo};
+window.editor={get draw(){return DT;},get game(){return P;},get map(){return M;},get storey(){return s;},get tool(){return tool;},get selected(){return sel;},get issues(){return issues;},get view(){return view;},get player(){return R;},get orbit(){return O;},get area(){return area;},readGames,setStorey(k){goto(M,k);},get mode(){return mode;},get piece(){return piece;},setTool,setView,setAdv,openGame,openFiles,play,undo,redo};
 })();
