@@ -97,8 +97,10 @@ const LAYOUT={
        first game's at 0xD3): runes every 18 across and 15 down from (241, 11), the shelf from (179, 149) every 14, the bag's pieces */
     runes:{at:[235,7],x:241,y:11,dx:18,dy:15,shelf:[179,149,14],shelfBox:[174,147,49,18]},   /* runes' places measured on DOSBox (a save given a rune bag) */
     bag:{back:[6,238,77],pic:[239,61],more:[27,294,66],less:[28,304,66]},   /* measured on DOSBox with a sack of eleven things */
-    /* the second game's pin is a small orange cross (251, 252), its notes in colour 78, and it marks no doors: measured on its castle map */
-    map:{bg:0,pal:1,x:7,y:4,s:3,ink:78,noDoors:true,pin:[[0,-4,251],[-1,-3,251],[0,-3,251],[1,-3,252],[0,-2,252]],water:[177,178],lava:[50,51],num:[279,9],close:[255,142,48,24],erase:[263,108,32,28]},
+    /* the second game's pin is a small orange head (251, 252) with its blue-grey needle (250) slanting down to the right, the same
+       whichever way you face; its notes in colour 78, and it marks no doors: measured on its castle map, standing in two places */
+    map:{bg:0,pal:1,x:7,y:4,s:3,ink:78,noDoors:true,   /* water in three blues (177-179) */
+      pin:[[0,-4,251],[-1,-3,251],[0,-3,251],[1,-3,252],[0,-2,252],[5,-3,250],[6,-3,250],[4,-2,250],[5,-2,250],[6,-2,250],[2,-1,250],[3,-1,250],[4,-1,250],[5,-1,250],[6,-1,250],[2,0,250],[3,0,250]],water:[177,178,179],lava:[50,51],num:[279,9],close:[255,142,48,24],erase:[263,108,32,28]},
     stats:{at:[235,7],font:'FONT5X6I',ink:196,sk:201,name:[275,10],rows:[17,24,31,38,45,52,59],left:240,skLeft:240,right:309,skills:[67,7,6],up:[257,107,13,12],down:[272,107,13,12],points:'SKILL PT'},   /* measured as the first game's; the skill list starts with the skill points */
     chain:[272,119,15,32],noTalk:170},
 };
@@ -143,7 +145,7 @@ class Classic{
     /* the floor of each seen square, in the shape of its square (diagonals are half squares) */
     const half={2:(i,j)=>i+j>=2,3:(i,j)=>j>=i,4:(i,j)=>i>=j,5:(i,j)=>i+j<=2};   /* the open half: 2 south-east, 3 south-west, 4 north-east, 5 north-west (j counts down from the north) */
     for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!open(x,y))continue;const t=L.tiles[y*64+x],lq=g.liquid(x+.5,y+.5),inn=half[t.type];
-      for(let j=0;j<3;j++)for(let i=0;i<3;i++){if(inn&&!inn(i,j))continue;const px=X(x)+i,py=Y(y)+j;if(lq==='water')put(px,py,M.water[r(py*320+px)&1]);else if(lq==='lava')put(px,py,M.lava[r(py*320+px)&1]);else shade(px,py,2);}}
+      for(let j=0;j<3;j++)for(let i=0;i<3;i++){if(inn&&!inn(i,j))continue;const px=X(x)+i,py=Y(y)+j;if(lq==='water')put(px,py,M.water[r(py*320+px)%M.water.length]);else if(lq==='lava')put(px,py,M.lava[r(py*320+px)&1]);else shade(px,py,2);}}
     /* walls: a line in the solid square next to a floor */
     for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!open(x,y))continue;const t=L.tiles[y*64+x],X0=X(x),Y0=Y(y),solid=(i,j)=>{const n=L.tiles[(y+j)*64+x+i];return !n||!n.type;};
       if(solid(0,1)&&![2,3].includes(t.type))for(let i=0;i<3;i++)shade(X0+i,Y0-1,6);

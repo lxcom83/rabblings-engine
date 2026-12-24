@@ -299,7 +299,7 @@ lights:
     minutes: 120
   - id: "taper"
     lit: "lit_taper"
-    brightness: 3
+    brightness: 2   # the game's own table says 3, but in the original a lit taper lights exactly as a torch (measured on DOSBox)
     minutes: 0
 
 containers:

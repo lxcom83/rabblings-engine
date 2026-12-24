@@ -393,7 +393,11 @@ class Game{
   /* ---------- talking ---------- */
   handle(o){let i=this.handles.indexOf(o);if(i<0){this.handles.push(o);i=this.handles.length-1;}return i+1;}
   talkTo(n){const P=this.P,G=this.G;if(this.conv||n.act==='dying')return false;let slot=n.npc.whoami;if(!slot||!G.conv(slot))slot=256+(n.id-64);
-    if((n.npc.attitude===0&&n.npc.goal===5&&n.id!==127)||!G.conv(slot)){this.say(this.t1(G.uw2?170:156));return false;}
+    /* the original's refusals are the first two "names" of block 7: someone in the second game on their way somewhere (goal 8:
+       Nell and Patterson walking to the speech, tried on DOSBox) says "You cannot talk to that!"; anyone without a conversation too */
+    if(G.uw2&&n.npc.goal===8){this.say(G.text.get(7,0));return false;}
+    if(!G.conv(slot)){this.say(G.text.get(7,0)||this.t1(G.uw2?170:156));return false;}
+    if(n.npc.attitude===0&&n.npc.goal===5&&n.id!==127){this.say(this.t1(G.uw2?170:156));return false;}
     this.handles=[];const kids=()=>this.kids(n).filter(k=>!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id)&&k.id!==271);
     const C=this.conv={npc:n,slot,name:G.text.get(7,n.npc.whoami+16)||this.plain(n,1).replace(/^an? /,''),mine:[],theirs:[],barter:false,likes:[],dislikes:[],goods:kids,patience:3+rnd(3)};
     /* what the original puts out in the talker's four trade places: their things after the weapon in their hand (the first
