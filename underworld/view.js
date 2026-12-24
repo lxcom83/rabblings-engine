@@ -3,7 +3,8 @@
 (function(root){
 'use strict';
 const PX=64;                                   /* picture dots to a square */
-let CPX=80;                                    /* creatures: 80 picture dots to a square (measured on the second game's castle guards in DOSBox: 64 drew them a fifth too big) */
+let CPX=80;                                    /* creatures: 80 picture dots to a square in the second game (measured on its castle guards in DOSBox: 64 drew them a fifth too big) */
+const CPX1=50;                                 /* and 50 in the first game (measured on Drog, the goblin behind bars, and the mountainmen: at 80 they were two thirds of the original's size) */
 const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
 /* vD: how far a point is straight ahead of the eye (depth, not distance), as the original's light goes by */
 const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;void main(){vU=uv;vS=sh;vL=lt;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;gl_Position=projectionMatrix*p;}';
@@ -92,7 +93,7 @@ class View{
   setPic(m,t,flip,px){px=px||PX;m.material.uniforms.map.value=t;const d=t.userData,w=d.w/px,h=d.h/px;m.scale.set(flip?-w:w,h,1);m.userData.lift=d.hy!==undefined?-(d.h-d.hy)/px:0;m.userData.shift=d.hx!==undefined?(d.w/2-d.hx)/px:0;}
   make(o,t,tx,ty){const G=this.G,R=this.R,g=new THREE.Group(),x=tx+(o.x+.5)/8,y=ty+(o.y+.5)/8,z=o.z/32,am=this.amb(t);g.position.copy(V(x,y,z));
     const v={g,o};
-    if(o.npc){const c=G.crit.get(o.id-64);if(!c)return null;const f=this.critTex(o,c.anim('idle',0)[0]);if(!f)return null;const m=this.billboard(f);this.setPic(m,f,false,self.UW_CPX||CPX);g.add(m);v.npc=c;v.m=m;return v;}
+    if(o.npc){const c=G.crit.get(o.id-64);if(!c)return null;const f=this.critTex(o,c.anim('idle',0)[0]);if(!f)return null;const m=this.billboard(f);this.setPic(m,f,false,self.UW_CPX||(this.G.uw2?CPX:CPX1));g.add(m);v.npc=c;v.m=m;return v;}
     if(o.id>=320&&o.id<336)return this.door(o,t,tx,ty,v,am);
     if(o.id===366||o.id===367||o.id===358||o.id===353||o.id===354||(o.id>=368&&o.id<384))return this.decal(o,tx,ty,v,am);
     const md=R.model.get(o.id);if(md&&G.models[md.model]&&G.models[md.model].faces.length)return this.shape(o,md,v,t,am);
@@ -131,7 +132,7 @@ class View{
     this.quad(jamb,[[-.25,-th,0],[-.25,th,0],[-.25,th,H],[-.25,-th,H]],[[0,0],[1,0],[1,1],[0,1]],.6,am);this.quad(jamb,[[.25,-th,0],[.25,th,0],[.25,th,H],[.25,-th,H]],[[0,0],[1,0],[1,1],[0,1]],.6,am);this.quad(jamb,[[-.25,-th,H],[.25,-th,H],[.25,th,H],[-.25,th,H]],[[0,0],[1,0],[1,1],[0,1]],.5,am);
     v.g.add(new THREE.Mesh(this.geo(frame),this.mat(wall,{two:true})));v.g.add(new THREE.Mesh(this.geo(jamb),this.mat(this.colourTex('#3a3634'),{two:true})));
     const leaf=new THREE.Group(),q={p:[],u:[],s:[],l:[]};
-    if(k===6){for(let i=0;i<5;i++){const x=-.2+i*.1;for(const [a,b,c,d] of [[-.012,-.012,.012,-.012],[.012,-.012,.012,.012],[.012,.012,-.012,.012],[-.012,.012,-.012,-.012]])this.quad(q,[[x+a,b,0],[x+c,d,0],[x+c,d,H],[x+a,b,H]],[[0,0],[1,0],[1,1],[0,1]],.9,am);}for(const h of [.2,.5])this.quad(q,[[-.25,0,h],[.25,0,h],[.25,0,h+.03],[-.25,0,h+.03]],[[0,0],[1,0],[1,1],[0,1]],.7,am);leaf.add(new THREE.Mesh(this.geo(q),this.mat(this.colourTex('#707880'),{two:true})));if(open)leaf.position.y=H*.86;v.lift=true;}
+    if(k===6){/* the portcullis, as the original draws it (measured on DOSBox): five upright bars an eighth of a square apart, edge to edge, and four cross bars 0.16 apart */for(let i=0;i<5;i++){const x=-.25+i*.125;for(const [a,b,c,d] of [[-.012,-.012,.012,-.012],[.012,-.012,.012,.012],[.012,.012,-.012,.012],[-.012,.012,-.012,-.012]])this.quad(q,[[x+a,b,0],[x+c,d,0],[x+c,d,H],[x+a,b,H]],[[0,0],[1,0],[1,1],[0,1]],.9,am);}for(const h of [.2,.36,.52,.68])this.quad(q,[[-.25,0,h],[.25,0,h],[.25,0,h+.022],[-.25,0,h+.022]],[[0,0],[1,0],[1,1],[0,1]],.7,am);leaf.add(new THREE.Mesh(this.geo(q),this.mat(this.colourTex('#5a5870'),{two:true})));if(open)leaf.position.y=H*.86;v.lift=true;}
     else{const dt=k===7?wall:this.texture('dr'+L.tex.doors[k],()=>G.gr('DOORS')[L.tex.doors[k]]),vt=dt&&k!==7?Math.min(1,H*PX/dt.userData.h):1,uv=k===7?[[.25,z],[.75,z],[.75,z+H],[.25,z+H]]:[[0,0],[1,0],[1,vt],[0,vt]],d=k===7?th-.002:.02;
       this.quad(q,[[0,-d,0],[.5,-d,0],[.5,-d,H],[0,-d,H]],uv,.96,am);this.quad(q,[[.5,d,0],[0,d,0],[0,d,H],[.5,d,H]],uv,.9,am);leaf.add(new THREE.Mesh(this.geo(q),this.mat(dt||this.colourTex('#6a4a2c'),{two:true})));leaf.position.x=-.25;v.swing=true;}
     v.leaf=leaf;v.g.add(leaf);v.turn=open?1:0;v.open=open;const was=o.shown;v.turn=o.swing&&was!==undefined?(open?0:1):open?1:0;o.shown=open;this.pose(v);return v;}
@@ -151,7 +152,7 @@ class View{
     const reach=this.U.uMode.value>1.5?30:Math.max(sh[2],...this.U.uAmb.value.map(v=>v.z?9:0))+1.5,yaw=-P.yaw;
     for(const [o,v] of this.objs){if(v.npc){const n=o,d=Math.hypot(n.fx-P.x,n.fy-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;const a=Math.atan2(P.x-n.fx,P.y-n.fy),rel=(((n.face||0)-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);let view=Math.round(rel/(Math.PI/4))&7;const act=n.act==='dying'?'die':/^attack/.test(n.act)?n.act:n.act;if(act!=='idle'&&act!=='walk')view=0;
         const l=v.npc.anim(act,view);let i=n.act==='dying'?Math.min(l.length-1,Math.floor(n.t*4.5)):/^attack/.test(n.act)?Math.min(l.length-1,Math.floor(n.t/.7*l.length)):Math.floor(this.anim*(act==='walk'?7:2.5)+(n.i||0))%l.length;
-        const t=this.critTex(n,l[i])||this.critTex(n,l[0]);if(t)this.setPic(v.m,t,false,self.UW_CPX||CPX);v.g.position.copy(V(n.fx,n.fy,n.fz));v.m.rotation.y=yaw;v.m.position.set(Math.cos(yaw)*v.m.userData.shift,v.m.userData.lift,-Math.sin(yaw)*v.m.userData.shift);const c=v.m.material.uniforms.uTint.value;n.hurt>0?c.setRGB(1.8,.6,.6):n.held>0?c.setRGB(.7,.8,1.5):c.setRGB(1,1,1);const am=this.amb(g.tileOf(n));if(am)v.m.material.uniforms.uGlow.value=.62;else v.m.material.uniforms.uGlow.value=0;continue;}
+        const t=this.critTex(n,l[i])||this.critTex(n,l[0]);if(t)this.setPic(v.m,t,false,self.UW_CPX||(this.G.uw2?CPX:CPX1));v.g.position.copy(V(n.fx,n.fy,n.fz));v.m.rotation.y=yaw;v.m.position.set(Math.cos(yaw)*v.m.userData.shift,v.m.userData.lift,-Math.sin(yaw)*v.m.userData.shift);const c=v.m.material.uniforms.uTint.value;n.hurt>0?c.setRGB(1.8,.6,.6):n.held>0?c.setRGB(.7,.8,1.5):c.setRGB(1,1,1);const am=this.amb(g.tileOf(n));if(am)v.m.material.uniforms.uGlow.value=.62;else v.m.material.uniforms.uGlow.value=0;continue;}
       const d=Math.hypot(v.g.position.x-P.x,-v.g.position.z-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;if(v.m&&v.m.userData.bill){v.m.rotation.y=yaw;if(v.cycle)this.setPic(v.m,v.cycle[1](Math.floor(this.anim*6)%v.cycle[0])||v.m.material.uniforms.map.value);}
       if(v.leaf){const to=v.open?1:0;if(v.turn!==to){v.turn+=Math.sign(to-v.turn)*Math.min(Math.abs(to-v.turn),dt*2.6);this.pose(v);}}}
     for(const s of g.shots){if(!s.m){const t=this.shotPic(s);if(!t){s.m=new THREE.Group();}else{s.m=this.billboard(t,{glow:s.picture==='object'?0:1});this.setPic(s.m,t);}this.scene.add(s.m);this.flying=(this.flying||[]).concat({s,m:s.m});}s.m.position.copy(V(s.x,s.y,s.z-.08));s.m.rotation.y=yaw;}
