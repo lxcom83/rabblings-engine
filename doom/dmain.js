@@ -381,13 +381,14 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement!==V.canvas||!P||
 /* ---------- the loop ---------- */
 let looping=false;
 function loop(){if(looping)return;looping=true;V.start((dt)=>frame(dt),{selfDraw:true});}
+var menuHold=false;   /* the Rabblings menu (doom/drabmenu.js) is open: drawn, nothing moves */
 function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT<=0)$('note').textContent='';}
   if(scene==='title'){tScene+=dt;drawTitle();V.render();return;}
   if(scene==='menu'){drawMenu();V.render();return;}
   if(scene==='inter'){interT+=dt;drawInter();V.render();return;}
   if(scene!=='play'||!P)return;
-  if(!menuUp()&&C&&C.dead){C.tick(dt);if(!noteT)note('Press Space to try again.');}
-  if(!menuUp()&&!(C&&C.dead)){ST.time+=dt;if(C)C.tick(dt);ST.ouch=Math.max(0,(ST.ouch||0)-dt);
+  if(!menuUp()&&!menuHold&&C&&C.dead){C.tick(dt);if(!noteT)note('Press Space to try again.');}
+  if(!menuUp()&&!menuHold&&!(C&&C.dead)){ST.time+=dt;if(C)C.tick(dt);ST.ouch=Math.max(0,(ST.ouch||0)-dt);
     for(const [k,mv] of movers){const h=level.heights(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,step=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=step?mv.to:cur+Math.sign(mv.to-cur)*step;
       if(mv.reopen&&nx<cur&&mv.s===P.sector&&nx-h.floor<RULES.player.height){movers.delete(k);mv.reopen();continue;}
       level.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
