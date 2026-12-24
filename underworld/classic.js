@@ -21,7 +21,7 @@ const LAYOUT={
     icons:[['options',8,10,0],['talk',7,27,2],['get',6,47,4],['look',6,65,6],['fight',8,80,8],['use',8,99,10]],   /* LFTI.GR: dark, then lit */
     dragons:[[0,36,134],[1,36,145],[14,40,65],[18,228,134],[19,204,145],[32,224,65]],   /* DRAGONS.GR at rest */
     slots:{shoulder1:[245,13],shoulder2:[294,13],weapon:[242,34],shield:[296,34],ring1:[254,51],ring2:[285,51]},
-    pack:{x:242,y:82,dx:19,dy:18,n:8},
+    pack:{x:241,y:82,dx:19,dy:18,n:8},   /* measured again on DOSBox: the first column is at 241 (it was 242) */
     /* an open bag, as the original shows it (measured): INV.GR 6 over the pack's circles, the open bag's picture beside the body,
        and BUTTONS.GR 27 / 28 to scroll a row of four down / up when the bag holds more than eight */
     bag:{back:[6,235,80],pic:[241,64],more:[27,296,70],less:[28,306,70]},
@@ -47,11 +47,14 @@ const LAYOUT={
              rows:{2:0,3:1,4:2,5:3,6:'done'},lit:{2:39,3:41,4:43,5:45,6:29}},
       quit:{pic:3,rows:{2:'yes',3:'no'},lit:{2:58,3:60}}},
     inks:{6:212},
-    /* talking: the original's conversation screen over the window, from CONVERSE.GR. The places come from UnderworldGodot's
-       recreation of the DOS screen (MIT licence, (c) 2023 Hank Morgan; its options places matched our DOSBox measurements
-       exactly); they could not be checked on a DOSBox screenshot, as DOSBox would not pass a click in the window to the game */
+    /* talking: the original's conversation screen over the window, from CONVERSE.GR, every place measured on DOSBox screenshots
+       of the original talking to Shak (level 2), pixel by pixel: the two scroll ends at (42, 48) and (42, 126), their dark middles
+       painted over by the paper (colour 42) from (52, 51), 172 x 81, with SCRLEDGE 10 and 16 down its sides every 27 rows */
     talk:{names:[[0,43,0],[0,139,0]],frames:[[2,43,9],[2,195,9]],faces:[[45,11],[197,11]],trade:[[1,82,9],[1,139,9]],
-      top:[3,42,47],bottom:[4,42,127],paper:[46,57,186,70,42],edges:[[0,51],[5,222]],text:{x:56,y:59,w:164,lines:11,lh:6,ink:1,me:105},nameInk:101},
+      top:[3,42,48],bottom:[4,42,126],paper:[52,51,172,81,42],edges:[[10,52],[16,220]],text:{x:59,y:53,w:160,lines:13,lh:6,ink:46,me:38},nameInk:101,
+      /* the trade places (measured): the four things in each box, and the cross beside each that turns white (colour 11) when
+         the thing is part of the deal */
+      wares:{them:[82,9],me:[139,9],at:[[9,2],[30,2],[9,20],[30,20]],plus:[[6,9],[48,9],[6,27],[48,27]],lit:11}},
     chain:[272,121,10,18],noTalk:156,
     /* the character panel (PANELS.GR 2) that the chain swaps for the body, measured on the original's own: the name, the class
        and level, the six values, then six skills at a time, scrolled one at a time by the two buttons under them */
@@ -120,7 +123,7 @@ class Classic{
     this.win={x:X,y:Y,w:Math.round(x+(vx+vw)*sx)-X,h:Math.round(y+(vy+vh)*sy)-Y,lens:{cx:this.L.lens.cx/vw,cy:this.L.lens.cy/vh,fx:this.L.lens.fx/vw,fy:this.L.lens.fy/vh,look:36/this.L.lens.fy},px:[sx,sy]};const V=this.page.view();if(V){V.win=this.win;V.size();}if(this.onLayout)this.onLayout(this.win);this.pointer();}
   /* the message scroll keeps the last lines */
   /* a line may start with the game's colour mark (\6 green, as "Save Game Succeeded."), which colours it as the original does */
-  msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n')){const m=/^\\(\d)/.exec(s),c=m&&this.L.inks?this.L.inks[m[1]]:undefined;for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(c===undefined?l:{s:l,c});}while(this.lines.length>this.L.scroll.lines)this.lines.shift();}
+  msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n')){const m=/^\\(\d)/.exec(s),c=m&&this.L.inks?this.L.inks[m[1]]:undefined;for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(c===undefined?l:{s:l,c});}while(this.lines.length>this.L.scroll.lines){this.lines.shift();this.roll=(this.roll|0)+1;}}   /* the rolled ends turn a step for each line scrolled off (measured) */
   /* ---------- drawing ---------- */
   /* ---------- the map, which fills the whole screen as in the original ---------- */
   mapOpen(){if(!this.L.map)return false;this.mapView=true;this.hide3d(true);return true;}
@@ -154,22 +157,44 @@ class Classic{
     if(hit(M.close)||right){this.page.close();return;}if(hit(M.erase)){this.erasing=!this.erasing;return;}
     if(x>=M.x&&x<M.x+192&&y>=M.y&&y<M.y+192){const X=(x-M.x)/192*768,Y=(y-M.y)/192*768;if(this.erasing){const N=g.P.notes[g.no]||[],i=N.findIndex(n=>Math.abs(n[1]-6-Y)<16&&X>n[0]-8&&X<n[0]+n[2].length*14);if(i>=0)N.splice(i,1);this.erasing=false;return;}if(this.page.note)this.page.note(X,Y);}}
   /* ---------- talking ---------- */
-  talkStart(C){this.talkOn=true;this.say=[];this.menu=null;this.asking=null;this.who=C;this.hide3d(true);}
-  talkEnd(){if(!this.talkOn)return;this.talkOn=false;this.menu=null;this.asking=null;this.hide3d(false);this.lines=[];}
-  talkLine(t,me){const T=this.L.talk.text,F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).replace(/\\\w/g,'').split('\n'))for(const l of F.wrap(s.trim(),T.w))this.say.push({s:l,c:me?T.me:T.ink});while(this.say.length>T.lines)this.say.shift();}
+  talkStart(C){this.talkOn=true;this.paperRoll=0;this.say=[];this.menu=null;this.asking=null;this.who=C;this.tbox=[];this.tsel=[];this.hide3d(true);}
+  talkEnd(){if(!this.talkOn)return;this.talkOn=false;this.roll=(this.roll|0)+2;this.tbox=[];this.tsel=[];this.menu=null;this.asking=null;this.hide3d(false);this.lines=[];}
+  talkLine(t,me){const T=this.L.talk.text,F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).replace(/\\\w/g,'').split('\n'))for(const l of F.wrap(s.trim(),T.w))this.say.push({s:l,c:me?T.me:T.ink});while(this.say.length>T.lines){this.say.shift();this.paperRoll=(this.paperRoll|0)+1;}}
   /* the answers are listed on the message scroll, numbered, as the original does */
-  talkMenu(list,pick){this.menu={list,pick};this.lines=list.map((m,i)=>(i+1)+'. '+String(m).replace(/\\\w/g,'').trim());this.asking=null;}
+  talkMenu(list,pick){this.menu={list,pick};this.roll=(this.roll|0)+2;   /* each new set of answers turns the scroll's rolled ends two steps (SCRLEDGE 0-4, 5-9), as seen on DOSBox */
+    this.lines=list.map((m,i)=>(i+1)+'. '+String(m).replace(/\\\w/g,'').trim());this.asking=null;}
   talkAsk(go){this.asking={text:'',go};this.menu=null;this.lines=[];}
   talkWait(go){this.menu={list:[],pick:()=>go()};this.lines=['[MORE]'];}
   drawTalk(g){const T=this.L.talk;if(T.bg!==undefined)return this.drawTalk2(g);const S=this.S,gr=n=>this.G.gr(n),C=this.who,P=g.P,cv=gr('CONVERSE'),F=this.F(this.L.scroll.font);
+    /* the original blacks out (colour 1) the strip the names and trade boxes stand in, and the window, before drawing them */
+    {const [vx,vy,vw,vh]=this.L.view;for(let j=0;j<47;j++)S.px.fill(1,j*320+42,j*320+233);for(let j=vy;j<vy+vh;j++)S.px.fill(1,j*320+vx,j*320+vx+vw);}
     for(const [i,x,y] of [...T.names,...T.frames,...T.trade])S.blit(cv[i],x,y);S.blit(cv[T.top[0]],T.top[1],T.top[2]);S.blit(cv[T.bottom[0]],T.bottom[1],T.bottom[2]);
     {const [x,y,w,h,c]=T.paper;for(let j=y;j<y+h;j++)S.px.fill(c,j*320+x,j*320+x+w);}
-    for(const [i,x] of T.edges)for(let k=0;k<3;k++)S.blit(gr('SCRLEDGE')[i],x,T.paper[1]+k*27);
+    for(const [i,x] of T.edges)for(let k=0;k<3;k++)S.blit(gr('SCRLEDGE')[i+(this.paperRoll|0)%6],x,T.paper[1]+k*27);   /* the paper's sides roll a step (of six) for each line that scrolls off its top, as the original's */
     if(C){const w=C.face||C.npc&&C.npc.npc&&C.npc.npc.whoami,ch=gr('CHARHEAD'),p=w&&ch[w-1]||C.npc&&gr('GENHEAD')[C.npc.id-64];if(p)S.blit(p,T.faces[0][0],T.faces[0][1]);
       const me=gr('HEADS')[P.face+(P.female?5:0)];if(me)S.blit(me,T.faces[1][0],T.faces[1][1]);
-      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(C.name),T.names[0][1]+47,T.names[0][2]+2,T.nameInk,'c');S.text(F,nm(P.name),T.names[1][1]+47,T.names[1][2]+2,T.nameInk,'c');}}
+      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(C.name),T.names[0][1]+5,T.names[0][2]+2,T.nameInk);S.text(F,nm(P.name),T.names[1][1]+5,T.names[1][2]+2,T.nameInk);}}   /* set in 5 from the left of each bar, as the original's */
+    this.drawWares(g);
     if(F)this.say.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));
     if(this.asking)this.lines=['>'+this.asking.text+'_'];}
+  /* the trade places while bartering: the talker's things on the left, what you have put out on the right; a white cross
+     beside the ones in the deal, as the original */
+  drawWares(g){const W=this.L.talk.wares,C=g.conv;if(!W||!C)return;const S=this.S,O=this.G.gr('OBJECTS');
+    /* things traded away leave your box; the rest stay there (also after the bartering stops, as the original's) and go back
+       to the pack when the talk ends; the talker's things are only out while bartering */
+    this.tbox=(this.tbox||[]).filter(o=>g.has(o));this.tsel=(this.tsel||[]).filter(o=>this.tbox.includes(o));if(C.barter)C.mine=this.tsel.slice();   /* the crosses on your side are the deal's offer */
+    const box=(b,list,pick)=>list.slice(0,4).forEach((o,i)=>{if(o===this.hand)return;S.blit(O[o.id],b[0]+W.at[i][0],b[1]+W.at[i][1]);if(pick.includes(o)){const [px,py]=[b[0]+W.plus[i][0],b[1]+W.plus[i][1]];for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])S.px[(py+dy)*320+px+dx]=W.lit;}});
+    if(C.barter)box(W.them,C.wares(),C.theirs);box(W.me,this.tbox,this.tsel);}
+  /* a click on a trade place: the talker's things go in or out of the deal; on yours, the thing in the hand is put out (and is in
+     the deal at once), or one put out goes in or out of it; a right click takes it back into the hand */
+  waresClick(g,x,y,right){const W=this.L.talk&&this.L.talk.wares,C=g.conv;if(!W||!C)return false;
+    const at=(b)=>{for(let i=0;i<4;i++){const px=b[0]+W.at[i][0],py=b[1]+W.at[i][1];if(x>=px-2&&x<px+18&&y>=py-1&&y<py+17)return i;}return -1;};
+    const tog=(l,o)=>{const k=l.indexOf(o);if(k>=0)l.splice(k,1);else l.push(o);};
+    let i=C.barter?at(W.them):-1;if(i>=0){const o=C.wares()[i];if(o)tog(C.theirs,o);return true;}
+    i=at(W.me);if(i<0)return false;const T=this.tbox||(this.tbox=[]),h=this.hand;
+    const L=this.tsel||(this.tsel=[]);
+    if(h){if(g.has(h)&&!T.includes(h)&&T.length<4){T.push(h);if(!L.includes(h))L.push(h);this.drop();}return true;}
+    const o=T[i];if(!o)return true;if(right){T.splice(i,1);L.splice(L.indexOf(o)>>>0,L.includes(o)?1:0);this.take(o);}else tog(L,o);return true;}
   drawTalk2(g){const S=this.S,T=this.L.talk,gr=n=>this.G.gr(n),C=this.who,P=g.P,F=this.F(this.L.scroll.font),bg=this.G.bitmap(T.bg),[rx,ry,rw,rh]=T.region;
     if(bg)for(let y=ry;y<ry+rh;y++)S.px.set(bg.px.subarray(y*320+rx,y*320+rx+rw),y*320+rx);
     if(C){const w=C.face||C.npc&&C.npc.npc&&C.npc.npc.whoami,ch=gr('CHARHEAD'),p=w&&ch[w-1]||C.npc&&gr('GHED')[C.npc.id-64];if(p)S.blit(p,T.faces[0][0],T.faces[0][1]);
@@ -203,7 +228,7 @@ class Classic{
     /* icons: the one in use is lit */
     if(this.opt&&L.opts)this.drawOpts();else if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
     if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}
-    /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i],x,y);}if(F)(this.opt&&this.optLines?this.optLines():this.lines).forEach((l,i)=>{const t=typeof l==='string'?{s:l}:l;S.text(F,t.s,t.x??sc.x,sc.y+i*sc.lh,t.c??sc.col);});
+    /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i+(this.roll|0)%5],x,y);}if(F)(this.opt&&this.optLines?this.optLines():this.lines).forEach((l,i)=>{const t=typeof l==='string'?{s:l}:l;S.text(F,t.s,t.x??sc.x,sc.y+i*sc.lh,t.c??sc.col);});
     if(this.talkOn)this.drawTalk(g);S.rgba(this.img.data);if(!this.talkOn)for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
   ink(){return this.L.scroll.col;}
   /* ---------- the options, as the original's ---------- */
@@ -256,7 +281,7 @@ class Classic{
   box3(){return this.open&&this.open.length?this.open[this.open.length-1]:null;}
   bagAll(g){const b=this.box3();return b?g.kids(b).filter(o=>o.id<464&&!(o.id>=384)):g.P.pack;}
   /* what the pack shows: the pack, or eight of the open bag's things from the row scrolled to */
-  packList(g){const all=this.bagAll(g);if(!this.box3()){this.top=0;return all;}const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
+  packList(g){const T=this.tbox||[],all=this.bagAll(g).filter(o=>!T.includes(o));if(!this.box3()){this.top=0;return all;}const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
   /* a bag's open picture is the next one along in OBJECTS.GR (sack 128 -> 129, box 132 -> 133 ...); the rune bag and others have only one */
   openPic(b){const c=this.R.obj.get(b.id+1)||{};return /^open /.test(c.name||'')?b.id+1:b.id;}
   /* ---------- the mouse on the screen ---------- */
@@ -264,7 +289,7 @@ class Classic{
   down(e){e.preventDefault();const {x,y}=this.at(e),L=this.L,g=this.page.game();if(!g||!g.P)return;const right=e.button===2;
     if(this.mapView){this.mapClick(g,x,y,right);return;}
     if(this.opt){this.optClick(x,y);return;}
-    if(this.talkOn){this.talkClick(x,y);return;}
+    if(this.talkOn){const C=g.conv;if(this.waresClick(g,x,y,right))return;if(!(C&&C.barter)||y>=this.L.scroll.y){this.talkClick(x,y);return;}}   /* while bartering the pack can be used, to put things out */
     const pick=m=>{if(m==='options'){if(L.opts)this.openOpts();else this.page.menu();return;}this.mode=this.mode===m?null:m;};
     if(L.icons)for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h)return pick(m);}
     if(L.block)for(const [m,cx,cy,w,h] of L.block.cells)if(x>=L.block.x+cx&&x<L.block.x+cx+w&&y>=L.block.y+cy&&y<L.block.y+cy+h)return pick(m);
