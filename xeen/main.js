@@ -665,7 +665,7 @@ const luckSave=(m,kind)=>XeenHealth.save(kind|0,rulesOn()?XeenRules.statBonus(2*
 const SPECIAL_COND={5:'poisoned',7:'diseased',8:'confused',10:'cursed',13:'cursed',14:'paralysed',16:'confused',22:'stone'};
 function afflict(m,special){const c=SPECIAL_COND[special];if(!c||m.hp<=0||(m.cond&&m.cond[c]))return;
  const luck=statNow(m,6);
- if(rulesOn()){const v=XeenRules.statBonus(luck)+(m.level||1);if(v>0&&1+Math.floor(Math.random()*(v+20))<=v)return;}   /* the game's saving throw: luck and level */
+ if(rulesOn()){const v=XeenRules.statBonus(luck)+levelOf(m);if(v>0&&1+Math.floor(Math.random()*(v+20))<=v)return;}   /* the game's saving throw: luck and level */
  else if(Math.random()*100>=Math.max(5,25-(luck-10)))return;   /* luck helps shake it off */
  (m.cond||(m.cond={}))[c]=true;toast(m.name+' is '+CONDS[c]+'!');if(window.xeenLayout)xeenLayout.draw(true);}
 const canAct=m=>m.hp>0&&XeenHealth.able(m);
@@ -758,7 +758,7 @@ async function castWorld(m,n,inFight){const sp=SPELLS[n]||{},P=play(),pay=()=>pa
   if(m.beacon&&m.beacon.map)P.beacon=null;const r=await choose(n,P.beacon?'A beacon is set.':'No beacon yet.',[...(P.beacon?['Return to the beacon']:[]),'Set the beacon here','Back']);
   const pick=[...(P.beacon?['go']:[]),'set','back'][r];if(pick!=='back'&&pick!==undefined&&!pay())return false;if(pick==='set'){P.beacon=here;toast('Beacon set.');}else if(pick==='go'&&P.beacon.key===side.key){const b=P.beacon;pickArea(b.area);player.x=b.x;player.z=b.z;game.lastSq='';toast('The party returns to the beacon.');}else if(pick==='go')toast('The beacon is in the other world.');else return false;}
  else if(d==='eye'){toast('You see the land around you.');bigMap=true;}
- else if(d==='protection'||d==='sorcery'){if(!P.buffs)P.buffs={};const lv=m.level||1,set=(k,v)=>P.buffs[k]=Math.max(P.buffs[k]||0,v);
+ else if(d==='protection'||d==='sorcery'){if(!P.buffs)P.buffs={};const lv=levelOf(m),set=(k,v)=>P.buffs[k]=Math.max(P.buffs[k]||0,v);
   if(d==='protection'){set('bless',lv);set('hero',lv);set('holy',lv);set('water',1);toast(n+': blessed, heroic, holy and walking on water until the party rests.');}
   else{set('shield',lv);set('levitate',1);P.light=1;lightUp();bigMap=true;toast(n+': shielded, floating, with light and the land in view until the party rests.');}}
  else if(d==='portal'){const T=PORTAL_TOWNS[side.key]||[];const r=classic.on()?(await classic.magic.portal(T.map(t=>mapName(t[1])||t[0])))-1:await choose(n,'To which town?',[...T.map(t=>t[0]),'Back']);if(r<0||r>=T.length)return false;const t=T[r];
@@ -894,9 +894,11 @@ function statNow(m,n,base){let v=((m.stats[n]||{}).value)|0;if(!rulesOn())return
  if(!base)v+=XeenHealth.statChange(m,n)+(((m.tmp||{})[n])|0);return Math.max(0,v);}
 /* how many blows a hero lands in a round (the game's): level / the class's divisor + 1; a bow shoots once */
 const ATTACK_DIVISOR={Barbarian:4,Knight:5,Ninja:5,Paladin:6,Archer:6,Robber:6,Ranger:6,Cleric:7,Druid:7,Sorcerer:8};
+/* a hero's level as it is now, with what a well or shrine has lent for the day: blows, spells and saving throws go by it (1b98:0f89) */
+function levelOf(m){return Math.max(1,(m.level|0)+(m.levelTemp|0));}
 function heroBlow(m,st,held,w){const bow=!!w;w=w||heldWeapon(m);const d=w&&XeenRules.weaponDamage(w),mt=w&&XeenRules.material(w.mat),SB=n=>XeenRules.statBonus(statNow(m,n));
- const n=bow?1:Math.floor((m.level||1)/(ATTACK_DIVISOR[m.cls]||8))+1;let dmg=0;const easy=play().war===0;   /* an Adventurer's game: +5 to hit, and the weapon's part three times over (2667:241c) */
- for(let a=0;a<n;a++){let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+(w?buff('hero'):0)+Math.floor((m.level||1)/(HIT_DIVISOR[m.cls]||1))-(m.cond&&m.cond.cursed?1:0),v;
+ const n=bow?1:Math.floor(levelOf(m)/(ATTACK_DIVISOR[m.cls]||8))+1;let dmg=0;const easy=play().war===0;   /* an Adventurer's game: +5 to hit, and the weapon's part three times over (2667:241c) */
+ for(let a=0;a<n;a++){let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+(w?buff('hero'):0)+Math.floor(levelOf(m)/(HIT_DIVISOR[m.cls]||1))-(m.cond&&m.cond.cursed?1:0),v;
   do{v=1+Math.floor(Math.random()*20);chance+=v;}while(v===20);if(held)chance+=20;if(easy)chance+=5;
   if(chance<(st.ac|0)+10)continue;
   let b=0;if(d){b=d.bonus;for(let i=0;i<d.dice;i++)b+=roll(d.sides);}else if(w)b=roll(w.worn===4?(WEAPON_DIE[w.id-1]||6):weaponDie(m));   /* no weapon: nothing but might */
@@ -1522,7 +1524,7 @@ const SPECIAL_KIND={7:{on:LIVING,save:1,hold:1,asleep:1,text:'falls asleep',shor
  16:{on:st=>st.kind===2,dmg:()=>25,text:'chokes on the spray'},                                   // Insect Spray
  17:{kind:5,dmg:()=>10},                                                                          // Poison Volley: poison arrows
  18:{kind:1,dmg:()=>8}};                                                                          // Magic Arrow: 8, magic
-function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,lv=Math.max(1,m&&m.level||1);
+function spellAttack(n,m){const sp=SPELLS[n]||{},r=rulesSpell(n),a=r&&r.attack,lv=m?levelOf(m):1;
  if(!a){const roll=()=>dice(sp.all||sp.one||[1,6]);return {all:!!sp.all,roll,hit:()=>({dmg:roll()})};}
  const roll=()=>a.per_level?(a.per_level[0]+Math.floor(Math.random()*(a.per_level[1]-a.per_level[0]+1)))*lv:(a.damage||0);
  /* hit(st, foe): what the spell does to one monster: {dmg, held, asleep, text, short} */
