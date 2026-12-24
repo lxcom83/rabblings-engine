@@ -78,8 +78,9 @@ class View{
      seven light pictures of the earlier passes, both corridors: 9.7 steps off in all, against 12.4 for the old fitted numbers, and
      now with every light's own numbers from the file). Shown through the game's LIGHT.DAT darkening maps */
   shades(){if(this.sh)return this.sh;const w=this.R.world||{},b=this.G.shades;let l=w.shades;
-    /* each 12-byte row: shading, start, lead, reach, then 16 and 16 (no light, a candle) or 15 (brighter): what those last two do
-       was not found (the far dark is black in the original with any light) */
+    /* each 12-byte row: shading, start, lead, reach, then 16 and 16 (no light, a candle) or 15 (brighter). The last two (kept by the
+       original at DS:0549 and DS:0547) are the darkness steps from which its drawing routines switch to the small 16-pixel pictures
+       and to another drawer: only at the darkest steps, so nothing shows of it and ours does not copy it */
     if(!l&&b)l=Array.from({length:8},(_,i)=>{const o=i*12,s16=v=>v>32767?v-65536:v;return [b[o+2]&15,b[o],b[o+6]|b[o+7]<<8,s16(b[o+4]|b[o+5]<<8),b.length>=o+12?(b[o+10]|b[o+11]<<8):16];});
     if(!l)l=[[5,56,3,-3,16],[4,46,3,-3,16],[2,39,4,-2,15],[1,30,4,0,15],[0,28,5,0,15],[0,21,6,0,15],[0,18,7,0,15],[0,18,7,0,15]];l=l.map(x=>x.slice());
     return this.sh=l.map(x=>[x[0],x[1],x[2],x[3]||0,x[4]===undefined?16:x[4]]);}
@@ -166,12 +167,13 @@ class View{
        a lantern: 5), counted from your square to the square drawn as whole squares (isqrt(dx^2 + dy^2), as the original's light map),
        is drawn at full brightness, and nothing past it (a face on a square's edge counts with the square beyond it, as there). Measured on DOSBox: ours drew the Void about five times too dark, and
        a floor patch shows up all at once when you step to within 3 squares of it (whole, at full colour), 5 with a lantern. */
-    this.U.uVoid.value=!this.G.uw2&&g.no===8?1:0;
-    /* The light's reach (the row's fourth number) counts whole squares the same way everywhere in the first game: past it, black.
+    this.U.uVoid.value=(!this.G.uw2&&g.no===8)||(this.G.uw2&&g.no>=64&&g.no<72)?1:0;   /* the second game's Ethereal Void (world 8) too: its colours matched ours unshaded on DOSBox (the near floor 245,131,18
+       against 244,129,17; ours drew it at about half that); its reach is the brighter of your light's and the level's, not measured */
+    /* The light's reach (the row's fourth number) counts whole squares the same way everywhere: past it, black.
        Before, the reach was 2 squares a step, as the darkening is (fitted), so with no light ours showed a dim corridor out to
        6.7 squares where the original is black past the third square; over the 30 first-game pairs this rule fits better in
        every one (mean difference 7.24 to 6.80) and leaves the darkening inside the reach as it was. (this.squareReach: tests) */
-    this.U.uTR.value=(this.squareReach??!this.G.uw2)?1:0;this.U.uTile.value.set(Math.floor(P.x),Math.floor(P.y));
+    this.U.uTR.value=(this.squareReach??true)?1:0;   /* the second game too (same light code): over its 26 pairs no worse, the lava hall on level 34 nearer the original (11.9 to 9.8) */this.U.uTile.value.set(Math.floor(P.x),Math.floor(P.y));
     const reach=this.U.uMode.value>1.5?30:Math.max((sh[2]+.5)*this.U.uLU.value-this.U.uLO.value,...this.U.uAmb.value.map(v=>v.z?9:0))+1.5,yaw=-P.yaw;
     for(const [o,v] of this.objs){if(v.npc){const n=o,d=Math.hypot(n.fx-P.x,n.fy-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;const a=Math.atan2(P.x-n.fx,P.y-n.fy),rel=(((n.face||0)-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);let view=Math.round(rel/(Math.PI/4))&7;const act=n.act==='dying'?'die':/^attack/.test(n.act)?n.act:n.act;if(act!=='idle'&&act!=='walk')view=0;
         const l=v.npc.anim(act,view);let i=n.act==='dying'?Math.min(l.length-1,Math.floor(n.t*4.5)):/^attack/.test(n.act)?Math.min(l.length-1,Math.floor(n.t/.7*l.length)):Math.floor(this.anim*(act==='walk'?7:2.5)+(n.i||0))%l.length;
