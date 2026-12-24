@@ -58,10 +58,9 @@ function create(ctx){
  function stays(u){if(!(u.held>0))return false;u.held--;if(!u.held||(ctx.monSave&&ctx.monSave(u.stats))){u.held=0;u.asleep=false;ctx.toast((u.stats.name||'The monster')+' comes to its senses.');return false;}return true;}
  function foeOf(sp){const u=sp.userData;if(u.hp===undefined)u.hp=Math.max(1,u.stats.hp);
   return {sp,name:u.stats.name,st:u.stats,get hp(){return u.hp;},set hp(v){u.hp=v;}};}
- function reward(foes){const P=ctx.play();let exp=0,gold=0;
-  for(const f of foes){if(f.sp.userData.paid)continue;f.sp.userData.paid=true;exp+=f.st.exp||0;gold+=f.st.gold||0;}
-  if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=party().filter(m=>!ctx.gone(m));for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length))*((m.level||1)<15?2:1);   /* an even share, the unconscious included, twice over for heroes below level 15 (measured in the original) */
-  return {exp,gold};}
+ /* what those who fell were worth: given as each one fell (fight-world.js, fell); here only the words for it */
+ function reward(foes){const r={exp:0,gold:0,gems:0,things:[]};for(const f of foes){const p=f.sp.userData.paid;if(!p||!p.things)continue;r.exp+=p.exp;r.gold+=p.gold;r.gems+=p.gems;r.things.push(...p.things);}
+  r.text=[r.exp&&'+'+r.exp+' experience',r.gold&&'+'+r.gold+' gold',r.gems&&'+'+r.gems+(r.gems===1?' gem':' gems'),...r.things.map(t=>'found: '+t)].filter(Boolean).join(', ');return r;}
  const sfx=(n,v)=>{if(ctx.sound)ctx.sound(n,v);};
  /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
  const SPELL_SFX=['pow1','spell001','fire','elecspel','splash3','hiss','photon'];
@@ -71,7 +70,7 @@ function create(ctx){
  function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
   if(dmg&&f.sp&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}   /* a blow wakes a sleeper */
   if(!dmg){sfx('miss');ctx.toast(m.name+' misses.');return;}sfx(powOf(m));
-  ctx.hurtFoe(f,dmg,m.name+' hits',ctx.play());if(f.hp<=0&&style()!=='classic'){const r=reward([f]);if(r.exp||r.gold)ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':''));}}
+  ctx.hurtFoe(f,dmg,m.name+' hits',ctx.play());if(f.hp<=0&&style()!=='classic'){const r=reward([f]);if(r.text)ctx.toast(r.text);}}
 
  // ---------- where monsters are ----------
  const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
@@ -143,7 +142,7 @@ function create(ctx){
      memberStrikes(m,f);await wait(250);if(gen!==game.gen)return;}
     if(M.escaped){M.escaped=false;if(back){back();back=null;}break;}
     if(fled){ctx.toast('The party runs away!');if(back){back();back=null;}ctx.runFrom(foes[0].sp);break;}
-    if(!foes.some(f=>f.hp>0)){const r=reward(foes);await ctx.choose('Victory!','The party wins: +'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':'')+'.',['Carry on']);break;}
+    if(!foes.some(f=>f.hp>0)){const r=reward(foes);await ctx.choose('Victory!','The party wins: '+(r.text||'nothing more')+'.',['Carry on']);break;}
     for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const u=up();if(!u.length)break;
      if(a===0&&stays(f.sp.userData))break;if(f.sp.userData.held>0)break;
      const m=u[Math.floor(Math.random()*u.length)];attacked(f.sp);hitMember(f,m,blocking.has(m));await wait(450);if(gen!==game.gen)return;}}
@@ -194,7 +193,7 @@ function create(ctx){
   if(dmg&&sp.userData.asleep){sp.userData.held=0;sp.userData.asleep=false;}   /* a blow wakes a sleeper */
   if(F)F.burst(mid(sp),dmg?kind:-1);sfx(!dmg?'miss':spell?SPELL_SFX[kind|0]||'pow1':powOf(m));if(!dmg){if(F)F.float(mid(sp),'miss','#cfc8b8');ctx.toast(m.name+' misses the '+f.name+'.');return;}
   if(F)F.float(mid(sp),String(dmg),'#ffd860');if(f.hp-dmg<=0&&F)F.sink(sp);else if(F&&F.flinch)F.flinch(sp);
-  ctx.hurtFoe(f,dmg,spell?m.name+'\'s '+spell+' hits':m.name+' hits',ctx.play());if(f.hp<=0){const r=reward([f]);if(r.exp||r.gold)setTimeout(()=>ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':'')),600);}}
+  ctx.hurtFoe(f,dmg,spell?m.name+'\'s '+spell+' hits':m.name+' hits',ctx.play());if(f.hp<=0){const r=reward([f]);if(r.text)setTimeout(()=>ctx.toast(r.text),600);}}
  function shotHit(m,f,die){if(ctx.gameRules&&ctx.gameRules()&&ctx.heroBlow){const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);if(b)return ctx.heroBlow(m,f,b);}const acc=stat(m,5);if(Math.random()*100>=Math.max(10,60+(acc-10)*3-f.st.ac))return 0;return Math.max(1,ctx.roll(die)+Math.floor(m.level/2));}
  function used(m){M.pick=null;if(M.turns)heroDone(m);else ready.set(m,now()+recovery(m));hud();}
  /* quiet: a mouse-look click; with nothing to hit it just looks around and says nothing */

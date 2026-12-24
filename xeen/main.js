@@ -268,7 +268,7 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=aw
  await loadSave(d,a);}
 /* put a saved game into play */
 async function loadSave(d,a){unmoved='new';
- for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a){const P=sides[k].play=d.plays[k];P.gid=XeenSaves.gidOf(d);if(P.slot!=null){const L=slotList()[P.slot];if(!L||!sameGame(L.gid,P.gid))P.slot=null;}if(!P.marks)P.marks=new Map();}   /* its place may have gone to another game since */
+ for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a){const P=sides[k].play=d.plays[k];P.gid=XeenSaves.gidOf(d);if(P.slot!=null){const L=slotList()[P.slot];if(!L||!sameGame(L.gid,P.gid))P.slot=null;}if(!P.marks)P.marks=new Map();fights.owed(P);}   /* its place may have gone to another game since */
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves from before levels followed the game's tables: put full hit and spell points right */
  for(const pl of new Set(Object.values(sides).map(x=>x.play)))if(pl&&pl.party&&!pl.tables){pl.tables=1;for(const m of [...pl.party.members,...(pl.roster||[])]){setMax(m);m.hp=Math.min(m.hp,m.maxHp);m.sp=Math.min(m.sp,m.maxSp);}}
@@ -788,8 +788,8 @@ function recordSpells(m){const D=rulesOn()&&XeenRules.data.spells,L=D&&D.schools
 function knownSpells(m){if(!m.spells){const own=recordSpells(m);if(own){m.spells=new Set(own);return own;}m.spells=new Set();if((SCHOOLS[m.cls]||'').includes('c')&&canLearn(m,'First Aid'))m.spells.add('First Aid');if((SCHOOLS[m.cls]||'').includes('s')&&canLearn(m,'Magic Arrow'))m.spells.add('Magic Arrow');}
  return [...m.spells];}
 const dice=([n,d,b])=>{let t=b||0;for(let i=0;i<n;i++)t+=roll(d);return t;};
-function hurtFoe(f,dmg,who,P){f.hp-=dmg;toast(who+' '+f.name+' for '+dmg+(f.hp<=0?' and kills it!':''));if(f.hp<=0)removeFoe(f);}
-/* a monster is gone for good */
+function hurtFoe(f,dmg,who,P){f.hp-=dmg;toast(who+' '+f.name+' for '+dmg+(f.hp<=0?' and kills it!':''));if(f.hp<=0)fights.fell(f);}   /* what a fall is worth and what it changes: one place for every way of fighting (fight-world.js) */
+/* a monster is gone for good (called by fights.fell alone) */
 function removeFoe(f){const P=play();{f.sp.userData.dead=true;f.sp.visible=false;{const c=world.monSq.get(f.sp.userData.sq);if(c)world.monSq.set(f.sp.userData.sq,c-1);}if(!P.killed)P.killed=new Set();P.killed.add(f.sp.userData.key);}}
 async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  const r=await choose(m.name+': cast which spell?','SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+costText(n,m)+')'),'Back']);if(gen!==game.gen||r>=ks.length)return false;
@@ -1472,9 +1472,9 @@ const combat=XeenCombat.create({standing,harmOf,monsterStrike,noteFight:()=>note
  halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),
  runFrom:sp=>{const u=sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);
   if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&canStand(bx,by)&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=performance.now()+2500;}});
-const fights=XeenFightWorld.create({fx:adlib,fly:async L=>{game.flying=L;flat.again();if(L)await new Promise(r=>setTimeout(r,110));},S,player,game,play,world:()=>world,facing,side:()=>side.key,mapId:()=>{const c=hereMaze();return c?c.id:0;},screen:()=>classic.fight,wallBetween,moveMonster,monSave,remove:removeFoe,heroBlow,weaponDie,shieldOf,hurtHero,spellAttack,castOnOne,castWorld,payFor,onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,spells:()=>SPELLS,
+const fights=XeenFightWorld.create({fx:adlib,fly:async L=>{game.flying=L;flat.again();if(L)await new Promise(r=>setTimeout(r,110));},S,player,game,play,world:()=>world,facing,side:()=>side.key,mapId:()=>{const c=hereMaze();return c?c.id:0;},screen:()=>classic.fight,wallBetween,moveMonster,monSave,remove:removeFoe,lies:classicFights,flags:flagsMigrated,keep:g=>{const P=play(),it={name:gearName(g),g,level:1};(P.pack=P.pack||[]).push(it);return it.name;},heroBlow,weaponDie,shieldOf,hurtHero,spellAttack,castOnOne,castWorld,payFor,onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,spells:()=>SPELLS,
  free:freely,has:n=>!!getArt(n),kindOf:n=>{const a=(rulesSpell(n)||{}).attack;return a&&a.kind>=0&&a.kind<7?[0,6,1,2,3,4,5][a.kind]:6;},harmOf,lookOf:sp=>{const u=sp.userData;return u.anim?monsterLook(u,u.anim,flat.beat,performance.now()):0;},behind:()=>flat.px,sound:n=>{if(n)snd.play(n);},toast,passTime,partyFalls,save:saveGame,noteFight:()=>notePos(true),draw:()=>{if(window.xeenLayout)xeenLayout.draw(true);},panelSays,after:()=>{if(!game.busy){game.lastKey='';checkEvents();}},
- mark:(k,v)=>{const P=play();flagsMigrated(P);if(!P.marks.has(k))P.marks.set(k,new Set());P.marks.get(k).add(v);},unmark:(k,v)=>{const m=play().marks.get(k);if(m)m.delete(v);},receive:v=>give(0x15,v),specialName:v=>specialName(v)||'',
+ receive:v=>give(0x15,v),specialName:v=>specialName(v)||'',
  runChance:()=>{const c=hereMaze();return c&&c.locks?c.locks.run|0:0;},turnBy:d=>{player.yaw-=d*Math.PI/2;snapToSquare();game.lastKey=game.lastSq+':'+facing();},flee:()=>{const r=runSpot();if(r){teleport(r.id,r.x,r.y);snapToSquare();}monAt='';}});
 {const mm=combat.attack;combat.attack=(...a)=>classicFights()?fights.shoot():mm(...a);const esc0=combat.escape;combat.escape=()=>{fights.escape();esc0();};}
 // ---------- each frame ----------

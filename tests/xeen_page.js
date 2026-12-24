@@ -82,6 +82,20 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    ok(/attack/i.test(await pg.textContent('#msg')),'then the fight starts');
    for(let i=0;i<80&&await pg.evaluate(()=>lab.game.busy);i++){const t=await pg.textContent('#msg');const w=/attack!|wins/.test(t)?1:1;await pg.keyboard.press(String(w));await pg.waitForTimeout(350);}
    ok(await pg.evaluate(()=>!lab.game.busy&&lab.play().party.members.some(m=>m.exp>0)),'and can be won');await pg.context().close();}
+  console.log('What a fall is worth, in every way of fighting (Classic, painted: xeen_classic_page.js)');
+  for(const [name,set] of [['the fight menu',{...CLASSIC,screen:'x'}],['real time',{...CLASSIC,screen:'r',fight:'r'}],['taking turns',{...CLASSIC,screen:'r',fight:'r'}],['dice of ours, no rules',{...CLASSIC,screen:'r',fight:'r'}]]){
+   const pg=await open(FX.playable({monsters:[[8,8]]}),set),r=await pg.evaluate(async name=>{const P=lab.play(),M=P.party.members,wait=ms=>new Promise(r=>setTimeout(r,ms));P.gold=0;P.gems=0;P.exp=0;P.killed=null;P.marks.set(0x68,new Set([23]));M.forEach(m=>{m.exp=0;m.awards=[];m.cond={};m.hp=m.maxHp=90;m.stats.forEach(s=>s.value=100);});if(/no rules/.test(name))XeenRules.data.characters=null;
+    const sp=[...lab.world.mons.values()][0],u=sp.userData;u.key='clouds:78:8';u.hp=1;u.stats=Object.assign({},u.stats,{index:89,exp:600,gold:70,gems:3,drop:6,ac:0,strikes:0});lab.moveMonster(sp,8,8);if(name==='taking turns')lab.combat.toggleTurns();
+    const B=()=>[...document.querySelectorAll('#msg button')].filter(b=>b.offsetParent);
+    for(let i=0;i<80&&!u.dead;i++){if(name==='the fight menu'){if(!game.busy)lab.startFight([sp]);const b=B();if(b.length)(b.find(x=>/Fight/.test(x.textContent))||b[0]).click();}else lab.combat.attack(sp);await wait(250);}
+    const c=P.marks.get(0x14)||new Set();fights.fell({sp,st:u.stats});   /* and never twice */
+    return {dead:!!u.dead,flag:c.has(60),quest:P.marks.get(0x68).has(23),sceptre:(P.marks.get(0x15)||new Set()).has(90),n:(P.qcount||{})[90],awards:M.every(m=>m.awards.includes(42)),exp:P.exp,each:M.every(m=>m.exp>0),gold:P.gold,gems:P.gems,things:(P.pack||[]).length};},name);
+   ok(r.dead&&r.flag&&!r.quest&&r.sceptre&&r.n===1&&r.awards,name+': Lord Xeen falls: remembered, his quest over, the sceptre with the party, an award for everyone '+JSON.stringify(r));
+   ok(r.exp===600&&r.each&&r.gold===70&&r.gems===3&&r.things===1,'  and once: the lesson, the gold, the gems and the thing he carried');await pg.context().close();}
+  {const pg=await open(FX.playable(),CLASSIC),r=await pg.evaluate(async()=>{const P=lab.play();const out=[];const go=async f=>{f(lab.play());saveGame();const a=advOf(lab.side.key);await loadSave(readSave(a),a);const Q=lab.play();out.push([11,60,104].filter(v=>(Q.marks.get(0x14)||new Set()).has(v)).join()+'|'+(Q.qcount||{})[90]+'|'+Q.party.members.filter(m=>m.awards.includes(42)).length);};
+    P.endsKept=1;await go(P=>{P.killed=new Set(['clouds:41:28','clouds:29:27','clouds:78:8','dark:41:28']);P.party.members.forEach(m=>m.awards=[]);});await go(()=>{});
+    await go(P=>{P.party.members[0].awards=[];});await go(P=>{P.marks.get(0x15).delete(90);P.qcount={};P.marks.get(0x14).add(75);});return out;});
+   ok(r[0]==='11,60,104|1|3'&&r[1]===r[0],'a game played before this, already mended once or not, is put right as it is loaded, and only once '+r.slice(0,2).join(' '));ok(r[2]==='11,60,104|1|2'&&/undefined/.test(r[3]),'what was used up since is not given again');await pg.context().close();}
   console.log('Resting');
   {const pg=await open(FX.playable(),CLASSIC);await pg.evaluate(()=>{const m=lab.play().party.members;m[0].hp=0;m[1].hp=1;m[1].sp=0;m[2].hp=1;m[2].cond={poisoned:true,paralysed:true};Math.random=()=>.5;lab.rest();});await pg.waitForTimeout(300);
    ok(await pg.P('P.party.members.every(m=>m.hp===m.maxHp)&&P.party.members[1].sp===P.party.members[1].maxSp'),'food and eight hours: everyone whole, the unconscious too');ok(await pg.P('JSON.stringify(P.party.members[2].cond)')==='{"poisoned":2}','paralysis wears off, poison gets worse');
