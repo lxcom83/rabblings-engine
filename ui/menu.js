@@ -98,6 +98,7 @@ function create(cfg){
   const skin=cfg.skin||'../ui/skins/bronze/',game=cfg.game;
   const store=root.RabOptions?root.RabOptions.store(game):{get:(n,f)=>f,set:()=>{}};
   if(!document.getElementById('rab-menu-css')){const s=document.createElement('style');s.id='rab-menu-css';s.textContent=css(skin);document.head.appendChild(s);}
+  const HOWC=()=>typeof cfg.how==='function'?cfg.how():cfg.how;   /* the slider's options (a RabOptions.game object), or a function giving it */
   const acts=cfg.controls||[];
   /* With the shared controller module (input/pad.js) the actions, keys and controller buttons are its own: it does the
      remapping, and this tab only shows and changes them. Without it, the menu remaps keys itself (below). */
@@ -172,17 +173,17 @@ function create(cfg){
 
   /* ---------- the menu ---------- */
   let isOpen=false,hidden=false,tab='how',back=null,draft=null,howDraft=null;
-  const TABS=[['how','How it plays',()=>!!cfg.how],['controls','Controls',()=>C.list().length>0],['sound','Sound and screen',()=>!!((cfg.sound&&cfg.sound.length)||(cfg.screen&&cfg.screen.length))],
+  const TABS=[['how','How it plays',()=>!!HOWC()],['controls','Controls',()=>C.list().length>0],['sound','Sound and screen',()=>!!((cfg.sound&&cfg.sound.length)||(cfg.screen&&cfg.screen.length))],
     ['saves','Saves',()=>!!cfg.saves],['mods','Mods',()=>!!cfg.mods]];
   const shown=()=>TABS.filter(t=>t[2]());
-  function fresh(){draft={keys:{},pads:{},rows:new Map(),touch:null};howDraft=cfg.how?Object.assign({},cfg.how.set):null;}
+  function fresh(){draft={keys:{},pads:{},rows:new Map(),touch:null};howDraft=HOWC()?Object.assign({},HOWC().set):null;}
   const rows=()=>[...(cfg.sound||[]),...(cfg.screen||[])];
   const rowVal=r=>draft.rows.has(r.k)?draft.rows.get(r.k):r.get();
   function changes(){const out=[];for(const r of rows())if(draft.rows.has(r.k)&&draft.rows.get(r.k)!==r.get())out.push(r.k);
     for(const k in draft.keys)if(JSON.stringify(draft.keys[k])!==JSON.stringify(C.keys(k)))out.push('keys');
     for(const k in draft.pads)if(JSON.stringify(draft.pads[k])!==JSON.stringify(C.pads(k)))out.push('pads');
     if(draft.touch&&root.RabPad&&draft.touch!==root.RabPad.inputPref().touch)out.push('touch');
-    if(howDraft)for(const k in howDraft)if(howDraft[k]!==cfg.how.set[k])out.push('how');return [...new Set(out)];}
+    if(howDraft)for(const k in howDraft)if(howDraft[k]!==HOWC().set[k])out.push('how');return [...new Set(out)];}
   function open(){if(isOpen)return;isOpen=true;fresh();if(!shown().some(t=>t[0]===tab))tab=(shown()[0]||['how'])[0];
     try{cfg.pause&&cfg.pause();}catch(e){console.error(e);}
     if(document.exitPointerLock)try{document.exitPointerLock();}catch(e){}
@@ -199,7 +200,7 @@ function create(cfg){
         const v=draft.keys[k];if(JSON.stringify(v)===JSON.stringify(a.keys))delete remap[k];else remap[k]=v.slice();}
       store.set('keys',remap);buildMap();}
     if(draft.touch&&root.RabPad)root.RabPad.setInputPref(draft.touch,false);
-    if(howDraft){for(const k in howDraft)if(howDraft[k]!==cfg.how.set[k]){if(k==='diff'&&cfg.how.difficulty)cfg.how.difficulty(howDraft[k]);else cfg.how.choose(k,howDraft[k]);}}
+    if(howDraft){for(const k in howDraft)if(howDraft[k]!==HOWC().set[k]){if(k==='diff'&&HOWC().difficulty)HOWC().difficulty(howDraft[k]);else HOWC().choose(k,howDraft[k]);}}
     fresh();try{cfg.onApply&&cfg.onApply(ch);}catch(e){console.error(e);}draw();}
   function ask(text,choices){const a=document.createElement('div');a.className='rab-ask';const d=document.createElement('div');const p=document.createElement('p');p.textContent=text;d.appendChild(p);
     const row=document.createElement('div');row.className='rab-seg';for(const [l,f] of choices){const b=document.createElement('button');b.textContent=l;b.onclick=()=>{a.remove();f&&f();};row.appendChild(b);}
@@ -209,7 +210,7 @@ function create(cfg){
   const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;};
   function draw(){if(!back)return;const keepScroll=back.querySelector('.rab-body');const sc=keepScroll?keepScroll.scrollTop:0;back.innerHTML='';
     const m=el('div','rab-menu');m.setAttribute('role','dialog');m.setAttribute('aria-label','Rabblings menu');
-    const h=el('header');h.appendChild(el('i'));const ht=el('div');ht.appendChild(el('b',null,cfg.title||'Game'));
+    const h=el('header');h.appendChild(el('i'));const ht=el('div');ht.appendChild(el('b',null,(typeof cfg.title==='function'?cfg.title():cfg.title)||'Game'));
     ht.appendChild(el('small',null,cfg.noPause?'The game carries on while this menu is open.':'Paused. Nothing moves until you resume.'));h.appendChild(ht);m.appendChild(h);
     const tabs=el('div','rab-tabs');for(const [k,l] of shown()){const b=el('button',tab===k?'on':'',l);b.onclick=()=>{tab=k;waiting=null;draw();};tabs.appendChild(b);}m.appendChild(tabs);
     const body=el('div','rab-body');m.appendChild(body);
@@ -227,7 +228,7 @@ function create(cfg){
     else if(tab==='sound'){for(const r of rows())if('def' in r)draft.rows.set(r.k,r.def);}
     else if(tab==='how'&&howDraft){for(const k in howDraft)if(k!=='diff')howDraft[k]='c';}
     draw();}
-  function drawHow(b){const H=cfg.how,opts=H.opts||[];
+  function drawHow(b){const H=HOWC(),opts=H.opts||[];
     const lvl=()=>{let n=0;for(const o of opts){if(howDraft[o.k]==='r')n++;else break;}return opts.every((o,i)=>(i<n)===(howDraft[o.k]==='r'))?n:null;};
     const ends=el('div','rab-ends');ends.append(el('span',null,'Classic'),el('span',null,'Full Rabblings Engine'));b.appendChild(ends);
     const s=el('div','rab-slider');s.appendChild(el('div','track'));const n=opts.length;

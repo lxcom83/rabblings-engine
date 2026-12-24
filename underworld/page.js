@@ -275,12 +275,20 @@ function stats(){const P=game&&game.P;if(!P)return;const b=$('bars').children;b[
 /* which music fits: death, a fight, low health, the map, or wandering */
 function moodNow(){if(!game||!game.P)return;const P=game.P;if(P.dead)return mood('death');if(panel==='map')return mood('map');
   const fight=game.npcs().some(n=>n.hunting>0&&n.act!=='dying'&&game.dist(n)<8);if(fight)return mood('combat');if(P.hp<P.maxhp*.3)return mood('injured');mood('explore');}
-setInterval(()=>{if(running)moodNow();},1500);
+setInterval(()=>{if(running&&!menuHold)moodNow();},1500);
 function update(dt){const P=game.P;if(!panel&&!game.conv&&$('talk').hidden){const k=c=>keys[c]?1:0;game.step(dt,{fwd:k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown'),side:k('KeyD')-k('KeyA'),turn:k('ArrowRight')-k('ArrowLeft'),walk:!!(keys.ShiftLeft||keys.ShiftRight),jump:!!keys.Space,down:!!keys.KeyQ});
     if(charge>=0){charge=Math.min(1,charge+dt*game.drawRate());$('power').hidden=false;$('power').firstChild.style.width=charge*100+'%';}
     if(!P.dead){autoT+=dt;if(autoT>120){autoT=0;save('auto');}}}
   if(dirty.size){if(dirty.has('level')){view.level();save('auto');if(LAB)$('lvl').value=game.no;}else{if(dirty.has('tiles'))view.walls();if(dirty.has('things')||dirty.has('doors')||dirty.has('tiles'))view.sync();}if(dirty.has('inv')&&panel==='bag')bag();if(dirty.has('barter')&&game.conv)trade();dirty.clear();stats();}}
-function loop(t){if(!running||!game||!game.P)return;const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);draw(dt);}
+let menuHold=false;   /* the Rabblings menu (uwmenu.js) is open: the world is drawn, nothing moves */
+function loop(t){if(!running||!game||!game.P)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(menuHold){view.frame(0);return;}update(dt);draw(dt);}
 function draw(dt){view.frame(dt);arm(dt);const P=game.P;if(tick++%6===0){const h=mouse.on&&!drag?target(mouse.x,mouse.y):target(0,0);aimAt=mouse.on&&!drag?h:h;const o=h&&h.o,ok=o&&h.d<6&&!(o.id===327&&!o.found)&&![366,367,365].includes(o.id);$('aim').textContent=ok?nice(o):'';game.aimThing=o||null;cv.style.cursor=o&&h.d<3?'pointer':'default';const d=Math.round(P.yaw/(Math.PI/4))&7;$('compass').textContent=['N','NE','E','SE','S','SW','W','NW'][d];if(panel)$('aim').textContent='';}}
+if(window.UWMenuSetup)UWMenuSetup({opt,
+  hold:b=>{menuHold=b;for(const k in keys)keys[k]=false;charge=-1;try{if(AC){if(b&&AC.state==='running')AC.suspend();else if(!b&&AC.state==='suspended')AC.resume();}}catch(e){}if(!b)last=performance.now();},
+  playing:()=>!!(running&&game&&game.P),which:()=>which,title:()=>which?NAMES[which]:'Ultima Underworld',
+  saves:()=>which?saves(which):[],store:()=>which?saveStore(which):null,load:n=>loadGame(which,n),
+  light:()=>view?view.U.uMode.value:+(opt.get('light')||0),setLight:v=>{opt.set('light',v);if(view)view.U.uMode.value=v;},
+  mute:()=>mute,setMute:v=>{mute=!!v;opt.set('mute',v?'1':'0');sndVol();},sndVol,
+  ownMenu:()=>{if(running&&game&&!panel)menu();},mods:()=>modList,view:()=>view});
 window.UWPage={msg:t=>{try{ui.msg(t);}catch(e){}},take,front,snd:()=>{let rms=0;if(SND.an){const d=new Float32Array(2048);SND.an.getFloatTimeDomainData(d);rms=Math.sqrt(d.reduce((a,v)=>a+v*v,0)/d.length);}return {node:!!SND.node,song:SND.song,mood:SND.mood,fx:SND.fx.length,ctx:AC&&AC.state,rms};},play:s=>play(s),get game(){return game;},get view(){return view;},update,draw,show,closeAll,start:async(g,o)=>{await start(g);game.newPlayer(Object.assign({name:'Tester',cls:'fighter'},o));begin();},stop(){running=false;},go(){running=true;last=performance.now();},act,target,useAhead,save,loadGame,talkNext,showTitle,create};
 })();
