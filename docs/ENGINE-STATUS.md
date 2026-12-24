@@ -31,6 +31,7 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Game | Status | Notes |
 |---|---|---|
 | Doom, Heretic, Hexen maps (Ascension style) | Working | Maps played as Rabblings Ascension levels. Hexen scripts: read, not yet run |
+| Ascension: pace and feel | Working, new | Runs by default at the classic shooters' speed with glide (Shift walks); a free first spell, an instant close-range spray, a burst; monsters hear spells, hunt round corners, open doors, lie in wait and turn on each other; knock-back; sounds made in the page (stand-ins); kills, secrets and time at the end. The rules and numbers are in `ascension/feel.js`, the sounds in `ascension/sfx.js`; the page itself still holds the drawing and is due to be split into modules |
 | Doom II, TNT and Plutonia, as the originals | Early test, not yet Stage 2 | Lighting, moving rooms, combat, music, menus, map screen and saves; monsters, demos and help screens still to do. See `doom/ORIGINAL-VS-OURS.md` |
 | World of Xeen (Clouds, Darkside, both joined) | Partly working | Stage 2, being tested. Plays from New Game; not yet played through to the end. New players start with free movement, by the owner's decision (24 Dec 2026); step-by-step movement is a choice in its options. Details below |
 | Swords of Xeen | Partly working | Stage 2, being tested; not yet played through. On World of Xeen's rules with its own monsters (read from its program), weapons, quest items and guilds (`rulesets/xeen-swords`). Its own title, endings and four special shops are in |

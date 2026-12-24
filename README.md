@@ -65,6 +65,8 @@ node tests/xeen.js
 node tests/roa2.js
 node tests/thunder.js
 node tests/quarantine.js
+node tests/ascension.js                                 # Ascension's pace and rules (ascension/feel.js)
+python3 tests/ascension_page.py [screenshots folder]    # Ascension's demo in a real browser
 python3 tests/pad.py <three r128 three.min.js>        # game controllers, with a pretend controller
 python3 tests/view3d.py                               # the shared 3D view: full view, field of view, upscaling (needs a local server on port 8123)
 ```
