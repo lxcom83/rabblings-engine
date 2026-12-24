@@ -34,7 +34,7 @@ function readHero(b){
     // (stub 52 writes them). Their names are GLOBLTXT.LTX 44-50 and their signs CMASK.LTX 11-17.
     illnesses:[0,1,2,3,4,5,6].map(k=>{const o=0xc0+(k+1)*5;return {illness:k+1,state:b[o],days:b[o+1],hurt:b[o+2],worse:b[o+3],flags:b[o+4]};})};
   ATTRIBUTES.forEach((k,i)=>h.attributes[k]=tri(i));
-  for(let s=0;s<23;s++){const o=0x1a8+s*27,id=u16(b,o);if(id)h.items.push({slot:s,item:id,extra:u16(b,o+6)});}
+  for(let s=0;s<31;s++){const o=0x1a8+s*27,id=u16(b,o);if(id)h.items.push({slot:s,item:id,extra:u16(b,o+6)});}
   return h;}
 function readHeroes(bytes){const out=[];for(let o=0;o+HERO_SIZE<=bytes.length;o+=HERO_SIZE)out.push(readHero(bytes.subarray(o,o+HERO_SIZE)));return out;}
 
@@ -114,10 +114,10 @@ function rulesYAML(rules,heroes,extra){
   if(heroes)out.heroes=heroes.map(h=>describeHero(h,rules));
   return ('# Realms of Arkania 2 rules and heroes'+toYAML(out)+'\n').replace(/^\n/,'');}
 
-// Worn gear. A hero record has 23 item places: 0-14 are worn, 15-22 are the pack. The heroes who join the party show
+// Worn gear. A hero record has 31 item places (the program walks 0 to 0x1e): 0-14 are worn, 15-30 are the pack. The heroes who join the party show
 // that a piece of armour sits in the place named by its item group (0 head, 1 armour, 5 legs, 10 torso, 14 feet; we put
 // shields, group 9, in place 9) and the weapon in hand in place 3. Two-handed weapons (group 6) leave no hand for a shield.
-const PACK_FIRST=15,PACK_LAST=22,WEAPON_SLOT=3,SHIELD_SLOT=9;
+const PACK_FIRST=15,PACK_LAST=30,WEAPON_SLOT=3,SHIELD_SLOT=9;
 const SLOT_NAMES={0:'head',1:'armour',3:'weapon hand',5:'legs',9:'shield',10:'torso',14:'feet'};
 function wornSlot(it){if(!it)return -1;if(it.type&1)return it.group>=0&&it.group<=14?it.group:-1;if(it.type&2)return WEAPON_SLOT;return -1;}
 function freePackSlot(h){for(let s=PACK_FIRST;s<=PACK_LAST;s++)if(!h.items.some(x=>x.slot===s))return s;return -1;}

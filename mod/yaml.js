@@ -19,7 +19,7 @@ function parseYaml(text){const raw=text.replace(/\r/g,'').split('\n');
   if(s[0]==='"'){const m=s.match(/^("(?:[^"\\]|\\.)*")\s*(#.*)?$/);if(!m)bad('the text in quotes is not closed properly');try{return JSON.parse(m[1]);}catch(e){bad('the text in quotes is not written properly');}}
   {let q=false;for(let k=0;k<s.length;k++){const c=s[k];if(q){if(c==='\\')k++;else if(c==='"')q=false;}else if(c==='"')q=true;else if(c==='#'&&k>0&&/\s/.test(s[k-1])){s=s.slice(0,k).trim();break;}}}   /* a note after a value, outside quotes */
   if(s[0]==='['){if(s[s.length-1]!==']')bad('a [ list is not closed with ]');return split(s.slice(1,-1)).map(val);}
-  if(s[0]==='{'){if(s[s.length-1]!=='}')bad('a { group is not closed with }');const o={};for(const part of split(s.slice(1,-1))){const m=part.trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)bad('cannot read "'+part.trim().slice(0,30)+'" inside { } (expected name: value)');o[m[1]]=val(m[2]);}return o;}
+  if(s[0]==='{'){if(s[s.length-1]!=='}')bad('a { group is not closed with }');const o={};for(const part of split(s.slice(1,-1))){const m=part.trim().match(/^([A-Za-z_][\w]*|"[^"\\]+"):(.*)$/);if(!m)bad('cannot read "'+part.trim().slice(0,30)+'" inside { } (expected name: value)');o[m[1].replace(/"/g,'')]=val(m[2]);}return o;}
   if(s==='true'||s==='false')return s==='true';if(s==='null'||s==='')return null;if(/^-?\d+(\.\d+)?$/.test(s))return +s;return s;};
  const tag=(o,n)=>{if(o&&typeof o==='object')Object.defineProperty(o,'__line',{value:n,enumerable:false});return o;};
  function block(ind){if(i>=L.length)return null;const l=at(i);if(indent(l)<ind)return null;

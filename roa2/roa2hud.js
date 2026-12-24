@@ -26,13 +26,9 @@ function face(u){const h0=u.side==='party'?heroRecord(u):null;const k=(u.side||'
 // ---- spells: cost, what it does and its kind, from our battle spell rules (roa2spells.js; stand-ins where the
 // game's own numbers are not found yet)
 function spellView(u,s,used,pins){const R=(ROA2SPELLS.BATTLE_SPELLS||{})[s.id]||{};const b=battle;
-  let cost=s.cost>0?s.cost+' AE':'varies',does='';
-  if(R.does==='damage'){if(R.dice){const m=/^(\d+)d(\d+)$/.exec(R.dice);if(R.cost==='damage'&&m)cost=m[1]+'-'+(m[1]*m[2])+' AE';does='One foe: '+R.dice.toUpperCase()+' damage'+(R.cost==='damage'?', you pay what it does':'');}
-    else if(R.dice_per){cost=R.dice_per+'-'+R.dice_per*R.max_dice+' AE';does='One foe: 1D6 for every '+R.dice_per+' AE spent, up to '+R.max_dice+'D6'+(R.armour?', armour counts':'');}}
-  else if(R.does==='heal'){cost='1-'+(u.astral||0)+' AE';does=(R.touch?'A friend next to you, or yourself':'A friend')+': 1 life for each AE spent';}
-  else if(R.does==='status'){does='One foe: '+R.status+' for '+R.rounds+' round'+(R.rounds===1?'':'s')+(R.wakes_when_hurt?', wakes if hurt':'');}
-  else if(R.does==='attack'){does='One foe: attack '+(R.attack>0?'+':'')+R.attack+' for the rest of the fight';}
-  const kind=R.does==='damage'?'harm':R.does==='heal'?'heal':'control';
+  let cost=s.cost>0?s.cost+' AE':'varies',does=ROA2SPELLS.describe(s,u)||'';
+  if(R.does==='fire'||R.cost)cost='varies';
+  const kind=ROA2SPELLS.kindOf(s);
   const chance=Math.round(100*b.S.chance(u,s,0,(b.spellRules||{}).cast_bonus));
   return {id:s.id,name:s.name,cost,chance,kind,does,pinned:pins.includes(s.id),used:used[s.id]||0};}
 function spellLists(u){const b=battle;if(!b||!b.S||!u)return null;const all=S().spellsOf(b,u),can=b.S.castable(b,u,all);
@@ -57,7 +53,7 @@ const itemName=x=>{const i=itemOf(x);return i&&i.name;};
 function packWeapons(u){if(!u||!u.items)return [];const P=ROA2CHARS.PACK_FIRST;
   return u.items.filter(x=>x.slot>=P&&ROA2CHARS.wornSlot(itemOf(x))===ROA2CHARS.WEAPON_SLOT).map(x=>({slot:x.slot,name:itemName(x)})).filter(x=>x.name);}
 function refit(u){try{const f=ROA2DIFF.hero(ROA2FIGHT.heroFighter(u.hero||u,fightCtx()),battle.difficulty||diffK());
-  for(const k of ['attack','parry','damage','weapon','missile','attacks','armour'])if(k in f)u[k]=f[k];}catch(e){console.warn('refit',e);}}
+  for(const k of ['attack','parry','damage','weapon','missile','attacks','armour'])if(k in f)u[k]=f[k];u.broken=false;if(window.ROA2SPELLS)ROA2SPELLS.reapply(u);}catch(e){console.warn('refit',e);}}
 function changeWeapon(u,slot){const b=battle;banner=null;if(!u||!S().canPay(b,u,'weapon'))return;
   const r=ROA2CHARS.wear(u.hero||u,slot,rules.items);if(!r.ok){say(r.why);return;}
   refit(u);b.mp.set(u.id,S().mpOf(b,u)-S().MP_COST.weapon);b.log.push([b.round,u.name,'takes the '+(u.weapon||'weapon'),null]);say(u.name+' now fights with the '+(u.weapon||'weapon')+'.');}

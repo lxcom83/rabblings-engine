@@ -107,7 +107,7 @@ function waresIn(g,m){g.fill(15,2,208,135,[0,0,0]);const P=getParty(),B=m.buy,su
     const p=itemPic(o.item);if(p)g.put(p,x,y);const pr=o.price>=100&&o.price%100===0?'D '+o.price/100:o.price>=10?'S '+Math.round(o.price/10):'B '+o.price;
     g.text(pr,x+20,B?y:y+4,WHITE);if(B)g.text('oz '+((rules.items[o.item-1]||{}).weight||0),x+20,y+9,WHITE);const n=(m.basket.find(b=>b===o||b.item===o.item&&b.slot===o.slot)||{}).n;if(n){const t=B?String(n):'*';g.text(t,x+13,y+9,YELLOW);}});}
 const coins=b=>Math.floor(b/100)+'D '+Math.floor(b%100/10)+'S '+b%10+'B';
-const slots=P=>P.reduce((a,h)=>{let n=0;for(let s=15;s<=22;s++)if(!h.items.some(x=>x.slot===s))n++;return a+n;},0);
+const slots=P=>P.reduce((a,h)=>{let n=0;for(let s=15;s<=30;s++)if(!h.items.some(x=>x.slot===s))n++;return a+n;},0);
 const load=h=>h.items.reduce((a,x)=>a+((rules.items[x.item-1]||{}).weight||0),0);
 const room=P=>Math.max(0,P.reduce((a,h)=>a+(h.attributes.strength.now||10)*100-load(h),0));
 async function wares(m){for(;;){const id=await new Promise(res=>{m.type='wares';m.res=res;CL.m=m;redraw();});
@@ -136,6 +136,9 @@ function drawSheet(g,m){const bg=sheetMask();if(bg)g.put(bg,0,0);else g.clear([4
   g.text(h.name,88,6,YELLOW);g.text(((ROA2CHARS.describeHero(h,rules)||{}).class)||className(h),88,15,W);
   for(let s=15;s<=30;s++){const it=h.items.find(x=>x.slot===s);if(it){const k=s-15,p=itemPic(it.item);if(p)g.put(p,11+19*(k%2),51+18*Math.floor(k/2));}}
   const row=(a,b,x,y,x2)=>{g.text(a,x,y,W);g.text(String(b),x2,y,W);};
+  // hunger and thirst (CMASK.LTX 39, 40): full bars for a sated hero, eaten away from the left (s148:2ee)
+  const bar=(v,y,c)=>{const d=Math.floor((v||0)/2);g.fill(130,y,50,6,[40,12,0]);g.fill(130+d,y,50-d,6,c);};
+  g.text(txt('CMASK',39)||'Hunger',89,65,W);bar(h.hunger,66,[170,28,0]);g.text(txt('CMASK',40)||'Thirst',89,72,W);bar(h.thirst,73,[0,28,130]);
   row('EP:',h.experience,88,85,134);row('Level:',h.level,88,92,134);g.text('Money:',88,106,W);g.text(coins(h.money),88,114,W);row('Height:',h.height+' cm',88,127,134);row('Weight:',h.weight+' oz',88,134,134);
   const A=Object.keys(h.attributes),s=['CR','WD','CH','DX','AG','IN','ST'],b=['SN','AC','CL','AV','NE','CU','VT'],v=k=>{const a=h.attributes[A[k]];return a&&typeof a==='object'?a.now+'/'+a.normal:a;};
   g.text('Deity',214,44,W);g.text(rules.gods[(h.god||1)-1]||'',269,44,W);for(let k=0;k<7;k++){row(s[k],v(k),214,58+8*k,234);row(b[k],v(k+7),269,58+8*k,289);}
@@ -154,7 +157,7 @@ CL.icons=()=>{const m=CL.m;if(m&&(m.type==='wares'||m.type==='icons'))return m.t
   return [{icon:12,id:'split'},{icon:here?15:45,id:'join'},{icon:away?29:68,id:'next'},{icon:39,id:'automap'},{icon:11,id:'magic'},{icon:65,id:'camp'},{icon:40,id:'disk'},null,null];};
 // the places' own names (GLOBLTXT.LTX 456-464 for the dungeons)
 const NAMES={FINSTER:'Finsterkoppen',TIEFHUS:'Tiefhusen',FINAL1:456,FINAL2:457,FINAL3:458,NATURE:459,PHEXTEMP:460,BLUT1:461,BLUT2:462,BLUT3:463};
-CL.levelName=()=>{const k=mapKey(level),v=/^BINGE/.test(k)?464:NAMES[k];return typeof v==='number'?txt('GLOBLTXT',v):v||k.charAt(0)+k.slice(1).toLowerCase();};
+CL.levelName=()=>{if(window.ROA2ROAD&&ROA2ROAD.state())return ROA2ROAD.placeName();const k=mapKey(level),v=/^BINGE/.test(k)?464:NAMES[k];return typeof v==='number'?txt('GLOBLTXT',v):v||k.charAt(0)+k.slice(1).toLowerCase();};
 CL.text=()=>{const m=CL.m;if(m&&m.type==='wares'){const o=m.offers[m.sel];return o?o.name:'';}return CL.title;};
 CL.busy=()=>!!(CL.m||CL.place);
 CL.party=()=>[...getParty().map(h=>[h,false]),...(evState.away||[]).flatMap(a=>a.party.map(h=>[h,true]))];
@@ -185,6 +188,7 @@ CL.click=(x,y,right)=>{const m=CL.m;CL.move(x,y);redraw();if(!m)return false;
   if(m.type==='wait'){done(true);return true;}
   const h=PS.hit(x,y);
   if(m.type==='wares'){const k=wareAt(m,x,y);if(k>=0){toggle(m,k,right);return true;}if(h&&h.icon!=null&&m.icons[h.icon])done(m.icons[h.icon].id);return true;}
+  if(m.type==='icons'&&h&&h.logo){CL.logo();return true;}
   if(m.type==='icons'){if(h&&h.icon!=null&&m.list[h.icon])done(m.list[h.icon].id);else if(h&&h.hero!=null&&getParty()[h.hero]){CL.sheetOver(h.hero);}return true;}
   return true;};
 function nextPage(m){if(m.more){m.first+=m.show;redraw();}else done(true);}
@@ -217,7 +221,9 @@ const doorFaces=(c,r,d)=>turnOf(c,r)===(d+2)%4;
 const HOUSE=/^(STONEH\d|DWARF\d|NOBLE\d|MILL)$/i;
 CL.moving=()=>!!CL.anim;
 function begin(to,yaw){CL.anim={x0:player.x,z0:player.z,y0:player.yaw,x1:to?to[0]:player.x,z1:to?to[1]:player.z,y1:yaw==null?player.yaw:yaw,t:0,len:to?.2:.22};}
-function tick(minutes){if(evState.clock==null)evState.clock=485;evState.clock+=minutes;}
+// the party, those away in another party, and those left behind
+function everybody(){const out=new Set(getParty());(function walk(v,d){if(!v||typeof v!=='object'||d>4)return;if(v.attributes&&v.items){out.add(v);return;}for(const k of Object.keys(v))walk(v[k],d+1);})([evState.away,evState.benched],0);return [...out];}
+function tick(minutes){if(evState.clock==null)evState.clock=485;evState.clock+=minutes;ROA2MAGIC.wearOff(everybody(),evState.clock);}
 CL.step=dt=>{player.pitch=0;if(psBusy()){keys.clear();CL.queue.length=0;return;}
   if(CL.anim){const a=CL.anim;a.t=Math.min(1,a.t+dt/a.len);player.x=a.x0+(a.x1-a.x0)*a.t;player.z=a.z0+(a.z1-a.z0)*a.t;player.yaw=a.y0+(a.y1-a.y0)*a.t;if(a.t>=1){CL.anim=null;player.yaw=-dirNow()*Math.PI/2;tick(a.x0===a.x1&&a.z0===a.z1?0:2);}return;}
   if(CL.busy()){CL.queue.length=0;return;}
@@ -274,20 +280,19 @@ const COMMON={
     let r={ok:Math.random()<.5,left:2};if(t&&t.test)try{r=ROA2CAMP.skillTest(h,{...t,id:k},0,Math.random);}catch(e){}
     if(i===0){if(who.life>=who.lifeMax){await CL.say(fillIn(txt('HEALER',7),who.name));return;}if(r.ok){const n=Math.min(who.lifeMax-who.life,1+Math.max(1,r.left));who.life+=n;await CL.say(who.name+' regains '+n+' life points.');}else await CL.say('The treatment does not help '+who.name+'.');}
     else{const ill=ROA2CHARS.illnessesOf(who);if(!ill.length){await CL.say(fillIn(txt('HEALER',8),who.name));return;}if(r.ok){ROA2CHARS.cure(who,ill[0]);await CL.say(fillIn(txt('HEALER',13),who.name));}else await CL.say('The treatment does not help '+who.name+'.');}},
-  // magic outside a fight: the Balm of Roond so far (its battle rule: a point of life for a point of astral energy)
+  // magic outside a fight: any spell the hero knows that the game lets them cast here (roa2magic.js)
   magic:async()=>{const P=getParty().filter(h=>h.life>0),h=await pickHero(txt('CAMP',32),P);if(!h)return;if(!h.astralMax){await CL.say(txt('INN',27));return;}
-    const known=spellBook?spellBook.spells.filter(s=>s.id===33&&(h.spells||[])[s.id-1]>-6):[];if(!known.length){await CL.say(h.name+' knows no spell that works outside a fight in the engine yet.');return;}
-    const i=await CL.list(h.name,known.map(s=>s.name));if(i<0)return;const who=await pickHero(txt('HEALER',6),P);if(!who)return;const lost=who.lifeMax-who.life;if(!lost){await CL.say(fillIn(txt('HEALER',7),who.name));return;}
-    const max=Math.min(lost,h.astral);if(max<1){await CL.say('Not enough Astral Points available!');return;}const n=await CL.number('How many Life Points?',max,max);if(!n)return;
-    if(evCast(h,known[i].name)){h.astral-=n;who.life+=n;await CL.say(who.name+' regains '+n+' life points.');}else{h.astral-=Math.max(1,n>>1);await CL.say('The spell fails.');}}};
+    const known=spellBook?ROA2MAGIC.known(h,spellBook.spells,ROA2SPELLS.DEFAULT_SPELL_RULES.worst_value):[];if(!known.length){await CL.say(fillIn(txt('SPELLS',183),h.name));return;}
+    const i=await CL.list(h.name,known.map(s=>s.name));if(i<0)return;
+    await ROA2MAGIC.cast(h,known[i],P,{say:t=>CL.say(t),number:(t,m,v)=>CL.number(t,m,v),pick:k=>pickHero(k==='heal'?txt('HEALER',6):txt('SPELLS',126),P),line:(n,...a)=>fillIn(txt('SPELLS',n),...a),clock:()=>evState.clock==null?485:evState.clock,test:(x,s)=>evCast(x,s.name)});tick(5);}};
 const meal=async(st,f)=>{const P=getParty(),n=T().priced(T().PLACE_RULES.meal_price,st.d.price_change)*P.length;
-  if(!await yesNo(fillIn(f,Math.max(1,Math.ceil(n/10)),st.name)))return;const paid=T().pay(P,n);await CL.say(paid?txt('INN',21):'The party cannot pay for that.');if(paid)tick(45);};
+  if(!await yesNo(fillIn(f,Math.max(1,Math.ceil(n/10)),st.name)))return;const paid=T().pay(P,n);await CL.say(paid?txt('INN',21):'The party cannot pay for that.');if(paid){ROA2NEEDS.meal(P);tick(45);}};
 const DO={
   temple:{
     add:async()=>{if(CL.party().length>=6){await CL.say(txt('TEMPLE',15));return;}const L=waiting();if(!L.length){await CL.say(txt('TEMPLE',28));return;}
-      const i=await CL.list('Add which character?',L.map(h=>h.name));if(i<0)return;const h=JSON.parse(JSON.stringify(L[i]));if(!h.items||!h.items.length)ROA2CHARS.giveKit(h,rules);getParty().push(h);if(!heroes.some(x=>x.name===h.name))heroes.push(h);evState.benched=(evState.benched||[]).filter(x=>x.name!==h.name);},
+      const i=await CL.list('Add which character?',L.map(h=>h.name));if(i<0)return;const h=JSON.parse(JSON.stringify(L[i]));if(!h.items||!h.items.length)ROA2CHARS.giveKit(h,rules);getParty().push(h);if(!heroes.some(x=>x.name===h.name))heroes.push(h);await CL.say(fillIn(txt('TEMPLE',30),h.name,className(h)));evState.benched=(evState.benched||[]).filter(x=>x.name!==h.name);},
     remove:async()=>{const h=await pickHero(txt('TEMPLE',17),getParty());if(!h)return;const P=getParty();P.splice(P.indexOf(h),1);(evState.benched=evState.benched||[]).push(h);},
-    create:async()=>{await CL.say('New heroes are made on the Choose your heroes screen: New Game in the main menu. They then wait here in the temple.');},
+    create:async()=>{await CL.makeHeroes();},
     erase:async()=>{const L=(evState.benched||[]);if(!L.length){await CL.say(txt('TEMPLE',16));return;}const h=await pickHero(txt('TEMPLE',4),L);if(h&&await yesNo(fillIn(txt('TEMPLE',19),h.name)))evState.benched=L.filter(x=>x!==h);},
     give:async st=>{const g=templeGod(st.l),P=getParty(),have=T().purse(P);const n=await CL.number(fillIn(txt('TEMPLE',13),rules.gods[g-1]||'',coins(have)),Math.min(9999,Math.floor(have/10)),0);if(!n)return;
       T().pay(P,n*10);setFavour(g,godFavour(g)+Math.max(1,Math.floor(n/10)));await CL.say(fillIn(txt('TEMPLE',14),'The'));},
@@ -298,7 +303,7 @@ const DO={
   inn:{eat:st=>meal(st,txt('INN',19)),
     rent:async st=>{if(st.room&&!await yesNo(txt('INN',9)))return;const P=getParty(),n=T().priced(T().PLACE_RULES.night_price,st.d.price_change),pr=[n,n*2,n*4];   // dormitory, single room, suite: 1, 2 and 4 times (OUR READING)
       const i=await CL.list(txt('INN',10),[11,12,13].map((k,j)=>fillIn(txt('INN',k),pr[j])));if(i<0)return;if(!T().pay(P,pr[i]*P.length)){await CL.say('The party cannot pay for that.');return;}st.room=i+1;},
-    sleep:async st=>{if(!await yesNo(txt('INN',28)))return;await CL.say(txt('INN',24));rest(8+Math.random()*2|0,st.room);const sc=evScript();st.room=false;if(sc&&sc.night)return ()=>runEvent({at:[],do:sc.night},'Night');}},
+    sleep:async st=>{if(!await yesNo(txt('INN',28)))return;await CL.say(txt('INN',24));rest(8+Math.random()*2|0,st.room);const sc=evScript();st.room=false;if(sc&&sc.night&&!(window.ROA2ROAD&&ROA2ROAD.on()))return ()=>runEvent({at:[],do:sc.night},'Night');}},
   healer:{wounds:async st=>{const h=await pickHero(txt('HEALER',6));if(!h)return;if(h.life>=h.lifeMax){await CL.say(fillIn(txt('HEALER',7),h.name));return;}const P=getParty(),n=T().priced(T().PLACE_RULES.heal_price,st.d.price_change)*(h.lifeMax-h.life);
       if(!await yesNo(fillIn(txt('HEALER',10),h.name+"'s",Math.ceil(n/10))))return;const r=T().heal(P,h,st.d);await CL.say(r==null?'The party cannot pay for that.':fillIn(txt('HEALER',30),h.name+"'s"));tick(60);},
     illness:async st=>{const h=await pickHero(txt('HEALER',6));if(!h)return;const ill=ROA2CHARS.illnessesOf(h);if(!ill.length){await CL.say(fillIn(txt('HEALER',8),h.name));return;}const fee=T().priced(T().PLACE_RULES.heal_price,st.d.price_change)*20;
@@ -307,20 +312,22 @@ const DO={
   smith:{repair:async()=>{await CL.say(txt('SMITH',8));}}};
 async function order(st){const P=getParty(),each=T().priced(T().PLACE_RULES.meal_price,st.d.price_change);const i=await CL.list(fillIn(txt('TAVERN',46),st.name),[txt('TAVERN',48),txt('TAVERN',49),txt('TAVERN',50)]);if(i<0)return;
   const cost=[Math.max(1,Math.round(each/4)),each*P.length,each*5][i];if(!await yesNo('That will be '+coins(cost)+'.')){await CL.say(txt('TAVERN',25));return;}if(!T().pay(P,cost)){await CL.say('The party cannot pay for that.');return;}
-  tick(30);await CL.say(i===0?fillIn(txt('TAVERN',51),'the tavernkeeper'):i===1?txt('TAVERN',38):fillIn(txt('TAVERN',28),'The tavernkeeper'));}
+  if(i===1)ROA2NEEDS.meal(P);else if(i===0)for(const h of P)h.thirst=Math.max(0,(h.thirst||0)-40);tick(30);await CL.say(i===0?fillIn(txt('TAVERN',51),'the tavernkeeper'):i===1?txt('TAVERN',38):fillIn(txt('TAVERN',28),'The tavernkeeper'));}
 // everyone the temple can hand over: heroes let go earlier, the ready-made ones and the player's own from the roster
 function waiting(){const inP=new Set(CL.party().map(([h])=>h.name)),out=[...(evState.benched||[])];
   for(const h of CL.ready||[])out.push(h);try{for(const x of (JSON.parse(localStorage.getItem(RabRoster.KEY)||'{}').heroes||[]))if(x.hero&&x.hero.attributes&&(!x.game||/roa2|star/i.test(x.game)))out.push(x.hero);}catch(e){}
   const seen=new Set();return out.filter(h=>h&&!inP.has(h.name)&&!seen.has(h.name)&&seen.add(h.name));}
 // a night's rest: a d6 of life and astral points for six hours or more, half for less; guards rest badly; a better room
 // gives one more (OUR READING, on the camp rules' amounts)
-function rest(hours,extra,guards){tick(hours*60);for(const h of getParty()){if(h.life<=0)continue;if(ROA2CHARS.illnessesOf(h).length){h.life=Math.max(1,h.life-1);continue;}
+function rest(hours,extra,guards){passNeeds(false);tick(hours*60);passNeeds(true);for(const h of getParty()){if(h.life<=0)continue;if(ROA2CHARS.illnessesOf(h).length){h.life=Math.max(1,h.life-1);continue;}
     const f=(hours>=6?1:.5)*(guards&&guards.has(h.name)?.5:1),n=()=>Math.floor((d6()+(extra?extra-1:0))*f);h.life=Math.min(h.lifeMax,h.life+n());if(h.astralMax)h.astral=Math.min(h.astralMax,h.astral+n());}}
 // ---------- camp ----------
-CL.camp=async()=>{const guards=new Set();SND.song&&SND.place('camp');await visit('CAMP'+(built.sky?3:2)+'.BOB',txt('CAMP',0),async()=>{CL.lastIcons=ROA2SCREEN.PLACE_ICONS.camp;for(;;){const id=await CL.icon(CL.lastIcons);
+// the pictures: CAMP2 is the one beside the road in the original, and 1 has a night sky too, 3 and 4 have none. OUR READING: 1 in a
+// town and 3 below ground
+CL.camp=async()=>{const guards=new Set();SND.song&&SND.place('camp');await visit('CAMP'+(built.sky?1:3)+'.BOB',txt('CAMP',0),async()=>{CL.lastIcons=ROA2SCREEN.PLACE_ICONS.camp;for(;;){const id=await CL.icon(CL.lastIcons);
     if(id==='leave')return;
     if(id==='guard'){guards.clear();for(let i=1;i<=3;i++){const h=await pickHero(fillIn(txt('CAMP',11),i),getParty().filter(h=>h.life>0&&!guards.has(h.name)));if(!h)break;guards.add(h.name);}continue;}
-    if(id==='sleep'){if(!await yesNo(txt('CAMP',27)))continue;let n=await CL.number(fillIn(txt('CAMP',31),3,11),11,8);if(!n)continue;n=Math.max(3,n);rest(n,0,guards);return;}
+    if(id==='sleep'){if(!await yesNo(txt('CAMP',27)))continue;let n=await CL.number(fillIn(txt('CAMP',31),3,11),11,8);if(!n)continue;n=Math.max(3,n);const ate=ROA2NEEDS.camp(getParty(),rules.items);if(ate.length)await CL.say(ate.map(o=>o.who.name+(o.kind==='eat'?' eats: ':' drinks: ')+o.name+'.').join('@'),{wide:7});rest(n,0,guards);return;}
     await COMMON[id]({});}});SND.back();};
 // ---------- splitting and joining the party (GLOBLTXT.LTX 26, 27, 419, 424) ----------
 const spot=()=>{const [c,r]=squareAt(player.x,player.z);return {map:mapKey(level),c,r,d:dirNow()};};
@@ -333,9 +340,17 @@ CL.next=async()=>{const A=evState.away||[];if(!A.length){psSay('The party is all
   const [x,z]=centre(a.c,a.r);player.x=x;player.z=z;player.yaw=-a.d*Math.PI/2;lastSquare=[a.c,a.r].join(',');CL.anim=null;};
 // ---------- the disk icon ----------
 CL.menu=async()=>{const O=[['Save game',()=>{const g=saveGame();return CL.say(g?'The game has been saved.':fix(txt('DISKMENU',20)));}],['Load game',()=>{const g=loadGame();return g?new Promise(()=>{}):CL.say('There is no saved game.');}],
-    ['Heroes: gear, skills, levels',()=>{$('partybtn').click();}],['Travel (overland map)',()=>{$('travelbtn').click();}],['Use an item',()=>openUse()],
-    ['Options',()=>showSettings()],['Keys',()=>CL.say('Arrows or W and S walk, left and right turn, A and D step sideways. Walk into a door to go in. Space or E opens doors and looks. A click in the view walks or turns, the number keys pick icons, Esc goes back, M opens this menu.',{wide:8})],[fix(txt('DISKMENU',10))||'Back',()=>{}]];
-  if(CL.place){O.splice(5,1);O.splice(3,2);}const keep=CL.place;if(!keep)CL.place={},running=false;const i=await CL.list(txt('DISKMENU',4),O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
+    ['Heroes: gear, skills, levels',()=>{$('partybtn').click();}],['Use an item',()=>openUse()],
+    ['Options',()=>showSettings()],['Keys',()=>CL.say(KEYS,{wide:8})],[fix(txt('DISKMENU',10))||'Back',()=>{}]];
+  if(CL.place)O.splice(2,2);const keep=CL.place;if(!keep)CL.place={},running=false;const i=await CL.list(txt('DISKMENU',4),O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
+// ---------- the menu behind the logo (or F9): Game Options, Diary and Credits in the original, and the Rabblings options ----------
+CL.logo=async()=>{const over=CL.m&&CL.m.type==='icons'?CL.m:null;if(CL.m&&!over)return;CL.m=null;try{await logoMenu();}finally{if(over&&!CL.m&&CL.place){CL.m=over;redraw();}}};
+const logoMenu=async()=>{const keep=CL.place;if(!keep)CL.place={},running=false;const O=[['Rabblings options',()=>showSettings()],[fix(txt('GLOBLTXT',436))||'Disk Options',()=>CL.menu()],['Keys',()=>CL.say(KEYS,{wide:8})]];
+  const i=await CL.list(txt('GLOBLTXT',404)||'Game Options',O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
+// a right click in the view: the same choices as the icons, by name (GLOBLTXT.LTX 427-436)
+CL.options=async()=>{const S2=built.sky?427:434,O=[['split',428],['next',429],['join',430],['automap',431],['magic',432],['camp',433],['disk',436]];CL.place={};running=false;
+  const i=await CL.list(txt('GLOBLTXT',S2),O.map(o=>txt('GLOBLTXT',o[1])));CL.place=null;running=true;if(i>=0)await CL.act(O[i][0]);};
+const KEYS='Arrows or W and S walk, left and right turn, A and D step sideways. Walk into a door to go in, or out through a town gate to travel. Space or E opens doors and looks. A click in the view walks or turns, a right click lists what the icons do, the number keys pick icons. Esc goes back, M opens the game disk, and F9 or a click on the logo opens the options.';
 CL.act=async id=>{const f={split:CL.split,join:CL.join,next:CL.next,magic:COMMON.magic,camp:CL.camp,disk:CL.menu}[id];if(!f){psAct(id);return;}
   if(id==='camp'||id==='disk'){await f();return;}CL.place={};running=false;try{await f();}finally{CL.place=null;running=true;redraw();}};
 
@@ -343,7 +358,8 @@ CL.act=async id=>{const f={split:CL.split,join:CL.join,next:CL.next,magic:COMMON
 // icon simply never hears back, so nothing of the old place runs on.
 CL.cancel=()=>{if(inp)inp.remove(),inp=null;CL.m=null;setScene(null);CL.place=null;CL.title=null;CL.lastIcons=null;CL.anim=null;CL.queue.length=0;openLink=null;conv=null;placeThen=null;running=true;redraw();};
 // the Rabblings view has no icons for a split party: the groups come together
-CL.leaveClassic=()=>{if((CL.m||CL.place)&&!evRun)CL.cancel();if((evState.away||[]).length){for(const a of evState.away)getParty().push(...a.party);evState.away=[];}};
+CL.leaveClassic=()=>{if(window.ROA2ROAD&&ROA2ROAD.on())return;   // a fight on the road hides the travel screen for a while
+  if((CL.m||CL.place)&&!evRun)CL.cancel();if((evState.away||[]).length){for(const a of evState.away)getParty().push(...a.party);evState.away=[];}};
 CL.use=async u=>{CL.place={};running=false;const i=await CL.list('Use an item',u.map(x=>x.name));CL.place=null;running=true;if(i>=0)runSteps(u[i].steps,'Use '+u[i].name,()=>{running=true;});};
 
 // ---------- a story event's steps in scroll boxes ----------
@@ -357,6 +373,9 @@ CL.event=async(y,log)=>{const notes=log.map(String).filter(t=>t&&!/minutes pass\
   if(y.kind==='text')return CL.input(y.text);
   if(y.kind==='item'){const i=await CL.list(y.text,y.items.map(x=>x.name).concat('Nothing'));return i>=y.items.length?-1:i;}};
 CL.trader=async shop=>{const icons=[{icon:22,id:'buy'},{icon:24,id:'sell'},{icon:8,id:'leave'}];for(;;){CL.lastIcons=icons;const id=await CL.icon(icons);if(id==='buy')await CL.buy(shop);else if(id==='sell')await CL.sell(shop.price_change2);else break;}CL.lastIcons=null;};
+// the travel screen (roa2journey.js) uses the same boxes, places and small helpers
+CL.kit={txt,fix,fillIn,yesNo,pickHero,visit,pics,common:COMMON,done,redraw};
 CL.on=on;CL.faceAway=faceAway;CL.setTitle=t=>{CL.title=t;};
+CL.tick=tick;
 window.CL=CL;
 })();

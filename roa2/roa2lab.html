@@ -46,7 +46,7 @@ body.game #yamlbtn,body.game #rulesel,body.game #report{display:none!important}
 #optsbtn{display:none}body.game #optsbtn{display:inline-block}
 body.game #load{display:none!important}
 #gmenu{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
-  background:#0b0906 url("menu/startrail.jpg") center/cover no-repeat}
+  background:radial-gradient(ellipse at 50% 30%,#3a2412 0%,#1a1009 45%,#0b0906 100%)}
 #gmenu::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0906cc 0%,#0b090688 45%,#0b090633 100%)}
 body.game.booting #gmenu{display:flex}
 .gm-inner{position:relative;z-index:1;margin:0 0 0 6vw;max-width:360px;color:#efe7d4;font-family:"Iowan Old Style",Palatino,Georgia,serif}
@@ -59,7 +59,7 @@ body.game.booting #gmenu{display:flex}
 .gm-btn:disabled{opacity:.4;cursor:default}
 .gm-pick{color:#cbb98a;font-size:13px;margin-top:14px}
 .gm-pick label{text-decoration:underline;cursor:pointer}
-#gcreate{position:fixed;inset:0;z-index:55;display:none;overflow:auto;background:#12100a url("menu/startrail.jpg") center/cover no-repeat}
+#gcreate{position:fixed;inset:0;z-index:55;display:none;overflow:auto;background:radial-gradient(ellipse at 50% 20%,#33210f 0%,#181009 50%,#0b0906 100%)}
 #gcreate::before{content:"";position:absolute;inset:0;background:#0b0906ee}
 body.creating #gcreate{display:block}
 body.creating #gmenu{display:none}
@@ -93,7 +93,8 @@ body.creating #gmenu{display:none}
 .gc-statcols{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
 .gc-derived{margin-top:9px;padding-top:9px;border-top:1px solid #3a3220}
 [hidden]{display:none!important}   /* panels hide with the hidden attribute; nothing may override it */
-body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a4132;border-radius:12px;padding:22px 28px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+body.game.booting #gmenu{align-items:flex-start;overflow-y:auto}
+body.game.booting .gm-inner{margin-top:auto;margin-bottom:auto;max-width:min(560px,88vw);background:rgba(12,10,6,.82);border:1px solid #4a4132;border-radius:12px;padding:22px 28px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 .gm-load{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
 .gm-load .gm-btn{min-width:260px;text-align:center}
 .gm-need{list-style:none;margin:4px 0 0;padding:0;font-size:14px;color:#cbbf9f;text-align:left}
@@ -141,7 +142,7 @@ body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a413
 .ros-item{display:flex!important;align-items:center;gap:8px;text-align:left;background:#241a0f!important}.ros-item.on{background:#5b4115!important;border-color:#d8b45a!important}
 .ros-item small{display:block;color:#b9a67e;font-size:12px}.ros-item i{margin-left:auto;color:#d8b45a;font-size:11px;font-style:normal}
 .ros-pic{width:32px;height:32px;flex:none;display:inline-block;background:#000}.ros-pic canvas,.ros-pic img{width:32px;height:32px;image-rendering:pixelated;display:block}
-.ros-new{margin-top:4px}.ros-empty{color:#8f7d5a;padding:10px}
+.ros-new{margin-top:4px}.ros-file{float:right;text-align:right;max-width:430px;margin:0 0 6px 12px}.ros-file span{display:flex;align-items:center;gap:6px;justify-content:flex-end;flex-wrap:wrap}.ros-file small{display:block;color:#a8956c;font-size:12px;margin-top:4px}.ros-in{background:#3a2a17;color:#eadcb8;border:1px solid #6b5230;border-radius:4px;padding:4px 9px;cursor:pointer}.ros-in:hover,.ros-in:focus{background:#4e3920}@media(max-width:700px){.ros-file{float:none;text-align:left;margin:0 0 8px}.ros-file span{justify-content:flex-start}}.ros-empty{color:#8f7d5a;padding:10px}
 .ros-sheet{background:#1c140b;border:1px solid #4a3820;border-radius:6px;padding:12px;overflow:auto;max-height:62vh}
 .ros-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ros-head small{color:#b9a67e}.ros-lvl{margin-left:auto;display:flex;gap:3px}
 .ros-body{display:grid;grid-template-columns:170px 1fr;gap:14px}
@@ -230,6 +231,8 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     <button id="gback" class="gm-btn">Back</button>
   </div>
   <div class="gm-load" id="gmPick">
+    <div id="loadbox"></div>
+    <div id="gmOld" hidden>
     <label class="gm-btn gm-go">Choose your Star Trail folder<input id="gfiles" type="file" webkitdirectory multiple hidden></label>
     <label class="gm-btn">Or pick the files<input id="gfiles2" type="file" multiple hidden></label>
     <ul class="gm-need" id="gmNeed">
@@ -244,6 +247,7 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     </ul>
     <p class="gm-hint">Your own copy stays on your device; nothing is uploaded. On a phone, pick the files
       in as many goes as you need: each one you add is ticked off.</p>
+    </div>
   </div>
 </div></div>
 <div id="setp"><div class="card">
@@ -277,13 +281,15 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     </div>
   </div>
 </div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../lib/three/three.min.js"></script>
 <script src="../audio/opl.js"></script>
 <script src="../audio/voc.js"></script>
 <script src="../audio/miles.js"></script>
 <script src="../audio/mixer.js"></script>
 <script src="../mod/yaml.js"></script>
 <script src="../mod/modfolder.js"></script>
+<script src="../lib/gamefolders.js"></script>
+<script src="../ui/loadscreen.js"></script>
 <script src="roa2text.js"></script>
 <script src="roa2sound.js"></script>
 <script src="roa2media.js"></script>
@@ -297,16 +303,21 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
 <script src="roa2.js"></script>
 <script src="../render/upscale.js"></script>
 <script src="../render/weather.js"></script>
+<script src="../render/looks.js"></script>
+<script src="../render/gamelooks.js"></script>
+<script src="../ui/options.js"></script>
 <script src="roa2materials.js"></script>
 <script src="roa2difficulty.js"></script>
 <script src="roa2chars.js"></script>
 <script src="roa2combat.js"></script>
 <script src="roa2battle.js"></script>
-<script src="roa2spells.js"></script>
+<script src="roa2spells.js"></script><script src="roa2magic.js"></script>
 <script src="roa2towns.js"></script>
 <script src="roa2talk.js"></script>
 <script src="roa2travel.js"></script>
 <script src="roa2camp.js"></script>
+<script src="roa2needs.js"></script>
+<script src="roa2rules.js"></script>
 <script src="roa2levels.js"></script>
 <script src="roa2subclasses.js"></script>
 <script src="roa2art.js"></script>
@@ -361,11 +372,6 @@ async function addFiles(list){
     sel.disabled=false;$('load').disabled=false;
     heroes=[];rules=null;
     try{rules=ROA2CHARS.readRules(star);
-      // the player's MOD folder (inside the game folder) overrides the game's defaults
-      if(modFiles.length){const M=await RabModFolder.collect(modFiles);modPortraits=[];
-        for(const y of M.yaml){const before=rules;try{rules=RabModFolder.overlay(rules,y.data);}catch(e){rules=before;M.errors.push(y.name+': '+e.message);}}
-        for(const p of M.pictures){try{modPortraits.push(await RabModFolder.pictureURL(p.file,64));}catch(e){M.errors.push(p.name+': '+e.message);}}
-        rep.push(['MOD folder',M.yaml.length+' rule file'+(M.yaml.length===1?'':'s')+', '+M.pictures.length+' portrait'+(M.pictures.length===1?'':'s')+(M.errors.length?'<br><span class="warn">'+M.errors.map(esc).join('<br>')+'</span>':'')]);}
       const fc=find(/(^|\/)chars1\.dat$/i);if(fc)heroes.push(...ROA2CHARS.readHeroes(new Uint8Array(await fc.arrayBuffer())).map(h=>(h.from='ready-made',h)));
       for(const e of star.list.filter(e=>/\.NPC$/i.test(e.name)&&e.size))heroes.push(Object.assign(ROA2CHARS.readHero(star.get(e.name)),{from:'joins on the way'}));
       try{arms=ROA2FIGHT.readArms(new Uint8Array(await fe.arrayBuffer()),rules.items);const nm=[];rules.monsters.forEach(m=>nm[m.id]=m.name);
@@ -382,12 +388,24 @@ async function addFiles(list){
         try{spellBook=ROA2SPELLS.readSpells(new Uint8Array(await fe.arrayBuffer()),rules.spells.map(s=>s.name));rep.push(['Spells',spellBook.spells.length]);}catch(e){spellBook=null;rep.push(['<span class="warn">Spells</span>','<span class="warn">'+e.message+'</span>']);}
         try{fights=ROA2BATTLE.readFights(star);fields=ROA2BATTLE.readScenarios(star);rep.push(['Battles',fights.length]);}catch(e){fights=[];rep.push(['<span class="warn">Battles</span>','<span class="warn">'+e.message+'</span>']);}rep.push(['Monsters',monsters.length],['Weapons',arms.weapons.length]);}
       catch(e){arms=null;monsters=[];rep.push(['<span class="warn">Monsters</span>','<span class="warn">'+e.message+'</span>']);}
+      await useRules(rep);
       fillHeroes();rep.push(['Heroes',heroes.length+(fc?'':' (add CHARS1.DAT for the ready-made six)')],['Items',rules.items.length]);
     }catch(e){rep.push(['<span class="warn">Heroes</span>','<span class="warn">'+e.message+'</span>']);}
     rep.push(['Maps found',levels.length],['Models in STAR.DAT',star.list.filter(e=>/\.3D$/i.test(e.name)&&e.size).length],['Pictures in RAW.DAT',raw.list.length]);
     $('hud').textContent='Pick a map and press Walk this map';if(GAME)gameReady();
-  }catch(e){rep.push(['<span class="warn">Problem</span>','<span class="warn">'+e.message+'</span>']);$('hud').textContent=e.message;if(GAME)$('gmSub').textContent='That did not work: '+e.message+' Try choosing the files again.';}
+  }catch(e){rep.push(['<span class="warn">Problem</span>','<span class="warn">'+e.message+'</span>']);$('hud').textContent=e.message;if(GAME){$('gmSub').textContent='That did not work: '+e.message+' Try choosing the files again.';if($('loadbox'))$('loadbox').hidden=false;if(window.__roaPicked)window.__roaPicked.clear();}}
   $('report').innerHTML=rep.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');}
+// ---------- the rules as YAML: rulesets/startrail/ at every start, then the player's MOD folder over it ----------
+let ruleInfo={version:0,mods:[]};
+function ruleTables(){const P={...ROA2FIGHT.RULE_PRESETS};delete P.original;return {rules,monsters,arms,towns,skillTests:skillTests||[],spells:spellBook?spellBook.spells:rules.spells,level:ROA2LEVELS.LEVEL_RULES,kit:ROA2CHARS.STARTING_KIT,
+  spellRules:ROA2SPELLS.DEFAULT_SPELL_RULES,battleSpells:ROA2SPELLS.BATTLE_SPELLS,monsterSpells:spellBook&&spellBook.monster_spells,spellLists:spellBook&&spellBook.spell_lists,combat:ROA2FIGHT.RULE_PRESETS.original,presets:P,place:ROA2TOWNS.PLACE_RULES,travel:ROA2TRAVEL.TRAVEL_RULES,camp:ROA2CAMP.CAMP_RULES,needs:ROA2NEEDS.NEEDS,placeSongs:ROA2SOUND.PLACE_SONG};}
+async function useRules(rep){const T=ruleTables(),bad=[];let n=0,changed=0;ruleInfo={version:0,mods:[]};
+  await Promise.all(ROA2RULES.FILES.map(async f=>{try{const r=await fetch('../rulesets/startrail/'+f+'.yaml');if(!r.ok)throw new Error('not found ('+r.status+')');const d=RabYaml.parse(await r.text()),a=ROA2RULES.apply(T,d,f+'.yaml');ruleInfo.version=Math.max(ruleInfo.version,d.version||0);changed+=a.changed;bad.push(...a.errors);n++;}catch(e){bad.push(f+'.yaml: '+e.message);}}));
+  ruleInfo.changed=changed;ruleInfo.errors=bad;rep.push(['Rules','version '+ruleInfo.version+', '+n+' files'+(bad.length?'<br><span class="warn">'+bad.map(esc).join('<br>')+'<br>The numbers in your own copy are used for these.</span>':'')]);
+  if(!modFiles.length)return;const M=await RabModFolder.collect(modFiles);modPortraits=[];
+  for(const y of M.yaml){const a=ROA2RULES.apply(T,y.data,y.name);M.errors.push(...a.errors);ruleInfo.mods.push(y.name);}
+  for(const q of M.pictures){try{modPortraits.push(await RabModFolder.pictureURL(q.file,64));}catch(e){M.errors.push(q.name+': '+e.message);}}
+  rep.push(['MOD folder',M.yaml.length+' rule file'+(M.yaml.length===1?'':'s')+', '+M.pictures.length+' portrait'+(M.pictures.length===1?'':'s')+(M.errors.length?'<br><span class="warn">'+M.errors.map(esc).join('<br>')+'</span>':'')]);}
 // ---------- heroes ----------
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function fillHeroes(){const sel=$('heroes');sel.innerHTML='';
@@ -428,8 +446,8 @@ function startBattle(i,who,onEnd,opt){const f=typeof i==='object'?i:fights[i];if
   const team=Array.isArray(who)?who.filter(h=>h.life>0):((who||$('bparty').value)==='join'||!ready.length?joins:ready).slice(0,6);
   const party=team.map(h=>ROA2DIFF.hero({...ROA2FIGHT.heroFighter(h,ctx),figure:ROA2BATTLE.heroFigure(h.class,h.female),female:!!h.female,
     items:h.items,attributes:h.attributes,hero:h},diffK()));   // the hero's own item list (and record), so pack changes in a fight last
-  battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells,items:rules.items});
-  battle.onCast=(u,sp)=>{if(u.side==='party')SND.spell(sp.id,u.female);};battle.onRefit=u=>{if(window.ROA2HUD)ROA2HUD.refit(u);};SND.battle();
+  battle=ROA2BATTLE.startBattle(f,fd,party,monsters,{fight:ROA2FIGHT,rules:fightRules(),spellRules:spellRules(),spellsModule:ROA2SPELLS,spells:spellBook&&spellBook.spells,monsterSpells:spellBook&&spellBook.monster_spells&&spellBook.monster_spells.length?{spells:spellBook.monster_spells,lists:spellBook.spell_lists}:null,items:rules.items});
+  battle.onCast=(u,sp)=>{if(u.monster==null)SND.spell(sp.id,u.female);};battle.onRefit=u=>{if(window.ROA2HUD)ROA2HUD.refit(u);};SND.battle();
   for(const u of [...battle.units,...(battle.waiting||[])])if(u.side==='monsters')ROA2DIFF.monster(u,diffK());battle.difficulty=diffK();battle.moved=new Set();bsel=null;battle.onEnd=onEnd||null;battle.noFlee=!!(opt&&opt.noFlee);battle.team=Array.isArray(who)?who:((who||$('bparty').value)==='join'||!ready.length?null:ready);
   battleArt();$('battle').hidden=false;$('panel').style.display='none';$('sheet').hidden=true;running=false;drawBattle();proceed();return battle;}
 // play everyone who goes before the next hero the player moves (the round runs in turn order, the two sides taking turns
@@ -602,8 +620,8 @@ bc.addEventListener('click',e=>{if(!battle||battle.over)return;const R=bc.getBou
 function battleClickAt(c,r){if(!battle||battle.over||window.ROA2ANIM&&ROA2ANIM.busy)return;const sn=window.ROA2ANIM&&ROA2ANIM.snap(battle),was=ROA2BATTLE.current(battle);battleClickAt0(c,r);
   if(!battle)return;if(!battle.over&&was&&battle.acted.has(was.id))proceed(sn);else if(sn)ROA2ANIM.run(battle,sn);}
 function battleClickAt0(c,r){const S=ROA2BATTLE,b=battle,HUD=window.ROA2HUD&&SET.fight==='r';
-  const u=b.units.find(x=>x.column===c&&x.row===r&&S.alive(b,x));
   const spell=bsel&&$('bspell').value&&spellBook?spellBook.spells[+$('bspell').value-1]:null;
+  const u=b.units.find(x=>x.column===c&&x.row===r&&S.alive(b,x))||(spell?b.units.find(x=>x.column===c&&x.row===r&&b.S.canTarget(b,bsel,spell,x)):null);
   if(u&&spell){const who=bsel,res=S.castSpell(b,bsel,spell,u);if(res!=null&&window.ROA2HUD)ROA2HUD.remember(who,{k:'cast',spell:spell.id,tid:u.id});if(HUD){if(res!=null)ROA2HUD.cast(who,spell.id);else ROA2HUD.clearBanner();}if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
   else if(u&&u.side==='party'){if(u===S.current(b)){bsel=u;if(HUD)ROA2HUD.clearMode();}else if(HUD){ROA2HUD.peek(u.id);return;}}
   else if(u&&bsel&&(S.foesNextTo(b,bsel).includes(u)||S.canShoot&&S.canShoot(b,bsel,u))){if(window.ROA2HUD)ROA2HUD.remember(bsel,{k:'attack',tid:u.id});if(S.foesNextTo(b,bsel).includes(u))S.attack(b,bsel,u);else S.shoot(b,bsel,u);if(b.acted.has(bsel.id))bsel=null;if(HUD)ROA2HUD.clearMode();}
@@ -620,13 +638,13 @@ function fillSpells(){const sel=$('bspell'),keep=sel.value,b=battle;
   sel.value=list.some(s=>String(s.id)===keep)?keep:'';sel.disabled=!list.length;}
 // End turn: the hero whose turn it is is done (auto: the computer plays out the rest of this round, heroes too)
 function battleTurn(auto){if(!battle||battle.over||window.ROA2ANIM&&ROA2ANIM.busy)return;const sn=window.ROA2ANIM&&ROA2ANIM.snap(battle);
-  if(auto)ROA2BATTLE.endTurn(battle,true);else{const h=bsel||ROA2BATTLE.current(battle);if(h&&h.side==='party')ROA2BATTLE.finishTurn(battle,h);}
+  if(auto)ROA2BATTLE.endTurn(battle,true);else{const h=bsel||ROA2BATTLE.current(battle);if(h&&ROA2BATTLE.own(h))ROA2BATTLE.finishTurn(battle,h);}
   battle.moved=new Set();proceed(sn);return battle.over;}
 $('bstart').onclick=()=>startBattle(+$('battles').value);$('bend').onclick=()=>battleTurn(false);$('bauto').onclick=()=>battleTurn(true);
 $('ball').onclick=()=>{if(window.ROA2ANIM)ROA2ANIM.stop();while(battle&&!battle.over)ROA2BATTLE.endTurn(battle,true);bsel=null;drawBattle();};$('bleave').onclick=leaveBattle;
 function leaveBattle(){const b=battle;if(window.ROA2ANIM)ROA2ANIM.stop();$('battle').hidden=true;battle=null;if(window.ROA2HUD)ROA2HUD.refresh();if($('travel').hidden)SND.back();else SND.travel();
   if(b&&!b.team&&b.dropped&&b.over!=='monsters')for(const d of b.dropped){const u=[...b.units,...(b.fled||[])].find(x=>x.name===d.hero),h=u&&u.hero;if(!h)continue;const sl=ROA2CHARS.freePackSlot(h);if(sl>=0){d.x.slot=sl;if(!h.items.includes(d.x))h.items.push(d.x);}}
-  if(b&&b.team){for(const u of [...b.units,...(b.fled||[])])if(u.side==='party'){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;}}
+  if(b&&b.team){for(const u of [...b.units,...(b.fled||[])])if(u.monster==null){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;if(u.astralMax<h.astralMax)h.astralMax=u.astralMax;}}
     // things dropped in the fight are picked up again afterwards, unless the party fell
     if(b.dropped&&b.over!=='monsters')for(const d of b.dropped){const h=(b.team||[]).find(x=>x.name===d.hero);if(!h)continue;const sl=ROA2CHARS.freePackSlot(h);if(sl>=0){d.x.slot=sl;if(!h.items.includes(d.x))h.items.push(d.x);}}
     if(b.over==='party'){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
@@ -817,7 +835,7 @@ function checkWays(){if(!built||fly||travelling)return;const k=squareAt(player.x
   {const fe=evFind('face',[[c,r]]);if(fe&&evChangesMap(fe)){runEvent(fe,level.name);return;}}
   // a town gate: out onto the roads, the way the game does it (travel starts from this town)
   if(w.kind==='out'&&!w.to&&travelData){const here=travelData.places.findIndex(p=>p.level&&level.map.toUpperCase().startsWith(p.level));
-    if(here>=0){toast('The gate out of '+travelData.places[here].name,1600);openTravel();return;}}
+    if(here>=0){if(GAME&&window.ROA2ROAD){ROA2ROAD.leaveTown(here,w);return;}toast('The gate out of '+travelData.places[here].name,1600);openTravel();return;}}
   if(!w.to&&evFind('step',[[c,r]])){evStepOn(c,r);return;}   // steps with their own script (into a basin, say), not a way to another level
   if(!w.to){toast(w.kind==='stairs'?(w.dir==='up'?'These stairs lead up, to a place not linked yet':'These stairs lead down, to a place not linked yet'):typeof WORDS[w.kind]==='string'?WORDS[w.kind]:'',2600);return;}
   const to=w.to,msg=(w.kind==='stairs'?WORDS.stairs[w.dir]:WORDS[w.kind]||'')+': '+levels[to.level].name+(to.guess?' (a guess)':'');
@@ -905,6 +923,8 @@ function evNext(answer){if(clOn()){$('place').hidden=true;CL.place=CL.place||{};
     if(clOn()){CL.event({kind:'end'},log).then(fin);return;}
     if(log.length){$('pbody').innerHTML=logHtml+'<button id="evok">Close</button>';$('evok').onclick=fin;}else fin();return;}
   // road events: a village's inn, temple or smithy; a boat; turning back
+  // in the Classic screen a village's inn, temple or smithy is the place itself, with its picture and icons
+  if(r.value.kind==='visit'&&clOn()&&ROA2SCREEN.PLACE_ICONS[r.value.place]){const k=r.value.place;CL.event({kind:'log'},log).then(()=>CL.openPlace({name:k==='temple'&&ROA2ROAD.on()?ROA2ROAD.templeName():evRun.title||'Road Rest',by:'program',place:{kind:k,number:1},detail:{price_change:0,price_change2:0}},{always:true,stay:true,then:()=>{running=false;evNext();}}));return;}
   if(r.value.kind==='visit'){const P=getParty().filter(h=>h.life>0),k=r.value.place;
     if(k==='inn'){const paid=ROA2TOWNS.rest(P,{price_change:0},Math.random);ctx.log.push(paid==null?'You cannot pay for the night.':'A night at the inn: '+ROA2TOWNS.money(paid)+'. Everyone rests.');}
     else if(k==='temple')ctx.log.push('You say a prayer in the temple.');else ctx.log.push('The smith has nothing for you (repairs are not done yet).');evNext();return;}
@@ -933,6 +953,8 @@ function evNext(answer){if(clOn()){$('place').hidden=true;CL.place=CL.place||{};
   if(y.kind==='move'){evRun.moved=true;if(evRun.done&&y.map){closeTravel();trip=null;}
     if(y.map&&y.map!==mapKey(level)){const k=levels.findIndex(l=>mapKey(l)===y.map);if(k>=0)load(k);}
     const sc=evScript(),c=ROA2EVENTS.toCell(y.to,sc?sc.height:built.h);if(c){const C=built.cell*S;player.x=c.column*C;player.z=c.row*C;lastSquare=squareAt(player.x,player.z).join(',');}if(y.face!=null)player.yaw=-y.face*Math.PI/2;if(window.CL)CL.anim=null;evNext();return;}
+  if(y.kind==='ending'){const how=y.how;evState.flags=[...ctx.flags];evState.vars=ctx.vars;evRun=null;if(window.ROA2STORY)how==='won'?ROA2STORY.won():ROA2STORY.lose(how);return;}
+  if(y.kind==='skins'){for(const h of getParty())h.thirst=0;ROA2NEEDS.fillSkins(getParty());ctx.log.push('Everyone drinks, and the water skins are filled.');evNext();return;}
   if(y.kind==='turn'){player.yaw-=y.by*Math.PI/2;evNext();return;}
   // the program changes squares of the map (a floor drops, a wall opens): keep the change with the game and rebuild
   if(y.kind==='cell'){const sc=evScript(),key=mapKey(level),ch=evState.cells[key]=evState.cells[key]||{};
@@ -1041,7 +1063,7 @@ function drawPlace(msg){const l=openLink;if(!l)return;if(conv){$('pname').textCo
     const hero=P[drawPlace.who||0];h+='<h3>Sell from '+esc(hero.name)+"'s pack</h3><table>"+hero.items.filter(x=>x.slot>=15).map(x=>{const it=items[x.item-1]||{name:'?',price:0};
       return '<tr><td>'+esc(it.name)+'</td><td>'+T.money(Math.floor(it.price*T.PLACE_RULES.sell_share))+'</td><td><button data-sell="'+x.slot+'">Sell</button></td></tr>';}).join('')+'</table>';}
   if(k==='inn'){const n=T.priced(T.PLACE_RULES.night_price,d.price_change);h+='<p>A night costs '+T.money(n)+' a head. Resting brings back 1d6 life and astral points.</p><button data-rest="1">Stay the night</button>';}
-  if(k==='tavern'){const n=T.priced(T.PLACE_RULES.meal_price,d.price_change);h+='<p>A meal costs '+T.money(n)+' a head (hunger and thirst are not kept yet).</p><button data-eat="1">Eat and drink</button>';
+  if(k==='tavern'){const n=T.priced(T.PLACE_RULES.meal_price,d.price_change);h+='<p>A meal costs '+T.money(n)+' a head.</p><button data-eat="1">Eat and drink</button>';
     const sc=evScript();if(sc&&sc.tavern)h+=' <button data-evtavern="1">Talk to the regulars</button>';}
   if(k==='healer'){const n=T.priced(T.PLACE_RULES.heal_price,d.price_change),cureFee=n*20;
     h+='<p>'+T.money(n)+' a life point'+', '+T.money(cureFee)+' to cure an illness.</p><table>'+P.map((x,i)=>{const ill=ROA2CHARS.illnessesOf(x);
@@ -1063,7 +1085,7 @@ $('place').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.rest){const p=T.rest(P,d,Math.random);msg=p==null?'The party cannot afford a night here.':'The party sleeps for '+T.money(p)+'.';
     // the town's night events (a script's 'night' steps) come after a paid night
     const sc=evScript();if(p!=null&&sc&&sc.night){closePlace();runEvent({at:[],do:sc.night},'Night');toast(msg);return;}}
-  if(b.dataset.eat){const n=T.priced(T.PLACE_RULES.meal_price,d.price_change)*P.length;msg=T.pay(P,n)?'The party eats for '+T.money(n)+'.':'The party cannot afford a meal.';}
+  if(b.dataset.eat){const n=T.priced(T.PLACE_RULES.meal_price,d.price_change)*P.length;msg=T.pay(P,n)?(ROA2NEEDS.meal(P),'The party eats for ')+T.money(n)+'.':'The party cannot afford a meal.';}
   if(b.dataset.cure!=null){const x=P[+b.dataset.cure],fee=T.priced(T.PLACE_RULES.heal_price,d.price_change)*20;
     // OUR READING: the healer asks twenty life points' worth to cure one illness (HEALER.LTX 2, 13)
     if(!T.pay(P,fee))msg='Not enough money.';else{const was=ROA2CHARS.illnessesOf(x)[0];ROA2CHARS.cure(x,was);
@@ -1085,7 +1107,7 @@ $('place').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 const tx=$('tcanvas').getContext('2d');let tback=null,tanim=null,tdest=null;
 // start: a road point to set off from (the party left a level onto the roads there, e.g. out of the swamp)
 let roadStart=null;
-function openTravel(start){if(!travelData)return;SND.travel();const T=travelData,O=ROA2TRAVEL.MAP_OFFSET;running=false;document.exitPointerLock&&document.exitPointerLock();
+function openTravel(start){if(!travelData)return;if(GAME&&window.ROA2ROAD){if(start!=null)ROA2ROAD.from(start);else toast('Walk out through a town gate to travel.');return;}SND.travel();const T=travelData,O=ROA2TRAVEL.MAP_OFFSET;running=false;document.exitPointerLock&&document.exitPointerLock();
   if(!tback){const m=T.map,c=document.createElement('canvas');c.width=m.w;c.height=m.h;const g=c.getContext('2d'),im=g.createImageData(m.w,m.h);
     for(let i=0;i<m.w*m.h;i++){const v=m.pixels[i];im.data[4*i]=m.palette[3*v];im.data[4*i+1]=m.palette[3*v+1];im.data[4*i+2]=m.palette[3*v+2];im.data[4*i+3]=255;}
     g.putImageData(im,0,0);tback=c;}
@@ -1130,10 +1152,12 @@ function dayDone(){const t=trip;roadEvents(pointsOfDay(t,t.day),run=>{if(!run){d
   const to=travelData.places.find(p=>p.name.toLowerCase()===String(run.sail).toLowerCase());tripSay([(run.by==='foot'?'You make your way to ':'You go by boat to ')+run.sail+'.']);
   if(to){t.b=to;arrive();}else dayDone2();});}
 function dayDone2(){const t=trip,P=getParty(),last=t.day>=t.days;
+  // a day on the march is sixteen hours awake; OUR READING: water for the skins is found on one day in three
+  evState.clock=(evState.clock==null?485:evState.clock)+960;const need=passNeeds(false);if(Math.random()<1/3){ROA2NEEDS.fillSkins(P);for(const h of P)h.thirst=0;need.water=true;}
   // the weather walks the program's wheel one place a day
   t.weather=ROA2CAMP.nextWeather(t.weather,t.month,Math.random);
   const rd=skillTests?ROA2CAMP.roadDay(P,campCtx()):{log:[]};
-  tripSay(['Day '+t.day+' ('+ROA2CAMP.WEATHER_WORDS[t.weather.weather]+' weather)'+(last?': you reach '+t.b.name+'.':'.'),...rd.log]);
+  tripSay(['Day '+t.day+' ('+ROA2CAMP.WEATHER_WORDS[t.weather.weather]+' weather)'+(last?': you reach '+t.b.name+'.':'.'),...need.filter(o=>/ry|ty/.test(o.kind)).map(o=>o.who.name+(o.kind==='hungry'?' has nothing to eat!':' has nothing to drink!')),need.water?(evText('FEATURE.LTX#83')||'You fill your water skins at a river.').replace(/\r?\n/g,' '):'',...rd.log].filter(Boolean));
   const after=()=>{if(P.every(h=>h.life<=0)){fallen('The party has fallen on the road.');return;}if(last)arrive();else campScreen();};
   if(rd.fight){tripSay([fightName(rd.fight)+' block the road!']);campButtons('<button id="tfight" class="go">Fight</button>',()=>{$('tfight').onclick=()=>roadFight(rd.fight,after);});}
   else after();}
@@ -1150,8 +1174,11 @@ function campScreen(){SND.camp();const P=getParty().filter(h=>h.life>0),K=ROA2CA
     P.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td><select data-job="'+i+'">'+[['sleep','Sleep'],['watch','Keep watch'],['hunt','Hunt'],['herbs','Look for herbs']].map(([v,l])=>'<option value="'+v+'"'+(jobs[x.name]===v?' selected':'')+'>'+l+'</option>').join('')+'</select></td><td>'+pct(x,R.hunt_skill)+'</td><td>'+pct(x,R.herb_skill)+'</td><td>'+pct(x,R.guard_skill)+'</td><td>'+x.life+'/'+x.lifeMax+'</td></tr>').join('')+'</table>';
   campButtons('',()=>{});$('tcamp').innerHTML=h+'<div class="row"><button id="tsleep" class="go">Make camp and sleep</button></div>';
   $('tsleep').onclick=()=>{const j={};document.querySelectorAll('#tcamp [data-job]').forEach(s=>j[P[+s.dataset.job].name]=s.value);campNight(j);};}
-function campNight(jobs){const K=ROA2CAMP,P=getParty(),c=campCtx();const sup=K.supper(P,rules.items,campTexts);const n=K.night(P,jobs,c);tripSay([...sup.log,...n.log]);
-  const morning=()=>{if(P.every(h=>h.life<=0)){fallen('The party has fallen in the night.');return;}
+function campNight(jobs){const K=ROA2CAMP,P=getParty(),c=campCtx();
+  // the evening meal: who is hungry or thirsty enough eats and drinks (roa2needs.js); who starves does not recover
+  const ate=ROA2NEEDS.camp(P,rules.items);for(const h of P)h.fed=(h.hunger||0)<100&&(h.thirst||0)<100;const starved=P.filter(h=>h.life>0&&!h.fed).map(h=>h.name);
+  const sup={log:[campTexts.eat||'',...ate.map(o=>o.who.name+(o.kind==='eat'?' eats: ':' drinks: ')+o.name+'.'),starved.length?starved.join(', ')+' lie'+(starved.length>1?'':'s')+' down hungry or thirsty.':''].filter(Boolean)};const n=K.night(P,jobs,c);tripSay([...sup.log,...n.log]);
+  const morning=()=>{evState.clock=(evState.clock==null?485:evState.clock)+480;passNeeds(true);if(P.every(h=>h.life<=0)){fallen('The party has fallen in the night.');return;}
     tripSay([...K.weatherIllness(P,trip.weather,c).log,...K.sleep(P,c).log,...ROA2DIFF.rest(P,diffK(),K.isIll)]);campButtons('<button id="tmarch" class="go">March on</button>',()=>{$('tmarch').onclick=marchOn;});};
   if(n.fight){tripSay([fightName(n.fight)+' attack the camp!']);campButtons('<button id="tfight" class="go">Fight</button>',()=>{$('tfight').onclick=()=>roadFight(n.fight,morning);});}
   else morning();}
@@ -1159,16 +1186,20 @@ function arrive(){const b=trip.b;tdest=b;const ok=b.level&&levels.some(l=>l.sky&
   campButtons(ok?'<button id="tenter" class="go">Enter '+esc(b.name)+'</button>':'<span>'+esc(b.name)+' is not built as a town in the game.</span>',()=>{const e=$('tenter');
     if(e)e.onclick=()=>{const k=levels.findIndex(l=>l.sky&&l.map.toUpperCase().startsWith(b.level));closeTravel();if(k>=0){$('maps').value=k;load(k);}};});
   trip=null;}
-function closeTravel(){clearInterval(tanim);$('travel').hidden=true;running=true;SND.back();}
+function closeTravel(){if(window.ROA2ROAD)ROA2ROAD.stop();clearInterval(tanim);$('travel').hidden=true;running=true;SND.back();}
 // Save and load: the party (with its gear, money, experience and levels), the map and place, and the rules chosen.
 // Kept in this browser (localStorage); nothing from the game files is stored except the heroes' own records.
 const SAVE_KEY='roa2-lab-save';
-function saveGame(){if(!heroes.length||!getParty().length)return null;const g={version:1,saved:new Date().toISOString(),party:getParty(),map:level&&level.name,
-  place:{x:player.x,z:player.z,yaw:player.yaw},rules:$('rulesel').value,events:evState,gameLevel};localStorage.setItem(SAVE_KEY,JSON.stringify(g));return g;}
-function loadGame(){const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const g=JSON.parse(t);if(!g||g.version!==1)return null;if(window.CL)CL.cancel();evRun=null;
+function saveGame(){let full=false;if(!heroes.length||!getParty().length)return null;const g={version:1,saved:new Date().toISOString(),party:getParty(),map:level&&level.name,
+  place:{x:player.x,z:player.z,yaw:player.yaw},rules:$('rulesel').value,events:evState,gameLevel,ruleset:ruleInfo.version,mods:ruleInfo.mods};try{localStorage.setItem(SAVE_KEY,JSON.stringify(g));}catch(e){full=true;}Object.defineProperty(g,'full',{value:full});return g;}
+const goodSave=g=>!!g&&g.version===1&&Array.isArray(g.party)&&g.party.length>0&&g.party.every(h=>h&&typeof h==='object'&&typeof h.name==='string'&&Array.isArray(h.items)&&h.attributes&&typeof h.attributes==='object')&&(!g.place||[g.place.x,g.place.z,g.place.yaw].every(Number.isFinite));
+// saves from before 23 Dec 2026 were given the imitation (252) where the game gives the real Salamander Stone (279)
+function oldStone(g){const E=g.events||{};if(g.ruleset!=null||!(E.flags||[]).includes('blut2 stone')||(E.flags||[]).includes('lowangen stone stolen'))return;
+  (function walk(v,d){if(!v||typeof v!=='object'||d>6)return;if(Array.isArray(v.items)){for(const x of v.items)if(x&&x.item===252)x.item=279;return;}for(const k of Object.keys(v))walk(v[k],d+1);})([g.party,E.away,E.benched],0);}
+function loadGame(from){const t=from?JSON.stringify(from):localStorage.getItem(SAVE_KEY);if(!t)return null;const g=JSON.parse(t);if(!goodSave(g))return null;oldStone(g);if(window.CL)CL.cancel();evRun=null;
   townParty=g.party;evState=g.events||{flags:[],vars:{},started:[]};evState.cells=evState.cells||{};$('rulesel').value=g.rules||'original';gameLevel=g.gameLevel==='novice'?'novice':'advanced';const k=levels.findIndex(l=>l.name===g.map);
-  if(k>=0){load(k);player.x=g.place.x;player.z=g.place.z;player.yaw=g.place.yaw;}return g;}
-$('savebtn').onclick=()=>{const g=saveGame();$('savebtn').textContent=g?'Saved':'Nothing to save';setTimeout(()=>$('savebtn').textContent='Save game',1500);};
+  if(k>=0){load(k);if(g.place)player.x=g.place.x,player.z=g.place.z,player.yaw=g.place.yaw;}return g;}
+$('savebtn').onclick=()=>{const g=saveGame();$('savebtn').textContent=g?(g.full?'No room to save':'Saved'):'Nothing to save';setTimeout(()=>$('savebtn').textContent='Save game',1500);};
 $('loadbtn').onclick=()=>{const g=loadGame();$('loadbtn').textContent=g?'Loaded':'No saved game';setTimeout(()=>$('loadbtn').textContent='Load game',1500);};
 $('travelbtn').onclick=()=>openTravel();
 $('optsbtn').onclick=()=>showSettings();
@@ -1252,6 +1283,7 @@ function enterWorld(fresh){
   if(k<0)k=levels.findIndex(l=>l.sky);if(k<0)k=0;
   document.body.classList.remove('booting','creating');$('hud').textContent='';load(k);
   if(fresh&&/KVIRASIM/i.test(mapKey(level)||'')){evState={flags:[],vars:{},started:[],cells:{}};
+    for(const h of getParty()){h.hunger=0;h.thirst=0;}
     const sc=evScript(),c=window.ROA2EVENTS&&ROA2EVENTS.toCell(NEW_GAME_AT.square,sc?sc.height:built.h);
     if(c){const C=built.cell*S;player.x=c.column*C;player.z=c.row*C;player.yaw=-NEW_GAME_AT.face*Math.PI/2;lastSquare=squareAt(player.x,player.z).join(',');
       evState.clock=485;const meet=()=>{evStepOn(c.column,c.row);placeThen=afterOpening;};
@@ -1260,7 +1292,7 @@ function enterWorld(fresh){
       if(temple&&clOn()){player.yaw=NEW_GAME_AT.face*-Math.PI/2+Math.PI;CL.openPlace(temple,{always:true,then:()=>setTimeout(meet,300)});}
       else setTimeout(meet,400);}}}
 // after Elsurion and Alatzer the original leaves the party in the Lovely Meadow tavern at night (seen in DOSBox)
-function afterOpening(){if(!evState.flags.includes('kvirasim elsurion'))return;evState.clock=22*60;
+function afterOpening(){if(!evState.flags.includes('kvirasim elsurion'))return;evState.clock=22*60;if(window.skipNeeds)skipNeeds();
   const l=placeLinks.find(l=>/lovely meadow/i.test(l.name||''))||placeLinks.find(l=>l.place&&l.place.kind==='tavern');if(l)setTimeout(()=>{if(clOn()){const C=built.cell*S,t=(built.kinds[built.map.cells[l.y*built.w+l.x]&255].turn||0)&3,o=[[0,-1],[1,0],[0,1],[-1,0]][t];
       player.x=(l.x+o[0])*C;player.z=(l.y+o[1])*C;player.yaw=-((t+2)%4)*Math.PI/2;lastSquare=squareAt(player.x,player.z).join(',');CL.openPlace(l,{always:true});}else openPlace(l);},50);}
 function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty();enterWorld(true);}   // the game's starter party (ready-made six)
@@ -1270,16 +1302,16 @@ function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty(
 // Each option drives the existing control it corresponds to, so saves, YAML export and the
 // lab's own dropdowns all keep working unchanged.
 const OPTS=[
- {k:'art',name:'Pictures',c:'Original pixels',r:'Smoothed and upscaled',
+ {k:'art',name:'Pictures',c:'Original',r:'Sharper',
   why:"The game's own art, drawn as the raw VGA pixels or the same art scaled up and smoothed."},
- {k:'surf',name:'Surfaces',c:'As drawn',r:'Weathered stone and wood',
+ {k:'surf',name:'Surfaces',c:'As drawn',r:'Weathered',
   why:'Adds worn, grimy detail to the stone and wooden walls (plaster and metal only lightly), '
      +'generated over the game\'s own textures. The original art is never replaced.'},
  {k:'fight',name:'Combat',c:"The game's own rules",r:'Rabblings combat',
   why:'Classic fights exactly as Star Trail did. Rabblings combat adds glancing blows when a parry '
      +'only half works, DSA3 power blows, flank and rear attacks that are harder to parry, and morale '
      +'so a beaten enemy can break and run rather than fight to the last.'},
- {k:'view',name:'Battle view',c:'The whole field on one screen',r:'Close view: squares 50% bigger, the camera on the fighter whose turn it is',
+ {k:'view',name:'Battle view',c:'Whole field',r:'Close view',
   why:'Classic shows the whole battlefield at the original size. The close view makes every square 50% bigger (fighters keep '
      +'their size; monsters that cover two squares grow to fill them) with the camera following the active fighter; a small map '
      +'shows the whole field, and holding Tab shows it all.'},
@@ -1448,7 +1480,7 @@ applySet();
 if(GAME){document.body.classList.add('game','booting');
   // Files can arrive in several goes (a phone cannot pick across two folders at once), so keep
   // what has been chosen so far, tick it off, and only start once the three required ones are in.
-  const picked=new Map();
+  const picked=new Map();window.__roaPicked=picked;   /* cleared when a load fails, so the player can choose again */
   const NEED=['star.exe','star.dat','raw.dat'];
   const took=list=>{for(const f of list){const n=(f.name||'').toLowerCase();
       if(RabModFolder.modPath(f)){if(!modFiles.includes(f))modFiles.push(f);continue;}
@@ -1462,6 +1494,16 @@ if(GAME){document.body.classList.add('game','booting');
     if(missing.length){$('gmSub').textContent='Still needed: '+missing.map(n=>n.toUpperCase()).join(', ')+'.';return;}
     $('gmSub').textContent='Reading your game files\u2026';
     addFiles([...picked.values()]);};
+  /* the shared loading screen (ui/loadscreen.js) hands the chosen files to the same reader as before */
+  if(window.RabLoad)RabLoad.create({box:$('loadbox'),game:'roa2',mods:false,modsNote:'A MOD folder inside your game folder is read along with the game. The newer MODS layout comes later.',start:'Start Star Trail',
+   about:{"status": "An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. A newer battle screen can be switched on in the options (click the logo or press F9). Still missing: poisons, repairs, some spells, people in the streets and some events on the roads. Not yet played through from start to end.", "bring": "your own copy (its STAR.EXE and DATA folder). Blade of Destiny and Shadows over Riva will join it here.", "buy": {"label": "Realms of Arkania 1+2 on GOG", "href": "https://www.gog.com/en/game/realms_of_arkania_1_2"}},
+   titles:[{id:'star',name:'Realms of Arkania: Star Trail',needs:['STAR.EXE','STAR.DAT','RAW.DAT'],note:'The other files are optional: CHARS1.DAT for the ready-made heroes, FX.DAT for music and sound, SPEECH.DAT and SPEECHCD.DAT for voices, STARCD.DAT for the films.'}],
+   how:{mode:()=>{const r=OPTS.filter(o=>SET[o.k]==='r').length;return r===0?'c':r===OPTS.length?'r':'mix';},set:v=>setLevel(v==='r'?OPTS.length:0)},
+   onStart:({all})=>{$('loadbox').hidden=true;
+     /* dropped and remembered folders carry their path beside the file, not on it: put it where the reader looks */
+     for(const x of all)if(!x.file.webkitRelativePath&&x.path)try{Object.defineProperty(x.file,'webkitRelativePath',{value:x.path,configurable:true});}catch(e){}
+     took(all.map(x=>x.file));}});
+  else $('gmOld').hidden=false;
   $('gfiles').onchange=e=>{took(e.target.files);e.target.value='';};
   $('gfiles2').onchange=e=>{took(e.target.files);e.target.value='';};
   $('gnew').onclick=()=>askGameLevel().then(openRoster);
@@ -1543,9 +1585,12 @@ function render(){
 // stand-in for that palette work: the clouds go, the sky and fog turn black and the view is drawn darker (dawn and dusk
 // a little darker). Dungeons are left as they are.
 let dnWas=-1;
+/* Modern looks (render/gamelooks.js; off unless the player chooses them): daylight and night by the game's clock, the party's own light underground */
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V:{renderer,scene,camera},rules:'../rulesets/startrail/looks.yaml',store:RabOptions.store('startrail-looks'),unit:1.5,ownLight:()=>{dnWas=-1;if(LOOKS&&LOOKS.on)renderer.domElement.style.filter='';},
+  place:()=>{if(!built||!built.sky)return 'dungeon';const tp=GAME?psTimePic():1;return tp===1?'day':tp===0?'dawn':tp===2?'dusk':'night';}}):null;
 function dayNight(){if(!GAME||!built||!built.sky)return;if(psWas){classicSky();return;}const tp=psTimePic(),k=tp===1?1:tp===0?.8:tp===2?.5:.38;if(k===dnWas)return;dnWas=k;
   const night=tp>=2;if(sky)sky.visible=!night;const col=night?'#000000':'#86a9d8';scene.background=new THREE.Color(col);if(scene.fog){scene.fog.color.set(col);scene.fog.near=25;scene.fog.far=90;}
-  renderer.domElement.style.filter=k<1?'brightness('+k+')':'';}
+  renderer.domElement.style.filter=k<1&&!(LOOKS&&LOOKS.on)?'brightness('+k+')':'';}
 // The Classic play screen: the original draws its sky as one flat picture (BLUESKY.RAW, as wide as the view, the same in
 // all four directions) and fades things with distance: into a pale haze by day, into the dark by night, with stars.
 // By day distant colours get lighter, not greyer, and nothing is drawn past five squares or so. The page's fog does that
@@ -1558,13 +1603,14 @@ function classicSky(){const tp=psTimePic(),key='c'+tp;if(sky)sky.visible=false;i
     if(night){let r=7;const rnd=()=>(r=(r*1103515245+12345)%2147483648)/2147483648;for(let i=0;i<22;i++){const v=90+Math.floor(rnd()*165);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(Math.floor(rnd()*208),Math.floor(rnd()*70),1,1);}}
     else try{const t=ROA2.readTexture(raw.get('BLUESKY.RAW'));g.drawImage(rgbaCanvas(ROA2.textureRGBA(t,false),t.w,t.h),0,0,208,80,0,0,208,80);}catch(e){}
     psSky=new THREE.CanvasTexture(c);psSky.magFilter=THREE.NearestFilter;psSky.minFilter=THREE.NearestFilter;psSky.wrapS=THREE.RepeatWrapping;scene.background=psSky;
-    scene.fog.color.set(haze);scene.fog.near=(night?.45:.5)*C;scene.fog.far=(night?2.9:5.2)*C;renderer.domElement.style.filter=tp===0?'brightness(.8)':tp===2?'brightness(.6)':'';}
+    scene.fog.color.set(haze);scene.fog.near=(night?.45:.5)*C;scene.fog.far=(night?2.9:5.2)*C;renderer.domElement.style.filter=tp===0?'brightness(.8)':tp===2?'brightness(.6)':'';
+    if(LOOKS&&LOOKS.on){renderer.domElement.style.filter='';if(tp!==1){scene.fog.near=5*C;scene.fog.far=12*C;}}}
   psSky.offset.x=-player.yaw/(Math.PI/2);}
 // ---------- the original play screen (Options: Play screen, Classic) ----------
 // roa2screen.js draws Star Trail's own 320 x 200 screen; the 3D view sits in its window and the frame goes on top.
 // Its icons do what the engine can do yet; the rest say so on the text line. The disk icon opens the game menu.
 let PS=null,psWas=false,psLast=0,psMsg=null,psKey='';
-const psOn=()=>GAME&&SET.ui!=='r'&&!!level&&!!star&&!!window.ROA2SCREEN&&!document.body.classList.contains('booting')&&!document.body.classList.contains('creating')
+const psOn=()=>GAME&&(SET.ui!=='r'||!!window.ROA2ROAD&&ROA2ROAD.on())&&!!level&&!!star&&!!window.ROA2SCREEN&&!document.body.classList.contains('booting')&&!document.body.classList.contains('creating')
   &&$('battle').hidden&&$('travel').hidden&&!$('films').classList.contains('on');
 function psSay(t){if(t)psMsg={t:String(t),until:performance.now()+4000};}
 function psLayout(force){const on=psOn();document.body.classList.toggle('pscreen',on);const v=renderer.domElement;
@@ -1592,6 +1638,7 @@ function psTick(t){if(!psLayout(false))return;if(t-psLast<(window.CL&&CL.scene?3
   if(!window.CL)return;const inside=!!CL.scene,dir=inside?null:((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;
   const party=CL.party().map(([h,away])=>({name:h.name,life:h.life,lifeMax:h.lifeMax,astral:h.astral,astralMax:h.astralMax,head:psHead(h),away}));
   const h=((evState.clock==null?485:evState.clock)%1440)/60,day=h>=6&&h<20,f=day?(h-6)/14:((h+4)%24)/10;
+  if(window.ROA2ROAD&&ROA2ROAD.shown()){let c=null;try{c=ROA2ROAD.draw({time:psTimePic(),sun:[f,Math.sin(Math.PI*f)],night:!day});}catch(e){if(!psTick.told){psTick.told=1;console.error('travel screen',e);}}if(c){$('pscreen').getContext('2d').drawImage(c,0,0);return;}}
   const c=PS.draw({time:psTimePic(),sun:[f,Math.sin(Math.PI*f)],dir,text:CL.text()||psText(),icons:CL.icons(),party,over:CL.draw});
   const g=$('pscreen').getContext('2d');g.clearRect(0,0,320,200);if(inside)g.drawImage(CL.scene,ROA2SCREEN.VIEW.x,ROA2SCREEN.VIEW.y);g.drawImage(c,0,0);}
 function psAct(id){
@@ -1611,14 +1658,17 @@ addEventListener('contextmenu',e=>{if(psLive())e.preventDefault();});
 addEventListener('pointerdown',e=>{if(!psLive()||e.target.closest&&e.target.closest('button,a,input,select'))return;
   const [x,y]=psAt(e);e.preventDefault();e.stopPropagation();
   if(document.body.classList.contains('bigmap')){document.body.classList.remove('bigmap');return;}
+  if(window.ROA2ROAD&&ROA2ROAD.shown()&&ROA2ROAD.click(x,y,e.button===2))return;
   if(CL.click(x,y,e.button===2)||CL.busy())return;
-  const h=PS.hit(x,y);if(!h)return;
+  const h=PS.hit(x,y);if(!h)return;if(h.logo){CL.logo();return;}
   if(h.icon!=null){const ic=CL.icons()[h.icon];if(ic)CL.act(ic.id);}
   else if(h.hero!=null){if(getParty()[h.hero]){CL.place={};running=false;CL.sheet(h.hero).then(()=>{CL.place=null;running=true;});}}
-  else if(h.view&&psWalk()){if(e.button===2){CL.act('disk');return;}CL.queue.push(x<67?'l':x>170?'r':y>108?'b':'f');}},true);
+  else if(h.view&&psWalk()){if(e.button===2){CL.options();return;}CL.queue.push(x<67?'l':x>170?'r':y>108?'b':'f');}},true);
 addEventListener('click',e=>{if(psLive()&&e.target===canvas&&psWalk())e.stopPropagation();},true);
 addEventListener('keydown',e=>{if(!psLive()||e.ctrlKey||e.metaKey||e.altKey)return;
   if(document.body.classList.contains('bigmap')){document.body.classList.remove('bigmap');e.preventDefault();e.stopPropagation();return;}
+  if(e.key==='F9'&&(!CL.m||CL.m.type==='icons')){e.preventDefault();e.stopPropagation();CL.logo();return;}
+  if(window.ROA2ROAD&&ROA2ROAD.shown()&&ROA2ROAD.key(e)){e.preventDefault();e.stopPropagation();return;}
   if(CL.key(e)){e.preventDefault();e.stopPropagation();return;}
   if(!CL.busy()&&psWalk()&&!e.repeat){const a={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',ArrowRight:'r',KeyA:'sl',KeyD:'sr'}[e.code];if(a&&!CL.moving())CL.queue.push(a);}
   if(e.code==='KeyF'&&psWalk())e.stopPropagation();
@@ -1627,9 +1677,9 @@ addEventListener('keydown',e=>{if(!psLive()||e.ctrlKey||e.metaKey||e.altKey)retu
 function openGameMenu(){const L=$('gmlist');L.innerHTML='';
   const add=(label,fn,off)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=()=>{$('gmenu').classList.remove('on');fn();};L.appendChild(b);};
   add('Save game',()=>$('savebtn').click());add('Load game',()=>$('loadbtn').click());
-  add('Heroes',()=>$('partybtn').click(),$('partybtn').disabled);add('Travel (overland map)',()=>$('travelbtn').click(),$('travelbtn').disabled);
+  add('Heroes',()=>$('partybtn').click(),$('partybtn').disabled);
   add('Use an item',()=>{const b=document.querySelectorAll('#usebtn');(b[1]||b[0]).click();});add('Look at or use what is ahead (E)',()=>use());
-  add('Options',()=>showSettings());
+  add('Rabblings options',()=>showSettings());
   add('Keys',()=>psSay('WASD or the arrows move and turn, E or Space uses what is ahead, M opens this menu.'));
   $('gmenu').classList.add('on');}
 $('gmclose').onclick=()=>$('gmenu').classList.remove('on');
@@ -1647,5 +1697,7 @@ window.lab={sound:()=>({song:MIX.current,has:SND.has,voice:SND.lastVoice,music:M
   pause(v){running=!v;},checkWays,links:()=>level.links,render,built:()=>built,use,animate,movers:()=>movers,hud:()=>$('hud').textContent};
 </script>
 <script src="roa2classic.js"></script>
+<script src="roa2story.js"></script>
+<script src="roa2journey.js"></script>
 </body>
 </html>

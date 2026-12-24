@@ -6,6 +6,7 @@ Status words:
 - **Working**: in the live engine and tested.
 - **Partly working**: in the live engine, with the gaps listed.
 - **Read, not yet run**: the engine reads the data but does not act on it yet.
+- **Built, not live**: made and tested, waiting for release.
 - **Planned**: not built yet.
 
 Last checked: December 2026.
@@ -16,7 +17,9 @@ Last checked: December 2026.
 |---|---|---|
 | First-person 3D view (Three.js, in the browser) | Working | Desktop and phone; mouse, keyboard, touch and game controllers |
 | Square-by-square or free movement | Working | A Settings choice |
-| Map builder (draw maps, place things, export a game zip) | Working | `builder/`; it exports and imports YAML |
+| Map editor (rooms, walls, things, lights, heights, slopes, storeys, 3D view, test play with plain or real light, undo, live checks) | Working | `editor/`; the map builder and the level editor made into one. Exports and imports YAML; `builder/` now only sends people here and keeps the sample game |
+| Real light and shadow for any game ("modern looks") | Built, not live | `render/looks.js`; off unless chosen, and Classic is untouched. Try it with `?looks=1`. See `docs/PARTS.md` |
+| Skies, weather and particles, rolling land and water, 3D models with bones, directional sound, solid worlds, path-finding | Built, not live | Shared parts for newer games, seen together in `showcase/`. No classic game uses them yet |
 | Own games from YAML (`game.yaml`, maps, events) | Working | See `docs/MODDING.md` |
 | Asset Viewer (look at, play and export pictures and sounds from your own game files) | Working | A separate app in the Rabblings Tools repo, live at rabblings.com/tools/ |
 | Ruleset checker (finds mistakes in hand-edited YAML) | Planned | See "Modding" below |
@@ -29,8 +32,9 @@ The engine ships no game data. Players open their own copies, and the files stay
 |---|---|---|
 | Doom, Heretic, Hexen maps (Ascension style) | Working | Maps played as Rabblings Ascension levels. Hexen scripts: read, not yet run |
 | Doom II, TNT and Plutonia, as the originals | Early test, not yet Stage 2 | Lighting, moving rooms, combat, music, menus, map screen and saves; monsters, demos and help screens still to do. See `doom/ORIGINAL-VS-OURS.md` |
-| World of Xeen (Clouds, Darkside, both joined) | Partly working | Stage 2, being tested. Plays from New Game; not yet played through to the end. Details below |
+| World of Xeen (Clouds, Darkside, both joined) | Partly working | Stage 2, being tested. Plays from New Game; not yet played through to the end. New players start with free movement, by the owner's decision (24 Dec 2026); step-by-step movement is a choice in its options. Details below |
 | Swords of Xeen | Partly working | Stage 2, being tested; not yet played through. On World of Xeen's rules with its own monsters (read from its program), weapons, quest items and guilds (`rulesets/xeen-swords`). Its own title, endings and four special shops are in |
+| Realms of Arkania II: Star Trail | Built, not live: early test | Make a party (and keep its heroes in a file), the opening, towns, 22 levels, every battle, saves, and travelling on the original's own map screen: known roads, compass, route planning, the march with weather and hunger, camps, crossroads and villages (`roa2/FORMATS.md`, "The travel screen"). Still missing: poisons, repairs, wall notices, people in the streets, events along the roads between points, about a dozen spells, parts of the hero sheet and the original's own options screen. Not yet played through |
 | Thunderscape | Stage 2: playable as the original | Start-up to the ending, on the program's own rules; what was and was not compared is in `thunder/ORIGINAL-VS-OURS.md` |
 | Ultima Underworld I and II | Stage 2: playable as the original | Both games; see `underworld/ORIGINAL-VS-OURS.md` for what was compared and what is missing |
 | Quarantine | Stage 2: playable as the original | All six districts to the ending; see `quarantine/ORIGINAL-VS-OURS.md` |
@@ -46,7 +50,7 @@ The engine ships no game data. Players open their own copies, and the files stay
 | Time | Working | Clock, days and years; a starry sky from nine in the evening to five in the morning |
 | Monsters, objects and wall pictures | Working | All painted in Classic, special monsters in their own colours. The 3D views show the pictures on the walls and tint those monsters |
 | Map scripts (signs, people, doors, levers, teleports, quests, passwords, mirrors, endings) | Working | Nearly all of the game's script instructions run |
-| Combat | Working | The game's own rules, read from its program: who acts when, whom monsters go for, blows, armour, saves, what a wound brings, running, bows. Two styles: the original's own fight screen in Classic, or Day of the Destroyer style (real time, with a turn-based switch) |
+| Combat | Working | The game's own rules, read from its program: who acts when, whom monsters go for, blows, armour, saves, what a wound brings, running, bows. Two styles: the original's own fight screen in Classic, or the Alt-combat system (real time, with a turn-based switch) |
 | The Warzone | Working | `xeen/warzone.js` |
 | Classic's screens | Working | In Xeen's own frame every screen is the original's, drawn from the player's files: town rooms, hero sheet, belongings, spells, quests, map, control panel, fights, signs, people and messages. Compared dot by dot with DOSBox where noted in our comparison. The window on the world is painted from the game's flat pictures as the original paints it |
 | Spells | Working | All 76 of the game's spells, with the game's costs, schools and guild lists |

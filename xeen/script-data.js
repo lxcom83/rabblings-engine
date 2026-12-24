@@ -1,4 +1,4 @@
-/* World of Xeen map scripts: the game's tables and rules that the script runner in index.html needs.
+/* World of Xeen map scripts: the game's tables and rules that the script runner in main.js needs.
    Kept apart from the runner so they can be read (and checked against the game) on their own.
 
    Where each table came from: read by us out of the player's own CD copy (WORLD/XEEN.DAT, the main program) with our own disassembler.

@@ -3,6 +3,7 @@
    in the CD's WORLD/XEEN.DAT) was read by us. Built on screen.js; H is what the page hands in. Our own code. */
 (function(root){
 'use strict';
+const O=root.XeenOurs;   /* our words where the game's own are missing (ours.js) */
 const ROOMS=['bnkr','blck','gild','tvrn','tmpl','trng'];
 /* how many picture files each keeper has, and how many pictures the loop runs through (Clouds, then the rest) */
 const FILES=[[3,2,4,2,4,2],[5,3,7,5,4,6]],LOOP=[[23,13,32,16,26,16],[26,19,48,27,26,37]];
@@ -23,7 +24,7 @@ function create(H){
  async function ask(t){s.open(21);s.draw('confirm.icn',0,129,112);s.draw('confirm.icn',2,185,112);s.text(21,t);s.setButtons([[129,112,24,20,'Y'],[185,112,24,20,'N']]);s.show();
   let r;for(;;){const k=await s.key();if(k==='Y'||k==='N'||k==='Escape'||k===null){r=k==='Y';break;}}s.close(21);s.show();return r;}
  /* pay from the purse: false, with the game's words, when there isn't enough */
- async function pay(n,gems,bank){const P=H.purse(),k=gems?(bank?'bankGems':'gems'):(bank?'bank':'gold');if((P[k]|0)<n){H.fx(21);await note(fmt(say('Not enough %s in the','\x03c\x0b012Not enough %s in the %s!\x03l'),gems?'Gems':'Gold',bank?'Bank':'Party'));return false;}P[k]-=n;return true;}
+ async function pay(n,gems,bank){const P=H.purse(),k=gems?(bank?'bankGems':'gems'):(bank?'bank':'gold');if((P[k]|0)<n){H.fx(21);await note(fmt(say('Not enough %s in the',O.tooPoor),gems?'Gems':'Gold',bank?'Bank':'Party'));return false;}P[k]-=n;return true;}
  /* ---------- one visit ---------- */
  async function visit(id){const only=id>=14&&id<=17?id-14:null;if(only!==null)id=1;   /* Swords' four shops: the smith's room, but one kind of goods */
   const d=dark(),name=ROOMS[id],n=FILES[d][id],loop=LOOP[d][id],B=BUTTONS[id];if(!s.sprite(name+'1.twn'))return false;
@@ -49,14 +50,14 @@ function create(H){
   /* ---------- the words on the right ---------- */
   const m=()=>H.party()[who];let lines='';
   function words(){const P=H.purse(),g=money(P.gold);
-   if(id===0)return fmt(say('Bank of Xeen','\r\x03c\x0b000\t000Bank of Xeen\x0b015\nBank\x03l\nGold\x03r\t000%s\x03l\nGems\x03r\t000%s\x03c\n\nParty\x03l\nGold\x03r\t000%s\x03l\nGems\x03r\t000%s\x02\x03c\x0b122\t013Dep\t040With\t067ESC\x01'),money(P.bank|0),money(P.bankGems|0),g,money(P.gems));
-   if(id===1)return fmt(say('Store Options','\x01\r\x03c\x0b000\t000Store for\t039\x0b027%s\x03l\x0b046\n\t011Browse\n\t000\x0b090Gold\x03r\t000%s\x02\x03c\x0b122\t040ESC\x01'),m().name,g);
-   if(id===2)return fmt(say('Guild Options','\r\x0c00\x03c\x0b000\t000Guild for%s\x03l\t000\x0b090Gold\x03r\t000%s\x02\x03c\x0b122\t040ESC\x01'),H.guildMember(m())?fmt(say('uy Spells\n','\x03c\x0b027\t039%s\x03l\x0b046\n\t012Buy Spells\n\t012Spell Info'),m().name):say('to be a member','\n\nMembers only.'),g);
-   if(id===3)return fmt(say('Tavern Options','\r\x03c\x0b000\t000Tavern for\t039\x0b027%s%s\x03l\t000\x0b090Gold\x03r\t000%s\x02\x03c\x0b122\t021Sign in\t060ESC\x01'),m().name,lines||say('ip\n\t017','\x03l\t017\x0b046Drink\n\t017Food\n\t017Tip\n\t017Rumors'),g);
-   if(id===4){const T=H.temple(m(),given);return fmt(say('Temple Options','\r\x03c\x0b000\t000Temple for\t039\x0b027%s\x03l\t000\x0b046Heal\x03r\t000%lu\x03l\nDonation\x03r\t000%lu\x03l\nUnCurse\x03r\t000%s\x03l\t000\x0b090Gold\x03r\t000%s\x02\x03c\x0b122\t040ESC\x01'),m().name,T.heal,T.gift,T.curse>9999?Math.floor(T.curse/1000)+'k':T.curse,g);}
-   const t=H.training(m());let w;if(t.full)w=fmt(say('has learned all we','%s has learned all we can teach!'),m().name);else if(t.need>0)w=fmt(say('%s needs %lu exp','%s needs %lu experience for level %u.'),m().name,t.need,m().level+1);
-   else w=fmt(say('is eligible for level','%s is eligible for level %d.\x03l\n\x0b081Cost\x03r\t000%lu'),m().name,m().level+1,t.cost);
-   return fmt(say('Training Options','\r\x03cTraining\n\n%s\x03l\x0b090\t000Gold\x03r\t000%s\x02\x03c\x0b122\t021Train\t060ESC\x01'),w,g);}
+   if(id===0)return fmt(say('Bank of Xeen',O.bank),money(P.bank|0),money(P.bankGems|0),g,money(P.gems));
+   if(id===1)return fmt(say('Store Options',O.shop),m().name,g);
+   if(id===2)return fmt(say('Guild Options',O.guild),H.guildMember(m())?fmt(say('uy Spells\n',O.guildMember),m().name):say('to be a member',O.membersOnly),g);
+   if(id===3)return fmt(say('Tavern Options',O.tavern),m().name,lines||say('ip\n\t017',O.tavernList),g);
+   if(id===4){const T=H.temple(m(),given);return fmt(say('Temple Options',O.temple),m().name,T.heal,T.gift,T.curse>9999?Math.floor(T.curse/1000)+'k':T.curse,g);}
+   const t=H.training(m());let w;if(t.full)w=fmt(say('has learned all we',O.nothingToLearn),m().name);else if(t.need>0)w=fmt(say('%s needs %lu exp',O.notYet),m().name,t.need,m().level+1);
+   else w=fmt(say('is eligible for level',O.readyFor),m().name,m().level+1,t.cost);
+   return fmt(say('Training Options',O.training),w,g);}
   function panel(){s.text(10,words());buttons();}
   const paint=()=>{faces();chosen(who);panel();s.show();};
   /* keys, with the keeper going on moving meanwhile */
@@ -81,22 +82,22 @@ function create(H){
   /* ---------- what each one does ---------- */
   async function bank(out){const P=H.purse(),from=out?['bank','bankGems']:['gold','gems'],to=out?['gold','gems']:['bank','bankGems'],title=out?'Withdrawal':'Deposit';
    s.open(35);const B2=s.sprite('bank2.icn')?'bank2.icn':'bank.icn';
-   const list=first=>s.text(35,fmt(first?say('G\x0c37o\x0cdld','\x03c\x0b000\t000%s\x03l\n\nGold\x03r\t000%s\x03l\nGems\x03r\t000%s\x02\x03c\x0b096\t013Gold\t040Gems\t067ESC\x01'):say('\x04077Gold','\t000\x0b000\x03c%s\x03l\n\n\x04077Gold\x03r\t000%s\x03l\n\x04077Gems\x03r\t000%s\x03l\t000\x0b051\x04077\n\x04077'),title,money(P[from[0]]|0),money(P[from[1]]|0)));
+   const list=first=>s.text(35,fmt(first?say('G\x0c37o\x0cdld',O.moveMoney):say('\x04077Gold',O.moneyLeft),title,money(P[from[0]]|0),money(P[from[1]]|0)));
    list(true);BUTTONS[0].at.forEach((q,i)=>s.draw(B2,i*2,q[0],q[1]));s.setButtons([[234,108,24,20,'O'],[261,108,24,20,'E'],[288,108,24,20,'Escape']]);s.show();
    for(;;){const k=await key();if(k===null||k==='Escape')break;const g=k==='E'?1:k==='O'||k==='G'?0:-1;if(g<0)continue;
-    if(!(P[from[g]]|0)){await note(fmt(say('No %s in the','\x03c\x0b012No %s in the %s!\x03l'),g?'Gems':'Gold',out?'Bank':'Party'),6);continue;}
-    s.text(35,say('\x0b051Amount','\x03c\t000\x0b051Amount\x03l\n'));s.show();const v=Math.min(Number(await s.line(35,{max:10,digits:true,just:1}))||0,4e9);
+    if(!(P[from[g]]|0)){await note(fmt(say('No %s in the',O.noneThere),g?'Gems':'Gold',out?'Bank':'Party'),6);continue;}
+    s.text(35,say('\x0b051Amount',O.howMuch));s.show();const v=Math.min(Number(await s.line(35,{max:10,digits:true,just:1}))||0,4e9);
     if(v&&await pay(v,g===1,out)){P[to[g]]=(P[to[g]]|0)+v;H.snd('coina');}list(false);s.show();}
    s.close(35);}
   async function tavern(k){const P=H.purse(),T=H.tavern();
-   if(k==='D'){if(!await H.canAct(m()))return;if(!await pay(1))return;H.snd('gulp');drank=true;lines=H.word('Good Stuff','\n\nGood Stuff\n\nHit a key!');paint();
+   if(k==='D'){if(!await H.canAct(m()))return;if(!await pay(1))return;H.snd('gulp');drank=true;lines=H.word('Good Stuff',O.goesDown);paint();
      if(rnd(1,100)<26){H.condition(m(),'drunk',1);H.fx(28);}paint();await key();lines='';paint();}
    else if(k==='F'){const full=T.food,cost=T.cost;s.close(10);s.open(12);s.text(12,H.town(T.foodText));s.draw('confirm.icn',0,235,75);s.draw('confirm.icn',2,260,75);s.setButtons([[235,75,24,20,'Y'],[260,75,24,20,'N']]);s.show();
      let y;for(;;){const q=await key();if(q==='Y'||q==='N'||q==='Escape'||q===null){y=q==='Y';break;}}
-     if(y){if((P.food|0)>=full)await note(H.word('food packs are already','\x0b007Your food packs are already full!'));else if(await pay(cost)){P.food=full;voice('thankyou','thanks2');}}
+     if(y){if((P.food|0)>=full)await note(H.word('food packs are already',O.plentyOfFood));else if(await pay(cost)){P.food=full;voice('thankyou','thanks2');}}
      s.close(12);s.open(10);paint();}
-   else if(k==='T'){if(!await H.canAct(m()))return;if(!drank){lines=H.word('Have a Drink','\n\nHave a Drink\n\nHit a key!');paint();await key();lines='';paint();return;}
-     drank=false;if((m().cond||{}).drunk){lines=H.word("You're Drunk","\n\nYou're Drunk\n\nHit a key!");paint();await key();lines='';paint();return;}
+   else if(k==='T'){if(!await H.canAct(m()))return;if(!drank){lines=H.word('Have a Drink',O.drinkFirst);paint();await key();lines='';paint();return;}
+     drank=false;if((m().cond||{}).drunk){lines=H.word("You're Drunk",O.tooDrunk);paint();await key();lines='';paint();return;}
      if(!await pay(1))return;voice('thankyou','thanks2');P.tips=(P.tips|0);const t=H.town(T.tips+P.tips);P.tips=(P.tips+1)%(d?10:15);await over('\x03c\x0b012'+t);}
    else if(k==='R')await over('\x03c\x0b012'+H.town(T.rumours+((P.day|0)%10)));
    else if(k==='S'){s.close(10);s.stop();await H.signIn(d);moved=true;}}

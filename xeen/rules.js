@@ -12,10 +12,18 @@ async function load(base){const Y=root.RabYaml,bad=[];
  const get=async f=>{let r;try{r=await fetch(base+f+'.yaml');if(!r.ok)throw new Error('the server answered '+r.status);return Y.parse(await r.text());}catch(e){bad.push('The rules in '+f.split('/').pop()+'.yaml could not be read: '+e.message+'.');return null;}};
  const read=async(dir,names)=>{const got=await Promise.all(names.map(f=>get(dir+f))),out={};names.forEach((f,i)=>{if(got[i])out[f+'.yaml']=got[i];});return out;};
  BASE={world:await read('',FILES),swords:await read('../xeen-swords/',['items','spells','monsters'])};lay([]);return bad;}
+/* what a mod may put in place of what: the same kind of thing as the shipped rules have there. shape(list) is every kind of value each field of its entries takes */
+const kindOf=v=>v===null?'nothing':Array.isArray(v)?'a list':typeof v==='object'?'a group of settings':{number:'a number',string:'words',boolean:'true or false'}[typeof v]||typeof v,plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v),odd=v=>typeof v==='number'&&!isFinite(v);
+/* v against samples of the shipped rules. Gives v without what does not fit (undefined when nothing is left), and says what was left out */
+function fit(v,samples,at,say){const want=[...new Set(samples.map(kindOf))],drop=()=>{say(at+' should be '+want.join(' or ')+', not '+(odd(v)?'an endless number':kindOf(v))+'; it was left out');};if(!samples.length)return odd(v)?drop():v;if(!want.includes(kindOf(v))||odd(v))return drop();
+ if(plain(v)){const S=samples.filter(plain),out={};for(const k of Object.keys(v)){if(k==='delete'||k==='aliases'||k==='retired'){out[k]=v[k];continue;}const r=fit(v[k],S.filter(x=>k in x).map(x=>x[k]),at+(at?', ':'')+k,say);if(r!==undefined)out[k]=r;}return out;}
+ if(Array.isArray(v)){const S=samples.filter(Array.isArray).flat(),ids=S.some(x=>plain(x)&&'id' in x),out=[];for(let i=0;i<v.length;i++){const e=v[i],nm=plain(e)&&e.id!=null?'"'+e.id+'"':'entry '+(i+1);if(ids&&!(plain(e)&&(typeof e.id==='string'||typeof e.id==='number'))){say(at+', '+nm+' has no id; it was left out');continue;}const r=fit(e,S,at+', '+nm,say);if(r!==undefined)out.push(r);else if(!ids)return undefined;}if(ids&&!out.length){if(!v.length)say(at+' is an empty list, which changes nothing');return undefined;}return out;}
+ return v;}
+function fitting(mod,set,said){const yaml={};for(const f in mod.yaml){if(!(f in set)){yaml[f]=mod.yaml[f];continue;}let n=0;const r=fit(mod.yaml[f],[set[f]],'',t=>{if(n++<8)said.push(mod.name+'/'+f+': '+t.replace(/^,? ?/,'')+'.');});if(n>8)said.push(mod.name+'/'+f+': and '+(n-8)+' more like that.');if(r!==undefined)yaml[f]=r;}return Object.assign({},mod,{yaml});}
 /* lay mods over the shipped rules (mod/mods.js; the last wins). A mod whose metadata names a game ('xeen' or 'xeen-swords') is for that one only. Gives the loader's remarks */
 function lay(mods){if(!BASE)return [];const said=[],use=g=>(mods||[]).filter(m=>!m.meta||m.meta.game==null||String(m.meta.game)===g);
  const both=Object.assign({},BASE.world);for(const f in BASE.swords)both[f]=M.merge(both[f],BASE.swords[f]);
- for(const [into,set,g,ver] of [[WORLD,BASE.world,'xeen',newest(BASE.world)],[SWORDS,both,'xeen-swords',newest(BASE.swords)]]){const A=M.apply(set,use(g));said.push(...A.report);
+ for(const [into,set,g,ver] of [[WORLD,BASE.world,'xeen',newest(BASE.world)],[SWORDS,both,'xeen-swords',newest(BASE.swords)]]){const A=M.apply(set,use(g).map(m=>fitting(m,set,said)));said.push(...A.report);
   for(const f of FILES)into[f]=A.rules[f+'.yaml']||null;into.version=ver;into.loaded=!!into.items&&(into===WORLD||!!BASE.swords['items.yaml']);into.byId=null;}
  return [...new Set(said)];}
 const version=a=>(a==='swords'?SWORDS:WORLD).version;

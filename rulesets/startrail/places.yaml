@@ -1,0 +1,516 @@
+# Star Trail (Realms of Arkania 2), vanilla ruleset: places. Read from the game; see README.md.
+format: "rabblings-ruleset"
+version: 1
+game: "star-trail"
+
+# (ours) where the program was not read
+place_rules:
+  sell_share: 0.5
+  stock_from: 20
+  night_price: 100
+  meal_price: 20
+  heal_price: 20
+  night_heals: "1d6"
+
+# price_change in percent; always: item numbers it never runs out of
+shops:
+  - id: 1
+    price_change: -20
+    price_change2: -20
+    sells: "general"
+    size: 10
+    always: [49, 50, 51]
+    flag: 1
+  - id: 2
+    price_change: 20
+    price_change2: 20
+    sells: "herbs"
+    size: 2
+    always: []
+    flag: 0
+  - id: 3
+    price_change: 30
+    price_change2: 30
+    sells: "general"
+    size: 3
+    always: [49, 50, 51]
+    flag: 0
+  - id: 4
+    price_change: 10
+    price_change2: 10
+    sells: "general"
+    size: 6
+    always: [49, 50, 51]
+    flag: 1
+  - id: 5
+    price_change: 30
+    price_change2: 30
+    sells: "herbs"
+    size: 10
+    always: []
+    flag: 1
+  - id: 6
+    price_change: 0
+    price_change2: 0
+    sells: "herbs"
+    size: 14
+    always: [143, 223, 236]
+    flag: 1
+  - id: 7
+    price_change: 50
+    price_change2: 50
+    sells: "general"
+    size: 16
+    always: [35, 51, 49]
+    flag: 1
+  - id: 8
+    price_change: 200
+    price_change2: 2300
+    sells: "general"
+    size: 14
+    always: [97, 50, 49]
+    flag: 1
+  - id: 9
+    price_change: 100
+    price_change2: 1500
+    sells: "general"
+    size: 18
+    always: [35, 49]
+    flag: 1
+  - id: 10
+    price_change: 120
+    price_change2: 2100
+    sells: "general"
+    size: 17
+    always: [49]
+    flag: 1
+  - id: 11
+    price_change: 150
+    price_change2: 1900
+    sells: "general"
+    size: 15
+    always: [97, 50, 49]
+    flag: 0
+  - id: 12
+    price_change: 130
+    price_change2: 1700
+    sells: "general"
+    size: 19
+    always: []
+    flag: 0
+  - id: 13
+    price_change: 110
+    price_change2: 110
+    sells: "herbs"
+    size: 14
+    always: []
+    flag: 0
+  - id: 14
+    price_change: 140
+    price_change2: 140
+    sells: "herbs"
+    size: 16
+    always: []
+    flag: 1
+  - id: 15
+    price_change: 400
+    price_change2: 400
+    sells: "weapons"
+    size: 19
+    always: [10, 13]
+    flag: 1
+  - id: 16
+    price_change: 400
+    price_change2: 400
+    sells: "weapons"
+    size: 17
+    always: [10, 13]
+    flag: 0
+  - id: 17
+    price_change: 10
+    price_change2: 10
+    sells: "general"
+    size: 8
+    always: [49, 50, 51]
+    flag: 1
+  - id: 18
+    price_change: -20
+    price_change2: -20
+    sells: "general"
+    size: 16
+    always: [49, 50, 51]
+    flag: 0
+  - id: 19
+    price_change: 250
+    price_change2: 250
+    sells: "weapons"
+    size: 17
+    always: [10, 13]
+    flag: 1
+  - id: 20
+    price_change: 30
+    price_change2: 30
+    sells: "herbs"
+    size: 4
+    always: []
+    flag: 1
+  - id: 21
+    price_change: 10
+    price_change2: 10
+    sells: "general"
+    size: 12
+    always: [49, 50, 51]
+    flag: 0
+  - id: 22
+    price_change: 30
+    price_change2: 30
+    sells: "general"
+    size: 7
+    always: [49, 50, 51]
+    flag: 1
+  - id: 23
+    price_change: 0
+    price_change2: 0
+    sells: "herbs"
+    size: 5
+    always: []
+    flag: 0
+
+inns:
+  - id: 1
+    price_change: -30
+    quality: 4
+    third: 100
+    flag: 1
+  - id: 2
+    price_change: 80
+    quality: 2
+    third: 100
+    flag: 0
+  - id: 3
+    price_change: 20
+    quality: 12
+    third: 100
+    flag: 1
+  - id: 4
+    price_change: -70
+    quality: 14
+    third: 10
+    flag: 0
+  - id: 5
+    price_change: -70
+    quality: 10
+    third: 10
+    flag: 1
+  - id: 6
+    price_change: -70
+    quality: 12
+    third: 20
+    flag: 1
+  - id: 7
+    price_change: -70
+    quality: 15
+    third: 20
+    flag: 0
+  - id: 8
+    price_change: -70
+    quality: 16
+    third: 20
+    flag: 0
+  - id: 9
+    price_change: -70
+    quality: 17
+    third: 30
+    flag: 1
+  - id: 10
+    price_change: -70
+    quality: 12
+    third: 10
+    flag: 0
+  - id: 11
+    price_change: -70
+    quality: 20
+    third: 50
+    flag: 0
+  - id: 12
+    price_change: -70
+    quality: 19
+    third: 40
+    flag: 1
+  - id: 13
+    price_change: -20
+    quality: 13
+    third: 100
+    flag: 0
+  - id: 14
+    price_change: 0
+    quality: 7
+    third: 100
+    flag: 1
+  - id: 15
+    price_change: 20
+    quality: 10
+    third: 100
+    flag: 0
+  - id: 16
+    price_change: -10
+    quality: 12
+    third: 100
+    flag: 1
+  - id: 17
+    price_change: 30
+    quality: 8
+    third: 100
+    flag: 1
+  - id: 18
+    price_change: 10
+    quality: 12
+    third: 100
+    flag: 0
+  - id: 19
+    price_change: -30
+    quality: 15
+    third: 100
+    flag: 1
+  - id: 20
+    price_change: 0
+    quality: 7
+    third: 100
+    flag: 1
+  - id: 21
+    price_change: -10
+    quality: 3
+    third: 100
+    flag: 1
+  - id: 22
+    price_change: 0
+    quality: 15
+    third: 100
+    flag: 1
+  - id: 23
+    price_change: 30
+    quality: 16
+    third: 100
+    flag: 0
+  - id: 24
+    price_change: 20
+    quality: 7
+    third: 100
+    flag: 1
+  - id: 25
+    price_change: 50
+    quality: 4
+    third: 100
+    flag: 0
+  - id: 26
+    price_change: -30
+    quality: 12
+    third: 100
+    flag: 0
+
+taverns:
+  - id: 1
+    price_change: -30
+    quality: 5
+    flag: 0
+    last: 0
+  - id: 2
+    price_change: -50
+    quality: 8
+    flag: 1
+    last: 0
+  - id: 3
+    price_change: 10
+    quality: 6
+    flag: 0
+    last: 0
+  - id: 4
+    price_change: 20
+    quality: 7
+    flag: 1
+    last: 0
+  - id: 5
+    price_change: -20
+    quality: 16
+    flag: 0
+    last: 0
+  - id: 6
+    price_change: 40
+    quality: 5
+    flag: 0
+    last: 0
+  - id: 7
+    price_change: 20
+    quality: 8
+    flag: 0
+    last: 0
+  - id: 8
+    price_change: 0
+    quality: 13
+    flag: 0
+    last: 0
+  - id: 9
+    price_change: 50
+    quality: 12
+    flag: 0
+    last: 50
+  - id: 10
+    price_change: 60
+    quality: 14
+    flag: 1
+    last: 0
+  - id: 11
+    price_change: 100
+    quality: 5
+    flag: 0
+    last: 0
+  - id: 12
+    price_change: 20
+    quality: 9
+    flag: 0
+    last: 20
+  - id: 13
+    price_change: 60
+    quality: 6
+    flag: 1
+    last: 20
+  - id: 14
+    price_change: 0
+    quality: 18
+    flag: 0
+    last: 0
+  - id: 15
+    price_change: 20
+    quality: 15
+    flag: 1
+    last: 50
+  - id: 16
+    price_change: 50
+    quality: 20
+    flag: 1
+    last: 40
+  - id: 17
+    price_change: 40
+    quality: 10
+    flag: 1
+    last: 20
+  - id: 18
+    price_change: 50
+    quality: 4
+    flag: 0
+    last: 30
+  - id: 19
+    price_change: -30
+    quality: 18
+    flag: 0
+    last: 0
+  - id: 20
+    price_change: 10
+    quality: 9
+    flag: 0
+    last: 0
+  - id: 21
+    price_change: 0
+    quality: 20
+    flag: 0
+    last: 0
+  - id: 22
+    price_change: -20
+    quality: 14
+    flag: 0
+    last: 0
+  - id: 23
+    price_change: -20
+    quality: 6
+    flag: 0
+    last: 0
+  - id: 24
+    price_change: -40
+    quality: 10
+    flag: 1
+    last: 0
+  - id: 25
+    price_change: 0
+    quality: 17
+    flag: 1
+    last: 0
+
+healers:
+  - id: 1
+    price_change: -50
+    quality: 1
+    flags: [1, 1]
+  - id: 2
+    price_change: 50
+    quality: 12
+    flags: [0, 0]
+  - id: 3
+    price_change: 20
+    quality: 9
+    flags: [0, 0]
+  - id: 4
+    price_change: -40
+    quality: 15
+    flags: [1, 0]
+  - id: 5
+    price_change: -50
+    quality: 6
+    flags: [1, 1]
+  - id: 6
+    price_change: -20
+    quality: 7
+    flags: [0, 0]
+  - id: 7
+    price_change: -10
+    quality: 12
+    flags: [0, 0]
+  - id: 8
+    price_change: -10
+    quality: 7
+    flags: [0, 7]
+
+smiths:
+  - id: 1
+    price_change: 20
+    quality: 15
+    flag: 1
+  - id: 2
+    price_change: -20
+    quality: 2
+    flag: 1
+  - id: 3
+    price_change: 0
+    quality: 1
+    flag: 0
+  - id: 4
+    price_change: -10
+    quality: 4
+    flag: 0
+  - id: 5
+    price_change: 350
+    quality: 20
+    flag: 0
+  - id: 6
+    price_change: 400
+    quality: 16
+    flag: 1
+  - id: 7
+    price_change: 350
+    quality: 17
+    flag: 0
+  - id: 8
+    price_change: -30
+    quality: 11
+    flag: 0
+  - id: 9
+    price_change: 100
+    quality: 7
+    flag: 0
+  - id: 10
+    price_change: 150
+    quality: 1
+    flag: 1
+  - id: 11
+    price_change: -50
+    quality: 3
+    flag: 0

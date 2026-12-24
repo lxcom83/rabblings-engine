@@ -24,7 +24,7 @@ const box=[{ask:B3(21),options:[{text:B3(22),do:[{pick:'chooser'},{say:B3(24),fi
 // ---- the shrine of Gravesh: take the mace (angers the Dwarves' god by 50) or smash the idol. A hero who knows the
 // gods' rites (Ritual +4) remembers what the cult is about.
 const shrine=[{if:'blut3 shrine',do:[],else:[{pick:'best:Ritual'},{test:'Ritual',mod:4,pass:[{say:[B3(5),B3(10)]}],fail:[{say:B3(5)}]},
-  {ask:B3(0),options:[{text:B3(6),do:[{say:B3(8)},{give:'mace'},{count:'pit favour',by:-50},{set:'blut3 shrine'}]},
+  {ask:B3(0),options:[{text:B3(6),do:[{say:B3(8)},{give:'#298'},{count:'pit favour',by:-50},{set:'blut3 shrine'}]},
     {text:B3(7),do:[{say:B3(9)},{set:'blut3 shrine'}]}]}]}];
 
 const step=(squares,steps)=>({at:squares,on:'step',once:false,do:steps});

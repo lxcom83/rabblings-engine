@@ -4,6 +4,7 @@
    1b98:30e8. Where the monsters stand was measured in DOSBox. The rules are in fight-rules.js; the world is what the page hands to run(). Our own code. */
 (function(root){
 'use strict';
+const O=root.XeenOurs;   /* our words where the game's own are missing (ours.js) */
 const TICK=1000/18.2,X=[10,45,81,117,153,189],FACES=X.map((x,i)=>[x,150,32,32,'F'+(i+1)]),VIEW=[8,8,216,132];
 /* where one, two or three stand, and where a splash lands on each */
 const AT=[[],[-5],[31,-36],[-5,-67,58]],SPLASH=[102,36,161];
@@ -24,7 +25,7 @@ function create(H){
   if(st.hero)H.townScreen.chosen(H.party().indexOf(st.hero));}
  function panel(st){for(const [f,x,y] of ICONS)s.draw('combat.icn',f,x,y);s.open(2);s.edge(2);
   const row=(i,y)=>{const f=st.foes[i];if(!f)return '';const max=f.st.hp;return F(W(y+'\x0c%2u%s','\n\x0b'+y+'\x0c%2u%s\x0cd'),f.hp>=max?15:f.hp<(max>>2)?32:9,f.name);};
-  s.text(2,F(W('Combat%s','\r\x0c00\x03c\x0b000\t000\x02Combat%s%s%s\x01'),row(0,'020'),row(1,'030'),row(2,'040')));if(st.foes.length)s.draw('combat.icn',32,233,27+10*st.pick);}
+  s.text(2,F(W('Combat%s',O.fight),row(0,'020'),row(1,'030'),row(2,'040')));if(st.foes.length)s.draw('combat.icn',32,233,27+10*st.pick);}
  const BUTTONS=[...ICONS.filter(i=>i[3]).map(([f,x,y,k])=>[x,y,24,20,k]),[239,27,73,10,'1'],[239,37,73,10,'2'],[239,47,73,10,'3'],[109,137,13,10,'Tab'],...FACES];
  function draw(st){st.foes=st.last||st.world.foes().slice(0,3);if(st.pick>=st.foes.length)st.pick=0;paint(st);panel(st);heroes(st);s.setButtons(st.hero?BUTTONS:[]);s.show();}
  async function pause(st,ms){const end=performance.now()+ms;for(;;){draw(st);const left=end-performance.now();if(left<=0||!st.world.still())return;await new Promise(r=>setTimeout(r,Math.min(TICK*2,left)));}}
@@ -47,7 +48,7 @@ function create(H){
   return false;}
  async function spell(st,m,n,f){const r=await st.world.cast(m,n,f);if(Array.isArray(r))await struck(st,r,st.world.kindOf|0,st.world.harm|0);return !!r;}
  /* what a hero does on F. N goes to the next, Escape is done */
- async function options(st,m){s.open(10);for(;;){s.text(10,F(W('QuickFight Options','\r\x0cd\x03c\x0b000\t000QuickFight Options\n\n%s\x03l\n\nCurrent\x03r\n\t000%s\x02\x03c\x0b122\t021\x0c37N\x0c04ext\t060Exit\x01'),m.name,QUICK[m.quickDo|0]));s.draw('train.icn',0,281,108);s.draw('train.icn',2,242,108);
+ async function options(st,m){s.open(10);for(;;){s.text(10,F(W('QuickFight Options',O.onF),m.name,QUICK[m.quickDo|0]));s.draw('train.icn',0,281,108);s.draw('train.icn',2,242,108);
    s.setButtons([[281,108,24,20,'Escape'],[242,108,24,20,'N'],...FACES]);H.townScreen.faces();H.townScreen.chosen(H.party().indexOf(m));s.show();const k=await s.key();if(k===null||k==='Escape'||k==='Enter')break;if(k==='N'||k==='T')m.quickDo=((m.quickDo|0)+1)%4;const f=/^F([1-6])$/.exec(k);if(f&&H.party()[f[1]-1])m=H.party()[f[1]-1];}
   s.close(10);}
  /* ---------- a whole fight. Gives 'won', 'fled' or 'fallen' ---------- */
@@ -84,13 +85,14 @@ function create(H){
  /* harm outside a fight: a splash of its kind over each face it struck */
  async function splash(L){L=L.map(([m,k])=>[H.party().indexOf(m),SPLAT[k]|0]).filter(([i])=>i>=0);if(!L.length)return;s.start();try{s.wipe();H.townScreen.faces();for(const [i,k] of L)s.draw('charpow.icn',k,X[i],150);s.show();await new Promise(r=>setTimeout(r,220));}finally{s.stop();}}
  /* ---------- "The Party Found": gold and gems, then each thing with the hero who takes it ---------- */
- async function found(L,first){if(L.gold||L.gems)H.fx(54);s.start();s.open(10);s.text(10,'\r\x0cd'+F(W('The Party Found:','\x03cThe Party Found:\n\n\x03r\t000%lu Gold\n%lu Gems'),L.gold||0,L.gems||0));s.show();
-  const room=(cat)=>FR.finder(H.party(),cat,first);let lost=false;
+ async function found(L,first){
+  /* all of it is the party's before the window says a word: whoever closes the page now loses nothing */
+  const takes=[];let lost=false;for(const cat of ['weapons','armour','jewellery','other'])for(const g of L.items.filter(x=>x.cat===cat)){const i=FR.finder(H.party(),cat,first);if(i<0){lost=true;continue;}const m=H.party()[i];m.gear=m.gear||[];m.gear.push(Object.assign({},g,{worn:0}));takes.push([m,g]);}
+  if(L.gold||L.gems)H.fx(54);s.start();s.open(10);s.text(10,'\r\x0cd'+F(W('The Party Found:',O.spoils),L.gold||0,L.gems||0));s.show();
   const hold=ms=>s.key(ms);
-  for(const cat of ['weapons','armour','jewellery','other'])for(const g of L.items.filter(x=>x.cat===cat)){const i=room(cat);if(i<0){lost=true;continue;}const m=H.party()[i];m.gear=m.gear||[];m.gear.push(Object.assign({},g,{worn:0}));
-    H.fx(20);s.text(10,W('04077\n','\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077'));s.show();await hold(60);s.text(10,F(W('%s found: %s','\x0b060\t000\x03c%s found: %s'),m.name,H.baseName(g)));s.show();await hold(1100);}
-  for(const v of L.special||[]){H.fx(20);const i=Math.max(0,H.party().findIndex(m=>H.able(m)));s.text(10,'\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077');s.text(10,F(W('%s found: %s','\x0b060\t000\x03c%s found: %s'),H.party()[i].name,'\x0c04 * \x0cd'+v));s.show();await hold(1100);}
-  if(lost){s.text(10,W('Warning!  BackPacks Full','\x0b007\x0c12Warning!  BackPacks Full!\x0cd\nPress a Key'));}
+  for(const [m,g] of takes){H.fx(20);s.text(10,W('04077\n','\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077'));s.show();await hold(60);s.text(10,F(W('%s found: %s',O.takes),m.name,H.baseName(g)));s.show();await hold(1100);}
+  for(const v of L.special||[]){H.fx(20);const i=Math.max(0,H.party().findIndex(m=>H.able(m)));s.text(10,'\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077');s.text(10,F(W('%s found: %s',O.takes),H.party()[i].name,'\x0c04 * \x0cd'+v));s.show();await hold(1100);}
+  if(lost){s.text(10,W('Warning!  BackPacks Full',O.bagsFull));}
   s.text(10,W('37Hit a key','\x03l\x0b120\t000\x04077\x03c\x0c37Hit a key\x0cd'));s.setButtons([]);s.show();await s.anyKey();s.close(10);s.stop();return !lost;}
  return {run,shots,splash,found,redraw:()=>live&&draw(live),get on(){return !!live;},get state(){return live;}};}
 root.XeenFightScreen={create};

@@ -71,11 +71,8 @@ input[type=file]{display:none}
    <h2>Ultima Underworld I and II (early test)</h2><p>Add your GOG copy's game.gog to play The Stygian Abyss and Labyrinth of Worlds with free movement: make a character, explore, talk, fight and cast. With the original start-up, films, music and story; the second game's ending and a few rare events are still to come.</p>
    <a class="go" href="underworld/index.html" style="display:inline-block;text-decoration:none">Open</a></div></div>
   <div class="door"><div class="ic"><img src="art/ascension/demo/warden/angles_00.png" alt=""></div><div>
-   <h2>Map builder</h2><p>Make your own levels: draw walls, doors and floors, place monsters, signs and doorways, link maps together and test-play them. Saves in this browser and saves out as a zip.</p>
-   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><a class="go" href="builder/index.html" style="display:block;text-align:center;text-decoration:none">Open the builder</a><a class="go" href="docs/index.html" style="display:block;text-align:center;text-decoration:none">Making games</a></div></div></div>
-  <div class="door"><div class="ic"><img src="art/ascension/demo/crystals/angles_02.png" alt=""></div><div>
-   <h2>Universal level editor (preview)</h2><p>The new one-format map editor: view and edit maps from any of the engine's games in a single format — paint floors, walls, half-walls, diagonals and doors, sculpt heights, slopes and multiple storeys, slice by level like a 3D printer, and save. Comes loaded with sample maps from Star Trail, World of Xeen and Thunderscape to explore in plan and 3D.</p>
-   <a class="go" href="editor/index.html" style="display:inline-block;text-decoration:none">Open the editor</a></div></div>
+   <h2>Map editor</h2><p>Make your own levels: drag out rooms, add walls, doors, monsters, signs and doorways, link maps together, look at it all in 3D and walk through it. Advanced adds heights, slopes, half walls and storeys. Saves in this browser and as a zip.</p>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><a class="go" href="editor/index.html" style="display:block;text-align:center;text-decoration:none">Open the editor</a><a class="go" href="docs/index.html" style="display:block;text-align:center;text-decoration:none">Making games</a></div></div></div>
  </div>
 </div>
 <div id="play"><iframe id="frame" title="Game" allow="fullscreen; pointer-lock; gamepad"></iframe></div>
@@ -90,6 +87,7 @@ let pending=null;   // what the game page should get once it says it is ready
 
 async function take(list){
  const notes=[];let added=0;
+ if(list.some(f=>/\.(CC|CUR|WOX)$|^(XEEN|DARK|SWRD|SWORDS|INTRO)\.(DAT|EXE)$|^GAME1\.(GOG|BIN|IMG|ISO)$/i.test(f.name||'')))notes.push('Xeen now loads on its own page: press Open on its card.');
  for(const f of list){const nm=(f.name||'').toUpperCase();
   if(/\.(WAD|PK3|ZIP)$/.test(nm)){try{for(const w of await WAD.openFile(f)){const sig=w.bytes.length+':'+w.maps.map(m=>m.name).join(',');
     if(w.maps.length&&!wads.some(o=>o.sig===sig)){w.sig=sig;wads.push(w);added++;}}}catch(e){notes.push(e.message);}}}

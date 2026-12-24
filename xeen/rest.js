@@ -4,17 +4,18 @@
      await r.rest(sheltered) */
 (function(root){
 'use strict';
+const O=root.XeenOurs;   /* our words where the game's own are missing (ours.js) */
 function create(ctx){
  async function rest(sheltered){const HL=root.XeenHealth,W=ctx.word,P=ctx.play(),L=ctx.party();
-  if(!sheltered&&ctx.danger()){await ctx.note(W('Too dangerous to rest','Too dangerous to rest here!'));return false;}
-  if(L.some(m=>[0,1,2,3,4,5,6].some(i=>ctx.stat(m,i)<1))&&!await ctx.ask(W('Some Chars may die','Some Chars may die. Rest anyway?')))return false;
+  if(!sheltered&&ctx.danger()){await ctx.note(W('Too dangerous to rest',O.noRestHere));return false;}
+  if(L.some(m=>[0,1,2,3,4,5,6].some(i=>ctx.stat(m,i)<1))&&!await ctx.ask(W('Some Chars may die',O.restRisk)))return false;
   for(const m of L){m.cond=m.cond||{};m.cond.asleep=1;}ctx.draw();ctx.begin();
   if(!sheltered)for(let i=0;i<10;i++){ctx.pass(ctx.outdoors()?10:1);await ctx.beat();if(await ctx.moment())return false;}
   P.rested=true;ctx.pass(sheltered?480:ctx.outdoors()?380:470);
   if(ctx.rnd(1,20)===1)await ctx.dream();
   ctx.end();let fed=0,starving=false;P.rested=true;
   for(const m of L){if(m.cond)delete m.cond.asleep;if((P.food||0)<1){starving=true;continue;}if(HL.gone(m))continue;P.food--;fed++;ctx.wake(m);}
-  ctx.draw();await ctx.note(root.XeenProgram.fmt(W('8 hours pass','\x0b000\t0008 hours pass.  Rest complete.\n%s\n%d food consumed.'),starving?W('Party is Starving','\x0c07The Party is Starving!\x0cd'):W('Hit Pts and Spell Pts','Hit Pts and Spell Pts restored.'),fed));
+  ctx.draw();await ctx.note(root.XeenProgram.fmt(W('8 hours pass',O.slept),starving?W('Party is Starving',O.noFood):W('Hit Pts and Spell',O.wholeAgain),fed));
   return true;}
  return {rest};}
 root.XeenRest={create};

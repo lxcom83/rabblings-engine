@@ -5,7 +5,7 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 ## Rules
 
 - The player brings their own files (for example the GOG Might and Magic 1-6 pack). Nothing from the game goes in git or on any website.
-- Our own code only. We work from format notes and from testing against the real game, not from other projects' source code.
+- Our own code only, worked out from the player's files and the real game, not from other projects' source code. `FORMATS.md` (licence statement) says where that still has to be checked.
 - The grid stays underneath. Every square you walk across counts as one step for time, food and events. Fights snap to Xeen's turn-based combat by default; Settings also offers turn by turn in the world (like Might and Magic VI) and real time. Spells that move you a number of squares (Jump, Teleport) still do.
 - Classic mode moves one square at a time, exactly like the original. It is also how we check our rules match.
 
@@ -27,7 +27,8 @@ Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, script
 - Shops, gates, chests and levers wait for the space bar or a tap on the view. Squares with flag 16 act by themselves.
 - Space at a locked door or grate picks it, B (or the frame's bash button) breaks it down.
 - Dark maps are black until someone casts Light. The map shows only the squares a Cartographer has stood on.
-- A fallen party goes back to its last save.
+- A fallen party goes back to the title, as in the original. Load there lists the ten places and, in empty ones, the automatic game and any put aside (ours).
+- The browser keeps the game by itself. Another game never takes that place before the one in it has been put aside; Settings, Saved games, plays those again or puts them in files.
 
 - Every screen is the original's own, drawn while you play from your files: the town's rooms, hero sheets, belongings, spells, quests and notes, the map, the control panel, fights, signs, messages and people. The same keys work, and every button can be tapped.
 - Fights run on the original's rules and screen: up to three monsters in the party's square, everyone in order of speed. Treasure is shared out once no monster is in view.
@@ -50,13 +51,13 @@ Classic's screens: `program.js` (words and window edges from the player's XEEN.D
 
 **Tests:** `node tests/xeen.js` (rules and readers), `node tests/xeen_page.js` and `node tests/xeen_classic_page.js` (the player and Classic's painted screens in a real browser, need Playwright), `node tests/xeen_damage.js` (damaged files by the thousand). All use hand-made files; the last can also be given a folder of your own.
 
-**Where the numbers came from:** we found them ourselves. They were measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; each file says at its top which place its rules came from, and `FORMATS.md` records the exact release and has the licence statement. What is marked (ours) is a stand-in of ours; (game) means read from the original. No other project's records are used.
+**Where the numbers came from:** measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; each file says at its top which place its rules came from, and `FORMATS.md` records the exact release and has the licence statement. What is marked (ours) is a stand-in of ours; (game) means read from the original. The licence statement also says where another project's records were followed before 23 December 2026 and what has not been checked since.
 
 ## Combat (combat.js)
 
 Fights live in their own file, `combat.js`, so the way they run can be swapped without touching the rest of the player. The page hands it what it needs; it never reaches into the page.
 
-- **Combat style** (Settings): Classic, which in Xeen's own frame is the original's fight screen (above) and in the other layouts a menu, or the Day of the Destroyer style (Might and Magic VI): real time where the monsters stand, archers and casters shooting from afar (the game's own monster data says who shoots and with what), a crosshair and target ring, Enter or a click to attack with whoever is ready (close up, or with a bow from afar), K to cast, heroes recovering between actions, and B to switch turn-based on and off.
+- **Combat style** (Settings): Classic, which in Xeen's own frame is the original's fight screen (above) and in the other layouts a menu, or the Alt-combat system (the way Might and Magic VI fights): real time where the monsters stand, archers and casters shooting from afar (the game's own monster data says who shoots and with what), a crosshair and target ring, Enter or a click to attack with whoever is ready (close up, or with a bow from afar), K to cast, heroes recovering between actions, and B to switch turn-based on and off.
 - **Monsters in a fight**: line up in front of the party as Xeen drew them, or fight from where they stand.
 - **When something attacks**: turn to face it, or keep your view; a red marker always shows where an unseen hit came from. T (or the ◎ button) faces the last attacker.
 - **Difficulty**: Story, Adventurer, Classic, Expert. The monsters' own Xeen numbers stay the baseline in every setting; difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round the party (Expert) and how quickly the party recovers. Ranged attacks and retreating are still to come.

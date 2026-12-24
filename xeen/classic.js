@@ -3,6 +3,7 @@
    Classic screens are used while the screen layout is Xeen's own frame; every other layout keeps its own boxes. Our own code. */
 (function(root){
 'use strict';
+const O=root.XeenOurs;   /* our words where the game's own are missing (ours.js) */
 const TEACH={clouds:{28:10,30:15,73:20,49:100},dark:{29:30,31:50,37:200,43:100},swords:{}};
 /* temples: what the town adds for wounds, for the dead or stoned, for the eradicated, for a curse; and the gift asked for (153c:1f4e) */
 const TEMPLES={poor:[0,0,0,0,10],fair:[10,50,500,100,25],good:[20,100,1000,200,50],best:[100,500,5000,300,100],third:[50,100,1000,300,100]};   /* third: Swords' map 63 (1454:2034 there) */
@@ -26,7 +27,7 @@ function create(ctx){
   buff:k=>ctx.buff(k),awards:m=>m.awards||[],
   faceOf:m=>{const w=HL.worst(m),t=[2,2,2,1,1,4,4,4,3,2,4,3,3,5,6,7,0][w];return t>4?['dse.fac',t-5]:['char'+String(m.slot+1).padStart(2,'0')+'.fac',t];},
   gemOf:m=>m.hp<1?4:m.hp>m.maxHp?3:m.hp===m.maxHp?0:m.hp>=(m.maxHp>>2)?1:2,
-  async canAct(m){if(HL.able(m))return true;await town.note(Pr.fmt(H.word('is not in any condition','%s is not in any condition to perform actions!'),m.name));return false;},
+  async canAct(m){if(HL.able(m))return true;await town.note(Pr.fmt(H.word('not in any condition',O.cannotAct),m.name));return false;},
   condition(m,k,n){m.cond=m.cond||{};m.cond[k]=Number(m.cond[k]||0)+n;},
   awardLines(m){const L=lines('award.bin');return (m.awards||[]).slice().sort((a,b)=>a-b).filter(a=>a<88).map(a=>Pr.fmt(L[a]||'',a===9&&ctx.side()!=='swords'?m.arena|0||1:a===17?(m.race==='Half-orc'?'H-Orc':m.race):1));},
   pass:min=>ctx.passTime(min),town:i=>lines('tavern.bin')[i]||'',

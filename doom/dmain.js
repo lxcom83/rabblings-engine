@@ -50,7 +50,9 @@ async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'
   const li=await T('lines.yaml');LINES={};for(const k of ['doors','floors','ceilings','crushers','stairs','lights'])LINES[k]=new Map((li[k]||[]).map(e=>[e.id,e]));LINES.perpetual=new Set(li.perpetual_lifts||[]);LINES.damage=new Map((li.damage_floors||[]).map(e=>[e.special,e.damage]));
   LEVELS=await T('levels.yaml');
   const mo=await T('monsters.yaml');MON=new Map(mo.monsters.map(m=>[m.id,m]));WEAPONS=mo.weapons;RULES.armor_absorb=mo.armor_absorb;}
-RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
+RabLoad.create({box:$('loadbox'),game:'doom',
+ about:{"status": "An early test of the maps as the originals played them: the lighting, doors, lifts, moving floors, crushers and stairs, the weapons and monsters, the music, the menus, the map screen and saves. Monsters do not yet behave quite as the original's, and the title's demos and the help screens are not in yet.", "bring": "your own DOOM2.WAD, TNT.WAD or PLUTONIA.WAD.", "buy": {"label": "DOOM + DOOM II on Steam, which includes TNT: Evilution and The Plutonia Experiment", "href": "https://store.steampowered.com/app/2280/DOOM__DOOM_II/"}},
+ start:'Start',accept:'.wad,.WAD',
   titles:[{id:'doom2',name:'Doom II: Hell on Earth',needs:['DOOM2.WAD']},{id:'tnt',name:'Final Doom: TNT: Evilution',needs:['TNT.WAD']},
           {id:'plutonia',name:'Final Doom: The Plutonia Experiment',needs:['PLUTONIA.WAD']},{id:'doom',name:'The Ultimate Doom',needs:[['DOOM.WAD','DOOMU.WAD']]}],
   async onStart({title,files,mods}){try{
@@ -105,6 +107,12 @@ function loadInto(d){
 function endGame(){scene='title';tScene=0;P=null;if(level){V.scene.remove(level.group);}MIX.stopMusic();fit();song(LEVELS.music_title[game==='doom'?'doom':'doom2'],true);}
 function drawMenu(){const back=scene==='play'?null:'TITLEPIC';if(back){clear();pic(back,0,0);}MENU.draw(skullT);present();}
 
+/* ---------- modern looks (render/gamelooks.js; off unless the player chooses them) ---------- */
+let LOOKS=null;
+function lookLamps(){const L=[];if(!P||!level)return L;const put=(o,i)=>{if(o.gone||o.boom||!o.sp||!o.sp.visible)return;const dx=o.t.x-P.x,dy=o.t.y-P.y;if(dx*dx+dy*dy>1000*1000)return;const p=level.toWorld(o.t.x,o.t.y,floorAt(o.t.x,o.t.y));L.push({key:mapName+i,kind:o.t.type,x:p.x,y:p.y,z:p.z});};
+  sprites.forEach(put);return L;}
+setTimeout(()=>{if(window.RabGameLooks)LOOKS=window.DOOM_LOOKS=RabGameLooks.start({V,rules:'../rulesets/doom/looks.yaml',store:OPT,unit:1,ownLight:on=>{if(LIGHT)LIGHT.setFullBright(!on||!!ST.powers.visor);},place:()=>'level',lamps:lookLamps});},0);
+
 /* ---------- the player ---------- */
 let LIGHT=null,P=null,level=null,info=null,mapName='',movers=new Map(),used=new Set(),sprites=[],skyTex=null,skyName='';
 const ST={health:100,armor:0,aclass:0,ammo:{bullets:50,shells:0,rockets:0,cells:0},max:null,weapons:new Set(['fist','pistol']),weapon:'pistol',keys:new Set(),pal:0,palT:0,face:0,faceT:0,kills:0,items:0,secrets:0,totals:{kills:0,items:0,secrets:0},time:0,powers:{},berserk:false,fullmap:false};
@@ -114,7 +122,7 @@ function newGame(){Object.assign(ST,{health:RULES.player.start.health,armor:RULE
 function startMap(name){const entry=wads.flatMap(w=>w.maps).filter(m=>m.name===name).pop();if(!entry){note('There is no '+name+' in this game.');scene='menu';openMenu('main');return;}
   mapName=name;info=WAD.describe(WAD.loadMap(entry),{game:'doom'});
   if(level){V.scene.remove(level.group);V.dispose(level.group);}for(const s of sprites)V.scene.remove(s.sp);sprites=[];movers.clear();used.clear();ST.keys.clear();waits=[];lifts.clear();crushing.clear();effects.clear();ST.powers={};ST.berserk=false;ST.fullmap=false;hurtT=0;crushT=0;tics=0;
-  const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;startEffects();{const s=mapSong();if(s)song(s,false);}
+  const art=DoomLight.art(THREE,A);level=WADMESH.buildLevel(THREE,info,{art});V.scene.add(level.group);LIGHT=art;if(LOOKS&&LOOKS.on)art.setFullBright(true);startEffects();{const s=mapSong();if(s)song(s,false);}
   sky(WADMESH.wadArt(THREE,wads));placeThings();for(const f of FX)V.scene.remove(f.sp);FX=[];
   C=null;V.setFog(null);   /* light falls off through the game's own light tables (doom/dlight.js) */Object.assign(ST,{kills:0,items:0,secrets:0,time:0,pal:0,palT:0});
   const s=info.start||Object.assign(level.biggestRoom(),{angle:90});P={x:s.x,y:s.y,z:floorAt(s.x,s.y),vz:0,yaw:(s.angle||0)*Math.PI/180,bob:0,sector:level.sectorAt(s.x,s.y)};
@@ -183,7 +191,7 @@ function tic(){tics++;if(tics%4===0&&P&&P.sector>=0)amLook();if(waits.length){co
     else if(e.kind==='fire'){if(--e.t>0)continue;e.t=4;level.setLight(s,Math.max(e.lo,e.hi-(Math.floor(Math.random()*4))*16));}
     else if(e.kind==='strobe'){if(--e.t>0)continue;e.on=!e.on;level.setLight(s,e.on?e.hi:e.lo);e.t=e.on?5:e.dark;}
     else if(e.kind==='blink'){if(--e.t>0)continue;e.on=!e.on;level.setLight(s,e.on?e.hi:e.lo);e.t=e.on?Math.floor(Math.random()*64)+1:Math.floor(Math.random()*8)+1;}}
-  for(const k in ST.powers){ST.powers[k]-=1/35;if(ST.powers[k]<=0){delete ST.powers[k];if(k==='visor'&&LIGHT)LIGHT.setFullBright(false);}}
+  for(const k in ST.powers){ST.powers[k]-=1/35;if(ST.powers[k]<=0){delete ST.powers[k];if(k==='visor'&&LIGHT&&!(LOOKS&&LOOKS.on))LIGHT.setFullBright(false);}}
   const s=P.sector;if(s==null||s<0||!C||C.dead)return;const h=level.heights(s);
   /* floors that hurt: every 32 tics while standing on them, unless in the radiation suit (the 20-point floors still get through now and then) */
   const dmg=LINES.damage.get(info.map.sectors[s].special&31)||info.sectors[s].damage;

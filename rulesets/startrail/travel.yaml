@@ -1,0 +1,50 @@
+# Star Trail (Realms of Arkania 2), vanilla ruleset: travel. Read from the game; see README.md.
+format: "rabblings-ruleset"
+version: 1
+game: "star-trail"
+
+# (ours)
+travel_rules:
+  miles_a_day: 30
+  ration_name: "ration package"
+  hungry_life: 1
+  night_life: 1
+
+# (ours); the skill numbers are those of characters.yaml
+camp_rules:
+  hunt_skill: 26
+  hunt_rations: "1 + points left / 3"
+  herb_skill: 29
+  herb_hours: 2
+  herb_penalty_per_hour_less: 2
+  guard_skill: 51
+  guard_shifts: 3
+  guard_doze_chance: 0.1
+  sleep_life: "1d6"
+  sleep_astral: "1d6"
+  hungry_sleep: "no healing"
+  road_fight_chance: 0.12
+  night_fight_chance: 0.1
+  night_thief_chance: 0.06
+  visitor_chance: 0.08
+  road_herb_chance: 0.05
+  night_fights: ["RFIGHT01", "RFIGHT02", "RFIGHT03", "RFIGHT04", "RFIGHT05", "RFIGHT06", "RFIGHT07", "RFIGHT08", "RFIGHT09", "RFIGHT10", "RFIGHT11", "RFIGHT12", "RFIGHT13", "RFIGHT14", "RFIGHT15"]
+  day_fights: ["RFIGHT51", "RFIGHT52", "RFIGHT53", "RFIGHT54", "RFIGHT55", "RFIGHT56", "RFIGHT57", "RFIGHT58", "RFIGHT59", "RFIGHT60", "RFIGHT61", "RFIGHT62", "RFIGHT63", "RFIGHT64", "RFIGHT65"]
+
+# hunger and thirst, read from the program (game)
+needs:
+  hunger_per_hour: 2
+  thirst_per_hour: 4
+  asleep_divides_by: 3
+  eat_above: 90
+  drink_above: 90
+  camp_eat_above: 60
+  camp_drink_above: 70
+  starving_costs: 1
+  meal: 90
+  water_skin: 30
+  skin_drinks: 2
+  empty_bottle: 31
+  beer: 23
+  bread_bag: 184
+  magic_skin: 185

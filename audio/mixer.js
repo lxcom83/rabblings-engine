@@ -6,7 +6,7 @@
                                add(name, samples, rate), has(name), play(name, {vol, rate, loop}) -> {stop(), rate, vol},
                                cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd(),
                                remove(name), file(blob, {loop, vol, onend}) -> {stop(), paused, volume} (a decoded music file),
-                               context(), output() (for a game's own sound node, such as audio/adlib.js's worklet)}
+                               buffer(name) (for audio/space.js), context(), output() (for a game's own sound node, such as audio/adlib.js's worklet)}
    The AdLib music needs audio/opl.js and audio/miles.js on the page; sounds and CD tracks work without them. */
 (function(root){
 'use strict';
@@ -50,6 +50,8 @@ function create(opts){
     get current(){return current;},
     add(name,samples,rate){if(!samples)return;if(ctx)named.set(name,buffer(samples,rate));else raw.set(name,{samples,rate});},
     has(name){return named.has(name)||raw.has(name);},
+    /* a named sound as the browser keeps it, for audio/space.js; null until the page's sound has started */
+    buffer(name){return named.get(name)||null;},
     play(name,o){o=o||{};if(!soundOn||!ctx||!named.has(name))return null;const s=ctx.createBufferSource();s.buffer=named.get(name);s.playbackRate.value=o.rate||1;s.loop=!!o.loop;
       const g=ctx.createGain();g.gain.value=o.vol==null?1:o.vol;s.connect(g);g.connect(master);s.start();
       return {stop(){try{s.stop();}catch(e){}},set rate(r){s.playbackRate.value=r;},set vol(v){g.gain.value=v;}};},

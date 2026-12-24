@@ -63,7 +63,7 @@ const patrol1=captured(57,[15,16,17,18,19,20,21]),patrol2=captured(58,[15,16,17,
 
 // The mages who want the Salamander Stone (points 41 and 100): only while the party carries it. OUR READING: the
 // program lets them take it when the battle goes badly; the lab plays the battle (FIGHT.LST FST024) only.
-const mages=[{has:'Salamander Stone',do:[once('road mages',[{fight:'FST024'}])]}];
+const mages=[{has:'#279',do:[once('road mages',[{fight:'FST024'}])],else:[{has:'#252',do:[once('road mages',[{fight:'FST024'}])]}]}];
 // A companion who knows the land suggests the detour to the south-east (P 3)
 // (OUR READING: the program checks for that companion; the lab says it once)
 const detour=[once('road detour',[{say:P(3)}]),...mages];

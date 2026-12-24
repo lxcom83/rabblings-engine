@@ -1,5 +1,5 @@
 // Builds the sample mod builder/samples/kilnworks-road/ (YAML files) — run: node tools/build_sample_mod.js
-// The files are written the same way the map builder saves out, with comments for modders on top.
+// The files are written the same way the map editor saves it, with comments for modders on top.
 const fs=require('fs'),path=require('path');
 const OUT=path.join(__dirname,'..','builder','samples','kilnworks-road');
 const W=16,H=16;
@@ -21,7 +21,7 @@ house(town,2,9,4,4,[3,9,'s']);house(town,10,9,4,4,[11,9,'s']);house(town,6,13,4,
 fill(town,2,2,5,4,'"');fill(town,11,3,13,5,'~');
 town.vw[2*(W+1)+W]=0;town.vw[3*(W+1)+W]=0;   // an opening in the east wall onto the Ash Road
 town.links.east='ash_road';
-town.things.push({type:'sign',x:2,y:2,text:'Welcome to Kilnworks. This little town is the sample game that comes with the map builder: open it in the builder to see how each part is made.'});
+town.things.push({type:'sign',x:2,y:2,text:'Welcome to Kilnworks. This little town is the sample game that comes with the map editor: open it there to see how each part is made.'});
 town.things.push({type:'sign',x:4,y:8,text:'The Old Kiln lies through the door of the house to the north-west. The gnawlings have moved in.'});
 town.things.push({type:'door',x:3,y:10,ask:'Climb down into the Old Kiln?',to:'old_kiln',tx:1,ty:1});
 town.things.push({type:'sign',x:11,y:10,text:'An empty house. Modders: put your own story here.'});
@@ -54,8 +54,8 @@ const maps=[town,kiln,road];
 const start={map:'kilnworks_town',x:2,y:1,facing:'north'};
 // ---- writing ----
 const out={};
-out['game.yaml']=`# Kilnworks Road: the sample game for the Rabblings Engine map builder.
-# Open it in the builder (Open the sample game), change anything, and Save out to get your own copy.
+out['game.yaml']=`# Kilnworks Road: the sample game for the Rabblings Engine map editor.
+# Open it in the map editor (Files, Sample game), change anything, and Save a copy to keep your own.
 # game.yaml names the game and says where the party starts. Every map is listed under maps.
 format: "rabblings-mod"
 version: 1

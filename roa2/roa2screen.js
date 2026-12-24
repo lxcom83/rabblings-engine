@@ -67,13 +67,40 @@ function make(star){const B=root.ROA2BATTLE,mask=B.readAIF(star.get('PLAYMASK.AI
     if(st.over)st.over(gfx);
     cx.putImageData(img,0,0);
     return canvas;}
+  // ---------- the travel screen ----------
+  // On the left 240 x 200 of the overland map (ORKLAND.AIF), one pixel to a pixel; on the right the frame MMASK.NVF at
+  // x 240 with the time of day (244,30), sky (WEATHER.NVF: 0-4 by day, 5-9 the same by night) and landscape (LANDS.NVF,
+  // STREETS.NVF) at 244,56, the horse (HORSE0-4.NVF, eight steps each, by speed) before its scrolling hills
+  // (HORSEBAK.NVF) at 244,137, and two icons (53 and 52) at 241,175 and 268,175. The compass is ROSE.NVF at 10,10.
+  let R=null;const ROSE_AT=[[1,9,29,10],[6,14,36,17],[4,12,36,29],[7,15,36,36],[2,10,29,36],[8,16,17,36],[3,11,10,29],[5,13,17,17]];   // orange, blue, x, y: north, northeast, east ...
+  function roadArt(){if(R)return R;const set=(n,clear0)=>{const v=B.readNVF(star.get(n));return v.pictures.map(p=>pic(p,v.palette||mask.palette,clear0));},m=root.ROA2TRAVEL.readOverland(star);
+    R={map:pic(m,m.palette,false),frame:set('MMASK.NVF',true)[0],rose:set('ROSE.NVF',true),sky:set('WEATHER.NVF',true),land:set('LANDS.NVF',true),street:set('STREETS.NVF',true),hills:set('HORSEBAK.NVF',true),horse:[0,1,2,3,4].map(k=>set('HORSE'+k+'.NVF',true))};return R;}
+  // st: {x,y the map window's corner, roads:[line], route:[line] (dark red over them), places:[[x,y]], party:[x,y] or null (its red ring), time, sun, weather, night,
+  //   land, street, pace, step, near, far (the hills' offsets), rose:{dirs:[..], sel} or null, over}
+  function drawRoad(st){const A=roadArt(),X=st.x|0,Y=st.y|0,M=A.map,d=img.data;
+    for(let y=0;y<200;y++){const from=((Y+y)*M.w+X)*4;d.set(M.rgba.subarray(from,from+960),y*1280);}
+    const dot=(x,y,c)=>{x-=X;y-=Y;if(x<0||y<0||x>=240||y>=200)return;const k=(y*320+x)*4;d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2];};
+    for(const l of st.roads||[])for(const p of l)dot(p[0],p[1],[255,255,255]);for(const l of st.route||[])for(const p of l)dot(p[0],p[1],[162,20,4]);
+    const RED=[255,0,0];for(const [x,y] of st.places||[])for(let i=0;i<4;i++)dot(x-(i&1),y-(i>>1),RED);
+    if(st.party){const [x,y]=st.party;for(const [i,j] of [[-1,-3],[0,-3],[1,-3],[2,-2],[3,-1],[3,0],[3,1],[2,2],[1,3],[0,3],[-1,3],[-2,2],[-3,1],[-3,0],[-3,-1],[-2,-2]])dot(x+i,y+j,RED);}
+    fill(240,0,80,200,[0,0,0]);const clip=(p,x,y,off)=>{for(let j=0;j<p.h;j++)for(let i=0;i<72;i++){const q=(j*p.w+i+off)*4;if(!p.rgba[q+3])continue;const k=((y+j)*320+x+i)*4;d[k]=p.rgba[q];d[k+1]=p.rgba[q+1];d[k+2]=p.rgba[q+2];}};
+    put(A.frame,240,0);fill(244,30,72,22,st.time===1?[0,0,255]:st.time===3?[0,8,93]:[0,0,0]);if(timePics[st.time])put(timePics[st.time],244,30);
+    if(st.sun&&timePics[4+st.time])put(timePics[4+st.time],244+Math.round(68*st.sun[0]),30+Math.round(17*(1-st.sun[1])));
+    put(A.sky[(st.weather|0)+(st.night?5:0)],244,56);if(A.land[st.land])put(A.land[st.land],244,56);if(st.street!=null&&A.street[st.street])put(A.street[st.street],244,56);
+    put(A.hills[0],244,137);clip(A.hills[1],244,137,Math.floor(st.far||0)%43);clip(A.hills[2],244,137,Math.floor(st.near||0)%43);const H=A.horse[st.pace|0];put(H[(st.step|0)%H.length],244,137);
+    put(iconPics[53],241,175);put(iconPics[52],268,175);
+    if(st.rose){put(A.rose[0],10,10);for(const k of st.rose.dirs){const [o,b,x,y]=ROSE_AT[k];put(A.rose[k===st.rose.sel?b:o],x,y);}}
+    if(st.over)st.over(gfx);cx.putImageData(img,0,0);return canvas;}
+  function hitRoad(x,y){if(x>=241&&x<265&&y>=175&&y<199)return {icon:'walk'};if(x>=268&&x<292&&y>=175&&y<199)return {icon:'hero'};if(x>=244&&y<30)return {logo:true};
+    if(x>=244&&x<316){if(y>=30&&y<52)return {part:'time'};if(y>=56&&y<98)return {part:'weather'};if(y>=98&&y<133)return {part:'land'};if(y>=137&&y<170)return {part:'speed'};}
+    const dx=x-35.5,dy=y-35.5,r=Math.hypot(dx,dy);if(r<30&&r>3)return {dir:((Math.round(Math.atan2(dx,-dy)/(Math.PI/4))%8)+8)%8};return x<240?{map:true}:null;}
   // what is at a point of the 320 x 200 screen
   function hit(x,y){for(let i=0;i<9;i++){const [ix,iy]=ICON_AT[i];if(x>=ix&&x<ix+24&&y>=iy&&y<iy+24)return {icon:i};}
     for(let i=0;i<7;i++){const sx=SLOT_X[i];if(x>=sx&&x<sx+41&&y>=SLOT_Y&&y<199)return {hero:i};}
     if(x>=VIEW.x+15&&x<VIEW.x+223&&y>=VIEW.y+2&&y<VIEW.y+137)return {view:true};
     if(y>=TEXT.y&&y<TEXT.y+TEXT.h)return {text:true};
     if(x>=244&&y<52)return {logo:true};return null;}
-  return {canvas,draw,hit,gfx};}
+  return {canvas,draw,hit,gfx,drawRoad,hitRoad};}
 // every place's icons, read from the program's own calls (each screen hands its list to one shared routine)
 const I=(icon,id,off)=>({icon,id,off});
 const PLACE_ICONS={temple:[I(21,'talk'),I(0,'add'),I(1,'remove'),I(40,'disk'),I(64,'create'),I(2,'erase'),I(7,'give'),I(6,'pray'),I(8,'leave')],
@@ -81,6 +108,8 @@ const PLACE_ICONS={temple:[I(21,'talk'),I(0,'add'),I(1,'remove'),I(40,'disk'),I(
   inn:[I(21,'talk'),I(13,'eat'),I(19,'rent'),I(8,'leave')],innRoom:[I(21,'talk'),I(13,'eat'),I(19,'rent'),I(25,'talent'),I(11,'magic'),I(17,'sleep'),I(8,'leave')],
   shop:[I(21,'talk'),I(22,'buy'),I(24,'sell'),I(25,'talent'),I(8,'leave')],smith:[I(21,'talk'),I(18,'repair'),I(8,'leave')],
   healer:[I(21,'talk'),I(30,'wounds'),I(31,'illness'),I(32,'poison'),I(8,'leave')],camp:[I(9,'guard'),I(25,'talent'),I(11,'magic'),I(17,'sleep'),I(8,'leave')],
+  // a camp beside the road has its own set (seen in DOSBox): actions, talent, magic, disk, party, sleep, the last settings
+  roadCamp:[I(69,'actions'),I(25,'talent'),I(11,'magic'),I(40,'disk'),I(51,'party'),I(17,'sleep'),I(71,'former')],
   buy:[I(23,'done'),I(26,'next'),I(27,'prev'),I(8,'leave')],sell:[I(23,'done'),I(28,'hero'),I(8,'leave')]};
 const api={PLACE_ICONS,VIEW,ICON_AT,SLOT_X,TOWN_ICONS,make};
 root.ROA2SCREEN=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;

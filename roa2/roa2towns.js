@@ -81,7 +81,7 @@ const purse=party=>party.reduce((a,h)=>a+(h.money||0),0);
 function pay(party,bits){if(purse(party)<bits)return false;let left=bits;
   for(const h of [...party].sort((a,b)=>b.money-a.money)){const t=Math.min(h.money,left);h.money-=t;left-=t;if(!left)break;}return true;}
 function buy(party,hero,offer){if(!pay(party,offer.price))return 'not enough money';
-  const used=new Set(hero.items.map(x=>x.slot));for(let s=15;s<=22;s++)if(!used.has(s)){hero.items.push({slot:s,item:offer.item,extra:0});return 'ok';}
+  const used=new Set(hero.items.map(x=>x.slot));for(let s=15;s<=30;s++)if(!used.has(s)){hero.items.push({slot:s,item:offer.item,extra:0});return 'ok';}
   hero.money+=offer.price;return 'the backpack is full';}
 function sell(hero,slot,items,rules=PLACE_RULES){const k=hero.items.findIndex(x=>x.slot===slot);if(k<0)return 0;
   const it=items[hero.items[k].item-1];const got=Math.floor((it?it.price:0)*rules.sell_share);hero.items.splice(k,1);hero.money+=got;return got;}

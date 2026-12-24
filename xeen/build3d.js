@@ -240,9 +240,10 @@ function darken(){const P=ctx.play();if(P.light&&ctx.scene.fog&&ctx.scene.backgr
 function lightUp(){if(ctx.scene.fog&&ctx.scene.background&&ctx.scene.background.getHex&&ctx.scene.background.getHex()===0){ctx.scene.fog.near=S*8;ctx.scene.fog.far=S*24;}}
 /* torchlight: dungeons darken with distance and flicker a little; outdoors is left alone */
 let fogBase=null;
-function applyLight(t){if(!ctx.scene.fog)return;if(!fogBase||fogBase.fog!==ctx.scene.fog)fogBase={fog:ctx.scene.fog,near:ctx.scene.fog.near,far:ctx.scene.fog.far,color:ctx.scene.fog.color.clone()};
+function applyLight(t){if(!ctx.scene.fog)return;const modern=ctx.modernLooks&&ctx.modernLooks();if(!fogBase||fogBase.fog!==ctx.scene.fog)fogBase={fog:ctx.scene.fog,near:ctx.scene.fog.near,far:ctx.scene.fog.far,color:ctx.scene.fog.color.clone()};
  const dark=ctx.area&&!ctx.area.outdoors&&fogBase.color.r+fogBase.color.g+fogBase.color.b<.05;
  if(ctx.world)ctx.world.root.visible=!(ctx.SET.light==='c'&&!ctx.player.fly&&ctx.inTheDark());
+ if(modern&&dark){ctx.scene.fog.near=S*30;ctx.scene.fog.far=S*60;return;}
  if(ctx.SET.light==='r'&&dark){const fl=Math.sin(t*.0071)*.18+Math.sin(t*.0173)*.1;ctx.scene.fog.near=S*1.2;ctx.scene.fog.far=S*(7.5+fl);ctx.scene.fog.color.setRGB(.035,.02,.008);}
  else{ctx.scene.fog.near=fogBase.near;ctx.scene.fog.far=fogBase.far;ctx.scene.fog.color.copy(fogBase.color);}}
 return {buildWorld,frameTotal,darken,placeMonster,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x,get eye(){return EYE;}};}

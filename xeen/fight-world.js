@@ -14,7 +14,7 @@ function create(ctx){
  const at=(x,y)=>mons().filter(sp=>sp.userData.gx===x&&sp.userData.gy===y);
  const here=()=>{const [x,y]=spot();return at(x,y).slice(0,3).map(foe);};
  /* monsters in the party's own square are drawn by the fight screen, not in the world; new ones in view wake up */
- function look(){owed();const [x,y]=spot(),f=ctx.facing(),now=new Set();for(const sp of mons()){const u=sp.userData,dx=u.gx-x,dy=u.gy-y;if(!dx&&!dy)now.add(sp);if(!u.awake&&FR.inSight(dx,dy,f))u.awake=true;}
+ function look(){const [x,y]=spot(),f=ctx.facing(),now=new Set();for(const sp of mons()){const u=sp.userData,dx=u.gx-x,dy=u.gy-y;if(!dx&&!dy)now.add(sp);if(!u.awake&&FR.inSight(dx,dy,f))u.awake=true;}
   for(const sp of hidden)if(!now.has(sp))sp.layers.enable(0);for(const sp of now)sp.layers.disable(0);hidden=now;}
  function show(){for(const sp of hidden)sp.layers.enable(0);hidden=new Set();}
  const clear=(x0,y0,x1,y1)=>{let x=x0,y=y0;while(x!==x1||y!==y1){const nx=x+Math.sign(x1-x),ny=nx!==x?y:y+Math.sign(y1-y);if(ctx.wallBetween(x,y,nx,ny))return false;x=nx;y=ny;}return true;};
@@ -23,13 +23,20 @@ function create(ctx){
   const shots=FR.turn({x,y,f:ctx.facing(),list:L,move:(m,nx,ny)=>ctx.moveMonster(m.sp,nx,ny),line:m=>clear(m.x,m.y,x,y),open:(m,mx,my,dx,dy)=>(dx||dy)?!ctx.wallBetween(mx,my,mx+dx,my+dy):false});
   for(const sp of mons()){const u=sp.userData;if(u.held>0&&ctx.monSave(u.stats)){u.held=0;u.asleep=false;}}
   look();return shots.map(m=>foe(m.sp));}
- function remember(key){const E=ENDS[String(key).replace(/^clouds:/,'')];if(!E)return;ctx.mark(0x14,E.flag);if(E.quest)ctx.unmark(0x68,E.quest);if(E.award)for(const h of party()){h.awards=h.awards||[];if(!h.awards.includes(E.award))h.awards.push(E.award);}}
- /* saves made before 24 December 2026 did not remember them: put right once, when such a game is first looked at */
- function owed(){const P=ctx.play();if(P.endsKept||!party().length)return;P.endsKept=1;for(const k of (P.killed||[]))if(/^clouds:/.test(k))remember(k);}
- /* a monster falls: what it taught, what it leaves, and the few whose end the game remembers */
- function fell(f){const P=ctx.play(),st=f.st,u=f.sp.userData,m=ctx.mapId();ctx.remove(f);FR.share(st.exp|0,world.fighting?world.fighting():party());P.exp=(P.exp||0)+(st.exp|0);
-  const L=P.loot||(P.loot={gold:0,gems:0,items:[],special:[]});if(ctx.side()==='clouds'){remember(u.key);if((st.index|0)===89)L.special.push(90);}   /* the sceptre goes by the kind */
-  if(ctx.side()==='clouds'&&m===85)return;const g=FR.leaves(st,rnd);L.gold+=g.gold;L.gems+=g.gems;if(g.item){const it=root.XeenGoods.make(g.item,0,rnd);if(it)L.items.push(it);}}
+ /* the flags are Clouds' own whichever side the party is on now; one that is set stays as it is, so this may be asked again and again */
+ function remember(P,key){const E=ENDS[String(key).replace(/^clouds:/,'')];if(!E)return false;ctx.flags(P);const set=k=>{if(!P.marks.has(k))P.marks.set(k,new Set());return P.marks.get(k);};if(set(0x14).has(E.flag))return false;set(0x14).add(E.flag);if(E.quest)set(0x68).delete(E.quest);
+  if(E.award)for(const h of (P.party||{members:[]}).members){h.awards=h.awards||[];if(!h.awards.includes(E.award))h.awards.push(E.award);}return true;}
+ /* the sceptre is the party's from the moment Lord Xeen falls (2667:0607); what is shown among the finds is only its name */
+ function sceptre(P){ctx.flags(P);if(!P.marks.has(0x15))P.marks.set(0x15,new Set());P.marks.get(0x15).add(90);P.qcount=P.qcount||{};P.qcount[90]=(P.qcount[90]|0)+1;}
+ /* games played before 24 December 2026, in any way of fighting, did not remember them: put right whenever a saved game is loaded. Gives how many were owed */
+ function owed(P){let n=0;if(!P||!P.killed||!P.marks)return n;for(const k of P.killed)if(/^clouds:/.test(k)&&remember(P,k))n++;
+  const won=(P.won&&P.won.clouds)||(P.marks.get(0x14)||new Set()).has(75);if(P.killed.has('clouds:78:8')&&!won&&!(P.marks.get(0x15)||new Set()).has(90)){sceptre(P);n++;if(P.loot&&P.loot.special)P.loot.special=P.loot.special.filter(v=>v!==90);}return n;}
+ /* a monster falls, in every way of fighting: what it taught, what it leaves, and the few whose end the game remembers. Classic leaves it lying until no monster
+    is in sight; in the other ways the party has it at once. Counted once for each monster; gives what it was worth */
+ function fell(f){const P=ctx.play(),st=f.st,u=f.sp.userData,m=ctx.mapId();if(u.paid)return u.paid;const got=u.paid={exp:st.exp|0,gold:0,gems:0,things:[]},lies=ctx.lies();ctx.remove(f);FR.share(got.exp,lies&&world.fighting?world.fighting():party());P.exp=(P.exp||0)+got.exp;
+  const L=lies?P.loot||(P.loot={gold:0,gems:0,items:[],special:[]}):{gold:0,gems:0,items:[],special:[]};if(ctx.side()==='clouds'){remember(P,u.key);if((st.index|0)===89){sceptre(P);(L.got=L.got||[]).push(90);}}   /* the sceptre goes by the kind */
+  if(!(ctx.side()==='clouds'&&m===85)){const g=FR.leaves(st,rnd);L.gold+=g.gold;L.gems+=g.gems;got.gold=g.gold;got.gems=g.gems;if(g.item){const it=root.XeenGoods.make(g.item,0,rnd);if(it)L.items.push(it);}}
+  if(!lies){P.gold=(P.gold|0)+L.gold;P.gems=(P.gems|0)+L.gems;got.things=[...(L.got||[]).map(v=>ctx.specialName(v)),...L.items.map(it=>ctx.keep(it))];}return got;}
  function wound(f,d){if(d>0&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}f.hp-=d;if(f.hp<=0){f.hp=0;ctx.fx.play(ctx.fx.N.kill);fell(f);}}
  const pow=(m,f)=>'pow'+Math.max(1,Math.min(5,Math.round(ctx.weaponDie(m)/2.4)));
  function hit(m,f,bow){const d=ctx.heroBlow(m,f.st,f.sp.userData.held>0,bow);ctx.sound(d?pow(m):'miss');ctx.fx.play(d?ctx.fx.N.blow+ +pow(m).slice(3):ctx.fx.N.miss);if(d)wound(f,d);return d;}
@@ -56,10 +63,13 @@ function create(ctx){
   if(r.end==='won'){await spoils();ctx.save();ctx.after();return;}
   if(r.end)await ctx.panelSays(r.end);}
  /* gold, gems and things lie there until no monster is in sight */
- async function spoils(){const P=ctx.play(),L=P.loot;if(!L||!(L.gold||L.gems||L.items.length||L.special.length))return;const [x,y]=spot(),f=ctx.facing();
-  if(mons().some(sp=>FR.inSight(sp.userData.gx-x,sp.userData.gy-y,f)))return;P.loot=null;ctx.game.busy=true;try{for(const v of L.special)ctx.receive(v);await ctx.screen().found(Object.assign({},L,{special:L.special.map(v=>ctx.specialName(v))}),L.first==null?-1:L.first);}
-  finally{ctx.game.busy=false;}P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;ctx.draw();ctx.save();}
- const lying=()=>{const L=ctx.play().loot;return !!L&&!!(L.gold||L.gems||L.items.length||L.special.length);};
+ async function spoils(){const P=ctx.play(),L=P.loot;if(!L||!(L.gold||L.gems||L.items.length||L.special.length||(L.got||[]).length))return;const [x,y]=spot(),f=ctx.facing();
+  if(mons().some(sp=>FR.inSight(sp.userData.gx-x,sp.userData.gy-y,f)))return;P.loot=null;ctx.game.busy=true;P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;for(const v of L.special)ctx.receive(v);try{const shown=ctx.screen().found(Object.assign({},L,{special:[...(L.got||[]),...L.special].map(v=>ctx.specialName(v))}),L.first==null?-1:L.first);ctx.save();await shown;}
+  finally{ctx.game.busy=false;}ctx.draw();ctx.save();}
+ /* what was left lying in Classic is picked up at once when the player goes over to another way of fighting. Gives the words for it, or '' */
+ function collect(){const P=ctx.play(),L=P.loot;if(!lying())return '';P.loot=null;P.gold+=L.gold|0;P.gems=(P.gems||0)+(L.gems|0);for(const v of L.special)ctx.receive(v);const things=[...(L.got||[]),...L.special].map(v=>ctx.specialName(v)).concat(L.items.map(it=>ctx.keep(it)));ctx.draw();ctx.save();
+  return 'The party picks up what was lying there: '+[L.gold&&L.gold+' gold',L.gems&&L.gems+(L.gems===1?' gem':' gems'),...things].filter(Boolean).join(', ')+'.';}
+ const lying=()=>{const L=ctx.play().loot;return !!L&&!!(L.gold||L.gems||L.items.length||L.special.length||(L.got||[]).length);};
  /* the party has done something that takes a moment: the monsters' turn, shots, and a fight if any has come up. moved: came to a new square */
  async function moment(){if(ctx.game.busy||!ctx.world())return;const shots=turn();if(shots.length){ctx.game.busy=true;const gen=gen0=ctx.game.gen;let ok=true;try{await incoming(shots);if(gen===ctx.game.gen)ok=await ctx.screen().shots(world,shots);}finally{ctx.game.busy=false;}if(gen!==ctx.game.gen)return;if(!ok&&world.fallen()){ctx.game.busy=true;await ctx.partyFalls(gen);return;}}
   if(here().length){await fight();return;}if(lying())await spoils();}
@@ -79,6 +89,6 @@ function create(ctx){
  /* a fight spell with nobody at hand flies ahead */
  async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;try{await ahead(()=>n==='Poison Volley'?[0,1,2,3,4,5]:[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(m,n,L)){if(d>0)struck(f);world.glow(f,harm);}return false;});}finally{ctx.game.busy=busy;}ctx.passTime(1);
   ctx.game.busy=false;try{await moment();}finally{ctx.game.busy=busy;}return true;}
- return {fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
+ return {fell,owed,collect,fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
 root.XeenFightWorld={create,ENDS};
 })(window);
