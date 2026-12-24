@@ -1171,13 +1171,14 @@ async function runLines(sq,start,depth){
    case 17:if(await townService(p[0],sq)==='moved')return 'moved';break;
    case 18:return 'exit';
    case 24:alterLine(top,p[0],p[1]);break;     // a line of this square's script changes (0: it does nothing any more)
-   case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]);if(sub.length&&depth<8){const r=await runScript({...sq,x:cx,y:cy},sub,depth+1);if(r==='moved'||r==='exit')return r;}break;}
+   case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]&&(x.dir===4||x.dir===facing()));
+    const r=sub.length&&depth<8?await runScript({...sq,x:cx,y:cy},sub,depth+1):'exit';if(r!=='back')return r||'exit';break;}   /* (game) 210b:1c05, 1c56, 25d1: only command 26 comes back to the caller; a called piece that runs out of lines ends the whole script ("The chest is empty.") */
    case 16:{const x=p[1]>127?p[1]-256:p[1],y=p[2]>127?p[2]-256:p[2],P=play();if(!P.spawned)P.spawned=new Map();P.spawned.set(side.key+':'+sq.maze.id+':'+p[0],{id:sq.maze.id,i:p[0],x,y});placeMonster(sq.maze,p[0],x,y);break;}   /* a monster arrives */
    case 19:{const x=p[0]>127?p[0]-256:p[0],y=p[1]>127?p[1]-256:p[1];for(const d of (p[2]===4?[0,1,2,3]:[p[2]&3]))addEdit({side:side.key,maze:sq.maze.id,kind:'wall',x,y,dir:d,val:p[3]});}break;   /* a wall changes: levers, secret doors (4: every side) */
    case 11:{const x=p[1]===0x80?-128:(p[1]>127?p[1]-256:p[1]),y=p[2]===0x80?-128:(p[2]>127?p[2]-256:p[2]);addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x,y});break;}   /* an object moves or goes */
    case 22:{const P=play(),dmg=(p[0]|p[1]<<8)||1;harm(scriptHeroes(),dmg,p[2]);await splash();toast((game.who?scriptHeroes().map(m=>m.name).join(', ')+' takes ':'The party takes ')+(p[2]?'up to ':'')+dmg+' damage!');
     if(P.party&&!anyUp(P.party.members)){await partyFalls(gen);return 'moved';}break;}   /* a trap or a hurt */
-   case 26:return;
+   case 26:return 'back';
   }
   pc=next;}}
 function teleport(id,x,y){
