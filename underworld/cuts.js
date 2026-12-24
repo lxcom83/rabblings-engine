@@ -59,7 +59,7 @@ function filmName(n,part){return 'CUTS/CS'+oct(n)+'.N'+oct2(part);}
 class Film{
   constructor(G,n,env){this.G=G;this.n=n;this.env=env;this.uw2=G.uw2;const f=G.files.get(filmName(n,0));this.script=f?readScript(f,this.uw2):[];this.block=0xc00+n;this.anim=null;this.text=[];this.fade=1;this.part=1;this.col=0;}
   /* the death films are drawn for the 3D view window of the game screen (they fill only part of the page); shown on their own, they are centred */
-  open(part){const f=this.G.files.get(filmName(this.n,part));const a=readLPF(f);if(a){this.anim=a;this.part=part;this.at=0;this.pal=a.pal;
+  open(part,film){const f=this.G.files.get(filmName(film==null?this.n:film,part));const a=readLPF(f);if(a){this.anim=a;this.part=part;this.at=0;this.pal=a.pal;
       const px=a.frame(a.frames-1);let x0=a.w,y0=a.h,x1=-1,y1=-1;for(let i=0;i<a.w*a.h;i++)if(px[i]){const x=i%a.w,y=i/a.w|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
       a.frame(0);a.shift=x1>=0&&x0>a.w/4&&y0>a.h/4?[Math.round((320-(x1-x0+1))/2)-x0,Math.round((200-(y1-y0+1))/2)-y0]:null;}return !!a;}
   frameNow(){return this.anim?this.anim.frame(this.at):null;}
@@ -110,7 +110,11 @@ class Film{
            at 10 a second, then the skull's eyes glint 5 frames at a time for about 5.8 s): it used to restart the whole film */
         case 7:{const A=this.anim;if(!A||A.frames<2)break;const n=Math.max(1,c.frame),end=this.at>0?this.at:A.frames-1,from=Math.max(0,end-n+1),ms=1000/Math.max(1,A.rate);
           for(let r=0;r<a[0];r++)for(let f=from;f<=end;f++){this.at=f;this.draw();await this.tick(ms);}this.at=end;break;}
-        case 8:{const part=a[1]===996?0:a[1];this.cv=null;this.over=null;this.opened=c.frame;this.open(a[0]===996?28+Math.floor(Math.random()*4):part);this.draw();break;}
+        /* open a part: a[0] names the film whose part file it is, written as its octal file name read as a decimal number
+           (0 is CS000, 1 CS001, 40 CS040): the first game's ending opens the intro's own Garamon (CS000.N01-N05) for its last
+           scenes, as seen on DOSBox, and Garamon's dreams (CS030-CS041, scripts only) all use the intro's parts */
+        case 8:{const part=a[1]===996?0:a[1];this.cv=null;this.over=null;this.opened=c.frame;const film=a[0]===996?null:parseInt(String(a[0]),8);
+          this.open(a[0]===996?28+Math.floor(Math.random()*4):part,Number.isFinite(film)?film:null);this.draw();break;}
         case 9:await this.fadeTo(0,a[0]);this.text=[];break;
         case 0xa:await this.fadeTo(1,a[0]);break;
         case 0xf:E.klang&&E.klang();break;

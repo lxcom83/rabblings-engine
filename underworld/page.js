@@ -100,6 +100,10 @@ async function cut1(list,inWin){list=(list||[]).filter(n=>n!=null&&n!=='');if(!l
   if(win){FR.clip=null;$('front').style.background='';}
   frontIO().stopVoice();$("front").hidden=true;if(game){$("hud").hidden=false;last=performance.now();running=true;}}
 
+/* the first game's two end screens after its ending film (front.js won), on the front canvas; the second game has none */
+async function won(){if(!G||G.uw2||!game)return;running=false;closeAll();$('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;
+  try{await new UWFront.Front(G,R,frontIO()).won(game.P);}catch(e){console.error(e);}$('front').hidden=true;}
+
 /* ---------- title, new game ---------- */
 function saves(g){const S=saveStore(g),l=[];if(!S)return l;for(const x of S.list()){let i={};try{i=JSON.parse(x.label||'{}')||{};}catch(e){}if(i.n!==undefined)i={name:i.n,level:i.l,cls:i.c||'',place:i.p||''};l.push(Object.assign({n:x.slot,t:Date.parse(x.saved)||0,name:'?',level:'?',cls:'',place:''},i,{desc:opt.get('desc'+g+x.slot)||''},x.broken?{name:'(this save cannot be read)'}:{}));}return l.sort((a,b)=>b.t-a.t);}
 function showTitle(){running=false;if(classic&&classic.cur)classic.cur.hidden=true;$('load').hidden=true;$('hud').hidden=true;closeAll();const T=$('title'),c=T.firstElementChild;T.hidden=false;const have=['uw1','uw2'].filter(g=>games[g]);
@@ -144,7 +148,7 @@ const ui={msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of Strin
   vision(v){view.vision=Object.assign({},v);},
   /* death: in Classic, as the original (seen on DOSBox, killed by the skeletons of level 4): after the skull, back to the game's own main menu */
   ending(k){if(k==='death'&&classic&&classic.on){running=false;fadeBlack(600).then(()=>front(which));return;}   /* (no save is made: the original keeps the last one) */if(k==='death'){const s=saves(which);mid('You have died',el('p',{textContent:'The Abyss claims another.'}),el('div',{className:'grid2'},s.length?el('button',{className:'go',textContent:'Load the last save',onclick:()=>loadGame(which,s[0].n)}):'',el('button',{textContent:'Main menu',onclick:showTitle})));$('mid').querySelector('.x').hidden=true;}
-   else if(k==='win'){const F=R.films||{};running=false;save('auto');cut([F.ending,F.credits]).then(()=>{running=false;front(which);});}else if(k==='tyball')ui.msg('Tyball falls.');else if(k==='sleep'){ui.flash('#000');save('auto');}}};
+   else if(k==='win'){const F=R.films||{};running=false;save('auto');cut([F.ending]).then(()=>won()).then(()=>{running=false;front(which);});}else if(k==='tyball')ui.msg('Tyball falls.');else if(k==='sleep'){ui.flash('#000');save('auto');}}};
 
 /* ---------- panels ---------- */
 function closeAll(){for(const p of ['bag','mid','map'])$(p).hidden=true;if(classic){classic.mapClose();classic.opt=null;}panel=null;sel=null;keys={};}

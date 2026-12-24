@@ -57,6 +57,21 @@ class Front{
     const v=f.env.voice;f.env.voice=k=>k>=999?Promise.resolve():v(k);
     await f.run();S.fade=1;}
 
+  /* the first game's end, after the ending film (seen on DOSBox, from a save a square short of the last trigger on level 9):
+     WIN1.BYT, "Congratulations", until a key or click; then WIN2.BYT, the same scroll empty, with what the player did, until a
+     key or click; then the main menu (no credits). Both in palette 7, the words in FONTCHAR colour 92; every place below measured
+     word by word against the original's screen: four lines centred on x 160 from y 19, 10 apart; the six values in two columns
+     (labels at x 80 and 190, numbers from x 125 and 235, rows from 59); the twenty skills three to a row (labels at 50, 124, 198,
+     numbers ending at 120, 194, 268, rows from 89) */
+  async won(P){const G=this.G,S=this.S,F=this.F('FONTCHAR'),T=i=>G.text.get(2,i)||'',t1=i=>G.text.get(1,i)||'',R=this.R,a=G.bitmap('WIN1'),b=G.bitmap('WIN2');if(!a||!b)return;
+    const key=async()=>{for(;;){const e=await this.io.input(0);if(e&&(e.type==='click'||e.type==='key'))return;}};
+    this.pal(7);S.bitmap(a);S.fade=0;await this.fade(1,300);await key();
+    S.bitmap(b);const ink=92,ci=Math.max(0,R.classes.findIndex(c=>c.id===P.cls));
+    [P.name,t1(187)+P.level+' '+T(23+ci),t1(188),t1(189)+Math.floor(P.time/1440)+t1(190)].forEach((l,i)=>S.text(F,l,160,19+i*10,ink,'c'));
+    [[T(17),P.str],[T(20),P.maxhp],[T(18),P.dex],[T(21),P.maxmana],[T(19),P.int],[T(22),P.exp|0]].forEach(([l,v],i)=>{const x=i&1?190:80,y=59+(i>>1)*10;S.text(F,l,x,y,ink);S.text(F,String(v),x+45,y,ink);});
+    R.skills.forEach((k,i)=>{const c=i%3,y=89+Math.floor(i/3)*10;S.text(F,T(31+i),50+c*74,y,ink);S.text(F,String(P.skills[k.id]|0),120+c*74,y,ink,'r');});
+    this.show();await key();S.fade=1;}
+
   /* the main menu: returns 'intro', 'create', 'credits' or 'journey' */
   async menu(){const G=this.G,S=this.S,L=LAYOUT.menu.items,btn=G.gr('OPBTN');const bg=this.uw2?G.bitmap(5):G.bitmap('OPSCR');
     const M=Object.assign({},LAYOUT.menu,this.uw2?LAYOUT.menu2:{}),base=this.G.pals[this.uw2?0:2],cyc=M.cycle;let turn=0,t0=Date.now();
