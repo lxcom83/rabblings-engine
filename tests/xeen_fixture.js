@@ -52,6 +52,10 @@ const TOWN_EVENTS=[ev(2,2,4,0,1,1),                                     // text 
  ev(4,4,4,0,25,61,61,0),ev(4,4,4,1,12,0,0,0x14,23),ev(61,61,4,0,12,0,0,0x14,22),ev(61,61,4,1,26),
  ev(5,4,4,0,19,16+5,4,0,3),
  ev(6,4,4,0,48,3,4,6),ev(6,4,4,1,12,0,0,0x14,24),ev(6,4,4,2,18),ev(6,4,4,4,12,0,0,0x14,25),ev(6,4,4,5,18),ev(6,4,4,6,12,0,0,0x14,26),
+ ev(8,4,4,0,20,0x22,50,0,0,0,0x23,5,0,0x42,1),ev(8,4,4,1,48,1),ev(8,4,4,2,46),     // a find, a wait, and only then used up
+ ev(9,4,4,0,9,0x14,40,4),ev(9,4,4,1,20,0x22,50,0,0,0,0x23,5,0,0x42,1),ev(9,4,4,2,48,1),ev(9,4,4,3,12,0,0,0x14,40),ev(9,4,4,4,18),   // the same, but a quest flag says it is used up
+ ev(10,4,4,0,20,0x22,50,0,0,0,0x23,5,0,0x42,1),ev(10,4,4,1,48,1),        // the same, never used up
+ ev(11,4,4,0,20,0x22,50,0,0,0,0x23,5,0,0x42,1),ev(11,4,4,1,46),          // the same without a wait
  ev(7,4,4,0,48,7,10,20,30,40,50,60),ev(7,4,4,1,12,0,0,0x14,37),ev(7,4,4,2,18),...[1,2,3,4,5,6].flatMap(i=>[ev(7,4,4,i*10,12,0,0,0x14,30+i),ev(7,4,4,i*10+1,18)])].flat();   // 6,4: one of three, lines 4 and 6 for the first two, the next line for the last; 7,4: one of seven, the answer's own flag, 31 to 37. 5,4: a wall change whose square number runs off the only map (21 is 5); 4,4: the same as 3,4 with a return, 22 and 23
 function character(name,o={}){const c=new Uint8Array(354);for(let i=0;i<name.length;i++)c[i]=name.charCodeAt(i);
  c[16]=o.female|0;c[17]=o.race|0;c[19]=o.cls|0;for(let i=0;i<7;i++)c[20+i*2]=15;c[35]=o.level||1;for(const k of (o.skills||[]))c[39+k]=1;

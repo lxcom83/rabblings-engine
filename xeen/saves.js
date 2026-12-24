@@ -28,7 +28,8 @@ function problem(d){const no=t=>'This saved game is damaged: '+t+'.';if(!thing(d
   if(P.marks!=null&&!(thing(P.marks)&&Array.isArray(P.marks.__map)&&P.marks.__map.every(([,v])=>thing(v)&&Array.isArray(v.__set))))return no('the marks of its quests are not whole');
   if(P.edits!=null&&!(Array.isArray(P.edits)&&P.edits.every(e=>thing(e)&&(e.side==null||SIDES.includes(e.side)))))return no('the changes to its maps are not whole');
   if(P.pack!=null&&!(Array.isArray(P.pack)&&P.pack.every(x=>thing(x)&&(x.g==null||thing(x.g)))))return no('the pack is not whole');
-  for(const f of ['gold','gems','food','day','year','minutes','playedMs','bank','bankGems','exp'])if(!numOr(P[f]))return no('its '+f+' is not a number');}
+  for(const f of ['gold','gems','food','day','year','minutes','playedMs','bank','bankGems','exp'])if(!numOr(P[f]))return no('its '+f+' is not a number');
+  for(const k of ['loot','found']){const L=P[k];if(L!=null&&!(thing(L)&&numOr(L.gold)&&numOr(L.gems)&&Array.isArray(L.items)&&L.items.every(g=>thing(g)&&typeof g.cat==='string')&&Array.isArray(L.special)&&(L.got==null||Array.isArray(L.got))))return no('what lies there for the party is not whole');}}
  return heroes?null:no('there is nobody in the party');}
 /* the mark of a game (games from before there were marks: by when they were saved), and how far along it is */
 const gidOf=d=>d&&(d.gid||'old'+(d.at||0)),party=d=>Object.values(d.plays||{}).flatMap(P=>P&&P.party&&P.party.members||[]),sum=(L,f)=>L.reduce((t,m)=>t+(+m[f]||0),0),played=d=>Math.max(0,...Object.values(d.plays||{}).map(P=>+(P&&P.playedMs)||0));

@@ -68,6 +68,15 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
   await pg.go(8,8);await pg.evaluate(()=>{const P=lab.play(),M=P.party.members;M.forEach((m,i)=>{m.cond=i?{dead:1}:{};m.hp=i?0:90;});hereMaze().locks.run=100;const m=[...lab.world.mons.values()][0];m.visible=true;m.userData.dead=false;m.userData.hp=9999;m.userData.stats.hates=15;lab.moveMonster(m,8,8);});await pg.press('w');await pg.waitForTimeout(400);
   const began=await pg.evaluate(()=>xeenClassic.fight.on&&lab.game.fought);for(let i=0;i<30&&await pg.evaluate(n=>xeenClassic.fight.on&&lab.game.fought===n,began);i++)await pg.press('r');const over=await pg.evaluate(n=>!xeenClassic.fight.on||lab.game.fought>n,began);await pg.evaluate(()=>{for(const m of lab.world.mons.values())lab.moveMonster(m,14,14);});for(let i=0;i<9&&await pg.up();i++)await pg.press('Space');
   ok(began&&over,'the last one standing gets away: the fight is over, though others lie there');
+  await pg.evaluate(()=>{for(const m of lab.play().party.members){m.cond={};m.hp=m.maxHp=90;}});
+  console.log('A find, and the page closed while the script waits');
+  {const have=()=>pg.evaluate(()=>{const P=lab.play();return [P.gold,P.gems,P.party.members.reduce((n,m)=>n+m.gear.length,0)+(P.pack||[]).length];}),/* what the closed page leaves in the browser, played again once this one has come to rest */
+    close=async()=>{await pg.evaluate(()=>{dispatchEvent(new Event('pagehide'));window.__left=saves.auto(advOf(lab.side.key));});await answer();await pg.evaluate(()=>loadSave(JSON.parse(__left,unpack),advOf(lab.side.key)));},search=async x=>{await pg.go(x,4);await pg.keyboard.press('Space',{delay:40});await pg.waitForTimeout(500);},
+    answer=async()=>{await pg.keyboard.press('1',{delay:40});await pg.waitForTimeout(500);for(let i=0;i<8&&await pg.evaluate(()=>game.busy);i++){await pg.keyboard.press('Space',{delay:40});await pg.waitForTimeout(300);}},less=(a,b)=>b.map((v,i)=>v-a[i]).join();
+   for(const [x,name,again] of [[8,'the place is marked at the end','50,5,1'],[9,'a quest flag marks it','50,5,1'],[10,'it is never marked','100,10,2']]){const was=await have();await pg.evaluate(()=>saveGame());
+    for(let i=0;i<2;i++){await search(x);ok(await pg.evaluate(()=>game.busy),name+': the script waits');await close();ok(less(was,await have())==='0,0,0','  closed there: nothing yet, and nothing lost');}
+    await search(x);await answer();await close();ok(less(was,await have())==='50,5,1','  searched to the end: 50 gold, 5 gems and a thing, once ('+less(was,await have())+')');await search(x);if(await pg.evaluate(()=>game.busy))await answer();ok(less(was,await have())===again,'  and searched again: '+again);}
+   const was=await have();await search(11);await close();ok(less(was,await have())==='50,5,1','without a wait: had, and kept, even with the window still up');await search(11);await answer();ok(less(was,await have())==='50,5,1','  once');}
   await pg.context().close();
   console.log('The only save');
   {/* films on, and nothing kept but the automatic save: every player who comes from an older version */

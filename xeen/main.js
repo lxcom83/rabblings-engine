@@ -224,7 +224,7 @@ function notePos(sure){if(!side||!world||(game.busy&&sure!==true)||player.fly||s
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);if(!c)return;const at=area.mazes.find(m=>m.maze===c.maze)||{gx:0,gy:0};
  safePos={side:side.key,map:c.maze.id,lx:gx-at.gx*16,ly:gy-at.gy*16,yaw:player.yaw};}
 /* the whole game as it stands, as text */
-function saveText(a){const plays={};for(const k of advSides(a))if(sides[k].play&&!(k==='dark'&&sides.clouds&&sides[k].play===sides.clouds.play))plays[k]=sides[k].play;
+function saveText(a){const plays={};for(const k of advSides(a))if(sides[k].play&&!(k==='dark'&&sides.clouds&&sides[k].play===sides.clouds.play))plays[k]=Object.assign({},sides[k].play,{found:undefined});   /* found: what a script still has in its hands */
  const mine=advSides(a),done=[...game.done].filter(d=>mine.includes(d.split(':')[0]));
  return JSON.stringify(Object.assign({v:2,doneV:2,at:Date.now(),gid:side.play.gid},safePos,{plays,done}),pack);}
 /* one game under two marks? Games from before there were marks have only the time they were saved, which says nothing */
@@ -233,9 +233,11 @@ const sameGame=(x,y)=>x===y||/^old/.test(x||'old')&&/^old/.test(y||'old');
 let asking=0,toldFull='';const whileAsking=async f=>{asking++;try{return await f();}finally{asking--;}};
 /* why the game is not being kept, said once and again only when the reason changes */
 function notKept(){if(saves.error&&saves.error!==toldFull){toldFull=saves.error;tell(saves.error+' Settings, Saved games, can put your games in files.');}return false;}
-function saveGame(){if(!side||!world||sides[side.key]!==side||!side.play||asking)return false;{const p=side.play.party;if(!p||!p.members.length||!anyUp(p.members))return false;}   /* never save an empty or a fallen party over a living one */notePos();keepSeen();
+/* leaving: the page is being left, or a copy asked for, whatever is going on */
+function saveGame(leaving){if(!side||!world||sides[side.key]!==side||!side.play||asking)return false;{const p=side.play.party;if(!p||!p.members.length||!anyUp(p.members))return false;}   /* never save an empty or a fallen party over a living one */notePos();keepSeen();
  const a=advOf(side.key);if(!curOf(a)||!safePos||advOf(safePos.side)!==a)return false;
- if(!saves.putAuto(a,saveText(a)))return notKept();toldFull='';if(saves.said)tell(saves.said);lastSave=performance.now();return true;}
+ const within=midway&&midway.gen===game.gen&&midway.a===a?midway:null,text=leaving&&within?within.text:saveText(a);if(within&&!leaving)within.text=text;
+ if(!saves.putAuto(a,text))return notKept();toldFull='';if(saves.said)tell(saves.said);lastSave=performance.now();return true;}
 function readSave(a=advOf(side.key)){const t=saves.auto(a);return t?JSON.parse(t,unpack):null;}
 setInterval(notePos,1500);
 /* named saved games (saves.js): the control panel's Save keeps the game in the place it was last saved to, Save as and Load pick one of ten */
@@ -256,7 +258,7 @@ async function keptGame(a){let d=readSave(a);if(saves.error)tell('The automatic 
  const was=game.busy;game.busy=true;let r;try{r=await choose('A game from another copy','There is a saved game here from another copy or version of this game, from '+new Date(F.saved).toLocaleString()+'. Use it with these files?',['Use it','No']);}finally{game.busy=was;}
  if(r!==0||!saves.adopt(a,F.id))return null;return readSave(a);}
 /* a game as a file of the player's own: out, and in again */
-function exportSave(slot,asIs){const a=advOf(side.key);if(slot==='auto'&&!asIs)saveGame();const t=saves.exportText(a,slot);if(!t){tell('There is no saved game there yet.');return;}const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=saves.exportName(a,slot);l.click();setTimeout(()=>URL.revokeObjectURL(u),10000);}
+function exportSave(slot,asIs){const a=advOf(side.key);if(slot==='auto'&&!asIs)saveGame(true);const t=saves.exportText(a,slot);if(!t){tell('There is no saved game there yet.');return;}const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=saves.exportName(a,slot);l.click();setTimeout(()=>URL.revokeObjectURL(u),10000);}
 async function importSave(f){const a=advOf(side.key);let t;if(f.size>8*1024*1024){$('savemsg').textContent='That file is larger than a saved game can be (8 MB).';return;}try{t=await f.text();}catch(e){$('savemsg').textContent='That file could not be read.';return;}const r=saves.importText(a,t);if(!r.ok){$('savemsg').textContent=r.error;return;}
  const n=slotList()[r.place].name;$('savemsg').textContent='Kept in place '+(r.place+1)+' as '+n+'.';drawSaves();}
 function drawSaves(){const L=side?slotList():[],q=$('saveslot'),was=q.value;q.innerHTML='<option value="auto">The game being played</option>'+L.map((x,i)=>x?'<option value="place'+(i+1)+'">'+(i+1)+': '+x.name.replace(/[&<>"]/g,'')+'</option>':'').join('')+(side?saves.asides(advOf(side.key)):[]).map(x=>'<option value="'+x.slot+'">Put aside: '+XeenSettings.esc(new Date(x.at).toLocaleString()+', level '+x.lvl)+'</option>').join('');if([...q.options].some(o=>o.value===was))q.value=was;}
@@ -273,7 +275,7 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=aw
  await loadSave(d,a);}
 /* put a saved game into play */
 async function loadSave(d,a){unmoved='new';
- for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a){const P=sides[k].play=d.plays[k];P.gid=XeenSaves.gidOf(d);if(P.slot!=null){const L=slotList()[P.slot];if(!L||!sameGame(L.gid,P.gid))P.slot=null;}if(!P.marks)P.marks=new Map();fights.owed(P);foundBefore(P);}   /* its place may have gone to another game since */
+ for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a){const P=sides[k].play=d.plays[k];P.gid=XeenSaves.gidOf(d);if(P.slot!=null){const L=slotList()[P.slot];if(!L||!sameGame(L.gid,P.gid))P.slot=null;}if(!P.marks)P.marks=new Map();fights.owed(P);P.found=null;}   /* its place may have gone to another game since */
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves from before levels followed the game's tables: put full hit and spell points right */
  for(const pl of new Set(Object.values(sides).map(x=>x.play)))if(pl&&pl.party&&!pl.tables){pl.tables=1;for(const m of [...pl.party.members,...(pl.roster||[])]){setMax(m);m.hp=Math.min(m.hp,m.maxHp);m.sp=Math.min(m.sp,m.maxSp);}}
@@ -292,7 +294,7 @@ async function loadSave(d,a){unmoved='new';
  stopEvents();pickSide(d.side);const i=side.areas.findIndex(a=>a.mazes.some(m=>m.id===d.map));if(i>=0){pickArea(i);teleport(d.map,d.lx,d.ly);player.yaw=d.yaw||0;game.lastKey=game.lastSq+':'+facing();}
  toast('Welcome back.');}
 setInterval(()=>{if(document.visibilityState==='visible'&&!game.busy)saveGame();},20000);   /* timed saves wait for scripts and fights to finish; leaving the page still saves */
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});addEventListener('pagehide',()=>saveGame());
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame(true);});addEventListener('pagehide',()=>saveGame(true));
 function makePlay(sd){const P=XEEN.readParty(sd.cur.get('maze.chr'),sd.cur.get('maze.pty'));
  if(P)for(const m of P.members){setMax(m);if(m.hp>m.maxHp)m.maxHp=m.hp;if(m.sp>m.maxSp)m.maxSp=m.sp;}
  return {gid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),home:sd.key,tables:1,food:P?P.food:0,day:P?P.day:1,year:P?P.year:0,minutes:P?P.minutes:480,party:P,gold:P?P.gold:0,gems:P?P.gems:0,marks:new Map(),items:0,started:false};}
@@ -1109,9 +1111,11 @@ function mirrorList(){const k=side.key==='dark'?'darkmirr.txt':'xeenmirr.txt';if
  let b=null;for(const sd of Object.values(sides)){b=(sd.cc&&sd.cc.get(k))||(sd.cur&&sd.cur.get(k));if(b)break;}return game.mirrors[k]=XS.readMirrors(b);}
 /* (game) 210b:262c: once its script is over an opened chest stands open for good */
 function chestShut(){const c=game.chest;game.chest=null;if(c&&c.gen===game.gen)addEdit(c.e);}
-/* what a script finds waits with the game itself until the script is over, so that a game saved in between has it too */
-function foundBefore(P){const L=P.found;if(!L)return;P.found=null;P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;for(const g of L.items)(P.pack=P.pack||[]).push({name:gearName(g),g,level:1});}
-async function runScript(sq,start,depth=0){if(!depth)foundBefore(play());try{return await runLines(sq,start,depth);}finally{if(!depth){if(classic.talk)classic.talk.done();const P=play(),L=P.found;P.found=null;if(L){P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;const shown=classic.fight.found(L,L.by==null?-1:L.by);saveGame();await shown;if(window.xeenLayout)xeenLayout.draw(true);}chestShut();}}}
+/* a script is one thing to a saved game: until it is over, leaving the page keeps the game as it stood when the script began, with nothing given, taken or used up.
+   So a find can be neither lost nor had twice, however the script marks its place (or does not). What is saved on purpose inside a script (a shop, an ending) counts from there on */
+let midway=null;const begun=()=>{const a=advOf(side.key);return safePos&&advOf(safePos.side)===a?{a,gen:game.gen,text:saveText(a)}:null;};
+async function runScript(sq,start,depth=0){let mine=null;if(!depth){play().found=null;mine=midway=begun();}try{return await runLines(sq,start,depth);}finally{if(!depth){if(midway===mine)midway=null;if(classic.talk)classic.talk.done();chestShut();
+  const P=play(),L=P.found;P.found=null;if(L){P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;const shown=classic.fight.found(L,L.by==null?-1:L.by);saveGame();await shown;if(window.xeenLayout)xeenLayout.draw(true);}}}}
 /* Classic: what a script finds is shown together when it ends ((game) 210b:25fb) */
 const lootOn=()=>classic.on()&&!!classic.fight,loot=()=>{const P=play();return P.found||(P.found={gold:0,gems:0,items:[],special:[]});};
 async function runLines(sq,start,depth){

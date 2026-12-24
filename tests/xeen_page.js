@@ -84,6 +84,16 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    ok(/attack/i.test(await pg.textContent('#msg')),'then the fight starts');
    for(let i=0;i<80&&await pg.evaluate(()=>lab.game.busy);i++){const t=await pg.textContent('#msg');const w=/attack!|wins/.test(t)?1:1;await pg.keyboard.press(String(w));await pg.waitForTimeout(350);}
    ok(await pg.evaluate(()=>!lab.game.busy&&lab.play().party.members.some(m=>m.exp>0)),'and can be won');await pg.context().close();}
+  {const pg=await open(FX.playable(),{...CLASSIC,screen:'x'});
+  console.log('A find, and the page closed while the script waits');
+  {const have=()=>pg.evaluate(()=>{const P=lab.play();return [P.gold,P.gems,P.party.members.reduce((n,m)=>n+m.gear.length,0)+(P.pack||[]).length];}),/* what the closed page leaves in the browser, played again once this one has come to rest */
+    close=async()=>{await pg.evaluate(()=>{dispatchEvent(new Event('pagehide'));window.__left=saves.auto(advOf(lab.side.key));});await answer();await pg.evaluate(()=>loadSave(JSON.parse(__left,unpack),advOf(lab.side.key)));},search=async x=>{await pg.go(28,x,4);await pg.keyboard.press('Space',{delay:40});await pg.waitForTimeout(500);},
+    answer=async()=>{await pg.keyboard.press('1',{delay:40});await pg.waitForTimeout(500);for(let i=0;i<8&&await pg.evaluate(()=>game.busy);i++){await pg.keyboard.press('Space',{delay:40});await pg.waitForTimeout(300);}},less=(a,b)=>b.map((v,i)=>v-a[i]).join();
+   for(const [x,name,again] of [[8,'the place is marked at the end','50,5,1'],[9,'a quest flag marks it','50,5,1'],[10,'it is never marked','100,10,2']]){const was=await have();await pg.evaluate(()=>saveGame());
+    for(let i=0;i<2;i++){await search(x);ok(await pg.evaluate(()=>game.busy),name+': the script waits');await close();ok(less(was,await have())==='0,0,0','  closed there: nothing yet, and nothing lost');}
+    await search(x);await answer();await close();ok(less(was,await have())==='50,5,1','  searched to the end: 50 gold, 5 gems and a thing, once ('+less(was,await have())+')');await search(x);if(await pg.evaluate(()=>game.busy))await answer();ok(less(was,await have())===again,'  and searched again: '+again);}
+   const was=await have();await search(11);await close();ok(less(was,await have())==='50,5,1','without a wait: had, and kept, even with the window still up');await search(11);await answer();ok(less(was,await have())==='50,5,1','  once');}
+   await pg.context().close();}
   console.log('What a fall is worth, in every way of fighting (Classic, painted: xeen_classic_page.js)');
   for(const [name,set] of [['the fight menu',{...CLASSIC,screen:'x'}],['real time',{...CLASSIC,screen:'r',fight:'r'}],['taking turns',{...CLASSIC,screen:'r',fight:'r'}],['dice of ours, no rules',{...CLASSIC,screen:'r',fight:'r'}]]){
    const pg=await open(FX.playable({monsters:[[8,8]]}),set),r=await pg.evaluate(async name=>{const P=lab.play(),M=P.party.members,wait=ms=>new Promise(r=>setTimeout(r,ms));P.gold=0;P.gems=0;P.exp=0;P.killed=null;P.marks.set(0x68,new Set([23]));M.forEach(m=>{m.exp=0;m.awards=[];m.cond={};m.hp=m.maxHp=90;m.stats.forEach(s=>s.value=100);});if(/no rules/.test(name))XeenRules.data.characters=null;
