@@ -113,10 +113,11 @@ class Classic{
   set(on){on=!!on&&!!this.L;if(on===this.on&&!on)return;this.on=on;this.cv.hidden=!on;document.body.classList.toggle('uwclassic',on);
     if(!on){const V=this.page.view();if(V){V.win=null;V.size();}if(this.onLayout)this.onLayout(null);this.drop();return;}this.layout();}
   /* a 4:3 box in the middle of the page, black round it, and the 3D view laid over the original's window */
+  /* look: both originals slide the picture at most 36 of their pixels up or down (measured), as a share of the focal length */
   layout(){const W=innerWidth,H=innerHeight;let w=W,h=Math.round(W*3/4);if(h>H){h=H;w=Math.round(H*4/3);}const x=(W-w)>>1,y=(H-h)>>1;this.box={x,y,w,h};
     Object.assign(this.cv.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
     const [vx,vy,vw,vh]=this.L.view,sx=w/320,sy=h/200,X=Math.round(x+vx*sx),Y=Math.round(y+vy*sy);
-    this.win={x:X,y:Y,w:Math.round(x+(vx+vw)*sx)-X,h:Math.round(y+(vy+vh)*sy)-Y,lens:{cx:this.L.lens.cx/vw,cy:this.L.lens.cy/vh,fx:this.L.lens.fx/vw,fy:this.L.lens.fy/vh},px:[sx,sy]};const V=this.page.view();if(V){V.win=this.win;V.size();}if(this.onLayout)this.onLayout(this.win);this.pointer();}
+    this.win={x:X,y:Y,w:Math.round(x+(vx+vw)*sx)-X,h:Math.round(y+(vy+vh)*sy)-Y,lens:{cx:this.L.lens.cx/vw,cy:this.L.lens.cy/vh,fx:this.L.lens.fx/vw,fy:this.L.lens.fy/vh,look:36/this.L.lens.fy},px:[sx,sy]};const V=this.page.view();if(V){V.win=this.win;V.size();}if(this.onLayout)this.onLayout(this.win);this.pointer();}
   /* the message scroll keeps the last lines */
   /* a line may start with the game's colour mark (\6 green, as "Save Game Succeeded."), which colours it as the original does */
   msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n')){const m=/^\\(\d)/.exec(s),c=m&&this.L.inks?this.L.inks[m[1]]:undefined;for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(c===undefined?l:{s:l,c});}while(this.lines.length>this.L.scroll.lines)this.lines.shift();}
