@@ -345,7 +345,7 @@ CL.menu=async()=>{const O=[['Save game',()=>{const g=saveGame();return CL.say(g?
   if(CL.place)O.splice(2,2);const keep=CL.place;if(!keep)CL.place={},running=false;const i=await CL.list(txt('DISKMENU',4),O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
 // ---------- the menu behind the logo (or F9): Game Options, Diary and Credits in the original, and the Rabblings options ----------
 CL.logo=async()=>{const over=CL.m&&CL.m.type==='icons'?CL.m:null;if(CL.m&&!over)return;CL.m=null;try{await logoMenu();}finally{if(over&&!CL.m&&CL.place){CL.m=over;redraw();}}};
-const logoMenu=async()=>{const keep=CL.place;if(!keep)CL.place={},running=false;const O=[['Rabblings options',()=>showSettings()],[fix(txt('GLOBLTXT',436))||'Disk Options',()=>CL.menu()],['Keys',()=>CL.say(KEYS,{wide:8})]];
+const logoMenu=async()=>{const keep=CL.place;if(!keep)CL.place={},running=false;const O=[['Rabblings menu',()=>showSettings()],[fix(txt('GLOBLTXT',436))||'Disk Options',()=>CL.menu()],['Keys',()=>CL.say(KEYS,{wide:8})]];
   const i=await CL.list(txt('GLOBLTXT',404)||'Game Options',O.map(o=>o[0]));if(!keep){CL.place=null;running=true;}if(i>=0)await O[i][1]();};
 // a right click in the view: the same choices as the icons, by name (GLOBLTXT.LTX 427-436)
 CL.options=async()=>{const S2=built.sky?427:434,O=[['split',428],['next',429],['join',430],['automap',431],['magic',432],['camp',433],['disk',436]];CL.place={};running=false;

@@ -257,7 +257,7 @@ bc.addEventListener('pointerdown',e=>{if(!on())return;e.preventDefault();e.stopP
   const m=CL.m,out=m&&m.options&&!m.stay&&e.pointerType!=='mouse'&&(x<m.x||x>=m.x+m.w||y<m.y||y>=m.y+m.h);   // a finger has no right button: a tap beside the box goes back
   if(m){CL.click(x,y,right||out);return;}if(F.pressed){F.pressed();return;}if((right||e.pointerType!=='mouse')&&brk())return;
   if(F.pick){if(right)F.pick(null);else{F.at=cell(x,y);F.pick(F.at);}}});
-addEventListener('keydown',e=>{if(battle&&GAME&&e.key==='F9'&&!$('battle').hidden){e.preventDefault();e.stopPropagation();$('setp').classList.contains('on')?hideSettings():showSettings();return;}
+addEventListener('keydown',e=>{if(battle&&GAME&&e.key==='F9'&&!$('battle').hidden){e.preventDefault();e.stopPropagation();showSettings();return;}
   if(!on()||psBusy()||e.ctrlKey||e.metaKey||e.altKey||/^F\d/.test(e.key)||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;const eat=()=>{e.preventDefault();e.stopPropagation();};
   if(CL.m){if(CL.key(e))eat();return;}
   if(F.pressed){eat();F.pressed();return;}

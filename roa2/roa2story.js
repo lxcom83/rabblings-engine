@@ -65,10 +65,13 @@ CL.disk=async()=>{const m={type:'disk',names:names(),sel:0,top:0};m.under=g=>dra
       else if(i===2)exportSave();else if(i===3){importSave(m);}
       else if(i===4){return CL.more();}else if(i===5)return;}}};
 // a saved game as a file, out and in: a backup, and a way between devices
-function exportSave(){const g=saveGame();if(!g)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'star-trail',...g,town:CL.levelName()},null,1)],{type:'application/json'}));a.download='star-trail-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
-function importSave(m){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const g=JSON.parse(await file.text());if(g.version!==1||!Array.isArray(g.party)||!g.party.length)throw new Error('it is not a Star Trail saved game this version can read');
-      const n=file.name.replace(/\.json$/i,'').slice(0,16);if(!goodSave(g))throw new Error('it is damaged');if(names().length>=20)throw new Error('there are 20 saved games already, erase one first');
-      let k=n;for(let i=2;names().includes(k);i++)k=n.slice(0,13)+' '+i;if(!writeSlot(k,g))throw new Error('this browser has no room left');m.names=names();m.sel=Math.max(0,m.names.indexOf(k));m.hint=k+' added';}catch(e){m.hint='Not opened: '+(e.message||e);}redraw();};f.click();}
+function exportSave(old){const g=old&&old.party?old:saveGame();if(!g)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'star-trail',...g,town:g===old?g.town:CL.levelName()},null,1)],{type:'application/json'}));a.download='star-trail-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+async function readSave(file){const g=JSON.parse(await file.text().then(t=>t||'null'));if(!g||g.version!==1||!Array.isArray(g.party)||!g.party.length)throw new Error('it is not a Star Trail saved game this version can read');
+  const n=file.name.replace(/\.json$/i,'').slice(0,16);if(!goodSave(g))throw new Error('it is damaged');if(names().length>=MAX)throw new Error('there are '+MAX+' saved games already, erase one first');
+  let k=n;for(let i=2;names().includes(k);i++)k=n.slice(0,13)+' '+i;if(!writeSlot(k,g))throw new Error('this browser has no room left');return k;}
+function importSave(m){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const k=await readSave(file);m.names=names();m.sel=Math.max(0,m.names.indexOf(k));m.hint=k+' added';}catch(e){m.hint='Not opened: '+(e.message||e);}redraw();};f.click();}
+// the same saved games for the Rabblings menu (roa2menu.js)
+CL.saves={max:MAX,names,read:readSlots,write:writeSlot,remove(n){const o=readSlots();delete o[n];try{localStorage.setItem(SLOTS,JSON.stringify(o));}catch(e){}},town:()=>CL.levelName(),toFile:exportSave,fromFile:readSave};
 function toMenu(){CL.cancel();MIX.stopMusic();running=false;document.body.classList.add('booting');try{$('gcont').hidden=!localStorage.getItem('roa2-lab-save');}catch(e){}}
 
 // ---------- hunger and thirst on the clock ----------

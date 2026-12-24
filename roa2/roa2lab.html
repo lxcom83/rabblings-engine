@@ -102,17 +102,9 @@ body.game.booting .gm-inner{margin-top:auto;margin-bottom:auto;max-width:min(560
 .gm-need li{margin:3px 0}.gm-need li.ok{color:#9fd18a}.gm-need li.ok::before{content:'\2713  '}
 .gm-need li:not(.ok)::before{content:'\25CB  ';color:#8d836a}
 .gm-hint{font-size:12px;color:#b7ab8f;max-width:340px;text-align:center;line-height:1.45}
-#setp{position:fixed;inset:0;z-index:200;display:none;background:rgba(8,7,4,.86);overflow:auto;padding:12px;box-sizing:border-box}
-#setp.on{display:block}
-#setp .card{max-width:560px;margin:40px auto;background:#17140e;border:1px solid #4a4132;border-radius:12px;padding:16px}
-#setp h4{margin:16px 0 4px;color:#d8b45a;font-size:14px}
 .howplay .ends{display:flex;justify-content:space-between;font-size:13px;color:#d8b45a}
 .howplay input[type=range]{width:100%;margin:8px 0}
 .howplay .now{font-size:13px;color:#b7ab8f;min-height:2.6em}
-#setp .why{font-size:12px;color:#8d836a;line-height:1.45}
-#setp .opt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
-#setp .opt button{background:#1d1912;color:#efe7d4;border:1px solid #6b5a30;border-radius:7px;padding:8px 10px;font:inherit;cursor:pointer;text-align:left}
-#setp .opt button.on{background:#d8b45a;color:#241d0c;border-color:#d8b45a}
 
 
 .gc-del{background:none;border:0;color:#c25a4a;cursor:pointer;font-size:18px}
@@ -272,12 +264,6 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     </div>
   </div>
 </div></div>
-<div id="setp"><div class="card">
-  <div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#d8b45a">How it plays</b>
-  <button class="gm-btn" id="setx">Close</button></div>
-  <div id="sethow" class="howplay"></div>
-  <div id="setopts"></div>
-</div></div>
 <div id="gcreate"><div class="gc-inner">
   <h2 class="gc-title" id="gcTitle">Character Generation</h2>
   <div class="gc-cols3">
@@ -303,6 +289,7 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     </div>
   </div>
 </div></div>
+<script src="roa2clock.js"></script>
 <script src="../lib/three/three.min.js"></script>
 <script src="../audio/opl.js"></script>
 <script src="../audio/voc.js"></script>
@@ -311,6 +298,7 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
 <script src="../mod/yaml.js"></script>
 <script src="../mod/modfolder.js"></script>
 <script src="../lib/gamefolders.js"></script>
+<script src="../ui/menu.js"></script>
 <script src="../ui/loadscreen.js"></script>
 <script src="roa2text.js"></script>
 <script src="roa2sound.js"></script>
@@ -328,6 +316,7 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
 <script src="../render/looks.js"></script>
 <script src="../render/gamelooks.js"></script>
 <script src="../ui/options.js"></script>
+<script src="roa2menu.js"></script>
 <script src="roa2materials.js"></script>
 <script src="roa2difficulty.js"></script>
 <script src="roa2chars.js"></script>
@@ -1345,7 +1334,7 @@ const OPTS=[
  {k:'surf',name:'Surfaces',c:'As drawn',r:'Weathered',
   why:'Adds worn, grimy detail to the stone and wooden walls (plaster and metal only lightly), '
      +'generated over the game\'s own textures. The original art is never replaced.'},
- {k:'fight',name:'Combat',c:"The game's own rules",r:'Rabblings combat',
+ {k:'fight',name:'Combat',c:'Original',r:'Rabblings',
   why:'Classic fights exactly as Star Trail did. Rabblings combat adds glancing blows when a parry '
      +'only half works, DSA3 power blows, flank and rear attacks that are harder to parry, and morale '
      +'so a beaten enemy can break and run rather than fight to the last.'},
@@ -1353,7 +1342,7 @@ const OPTS=[
   why:'Classic shows the whole battlefield at the original size. The close view makes every square 50% bigger (fighters keep '
      +'their size; monsters that cover two squares grow to fill them) with the camera following the active fighter; a small map '
      +'shows the whole field, and holding Tab shows it all.'},
- {k:'ui',name:'Play screen',c:"The original's own screen: the frame, the icons and the party",r:'The full-screen view with the engine panel',
+ {k:'ui',name:'Play screen',c:'Original',r:'Full screen',
   why:'Classic draws Star Trail\'s own play screen (its frame, compass, time of day, icons, text line and hero portraits) with the 3D view inside it, as on the original 320 x 200 screen. The Rabblings view fills the whole window instead.'}];
 const SETKEY='roa2lab-settings';
 let SET=(()=>{try{const v=JSON.parse(localStorage.getItem(SETKEY)||'null');
@@ -1379,76 +1368,11 @@ function applySet(k){
     // as above: a deliberate lab choice (smooth, 4x) is left alone; the slider owns these two
     if(sel&&sel.value!==want&&(sel.value==='orig'||sel.value==='scale2x')){
       sel.value=want;artMode=want;reloadLooks();}}}
-function setOpt(k,v){SET[k]=v;saveSet();applySet(k);drawSetUI();}
-function setLevel(n,from){OPTS.forEach((o,i)=>{SET[o.k]=i<n?'r':'c';});saveSet();applySet();drawSetUI(from);}
-// the slider only reads as a level when the chosen ways are a prefix of the list
-const setLevelNow=()=>{let n=0;for(const o of OPTS){if(SET[o.k]==='r')n++;else break;}
-  return OPTS.every((o,i)=>(i<n)===(SET[o.k]==='r'))?n:null;};
-function sliderText(){const n=setLevelNow();
-  return (n===null?'Your own mix. ':'')+OPTS.map(o=>o.name+': '+(SET[o.k]==='r'?o.r:o.c)).join(' \u00b7 ');}
-const sliders=[];
-function syncSliders(except){const n=setLevelNow(),v=n===null?OPTS.filter(o=>SET[o.k]==='r').length:n;
-  for(const sl of sliders){if(sl.r!==except)sl.r.value=v;sl.now.textContent=sliderText();}}
-function sliderInto(box){if(!box||box.dataset.made)return;box.dataset.made='1';box.innerHTML='';
-  const ends=document.createElement('div');ends.className='ends';
-  ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
-  const r=document.createElement('input');r.type='range';r.min=0;r.max=OPTS.length;r.step=1;
-  r.value=setLevelNow()||0;
-  const now=document.createElement('div');now.className='now';
-  r.oninput=()=>setLevel(+r.value,r);
-  box.append(ends,r,now);sliders.push({r,now});now.textContent=sliderText();}
-function drawSetUI(from){sliderInto($('sethow'));syncSliders(from);
-  const box=$('setopts');if(!box)return;box.innerHTML='';
-  {const h=document.createElement('h4');h.textContent='Difficulty';
-   const w=document.createElement('div');w.className='why';w.textContent=ROA2DIFF.get(SET.diff).why;
-   const row=document.createElement('div');row.className='opt';
-   for(const k of ROA2DIFF.ORDER){const b=document.createElement('button');b.textContent=ROA2DIFF.LEVELS[k].name;
-     b.className=SET.diff===k?'on':'';b.onclick=()=>{SET.diff=k;saveSet();drawSetUI();};row.appendChild(b);}
-   box.append(h,w,row);}
-  {const h=document.createElement('h4');h.textContent='Sound';
-   const w=document.createElement('div');w.className='why';w.textContent=SND.has.music?'Music on the AdLib chip and the game\'s sounds and voices, from your own FX.DAT and SPEECH.DAT.':'Add FX.DAT (and SPEECH.DAT for the voices) from the DATA folder to hear the game.';
-   const row=document.createElement('div');row.className='opt';
-   for(const [k,l] of [['music','Music'],['sfx','Sounds and voices']]){const b=document.createElement('button');b.textContent=l+': '+(SET[k]?'on':'off');b.className=SET[k]?'on':'';
-     b.onclick=()=>{SET[k]=!SET[k];saveSet();applySound();if(k==='music'&&SET.music&&level)SND.back();drawSetUI();};row.appendChild(b);}
-   const v=document.createElement('input');v.type='range';v.min=0;v.max=100;v.value=Math.round(SET.vol*100);v.title='Volume';v.style.width='140px';
-   v.oninput=()=>{SET.vol=v.value/100;applySound();};v.onchange=saveSet;row.appendChild(v);
-   box.append(h,w,row);}
-  for(const o of OPTS){
-    const h=document.createElement('h4');h.textContent=o.name;
-    const w=document.createElement('div');w.className='why';w.textContent=o.why;
-    const row=document.createElement('div');row.className='opt';
-    for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){
-      const b=document.createElement('button');b.textContent=l;b.className=SET[o.k]===v?'on':'';
-      b.onclick=()=>setOpt(o.k,v);row.appendChild(b);}
-    box.append(h,w,row);
-    if(o.k==='art'&&SET.art==='r'){const r2=document.createElement('div');r2.className='opt';const l=document.createElement('span');l.textContent='Battle pictures: ';l.style.marginRight='6px';r2.appendChild(l);
-      for(const [v,t] of [['crisp','Scale2x, crisp'],['sharp','Sharp pixels'],['soft','Sharp, soft edges'],['scale2x','Scale2x, blended'],['smooth','Smooth']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.bpix||'crisp')===v?'on':'';
-        b.onclick=()=>{SET.bpix=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}
-      box.append(r2);}
-    if(o.k==='ui'&&SET.ui!=='r'){const rw=document.createElement('div');rw.className='opt';const lw=document.createElement('span');lw.textContent='Walk stepwise: ';lw.style.marginRight='6px';rw.appendChild(lw);
-      for(const [v,t] of [['step','On (as the original)'],['free','Off: walk freely']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.walk||'step')===v?'on':'';b.onclick=()=>{SET.walk=v;saveSet();drawSetUI();};rw.appendChild(b);}
-      box.append(rw);}
-    if(o.k==='fight'){const ra=document.createElement('div');ra.className='opt';const la=document.createElement('span');la.textContent='Battle animations: ';la.style.marginRight='6px';ra.appendChild(la);
-      const cur=SET.aspeed||(SET.fight==='r'?'fast':'normal');
-      for(const [v,t] of [['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']]){const b=document.createElement('button');b.textContent=t;b.className=cur===v?'on':'';
-        b.onclick=()=>{SET.aspeed=v;saveSet();drawSetUI();};ra.appendChild(b);}
-      box.append(ra);}
-    if(o.k==='fight'&&SET.fight==='r'){const rq=document.createElement('div');rq.className='opt';const lq=document.createElement('span');lq.textContent='Quicker fights: ';lq.style.marginRight='6px';rq.appendChild(lq);
-      rq.title='On: everyone hits easier (+3) and parries worse (-2), glancing parries let more through, power blows come more often and monsters give up below half their life, so fights take about 8 rounds instead of about 12. Off: the other Rabblings rules without these.';
-      for(const [v,t] of [[true,'On'],[false,'Off']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.quick!==false)===v?'on':'';
-        b.onclick=()=>{SET.quick=v;saveSet();applySet('fight');drawSetUI();};rq.appendChild(b);}
-      box.append(rq);}
-    if(o.k==='fight'&&SET.fight==='r'){const r2=document.createElement('div');r2.className='opt';const l=document.createElement('span');l.textContent='Shadows: ';l.style.marginRight='6px';r2.appendChild(l);
-      for(const [v,t] of [['cast','Cast by the light'],['round','Round, under the feet'],['off','None']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.shadow||'cast')===v?'on':'';
-        b.onclick=()=>{SET.shadow=v;saveSet();drawSetUI();if(battle)drawBattle();};r2.appendChild(b);}
-      box.append(r2);
-      const r3=document.createElement('div');r3.className='opt';const l3=document.createElement('span');l3.textContent='Team rings: ';l3.style.marginRight='6px';r3.appendChild(l3);
-      for(const [v,t] of [['mp','Only in multiplayer'],['on','Always']]){const b=document.createElement('button');b.textContent=t;b.className=(SET.rings||'mp')===v?'on':'';
-        b.onclick=()=>{SET.rings=v;saveSet();drawSetUI();if(battle)drawBattle();};r3.appendChild(b);}
-      box.append(r3);}
-}}
-function showSettings(){drawSetUI();$('setp').classList.add('on');}
-function hideSettings(){$('setp').classList.remove('on');}
+function setOpt(k,v){SET[k]=v;saveSet();applySet(k);}
+function setLevel(n){OPTS.forEach((o,i)=>{SET[o.k]=i<n?'r':'c';});saveSet();applySet();}
+// the one settings screen: the Rabblings badge and menu (ui/menu.js, roa2menu.js)
+window.ROA2MENU=ROA2MENUMAKE();
+const showSettings=()=>ROA2MENU.open('how');
 
 // ---- character creation (Create your own party), laid out like the original screen ----
 let createdParty=[],cPending=null,artFigs=null,artHeads=null,cPortIdx=0;
@@ -1514,7 +1438,6 @@ function openCreate(){createdParty=[];cPending=null;cPortIdx=0;loadCharArt();
   refreshBuilds();renderSheet(null);$('cAdd').disabled=true;renderParty();
   drawFigure();drawPortrait();
   document.body.classList.add('creating');}
-if($('setx'))$('setx').onclick=hideSettings;
 applySet();
 if(GAME){document.body.classList.add('game','booting');
   // Files can arrive in several goes (a phone cannot pick across two folders at once), so keep
@@ -1535,7 +1458,7 @@ if(GAME){document.body.classList.add('game','booting');
     addFiles([...picked.values()]);};
   /* the shared loading screen (ui/loadscreen.js) hands the chosen files to the same reader as before */
   if(window.RabLoad)RabLoad.create({box:$('loadbox'),game:'roa2',mods:false,modsNote:'A MOD folder inside your game folder is read along with the game. The newer MODS layout comes later.',start:'Start Star Trail',
-   about:{"status": "An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. Instant Battle on the start menu fights at once, any heroes against any creatures. Choose Original below for the original's own battle screen, or Rabblings for our newer one; you can change it in the game (click the logo or press F9). Still missing: poisons, repairs, some spells, people in the streets and some events on the roads. Not yet played through from start to end.", "bring": "your own copy (its STAR.EXE and DATA folder). Blade of Destiny and Shadows over Riva will join it here.", "buy": {"label": "Realms of Arkania 1+2 on GOG", "href": "https://www.gog.com/en/game/realms_of_arkania_1_2"}},
+   about:{"status": "An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. Instant Battle on the start menu fights at once, any heroes against any creatures. Choose Original below for the original's own battle screen, or Rabblings for our newer one; you can change it in the game. Still missing: poisons, repairs, some spells, people in the streets and some events on the roads. Not yet played through from start to end.", "bring": "your own copy (its STAR.EXE and DATA folder). Blade of Destiny and Shadows over Riva will join it here.", "buy": {"label": "Realms of Arkania 1+2 on GOG", "href": "https://www.gog.com/en/game/realms_of_arkania_1_2"}},
    titles:[{id:'star',name:'Realms of Arkania: Star Trail',needs:['STAR.EXE','STAR.DAT','RAW.DAT'],note:'The other files are optional: CHARS1.DAT for the ready-made heroes, FX.DAT for music and sound, SPEECH.DAT and SPEECHCD.DAT for voices, STARCD.DAT for the films.'}],
    how:{mode:()=>{const r=OPTS.filter(o=>SET[o.k]==='r').length;return r===0?'c':r===OPTS.length?'r':'mix';},set:v=>setLevel(v==='r'?OPTS.length:0)},
    onStart:({all})=>{$('loadbox').hidden=true;
@@ -1687,7 +1610,7 @@ function psAct(id){
   if(id==='split'){psSay('Splitting the party is not in the engine yet.');return;}
   if(id==='magic'){psSay('Spells outside battle are not in the engine yet.');return;}
   if(id==='camp'){psSay('Making camp in town is not in the engine yet.');return;}}
-const psBusy=()=>!$('place').hidden||$('gmenu').classList.contains('on')||!$('sheet').hidden||$('setp').classList.contains('on')||$('groster').classList.contains('on');
+const psBusy=()=>!$('place').hidden||$('gmenu').classList.contains('on')||!$('sheet').hidden||ROA2MENU.isOpen()||$('groster').classList.contains('on');
 // walking a square at a time is the original's own default ("Walk Stepwise" in its options)
 const psWalk=()=>!!window.CL&&CL.on()&&SET.walk!=='free';
 const psAt=e=>[(e.clientX-psScale.L)/psScale.s,(e.clientY-psScale.T)/psScale.s];
@@ -1718,7 +1641,7 @@ function openGameMenu(){const L=$('gmlist');L.innerHTML='';
   add('Save game',()=>$('savebtn').click());add('Load game',()=>$('loadbtn').click());
   add('Heroes',()=>$('partybtn').click(),$('partybtn').disabled);
   add('Use an item',()=>{const b=document.querySelectorAll('#usebtn');(b[1]||b[0]).click();});add('Look at or use what is ahead (E)',()=>use());
-  add('Rabblings options',()=>showSettings());
+  add('Rabblings menu',()=>showSettings());
   add('Keys',()=>psSay('WASD or the arrows move and turn, E or Space uses what is ahead, M opens this menu.'));
   $('gmenu').classList.add('on');}
 $('gmclose').onclick=()=>$('gmenu').classList.remove('on');

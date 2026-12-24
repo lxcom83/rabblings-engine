@@ -1,7 +1,7 @@
 /* One sound output for a page: game music on the shared AdLib chip (Miles XMI songs), plus sound effects and speech
    (decoded samples). Browsers only start sound after the player touches the page, so unlock() is called on the first
    click or key; songs and sounds asked for before that wait.
-   RabMixer.create({bank}) -> {unlock, music(name, xmiBytes or a song already read (such as audio/mus.js gives), force, once), stopMusic, sound(samples, rate, kind), stopSpeech,
+   RabMixer.create({bank}) -> {unlock, music(name, xmiBytes or a song already read (such as audio/mus.js gives), force, once), stopMusic, sound(samples, rate, kind), stopSpeech, hold(true|false) (paused: all sound stands still),
                                set musicOn, set soundOn, setVolume(0..1), setMusicVolume(0..1) (music only), current,
                                add(name, samples, rate), has(name), play(name, {vol, rate, loop}) -> {stop(), rate, vol},
                                cd(pcm16stereo, {loop, vol}) (a CD audio track: 16-bit stereo at 44.1 kHz), stopCd(),
@@ -11,7 +11,7 @@
 (function(root){
 'use strict';
 function create(opts){
-  opts=opts||{};let ctx=null,node=null,master=null,musicGain=null,synth=null,drv=null,bank=opts.bank||new Map();
+  opts=opts||{};let held=false,ctx=null,node=null,master=null,musicGain=null,synth=null,drv=null,bank=opts.bank||new Map();
   let musicLevel=1,musicOn=true,soundOn=true,current=null,pending=null,speech=null,volume=opts.volume==null?0.7:opts.volume,cdSrc=null,cdGain=null;const named=new Map(),raw=new Map();
   function start(){if(ctx)return true;const AC=root.AudioContext||root.webkitAudioContext;if(!AC)return false;
     try{ctx=new AC();}catch(e){return false;}
@@ -28,7 +28,9 @@ function create(opts){
     return true;}
   function buffer(samples,rate){const b=ctx.createBuffer(1,Math.max(1,samples.length),rate);b.getChannelData(0).set(samples);return b;}
   const api={
-    unlock(){if(start()&&ctx.state==='suspended')ctx.resume();},
+    unlock(){if(start()&&ctx.state==='suspended'&&!held)ctx.resume();},
+    /* the game is paused: everything that sounds stops where it is, and goes on from there */
+    hold(v){held=!!v;if(ctx)try{const p=held?ctx.suspend():ctx.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}},
     setBank(b){bank=b||new Map();if(ctx&&synth)drv=root.RabMiles.Driver(synth,bank);},
     // play a song (by name, so asking again for the one already playing carries on)
     music(name,bytes,force,once){if(!bytes){return;}if(name===current&&!force)return;current=name;
