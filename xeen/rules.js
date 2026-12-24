@@ -1,22 +1,31 @@
 // ---------- Xeen rules: the vanilla ruleset (rulesets/xeen/*.yaml) with any mods laid over it ----------
 // The player asks this file for numbers (weapon damage, armour, prices, spell costs) instead of keeping its own.
-// Mods override entries by id (later mods win) or add new ones. Our own code.
+// Mods come through the engine's shared loader (mod/mods.js). Our own code.
 (function(root){
 'use strict';
-const FILES=['items','spells','monsters','characters'];
-const R={items:null,spells:null,monsters:null,characters:null,loaded:false};
-/* lay a mod's lists over the base, entry by entry, matched by id */
-function overlay(base,mod){if(!mod)return base;if(!base)return mod;const out=Object.assign({},base);
- for(const k of Object.keys(mod)){const a=base[k],b=mod[k];
-  if(Array.isArray(a)&&Array.isArray(b)&&b.every(x=>x&&typeof x==='object'&&'id' in x)){const list=a.map(x=>Object.assign({},x));
-   for(const e of b){const i=list.findIndex(x=>x.id===e.id);if(i>=0)list[i]=Object.assign(list[i],e);else list.push(e);}out[k]=list;}
-  else if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a))out[k]=Object.assign({},a,b);else out[k]=b;}
- return out;}
-async function load(base,mods){const Y=root.RabYaml;
- const get=async f=>{try{const r=await fetch(base+f+'.yaml');return r.ok?Y.parse(await r.text()):null;}catch(e){return null;}};
- const got=await Promise.all(FILES.map(get));FILES.forEach((f,i)=>R[f]=got[i]);
- for(const m of (mods||[]))for(const f of FILES)if(m[f])R[f]=overlay(R[f],m[f]);
- R.loaded=!!R.items;return R;}
+const FILES=['items','spells','monsters','characters'],M=(typeof module!=='undefined'&&module.exports)?require('../mod/mods.js'):root.RabMods;
+const empty=()=>({items:null,spells:null,monsters:null,characters:null,loaded:false,version:null});
+const WORLD=empty(),SWORDS=empty();let R=WORLD,BASE=null;   /* Swords of Xeen: World of Xeen's rules with its own files laid over (rulesets/xeen-swords) */
+const newest=set=>Math.max(1,...Object.values(set).map(d=>d&&+d.version||0));
+/* read the rulesets as they ship; mods are laid over them by lay(). Gives what could not be read, in words */
+async function load(base){const Y=root.RabYaml,bad=[];
+ const get=async f=>{let r;try{r=await fetch(base+f+'.yaml');if(!r.ok)throw new Error('the server answered '+r.status);return Y.parse(await r.text());}catch(e){bad.push('The rules in '+f.split('/').pop()+'.yaml could not be read: '+e.message+'.');return null;}};
+ const read=async(dir,names)=>{const got=await Promise.all(names.map(f=>get(dir+f))),out={};names.forEach((f,i)=>{if(got[i])out[f+'.yaml']=got[i];});return out;};
+ BASE={world:await read('',FILES),swords:await read('../xeen-swords/',['items','spells','monsters'])};lay([]);return bad;}
+/* lay mods over the shipped rules (mod/mods.js; the last wins). A mod whose metadata names a game ('xeen' or 'xeen-swords') is for that one only. Gives the loader's remarks */
+function lay(mods){if(!BASE)return [];const said=[],use=g=>(mods||[]).filter(m=>!m.meta||m.meta.game==null||String(m.meta.game)===g);
+ const both=Object.assign({},BASE.world);for(const f in BASE.swords)both[f]=M.merge(both[f],BASE.swords[f]);
+ for(const [into,set,g,ver] of [[WORLD,BASE.world,'xeen',newest(BASE.world)],[SWORDS,both,'xeen-swords',newest(BASE.swords)]]){const A=M.apply(set,use(g));said.push(...A.report);
+  for(const f of FILES)into[f]=A.rules[f+'.yaml']||null;into.version=ver;into.loaded=!!into.items&&(into===WORLD||!!BASE.swords['items.yaml']);into.byId=null;}
+ return [...new Set(said)];}
+const version=a=>(a==='swords'?SWORDS:WORLD).version;
+/* a monster's numbers as the ruleset (and any mod) has them, laid over what the player's own files say. side: 'clouds', 'dark' or 'swords' */
+const FIELDS={name:'name',experience:'exp',hit_points:'hp',armour_class:'ac',speed:'speed',attacks:'attacks',strikes:'strikes',damage:'damage',damage_type:'dmgType',special:'special',to_hit:'hitChance',ranged:'ranged',kind:'kind',resist:'resist',
+ gold:'gold',gems:'gems',item_drop:'drop',flying:'flying',picture:'image',attack_sound:'voc',hates:'hates',sways:'sways',look:'look',growl:'growl'};
+function monsters(side,list){const S=side==='swords'?SWORDS:WORLD;if(!S.monsters||!S.monsters.monsters)return list;const at=new Map(S.monsters.monsters.map(m=>[m.id,m]));
+ return list.map((m,i)=>{const r=at.get(side+'_'+i);if(!r)return m;const o=Object.assign({},m);for(const k in FIELDS)if(r[k]!=null)o[FIELDS[k]]=r[k];return o;});}
+/* which game's numbers to answer with: 'swords', or World of Xeen's */
+function use(game){R=game==='swords'&&SWORDS.loaded?SWORDS:WORLD;}
 const find=(list,id)=>list?list.find(x=>x.id===id)||null:null;
 const CAT={weapons:'weapons',armour:'armour',jewellery:'accessories',other:'other'};
 function item(cat,id){return R.items?find(R.items[CAT[cat]],id):null;}
@@ -42,5 +51,5 @@ function price(g){if(!g)return 0;
 function statBonus(v){const T=R.characters&&R.characters.stat_bonus;if(!T)return Math.floor(((v|0)-10)/2);let i=0;while(i<23&&T.thresholds[i]<=v)i++;return T.bonuses[i]|0;}
 function spell(idOrName){if(!R.spells)return null;return typeof idOrName==='number'?find(R.spells.spells,idOrName):R.spells.spells.find(s=>s.name===idOrName)||null;}
 function spellCost(s,level){if(!s)return 0;return s.spell_points!=null?s.spell_points:(s.spell_points_per_level||0)*Math.max(1,level||1);}
-root.XeenRules={load,overlay,item,material,power,slayer,statBonus,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
+root.XeenRules={load,lay,use,version,monsters,FILES,item,material,power,slayer,statBonus,weaponDamage,armourValue,price,spell,spellCost,get data(){return R;}};
 })(typeof self!=='undefined'?self:this);

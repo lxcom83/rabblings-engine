@@ -9,7 +9,7 @@ const u16=(b,o)=>b[o]|b[o+1]<<8, s8=x=>x>127?x-256:x;
 // ---------- dice ----------
 // A dice byte holds how many dice (high 4 bits) and which die (low 4 bits). 1 = d6, 2 = d20, 3 = d3. 4 and 5 are only
 // used for a few casters' astral points and one boss; we have not worked out their sides yet.
-const DIE_SIDES={1:6,2:20,3:3};
+const DIE_SIDES={1:6,2:20,3:3,4:4,5:100};
 function dice(plus,code){const n=code>>4,k=code&15;return {count:k?n:0,sides:k?(DIE_SIDES[k]||null):0,code:k,plus};}
 function diceText(d){if(!d.count)return String(d.plus);const s=d.sides?d.count+'d'+d.sides:d.count+'x(die '+d.code+')';
   return s+(d.plus>0?'+'+d.plus:d.plus<0?String(d.plus):'');}
@@ -25,7 +25,7 @@ function readMonsters(star,names){
     const x={id:i,name:(names&&names[i])||'monster '+i,picture:b[1],armour:b[2],armed:!!b[3],attributes:{},
       life:dice(b[18],b[19]),astral:dice(b[20],b[21]),magic_resistance:dice(s8(b[22]),b[23]),experience:b[24],
       attacks:b[25],attack:b[26],parry:b[27],damage:dice(b[28],b[29]),damage2:dice(b[30],b[31]),move:b[32],
-      level:b[35],size:b[36],animal:!!b[37],treasure:b[46],special:b[47]};
+      magical:!!b[33],spell_list:b[34]===255?null:b[34],level:b[35],size:b[36],animal:!!b[37],treasure:b[46],special:b[47]};
     MON_ATTR.forEach((k,j)=>x.attributes[k]=dice(b[4+2*j],b[5+2*j]));
     if(u16(b,38))x.missile={shots:u16(b,38),damage:dice(b[40],b[41])};
     if(u16(b,42))x.thrown={count:u16(b,42),damage:dice(b[44],b[45])};
@@ -153,6 +153,7 @@ function monsterFighter(m,rules,rng,n){
     magic_resistance:m.magic_resistance?roll(m.magic_resistance,rng):0,level:m.level,armour:m.armour,hindrance:0,
     attack:m.attack+rules.attack_bonus,parry:m.parry+rules.parry_bonus,attacks:Math.max(1,m.attacks),
     damage:m.damage,damage2:m.damage2&&m.damage2.count?m.damage2:null,experience:m.experience,weapon:'claws or weapon',
+    animal:!!m.animal,magical:!!m.magical,armed:!!m.armed,spell_list:m.spell_list,
     // A monster's bow or thrown weapons: the monster file gives shots and damage; we use its attack value to hit and
     // the short bow's distance changes, as stand-ins.
     missile:m.missile?{value:m.attack+rules.attack_bonus,damage:m.missile.damage,bands:[1,1,0,0,0,-1,-99],shots:m.missile.shots}:

@@ -42,6 +42,8 @@ const tch=x=>T437?T437.ch(x):String.fromCharCode(x);
 //  {confiscate:n}  each hero loses the first pack item, and each other one unless d100 <= n
 //  {guards:k, days}  the town guard chases the party (k 0: d10 <= 2 gets away; 1 and 3: away; 2: caught);
 //      caught means jail and the event ends
+//  {ending:'won'}  the story is over: the page plays the closing films     {fillSkins:true}  the water skins are filled and
+//      everyone drinks
 //  {joins:n} the n-th person who can join (the *.NPC files in STAR.DAT order, from 1) joins (ctx.npc(n) gives a copy);
 //      {npcLeaves:n} they leave; {ifNpc:n, do, else} they are in the party and standing
 //  {ifNight:true, do, else}  night in town (ctx.night(); a page with no clock counts it as night)
@@ -132,7 +134,7 @@ function* run(steps,ctx){
       if(s.pick==='second'){ctx.hero=alive.find(h=>h!==ctx.hero)||ctx.hero;continue;}
       if(s.pick==='chooser'){const k=yield {kind:'pick',heroes:alive.map(h=>h.name)};ctx.hero=alive[k|0]||alive[0];}
       else if(s.pick.startsWith('worst:')){const t=findTest(ctx,s.pick.slice(6));ctx.hero=[...alive].sort((a,b)=>value(a,t)-value(b,t))[0];}
-      else if(s.pick.startsWith('holder:')){const it=itemBy(ctx,s.pick.slice(7));ctx.hero=it?alive.find(h=>h.items.some(x=>x.item===it.id)):null;}
+      else if(s.pick.startsWith('holder:')){const ids=idsBy(ctx,s.pick.slice(7));ctx.hero=alive.find(h=>h.items.some(x=>ids.has(x.item)))||null;}
       else if(s.pick==='any'){ctx.hero=alive[0];}
       else if(s.pick.startsWith('best:')){const t=findTest(ctx,s.pick.slice(5));ctx.hero=[...alive].sort((a,b)=>value(b,t)-value(a,t))[0];}
       else ctx.hero=alive[Math.floor(ctx.rng()*alive.length)];continue;}
@@ -148,12 +150,12 @@ function* run(steps,ctx){
     if(s.ifStat!=null){const who=[].concat(s.who||'hero').map(k=>k==='other'?ctx.other:ctx.hero).filter(Boolean);
       let n=dice(s.plus||0,ctx.rng);for(const h of who)n+=nowOf(h.attributes&&h.attributes[s.ifStat])||0;
       yield* run(n>=s.atLeast?(s.do||[]):(s.else||[]),ctx);continue;}
-    if(s.takeAll){const it=itemBy(ctx,s.takeAll);let n=0;for(const h of ctx.party)if(it)h.items=h.items.filter(x=>x.item!==it.id||(n++,false));
+    if(s.takeAll){const ids=idsBy(ctx,s.takeAll);let n=0;for(const h of ctx.party)h.items=h.items.filter(x=>!ids.has(x.item)||(n++,false));
       if(n)ctx.log.push(n+' x '+s.takeAll+' gone.');continue;}
     if(s.ifWearing!=null){const h=ctx.hero,ids=[].concat(s.ifWearing).map(n=>(itemBy(ctx,n)||{}).id);
       const ok=!!h&&ids.every(id=>h.items.some(x=>x.item===id&&x.slot<15));yield* run(ok?(s.do||[]):(s.else||[]),ctx);continue;}
-    if(s.heroHas!=null){const h=ctx.hero,it=itemBy(ctx,s.heroHas);yield* run(h&&it&&h.items.some(x=>x.item===it.id)?(s.do||[]):(s.else||[]),ctx);continue;}
-    if(s.take){const it=itemBy(ctx,s.take);for(const h of ctx.party){const k=it?h.items.findIndex(x=>x.item===it.id):-1;if(k>=0){h.items.splice(k,1);break;}}continue;}
+    if(s.heroHas!=null){const h=ctx.hero,ids=idsBy(ctx,s.heroHas);yield* run(h&&h.items.some(x=>ids.has(x.item))?(s.do||[]):(s.else||[]),ctx);continue;}
+    if(s.take){const ids=idsBy(ctx,s.take);for(const h of ctx.party){const k=h.items.findIndex(x=>ids.has(x.item));if(k>=0){h.items.splice(k,1);break;}}continue;}
     if(s.count!=null){const v=ctx.vars||(ctx.vars={});const m=/^input(?:\*(-?\d+))?$/.exec(String(s.by));v[s.count]=(v[s.count]||0)+(m?(v.input||0)*(m[1]?+m[1]:1):(+s.by||0));continue;}
     if(s.setCount!=null){(ctx.vars||(ctx.vars={}))[s.setCount]=s.dice!=null?dice(s.dice,ctx.rng):(s.to||0);continue;}
     if(s.ifCount!=null){const v=(ctx.vars||{})[s.ifCount]||0;yield* run(v>=(s.atLeast||1)?(s.do||[]):(s.else||[]),ctx);continue;}
@@ -183,6 +185,8 @@ function* run(steps,ctx){
       if(roll<=2){ctx.log.push(ctx.texts('GLOBLTXT.LTX#413')||'You get away from the guards.');}
       else{ctx.log.push(ctx.texts(k===2?'GLOBLTXT.LTX#414':'GLOBLTXT.LTX#415')||'The guards catch you.');yield* run([{jail:s.days||3}],ctx);ctx.ended=true;return;}continue;}
     if(s.ifNight!=null){yield* run((ctx.night?ctx.night():true)?(s.do||[]):(s.else||[]),ctx);continue;}
+    if(s.ending){ctx.ended=true;yield {kind:'ending',how:s.ending};return;}
+    if(s.fillSkins){yield {kind:'skins'};continue;}
     if(s.joins!=null){if(!ctx.party.some(h=>h.npc===s.joins)){const h=ctx.npc&&ctx.npc(s.joins);if(h){h.npc=s.joins;ctx.party.push(h);ctx.log.push(h.name+' joins the party.');}}ctx.flags.add('npc '+s.joins);continue;}
     if(s.npcLeaves!=null){const k=ctx.party.findIndex(h=>h.npc===s.npcLeaves);if(k>=0){ctx.log.push(ctx.party[k].name+' leaves the party.');ctx.party.splice(k,1);}ctx.flags.delete('npc '+s.npcLeaves);continue;}
     if(s.ifNpc!=null){yield* run(ctx.party.some(h=>h.npc===s.ifNpc&&h.life>0)?(s.do||[]):(s.else||[]),ctx);continue;}
@@ -219,7 +223,7 @@ function* run(steps,ctx){
     if(s.riddle!=null){const answer=r=>{const t=String(ctx.texts(r)||'');return /^STAR\.EXE#/i.test(r)?t.trim().toLowerCase():
         t.replace(/^[^A-Za-z]+/,'').split(/[^A-Za-z]/)[0].toLowerCase();};
       const rights=[].concat(s.answerFrom).map(answer).filter(Boolean);let ok=false;
-      for(let i=0;i<(s.tries||1)&&!ok;i++){const a=yield {kind:'text',text:fillText(ctx.texts(s.riddle),fills(s.fill,ctx),ctx.hero)};
+      for(let i=0;i<(s.tries||1)&&!ok;i++){const a=yield {kind:'text',text:fillText(ctx.texts(s.riddle),fills(s.fill,ctx),ctx.hero),answers:rights};
         ok=rights.includes(String(a||'').trim().toLowerCase());}
       ctx.log.push(ok?'Right.':'Wrong.');yield* run(ok?(s.pass||[]):(s.fail||[]),ctx);continue;}
     if(s.giveAway!=null){const h=ctx.hero||ctx.party.find(x=>x.life>0),own=h?h.items.filter(x=>ctx.items[x.item-1]):[];
@@ -229,7 +233,7 @@ function* run(steps,ctx){
       yield* run(good?(s.good||[]):(s.poor||[]),ctx);continue;}
     if(s.countItem!=null){let n=0;
       if(s.countItem==='weapons'){for(const h of ctx.party)for(const x of h.items)if(x.slot>=15){const it=ctx.items[x.item-1];if(it&&(it.type&2))n++;}}
-      else{const it=itemBy(ctx,s.countItem);if(it)for(const h of ctx.party)n+=h.items.filter(x=>x.item===it.id).length;}
+      else{const ids=idsBy(ctx,s.countItem);for(const h of ctx.party)n+=h.items.filter(x=>ids.has(x.item)).length;}
       const need=(s.atLeast||1)*(s.per==='hero'?Math.max(1,ctx.party.filter(h=>h.life>0).length):1);
       if(s.count)(ctx.vars||(ctx.vars={}))[s.count]=n;
       yield* run(n>=need?(s.do||[]):(s.else||[]),ctx);continue;}
@@ -265,7 +269,7 @@ function* run(steps,ctx){
     if(s.set){ctx.flags.add(s.set);continue;}
     if(s.unset){ctx.flags.delete(s.unset);continue;}
     if(s.if!=null){yield* run(ctx.flags.has(s.if)?(s.do||[]):(s.else||[]),ctx);continue;}
-    if(s.has!=null){const it=itemBy(ctx,s.has),ok=it&&ctx.party.some(h=>h.items.some(x=>x.item===it.id));
+    if(s.has!=null){const ids=idsBy(ctx,s.has),ok=ctx.party.some(h=>h.items.some(x=>ids.has(x.item)));
       yield* run(ok?(s.do||[]):(s.else||[]),ctx);continue;}
   }}
 // 'money:<count>' in a fill list stands for that count, written as money (it is kept in bits); 'count:<count>' the bare number.
@@ -287,8 +291,11 @@ function testHero(ctx,h,t,mod){
   if(t.id>=0&&t.test)return ctx.skillTest(h,t,mod,ctx.rng);
   const v=nowOf(h.attributes[t.attribute])||10,d=1+Math.floor(ctx.rng()*20);return {ok:d<=v-mod};}   // attribute test: d20 <= value
 // an item by its name in the player's copy, or by its number as '#331' (two items share a name)
+// two items share a name in ITEMS.LTX (the Salamander Stone is 279, its imitation 252), so scripts may say '#279'
 function itemBy(ctx,n){const m=/^#(\d+)$/.exec(String(n));return m?ctx.items.find(i=>i.id===+m[1]):ctx.items.find(i=>i.name===n);}
-function giveItem(h,id,ctx){for(const o of [h,...ctx.party]){for(let s=15;s<23;s++)if(!o.items.some(x=>x.slot===s)){o.items.push({slot:s,item:id});return true;}}return false;}
+// every item number a name stands for: a burning torch and a fresh one, a lit lantern and a dark one
+function idsBy(ctx,n){const m=/^#(\d+)$/.exec(String(n));return new Set(m?[+m[1]]:ctx.items.filter(i=>i.name===n).map(i=>i.id));}
+function giveItem(h,id,ctx){for(const o of [h,...ctx.party]){for(let s=15;s<31;s++)if(!o.items.some(x=>x.slot===s)){o.items.push({slot:s,item:id});return true;}}return false;}
 
 // ---------- binary conversations ----------
 // The state machine of a binary talk file (roa2talk parseBinaryTalk). A state's text is shown, with its answers as
@@ -334,12 +341,15 @@ function* openChest(c,ctx){if(!c){yield {kind:'say',text:ctx.texts('CHEST.LTX#3'
 function readSpoils(bytes){const out=[];if(!bytes)return out;const u=o=>bytes[o]|bytes[o+1]<<8;
   for(let o=0;o+2<=bytes.length;){const n=u(o);o+=2;const items=[];for(let k=0;k+4<=n;k+=4)items.push({item:u(o+k),count:u(o+k+2)});o+=n;out.push(items);}
   return out;}
-function* openSpoil(n,ctx){const key='spoil '+n;const list=(ctx.spoils||[])[n];
-  if(!list||ctx.flags.has(key)){yield {kind:'say',text:ctx.texts('SPOIL.LTX#0')};return;}
-  ctx.flags.add(key);const got=[];
-  for(const x of list){const it=ctx.items[x.item-1];if(!it)continue;let k=0;for(let i=0;i<x.count;i++)if(giveItem(ctx.hero||ctx.party[0],it.id,ctx))k++;
-    if(k)got.push((k>1?k+' x ':'')+it.name);}
-  yield {kind:'say',text:ctx.texts('SPOIL.LTX#1')+' '+(got.length?got.join(', '):'nothing')+'.'};}
+// What does not fit in the packs stays where it is and can be fetched later; single pieces (the ones that matter) go first.
+function* openSpoil(n,ctx){const key='spoil '+n,V=ctx.vars=ctx.vars||{},left='left '+key;let list=(ctx.spoils||[])[n];
+  if(ctx.flags.has(key))list=V[left]?JSON.parse(V[left]):null;
+  if(!list||!list.length){yield {kind:'say',text:ctx.texts('SPOIL.LTX#0')};return;}
+  ctx.flags.add(key);const got=[],rest=[];
+  for(const x of [...list].sort((p,q)=>(p.count>1)-(q.count>1))){const it=ctx.items[x.item-1];if(!it)continue;let k=0;for(let i=0;i<x.count;i++)if(giveItem(ctx.hero||ctx.party[0],it.id,ctx))k++;else break;
+    if(k)got.push((k>1?k+' x ':'')+it.name);if(k<x.count)rest.push({item:x.item,count:x.count-k});}
+  if(rest.length)V[left]=JSON.stringify(rest);else delete V[left];
+  yield {kind:'say',text:ctx.texts('SPOIL.LTX#1')+' '+(got.length?got.join(', '):'nothing')+'.'+(rest.length?' There is more than you can carry; the rest stays here.':'')};}
 
 // Events of one map, keyed by square. Scripts for a map: {map:'BINGE2', height:20, events:[...]}.
 function eventsAt(script,column,row){if(!script)return [];const h=script.height;

@@ -1,7 +1,15 @@
 # Realms of Arkania 2 (Star Trail) file notes
 
-Our own notes, made by looking at the bytes of a copy of the game (the GOG release) and testing guesses in the lab page.
-No other project's code or notes were used. All numbers are little-endian. "6-bit colour" means a VGA value 0 to 63;
+Our own notes, made by looking at the bytes of a copy of the game (the GOG release, CD version, `STAR.EXE` of 1,370,208
+bytes) and testing guesses in the lab page.
+
+**What was read, and with what.** The player's own files: `STAR.EXE`, the `.DAT` archives, the films. The program was read
+with our own small scripts around the Capstone disassembler, and the original was run in DOSBox 0.74 to compare screens.
+The printed manual gave the names of rules. No other project's code or notes were used for Star Trail.
+
+**Proof that the pictures are read right.** `node tools/roa2_bytes.js <STAR.DAT>` unpacks every AIF, ACE and NVF picture
+and reports any with packed bytes left over. In this release all of them use every byte, but for one 14 x 7 frame of
+`GHAUPTMA.ACE` whose last run asks for 35 bytes more than the file holds. All numbers are little-endian. "6-bit colour" means a VGA value 0 to 63;
 the top two bits are sometimes set as flags, so we read `value & 63` and scale to 0 to 255.
 
 ## Archives: `DATA/STAR.DAT`, `RAW.DAT`, `FX.DAT`, `SPEECH.DAT`, `STARCD.DAT`
@@ -134,7 +142,8 @@ eight people who can join the party are the `*.NPC` files in `STAR.DAT`.
 | 0x11a | 52 skill values, signed |
 | 0x14f | 86 spell values, signed; the first is unused |
 | 0x1a6 | a magician's school |
-| 0x1a8 | 23 item places of 27 bytes: u16 item number, and at +6 a u16 that holds a count or wear. The rest is not read yet |
+| 0x91 | hunger, 0x92 thirst (0 sated to 100) |
+| 0x1a8 | 31 item places of 27 bytes (0-14 worn, 15-30 the pack): u16 item number, and at +6 a u16 that holds a count or wear. The rest is not read yet |
 
 Which life-point value is the normal one is a guess: one joining person has 4 out of 43.
 
@@ -161,8 +170,7 @@ Item and monster names (`ITEMS.LTX`, `MONNAMES.LTX`) hold both forms: `kni.fe.ve
 ## Monsters, weapons and armour (`roa2combat.js`)
 
 **Dice** are stored as two bytes: a plus value, then a byte whose high 4 bits are the number of dice and whose low 4 bits
-are the die: 1 is d6, 2 is d20, 3 is d3. Codes 4 and 5 appear only in a few casters' astral points and one boss's life,
-and we do not know their sides yet.
+are the die: 1 is d6, 2 is d20, 3 is d3, 4 is d4, anything else d100 (read from the program's roller, stub 76).
 
 **Monsters.** `MONSTER.DAT` has 48-byte rows, one per name in `MONNAMES.LTX` (row 0 unused).
 
@@ -293,36 +301,34 @@ Heroes keep their magic resistance at byte 0x78 of the hero record (Gorm 1, Vira
 Norat 7). Monsters roll theirs from MONSTER.DAT byte 22. Byte 34 of a monster with astral points looks like an index
 into a spell list (0-12; 255 for Arkandor), but we have not found that list yet.
 
-The spell test (3rd edition, as we understand it):
-- Roll three d20, one against each tested attribute.
-- Every point a die rolls over its attribute is paid from the caster's spell value, less the difficulty. The target's
-  magic resistance is the difficulty when byte 9 is set.
-- With a value below 0, every die must come in that far under its attribute instead.
-- Two 1s always work, and two 20s always fail.
+**What each spell does** (read from the program, 23 Dec 2026). A table at DS:0x2fc (DS starts at file offset 0x265e0) has
+8 bytes a spell, the first four a far pointer to its routine: 1-8 in stub 302, 9-26 in 127, 27-48 in 128, 49-71 in 129,
+72-85 in 130. `BATTLE_SPELLS` (roa2spells.js, and `battle_spells` in the ruleset) is those routines written as numbers;
+`roa2magic.js` is what they do outside a battle, with the SPELLS.LTX line of each.
 
-What happens in a battle is in the game's code, so `BATTLE_SPELLS` is our own reading, with stand-in numbers:
+- **The test** (stub 98, entry 0x703; skills use the same): three d20 added up, plus the difficulty, less the value, against
+  the three attributes added up. Two 20s always fail. The difficulty is the target's magic resistance when byte 9 is set,
+  +5 against Arkandor. A spell known worse than -5 cannot be tried.
+- **A failure** costs half, rounded down (1 stays 1); 5 to 10 for a spell without a fixed cost.
+- **A round** is 9 ticks of the clock (5400 an hour), so 0x5a ticks are ten rounds and 0x1c2 fifty.
+- **Damage:** Fulminictus 3d6 + level; Ignifaxius d6 a level put in (up to the caster's level + 1). Neither is stopped by
+  armour, both cost what they really did, never more than the caster has or the target had. Ignifaxius also takes a tenth of
+  its damage off the armour and half its level off attack and parry; the ice creature (picture 27) takes twice as much.
+- **Shaking it off:** at each of its turns a monster is free with (round + n) in 100, never over 50: n is 10 asleep, 5 tied,
+  pacified or dancing, 2 petrified, dominated or a toadstool. A hero wakes with 74 in 100 and stays under everything else.
+- **Under a spell** a fighter's attack and parry change: blinded -6, tied -2, dancing -5, stone or toadstool 0. Monsters hit
+  at a hero under Chameleony at -5, at one doubled once with half their attack, twice with a third. Darkness: -4 for all.
+- **Calling demons:** Blood & Furor tests at +4 and one in two times +5, then at -1 or 0; Heptagon at +6, then +0; Conjure Elemental at +2.
+  Each can cost its points for nothing, or bring a Zant or Heshthot against the party.
 
-| spell | effect |
-|---|---|
-| Fulminictus | 2d6 plus the points left over, not stopped by armour; costs what it does |
-| Ignifaxius | 1d6 per 2 astral points, up to 6 dice; armour counts |
-| Lightning | the target loses its next turn |
-| Somnigravis | asleep for up to 10 rounds; wakes up when hurt |
-| Paralyze | no turns for 5 rounds |
-| Horriphobus, Bambaladam | no turns for 3 rounds |
-| Plumbumbarum | attack value -3 for the rest of the battle |
-| Balm of Roond | heals a neighbour or the caster, 1 astral point per life point |
+**Monsters' spells** (stub 120): 14 of their own, at DS:0xa02, 10 bytes each: cost, target (1 its own side, 2 a hero next to
+it, 3 any hero), reach, three attributes, resisted, own side, u16 group. Lists of five at DS:0xa98; MONSTER.DAT byte 34 says
+which list (255 none), byte 33 marks magical creatures. A monster with 5 astral points and 5 movement points left
+tries one at random, up to five times, before it shoots or strikes. Dice code 4 is d4 and 5 is d100.
 
-Other spell rules, all in `DEFAULT_SPELL_RULES` and in the YAML file as `spell_rules`:
-- A failed spell costs half its astral points, rounded up, or 2 for a spell whose cost depends on its effect.
-- Monsters' spell value is 5 + level, and casting monsters use Fulminictus. Both are stand-ins until we find their
-  spell lists.
-- The computer only casts a spell that works at least 30% of the time. It heals a friend below a third of their life
-  first, then tries Fulminictus, Ignifaxius, Paralyze, Somnigravis, Lightning, Horriphobus, Bambaladam and
-  Plumbumbarum, in that order.
-- The manual says casting costs 5 movement points and ends the caster's turn. In the lab, casting ends the turn.
-
-The other 76 spells have no battle effect yet.
+Not the same on purpose: the program's healing spell for monsters hurts a badly wounded friend by 4 (a slip: it reads "no
+cost" as the amount); ours heals 7. Not read yet, so (ours): what a broken weapon still does, what Darkness' Power's shadow
+does (we give one more attack a round), and where a panicking fighter runs. Guardian, Witch's Knot and Exposami do nothing yet.
 
 ## Places in towns (`roa2towns.js`)
 
@@ -410,6 +416,17 @@ How the lab plays a conversation (our reading of the scripts):
 - `SECTION.DAT` has 10-byte rows: point A, point B, the direction out of A and out of B (0-7), two small numbers not worked out, the length (byte 6; it follows the drawn length closely, correlation 0.956, so we take it as miles), the kind of way (0-5, 9), a number that is mostly 0-3 and 50 on some mountain sections, and a flag.
 - Places are not stored with their points in the data we have read; the game keeps that in `STAR.EXE` code. The names are `GLOBLTXT.LTX` strings 356-374 (Kvirasim, Gashok, Finsterkoppen, Lowangen, Tiefhusen, Tjolmar, then the villages). Which point is which place is our own reading, from where the roads end and the printed map: Kvirasim 1 (its road leaves the map to the north), Gashok 2-4, Finsterkoppen 5, Lowangen 7 and 9, Tiefhusen 12-16, Tjolmar 19-20, Reichsend 24, Nordhag 25, Arsingen 27, Svellmia 28, Sibra 29. The other villages (Ansvell, Aumond, Hillhouse, New Lowangen, Yrramis, Hilvalla, Norhus, Hiltorp) are not placed yet.
 - A journey takes the shortest road by miles. Stand-in rules (`TRAVEL_RULES`, also in the YAML): 30 miles a day; each hero eats one `ration package` a day and gets 1 life back overnight; without one they lose 1 life (never below 1). The game's own travel speed, weather, camping and road encounters are in `STAR.EXE` code and not read yet.
+
+### The travel screen (`roa2screen.js` drawRoad, `roa2journey.js`), measured in DOSBox on 24 Dec 2026
+
+- **`SECTION.DAT`, the small numbers worked out:** byte 4 is the landscape (0 steppe, 1 forest, 2 river meadows, 3 swamp, 4 mountains, 5 mountain valley, 6 boat, 7 ferry) and byte 5 the road's quality (0 imperial road ... 7 hardly a path, 8 river). Each picks its three texts in `MMASK.LTX` (30 + 3 x landscape, 54 + 3 x quality). Byte 9 is 1 on the 30 roads the party knows from the start; the original draws only known roads (checked against every road in three captures).
+- **`MMASK.LTX`** 0-14 are the five speeds, 15-29 the five kinds of weather, three texts each.
+- **NVF kind 4** (`WEATHER`, `LANDS`, `STREETS`, `HORSE0-4`): u16 count, width, height, u32 lengths, then each picture run-length packed (7F, count, value).
+- **Layout:** the map window is 240 x 200 at the left, one map pixel to a screen pixel, centred on the party and kept inside the map's border (16 and 20 pixels). Panel `MMASK.NVF` at x 240; time of day 244,30; sky (`WEATHER.NVF` 0-4 by day, 5-9 by night), landscape and road at 244,56; the horse 244,137 over `HORSEBAK.NVF`, whose two rows of hills scroll by 0-42 pixels, the near one faster; icons 53 at 241,175 (the way) and 52 at 268,175 (view a hero). The horse grazes (HORSE0) at a stop, HORSE4 gallops on an imperial road under clouds, HORSE3 there in the rain. The landscape is not darkened at night.
+- **Compass `ROSE.NVF`** at 10,10: picture 0 the star, 1-8 orange points (N, S, W, E, NW, NE, SE, SW), 9-16 the same in blue for the chosen one. Directions in the file run 0 north, clockwise.
+- **Marks:** known roads white, the planned route (or, without a plan, the way walked) 162,20,4, places 2 x 2 red, the party a red ring of radius 3 that blinks at a stop.
+- **What happens:** the signpost asks `GLOBLTXT` 448; then Travel System (`FEATURE` 0) with Commence Marching and Route Planning. A planned leg runs through crossings where only one known road goes on. While marching a right click opens Travel Options, View Character, Travel Information. Dusk (`FEATURE` 3) comes as the sun reaches the box's right edge, midnight forces a camp (6). The road's camp has the picture `CAMP2` and icons 69 actions, 25 talent, 11 magic, 40 disk, 51 party, 17 sleep, 71 former settings.
+- **OUR READING:** miles an hour by road and weather, what a force march costs, how often there is a fight or water, which gate of a town lies at which road point (matched by side), the roads a visitor at the camp fire describes (those within 45 pixels), and the pictures for swamp and for roads of quality 2 to 7. **Not there yet:** events along a road section (`SECTION0-6.LTX`), roping up and securing in the mountains.
 
 ## On the road (`roa2camp.js`)
 
@@ -672,6 +689,25 @@ Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STA
 - **Shop prices:** the shop's change is worked on the price in its own coin and rounded up; selling brings half of that,
   to the nearest silver.
 - **Portraits of the opening:** DIALOG.NVF 2 (Elsurion) and 3 (Alatzer). **Temple emblems:** TSYMBOLS.NVF[god - 1] at (83,0).
+
+## The automap (`roa2story.js`)
+AMAPBACK.AIF is the parchment. Each level's row in the level table names its tile file at +10 (u16, a STAR.DAT number);
+the tile's number is the low byte of the square. The party stands at (160,128) and the map moves under it. Squares are
+shown once the party has stood on or beside them. (Shared automap planned: this drawing becomes Star Trail's adapter.)
+
+## Hunger and thirst (`roa2needs.js`)
+Read from stubs 98, 99, 135 and 153. Hero record 0x91 hunger, 0x92 thirst, 0 to 100. Each hour awake +2 and +4, asleep a
+third of that (whole numbers: 0 and 1). Over 90 the hero eats or drinks unasked, from anybody's pack. At 100, a life point
+an hour, awake only. A camp feeds those over 60 and gives drink to those over 70. An inn's or tavern's meal takes 90 off
+both. ITEMS.DAT kind 8: byte 4 is 1 for food, 0 for drink; byte 5 how much. A water skin (30) holds two drinks. The bread
+bag (184) and the magic skin (185) keep their need at 0.
+
+## How the story ends (`roa2story.js`, `events/final*.js`)
+Two items are named Salamander Stone: 279 is the real one, 252 the imitation. Arriving on FINAL3 with the real one, a
+stranger takes it. Winning battle 0x493 brings it back, Ingramosch (NPC 2) joins, and the passages open. Leaving FINAL1
+for Tjolmar then plays OUTRO01 to OUTRO09.FLI with OUTRO.LTX 0 to 8, line 10 last, and line 9 first when the party is
+split. The story is lost when the whole party is dead, when Ingramosch is dead, or twelve midnights after the theft in
+Lowangen (SEQUENCE.LTX 45 to 48).
 
 ## Not read yet
 

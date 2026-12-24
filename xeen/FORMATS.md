@@ -1,5 +1,24 @@
 # World of Xeen file notes
 
+## Which release this is, and how it was worked out
+
+Read, compared and tested on our own bought copies from GOG:
+
+| Game | GOG number | What was used | Size, start of its SHA-256 |
+|---|---|---|---|
+| Might and Magic 4-5: World of Xeen, CD version | 1207661233 | `WORLD/XEEN.DAT` (the game program) | 353,511, `8bf78b4850d5973c` |
+| | | `WORLD/XEEN.EXE` (the film program) | 137,737, `c5ade865b4d1f632` |
+| | | `WORLD/XEEN.CUR`, `WORLD/DARK.CUR` | 286,045, `0daf969e769b791e`; 386,264, `8d7885bb5ff534b5` |
+| | | `XEEN.CC`, `DARK.CC`, `INTRO.CC` inside `GAME1.GOG` | 13,438,429, `8c0ac4c0650080cc`; 11,288,403, `e3a39812ed90ae83`; 12,393,360, `025decc2f768b1c1` |
+| Swords of Xeen | 1207661243 | `XEEN.DAT` (its game program) | 619,778, `a25257adb8d34bef` |
+| | | `SWORDS.EXE`, `SWRD.CC`, `SWRD.CUR` | 231,852, `424f2bad378460b4`; 13,026,924, `617609c56be3b232`; 242,048, `695de552714091d2` |
+
+The CD version is the reference for World of Xeen. The floppy version's files lying beside it load too, but nothing is measured on them (its `DARK.CUR` is a half-played game).
+
+How each thing below was worked out: by reading the files' bytes and looking at what came out; by reading the two programs with a disassembler script of our own (built on Capstone), where "1813:0d05" is a place in `XEEN.DAT` as segment:offset; and by running the games in DOSBox 0.74 and comparing pictures dot by dot, sounds by spectrogram, and hit points as they changed in its memory. Each source file says at its top which places its rules came from.
+
+**Licence statement.** Everything in `xeen/` and `rulesets/xeen*/` was written by us for this engine and is under the engine's own licence (`LICENSE.md`). Read: the player's own copies of the games, and general descriptions of the AdLib (YM3812) chip's registers. Used: three.js (MIT) for the 3D layouts, and the engine's own shared files. Not read, copied or ported: any other project's source code for these games. Nothing of the games themselves (pictures, sounds, words, maps, program code) is kept here; every one of those comes from the player's files while they play. The sentences the screens fall back to, where a player's copy has no `XEEN.DAT`, are our own; the few words of the original used to look a line up, and short labels such as "Hit Points", are the exception. Places, sizes and rules of the program are written down as numbers in our own form.
+
 Our own notes, worked out by reading the player's files and checking the results by eye. Used to write `xeen.js`.
 
 ## Archives (.CC and .CUR)
@@ -12,8 +31,8 @@ Our own notes, worked out by reading the player's files and checking the results
 ## Maps (`maze0NNN.dat`, `mazexNNN.dat` for 100+), 892 bytes
 - 256 x 2 bytes: one per square, row by row, y going north. Four 4-bit wall numbers: west (low), south, east, north (high).
   Outdoors the same bits mean: ground type (low), scenery such as mountains and trees (next), a feature (next).
-- 256 bytes: square flags; the low 3 bits pick the floor from the floor-number-to-surface list (0 = the style's usual ground).
-- Map number, then the maps to the north, east, south and west (2 bytes each), two flag words (0x8000 in the second = outdoors).
+- 256 bytes: square flags; the low 3 bits pick the floor from the floor-number-to-surface list (0 = the style's usual ground). 8 = under a roof (the party sees a ceiling, not sky). 16 = the square's script runs by itself; without it the player has to press space.
+- Map number, then the maps to the north, east, south and west (2 bytes each), two flag words (in the second, 0x8000 = outdoors, 0x4000 = dark: nothing is seen without a Light spell).
 - 16 bytes wall-number-to-type, 16 bytes floor-number-to-surface, then more settings. Byte 826 is the indoor style: town, cave, tower, castle, dungeon, sci-fi.
 
 Checked against the real game: the squares you can see are drawn with the wall style and floor table of the map you are standing in, even where they belong to a neighbouring map (Vertigo's east half is a separate map whose own table says dirt, but the game shows cobbles).
@@ -39,7 +58,7 @@ Checked against the real game: the squares you can see are drawn with the wall s
 - Monsters `NNN.mon` (attacks `NNN.att`), objects `NNN.obj`. `<style>.til` are automap tiles.
 - Object pictures 100 and up (outdoor landmarks: towns, towers, caves, pyramids, statues) are not found under `NNN.obj`. The game's file-name pattern has a letter slot; the archive number for these matches `NNN.0bj` (with a zero), so we look them up that way. Checked against the real game: 106 is a town, 107 a stone block with a door.
 - Objects can have several frames for different sides. Frame = (direction you are facing − the object's direction) & 3. With 3 frames the last side reuses frame 1 mirrored; with 2 frames, frame 1 is every side but the front. Checked: the block at map 12 (6,6) shows its plain back from the south, as in the real game.
-- Which wall number shows which picture is still a guess (see `WALL_LOOK` in `xeen/index.html`).
+- Wall numbers were tried one by one in the original: see `xeen/doors.js`. Byte 818 is how hard the map's locks are to pick, 821 its grates and 822 its doors and thin walls to bash, 825 the damage of a sprung trap.
 
 ## Map events (stage 2)
 
@@ -73,7 +92,7 @@ Tests: 0x2c is the last yes/no answer (0 = yes, 1 = no or "carry on"); a text li
 ## Party (maze.chr, maze.pty)
 
 - Both are in each game's .CUR (and in its save files). `maze.chr` holds 30 characters of 354 bytes: name (16 bytes), then sex (16), race (17: Human, Elf, Dwarf, Gnome, Half-orc), class (19: Knight, Paladin, Archer, Cleric, Sorcerer, Robber, Ninja, Barbarian, Druid, Ranger), seven stats from byte 20 in pairs (Might, Intellect, Personality, Endurance, Speed, Accuracy, Luck), level at 35, hit points at 342, spell points at 344 (both 2 bytes).
-- `maze.pty`: party size at byte 0, then the character numbers; facing at 10, x at 11, y at 12, map at 13; gold at 638 and gems at 642 (4 bytes each). Checked: Clouds starts in Vertigo with 800 gold and 10 gems.
+- `maze.pty`: party size at bytes 0 and 1, then the character numbers from byte 2 in marching order; facing at 10, x at 11, y at 12, map at 13; gold at 638 and gems at 642 (4 bytes each). Day at 612, year 614, minutes since midnight 616, food 618 (2 bytes each). The quest items carried start at 747, one byte each, in the order of the ruleset's list. Checked: Clouds starts in Vertigo with 800 gold and 10 gems at 8:00 on day 1 of 610.
 - Give/take and tests share "kinds": 0x22 gold, 0x23 gems, 0x14 quest flags, 0x15 special items and keys (the Rettig pyramid door tests 0x15 for 0x5E). Other kinds we keep as plain marks until we know them.
 
 ## Town services (command 17)
@@ -101,22 +120,45 @@ The game program's data file XEEN.DAT (in the WORLD folder for World of Xeen, in
 
 Name (16 bytes), experience (4 bytes at 16), hit points (2 at 20), armour 22, speed 23, attacks per round 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47. Checked: Slime 50 exp / 2 HP, Giant Bat 60 / 10, Snake Man 5000 / 50, Cloud Golem 175 HP, Robber Boss carries 400 gold. The fight rules in the viewer are our own simple ones that use these numbers.
 
+**Swords of Xeen's monsters are in its program** (`XEEN.DAT` of Swords, read at 0959:0896; the table begins the program's segment 3ea0): 151 records of the same 60 bytes, number 0 without a name, number 1 Whirlwind. Its archive also holds World of Xeen's `xeen.mon` and `dark.mon`, but the program never opens them; 26 of Darkside's first 95 have other numbers in Swords, and 95 to 150 are its own. Checked in play: number 55, a blue thief, on maps 24 and 38.
+
 ## Spells (spells.xen)
 
 `spells.xen` (in DARK.CC and SWRD.CC) is the list of spell names in alphabetical order, separated by zero bytes. Which class may cast which spell, and the real costs, live in the game program and are not decoded yet; the viewer uses its own small table of costs and effects for a dozen spells, and only offers a spell if its name is in the player's list.
 
-## Special places outdoors (command 17, numbers 6 and up)
+## Special places (command 17, numbers 6 and up)
 
-Matching the pictures that stand on those squares: on Clouds 12 = pyramids (picture 105), 10 = cave mouths (100), 9 = teal stone blocks (107), 8 = picture 113, 11 = picture 114; on Darkside 13 = pyramids (picture 48), 8 = picture 47, 9 = picture 21. The viewer uses the pyramids to join World of Xeen: the n-th pyramid on one side leads to the n-th on the other (our own pairing; the real destinations aren't decoded yet).
+The game program, not the map, knows where these lead. On World of Xeen 8 is a tower, 9 a dungeon, 10 a mine, 11 a sphinx, 12 a pyramid, 13 a town gate, and 6 the Warzone. Most play a short film first. `xeen/places.js` lists where each one leads and the key it asks for, collected by walking a party in and reading the save.
 
 ## Belongings (maze.chr)
 
 Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 166, armour 202, jewellery 238, other things 274. A slot is: material, item number (counting from 1 in that category's XEEN.DAT name list; 0 = empty), bonus, worn (0 = carried; otherwise where it is worn). Material names are entry 0x3348 in DARK.CC and SWRD.CC (0 none, 1-36 elemental words like "flaming", 37-58 materials such as wooden, leather (38), silver (42), 59 on attribute words). Checked against the real game: Arturius carries a Sabre and wears Ring mail, Shield, Gauntlets, Leather boots and a Leather belt; his armour class there is 13; our own armour numbers are tuned to give the same.
 - Swords of Xeen's own shops by the signs and shopkeepers beside them: 14 Weapon Smith (Hans), 15 Shield Smith (Roland), 16 Exotica, 17 Magic Shop. Each opens only once its shopkeeper's quest flag is set by the town's script.
-- Real game check (World of Xeen): standing on the Clouds pyramid square near Vertigo (map 23) at the very start of a game showed no message, so the pyramids' real rules for crossing are still unknown.
+- Pyramids: every Clouds pyramid comes out in Castleview (map 29) at 25,21, except Shangri-La's, which leads to Castle Alamar's dungeon and back. Castleview's leads to the one outside Vertigo. They act when the player presses space.
 
 ## Map-changing commands
 
+- Map names are in `xeen0NNN.txt` (Clouds) and `dark0NNN.txt` (Darkside, Swords) in the .CC files.
 - 19: change a wall: x, y, side (0 N, 1 E, 2 S, 3 W), new wall number. Used by levers, skull puzzles and secret doors. We set that side and the matching side of the square beyond.
 - 11: move an object: object number in the .mob list, x, y; 0x80, 0x80 takes it away (a destroyed outpost, an opened crate).
 - 22: the party takes damage: amount (2 bytes), then one more byte (kind, not worked out).
+
+## The program's own data (XEEN.DAT)
+- A Borland C++ program: its data segment starts at 0x4d890 in the CD's file and 0x4c390 in Swords'. Words are kept as C strings with layout marks (`program.js` lists them); the window table and the little edge pictures lie in the code.
+- `clouds.dat`, `dark.dat` (in DARK.CC and SWRD.CC): 12 bytes for each kind of thing: the first picture seen from its four sides, whether mirrored, and the last picture. `xeenpic.dat`, `darkpic.dat`: how many pictures each wall picture has.
+- Maps 113 to 120 and 124 to 128 of the Darkside take things, monsters, wall pictures or walls from Clouds' archives (09cc:02b4; the list is in `index.html`, LENT).
+
+## The window on the world (view-classic.js)
+- 216 x 132 dots at 8,8, painted from two lists of places (0962 indoors, 1166 outdoors), 12 bytes each: picture, frame, x, y, how much smaller, how. How: 0x8000 mirrored, 0x4000 only rows 17 and down, 0x2000 cut off at the window.
+- Smaller by n sixteenths: 16 masks of 16 dots say which rows and columns stay (17a2 in the code at 3853). A picture is shrunk and mirrored about its own frame (its left and width in the file), not about the dots drawn.
+- Only walls of kind 5 and 8 ahead, and any wall but kind 2 at the side, hide what is behind them.
+- The picture is drawn afresh every two ticks (of 18.2 a second). Water and lava swap pictures every four; the ground and sky are mirrored by turns as the party steps and turns.
+
+## Packed film pictures (`.frm`) and films (INTRO.CC, XEEN.CC, DARK.CC; SWRD.CC `.int`)
+- Two bytes that the window starts filled with, the size (high byte first), then LZHUF: an adaptive Huffman code with repeats from the last 4096 bytes (XEEN.EXE 0f91:a602).
+- `.raw`: 64,000 dots; `.vga`, `.zom`, `.end`, `.int`: ordinary pictures; `special.bin`: what the films say, for players with no digital sound.
+
+## Sound
+- `.voc`: Creative Voice files, blocks 1, 2 and 9.
+- `.m`: songs. `promus`, `blastmus`, `admus` ... : the sound drivers, each with 181 effects inside. The list of effects is where the driver's fourth entry looks (0adc in INTRO.CC's `promus`). The commands of both are at the top of `music.js`. The CD's settings choose `promus` (Sound Blaster Pro), which plays every note on two chips, one for each speaker. The game takes the driver from INTRO.CC, not the slightly older one in XEEN.CC: recordings of the original matched the first (0.99) and not the second.
+- Which effect goes with what: `effects.js`.

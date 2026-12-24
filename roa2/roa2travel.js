@@ -9,6 +9,7 @@ const u16=(b,o)=>b[o]|b[o+1]<<8;
 // SECTION.DAT: 10-byte rows: point A, point B, two directions (0-7) and two more small numbers we have not worked out,
 // the length (it follows the drawn length closely; we take it as miles), the kind of way (0-5, 9), a number that is
 // mostly 0-3 and 50 on a few mountain sections, and a flag.
+// Since worked out: the two small numbers are the landscape and the road's quality, the flag marks known roads (below).
 function readRoutes(star){
   const r=star.get('ROUTES.DAT'),s=star.get('SECTION.DAT');if(!r||!r.length||!s||!s.length)throw new Error('ROUTES.DAT or SECTION.DAT is missing.');
   const runs=[];let cur=null;
@@ -70,6 +71,44 @@ function journey(party,r,items,rules=TRAVEL_RULES){
     log.push('Day '+d+(hungry.length?': '+hungry.join(', ')+(hungry.length>1?' go':' goes')+' hungry.':': everyone eats.'));}
   return {days,log};}
 
-const api={readRoutes,readOverland,MAP_OFFSET,PLACES,places,route,routeLine,TRAVEL_RULES,journey};
+// ---------- what a road is like (SECTION.DAT, measured against the original in DOSBox, 24 Dec 2026) ----------
+// Bytes 4 and 5 are the landscape (0-7) and the road's quality (0-8): each picks its group of three texts in MMASK.LTX
+// (30 + 3 x landscape, 54 + 3 x quality) and its picture beside the map. Byte 9 is 1 for the 30 roads the party knows
+// from the start: the original draws only known roads.
+const LANDS=['steppe','forest','river meadows','swamp','mountains','mountain valley','boat','ferry'];
+// LANDS.NVF: steppe, forest, river, mountains, valley, water. The swamp's picture is OUR READING (the river meadows).
+const LAND_PICTURE=[0,1,2,2,3,4,5,5];
+// STREETS.NVF: paved, wide path, narrow path. Quality 0 and 1 show the paved one in the original; the rest is OUR READING.
+const ROAD_PICTURE=[0,0,1,1,1,2,2,2,null];
+const roadOf=s=>({land:Math.min(7,s.c),quality:Math.min(8,s.d),landPicture:LAND_PICTURE[Math.min(7,s.c)],roadPicture:ROAD_PICTURE[Math.min(8,s.d)]});
+const isKnown=(s,learnt)=>s.flag===1||!!(learnt&&learnt.includes(s.id));
+// How fast the party goes, 0-4: the horse's pace beside the map and the speed texts (MMASK.LTX, 3 x speed). In the
+// original the horse gallops (4) on an imperial road under clouds and canters (3) there in the rain. The rest of the
+// steps and the miles an hour are OUR READING, set so that a fair day on a good road is about TRAVEL_RULES.miles_a_day.
+const MILES_AN_HOUR=[0,1.4,1.9,2.4,2.8];
+function speedOf(s,weather,force){const q=Math.min(8,s.d);let v=q<=1?4:q<=4?3:q<=7?2:3;if(weather>=3)v--;v=Math.max(1,v);return {pace:Math.min(4,v+(force?1:0)),miles:MILES_AN_HOUR[v]*(force?1.3:1)};}
+const DIRECTIONS=['north','northeast','east','southeast','south','southwest','west','northwest'];
+// which of the eight directions a drawn line sets out in
+function heading(line){const a=line[0],b=line[Math.min(line.length-1,12)];if(!a||!b||a===b)return 0;return ((Math.round(Math.atan2(b[0]-a[0],a[1]-b[1])/(Math.PI/4))%8)+8)%8;}
+const lineOf=(s,reversed)=>reversed?s.line.slice().reverse():s.line;
+// The ways out of a road point, one to a direction. Three points have two roads leaving the same way by the file: the
+// second goes to the free direction nearest to the one it is drawn in.
+function waysFrom(sections,point){const out=[],taken=new Set();
+  const all=[];for(const s of sections){if(s.a===point)all.push({section:s,reversed:false,dir:s.dirA&7,to:s.b});if(s.b===point)all.push({section:s,reversed:true,dir:s.dirB&7,to:s.a});}
+  for(const w of all){if(taken.has(w.dir)){const h=heading(lineOf(w.section,w.reversed));w.dir=[0,1,-1,2,-2,3,-3,4].map(k=>(h+k+8)%8).find(k=>!taken.has(k)&&!all.some(o=>o!==w&&o.dir===k));if(w.dir==null)continue;}taken.add(w.dir);out.push(w);}
+  return out.sort((a,b)=>a.dir-b.dir);}
+// where a road point is on the map's own picture, or null
+function pointAt(sections,p){for(const s of sections){if(!s.line.length)continue;if(s.a===p)return [s.line[0][0]+MAP_OFFSET.x,s.line[0][1]+MAP_OFFSET.y];if(s.b===p){const q=s.line[s.line.length-1];return [q[0]+MAP_OFFSET.x,q[1]+MAP_OFFSET.y];}}return null;}
+// where a party is that has gone so many miles along a road
+function alongAt(s,reversed,miles){const L=lineOf(s,reversed);if(!L.length)return null;const i=Math.max(0,Math.min(L.length-1,Math.round((L.length-1)*miles/(s.miles||1))));return [L[i][0]+MAP_OFFSET.x,L[i][1]+MAP_OFFSET.y,i];}
+// The road point outside a town's gate, and the gate for a road point: the town's points and gates are matched by which
+// side they lie on. OUR READING: the program's own table is not found yet.
+const side=(list)=>{const cx=list.reduce((a,p)=>a+p[0],0)/list.length,cy=list.reduce((a,p)=>a+p[1],0)/list.length;return list.map(([x,y])=>Math.atan2(y-cy,x-cx));};
+const apart=(a,b)=>{const d=Math.abs(a-b)%(2*Math.PI);return Math.min(d,2*Math.PI-d);};
+function matchGate(gates,points,which,back){if(!gates.length||!points.length)return 0;if(gates.length===1&&!back||points.length===1&&back)return 0;const G=gates.length>1?side(gates):[0],P=points.length>1?side(points):[0];
+  const from=back?P[which]:G[which],to=back?G:P;let best=0;for(let i=1;i<to.length;i++)if(apart(to[i],from)<apart(to[best],from))best=i;return best;}
+
+const api={readRoutes,readOverland,MAP_OFFSET,PLACES,places,route,routeLine,TRAVEL_RULES,journey,
+  LANDS,roadOf,isKnown,speedOf,DIRECTIONS,heading,lineOf,waysFrom,pointAt,alongAt,matchGate};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2TRAVEL=api;
 })(typeof window!=='undefined'?window:globalThis);

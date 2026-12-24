@@ -9,6 +9,8 @@ const u16=(b,o)=>b[o]|b[o+1]<<8, u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<2
 const cstr=(b,o,n)=>{let e=o,s='';while(e<o+n&&b[e])s+=tch(b[e++]);return s;};
 
 // ---------- unpacking ----------
+// For the tests and tools/roa2_bytes.js: told after each picture how many bytes were left unread and unwritten.
+const meter={tally:null},tally=(kind,unread,unwritten)=>{if(meter.tally)meter.tally(kind,unread,unwritten);};
 // Packed pictures use PowerPacker-style packing: 4 table bytes (offset widths), the packed bits, and 4 closing bytes
 // (24-bit unpacked size, big-endian, then bits to skip). The bits are read from the end backwards, 32 at a time, lowest
 // bit first; the output is written from its end backwards.
@@ -26,11 +28,15 @@ function unpack(b){
     const x=bits(2);let c=x+2,off;
     if(x===3){off=bits(bit()?eff[3]:7);let y;do{y=bits(3);c+=y;}while(y===7);}else off=bits(eff[x]);
     for(let i=0;i<c&&o>0;i++){const s=o+off;if(s>=size)throw new Error('packed data points outside its output');out[o-1]=out[s];o--;}}
-  return out;}
+  tally('unpack',p-4,o);return out;}
 // Byte runs (frame kind 2): a count byte n; 0..127 copies the next n+1 bytes, 128..255 repeats the next byte 257-n times.
 function unrun(b,size){const out=new Uint8Array(size);let i=0,o=0;
   while(i<b.length&&o<size){const n=b[i++];if(n<128){for(let k=0;k<=n&&o<size;k++)out[o++]=b[i++];}else{const v=b[i++];for(let k=0;k<257-n&&o<size;k++)out[o++]=v;}}
-  return out;}
+  tally('unrun',b.length-i,size-o);return out;}
+// The 0x7f escape (kind 1): 7f, a count n, a value: the value n times. Any other byte is itself. What is missing at the end is blank.
+function unrle(b,size){const out=new Uint8Array(size);let i=0,o=0;
+  while(i<b.length&&o<size){const c=b[i++];if(c===0x7f){const n=b[i++],v=b[i++];for(let k=0;k<n&&o<size;k++)out[o++]=v;}else out[o++]=c;}
+  tally('unrle',b.length-i,size-o);return out;}
 const pal6=(b,o)=>{const p=new Uint8Array(768);for(let i=0;i<768;i++)p[i]=b[o+i]===255?255:(b[o+i]&63)*255/63|0;return p;};
 
 // AIF picture: "AIF\1", u16 kind (3 = packed), u16 width, u16 height, ..., 30-byte header; packed: u32 length L, then
@@ -41,18 +47,20 @@ function readAIF(b){
   if(kind===3){const L=u32(b,30);return {w,h,pixels:unpack(b.subarray(34,34+L+4)),palette:pal6(b,34+L+4)};}
   // kind 2 (TALKMASK, CMASK1): byte runs from byte 30, the palette last
   if(kind===2)return {w,h,pixels:unrun(b.subarray(30,b.length-768),w*h),palette:pal6(b,b.length-768)};
+  // kind 1 (DRAGON_1): the 0x7f escape from byte 30, the palette last
+  if(kind===1)return {w,h,pixels:unrle(b.subarray(30,b.length-768),w*h),palette:pal6(b,b.length-768)};
   if(kind===0)return {w,h,pixels:b.slice(30+768,30+768+w*h),palette:pal6(b,30)};
   throw new Error('AIF kind '+kind+' is not read yet');}
 
 // ACE figure set: "ACE\0", u16 version, u8 sequence count, u8 speed; then 16 bytes per sequence: u32 offset, u16 id,
 // u16 width, u16 height, s16 hotspot x, s16 hotspot y, u8 frames, u8 unused. Each frame: u32 packed length L,
-// s16 x, s16 y, u16 width, u16 height, u8 kind (0x32 packed, 2 byte runs, others left blank), u8 unknown, then L bytes (packed: u32 length again, then the packed pixels). Palette: last 768 bytes.
+// s16 x, s16 y, u16 width, u16 height, u8 kind (0x32 packed, 2 byte runs, 1 the 0x7f escape), u8 unknown, then L bytes (packed: u32 length again, then the packed pixels). Palette: last 768 bytes.
 function readACE(b){
   if(cstr(b,0,3)!=='ACE')throw new Error('not an ACE figure set');
   const n=b[6],seqs=[];
   for(let i=0;i<n;i++){const e=8+16*i;let o=u32(b,e);const s={id:u16(b,e+4),w:u16(b,e+6),h:u16(b,e+8),x:s16(b,e+10),y:s16(b,e+12),frames:[]};
     for(let f=0;f<b[e+14];f++){const L=u32(b,o),w=u16(b,o+8),h=u16(b,o+10),mode=b[o+12];let pixels;
-      try{pixels=mode===2?unrun(b.subarray(o+14,o+14+L),w*h):unpack(b.subarray(o+18,o+14+L));}catch(err){pixels=new Uint8Array(w*h);}
+      try{pixels=mode===2?unrun(b.subarray(o+14,o+14+L),w*h):mode===1?unrle(b.subarray(o+14,o+14+L),w*h):unpack(b.subarray(o+18,o+14+L));}catch(err){pixels=new Uint8Array(w*h);}
       if(pixels.length<w*h){const p=new Uint8Array(w*h);p.set(pixels);pixels=p;}
       s.frames.push({x:s16(b,o+4),y:s16(b,o+6),w,h,pixels});o+=14+L;}
     seqs.push(s);}
@@ -73,6 +81,12 @@ function readNVF(b){
   // kind 2 (HEADS.NVF): u16 count, u16 width, u16 height, then u32 length per picture; each picture packed like kind 3
   if(b[0]===2){const n=u16(b,1),w=u16(b,3),h=u16(b,5),pics=[];let o=7+4*n;
     for(let i=0;i<n;i++){const L=u32(b,7+4*i);pics.push({w,h,pixels:unpack(b.subarray(o+4,o+L))});o+=L;}
+    return {pictures:pics,palette:o+770<=b.length?pal6(b,o+2):null};}
+  // kind 4 (WEATHER, LANDS, STREETS, HORSE0-4.NVF): like kind 2, all one size, but run-length packed as in kind 5
+  if(b[0]===4){const n=u16(b,1),w=u16(b,3),h=u16(b,5),pics=[];if(7+4*n>b.length||w*h>1e6)throw new Error('NVF picture cut short');let o=7+4*n;
+    for(let i=0;i<n;i++){const L=u32(b,7+4*i),src=b.subarray(o,o+L),px=new Uint8Array(w*h);let j=0,q=0;
+      while(j<src.length&&q<px.length){const c=src[j++];if(c===0x7f){const k=src[j++],v=src[j++];for(let t=0;t<k&&q<px.length;t++)px[q++]=v;}else px[q++]=c;}
+      pics.push({w,h,pixels:px});o+=L;}
     return {pictures:pics,palette:o+770<=b.length?pal6(b,o+2):null};}
   // kind 5 (TIMEDISP.NVF): like kind 3, but each picture is run-length packed: 0x7f, count, colour repeats; any other byte is itself
   if(b[0]===5){const n=u16(b,1),pics=[];let o=3+8*n;
@@ -139,9 +153,20 @@ function makeBattle(fight,field,party,monsterDefs,opts){
       figure:def.picture,monster:m.monster,joins:m.round};
     (m.round?waiting:units).push(u);});
   const b={fight,field,rules,rng,units,waiting,round:1,log:[],over:null,acted:new Set(),mp:new Map(),ev:[]};
-  units.filter(u=>u.joins).forEach(u=>{u.joins=0;});
+  units.filter(u=>u.joins).forEach(u=>{u.joins=0;});b.monsterDefs=monsterDefs;b.newMonster=(...x)=>newMonster(F,...x);b.tried=new Set();
   return b;}
+// a creature called into the fight: it stands on the nearest open square and acts from the next round on
+function newMonster(F,b,def,friend,by){let at=null;for(let r=0;r<H;r++)for(let c=0;c<W;c++){if(!openSquare(b.field,c,r)||occupied(b,c,r))continue;
+    const d=Math.abs(c-by.column)+Math.abs(r-by.row);if(!at||d<at.d)at={c,r,d};}
+  if(!at)return null;b.called=(b.called||0)+1;
+  const u={...F.monsterFighter(def,b.rules,b.rng,0),id:'c'+b.called,name:def.name,column:at.c,row:at.r,facing:by.facing||0,move:def.move||6,figure:def.picture,monster:def.id,joins:0};
+  if(friend){u.side='party';u.ally=true;}b.units.push(u);b.acted.add(u.id);return u;}
 const alive=(b,u)=>u.life>b.rules.knocked_out_at;
+// under a spell that takes the turn away; a dominated fighter still acts, for the other side
+const held=u=>!!(u.status&&u.status.kind!=='dominated');
+// who the player moves: the heroes, not creatures fighting for them and not a hero under somebody else's will
+const own=u=>u.side==='party'&&!u.ally&&!u.turned;
+// what darkness and spells do to an attack or a parry
 // Movement points (MP), as in the original's battle menu (FIGHT.LTX: "What are you going to do? You have %d MP left",
 // "Move (1/F)", "Attack (3)", "Cast Spell (5)", "Use Item (3)", "Change Weapon (2)", "Drop Item (1)"): each round a
 // fighter has their move value in points; walking costs 1 a square and every action its own cost. Attacking, casting,
@@ -183,7 +208,9 @@ function strike0(b,u,t){
   if(rules.facing_flanking){const w=arcOf(u,t);if(w==='flank'){atB=1;paB=-3;}else if(w==='rear'){atB=2;canParry=false;}}
   const guarding=b.guarding&&b.guarding.has(t.id);if(guarding)paB+=(rules.guard_parry||0)+(rules.guard_bonus||0);
   paB+=modeOf(b,t,'parry');atB+=modeOf(b,u,'attack');
-  const atv=u.attack+atB,a=1+Math.floor(r()*20);const D=b.dice||{};D.at=atv;D.atRoll=a;D.dmgText=b.F.diceText?b.F.diceText(u.damage):'';D.armour=t.armour;
+  const S=b.S,low=w=>w==='none'?0:w,dark=b.dark&&S?S.DEFAULT_SPELL_RULES.dark:0;
+  if(S){const w=S.under(t);if(w==='none')canParry=false;paB+=low(w)+dark;atB+=low(S.under(u))+dark;if(t.unseen)atB-=5;}
+  const atv=Math.floor((u.attack+atB)/(1+(t.doubles||0))),a=1+Math.floor(r()*20);const D=b.dice||{};D.at=atv;D.atRoll=a;D.dmgText=b.F.diceText?b.F.diceText(u.damage):'';D.armour=t.armour;
   if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=atv))){b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
   let power=false;
   if(rules.power_blow){const pbMax=atv>=rules.power_blow_high_skill?rules.power_blow_high_roll_max:rules.power_blow_roll_max;
@@ -195,7 +222,7 @@ function strike0(b,u,t){
         if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return 'glance';}
       b.log.push([b.round,u.name,'is parried by',t.name]);return 'parry';}}
   const maxd=u.damage.plus+u.damage.count*(u.damage.sides||6),raw=power?maxd:F.roll(u.damage,r),sp=power?maxd:Math.max(0,raw-t.armour);D.raw=raw;D.power=power;
-  t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)(power?window.RabRumble.crit():window.RabRumble.hit());
+  t.life-=sp;if(sp){wake(t);if(S)S.hurt(b,u,t);}if(sp&&typeof window!=='undefined'&&window.RabRumble)(power?window.RabRumble.crit():window.RabRumble.hit());
   b.log.push([b.round,u.name,power?'lands a power blow on':'hits',t.name,sp,t.life]);
   if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return power?'power':'hit';}
 // A shot or throw at someone further away: d20 at or under the missile value hits (no parry); damage gets the
@@ -204,7 +231,7 @@ function canShoot(b,u,t){if(!u.missile||u.missile.shots<=0||!alive(b,t)||t.side=
   const band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),b.rules),m=u.missile.bands[Math.min(6,band)];
   return band<=6&&m!==-99&&Math.abs(u.column-t.column)+Math.abs(u.row-t.row)<=(b.rules.missile_max_squares||99);}
 function shoot(b,u,t){
-  if(!alive(b,u)||u.status||b.acted.has(u.id)||!canShoot(b,u,t)||!canPay(b,u,'shoot'))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;const was=t.life;
+  if(!alive(b,u)||held(u)||b.acted.has(u.id)||!canShoot(b,u,t)||!canPay(b,u,'shoot'))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;const was=t.life;
   const ev=()=>{if(b.ev){b.ev.push({k:'shot',id:u.id,tid:t.id,dmg:Math.max(0,was-t.life)});if(!alive(b,t))b.ev.push({k:'die',id:t.id});}};
   const r=b.rng,rules=b.rules,band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),rules),a=1+Math.floor(r()*20);
   if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.missile.value))){b.log.push([b.round,u.name,'shoots and misses',t.name]);ev();check(b);return 'miss';}
@@ -212,11 +239,12 @@ function shoot(b,u,t){
   b.log.push([b.round,u.name,'shoots',t.name,sp,t.life]);if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);
   ev();check(b);return 'hit';}
 const wake=t=>{if(t.status&&t.status.wakes)t.status=null;};
-// Spells (roa2spells): the battle's spell list is b.spells; monsters only know the stand-in spell in the spell rules.
-function spellsOf(b,u){if(!b.S||!b.spells)return [];if(u.side==='party')return b.spells;
-  const id=b.S.DEFAULT_SPELL_RULES.monster_spell;return u.astral?b.spells.filter(s=>s.id===id):[];}
-function castSpell(b,u,s,t){if(b.acted.has(u.id)||u.status||!alive(b,u)||!spellsOf(b,u).includes(s)||!b.S.castable(b,u,[s]).length||!canPay(b,u,'cast'))return null;
-  const was=t&&t.life;const res=b.S.cast(b,u,s,t);
+// Spells (roa2spells): the battle's spell list is b.spells; a monster knows the spells of its list (b.monsterSpells).
+function spellsOf(b,u){if(!b.S||!b.spells)return [];if(u.monster==null)return b.spells;
+  const M=b.monsterSpells,L=M&&u.spell_list!=null&&M.lists[u.spell_list];if(!u.astral||!L)return [];
+  return u.book||(u.book=L.spells.map(i=>M.spells[i-1]).filter(Boolean).map(s=>({...s,id:s.as,name:(b.spells.find(x=>x.id===s.as)||{}).name||'a spell'})));}
+function castSpell(b,u,s,t,opts){if(b.acted.has(u.id)||held(u)||!alive(b,u)||!spellsOf(b,u).includes(s)||!b.S.castable(b,u,[s]).length||!canPay(b,u,'cast'))return null;
+  const was=t&&t.life;const res=b.S.cast(b,u,s,t,opts);
   if(res){b.acted.add(u.id);if(b.ev&&t){b.ev.push({k:'cast',id:u.id,tid:t.id,spell:s.name,dmg:Math.max(0,was-t.life),heal:Math.max(0,t.life-was)});if(!alive(b,t))b.ev.push({k:'die',id:t.id});}
     if(b.onCast)try{b.onCast(u,s);}catch(e){}}check(b);return res;}
 // Guard: in the original's battle menu, with no cost shown; it ends the fighter's turn. What else it does in the
@@ -248,15 +276,26 @@ function useItem(b,u,x,name){if(!alive(b,u)||b.acted.has(u.id)||!canPay(b,u,'ite
   const cls=u.class!=null?u.class:(u.hero&&u.hero.class)||0;
   if(P.astral&&u.astralMax&&!(P.magic&&cls<7)){const g=Math.min(u.astralMax-u.astral,roll(P.astral));u.astral+=g;txt=g+' astral';}
   if(!txt)txt='no effect';const i=u.items.indexOf(x);if(i>=0)u.items.splice(i,1);b.acted.add(u.id);b.log.push([b.round,u.name,'drinks a '+name+' ('+txt+')',null]);return txt;}
-function attack(b,u,t){if(!alive(b,u)||u.status||!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id)||!canPay(b,u,'attack'))return null;b.acted.add(u.id);let res=strike(b,u,t);
+function attack(b,u,t){if(!alive(b,u)||held(u)||!adjacent(u,t)||!alive(b,t)||b.acted.has(u.id)||!canPay(b,u,'attack'))return null;b.acted.add(u.id);let res=strike(b,u,t);
   for(let k=1;k<(u.attacks||1)&&alive(b,t)&&alive(b,u);k++){const d=u.damage;if(u.damage2&&k===1)u.damage=u.damage2;res=strike(b,u,t)||res;u.damage=d;}
   check(b);return res;}
-function check(b){const up=s=>b.units.some(u=>u.side===s&&alive(b,u))||(s==='monsters'&&b.waiting.length);
-  if(!up('party'))b.over=b.fled&&b.fled.length&&b.fled.length>=b.units.filter(u=>u.side==='party').length?'fled':'monsters';else if(!up('monsters'))b.over='party';return b.over;}
+// A foe turned to stone or into a toadstool, or fighting for the heroes, is out of it: the heroes have won when nobody else stands.
+const out=u=>!!(u.status&&(u.status.kind==='petrified'||u.status.kind==='toadstool'));
+function check(b){const up=s=>b.units.some(u=>alive(b,u)&&!out(u)&&(s==='party'?own(u):u.side===s&&!u.turned))||(s==='monsters'&&b.waiting.length);
+  // Heroes who got away save the party. When nobody got away and all who stand are stone or under a foe's will, the program calls it lost.
+  if(!up('party'))b.over=b.fled&&b.fled.some(u=>u.monster==null&&alive(b,u))?'fled':'monsters';else if(!up('monsters'))b.over='party';
+  if(b.over&&b.S)for(const u of b.units)if(u.monster==null&&u.turned)b.S.freed(b,u);return b.over;}
+function tryRecover(b,u){if(!u.status||!b.S||b.tried&&b.tried.has(u.id))return;(b.tried||(b.tried=new Set())).add(u.id);b.S.recover(b,u);}
+// in panic: away from the foes to the nearest edge, and off the field
+function runAway(b,u){const edge=(c,r)=>Math.min(c,r,W-1-c,H-1-r);if(atEdge(b,u)){b.units.splice(b.units.indexOf(u),1);if(u.monster==null)(b.fled||(b.fled=[])).push(u);
+    b.log.push([b.round,u.name,'runs from the fight',null]);if(b.ev)b.ev.push({k:'flee',id:u.id});b.acted.add(u.id);check(b);return;}
+  let best=null;for(const s of reach(b,u).values()){const o=[[0,1],[0,-1],[1,0],[-1,0]].some(([x,y])=>{const c=s.c+x,r=s.r+y;return c<0||r<0||c>=W||r>=H||b.field.cells[r*W+c]===OFF_FIELD;}),v=o?-100+s.d:edge(s.c,s.r)*4-s.d*.1;if(!best||v<best.v)best={...s,v};}
+  if(best&&(best.c!==u.column||best.r!==u.row))moveTo(b,u,best.c,best.r);b.acted.add(u.id);}
 // A computer turn for one unit: step towards the nearest standing enemy, then hit one next to it.
 function autoTurn(b,u){
   if(!alive(b,u)||b.over)return;
-  if(u.status){b.log.push([b.round,u.name,'is '+u.status.kind,null]);b.acted.add(u.id);return;}
+  tryRecover(b,u);if(u.status&&u.status.kind==='fleeing')return runAway(b,u);
+  if(held(u)){b.log.push([b.round,u.name,'is '+(u.status.kind==='toadstool'?'a toadstool':u.status.kind),null]);b.acted.add(u.id);return;}
   if(b.S&&u.astral){const pick=b.S.autoCast(b,u,spellsOf(b,u));
     if(pick&&(pick[1].side===u.side||!foesNextTo(b,u).length||u.side==='monsters')&&castSpell(b,u,pick[0],pick[1]))return;}
   if(!foesNextTo(b,u).length&&u.missile){const shots=b.units.filter(t=>canShoot(b,u,t)).sort((x,y)=>
@@ -310,18 +349,18 @@ function upNext(b,n){if(!b.order)startRound(b);reshare(b);const out=[];for(let i
 function finishTurn(b,u){if(u)b.acted.add(u.id);return current(b);}
 function runUntilHero(b,autoParty){for(let g=0;g<100000&&!b.over;g++){const u=current(b);
     if(!u){newRound(b);continue;}
-    if(u.side==='party'&&!autoParty&&!u.status)return u;
+    tryRecover(b,u);if(own(u)&&!autoParty&&!u.status)return u;
     autoTurn(b,u);b.acted.add(u.id);}
   return null;}
 // End of the round: whoever has not acted yet acts (heroes too if autoParty, otherwise they lose their turn), then
 // a new round starts (and late monsters join if their square is free).
 function endTurn(b,autoParty){
   if(b.over)return b.over;if(!b.order)startRound(b);
-  for(let u=current(b);u&&!b.over;u=current(b)){if(u.side==='party'&&!autoParty)b.acted.add(u.id);else{autoTurn(b,u);b.acted.add(u.id);}}
+  for(let u=current(b);u&&!b.over;u=current(b)){if(own(u)&&!autoParty)b.acted.add(u.id);else{autoTurn(b,u);b.acted.add(u.id);}}
   return newRound(b);}
 function newRound(b){if(b.over)return b.over;
   b.round++;b.acted=new Set();b.parried=new Map();b.guarding=new Set();b.mp=new Map();b.waited=new Set();
-  for(const u of b.units)if(u.status&&--u.status.rounds<=0){u.status=null;b.log.push([b.round,u.name,'can act again',null]);}
+  b.tried=new Set();if(b.S)b.S.wearOff(b);
   for(const u of [...b.waiting])if(u.joins<=b.round&&!occupied(b,u.column,u.row)){b.units.push(u);b.waiting.splice(b.waiting.indexOf(u),1);b.log.push([b.round,u.name,'joins',null]);
     b.pack=b.units.filter(x=>x.side==='monsters'&&alive(b,x));}   // a fresh wave starts a new pack: earlier dead no longer count
   // morale: a monster pack beaten below the threshold routs, ending the mop-up (party win). Never while reinforcements
@@ -336,9 +375,9 @@ function newRound(b){if(b.over)return b.over;
 function loot(b,items){if(b.over!=='party')return null;const m=b.fight.money;
   return {items:b.fight.items.map(id=>{const it=items&&items[id-1];return it?it.name:'item '+id;}),money:m.ducats+'D '+m.silver+'S '+m.copper+'B'};}
 function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(fight,field,party,monsterDefs,opts);b.F=opts.fight;b.parried=new Map();
-  b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.alive=alive;check(b);return b;}
+  b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.monsterSpells=opts.monsterSpells||null;b.alive=alive;check(b);return b;}
 
-const api={loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
+const api={own,held,meter,unrle,loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
   GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,sideOrder,foesNextTo,alive,openSquare};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
 })(typeof window!=='undefined'?window:globalThis);

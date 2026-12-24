@@ -1,0 +1,10 @@
+# Swords of Xeen, vanilla ruleset: what its guilds teach. Costs, schools and effects are World of Xeen's (rulesets/xeen/spells.yaml).
+format: "rabblings-ruleset"
+version: 1
+game: "xeen-swords"
+
+guilds:
+  swords:   # each guild teaches a stretch [from, to) of each school's learning order
+    cleric: {order: [42, 1, 26, 59, 27, 10, 50, 68, 55, 62, 67, 73, 2, 5, 3, 31, 30, 52, 49, 28, 74, 0, 9, 7, 14, 8, 33, 6, 23, 71, 64, 56, 48, 46, 12, 32, 58, 65, 16], stretches: [[0, 20], [16, 35], [27, 39], [29, 39]]}
+    sorcerer: {order: [42, 1, 45, 61, 72, 40, 20, 60, 38, 41, 75, 34, 4, 43, 25, 53, 44, 15, 70, 17, 24, 69, 22, 66, 57, 11, 29, 39, 51, 21, 19, 36, 47, 13, 54, 37, 18, 35, 63], stretches: [[0, 17], [14, 34], [26, 39], [29, 39]]}
+    druid: {order: [0, 1, 2, 3, 4, 5, 7, 9, 10, 20, 25, 26, 27, 28, 30, 31, 34, 38, 40, 41, 42, 43, 44, 45, 49, 50, 52, 53, 55, 59, 60, 61, 62, 67, 68, 72, 73, 74, 75], stretches: [[0, 20], [16, 35], [27, 39], [29, 39]]}

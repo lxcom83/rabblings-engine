@@ -1,0 +1,18 @@
+# Modern looks for World of Aden: Thunderscape: the mood of each kind of place, and what gives light. Used only when the player turns the
+# modern looks on (render/gamelooks.js); Classic never reads it. Colours, ranges (in metres) and powers are ours, made up to suit.
+format: "rabblings-ruleset"
+version: 1
+game: "thunder"
+
+places:
+  - {id: "outdoor", base: "night", ambient: 0.95, torch: 1.5, exposure: 1.9, saturation: 1, sun: {dir: [-0.5, 0.8, 0.35], colour: "#8fa8e8", power: 0.35}}
+  - {id: "dungeon", base: "dungeon", ambient: 0.8, torch: 2, exposure: 1.9}
+
+lamps:
+  - {id: "brazier", colour: "#ff9040", range: 10, power: 1.6, flicker: 0.35, up: 1.1}
+  - {id: "braz5", colour: "#ff9040", range: 10, power: 1.6, flicker: 0.35, up: 1.1}
+  - {id: "candles1", colour: "#ffc070", range: 6, power: 1, flicker: 0.3, up: 0.7}
+  - {id: "crystal1", colour: "#7ad0ff", range: 7, power: 1.1, flicker: 0.05, up: 0.8, shadow: false}
+  - {id: "crystal2", colour: "#c08aff", range: 7, power: 1.1, flicker: 0.05, up: 0.8, shadow: false}
+  - {id: "globe2", colour: "#8ad8ff", range: 6, power: 1, flicker: 0.05, up: 0.8, shadow: false}
+  - {id: "coal", colour: "#ff5a20", range: 5, power: 1, flicker: 0.4, up: 0.3, shadow: false}

@@ -1,0 +1,3911 @@
+# Star Trail (Realms of Arkania 2), vanilla ruleset: items. Read from the game; see README.md.
+format: "rabblings-ruleset"
+version: 1
+game: "star-trail"
+
+# type: a sum of 1 armour, 2 weapon, 8 food and drink ...; price in bits (100 to a ducat); weight in ounces
+items:
+  - id: 1
+    name: "sword"
+    plural: "swords"
+    type: 2
+    group: 3
+    row: 0
+    weight: 80
+    price: 850
+    common: 19
+  - id: 2
+    name: "cudgel"
+    plural: "cudgels"
+    type: 2
+    group: 1
+    row: 1
+    weight: 60
+    price: 50
+    common: 20
+  - id: 3
+    name: "sabre"
+    plural: "sabres"
+    type: 2
+    group: 1
+    row: 2
+    weight: 60
+    price: 600
+    common: 18
+  - id: 4
+    name: "knife"
+    plural: "knives"
+    type: 2
+    group: 2
+    row: 3
+    weight: 10
+    price: 50
+    common: 20
+  - id: 5
+    name: "spear"
+    plural: "spears"
+    type: 2
+    group: 5
+    row: 4
+    weight: 80
+    price: 300
+    common: 20
+  - id: 6
+    name: "short sword"
+    plural: "short swords"
+    type: 2
+    group: 3
+    row: 5
+    weight: 40
+    price: 450
+    common: 18
+  - id: 7
+    name: "shield"
+    plural: "shields"
+    type: 1
+    group: 9
+    row: 0
+    weight: 140
+    price: 250
+    common: 18
+  - id: 8
+    name: "hatchet"
+    plural: "hatchets"
+    type: 2
+    group: 4
+    row: 6
+    weight: 120
+    price: 450
+    common: 16
+  - id: 9
+    name: "short bow"
+    plural: "short bows"
+    type: 2
+    group: 7
+    row: 7
+    weight: 20
+    price: 450
+    common: 16
+  - id: 10
+    name: "arrow"
+    plural: "arrows"
+    type: 18
+    group: 0
+    row: 53
+    weight: 4
+    price: 5
+    common: 16
+  - id: 11
+    name: "war axe"
+    plural: "war axes"
+    type: 2
+    group: 6
+    row: 8
+    weight: 150
+    price: 1100
+    common: 16
+  - id: 12
+    name: "crossbow"
+    plural: "crossbows"
+    type: 2
+    group: 7
+    row: 9
+    weight: 200
+    price: 1230
+    common: 14
+  - id: 13
+    name: "bolt"
+    plural: "bolts"
+    type: 18
+    group: 0
+    row: 53
+    weight: 5
+    price: 8
+    common: 14
+  - id: 14
+    name: "dagger"
+    plural: "daggers"
+    type: 2
+    group: 2
+    row: 10
+    weight: 20
+    price: 200
+    common: 20
+  - id: 15
+    name: "iron shield"
+    plural: "iron shields"
+    type: 1
+    group: 9
+    row: 1
+    weight: 200
+    price: 450
+    common: 14
+  - id: 16
+    name: "francesca"
+    plural: "francescas"
+    type: 2
+    group: 8
+    row: 11
+    weight: 60
+    price: 350
+    common: 12
+  - id: 17
+    name: "throwing star"
+    plural: "throwing stars"
+    type: 18
+    group: 8
+    row: 12
+    weight: 15
+    price: 250
+    common: 12
+  - id: 18
+    name: "two-handed sword"
+    plural: "two-handed swords"
+    type: 2
+    group: 6
+    row: 13
+    weight: 160
+    price: 1350
+    common: 10
+  - id: 19
+    name: "long bow"
+    plural: "long bows"
+    type: 2
+    group: 7
+    row: 14
+    weight: 30
+    price: 500
+    common: 10
+  - id: 20
+    name: "morning star"
+    plural: "morning stars"
+    type: 2
+    group: 1
+    row: 15
+    weight: 120
+    price: 500
+    common: 8
+  - id: 21
+    name: "obsidian dagger"
+    plural: "obsidian daggers"
+    type: 2
+    group: 2
+    row: 16
+    weight: 30
+    price: 500
+    common: 1
+  - id: 22
+    name: "torch"
+    plural: "torches"
+    type: 4
+    group: 0
+    row: 6
+    weight: 20
+    price: 5
+    common: 0
+  - id: 23
+    name: "beer"
+    plural: "beers"
+    type: 8
+    group: 0
+    row: 40
+    weight: 40
+    price: 3
+    common: 18
+  - id: 24
+    name: "grappling hook"
+    plural: "grappling hooks"
+    type: 128
+    group: 0
+    row: 0
+    weight: 30
+    price: 100
+    common: 14
+  - id: 25
+    name: "lantern"
+    plural: "lanterns"
+    type: 4
+    group: 0
+    row: 12
+    weight: 15
+    price: 30
+    common: 14
+  - id: 26
+    name: "crowbar"
+    plural: "crowbars"
+    type: 128
+    group: 0
+    row: 0
+    weight: 90
+    price: 100
+    common: 18
+  - id: 27
+    name: "hammer"
+    plural: "hammers"
+    type: 128
+    group: 0
+    row: 0
+    weight: 20
+    price: 60
+    common: 17
+  - id: 28
+    name: "fishing hook"
+    plural: "fishing hooks"
+    type: 128
+    group: 0
+    row: 0
+    weight: 1
+    price: 2
+    common: 13
+  - id: 29
+    name: "book"
+    plural: "books"
+    type: 4
+    group: 0
+    row: 14
+    weight: 30
+    price: 400
+    common: 10
+  - id: 30
+    name: "water skin"
+    plural: "water skins"
+    type: 8
+    group: 0
+    row: 100
+    weight: 40
+    price: 20
+    common: 18
+  - id: 31
+    name: "glass flask"
+    plural: "glass flasks"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 2
+    common: 5
+  - id: 32
+    name: "rope ladder"
+    plural: "rope ladders"
+    type: 128
+    group: 0
+    row: 0
+    weight: 70
+    price: 120
+    common: 14
+  - id: 33
+    name: "throwing axe"
+    plural: "throwing axes"
+    type: 2
+    group: 8
+    row: 17
+    weight: 120
+    price: 350
+    common: 12
+  - id: 34
+    name: "brass mirror"
+    plural: "brass mirrors"
+    type: 128
+    group: 0
+    row: 0
+    weight: 20
+    price: 120
+    common: 9
+  - id: 35
+    name: "lockpicks"
+    plural: "lockpicks"
+    type: 128
+    group: 0
+    row: 0
+    weight: 15
+    price: 1200
+    common: 3
+  - id: 36
+    name: "writing utensils"
+    plural: "writing utensils"
+    type: 4
+    group: 0
+    row: 14
+    weight: 10
+    price: 150
+    common: 10
+  - id: 37
+    name: "harp"
+    plural: "harps"
+    type: 4
+    group: 0
+    row: 10
+    weight: 40
+    price: 1000
+    common: 6
+  - id: 38
+    name: "drinking horn"
+    plural: "drinking horns"
+    type: 128
+    group: 0
+    row: 0
+    weight: 20
+    price: 10
+    common: 7
+  - id: 39
+    name: "silver jewelry"
+    plural: "silver jewelry"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 50
+    common: 10
+  - id: 40
+    name: "pitons"
+    plural: "pitons"
+    type: 144
+    group: 0
+    row: 0
+    weight: 5
+    price: 5
+    common: 15
+  - id: 41
+    name: "oil"
+    plural: "oils"
+    type: 4
+    group: 0
+    row: 12
+    weight: 60
+    price: 100
+    common: 14
+  - id: 42
+    name: "bronze flask"
+    plural: "bronze flasks"
+    type: 128
+    group: 0
+    row: 0
+    weight: 50
+    price: 80
+    common: 8
+  - id: 43
+    name: "iron helmet"
+    plural: "iron helmets"
+    type: 1
+    group: 0
+    row: 2
+    weight: 180
+    price: 800
+    common: 16
+  - id: 44
+    name: "pike"
+    plural: "pikes"
+    type: 2
+    group: 2
+    row: 18
+    weight: 150
+    price: 500
+    common: 12
+  - id: 45
+    name: "ration package"
+    plural: "ration packages"
+    type: 24
+    group: 1
+    row: 50
+    weight: 20
+    price: 30
+    common: 19
+  - id: 46
+    name: "flute"
+    plural: "flutes"
+    type: 4
+    group: 0
+    row: 10
+    weight: 5
+    price: 20
+    common: 9
+  - id: 47
+    name: "alchemy set"
+    plural: "alchemy sets"
+    type: 128
+    group: 0
+    row: 0
+    weight: 100
+    price: 2000
+    common: 2
+  - id: 48
+    name: "shirt"
+    plural: "shirts"
+    type: 1
+    group: 10
+    row: 3
+    weight: 30
+    price: 20
+    common: 20
+  - id: 49
+    name: "pants"
+    plural: "pants"
+    type: 1
+    group: 5
+    row: 4
+    weight: 30
+    price: 30
+    common: 20
+  - id: 50
+    name: "shoes"
+    plural: "shoes"
+    type: 1
+    group: 14
+    row: 5
+    weight: 40
+    price: 10
+    common: 20
+  - id: 51
+    name: "boots"
+    plural: "boots"
+    type: 1
+    group: 14
+    row: 6
+    weight: 75
+    price: 90
+    common: 18
+  - id: 52
+    name: "snow shoes"
+    plural: "snow shoes"
+    type: 1
+    group: 14
+    row: 7
+    weight: 40
+    price: 50
+    common: 9
+  - id: 53
+    name: "leather harness"
+    plural: "leather harnesses"
+    type: 1
+    group: 10
+    row: 8
+    weight: 180
+    price: 800
+    common: 18
+  - id: 54
+    name: "scale armor"
+    plural: "scale armors"
+    type: 1
+    group: 10
+    row: 9
+    weight: 480
+    price: 10000
+    common: 12
+  - id: 55
+    name: "shurin bulb poison"
+    plural: "shurin bulb poison"
+    type: 36
+    group: 1
+    row: 8
+    weight: 10
+    price: 7000
+    common: 15
+  - id: 56
+    name: "arax poison"
+    plural: "arax poison"
+    type: 36
+    group: 1
+    row: 8
+    weight: 10
+    price: 3500
+    common: 14
+  - id: 57
+    name: "fear poison"
+    plural: "fear poison"
+    type: 36
+    group: 1
+    row: 8
+    weight: 10
+    price: 2500
+    common: 9
+  - id: 58
+    name: "sleeping poison"
+    plural: "sleeping poison"
+    type: 36
+    group: 1
+    row: 8
+    weight: 10
+    price: 3500
+    common: 7
+  - id: 59
+    name: "golden glue"
+    plural: "golden glue"
+    type: 36
+    group: 1
+    row: 9
+    weight: 10
+    price: 3000
+    common: 3
+  - id: 60
+    name: "four-leaf loneberry"
+    plural: "four-leaf loneberries"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 70
+    common: 20
+  - id: 61
+    name: "whirlweed"
+    plural: "whirlweeds"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 700
+    common: 19
+  - id: 62
+    name: "festering toadstool"
+    plural: "festering toadstools"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 1500
+    common: 18
+  - id: 63
+    name: "gulmond leaf"
+    plural: "gulmond leaves"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 600
+    common: 16
+  - id: 64
+    name: "tarnele"
+    plural: "tarneles"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 50
+    common: 19
+  - id: 65
+    name: "torch"
+    plural: "torches"
+    type: 4
+    group: 0
+    row: 12
+    weight: 20
+    price: 5
+    common: 19
+  - id: 66
+    name: "mace"
+    plural: "maces"
+    type: 2
+    group: 1
+    row: 19
+    weight: 110
+    price: 500
+    common: 16
+  - id: 67
+    name: "epee"
+    plural: "epees"
+    type: 2
+    group: 2
+    row: 20
+    weight: 35
+    price: 550
+    common: 14
+  - id: 68
+    name: "foil"
+    plural: "foils"
+    type: 2
+    group: 2
+    row: 21
+    weight: 30
+    price: 500
+    common: 14
+  - id: 69
+    name: "quarterstaff"
+    plural: "quarterstaves"
+    type: 2
+    group: 5
+    row: 22
+    weight: 70
+    price: 150
+    common: 10
+  - id: 70
+    name: "crystal ball"
+    plural: "crystal balls"
+    type: 128
+    group: 0
+    row: 0
+    weight: 50
+    price: 2000
+    common: 4
+  - id: 71
+    name: "whip"
+    plural: "whips"
+    type: 2
+    group: 1
+    row: 23
+    weight: 60
+    price: 300
+    common: 8
+  - id: 72
+    name: "blanket"
+    plural: "blankets"
+    type: 128
+    group: 0
+    row: 0
+    weight: 60
+    price: 20
+    common: 20
+  - id: 73
+    name: "shovel"
+    plural: "shovels"
+    type: 128
+    group: 0
+    row: 0
+    weight: 80
+    price: 100
+    common: 16
+  - id: 74
+    name: "gold jewelry"
+    plural: "pieces of gold jewelry"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 15
+    price: 2000
+    common: 7
+  - id: 75
+    name: "robe"
+    plural: "robes"
+    type: 4097
+    group: 10
+    row: 10
+    weight: 50
+    price: 50
+    common: 17
+  - id: 76
+    name: "robe"
+    plural: "robes"
+    type: 4097
+    group: 10
+    row: 11
+    weight: 200
+    price: 2000
+    common: 15
+  - id: 77
+    name: "pot helmet"
+    plural: "pot helmets"
+    type: 1
+    group: 0
+    row: 12
+    weight: 100
+    price: 500
+    common: 14
+  - id: 78
+    name: "leather cap"
+    plural: "leather caps"
+    type: 1
+    group: 0
+    row: 13
+    weight: 90
+    price: 400
+    common: 16
+  - id: 79
+    name: "quilt armor"
+    plural: "quilt armors"
+    type: 1
+    group: 10
+    row: 14
+    weight: 120
+    price: 500
+    common: 16
+  - id: 80
+    name: "chainmail shirt"
+    plural: "chainmail shirts"
+    type: 1
+    group: 10
+    row: 15
+    weight: 320
+    price: 2000
+    common: 12
+  - id: 81
+    name: "toadskin"
+    plural: "toadskins"
+    type: 1
+    group: 10
+    row: 16
+    weight: 150
+    price: 600
+    common: 12
+  - id: 82
+    name: "plate armor"
+    plural: "plate armor"
+    type: 16385
+    group: 1
+    row: 17
+    weight: 100
+    price: 600
+    common: 12
+  - id: 83
+    name: "chainmail armor"
+    plural: "chainmail armor"
+    type: 16385
+    group: 1
+    row: 18
+    weight: 80
+    price: 500
+    common: 14
+  - id: 84
+    name: "leather armor"
+    plural: "leather armor"
+    type: 16385
+    group: 1
+    row: 19
+    weight: 70
+    price: 400
+    common: 16
+  - id: 85
+    name: "tinderbox"
+    plural: "tinderboxes"
+    type: 4
+    group: 0
+    row: 12
+    weight: 25
+    price: 80
+    common: 17
+  - id: 86
+    name: "whetstone"
+    plural: "whetstones"
+    type: 4
+    group: 0
+    row: 19
+    weight: 25
+    price: 90
+    common: 18
+  - id: 87
+    name: "cutlery"
+    plural: "cutlery"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 50
+    common: 16
+  - id: 88
+    name: "tableware"
+    plural: "tableware"
+    type: 128
+    group: 0
+    row: 0
+    weight: 50
+    price: 600
+    common: 16
+  - id: 89
+    name: "licorish"
+    plural: "licorish"
+    type: 24
+    group: 1
+    row: 2
+    weight: 1
+    price: 3
+    common: 14
+  - id: 90
+    name: "bonbons"
+    plural: "bonbons"
+    type: 24
+    group: 1
+    row: 2
+    weight: 1
+    price: 10
+    common: 6
+  - id: 91
+    name: "wine bottle"
+    plural: "wine bottles"
+    type: 8
+    group: 0
+    row: 5
+    weight: 40
+    price: 5
+    common: 14
+  - id: 92
+    name: "brandy bottle"
+    plural: "brandy bottles"
+    type: 8
+    group: 0
+    row: 2
+    weight: 40
+    price: 10
+    common: 20
+  - id: 93
+    name: "mattock"
+    plural: "mattocks"
+    type: 128
+    group: 0
+    row: 0
+    weight: 200
+    price: 200
+    common: 17
+  - id: 94
+    name: "Praios amulet"
+    plural: "Praios amulets"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 1500
+    common: 0
+  - id: 95
+    name: "lute"
+    plural: "lutes"
+    type: 4
+    group: 0
+    row: 10
+    weight: 200
+    price: 1500
+    common: 3
+  - id: 96
+    name: "winter coat"
+    plural: "winter coats"
+    type: 4097
+    group: 10
+    row: 20
+    weight: 120
+    price: 500
+    common: 12
+  - id: 97
+    name: "net"
+    plural: "nets"
+    type: 128
+    group: 0
+    row: 0
+    weight: 35
+    price: 100
+    common: 11
+  - id: 98
+    name: "throwing knife"
+    plural: "throwing knives"
+    type: 2
+    group: 8
+    row: 24
+    weight: 10
+    price: 100
+    common: 14
+  - id: 99
+    name: "sickle"
+    plural: "sickles"
+    type: 2
+    group: 1
+    row: 25
+    weight: 30
+    price: 250
+    common: 10
+  - id: 100
+    name: "scythe"
+    plural: "scythes"
+    type: 2
+    group: 1
+    row: 26
+    weight: 100
+    price: 350
+    common: 10
+  - id: 101
+    name: "warhammer"
+    plural: "warhammers"
+    type: 2
+    group: 1
+    row: 27
+    weight: 150
+    price: 1000
+    common: 7
+  - id: 102
+    name: "trident"
+    plural: "tridents"
+    type: 2
+    group: 2
+    row: 28
+    weight: 90
+    price: 450
+    common: 6
+  - id: 103
+    name: "halberd"
+    plural: "halberds"
+    type: 2
+    group: 4
+    row: 29
+    weight: 150
+    price: 750
+    common: 12
+  - id: 104
+    name: "grain flail"
+    plural: "grain flails"
+    type: 2
+    group: 1
+    row: 30
+    weight: 100
+    price: 150
+    common: 14
+  - id: 105
+    name: "double fleurs"
+    plural: "double fleurs"
+    type: 2
+    group: 1
+    row: 31
+    weight: 80
+    price: 950
+    common: 1
+  - id: 106
+    name: "goupillon"
+    plural: "goupillons"
+    type: 2
+    group: 1
+    row: 32
+    weight: 240
+    price: 1100
+    common: 5
+  - id: 107
+    name: "basilisc's tongue"
+    plural: "basilisc's tongues"
+    type: 2
+    group: 2
+    row: 33
+    weight: 25
+    price: 250
+    common: 4
+  - id: 108
+    name: "catchogre"
+    plural: "catchogres"
+    type: 2
+    group: 2
+    row: 34
+    weight: 30
+    price: 950
+    common: 10
+  - id: 109
+    name: "mengbilar"
+    plural: "mengbilars"
+    type: 2
+    group: 2
+    row: 35
+    weight: 20
+    price: 1100
+    common: 2
+  - id: 110
+    name: "dagger (heavy)"
+    plural: "daggers (heavy)"
+    type: 2
+    group: 2
+    row: 36
+    weight: 30
+    price: 300
+    common: 18
+  - id: 111
+    name: "rondracomb"
+    plural: "rondracombes"
+    type: 2
+    group: 6
+    row: 37
+    weight: 150
+    price: 1400
+    common: 6
+  - id: 112
+    name: "cutlass"
+    plural: "cutlasses"
+    type: 2
+    group: 1
+    row: 38
+    weight: 70
+    price: 450
+    common: 18
+  - id: 113
+    name: "bastard sword"
+    plural: "bastard swords"
+    type: 2
+    group: 6
+    row: 39
+    weight: 140
+    price: 1100
+    common: 14
+  - id: 114
+    name: "tuzakian"
+    plural: "tuzakians"
+    type: 2
+    group: 6
+    row: 40
+    weight: 135
+    price: 2000
+    common: 2
+  - id: 115
+    name: "bec de corbin"
+    plural: "becs de corbins"
+    type: 2
+    group: 1
+    row: 41
+    weight: 90
+    price: 1100
+    common: 4
+  - id: 116
+    name: "brabak bully"
+    plural: "brabak bullies"
+    type: 2
+    group: 1
+    row: 42
+    weight: 120
+    price: 800
+    common: 4
+  - id: 117
+    name: "rapier"
+    plural: "rapiers"
+    type: 2
+    group: 2
+    row: 43
+    weight: 35
+    price: 600
+    common: 13
+  - id: 118
+    name: "kunchomer"
+    plural: "kunchomers"
+    type: 2
+    group: 1
+    row: 44
+    weight: 70
+    price: 700
+    common: 6
+  - id: 119
+    name: "double kunchomer"
+    plural: "double kunchomers"
+    type: 2
+    group: 1
+    row: 45
+    weight: 150
+    price: 1250
+    common: 2
+  - id: 120
+    name: "copper disk"
+    plural: "copper disks"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 100
+    common: 0
+  - id: 121
+    name: "rope"
+    plural: "ropes"
+    type: 128
+    group: 0
+    row: 0
+    weight: 55
+    price: 70
+    common: 20
+  - id: 122
+    name: "shurin bulb"
+    plural: "shurin bulbs"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 800
+    common: 15
+  - id: 123
+    name: "belmart leaf"
+    plural: "belmart leaves"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 1200
+    common: 14
+  - id: 124
+    name: "donf sprig"
+    plural: "donf sprigs"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 2000
+    common: 11
+  - id: 125
+    name: "menchal cactus"
+    plural: "menchal cacti"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 2000
+    common: 10
+  - id: 126
+    name: "mandrake root"
+    plural: "mandrake roots"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 80
+    common: 10
+  - id: 127
+    name: "atmon blossom"
+    plural: "atmon blossoms"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 3000
+    common: 8
+  - id: 128
+    name: "ilmen leaf"
+    plural: "ilmen leaves"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 1100
+    common: 8
+  - id: 129
+    name: "finage tree sprig"
+    plural: "finage tree sprigs"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 800
+    common: 6
+  - id: 130
+    name: "joruga root"
+    plural: "joruga roots"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 1800
+    common: 6
+  - id: 131
+    name: "thonnys blossom"
+    plural: "thonnys blossoms"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 3500
+    common: 3
+  - id: 132
+    name: "lotus blossom"
+    plural: "lotus blossoms"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 2000
+    common: 2
+  - id: 133
+    name: "magic wand"
+    plural: "magic wands"
+    type: 66
+    group: 5
+    row: 63
+    weight: 70
+    price: 10000
+    common: 0
+  - id: 134
+    name: "skraja"
+    plural: "skrajas"
+    type: 2
+    group: 4
+    row: 47
+    weight: 90
+    price: 500
+    common: 18
+  - id: 135
+    name: "hatchet"
+    plural: "hatchets"
+    type: 2
+    group: 4
+    row: 48
+    weight: 120
+    price: 500
+    common: 0
+  - id: 136
+    name: "orc hook"
+    plural: "orc hooks"
+    type: 2
+    group: 4
+    row: 49
+    weight: 120
+    price: 600
+    common: 16
+  - id: 137
+    name: "cutting tooth"
+    plural: "cutting teeth"
+    type: 2
+    group: 8
+    row: 50
+    weight: 50
+    price: 500
+    common: 14
+  - id: 138
+    name: "seal slayer"
+    plural: "seal slayers"
+    type: 2
+    group: 1
+    row: 51
+    weight: 70
+    price: 600
+    common: 1
+  - id: 139
+    name: "wolf knife"
+    plural: "wolf knives"
+    type: 2
+    group: 2
+    row: 52
+    weight: 50
+    price: 900
+    common: 1
+  - id: 140
+    name: "witch's broom"
+    plural: "witches' brooms"
+    type: 66
+    group: 1
+    row: 63
+    weight: 60
+    price: 2000
+    common: 0
+  - id: 141
+    name: "lotus poison"
+    plural: "lotus poison"
+    type: 36
+    group: 1
+    row: 9
+    weight: 10
+    price: 10000
+    common: 2
+  - id: 142
+    name: "kukris"
+    plural: "kukris"
+    type: 36
+    group: 1
+    row: 8
+    weight: 10
+    price: 9000
+    common: 2
+  - id: 143
+    name: "bane dust"
+    plural: "bane dust"
+    type: 36
+    group: 1
+    row: 9
+    weight: 10
+    price: 25000
+    common: 1
+  - id: 144
+    name: "toadstool poison"
+    plural: "toadstool poison"
+    type: 36
+    group: 1
+    row: 8
+    weight: 10
+    price: 1500
+    common: 15
+  - id: 145
+    name: "healing potion"
+    plural: "healing potions"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 1000
+    common: 18
+  - id: 146
+    name: "strong healing potion"
+    plural: "strong healing potions"
+    type: 36
+    group: 1
+    row: 0
+    weight: 60
+    price: 2400
+    common: 10
+  - id: 147
+    name: "Elixir of CR"
+    plural: "Elixirs of CR"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 9
+  - id: 148
+    name: "Elixir of WD"
+    plural: "Elixirs of WD"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 9
+  - id: 149
+    name: "Elixir of CH"
+    plural: "Elixirs of CH"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 9
+  - id: 150
+    name: "Elixir of DX"
+    plural: "Elixirs of DX"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 9
+  - id: 151
+    name: "Elixir of AG"
+    plural: "Elixirs of AG"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 9
+  - id: 152
+    name: "Elixir of IN"
+    plural: "Elixirs of IN"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 9
+  - id: 153
+    name: "Elixir of ST"
+    plural: "Elixirs of ST"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 9
+  - id: 154
+    name: "magic potion"
+    plural: "magic potions"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 1000
+    common: 18
+  - id: 155
+    name: "strong magic potion"
+    plural: "strong magic potions"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 10
+  - id: 156
+    name: "olginroot"
+    plural: "olginroots"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 200
+    common: 4
+  - id: 157
+    name: "kairan stalk"
+    plural: "kairan stalks"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 150
+    common: 4
+  - id: 158
+    name: "bastard sword"
+    plural: "bastard swords"
+    type: 2
+    group: 6
+    row: 54
+    weight: 50
+    price: 1100
+    common: 0
+  - id: 159
+    name: "orc hook"
+    plural: "orc hooks"
+    type: 2
+    group: 4
+    row: 55
+    weight: 120
+    price: 600
+    common: 0
+  - id: 160
+    name: "short sword"
+    plural: "short swords"
+    type: 2
+    group: 3
+    row: 56
+    weight: 40
+    price: 450
+    common: 0
+  - id: 161
+    name: "sickle"
+    plural: "sickles"
+    type: 2
+    group: 1
+    row: 25
+    weight: 30
+    price: 250
+    common: 0
+  - id: 162
+    name: "fire-amulet"
+    plural: "fire-amulets"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 163
+    name: "amulet (blue)"
+    plural: "amulets (blue)"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 164
+    name: "deposit receipt"
+    plural: "deposit receipts"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 20
+    common: 0
+  - id: 165
+    name: "ring (red)"
+    plural: "rings (red)"
+    type: 516
+    group: 0
+    row: 1
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 166
+    name: "Expurgicum"
+    plural: "Expurgicum"
+    type: 4
+    group: 0
+    row: 8
+    weight: 60
+    price: 1000
+    common: 0
+  - id: 167
+    name: "recipe for Expurgicum"
+    plural: "recipe for Expurgicum"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 168
+    name: "Vomicum"
+    plural: "Vomicum"
+    type: 4
+    group: 0
+    row: 8
+    weight: 60
+    price: 1000
+    common: 0
+  - id: 169
+    name: "recipe for Vomicum"
+    plural: "recipe for Vomicum"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 170
+    name: "deposit receipt"
+    plural: "deposit receipts"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 20
+    common: 0
+  - id: 171
+    name: "coronet (silver)"
+    plural: "coronets (silver)"
+    type: 8196
+    group: 0
+    row: 4
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 172
+    name: "sabre"
+    plural: "sabres"
+    type: 2
+    group: 1
+    row: 57
+    weight: 60
+    price: 600
+    common: 0
+  - id: 173
+    name: "amulet (red)"
+    plural: "amulets (red)"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 174
+    name: "amulet (green)"
+    plural: "amulets (green)"
+    type: 2052
+    group: 0
+    row: 5
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 175
+    name: "Travia-amulet"
+    plural: "Travia-amulets"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 176
+    name: "deposit receipt"
+    plural: "deposit receipts"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 20
+    common: 0
+  - id: 177
+    name: "moon disk (red)"
+    plural: "moon disks (red)"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 200
+    common: 0
+  - id: 178
+    name: "two-handed sword"
+    plural: "two-handed swords"
+    type: 2
+    group: 6
+    row: 58
+    weight: 160
+    price: 5000
+    common: 0
+  - id: 179
+    name: "asthenil knife"
+    plural: "asthenil knives"
+    type: 2
+    group: 2
+    row: 73
+    weight: 10
+    price: 500
+    common: 0
+  - id: 180
+    name: "antidote"
+    plural: "antidote"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 1600
+    common: 0
+  - id: 181
+    name: "lump of ore"
+    plural: "lumps of ore"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 1
+    common: 0
+  - id: 182
+    name: "skull girdle"
+    plural: "skull girdles"
+    type: 384
+    group: 0
+    row: 0
+    weight: 10
+    price: 200
+    common: 0
+  - id: 183
+    name: "Girdle of Might"
+    plural: "Girdles of Might"
+    type: 384
+    group: 0
+    row: 0
+    weight: 10
+    price: 2000
+    common: 0
+  - id: 184
+    name: "bread bag (magic)"
+    plural: "bread bags (magic)"
+    type: 8
+    group: 1
+    row: 50
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 185
+    name: "waterskin (magic)"
+    plural: "waterskins (magic)"
+    type: 8
+    group: 0
+    row: 100
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 186
+    name: "recipe for healing potion"
+    plural: "recipe for healing potion"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 187
+    name: "key (crude)"
+    plural: "keys (crude)"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 188
+    name: "amulet"
+    plural: "amulets"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 200
+    common: 0
+  - id: 189
+    name: "glorifications"
+    plural: "glorifications"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 190
+    name: "membership list"
+    plural: "membership lists"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 191
+    name: "recipe book"
+    plural: "recipe books"
+    type: 4
+    group: 0
+    row: 15
+    weight: 30
+    price: 20
+    common: 0
+  - id: 192
+    name: "coins (red)"
+    plural: "coins (red)"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 2000
+    common: 0
+  - id: 193
+    name: "kukris dagger"
+    plural: "kukris daggers"
+    type: 2
+    group: 2
+    row: 10
+    weight: 30
+    price: 1000
+    common: 0
+  - id: 194
+    name: "bronze key"
+    plural: "bronze keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 200
+    common: 0
+  - id: 195
+    name: "rich golden key"
+    plural: "rich golden keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 200
+    common: 0
+  - id: 196
+    name: "helmet"
+    plural: "helmets"
+    type: 1
+    group: 0
+    row: 21
+    weight: 90
+    price: 20
+    common: 0
+  - id: 197
+    name: "chainmail shirt"
+    plural: "chainmail shirts"
+    type: 1
+    group: 10
+    row: 22
+    weight: 320
+    price: 4000
+    common: 0
+  - id: 198
+    name: "chainmail shirt"
+    plural: "chainmail shirts"
+    type: 1
+    group: 10
+    row: 23
+    weight: 320
+    price: 10000
+    common: 0
+  - id: 199
+    name: "sword"
+    plural: "swords"
+    type: 2
+    group: 3
+    row: 60
+    weight: 80
+    price: 2000
+    common: 0
+  - id: 200
+    name: "kukris mengbilar"
+    plural: "kukris mengbilars"
+    type: 2
+    group: 2
+    row: 35
+    weight: 20
+    price: 4000
+    common: 0
+  - id: 201
+    name: "rich silver key"
+    plural: "rich silver keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 202
+    name: "recipe for antidote"
+    plural: "recipe for antidote"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 203
+    name: "recipe for Hylailian Fire"
+    plural: "recipe for Hylailian Fire"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 204
+    name: "recipe for Elixir of Strength"
+    plural: "recipe for Elixir of Strength"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 205
+    name: "recipe for Elixir of Courage"
+    plural: "recipe for Elixir of Courage"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 206
+    name: "recipe for magic potion"
+    plural: "recipe for magic potion"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 207
+    name: "ring (blue)"
+    plural: "rings (blue)"
+    type: 640
+    group: 0
+    row: 0
+    weight: 10
+    price: 500
+    common: 0
+  - id: 208
+    name: "double bearded key"
+    plural: "double bearded keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 209
+    name: "copper key (big)"
+    plural: "copper keys (big)"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 210
+    name: "silver key"
+    plural: "silver keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 211
+    name: "golden key"
+    plural: "golden keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 212
+    name: "arrow key (red)"
+    plural: "arrow keys (red)"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 213
+    name: "silver helmet"
+    plural: "silver helmets"
+    type: 1
+    group: 0
+    row: 2
+    weight: 180
+    price: 1500
+    common: 0
+  - id: 214
+    name: "silver mace"
+    plural: "silver maces"
+    type: 2
+    group: 1
+    row: 19
+    weight: 110
+    price: 3000
+    common: 0
+  - id: 215
+    name: "silver jewelry"
+    plural: "pieces of silver jewelry"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 2000
+    common: 0
+  - id: 216
+    name: "spear"
+    plural: "spears"
+    type: 2
+    group: 5
+    row: 61
+    weight: 80
+    price: 1000
+    common: 0
+  - id: 217
+    name: "coronet (blue)"
+    plural: "coronets (blue)"
+    type: 8320
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 218
+    name: "throwing dagger"
+    plural: "throwing daggers"
+    type: 2
+    group: 8
+    row: 62
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 219
+    name: "bow key (red)"
+    plural: "bow keys (red)"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 200
+    common: 0
+  - id: 220
+    name: "ring (green)"
+    plural: "rings (green)"
+    type: 640
+    group: 0
+    row: 0
+    weight: 10
+    price: 2000
+    common: 0
+  - id: 221
+    name: "jewelry (red)"
+    plural: "pieces of jewelry (red)"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 8000
+    common: 0
+  - id: 222
+    name: "spectacled key (golden)"
+    plural: "spectacled keys (golden)"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 223
+    name: "anti-disease elixir"
+    plural: "anti-disease elixirs"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 224
+    name: "asthenil dagger"
+    plural: "asthenil daggers"
+    type: 2
+    group: 2
+    row: 74
+    weight: 20
+    price: 500
+    common: 0
+  - id: 225
+    name: "charcoal"
+    plural: "charcoal"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 2
+    common: 20
+  - id: 226
+    name: "Elixir of CR"
+    plural: "Elixirs of CR"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 0
+  - id: 227
+    name: "Elixir of WD"
+    plural: "Elixirs of WD"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 0
+  - id: 228
+    name: "Elixir of CH"
+    plural: "Elixirs of CH"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 0
+  - id: 229
+    name: "Elixir of DX"
+    plural: "Elixirs of DX"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 0
+  - id: 230
+    name: "Elixir of AG"
+    plural: "Elixirs of AG"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 0
+  - id: 231
+    name: "Elixir of IN"
+    plural: "Elixirs of IN"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 0
+  - id: 232
+    name: "Elixir of ST"
+    plural: "Elixirs of ST"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 4000
+    common: 0
+  - id: 233
+    name: "robe"
+    plural: "robes"
+    type: 4097
+    group: 10
+    row: 10
+    weight: 50
+    price: 50
+    common: 0
+  - id: 234
+    name: "shield (golden)"
+    plural: "shields (golden)"
+    type: 1
+    group: 9
+    row: 1
+    weight: 200
+    price: 2500
+    common: 0
+  - id: 235
+    name: "asthenil sword"
+    plural: "asthenil swords"
+    type: 2
+    group: 3
+    row: 75
+    weight: 80
+    price: 2000
+    common: 0
+  - id: 236
+    name: "miracle cure"
+    plural: "miracle cures"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 6000
+    common: 0
+  - id: 237
+    name: "sleeping potion"
+    plural: "sleeping potions"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 600
+    common: 0
+  - id: 238
+    name: "Miasthmaticum"
+    plural: "Miasthmatica"
+    type: 4
+    group: 0
+    row: 9
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 239
+    name: "Hylailian Fire"
+    plural: "Hylailian Fire"
+    type: 4
+    group: 0
+    row: 9
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 240
+    name: "recipe for strong healing potion"
+    plural: "recipe for strong healing potion"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 241
+    name: "recipe for miracle cure"
+    plural: "recipe for miracle cure"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 242
+    name: "recipe for sleeping potion"
+    plural: "recipe for sleeping potion"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 243
+    name: "recipe for strong magic potion"
+    plural: "recipe for strong magic potion"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 244
+    name: "recipe for Miasthmaticum"
+    plural: "recipe for Miasthmaticum"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 245
+    name: "coronet (green)"
+    plural: "coronets (green)"
+    type: 8196
+    group: 0
+    row: 4
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 246
+    name: "book"
+    plural: "books"
+    type: 4
+    group: 0
+    row: 11
+    weight: 30
+    price: 1000
+    common: 0
+  - id: 247
+    name: "jewelry (green)"
+    plural: "pieces of jewelry (green)"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 20
+    price: 50000
+    common: 0
+  - id: 248
+    name: "black statuette"
+    plural: "black statuettes"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 2000
+    common: 0
+  - id: 249
+    name: "lantern"
+    plural: "lanterns"
+    type: 4
+    group: 0
+    row: 12
+    weight: 15
+    price: 30
+    common: 0
+  - id: 250
+    name: "jewels"
+    plural: "jewels"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 2000
+    common: 5
+  - id: 251
+    name: "ring (silver)"
+    plural: "rings (silver)"
+    type: 516
+    group: 0
+    row: 7
+    weight: 10
+    price: 5000
+    common: 0
+  - id: 252
+    name: "Salamander Stone"
+    plural: "Salamander Stone"
+    type: 192
+    group: 0
+    row: 0
+    weight: 10
+    price: 5000
+    common: 0
+  - id: 253
+    name: "brooch"
+    plural: "brooch"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 5
+    price: 1000
+    common: 0
+  - id: 254
+    name: "heart key"
+    plural: "heart keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 255
+    name: "Sword of Artherion"
+    plural: "Sword of Artherion"
+    type: 2
+    group: 3
+    row: 64
+    weight: 80
+    price: 8500
+    common: 0
+  - id: 256
+    name: "Bow of Artherion"
+    plural: "Bow of Artherion"
+    type: 2
+    group: 7
+    row: 65
+    weight: 30
+    price: 7500
+    common: 0
+  - id: 257
+    name: "heavy crossbow"
+    plural: "heavy crossbows"
+    type: 2
+    group: 7
+    row: 66
+    weight: 220
+    price: 2500
+    common: 10
+  - id: 258
+    name: "throwing axe (golden)"
+    plural: "throwing axes (golden)"
+    type: 2
+    group: 8
+    row: 67
+    weight: 120
+    price: 400
+    common: 0
+  - id: 259
+    name: "skull key"
+    plural: "skull keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 260
+    name: "crystal"
+    plural: "crystals"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 200
+    common: 0
+  - id: 261
+    name: "wand"
+    plural: "wands"
+    type: 128
+    group: 0
+    row: 0
+    weight: 15
+    price: 500
+    common: 0
+  - id: 262
+    name: "illumination wand (green)"
+    plural: "illumination wands (green)"
+    type: 128
+    group: 0
+    row: 0
+    weight: 15
+    price: 500
+    common: 0
+  - id: 263
+    name: "illumination wand (orange)"
+    plural: "illumination wands (orange)"
+    type: 128
+    group: 0
+    row: 0
+    weight: 15
+    price: 500
+    common: 0
+  - id: 264
+    name: "crystal ball"
+    plural: "crystal balls"
+    type: 128
+    group: 0
+    row: 0
+    weight: 50
+    price: 5000
+    common: 0
+  - id: 265
+    name: "coronet"
+    plural: "coronets"
+    type: 8196
+    group: 0
+    row: 13
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 266
+    name: "skeleton key"
+    plural: "skeleton keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 267
+    name: "dried whirlweed"
+    plural: "dried whirlweed"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 700
+    common: 0
+  - id: 268
+    name: "clear fluid"
+    plural: "clear fluid"
+    type: 36
+    group: 1
+    row: 0
+    weight: 60
+    price: 2500
+    common: 0
+  - id: 269
+    name: "amulet part"
+    plural: "amulet parts"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 20
+    common: 0
+  - id: 270
+    name: "amulet part"
+    plural: "amulet parts"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 20
+    common: 0
+  - id: 271
+    name: "amulet part"
+    plural: "amulet parts"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 20
+    common: 0
+  - id: 272
+    name: "amulet part"
+    plural: "amulet parts"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 20
+    common: 0
+  - id: 273
+    name: "cast iron key"
+    plural: "cast iron keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 100
+    common: 0
+  - id: 274
+    name: "Orc sabre"
+    plural: "Orc sabres"
+    type: 2
+    group: 1
+    row: 68
+    weight: 100
+    price: 1200
+    common: 0
+  - id: 275
+    name: "Orc jewelry"
+    plural: "pieces if Orc jewelry"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 2
+    price: 10
+    common: 0
+  - id: 276
+    name: "Orc hatchet"
+    plural: "Orc hatchets"
+    type: 2
+    group: 1
+    row: 69
+    weight: 130
+    price: 900
+    common: 0
+  - id: 277
+    name: "gruuf shark"
+    plural: "gruuf sharks"
+    type: 2
+    group: 1
+    row: 70
+    weight: 180
+    price: 1200
+    common: 0
+  - id: 278
+    name: "ring armor"
+    plural: "ring armor"
+    type: 1
+    group: 10
+    row: 24
+    weight: 280
+    price: 3000
+    common: 0
+  - id: 279
+    name: "Salamander Stone"
+    plural: "Salamander Stones"
+    type: 192
+    group: 0
+    row: 0
+    weight: 10
+    price: 5000
+    common: 0
+  - id: 280
+    name: "Dwarf gold key"
+    plural: "Dwarf gold keys"
+    type: 128
+    group: 0
+    row: 0
+    weight: 2
+    price: 1500
+    common: 0
+  - id: 281
+    name: "copper key"
+    plural: "copper keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 282
+    name: "crescent moon amulet"
+    plural: "crescent moon amulets"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 2000
+    common: 0
+  - id: 283
+    name: "Orc-cloth armor"
+    plural: "Orc-cloth armors"
+    type: 1
+    group: 10
+    row: 14
+    weight: 40
+    price: 100
+    common: 0
+  - id: 284
+    name: "born thorn"
+    plural: "born thorns"
+    type: 2
+    group: 8
+    row: 71
+    weight: 30
+    price: 300
+    common: 0
+  - id: 285
+    name: "Orc-leather armor"
+    plural: "Orc-leather armors"
+    type: 1
+    group: 10
+    row: 8
+    weight: 200
+    price: 1
+    common: 0
+  - id: 286
+    name: "asthenil ring"
+    plural: "asthenil rings"
+    type: 640
+    group: 0
+    row: 0
+    weight: 10
+    price: 5000
+    common: 0
+  - id: 287
+    name: "green jewels"
+    plural: "green jewels"
+    type: 128
+    group: 0
+    row: 0
+    weight: 20
+    price: 200000
+    common: 0
+  - id: 288
+    name: "green coins"
+    plural: "green coins"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 30000
+    common: 0
+  - id: 289
+    name: "fish"
+    plural: "fishes"
+    type: 24
+    group: 1
+    row: 100
+    weight: 20
+    price: 1
+    common: 0
+  - id: 290
+    name: "fish"
+    plural: "fishes"
+    type: 24
+    group: 1
+    row: 20
+    weight: 10
+    price: 1
+    common: 0
+  - id: 291
+    name: "otter pelt"
+    plural: "otter pelts"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 100
+    common: 0
+  - id: 292
+    name: "ring (black)"
+    plural: "rings (black)"
+    type: 640
+    group: 0
+    row: 0
+    weight: 5
+    price: 300
+    common: 0
+  - id: 293
+    name: "lynx ear"
+    plural: "lynx ears"
+    type: 128
+    group: 0
+    row: 0
+    weight: 3
+    price: 10
+    common: 0
+  - id: 294
+    name: "sleeping bag"
+    plural: "sleeping bags"
+    type: 128
+    group: 0
+    row: 0
+    weight: 120
+    price: 650
+    common: 10
+  - id: 295
+    name: "copper cauldron"
+    plural: "copper cauldrons"
+    type: 128
+    group: 0
+    row: 0
+    weight: 200
+    price: 120
+    common: 15
+  - id: 296
+    name: "super healing potion"
+    plural: "super healing potions"
+    type: 36
+    group: 1
+    row: 0
+    weight: 60
+    price: 5000
+    common: 5
+  - id: 297
+    name: "document of the Anathematizer Order"
+    plural: "document of the Anathematizer Order"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 298
+    name: "mace"
+    plural: "maces"
+    type: 2
+    group: 1
+    row: 72
+    weight: 95
+    price: 2500
+    common: 0
+  - id: 299
+    name: "runish document"
+    plural: "runish documents"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 300
+    name: "lynx key"
+    plural: "lynx keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 301
+    name: "silver bow key"
+    plural: "silver bow keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 302
+    name: "pliers key"
+    plural: "pliers keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 303
+    name: "tin key"
+    plural: "tin keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 304
+    name: "small golden key"
+    plural: "small golden keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 305
+    name: "small silver key"
+    plural: "small silver keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 306
+    name: "iron key"
+    plural: "iron keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 307
+    name: "Lowangen key"
+    plural: "Lowangen key"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 308
+    name: "key (blue)"
+    plural: "keys (blue)"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 309
+    name: "dried loneberry"
+    plural: "dried loneberries"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 70
+    common: 0
+  - id: 310
+    name: "dried loneberry"
+    plural: "dried loneberries"
+    type: 52
+    group: 0
+    row: 0
+    weight: 1
+    price: 70
+    common: 0
+  - id: 311
+    name: "leather pants"
+    plural: "leather pants"
+    type: 1
+    group: 5
+    row: 4
+    weight: 50
+    price: 30
+    common: 0
+  - id: 312
+    name: "leather boots"
+    plural: "leather boots"
+    type: 1
+    group: 14
+    row: 6
+    weight: 75
+    price: 90
+    common: 0
+  - id: 313
+    name: "leather vest"
+    plural: "leather vests"
+    type: 1
+    group: 10
+    row: 14
+    weight: 120
+    price: 500
+    common: 0
+  - id: 314
+    name: "parchments"
+    plural: "parchments"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 315
+    name: "fire powder"
+    plural: "fire powder"
+    type: 4
+    group: 0
+    row: 16
+    weight: 5
+    price: 100
+    common: 0
+  - id: 316
+    name: "stone medallion"
+    plural: "stone medallions"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 317
+    name: "Orc bow"
+    plural: "Orc bows"
+    type: 2
+    group: 7
+    row: 7
+    weight: 20
+    price: 5
+    common: 0
+  - id: 318
+    name: "demon book"
+    plural: "demon books"
+    type: 4
+    group: 0
+    row: 3
+    weight: 30
+    price: 1000
+    common: 0
+  - id: 319
+    name: "Magistrate's document"
+    plural: "Magistrate's documents"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 1000
+    common: 0
+  - id: 320
+    name: "jewel"
+    plural: "jewels"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 321
+    name: "mirror amulet"
+    plural: "mirror amulets"
+    type: 2176
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 322
+    name: "wine"
+    plural: "wine"
+    type: 8
+    group: 0
+    row: 5
+    weight: 40
+    price: 4000
+    common: 0
+  - id: 323
+    name: "wristband (red)"
+    plural: "wristbands (red)"
+    type: 1152
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 324
+    name: "wristband (green)"
+    plural: "wristbands (green)"
+    type: 1152
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 325
+    name: "key ring"
+    plural: "key rings"
+    type: 4
+    group: 0
+    row: 17
+    weight: 100
+    price: 20
+    common: 15
+  - id: 326
+    name: "swamp rantzy"
+    plural: "swamp rantzies"
+    type: 128
+    group: 0
+    row: 0
+    weight: 500
+    price: 500
+    common: 0
+  - id: 327
+    name: "helmet"
+    plural: "helmets"
+    type: 1
+    group: 0
+    row: 25
+    weight: 10
+    price: 5000
+    common: 0
+  - id: 328
+    name: "dragon claw"
+    plural: "dragon claws"
+    type: 128
+    group: 0
+    row: 0
+    weight: 10
+    price: 1000
+    common: 0
+  - id: 329
+    name: "cult-document"
+    plural: "cult-documents"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 330
+    name: "package"
+    plural: "packages"
+    type: 128
+    group: 0
+    row: 0
+    weight: 50
+    price: 10
+    common: 0
+  - id: 331
+    name: "document"
+    plural: "documents"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 332
+    name: "document"
+    plural: "documents"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 333
+    name: "swamp rantzy-document"
+    plural: "swamp rantzy-documents"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 334
+    name: "heather"
+    plural: "heathers"
+    type: 4
+    group: 0
+    row: 18
+    weight: 10
+    price: 100
+    common: 0
+  - id: 335
+    name: "heather"
+    plural: "heathers"
+    type: 4
+    group: 0
+    row: 18
+    weight: 10
+    price: 100
+    common: 0
+  - id: 336
+    name: "Noctrux-document"
+    plural: "Noctrux-documents"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 337
+    name: "crystal ball"
+    plural: "crystal balls"
+    type: 128
+    group: 0
+    row: 0
+    weight: 50
+    price: 200
+    common: 0
+  - id: 338
+    name: "recipe for money crapper"
+    plural: "recipe for money crapper"
+    type: 4
+    group: 0
+    row: 2
+    weight: 5
+    price: 20
+    common: 0
+  - id: 339
+    name: "money crapper"
+    plural: "money crappers"
+    type: 128
+    group: 0
+    row: 0
+    weight: 5
+    price: 20
+    common: 0
+  - id: 340
+    name: "sword"
+    plural: "swords"
+    type: 2
+    group: 3
+    row: 0
+    weight: 90
+    price: 1000
+    common: 0
+  - id: 341
+    name: "phial"
+    plural: "phials"
+    type: 36
+    group: 1
+    row: 0
+    weight: 10
+    price: 10
+    common: 0
+  - id: 342
+    name: "cart-grease"
+    plural: "cart-grease"
+    type: 128
+    group: 0
+    row: 0
+    weight: 50
+    price: 20
+    common: 0
+  - id: 343
+    name: "crank"
+    plural: "cranks"
+    type: 128
+    group: 0
+    row: 0
+    weight: 20
+    price: 30
+    common: 0
+  - id: 344
+    name: "chain"
+    plural: "chains"
+    type: 128
+    group: 0
+    row: 0
+    weight: 50
+    price: 10
+    common: 0
+  - id: 345
+    name: "dragon head ring"
+    plural: "dragon head rings"
+    type: 704
+    group: 0
+    row: 0
+    weight: 10
+    price: 500
+    common: 0
+  - id: 346
+    name: "document"
+    plural: "documents"
+    type: 4
+    group: 0
+    row: 3
+    weight: 5
+    price: 20
+    common: 0
+  - id: 347
+    name: "flame key"
+    plural: "flame keys"
+    type: 4
+    group: 0
+    row: 17
+    weight: 10
+    price: 20
+    common: 0
+  - id: 348
+    name: "dragon slayer"
+    plural: "dragon slayer"
+    type: 2
+    group: 6
+    row: 76
+    weight: 150
+    price: 5000
+    common: 0
+  - id: 349
+    name: "two-handed sword"
+    plural: "two-handed swords"
+    type: 66
+    group: 6
+    row: 58
+    weight: 160
+    price: 1350
+    common: 0
+  - id: 350
+    name: "Phex' helmet"
+    plural: "Phex' helmets"
+    type: 1
+    group: 0
+    row: 25
+    weight: 10
+    price: 5000
+    common: 0
+  - id: 351
+    name: "Phex' shield"
+    plural: "Phex' shields"
+    type: 1
+    group: 9
+    row: 1
+    weight: 200
+    price: 2500
+    common: 0
+  - id: 352
+    name: "Ducats"
+    plural: "Ducats"
+    type: 65535
+    group: 255
+    row: 255
+    weight: 65535
+    price: 16711425
+    common: 255
+
+# a weapon's numbers; an item points here with its row
+weapons:
+  - id: 0
+    damage: "1d6+4"
+    strength_over: 14
+    breakage: 2
+    missile_row: -1
+    attack: 0
+    parry: 0
+    picture: 2
+  - id: 1
+    damage: "1d6+1"
+    strength_over: 14
+    breakage: 6
+    missile_row: -1
+    attack: -1
+    parry: -3
+    picture: 1
+  - id: 2
+    damage: "1d6+3"
+    strength_over: 15
+    breakage: 2
+    missile_row: -1
+    attack: 0
+    parry: 0
+    picture: 2
+  - id: 3
+    damage: "1d6"
+    strength_over: 16
+    breakage: 4
+    missile_row: -1
+    attack: -3
+    parry: -4
+    picture: 0
+  - id: 4
+    damage: "1d6+3"
+    strength_over: null
+    breakage: 5
+    missile_row: 1
+    attack: 0
+    parry: -3
+    picture: 6
+  - id: 5
+    damage: "1d6+2"
+    strength_over: 15
+    breakage: 1
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 2
+  - id: 6
+    damage: "1d6+4"
+    strength_over: 14
+    breakage: 5
+    missile_row: -1
+    attack: 0
+    parry: -3
+    picture: 3
+  - id: 7
+    damage: "1d6+3"
+    strength_over: null
+    breakage: 0
+    missile_row: 3
+    attack: 0
+    parry: 0
+    picture: 4
+  - id: 8
+    damage: "2d6+4"
+    strength_over: 14
+    breakage: 3
+    missile_row: -1
+    attack: -1
+    parry: -4
+    picture: 3
+  - id: 9
+    damage: "1d6+6"
+    strength_over: null
+    breakage: 0
+    missile_row: 5
+    attack: 0
+    parry: 0
+    picture: 4
+  - id: 10
+    damage: "1d6+1"
+    strength_over: 15
+    breakage: 3
+    missile_row: -1
+    attack: -2
+    parry: -3
+    picture: 0
+  - id: 11
+    damage: "1d6+3"
+    strength_over: null
+    breakage: 4
+    missile_row: 2
+    attack: -1
+    parry: -3
+    picture: 5
+  - id: 12
+    damage: "1d6+1"
+    strength_over: null
+    breakage: 0
+    missile_row: 0
+    attack: 0
+    parry: 0
+    picture: 5
+  - id: 13
+    damage: "2d6+4"
+    strength_over: 14
+    breakage: 3
+    missile_row: -1
+    attack: -2
+    parry: -3
+    picture: 2
+  - id: 14
+    damage: "1d6+4"
+    strength_over: null
+    breakage: 0
+    missile_row: 4
+    attack: 0
+    parry: 0
+    picture: 4
+  - id: 15
+    damage: "1d6+5"
+    strength_over: 15
+    breakage: 5
+    missile_row: -1
+    attack: -1
+    parry: -3
+    picture: 1
+  - id: 16
+    damage: "1d6"
+    strength_over: 16
+    breakage: 6
+    missile_row: -1
+    attack: -2
+    parry: -3
+    picture: 0
+  - id: 17
+    damage: "1d6+3"
+    strength_over: null
+    breakage: 4
+    missile_row: 2
+    attack: -1
+    parry: -4
+    picture: 5
+  - id: 18
+    damage: "1d6+3"
+    strength_over: 19
+    breakage: 7
+    missile_row: -1
+    attack: -1
+    parry: -4
+    picture: 1
+  - id: 19
+    damage: "1d6+4"
+    strength_over: 13
+    breakage: 1
+    missile_row: -1
+    attack: 0
+    parry: -2
+    picture: 1
+  - id: 20
+    damage: "1d6+3"
+    strength_over: 16
+    breakage: 3
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 2
+  - id: 21
+    damage: "1d6+3"
+    strength_over: 16
+    breakage: 3
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 2
+  - id: 22
+    damage: "1d6+1"
+    strength_over: 15
+    breakage: 5
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 1
+  - id: 23
+    damage: "1d6"
+    strength_over: 19
+    breakage: 2
+    missile_row: -1
+    attack: 0
+    parry: -6
+    picture: 1
+  - id: 24
+    damage: "1d6"
+    strength_over: null
+    breakage: 4
+    missile_row: 0
+    attack: -3
+    parry: -4
+    picture: 5
+  - id: 25
+    damage: "1d6+2"
+    strength_over: 17
+    breakage: 5
+    missile_row: -1
+    attack: -3
+    parry: -4
+    picture: 2
+  - id: 26
+    damage: "1d6+3"
+    strength_over: 17
+    breakage: 6
+    missile_row: -1
+    attack: -3
+    parry: -4
+    picture: 2
+  - id: 27
+    damage: "2d6+3"
+    strength_over: 15
+    breakage: 2
+    missile_row: -1
+    attack: -2
+    parry: -4
+    picture: 1
+  - id: 28
+    damage: "1d6+3"
+    strength_over: 15
+    breakage: 3
+    missile_row: -1
+    attack: 0
+    parry: -3
+    picture: 2
+  - id: 29
+    damage: "1d6+4"
+    strength_over: 15
+    breakage: 5
+    missile_row: -1
+    attack: -1
+    parry: -3
+    picture: 1
+  - id: 30
+    damage: "1d6+2"
+    strength_over: 13
+    breakage: 6
+    missile_row: -1
+    attack: -2
+    parry: -3
+    picture: 1
+  - id: 31
+    damage: "1d6+3"
+    strength_over: 18
+    breakage: 4
+    missile_row: -1
+    attack: -1
+    parry: -1
+    picture: 2
+  - id: 32
+    damage: "3d6+3"
+    strength_over: 17
+    breakage: 4
+    missile_row: -1
+    attack: -3
+    parry: -4
+    picture: 1
+  - id: 33
+    damage: "1d6+1"
+    strength_over: 16
+    breakage: 4
+    missile_row: -1
+    attack: -2
+    parry: -3
+    picture: 2
+  - id: 34
+    damage: "1d6+2"
+    strength_over: 15
+    breakage: 4
+    missile_row: -1
+    attack: -2
+    parry: -3
+    picture: 2
+  - id: 35
+    damage: "1d6+1"
+    strength_over: 16
+    breakage: 7
+    missile_row: -1
+    attack: -3
+    parry: -4
+    picture: 2
+  - id: 36
+    damage: "1d6+2"
+    strength_over: 15
+    breakage: 2
+    missile_row: -1
+    attack: -1
+    parry: -2
+    picture: 2
+  - id: 37
+    damage: "2d6+2"
+    strength_over: 15
+    breakage: 3
+    missile_row: -1
+    attack: -2
+    parry: -2
+    picture: 2
+  - id: 38
+    damage: "1d6+3"
+    strength_over: 15
+    breakage: 2
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 2
+  - id: 39
+    damage: "1d6+5"
+    strength_over: 14
+    breakage: 2
+    missile_row: -1
+    attack: -1
+    parry: -2
+    picture: 2
+  - id: 40
+    damage: "1d6+6"
+    strength_over: 15
+    breakage: 1
+    missile_row: -1
+    attack: -2
+    parry: -2
+    picture: 2
+  - id: 41
+    damage: "1d6+4"
+    strength_over: 16
+    breakage: 3
+    missile_row: -1
+    attack: -1
+    parry: -3
+    picture: 1
+  - id: 42
+    damage: "1d6+5"
+    strength_over: 14
+    breakage: 1
+    missile_row: -1
+    attack: -1
+    parry: -2
+    picture: 1
+  - id: 43
+    damage: "1d6+3"
+    strength_over: 16
+    breakage: 4
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 2
+  - id: 44
+    damage: "1d6+4"
+    strength_over: 14
+    breakage: 2
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 2
+  - id: 45
+    damage: "1d6+6"
+    strength_over: 15
+    breakage: 3
+    missile_row: -1
+    attack: -1
+    parry: -3
+    picture: 2
+  - id: 46
+    damage: "1d6+2"
+    strength_over: null
+    breakage: 0
+    missile_row: 1
+    attack: 0
+    parry: 0
+    picture: 5
+  - id: 47
+    damage: "1d6+3"
+    strength_over: 13
+    breakage: 4
+    missile_row: -1
+    attack: 0
+    parry: -2
+    picture: 2
+  - id: 48
+    damage: "1d6+4"
+    strength_over: 13
+    breakage: 2
+    missile_row: -1
+    attack: -2
+    parry: -4
+    picture: 3
+  - id: 49
+    damage: "1d6+5"
+    strength_over: 14
+    breakage: 2
+    missile_row: -1
+    attack: -1
+    parry: -3
+    picture: 3
+  - id: 50
+    damage: "1d6+4"
+    strength_over: null
+    breakage: 0
+    missile_row: -1
+    attack: 0
+    parry: 0
+    picture: 5
+  - id: 51
+    damage: "1d6+3"
+    strength_over: 15
+    breakage: 2
+    missile_row: -1
+    attack: 0
+    parry: 0
+    picture: 2
+  - id: 52
+    damage: "1d6+3"
+    strength_over: 15
+    breakage: 2
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 0
+  - id: 53
+    damage: {count: 0, sides: 6, code: 1, plus: 0}
+    strength_over: null
+    breakage: 0
+    missile_row: -1
+    attack: 0
+    parry: 0
+    picture: 4
+  - id: 54
+    damage: "1d6+5"
+    strength_over: 14
+    breakage: -5
+    missile_row: -1
+    attack: -2
+    parry: -3
+    picture: 2
+  - id: 55
+    damage: "1d6+10"
+    strength_over: 14
+    breakage: -99
+    missile_row: -1
+    attack: -2
+    parry: -8
+    picture: 3
+  - id: 56
+    damage: "1d6+2"
+    strength_over: 15
+    breakage: -99
+    missile_row: -1
+    attack: 2
+    parry: -1
+    picture: 2
+  - id: 57
+    damage: "1d6+3"
+    strength_over: 15
+    breakage: 0
+    missile_row: -1
+    attack: 0
+    parry: 0
+    picture: 2
+  - id: 58
+    damage: "2d6+4"
+    strength_over: 14
+    breakage: -99
+    missile_row: -1
+    attack: -3
+    parry: -4
+    picture: 2
+  - id: 59
+    damage: "1d6+4"
+    strength_over: 14
+    breakage: -99
+    missile_row: -1
+    attack: 2
+    parry: 2
+    picture: 2
+  - id: 60
+    damage: "1d6+4"
+    strength_over: 14
+    breakage: 0
+    missile_row: -1
+    attack: 2
+    parry: 0
+    picture: 2
+  - id: 61
+    damage: "1d6+3"
+    strength_over: null
+    breakage: 5
+    missile_row: 6
+    attack: 1
+    parry: 1
+    picture: 6
+  - id: 62
+    damage: "1d6"
+    strength_over: null
+    breakage: 4
+    missile_row: 7
+    attack: -3
+    parry: -4
+    picture: 5
+  - id: 63
+    damage: "1d6+1"
+    strength_over: 15
+    breakage: -99
+    missile_row: -1
+    attack: 0
+    parry: 0
+    picture: 1
+  - id: 64
+    damage: "1d6+5"
+    strength_over: 14
+    breakage: -5
+    missile_row: -1
+    attack: 3
+    parry: -1
+    picture: 2
+  - id: 65
+    damage: "1d6+6"
+    strength_over: null
+    breakage: 0
+    missile_row: 8
+    attack: 0
+    parry: 0
+    picture: 4
+  - id: 66
+    damage: "1d6+7"
+    strength_over: null
+    breakage: 0
+    missile_row: 9
+    attack: 0
+    parry: 0
+    picture: 4
+  - id: 67
+    damage: "1d6+3"
+    strength_over: null
+    breakage: 2
+    missile_row: 2
+    attack: -1
+    parry: -4
+    picture: 5
+  - id: 68
+    damage: "1d6+4"
+    strength_over: 14
+    breakage: 4
+    missile_row: -1
+    attack: -5
+    parry: -5
+    picture: 2
+  - id: 69
+    damage: "1d6+5"
+    strength_over: 14
+    breakage: 4
+    missile_row: -1
+    attack: -5
+    parry: -5
+    picture: 3
+  - id: 70
+    damage: "1d6+6"
+    strength_over: 15
+    breakage: 2
+    missile_row: -1
+    attack: -2
+    parry: -4
+    picture: 3
+  - id: 71
+    damage: "1d6+2"
+    strength_over: null
+    breakage: 4
+    missile_row: 10
+    attack: -1
+    parry: -3
+    picture: 5
+  - id: 72
+    damage: "1d6+4"
+    strength_over: 13
+    breakage: -99
+    missile_row: -1
+    attack: 0
+    parry: -1
+    picture: 1
+  - id: 73
+    damage: "1d6"
+    strength_over: 16
+    breakage: 0
+    missile_row: -1
+    attack: -3
+    parry: -4
+    picture: 0
+  - id: 74
+    damage: "1d6+1"
+    strength_over: 15
+    breakage: 0
+    missile_row: -1
+    attack: -2
+    parry: -3
+    picture: 0
+  - id: 75
+    damage: "1d6+4"
+    strength_over: 14
+    breakage: 0
+    missile_row: -1
+    attack: 0
+    parry: 0
+    picture: 2
+  - id: 76
+    damage: "1d6+3"
+    strength_over: 15
+    breakage: -99
+    missile_row: -1
+    attack: -2
+    parry: -4
+    picture: 2
+
+# armour's numbers; an item points here with its row
+armour:
+  - id: 0
+    armour: 1
+    hindrance: 0
+  - id: 1
+    armour: 2
+    hindrance: 1
+  - id: 2
+    armour: 3
+    hindrance: 2
+  - id: 3
+    armour: 1
+    hindrance: 0
+  - id: 4
+    armour: 0
+    hindrance: 0
+  - id: 5
+    armour: 0
+    hindrance: 0
+  - id: 6
+    armour: 0
+    hindrance: 0
+  - id: 7
+    armour: 0
+    hindrance: 0
+  - id: 8
+    armour: 3
+    hindrance: 3
+  - id: 9
+    armour: 5
+    hindrance: 4
+  - id: 10
+    armour: 0
+    hindrance: 0
+  - id: 11
+    armour: 0
+    hindrance: 0
+  - id: 12
+    armour: 2
+    hindrance: 1
+  - id: 13
+    armour: 1
+    hindrance: 0
+  - id: 14
+    armour: 2
+    hindrance: 2
+  - id: 15
+    armour: 4
+    hindrance: 4
+  - id: 16
+    armour: 3
+    hindrance: 3
+  - id: 17
+    armour: 2
+    hindrance: 1
+  - id: 18
+    armour: 1
+    hindrance: 1
+  - id: 19
+    armour: 1
+    hindrance: 0
+  - id: 20
+    armour: 1
+    hindrance: 1
+  - id: 21
+    armour: 1
+    hindrance: 0
+  - id: 22
+    armour: 2
+    hindrance: 4
+  - id: 23
+    armour: 5
+    hindrance: 3
+  - id: 24
+    armour: 4
+    hindrance: 3
+  - id: 25
+    armour: 3
+    hindrance: 0
+
+# change to the damage in each distance band (-99: out of reach)
+ranged:
+  - id: 0
+    bands: [1, 0, 0, -1, -99, -99, -99]
+    last: 6
+  - id: 1
+    bands: [1, 1, 0, 0, -1, -99, -99]
+    last: 6
+  - id: 2
+    bands: [2, 1, 0, 0, 0, -99, -99]
+    last: 7
+  - id: 3
+    bands: [1, 1, 0, 0, 0, -1, -99]
+    last: 4
+  - id: 4
+    bands: [2, 2, 1, 0, 0, -1, -2]
+    last: 4
+  - id: 5
+    bands: [2, 2, 1, 0, -1, -2, -3]
+    last: 3
+  - id: 6
+    bands: [2, 2, 1, 1, 0, 0, -1]
+    last: 4
+  - id: 7
+    bands: [9, 9, 9, 9, 9, 9, 9]
+    last: 2
+  - id: 8
+    bands: [5, 5, 4, 3, 3, 2, 1]
+    last: 4
+  - id: 9
+    bands: [3, 3, 2, 1, 0, -1, -2]
+    last: 3
+  - id: 10
+    bands: [1, 1, 0, 0, 0, -1, -99]
+    last: 4

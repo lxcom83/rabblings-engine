@@ -1,0 +1,48 @@
+# The engine's parts for newer games
+
+Every part below is shared: it knows no game by name, needs nothing outside this folder, and can be used by itself. Each file starts with a short list of what it can be asked to do. They were made for games newer than the ones the engine plays today, and for our own games; the older games use only the looks, and only when the player chooses them.
+
+See them all at work in `showcase/index.html` (the Old Keep). Its art, sounds and creatures are made by the engine itself.
+
+| Part | File | What it gives |
+|---|---|---|
+| Modern looks | `render/looks.js` | Lamps and sunlight with shadows, surface depth, soft corners, glow, haze, mist, colour. It works on the finished picture, so any game can have it with one line. Off means exactly the old picture |
+| A game's looks | `render/gamelooks.js`, `rulesets/<game>/looks.yaml` | Which places have which mood, and which things give light. Plain YAML |
+| Sky | `render/sky.js` | Sun, moon, stars and clouds by the hour, and the light they give |
+| Particles | `render/particles.js` | Rain, snow, dust, leaves, fireflies, fire, smoke, sparks, splashes, magic |
+| Land | `render/terrain.js` | Hills from heights, ground pictures blended by height and steepness, water, trees and grass, shaping by brush |
+| Models | `render/models.js` | `.glb` models with bones. One "actor" is a model or flat pictures; the game asks for "walk" or "attack" either way |
+| Solid worlds | `world/solid.js` | Rays, line of sight, and bodies that walk, step up, jump, swim, climb and slide through any shape; things that fall, bounce and roll |
+| Path-finding | `world/nav.js` | The way round walls, up stairs and over bridges, in maps of squares or in any solid world |
+| Sound that comes from somewhere | `audio/space.js` | Direction, distance, muffling behind walls, echo by the size of the room |
+| Made-up sounds | `audio/foley.js` | Fire, wind, water, steps, doors, creatures, spells: 21 sounds made from sums |
+
+## Giving a game the modern looks
+
+1. Load `render/looks.js` and `render/gamelooks.js` after `render/view3d.js`.
+2. Write `rulesets/<game>/looks.yaml` (copy a neighbour's).
+3. Call `RabGameLooks.start({...})` with where the lamps are, what sort of place this is, and a function that stops the game darkening its own picture. That last one matters: a game that already fades into the dark comes out far too dark otherwise.
+
+It starts on Classic. To try it in any game now, add `?looks=1` to the address; `?looks=0` turns it off again.
+
+## Things to know
+
+- **Models:** save one `.glb` with everything inside it. A model that points at other files is refused, in words, because the engine never fetches anything by itself. Clips are found by name ("Walk_Cycle", "Bite01"), and a model with no clips still bobs, lunges and falls. `showcase/scamp.glb` is a sample to open in Blender.
+- **Speed:** the looks step down by themselves on a slow machine (high, medium, low). `L.stats` says where they are.
+- **Units:** pass `unit`, the number of world units in a metre, or lamps will be too strong or too weak.
+- **Tests:** `node tests/world.js`, `python3 tests/modules.py`, `python3 tests/showcase.py`.
+
+## Migration notes
+
+- `ui.sound` in `underworld/game.js` now also says where a sound happened (x, y, z). A page that ignores the extra words works as before.
+- `audio/mixer.js` gained `buffer(name)`, `setMusicVolume(0..1)`, a third state for `music` (a song played once), and takes songs already read as well as XMI bytes. Older calls work as before.
+- `lib/three.min.js` is gone; use `lib/three/three.min.js` (the same file).
+- The map editor gained a kind of thing called `lamp` (names: torch, fire, lantern, crystal, glow). Older maps are not affected; a game that does not know lamps can leave them out.
+
+## Not done yet
+
+- The modern looks are an option in Xeen's own panel. Underworld, Thunderscape and Quarantine declare it (and, for the first two, "Where sounds come from") with their other options, but the panel that shows those is still to be agreed. Doom and Star Trail take only `?looks=1`.
+- Quarantine, Doom, Xeen and Star Trail do not use the directional sound yet.
+- Trees and other flat things cast no shadow of their own shape.
+- Rooms beyond closed walls are still drawn. Today's maps are small enough for that; very large ones will need it.
+- Playing together, headsets, and saves that follow you between devices.

@@ -70,7 +70,7 @@ const forms=[once('final1 forms',[{say:F(117)},{move:sq(21,17)}])];
 // the flame key opens the door at T4 and sticks in the lock (F118); the guards behind it come (monsters 64 and 119), and
 // one of them carries a document (F85)
 const keyDoor=[{has:'flame key',do:[once('final1 key door',[{say:F(118)},{take:'flame key'},
-  {fight:{like:'TRAP1',monsters:[[64,2],[119,3]]}},{say:F(85)},{give:'document'},{cell:sq(1,12),model:13}])]}];
+  {fight:{like:'TRAP1',monsters:[[64,2],[119,3]]}},{say:F(85)},{give:'#346'},{cell:sq(1,12),model:13}])]}];
 
 // false walls (F120): the hero in play sees through them
 const falseWall=(flag,cell)=>[once(flag,[{pick:'best:Perception'},{say:F(120),fill:['name']},{cell,model:7}])];
@@ -95,7 +95,8 @@ const script={map:'FINAL1',height:22,start:[],events:[
   step([sq(18,1),sq(19,2),sq(20,2),sq(21,1)],gateFalls),
   step([sq(27,1),sq(27,2),sq(27,3)],wallGone),
   // back up into the house in Tjolmar
-  face([sq(28,0)],[yesNo(F(116),[{move:'F12',map:'TJOLMAR'}])]),
+  // (after the last battle that is the end of the story: s117:86c)
+  face([sq(28,0)],[yesNo(F(116),[{if:'final3 last battle',do:[{ending:'won'}],else:[{move:'F12',map:'TJOLMAR'}]}])]),
   face([sq(30,20)],[{move:'^20',map:'FINAL2'}]),
   face([sq(19,1)],gate),
   face([sq(15,1),sq(15,3)],skull),

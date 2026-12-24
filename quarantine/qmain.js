@@ -44,7 +44,7 @@ const FX=316,FY=379,FOG=[3,26];
 const V=RabView3D.create({onError:e=>{console.error(e);$('hud').textContent='Something went wrong: '+(e.message||e)+'. The game carries on; Escape opens the menu.';},parent:$('wrap'),before:$('screen'),lens:{fx:FX,fy:FY,w:320,h:200},preserve:true,minSize:[320,200],near:0.05,far:400});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
 QWORLD.picture=c=>V.picture(c);
-const HOW=RabOptions.game('quarantine',[{k:'view',name:'View',c:'the cockpit window',r:'the road across the whole screen',why:'Draw the city behind the whole cockpit, not only through its window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and signs while keeping hard edges.'}],(s)=>{V.setView({full:s.view==='r'});V.setUpscale(s.textures==='r'?'scale2x':'orig');});
+const HOW=RabOptions.game('quarantine',[{k:'view',name:'View',c:'the cockpit window',r:'the road across the whole screen',why:'Draw the city behind the whole cockpit, not only through its window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and signs while keeping hard edges.'},{...RabGameLooks.OPTION}],(s,k)=>{if((k==='looks'||k===null)&&RabGameLooks.current)RabGameLooks.current.choose(s.looks==='r');V.setView({full:s.view==='r'});V.setUpscale(s.textures==='r'?'scale2x':'orig');});
 V.canvas.style.zIndex=0;$('screen').style.zIndex=1;const scene=V.scene,camera=V.camera,THREE=V.THREE;
 /* the sky turns with the cab: the picture scrolls about one pixel per pixel of view */
 const skyCan=document.createElement('canvas');skyCan.width=320;skyCan.height=200;const skyTex=V.texture(skyCan,{upscale:false});   /* redrawn every frame, so never copied */
@@ -122,12 +122,14 @@ function walkable(D){const M=D.M,SQ=8,hs=new Map(),G=new Map();const top=(x,z)=>
   const path=[];for(let s=to;s;s=back.get(s)){const [tx,ty]=s.split(',').map(Number);path.unshift(spot(tx,ty,road)||spot(tx,ty,null)||{x:(tx+.5)*SQ,z:(ty+.5)*SQ});}
   const [fx,fy]=from.split(',').map(Number),dir=links(fx,fy)[0];
   return {from:path[0],to:path[path.length-1],road,yaw:dir?dir[2]:0,squares:best.length,steps:dist.get(to),path};}
+/* modern looks (render/gamelooks.js; off unless the player chooses them): the cab's headlights and a night sky */
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/quarantine/looks.yaml',store:RabGameLooks.kept(()=>HOW),unit:1,ownLight:on=>{if(D)V.setFog(on?D.shade:null,FOG[0],FOG[1]);},place:()=>'city'}):null;
 async function newGame(){await enterDistrict(+(Q.get('city')||START.district),null);GM.st.money=START.money;GM.st.armour=START.armour;GM.st.ammo=START.ammo;}
 async function enterDistrict(no,keep){go({draw(S){S.setPal(files.wait.pal);S.clear(0);S.pic(files.wait,0,0);S.bright=1;}});
  await new Promise(r=>setTimeout(r,30));SND.stopEngine();
  D=await QWORLD.build(THREE,src,no);D.no=no;
  scene.children.slice().forEach(c=>scene.remove(c));scene.add(D.group);
- V.setFog(D.shade,FOG[0],FOG[1]);
+ if(LOOKS&&LOOKS.on)V.setFog(null);else V.setFog(D.shade,FOG[0],FOG[1]);
  {const id=new ImageData(320,200);for(let i=0;i<64000;i++){const v=D.sky.px[i];id.data[i*4]=D.sky.pal[v*3];id.data[i*4+1]=D.sky.pal[v*3+1];id.data[i*4+2]=D.sky.pal[v*3+2];id.data[i*4+3]=255;}skyRGB=id;}
  scene.background=skyTex;
  if(!files.ldoor){files.ldoor=await img('LDOOR35');files.uzi=await spr('UZISPR2');}

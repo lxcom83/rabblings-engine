@@ -84,7 +84,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
     try{if(tick)tick(dt,now);if(!selfDraw)render();}
     catch(e){/* one bad frame must not stop the game: the loop carries on, and the error is told once, in words */
       const m=String(e&&e.message||e);if(m!==lastErr){lastErr=m;if(onError)try{onError(e);}catch(x){}else setTimeout(()=>{throw e;},0);}}}
-  function start(t,opt){tick=t||tick;selfDraw=!!(opt&&opt.selfDraw);if(!raf){last=0;raf=root.requestAnimationFrame(frame);}}
+  function start(t,opt){if(t){tick=t;selfDraw=!!(opt&&opt.selfDraw);}if(!raf){last=0;raf=root.requestAnimationFrame(frame);}}
   function stop(){if(raf)root.cancelAnimationFrame(raf);raf=0;}
   function render(){const px=V.windowPx;if(!px){renderer.render(scene,camera);return;}
     const sz=renderer.getSize(new T.Vector2());renderer.setScissorTest(false);renderer.setViewport(0,0,sz.x,sz.y);renderer.clear();

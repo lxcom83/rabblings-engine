@@ -3,6 +3,7 @@
 // Reads: CC and CUR archives, palettes, sprites, maps (maze .dat), map contents (.mob) and the monster list.
 (function(root){
 'use strict';
+const TXT=(typeof module!=='undefined'&&module.exports)?require('../lib/text.js'):root.RabText;   /* old code pages (lib/text.js) */
 
 // ---------- archives (.CC game data, .CUR starting state) ----------
 // Names are not stored, only a 16-bit number made from the name.
@@ -34,7 +35,7 @@ function readPalette(b){const p=new Uint8Array(768);for(let i=0;i<768;i++)p[i]=M
 // A sprite file is a list of frames; each frame is one or two picture pieces ("cells") drawn on top of each other.
 const STEPS=[0,1,1,1,2,2,3,3,0,-1,-1,-1,-2,-2,-3,-3];
 function readSprite(b){
- if(!b||b.length<6)throw new Error('Not a sprite.');
+ if(!b||b.length<6)throw new Error('A picture in these files is damaged.');
  const n=b[0]|b[1]<<8,frames=[];
  for(let i=0;i<n;i++){const o=2+i*4;if(o+4>b.length)break;frames.push([b[o]|b[o+1]<<8,b[o+2]|b[o+3]<<8]);}
  function cell(off,put){
@@ -55,17 +56,18 @@ function readSprite(b){
     else{const n3=op&7,s=(op>>2)&14;let c=b[p++];used++;for(let i=0;i<n3+3;i++){put(x++,y,c&255);c+=STEPS[s+(i&1)];}} // colour ramp
    }
    y++;}
-  return [xo+w,yo+h];}
+  return [xo+w,yo+h,yo,xo,w];}
  return {count:frames.length,frames,
   // returns {w,h,index:Uint8Array,alpha:Uint8Array} or null for an empty frame
-  frame(i){const f=frames[i];if(!f)return null;const px=[];const put=(x,y,c)=>{if(x>=0&&y>=0&&x<1024&&y<1024)px.push(x,y,c);};
-   let [w,h]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
+  /* one: just the first (0) or the second (1) of a frame's two pictures */
+  frame(i,one){let f=frames[i];if(!f)return null;if(one!=null){if(one&&(!f[1]||f[1]===f[0]))return null;f=[f[one],0];}const px=[];const put=(x,y,c)=>{if(x>=0&&y>=0&&x<1024&&y<1024)px.push(x,y,c);};
+   let [w,h,top,left,wide]=cell(f[0],put);if(f[1]&&f[1]!==f[0]){const [w2,h2]=cell(f[1],put);w=Math.max(w,w2);h=Math.max(h,h2);}
    if(w>1024||h>1024){w=0;h=0;}   // a damaged header (one INTRO.CC picture claims 29955 x 29959): size it from the pixels drawn instead
    if(!px.length)return null;
    for(let i=0;i<px.length;i+=3){w=Math.max(w,px[i]+1);h=Math.max(h,px[i+1]+1);}
    const index=new Uint8Array(w*h),alpha=new Uint8Array(w*h);
    for(let i=0;i<px.length;i+=3){const o=px[i+1]*w+px[i];index[o]=px[i+2];alpha[o]=255;}
-   return {w,h,index,alpha};}};}
+   return {w,h,index,alpha,top:top|0,left:Math.min(1023,left|0),wide:Math.min(1023-Math.min(1023,left|0),wide|0)};}};}   /* top: how far down its first line starts; left and wide: where its own frame lies (it is mirrored and shrunk about that) */
 
 // RGBA pixels for a frame, with optional crop of the drawn area
 function frameRGBA(fr,pal){const out=new Uint8ClampedArray(fr.w*fr.h*4);
@@ -87,8 +89,9 @@ function readMaze(b,id){
  const m={id,wall,cell:b.slice(512,768),number:u16(768),
   north:u16(770),east:u16(772),south:u16(774),west:u16(776),flags:u16(778),flags2:u16(780),
   wallTypes:Array.from(b.slice(782,798)),surfaceTypes:Array.from(b.slice(798,814)),floorType:b[814]};
- m.outdoors=!!(m.flags2&0x8000);
+ m.outdoors=!!(m.flags2&0x8000);m.dark=!!(m.flags2&0x4000);   // dark: the game shows nothing at all here without a Light spell
  m.style=TERRAIN[b[826]]||'town';   // indoor wall style
+ m.locks={pick:b[818],grate:b[821],door:b[822],trap:b[825],chest:b[819],run:b[823]};   /* how hard this map's locks, chests and doors are (doors.js; thin walls go by the door's number), and how likely the party is to get away from a fight here, in a hundred. 820: not seen in use */
  m.run=[b[815],b[824]];m.wallKind=b[826];   // where Time Distortion (and running from a fight) puts the party on this map
  return m;}
 // one square: walls are 4 bits each (west, south, east, north from low to high); y grows northward
@@ -112,9 +115,9 @@ function readMob(b){
 // monster list (xeen.mon / dark.mon): 60 bytes each: name (16), experience (4 bytes at 16), hit points (2 at 20), armour 22, speed 23,
 // attacks 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47
 function readMonsters(b){const out=[];if(!b)return out;
- for(let o=0;o+60<=b.length;o+=60){let nm='';for(let i=0;i<16&&b[o+i];i++)nm+=String.fromCharCode(b[o+i]);
+ for(let o=0;o+60<=b.length;o+=60){const nm=TXT.cstr(b,o,'cp437',16);
   out.push({name:nm,index:o/60,image:b[o+47],exp:(b[o+16]|b[o+17]<<8|b[o+18]<<16|b[o+19]<<24)>>>0,hp:b[o+20]|b[o+21]<<8,ac:b[o+22],speed:b[o+23],attacks:b[o+24],
-   strikes:b[o+26]|b[o+27]<<8,damage:b[o+28],dmgType:b[o+29],special:b[o+30],hitChance:b[o+31],ranged:!!b[o+32],kind:b[o+33],resist:Array.from(b.slice(o+34,o+41)),gold:b[o+42]|b[o+43]<<8,voc:(()=>{let v='';for(let i=51;i<60&&b[o+i];i++)v+=String.fromCharCode(b[o+i]);return v;})()});}   /* voc: the attack sound's name */   /* dmgType: 0 physical, 1 magic, 2 fire, 3 lightning, 4 cold, 5 poison, 6 energy; ranged: shoots from afar */
+   strikes:b[o+26]|b[o+27]<<8,damage:b[o+28],dmgType:b[o+29],special:b[o+30],hitChance:b[o+31],ranged:!!b[o+32],look:b[o+49],kind:b[o+33],hates:b[o+25],resist:Array.from(b.slice(o+34,o+41)),gold:b[o+42]|b[o+43]<<8,gems:b[o+44],sways:!!b[o+48],drop:b[o+45],flying:!!b[o+46],growl:b[o+50],voc:(()=>{let v='';for(let i=51;i<60&&b[o+i];i++)v+=String.fromCharCode(b[o+i]);return v;})()});}   /* voc: the attack sound's name */   /* dmgType: 0 physical, 1 magic, 2 fire, 3 lightning, 4 cold, 5 poison, 6 energy; ranged: shoots from afar */
  return out;}
 
 // ---------- map events (maze*.evt) and their text (aaze*.txt) ----------
@@ -124,8 +127,10 @@ function readEvents(b){const out=[];if(!b)return out;let p=0;const s8=v=>v>127?v
  while(p<b.length){const n=b[p];if(n<5||p+1+n>b.length)break;
   out.push({x:s8(b[p+1]),y:s8(b[p+2]),dir:b[p+3],line:b[p+4],op:b[p+5],p:Array.from(b.slice(p+6,p+1+n))});p+=1+n;}
  return out;}
-function readTexts(b){if(!b)return [];let s='';for(const v of b)s+=String.fromCharCode(v);return s.split('\0').map(cleanText);}
+function readTexts(b){if(!b)return [];return TXT.decode(b).split('\0').map(cleanText);}
 // the game marks colours and columns with a control character and digits; keep just the words
+/* the same words with their lettering codes, for the original's own windows */
+function readRaw(b){if(!b)return [];return TXT.decode(b).split('\0');}
 function cleanText(t){return t.replace(/\x03[clr]/g,'').replace(/\n?\t\d{3}/g,' ').replace(/[\x01-\x09\x0b-\x1f]\d{0,3}/g,'').trim();}
 function textName(id){return 'aaze'+(id>=100?'x':'0')+String(id%1000).padStart(3,'0')+'.txt';}
 
@@ -134,21 +139,27 @@ const CLASSES=['Knight','Paladin','Archer','Cleric','Sorcerer','Robber','Ninja',
 const RACES=['Human','Elf','Dwarf','Gnome','Half-orc'];
 const STATS=['Might','Intellect','Personality','Endurance','Speed','Accuracy','Luck'];
 /* one character record (354 bytes) of MAZE.CHR; null for an empty place */
-function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;if(!chr||o+354>chr.length)return null;
- let name='';for(let j=0;j<16&&chr[o+j];j++)name+=String.fromCharCode(chr[o+j]);if(!name.trim())return null;
- return {slot:k,name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
-  stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:u16(chr,o+342),sp:u16(chr,o+344),
+function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;   /* town: the map of the tavern where a hero not in the party waits, and its side */
+ if(!chr||o+354>chr.length)return null;
+ const name=TXT.cstr(chr,o,'cp437',16);if(!name.trim())return null;
+ return {slot:k,town:u16(chr,o+340),townSide:chr[o+18]?'dark':'clouds',name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
+  stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:(u16(chr,o+342)<<16)>>16,sp:u16(chr,o+344),
   /* skills (18 at 39), awards (64 at 57: low and high nibble), experience (4 at 348), the year of birth (2 at 346) */
   skills:Array.from(chr.slice(o+39,o+57)).map(v=>v?1:0),awards:Array.from(chr.slice(o+57,o+121)).flatMap((v,i)=>[[i,v&15],[i+64,v>>4]]).filter(a=>a[1]).map(a=>a[0]),
+  /* how well it withstands fire, electricity, cold, poison, energy and magic (from 311, two bytes each: its own, and for now), by the scripts' numbers 52 to 57 */
+  res:Object.fromEntries([0,4,2,6,8,10].map((q,i)=>[52+i,chr[o+311+q]])),bornDay:chr[o+37]||1,
   exp:(chr[o+348]|chr[o+349]<<8|chr[o+350]<<16|chr[o+351]<<24)>>>0,born:u16(chr,o+346),
+  /* the spell book: 39 flags at 121, in the order of the school's list */
+  book:Array.from(chr.slice(o+121,o+160)),ready:chr[o+164],quickDo:chr[o+165]&3,
   /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried) */
   gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3],v:2});}return g;}).flat()};}
 /* everyone in MAZE.CHR: the game's ready-made adventurers wait at the inns */
 function readRoster(chr){const out=[];if(!chr)return out;for(let k=0;k*354+354<=chr.length;k++){const c=readCharacter(chr,k);if(c)out.push(c);}return out;}
 function readParty(chr,pty){if(!chr||!pty)return null;
  const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,s8=v=>v>127?v-256:v,members=[];
- for(let i=0;i<pty[0]&&i<8;i++){const c=readCharacter(chr,pty[1+i]);if(c)members.push(c);}
- return {members,dir:pty[10]&3,x:s8(pty[11]),y:s8(pty[12]),map:pty[13],gold:u32(pty,638),gems:u32(pty,642)};}
+ /* the size stands twice (bytes 0 and 1), then the heroes' numbers in marching order. Day, year, minutes since midnight and food: checked against the game's own Info and Quick Reference screens */
+ for(let i=0;i<pty[0]&&i<8;i++){const c=readCharacter(chr,pty[2+i]);if(c)members.push(c);}
+ return {members,dir:pty[10]&3,x:s8(pty[11]),y:s8(pty[12]),map:pty[13],gold:u32(pty,638),gems:u32(pty,642),day:u16(pty,612),year:u16(pty,614),minutes:u16(pty,616),food:u16(pty,618)};}
 
 // ---------- a side of the world: all its maps, joined into areas ----------
 function readSide(cc,cur,label){
@@ -170,6 +181,6 @@ function readSide(cc,cur,label){
  areas.sort((a,b)=>(b.outdoors-a.outdoors)||(b.mazes.length-a.mazes.length)||(a.id-b.id));
  return {label,cc,cur,mazes,areas};}
 
-const XEEN={readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
+const XEEN={readParty,readCharacter,readRoster,CLASSES,RACES,STATS,readEvents,readTexts,readRaw,cleanText,textName,nameId,readCC,readPalette,readSprite,frameRGBA,bounds,readMaze,readMob,readMonsters,readSide,square,mazeName,TERRAIN,SURFACES,OUTDOOR_WALLS};
 if(typeof module!=='undefined'&&module.exports)module.exports=XEEN;else root.XEEN=XEEN;
 })(typeof self!=='undefined'?self:this);

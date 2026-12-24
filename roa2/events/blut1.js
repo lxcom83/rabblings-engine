@@ -55,7 +55,7 @@ const statue=[{ask:B1(18),options:[
   {text:B1(22),do:[]}]}];
 
 // ---- water: wells and troughs refresh the party and fill the water skins
-const drink=text=>[yesNo(B1(text),[{wait:5},{say:B1(52)}])];
+const drink=text=>[yesNo(B1(text),[{wait:5},{fillSkins:true},{say:B1(52)}])];
 
 // ---- the war dogs' cage: open it (a fight with four War Hounds, MONSTER.DAT 94) or stab them through the bars
 // (one hero is bitten for 1d6+1)
@@ -128,8 +128,8 @@ const script={map:'BLUT1',height:32,start:[],events:[
   face([sq(1,1)],[{say:B1(5)},{move:'U29',map:'BLUT2'}]),
   face([sq(9,18)],[{say:B1(5)},{move:sq(29,18),map:'BLUT2'}]),
   face([sq(5,2)],[{chest:9}]),face([sq(9,4)],[{chest:10}]),face([sq(27,14)],[{chest:11}]),face([sq(5,23)],[{chest:12}]),face([sq(10,13)],[{chest:13}]),
-  // the ramps out: OUR READING: in the program the party leaves the stronghold here
-  face([sq(31,4),sq(31,25)],[{say:B1(14),fill:['text:'+B1(16)]}]),
+  // the ramps out, back onto the roads. OUR READING: each comes out at the cave the roads lead in by (points 170, 171)
+  face([sq(31,4)],[{say:B1(14),fill:['text:'+B1(16)]},{road:170}]),face([sq(31,25)],[{say:B1(14),fill:['text:'+B1(16)]},{road:171}]),
   face([sq(22,7),sq(25,8)],statue),
   face([sq(24,20),sq(16,20),sq(14,24)],[{say:B1(48)}]),face([sq(28,10)],[{say:B1(47)}]),face([sq(26,9)],[{say:B1(50)}]),
   face([sq(23,11)],drink(51)),face([sq(27,25)],drink(76)),face([sq(9,28)],drink(109)),

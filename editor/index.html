@@ -1,190 +1,73 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rabblings level editor — preview</title><style>
- html,body{margin:0;height:100%;background:#1b1e26;color:#e7ecf5;font-family:system-ui,Arial,sans-serif;overflow:hidden}
- body{display:flex;flex-direction:column}
- #bar,#editbar{flex:0 0 auto;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 16px;flex-wrap:wrap}
- #bar{background:linear-gradient(#1b1e26f2,#1b1e26cc)}
- #editbar{background:#161922ee;border-bottom:1px solid #2a3142;font-size:13px}
- #title{font-size:15px;font-weight:600}#sub{font-size:12px;color:#9aa6bb;margin-right:auto}
- select,button{background:#232a3a;color:#cfd7e6;border:1px solid #333c52;border-radius:8px;padding:5px 11px;font-size:13px;cursor:pointer}
- button.on{background:#3a66d6;border-color:#3a66d6;color:#fff}
- .tool.on{background:#2a9d6b;border-color:#2a9d6b;color:#fff}
- .ly{font-size:12px;color:#c2cad9;display:inline-flex;align-items:center;gap:4px;margin-left:2px}
- .sw{width:22px;height:22px;border-radius:5px;border:2px solid #333c52;padding:0;cursor:pointer}
- .sw.on{border-color:#fff;box-shadow:0 0 0 2px #3a66d6}
- #swatches{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:38vw}
- #stage{position:relative;flex:1 1 auto;min-height:0}#plan,#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
- #legend{position:absolute;bottom:10px;left:16px;font-size:11px;color:#9aa6bb;z-index:5;background:#161922cc;padding:6px 10px;border-radius:8px;max-width:70vw}
- #legend b{color:#e7ecf5}
- #hint{position:absolute;bottom:10px;right:16px;font-size:11px;color:#6d7891;z-index:5}
- #status{font-size:12px;color:#ffd860;margin-left:4px}
- #save{position:fixed;inset:0;z-index:20;background:#0c0e13dd;display:none;align-items:center;justify-content:center}
- #save .box{background:#1b1e26;border:1px solid #333c52;border-radius:12px;padding:16px;width:min(680px,90vw)}
- #save textarea{width:100%;height:46vh;background:#12151c;color:#cfd7e6;border:1px solid #333c52;border-radius:8px;font:12px/1.4 monospace;padding:8px;box-sizing:border-box}
- #save .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
- .adv{opacity:.5}
- #slicer{position:absolute;right:16px;top:16px;z-index:6;display:none;flex-direction:column;align-items:center;gap:6px;background:#161922e0;padding:10px 10px;border-radius:10px;border:1px solid #2a3142;user-select:none;touch-action:none}
- #slicer .cap{font-size:11px;color:#c2cad9;font-weight:600}
- #slTrack{position:relative;width:12px;height:44vh;background:#2a3142;border-radius:6px}
- #slFill{position:absolute;left:0;width:100%;background:#3a66d6;border-radius:6px}
- .slH{position:absolute;left:50%;transform:translateX(-50%);width:24px;height:16px;background:#cfd7e6;border:1px solid #2a3142;border-radius:4px;cursor:ns-resize;box-shadow:0 1px 3px #0009}
- .slH::before{content:'';position:absolute;left:5px;right:5px;top:7px;height:2px;background:#333c52}
- #slVals{font-size:11px;color:#9aa6bb;text-align:center;line-height:1.5;min-height:48px}
- #slicer.dis{opacity:.45}#slicer.dis .slH{cursor:default}
- #slMode{display:flex;gap:3px}
- #slMode span{padding:2px 7px;border-radius:4px;background:#232a3a;color:#9aa6bb;cursor:pointer;border:1px solid #2a3142;font-size:10px}
- #slMode span.on{background:#3a66d6;color:#fff;border-color:#3a66d6}
- .advonly{display:none}
- body.advanced .advonly{display:inline-flex}
- #adv.on{background:#2a9d6b;border-color:#2a9d6b;color:#fff}
- #storeys{position:absolute;left:16px;top:16px;z-index:6;display:none;flex-direction:column;align-items:stretch;gap:5px;background:#161922e0;padding:9px;border-radius:10px;border:1px solid #2a3142;max-height:70%;overflow:auto}
- body.advanced #storeys{display:flex}
- #storeys .stBtn{background:#232a3a;color:#cfd7e6;border:1px solid #333c52;border-radius:7px;padding:5px 9px;font-size:12px;text-align:left;cursor:pointer;line-height:1.2}
- #storeys .stBtn small{display:block;color:#8a94a8;font-size:10px}
- #storeys .stBtn.on{background:#3a66d6;border-color:#3a66d6;color:#fff}#storeys .stBtn.on small{color:#cdd8f5}
- #storeys .stAdd{background:#2a9d6b;border:1px solid #2a9d6b;color:#fff;border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer}
- #storeys .stDel{background:#2a3142;border:1px solid #3a2530;color:#e0a0a0;border-radius:7px;padding:4px 9px;font-size:11px;cursor:pointer}
- #storeys .cap{font-size:11px;color:#c2cad9;font-weight:600;text-align:center}
- /* highlight the top shown level */
- #slTop{display:flex;align-items:center;justify-content:center;gap:4px;font-size:10px;color:#9aa6bb;cursor:pointer;user-select:none;border-top:1px solid #2a3142;padding-top:5px}
- #slTop.on{color:#ffd860}
- /* 3D view cube + axis triad + walk */
- #cube3d{position:absolute;right:18px;bottom:30px;z-index:7;display:none;flex-direction:column;align-items:center;gap:7px}
- body.view3d #cube3d{display:flex}
- body.browser #cube3d{right:258px}
- .vc{width:86px;height:86px;perspective:300px;cursor:default}
- .vcIn{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:translateZ(-30px);transition:transform .08s linear}
- .vcF{position:absolute;width:54px;height:54px;left:16px;top:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
-   font:600 10px/1 system-ui;letter-spacing:.5px;color:#cdd6e6;background:rgba(42,52,74,.82);border:1px solid #46506a;cursor:pointer;-webkit-backface-visibility:hidden;backface-visibility:hidden}
- .vcF:hover{background:#3a66d6;border-color:#3a66d6;color:#fff}
- .vcbar{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;max-width:150px}
- .vcbar button{padding:2px 7px;font-size:10px;border-radius:5px}
- #axleg{display:flex;gap:7px;font:600 10px system-ui;background:#161922cc;padding:3px 7px;border-radius:6px}
- #axleg i{font-style:normal}#axleg .x{color:#ff6b6b}#axleg .y{color:#6ea8ff}#axleg .z{color:#78d98c}
- #walkBtn{background:#8a5cd6;border-color:#8a5cd6;color:#fff;padding:4px 12px;font-size:12px}
- #walkBtn:hover{background:#9a6ce6}#walkBtn.on{background:#c77dff;border-color:#c77dff}
- /* object browser (SolidWorks-style feature tree) */
- #objBtn.on{background:#c9893a;border-color:#c9893a;color:#fff}
- #browser{position:absolute;right:0;top:0;bottom:0;width:242px;z-index:8;background:#141821f5;border-left:1px solid #2a3142;display:none;flex-direction:column}
- body.browser #browser{display:flex}
- body.browser #slicer{right:258px}
- #browser .bhd{display:flex;align-items:center;gap:6px;padding:9px 11px;border-bottom:1px solid #2a3142;font-weight:600;font-size:13px}
- #browser .bhd .x{margin-left:auto;cursor:pointer;color:#9aa6bb;font-size:14px}
- #browser .bhd .x:hover{color:#fff}
- #brSearch{margin:8px;padding:6px 9px;background:#12151c;border:1px solid #333c52;border-radius:7px;color:#cfd7e6;font-size:12px;outline:none}
- #brSearch:focus{border-color:#3a66d6}
- #brTree{flex:1;overflow:auto;padding:0 6px 8px}
- .brGrp>.gh{display:flex;align-items:center;gap:5px;padding:5px 6px;margin-top:4px;color:#aeb8cc;font-size:11px;font-weight:600;cursor:pointer;border-radius:6px}
- .brGrp>.gh:hover{background:#1c2130}.brGrp>.gh .ct{margin-left:auto;color:#6d7891;font-weight:400}
- .brGrp>.gh .tw{width:10px;display:inline-block;color:#6d7891}
- .brItem{display:flex;align-items:center;gap:7px;padding:4px 8px 4px 22px;font-size:12px;color:#c8d0e0;cursor:pointer;border-radius:6px}
- .brItem:hover{background:#1c2130}.brItem.sel{background:#3a66d6;color:#fff}
- .brItem .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
- .brItem .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .brItem .co{margin-left:auto;color:#6d7891;font-size:10px;flex:0 0 auto}.brItem.sel .co{color:#cdd8f5}
- .brItem.hasNote .nm::after{content:' ✎';color:#8a94a8;font-size:10px}
- #brEmpty{color:#6d7891;font-size:11px;text-align:center;padding:18px 8px}
- #brNote{border-top:1px solid #2a3142;padding:8px 9px;display:none}
- #brNote.on{display:block}
- #brNote .mt{font-size:11px;color:#dfe6f2;margin-bottom:6px;font-weight:600}
- #brNote label{font-size:10px;color:#8a94a8;display:block;margin-bottom:3px}
- #brNote input{width:100%;box-sizing:border-box;padding:5px 8px;background:#12151c;border:1px solid #333c52;border-radius:7px;color:#cfd7e6;font-size:12px;outline:none}
- #brNote input:focus{border-color:#3a66d6}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabblings map editor</title>
+<style>
+:root{color-scheme:dark;--bg:#15121f;--pane:#1b1728;--raise:#262038;--line:#4a4166;--ink:#eee9f7;--dim:#a79fc4;--on:#6a51c9;--go:#2f9466;--warn:#ffb06a;--bad:#ff8f80}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+button,select,input,textarea{background:var(--raise);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font:inherit;min-width:0}
+button{cursor:pointer;white-space:nowrap}button:hover{border-color:#8a7ad8}button.on{background:var(--on);border-color:#9a86ec}button:disabled{opacity:.4;cursor:default}button.go{background:var(--go);border-color:#52b98a}
+:focus-visible{outline:2px solid #c8b6ff;outline-offset:1px}
+input,select,textarea{width:100%}input[type=checkbox]{width:auto}textarea{min-height:64px;resize:vertical}
+#app{display:grid;height:100%;grid-template:auto minmax(0,1fr) auto/118px minmax(0,1fr) 304px;grid-template-areas:"top top top" "tools stage side" "tools foot side"}
+#top{grid-area:top;display:flex;gap:7px;align-items:center;padding:7px 10px;background:var(--pane);border-bottom:1px solid var(--line)}
+#gname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}#saved{color:var(--dim);font-size:12px;margin-right:auto;white-space:nowrap}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:7px 0 0 7px}.seg button+button{margin-left:-1px}.seg button:last-child{border-radius:0 7px 7px 0;margin-left:-1px}
+#tools{grid-area:tools;background:var(--pane);border-right:1px solid var(--line);overflow:auto;padding:7px;display:flex;flex-direction:column;gap:5px}
+#tools button{display:flex;align-items:center;gap:7px;padding:6px 7px;text-align:left}#tools svg{width:20px;height:20px;flex:none}body.adv #tools{gap:3px}body.adv #tools button{padding:3px 6px}body.adv #tools .cap{margin-top:2px}#tools .cap{color:var(--dim);font-size:11px;margin:5px 2px 0}
+#stage{grid-area:stage;position:relative;min-height:0;overflow:hidden;background:#0e0c15}#plan{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}#solid{position:absolute;inset:0;display:none}.solid #solid{display:block}.only3 #plan{display:none}.both #plan{width:50%}.both #solid{left:50%;border-left:1px solid var(--line)}.both #zoom{right:calc(50% + 10px)}#solid canvas{width:100%;height:100%;display:block}
+#foot{grid-area:foot;display:flex;gap:12px;padding:6px 12px;background:var(--pane);border-top:1px solid var(--line);color:var(--dim);font-size:13px;min-height:33px}#hint{flex:1;min-width:0}#hint.pick{color:var(--warn);font-weight:600}#pos{white-space:nowrap;font-variant-numeric:tabular-nums}
+#side{grid-area:side;background:var(--pane);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}#tabs{display:flex;padding:7px 7px 0;gap:4px}#tabs button{flex:1;padding:6px 2px}#panel{overflow:auto;padding:10px;flex:1}
+#side #shut{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}.pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.pieces button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding:7px 3px;white-space:normal;font-size:12px;line-height:1.2}
+h2{font-size:14px;margin:16px 0 6px;color:#d6c9f7}h2:first-child{margin-top:0}label{display:block;font-size:12px;color:var(--dim);margin:8px 0 2px}p.small,.small{font-size:12px;color:var(--dim);margin:6px 0}
+.row{display:flex;gap:6px;margin:6px 0;align-items:center}.row>*{flex:1}.row>.fix{flex:none}.wide{width:100%;margin:3px 0;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{padding:5px 8px;display:flex;align-items:center;gap:6px}.dot{width:12px;height:12px;border-radius:4px;flex:none;border:1px solid #0006}
+.item{display:flex;gap:7px;align-items:center;width:100%;margin:2px 0;padding:5px 7px;text-align:left;white-space:normal}.item .co{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap}
+.issue{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:7px;padding:7px 9px;margin:6px 0}.issue.bad{border-left-color:var(--bad)}.issue .row{margin-bottom:0}.issue .row>*{flex:none}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:5px}#zoom button{min-width:36px;height:36px;padding:0 9px}
+#strip{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:4px;max-height:60%;overflow:auto;max-width:98px}#strip label{margin:0;background:#1b1728e0;border-radius:6px;padding:4px 6px}#strip .add{color:var(--dim);background:#1b1728e0;font-size:12px;padding:4px 8px}#strip button{overflow:hidden;text-overflow:ellipsis;text-align:left}
+#slicer{position:absolute;right:10px;top:10px;display:none;flex-direction:column;align-items:center;gap:6px;width:76px;background:#1b1728e8;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:11px;color:var(--dim);text-align:center;user-select:none;touch-action:none}.adv #slicer.many{display:flex}
+#slTrack{position:relative;width:12px;height:min(30vh,220px);background:var(--raise);border-radius:6px}#slFill{position:absolute;left:0;width:100%;background:var(--on);border-radius:6px}.slH{position:absolute;left:50%;margin-left:-16px;width:32px;height:16px;background:#d9d1ee;border-radius:4px;cursor:ns-resize;touch-action:none}
+#cube{position:absolute;left:10px;bottom:10px;display:none;align-items:center;gap:8px}.solid #cube{display:flex}.both #cube{left:calc(50% + 10px)}.vc{width:74px;height:74px;perspective:300px}#vcIn{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.vcF{position:absolute;width:46px;height:46px;left:14px;top:14px;padding:0;border-radius:2px;font-size:10px;backface-visibility:hidden;background:#2f2847}
+.veil{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:#08060ecc;padding:12px}.box{background:var(--pane);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(600px,100%);max-height:88vh;overflow:auto}.box header{display:flex;align-items:center;gap:8px}.box header h1{font-size:18px;margin:0;flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px}.cards button{white-space:normal;text-align:left;padding:10px}.cards b{display:block}.cards span{font-size:12px;color:var(--dim)}.cards button.go span{color:#e4fff2}
+#report li{margin:4px 0;overflow-wrap:anywhere}#report li.bad{color:var(--bad)}
+#play{position:fixed;inset:0;display:none;z-index:10;background:#000}#play>canvas{position:absolute;inset:0}#play .bar{position:absolute;top:0;left:0;right:0;display:flex;gap:7px;padding:7px;background:#15121fd9;z-index:2;align-items:center}
+#msg{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);width:min(560px,92vw);background:#1b1728f5;border:2px solid #8a7a3a;border-radius:10px;padding:12px 16px;display:none;z-index:3}#msg .t{white-space:pre-wrap}#msg .b{display:flex;gap:8px;margin-top:10px}#msg .b button{flex:1}
+#mini{cursor:pointer;position:absolute;right:10px;top:58px;width:190px;height:190px;border:1px solid var(--line);border-radius:9px;z-index:2;opacity:.92}#play>canvas#mini{inset:auto;right:10px;top:58px}#how{position:absolute;left:50%;top:58px;transform:translateX(-50%);max-width:min(520px,60vw);background:#1b1728e8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;z-index:2;display:none;font-size:13px}#touch{position:absolute;left:10px;bottom:12px;display:flex;gap:6px;z-index:2}#touch button{width:52px;height:52px;padding:0;font-size:20px;background:#241f33d9;touch-action:none;user-select:none}
+#toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:#332b4d;border:1px solid var(--line);border-radius:9px;padding:9px 14px;z-index:30;display:none;max-width:90vw}
+@media (max-width:820px){#vb{display:none}#mini,#play>canvas#mini{width:120px;height:120px}#how{top:auto;bottom:80px;max-width:90vw;width:90vw}#app{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "stage" "foot" "tools"}
+ #top{padding:6px;gap:4px;justify-content:space-between}#saved,#gname{display:none}#top button{padding:8px 6px;font-size:12px;flex:none}
+ #tools{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line)}#tools button{flex-direction:column;gap:2px;font-size:11px;min-width:58px;padding:6px 4px}#tools .cap{display:none}
+ #side{position:fixed;left:0;right:0;bottom:0;height:56vh;z-index:8;display:none;border-left:0;border-top:2px solid var(--on)}.panel #side{display:flex}#side #shut{display:block;flex:none;padding:6px 12px}#pos{display:none}}
+@media (min-width:821px){#more{display:none}}
 </style></head><body>
- <div id="bar">
-  <div><div id="title">loading…</div><div id="sub"></div></div>
-  <select id="pick" title="Map to view">
-   <option value="thunder.json">Thunderscape — Sewers (64×64, heights + triggers)</option>
-   <option value="xeen.json">World of Xeen — Darkside cave (32×32)</option>
-   <option value="roa2.json">Star Trail — Tiefhus (42×41)</option>
-  </select>
-  <span style="width:1px;height:20px;background:#333c52"></span>
-  <button id="mPlan" class="on">Plan</button><button id="m3d">3D</button>
-  <button id="adv" title="Reveal advanced tools (heights)">Advanced</button>
-  <span style="width:1px;height:20px;background:#333c52"></span>
-  <label class="ly"><input type="checkbox" id="ly-surface">Surface</label>
-  <label class="ly"><input type="checkbox" id="ly-walls">Walls</label>
-  <label class="ly"><input type="checkbox" id="ly-things">Things</label>
-  <label class="ly" title="Hidden by default — the trigger/event layer"><input type="checkbox" id="ly-events">Events</label>
-  <label class="ly advonly" title="Show the floor height number in each cell"><input type="checkbox" id="ly-heights">Heights</label>
-  <label class="ly"><input type="checkbox" id="ly-grid">Grid</label>
-  <span style="width:1px;height:20px;background:#333c52"></span>
-  <button id="objBtn" title="Object browser — list, search and jump to things & events">☰ Objects</button>
- </div>
- <div id="editbar">
-  <b style="color:#e7ecf5">Edit:</b>
-  <button class="tool on" data-tool="move" title="Pan & zoom">✋ Move</button>
-  <button class="tool" data-tool="floor" title="Paint the selected surface">▦ Floor</button>
-  <button class="tool" data-tool="wall" title="Click a cell edge to toggle a wall">▌ Wall</button>
-  <button class="tool" data-tool="door" title="Click a cell edge to toggle a door">▯ Door</button>
-  <button class="tool" data-tool="thing" title="Drop the selected thing on a cell">◆ Thing</button>
-  <button class="tool" data-tool="erase" title="Clear a cell (surface, walls, things)">⌫ Erase</button>
-  <button class="tool advonly" data-tool="raise" title="Drag to raise floor a step (hold Shift for ceiling)">⬆ Raise</button>
-  <button class="tool advonly" data-tool="lower" title="Drag to lower floor a step (hold Shift for ceiling)">⬇ Lower</button>
-  <button class="tool advonly" data-tool="slope" title="Click near a cell corner to raise it (Shift to lower) — tilts the floor">◣ Slope</button>
-  <button class="tool advonly" data-tool="halfwall" title="Click a cell edge to toggle a half-wall / railing (see over it)">┤ Half-wall</button>
-  <button class="tool advonly" data-tool="diag" title="Click a cell to add a diagonal wall — cycles / then \ then off">◹ Diagonal</button>
-  <span style="width:1px;height:18px;background:#2a3142"></span>
-  <span id="swatches" title="Surface to paint"></span>
-  <span style="width:1px;height:18px;background:#2a3142"></span>
-  <select id="thingKind" title="Thing to drop">
-   <option value="start">start</option><option value="monster">monster</option>
-   <option value="prop">prop</option><option value="place">place</option>
-   <option value="door">door</option><option value="event">event</option>
-  </select>
-  <span style="width:1px;height:18px;background:#2a3142"></span>
-  <button id="btnCheck" title="Validate the map">✓ Check</button>
-  <button id="btnSave" title="Export rabblings-map/1 JSON">⭳ Save</button>
-  <span id="status"></span>
- </div>
- <div id="stage">
-  <canvas id="plan"></canvas><canvas id="gl" style="display:none"></canvas>
-  <div id="storeys" title="Storeys — ground at the bottom; the one below ghosts under your work"></div>
-  <div id="slicer" title="Show a slice of levels, like a 3D-printer slicer — drag each end">
-   <div class="cap">Levels</div>
-   <div id="slMode"><span data-m="floor" class="on">Floor</span><span data-m="ceiling">Ceil</span></div>
-   <div id="slTrack"><div id="slFill"></div><div id="slHi" class="slH"></div><div id="slLo" class="slH"></div></div>
-   <div id="slVals"></div>
-   <div id="slTop" class="on" title="Highlight the highest shown level so it stands out">◎ top level</div>
-  </div>
-  <div id="cube3d">
-   <div class="vc" id="vcBox"><div class="vcIn" id="vcIn">
-    <div class="vcF" data-view="front"  style="transform:rotateY(0deg) translateZ(27px)">FRONT</div>
-    <div class="vcF" data-view="back"   style="transform:rotateY(180deg) translateZ(27px)">BACK</div>
-    <div class="vcF" data-view="right"  style="transform:rotateY(90deg) translateZ(27px)">RIGHT</div>
-    <div class="vcF" data-view="left"   style="transform:rotateY(-90deg) translateZ(27px)">LEFT</div>
-    <div class="vcF" data-view="top"    style="transform:rotateX(90deg) translateZ(27px)">TOP</div>
-    <div class="vcF" data-view="bottom" style="transform:rotateX(-90deg) translateZ(27px)">BOT</div>
-   </div></div>
-   <div id="axleg" title="X east · Y up · Z south"><i class="x">X→</i><i class="y">Y↑</i><i class="z">Z↘</i></div>
-   <div class="vcbar">
-    <button data-view="home" title="Isometric home (H)">Iso</button>
-    <button data-view="top" title="Top-down (T)">Top</button>
-    <button data-view="front" title="Front (F)">Front</button>
-   </div>
-   <button id="walkBtn" title="First-person walkthrough from the square you pick (click a tile in 3D) or the start point — WASD to move, drag to look, Esc to exit (G)">▶ Walk</button>
-  </div>
-  <div id="browser">
-   <div class="bhd">Objects <span class="x" id="brClose" title="Close">✕</span></div>
-   <input id="brSearch" placeholder="Search name or comment…" spellcheck="false">
-   <div id="brTree"></div>
-   <div id="brNote">
-    <div class="mt" id="brNoteTitle"></div>
-    <label>Comment (searchable)</label>
-    <input id="brNoteInput" placeholder="e.g. boss room · locked till lever" spellcheck="false">
-   </div>
-  </div>
-  <div id="legend"><b>Things:</b>
-   <span style="color:#ff5a4a">●</span>start <span style="color:#ff8a3a">●</span>monster <span style="color:#c08a3a">●</span>door
-   <span style="color:#7cdc8c">●</span>prop <span style="color:#ffd860">●</span>place <span style="color:#a877e8">●</span>event
-   &nbsp;|&nbsp; <span style="color:#ff5a4a">▨</span> Check: unreachable</div>
-  <div id="hint">Move tool: drag to pan · scroll to zoom · paint tools: click/drag on the plan</div>
- </div>
- <div id="save"><div class="box">
-   <div style="font-weight:600;margin-bottom:8px">Map JSON — <span id="saveName"></span> <span style="color:#9aa6bb;font-weight:400">(rabblings-map/1)</span></div>
-   <textarea id="saveText" readonly spellcheck="false"></textarea>
-   <div class="row"><button id="saveCopy">Copy</button><button id="saveDl">Download .json</button><button id="saveClose" class="on">Close</button></div>
- </div></div>
- <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
- <script src="viewer.js"></script>
+<div id="app">
+ <div id="top"><button id="files">Files</button><span id="gname"></span><span id="saved"></span>
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+  <div class="seg"><button id="v2" class="on" title="The plan, from above (1)">Plan</button><button id="vb" title="Side by side (2)">Both</button><button id="v3" title="Build in 3D (3)">3D</button></div>
+  <button id="advb" title="Heights, slopes, half walls, secret doors, diagonals and storeys">Advanced</button><button id="more">Panel</button>
+  <button id="playb" class="go" title="Walk through it from the start (P)">Play</button></div>
+ <div id="tools" role="toolbar" aria-label="Tools"></div>
+ <div id="stage"><canvas id="plan"></canvas><div id="solid"></div><div id="strip"></div>
+  <div id="slicer"><span>Heights shown</span><div id="slTrack"><div id="slFill"></div><div class="slH" id="slHi" title="Hide what is higher"></div><div class="slH" id="slLo" title="Hide what is lower"></div></div><span id="slVals"></span></div>
+  <div id="cube"><div class="vc"><div id="vcIn"><button class="vcF" data-view="front" style="transform:translateZ(23px)">South</button><button class="vcF" data-view="back" style="transform:rotateY(180deg) translateZ(23px)">North</button><button class="vcF" data-view="right" style="transform:rotateY(90deg) translateZ(23px)">East</button><button class="vcF" data-view="left" style="transform:rotateY(-90deg) translateZ(23px)">West</button><button class="vcF" data-view="top" style="transform:rotateX(90deg) translateZ(23px)">Top</button></div></div><button data-view="home">Corner view</button><button id="above"></button></div>
+  <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></div></div>
+ <div id="foot"><span id="hint"></span><span id="pos"></span></div>
+ <div id="side"><div id="tabs"><button data-t="tool">Tool</button><button data-t="map">Map</button><button data-t="list">List</button><button data-t="check">Check</button><button id="shut">Close</button></div><div id="panel"></div></div>
+</div>
+<div id="filebox" class="veil"><div class="box"><header><h1>Rabblings map editor</h1><button data-shut>Close</button></header>
+ <p class="small">Your work is kept in this browser as you go. Save a copy to keep it safe or share it.</p>
+ <div class="cards"><button id="newp" class="go"><b>New game</b><span>An empty floor to build on</span></button><button id="sample"><b>Sample game</b><span>Kilnworks Road, to see how it is done</span></button><button id="impb"><b>Open a file</b><span>A game (.zip) or one map (.json)</span></button><button id="exp"><b>Save a copy</b><span>This game as a .zip of plain text files</span></button><button id="expj"><b>Save this map only</b><span>As one .json map file</span></button></div><input id="imp" type="file" accept=".zip,.json" style="display:none">
+ <h2>Games in this browser</h2><div id="mine"></div> <h2>Maps from games you own</h2><div class="cards"><button id="gamesb"><b>Pick a game folder</b><span>World of Xeen, Star Trail, Thunderscape, Ultima Underworld</span></button><button id="gamesf"><b>Pick a file</b><span>game.gog of Thunderscape or Underworld</span></button></div><input id="gamedir" type="file" webkitdirectory multiple style="display:none"><input id="gamefile" type="file" multiple style="display:none">
+<h2>Large maps to look round</h2><div class="cards" id="demos"></div>
+ <p class="small">To write games by hand or with an AI helper, see <a href="../docs/index.html" target="_blank" rel="noopener" style="color:#c8b6ff">Making games</a>.</p></div></div>
+<div id="report" class="veil"><div class="box"><header><h1 id="rtitle"></h1><button data-shut>Close</button></header><div id="rbody"></div></div></div>
+<div id="play"><div class="bar"><button id="back">Back to the editor</button><button id="padbtn">Controls</button><button id="lightb" aria-pressed="false" title="Real light and shadow on or off (L)">Light: plain</button><span id="where"></span></div><div id="msg"><div class="t"></div><div class="b"></div></div>
+ <canvas id="mini" width="220" height="220" aria-label="Map of this storey"></canvas><div id="how">Walk with W A S D or the arrow keys, turn by dragging or with Q and E. Or click a spot on the small map to walk there. Pale steps are stairs: just walk up them. Esc goes back.</div>
+ <div id="touch"><button data-k="Ttl" aria-label="Turn left">⟲</button><button data-k="Tleft" aria-label="Step left">◀</button><button data-k="Tfwd" aria-label="Forward">▲</button><button data-k="Tback" aria-label="Back">▼</button><button data-k="Tright" aria-label="Step right">▶</button><button data-k="Ttr" aria-label="Turn right">⟳</button></div></div>
+<div id="toast" role="status"></div>
+<script src="../lib/three/three.min.js"></script><script src="../render/view3d.js"></script><script src="../render/looks.js"></script><script src="../render/particles.js"></script><script src="../input/pad.js"></script><script src="../mod/yaml.js"></script>
+<script src="model.js"></script><script src="shape.js"></script><script src="pieces.js"></script><script src="play.js"></script><script src="orbit.js"></script><script src="editor.js"></script>
 </body></html>

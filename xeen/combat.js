@@ -32,7 +32,7 @@ function create(ctx){
  /* paralysed or stone heroes are alive but can't act */
  const able=m=>m.hp>0&&(!ctx.canAct||ctx.canAct(m));
 
- // ---------- the rules (the same in every style; numbers are our own stand-ins until the game's are read) ----------
+ // ---------- the rules (the same in every style). The game's own come from the page; the numbers here are (ours), used only when the ruleset will not load ----------
  const stat=(m,i)=>(m.stats[i]||{value:12}).value;
  function memberHit(m,f){const acc=stat(m,5),mig=stat(m,0);
   const B=k=>ctx.buff?ctx.buff(k):0,C=m.cond||{};   /* Bless: better aim; Heroism, Holy Bonus: harder blows; a curse spoils aim, confusion wastes blows */
@@ -41,6 +41,7 @@ function create(ctx){
   if(Math.random()*100>=Math.max(10,65+(acc-10)*2+B('bless')*5-(C.cursed?10:0)+(f.sp&&f.sp.userData.held>0?20:0)-f.st.ac))return 0;   /* a held monster is easier to hit */
   return Math.max(1,(ctx.weaponRoll?ctx.weaponRoll(m):ctx.roll(ctx.weaponDie(m)))+B('hero')+B('holy')+Math.max(0,Math.floor((mig-10)/2))+Math.floor(m.level/2));}
  function foeHit(f,m,blocking){
+  if(ctx.gameRules&&ctx.gameRules()&&f.st.hitChance!=null&&ctx.monsterStrike)return ctx.monsterStrike(f.st,m,blocking,D().dmg);   /* the game's own rule (fight-rules.js), what comes with the wound included */
   if(ctx.gameRules&&ctx.gameRules()&&f.st.hitChance!=null){   /* the game's own rule (rulesets/xeen/characters.yaml) */
    const R=ctx.rand,hc=f.st.hitChance|0,sh=ctx.buff?ctx.buff('shield'):0;
    const blow=()=>{const n=f.st.strikes|0,dm=Math.max(1,f.st.damage|0);if(dm===1)return n;let d=0;for(let s=0;s<n;s++)d+=R(1,dm);return d;};   /* one roll per strike (Lord Xeen: 1000 strikes of 1) */
@@ -58,13 +59,13 @@ function create(ctx){
   return {sp,name:u.stats.name,st:u.stats,get hp(){return u.hp;},set hp(v){u.hp=v;}};}
  function reward(foes){const P=ctx.play();let exp=0,gold=0;
   for(const f of foes){if(f.sp.userData.paid)continue;f.sp.userData.paid=true;exp+=f.st.exp||0;gold+=f.st.gold||0;}
-  if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=up();for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length));
+  if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=party().filter(m=>!ctx.gone(m));for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length))*((m.level||1)<15?2:1);   /* an even share, the unconscious included, twice over for heroes below level 15 (measured in the original) */
   return {exp,gold};}
  const sfx=(n,v)=>{if(ctx.sound)ctx.sound(n,v);};
  /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
  const SPELL_SFX=['pow1','spell001','fire','elecspel','splash3','hiss','photon'];
  function powOf(m){const d=ctx.weaponDie?ctx.weaponDie(m):4;return 'pow'+Math.max(1,Math.min(5,Math.round((d||4)/2.4)));}
- function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict)ctx.afflict(m,f.st.special);if(m.hp<=0)sfx('unnh');if(ctx.heroHurt)ctx.heroHurt(m,dmg);
+ function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;if(ctx.hurtHero)ctx.hurtHero(m,dmg);else m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict&&!(ctx.monsterStrike&&ctx.gameRules&&ctx.gameRules()))ctx.afflict(m,f.st.special);if(ctx.heroHurt)ctx.heroHurt(m,dmg);
   ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
  function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
   if(dmg&&f.sp&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}   /* a blow wakes a sleeper */
@@ -118,7 +119,7 @@ function create(ctx){
  // ---------- classic: the fight menu ----------
  const fightText=foes=>'Enemies: '+foes.filter(f=>f.hp>0).map(f=>f.name+' ('+f.hp+' HP)').join(', ')+
   '\nParty: '+party().map(m=>m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')).join(', ');
- async function classic(sprites){const P=ctx.play();if(!P.party||game.busy)return;game.busy=true;const gen=game.gen;let back=null;
+ async function classic(sprites){const P=ctx.play();if(!P.party||game.busy)return;if(ctx.noteFight)ctx.noteFight();game.busy=true;const gen=game.gen;let back=null;
   const extra=D().join>1?nearFoes(D().join).filter(sp=>!sprites.includes(sp)):[];
   const foes=ahead([...sprites,...extra]).slice(0,6).map(foeOf);
   try{
@@ -186,7 +187,7 @@ function create(ctx){
   const ep=M.escapes|0;F.shot(mid(sp),()=>eye(),f.st.dmgType|0,9*S/4,()=>{if(gen!==game.gen||ep!==(M.escapes|0)||sp.userData.dead||M.fallen||(game.busy&&!Q.held))return;   /* a shot in the air misses a party that has slipped away */
   const u2=up();if(!u2.length)return;partyHit(f,u2.includes(m)?m:u2[Math.floor(Math.random()*u2.length)],sp);});}
  /* a hero's blow or arrow lands (or doesn't) */
- function lands(sp,dmg,m,kind,spell,note){const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
+ function lands(sp,dmg,m,kind,spell,note){if(spell&&ctx.harmOf)sp.userData.glow={kind:ctx.harmOf(spell),from:performance.now()};const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
   if(!spell&&dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* weapons: the monster's physical resistance (the game's rule does it in the blow) */
   if(note){if(note.held){sp.userData.held=Math.max(sp.userData.held||0,note.held);sp.userData.asleep=!!note.asleep;sp.userData.next=now()+monRec(sp.userData);}if(note.text){ctx.toast(m.name+'\'s '+spell+': '+f.name+' '+note.text);if(!dmg){if(F)F.float(mid(sp),note.short||'','#9fd0ff');return;}}}
   if(dmg&&sp.userData.asleep){sp.userData.held=0;sp.userData.asleep=false;}   /* a blow wakes a sleeper */
@@ -218,12 +219,12 @@ function create(ctx){
   const SP=ctx.spells(),n=spell||m.quick||null;
   if(!n){ctx.toast(m.name+' has no Quick Spell yet: press K to choose one.');return;}
   const sp=SP[n];if(!sp){ctx.toast('The effect of '+n+' is not in yet.');return;}const cost=ctx.spCost?ctx.spCost(n,m):sp.sp;
-  if(sp.cure){const w=party().find(x=>x.cond&&x.cond[sp.cure]);if(!w){ctx.toast('No one needs '+n+'.');return;}if(ctx.payFor(m,n)){delete w.cond[sp.cure];used(m);ctx.toast(w.name+' is cured.');if(window.xeenLayout)xeenLayout.draw(true);}return;}
-  if(sp.do||sp.buff){if(game.busy)return;game.busy=true;return Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});}
+  /* a spell for one of the heroes goes to whoever needs it most */
+  const one=ctx.onOne&&ctx.onOne[n];if(one){const need={'Cure Poison':'poisoned','Suppress Poison':'poisoned','Cure Disease':'diseased','Suppress Disease':'diseased','Cure Paralysis':'paralysed','Stone to Flesh':'stone','Raise Dead':'dead','Resurrect':'eradicated','Revitalize':'weak'}[n];
+   const w=need?party().find(x=>x.cond&&x.cond[need]):party().filter(x=>x.hp<x.maxHp&&!ctx.gone(x)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
+   if(!ctx.payFor(m,n))return;ctx.toast(one(w,w.maxHp,ctx.casterNow(m))||n+' does nothing for '+w.name+'.');used(m);if(window.xeenLayout)xeenLayout.draw(true);return;}
+  if((ctx.onAll&&ctx.onAll[n])||sp.do||sp.buff){if(game.busy)return;game.busy=true;return Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});}
   if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
-  if(sp.heal||sp.revive){const w=party().filter(x=>sp.revive?x.hp<=0:(x.hp>0&&x.hp<x.maxHp)).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(!w){ctx.toast('No one needs '+n+'.');return;}
-   if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;if(sp.revive){w.hp=sp.full?w.maxHp:Math.max(1,Math.floor(w.maxHp/4));ctx.toast(w.name+' is back on their feet!');}else{const h=ctx.dice(sp.heal);w.hp=Math.min(w.maxHp,w.hp+h);ctx.toast(m.name+'\'s '+n+' heals '+w.name+' for '+h+'.');}
-   used(m);return;}
   const atk=ctx.spellAttack?ctx.spellAttack(n,m):{all:!!sp.all,roll:()=>ctx.dice(sp.all||sp.one)};
   const tg=atk.all?nearFoes(9).filter(x=>clear(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&clear(x));
   if(!tg.length){ctx.toast('Nothing in sight to cast '+n+' at.');return;}
@@ -262,6 +263,7 @@ function create(ctx){
  function waitTurn(){if(!M.turns||!Q.cur)return;ctx.toast(Q.cur.name+' waits.');const m=Q.cur;Q.at.set(m,Q.clock+recovery(m)/2000);Q.cur=null;clearTimeout(Q.timer);Q.timer=setTimeout(advance,150);}
  function tickMM6(t){const W=ctx.world;if(!W||!W.mons||!party().length){if(M.turns)leaveTurns();if(t>=M.hudAt){M.hudAt=t+200;hud();}return true;}
   if(t>=M.hudAt){M.hudAt=t+200;hud();}
+  if(ctx.standing())return true;   /* the party has not stirred since the game began */
   if(M.turns){const sq=here().join();if(sq!==M.sq){M.sq=sq;endPartyTurn();}return true;}   /* a step spends the party's turn, then the monsters act */
   {const sq=here().join();if(sq!==M.sq)M.movedAt=now();M.sq=sq;}const [px,py]=here(),dd=D(),move=t>=M.moveAt;if(move)M.moveAt=t+dd.pace;
   for(const sp of W.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const d=dist(sp);if(d>dd.engage+3)continue;
@@ -307,7 +309,7 @@ function create(ctx){
  function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat());
   if(!show){el.style.display='none';if(M.inFight&&!M.quietAt)M.quietAt=now();if(M.quietAt&&now()-M.quietAt>10000)M.inFight=false;return;}M.quietAt=0;const act=who();
   /* the key reminders show for the first few fights, then step aside (Might and Magic VI shows none) */
-  if(!M.inFight){M.inFight=true;try{M.fights=(+localStorage.getItem('xeenlab-fights')||0)+1;localStorage.setItem('xeenlab-fights',String(M.fights));}catch(e){M.fights=1;}}
+  if(!M.inFight){M.inFight=true;M.fights=(+window.XeenSettings.get('fights',0)||0)+1;window.XeenSettings.keep('fights',M.fights);}
   const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');
   if(!hints&&wide){el.style.display='none';return;}
   const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act'):'Real time';

@@ -1,0 +1,1329 @@
+# Star Trail (Realms of Arkania 2), vanilla ruleset: spells. Read from the game; see README.md.
+format: "rabblings-ruleset"
+version: 1
+game: "star-trail"
+
+# test, cost in astral points (-1: it depends), when (-1 outside battles, 0 any time, 1 battles only), what it is aimed at
+spells:
+  - id: 1
+    name: "Domination"
+    origin: 0
+    test: ["wisdom", "intuition", "charisma"]
+    cost: -1
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 155
+  - id: 2
+    name: "Destruction"
+    origin: 1
+    test: ["wisdom", "intuition", "dexterity"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 144
+  - id: 3
+    name: "Guardian"
+    origin: 1
+    test: ["intuition", "charisma", "strength"]
+    cost: -1
+    when: 1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 155
+  - id: 4
+    name: "Illusion"
+    origin: 1
+    test: ["wisdom", "intuition", "charisma"]
+    cost: -1
+    when: 1
+    aim: 0
+    target: 1
+    flag: 1
+    resisted: false
+    group: 155
+  - id: 5
+    name: "Transformation"
+    origin: 2
+    test: ["courage", "wisdom", "charisma"]
+    cost: -1
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 155
+  - id: 6
+    name: "Ball and Chain"
+    origin: 5
+    test: ["wisdom", "charisma", "strength"]
+    cost: 12
+    when: 1
+    aim: 0
+    target: 3
+    flag: 0
+    resisted: true
+    group: 146
+  - id: 7
+    name: "Bambaladam"
+    origin: 3
+    test: ["intuition", "charisma", "charisma"]
+    cost: 8
+    when: 1
+    aim: 0
+    target: 1
+    flag: 0
+    resisted: true
+    group: 146
+  - id: 8
+    name: "Evil Eye"
+    origin: 0
+    test: ["courage", "charisma", "charisma"]
+    cost: 8
+    when: 1
+    aim: 0
+    target: 1
+    flag: 0
+    resisted: true
+    group: 146
+  - id: 9
+    name: "Great Need"
+    origin: 2
+    test: ["wisdom", "intuition", "charisma"]
+    cost: 8
+    when: 1
+    aim: 0
+    target: 1
+    flag: 0
+    resisted: true
+    group: 146
+  - id: 10
+    name: "Confusion"
+    origin: 0
+    test: ["wisdom", "wisdom", "charisma"]
+    cost: 8
+    when: 1
+    aim: 0
+    target: 1
+    flag: 0
+    resisted: true
+    group: 146
+  - id: 11
+    name: "Master/Animals"
+    origin: 0
+    test: ["courage", "courage", "charisma"]
+    cost: -1
+    when: 1
+    aim: 0
+    target: 1
+    flag: 0
+    resisted: true
+    group: 146
+  - id: 12
+    name: "Horriphobus"
+    origin: 1
+    test: ["courage", "intuition", "charisma"]
+    cost: 7
+    when: 1
+    aim: 0
+    target: 1
+    flag: 0
+    resisted: true
+    group: 101
+  - id: 13
+    name: "Astral Theft"
+    origin: 0
+    test: ["courage", "wisdom", "strength"]
+    cost: 6
+    when: -1
+    aim: 0
+    target: 2
+    flag: 0
+    resisted: false
+    group: 146
+  - id: 14
+    name: "Respondami"
+    origin: 1
+    test: ["wisdom", "intuition", "charisma"]
+    cost: 5
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: true
+    group: 146
+  - id: 15
+    name: "Meekness"
+    origin: 2
+    test: ["courage", "charisma", "charisma"]
+    cost: -1
+    when: 1
+    aim: 1
+    target: 1
+    flag: 0
+    resisted: true
+    group: 146
+  - id: 16
+    name: "Somnigravis"
+    origin: 5
+    test: ["wisdom", "charisma", "charisma"]
+    cost: 8
+    when: 1
+    aim: 0
+    target: 3
+    flag: 1
+    resisted: true
+    group: 146
+  - id: 17
+    name: "Dance!"
+    origin: 0
+    test: ["courage", "wisdom", "charisma"]
+    cost: 6
+    when: 1
+    aim: 0
+    target: 1
+    flag: 1
+    resisted: true
+    group: 146
+  - id: 18
+    name: "Blood & Furor"
+    origin: 1
+    test: ["courage", "courage", "charisma"]
+    cost: -1
+    when: 1
+    aim: 7
+    target: 4
+    flag: 0
+    resisted: false
+    group: 147
+  - id: 19
+    name: "Banish Spirits"
+    origin: 0
+    test: ["courage", "courage", "charisma"]
+    cost: 13
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 147
+  - id: 20
+    name: "Conjure Spirits"
+    origin: 0
+    test: ["courage", "courage", "charisma"]
+    cost: 11
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 147
+  - id: 21
+    name: "Heptagon"
+    origin: 1
+    test: ["courage", "courage", "charisma"]
+    cost: -1
+    when: 1
+    aim: 7
+    target: 4
+    flag: 0
+    resisted: false
+    group: 147
+  - id: 22
+    name: "Summon Crows"
+    origin: 2
+    test: ["courage", "charisma", "charisma"]
+    cost: 13
+    when: 1
+    aim: 2
+    target: 3
+    flag: 1
+    resisted: false
+    group: 147
+  - id: 23
+    name: "Skeletarius"
+    origin: 1
+    test: ["courage", "courage", "charisma"]
+    cost: 15
+    when: 1
+    aim: 5
+    target: 1
+    flag: 0
+    resisted: false
+    group: 147
+  - id: 24
+    name: "Conj. Elemental"
+    origin: 0
+    test: ["courage", "wisdom", "charisma"]
+    cost: -1
+    when: 1
+    aim: 8
+    target: 4
+    flag: 0
+    resisted: false
+    group: 156
+  - id: 25
+    name: "Nihilatio"
+    origin: 1
+    test: ["wisdom", "strength", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 156
+  - id: 26
+    name: "Solidirid"
+    origin: 4
+    test: ["intuition", "agility", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 156
+  - id: 27
+    name: "Acceleratus"
+    origin: 5
+    test: ["wisdom", "agility", "strength"]
+    cost: 7
+    when: 1
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 145
+  - id: 28
+    name: "Foramen"
+    origin: 1
+    test: ["wisdom", "wisdom", "dexterity"]
+    cost: 6
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 145
+  - id: 29
+    name: "Motoricus"
+    origin: 1
+    test: ["wisdom", "dexterity", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 145
+  - id: 30
+    name: "Without Trace"
+    origin: 5
+    test: ["intuition", "agility", "agility"]
+    cost: 7
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 145
+  - id: 31
+    name: "Transversalis"
+    origin: 1
+    test: ["wisdom", "wisdom", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 149
+  - id: 32
+    name: "Walk on Ice"
+    origin: 4
+    test: ["wisdom", "agility", "strength"]
+    cost: 5
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 145
+  - id: 33
+    name: "Balm of Roond"
+    origin: 3
+    test: ["wisdom", "intuition", "charisma"]
+    cost: -1
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 153
+  - id: 34
+    name: "Witch Spit"
+    origin: 2
+    test: ["intuition", "charisma", "dexterity"]
+    cost: -1
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 153
+  - id: 35
+    name: "Pure and Clear"
+    origin: 1
+    test: ["wisdom", "wisdom", "charisma"]
+    cost: -1
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 153
+  - id: 36
+    name: "Rest the Body"
+    origin: 4
+    test: ["wisdom", "charisma", "strength"]
+    cost: 7
+    when: -1
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 153
+  - id: 37
+    name: "Heal Animal"
+    origin: 2
+    test: ["courage", "intuition", "charisma"]
+    cost: -1
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 153
+  - id: 38
+    name: "Eagle's Eye"
+    origin: 3
+    test: ["wisdom", "intuition", "dexterity"]
+    cost: 5
+    when: 0
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 149
+  - id: 39
+    name: "Analyze"
+    origin: 1
+    test: ["wisdom", "wisdom", "intuition"]
+    cost: 10
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 149
+  - id: 40
+    name: "Attributes"
+    origin: 3
+    test: ["wisdom", "intuition", "charisma"]
+    cost: 7
+    when: 1
+    aim: 1
+    target: 1
+    flag: 1
+    resisted: true
+    group: 149
+  - id: 41
+    name: "Exposami"
+    origin: 5
+    test: ["wisdom", "wisdom", "intuition"]
+    cost: 5
+    when: 1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 149
+  - id: 42
+    name: "Odem Arcanum"
+    origin: 3
+    test: ["wisdom", "intuition", "charisma"]
+    cost: 5
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 149
+  - id: 43
+    name: "Penetrating"
+    origin: 1
+    test: ["wisdom", "wisdom", "strength"]
+    cost: 5
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 149
+  - id: 44
+    name: "Sensible"
+    origin: 3
+    test: ["wisdom", "intuition", "charisma"]
+    cost: 5
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: true
+    group: 149
+  - id: 45
+    name: "Chameleony"
+    origin: 5
+    test: ["intuition", "charisma", "agility"]
+    cost: 5
+    when: 1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 151
+  - id: 46
+    name: "Duplication"
+    origin: 1
+    test: ["wisdom", "charisma", "agility"]
+    cost: 8
+    when: 1
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 151
+  - id: 47
+    name: "Camouflage"
+    origin: 2
+    test: ["wisdom", "charisma", "agility"]
+    cost: 6
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 151
+  - id: 48
+    name: "Witch's Knot"
+    origin: 2
+    test: ["wisdom", "intuition", "charisma"]
+    cost: 4
+    when: 1
+    aim: 3
+    target: 4
+    flag: 0
+    resisted: false
+    group: 151
+  - id: 49
+    name: "Lightning"
+    origin: 5
+    test: ["wisdom", "intuition", "agility"]
+    cost: 5
+    when: 1
+    aim: 0
+    target: 3
+    flag: 1
+    resisted: false
+    group: 143
+  - id: 50
+    name: "Darkness' Power"
+    origin: 1
+    test: ["courage", "wisdom", "strength"]
+    cost: -1
+    when: 1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 154
+  - id: 51
+    name: "Iron Rust"
+    origin: 1
+    test: ["wisdom", "charisma", "agility"]
+    cost: 5
+    when: 1
+    aim: 0
+    target: 3
+    flag: 0
+    resisted: false
+    group: 154
+  - id: 52
+    name: "Fulminictus"
+    origin: 3
+    test: ["wisdom", "agility", "strength"]
+    cost: -1
+    when: 1
+    aim: 0
+    target: 3
+    flag: 1
+    resisted: false
+    group: 154
+  - id: 53
+    name: "Iginifaxus"
+    origin: 1
+    test: ["wisdom", "agility", "dexterity"]
+    cost: -1
+    when: 1
+    aim: 0
+    target: 3
+    flag: 1
+    resisted: false
+    group: 154
+  - id: 54
+    name: "Plumbumbarum"
+    origin: 1
+    test: ["charisma", "agility", "strength"]
+    cost: 5
+    when: 1
+    aim: 0
+    target: 3
+    flag: 1
+    resisted: true
+    group: 154
+  - id: 55
+    name: "Terror Broom"
+    origin: 2
+    test: ["courage", "intuition", "charisma"]
+    cost: 4
+    when: 1
+    aim: 0
+    target: 3
+    flag: 1
+    resisted: false
+    group: 154
+  - id: 56
+    name: "Terror Power"
+    origin: 1
+    test: ["courage", "intuition", "charisma"]
+    cost: -1
+    when: 1
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 154
+  - id: 57
+    name: "Accurate Eye"
+    origin: 5
+    test: ["intuition", "agility", "dexterity"]
+    cost: 5
+    when: 1
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 154
+  - id: 58
+    name: "Witch's Eye"
+    origin: 2
+    test: ["intuition", "intuition", "charisma"]
+    cost: 2
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 152
+  - id: 59
+    name: "Necropathia"
+    origin: 1
+    test: ["courage", "wisdom", "charisma"]
+    cost: 11
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 152
+  - id: 60
+    name: "Eagle, Wolf"
+    origin: 5
+    test: ["courage", "intuition", "agility"]
+    cost: 7
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 61
+    name: "Arcano"
+    origin: 1
+    test: ["courage", "wisdom", "charisma"]
+    cost: 7
+    when: 1
+    aim: 1
+    target: 2
+    flag: 1
+    resisted: false
+    group: 148
+  - id: 62
+    name: "Magic Armor"
+    origin: 3
+    test: ["intuition", "agility", "strength"]
+    cost: -1
+    when: 1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 63
+    name: "Increase CH"
+    origin: 1
+    test: ["wisdom", "charisma", "charisma"]
+    cost: 7
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 64
+    name: "Fire's Bane"
+    origin: 2
+    test: ["courage", "courage", "strength"]
+    cost: 7
+    when: 0
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 65
+    name: "Increase DX"
+    origin: 5
+    test: ["wisdom", "charisma", "dexterity"]
+    cost: 7
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 66
+    name: "Increase AG"
+    origin: 3
+    test: ["wisdom", "charisma", "agility"]
+    cost: 7
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 67
+    name: "Increase IN"
+    origin: 4
+    test: ["wisdom", "intuition", "charisma"]
+    cost: 7
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 68
+    name: "Increase ST"
+    origin: 4
+    test: ["wisdom", "charisma", "strength"]
+    cost: 7
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 69
+    name: "Increase WD"
+    origin: 1
+    test: ["wisdom", "wisdom", "charisma"]
+    cost: 7
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 70
+    name: "Increase CR"
+    origin: 4
+    test: ["courage", "wisdom", "charisma"]
+    cost: 7
+    when: 0
+    aim: 1
+    target: 2
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 71
+    name: "Mutabili"
+    origin: 1
+    test: ["wisdom", "agility", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 72
+    name: "Paralyze"
+    origin: 1
+    test: ["intuition", "charisma", "strength"]
+    cost: 13
+    when: 1
+    aim: 0
+    target: 3
+    flag: 1
+    resisted: true
+    group: 148
+  - id: 73
+    name: "Salother"
+    origin: 1
+    test: ["wisdom", "intuition", "charisma"]
+    cost: -1
+    when: 1
+    aim: 4
+    target: 1
+    flag: 0
+    resisted: true
+    group: 150
+  - id: 74
+    name: "Ocean's Floor"
+    origin: 3
+    test: ["courage", "wisdom", "strength"]
+    cost: -1
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 75
+    name: "Visibili"
+    origin: 3
+    test: ["wisdom", "wisdom", "agility"]
+    cost: -1
+    when: -1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 148
+  - id: 76
+    name: "Abvenenum"
+    origin: 5
+    test: ["wisdom", "wisdom", "dexterity"]
+    cost: 5
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+  - id: 77
+    name: "Aeolitus"
+    origin: 4
+    test: ["wisdom", "charisma", "strength"]
+    cost: 5
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 158
+  - id: 78
+    name: "Burn!"
+    origin: 1
+    test: ["courage", "wisdom", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+  - id: 79
+    name: "Claudibus"
+    origin: 1
+    test: ["wisdom", "dexterity", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+  - id: 80
+    name: "Darkness"
+    origin: 0
+    test: ["wisdom", "wisdom", "dexterity"]
+    cost: 3
+    when: 1
+    aim: 1
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+  - id: 81
+    name: "Freeze Soft"
+    origin: 1
+    test: ["courage", "wisdom", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+  - id: 82
+    name: "Fiat Lux"
+    origin: 4
+    test: ["wisdom", "wisdom", "dexterity"]
+    cost: 1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+  - id: 83
+    name: "Melt Solid"
+    origin: 1
+    test: ["courage", "wisdom", "strength"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+  - id: 84
+    name: "Silentium"
+    origin: 3
+    test: ["wisdom", "wisdom", "charisma"]
+    cost: -1
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+  - id: 85
+    name: "Calm Storm"
+    origin: 4
+    test: ["wisdom", "charisma", "strength"]
+    cost: 5
+    when: -1
+    aim: 0
+    target: 0
+    flag: 0
+    resisted: false
+    group: 157
+
+# read from the program (game); auto_min_chance is (ours)
+spell_rules:
+  failed_cast_cost: 0.5
+  failed_variable_cost: "5-10"
+  worst_value: -5
+  monster_astral: 5
+  recover_most: 50
+  hero_wakes: 74
+  dark: -4
+  auto_min_chance: 0.3
+  cast_bonus: 0
+
+# what a spell does in a battle, read from the program (game)
+battle_spells:
+  - id: 1
+    does: "cure"
+    cures: "dominated"
+    target: "friend"
+    cost: "8-20"
+  - id: 4
+    does: "dispel"
+    target: "near"
+  - id: 5
+    does: "cure"
+    cures: "petrified"
+    target: "friend"
+    cost: "5-50"
+  - id: 6
+    does: "status"
+    status: "tied"
+    recover: 5
+    target: "foe"
+    bad_for: "undead"
+  - id: 7
+    does: "status"
+    status: "pacified"
+    recover: 5
+    target: "near"
+    bad_for: "undead"
+    not_on: "animals"
+  - id: 8
+    does: "status"
+    status: "dominated"
+    recover: 2
+    target: "near"
+    bad_for: "undead"
+    attacks: 2
+  - id: 9
+    does: "status"
+    status: "fleeing"
+    target: "near"
+    not_on: "animals"
+  - id: 10
+    does: "change"
+    change: {attack: -2, parry: -2}
+    rounds: 0
+    target: "near"
+    bad_for: "undead"
+  - id: 11
+    does: "status"
+    status: "pacified"
+    recover: 5
+    target: "near"
+    only_on: "animals"
+    cost: "experience"
+  - id: 12
+    does: "status"
+    status: "fleeing"
+    target: "near"
+    bad_for: "undead and magical"
+  - id: 15
+    does: "status"
+    status: "pacified"
+    recover: 5
+    target: "near"
+    only_on: "animals"
+    cost: "experience"
+  - id: 16
+    does: "status"
+    status: "asleep"
+    recover: 10
+    wakes_when_hurt: true
+    target: "foe"
+    bad_for: "undead"
+  - id: 17
+    does: "status"
+    status: "dancing"
+    recover: 5
+    target: "near"
+    bad_for: "undead"
+  - id: 18
+    does: "demon"
+    demon: "heshthot"
+    target: "self"
+    needs: 13
+  - id: 21
+    does: "demon"
+    demon: "zant"
+    target: "self"
+    needs: 13
+  - id: 22
+    does: "crows"
+    target: "foe"
+  - id: 23
+    does: "raise"
+    monster: 16
+    target: "corpse"
+  - id: 24
+    does: "demon"
+    demon: "elemental"
+    target: "self"
+    needs: 13
+  - id: 27
+    does: "change"
+    change: {attack: 2, parry: 2, attacks: 1, fast: 1}
+    rounds: 10
+    target: "friend"
+    once: "accelerated"
+    monsters: {attack: 1, parry: 1, attacks: 1, fast: 1}
+  - id: 33
+    does: "heal"
+    target: "friend"
+    each: 1
+    least: 7
+  - id: 34
+    does: "heal"
+    target: "other"
+    each: 2
+    least: 0
+  - id: 40
+    does: "look"
+    target: "near"
+  - id: 45
+    does: "change"
+    change: {unseen: 1}
+    rounds: 0
+    target: "self"
+    once: "unseen"
+  - id: 46
+    does: "double"
+    target: "friend"
+  - id: 49
+    does: "status"
+    status: "blinded"
+    rounds: 3
+    target: "foe"
+  - id: 50
+    does: "change"
+    change: {attacks: 1}
+    rounds: "asked"
+    target: "self"
+    ask: [1, 20]
+    start: 5
+    each: 2
+    once: "shadow"
+  - id: 51
+    does: "break"
+    target: "foe"
+  - id: 52
+    does: "damage"
+    dice: "3d6"
+    level: true
+    target: "foe"
+  - id: 53
+    does: "fire"
+    target: "foe"
+    ask: [1, "level + 1"]
+  - id: 54
+    does: "change"
+    change: {attack: -3}
+    rounds: 0
+    target: "foe"
+  - id: 55
+    does: "crows"
+    target: "foe"
+    item: 140
+  - id: 56
+    does: "change"
+    change: {attack: 5, parry: -5, damage: 5}
+    rounds: "3-22"
+    cost: "rounds"
+    target: "friend"
+    once: "raging"
+  - id: 57
+    does: "change"
+    change: {missile: 5}
+    rounds: 5
+    target: "friend"
+    once: "sharp"
+  - id: 61
+    does: "change"
+    change: {magic_resistance: 2}
+    rounds: 0
+    target: "friend"
+  - id: 62
+    does: "change"
+    change: {armour: 1}
+    rounds: 50
+    target: "self"
+    ask: [1, 9]
+    square: true
+  - id: 63
+    does: "attribute"
+    attribute: "charisma"
+    add: 2
+    target: "other"
+  - id: 64
+    does: "change"
+    change: {fire_guard: 1}
+    rounds: 0
+    target: "self"
+    once: "fire_guard"
+  - id: 65
+    does: "attribute"
+    attribute: "dexterity"
+    add: 2
+    target: "other"
+  - id: 66
+    does: "attribute"
+    attribute: "agility"
+    add: 2
+    target: "other"
+  - id: 67
+    does: "attribute"
+    attribute: "intuition"
+    add: 2
+    target: "other"
+  - id: 68
+    does: "attribute"
+    attribute: "strength"
+    add: 2
+    target: "other"
+  - id: 69
+    does: "attribute"
+    attribute: "wisdom"
+    add: 2
+    target: "other"
+  - id: 70
+    does: "attribute"
+    attribute: "courage"
+    add: 2
+    target: "other"
+  - id: 72
+    does: "status"
+    status: "petrified"
+    recover: 2
+    target: "foe"
+  - id: 73
+    does: "status"
+    status: "toadstool"
+    recover: 2
+    target: "near"
+    cost: "resistance"
+  - id: 80
+    does: "dark"
+    target: "self"
+
+# the creatures' own fourteen spells: each does what the spell 'as' does, at this cost and with this test
+monster_spells:
+  - id: 1
+    as: 5
+    cost: 20
+    target: 1
+    reach: 0
+    test: ["courage", "wisdom", "charisma"]
+    resisted: false
+  - id: 2
+    as: 7
+    cost: 8
+    target: 2
+    reach: 0
+    test: ["intuition", "charisma", "charisma"]
+    resisted: true
+  - id: 3
+    as: 8
+    cost: 8
+    target: 2
+    reach: 0
+    test: ["courage", "charisma", "charisma"]
+    resisted: true
+  - id: 4
+    as: 12
+    cost: 7
+    target: 2
+    reach: 0
+    test: ["courage", "intuition", "charisma"]
+    resisted: true
+  - id: 5
+    as: 27
+    cost: 7
+    target: 1
+    reach: 0
+    test: ["wisdom", "agility", "strength"]
+    resisted: false
+  - id: 6
+    as: 33
+    cost: -1
+    target: 1
+    reach: 0
+    test: ["wisdom", "intuition", "charisma"]
+    resisted: false
+  - id: 7
+    as: 49
+    cost: 5
+    target: 3
+    reach: 1
+    test: ["wisdom", "intuition", "agility"]
+    resisted: true
+  - id: 8
+    as: 51
+    cost: 5
+    target: 2
+    reach: 1
+    test: ["wisdom", "charisma", "agility"]
+    resisted: false
+  - id: 9
+    as: 52
+    cost: -1
+    target: 3
+    reach: 1
+    test: ["wisdom", "agility", "strength"]
+    resisted: true
+  - id: 10
+    as: 53
+    cost: -1
+    target: 3
+    reach: 1
+    test: ["wisdom", "agility", "dexterity"]
+    resisted: true
+  - id: 11
+    as: 54
+    cost: 5
+    target: 3
+    reach: 1
+    test: ["charisma", "agility", "strength"]
+    resisted: true
+  - id: 12
+    as: 56
+    cost: -1
+    target: 1
+    reach: 0
+    test: ["courage", "intuition", "charisma"]
+    resisted: false
+  - id: 13
+    as: 62
+    cost: -1
+    target: 0
+    reach: 0
+    test: ["intuition", "agility", "strength"]
+    resisted: false
+  - id: 14
+    as: 72
+    cost: 13
+    target: 3
+    reach: 0
+    test: ["intuition", "charisma", "strength"]
+    resisted: true
+
+# which of them each kind of caster knows (a monster's spell_list)
+spell_lists:
+  - id: 0
+    spells: [1, 7, 8]
+  - id: 1
+    spells: [1, 7, 3, 4]
+  - id: 2
+    spells: [1, 7, 4, 2, 9]
+  - id: 3
+    spells: [9, 14, 10]
+  - id: 4
+    spells: [9, 10, 12, 13]
+  - id: 5
+    spells: [9, 10, 12, 11, 7]
+  - id: 6
+    spells: [9, 14, 7]
+  - id: 7
+    spells: [9, 14, 7, 12, 4]
+  - id: 8
+    spells: [6, 1, 8]
+  - id: 9
+    spells: [6, 1, 5, 7]
+  - id: 10
+    spells: [6, 14, 5, 12, 9]
+  - id: 11
+    spells: [7, 9, 6]
+  - id: 12
+    spells: [7, 9, 6, 4, 10]

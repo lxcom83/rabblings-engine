@@ -32,7 +32,7 @@ const nowOf=v=>v&&typeof v==='object'?v.now:v;
 // Experience from a won battle: the monsters that fell, scaled, shared between the heroes still standing.
 // Monsters that ran away in a rout (Rabblings combat) count as beaten, so that option never costs experience.
 function battleExperience(b,rules=LEVEL_RULES){
-  const fallen=b.units.filter(u=>u.side!=='party'&&(b.routed||!b.alive(b,u))),standing=b.units.filter(u=>u.side==='party'&&b.alive(b,u));
+  const fallen=b.units.filter(u=>u.side!=='party'&&(b.routed||!b.alive(b,u))),standing=b.units.filter(u=>u.side==='party'&&u.monster==null&&!u.ally&&b.alive(b,u));
   const total=fallen.reduce((a,u)=>a+(u.experience||0),0)*rules.monster_experience_scale;
   return {total,each:standing.length?Math.floor(total/standing.length):0,heroes:standing.map(u=>u.name)};}
 function award(party,names,ep){const log=[];for(const h of party)if(names.includes(h.name)){h.experience=(h.experience||0)+ep;

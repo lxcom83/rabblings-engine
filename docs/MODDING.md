@@ -1,8 +1,8 @@
 # Making games for the Rabblings Engine
 
-You can make a game in the map builder, by writing a few text files, or both. A game is a folder of plain YAML text files packed into a `.zip`. The builder saves games out in this format and loads them back. The engine will play them the same way.
+You can make a game in the map editor, by writing a few text files, or both. A game is a folder of plain YAML text files packed into a `.zip`. The editor saves games out in this format and loads them back. The engine will play them the same way.
 
-Start by opening the sample game: in the map builder, press **Open the sample game (Kilnworks Road)**. Every example below comes from it, and its files are in `builder/samples/kilnworks-road/`.
+Start by opening the sample game: in the map editor, press **Files**, then **Sample game**. Every example below comes from it, and its files are in `builder/samples/kilnworks-road/`.
 
 This format is a draft. Files made now will keep loading as it grows.
 
@@ -22,9 +22,9 @@ Each map has an **id**: short, with no spaces, such as `old_kiln`. Use the same 
 - Text goes in double quotes: `name: "The Old Kiln"`. Numbers do not: `x: 5`.
 - A list has one entry per line, each starting with `- `.
 - A list has its entries indented two spaces under its name, or level with it. Both work.
-- Short forms work too: `at: [1, 2]` for a two-number list, `move: {map: "old_kiln", x: 1, y: 1}` for a group. The builder writes the long form when it saves.
+- Short forms work too: `at: [1, 2]` for a two-number list, `move: {map: "old_kiln", x: 1, y: 1}` for a group. The editor writes the long form when it saves.
 - Indent with spaces, never tabs.
-- A `#` starts a note for people, on its own line or after a value. The builder ignores notes and does not keep them.
+- A `#` starts a note for people, on its own line or after a value. The editor ignores notes and does not keep them.
 
 ## Squares and directions
 
@@ -107,13 +107,55 @@ grid:
 | `style` | `dungeon` (with a ceiling), `town` (open sky) or `outdoor`. |
 | `wall_art` | The wall picture: 0 cracked stone, 1 brick, 2 kiln oven, 3 earth, 4 carved. |
 | `size` | Width, then height, in squares. |
-| `links` | The map you reach by walking off each edge. `""` means there is no way through. Links are made both ways in the builder. |
+| `links` | The map you reach by walking off each edge. `""` means there is no way through. Links are made both ways in the editor. |
 | `keys` | Keys lying on the floor. Each key opens one gate. |
 | `spawners` | Squares where monsters (`count` 1 to 6 of `type`) appear when a lever or plate works that square. A spawner with nothing linked to it wakes when the party steps on it. |
 | `teleports` | Squares that send the party to another square (`to: [x, y]`) on the same map. A lever or plate that works a teleport's square turns it off or on. |
 | `monsters` | Creatures standing on the map. |
 | `objects` | Pictures standing on the map, such as crystals. |
 | `grid` | A picture of the walls and floors in text (see below). |
+
+### Heights, storeys and other extras (`detail`)
+
+The `grid` picture holds walls, doors, gates and floors. Anything it cannot show goes in an optional `detail` block at the end of the map file. The map editor writes it for you, and only when a map needs it. Heights are in steps of 0.25 m.
+
+```yaml
+detail:
+  ground:
+    floor:
+      - "0 0 1 2"
+      - "0 0 0 0"
+    edges:
+      - "2 1 north half"
+      - "3 0 east secret"
+    slopes:
+      - "1 1 2 2 0 0"
+    diagonals:
+      - "0 1 rising"
+  storeys:
+    - id: "gallery"
+      base: 12
+```
+
+| Field | What it means |
+| --- | --- |
+| `ground` | Extras for the ground storey. |
+| `floor`, `ceiling` | One number for each square: rows from the north, squares from the west. Missing means floor 0 and ceiling 10. |
+| `edges` | Under `ground`: `x y side half` for a low wall, `x y side secret` for a secret door. |
+| `slopes` | `x y` and then the heights of the north-west, north-east, south-east and south-west corners. |
+| `diagonals` | `x y rising` for a wall from the south-west corner to the north-east, `falling` for the other way. Add `nw`, `ne`, `se` or `sw` to make that corner solid. |
+| `stairs` | `x y north`: draw this slope as steps going up that way. |
+| `walls` | Walls with a height of their own: `at: "x y side"`, `low` and `high`. People pass under or over them. |
+| `things` | Things with no list of their own, such as `ladder` (up to the storey above) and `block`. |
+| `storeys` | Storeys above, each with an `id`, its `base` height and its own `floor`, `ceiling`, `surface`, `edges` and `things`. Bases below 0 make cellars. Easiest made in the editor. |
+
+**How storeys join.** People walk onto the highest floor they can step up to (0.65 m) with room to stand. So a slope that reaches the storey above is a staircase, a floor above another is a bridge, and an open edge is a drop. A square with no floor lets you see and fall through when the ceiling of the square below reaches past it. The Stairs, Opening and Ladder tools set all of this for you.
+
+To send the party straight to another storey, a teleport, a `move` step and the game's `start` can each take `storey: 1` (0 is the ground).
+
+### Lights
+
+In the editor, place a **Light** (Thing tool) and press **Light** in the test play to see real light and shadow. In the file it is a thing under `detail`: `kind: lamp`, with `name:` torch, fire, lantern, crystal or glow. The plain game ignores it.
 
 ### Names of monsters and pictures
 
@@ -232,10 +274,10 @@ The Old Kiln in the sample shows every trigger working together:
 
 ## When something is wrong
 
-When you load a `.zip`, the builder checks every file first. It lists **every** problem it finds, each with its file and line number:
+When you open a `.zip`, the editor checks every file first. It lists **every** problem it finds, each with its file and line number:
 
 - **Errors** stop the game loading. Examples: a missing map file, a broken line, a grid row of the wrong length, a doorway to a map that isn't in the game.
-- **Notes** let the game load, but tell you what the builder will change or ignore. Examples: a monster name the engine doesn't know, a square outside the map, a step it doesn't understand yet.
+- **Notes** let the game load, but tell you what the editor will change or ignore. Examples: a monster name the engine doesn't know, a square outside the map, a step it doesn't understand yet.
 
 Fix the errors, zip the folder again (the files `game.yaml`, `maps/` and `events/` at the top of the zip, or inside one folder) and load it once more.
 
@@ -270,6 +312,10 @@ cab:
 **Keep only what you changed.** The rulesets are still being corrected against the originals; a full copy would undo those fixes.
 
 **The files.** Each game's ruleset can be downloaded from the engine page, file by file or as one zip, with a README naming each file and what it controls.
+
+## Changing how a game is lit
+
+`rulesets/<game>/looks.yaml` says which things give light in the modern looks, and the mood of each kind of place: colours as `"#ff9a40"`, `range` in metres, `power`, `flicker` from 0 to 1. Classic never reads it. See `docs/PARTS.md`.
 
 ## Licence
 

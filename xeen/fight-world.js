@@ -1,0 +1,80 @@
+/* Classic mode's fights in the world: which monsters stand in the party's square, their turn to walk and shoot, bows and spells sent down the way ahead,
+   what falls and what is found. The screen is screens-fight.js, the rules fight-rules.js; everything of the page comes in ctx. Our own code. */
+(function(root){
+'use strict';
+const STEP=[[0,1],[1,0],[0,-1],[-1,0]];
+function create(ctx){
+ const FR=root.XeenFightRules,S=ctx.S,HL=root.XeenHealth,rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let escaped=false,gen0=0,hidden=new Set();
+ const party=()=>((ctx.play().party||{}).members||[]),spot=()=>[Math.floor(ctx.player.x/S),Math.floor(-ctx.player.z/S)];
+ const mons=()=>{const w=ctx.world();return w&&w.mons?[...w.mons.values()].filter(sp=>sp.userData.stats&&!sp.userData.dead&&sp.visible):[];};
+ const foe=sp=>{const u=sp.userData;if(u.hp===undefined)u.hp=Math.max(1,u.stats.hp);return u.foe||(u.foe={sp,name:u.stats.name,st:u.stats,held:()=>!!u.held,get hp(){return u.hp;},set hp(v){u.hp=v;}});};
+ const at=(x,y)=>mons().filter(sp=>sp.userData.gx===x&&sp.userData.gy===y);
+ const here=()=>{const [x,y]=spot();return at(x,y).slice(0,3).map(foe);};
+ /* monsters in the party's own square are drawn by the fight screen, not in the world; new ones in view wake up */
+ function look(){const [x,y]=spot(),f=ctx.facing(),now=new Set();for(const sp of mons()){const u=sp.userData,dx=u.gx-x,dy=u.gy-y;if(!dx&&!dy)now.add(sp);if(!u.awake&&FR.inSight(dx,dy,f))u.awake=true;}
+  for(const sp of hidden)if(!now.has(sp))sp.layers.enable(0);for(const sp of now)sp.layers.disable(0);hidden=now;}
+ function show(){for(const sp of hidden)sp.layers.enable(0);hidden=new Set();}
+ const clear=(x0,y0,x1,y1)=>{let x=x0,y=y0;while(x!==x1||y!==y1){const nx=x+Math.sign(x1-x),ny=nx!==x?y:y+Math.sign(y1-y);if(ctx.wallBetween(x,y,nx,ny))return false;x=nx;y=ny;}return true;};
+ /* the monsters' turn; gives the ones that shoot */
+ function turn(){const [x,y]=spot();look();const L=mons().filter(sp=>Math.abs(sp.userData.gx-x)<=4&&Math.abs(sp.userData.gy-y)<=4).map(sp=>{const u=sp.userData;return {sp,x:u.gx,y:u.gy,awake:u.awake,held:u.held>0,ranged:u.stats.ranged};});
+  const shots=FR.turn({x,y,f:ctx.facing(),list:L,move:(m,nx,ny)=>ctx.moveMonster(m.sp,nx,ny),line:m=>clear(m.x,m.y,x,y),open:(m,mx,my,dx,dy)=>(dx||dy)?!ctx.wallBetween(mx,my,mx+dx,my+dy):false});
+  for(const sp of mons()){const u=sp.userData;if(u.held>0&&ctx.monSave(u.stats)){u.held=0;u.asleep=false;}}
+  look();return shots.map(m=>foe(m.sp));}
+ /* a monster falls: what it taught, what it leaves, and the few whose end the game remembers */
+ function fell(f){const P=ctx.play(),st=f.st,u=f.sp.userData,m=ctx.mapId();ctx.remove(f);FR.share(st.exp|0,world.fighting?world.fighting():party());P.exp=(P.exp||0)+(st.exp|0);
+  const L=P.loot||(P.loot={gold:0,gems:0,items:[],special:[]});if(ctx.side()==='clouds'){const n=st.index|0;
+   if(n===28&&m===41)ctx.mark(0x14,11);if(n===27&&m===29)ctx.mark(0x14,104);if(n===8&&m===78){ctx.mark(0x14,60);ctx.unmark(0x68,23);for(const h of party()){h.awards=h.awards||[];if(!h.awards.includes(42))h.awards.push(42);}}
+   if(n===89)L.special.push(90);}
+  if(ctx.side()==='clouds'&&m===85)return;const g=FR.leaves(st,rnd);L.gold+=g.gold;L.gems+=g.gems;if(g.item){const it=root.XeenGoods.make(g.item,0,rnd);if(it)L.items.push(it);}}
+ function wound(f,d){if(d>0&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}f.hp-=d;if(f.hp<=0){f.hp=0;ctx.fx.play(ctx.fx.N.kill);fell(f);}}
+ const pow=(m,f)=>'pow'+Math.max(1,Math.min(5,Math.round(ctx.weaponDie(m)/2.4)));
+ function hit(m,f,bow){const d=ctx.heroBlow(m,f.st,f.sp.userData.held>0,bow);ctx.sound(d?pow(m):'miss');ctx.fx.play(d?ctx.fx.N.blow+ +pow(m).slice(3):ctx.fx.N.miss);if(d)wound(f,d);return d;}
+ function strike(f,m,blocking){const out=FR.strike(f.st,m,ctx.shieldOf(m,blocking));for(const b of out){ctx.fx.blow(f.st.dmgType);if(b.special)FR.brings(m,b.special);ctx.hurtHero(m,b.dmg);}ctx.draw();return out;}
+ /* a spell at one monster or at all of them; gives the splashes */
+ function zap(m,n,list){const A=ctx.spellAttack(n,m),out=[];for(const f of A.all?list:list.slice(0,1)){const h=A.hit(f.st,f),u=f.sp.userData;if(h.held){u.held=1;u.asleep=!!h.asleep;}if(h.dmg)wound(f,h.dmg);out.push([f,h.dmg||0]);}return out;}
+ const attacks=n=>!ctx.onAll[n]&&!ctx.onOne[n]&&!(ctx.spells()[n]||{}).do&&!(ctx.spells()[n]||{}).buff;
+ async function cast(m,n,f){if(ctx.onOne[n])return await ctx.castOnOne(m,n);if(!attacks(n))return await ctx.castWorld(m,n,true);const L=here();if(!L.length||!ctx.payFor(m,n))return false;world.kindOf=ctx.kindOf(n);world.harm=ctx.harmOf(n);const Z=zap(m,n,f?[f,...L.filter(x=>x!==f)]:L);ctx.draw();return Z;}
+ const world={foes:here,still:()=>!escaped&&gen0===ctx.game.gen,look(f){const A=f.sp.userData.anim,t=performance.now(),q=f.pose&&t<f.pose.until?f.pose:null,att=A.file.replace(/\.mon$/,'.att');
+   /* its attack is the first three pictures of the .att file, the fourth is how it takes a blow */
+   const lit=ctx.lookOf(f.sp);return q&&ctx.has(att)?{look:lit,file:att,frame:q.hurt?3:Math.min(2,Math.floor((t-q.from)/110))}:{look:lit,file:A.file,frame:FR.picture(A.n,Math.floor(t/130+A.phase),f.st.sways)};},
+  behind:()=>ctx.behind(),glow(f,kind){f.sp.userData.glow={kind,from:performance.now()};},attackLook(f){const t=performance.now();f.pose={from:t,until:t+330};},hurtLook(f,ms){const t=performance.now();f.pose={hurt:true,from:t,until:t+ms};},voice:f=>ctx.sound(f.st.voc),strike,hit,cast,
+  use:async(m,g)=>ctx.free(m,g,n=>cast(m,n,here()[0])),runChance:()=>ctx.runChance(),ran(){},
+  fallen:()=>party().every(m=>{const w=HL.worst(m);return w>=11&&w<16;}),
+  async pass(n){ctx.passTime(n);look();},
+  async round(){if(ctx.side()==='clouds')for(const f of here())if((f.st.index|0)===53)f.hp=f.st.hp;const s=turn();ctx.passTime(1);ctx.draw();return s;},
+  async turn(d){ctx.turnBy(d);look();}};
+ /* a fight with whoever stands in the party's square */
+ async function fight(){if(ctx.game.busy)return;ctx.game.busy=true;ctx.game.fought=(ctx.game.fought|0)+1;escaped=false;const gen=gen0=ctx.game.gen;let r;look();ctx.noteFight();
+  try{r=await ctx.screen().run(world);}finally{ctx.game.busy=false;look();ctx.draw();}
+  if(gen!==ctx.game.gen||escaped){escaped=false;return;}
+  if(r.end==='fallen'){show();ctx.game.busy=true;await ctx.partyFalls(gen);return;}
+  if(r.end==='fled'){for(const m of r.left)if(!HL.able(m)){m.cond=m.cond||{};m.cond.dead=m.cond.dead||1;m.hp=0;}if(!r.left.length)ctx.play().loot=null;ctx.flee();look();ctx.save();return;}
+  if(r.end==='won'){await spoils();ctx.save();ctx.after();return;}
+  if(r.end)await ctx.panelSays(r.end);}
+ /* gold, gems and things lie there until no monster is in sight */
+ async function spoils(){const P=ctx.play(),L=P.loot;if(!L||!(L.gold||L.gems||L.items.length||L.special.length))return;const [x,y]=spot(),f=ctx.facing();
+  if(mons().some(sp=>FR.inSight(sp.userData.gx-x,sp.userData.gy-y,f)))return;P.loot=null;ctx.game.busy=true;try{for(const v of L.special)ctx.receive(v);await ctx.screen().found(Object.assign({},L,{special:L.special.map(v=>ctx.specialName(v))}),L.first==null?-1:L.first);}
+  finally{ctx.game.busy=false;}P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;ctx.draw();ctx.save();}
+ const lying=()=>{const L=ctx.play().loot;return !!L&&!!(L.gold||L.gems||L.items.length||L.special.length);};
+ /* the party has done something that takes a moment: the monsters' turn, shots, and a fight if any has come up. moved: came to a new square */
+ async function moment(){if(ctx.game.busy||!ctx.world())return;const shots=turn();if(shots.length){ctx.game.busy=true;const gen=gen0=ctx.game.gen;let ok=true;try{await incoming(shots);if(gen===ctx.game.gen)ok=await ctx.screen().shots(world,shots);}finally{ctx.game.busy=false;}if(gen!==ctx.game.gen)return;if(!ok&&world.fallen()){ctx.game.busy=true;await ctx.partyFalls(gen);return;}}
+  if(here().length){await fight();return;}if(lying())await spoils();}
+ /* what the monsters send comes nearer a square at a time; the sound is the first one's */
+ async function incoming(L){if(!L.length)return;const [x,y]=spot(),E=root.XeenEffects,k=L[0].st.dmgType|0,file='pow'+(E.SHOT_PIC[k]||12)+'.icn',gen=ctx.game.gen,at=L.slice(0,8).map(f=>Math.min(3,Math.max(Math.abs(f.sp.userData.gx-x),Math.abs(f.sp.userData.gy-y))));ctx.fx.play(E.SHOT[k]);
+  try{for(let far=3;far>=0;far--){const on=at.map((d,lane)=>d>=far?lane:-1).filter(i=>i>=0);if(!on.length)continue;await ctx.fly(on.map(lane=>({lane,far,file,frame:[0,2,1,0][far],flip:lane&1})));if(gen!==ctx.game.gen)return;}}finally{ctx.fly(null);}}
+ /* what flies ahead, as far as the original looks: the party's own square and three on, a picture for each, until a wall or until each(list) says it goes no
+    further. lanes: whose arrows, or which eight streams (their pictures' place across the window) */
+ /* (game) 2667:023c: whoever is struck from afar shows it for five beats, as in a fight */
+ const struck=f=>{f.sp.userData.hurtUntil=performance.now()+450;};
+ async function ahead(lanes,pic,each){const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()],file='pow'+pic+'.icn',gen=ctx.game.gen;let cx=x,cy=y;
+  try{for(let i=0;i<4;i++){await ctx.fly(lanes().map(lane=>({lane,far:i,file,frame:[0,1,2,0][i],flip:lane&1})));if(gen!==ctx.game.gen)return;const L=at(cx,cy).slice(0,3).map(foe);if(L.length&&!each(L))return;if(i===3)return;if(ctx.wallBetween(cx,cy,cx+dx,cy+dy)){ctx.fx.play(ctx.fx.N.wall);return;}cx+=dx;cy+=dy;}}finally{ctx.fly(null);}}
+ /* S: everyone with a bow lets fly. The original says nothing about it but its sounds */
+ async function shoot(){if(ctx.game.busy)return;if(here().length){await fight();return;}let arrows=party().filter(m=>HL.able(m)).map(m=>[m,(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4)]).filter(a=>a[1]);if(!arrows.length){ctx.fx.play(ctx.fx.N.no);return;}
+  ctx.game.busy=true;ctx.fx.play(ctx.fx.N.arrow);try{await ahead(()=>arrows.map(([m])=>party().indexOf(m)),11,L=>{for(const f of L)arrows=arrows.filter(([m,b])=>{if(f.hp<=0)return true;const d=hit(m,f,b);if(d)struck(f);return !d;});return arrows.length>0;});}finally{ctx.game.busy=false;}
+  ctx.passTime(1);await moment();ctx.draw();}
+ /* a fight spell with nobody at hand flies ahead */
+ async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;try{await ahead(()=>n==='Poison Volley'?[0,1,2,3,4,5]:[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(m,n,L)){if(d>0)struck(f);world.glow(f,harm);}return false;});}finally{ctx.game.busy=busy;}ctx.passTime(1);
+  ctx.game.busy=false;try{await moment();}finally{ctx.game.busy=busy;}return true;}
+ return {fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
+root.XeenFightWorld={create};
+})(window);

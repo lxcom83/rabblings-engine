@@ -13,9 +13,9 @@ const BUTTONS=[[235,75,0,'attack'],[260,75,2,'cast'],[286,75,4,'rest'],[235,96,6
  [235,117,12,'map'],[260,117,14,'info'],[286,117,16,'party'],
  [235,148,20,'key:tl'],[260,148,22,'key:fwd'],[286,148,24,'key:tr'],[235,169,26,'key:left'],[260,169,28,'key:back'],[286,169,30,'key:right']];
 const GEM_BTN=[106,135,18,'settings'];   /* the purple gem on the sword under the view */
-const TIPS={attack:'Attack (Enter)',cast:'Cast a spell (K)',rest:'Rest (R)',bash:'Bash',dismiss:'Dismiss',quests:'Quests (J)',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Settings (O)',
+const TIPS={attack:'Attack (Enter)',cast:'Cast a spell (K)',rest:'Rest (R)',bash:'Bash a door or thin wall (B)',dismiss:'Dismiss',quests:'Quests (J)',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Settings (O)',
  'key:tl':'Turn left','key:fwd':'Forward','key:tr':'Turn right','key:left':'Step left','key:back':'Back','key:right':'Step right'};
-const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63};
+const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63},LOGO=[232,9];
 
 function create(ctx){
  let warned=false,mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
@@ -26,14 +26,15 @@ function create(ctx){
   try{const b=ctx.getArt(file);if(b){const f=XEEN.readSprite(b).frame(i);if(f){c=document.createElement('canvas');c.width=f.w;c.height=f.h;
    c.getContext('2d').putImageData(new ImageData(XEEN.frameRGBA(f,ctx.pal()),f.w,f.h),0,0);}}}catch(e){c=null;}
   if(c)pics.set(k,c);return c;}   /* a picture not there yet (the files still loading) is looked for again next time */
- function backPic(){if(back)return back;const b=ctx.getArt('back.raw');if(!b||b.length<64000)return null;const p=ctx.pal(),d=new Uint8ClampedArray(64000*4);
+ function backPic(){if(back)return back;const p=ctx.pal();if(!p)return null;   /* no game files yet */const b=ctx.getArt('back.raw');if(!b||b.length<64000)return null;const d=new Uint8ClampedArray(64000*4);
   for(let i=0;i<64000;i++){const c=b[i]*3;d[i*4]=p[c];d[i*4+1]=p[c+1];d[i*4+2]=p[c+2];d[i*4+3]=255;}
   /* the frame's left edge has gaps the game fills with moving ornaments; patch them with the stone just above */
   for(let x=0;x<8;x++)for(let y=8;y<200;y++){const i=y*320+x;if(b[i]!==0)continue;let k=y;while(k>8&&b[(k)*320+x]===0)k--;const j=(k-((y-k)%24))*320+x;d.set(d.subarray(j*4,j*4+4),i*4);}
   for(let y=VIEW.y;y<VIEW.y+VIEW.h;y++)for(let x=VIEW.x;x<VIEW.x+VIEW.w;x++){const i=y*320+x;if(b[i]===0)d[i*4+3]=0;}
   back=document.createElement('canvas');back.width=320;back.height=200;back.getContext('2d').putImageData(new ImageData(d,320,200),0,0);return back;}
  const faceFile=m=>'char'+String(m.slot+1).padStart(2,'0')+'.fac';
- const gemOf=m=>{if(m.hp<=0)return 3;const r=m.hp/Math.max(1,m.maxHp);return r>1?4:r>=.5?0:r>=.25?1:2;};
+ /* full, less, a quarter or less, more than full, nothing left (the game's) */
+ const gemOf=m=>m.hp<1?4:m.hp>m.maxHp?3:m.hp===m.maxHp?0:m.hp>=(m.maxHp>>2)?1:2;
 
  function build(){if(built)return;built=true;
   // classic: the frame is one canvas; clickable spots sit over its buttons
@@ -41,8 +42,9 @@ function create(ctx){
   for(const b of [...BUTTONS,GEM_BTN]){const s=el('button',null,'lay-hot');s.title=TIPS[b[3]]||'';s.dataset.act=b[3];
    const w=b===GEM_BTN?18:24,h=b===GEM_BTN?13:20;Object.assign(s.style,{left:b[0]/3.2+'%',top:b[1]/2+'%',width:w/3.2+'%',height:h/2+'%'});
    hold(s,b);frame.appendChild(s);}
+  {const s=el('button',null,'lay-hot');s.title='Map';Object.assign(s.style,{left:MAP.x/3.2+'%',top:MAP.y/2+'%',width:MAP.w/3.2+'%',height:MAP.h/2+'%'});s.onclick=()=>ctx.act('panel');frame.appendChild(s);}   /* the corner panel: the game's name, or the map when clicked */
   FACE_X.forEach((x,i)=>{const s=el('button',null,'lay-hot');s.dataset.face=i;Object.assign(s.style,{left:x/3.2+'%',top:FACE_Y/2+'%',width:32/3.2+'%',height:40/2+'%'});
-   s.onclick=()=>ctx.act('party');frame.appendChild(s);});
+   s.onclick=()=>ctx.act('hero'+i);frame.appendChild(s);});
   document.body.appendChild(frame);
   // wide: party down the left, compass and purse top right, buttons bottom right
   const w=el('div','lay-wide');w.innerHTML='<div class="party"></div><div class="compass"><div class="ring"></div><b></b></div><div class="purse"></div><div class="dock"></div>';
@@ -54,18 +56,20 @@ function create(ctx){
   const mb=el('button','lay-menu');mb.title='Menu';mb.dataset.icon='icons/menu';mb.textContent='☰';mb.onclick=()=>document.body.classList.toggle('bar-open');
   document.body.appendChild(mb);if(window.RabSkin)RabSkin.apply(mb);}
  /* frame buttons: movement ones are held, the rest act on release; the pressed picture shows while held */
- function hold(s,b){const act=b[3];
-  const down=e=>{e.preventDefault();pressed=b;if(act.startsWith('key:'))ctx.press(act.slice(4),true);draw(true);};
-  const up=()=>{if(pressed!==b)return;pressed=null;if(act.startsWith('key:'))ctx.press(act.slice(4),false);else ctx.act(act);draw(true);};
-  s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))ctx.press(act.slice(4),false);draw(true);}});}
+ function hold(s,b){const act=b[3];let since=0;
+  const release=()=>{const wait=70-(performance.now()-since);if(wait>0)setTimeout(()=>ctx.press(act.slice(4),false),wait);else ctx.press(act.slice(4),false);};   /* the quickest tap still counts as a step */
+  const down=e=>{e.preventDefault();pressed=b;if(act.startsWith('key:')){since=performance.now();ctx.press(act.slice(4),true);}draw(true);};
+  const up=()=>{if(pressed!==b)return;pressed=null;if(act.startsWith('key:'))release();else ctx.act(act);draw(true);};
+  s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))release();draw(true);}});}
 
- function draw(force){if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
- function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp]),pressed&&pressed[2]]);
+ function draw(force){if(!ctx.pal())return;   /* nothing to draw with until the game files are in */
+  if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
+ function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.cond]),pressed&&pressed[2],ctx.extrasSig&&ctx.extrasSig()]);
   if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Pick another screen layout in Settings.');}return;}
-  g.drawImage(bk,0,0);
+  g.drawImage(bk,0,0);{const l=ctx.logo&&ctx.logo(),p=l&&pic(l,0);if(p)g.drawImage(p,LOGO[0],LOGO[1]);}   /* Swords of Xeen lays its own name over Might and Magic's */
   for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}
-  if(P)P.members.slice(0,6).forEach((m,i)=>{const f=pic(faceFile(m),0);if(f){g.drawImage(f,FACE_X[i],FACE_Y);if(m.hp<=0){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(FACE_X[i],FACE_Y,32,32);}}
-   const gm=pic('hpbars.icn',gemOf(m));if(gm)g.drawImage(gm,GEM_X[i],GEM_Y);});}
+  if(P)P.members.slice(0,6).forEach((m,i)=>{const ff=ctx.faceOf?ctx.faceOf(m):[faceFile(m),0],f=pic(ff[0],ff[1])||pic(faceFile(m),0);if(f)g.drawImage(f,FACE_X[i],FACE_Y);
+   const gm=pic('hpbars.icn',gemOf(m));if(gm)g.drawImage(gm,GEM_X[i],GEM_Y);});if(ctx.extras)ctx.extras(g);}
  function drawWide(force){const P=ctx.party(),w=document.getElementById('lay-wide');if(!w)return;
   const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.sp,m.maxSp,ctx.ready&&ctx.ready(m)]),ctx.facing(),ctx.purse()]);if(!force&&s===sig)return;sig=s;
   const box=w.querySelector('.party');box.textContent='';
@@ -106,6 +110,6 @@ function create(ctx){
   setTimeout(()=>face.remove(),950);}
  /* a hero's face as a small canvas (the turn-order strip uses it) */
  function face(m){const f=m?pic(faceFile(m),0):null;if(!f)return null;const c=document.createElement('canvas');c.width=c.height=32;c.getContext('2d').drawImage(f,0,0);return c;}
- return {set,reset,viewRect,face,hurt,get mode(){return mode;},draw};}
+ return {set,reset,viewRect,rect:frameRect,face,hurt,get mode(){return mode;},draw};}
 window.XeenLayout={create};
 })();
