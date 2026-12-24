@@ -43,9 +43,11 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '.rab-mtabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0}.rab-menu button{font:inherit;color:inherit;cursor:pointer;background:#33261a;border:1px solid #8a6a3a;border-radius:6px;padding:8px 12px;min-height:40px}'+
  '.rab-menu button:focus-visible{outline:2px solid #f0d890;outline-offset:1px}.rab-mtabs button{border-radius:6px 6px 0 0;border-bottom:0}.rab-mtabs button.on,.rab-seg button.on{background:#c9a04a;color:#1c140a;font-weight:700}'+
  '.rab-mbody{padding:12px 14px;overflow:auto;flex:1;min-height:220px;border-top:1px solid #5a4528}.rab-mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #3a2c1c}'+
- '.rab-mrow>b{flex:1 1 160px;font-weight:600}.rab-mrow.changed>b::after{content:" (not applied yet)";font-weight:400;color:#f0b860;font-size:.85em}.rab-mwhy{flex:1 1 100%;opacity:.75;font-size:.88em}'+
+ '.rab-mrow>b{flex:1 1 160px;font-weight:600}.rab-mrow.changed>b::after{content:" (not applied)";font-weight:400;color:#f0b860;font-size:.85em}.rab-mwhy{flex:1 1 100%;opacity:.75;font-size:.88em}'+
  '.rab-seg{display:flex}.rab-seg button{border-radius:0}.rab-seg button:first-child{border-radius:6px 0 0 6px}.rab-seg button:last-child{border-radius:0 6px 6px 0;border-left:0}'+
  '.rab-ends{display:flex;justify-content:space-between;font-size:.9em;color:#f0d890}.rab-menu input[type=range]{width:100%;accent-color:#c9a04a;height:28px}.rab-mrow input[type=range]{flex:1 1 180px;width:auto}'+
+ '.rab-tip{position:relative;display:inline-block;width:22px;height:22px;min-height:0!important;line-height:18px;margin-left:8px;padding:0!important;border:1px solid #8a6a3a!important;border-image:none!important;border-radius:50%!important;background:#2a1f14!important;color:#f0d890!important;font-size:13px;font-weight:700;text-shadow:none!important;vertical-align:middle;cursor:help}'+
+ '.rab-tip:hover::after,.rab-tip:focus-visible::after,.rab-tip.show::after{content:attr(data-tip);position:absolute;left:0;top:26px;z-index:5;width:min(320px,70vw);padding:8px 10px;background:#17110b;border:1px solid #c9a04a;border-radius:6px;color:#efe2c4;font:400 14px/1.4 Georgia,serif;text-align:left;white-space:normal;box-shadow:0 6px 18px #000}'+
  '.rab-mnote{opacity:.8;font-size:.9em;margin:6px 0}.rab-mbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid #5a4528}.rab-mbar .sp{flex:1}'+
  '.rab-mbar .rab-apply.need{background:#c9a04a;color:#1c140a;font-weight:700}.rab-mbar .rab-leave{background:#6a2218;border-color:#a8483a}.rab-mbar .rab-resume{background:#4a3a22;font-weight:700}'+
  '.rab-mask{padding:10px 14px;background:#3a2414;border-top:1px solid #a8483a}.rab-mask[hidden]{display:none}.rab-mask button{margin:6px 6px 0 0}';
@@ -88,31 +90,31 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   q('.rab-own').hidden=typeof cfg.ownMenu!=='function';
   for(const [k,name] of tabs){const b=document.createElement('button');b.textContent=name;b.dataset.t=k;b.setAttribute('role','tab');b.onclick=()=>show(k);q('.rab-mtabs').appendChild(b);}
   function mark(){const n=P.size;q('.rab-apply').classList.toggle('need',n>0);q('.rab-apply').disabled=!n;
-    q('.rab-mstate').textContent=(cfg.live&&cfg.live()?'The match is carrying on while this is open. ':'The game is paused. ')+(n?n+' change'+(n===1?'':'s')+' not applied yet.':said);}
+    q('.rab-mstate').textContent=(cfg.live&&cfg.live()?'Match still running. ':'Paused. ')+(n?n+' change'+(n===1?'':'s')+' not applied.':said);}
   function row(label,changed,why){const r=document.createElement('div');r.className='rab-mrow'+(changed?' changed':'');const b=document.createElement('b');b.textContent=label;r.appendChild(b);
-    if(why){const w=document.createElement('div');w.className='rab-mwhy';w.textContent=why;r._why=w;}return r;}
+    if(why){const w=document.createElement('button');w.type='button';w.className='rab-tip';w.textContent='?';w.setAttribute('aria-label',why);w.dataset.tip=why;w.onclick=()=>w.classList.toggle('show');b.appendChild(w);r.title=why;}return r;}
   function seg(pairs,cur,pick){const d=document.createElement('div');d.className='rab-seg';for(const [v,l] of pairs){const b=document.createElement('button');b.textContent=l;if(v===cur)b.className='on';b.onclick=()=>pick(v);d.appendChild(b);}return d;}
   function setting(s){const now=s.get(),v=P.get('set:'+s.id,now),r=row(s.label,P.has('set:'+s.id),s.note),put=x=>{P.put('set:'+s.id,now,x);said='';draw();};
     if(s.type==='range'){const i=document.createElement('input');i.type='range';i.min=s.min==null?0:s.min;i.max=s.max==null?10:s.max;i.step=s.step||1;i.value=v;i.setAttribute('aria-label',s.label);
       const o=document.createElement('span');o.textContent=v;i.oninput=()=>{o.textContent=i.value;};i.onchange=()=>put(+i.value);r.append(i,o);}
     else if(s.type==='choice')r.appendChild(seg(s.options,v,put));
     else r.appendChild(seg([[false,'Off'],[true,'On']],!!v,put));
-    if(r._why)r.appendChild(r._why);return r;}
+    return r;}
   function draw(){body.innerHTML='';for(const b of q('.rab-mtabs').children)b.className=b.dataset.t===tab?'on':'';
     q('.rab-defs').hidden=!(tab==='how'||S.some(s=>s.tab===tab&&'def' in s));
     if(tab==='how'&&H&&hk.length){   /* the slider is always kept, and always first */
-      const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
+      const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Rabblings</span>';
       const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.setAttribute('aria-label','Classic to Rabblings');const n=levelOf(hk,hval);
       sl.value=n===null?hk.filter(k=>hval(k)==='r').length:n;sl.oninput=()=>{hk.forEach((k,i)=>P.put('how:'+k,H.set[k],i<+sl.value?'r':'c'));said='';mark();};sl.onchange=()=>{draw();const x=body.querySelector('input[type=range]');if(x)x.focus();};   /* redrawn when the drag ends, so the slider is not replaced under the player's hand */
-      const note=document.createElement('p');note.className='rab-mnote';note.textContent=n===null?'Your own mix of the two.':n===0?'Classic: the game as it was made.':n===hk.length?'Every Rabblings improvement is on.':n+' of '+hk.length+' improvements on.';
+      const note=document.createElement('p');note.className='rab-mnote';note.textContent=n===null?'Your own mix.':n===0?'Classic.':n===hk.length?'Full Rabblings.':n+' of '+hk.length+' on.';
       body.append(ends,sl,note);
-      for(const o of H.opts){const r=row(o.name,P.has('how:'+o.k),o.why);r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);said='';draw();}));if(r._why)r.appendChild(r._why);body.appendChild(r);}}
+      for(const o of H.opts){const r=row(o.name,P.has('how:'+o.k),o.why);r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);said='';draw();}));body.appendChild(r);}}
     for(const s of S)if(s.tab===tab)body.appendChild(setting(s));
-    if(tab==='controls'&&root.RabPad&&root.RabPad.openSetup){const r=row('Keys, controller buttons and on-screen buttons',false,'Choose any action and press a new key or button. The game stays paused. "Back to the usual controls" is in there too. '+KEY+' always opens this menu.');
-      const b=document.createElement('button');b.textContent='Change controls';b.onclick=()=>root.RabPad.openSetup();r.appendChild(b);r.appendChild(r._why);body.appendChild(r);}
+    if(tab==='controls'&&root.RabPad&&root.RabPad.openSetup){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
+      const b=document.createElement('button');b.textContent='Change';b.onclick=()=>root.RabPad.openSetup();r.appendChild(b);body.appendChild(r);}
     if(tab==='saves')cfg.saves(body);
     if(tab==='mods'){const list=(cfg.mods.list&&cfg.mods.list())||[],rep=(cfg.mods.report&&cfg.mods.report())||[];const p=document.createElement('p');
-      p.textContent=list.length?'Loaded, in the order applied (the last wins):':'No mods are loaded. Mods are added on the loading screen, before the game starts.';body.appendChild(p);
+      p.textContent=list.length?'Loaded, in order (the last wins):':'No mods loaded. Add them on the loading screen.';body.appendChild(p);
       if(list.length){const ol=document.createElement('ol');for(const m of list){const li=document.createElement('li');li.textContent=m;ol.appendChild(li);}body.appendChild(ol);}
       if(rep.length){const ul=document.createElement('ul');ul.className='rab-mnote';for(const m of rep){const li=document.createElement('li');li.textContent=m;ul.appendChild(li);}body.appendChild(ul);}}
     mark();}
@@ -121,8 +123,8 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function apply(){const errs=[];P.each((id,v)=>{try{if(id.startsWith('how:'))H.choose(id.slice(4),v);else{const s=S.find(x=>'set:'+x.id===id);if(s)s.set(v);}}catch(e){errs.push(e.message||String(e));}});
     P.clear();said=errs.length?'Something could not be changed: '+errs.join(' '):'Applied.';draw();}
   function defaults(){if(tab==='how')for(const k of hk)P.put('how:'+k,H.set[k],'c');for(const s of S)if(s.tab===tab&&'def' in s)P.put('set:'+s.id,s.get(),s.def);said='';draw();}
-  function ask(then,what){const a=q('.rab-mask');a.hidden=false;a.innerHTML='';const p=document.createElement('div');p.textContent='You have '+P.size+' change'+(P.size===1?'':'s')+' not applied yet. '+what;a.appendChild(p);
-    for(const [l,f] of [['Apply them',()=>{apply();a.hidden=true;then();}],['Leave them out',()=>{P.clear();a.hidden=true;then();}],['Go back',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
+  function ask(then,what){const a=q('.rab-mask');a.hidden=false;a.innerHTML='';const p=document.createElement('div');p.textContent=P.size+' change'+(P.size===1?'':'s')+' not applied.';a.appendChild(p);
+    for(const [l,f] of [['Apply',()=>{apply();a.hidden=true;then();}],['Discard',()=>{P.clear();a.hidden=true;then();}],['Back',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
     a.querySelector('button').focus();}
   const padOpen=()=>{const p=document.getElementById('rabpad');return !!(p&&getComputedStyle(p).display!=='none');};   /* the controls set-up panel takes the keys while it is open */
   /* while the menu is open, key presses go to the menu only: the game never sees them */

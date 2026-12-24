@@ -1302,16 +1302,16 @@ function startNewGame(){if(!levels||!levels.length)return enterWorld();getParty(
 // Each option drives the existing control it corresponds to, so saves, YAML export and the
 // lab's own dropdowns all keep working unchanged.
 const OPTS=[
- {k:'art',name:'Pictures',c:'Original pixels',r:'Smoothed and upscaled',
+ {k:'art',name:'Pictures',c:'Original',r:'Sharper',
   why:"The game's own art, drawn as the raw VGA pixels or the same art scaled up and smoothed."},
- {k:'surf',name:'Surfaces',c:'As drawn',r:'Weathered stone and wood',
+ {k:'surf',name:'Surfaces',c:'As drawn',r:'Weathered',
   why:'Adds worn, grimy detail to the stone and wooden walls (plaster and metal only lightly), '
      +'generated over the game\'s own textures. The original art is never replaced.'},
  {k:'fight',name:'Combat',c:"The game's own rules",r:'Rabblings combat',
   why:'Classic fights exactly as Star Trail did. Rabblings combat adds glancing blows when a parry '
      +'only half works, DSA3 power blows, flank and rear attacks that are harder to parry, and morale '
      +'so a beaten enemy can break and run rather than fight to the last.'},
- {k:'view',name:'Battle view',c:'The whole field on one screen',r:'Close view: squares 50% bigger, the camera on the fighter whose turn it is',
+ {k:'view',name:'Battle view',c:'Whole field',r:'Close view',
   why:'Classic shows the whole battlefield at the original size. The close view makes every square 50% bigger (fighters keep '
      +'their size; monsters that cover two squares grow to fill them) with the camera following the active fighter; a small map '
      +'shows the whole field, and holding Tab shows it all.'},

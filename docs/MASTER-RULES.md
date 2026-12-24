@@ -449,7 +449,7 @@ Then three steps.
 
 - **Original** is the game as it was made, with nothing added. **Rabblings** is the game with every Rabblings improvement switched on. They are the two ends of the Classic / Rabblings slider, and the toggle sets the same kept settings the slider does.
 - **The slider itself stays in the game's menu,** where each improvement can be set on its own. A player who has made their own mix there sees the toggle say so, with neither side lit.
-- **Under the toggle, a note with the badge beside it:** "You can change this at any time in the game by pressing this button", followed by the picture of the Rabblings badge. The note appears only in a game that has the badge; the engine page says the same once every listed game has it.
+- **Under the toggle, a note with the badge beside it:** "Change this any time in the game with this button", followed by the picture of the Rabblings badge. The note appears only in a game that has the badge; the engine page says the same once every listed game has it.
 - **A game with no Rabblings features yet shows no toggle,** and says so in one line.
 - **Mods loaded in Step 2 are used.** The Start button says how many, and a second button starts without them.
 - **A part a game does not have yet is said in one line,** not left as a control that does nothing: a game that cannot load mods yet says so in Step 2.
@@ -496,6 +496,7 @@ Because mods load in their own step, it does not matter whether a game arrives a
 Along the bottom, on every tab: **Apply**, **Back to defaults**, **The game's own menu** (where the original has one), **Leave game**, and **Resume**.
 
 - **The slider is always kept.** Classic at one end and the full Rabblings Engine at the other is how every game offers its improvements. No game replaces it with a list of switches, hides it, or moves it off the first tab.
+- **Words are kept short.** An option's two sides are a word or two each, such as "Original" and "Full screen". Anything that needs explaining goes in a popup shown on hover, on focus, or on a tap of the small "?" beside the name, never in a line of text under every row.
 - **The settings are this game's only.** The menu never offers to switch to another game or another title. That is done on the loading screen.
 
 **Paused means paused.**
