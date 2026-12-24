@@ -226,9 +226,9 @@ class Classic{
   drawWares(g){const W=this.L.talk.wares,C=g.conv||this.who;if(!W||!C)return;   /* (the talk may be over, waiting for a key) */const S=this.S,O=this.G.gr('OBJECTS');
     /* things traded away leave your box; the rest stay there (also after the bartering stops, as the original's) and go back
        to the pack when the talk ends; the talker's things are only out while bartering */
-    this.tbox=(this.tbox||[]).filter(o=>g.has(o));this.tsel=(this.tsel||[]).filter(o=>this.tbox.includes(o));if(C.barter)C.mine=this.tsel.slice();   /* the crosses on your side are the deal's offer */
+    this.tbox=(this.tbox||[]).map(o=>o&&g.has(o)?o:null);this.tsel=(this.tsel||[]).filter(o=>this.tbox.includes(o));   /* (your box by place: a place can stand empty) */if(C.barter)C.mine=this.tsel.slice();   /* the crosses on your side are the deal's offer */
     const n=W.at.length,shape=W.shape||[[0,0],[1,0],[-1,0],[0,1],[0,-1]],cross=(b,i,c)=>{const px=b[0]+W.plus[i][0],py=b[1]+W.plus[i][1];for(const [dx,dy,k] of (c===W.lit&&W.litShape)||shape)S.px[(py+dy)*320+px+dx]=k===undefined?c:k;};
-    const box=(b,list,pick)=>{if(W.dark!==undefined)for(let i=0;i<n;i++)cross(b,i,W.dark);list.slice(0,n).forEach((o,i)=>{if(o===this.hand)return;S.blit(O[o.id],b[0]+W.at[i][0],b[1]+W.at[i][1]);if(pick.includes(o))cross(b,i,W.lit);});};
+    const box=(b,list,pick)=>{if(W.dark!==undefined)for(let i=0;i<n;i++)cross(b,i,W.dark);list.slice(0,n).forEach((o,i)=>{if(!o||o===this.hand)return;S.blit(O[o.id],b[0]+W.at[i][0],b[1]+W.at[i][1]);if(pick.includes(o))cross(b,i,W.lit);});};
     box(W.them,C.barter?C.wares():[],C.theirs);box(W.me,this.tbox,this.tsel);}
   /* a click on a trade place: the talker's things go in or out of the deal; on yours, the thing in the hand is put out (and is in
      the deal at once), or one put out goes in or out of it; a right click takes it back into the hand */
@@ -238,8 +238,10 @@ class Classic{
     let i=C.barter?at(W.them):-1;if(i>=0){const o=C.wares()[i];if(o)tog(C.theirs,o);return true;}
     i=at(W.me);if(i<0)return false;const T=this.tbox||(this.tbox=[]),h=this.hand;
     const L=this.tsel||(this.tsel=[]);
-    if(h){if(g.has(h)&&!T.includes(h)&&T.length<W.at.length){T.push(h);if(!L.includes(h))L.push(h);this.drop();}return true;}
-    const o=T[i];if(!o)return true;if(right){T.splice(i,1);L.splice(L.indexOf(o)>>>0,L.includes(o)?1:0);this.take(o);}else tog(L,o);return true;}
+    /* a thing put out goes to the place it is dropped on (seen on DOSBox: Shak's meat dropped on the lower left place lies there), or
+       the first free place if that one is taken */
+    if(h){if(g.has(h)&&!T.includes(h)){let k=T[i]?-1:i;if(k<0)for(let j=0;j<W.at.length;j++)if(!T[j]){k=j;break;}if(k>=0){T[k]=h;if(!L.includes(h))L.push(h);this.drop();}}return true;}
+    const o=T[i];if(!o)return true;if(right){T[i]=null;L.splice(L.indexOf(o)>>>0,L.includes(o)?1:0);this.take(o);}else tog(L,o);return true;}
   drawTalk2(g){const S=this.S,T=this.L.talk,gr=n=>this.G.gr(n),C=this.who,P=g.P,F=this.F(this.L.scroll.font),bg=this.G.bitmap(T.bg),[rx,ry,rw,rh]=T.region;
     if(bg)for(const [rx,ry,rw,rh] of [T.region,...(T.more||[])])for(let y=ry;y<ry+rh;y++)S.px.set(bg.px.subarray(y*320+rx,y*320+rx+rw),y*320+rx);
     if(T.paper){const [x,y,w,h,c]=T.paper;for(let j=y;j<y+h;j++)S.px.fill(c,j*320+x,j*320+x+w);for(const [i,ex] of T.edges)for(let k=0;k<3;k++)S.blit(gr('SCRLEDGE')[i+this.roll6()%6],ex,y+k*27);}
@@ -333,9 +335,9 @@ class Classic{
   box3(){return this.open&&this.open.length?this.open[this.open.length-1]:null;}
   bagAll(g){const b=this.box3();return b?g.kids(b).filter(o=>o.id<464&&!(o.id>=384)):g.P.pack;}
   /* what the pack shows: the pack, or eight of the open bag's things from the row scrolled to */
-  /* things put out for a trade leave the pack; in the second game their places stay empty, the rest keep their places (seen on
-     DOSBox putting out three of seven with Rogwump); the first game closes up the gaps (not re-checked) */
-  packList(g){const T=this.tbox||[],all=this.G.uw2?this.bagAll(g).map(o=>T.includes(o)?null:o):this.bagAll(g).filter(o=>!T.includes(o));if(!this.box3()){this.top=0;return all;}const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
+  /* things put out for a trade leave the pack; their places stay empty, the rest keep their places, in both games (seen on DOSBox:
+     three of seven put out with Rogwump in the second; the first of six plain things put out with Shak in the first) */
+  packList(g){const T=this.tbox||[],all=this.bagAll(g).map(o=>T.includes(o)?null:o);if(!this.box3()){this.top=0;return all;}const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
   /* a bag's open picture is the next one along in OBJECTS.GR (sack 128 -> 129, box 132 -> 133 ...); the rune bag and others have only one */
   openPic(b){const c=this.R.obj.get(b.id+1)||{};return /^open /.test(c.name||'')?b.id+1:b.id;}
   /* ---------- the mouse on the screen ---------- */
@@ -343,7 +345,7 @@ class Classic{
   down(e){e.preventDefault();const {x,y}=this.at(e),L=this.L,g=this.page.game();if(!g||!g.P)return;const right=e.button===2;
     if(this.mapView){this.mapClick(g,x,y,right);return;}
     if(this.opt){this.optClick(x,y);return;}
-    if(this.talkOn){const C=g.conv;if(this.waresClick(g,x,y,right))return;if(!(C&&C.barter)||y>=this.L.scroll.y){this.talkClick(x,y);return;}}   /* while bartering the pack can be used, to put things out */
+    if(this.talkOn){const C=g.conv;if(this.waresClick(g,x,y,right))return;if(y>=this.L.scroll.y||!(C&&C.barter)&&!(x>=235&&y<121)){this.talkClick(x,y);return;}}   /* the pack (the body panel) can be used all through a talk, to put things out: seen on DOSBox with Shak, whose "let's have a look" reads what you put out (show_inv) with no barter set up; while bartering, the rest too */
     const pick=m=>{if(m==='options'){if(L.opts)this.openOpts();else this.page.menu();return;}this.mode=this.mode===m?null:m;};
     if(L.icons)for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h)return pick(m);}
     if(L.block)for(const [m,cx,cy,w,h] of L.block.cells)if(x>=L.block.x+cx&&x<L.block.x+cx+w&&y>=L.block.y+cy&&y<L.block.y+cy+h)return pick(m);
