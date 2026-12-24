@@ -507,12 +507,15 @@ class Game{
     if(lq==='lava'&&!lev){this.lavaT=(this.lavaT||0)-dt;if(this.lavaT<=0){this.lavaT=.8;const b=P.wear.feet;if(!(b&&/dragon/.test((this.R.obj.get(b.id)||{}).name||''))&&!this.G.uw2||this.G.uw2&&!this.on('fireproof'))this.hurt(this.R.survival.lava_damage,'lava');}}
     if(swim){P.swim+=dt;const S=this.R.survival;if(P.swim>S.drown_seconds+P.skills.swimming*S.drown_per_swimming){P.swim-=3;this.hurt(3,'drown');this.ui.flash('#2040c0');}}else P.swim=Math.max(0,P.swim-dt*3);
     const k=Math.floor(P.y)*64+Math.floor(P.x);if(k!==this.lastTile){const was=this.lastTile;this.lastTile=k;this.see();if(this.G.uw2&&was>=0)this.leave(was);this.tread(k);}
+    /* a move trigger at the bottom of a pit (the first level's way down at 47, 53): the square is entered at the top, out of the
+       trigger's height, so it goes off as you fall past its height (in the original you fall into the pit and arrive on level 2, unhurt) */
+    else if(this.missed===k){this.missed=-1;this.tread(k);}
     if(this.G.uw2)this.timers(dt);else if(l>0)this.push(dt);
     if(this.frozen>0)this.frozen-=dt;else{this.stepNpcs(dt);}
     this.stepShots(dt);this.slowTick(dt);}
   /* creatures get in the way */
   bodies(x,y){const out=[];for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=this.w.tile(x+i,y+j);if(!t)continue;for(const o of t.list)if(o.npc&&o.act!=='dying'&&Math.hypot(o.fx-this.P.x,o.fy-this.P.y)>.2)out.push({x0:o.fx-.12,x1:o.fx+.12,y0:o.fy-.12,y1:o.fy+.12,z0:o.fz,z1:o.fz+Z((this.R.obj.get(o.id)||{height:20}).height),o});}return out;}
-  tread(k){const t=this.L.tiles[k],P=this.P;for(const o of t.list.slice()){if(![416,432,422,438,420,436].includes(o.id))continue;if([420,436].includes(o.id)&&P.air)continue;if(Math.abs(Z(o.z)-P.z)>1.3)continue;
+  tread(k){const t=this.L.tiles[k],P=this.P;for(const o of t.list.slice()){if(![416,432,422,438,420,436].includes(o.id))continue;if([420,436].includes(o.id)&&P.air)continue;if(Math.abs(Z(o.z)-P.z)>1.3){if(Z(o.z)<P.z)this.missed=k;continue;}
       this.trigger(o,o);if(!(o.flags&2)){const i=t.list.indexOf(o);if(i>=0)t.list.splice(i,1);}if(this.teleporting){this.teleporting=false;return;}}}
   /* the second game's exit and pressure-release triggers go off when you step off their square */
   leave(k){const t=this.L.tiles[k],P=this.P;if(!t)return;for(const o of t.list.slice()){if(![423,439,421,437].includes(o.id))continue;if(Math.abs(Z(o.z)-P.z)>1.3)continue;
