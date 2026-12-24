@@ -24,7 +24,7 @@ const LAYOUT={
     pack:{x:242,y:82,dx:19,dy:18,n:8},
     weight:[305,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
     scroll:{x:16,y:170,w:288,lines:4,lh:7,font:'FONT5X6P',col:1,fill:[15,169,291,30,42],edges:[[0,11,169],[5,306,169]]},   /* the parchment: colour 42, SCRLEDGE.GR at each end */
-    chain:[272,121,10,18],noTalk:0},
+    chain:[272,121,10,18],noTalk:156},   /* noTalk: the game's line for talking to a thing */
   uw2:{bg:()=>4,pal:0,                          /* BYT.ARK picture 4 */
     view:[16,18,208,126],
     lens:{cx:108,cy:68,fx:100,fy:83.5},         /* fitted to DOSBox screenshots of the second game, as the first */
@@ -40,7 +40,7 @@ const LAYOUT={
     pack:{x:240,y:80,dx:18.6,dy:19,n:8},
     weight:[305,56,136],
     scroll:{x:17,y:170,w:204,lines:4,lh:7,font:'FONT5X6P',col:1,fill:[16,169,208,30,113],edges:[[0,12,169],[5,224,169]]},
-    chain:[272,119,15,32],noTalk:0},
+    chain:[272,119,15,32],noTalk:170},
 };
 LAYOUT.uw1.needle={4:[136,131],5:[128,133],6:[120,134],7:[116,137],8:[112,141],9:[112,145],10:[116,147],11:[124,150],12:[136,152],13:[144,150],14:[156,147],15:[160,145],16:[160,141],17:[156,137],18:[152,134],19:[144,133]};   /* the red point for each sixteenth */
 const MODES=['talk','get','look','fight','use'];

@@ -1,6 +1,6 @@
 # Ultima Underworld I and II: the originals against ours
 
-Release built against: the GOG copy (game.gog, one CD image holding both games: UW and UW2 folders). The originals were run in DOSBox 0.74 beside ours. Updated 23 December 2026.
+Release built against: the GOG copy (game.gog, one CD image holding both games: UW and UW2 folders). The originals were run in DOSBox 0.74 beside ours. Updated 24 December 2026.
 
 ## What was compared, and how
 
@@ -14,6 +14,24 @@ Release built against: the GOG copy (game.gog, one CD image holding both games: 
 | Music | Recordings, compared by chroma (not by ear) | 0.92 and 0.94 against DOSBox |
 | Talking, doors, stairs, panels | Played side by side | Conversations, door and stair behaviour and the panels match |
 | Fights and the second game's speeds | Played side by side | Matched where checked |
+
+## Re-checked on 24 December 2026 (graphics against the original)
+
+Ours was put at the same square, height and facing as the original in DOSBox (the save's position bytes written), in Classic, and both screens were compared at 320x200: 12 places on 7 levels of the first game (npcs, things, long views), 3 facing-a-wall views, 16 places on 13 worlds of the second game, a turn through all sixteen headings in both, and looking up and down on two ledges.
+
+What was found and fixed:
+- **The play screen.** Classic showed our own modern panels over a full-page view. It now shows the original's own screen, drawn from the game's files (`classic.js`): the frame, the 3D view in its window, compass, flasks, gargoyle eyes, dragons, the body with its armour and the things worn and carried, the weight left, the parchment with the messages, the command icons (the lit one shows what a click in the view does: talk, get, look, fight or use). The frame matches the original pixel for pixel; the panels' pieces sit where the original puts them. "The dungeon across the whole screen" on the Rabblings side keeps our own panels.
+- **The lens.** The view now uses the original's own centre of view (not the middle of the window) and focal lengths, fitted to the screenshots; walls, floors and things now line up with the original to within a pixel or two in most places (they were 2 to 6 pixels off).
+- **Light colours.** Darkness now goes through the game's own `LIGHT.DAT` colour steps (as the original: dark floors turn dark red, not dim orange), with the original's checker between steps, and by depth ahead of the eye.
+- **Creature size.** Creatures were drawn a fifth too big (64 picture dots to a square instead of 80).
+- **Things sunk in the floor.** A thing whose height is a step or two under its square's floor (the levels have many) now stands on that floor, as the original draws it; before, the floor and the step in front of it hid its lower part (seen on the coffer on the seventh level).
+
+What still differs:
+- **Panels not yet in the original's form:** the character (stats) panel behind the chain, the rune bag panel, conversations, the map and the options screen still open our own panels; the inventory's original panel shows and moves things (pick up, put on, put in a bag, drop in front of you) but scrolling past eight things in a bag is not drawn yet.
+- **The message parchment's** font and line places are our best reading (no screenshot of the original's own message was caught).
+- **Looking up and down**: the original turns about a tenth of a radian a key press (measured); ours lets the mouse look further.
+- **Light**: the far edge of the light, where the last steps checker into black, comes about a fifth of a square nearer than in the original in some places; the light's numbers were not changed.
+- **Wall picture offsets**: on some walls the picture sits a pixel or two along from the original's.
 
 ## What was not compared
 
