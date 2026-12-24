@@ -41,10 +41,10 @@ const ev=(x,y,dir,line,op,...p)=>[5+p.length,x,y,dir,line,op,...p];
 const TOWN_TEXT=['Welcome','A sign','Do you agree?','Agreed'];
 const TOWN_EVENTS=[ev(2,2,4,0,1,1),                                     // text on a square
  ev(3,2,4,0,17,1),ev(4,2,4,0,17,5),ev(5,2,4,0,17,3),                    // blacksmith, training, tavern
- ev(6,2,4,0,12,0,0,0x10,0x88,0x13,0,0),ev(6,2,4,1,46),                  // 5000 experience, once
+ ev(6,2,4,0,15,0),ev(6,2,4,1,12,0,0,0x10,0x88,0x13,0,0),ev(6,2,4,2,46),   // 5000 experience for everyone, once
  ev(7,2,4,0,20,0x22,100,0,0,0,0x23,5,0),ev(7,2,4,1,46),                 // 100 gold and 5 gems, once
  ev(8,2,4,0,1,2),ev(8,2,4,1,9,0x2c,0,3),ev(8,2,4,2,18),ev(8,2,4,3,12,0,0,0x14,7),  // yes sets quest flag 7
- ev(9,2,4,0,22,0xe7,3,0),                                              // a trap: 999 damage to everyone
+ ev(9,2,4,0,15,0),ev(9,2,4,1,22,0xe7,3,0),                                              // a trap: 999 damage to everyone
  ev(10,2,4,0,7,1,3,3),                                                  // the way out to the land
  ev(11,2,4,0,17,4),ev(12,2,4,0,17,2),ev(13,2,4,0,17,0),                 // temple, guild, bank
  ev(2,4,4,0,9,76,1,2),ev(2,4,4,1,18),ev(2,4,4,2,12,0,0,0x14,9),   // on day 1: quest flag 9

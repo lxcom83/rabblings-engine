@@ -171,7 +171,8 @@ const CSS=`.rabpad-focus{outline:3px solid #f0d890!important;outline-offset:2px}
 #rabpad h3{margin:12px 0 2px;font-size:15px;color:#f0d890}
 #rabpad .wait{position:sticky;top:0;background:#6a5a28;color:#fff;border-radius:8px;padding:10px;margin-bottom:8px;text-align:center}
 #rabpad .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-@media (max-width:480px){#rabpad .opts{grid-template-columns:1fr}#rabpad .row .bs button{padding:6px 8px}}`;
+@media (max-width:480px){#rabpad .opts{grid-template-columns:1fr}#rabpad .row .bs button{padding:6px 8px}}
+@media (pointer:coarse){#rabpad button,#rabpad select,#rabpad input[type=range]{min-height:44px;box-sizing:border-box}}`;
 let tab='pad';
 function openSetup(which){if(!started)return;if(which)tab=which;releaseAll();if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();
  if(!panel){const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);panel=document.createElement('div');panel.id='rabpad';document.body.appendChild(panel);

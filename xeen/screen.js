@@ -9,7 +9,7 @@ const W=320,H=200;
 function create(ctx){
  const Pr=root.XeenProgram,px=new Uint8Array(W*H),on=new Uint8Array(W*H);
  let canvas=null,g=null,img=null,buttons=[],waiting=null,queue=[],depth=0,font=null,fontOf=null;const pics=new Map(),wins=[];
- const sized={},windows=n=>{if(sized[n])return sized[n];const w=Pr.WINDOWS[n],p=ctx.program();return n===36&&p.partyWindowY?[w[0],p.partyWindowY,w[2],w[3],w[4]]:w;};
+ const sized={},windows=n=>{if(sized[n])return sized[n];const w=Pr.WINDOWS[n],p=ctx.program();return n===36&&p.partyWindowY?[w[0],p.partyWindowY,w[2],w[3],w[4]]:n===23&&p.panelHeight?[w[0],w[1],w[2],p.panelHeight,w[4]]:w;};
  /* ---------- pictures ---------- */
  function sprite(name){let p=pics.get(name);if(p===undefined){const b=ctx.art(name);p=null;if(b)try{const S=root.XEEN.readSprite(b);p={count:S.count,f:[],get(i){return i in this.f?this.f[i]:(this.f[i]=S.frame(i));}};}catch(e){}if(p)pics.set(name,p);}return p;}
  /* o.clip: a window's inside; o.flip: mirrored; o.size: a part of the full size, 1 the whole; o.tint: every dot in one colour */

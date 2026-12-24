@@ -41,7 +41,7 @@ let styled=false;
 function style(){if(styled)return;styled=true;const s=document.createElement('style');s.textContent=
  '.rab-badge{position:fixed;z-index:9000;width:48px;height:48px;padding:0;border:0;background:none;cursor:pointer;transition:opacity .4s;filter:drop-shadow(0 0 1px #f4e6c0) drop-shadow(0 1px 2px #000)}'+
  '.rab-badge img{width:100%;height:100%;display:block}.rab-badge.tr{top:8px;right:8px}.rab-badge.tl{top:8px;left:8px}.rab-badge.br{bottom:8px;right:8px}.rab-badge.bl{bottom:8px;left:8px}.rab-badge.seated{display:flex;align-items:center;justify-content:center;right:auto;bottom:auto}.rab-badge.seated img{flex:none}.rab-badge.away{opacity:0}.rab-badge.away,.rab-badge.waking{pointer-events:none}'+
- '@media (pointer:coarse){.rab-badge{width:56px;height:56px}}'+
+ '@media (pointer:coarse){.rab-badge{width:56px;height:56px}.rab-menu .rab-mtabs button{min-height:44px!important}.rab-tip::after{content:"";position:absolute;inset:-12px}}'+   /* a small question mark, and a thumb's room round it */
  '.rab-menu{position:fixed;inset:0;z-index:9001;background:rgba(8,6,4,.78);display:flex;align-items:center;justify-content:center;font:16px/1.45 Georgia,"Times New Roman",serif;color:#efe2c4}'+
  '.rab-menu[hidden]{display:none}.rab-menu *{box-sizing:border-box}.rab-mbox{width:min(760px,96vw);max-height:94vh;display:flex;flex-direction:column;background:#221a12;border:2px solid #8a6a3a;border-radius:10px;box-shadow:0 0 0 1px #000,0 10px 40px #000}'+
  '.rab-mhead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #5a4528}.rab-mhead img{width:96px;height:96px}.rab-mhead b{font-size:1.25em;color:#f0d890}.rab-mhead span{opacity:.8;font-size:.9em}'+

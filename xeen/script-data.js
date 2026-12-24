@@ -4,6 +4,7 @@
    Where each table came from: read by us out of the player's own CD copy (WORLD/XEEN.DAT, the main program) with our own disassembler.
    Places are the program's segment:offset; "data" is its data segment, which starts at 0x4d890 in the file.
      WHO_ACTIONS      32 word pointers at data 29bc
+     SOUNDS           6 far pointers at data 303c
      SKILLS           18 pointers at data 2f54          CONDITION_NAMES  16 pointers at data 2ec0
      valueWidth       the three number-reading tables in the give-and-take command (210b:0bb2) and its twins for the tests (210b:09bd)
      fallTarget       070d:0339 (Clouds) and 070d:03e0 (Darkside); Swords of Xeen's own program, 06e0:02da
@@ -16,6 +17,9 @@ const TXT=(typeof module!=='undefined'&&module.exports)?require('../lib/text.js'
 /* "Who will search?" (op 32, WhoWill): the action words, by number */
 const WHO_ACTIONS=['search','open','drink','mine','touch','read','learn','take','bang','steal','bribe','pay','sit','try','turn','bathe',
  'destroy','pull','descend','toss a coin','pray','join','act','play','push','rub','pick','eat','sign','close','look','try'];
+
+/* command 40 plays one of these recorded sounds from the player's files */
+const SOUNDS=['ahh','whereto','gulp','null','scream','laff1'];
 
 /* the character skills, by number (Thievery 0 ... Danger Sense 17) */
 const SKILLS=['Thievery','Arms Master','Astrologer','Body Builder','Cartographer','Crusader','Direction Sense','Linguist','Merchant',
@@ -57,6 +61,6 @@ const MIRROR_ENDINGS={dark:{33:'dark',34:'world',35:'clouds'},clouds:{40:'clouds
    Greyhaven's gate (map 49): walked over and tried with the space bar in the original, nothing happens */
 function endingFor(sideKey,maze){return sideKey==='swords'?(maze===49?null:'swords'):'clouds';}
 
-root.XeenScript={endingFor,WHO_ACTIONS,SKILLS,CONDITION_NAMES,ENGINE_CONDITION,valueWidth,fallTarget,readMirrors,MIRROR_ENDINGS};
+root.XeenScript={endingFor,WHO_ACTIONS,SOUNDS,SKILLS,CONDITION_NAMES,ENGINE_CONDITION,valueWidth,fallTarget,readMirrors,MIRROR_ENDINGS};
 if(typeof module!=='undefined')module.exports=root.XeenScript;
 })(typeof window!=='undefined'?window:globalThis);
