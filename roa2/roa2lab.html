@@ -93,7 +93,8 @@ body.creating #gmenu{display:none}
 .gc-statcols{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
 .gc-derived{margin-top:9px;padding-top:9px;border-top:1px solid #3a3220}
 [hidden]{display:none!important}   /* panels hide with the hidden attribute; nothing may override it */
-body.game.booting .gm-inner{background:rgba(12,10,6,.82);border:1px solid #4a4132;border-radius:12px;padding:22px 28px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+body.game.booting #gmenu{align-items:flex-start;overflow-y:auto}
+body.game.booting .gm-inner{margin-top:auto;margin-bottom:auto;max-width:min(560px,88vw);background:rgba(12,10,6,.82);border:1px solid #4a4132;border-radius:12px;padding:22px 28px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 .gm-load{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
 .gm-load .gm-btn{min-width:260px;text-align:center}
 .gm-need{list-style:none;margin:4px 0 0;padding:0;font-size:14px;color:#cbbf9f;text-align:left}
@@ -230,6 +231,8 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     <button id="gback" class="gm-btn">Back</button>
   </div>
   <div class="gm-load" id="gmPick">
+    <div id="loadbox"></div>
+    <div id="gmOld" hidden>
     <label class="gm-btn gm-go">Choose your Star Trail folder<input id="gfiles" type="file" webkitdirectory multiple hidden></label>
     <label class="gm-btn">Or pick the files<input id="gfiles2" type="file" multiple hidden></label>
     <ul class="gm-need" id="gmNeed">
@@ -244,6 +247,7 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     </ul>
     <p class="gm-hint">Your own copy stays on your device; nothing is uploaded. On a phone, pick the files
       in as many goes as you need: each one you add is ticked off.</p>
+    </div>
   </div>
 </div></div>
 <div id="setp"><div class="card">
@@ -284,6 +288,8 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
 <script src="../audio/mixer.js"></script>
 <script src="../mod/yaml.js"></script>
 <script src="../mod/modfolder.js"></script>
+<script src="../lib/gamefolders.js"></script>
+<script src="../ui/loadscreen.js"></script>
 <script src="roa2text.js"></script>
 <script src="roa2sound.js"></script>
 <script src="roa2media.js"></script>
@@ -387,7 +393,7 @@ async function addFiles(list){
     }catch(e){rep.push(['<span class="warn">Heroes</span>','<span class="warn">'+e.message+'</span>']);}
     rep.push(['Maps found',levels.length],['Models in STAR.DAT',star.list.filter(e=>/\.3D$/i.test(e.name)&&e.size).length],['Pictures in RAW.DAT',raw.list.length]);
     $('hud').textContent='Pick a map and press Walk this map';if(GAME)gameReady();
-  }catch(e){rep.push(['<span class="warn">Problem</span>','<span class="warn">'+e.message+'</span>']);$('hud').textContent=e.message;if(GAME)$('gmSub').textContent='That did not work: '+e.message+' Try choosing the files again.';}
+  }catch(e){rep.push(['<span class="warn">Problem</span>','<span class="warn">'+e.message+'</span>']);$('hud').textContent=e.message;if(GAME){$('gmSub').textContent='That did not work: '+e.message+' Try choosing the files again.';if($('loadbox'))$('loadbox').hidden=false;if(window.__roaPicked)window.__roaPicked.clear();}}
   $('report').innerHTML=rep.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');}
 // ---------- the rules as YAML: rulesets/startrail/ at every start, then the player's MOD folder over it ----------
 let ruleInfo={version:0,mods:[]};
@@ -1474,7 +1480,7 @@ applySet();
 if(GAME){document.body.classList.add('game','booting');
   // Files can arrive in several goes (a phone cannot pick across two folders at once), so keep
   // what has been chosen so far, tick it off, and only start once the three required ones are in.
-  const picked=new Map();
+  const picked=new Map();window.__roaPicked=picked;   /* cleared when a load fails, so the player can choose again */
   const NEED=['star.exe','star.dat','raw.dat'];
   const took=list=>{for(const f of list){const n=(f.name||'').toLowerCase();
       if(RabModFolder.modPath(f)){if(!modFiles.includes(f))modFiles.push(f);continue;}
@@ -1488,6 +1494,16 @@ if(GAME){document.body.classList.add('game','booting');
     if(missing.length){$('gmSub').textContent='Still needed: '+missing.map(n=>n.toUpperCase()).join(', ')+'.';return;}
     $('gmSub').textContent='Reading your game files\u2026';
     addFiles([...picked.values()]);};
+  /* the shared loading screen (ui/loadscreen.js) hands the chosen files to the same reader as before */
+  if(window.RabLoad)RabLoad.create({box:$('loadbox'),game:'roa2',mods:false,modsNote:'A MOD folder inside your game folder is read along with the game. The newer MODS layout comes later.',start:'Start Star Trail',
+   about:{"status": "An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. A newer battle screen can be switched on in the options (click the logo or press F9). Still missing: poisons, repairs, some spells, people in the streets and some events on the roads. Not yet played through from start to end.", "bring": "your own copy (its STAR.EXE and DATA folder). Blade of Destiny and Shadows over Riva will join it here.", "buy": {"label": "Realms of Arkania 1+2 on GOG", "href": "https://www.gog.com/en/game/realms_of_arkania_1_2"}},
+   titles:[{id:'star',name:'Realms of Arkania: Star Trail',needs:['STAR.EXE','STAR.DAT','RAW.DAT'],note:'The other files are optional: CHARS1.DAT for the ready-made heroes, FX.DAT for music and sound, SPEECH.DAT and SPEECHCD.DAT for voices, STARCD.DAT for the films.'}],
+   how:{mode:()=>{const r=OPTS.filter(o=>SET[o.k]==='r').length;return r===0?'c':r===OPTS.length?'r':'mix';},set:v=>setLevel(v==='r'?OPTS.length:0)},
+   onStart:({all})=>{$('loadbox').hidden=true;
+     /* dropped and remembered folders carry their path beside the file, not on it: put it where the reader looks */
+     for(const x of all)if(!x.file.webkitRelativePath&&x.path)try{Object.defineProperty(x.file,'webkitRelativePath',{value:x.path,configurable:true});}catch(e){}
+     took(all.map(x=>x.file));}});
+  else $('gmOld').hidden=false;
   $('gfiles').onchange=e=>{took(e.target.files);e.target.value='';};
   $('gfiles2').onchange=e=>{took(e.target.files);e.target.value='';};
   $('gnew').onclick=()=>askGameLevel().then(openRoster);
