@@ -11,6 +11,7 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 | `look` | Looking | Straight ahead | Free look |
 | `move` | Moving | Square by square | Free walking |
 | `light` | Light in dungeons | Dark until Light is cast | Always enough to see |
+| `looks` | Light and shadow | As the game drew them | Modern looks |
 | `torch` | Torchlight | Even light | Torchlight |
 | `map` | Map | Explored squares | Whole map |
 | `health` | Health | Gems | Numbers |
