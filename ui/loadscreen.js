@@ -1,6 +1,8 @@
 /* Rabblings Engine: a game's loading screen, shared by every game (Master Rules, "The loading screen"). Our own code.
-   Two steps. Step 1, load your game: a folder picker, a file picker and drag-and-drop, more than one go, and a list per
+   Everything a player chooses before a game starts is on this one screen. Step 1, load your game: a folder picker, a file picker and drag-and-drop, more than one go, and a list per
    title of the files it needs, found or missing. Step 2, load mods for this game: optional and skippable in one click.
+   Step 3, choose how to play: one toggle between Original and Rabblings (the two ends of the Classic / Rabblings slider),
+   with a note that it can be changed at any time in the game from the Rabblings badge.
    Remembered folders (lib/gamefolders.js, where the browser allows it) come first in both steps.
 
      RabLoad.create({
@@ -11,7 +13,13 @@
        accept,                   the file picker's accept list, e.g. '.gog,.iso,.cue,.bin'
        ruleset: {version, files},  for the mod loader's checks
        start: 'Start',           the button's words
-       onStart({title, files, byPath, all, mods, report})  files: Map of UPPER-CASE file name -> File
+       about: {status, bring, buy:{label, href}},   optional: how far the game has come, what to bring and where to buy it
+                                 (buy left out means no licensed seller could be found)
+       how: {mode() -> 'c'|'r'|'mix', set('c'|'r')},   optional: the game's Classic / Rabblings setting (RabOptions.game gives both);
+                                 left out, the screen says the game has no Rabblings features yet
+       together: true,           optional: the titles load together (no choosing between them); any one ready is enough
+       mods: false, modsNote,    optional: this game does not read the MODS layout yet; Step 2 says so in modsNote
+       onStart({title, files, byPath, all, mods, report, how})  how: 'c', 'r' or 'mix';  files: Map of UPPER-CASE file name -> File
      }) -> {add(files), refresh(), element}
    Mods found inside the chosen game folder (a MODS or MOD folder) are offered in Step 2 automatically. */
 (function(root){
@@ -19,15 +27,21 @@
 const PROMISE='Your game files stay on this device and are never uploaded. Your saved progress is yours, and only leaves this device if you ask it to.';
 let styled=false;
 function style(){if(styled||typeof document==='undefined')return;styled=true;const s=document.createElement('style');s.textContent=
- '.rab-load{max-width:760px;margin:0 auto;text-align:left}.rab-load h3{margin:18px 0 6px;font-size:1.1em}.rab-load .rl-fine{opacity:.8;font-size:.9em;margin:6px 0}'+
+ '.rab-load{max-width:760px;margin:0 auto;text-align:left}.rab-load [hidden]{display:none!important}.rab-load h3{margin:18px 0 6px;font-size:1.1em}.rab-load .rl-fine{opacity:.8;font-size:.9em;margin:6px 0}'+
  '.rab-load .rl-drop{border:2px dashed var(--line,#6b5a44);border-radius:10px;padding:16px;text-align:center;margin:10px 0}.rab-load .rl-drop.over{border-color:var(--gold,#d8b25a);background:rgba(216,178,90,.08)}'+
  '.rab-load .rl-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.rab-load button,.rab-load label.rl-btn{cursor:pointer;padding:7px 12px;border-radius:6px;border:1px solid var(--line,#6b5a44);background:var(--btn,#2a2119);color:inherit;font:inherit}'+
  '.rab-load label.rl-btn input{display:none}.rab-load .rl-title{border:1px solid var(--line,#6b5a44);border-radius:8px;padding:8px 10px;margin:8px 0}.rab-load .rl-title.ready{border-color:var(--gold,#d8b25a)}'+
  '.rab-load .rl-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rab-load .rl-f{font:12px monospace;padding:2px 6px;border-radius:4px;border:1px solid #555}.rab-load .rl-f.ok{border-color:#6a9a52;color:#b9e3a0}.rab-load .rl-f.no{border-color:#8a4a3a;color:#e0a090}'+
- '.rab-load .rl-report{font-size:.9em;margin:6px 0;padding-left:18px}.rab-load .rl-go{font-size:1.1em;padding:9px 20px}.rab-load .rl-go[disabled]{opacity:.45;cursor:default}.rab-load .rl-mem{display:flex;gap:6px;align-items:center;justify-content:center;margin:4px 0}';
+ '.rab-load .rl-report{font-size:.9em;margin:6px 0;padding-left:18px}.rab-load .rl-go{font-size:1.1em;padding:9px 20px}.rab-load .rl-go[disabled]{opacity:.45;cursor:default}.rab-load .rl-mem{display:flex;gap:6px;align-items:center;justify-content:center;margin:4px 0}'+
+ '.rab-load .rl-about{border-left:3px solid var(--gold,#d8b25a);padding:2px 0 2px 12px;margin:0 0 6px}.rab-load .rl-about p{margin:4px 0}.rab-load .rl-about a{color:inherit}'+
+ '.rab-load .rl-tog{display:flex;justify-content:center;margin:8px 0 4px}.rab-load .rl-tog button{border-radius:0;padding:10px 26px;font-size:1.05em;min-width:150px}.rab-load .rl-tog button:first-child{border-radius:8px 0 0 8px}.rab-load .rl-tog button:last-child{border-radius:0 8px 8px 0;border-left:0}'+
+ '.rab-load .rl-tog button.on{background:var(--gold,#d8b25a);color:#201a0c;border-color:var(--gold,#d8b25a);font-weight:700}.rab-load .rl-how{text-align:center}.rab-load .rl-hint{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0 0}.rab-load .rl-hint img{width:44px;height:44px}';
  document.head.appendChild(s);}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const base=p=>p.split('/').pop().toUpperCase();
+/* the game's own facts, kept off the engine page: how far it has come, what to bring, where to buy it (our own words and links only) */
+function about(a){if(!a)return '';const buy=a.buy&&/^https:\/\//.test(a.buy.href||'')?'<a href="'+esc(a.buy.href)+'" rel="noopener" target="_blank">'+esc(a.buy.label||a.buy.href)+'</a>':'No licensed seller could be found.';
+  return '<div class="rl-about">'+(a.status?'<p>'+esc(a.status)+'</p>':'')+(a.bring?'<p class="rl-fine"><b>Bring:</b> '+esc(a.bring)+'</p>':'')+'<p class="rl-fine"><b>Buy it:</b> '+buy+'</p></div>';}
 function matches(name,pat){pat=pat.toUpperCase();if(pat.startsWith('*.'))return name.endsWith(pat.slice(1));return name===pat;}
 async function filesFromDrop(dt){const out=[];const items=dt.items?[...dt.items]:[];
   const walk=(entry,path)=>new Promise(res=>{if(entry.isFile)entry.file(f=>{out.push({file:f,path:path+f.name});res();},()=>res());
@@ -36,21 +50,30 @@ async function filesFromDrop(dt){const out=[];const items=dt.items?[...dt.items]
   if(entries.length){for(const e of entries)await walk(e,'');}else for(const f of dt.files||[])out.push({file:f,path:f.name});
   return out;}
 function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.titles||[],RB=root.RBFolders,M=root.RabMods;
-  const all=[],byPath=new Map(),files=new Map(),modSources=[];let modResult={mods:[],report:[]},chosen=null,busy=false,modNote=[];
+  const useMods=cfg.mods!==false,together=!!cfg.together;const all=[],byPath=new Map(),files=new Map(),modSources=[];let modResult={mods:[],report:[]},chosen=null,busy=false,modNote=[];
   const el=document.createElement('div');el.className='rab-load';box.appendChild(el);
-  el.innerHTML='<h3>Step 1: Load your game</h3><p class="rl-fine">'+esc(PROMISE)+'</p><div class="rl-mem1"></div>'+
+  el.innerHTML=about(cfg.about)+'<h3>Step 1: Load your game</h3><p class="rl-fine">'+esc(PROMISE)+'</p><div class="rl-mem1"></div>'+
    '<div class="rl-drop rl-d1">Drop your game folder or files here<div class="rl-row"><label class="rl-btn">Choose a folder<input type="file" webkitdirectory multiple></label>'+
    '<label class="rl-btn">Choose files<input type="file" multiple></label></div><p class="rl-fine">You can add more than one folder, one after another.</p></div>'+
    '<div class="rl-titles"></div><div class="rl-msg1 rl-fine"></div>'+
-   '<h3>Step 2: Load mods for this game <span class="rl-fine">(optional)</span></h3><div class="rl-mem2"></div>'+
+   '<h3>Step 2: Load mods for this game <span class="rl-fine">(optional)</span></h3><div class="rl-nomod rl-fine"></div><div class="rl-s2"><div class="rl-mem2"></div>'+
    '<div class="rl-drop rl-d2">Drop mod zips or a MODS folder here<div class="rl-row"><label class="rl-btn">Choose mod zips<input type="file" multiple accept=".zip,.ZIP"></label>'+
-   '<label class="rl-btn">Choose a mods folder<input type="file" webkitdirectory multiple></label></div></div><div class="rl-mods"></div>'+
+   '<label class="rl-btn">Choose a mods folder<input type="file" webkitdirectory multiple></label></div></div><div class="rl-mods"></div></div>'+
+   '<h3>Step 3: Choose how to play</h3><div class="rl-play"><div class="rl-tog" role="group" aria-label="How to play"><button type="button" class="rl-c">Original</button><button type="button" class="rl-r">Rabblings</button></div>'+
+   '<p class="rl-fine rl-how"></p>'+
+   (root.RabMenu?'<p class="rl-hint rl-fine"><span>You can change this at any time in the game by pressing this button</span><img alt="the Rabblings badge" src="'+esc(cfg.badge||'../ui/skins/bronze/buttons/menu-badge-letter.webp')+'"></p>':'')+'</div>'+
    '<div class="rl-row"><button class="rl-go" disabled></button><button class="rl-nomods" hidden>Start without mods</button></div>';
   const q=s=>el.querySelector(s),[inDir,inFiles]=q('.rl-d1').querySelectorAll('input'),[inZip,inMDir]=q('.rl-d2').querySelectorAll('input');
   if(cfg.accept)inFiles.accept=cfg.accept;
   const say=(s,t)=>{q(s).textContent=t||'';};
+  const H=cfg.how||null,mode=()=>{try{return H?H.mode():'c';}catch(e){return 'c';}};
+  function how(){const m=mode();q('.rl-c').className='rl-c'+(m==='c'?' on':'');q('.rl-r').className='rl-r'+(m==='r'?' on':'');q('.rl-tog').hidden=!H;
+    q('.rl-how').textContent=!H?'This game has no Rabblings features to choose yet.':m==='c'?'The game as it was made, with nothing added.':m==='r'?'The game with every Rabblings improvement switched on.':'A mix of the two. Choose a side here, or set each one in the game.';}
+  q('.rl-c').onclick=()=>{try{H.set('c');}catch(e){}how();};q('.rl-r').onclick=()=>{try{H.set('r');}catch(e){}how();};
+  how();setTimeout(how,0);   /* again once the game's own script has finished setting up its options */
+  if(!useMods){q('.rl-s2').hidden=true;q('.rl-nomod').textContent=cfg.modsNote||'Mods for this game come later.';}
   function add(list){let n=0,m=0;for(const it of list){const p=(it.path||it.file.webkitRelativePath||it.file.name).replace(/\\/g,'/');
-      if(/(^|\/)MODS?\//i.test(p)){modSources.push({path:p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,''),size:it.file.size,read:async()=>new Uint8Array(await it.file.arrayBuffer())});m++;continue;}
+      if(useMods&&/(^|\/)MODS?\//i.test(p)){modSources.push({path:p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,''),size:it.file.size,read:async()=>new Uint8Array(await it.file.arrayBuffer())});m++;continue;}
       const P=p.toUpperCase();if(byPath.has(P))continue;byPath.set(P,it.file);all.push({file:it.file,path:p});const b=base(p);if(!files.has(b))files.set(b,it.file);n++;}
     if(m)modNote=['Mods found in your game folder are offered below.'];
     refresh();if(m)loadMods();return n;}
@@ -59,15 +82,15 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   function refresh(){const box=q('.rl-titles');box.innerHTML='';const ready=[];
     for(const t of titles){const s=state(t),ok=s.every(x=>x.found);if(ok)ready.push(t);
       const d=document.createElement('div');d.className='rl-title'+(ok?' ready':'');
-      d.innerHTML=(titles.length>1?'<label><input type="radio" name="rl-t-'+esc(game)+'" value="'+esc(t.id)+'"'+(ok?'':' disabled')+'> ':'<label>')+'<b>'+esc(t.name)+'</b>'+(ok?' is ready':'')+'</label>'+
+      d.innerHTML=(titles.length>1&&!together?'<label><input type="radio" name="rl-t-'+esc(game)+'" value="'+esc(t.id)+'"'+(ok?'':' disabled')+'> ':'<label>')+'<b>'+esc(t.name)+'</b>'+(ok?' is ready':'')+'</label>'+
         (t.note?'<div class="rl-fine">'+esc(t.note)+'</div>':'')+'<div class="rl-files">'+s.map(x=>'<span class="rl-f '+(x.found?'ok':'no')+'">'+esc(x.found||x.label)+(x.found?' found':' missing')+'</span>').join('')+'</div>';
       box.appendChild(d);}
     if(!chosen||!ready.includes(chosen))chosen=ready[0]||null;
     for(const r of box.querySelectorAll('input[type=radio]')){r.checked=chosen&&r.value===chosen.id;r.onchange=()=>{chosen=titles.find(t=>t.id===r.value);go();};}
     say('.rl-msg1',all.length?(all.length+' file'+(all.length===1?'':'s')+' read so far.'+(ready.length?'':' Nothing is ready yet: add the files marked missing.')):'');
-    go();}
-  function go(){const b=q('.rl-go');b.textContent=(cfg.start||'Start')+(chosen&&titles.length>1?' '+chosen.name:'')+(modResult.mods.length?' with '+modResult.mods.length+' mod'+(modResult.mods.length===1?'':'s'):'');
-    b.disabled=!chosen||busy;q('.rl-nomods').hidden=!modResult.mods.length||!chosen;}
+    how();go();}
+  function go(){const n=modResult.mods.length,b=q('.rl-go');b.textContent=(cfg.start||'Start')+(chosen&&titles.length>1&&!together?' '+chosen.name:'')+(n?' with '+n+' mod'+(n===1?'':'s'):'');
+    b.disabled=!chosen||busy;q('.rl-nomods').hidden=!n||!chosen;}
   async function loadMods(){if(!M){q('.rl-mods').textContent='The mod loader did not load, so mods cannot be read.';return;}
     busy=true;go();try{modResult=await M.load(modSources,{ruleset:cfg.ruleset,files:cfg.ruleset&&cfg.ruleset.files});}
     catch(e){modResult={mods:[],report:['The mods could not be read: '+e.message]};}busy=false;
@@ -90,7 +113,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     const d=q(sel);d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
     d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');fn(e.dataTransfer);});}
   function start(withMods){if(!chosen)return;const mods=withMods?modResult.mods:[];
-    cfg.onStart({title:chosen,files,byPath,all,mods,report:withMods?modResult.report:[]});}
+    cfg.onStart({title:chosen,ready:titles.filter(t=>state(t).every(x=>x.found)),files,byPath,all,mods,report:withMods?modResult.report:[],how:mode()});}
   q('.rl-go').onclick=()=>start(true);q('.rl-nomods').onclick=()=>start(false);
   async function memory(which){const box=q(which===1?'.rl-mem1':'.rl-mem2');if(!RB||!RB.supported()){box.innerHTML='';return;}
     const key=which===1?game:game+':mods',list=await RB.list(key);box.innerHTML='';
@@ -106,7 +129,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     a.onclick=async()=>{try{const e=await RB.add(key);if(e)memory(which);}catch(err){say(which===1?'.rl-msg1':'.rl-mods',err.message);}};
     const r=document.createElement('div');r.className='rl-mem';r.appendChild(a);box.appendChild(r);
     const n=document.createElement('p');n.className='rl-fine';n.textContent='A remembered folder keeps only where the files are, never the files themselves.';box.appendChild(n);}
-  memory(1);memory(2);refresh();
+  memory(1);if(useMods)memory(2);refresh();
   return {add,refresh,element:el,get chosen(){return chosen;}};}
 const api={create,matches,PROMISE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabLoad=api;

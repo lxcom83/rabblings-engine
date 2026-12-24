@@ -30,7 +30,9 @@ async function take(got){$('loadmsg').textContent='Reading your CD...';
   if(QSAVE.notes.length)NOTE=QSAVE.notes.join(' ');
   await boot();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-RabLoad.create({box:$('loadbox'),game:'quarantine',start:'Start Quarantine',accept:'.nrg,.iso,.gog,.bin,.cue,.exe,.enc,.spr,.img',
+RabLoad.create({box:$('loadbox'),game:'quarantine',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
+ about:{"status": "Drive the hovercab through all six districts of Kemo City: fares, jobs, fights, the side windows, Weapon King and Repair Master, the CD music, saves and the ending. People, traffic and enemies now ride the Underground's raised roads as in the original; where its way out lies and how people and enemies move are still ours.", "bring": "your own Quarantine CD: the Nero image (.nrg) with its music, an .iso of the data track, or the CD's files."},
+ start:'Start Quarantine',accept:'.nrg,.iso,.gog,.bin,.cue,.exe,.enc,.spr,.img',
  titles:[{id:'quarantine',name:'Quarantine',needs:[['*.NRG','*.ISO','*.GOG','*.BIN','SKIPIT.EXE']],note:'Your own Quarantine CD: the Nero image (.nrg), an .iso of its data track, or the files from the CD. The music plays only from a whole CD image.'}],
  ruleset:{version:2,files:['rules.yaml']},onStart:take});
 const img=async n=>{const b=await src(n+'.IMG');return b?QR.readImg(b):null;};
@@ -231,11 +233,15 @@ function uzi(dt){P.uziShow=Math.max(0,(P.uziShow||0)-dt);if(!keys.Space||GM.st.a
 const UZI={every:0.12,damage:2};   /* (ours) */
 function RULESET_VERSION(){return RULESET&&RULESET.version||1;}
 
-addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control|^F[1-3]$/.test(e.code))e.preventDefault();});
+addEventListener('keydown',e=>{if(menuPaused||$('load').style.display!=='none')return;keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control|^F[1-3]$/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
- if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
+ if(!scene2d)return;S.hole=-1;if(scene2d.tick&&!menuPaused)scene2d.tick(dt);scene2d.draw(S);S.present();   /* the Rabblings menu holds everything still */
  if(Q.get('debug'))$('hud').textContent=`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`;}
+/* the Rabblings badge and menu (ui/menu.js): pauses the game, and changes how it plays and the controls mid-game */
+let menuPaused=false;
+const MENU=window.RabMenu?RabMenu.create({game:'quarantine',title:'Quarantine',how:HOW,
+ pause(){menuPaused=true;for(const k in keys)keys[k]=false;},resume(){menuPaused=false;for(const k in keys)keys[k]=false;}}):null;
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; the scenes draw the view themselves */
 window.qlab={P,walk:()=>walkable(D),get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};
 

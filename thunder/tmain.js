@@ -33,7 +33,9 @@ async function take(got){$('loadmsg').textContent='Reading your files...';const 
   if(LAB||!shapes.size){await loadMap(1,8.5,52.5,-Math.PI/2);learnMonsters();if(!shapes.size&&!LAB)toast('Add the game folder\'s SHAPE folder for the start-up screens.');}
   else frontMain();}
  catch(e){$('loadmsg').textContent='Could not read the files: '+e.message;}}
-RabLoad.create({box:$('loadbox'),game:'thunderscape',start:'Start Thunderscape',accept:'.gog,.iso,.bin,.img,.dat,.glb,.map,.fnt,.smk,.mel,.raw,.ogg,.shp',
+RabLoad.create({box:$('loadbox'),game:'thunderscape',how:{mode:()=>HOW.mode(),set:v=>HOW.all(v)},
+ about:{"status": "Plays from the start-up films and Create Party through the maps, fights, spells, shops, saves and the ending, by the original's own rules read from its program. A few numbers are still ours and are listed with the game.", "bring": "your GOG copy's game.gog, plus the installed folder's SHAPE, SOUND and MUSIC folders for the start-up screens, sound and music (dropping the whole folder works).", "buy": {"label": "World of Aden: Thunderscape on GOG", "href": "https://www.gog.com/en/game/thunderscape"}},
+ start:'Start Thunderscape',accept:'.gog,.iso,.bin,.img,.dat,.glb,.map,.fnt,.smk,.mel,.raw,.ogg,.shp',
  titles:[{id:'thunderscape',name:'World of Aden: Thunderscape',needs:[['*.GOG','*.ISO','*.BIN','THUNDER.DAT']],
   note:'Your own copy: the GOG copy\'s game.gog is enough to play. Add the installed game folder too for the start-up screens (its SHAPE folder), the sound effects (SOUND) and the music (MUSIC).'}],
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});

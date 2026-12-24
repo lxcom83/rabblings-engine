@@ -50,7 +50,9 @@ async function rules(){const T=async f=>{const r=await fetch('../rulesets/doom/'
   const li=await T('lines.yaml');LINES={};for(const k of ['doors','floors','ceilings','crushers','stairs','lights'])LINES[k]=new Map((li[k]||[]).map(e=>[e.id,e]));LINES.perpetual=new Set(li.perpetual_lifts||[]);LINES.damage=new Map((li.damage_floors||[]).map(e=>[e.special,e.damage]));
   LEVELS=await T('levels.yaml');
   const mo=await T('monsters.yaml');MON=new Map(mo.monsters.map(m=>[m.id,m]));WEAPONS=mo.weapons;RULES.armor_absorb=mo.armor_absorb;}
-RabLoad.create({box:$('loadbox'),game:'doom',start:'Start',accept:'.wad,.WAD',
+RabLoad.create({box:$('loadbox'),game:'doom',
+ about:{"status": "An early test of the maps as the originals played them: the lighting, doors, lifts, moving floors, crushers and stairs, the weapons and monsters, the music, the menus, the map screen and saves. Monsters do not yet behave quite as the original's, and the title's demos and the help screens are not in yet.", "bring": "your own DOOM2.WAD, TNT.WAD or PLUTONIA.WAD.", "buy": {"label": "DOOM + DOOM II on Steam, which includes TNT: Evilution and The Plutonia Experiment", "href": "https://store.steampowered.com/app/2280/DOOM__DOOM_II/"}},
+ start:'Start',accept:'.wad,.WAD',
   titles:[{id:'doom2',name:'Doom II: Hell on Earth',needs:['DOOM2.WAD']},{id:'tnt',name:'Final Doom: TNT: Evilution',needs:['TNT.WAD']},
           {id:'plutonia',name:'Final Doom: The Plutonia Experiment',needs:['PLUTONIA.WAD']},{id:'doom',name:'The Ultimate Doom',needs:[['DOOM.WAD','DOOMU.WAD']]}],
   async onStart({title,files,mods}){try{
