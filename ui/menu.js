@@ -29,6 +29,13 @@
 (function(root){
 'use strict';
 const MENU_KEY='Backquote',MENU_KEY_NAME='` (the key left of 1)';
+/* every sound context the page makes is noted, so the menu can hold them all still while it is open (load this file
+   before the game's own scripts) */
+const ACS=[];for(const n of ['AudioContext','webkitAudioContext']){const A=root[n];if(!A||A.__rab)continue;
+  const W=function(...a){const c=new A(...a);ACS.push(c);return c;};W.prototype=A.prototype;W.__rab=1;try{Object.setPrototypeOf(W,A);}catch(e){}root[n]=W;}
+let heldACS=[];
+const holdSound=on=>{if(on){heldACS=ACS.filter(c=>c.state==='running');for(const c of heldACS)try{c.suspend();}catch(e){}}
+  else{for(const c of heldACS)try{if(c.state==='suspended')c.resume();}catch(e){}heldACS=[];}};
 const css=skin=>`
 .rab-badge{position:fixed;z-index:9000;width:48px;height:48px;padding:0;border:0;border-radius:50%;cursor:pointer;
  background:url(${skin}buttons/menu-badge-letter.webp) center/contain no-repeat;
@@ -186,11 +193,13 @@ function create(cfg){
     if(howDraft)for(const k in howDraft)if(howDraft[k]!==HOWC().set[k])out.push('how');return [...new Set(out)];}
   function open(){if(isOpen)return;isOpen=true;fresh();if(!shown().some(t=>t[0]===tab))tab=(shown()[0]||['how'])[0];
     try{cfg.pause&&cfg.pause();}catch(e){console.error(e);}
+    if(!cfg.noPause)holdSound(true);
     if(document.exitPointerLock)try{document.exitPointerLock();}catch(e){}
     back=document.createElement('div');back.className='rab-menu-back';
     for(const t of ['mousedown','mouseup','click','pointerdown','pointerup','wheel','contextmenu','touchstart','touchend','touchmove'])back.addEventListener(t,e=>e.stopPropagation());
     document.body.appendChild(back);draw();place();}
   function close(){if(!isOpen)return;isOpen=false;waiting=null;if(back)back.remove();back=null;
+    if(!cfg.noPause)holdSound(false);
     try{cfg.resume&&cfg.resume();}catch(e){console.error(e);}idle=performance.now();place();}
   function apply(){const ch=changes();
     for(const r of rows())if(draft.rows.has(r.k)){const v=draft.rows.get(r.k);if(v!==r.get())try{r.set(v);}catch(e){console.error(e);}}
@@ -226,9 +235,9 @@ function create(cfg){
     m.appendChild(f);back.appendChild(m);const nb=back.querySelector('.rab-body');if(nb)nb.scrollTop=sc;}
   function defaults(){if(tab==='controls'){for(const a of C.list()){draft.keys[a.k]=C.defKeys(a.k);if(PAD())draft.pads[a.k]=C.defPads(a.k);}}
     else if(tab==='sound'){for(const r of rows())if('def' in r)draft.rows.set(r.k,r.def);}
-    else if(tab==='how'&&howDraft){for(const k in howDraft)if(k!=='diff')howDraft[k]='c';}
+    else if(tab==='how'&&howDraft){const H=HOWC();for(const o of H.opts||[])howDraft[o.k]=o.def||'c';}
     draw();}
-  function drawHow(b){const H=HOWC(),opts=H.opts||[];
+  function drawHow(b){const H=HOWC(),all=H.opts||[],opts=all.filter(o=>o.slide!==false);   /* an option with slide:false has its own row only */
     const lvl=()=>{let n=0;for(const o of opts){if(howDraft[o.k]==='r')n++;else break;}return opts.every((o,i)=>(i<n)===(howDraft[o.k]==='r'))?n:null;};
     const ends=el('div','rab-ends');ends.append(el('span',null,'Classic'),el('span',null,'Full Rabblings Engine'));b.appendChild(ends);
     const s=el('div','rab-slider');s.appendChild(el('div','track'));const n=opts.length;
@@ -238,10 +247,10 @@ function create(cfg){
     const hd=el('div','handle');hd.style.left=(n?r.value/n*100:0)+'%';
     r.oninput=()=>{opts.forEach((o,i)=>{howDraft[o.k]=i<+r.value?'r':'c';});draw();};s.append(r,hd);b.appendChild(s);
     b.appendChild(el('div','note',(lvl()===null?'Your own mix. ':'')+(n?'':'Nothing to change yet.')));
-    if(H.levels){b.appendChild(el('h4',null,'Difficulty'));const lv=H.levels;b.appendChild(el('div','why',(lv[howDraft.diff]||{}).why||''));
+    if(H.levels){b.appendChild(el('h4',null,'Difficulty'));const lv=H.levels;const cur=lv[howDraft.diff]||{};if(cur.why||H.levelsWhy)b.appendChild(el('div','why',cur.why||H.levelsWhy));
       const g=el('div','rab-seg');for(const k of H.order||Object.keys(lv)){const x=el('button',howDraft.diff===k?'on':'',lv[k].name);x.onclick=()=>{howDraft.diff=k;draw();};g.appendChild(x);}b.appendChild(g);}
-    for(const o of opts){b.appendChild(el('h4',null,o.name));if(o.why)b.appendChild(el('div','why',o.why));const g=el('div','rab-seg');
-      for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){const x=el('button',howDraft[o.k]===v?'on':'',l);x.onclick=()=>{howDraft[o.k]=v;draw();};g.appendChild(x);}
+    for(const o of all){b.appendChild(el('h4',null,o.name));if(o.why)b.appendChild(el('div','why',o.why));const g=el('div','rab-seg');
+      for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r],...(o.x?[['x','Rabblings: '+o.x]]:[])]){const x=el('button',howDraft[o.k]===v?'on':'',l);x.onclick=()=>{howDraft[o.k]=v;draw();};g.appendChild(x);}
       b.appendChild(g);}}
   function drawControls(b){const R=PAD();
     b.appendChild(el('div','note','Choose a key'+(R?' or a controller button':'')+', then press the new one. Esc leaves it as it was. The menu key, '+MENU_KEY_NAME+(R?', and the controller\'s Menu button,':'')+' always open this menu and cannot be changed.'+(R?'':' The game\'s own keys still work too.')));
