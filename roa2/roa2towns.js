@@ -78,6 +78,8 @@ function stock(shop,items,rules=PLACE_RULES){
 const money=b=>{const d=Math.floor(b/100),s=Math.floor(b%100/10),c=b%10;return ((d?d+'D ':'')+(s?s+'S ':'')+(c||(!d&&!s)?c+'B':'')).trim();};
 // The party's purse is the sum of the heroes' money; paying takes it from the richest first.
 const purse=party=>party.reduce((a,h)=>a+(h.money||0),0);
+// money found is shared out evenly among those still on their feet, what does not divide going to the first (OUR READING)
+function earn(party,bits){const up=party.filter(h=>h.life>0);if(!up.length||!(bits>0))return 0;const each=Math.floor(bits/up.length);up.forEach((h,i)=>{h.money=(h.money||0)+each+(i?0:bits-each*up.length);});return bits;}
 function pay(party,bits){if(purse(party)<bits)return false;let left=bits;
   for(const h of [...party].sort((a,b)=>b.money-a.money)){const t=Math.min(h.money,left);h.money-=t;left-=t;if(!left)break;}return true;}
 function buy(party,hero,offer){if(!pay(party,offer.price))return 'not enough money';
@@ -114,6 +116,6 @@ function pray(god,favour,rng){const f=MIRACLE_FACTOR[god-1]||0,n=MIRACLE_COUNT[g
   for(const [max,t] of MIRACLE_BANDS[god-1]||[])if(si<=max)return {cost,text:t,si,heard:true};
   return {cost,text:0,heard:false};}
 
-const api={shopPrice,sellPrice,MIRACLE_FACTOR,MIRACLE_COUNT,MIRACLE_BANDS,MIRACLE_COST,pray,KINDS,TOWN_PLACES,PLACE_RULES,readTowns,kindOfName,linkPlaces,stock,money,purse,pay,buy,sell,rest,heal,priced};
+const api={shopPrice,sellPrice,MIRACLE_FACTOR,MIRACLE_COUNT,MIRACLE_BANDS,MIRACLE_COST,pray,KINDS,TOWN_PLACES,PLACE_RULES,readTowns,kindOfName,linkPlaces,stock,money,purse,earn,pay,buy,sell,rest,heal,priced};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2TOWNS=api;
 })(typeof window!=='undefined'?window:globalThis);
