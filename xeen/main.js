@@ -911,7 +911,7 @@ const rulesOn=()=>{XeenRules.use(side&&side.key);return XeenRules.data.loaded;};
 const heldWeapon=m=>{const ws=(m.gear||[]).filter(g=>g.cat==='weapons'&&g.worn);return ws.find(g=>g.worn!==4)||ws[0]||null;};
 function weaponDie(m){const w=heldWeapon(m),d=w&&rulesOn()&&XeenRules.weaponDamage(w);if(d)return d.dice*d.sides+d.bonus;return w?(WEAPON_DIE[w.id-1]||6)+(w.bonus||0):3;}
 /* one blow's damage from the weapon alone (fists: 1 to 2) */
-/* a hero's blow by the game's rule: accuracy bonus + the metal's to-hit + level / the class's divisor - 1 if cursed + 1-20 (a 20 rolls again;
+/* a hero's blow by the game's rule: accuracy bonus + the metal's to-hit + level / the class's divisor - the curse's count (every curse adds one) + 1-20 (a 20 rolls again;
    a held monster +20) against the monster's armour class + 10. Damage: might bonus + the weapon's dice + the metal's damage (at least 1),
    and an elemental material adds its own damage, which the monster's resistance to that element cuts */
 const HIT_DIVISOR={Knight:1,Barbarian:1,Paladin:2,Archer:2,Robber:2,Ninja:2,Ranger:2,Cleric:3,Druid:3,Sorcerer:4};
@@ -929,7 +929,7 @@ const ATTACK_DIVISOR={Barbarian:4,Knight:5,Ninja:5,Paladin:6,Archer:6,Robber:6,R
 function levelOf(m){return Math.max(1,(m.level|0)+(m.levelTemp|0));}
 function heroBlow(m,st,held,w){const bow=!!w;w=w||heldWeapon(m);const d=w&&XeenRules.weaponDamage(w),mt=w&&XeenRules.material(w.mat),SB=n=>XeenRules.statBonus(statNow(m,n));
  const n=bow?1:Math.floor(levelOf(m)/(ATTACK_DIVISOR[m.cls]||8))+1;let dmg=0;const easy=play().war===0;   /* an Adventurer's game: +5 to hit, and the weapon's part three times over (2667:241c) */
- for(let a=0;a<n;a++){let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+(w?buff('hero'):0)+Math.floor(levelOf(m)/(HIT_DIVISOR[m.cls]||1))-(m.cond&&m.cond.cursed?1:0),v;
+ for(let a=0;a<n;a++){let chance=SB(5)+(mt&&mt.metal?mt.to_hit|0:0)+(w?buff('hero'):0)+Math.floor(levelOf(m)/(HIT_DIVISOR[m.cls]||1))-Number((m.cond||{}).cursed||0),v;
   do{v=1+Math.floor(Math.random()*20);chance+=v;}while(v===20);if(held)chance+=20;if(easy)chance+=5;
   if(chance<(st.ac|0)+10)continue;
   let b=0;if(d){b=d.bonus;for(let i=0;i<d.dice;i++)b+=roll(d.sides);}else if(w)b=roll(w.worn===4?(WEAPON_DIE[w.id-1]||6):weaponDie(m));   /* no weapon: nothing but might */
