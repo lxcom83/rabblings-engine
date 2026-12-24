@@ -9,7 +9,8 @@ const ENDS={'41:28':{flag:11},'29:27':{flag:104},'78:8':{flag:60,quest:23,award:
 function create(ctx){
  const FR=root.XeenFightRules,S=ctx.S,HL=root.XeenHealth,rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let escaped=false,gen0=0,hidden=new Set();
  const party=()=>((ctx.play().party||{}).members||[]),spot=()=>[Math.floor(ctx.player.x/S),Math.floor(-ctx.player.z/S)];
- const mons=()=>{const w=ctx.world();return w&&w.mons?[...w.mons.values()].filter(sp=>sp.userData.stats&&!sp.userData.dead&&sp.visible):[];};
+ /* in the order of the map's own list: the first three on a square are the ones that show and fight */
+ const mons=()=>{const w=ctx.world();return w&&w.mons?[...w.mons.values()].filter(sp=>sp.userData.stats&&!sp.userData.dead&&(sp.visible||sp.userData.waits)).sort((a,b)=>a.userData.n-b.userData.n):[];};
  const foe=sp=>{const u=sp.userData;if(u.hp===undefined)u.hp=Math.max(1,u.stats.hp);return u.foe||(u.foe={sp,name:u.stats.name,st:u.stats,held:()=>!!u.held,get hp(){return u.hp;},set hp(v){u.hp=v;}});};
  const at=(x,y)=>mons().filter(sp=>sp.userData.gx===x&&sp.userData.gy===y);
  const here=()=>{const [x,y]=spot();return at(x,y).slice(0,3).map(foe);};

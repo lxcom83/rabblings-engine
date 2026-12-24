@@ -191,15 +191,21 @@ function addThings(root){hangUp(root);
    const wx=(a.gx*16+x+0.5)*S,wz=-(a.gy*16+y+0.5)*S,key=file+'|'+wx+'|'+wz;if(seen.has(key))return;seen.add(key);sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.file=file;root.add(sp);things++;
    const n=dir===undefined?1:frameTotal(file);if(n>1){sp.userData.face={file,dir,n,k,base:sp.position.y-h/2,cur:'0'};(ctx.world.facing||(ctx.world.facing=[])).push(sp);}};
   for(const o of mob.objects){if(o.x<=-100||o.y<=-100)continue;const id=mob.objectSprites[o.i];if(id!==undefined)put(objFile(id),0,o.x,o.y,id>=100?1:0.6,o.dir&3);}
-  /* the .mob parks unused monsters in piles off the map (-128, 100,100, corners): only place monsters standing on this map, and skip piles of 8 or more */
-  const heaped=ctx.world.heaped||(ctx.world.heaped=new Set()),pile=new Map();for(const m of mob.monsters){const q=m.x+','+m.y;pile.set(q,(pile.get(q)||0)+1);}
   /* a town or dungeon of four parts has one list for all of it, with places up to 31; outdoors every part has its own list, and what lies past its edge is parked */
   const most=ctx.area.outdoors?16:32;
-  mob.monsters.forEach((m,i)=>{if(pile.get(m.x+','+m.y)>=8){heaped.add(a.id+':'+i);return;}if(m.x>=0&&m.y>=0&&m.x<most&&m.y<most&&ctx.cellAt(a.gx*16+m.x,a.gy*16+m.y))placeMonster(a,i,m.x,m.y,root);});}
+  const P=ctx.play(),moved=i=>P.spawned&&P.spawned.has(ctx.side.key+':'+a.id+':'+i);   /* those come below, where the script put them */
+  mob.monsters.forEach((m,i)=>{if(!moved(i)&&m.x>=0&&m.y>=0&&m.x<most&&m.y<most&&ctx.cellAt(a.gx*16+m.x,a.gy*16+m.y))placeMonster(a,i,m.x,m.y,root);});}
  /* monsters that scripts brought in earlier come back when the map is rebuilt */
  const P=ctx.play();if(P.spawned)for(const [key,v] of P.spawned){if(!key.startsWith(ctx.side.key+':'))continue;const a=ctx.area.mazes.find(m=>m.id===v.id);if(a)placeMonster(a,v.i,v.x,v.y,root);}
  ctx.world.things=things;}
-/* a map's monster number i stands at x,y (counted from that map's corner); several on one square stand side by side */
+/* (game) 0da2:1326: on every square the first three of the list are seen, side by side; the others there are as real, and each steps up when one of the three falls or
+   walks off. Seen in DOSBox: Swords 61, 63 and 64 (heaps of eight and ten), and Darkside 115, whose eight golems wait at 0,0 for a script. Most waiting monsters
+   stand shut in solid rock, where nobody ever sees them. u.waits: there, but not in the world's picture (Classic's own view and fights count for themselves) */
+const SOLID=0x8888,PLACES=[0,-0.3,0.3];
+function standUp(){const W=ctx.world;if(!W||!W.mons||!W.waiting||!W.waiting.size)return;const taken=new Map();for(const sp of W.mons.values()){const u=sp.userData;if(!u.dead&&!u.waits)taken.set(u.sq,(taken.get(u.sq)||new Set()).add(u.slot));}
+ for(const sp of [...W.waiting].sort((a,b)=>a.userData.n-b.userData.n)){const u=sp.userData;if(u.dead||!u.waits){W.waiting.delete(sp);continue;}if(u.shut)continue;const T=taken.get(u.sq)||new Set();if(T.size>2)continue;
+  u.slot=[0,1,2].find(k=>!T.has(k));taken.set(u.sq,T.add(u.slot));u.waits=false;W.waiting.delete(sp);sp.position.x=(u.gx+0.5+PLACES[u.slot])*S;sp.visible=true;}}
+/* a map's monster number i stands at x,y (counted from that map's corner) */
 function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[i])return;
  const m=mob.monsters[i],type=mob.monsterTypes[m.i],mon=ctx.monsterList()[type],img=mon?mon.image:type;if(img===undefined)return;
  const P0=ctx.play();if(P0.killed&&P0.killed.has(ctx.side.key+':'+a.id+':'+i))return;
@@ -208,11 +214,11 @@ function placeMonster(a,i,x,y,root){const mob=a.maze.mob;if(!mob||!mob.monsters[
  const div=ctx.artMode==='up2'?2:ctx.artMode==='up4'?4:1,k=0.55,scale=S/168,w=t.image.width*scale*k/div,h=t.image.height*scale*k/div;
  if(!sp){sp=new THREE.Sprite(mat('sp|'+file+'|0|'+ctx.artMode,()=>new THREE.SpriteMaterial({map:t,alphaTest:0.5})));(root||ctx.world.root).add(sp);ctx.world.mons.set(key,sp);
   sp.userData.anim={file,n:Math.min(8,frameTotal(file)),k,cur:0,phase:Math.random()*8};}
- if(!ctx.world.monSq)ctx.world.monSq=new Map();if(sp.userData.sq){const c=ctx.world.monSq.get(sp.userData.sq);if(c)ctx.world.monSq.set(sp.userData.sq,c-1);}
- const sq=(a.gx*16+x)+','+(a.gy*16+y);const n=ctx.world.monSq.get(sq)||0;ctx.world.monSq.set(sq,n+1);
- const off=[0,-0.3,0.3][n%3]*S,wx=(a.gx*16+x+0.5)*S+off,wz=-(a.gy*16+y+0.5)*S+(n>=3?0.25*S:0);
- sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.anim.base=sp.position.y-h/2;sp.userData.sq=sq;sp.visible=n<6;
- Object.assign(sp.userData,{gx:a.gx*16+x,gy:a.gy*16+y,key:ctx.side.key+':'+a.id+':'+i,stats:mon||{name:'Monster',hp:10,ac:0,attacks:1,strikes:1,damage:4,exp:20,gold:0},w,h});}
+ const sq=(a.gx*16+x)+','+(a.gy*16+y);const cell=!ctx.area.outdoors&&ctx.cellAt(a.gx*16+x,a.gy*16+y),shut=!!cell&&cell.sq.raw===SOLID;
+ const T=new Set();for(const o of ctx.world.mons.values()){const v=o.userData;if(o!==sp&&v.sq===sq&&!v.dead&&!v.waits)T.add(v.slot);}const waits=shut||T.size>2,slot=waits?0:[0,1,2].find(k=>!T.has(k));
+ const wx=(a.gx*16+x+0.5+PLACES[slot])*S,wz=-(a.gy*16+y+0.5)*S;
+ sp.scale.set(w,h,1);sp.position.set(wx,groundY(wx,wz)+h/2,wz);sp.userData.anim.base=sp.position.y-h/2;sp.userData.sq=sq;sp.visible=!waits;const W=ctx.world;W.waiting=W.waiting||new Set();if(waits)W.waiting.add(sp);else W.waiting.delete(sp);
+ Object.assign(sp.userData,{waits,shut,slot,n:i,gx:a.gx*16+x,gy:a.gy*16+y,key:ctx.side.key+':'+a.id+':'+i,stats:mon||{name:'Monster',hp:10,ac:0,attacks:1,strikes:1,damage:4,exp:20,gold:0},w,h});}
 /* monsters shuffle through their standing frames */
 /* pictures hung on walls (levers, signs, torches): flat against the wall they belong to, at the size the game draws them over it. Scripts move them about, so they are looked at every time */
 const hungAt=new WeakMap();
@@ -246,6 +252,6 @@ function applyLight(t){if(!ctx.scene.fog)return;const modern=ctx.modernLooks&&ct
  if(modern&&dark){ctx.scene.fog.near=S*30;ctx.scene.fog.far=S*60;return;}
  if(ctx.SET.light==='r'&&dark){const fl=Math.sin(t*.0071)*.18+Math.sin(t*.0173)*.1;ctx.scene.fog.near=S*1.2;ctx.scene.fog.far=S*(7.5+fl);ctx.scene.fog.color.setRGB(.035,.02,.008);}
  else{ctx.scene.fog.near=fogBase.near;ctx.scene.fog.far=fogBase.far;ctx.scene.fog.color.copy(fogBase.color);}}
-return {buildWorld,frameTotal,darken,placeMonster,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x,get eye(){return EYE;}};}
+return {buildWorld,frameTotal,darken,placeMonster,standUp,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x,get eye(){return EYE;}};}
 root.XeenBuild3D={create};
 })(window);

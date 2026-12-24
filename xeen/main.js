@@ -543,7 +543,7 @@ async function townService(id,sq){const h=!classic.on()&&SHOP_HELLO[id]&&(SERVIC
  try{return await townServiceIn(id,sq);}finally{if(h)voice('goodbye','gdluck1');musicHere();}}
 /* the Warzone (warzone.js): its monsters are set loose for as long as the party stays on the map */
 let arena=null;
-async function warzone(sq){const a=sq.maze,mz=a.maze,talk=classic.on()?classic.talk:null,T=talk?sq.ev.raw:sq.ev.texts,mons=()=>world&&world.mons?[...world.mons.values()].filter(sp=>!sp.userData.dead&&sp.visible&&sp.userData.key.startsWith(side.key+':'+a.id+':')):[];
+async function warzone(sq){const a=sq.maze,mz=a.maze,talk=classic.on()?classic.talk:null,T=talk?sq.ev.raw:sq.ev.texts,mons=()=>world&&world.mons?[...world.mons.values()].filter(sp=>!sp.userData.dead&&(sp.visible||sp.userData.waits)&&sp.userData.key.startsWith(side.key+':'+a.id+':')):[];
  return XeenWarzone.visit({word:talk?(k,o)=>classic.H.word(k,o):null,texts:T,rnd:smithRnd,party:scriptHeroesAll(),begun:()=>arena===mz,alive:()=>mons().length>0,end:()=>{arena=null;},
   say:(n,t,f,ask)=>talk?talk.person(n,t,f,ask):say(n.split('\n')[0],t,ask).then(r=>ask?r===0:false),number:async(n,t,f)=>talk?talk.personNumber(n,t,f):Number(await askText(t.trim(),'','',2))||0,
   begin:(kinds,list)=>{arena=mz;const P=play();for(const k of [...(P.killed||[])])if(k.startsWith(side.key+':'+a.id+':'))P.killed.delete(k);if(world.mons)for(const [k,sp] of [...world.mons])if(k.startsWith(a.id+':')){sp.visible=false;sp.userData.dead=true;sp.parent&&sp.parent.remove(sp);world.mons.delete(k);}
@@ -836,7 +836,7 @@ function knownSpells(m){if(!m.spells){const own=recordSpells(m);if(own){m.spells
 const dice=([n,d,b])=>{let t=b||0;for(let i=0;i<n;i++)t+=roll(d);return t;};
 function hurtFoe(f,dmg,who,P){f.hp-=dmg;toast(who+' '+f.name+' for '+dmg+(f.hp<=0?' and kills it!':''));if(f.hp<=0)fights.fell(f);}   /* what a fall is worth and what it changes: one place for every way of fighting (fight-world.js) */
 /* a monster is gone for good (called by fights.fell alone) */
-function removeFoe(f){const P=play();{f.sp.userData.dead=true;f.sp.visible=false;{const c=world.monSq.get(f.sp.userData.sq);if(c)world.monSq.set(f.sp.userData.sq,c-1);}if(!P.killed)P.killed=new Set();P.killed.add(f.sp.userData.key);}}
+function removeFoe(f){const P=play();{f.sp.userData.dead=true;f.sp.visible=false;if(!P.killed)P.killed=new Set();P.killed.add(f.sp.userData.key);}}
 async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  const r=await choose(m.name+': cast which spell?','SP '+m.sp+'/'+m.maxSp,[...ks.map(n=>n+' ('+costText(n,m)+')'),'Back']);if(gen!==game.gen||r>=ks.length)return false;
  const n=ks[r],sp=SPELLS[n];m.quick=n;if(!sp){toast('The effect of '+n+' is not in yet.');return false;}
@@ -928,7 +928,7 @@ function updateMonsters(t){if(!world||game.busy||player.fly||$('party').style.di
   if(Math.abs(dx)+Math.abs(dy)<=1&&(d===0||!wallBetween(u.gx,u.gy,px,py))){near.push(sp);continue;}
   chase(sp,px,py);}
  if(near.length)combat.start(near);}
-function moveMonster(sp,nx,ny){const u=sp.userData;const c=world.monSq.get(u.sq);if(c)world.monSq.set(u.sq,c-1);u.gx=nx;u.gy=ny;u.sq=nx+','+ny;world.monSq.set(u.sq,(world.monSq.get(u.sq)||0)+1);
+function moveMonster(sp,nx,ny){const u=sp.userData;u.gx=nx;u.gy=ny;u.sq=nx+','+ny;u.shut=false;
  const wx=(nx+0.5)*S,wz=-(ny+0.5)*S;sp.position.x=wx;sp.position.z=wz;u.anim.base=groundY(wx,wz);sp.position.y=u.anim.base+sp.scale.y/2;}
 /* fights live in combat.js: the Classic menu, turn by turn in the world, or real time (Settings) */
 function startFight(sprites){return combat.classic(sprites);}
@@ -1214,8 +1214,7 @@ async function runLines(sq,start,depth){
    case 34:addEdit({side:side.key,maze:sq.maze.id,kind:'wobj',i:p[0],x:p[1]>127?p[1]-256:p[1],y:p[2]>127?p[2]-256:p[2]});break;   // a wall picture moves
    case 35:addEdit({side:side.key,maze:sq.maze.id,kind:'surf',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],val:p[2]});break;   // the ground of a square changes
    case 42:{const mob=sq.maze.maze?sq.maze.maze.mob:sq.maze.mob,P=play(),id=side.key+':'+sq.maze.id+':',out=v=>v<0||v>31;   /* (game) 210b:1ff5: a monster counts while it stands inside the map, 0 to 31 both ways; one that is beaten, or that a script has put at 100,100, is gone. Whether it can be seen has nothing to do with it */
-    const moved=i=>(sq.ev||mazeEvents(sq.maze.id)).lines.some(l=>l.op===16&&l.p[0]===i);   /* a heap of eight or more is not drawn yet (build3d.js), so nobody can fight it: those of it that no script moves don't stand in the way (Swords, maps 63 and 64) */
-    const alive=i=>{if(P.killed&&P.killed.has(id+i))return false;if(!(P.spawned&&P.spawned.has(id+i))&&world&&world.heaped&&world.heaped.has(sq.maze.id+':'+i)&&!moved(i))return false;const q=(P.spawned&&P.spawned.get(id+i))||(mob&&mob.monsters[i]);return !!q&&!out(q.x)&&!out(q.y);};
+    const alive=i=>{if(P.killed&&P.killed.has(id+i))return false;const q=(P.spawned&&P.spawned.get(id+i))||(mob&&mob.monsters[i]);return !!q&&!out(q.x)&&!out(q.y);};
     const any=p[0]===255?(mob?mob.monsters.some((x,i)=>alive(i)):false):alive(p[0]);if(!any)next=p[1];break;}   // go on only while the monster(s) live
    case 44:{const id=p[0],P=play();if(!P.pack)P.pack=[];let g=null;   // a particular item (the game's numbering)
     if(id<35)g={cat:'weapons',id,mat:p[1],bonus:p[2]};else if(id<49)g={cat:'armour',id:id-35,mat:p[1],bonus:p[2]};else if(id<60)g={cat:'jewellery',id:id-49,mat:p[1],bonus:p[2]};
@@ -1576,7 +1575,7 @@ function frame(){const t=XeenClock.now();
  else{const gy=groundY(player.x,player.z)+build3d.eye;player.y+=(gy-player.y)*Math.min(1,dt*12);}
  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
  if(game.tired&&!game.busy&&classic.on()&&!menuOpen()){game.tired=false;game.busy=true;classicNote(classic.H.word('The Party needs rest',XeenOurs.tired)).finally(()=>{game.busy=false;});}
- updateFacing();updateAnim(t);updateMonsters(t);if(!flat.frame())renderWorld(dt);drawMini();checkEvents();
+ updateFacing();updateAnim(t);build3d.standUp();updateMonsters(t);if(!flat.frame())renderWorld(dt);drawMini();checkEvents();
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);
  $('info').textContent=c?`map ${c.maze.id}  square ${c.lx},${c.ly}  walls N${c.sq.north} E${c.sq.east} S${c.sq.south} W${c.sq.west}  flags ${c.sq.flags}`:'outside the map';}
 runFrames(frame);
@@ -1590,7 +1589,7 @@ const flatScene=beat=>{const m=hereMaze()||{id:0,style:'town',wallTypes:[],surfa
  for(const a of mine){const mob=a.maze.mob;if(!mob)continue;const X=a.gx*16,Y=a.gy*16;
   for(const o of mob.objects){let n=mob.objectSprites[o.i];const c=game.chest,lit=!!c&&(n===c.id||(c.empty&&n===c.e.val))&&X+o.x===x&&Y+o.y===y;if(lit)n=c.id;if(n!==undefined&&o.x>-100)things.push({x:X+o.x,y:Y+o.y,id:n,file:objFile(n),dir:o.dir&3,frame:lit?chestFrame(beat):undefined});}
   for(const o of mob.wallItems){const n=mob.wallSprites[o.i];if(n!==undefined)hung.push({x:X+o.x,y:Y+o.y,dir:o.dir&3,id:n,file:String(n).padStart(3,'0')+'.pic'});}}
- const t=XeenClock.now();for(const sp of world.mons?world.mons.values():[]){const u=sp.userData,A=u.anim;if(!sp.visible||u.dead||!A)continue;const att=A.att&&t<A.att.until,hurt=!att&&u.hurtUntil>t&&side.art.some(x=>x.get(A.file.replace(/\.mon$/,'.att')));
+ const t=XeenClock.now();for(const sp of world.mons?[...world.mons.values()].sort((a,b)=>a.userData.n-b.userData.n):[]){const u=sp.userData,A=u.anim;if(!(sp.visible||u.waits)||u.dead||!A)continue;const att=A.att&&t<A.att.until,hurt=!att&&u.hurtUntil>t&&side.art.some(x=>x.get(A.file.replace(/\.mon$/,'.att')));
   monsters.push({x:u.gx,y:u.gy,bobs:u.stats.flying,file:att?A.att.file:hurt?A.file.replace(/\.mon$/,'.att'):A.file,frame:hurt?3:att?Math.min(A.att.n-1,Math.floor((t-A.att.from)/110)):XeenFightRules.picture(A.n,Math.floor(beat+A.phase),u.stats.sways),look:monsterLook(u,A,beat,t)});}
  return {x,y,facing:facing(),side:side.key,tick:beat,odd:(game.steps|0)+(game.turns|0),spun:game.turns|0,dark:SET.light==='c'&&inTheDark(),sky:skyFile(),own:!classicFights(),open:!!doorway,beyond:()=>out,things,hung,monsters,flying:game.flying,moves:clouds||lent('t')?'clouds.dat':'dark.dat',swings:clouds||lent('p')?'xeenpic.dat':'darkpic.dat',
   noHorizon:side.key==='swords'||(clouds?id>=25&&id<=27:id>=89&&id<=112||id===128||id===129),map:{id,style:m.style,outdoors:!!area.outdoors,walls:m.wallTypes,ground:m.surfaceTypes},square:(a,b)=>{const c=cellAt(a,b);return c?c.sq:null;}};};
