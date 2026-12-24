@@ -344,60 +344,77 @@ function play(){if(!side.play){if(sides.clouds&&sides.dark&&(side.key==='clouds'
 /* Clouds and Darkside keep their own game flags (the game's: Darkside's are 256 on) and quest flags (30 on) */
 function sideFlag(k,v){return k===0x14&&side&&side.key==='dark'?v+256:k===0x68&&side&&side.key==='dark'?v+30:v;}
 function flagsMigrated(P){if(P.flagSides)return;P.flagSides=1;for(const k of [0x14,0x68]){const m=P.marks.get(k);if(m)for(const v of [...m])if(v<(k===0x14?256:30))m.add(v+(k===0x14?256:30));}}   /* older saves: their flags count on both sides */
-/* experience from a script goes to the heroes themselves (training counts what each hero has), like the other gifts in give();
-   kind 0x64 is shared out among those standing, as a fight's is */
-function gainExp(k,v){const P=play(),H=scriptHeroes();P.exp=(P.exp||0)+v;if(k===0x64){const up=scriptHeroesAll().filter(m=>m.hp>0);for(const m of up)m.exp=(m.exp||0)+Math.floor(v/up.length);}else for(const m of H)m.exp=(m.exp||0)+v;}
 /* the game's clock: minutes since midnight, the day (1 to 100) and the year */
-/* the hours take their toll (health.js) at midnight, 8 and 4; at 5 in the morning every spell on the party ends, and whoever has not rested since
+/* days: a script lets whole days go by (1b98:5373 alone): the hours take no toll of their own, but the party is tired after it.
+   the hours take their toll (health.js) at midnight, 8 and 4; at 5 in the morning every spell on the party ends, and whoever has not rested since
    the day before grows weak; on days ending in 1 the smiths have new goods and the bank adds one part in a hundred */
 const hoursOf=()=>({stat:(m,i)=>statNow(m,i),save:luckSave,rnd:(a,b)=>a+Math.floor(Math.random()*(b-a+1))});
-function passTime(min){const P=play();if(P.minutes==null){P.minutes=480;P.day=1;}const ms=(P.party||{members:[]}).members,day=P.day;
- if(rulesOn()&&Math.floor((P.minutes+min)/480)!==Math.floor(P.minutes/480)&&XeenHealth.eightHours(ms,hoursOf())&&window.xeenLayout)xeenLayout.draw(true);
+function passTime(min,days){const P=play();if(P.minutes==null){P.minutes=480;P.day=1;}const ms=(P.party||{members:[]}).members,day=P.day;
+ if(!days&&rulesOn()&&Math.floor((P.minutes+min)/480)!==Math.floor(P.minutes/480)&&XeenHealth.eightHours(ms,hoursOf())&&window.xeenLayout)xeenLayout.draw(true);
  P.minutes+=min;while(P.minutes>=1440){P.minutes-=1440;P.day=(P.day|0)+1;if(P.day>=100){P.day-=100;P.year=(P.year|0)+1;}}
  if(P.day!==day){P.newDay=true;if(XeenGoods.restocks(P.day,min)){P.smiths=null;for(const k in (P.stocks||{}))delete P.stocks[k];P.bank=Math.floor((P.bank||0)*1.01);P.bankGems=Math.floor((P.bankGems||0)*1.01);}}
- if(P.newDay&&P.minutes>=300&&rulesOn()){P.newDay=false;endSpells();if(!P.rested&&min<1440){for(const m of ms){m.cond=m.cond||{};m.cond.weak=Math.min(255,Number(m.cond.weak||0)+1);}if(classic.on())game.tired=true;else toast('Everyone is tired out.');if(window.xeenLayout)xeenLayout.draw(true);}P.rested=false;}
+ if(P.newDay&&P.minutes>=300&&rulesOn()){P.newDay=false;endSpells();if(!P.rested&&(days||min<1440)){for(const m of ms){m.cond=m.cond||{};m.cond.weak=Math.min(255,Number(m.cond.weak||0)+1);}if(classic.on())game.tired=true;else toast('Everyone is tired out.');if(window.xeenLayout)xeenLayout.draw(true);}P.rested=false;}
  if(rulesOn()){XeenHealth.aWhile(ms,hoursOf());refreshHeroes();}}
 /* every spell on the party, and every passing change to its heroes, is over */
 function endSpells(){const P=play();P.buffs={};P.eye=0;P.wizardEye=0;for(const m of (P.party||{members:[]}).members){m.tmp={};m.levelTemp=0;m.acTemp=0;m.ageAdd=0;if(m.res)for(let k=58;k<=63;k++)delete m.res[k];}darken();}
 function has(k,v){const P=play();flagsMigrated(P);const m=P.marks.get(k);return !!(m&&m.has(sideFlag(k,v)));}
 /* can this be taken? (gold, gems and the game's things must be there; the game ends the script when they are not) */
-function canTake(k,v){const P=play();if(!k)return true;if(k===0x22)return (P.gold|0)>=v;if(k===0x23)return (P.gems|0)>=v;if(k===0x15)return v>=82+itemOff()||carriesAny(v);return true;}   /* the game never refuses a quest item */
+function canTake(k,v){const P=play();if(!k)return true;if(k===0x22)return (P.gold|0)>=v;if(k===0x23)return (P.gems|0)>=v;if(k===65)return (P.food|0)>=v;if(k===0x15)return v>=82+itemOff()||scriptHeroes().some(m=>carries(m,v));return true;}   /* the game never refuses a quest item */
 function itemOff(){return side&&side.key==='swords'?6:0;}   /* Swords of Xeen numbers its items 6 further on */
 /* an item number as a real item: weapons, armour and accessories (the game's other things and quest items stay marks) */
 function itemFromNo(n){const o=itemOff();if(n<35+o)return {cat:'weapons',id:n,mat:0,bonus:0,worn:0,v:2};if(n<49+o)return {cat:'armour',id:n-35-o,mat:0,bonus:0,worn:0,v:2};if(n<60+o)return {cat:'jewellery',id:n-49-o,mat:0,bonus:0,worn:0,v:2};return null;}
-function carriesAny(n){return scriptHeroesAll().some(m=>carries(m,n))||has(0x15,n);}
 /* what a script means by a thing's number, with its material and marks: weapons, armour, jewellery, other things; null: a quest item. Swords has six more weapons (the Elder ones), so all behind them is 6 further on */
 function namedThing(n,mat,bonus,o){if(n<35+o)return {cat:'weapons',id:n,mat,bonus};if(n<49+o)return {cat:'armour',id:n-35-o,mat,bonus};if(n<60+o)return {cat:'jewellery',id:n-49-o,mat,bonus};
  if(n<82+o){const k=n-60-o;return {cat:'other',mat:k,id:mat,bonus:k===10||k===11?1:3+Math.floor(Math.random()*8)};}return null;}
 function dropItemNo(n){const P=play(),o=itemOff(),is=g=>n<35+o?g.cat==='weapons'&&g.id===n:n<49+o?g.cat==='armour'&&g.id===n-35-o:n<60+o?g.cat==='jewellery'&&g.id===n-49-o:g.cat==='other'&&g.mat===n-60-o;
- const i=(P.pack||[]).findIndex(x=>x.g&&is(x.g));if(i>=0){P.pack.splice(i,1);return;}for(const m of scriptHeroesAll()){const j=(m.gear||[]).findIndex(is);if(j>=0){m.gear.splice(j,1);return;}}}
-function take(k,v){if(!k)return;const P=play();flagsMigrated(P);v=sideFlag(k,v);
- if(k===0x15&&v<82+itemOff()&&!has(0x15,v)){dropItemNo(v);return;}
- if(k===0x15&&P.qcount&&P.qcount[v]>1){P.qcount[v]--;return;}if(k===0x15&&P.qcount)P.qcount[v]=0;   /* a counted quest item (Megacredits): the mark goes with the last one */if(k===0x0f)for(const m of scriptHeroes())if(m.awards)m.awards=m.awards.filter(a=>a!==v);if(k===0x12){for(const m of scriptHeroes())if(XeenScript.ENGINE_CONDITION[v]&&m.cond){delete m.cond[XeenScript.ENGINE_CONDITION[v]];if(v===12&&m.hp<1)m.hp=1;}return;}if(k===0x22)P.gold=Math.max(0,P.gold-v);else if(k===0x23)P.gems=Math.max(0,P.gems-v);else{const m=P.marks.get(k);if(m)m.delete(v);}}
-function give(k,v){if(!k)return '';const P=play();flagsMigrated(P);v=sideFlag(k,v);
- if(k===0x12){const c=XeenScript.ENGINE_CONDITION[v];for(const m of scriptHeroes()){m.cond=m.cond||{};if(v===16)m.cond={};else if(v===6)m.cond.inlove=1;else if(c)m.cond[c]=Number(m.cond[c]||0)+1;if(v>=13&&v<=15&&m.hp>0)m.hp=0;}return '';}   /* a condition: poison, a curse ... or death; 16 takes them all away (the game's) */
- if(k===0x13){const sp=XeenRules.spell&&XeenRules.spell(v);if(sp)for(const m of scriptHeroes())if(m.spells)m.spells.add(sp.name);return sp?'A spell is learned: '+sp.name:'';}
- if(k===0x0d){for(const m of scriptHeroes()){m.skills=m.skills||[];m.skills[v]=1;}return 'A new skill is learned: '+(XeenScript.SKILLS[v]||'a skill');}
- if(k===0x0f){for(const m of scriptHeroes()){m.awards=m.awards||[];if(!m.awards.includes(v))m.awards.push(v);}return '';}   /* an award belongs to the hero it was given to (guild membership is one) */
- if(k===0x22){P.gold+=v;return '+'+v+' gold';}if(k===0x23){P.gems+=v;return '+'+v+' gems';}
- /* gifts to the heroes themselves (the game's numbering): hit and spell points, levels, stats, the heroes' own flags */
- {const H=scriptHeroes(),st=(m,i,d)=>{if(m.stats[i])m.stats[i].value=Math.min(255,(m.stats[i].value|0)+d);};
-  if(k===8){H.forEach(m=>m.hp=(m.hp|0)+v);return '+'+v+' hit points';}if(k===9){H.forEach(m=>m.sp=(m.sp|0)+v);return '+'+v+' spell points';}
-  if(k===11){H.forEach(m=>m.levelTemp=(m.levelTemp|0)+v);return '';}if(k===12){H.forEach(m=>m.ageAdd=(m.ageAdd|0)+v);return '';}
-  if(k>=37&&k<=43){H.forEach(m=>{m.tmp=m.tmp||{};m.tmp[k-37]=(m.tmp[k-37]|0)+v;});return '';}
-  if(k>=45&&k<=51){H.forEach(m=>st(m,k-45,v));return (H.length===1?H[0].name+': ':'')+'+'+v+' '+((XEEN.STATS||[])[k-45]||'to a stat').toLowerCase();}
-  if(k>=52&&k<=63){H.forEach(m=>{m.res=m.res||{};m.res[k]=(m.res[k]|0)+v;});return '';}
-  if(k===64){H.forEach(m=>m.level=(m.level|0)+v);return (H.length===1?H[0].name+' gains ':'')+v+' level'+(v>1?'s':'');}
-  if(k===107){H.forEach(m=>{m.flags=m.flags||[];if(!m.flags.includes(v))m.flags.push(v);});return '';}}
+ const i=(P.pack||[]).findIndex(x=>x.g&&is(x.g));if(i>=0){P.pack.splice(i,1);return;}for(const m of [...scriptHeroes(),...scriptHeroesAll()]){const j=(m.gear||[]).findIndex(is);if(j>=0){m.gear.splice(j,1);return;}}}
+/* where the program keeps the numbers a script tests, sets, adds to and takes from (1b98:05ee, 2905, 0fcc): [the present value, put another]. null: none of these */
+function numberAt(k,m){const P=play(),at=(o,n)=>[Number(o[n])||0,v=>{o[n]=v;}],B=()=>P.buffs||(P.buffs={});
+ if(k>=37&&k<=43)return at(m.tmp||(m.tmp={}),k-37);if(k>=45&&k<=51)return m.stats[k-45]?at(m.stats[k-45],'value'):null;if(k>=52&&k<=63)return at(m.res||(m.res={}),k);
+ switch(k){case 8:return at(m,'hp');case 9:return at(m,'sp');case 10:case 77:return at(m,'acTemp');case 11:return at(m,'levelTemp');case 12:return at(m,'ageAdd');case 16:return at(m,'exp');case 64:return at(m,'level');
+  case 34:return at(P,'gold');case 35:return at(P,'gems');case 65:return at(P,'food');case 70:return at(P,'light');case 76:return at(P,'day');case 85:return at(P,'year');
+  case 17:return at(B(),'poison');case 69:return at(B(),'levitate');case 71:return at(B(),'fire');case 72:return at(B(),'electricity');case 73:return at(B(),'cold');}return null;}
+const SPELL_VALUES=[69,70,71,72,73,17],PARTY_VALUE=k=>k===17||k===34||k===35||k>=65&&k!==77,BYTES=k=>k>=37&&k<=64;   /* 74 stands for all of the first; the others are single bytes in the program, and stop at 255 */
+/* a condition by the script's number: 16 takes them all away, love is only on or off, death and the like take the last hit point */
+function condition(m,v){const c=XeenScript.ENGINE_CONDITION[v];m.cond=m.cond||{};if(v===16)m.cond={};else if(v===6)m.cond.inlove=1;else if(c)m.cond[c]=Number(m.cond[c]||0)+1;if(v>=13&&v<=15&&m.hp>0)m.hp=0;}
+const learns=(m,sp)=>!!sp&&!!knownSpells(m)&&(schoolList(m)||[]).includes(sp.name);   /* only what the hero's own school teaches */
+/* what a script takes, from the heroes it means (1b98:0fcc, first half). Whether it can be taken is asked before (canTake) */
+function take(k,v){if(!k)return;const P=play(),H=scriptHeroes();flagsMigrated(P);v=sideFlag(k,v);
+ if(k===8){harmWhom(v,game.harmKind);return;}
+ if(k===0x15){if(v<82+itemOff()&&!has(0x15,v)){dropItemNo(v);return;}if(P.qcount&&P.qcount[v]>1){P.qcount[v]--;return;}if(P.qcount)P.qcount[v]=0;}   /* a counted quest item (Megacredits): the mark goes with the last one */
+ if(k===0x0d){for(const m of H)if(m.skills)m.skills[v]=0;}
+ if(k===0x0f)for(const m of H)if(m.awards)m.awards=m.awards.filter(a=>a!==v);
+ if(k===0x12){const c=XeenScript.ENGINE_CONDITION[v];if(c)for(const m of H)if(m.cond){delete m.cond[c];if(v===12&&m.hp<1)m.hp=1;}return;}
+ if(k===0x13){const sp=XeenRules.spell&&XeenRules.spell(v);for(const m of H)if(learns(m,sp)&&m.spells)m.spells.delete(sp.name);return;}
+ if(k===107){for(const m of H)if(m.flags)m.flags=m.flags.filter(f=>f!==v);return;}
+ if(k===25){passTime(v);return;}if(k===79){P.wizardEye=0;return;}if(k===94){if(P.buffs)P.buffs.water=0;return;}
+ if(k===74){for(const n of SPELL_VALUES){const [x,put]=numberAt(n);put(Math.max(0,x-v));}P.buffs.water=0;darken();return;}
+ if(numberAt(k,H[0]||{stats:[]})){for(const m of H){const [x,put]=numberAt(k,m);if(k!==9||x>0)put(Math.max([10,11,12,77].includes(k)?-255:0,x-v));if(PARTY_VALUE(k))break;}return;}
+ const m=P.marks.get(k);if(m)m.delete(v);}
+/* what a script gives, to the heroes it means (1b98:0fcc, second half). Gives back what to say of it */
+function give(k,v){if(!k)return '';const P=play(),H=scriptHeroes();flagsMigrated(P);v=sideFlag(k,v);const one=H.length===1&&!game.each?H[0].name:'';
+ if(k===0x12){for(const m of H)condition(m,v);return '';}
+ if(k===0x13){const sp=XeenRules.spell&&XeenRules.spell(v),L=H.filter(m=>learns(m,sp));for(const m of L)m.spells.add(sp.name);return L.length?'A spell is learned: '+sp.name:'';}
+ if(k===0x0d){for(const m of H){m.skills=m.skills||[];m.skills[v]=1;}return 'A new skill is learned: '+(XeenScript.SKILLS[v]||'a skill');}
+ if(k===0x0f){for(const m of H){m.awards=m.awards||[];if(!m.awards.includes(v))m.awards.push(v);}return '';}   /* an award belongs to the hero it was given to (guild membership is one) */
+ if(k===107){for(const m of H){m.flags=m.flags||[];if(!m.flags.includes(v))m.flags.push(v);}return '';}
+ if(k===78){for(const m of H){setMax(m);m.hp=m.maxHp;}return 'Full health';}if(k===81){for(const m of H){setMax(m);m.sp=m.maxSp;}return 'Full spell points';}
+ if(k===82){harmWhom(v,game.harmKind);return '';}
+ if(k===76){passTime(v*1440,true);return v+' day'+(v>1?'s':'')+' go by';}
+ if(k===79){P.wizardEye=1;return '';}if(k===94){(P.buffs=P.buffs||{}).water=1;return '';}
+ if(k===74){for(const n of SPELL_VALUES){const [x,put]=numberAt(n);put(x+v);}P.buffs.water=1;darken();return '';}
+ if(k===85){P.year=(P.year|0)+v;for(const f of [55,155,222,231]){const m=P.marks.get(0x14);if(m)m.delete(f);}endSpells();P.rested=true;return '';}   /* (1b98:225c) what comes round every year on Clouds is there again */
+ if(k===0x64||k===0x65||k===0x6a){v=smithRnd(1,Math.max(1,v));k=k===0x64?34:k===0x65?35:65;}   /* a throw of the dice: gold, gems, food */
+ if(numberAt(k,H[0]||{stats:[]})){for(const m of H){const [x,put]=numberAt(k,m);put(BYTES(k)?Math.min(255,x+v):x+v);if(PARTY_VALUE(k))break;}if(k===70)darken();if(k===16)P.exp=(P.exp||0)+v;
+  const a=one?one+': ':'';return k===34?'+'+v+' gold':k===35?'+'+v+' gems':k===65?'+'+v+' food':k===16?'+'+v+' experience':k===8?'+'+v+' hit points':k===9?'+'+v+' spell points':k===64?(one?one+' gains ':'')+v+' level'+(v>1?'s':''):k>=45&&k<=51?a+'+'+v+' '+((XEEN.STATS||[])[k-45]||'to a stat').toLowerCase():'';}
  if(k===0x15&&v<82+itemOff()){const g=itemFromNo(v);if(g){if(lootOn()&&game.busy){loot().items.push(g);return '';}P.pack=P.pack||[];const it={name:gearName(g),g,level:1};P.pack.push(it);return 'You receive: '+it.name;}}
  if(k===0x15){P.qcount=P.qcount||{};P.qcount[v]=(P.qcount[v]|0)+1;}
- if(k===0x42){if(lootOn()&&game.busy){const g=XeenGoods.make(Math.max(1,v),0,smithRnd);if(g)loot().items.push(g);return '';}return 'You find: '+randomItem(v);}              /* a random item; the number is how good it is */
- if(k===0x6a){P.food=(P.food||0)+v;return '+'+v+' food';}
- if(k===0x10||k===0x64){gainExp(k,v);return '+'+v+' experience';}
- if(k===65){P.food=(P.food||0)+v;return '+'+v+' food';}if(k===25){passTime(v);return '';}
+ if(k===0x42){if(lootOn()&&game.busy){const g=madeThing(v);if(g)loot().items.push(g);return '';}return 'You find: '+randomItem(v);}              /* a random item; the number is how good it is */
+ if(k===25){passTime(v);return '';}
  if(!P.marks.has(k))P.marks.set(k,new Set());P.marks.get(k).add(v);
- if(k===0x14||k===0x12||k===0x65)return '';if(k===0x15){const n=specialName(v);if(lootOn()&&game.busy&&n)loot().special.push(n);return n?'You receive: '+n:'You receive a special item';}if(k===0x0d)return 'A new skill is learned';
- P.items++;return 'You find something';}
+ if(k===0x15){const n=specialName(v);if(lootOn()&&game.busy&&n)loot().special.push(n);return n?'You receive: '+n:'You receive a special item';}return '';}
+/* a thing made on the spot. After command 45 it is the one the script named, with a material and marks of its own (1b98:4c68) */
+function madeThing(level){const n=game.itemType|0,o=itemOff(),want=n?namedThing(n,0,0,o):null;return XeenGoods.make(Math.max(1,level|0),0,smithRnd,want&&{cat:want.cat,id:want.cat==='other'?want.mat:want.id});}
 /* item names: from XEEN.DAT when it can be read as it is, otherwise from the vanilla ruleset (the names it took from the game) */
 function itemList(){const k=(side&&side.key==='swords'?'swords':'world')+'Items';if(itemNames[k])return itemNames[k];
  const I=(rulesOn(),XeenRules.data.items);if(I){const nm=a=>(a||[]).map(x=>x.name);itemNames[k]={weapons:nm(I.weapons),armour:nm(I.armour),jewellery:nm(I.accessories),other:nm(I.other)};return itemNames[k];}
@@ -413,7 +430,7 @@ function rollMaterial(cat,lv,sure){const pickIn=(a,z)=>a+Math.min(z-a,Math.floor
   if(cat==='weapons'&&Math.random()<.12)b=1+Math.floor(Math.random()*6);}
  return {mat,bonus:b};}
 function randomItem(level){const P=play(),I=itemList();if(!P.pack)P.pack=[];
- if(I&&rulesOn()){const g=XeenGoods.make(Math.max(1,level|0),0,smithRnd);if(g){const it={name:gearName(g),g,level};P.pack.push(it);return it.name;}}   /* the game's own way of making things (goods.js) */
+ if(I&&rulesOn()){const g=madeThing(level);if(g){const it={name:gearName(g),g,level};P.pack.push(it);return it.name;}}   /* the game's own way of making things (goods.js) */
  const bonus=Math.max(0,Math.floor((level||1)/2)+Math.floor(Math.random()*2)-1);
  if(!I){const it={name:'an item',level:level||1};P.pack.push(it);return it.name;}
  const cats=['weapons','armour','jewellery','other'],cat=cats[Math.floor(Math.random()*4)],ids=I[cat].map((n,i)=>i+1).filter(i=>I[cat][i-1]&&!/Xeen Slayer|Elder/.test(I[cat][i-1]));
@@ -656,7 +673,10 @@ function hurtHero(m,dmg){const end=XeenHealth.wound(m,dmg,m.maxHp);if(end){if(cl
 /* harm of a kind (1 magic, 2 fire, 3 electricity, 4 cold, 5 poison, 6 energy; 0 plain): spells that guard the party take their part off,
    each saving throw halves what is left, Power Shield takes off its own (the game's: 1b98:2d0d) */
 const HARM_BUFF=[null,null,'fire','electricity','cold','poison'];
-function harm(ms,amount,kind){adlib.blow(kind);game.struck=[];for(const m of ms){if(XeenHealth.gone(m))continue;game.struck.push([m,kind|0]);let d=amount-(HARM_BUFF[kind]?buff(HARM_BUFF[kind]):0);while(kind&&d>0&&luckSave(m,kind))d>>=1;hurtHero(m,Math.max(0,d-buff('shield')));}}
+function harm(ms,amount,kind){adlib.blow(kind);game.struck=[];for(const m of ms){if(XeenHealth.gone(m))continue;game.struck.push([m,kind|0]);let d=amount-(HARM_BUFF[kind]?buff(HARM_BUFF[kind]):0);while(kind&&d>0&&luckSave(m,kind))d>>=1;d=Math.max(0,d-buff('shield'));if(kind===7){d=Math.max(0,m.hp);(m.cond=m.cond||{}).dead=1;}hurtHero(m,d);}}
+/* whom a script hurts goes by the word command 15 set, not by the hero chosen (1b98:2d0d): 0 everyone, 2 the first two on their feet, otherwise the hero chosen (at first the first of the party) */
+const scriptHurt=()=>{const all=scriptHeroesAll();return !game.target?all:game.target===2?all.filter(canAct).slice(0,2):[all[Math.max(0,(game.who|0)-1)]].filter(Boolean);};
+function harmWhom(v,kind){harm(scriptHurt(),v,kind|0);}
 /* Classic: the splash over the faces just hurt */
 async function splash(){const L=game.struck||[];game.struck=[];if(classic.on()&&classic.fight&&L.length)await classic.fight.splash(L);}
 /* resistance: 11 fire, 12 electricity, 13 cold, 14 poison, 15 energy, 16 magic: the hero's own, for now, and what is worn */
@@ -999,7 +1019,7 @@ const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(
  cannotPay:(m,n)=>m.sp<spCost(n,m)?'Spell Points':(play().gems||0)<gemCost(n)?'Gems':'',
  itemOff,questCount:v=>has(0x15,v)?Math.max(1,((play().qcount||{})[v]|0)):0,specialName:v=>specialName(v)||'',questFlag:n=>{flagsMigrated(play());const m=play().marks.get(0x68);return !!(m&&m.has(n));},noteFlag:n=>{const m=play().marks.get(0x67);return !!(m&&m.has(n));},
  changed:()=>{if(window.xeenLayout)xeenLayout.draw(true);saveGame();},
- boxUp:boxUp,typeIn:typeIn,spoken:()=>speech.speaking(),hushSpeech:()=>speech.stop(),repaint:()=>{if(window.xeenLayout)xeenLayout.draw(true);},gameName:()=>side.key==='swords'?'Swords':sides.clouds&&sides.dark?'World':side.key==='dark'?'Darkside':'Clouds',
+ answers:headAnswers,boxUp:boxUp,typeIn:typeIn,spoken:()=>speech.speaking(),hushSpeech:()=>speech.stop(),repaint:()=>{if(window.xeenLayout)xeenLayout.draw(true);},gameName:()=>side.key==='swords'?'Swords':sides.clouds&&sides.dark?'World':side.key==='dark'?'Darkside':'Clouds',
  options:()=>({effects:snd.on,music:SET.music!=='c',text:!SET.quiet,speech:speechOn}),setOption:k=>{if(k==='effects')setSound(!snd.on);else if(k==='speech')setSpeech(!speechOn);else if(k==='music'){SET.music=SET.music==='c'?'r':'c';saveSet();musicHere();}else{SET.quiet=!SET.quiet;saveSet();}},
  save:()=>saveSlotNow(),saveName:()=>slotName(),slots:()=>slotList()});
 const ccCache=new Map(),archive=n=>{if(!files[n])return null;const c=ccCache.get(n);if(c&&c[0]===files[n])return c[1];let r=null;try{r=XEEN.readCC(files[n],n);}catch(e){}ccCache.set(n,[files[n],r]);return r;};
@@ -1063,7 +1083,7 @@ const classicNote=async t=>{classic.screen.start();try{await classic.town.note(t
 const classicAsk=async t=>{classic.screen.start();try{return await classic.town.ask(t);}finally{classic.screen.stop();}};
 /* what lies there: gold, gems and food (some of them a throw of the dice), things made on the spot, and gifts of every other kind */
 async function treasure(p,by){const P=play(),L={gold:0,gems:0,items:[]},got=[];let food=0;for(let i=0,n=0;n<3&&i<p.length;n++){const k=p[i];if(!k){i+=2;continue;}const w=width(k);let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const any=()=>smithRnd(1,Math.max(1,v));
-  if(k===0x64)L.gold+=any();else if(k===0x65)L.gems+=any();else if(k===0x6a)food+=any();else if(k===0x22)L.gold+=v;else if(k===0x23)L.gems+=v;else if(k===0x42){const g=XeenGoods.make(Math.max(1,v),0,smithRnd);if(g)L.items.push(g);}else{const t=give(k,v);if(t)got.push(t);}}
+  if(k===0x64)L.gold+=any();else if(k===0x65)L.gems+=any();else if(k===0x6a)food+=any();else if(k===0x22)L.gold+=v;else if(k===0x23)L.gems+=v;else if(k===0x42){const g=madeThing(v);if(g)L.items.push(g);}else{const t=give(k,v);if(t)got.push(t);}}
  P.food=(P.food||0)+food;if(lootOn()){const Q=loot();Q.gold+=L.gold;Q.gems+=L.gems;Q.items.push(...L.items);if(by)Q.by=scriptHeroesAll().indexOf(by);}
  else{P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;P.pack=P.pack||[];for(const g of L.items){const it={name:gearName(g),g};P.pack.push(it);got.push('You find: '+it.name);}if(food)got.unshift('+'+food+' food');if(L.gems)got.unshift('+'+L.gems+' gems');if(L.gold)got.unshift('+'+L.gold+' gold');toast(got.join(', ')||'You find treasure.');}
  if(window.xeenLayout)xeenLayout.draw(true);return true;}
@@ -1103,11 +1123,16 @@ await choose('The party has fallen','Your party wakes up later where the journey
  P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>{m.hp=Math.max(1,Math.floor(m.maxHp/2));for(const k of ['paralysed','unconscious','dead','stone','eradicated'])if(m.cond)delete m.cond[k];});P.started=false;game.busy=false;startParty();try{combat.reset();}catch(e){}monTick=XeenClock.now()+3000;}
 function stopEvents(){game.gen++;try{combat.reset();}catch(e){}if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 /* ---------- map scripts: who a line speaks to, what it tests and sets (the game's rules; tables in script-data.js) ----------
-   UNCHECKED: this runner (scriptValue, give, take, runLines) came in on 12 December 2026 with no record of what it was written from. It has yet to be read against the
-   CD's program as a whole; where a command has been, its place is named beside it. See the licence statement in FORMATS.md */
+   Read whole against the CD's program on 24 December 2026, command by command and value by value: 210b:0004 (the commands), 1b98:05ee (tests), 0fcc (give and take),
+   2905 (set), 254e (finds) and 2d0d (harm); Swords' own (1fac:0009, 1a90:05f3, 0fa5, 28b5, 24ff, 2cbe) differ only in the item numbers. What was wrong was written again from there.
+   Left out, because no script uses them: sex, race and class as gifts (3, 4, 5), "how much?" for a price of nothing, and the random part of a thing both taken and given */
 const XS=XeenScript;
+/* what the two stone heads know about the square a script belongs to: two bytes for each (0 no, 1 yes, 2 nothing) in the map's .hed file, or what command 36 put there */
+function headAnswers(){const sq=game.topSq;if(!game.busy||!play().eye||!sq)return {};let h=game.heads;if(!h){const b=side.cc.get(XEEN.textName(sq.maze.id).replace('.txt','.hed')),i=(sq.y*32+sq.x)*2;h=b&&sq.x>=0&&sq.x<32&&sq.y>=0&&i+1<b.length?[b[i],b[i+1]]:null;}return h?{left:h[0],right:h[1]}:{};}
 const scriptHeroesAll=()=>((play().party||{}).members||[]);
 function scriptHeroes(){const ms=scriptHeroesAll();const w=game.who|0;if(w>=1&&w<=ms.length)return [ms[w-1]];if(w===8)return ms.filter((m,i)=>i!==(game.target|0)-1);return ms;}
+/* one of the heroes a line means, by himself */
+function forHero(m,f){const w=game.who,e=game.each;game.each=!w||w===8;game.who=scriptHeroesAll().indexOf(m)+1;try{return f();}finally{game.who=w;game.each=e;}}
 function readModeVal(p,i){const mode=p[i],w=XS.valueWidth(mode);let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);return [mode,v,i+1+w];}
 /* "Who will search?": pick a hero (0: nobody, the script stops); with one hero there is nothing to ask */
 async function whoWill(title,text){const ms=scriptHeroesAll();if(ms.length<=1)return ms.length;
@@ -1122,7 +1147,7 @@ function scriptValue(mode,val,m){const P=play(),st=i=>((m.stats[i]||{}).value)|0
   case 8:return m.hp|0;case 9:return m.sp|0;case 10:return armourClass(m);case 11:return m.levelTemp|0;case 12:return heroAge(m);
   case 13:return m.skills&&m.skills[val]?val:0;case 15:return has(0x0f,val)||(m.awards||[]).includes(val)?val:0;case 17:return buff('poison');
   case 16:return m.exp|0;
-  case 18:{if(val===16)return XeenHealth.worst(m)===16?16:NO;const c=XS.ENGINE_CONDITION[val];return (c&&m.cond&&m.cond[c])||(val===12&&m.hp<=0)?val:NO;}
+  case 18:{if(val===16)return 16;   /* "healthy" is always answered with yes (06d4) */const c=XS.ENGINE_CONDITION[val];return (c&&m.cond&&m.cond[c])||(val===12&&m.hp<=0)?val:NO;}
   case 19:{const sp=XeenRules.spell&&XeenRules.spell(val);return sp&&knownSpells(m).includes(sp.name)?val:0;}
   case 20:return has(0x14,val)?val:NO;case 21:return carries(m,val)?val:NO;
   case 25:return P.minutes==null?480:P.minutes;case 34:return P.gold|0;case 35:return P.gems|0;
@@ -1136,23 +1161,22 @@ function scriptValue(mode,val,m){const P=play(),st=i=>((m.stats[i]||{}).value)|0
   case 99:return scriptHeroesAll().some(x=>x.skills&&x.skills[val])?val:NO;
   case 102:return m.skills&&m.skills[0]?(m.level|0)*2+(m.cls==='Ninja'?15:m.cls==='Robber'?30:0)+gearAttr(m,'thievery'):0;   /* thievery (the game's, less its race part): only with the skill */
   case 103:return has(0x67,val)?val:NO;case 104:return has(0x68,val)?val:NO;case 105:return ((P.qcount||{})[82+26+itemOff()]|0)||(has(0x15,82+26+itemOff())?1:0);case 107:return (m.flags||[]).includes(val)?val:NO;
-  default:return has(mode,val)?val:null;}}
-function scriptTest(mode,val,cmp,m){const v=scriptValue(mode,val,m);if(v==null)return false;return cmp===0?v>=val:cmp===1?v===val:v<=val;}
-/* SetVar: set one of those values (the game's numbering; what the engine has no place for is let go) */
+  default:return 0;}}
+function scriptTest(mode,val,cmp,m){let v=scriptValue(mode,val,m);if(v<0)v+=4294967296;   /* the program compares without a sign: hit points below nothing are more than any number */
+ return cmp===0?v>=val:cmp===1?v===val:v<=val;}
+/* set one of those values (1b98:2905) */
 function setScriptValue(mode,v,m){const P=play();
- switch(mode){
-  case 8:m.hp=v;break;case 9:m.sp=v;break;case 10:case 77:m.acTemp=v;break;case 11:m.levelTemp=v;break;
-  case 16:m.exp=v;break;case 18:give(0x12,v);break;case 25:P.minutes=v;break;case 34:P.gold=v;break;case 35:P.gems=v;break;
-  case 37:case 38:case 39:case 40:case 41:case 42:case 43:m.tmp=m.tmp||{};m.tmp[mode-37]=v;break;
-  case 45:case 46:case 47:case 48:case 49:case 50:case 51:if(m.stats[mode-45])m.stats[mode-45].value=v;break;
-  case 64:m.level=v;break;case 65:P.food=v;break;case 69:P.buffs=P.buffs||{};P.buffs.levitate=v;break;case 70:P.light=v?1:0;break;
-  case 74:P.buffs=P.buffs||{};P.buffs.water=v?1:0;P.buffs.levitate=v;P.light=v?1:0;break;case 76:P.day=v;break;
-  case 84:player.yaw=-(v&3)*Math.PI/2;game.lastKey=game.lastSq+':'+facing();break;case 85:P.year=v;break;case 94:P.buffs=P.buffs||{};P.buffs.water=v?1:0;break;}}
+ if(mode===18)condition(m,v);else if(mode===25)P.minutes=v;else if(mode===79)P.wizardEye=1;   /* 79 switches the eye on whatever the number */
+ else if(mode===83)game.harmKind=v;else if(mode===84){player.yaw=-(v&3)*Math.PI/2;game.lastKey=game.lastSq+':'+facing();}else if(mode===94)(P.buffs=P.buffs||{}).water=v?1:0;
+ else if(mode===74){for(const n of SPELL_VALUES)numberAt(n)[1](v);P.buffs.water=v?1:0;P.wizardEye=v?1:0;darken();}
+ else{const n=numberAt(mode,m);if(n)n[1](v);if(mode===70)darken();}}
 /* a line changed by AlterEvent: kept with the used-up squares, as "square#dir#line=op" */
 function altKey(sq,l){return side.key+':'+sq.maze.id+':'+sq.x+','+sq.y+'#'+l.dir+'#'+l.line;}
 function altOp(sq,l){if(!game.altCache||game.altCache.n!==game.done.size){const m=new Map();for(const d of game.done){const i=d.lastIndexOf('=');if(d.includes('#')&&i>0)m.set(d.slice(0,i),+d.slice(i+1));}game.altCache={n:game.done.size,m};}
  const v=game.altCache.m.get(altKey(sq,l));return v===undefined?l.op:v;}
-function alterLine(sq,line,op){const f=facing();for(const l of sq.lines)if(l.line===line&&(l.dir===4||l.dir===f)){const k=altKey(sq,l);for(const d of [...game.done])if(d.startsWith(k+'='))game.done.delete(d);game.done.add(k+'='+op);}game.altCache=null;}
+/* (210b:1a19) on Clouds and Darkside the line after a spoken one goes with it: the person who said it does not come back without a voice */
+function alterLine(sq,line,op){const f=facing(),put=l=>{const k=altKey(sq,l);for(const d of [...game.done])if(d.startsWith(k+'='))game.done.delete(d);game.done.add(k+'='+op);};
+ sq.lines.forEach((l,i)=>{if(l.line!==line||(l.dir!==4&&l.dir!==f))return;const next=side.key!=='swords'&&altOp(sq,l)===60&&sq.lines[i+1];if(next)put(next);put(l);game.altCache=null;});}
 /* a fall: to the map below (or the one a script names), hurting everyone */
 async function fallTo(maze,x,y,dmg,dir,sideKey){const P=play();
  if(sideKey&&sideKey!==side.key&&sides[sideKey]){stopEvents();pickSide(sideKey);}
@@ -1193,17 +1217,19 @@ async function runLines(sq,start,depth){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
  const T=sq.ev.texts,tx=i=>T[i]||'',raw=i=>(sq.ev.raw||T)[i]||'',talk=classic.on()?classic.talk:null;   /* talk: Classic's own windows (screens-talk.js) */
  if(!depth)game.topSq=sq;const top=depth?game.topSq||sq:sq;const doneKey=side.key+':'+top.maze.id+':'+top.x+','+top.y;   /* a called script changes the party's own square, as the game does */
- let pc=Math.min(...byLine.keys()),steps=0,shownLoot=false;const gen=game.gen;
- if(!depth){game.who=0;game.target=0;game.flip=null;game.asked=false;game.lastText='';}
+ let pc=Math.min(...byLine.keys()),steps=0,shownLoot=false;const gen=game.gen,P0=play();
+ if(!depth){game.who=1;game.target=1;game.each=false;game.itemType=0;game.harmKind=game.harmKind|0;game.heads=null;game.flip=null;game.asked=false;game.lastText='';}
  while(byLine.has(pc)&&steps++<400&&gen===game.gen){const l=byLine.get(pc),p=l.p;let next=pc+1;game.msg=tx(p[0]);
   switch(altOp(sq,l)){
    case 6:adlib.play(p[0]);break;                                      // a sound effect
-   case 0:case 13:case 36:case 40:case 47:break;                       // nothing; face changes the engine skips
+   case 0:case 13:case 47:break;                                       // nothing
+   case 36:game.heads=[p[0],p[1]];break;                               // what the stone heads answer here from now on (Clairvoyance)
+   case 40:snd.play(XS.SOUNDS[p[0]]);break;                            // one of six recorded sounds (1fb4)
    case 39:if(talk){talk.sign(39,raw(p[0]));break;}toast(tx(p[0]));break;                                     // a small sign
    case 49:if(talk){await talk.pages(12,'\t000\x0b007'+raw(p[0])+'\n\n'+raw(p[1]));return 'exit';}await say('',tx(p[1]),false);return 'exit';                       // two lines at the bottom, then the script ends
    case 50:{const nm='aaze2'+String(sq.maze.id).padStart(3,'0')+'.txt',b=(side.cur&&side.cur.get(nm))||side.cc.get(nm);
     const t=b?(RabText.decode(b).split('\0')[p[0]]||''):'';if(t&&talk){await talk.pages(11,t);break;}if(t){game.msg=XEEN.cleanText?XEEN.cleanText(t):t;await say('',game.msg,false);}break;}   // a long text
-   case 15:{const c=p[0];if(!c)game.who=0;else if(c<7)game.target=c;else if(c===7)game.who=1+Math.floor(Math.random()*Math.max(1,scriptHeroesAll().length));else{const w=talk?await talk.who('',''):await whoWill('','Who will?');if(!w)return 'exit';game.who=w;}if(c===7)game.target=game.who;break;}
+   case 15:{const c=p[0];if(!c)game.who=game.target=0;else if(c<7)game.target=c;else{if(c===7)game.who=1+Math.floor(Math.random()*Math.max(1,scriptHeroesAll().length));else{const w=talk?await talk.who('',''):await whoWill('','Who will?');if(!w)return 'exit';game.who=w;}game.target=1;}break;}   /* everyone; only whom a trap hurts; a hero by chance; a hero asked for */
    case 32:{const w=talk?await talk.who(raw(p[1]),XS.WHO_ACTIONS[p[0]]||'try'):await whoWill(tx(p[1]),'Who will '+(XS.WHO_ACTIONS[p[0]]||'try')+'?');if(!w)return 'exit';game.who=w;break;}   // "Who will search?"
    case 43:game.who=1+Math.floor(Math.random()*Math.max(1,scriptHeroesAll().length));break;   // a hero picked at random
    case 23:if(1+Math.floor(Math.random()*Math.max(1,p[0]))===p[1])next=p[2];break;            // a chance
@@ -1212,11 +1238,12 @@ async function runLines(sq,start,depth){
    case 48:{const n=Math.max(1,Math.min(7,p[0]));if(talk){const c=await talk.number(n);if(gen!==game.gen)return;if(c&&c<n)next=p[c];break;}const r=await choose('',game.lastText||'Choose:',[...Array.from({length:n},(_,i)=>String(i+1)),'Never mind']);if(gen!==game.gen)return;if(r===n)return 'exit';if(r<n-1)next=p[r+1];break;}   /* (game) 210b:2279, 1b98:3e52: the script names a line for every answer but the last, which goes on at the next line. Up to seven answers (Swords, map 14) */
    case 27:{const [mode,v]=readModeVal(p,0);for(const m of scriptHeroes())setScriptValue(mode,v,m);break;}   // set a value (facing, a stat, hit points ...)
    case 28:case 29:case 38:{const [m1,v1,i1]=readModeVal(p,0),[m2,v2,i2]=readModeVal(p,i1),v3=l.op===29?readModeVal(p,i2)[1]:0;   // give only to those who pass a test
-    const got=[];for(const m of scriptHeroes()){const ok=l.op===29?scriptTest(m1,v1,1,m)&&scriptTest(m2,v2,1,m):scriptTest(m1,v1,l.op===38?2:1,m);
-     if(ok){const sv=game.who;game.who=scriptHeroesAll().indexOf(m)+1;const t=give(m2,l.op===29?v3:v2);game.who=sv;if(t)got.push(t);}}
+    const got=[];for(const m of scriptHeroes()){const ok=l.op===29?scriptTest(m1,v1,1,m)&&scriptTest(m2,v2,1,m):scriptTest(m1,v1,l.op===38?2:1,m),k=l.op===29?i2:i1,gk=p[k],gv=l.op===29?v3:v2;
+     if(ok){const t=forHero(m,()=>give(gk,gv));if(t)got.push(t);if(gk===82)break;}}
+    if(game.struck&&game.struck.length)await splash();
     if(got.length)toast([...new Set(got)].join(', '));break;}
-   case 33:{const d=1+Math.floor(Math.random()*Math.max(1,p[1]));harm(scriptHeroes(),d,p[0]);await splash();toast((game.who?scriptHeroes().map(m=>m.name).join(', ')+' takes ':'Everyone takes ')+'up to '+d+' damage!');
-    const P=play();if(P.party&&!anyUp(P.party.members)){await partyFalls(gen);return 'moved';}break;}
+   case 22:case 33:{const v=l.op===22?p[0]|p[1]<<8:1+Math.floor(Math.random()*Math.max(1,p[1])),L=scriptHurt();harmWhom(v,l.op===22?p[2]:p[0]);await splash();   // a trap or a hurt; 33: up to so much
+    if(!talk)toast((game.target?L.map(m=>m.name).join(' and ')+(L.length>1?' take ':' takes '):'The party takes ')+((l.op===22?p[2]:p[0])?'up to ':'')+v+' damage!');if(P0.party&&!anyUp(P0.party.members)){await partyFalls(gen);return 'moved';}break;}
    case 34:addEdit({side:side.key,maze:sq.maze.id,kind:'wobj',i:p[0],x:p[1]>127?p[1]-256:p[1],y:p[2]>127?p[2]-256:p[2]});break;   // a wall picture moves
    case 35:addEdit({side:side.key,maze:sq.maze.id,kind:'surf',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],val:p[2]});break;   // the ground of a square changes
    case 42:{const mob=sq.maze.maze?sq.maze.maze.mob:sq.maze.mob,P=play(),id=side.key+':'+sq.maze.id+':',out=v=>v<0||v>31;   /* (game) 210b:1ff5: a monster counts while it stands inside the map, 0 to 31 both ways; one that is beaten, or that a script has put at 100,100, is gone. Whether it can be seen has nothing to do with it */
@@ -1261,8 +1288,12 @@ async function runLines(sq,start,depth){
     if(c===0x2c){if(talk){if(v===1){await talk.anyKey();yes=true;}else yes=await talk.yesNo();if(gen!==game.gen)return;}else if(v===1)yes=true;else{if(!game.asked){game.answer=await say('',game.lastText||'Yes or no?',true);}game.asked=false;yes=game.answer===0;}}   /* yes/no: the game's 1 means wait and go on; 0 asks (unless just asked) and goes on with Yes */
     else{const ms=scriptHeroes();yes=ms.some(m=>scriptTest(c,v,l.op-8,m));}   /* the game's tests: 8 at least, 9 equal, 10 at most; any hero will do unless one was chosen */
     if(yes)next=to;break;}
-   case 12:{const g=giveTake(p);if(!canTake(g.take[0],g.take[1])){if(classic.on()&&(g.take[0]===0x22||g.take[0]===0x23)){adlib.play(adlib.N.no);await classicNote(XeenProgram.fmt(classic.H.word('Not enough %s in the',XeenOurs.tooPoor),g.take[0]===0x22?'Gold':'Gems','Party'));return 'exit';}toast(g.take[0]===0x22?'Not enough gold.':g.take[0]===0x23?'Not enough gems.':'You don\'t have what is needed.');return 'exit';}take(g.take[0],g.take[1]);const got=give(g.give[0],g.give[1]);if(got)toast(got);break;}   /* what can't be paid ends the script */
-   case 20:{const by=game.who>=1&&game.who<9?scriptHeroes()[0]:null,box=rulesOn()&&chestHere(sq);if(box){const r=await openChest(box,sq,by||scriptHeroesAll().find(canAct)||scriptHeroesAll()[0]);if(!r)return anyUp(scriptHeroesAll())?'exit':(await partyFalls(gen),'moved');}
+   case 12:{const g=giveTake(p),[tk,tv]=g.take,[gk,gv]=g.give,got=[],all=!game.who||game.who===8,one=m=>forHero(m,()=>{if(!canTake(tk,tv))return false;take(tk,tv);const t=give(gk,gv);if(t)got.push(t);return true;});let refused=false;
+    /* (210b:1089) for everyone it goes from hero to hero: what the party pays is paid once, and refused it ends the script; a thing is taken from the first who has it, and when nobody has it the script goes on; money, food, things and harm are given once, the rest to each */
+    for(const m of scriptHeroes()){const ok=one(m);if(!all){refused=!ok;break;}if([34,35,65,100,101,106].includes(tk)){refused=!ok;break;}if(ok&&([8,21,66].includes(tk)||[21,34,35,65,66,82,100,101,106].includes(gk)))break;}
+    if(refused){if(classic.on()&&(tk===0x22||tk===0x23)){adlib.play(adlib.N.no);await classicNote(XeenProgram.fmt(classic.H.word('Not enough %s in the',XeenOurs.tooPoor),tk===0x22?'Gold':'Gems','Party'));return 'exit';}if(!talk)toast(tk===0x22?'Not enough gold.':tk===0x23?'Not enough gems.':'You don\'t have what is needed.');return 'exit';}
+    if(game.struck&&game.struck.length)await splash();if(P0.party&&!anyUp(P0.party.members)){await partyFalls(gen);return 'moved';}if(got.length)toast([...new Set(got)].join(', '));break;}
+   case 20:{const by=game.who>=1&&game.who<9?scriptHeroes()[0]:null,box=rulesOn()&&chestHere(sq);if(box){const r=await openChest(box,sq,by||scriptHeroesAll()[0]);if(!r)return anyUp(scriptHeroesAll())?'exit':(await partyFalls(gen),'moved');}
     if(rulesOn()&&await treasure(p,by))break;
     const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
      let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const t=give(k,v);if(t)got.push(t);}
@@ -1277,8 +1308,6 @@ async function runLines(sq,start,depth){
    case 16:{const x=p[1]>127?p[1]-256:p[1],y=p[2]>127?p[2]-256:p[2],P=play();if(!P.spawned)P.spawned=new Map();P.spawned.set(side.key+':'+sq.maze.id+':'+p[0],{id:sq.maze.id,i:p[0],x,y});placeMonster(sq.maze,p[0],x,y);break;}   /* a monster arrives */
    case 19:{const x=p[0]>127?p[0]-256:p[0],y=p[1]>127?p[1]-256:p[1];for(const d of (p[2]===4?[0,1,2,3]:[p[2]&3]))addEdit({side:side.key,maze:sq.maze.id,kind:'wall',x,y,dir:d,val:p[3]});}break;   /* a wall changes: levers, secret doors (4: every side) */
    case 11:{const x=p[1]===0x80?-128:(p[1]>127?p[1]-256:p[1]),y=p[2]===0x80?-128:(p[2]>127?p[2]-256:p[2]);addEdit({side:side.key,maze:sq.maze.id,kind:'obj',i:p[0],x,y});break;}   /* an object moves or goes */
-   case 22:{const P=play(),dmg=(p[0]|p[1]<<8)||1;harm(scriptHeroes(),dmg,p[2]);await splash();toast((game.who?scriptHeroes().map(m=>m.name).join(', ')+' takes ':'The party takes ')+(p[2]?'up to ':'')+dmg+' damage!');
-    if(P.party&&!anyUp(P.party.members)){await partyFalls(gen);return 'moved';}break;}   /* a trap or a hurt */
    case 26:return 'back';
   }
   pc=next;}}

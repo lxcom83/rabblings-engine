@@ -33,12 +33,14 @@ const ATTR=[R(1,4,2,5,3,6,4,7,6,10,10,10),R(1,3,2,5,3,6,4,7,5,8,8,8),R(1,3,2,5,3
 const METAL=[R(1,4,3,7,4,8,5,9,8,9,9,9),R(1,4,2,6,4,7,6,10,9,13,13,13)],POWER=[[0,0],[1,15],[16,30],[31,40],[41,50],[51,60],[61,73],[61,73]];
 const upto=(v,list)=>{let i=0;while(i<list.length&&v>list[i])i++;return i;};
 /* level 1 to 6. kind: 0 anything, 1 a weapon, 2 armour, 3 the lesser things; rnd(a,b): a whole number from a to b */
-function make(level,kind,rnd){level|=0;if(level<1)return null;let who=rnd(1,100);const which=rnd(1,level>=6?80:100);if(kind===1)who=35;else if(kind===2)who=60;else if(kind===3)who=100;
+/* want: {cat, id} the very thing, for a script that names it; its material is thrown for all the same */
+function make(level,kind,rnd,want){level|=0;if(level<1)return null;let who=rnd(1,100);const which=rnd(1,level>=6?80:100);if(kind===1)who=35;else if(kind===2)who=60;else if(kind===3)who=100;
  let cat,id;const w=()=>which<=30?rnd(1,6):which<=60?rnd(7,17):which<=85?rnd(18,29):rnd(30,33);
  if(level===1){if(who<=40){cat=0;id=w();}else if(who<=85){cat=1;id=rnd(1,7);}else{cat=3;id=rnd(1,9);}}
  else if(who<=35){cat=0;id=w();}
  else if(who<=60){cat=1;id=which<=70?rnd(1,7):8;}
  else{const t=[[10,1,9],[20,1,13],[35,2,1],[45,1,10],[55,1,11,12],[65,2,2],[75,2,3,7],[80,2,8,10],[1e9,3,1,9]].find(x=>which<=x[0]);cat=t[1];id=t[3]?rnd(t[2],t[3]):t[2];}
+ if(want){cat=CATS.indexOf(want.cat);id=want.id;}
  const g={cat:CATS[cat],mat:0,id,bonus:0,worn:0,v:2},lv=Math.min(level,6),how=rnd(1,100);
  if(cat===3){const p=POWER[Math.min(level,7)];g.mat=id;g.id=rnd(p[0],p[1]);g.bonus=rnd(1,8)+2;return g;}
  if(level===1)return g;
