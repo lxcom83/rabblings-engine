@@ -496,7 +496,8 @@ it is the original's; it uses the game's creatures, heroes, fields and battle ru
   casters of both sides cast with a foe next to them (heroes in the game's own battles do not when the computer plays them), and what was called into the fight does not keep a fallen side in it.
 - **Points:** an ordinary Orc is 100. Every creature has its own number; a hero's comes from their harm a turn (against an
   ordinary and a well armoured foe), staying power, life, attack, armour and damage, plus their battle spells. A side: the sum, a
-  bonus for a front line with others behind, and help (healing, blinding) only as far as there are fighters to use it.
+  bonus for a front line with others behind, and help (healing, blinding) only as far as there are
+  fighters to use it. In a list a helper counts as in a company worth 1,500; in an army, as what the help is worth there.
   Chance = 1 / (1 + (theirs / ours) ^ steep), steep about 8 to 9: a 10% lead in points already wins about 7 fights in 10.
 - **Where the numbers come from:** `tools/roa2_trials.js` plays random armies against each other, `tools/roa2_points.py` solves the
   points. 70,000 fights each with the original rules and with the Rabblings rules at Quicker fights on (preset `upgraded`; with it

@@ -56,13 +56,16 @@ const ofParts=(p,w)=>{const L=w.limits||{},at=k=>L[k]?Math.max(L[k][0],Math.min(
 const behind=p=>!!(p.far||Object.keys(p.magic).length),creatureBehind=def=>!!(def&&(def.missile||def.spell_list!=null));
 const heroMember=(f,w)=>{const p=parts(f);return {v:ofParts(p,w),help:spellSum(p,w,false),back:behind(p)};};
 const creatureMember=(def,points)=>({v:points/SCALE,help:0,back:creatureBehind(def)});
-const worth=(f,w)=>{const m=heroMember(f,w);return m.v+m.help;};
+// one by themselves in a list: with their help as far as an ordinary party (COMPANY, in Orcs) would find a use for it
+const COMPANY=15,worth=(f,w)=>standing(heroMember(f,w),w),standing=(m,w)=>m.v+(m.help||0)*useful(COMPANY,m.help,w);
 // A side is worth more than its fighters one by one when some hold the front while others shoot or cast from behind them:
 // that grows with whichever of the two halves is the smaller. Help counts for less the more of the side it is.
 const whole=(front,back,help,w)=>{const own=front+back;return own?own+w.team*front*back/own+help*own/(own+(w.lone_help||1)*help):0;};
-function side(members,w){let front=0,back=0,help=0;for(const m of members){if(m.back)back+=m.v;else front+=m.v;help+=m.help||0;}const sum=front+back+help;return {sum,bonus:whole(front,back,help,w)-sum};}
-// the same in whole points
-function armyPoints(members,w){const each=members.map(m=>Math.max(1,Math.round(SCALE*(m.v+(m.help||0))))),sum=total(each),bonus=members.length?Math.max(1-sum,Math.round(SCALE*side(members,w).bonus)):0;return {each,sum,bonus,all:sum+bonus};}
+const useful=(own,help,w)=>own&&help?own/(own+(w.lone_help||1)*help):0;                 // how much of the help finds a use
+// In whole points: what each one is worth in this army (help shared out as far as it is of use), the sum, the teamwork
+// bonus, and all of it.
+function armyPoints(members,w){let front=0,back=0,help=0;for(const m of members){if(m.back)back+=m.v;else front+=m.v;help+=m.help||0;}const use=useful(front+back,help,w);
+  const each=members.map(m=>Math.max(1,Math.round(SCALE*(m.v+use*(m.help||0))))),sum=total(each),bonus=front&&back?Math.round(SCALE*w.team*front*back/(front+back)):0;return {each,sum,bonus,all:sum+bonus};}
 // the spells the computer casts in a fight, in the order it reaches for them (roa2spells.js, autoCast), with about what a
 // cast costs; healing is besides. A caster's magic is {spell: how many good casts of it they have in them}.
 const CASTS=[[52,15],[53,15],[72,13],[16,8],[49,5],[12,7],[7,8],[54,5]],HEALS=[[33,12],[34,12]],LEAST=.3;
@@ -79,7 +82,7 @@ const total=l=>l.reduce((a,b)=>a+b,0);
 const chance=(ours,theirs,steep)=>!theirs?1:!ours?0:1/(1+Math.pow(theirs/ours,steep));
 // An army worth about so many points out of those who can be had. cands: [{v, help, back, once: only one of them, ...}];
 // a few kinds at most, no more than MOST in all. Returns {list, all} (all: the army's points), or null.
-function muster(cands,target,w,rng){let best=null;const alone=c=>SCALE*(c.v+(c.help||0)),near=cands.filter(c=>c.v>0&&alone(c)<=target*1.04&&(c.once||alone(c)*MOST>=target*.7));if(!cands.length)return null;
+function muster(cands,target,w,rng){let best=null;const alone=c=>SCALE*standing(c,w),near=cands.filter(c=>c.v>0&&alone(c)<=target*1.04&&(c.once||alone(c)*MOST>=target*.7));if(!cands.length)return null;
   for(let t=0;t<160;t++){const from=near.length?near:cands,kinds=1+Math.floor(rng()*4),pick=[],list=[];const S={f:0,b:0,h:0},all=c=>SCALE*whole(S.f+(c.back?0:c.v),S.b+(c.back?c.v:0),S.h+(c.help||0),w),take=c=>{list.push(c);if(c.back)S.b+=c.v;else S.f+=c.v;S.h+=c.help||0;};
     for(let k=0;k<kinds;k++)pick.push(from[Math.floor(rng()*from.length)]);if(from.some(c=>c.once))for(let k=0;k<6;k++)pick.push(from[Math.floor(rng()*from.length)]);
     while(list.length<MOST){const fit=pick.filter(c=>!(c.once&&list.includes(c))&&all(c)<=target*1.02);if(!fit.length)break;take(fit[Math.floor(rng()*fit.length)]);}
@@ -102,6 +105,6 @@ function trial(X,ours,theirs,base,rng){const d=deploy(X,ours,theirs,base,rng);if
   return b.over==='party'?1:b.over==='monsters'||b.over==='fled'?0:.5;}
 // the measured chance: the score's own word counts as much as this many fights, so the number does not jump about at first
 const SAID=12,measured=(won,n,said)=>(won+SAID*said)/(n+SAID);
-const api={MOST,SCALE,KIND,CASTS,HEALS,setUp,grounds,recruit,parts,ofParts,worth,HARMFUL,behind,creatureBehind,heroMember,creatureMember,side,armyPoints,magicOf,typical,heroPoints,total,chance,muster,deploy,trial,measured};
+const api={MOST,SCALE,KIND,CASTS,HEALS,setUp,grounds,recruit,parts,ofParts,worth,HARMFUL,behind,creatureBehind,heroMember,creatureMember,standing,armyPoints,magicOf,typical,heroPoints,total,chance,muster,deploy,trial,measured};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ROA2INSTANT=api;
 })(typeof window!=='undefined'?window:globalThis);

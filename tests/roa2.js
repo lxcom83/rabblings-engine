@@ -943,6 +943,8 @@ console.log('roa2 tests passed');
     for(const t of [300,1400,6000]){const o=I.muster(cands,t,w,rng);assert.ok(o.list.length>=1&&o.list.length<=I.MOST&&Math.abs(o.all-t)<t*.12,k+' '+t+' '+o.all);for(const c of o.list)if(c.once)assert.strictEqual(o.list.filter(x=>x===c).length,1,'a hero comes once');}
     assert.strictEqual(I.muster(cands.filter(c=>c.v>1),10,w,rng).list.length,1,'always somebody');assert.strictEqual(I.muster([],10,w,rng),null);
     const A={...h,missile:{value:12,damage:{count:1,sides:6,plus:4}}},m=x=>I.heroMember(x,w),t=I.armyPoints([m(h),m(h),m(A)],w);assert.strictEqual(t.all,t.sum+t.bonus);assert.ok(t.bonus>0,'fighters with an archer behind them');assert.strictEqual(I.armyPoints([m(h),m(h)],w).bonus,0);}
+  { const w=P.original.hero,help={v:1,help:6,back:true},man={v:4,help:0,back:false},one=I.armyPoints([help],w),with4=I.armyPoints([help,man,man,man,man],w);
+    assert.ok(with4.each[0]>one.each[0]*1.5,'help is worth more beside fighters');assert.ok(one.bonus===0&&with4.bonus>0);assert.strictEqual(with4.all,with4.sum+with4.bonus);const o=I.muster([help,man],1500,w,rng);assert.ok(Math.abs(I.armyPoints(o.list,w).all-o.all)<8,'matching and score agree'); }
   // creatures on our side are ours to move, heroes among the foes are the computer's
   const def=(id,x)=>({id,name:'C'+id,picture:1,attack:10,parry:6,armour:1,attacks:1,life:{count:0,sides:6,plus:15},astral:{count:0,sides:6,plus:0},damage:{count:1,sides:6,plus:2},damage2:null,magic_resistance:0,level:1,move:6,spell_list:null,...x}),M=[1,2,3].map(i=>def(i)),
     X={fight:K,monsters:M,fields:[{cells}],rules:{...K.DEFAULT_RULES,morale_rout:true},options:{}};

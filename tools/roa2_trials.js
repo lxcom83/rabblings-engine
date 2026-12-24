@@ -14,7 +14,7 @@ function load(G,ruleName){const star=A.openDat(new Uint8Array(fs.readFileSync(pa
     kit:{fight:K,monsters,fields,rules:preset,options:{spellRules,spellsModule:SP,spells:book.spells,monsterSpells:{spells:book.monster_spells,lists:book.spell_lists},items:rules.items}}};}
 const copy=x=>JSON.parse(JSON.stringify(x));
 if(!W.isMainThread){const {G,seed,n,ruleName,spread}=W.workerData,D=load(G,ruleName),M=D.monsters,rng=K.seeded(seed),P=PT[ruleName==='original'?'original':'rabblings'],any=l=>l[Math.floor(rng()*l.length)];
-  const ids=M.filter(m=>m.life.count||m.life.plus).map(m=>m.id),member=x=>typeof x==='number'?I.creatureMember(M[x-1],P.points[x]):I.heroMember(x,P.hero),worth=x=>{const m=member(x);return m.v+m.help;},score=l=>I.armyPoints(l.map(member),P.hero).all;
+  const ids=M.filter(m=>m.life.count||m.life.plus).map(m=>m.id),member=x=>typeof x==='number'?I.creatureMember(M[x-1],P.points[x]):I.heroMember(x,P.hero),worth=x=>I.standing(member(x),P.hero),score=l=>I.armyPoints(l.map(member),P.hero).all;
   // who: one of the ready-made six; otherwise one of those or a freshly made hero of any class
   const hero=(who,at,kind)=>{let h;if(who)h=copy(who);else if(!kind&&rng()<.35)h=copy(any(D.ready));else{h=CR.makeHero(D.rules,kind||1+Math.floor(rng()*12),{},{name:'Trial',female:rng()<.5,god:1,rng});if(!h.items||!h.items.length)C.giveKit(h,D.rules);h.level=1;}
     const level=at||1+Math.floor(rng()*20);while(h.level<level){h.experience=L.forLevel(h.level+1);L.levelUp(h,L.defaultChoice(h),{rng,tests:D.tests});}h.life=h.lifeMax;h.astral=h.astralMax;
