@@ -52,6 +52,6 @@ function create(mixer,o){o=o||{};const unit=o.unit||1,blocked=o.blocked||(()=>0)
       for(const s of live){if(!s.on){begin(s);continue;}place(s,false);}},
     stopAll(){for(const s of [...live])s.stop();}};}
 /* the same words for this choice in every game's options (ui/options.js) */
-const OPTION={k:'space',name:'Where sounds come from',c:'everywhere, as the game played them',r:'from where they happen',why:'Hear which side a door or a creature is on, how far off it is, and the echo of the room. Headphones make the most of it.'};
+const OPTION={k:'space',name:'Where sounds come from',c:'Everywhere',r:'From the source',why:'Hear which side a door or a creature is on, how far off it is, and the echo of the room. Headphones make the most of it.'};
 const api={create,loud,muffle,judge,ROOMS,OPTION};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSpace=api;
 })(typeof window!=='undefined'?window:globalThis);

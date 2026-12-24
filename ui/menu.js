@@ -47,7 +47,7 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '.rab-seg{display:flex}.rab-seg button{border-radius:0}.rab-seg button:first-child{border-radius:6px 0 0 6px}.rab-seg button:last-child{border-radius:0 6px 6px 0;border-left:0}'+
  '.rab-ends{display:flex;justify-content:space-between;font-size:.9em;color:#f0d890}.rab-menu input[type=range]{width:100%;accent-color:#c9a04a;height:28px}.rab-mrow input[type=range]{flex:1 1 180px;width:auto}'+
  '.rab-tip{position:relative;display:inline-block;width:22px;height:22px;min-height:0!important;line-height:18px;margin-left:8px;padding:0!important;border:1px solid #8a6a3a!important;border-image:none!important;border-radius:50%!important;background:#2a1f14!important;color:#f0d890!important;font-size:13px;font-weight:700;text-shadow:none!important;vertical-align:middle;cursor:help}'+
- '.rab-tip:hover::after,.rab-tip:focus-visible::after,.rab-tip.show::after{content:attr(data-tip);position:absolute;left:0;top:26px;z-index:5;width:min(320px,70vw);padding:8px 10px;background:#17110b;border:1px solid #c9a04a;border-radius:6px;color:#efe2c4;font:400 14px/1.4 Georgia,serif;text-align:left;white-space:normal;box-shadow:0 6px 18px #000}'+
+ '.rab-pop{position:fixed;z-index:5;max-width:min(320px,calc(100vw - 16px));padding:8px 10px;background:#17110b;border:1px solid #c9a04a;border-radius:6px;color:#efe2c4;font:400 14px/1.4 Georgia,serif;box-shadow:0 6px 18px #000;pointer-events:none}.rab-pop[hidden]{display:none}'+
  '.rab-mnote{opacity:.8;font-size:.9em;margin:6px 0}.rab-mbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid #5a4528}.rab-mbar .sp{flex:1}'+
  '.rab-mbar .rab-apply.need{background:#c9a04a;color:#1c140a;font-weight:700}.rab-mbar .rab-leave{background:#6a2218;border-color:#a8483a}.rab-mbar .rab-resume{background:#4a3a22;font-weight:700}'+
  '.rab-mask{padding:10px 14px;background:#3a2414;border-top:1px solid #a8483a}.rab-mask[hidden]{display:none}.rab-mask button{margin:6px 6px 0 0}';
@@ -56,10 +56,10 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  const u=(g,n)=>'url("'+piece(g,n)+'")',bi=(g,n,sl,w)=>'border-style:solid;border-color:transparent;border-width:'+w+';border-image:'+u(g,n)+' '+sl+' fill / '+w+' stretch;background:none;';
  s.textContent+='.rab-menu button{'+bi('buttons','segment-off','26','11px')+'border-radius:0;color:#efe2c4;padding:4px 10px;min-height:44px;text-shadow:0 1px 1px #000}'+
  '.rab-menu button:hover{filter:brightness(1.15)}.rab-menu button:disabled{filter:grayscale(.6) brightness(.7);cursor:default}'+
- '.rab-seg button.on,.rab-mbar .rab-apply.need{'+bi('buttons','segment-on','26','11px')+'color:#1c140a;text-shadow:none;font-weight:700}.rab-seg button:first-child,.rab-seg button:last-child{border-radius:0}.rab-seg button:last-child{border-left-style:solid}.rab-seg{gap:2px}'+
+ '.rab-seg button.on,.rab-mbar .rab-apply.need{'+bi('buttons','segment-on','26','11px')+'color:#1c140a;text-shadow:none;font-weight:700}.rab-seg button:first-child,.rab-seg button:last-child{border-radius:0}.rab-seg button:last-child{border-left:11px solid transparent}.rab-seg{gap:2px}'+
  '.rab-mtabs{gap:2px;padding:8px 14px 0}.rab-mtabs button{'+bi('buttons','tab-off','14 34 8 34','8px 18px 4px 18px')+'border-radius:0;min-height:42px;padding:2px 6px}.rab-mtabs button.on{'+bi('buttons','tab-on','14 34 8 34','8px 18px 4px 18px')+'color:#1c140a;text-shadow:none;font-weight:700}'+
  '.rab-mbar .rab-leave{'+bi('buttons','wide-red','30 34','13px 16px')+'color:#fff0e0}.rab-mbar .rab-resume{'+bi('buttons','wide-gold','30 34','13px 16px')+'color:#1c140a;text-shadow:none;font-weight:700}'+
- '.rab-mrow{'+bi('pieces','row','18 24','8px 12px')+'margin:6px 0;padding:4px 6px;border-bottom-style:solid}.rab-mrow.changed{'+bi('pieces','row-on','18 24','8px 12px')+'}.rab-mrow.changed>b,.rab-mrow.changed .rab-mwhy{color:#1c140a;text-shadow:none}.rab-mrow.changed>b::after{color:#5a2a0a}.rab-mrow.changed .rab-mwhy{opacity:.9}'+
+ '.rab-mrow{'+bi('pieces','row','18 24','8px 12px')+'margin:6px 0;padding:4px 6px;border-bottom-style:solid}.rab-mrow.changed{'+bi('pieces','row-on','18 24','8px 12px')+'}.rab-mrow.changed>b,.rab-mrow.changed .rab-mwhy{color:#fff0c8;text-shadow:0 1px 1px #000}.rab-mrow.changed>b::after{color:#fff0c8}.rab-mrow.changed .rab-mwhy{opacity:.9}'+
  '.rab-menu input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:44px;accent-color:auto;outline:none}.rab-menu input[type=range]:focus-visible{outline:1px solid #c9a04a;outline-offset:2px}'+
  '.rab-menu input[type=range]::-webkit-slider-runnable-track{height:16px;border-style:solid;border-color:transparent;border-width:0 14px;border-image:'+u('pieces','slider-track')+' 0 34 fill / 0 14px stretch}'+
  '.rab-menu input[type=range]::-moz-range-track{height:16px;border-style:solid;border-color:transparent;border-width:0 14px;border-image:'+u('pieces','slider-track')+' 0 34 fill / 0 14px stretch;background:none}'+
@@ -85,6 +85,10 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     '<div class="rab-mbar"><button class="rab-apply">Apply</button><button class="rab-defs">Back to defaults</button><span class="sp"></span>'+
     '<button class="rab-own">The game\'s own menu</button><button class="rab-leave">Leave game</button><button class="rab-resume">Resume</button></div></div>';
   parent.appendChild(el);const q=s=>el.querySelector(s),body=q('.rab-mbody');
+  const pop=document.createElement('div');pop.className='rab-pop';pop.hidden=true;el.appendChild(pop);let tipFor=null;
+  function tip(w){tipFor=w;pop.hidden=!w;if(!w)return;pop.textContent=w.dataset.tip;pop.style.left=pop.style.top='0';const r=w.getBoundingClientRect(),p=pop.getBoundingClientRect();
+    pop.style.left=Math.max(8,Math.min(r.left,innerWidth-p.width-8))+'px';pop.style.top=(r.bottom+6+p.height>innerHeight-8?Math.max(8,r.top-6-p.height):r.bottom+6)+'px';}
+  body.addEventListener('scroll',()=>tip(null));el.addEventListener('pointerdown',e=>{if(!e.target.closest('.rab-tip'))tip(null);});
   const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),controls:!!(root.RabPad&&root.RabPad.openSetup)||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
   const tabs=TABS.filter(([k])=>has[k]);   /* a tab a game has nothing for is left out, not shown greyed */
   q('.rab-own').hidden=typeof cfg.ownMenu!=='function';
@@ -92,7 +96,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function mark(){const n=P.size;q('.rab-apply').classList.toggle('need',n>0);q('.rab-apply').disabled=!n;
     q('.rab-mstate').textContent=(cfg.live&&cfg.live()?'Match still running. ':'Paused. ')+(n?n+' change'+(n===1?'':'s')+' not applied.':said);}
   function row(label,changed,why){const r=document.createElement('div');r.className='rab-mrow'+(changed?' changed':'');const b=document.createElement('b');b.textContent=label;r.appendChild(b);
-    if(why){const w=document.createElement('button');w.type='button';w.className='rab-tip';w.textContent='?';w.setAttribute('aria-label',why);w.dataset.tip=why;w.onclick=()=>w.classList.toggle('show');b.appendChild(w);r.title=why;}return r;}
+    if(why){const w=document.createElement('button');w.type='button';w.className='rab-tip';w.textContent='?';w.setAttribute('aria-label',why);w.dataset.tip=why;let was=false;w.onpointerdown=()=>{was=tipFor===w;};w.onclick=e=>{if(was&&e.pointerType!=='mouse')tip(null);else tip(w);was=false;};w.onpointerenter=e=>{if(e.pointerType==='mouse')tip(w);};w.onpointerleave=e=>{if(e.pointerType==='mouse')tip(null);};w.onfocus=()=>{if(w.matches(':focus-visible'))tip(w);};w.onblur=()=>tip(null);b.appendChild(w);}return r;}
   function seg(pairs,cur,pick){const d=document.createElement('div');d.className='rab-seg';for(const [v,l] of pairs){const b=document.createElement('button');b.textContent=l;if(v===cur)b.className='on';b.onclick=()=>pick(v);d.appendChild(b);}return d;}
   function setting(s){const now=s.get(),v=P.get('set:'+s.id,now),r=row(s.label,P.has('set:'+s.id),s.note),put=x=>{P.put('set:'+s.id,now,x);said='';draw();};
     if(s.type==='range'){const i=document.createElement('input');i.type='range';i.min=s.min==null?0:s.min;i.max=s.max==null?10:s.max;i.step=s.step||1;i.value=v;i.setAttribute('aria-label',s.label);
@@ -100,7 +104,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     else if(s.type==='choice')r.appendChild(seg(s.options,v,put));
     else r.appendChild(seg([[false,'Off'],[true,'On']],!!v,put));
     return r;}
-  function draw(){body.innerHTML='';for(const b of q('.rab-mtabs').children)b.className=b.dataset.t===tab?'on':'';
+  function draw(){tip(null);body.innerHTML='';for(const b of q('.rab-mtabs').children)b.className=b.dataset.t===tab?'on':'';
     q('.rab-defs').hidden=!(tab==='how'||S.some(s=>s.tab===tab&&'def' in s));
     if(tab==='how'&&H&&hk.length){   /* the slider is always kept, and always first */
       const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Rabblings</span>';
@@ -130,11 +134,11 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   /* while the menu is open, key presses go to the menu only: the game never sees them */
   function keys(e){if(e.code===KEY){e.preventDefault();e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat&&!padOpen()){if(shown)close();else open();}return;}
     if(!shown||padOpen())return;e.stopImmediatePropagation();
-    if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();close();}}
+    if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();if(tipFor)tip(null);else close();}}
   for(const ev of ['keydown','keyup','keypress'])addEventListener(ev,keys,true);
   function open(t){if(shown){if(t)show(t);return;}shown=true;said='';badge.classList.remove('away');try{if(cfg.pause)cfg.pause();}catch(e){console.error(e);}
     if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();el.hidden=false;show(t||tab||(tabs[0]&&tabs[0][0]));q('.rab-resume').focus();}
-  function shut(){q('.rab-mask').hidden=true;el.hidden=true;shown=false;try{if(cfg.resume)cfg.resume();}catch(e){console.error(e);}wake();}
+  function shut(){tip(null);q('.rab-mask').hidden=true;el.hidden=true;shown=false;try{if(cfg.resume)cfg.resume();}catch(e){console.error(e);}wake();}
   function close(){if(!shown)return;if(P.size)ask(shut,'Resume with them or without them?');else shut();}
   q('.rab-apply').onclick=apply;q('.rab-defs').onclick=defaults;q('.rab-resume').onclick=close;
   q('.rab-own').onclick=()=>{const go=()=>{shut();cfg.ownMenu();};if(P.size)ask(go,'Open the game\'s own menu with them or without them?');else go();};

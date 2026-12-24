@@ -20,6 +20,6 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 | `face` | When something attacks | Turn to face | Show where |
 | `films` | Films and title screen | Shown | Skipped |
 | `keys` | Keys | Xeen keys (WASD) | Day of the Destroyer keys |
-| `wide` | The whole window | Toolbar | Widescreen |
+| `wide` | Full screen layout | Toolbar | Widescreen |
 
 `diff`, the difficulty, is one of `story` (Story), `adventurer` (Adventurer), `classic` (Classic), `expert` (Expert). `wide` counts only with `screen: r`, `torch` only with `light: r`, `foes` only with `fight: c`.
