@@ -2,7 +2,7 @@
    battlefields, with a point score for everybody. A side's score is its fighters' points added up, plus a teamwork bonus;
    equal scores are meant to be an even fight. This part has no page in it: it sets up fights, works out points, picks
    opponents and plays trial fights. The points themselves (roa2points.js) were found with trial fights
-   (tools/roa2_points.js), run by the battle rules of roa2battle.js with the computer playing both sides.
+   (tools/roa2_trials.js, tools/roa2_points.py), run by the battle rules of roa2battle.js with the computer playing both sides.
    Works in the browser (window.ROA2INSTANT) and in node. */
 (function(root){
 'use strict';
@@ -39,27 +39,30 @@ function grounds(fights,fields){return fights.filter(f=>fields[f.scenario]&&setU
 function recruit(K,def,rules,rng){return {...K.monsterFighter(def,rules,rng,0),name:def.name,side:'party',figure:def.picture,monster:def.id,move:def.move||6};}
 
 // ---- points
-// what a fighter's numbers are worth: the harm they do a turn against an ordinary foe, how long they last against one, a
-// share for shooting, and on top their battle spells, each spell with a worth of its own. The weights come from the trials.
-function parts(f){const d=f.damage||{count:1,sides:6,plus:0},avg=x=>x.plus+x.count*((x.sides||6)+1)/2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const blow=x=>Math.max(.5,avg(x)-2.5),hit=clamp(f.attack/20,.05,.95)*.62;let harm=hit*blow(d),far=0;
-  if((f.attacks||1)>1)harm+=hit*blow(f.damage2||d)*((f.attacks||1)-1);
-  if(f.missile){const h=clamp(f.missile.value/20,.05,.95)*Math.max(.5,avg(f.missile.damage)-2.5);if(h>harm*.8){harm=h;far=1;}}
+// what a fighter's numbers are worth: the harm they do a turn against an ordinary foe and against a well armoured one, how
+// long they last, their life, and their harmful battle spells. Besides that, spells that help friends (healing) or
+// hinder foes count as help: worth what they say beside fighters who use the time they win, and little alone.
+const through=(d,armour)=>{let l=[1],n=Math.min(6,d.count),z=d.sides||6;for(let k=0;k<n;k++){const o=Array(l.length+z-1).fill(0);l.forEach((p,i)=>{for(let f=0;f<z;f++)o[i+f]+=p/z;});l=o;}return l.reduce((a,p,i)=>a+p*Math.max(0,i+n+d.plus-armour),0);};
+function parts(f){const d=f.damage||{count:1,sides:6,plus:0},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hit=v=>clamp(v/20,.05,.95)*.62;
+  const melee=a=>{let v=through(d,a);for(let k=1;k<(f.attacks||1);k++)v+=through(f.damage2||d,a);return hit(f.attack)*v;},shot=a=>f.missile?hit(f.missile.value)*through(f.missile.damage,a):0,far=shot(2)>melee(2)*.8?1:0,harm=a=>Math.max(.1,far?shot(a):melee(a));
   const taken=.55*(1-.8*clamp(f.parry/20,.05,.95))*Math.max(.6,7.5-(f.armour||0)),last=Math.max(1,(f.lifeMax||f.life||1)-5)/taken;
-  return {harm,last,far,level:Math.min(20,f.level||1),attack:f.attack,parry:f.parry,armour:f.armour||0,life:f.lifeMax||f.life||1,damage:d.plus+d.count*3.5,magic:f.magic||{}};}
+  return {harm:harm(2),hard:harm(5),last,far,level:Math.min(20,f.level||1),attack:f.attack,parry:f.parry,armour:f.armour||0,life:f.lifeMax||f.life||1,damage:d.plus+d.count*3.5,magic:f.magic||{}};}
 // the weights were found for ordinary numbers: anything beyond those counts as the last ordinary one
-const LOGS=['harm','last','life'],PLAINLY=['far','level','attack','parry','armour','damage'];
+const LOGS=['harm','hard','last','life'],PLAINLY=['far','level','attack','parry','armour','damage'],HARMFUL=[52,53];
+const spellSum=(p,w,harmful)=>{let v=0;for(const k in p.magic)if(HARMFUL.includes(+k)===harmful)v+=(w.spells[k]||0)*p.magic[k];return v*Math.pow(Math.max(5,p.life)/30,w.spell_life||0);};   // who lives longer casts more
 const ofParts=(p,w)=>{const L=w.limits||{},at=k=>L[k]?Math.max(L[k][0],Math.min(L[k][1],p[k])):p[k];let v=w.base;
-  for(const k of LOGS)v+=(w[k]||0)*Math.log(Math.max(.05,p[k]));for(const k of PLAINLY)v+=(w[k]||0)*at(k);v=Math.exp(v);for(const k in p.magic)v+=(w.spells[k]||0)*p.magic[k];return v;};
-const worth=(f,w)=>ofParts(parts(f),w);
-// A side is worth more than its fighters one by one when some hold the front while others shoot or cast from behind them:
-// the bonus grows with whichever of the two halves is the smaller. A member is {v: worth, back: fights from behind}.
+  for(const k of LOGS)v+=(w[k]||0)*Math.log(Math.max(.05,p[k]));for(const k of PLAINLY)v+=(w[k]||0)*at(k);return Math.exp(v)+spellSum(p,w,true);};
+// a member of a side: v what they are worth by themselves, help: what their help is worth, back: fights from behind others
 const behind=p=>!!(p.far||Object.keys(p.magic).length),creatureBehind=def=>!!(def&&(def.missile||def.spell_list!=null));
-const heroMember=(f,w)=>{const p=parts(f);return {v:ofParts(p,w),back:behind(p)};};
-const creatureMember=(def,points)=>({v:points/SCALE,back:creatureBehind(def)});
-function side(members,w){let front=0,back=0;for(const m of members)if(m.back)back+=m.v;else front+=m.v;return {sum:front+back,bonus:front&&back?w.team*front*back/(front+back):0};}
+const heroMember=(f,w)=>{const p=parts(f);return {v:ofParts(p,w),help:spellSum(p,w,false),back:behind(p)};};
+const creatureMember=(def,points)=>({v:points/SCALE,help:0,back:creatureBehind(def)});
+const worth=(f,w)=>{const m=heroMember(f,w);return m.v+m.help;};
+// A side is worth more than its fighters one by one when some hold the front while others shoot or cast from behind them:
+// that grows with whichever of the two halves is the smaller. Help counts for less the more of the side it is.
+const whole=(front,back,help,w)=>{const own=front+back;return own?own+w.team*front*back/own+help*own/(own+(w.lone_help||1)*help):0;};
+function side(members,w){let front=0,back=0,help=0;for(const m of members){if(m.back)back+=m.v;else front+=m.v;help+=m.help||0;}const sum=front+back+help;return {sum,bonus:whole(front,back,help,w)-sum};}
 // the same in whole points
-function armyPoints(members,w){const each=members.map(m=>Math.max(1,Math.round(SCALE*m.v))),bonus=Math.round(SCALE*side(members,w).bonus);return {each,sum:total(each),bonus,all:total(each)+bonus};}
+function armyPoints(members,w){const each=members.map(m=>Math.max(1,Math.round(SCALE*(m.v+(m.help||0))))),sum=total(each),bonus=members.length?Math.max(1-sum,Math.round(SCALE*side(members,w).bonus)):0;return {each,sum,bonus,all:sum+bonus};}
 // the spells the computer casts in a fight, in the order it reaches for them (roa2spells.js, autoCast), with about what a
 // cast costs; healing is besides. A caster's magic is {spell: how many good casts of it they have in them}.
 const CASTS=[[52,15],[53,15],[72,13],[16,8],[49,5],[12,7],[7,8],[54,5]],HEALS=[[33,12],[34,12]],LEAST=.3;
@@ -74,14 +77,14 @@ const heroPoints=(f,w)=>Math.max(1,Math.round(SCALE*worth(f,w)));
 const total=l=>l.reduce((a,b)=>a+b,0);
 // the chance our side wins, from the two scores
 const chance=(ours,theirs,steep)=>!theirs?1:!ours?0:1/(1+Math.pow(theirs/ours,steep));
-// An army worth about so many points out of those who can be had. cands: [{v: worth, back, once: only one of them, ...}];
+// An army worth about so many points out of those who can be had. cands: [{v, help, back, once: only one of them, ...}];
 // a few kinds at most, no more than MOST in all. Returns {list, all} (all: the army's points), or null.
-function muster(cands,target,w,rng){let best=null;const near=cands.filter(c=>c.v>0&&c.v*SCALE<=target*1.04&&(c.once||c.v*SCALE*MOST>=target*.7));if(!cands.length)return null;
-  for(let t=0;t<160;t++){const from=near.length?near:cands,kinds=1+Math.floor(rng()*4),pick=[],list=[];let front=0,back=0;const all=(f,b)=>SCALE*(f+b+(f&&b?w.team*f*b/(f+b):0));
+function muster(cands,target,w,rng){let best=null;const alone=c=>SCALE*(c.v+(c.help||0)),near=cands.filter(c=>c.v>0&&alone(c)<=target*1.04&&(c.once||alone(c)*MOST>=target*.7));if(!cands.length)return null;
+  for(let t=0;t<160;t++){const from=near.length?near:cands,kinds=1+Math.floor(rng()*4),pick=[],list=[];const S={f:0,b:0,h:0},all=c=>SCALE*whole(S.f+(c.back?0:c.v),S.b+(c.back?c.v:0),S.h+(c.help||0),w),take=c=>{list.push(c);if(c.back)S.b+=c.v;else S.f+=c.v;S.h+=c.help||0;};
     for(let k=0;k<kinds;k++)pick.push(from[Math.floor(rng()*from.length)]);if(from.some(c=>c.once))for(let k=0;k<6;k++)pick.push(from[Math.floor(rng()*from.length)]);
-    while(list.length<MOST){const fit=pick.filter(c=>!(c.once&&list.includes(c))&&all(front+(c.back?0:c.v),back+(c.back?c.v:0))<=target*1.02);if(!fit.length)break;const c=fit[Math.floor(rng()*fit.length)];list.push(c);if(c.back)back+=c.v;else front+=c.v;}
-    if(!list.length){const c=cands.slice().sort((a,b)=>Math.abs(a.v*SCALE-target)-Math.abs(b.v*SCALE-target))[0];list.push(c);if(c.back)back+=c.v;else front+=c.v;}
-    const sum=all(front,back),off=Math.abs(sum-target)/target;if(!best||off<best.off)best={off,list,all:sum};if(off<.015&&t>6)break;}
+    while(list.length<MOST){const fit=pick.filter(c=>!(c.once&&list.includes(c))&&all(c)<=target*1.02);if(!fit.length)break;take(fit[Math.floor(rng()*fit.length)]);}
+    if(!list.length)take(cands.slice().sort((a,b)=>Math.abs(alone(a)-target)-Math.abs(alone(b)-target))[0]);
+    const sum=SCALE*whole(S.f,S.b,S.h,w),off=Math.abs(sum-target)/target;if(!best||off<best.off)best={off,list,all:sum};if(off<.015&&t>6)break;}
   return best;}
 
 // ---- fights
@@ -92,12 +95,13 @@ const staysBack=(X,x)=>typeof x==='number'?creatureBehind(X.monsters[x-1]):behin
 // places both armies on the ground of one of the game's fights: {fight, team}, or null when there is no room
 function deploy(X,ours,theirs,base,rng){const f=setUp(base,X.fields[base.scenario],ours.map(x=>staysBack(X,x)),theirs.map(x=>({...(typeof x==='number'?{monster:x}:{hero:fresh(x)}),behind:staysBack(X,x)})));
   return f&&{fight:f,team:ours.map(x=>typeof x==='number'?recruit(X.fight,X.monsters[x-1],X.rules,rng):{...fresh(x),side:'party'})};}
-// one fight with the computer playing both sides: 1 our side wins, 0 the other, .5 neither
+// one fight with the computer playing both sides: 1 our side wins, 0 it does not (beaten, or the last of it ran away),
+// .5 nobody within the rounds allowed
 function trial(X,ours,theirs,base,rng){const d=deploy(X,ours,theirs,base,rng);if(!d)return null;
   const b=S().startBattle(d.fight,X.fields[base.scenario],d.team,X.monsters,{...X.options,fight:X.fight,rules:X.rules,rng});for(let n=0;!b.over&&n<400;n++)S().endTurn(b,true);
-  return b.over==='party'?1:b.over==='monsters'?0:.5;}
+  return b.over==='party'?1:b.over==='monsters'||b.over==='fled'?0:.5;}
 // the measured chance: the score's own word counts as much as this many fights, so the number does not jump about at first
 const SAID=12,measured=(won,n,said)=>(won+SAID*said)/(n+SAID);
-const api={MOST,SCALE,KIND,CASTS,HEALS,setUp,grounds,recruit,parts,ofParts,worth,behind,creatureBehind,heroMember,creatureMember,side,armyPoints,magicOf,typical,heroPoints,total,chance,muster,deploy,trial,measured};
+const api={MOST,SCALE,KIND,CASTS,HEALS,setUp,grounds,recruit,parts,ofParts,worth,HARMFUL,behind,creatureBehind,heroMember,creatureMember,side,armyPoints,magicOf,typical,heroPoints,total,chance,muster,deploy,trial,measured};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ROA2INSTANT=api;
 })(typeof window!=='undefined'?window:globalThis);

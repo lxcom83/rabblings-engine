@@ -26,7 +26,8 @@ function raised(p,level){const key=p.id+'|'+level;if(!st.cache.has(key)){const h
     while(h.level<level){h.experience=Math.max(h.experience||0,ROA2LEVELS.forLevel(h.level+1));if(!ROA2LEVELS.levelUp(h,ROA2LEVELS.defaultChoice(h),{rng,tests:skillTests||[]}))break;}
     h.life=h.lifeMax;h.astral=h.astralMax;st.cache.set(key,h);}return st.cache.get(key);}
 // a hero ready to fight, with their battle spells weighed; kept, as the screen asks for the same ones again and again
-function fighter(h){const key=SET.fight;if(st.units.key!==key){st.units=new Map();st.units.key=key;}if(!st.units.has(h)){const f=heroUnit(h,fightCtx());f.magic=spellBook?I.magicOf(f,spellBook.spells,(u,s,hard)=>ROA2SPELLS.chance(u,s,hard,spellRules().cast_bonus||0)):{};st.units.set(h,f);}return st.units.get(h);}
+const ruleKey=()=>SET.fight+$('rulesel').value;
+function fighter(h){const key=ruleKey();if(st.units.key!==key){st.units=new Map();st.units.key=key;}if(!st.units.has(h)){const f=heroUnit(h,fightCtx());f.magic=spellBook?I.magicOf(f,spellBook.spells,(u,s,hard)=>ROA2SPELLS.chance(u,s,hard,spellRules().cast_bonus||0)):{};st.units.set(h,f);}return st.units.get(h);}
 const heroScore=h=>I.heroPoints(fighter(h),book().hero);
 const foeScore=id=>book().points[id]||(monsters[id-1]?I.heroPoints(I.typical(monsters[id-1]),book().hero):0);
 const real=()=>monsters.filter(m=>m.life.count||m.life.plus);
@@ -46,9 +47,9 @@ const classOf=h=>(ROA2CHARS.describeHero(h,rules)||{}).class||'';
 const num=n=>Math.round(n).toLocaleString('en-AU');
 
 // ---- the measured chance: the match-up on screen, played by the computer a little at a time
-const said=()=>I.chance(mine(),theirs(),book().steep);
-const matchKey=()=>JSON.stringify([SET.fight,st.place,st.armies.map(a=>a.map(e=>e.p?[e.p.id,e.level]:[e.id,-e.n]))]);
-function score(){const key=matchKey();let t=st.tests.get(key);if(!t){if(st.tests.size>60)st.tests.clear();const [a,b]=st.armies.map(list);t={won:0,n:0,said:said(),a,b};st.tests.set(key,t);}return t;}
+const said=A=>I.chance(points(A[0]).all,points(A[1]).all,book().steep);
+const matchKey=A=>JSON.stringify([ruleKey(),st.place,A.map(a=>a.map(e=>e.p?[e.p.id,e.level]:[e.id,-e.n]))]);
+function score(A=st.armies){const key=matchKey(A);let t=st.tests.get(key);if(!t){if(st.tests.size>60)st.tests.clear();const [a,b]=A.map(list);t={won:0,n:0,said:said(A),a,b};st.tests.set(key,t);}return t;}
 const odds=()=>{const t=score();return I.measured(t.won,t.n,t.said);};
 function play(t,n,kit){const P=places();for(let k=0;k<n;k++){let y=null;for(let q=0;q<20&&y==null&&P.length;q++)y=I.trial(kit,t.a,t.b,P[Math.floor(Math.random()*P.length)].fight,Math.random);if(y==null){t.n=t.n||0;t.full=true;return;}t.won+=y;t.n++;}}
 const showing=()=>$('ginst').classList.contains('on')&&!battle;
@@ -59,33 +60,33 @@ function measure(){clearTimeout(st.timer);if(!st.armies[0].length||!st.armies[1]
   st.timer=setTimeout(step,120);}
 const pct=v=>v>.99?'99%+':v<.01?'under 1%':Math.round(100*v)+'%';
 function tell(){const w=$('ginst').querySelector('.ib-win'),f=$('ginst').querySelector('.ib-bar i');if(!w)return;const both=st.armies[0].length&&st.armies[1].length;
-  if(st.busy){w.textContent='Finding a match\u2026';return;}if(!both){w.textContent='Fill both sides';f.style.width='50%';return;}
-  const t=score(),v=odds();w.textContent=pct(v)+' to win';f.style.width=100*v+'%';w.title=t.n?'The computer has played this very fight '+t.n+' times, for both sides, and your side won '+Math.round(t.won)+'. By points alone: '+pct(t.said)+'. You should do better than the computer.':'By the points of both sides.';}
+  if(st.busy){w.textContent='Finding a match\u2026';f.style.width='50%';return;}if(!both){w.textContent='Fill both sides';f.style.width='50%';return;}
+  const t=score(),v=odds();w.textContent=pct(v)+' to win';f.style.width=100*v+'%';w.title=t.n?'The computer has played this very fight '+t.n+' times, for both sides, and your side won '+Math.round(t.won)+'. By points alone: '+pct(t.said)+'.':'By the points of both sides.';}
 
 // ---- filling the armies
 function change(fn){st.note='';st.busy=0;fn();draw();}
 function put(k,x){const a=st.armies[k];if(size(a)>=I.MOST)return;if(x.p)a.push({p:x.p,level:x.level});else{const e=a.find(e=>e.id===x.id);if(e)e.n++;else a.push({id:x.id,n:1});}}
 const pooled=l=>{const a=[];for(const c of l){if(c.p)a.push({p:c.p,level:c.level});else{const e=a.find(e=>e.id===c.id);if(e)e.n++;else a.push({id:c.id,n:1});}}return a.sort((x,y)=>!!y.p-!!x.p);};
 // everybody who could be hired for an army of a kind; its heroes are all of about one level
-function hire(kind){const out=[];if(kind!=='heroes')for(const m of real())out.push({...I.creatureMember(m,foeScore(m.id)),id:m.id});
-  if(kind!=='creatures'){const at=1+Math.floor(Math.random()*TOP);for(const p of st.pool){const level=Math.max(p.h.level,at);out.push({...I.heroMember(fighter(raised(p,level)),book().hero),p,level,once:true});}}return out;}
-function gather(kind,target){let best=null;for(let k=0;k<(kind==='creatures'?1:6);k++){let r=I.muster(hire(kind),target,book().hero,Math.random);if(!r)continue;const h=r.list.some(c=>c.p),c=r.list.some(c=>!c.p);r.off+=kind==='mixed'&&!(h&&c)?.3:0;if(!best||r.off<best.off)best=r;if(best.off<.02)break;}return best&&pooled(best.list);}
+function hire(kind,again){const out=[];if(kind!=='heroes')for(const m of real())out.push({...I.creatureMember(m,foeScore(m.id)),id:m.id});
+  if(kind!=='creatures'){const at=1+Math.floor(Math.random()*TOP);for(const p of st.pool){const level=Math.max(p.h.level,at);out.push({...I.heroMember(fighter(raised(p,level)),book().hero),p,level,once:!again});}}return out;}
+function gather(kind,target){let best=null;for(let k=0;k<(kind==='creatures'?1:9);k++){if(k>5&&best&&best.off<.1)break;let r=I.muster(hire(kind,k>5),target,book().hero,Math.random);if(!r)continue;const h=r.list.some(c=>c.p),c=r.list.some(c=>!c.p);r.off+=kind==='mixed'&&!(h&&c)?.3:0;if(!best||r.off<best.off)best=r;if(best.off<.02)break;}return best&&pooled(best.list);}
 // rivals for our side who give about this chance to win: picked by points, tried out, and picked again a little stronger or
 // weaker until the fights agree
 function match(win,done){const all=mine();if(!all)return;clearTimeout(st.timer);const id=st.busy=Math.random(),kit=battleKit(),steep=book().steep,t0=performance.now(),lift=v=>v/(1-v);let target=all*Math.pow(1/win-1,1/steep),best=null,tries=0;st.note='';
-  const next=()=>{if(st.busy!==id||!showing())return;const a=gather(st.rivals,target);if(!a){st.busy=0;draw();return;}st.armies[1]=a;const t=score();
+  const next=()=>{if(st.busy!==id||!showing())return;const a=gather(st.rivals,target);if(!a){st.busy=0;draw();return;}const t=score([st.armies[0],a]);
     const run=()=>{if(st.busy!==id||!showing())return;const s0=performance.now();try{while(t.n<60&&!t.full&&performance.now()-s0<14)play(t,1,kit);}catch(e){console.error('trial fight',e);t.full=true;}
       if(t.n<60&&!t.full){setTimeout(run,4);return;}
       const v=I.measured(t.won,t.n,t.said),off=Math.abs(v-win);if(!best||off<best.off)best={off,a};tries++;
-      if(off<.06||tries>=10||performance.now()-t0>5000){st.armies[1]=best.a;st.busy=0;draw();if(done)done();return;}
+      if(off<.06||tries>=10||performance.now()-t0>5000){st.armies[1]=best.a;st.busy=0;if(best.off>.15)st.note='No closer match.';draw();if(done)done();return;}
       target*=Math.max(.75,Math.min(1.35,Math.pow(lift(Math.max(.03,Math.min(.97,v)))/lift(win),1/steep)));setTimeout(next,4);};run();};
   draw();setTimeout(next,20);}
 const START=()=>st.pool.slice(0,6).map(p=>({p,level:p.h.level}));
-function open(){applySet('fight');if(!st.pool||st.stale){const old=st.pool,at=x=>x.from+'|'+x.h.name;st.pool=pool().map((x,i)=>({...x,id:i}));st.cache.clear();st.units=new Map();st.tests.clear();st.stale=false;
+function open(){applySet('fight');if(!st.pool||st.stale){const old=st.pool,at=x=>x.key,seen={};st.pool=pool().map((x,i)=>({...x,id:i,key:x.from+'|'+x.h.name+'|'+(seen[x.from+x.h.name]=(seen[x.from+x.h.name]||0)+1)}));st.cache.clear();st.units=new Map();st.tests.clear();st.stale=false;
     // whoever was picked before stays picked, as they are now
     st.armies=st.armies.map(a=>a.flatMap(e=>{if(!e.p)return [e];const p=st.pool.find(q=>at(q)===at(e.p));return p?[{p,level:Math.max(p.h.level,e.level)}]:[];}));if(!old)st.armies[0]=START();}
   if(!st.grounds)st.grounds=I.grounds(fights,fields);$('ginst').classList.add('on');if(!st.armies[1].length&&st.armies[0].length)match(.5);else draw();}
-function close(){$('ginst').classList.remove('on');clearTimeout(st.timer);st.busy=0;st.stale=true;}
+function close(){$('ginst').classList.remove('on');clearTimeout(st.timer);st.busy=0;st.stale=true;st.note='';}
 
 function fight(){if(st.busy||!st.armies.every(a=>a.length))return;const P=places();applySet('fight');clearTimeout(st.timer);const win=odds(),kit=battleKit(),seen=new Map();
   // copies, by name: the same hero twice, on either side, gets a number
@@ -95,7 +96,7 @@ function fight(){if(st.busy||!st.armies.every(a=>a.length))return;const P=places
   d.fight.tellApart=ours.some(x=>typeof x==='number'?foes.includes(x):foes.some(y=>typeof y!=='number'));
   const box=$('ginst'),team=ours.filter(x=>x.hero).map(x=>x.hero);box.classList.remove('on');document.body.classList.remove('booting');document.body.classList.add('instant');
   startBattle(d.fight,team,b=>{document.body.classList.remove('instant');document.body.classList.add('booting');running=false;MIX.stopMusic();
-    const up=[...b.units,...(b.fled||[])].filter(u=>(u.home||u.side)==='party'&&!/^c/.test(u.id)&&S.alive(b,u)).length;st.note=(b.over==='party'?'Victory! '+up+' of '+ours.length+' still standing.':b.over==='monsters'?'Defeat.':b.over==='fled'?'You got away.':'You left the fight.')+' Your chance was '+pct(win)+'.';
+    const up=b.units.filter(u=>(u.home||u.side)==='party'&&!/^c/.test(u.id)&&S.alive(b,u)&&!(u.status&&/petrified|toadstool/.test(u.status.kind))).length;st.note=(b.over==='party'?'Victory! '+up+' of '+ours.length+' still standing.':b.over==='monsters'?'Defeat.':b.over==='fled'?'You got away.':'You left the fight.')+' Your chance was '+pct(win)+'.';
     box.classList.add('on');draw();},{instant:true,fighters:d.team});}
 
 // ---- the screen
@@ -124,7 +125,7 @@ function shelf(){const box=el('div','ib-col ib-shelf'),h=el('h3'),tabs=el('span'
     else for(const m of real().filter(m=>hit(m.name)).sort((x,y)=>st.sort==='points'?foeScore(x.id)-foeScore(y.id):x.name.localeCompare(y.name)||x.level-y.level)){const r=el('div','ib-row');r.title=aboutM(m);r.append(picture(m),who(m.name,'Level '+m.level),el('b','ib-pts',num(foeScore(m.id))),...adds({id:m.id}));l.appendChild(r);}
     if(!l.children.length)l.appendChild(el('p','ib-empty','Nobody by that name'));}
   fill();return box;}
-function draw(){const box=$('ginst'),keep=[...box.querySelectorAll('.ib-list')].map(l=>l.scrollTop),at=box.scrollTop;if(st.scroll===0&&keep.length)keep[2]=0;delete st.scroll;box.innerHTML='';const A=el('div','ib');box.appendChild(A);
+function draw(){const box=$('ginst'),typing=document.activeElement&&document.activeElement.type==='search'&&box.contains(document.activeElement)?document.activeElement.selectionStart:-1,keep=[...box.querySelectorAll('.ib-list')].map(l=>l.scrollTop),at=box.scrollTop;if(st.scroll===0&&keep.length)keep[2]=0;delete st.scroll;box.innerHTML='';const A=el('div','ib');box.appendChild(A);
   const both=st.armies.every(a=>a.length);
   const head=el('div','ib-head');head.append(btn('Back',close),el('h2',null,'Instant Battle'));A.appendChild(head);if(st.note)A.appendChild(el('p','ib-note',st.note));
   const sc=el('div','ib-score'),us=el('b','ib-us',num(mine())),them=el('b','ib-them',num(theirs()));us.title=them.title='Points: equal points are about an even fight. An ordinary Orc is 100.';sc.append(us,el('span','ib-win'),them);
@@ -135,6 +136,6 @@ function draw(){const box=$('ginst'),keep=[...box.querySelectorAll('.ib-list')].
   go.appendChild(choose([['','Any place'],...[...new Set(st.grounds.map(g=>g.kind))].sort().map(k=>[k,I.KIND[k]])],st.place,v=>change(()=>{st.place=v;}),'Where the fight is'));
   const f=btn('Fight!',fight,'go');f.disabled=!both||!!st.busy;go.appendChild(f);A.appendChild(go);
   const cols=el('div','ib-cols');cols.append(army(0),army(1),shelf());A.appendChild(cols);
-  [...box.querySelectorAll('.ib-list')].forEach((l,i)=>{if(keep[i])l.scrollTop=keep[i];});box.scrollTop=at;tell();if(!st.busy)measure();}
+  [...box.querySelectorAll('.ib-list')].forEach((l,i)=>{if(keep[i])l.scrollTop=keep[i];});box.scrollTop=at;if(typing>=0){const f=box.querySelector('input[type=search]');f.focus();f.setSelectionRange(typing,typing);}tell();if(!st.busy)measure();}
 window.ROA2INSTANTUI={open,close,state:st,heroScore,foeScore,match,fight,mine,theirs,odds,score,put,change,draw,raised,gather};
 })();

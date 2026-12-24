@@ -14,17 +14,19 @@ function load(G,ruleName){const star=A.openDat(new Uint8Array(fs.readFileSync(pa
     kit:{fight:K,monsters,fields,rules:preset,options:{spellRules,spellsModule:SP,spells:book.spells,monsterSpells:{spells:book.monster_spells,lists:book.spell_lists},items:rules.items}}};}
 const copy=x=>JSON.parse(JSON.stringify(x));
 if(!W.isMainThread){const {G,seed,n,ruleName,spread}=W.workerData,D=load(G,ruleName),M=D.monsters,rng=K.seeded(seed),P=PT[ruleName==='original'?'original':'rabblings'],any=l=>l[Math.floor(rng()*l.length)];
-  const ids=M.filter(m=>m.life.count||m.life.plus).map(m=>m.id),member=x=>typeof x==='number'?I.creatureMember(M[x-1],P.points[x]):I.heroMember(x,P.hero),worth=x=>member(x).v,score=l=>I.armyPoints(l.map(member),P.hero).all;
+  const ids=M.filter(m=>m.life.count||m.life.plus).map(m=>m.id),member=x=>typeof x==='number'?I.creatureMember(M[x-1],P.points[x]):I.heroMember(x,P.hero),worth=x=>{const m=member(x);return m.v+m.help;},score=l=>I.armyPoints(l.map(member),P.hero).all;
   // who: one of the ready-made six; otherwise one of those or a freshly made hero of any class
-  const hero=(who,at)=>{let h;if(who)h=copy(who);else if(rng()<.35)h=copy(any(D.ready));else{h=CR.makeHero(D.rules,1+Math.floor(rng()*12),{},{name:'Trial',female:rng()<.5,god:1,rng});if(!h.items||!h.items.length)C.giveKit(h,D.rules);h.level=1;}
+  const hero=(who,at,kind)=>{let h;if(who)h=copy(who);else if(!kind&&rng()<.35)h=copy(any(D.ready));else{h=CR.makeHero(D.rules,kind||1+Math.floor(rng()*12),{},{name:'Trial',female:rng()<.5,god:1,rng});if(!h.items||!h.items.length)C.giveKit(h,D.rules);h.level=1;}
     const level=at||1+Math.floor(rng()*20);while(h.level<level){h.experience=L.forLevel(h.level+1);L.levelUp(h,L.defaultChoice(h),{rng,tests:D.tests});}h.life=h.lifeMax;h.astral=h.astralMax;
     const f=K.heroFighter(h,D.ctx);if(rng()<(who?.3:.5)){const fine=rng();f.armour+=Math.floor(rng()*8*fine);f.damage={...f.damage,plus:f.damage.plus+Math.floor(rng()*6*fine)};}
     f.magic=I.magicOf(f,D.book.spells,(u,s,hard)=>SP.chance(u,s,hard,D.spellRules.cast_bonus||0));f.items=[];return f;};
+  // heroes of one class and level only: this shows what a class can and cannot do by itself
+  const alike=want=>{const c=1+Math.floor(rng()*12),at=1+Math.floor(rng()*20),out=[],most=want?12:1+Math.floor(rng()*6);while(out.length<most){out.push(hero(null,at,c));if(want&&score(out)>want*.93)break;}return out;};
   // a party of the six at one level, or heroes, or creatures of a few kinds, or both; worth about `want` when given
-  const army=want=>{const t=rng();if(t<.15){const at=1+Math.floor(rng()*20);return D.ready.map(h=>hero(h,at));}
+  const army=want=>{const t=rng();if(rng()<.3)return alike(want);if(t<.15){const at=1+Math.floor(rng()*20);return D.ready.map(h=>hero(h,at));}
     const out=[],creatures=t<.3?0:t<.85?1:.6,kinds=[];for(let k=1+Math.floor(rng()*3);k;k--){const id=any(ids);if(P.points[id]<4000||rng()<.4)kinds.push(id);}
     let sum=0;const most=want?I.MOST:1+Math.floor(rng()*9);while(out.length<most){const x=rng()<creatures&&kinds.length?any(kinds):hero(null),v=worth(x);if(want&&out.length&&sum+v>want*1.1)break;out.push(x);sum+=v;if(want&&sum>want*.93)break;}return out;};
-  const short=x=>{if(typeof x==='number')return x;const p=I.parts(x);return [+p.harm.toFixed(3),+p.last.toFixed(3),p.far,p.magic,p.level,p.attack,p.parry,p.armour,p.life,+p.damage.toFixed(1)];};
+  const short=x=>{if(typeof x==='number')return x;const p=I.parts(x);return [+p.harm.toFixed(3),+p.hard.toFixed(3),+p.last.toFixed(3),p.far,p.magic,p.level,p.attack,p.parry,p.armour,p.life,+p.damage.toFixed(1)];};
   const out=[];while(out.length<n){const one=army(0),two=army(one.reduce((s,x)=>s+worth(x),0)*Math.exp((rng()-.5)*spread)),[a,b]=rng()<.5?[one,two]:[two,one],q=score(a)/score(b);if(q>1+spread||q<1/(1+spread))continue;
     let y=null;for(let k=0;k<20&&y==null;k++)y=I.trial(D.kit,a,b,any(D.grounds).fight,rng);if(y!=null)out.push([y,a.map(short),b.map(short)]);}
   W.parentPort.postMessage({fights:out,behind:M.filter(m=>I.creatureBehind(m)).map(m=>m.id)});}

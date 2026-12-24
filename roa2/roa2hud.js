@@ -38,8 +38,9 @@ function spellLists(u){const b=battle;if(!b||!b.S||!u)return null;const all=S().
   const top=order.filter(v=>v.chance>0).slice(0,3);
   const groups=[['Harm',views.filter(v=>v.kind==='harm')],['Heal',views.filter(v=>v.kind==='heal')],['Control',views.filter(v=>v.kind==='control')]];
   return {top,groups,views};}
-function countCast(u,id){const bk=book(),me=bk[u.name]||(bk[u.name]={});me.use=me.use||{};me.use[id]=(me.use[id]||0)+1;saveBook(bk);}
-function togglePin(u,id){const bk=book(),me=bk[u.name]||(bk[u.name]={});me.pins=me.pins||[];const i=me.pins.indexOf(id);
+// an instant battle leaves no trace in what the heroes of a game use most
+function countCast(u,id){if(battle&&battle.instant)return;const bk=book(),me=bk[u.name]||(bk[u.name]={});me.use=me.use||{};me.use[id]=(me.use[id]||0)+1;saveBook(bk);}
+function togglePin(u,id){if(battle&&battle.instant)return;const bk=book(),me=bk[u.name]||(bk[u.name]={});me.pins=me.pins||[];const i=me.pins.indexOf(id);
   if(i>=0)me.pins.splice(i,1);else{me.pins.push(id);if(me.pins.length>3)me.pins.shift();}saveBook(bk);}
 // ---- who acts next: the active hero, the heroes still to act, then the monsters in the order they move
 function nextFour(){return S().upNext(battle,4);}
@@ -83,10 +84,10 @@ function remember(u,a){if(u&&u.side==='party')lastAct[u.id]=a;}
 function repeatLast(u){const b=battle,a=u&&lastAct[u.id];if(!a)return;const t=a.tid&&b.units.find(x=>x.id===a.tid);
   if(a.k==='guard'){S().guard(b,u);return;}
   if(a.k==='attack'&&t&&S().alive(b,t)){if(S().foesNextTo(b,u).includes(t))S().attack(b,u,t);else if(S().canShoot&&S().canShoot(b,u,t))S().shoot(b,u,t);else say(t.name+' is out of reach now.');return;}
-  if(a.k==='cast'&&t&&S().alive(b,t)){const sp=spellBook&&spellBook.spells[a.spell-1];if(sp&&S().castSpell(b,u,sp,t)!=null)countCast(u,sp.id);else say('That spell cannot be cast at '+t.name+' now.');return;}
+  if(a.k==='cast'&&t&&S().alive(b,t)){const sp=spellBook&&spellOf(u,a.spell);if(sp&&S().castSpell(b,u,sp,t)!=null)countCast(u,sp.id);else say('That spell cannot be cast at '+t.name+' now.');return;}
   say('Nothing to repeat.');}
 function state(){const b=battle,u=bsel||bvFocus(b);let party=b.units.filter(x=>x.side==='party');
-  if(party.length>7){const up=party.filter(x=>S().alive(b,x)),k=Math.max(0,up.indexOf(bsel));party=up.slice(Math.max(0,Math.min(k-2,up.length-6))).slice(0,6);}   // a big army: the six round whoever's turn it is
+  if(b.fight.instant&&party.length>7){const up=party.filter(x=>S().alive(b,x)),k=Math.max(0,up.indexOf(bsel));party=up.slice(Math.max(0,Math.min(k-2,up.length-6))).slice(0,6);}   // a big army: the six round whoever's turn it is
   const sel=bsel;const acted=sel?b.acted.has(sel.id):true,mp=sel?S().mpOf(b,sel):0,pay=w=>!!sel&&!acted&&S().canPay(b,sel,w),C=S().MP_COST;
   const hasSpells=!!(sel&&b.S&&b.S.castable(b,sel,S().spellsOf(b,sel)).length);
   const canAttack=!!(sel&&!acted&&pay('attack')&&(S().foesNextTo(b,sel).length||(S().canShoot&&b.units.some(t=>t.side!==sel.side&&S().alive(b,t)&&S().canShoot(b,sel,t)))));
@@ -165,7 +166,7 @@ function pickHero(id){const b=battle,u=b.units.find(x=>x.id===id);if(!u)return;i
 function peek(id){const b=battle,u=b.units.find(x=>x.id===id);if(!u)return;BV.peek={u,until:performance.now()+3000};drawBattle();
   clearTimeout(peekT);peekT=setTimeout(()=>{BV.peek=null;if(battle)drawBattle();},3050);}
 function pickSpell(id){const u=bsel;if(!u)return;if(id==='all'){spellOpen='all';refresh();return;}
-  preview=id;const sp=spellBook&&spellBook.spells[id-1];spellOpen=null;$('bspell').value=String(id);
+  preview=id;const sp=spellBook&&spellOf(bsel,id);spellOpen=null;$('bspell').value=String(id);
   banner={text:'Pick whom to cast '+(sp?sp.name:'the spell')+' at.',buttons:[['cancel','Cancel']]};drawBattle();}
 function pin(id){if(!bsel)return;togglePin(bsel,id);refresh();}
 // called by the lab once a spell has been cast, to count it for that hero's quick three

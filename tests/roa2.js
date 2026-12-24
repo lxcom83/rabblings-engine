@@ -956,5 +956,7 @@ console.log('roa2 tests passed');
     v.life=-20;assert.strictEqual(B.check(c),'party','what was called does not keep a fallen side in the fight'); }
   // the same army on both sides is an even fight, and a trial leaves the fighters as they were
   { const team=[h,{...h,name:'B'},2,2],was=JSON.stringify(team);let w=0;for(let i=0;i<600;i++)w+=I.trial(X,team,team,base,rng);assert.ok(w>240&&w<360,'even: '+w);assert.strictEqual(JSON.stringify(team),was); }
+  // running away is not half a win: with the last of ours gone the fight is lost
+  { const real=B.startBattle;B.startBattle=(...x)=>({over:'fled'});try{assert.strictEqual(I.trial(X,[2],[1],base,rng),0);}finally{B.startBattle=real;} }
   console.log('roa2 instant battle tests passed');
 }

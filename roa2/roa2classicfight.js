@@ -160,7 +160,7 @@ async function computer(u,run){const id=await menu(txt('FIGHT',62),[{id:'one',t:
   const m=await magic(u);if(m==null||F.run!==run)return;battle.noMagic=!m;if(id==='all'){F.auto=true;F.break=()=>{F.auto=null;F.break=null;};}auto(u);}
 const auto=u=>act(()=>{S.autoTurn(battle,u);battle.acted.add(u.id);});
 function again(u,run){const a=F.last.get(u.id),b=battle;if(!a)return;const t=a.t&&b.units.find(x=>x.id===a.t);if(a.k==='guard'){act(()=>S.guard(b,u));return;}
-  if(!t||!S.alive(b,t))return;if(a.k==='attack'&&S.canPay(b,u,'attack'))attackOn(u,t);else if(a.k==='cast'&&S.canPay(b,u,'cast'))return castAt(u,spellBook.spells[a.spell-1],{c:t.column,r:t.row},run);}
+  if(!t||!S.alive(b,t))return;if(a.k==='attack'&&S.canPay(b,u,'attack'))attackOn(u,t);else if(a.k==='cast'&&S.canPay(b,u,'cast'))return castAt(u,spellOf(u,a.spell),{c:t.column,r:t.row},run);}
 async function turn(u,run){F.u=u;const b=battle;if(F.auto){auto(u);return;}b.noMagic=false;
   const id=await menu(asks(u),[{id:'move',t:txt('FIGHT',19)},{id:'attack',t:txt('FIGHT',20)},{id:'cast',t:txt('FIGHT',22),off:!caster(u)},{id:'items',t:txt('FIGHT',25),off:!u.items},{id:'options',t:txt('FIGHT',94)},{id:'quit',t:txt('FIGHT',45)},{id:'computer',t:txt('FIGHT',34)},{id:'weapon',t:txt('FIGHT',24),off:!u.items},{id:'guard',t:txt('FIGHT',21)},{id:'again',t:txt('FIGHT',27)}],u);
   if(!id||F.run!==run)return;

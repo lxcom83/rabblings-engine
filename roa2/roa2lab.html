@@ -651,7 +651,7 @@ bc.addEventListener('click',e=>{if(!battle||battle.over||arena())return;const R=
 function battleClickAt(c,r){if(!battle||battle.over||window.ROA2ANIM&&ROA2ANIM.busy)return;const sn=window.ROA2ANIM&&ROA2ANIM.snap(battle),was=ROA2BATTLE.current(battle);battleClickAt0(c,r);
   if(!battle)return;if(!battle.over&&was&&battle.acted.has(was.id))proceed(sn);else if(sn)ROA2ANIM.run(battle,sn);}
 function battleClickAt0(c,r){const S=ROA2BATTLE,b=battle,HUD=window.ROA2HUD&&SET.fight==='r';
-  const spell=bsel&&$('bspell').value&&spellBook?spellBook.spells[+$('bspell').value-1]:null;
+  const spell=bsel&&$('bspell').value&&spellBook?spellOf(bsel,+$('bspell').value):null;
   const u=b.units.find(x=>x.column===c&&x.row===r&&S.alive(b,x))||(spell?b.units.find(x=>x.column===c&&x.row===r&&b.S.canTarget(b,bsel,spell,x)):null);
   if(u&&spell){const who=bsel,res=S.castSpell(b,bsel,spell,u);if(res!=null&&window.ROA2HUD)ROA2HUD.remember(who,{k:'cast',spell:spell.id,tid:u.id});if(HUD){if(res!=null)ROA2HUD.cast(who,spell.id);else ROA2HUD.clearBanner();}if(b.acted.has(bsel.id))bsel=null;$('bspell').value='';}
   else if(u&&u.side==='party'){if(u===S.current(b)){bsel=u;if(HUD)ROA2HUD.clearMode();}else if(HUD){ROA2HUD.peek(u.id);return;}}
@@ -706,6 +706,8 @@ function fightMany(times=200){const t=ROA2FIGHT.trial(r=>fightSides(r)[0],r=>fig
 $('fightone').onclick=()=>fightOnce();$('fightmany').onclick=()=>fightMany();
 // The ready-made heroes on the sheet are the party's own copies, so money, life and gear show as they are now.
 function sheetHero(i){const h=heroes[i];if(h&&h.from==='ready-made'){const p=getParty().find(x=>x.name===h.name);if(p)return p;}return h;}
+// a spell as this fighter knows it: creatures have a book of their own
+function spellOf(u,id){return ROA2BATTLE.spellsOf(battle,u).find(s=>s.id===id)||spellBook.spells[id-1];}
 function fightRules(){return ROA2FIGHT.RULE_PRESETS[$('rulesel').value]||ROA2FIGHT.DEFAULT_RULES;}
 function spellRules(){return ROA2SPELLS.SPELL_PRESETS[$('rulesel').value]||ROA2SPELLS.DEFAULT_SPELL_RULES;}
 function fightCtx(){return {items:rules.items,weapons:arms.weapons,armour:arms.armour,ranged:arms.ranged,rules:fightRules(),standInWeapon:true};}

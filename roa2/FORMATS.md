@@ -490,20 +490,22 @@ it is the original's; it uses the game's creatures, heroes, fields and battle ru
 
 - **An army** is a list of creatures' numbers and heroes as fighters. `deploy` places both alike: a close group round the middle
   of the places the game's fight had, hand-to-hand fighters in front, archers and casters behind. The same army on both sides
-  wins 50% (checked with seven armies, 800 fights each, both sets of rules).
+  wins 50% (seven armies at 800 fights and three with spells that frighten at 1,500, both sets of rules: 46 to 54%).
 - **In the battle engine** a creature may be the player's (`monster` set, side `party`: the player moves it) and a hero the foes'
   (`fight.monsters[i].hero`). `fight.instant`: no pack gives up when beaten below a share of its life (that rule is one-sided),
-  casters of both sides cast with a foe next to them, and what was called into the fight does not keep a fallen side in it.
-- **Points:** an ordinary Orc is 100. Every creature has its own number; a hero's comes from their harm a turn, staying power,
-  life, attack, armour and damage, plus their battle spells. A side: the sum, and a bonus for a front line with others behind.
-  Chance = 1 / (1 + (theirs / ours) ^ steep), steep about 9 to 10: a 10% lead in points already wins 7 fights in 10.
+  casters of both sides cast with a foe next to them (heroes in the game's own battles do not when the computer plays them), and what was called into the fight does not keep a fallen side in it.
+- **Points:** an ordinary Orc is 100. Every creature has its own number; a hero's comes from their harm a turn (against an
+  ordinary and a well armoured foe), staying power, life, attack, armour and damage, plus their battle spells. A side: the sum, a
+  bonus for a front line with others behind, and help (healing, blinding) only as far as there are fighters to use it.
+  Chance = 1 / (1 + (theirs / ours) ^ steep), steep about 8 to 9: a 10% lead in points already wins about 7 fights in 10.
 - **Where the numbers come from:** `tools/roa2_trials.js` plays random armies against each other, `tools/roa2_points.py` solves the
-  points. 155,000 fights with the original rules and 150,000 with the Rabblings ones. On the tenth kept out of the solving the
-  favourite was said to win / won: 55/56, 65/65, 75/75, 85/86, 96/96 (Rabblings 55/54, 65/66, 75/76, 85/85, 96/96).
-- **What points cannot do:** one number says nothing of who is good against whom. For a match-up of a few kinds, points alone are
-  off by 7 to 9% in half the cases and by more than about 30% in one of ten. So the screen **plays the very match-up shown** up to 300
-  times in the background and shows that chance; Easy, Even and Hard try their pick out and correct it.
-- The chance is for the computer playing both sides. A person usually does better.
+  points. 70,000 fights each with the original rules and with the Rabblings rules at Quicker fights on (preset `upgraded`; with it
+  off the same points are used, and the measured chance makes up for it). On the tenth kept out of the solving the favourite was
+  said to win / won: 55/55, 65/67, 75/80, 85/87, 96/96 (Rabblings 55/59, 65/65, 75/76, 85/87, 97/97).
+- **What points cannot do:** one number says nothing of who is good against whom. Three heroes of one class against creatures of the
+  same points win 25 to 70% of the time, by class and level; three Druids only 2 to 25%. So the screen **plays the very match-up
+  shown** up to 300 times in the background and shows that chance; Easy, Even and Hard try their pick out and correct it.
+- The chance is for the computer playing both sides, not for a person playing one.
 
 ## Rule presets (`roa2combat.js`, `roa2spells.js`)
 
