@@ -189,16 +189,18 @@ Still differs or not done (and why):
 | Step faces' wall picture | Tried and dropped: the face where a square meets a higher one taking the higher square's wall picture. On DOSBox (second game's lake, 24.0, 26.6 facing south) both faces show the lower square's picture, as ours already does; the first game's pair 12 agrees |
 | Water edge, first game level 7 (pairs 12, 13) | Looked at again column by column. In the middle of pair 12 the water starts on the same row in both (y 104); what differs is the far wall above it, very dark in ours (grey 8, about step 14) and black in the original (step 15). So the "edge lower in the original" there is the far wall's last step of light, not the water's height. Not changed |
 | Second game's 26 pairs | Mean difference 12.08 before this pass, 10.47 after (pair 22 retaken, pair 20 19.0 from 21.0) |
+| Creature light (pair 22 and all pairs) | The whole-square idea tried and kept: a creature takes one darkness for its whole picture, the light table's step i = isqrt(dx^2 + dy^2) between your square and its square (not 2 squares a step as the walls). The seated skeletons one square off now have the original's brightest colour (grey 24, step 11; ours was 36). First game's 30 pairs 0.636 to 0.642 (better in nine, the same elsewhere, once the Void was left out: there creatures stay at full colour); second game's 26 the same (10.47). Not used on the second game's lit squares (left to their own light; pair 0 got worse with it) |
 
 ### Ninth pass: where this stopped (for the next agent)
 
 - Done this pass: the second game's light series (matches, no change), its swimming eye (0.3), its Void reach (the level's whole light) and Void gates (solid, own colour), the see-through creature colours by XFER.DAT (pair 20), pair 22 retaken, the step-face picture rule checked (ours is right).
 - Still open, in order:
   1. The full playthrough of both games against the original, same-place pairs: fights, conversations, puzzles, level by level, fixing every difference. Not started this pass.
-  2. Creature light: the seated skeletons (pair 22) about one step brighter in ours; the sixth pass found rats within a step and others darker. One idea not tried: the original may light a creature by the light map's whole-square distance to its square, not per pixel.
-  3. The first game's level 7 far wall (pair 12): one step brighter in ours at the edge of the light.
+  2. Creature light on the second game's lit squares (the whole-square rule is not used there; not measured).
+  3. The first game's level 7 far wall (pair 12): one step brighter in ours at the edge of the light. The wall's square is 3 squares off (within the no-light reach, as the Void measurement counts it) and the table caps at step 14, so by the rule as read it should show at 14 as ours does; the original has it black. Not explained.
   4. Void floor patches in the second game: the raised square at (29, 15) on level 65 (from 28.5, 11.5 facing north) is drawn about 5 px taller and 4 px wider to the left in the original; far things there sit about 2 px left in the original. Not explained.
   5. The last guard's 7 s hold in the first game's intro (unexplained).
+- The page browser (srv.py) now serves the worktree's files itself and takes its commands on the same port, 8133 (8134 is another agent's); rs.sh restarts only its own process (srv.pid).
 - Tools added: /tmp/underworld/mk2light.py (second game start save with one lit light), o2light.py and o2shot.py (the original at a pose, second game), l2ours.py (ours at a pose with a light), l2fit.py (darkness step by depth, second game), swim2.py and swim2fit.py (swimming eye), fit2lens.py (the second game's lens over chosen pairs). Measurements depend a little on what the page did before (pair 16 of the first game scores 0.72 or 0.67 depending on the order of renders), so compare like with like.
 
 ## What was not compared
