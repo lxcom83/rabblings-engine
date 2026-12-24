@@ -91,9 +91,10 @@ const LAYOUT={
     talk:{bg:2,region:[0,0,236,200],faces:[[2,3],[168,3]],name:[[71,70,'l'],[164,2,'r']],text:{x:24,y:81,w:193,lines:13,lh:6,ink:117,first:118,me:104,pr:1,more:18},nameInk:199,   /* inks measured: the talker's first words 118, later ones 117, yours 104, a narrator's 1, [MORE] 18 */
       
       paper:[17,79,206,81,113],edges:[[10,17],[16,219]],more:[[236,160,84,40],[314,0,6,160]],scroll:{x:8,w:296,fill:[8,169,304,30,113],edges:[[0,4,169],[5,312,169]]},   /* the paper laid over the picture's, with its rolling sides, as the first game's */
-      /* six trade places a side (two across, three down); the original draws every cross, black (colour 1) or white when in the
-         deal; the crosses measured on DOSBox, the things' places from the picture's rings (not yet seen bartering) */
-      wares:{them:[0,0],me:[49,0],at:[[75,12],[94,12],[75,30],[94,30],[75,48],[94,48]],plus:[[71,20],[113,20],[71,38],[113,38],[71,56],[113,56]],shape:[[0,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1],[0,2]],dark:1,lit:11}},
+      /* six trade places a side (two across, three down); the original draws every cross, black (colour 1), or a shaded red one (33, with 35 and 36, as litShape)
+         when the thing beside it is in the deal; the crosses and the things' places measured on DOSBox bartering with Rogwump
+         in the sewers (his six things and three of ours put out: each thing's picture sits a row lower than the first pass had it, at y 13, 31, 49) */
+      wares:{them:[0,0],me:[49,0],at:[[75,13],[94,13],[75,31],[94,31],[75,49],[94,49]],plus:[[71,20],[113,20],[71,38],[113,38],[71,56],[113,56]],shape:[[0,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1],[0,2]],dark:1,lit:33,litShape:[[0,-1,36],[-1,0,35],[0,0,33],[1,0,35],[-1,1,33],[0,1,33],[1,1,33],[0,2,33]]}},
     /* the rune bag, an open bag and the map, measured on DOSBox with a save given things (the record count + 1 at 0x37E, as the
        first game's at 0xD3): runes every 18 across and 15 down from (241, 11), the shelf from (179, 149) every 14, the bag's pieces */
     runes:{at:[235,7],x:241,y:11,dx:18,dy:15,shelf:[179,149,14],shelfBox:[174,147,49,18]},   /* runes' places measured on DOSBox (a save given a rune bag) */
@@ -226,7 +227,7 @@ class Classic{
     /* things traded away leave your box; the rest stay there (also after the bartering stops, as the original's) and go back
        to the pack when the talk ends; the talker's things are only out while bartering */
     this.tbox=(this.tbox||[]).filter(o=>g.has(o));this.tsel=(this.tsel||[]).filter(o=>this.tbox.includes(o));if(C.barter)C.mine=this.tsel.slice();   /* the crosses on your side are the deal's offer */
-    const n=W.at.length,shape=W.shape||[[0,0],[1,0],[-1,0],[0,1],[0,-1]],cross=(b,i,c)=>{const px=b[0]+W.plus[i][0],py=b[1]+W.plus[i][1];for(const [dx,dy] of shape)S.px[(py+dy)*320+px+dx]=c;};
+    const n=W.at.length,shape=W.shape||[[0,0],[1,0],[-1,0],[0,1],[0,-1]],cross=(b,i,c)=>{const px=b[0]+W.plus[i][0],py=b[1]+W.plus[i][1];for(const [dx,dy,k] of (c===W.lit&&W.litShape)||shape)S.px[(py+dy)*320+px+dx]=k===undefined?c:k;};
     const box=(b,list,pick)=>{if(W.dark!==undefined)for(let i=0;i<n;i++)cross(b,i,W.dark);list.slice(0,n).forEach((o,i)=>{if(o===this.hand)return;S.blit(O[o.id],b[0]+W.at[i][0],b[1]+W.at[i][1]);if(pick.includes(o))cross(b,i,W.lit);});};
     box(W.them,C.barter?C.wares():[],C.theirs);box(W.me,this.tbox,this.tsel);}
   /* a click on a trade place: the talker's things go in or out of the deal; on yours, the thing in the hand is put out (and is in
@@ -268,7 +269,7 @@ class Classic{
     for(const s in L.slots){const o=P.wear[this.side(s,P)];if(o&&o!==this.hand)S.blit(pic(o),L.slots[s][0],L.slots[s][1]);}
     const pk=L.pack,list=this.packList(g),bx=this.box3();if(bx&&L.bag){const Bg=L.bag,BT=gr('BUTTONS');S.blit(gr('INV')[Bg.back[0]],Bg.back[1],Bg.back[2]);S.blit(O[this.openPic(bx)],Bg.pic[0],Bg.pic[1]);
       const all=this.bagAll(g);if(this.top+pk.n<all.length)S.blit(BT[Bg.more[0]],Bg.more[1],Bg.more[2]);if(this.top>0)S.blit(BT[Bg.less[0]],Bg.less[1],Bg.less[2]);}
-    for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o!==this.hand)S.blit(pic(o),Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy);}
+    for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o&&o!==this.hand)S.blit(pic(o),Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy);}
     const f4=this.F('FONT5X6P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');}
     /* icons: the one in use is lit */
     if(this.opt&&L.opts)this.drawOpts();else if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
@@ -332,7 +333,9 @@ class Classic{
   box3(){return this.open&&this.open.length?this.open[this.open.length-1]:null;}
   bagAll(g){const b=this.box3();return b?g.kids(b).filter(o=>o.id<464&&!(o.id>=384)):g.P.pack;}
   /* what the pack shows: the pack, or eight of the open bag's things from the row scrolled to */
-  packList(g){const T=this.tbox||[],all=this.bagAll(g).filter(o=>!T.includes(o));if(!this.box3()){this.top=0;return all;}const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
+  /* things put out for a trade leave the pack; in the second game their places stay empty, the rest keep their places (seen on
+     DOSBox putting out three of seven with Rogwump); the first game closes up the gaps (not re-checked) */
+  packList(g){const T=this.tbox||[],all=this.G.uw2?this.bagAll(g).map(o=>T.includes(o)?null:o):this.bagAll(g).filter(o=>!T.includes(o));if(!this.box3()){this.top=0;return all;}const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
   /* a bag's open picture is the next one along in OBJECTS.GR (sack 128 -> 129, box 132 -> 133 ...); the rune bag and others have only one */
   openPic(b){const c=this.R.obj.get(b.id+1)||{};return /^open /.test(c.name||'')?b.id+1:b.id;}
   /* ---------- the mouse on the screen ---------- */

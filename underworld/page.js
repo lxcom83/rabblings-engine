@@ -81,7 +81,8 @@ async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(
   sndGame(g).then(()=>{SND.mood=null;mood('title');});
   try{if(!FR.booted[g]){FR.booted[g]=true;await F.boot();}
     for(;;){FR.hit=false;const c=await F.menu();if(c===null||FR.leave){$('front').hidden=true;showTitle();return;}
-      if(c==='intro'){for(const n of (R.films&&R.films.intro)||['000'])await F.film(n);}
+      if(c==='intro'){await F.fade(0,750);   /* the original fades the menu out over about three quarters of a second first (seen on DOSBox) */
+        for(const n of (R.films&&R.films.intro)||['000'])await F.film(n);}
       else if(c==='credits')await F.film((R.films&&R.films.credits)||'012');
       else if(c==='create'){const roller=new UWGame.Game(G,R,{msg(){},log(){},changed(){},flash(){},fx(){},sound(){}});const o=await F.create(roller);
         if(o){await start(g);game.newPlayer(o);$('front').hidden=true;begin();ui.msg(game.t1(13));save('auto');return;}}
