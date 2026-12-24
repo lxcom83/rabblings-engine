@@ -113,11 +113,13 @@ async function create(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert
   T.addEventListener('scroll',()=>{draw.top=T.scrollTop;});draw.top=0;draw();}
 function begin(){if(classic){classic.use(G,R);classic.set(classicOn());}SND.mood=null;sndGame(which).then(()=>mood('explore'));$('title').hidden=true;$('load').hidden=true;$('hud').hidden=false;$('log').innerHTML='';view.level();stats();running=true;last=performance.now();if(LAB)lab();}
 const place=()=>which==='uw1'?'level '+(game.no+1)+' of the Abyss':((R.worlds||[]).filter(w=>w.level<=game.no).sort((a,b)=>b.level-a.level)[0]||{name:'level'}).name+', floor '+(game.no%8+1);
+/* the slot this game was last loaded from or saved in: the original's save and restore screens light its button */
+let curSlot=null;
 function save(n,desc){if(!game||!game.P||game.P.dead)return false;const P=game.P,S=saveStore(which);if(!S)return false;/* the save's label is kept to 60 letters by lib/saves.js, so it is written short (n name, l level, c class, p place, the place cut to fit);
      a description typed on the original's options screen is kept beside it, in this game's settings */
   const lab=o=>JSON.stringify(o);let L={n:P.name,l:P.level,c:(R.classes.find(c=>c.id===P.cls)||{}).name,p:place()};while(lab(L).length>60&&L.p.length)L.p=L.p.slice(0,-1);if(lab(L).length>60)L={n:String(P.name).slice(0,20),l:P.level};
-  opt.set('desc'+which+n,desc||'');const r=S.save(n,{text:game.save()},lab(L));if(!r.ok)ui.msg(r.error);return r.ok;}
-async function loadGame(g,n){try{const S=saveStore(g),r=S&&S.load(n);if(!r)return;if(!r.ok){alert(r.error);return;}await start(g);game.restore(r.data.text);begin();ui.msg('Welcome back.'+(r.notes&&r.notes.length?' '+r.notes.join(' '):''));}catch(e){console.error(e);alert('That save could not be opened: '+e.message);showTitle();}}
+  opt.set('desc'+which+n,desc||'');if(/^[1-4]$/.test(n))curSlot=n;const r=S.save(n,{text:game.save()},lab(L));if(!r.ok)ui.msg(r.error);return r.ok;}
+async function loadGame(g,n){try{const S=saveStore(g),r=S&&S.load(n);if(!r)return;if(!r.ok){alert(r.error);return;}await start(g);game.restore(r.data.text);begin();curSlot=n;ui.msg('Welcome back.'+(r.notes&&r.notes.length?' '+r.notes.join(' '):''));}catch(e){console.error(e);alert('That save could not be opened: '+e.message);showTitle();}}
 
 /* ---------- what the game tells the page ---------- */
 const dirty=new Set();
@@ -298,7 +300,7 @@ const classicOn=()=>!!(view&&view.HOW&&!view.HOW.get('view'));
 function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic({game:()=>game,view:()=>view,menu:()=>show('menu'),show:n=>show(n),putIn:(b,o)=>putIn(b,o),cast:()=>cast(),close:()=>closeAll(),
     /* for the original's options screen: pausing, the saves' descriptions, saving with one, loading, music, sound, detail, quitting */
     pause:on=>{panel=on?'opts':null;},saveList:()=>{const o={};for(const s of saves(which))if(/^[1-4]$/.test(s.n))o[s.n]=s.desc||s.name;return o;},
-    saveAs:(n,d)=>save(n,d),restore:n=>loadGame(which,n),quit:()=>{save('auto');showTitle();},
+    saveAs:(n,d)=>save(n,d),slot:()=>curSlot,restore:n=>loadGame(which,n),quit:()=>{save('auto');showTitle();},
     opts:()=>({music:opt.get('musicOff')!=='1',sound:opt.get('sfxOff')!=='1',detail:+(opt.get('detail')??3)}),
     setOpt:(k,v)=>{if(k==='music')opt.set('musicOff',v?'0':'1');else if(k==='sound')opt.set('sfxOff',v?'0':'1');else opt.set('detail',v);sndVol();},
     /* a note written on the original's map: our own small box for the words, then back to the map */
