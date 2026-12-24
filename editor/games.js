@@ -110,6 +110,7 @@ function doomMap(R,entry){const W=R.WAD,Dr=R.RabDrawn||(typeof require!=='undefi
   // sides people cannot cross though nothing stands there are railings; the sides of a door are doors
   for(const l of raw.lines){if(l.back<0||l.front<0)continue;const a=at.get(V[l.v1].x+','+V[l.v1].y),b=at.get(V[l.v2].x+','+V[l.v2].y);if(a==null||b==null)continue;const r1=S.across(a,b),r2=S.across(b,a);if(r1<0||r2<0)continue;
     if(l.flags&1)D.walls[Dr.key(a,b)]='rail';else if(doorSec.has(r1)!==doorSec.has(r2))D.walls[Dr.key(a,b)]='door';}
+  Dr.tidy(m);
   // things: where they stand is kept to the spot, by a square and how far from its middle
   const st=m.storeys[0],cast=W.ASCENSION_CAST,spot=t=>{const x=px(t.x),y=py(t.y),X=Math.max(0,Math.min(w-1,Math.floor(x))),Y=Math.max(0,Math.min(h-1,Math.floor(y)));return {x:X,y:Y,dx:+(x-X-.5).toFixed(4),dy:+(y-Y-.5).toFixed(4)};};
   for(const t of info.things){if(t.role==='start'||t.role==='marker'||t.role==='unknown')continue;const c=cast[t.role],name=t.role==='decor'?t.kind:typeof c==='string'?(t.role==='key'?t.kind+' '+c.toLowerCase():c):c&&c[t.kind]||t.role+' '+t.kind;

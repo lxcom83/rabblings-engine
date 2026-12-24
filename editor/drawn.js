@@ -176,7 +176,7 @@ function faces(m){const out=[];if(!has(m))return out;const D=m.drawn,G=m.grid,H=
 // Positions are in squares. A walker is a small circle (walk.radius metres, 0.3 unless told): it slides along what it cannot pass, steps up small rises,
 // drops off any ledge and needs head room. walk: {climb, head} in metres, as for the grid.
 function walker(m,walk={}){const D=m.drawn,H=m.step,S=sides(D),climb=walk.climb??.65,head=walk.head??1.1,R=(walk.radius??.3)/m.grid;
-  const seen=new Set(),E=[];for(const s of S.list){const k=key(s.a,s.b);if(seen.has(k))continue;seen.add(k);E.push({a:D.points[s.a],b:D.points[s.b],left:s.room,right:S.across(s.a,s.b),kind:S.kind(s.a,s.b),ia:s.a,ib:s.b});}
+  const seen=new Set(),E=[];for(const s of S.list){const k=key(s.a,s.b);if(seen.has(k))continue;seen.add(k);const a=D.points[s.a],b=D.points[s.b];E.push({a,b,left:s.room,right:S.across(s.a,s.b),kind:S.kind(s.a,s.b),ia:s.a,ib:s.b,x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0]),y0:Math.min(a[1],b[1]),y1:Math.max(a[1],b[1])});}
   const fl=r=>D.rooms[r].floor*H,ce=r=>D.rooms[r].ceiling*H;
   const hit=(A,B,e)=>{const d1=cross(e.a,e.b,A),d2=cross(e.a,e.b,B),d3=cross(A,B,e.a),d4=cross(A,B,e.b);return d1*d2<0&&d3*d4<0;};
   // may a walker at height h, standing at x,y, go over this side? beyond(e,x,y) answers for a side that lets onto the grid
@@ -184,7 +184,7 @@ function walker(m,walk={}){const D=m.drawn,H=m.step,S=sides(D),climb=walk.climb?
     if(to<0)return !!(beyond&&beyond(e,x,y));if(ce(to)-fl(to)<head-1e-6)return false;
     if(from<0)return fl(to)-h<=climb+1e-6;
     if(fl(to)-Math.max(h,fl(from))>climb+1e-6)return false;return Math.min(ce(from),ce(to))-Math.max(fl(from),fl(to))>=head-1e-6;}
-  function move(pos,dx,dy,h,beyond){const shut=E.filter(e=>!open(e,pos.x,pos.y,h,beyond)),P0=[pos.x,pos.y],stay={x:pos.x,y:pos.y,r:pos.r,stuck:true};let x=pos.x+dx,y=pos.y+dy;
+  function move(pos,dx,dy,h,beyond){const far=Math.hypot(dx,dy)+R+.05,shut=E.filter(e=>pos.x>e.x0-far&&pos.x<e.x1+far&&pos.y>e.y0-far&&pos.y<e.y1+far&&!open(e,pos.x,pos.y,h,beyond)),P0=[pos.x,pos.y],stay={x:pos.x,y:pos.y,r:pos.r,stuck:true};let x=pos.x+dx,y=pos.y+dy;
     for(let n=0;n<4;n++){let any=false;for(const e of shut){const q=nearSeg(e.a,e.b,x,y),through=hit(P0,[x,y],e);if(q.d>=R&&!through)continue;any=true;
         if(through||(q.t>0&&q.t<1)){const ex=e.b[0]-e.a[0],ey=e.b[1]-e.a[1],l=Math.hypot(ex,ey)||1;let nx=-ey/l,ny=ex/l;if(cross(e.a,e.b,P0)<0){nx=-nx;ny=-ny;}const d=(x-e.a[0])*nx+(y-e.a[1])*ny;x+=(R-d)*nx;y+=(R-d)*ny;}
         else{let nx=x-q.x,ny=y-q.y,L=Math.hypot(nx,ny);if(L<1e-9){nx=pos.x-q.x;ny=pos.y-q.y;L=Math.hypot(nx,ny)||1;}x=q.x+nx/L*R;y=q.y+ny/L*R;}}
