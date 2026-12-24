@@ -140,7 +140,7 @@ const RACES=['Human','Elf','Dwarf','Gnome','Half-orc'];
 const STATS=['Might','Intellect','Personality','Endurance','Speed','Accuracy','Luck'];
 /* one character record (354 bytes) of MAZE.CHR; null for an empty place */
 function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;   /* town: the map of the tavern where a hero not in the party waits, and its side */
- if(!chr||o+354>chr.length)return null;
+ if(!chr||!(k>=0)||o+354>chr.length)return null;
  const name=TXT.cstr(chr,o,'cp437',16);if(!name.trim())return null;
  return {slot:k,town:u16(chr,o+340),townSide:chr[o+18]?'dark':'clouds',name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:(u16(chr,o+342)<<16)>>16,sp:u16(chr,o+344),
@@ -155,7 +155,7 @@ function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;   /* town
   gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3],v:2});}return g;}).flat()};}
 /* everyone in MAZE.CHR: the game's ready-made adventurers wait at the inns */
 function readRoster(chr){const out=[];if(!chr)return out;for(let k=0;k*354+354<=chr.length;k++){const c=readCharacter(chr,k);if(c)out.push(c);}return out;}
-function readParty(chr,pty){if(!chr||!pty)return null;
+function readParty(chr,pty){if(!chr||!pty||pty.length<14)return null;
  const u16=(b,o)=>b[o]|b[o+1]<<8,u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,s8=v=>v>127?v-256:v,members=[];
  /* the size stands twice (bytes 0 and 1), then the heroes' numbers in marching order. Day, year, minutes since midnight and food: checked against the game's own Info and Quick Reference screens */
  for(let i=0;i<pty[0]&&i<8;i++){const c=readCharacter(chr,pty[2+i]);if(c)members.push(c);}

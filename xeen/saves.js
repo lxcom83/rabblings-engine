@@ -15,7 +15,7 @@ const thing=v=>!!v&&typeof v==='object'&&!Array.isArray(v),num=v=>typeof v==='nu
 /* is this a whole game, as saveText in main.js writes it? A file may come from anywhere, so all that the page leans on is looked at before anything is changed */
 function problem(d){const no=t=>'This saved game is damaged: '+t+'.';if(!thing(d)||!thing(d.plays))return no('there is no game in it');
  const deep=(v,n)=>{if(!v||typeof v!=='object')return true;if(n>40)return false;if('__set' in v&&!Array.isArray(v.__set))return false;if('__map' in v&&!(Array.isArray(v.__map)&&v.__map.every(x=>Array.isArray(x)&&x.length===2)))return false;return Object.values(v).every(x=>deep(x,n+1));};
- if(!deep(d,0))return no('its lists cannot be read');
+ if(!deep(d,0))return no('its lists are not whole');
  const names=Object.keys(d.plays);if(!names.length||names.some(k=>!SIDES.includes(k)||!thing(d.plays[k])))return no('it names a world this game does not have');
  if(d.done!=null&&!(Array.isArray(d.done)&&d.done.every(x=>typeof x==='string')))return no('the list of what has been done is wrong');
  if(d.side!=null&&!SIDES.includes(d.side))return no('it does not say which world the party is in');
@@ -23,11 +23,11 @@ function problem(d){const no=t=>'This saved game is damaged: '+t+'.';if(!thing(d
  const hero=m=>thing(m)&&typeof m.name==='string'&&num(m.hp)&&num(m.level)&&['maxHp','sp','maxSp','exp','born','slot'].every(k=>numOr(m[k]))&&(m.stats==null||Array.isArray(m.stats)&&m.stats.every(s=>thing(s)&&num(s.value)))
   &&(m.gear==null||Array.isArray(m.gear)&&m.gear.every(g=>thing(g)&&typeof g.cat==='string'&&numOr(g.id)&&numOr(g.mat)&&numOr(g.bonus)))&&(m.cond==null||thing(m.cond))&&setLike(m.spells)&&(m.awards==null||Array.isArray(m.awards))&&(m.skills==null||Array.isArray(m.skills)||thing(m.skills));
  let heroes=0;for(const k of names){const P=d.plays[k];if(P.home!=null&&!SIDES.includes(P.home))return no('it does not say where the party set out');
-  if(P.party!=null){if(!thing(P.party)||!Array.isArray(P.party.members)||P.party.members.length>8)return no('there is no party in it');if(!P.party.members.every(hero))return no('one of its heroes cannot be read');heroes+=P.party.members.length;}
-  if(P.roster!=null&&!(Array.isArray(P.roster)&&P.roster.every(hero)))return no('the heroes at the inn cannot be read');
-  if(P.marks!=null&&!(thing(P.marks)&&Array.isArray(P.marks.__map)&&P.marks.__map.every(([,v])=>thing(v)&&Array.isArray(v.__set))))return no('the marks of its quests cannot be read');
-  if(P.edits!=null&&!(Array.isArray(P.edits)&&P.edits.every(e=>thing(e)&&(e.side==null||SIDES.includes(e.side)))))return no('the changes to its maps cannot be read');
-  if(P.pack!=null&&!(Array.isArray(P.pack)&&P.pack.every(x=>thing(x)&&(x.g==null||thing(x.g)))))return no('the pack cannot be read');
+  if(P.party!=null){if(!thing(P.party)||!Array.isArray(P.party.members)||P.party.members.length>8)return no('there is no party in it');if(!P.party.members.every(hero))return no('one of its heroes is not whole');heroes+=P.party.members.length;}
+  if(P.roster!=null&&!(Array.isArray(P.roster)&&P.roster.every(hero)))return no('the heroes at the inn are not whole');
+  if(P.marks!=null&&!(thing(P.marks)&&Array.isArray(P.marks.__map)&&P.marks.__map.every(([,v])=>thing(v)&&Array.isArray(v.__set))))return no('the marks of its quests are not whole');
+  if(P.edits!=null&&!(Array.isArray(P.edits)&&P.edits.every(e=>thing(e)&&(e.side==null||SIDES.includes(e.side)))))return no('the changes to its maps are not whole');
+  if(P.pack!=null&&!(Array.isArray(P.pack)&&P.pack.every(x=>thing(x)&&(x.g==null||thing(x.g)))))return no('the pack is not whole');
   for(const f of ['gold','gems','food','day','year','minutes','playedMs','bank','bankGems','exp'])if(!numOr(P[f]))return no('its '+f+' is not a number');}
  return heroes?null:no('there is nobody in the party');}
 /* the mark of a game (games from before there were marks: by when they were saved), and how far along it is */
