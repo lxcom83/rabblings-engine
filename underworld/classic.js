@@ -47,6 +47,11 @@ const LAYOUT={
              rows:{2:0,3:1,4:2,5:3,6:'done'},lit:{2:39,3:41,4:43,5:45,6:29}},
       quit:{pic:3,rows:{2:'yes',3:'no'},lit:{2:58,3:60}}},
     inks:{6:212},
+    /* talking: the original's conversation screen over the window, from CONVERSE.GR. The places come from UnderworldGodot's
+       recreation of the DOS screen (MIT licence, (c) 2023 Hank Morgan; its options places matched our DOSBox measurements
+       exactly); they could not be checked on a DOSBox screenshot, as DOSBox would not pass a click in the window to the game */
+    talk:{names:[[0,43,0],[0,139,0]],frames:[[2,43,9],[2,195,9]],faces:[[45,11],[197,11]],trade:[[1,82,9],[1,139,9]],
+      top:[3,42,47],bottom:[4,42,127],paper:[46,57,186,70,42],edges:[[0,51],[5,222]],text:{x:56,y:59,w:164,lines:11,lh:6,ink:1,me:105},nameInk:101},
     chain:[272,121,10,18],noTalk:156,
     /* the character panel (PANELS.GR 2) that the chain swaps for the body, measured on the original's own: the name, the class
        and level, the six values, then six skills at a time, scrolled one at a time by the two buttons under them */
@@ -125,6 +130,26 @@ class Classic{
   mapClick(g,x,y,right){const M=this.L.map,hit=(a)=>x>=a[0]&&x<a[0]+a[2]&&y>=a[1]&&y<a[1]+a[3];
     if(hit(M.close)||right){this.page.close();return;}if(hit(M.erase)){this.erasing=!this.erasing;return;}
     if(x>=M.x&&x<M.x+192&&y>=M.y&&y<M.y+192){const X=(x-M.x)/192*768,Y=(y-M.y)/192*768;if(this.erasing){const N=g.P.notes[g.no]||[],i=N.findIndex(n=>Math.abs(n[1]-6-Y)<16&&X>n[0]-8&&X<n[0]+n[2].length*14);if(i>=0)N.splice(i,1);this.erasing=false;return;}if(this.page.note)this.page.note(X,Y);}}
+  /* ---------- talking ---------- */
+  talkStart(C){this.talkOn=true;this.say=[];this.menu=null;this.asking=null;this.who=C;this.hide3d(true);}
+  talkEnd(){if(!this.talkOn)return;this.talkOn=false;this.menu=null;this.asking=null;this.hide3d(false);this.lines=[];}
+  talkLine(t,me){const T=this.L.talk.text,F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).replace(/\\\w/g,'').split('\n'))for(const l of F.wrap(s.trim(),T.w))this.say.push({s:l,c:me?T.me:T.ink});while(this.say.length>T.lines)this.say.shift();}
+  /* the answers are listed on the message scroll, numbered, as the original does */
+  talkMenu(list,pick){this.menu={list,pick};this.lines=list.map((m,i)=>(i+1)+'. '+String(m).replace(/\\\w/g,'').trim());this.asking=null;}
+  talkAsk(go){this.asking={text:'',go};this.menu=null;this.lines=[];}
+  talkWait(go){this.menu={list:[],pick:()=>go()};this.lines=['[MORE]'];}
+  drawTalk(g){const S=this.S,T=this.L.talk,gr=n=>this.G.gr(n),C=this.who,P=g.P,cv=gr('CONVERSE'),F=this.F(this.L.scroll.font);
+    for(const [i,x,y] of [...T.names,...T.frames,...T.trade])S.blit(cv[i],x,y);S.blit(cv[T.top[0]],T.top[1],T.top[2]);S.blit(cv[T.bottom[0]],T.bottom[1],T.bottom[2]);
+    {const [x,y,w,h,c]=T.paper;for(let j=y;j<y+h;j++)S.px.fill(c,j*320+x,j*320+x+w);}
+    for(const [i,x] of T.edges)for(let k=0;k<3;k++)S.blit(gr('SCRLEDGE')[i],x,T.paper[1]+k*27);
+    if(C){const w=C.face||C.npc&&C.npc.npc&&C.npc.npc.whoami,ch=gr('CHARHEAD'),p=w&&ch[w-1]||C.npc&&gr('GENHEAD')[C.npc.id-64];if(p)S.blit(p,T.faces[0][0],T.faces[0][1]);
+      const me=gr('HEADS')[P.face+(P.female?5:0)];if(me)S.blit(me,T.faces[1][0],T.faces[1][1]);
+      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(C.name),T.names[0][1]+47,T.names[0][2]+2,T.nameInk,'c');S.text(F,nm(P.name),T.names[1][1]+47,T.names[1][2]+2,T.nameInk,'c');}}
+    if(F)this.say.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));
+    if(this.asking)this.lines=['>'+this.asking.text+'_'];}
+  talkClick(x,y){const sc=this.L.scroll;if(this.menu&&y>=sc.y&&y<sc.y+sc.lines*sc.lh){const i=Math.floor((y-sc.y)/sc.lh);if(!this.menu.list.length){this.menu.pick();return;}if(i<this.menu.list.length)this.menu.pick(i);}}
+  talkKey(e){if(!this.talkOn)return false;if(this.asking){const A=this.asking;if(e.key==='Enter'){this.asking=null;this.lines=[];A.go(A.text);}else if(e.key==='Backspace')A.text=A.text.slice(0,-1);else if(e.key.length===1&&A.text.length<30)A.text+=e.key;return true;}
+    if(this.menu){const n=/^[1-9]$/.exec(e.key);if(!this.menu.list.length&&(e.key===' '||e.key==='Enter'||n)){this.menu.pick();return true;}if(n&&+e.key<=this.menu.list.length){this.menu.pick(+e.key-1);return true;}}return false;}
   frame(){if(!this.on)return;const g=this.page.game();if(!g||!g.P)return;
     if(this.mapView){this.drawMap(g);this.S.rgba(this.img.data);this.ctx.putImageData(this.img,0,0);return;}const G=this.G,L=this.L,S=this.S,P=g.P,gr=n=>G.gr(n);
     S.pal=G.pals[L.pal]||G.pal;S.bitmap(G.bitmap(L.bg()));
@@ -150,7 +175,7 @@ class Classic{
     if(this.opt&&L.opts)this.drawOpts();else if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
     if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}
     /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i],x,y);}if(F)(this.opt&&this.optLines?this.optLines():this.lines).forEach((l,i)=>{const t=typeof l==='string'?{s:l}:l;S.text(F,t.s,t.x??sc.x,sc.y+i*sc.lh,t.c??sc.col);});
-    S.rgba(this.img.data);for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
+    if(this.talkOn)this.drawTalk(g);S.rgba(this.img.data);if(!this.talkOn)for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
   ink(){return this.L.scroll.col;}
   /* ---------- the options, as the original's ---------- */
   openOpts(){this.opt={at:'main'};this.page.pause(true);}
@@ -207,6 +232,7 @@ class Classic{
   down(e){e.preventDefault();const {x,y}=this.at(e),L=this.L,g=this.page.game();if(!g||!g.P)return;const right=e.button===2;
     if(this.mapView){this.mapClick(g,x,y,right);return;}
     if(this.opt){this.optClick(x,y);return;}
+    if(this.talkOn){this.talkClick(x,y);return;}
     const pick=m=>{if(m==='options'){if(L.opts)this.openOpts();else this.page.menu();return;}this.mode=this.mode===m?null:m;};
     if(L.icons)for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h)return pick(m);}
     if(L.block)for(const [m,cx,cy,w,h] of L.block.cells)if(x>=L.block.x+cx&&x<L.block.x+cx+w&&y>=L.block.y+cy&&y<L.block.y+cy+h)return pick(m);

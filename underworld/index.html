@@ -52,6 +52,8 @@ body.uwclassic #bars,body.uwclassic #compass,body.uwclassic #tools,body.uwclassi
 .runes{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}.runes button{padding:3px;min-height:0;display:flex;flex-direction:column;align-items:center;font-size:12px}.runes canvas{width:32px;height:32px;image-rendering:pixelated}
 #shelf{display:flex;gap:6px;align-items:center;margin:8px 0}.spells button{display:flex;justify-content:space-between;width:100%;margin-bottom:5px;padding:6px 10px;min-height:38px;text-align:left}
 #talk{left:50%;bottom:10px;transform:translateX(-50%);width:min(760px,calc(100vw - 16px));max-height:min(74vh,620px);display:flex;flex-direction:column}
+/* Classic: the original's conversation screen is drawn on the canvas; only the trade box (when bartering) is ours */
+body.uwctalk #talk .who,body.uwctalk #says,body.uwctalk #opts{display:none}body.uwctalk #talk:has(#trade[hidden]){display:none}
 #talk .who{display:flex;gap:10px;align-items:center;margin-bottom:8px}#talk canvas.face{width:68px;height:68px;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#000;object-fit:contain}
 #says{overflow:auto;flex:1;min-height:90px;max-height:240px;padding-right:6px;touch-action:pan-y}#says p{margin:0 0 8px;white-space:pre-wrap}#says .me{color:#a9c6ff}#says .pr{color:var(--dim);font-style:italic}
 #opts{display:grid;gap:6px;margin-top:8px}#opts button{text-align:left;padding:8px 12px;min-height:40px}

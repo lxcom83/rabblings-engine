@@ -184,15 +184,17 @@ function map(){if(classic&&classic.on&&classic.mapOpen()){panel='map';return;}co
 
 /* ---------- talking ---------- */
 function portrait(C){const w=C.face||C.npc.npc.whoami,ch=G.gr('CHARHEAD'),p=w&&ch[w-1]||G.gr(G.uw2?'GHED':'GENHEAD')[C.npc.id-64]||G.gr('GENHEAD')[C.npc.id-64];if(p)return canv(p,G.pal);const c=G.crit.get(C.npc.id-64),f=c&&c.frame(c.anim('idle',0)[0]);return canv(f,G.pal);}
-function talkOpen(C){closeAll();$('says').innerHTML='';$('talk').hidden=false;talkFace(C);talkNext();}
+/* in Classic the original's own conversation screen is drawn by classic.js; our panel stays hidden (the trade box still opens when bartering) */
+const cTalk=()=>classic&&classic.on;
+function talkOpen(C){closeAll();$('says').innerHTML='';$('talk').hidden=false;document.body.classList.toggle('uwctalk',!!cTalk());if(cTalk())classic.talkStart(C);talkFace(C);talkNext();}
 function talkFace(C){const f=$('talk').querySelector('.face'),p=portrait(C),g=f.getContext('2d');f.width=p.width;f.height=p.height;g.drawImage(p,0,0);$('talk').querySelector('h2').textContent=C.name.charAt(0).toUpperCase()+C.name.slice(1);talkOpen.face=C.face;}
-function line(t,c){const s=$('says');s.append(el('p',{className:c||'',textContent:String(t).replace(/\\\w/g,'').trim()}));s.scrollTop=1e6;}
+function line(t,c){if(cTalk())classic.talkLine(t,c==='me');const s=$('says');s.append(el('p',{className:c||'',textContent:String(t).replace(/\\\w/g,'').trim()}));s.scrollTop=1e6;}
 function talkNext(a){const C=game.conv,O=$('opts');O.innerHTML='';for(let n=0;n<300;n++){let v;try{v=game.talkStep(a);}catch(e){console.error(e);ui.log(e.message);game.endTalk();v=null;}a=undefined;
-    if(!v){O.append(el('button',{className:'go',textContent:'Leave',onclick:()=>{$('talk').hidden=true;$('trade').hidden=true;keys={};view.sync();}}));$('trade').hidden=true;stats();break;}
+    if(!v){const leave=()=>{$('talk').hidden=true;$('trade').hidden=true;keys={};view.sync();if(classic)classic.talkEnd();document.body.classList.remove('uwctalk');};if(cTalk())classic.talkWait(leave);O.append(el('button',{className:'go',textContent:'Leave',onclick:leave}));$('trade').hidden=true;stats();break;}
     if(C.face!==talkOpen.face)talkFace(C);if(v.say)line(v.say);else if(v.print)line(v.print,'pr');else if(v.said)line(v.said,'me');
-    else if(v.menu){v.menu.forEach((m,i)=>O.append(el('button',{textContent:(i+1)+'. '+m.replace(/\\\w/g,'').trim(),onclick:()=>talkNext(i)})));trade();break;}
-    else if(v.ask){const i=el('input',{type:'text',maxLength:40,placeholder:'Your answer'}),go=()=>talkNext(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};O.append(i,el('button',{className:'go',textContent:'Say it',onclick:go}));setTimeout(()=>i.focus(),50);break;}
-    else if(v.wait){O.append(el('button',{textContent:'Go on',onclick:()=>talkNext()}));break;}}}
+    else if(v.menu){v.menu.forEach((m,i)=>O.append(el('button',{textContent:(i+1)+'. '+m.replace(/\\\w/g,'').trim(),onclick:()=>talkNext(i)})));if(cTalk())classic.talkMenu(v.menu,i=>talkNext(i));trade();break;}
+    else if(v.ask){if(cTalk()){classic.talkAsk(t=>talkNext(t));break;}const i=el('input',{type:'text',maxLength:40,placeholder:'Your answer'}),go=()=>talkNext(i.value);i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();};O.append(i,el('button',{className:'go',textContent:'Say it',onclick:go}));setTimeout(()=>i.focus(),50);break;}
+    else if(v.wait){if(cTalk())classic.talkWait(()=>talkNext());O.append(el('button',{textContent:'Go on',onclick:()=>talkNext()}));break;}}}
 function trade(){const C=game.conv,T=$('trade');if(!C)return;T.hidden=!(C.barter||game.all().length);if(T.hidden)return;const y=T.scrollTop;T.innerHTML='';
   const side=(t,l,pick,n)=>{const g=el('div',{className:'pack',style:'grid-template-columns:repeat(auto-fill,minmax(44px,1fr))'});for(const o of l)g.append(slot(o,pick.includes(o),()=>{const i=pick.indexOf(o);if(i>=0)pick.splice(i,1);else if(pick.length<n)pick.push(o);trade();}));if(!l.length)g.append(el('span',{className:'small',textContent:'Nothing.'}));return el('div',{},el('h3',{textContent:t}),g);};
   T.append(side(C.barter?'You offer':'Things to show or give',game.all().filter(o=>!(o.kids&&o.kids.filter(showable).length)),C.mine,4));if(C.barter)T.append(side('You ask for',C.goods().filter(showable),C.theirs,4));T.scrollTop=y;}
@@ -223,7 +225,7 @@ function arm(dt){const c=$('arm'),W=c.clientWidth||innerWidth,H=c.clientHeight||
   const vw=G.uw2?208:174,vh=G.uw2?128:112,set=G.uw2?blk+35:base*2,x=dat[set+f],y=dat[set+per+f],s=Math.max(c.height/vh*.92,c.width/vw*.5);g.imageSmoothingEnabled=false;g.drawImage(armPics.get(key),c.width/2+(x-vw/2)*s,c.height-y*s,p.w*s,p.h*s);}
 
 /* ---------- keys, mouse, touch, controllers ---------- */
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(classic&&classic.on&&classic.optKey(e)){e.preventDefault();return;}const k=e.code;if(/^Arrow|Space|Tab/.test(k))e.preventDefault();if(e.repeat)return;keys[k]=true;if(!running)return;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(classic&&classic.on&&(classic.optKey(e)||classic.talkKey(e))){e.preventDefault();return;}const k=e.code;if(/^Arrow|Space|Tab/.test(k))e.preventDefault();if(e.repeat)return;keys[k]=true;if(!running)return;
   if(game.conv||!$('talk').hidden){const n=/^Digit([1-9])$/.exec(k);if(n){const b=$('opts').querySelectorAll('button')[+n[1]-1];if(b)b.click();}else if(k==='Enter'||k==='Escape'){const b=$('opts').querySelector('button.go');if(b)b.click();}return;}
   if(panel==='tune'&&/^Digit/.test(k)){tune.hit(+k.slice(5));return;}
   if(k==='Escape'){if(game.holding){game.holding=null;held();}else if(panel){if(!game.P.dead)closeAll();}else show('menu');return;}if(game.P.dead)return;
