@@ -295,10 +295,17 @@ function lightTick(){ltick++;for(let g=0;g<16;g++){const s=lgs[g];if(!s)continue
    square: a square with a MAP1 surface has two levels, the lower one MAP1 (and MAP2 over it) and the upper one MAPC/MAPF
    (an eave, a roof); a square without has one, MAPF and MAPC. Ground meets ground and a roof meets a roof, so the sand by
    the shop does not climb up to the eave's top, while the roof still slopes down to the eave. */
+/* and no join across a wall that stands between the two heights: a block of rock rises from flat ground, its sides walls
+   on the edges between; the walls inside the shop, far below its roof, do not part the roof's squares */
+const edgeWall=(L,i,e,lo,hi)=>{const h=L[e+'H'][i];if(!h||!(L[e+'A'][i]||L[e+'B'][i]))return false;const z=L[e+'Z'][i];return z<=lo+2&&z+h>=hi-2;};
 function cornerZ(A,x,y,own,si){if(x>=W||y>=W)return own;const L=M.L,i=id(x,y);let B=A;
  if(si!==undefined){const two=!!L.uZ[si],nTwo=!!L.uZ[i];
   if(!two&&nTwo)B=A===L.fZ?L.uZ:A===L.cZ?(L.tZ[i]?L.tZ:L.cZ):A;          /* our one level meets their lower level */
-  else if(two&&!nTwo)B=A===L.uZ?L.fZ:A===L.tZ?L.cZ:A;}                  /* our lower level meets their only level */
+  else if(two&&!nTwo)B=A===L.uZ?L.fZ:A===L.tZ?L.cZ:A;                  /* our lower level meets their only level */
+  const v=B[i];if(!v||v>=4000)return own;const lo=Math.min(v,own),hi=Math.max(v,own),sx=si&63,sy=si>>6;
+  if(hi-lo>2){if(x>sx&&edgeWall(L,id(sx+1,sy),'w',lo,hi))return own;
+   if(y>sy&&edgeWall(L,id(sx,sy+1),'n',lo,hi))return own;
+   if(x>sx&&y>sy&&(edgeWall(L,i,"w",lo,hi)||edgeWall(L,i,"n",lo,hi)))return own;}}
  const v=B[i];return v&&v<4000&&Math.abs(v-own)<400?v:own;}
 function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  world=new THREE.Group();scene.add(world);const L=M.L,groups=new Map();
