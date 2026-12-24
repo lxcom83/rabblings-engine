@@ -91,7 +91,7 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
  const css=o=>{const s=document.body.style;for(const k in o)s.setProperty('--'+k,Math.round(o[k])+'px');};
  function place(){const yes=on(),was=document.body.classList.contains('phone');document.body.classList.toggle('phone',yes);if(!yes){letGo();placed='';ctx.badge(null);return false;}build();
   const now=stone()?'stone':'bronze',film=ctx.film();P=measure();document.body.classList.toggle('filming',film);
-  if(film){const w=Math.min(innerWidth,innerHeight*4/3),h=w*.75,b=(innerHeight+h)/2,aside=!P.up&&ctx.windowButtons().length>0;P.keys=P.up?{x:0,y:b,w:innerWidth,h:innerHeight-b}:aside?{x:w,y:64,w:innerWidth-w,h:innerHeight-64}:null;P.frame=null;P.film=true;document.body.classList.toggle('aside',aside);css({aside:-(innerWidth-w)/2});   /* on its side a menu of the title moves over, and its keys stand beside it */
+  if(film){const w=Math.min(innerWidth,innerHeight*4/3),h=w*.75,b=(innerHeight+h)/2,aside=!P.up&&(ctx.windowButtons().length>0||ctx.windowHow()==='any');P.keys=P.up?{x:0,y:b,w:innerWidth,h:innerHeight-b}:aside?{x:w,y:64,w:innerWidth-w,h:innerHeight-64}:null;P.frame=null;P.film=true;document.body.classList.toggle('aside',aside);css({aside:-(innerWidth-w)/2});   /* on its side a menu of the title moves over, and its keys stand beside it */
    put(boxes.keys,P.keys);placed='film';look='stone';el.className='stone';if(P.keys)windowKeys();ctx.badge(null);return false;}   /* the title's buttons lie below it, large enough for a thumb */
   const key=[innerWidth,innerHeight,now,!!P.frame,was].join();if(key===placed)return true;placed=[innerWidth,innerHeight,now,!!P.frame,true].join();el.className=now+(P.up?' upright':' side');look=now;sig='';winSig='';boxes.acts.dataset.sig='';
   const w=!!P.frame;put(boxes.badgebox,P.badge);put(boxes.purse,P.purse);put(boxes.heroes,P.heroes);put(boxes.line,P.line);put(boxes.dock,P.dock);put(boxes.dockbg,now==='bronze'?P.dock:null);put(boxes.stonev,now==='stone'&&!w?P.stone:null);put(boxes.keys,w?P.keys:null);put(boxes.pad,w?null:P.pad);put(boxes.acts,w?null:P.acts);put(boxes.mapbox,w?null:P.map);
@@ -124,11 +124,11 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
     They answer when the finger lifts without having moved, so that a swipe can reach the rest where they do not all fit */
  const PAGE={PageUp:'\u25b2\u25b2',PageDown:'\u25bc\u25bc'};
  function keysOf(L){const how=ctx.windowHow(),M=(ctx.party()||{members:[]}).members.length,own=L.filter(b=>b[4]!=null&&b[2]<300),seen=new Set(),face=b=>b[1]>=140&&b[0]<232&&/^F\d$/.test(b[4]),rows=own.filter(b=>b[2]>60&&!face(b)),many=rows.filter(b=>/^\d$/.test(b[4])).length>5;
-  let K=own.filter(b=>!seen.has(b[4])&&seen.add(b[4]));if(how==='fight')K=K.filter(b=>!face(b)&&(b[2]<=60||/^[A-Z]$/.test(b[4])));
+  let K=own.filter(b=>!seen.has(b[4])&&seen.add(b[4]));if(how==='fight')K=K.filter(b=>!face(b)&&(b[2]<=60||/^[A-Z1-3]$/.test(b[4])));   /* 1 to 3: the monsters, each a key with its name */
   const only=K.length&&K.every(face),big=P.frame&&P.frame.w*32/320>=44&&P.frame.h*32/200>=44;K=K.filter(b=>!face(b)||((only||!big)&&+b[4][1]<=M));
-  K=K.map(b=>({key:b[4],at:b[5]||(b[2]>60&&b[2]<78?[b[0],b[1],78,b[3]]:b),word:PAGE[b[4]],kind:PAGE[b[4]]?'digit':b[5]?'row':face(b)?'face':b[2]>60?many&&/^\d$/.test(b[4])?'digit':'row':'pic'}));
+  K=K.map(b=>({key:b[4],at:b[5]||(b[2]===74?[b[0],b[1],78,b[3]]:b),word:PAGE[b[4]],kind:PAGE[b[4]]?'digit':b[5]?'row':face(b)?'face':b[2]>60?many&&/^\d$/.test(b[4])?'digit':'row':'pic'}));
   const rank=q=>/^line:/.test(q.key)?1:q.kind==='row'||q.kind==='digit'?2:q.kind==='face'?3:0;K.sort((a,b)=>rank(a)-rank(b));   /* the lines of the hero's sheet, which can be touched on the sheet itself, come late */
-  const all=L.map(b=>b[4]);if(!K.length){if(!P.film)K=[{key:'Enter',kind:'word',word:'Go on'}];}
+  const all=L.map(b=>b[4]);if(!K.length){if(!P.film||how==='any')K=[{key:'Enter',kind:'word',word:'Go on'}];}
   else if(!how&&!all.includes('Escape')&&!all.every(k=>k==='Y'||k==='N'))K.push({key:'Escape',kind:'word',word:'Back'});
   return K;}
  /* the largest size at which every key fits; no key is ever smaller than a thumb (44), and what still does not fit is swiped to */
