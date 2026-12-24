@@ -114,7 +114,9 @@ trig('The lever','use','gate',[{act:'open',rooms:['gateE']},{act:'quake'},{act:'
 room('gateE',rect(69,30,70,32),{name:'The yard gate',moves:'door',held:true,ceiling:13,wall:'KCARVE',light:160});
 room('passE',rect(70,30,74,32),{name:'Gate passage',ceiling:13,light:140,wall:'KCARVE',surface:CARVE});
 prop(72,30.6,'shrine');prop(72,31.5,'health');   // filled up before the last fight
-room('yard',[[74,26],[78,20],[86,18],[94,21],[97,31],[94,41],[86,44],[78,42],[74,36]],{name:'The Kiln-King\'s yard',ceiling:56,sky:true,light:150,wall:'KCARVE',surface:DIRT});
+const yd={ceiling:56,sky:true,light:150,wall:'KCARVE',surface:DIRT};
+room('court',[[74,26],[77,21.5],[77,40.5],[74,36]],Object.assign({},yd,{name:'Gate court'}));   // the gate slams only once the player is past this, too far in to run back out under it
+room('yard',[[77,21.5],[78,20],[86,18],[94,21],[97,31],[94,41],[86,44],[78,42],[77,40.5]],Object.assign({},yd,{name:'The Kiln-King\'s yard'}));
 for(const [i,[x,y]] of [[80,26],[80,36],[89,25],[89,37]].entries()){room('pillar'+i,rect(x-1.25,y-1.25,x+1.25,y+1.25),{name:'Pillar',floor:20,ceiling:56,sky:true,light:150,wall:'KCARVE',surface:CARVE});mon(x,y,'bloatmaw',{group:'pillars',wait:true});}
 room('plinthK',rect(84.25,30.25,85.75,31.75),{name:'The crystal\'s plinth',floor:16,ceiling:56,sky:true,light:220,glow:'pulse',wall:'KCARVE',surface:CARVE});
 prop(85,31,'crystal',{id:'c5'});
@@ -125,7 +127,7 @@ mon(92,24,'hollowed',{group:'wave',angle:180,wait:true});mon(92,38,'hollowed',{g
 mon(88,31,'kilnking',{group:'king',away:true,angle:180});
 for(const [x,y] of [[76,27],[76,35],[86,42.5],[86,19.5]])prop(x,y,'mana');for(const [x,y] of [[78,31],[94,22.5],[94,39.5],[80,22],[80,40]])prop(x,y,'health');
 for(const [x,y] of [[75.2,29],[75.2,33],[92.4,28.6],[92.4,33.4]])prop(x,y,'brazier');
-trig('The gate slams','enter','yard',[{act:'shut',rooms:['gateE'],after:.6},{act:'say',text:'The gate slams. The yard wakes.',after:.6},{act:'wake',group:'wave',after:1}]);
+trig('The gate slams','enter','yard',[{act:'shut',rooms:['gateE']},{act:'say',text:'The gate slams. The yard wakes.'},{act:'wake',group:'wave',after:.6}]);
 trig('The pillars sink','clear','wave',[{act:'quake'},{act:'say',text:'The pillars sink. The Kiln-King comes.'},{act:'floor',rooms:['pillar0','pillar1','pillar2','pillar3'],to:0,speed:1.5},{act:'wake',group:'pillars',after:1},{act:'summon',group:'king',after:2.5}]);
 trig('The Kiln-King falls','clear','king',[{act:'quake'},{act:'floor',rooms:['plinthK'],to:0,speed:1},{act:'open',rooms:['gateE']},{act:'say',text:'The last crystal sinks within reach.'}]);
 

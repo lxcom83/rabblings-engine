@@ -26,7 +26,7 @@ with sync_playwright() as p:
         if shots: pg.wait_for_timeout(350); pg.screenshot(path=os.path.join(shots, n + '.png'))
     ev = pg.evaluate
     pg.click('#demos button:has-text("Cinderfall")'); pg.wait_for_function("window.editor&&editor.map&&editor.map.drawn&&editor.map.drawn.rooms.length>50", timeout=15000)
-    check(ev('editor.map.drawn.rooms.length') == 63 and ev('editor.map.drawn.triggers.length') == 11, 'the show map opens from the samples with its 63 rooms and 11 triggers')
+    check(ev('editor.map.drawn.rooms.length') == 64 and ev('editor.map.drawn.triggers.length') == 11, 'the show map opens from the samples with its 64 rooms and 11 triggers')
     check(ev("RabDrawn.check(editor.map,RabDrawn.locate(editor.map,7.5,31.5)).length") == 0, 'the checker has nothing to say about it')
     check(len(ev('editor.issues')) == 0, 'nor has the editor\'s own list of problems: %s' % [q.get('text') for q in ev('editor.issues')][:3])
     shot('e01-plan')
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     check('Group' in panel() and 'At the start' in panel() and 'Trigger name' in panel(), 'a monster on a drawn map can be given a group, a trigger name and how it starts')
     # save and reopen: nothing lost
     same = ev("(()=>{const j=JSON.parse(JSON.stringify(RabMap.mapFile(editor.game,editor.map))),g=RabMap.gameOfMap(j),m=g.maps[0];return [m.drawn.rooms.length,m.drawn.triggers.length,m.drawn.mood.storm,m.drawn.rooms.find(r=>r.name==='The foundry').light,m.drawn.triggers[11].does[0].rooms.length];})()")
-    check(same == [63, 12, True, 90, 2], 'saved and opened again, the rooms, triggers, air and changes are all there')
+    check(same == [64, 12, True, 90, 2], 'saved and opened again, the rooms, triggers, air and changes are all there')
     # play it in Ascension
     with ctx.expect_page() as np: pg.click('#tools [data-tool=draw]'); pg.click('#panel button:text-is("Play this map in Ascension")')
     g = np.value; gerr = []; g.on('pageerror', lambda e: gerr.append(str(e)))

@@ -22,6 +22,7 @@ const pic=(v,d)=>PICS.includes(String(v||'').toUpperCase())?String(v).toUpperCas
 /* who and what a thing's name places (the numbers are our own, as in the demo map) */
 const THINGS={gnawling:21001,kilnborn:21002,cinderling:21003,warden:21004,weaveleech:21005,tallyman:21006,kilnking:21007,hollowed:21008,bloatmaw:21009,
   crystal:21010,mana:21011,health:21012,shrine:21013,rift:21014,brazier:21015,'ward-stone red':21016,'ward-stone yellow':21017,'ward-stone blue':21018,lever:21019};
+const ALIAS={crystals:'crystal',torch:'brazier',lantern:'brazier',lamp:'brazier','mana mote':'mana','healing herb':'health',portal:'rift','rift portal':'rift'};
 const GLOW={flicker:17,pulse:8,strobe:3,blink:1};
 const FACING={east:0,north:90,west:180,south:270};
 const area=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=(p[j].x-p[i].x)*(p[j].y+p[i].y);return a/2;};   // above zero: anticlockwise
@@ -51,11 +52,11 @@ function level(m){
     else lines.push({v1:a,v2:b,flags:4,special:0,tag:0,front:f,back:bk});}
   const map={name:m.name||'A map',format:'rabblings',game:'rabblings',vertices,sectors,sides,lines,things:[],warnings:[]};
   /* things */
-  const things=[];let start=null;
+  const things=[],left=[];let start=null;
   for(const t of ((m.storeys||[])[0]||{}).things||[]){const x=(t.x+.5+(t.dx||0))*gx,y=(h-(t.y+.5+(t.dy||0)))*gx,d=t.data||{},name=String(t.name||'').toLowerCase();
     if(t.kind==='start'){start={x,y,angle:Number.isFinite(+t.angle)?((90-(+t.angle))%360+360)%360:90,   /* the file counts clockwise from north; the game anticlockwise from east */role:'start',kind:'player',player:1};continue;}
-    const type=THINGS[name];if(!type)continue;
-    things.push({x,y,z:0,angle:Number.isFinite(+d.angle)?+d.angle:270,type,name,id:d.id||'',group:d.group||'',ambush:!!d.wait,away:!!d.away,role:type<21010?'enemy':'item',kind:name,skill:{easy:true,normal:true,hard:true},together:false,tid:0});}
+    const known=ALIAS[name]||name,type=THINGS[known];if(!type){if(t.kind!=='place'&&t.kind!=='sign')left.push(t.name||t.kind);continue;}
+    things.push({x,y,z:0,angle:Number.isFinite(+d.angle)?+d.angle:270,type,name:known,id:d.id||'',group:d.group||'',ambush:!!d.wait,away:!!d.away,role:type<21010?'enemy':'item',kind:known,skill:{easy:true,normal:true,hard:true},together:false,tid:0});}
   if(m.start&&!start){const s=m.start;start={x:(s.x+.5+(s.dx||0))*gx,y:(h-(s.y+.5+(s.dy||0)))*gx,angle:FACING[s.facing]??90,role:'start',kind:'player',player:1};}
   /* parts and triggers */
   const parts=[],moving=new Set();
@@ -72,7 +73,8 @@ function level(m){
   const info={map,things,start,parts,triggers,blocks,mood:Object.keys(mood).length?mood:null,
     actions:moving.size?[{action:'floor',trigger:'none',sectors:[...moving],line:-1}]:[],
     sectors:R.map((r,i)=>({index:i,secret:!!r.secret,damage:lava(r)?5:0,light:'steady',surface:lava(r)?'lava':'solid',sky:!!r.sky,floorSky:false,name:r.name||''})),
-    report:{name:map.name,format:'rabblings',game:'rabblings',rooms:R.length,walls:lines.length,enemies:things.filter(t=>t.role==='enemy').length,warnings:[]}};
+    report:{name:map.name,format:'rabblings',game:'rabblings',rooms:R.length,walls:lines.length,enemies:things.filter(t=>t.role==='enemy').length,
+      warnings:left.length?[left.length+(left.length===1?' thing was':' things were')+' left out, because Ascension does not know '+(left.length===1?'it':'them')+': '+[...new Set(left)].slice(0,6).join(', ')+'.']:[]}};
   return {map,info};}
 
 const api={level,THINGS,PICS,UNIT,floorPic};

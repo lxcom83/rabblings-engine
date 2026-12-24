@@ -120,7 +120,11 @@ with sync_playwright() as p:
     # ---- east: the yard ----
     ev('walk(61,59.2,4);face(61,58);use();run(.6);walk(61,58);walk(69,58);walk(69,45);walk(60,45.5);walk(60,41.8,4);face(60,40);use();run(1.2);walk(60,39.2);walk(64,38);walk(67.4,34.5);walk(67.6,31)')
     check(ev('walk(72,31)') < 20, 'the open gate lets the player through')
-    ev('calm();walk(75.5,31);run(2)'); check(ev('H(%s.s).ceil===H(%s.s).floor' % (ge, ge)), 'walking into the yard slams it behind them'); shot('c10-yard')
+    ev('calm();walk(75.5,31);run(1)'); check(ev('H(%s.s).ceil>H(%s.s).floor+60' % (ge, ge)), 'the gate stays open while the player is only in the gate court')
+    # the moment the gate starts to fall, turn and run for it: the player must not get out and be locked away from the yard
+    ev("(()=>{const P=demo.P;walk(77.4,31);demo.keys.KeyW=true;P.yaw=0;for(let i=0;i<8;i++)demo.step(1/60);P.yaw=Math.PI;for(let i=0;i<360;i++){P.hp=100;demo.step(1/60);}demo.keys.KeyW=false;demo.V.x=demo.V.y=0;})()")
+    check(ev('demo.P.x/64') > 70 and ev('H(%s.s).ceil===H(%s.s).floor' % (ge, ge)), 'a player who turns and runs as the gate falls is still on the yard side of it (at %.1f)' % ev('demo.P.x/64'))
+    ev('walk(78.5,31);run(2)'); check(ev('H(%s.s).ceil===H(%s.s).floor' % (ge, ge)), 'walking into the yard slams it behind them'); shot('c10-yard')
     check(ev("demo.foes.filter(f=>f.group==='wave'&&f.seen).length") == 6, 'and wakes the six who hold the yard')
     pl = ev("rooms('Pillar')"); check(all(ev('H(%d).floor' % q) == 160 for q in pl), 'four pillars stand twenty steps tall')
     ev("strike('wave');run(6)"); check(all(ev('H(%d).floor' % q) == 0 for q in pl), 'beating the six sinks the pillars')
@@ -128,7 +132,9 @@ with sync_playwright() as p:
     check(ev("demo.foes.filter(f=>f.k.boss&&!f.dead).length") == 1, 'and the Kiln-King comes'); shot('c11-king')
     pk = ev("room('The crystal\\'s plinth')"); check(ev('H(%d).floor' % pk) == 128, 'the last crystal is out of reach on its plinth')
     ev("strike('pillars');run(1);strike('king');run(5)"); check(ev('H(%d).floor' % pk) == 0, 'the Kiln-King falling brings it down')
+    c5 = "demo.items.find(q=>q.tid==='c5')"; check(ev(c5 + '.z') == 0, 'and the crystal comes down with it')
     ev("strike('all');walk(84.9,31);run(.6)"); check(ev('demo.P.crystals.size') == 5, 'the fifth crystal is taken')
+    check(ev("[...document.querySelectorAll('#cr img.got')].length") == 5, 'and all five show as found')
     ev('walk(92.5,31,6);walk(94.4,31,4);run(.5)'); check(ev('demo.P.won'), 'and the rift lets the player through'); shot('c12-won')
     end = pg.inner_text('#over'); check('Cinderfall' in end and 'Kills' in end and 'Secrets 1 of 1' in end, 'the end screen names the map and gives the tallies')
     check(not errs, 'no errors on the page: ' + '; '.join(errs[:3]))

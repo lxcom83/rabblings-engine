@@ -139,7 +139,10 @@ function split(m,list){const p0=clean(list);if(p0.length<2)return {error:WORDS.e
   if(area(xy(D,one))<=EPS||area(xy(D,two))<=EPS)return fail(WORDS.through);
   const holes=r.holes||[],h1=[],h2=[];for(const h of holes)(inPoly(xy(D,one),...D.points[h[0]])?h1:h2).push(h);
   const other={...clone(r),id:newId(),pts:two};delete other.holes;if(h2.length)other.holes=h2;r.pts=one;if(h1.length)r.holes=h1;else delete r.holes;D.rooms.push(other);
-  if(!sound(D,one.concat(two)))return fail(WORDS.through);return {room:D.rooms.length-1,from:R};}
+  if(!sound(D,one.concat(two)))return fail(WORDS.through);
+  /* what happened in the one room now happens in both halves: steps work both, and walking into either sets off the same */
+  for(const t of (D.triggers||[]).slice()){for(const d of t.does||[])if(d.rooms&&d.rooms.includes(r.id))d.rooms.push(other.id);if(t.when==='enter'&&t.room===r.id)D.triggers.push({...clone(t),id:newId(),room:other.id});}
+  return {room:D.rooms.length-1,from:R};}
 const movePoint=(m,i,x,y)=>attempt(m,D=>{if(!D.points[i])return false;D.points[i]=[snap(x),snap(y)];},[i]);
 const moveRoom=(m,r,dx,dy)=>attempt(m,D=>{const R=D.rooms[r];if(!R)return false;const set=new Set(R.pts);for(const h of R.holes||[])for(const i of h)set.add(i);for(const i of set)D.points[i]=[snap(D.points[i][0]+dx),snap(D.points[i][1]+dy)];});
 const addCorner=(m,a,b,x,y)=>{const D=of(m),n=nearSeg(D.points[a],D.points[b],x,y);if(n.t<.02||n.t>.98)return -1;let got=-1;return attempt(m,d=>{got=insertPoint(d,a,b,n.x,n.y);})?got:-1;};
@@ -204,6 +207,7 @@ function check(m,startRoom){const out=[];if(!has(m))return out;const D=m.drawn,W
   {const ids=new Set(D.rooms.map(r=>r.id));for(const t of D.triggers||[]){const nm=t.name||TRIGGER.when[t.when]||'A trigger';if(t.when==='enter'&&!ids.has(t.room))out.push({bad:false,text:nm+': the room it watches is no longer on the map.'});for(const d of t.does||[]){for(const r of d.rooms||[])if(!ids.has(r))out.push({bad:false,text:nm+': a room it works is no longer on the map.'});
       if(['open','shut','floor','ceiling','light','stop'].includes(d.act)&&!(d.rooms&&d.rooms.length))out.push({bad:false,text:nm+': the step "'+TRIGGER.act[d.act]+'" has no rooms chosen, so it will not be saved.'});if((d.act==='summon'||d.act==='wake')&&!d.group)out.push({bad:false,text:nm+': the step "'+TRIGGER.act[d.act]+'" names no group, so it will not be saved.'});}
      if((t.when==='use'||t.when==='take')&&!t.thing)out.push({bad:false,text:nm+': it names no thing, so it will not be saved.'});if(t.when==='clear'&&!t.group)out.push({bad:false,text:nm+': it names no group, so it will not be saved.'});}
+   D.rooms.forEach((r,i)=>{if(r.moves==='door'&&r.held&&!(D.triggers||[]).some(t=>(t.does||[]).some(d=>d.act==='open'&&(d.rooms||[]).includes(r.id))))out.push({bad:false,room:i,text:name(r,i)+' is a door that only opens when something opens it, and nothing does.'});});
    D.rooms.forEach((r,i)=>{if(r.moves==='lift'&&!(Number.isFinite(+r.low)&&+r.low<r.floor))out.push({bad:false,room:i,text:name(r,i)+' is a lift with nowhere lower to go: give it a low height under its floor.'});});}
   if(startRoom==null||startRoom<0)return out;
   /* what can be reached counts the map as it stands and as it ends up: floors and ceilings where triggers send them, lifts at the bottom of their ride */
@@ -221,7 +225,7 @@ const EXTRA=['name','light','sky','wall','roof','moves','low','key','held','glow
 const TRIGGER={when:{enter:'Someone walks into a room',use:'Someone uses a thing',take:'Someone takes a thing',clear:'A group of monsters is beaten'},
   act:{open:'Open doors',shut:'Shut doors',floor:'Move floors to a height',ceiling:'Move ceilings to a height',summon:'Bring in a group of monsters',wake:'Wake a group of monsters',say:'Show some words',light:'Set the light',quake:'Shake the ground',stop:'Stop a lift or crusher'}};
 const GLOWS=['flicker','pulse','strobe','blink'],MOVES=['door','lift','crusher'];
-function cleanTriggers(D,list){const ids=new Set(D.rooms.map(r=>r.id)),out=[],str=(v,n=80)=>String(v==null?'':v).replace(/[\x00-\x1f]/g,' ').trim().slice(0,n),num=v=>Number.isFinite(+v)?+(+v).toFixed(4):undefined;
+function cleanTriggers(D,list){const ids=new Set(D.rooms.map(r=>r.id)),out=[],str=(v,n=80)=>String(v==null?'':v).replace(/[\x00-\x1f]/g,' ').trim().slice(0,n),num=v=>v!=null&&v!==''&&Number.isFinite(+v)?+(+v).toFixed(4):undefined;
   for(const t of Array.isArray(list)?list:[]){if(!t||typeof t!=='object'||!TRIGGER.when[t.when])continue;const q={id:str(t.id,40)||newId(),when:t.when};
     if(t.name)q.name=str(t.name,60);if(t.when==='enter'){if(!ids.has(String(t.room)))continue;q.room=String(t.room);}else if(t.when==='clear'){if(!str(t.group,40))continue;q.group=str(t.group,40);}else{if(!str(t.thing,40))continue;q.thing=str(t.thing,40);}
     if(t.again)q.again=true;q.does=[];

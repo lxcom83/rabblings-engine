@@ -50,6 +50,14 @@ ok((()=>{try{F.level({size:[4,4],storeys:[{things:[]}]});return false;}catch(e){
  q.drawn.triggers=Dr.cleanTriggers(q,[{when:'enter',room:'s',does:[{act:'floor',rooms:['step'],to:3}]}]);
  ok(Dr.check(q,0).length===0,'but not once a trigger raises a step to it, nor a room only a lift goes down to: '+Dr.check(q,0).map(n=>n.text).join(' | '));
  q.drawn.rooms.find(r=>r.id==='lift').low=5;ok(Dr.check(q,0).some(n=>/lift/i.test(n.text)),'a lift with nowhere lower to go is reported');}
+// a room cut in two keeps what happened in it, in both halves; a step with no height is dropped, not sent to 0; names the editor's own list uses are known
+{const q=E.newMap('Split',20,12);q.grid=2;q.step=.25;Dr.addRoom(q,rect(2,2,10,6),{id:'big'});Dr.addRoom(q,rect(12,2,14,4),{id:'gate',moves:'door',held:true});
+ q.drawn.triggers=Dr.cleanTriggers(q,[{when:'enter',room:'big',does:[{act:'light',rooms:['big'],to:50},{act:'floor',rooms:['big'],to:null},{act:'say',text:'hi'}]}]);
+ ok(q.drawn.triggers[0].does.length===2,'a step to move a floor with no height given is dropped');
+ ok(Dr.check(q,0).some(n=>/nothing does/.test(n.text)),'a door only a trigger can open, with no trigger that opens it, is reported');
+ const r=Dr.split(q,[[6,2],[6,6]]);ok(!r.error&&q.drawn.triggers.length===2&&q.drawn.triggers.every(t=>t.does[0].rooms.length===2)&&new Set(q.drawn.triggers.map(t=>t.room)).size===2,'splitting a room leaves its trigger on both halves, and its steps working both');
+ q.storeys[0].things.push({x:3,y:3,kind:'prop',name:'crystals'},{x:4,y:3,kind:'lamp',name:'torch'},{x:5,y:3,kind:'prop',name:'Iron key'});const L=F.level(q);
+ ok(L.info.things.map(t=>t.kind).join()==='crystal,brazier'&&L.info.report.warnings.length===1&&/Iron key/.test(L.info.report.warnings[0]),'crystals and torch are known by those names too, and what is left out is said');}
 // ---- the show map ----
 const cf=JSON.parse(fs.readFileSync(R+'/ascension/maps/cinderfall.json','utf8')),C=F.level(cf),g=E.gameOfMap(JSON.parse(JSON.stringify(cf))),cm=g.maps[0];
 ok(cm.drawn.rooms.length===C.map.sectors.length&&C.map.sectors.length>=60,'Cinderfall opens in the editor with every room ('+C.map.sectors.length+')');

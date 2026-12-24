@@ -67,6 +67,7 @@ node tests/thunder.js
 node tests/quarantine.js
 node tests/ascension.js                                 # Ascension's pace and rules (ascension/feel.js)
 python3 tests/ascension_page.py [screenshots folder]    # Ascension's demo in a real browser
+python3 tests/ascension_kilnworks_win.py                # the first demo can still be won
 node tests/ascension_map.js                             # a map from the map editor turned into what Ascension plays, and the show map
 python3 tests/ascension_cinderfall.py [screenshots folder] # Cinderfall walked from its start to its rift in a real browser
 python3 tests/editor_ascension_page.py [screenshots folder] # the map editor's game settings and triggers, and playing a map from it

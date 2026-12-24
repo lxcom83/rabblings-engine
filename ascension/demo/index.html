@@ -43,7 +43,7 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
  <span class="slot on" data-s="0">1 Ember</span><span class="slot" data-s="1">2 Shards</span><span class="slot" data-s="2">3 Rift blast</span><span class="slot" data-s="3">4 Fists</span>
  <div id="cr"></div><span id="tally"></span>
 </div>
-<div id="touch"><div><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></div><div><button data-k="Next">⟳</button><button data-k="Fire">✦</button></div></div>
+<div id="touch"><div><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></div><div><button data-k="Use" id="tuse" title="Open doors, pull levers">E</button><button data-k="Next">⟳</button><button data-k="Fire">✦</button></div></div>
 <div id="over"><div><h1>Kilnworks</h1>
  The Kiln-King has sealed the rift. Find the <b>five elemental crystals</b> in his works, then reach the rift portal in his yard.<br><br>
  <b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>M</b> map.<br>
@@ -75,9 +75,11 @@ async function start(){
   addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||started)return;const d=e.data;
    if(d.type==='kilnworks')get(BASE+'ascension/demo/kilnworks.wad').then(r=>r.arrayBuffer()).then(b=>go(man,new Uint8Array(b),{})).catch(err=>{$('loading').textContent='Could not load the demo map: '+err.message;});
    if(d.type==='wad')go(man,new Uint8Array(d.bytes),{doom:true,map:d.map,label:d.label});
-   if(d.type==='level'&&d.level&&typeof d.level==='object')go(man,null,{level:d.level});   /* a map made in the map editor */
+   if(d.type==='level'&&d.level&&typeof d.level==='object'){try{sessionStorage.setItem('rab-asc-level',JSON.stringify(d.level));}catch(err){}go(man,null,{level:d.level});}   /* a map made in the map editor */
    if(d.type==='map'&&/^[a-z0-9-]+$/.test(d.name||''))get(BASE+'ascension/maps/'+d.name+'.json').then(r=>r.json()).then(j=>go(man,null,{level:j})).catch(err=>{$('loading').textContent='Could not load that map: '+err.message;});});
-  (parent!==window?parent:window.opener||parent).postMessage({type:'ready'},location.origin);return;}   /* in the engine menu's frame, or in a tab the map editor opened */
+  (parent!==window?parent:window.opener||parent).postMessage({type:'ready'},location.origin);
+  if(parent===window)setTimeout(()=>{if(started)return;let j=null;try{j=JSON.parse(sessionStorage.getItem('rab-asc-level')||'null');}catch(err){}if(j)go(man,null,{level:j});else $('loading').textContent='No map was sent. Open the game from the engine menu or the map editor.';},2500);   /* the tab the editor opened, after the editor has gone */
+  return;}   /* in the engine menu's frame, or in a tab the map editor opened */
  const named=/[?&]map=([a-z0-9-]+)/.exec(location.search);   /* one of our own maps, made in the map editor: ascension/maps/<name>.json */
  if(named)return go(man,null,{level:await (await get(BASE+'ascension/maps/'+named[1]+'.json')).json()});
  const wadBytes=new Uint8Array(await (await get(BASE+'ascension/demo/kilnworks.wad')).arrayBuffer());
@@ -201,7 +203,7 @@ function crossLines(ox,oy){ // walk-over triggers, tested against one fixed step
    triggers: when someone walks into a room, uses or takes a thing, or beats a group -> a list of things to do. */
 const middleOf=s=>{let x=0,y=0,n=0;for(const i of lv.linesOf(s)){const l=map.lines[i];for(const v of [l.v1,l.v2]){x+=map.vertices[v].x;y+=map.vertices[v].y;n++;}}return n?{x:x/n,y:y/n}:{x:0,y:0};};
 const PARTS=(info.parts||[]).map(p=>Object.assign({t:1+Math.random()*2,dir:0,want:'shut',auto:false,hold:0,stopped:false},p,middleOf(p.s))),partOf=new Map(PARTS.map(p=>[p.s,p]));
-const TRIGS=info.triggers||[],fired=new Set(),later=[];let shake=0,lastRoom=-2;
+const TRIGS=info.triggers||[],fired=new Set(),later=[],lit=new Map();let shake=0,lastRoom=-2;
 const after=(sec,f)=>later.push({at:clock+sec,f});
 const BODY=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]];
 function someoneIn(s){if(P.alive)for(const [ox,oy] of BODY)if(sec(P.x+ox*P.r,P.y+oy*P.r)===s)return true;for(const f of foes)if(!f.dead&&sec(f.x,f.y)===s)return true;return false;}
@@ -212,9 +214,9 @@ function tryDoor(p,mine){if(p.want==='open'){p.hold=4;return true;}
  if(p.key){if(!mine)return false;if(!P.keys.has(p.key)){say('This needs the '+p.key+' ward-stone.',1.5);sfx.play('dry',{gap:.3});return false;}}
  openDoor(p,false);return true;}
 function useOurs(){const c=Math.cos(P.yaw),sn=Math.sin(P.yaw);
- for(const it of items)if(it.kind==='lever'&&!it.used&&Math.hypot(it.x-P.x,it.y-P.y)<96&&Math.abs(it.z-P.z)<72){it.used=true;it.sp.material.color.setRGB(.35,.35,.35);sfx.play('lever');fire('use',it.id);return;}
+ for(const it of items)if(it.kind==='lever'&&!it.used&&Math.hypot(it.x-P.x,it.y-P.y)<96&&Math.abs(it.z-P.z)<72){it.used=true;it.sp.material.color.setRGB(.35,.35,.35);sfx.play('lever');fire('use',it.tid);return;}
  for(let d=20;d<=92;d+=12){const q=partOf.get(sec(P.x+c*d,P.y+sn*d));if(q&&q.kind==='door'){tryDoor(q,true);return;}}}
-function fire(when,key){for(const t of TRIGS){if(t.when!==when)continue;if((when==='enter'?t.sector:when==='clear'?t.group:t.thing)!==key)continue;if(fired.has(t)&&!t.again)continue;fired.add(t);for(const d of t.does)after(d.after,()=>act(d));}}
+function fire(when,key){if(key===''||key==null)return;for(const t of TRIGS){if(t.when!==when)continue;if((when==='enter'?t.sector:when==='clear'?t.group:t.thing)!==key)continue;if(fired.has(t)&&!t.again)continue;fired.add(t);for(const d of t.does)after(d.after,()=>act(d));}}
 function act(d){switch(d.act){
  case 'open':for(const s of d.sectors){const p=partOf.get(s);if(p&&p.kind==='door'){p.held=false;openDoor(p,true);}}break;
  case 'shut':for(const s of d.sectors){const p=partOf.get(s);if(p&&p.kind==='door')shutDoor(p);}break;
@@ -222,7 +224,7 @@ function act(d){switch(d.act){
  case 'summon':for(const f of foes)if(f.away&&f.group===d.group){f.away=false;f.dead=false;f.gone=false;f.sp.visible=true;f.t=0;f.z=H(sec(f.x,f.y)).floor;puff(f.x,f.y,f.z+f.k.h*.5,'#b070ff',14);sfx.play('way',{x:f.x,y:f.y,gap:.04});glow(f.x,f.y,f.z+f.k.h*.5,'#b070ff');wake(f,true);}break;
  case 'wake':for(const f of foes)if(!f.dead&&f.group===d.group){f.deaf=false;f.heard=true;wake(f);}break;
  case 'say':say(d.text,4.5);break;
- case 'light':for(const s of d.sectors){roomFx.delete(s);lv.setLight(s,d.to);}break;
+ case 'light':for(const s of d.sectors){roomFx.delete(s);lit.set(s,d.to);lv.setLight(s,d.to);}break;
  case 'quake':shake=1.4;sfx.play('quake');break;
  case 'stop':for(const s of d.sectors){const p=partOf.get(s);if(p)p.stopped=true;}break;}}
 function groupDown(g){if(!g)return;if(foes.every(f=>f.group!==g||(f.dead&&!f.away)))fire('clear',g);}
@@ -244,7 +246,7 @@ function stepParts(dt){
 /* a storm overhead: now and then the lightning lights every room under the sky */
 const skyRooms=(info.mood&&info.mood.storm?info.sectors:[]).map((q,i)=>q&&q.sky?i:-1).filter(i=>i>=0);let bolt=5+Math.random()*6,boltT=0;
 function stepStorm(dt){if(!skyRooms.length)return;bolt-=dt;if(bolt<=0){bolt=8+Math.random()*13;boltT=.5;sfx.play('thunder');const s=sec(P.x,P.y);if(s>=0&&info.sectors[s].sky)flash('rgba(215,225,255,.28)');}
- if(boltT>0){boltT-=dt;const on=boltT>0&&(boltT>.38||(boltT<.26&&boltT>.17));for(const s of skyRooms)if(!roomFx.has(s))lv.setLight(s,on?255:lv.baseLight(s));}}
+ if(boltT>0){boltT-=dt;const on=boltT>0&&(boltT>.38||(boltT<.26&&boltT>.17));for(const s of skyRooms)if(!roomFx.has(s))lv.setLight(s,on?255:lit.has(s)?lit.get(s):lv.baseLight(s));}}
 // which things belong in this game: normal difficulty, one player
 const inPlay=t=>!DOOM||(t.skill.normal&&!t.together);
 // ---------- moving and standing ----------
@@ -324,13 +326,13 @@ for(const t of info.things){const s=sec(t.x,t.y);if(s<0)continue;const z=H(s).fl
  if(t.type===21015){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp,lit:true};}
  if(t.type>=21016&&t.type<=21018){const key=['red','yellow','blue'][t.type-21016];it={kind:'key',key,sp:mk(glyphTex({red:'#ff5a4a',yellow:'#ffd84a',blue:'#5a9cff'}[key],1),22,12)};}
  if(t.type===21019)it={kind:'lever',sp:mk(T_LEVER,30,14),used:false};
- if(it){it.x=t.x;it.y=t.y;it.z=z;it.id=t.id||'';it.base=it.sp.position.y;items.push(it);}}
+ if(it){it.x=t.x;it.y=t.y;it.z=z;it.tid=t.id||'';it.s=s;it.base=it.sp.position.y;items.push(it);}}   /* tid: the name a trigger knows it by (a crystal's id is its own number) */
 const NEED=DOOM?0:Math.min(5,items.filter(q=>q.kind==='crystal').length);   /* how many crystals wake the rift */
 const exits=DOOM?info.actions.filter(a=>a.action==='exit'||a.action==='secretexit'):[];
 for(const a of exits){const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2],mx=(p.x+q.x)/2,my=(p.y+q.y)/2,nx=q.y-p.y,ny=-(q.x-p.x),L=Math.hypot(nx,ny)||1;   // the front of a Doom line is on its right
  const x=mx+nx/L*20,y=my+ny/L*20,s=sec(x,y);if(s<0)continue;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T_RIFT_ON,alphaTest:.3,fog:true}));sp.userData.h=80;scene.add(sp);sp.scale.set(80*S,80*S,1);place(sp,x,y,H(s).floor);
  items.push({kind:'rift',exit:true,x,y,z:H(s).floor,sp,base:sp.position.y});}
-if(DOOM)$('cr').style.display='none';
+if(DOOM)$('cr').style.display='none';if(!DOOM&&!OURS)$('tuse').style.display='none';   /* nothing to use in the first demo */
 $('cr').innerHTML=frames('crystals','angles').map((p,i)=>`<img src="${p}" alt="crystal ${i+1}" data-i="${i}">`).join('');
 
 // ---------- shots ----------
@@ -409,7 +411,7 @@ cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX
 cv.addEventListener('touchend',e=>{if(drag&&[...e.changedTouches].some(t=>t.identifier===drag[2]))drag=null;},{passive:true});
 cv.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
- b.addEventListener('touchstart',e=>{e.preventDefault();if(k==='Fire')firing=true;else if(k==='Next')pick((P.spell+1)%SLOTS);else keys[k]=true;});
+ b.addEventListener('touchstart',e=>{e.preventDefault();if(k==='Fire')firing=true;else if(k==='Next')pick((P.spell+1)%SLOTS);else if(k==='Use'){if(running){if(OURS)useOurs();else if(DOOM)tryUse();}}else keys[k]=true;});
  b.addEventListener('touchend',()=>{if(k==='Fire')firing=false;else keys[k]=false;});}
 
 // ---------- the player's hands ----------
@@ -541,16 +543,17 @@ function step(dt){clock+=dt;stepParts(dt);stepStorm(dt);
  // pickups
  const allCrystals=DOOM||P.crystals.size>=NEED;
  for(const it of items){if(it.taken)continue;if(it.sp.userData.h&&!it.fit){const im=it.sp.material.map.image;if(im&&im.width){const hh=it.sp.userData.h*S;it.sp.scale.set(hh*im.width/im.height,hh,1);place(it.sp,it.x,it.y,it.z+({crystal:10,key:10,heal:10,mana:10,shrine:4}[it.kind]||0));it.base=it.sp.position.y;it.fit=true;}}
+  if(it.s>=0&&lv.dynamic.has(it.s)){const z=H(it.s).floor;if(z!==it.z){it.z=z;place(it.sp,it.x,it.y,z+({crystal:10,key:12,heal:10,mana:10,shrine:4,lever:14}[it.kind]||0));it.base=it.sp.position.y;}}   /* it rides a floor that moves under it */
   it.sp.position.y=it.base+(it.kind==='deco'?0:Math.sin(clock*2.5+it.x)*.12);
   if(it.kind==='rift'){it.sp.material.map=allCrystals?T_RIFT_ON:T_RIFT_OFF;it.sp.material.rotation=allCrystals?clock*.8:0;}
-  const d=Math.hypot(P.x-it.x,P.y-it.y);if(d>(it.kind==='rift'?56:38)||!P.alive)continue;
-  if(it.kind==='key'){it.taken=true;scene.remove(it.sp);P.keys.add(it.key);sfx.play('key');flash('rgba(120,220,255,.3)');say('You take the '+String(it.key).split('-')[0]+' ward-stone.',2.5);fire('take',it.id);}
+  const d=Math.hypot(P.x-it.x,P.y-it.y);if(d>(it.kind==='rift'?56:38)||!P.alive)continue;if(OURS&&Math.abs(P.z-it.z)>72)continue;
+  if(it.kind==='key'){it.taken=true;scene.remove(it.sp);P.keys.add(it.key);sfx.play('key');flash('rgba(120,220,255,.3)');say('You take the '+String(it.key).split('-')[0]+' ward-stone.',2.5);fire('take',it.tid);}
   else if(it.kind==='crystal'){it.taken=true;scene.remove(it.sp);P.crystals.add(it.id);sfx.play('key');flash('rgba(120,220,255,.3)');
-   say(P.crystals.size<NEED?'Crystal '+P.crystals.size+' of '+NEED+'.':'Every crystal! The rift portal wakes.',3);fire('take',it.id);
+   say(P.crystals.size<NEED?'Crystal '+P.crystals.size+' of '+NEED+'.':'Every crystal! The rift portal wakes.',3);fire('take',it.tid);
    for(const im of document.querySelectorAll('#cr img'))im.classList.toggle('got',P.crystals.has(+im.dataset.i));}
-  else if(it.kind==='mana'&&P.mp<MAXM){it.taken=true;scene.remove(it.sp);const a=it.amount||35;P.mp=Math.min(MAXM,P.mp+a);sfx.play('mana',{gap:.05});say('+'+a+' mana',1.2);fire('take',it.id);}
-  else if(it.kind==='heal'&&P.hp<100){it.taken=true;scene.remove(it.sp);const a=it.amount||30;P.hp=Math.min(100,P.hp+a);sfx.play('heal');say('+'+a+' health',1.5);fire('take',it.id);}
-  else if(it.kind==='shrine'&&!it.used){it.used=true;it.sp.material.color.setRGB(.4,.4,.4);P.mp=MAXM;sfx.play('surge');say('The shrine fills your mana.',3);fire('take',it.id);}
+  else if(it.kind==='mana'&&P.mp<MAXM){it.taken=true;scene.remove(it.sp);const a=it.amount||35;P.mp=Math.min(MAXM,P.mp+a);sfx.play('mana',{gap:.05});say('+'+a+' mana',1.2);fire('take',it.tid);}
+  else if(it.kind==='heal'&&P.hp<100){it.taken=true;scene.remove(it.sp);const a=it.amount||30;P.hp=Math.min(100,P.hp+a);sfx.play('heal');say('+'+a+' health',1.5);fire('take',it.tid);}
+  else if(it.kind==='shrine'&&!it.used){it.used=true;it.sp.material.color.setRGB(.4,.4,.4);P.mp=MAXM;sfx.play('surge');say('The shrine fills your mana.',3);fire('take',it.tid);}
   else if(it.kind==='rift'){if(it.exit)continue;if(allCrystals){P.won=true;end(true);}else if(msgT<=0)say('The rift is sealed. '+(NEED-P.crystals.size)+' crystals to go.',2);}}
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent='';}
  $('hp').firstChild.style.width=P.hp+'%';$('mp').firstChild.style.width=P.mp/MAXM*100+'%';
@@ -587,7 +590,7 @@ function end(won){running=false;firing=false;try{document.exitPointerLock();}cat
   :won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.${score}<br><button id="again">Play again</button>`
   :`<h1>You fell in the Kilnworks</h1>Crystals found: ${P.crystals.size} of 5.${score}<br><button id="again">Try again</button>`;
  $('again').onclick=()=>location.reload();}
-if(OURS){$('over').firstChild.innerHTML=`<h1>${esc(map.name)}</h1>${esc(OPT.level.blurb||'A map made in the Rabblings map editor.')}<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and pull levers, <b>M</b> map.<br>Ember never runs out. Shards and Rift blast use mana.${NEED?' Find the '+NEED+' crystals, then reach the rift.':''}<br><span id="loading"></span><br><button id="go">Play</button> <button id="padbtn" style="margin-left:8px">Controller and keys</button>`;$('padbtn').onclick=()=>RabPad.openSetup();document.title='Rabblings Ascension: '+map.name;}
+if(OURS){$('over').firstChild.innerHTML=`<h1>${esc(map.name)}</h1>${esc(OPT.level.blurb||'A map made in the Rabblings map editor.')}${info.report.warnings.length?'<br><i>'+esc(info.report.warnings.join(' '))+'</i>':''}<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and pull levers, <b>M</b> map.<br>Ember never runs out. Shards and Rift blast use mana.${NEED?' Find the '+NEED+' crystals, then reach the rift.':''}<br><span id="loading"></span><br><button id="go">Play</button> <button id="padbtn" style="margin-left:8px">Controller and keys</button>`;$('padbtn').onclick=()=>RabPad.openSetup();document.title='Rabblings Ascension: '+map.name;}
 if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map.<br>Ember never runs out. Shards and Rift blast use mana. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
 $('loading').textContent='Ready.';$('go').disabled=false;
 $('go').onclick=()=>{$('over').style.display='none';running=true;sfx.start();try{cv.requestPointerLock();}catch(e){}};
