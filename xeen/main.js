@@ -1197,7 +1197,8 @@ async function runLines(sq,start,depth){
    case 34:addEdit({side:side.key,maze:sq.maze.id,kind:'wobj',i:p[0],x:p[1]>127?p[1]-256:p[1],y:p[2]>127?p[2]-256:p[2]});break;   // a wall picture moves
    case 35:addEdit({side:side.key,maze:sq.maze.id,kind:'surf',x:p[0]>127?p[0]-256:p[0],y:p[1]>127?p[1]-256:p[1],val:p[2]});break;   // the ground of a square changes
    case 42:{const mob=sq.maze.maze?sq.maze.maze.mob:sq.maze.mob,P=play(),id=side.key+':'+sq.maze.id+':',out=v=>v<0||v>31;   /* (game) 210b:1ff5: a monster counts while it stands inside the map, 0 to 31 both ways; one that is beaten, or that a script has put at 100,100, is gone. Whether it can be seen has nothing to do with it */
-    const alive=i=>{if(P.killed&&P.killed.has(id+i))return false;const q=(P.spawned&&P.spawned.get(id+i))||(mob&&mob.monsters[i]);return !!q&&!out(q.x)&&!out(q.y);};
+    const moved=i=>(sq.ev||mazeEvents(sq.maze.id)).lines.some(l=>l.op===16&&l.p[0]===i);   /* a heap of eight or more is not drawn yet (build3d.js), so nobody can fight it: those of it that no script moves don't stand in the way (Swords, maps 63 and 64) */
+    const alive=i=>{if(P.killed&&P.killed.has(id+i))return false;if(!(P.spawned&&P.spawned.has(id+i))&&world&&world.heaped&&world.heaped.has(sq.maze.id+':'+i)&&!moved(i))return false;const q=(P.spawned&&P.spawned.get(id+i))||(mob&&mob.monsters[i]);return !!q&&!out(q.x)&&!out(q.y);};
     const any=p[0]===255?(mob?mob.monsters.some((x,i)=>alive(i)):false):alive(p[0]);if(!any)next=p[1];break;}   // go on only while the monster(s) live
    case 44:{const id=p[0],P=play();if(!P.pack)P.pack=[];let g=null;   // a particular item (the game's numbering)
     if(id<35)g={cat:'weapons',id,mat:p[1],bonus:p[2]};else if(id<49)g={cat:'armour',id:id-35,mat:p[1],bonus:p[2]};else if(id<60)g={cat:'jewellery',id:id-49,mat:p[1],bonus:p[2]};

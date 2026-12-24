@@ -71,6 +71,8 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
   console.log('Special places');
   {const pg=await open(FX.playable({at:[23,5,12,0]}),CLASSIC);await pg.step('ArrowUp');ok(await pg.at()==='23,5,13','at the mine');await pg.keyboard.press('Space');await pg.waitForTimeout(700);ok(await pg.at()==='33,7,1','and in: Dwarf Mine 1, where the original puts you');
    await pg.go(23,2,2);await pg.keyboard.press('Space');await pg.waitForTimeout(400);ok(/other half/.test(await pg.textContent('#msg')),'a pyramid without the Darkside files says so');await pg.context().close();}
+  for(const n of [7,8]){const pg=await open(FX.playable({monsters:Array(n).fill([14,14])}));await pg.go(28,12,4);await pg.keyboard.press('Space');await pg.waitForTimeout(400);
+   ok(await pg.evaluate(()=>[27,28].filter(v=>(lab.play().marks.get(0x14)||new Set()).has(v)).join())===(n<8?'27':'28'),n<8?'one of seven on a square stands in the way until it is beaten':'one of a heap of eight, which is not drawn and no script moves, does not');await pg.context().close();}
   console.log('Doors');
   {const pg=await open(FX.playable({heroes:[['Test Robber',{cls:5,hp:40,skills:[0,4]}],['Test Knight',{cls:0,hp:40}]]}),CLASSIC);const north=async x=>{await pg.go(28,x,5,0);await pg.step('ArrowUp');return pg.at();};
    ok(await north(5)==='28,5,6','a door opens by walking');ok(await north(11)==='28,11,6','a secret way lets you through');ok(await north(7)==='28,7,5'&&await north(9)==='28,9,5'&&await north(13)==='28,13,5','a locked grate, a locked door and a thin wall do not');
