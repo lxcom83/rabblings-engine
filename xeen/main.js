@@ -1008,7 +1008,7 @@ async function openChest(c,sq,m){const P=play();P.picked=P.picked||new Set();if(
  const r=XeenDoors.picks(XeenDoors.thievery(m,gearAttr(m,'thievery')),c.L.chest|0,rollTo);if(r.trap&&c.L.trap){harm([m],c.L.trap,Math.floor(Math.random()*7));await splash();if(!classic.on())toast('A trap! '+m.name+' is hurt.');}
  if(window.xeenLayout)xeenLayout.draw(true);const tell=async(a,b)=>{const t=classic.H.word(a,b).replace('%s',m.name);if(classic.on())await classicNote(t);else toast(t.replace(/[\x00-\x1f]\d*/g,' ').replace(/Press any key\./,'').trim());};
  if(!r.open){adlib.play(adlib.N.no);await tell('unable to pick the',XeenOurs.lockHolds);return false;}
- P.picked.add(c.key);{const k=side.key==='clouds'?{16:62,73:119}:{15:57,73:119},id=thingOn(sq);if(k[id])game.chest={id,from:null,gen:game.gen,e:{side:side.key,maze:sq.maze.id,kind:'look',x:sq.x,y:sq.y,val:k[id]}};}   /* it glitters until the script is over, then stands open (chestShut) */
+ P.picked.add(c.key);{const k=side.key==='clouds'?{16:62,73:119}:{15:57,73:119},id=thingOn(sq);if(k[id])game.chest={id,from:null,gen:game.gen,e:{side:side.key,maze:sq.maze.id,kind:'look',x:sq.x,y:sq.y,val:k[id]}};}   /* it glitters until the script is over, then stands open (chestEmpty) */
  const e=XeenDoors.pickExp(c.L.chest|0,(m.level|0)+(m.levelTemp|0));m.exp=(m.exp||0)+e;adlib.play(adlib.N.door);await tell('picks the lock',XeenOurs.lockGives);return true;}
 /* resting as the original does (rest.js) */
 const resting=XeenRest.create({word:(a,b)=>classic.H.word(a,b),note:t=>classicNote(t),ask:t=>classicAsk(t),party:()=>play().party.members,play,stat:statNow,rnd:smithRnd,outdoors:()=>!!area.outdoors,pass:passTime,dream:()=>filmsOn()&&side.key!=='swords'?opening.dream():null,wake:m=>{setMax(m);XeenHealth.heal(m,m.maxHp);m.sp=m.maxSp;},begin:()=>{},end:()=>{play().rests=(play().rests|0)+1;},
@@ -1134,12 +1134,14 @@ async function gameEnding(which,gen){const P=play();P.won=P.won||{};P.won[which]
 function mirrorList(){const k=side.key==='dark'?'darkmirr.txt':'xeenmirr.txt';if(!game.mirrors)game.mirrors={};if(game.mirrors[k])return game.mirrors[k];
  let b=null;for(const sd of Object.values(sides)){b=(sd.cc&&sd.cc.get(k))||(sd.cur&&sd.cur.get(k));if(b)break;}return game.mirrors[k]=XS.readMirrors(b);}
 /* (game) 210b:262c: once its script is over an opened chest stands open for good */
-function chestShut(){const c=game.chest;game.chest=null;if(c&&c.gen===game.gen)addEdit(c.e);}
+/* emptied: it stands open and empty from here on, in the saved game too. It goes on glittering until the finds have been read, as in the original (seen side by side, Dwarf Mine 1) */
+function chestEmpty(){const c=game.chest;if(c&&!c.empty){if(c.gen!==game.gen){game.chest=null;return;}c.empty=true;addEdit(c.e);}}
+function chestDone(){if(game.chest){game.chest=null;flat.again();}}
 /* a script is one thing to a saved game: until it is over, leaving the page keeps the game as it stood when the script began, with nothing given, taken or used up.
    So a find can be neither lost nor had twice, however the script marks its place (or does not). What is saved on purpose inside a script (a shop, an ending) counts from there on */
 let midway=null;const begun=()=>{const a=advOf(side.key);return safePos&&advOf(safePos.side)===a?{a,gen:game.gen,text:saveText(a)}:null;};
-async function runScript(sq,start,depth=0){let mine=null;if(!depth){play().found=null;mine=midway=begun();}try{return await runLines(sq,start,depth);}finally{if(!depth){if(midway===mine)midway=null;if(classic.talk)classic.talk.done();chestShut();
-  const P=play(),L=P.found;P.found=null;if(L){P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;const shown=classic.fight.found(L,L.by==null?-1:L.by);saveGame();await shown;if(window.xeenLayout)xeenLayout.draw(true);}}}}
+async function runScript(sq,start,depth=0){let mine=null;if(!depth){play().found=null;mine=midway=begun();}try{return await runLines(sq,start,depth);}finally{if(!depth){if(midway===mine)midway=null;if(classic.talk)classic.talk.done();chestEmpty();
+  try{const P=play(),L=P.found;P.found=null;if(L){P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;const shown=classic.fight.found(L,L.by==null?-1:L.by);saveGame();await shown;if(window.xeenLayout)xeenLayout.draw(true);}}finally{chestDone();}}}}
 /* Classic: what a script finds is shown together when it ends ((game) 210b:25fb) */
 const lootOn=()=>classic.on()&&!!classic.fight,loot=()=>{const P=play();return P.found||(P.found={gold:0,gems:0,items:[],special:[]});};
 async function runLines(sq,start,depth){
@@ -1222,7 +1224,9 @@ async function runLines(sq,start,depth){
     const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
      let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const t=give(k,v);if(t)got.push(t);}
     toast(got.length?got.join(', ').replace(/(, )You find: /g,'$1'):'You find treasure.');break;}
-   case 17:if(await townService(p[0],sq)==='moved')return 'moved';break;
+   case 17:{/* what is done in a shop counts at once, even when the page is left while still inside; the kept text (midway) is renewed on the way out */
+     const kept=midway;midway=null;let r;try{r=await townService(p[0],sq);}finally{if(kept&&kept.gen===game.gen&&!midway){const now=begun();if(now&&now.a===kept.a){kept.text=now.text;midway=kept;}}}
+     if(r==='moved')return 'moved';break;}
    case 18:return 'exit';
    case 24:alterLine(top,p[0],p[1]);break;     // a line of this square's script changes (0: it does nothing any more)
    case 25:{const cx=p[0]>127?p[0]-256:p[0],cy=p[1]>127?p[1]-256:p[1],sub=sq.ev.lines.filter(x=>x.x===cx&&x.y===cy&&x.line>=p[2]&&(x.dir===4||x.dir===facing()));
@@ -1544,7 +1548,7 @@ const chestFrame=beat=>{const c=game.chest;if(c.from===null)c.from=beat;return 1
 const flatScene=beat=>{const m=hereMaze()||{id:0,style:'town',wallTypes:[],surfaceTypes:[]},x=Math.floor(player.x/S),y=Math.floor(-player.z/S),clouds=side.key==='clouds',id=m.id,mine=area.outdoors?area.mazes.filter(a=>a.maze===m):area.mazes;
  const odd=!clouds&&(id>=53&&id<=88&&id!==73||id>=113&&id<=120||[125,126,128,129].includes(id)),out=area.outdoors?15:clouds?(id>=25&&id<=27?7:0):odd?6:0,things=[],hung=[],monsters=[];
  for(const a of mine){const mob=a.maze.mob;if(!mob)continue;const X=a.gx*16,Y=a.gy*16;
-  for(const o of mob.objects){const n=mob.objectSprites[o.i];if(n!==undefined&&o.x>-100)things.push({x:X+o.x,y:Y+o.y,id:n,file:objFile(n),dir:o.dir&3,frame:game.chest&&n===game.chest.id&&X+o.x===x&&Y+o.y===y?chestFrame(beat):undefined});}
+  for(const o of mob.objects){let n=mob.objectSprites[o.i];const c=game.chest,lit=!!c&&(n===c.id||(c.empty&&n===c.e.val))&&X+o.x===x&&Y+o.y===y;if(lit)n=c.id;if(n!==undefined&&o.x>-100)things.push({x:X+o.x,y:Y+o.y,id:n,file:objFile(n),dir:o.dir&3,frame:lit?chestFrame(beat):undefined});}
   for(const o of mob.wallItems){const n=mob.wallSprites[o.i];if(n!==undefined)hung.push({x:X+o.x,y:Y+o.y,dir:o.dir&3,id:n,file:String(n).padStart(3,'0')+'.pic'});}}
  const t=XeenClock.now();for(const sp of world.mons?world.mons.values():[]){const u=sp.userData,A=u.anim;if(!sp.visible||u.dead||!A)continue;const att=A.att&&t<A.att.until,hurt=!att&&u.hurtUntil>t&&side.art.some(x=>x.get(A.file.replace(/\.mon$/,'.att')));
   monsters.push({x:u.gx,y:u.gy,bobs:u.stats.flying,file:att?A.att.file:hurt?A.file.replace(/\.mon$/,'.att'):A.file,frame:hurt?3:att?Math.min(A.att.n-1,Math.floor((t-A.att.from)/110)):XeenFightRules.picture(A.n,Math.floor(beat+A.phase),u.stats.sways),look:monsterLook(u,A,beat,t)});}

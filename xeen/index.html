@@ -84,6 +84,7 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
  #lay-wide .info{width:var(--pf);font-size:10px}#lay-wide .nm{display:none}#lay-wide .bar{margin-top:2px}#lay-wide .bar span{left:2px}#lay-wide .compass{right:76px}#lay-wide .dock button{width:48px;height:48px}
  body.lay-wide.bar-open #lay-wide{display:none!important}}   /* room for the toolbar or the party, not both */
 @media (max-height:500px){#lay-wide .info{display:none}}
+@media (pointer:coarse),(max-width:700px){body.lay-wide.lay-on #toast{top:112px}}
 @media (max-width:700px){#lay-wide .party{top:70px;left:8px;--pf:44px}#lay-wide .info{display:none}#lay-wide .compass{width:56px;height:56px;top:128px;right:8px}#lay-wide .compass b{font-size:16px}#lay-wide .purse{top:188px;right:8px}
  #lay-wide .dock{left:8px;right:auto;bottom:8px}body.lay-wide.lay-on #touch{bottom:66px}body.lay-wide.lay-on #mini{bottom:66px}body.lay-wide.lay-on #cbt{bottom:236px}}
 /* tools for making the page, not for playing: shown with ?dev in the address */
@@ -160,57 +161,57 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="../render/gamelooks.js"></script>
 <script src="../ui/menu.js"></script>
 <script src="../ui/loadscreen.js"></script>
-<script src="clock.js?v=20261224n"></script>
-<script src="xeen.js?v=20261224n"></script>
-<script src="combat.js?v=20261224n"></script>
-<script src="sound.js?v=20261224n"></script>
+<script src="clock.js?v=20261224p"></script>
+<script src="xeen.js?v=20261224p"></script>
+<script src="combat.js?v=20261224p"></script>
+<script src="sound.js?v=20261224p"></script>
 <script src="../mod/yaml.js?v=20261212d"></script>
-<script src="rules.js?v=20261224n"></script>
-<script src="script-data.js?v=20261224n"></script>
-<script src="ground.js?v=20261224n"></script>
-<script src="places.js?v=20261224n"></script>
-<script src="doors.js?v=20261224n"></script>
-<script src="heroes.js?v=20261224n"></script>
+<script src="rules.js?v=20261224p"></script>
+<script src="script-data.js?v=20261224p"></script>
+<script src="ground.js?v=20261224p"></script>
+<script src="places.js?v=20261224p"></script>
+<script src="doors.js?v=20261224p"></script>
+<script src="heroes.js?v=20261224p"></script>
 <script src="../audio/adlib.js"></script>
-<script src="music.js?v=20261224n"></script>
-<script src="effects.js?v=20261224n"></script>
-<script src="layout.js?v=20261224n"></script>
-<script src="ours.js?v=20261224n"></script>
-<script src="program.js?v=20261224n"></script>
-<script src="health.js?v=20261224n"></script>
-<script src="goods.js?v=20261224n"></script>
-<script src="spells.js?v=20261224n"></script>
-<script src="saves.js?v=20261224n"></script>
-<script src="screen.js?v=20261224n"></script>
-<script src="view3d.js?v=20261224n"></script>
-<script src="build3d.js?v=20261224n"></script>
-<script src="view-classic.js?v=20261224n"></script>
-<script src="screens-town.js?v=20261224n"></script>
-<script src="screens-hero.js?v=20261224n"></script>
-<script src="screens-magic.js?v=20261224n"></script>
-<script src="frame.js?v=20261224n"></script>
-<script src="fight-rules.js?v=20261224n"></script>
-<script src="warzone.js?v=20261224n"></script>
-<script src="fight-world.js?v=20261224n"></script>
-<script src="screens-fight.js?v=20261224n"></script>
-<script src="speech.js?v=20261224n"></script>
-<script src="screens-talk.js?v=20261224n"></script>
-<script src="screens-map.js?v=20261224n"></script>
-<script src="screens-inn.js?v=20261224n"></script>
-<script src="rest.js?v=20261224n"></script>
-<script src="classic.js?v=20261224n"></script>
-<script src="film.js?v=20261224n"></script>
-<script src="films-world.js?v=20261224n"></script>
-<script src="films-endings.js?v=20261224n"></script>
-<script src="films-places.js?v=20261224n"></script>
-<script src="screens-start.js?v=20261224n"></script>
-<script src="opening.js?v=20261224n"></script>
+<script src="music.js?v=20261224p"></script>
+<script src="effects.js?v=20261224p"></script>
+<script src="layout.js?v=20261224p"></script>
+<script src="ours.js?v=20261224p"></script>
+<script src="program.js?v=20261224p"></script>
+<script src="health.js?v=20261224p"></script>
+<script src="goods.js?v=20261224p"></script>
+<script src="spells.js?v=20261224p"></script>
+<script src="saves.js?v=20261224p"></script>
+<script src="screen.js?v=20261224p"></script>
+<script src="view3d.js?v=20261224p"></script>
+<script src="build3d.js?v=20261224p"></script>
+<script src="view-classic.js?v=20261224p"></script>
+<script src="screens-town.js?v=20261224p"></script>
+<script src="screens-hero.js?v=20261224p"></script>
+<script src="screens-magic.js?v=20261224p"></script>
+<script src="frame.js?v=20261224p"></script>
+<script src="fight-rules.js?v=20261224p"></script>
+<script src="warzone.js?v=20261224p"></script>
+<script src="fight-world.js?v=20261224p"></script>
+<script src="screens-fight.js?v=20261224p"></script>
+<script src="speech.js?v=20261224p"></script>
+<script src="screens-talk.js?v=20261224p"></script>
+<script src="screens-map.js?v=20261224p"></script>
+<script src="screens-inn.js?v=20261224p"></script>
+<script src="rest.js?v=20261224p"></script>
+<script src="classic.js?v=20261224p"></script>
+<script src="film.js?v=20261224p"></script>
+<script src="films-world.js?v=20261224p"></script>
+<script src="films-endings.js?v=20261224p"></script>
+<script src="films-places.js?v=20261224p"></script>
+<script src="screens-start.js?v=20261224p"></script>
+<script src="opening.js?v=20261224p"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
 <script src="../fx/fx.js?v=20261219b"></script>
 <script src="../ui/options.js"></script>
-<script src="settings.js?v=20261224n"></script>
+<script src="settings.js?v=20261224p"></script>
 <script src="../ui/skin.js?v=20261212d"></script>
 <script src="../input/pad.js?v=20261212d"></script>
-<script src="main.js?v=20261224n"></script>
+<script src="main.js?v=20261224p"></script>
 </body>
 </html>
