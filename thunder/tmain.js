@@ -40,6 +40,9 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',start:'Start Thunderscape',
   note:'Your own copy: the GOG copy\'s game.gog is enough to play. Add the installed game folder too for the start-up screens (its SHAPE folder), the sound effects (SOUND) and the music (MUSIC).'}],
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
+/* the Rabblings menu (tmenu.js) holds the game still: the world, its clock, timers and sound stop until Resume */
+var menuHold=false;
+function menuWait(ms){return new Promise(r=>{let left=ms,last=performance.now();const t=()=>{const n=performance.now();if(!menuHold)left-=n-last;last=n;if(left<=0)r();else setTimeout(t,Math.min(left,50));};setTimeout(t,Math.min(ms,50));});}
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
 async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
@@ -53,7 +56,7 @@ function frPush(e){if(e.type!=='move')FRQ.hit=true;if(FRQ.w){const w=FRQ.w;FRQ.w
  fc.addEventListener('contextmenu',e=>e.preventDefault());fc.addEventListener('wheel',e=>{e.preventDefault();frPush({type:'wheel',dy:e.deltaY,...at(e)});},{passive:false});
  addEventListener('keydown',e=>{if($('front').hidden)return;e.preventDefault();frPush({type:'key',key:e.key});});}
 function frontIO(){const fc=$('front').firstElementChild,g=fc.getContext('2d'),img=g.createImageData(320,200);
- return {show(S){S.rgba(img.data);g.putImageData(img,0,0);},wait:ms=>new Promise(r=>setTimeout(r,ms)),now:()=>performance.now(),
+ return {show(S){S.rgba(img.data);g.putImageData(img,0,0);},wait:ms=>menuWait(ms),now:()=>performance.now(),
   input(){return new Promise(r=>{if(FRQ.q.length)return r(FRQ.q.shift());FRQ.w=r;});},skip(){if(!FRQ.hit)return false;FRQ.hit=false;FRQ.q.length=0;return true;},
   sound(samples,rate){audio();MIX.remove('film');MIX.add('film',samples,rate);const h=MIX.play('film',{});return h?{stop(){h.stop();}}:null;}};}
 async function frontArt(){const pal0=T.readPalette(dat.get('genpal')),cache=new Map(),fonts=new Map(),films=new Map();
@@ -424,7 +427,7 @@ function foesStrike(){if(!fight)return;$('cbt').style.display='none';const near=
   const f=near[i++];if(f.state!=='chase'){one();return;}const live=party.filter(m=>m.hp>0);if(!live.length){partyFalls();return;}const m=live[Math.floor(Math.random()*live.length)];
   f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
   if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
-  else say2('The '+f.name+' misses '+m.name.split(' ')[0]+'.');drawParty();setTimeout(one,650);};
+  else say2('The '+f.name+' misses '+m.name.split(' ')[0]+'.');drawParty();menuWait(650).then(one);};
  one();}
 function endFight(msg){fight=null;setTimeout(musicNow,0);hudState.combat=null;$('cbt').style.display='none';say2(msg);drawParty();}
 /* ---------- the classic Combat Menu (combat.js has the rules, combat.yaml the menus and numbers) ----------
@@ -447,7 +450,7 @@ async function cPick(i){if(!fight||fight.busy||fight.panel||fight.who<0||fight.w
  if(ic.id==='spell'){const c=await spellPanel(m);if(c){m.cast=c;cGive(m,'spell');}else cShow('');return;}
  cGive(m,ic.id==='repeat'?(m.lastOrder||'none'):ic.id);}
 function cGive(m,order){m.order=order;m.lastOrder=order;log('  '+m.name+': '+CB.orderName(order));cNext();}
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const wait=ms=>menuWait(ms);
 async function cSay(t){log('  '+t);if(hudState.combat){hudState.combat.order=t;hudState.combat.tip='';}else say2(t);await wait((OPT.delay|0)*20);}   /* (game) the message delay: that many ticks of 50 a second */
 async function cRound(){if(!fight)return;fight.busy=true;const R=fight.round;hudState.combat.resolving=true;hudState.combat.icons=hudState.combat.icons.map(x=>x&&Object.assign({},x,{ok:false}));
  /* (game) everyone acts in order of initiative, highest first: a character Dexterity / 2 plus a roll under Dexterity, less
@@ -621,7 +624,7 @@ async function levelScreens(){if(!RULES||!party.some(canLevel)||!hudArt)return;c
  try{const sheets=party.map(sheetOf);for(const p of due){const c=sheets[party.indexOf(p)],g=levelGains(p),o={level:(p.level||1)+1,combat:g.combat,other:g.other,
    gain(){g.gain();Object.assign(c,{level:p.level,hp:p.hp,maxhp:p.max,mp:p.mp,maxmp:p.mmax});}};c.skills=p.skills=p.skills||{};await G.levelUp(c,sheets,o);p.weapon=CB.skill(p,CB.weaponSkill(p));}}
  catch(e){console.error(e);}$('front').hidden=true;busy=false;}
-function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);setTimeout(()=>levelScreens().catch(e=>console.error(e)),1200);}
+function cWon(){if(!fight)return;const msg='The way is clear.';fight=null;setTimeout(musicNow,0);hudState.combat=null;say2(msg);toast(msg);menuWait(1200).then(()=>levelScreens().catch(e=>console.error(e)));}
 
 let fallen=false;
 /* the whole party dead, as in the original: the nocturnal army (DEAD 0), then the words of the end (DEAD 1), then back to
@@ -880,7 +883,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     for(const c of cubes)if(c.id===n){let ch=false;c.sides=c.sides.map(v=>v===pic?(ch=true,pic+1):v===pic+1?(ch=true,pic):v);if(ch){redrawCube(c);k++;}}
     log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
    case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
-   case 1:await new Promise(r=>setTimeout(r,Math.min(10000,a[0]*100)));break;   /* (game 0x1e5f1a) wait n x 5 ticks of 50 a second */
+   case 1:await menuWait(Math.min(10000,a[0]*100));break;   /* (game 0x1e5f1a) wait n x 5 ticks of 50 a second */
    case 78:{const txt=slug(a[0]);if(HUD&&!LAB){if(txt)journal.push(txt);const heard=await heardVoice(a[0],txt);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
@@ -1075,7 +1078,7 @@ function regen(dt){if(fight||!party.length)return;const G=(RULES&&RULES.levels&&
   if(REGEN.n%250===0)condExpire();
   if(REGEN.n%(G.mana_every||250)===0)for(const m of party)if(m.hp>0&&m.mp<m.mmax)m.mp=Math.min(m.mmax,m.mp+1+Math.floor(Math.random()*Math.max(1,CB.scale(Math.trunc(m.st[2]/3),true))));
   if(REGEN.n%(G.health_every||500)===0)for(const m of party)if(m.hp>0&&m.hp<m.max)m.hp=Math.min(m.max,m.hp+((m.race==='troll')?2:1));}}
-function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(!M){V.render();return;}if(!$('front').hidden&&!LAB)return;   /* the start-up screens are showing: the world waits */regen(dt);
+function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(menuHold){if(M){drawView();hudDraw();}else V.render();return;}if(!M){V.render();return;}if(!$('front').hidden&&!LAB)return;   /* the start-up screens are showing: the world waits */regen(dt);
  if(fight)CLK.all+=dt*TICKS;else if(!hudState.screen){CLK.all+=dt*TICKS;CLK.ex+=dt*TICKS;}noteSeen();
  if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;

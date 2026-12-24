@@ -37,7 +37,7 @@ function create(cfg){
    do what each setting says. Everything starts on Classic. The panel that shows them (create's draw) is opened by the game. */
 function game(name,opts,apply){const P=create({key:'rabblings.'+name+'.how',opts,onChange:(s,k)=>{if(apply)apply(s,k);}});
   if(apply)try{apply(P.set,null);}catch(e){console.error(e);}
-  return {get set(){return P.set;},get:k=>P.set[k]==='r',choose(k,v){if(!opts.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;P.set[k]=v;try{localStorage.setItem('rabblings.'+name+'.how',JSON.stringify(P.set));}catch(e){}if(apply)apply(P.set,k);return true;},level:P.level,draw:P.draw};}
+  return {get set(){return P.set;},get:k=>P.set[k]==='r',choose(k,v){if(!opts.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;P.set[k]=v;try{localStorage.setItem('rabblings.'+name+'.how',JSON.stringify(P.set));}catch(e){}if(apply)apply(P.set,k);return true;},level:P.level,draw:P.draw,opts};}
 /* One settings key per game: RabOptions.store(game, legacyKeys) -> {get(name, fallback), set(name, value), all()}
    kept under "rabblings.<game>.settings". Older keys a game used before are read once and folded in. */
 function store(game,legacy){const key='rabblings.'+game+'.settings';let v={};
