@@ -76,7 +76,11 @@ class View{
     /* each 12-byte row: shading, start, lead, reach, then 16 and 16 (no light, a candle) or 15 (brighter): what those last two do
        was not found (the far dark is black in the original with any light) */
     if(!l&&b)l=Array.from({length:8},(_,i)=>{const o=i*12,s16=v=>v>32767?v-65536:v;return [b[o+2]&15,b[o],b[o+6]|b[o+7]<<8,s16(b[o+4]|b[o+5]<<8),b.length>=o+12?(b[o+10]|b[o+11]<<8):16];});
-    if(!l)l=[[5,56,3,-3,16],[4,46,3,-3,16],[2,39,4,-2,15],[1,30,4,0,15],[0,28,5,0,15],[0,21,6,0,15],[0,18,7,0,15],[0,18,7,0,15]];return this.sh=l.map(x=>[x[0],x[1],x[2],x[3]||0,x[4]===undefined?16:x[4]]);}
+    if(!l)l=[[5,56,3,-3,16],[4,46,3,-3,16],[2,39,4,-2,15],[1,30,4,0,15],[0,28,5,0,15],[0,21,6,0,15],[0,18,7,0,15],[0,18,7,0,15]];l=l.map(x=>x.slice());
+    /* fitted to the original on DOSBox (no light, candle, torch and lantern in two corridors, light by the distance along the floor):
+       a candle's and a torch's light fade more slowly than the file's numbers say */
+    if(!w.shades&&b&&!this.G.uw2){l[1][1]=38;l[2][1]=35;}
+    return this.sh=l.map(x=>[x[0],x[1],x[2],x[3]||0,x[4]===undefined?16:x[4]]);}
   /* how bright each of the 16 darkness steps is, from the game's LIGHT.DAT (the share of the colours' brightness each step keeps) */
   lightTable(){const L=this.G.lightmap,p=this.G.pals[0],out=[];if(!L||L.length<4096){for(let i=0;i<16;i++)out.push(1-i/15);return out;}
     const lum=c=>p[c*3]*.3+p[c*3+1]*.59+p[c*3+2]*.11;for(let l=0;l<16;l++){let a=0,t=0;for(let c=1;c<256;c++){const x=lum(c);if(x<20)continue;a+=lum(L[l*256+c]);t+=x;}out.push(a/t);}out[0]=1;return out;}
