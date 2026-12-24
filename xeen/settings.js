@@ -43,6 +43,8 @@ function create(ctx){const seeded=before(ctx.touch);
  const levels={};for(const k in ctx.levels)levels[k]={name:ctx.levels[k].name,why:WHY};
  const O=live=root.RabOptions.create({key:KEY,opts:OPTS,difficulty:{levels,order:Object.keys(levels),start:'classic'}}).set;
  if(seeded)for(const k in seeded)if(!(k in O)||seeded[k]!==O[k])O[k]=seeded[k];   /* where this browser keeps nothing */
+ /* choices that were still waiting when the page was closed */
+ if(O.later&&typeof O.later==='object'){for(const [k,v] of Object.entries(O.later))if(OPTS.some(o=>o.k===k)&&(v==='c'||v==='r'))O[k]=v;delete O.later;try{localStorage.setItem(KEY,JSON.stringify(O));}catch(e){}}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(O));}catch(e){}}
  const set=new Proxy(O,{get:(o,k)=>k==='screen'?(o.screen==='c'?'c':o.wide==='r'?'r':'x'):k==='light'?(o.light==='c'?'c':o.torch==='r'?'r':'x'):o[k],
   set(o,k,v){if(k==='screen'){if(v==='c')o.screen='c';else{o.screen='r';o.wide=v==='r'?'r':'c';}}else if(k==='light'){if(v==='c')o.light='c';else{o.light='r';o.torch=v==='r'?'r':'c';}}else o[k]=v;save();return true;}});
@@ -50,12 +52,14 @@ function create(ctx){const seeded=before(ctx.touch);
     fight or a conversation: they are shown as chosen, and wait (settle) until the page says it is free */
  const later=new Map(),WAITS=['screen','wide','art','look','move','fight'];
  const put=(k,v)=>{O[k]=v;save();ctx.apply({wide:'screen',torch:'light'}[k]||k);};
- function choose(k,v){if(!OPTS.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;later.delete(k);if(v===O[k])return true;if(WAITS.includes(k)&&ctx.busy&&ctx.busy()){later.set(k,v);
-   throw new Error(OPTS.find(o=>o.k===k).name+' changes as soon as the party has finished what it is doing.');}
-  put(k,v);return true;}
- function settle(){if(!later.size)return;const L=[...later];later.clear();for(const [k,v] of L)put(k,v);}
+ function choose(k,v){if(!OPTS.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;later.delete(k);if(v===O[k]){keepLater();return true;}if(WAITS.includes(k)&&ctx.busy&&ctx.busy()){later.set(k,v);
+   keepLater();return LATER;}
+  keepLater();put(k,v);return true;}
+ const LATER='Applied. What cannot change in a fight or a talk follows when it is over.',keepLater=()=>{if(later.size)O.later=Object.fromEntries(later);else delete O.later;save();};   /* kept too, so that closing the page first loses nothing */
+ const waits=k=>WAITS.includes(k)&&ctx.busy&&ctx.busy()?'Changes when this fight or talk is over.':'';
+ function settle(){if(!later.size)return;const L=[...later];later.clear();keepLater();for(const [k,v] of L)put(k,v);}
  const now=()=>Object.assign({},O,Object.fromEntries(later));
- const how={opts:OPTS,get set(){return now();},choose,mode(){const s=now(),n=OPTS.filter(o=>s[o.k]==='r').length;return n===0?'c':n===OPTS.length?'r':'mix';},all(v){for(const o of OPTS)try{choose(o.k,v);}catch(e){}}};
+ const how={opts:OPTS,get set(){return now();},choose,waits,mode(){const s=now(),n=OPTS.filter(o=>s[o.k]==='r').length;return n===0?'c':n===OPTS.length?'r':'mix';},all(v){for(const o of OPTS)try{choose(o.k,v);}catch(e){}}};
  return {set,how,settle};}
 /* words and numbers from the player's files, a mod or an imported save are plain text: nothing in them may turn into part of the page */
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));

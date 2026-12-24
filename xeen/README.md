@@ -38,6 +38,7 @@ Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, script
 
 - The window on the world is painted from the game's own flat pictures as the original paints it (`view-classic.js`), and matches it dot for dot wherever we compared the two.
 - It starts as the original does: the company signs, the opening film, the title picture and its menus, ten places to save, Adventurer or Warrior. Films play at towers, mines, dungeons, the sphinx and the town gates; the endings end with the score. A key, a click or a tap skips a film, but not an ending, as in the original. The CD's `INTRO.CC` holds most of them.
+- (ours) World of Xeen always begins in Vertigo, as the CD does. Outside Classic a new game may begin in Castleview on the Darkside instead.
 - Swords of Xeen has its own title, credits, winning and losing pictures, and its four special shops.
 - Sound: the game's recorded sounds, its songs and the AdLib effects (steps, doors, blows, spells), the last two played as its Sound Blaster Pro driver plays them, read from the driver in your files. Arrows and spells are seen to fly. Where the original says nothing, Classic says nothing.
 

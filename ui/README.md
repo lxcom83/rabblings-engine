@@ -27,10 +27,12 @@ const MENU = RabMenu.create({
     {id:'subs',  tab:'sound', label:'Subtitles', type:'toggle', def:true, get:()=>SET.subs, set:v=>setSubs(v)}],
   saves(box){ /* draw the saves, export and import into box */ },
   mods: {list:()=>MODS.map(m=>m.name), report:()=>REPORT},
-  ownMenu(){ /* open the original game's own menu, if it has one */ }
+  ownMenu(){ /* open the original game's own menu, if it has one */ },
+  leave(){ /* save, then go back to the engine page. If the game could not be kept: return {why, file(), go()} and the menu asks first */ }
 });
 ```
 
+- **A choice that has to wait** (for the end of a fight, say): give `how.waits(k)`, which returns a short sentence while it would wait. The menu shows it before the player chooses. `how.choose` may return a sentence to show instead of "Applied."
 - **`set(v)` must take effect at once and keep the value.** It is called when the player presses Apply, not before.
 - **`pause()` must stop everything,** and the game must not read keys while paused: the menu already keeps key presses from reaching the page.
 - **F10 opens the menu in every game** and cannot be remapped. Do not use F10 for anything else.

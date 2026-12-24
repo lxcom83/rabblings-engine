@@ -119,6 +119,8 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1
   savePad();capture=null;lastBtns=Object.assign({},now,{b0:true,b1:true});drawPanel();return;}
  const ctl=A.find(a=>a.id==='controls');if(ctl&&(pref.binds.controls||[]).some(hit)&&!(panel&&shown(panel))){releaseAll();openSetup();return;}
  const box=topMenu();
+ /* always: an action that also works while a dialog is open (the Rabblings menu's own button) */
+ if(box&&box!==panel&&(!G.active||G.active())){const a=A.find(a=>a.always&&a.press&&(pref.binds[a.id]||[]).some(hit));if(a){releaseAll();held[a.id]={pad:true};a.press();return;}}
  if(box){if(!menuWas){releaseAll();menuWas=true;focusEl(null);}
   if(!current(box)){const l=items(box),r=lastAt.get(box),keep=r&&t-r.t<700&&r.n===l.length&&l[r.i];   /* a dialog opens with its first button picked; one redrawn by a press keeps the place */
    if(l.length)focusEl(keep?l[r.i]:l.find(e=>e.classList.contains('on'))||l[0]);}
