@@ -17,7 +17,7 @@ const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float 
    colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
    16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the
    next; uPix is the size of one of the game's pixels on the screen, so the checker is as coarse as the original's. */
-const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
+const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec4 uXfer[4];uniform float uXf;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
  'float lev(vec4 s,float d){float g=(d+uLO)/uLU;if(g>s.z+0.5)return 16.0;return clamp(s.x+max(0.0,g*s.y*0.1767767+s.w),0.0,14.0);}'+
  'vec3 col(float i,float l){return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
  'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;float i=floor(c.r*255.0+0.5);'+
@@ -26,14 +26,14 @@ const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;unifor
  'if(uMode>1.5)k=col(i,0.0)*(1.0-0.25*clamp(vD/20.0,0.0,1.0));'+
  'else if(uMode>0.5){float f=floor(l);k=mix(col(i,f),col(i,f+1.0),l-f);}'+
  'else{vec2 p=floor(gl_FragCoord.xy/uPix);float q=mod(p.x+p.y,2.0);k=col(i,floor(l+(q>0.5?0.25:-0.25)+0.5));}'+
- 'gl_FragColor=vec4(k*(uKeep>0.5?1.0:vS)*uTint,uAlpha);}';
+ 'float al=uAlpha;if(uXf>0.5&&i>248.5&&i<252.5){vec4 x=uXfer[int(i-248.5)];k=x.rgb;al=x.a;}gl_FragColor=vec4(k*(uKeep>0.5?1.0:vS)*uTint,al);}';
 class View{
   constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
     this.V=RabView3D.create({onError:e=>{console.error(e);if(window.UWPage&&UWPage.msg)UWPage.msg('Something went wrong: '+(e.message||e));},parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
     /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
     this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'the original window',r:'the dungeon across the whole screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{this.V.setView({full:s.view==='r'});this.V.setUpscale(s.textures==='r'?'scale2x':'orig');if(this.onHow)this.onHow(s);});
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
-    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)},uVoid:{value:0},uTR:{value:0},uTile:{value:new THREE.Vector2(0,0)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
+    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)},uVoid:{value:0},uTR:{value:0},uTile:{value:new THREE.Vector2(0,0)},uXfer:{value:Array.from({length:4},()=>new THREE.Vector4(0,0,0,1))}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
   /* in the original's window (Classic, set by classic.js as win {x,y,w,h} in page pixels) the view is drawn only there,
      90 degrees across and as tall as that window is on the 4:3 screen; otherwise across the whole page, as before */
   size(){this.V.fit();const r=this.win;
@@ -66,7 +66,7 @@ class View{
   colourTex(hex){let t=this.tex.get(hex);if(!t){const r=parseInt(hex.slice(1,3),16),g0=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16),pal=this.G.pal;let best=1,bd=1e9;for(let i=1;i<256;i++){const e=(pal[i*3]-r)**2+(pal[i*3+1]-g0)**2+(pal[i*3+2]-b)**2;if(e<bd){bd=e;best=i;}}
     const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='rgb('+best+',0,0)';g.fillRect(0,0,4,4);t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.userData={w:4,h:4};this.tex.set(hex,t);}return t;}
   mat(t,o){o=o||{};const k=o.own?null:t.uuid+(o.two?'2':'')+(o.glow||'');if(k&&this.mats.has(k))return this.mats.get(k);
-    const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:Object.assign({map:{value:t},uTint:{value:new THREE.Color(1,1,1)},uAlpha:{value:1},uGlow:{value:o.glow||0},uKeep:{value:o.keep||0}},this.U),side:o.two?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.see});if(k)this.mats.set(k,m);return m;}
+    const m=new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:Object.assign({map:{value:t},uTint:{value:new THREE.Color(1,1,1)},uAlpha:{value:1},uGlow:{value:o.glow||0},uKeep:{value:o.keep||0},uXf:{value:o.xf||0}},this.U),side:o.two?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.see||!!o.xf});if(k)this.mats.set(k,m);return m;}
   geo(tris){const g=new THREE.BufferGeometry(),n=tris.p.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(tris.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(tris.u,2));g.setAttribute('sh',new THREE.Float32BufferAttribute(tris.s,1));g.setAttribute('lt',new THREE.Float32BufferAttribute(tris.l||new Array(n).fill(0),1));return g;}
   quad(q,pts,uvs,sh,lt){for(const i of [0,1,2,0,2,3]){const [x,y,z]=pts[i];q.p.push(x,z,-y);q.u.push(uvs[i][0],uvs[i][1]);q.s.push(sh);q.l.push(lt||0);}}
   /* which light a square has of its own: UW2 marks squares as lit and says how bright by level */
@@ -89,7 +89,18 @@ class View{
   /* how bright each of the 16 darkness steps is, from the game's LIGHT.DAT (the share of the colours' brightness each step keeps) */
   lightTable(){const L=this.G.lightmap,p=this.G.pals[0],out=[];if(!L||L.length<4096){for(let i=0;i<16;i++)out.push(1-i/15);return out;}
     const lum=c=>p[c*3]*.3+p[c*3+1]*.59+p[c*3+2]*.11;for(let l=0;l<16;l++){let a=0,t=0;for(let c=1;c<256;c++){const x=lum(c);if(x<20)continue;a+=lum(L[l*256+c]);t+=x;}out.push(a/t);}out[0]=1;return out;}
-  level(){this.clearLevel();const g=this.g,L=g.L,S=this.shades();this.lut();this.U.uAmb.value.forEach(v=>v.set(0,0,0,0));
+  /* The second game's see-through colours (palette 249-252 in some creatures' colour lists, as the Talorids' ring): the original
+     draws such a pixel as XFER.DAT's colour for the one behind it (a table of 256 for each: 249 reddens, 250 greens, 251 blues, 252
+     lightens; 253, the shadow, about halves and is drawn in ours as a checker). Ours lays each over what is behind as the
+     nearest blend, result = a x behind + b, a and b fitted to the table over the whole palette (within 9-18 of 255 per channel):
+     drawn as colour b / (1 - a) at cover 1 - a. On DOSBox (pair 20, level 33) the Talorid's ring is a dark see-through red and blue
+     over the dark hall; ours drew it at full cyan and violet */
+  xfer(){const X=this.G.uw2&&this.G.files.get('DATA/XFER.DAT'),p=this.G.pals[0];if(!X||X.length<1280)return null;const out=[];
+    for(let k=0;k<4;k++){let n=0;const sb=[0,0,0],sr=[0,0,0],sbb=[0,0,0],sbr=[0,0,0];
+      for(let c=1;c<248;c++){const r=X[k*256+c];n++;for(let h=0;h<3;h++){const b=p[c*3+h],v=p[r*3+h];sb[h]+=b;sr[h]+=v;sbb[h]+=b*b;sbr[h]+=b*v;}}
+      const a=[0,1,2].map(h=>(sbr[h]-sb[h]*sr[h]/n)/(sbb[h]-sb[h]*sb[h]/n)).reduce((x,y)=>x+y)/3,al=Math.min(.99,Math.max(0,a)),b=[0,1,2].map(h=>(sr[h]-al*sb[h])/n);
+      out.push(new THREE.Vector4(...b.map(v=>Math.min(1,Math.max(0,v/(1-al)/255))),1-al));}return out;}
+  level(){this.clearLevel();const g=this.g,L=g.L,S=this.shades();this.lut();{const x=this.xfer();if(x)this.U.uXfer.value=x;}this.U.uAmb.value.forEach(v=>v.set(0,0,0,0));
     this.root=new THREE.Group();this.scene.add(this.root);this.things=new THREE.Group();this.scene.add(this.things);this.walls();this.sync();}
   clearLevel(){for(const k of ['root','things'])if(this[k]){this.scene.remove(this[k]);this[k].traverse(o=>{if(o.geometry)o.geometry.dispose();});}this.objs.clear();for(const f of this.fx)this.scene.remove(f.m);this.fx=[];}
   walls(){const g=this.g,L=g.L,G=this.G;for(const c of this.root.children.slice()){this.root.remove(c);c.geometry.dispose();}const by=new Map();
@@ -102,11 +113,11 @@ class View{
   dropObj(o,v){this.things.remove(v.g);v.g.traverse(m=>{if(m.geometry&&m.geometry!==this.plane)m.geometry.dispose();if(m.userData.own)m.material.dispose();});}
   shows(o){if(o.npc)return true;if((o.id>=384&&o.id<448)||o.id===288||o.id===271||o.id===461||o.id===462||o.id===365)return !!o.ward;return !o.invis||(o.id>=366&&o.id<368);}
   sig(o){return o.npc?'n'+o.id:[o.id,o.tx,o.ty,o.x,o.y,o.z,o.heading,o.tex,o.owner,o.flags].join();}
-  billboard(t,o){if(!this.plane){this.plane=this.geo({p:[-.5,0,0,.5,0,0,.5,1,0,-.5,0,0,.5,1,0,-.5,1,0],u:[0,0,1,0,1,1,0,0,1,1,0,1],s:[1,1,1,1,1,1]});}const m=new THREE.Mesh(this.plane,this.mat(t,{own:true,two:true,glow:o&&o.glow,see:o&&o.see}));m.userData.own=true;m.userData.bill=true;return m;}
+  billboard(t,o){if(!this.plane){this.plane=this.geo({p:[-.5,0,0,.5,0,0,.5,1,0,-.5,0,0,.5,1,0,-.5,1,0],u:[0,0,1,0,1,1,0,0,1,1,0,1],s:[1,1,1,1,1,1]});}const m=new THREE.Mesh(this.plane,this.mat(t,{own:true,two:true,glow:o&&o.glow,see:o&&o.see,xf:o&&o.xf}));m.userData.own=true;m.userData.bill=true;return m;}
   setPic(m,t,flip,px){px=px||PX;m.material.uniforms.map.value=t;const d=t.userData,w=d.w/px,h=d.h/px;m.scale.set(flip?-w:w,h,1);m.userData.lift=d.hy!==undefined?-(d.h-d.hy)/px:0;m.userData.shift=d.hx!==undefined?(d.w/2-d.hx)/px:0;}
   make(o,t,tx,ty){const G=this.G,R=this.R,g=new THREE.Group(),x=tx+(o.x+.5)/8,y=ty+(o.y+.5)/8,z=o.z/32,am=this.amb(t);g.position.copy(V(x,y,z));
     const v={g,o};
-    if(o.npc){const c=G.crit.get(o.id-64);if(!c)return null;const f=this.critTex(o,c.anim('idle',0)[0]);if(!f)return null;const m=this.billboard(f);this.setPic(m,f,false,self.UW_CPX||(this.G.uw2?CPX:CPX1));g.add(m);v.npc=c;v.m=m;return v;}
+    if(o.npc){const c=G.crit.get(o.id-64);if(!c)return null;const f=this.critTex(o,c.anim('idle',0)[0]);if(!f)return null;const m=this.billboard(f,c.xf?{xf:1}:undefined);this.setPic(m,f,false,self.UW_CPX||(this.G.uw2?CPX:CPX1));g.add(m);v.npc=c;v.m=m;return v;}
     if(o.id>=320&&o.id<336)return this.door(o,t,tx,ty,v,am);
     if(o.id===366||o.id===367||o.id===358||o.id===353||o.id===354||(o.id>=368&&o.id<384))return this.decal(o,tx,ty,v,am);
     const md=R.model.get(o.id);if(md&&G.models[md.model]&&G.models[md.model].faces.length)return this.shape(o,md,v,t,am);

@@ -85,7 +85,9 @@ function readCritters2(files,dark){const as=files.get('CRIT/AS.AN'),cr=files.get
       const act={idle:0,walk:1,ready:2,attack1:3,attack2:4,attack3:5,die:7};
       r={anim(a,v){const o=an*512+act[a]*64+((v+4)&7)*8,n=Math.min(7,cr[o+7]),l=[];for(let i=0;i<n;i++)if(cr[o+i]!==255)l.push(cr[o+i]);return l.length?l:a==='idle'?[0]:this.anim('idle',v);},
         frame(n){if(pics.has(n))return pics.get(n);let p=0;while(p<7&&pg[an*8+p]!==255&&pg[an*8+p]<n)p++;
-          const b=files.get(nm+p.toString(8).padStart(2,'0'));let f=null;if(b){const o=u16(b,0x80+n*2);if(o&&o<b.length)f=critFrame(b,o,b.subarray((ap&3)*32,(ap&3)*32+32),dark);}pics.set(n,f);return f;}};}
+          const b=files.get(nm+p.toString(8).padStart(2,'0'));let f=null;if(b){const o=u16(b,0x80+n*2);if(o&&o<b.length)f=critFrame(b,o,b.subarray((ap&3)*32,(ap&3)*32+32),dark);}pics.set(n,f);return f;}}
+      /* does its colour list use the see-through colours 249-252 (drawn through XFER.DAT; view.js) */
+      {const b=files.get(nm+'00');if(b)r.xf=Array.from(b.subarray((ap&3)*32,(ap&3)*32+32)).some(v=>v>=249&&v<=252);}}
     cache.set(kind,r);return r;}};}
 
 /* ---------- levels ---------- */
