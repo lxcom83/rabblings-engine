@@ -98,8 +98,12 @@ class Film{
         case 0xd:this.say(a[0],a[1]);this.draw();speaking=E.voice(a[2]);break;
         case 3:await this.tick(a[0]*(a[0]>=999?500:1000));break;   /* a wait: a second a step (measured on DOSBox: the credits change page every 6.0 s on waits of 6; the death film holds 3.0-3.25 s on a wait of 3) */
         case 4:await this.playTo(a[0],false);break;
-        case 0xe:{/* lip-sync: while the line is still being spoken, play the last a frames over and over (a talking mouth) */
-          let done=false;speaking.then(()=>done=true);await this.tick(0);const end=this.at,from=Math.max(0,end-a[0]);if(end>from)while(!done){this.at=from;await this.playTo(end,false);}else await this.loopWhile(speaking);break;}
+        case 0xe:{/* lip-sync: while the line is still being spoken, play the last a[0] frames over and over (a talking mouth), then a[1] times
+             more. Measured on DOSBox with a Sound Blaster and the speech on (each recording found in the captured sound): after
+             "e 4,2" the next line comes about two loops after the voice ends (1.5 s later than when ours stopped with the voice);
+             over the whole intro this brings ours from 11 s short to 2.4 s long between the first line and the last */
+          let done=false;speaking.then(()=>done=true);await this.tick(0);const end=this.at,from=Math.max(0,end-a[0]);
+          if(end>from){while(!done){this.at=from;await this.playTo(end,false);}for(let r=0;r<(a[1]||0);r++){this.at=from;await this.playTo(end,false);}}else await this.loopWhile(speaking);break;}
         case 5:await this.loopWhile(speaking);this.at=0;this.opened=null;break;   /* the end of a segment: frames count again from 0 */
         case 6:k=this.script.length;break;
         /* repeat: play the last n frames (n is the command's stamp) a[0] more times. Measured on DOSBox with the death film (36 frames
