@@ -86,7 +86,7 @@ class Film{
     else if(a){const f=a.frame(this.at),[dx,dy]=a.shift||[0,0];for(let y=0;y<Math.min(200,a.h);y++){const Y=y+dy;if(Y<0||Y>=200)continue;for(let i=0;i<Math.min(320,a.w);i++){const X=i+dx;if(X>=0&&X<320)px[Y*320+X]=f[y*a.w+i];}}}
     const o=this.over;if(o){const f=o.a.frame(o.at);for(let i=0;i<64000;i++)if(f[i])px[i]=f[i];}
     return px;}
-  async tick(ms){const E=this.env;for(let left=ms;left>0;left-=50){if(E.skip())throw 'skip';await E.wait(Math.min(50,left));}}
+  async tick(ms){const E=this.env;if(ms>0&&this.sinceVoice!=null)this.sinceVoice++;for(let left=ms;left>0;left-=50){if(E.skip())throw 'skip';await E.wait(Math.min(50,left));}}
   /* panoramas step a frame at a time at the part file's own rate (seen on DOSBox: the ending's pan up the window, 160 steps of
      part 2 at 32 a second, takes 5 s; its pan along the sunset, 99 steps at 10 a second, 10 s) */
   release(){if(this.held){this.held=null;if(this.anim)this.pal=this.anim.pal;}}
@@ -107,7 +107,14 @@ class Film{
       switch(c.cmd){
         case 0:this.say(a[0],a[1]);this.draw();break;
         case 0xd:this.say(a[0],a[1]);if(E.words&&!E.words(a[2]))this.text=[];   /* a spoken line: no words under the picture unless asked for */
-          this.draw();speaking=E.voice(a[2]);break;
+          this.draw();
+          /* the first game starts no new recording while one is still playing: the line goes on without its voice. Measured on
+             DOSBox with a Sound Blaster, speech and music on, twice: the intro's line 3 comes as its segment's end has waited out
+             28.VOC (line 4 comes 6.4 s after 28 began, 3.5 s of voice and 3.2 s of frames), and 29.VOC is never heard. Taken here as:
+             a line asked for within a frame of the last recording ending gets no voice (the sound card still busy); no other line
+             of the intro comes that soon after one (each other has a talking mouth's loops after its voice) */
+          if(!this.uw2&&(this.vbusy||this.sinceVoice!=null&&this.sinceVoice<=1))break;
+          speaking=E.voice(a[2]);{const sp=speaking;this.vbusy=true;this.sinceVoice=null;sp.then(()=>{if(speaking===sp){this.vbusy=false;this.sinceVoice=0;}});}break;
         case 3:await this.tick(a[0]*(a[0]>=999?500:1000));break;   /* a wait: a second a step (measured on DOSBox: the credits change page every 6.0 s on waits of 6; the death film holds 3.0-3.25 s on a wait of 3) */
         case 4:await this.playTo(a[0],false);break;
         case 0xe:{/* lip-sync: while the line is still being spoken, play the last a[0] frames over and over (a talking mouth), then a[1] times
