@@ -50,7 +50,10 @@ function readFont(b){if(!b||b.length<12)return null;const size=u16(b,2),space=u1
   return {h,space,chars,gap:0,
     width(s){let x=0;for(const ch of s){const c=chars[ch.charCodeAt(0)];x+=ch===' '?space:c?c.w+this.gap:space;}return x;},
     draw(px,W,H,s,x0,y0,col){let x=x0;for(const ch of s){const c=chars[ch.charCodeAt(0)];if(ch===' '||!c){x+=space;continue;}for(let y=0;y<h;y++)for(let i=0;i<c.w;i++)if(c.bits[y][i]){const X=x+i,Y=y0+y;if(X>=0&&Y>=0&&X<W&&Y<H)px[Y*W+X]=col;}x+=c.w+this.gap;}return x;},
-    wrap(s,maxw){const words=s.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(cur&&this.width(t)>maxw){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);return lines;}};}
+    wrap(s,maxw){const words=s.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(cur&&this.width(t)>maxw){let k=0;while(cur.endsWith(' ')&&this.width(cur)>maxw){cur=cur.slice(0,-1);k++;}lines.push(cur.trimEnd());cur=' '.repeat(k)+w;}else cur=t;}if(cur)lines.push(cur);return lines;}};}
+    /* (a break at a double space: the original breaks at the last space whose row still fits, spaces included, and any spaces left start
+       the next row: Ironwit (level 2) "blueprints?" / " Ach, me blueprints", where the row with its space is too wide; Biden (level 4)
+       "area." / "Please listen", where it fits) */
 
 /* ---------- which films there are ---------- */
 const oct=n=>n.toString(8).padStart(3,'0'),oct2=n=>n.toString(8).padStart(2,'0');
