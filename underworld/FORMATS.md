@@ -48,3 +48,9 @@ Everything below was measured on DOSBox screenshots of the GOG originals or read
 - **LEV.ARK, second game**: block 160 + level is the map (a byte a square, low nibble 1-9 a seen square's type, 0 or 10/11 not drawn); block 240 + level the map's notes, 54-byte records: 50 letters ending in 0, the x of the words, and their height from the screen's foot (the letters' tops at y = 199 - that). The first game's blocks 27 + level and 36 + level are read the same way.
 - **The second game's map**: the pin is five pixels (an orange cross, 251 and 252) above the square; the notes in colour 78; no marks for doors.
 - **SHADES.DAT**: 8 rows of 12 bytes: shading, start, lead (signed), reach, then 16 and 16 (rows 0-1) or 16 and 15 (rows 2-7), whose use was not found. The first game's lights' rows are their brightness from OBJECTS.DAT's light table (0xd62): candle 1, torch 2, taper 3, lantern 4.
+
+## Added in the fourth pass
+
+- **Films (CS*.N00 scripts)**: command 7, "repeat", plays the last n frames again a[0] times, n being the command's frame stamp (the death film: 36 frames at 10 a second, then the last 5 frames ten times); command 3 waits a[0] steps of about 1.08 s (999: until a key). Measured on DOSBox at 20 frames a second.
+- **Conversation text**: a "say" ending in \m is followed by [MORE] and a key; block 7 strings 0 and 1 are "You cannot talk to that!" and "You get no response.".
+- **CURSORS.GR** (both games): 0 the cross, 1-8 the moving arrows (1 up, 2 down, 3 left, 4 right, 5/6 turn left/right, 7/8 forward and turn), 9 the red circle, 10 the blue cross, 11 the red X, 12 the quill (map), 13 the anvil, 14 a tall quill, 15-18 small marks.

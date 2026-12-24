@@ -87,6 +87,31 @@ Still differs or not checked:
 - "You cannot talk to that!" (with "!", block 7 string 0) is what the second game says when you try to talk to someone walking past; ours says the "." line.
 - **Not reached in the original**: the story past the first levels and both games' endings (a full playthrough in DOSBox was not possible in this pass; ours plays the first game to its end). **Not checked**: the second game's trade places' things (no barter was reached: everyone in the castle waits for Lord British's speech), creatures standing still (the game was not frozen: creatures were caught in the first frames after loading instead).
 
+
+## Fourth pass, 24 December 2026 (what the third pass left open)
+
+| Item | Result |
+|---|---|
+| Barter refusals | Fixed: tried again and again with Shak on DOSBox: with nothing offered he always says the first line ("Are ye joking with me?"), with something offered but not enough always the line before the "yes" line ("No, I do not like this deal."); no weariness after four tries. Ours now chooses the same way (it picked at random) |
+| "You cannot talk to that!" | Fixed: block 7's first two strings are the talk refusals. On DOSBox, Nell and Patterson walking to the speech (goal 8) both said "You cannot talk to that!"; ours now says it for anyone of the second game on goal 8, and for anyone without a conversation. After the speech a guard on his rounds did talk, so the rule may be narrower than goal 8 (not settled) |
+| Taper | Fixed: lights as a torch (the original, measured; the game's own table says 3) |
+| Light | Improved: a candle's and a torch's light fade more slowly than SHADES.DAT says (shading 38 and 35, fitted): over five lights in two corridors ours is now 12.4 steps off in all (19.4 before). Left: a lantern close by is still about 0.9 of a step brighter in ours, and two squares down the second corridor ours is up to 1.5 steps darker with a candle or torch. No single rule found for both |
+| Second game's map | Fixed: the pin has a blue-grey needle (colour 250) slanting down and right, the same whichever way you face (it was the "blue mark by the bed"); water in three blues (177-179) |
+| The mouse pointer | Fixed: the original draws its own pointer (CURSORS.GR) centred on the mouse: in the 3D window one of nine arrows by column and row (first game: columns at x 109 and 168, rows at y 88 and 110; second: x 85 and 156, y 93 and 120, measured by sweeping the mouse on DOSBox), the cross (0) elsewhere and while talking, the quill (12) on the map, the thing in the hand. Ours now draws the same over the screen and hides the system pointer there |
+| Weight number | Matches: the original's 50 (first game) and 63 (second) are its saved characters' strength x 20 / 10 and (300 + strength x 13) / 10 with empty packs, as ours works it; the numbers differed only because the test characters differed |
+| Message scroll's rolled ends | Matched by rule (two steps for each new list of answers, one for each line scrolled off); ours now starts straight after loading, as the original |
+| Death | Fixed: the death film now plays inside the play screen (the film's window picture, 172 x 124 from (74, 38), drawn at (52, 9); pixel for pixel), and as long as the original's (measured at 20 frames a second: the skulls 3.3 s, the eyes glinting 5.8 s, still 3.25 s, a 0.6 s fade to black, then the main menu). The film's repeat command now repeats the last frames (it restarted the whole film, three times as long) and a wait step is about 1.08 s (it was 0.5 s; the intro and credits use the same waits, so they are now longer too: not re-measured) |
+| Talking (both games): the paper | Fixed, measured over Lord British's whole speech in the second game: words ending in the script's \m mark stop with [MORE] (colour 18) on the 13th row until a key, then a blank row; otherwise 13 rows; the sides roll a step for each row gone past the top; the portrait and name stay the speaker's of the words on the paper; the second game's inks: the talker's first words 118, later ones 117, yours 104, a narrator's 1; its wrap width 193. All six screens of the speech now match pixel for pixel apart from the pointer |
+| Talking: long answers | Fixed: an answer too long for one row runs on from the scroll's left edge; the second game's answers start at x 8 during a talk (seen with Nell) |
+| Story | Played in the original: Lord British's speech (it starts by itself on reaching him), the Guardian's film, the castle after it (a save made there: /home/claude/dos/post_speech2) |
+
+Still differs or not done (and why):
+- **Light**: the remaining step or so above (lantern close by, candle and torch two squares down one corridor).
+- **Far end of a corridor 3 pixels off, a ledge 4 pixels lower**: measured again by parts of the picture: the near walls and the far end want different corrections (position about 1/16 of a square and the lens's centre together), so it looks like the lens fit of the first pass took up a small error in where the player stands. Refitting the lens and the eye over all the pairs at once was not done.
+- **The second game's trade places**: no one in the castle offers to trade, before or after the speech (Nell, a guard tried in the original; every castle talker searched three answers deep in ours), so its things' places in a trade were not seen.
+- **Both endings in the original**: not reached (they need the whole game played; no save near either end exists). Ours plays the first game's ending film; the second's is still not called.
+- **Creatures frozen**: done by catching the first frames after loading (the options screen also stops play with the window still shown); the creature light was compared that way (third pass).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
