@@ -56,7 +56,8 @@ const SND=QSOUND();let files0exe=null;let musicOn=0;
 let scene2d=null,files={},D=null,cab=null,CB=null,BAYS=[],TH=null,TK=null,GM=null,FACE=null,DGOODS=null;const keys={};
 function go(s){scene2d=s;if(s&&s.enter)s.enter();}
 /* CD music: track 2 with the cab's arrival at start-up, then each district's own (district + 2) while driving */
-function music(n){if(musicOn===n)return;musicOn=n;if(!n){SND.stopMusic();return;}if(audio)SND.track(audio(n));}
+let musicGate=()=>true;   /* the Rabblings menu can turn the CD music off */
+function music(n){if(musicOn===n)return;musicOn=n;if(!n||!musicGate()){SND.stopMusic();return;}if(audio)SND.track(audio(n));}
 async function boot(){
  const exe=await src('SKIPIT.EXE');files0exe=exe;
  files={gametek:await img('GAMETEK'),ieglow:await img('IEGLOW'),title:await fli('TITLE'),drake:[],intro:await fli('INTRO'),cab:await img('CABINTRO'),
@@ -87,7 +88,8 @@ function menuScene(){music(0);SND.stopEngine();return QSTART.menu(files.option,f
   else if(k==='save'&&D)go(QSAVE.scene('save',{img:files.savescr,font:files.savefont,onDone:()=>{if(QSAVE.notes.length)NOTE=QSAVE.notes.splice(0).join(' ');go(menuScene());},
     make:()=>({district:D.no,x:P.x,z:P.z,yaw:P.yaw,time:G.time,st:Object.fromEntries(['money','armour','ammo','owned','armourKind','nitro','battery','kills','jobsDone','exitOpen','ammoOf','gun','ammoMax','armourMax','batteryKind'].map(k=>[k,GM.st[k]]))})}));
   else if(k==='load')go(QSAVE.scene('load',{img:files.loadscr,font:files.savefont,onDone:()=>go(menuScene()),
-    load:async v=>{await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,D.no===5?99:0.5);P.y=(g==null?0:g)+HOVER;}}));}});}
+    load:loadGame}));}});}
+async function loadGame(v){await enterDistrict(v.district,v.st);Object.assign(P,{x:v.x,z:v.z,yaw:v.yaw,vel:0});G.time=v.time||0;const g=D.groundAt(P.x,P.z,D.no===5?99:0.5);P.y=(g==null?0:g)+HOVER;}
 /* the order of play (the program's list): Old Kemo, Downtown Core, The Parklands, The Projects, The Wharf, The Underground */
 let ORDER=[1,0,2,3,4,5];const NAMES={},MUSIC={};
 /* where a new game starts (game, from its memory: Old Kemo, square 135.5, 19.5, facing east); the ruleset can change it */
@@ -231,8 +233,10 @@ function RULESET_VERSION(){return RULESET&&RULESET.version||1;}
 
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;keys[e.code]=true;SND.unlock();if(scene2d&&scene2d.key)scene2d.key(e);if(/^Arrow|Space|^Alt|^Control|^F[1-3]$/.test(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
+/* menuHold: the Rabblings menu (qmenu.js) is open, so the scene is drawn but nothing moves */
+var menuHold=false;
 let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
- if(!scene2d)return;S.hole=-1;if(scene2d.tick)scene2d.tick(dt);scene2d.draw(S);S.present();
+ if(!scene2d)return;S.hole=-1;if(scene2d.tick&&!menuHold)scene2d.tick(dt);scene2d.draw(S);S.present();
  if(Q.get('debug'))$('hud').textContent=`x ${(P.x*64)|0} y ${(P.z*64)|0} sq ${(P.x/8).toFixed(1)},${(P.z/8).toFixed(1)}`;}
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; the scenes draw the view themselves */
 window.qlab={P,walk:()=>walkable(D),get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};
@@ -246,6 +250,10 @@ if(window.RabPad)RabPad.setup({game:'quarantine',active:()=>!!(scene2d&&scene2d.
  {id:'lookL',label:'Look out of the left window',key:'F1',pad:['b4']},{id:'lookA',label:'Look ahead',key:'F2',pad:['b10']},{id:'lookR',label:'Look out of the right window',key:'F3',pad:['b5']},
  {id:'yes',label:'Yes (to a passenger)',key:'KeyY',pad:['b12']},{id:'no',label:'No (to a passenger)',key:'KeyN',pad:['b13']},{id:'eject',label:'Eject the passenger',key:'KeyE',pad:['b11']},
  {id:'map',label:'Map',key:'KeyM',pad:['b8']},{id:'horn',label:'Horn',key:'KeyH',pad:[]},{id:'menu',label:'Menu',key:'Escape',pad:['b9']}]});
+/* the Rabblings badge and menu (qmenu.js) */
+if(window.QMenuSetup)QMenuSetup({SND,HOW,V,keys,QSAVE,hold:b=>{menuHold=b;if(b){for(const k in keys)keys[k]=false;}else last=performance.now();},
+  musicGate:f=>{musicGate=f;},musicAgain:()=>{const n=musicOn;musicOn=-1;music(n);},
+  load:async v=>{await loadGame(v);go(cityScene());},ownMenu:()=>{if(files&&files.option)go(menuScene());},mods:()=>({MODS,MODREPORT})});
 /* any failure reaches the player in words */
 addEventListener('error',e=>{const m=$('loadmsg');if(m&&$('load').style.display!=='none')m.textContent='Something went wrong: '+(e.message||e);else{$('hud').textContent='Something went wrong: '+(e.message||e)+'. Press Escape for the menu.';}});
 })();

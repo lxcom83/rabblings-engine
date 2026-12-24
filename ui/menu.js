@@ -47,7 +47,7 @@ const css=skin=>`
 .rab-menu header b{font-size:22px;letter-spacing:.04em;color:#f1d79a}
 .rab-menu header small{display:block;color:#b8a47c;font-size:13px}
 .rab-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:6px 12px 0}
-.rab-tabs button{min-width:150px;padding:0 18px;height:38px;white-space:nowrap;border:0;color:#d9c79f;font:inherit;cursor:pointer;background:url(${skin}buttons/tab-off.webp) center/100% 100%}
+.rab-tabs button{flex:1 1 0;min-width:0;padding:0 10px;height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;color:#d9c79f;font:inherit;cursor:pointer;background:url(${skin}buttons/tab-off.webp) center/100% 100%}
 .rab-tabs button.on{background-image:url(${skin}buttons/tab-on.webp);color:#fff1c8}
 .rab-body{flex:1;overflow:auto;padding:12px 18px;border-top:1px solid #6b5230;min-height:220px}
 .rab-body h4{margin:12px 0 4px;color:#f1d79a;font-size:15px;font-weight:normal}
@@ -99,6 +99,16 @@ function create(cfg){
   const store=root.RabOptions?root.RabOptions.store(game):{get:(n,f)=>f,set:()=>{}};
   if(!document.getElementById('rab-menu-css')){const s=document.createElement('style');s.id='rab-menu-css';s.textContent=css(skin);document.head.appendChild(s);}
   const acts=cfg.controls||[];
+  /* With the shared controller module (input/pad.js) the actions, keys and controller buttons are its own: it does the
+     remapping, and this tab only shows and changes them. Without it, the menu remaps keys itself (below). */
+  const PAD=()=>cfg.pad&&root.RabPad&&root.RabPad.started&&root.RabPad.keys?root.RabPad:null;
+  const C={
+    list:()=>{const R=PAD();return R?R.actions.map(a=>({k:a.id,name:a.label})):acts;},
+    keys:k=>{const R=PAD();if(R)return (R.keys[k]||[]).slice(0,2);const a=acts.find(x=>x.k===k);return a?keysOf(a,remap):[];},
+    defKeys:k=>{const R=PAD();if(R)return R.defaultKeys(k).slice(0,2);const a=acts.find(x=>x.k===k);return a?a.keys.slice(0,2):[];},
+    pads:k=>{const R=PAD();return R&&R.prefs?(R.prefs.binds[k]||[]).slice(0,2):null;},
+    defPads:k=>{const R=PAD();return R?R.defaultPad(k).slice(0,2):[];},
+  };
   /* remaps: {action: [code, code]} for the actions the player changed; the rest keep the game's own keys */
   let remap=(()=>{const v=store.get('keys',null);return v&&typeof v==='object'?v:{};})();
   const keysOf=(a,map)=>(map[a.k]||a.keys).slice(0,2);
@@ -106,8 +116,9 @@ function create(cfg){
   let toGame=new Map(),blocked=new Set();
   function buildMap(){toGame=new Map();blocked=new Set();
     for(const a of acts){if(!remap[a.k])continue;const own=a.keys,mine=keysOf(a,remap);
-      own.forEach(c=>blocked.add(c));mine.forEach((c,i)=>{if(c)toGame.set(c,own[Math.min(i,own.length-1)]);});}
-    for(const c of toGame.keys())blocked.delete(c);}
+      mine.forEach((c,i)=>{if(c&&!own.includes(c))toGame.set(c,own[Math.min(i,own.length-1)]);});}}
+  /* The game's own keys are never taken away: its own screens (shops, lists, the original's menus) still need them. A key the
+     player gives to another action does that action instead. */
   buildMap();
 
   /* ---------- the badge ---------- */
@@ -134,34 +145,43 @@ function create(cfg){
   addEventListener('keydown',e=>{
     if(isOpen){e.stopImmediatePropagation();
       if(waiting){e.preventDefault();if(e.code===MENU_KEY||e.code==='Escape'){waiting=null;draw();return;}
-        const d=draft.keys[waiting.act.k]||(draft.keys[waiting.act.k]=keysOf(waiting.act,remap));
+        if(waiting.pad){return;}
+        const d=draft.keys[waiting.act.k]||(draft.keys[waiting.act.k]=C.keys(waiting.act.k));
         /* a key can do one thing: take it from any other action first */
-        for(const a of acts){const ks=draft.keys[a.k]||keysOf(a,remap);const i=ks.indexOf(e.code);if(i>=0&&!(a===waiting.act&&i===waiting.slot)){draft.keys[a.k]=ks.slice();draft.keys[a.k][i]='';}}
+        for(const a of C.list()){const ks=draft.keys[a.k]||C.keys(a.k);const i=ks.indexOf(e.code);if(i>=0&&!(a.k===waiting.act.k&&i===waiting.slot)){draft.keys[a.k]=ks.slice();draft.keys[a.k][i]='';}}
         d[waiting.slot]=e.code;waiting=null;draw();return;}
       if(e.code===MENU_KEY||e.code==='Escape'){e.preventDefault();askResume();}
       return;}
     if(e.code===MENU_KEY&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();open();return;}
-    if(e.isTrusted&&(toGame.has(e.code)||blocked.has(e.code)))swap(e);},true);
+    if(e.isTrusted&&!PAD()&&(toGame.has(e.code)||blocked.has(e.code)))swap(e);},true);
   addEventListener('keyup',e=>{if(isOpen){e.stopImmediatePropagation();return;}if(e.code===MENU_KEY){e.stopImmediatePropagation();return;}
-    if(e.isTrusted&&(toGame.has(e.code)||blocked.has(e.code)))swap(e);},true);
+    if(e.isTrusted&&!PAD()&&(toGame.has(e.code)||blocked.has(e.code)))swap(e);},true);
   for(const t of ['keypress'])addEventListener(t,e=>{if(isOpen)e.stopImmediatePropagation();},true);
   function swap(e){e.preventDefault();e.stopImmediatePropagation();const c=toGame.get(e.code);if(!c)return;   // a game key the player moved elsewhere does nothing
     const ev=new KeyboardEvent(e.type,{code:c,key:keyValue(c),bubbles:true,cancelable:true,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,altKey:e.altKey,metaKey:e.metaKey});
     (e.target&&e.target.dispatchEvent?e.target:document).dispatchEvent(ev);}
   /* a controller's menu button (Stage 4 adds the rest of the pad) */
-  let padWas=false;(function poll(){try{const ps=navigator.getGamepads?navigator.getGamepads():[];let down=false;for(const p of ps)if(p&&p.buttons[9]&&p.buttons[9].pressed)down=true;
-    if(down&&!padWas){isOpen?askResume():open();}padWas=down;}catch(e){}requestAnimationFrame(poll);})();
+  root.RabMenuToggle=t=>{if(isOpen){askResume();return;}if(t)tab=t;open();};
+  let padWas=false,padClear=false;(function poll(){try{const ps=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean);
+    if(isOpen&&waiting&&waiting.pad&&root.RabPad){const gp=ps[0];if(gp){const b=root.RabPad.firstInput(gp);
+        if(!b)padClear=true;else if(padClear&&b!=='b9'){const k=waiting.act.k,d=draft.pads[k]||(draft.pads[k]=C.pads(k)||[]);
+          for(const a of C.list()){const bs=draft.pads[a.k]||C.pads(a.k)||[];const i=bs.indexOf(b);if(i>=0&&!(a.k===k&&i===waiting.slot)){draft.pads[a.k]=bs.slice();draft.pads[a.k][i]='';}}
+          d[waiting.slot]=b;waiting=null;draw();}}}
+    else if(!root.RabPad){let down=false;for(const p of ps)if(p.buttons[9]&&p.buttons[9].pressed)down=true;if(down&&!padWas)root.RabMenuToggle();padWas=down;}}catch(e){}
+    requestAnimationFrame(poll);})();
 
   /* ---------- the menu ---------- */
   let isOpen=false,hidden=false,tab='how',back=null,draft=null,howDraft=null;
-  const TABS=[['how','How it plays',()=>!!cfg.how],['controls','Controls',()=>acts.length>0],['sound','Sound and screen',()=>!!((cfg.sound&&cfg.sound.length)||(cfg.screen&&cfg.screen.length))],
+  const TABS=[['how','How it plays',()=>!!cfg.how],['controls','Controls',()=>C.list().length>0],['sound','Sound and screen',()=>!!((cfg.sound&&cfg.sound.length)||(cfg.screen&&cfg.screen.length))],
     ['saves','Saves',()=>!!cfg.saves],['mods','Mods',()=>!!cfg.mods]];
   const shown=()=>TABS.filter(t=>t[2]());
-  function fresh(){draft={keys:{},rows:new Map()};howDraft=cfg.how?Object.assign({},cfg.how.set):null;}
+  function fresh(){draft={keys:{},pads:{},rows:new Map(),touch:null};howDraft=cfg.how?Object.assign({},cfg.how.set):null;}
   const rows=()=>[...(cfg.sound||[]),...(cfg.screen||[])];
   const rowVal=r=>draft.rows.has(r.k)?draft.rows.get(r.k):r.get();
   function changes(){const out=[];for(const r of rows())if(draft.rows.has(r.k)&&draft.rows.get(r.k)!==r.get())out.push(r.k);
-    for(const k in draft.keys)if(JSON.stringify(draft.keys[k])!==JSON.stringify(keysOf(acts.find(a=>a.k===k)||{keys:[]},remap)))out.push('keys');
+    for(const k in draft.keys)if(JSON.stringify(draft.keys[k])!==JSON.stringify(C.keys(k)))out.push('keys');
+    for(const k in draft.pads)if(JSON.stringify(draft.pads[k])!==JSON.stringify(C.pads(k)))out.push('pads');
+    if(draft.touch&&root.RabPad&&draft.touch!==root.RabPad.inputPref().touch)out.push('touch');
     if(howDraft)for(const k in howDraft)if(howDraft[k]!==cfg.how.set[k])out.push('how');return [...new Set(out)];}
   function open(){if(isOpen)return;isOpen=true;fresh();if(!shown().some(t=>t[0]===tab))tab=(shown()[0]||['how'])[0];
     try{cfg.pause&&cfg.pause();}catch(e){console.error(e);}
@@ -173,9 +193,12 @@ function create(cfg){
     try{cfg.resume&&cfg.resume();}catch(e){console.error(e);}idle=performance.now();place();}
   function apply(){const ch=changes();
     for(const r of rows())if(draft.rows.has(r.k)){const v=draft.rows.get(r.k);if(v!==r.get())try{r.set(v);}catch(e){console.error(e);}}
-    if(Object.keys(draft.keys).length){for(const k in draft.keys){const a=acts.find(x=>x.k===k);if(!a)continue;
+    const R=PAD();
+    if(R){if(Object.keys(draft.keys).length)R.setKeys(draft.keys);if(Object.keys(draft.pads).length)R.setBinds(draft.pads);}
+    else if(Object.keys(draft.keys).length){for(const k in draft.keys){const a=acts.find(x=>x.k===k);if(!a)continue;
         const v=draft.keys[k];if(JSON.stringify(v)===JSON.stringify(a.keys))delete remap[k];else remap[k]=v.slice();}
       store.set('keys',remap);buildMap();}
+    if(draft.touch&&root.RabPad)root.RabPad.setInputPref(draft.touch,false);
     if(howDraft){for(const k in howDraft)if(howDraft[k]!==cfg.how.set[k]){if(k==='diff'&&cfg.how.difficulty)cfg.how.difficulty(howDraft[k]);else cfg.how.choose(k,howDraft[k]);}}
     fresh();try{cfg.onApply&&cfg.onApply(ch);}catch(e){console.error(e);}draw();}
   function ask(text,choices){const a=document.createElement('div');a.className='rab-ask';const d=document.createElement('div');const p=document.createElement('p');p.textContent=text;d.appendChild(p);
@@ -200,7 +223,7 @@ function create(cfg){
     if(cfg.leave){const b=el('button','red','Leave game');b.onclick=()=>askResume(()=>ask('Leave the game? Anything not saved is lost.',[['Leave',()=>{close();cfg.leave();}],['Stay',null]]));f.appendChild(b);}
     const bR=el('button','resume','Resume');bR.onclick=()=>askResume();f.appendChild(bR);
     m.appendChild(f);back.appendChild(m);const nb=back.querySelector('.rab-body');if(nb)nb.scrollTop=sc;}
-  function defaults(){if(tab==='controls'){for(const a of acts)draft.keys[a.k]=a.keys.slice(0,2);}
+  function defaults(){if(tab==='controls'){for(const a of C.list()){draft.keys[a.k]=C.defKeys(a.k);if(PAD())draft.pads[a.k]=C.defPads(a.k);}}
     else if(tab==='sound'){for(const r of rows())if('def' in r)draft.rows.set(r.k,r.def);}
     else if(tab==='how'&&howDraft){for(const k in howDraft)if(k!=='diff')howDraft[k]='c';}
     draw();}
@@ -219,14 +242,23 @@ function create(cfg){
     for(const o of opts){b.appendChild(el('h4',null,o.name));if(o.why)b.appendChild(el('div','why',o.why));const g=el('div','rab-seg');
       for(const [v,l] of [['c','Classic: '+o.c],['r','Rabblings: '+o.r]]){const x=el('button',howDraft[o.k]===v?'on':'',l);x.onclick=()=>{howDraft[o.k]=v;draw();};g.appendChild(x);}
       b.appendChild(g);}}
-  function drawControls(b){b.appendChild(el('div','note','Choose a key, then press the new one. Esc leaves it as it was. The menu key, '+MENU_KEY_NAME+', always opens this menu and cannot be changed.'));
-    for(const a of acts){const row=el('div','rab-row'+(waiting&&waiting.act===a?' on':''));row.appendChild(el('span',null,a.name));
-      const ks=draft.keys[a.k]||keysOf(a,remap);for(let i=0;i<2;i++){const c=ks[i]||'';const w=waiting&&waiting.act===a&&waiting.slot===i;
+  function drawControls(b){const R=PAD();
+    b.appendChild(el('div','note','Choose a key'+(R?' or a controller button':'')+', then press the new one. Esc leaves it as it was. The menu key, '+MENU_KEY_NAME+(R?', and the controller\'s Menu button,':'')+' always open this menu and cannot be changed.'+(R?'':' The game\'s own keys still work too.')));
+    if(R){const head=el('div','rab-row');head.style.background='none';head.append(el('span',null,''),el('b',null,'Keyboard'));const pc=el('b',null,'Controller');pc.style.marginLeft='40px';head.appendChild(pc);b.appendChild(head);}
+    for(const a of C.list()){const on=waiting&&waiting.act.k===a.k;const row=el('div','rab-row'+(on?' on':''));row.appendChild(el('span',null,a.name));
+      const ks=draft.keys[a.k]||C.keys(a.k);for(let i=0;i<2;i++){const c=ks[i]||'';const w=on&&!waiting.pad&&waiting.slot===i;
         const k=el('button','rab-key'+(w?' wait':''),w?'press a key':keyName(c));k.setAttribute('aria-label',a.name+', key '+(i+1)+': '+(c?keyName(c):'none'));
         k.onclick=()=>{waiting={act:a,slot:i};draw();};row.appendChild(k);}
+      if(R){const ps=draft.pads[a.k]||C.pads(a.k)||[];const g=el('span');g.style.flex='none';g.style.marginLeft='14px';
+        for(let i=0;i<2;i++){const c=ps[i]||'';const w=on&&waiting.pad&&waiting.slot===i;
+          const k=el('button','rab-key'+(w?' wait':''),w?'press a button':(c?R.bindName(c):'—'));k.style.fontSize='11px';k.style.minWidth='86px';
+          k.setAttribute('aria-label',a.name+', controller '+(i+1)+': '+(c?R.bindName(c):'none'));k.onclick=()=>{padClear=false;waiting={act:a,slot:i,pad:true};draw();};g.appendChild(k);}
+        row.appendChild(g);}
       b.appendChild(row);}
-    const u=el('button','rab-small','Back to the usual controls');u.onclick=()=>{for(const a of acts)draft.keys[a.k]=a.keys.slice(0,2);waiting=null;draw();};
-    const p=el('div');p.style.marginTop='10px';p.appendChild(u);b.appendChild(p);}
+    const u=el('button','rab-small','Back to the usual controls');u.onclick=()=>{for(const a of C.list()){draft.keys[a.k]=C.defKeys(a.k);if(R)draft.pads[a.k]=C.defPads(a.k);}waiting=null;draw();};
+    const p=el('div');p.style.marginTop='10px';p.appendChild(u);b.appendChild(p);
+    if(root.RabPad&&root.RabPad.touchChoices){b.appendChild(el('h4',null,'On-screen buttons (touch screens)'));const cur=draft.touch||root.RabPad.inputPref().touch;const g=el('div','rab-seg');
+      for(const [k,l] of Object.entries(root.RabPad.touchChoices)){const x=el('button',cur===k?'on':'',l);x.onclick=()=>{draft.touch=k;draw();};g.appendChild(x);}b.appendChild(g);}}
   function drawRow(b,r){const row=el('div','rab-row');row.appendChild(el('span',null,r.name));const v=rowVal(r);
     if(r.type==='toggle'){const g=el('div','rab-seg');for(const [x,l] of [[true,'On'],[false,'Off']]){const btn=el('button',!!v===x?'on':'',l);btn.onclick=()=>{draft.rows.set(r.k,x);draw();};g.appendChild(btn);}row.appendChild(g);}
     else if(r.type==='choice'){const g=el('div','rab-seg');for(const [x,l] of r.choices){const btn=el('button',v===x?'on':'',l);btn.onclick=()=>{draft.rows.set(r.k,x);draw();};g.appendChild(btn);}row.appendChild(g);}

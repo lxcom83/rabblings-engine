@@ -82,7 +82,8 @@ function rumble(strong,weak,ms){try{const gp=pads().find(p=>p.index===active)||p
 
 /* ---------- menus: move between buttons ---------- */
 const shown=el=>!!el&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
-function topMenu(){if(panel&&shown(panel))return panel;let m=null;for(const s of G.menus)for(const el of document.querySelectorAll(s))if(shown(el))m=el;return m;}
+function topMenu(){const rab=document.querySelector('.rab-menu-back');if(rab&&shown(rab))return rab;   /* the Rabblings menu (ui/menu.js) is above everything */
+ if(panel&&shown(panel))return panel;let m=null;for(const s of G.menus)for(const el of document.querySelectorAll(s))if(shown(el))m=el;return m;}
 function items(box){return [...box.querySelectorAll('button,a[href],input[type=range],input[type=checkbox],select,label.btn,[data-pad]')].filter(e=>shown(e)&&!e.disabled&&!(e.closest('[hidden]')));}
 function focusEl(el){for(const o of document.querySelectorAll('.rabpad-focus'))o.classList.remove('rabpad-focus');if(!el)return;el.classList.add('rabpad-focus');try{el.focus({preventScroll:true});}catch(e){}el.scrollIntoView({block:'nearest',inline:'nearest'});}
 function current(box){const f=box.querySelector('.rabpad-focus');return f&&shown(f)&&box.contains(f)?f:null;}
@@ -117,7 +118,9 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1
   if(!capture.clear){if(!anyInput(gp))capture.clear=true;return;}const b=firstInput(gp);if(!b)return;
   const list2=pref.binds[capture.id]||(pref.binds[capture.id]=[]);if(capture.add){if(!list2.includes(b))list2.push(b);}else pref.binds[capture.id]=[b];
   savePad();capture=null;lastBtns=Object.assign({},now,{b0:true,b1:true});drawPanel();return;}
- const ctl=A.find(a=>a.id==='controls');if(ctl&&(pref.binds.controls||[]).some(hit)&&!(panel&&shown(panel))){releaseAll();openSetup();return;}
+ /* the controller's Menu button opens and closes the Rabblings menu (Master Rules 1.9), whatever the game bound to it */
+ if(hit('b9')&&window.RabMenuToggle){releaseAll();window.RabMenuToggle();return;}
+ const ctl=A.find(a=>a.id==='controls');if(ctl&&(pref.binds.controls||[]).some(hit)&&!(panel&&shown(panel))){releaseAll();if(window.RabMenuToggle)window.RabMenuToggle('controls');else openSetup();return;}
  const box=topMenu();
  if(box){if(!menuWas){releaseAll();menuWas=true;focusEl(null);}
   if(!current(box)){const l=items(box),r=lastAt.get(box),keep=r&&t-r.t<700&&r.n===l.length&&l[r.i];   /* a dialog opens with its first button picked; one redrawn by a press keeps the place */
@@ -137,7 +140,7 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1
  if(L&&G.look){const dz=pref.dead,sh=v=>Math.abs(v)<dz?0:Math.sign(v)*((Math.abs(v)-dz)/(1-dz))**2;
   const x=sh(gp.axes[L[0]]||0),y=sh(gp.axes[L[1]]||0)*(pref.invert?-1:1),sp=2.6*pref.speed*dt;
   if(x||y){lookX=G.look(x*sp,y*sp*.7)!==false;if(!lookX)lastLookFalse=t;}else lookX=t-lastLookFalse>400;}
- for(const a of A){if(a.id==='controls')continue;let on=(pref.binds[a.id]||[]).some(b=>now[b]&&!onLookStick(b));
+ for(const a of A){if(a.id==='controls')continue;let on=(pref.binds[a.id]||[]).some(b=>now[b]&&!onLookStick(b)&&!(b==='b9'&&window.RabMenuToggle));
   if(!lookX&&L&&G.look&&(a.id==='turnL'||a.id==='turnR')){const v=gp.axes[L[0]]||0;if(a.id==='turnL'?v<-.6:v>.6)on=true;}
   if(on)down(a);else up(a);}}
 
@@ -170,7 +173,8 @@ const CSS=`.rabpad-focus{outline:3px solid #f0d890!important;outline-offset:2px}
 #rabpad .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 @media (max-width:480px){#rabpad .opts{grid-template-columns:1fr}#rabpad .row .bs button{padding:6px 8px}}`;
 let tab='pad';
-function openSetup(which){if(!started)return;if(which)tab=which;releaseAll();if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();
+function openSetup(which){if(window.RabMenuToggle&&!openSetup.own){window.RabMenuToggle('controls');return;}   /* one menu: the Rabblings menu's Controls tab */
+ if(!started)return;if(which)tab=which;releaseAll();if(document.exitPointerLock&&document.pointerLockElement)document.exitPointerLock();
  if(!panel){const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);panel=document.createElement('div');panel.id='rabpad';document.body.appendChild(panel);
   panel.addEventListener('click',e=>{if(e.target===panel)closeSetup();});}
  const gp=pads().find(p=>p.index===active)||pads()[0];if(!pref)loadPad(gp);panel.style.display='flex';drawPanel();focusEl(panel.querySelector('.tabs .on'));}
@@ -221,6 +225,12 @@ function setup(o){G=Object.assign({game:'engine',actions:[],menus:[],look:null,t
  A=G.actions.filter(a=>a.id!=='controls').concat([{id:'controls',label:'Controls setup',press:()=>openSetup(),pad:['b8']}]);
  loadKeys();loadPad(pads()[0]||null);if(document.body)applyTouch();else addEventListener('DOMContentLoaded',applyTouch);if(!started){started=true;requestAnimationFrame(frame);}}
 window.RabPad={setup,inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
+ /* for the Rabblings menu's Controls tab: the actions, their defaults, and setting keys and buttons */
+ get actions(){return A.filter(a=>a.id!=='controls');},get started(){return started;},defaultKeys:id=>{const a=A.find(x=>x.id===id);return a?defKeys(a):[];},
+ defaultPad:id=>{const a=A.find(x=>x.id===id);return a?(a.pad||[]).slice():[];},
+ setKeys(map){if(!kpref)return;for(const id in map)kpref[id]=map[id].filter(Boolean);saveKeys();},
+ setBinds(map){if(!pref)return;for(const id in map)pref.binds[id]=map[id].filter(Boolean);savePad();},
+ pads,firstInput,touchChoices:TOUCH,
  get mode(){return topMenu()?'menu':(G.active&&!G.active())?'idle':'game';},
  _test:{firstInput,isOn,topMenu,nav,get held(){return held;}}};
 /* convenience haptic presets: RabRumble.hit() / .crit() / .bump(), or RabRumble(strong,weak,ms) */

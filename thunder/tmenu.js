@@ -12,7 +12,7 @@ function resume(){menuHold=false;frame.last=performance.now();
 const tog=(k,name,why)=>({k,name,type:'toggle',def:true,why,get:()=>!!OPT[k],set:v=>{OPT[k]=!!v;saveOpt(OPT);}});
 const slots=()=>{if(!SAVES)return [];const out=[];for(const s of SAVES.list())out.push({id:s.slot,name:'Place '+(+s.slot+1)+': '+(s.label||'Saved game'),when:s.saved?new Date(s.saved).toLocaleString():''});return out.sort((a,b)=>a.id<b.id?-1:1);};
 window.TSMENU=RabMenu.create({
-  game:'thunder',title:'Thunderscape',skin:'../ui/skins/bronze/',
+  game:'thunder',title:'Thunderscape',skin:'../ui/skins/bronze/',pad:true,
   pause,resume,
   classic:()=>!!(HUD&&!LAB),
   picture:()=>V.canvas&&V.canvas.getBoundingClientRect(),
