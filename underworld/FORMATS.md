@@ -64,3 +64,9 @@ Everything below was measured on DOSBox screenshots of the GOG originals or read
 - **Second game, talking**: goal 8 with a target (gtarg) means walking somewhere; such people say "You cannot talk to that!".
 - **Second game's PLAYER.DAT things**: the things in the pack must be chained from the first by their next links (quality word, next x 64), as the player's own list; slots alone show nothing.
 - **Second game's trade boxes**: pictures at box + (75, 13), (94, 13), (75, 31), ...; the in-deal cross is 33 with 35 at its sides and 36 on top.
+
+## Added in the seventh pass
+
+- **Second game, quest 143**: the film to play when a talk ends, as its number + 1 (Lord British's first talk 33: CS040; Nystul's last 3: CS002, the ending). The quests: 0-127 bits (four to a 4-byte group from 0x67 of PLAYER.DAT), 128+ bytes from 0xE7; x-clocks bytes from 0x36E (file offsets; from UnderworldGodot's notes, MIT, checked on the original's saves).
+- **Second game's end screens**: BYT.ARK 8 and 9 in palette 0 (the first game's WIN1.BYT and WIN2.BYT), the summary in colour 82 from strings 202-205 of block 1, then the credits film.
+- **Second game's films**: command 5 ends a segment and opens the next part file (N01, N02, ... N07, N10 ...), unless an 8 came straight before it; 8's a[1] is the part its following segment plays. A panorama (14) is a window 160 rows tall over the LBACK pieces, with the part's picture drawn over it (colour 0 clear), in the part's colours, stepping at the part's rate. Command 13 (a, b, c) steps from frame a to c at the part's rate while the colours turn from those on the screen to the part's.

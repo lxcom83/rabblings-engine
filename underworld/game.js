@@ -453,7 +453,12 @@ class Game{
     C.run=talk(G,slot,host);this.ui.talk(C);return true;}
   /* the page asks for the next line; answer is the picked choice or typed words */
   talkStep(answer){const C=this.conv;if(!C)return null;const r=C.run.next(answer);if(!r.done)return r.value;this.endTalk();return null;}
-  endTalk(){const C=this.conv;if(!C)return;this.conv=null;const n=C.npc;n.npc.talked=1;if(C.leave)this.lift(n);if(n.npc.attitude===0&&n.npc.goal!==5&&n.id!==127)n.npc.goal=5;this.ui.changed('stats');this.lastTalker=n;if(C.go)this.enter(C.go[0]?C.go[0]-1:this.no,C.go[1]+.5,C.go[2]+.5);if(this.G.uw2)this.scdRun(1);this.lastTalker=null;}
+  endTalk(){const C=this.conv,P=this.P;if(!C)return;this.conv=null;const n=C.npc;n.npc.talked=1;if(C.leave)this.lift(n);if(n.npc.attitude===0&&n.npc.goal!==5&&n.id!==127)n.npc.goal=5;this.ui.changed('stats');this.lastTalker=n;if(C.go)this.enter(C.go[0]?C.go[0]-1:this.no,C.go[1]+.5,C.go[2]+.5);if(this.G.uw2)this.scdRun(1);this.lastTalker=null;
+    /* the second game's quest 143 names a film to play when a talk ends, as its number + 1 (the film's octal file name read as a
+       number): Lord British's first talk sets 33 (CS040, the Guardian after the speech), Nystul's last talk 3 (CS002, the ending,
+       read from his script and seen on DOSBox); it is cleared once played */
+    if(this.G.uw2&&(P.quest[143]|0)>0){const n=(P.quest[143]|0)-1;P.quest[143]=0;const name=n.toString(8).padStart(3,'0'),F=this.R.films||{};
+      if(name===String(F.ending))this.ui.ending('win');else this.ui.film([name]);}}
 
   /* ---------- time ---------- */
   sleep(bed){const P=this.P,uw2=this.G.uw2,S=this.R.survival;if(this.npcs().some(n=>n.npc.attitude===0&&n.npc.goal===5&&this.dist(n)<7&&n.act!=='dying')){this.say(this.t1(14));return false;}if(this.liquid(P.x,P.y)==='water'){this.say(this.t1(20));return false;}

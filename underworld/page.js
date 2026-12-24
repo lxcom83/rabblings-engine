@@ -104,9 +104,10 @@ async function cut1(list,inWin){list=(list||[]).filter(n=>n!=null&&n!=='');if(!l
   if(win){FR.clip=null;$('front').style.background='';}
   frontIO().stopVoice();$("front").hidden=true;if(game){$("hud").hidden=false;last=performance.now();running=true;}}
 
-/* the first game's two end screens after its ending film (front.js won), on the front canvas; the second game has none */
-async function won(){if(!G||G.uw2||!game)return;running=false;closeAll();$('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;
-  try{await new UWFront.Front(G,R,frontIO()).won(game.P);}catch(e){console.error(e);}$('front').hidden=true;}
+/* the two end screens after the ending film (front.js won), on the front canvas; the second game then plays its credits
+   (seen on DOSBox: CS012 after the summary, then the main menu; the first game goes straight to the menu) */
+async function won(){if(!G||!game)return;running=false;closeAll();$('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;
+  try{const F=new UWFront.Front(G,R,frontIO());await F.won(game.P);if(G.uw2){FR.q.length=0;FR.hit=false;FR.leave=false;await F.film((R.films&&R.films.credits)||'012');}}catch(e){console.error(e);}frontIO().stopVoice();$('front').hidden=true;}
 
 /* ---------- title, new game ---------- */
 function saves(g){const S=saveStore(g),l=[];if(!S)return l;for(const x of S.list()){let i={};try{i=JSON.parse(x.label||'{}')||{};}catch(e){}if(i.n!==undefined)i={name:i.n,level:i.l,cls:i.c||'',place:i.p||''};l.push(Object.assign({n:x.slot,t:Date.parse(x.saved)||0,name:'?',level:'?',cls:'',place:''},i,{desc:opt.get('desc'+g+x.slot)||''},x.broken?{name:'(this save cannot be read)'}:{}));}return l.sort((a,b)=>b.t-a.t);}
