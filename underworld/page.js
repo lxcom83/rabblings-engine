@@ -74,6 +74,9 @@ function frontIO(){const cv=$('front').firstElementChild,ctx=cv.getContext('2d')
     skip(){if(!FR.hit)return false;FR.hit=false;FR.q.length=0;return true;},
     voice(n){const v=G&&G.sound(String(n).padStart(2,'0'));ac();if(!v||!AC||mute)return new Promise(r=>setTimeout(r,v?v.samples.length/v.rate*1000:0));
       FR.voices.push(1);return MIX.sound(v.samples,v.rate,'speech').then(()=>{FR.voices.pop();});},
+    /* words under a film's pictures: the original shows none while its speech plays (seen on DOSBox with a Sound Blaster); they
+       come back with the Rabblings menu's Subtitles row, or when there is no sound to hear */
+    words(n){const v=G&&G.sound(String(n).padStart(2,'0'));ac();return opt.get('subs')==='1'||mute||!v||!AC;},
     stopVoice(){MIX.stopSpeech();FR.voices=[];},sfx(n){play(n==='klang'?'block':n);}};}
 async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}
   running=false;closeAll();if(classic&&classic.cur)classic.cur.hidden=true;$('title').hidden=true;$('load').hidden=true;$('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;FR.leave=false;

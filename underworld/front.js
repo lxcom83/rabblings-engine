@@ -48,7 +48,7 @@ class Front{
 
   /* a film, on this screen */
   async film(n,quiet){if(typeof n==='string')n=parseInt(n,8);const io=this.io,S=this.S;const f=new Cuts.Film(this.G,n,{canvas:null,font:this.F('FONTBIG'),text:(b,i)=>this.G.text.get(b,i),
-      voice:k=>quiet||k>=999?io.wait(200).then(()=>0):io.voice(k),stopVoice:()=>io.stopVoice&&io.stopVoice(),klang:()=>io.sfx&&io.sfx('klang'),wait:ms=>io.wait(ms),skip:()=>io.skip(),trace:io.trace});
+      voice:k=>quiet||k>=999?io.wait(200).then(()=>0):io.voice(k),stopVoice:()=>io.stopVoice&&io.stopVoice(),klang:()=>io.sfx&&io.sfx('klang'),wait:ms=>io.wait(ms),skip:()=>io.skip(),trace:io.trace,words:k=>quiet||k>=999||!io.words||io.words(k)});
     f.draw=function(){S.pal=this.pal||S.pal;S.px.set(this.pixels());
       if(this.text.length&&this.env.font){const F=this.env.font,lh=F.h+1;let y=200-4-this.text.length*lh;for(const l of this.text){S.text(F,l,160,y,this.col,'c');y+=lh;}}
       S.fade=this.fade;io.show(S);};

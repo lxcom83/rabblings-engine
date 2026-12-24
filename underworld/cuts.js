@@ -95,7 +95,8 @@ class Film{
       if(c.cmd!==7&&(this.anim||this.cv)&&c.frame<999&&!(this.opened!=null&&c.frame<=this.opened)&&c.frame>this.at)await this.playTo(c.frame,false);   /* (a repeat's stamp is its length, not a frame to wait for) */
       switch(c.cmd){
         case 0:this.say(a[0],a[1]);this.draw();break;
-        case 0xd:this.say(a[0],a[1]);this.draw();speaking=E.voice(a[2]);break;
+        case 0xd:this.say(a[0],a[1]);if(E.words&&!E.words(a[2]))this.text=[];   /* a spoken line: no words under the picture unless asked for */
+          this.draw();speaking=E.voice(a[2]);break;
         case 3:await this.tick(a[0]*(a[0]>=999?500:1000));break;   /* a wait: a second a step (measured on DOSBox: the credits change page every 6.0 s on waits of 6; the death film holds 3.0-3.25 s on a wait of 3) */
         case 4:await this.playTo(a[0],false);break;
         case 0xe:{/* lip-sync: while the line is still being spoken, play the last a[0] frames over and over (a talking mouth), then a[1] times

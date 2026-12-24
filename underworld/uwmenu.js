@@ -16,6 +16,8 @@ window.UWMENU=RabMenu.create({
   screen:[
     {k:'light',name:'Light',type:'choice',def:0,choices:[[0,'The game\'s steps'],[1,'Smooth'],[2,'Bright']],get:()=>+h.light(),set:v=>h.setLight(v),
      why:'The game\'s steps: darkness in bands, as the original. Smooth: the same light without the bands. Bright: no darkness.'},
+    {k:'subs',name:'Subtitles',type:'toggle',def:false,get:()=>h.opt.get('subs')==='1',set:v=>h.opt.set('subs',v?'1':'0'),
+     why:'Words under the films\' pictures while a line is spoken. The original shows none when its speech plays; with the sound off they always show.'},
   ],
   saves:{list:()=>h.saves().filter(s=>!/cannot be read/.test(s.name||'')).map(s=>({id:s.n,name:(s.n==='auto'?'Autosave':'Slot '+s.n)+': '+(s.name||'')+(s.level?', level '+s.level:''),when:s.t?new Date(s.t).toLocaleString():''})),
     load:n=>h.load(n),
