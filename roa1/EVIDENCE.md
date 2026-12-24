@@ -72,7 +72,9 @@ spell number is locked; that number is the test's penalty) until the program's d
 ## Voices in battle (Lucas, 23 and 25 Dec 2026)
 Blade of Destiny has no speech files. The Rabblings option "Spoken spells" takes Star Trail's: `SPEECH.DAT` holds the formulas of
 85 spells, each in a man's (`MSPnn`) and a woman's (`FSPnn`) voice, and the two games number their spells the same way.
-- **The player loads both games' files** for it; the loading screen must offer Star Trail's folder as an optional second one.
+- **The player loads both games' files** for it; either two folders, or one zip with both games in it (Lucas: a smart
+  user will merge them). The two share no game file names; Star Trail's `START.GAM` is not mistaken for this game's.
+  The shared loading screen opens zips; this game still has its own opening page and moves to the shared one next.
 - Classic stays silent, as the original. Without Star Trail's files the game plays the same, without voices.
-- Written (`roa1options.js`, `speakSpell`), not yet tried in a fight with both games loaded.
+- Written (`roa1options.js`, `speakSpell`): with both games' files loaded the right clips play. Not yet heard in a whole fight.
 - To look into: which of Star Trail's 82 numbered sounds (`FXnn` in `FX.DAT`) belong to battles.

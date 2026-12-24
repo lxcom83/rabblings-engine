@@ -4,18 +4,24 @@
 // Called once by the page, before it listens to any key itself: while the menu is open, keys must reach the menu alone.
 window.ROA2MENUMAKE=function(){
 'use strict';
-const pick=(id,label,note,options,get,set,def)=>({id,tab:'how',type:'choice',label,note,options,get,set,def});
+const pick=(id,label,note,options,get,set,def,under)=>({id,tab:'how',type:'choice',label,note,options,get,set,def,under});
 const keep=(k,v)=>{SET[k]=v;saveSet();if(battle)drawBattle();};
-const HOW={opts:OPTS,set:SET,choose(k,v){setOpt(k,v);},
+// two kinds of picture, each with a style of its own; Pictures is on Original when both are
+const styleNow=(k,def)=>SET.art==='r'?SET[k]||def:'orig';
+const style=(k,v)=>{if(SET.art!=='r')SET.wpix=SET.bpix='orig';SET[k]=v;SET.art=SET.wpix==='orig'&&SET.bpix==='orig'?'c':'r';saveSet();applySet('art');if(battle)drawBattle();};
+const HOW={opts:OPTS,set:SET,choose(k,v){if(k==='art'&&v==='r'&&SET.wpix==='orig'&&SET.bpix==='orig'){delete SET.wpix;delete SET.bpix;}setOpt(k,v);},
   waits:k=>k==='fight'&&battle&&!battle.over?'The battle screen changes now, the rules from the next fight on.':''};
 const settings=[
   pick('diff','Difficulty',ROA2DIFF.ORDER.map(k=>ROA2DIFF.LEVELS[k].name+': '+ROA2DIFF.LEVELS[k].why).join(' '),ROA2DIFF.ORDER.map(k=>[k,ROA2DIFF.LEVELS[k].name]),()=>SET.diff,v=>{SET.diff=v;saveSet();},'classic'),
-  pick('walk','Walking','By squares, as the original does, or freely. For the original\'s own play screen.',[['step','Squares'],['free','Free']],()=>SET.walk||'step',v=>keep('walk',v),'step'),
-  pick('aspeed','Battle speed','How fast blows, steps and spells play out in a fight.',[['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']],()=>SET.aspeed||(SET.fight==='r'?'fast':'normal'),v=>keep('aspeed',v),'normal'),
-  pick('quick','Quicker fights','Rabblings combat only. Everyone hits easier (+3) and parries worse (-2), power blows come more often and beaten monsters give up sooner: about 8 rounds a fight instead of about 12.',[[false,'Off'],[true,'On']],()=>SET.quick!==false,v=>{SET.quick=v;saveSet();applySet('fight');},true),
-  pick('bpix','Battle art','With Sharper pictures: how the fighters are drawn.',[['crisp','Crisp'],['sharp','Pixels'],['soft','Soft'],['scale2x','Blended'],['smooth','Smooth']],()=>SET.bpix||'crisp',v=>keep('bpix',v),'crisp'),
-  pick('shadow','Shadows','Rabblings combat only.',[['cast','Cast'],['round','Round'],['off','None']],()=>SET.shadow||'cast',v=>keep('shadow',v),'cast'),
-  pick('rings','Team rings','Rabblings combat only. Coloured rings under every fighter, or only when two people play.',[['mp','Two players'],['on','Always']],()=>SET.rings||'mp',v=>keep('rings',v),'mp'),
+  pick('walk','Walking','By squares, as the original does, or freely. For the original\'s own play screen.',[['step','Squares'],['free','Free']],()=>SET.walk||'step',v=>keep('walk',v),'step','ui'),
+  pick('aspeed','Battle speed','How fast blows, steps and spells play out in a fight.',[['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']],()=>SET.aspeed||(SET.fight==='r'?'fast':'normal'),v=>keep('aspeed',v),'normal','fight'),
+  pick('quick','Quicker fights','Rabblings combat only. Everyone hits easier (+3) and parries worse (-2), power blows come more often and beaten monsters give up sooner: about 8 rounds a fight instead of about 12.',[[false,'Off'],[true,'On']],()=>SET.quick!==false,v=>{SET.quick=v;saveSet();applySet('fight');},true,'fight'),
+  pick('shadow','Shadows','Rabblings combat only.',[['cast','Cast'],['round','Round'],['off','None']],()=>SET.shadow||'cast',v=>keep('shadow',v),'cast','fight'),
+  pick('rings','Team rings','Rabblings combat only. Coloured rings under every fighter, or only when two people play.',[['mp','Two players'],['on','Always']],()=>SET.rings||'mp',v=>keep('rings',v),'mp','fight'),
+  // how pictures are made larger, for the walls and for the battles: a matter of taste, so all of them can be chosen
+  RabUpscale.setting({id:'wpix',under:'art',label:'World',get:()=>styleNow('wpix','scale2x'),set:v=>style('wpix',v)}),
+  RabUpscale.setting({id:'bpix',under:'art',label:'Battles',styles:[['orig','Original'],['crisp','Crisp'],['sharp','Pixels'],['soft','Soft'],['scale2x','Finer'],['smooth','Smooth']],get:()=>styleNow('bpix','crisp'),set:v=>style('bpix',v),
+    note:'How fighters and the battlefield are drawn. Crisp rounds the corners and keeps hard edges, Pixels keeps every pixel, Soft is Pixels with softer edges, Finer smooths twice, Smooth blends the pixels.'}),
   {id:'music',tab:'sound',label:'Music',type:'toggle',note:'From your own FX.DAT.',get:()=>SET.music,set:v=>{SET.music=v;saveSet();applySound();if(v&&level&&!document.body.classList.contains('booting')&&!battle)SND.back();},def:true},
   {id:'sfx',tab:'sound',label:'Sounds',type:'toggle',note:'Sounds and voices, from your own FX.DAT and SPEECH.DAT.',get:()=>SET.sfx,set:v=>{SET.sfx=v;saveSet();applySound();},def:true},
   {id:'vol',tab:'sound',label:'Volume',type:'range',min:0,max:10,get:()=>Math.round(SET.vol*10),set:v=>{SET.vol=v/10;saveSet();applySound();},def:7}];

@@ -299,6 +299,7 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
 <script src="../mod/modfolder.js"></script>
 <script src="../lib/gamefolders.js"></script>
 <script src="../ui/menu.js"></script>
+<script src="../import/zip.js"></script>
 <script src="../ui/loadscreen.js"></script>
 <script src="roa2text.js"></script>
 <script src="roa2sound.js"></script>
@@ -519,7 +520,7 @@ function lookOf(src,{soft=false,up=false,up4=false}={}){if(!src)return src;const
   m[key]=c;return c;}
 // Pictures, Rabblings way: the battle is drawn at 4x the original resolution with every picture upscaled (scale2x
 // twice), fighters included, so nothing is a stretched pixel. Classic: the original 320 x 200, pixel for pixel.
-const bvRes=()=>SET.art==='r'?4:1;
+const bvRes=()=>SET.art==='r'&&SET.bpix!=='orig'?4:1;
 function drawBattleFrame(){if(!battle)return;const CF=arena();if(CF)BV.cam={x:0,y:0};const b=battle,art=bart,S=ROA2BATTLE,Z=bvZoom(),RES=bvRes();
   if(bc.width!==320*RES){bc.width=320*RES;bc.height=200*RES;}
   // how the art is drawn at 4x (Options, under Pictures): Scale2x crisp (default: one Scale2x pass, drawn as exact
@@ -1364,12 +1365,12 @@ function applySet(k){
     if(k==='fight'&&battle&&!battle.over&&!(window.ROA2ANIM&&ROA2ANIM.busy))drawBattle();}   // the other battle screen, at once
   if(!k||k==='surf'){const want=SET.surf==='r';
     if(weatherOn!==want){weatherOn=want;reloadLooks();}}
-  if(!k||k==='art'){const want=SET.art==='r'?'scale2x':'orig',sel=$('artsel');
+  if(!k||k==='art'){const want=SET.art==='r'&&SET.wpix!=='orig'?RabUpscale.styleOf(SET.wpix):'orig',sel=$('artsel');
     // as above: a deliberate lab choice (smooth, 4x) is left alone; the slider owns these two
-    if(sel&&sel.value!==want&&(sel.value==='orig'||sel.value==='scale2x')){
+    if(sel&&sel.value!==want&&(GAME||sel.value==='orig'||sel.value==='scale2x')){
       sel.value=want;artMode=want;reloadLooks();}}}
 function setOpt(k,v){SET[k]=v;saveSet();applySet(k);}
-function setLevel(n){OPTS.forEach((o,i)=>{SET[o.k]=i<n?'r':'c';});saveSet();applySet();}
+function setLevel(n){if(SET.wpix==='orig'&&SET.bpix==='orig'){delete SET.wpix;delete SET.bpix;}OPTS.forEach((o,i)=>{SET[o.k]=i<n?'r':'c';});saveSet();applySet();}
 // the one settings screen: the Rabblings badge and menu (ui/menu.js, roa2menu.js)
 window.ROA2MENU=ROA2MENUMAKE();
 const showSettings=()=>ROA2MENU.open('how');

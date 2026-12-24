@@ -135,5 +135,7 @@ await ok('iso: a folder pointing at itself does not hang',async()=>{const d=iso(
   const s=S.open({game:'h',id:'1',storage:store});const rec={format:'rabblings-save',game:'h',id:'1',version:1,saved:{},label:{x:1},data:{}};const r2=s.importText(JSON.stringify(rec),'2');
   if(r2.ok){const l=s.list().find(x=>x.slot==='2');assert.ok(typeof l.label==='string'&&typeof l.saved==='string');}});
 await ok('journal: an older game journal is brought in, oldest first',()=>{const J=JN.create();assert.strictEqual(J.adopt(['first','','second']),2);assert.deepStrictEqual(J.list().map(e=>e.text),['second','first']);});}
+await ok('picture styles: one row for every game\'s menu',()=>{const U=require('../render/upscale.js');let v='nonsense';const r=U.setting({get:()=>U.styleOf(v),set:x=>{v=x;}});assert.strictEqual(r.get(),'scale2x');assert.strictEqual(r.options[0][0],'orig');assert.strictEqual(U.setting({under:'art'}).tab,'how');
+  for(const [k] of r.options.slice(1)){r.set(k);assert.strictEqual(r.get(),k);assert.ok(U.MODES.some(m=>m[0]===k));}assert.ok(r.options.every(o=>o[1].split(' ').length<3),'short labels');assert.strictEqual(U.setting({id:'b',styles:[['x','X']]}).options.length,1);});
 console.log(process.exitCode?'some tests failed':'all '+n+' passed');
 })();

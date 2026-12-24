@@ -1,5 +1,5 @@
 /* Rabblings Engine: a game's loading screen, shared by every game (Master Rules, "The loading screen"). Our own code.
-   Everything a player chooses before a game starts is on this one screen. Step 1, load your game: a folder picker, a file picker and drag-and-drop, more than one go, and a list per
+   Everything a player chooses before a game starts is on this one screen. Step 1, load your game: a folder picker, a file picker and drag-and-drop, a zip as well as a folder (import/zip.js; one zip may hold several games), more than one go, and a list per
    title of the files it needs, found or missing. Step 2, load mods for this game: optional and skippable in one click.
    Step 3, choose how to play: one toggle between Original and Rabblings (the two ends of the Classic / Rabblings slider),
    with a note that it can be changed at any time in the game from the Rabblings badge.
@@ -39,6 +39,7 @@ function style(){if(styled||typeof document==='undefined')return;styled=true;con
  '@media (pointer:coarse){.rab-load button,.rab-load label.rl-btn{min-height:44px;box-sizing:border-box}.rab-load label.rl-btn{display:inline-flex;align-items:center}.rab-load .rl-title label{display:flex;gap:8px;align-items:center;min-height:44px}.rab-load .rl-title input{width:22px;height:22px;flex:none}.rab-load .rl-about a{display:inline-block;padding:13px 0}}';   /* a finger needs a thumb's height */
  document.head.appendChild(s);}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MB=1<<20,isZip=x=>/\.zip$/i.test(x.path||x.file.name),NOT_GAME=/(^|\/)(dosbox|__macosx)\/|(^|\/)(unins\d+\.[a-z]+|goglog\.ini)$|\.(pdf|dll|zip|ico|lnk|msg)$/i;
 const base=p=>p.split('/').pop().toUpperCase();
 /* the game's own facts, kept off the engine page: how far it has come, what to bring, where to buy it (our own words and links only) */
 function about(a){if(!a)return '';const buy=a.buy&&/^https:\/\//.test(a.buy.href||'')?'<a href="'+esc(a.buy.href)+'" rel="noopener" target="_blank">'+esc(a.buy.label||a.buy.href)+'</a>':'No licensed seller could be found.';
@@ -51,11 +52,11 @@ async function filesFromDrop(dt){const out=[];const items=dt.items?[...dt.items]
   if(entries.length){for(const e of entries)await walk(e,'');}else for(const f of dt.files||[])out.push({file:f,path:f.name});
   return out;}
 function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.titles||[],RB=root.RBFolders,M=root.RabMods;
-  const useMods=cfg.mods!==false,together=!!cfg.together;const all=[],byPath=new Map(),files=new Map(),modSources=[];let modResult={mods:[],report:[]},chosen=null,busy=false,modNote=[];
+  const useMods=cfg.mods!==false,together=!!cfg.together;const all=[],byPath=new Map(),files=new Map(),modSources=[];let modResult={mods:[],report:[]},chosen=null,busy=false,unzipping=0,modNote=[];
   const el=document.createElement('div');el.className='rab-load';box.appendChild(el);
   el.innerHTML=about(cfg.about)+'<h3>Step 1: Load your game</h3><p class="rl-fine">'+esc(PROMISE)+'</p><div class="rl-mem1"></div>'+
-   '<div class="rl-drop rl-d1">Drop your game folder or files here<div class="rl-row"><label class="rl-btn">Choose a folder<input type="file" webkitdirectory multiple></label>'+
-   '<label class="rl-btn">Choose files<input type="file" multiple></label></div><p class="rl-fine">You can add more than one folder, one after another.</p></div>'+
+   '<div class="rl-drop rl-d1">Drop your game folder, files or zip here<div class="rl-row"><label class="rl-btn">Choose a folder<input type="file" webkitdirectory multiple></label>'+
+   '<label class="rl-btn">Choose files<input type="file" multiple></label></div><p class="rl-fine">You can add more than one, one after another.</p></div>'+
    '<div class="rl-titles"></div><div class="rl-msg1 rl-fine"></div>'+
    '<h3>Step 2: Load mods for this game <span class="rl-fine">(optional)</span></h3><div class="rl-nomod rl-fine"></div><div class="rl-s2"><div class="rl-mem2"></div>'+
    '<div class="rl-drop rl-d2">Drop mod zips or a MODS folder here<div class="rl-row"><label class="rl-btn">Choose mod zips<input type="file" multiple accept=".zip,.ZIP"></label>'+
@@ -65,7 +66,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
    (root.RabMenu?'<p class="rl-hint rl-fine"><span>Change this any time in the game with this button</span><img alt="the Rabblings badge" src="'+esc(cfg.badge||'../ui/skins/bronze/buttons/menu-badge-letter.webp')+'"></p>':'')+'</div>'+
    '<div class="rl-row"><button class="rl-go" disabled></button><button class="rl-nomods" hidden>Start without mods</button></div>';
   const q=s=>el.querySelector(s),[inDir,inFiles]=q('.rl-d1').querySelectorAll('input'),[inZip,inMDir]=q('.rl-d2').querySelectorAll('input');
-  if(cfg.accept)inFiles.accept=cfg.accept;
+  if(cfg.accept)inFiles.accept=cfg.accept+',.zip';
   const say=(s,t)=>{q(s).textContent=t||'';};
   const H=cfg.how||null,mode=()=>{try{return H?H.mode():'c';}catch(e){return 'c';}};
   function how(){const m=mode();q('.rl-c').className='rl-c'+(m==='c'?' on':'');q('.rl-r').className='rl-r'+(m==='r'?' on':'');q('.rl-tog').hidden=!H;
@@ -78,6 +79,14 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
       const P=p.toUpperCase();if(byPath.has(P))continue;byPath.set(P,it.file);all.push({file:it.file,path:p});const b=base(p);if(!files.has(b))files.set(b,it.file);n++;}
     if(m)modNote=['Mods found in your game folder are offered below.'];
     refresh();if(m)loadMods();return n;}
+  /* a game that arrives zipped, or several games in one zip: opened here and read like a folder. What is plainly not the game is passed over */
+  async function addGame(list){const zips=list.filter(x=>isZip(x)),rest=list.filter(x=>!isZip(x)),bad=[];if(rest.length||!zips.length)add(rest);if(!zips.length)return;
+    unzipping++;go();for(const z of zips){const name=z.file.name;say('.rl-msg1','Opening '+name+'\u2026');
+      try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,{maxTotal:1536*MB,maxFile:1024*MB,maxRatio:1100}),got=[],lost=[...o.problems];
+        for(const e of o.entries)if(!e.dir&&!NOT_GAME.test(e.path))try{got.push({file:new File([await e.read()],e.path.split('/').pop()),path:e.path});}catch(x){lost.push(x.message);}
+        if(got.length)add(got);else bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x));}
+      catch(x){bad.push(name+' could not be opened: '+x.message+'.');}}
+    unzipping--;refresh();if(bad.length)say('.rl-msg1',(q('.rl-msg1').textContent+' '+bad.slice(0,6).join(' ')).trim());}
   function state(t){return (t.needs||[]).map(need=>{const alts=Array.isArray(need)?need:[need];let found=null;
     for(const a of alts){for(const k of files.keys())if(matches(k,a)){found=k;break;}if(found)break;}return {label:alts.join(' or '),found};});}
   function refresh(){const box=q('.rl-titles');box.innerHTML='';const ready=[];
@@ -91,7 +100,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     say('.rl-msg1',all.length?(all.length+' file'+(all.length===1?'':'s')+' read so far.'+(ready.length?'':' Nothing is ready yet: add the files marked missing.')):'');
     how();go();}
   function go(){const n=modResult.mods.length,b=q('.rl-go');b.textContent=(cfg.start||'Start')+(chosen&&titles.length>1&&!together?' '+chosen.name:'')+(n?' with '+n+' mod'+(n===1?'':'s'):'');
-    b.disabled=!chosen||busy;q('.rl-nomods').hidden=!n||!chosen;}
+    b.disabled=!chosen||busy||unzipping>0;q('.rl-nomods').hidden=!n||!chosen;}
   async function loadMods(){if(!M){q('.rl-mods').textContent='The mod loader did not load, so mods cannot be read.';return;}
     busy=true;go();try{modResult=await M.load(modSources,{ruleset:cfg.ruleset,files:cfg.ruleset&&cfg.ruleset.files});}
     catch(e){modResult={mods:[],report:['The mods could not be read: '+e.message]};}busy=false;
@@ -103,12 +112,12 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
       for(const s of z.sources){let p=s.path;if(hasMods)p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');else if(one)p='MODS/'+p;else p='MODS/'+f.name.replace(/\.zip$/i,'')+'/'+p;modSources.push(Object.assign({},s,{path:p}));}
       modNote.push(...z.problems.map(x=>f.name+': '+x));}catch(e){modNote.push(f.name+' could not be read: '+e.message);}}
     loadMods();}
-  inDir.onchange=()=>{add([...inDir.files].map(f=>({file:f,path:f.webkitRelativePath||f.name})));inDir.value='';};
-  inFiles.onchange=()=>{add([...inFiles.files].map(f=>({file:f,path:f.name})));inFiles.value='';};
+  inDir.onchange=()=>{addGame([...inDir.files].map(f=>({file:f,path:f.webkitRelativePath||f.name})));inDir.value='';};
+  inFiles.onchange=()=>{addGame([...inFiles.files].map(f=>({file:f,path:f.name})));inFiles.value='';};
   inZip.onchange=()=>{addZips([...inZip.files]);inZip.value='';};
   inMDir.onchange=()=>{for(const f of inMDir.files){let p=(f.webkitRelativePath||f.name).replace(/\\/g,'/');if(!/(^|\/)MODS?\//i.test(p))p='MODS/'+p;else p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');
       modSources.push({path:p,size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});}inMDir.value='';loadMods();};
-  for(const [sel,fn] of [['.rl-d1',async dt=>add(await filesFromDrop(dt))],['.rl-d2',async dt=>{const got=await filesFromDrop(dt);const zips=got.filter(x=>/\.zip$/i.test(x.path)).map(x=>x.file);
+  for(const [sel,fn] of [['.rl-d1',async dt=>addGame(await filesFromDrop(dt))],['.rl-d2',async dt=>{const got=await filesFromDrop(dt);const zips=got.filter(x=>/\.zip$/i.test(x.path)).map(x=>x.file);
       for(const x of got)if(!/\.zip$/i.test(x.path)){let p=x.path;if(!/(^|\/)MODS?\//i.test(p))p='MODS/'+p;else p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');modSources.push({path:p,size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});}
       if(zips.length)addZips(zips);else loadMods();}]]){
     const d=q(sel);d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));

@@ -40,6 +40,13 @@ function apply(img,mode){const src=canvasOf(img);
   if(mode==='scale4x')return scale2x(scale2x(src));
   return src; /* 'orig' */}
 
-const api={MODES,apply,scale2x,bilinear};
+/* The same choice of picture style for every game's Rabblings menu (ui/menu.js, a `settings` entry): some like one, some another.
+   get() -> 'orig', 'scale2x', 'scale4x' or 'smooth'; set(v) keeps it and shows it, with the game's Pictures option on Sharper
+   (on Original for 'orig'). under: the name of that option, so that it sits behind its Customise button. */
+const STYLES=[['orig','Original'],['scale2x','Crisp'],['scale4x','Finer'],['smooth','Smooth']];
+const styleOf=v=>STYLES.some(s=>s[0]===v&&v!=='orig')?v:'scale2x';
+function setting(o){return {id:o.id||'pictureStyle',tab:o.under?'how':'sound',under:o.under,label:o.label||'Picture style',type:'choice',options:o.styles||STYLES,def:o.def||'orig',get:o.get,set:o.set,
+  note:o.note||'How pictures are made larger. Crisp rounds the corners and keeps hard edges, Finer does it twice, Smooth blends the pixels.'};}
+const api={MODES,STYLES,styleOf,setting,apply,scale2x,bilinear};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabUpscale=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -9,7 +9,8 @@
        how,                           the game's RabOptions.game(...) (its Classic / Rabblings options); optional. how.waits(k), optional, gives a sentence
                                       when that choice could not take effect at once: it is shown before the player chooses. how.choose may return a sentence too
        settings: [{id, tab:'sound', label, type:'range'|'toggle'|'choice', min, max, step, options:[[value,label]],
-                   get(), set(v), def, note}],     anything else the player may change; tab is 'how', 'controls' or 'sound'
+                   get(), set(v), def, note, under}],     anything else the player may change; tab is 'how', 'controls' or 'sound'.
+                                      under: 'art' puts it behind a Customise button beside that option of `how`, on a page of its own, to keep the first page short
        saves(box),                    optional: draws the game's saves, export and import into box
        mods: {list() -> [names], report() -> [sentences]},   optional: what is loaded
        ownMenu(),                     optional: opens the original game's own menu
@@ -49,7 +50,7 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '.rab-menu button:focus-visible{outline:2px solid #f0d890;outline-offset:1px}.rab-mtabs button{border-radius:6px 6px 0 0;border-bottom:0}.rab-mtabs button.on,.rab-seg button.on{background:#c9a04a;color:#1c140a;font-weight:700}'+
  '.rab-mbody{padding:12px 14px;overflow:auto;flex:1;min-height:220px;border-top:1px solid #5a4528}.rab-mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #3a2c1c}'+
  '.rab-mrow>b{flex:1 1 160px;font-weight:600}.rab-mrow.changed>b::after{content:" (not applied)";font-weight:400;color:#f0b860;font-size:.85em}.rab-mwhy{flex:1 1 100%;opacity:.75;font-size:.88em}'+
- '.rab-seg{display:flex}.rab-seg button{border-radius:0}.rab-seg button:first-child{border-radius:6px 0 0 6px}.rab-seg button:last-child{border-radius:0 6px 6px 0;border-left:0}'+
+ '.rab-seg{display:flex;flex-wrap:wrap}.rab-seg button{border-radius:0}.rab-seg button:first-child{border-radius:6px 0 0 6px}.rab-seg button:last-child{border-radius:0 6px 6px 0;border-left:0}'+
  '.rab-ends{display:flex;justify-content:space-between;font-size:.9em;color:#f0d890}.rab-menu input[type=range]{width:100%;accent-color:#c9a04a;height:28px}.rab-mrow input[type=range]{flex:1 1 180px;width:auto}'+
  '.rab-tip{position:relative;display:inline-block;width:22px;height:22px;min-height:0!important;line-height:18px;margin-left:8px;padding:0!important;border:1px solid #8a6a3a!important;border-image:none!important;border-radius:50%!important;background:#2a1f14!important;color:#f0d890!important;font-size:13px;font-weight:700;text-shadow:none!important;vertical-align:middle;cursor:help}'+
  '.rab-pop{position:fixed;z-index:5;max-width:min(320px,calc(100vw - 16px));padding:8px 10px;background:#17110b;border:1px solid #c9a04a;border-radius:6px;color:#efe2c4;font:400 14px/1.4 Georgia,serif;box-shadow:0 6px 18px #000;pointer-events:none}.rab-pop[hidden]{display:none}'+
@@ -77,7 +78,8 @@ const badgeSrc=name=>piece('buttons',name);
 
 function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||null,S=cfg.settings||[],P=pending();
   const hk=H&&H.opts?H.opts.map(o=>o.k):[],hval=k=>P.get('how:'+k,H.set[k]);
-  let shown=false,tab=null,said='';
+  let shown=false,tab=null,said='',sub=null;   /* sub: the option whose Customise page is open */
+  const under=k=>S.filter(s=>s.under===k),apart=s=>!!(s.under&&hk.includes(s.under));
   /* ---- the badge ---- */
   const badge=document.createElement('button');badge.type='button';badge.className='rab-badge '+(cfg.corner||'tr');badge.title='Rabblings menu ('+KEY+')';badge.setAttribute('aria-label','Rabblings menu');
   badge.innerHTML='<img alt="" src="'+esc(badgeSrc('menu-badge-letter'))+'">';parent.appendChild(badge);badge.onclick=()=>open();
@@ -98,7 +100,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function tip(w){tipFor=w;pop.hidden=!w;if(!w)return;pop.textContent=w.dataset.tip;pop.style.left=pop.style.top='0';const r=w.getBoundingClientRect(),p=pop.getBoundingClientRect();
     pop.style.left=Math.max(8,Math.min(r.left,innerWidth-p.width-8))+'px';pop.style.top=(r.bottom+6+p.height>innerHeight-8?Math.max(8,r.top-6-p.height):r.bottom+6)+'px';}
   body.addEventListener('scroll',()=>tip(null));el.addEventListener('pointerdown',e=>{if(!e.target.closest('.rab-tip'))tip(null);});
-  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),controls:!!(root.RabPad&&root.RabPad.openSetup)||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
+  const has={how:!!(H&&hk.length)||S.some(s=>s.tab==='how'),controls:!!(root.RabPad&&root.RabPad.openSetup)||S.some(s=>s.tab==='controls'),sound:S.some(s=>s.tab==='sound'&&!apart(s)),saves:typeof cfg.saves==='function',mods:!!cfg.mods};
   const tabs=TABS.filter(([k])=>has[k]);   /* a tab a game has nothing for is left out, not shown greyed */
   q('.rab-own').hidden=typeof cfg.ownMenu!=='function';
   for(const [k,name] of tabs){const b=document.createElement('button');b.textContent=name;b.dataset.t=k;b.setAttribute('role','tab');b.onclick=()=>show(k);q('.rab-mtabs').appendChild(b);}
@@ -116,6 +118,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     return r;}
   function draw(){tip(null);body.innerHTML='';for(const b of q('.rab-mtabs').children)b.className=b.dataset.t===tab?'on':'';
     q('.rab-defs').hidden=!(tab==='how'||S.some(s=>s.tab===tab&&'def' in s));
+    if(sub){const o=H.opts.find(x=>x.k===sub),r=document.createElement('div'),b=document.createElement('button'),t=document.createElement('b');r.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:6px';b.textContent='Back';b.className='rab-back';b.onclick=()=>back();t.textContent=o.name;r.append(b,t);body.appendChild(r);for(const s of under(sub))body.appendChild(setting(s));mark();return;}
     if(tab==='how'&&H&&hk.length){   /* the slider is always kept, and always first */
       const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Rabblings</span>';
       const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.setAttribute('aria-label','Classic to Rabblings');const n=levelOf(hk,hval);
@@ -123,8 +126,9 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
       const note=document.createElement('p');note.className='rab-mnote';note.textContent=n===null?'Your own mix.':n===0?'Classic.':n===hk.length?'Full Rabblings.':n+' of '+hk.length+' on.';
       body.append(ends,sl,note);
       for(const o of H.opts){const hold=(H.waits&&H.waits(o.k))||'',r=row(o.name,P.has('how:'+o.k),o.why);if(hold){const w=tipFrom(hold,'!');w.classList.add('rab-wait');r.firstChild.appendChild(w);r.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&!e.target.closest('.rab-tip'))tip(w);});r.addEventListener('pointerleave',()=>{if(tipFor===w)tip(null);});}   /* what has to wait says so before it is chosen */
+        const more=under(o.k);if(more.length){const b=document.createElement('button');b.textContent='Customise';b.className='rab-more';if(more.some(s=>P.has('set:'+s.id)))r.classList.add('changed');b.onclick=()=>{sub=o.k;draw();body.scrollTop=0;body.querySelector('.rab-back').focus();};r.appendChild(b);}
         r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);said='';draw();if(hold){const w=body.querySelector('[data-opt="'+o.k+'"] .rab-wait');if(w)tip(w);}}));r.dataset.opt=o.k;body.appendChild(r);}}
-    for(const s of S)if(s.tab===tab)body.appendChild(setting(s));
+    for(const s of S)if(s.tab===tab&&!apart(s))body.appendChild(setting(s));
     if(tab==='controls'&&root.RabPad&&root.RabPad.openSetup){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
       const b=document.createElement('button');b.textContent='Change';b.onclick=()=>root.RabPad.openSetup();r.appendChild(b);body.appendChild(r);}
     if(tab==='saves')cfg.saves(body);
@@ -133,11 +137,12 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
       if(list.length){const ol=document.createElement('ol');for(const m of list){const li=document.createElement('li');li.textContent=m;ol.appendChild(li);}body.appendChild(ol);}
       if(rep.length){const ul=document.createElement('ul');ul.className='rab-mnote';for(const m of rep){const li=document.createElement('li');li.textContent=m;ul.appendChild(li);}body.appendChild(ul);}}
     mark();}
-  function show(k){tab=tabs.some(t=>t[0]===k)?k:(tabs[0]&&tabs[0][0])||null;draw();}
+  function back(){const k=sub;sub=null;draw();const b=body.querySelector('[data-opt="'+k+'"] .rab-more');if(b){b.focus();b.scrollIntoView({block:'nearest'});}}
+  function show(k){sub=null;tab=tabs.some(t=>t[0]===k)?k:(tabs[0]&&tabs[0][0])||null;draw();}
   /* Apply means now: every waiting change is put into effect, and kept, the moment it is pressed */
   function apply(){const errs=[],later=new Set();P.each((id,v)=>{try{if(id.startsWith('how:')){const r=H.choose(id.slice(4),v);if(typeof r==='string')later.add(r);}else{const s=S.find(x=>'set:'+x.id===id);if(s)s.set(v);}}catch(e){errs.push(e.message||String(e));}});
     P.clear();said=errs.length?'Something could not be changed: '+errs.join(' '):later.size?[...later].join(' '):'Applied.';draw();}
-  function defaults(){if(tab==='how')for(const k of hk)P.put('how:'+k,H.set[k],'c');for(const s of S)if(s.tab===tab&&'def' in s)P.put('set:'+s.id,s.get(),s.def);said='';draw();}
+  function defaults(){if(tab==='how'&&!sub)for(const k of hk)P.put('how:'+k,H.set[k],'c');for(const s of S)if((sub?s.under===sub:apart(s)?tab==='how':s.tab===tab)&&'def' in s)P.put('set:'+s.id,s.get(),s.def);said='';draw();}
   function ask(then,what){const a=q('.rab-mask');a.hidden=false;a.innerHTML='';const p=document.createElement('div');p.textContent=P.size+' change'+(P.size===1?'':'s')+' not applied.';a.appendChild(p);
     for(const [l,f] of [['Apply',()=>{apply();a.hidden=true;then();}],['Discard',()=>{P.clear();a.hidden=true;then();}],['Back',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
     a.querySelector('button').focus();}
@@ -146,7 +151,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function keys(e){if(heldKey&&e.code===heldKey){if(e.type==='keydown'&&e.repeat){e.preventDefault();e.stopImmediatePropagation();return;}if(e.type!=='keypress')heldKey='';}
     if(e.code===KEY){e.preventDefault();e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat&&!padOpen()){if(shown)close();else open();}return;}
     if(!shown||padOpen())return;e.stopImmediatePropagation();
-    if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();if(tipFor)tip(null);else{close();if(!shown)heldKey=e.code;}}}
+    if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();if(tipFor)tip(null);else if(sub&&q('.rab-mask').hidden)back();else{close();if(!shown)heldKey=e.code;}}}
   /* a key held a little too long after it closed the menu says nothing to the game behind it */
   let heldKey='';
   for(const ev of ['keydown','keyup','keypress'])addEventListener(ev,keys,true);
