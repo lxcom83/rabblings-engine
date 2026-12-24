@@ -27,7 +27,7 @@ function create(H){
   const row=(i,y)=>{const f=st.foes[i];if(!f)return '';const max=f.st.hp;return F(W(y+'\x0c%2u%s','\n\x0b'+y+'\x0c%2u%s\x0cd'),f.hp>=max?15:f.hp<(max>>2)?32:9,f.name);};
   s.text(2,F(W('Combat%s',O.fight),row(0,'020'),row(1,'030'),row(2,'040')));if(st.foes.length)s.draw('combat.icn',32,233,27+10*st.pick);}
  const BUTTONS=[...ICONS.filter(i=>i[3]).map(([f,x,y,k])=>[x,y,24,20,k]),[239,27,73,10,'1'],[239,37,73,10,'2'],[239,47,73,10,'3'],[109,137,13,10,'Tab'],...FACES];
- function draw(st){st.foes=st.last||st.world.foes().slice(0,3);if(st.pick>=st.foes.length)st.pick=0;paint(st);panel(st);heroes(st);s.setButtons(st.hero?BUTTONS:[]);s.show();}
+ function draw(st){st.foes=st.last||st.world.foes().slice(0,3);if(st.pick>=st.foes.length)st.pick=0;paint(st);panel(st);heroes(st);s.setButtons(st.hero?BUTTONS:[],'fight');s.show();}
  async function pause(st,ms){const end=XeenClock.now()+ms;for(;;){draw(st);const left=end-XeenClock.now();if(left<=0||!st.world.still())return;await new Promise(r=>XeenClock.later(r,Math.min(TICK*2,left)));}}
  /* ---------- blows ---------- */
  async function monsterGo(st,f,far){const o=st.world;if(f.held()||f.hp<=0)return true;if(!far)o.attackLook(f);o.voice(f);await pause(st,far?120:260);

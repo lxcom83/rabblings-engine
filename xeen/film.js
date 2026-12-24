@@ -34,7 +34,7 @@ const SKIP={skip:true};
 function create(o){
  const INKS=root.XeenProgram.INKS.map((c,i)=>i in FILM_INKS?[0,FILM_INKS[i],FILM_INKS[i],FILM_INKS[i]]:c);
  const now=()=>XeenClock.now()*api.speed;   /* tests may run the clock faster */
- const s=root.XeenScreen.create({art:n=>file(n),program:o.program,pal:()=>shown,rect:o.rect,id:'xfilm',inks:()=>api.own?null:INKS}),px=s.px,mask=s.mask;
+ const s=root.XeenScreen.create({art:n=>file(n),program:o.program,pal:()=>shown,rect:o.rect,typeIn:o.typeIn,boxUp:o.boxUp,id:'xfilm',inks:()=>api.own?null:INKS}),px=s.px,mask=s.mask;
  let goal=new Uint8Array(768),shown=new Uint8Array(768),back=new Uint8Array(W*H),backMask=new Uint8Array(W*H),scroll=[null,null],marked=0,pics=new Map(),low=171,skipping=true,words=null,ticker=null,line='',lost=new Set(),voices=new Map();
  function file(n){const b=o.get(n);if(!b)lost.add(n);return b;}
  const ticks=()=>Math.floor(now()/TICK);

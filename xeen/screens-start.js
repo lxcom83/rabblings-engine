@@ -57,7 +57,7 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
    const other=()=>{s.size(28,72,25,176,75+more);s.open(28);s.text(28,F(W('Options\n%s of Xeen',O.options),world?'World':'Darkside',42+more));M.forEach(([,g],i)=>s.draw('special.icn',g,93,53+25*i));s.setButtons(M.map(([q],i)=>[93,53+25*i,134,20,q]));};
    for(;;){const q=await beat(other,3);if(q===null)continue;const m=M.find(x=>x[0]===q);if(m)return {film:m[2]};break;}}}
  /* Swords of Xeen's one title page (0616:0942): Start, Load, View Credits */
- async function swordsTitle(f,s,o){const page=()=>{s.forget();f.black();f.draw('start.int',0,0,0);f.draw('start.int',1,160,0);s.setButtons([[124,87,53,10,'S'],[126,98,47,10,'L'],[91,110,118,10,'V']]);s.show();};f.pal('scr.pal');page();await f.fadeIn(0x81);
+ async function swordsTitle(f,s,o){const page=()=>{s.forget();f.black();f.draw('start.int',0,0,0);f.draw('start.int',1,160,0);s.setButtons([[124,87,53,10,'S'],[126,98,47,10,'L'],[91,110,118,10,'V']],'must');s.show();};f.pal('scr.pal');page();await f.fadeIn(0x81);
   for(;;){page();const k=await s.key();if(k==='V'||k==='C'){await f.fadeOut(4);await swordsCredits(f,s);f.pal('scr.pal');page();await f.fadeIn(0x81);continue;}
    if(k!=='S'&&k!=='L')continue;const L=k==='L'?o.loads():o.places();if(k==='L'&&!L.some(Boolean)){await note(s,W('saved games to load',O.noneKept));continue;}
    const r=await gameMenu(s,k==='S'?'start':'load',L,0,page);if(r)return {go:k==='S'?'start':'load',...r};}}

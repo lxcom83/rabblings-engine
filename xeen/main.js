@@ -109,7 +109,7 @@ function enter(want){const keys=Object.keys(sides);if(!keys.length)return;$('loa
 /* the beginning. Classic: the companies' signs and the opening film, then the title and its menus. Everything else: straight in, or on with the saved game */
 const filmsOn=()=>SET.screen==='c'&&SET.films!=='r'&&classic.on();
 /* (ours) World of Xeen always begins in Vertigo, and so it does in Classic. Elsewhere a new game may begin on the Darkside: where its Town Portal comes out in Castleview */
-async function whereToBegin(){const P=play();if(!sides.clouds||!sides.dark||advOf(side.key)!=='world'||!P.party||!sides.dark.mazes.has(29))return;const g=game.gen,was=game.busy;game.busy=true;let r;
+async function whereToBegin(){const P=play();if(SET.screen==='c'||!sides.clouds||!sides.dark||advOf(side.key)!=='world'||!P.party||!sides.dark.mazes.has(29))return;const g=game.gen,was=game.busy;game.busy=true;let r;
  try{r=await whileAsking(()=>choose('A new game','Where does the journey begin?',['Vertigo, on the Clouds side','Castleview, on the Darkside'],true));}finally{if(g===game.gen)game.busy=was;}
  if(g!==game.gen||r!==1)return;Object.assign(P.party,CASTLEVIEW);P.home='dark';P.started=false;startParty(true);}
 async function beginGame(){if(!filmsOn()){startParty(true);offerContinue();return;}
@@ -938,7 +938,7 @@ const FACING=['North','East','South','West'],ILL={cursed:'cursed',weak:'weakened
 const fighting=()=>combat.style()==='mm6'&&(combat.turnOn||combat.threat());
 const PHONE={
  badge:(r,n)=>MENU.seat(r,n),
- windowed:()=>classic.on()&&(classic.screen.on||!!(classic.talk&&classic.talk.up)),windowButtons:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.buttons:[];},windowCanvas:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.canvas:null;},
+ windowed:()=>classic.on()&&(classic.screen.on||!!(classic.talk&&classic.talk.up)),windowButtons:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.buttons:[];},windowHow:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.how:'';},windowCanvas:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.canvas:null;},
  key:k=>{if(opening.player.on)opening.player.screen.send(k);else if(classic.screen.on)classic.screen.send(k);else if(classic.talk)classic.talk.quiet();},
  where:()=>{const m=side&&area&&hereMaze();return m?(mapName(m.id)||'')+' · '+FACING[facing()]:'';},
  words:()=>{if(!side||!world||classic.on())return '';if(fighting())return combat.turnOn?(combat.who()?combat.who().name+'\'s turn':'The monsters act'):'Real time · tap a monster';const P=play(),t=P.minutes==null?480:P.minutes;return 'Day '+(P.day||1)+' · '+((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0')+(t<720?' am':' pm');},
@@ -972,6 +972,8 @@ function actOn(a){if(classic.on()&&!game.busy&&!menuOpen()){if(a==='party'){shar
 const INN_DOOR={clouds:{28:[18,4,3],30:[19,16,3],49:[11,12,3]},dark:{29:[17,24,3],31:[14,13,1],37:[9,4,2]},swords:{49:[9,2,3],53:[13,1,1],63:[13,1,2],92:[10,1,1]}};
 /* ---------- Classic's own screens (classic.js and the screens-*.js files); used while Xeen's frame is on ---------- */
 const NEXT_SONG=()=>musicHere();
+/* the painted windows ask for a name or a sum: a phone and a tablet get the page's own box, which brings up their keyboard */
+const boxUp=()=>$('msg').style.display==='block',typeIn=o=>askText(o.digits?'How many?':o.names?'Name':'Type here','',o.start||'',o.max||20);
 const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(const a of (side?side.art:[]))if(a.label!=='XEEN.CC'){const b=a.get(n);if(b)return b;}return getArt(n);},pal:()=>pal,rect:()=>xeenLayout.rect(),
  framed:()=>SET.screen==='c'&&!!side&&$('load').style.display==='none',side:()=>side?side.key:'clouds',map:()=>{const c=hereMaze();return c?c.id:area?area.id:0;},play:()=>play(),
  facing,secret:()=>{const w=hasSkill(16)&&wallAhead();return !!w&&(w.t===5||w.t===8);},danger:()=>hasSkill(17)&&!!world&&!!world.mons&&[...world.mons.values()].some(sp=>{const u=sp.userData;return !u.dead&&sp.visible&&Math.max(Math.abs(u.gx-Math.floor(player.x/S)),Math.abs(u.gy-Math.floor(-player.z/S)))<=3;}),sound:n=>{snd.play(n);return snd.seconds(n);},fx:n=>adlib.play(n),passTime,lightUp,setMax,stat:(m,i,base)=>statNow(m,i,base),ac:(m,base)=>armourClass(m,base),age:heroAge,resist:resistNow,buff:k=>buff(k),
@@ -991,11 +993,11 @@ const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(
  cannotPay:(m,n)=>m.sp<spCost(n,m)?'Spell Points':(play().gems||0)<gemCost(n)?'Gems':'',
  itemOff,questCount:v=>has(0x15,v)?Math.max(1,((play().qcount||{})[v]|0)):0,specialName:v=>specialName(v)||'',questFlag:n=>{flagsMigrated(play());const m=play().marks.get(0x68);return !!(m&&m.has(n));},noteFlag:n=>{const m=play().marks.get(0x67);return !!(m&&m.has(n));},
  changed:()=>{if(window.xeenLayout)xeenLayout.draw(true);saveGame();},
- boxUp:()=>$('msg').style.display==='block',typeIn:o=>askText(o.digits?'How many?':'Type here','',o.start||'',o.max||20),spoken:()=>speech.speaking(),hushSpeech:()=>speech.stop(),repaint:()=>{if(window.xeenLayout)xeenLayout.draw(true);},gameName:()=>side.key==='swords'?'Swords':sides.clouds&&sides.dark?'World':side.key==='dark'?'Darkside':'Clouds',
+ boxUp:boxUp,typeIn:typeIn,spoken:()=>speech.speaking(),hushSpeech:()=>speech.stop(),repaint:()=>{if(window.xeenLayout)xeenLayout.draw(true);},gameName:()=>side.key==='swords'?'Swords':sides.clouds&&sides.dark?'World':side.key==='dark'?'Darkside':'Clouds',
  options:()=>({effects:snd.on,music:SET.music!=='c',text:!SET.quiet,speech:speechOn}),setOption:k=>{if(k==='effects')setSound(!snd.on);else if(k==='speech')setSpeech(!speechOn);else if(k==='music'){SET.music=SET.music==='c'?'r':'c';saveSet();musicHere();}else{SET.quiet=!SET.quiet;saveSet();}},
  save:()=>saveSlotNow(),saveName:()=>slotName(),slots:()=>slotList()});
 const ccCache=new Map(),archive=n=>{if(!files[n])return null;const c=ccCache.get(n);if(c&&c[0]===files[n])return c[1];let r=null;try{r=XEEN.readCC(files[n],n);}catch(e){}ccCache.set(n,[files[n],r]);return r;};
-const opening=window.xeenOpening=XeenOpening.create({classic:()=>filmsOn(),archive,words:()=>programs.film||XeenProgram.read(null),text:()=>classic.program,word:(a,b)=>classic.H.word(a,b),rect:()=>xeenLayout.rect(),effects:()=>snd.on,songs:()=>musicWanted(),snd,music,fx:n=>adlib.play(n),
+const opening=window.xeenOpening=XeenOpening.create({boxUp,typeIn,classic:()=>filmsOn(),archive,words:()=>programs.film||XeenProgram.read(null),text:()=>classic.program,word:(a,b)=>classic.H.word(a,b),rect:()=>xeenLayout.rect(),effects:()=>snd.on,songs:()=>musicWanted(),snd,music,fx:n=>adlib.play(n),
  swords:()=>side.key==='swords',titleSong:()=>{const c=archive(side.key==='swords'?'SWRD.CC':'DARK.CC'),b=c&&c.get('newbrigh.m');if(b&&musicWanted())music.play('title',b);},world:()=>!!(sides.clouds&&sides.dark),places:()=>slotList(),loads:()=>saves.loads(advOf(side.key)),voices:()=>{const s=sides.clouds;return s?s.monsters.map(m=>m&&m.voc):[];}});
 const smithRnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 /* a thing's name the way the game writes it: small letters, the slayer or power after it, and only its bare name while it is cursed or broken */
@@ -1419,7 +1421,7 @@ function savesTab(box){box.innerHTML='<p class="rab-mnote">Kept in this browser.
  $('saveplay').onclick=()=>{const slot=$('saveslot').value;if(slot==='auto'){$('savemsg').textContent='That is the game being played now.';return;}if(game.busy||menuOpen()){$('savemsg').textContent=NOW;return;}MENU.close();if(!MENU.isOpen())playKept(slot);};
  $('saveout').onclick=()=>exportSave($('saveslot').value);$('savepick').onclick=()=>$('savein').click();$('savein').onchange=e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';};}
 /* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
-RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#msg','.rab-menu'],touch:{sel:'#touch',display:'grid',css:'grid-template-columns:repeat(4,48px)'},active:()=>$('load').style.display==='none',
+RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#heroes.open','#msg','.rab-menu'],touch:{sel:'#touch',display:'grid',css:'grid-template-columns:repeat(4,48px)'},active:()=>$('load').style.display==='none',
  actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
@@ -1456,7 +1458,7 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
  const dx=-sn*f+cs*sd,dy=cs*f+sn*sd;   /* squares: x east, y north */
  const ax=Math.floor(player.x/S),ay=Math.floor(-player.z/S),bx=ax+dx,by=ay+dy;
  {const why=groundStops(bx,by);if(why){if(classic.on())bump();else sayStopped(why);return;}}
- if(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by)){if(!stepAnim)bump();return;}
+ if(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by)){if(!stepAnim){if(f===1&&!classic.on()&&xeenLayout.phone&&xeenLayout.phone.on()&&(wallAhead()||{}).shut)shutAhead();else bump();}return;}   /* a phone has no key for Bash outside Xeen's frame: what is shut asks */
  const step={x0:player.x,z0:player.z,x1:(bx+.5)*S,z1:-(by+.5)*S,t:0,d:game.run||keys.ShiftLeft?.16:.26};
  if(f===1&&flat.on()&&(wallAhead()||{}).t===4){adlib.play(adlib.N.open);doorway={step,until:XeenClock.now()+110};flat.again();return;}   /* (game) 070d:0803: a door is seen to open before the party goes through */
  begin(step);}
