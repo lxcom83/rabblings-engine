@@ -90,7 +90,7 @@ const LAYOUT={
        castle: the portraits, the talker's name set in from the left of its box and yours to the right of the top one, the text */
     talk:{bg:2,region:[0,0,236,200],faces:[[2,3],[168,3]],name:[[71,70,'l'],[164,2,'r']],text:{x:24,y:81,w:193,lines:13,lh:6,ink:117,first:118,me:104,pr:1,more:18},nameInk:199,   /* inks measured: the talker's first words 118, later ones 117, yours 104, a narrator's 1, [MORE] 18 */
       
-      paper:[17,79,206,81,113],edges:[[10,17],[16,219]],more:[[236,160,84,40],[314,0,6,160]],scroll:{w:296,fill:[8,169,304,30,113],edges:[[0,4,169],[5,312,169]]},   /* the paper laid over the picture's, with its rolling sides, as the first game's */
+      paper:[17,79,206,81,113],edges:[[10,17],[16,219]],more:[[236,160,84,40],[314,0,6,160]],scroll:{x:8,w:296,fill:[8,169,304,30,113],edges:[[0,4,169],[5,312,169]]},   /* the paper laid over the picture's, with its rolling sides, as the first game's */
       /* six trade places a side (two across, three down); the original draws every cross, black (colour 1) or white when in the
          deal; the crosses measured on DOSBox, the things' places from the picture's rings (not yet seen bartering) */
       wares:{them:[0,0],me:[49,0],at:[[75,12],[94,12],[75,30],[94,30],[75,48],[94,48]],plus:[[71,20],[113,20],[71,38],[113,38],[71,56],[113,56]],shape:[[0,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1],[0,2]],dark:1,lit:11}},
@@ -201,7 +201,9 @@ class Classic{
   talkMore(go){const T=this.L.talk.text;this.moreOn=true;this.lines=[];this.menu={list:[],pick:()=>{this.menu=null;this.moreOn=false;go();}};}
   /* the answers are listed on the message scroll, numbered, as the original does */
   talkMenu(list,pick){this.menu={list,pick};this.roll=(this.roll|0)+2;   /* each new set of answers turns the scroll's rolled ends two steps (SCRLEDGE 0-4, 5-9), as seen on DOSBox */
-    this.lines=list.map((m,i)=>(i+1)+'. '+String(m).replace(/\\\w/g,'').trim());this.asking=null;}
+    /* a long answer runs on to the next row from the scroll's left edge, as the original's (seen with Nell) */
+    const sc=this.talkOn&&this.L.talk.scroll?Object.assign({},this.L.scroll,this.L.talk.scroll):this.L.scroll,F=this.F(sc.font);this.lines=[];this.menuRows=[];
+    list.forEach((m,i)=>{const t=(i+1)+'. '+String(m).replace(/\\\w/g,'').trim(),rows=F?F.wrap(t,sc.w):[t];for(const r of rows){this.lines.push(r);this.menuRows.push(i);}});this.asking=null;}
   talkAsk(go){this.asking={text:'',go};this.menu=null;this.lines=[];}
   talkWait(go,quiet){this.menu={list:[],pick:()=>{this.menu=null;go();}};this.lines=quiet?[]:['[MORE]'];}
   /* the original fades the screen to black at the end of a talk (about half a second), then the game comes back */
@@ -245,7 +247,7 @@ class Classic{
       if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(this.nameNow||C.name),T.name[0][0],T.name[0][1],T.nameInk,T.name[0][2]);S.text(F,nm(P.name),T.name[1][0],T.name[1][1],T.nameInk,T.name[1][2]);}}
     this.drawWares(g);if(F){const rows=this.moreOn?this.say.slice(-(T.text.lines-1)):this.say;rows.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));if(this.moreOn)S.text(F,'[MORE]',T.text.x,T.text.y+rows.length*T.text.lh,T.text.more??T.text.me);}if(this.asking)this.lines=['>'+this.asking.text+'_'];}
   talkClick(x,y){const sc=this.L.scroll;if(this.menu&&!this.menu.list.length){this.menu.pick();return;}   /* waiting: any click goes on */
-    if(this.menu&&y>=sc.y&&y<sc.y+sc.lines*sc.lh){const i=Math.floor((y-sc.y)/sc.lh);if(i<this.menu.list.length)this.menu.pick(i);}}
+    if(this.menu&&y>=sc.y&&y<sc.y+sc.lines*sc.lh){const r=Math.floor((y-sc.y)/sc.lh),i=this.menuRows?this.menuRows[r]:r;if(i!==undefined&&i<this.menu.list.length)this.menu.pick(i);}}
   talkKey(e){if(!this.talkOn)return false;if(this.asking){const A=this.asking;if(e.key==='Enter'){this.asking=null;this.lines=[];A.go(A.text);}else if(e.key==='Backspace')A.text=A.text.slice(0,-1);else if(e.key.length===1&&A.text.length<30)A.text+=e.key;return true;}
     if(this.menu){const n=/^[1-9]$/.exec(e.key);if(!this.menu.list.length&&(e.key.length===1||e.key==='Enter'||e.key==='Escape')){this.menu.pick();return true;}if(n&&+e.key<=this.menu.list.length){this.menu.pick(+e.key-1);return true;}}return false;}
   frame(){if(!this.on)return;const g=this.page.game();if(!g||!g.P)return;
