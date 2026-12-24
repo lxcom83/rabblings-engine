@@ -397,8 +397,8 @@ class Game{
     this.handles=[];const kids=()=>this.kids(n).filter(k=>!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id)&&k.id!==271);
     const C=this.conv={npc:n,slot,name:G.text.get(7,n.npc.whoami+16)||this.plain(n,1).replace(/^an? /,''),mine:[],theirs:[],barter:false,likes:[],dislikes:[],goods:kids,patience:3+rnd(3)};
     /* what the original puts out in the talker's four trade places: their things after the weapon in their hand (the first
-       thing, when it is a weapon), four at most (seen on DOSBox: Shak keeps his axe back and shows four of his other five) */
-    C.wares=()=>{let l=kids().filter(o=>o.id<464);if(l.length&&this.R.weapon.has(l[0].id))l=l.slice(1);return l.slice(0,4);};
+       thing, when it is a weapon), four at most in the first game (seen on DOSBox: Shak keeps his axe back and shows four of his other five) */
+    C.wares=(k)=>{let l=kids().filter(o=>o.id<464);if(l.length&&this.R.weapon.has(l[0].id))l=l.slice(1);return l.slice(0,k||(this.G.uw2?6:4));};   /* the second game has six places a side */
     const val=o=>((this.R.obj.get(o.id)||{}).value||0)*this.count(o)*(.4+o.quality/80),liked=(l,o)=>l.some(v=>v===o.id||(v>=1000&&(o.id>>4)===v-1000));
     const worth=l=>l.reduce((s,o)=>s+val(o)*(liked(C.likes,o)?1.5:liked(C.dislikes,o)?.5:1),0);
     const give=(o)=>{const i=n.kids.indexOf(o);if(i>=0)n.kids.splice(i,1);C.theirs=C.theirs.filter(k=>k!==o);if(this.load()+this.mass(o)>P.maxload){this.put(o,P.x,P.y,P.z);return 2;}this.give(o);return 1;};

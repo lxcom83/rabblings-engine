@@ -86,9 +86,13 @@ const LAYOUT={
       detail:{pic:4,litPic:9,head:{pic:13,strip:[0,1,2,3],row:0},rows:{2:0,3:1,4:2,5:3,6:'done'}},
       quit:{pic:5,litPic:10,rows:{2:'yes',3:'no'}}},
     inks:{6:72},
-    /* talking: BYT.ARK picture 2 is the second game's conversation screen; portraits, names and text placed as UnderworldGodot's
-       recreation of it (MIT, as the first game's), not checked on DOSBox */
-    talk:{bg:2,region:[0,0,236,200],faces:[[2,3],[168,3]],name:[[115,66],[118,1]],text:{x:24,y:82,w:194,lines:13,lh:6,ink:118,me:72},nameInk:199},
+    /* talking: BYT.ARK picture 2 is the second game's conversation screen; every place measured on DOSBox talking to Julia in the
+       castle: the portraits, the talker's name set in from the left of its box and yours to the right of the top one, the text */
+    talk:{bg:2,region:[0,0,236,200],faces:[[2,3],[168,3]],name:[[71,70,'l'],[164,2,'r']],text:{x:24,y:81,w:194,lines:13,lh:6,ink:118,me:72},nameInk:199,
+      paper:[17,79,206,81,113],edges:[[10,17],[16,219]],more:[[236,160,84,40],[314,0,6,160]],scroll:{w:296,fill:[8,169,304,30,113],edges:[[0,4,169],[5,312,169]]},   /* the paper laid over the picture's, with its rolling sides, as the first game's */
+      /* six trade places a side (two across, three down); the original draws every cross, black (colour 1) or white when in the
+         deal; the crosses measured on DOSBox, the things' places from the picture's rings (not yet seen bartering) */
+      wares:{them:[0,0],me:[49,0],at:[[75,12],[94,12],[75,30],[94,30],[75,48],[94,48]],plus:[[71,20],[113,20],[71,38],[113,38],[71,56],[113,56]],shape:[[0,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,1],[0,2]],dark:1,lit:11}},
     /* the rune bag, an open bag and the map, measured on DOSBox with a save given things (the record count + 1 at 0x37E, as the
        first game's at 0xD3): runes every 18 across and 15 down from (241, 11), the shelf from (179, 149) every 14, the bag's pieces */
     runes:{at:[235,7],x:241,y:11,dx:18,dy:15,shelf:[179,149,14],shelfBox:[174,147,49,18]},   /* runes' places measured on DOSBox (a save given a rune bag) */
@@ -166,7 +170,9 @@ class Classic{
   talkMenu(list,pick){this.menu={list,pick};this.roll=(this.roll|0)+2;   /* each new set of answers turns the scroll's rolled ends two steps (SCRLEDGE 0-4, 5-9), as seen on DOSBox */
     this.lines=list.map((m,i)=>(i+1)+'. '+String(m).replace(/\\\w/g,'').trim());this.asking=null;}
   talkAsk(go){this.asking={text:'',go};this.menu=null;this.lines=[];}
-  talkWait(go){this.menu={list:[],pick:()=>go()};this.lines=['[MORE]'];}
+  talkWait(go,quiet){this.menu={list:[],pick:()=>{this.menu=null;go();}};this.lines=quiet?[]:['[MORE]'];}
+  /* the original fades the screen to black at the end of a talk (about half a second), then the game comes back */
+  fadeOut(done){const t0=performance.now(),cv=this.cv,step=t=>{const k=Math.min(1,(t-t0)/450);cv.style.filter='brightness('+(1-k)+')';if(k<1)requestAnimationFrame(step);else{cv.style.filter='';done();}};requestAnimationFrame(step);}
   drawTalk(g){const T=this.L.talk;if(T.bg!==undefined)return this.drawTalk2(g);const S=this.S,gr=n=>this.G.gr(n),C=this.who,P=g.P,cv=gr('CONVERSE'),F=this.F(this.L.scroll.font);
     /* the original blacks out (colour 1) the strip the names and trade boxes stand in, and the window, before drawing them */
     {const [vx,vy,vw,vh]=this.L.view;for(let j=0;j<47;j++)S.px.fill(1,j*320+42,j*320+233);for(let j=vy;j<vy+vh;j++)S.px.fill(1,j*320+vx,j*320+vx+vw);}
@@ -181,31 +187,34 @@ class Classic{
     if(this.asking)this.lines=['>'+this.asking.text+'_'];}
   /* the trade places while bartering: the talker's things on the left, what you have put out on the right; a white cross
      beside the ones in the deal, as the original */
-  drawWares(g){const W=this.L.talk.wares,C=g.conv;if(!W||!C)return;const S=this.S,O=this.G.gr('OBJECTS');
+  drawWares(g){const W=this.L.talk.wares,C=g.conv||this.who;if(!W||!C)return;   /* (the talk may be over, waiting for a key) */const S=this.S,O=this.G.gr('OBJECTS');
     /* things traded away leave your box; the rest stay there (also after the bartering stops, as the original's) and go back
        to the pack when the talk ends; the talker's things are only out while bartering */
     this.tbox=(this.tbox||[]).filter(o=>g.has(o));this.tsel=(this.tsel||[]).filter(o=>this.tbox.includes(o));if(C.barter)C.mine=this.tsel.slice();   /* the crosses on your side are the deal's offer */
-    const box=(b,list,pick)=>list.slice(0,4).forEach((o,i)=>{if(o===this.hand)return;S.blit(O[o.id],b[0]+W.at[i][0],b[1]+W.at[i][1]);if(pick.includes(o)){const [px,py]=[b[0]+W.plus[i][0],b[1]+W.plus[i][1]];for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])S.px[(py+dy)*320+px+dx]=W.lit;}});
-    if(C.barter)box(W.them,C.wares(),C.theirs);box(W.me,this.tbox,this.tsel);}
+    const n=W.at.length,shape=W.shape||[[0,0],[1,0],[-1,0],[0,1],[0,-1]],cross=(b,i,c)=>{const px=b[0]+W.plus[i][0],py=b[1]+W.plus[i][1];for(const [dx,dy] of shape)S.px[(py+dy)*320+px+dx]=c;};
+    const box=(b,list,pick)=>{if(W.dark!==undefined)for(let i=0;i<n;i++)cross(b,i,W.dark);list.slice(0,n).forEach((o,i)=>{if(o===this.hand)return;S.blit(O[o.id],b[0]+W.at[i][0],b[1]+W.at[i][1]);if(pick.includes(o))cross(b,i,W.lit);});};
+    box(W.them,C.barter?C.wares():[],C.theirs);box(W.me,this.tbox,this.tsel);}
   /* a click on a trade place: the talker's things go in or out of the deal; on yours, the thing in the hand is put out (and is in
      the deal at once), or one put out goes in or out of it; a right click takes it back into the hand */
   waresClick(g,x,y,right){const W=this.L.talk&&this.L.talk.wares,C=g.conv;if(!W||!C)return false;
-    const at=(b)=>{for(let i=0;i<4;i++){const px=b[0]+W.at[i][0],py=b[1]+W.at[i][1];if(x>=px-2&&x<px+18&&y>=py-1&&y<py+17)return i;}return -1;};
+    const at=(b)=>{for(let i=0;i<W.at.length;i++){const px=b[0]+W.at[i][0],py=b[1]+W.at[i][1];if(x>=px-2&&x<px+18&&y>=py-1&&y<py+17)return i;}return -1;};
     const tog=(l,o)=>{const k=l.indexOf(o);if(k>=0)l.splice(k,1);else l.push(o);};
     let i=C.barter?at(W.them):-1;if(i>=0){const o=C.wares()[i];if(o)tog(C.theirs,o);return true;}
     i=at(W.me);if(i<0)return false;const T=this.tbox||(this.tbox=[]),h=this.hand;
     const L=this.tsel||(this.tsel=[]);
-    if(h){if(g.has(h)&&!T.includes(h)&&T.length<4){T.push(h);if(!L.includes(h))L.push(h);this.drop();}return true;}
+    if(h){if(g.has(h)&&!T.includes(h)&&T.length<W.at.length){T.push(h);if(!L.includes(h))L.push(h);this.drop();}return true;}
     const o=T[i];if(!o)return true;if(right){T.splice(i,1);L.splice(L.indexOf(o)>>>0,L.includes(o)?1:0);this.take(o);}else tog(L,o);return true;}
   drawTalk2(g){const S=this.S,T=this.L.talk,gr=n=>this.G.gr(n),C=this.who,P=g.P,F=this.F(this.L.scroll.font),bg=this.G.bitmap(T.bg),[rx,ry,rw,rh]=T.region;
-    if(bg)for(let y=ry;y<ry+rh;y++)S.px.set(bg.px.subarray(y*320+rx,y*320+rx+rw),y*320+rx);
+    if(bg)for(const [rx,ry,rw,rh] of [T.region,...(T.more||[])])for(let y=ry;y<ry+rh;y++)S.px.set(bg.px.subarray(y*320+rx,y*320+rx+rw),y*320+rx);
+    if(T.paper){const [x,y,w,h,c]=T.paper;for(let j=y;j<y+h;j++)S.px.fill(c,j*320+x,j*320+x+w);for(const [i,ex] of T.edges)for(let k=0;k<3;k++)S.blit(gr('SCRLEDGE')[i+(this.paperRoll|0)%6],ex,y+k*27);}
     if(C){const w=C.face||C.npc&&C.npc.npc&&C.npc.npc.whoami,ch=gr('CHARHEAD'),p=w&&ch[w-1]||C.npc&&gr('GHED')[C.npc.id-64];if(p)S.blit(p,T.faces[0][0],T.faces[0][1]);
       const me=gr('HEADS')[P.face+(P.female?5:0)];if(me)S.blit(me,T.faces[1][0],T.faces[1][1]);
-      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(C.name),T.name[0][0],T.name[0][1],T.nameInk,'c');S.text(F,nm(P.name),T.name[1][0],T.name[1][1],T.nameInk,'c');}}
-    if(F)this.say.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));if(this.asking)this.lines=['>'+this.asking.text+'_'];}
-  talkClick(x,y){const sc=this.L.scroll;if(this.menu&&y>=sc.y&&y<sc.y+sc.lines*sc.lh){const i=Math.floor((y-sc.y)/sc.lh);if(!this.menu.list.length){this.menu.pick();return;}if(i<this.menu.list.length)this.menu.pick(i);}}
+      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(C.name),T.name[0][0],T.name[0][1],T.nameInk,T.name[0][2]);S.text(F,nm(P.name),T.name[1][0],T.name[1][1],T.nameInk,T.name[1][2]);}}
+    this.drawWares(g);if(F)this.say.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));if(this.asking)this.lines=['>'+this.asking.text+'_'];}
+  talkClick(x,y){const sc=this.L.scroll;if(this.menu&&!this.menu.list.length){this.menu.pick();return;}   /* waiting: any click goes on */
+    if(this.menu&&y>=sc.y&&y<sc.y+sc.lines*sc.lh){const i=Math.floor((y-sc.y)/sc.lh);if(i<this.menu.list.length)this.menu.pick(i);}}
   talkKey(e){if(!this.talkOn)return false;if(this.asking){const A=this.asking;if(e.key==='Enter'){this.asking=null;this.lines=[];A.go(A.text);}else if(e.key==='Backspace')A.text=A.text.slice(0,-1);else if(e.key.length===1&&A.text.length<30)A.text+=e.key;return true;}
-    if(this.menu){const n=/^[1-9]$/.exec(e.key);if(!this.menu.list.length&&(e.key===' '||e.key==='Enter'||n)){this.menu.pick();return true;}if(n&&+e.key<=this.menu.list.length){this.menu.pick(+e.key-1);return true;}}return false;}
+    if(this.menu){const n=/^[1-9]$/.exec(e.key);if(!this.menu.list.length&&(e.key.length===1||e.key==='Enter'||e.key==='Escape')){this.menu.pick();return true;}if(n&&+e.key<=this.menu.list.length){this.menu.pick(+e.key-1);return true;}}return false;}
   frame(){if(!this.on)return;const g=this.page.game();if(!g||!g.P)return;
     if(this.mapView){this.drawMap(g);this.S.rgba(this.img.data);this.ctx.putImageData(this.img,0,0);return;}const G=this.G,L=this.L,S=this.S,P=g.P,gr=n=>G.gr(n);
     S.pal=G.pals[L.pal]||G.pal;S.bitmap(G.bitmap(L.bg()));
@@ -230,8 +239,11 @@ class Classic{
     /* icons: the one in use is lit */
     if(this.opt&&L.opts)this.drawOpts();else if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
     if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}
-    /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i+(this.roll|0)%5],x,y);}if(F)(this.opt&&this.optLines?this.optLines():this.lines).forEach((l,i)=>{const t=typeof l==='string'?{s:l}:l;S.text(F,t.s,t.x??sc.x,sc.y+i*sc.lh,t.c??sc.col);});
-    if(this.talkOn)this.drawTalk(g);S.rgba(this.img.data);if(!this.talkOn)for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
+    /* the talk's screen first (the second game's covers the scroll's place too), then the scroll over it, which in the second game's
+       talks runs the whole width (measured) */
+    if(this.talkOn)this.drawTalk(g);
+    /* the scroll */const sc=this.talkOn&&L.talk.scroll?Object.assign({},L.scroll,L.talk.scroll):L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i+(this.roll|0)%5],x,y);}if(F)(this.opt&&this.optLines?this.optLines():this.lines).forEach((l,i)=>{const t=typeof l==='string'?{s:l}:l;S.text(F,t.s,t.x??sc.x,sc.y+i*sc.lh,t.c??sc.col);});
+    S.rgba(this.img.data);if(!this.talkOn)for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
   ink(){return this.L.scroll.col;}
   /* ---------- the options, as the original's ---------- */
   openOpts(){this.opt={at:'main'};this.page.pause(true);}
