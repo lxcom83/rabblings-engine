@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rabblings Engine</title>
-<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or load World of Xeen and Swords of Xeen game files to walk their worlds in 3D. Files stay on the visitor's device.">
+<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or open the players for games you own, World of Xeen and Swords of Xeen among them. Files stay on the visitor's device.">
 <style>
 /* VOICE warm workshop menu; IDEA a kiln-lit tool bench with three doors; PICTURE glowing door cards; COLOUR kiln dark, ember orange, violet rift; TYPE system sans; LAYOUT one column of doors under a shared drop zone */
 :root{--bg:#140d0a;--card:#22160f;--line:#5a3c24;--ink:#f4e6d0;--dim:#b89c80;--ember:#ff9a2a;--rift:#a676ff}
@@ -27,7 +27,6 @@ input[type=file]{display:none}
 .door .ic img{max-width:64px;max-height:64px}
 .door h2{margin:0 0 4px;font-size:20px}.door p{margin:0 0 10px;color:var(--dim)}
 .maps{display:grid;gap:10px}.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp .small{width:100%}.maps button{padding:6px 12px;min-height:38px;font-size:14px}
-.f{display:inline-block;margin:0 6px 6px 0;font:12px ui-monospace,monospace;padding:3px 7px;border-radius:6px;background:#2c1c12;color:var(--dim)}.f.ok{background:#1f4a2a;color:#a8f0b8}
 #note{min-height:1.5em;color:var(--rift);margin-top:10px;font-size:14px}
 .small{font-size:13px;color:var(--dim)}
 #play{position:fixed;inset:0;display:none;background:#000}#play iframe{border:0;width:100%;height:100%}
@@ -43,7 +42,7 @@ input[type=file]{display:none}
  <p class="sub" style="margin-top:-6px">Game controllers work too: pair yours by Bluetooth (or plug it in) and press any button. <button class="btn" id="padbtn" style="padding:4px 10px">Controller and keys</button></p>
  <div id="drop">Drop game folders or files here: Doom, Heretic or Hexen maps (.wad, .pk3)
   <div class="row"><label class="btn">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
-   <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR,.dat,.DAT"></label></div>
+   <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip"></label></div>
   <div id="note"></div></div>
  <div class="doors">
   <div class="door"><div class="ic"><img src="art/ascension/demo/kilnborn/angles_00.png" alt=""></div><div>
@@ -53,7 +52,7 @@ input[type=file]{display:none}
    <h2>Your Doom maps, Ascension style</h2><p>Add a .wad or .pk3 and pick a map. Its monsters become the Kilnworks creatures, its weapons and ammo become mana, its exit becomes a rift.</p>
    <div class="maps" id="maps"><span class="small">No map files added yet.</span></div></div></div>
   <div class="door"><div class="ic"><img src="art/ascension/demo/crystals/angles_02.png" alt=""></div><div>
-   <h2>World of Xeen and Swords of Xeen (being tested)</h2><p>Add your own copy of World of Xeen (Clouds and Darkside together) or Swords of Xeen: its films, towns, fights, magic, scenes and saves, on the game's own screens. Not yet played from beginning to end, so treat it as an early test.</p>
+   <h2>World of Xeen and Swords of Xeen (being tested)</h2><p>Bring your own copy of Might and Magic 4-5 (World of Xeen: Clouds and Darkside together) or Swords of Xeen, and choose its whole folder: XEEN.CC, XEEN.CUR, DARK.CC and DARK.CUR (or GOG's GAME1.GOG with the .CUR files), or SWRD.CC and SWRD.CUR, with XEEN.DAT, XEEN.EXE, INTRO.CC and the MUSIC folder where you have them. Films, towns, fights, magic, scenes and saves, on the game's own screens. Not yet played from beginning to end, so treat it as an early test. Both are in <a href="https://www.gog.com/en/game/might_and_magic_6_limited_edition" target="_blank" rel="noopener" style="color:inherit">Might and Magic 6-pack Limited Edition at GOG</a>.</p>
    <a class="go" href="xeen/index.html" style="display:inline-block;text-decoration:none">Open</a></div></div>
   <div class="door"><div class="ic"><img src="art/ascension/demo/crystals/angles_00.png" alt=""></div><div>
    <h2>World of Aden: Thunderscape</h2><p>Add your GOG copy's game.gog to play Thunderscape as the original did: the opening films, making your party, the maps, fights, magic, scenes and saves.</p>
@@ -90,6 +89,7 @@ let pending=null;   // what the game page should get once it says it is ready
 
 async function take(list){
  const notes=[];let added=0;
+ if(list.some(f=>/\.(CC|CUR|WOX)$|^(XEEN|DARK|SWRD|SWORDS|INTRO)\.(DAT|EXE)$|^GAME1\.(GOG|BIN|IMG|ISO)$/i.test(f.name||'')))notes.push('Xeen now loads on its own page: press Open on its card.');
  for(const f of list){const nm=(f.name||'').toUpperCase();
   if(/\.(WAD|PK3|ZIP)$/.test(nm)){try{for(const w of await WAD.openFile(f)){const sig=w.bytes.length+':'+w.maps.map(m=>m.name).join(',');
     if(w.maps.length&&!wads.some(o=>o.sig===sig)){w.sig=sig;wads.push(w);added++;}}}catch(e){notes.push(e.message);}}}
