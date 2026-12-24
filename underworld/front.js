@@ -124,7 +124,9 @@ class Front{
       for(;;){const e=await this.io.input();if(e.type==='click'){const i=rects.findIndex(([x,y,w,h])=>e.x>=x&&e.x<x+w&&e.y>=y&&e.y<y+h);if(i>=0)return i;}if(e.type==='key'&&e.key==='Escape')return -1;}};
     const askName=async()=>{let s='';const field=btn[6],[fx,fy]=C.nameField;
       const draw=()=>{base();if(field)S.blit(field,fx-(field.w>>1)+72,fy,true);S.text(F,T(7)+s,fx-(field?field.w>>1:0)+72+3,fy+3,C.text);this.show();};draw();
-      for(;;){const e=await this.io.input();if(e.type!=='key')continue;if(e.key==='Enter'&&s.trim())return s.trim();if(e.key==='Escape')return null;if(e.key==='Backspace')s=s.slice(0,-1);else if(e.key.length===1&&s.length<15&&F.width(s+e.key)<120)s+=e.key;draw();}};
+      /* the device's keyboard comes up for the name (io.typing), and a click or tap on the name's field finishes it, as Enter does */
+      const inField=e=>field&&e.x>=fx-(field.w>>1)+72&&e.x<fx+(field.w>>1)+72&&e.y>=fy&&e.y<fy+field.h,done=v=>{this.io.typing&&this.io.typing(false);return v;};this.io.typing&&this.io.typing(true);
+      for(;;){const e=await this.io.input();if(e.type==='click'){if(inField(e)&&s.trim())return done(s.trim());this.io.typing&&this.io.typing(true);continue;}if(e.type!=='key')continue;if(e.key==='Enter'&&s.trim())return done(s.trim());if(e.key==='Escape')return done(null);if(e.key==='Escape')return null;if(e.key==='Backspace')s=s.slice(0,-1);else if(e.key.length===1&&s.length<15&&F.width(s+e.key)<120)s+=e.key;draw();}};
     S.fade=0;base();await this.fade(1,250);
     for(;;){Object.assign(o,{sexSet:false,faceSet:false,cls:null,rolled:null,name:'',skills:{}});
       let k=await ask(T(1),[T(9),T(10)]);if(k<0)return null;o.female=k===1;o.sexSet=true;

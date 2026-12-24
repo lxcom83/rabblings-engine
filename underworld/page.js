@@ -57,12 +57,21 @@ const canv=(p,pal)=>{const c=document.createElement('canvas');if(!p){c.width=c.h
 const icon=o=>canv(G.gr('OBJECTS')[typeof o==='number'?o:o.id],G.pal);
 
 /* ---------- the original's front end: start-up, films, menu, character creation ---------- */
+/* typing without a keyboard (owner, 25 Dec): where the original asks for typed words (a save's description, an answer in a talk,
+   the new character's name) a hidden text box takes the focus, so a phone or tablet brings up its own keyboard; what is typed
+   there is passed on as the same key presses the original's screens already take, so the screens keep the original's look */
+const TYPE=(()=>{const i=document.createElement('input');Object.assign(i,{type:'text',autocomplete:'off',spellcheck:false});i.setAttribute('autocapitalize','off');i.setAttribute('aria-label','Type here');
+  Object.assign(i.style,{position:'fixed',left:'0',top:'0',width:'1px',height:'1px',opacity:'0',fontSize:'16px',border:'0',padding:'0',pointerEvents:'none'});document.body.append(i);
+  let old='',send=null;const fire=k=>{if(send)send({key:k,code:'',repeat:false,preventDefault(){}});};
+  i.addEventListener('input',()=>{const v=i.value;let p=0;while(p<old.length&&p<v.length&&old[p]===v[p])p++;for(let k=old.length;k>p;k--)fire('Backspace');for(const ch of v.slice(p))fire(ch);old=v;});
+  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();fire(e.key);}});
+  return {on(text,to){send=to;i.value=old=text||'';try{i.focus({preventScroll:true});}catch(e){i.focus();}},off(){if(!send)return;send=null;i.blur();},get active(){return !!send;},enter(){fire('Enter');}};})();
 const FR={q:[],waiter:null,hit:false,booted:{},voices:[]};
 function frontPush(e){if(e.type!=='move')FR.hit=true;if(FR.waiter){const w=FR.waiter;FR.waiter=null;w(e);}else{if(e.type==='move'&&FR.q.length&&FR.q[FR.q.length-1].type==='move')FR.q.pop();FR.q.push(e);if(FR.q.length>40)FR.q.shift();}}
 {const box=$('front'),cv=box.firstElementChild;const at=e=>{const r=cv.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};};
  cv.addEventListener('pointermove',e=>frontPush(Object.assign({type:'move'},at(e))));
  cv.addEventListener('pointerdown',e=>{e.preventDefault();ac();frontPush(Object.assign({type:'click'},at(e)));});
- addEventListener('keydown',e=>{if(box.hidden)return;if(e.key.length===1||/^(Enter|Escape|Backspace|Arrow|Space)/.test(e.key)){e.preventDefault();ac();frontPush({type:'key',key:e.key===' '?' ':e.key});}});
+ addEventListener('keydown',e=>{if(box.hidden||e.target.tagName==='INPUT')return;if(e.key.length===1||/^(Enter|Escape|Backspace|Arrow|Space)/.test(e.key)){e.preventDefault();ac();frontPush({type:'key',key:e.key===' '?' ':e.key});}});
  box.querySelector('.opt').onclick=()=>{FR.leave=true;frontPush({type:'key',key:'Escape'});};}
 function frontIO(){const cv=$('front').firstElementChild,ctx=cv.getContext('2d'),img=ctx.createImageData(320,200);
   return {show(S){S.rgba(img.data);
@@ -77,6 +86,7 @@ function frontIO(){const cv=$('front').firstElementChild,ctx=cv.getContext('2d')
     /* words under a film's pictures: the original shows none while its speech plays (seen on DOSBox with a Sound Blaster); they
        come back with the Rabblings menu's Subtitles row, or when there is no sound to hear */
     words(n){const v=G&&G.sound(String(n).padStart(2,'0'));ac();return opt.get('subs')==='1'||mute||!v||!AC;},
+    typing(on){if(on)TYPE.on('',e=>frontPush({type:'key',key:e.key}));else TYPE.off();},
     stopVoice(){MIX.stopSpeech();FR.voices=[];},sfx(n){play(n==='klang'?'block':n);}};}
 async function front(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert(e.message);return;}
   running=false;closeAll();if(classic&&classic.cur)classic.cur.hidden=true;$('title').hidden=true;$('load').hidden=true;$('hud').hidden=true;$('front').hidden=false;FR.q.length=0;FR.hit=false;FR.leave=false;
@@ -335,6 +345,14 @@ function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic
     /* a note written on the original's map: our own small box for the words, then back to the map */
     note:(x,y)=>{const N=game.P.notes[game.no]||(game.P.notes[game.no]=[]);const inp=el('input',{type:'text',maxLength:40});const done=()=>{if(inp.value.trim())N.push([x,y,inp.value.trim()]);$('mid').hidden=true;panel='map';};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done();};mid('Map note',inp,el('div',{style:'height:8px'}),el('button',{className:'go',textContent:'Keep',onclick:done}));panel='map';setTimeout(()=>inp.focus(),50);}});
   UWClassic.now=classic;   /* for the tests */
+  /* a click or tap while the original waits for typing brings up the device's keyboard (see TYPE); a tap on the line being typed
+     finishes it, as Enter does: the save's row in the options, the answer's row on the message scroll */
+  {const typing=()=>classic.on&&(classic.opt&&classic.opt.typing?'save':classic.asking?'ask':null),
+     send=e=>{if(!(classic.optKey(e)||classic.talkKey(e)))return;if(!typing())TYPE.off();};
+   classic.cv.addEventListener('pointerdown',e=>{const k=typing();if(!k||!TYPE.active)return;const {x,y}=classic.at(e),T=classic.opt&&classic.opt.typing,
+       r=k==='save'?classic.optRow(x,y):-1,onLine=k==='save'?r>=0&&classic.L.opts.save&&classic.L.opts.save.rows[r]===T.n:y>=classic.L.scroll.y;
+     if(onLine){e.stopImmediatePropagation();e.preventDefault();TYPE.enter();}},true);   /* before the screen's own click */
+   classic.cv.addEventListener('pointerdown',()=>{const k=typing();if(!k){TYPE.off();return;}if(!TYPE.active)TYPE.on(k==='save'?classic.opt.typing.text:classic.asking.text,send);});}   /* after it */
   view.onHow=()=>{if(classic&&game)classic.set(classicOn());};
   classic.onLayout=r=>{const a=$('arm').style;if(r){a.left=r.x+'px';a.top=r.y+'px';a.width=r.w+'px';a.height=r.h+'px';a.right=a.bottom='auto';}else a.cssText='';};}
 /* a click in the original's window does what the lit icon says; with none lit, what a click does in ours */
