@@ -186,7 +186,8 @@ const pressed=run=>new Promise(res=>{F.pressed=()=>{F.pressed=null;res();};});
 // what the fallen leave: the things one at a time, until the player has had enough (Escape), then the money. The boxes
 // stand at the pointer again, as in the towns.
 async function spoils(b,run){b.looted=true;if(!b.team)return;settleBattle(b);const left=b.fight.items.map(id=>({item:id,name:(rules.items[id-1]||{}).name||'item'}));
-  while(left.length){const k=await CL.list(txt('FIGHT',14),left.map(x=>x.name),{wide:8});if(F.run!==run)return;if(k<0)break;const h=b.team.find(q=>q.life>0&&ROA2CHARS.freePackSlot(q)>=0);
+  // a finger gets a row to leave by, and a tap beside this box does nothing: the rest would be lost
+  const touch=matchMedia('(pointer:coarse)').matches;while(left.length){const k=await CL.list(txt('FIGHT',14),[...left.map(x=>x.name),...(touch?['Leave the rest']:[])],{wide:8,stay:touch});if(F.run!==run)return;if(k<0||k>=left.length)break;const h=b.team.find(q=>q.life>0&&ROA2CHARS.freePackSlot(q)>=0);
     if(!h){await CL.say(fillIn(txt('GLOBLTXT',232),left[k].name).split('.')[0]+'.');break;}
     h.items.push({slot:ROA2CHARS.freePackSlot(h),item:left[k].item,extra:0});left.splice(k,1);}
   if(F.run!==run)return;const m=b.fight.money,sum=m.ducats*100+m.silver*10+m.copper;if(!sum)return;
@@ -251,7 +252,7 @@ function brk(){if(F.break){F.break();return true;}return false;}
 bc.addEventListener('pointermove',e=>{if(!on())return;const [x,y]=place2(e);if(CL.m){CL.move(x,y);return;}if(F.mode)F.at=cell(x,y);});
 addEventListener('contextmenu',e=>{if(on())e.preventDefault();});
 bc.addEventListener('pointerdown',e=>{if(!on())return;e.preventDefault();e.stopPropagation();const [x,y]=place2(e),right=e.button===2;
-  const m=CL.m,out=m&&m.options&&e.pointerType!=='mouse'&&(x<m.x||x>=m.x+m.w||y<m.y||y>=m.y+m.h);   // a finger has no right button: a tap beside the box goes back
+  const m=CL.m,out=m&&m.options&&!m.stay&&e.pointerType!=='mouse'&&(x<m.x||x>=m.x+m.w||y<m.y||y>=m.y+m.h);   // a finger has no right button: a tap beside the box goes back
   if(m){CL.click(x,y,right||out);return;}if(F.pressed){F.pressed();return;}if((right||e.pointerType!=='mouse')&&brk())return;
   if(F.pick){if(right)F.pick(null);else{F.at=cell(x,y);F.pick(F.at);}}});
 addEventListener('keydown',e=>{if(battle&&GAME&&e.key==='F9'&&!$('battle').hidden){e.preventDefault();e.stopPropagation();$('setp').classList.contains('on')?hideSettings():showSettings();return;}

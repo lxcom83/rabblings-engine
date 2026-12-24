@@ -11,7 +11,8 @@ const btn=(text,fn,cls,title)=>{const b=el('button',cls,text);b.onclick=fn;if(ti
 const copy=h=>JSON.parse(JSON.stringify(h));
 const seedOf=t=>{let v=7;for(const c of t)v=(v*31+c.charCodeAt(0))>>>0;return v;};
 // everyone who can fight: the ready-made heroes, the player's own, the party of the saved game, the ones who join on the way
-function pool(){const out=[],add=(h,from)=>{h=copy(h);if(!h.items||!h.items.length)ROA2CHARS.giveKit(h,rules);h.life=h.lifeMax;h.astral=h.astralMax;out.push({h,from});};
+function pool(){const out=[],add=(h,from)=>{try{h=copy(h);if(typeof h.name!=='string'||!h.name)return;if(!h.items||!h.items.length){h.items=[];ROA2CHARS.giveKit(h,rules);}h.life=h.lifeMax;h.astral=h.astralMax;
+    if(!(h.level>0&&h.lifeMax>0&&heroScore(h)>0)||!isFinite(heroScore(h)))return;classOf(h);out.push({h,from});}catch(e){console.warn('hero left out',e);}};   // a damaged hero is left out, the rest stay
   const ready=((window.CL&&CL.ready&&CL.ready.length)?CL.ready:heroes.filter(h=>h.from==='ready-made'));ready.forEach(h=>add(h,'Ready-made'));
   try{const v=JSON.parse(localStorage.getItem('rabblings-heroes')||'null');for(const x of (v&&v.heroes)||[])if(x&&x.game==='startrail'&&x.hero)try{add(x.hero,'Your hero');}catch(e){}}catch(e){}
   try{const g=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(g&&goodSave(g))for(const h of g.party)add(h,'Saved game');}catch(e){}
@@ -37,14 +38,17 @@ function add(id,n){const have=foeIds().length,now=st.foes.get(id)||0,to=Math.max
 // creatures to match the party: the points that give about this chance to win
 function match(win){const all=mine();if(!all)return;const b=book(),target=all*Math.pow(1/win-1,1/b.steep),pts={};for(const m of real())pts[m.id]=foeScore(m.id);
   const r=I.opponents(pts,target,Math.random);st.foes=new Map();if(r)for(const id of r.ids)st.foes.set(id,(st.foes.get(id)||0)+1);st.note='';draw();}
-function open(){if(!st.pool||st.stale){st.pool=pool().map((x,i)=>({...x,id:i}));st.cache.clear();st.stale=false;st.team=st.pool.slice(0,6).map(p=>({p,level:p.h.level}));}
+function open(){applySet('fight');if(!st.pool||st.stale){st.pool=pool().map((x,i)=>({...x,id:i}));st.cache.clear();st.stale=false;st.team=st.pool.slice(0,6).map(p=>({p,level:p.h.level}));}
   if(!st.grounds)st.grounds=I.grounds(fights,fields);$('ginst').classList.add('on');if(!st.foes.size)match(.5);else draw();}
 function close(){$('ginst').classList.remove('on');st.stale=true;}
 
 function fight(){const ids=foeIds();if(!ids.length||!st.team.length)return;const of=st.grounds.filter(g=>st.place===''||g.kind===+st.place);if(!of.length)return;
   let f=null;for(let k=0;k<30&&!f;k++){const g=of[Math.floor(Math.random()*of.length)].fight;f=I.setUp(g,fields[g.scenario],ids);}if(!f){st.note='No room for that many there.';draw();return;}
-  const win=I.chance(mine(),theirs(),book().steep),team=teamHeroes().map(copy),box=$('ginst');box.classList.remove('on');document.body.classList.remove('booting');document.body.classList.add('instant');
-  startBattle(f,team,b=>{document.body.classList.remove('instant');document.body.classList.add('booting');running=false;
+  applySet('fight');const win=I.chance(mine(),theirs(),book().steep),seen=new Map(),team=teamHeroes().map(copy);
+  // the battle knows heroes by name: the same hero picked twice gets a number
+  for(const h of team){const n=(seen.get(h.name)||0)+1;seen.set(h.name,n);if(n>1)h.name+=' '+n;}
+  const box=$('ginst');box.classList.remove('on');document.body.classList.remove('booting');document.body.classList.add('instant');
+  startBattle(f,team,b=>{document.body.classList.remove('instant');document.body.classList.add('booting');running=false;MIX.stopMusic();
     const up=team.filter(h=>h.life>0).length;st.note=(b.over==='party'?'Victory! '+up+' of '+team.length+' still standing.':b.over==='monsters'?'Defeat.':b.over==='fled'?'You got away.':'You left the fight.')+' Your chance was '+Math.round(100*win)+'%.';
     box.classList.add('on');draw();},{instant:true});}
 
@@ -52,7 +56,7 @@ function draw(){const box=$('ginst'),keep=[...box.querySelectorAll('.ib-list')].
   const a=mine(),b=theirs(),n=foeIds().length,win=I.chance(a,b,book().steep);
   const head=el('div','ib-head');head.append(btn('Back',close),el('h2',null,'Instant Battle'));A.appendChild(head);if(st.note)A.appendChild(el('p','ib-note',st.note));
   // the two scores and the chance
-  const sc=el('div','ib-score');sc.title='The two sides\' points. Equal points are an even fight. The points come from thousands of trial fights the computer played against itself; playing well does better.';
+  const sc=el('div','ib-score');sc.title='The two sides\' points. Equal points are an even fight. The points come from thousands of trial fights the computer played against itself; playing well does better, and so do experienced parties.';
   sc.append(el('b','ib-us',num(a)),el('span','ib-win',st.team.length&&n?Math.round(100*win)+'% to win':'Pick both sides'),el('b','ib-them',num(b)));
   const bar=el('div','ib-bar'),fill=el('i');fill.style.width=(a+b?100*a/(a+b):50)+'%';bar.appendChild(fill);A.append(sc,bar);
   const go=el('div','ib-go');go.append(btn('Easy',()=>match(.8),null,'Creatures you should beat about 8 times in 10'),btn('Even',()=>match(.5),null,'Creatures you should beat about half the time'),btn('Hard',()=>match(.25),null,'Creatures you should beat about 1 time in 4'));
@@ -60,7 +64,7 @@ function draw(){const box=$('ginst'),keep=[...box.querySelectorAll('.ib-list')].
   const f=btn('Fight!',fight,'go');f.disabled=!st.team.length||!n;go.append(place,f);A.appendChild(go);
   const cols=el('div','ib-cols');A.appendChild(cols);
   // the heroes
-  const bonus=party().bonus,L=el('div','ib-col');cols.appendChild(L);const all=el('span','ib-all');all.append('All levels ',btn('\u2212',()=>{st.team.forEach(t=>t.level=Math.max(t.p.h.level,t.level-1));draw();},null,'Everyone down a level'),btn('+',()=>{st.team.forEach(t=>t.level=Math.min(TOP,t.level+1));draw();},null,'Everyone up a level'));
+  const bonus=party().bonus,L=el('div','ib-col');cols.appendChild(L);const all=el('span','ib-all');all.append('All levels ',btn('\u2212',()=>{st.team.forEach(t=>t.level=Math.max(t.p.h.level,t.level-1));draw();},null,'Everyone down a level'),btn('+',()=>{st.team.forEach(t=>t.level=Math.max(t.level,Math.min(TOP,t.level+1)));draw();},null,'Everyone up a level'));
   const lh=el('h3',null,'Heroes '+st.team.length+'/6');lh.appendChild(all);L.appendChild(lh);const hl=el('div','ib-list');L.appendChild(hl);
   if(bonus){const r=el('div','ib-row on');r.title='Fighters in front, with archers and spellcasters behind them, are worth more together than one by one.';const w=el('span','ib-who');w.append(el('b',null,'Teamwork'));r.append(w,el('b','ib-pts','+'+num(bonus)));hl.appendChild(r);}
   for(const p of [...st.team.map(t=>t.p),...st.pool.filter(p=>!st.team.some(t=>t.p===p))]){const t=st.team.find(x=>x.p===p),h=raised(p,t?t.level:p.h.level),r=el('div','ib-row'+(t?' on':'')),q=ROA2FIGHT.heroFighter(h,fightCtx());

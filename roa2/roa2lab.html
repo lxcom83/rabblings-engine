@@ -678,7 +678,7 @@ function leaveBattle(){const b=battle;plainFight=false;if(window.ROA2ANIM)ROA2AN
     // what the fallen leave (FIGHT.LST): the original's screen has asked about it already; ours picks it all up, as far as there is room
     const left=[];if(b.over==='party'&&!b.looted){b.looted=true;const m=b.fight.money;ROA2TOWNS.earn(b.team,m.ducats*100+m.silver*10+m.copper);
       for(const id of b.fight.items){const h=b.team.find(q=>q.life>0&&ROA2CHARS.freePackSlot(q)>=0);if(h)h.items.push({slot:ROA2CHARS.freePackSlot(h),item:id,extra:0});else left.push((rules.items[id-1]||{}).name);}}
-    if(b.over==='party'){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
+    if(b.over==='party'&&!b.instant){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
       lastAward=e.each+' experience each for '+e.heroes.join(', ')+'.'+(lg.length?' '+lg.join(' ')+' Open Heroes to level up.':'')+(left.length?' No room for: '+left.join(', ')+'.':'');if(trip)tripSay([lastAward]);}}
   $('panel').style.display='';if(b&&b.onEnd){b.onEnd(b);return;}running=true;}
 function fillMonsters(){const sel=$('monster');sel.innerHTML='';
@@ -1312,7 +1312,7 @@ function enterWorld(fresh){
   if(!levels||!levels.length){$('gmSub').textContent='Add your copy of Star Trail first.';return;}
   let k=levels.findIndex(l=>/KVIRASIM/i.test(l.map));
   if(k<0)k=levels.findIndex(l=>l.sky);if(k<0)k=0;
-  document.body.classList.remove('booting','creating');$('hud').textContent='';load(k);
+  fly=false;document.body.classList.remove('booting','creating');$('hud').textContent='';load(k);
   if(fresh&&/KVIRASIM/i.test(mapKey(level)||'')){evState={flags:[],vars:{},started:[],cells:{}};
     for(const h of getParty()){h.hunger=0;h.thirst=0;}
     const sc=evScript(),c=window.ROA2EVENTS&&ROA2EVENTS.toCell(NEW_GAME_AT.square,sc?sc.height:built.h);
@@ -1364,7 +1364,8 @@ function applySet(k){
   if(!k||k==='fight'){const want=SET.fight==='r'?(SET.quick===false?'rabblings':'upgraded'):'original';
     const sel=$('rulesel');
     // leave a deliberate lab choice ("faster") alone; the slider owns the other two
-    if(sel&&(sel.value==='original'||sel.value==='upgraded'||sel.value==='rabblings'||!sel.value))sel.value=want;}
+    if(sel&&(sel.value==='original'||sel.value==='upgraded'||sel.value==='rabblings'||!sel.value))sel.value=want;
+    if(k==='fight'&&battle&&!battle.over&&!(window.ROA2ANIM&&ROA2ANIM.busy))drawBattle();}   // the other battle screen, at once
   if(!k||k==='surf'){const want=SET.surf==='r';
     if(weatherOn!==want){weatherOn=want;reloadLooks();}}
   if(!k||k==='art'){const want=SET.art==='r'?'scale2x':'orig',sel=$('artsel');
@@ -1527,7 +1528,7 @@ if(GAME){document.body.classList.add('game','booting');
     addFiles([...picked.values()]);};
   /* the shared loading screen (ui/loadscreen.js) hands the chosen files to the same reader as before */
   if(window.RabLoad)RabLoad.create({box:$('loadbox'),game:'roa2',mods:false,modsNote:'A MOD folder inside your game folder is read along with the game. The newer MODS layout comes later.',start:'Start Star Trail',
-   about:{"status": "An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. Choose Original below for the original's own battle screen, or Rabblings for our newer one; you can change it in the game (click the logo or press F9). Still missing: poisons, repairs, some spells, people in the streets and some events on the roads. Not yet played through from start to end.", "bring": "your own copy (its STAR.EXE and DATA folder). Blade of Destiny and Shadows over Riva will join it here.", "buy": {"label": "Realms of Arkania 1+2 on GOG", "href": "https://www.gog.com/en/game/realms_of_arkania_1_2"}},
+   about:{"status": "An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. Instant Battle on the start menu fights at once, any heroes against any creatures. Choose Original below for the original's own battle screen, or Rabblings for our newer one; you can change it in the game (click the logo or press F9). Still missing: poisons, repairs, some spells, people in the streets and some events on the roads. Not yet played through from start to end.", "bring": "your own copy (its STAR.EXE and DATA folder). Blade of Destiny and Shadows over Riva will join it here.", "buy": {"label": "Realms of Arkania 1+2 on GOG", "href": "https://www.gog.com/en/game/realms_of_arkania_1_2"}},
    titles:[{id:'star',name:'Realms of Arkania: Star Trail',needs:['STAR.EXE','STAR.DAT','RAW.DAT'],note:'The other files are optional: CHARS1.DAT for the ready-made heroes, FX.DAT for music and sound, SPEECH.DAT and SPEECHCD.DAT for voices, STARCD.DAT for the films.'}],
    how:{mode:()=>{const r=OPTS.filter(o=>SET[o.k]==='r').length;return r===0?'c':r===OPTS.length?'r':'mix';},set:v=>setLevel(v==='r'?OPTS.length:0)},
    onStart:({all})=>{$('loadbox').hidden=true;
@@ -1577,7 +1578,7 @@ const solidAt=(x,z)=>{if(!built||fly)return false;const c=Math.round(x/S/built.c
 function tryMove(dx,dz){const R=.35;
   const blocked=(x,z)=>solidAt(x+R,z)||solidAt(x-R,z)||solidAt(x,z+R)||solidAt(x,z-R);
   if(!blocked(player.x+dx,player.z))player.x+=dx;if(!blocked(player.x,player.z+dz))player.z+=dz;}
-addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='KeyF'){fly=!fly;if(!fly)player.y=eye();hud();}if((e.code==='KeyE'||(e.code==='Space'&&!fly))&&!e.repeat&&$('place').hidden&&!battle)use();if(e.code==='Escape'&&!$('place').hidden)closePlace();});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||'')||document.body.classList.contains('booting'))return;keys.add(e.code);if(e.code==='KeyF'){fly=!fly;if(!fly)player.y=eye();hud();}if((e.code==='KeyE'||(e.code==='Space'&&!fly))&&!e.repeat&&$('place').hidden&&!battle)use();if(e.code==='Escape'&&!$('place').hidden)closePlace();});
 addEventListener('keyup',e=>keys.delete(e.code));
 canvas.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&canvas.requestPointerLock)canvas.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;player.yaw-=e.movementX*.0025;player.pitch=Math.max(-1.4,Math.min(1.4,player.pitch-e.movementY*.0025));});

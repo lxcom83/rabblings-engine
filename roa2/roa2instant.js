@@ -55,7 +55,7 @@ const total=l=>l.reduce((a,b)=>a+b,0);
 // the chance the heroes win, from the two scores
 const chance=(heroes,foes,steep)=>!foes?1:!heroes?0:1/(1+Math.pow(foes/heroes,steep));
 // opponents worth about so many points: a few kinds at most, no more than MOST in all
-function opponents(points,target,rng,pool){const ids=(pool||Object.keys(points).map(Number)).filter(i=>points[i]>0);let best=null;
+function opponents(points,target,rng,pool){const ids=(pool||Object.keys(points).map(Number)).filter(i=>points[i]>0);let best=null;if(!ids.length)return null;
   for(let t=0;t<200;t++){const kinds=1+Math.floor(rng()*3),pick=[];const fit=ids.filter(i=>points[i]<=target*1.1&&points[i]*MOST>=target*.9);const from=fit.length?fit:ids;
     for(let k=0;k<kinds;k++)pick.push(from[Math.floor(rng()*from.length)]);
     const out=[];let sum=0;while(out.length<MOST){const c=pick.filter(i=>sum+points[i]<=target*1.04);if(!c.length)break;const i=c[Math.floor(rng()*c.length)];out.push(i);sum+=points[i];}
