@@ -650,16 +650,18 @@ function battleTurn(auto){if(!battle||battle.over||window.ROA2ANIM&&ROA2ANIM.bus
   battle.moved=new Set();proceed(sn);return battle.over;}
 $('bstart').onclick=()=>startBattle(+$('battles').value);$('bend').onclick=()=>battleTurn(false);$('bauto').onclick=()=>battleTurn(true);
 $('ball').onclick=()=>{if(window.ROA2ANIM)ROA2ANIM.stop();while(battle&&!battle.over)ROA2BATTLE.endTurn(battle,true);bsel=null;drawBattle();};$('bleave').onclick=leaveBattle;
+// the fight is over: how the heroes came out of it goes onto their own records, and what they dropped comes back to them (or
+// to whoever has room) before anything else is handed out, unless the party fell
+function settleBattle(b){if(b.settled||!b.team)return;b.settled=true;for(const u of [...b.units,...(b.fled||[])])if(u.monster==null){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;if(u.astralMax<h.astralMax)h.astralMax=u.astralMax;}}
+  if(b.dropped&&b.over!=='monsters')for(const d of b.dropped){const own=b.team.find(x=>x.name===d.hero),h=[own,...b.team].find(x=>x&&ROA2CHARS.freePackSlot(x)>=0);if(!h||h.items.includes(d.x))continue;d.x.slot=ROA2CHARS.freePackSlot(h);h.items.push(d.x);}}
 function leaveBattle(){const b=battle;if(window.ROA2ANIM)ROA2ANIM.stop();$('battle').hidden=true;battle=null;if(window.ROA2HUD)ROA2HUD.refresh();if($('travel').hidden)SND.back();else SND.travel();
   if(b&&!b.team&&b.dropped&&b.over!=='monsters')for(const d of b.dropped){const u=[...b.units,...(b.fled||[])].find(x=>x.name===d.hero),h=u&&u.hero;if(!h)continue;const sl=ROA2CHARS.freePackSlot(h);if(sl>=0){d.x.slot=sl;if(!h.items.includes(d.x))h.items.push(d.x);}}
-  if(b&&b.team){for(const u of [...b.units,...(b.fled||[])])if(u.monster==null){const h=b.team.find(x=>x.name===u.name);if(h){h.life=Math.max(0,u.life);if(u.astral!=null)h.astral=u.astral;if(u.astralMax<h.astralMax)h.astralMax=u.astralMax;}}
-    // things dropped in the fight are picked up again afterwards, unless the party fell
-    if(b.dropped&&b.over!=='monsters')for(const d of b.dropped){const h=(b.team||[]).find(x=>x.name===d.hero);if(!h)continue;const sl=ROA2CHARS.freePackSlot(h);if(sl>=0){d.x.slot=sl;if(!h.items.includes(d.x))h.items.push(d.x);}}
+  if(b&&b.team){settleBattle(b);
     // what the fallen leave (FIGHT.LST): the original's screen has asked about it already; ours picks it all up, as far as there is room
-    if(b.over==='party'&&!b.looted){b.looted=true;const m=b.fight.money;ROA2TOWNS.earn(b.team,m.ducats*100+m.silver*10+m.copper);
-      for(const id of b.fight.items){const h=b.team.find(q=>q.life>0&&ROA2CHARS.freePackSlot(q)>=0);if(h)h.items.push({slot:ROA2CHARS.freePackSlot(h),item:id,extra:0});}}
+    const left=[];if(b.over==='party'&&!b.looted){b.looted=true;const m=b.fight.money;ROA2TOWNS.earn(b.team,m.ducats*100+m.silver*10+m.copper);
+      for(const id of b.fight.items){const h=b.team.find(q=>q.life>0&&ROA2CHARS.freePackSlot(q)>=0);if(h)h.items.push({slot:ROA2CHARS.freePackSlot(h),item:id,extra:0});else left.push((rules.items[id-1]||{}).name);}}
     if(b.over==='party'){const e=ROA2LEVELS.battleExperience(b),lg=ROA2LEVELS.award(b.team,e.heroes,e.each);
-      lastAward=e.each+' experience each for '+e.heroes.join(', ')+'.'+(lg.length?' '+lg.join(' ')+' Open Heroes to level up.':'');if(trip)tripSay([lastAward]);}}
+      lastAward=e.each+' experience each for '+e.heroes.join(', ')+'.'+(lg.length?' '+lg.join(' ')+' Open Heroes to level up.':'')+(left.length?' No room for: '+left.join(', ')+'.':'');if(trip)tripSay([lastAward]);}}
   $('panel').style.display='';if(b&&b.onEnd){b.onEnd(b);return;}running=true;}
 function fillMonsters(){const sel=$('monster');sel.innerHTML='';
   monsters.forEach((m,i)=>{if(!m.attack&&!m.life.plus&&!m.life.count)return;const o=document.createElement('option');o.value=i;o.textContent=m.name+' (level '+m.level+', AT '+m.attack+', PA '+m.parry+', life '+ROA2FIGHT.diceText(m.life)+')';sel.appendChild(o);});

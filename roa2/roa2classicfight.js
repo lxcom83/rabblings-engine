@@ -86,7 +86,9 @@ function windowPic(g){const w=F.win,b=battle;g.clear();const back=C.pics('FI_CBA
     bar(x+19,u.life,u.lifeMax,GREEN,DARKGREEN);if(u.astralMax)bar(x+23,u.astral,u.astralMax,RED,DARKRED);});
   const m=b.units.filter(u=>u.side==='monsters'),now=m.reduce((a,u)=>a+Math.max(0,u.life),0),n=Math.round(200*now/Math.max(1,w.most));if(n)g.fill(64,160,n,6,GREEN);
   const a=m.reduce((s,u)=>s+Math.max(0,u.astral||0),0),am=m.reduce((s,u)=>s+(u.astralMax||0),0);if(am&&a)g.fill(64,167,Math.round(200*a/am),3,RED);}   // (the manual's red line; not seen: OUR READING)
-async function computerCombat(run){const b=battle;b.noMagic=(await C.yesNo(txt('FIGHT',47),place()))===false;if(F.run!==run)return;
+// yes, no, or back (null)
+async function magic(u){const i=await CL.list(txt('FIGHT',47),[C.fix(txt('GLOBLTXT',446)),C.fix(txt('GLOBLTXT',447))],place(u));return i<0?null:i===0;}
+async function computerCombat(run){const b=battle,m=await magic();if(m==null||F.run!==run)return;b.noMagic=!m;
   const w=F.win={x:54,y:45,fx:62,fy:52,film:'FI_CALC.ACE',loop:true,i:0,t:performance.now(),party:b.units.filter(u=>u.monster==null),most:b.units.concat(b.waiting||[]).filter(u=>u.side==='monsters').reduce((a,u)=>a+u.lifeMax,0)};
   w.party.sort((p,q)=>+p.id.slice(1)-+q.id.slice(1));let stop=false;F.break=()=>{stop=true;};F.u=null;
   const len=()=>(shadow(w.film)||[]).length;
@@ -103,7 +105,7 @@ const words=t=>{const [a,b]=String(t).split('~');return [C.fix(a).trim(),b?b.tri
 async function menu(title,rows,u){const list=rows.filter(Boolean),i=await CL.list(title,list.map(r=>words(r.t)[0]),{...place(u),costs:list.map(r=>words(r.t)[1]),off:list.map(r=>!!r.off)});return i<0?null:list[i].id;}
 const asks=u=>fillIn(txt('FIGHT',18),S.mpOf(battle,u));   // the same question stands over every one of these menus
 const say=(t,u)=>CL.say(t,place(u));
-const caster=u=>!!(u.astralMax&&battle.S);
+const caster=u=>!!(u.astralMax&&battle.S&&battle.S.castable(battle,u,S.spellsOf(battle,u)).length);
 const enough=async(u,what)=>{if(S.canPay(battle,u,what))return true;await say(fillIn(txt('FIGHT',17),u.name),u);return false;};
 const inHand=u=>(u.items||[]).find(x=>x.slot===S.LEFT_HAND);
 const usable=u=>{const x=inHand(u);return x&&S.POTIONS[itemName(x)]?x:null;};
@@ -153,7 +155,7 @@ async function weapon(u,run){if(!await enough(u,'weapon'))return;const b=battle,
 const spent=u=>{if(S.mpOf(battle,u)<=0)battle.acted.add(u.id);};
 async function computer(u,run){const id=await menu(txt('FIGHT',62),[{id:'one',t:txt('FIGHT',63)},{id:'all',t:txt('FIGHT',64)},{id:'window',t:txt('FIGHT',65)}],u);if(!id||F.run!==run)return;
   if(id==='window'){await computerCombat(run);return;}
-  battle.noMagic=(await C.yesNo(txt('FIGHT',47),place(u)))===false;if(F.run!==run)return;if(id==='all'){F.auto=true;F.break=()=>{F.auto=null;F.break=null;};}auto(u);}
+  const m=await magic(u);if(m==null||F.run!==run)return;battle.noMagic=!m;if(id==='all'){F.auto=true;F.break=()=>{F.auto=null;F.break=null;};}auto(u);}
 const auto=u=>act(()=>{S.autoTurn(battle,u);battle.acted.add(u.id);});
 function again(u,run){const a=F.last.get(u.id),b=battle;if(!a)return;const t=a.t&&b.units.find(x=>x.id===a.t);if(a.k==='guard'){act(()=>S.guard(b,u));return;}
   if(!t||!S.alive(b,t))return;if(a.k==='attack'&&S.canPay(b,u,'attack'))attackOn(u,t);else if(a.k==='cast'&&S.canPay(b,u,'cast'))return castAt(u,spellBook.spells[a.spell-1],{c:t.column,r:t.row},run);}
@@ -165,7 +167,7 @@ async function turn(u,run){F.u=u;const b=battle;if(F.auto){auto(u);return;}b.noM
   else if(id==='guard'){F.last.set(u.id,{k:'guard'});act(()=>S.guard(b,u));}
   else if(id==='quit'&&await C.yesNo(txt('FIGHT',46),place(u))&&F.run===run)await reload();}
 // back to the last saved game, as the original does; with none, the menu stays
-async function reload(){const has=localStorage.getItem(SAVE_KEY);if(!has){await say('There is no saved game yet.');return;}const b=battle;stop();if(b)b.onEnd=null;ROA2ANIM.stop();battle=null;$('battle').hidden=true;$('panel').style.display='';loadGame();}
+async function reload(){let ok=false;const t=localStorage.getItem(SAVE_KEY);try{ok=!!t&&goodSave(JSON.parse(t));}catch(e){}if(!ok){await say(t?'The saved game cannot be read.':'There is no saved game yet.');return;}const b=battle;stop();if(b)b.onEnd=null;ROA2ANIM.stop();battle=null;$('battle').hidden=true;$('panel').style.display='';loadGame();}
 
 // ---------- the course of the fight ----------
 function act(fn){const b=battle,sn=ROA2ANIM.snap(b);keep();fn();ROA2ANIM.run(b,sn);}
@@ -183,7 +185,7 @@ async function ending(b,run){F.auto=null;
 const pressed=run=>new Promise(res=>{F.pressed=()=>{F.pressed=null;res();};});
 // what the fallen leave: the things one at a time, until the player has had enough (Escape), then the money. The boxes
 // stand at the pointer again, as in the towns.
-async function spoils(b,run){b.looted=true;if(!b.team)return;const left=b.fight.items.map(id=>({item:id,name:(rules.items[id-1]||{}).name||'item'}));
+async function spoils(b,run){b.looted=true;if(!b.team)return;settleBattle(b);const left=b.fight.items.map(id=>({item:id,name:(rules.items[id-1]||{}).name||'item'}));
   while(left.length){const k=await CL.list(txt('FIGHT',14),left.map(x=>x.name),{wide:8});if(F.run!==run)return;if(k<0)break;const h=b.team.find(q=>q.life>0&&ROA2CHARS.freePackSlot(q)>=0);
     if(!h){await CL.say(fillIn(txt('GLOBLTXT',232),left[k].name).split('.')[0]+'.');break;}
     h.items.push({slot:ROA2CHARS.freePackSlot(h),item:left[k].item,extra:0});left.splice(k,1);}
@@ -191,9 +193,14 @@ async function spoils(b,run){b.looted=true;if(!b.team)return;const left=b.fight.
   ROA2TOWNS.earn(b.team,sum);await CL.say(fillIn(txt('FIGHT',15),Math.floor(sum/100)+'D '+Math.floor(sum%100/10)+'S '+sum%10+'B'));}
 function start(){F.run++;F.mode=F.u=F.was=F.at=F.near=F.show=F.win=F.pic=F.auto=F.break=F.pick=null;F.last.clear();F.life.clear();
   F.keepM=CL.m;CL.m=null;screen();F.b=battle;
-  document.body.classList.add('oldfight');$('battle').classList.add('old');SND.battle();keep();const run=F.run;loop(run);play(run).catch(e=>console.error('battle',e));}
+  document.body.classList.add('oldfight');$('battle').classList.add('old');SND.battle();keep();const run=F.run;loop(run);guarded(run);}
+// a fault in one turn is reported and the fight goes on; after a few it is ended rather than left stuck
+async function guarded(run){for(let k=0;k<5&&F.run===run;k++){try{await play(run);return;}catch(e){console.error('battle',e);ROA2ANIM.stop();CL.m=null;F.mode=F.pick=F.win=F.show=null;const u=battle&&S.current(battle);if(u)battle.acted.add(u.id);}}
+  if(F.run===run&&battle){stop();leaveBattle();}}
 function stop(){F.run++;F.b=null;cancelAnimationFrame(F.raf);F.show=F.win=F.pic=F.mode=F.pick=F.pressed=F.break=null;CL.m=F.keepM||null;F.keepM=null;document.body.classList.remove('oldfight');$('battle').classList.remove('old');}
-let lastDraw=0;function loop(run){const t=performance.now();if(F.run!==run)return;if(t-lastDraw>30){lastDraw=t;try{drawBattleFrame();}catch(e){if(!loop.told){loop.told=1;console.error('battle screen',e);}}}F.raf=requestAnimationFrame(()=>loop(run));}
+let lastDraw=0;function loop(run){const t=performance.now();if(F.run!==run)return;
+  if(SET.fight==='r'&&!ROA2ANIM.busy&&battle&&!battle.over){stop();bsel=null;drawBattle();proceed();return;}   // changed to the Rabblings screen in the middle of a fight
+  if(t-lastDraw>30){lastDraw=t;try{drawBattleFrame();}catch(e){if(!loop.told){loop.told=1;console.error('battle screen',e);}}}F.raf=requestAnimationFrame(()=>loop(run));}
 
 // ---------- the events, step by step (roa2anim.js asks for these instead of its own when the original's screen is on) ----------
 const theName=u=>u.monster==null?u.name:'the '+u.name,cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
@@ -244,9 +251,11 @@ function brk(){if(F.break){F.break();return true;}return false;}
 bc.addEventListener('pointermove',e=>{if(!on())return;const [x,y]=place2(e);if(CL.m){CL.move(x,y);return;}if(F.mode)F.at=cell(x,y);});
 addEventListener('contextmenu',e=>{if(on())e.preventDefault();});
 bc.addEventListener('pointerdown',e=>{if(!on())return;e.preventDefault();e.stopPropagation();const [x,y]=place2(e),right=e.button===2;
-  if(CL.m){CL.click(x,y,right);return;}if(F.pressed){F.pressed();return;}if(right&&brk())return;
+  const m=CL.m,out=m&&m.options&&e.pointerType!=='mouse'&&(x<m.x||x>=m.x+m.w||y<m.y||y>=m.y+m.h);   // a finger has no right button: a tap beside the box goes back
+  if(m){CL.click(x,y,right||out);return;}if(F.pressed){F.pressed();return;}if((right||e.pointerType!=='mouse')&&brk())return;
   if(F.pick){if(right)F.pick(null);else{F.at=cell(x,y);F.pick(F.at);}}});
-addEventListener('keydown',e=>{if(!on()||e.ctrlKey||e.metaKey||e.altKey||/^F\d/.test(e.key)||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;const eat=()=>{e.preventDefault();e.stopPropagation();};
+addEventListener('keydown',e=>{if(battle&&GAME&&e.key==='F9'&&!$('battle').hidden){e.preventDefault();e.stopPropagation();$('setp').classList.contains('on')?hideSettings():showSettings();return;}
+  if(!on()||psBusy()||e.ctrlKey||e.metaKey||e.altKey||/^F\d/.test(e.key)||/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;const eat=()=>{e.preventDefault();e.stopPropagation();};
   if(CL.m){if(CL.key(e))eat();return;}
   if(F.pressed){eat();F.pressed();return;}
   if((e.key==='Escape'||e.key==='PageUp')&&brk()){eat();return;}

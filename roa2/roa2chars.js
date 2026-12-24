@@ -119,7 +119,7 @@ function rulesYAML(rules,heroes,extra){
 // shields, group 9, in place 9) and the weapon in hand in place 3. Two-handed weapons (group 6) leave no hand for a shield.
 const PACK_FIRST=15,PACK_LAST=30,WEAPON_SLOT=3,SHIELD_SLOT=9;
 const SLOT_NAMES={0:'head',1:'armour',3:'weapon hand',5:'legs',9:'shield',10:'torso',12:'arrows',14:'feet'};
-function wornSlot(it){if(!it)return -1;if(it.type&1)return it.group>=0&&it.group<=14?it.group:-1;if(it.type&2)return WEAPON_SLOT;return -1;}
+function wornSlot(it){if(!it)return -1;if(it.type&1)return it.group>=0&&it.group<=14?it.group:-1;if(it.type&2)return it.group===0?12:WEAPON_SLOT;return -1;}   // arrows and bolts (group 0) have a place of their own
 function freePackSlot(h){for(let s=PACK_FIRST;s<=PACK_LAST;s++)if(!h.items.some(x=>x.slot===s))return s;return -1;}
 // Put on the item in pack place `slot`. Whatever was worn there goes to the pack place the item came from.
 function wear(h,slot,items){const x=h.items.find(y=>y.slot===slot);if(!x||slot<PACK_FIRST)return {ok:false,why:'Not in the pack.'};

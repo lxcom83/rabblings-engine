@@ -358,7 +358,7 @@ CL.act=async id=>{const f={split:CL.split,join:CL.join,next:CL.next,magic:COMMON
 // icon simply never hears back, so nothing of the old place runs on.
 CL.cancel=()=>{if(inp)inp.remove(),inp=null;CL.m=null;setScene(null);CL.place=null;CL.title=null;CL.lastIcons=null;CL.anim=null;CL.queue.length=0;openLink=null;conv=null;placeThen=null;running=true;redraw();};
 // the Rabblings view has no icons for a split party: the groups come together
-CL.leaveClassic=()=>{if(window.ROA2ROAD&&ROA2ROAD.on())return;   // a fight on the road hides the travel screen for a while
+CL.leaveClassic=()=>{if(battle||window.ROA2ROAD&&ROA2ROAD.on())return;   // a fight on the road hides the travel screen for a while
   if((CL.m||CL.place)&&!evRun)CL.cancel();if((evState.away||[]).length){for(const a of evState.away)getParty().push(...a.party);evState.away=[];}};
 CL.use=async u=>{CL.place={};running=false;const i=await CL.list('Use an item',u.map(x=>x.name));CL.place=null;running=true;if(i>=0)runSteps(u[i].steps,'Use '+u[i].name,()=>{running=true;});};
 

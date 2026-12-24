@@ -42,7 +42,8 @@ function run(b,sn){if(!b||!b.ev||!sn)return;const evs=b.ev.slice(sn.from),sp=spe
   if(!steps.length){A.vis.clear();return;}
   cancelAnimationFrame(A.raf);A.busy=true;let i=0,t0=performance.now();A.focus=steps[0].who;
   const hud=()=>{if(window.ROA2HUD)ROA2HUD.refresh();};hud();
-  const tick=()=>{const now=performance.now(),st=steps[i];let x=(now-t0)/Math.max(1,st.dur);
+  const tick=()=>{try{tock();}catch(e){console.error('battle film',e);A.busy=false;A.vis.clear();A.focus=null;drawBattle();}};
+  const tock=()=>{const now=performance.now(),st=steps[i];let x=(now-t0)/Math.max(1,st.dur);
     if(x>=1){st.at(1);st.end();i++;t0=now;if(i>=steps.length){A.busy=false;A.vis.clear();A.focus=null;drawBattle();return;}const was=A.focus;A.focus=steps[i].who;if((was&&was.side)!==A.focus.side)hud();x=0;}
     else st.at(x);
     BV.want=bvTarget();const dx=BV.want.x-BV.cam.x,dy=BV.want.y-BV.cam.y;BV.cam.x+=dx*.3;BV.cam.y+=dy*.3;
