@@ -6,6 +6,8 @@ const STEP=[[0,1],[1,0],[0,-1],[-1,0]];
 /* the three whose end Clouds remembers, by map and by their number in that map's own list of monsters ((game) 2667:046d: [306a] is the number in the map, the
    kind is looked up from it): the king of the Mad Dwarves, Count Draco, Lord Xeen. Flags set, quest ended, award for everyone */
 const ENDS={'41:28':{flag:11},'29:27':{flag:104},'78:8':{flag:60,quest:23,award:42}};
+/* and the beasts of the lake, Medin's Water Dragons, the first three of their map: leaving it with all of them gone sets his flag (1b98:5547) */
+const LAKE=/^15:[0-2]$/,BEASTS=['clouds:15:0','clouds:15:1','clouds:15:2'];
 function create(ctx){
  const FR=root.XeenFightRules,S=ctx.S,HL=root.XeenHealth,rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let escaped=false,gen0=0,hidden=new Set();
  const party=()=>((ctx.play().party||{}).members||[]),spot=()=>[Math.floor(ctx.player.x/S),Math.floor(-ctx.player.z/S)];
@@ -25,7 +27,7 @@ function create(ctx){
   for(const sp of mons()){const u=sp.userData;if(u.held>0&&ctx.monSave(u.stats)){u.held=0;u.asleep=false;}}
   look();return shots.map(m=>foe(m.sp));}
  /* the flags are Clouds' own whichever side the party is on now; one that is set stays as it is, so this may be asked again and again */
- function remember(P,key){const E=ENDS[String(key).replace(/^clouds:/,'')];if(!E)return false;ctx.flags(P);const set=k=>{if(!P.marks.has(k))P.marks.set(k,new Set());return P.marks.get(k);};if(set(0x14).has(E.flag))return false;set(0x14).add(E.flag);if(E.quest)set(0x68).delete(E.quest);
+ function remember(P,key){const at=String(key).replace(/^clouds:/,''),E=ENDS[at]||(LAKE.test(at)&&BEASTS.every(k=>k===key||(P.killed&&P.killed.has(k)))?{flag:56}:null);if(!E)return false;ctx.flags(P);const set=k=>{if(!P.marks.has(k))P.marks.set(k,new Set());return P.marks.get(k);};if(set(0x14).has(E.flag))return false;set(0x14).add(E.flag);if(E.quest)set(0x68).delete(E.quest);
   if(E.award)for(const h of (P.party||{members:[]}).members){h.awards=h.awards||[];if(!h.awards.includes(E.award))h.awards.push(E.award);}return true;}
  /* the sceptre is the party's from the moment Lord Xeen falls (2667:0607); what is shown among the finds is only its name */
  function sceptre(P){ctx.flags(P);if(!P.marks.has(0x15))P.marks.set(0x15,new Set());P.marks.get(0x15).add(90);P.qcount=P.qcount||{};P.qcount[90]=(P.qcount[90]|0)+1;}
