@@ -63,7 +63,8 @@ function create(o){
  function flinch(sp){if(!sp||!sp.center)return;for(const L of live)if(L.type==='flinch'&&L.t===sp){L.age=0;return;}live.push({type:'flinch',t:sp,age:0,life:.28});}
  function sink(sp){const m=sp.material.clone();m.transparent=true;m.alphaTest=0.01;const s=new THREE.Sprite(m);s.position.copy(sp.position);s.scale.copy(sp.scale);scene.add(s);
   live.push({type:'sink',s,age:0,life:.8,y0:s.position.y});}
- function hurt(){if(flash.animate)flash.animate([{opacity:1},{opacity:0}],{duration:450});}
+ function hurt(){const r=o.viewRect&&o.viewRect();if(r)Object.assign(flash.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',right:'auto',bottom:'auto'});   /* over the view alone, not the buttons */
+  if(flash.animate)flash.animate([{opacity:1},{opacity:0}],{duration:450});}
  /* the monster being aimed at: a ring at its feet and its health above it */
  let ring=null,aimAt=null,aimHp=0;
  function aim(sp,frac,name){aimAt=sp;aimHp=frac;bar.querySelector('b').textContent=name||'';

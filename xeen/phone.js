@@ -45,6 +45,7 @@ body.phone #mini{left:var(--mx)!important;top:var(--my)!important;width:var(--mw
 body.phone.map-big #mini{z-index:5!important;border:3px solid #8a6a3a!important;box-sizing:border-box}
 body.phone #hit{left:var(--vx);top:var(--v0);width:var(--vw);height:var(--vh);right:auto;bottom:auto}
 body.phone:not(.lay-classic) #toast{border:8px solid transparent;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px;background:#23221f;padding:0 4px;color:#ffe2a0}
+body.phone.filming #phone>*:not(.keys),body.phone.filming #mini,body.phone.filming #view,body.phone.filming #lay-classic{visibility:hidden}body.phone.filming #phone{z-index:61}
 body.phone #turnrail{top:var(--vy)!important;left:var(--vc)!important;max-width:var(--vw)}
 #phone.bronze .purse,#phone.bronze .line{border:8px solid transparent;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px}#phone.bronze .heroes{border:7px solid transparent;border-image:url(ART/wide/panel-short.webp) 40 48 fill/8px 9px;gap:0 3px}#phone.bronze .dock{border:8px solid transparent;border-image:url(ART/wide/panel-short.webp) 40 48 fill/11px 13px}
 #phone.bronze .dockbg{background:#23221f}
@@ -80,7 +81,9 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
  /* ---------- where things are ---------- */
  const css=o=>{const s=document.body.style;for(const k in o)s.setProperty('--'+k,Math.round(o[k])+'px');};
  function place(){const yes=on(),was=document.body.classList.contains('phone');document.body.classList.toggle('phone',yes);if(!yes){if(pad)pad.release();placed='';return false;}build();
-  const now=stone()?'stone':'bronze';P=measure();const key=[innerWidth,innerHeight,now,!!P.frame,was].join();if(key===placed)return true;placed=[innerWidth,innerHeight,now,!!P.frame,true].join();el.className=now+(P.up?' upright':' side');look=now;sig='';winSig='';boxes.acts.dataset.sig='';
+  const now=stone()?'stone':'bronze',film=ctx.film();P=measure();document.body.classList.toggle('filming',film);
+  if(film){const w=Math.min(innerWidth,innerHeight*4/3),h=w*.75,b=(innerHeight+h)/2;P.keys=P.up?{x:0,y:b,w:innerWidth,h:innerHeight-b}:null;P.film=true;put(boxes.keys,P.keys);placed='film';look='stone';el.className='stone';if(P.keys)windowKeys();return false;}   /* the title's buttons lie below it, large enough for a thumb */
+  const key=[innerWidth,innerHeight,now,!!P.frame,was].join();if(key===placed)return true;placed=[innerWidth,innerHeight,now,!!P.frame,true].join();el.className=now+(P.up?' upright':' side');look=now;sig='';winSig='';boxes.acts.dataset.sig='';
   const w=!!P.frame;put(boxes.purse,P.purse);put(boxes.heroes,P.heroes);put(boxes.line,P.line);put(boxes.dock,P.dock);put(boxes.dockbg,now==='bronze'?P.dock:null);put(boxes.stonev,now==='stone'&&!w?P.stone:null);put(boxes.keys,w?P.keys:null);put(boxes.pad,w?null:P.pad);put(boxes.acts,w?null:P.acts);put(boxes.mapbox,w?null:P.map);
   boxes.heroes.style.gridTemplateColumns='repeat('+P.cols+',1fr)';boxes.acts.style.gridTemplateColumns='repeat(3,1fr)';boxes.acts.style.gridAutoRows=now==='stone'?P.key+'px':'1fr';boxes.pad.style.gridAutoRows=now==='stone'?P.key+'px':'';
   const v=P.view;css({lx:P.line.x,ly:P.line.y,lw:P.line.w,lh:P.line.h,dx:P.up?0:v.x,dw:P.up?innerWidth:v.w,dh:P.up?P.dock.h:120,vy:v.y+4,vc:v.x+v.w/2,vw:v.w,vx:v.x,vh:v.h,v0:v.y});
@@ -104,8 +107,8 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
   for(const a of A.list){const b=mk('button',a.on?'on':''),i=mk('img');i.src=art(...a.icon.split('/'));i.alt='';b.append(i,a.word);b.onclick=()=>ctx.act(a.id);boxes.acts.appendChild(b);}}
  /* the buttons of the original's window that is up, as large as a thumb: their pictures are cut from the picture on the screen */
  function windowKeys(){const L=ctx.windowButtons(),box=boxes.keys,s=JSON.stringify(L),same=s===winSig,seen=new Set();winSig=s;
-  const K=L.filter(b=>b[4]&&b[2]<=60&&!(b[1]>=140&&b[0]<232&&/^F\d$/.test(b[4]))&&!seen.has(b[4])&&seen.add(b[4])).sort((a,b)=>/^line:/.test(a[4])-/^line:/.test(b[4]));   /* the lines of the hero's sheet, which can be touched on the sheet itself, come last */
-  if(!same||!box.childElementCount){box.textContent='';if(!K.length){const b=mk('button','word');b.textContent='Go on';b.onclick=()=>ctx.key('Enter');box.appendChild(b);return;}
+  const K=L.filter(b=>b[4]&&(b[2]<=60||/^[A-Z]$/.test(b[4]))&&!(b[1]>=140&&b[0]<232&&/^F\d$/.test(b[4]))&&!seen.has(b[4])&&seen.add(b[4])).sort((a,b)=>/^line:/.test(a[4])-/^line:/.test(b[4]));   /* the lines of the hero's sheet, which can be touched on the sheet itself, come last */
+  if(!same||!box.childElementCount){box.textContent='';if(!K.length&&P.film)return;if(!K.length){const b=mk('button','word');b.textContent='Go on';b.onclick=()=>ctx.key('Enter');box.appendChild(b);return;}
    let each=48;const w=P.keys.w-8,h=P.keys.h-8;for(let c=1;c<=K.length;c++)each=Math.max(each,Math.min(72,Math.floor(w/c)-4,Math.floor(h/Math.ceil(K.length/c))-4));for(const q of K){const b=mk('button');Object.assign(b.style,{width:Math.min(P.keys.w-14,Math.max(48,Math.round(each*q[2]/(q[3]*1.2))))+'px',height:each+'px'});b.appendChild(mk('canvas'));b.setAttribute('aria-label',String(q[4]));b.onpointerdown=e=>{e.preventDefault();ctx.key(q[4]);};box.appendChild(b);}}
   if(K.length){const o=ctx.windowCanvas(),f=ctx.frame();[...box.children].forEach((b,i)=>{const q=K[i],c=b.firstChild;cut(c,f,q[0],q[1],q[2],q[3]);if(o)c.getContext('2d').drawImage(o,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);});}}
  /* ---------- what changes from moment to moment ---------- */

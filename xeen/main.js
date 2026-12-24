@@ -923,8 +923,8 @@ function startFight(sprites){return combat.classic(sprites);}
 const FACING=['North','East','South','West'],ILL={cursed:'cursed',weak:'weakened',poisoned:'poisoned',diseased:'diseased',insane:'confused',drunk:'drunk',asleep:'asleep',confused:'confused',paralysed:'paralysed',unconscious:'unconscious',dead:'dead',stone:'paralysed',eradicated:'dead'};
 const fighting=()=>combat.style()==='mm6'&&(combat.turnOn||combat.threat());
 const PHONE={
- windowed:()=>classic.on()&&(classic.screen.on||!!(classic.talk&&classic.talk.up)),windowButtons:()=>classic.screen.on?classic.screen.buttons:[],windowCanvas:()=>classic.screen.on?classic.screen.canvas:null,
- key:k=>{if(classic.screen.on)classic.screen.send(k);else if(classic.talk)classic.talk.quiet();},
+ windowed:()=>classic.on()&&(classic.screen.on||!!(classic.talk&&classic.talk.up)),windowButtons:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.buttons:[];},windowCanvas:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.canvas:null;},
+ key:k=>{if(opening.player.on)opening.player.screen.send(k);else if(classic.screen.on)classic.screen.send(k);else if(classic.talk)classic.talk.quiet();},
  where:()=>{const m=side&&area&&hereMaze();return m?(mapName(m.id)||'')+' · '+FACING[facing()]:'';},
  words:()=>{if(!side||!world||classic.on())return '';if(fighting())return combat.turnOn?(combat.who()?combat.who().name+'\'s turn':'The monsters act'):'Real time · tap a monster';const P=play(),t=P.minutes==null?480:P.minutes;return 'Day '+(P.day||1)+' · '+((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0')+(t<720?' am':' pm');},
  ill:m=>ILL[XeenHealth.NAMES[XeenHealth.worst(m)]]||'',numbers:()=>SET.health==='r',
@@ -943,7 +943,7 @@ const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,logo:()=>side&&side
  shown:()=>$('load').style.display==='none'&&!!side,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
  purse:()=>{if(!side)return {gold:0,gems:0,food:0};const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},   /* nothing to count before the files are in */
- press:(k,on)=>{keys['T'+k]=on;},
+ press:(k,on)=>{const c='T'+k;if(on){keys[c]=true;drop.delete(c);fresh.add(c);}else letGo(c);},   /* the quickest tap still counts as a step */
  act:a=>actOn(a),film:()=>!!(window.xeenOpening&&xeenOpening.player.on),phone:PHONE});
 function actOn(a){if(classic.on()&&!game.busy&&!menuOpen()){if(a==='party'){sharePack();classicly(c=>c.hero.sheet(0));return;}if(/^hero\d$/.test(a)){const i=+a[4];if(i<play().party.members.length){sharePack();classicly(c=>c.hero.sheet(i));}return;}
   if(a==='quests'){classicly(c=>c.hero.notes(0));return;}if(a==='info'){classicly(c=>c.hero.info());return;}if(a==='settings'){classicPanel();return;}if(a==='dismiss'){dismissHero();return;}if(a==='quick'){classicly(c=>c.hero.quick());return;}}
