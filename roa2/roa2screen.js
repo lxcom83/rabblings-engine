@@ -41,8 +41,8 @@ function make(star){const B=root.ROA2BATTLE,mask=B.readAIF(star.get('PLAYMASK.AI
   const pop=B.readNVF(star.get('POPUP.NVF')),popPics=pop.pictures.map(p=>pic(p,pop.palette||mask.palette,true));
   function putPart(p,x,y,h){for(let j=0;j<Math.min(h,p.h);j++)for(let i=0;i<p.w;i++){const q=(j*p.w+i)*4;if(!p.rgba[q+3])continue;const X=x+i,Y=y+j;if(X<0||Y<0||X>=320||Y>=200)continue;
       const d=(Y*320+X)*4;img.data[d]=p.rgba[q];img.data[d+1]=p.rgba[q+1];img.data[d+2]=p.rgba[q+2];img.data[d+3]=255;}}
-  function box(x,y,n,h){for(let yy=y+16;yy<y+h-12;yy+=32)for(let i=0;i<n;i++)putPart(popPics[i===0?8:i===n-1?9:10+(i&1)],x+32*i,yy,y+h-12-yy);
-    for(let i=0;i<n;i++){put(popPics[i===0?0:i===n-1?3:1+(i&1)],x+32*i,y);put(popPics[i===0?4:i===n-1?7:5+(i&1)],x+32*i,y+h-12);}}
+  function box(x,y,n,h){for(let yy=y+16;yy<y+h-12;yy+=32)for(let i=0;i<n;i++)putPart(popPics[i===0?8:i===n-1?9:11-(i&1)],x+32*i,yy,y+h-12-yy);
+    for(let i=0;i<n;i++){put(popPics[i===0?0:i===n-1?3:2-(i&1)],x+32*i,y);put(popPics[i===0?4:i===n-1?7:6-(i&1)],x+32*i,y+h-12);}}
   // the frame's own pixels over whatever was drawn in the view (its snakes, pillars and lamp stand in front)
   function reframe(){for(let y=VIEW.y;y<VIEW.y+VIEW.h;y++)for(let x=VIEW.x;x<VIEW.x+VIEW.w;x++){const d=(y*320+x)*4;if(frame[d+3])for(let k=0;k<4;k++)img.data[d+k]=frame[d+k];}}
   const gfx={reframe,put,fill,text,box,font,pop:popPics,icons:iconPics,clear:c=>fill(0,0,320,200,c||[0,0,0]),pic};
@@ -94,13 +94,15 @@ function make(star){const B=root.ROA2BATTLE,mask=B.readAIF(star.get('PLAYMASK.AI
   function hitRoad(x,y){if(x>=241&&x<265&&y>=175&&y<199)return {icon:'walk'};if(x>=268&&x<292&&y>=175&&y<199)return {icon:'hero'};if(x>=244&&y<30)return {logo:true};
     if(x>=244&&x<316){if(y>=30&&y<52)return {part:'time'};if(y>=56&&y<98)return {part:'weather'};if(y>=98&&y<133)return {part:'land'};if(y>=137&&y<170)return {part:'speed'};}
     const dx=x-35.5,dy=y-35.5,r=Math.hypot(dx,dy);if(r<30&&r>3)return {dir:((Math.round(Math.atan2(dx,-dy)/(Math.PI/4))%8)+8)%8};return x<240?{map:true}:null;}
+  // only what is drawn by over(gfx), on a clear screen (the battle picture has it on top)
+  function overlay(over){img.data.fill(0);over(gfx);cx.putImageData(img,0,0);return canvas;}
   // what is at a point of the 320 x 200 screen
   function hit(x,y){for(let i=0;i<9;i++){const [ix,iy]=ICON_AT[i];if(x>=ix&&x<ix+24&&y>=iy&&y<iy+24)return {icon:i};}
     for(let i=0;i<7;i++){const sx=SLOT_X[i];if(x>=sx&&x<sx+41&&y>=SLOT_Y&&y<199)return {hero:i};}
     if(x>=VIEW.x+15&&x<VIEW.x+223&&y>=VIEW.y+2&&y<VIEW.y+137)return {view:true};
     if(y>=TEXT.y&&y<TEXT.y+TEXT.h)return {text:true};
     if(x>=244&&y<52)return {logo:true};return null;}
-  return {canvas,draw,hit,gfx,drawRoad,hitRoad};}
+  return {canvas,draw,overlay,hit,gfx,drawRoad,hitRoad};}
 // every place's icons, read from the program's own calls (each screen hands its list to one shared routine)
 const I=(icon,id,off)=>({icon,id,off});
 const PLACE_ICONS={temple:[I(21,'talk'),I(0,'add'),I(1,'remove'),I(40,'disk'),I(64,'create'),I(2,'erase'),I(7,'give'),I(6,'pray'),I(8,'leave')],

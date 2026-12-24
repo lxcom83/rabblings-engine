@@ -98,7 +98,9 @@ function create(ctx){
   const ph=!!phone&&show&&phone.place();frame.style.display=show&&mode==='classic'&&(!ph||ctx.phone.windowed())?'block':'none';document.getElementById('lay-wide').style.display=show&&mode==='wide'?'block':'none';
   if(mode==='classic'){const r=frameRect();Object.assign(frame.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
    const s=document.body.style;s.setProperty('--mapx',Math.round(r.x+MAP.x*r.sx)+'px');s.setProperty('--mapy',Math.round(r.y+MAP.y*r.sy)+'px');
-   s.setProperty('--mapw',Math.round(MAP.w*r.sx)+'px');s.setProperty('--maph',Math.round(MAP.h*r.sy)+'px');}}
+   s.setProperty('--mapw',Math.round(MAP.w*r.sx)+'px');s.setProperty('--maph',Math.round(MAP.h*r.sy)+'px');
+   /* where a line of our own may lie on the view: between the stone figures, above the sword and its gem */
+   for(const [k,v] of [['--vcx',r.x+(VIEW.x+VIEW.w/2)*r.sx],['--vct',r.y+(VIEW.y+4)*r.sy],['--vcb',r.y+(GEM_BTN[1]-3)*r.sy],['--vcw',(VIEW.w-24)*r.sx]])s.setProperty(k,Math.round(v)+'px');}}
  function set(m){mode=m;build();document.body.classList.remove('lay-classic','lay-wide','lay-simple','bar-open');document.body.classList.add('lay-'+mode);
   sig='';place();ctx.resized();draw(true);}
  /* new game files: forget pictures read from the old ones */

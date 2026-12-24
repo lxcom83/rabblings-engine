@@ -10,13 +10,13 @@ const lastAct={};let hud=null,mode=null,spellOpen=null,preview=null,banner=null,
 const KEY='rabblings-spells';
 const book=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}};
 const saveBook=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
-const on=()=>!!(battle&&SET.fight==='r');
+const on=()=>!!(battle&&SET.fight==='r'&&!(window.ROA2ARENA&&ROA2ARENA.on()));
 const S=()=>ROA2BATTLE;
 // ---- pictures: a hero's portrait (CHEADS, through the roster), otherwise the head of their battle figure
 const faces=new Map();
 let rosterA=null;
 function heroRecord(u){const list=[...((battle&&battle.team)||[]),...(heroes||[]),...(typeof createdParty!=='undefined'?createdParty:[])];return list.find(h=>h&&h.name===u.name)||null;}
-function figureHead(u){const set=figures(u.figure);if(!set)return null;const sq=set[1]||set[0];const fr=sq&&sq.frames[0];if(!fr)return null;
+function figureHead(u){const set=figures(u.figure);if(!set)return null;const sq=S().pose(set,u,'stand',1);const fr=sq&&sq.frames[0];if(!fr)return null;
   const src=fr.c,w=src.width,h=Math.min(src.height,Math.max(8,Math.round(w*1.05)));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h,0,0,w,h);return c;}
 function face(u){const h0=u.side==='party'?heroRecord(u):null;const k=(u.side||'')+'|'+u.name+'|'+u.figure+'|'+(h0&&h0.picture);if(faces.has(k))return faces.get(k);let c=null;
   if(u.side==='party'){try{if(!artHeads)artHeads=ROA2ART.heads(star);
@@ -53,7 +53,7 @@ const itemName=x=>{const i=itemOf(x);return i&&i.name;};
 function packWeapons(u){if(!u||!u.items)return [];const P=ROA2CHARS.PACK_FIRST;
   return u.items.filter(x=>x.slot>=P&&ROA2CHARS.wornSlot(itemOf(x))===ROA2CHARS.WEAPON_SLOT).map(x=>({slot:x.slot,name:itemName(x)})).filter(x=>x.name);}
 function refit(u){try{const f=ROA2DIFF.hero(ROA2FIGHT.heroFighter(u.hero||u,fightCtx()),battle.difficulty||diffK());
-  for(const k of ['attack','parry','damage','weapon','missile','attacks','armour'])if(k in f)u[k]=f[k];u.broken=false;if(window.ROA2SPELLS)ROA2SPELLS.reapply(u);}catch(e){console.warn('refit',e);}}
+  for(const k of ['attack','parry','damage','weapon','missile','attacks','armour','swing','farSwing'])if(k in f)u[k]=f[k];u.broken=false;if(window.ROA2SPELLS)ROA2SPELLS.reapply(u);}catch(e){console.warn('refit',e);}}
 function changeWeapon(u,slot){const b=battle;banner=null;if(!u||!S().canPay(b,u,'weapon'))return;
   const r=ROA2CHARS.wear(u.hero||u,slot,rules.items);if(!r.ok){say(r.why);return;}
   refit(u);b.mp.set(u.id,S().mpOf(b,u)-S().MP_COST.weapon);b.log.push([b.round,u.name,'takes the '+(u.weapon||'weapon'),null]);say(u.name+' now fights with the '+(u.weapon||'weapon')+'.');}

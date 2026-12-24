@@ -84,7 +84,10 @@ const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how
  /* beside Xeen's frame where the window has room; where the frame fills it, the badge fades until the mouse, a finger or a key stirs */
  get fade(){return !made||noMargin();}});
 const noMargin=()=>{if(xeenLayout.phone&&xeenLayout.phone.on())return false;const q=xeenLayout.rect();return SET.screen==='c'&&!!side&&innerWidth-q.x-q.w<64&&q.y<64;};
-setInterval(()=>{if(made&&!noMargin())MENU.badge.classList.remove('away');},300);
+/* with no margin the top corners are taken, by the Map button and our own Toolbar button: the badge goes to the nearest free corner, the bare stone under the arrows (row 189 of the frame's 200 and below) */
+const COARSE=matchMedia('(pointer:coarse)'),seatBadge=()=>{if(xeenLayout.phone&&xeenLayout.phone.on())return;if(!made||!noMargin()){MENU.seat(null);return;}
+ const q=xeenLayout.rect(),h=Math.max(COARSE.matches?44:28,innerHeight-(q.y+q.h*189/200));MENU.seat({x:innerWidth-64,y:innerHeight-h,w:64,h},Math.min(COARSE.matches?44:48,h));};
+addEventListener('resize',()=>setTimeout(seatBadge,0));setInterval(()=>{seatBadge();if(made&&!noMargin())MENU.badge.classList.remove('away');},300);
 const DEV=document.body.classList.contains('dev');   /* ?dev in the address: tools for making the page */
 const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',
  /* the loading screen's Original / Rabblings toggle: the two ends of the menu's slider */
@@ -466,7 +469,7 @@ function gem(m){const r=m.maxHp?m.hp/m.maxHp:0;return r<=0?'⬤ down':r<.34?'�
 function showParty(who){if(side&&!classic.on()&&xeenLayout.phone&&xeenLayout.phone.on()){if(!game.busy&&!menuOpen()){sharePack();xeenLayout.phone.heroes(typeof who==='number'?who:0);}return;}if(side&&classic.on()&&!game.busy&&!menuOpen()){actOn('party');return;}if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
  if(document.exitPointerLock)document.exitPointerLock();
  el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
- el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map((m,mi)=>`<div class="m"><h4>${esc(m.name)} <button class="gearbtn" data-i="${mi}">Gear</button></h4>
+ el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map((m,mi)=>`<div class="m"><h4>${esc(m.name)} <button class="gearbtn" data-i="${mi}">Gear</button>${P.party.members.length>1?`<button class="gearbtn swapbtn" data-i="${mi}" title="${esc(SWAP_TIP)}">Swap</button>`:''}</h4>
   <div class="sub">Level ${esc(m.level)} ${esc(m.race)} ${esc(m.cls)} · ${SET.health==='c'?gem(m):'HP '+esc(m.hp+'/'+m.maxHp)} · SP ${esc(m.sp+'/'+m.maxSp)} · AC ${esc(armourClass(m))} · ${esc(m.exp||0)} exp${condList(m).length?' · <b style="color:#e88">'+esc(condList(m).join(', '))+'</b>':''}</div>
   <table>${m.stats.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.value)}</td></tr>`).join('')}</table>${(m.gear||[]).length?`<div class="sub" style="margin-top:6px">Wearing: ${esc(m.gear.filter(g=>g.worn).map(gearName).join(', ')||'nothing')}${m.gear.some(g=>!g.worn)?'. Carrying: '+esc(m.gear.filter(g=>!g.worn).map(gearName).join(', ')):''}</div>`:''}${knownSpells(m).length?`<div class="sub" style="margin-top:6px">Spells: ${esc(knownSpells(m).join(', '))}</div>`:''}</div>`).join(''):'<p>No party found in these game files.</p>';
  const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
@@ -476,7 +479,14 @@ function showParty(who){if(side&&!classic.on()&&xeenLayout.phone&&xeenLayout.pho
  const close=()=>{el.style.display='none';removeEventListener('keydown',kh,true);};
  const kh=e=>{if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();e.stopPropagation();close();}};
  el.querySelector('.x').onclick=close;addEventListener('keydown',kh,true);
- for(const b of el.querySelectorAll('.gearbtn'))b.onclick=async()=>{close();await gearMenu(P.party.members[+b.dataset.i]);showParty();};}
+ for(const b of el.querySelectorAll('.gearbtn'))b.onclick=async()=>{close();const i=+b.dataset.i;if(b.classList.contains('swapbtn'))await swapMenu(i);else await gearMenu(P.party.members[i]);showParty();};}
+/* the order of the party, outside Classic's own Exchange (screens-hero.js). It counts: a script that names nobody means the first hero, and the first ones on their feet bash and walk into traps */
+const SWAP_TIP='Changes places with another hero. The first hero is the one people and places judge.';
+/* gives back where the hero stands afterwards */
+async function swapMenu(i){const L=play().party.members,rest=L.map((m,j)=>j).filter(j=>j!==i);if(!L[i]||!rest.length||game.busy)return i;
+ const gen=game.gen;let c;game.busy=true;try{if(combat.style()==='mm6'&&combat.turnOn){await choose('Not in a fight','The order stays until the turns are over.',['Back']);return i;}
+  c=await choose('Swap '+L[i].name,'With whom? The first hero is the one people and places judge.',[...rest.map(j=>L[j].name),'Back']);}finally{game.busy=false;}
+ if(gen!==game.gen||c==null||c>=rest.length)return i;const to=rest[c];classic.H.swap(i,to);saveGame();if(window.xeenLayout)xeenLayout.draw(true);return to;}
 /* a tap menu: returns the number of the option picked; keys 1-9 pick too, Escape picks the last (Leave) */
 /* buttons in even rows: at most 3 across (2 on narrow screens), the same number in every full row (4 buttons = 2 x 2) */
 function layoutButtons(bb,n){const max=innerWidth<520?2:3;let cols;
@@ -963,7 +973,7 @@ function startFight(sprites){return combat.classic(sprites);}
 const FACING=['North','East','South','West'],ILL={cursed:'cursed',weak:'weakened',poisoned:'poisoned',diseased:'diseased',insane:'confused',drunk:'drunk',asleep:'asleep',confused:'confused',paralysed:'paralysed',unconscious:'unconscious',dead:'dead',stone:'paralysed',eradicated:'dead'};
 const fighting=()=>combat.style()==='mm6'&&(combat.turnOn||combat.threat());
 const PHONE={
- badge:(r,n)=>MENU.seat(r,n),
+ badge:(r,n)=>r||xeenLayout.phone.on()?MENU.seat(r,n):seatBadge(),   /* a phone gives it a box of its own; without one, the rule for larger screens */
  windowed:()=>classic.on()&&(classic.screen.on||!!(classic.talk&&classic.talk.up)),windowButtons:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.buttons:[];},windowHow:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.how:'';},windowCanvas:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.canvas:null;},
  key:k=>{if(opening.player.on)opening.player.screen.send(k);else if(classic.screen.on)classic.screen.send(k);else if(classic.talk)classic.talk.quiet();},
  where:()=>{const m=side&&area&&hereMaze();return m?(mapName(m.id)||'')+' · '+FACING[facing()]:'';},
@@ -972,7 +982,7 @@ const PHONE={
  actions:()=>fighting()?{spare:[{id:'attack',word:'Attack',icon:'actions/attack'},{id:'cast',word:'Cast',icon:'actions/cast'}],list:[{id:'spell',icon:'icons/spells',word:'Spell'},{id:'item',icon:'actions/item',word:'Item'},{id:'face',icon:'touch/face',word:'Face'},{id:'turns',icon:'actions/end-turn',word:'Turns',on:!!combat.turnOn},{id:'wait',icon:'actions/wait',word:'Wait'},{id:'party',icon:'icons/party',word:'Heroes'}]}
   :{spare:[{id:'run',word:'Run',icon:'actions/move',on:!!game.run},{id:'map',word:'Map',icon:'icons/map',on:bigMap}],list:[{id:'cast',icon:'actions/cast',word:'Cast'},{id:'rest',icon:'icons/rest',word:'Rest'},{id:'item',icon:'actions/item',word:'Item'},{id:'party',icon:'icons/party',word:'Heroes'},{id:'quests',icon:'icons/journal',word:'Quests'},{id:'wait',icon:'actions/wait',word:'Wait'}]},
  hero:i=>{const m=play().party.members[i];if(fighting()&&combat.isReady(m)){combat.pick(m);return;}if(classic.on())actOn('hero'+i);else showParty(i);},
- opened:v=>{game.busy=v;if(!v&&window.xeenLayout)xeenLayout.draw(true);},gear:async i=>{await gearMenu(play().party.members[i]);showParty(i);},
+ opened:v=>{game.busy=v;if(!v&&window.xeenLayout)xeenLayout.draw(true);},gear:async i=>{await gearMenu(play().party.members[i]);showParty(i);},swap:async i=>showParty(await swapMenu(i)),swapTip:SWAP_TIP,
  /* all that the original's own sheet and its lines tell of a hero */
  sheet:m=>{const H=classic.H,P=play(),n=v=>Number(v||0),need=XeenHeroes.expNeeded(m.cls,m.level)-n(m.exp),gear=m.gear||[],named=g=>gearName(g),buffs=[['bless','Blessed'],['shield','Power Shield'],['holy','Holy Bonus'],['hero','Heroism']].filter(([k])=>buff(k)).map(([k,w])=>w+' +'+buff(k)),days=Math.floor((P.food|0)/Math.max(1,P.party.members.length)/3);
   return {name:m.name,who:'Level '+(m.level+(m.levelTemp|0))+' '+m.race+' '+m.cls+', '+(m.female?'female':'male'),ill:condList(m).length?condList(m):m.hp<1?['Unconscious']:[],gifts:buffs,
@@ -1124,7 +1134,8 @@ await choose('The party has fallen','Your party wakes up later where the journey
 function stopEvents(){game.gen++;try{combat.reset();}catch(e){}if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 /* ---------- map scripts: who a line speaks to, what it tests and sets (the game's rules; tables in script-data.js) ----------
    Read whole against the CD's program on 24 December 2026, command by command and value by value: 210b:0004 (the commands), 1b98:05ee (tests), 0fcc (give and take),
-   2905 (set), 254e (finds) and 2d0d (harm); Swords' own (1fac:0009, 1a90:05f3, 0fa5, 28b5, 24ff, 2cbe) differ only in the item numbers. What was wrong was written again from there.
+   2905 (set), 254e (finds) and 2d0d (harm); Swords' own (1fac:0009, 1a90:05f3, 0fa5, 28b5, 24ff, 2cbe) are the same for the commands its scripts use, but for its endings
+   and two things: the item numbers, and command 24 (no rule about the line after a spoken one). Its commands 47 and 60 differ too, and no script of it has them. What was wrong was written again from there.
    Left out, because no script uses them: sex, race and class as gifts (3, 4, 5), "how much?" for a price of nothing, and the random part of a thing both taken and given */
 const XS=XeenScript;
 /* what the two stone heads know about the square a script belongs to: two bytes for each (0 no, 1 yes, 2 nothing) in the map's .hed file, or what command 36 put there */

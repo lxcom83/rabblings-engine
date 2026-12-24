@@ -284,14 +284,34 @@ const SP=require('../roa2/roa2spells.js');
   const aif=B.readAIF(new Uint8Array(Buffer.concat([aifHead,len,packed,apal])));
   assert.deepStrictEqual([aif.w,aif.h,[...aif.pixels]],[3,2,px]);assert.deepStrictEqual([...aif.palette.slice(3,6)],[255,0,0]);
   assert.strictEqual(aif.palette[6],255,'255 means not set');
-  // ACE: one sequence with one packed frame and one byte-run frame
+  // ACE: two sequences, the first with one packed frame and one byte-run frame
   const frame=(w,h,kind,data,x=1,y=2)=>{const f=Buffer.alloc(14);f.writeUInt32LE(data.length,0);f.writeInt16LE(x,4);f.writeInt16LE(y,6);f.writeUInt16LE(w,8);f.writeUInt16LE(h,10);f[12]=kind;return Buffer.concat([f,data]);};
   const f1=frame(3,2,0x32,Buffer.concat([Buffer.from([0,0,0,0]),packed])),f2=frame(2,1,2,Buffer.from([0xff,5]));
-  const aceHead=Buffer.alloc(8+16);aceHead.write('ACE',0,'latin1');aceHead[4]=1;aceHead[6]=1;
-  aceHead.writeUInt32LE(24,8);aceHead.writeUInt16LE(9,12);aceHead.writeUInt16LE(20,14);aceHead.writeUInt16LE(30,16);aceHead.writeInt16LE(-8,18);aceHead.writeInt16LE(-25,20);aceHead[22]=2;
+  const aceHead=Buffer.alloc(8+32);aceHead.write('ACE',0,'latin1');aceHead[4]=1;aceHead[6]=2;aceHead.writeUInt32LE(40,24);
+  aceHead.writeUInt32LE(40,8);aceHead.writeUInt16LE(9,12);aceHead.writeUInt16LE(20,14);aceHead.writeUInt16LE(30,16);aceHead.writeInt16LE(-8,18);aceHead.writeInt16LE(-25,20);aceHead[22]=2;
   const ace=B.readACE(new Uint8Array(Buffer.concat([aceHead,f1,f2,Buffer.alloc(768)])));
   const sq=ace.sequences[0];assert.deepStrictEqual([sq.id,sq.w,sq.h,sq.x,sq.y,sq.frames.length],[9,20,30,-8,-25,2]);
   assert.deepStrictEqual([...sq.frames[0].pixels],px);assert.deepStrictEqual([...sq.frames[1].pixels],[5,5]);
+  // a file with one film has no table: width, height, frame count, then the frames
+  const one=Buffer.alloc(14);one.write('ACE',0,'latin1');one[4]=1;one[6]=1;one[7]=3;one.writeUInt16LE(196,8);one.writeUInt16LE(96,10);one[12]=2;
+  const film=B.readACE(new Uint8Array(Buffer.concat([one,f1,f2,Buffer.alloc(768)]))),fq=film.sequences[0];
+  assert.deepStrictEqual([film.sequences.length,film.speed,fq.w,fq.h,fq.frames.length,fq.frames[1].x,[...fq.frames[1].pixels]],[1,3,196,96,2,1,[5,5]]);
+  // facings: 0 down-right, 1 down-left, 2 up-left, 3 up-right on the screen (columns run down-right, rows up-right)
+  assert.deepStrictEqual([B.faceOf(1,0),B.faceOf(0,-1),B.faceOf(-1,0),B.faceOf(0,1)],[0,1,2,3]);
+  B.FACE.forEach(([c,r],f)=>assert.strictEqual(B.faceOf(c,r),f));
+  // which film a fighter shows: standing 1 3 5 7, a hero's swing and parry by the weapon, monsters always 71 and 111
+  {const set=[1,2,3,4,5,6,7,8,9,14,16,18,20,22,24,26,28,30,32,34,36,38,39,55,63,69,71,73,75,77,79,95,103,109,111,113,115,117,119,143,179,185,195,197].map(id=>({id}));
+   const h=(swing,farSwing)=>({monster:null,swing,farSwing}),id=(...a)=>{const q=B.pose(set,...a);return q&&q.id;};
+   assert.deepStrictEqual([0,1,2,3].map(f=>id(h(2),'stand',f)),[1,3,5,7]);assert.strictEqual(id(h(0,4),'stand',3),185,'a bow in hand');
+   assert.deepStrictEqual([id(h(3),'swing',3),id(h(3),'parry',3),id(h(2),'swing',0),id(h(1),'parry',0),id(h(0),'swing',1)],[69,109,39,95,73],'axe, sword, staff, knife');
+   assert.deepStrictEqual([id({monster:5,swing:3},'swing',2),id({monster:5},'parry',2)],[75,115]);
+   assert.deepStrictEqual([id(h(0),'walk',1),id(h(0),'step',1),id(h(0),'turn',3),id(h(0),'fall'),id(h(0),'lie'),id(h(0),'magic',1)],[24,16,8,38,9,32]);
+   assert.strictEqual(id({monster:5,status:{kind:'petrified'}},'stand',2),197);assert.strictEqual(id(h(5,5),'shot',0),143,'no throwing film: the bow\'s');}
+  // a path in the original's films: two squares at a time where it runs straight, single steps round corners
+  assert.deepStrictEqual(B.strides([[13,8],[13,7],[13,6],[13,5],[12,5],[11,5]]),[[0,2,1],[2,1,1],[3,2,2]]);assert.deepStrictEqual(B.strides([[1,1]]),[]);
+  // where the battlefield's objects stand: found in the program by the pairs of pictures 73 to 76
+  {const exe=Buffer.alloc(2000),at=700;for(let k=0;k<128;k++){exe.writeInt16LE(k===86?0:-k,at+4*k);exe.writeInt16LE(k+1,at+4*k+2);}[[3,5],[0,5],[-2,5],[0,4]].forEach(([x,y],k)=>{exe.writeInt16LE(x,at+4*(73+k));exe.writeInt16LE(y,at+4*(73+k)+2);});
+   const o=B.objectOffsets(new Uint8Array(exe));assert.strictEqual(o.length,128);assert.deepStrictEqual([o[0],o[10],o[75],o[86]],[[0,1],[-10,11],[-2,5],[0,87]]);assert.strictEqual(B.objectOffsets(new Uint8Array(900)),null);assert.strictEqual(B.objectOffsets(null),null);}
   // NVF kind 3: count, sizes, pictures, colour count, palette
   const nvf=Buffer.alloc(3+8);nvf[0]=3;nvf.writeUInt16LE(1,1);nvf.writeUInt16LE(3,3);nvf.writeUInt16LE(2,5);nvf.writeUInt32LE(packed.length+4,7);
   const nv=B.readNVF(new Uint8Array(Buffer.concat([nvf,Buffer.alloc(4),packed,Buffer.from([0,1]),Buffer.alloc(768)])));
@@ -310,7 +330,7 @@ const SP=require('../roa2/roa2spells.js');
   assert.deepStrictEqual(fi.monsters,[{monster:7,column:2,row:1,facing:3,round:0},{monster:7,column:9,row:9,facing:0,round:2}]);
   assert.deepStrictEqual(fi.heroes.slice(0,2),[{column:1,row:1,facing:1,round:0},{column:0,row:0,facing:2,round:0}]);
   assert.deepStrictEqual([fi.items,fi.money.silver],[[3],17]);
-  assert.deepStrictEqual(B.screenOf(0,0),{x:10,y:118});assert.deepStrictEqual(B.screenOf(1,0),{x:20,y:123});assert.deepStrictEqual(B.screenOf(0,1),{x:20,y:113});
+  assert.deepStrictEqual(B.screenOf(0,0),{x:10,y:116});assert.deepStrictEqual(B.screenOf(1,0),{x:20,y:121});assert.deepStrictEqual(B.screenOf(0,1),{x:20,y:111});
 
   // the battle: hero at (1,1) next to a rat at (2,1); a second rat joins in round 2
   const rat={id:7,name:'Rat',picture:30,armour:0,attacks:1,attack:0,parry:0,move:3,life:F.dice(6,0),damage:F.dice(1,0),damage2:F.dice(0,0)};
@@ -579,6 +599,13 @@ const SP=require('../roa2/roa2spells.js');
   const k={name:'Bo',class:1,skills:{3:5,2:1},items:[]},got=C.giveKit(k,{items,classes:[{name:'Warrior'}]},{everyone:['shirt'],weapon_from_price:100,armour_classes:['Warrior'],armour:['quilt armor','leather cap']});
   assert.deepStrictEqual(got,['short sword','quilt armor','leather cap','shirt']);
   assert.deepStrictEqual(k.items.map(x=>x.slot).sort((a,b)=>a-b),[0,3,10,15]);
+  // the original's own gear, from the table in the program: made here, with a false start before it
+  {const exe=Buffer.alloc(400),o=60,row=(c,...v)=>[0,1,2,3].forEach(k=>exe.writeUInt16LE(v[k]==null?0xffff:v[k],o+10+8*c+2*k));exe[10]=30;[30,45,45,72,49].forEach((v,k)=>exe.writeUInt16LE(v,o+2*k));for(let c=0;c<12;c++)row(c,14);row(2,1,14,53);row(9,19,14);
+   const kit=C.readKit(new Uint8Array(exe));assert.deepStrictEqual([kit.everyone,kit.classes[2],kit.classes[0]],[[30,45,45,72,49,50],[1,14,53],[14]]);assert.strictEqual(C.readKit(new Uint8Array(200)),null);assert.strictEqual(C.readKit(null),null);
+   const all=Array.from({length:80},(_,i)=>({id:i+1,name:'i'+(i+1),type:0}));Object.assign(all[0],{type:2,group:3});Object.assign(all[13],{type:2,group:2});Object.assign(all[18],{type:2,group:7});Object.assign(all[9],{type:2,group:0});assert.strictEqual(C.wornSlot(all[9]),12,'arrows go in their own place');for(const [id,g] of [[53,10],[48,10],[49,5],[50,14]])Object.assign(all[id-1],{type:1,group:g});
+   const who=(cls,female)=>{const x={class:cls,female,skills:{},items:[]};C.giveKit(x,{items:all,classes:[],kit});return x.items.map(q=>q.slot+':'+q.item+(q.count?'x'+q.count:'')).sort((a,b)=>parseInt(a)-parseInt(b)).join(' ');};
+   assert.strictEqual(who(3,true),'3:1 5:49 10:53 14:50 15:30 16:45 17:45 18:72 19:14','a warrior: sword and harness on, the dagger in the pack');
+   assert.strictEqual(who(10,true),'3:19 5:49 10:48 12:10x20 14:50 15:30 16:45 17:45 18:72 19:14','a bow with its arrows, and a shirt');assert.strictEqual(who(10,false).includes('10:48'),false,'no shirt for him');}
 }
 
 { // rule presets: the original rules stay the default; faster only moves attack, parry and casting
@@ -894,3 +921,22 @@ console.log('roa2 tests passed');
  for(const bad of ['','{','{}','[]','null','{"format":"rabblings-heroes","version":9,"heroes":[]}','{"format":"rabblings-heroes","version":1,"heroes":{}}'])assert.throws(()=>R.unpack(bad,A));
  assert.deepStrictEqual(R.unpack('{"format":"rabblings-heroes","version":1,"heroes":[null,5,{"hero":[]}]}',A).heroes,[]);
  console.log('roa2 roads and hero file tests passed');}
+
+{ // instant battle: the ground, the points, the chance and the matching
+  const I=require('../roa2/roa2instant.js'),P=require('../roa2/roa2points.js'),B=require('../roa2/roa2battle.js'),G=B.GRID,cells=new Uint8Array(G.columns*G.rows);
+  for(let r=0;r<G.rows;r++)cells[r*G.columns+12]=60;                         // a wall down the middle: nobody may start behind it
+  const base={scenario:0,heroes:[0,1,2,3,4,5,6].map(i=>({column:2+i%3,row:2+(i/3|0),facing:0,round:0})),monsters:[{monster:9,column:8,row:8,facing:0,round:0}]},ids=Array(20).fill(2),f=I.setUp(base,{cells},ids);
+  assert.strictEqual(f.monsters.length,20);assert.deepStrictEqual([f.monsters[0].column,f.monsters[0].row],[8,8],'the fight\'s own places first');
+  assert.strictEqual(new Set(f.monsters.map(m=>m.column+','+m.row)).size,20,'one to a square');
+  assert.ok(f.monsters.every(m=>m.column<12&&base.heroes.every(h=>Math.abs(h.column-m.column)+Math.abs(h.row-m.row)>=3)));
+  assert.strictEqual(I.setUp(base,{cells:cells.map((v,i)=>i%G.columns>6||i>=G.columns*6?60:0)},ids),null,'no room');
+  assert.strictEqual(I.chance(500,500,5),.5);assert.ok(I.chance(600,500,5)>.6&&I.chance(500,600,5)<.4);assert.strictEqual(I.chance(5,0,5),1);assert.strictEqual(I.chance(0,5,5),0);
+  for(const k of ['original','rabblings']){const w=P[k].hero,h={attack:10,parry:8,armour:2,lifeMax:30,damage:{count:1,sides:6,plus:4},attacks:1},v=x=>I.heroPoints({...h,...x},w),b=v({});
+    assert.strictEqual(P[k].points[2],100,'an ordinary Orc is 100');for(const x of [{attack:14},{parry:12},{armour:5},{lifeMax:60},{damage:{count:1,sides:6,plus:8}},{magic:{52:3}}])assert.ok(v(x)>b,k+' '+JSON.stringify(x)+' counts');
+    let n=0;const rng=()=>(n=(n*16807+11)%2147483647)/2147483647,o=I.opponents(P[k].points,1400,rng);assert.ok(o.ids.length>=1&&o.ids.length<=20&&Math.abs(o.points-1400)<200);
+    assert.strictEqual(o.points,I.total(o.ids.map(i=>P[k].points[i])));
+    const F=h,A={...h,missile:{value:12,damage:{count:1,sides:6,plus:4}}},t=I.partyPoints([F,F,A],w);assert.strictEqual(t.all,t.sum+t.bonus);assert.ok(t.bonus>0,'fighters with an archer behind');assert.strictEqual(I.partyPoints([F,F,F],w).bonus,0);}
+  {const sp=[];sp[51]={id:52,cost:-1};const u={astralMax:46,level:1,spells:Array(85).fill(8)},m=(c,l)=>I.magicOf({...u,level:l},sp,()=>c);assert.strictEqual(m(.5,1)[52],2);assert.deepStrictEqual(m(.2,1),{},'too unsure to cast');assert.deepStrictEqual(I.magicOf({astralMax:0},sp,()=>1),{});}
+  assert.strictEqual(I.opponents({1:50,2:900},10,Math.random).ids.length,1,'always somebody');
+  console.log('roa2 instant battle tests passed');
+}

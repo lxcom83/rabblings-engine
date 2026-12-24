@@ -61,6 +61,7 @@ Monsters of cold, poison, energy and magic were not counted.
 - Wizard's Help and Quit lead back to our own page.
 - Three things in the program's script runner are left out, because no script in the files uses them: gifts of sex, race or class, a price of nothing (it asks how much), and one and the same thing both taken and given (it takes a random part).
 - Ellinger the Queen's Wizard (map 56) speaks from track 31 of the second disc, which GOG's `MUSIC` folder does not have. His words are shown.
+- A script that names nobody means the first hero alone: seventeen tests of an award do, the World's ending among them. If he joined after it was won they refuse, as in the original, until another hero goes first: Classic has the original's Exchange, and outside Classic the heroes' window has Swap (ours).
 - Everything past Classic is an option: the simple and wide screens, free walking, fights in real time, torchlight, larger pictures, the whole map.
 
 ## Our stand-ins, marked "(ours)" where they are

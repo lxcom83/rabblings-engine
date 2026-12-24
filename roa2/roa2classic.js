@@ -6,7 +6,7 @@
    is loaded after that page's script. Amounts the program's rules are not known for are marked OUR READING. */
 (function(){
 'use strict';
-const WHITE=[255,255,255],DIMTEXT=[255,203,162],RED=[255,0,0],YELLOW=[255,255,0],PALE=[174,219,219];
+const WHITE=[255,255,255],DIMTEXT=[255,203,162],RED=[255,0,0],YELLOW=[255,255,0],PALE=[174,219,219],OFFTEXT=[162,89,48];
 const D4=[[0,-1],[1,0],[0,1],[-1,0]];            // north, east, south, west
 const CL={m:null,place:null,scene:null,title:null,mouse:[160,100],queue:[],anim:null};
 const on=()=>document.body.classList.contains('pscreen')&&!!PS;
@@ -48,21 +48,21 @@ function layout(m){const portrait=!!m.head,kind=m.options?'list':m.number?'numbe
       const width=()=>all.length<beside?W-68:W;
       for(const w of rest){if(w==='@'){all.push(row);row='';continue;}const next=row?row+' '+w:w;if(row&&font().width(next)>width()){all.push(row);row=w;}else row=next;}
       if(row)all.push(row);rows=all.map((r,i)=>({t:r,in:i<beside}));}
-    else rows=wrapNarrow(m.text,W).map(t=>({t}));};
+    else rows=(m.raw?fix(m.text).replace(/ /g,'\u00a0').split('@'):wrapNarrow(m.text,W)).map(t=>({t}));};   // raw: the rows as they are written, blank ones and double spaces too
   make();const maxRows=()=>Math.floor((196-28-(m.options?Math.min(14,m.options.length)*8:0)-(m.number?40:0)-(kind==='input'?16:0)-(m.name?16:0))/8);
   while(rows.length>maxRows()&&n<10){n++;make();}
   m.first=m.first||0;const show=Math.min(rows.length,maxRows());m.more=rows.length>m.first+show;m.show=show;
   let opts=m.options||[],vis=opts.length;const room=Math.floor((196-28)/8)-show;if(vis>room&&m.options){vis=Math.max(3,room);}
   m.vis=vis;m.top=m.top||0;
   let h=28+8*(show+(m.options?vis:0))+(m.number?40:0)+(kind==='input'?16:0)+(m.name?16:0);if(portrait)h=Math.max(h,100);
-  const [mx,my]=m.at||(m.at=CL.mouse.slice());let x=Math.min(319,mx+16)-32*n;if(x<0)x=Math.max(0,Math.min(320-32*n,Math.round((320-32*n)/2)));
+  const [mx,my]=m.at||(m.at=CL.mouse.slice());let x=m.edge>0?m.edge-32*n:m.edge<0?0:Math.min(319,mx+16)-32*n;if(x<0)x=Math.max(0,Math.min(320-32*n,Math.round((320-32*n)/2)));
   let y=Math.round(my-h/2);y=Math.max(0,Math.min(200-h,y));
   Object.assign(m,{n,w:32*n,h,x,y,rows:rows.slice(m.first,m.first+show),kind});}
-function drawBox(g,m){layout(m);const {x,y,w,h}=m;g.box(x,y,m.n,h);let ty=y+14;
+function drawBox(g,m){layout(m);const {x,y,w,h}=m;g.box(x,y,m.n,h);let ty=y+(m.head?14:15);
   if(m.head){const p=m.head;g.fill(x+15,y+15,p.w+2,p.h+2,DIMTEXT);g.put(p,x+16,y+16);if(m.name){g.text(fix(m.name),x+84,y+14,RED);ty=y+29;}}
-  m.rows.forEach((r,i)=>{const tw=font().width(r.t),tx=m.head?(r.in?x+84:x+14):m.kind==='list'||m.left?x+14:x+Math.round((w-tw)/2);g.text(r.t,tx,ty+8*i-(m.head?1:0),WHITE);});
+  m.rows.forEach((r,i)=>{const tw=font().width(r.t),tx=m.head?(r.in?x+84:x+14):m.kind==='list'||m.left?x+15:x+Math.round((w-tw)/2);g.text(r.t,tx,ty+8*i-(m.head?1:0),WHITE);});
   let oy=ty+8*m.rows.length;m.oy=oy;
-  if(m.options)for(let i=0;i<m.vis;i++){const k=m.top+i;if(k>=m.options.length)break;const sel=k===m.sel;g.put(g.pop[sel?12:13],x+15,oy+8*i+1);g.text(fix(m.options[k]),x+28,oy+8*i,sel?WHITE:DIMTEXT,w-44);}
+  if(m.options)for(let i=0;i<m.vis;i++){const k=m.top+i;if(k>=m.options.length)break;const sel=k===m.sel;g.put(g.pop[sel?12:13],x+15,oy+8*i+1);const col=m.off&&m.off[k]?OFFTEXT:sel?WHITE:DIMTEXT;g.text(fix(m.options[k]),x+28,oy+8*i,col,w-44);if(m.costs&&m.costs[k])g.text(m.costs[k],x+w-36,oy+8*i,col);}
   if(m.options&&m.options.length>m.vis){if(m.top>0)g.put(g.pop[15],x+w-28,oy);if(m.top+m.vis<m.options.length)g.put(g.pop[16],x+w-28,oy+8*m.vis-8);}
   if(m.number){const N=m.number,k=String(N.max).length;const total=14*k+16+34;const sx=x+Math.max(12,Math.round((w-total)/2)-4);m.dx=sx;m.dy=oy+15;m.okx=sx+14*k+16;const s=String(N.value).padStart(k,'0');
     for(let i=0;i<k;i++){const X=sx+14*i;g.put(g.pop[14],X,m.dy);g.put(g.pop[15],X,m.dy-8);g.put(g.pop[16],X,m.dy+17);g.text(s[i],X+4,m.dy+4,i===N.cur?RED:WHITE);}
@@ -77,7 +77,7 @@ const yesNo=async(t,o)=>await CL.list(t,[txt('GLOBLTXT',446)||'Yes',txt('GLOBLTX
 CL.number=(text,max,value)=>ask({text,number:{max,value}});
 CL.input=text=>ask({text,input:''});
 const pickHero=async(t,list=getParty().filter(h=>h.life>0))=>{if(!list.length)return null;const i=await CL.list(t,list.map(h=>h.name));return i<0?null:list[i];};
-function done(v){const m=CL.m;if(!m)return;CL.m=null;if(inp)inp.remove(),inp=null;redraw();m.res(v);}
+function done(v){const m=CL.m;if(!m)return;if(m.off&&m.off[v])return;CL.m=null;if(inp)inp.remove(),inp=null;redraw();m.res(v);}
 // typed words come through a real text field (so phones show their keyboard), mirrored in the box
 let inp=null;function startInput(m){inp=document.createElement('input');inp.style.cssText='position:fixed;left:0;bottom:0;opacity:0;width:1px;height:1px';inp.maxLength=24;document.body.appendChild(inp);inp.focus();
   inp.oninput=()=>{m.input=inp.value;redraw();};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done(inp.value);else if(e.key==='Escape')done('');};}
@@ -358,7 +358,7 @@ CL.act=async id=>{const f={split:CL.split,join:CL.join,next:CL.next,magic:COMMON
 // icon simply never hears back, so nothing of the old place runs on.
 CL.cancel=()=>{if(inp)inp.remove(),inp=null;CL.m=null;setScene(null);CL.place=null;CL.title=null;CL.lastIcons=null;CL.anim=null;CL.queue.length=0;openLink=null;conv=null;placeThen=null;running=true;redraw();};
 // the Rabblings view has no icons for a split party: the groups come together
-CL.leaveClassic=()=>{if(window.ROA2ROAD&&ROA2ROAD.on())return;   // a fight on the road hides the travel screen for a while
+CL.leaveClassic=()=>{if(battle||window.ROA2ROAD&&ROA2ROAD.on())return;   // a fight on the road hides the travel screen for a while
   if((CL.m||CL.place)&&!evRun)CL.cancel();if((evState.away||[]).length){for(const a of evState.away)getParty().push(...a.party);evState.away=[];}};
 CL.use=async u=>{CL.place={};running=false;const i=await CL.list('Use an item',u.map(x=>x.name));CL.place=null;running=true;if(i>=0)runSteps(u[i].steps,'Use '+u[i].name,()=>{running=true;});};
 
