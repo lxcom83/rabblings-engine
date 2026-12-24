@@ -167,12 +167,12 @@ function create(ctx){
    ctx: {host, rect(), on(), scene(tick), pal(), art(name), grow(canvas)->canvas, side()} */
 function stage(ctx){
  const v=create({art:n=>ctx.art(n),motion,swing:(file,id)=>{const b=ctx.art(file);return b?b[id]|0:0;}}),c=document.createElement('canvas'),TICK=2*1000/18.2065;   /* the game waits two ticks between pictures (09cc:24f3) */
- let shown=false,sig='',beat=0,from=performance.now();c.id='xview';Object.assign(c.style,{position:'absolute',display:'none',imageRendering:'pixelated',pointerEvents:'none'});ctx.host.appendChild(c);
+ let shown=false,sig='',beat=0,from=XeenClock.now();c.id='xview';Object.assign(c.style,{position:'absolute',display:'none',imageRendering:'pixelated',pointerEvents:'none'});ctx.host.appendChild(c);
  const small=document.createElement('canvas');small.width=R-L;small.height=B-T;const sg=small.getContext('2d'),img=sg.createImageData(R-L,B-T);
  /* how a thing moves, seen from each side: 12 numbers a thing in clouds.dat and dark.dat: first pictures, mirrored, last pictures */
  function motion(file,id,k,S){const b=ctx.art(file),o=id*12+k;if(!b||o+8>=b.length)return {first:0,last:0,flip:0};const n=S?S.count:1;return {first:Math.min(b[o],n-1),last:Math.min(b[o+8],n-1),flip:b[o+4]&1};}
  function frame(){const on=ctx.on();if(on!==shown){shown=on;c.style.display=on?'block':'none';sig='';}if(!on)return false;
-  const now=performance.now();if(now-from>=TICK){beat+=Math.min(4,Math.floor((now-from)/TICK));from=now;}
+  const now=XeenClock.now();if(now-from>=TICK){beat+=Math.min(4,Math.floor((now-from)/TICK));from=now;}
   const s=ctx.scene(beat),k=[beat,s.x,s.y,s.facing,s.side,s.map.id,s.odd,s.spun,s.dark,ctx.key()].join();if(k===sig)return true;sig=k;
   const r=ctx.rect();Object.assign(c.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
   const px=v.paint(s),pal=ctx.pal(),d=img.data;for(let y=T,o=0;y<B;y++)for(let x=L;x<R;x++,o+=4){const q=px[y*W+x]*3;d[o]=pal[q];d[o+1]=pal[q+1];d[o+2]=pal[q+2];d[o+3]=255;}

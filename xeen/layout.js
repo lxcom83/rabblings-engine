@@ -14,7 +14,7 @@ const BUTTONS=[[235,75,0,'attack'],[260,75,2,'cast'],[286,75,4,'rest'],[235,96,6
  [235,117,12,'map'],[260,117,14,'info'],[286,117,16,'party'],
  [235,148,20,'key:tl'],[260,148,22,'key:fwd'],[286,148,24,'key:tr'],[235,169,26,'key:left'],[260,169,28,'key:back'],[286,169,30,'key:right']];
 const GEM_BTN=[106,135,18,'settings'];   /* the purple gem on the sword under the view */
-const TIPS={attack:'Attack (Enter)',cast:'Cast a spell (K)',rest:'Rest (R)',bash:'Bash a door or thin wall (B)',dismiss:'Dismiss',quests:'Quests (J)',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Settings (O)',
+const TIPS={attack:'Attack (Enter)',cast:'Cast a spell (K)',rest:'Rest (R)',bash:'Bash a door or thin wall (B)',dismiss:'Dismiss',quests:'Quests (J)',map:'Big map (M)',info:'Party purse',party:'Party (P)',settings:'Control panel (Tab)',
  'key:tl':'Turn left','key:fwd':'Forward','key:tr':'Turn right','key:left':'Step left','key:back':'Back','key:right':'Step right'};
 const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63},LOGO=[232,9];
 
@@ -49,12 +49,12 @@ function create(ctx){
   document.body.appendChild(frame);
   // wide: party down the left, compass and purse top right, buttons bottom right
   const w=el('div','lay-wide');w.innerHTML='<div class="party"></div><div class="compass"><div class="ring"></div><b></b></div><div class="purse"></div><div class="dock"></div>';
-  for(const [act,icon] of [['attack','touch/attack'],['cast','touch/cast'],['rest','icons/rest'],['map','icons/map'],['party','icons/party'],['quests','icons/journal'],['settings','icons/settings']]){
+  for(const [act,icon] of [['attack','touch/attack'],['cast','touch/cast'],['rest','icons/rest'],['map','icons/map'],['party','icons/party'],['quests','icons/journal']]){
    const b=el('button');b.dataset.icon=icon;b.textContent=TIPS[act]||act;b.onclick=()=>ctx.act(act);w.querySelector('.dock').appendChild(b);}
   const ring=window.RabSkin?RabSkin.img('touch','face',''):null;if(ring)w.querySelector('.ring').appendChild(ring);
   document.body.appendChild(w);if(window.RabSkin)RabSkin.apply(w);
   // the menu button that opens the toolbar in the classic and wide layouts
-  const mb=el('button','lay-menu');mb.title='Menu';mb.dataset.icon='icons/menu';mb.textContent='☰';mb.onclick=()=>document.body.classList.toggle('bar-open');
+  const mb=el('button','lay-menu');mb.title='The toolbar';mb.dataset.icon='icons/menu';mb.textContent='Toolbar';mb.onclick=()=>document.body.classList.toggle('bar-open');
   document.body.appendChild(mb);if(window.RabSkin)RabSkin.apply(mb);}
  /* frame buttons: movement ones are held, the rest act on release; the pressed picture shows while held */
  function hold(s,b){const act=b[3];let since=0;
@@ -63,10 +63,10 @@ function create(ctx){
   const up=()=>{if(pressed!==b)return;pressed=null;if(act.startsWith('key:'))release();else ctx.act(act);draw(true);};
   s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))release();draw(true);}});}
 
- function draw(force){if(!ctx.pal())return;   /* nothing to draw with until the game files are in */
+ function draw(force){if(!ctx.pal()||(XeenClock.held&&!force))return;   /* nothing to draw with until the game files are in */
   if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.cond]),pressed&&pressed[2],ctx.extrasSig&&ctx.extrasSig()]);
-  if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Pick another screen layout in Settings.');}return;}
+  if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Press the Rabblings badge and choose the whole window under How it plays.');}return;}
   g.clearRect(0,0,320,200);   /* a sign, or a page of talk, that hung over the view a moment ago */
   g.drawImage(bk,0,0);{const l=ctx.logo&&ctx.logo(),p=l&&pic(l,0);if(p)g.drawImage(p,LOGO[0],LOGO[1]);}   /* Swords of Xeen lays its own name over Might and Magic's */
   for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}

@@ -98,7 +98,7 @@ function create(ctx){
  let away=false;function onKey(e){if(away||(ctx.boxUp&&ctx.boxUp())||e.ctrlKey||e.metaKey||e.altKey||/^F(11|12)$/.test(e.key))return;if(['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();
   if(e.repeat&&!/^Arrow|Backspace/.test(e.key))return;give(e.key.length===1?(ctx.typing?e.key:e.key.toUpperCase()):e.key);}
  /* the next key, or null after ms (no ms: wait for it) */
- function key(ms){if(queue.length)return Promise.resolve(queue.shift());return new Promise(r=>{let t=0;const w=k=>{clearTimeout(t);r(k);};waiting=w;if(ms!=null)t=setTimeout(()=>{if(waiting===w){waiting=null;r(null);}},ms);});}
+ function key(ms){if(queue.length)return Promise.resolve(queue.shift());return new Promise(r=>{let t=0;const w=k=>{XeenClock.cancel(t);r(k);};waiting=w;if(ms!=null)t=XeenClock.later(()=>{if(waiting===w){waiting=null;r(null);}},ms);});}
  async function anyKey(){queue=[];for(;;){const k=await key();if(k)return k;}}
  /* type a line in a window, the way the game asks for names and sums */
  async function line(n,o={}){

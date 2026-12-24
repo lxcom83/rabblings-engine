@@ -92,7 +92,7 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
    await p.evaluate(()=>{lab.play().gold=7778;});await fall();ok((await kept()).startsWith('7777,'),'a second fall');await title();
    await p.evaluate(()=>{window.dispatchEvent(new Event('pagehide'));});ok((await kept()).startsWith('7777,'),'leaving the page at the title changes nothing');
    await key('s','1','s');await p.keyboard.type('Second',{delay:40});await key('Enter','a');await p.waitForTimeout(800);ok(await gold()!==7777&&/^\d+,1,7777$/.test(await kept())&&!(await kept()).startsWith('7777'),'a new game after a fall: the old one is put aside ('+await kept()+')');
-   await go();await p.waitForTimeout(300);await p.evaluate(()=>{lab.play().gold=4444;lab.play().playedMs=5e6;showSettings();});ok(/Put aside/.test(await p.innerText('#saveslot')),'Settings lists it');
+   await go();await p.waitForTimeout(300);await p.evaluate(()=>{lab.play().gold=4444;lab.play().playedMs=5e6;xeenMenu.open('saves');});ok(/Put aside/.test(await p.innerText('#saveslot')),'Settings lists it');
    await p.selectOption('#saveslot','aside');const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#saveout')]);ok(JSON.parse(require('fs').readFileSync(await dl.path())).data.save.plays.clouds.gold===7777,'it goes into a file');
    await p.click('#saveplay');await p.waitForTimeout(800);ok(await gold()===7777&&/^7777,1,.*4444/.test(await kept()),'and is played again, the other one aside in its turn ('+await kept()+')');
    /* Quit keeps the game as it stands, and Load has it */

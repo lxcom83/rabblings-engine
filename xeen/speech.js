@@ -9,12 +9,14 @@ const clock=n=>Math.floor(n/10000)*60+Math.floor(n%10000/100)+n%100/100;
 function where(side,p){let track=p[0],a=p[1]|p[2]<<8,b=p[3]|p[4]<<8;if(track>99){track-=100;if(a<60000)a+=65535;if(b<60000)b+=65535;}return {file:'xeen'+String(side==='dark'?track+30:track).padStart(2,'0')+'.ogg',from:Math.max(0,clock(a)-1/3),to:clock(b)};}   /* the drive starts a third of a second early */
 function create(o){const files=new Map(),urls=new Map();let el=null,until=0,timer=0,turn=0;
  function add(f){const n=(f.name||'').toLowerCase();if(!/^xeen\d\d\.ogg$/.test(n))return false;files.set(n,f);if(urls.has(n)){URL.revokeObjectURL(urls.get(n));urls.delete(n);}return true;}
- function stop(){turn++;clearTimeout(timer);until=0;if(el){try{el.pause();}catch(e){}}}
+ function stop(){turn++;XeenClock.cancel(timer);until=0;if(el){try{el.pause();}catch(e){}}}
  function line(side,p){stop();if(!o.on()||(side!=='clouds'&&side!=='dark'))return false;const w=where(side,p),f=files.get(w.file);if(!f||w.to<=w.from)return false;const mine=turn;
   if(!urls.has(w.file))urls.set(w.file,URL.createObjectURL(f.bytes instanceof Uint8Array?new Blob([f.bytes],{type:'audio/ogg'}):f));el=el||new Audio();
-  const go=()=>{if(mine!==turn)return;el.currentTime=w.from;const r=el.play();if(r&&r.catch)r.catch(()=>{if(mine===turn)until=0;});until=performance.now()+(w.to-w.from)*1000;timer=setTimeout(()=>{if(mine===turn)stop();},(w.to-w.from)*1000);};
+  const go=()=>{if(mine!==turn)return;el.currentTime=w.from;const r=el.play();if(r&&r.catch)r.catch(()=>{if(mine===turn)until=0;});until=XeenClock.now()+(w.to-w.from)*1000;timer=XeenClock.later(()=>{if(mine===turn)stop();},(w.to-w.from)*1000);};
   if(el.dataset.file!==w.file){el.dataset.file=w.file;el.src=urls.get(w.file);}if(el.readyState>0)go();else el.addEventListener('loadedmetadata',go,{once:true});return true;}
- return {add,line,stop,speaking:()=>performance.now()<until,get has(){return files.size;},get playing(){return el&&!el.paused?{file:el.dataset.file,at:el.currentTime}:null;}};}
+ /* the Rabblings menu holds a line where it is, and lets it go on */
+ let waiting=false;function hold(){waiting=!!el&&!el.paused;if(waiting)el.pause();}function go(){if(waiting&&until){const r=el.play();if(r&&r.catch)r.catch(()=>{});}waiting=false;}
+ return {hold,go,add,line,stop,speaking:()=>XeenClock.now()<until,get has(){return files.size;},get playing(){return el&&!el.paused?{file:el.dataset.file,at:el.currentTime}:null;}};}
 const XeenSpeech={create,where};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenSpeech;else root.XeenSpeech=XeenSpeech;
 })(typeof self!=='undefined'?self:this);

@@ -19,24 +19,24 @@ function create(H){
  function clearView(){for(let y=VIEW[1];y<VIEW[1]+VIEW[3];y++){s.px.fill(0,y*320+8,y*320+224);s.mask.fill(0,y*320+8,y*320+224);}}
  function paint(st){const o=st.world,foes=st.foes,n=Math.min(3,foes.length),at=AT[n];clearView();
   for(const i of [1,2,0])if(i<n){const L=o.look(foes[i]);s.draw(L.file,L.frame,at[i],2,{box:VIEW,look:L.look,back:o.behind()});}
-  for(const i of [1,2,0]){const h=i<n&&st.hits.get(foes[i]);if(h&&h.until>performance.now()){const k=h.dmg<10?11/16:h.dmg<100?1:2,c=s.sprite('charpow.icn'),f=c&&c.get(h.kind);if(f)s.draw('charpow.icn',h.kind,Math.round(SPLASH[i]+f.w/2-f.w*k/2),Math.round(73+f.h/2-f.h*k/2),{size:k,box:VIEW});}}
+  for(const i of [1,2,0]){const h=i<n&&st.hits.get(foes[i]);if(h&&h.until>XeenClock.now()){const k=h.dmg<10?11/16:h.dmg<100?1:2,c=s.sprite('charpow.icn'),f=c&&c.get(h.kind);if(f)s.draw('charpow.icn',h.kind,Math.round(SPLASH[i]+f.w/2-f.w*k/2),Math.round(73+f.h/2-f.h*k/2),{size:k,box:VIEW});}}
   H.ornaments(s,{});}
- function heroes(st){H.townScreen.faces();for(const [m,h] of st.hurt)if(h.until>performance.now()){const i=H.party().indexOf(m);if(i>=0)s.draw('charpow.icn',h.kind,X[i],150);}
+ function heroes(st){H.townScreen.faces();for(const [m,h] of st.hurt)if(h.until>XeenClock.now()){const i=H.party().indexOf(m);if(i>=0)s.draw('charpow.icn',h.kind,X[i],150);}
   if(st.hero)H.townScreen.chosen(H.party().indexOf(st.hero));}
  function panel(st){for(const [f,x,y] of ICONS)s.draw('combat.icn',f,x,y);s.open(2);s.edge(2);
   const row=(i,y)=>{const f=st.foes[i];if(!f)return '';const max=f.st.hp;return F(W(y+'\x0c%2u%s','\n\x0b'+y+'\x0c%2u%s\x0cd'),f.hp>=max?15:f.hp<(max>>2)?32:9,f.name);};
   s.text(2,F(W('Combat%s',O.fight),row(0,'020'),row(1,'030'),row(2,'040')));if(st.foes.length)s.draw('combat.icn',32,233,27+10*st.pick);}
  const BUTTONS=[...ICONS.filter(i=>i[3]).map(([f,x,y,k])=>[x,y,24,20,k]),[239,27,73,10,'1'],[239,37,73,10,'2'],[239,47,73,10,'3'],[109,137,13,10,'Tab'],...FACES];
  function draw(st){st.foes=st.last||st.world.foes().slice(0,3);if(st.pick>=st.foes.length)st.pick=0;paint(st);panel(st);heroes(st);s.setButtons(st.hero?BUTTONS:[]);s.show();}
- async function pause(st,ms){const end=performance.now()+ms;for(;;){draw(st);const left=end-performance.now();if(left<=0||!st.world.still())return;await new Promise(r=>setTimeout(r,Math.min(TICK*2,left)));}}
+ async function pause(st,ms){const end=XeenClock.now()+ms;for(;;){draw(st);const left=end-XeenClock.now();if(left<=0||!st.world.still())return;await new Promise(r=>XeenClock.later(r,Math.min(TICK*2,left)));}}
  /* ---------- blows ---------- */
  async function monsterGo(st,f,far){const o=st.world;if(f.held()||f.hp<=0)return true;if(!far)o.attackLook(f);o.voice(f);await pause(st,far?120:260);
   for(let a=0;a<Math.max(1,f.st.attacks|0);a++){const here=st.heroes(),T=FR.targets(f.st,here,H.rnd);if(!T.length)return false;
-   for(const m of T){const B=o.strike(f,m,st.block.has(m));if(!B.length){H.fx(6);continue;}for(const b of B)st.hurt.set(m,{kind:SPLAT[b.kind|0]|0,until:performance.now()+320});}
+   for(const m of T){const B=o.strike(f,m,st.block.has(m));if(!B.length){H.fx(6);continue;}for(const b of B)st.hurt.set(m,{kind:SPLAT[b.kind|0]|0,until:XeenClock.now()+320});}
    await pause(st,180);if(o.fallen())return true;}
   return true;}
  /* those hit show it, the fallen for the last time */
- async function struck(st,L,kind,glow){if(glow!==undefined)for(const [f] of L)st.world.glow(f,glow);const foes=st.foes.slice(),gone=L.some(([f])=>f.hp<=0),ms=L.length?270:160;for(const [f,d] of L)if(d>0){st.world.hurtLook(f,ms);st.hits.set(f,{kind,dmg:d,until:performance.now()+ms});}
+ async function struck(st,L,kind,glow){if(glow!==undefined)for(const [f] of L)st.world.glow(f,glow);const foes=st.foes.slice(),gone=L.some(([f])=>f.hp<=0),ms=L.length?270:160;for(const [f,d] of L)if(d>0){st.world.hurtLook(f,ms);st.hits.set(f,{kind,dmg:d,until:XeenClock.now()+ms});}
   st.last=gone?foes:null;await pause(st,ms);st.last=null;}
  async function heroGo(st,m,k){const o=st.world,f=st.foes[st.pick];
   if(k==='F'){k=['A','C','B','R'][m.quickDo|0];if(k==='C'){const q=H.ready(m);if(!q||H.cannotPay(m,q.name))k='A';else return spell(st,m,q.name,f);}}
@@ -78,12 +78,12 @@ function create(H){
   return {end,left:H.party().filter(m=>!st.out.has(m)),ran:[...st.out]};}
  /* ---------- monsters who shoot at a party that is not in a fight ---------- */
  async function shots(world,list){const st={world,pick:0,hero:null,hits:new Map(),hurt:new Map(),block:new Set(),out:new Set(),foes:[]};st.heroes=()=>H.party();s.start();
-  const show=async ms=>{s.wipe();for(const [m,h] of st.hurt){const i=H.party().indexOf(m);if(h.until>performance.now()&&i>=0){H.townScreen.faces();break;}}for(const [m,h] of st.hurt){const i=H.party().indexOf(m);if(h.until>performance.now()&&i>=0)s.draw('charpow.icn',h.kind,X[i],150);}s.show();await new Promise(r=>setTimeout(r,ms));};
+  const show=async ms=>{s.wipe();for(const [m,h] of st.hurt){const i=H.party().indexOf(m);if(h.until>XeenClock.now()&&i>=0){H.townScreen.faces();break;}}for(const [m,h] of st.hurt){const i=H.party().indexOf(m);if(h.until>XeenClock.now()&&i>=0)s.draw('charpow.icn',h.kind,X[i],150);}s.show();await new Promise(r=>XeenClock.later(r,ms));};
   try{for(const f of list){if(!world.still())break;world.voice(f);await show(150);
-    for(let a=0;a<Math.max(1,f.st.attacks|0);a++){const T=FR.targets(f.st,H.party(),H.rnd);if(!T.length)return false;for(const m of T)for(const b of world.strike(f,m,false))st.hurt.set(m,{kind:SPLAT[b.kind|0]|0,until:performance.now()+320});await show(220);}
+    for(let a=0;a<Math.max(1,f.st.attacks|0);a++){const T=FR.targets(f.st,H.party(),H.rnd);if(!T.length)return false;for(const m of T)for(const b of world.strike(f,m,false))st.hurt.set(m,{kind:SPLAT[b.kind|0]|0,until:XeenClock.now()+320});await show(220);}
     if(world.fallen())return false;}}finally{s.stop();}return true;}
  /* harm outside a fight: a splash of its kind over each face it struck */
- async function splash(L){L=L.map(([m,k])=>[H.party().indexOf(m),SPLAT[k]|0]).filter(([i])=>i>=0);if(!L.length)return;s.start();try{s.wipe();H.townScreen.faces();for(const [i,k] of L)s.draw('charpow.icn',k,X[i],150);s.show();await new Promise(r=>setTimeout(r,220));}finally{s.stop();}}
+ async function splash(L){L=L.map(([m,k])=>[H.party().indexOf(m),SPLAT[k]|0]).filter(([i])=>i>=0);if(!L.length)return;s.start();try{s.wipe();H.townScreen.faces();for(const [i,k] of L)s.draw('charpow.icn',k,X[i],150);s.show();await new Promise(r=>XeenClock.later(r,220));}finally{s.stop();}}
  /* ---------- "The Party Found": gold and gems, then each thing with the hero who takes it ---------- */
  async function found(L,first){
   /* all of it is the party's before the window says a word: whoever closes the page now loses nothing */

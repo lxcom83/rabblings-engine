@@ -29,10 +29,10 @@ function findText(b,t,from,to){outer:for(let i=from;i+t.length<=to;i++){for(let 
 function specialName(v){rulesOn();const sw=side&&side.key==='swords',L=itemNames[sw?'swords':'world'],i=v-(sw?87:81);if(L)return i>0&&i<L.length?L[i]:'';
  const Q=XeenRules.data.items&&XeenRules.data.items.special_items,q=Q&&Q.find(x=>x.id===i);return q?q.name:'';}   /* the ruleset's list when XEEN.DAT can't be read as it is */
 /* the quest list: the special items the party carries (Xeen's own quest screen lists these) */
-async function questList(){if(classic.on()&&!game.busy&&!menuOpen()){await classicly(c=>c.hero.notes(1));return;}if(!side||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;const P=play();const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
+async function questList(){if(classic.on()&&!game.busy&&!menuOpen()){await classicly(c=>c.hero.notes(1));return;}if(!side||game.busy||$('party').style.display==='block')return;const P=play();const sp=[...(P.marks.get(0x15)||[])].map(v=>specialName(v)||('special item '+v));
  game.busy=true;try{await choose('Quests',sp.length?'Special items the party carries:\n'+sp.join('\n'):'The party carries no special items yet.',['Done']);}finally{game.busy=false;}}
 async function takeFiles(list){evCache.clear();const oldHash={};for(const k in CURS)if(files[CURS[k]])oldHash[k]=fileHash(files[CURS[k]]);
- $('loadmsg').textContent='Reading your files...';await new Promise(r=>setTimeout(r,30));
+ $('loadmsg').textContent='Reading your files...';await new Promise(r=>XeenClock.later(r,30));
  const seen=[],pickedFile={};let gotDat=false,discNote='';
  /* World of Xeen's CD version keeps its own XEEN.CC and DARK.CC on its disc (GAME1.GOG); the ones beside it are the floppy version's */
  {const disc=[...list].find(f=>/^GAME[12]\.(GOG|BIN|IMG|ISO)$/i.test(f.name||''));if(disc){$('loadmsg').textContent='Reading the CD...';
@@ -60,11 +60,33 @@ async function takeFiles(list){evCache.clear();const oldHash={};for(const k in C
  $('status').textContent='';const n=Object.keys(sides).length;$('loadmsg').textContent=window.__startErr||notes.join(' ')||(n?'':'Add your game files to begin.');return notes;}
 const GAMES=[['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']];
 /* the engine's loading screen (ui/loadscreen.js): the player's files, then mods. World of Xeen's CD image holds its archives, so it counts for them */
-let MODS=[];const modArt=new Map(),RULESET={version:null,files:XeenRules.FILES.map(f=>f+'.yaml')},CD=['GAME1.GOG','GAME1.BIN','GAME1.IMG','GAME1.ISO'];
+let made=false,MODS=[];const modArt=new Map(),RULESET={version:null,files:XeenRules.FILES.map(f=>f+'.yaml')},CD=['GAME1.GOG','GAME1.BIN','GAME1.IMG','GAME1.ISO'];
+/* the Rabblings badge and menu (ui/menu.js): F10, the badge or a controller's menu button. It is made first, so that its keys come before the game's. While it is open the
+   game's own clock stands still (clock.js), and with it steps, monsters, fights, films, windows that wait, and every sound */
+let MODSAID=[],showUntil=0;   /* what the mod loader said; the still picture is drawn again for a moment after a change, so that the change is seen behind the menu */
+const NOW='Finish what the party is doing first (a fight, a conversation, a shop); then this can be done.',seeIt=()=>{showUntil=performance.now()+2500;};
+const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how:{opts:XeenSettings.OPTS,get set(){return settings.how.set;},choose(k,v){seeIt();return settings.how.choose(k,v);}},
+ pause(){for(const k in keys)keys[k]=false;XeenClock.hold();speech.hold();const c=soundOut();if(c&&c.state==='running')c.suspend();},
+ resume(){for(const k in keys)keys[k]=false;XeenClock.go();speech.go();const c=soundOut();if(c&&c.state==='suspended')c.resume();},
+ settings:[
+  {id:'diff',tab:'how',label:'Difficulty',type:'choice',def:'classic',options:Object.keys(XeenCombat.DIFF).map(k=>[k,XeenCombat.DIFF[k].name]),get:()=>SET.diff,set:v=>{SET.diff=v;},note:XeenSettings.WHY},
+  {id:'sound',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>snd.on,set:v=>setSound(v),note:'Everything at once: effects, music and speech. N does the same.'},
+  {id:'music',tab:'sound',label:'Music',type:'toggle',def:true,get:()=>SET.music!=='c',set:v=>{SET.music=v?'r':'c';applySet('music');},note:'The game\'s own songs, played on a synth made to sound like the card they were written for.'},
+  {id:'speech',tab:'sound',label:'Speech',type:'toggle',def:true,get:()=>speechOn,set:v=>setSpeech(v),note:'The CD\'s spoken lines, when its MUSIC folder is among your files.'},
+  {id:'text',tab:'sound',label:'Speech text',type:'toggle',def:true,get:()=>!SET.quiet,set:v=>{SET.quiet=!v;},note:'The words on screen while people speak, as in the original\'s own control panel.'},
+  {id:'artMode',tab:'sound',label:'Sharper pictures',type:'choice',def:'up2',options:[['smooth','Smooth'],['up2','2x'],['up4','4x']],get:()=>SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2',
+   set:v=>{SET.artMode=v;seeIt();applySet('art');},note:'How they are drawn when Pictures, under How it plays, is on Sharper.'}],
+ saves:box=>savesTab(box),
+ mods:{list:()=>MODS.map(m=>(m.name||m.id)+(m.version?', version '+m.version:'')),report:()=>MODSAID},
+ ownMenu(){if(classic.on()&&!game.busy&&!menuOpen())classicPanel();else tell(game.busy||menuOpen()?NOW:'The game\'s own control panel belongs to Xeen\'s own frame: under How it plays, set Screen layout to Xeen frame.');},
+ leave(){saveGame(true);location.href='../index.html';},
+ /* beside Xeen's frame where the window has room; where the frame fills it, the badge fades until the mouse, a finger or a key stirs */
+ get fade(){return !made||noMargin();}});
+const noMargin=()=>{const q=xeenLayout.rect();return SET.screen==='c'&&!!side&&innerWidth-q.x-q.w<64&&q.y<64;};
+setInterval(()=>{if(made&&!noMargin())MENU.badge.classList.remove('away');},300);
 const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',
- /* the loading screen's Original / Rabblings toggle: every choice of the How it plays panel to one end at once */
- how:{mode:()=>{const ks=XeenSettings.OPTS.map(o=>o.k),r=ks.filter(k=>settings.panel.set[k]==='r').length;return r===0?'c':r===ks.length?'r':'mix';},
-  set:v=>{for(const o of XeenSettings.OPTS){SET[o.k]=v;try{applySet({wide:'screen',torch:'light'}[o.k]||o.k);}catch(e){}}settings.draw();}},
+ /* the loading screen's Original / Rabblings toggle: the two ends of the menu's slider */
+ how:{mode:()=>settings.how.mode(),set:v=>settings.how.all(v)},
  about:{"status": "Being tested. Clouds and Darkside load together as World of Xeen, with the films, making a party, the towns, dungeons, quests, spells and fights, by the original's own rules. Choose the original's own screens or the whole window with free movement in its options. Not yet played through to the end.", "bring": "your own copy's game folder (XEEN.CC, DARK.CC or SWRD.CC and the files beside them).", "buy": {"label": "Might and Magic 6-pack Limited Edition on GOG, which includes World of Xeen and Swords of Xeen", "href": "https://www.gog.com/en/game/might_and_magic_6_limited_edition"}},
  start:'Start',accept:'.cc,.cur,.dat,.gog,.exe,.ogg,.bin,.img,.iso',ruleset:RULESET,onStart:got=>startFrom(got),titles:[
  {id:'world',name:'World of Xeen',needs:[['XEEN.CC',...CD],'XEEN.CUR',['DARK.CC',...CD],'DARK.CUR'],note:'Clouds and Darkside together, as one world. Add the whole game folder if you can: XEEN.DAT gives the game its own words and screens, XEEN.EXE and INTRO.CC its films, and the MUSIC folder lets people speak.'},
@@ -72,11 +94,11 @@ const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',
  {id:'swords',name:'Swords of Xeen',needs:['SWRD.CC','SWRD.CUR'],note:'Add its XEEN.DAT too, for its own words, items and screens.'}]});
 {const [dir,some]=loadScreen.element.querySelectorAll('.rl-d1 input'),go=loadScreen.element.querySelector('.rl-go');dir.id='folder';some.id='files';go.id='enter';}   /* names the test pages know them by */
 let starting=false;
-async function startFrom({title,all,mods,report}){if(starting)return;starting=true;try{await rulesReady;MODS=mods||[];const said=[...(report||[]),...XeenRules.lay(MODS)];
+async function startFrom({title,all,mods,report}){if(starting)return;starting=true;try{await rulesReady;MODS=mods||[];const said=MODSAID=[...(report||[]),...XeenRules.lay(MODS)];
   modArt.clear();for(const m of MODS)for(const [path,f] of m.resources){const k=/^art\/([^\/]+)$/.exec(path);if(k)try{modArt.set(k[1],await f.read());}catch(e){said.push(m.name+'/'+path+' could not be read.');}}
   const other={clouds:'DARK.CUR',dark:'XEEN.CUR'}[title.id];if(other){all=all.filter(x=>x.file.name.toUpperCase()!==other);delete files[other];}   /* one side alone: the other's archive still lends its pictures */
   const notes=await takeFiles(all.map(x=>{try{x.file.relPath=x.path;}catch(e){}return x.file;}));if(MODS.length&&said.length)console.info(said.join('\n'));
-  const want=title.id==='world'?'clouds':title.id;if(!Object.keys(sides).length)return;enter(sides[want]?want:null);if(notes.length)tell(notes.join(' '));else if(MODS.length&&said[0])toast(said[0]);}
+  const want=title.id==='world'?'clouds':title.id;if(!Object.keys(sides).length)return;enter(sides[want]?want:null);if(notes.length)tell(notes.join(' '));else if(MODS.length&&said[0])tell(said[0]+(said.length>1?' '+(said.length-1)+' more about your mods in the Rabblings menu (the badge, or F10), under Mods.':''));}
  catch(e){console.error(e);$('loadmsg').textContent='The files could not be read: '+(e.message||e);}finally{starting=false;}}
 function enter(want){const keys=Object.keys(sides);if(!keys.length)return;$('load').style.display='none';buildMenu();
  const found=keys.map(k=>sides[k].label+': '+sides[k].mazes.size+' maps').join(', ');loaded='Loaded '+found+'.';
@@ -125,7 +147,7 @@ function styleName(s){return {town:'town',cave:'cave',towr:'tower',cstl:'castle'
 
 // ---------- pictures to textures, with the art option ----------
 let artMode='orig';
-const build3d=XeenBuild3D.create({S,modernLooks:()=>{try{return !!(LOOKS&&LOOKS.on);}catch(e){return false;}},lookOf:sp=>{const u=sp.userData;return u.anim&&(u.glow||u.stats&&u.stats.look)?monsterLook(u,u.anim,Math.floor(performance.now()/110),performance.now()):0;},swingOf:id=>{const b=getArt(side.key==='clouds'||lent('p')?'xeenpic.dat':'darkpic.dat');return b?b[id]|0:0;},get getArt(){return getArt;},get pal(){return pal;},get side(){return side;},get artMode(){return artMode;},get renderer(){return renderer;},get world(){return world;},get scene(){return scene;},get area(){return area;},get classicView(){return classicView;},get drawMiniBase(){return drawMiniBase;},get placePlayer(){return placePlayer;},get $(){return $;},get loaded(){return loaded;},get combat(){return combat;},get cellAt(){return cellAt;},get player(){return player;},get play(){return play;},get hereMaze(){return hereMaze;},get monsterList(){return monsterList;},get SET(){return SET;},get inTheDark(){return inTheDark;},set world(w){world=w;}}),{buildWorld,frameTotal,darken,placeMonster,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x}=build3d;
+const build3d=XeenBuild3D.create({S,modernLooks:()=>{try{return !!(LOOKS&&LOOKS.on);}catch(e){return false;}},lookOf:sp=>{const u=sp.userData;return u.anim&&(u.glow||u.stats&&u.stats.look)?monsterLook(u,u.anim,Math.floor(XeenClock.now()/110),XeenClock.now()):0;},swingOf:id=>{const b=getArt(side.key==='clouds'||lent('p')?'xeenpic.dat':'darkpic.dat');return b?b[id]|0:0;},get getArt(){return getArt;},get pal(){return pal;},get side(){return side;},get artMode(){return artMode;},get renderer(){return renderer;},get world(){return world;},get scene(){return scene;},get area(){return area;},get classicView(){return classicView;},get drawMiniBase(){return drawMiniBase;},get placePlayer(){return placePlayer;},get $(){return $;},get loaded(){return loaded;},get combat(){return combat;},get cellAt(){return cellAt;},get player(){return player;},get play(){return play;},get hereMaze(){return hereMaze;},get monsterList(){return monsterList;},get SET(){return SET;},get inTheDark(){return inTheDark;},set world(w){world=w;}}),{buildWorld,frameTotal,darken,placeMonster,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x}=build3d;
 
 // ---------- building an area ----------
 function pickArea(i){if(area)keepSeen();if(!side.areas.length){$('status').textContent=side.label+': no maps could be read from these files.';return;}curIdx=+i;area=side.areas[+i];if(typeof flat!=='undefined')flat.forget();$('area').value=side.key+':'+i;buildWorld();}
@@ -138,7 +160,7 @@ function cellAt(x,y){ // area-wide square -> {maze,lx,ly,sq}
 /* the CD's spoken lines (speech.js), when the player has added the MUSIC folder */
 let speechOn=XeenSettings.get('speech')!=='off';
 const speech=XeenSpeech.create({on:()=>speechOn&&snd.on});
-const MIX=RabMixer.create({volume:.7});   /* the page's one sound output (audio/mixer.js): recorded sounds, and the AdLib node beside them */
+const MIX=RabMixer.create({volume:.7}),wakeSound=MIX.unlock;MIX.unlock=()=>{if(!XeenClock.held)wakeSound();};let heard=null;const context=MIX.context,soundOut=()=>heard;MIX.context=()=>heard=context();   /* soundOut: the page's sound, once there is any */
 const snd=XeenSound.create({mixer:MIX,on:XeenSettings.get('sound')!=='off',
  get:n=>{if(side&&side.cc){const b=side.cc.get(n);if(b)return b;}for(const k in sides){const b=sides[k].cc&&sides[k].cc.get(n);if(b)return b;}return null;}});
 /* music: the game's own songs, chosen as the game chooses them (Clouds: one per kind of place; Darkside: one of seven at random) */
@@ -158,9 +180,11 @@ function musicHere(){if(!side||!musicWanted()){music.stop();return;}const mz=her
  else n=mz.outdoors?'outdoors.m':MUSIC_PLACES[Math.min(4,[1,2,3,4,3,5][k]||1)];
  music.play(n,songBytes(n));}
 function musicShop(id){if(!musicWanted())return;const n=(MUSIC_SHOPS[side.key==='dark'?'dark':'clouds']||[])[id];if(n&&songBytes(n))music.play('shop:'+n,songBytes(n));}
-function setSound(on){snd.setOn(on);if(on)setTimeout(musicHere,0);else music.stop();XeenSettings.keep('sound',on?'on':'off');$('sndbtn').textContent='Sound: '+(on?'on':'off');}
+function setSound(on){snd.setOn(on);if(on)XeenClock.later(musicHere,0);else music.stop();XeenSettings.keep('sound',on?'on':'off');soundButton();}
+function setSpeech(on){speechOn=on;if(!on)speech.stop();XeenSettings.keep('speech',on?'on':'off');}
+function soundButton(){const b=$('sndbtn');b.textContent='Sound: '+(snd.on?'on':'off');b.dataset.icon=snd.on?'icons/sound-on':'icons/sound-off';b.setAttribute('aria-label',b.textContent);if(window.RabSkin)RabSkin.apply(b.parentNode);}
 function playAttack(sp,quiet){if(!quiet&&sp.userData.stats&&sp.userData.stats.voc)snd.play(sp.userData.stats.voc,.8);const A=sp.userData.anim;if(!A)return;const f=A.file.replace(/\.mon$/,'.att'),n=side.art.some(x=>x.get(f))?frameTotal(f):0;if(!side.art.some(x=>x.get(f))||n<1)return;
- const now=performance.now();A.att={file:f,n,from:now,until:now+110*n+60};A.cur='x';}
+ const now=XeenClock.now();A.att={file:f,n,from:now,until:now+110*n+60};A.cur='x';}
 /* a hero's full hit and spell points, from level, class, race and stats (heroes.js) */
 const statGift=m=>k=>XeenRules.statBonus(statNow(m,k));
 function setMax(m){const o={gear:a=>rulesOn()?gearAttr(m,a):0};m.maxHp=XeenHeroes.maxHp(m,statGift(m),o);m.maxSp=XeenHeroes.maxSp(m,statGift(m),o);}
@@ -182,8 +206,8 @@ const facing=()=>((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4;   // 0 north, 1 
 let toastT=0,toastAt=0;
 /* a word in passing. In Classic the original's silence is kept: only what it says itself (in its own windows) and what is wrong with files or saves (tell) shows */
 function toast(t){if(t&&!classic.on())tell(t);}
-function tell(t){if(!t)return;const e=$('toast');const now=performance.now();
- e.textContent=(now-toastAt<1500&&e.style.display==='block'&&e.textContent.length<200)?e.textContent+' · '+t:t;toastAt=now;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3500);}
+function tell(t){if(!t)return;const e=$('toast');const now=XeenClock.now();
+ e.textContent=(now-toastAt<1500&&e.style.display==='block'&&e.textContent.length<200)?e.textContent+' · '+t:t;toastAt=now;e.style.display='block';XeenClock.cancel(toastT);toastT=XeenClock.later(()=>e.style.display='none',3500);}
 function say(title,text,ask){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
  m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';m.classList.add('open');
  if(document.exitPointerLock)document.exitPointerLock();
@@ -217,7 +241,7 @@ const saves=XeenSaves.create({copy:curOf,same:a=>(a==='swords'?['swords']:['clou
 const pack=(k,v)=>v instanceof Set?{__set:[...v]}:v instanceof Map?{__map:[...v]}:v;
 const unpack=(k,v)=>v&&v.__set?new Set(v.__set):v&&v.__map?new Map(v.__map):v;
 let lastSave=0,safePos=null;
-setInterval(()=>{if(side&&side.play&&document.visibilityState==='visible'&&$('load').style.display==='none'&&!(window.xeenOpening&&xeenOpening.player.on))side.play.playedMs=(side.play.playedMs||0)+1000;},1000);   /* how long this game has been played, for the final score */
+setInterval(()=>{if(!XeenClock.held&&side&&side.play&&document.visibilityState==='visible'&&$('load').style.display==='none'&&!(window.xeenOpening&&xeenOpening.player.on))side.play.playedMs=(side.play.playedMs||0)+1000;},1000);   /* how long this game has been played, for the final score */
 /* where the party stands, kept only while walking normally: not mid-dialog, not flying through rock */
 /* sure: the party stands on solid ground though something is going on (a fight, a square's own script) */
 function notePos(sure){if(!side||!world||(game.busy&&sure!==true)||player.fly||sides[side.key]!==side)return;
@@ -232,12 +256,12 @@ const sameGame=(x,y)=>x===y||/^old/.test(x||'old')&&/^old/.test(y||'old');
 /* asking: a question about which game to play is open (the title, Welcome back): what stands behind it is not the player's game yet */
 let asking=0,toldFull='';const whileAsking=async f=>{asking++;try{return await f();}finally{asking--;}};
 /* why the game is not being kept, said once and again only when the reason changes */
-function notKept(){if(saves.error&&saves.error!==toldFull){toldFull=saves.error;tell(saves.error+' Settings, Saved games, can put your games in files.');}return false;}
+function notKept(){if(saves.error&&saves.error!==toldFull){toldFull=saves.error;tell(saves.error+' The Rabblings menu (the badge, or F10), under Saves, can put your games in files.');}return false;}
 /* leaving: the page is being left, or a copy asked for, whatever is going on */
 function saveGame(leaving){if(!side||!world||sides[side.key]!==side||!side.play||asking)return false;{const p=side.play.party;if(!p||!p.members.length||!anyUp(p.members))return false;}   /* never save an empty or a fallen party over a living one */notePos();keepSeen();
  const a=advOf(side.key);if(!curOf(a)||!safePos||advOf(safePos.side)!==a)return false;
  const within=midway&&midway.gen===game.gen&&midway.a===a?midway:null,text=leaving&&within?within.text:saveText(a);if(within&&!leaving)within.text=text;
- if(!saves.putAuto(a,text))return notKept();toldFull='';if(saves.said)tell(saves.said);lastSave=performance.now();return true;}
+ if(!saves.putAuto(a,text))return notKept();toldFull='';if(saves.said)tell(saves.said);lastSave=XeenClock.now();return true;}
 function readSave(a=advOf(side.key)){const t=saves.auto(a);return t?JSON.parse(t,unpack):null;}
 setInterval(notePos,1500);
 /* named saved games (saves.js): the control panel's Save keeps the game in the place it was last saved to, Save as and Load pick one of ten */
@@ -263,12 +287,12 @@ async function importSave(f){const a=advOf(side.key);let t;if(f.size>8*1024*1024
  const n=slotList()[r.place].name;$('savemsg').textContent='Kept in place '+(r.place+1)+' as '+n+'.';drawSaves();}
 function drawSaves(){const L=side?slotList():[],q=$('saveslot'),was=q.value;q.innerHTML='<option value="auto">The game being played</option>'+L.map((x,i)=>x?'<option value="place'+(i+1)+'">'+(i+1)+': '+x.name.replace(/[&<>"]/g,'')+'</option>':'').join('')+(side?saves.asides(advOf(side.key)):[]).map(x=>'<option value="'+x.slot+'">Put aside: '+XeenSettings.esc(new Date(x.at).toLocaleString()+', level '+x.lvl)+'</option>').join('');if([...q.options].some(o=>o.value===was))q.value=was;}
 /* from Settings: play a kept game. The one being played goes aside first */
-async function playKept(slot){const a=advOf(side.key);if(slot==='auto')return;if(game.busy)return;$('setp').style.display='none';saveGame();const p=side.play&&side.play.party,r=p&&p.members.length&&anyUp(p.members)?saves.away(a,saveText(a)):null;if(r&&!r.ok&&await choose('No room for another game','The game being played cannot be put aside: '+r.error,['Load anyway','Go back'])!==0)return;await loadKept(slot);}
+async function playKept(slot){const a=advOf(side.key);if(slot==='auto')return;if(game.busy)return;saveGame();const p=side.play&&side.play.party,r=p&&p.members.length&&anyUp(p.members)?saves.away(a,saveText(a)):null;if(r&&!r.ok&&await choose('No room for another game','The game being played cannot be put aside: '+r.error,['Load anyway','Go back'])!==0)return;await loadKept(slot);}
 async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=await keptGame(a);if(!d||!d.plays||!Object.keys(d.plays).some(k=>sides[k]&&advOf(k)===a))return;
  const g=game.gen,gone=()=>game.gen!==g;   /* the player moved on (another game picked, files reloaded): leave the save alone and ask again next time */
  game.busy=true;asking++;let r;
  try{r=await choose('Welcome back','A saved game from '+new Date(d.at).toLocaleString()+' is kept in this browser. Carry on from there?',['Continue','New game']);
-  if(!gone()&&r===1){const y=await choose('Start over?','The saved game will be put aside, and this new game kept in its place. Settings, Saved games, has it whenever you want it back.',['Start a new game','Go back']);
+  if(!gone()&&r===1){const y=await choose('Start over?','The saved game will be put aside, and this new game kept in its place. The Rabblings menu (the badge, or F10) has it under Saves whenever you want it back.',['Start a new game','Go back']);
    if(!gone()){if(y!==0||!await wayClear(a))r=0;}}}finally{asking--;if(!gone())game.busy=false;}
  if(gone()){offered.delete(a);return;}
  if(r!==0)return;
@@ -403,7 +427,7 @@ async function gearMenu(m){const P=play();if(!P.pack)P.pack=[];if(!m.gear)m.gear
  finally{game.busy=false;}}
 const esc=XeenSettings.esc;
 function gem(m){const r=m.maxHp?m.hp/m.maxHp:0;return r<=0?'⬤ down':r<.34?'🔴 badly hurt':r<.75?'🟡 hurt':'🟢 healthy';}
-function showParty(){if(side&&classic.on()&&!game.busy&&!menuOpen()){actOn('party');return;}if($('setp').style.display==='block')return;if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
+function showParty(){if(side&&classic.on()&&!game.busy&&!menuOpen()){actOn('party');return;}if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
  if(document.exitPointerLock)document.exitPointerLock();
  el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
  el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map((m,mi)=>`<div class="m"><h4>${esc(m.name)} <button class="gearbtn" data-i="${mi}">Gear</button></h4>
@@ -438,7 +462,7 @@ function askText(title,text,def,max){return new Promise(res=>{const m=$('msg');m
  const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';m.classList.remove('open');game.closeMsg=null;res(v);};game.closeMsg=()=>done(null);
  const ok=document.createElement('button');ok.textContent='OK';ok.onclick=()=>done(inp.value.trim()||null);const no=document.createElement('button');no.textContent='Back';no.onclick=()=>done(null);bb.append(ok,no);
  const kh=e=>{if(e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();done(inp.value.trim()||null);}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();done(null);}};
- addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;setTimeout(()=>{inp.focus();inp.select();},0);});}
+ addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;XeenClock.later(()=>{inp.focus();inp.select();},0);});}
 /* a face from the game's portraits (charNN.fac): a grid of pictures to tap */
 function pickFace(title){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title;m.querySelector('h3').style.display='';m.querySelector('.t').textContent='Choose a face.';
  const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';m.classList.add('open');
@@ -671,7 +695,7 @@ const partyGround=()=>XeenGround.skillsOf((play().party||{}).members,buff('water
 /* what keeps the party off an outdoor square beside it ('' when nothing does), and the words for it */
 function groundStops(bx,by){if(!area||!area.outdoors)return '';const px=Math.floor(player.x/S),py=Math.floor(-player.z/S),here=groundAt(px,py),there=groundAt(bx,by);if(!here||!there)return '';
  return XeenGround.step(here,there,partyGround(),()=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>groundAt(px+dx,py+dy)));}
-function sayStopped(why){if(!game.waterSaid||performance.now()-game.waterSaid>4000){game.waterSaid=performance.now();toast(XeenGround.WORDS[why]);}}
+function sayStopped(why){if(!game.waterSaid||XeenClock.now()-game.waterSaid>4000){game.waterSaid=XeenClock.now();toast(XeenGround.WORDS[why]);}}
 /* may the party land here (a jump, a teleport, running away)? */
 const canStand=(x,y)=>{if(!cellAt(x,y))return false;if(!area.outdoors)return !world.blocked[y*area.w+x];const g=groundAt(x,y);return !XeenGround.stops(g.surface,g.scenery,partyGround());};
 /* Town Portal: the towns of the side you are on, and where each puts you (Clouds: the town's own arrival square; Darkside and Swords: the game's squares) */
@@ -750,7 +774,7 @@ function powerItems(m){const P=play(),out=[];for(const g of (m.gear||[]))if(rule
 function spendCharge(x,m){const g=x.g,c=((g.bonus||0)&63)-1;g.bonus=((g.bonus||0)&~63)|Math.max(0,c);
  if(c<=0){toast('The '+gearName(Object.assign({},g,{bonus:1})).replace(/ \(\d+\)$/,'')+' crumbles away.');if(x.pack){const P=play();P.pack.splice(P.pack.indexOf(x.pack),1);}else m.gear.splice(m.gear.indexOf(g),1);}
  else if(x.pack)x.pack.name=gearName(g);saveGame();}
-async function useItem(m){const P=play();if(!P.party||game.busy||$('setp').style.display==='block')return;const aimAt=combat.target&&combat.target();   /* the monster targeted before the menus open */
+async function useItem(m){const P=play();if(!P.party||game.busy)return;const aimAt=combat.target&&combat.target();   /* the monster targeted before the menus open */
  const fight=combat.style()==='mm6'&&combat.inFight&&combat.inFight();
  if(!m){const ms=fight?[combat.who&&combat.who()].filter(Boolean):P.party.members.filter(x=>canAct(x)&&powerItems(x).length);
   if(!ms.length){toast(fight?'Wait for a hero who is ready.':'No one has an item to use.');return;}
@@ -766,7 +790,7 @@ async function useItem(m){const P=play();if(!P.party||game.busy||$('setp').style
 async function freely(m,g,how){const n=(XeenRules.power(g)||{}).spell;if(!n||!SPELLS[n]){toast('Nothing happens.');return false;}freeCast=1;freePaid=0;let r;try{r=await how(n);}finally{freeCast=0;}if(freePaid)spendCharge({g,own:m},m);if(window.xeenLayout)xeenLayout.draw(true);return r;}
 async function useThing(m,g){const was=game.busy;game.busy=true;try{await freely(m,g,n=>castOn(m,n));}finally{game.busy=was;}}
 /* K outside a fight: a caster and a spell (healing, buffs and spells that do a job) */
-async function castMenu(){if(classic.on()&&!game.busy&&!menuOpen()){const r=await classicly(c=>c.magic.cast(null));if(!r)return;const m=play().party.members[r.who];game.busy=true;try{await castOn(m,r.spell);}finally{game.busy=false;}refreshHeroes();if(window.xeenLayout)xeenLayout.draw(true);saveGame();return;}const P=play();if(!P.party||game.busy||$('party').style.display==='block'||$('setp').style.display==='block')return;const ms=P.party.members.filter(m=>canAct(m)&&knownSpells(m).length);if(!ms.length){toast('No one can cast.');return;}
+async function castMenu(){if(classic.on()&&!game.busy&&!menuOpen()){const r=await classicly(c=>c.magic.cast(null));if(!r)return;const m=play().party.members[r.who];game.busy=true;try{await castOn(m,r.spell);}finally{game.busy=false;}refreshHeroes();if(window.xeenLayout)xeenLayout.draw(true);saveGame();return;}const P=play();if(!P.party||game.busy||$('party').style.display==='block')return;const ms=P.party.members.filter(m=>canAct(m)&&knownSpells(m).length);if(!ms.length){toast('No one can cast.');return;}
  game.busy=true;try{const w=ms.length>1?await choose('Cast a spell','Who casts?',[...ms.map(m=>m.name+' (SP '+m.sp+'/'+m.maxSp+')'),'Back']):0;if(w>=ms.length)return;const m=ms[w];
   const ks=knownSpells(m).filter(n=>XeenSpells.ON_ONE[n]||XeenSpells.ON_ALL[n]||SPELLS[n]&&(SPELLS[n].do||SPELLS[n].buff||SPELLS[n].heal||SPELLS[n].revive||SPELLS[n].cure));if(!ks.length){toast(m.name+' knows no spells to cast outside a fight.');return;}
   const r=await choose(m.name+': cast','SP '+m.sp+'/'+m.maxSp+' · gems '+(P.gems||0),[...ks.map(n=>n+' ('+costText(n,m)+')'),'Back']);if(r>=ks.length)return;await castOn(m,ks[r]);}finally{game.busy=false;}}
@@ -806,12 +830,12 @@ async function castInFight(m,foes,P,gen){const ks=knownSpells(m);
  if(m.sp<spCost(n,m)){toast('Not enough spell points.');return false;}
  const live=foes.filter(x=>x.hp>0);if(!live.length)return false;
  const at=spellAttack(n,m);
- const zap=f=>{const h=at.hit(f.st,f);if(h.held){f.sp.userData.held=h.held;f.sp.userData.asleep=h.asleep;f.sp.userData.next=performance.now()+1500;}if(h.dmg){if(f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}hurtFoe(f,h.dmg,n+' hits',P);}else toast(f.name+' '+(h.text||'is unharmed')+'.');};
+ const zap=f=>{const h=at.hit(f.st,f);if(h.held){f.sp.userData.held=h.held;f.sp.userData.asleep=h.asleep;f.sp.userData.next=XeenClock.now()+1500;}if(h.dmg){if(f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}hurtFoe(f,h.dmg,n+' hits',P);}else toast(f.name+' '+(h.text||'is unharmed')+'.');};
  if(at.all){if(!payFor(m,n))return false;for(const f of live)zap(f);return true;}
  let f=live[0];if(live.length>1){const tr=await choose(n+' at which?','',[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Back']);if(gen!==game.gen||tr>=live.length)return false;f=live[tr];}
  if(!payFor(m,n))return false;zap(f);return true;}
 /* resting: spell points come back; hit points too if there is food (one per member) */
-async function rest(sheltered,fromSpell){if(!side)return;if(classicFights()){if(!fromSpell&&game.busy)return;const was=game.busy;game.busy=true;try{await resting.rest(!!sheltered);}finally{game.busy=was;}if(!anyUp(play().party.members)){game.busy=true;await partyFalls(game.gen);}saveGame();return;}if(!fromSpell&&(game.busy||$('party').style.display==='block'||$('setp').style.display==='block'))return;const wasBusy=game.busy;if(!sheltered&&world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}   /* Super Shelter: rest anywhere */const P=play();if(!P.party)return;
+async function rest(sheltered,fromSpell){if(!side)return;if(classicFights()){if(!fromSpell&&game.busy)return;const was=game.busy;game.busy=true;try{await resting.rest(!!sheltered);}finally{game.busy=was;}if(!anyUp(play().party.members)){game.busy=true;await partyFalls(game.gen);}saveGame();return;}if(!fromSpell&&(game.busy||$('party').style.display==='block'))return;const wasBusy=game.busy;if(!sheltered&&world&&world.mons&&combat.threat()){toast('You can\'t rest with monsters nearby.');return;}   /* Super Shelter: rest anywhere */const P=play();if(!P.party)return;
  const ms=P.party.members,up=ms.length,food=(P.food||0)>=ms.filter(m=>!XeenHealth.gone(m)).length;game.busy=true;
  try{const r=food&&SET.move==='c'?0:await choose('Rest',food?'Rest for 8 hours? This uses '+up+' food (you have '+P.food+').':'You have no food: resting will not bring back any hit points or spell points.',['Rest','Leave']);if(r!==0)return;   /* with food and no monsters about, the original rests at once */
   /* as the original: with food everyone is whole again, the unconscious too, and paralysis wears off; poison, disease and curses stay. Without food, nothing comes back */
@@ -876,7 +900,7 @@ function chase(sp,px,py){const u=sp.userData,dx=px-u.gx,dy=py-u.gy;
   moveMonster(sp,nx,ny);return true;}return false;}
 /* Classic, square by square, in Xeen's own frame: the original's fights (fight-world.js, screens-fight.js) */
 const classicFights=()=>classic.on()&&!!classic.fight&&SET.fight==='c'&&SET.move==='c'&&rulesOn();
-function updateMonsters(t){if(!world||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;
+function updateMonsters(t){if(!world||game.busy||player.fly||$('party').style.display==='block')return;
  if(!classicFights()){fights.show();if(fights.lying())tell(fights.collect());}else{if(!world.mons||stepAnim)return;const at=side.key+':'+curIdx+':'+Math.floor(player.x/S)+','+Math.floor(-player.z/S),same=monAt===at,first=!monAt||!monAt.startsWith(side.key+':'+curIdx+':');monAt=at;
   if(same||first){fights.look();if(fights.here().length)fights.fight();else if(fights.lying()&&!same)fights.spoils();}else fights.moment();return;}
  if(combat.tick(t)||!world.mons||SET.move!=='c'&&standing())return;   /* turn-by-turn and real-time fights move the monsters themselves (combat.js) */
@@ -904,7 +928,7 @@ function actOn(a){if(classic.on()&&!game.busy&&!menuOpen()){if(a==='party'){shar
   if(a==='quests'){classicly(c=>c.hero.notes(0));return;}if(a==='info'){classicly(c=>c.hero.info());return;}if(a==='settings'){classicPanel();return;}if(a==='dismiss'){dismissHero();return;}if(a==='quick'){classicly(c=>c.hero.quick());return;}}
  if(a==='wait'){waitHere();return;}if(a==='shoot'){combat.attack();return;}
  if(/^hero\d$/.test(a))a='party';if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(game.busy)combat.attack();else castMenu();}
-  else if(a==='rest')rest();else if(a==='map')toggleMap();else if(a==='panel'){if(!mapKnown())toast('No one in the party is a Cartographer.');else game.panelMap=!game.panelMap;}else if(a==='party')showParty();else if(a==='settings')showSettings();
+  else if(a==='rest')rest();else if(a==='map')toggleMap();else if(a==='panel'){if(!mapKnown())toast('No one in the party is a Cartographer.');else game.panelMap=!game.panelMap;}else if(a==='party')showParty();else if(a==='settings')MENU.open('how');
   else if(a==='info')infoText();
   else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else if(a==='quests')questList();else if(a==='bash')bashAhead();}
 /* where the party stands after signing out of a tavern's book: map: x, y, facing ((game) 2e1c and 153c:0c3a; Swords 1454:0d0a) */
@@ -931,7 +955,7 @@ const classic=window.xeenClassic=XeenClassic.create({art:getArt,artDark:n=>{for(
  itemOff,questCount:v=>has(0x15,v)?Math.max(1,((play().qcount||{})[v]|0)):0,specialName:v=>specialName(v)||'',questFlag:n=>{flagsMigrated(play());const m=play().marks.get(0x68);return !!(m&&m.has(n));},noteFlag:n=>{const m=play().marks.get(0x67);return !!(m&&m.has(n));},
  changed:()=>{if(window.xeenLayout)xeenLayout.draw(true);saveGame();},
  boxUp:()=>$('msg').style.display==='block',typeIn:o=>askText(o.digits?'How many?':'Type here','',o.start||'',o.max||20),spoken:()=>speech.speaking(),hushSpeech:()=>speech.stop(),repaint:()=>{if(window.xeenLayout)xeenLayout.draw(true);},gameName:()=>side.key==='swords'?'Swords':sides.clouds&&sides.dark?'World':side.key==='dark'?'Darkside':'Clouds',
- options:()=>({effects:snd.on,music:SET.music!=='c',text:!SET.quiet,speech:speechOn}),setOption:k=>{if(k==='effects')setSound(!snd.on);else if(k==='speech'){speechOn=!speechOn;if(!speechOn)speech.stop();XeenSettings.keep('speech',speechOn?'on':'off');}else if(k==='music'){SET.music=SET.music==='c'?'r':'c';saveSet();musicHere();}else{SET.quiet=!SET.quiet;saveSet();}},
+ options:()=>({effects:snd.on,music:SET.music!=='c',text:!SET.quiet,speech:speechOn}),setOption:k=>{if(k==='effects')setSound(!snd.on);else if(k==='speech')setSpeech(!speechOn);else if(k==='music'){SET.music=SET.music==='c'?'r':'c';saveSet();musicHere();}else{SET.quiet=!SET.quiet;saveSet();}},
  save:()=>saveSlotNow(),saveName:()=>slotName(),slots:()=>slotList()});
 const ccCache=new Map(),archive=n=>{if(!files[n])return null;const c=ccCache.get(n);if(c&&c[0]===files[n])return c[1];let r=null;try{r=XEEN.readCC(files[n],n);}catch(e){}ccCache.set(n,[files[n],r]);return r;};
 const opening=window.xeenOpening=XeenOpening.create({classic:()=>filmsOn(),archive,words:()=>programs.film||XeenProgram.read(null),text:()=>classic.program,word:(a,b)=>classic.H.word(a,b),rect:()=>xeenLayout.rect(),effects:()=>snd.on,songs:()=>musicWanted(),snd,music,fx:n=>adlib.play(n),
@@ -988,7 +1012,7 @@ async function openChest(c,sq,m){const P=play();P.picked=P.picked||new Set();if(
  const e=XeenDoors.pickExp(c.L.chest|0,(m.level|0)+(m.levelTemp|0));m.exp=(m.exp||0)+e;adlib.play(adlib.N.door);await tell('picks the lock',XeenOurs.lockGives);return true;}
 /* resting as the original does (rest.js) */
 const resting=XeenRest.create({word:(a,b)=>classic.H.word(a,b),note:t=>classicNote(t),ask:t=>classicAsk(t),party:()=>play().party.members,play,stat:statNow,rnd:smithRnd,outdoors:()=>!!area.outdoors,pass:passTime,dream:()=>filmsOn()&&side.key!=='swords'?opening.dream():null,wake:m=>{setMax(m);XeenHealth.heal(m,m.maxHp);m.sp=m.maxSp;},begin:()=>{},end:()=>{play().rests=(play().rests|0)+1;},
- danger:()=>{const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S)),m=hereMaze();return !!(c&&c.sq.flags&0x40)||!!(m&&m.flags&0x4000);},draw:()=>{if(window.xeenLayout)xeenLayout.draw(true);},beat:()=>new Promise(r=>setTimeout(r,110)),
+ danger:()=>{const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S)),m=hereMaze();return !!(c&&c.sq.flags&0x40)||!!(m&&m.flags&0x4000);},draw:()=>{if(window.xeenLayout)xeenLayout.draw(true);},beat:()=>new Promise(r=>XeenClock.later(r,110)),
  moment:async()=>{const g=game.gen,n=game.fought|0;game.busy=false;try{await fights.moment();}finally{game.busy=true;}return g!==game.gen||(game.fought|0)!==n;}});
 const classicNote=async t=>{classic.screen.start();try{await classic.town.note(t);}finally{classic.screen.stop();}};
 const classicAsk=async t=>{classic.screen.start();try{return await classic.town.ask(t);}finally{classic.screen.stop();}};
@@ -1020,8 +1044,8 @@ async function bashAhead(){const w=wallAhead();if(game.busy||!w)return;if(!w.shu
  if(XeenDoors.bashes(might,L[w.shut.strong]|0,rollTo)){toast('The '+w.shut.name+' gives way!');openWall(w,XeenDoors.SMASHED);}else toast('The '+w.shut.name+' holds.');
  if(!anyUp(scriptHeroesAll())){game.busy=true;await partyFalls(game.gen);}}
 /* walking freely (and on phones): walking into something shut asks what to do about it */
-let shutAsk=0;async function shutAhead(){const w=wallAhead(),n=performance.now();if(!w||!w.shut||game.busy||n-shutAsk<1500)return;shutAsk=n;const opts=[...(w.shut.picked?['Pick the lock']:[]),'Bash it','Leave it'];
- game.busy=true;let r;try{r=await choose(w.shut.picked?'A locked '+w.shut.name:'A thin wall','',opts);}finally{game.busy=false;}shutAsk=performance.now();if(opts[r]==='Pick the lock')await pickLock();else if(opts[r]==='Bash it')await bashAhead();}
+let shutAsk=0;async function shutAhead(){const w=wallAhead(),n=XeenClock.now();if(!w||!w.shut||game.busy||n-shutAsk<1500)return;shutAsk=n;const opts=[...(w.shut.picked?['Pick the lock']:[]),'Bash it','Leave it'];
+ game.busy=true;let r;try{r=await choose(w.shut.picked?'A locked '+w.shut.name:'A thin wall','',opts);}finally{game.busy=false;}shutAsk=XeenClock.now();if(opts[r]==='Pick the lock')await pickLock();else if(opts[r]==='Bash it')await bashAhead();}
 /* everyone is down. Classic (the fight menu): the game is over, as in the original, and goes on from the last save. Otherwise (ours) a gentler
    way: wake up at the start with half the gold */
 /* (game) looked at after every step and every script: sickness and hunger can finish a party without a fight */
@@ -1031,7 +1055,7 @@ async function partyFalls(gen){const P=play();
  if(SET.fight==='c'&&SET.move==='c'){const a=advOf(side.key),d=readSave(a);let r;do{r=await whileAsking(()=>choose('The party has fallen','Your adventure ends here.',[...(d&&d.plays?['Load the saved game']:[]),'Start a new game'],true));if(gen!==game.gen){game.busy=false;return;}}while(!(d&&d.plays&&r===0)&&!await wayClear(a));
   await freshGame();game.busy=false;if(d&&d.plays&&r===0)await loadSave(d,a);else startParty(true);return;}
 await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen){game.busy=false;return;}
- P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>{m.hp=Math.max(1,Math.floor(m.maxHp/2));for(const k of ['paralysed','unconscious','dead','stone','eradicated'])if(m.cond)delete m.cond[k];});P.started=false;game.busy=false;startParty();try{combat.reset();}catch(e){}monTick=performance.now()+3000;}
+ P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>{m.hp=Math.max(1,Math.floor(m.maxHp/2));for(const k of ['paralysed','unconscious','dead','stone','eradicated'])if(m.cond)delete m.cond[k];});P.started=false;game.busy=false;startParty();try{combat.reset();}catch(e){}monTick=XeenClock.now()+3000;}
 function stopEvents(){game.gen++;try{combat.reset();}catch(e){}if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
 /* ---------- map scripts: who a line speaks to, what it tests and sets (the game's rules; tables in script-data.js) ----------
    UNCHECKED: this runner (scriptValue, give, take, runLines) came in on 12 December 2026 with no record of what it was written from. It has yet to be read against the
@@ -1106,7 +1130,7 @@ async function gameEnding(which,gen){const P=play();P.won=P.won||{};P.won[which]
  notePos(true);saveSlotNow();const k={clouds:'cloudsEnd',dark:'darkEnd',world:'worldEnd',swords:'swordsEnd'}[which];let shown=false;
  if(k&&SET.films!=='r'&&opening.has(k)){const b=game.busy;game.busy=true;try{await opening.film(k,{score});shown=true;}finally{game.busy=b;}}
  if(!shown)await choose('Victory!','You have won '+{clouds:'Clouds of Xeen',dark:'Darkside of Xeen',world:'World of Xeen',swords:'Swords of Xeen'}[which]+'! Your score is '+score+'.'+(k&&SET.films!=='r'?' (The ending film needs INTRO.CC and the game files.)':''),['Carry on']);
- if(gen!==game.gen)return;if(filmsOn()&&shown){setTimeout(titleScreen,0);return;}musicHere();}
+ if(gen!==game.gen)return;if(filmsOn()&&shown){XeenClock.later(titleScreen,0);return;}musicHere();}
 function mirrorList(){const k=side.key==='dark'?'darkmirr.txt':'xeenmirr.txt';if(!game.mirrors)game.mirrors={};if(game.mirrors[k])return game.mirrors[k];
  let b=null;for(const sd of Object.values(sides)){b=(sd.cc&&sd.cc.get(k))||(sd.cur&&sd.cur.get(k));if(b)break;}return game.mirrors[k]=XS.readMirrors(b);}
 /* (game) 210b:262c: once its script is over an opened chest stands open for good */
@@ -1264,7 +1288,7 @@ function eventEdge(ax,ay,bx,by){if(!world||area.outdoors)return false;const a=ce
  const d=by>ay?0:bx>ax?1:by<ay?2:3;if(!world.events)world.events=areaEvents();const sq=world.events.get(ax+','+ay);
  /* only doorways whose event takes you somewhere (a way out, a shop): sign text on a door doesn't stop you */
  if(!sq||game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y)||!sq.lines.some(l=>l.dir===d&&l.line===0)||!sq.lines.some(l=>(l.dir===d||l.dir===4)&&[7,17,31].includes(altOp(sq,l))))return false;
- const n=performance.now();if(!game.busy&&facing()===d&&n-edgeAsk>2500){edgeAsk=n;game.lastKey='';}return true;}
+ const n=XeenClock.now();if(!game.busy&&facing()===d&&n-edgeAsk>2500){edgeAsk=n;game.lastKey='';}return true;}
 function tryMove(dx,dz){
  if(player.fly){player.x+=dx;player.z+=dz;return;}
  const R=0.35,sq=(wx,wz)=>[Math.floor(wx/S),Math.floor(-wz/S)];
@@ -1279,7 +1303,7 @@ const keys={};
 /* Day of the Destroyer keys: each key is turned into the Xeen key that does the same thing, so one handler serves both */
 const DOTD_KEYS={Enter:'KeyB',NumpadEnter:'KeyB',KeyA:'Enter',KeyS:'KeyZ',KeyC:'KeyK',KeyQ:'KeyJ',KeyW:'',KeyD:'',KeyE:'',PageUp:'Space',Insert:'KeyC'};   /* Page Up and Insert fly up and down, as in MM6 */
 /* not while a menu, the party screen or Settings is open (Enter there presses the button), and never a controller's keys (they are Xeen keys already) */
-const menuOpen=()=>$('msg').style.display==='block'||$('party').style.display==='block'||$('setp').style.display==='block';
+const menuOpen=()=>$('msg').style.display==='block'||$('party').style.display==='block';
 function keyOf(e){if(e.rabpad||$('msg').style.display==='block')return e.code;if(menuOpen())return e.code in DOTD_KEYS||['KeyB','KeyZ','KeyX','KeyK'].includes(e.code)?'':e.code;if(SET.keys!=='r')return e.code;   /* the party screen and Settings: no fight keys behind them (Escape, P and the rest still work) */if(e.ctrlKey&&e.code==='ArrowLeft')return 'Tleft';if(e.ctrlKey&&e.code==='ArrowRight')return 'Tright';
  return e.code in DOTD_KEYS?DOTD_KEYS[e.code]:e.code;}
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;
@@ -1293,7 +1317,7 @@ const cvs=renderer.domElement,looking=()=>document.pointerLockElement===cvs;
 cvs.addEventListener('click',e=>{if(SET.move==='c'&&!player.fly&&!(combat.inFight&&combat.inFight())){useHere();return;}if(combat.style()==='mm6'){if(looking()){combat.attack(null,true);return;}const sp=combat.pickAt(e.clientX,e.clientY);if(sp){combat.attack(sp);return;}}
  if(cvs.requestPointerLock){const pl=cvs.requestPointerLock();if(pl&&pl.catch)pl.catch(()=>{});}});   /* a refused pointer lock (clicked too soon after Esc) is no error */
 cvs.addEventListener('contextmenu',e=>{if(combat.style()!=='mm6')return;e.preventDefault();combat.quick(looking()?null:combat.pickAt(e.clientX,e.clientY));});
-let hoverAt=0;cvs.addEventListener('mousemove',e=>{if(combat.style()!=='mm6'||looking()){combat.hover(null);return;}const t=performance.now();if(t-hoverAt<60)return;hoverAt=t;
+let hoverAt=0;cvs.addEventListener('mousemove',e=>{if(combat.style()!=='mm6'||looking()){combat.hover(null);return;}const t=XeenClock.now();if(t-hoverAt<60)return;hoverAt=t;
  const sp=combat.pickAt(e.clientX,e.clientY);combat.hover(sp);cvs.style.cursor=sp?'crosshair':'';});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));return;}player.yaw-=e.movementX*0.0025;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0025));});
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -1303,7 +1327,7 @@ $('tatk').onclick=()=>combat.attack();$('tface').onclick=()=>combat.faceKey();
 $('run').onclick=()=>{game.run=!game.run;$('run').classList.toggle('on',game.run);};
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys['T'+k]=true;});b.addEventListener('touchend',()=>keys['T'+k]=false);b.addEventListener('touchcancel',()=>keys['T'+k]=false);}
 function toggleFly(){player.fly=!player.fly;$('fly').textContent='Fly: '+(player.fly?'on':'off');if(!player.fly)player.y=groundY(player.x,player.z)+build3d.eye;}
-$('fly').onclick=toggleFly;$('mapbtn').onclick=toggleMap;$('partybtn').onclick=()=>showParty();$('restbtn').onclick=()=>rest();$('castbtn').onclick=()=>xeenLayout&&actOn('cast');$('questbtn').onclick=()=>questList();$('sndbtn').onclick=()=>setSound(!snd.on);$('sndbtn').textContent='Sound: '+(snd.on?'on':'off');
+$('fly').onclick=toggleFly;$('mapbtn').onclick=toggleMap;$('partybtn').onclick=()=>showParty();$('restbtn').onclick=()=>rest();$('castbtn').onclick=()=>xeenLayout&&actOn('cast');$('questbtn').onclick=()=>questList();$('sndbtn').onclick=()=>setSound(!snd.on);soundButton();
 
 // ---------- minimap ----------
 let bigMap=false;const mini=$('mini'),mg=mini.getContext('2d');let miniBase=null;
@@ -1331,14 +1355,14 @@ function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!ma
  mg.beginPath();mg.moveTo(0,-7);mg.lineTo(5,5);mg.lineTo(-5,5);mg.closePath();mg.fill();mg.restore();}
 
 // ---------- how it plays: Classic to full Rabblings Engine ----------
-/* the options themselves, and how they are kept, are in settings.js on the shared panel (ui/options.js) */
+/* the options themselves, and how they are kept, are in settings.js; the player changes them in the Rabblings menu (ui/menu.js, MENU above) */
 const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;   /* phones and tablets start with the fight menu, PCs with the Day of the Destroyer style */
 let artPending=false;
-const settings=XeenSettings.create({levels:XeenCombat.DIFF,touch:TOUCH,apply:k=>{if(k!=='diff')applySet(k);}}),SET=settings.set;
-const saveSet=()=>{},drawSetUI=()=>{settings.draw();if(side)drawSaves();$('musicsw').textContent='Music: '+(SET.music==='c'?'off':'on');};   /* SET keeps itself */
+const settings=XeenSettings.create({levels:XeenCombat.DIFF,touch:TOUCH,apply:k=>applySet(k),busy:()=>game.busy||menuOpen()}),SET=settings.set;
+const saveSet=()=>{};   /* SET keeps itself */
 function applySet(o){/* put one option into effect now */
  if((!o||o==='looks')&&LOOKS&&LOOKS.on!==(SET.looks==='r'))LOOKS.choose(SET.looks==='r');
- if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode===want)artPending=false;else{if(game.busy){artPending=true;}else{artPending=false;artMode=want;$('art').value=want;if(area)rebuildKeep();}}}
+ if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode===want)artPending=false;else{if(game.busy){artPending=true;}else{artPending=false;artMode=want;if(area)rebuildKeep();}}}
  if(!o||o==='look'){if(SET.look==='c')player.pitch=0;}
  if(!o||o==='move'){if(SET.move==='c'&&world&&!player.fly)snapToSquare();}
  if((!o||o==='screen'||o==='look'||o==='move')&&world&&world.classic!==classicView()&&!game.busy){resize();rebuildKeep();player.y=groundY(player.x,player.z)+build3d.eye;}
@@ -1346,32 +1370,31 @@ function applySet(o){/* put one option into effect now */
  if(!o||o==='fight'){combat.reset();}
  if(!o||o==='screen'){xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}
  if(!o||o==='music'){if(SET.music==='c')music.stop();else if(o)musicHere();}}
-function showSettings(){if($('party').style.display==='block'||game.busy||$('msg').style.display==='block'){tell('Finish what you are doing first, then open Settings.');return;}drawSetUI();$('setp').style.display='block';if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;}
-$('setbtn').onclick=showSettings;$('musicsw').onclick=()=>{SET.music=SET.music==='c'?'r':'c';applySet('music');drawSetUI();};
+/* the Saves tab of the menu */
+function savesTab(box){box.innerHTML='<p class="rab-mnote">Kept in this browser. A file keeps a game safe, or takes it to another device; it holds only your progress.</p>'+
+  '<div class="rab-mrow"><b>Saved game</b><select id="saveslot" aria-label="Which game" style="font:inherit;color:inherit;background:#33261a;border:1px solid #8a6a3a;border-radius:6px;min-height:44px;padding:0 8px;max-width:100%"></select></div><div class="rab-mrow"><button id="saveplay">Play</button><button id="saveout">Export</button><button id="savepick">Import</button><input type="file" id="savein" accept=".rabsave,.json" hidden></div><p class="rab-mnote" id="savemsg" role="status"></p>';
+ if(!side){$('savemsg').textContent='Load your game files first; then your saved games are listed here.';for(const b of box.querySelectorAll('button,select'))b.disabled=true;return;}drawSaves();
+ $('saveplay').onclick=()=>{const slot=$('saveslot').value;if(slot==='auto'){$('savemsg').textContent='That is the game being played now.';return;}if(game.busy||menuOpen()){$('savemsg').textContent=NOW;return;}MENU.close();if(!MENU.isOpen())playKept(slot);};
+ $('saveout').onclick=()=>exportSave($('saveslot').value);$('savepick').onclick=()=>$('savein').click();$('savein').onchange=e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';};}
 /* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
-RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#setp','#msg'],touch:{sel:'#touch',display:'grid',css:'grid-template-columns:repeat(4,48px)'},active:()=>$('load').style.display==='none',
+RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#msg','.rab-menu'],touch:{sel:'#touch',display:'grid',css:'grid-template-columns:repeat(4,48px)'},active:()=>$('load').style.display==='none',
  actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
  {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'map',label:'Big map',key:'KeyM',pad:['b3']},{id:'party',label:'Your party',key:'KeyP',pad:['b2']},
  {id:'rest',label:'Rest',key:'KeyR',pad:['b6']},{id:'fly',label:'Fly on or off',key:'KeyF',pad:['b11']},{id:'up',label:'Fly up',key:'Space',pad:['b5']},
- {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast a spell',key:'KeyK',pad:['b7']},{id:'turns',label:'Turn-based on or off (Day of the Destroyer style)',key:'KeyB',pad:[]},{id:'wait',label:'Wait (turn-based)',key:'KeyX',pad:[]},{id:'quick',label:'Quick Spell',key:'KeyZ',pad:[]},{id:'sound',label:'Sound on or off',key:'KeyN',pad:[]},{id:'quests',label:'Quest list',key:'KeyJ',pad:[]},{id:'settings',label:'How it plays (settings)',key:'KeyO',pad:['b9']}],
+ {id:'down',label:'Fly down',key:'KeyC',pad:['b4']},{id:'attack',label:'Attack / act in a fight',key:'Enter',pad:['b0']},{id:'face',label:'Face the attacker',key:'KeyT',pad:['b1']},{id:'cast',label:'Cast a spell',key:'KeyK',pad:['b7']},{id:'turns',label:'Turn-based on or off (Day of the Destroyer style)',key:'KeyB',pad:[]},{id:'wait',label:'Wait (turn-based)',key:'KeyX',pad:[]},{id:'quick',label:'Quick Spell',key:'KeyZ',pad:[]},{id:'sound',label:'Sound on or off',key:'KeyN',pad:[]},{id:'quests',label:'Quest list',key:'KeyJ',pad:[]},{id:'settings',label:'Rabblings menu',press:()=>MENU.open(),pad:['b9']}],
  /* free look only where the settings allow it: in square-by-square moving the look stick turns a quarter at a time */
  look:(dx,dy)=>{if(game.busy)return true;const clamp=v=>Math.max(-1.3,Math.min(1.3,v));
   if(SET.move==='c'&&!player.fly){if(SET.look==='r')player.pitch=clamp(player.pitch-dy);return false;}
   player.yaw-=dx;player.pitch=clamp(player.pitch-dy);return true;}});
-$('padbtn').onclick=()=>{$('setp').style.display='none';RabPad.openSetup();};$('saveplay').onclick=()=>playKept($('saveslot').value);$('saveout').onclick=()=>exportSave($('saveslot').value);$('savein').onchange=e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';};$('setx').onclick=()=>{$('setp').style.display='none';};
 /* in Xeen's own frame, moving square by square, the letters are the original's: B bash, C cast, D dismiss, I information, M map, Q quick reference, R rest,
    S shoot, V quests and notes, W wait, = the corner map, F1 to F6 the heroes, Tab the control panel. The arrows walk (with Ctrl: step sideways) */
 const FRAME_KEYS={KeyB:'bash',KeyC:'cast',KeyD:'dismiss',KeyI:'info',KeyM:'map',KeyQ:'quick',KeyR:'rest',KeyS:'shoot',KeyV:'quests',KeyW:'wait',Equal:'panel',Tab:'settings',F1:'hero0',F2:'hero1',F3:'hero2',F4:'hero3',F5:'hero4',F6:'hero5'};
 const frameKeys=()=>SET.keys==='c'&&SET.move==='c'&&classic.on();
 addEventListener('keydown',e=>{if(!frameKeys()||game.busy||menuOpen()||e.rabpad||e.altKey||e.metaKey||(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)))return;
- if(e.ctrlKey){const k={ArrowLeft:'left',ArrowRight:'right'}[e.code];if(k&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();keys['T'+k]=true;setTimeout(()=>{keys['T'+k]=false;},120);}return;}
+ if(e.ctrlKey){const k={ArrowLeft:'left',ArrowRight:'right'}[e.code];if(k&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();keys['T'+k]=true;XeenClock.later(()=>{keys['T'+k]=false;},120);}return;}
  const a=FRAME_KEYS[e.code];if(!a)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)actOn(a);},true);
-addEventListener('keydown',e=>{const open=$('setp').style.display==='block';
- if(open&&(e.code==='Escape'||e.code==='KeyO')){e.preventDefault();e.stopImmediatePropagation();$('setp').style.display='none';return;}
- if(open&&!(e.target&&e.target.type==='range')){e.stopImmediatePropagation();return;}   /* while Settings is open, keys belong to it */
- if(e.code==='KeyO'&&$('load').style.display==='none'&&!e.repeat&&!(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)))showSettings();},true);
 /* square-by-square moving: one square or a quarter turn at a time, animated */
 let stepAnim=null;
 /* the painted view goes a square at a time, as the original does: the party is there at once, and the next step waits a moment ((game) two ticks a picture) */
@@ -1382,7 +1405,7 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
  if(stepAnim){stepAnim.t=Math.min(1,stepAnim.t+dt/stepAnim.d);const e=stepAnim.t<.5?2*stepAnim.t*stepAnim.t:1-2*(1-stepAnim.t)**2;
   if(stepAnim.yaw!==undefined)player.yaw=stepAnim.y0+(stepAnim.yaw-stepAnim.y0)*e;else{player.x=stepAnim.x0+(stepAnim.x1-stepAnim.x0)*e;player.z=stepAnim.z0+(stepAnim.z1-stepAnim.z0)*e;}
   stepAnim.lx=player.x;stepAnim.lz=player.z;if(stepAnim.t>=1)stepAnim=null;return;}
- if(!canStart){doorway=null;return;}if(doorway){if(performance.now()<doorway.until)return;const d=doorway;doorway=null;begin(d.step);return;}if(offGrid()){snapToSquare();return;}   /* after flying, a load, a teleport or a redraw: back to the middle of the square, facing straight */
+ if(!canStart){doorway=null;return;}if(doorway){if(XeenClock.now()<doorway.until)return;const d=doorway;doorway=null;begin(d.step);return;}if(offGrid()){snapToSquare();return;}   /* after flying, a load, a teleport or a redraw: back to the middle of the square, facing straight */
  const quarter=Math.PI/2;
  if(keys.ArrowLeft||keys.KeyQ||keys.Ttl){begin({y0:player.yaw,yaw:player.yaw+quarter,t:0,d:.18});return;}
  if(keys.ArrowRight||keys.KeyE||keys.Ttr){begin({y0:player.yaw,yaw:player.yaw-quarter,t:0,d:.18});return;}
@@ -1393,13 +1416,13 @@ function stepMove(dt,canStart){if(stepAnim&&stepAnim.lx!==undefined&&(Math.abs(p
  {const why=groundStops(bx,by);if(why){if(classic.on())bump();else sayStopped(why);return;}}
  if(wallBetween(ax,ay,bx,by)||eventEdge(ax,ay,bx,by)){if(!stepAnim)bump();return;}
  const step={x0:player.x,z0:player.z,x1:(bx+.5)*S,z1:-(by+.5)*S,t:0,d:game.run||keys.ShiftLeft?.16:.26};
- if(f===1&&flat.on()&&(wallAhead()||{}).t===4){adlib.play(adlib.N.open);doorway={step,until:performance.now()+110};flat.again();return;}   /* (game) 070d:0803: a door is seen to open before the party goes through */
+ if(f===1&&flat.on()&&(wallAhead()||{}).t===4){adlib.play(adlib.N.open);doorway={step,until:XeenClock.now()+110};flat.again();return;}   /* (game) 070d:0803: a door is seen to open before the party goes through */
  begin(step);}
 let doorway=null;
-let bumpT=0;function bump(){const n=performance.now();if(n-bumpT>400){bumpT=n;adlib.play(area&&area.outdoors?adlib.N.no:adlib.N.wall);if(!classic.on())toast('The way is blocked.');}}
+let bumpT=0;function bump(){const n=XeenClock.now();if(n-bumpT>400){bumpT=n;adlib.play(area&&area.outdoors?adlib.N.no:adlib.N.wall);if(!classic.on())toast('The way is blocked.');}}
 /* modern looks (render/gamelooks.js; off unless chosen): fires, orbs and crystals by their picture numbers in each half of the world */
 const GLOW={clouds:{90:'candle',56:'chandelier',8:'fire_crystal',18:'crystal_purple',21:'orb_red',22:'orb_blue',24:'orb_teal',120:'orb_teal',36:'crystals',55:'portal',93:'book_green',32:'cauldron',87:'lightning',88:'lightning'},dark:{8:'cauldron_green',14:'chandelier'}};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V:view3d,rules:'../rulesets/xeen/looks.yaml',store:{get:()=>SET.looks==='r',set(){}},unit:1.6,ownLight:()=>applyLight(performance.now()),
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V:view3d,rules:'../rulesets/xeen/looks.yaml',store:{get:()=>SET.looks==='r',set(){}},unit:1.6,ownLight:()=>applyLight(XeenClock.now()),
  place:()=>!area?'dungeon':area.outdoors?'outdoor':skyFile&&scene.background&&!(scene.background.getHex&&scene.background.getHex()===0)?'town':hereMaze()&&hereMaze().dark?'cave':'dungeon',
  lamps(){const L=[],T=side?GLOW[side.key]||{}:{};if(!world||!side)return L;for(const o of world.root.children){const f=o.userData&&o.userData.file;if(!f||!/bj$/.test(f)||!o.visible)continue;const k=T[parseInt(f,10)];if(!k)continue;if(Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z)>44)continue;L.push({key:o.uuid,kind:k,x:o.position.x,y:o.position.y-o.scale.y/2,z:o.position.z});}return L;}}):null;
 const inTheDark=()=>{if(!area||area.outdoors||play().light)return false;const m=hereMaze();return !!(m&&m.dark);};
@@ -1481,24 +1504,26 @@ const combat=XeenCombat.create({standing,harmOf,monsterStrike,noteFight:()=>note
  get world(){return world;},get area(){return area;},set:k=>SET[k],stepping:()=>SET.move==='c'&&!player.fly,cancelStep:()=>{if(stepAnim&&stepAnim.yaw!==undefined)stepAnim=null;},moving:()=>!!(stepAnim||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.KeyQ||keys.KeyE||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||keys.Tfwd||keys.Tback||keys.Tleft||keys.Tright||keys.Ttl||keys.Ttr),
  halfFov:()=>Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect),marker:$('hit'),hud:$('cbt'),
  runFrom:sp=>{const u=sp.userData,px=Math.floor(player.x/S),py=Math.floor(-player.z/S),bx=px+Math.sign(px-u.gx),by=py+Math.sign(py-u.gy);
-  if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&canStand(bx,by)&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=performance.now()+2500;}});
-const fights=XeenFightWorld.create({fx:adlib,fly:async L=>{game.flying=L;flat.again();if(L)await new Promise(r=>setTimeout(r,110));},S,player,game,play,world:()=>world,facing,side:()=>side.key,mapId:()=>{const c=hereMaze();return c?c.id:0;},screen:()=>classic.fight,wallBetween,moveMonster,monSave,remove:removeFoe,lies:classicFights,flags:flagsMigrated,keep:g=>{const P=play(),it={name:gearName(g),g,level:1};(P.pack=P.pack||[]).push(it);return it.name;},heroBlow,weaponDie,shieldOf,hurtHero,spellAttack,castOnOne,castWorld,payFor,onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,spells:()=>SPELLS,
- free:freely,has:n=>!!getArt(n),kindOf:n=>{const a=(rulesSpell(n)||{}).attack;return a&&a.kind>=0&&a.kind<7?[0,6,1,2,3,4,5][a.kind]:6;},harmOf,lookOf:sp=>{const u=sp.userData;return u.anim?monsterLook(u,u.anim,flat.beat,performance.now()):0;},behind:()=>flat.px,sound:n=>{if(n)snd.play(n);},toast,passTime,partyFalls,save:saveGame,noteFight:()=>notePos(true),draw:()=>{if(window.xeenLayout)xeenLayout.draw(true);},panelSays,after:()=>{if(!game.busy){game.lastKey='';checkEvents();}},
+  if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&canStand(bx,by)&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=XeenClock.now()+2500;}});
+const fights=XeenFightWorld.create({fx:adlib,fly:async L=>{game.flying=L;flat.again();if(L)await new Promise(r=>XeenClock.later(r,110));},S,player,game,play,world:()=>world,facing,side:()=>side.key,mapId:()=>{const c=hereMaze();return c?c.id:0;},screen:()=>classic.fight,wallBetween,moveMonster,monSave,remove:removeFoe,lies:classicFights,flags:flagsMigrated,keep:g=>{const P=play(),it={name:gearName(g),g,level:1};(P.pack=P.pack||[]).push(it);return it.name;},heroBlow,weaponDie,shieldOf,hurtHero,spellAttack,castOnOne,castWorld,payFor,onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,spells:()=>SPELLS,
+ free:freely,has:n=>!!getArt(n),kindOf:n=>{const a=(rulesSpell(n)||{}).attack;return a&&a.kind>=0&&a.kind<7?[0,6,1,2,3,4,5][a.kind]:6;},harmOf,lookOf:sp=>{const u=sp.userData;return u.anim?monsterLook(u,u.anim,flat.beat,XeenClock.now()):0;},behind:()=>flat.px,sound:n=>{if(n)snd.play(n);},toast,passTime,partyFalls,save:saveGame,noteFight:()=>notePos(true),draw:()=>{if(window.xeenLayout)xeenLayout.draw(true);},panelSays,after:()=>{if(!game.busy){game.lastKey='';checkEvents();}},
  receive:v=>{const b=game.busy;game.busy=false;try{return give(0x15,v);}finally{game.busy=b;}},   /* into the party's hands, not among a script's finds */
  specialName:v=>specialName(v)||'',
  runChance:()=>{const c=hereMaze();return c&&c.locks?c.locks.run|0:0;},turnBy:d=>{player.yaw-=d*Math.PI/2;snapToSquare();game.lastKey=game.lastSq+':'+facing();},flee:()=>{const r=runSpot();if(r){teleport(r.id,r.x,r.y);snapToSquare();}monAt='';}});
 {const mm=combat.attack;combat.attack=(...a)=>classicFights()?fights.shoot():mm(...a);const esc0=combat.escape;combat.escape=()=>{fights.escape();esc0();};}
 // ---------- each frame ----------
-let last=performance.now();
+let last=XeenClock.now();
 /* a key tapped and let go between two frames still counts, however slow the device: it stays down for the next one */
 const fresh=new Set(),late=new Set(),drop=new Set();function letGo(c){if(fresh.has(c))late.add(c);else keys[c]=false;}
 function taps(){for(const c of drop)keys[c]=false;drop.clear();for(const c of late)drop.add(c);late.clear();fresh.clear();}
-function frame(t){taps();if(opening.player.on){last=t;return;}   /* a film covers the world */
+function frame(){const t=XeenClock.now();
+ if(XeenClock.held){last=t;if(performance.now()<showUntil&&world&&!opening.player.on){camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');applyLight(t);if(!flat.frame())renderWorld(0);drawMini();}return;}   /* the Rabblings menu is open: nothing moves */
+ if(!game.busy&&!menuOpen())settings.settle();taps();if(opening.player.on){last=t;return;}   /* a film covers the world */
  const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){ripples.length=0;renderWorld(0);return;}
  const sp=(keys.ShiftLeft||game.run?9:5)*(player.fly?2:1)*dt,turn=2.2*dt;
- if(game.busy||$('party').style.display==='block'||$('setp').style.display==='block'){for(const k in keys)keys[k]=false;}
+ if(game.busy||$('party').style.display==='block'){for(const k in keys)keys[k]=false;}
  const stepping=SET.move==='c'&&!player.fly;
- if(combat.frame(dt)){}else if(stepping){stepMove(dt,!game.busy&&$('party').style.display!=='block'&&$('setp').style.display!=='block');}else{
+ if(combat.frame(dt)){}else if(stepping){stepMove(dt,!game.busy&&$('party').style.display!=='block');}else{
  if(keys.ArrowLeft||keys.KeyQ||keys.Ttl)player.yaw+=turn;if(keys.ArrowRight||keys.KeyE||keys.Ttr)player.yaw-=turn;
  let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA||keys.Tleft)s--;if(keys.KeyD||keys.Tright)s++;
  if(f||s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}}
@@ -1521,7 +1546,7 @@ const flatScene=beat=>{const m=hereMaze()||{id:0,style:'town',wallTypes:[],surfa
  for(const a of mine){const mob=a.maze.mob;if(!mob)continue;const X=a.gx*16,Y=a.gy*16;
   for(const o of mob.objects){const n=mob.objectSprites[o.i];if(n!==undefined&&o.x>-100)things.push({x:X+o.x,y:Y+o.y,id:n,file:objFile(n),dir:o.dir&3,frame:game.chest&&n===game.chest.id&&X+o.x===x&&Y+o.y===y?chestFrame(beat):undefined});}
   for(const o of mob.wallItems){const n=mob.wallSprites[o.i];if(n!==undefined)hung.push({x:X+o.x,y:Y+o.y,dir:o.dir&3,id:n,file:String(n).padStart(3,'0')+'.pic'});}}
- const t=performance.now();for(const sp of world.mons?world.mons.values():[]){const u=sp.userData,A=u.anim;if(!sp.visible||u.dead||!A)continue;const att=A.att&&t<A.att.until,hurt=!att&&u.hurtUntil>t&&side.art.some(x=>x.get(A.file.replace(/\.mon$/,'.att')));
+ const t=XeenClock.now();for(const sp of world.mons?world.mons.values():[]){const u=sp.userData,A=u.anim;if(!sp.visible||u.dead||!A)continue;const att=A.att&&t<A.att.until,hurt=!att&&u.hurtUntil>t&&side.art.some(x=>x.get(A.file.replace(/\.mon$/,'.att')));
   monsters.push({x:u.gx,y:u.gy,bobs:u.stats.flying,file:att?A.att.file:hurt?A.file.replace(/\.mon$/,'.att'):A.file,frame:hurt?3:att?Math.min(A.att.n-1,Math.floor((t-A.att.from)/110)):XeenFightRules.picture(A.n,Math.floor(beat+A.phase),u.stats.sways),look:monsterLook(u,A,beat,t)});}
  return {x,y,facing:facing(),side:side.key,tick:beat,odd:(game.steps|0)+(game.turns|0),spun:game.turns|0,dark:SET.light==='c'&&inTheDark(),sky:skyFile(),own:!classicFights(),open:!!doorway,beyond:()=>out,things,hung,monsters,flying:game.flying,moves:clouds||lent('t')?'clouds.dat':'dark.dat',swings:clouds||lent('p')?'xeenpic.dat':'darkpic.dat',
   noHorizon:side.key==='swords'||(clouds?id>=25&&id<=27:id>=89&&id<=112||id===128||id===129),map:{id,style:m.style,outdoors:!!area.outdoors,walls:m.wallTypes,ground:m.surfaceTypes},square:(a,b)=>{const c=cellAt(a,b);return c?c.sq:null;}};};
@@ -1533,9 +1558,9 @@ function swinging(){let n=0;for(const sp of world.mons?world.mons.values():[])if
 // ---------- controls ----------
 $('area').onchange=e=>{const [k,i]=e.target.value.split(':');const from=side&&advOf(side.key);if(from&&from!==advOf(k))saveGame();stopEvents();if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);
  if(from&&from!==advOf(k)){startParty();if(!offered.has(advOf(k)))offerContinue();}};
-try{xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');drawSetUI();}catch(e){console.error(e);}   /* odd saved settings must not stop the game starting */
-artMode=SET.art==='c'?'orig':(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2');$('art').value=artMode;$('openload').onclick=()=>{$('loadmsg').textContent='';$('load').style.display='flex';$('backin').hidden=!world;};$('backin').onclick=()=>{$('load').style.display='none';};
-$('art').onchange=e=>{if(game.busy){e.target.value=artMode;tell('Finish what you are doing first, then change the art.');return;}artMode=e.target.value;SET.art=artMode==='orig'?'c':'r';if(artMode!=='orig')SET.artMode=artMode;saveSet();if($('setp').style.display==='block')drawSetUI();if(area)rebuildKeep();};
+try{xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}catch(e){console.error(e);}   /* odd saved settings must not stop the game starting */
+artMode=SET.art==='c'?'orig':(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2');made=true;$('openload').onclick=()=>{$('loadmsg').textContent='';$('load').style.display='flex';$('backin').hidden=!world;};$('backin').onclick=()=>{$('load').style.display='none';};
+
 RabSkin.apply();
-window.lab={flat,music,adlib,goToMaze,fights,moveMonster,seenSet,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{$('art').value=v;$('art').onchange({target:{value:v}});},
+window.lab={flat,music,adlib,goToMaze,fights,moveMonster,seenSet,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{SET.art=v==='orig'?'c':'r';if(v!=='orig')SET.artMode=v;applySet('art');},
  stats:()=>({meshes:world?world.root.children.length:0,things:world?world.things:0,tris:(()=>{let n=0;world&&world.root.traverse(o=>{if(o.geometry&&o.geometry.attributes.position)n+=o.geometry.attributes.position.count/3;});return n;})()})};

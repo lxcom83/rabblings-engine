@@ -31,7 +31,7 @@ function create(H){
  /* someone speaks. ask: a yes or no at the end (true, false); stay: the words stay up for the question the script asks next */
  async function person(name,t,face,ask,stay){hush();if(stay){change({person:{name,text:t,face}});return false;}s.start();let rest=t,r=false;
   for(;;){const words=rest;rest=show(s,name,words,face,0);if(!rest&&ask)icons(()=>show(s,name,words,face,0));else s.setButtons([]);s.show();
-   const aloud=H.spoken(),until=performance.now()+Math.min(6000,words.length*45),talks=()=>aloud?H.spoken():performance.now()<until;let k=null;   /* the mouth moves while the line is spoken, or about as long as the words would take */
+   const aloud=H.spoken(),until=XeenClock.now()+Math.min(6000,words.length*45),talks=()=>aloud?H.spoken():XeenClock.now()<until;let k=null;   /* the mouth moves while the line is spoken, or about as long as the words would take */
    for(;;){k=await s.key(talks()?TICK*3:null);if(k===null&&s.on){const mouth=talks()?H.rnd(0,3):0;show(s,name,words,face,mouth);if(!rest&&ask)icons(()=>show(s,name,words,face,mouth));s.show();continue;}if(rest||!ask||k===null||k==='Y'||k==='N'||k==='Escape')break;}
    if(rest)continue;r=k==='Y';break;}
   s.close(11);s.close(40);s.stop();H.hushSpeech();return r;}
