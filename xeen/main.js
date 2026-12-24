@@ -958,7 +958,7 @@ const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,logo:()=>side&&side
  shown:()=>$('load').style.display==='none'&&!!side,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
  purse:()=>{if(!side)return {gold:0,gems:0,food:0};const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},   /* nothing to count before the files are in */
- press:(k,on)=>{const c='T'+k;if(on){keys[c]=true;drop.delete(c);fresh.add(c);}else letGo(c);},   /* the quickest tap still counts as a step */
+ press:(k,on)=>{const c='T'+k;if(on){goDown(c);keys[c]=true;drop.delete(c);fresh.add(c);}else letGo(c);},   /* the quickest tap still counts as a step */
  act:a=>actOn(a),film:()=>!!(window.xeenOpening&&xeenOpening.player.on),phone:PHONE});
 function actOn(a){if(classic.on()&&!game.busy&&!menuOpen()){if(a==='party'){sharePack();classicly(c=>c.hero.sheet(0));return;}if(/^hero\d$/.test(a)){const i=+a[4];if(i<play().party.members.length){sharePack();classicly(c=>c.hero.sheet(i));}return;}
   if(a==='quests'){classicly(c=>c.hero.notes(0));return;}if(a==='info'){classicly(c=>c.hero.info());return;}if(a==='settings'){classicPanel();return;}if(a==='dismiss'){dismissHero();return;}if(a==='quick'){classicly(c=>c.hero.quick());return;}}
@@ -1350,7 +1350,7 @@ function keyOf(e){if(e.rabpad||$('msg').style.display==='block')return e.code;if
  return e.code in DOTD_KEYS?DOTD_KEYS[e.code]:e.code;}
 addEventListener('keydown',e=>{if($('load').style.display!=='none')return;if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;
  if(SET.keys==='r'&&e.code==='Tab'&&!menuOpen()){e.preventDefault();if(game.busy||!combat.inFight())return;if(!e.repeat)combat.nextHero();return;}   /* Tab: the next ready hero acts */
- const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};keys[c]=true;drop.delete(c);if(!e.repeat)fresh.add(c);if(e.code==='KeyF'&&DEV)toggleFly();if(e.code==='Space'&&!e.repeat&&SET.move==='c')useHere();if(e.code==='KeyU'&&!e.repeat&&!menuOpen())useItem();if(e.code==='KeyM')toggleMap();if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat){if(SET.fight==='c'&&!menuOpen())bashAhead();else combat.toggleTurns();}if(e.code==='Escape'&&!e.repeat&&combat.turnOn&&!menuOpen())combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
+ const c=keyOf(e);if(!c)return;if(c!==e.code)e.preventDefault();e={code:c,repeat:e.repeat,shiftKey:e.shiftKey,ctrlKey:e.ctrlKey,preventDefault:()=>{},stopPropagation:()=>{}};if(!e.repeat)goDown(c);keys[c]=true;drop.delete(c);if(!e.repeat)fresh.add(c);if(e.code==='KeyF'&&DEV)toggleFly();if(e.code==='Space'&&!e.repeat&&SET.move==='c')useHere();if(e.code==='KeyU'&&!e.repeat&&!menuOpen())useItem();if(e.code==='KeyM')toggleMap();if(e.code==='KeyP'&&!game.busy&&!e.repeat)showParty();if(e.code==='KeyR'&&!e.repeat)rest();if(e.code==='KeyN'&&!e.repeat)setSound(!snd.on);if(e.code==='KeyJ'&&!e.repeat)questList();if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'))combat.attack();if(e.code==='KeyT'&&!e.repeat)combat.faceKey();if(e.code==='KeyK'&&!e.repeat){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(!combat.turnOn)castMenu();}if(e.code==='KeyB'&&!e.repeat){if(SET.fight==='c'&&!menuOpen())bashAhead();else combat.toggleTurns();}if(e.code==='Escape'&&!e.repeat&&combat.turnOn&&!menuOpen())combat.toggleTurns();if(e.code==='KeyX'&&!e.repeat)combat.wait();if(e.code==='KeyZ'&&!e.repeat)combat.quick();});
 addEventListener('keyup',e=>{letGo(e.code);if(e.rabpad)return;const c=SET.keys==='r'&&e.code in DOTD_KEYS?DOTD_KEYS[e.code]:keyOf(e);if(c)letGo(c);if(e.code==='ArrowLeft'||e.code.startsWith('Control'))keys.Tleft=false;if(e.code==='ArrowRight'||e.code.startsWith('Control'))keys.Tright=false;});
 /* a click looks around (mouse look); once looking, a click attacks in a Day of the Destroyer fight */
 /* Day of the Destroyer style: with a free pointer, click (or tap) a monster to attack it and right-click to cast the
@@ -1420,7 +1420,7 @@ function savesTab(box){box.innerHTML='<p class="rab-mnote">Kept in this browser.
  $('saveplay').onclick=()=>{const slot=$('saveslot').value;if(slot==='auto'){$('savemsg').textContent='That is the game being played now.';return;}if(game.busy||menuOpen()){$('savemsg').textContent=NOW;return;}MENU.close();if(!MENU.isOpen())playKept(slot);};
  $('saveout').onclick=()=>exportSave($('saveslot').value);$('savepick').onclick=()=>$('savein').click();$('savein').onchange=e=>{if(e.target.files[0])importSave(e.target.files[0]);e.target.value='';};}
 /* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
-RabPad.setup({game:'xeen',title:'World of Xeen',menus:['#load','#party','#heroes.open','#msg','.rab-menu'],touch:{sel:'#touch',display:'grid',css:'grid-template-columns:repeat(4,48px)'},active:()=>$('load').style.display==='none',
+RabPad.setup({game:'xeen',title:'World of Xeen',longest:.1,menus:['#load','#party','#heroes.open','#msg','.rab-menu'],touch:{sel:'#touch',display:'grid',css:'grid-template-columns:repeat(4,48px)'},active:()=>$('load').style.display==='none',
  actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
@@ -1557,21 +1557,37 @@ const fights=XeenFightWorld.create({fx:adlib,fly:async L=>{game.flying=L;flat.ag
 // ---------- each frame ----------
 let last=XeenClock.now();
 /* a key tapped and let go between two frames still counts, however slow the device: it stays down for the next one */
-const fresh=new Set(),late=new Set(),drop=new Set();function letGo(c){if(fresh.has(c))late.add(c);else keys[c]=false;}
+const fresh=new Set(),late=new Set(),drop=new Set();function letGo(c){if(keys[c])part[c]=(part[c]||0)+Math.max(0,when()-Math.max(last,since[c]===undefined?last:since[c]));delete since[c];if(fresh.has(c))late.add(c);else keys[c]=false;}
+/* how long each key was really down within the frame now being made, in ms, by the time of the press itself: a slow device sees keys late, and a short press must
+   not become a long one. A press shorter than that still counts for a moment */
+const since={};let part={};const when=()=>{const e=window.event;return e&&e.timeStamp>0&&!e.rabpad?XeenClock.at(e.timeStamp):XeenClock.now();};
+function goDown(c){since[c]=when();delete part[c];}
+function downFor(c,t,ms){if(part[c]!==undefined&&(drop.has(c)||!keys[c]))return Math.min(ms,Math.max(16,part[c]));return keys[c]?Math.min(ms,since[c]===undefined?ms:Math.max(16,t-since[c])):0;}
+/* one frame is at most a tenth of a second of game time (clock.js), for the party and for all that is against it: down to ten pictures a second everything goes at its
+   full speed, and below that the whole world slows down together. The party's way is walked in steps of a twentieth, so that it meets every wall, shore and square.
+   A new square ends the frame's walk, for what lies there comes first: what is left of the way is walked in the next one */
+const STEP=.05,MOST=.1;let owed=[];
+const spot=()=>Math.floor(player.x/S)+','+Math.floor(player.z/S);
+function walk(el,t){const ms=el*1000,down=(...k)=>Math.max(...k.map(c=>downFor(c,t,ms)))/ms;
+ owed.push({T:el,run:keys.ShiftLeft||game.run?9:5,f:down('KeyW','ArrowUp','Tfwd')-down('KeyS','ArrowDown','Tback'),s:down('KeyD','Tright')-down('KeyA','Tleft'),turn:down('ArrowLeft','KeyQ','Ttl')-down('ArrowRight','KeyE','Ttr')});
+ while(owed.reduce((n,o)=>n+o.T,0)>MOST*1.5)owed.shift();const at=spot(),w=world;
+ while(owed.length){const o=owed[0];if(!(o.f||o.s||o.turn)){owed.shift();continue;}const n=Math.ceil(o.T/STEP-1e-6),h=o.T/n;o.T-=h;if(o.T<1e-6)owed.shift();
+  player.yaw+=2.2*h*o.turn;if(o.f||o.s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw),sp=o.run*(player.fly?2:1)*h;tryMove((-sn*o.f+cs*o.s)*sp,(-cs*o.f-sn*o.s)*sp);}
+  if(game.busy||world!==w){owed=[];break;}if(spot()!==at)break;}}
+let owedStep=0;
+function stepWalk(el,free){el=Math.min(MOST*1.5,el+owedStep);owedStep=0;const untap=()=>{for(const c of drop)keys[c]=false;};if(el<=.025){stepMove(el,free);untap();return;}
+ /* a long frame: each step to its very end, and a sixtieth of a second between two, as on a quick device. A tap is one step, however long the frame */
+ const at=spot();while(el>1e-6){const a=stepAnim,h=a?Math.min(STEP,el,(1-a.t)*a.d+1e-6):Math.min(el,1/60);stepMove(h,free&&!game.busy);el-=h;untap();if(!a&&!stepAnim)break;if(spot()!==at){owedStep=el;break;}}}
 function taps(){for(const c of drop)keys[c]=false;drop.clear();for(const c of late)drop.add(c);late.clear();fresh.clear();}
-function frame(){const t=XeenClock.now();
- if(XeenClock.held){last=t;if(performance.now()<showUntil&&world&&!opening.player.on){camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');applyLight(t);if(!flat.frame())renderWorld(0);drawMini();}return;}   /* the Rabblings menu is open: nothing moves */
+function frame(){XeenClock.frame(world&&!opening.player.on?MOST*1000:0);const t=XeenClock.now();
+ if(XeenClock.held){last=t;part={};owed=[];owedStep=0;if(performance.now()<showUntil&&world&&!opening.player.on){camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');applyLight(t);if(!flat.frame())renderWorld(0);drawMini();}return;}   /* the Rabblings menu is open: nothing moves */
  if(!game.busy&&!menuOpen())settings.settle();taps();if(opening.player.on){last=t;return;}   /* a film covers the world */
- const dt=Math.min(0.05,(t-last)/1000);last=t;if(!world){ripples.length=0;renderWorld(0);return;}
- const sp=(keys.ShiftLeft||game.run?9:5)*(player.fly?2:1)*dt,turn=2.2*dt;
- if(game.busy||$('party').style.display==='block'){for(const k in keys)keys[k]=false;}
+ const dt=Math.max(1e-4,Math.min(MOST,(t-last)/1000));last=t;if(!world){ripples.length=0;renderWorld(0);return;}
+ if(game.busy||$('party').style.display==='block'){for(const k in keys)keys[k]=false;part={};owed=[];owedStep=0;}
  const stepping=SET.move==='c'&&!player.fly;
- if(combat.frame(dt)){}else if(stepping){stepMove(dt,!game.busy&&$('party').style.display!=='block');}else{
- if(keys.ArrowLeft||keys.KeyQ||keys.Ttl)player.yaw+=turn;if(keys.ArrowRight||keys.KeyE||keys.Ttr)player.yaw-=turn;
- let f=0,s=0;if(keys.KeyW||keys.ArrowUp||keys.Tfwd)f++;if(keys.KeyS||keys.ArrowDown||keys.Tback)f--;if(keys.KeyA||keys.Tleft)s--;if(keys.KeyD||keys.Tright)s++;
- if(f||s){const sn=Math.sin(player.yaw),cs=Math.cos(player.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}}
+ if(combat.frame(dt)){}else if(stepping){owed=[];stepWalk(dt,!game.busy&&$('party').style.display!=='block');}else walk(dt,t);part={};
  if(SET.look==='c')player.pitch=0;turnSky();roofOrSky();applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');
- if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
+ if(player.fly){const sp=(keys.ShiftLeft||game.run?18:10)*dt;if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+build3d.eye;player.y+=(gy-player.y)*Math.min(1,dt*12);}
  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
  if(game.tired&&!game.busy&&classic.on()&&!menuOpen()){game.tired=false;game.busy=true;classicNote(classic.H.word('The Party needs rest',XeenOurs.tired)).finally(()=>{game.busy=false;});}

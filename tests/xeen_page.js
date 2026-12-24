@@ -13,6 +13,10 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
  const errs=[];
  async function open(world,set,opts){const cx=await b.newContext(opts||{viewport:{width:960,height:720}}),pg=await cx.newPage();
   pg.on('pageerror',e=>errs.push(String(e.stack||e)));pg.on('console',m=>{if(m.type()==='error'&&!/favicon|404/.test(m.text()))errs.push(m.text());});
+  if(opts&&opts.ownClock)await pg.addInitScript(()=>{/* frames and time made by the test: __virt() switches over, __tick(ms) is one frame */
+   const now=performance.now.bind(performance),raf=window.requestAnimationFrame.bind(window),st=window.setTimeout.bind(window),ct=window.clearTimeout.bind(window);let V=0,on=false,n=1e9;const T=new Map(),F=[];performance.now=()=>on?V:now();window.requestAnimationFrame=f=>on?(F.push(f),1):raf(f);
+   window.setTimeout=(f,ms,...a)=>{if(!on)return st(f,ms,...a);T.set(++n,{at:V+(ms||0),f:()=>f(...a)});return n;};window.clearTimeout=i=>{if(!T.delete(i))ct(i);};window.__virt=()=>{V=now();on=true;return new Promise(r=>st(r,800));};
+   window.__tick=async ms=>{V+=ms;for(const [i,t] of [...T].sort((a,b)=>a[1].at-b[1].at))if(t.at<=V&&T.delete(i))t.f();for(const f of F.splice(0))f(V);await new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=r;c.port2.postMessage(0);});};});
   if(set)await pg.addInitScript(s=>localStorage.getItem('xeenlab-settings')||localStorage.setItem('xeenlab-settings',s),JSON.stringify(set));
   pg.enterWorld=async()=>{await pg.goto(url);await pg.waitForFunction(()=>window.lab,null,{timeout:20000});await pg.setInputFiles('#files',[...(world.darkOnly?[]:[['XEEN.CC',world.cc],['XEEN.CUR',world.cur]]),...(world.both||world.darkOnly?[['DARK.CC',world.cc],['DARK.CUR',world.cur]]:[])].map(([name,x])=>({name,mimeType:'application/octet-stream',buffer:Buffer.from(x)})));
    await pg.waitForFunction(()=>!document.getElementById('enter').disabled);await pg.click('#enter');await pg.waitForTimeout(700);};
@@ -71,6 +75,30 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
   console.log('Special places');
   {const pg=await open(FX.playable({at:[23,5,12,0]}),CLASSIC);await pg.step('ArrowUp');ok(await pg.at()==='23,5,13','at the mine');await pg.keyboard.press('Space');await pg.waitForTimeout(700);ok(await pg.at()==='33,7,1','and in: Dwarf Mine 1, where the original puts you');
    await pg.go(23,2,2);await pg.keyboard.press('Space');await pg.waitForTimeout(400);ok(/other half/.test(await pg.textContent('#msg')),'a pyramid without the Darkside files says so');await pg.context().close();}
+  console.log('Slow devices');
+  {const pg=await open(FX.playable({monsters:[[14,14]]}),{...CLASSIC,screen:'x',move:'r'},{viewport:{width:500,height:400},ownClock:true});
+   /* hold: a key held for so much of the game's own time, at so many pictures a second */
+   const go=await pg.evaluate(async()=>{renderer.render=()=>{};await __virt();const P=lab.play(),out=[],real=[],put=(x,y,f)=>{for(const k in keys)keys[k]=false;lab.teleport(28,x,y);player.yaw=-f*Math.PI/2;game.lastSq=x+','+y;game.lastKey=game.lastSq+':'+f;owed=[];},run=async(ms,fr)=>{const a=XeenClock.now();while(XeenClock.now()-a<ms-1)await __tick(fr);},hold=async(k,ms,fr)=>{goDown(k);keys[k]=true;fresh.add(k);await run(ms,fr);letGo(k);await run(400,fr);};
+     const me=[...lab.world.mons.values()][0],s0=XeenFightRules.strike;let shots=0;XeenFightRules.strike=(...a)=>{shots++;return s0(...a);};
+     for(const fr of [1000/60,50,100,200,500]){for(let i=0;i<4;i++)await __tick(fr);put(1,6,0);const m0=P.minutes;await hold('KeyW',4000,fr);const way=-player.z/4-6.5,mins=P.minutes-m0,sq=Math.floor(-player.z/4)-6;
+      put(1,6,0);game.run=true;const m1=P.minutes;await hold('KeyW',3000,fr);const ran=-player.z/4-6.5,rm=P.minutes-m1,rs=Math.floor(-player.z/4)-6;game.run=false;
+      put(8,8,0);await hold('ArrowLeft',600,fr);const turned=player.yaw;put(8,8,0);await hold('KeyW',9000,fr);const wall=-player.z/4;
+      /* one that shoots, five squares off, and a party that stands and bears it */
+      SET.fight='r';applySet('fight');unmoved=null;for(const m of P.party.members)m.hp=m.maxHp=9e6;put(1,6,0);Object.assign(me.userData,{hp:9e6,dead:false,next:0,stats:Object.assign({},me.userData.stats,{hp:9e6,ranged:true,speed:30,attacks:1,dmgType:0})});me.visible=true;lab.moveMonster(me,1,11);
+      shots=0;const r0=performance.now();await run(15000,fr);const n=shots;real.push(Math.round((performance.now()-r0)/1000));const g=Object.keys(keys);me.visible=false;combat.reset();SET.fight='c';applySet('fight');lab.moveMonster(me,14,14);
+      out.push([way.toFixed(2),mins===sq,ran.toFixed(2),rm===rs,turned.toFixed(2),wall.toFixed(2),n].join(' '));}
+     put(1,6,0);for(let i=0;i<3;i++)await __tick(16);keys.KeyW=true;await __tick(9000);const slept=-player.z/4-6.5;keys.KeyW=false;await __tick(16);
+     /* what waits, waits by the same clock */
+     let rang=0;const c0=XeenClock.now();XeenClock.later(()=>{rang=XeenClock.now()-c0;},1000);for(let i=0;i<9;i++)await __tick(500);const early=rang;for(let i=0;i<4;i++)await __tick(500);
+     /* square by square: the same squares, and a tap is one step */
+     SET.move='c';applySet('move');const step=[];for(const fr of [1000/60,50,100,200,500]){put(1,6,0);await run(100,fr);await hold('KeyW',2000,fr);const a=Math.floor(-player.z/4)-6;put(1,6,0);await run(100,fr);goDown('KeyW');keys.KeyW=true;fresh.add('KeyW');letGo('KeyW');await run(1000,fr);step.push(a+'/'+(Math.floor(-player.z/4)-6));}
+     XeenFightRules.strike=s0;return {out,slept,step,early,rang,real};});
+   const N=go.out.map(s=>s.split(' ')),near=(i,e)=>N.every(r=>Math.abs(r[i]-N[0][i])<=e),all=i=>N.map(r=>r[i]).join();
+   ok(near(0,.05)&&near(2,.08)&&near(4,.05),'at 60, 20, 10, 5 and 2 pictures a second, in the same game time, a walk, a run and a turn come out the same ('+N.map(r=>[r[0],r[2],r[4]].join(' ')).join(' | ')+')');
+   ok(N.every(r=>r[1]==='true'&&r[3]==='true'),'  and every square on the way is entered');ok(near(5,.02),'  and the wall at the end stops the party at the same place ('+all(5)+')');
+   ok(N[0][6]>=5&&near(6,1),'  and a monster shoots as often, within one ('+all(6)+' in 15 seconds of the game, which took '+go.real.join()+' seconds)');
+   ok(go.slept<.2,'a page that was asleep does not jump ('+go.slept.toFixed(2)+')');ok(!go.early&&go.rang>=999&&go.rang<1200,'what waits a second waits a second of the game ('+Math.round(go.rang)+')');
+   ok(Math.max(...go.step.map(s=>+s.split('/')[0]))-Math.min(...go.step.map(s=>+s.split('/')[0]))<=1&&go.step.every(s=>s.endsWith('/1')),'square by square: as many steps, one more or less, and a tap is one step ('+go.step.join(' ')+')');await pg.context().close();}
   console.log('Heaps of monsters');
   {const pg=await open(FX.playable({monsters:Array(10).fill([14,14])}),{...CLASSIC,screen:'x',move:'r'}),up=()=>pg.evaluate(()=>[...lab.world.mons.values()].filter(m=>m.visible&&!m.userData.dead).map(m=>m.userData.n).sort((a,b)=>a-b).join());
    ok(await up()==='0,1,2','ten on a square: the first three show');await pg.go(28,12,4);await pg.keyboard.press('Space');await pg.waitForTimeout(400);ok(await pg.evaluate(()=>lab.play().marks.get(0x14).has(27)),'and one of the others stands in the way of a script until it is beaten');
