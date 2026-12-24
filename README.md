@@ -65,6 +65,11 @@ node tests/xeen.js
 node tests/roa2.js
 node tests/thunder.js
 node tests/quarantine.js
+node tests/editor.js
+node tests/editor_drawn.js                             # the map editor's drawn rooms: making, joining, splitting, walking, saving
+node tests/editor_doom.js                              # Doom-engine maps opened in the map editor (a hand-made WAD, no game files)
+python3 tests/editor_page.py [screenshots folder]      # the map editor in a real browser
+python3 tests/editor_drawn_page.py [screenshots folder] # its Draw tool in a real browser
 python3 tests/pad.py <three r128 three.min.js>        # game controllers, with a pretend controller
 python3 tests/view3d.py                               # the shared 3D view: full view, field of view, upscaling (needs a local server on port 8123)
 ```
