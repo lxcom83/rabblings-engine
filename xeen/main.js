@@ -617,6 +617,7 @@ Object.assign(SPELLS,{'Cure Poison':{school:'c',lvl:3,sp:8,cure:'poisoned'},'Cur
 /* what this town's guild teaches (the game's own lists: each Clouds guild its own, each Darkside guild a stretch of the
    school's learning order) and what it charges (spell points x 100, or 500 per point for per-level spells; hybrids pay double) */
 function guildOffer(m){const D=rulesOn()&&XeenRules.data.spells,G=D&&D.guilds;if(!G||!area)return null;const id=area.id;
+ if(side.key!=='swords'&&(id===49||id===37))return D.spells.slice().sort((a,b)=>a.id-b.id).map(x=>x.name);   /* (game) 2e24:09ff: Shangri-La and Olympus teach everything a hero's class can learn */
  if(side.key==='clouds'){const l=G.clouds&&G.clouds['map_'+id];return l?l.map(i=>XeenRules.spell(i).name):null;}
  const T=side.key==='dark'?G.dark:side.key==='swords'?G.swords:null;if(T){const k=SCHOOL_OF[m.cls],e=k&&T[k],gi=(side.key==='swords'?[49,53,63,92]:[29,31,33,35]).indexOf(id);if(!e||gi<0)return null;const [a,b]=e.stretches[gi];return e.order.slice(a,b).map(i=>XeenRules.spell(i).name);}
  return null;}
