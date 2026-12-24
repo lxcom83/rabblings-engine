@@ -83,6 +83,9 @@ const LAYOUT={
       detail:{pic:4,litPic:9,head:{pic:13,strip:[0,1,2,3],row:0},rows:{2:0,3:1,4:2,5:3,6:'done'}},
       quit:{pic:5,litPic:10,rows:{2:'yes',3:'no'}}},
     inks:{6:72},
+    /* talking: BYT.ARK picture 2 is the second game's conversation screen; portraits, names and text placed as UnderworldGodot's
+       recreation of it (MIT, as the first game's), not checked on DOSBox */
+    talk:{bg:2,region:[0,0,236,200],faces:[[2,3],[168,3]],name:[[115,66],[118,1]],text:{x:24,y:82,w:194,lines:13,lh:6,ink:118,me:72},nameInk:199},
     stats:{at:[235,7],font:'FONT5X6I',ink:196,sk:201,name:[275,10],rows:[17,24,31,38,45,52,59],left:240,skLeft:240,right:309,skills:[67,7,6],up:[257,107,13,12],down:[272,107,13,12],points:'SKILL PT'},   /* measured as the first game's; the skill list starts with the skill points */
     chain:[272,119,15,32],noTalk:170},
 };
@@ -151,7 +154,7 @@ class Classic{
   talkMenu(list,pick){this.menu={list,pick};this.lines=list.map((m,i)=>(i+1)+'. '+String(m).replace(/\\\w/g,'').trim());this.asking=null;}
   talkAsk(go){this.asking={text:'',go};this.menu=null;this.lines=[];}
   talkWait(go){this.menu={list:[],pick:()=>go()};this.lines=['[MORE]'];}
-  drawTalk(g){const S=this.S,T=this.L.talk,gr=n=>this.G.gr(n),C=this.who,P=g.P,cv=gr('CONVERSE'),F=this.F(this.L.scroll.font);
+  drawTalk(g){const T=this.L.talk;if(T.bg!==undefined)return this.drawTalk2(g);const S=this.S,gr=n=>this.G.gr(n),C=this.who,P=g.P,cv=gr('CONVERSE'),F=this.F(this.L.scroll.font);
     for(const [i,x,y] of [...T.names,...T.frames,...T.trade])S.blit(cv[i],x,y);S.blit(cv[T.top[0]],T.top[1],T.top[2]);S.blit(cv[T.bottom[0]],T.bottom[1],T.bottom[2]);
     {const [x,y,w,h,c]=T.paper;for(let j=y;j<y+h;j++)S.px.fill(c,j*320+x,j*320+x+w);}
     for(const [i,x] of T.edges)for(let k=0;k<3;k++)S.blit(gr('SCRLEDGE')[i],x,T.paper[1]+k*27);
@@ -160,6 +163,12 @@ class Classic{
       if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(C.name),T.names[0][1]+47,T.names[0][2]+2,T.nameInk,'c');S.text(F,nm(P.name),T.names[1][1]+47,T.names[1][2]+2,T.nameInk,'c');}}
     if(F)this.say.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));
     if(this.asking)this.lines=['>'+this.asking.text+'_'];}
+  drawTalk2(g){const S=this.S,T=this.L.talk,gr=n=>this.G.gr(n),C=this.who,P=g.P,F=this.F(this.L.scroll.font),bg=this.G.bitmap(T.bg),[rx,ry,rw,rh]=T.region;
+    if(bg)for(let y=ry;y<ry+rh;y++)S.px.set(bg.px.subarray(y*320+rx,y*320+rx+rw),y*320+rx);
+    if(C){const w=C.face||C.npc&&C.npc.npc&&C.npc.npc.whoami,ch=gr('CHARHEAD'),p=w&&ch[w-1]||C.npc&&gr('GHED')[C.npc.id-64];if(p)S.blit(p,T.faces[0][0],T.faces[0][1]);
+      const me=gr('HEADS')[P.face+(P.female?5:0)];if(me)S.blit(me,T.faces[1][0],T.faces[1][1]);
+      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(C.name),T.name[0][0],T.name[0][1],T.nameInk,'c');S.text(F,nm(P.name),T.name[1][0],T.name[1][1],T.nameInk,'c');}}
+    if(F)this.say.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));if(this.asking)this.lines=['>'+this.asking.text+'_'];}
   talkClick(x,y){const sc=this.L.scroll;if(this.menu&&y>=sc.y&&y<sc.y+sc.lines*sc.lh){const i=Math.floor((y-sc.y)/sc.lh);if(!this.menu.list.length){this.menu.pick();return;}if(i<this.menu.list.length)this.menu.pick(i);}}
   talkKey(e){if(!this.talkOn)return false;if(this.asking){const A=this.asking;if(e.key==='Enter'){this.asking=null;this.lines=[];A.go(A.text);}else if(e.key==='Backspace')A.text=A.text.slice(0,-1);else if(e.key.length===1&&A.text.length<30)A.text+=e.key;return true;}
     if(this.menu){const n=/^[1-9]$/.exec(e.key);if(!this.menu.list.length&&(e.key===' '||e.key==='Enter'||n)){this.menu.pick();return true;}if(n&&+e.key<=this.menu.list.length){this.menu.pick(+e.key-1);return true;}}return false;}
