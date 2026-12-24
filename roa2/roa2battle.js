@@ -55,16 +55,20 @@ function readAIF(b){
 // ACE figure set: "ACE\0", u16 version, u8 sequence count, u8 speed; then 16 bytes per sequence: u32 offset, u16 id,
 // u16 width, u16 height, s16 hotspot x, s16 hotspot y, u8 frames, u8 unused. Each frame: u32 packed length L,
 // s16 x, s16 y, u16 width, u16 height, u8 kind (0x32 packed, 2 byte runs, 1 the 0x7f escape), u8 unknown, then L bytes (packed: u32 length again, then the packed pixels). Palette: last 768 bytes.
+function readACEFrame(b,o){const L=u32(b,o),w=u16(b,o+8),h=u16(b,o+10),mode=b[o+12];let pixels;
+  try{pixels=mode===2?unrun(b.subarray(o+14,o+14+L),w*h):mode===1?unrle(b.subarray(o+14,o+14+L),w*h):unpack(b.subarray(o+18,o+14+L));}catch(err){pixels=new Uint8Array(w*h);}
+  if(pixels.length<w*h){const p=new Uint8Array(w*h);p.set(pixels);pixels=p;}
+  return {x:s16(b,o+4),y:s16(b,o+6),w,h,pixels,end:o+14+L};}
 function readACE(b){
   if(cstr(b,0,3)!=='ACE')throw new Error('not an ACE figure set');
   const n=b[6],seqs=[];
+  // a file with a single film has no table: u16 width, u16 height, u8 frames, u8 play mode, then the frames
+  if(n===1){let o=14;const s={id:0,w:u16(b,8),h:u16(b,10),x:0,y:0,frames:[]};for(let f=0;f<b[12];f++){const g=readACEFrame(b,o);s.frames.push(g);o=g.end;}
+    return {sequences:[s],speed:b[7],palette:pal6(b,b.length-768)};}
   for(let i=0;i<n;i++){const e=8+16*i;let o=u32(b,e);const s={id:u16(b,e+4),w:u16(b,e+6),h:u16(b,e+8),x:s16(b,e+10),y:s16(b,e+12),frames:[]};
-    for(let f=0;f<b[e+14];f++){const L=u32(b,o),w=u16(b,o+8),h=u16(b,o+10),mode=b[o+12];let pixels;
-      try{pixels=mode===2?unrun(b.subarray(o+14,o+14+L),w*h):mode===1?unrle(b.subarray(o+14,o+14+L),w*h):unpack(b.subarray(o+18,o+14+L));}catch(err){pixels=new Uint8Array(w*h);}
-      if(pixels.length<w*h){const p=new Uint8Array(w*h);p.set(pixels);pixels=p;}
-      s.frames.push({x:s16(b,o+4),y:s16(b,o+6),w,h,pixels});o+=14+L;}
+    for(let f=0;f<b[e+14];f++){const g=readACEFrame(b,o);s.frames.push(g);o=g.end;}
     seqs.push(s);}
-  return {sequences:seqs,palette:pal6(b,b.length-768)};}
+  return {sequences:seqs,speed:b[7],palette:pal6(b,b.length-768)};}
 
 // NVF picture set (kinds 3 and 1; 1 is below): u8 kind, u16 count, then per picture u16 width, u16 height, u32 length; then the
 // pictures (u32 length, packed pixels); then u16 colour count and a 768-byte palette.
@@ -124,12 +128,39 @@ function readFights(star){
   return out;}
 
 // Where a square's middle is on the 320 x 200 battle picture: columns run down-right, rows up-right.
-const screenOf=(c,r)=>({x:10+10*c+10*r,y:118+5*c-5*r});
+const screenOf=(c,r)=>({x:10+10*c+10*r,y:116+5*c-5*r});
+// Where the battlefield objects (FIGHTOBJ.NVF) stand on their square: STAR.EXE has two i16 numbers for each of the first
+// 128 pictures, how far right and how far down. The picture's left edge is the square's middle - half its width + the
+// first, its lower edge the middle + the second. Checked pixel for pixel against the original (fight FST000, 24 Dec 2026).
+const OBJECT_MARK=[3,5,0,5,-2,5,0,4];   // pictures 73 to 76, to find the table by
+function objectOffsets(exe){const at=o=>s16(exe,o);if(exe)for(let i=292;i+16<exe.length;i++){if(exe[i]!==3||exe[i+2]!==5)continue;if(OBJECT_MARK.every((v,k)=>at(i+2*k)===v))return Array.from({length:128},(_,k)=>[at(i-292+4*k),at(i-290+4*k)]);}
+  return null;}
 // Figure sets in STAR.DAT, in archive order from M_GAUKLE.ACE: a monster's picture number counts in this list,
 // heroes use the first 20 (male and female of each class; the three elves share one).
 function figureFiles(star){const i=star.list.findIndex(e=>/^M_GAUKLE\.ACE$/i.test(e.name));
   return i<0?[]:star.list.slice(i).filter(e=>/\.ACE$/i.test(e.name)).map(e=>e.name);}
 const HERO_FIGURE=[0,1,2,3,4,5,6,7,8,9,9,9];       // class 1..12 -> pair in the list (x2, +1 for women)
+// Which way a fighter faces: 0 down-right (a column on), 1 down-left (a row back), 2 up-left, 3 up-right: clockwise on the
+// screen. Read off a film of the original (24 Dec 2026): the figures' films and FIGHT.LST both count this way.
+const FACE=[[1,0],[0,-1],[-1,0],[0,1]];
+const faceOf=(dc,dr)=>Math.abs(dc)>=Math.abs(dr)?(dc>=0?0:2):(dr>0?3:1);
+// The films of a figure (ACE sequence numbers), each with one for every facing, two apart:
+//   1 standing (179 with a bow or crossbow, 187 with a spear), 2 half way round to the next facing, 14 one step,
+//   22 two steps, 30 struck by magic, 38 falling (one film), 9 lying (one), 195 turned to stone (one apart),
+//   119 casting, 167 drinking; striking and parrying by the weapon in hand, the last byte of STAR.EXE's weapon rows:
+//   0 knife or bare hands 71 / 111, 1 staff or mace 55 / 95, 2 sword 39 / 79, 3 axe 63 / 103; 4 bow 143, 5 thrown 135,
+//   6 spear 151. Monsters strike with 71 and parry with 111. (Seen in the film: 1, 2, 14, 22, 32, 69, 75, 103, 125, 185;
+//   the others are told by what they show.)
+const SWING=[71,55,39,63,143,135,151],PARRY=[111,95,79,103];
+function pose(set,u,kind,f){if(!set)return null;f=((f||0)%4+4)%4;const one=ids=>{for(const i of ids){const q=set.find(x=>x.id===i);if(q)return q;}return null;},s=u&&u.swing||0,far=u&&u.farSwing;
+  switch(kind){case 'stand':return u&&u.status&&u.status.kind==='petrified'?one([195+f,1+2*f]):one(far===4?[179+2*f,1+2*f]:far===6?[187+2*f,1+2*f]:[1+2*f])||set[f]||set[0];
+    case 'turn':return one([2+2*f]);case 'step':return one([14+2*f,22+2*f]);case 'walk':return one([22+2*f]);
+    case 'swing':return one([(u&&u.monster==null?SWING[s]||71:71)+2*f,71+2*f,55+2*f]);case 'shot':return one([(SWING[far]||143)+2*f,143+2*f,71+2*f]);
+    case 'parry':return one([(u&&u.monster==null?PARRY[s]||111:111)+2*f,111+2*f]);case 'magic':return one([30+2*f]);case 'cast':return one([119+2*f,159+2*f,71+2*f]);
+    case 'drink':return one([167+2*f]);case 'fall':return one([38]);case 'lie':return one([9]);}
+  return null;}
+// how a path is walked: two squares in one film where the way goes straight on, single steps between; [from, squares, facing]
+function strides(path){const out=[];let i=0;while(i<path.length-1){const d=k=>faceOf(path[k+1][0]-path[k][0],path[k+1][1]-path[k][1]);const f=d(i),two=i+2<path.length&&d(i+1)===f;out.push([i,two?2:1,f]);i+=two?2:1;}return out;}
 const heroFigure=(cls,female)=>HERO_FIGURE[(cls||3)-1]*2+(female?1:0);
 
 // ---------- a battle on the grid ----------
@@ -186,13 +217,13 @@ function reach(b,u,budget){const most=budget==null?mpOf(b,u):budget;
   return dist;}
 const adjacent=(a,t)=>Math.abs(a.column-t.column)+Math.abs(a.row-t.row)===1;
 function foesNextTo(b,u){return b.units.filter(t=>t.side!==u.side&&alive(b,t)&&adjacent(u,t));}
-function faceTo(u,t){const dc=t.column-u.column,dr=t.row-u.row;u.facing=Math.abs(dc)>=Math.abs(dr)?(dc>0?1:3):(dr>0?2:0);}
+function faceTo(u,t){u.facing=faceOf(t.column-u.column,t.row-u.row);}
 function moveTo(b,u,c,r){const R=reach(b,u),d=R.get(r*W+c);if(!d)return false;
   const path=[];for(let q=d;q;q=q.from!=null?R.get(q.from):null)path.unshift([q.c,q.r]);
-  if(c!==u.column||r!==u.row)faceTo(u,{column:c,row:r});u.column=c;u.row=r;spend(b,u,d.d*MP_COST.move);
+  if(path.length>1){const a=path[path.length-2];u.facing=faceOf(c-a[0],r-a[1]);}u.column=c;u.row=r;spend(b,u,d.d*MP_COST.move);
   if(b.ev&&path.length>1)b.ev.push({k:'move',id:u.id,path});b.log.push([b.round,u.name,'moves',null]);guardStrikes(b,u);return true;}
-// Where the attacker stands relative to the target's facing (0 N, 1 E, 2 S, 3 W): front, flank or rear.
-function arcOf(u,t){const face=[[0,-1],[1,0],[0,1],[-1,0]][t.facing||0];const dc=u.column-t.column,dr=u.row-t.row;
+// Where the attacker stands relative to the target's facing (FACE): front, flank or rear.
+function arcOf(u,t){const face=FACE[t.facing||0];const dc=u.column-t.column,dr=u.row-t.row;
   const v=Math.abs(dc)>=Math.abs(dr)?[Math.sign(dc),0]:[0,Math.sign(dr)];const d=v[0]*face[0]+v[1]*face[1];
   return d>0?'front':d<0?'rear':'flank';}
 // One blow with the rules from roa2combat (hit on d20 <= attack, parry on d20 <= parry, damage minus armour). With the
@@ -296,7 +327,7 @@ function autoTurn(b,u){
   if(!alive(b,u)||b.over)return;
   tryRecover(b,u);if(u.status&&u.status.kind==='fleeing')return runAway(b,u);
   if(held(u)){b.log.push([b.round,u.name,'is '+(u.status.kind==='toadstool'?'a toadstool':u.status.kind),null]);b.acted.add(u.id);return;}
-  if(b.S&&u.astral){const pick=b.S.autoCast(b,u,spellsOf(b,u));
+  if(b.S&&u.astral&&!(b.noMagic&&u.side==='party')){const pick=b.S.autoCast(b,u,spellsOf(b,u));
     if(pick&&(pick[1].side===u.side||!foesNextTo(b,u).length||u.side==='monsters')&&castSpell(b,u,pick[0],pick[1]))return;}
   if(!foesNextTo(b,u).length&&u.missile){const shots=b.units.filter(t=>canShoot(b,u,t)).sort((x,y)=>
       (Math.abs(x.column-u.column)+Math.abs(x.row-u.row))-(Math.abs(y.column-u.column)+Math.abs(y.row-u.row)));
@@ -377,7 +408,7 @@ function loot(b,items){if(b.over!=='party')return null;const m=b.fight.money;
 function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(fight,field,party,monsterDefs,opts);b.F=opts.fight;b.parried=new Map();
   b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.monsterSpells=opts.monsterSpells||null;b.alive=alive;check(b);return b;}
 
-const api={own,held,meter,unrle,loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
+const api={FACE,faceOf,pose,strides,own,tryRecover,held,meter,unrle,loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,objectOffsets,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
   GRID:{columns:W,rows:H},startBattle,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,sideOrder,foesNextTo,alive,openSquare};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
 })(typeof window!=='undefined'?window:globalThis);

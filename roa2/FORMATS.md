@@ -219,7 +219,16 @@ skip. The bits are read from the end backwards, 32 at a time, lowest bit first, 
   (after a u32 copy of the length). Kind 2 is byte runs: a count n below 128 copies n+1 bytes, and 128 or more repeats
   the next byte 257-n times. Two frames in the whole game use kind 1, which we leave blank.
 - The file's last 768 bytes are its palette. It only sets its own colours; the rest are magenta.
-- The first four sequences are the figure standing in its four facings. A monster's sequence 9 is its body on the ground.
+- A file with only one film (count 1) has no table: from byte 8 u16 width, u16 height, u8 frames, u8 play mode, then the
+  frames as above (`FI_CALC.ACE`, the loose armour pictures, scene details: 53 files, all read to their exact end).
+- Facings, for the films and for `FIGHT.LST`: 0 down-right (a column on), 1 down-left (a row back), 2 up-left, 3 up-right.
+- Each film's number, plus 2 for each facing: 1 standing (179 with a bow, 187 with a spear), 2 half way round to the next
+  facing, 14 one step, 22 two steps, 30 struck by magic, 119 casting, 167 drinking. One film for all facings: 9 lying,
+  38 falling. 195 to 198: turned to stone, one apart.
+- Striking and parrying go by the last byte of the weapon's row in `STAR.EXE`: 0 knife or bare hands 71 / 111, 1 staff or
+  mace 55 / 95, 2 sword 39 / 79, 3 axe 63 / 103, 4 bow 143, 5 thrown 135, 6 spear 151. Monsters use 71 and 111.
+- Read off a film of the original by matching every picture (1, 2, 14, 22, 32, 69, 75, 103, 125 and 185 were seen); the
+  others are told by what they show. A step's film carries the figure along by itself from the square it starts on.
 
 **Figure numbers.** The ACE files in `STAR.DAT`, in archive order from `M_GAUKLE.ACE`, make one list:
 - Heroes are 0 to 19: male then female for jester, hunter, warrior, rogue, Thorwalian, dwarf, witch, druid, magician and elf.
@@ -229,20 +238,47 @@ skip. The bits are read from the end backwards, 32 at a time, lowest bit first, 
 - Kind 3: u16 count, then per picture u16 width, u16 height, u32 length; then the pictures (u32 length, packed pixels);
   then u16 colour count and a palette.
 - All-white pictures are masks and all-black ones are shadows. We skip masks and draw shadows half dark.
+- Where each stands on its square: `STAR.EXE` has two i16 for each of the first 128 pictures (GOG copy: file offset
+  0x2b79e; found by the pairs of pictures 73 to 76: 3,5 0,5 -2,5 0,4). Left edge = the square's middle - half the width
+  (rounded down) + the first; lower edge = the middle + the second.
+- Drawing order: column by column, each from the highest row to the lowest.
 
 **`SCENARIO.LST`**, the battlefields:
 - u16 count, then 621-byte rows: name (20 bytes), background (0 dungeon, 1 town, 2 land, 3 ship), and 25 x 24 squares, row by row.
 - A square is 0 for open ground, FE for off the field (outside the picture), or 50 and up for battlefield object (value - 50).
-- The middle of square (column c, row r) is at (10 + 10c + 10r, 118 + 5c - 5r) on the picture. We checked this against the
-  background's tiles and its field edge.
+- The middle of square (column c, row r) is at (10 + 10c + 10r, 116 + 5c - 5r) on the picture. Checked pixel for pixel against the
+  original (fight 131, `FST000`).
 
 **`FIGHT.LST`**, the 171 battles:
 - u16 count, then 216-byte rows.
 - Name (20 bytes), then u16 battlefield (counting from 1).
 - 20 monsters of 5 bytes: monster number, column, row, facing, round it joins.
 - 7 hero places of 4 bytes: column, row, facing, round.
-- 30 u16 items, and u16 ducats, silver and copper. The items and money are our reading, not checked in play.
+- 30 u16 items, and u16 ducats, silver and copper: what the party may take after winning (checked in play).
 - All 2,514 placements land on open squares of their battlefield.
+
+### The battle screen (`roa2classicfight.js`), measured in DOSBox on 24 Dec 2026
+
+The whole field on one 320 x 200 picture. Compared with ours at the same moment of the same fight (131): the field, the
+fighters and every menu agree pixel for pixel, but for the mouse arrow.
+- **Whose turn:** name at 1,1; portrait (`CHEADS.NVF`, `CHEADS2.NVF` when badly hurt) in a red frame at 1,9, 34 x 34; life at
+  x 36 to 38, astral at 40 to 42, 31 high with a dark line on top. A monster shows its standing figure in a frame 42 high.
+  Whoever is pointed at or struck: the same with the name below, the frame ending at y 190.
+- **Squares:** two pixels to a step. Yellow under whose turn it is, blue under the pointer (a line of them for spells and
+  missiles), 22 x 11; red round a foe too far to strike, 18 x 9.
+- **Boxes:** right edge x 319 and middle y 70 for a fighter on the left half, left edge x 0 and middle y 130 on the right half.
+  Texts are `FIGHT.LTX` 0 to 107, the line below is `HLIST.LTX`.
+- **Star:** 8,146 to 83,194 with the damage at 42,167. Red a hero hurt, green a monster, yellow parried, dark blue (8,32,125)
+  missed, blue a fumble (then red: "gets hurt"). Light red for armour is from the manual only.
+- **Time:** a film's picture lasts 4/30 s. The target shows for about 2.7 of them, both turn to each other, the parry begins one
+  before the swing, the star comes 1.33 into it and stays about 0.97 s. A spell's spark hops a square every 0.077 s.
+- **What flies** (`FIGHTDIV.ACE`): 239 a spell's spark; one for each facing: 204 arrows, 241 knives and stars, 245 spears. 217 is the toadstool.
+- **Computer combat:** `FI_CBACK.NVF` at 54,45; shadows `FI_CALC.ACE` at 62,52 (six pictures a second), then `FI_DEAD1` when the
+  heroes win or `FI_DEAD2`; heads at half size (every second pixel) from x 63, 28 apart, y 25, with life and astral 36 high; over a head a skull
+  (`CHEADS` 123) for the dead and `ICONS` 2 for those out of it; the monsters' life in all from 64,160, 200 wide.
+- **After:** a win asks which things to take, one at a time, then says the money. A defeat shows `DEATH.AIF`.
+- **Not seen yet:** missiles in flight and their pace, wounded faces' exact limit (8 of 36 did, 17 of 36 did not), the films for
+  a potion, what the original says of experience. Our rules have no fumbles yet, the original has.
 
 ## Fights
 
@@ -441,6 +477,24 @@ How the lab plays a conversation (our reading of the scripts):
 - A hero record has 23 item places of 27 bytes at 0x1a8: 0-14 are worn, 15-22 are the pack. The people who join the party show that a piece of armour sits in the place given by its item group (0 head, 1 armour, 5 legs, 10 torso, 14 feet) and the weapon in hand in place 3. We put shields (group 9) in place 9, which no hero record shows yet. Jewellery (amulets in place 8, rings in place 4) is not handled.
 - Two-handed weapons (group 6) and shields cannot be held together (our rule).
 - The ready-made heroes carry nothing; the game gives starting gear in its code. Stand-in `STARTING_KIT` (also in the YAML): clothes, a water skin and two ration packages for everyone, the cheapest weapon of 1D 5S or more for the hero's best close-combat skill, and padded armour and a leather cap for Warriors, Thorwalians and Dwarves.
+
+**Starting gear.** `STAR.EXE` holds it as u16 item numbers (GOG copy: 0x2a478): 30 45 45 72 49 for everyone (water skin, two
+ration packages, blanket, pants), then four for each of the twelve classes (0xffff nothing). Shoes come on top, a woman with
+nothing for her upper body gets a shirt, and a long bow comes with 20 arrows in place 12. Checked against the `CHARS2.DAT` the
+running original keeps in `TEMP`.
+
+## Instant Battle (`roa2instant.js`, `roa2instantui.js`, `roa2points.js`): ours
+
+A side's score is its fighters' points added up; an ordinary Orc is 100. The chance to win is 1 / (1 + (foes / heroes) ^ steep).
+- **Creatures** have a fixed number each. **Heroes** are worked out from their numbers in the fight (harm a turn, how long they last,
+  shooting, each battle spell), so a level, a better weapon or armour all count. Fighters in front with archers or casters
+  behind get a teamwork bonus.
+- **Where the numbers come from:** `tools/roa2_points.js`, about 42,000 trial fights for each set of rules (original, Rabblings) with
+  the computer playing both sides. Run it again after a change to the battle rules.
+- **How good they are** (24 Dec 2026): on trial fights kept out of the solving, the chance said and the wins agree within about 4 points for
+  the original rules. For the ready-made six on the screen itself, "50%" won 55% at level 1, 67% at level 4 and about 70 to 75% from level 8
+  (original), and 44, 54 and 67 to 76% (Rabblings): experienced parties do better than their score. Not solved yet.
+- Always fought at the Classic difficulty, with copies of the heroes: no saved game or roster is touched.
 
 ## Rule presets (`roa2combat.js`, `roa2spells.js`)
 

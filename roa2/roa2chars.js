@@ -118,8 +118,8 @@ function rulesYAML(rules,heroes,extra){
 // that a piece of armour sits in the place named by its item group (0 head, 1 armour, 5 legs, 10 torso, 14 feet; we put
 // shields, group 9, in place 9) and the weapon in hand in place 3. Two-handed weapons (group 6) leave no hand for a shield.
 const PACK_FIRST=15,PACK_LAST=30,WEAPON_SLOT=3,SHIELD_SLOT=9;
-const SLOT_NAMES={0:'head',1:'armour',3:'weapon hand',5:'legs',9:'shield',10:'torso',14:'feet'};
-function wornSlot(it){if(!it)return -1;if(it.type&1)return it.group>=0&&it.group<=14?it.group:-1;if(it.type&2)return WEAPON_SLOT;return -1;}
+const SLOT_NAMES={0:'head',1:'armour',3:'weapon hand',5:'legs',9:'shield',10:'torso',12:'arrows',14:'feet'};
+function wornSlot(it){if(!it)return -1;if(it.type&1)return it.group>=0&&it.group<=14?it.group:-1;if(it.type&2)return it.group===0?12:WEAPON_SLOT;return -1;}   // arrows and bolts (group 0) have a place of their own
 function freePackSlot(h){for(let s=PACK_FIRST;s<=PACK_LAST;s++)if(!h.items.some(x=>x.slot===s))return s;return -1;}
 // Put on the item in pack place `slot`. Whatever was worn there goes to the pack place the item came from.
 function wear(h,slot,items){const x=h.items.find(y=>y.slot===slot);if(!x||slot<PACK_FIRST)return {ok:false,why:'Not in the pack.'};
@@ -131,13 +131,24 @@ function wear(h,slot,items){const x=h.items.find(y=>y.slot===slot);if(!x||slot<P
 function takeOff(h,slot){const x=h.items.find(y=>y.slot===slot);if(!x||slot>=PACK_FIRST)return {ok:false,why:'Not worn.'};
   const to=freePackSlot(h);if(to<0)return {ok:false,why:'The pack is full.'};x.slot=to;return {ok:true,slot:to};}
 
-// The ready-made heroes in CHARS1.DAT carry nothing; the game hands out starting gear in its program code. This is our
-// stand-in kit (STARTING_KIT, also in the YAML): clothes, a water skin and two ration packages for everyone, the
-// cheapest proper weapon (price 1D 5S or more) of their best close-combat skill, and padded armour and a leather cap
-// for the fighting classes.
+// The ready-made heroes in CHARS1.DAT carry nothing; the game hands out starting gear when a party is made up in the
+// temple. STAR.EXE has it as u16 item numbers: five things for everyone (water skin, two ration packages, a blanket,
+// pants; shoes come on top), then four for each of the twelve classes (0xffff: nothing). Checked against the party file
+// the running original keeps (24 Dec 2026): a woman with nothing for her upper body gets a shirt, a long bow comes with
+// arrows, in place 12. readKit finds the table by its first row.
+const KIT_MARK=[30,45,45,72,49],SHOES=50,SHIRT=48,ARROWS=[19,10,20];   // a bow, its arrows, how many
+function readKit(exe){const at=o=>exe[o]|exe[o+1]<<8;if(exe)for(let o=0;o+106<=exe.length;o++){if(exe[o]!==30||!KIT_MARK.every((v,k)=>at(o+2*k)===v))continue;
+    const rows=Array.from({length:12},(_,c)=>[0,1,2,3].map(k=>at(o+10+8*c+2*k)).filter(v=>v!==0xffff));if(rows.every(r=>r.length&&r.every(v=>v>0&&v<400)))return {everyone:[...KIT_MARK,SHOES],classes:rows};}
+  return null;}
+function giveRealKit(h,rules,kit){const items=rules.items,got=[],put=(id,more)=>{const it=items[id-1],w=wornSlot(it),on=w>=0&&!h.items.some(x=>x.slot===w),s=on?w:freePackSlot(h);if(!it||s<0)return;h.items.push({slot:s,item:id,extra:0,...more});got.push(it.name);};
+  for(const id of kit.everyone)put(id);for(const id of kit.classes[h.class-1]||[]){put(id);if(id===ARROWS[0]){h.items.push({slot:12,item:ARROWS[1],extra:0,count:ARROWS[2]});got.push((items[ARROWS[1]-1]||{}).name);}}
+  if(h.female&&!h.items.some(x=>x.slot===10))put(SHIRT);return got;}
+// Without the program (or with a version this cannot read) a stand-in is given (STARTING_KIT, also in the YAML):
+// clothes, a water skin and two ration packages for everyone, the cheapest proper weapon (price 1D 5S or more) of their
+// best close-combat skill, and padded armour and a leather cap for the fighting classes.
 const STARTING_KIT={everyone:['shirt','pants','shoes','water skin','ration package','ration package'],weapon_from_price:150,
   armour_classes:['Warrior','Thorwalian','Dwarf'],armour:['quilt armor','leather cap']};
-function giveKit(h,rules,kit=STARTING_KIT){const items=rules.items,byName=n=>items.find(i=>i.name===n),add=it=>{const s=freePackSlot(h);if(it&&s>=0)h.items.push({slot:s,item:it.id});return s;};
+function giveKit(h,rules,kit){if(!kit&&rules.kit)return giveRealKit(h,rules,rules.kit);kit=kit||STARTING_KIT;const items=rules.items,byName=n=>items.find(i=>i.name===n),add=it=>{const s=freePackSlot(h);if(it&&s>=0)h.items.push({slot:s,item:it.id});return s;};
   const got=[];const put=it=>{if(!it)return;const s=add(it);if(s<0)return;const w=wornSlot(it);if(w>=0&&!h.items.some(x=>x.slot===w))wear(h,s,items);got.push(it.name);};
   const best=[1,2,3,4,5,6].sort((a,b)=>(h.skills[b]||0)-(h.skills[a]||0))[0];
   put(items.filter(i=>(i.type&2)&&i.group===best&&i.price>=kit.weapon_from_price).sort((a,b)=>a.price-b.price)[0]);
@@ -148,6 +159,6 @@ function giveKit(h,rules,kit=STARTING_KIT){const items=rules.items,byName=n=>ite
 // Is the hero ill, and with what? The program keeps each illness going by itself; the lab only keeps the fact.
 const illnessesOf=h=>(h.illnesses||[]).filter(x=>x.state).map(x=>x.illness);
 const cure=(h,k)=>{for(const x of h.illnesses||[])if(k==null||x.illness===k)x.state=0;};
-const api={illnessesOf,cure,HERO_SIZE,STARTING_KIT,giveKit,PACK_FIRST,PACK_LAST,WEAPON_SLOT,SHIELD_SLOT,SLOT_NAMES,wornSlot,freePackSlot,wear,takeOff,ATTRIBUTES,readTexts,forms,readHero,readHeroes,readRules,describeHero,toYAML,rulesYAML};
+const api={illnessesOf,cure,HERO_SIZE,STARTING_KIT,giveKit,readKit,PACK_FIRST,PACK_LAST,WEAPON_SLOT,SHIELD_SLOT,SLOT_NAMES,wornSlot,freePackSlot,wear,takeOff,ATTRIBUTES,readTexts,forms,readHero,readHeroes,readRules,describeHero,toYAML,rulesYAML};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2CHARS=api;
 })(typeof window!=='undefined'?window:globalThis);

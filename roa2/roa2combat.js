@@ -145,6 +145,7 @@ function heroFighter(h,ctx){
     astral:h.astral||0,astralMax:h.astralMax||0,spells:h.spells,attributes,magic_resistance:h.magic_resistance||0,level:h.level,
     attack:at+rules.attack_bonus,parry:pa+rules.parry_bonus,attacks:1,
     damage:w&&!shooter?{...w.damage,plus:w.damage.plus+bonus}:{count:1,sides:6,code:1,plus:0},
+    swing:w&&!shooter?w.picture:0,farSwing:w&&w.picture>=4?w.picture:0,
     weapon:weapon?weapon.item.name+(weapon.standIn?' (lab stand-in)':''):'bare hands'};}
 function monsterFighter(m,rules,rng,n){
   const life=roll(m.life,rng),astral=m.astral&&(m.astral.count||m.astral.plus)?roll(m.astral,rng):0,attributes={};
