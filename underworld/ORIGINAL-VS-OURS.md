@@ -217,6 +217,34 @@ How: the original put at each stop by its start save with the position and level
 | Wall pictures: the pull chain (32, 7), a button (49, 2), writings (30, 2), (35, 3) | Fixed: a switch, lever, button or chain sits at n/8 along its wall (the chain at 4 is in the middle, the button at 3 three eighths along; ours had (n + .5)/8, 11 px off at half a square); every small wall picture's foot is at its height (ours hung them 0.06 square lower: 8-9 px at half a square). Both switches now match. Writings: the height now matches; along the wall the one at 5 (30, 2) still sits about 20 px nearer the middle in ours and looks a fifth smaller, the one at 3 (35, 3) is in the middle in the original: no single rule found, left |
 | Using a switch in the original | Not done: with the use icon lit, a right click on the chain or the button gives no message and no change in the original (a right click on the wall beside it says "You cannot use that.", a plain right click "You see a pull chain."), a left click walks. Ours says "You pull the chain." / "The button returns to its original state." and flips the picture. How the original takes a use on a switch through DOSBox was not found, so switches are not compared |
 
+### Levels 2 to 8: one talk each and the way down
+
+Talks (the original: the lips, a right click on the talker, then answer 1 each time; ours the same answers; pairs play/tN_*.png):
+
+| Level | Talker | Result |
+|---|---|---|
+| 2 | Ironwit (19, 36) | Same words, answers and scroll through four screens. Fixed: a break at a double space ("blueprints?  Ach"): the original breaks at the last space whose row still fits, spaces counted, and a space left over starts the next row (" Ach, me blueprints"); ours dropped it |
+| 3 | the mute prisoner (27, 22), behind bars | Not reached in the original: the right click hits the portcullis ("You cannot talk to that!"); ours run alone: the script's answers come up |
+| 4 | Biden (20, 43) | Same words. Fixed: the first game's [MORE] is white (colour 11, ours was the answers' orange) on the twelfth row under eleven rows of text (ours put it on the thirteenth); the break "area." / "Please listen" now matches too |
+| 5 | Judy (34, 8) | Not reached in the original (the clicks missed her: she stands at the left edge); ours' talk runs |
+| 6 | Dr. Owl (15, 21) | Same greeting and answers; his "Bah! Nonsense!" branch ends the talk in both |
+| 7 | Cardon (19, 14) | Same words and answers through his "Canst thou heal my wounds?" |
+| 8 | Carasso (47, 44) | Not reached in the original (he had walked off the click); ours' talk runs |
+
+The way down (the original: put on the square before the level's main move trigger and walked forward 1.5 s; pairs play/lkN_*.png):
+
+| From level | Result |
+|---|---|
+| 1 | Fixed (above: the pit) |
+| 2 to 7 | The arrival views agree (wall, stair, lava hall, a guard face to face on level 7); from level 7 the square at (11, 33) leads to a trap on level 8 that kills you as you arrive in both (the skull film) |
+| 4 to 5 | The original shows an orange-brown thing at the top of the view on arrival (by 38, 26, where the level has things 193, 194, 209, 221, 222 and a wall picture 366) that ours does not draw. Not looked into |
+
+### Tenth pass: where this stopped (for the next agent)
+
+- Reached: level 1 in full (a talk, a fight, the way down, wall pictures; switches could not be used in the original); levels 2 to 8 one talk each (three of them not reached in the original) and the way down. Not done: fights on levels 2 to 9, puzzles and keys on levels 2 to 9, items picked up and used, level 9 and the ending (the ending was compared in the sixth pass), and the whole second game.
+- Open, in order: (1) how to use a switch in the original through DOSBox (use icon plus right click gives nothing), then compare switches and doors; (2) the thing missing on arrival on level 5 (38, 26); (3) writings' place along the wall (30, 2); (4) talks on levels 3, 5 and 8 in the original (stand nearer, or click lower); (5) the second game world by world; then the ninth pass's items 2 to 5.
+- Tools: /tmp/underworld/stop1.py, ours1.py (setup(fresh=True), pose, talk, ans(index from 0), walk, snap, pairs, near, CHAR1), talkall.py, linkall.py, fser1.py, fvid1.py; play/talks.json and play/links.json hold the stops.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
