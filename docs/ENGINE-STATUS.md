@@ -20,6 +20,7 @@ Last checked: December 2026.
 | Own games from YAML (`game.yaml`, maps, events) | Working | See `docs/MODDING.md` |
 | Asset Viewer (look at, play and export pictures and sounds from your own game files) | Working | A separate app in the Rabblings Tools repo, live at rabblings.com/tools/ |
 | Ruleset checker (finds mistakes in hand-edited YAML) | Planned | See "Modding" below |
+| The Rabblings badge and menu (`ui/menu.js`) | Working | In Thunderscape, Quarantine, Ultima Underworld, Doom and World of Xeen: the badge top right, the ` key or a controller's Menu button; the game paused while it is open; slider, controls (keys and controller buttons), sound and screen, saves to and from a file, mods. Touch layout settings are in the Controls tab |
 
 ## Classic games it can play from the player's own files
 
