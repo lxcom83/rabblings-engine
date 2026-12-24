@@ -132,7 +132,7 @@ const ui={msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of Strin
    else if(k==='win'){const F=R.films||{};running=false;save('auto');cut([F.ending,F.credits]).then(()=>{running=false;front(which);});}else if(k==='tyball')ui.msg('Tyball falls.');else if(k==='sleep'){ui.flash('#000');save('auto');}}};
 
 /* ---------- panels ---------- */
-function closeAll(){for(const p of ['bag','mid','map'])$(p).hidden=true;panel=null;sel=null;keys={};}
+function closeAll(){for(const p of ['bag','mid','map'])$(p).hidden=true;if(classic)classic.mapClose();panel=null;sel=null;keys={};}
 function show(n){if(!game||game.conv)return;if(panel===n){closeAll();return;}closeAll();panel=n;if(n==='bag')bag();else if(n==='map')map();else if(n==='magic')magic();else if(n==='char')sheet();else if(n==='menu')menu();else if(n==='tune')tune();}
 function mid(t,...k){for(const p of ['bag','map'])$(p).hidden=true;const m=$('mid');m.innerHTML='';m.append(el('div',{className:'top'},el('h2',{textContent:t}),el('button',{className:'x',textContent:'Close',onclick:()=>closeAll()})),...k);m.hidden=false;panel=panel||'mid';}
 function ask(t,f){const i=el('input',{type:'text',maxLength:40});const go=()=>{closeAll();f(i.value);};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();if(e.key==='Escape')closeAll();};panel='mid';mid(t,i,el('div',{style:'height:8px'}),el('button',{className:'go',textContent:'Speak',onclick:go}));setTimeout(()=>i.focus(),50);}
@@ -171,7 +171,7 @@ function menu(){const L=view.U.uMode.value,W=['Light: the game\'s steps','Light:
   panel='menu';mid('Menu',sl,el('p',{className:'small',style:'margin:10px 0 0',textContent:'WASD move, arrows or drag to look, hold Shift to walk carefully (you stop at ledges), Space jump. E or click uses what you point at, L looks at it. Hold F (or right mouse) to draw back, let go to strike: look up to bash, down to stab. I bag, C character, R magic, V cast, M map.'}));}
 
 /* ---------- the map ---------- */
-function map(){const P=game.P,m=$('map'),c=m.querySelector('canvas'),g=c.getContext('2d'),S=12,seen=P.seen[game.no]||{},L=game.L;m.hidden=false;m.querySelector('h2').textContent=which==='uw1'?'Level '+(game.no+1):place();m.querySelector('.x').onclick=closeAll;
+function map(){if(classic&&classic.on&&classic.mapOpen()){panel='map';return;}const P=game.P,m=$('map'),c=m.querySelector('canvas'),g=c.getContext('2d'),S=12,seen=P.seen[game.no]||{},L=game.L;m.hidden=false;m.querySelector('h2').textContent=which==='uw1'?'Level '+(game.no+1):place();m.querySelector('.x').onclick=closeAll;
   g.fillStyle='#d3c096';g.fillRect(0,0,768,768);for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!seen[y*64+x])continue;const t=L.tiles[y*64+x],X=x*S,Y=(63-y)*S,lq=game.liquid(x+.5,y+.5);g.fillStyle=lq==='water'?'#7f9fc4':lq==='lava'?'#d0703a':t.list.some(o=>o.id===356)?'#a5835a':'#b89c6a';g.beginPath();const p=[[0,1],[1,1],[1,0],[0,0]],q={2:[0,1,2],3:[0,1,3],4:[1,2,3],5:[0,2,3]}[t.type]||[0,1,2,3];q.forEach((i,k)=>g[k?'lineTo':'moveTo'](X+p[i][0]*S,Y+p[i][1]*S));g.closePath();g.fill();}
   g.strokeStyle='#4a3520';g.lineWidth=2;for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!seen[y*64+x])continue;const t=L.tiles[y*64+x],X=x*S,Y=(63-y)*S,ln=(a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();},sol=(i,j)=>{const n=game.w.tile(x+i,y+j);return !n||!n.type;};if(sol(0,1)&&![2,3].includes(t.type))ln(X,Y,X+S,Y);if(sol(0,-1)&&![4,5].includes(t.type))ln(X,Y+S,X+S,Y+S);if(sol(1,0)&&![3,5].includes(t.type))ln(X+S,Y,X+S,Y+S);if(sol(-1,0)&&![2,4].includes(t.type))ln(X,Y,X,Y+S);if(t.type===2||t.type===5)ln(X,Y+S,X+S,Y);if(t.type===3||t.type===4)ln(X,Y,X+S,Y+S);
     const d=t.list.find(o=>isDoor(o.id)&&((o.id&7)!==7||o.found||o.id>=328));if(d){g.fillStyle='#5c2f14';d.heading&2?g.fillRect(X+S/2-2,Y+1,4,S-2):g.fillRect(X+1,Y+S/2-2,S-2,4);}if(t.list.some(o=>o.id===416&&L.things[o.link]&&L.things[o.link].id===385&&L.things[o.link].z)){g.fillStyle='#7a3a8a';g.fillRect(X+3,Y+3,S-6,S-6);}}
@@ -290,7 +290,9 @@ function update(dt){const P=game.P;if(!panel&&!game.conv&&$('talk').hidden){cons
 /* ---------- the original's own play screen (classic.js), on the Classic setting ---------- */
 let classic=null;
 const classicOn=()=>!!(view&&view.HOW&&!view.HOW.get('view'));
-function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic({game:()=>game,view:()=>view,menu:()=>show('menu'),show:n=>show(n),putIn:(b,o)=>putIn(b,o),cast:()=>cast()});
+function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic({game:()=>game,view:()=>view,menu:()=>show('menu'),show:n=>show(n),putIn:(b,o)=>putIn(b,o),cast:()=>cast(),close:()=>closeAll(),
+    /* a note written on the original's map: our own small box for the words, then back to the map */
+    note:(x,y)=>{const N=game.P.notes[game.no]||(game.P.notes[game.no]=[]);const inp=el('input',{type:'text',maxLength:40});const done=()=>{if(inp.value.trim())N.push([x,y,inp.value.trim()]);$('mid').hidden=true;panel='map';};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done();};mid('Map note',inp,el('div',{style:'height:8px'}),el('button',{className:'go',textContent:'Keep',onclick:done}));panel='map';setTimeout(()=>inp.focus(),50);}});
   UWClassic.now=classic;   /* for the tests */
   view.onHow=()=>{if(classic&&game)classic.set(classicOn());};
   classic.onLayout=r=>{const a=$('arm').style;if(r){a.left=r.x+'px';a.top=r.y+'px';a.width=r.w+'px';a.height=r.h+'px';a.right=a.bottom='auto';}else a.cssText='';};}

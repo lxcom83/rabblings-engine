@@ -31,6 +31,10 @@ const LAYOUT={
     weight:[304,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
     scroll:{x:15,y:169,w:288,lines:5,lh:6,font:'FONT5X6P',col:46,   /* measured on the original's own messages: five lines, six pixels apart, ink colour 46 */
       fill:[15,169,291,30,42],edges:[[0,11,169],[5,306,169]]},   /* the parchment: colour 42, SCRLEDGE.GR at each end */
+    /* the map (BLNKMAP.BYT in palette 1), measured on the original's own map with a whole level marked seen: each square is
+       3 x 3 pixels from (7, 4), north at the top; a floor is the parchment darkened 2 to 4 steps, water two blues, a wall a
+       line in the solid square beside the floor, darkened 6 to 8 steps; the level's number after the word Level */
+    map:{bg:'BLNKMAP',pal:1,x:7,y:4,s:3,water:[177,178],lava:[50,51],num:[286,5],close:[263,150,48,26],erase:[270,120,34,30]},
     chain:[272,121,10,18],noTalk:156,
     /* the character panel (PANELS.GR 2) that the chain swaps for the body, measured on the original's own: the name, the class
        and level, the six values, then six skills at a time, scrolled one at a time by the two buttons under them */
@@ -77,7 +81,39 @@ class Classic{
   /* the message scroll keeps the last lines */
   msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n'))for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(l);while(this.lines.length>this.L.scroll.lines)this.lines.shift();}
   /* ---------- drawing ---------- */
-  frame(){if(!this.on)return;const g=this.page.game();if(!g||!g.P)return;const G=this.G,L=this.L,S=this.S,P=g.P,gr=n=>G.gr(n);
+  /* ---------- the map, which fills the whole screen as in the original ---------- */
+  mapOpen(){if(!this.L.map)return false;this.mapView=true;this.hide3d(true);return true;}
+  mapClose(){if(!this.mapView)return;this.mapView=false;this.hide3d(false);}
+  hide3d(h){const V=this.page.view();if(V&&V.V&&V.V.canvas)V.V.canvas.style.visibility=h?'hidden':'';const a=document.getElementById('arm');if(a)a.style.visibility=h?'hidden':'';}
+  drawMap(g){const G=this.G,M=this.L.map,S=this.S,L=g.L,P=g.P,seen=P.seen[g.no]||{},bg=G.bitmap(M.bg);S.pal=G.pals[M.pal]||G.pal;S.bitmap(bg);if(!L)return;
+    const B=bg.px,X=x=>M.x+x*M.s,Y=y=>M.y+(63-y)*M.s,r=(k)=>{let h=(k*2654435761)>>>0;h^=h>>>15;return h%3;};   /* the same dither each time */
+    const open=(x,y)=>{if(x<0||y<0||x>63||y>63)return false;const t=L.tiles[y*64+x];return !!(t&&t.type&&seen[y*64+x]);};
+    const put=(px,py,v)=>{if(px>=0&&px<320&&py>=0&&py<200)S.px[py*320+px]=v;};
+    const shade=(px,py,k)=>put(px,py,Math.min(255,B[py*320+px]+k+r(py*320+px)));
+    /* the floor of each seen square, in the shape of its square (diagonals are half squares) */
+    const half={2:(i,j)=>i+j>=2,3:(i,j)=>j>=i,4:(i,j)=>i>=j,5:(i,j)=>i+j<=2};   /* the open half: 2 south-east, 3 south-west, 4 north-east, 5 north-west (j counts down from the north) */
+    for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!open(x,y))continue;const t=L.tiles[y*64+x],lq=g.liquid(x+.5,y+.5),inn=half[t.type];
+      for(let j=0;j<3;j++)for(let i=0;i<3;i++){if(inn&&!inn(i,j))continue;const px=X(x)+i,py=Y(y)+j;if(lq==='water')put(px,py,M.water[r(py*320+px)&1]);else if(lq==='lava')put(px,py,M.lava[r(py*320+px)&1]);else shade(px,py,2);}}
+    /* walls: a line in the solid square next to a floor */
+    for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!open(x,y))continue;const t=L.tiles[y*64+x],X0=X(x),Y0=Y(y),solid=(i,j)=>{const n=L.tiles[(y+j)*64+x+i];return !n||!n.type;};
+      if(solid(0,1)&&![2,3].includes(t.type))for(let i=0;i<3;i++)shade(X0+i,Y0-1,6);
+      if(solid(0,-1)&&![4,5].includes(t.type))for(let i=0;i<3;i++)shade(X0+i,Y0+3,6);
+      if(solid(1,0)&&![3,5].includes(t.type))for(let j=0;j<3;j++)shade(X0+3,Y0+j,6);
+      if(solid(-1,0)&&![2,4].includes(t.type))for(let j=0;j<3;j++)shade(X0-1,Y0+j,6);
+      if(half[t.type])for(let k=0;k<3;k++)shade(X0+k,Y0+(t.type===2||t.type===5?2-k:k),6);}
+    /* doors: a dark mark across the doorway */
+    for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!open(x,y))continue;const t=L.tiles[y*64+x],d=t.list.find(o=>o.id>=320&&o.id<336&&((o.id&7)!==7||o.found||o.id>=328));if(!d)continue;
+      for(let k=0;k<3;k++)d.heading&2?put(X(x)+1,Y(y)+k,44):put(X(x)+k,Y(y)+1,44);}
+    /* the notes written on the map (kept in the player's notes, in a 768-wide square) */
+    const F=this.F('FONT4X5P');if(F)for(const n of P.notes[g.no]||[])S.text(F,n[2],Math.round(M.x+n[0]/768*192),Math.round(M.y+n[1]/768*192)-5,45);
+    /* you: the yellow pin on your square */
+    const tx=Math.floor(P.x),ty=Math.floor(P.y),cx=X(tx),fy=Y(ty)+1;[[0,-4,18],[-1,-3,18],[0,-3,20],[1,-3,22],[0,-2,22],[0,-1,100],[0,0,102]].forEach(([i,j,v])=>put(cx+i,fy+j,v));
+    const FB=this.F('FONTBIG');if(FB)S.text(FB,String(g.no+1),M.num[0],M.num[1],45);}
+  mapClick(g,x,y,right){const M=this.L.map,hit=(a)=>x>=a[0]&&x<a[0]+a[2]&&y>=a[1]&&y<a[1]+a[3];
+    if(hit(M.close)||right){this.page.close();return;}if(hit(M.erase)){this.erasing=!this.erasing;return;}
+    if(x>=M.x&&x<M.x+192&&y>=M.y&&y<M.y+192){const X=(x-M.x)/192*768,Y=(y-M.y)/192*768;if(this.erasing){const N=g.P.notes[g.no]||[],i=N.findIndex(n=>Math.abs(n[1]-6-Y)<16&&X>n[0]-8&&X<n[0]+n[2].length*14);if(i>=0)N.splice(i,1);this.erasing=false;return;}if(this.page.note)this.page.note(X,Y);}}
+  frame(){if(!this.on)return;const g=this.page.game();if(!g||!g.P)return;
+    if(this.mapView){this.drawMap(g);this.S.rgba(this.img.data);this.ctx.putImageData(this.img,0,0);return;}const G=this.G,L=this.L,S=this.S,P=g.P,gr=n=>G.gr(n);
     S.pal=G.pals[L.pal]||G.pal;S.bitmap(G.bitmap(L.bg()));
     const [vx,vy,vw,vh]=L.view;for(let y=vy;y<vy+vh;y++)S.px.fill(0,y*320+vx,y*320+vx+vw);
     for(const [i,x,y] of L.dragons)S.blit(gr('DRAGONS')[i],x,y);
@@ -127,13 +163,15 @@ class Classic{
   /* ---------- the mouse on the screen ---------- */
   at(e){const r=this.cv.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};}
   down(e){e.preventDefault();const {x,y}=this.at(e),L=this.L,g=this.page.game();if(!g||!g.P)return;const right=e.button===2;
+    if(this.mapView){this.mapClick(g,x,y,right);return;}
     const pick=m=>{if(m==='options'){this.page.menu();return;}this.mode=this.mode===m?null:m;};
     if(L.icons)for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h)return pick(m);}
     if(L.block)for(const [m,cx,cy,w,h] of L.block.cells)if(x>=L.block.x+cx&&x<L.block.x+cx+w&&y>=L.block.y+cy&&y<L.block.y+cy+h)return pick(m);
     const hit=(px,py,w,h)=>x>=px&&x<px+(w||16)&&y>=py&&y<py+(h||16);
     if(L.runes){const sb=L.runes.shelfBox;if(hit(sb[0],sb[1],sb[2],sb[3])){if(right)g.P.shelf=[];else if(this.page.cast)this.page.cast();return;}}
-    if(this.panel==='runes'){const Ru=L.runes,RU=root.UWRules.RUNES;for(let i=0;i<RU.length;i++)if(g.P.runes.includes(RU[i])&&hit(Ru.x+(i&3)*Ru.dx,Ru.y+(i>>2)*Ru.dy,16,15)){const P=g.P;if(P.shelf.length>=3)P.shelf=[];P.shelf.push(RU[i]);return;}
-      if(hit(Ru.at[0],Ru.at[1]+96,83,18)||right)this.panel=null;return;}
+    if(this.panel==='runes'){const Ru=L.runes,RU=root.UWRules.RUNES;for(let i=0;i<RU.length;i++)if(g.P.runes.includes(RU[i])&&hit(Ru.x+(i&3)*Ru.dx,Ru.y+(i>>2)*Ru.dy,16,15)){const P=g.P;if(right||this.mode==='look'){g.look(g.make(232+i));return;}if(P.shelf.length>=3)P.shelf=[];P.shelf.push(RU[i]);return;}
+      /* the picture of a rune going into the bag, under them, takes the runes off the shelf; the chain goes back to the body */
+      if(hit(Ru.at[0],Ru.at[1]+96,83,18)){g.P.shelf=[];return;}const c=L.chain;if(hit(c[0],c[1],c[2],c[3]))this.panel=null;return;}
     if(this.panel==='stats'){const T=L.stats;if(hit(...T.up))this.skillTop=(this.skillTop|0)-1;else if(hit(...T.down))this.skillTop=(this.skillTop|0)+1;else{const c=L.chain;if(hit(c[0],c[1],c[2],c[3]))this.panel=null;}return;}
     for(const s in L.slots)if(hit(...L.slots[s])){this.slot(g,this.side(s,g.P),right);return;}
     if(this.box3()&&L.bag){const Bg=L.bag,BT=this.G.gr('BUTTONS'),all=this.bagAll(g);
