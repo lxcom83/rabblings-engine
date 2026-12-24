@@ -170,8 +170,10 @@ function create(ctx){
  function clear(sp){const u=sp.userData;let [x,y]=here(),n=0;
   while((x!==u.gx||y!==u.gy)&&n++<24){let nx=x,ny=y;if(Math.abs(u.gx-x)>=Math.abs(u.gy-y))nx+=Math.sign(u.gx-x);else ny+=Math.sign(u.gy-y);
    if(ctx.wallBetween(x,y,nx,ny))return false;x=nx;y=ny;}return true;}
+ /* what may strike the party may be struck back: round a corner either way about, though the straight look past it is shut */
+ const open=sp=>reach(sp)||clear(sp);
  /* the monster under the crosshair: in front, in sight, nearest the middle of the view */
- function aim(){let best=null,bs=1e9;for(const sp of nearFoes(9)){const o=Math.abs(offView(sp));if(o>0.32||!clear(sp))continue;const sc=o*4+far(sp)*.15;if(sc<bs){bs=sc;best=sp;}}return best;}
+ function aim(){let best=null,bs=1e9;for(const sp of nearFoes(9)){const o=Math.abs(offView(sp));if(o>0.32||!open(sp))continue;const sc=o*4+far(sp)*.15;if(sc<bs){bs=sc;best=sp;}}return best;}
  const eye=()=>{const v=new THREE.Vector3();ctx.camera.getWorldPosition(v);v.y-=0.25;return v;};
  const mid=sp=>sp.position.clone();
  /* monsters glide from square to square instead of jumping */
@@ -200,7 +202,7 @@ function create(ctx){
  function attack(at,quiet){if(style()!=='mm6'){return;}if(game.busy)return;
   if(quiet&&!at&&!M.target&&!aim())return;
   const m=who();if(!m){ctx.toast(M.turns?'Everyone has acted this turn.':'Everyone is still recovering.');return;}
-  const sp=at||M.target||aim();if(!sp){if(!quiet)ctx.toast('Nothing to attack ahead.');return;}if(!clear(sp)){ctx.toast('Something is in the way.');return;}
+  const sp=at||M.target||aim();if(!sp){if(!quiet)ctx.toast('Nothing to attack ahead.');return;}if(!open(sp)){ctx.toast('Something is in the way.');return;}
   const f=foeOf(sp);
   if(reach(sp)){used(m);ctx.playSwing&&ctx.playSwing();lands(sp,memberHit(m,f),m,0);return;}
   const bow=ctx.bowDie(m),F=FX();
@@ -226,7 +228,7 @@ function create(ctx){
   if((ctx.onAll&&ctx.onAll[n])||sp.do||sp.buff){if(game.busy)return;game.busy=true;return Promise.resolve(ctx.castWorld(m,n,true)).then(ok=>{if(ok)used(m);}).finally(()=>{game.busy=false;});}
   if(m.sp<cost){ctx.toast(m.name+' hasn\'t the spell points for '+n+'.');return;}
   const atk=ctx.spellAttack?ctx.spellAttack(n,m):{all:!!sp.all,roll:()=>ctx.dice(sp.all||sp.one)};
-  const tg=atk.all?nearFoes(9).filter(x=>clear(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&clear(x));
+  const tg=atk.all?nearFoes(9).filter(x=>open(x)&&inView(x)):[at||M.target||aim()].filter(x=>x&&open(x));
   if(!tg.length){ctx.toast('Nothing in sight to cast '+n+' at.');return;}
   if(ctx.payFor&&!ctx.payFor(m,n))return;if(!ctx.payFor)m.sp-=cost;used(m);const kind=SPELL_FX[n]!==undefined?SPELL_FX[n]:1,F=FX(),gen=game.gen;
   for(const x of tg){const fx=foeOf(x),h=atk.hit?atk.hit(fx.st,fx):{dmg:atk.roll()},dmg=h.dmg;if(F)F.shot(eye(),()=>x.visible?mid(x):null,kind,12*S/4,()=>{if(gen===game.gen)lands(x,dmg,m,kind,n,h);});else lands(x,dmg,m,kind,n,h);}}
@@ -245,7 +247,7 @@ function create(ctx){
  /* a step in turn-based mode spends the party's turn (as the game's action points do): every ready hero is marked done,
     and control passes to the monsters, so you can edge away but not simply outrun them */
  function endPartyTurn(){if(Q.ending)return;Q.ending=true;for(const m of up())Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();XeenClock.cancel(Q.timer);Q.timer=XeenClock.later(advance,120);}
- function actors(){const dd=D(),out=up().filter(able);for(const sp of nearFoes(dd.engage+3))if(reach(sp)||clear(sp))out.push(sp);return out;}
+ function actors(){const dd=D(),out=up().filter(able);for(const sp of nearFoes(dd.engage+3))if(open(sp))out.push(sp);return out;}
  function nextOf(a){if(!Q.at.has(a))Q.at.set(a,Q.clock+(a.userData?Math.random()*monRec(a.userData):Math.max(0,(ready.get(a)||0)-now()))/1000);return Q.at.get(a);}
  function order(){return actors().map(a=>[nextOf(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
  function advance(){XeenClock.cancel(Q.timer);if(!M.turns)return;const all=order(),a=all[0];
@@ -305,7 +307,7 @@ function create(ctx){
 
  // ---------- the strip along the bottom in a Day of the Destroyer fight ----------
  /* monsters close enough to get at the party (no resting, the strip shows) */
- function threat(){return nearFoes(D().engage+1).some(sp=>!sp.userData.dead&&(reach(sp)||clear(sp)));}
+ function threat(){return nearFoes(D().engage+1).some(sp=>!sp.userData.dead&&open(sp));}
  function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat()),B=document.body.classList,frame=B.contains('lay-classic')&&B.contains('lay-on');
   /* in Xeen's frame a light round the face tells whose turn it is */
   {const at=show&&frame?party().indexOf(who()):-1;for(const f of document.querySelectorAll('#lay-classic .lay-hot[data-face]'))f.classList.toggle('acts',+f.dataset.face===at);}
