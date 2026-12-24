@@ -22,12 +22,12 @@ prop(5,29,'brazier');prop(5,33,'brazier');prop(9,29,'mana');
 room('door1',rect(10,30,11,32),{name:'Door',moves:'door',ceiling:11,wall:'KOVEN',light:140});
 
 // ---------- 2. the gantry: a railed bridge over a lava hall; the middle span falls in behind you ----------
-room('gantry1',rect(11,30,17,32),{name:'Gantry',ceiling:26,light:190,wall:'KOVEN',surface:IRON});
-room('gantry2',rect(17,30,23,32),{name:'Gantry, the weak span',ceiling:26,light:190,wall:'KOVEN',surface:IRON});
-room('gantry3',rect(23,30,33,32),{name:'Gantry',ceiling:26,light:190,wall:'KOVEN',surface:IRON});
+room('gantry1',rect(11,30,17,32),{name:'Gantry',ceiling:26,light:230,glow:'pulse',wall:'KOVEN',surface:IRON});
+room('gantry2',rect(17,30,23,32),{name:'Gantry, the weak span',ceiling:26,light:230,glow:'pulse',wall:'KOVEN',surface:IRON});
+room('gantry3',rect(23,30,33,32),{name:'Gantry',ceiling:26,light:230,glow:'pulse',wall:'KOVEN',surface:IRON});
 room('lavaN',rect(11,22,33,30),{name:'Lava hall',floor:-6,ceiling:26,light:230,glow:'pulse',wall:'KOVEN',surface:LAVA});
-room('ash2',rect(29,32,31,34),{name:'Ash step',floor:-4,ceiling:26,light:200,wall:'KOVEN',surface:DIRT});
-room('ash1',rect(31,32,33,34),{name:'Ash step',floor:-2,ceiling:26,light:200,wall:'KOVEN',surface:DIRT});
+room('ash2',rect(29,32,31,34),{name:'Ash step',floor:-4,ceiling:26,light:230,glow:'pulse',wall:'KOVEN',surface:DIRT});
+room('ash1',rect(31,32,33,34),{name:'Ash step',floor:-2,ceiling:26,light:230,glow:'pulse',wall:'KOVEN',surface:DIRT});
 room('lavaS',[[11,32],[29,32],[29,34],[33,34],[33,40],[11,40]],{name:'Lava hall',floor:-6,ceiling:26,light:230,glow:'pulse',wall:'KOVEN',surface:LAVA});
 {const P=m.drawn.points,at=(x,y)=>Dr.pointAt(m,x,y),rail=(x0,y0,x1,y1)=>{const S=Dr.sides(m).list.filter(s=>{const a=P[s.a],b=P[s.b];return a[1]===y0&&b[1]===y0&&Math.min(a[0],b[0])>=x0&&Math.max(a[0],b[0])<=x1;});for(const s of S)Dr.setWall(m,s.a,s.b,'rail');};
  rail(11,30,17,30);rail(11,32,17,32);rail(23,30,33,30);rail(23,32,29,32);}
@@ -60,13 +60,13 @@ function round(R,a,b,c){const q=[[R,1],a,b,c,[1,R]],out=[];   // one quarter, mi
   for(const [sx,sy,flip] of [[1,-1,false],[-1,-1,true],[-1,1,false],[1,1,true]]){const l=q.map(([x,y])=>[cx+sx*x,cy+sy*y]);if(flip)l.reverse();out.push(...l);}return out;}
 const OUT=round(9,[8.25,3.5],[6.25,6.25],[3.5,8.25]),PIT=round(5.5,[5,2],[4,4],[2,5]);   // they start at the east flat's north end and go round by the north
 const arc=(L,from,to)=>{const i=L.findIndex(p=>p[0]===from[0]&&p[1]===from[1]),o=[];for(let k=i;;k=(k+1)%L.length){o.push(L[k]);if(L[k][0]===to[0]&&L[k][1]===to[1])break;}return o;};
-const kiln={ceiling:34,light:165,wall:'KOVEN',surface:BRICK};
+const kiln={ceiling:34,light:180,wall:'KOVEN',surface:BRICK};
 room('sillW',rect(51,30,54.5,32),Object.assign({},kiln,{name:'Great Kiln'}));room('sillE',rect(65.5,30,69,32),Object.assign({},kiln,{name:'Great Kiln'}));
 room('ringN',[...arc(OUT,[69,30],[51,30]),...arc(PIT,[65.5,30],[54.5,30]).reverse()],Object.assign({},kiln,{name:'Great Kiln, north walk'}));
 room('ringS',[...arc(OUT,[51,32],[69,32]),...arc(PIT,[54.5,32],[65.5,32]).reverse()],Object.assign({},kiln,{name:'Great Kiln, south walk'}));
 room('island',rect(58.5,29.5,61.5,32.5),{name:'The island',ceiling:34,light:220,glow:'flicker',wall:'KCARVE',surface:CARVE});
-room('liftW',rect(54.5,30,58.5,32),{name:'Lift',moves:'lift',low:-5,speed:1,ceiling:34,light:200,wall:'KCARVE',surface:IRON});
-room('liftE',rect(61.5,30,65.5,32),{name:'Lift',moves:'lift',low:-5,speed:1,ceiling:34,light:200,wall:'KCARVE',surface:IRON});
+room('liftW',rect(54.5,30,58.5,32),{name:'Lift',moves:'lift',low:-5,speed:1,ceiling:34,light:180,wall:'KCARVE',surface:IRON});
+room('liftE',rect(61.5,30,65.5,32),{name:'Lift',moves:'lift',low:-5,speed:1,ceiling:34,light:180,wall:'KCARVE',surface:IRON});
 const pit={name:'Kiln pit',floor:-5,ceiling:34,light:240,glow:'pulse',wall:'KOVEN',surface:LAVA};
 room('pitN',[...arc(PIT,[65.5,30],[54.5,30]),[58.5,30],[58.5,29.5],[61.5,29.5],[61.5,30]],pit);
 room('pitS',[...arc(PIT,[54.5,32],[65.5,32]),[61.5,32],[61.5,32.5],[58.5,32.5],[58.5,32]],pit);
