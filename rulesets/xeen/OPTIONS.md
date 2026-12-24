@@ -15,11 +15,11 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 | `torch` | Torchlight | Even | Torchlight |
 | `map` | Map | Explored | Whole map |
 | `health` | Health | Gems | Numbers |
-| `fight` | Combat | Fight menu | Day of the Destroyer style |
+| `fight` | Combat | Fight menu | Alt-combat system |
 | `foes` | Monsters in a fight | Line up | Stay put |
 | `face` | When something attacks | Turn to face | Show where |
 | `films` | Films and title screen | Shown | Skipped |
-| `keys` | Keys | Xeen keys (WASD) | Day of the Destroyer keys |
+| `keys` | Keys | Xeen keys | Alt-combat keys |
 | `wide` | Full screen layout | Toolbar | Widescreen |
 
 `diff`, the difficulty, is one of `story` (Story), `adventurer` (Adventurer), `classic` (Classic), `expert` (Expert). `wide` counts only with `screen: r`, `torch` only with `light: r`, `foes` only with `fight: c`.
