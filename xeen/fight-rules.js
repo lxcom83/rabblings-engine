@@ -58,6 +58,10 @@ function turn(o){const key=(x,y)=>x+','+y,count=new Map(),moved=new Set(),shots=
 function inSight(dx,dy,f){const [fx,fy]=[[0,1],[1,0],[0,-1],[-1,0]][f],a=dx*fx+dy*fy,s=Math.abs(dx*fy-dy*fx);return a>=0&&a<=3&&s<=[0,1,1,2][a];}
 /* which of its pictures a monster shows: some run round and round, others sway there and back (09cc:14c0) */
 const picture=(n,step,sways)=>{n=Math.max(1,n);if(!sways||n<2)return step%n;const k=step%(2*n-2);return k<n?k:2*n-2-k;};
-const XeenFightRules={picture,order,targets,strike,brings,share,leaves,finder,turn,inSight,HATES};
+/* Swords of Xeen: the Source's guards (Annihilator, Autobot, GuardBots 1 to 3) shrug off every spell and every weapon but the Elder ones (and the Slayer), and those cut 30 deeper; a shot, even an Elder one, brings the 30 alone.
+   (its own program, 24f7:00c4) */
+const GUARDS=[2,3,145,146,147],sourceGuard=(side,index)=>side==='swords'&&GUARDS.includes(index);
+const onGuard=(dmg,weapon,shot)=>weapon>=34?(shot?0:dmg)+30:0;
+const XeenFightRules={sourceGuard,onGuard,picture,order,targets,strike,brings,share,leaves,finder,turn,inSight,HATES};
 if(typeof module!=='undefined'&&module.exports)module.exports=XeenFightRules;else root.XeenFightRules=XeenFightRules;
 })(typeof self!=='undefined'?self:this);

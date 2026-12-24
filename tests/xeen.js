@@ -66,6 +66,7 @@ assert.throws(()=>X.readCC(new Uint8Array([1,0,0]),'x.cc'),/too small|not a Xeen
  ok(R.targets({hates:4},P,lo)[0]===P[2]&&R.targets({hates:3},P,lo)[0]===P[0]&&R.targets({hates:15},P,lo).length===4&&R.targets({hates:16},P,hi)[0]!==P[3]&&!R.targets({hates:16},[P[1],P[3]],lo).length,'whom a monster goes for');
  const o={rnd:hi,ac:10,level:4,luck:()=>false,resists:()=>false,guard:()=>0,shield:0},st={strikes:2,damage:6,hitChance:40,dmgType:0};
  ok(R.strike(st,P[0],o).map(b=>b.dmg).join()==='12,12'&&R.strike(st,P[0],{...o,rnd:lo}).length===0,'a natural 20 strikes twice, a 1 not at all');
+ ok(R.sourceGuard('swords',2)&&R.sourceGuard('swords',147)&&!R.sourceGuard('swords',148)&&!R.sourceGuard('dark',2)&&R.onGuard(50,36,false)===80&&R.onGuard(50,40,true)===30&&R.onGuard(50,33,false)===0,'the guards of the Source fall to the Elder weapons only, which cut 30 deeper');
  ok(R.strike({...st,damage:1,strikes:1000,dmgType:1},P[0],{...o,rnd:lo})[0].dmg===1000&&R.strike({...st,dmgType:2},P[0],{...o,guard:k=>k==='fire'?5:0,shield:3})[0].dmg===4&&R.strike({...st,dmgType:2},P[0],{...o,guard:()=>99})[0].dmg===0,'elements always arrive, less what guards against them');
  {let mid=true;const roll=(a,b)=>{if(mid){mid=false;return 10;}return a;};ok(R.strike({...st,hitChance:8},P[0],{...o,ac:4,rnd:roll}).length===0,'armour stops a blow');}
  const v=h('Knight',{asleep:1},{gear:[{cat:'weapons',id:3,worn:1,bonus:0},{cat:'weapons',id:34,worn:0,bonus:0}]});ok(R.strike(st,v,{...o,rnd:lo}).length===1&&!v.cond.asleep,'a sleeper is always hit, and wakes');
