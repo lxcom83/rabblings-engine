@@ -87,7 +87,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     if(tab==='how'&&H&&hk.length){   /* the slider is always kept, and always first */
       const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Full Rabblings Engine</span>';
       const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.setAttribute('aria-label','Classic to Rabblings');const n=levelOf(hk,hval);
-      sl.value=n===null?hk.filter(k=>hval(k)==='r').length:n;sl.oninput=()=>{hk.forEach((k,i)=>P.put('how:'+k,H.set[k],i<+sl.value?'r':'c'));said='';draw();};
+      sl.value=n===null?hk.filter(k=>hval(k)==='r').length:n;sl.oninput=()=>{hk.forEach((k,i)=>P.put('how:'+k,H.set[k],i<+sl.value?'r':'c'));said='';mark();};sl.onchange=()=>{draw();const x=body.querySelector('input[type=range]');if(x)x.focus();};   /* redrawn when the drag ends, so the slider is not replaced under the player's hand */
       const note=document.createElement('p');note.className='rab-mnote';note.textContent=n===null?'Your own mix of the two.':n===0?'Classic: the game as it was made.':n===hk.length?'Every Rabblings improvement is on.':n+' of '+hk.length+' improvements on.';
       body.append(ends,sl,note);
       for(const o of H.opts){const r=row(o.name,P.has('how:'+o.k),o.why);r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);said='';draw();}));if(r._why)r.appendChild(r._why);body.appendChild(r);}}
@@ -110,7 +110,7 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     a.querySelector('button').focus();}
   const padOpen=()=>{const p=document.getElementById('rabpad');return !!(p&&getComputedStyle(p).display!=='none');};   /* the controls set-up panel takes the keys while it is open */
   /* while the menu is open, key presses go to the menu only: the game never sees them */
-  function keys(e){if(e.code===KEY){e.preventDefault();e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat){if(shown)close();else open();}return;}
+  function keys(e){if(e.code===KEY){e.preventDefault();e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat&&!padOpen()){if(shown)close();else open();}return;}
     if(!shown||padOpen())return;e.stopImmediatePropagation();
     if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();close();}}
   for(const ev of ['keydown','keyup','keypress'])addEventListener(ev,keys,true);
