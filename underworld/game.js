@@ -486,7 +486,9 @@ class Game{
   /* one step of play. inp: {fwd, side, turn, run, jump, up, down} each -1..1 or true */
   step(dt,inp){const P=this.P,M=this.R.movement;if(!P||P.dead||this.conv)return;dt=Math.min(dt,.05);this.clock+=dt;if(this.castWait>0)this.castWait-=dt;
     P.time+=dt*.1;                                         /* one second of play is six of the game's */
-    const boxes=(x,y)=>this.boxes(x,y).concat(this.bodies(x,y)),lq=P.z<=this.w.floorH(P.x,P.y)+.03?this.liquid(P.x,P.y):'',swim=lq==='water'&&!this.on('water_walk'),fly=this.on('fly'),lev=fly||this.on('levitate');
+    /* In water you swim, but, as in the original, only once you have moved there: a game loaded (or a player put) in water
+       stands upright at the usual eye height until the first step (seen on DOSBox in the first level's water channel). */
+    const boxes=(x,y)=>this.boxes(x,y).concat(this.bodies(x,y)),lq=P.z<=this.w.floorH(P.x,P.y)+.03?this.liquid(P.x,P.y):'',swim=lq==='water'&&!this.on('water_walk')&&(!!P.swimming||!!this.movedLast),fly=this.on('fly'),lev=fly||this.on('levitate');
     P.swimming=swim;P.yaw=(P.yaw+(inp.turn||0)*M.turn*dt+TAU)%TAU;
     const walking=inp.walk||(inp.run===false);let sp=(swim?M.swim:walking?M.walk:M.run)*(this.on('speed')?1.5:1);if(this.load()>P.maxload*.9)sp*=.7;let f=inp.fwd||0,s=inp.side||0;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}if(f<0)f*=(M.back||sp*.6)/sp;
     if(P.stun>0){P.stun-=dt;f=s=0;}
@@ -501,7 +503,7 @@ class Game{
       if(P.air||P.z>fl+.02){const sl=this.on('slow_fall');P.air=true;P.vz-=(sl?2:M.gravity)*dt;if(sl)P.vz=Math.max(P.vz,-1);const nz=P.z+P.vz*dt;if(P.vz>0&&this.w.stand(P.x,P.y,nz,M.body_radius,M.body_height,.05,boxes(P.x,P.y))===null)P.vz=0;else P.z=nz;
         if(P.z<=fl){const v=-P.vz;P.z=fl;P.vz=0;P.air=false;const lq2=this.liquid(P.x,P.y);if(lq2==='water'&&v>2)this.ui.fx('splash',P.x,P.y,P.z);else if(v>5.2){const d=Math.round((v-5.2)*7-P.skills.acrobat/3);if(d>0)this.hurt(d,'fall');}else if(v>1.5)this.ui.sound('land');}}
       else{P.z+=(fl-P.z)*Math.min(1,16*dt);if(Math.abs(fl-P.z)<.004)P.z=fl;}}
-    P.walk=(P.walk||0)+Math.hypot(P.x-ox,P.y-oy);if(!P.air&&Math.floor(P.walk/.75)!==this.foot){this.foot=Math.floor(P.walk/.75);if(l>0)this.ui.sound(swim?'swim':'step');}
+    this.movedLast=Math.hypot(P.x-ox,P.y-oy)>1e-4;P.walk=(P.walk||0)+Math.hypot(P.x-ox,P.y-oy);if(!P.air&&Math.floor(P.walk/.75)!==this.foot){this.foot=Math.floor(P.walk/.75);if(l>0)this.ui.sound(swim?'swim':'step');}
     if(lq==='lava'&&!lev){this.lavaT=(this.lavaT||0)-dt;if(this.lavaT<=0){this.lavaT=.8;const b=P.wear.feet;if(!(b&&/dragon/.test((this.R.obj.get(b.id)||{}).name||''))&&!this.G.uw2||this.G.uw2&&!this.on('fireproof'))this.hurt(this.R.survival.lava_damage,'lava');}}
     if(swim){P.swim+=dt;const S=this.R.survival;if(P.swim>S.drown_seconds+P.skills.swimming*S.drown_per_swimming){P.swim-=3;this.hurt(3,'drown');this.ui.flash('#2040c0');}}else P.swim=Math.max(0,P.swim-dt*3);
     const k=Math.floor(P.y)*64+Math.floor(P.x);if(k!==this.lastTile){const was=this.lastTile;this.lastTile=k;this.see();if(this.G.uw2&&was>=0)this.leave(was);this.tread(k);}
@@ -574,7 +576,7 @@ class Game{
     const un=(r,L)=>{if(typeof r==='number')return L?L.things[r]:null;let o=L&&r.i<1024&&r.i>=0?L.things[r.i]:null;if(!o||!L)o={i:r.i,next:0};F.forEach((k,j)=>{o[k]=r.f[j];});if(r.n)o.npc=Object.assign({},r.n);if(r.k)o.known=true;if(r.s)o.found=true;if(r.w)o.ward=r.w;if(r.c)o.kids=r.c.map(k=>un(k,L)).filter(Boolean);else if(o.i>=1024)o.kids=[];return o;};
     for(const [n,D] of Object.entries(S.L)){const L=this.level(+n);if(!L)continue;for(const [k,a,b,c,d] of D.t)Object.assign(L.tiles[k],{type:a,floor:b,ftex:c,wtex:d,changed:true});
       for(const [k,l] of D.l){const t=L.tiles[k];t.list=l.map(r=>{const o=un(r,L);if(!o)return null;o.tx=k&63;o.ty=k>>6;if(o.npc){this.wake(o);if(r.p)[o.fx,o.fy,o.fz]=r.p;}return o;}).filter(Boolean);}}
-    const P=S.P;P.vars=P.vars||new Array(256).fill(0);P.xclock=P.xclock||new Array(32).fill(0);P.quest=P.quest||{};P.pack=P.pack.map(r=>un(r,null));for(const k in P.wear)P.wear[k]=un(P.wear[k],null);this.P=P;this.L=this.levels.get(S.no)||this.level(S.no);this.no=S.no;this.w=this.L.world;this.lastTile=Math.floor(P.y)*64+Math.floor(P.x);P.dead=false;P.vx=P.vy=P.vz=0;
+    const P=S.P;P.vars=P.vars||new Array(256).fill(0);P.xclock=P.xclock||new Array(32).fill(0);P.quest=P.quest||{};P.pack=P.pack.map(r=>un(r,null));for(const k in P.wear)P.wear[k]=un(P.wear[k],null);this.P=P;this.L=this.levels.get(S.no)||this.level(S.no);this.no=S.no;this.w=this.L.world;this.lastTile=Math.floor(P.y)*64+Math.floor(P.x);P.dead=false;P.vx=P.vy=P.vz=0;P.swimming=false;this.movedLast=false;   /* a loaded game stands in water until the first step */
     this.ui.changed('level');this.ui.changed('inv');this.ui.changed('stats');}
 }
 const b2=b=>b.z1;
