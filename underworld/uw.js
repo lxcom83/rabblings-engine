@@ -149,7 +149,9 @@ function readModels(exe){let tab=-1,base=0;
           case 0x8c:{const v=P(vn(a));v[1]=NaN;V[vn(a+4)]=v;o=a+6;break;}          /* reaches up to the ceiling */
           case 0x7e:{const n=u16(exe,a),ix=[];for(let i=0;i<n;i++)ix.push(vn(a+2+i*2));face(ix);o=a+2+n*2;break;}
           case 0xa8:case 0xb4:case 0xce:{if(op===0xa8){tex=u16(exe,a);a+=2;}const n=u16(exe,a),ix=[],uv=[];for(let i=0;i<n;i++){ix.push(vn(a+2+i*6));uv.push([u16(exe,a+4+i*6)/65535,u16(exe,a+6+i*6)/65535]);}face(ix,uv,tex<0?0:tex);o=a+2+n*6;break;}
-          case 0xa0:case 0xd2:{if(op===0xa0){tex=u16(exe,a);a+=2;}face([0,1,2,3].map(i=>exe[a+i]>>3),[[0,0],[1,0],[1,1],[0,1]],tex<0?0:tex);o=a+4;break;}
+          /* a textured four-sided face: its four corners are vertex numbers, one byte each (not times eight as elsewhere: read that way
+             every corner was vertex 0, so the painting's picture and the levers' faces had no size) */
+          case 0xa0:case 0xd2:{if(op===0xa0){tex=u16(exe,a);a+=2;}face([0,1,2,3].map(i=>exe[a+i]),[[0,0],[1,0],[1,1],[0,1]],tex<0?0:tex);o=a+4;break;}
           case 0xb2:tex=u16(exe,a);o=a+2;break;
           case 0xba:run(o+u16(exe,a+2),depth+1);o=a+4;break;
           case 0xbc:col=u16(exe,a);shade=u16(exe,a+2);o=a+4;break;
