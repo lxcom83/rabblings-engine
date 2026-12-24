@@ -192,6 +192,7 @@ A thin per-game adapter is fine. A second copy of something the engine already p
 | `ui/options.js` | Options screen, including the Classic / Rabblings slider |
 | `ui/battlehud.js` | Combat HUD |
 | `ui/skin.js` | The shared interface skin and icon set, including the Rabblings badge |
+| `ui/menu.js` | The Rabblings badge and the one menu it opens: pause, the slider and its options, controls, a game's own settings, saves and mods, with nothing changed until Apply. How to add it to a game is in `ui/README.md` |
 | `ui/loadscreen.js` | The loading screen every game opens to: about this game, load your game, load mods, choose how to play |
 | `ui/roster.js` | Party and character lists |
 | `render/upscale.js` | Sprite and texture upscaling |
@@ -219,14 +220,14 @@ These are part of the standard, and they are built before the games that depend 
 | Save pictures and the header fields new in 1.8 | The settings in effect, and the optional small picture in exported saves, and separate version numbers for the wrapper and the game's data (today `version` is the data's) |
 | Original-save converters | Per game, where the format is known |
 | Multiplayer | Hot seat first, then turn-based online, then live play |
-| The Rabblings menu (`ui/menu.js`) | The badge and the one menu it opens in every game. Until it lands, each game keeps the way into its settings that it has now, and adds no new one of its own. A new game started before it lands uses its own plain settings screen and moves to the badge and menu when they land |
+| The badge and menu in every game | The menu itself exists (`ui/menu.js`). Each game adds it as its next piece of work, moves its own settings screen into it, and then removes the old one. Until a game has done so, it keeps the way into its settings that it has now. Still to come in the menu: drawing with the bronze skin pieces, and the controller's menu button |
 | Picture comparison tools | One shared tool that takes a screenshot of ours at a listed comparison point, lines it up with the original's, makes the difference picture and the measurements, and reports which pairs have changed since last time; and the contact sheet of everything decoded. Until it lands, the same steps are done by hand |
 | Mod loader brought up to the current rules | Size goals that warn instead of leaving files out, the safety limits, required metadata keys, settings, devices and dependencies. Until this lands, the loader still leaves out files over the size goals |
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
 
-**Changed in version 1.10:** the engine page's cards are cut to a name, one status line and a button; what to bring and where to buy move to the top of the game's loading screen; the loading screen gains a third step, an Original / Rabblings toggle with a note that it can be changed in the game from the badge; every game uses the one shared loading screen; and the screen tells the player about the badge. A game still loading files its own way is moved across as its next piece of work.
+**Changed in version 1.10:** the shared menu now exists as `ui/menu.js`, and every game is to add it; the engine page's cards are cut to a name, one status line and a button; what to bring and where to buy move to the top of the game's loading screen; the loading screen gains a third step, an Original / Rabblings toggle with a note that it can be changed in the game from the badge; every game uses the one shared loading screen; and the screen tells the player about the badge. A game still loading files its own way is moved across as its next piece of work.
 
 **Changed in version 1.9:** comparing against the original now covers the graphics, with a visual check that must be done before the engine owner is asked to look (see "Compare the graphics"); and every game opens its settings through the Rabblings badge (see "The Rabblings badge and menu"). The visual check applies to every game at once, live ones included: see "Working on the engine".
 
@@ -467,7 +468,7 @@ Because mods load in their own step, it does not matter whether a game arrives a
 
 - **It is the bronze Rabblings badge from the shared skin** (three drawings, listed below), generic Rabblings stock. No game draws its own, recolours it or swaps it for another icon.
 - **It sits in the top right corner** of the game, and of the loading screen. A game moves it only when the original's own screen has something the player needs in that corner, and then to the nearest free corner.
-- **It is always reachable.** By mouse or touch on the badge; by one key, the same in every game, that the original does not use; and by the menu button on a controller. The controller button and full touch support arrive with Stage 4; before that, mouse and key are enough.
+- **It is always reachable.** By mouse or touch on the badge; by one key, F10, the same in every game; and by the menu button on a controller. The controller button and full touch support arrive with Stage 4; before that, mouse and key are enough.
 - **Three drawings of it exist, and the more detailed one always comes first.** No drawing is shrunk below its range, because it turns into a smudge.
 
 | Drawing | Skin name | Used at | Where |

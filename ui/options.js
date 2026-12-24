@@ -32,14 +32,14 @@ function create(cfg){
         b.onclick=()=>{set[o.k]=v;change(o.k);draw(box);};row.appendChild(b);}
       box.append(h,w,row);}}
   return {get set(){return set;},draw,level};}
-/* A game's Classic / Rabblings options, kept and put into effect: RabOptions.game(game, opts, apply) -> {set, get(k), choose(k, 'c'|'r'), level(), mode(), set('c'|'r')}
+/* A game's Classic / Rabblings options, kept and put into effect: RabOptions.game(game, opts, apply) -> {set, get(k), choose(k, 'c'|'r'), level(), mode(), all('c'|'r'), opts}
    opts as for create; apply(set, changedKey) is called once at once and again on every change, so the game only has to
    do what each setting says. Everything starts on Classic. The panel that shows them (create's draw) is opened by the game. */
 function game(name,opts,apply){const P=create({key:'rabblings.'+name+'.how',opts,onChange:(s,k)=>{if(apply)apply(s,k);}});
   if(apply)try{apply(P.set,null);}catch(e){console.error(e);}
-  return {get set(){return P.set;},get:k=>P.set[k]==='r',choose(k,v){if(!opts.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;P.set[k]=v;try{localStorage.setItem('rabblings.'+name+'.how',JSON.stringify(P.set));}catch(e){}if(apply)apply(P.set,k);return true;},level:P.level,draw:P.draw,
+  return {opts,get set(){return P.set;},get:k=>P.set[k]==='r',choose(k,v){if(!opts.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;P.set[k]=v;try{localStorage.setItem('rabblings.'+name+'.how',JSON.stringify(P.set));}catch(e){}if(apply)apply(P.set,k);return true;},level:P.level,draw:P.draw,
     /* the two ends at once, for the loading screen's Original / Rabblings toggle */
-    mode(){const n=opts.filter(o=>P.set[o.k]==='r').length;return n===0?'c':n===opts.length?'r':'mix';},set(v){for(const o of opts)this.choose(o.k,v);}};}
+    mode(){const n=opts.filter(o=>P.set[o.k]==='r').length;return n===0?'c':n===opts.length?'r':'mix';},all(v){for(const o of opts)this.choose(o.k,v);}};}
 /* The same two ends for a game whose options are not set up until it starts: RabOptions.ends(game, keys) -> {mode(), set('c'|'r')}
    reads and writes the same kept settings as RabOptions.game(game, ...), which picks them up when the game starts. */
 function ends(name,keys){const key='rabblings.'+name+'.how',read=()=>{try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&typeof v==='object')return v;}catch(e){}return {};};

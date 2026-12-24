@@ -57,6 +57,7 @@ The engine builds every world from three kinds of map, joined by doorways:
 node tests/wad_fixture.js <dir>
 NODE_PATH=<folder with three> node tests/wad.js
 python3 tests/wad_lab.py <dir> <three r128 three.min.js>
+node tests/menu.js
 node tests/underworld.js
 node tests/doom.js
 node tests/shared.js

@@ -31,7 +31,7 @@ async function take(list){const say=m=>{$('loadmsg').textContent=m;};say('Readin
     say(newMods?'The .yaml files were not loaded: a mod goes in a MODS folder, one folder per mod, in Step 2.':'');const one=['uw1','uw2'].filter(g=>games[g]);if(one.length===1&&!take.noFront)front(one[0]);else showTitle();}
   catch(e){console.error(e);say('Could not read the files: '+e.message);}}
 /* Step 1 and Step 2 of the shared loading screen (ui/loadscreen.js) */
-RabLoad.create({box:$('loadbox'),game:'underworld',how:{mode:()=>view&&view.HOW?view.HOW.mode():RabOptions.ends('underworld',['view','textures']).mode(),set:v=>view&&view.HOW?view.HOW.set(v):RabOptions.ends('underworld',['view','textures']).set(v)},
+RabLoad.create({box:$('loadbox'),game:'underworld',how:{mode:()=>view&&view.HOW?view.HOW.mode():RabOptions.ends('underworld',['view','textures']).mode(),set:v=>view&&view.HOW?view.HOW.all(v):RabOptions.ends('underworld',['view','textures']).set(v)},
  about:{"status": "The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to the first game's ending, with the original sound and music. Checked level by level against the originals. The second game's scheduled events now run from its own files. Classic play only so far: the modern options come later.", "bring": "your GOG copy's game.gog, which holds both games.", "buy": {"label": "Ultima Underworld 1+2 on GOG", "href": "https://www.gog.com/en/game/ultima_underworld_1_2"}},
  start:'Open Ultima Underworld',accept:'.gog,.iso,.bin,.ark,.gr,.tr,.dat,.xmi,.voc,.exe',
  titles:[{id:'uw',name:'Ultima Underworld I and II',needs:[['*.GOG','*.ISO','*.BIN','LEV.ARK']],note:'The GOG copy\'s game.gog holds both games. A folder with DATA, CRIT, SOUND and CUTS inside works too.'}],
