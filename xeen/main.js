@@ -326,6 +326,9 @@ function itemOff(){return side&&side.key==='swords'?6:0;}   /* Swords of Xeen nu
 /* an item number as a real item: weapons, armour and accessories (the game's other things and quest items stay marks) */
 function itemFromNo(n){const o=itemOff();if(n<35+o)return {cat:'weapons',id:n,mat:0,bonus:0,worn:0,v:2};if(n<49+o)return {cat:'armour',id:n-35-o,mat:0,bonus:0,worn:0,v:2};if(n<60+o)return {cat:'jewellery',id:n-49-o,mat:0,bonus:0,worn:0,v:2};return null;}
 function carriesAny(n){return scriptHeroesAll().some(m=>carries(m,n))||has(0x15,n);}
+/* what a script means by a thing's number, with its material and marks: weapons, armour, jewellery, other things; null: a quest item. Swords has six more weapons (the Elder ones), so all behind them is 6 further on */
+function namedThing(n,mat,bonus,o){if(n<35+o)return {cat:'weapons',id:n,mat,bonus};if(n<49+o)return {cat:'armour',id:n-35-o,mat,bonus};if(n<60+o)return {cat:'jewellery',id:n-49-o,mat,bonus};
+ if(n<82+o){const k=n-60-o;return {cat:'other',mat:k,id:mat,bonus:k===10||k===11?1:3+Math.floor(Math.random()*8)};}return null;}
 function dropItemNo(n){const P=play(),o=itemOff(),is=g=>n<35+o?g.cat==='weapons'&&g.id===n:n<49+o?g.cat==='armour'&&g.id===n-35-o:n<60+o?g.cat==='jewellery'&&g.id===n-49-o:g.cat==='other'&&g.mat===n-60-o;
  const i=(P.pack||[]).findIndex(x=>x.g&&is(x.g));if(i>=0){P.pack.splice(i,1);return;}for(const m of scriptHeroesAll()){const j=(m.gear||[]).findIndex(is);if(j>=0){m.gear.splice(j,1);return;}}}
 function take(k,v){if(!k)return;const P=play();flagsMigrated(P);v=sideFlag(k,v);
@@ -1154,9 +1157,8 @@ async function runLines(sq,start,depth){
     const moved=i=>(sq.ev||mazeEvents(sq.maze.id)).lines.some(l=>l.op===16&&l.p[0]===i);   /* a heap of eight or more is not drawn yet (build3d.js), so nobody can fight it: those of it that no script moves don't stand in the way (Swords, maps 63 and 64) */
     const alive=i=>{if(P.killed&&P.killed.has(id+i))return false;if(!(P.spawned&&P.spawned.has(id+i))&&world&&world.heaped&&world.heaped.has(sq.maze.id+':'+i)&&!moved(i))return false;const q=(P.spawned&&P.spawned.get(id+i))||(mob&&mob.monsters[i]);return !!q&&!out(q.x)&&!out(q.y);};
     const any=p[0]===255?(mob?mob.monsters.some((x,i)=>alive(i)):false):alive(p[0]);if(!any)next=p[1];break;}   // go on only while the monster(s) live
-   case 44:{const id=p[0],P=play();if(!P.pack)P.pack=[];let g=null;   // a particular item (the game's numbering)
-    if(id<35)g={cat:'weapons',id,mat:p[1],bonus:p[2]};else if(id<49)g={cat:'armour',id:id-35,mat:p[1],bonus:p[2]};else if(id<60)g={cat:'jewellery',id:id-49,mat:p[1],bonus:p[2]};
-    else if(id<82)g={cat:'other',mat:id-60,id:p[1],bonus:(id-60===10||id-60===11)?1:3+Math.floor(Math.random()*8)};else{const t=give(0x15,id);if(t)toast(t);break;}
+   case 44:{const P=play();if(!P.pack)P.pack=[];const g=namedThing(p[0],p[1],p[2],itemOff());   // a particular item (the game's numbering)
+    if(!g){const t=give(0x15,p[0]);if(t)toast(t);break;}
     g.worn=0;g.v=2;if(lootOn()){loot().items.push(g);break;}const it={name:gearName(g),g,level:1};P.pack.push(it);toast('You find: '+it.name);break;}
    case 45:game.itemType=p[0];break;
    case 46:game.done.add(doneKey);return 'exit';                             // nothing more happens here
