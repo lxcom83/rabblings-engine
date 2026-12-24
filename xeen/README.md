@@ -27,7 +27,8 @@ Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, script
 - Shops, gates, chests and levers wait for the space bar or a tap on the view. Squares with flag 16 act by themselves.
 - Space at a locked door or grate picks it, B (or the frame's bash button) breaks it down.
 - Dark maps are black until someone casts Light. The map shows only the squares a Cartographer has stood on.
-- A fallen party goes back to its last save.
+- A fallen party goes back to the title, as in the original. Load there lists the ten places and, in empty ones, the automatic game and any put aside (ours).
+- The browser keeps the game by itself. Another game never takes that place before the one in it has been put aside; Settings, Saved games, plays those again or puts them in files.
 
 - Every screen is the original's own, drawn while you play from your files: the town's rooms, hero sheets, belongings, spells, quests and notes, the map, the control panel, fights, signs, messages and people. The same keys work, and every button can be tapped.
 - Fights run on the original's rules and screen: up to three monsters in the party's square, everyone in order of speed. Treasure is shared out once no monster is in view.

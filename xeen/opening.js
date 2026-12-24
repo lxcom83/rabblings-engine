@@ -26,7 +26,7 @@ function create(ctx){let from=FROM.title;const S=()=>root.XeenFilms,seen=Object.
  async function dream(){from=['INTRO.CC','DARK.CC','XEEN.CC'];if(!get('scene1.raw'))return;await player.run(f=>S().dream(f),{over:true,pal:'mm4.pal'});}
  const start=root.XeenStart.create({word:ctx.word,swords:ctx.swords,lines:n=>{const b=get(n);return b?root.RabText.decode(b).split('\0'):[];}});
  async function title(){let r=null;const sw=ctx.swords();for(;;){from=sw?FROM.swords:FROM.title;ctx.titleSong();
-   await player.run(f=>f.steady(async()=>{r=await start[sw?'swordsTitle':'title'](f,player.screen,{world:ctx.world(),places:ctx.places,seen});}),{own:true});if(!r)return null;if(!r.film)return r;await film(r.film,{score:1234567890});}}
+   await player.run(f=>f.steady(async()=>{r=await start[sw?'swordsTitle':'title'](f,player.screen,{world:ctx.world(),places:ctx.places,loads:ctx.loads,seen});}),{own:true});if(!r)return null;if(!r.film)return r;await film(r.film,{score:1234567890});}}
  return {film,way,dream,title,has,start,player,seen};}
 root.XeenOpening={create,FROM};
 })(window);
