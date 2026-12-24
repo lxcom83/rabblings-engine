@@ -137,10 +137,11 @@ class View{
   decal(o,tx,ty,v,am){const G=this.G,big=o.id===366||o.id===367;let t,w=.25,h=.25;
     if(big){const n=this.g.L.tex.walls[o.owner];t=this.texture((G.uw2?'t':'w')+n+'d',()=>G.walls[n]);w=h=1;}
     else if(o.id===358)t=this.texture('tm'+(20+(o.tex&7)),()=>G.gr('TMOBJ')[20+(o.tex&7)]);else if(o.id===353||o.id===354){const n=(o.id===353?4:12)+(o.flags&7);t=this.texture('tm'+n,()=>G.gr('TMOBJ')[n]);}else t=this.texture('tf'+(o.id&15),()=>G.gr('TMFLAT')[o.id&15]);
-    if(!t)return null;/* along the wall: a switch, lever, button or chain (368-383) sits at n/8 in the original (measured on DOSBox, first level: a pull chain at
-       4 is in the middle of its wall, a button at 3 three eighths along); other pictures keep (n + .5)/8 */
-    const sw=o.id>=368&&o.id<=383,edge=n=>n<=0?.004:n>=7?.996:(sw?n/8:(n+.5)/8),a=-o.heading*Math.PI/4;const cx=big?(o.heading&2?edge(o.x):o.heading&1?(o.x+.5)/8:.5):edge(o.x),cy=big?(o.heading&2?.5:o.heading&1?(o.y+.5)/8:edge(o.y)):edge(o.y);
-    const q={p:[],u:[],s:[],l:[]};this.quad(q,[[-w/2,0,0],[w/2,0,0],[w/2,0,h],[-w/2,0,h]],[[0,0],[1,0],[1,1],[0,1]],.95,am);const m=new THREE.Mesh(this.geo(q),this.mat(t,{two:true}));m.position.set(0,0,0);m.rotation.y=0;v.g.position.copy(V(tx+cx,ty+cy,o.z/32));v.g.rotation.y=a;
+    if(!t)return null;/* along the wall a small picture sits a sixteenth of a square to the right (as you face it) of (n + .5)/8: measured on DOSBox on the
+       first level, a chain at 4 on an east wall and a lever at 3 on a south wall at n/8, a button at 3 on a north wall and writings at 3 and 5
+       on west walls at (n + 1)/8 */
+    const edge=n=>n<=0?.004:n>=7?.996:(n+.5)/8,a=-o.heading*Math.PI/4;const cx=big?(o.heading&2?edge(o.x):o.heading&1?(o.x+.5)/8:.5):edge(o.x),cy=big?(o.heading&2?.5:o.heading&1?(o.y+.5)/8:edge(o.y)):edge(o.y);
+    const q={p:[],u:[],s:[],l:[]};this.quad(q,[[-w/2,0,0],[w/2,0,0],[w/2,0,h],[-w/2,0,h]],[[0,0],[1,0],[1,1],[0,1]],.95,am);const m=new THREE.Mesh(this.geo(q),this.mat(t,{two:true}));m.position.set(big?0:.0625,0,0);m.rotation.y=0;v.g.position.copy(V(tx+cx,ty+cy,o.z/32));v.g.rotation.y=a;
     /* a small picture's foot is at its height (the original: the chain, a button and a writing on the first level were drawn
        about 0.06 of a square higher than ours, which hung them from 0.06 above their height) */
     /* stand a hair off the wall, on the player's side */
