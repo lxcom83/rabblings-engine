@@ -115,6 +115,10 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('  ok',m);};
   {const pg=await (await b.newContext()).newPage();pg.on('pageerror',e=>errs.push(String(e.stack||e)));await pg.goto(url.replace('xeen/index.html','index.html'));const put=async n=>{await pg.setInputFiles('#files',{name:n,mimeType:'application/octet-stream',buffer:Buffer.from('nothing much')});await pg.waitForTimeout(200);return pg.innerText('#note');};
    ok(await put('XEEN.CC')==='Xeen now loads on its own page: press Open on its card.'&&/its own page/.test(await put('Dark.cur'))&&/its own page/.test(await put('GAME1.GOG')),'Xeen files dropped there are sent to its card');ok(!/own page/.test(await put('notes.txt')),'and nothing else is');
    ok(await pg.locator('a.go[href="xeen/index.html"]').count()===1,'its card opens the game');await pg.context().close();}
+  console.log('Modern looks, chosen on an earlier visit');
+  for(const screen of ['c','r']){const pg=await open(FX.playable(),{...CLASSIC,screen,look:screen,looks:'r'});await pg.waitForTimeout(600);
+   ok(await pg.evaluate(()=>{const G=RabGameLooks.current;return G.on&&!!G.looks;}),(screen==='c'?'Classic':'3D')+': the game starts with them on');
+   await pg.evaluate(()=>{SET.looks='c';applySet('looks');});await pg.waitForTimeout(300);ok(await pg.evaluate(()=>!RabGameLooks.current.on),'  and they can be turned off again');await pg.context().close();}
   console.log('Phone');
   {const pg=await open(FX.playable(),null,{viewport:{width:390,height:780},hasTouch:true,isMobile:true});ok(await pg.isVisible('#castbtn')&&await pg.isVisible('#questbtn'),'cast and quest buttons to tap');
    await pg.tap('#castbtn');await pg.waitForTimeout(300);ok(/cast/i.test(await pg.textContent('#msg')),'the cast button opens the spells');if(SHOTS)await pg.screenshot({path:path.join(SHOTS,'phone.png')});await pg.context().close();}
