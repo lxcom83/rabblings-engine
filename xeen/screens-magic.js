@@ -48,7 +48,7 @@ function create(H){
  async function window(f){s.start();try{return await f();}finally{s.stop();}}
  /* On whom? the hero's number, or -1 */
  const onWhom=()=>window(async()=>{s.open(16);s.text(16,W('On Whom?',O.forWhom));s.setButtons(FACES);s.show();let r=-1;for(;;){const k=await s.key();if(k===null||k==='Escape')break;const f=/^F([1-6])$/.exec(k);if(f&&+f[1]<=H.party().length){r=+f[1]-1;break;}}s.close(16);return r;});
- const element=()=>window(async()=>{s.open(15);s.text(15,W('\x01Which Element',O.whichKind));[[60,'F'],[90,'E'],[120,'C'],[150,'A']].forEach(([x],i)=>s.draw('belement.icn',i*2,x,92));
+ const element=()=>window(async()=>{s.open(15);s.text(15,W('\x01Which Element',O.whichKind));[[60,'F'],[90,'E'],[120,'C'],[150,'A']].forEach(([x],i)=>s.draw('element.icn',i*2,x,92));
   s.setButtons([[60,92,24,20,'F'],[90,92,24,20,'E'],[120,92,24,20,'C'],[150,92,24,20,'A']]);s.show();let r=null;for(;;){const k=await s.key();if(k===null||k==='Escape')break;r={F:'fire',E:'electricity',C:'cold',A:'poison'}[k];if(r)break;}s.close(15);return r;});
  const beacon=(name,x,y)=>window(async()=>{s.open(10);s.text(10,F(W("Lloyd's Beacon\n",O.beacon),name,x,y));
   s.draw('lloyds.icn',0,281,108);s.draw('lloyds.icn',2,242,108);s.setButtons([[281,108,24,20,'R'],[242,108,24,20,'S']]);s.show();let r=null;for(;;){const k=await s.key();if(k===null||k==='Escape')break;if(k==='R'||k==='S'){r=k;break;}if(k==='T'){r='S';break;}}s.close(10);return r;});

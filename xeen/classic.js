@@ -20,7 +20,7 @@ function create(ctx){
  const speech={until:0};
  const H={screen,side:ctx.side,party,rnd,purse:()=>{const p=P();if(p.bank===undefined){p.bank=0;p.bankGems=0;}return p;},word:(a,b)=>Pr.say(program,a,b),
   /* sounds. A keeper's mouth moves while the last one plays */
-  snd:n=>{speech.until=performance.now()+ctx.sound(n)*1000;},speaking:()=>performance.now()<speech.until,fx:n=>ctx.fx(n),
+  snd:n=>{speech.until=XeenClock.now()+ctx.sound(n)*1000;},speaking:()=>XeenClock.now()<speech.until,fx:n=>ctx.fx(n),
   /* heroes */
   able:HL.able,worst:HL.worst,condNames:HL.NAMES,maxHp:m=>m.maxHp,maxSp:m=>m.maxSp,level:m=>(m.level|0)+(m.levelTemp|0),stat:(m,i,base)=>ctx.stat(m,i,base),ac:(m,base)=>ctx.ac(m,base),
   age:(m,base)=>ctx.age(m,base),resist:(m,k)=>ctx.resist(m,k),skills:m=>(m.skills||[]).map((v,i)=>v?i:-1).filter(i=>i>=0),skillName:i=>root.XeenScript.SKILLS[i],thievery:m=>ctx.thievery(m),attacks:m=>ctx.attacks(m),

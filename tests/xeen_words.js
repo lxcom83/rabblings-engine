@@ -4,10 +4,12 @@
 const fs=require('fs'),path=require('path'),X=require('../xeen/xeen.js'),D=path.join(__dirname,'../xeen');let n=0;const bad=[];
 const plain=t=>t.replace(/\x0c(?:d|\d\d|%0?2?[du])|[\x04\x07\x09\x0b](?:\d{3}|%\d*d)|\x03[lcr]|[\x01\x02\x06\x08\x0d]/g,' ').replace(/%[+0-9]*l?[a-z]/g,' '),words=t=>(plain(t).toLowerCase().match(/[a-z][a-z']*/g)||[]);
 /* the strings of a program, comments and patterns left out, each with what stands just before it */
+/* the text a quoted piece of our code stands for */
+const unquote=raw=>raw.slice(1,-1).replace(/\\(x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|\r?\n|[\s\S])/g,(m,e)=>e[0]==='x'?String.fromCharCode(parseInt(e.slice(1),16)):e[0]==='u'&&e.length>1?String.fromCodePoint(parseInt(e.replace(/[u{}]/g,''),16)):({n:'\n',r:'\r',t:'\t',b:'\b',f:'\f',v:'\v',0:'\0','\n':'','\r\n':''})[e]??e);
 function strings(s){const out=[];let i=0,line=1,last='';while(i<s.length){const c=s[i];if(c==='\n')line++;
   if(c==='/'&&s[i+1]==='/'){while(i<s.length&&s[i]!=='\n')i++;continue;}if(c==='/'&&s[i+1]==='*'){const j=s.indexOf('*/',i+2);line+=(s.slice(i,j).match(/\n/g)||[]).length;i=j+2;continue;}
   if(c==='/'&&/[=(,:!&|?{};\n+]$|return$/.test(last.trimEnd()||'(')){let j=i+1,cls=false;for(;j<s.length&&s[j]!=='\n';j++){if(s[j]==='\\')j++;else if(s[j]==='[')cls=true;else if(s[j]===']')cls=false;else if(s[j]==='/'&&!cls)break;}i=j+1;last='x';continue;}
-  if(c==="'"||c==='"'||c==='`'){let j=i+1;for(;j<s.length&&s[j]!==c;j++)if(s[j]==='\\')j++;const raw=s.slice(i,j+1);let v=raw;try{v=(0,eval)(c==='`'?raw.replace(/\$\{[^`]*?\}/g,' '):raw);}catch(e){}out.push({v:String(v),line,before:s.slice(Math.max(0,i-24),i),raw:c!=='`'});line+=(raw.match(/\n/g)||[]).length;i=j+1;last='x';continue;}
+  if(c==="'"||c==='"'||c==='`'){let j=i+1;for(;j<s.length&&s[j]!==c;j++)if(s[j]==='\\')j++;const raw=s.slice(i,j+1);let v=raw;try{v=unquote(c==='`'?raw.replace(/\$\{[^`]*?\}/g,' '):raw);}catch(e){}out.push({v:String(v),line,before:s.slice(Math.max(0,i-24),i),raw:c!=='`'});line+=(raw.match(/\n/g)||[]).length;i=j+1;last='x';continue;}
   last=(last+c).slice(-12);i++;}return out;}
 const files=fs.readdirSync(D).filter(f=>/\.js$/.test(f)),all=[];
 for(const f of files)for(const s of strings(fs.readFileSync(path.join(D,f),'utf8'))){n++;all.push(Object.assign(s,{f}));const k=words(s.v).length;

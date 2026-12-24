@@ -18,9 +18,9 @@ function create(opts){const get=opts.get,mix=opts.mixer,known=new Map(),last=new
  /* a sound's length in seconds, 0 when the files don't have it; the mixer is given it the first time */
  function learn(key,bytes){if(known.has(key))return known.get(key);let n=0;try{const v=readVoc(bytes());if(v){mix.add(key,v.samples,v.rate);n=v.samples.length/v.rate;}}catch(e){}known.set(key,n);return n;}
  const file=name=>learn(name,()=>get(name.toLowerCase()+'.voc'));
- function start(key,vol,secs){mix.unlock();const h=mix.play(key,{vol:(vol==null?1:vol)*LOUD});if(h){going.add(h);setTimeout(()=>going.delete(h),secs*1000+200);}return h;}
+ function start(key,vol,secs){mix.unlock();const h=mix.play(key,{vol:(vol==null?1:vol)*LOUD});if(h){going.add(h);XeenClock.later(()=>going.delete(h),secs*1000+200);}return h;}
  /* the same sound over and over in a moment (six heroes struck at once) plays once; false when the files don't have it */
- function play(name,vol){if(!on||!name)return true;const t=performance.now();if(t-(last.get(name)||0)<90)return true;const n=file(name);if(!n)return false;last.set(name,t);start(name,vol,n);return true;}
+ function play(name,vol){if(!on||!name)return true;const t=XeenClock.now();if(t-(last.get(name)||0)<90)return true;const n=file(name);if(!n)return false;last.set(name,t);start(name,vol,n);return true;}
  /* how long a sound lasts, in seconds (0: not there, or sound is off) */
  const seconds=name=>on?file(name):0;
  /* one voice of a film: given the bytes itself, and can be stopped. {stop, seconds}, or null where there is no sound */

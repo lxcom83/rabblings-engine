@@ -12,7 +12,7 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
  /* a question with Y and N in a window */
  async function ask(s,t){s.open(21);s.draw('confirm.icn',0,129,112);s.draw('confirm.icn',2,185,112);s.text(21,t);if(!s.sprite('confirm.icn'))s.text(21,'\x03c\x0b050\t000Y / N\x03l');s.setButtons([[129,112,24,20,'Y'],[185,112,24,20,'N']]);s.show();
   for(;;){const k=await s.key();if(k==='Y'||k==='N'||k==='Escape'||k===null){s.close(21);return k==='Y';}}}
- async function note(s,t){s.open(6);s.text(6,'\x03c\x0b010\t000'+t);s.setButtons([]);s.show();await s.key();s.close(6);}
+ async function note(s,t){s.open(6);s.text(6,'\x03c\x0b010\t000'+t);s.setButtons([],'any');s.show();await s.key();s.close(6);}
  /* the Game Menu: ten places, each with its name, A or W for the kind of game, and the highest level in the party */
  async function gameMenu(s,mode,places,mark,behind){
   const ROWS=[1,2,3,4,5,6,7,8,9,0],TITLE={start:['=Start','Start'],load:['=Load','Load'],save:['=Save','Save']}[mode],empty=W('=Empty','Empty'),L=places.map(p=>p&&Object.assign({},p));let at=0,top=0;const rest=Math.max(0,L.length-10);   /* (ours) more than ten to load from: the arrows of the scroll show the others */
@@ -42,7 +42,7 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
   const beat=async(draw,n)=>{f.mark();s.forget();paint();draw&&draw();s.show();return await s.key(Math.max(1,n*1000/18.2));};
   f.pal('dark.pal');base();f.show();await f.fadeIn(4);let picture=true;
   for(;;){
-   if(picture){s.setButtons([]);while(!isKey(await beat(null,4)));picture=false;}
+   if(picture){s.setButtons([],'any');while(!isKey(await beat(null,4)));picture=false;}
    /* the options */
    const B=[['S',53],['L',78],['C',103],['O',128]];
    const menu=()=>{s.size(28,72,25,176,150);s.open(28);s.text(28,F(W(world?'Options\nWorld of Xeen':'Options\n%s of Xeen',world?O.optionsWorld:O.options),...(world&&s.isOpen?[]:['Darkside',117])));B.forEach(([,y],i)=>s.draw('start.icn',i*2,93,y));s.setButtons(B.map(([k,y])=>[93,y,134,20,k]));};
@@ -57,7 +57,7 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
    const other=()=>{s.size(28,72,25,176,75+more);s.open(28);s.text(28,F(W('Options\n%s of Xeen',O.options),world?'World':'Darkside',42+more));M.forEach(([,g],i)=>s.draw('special.icn',g,93,53+25*i));s.setButtons(M.map(([q],i)=>[93,53+25*i,134,20,q]));};
    for(;;){const q=await beat(other,3);if(q===null)continue;const m=M.find(x=>x[0]===q);if(m)return {film:m[2]};break;}}}
  /* Swords of Xeen's one title page (0616:0942): Start, Load, View Credits */
- async function swordsTitle(f,s,o){const page=()=>{s.forget();f.black();f.draw('start.int',0,0,0);f.draw('start.int',1,160,0);s.setButtons([[124,87,53,10,'S'],[126,98,47,10,'L'],[91,110,118,10,'V']]);s.show();};f.pal('scr.pal');page();await f.fadeIn(0x81);
+ async function swordsTitle(f,s,o){const page=()=>{s.forget();f.black();f.draw('start.int',0,0,0);f.draw('start.int',1,160,0);s.setButtons([[124,87,53,10,'S'],[126,98,47,10,'L'],[91,110,118,10,'V']],'must');s.show();};f.pal('scr.pal');page();await f.fadeIn(0x81);
   for(;;){page();const k=await s.key();if(k==='V'||k==='C'){await f.fadeOut(4);await swordsCredits(f,s);f.pal('scr.pal');page();await f.fadeIn(0x81);continue;}
    if(k!=='S'&&k!=='L')continue;const L=k==='L'?o.loads():o.places();if(k==='L'&&!L.some(Boolean)){await note(s,W('saved games to load',O.noneKept));continue;}
    const r=await gameMenu(s,k==='S'?'start':'load',L,0,page);if(r)return {go:k==='S'?'start':'load',...r};}}
@@ -66,8 +66,8 @@ function create(ctx){const W=ctx.word,F=root.XeenProgram.fmt;
   const P=['\x0b012\x03c\x0c35'+W('Published By New World','')+'\x0c17\n'+W('Developed By CAT','')+'\x03l\n\n\x0c01'+two('Design and Direction','Series Created by','Bill Fawcett','John Van Caneghem').replace('\t010','')+'\n\n'+two('Story Contributions','Producer & Manual','Ellen Guon','Dean Rettig')
     +'\n\n'+two('Programming & Ideas','Original Programming','David Potter','Mark Caldwell')+'\n\t020'+N('Rod Retterath')+'\t190'+N('Dave Hathaway')+'\n\n'+two('Manual Illustrations','Graphic Artists','Todd Cameron Hamilton','Jonathan P. Gwyn')+'\n\t020'+N('James Clouse')+'\t190'+N('Bonnie Long-Hemsath')+'\n\t190'+N('Julia Ulano')+'\n\t190'+N('Ricardo Barrera'),
    '\x0c05\x0b012\t000\x03l'+[['Sound Programming','Todd Hendrix'],['Music','Tim Tully'],['Quality Assurance Manager','Peter Ryu'],['Testers','Walter Johnson','Bryan Farina','David Baton','Jack Nalls']].map(([h,...n])=>'\n\t100'+N(h)+n.map(x=>'\n\t110'+N(x)).join('')).join('\n')];
-  s.forget();f.pal('dark.pal');f.raw('marb.raw');f.keep();s.setButtons([]);for(let i=0;i<2;i++){f.back();f.print(0,P[i]);s.show();if(!i)await f.fadeIn(0x81);await s.key();}await f.fadeOut(4);}
- async function credits(f,s){const T=ctx.lines('credits.bin');s.forget();f.raw('marb.raw');f.keep();s.setButtons([]);for(let i=0;i<4;i++){if(!T[i])continue;f.back();s.text(0,T[i]);s.show();await s.key();}}
+  s.forget();f.pal('dark.pal');f.raw('marb.raw');f.keep();s.setButtons([],'any');for(let i=0;i<2;i++){f.back();f.print(0,P[i]);s.show();if(!i)await f.fadeIn(0x81);await s.key();}await f.fadeOut(4);}
+ async function credits(f,s){const T=ctx.lines('credits.bin');s.forget();f.raw('marb.raw');f.keep();s.setButtons([],'any');for(let i=0;i<4;i++){if(!T[i])continue;f.back();s.text(0,T[i]);s.show();await s.key();}}
  return {title,swordsTitle,gameMenu,kind,credits};}
 root.XeenStart={create};
 })(window);

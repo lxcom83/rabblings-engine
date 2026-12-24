@@ -33,13 +33,13 @@ const FILM_INKS={5:31,11:66,38:25,39:49};   /* the film program's own inks where
 const SKIP={skip:true};
 function create(o){
  const INKS=root.XeenProgram.INKS.map((c,i)=>i in FILM_INKS?[0,FILM_INKS[i],FILM_INKS[i],FILM_INKS[i]]:c);
- const now=()=>performance.now()*api.speed;   /* tests may run the clock faster */
- const s=root.XeenScreen.create({art:n=>file(n),program:o.program,pal:()=>shown,rect:o.rect,id:'xfilm',inks:()=>api.own?null:INKS}),px=s.px,mask=s.mask;
+ const now=()=>XeenClock.now()*api.speed;   /* tests may run the clock faster */
+ const s=root.XeenScreen.create({art:n=>file(n),program:o.program,pal:()=>shown,rect:o.rect,typeIn:o.typeIn,boxUp:o.boxUp,id:'xfilm',inks:()=>api.own?null:INKS}),px=s.px,mask=s.mask;
  let goal=new Uint8Array(768),shown=new Uint8Array(768),back=new Uint8Array(W*H),backMask=new Uint8Array(W*H),scroll=[null,null],marked=0,pics=new Map(),low=171,skipping=true,words=null,ticker=null,line='',lost=new Set(),voices=new Map();
  function file(n){const b=o.get(n);if(!b)lost.add(n);return b;}
  const ticks=()=>Math.floor(now()/TICK);
  const scale=l=>{const p=new Uint8Array(768);for(let i=0;i<768;i++){const v=goal[i]*l>>7;p[i]=v<<2|v>>4;}return p;};
- async function nap(ms){let end=performance.now()+ms/api.speed;for(;;){if(api.dead)throw SKIP;const k=await s.key(Math.max(0,end-performance.now()));if(k!==null)hit(k);if(performance.now()>=end)return;}}
+ async function nap(ms){let end=XeenClock.now()+ms/api.speed;for(;;){if(api.dead)throw SKIP;const k=await s.key(Math.max(0,end-XeenClock.now()));if(k!==null)hit(k);if(XeenClock.now()>=end)return;}}
  let keys=[];function hit(k){if(skipping)throw SKIP;keys.push(k);}
  async function fade(from,to,step){for(let l=from;;){shown=scale(l);s.show();await nap(REFRESH);if(l===to)return;l=from<to?Math.min(to,l+step):Math.max(to,l-step);}}
  function sprite(n){let p=pics.get(n);if(p===undefined){const b=file(n);p=null;if(b)try{const S=root.XEEN.readSprite(b),f=[];p={count:S.count,get:(i,k)=>{const n=k==null?i:i+'/'+k;return n in f?f[n]:(f[n]=S.frame(i,k));}};}catch(e){}pics.set(n,p);}return p;}

@@ -159,7 +159,7 @@ function create(H){
   while(!r){const o=H.options(),on=v=>v?W('\x0c15on','\x0c15on\x0c11'):W('\x0c32off','\x0c32off\x0c11'),[X,Y]=s.windows(23);s.text(23,'\r');AT.forEach(([x,y,k])=>s.draw('cpanel.icn',{E:o.effects,M:o.music,T:o.text,P:o.speech}[k]?1:0,x,y));
    s.text(23,F(W('Control Panel',O.panel),
      F(W('load\t141DOS',O.panelKeys),on(o.effects),on(o.music),on(o.text),on(o.speech)),H.saveName()));
-   s.setButtons(AT.map(([x,y,k])=>[x,y,30,13,k]));s.show();const k=await s.key();
+   s.setButtons(AT.map(([x,y,k])=>[x,y,30,13,k,k==='W'?[108,y-1,100,15]:x<200?[94,y-1,74,15]:[167,y-1,79,15]]));   /* the last: a key with its name, for the phone */s.show();const k=await s.key();
    if(k==='E'||k==='M'||k==='T'||k==='P')H.setOption({E:'effects',M:'music',T:'text',P:'speech'}[k]);
    else if(k==='S'){if(H.inFight())await T.note(W('No Saving Allowed',O.noSaveNow));else await saved(H.save());}
    else if(k==='A'){if(H.inFight())await T.note(W('No Saving Allowed',O.noSaveNow));else r='saveas';}

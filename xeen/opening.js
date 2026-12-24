@@ -12,7 +12,7 @@ const NEEDS={dark:'pyramid2.raw',clouds:'groupo.vga',cloudsEnd:'endtext.end',dar
 function create(ctx){let from=FROM.title;const S=()=>root.XeenFilms,seen=Object.assign({},root.XeenSettings.get('seenFilms',{}));
  const note=k=>{seen[k]=1;root.XeenSettings.keep('seenFilms',Object.assign({},seen));};
  const get=n=>{for(const l of from){const a=ctx.archive(l),b=a&&a.get(n);if(b)return b;}return null;};
- const player=root.XeenFilm.create({get,rect:ctx.rect,program:ctx.text,words:ctx.words,digital:ctx.effects,fx:n=>ctx.effects()&&ctx.fx(n),voice:(n,b)=>ctx.effects()?ctx.snd.voice('film:'+from[0]+n,b):null,
+ const player=root.XeenFilm.create({get,rect:ctx.rect,typeIn:ctx.typeIn,boxUp:ctx.boxUp,program:ctx.text,words:ctx.words,digital:ctx.effects,fx:n=>ctx.effects()&&ctx.fx(n),voice:(n,b)=>ctx.effects()?ctx.snd.voice('film:'+from[0]+n,b):null,
   song:(n,b)=>{if(ctx.songs())ctx.music.play('film:'+n,b);},hush:ms=>ctx.music.fade(ms),volume:v=>ctx.music.setVolume(.5*v)});
  const has=k=>{from=FROM[k];return !!get(NEEDS[k]);};
  async function film(k,o={}){if(!has(k))return false;ctx.music.stop();ctx.music.setVolume(.5);
