@@ -69,7 +69,8 @@ function create(ctx){const B=root.RabBronze,mk=B.mk;let el=null,P=null,sig='',pl
   box.top.innerHTML='<div class="purse"></div><div class="where"></div><div class="when"></div>';box.compass.innerHTML='<img alt="" src="'+B.art('touch','face')+'"><b></b>';box.fight.innerHTML='<p></p><div></div>';
   box.mapbox.style.pointerEvents='auto';box.mapbox.style.cursor='pointer';box.mapbox.onclick=()=>ctx.act('map');document.body.appendChild(el);}
  let was=false;
- function place(){const yes=on();if(yes!==was){was=yes;document.body.classList.toggle('wide',yes);if(!yes){document.body.classList.remove('rab-bronze','floating','fightstrip');placed='';if(pad)pad.release();page.close();B.shutBook();}else sig='';}if(!yes)return false;build();
+ function place(){const yes=on();if(yes!==was){was=yes;document.body.classList.toggle('wide',yes);if(!yes){document.body.classList.remove('floating','fightstrip');if(!document.body.classList.contains('phone'))document.body.classList.remove('rab-bronze');   /* a screen folded to a phone's size is the phone's now */
+  placed='';if(pad)pad.release();page.close();B.shutBook();}else sig='';}if(!yes)return false;build();
   const key=[innerWidth,innerHeight,ctx.floating(),touch()].join();if(key===placed)return true;placed=key;P=measure();sig='';const f=P.kind==='framed',v=P.view,u=P.u;el.className='rab-play bronze '+P.kind;document.body.classList.add('rab-bronze');document.body.classList.toggle('floating',!f);
   vars({wf:P.font,wu:String(+u.toFixed(3))});
   put(box.under1,f?P.left:null);put(box.under2,f?P.right:null);put(box.under3,f?P.top:null);put(box.under4,f?P.strip:null);put(box.left,f?P.left:null);put(box.right,f?P.right:null);put(box.rim,f?v:null);if(f)Object.assign(box.rim.style,{width:v.w+6*u+'px',height:v.h+6*u+'px'});
