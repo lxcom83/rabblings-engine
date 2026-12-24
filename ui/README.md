@@ -41,11 +41,9 @@ const MENU = RabMenu.create({
 
 ## The turning pad (`ui/turnpad.js`)
 
-On-screen movement for every game that goes by squares: walk, turn a quarter, sidestep, use. `RabTurnPad.create({parent, form, size, step(id)})`, or `hold(id, down)` in place of `step` for a game that walks while a key is down.
+On-screen movement for every game that goes by squares: walk, turn a quarter, sidestep, use. `RabTurnPad.create({parent, form, width, step(id)})`, or `hold(id, down)` in place of `step` for a game that walks while a key is down.
 
-- `form: 'block'` for a phone held upright: nine keys in a rounded block (turn left, forward, turn right; sidestep left, use, sidestep right; turn around, back, map). `form: 'arc'` for a phone held sideways: six keys in a gentle arc (turn left, forward, turn right; sidestep left, back, sidestep right). `pad.set({form, size})` changes one into the other.
-- A game names what sits on a key with `keys: {map: {word: 'Camp', icon: 'icons/rest'}}`, and leaves one out with `keys: {around: false}`.
-- "Turn around" is one press; the game makes two quarter turns of it, at whatever two turns cost.
+- `form: 'round'` for a phone held upright: the wheel `touch/turn-pad`. Up and down walk, the sides sidestep, the upper corners turn, the compass is use, the lower corners are spare. `form: 'keys'` for a phone held sideways: six keys (`touch/key-...`) and two spare ones under them. `pad.set({form, width})` changes one into the other.
+- The spare keys are the game's: `spare: [{id: 'run', word: 'Run', icon: 'actions/move'}, null]`, and `pad.spare([...])` at any time, so that a fight can put something else there. Left empty they are blank and do nothing.
 - Real buttons, never under 48 pixels, that light when pressed and repeat while held. Call `pad.release()` when a menu opens, so nothing stays held.
-- The blank keys are the skin's tile with shapes of ours until the cut pictures are in: then set `BLANKS` and `AROUND` at the top of the file (`touch/key-c-1` to `-9`, `touch/key-b-1` to `-6`, `touch/turn-around`).
 - `node tests/turnpad.js` tries both forms.

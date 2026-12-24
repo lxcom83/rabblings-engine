@@ -1,66 +1,63 @@
 /* Rabblings Engine: on-screen movement for games that go by squares: walk, turn a quarter, sidestep, use. Shared by every grid dungeon. Our own code.
-   Two forms, from the owner's drawings: 'block', nine keys in a rounded block, for a phone held upright
-       turn left     forward   turn right
-       sidestep left   use     sidestep right
-       turn around    back     map
-   and 'arc', six keys in a gentle arc, for a phone held sideways: turn left, forward, turn right over sidestep left, back, sidestep right.
+   Two forms, drawn with the shared skin (ui/skin.js): 'round', the wheel, for a phone held upright: walk up and down, sidestep at the sides, turn in the upper
+   corners, use in the middle, two spare corners below. 'keys', six keys for a phone held sideways: turn left, forward, turn right over sidestep left, back,
+   sidestep right, and two spare keys under them.
 
      const pad=RabTurnPad.create({
        parent,                     the element it is drawn in
-       form: 'block' | 'arc',      size: 60   one key, in page pixels; never less than 48
+       form: 'round' | 'keys',     width: 200   how wide it may be, in page pixels; never less than it takes for every key to be 48
        step(id)                    one step: at once, and again and again while the key is held; or
        hold(id, down)              for a game that walks for as long as a key is down
-       first: 380, every: 190,     milliseconds before the first repeat, and between repeats (step only; use, around and map never repeat)
-       keys: {map:{word:'Camp', icon:'icons/rest'}, around:false},   what a game puts on a key instead (icon: skin group/name), or false to leave it out
-       paint(button, id, state) }) a game's own pictures; left out, the shared skin's (ui/skin.js). state: 'up', 'down', 'off', 'over'
-     pad.element, pad.set({form, size}), pad.enable(id, on), pad.release() (let go of everything: a menu opens), pad.width, pad.height
-   ids: tl fwd tr / left use right / around back map. "around" is one press; the game makes two quarter turns of it. Load ui/skin.js first. */
+       first: 380, every: 190,     milliseconds before the first repeat, and between repeats (step only; use and the spare keys never repeat)
+       words: {fwd:'March'},       other names for screen readers
+       spare: [{id:'run', word:'Run', icon:'actions/move', on:false}, null] })   what the game puts on the two spare keys, or nothing: then they are blank and dead
+     pad.element, pad.set({form, width}), pad.spare([a, b]) (at any time: walking and fighting may differ), pad.enable(id, on),
+     pad.release() (let go of everything: a menu opens), pad.width, pad.height
+   ids: fwd back tl tr (turn) left right (sidestep) use, and whatever the spare keys are given. Load ui/skin.js first. */
 (function(root){
 'use strict';
-/* the blank keys cut from the owner's drawing, by form, in reading order. null until they are in the skin: the keys are then buttons/tile with shapes of ours.
-   To swap them in: block:'touch/key-c-', arc:'touch/key-b-' */
-const BLANKS={block:null,arc:null},AROUND=null;   /* AROUND: 'touch/turn-around' when it is there; until then the turning arrow with 180 under it */
-const ROWS={block:[['tl','fwd','tr'],['left','use','right'],['around','back','map']],arc:[['tl','fwd','tr'],['left','back','right']]},IDS=ROWS.block.flat(),LEAST=48,GAP=4,ONCE=['use','around','map'];
-const KEYS={fwd:['Forward','touch/forward'],back:['Back','touch/back'],tl:['Turn left','touch/turn-left'],tr:['Turn right','touch/turn-right'],left:['Step left','touch/left'],right:['Step right','touch/right'],use:['Use','touch/use'],around:['Turn around',AROUND||'touch/turn-left'],map:['Map','icons/map']};
-const TILE={up:'tile',down:'tile-down',off:'tile-off',over:'tile-hi'};
-const ROUND={tl:'74% 8px 8px 8px',tr:'8px 74% 8px 8px',around:'8px 8px 8px 74%',map:'8px 8px 74% 8px',fwd:'26% 26% 8px 8px',back:'8px 8px 26% 26%',left:'26% 8px 8px 26%',right:'8px 26% 26% 8px',use:'8px'};
-/* where each key lies, in page pixels: {id:[x, y, size, degrees it leans]}, width, height */
-function places(form,size,without){const s=Math.max(LEAST,Math.round(size||60)),g=GAP,o={},no=new Set(without||[]);
- if(form==='arc'){const lean=9,side=Math.round(s*.24),apart=Math.round(s*.17)+g;   /* the outer keys lean outwards and hang lower, as fingers do */
-  const pad=Math.round(s*.08);ROWS.arc.forEach((row,j)=>row.forEach((id,i)=>{const in_=j?Math.round(s*.1):0;o[id]=[pad+i*(s+apart)+(i===0?in_:i===2?-in_:0),pad+j*(s+g+Math.round(s*.09))+(i===1?0:side),s,(i-1)*lean];}));
-  o.width=3*s+2*apart+2*pad;o.height=2*s+g+Math.round(s*.09)+side+2*pad;}
- else{ROWS.block.forEach((row,j)=>row.forEach((id,i)=>{o[id]=[i*(s+g),j*(s+g),s,0];}));o.width=o.height=3*s+2*g;}
- for(const id of no)delete o[id];return o;}
+const LEAST=48,GAP=4,MOVES=['tl','fwd','tr','left','back','right'],WORDS={fwd:'Forward',back:'Back',tl:'Turn left',tr:'Turn right',left:'Step left',right:'Step right',use:'Use'},
+ PIC={tl:'key-turn-left',fwd:'key-forward',tr:'key-turn-right',left:'key-left',back:'key-back',right:'key-right',spare0:'key-spare-l',spare1:'key-spare-r'};
+/* the wheel (touch/turn-pad), in parts of its width: the four keys, the compass, and the corners, whose reach runs over the ring to its outer edge */
+const A=.357,B=.643,R=.49,RIN=.215,WHEEL={fwd:[A,0,B-A,.305],back:[A,.695,B-A,.305],left:[0,A,.305,B-A],right:[.695,A,.305,B-A],use:[.305,.305,.39,.39]};
+const corner=(sx,sy)=>{const e=Math.sqrt(R*R-(.5-A)*(.5-A)),lo=.5-e,box=[sx<0?lo:B,sy<0?lo:B,A-lo,A-lo],P=[];const a0=Math.atan2(.5-A,e),a1=Math.PI/2-a0;
+ for(let i=0;i<=8;i++){const a=a0+(a1-a0)*i/8;P.push([.5+sx*R*Math.cos(a),.5+sy*R*Math.sin(a)]);}
+ const b0=Math.acos(Math.min(1,(.5-A)/RIN)),near=RIN>(.5-A)*Math.SQRT2;if(near)for(let i=0;i<=4;i++){const a=b0+(Math.PI/2-2*b0)*i/4;P.push([.5+sx*RIN*Math.cos(a),.5+sy*RIN*Math.sin(a)]);}else P.push([.5+sx*(.5-A),.5+sy*(.5-A)]);
+ return {box,poly:P.map(([x,y])=>[(x-box[0])/box[2],(y-box[1])/box[3]])};};
+const CORNERS={tl:corner(-1,-1),tr:corner(1,-1),spare0:corner(-1,1),spare1:corner(1,1)};
+/* where each key lies, in page pixels: {id:[x, y, w, h]}, width, height */
+function places(form,width){const o={};
+ if(form==='keys'){const s=Math.max(LEAST,Math.floor(((width||160)-2*GAP)/3)),W=3*s+2*GAP,sw=(W-2*GAP)/2,sh=Math.max(LEAST,Math.round(sw*164/260));
+  [['tl','fwd','tr'],['left','back','right']].forEach((row,j)=>row.forEach((id,i)=>{o[id]=[i*(s+GAP),j*(s+GAP),s,s];}));o.spare0=[0,2*(s+GAP),sw,sh];o.spare1=[W-sw,2*(s+GAP),sw,sh];o.width=W;o.height=2*(s+GAP)+sh;return o;}
+ const W=Math.max(Math.ceil(LEAST/(B-A)),Math.round(width||200));for(const id in WHEEL)o[id]=WHEEL[id].map(v=>v*W);for(const id in CORNERS)o[id]=CORNERS[id].box.map(v=>v*W);o.width=o.height=W;return o;}
 /* held down: a step at once, then again and again until it is let go. later/cancel: the game's own clock, if it has one */
 function repeater(o){const held=new Map(),later=o.later||((f,ms)=>setTimeout(f,ms)),cancel=o.cancel||(t=>clearTimeout(t));
  const again=(id,ms)=>held.set(id,later(()=>{if(!held.has(id))return;o.step(id);if(held.has(id))again(id,o.every||190);},ms));
- return {down(id){if(held.has(id))return;held.set(id,0);o.step(id);if(held.has(id)&&!ONCE.includes(id))again(id,o.first||380);},up(id){if(!held.has(id))return;cancel(held.get(id));held.delete(id);},stop(){for(const id of [...held.keys()])this.up(id);},get held(){return [...held.keys()];}};}
+ return {down(id){if(held.has(id))return;held.set(id,0);o.step(id);if(held.has(id)&&MOVES.includes(id))again(id,o.first||380);},up(id){if(!held.has(id))return;cancel(held.get(id));held.delete(id);},stop(){for(const id of [...held.keys()])this.up(id);},get held(){return [...held.keys()];}};}
 let styled=false;
-function style(){if(styled)return;styled=true;const s=document.createElement('style');s.textContent='.rab-turnpad{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}'+
- '.rab-turnpad button{position:absolute;box-sizing:border-box;padding:0;margin:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;color:#efe2c4;font:600 10px/1.1 Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}'+
- '.rab-turnpad button.ours{border:3px solid #a8743c;background:#2c3034 center/132% 132% no-repeat;box-shadow:0 0 0 1px #120c06,inset 0 0 0 1px #4a2f14,inset 0 2px 3px rgba(255,255,255,.18),0 2px 4px #000}'+
- '.rab-turnpad button.ours.over{border-color:#d8a45a}.rab-turnpad button.ours.down{border-color:#f0c878;box-shadow:0 0 0 1px #120c06,inset 0 2px 8px #000,0 0 7px #f0a848}.rab-turnpad button.ours.off{border-color:#5a4a38}'+
- '.rab-turnpad button.blank{background:center/100% 100% no-repeat}.rab-turnpad button.blank.over{filter:brightness(1.12)}.rab-turnpad button.blank.down{filter:brightness(1.35)}.rab-turnpad button.blank.off{filter:grayscale(.7) brightness(.65)}'+
- '.rab-turnpad button img{width:58%;height:58%;object-fit:contain;pointer-events:none;display:block}.rab-turnpad button.down img{transform:translateY(1px) scale(.95);filter:brightness(1.3)}.rab-turnpad button.off img{opacity:.45}.rab-turnpad button small{font-size:9px;pointer-events:none}'+
- '.rab-turnpad button:focus-visible{outline:2px solid #f0d890;outline-offset:1px}';document.head.appendChild(s);}
+function style(){if(styled)return;styled=true;const s=document.createElement('style');s.textContent='.rab-turnpad{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;filter:drop-shadow(0 2px 3px #000)}'+
+ '.rab-turnpad button{position:absolute;box-sizing:border-box;padding:0;margin:0;border:0;background:0 0/100% 100% no-repeat;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}'+
+ '.rab-turnpad button.over{filter:brightness(1.12)}.rab-turnpad button.down{filter:brightness(1.4);transform:translateY(1px) scale(.97)}.rab-turnpad button.lit{filter:brightness(1.3) sepia(.35) saturate(1.5)}.rab-turnpad button.off{filter:grayscale(.8) brightness(.6)}.rab-turnpad button.dead{cursor:default;pointer-events:none;visibility:hidden}.rab-turnpad[data-form=keys] button.dead{visibility:visible}'+
+ '.rab-turnpad button img{position:absolute;pointer-events:none;object-fit:contain;transform:translate(-50%,-50%)}.rab-turnpad button:focus-visible{outline:2px solid #f0d890}';document.head.appendChild(s);}
 function create(o){style();const el=document.createElement('div');el.className='rab-turnpad';el.setAttribute('role','group');el.setAttribute('aria-label','Movement');
- const mine=o.keys||{},without=IDS.filter(id=>mine[id]===false),B={},off=new Set(),down=new Set();let form=o.form||'block',size=o.size||60,at=null;
- const word=id=>(mine[id]&&mine[id].word)||KEYS[id][0],icon=id=>(mine[id]&&mine[id].icon)||KEYS[id][1],rep=o.step?repeater(o):null;
- const url=n=>{const i=n.indexOf('/'),g=n.slice(0,i),p=n.slice(i+1);return root.RabSkin?root.RabSkin.url(g,p):'../ui/skins/bronze/'+g+'/'+p+'.webp';};
- const look=(id,over)=>{const b=B[id],st=off.has(id)?'off':down.has(id)?'down':over?'over':'up',blank=BLANKS[form];for(const k of ['off','down','over'])b.classList.toggle(k,st===k);if(o.paint){o.paint(b,id,st);return;}
-  b.classList.toggle('blank',!!blank);b.classList.toggle('ours',!blank);b.style.borderRadius=blank?'0':form==='block'?ROUND[id]:'10px';b.style.backgroundImage='url("'+(blank?url(blank+(ROWS[form].flat().indexOf(id)+1)):url('buttons/'+TILE[st]))+'")';};
- const press=id=>{if(off.has(id)||down.has(id))return;down.add(id);look(id);if(rep)rep.down(id);else o.hold(id,true);},let_go=id=>{if(!down.delete(id))return;look(id);if(rep)rep.up(id);else o.hold(id,false);};
- for(const id of IDS){if(without.includes(id))continue;const b=B[id]=document.createElement('button');b.type='button';b.dataset.pad=id;b.title=word(id);b.setAttribute('aria-label',word(id));
-  if(!o.paint){const i=document.createElement('img');i.src=url(icon(id));i.alt='';i.draggable=false;i.onerror=()=>{b.textContent=word(id);};b.appendChild(i);if(id==='around'&&!AROUND&&!(mine.around&&mine.around.icon)){const t=document.createElement('small');t.textContent='180\u00b0';b.appendChild(t);}}
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId);}catch(x){}press(id);});
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>let_go(id));
-  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!down.has(id))look(id,true);});b.addEventListener('pointerleave',()=>{if(!down.has(id))look(id);});b.addEventListener('contextmenu',e=>e.preventDefault());
-  b.addEventListener('click',e=>{if(e.detail===0){press(id);setTimeout(()=>let_go(id),90);}});   /* from a keyboard or a screen reader: one step */
+ let form=o.form||'round',width=o.width,at=null,spare=[null,null];const keys={},off=new Set(),down=new Set(),rep=o.step?repeater(o):null,url=(g,n)=>root.RabSkin?root.RabSkin.url(g,n):'../ui/skins/bronze/'+g+'/'+n+'.webp';
+ const nameOf=k=>k.startsWith('spare')?spare[+k[5]]&&spare[+k[5]].id:k,look=(k,over)=>{const b=keys[k],q=k.startsWith('spare')?spare[+k[5]]:{};b.classList.toggle('dead',!q);b.classList.toggle('off',off.has(nameOf(k)));b.classList.toggle('down',down.has(k));b.classList.toggle('over',!!over&&!down.has(k));b.classList.toggle('lit',!!(q&&q.on)&&!down.has(k));};
+ const press=k=>{const id=nameOf(k);if(!id||off.has(id)||down.has(k))return;down.add(k);look(k);keys[k].sent=id;if(rep)rep.down(id);else o.hold(id,true);},let_go=k=>{if(!down.delete(k))return;look(k);const id=keys[k].sent;if(rep)rep.up(id);else o.hold(id,false);};
+ for(const k of [...MOVES,'use','spare0','spare1']){const b=keys[k]=document.createElement('button');b.type='button';b.dataset.pad=k;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId);}catch(x){}press(k);});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>let_go(k));
+  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')look(k,true);});b.addEventListener('pointerleave',()=>look(k));b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('click',e=>{if(e.detail===0){press(k);setTimeout(()=>let_go(k),90);}});   /* from a keyboard or a screen reader: one step */
   el.appendChild(b);}
- function lay(){at=places(form,size,without);el.style.width=at.width+'px';el.style.height=at.height+'px';el.dataset.form=form;
-  for(const id in B){const p=at[id],b=B[id];b.style.display=p?'':'none';if(p){Object.assign(b.style,{left:p[0]+'px',top:p[1]+'px',width:p[2]+'px',height:p[2]+'px',transform:p[3]?'rotate('+p[3]+'deg)':''});look(id);}}}
- lay();if(o.parent)o.parent.appendChild(el);const release=()=>{for(const id of [...down])let_go(id);};if(root.addEventListener)root.addEventListener('blur',release);
- return {element:el,set(n){release();form=n.form||form;size=n.size||size;lay();},enable(id,on){if(!B[id])return;if(on)off.delete(id);else{let_go(id);off.add(id);}B[id].disabled=!on;look(id);},release,redraw(){for(const id in B)look(id);},get width(){return at.width;},get height(){return at.height;},get form(){return form;}};}
-const api={create,places,repeater,KEYS,BLANKS,LEAST};
+ const name=(b,w)=>{b.title=w;b.setAttribute('aria-label',w);};for(const k of [...MOVES,'use'])name(keys[k],(o.words&&o.words[k])||WORDS[k]);
+ function setSpare(L){for(const k of ['spare0','spare1'])let_go(k);spare=[0,1].map(i=>(L&&L[i])||null);spare.forEach((q,i)=>{const b=keys['spare'+i];b.textContent='';b.disabled=!q;name(b,q?q.word:'');if(q&&q.icon){const im=document.createElement('img'),j=q.icon.indexOf('/');im.src=url(q.icon.slice(0,j),q.icon.slice(j+1));im.alt='';im.draggable=false;im.onerror=()=>im.remove();b.appendChild(im);}look('spare'+i);});icons();}
+ /* on the wheel a spare key's sign stands on the slate, not in the middle of its reach, which goes out over the ring */
+ function icons(){for(let i=0;i<2;i++){const im=keys['spare'+i].firstChild;if(!im||!im.style||!at)continue;const p=at['spare'+i],W=at.width;if(form==='round')Object.assign(im.style,{left:((i?.757:.243)*W-p[0])+'px',top:(.735*W-p[1])+'px',width:W*.15+'px',height:W*.15+'px'});else Object.assign(im.style,{left:'50%',top:'47%',width:'44%',height:'58%'});}}
+ function lay(){at=places(form,width);el.style.width=at.width+'px';el.style.height=at.height+'px';el.dataset.form=form;const wheel=form==='round';el.style.background=wheel?'url("'+url('touch','turn-pad')+'") 0 0/100% 100% no-repeat':'';
+  for(const k in keys){const b=keys[k],p=at[k];b.style.display=p?'':'none';if(!p)continue;Object.assign(b.style,{left:p[0]+'px',top:p[1]+'px',width:p[2]+'px',height:p[3]+'px'});
+   if(wheel){b.style.background='url("'+url('touch','turn-pad')+'") '+-p[0]+'px '+-p[1]+'px/'+at.width+'px '+at.width+'px no-repeat';b.style.clipPath=CORNERS[k]?'polygon('+CORNERS[k].poly.map(([x,y])=>(x*100).toFixed(1)+'% '+(y*100).toFixed(1)+'%').join(',')+')':k==='use'?'circle(50%)':'inset(0 round '+at.width*.04+'px)';}
+   else{b.style.background='url("'+url('touch',PIC[k]||'')+'") 0 0/100% 100% no-repeat';b.style.clipPath='';if(k==='use')b.style.display='none';}look(k);}icons();}
+ lay();setSpare(o.spare);if(o.parent)o.parent.appendChild(el);const release=()=>{for(const k of [...down])let_go(k);};if(root.addEventListener)root.addEventListener('blur',release);
+ return {element:el,set(n){release();form=n.form||form;width=n.width||width;lay();},spare:setSpare,enable(id,on){if(on)off.delete(id);else off.add(id);for(const k in keys)if(nameOf(k)===id){if(!on)let_go(k);keys[k].disabled=!on;look(k);}},release,get width(){return at.width;},get height(){return at.height;},get form(){return form;}};}
+const api={create,places,repeater,CORNERS,WORDS,LEAST};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabTurnPad=api;
 })(typeof window!=='undefined'?window:globalThis);
