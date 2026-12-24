@@ -8,7 +8,7 @@ const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
 const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;void main(){vU=uv;vS=sh;vL=lt;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;gl_Position=projectionMatrix*p;}';
 /* uMode: 0 the game's light steps, 1 smooth, 2 bright; 3 and 4 are for tests (distance, and the pictures unlit) */
 /* light as the game works it out: darkness (0 bright to 15 darkest, 16 black) starts at a level for the light you carry and
-   grows with distance; nothing shows past its reach. The pictures hold the game's colour numbers, not colours, and each
+   grows with distance (LIGHT.DAT's last step, 15, is black); nothing shows past its reach (as DOSBox shows). The pictures hold the game's colour numbers, not colours, and each
    darkness step turns a colour number into another through the game's own LIGHT.DAT table, as the original does (so dark
    colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
    16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the

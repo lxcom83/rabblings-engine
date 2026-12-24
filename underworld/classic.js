@@ -22,10 +22,27 @@ const LAYOUT={
     dragons:[[0,36,134],[1,36,145],[14,40,65],[18,228,134],[19,204,145],[32,224,65]],   /* DRAGONS.GR at rest */
     slots:{shoulder1:[245,13],shoulder2:[294,13],weapon:[242,34],shield:[296,34],ring1:[254,51],ring2:[285,51]},
     pack:{x:242,y:82,dx:19,dy:18,n:8},
-    weight:[304,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
+    weight:[305,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
     scroll:{x:16,y:170,w:288,lines:4,lh:7,font:'FONT5X6P',col:1,fill:[15,169,291,30,42],edges:[[0,11,169],[5,306,169]]},   /* the parchment: colour 42, SCRLEDGE.GR at each end */
-    chain:[272,121,10,18]},
+    chain:[272,121,10,18],noTalk:0},
+  uw2:{bg:()=>4,pal:0,                          /* BYT.ARK picture 4 */
+    view:[16,18,208,126],
+    lens:{cx:108,cy:68,fx:100,fy:83.5},         /* fitted to DOSBox screenshots of the second game, as the first */
+    compass:[94,148],eyes:[110,4],power:[113,151],
+    needle:{4:[115,148],5:[108,148],6:[102,149],7:[96,151],8:[94,153],9:[93,154],10:[100,157],11:[107,158],12:[114,159],13:[122,158],14:[132,157],15:[136,154],16:[139,153],17:[136,151],18:[131,149],19:[123,148]},
+    body:[258,8],
+    armour:{legs:[266,23],body:[260,19],hands:[259,39],feet:[264,63],head:[265,7]},
+    flasks:{x:[248,288],y:132,glass:75,strips:[0,25],poison:50,
+      top:[158,156,154,152,150,148,147,146,145,143,141,139]},
+    block:{pic:0,lit:1,x:243,y:171,cells:[['fight',0,0,26,14],['use',26,0,26,14],['get',52,0,25,14],['talk',0,15,26,14],['look',26,15,26,14],['options',52,15,25,14]]},   /* OPTB.GR: the six icons in one picture, lit in the other */
+    dragons:[],
+    slots:{shoulder1:[243,12],shoulder2:[292,12],weapon:[240,34],shield:[295,34],ring1:[253,51],ring2:[283,51]},
+    pack:{x:240,y:80,dx:18.6,dy:19,n:8},
+    weight:[305,56,136],
+    scroll:{x:17,y:170,w:204,lines:4,lh:7,font:'FONT5X6P',col:1,fill:[16,169,208,30,113],edges:[[0,12,169],[5,224,169]]},
+    chain:[272,119,15,32],noTalk:0},
 };
+LAYOUT.uw1.needle={4:[136,131],5:[128,133],6:[120,134],7:[116,137],8:[112,141],9:[112,145],10:[116,147],11:[124,150],12:[136,152],13:[144,150],14:[156,147],15:[160,145],16:[160,141],17:[156,137],18:[152,134],19:[144,133]};   /* the red point for each sixteenth */
 const MODES=['talk','get','look','fight','use'];
 
 class Classic{
@@ -37,7 +54,7 @@ class Classic{
     this.ctx=c.getContext('2d');this.img=this.ctx.createImageData(320,200);
     c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('contextmenu',e=>e.preventDefault());
     addEventListener('resize',()=>{if(this.on)this.layout();});}
-  use(G,R){this.G=G;this.R=R;this.L=LAYOUT[G.uw2?'uw2':'uw1'];this.S=new Front.Screen();this.S.pal=G.pals[this.L.pal]||G.pal;this.font={};this.lines=[];this.mode=null;}
+  use(G,R){this.G=G;this.R=R;this.L=LAYOUT[G.uw2?'uw2':'uw1']||null;this.S=new Front.Screen();this.S.pal=this.L&&G.pals[this.L.pal]||G.pal;this.font={};this.lines=[];this.mode=null;}
   F(n){if(!(n in this.font)){const f=this.G.files.get('DATA/'+n+'.SYS');this.font[n]=f?root.UWCuts.readFont(f):null;}return this.font[n];}
   /* turn the original's screen on or off */
   set(on){on=!!on&&!!this.L;if(on===this.on&&!on)return;this.on=on;this.cv.hidden=!on;document.body.classList.toggle('uwclassic',on);
@@ -55,7 +72,7 @@ class Classic{
     const [vx,vy,vw,vh]=L.view;for(let y=vy;y<vy+vh;y++)S.px.fill(0,y*320+vx,y*320+vx+vw);
     for(const [i,x,y] of L.dragons)S.blit(gr('DRAGONS')[i],x,y);
     /* compass: the rose for the sixteenth you face, and the red point toward north */
-    const h16=Math.round(((P.yaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/8))&15,C=gr('COMPASS');S.blit(C[h16&3],L.compass[0],L.compass[1]);
+    const h16=Math.round(((P.yaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/8))&15,C=gr('COMPASS');S.blit(C[h16&3],L.compass[0],L.compass[1]);const nd=L.needle[4+h16];if(nd)S.blit(C[4+h16],nd[0],nd[1]);
     S.blit(gr('EYES')[0],L.eyes[0],L.eyes[1]);S.blit(gr('POWER')[0],L.power[0],L.power[1]);
     /* flasks */const Fk=gr('FLASKS'),fl=L.flasks;
     [[P.hp,P.maxhp,P.poison?fl.poison:fl.strips[0]],[P.mana,P.maxmana,fl.strips[1]]].forEach(([v,m,base],k)=>{const x=fl.x[k];S.blit(Fk[fl.glass],x,fl.y);const n=m>0?Math.min(12,Math.ceil(12*Math.max(0,v)/m)):0;for(let i=0;i<n;i++){const p=Fk[base+i];if(p)S.blit(p,x,fl.top[i]);}});
@@ -64,13 +81,16 @@ class Classic{
     for(const s of ['legs','body','hands','feet','head']){const o=P.wear[s];if(!o||o.id<32)continue;const q=Math.min(3,Math.floor((o.quality|0)/16)),i=o.id<0x2f?(o.id-0x20)+15*q:o.id-0x2f+60,at=L.armour[s];S.blit(A[i],at[0],at[1]);}
     const O=gr('OBJECTS'),pic=o=>O[o.id];
     for(const s in L.slots){const o=P.wear[this.side(s,P)];if(o&&o!==this.hand)S.blit(pic(o),L.slots[s][0],L.slots[s][1]);}
-    const pk=L.pack,list=this.packList(g);for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o!==this.hand)S.blit(pic(o),pk.x+(i&3)*pk.dx,pk.y+(i>>2)*pk.dy);}
+    const pk=L.pack,list=this.packList(g);for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o!==this.hand)S.blit(pic(o),Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy);}
     const f4=this.F('FONT4X5P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');
     /* icons: the one in use is lit */
-    const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);
+    if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
+    if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}
     /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i],x,y);}if(F)this.lines.forEach((l,i)=>S.text(F,l,sc.x,sc.y+i*sc.lh,sc.col));
     S.rgba(this.img.data);for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
   ink(){return this.L.scroll.col;}
+  /* a part of a picture */
+  part(p,x,y,w,h){const px=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)px[j*w+i]=p.px[(y+j)*p.w+x+i]||0;return {w,h,px};}
   /* the game's own words for talking to something that cannot talk */
   noTalk(g){return g.t1(this.L.noTalk)||'';}
   /* the slots on the left of the panel are the body's right side (it faces you); a left-handed player holds the weapon on the other side */
@@ -79,10 +99,12 @@ class Classic{
   /* ---------- the mouse on the screen ---------- */
   at(e){const r=this.cv.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};}
   down(e){e.preventDefault();const {x,y}=this.at(e),L=this.L,g=this.page.game();if(!g||!g.P)return;const right=e.button===2;
-    for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h){if(m==='options'){this.page.menu();return;}this.mode=this.mode===m?null:m;return;}}
+    const pick=m=>{if(m==='options'){this.page.menu();return;}this.mode=this.mode===m?null:m;};
+    if(L.icons)for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h)return pick(m);}
+    if(L.block)for(const [m,cx,cy,w,h] of L.block.cells)if(x>=L.block.x+cx&&x<L.block.x+cx+w&&y>=L.block.y+cy&&y<L.block.y+cy+h)return pick(m);
     const hit=(px,py,w,h)=>x>=px&&x<px+(w||16)&&y>=py&&y<py+(h||16);
     for(const s in L.slots)if(hit(...L.slots[s])){this.slot(g,this.side(s,g.P),right);return;}
-    const pk=L.pack;for(let i=0;i<pk.n;i++)if(hit(pk.x+(i&3)*pk.dx,pk.y+(i>>2)*pk.dy)){this.packSlot(g,i,right);return;}
+    const pk=L.pack;for(let i=0;i<pk.n;i++)if(hit(Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy)){this.packSlot(g,i,right);return;}
     if(hit(L.body[0],L.body[1],36,69)){this.wearHand(g);return;}
     const c=L.chain;if(hit(c[0],c[1],c[2],c[3])){this.page.show('char');return;}}
   /* the thing in the hand stays where it is (so a save never loses it) until it is put somewhere; it is the mouse pointer meanwhile */
