@@ -6,8 +6,10 @@ const PX=64;                                   /* picture dots to a square */
 let CPX=80;                                    /* creatures: 80 picture dots to a square in the second game (measured on its castle guards in DOSBox: 64 drew them a fifth too big) */
 const CPX1=50;                                 /* and 50 in the first game (measured on Drog, the goblin behind bars, and the mountainmen: at 80 they were two thirds of the original's size) */
 const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
-/* vD: how far a point is straight ahead of the eye (depth, not distance), as the original's light goes by */
-const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;void main(){vU=uv;vS=sh;vL=lt;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;gl_Position=projectionMatrix*p;}';
+/* vD: how far a point is straight ahead of the eye (depth); vR the distance; vH the distance along the floor, which the light
+   goes by (uDist 2, the default): measured on DOSBox with no light, a torch and a lantern down a long corridor, the floor-distance
+   fits the original's steps at every depth (depth alone left the sides of the view too bright and the light's edge too near) */
+const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float vS;varying float vL;varying float vD;varying float vR;varying float vH;varying float vA;varying float vW;void main(){vU=uv;vS=sh;vL=lt;vec4 p=modelViewMatrix*vec4(position,1.0);vD=-p.z;vR=length(p.xyz);vH=length(p.xz);gl_Position=projectionMatrix*p;vA=vH*gl_Position.w;vW=gl_Position.w;}';
 /* uMode: 0 the game's light steps, 1 smooth, 2 bright; 3 and 4 are for tests (distance, and the pictures unlit) */
 /* light as the game works it out: darkness (0 bright to 15 darkest, 16 black) starts at a level for the light you carry and
    grows with distance (LIGHT.DAT's last step, 15, is black); nothing shows past its reach (as DOSBox shows). The pictures hold the game's colour numbers, not colours, and each
@@ -15,12 +17,12 @@ const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float 
    colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
    16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the
    next; uPix is the size of one of the game's pixels on the screen, so the checker is as coarse as the original's. */
-const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uMode;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform vec2 uPix;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
+const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform vec2 uPix;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
  'float lev(vec4 s,float d){if(d>s.z+0.5)return 16.0;return clamp(s.x+s.y*max(0.0,d+s.w/8.0)/10.0,0.0,16.0);}'+
  'vec3 col(float i,float l){return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
  'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;float i=floor(c.r*255.0+0.5);'+
  'if(uMode>3.5){gl_FragColor=vec4(col(i,0.0),1.0);return;}if(uMode>2.5){gl_FragColor=vec4(vD/32.0,fract(vD),0.0,1.0);return;}'+
- 'vec4 a=uAmb[int(vL+0.5)];float l=min(lev(uSh,vD),a.z>0.0?lev(a,vD):16.0);if(uGlow>0.0)l=min(l,(1.0-uGlow)*16.0);vec3 k;'+
+ 'vec4 a=uAmb[int(vL+0.5)];float dd=uDist>2.5?vA/vW:uDist>1.5?vH:uDist>0.5?vR:vD;float l=min(lev(uSh,dd),a.z>0.0?lev(a,dd):16.0);if(uGlow>0.0)l=min(l,(1.0-uGlow)*16.0);vec3 k;'+
  'if(uMode>1.5)k=col(i,0.0)*(1.0-0.25*clamp(vD/20.0,0.0,1.0));'+
  'else if(uMode>0.5){float f=floor(l);k=mix(col(i,f),col(i,f+1.0),l-f);}'+
  'else{vec2 p=floor(gl_FragCoord.xy/uPix);float q=mod(p.x+p.y,2.0);k=col(i,floor(l+(q>0.5?0.25:-0.25)+0.5));}'+
@@ -31,7 +33,7 @@ class View{
     /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
     this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'the original window',r:'the dungeon across the whole screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{this.V.setView({full:s.view==='r'});this.V.setUpscale(s.textures==='r'?'scale2x':'orig');if(this.onHow)this.onHow(s);});
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
-    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uPix:{value:new THREE.Vector2(3,3)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
+    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uPix:{value:new THREE.Vector2(3,3)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
   /* in the original's window (Classic, set by classic.js as win {x,y,w,h} in page pixels) the view is drawn only there,
      90 degrees across and as tall as that window is on the 4:3 screen; otherwise across the whole page, as before */
   size(){this.V.fit();const r=this.win;
@@ -71,8 +73,10 @@ class View{
   /* light as the original works it out (measured against it in DOSBox): darkness = start + shading x (distance - lead) / 10, from SHADES.DAT,
      shown through the game's own LIGHT.DAT darkening maps; nothing past the light's reach */
   shades(){if(this.sh)return this.sh;const w=this.R.world||{},b=this.G.shades;let l=w.shades;
-    if(!l&&b)l=Array.from({length:8},(_,i)=>{const o=i*12,s16=v=>v>32767?v-65536:v;return [b[o+2]&15,b[o],b[o+6]|b[o+7]<<8,s16(b[o+4]|b[o+5]<<8)];});
-    if(!l)l=[[5,56,3,-3],[4,46,3,-3],[2,39,4,-2],[1,30,4,0],[0,28,5,0],[0,21,6,0],[0,18,7,0],[0,18,7,0]];return this.sh=l.map(x=>[x[0],x[1],x[2],x[3]||0]);}
+    /* each 12-byte row: shading, start, lead, reach, then 16 and 16 (no light, a candle) or 15 (brighter): what those last two do
+       was not found (the far dark is black in the original with any light) */
+    if(!l&&b)l=Array.from({length:8},(_,i)=>{const o=i*12,s16=v=>v>32767?v-65536:v;return [b[o+2]&15,b[o],b[o+6]|b[o+7]<<8,s16(b[o+4]|b[o+5]<<8),b.length>=o+12?(b[o+10]|b[o+11]<<8):16];});
+    if(!l)l=[[5,56,3,-3,16],[4,46,3,-3,16],[2,39,4,-2,15],[1,30,4,0,15],[0,28,5,0,15],[0,21,6,0,15],[0,18,7,0,15],[0,18,7,0,15]];return this.sh=l.map(x=>[x[0],x[1],x[2],x[3]||0,x[4]===undefined?16:x[4]]);}
   /* how bright each of the 16 darkness steps is, from the game's LIGHT.DAT (the share of the colours' brightness each step keeps) */
   lightTable(){const L=this.G.lightmap,p=this.G.pals[0],out=[];if(!L||L.length<4096){for(let i=0;i<16;i++)out.push(1-i/15);return out;}
     const lum=c=>p[c*3]*.3+p[c*3+1]*.59+p[c*3+2]*.11;for(let l=0;l<16;l++){let a=0,t=0;for(let c=1;c<256;c++){const x=lum(c);if(x<20)continue;a+=lum(L[l*256+c]);t+=x;}out.push(a/t);}out[0]=1;return out;}

@@ -223,8 +223,7 @@ class Classic{
     /* compass: the rose for the sixteenth you face, and the red point toward north */
     const h16=Math.round(((P.yaw%(Math.PI*2))+Math.PI*2)%(Math.PI*2)/(Math.PI/8))&15,C=gr('COMPASS');S.blit(C[h16&3],L.compass[0],L.compass[1]);const nd=L.needle[4+h16];if(nd)S.blit(C[4+h16],nd[0],nd[1]);
     S.blit(gr('EYES')[0],L.eyes[0],L.eyes[1]);S.blit(gr('POWER')[0],L.power[0],L.power[1]);
-    /* flasks */const Fk=gr('FLASKS'),fl=L.flasks;
-    [[P.hp,P.maxhp,P.poison?fl.poison:fl.strips[0]],[P.mana,P.maxmana,fl.strips[1]]].forEach(([v,m,base],k)=>{const x=fl.x[k];S.blit(Fk[fl.glass],x,fl.y);const n=m>0?Math.min(12,Math.ceil(12*Math.max(0,v)/m)):0;for(let i=0;i<n;i++){const p=Fk[base+i];if(p)S.blit(p,x,fl.top[i]);}});
+    this.drawFlasks(P);
     /* the body, what it wears, and the pack */
     {const Ru=L.runes,O=gr('OBJECTS');if(Ru)(P.shelf||[]).slice(0,3).forEach((r,i)=>S.blit(O[232+root.UWRules.RUNES.indexOf(r)],Ru.shelf[0]+i*Ru.shelf[2],Ru.shelf[1]));}
     if(this.panel==='stats')this.drawStats(g,P);else if(this.panel==='runes')this.drawRunes(P);else{
@@ -241,10 +240,13 @@ class Classic{
     if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}
     /* the talk's screen first (the second game's covers the scroll's place too), then the scroll over it, which in the second game's
        talks runs the whole width (measured) */
-    if(this.talkOn)this.drawTalk(g);
+    if(this.talkOn){this.drawTalk(g);if(L.talk.more)this.drawFlasks(P);}   /* the second game's flasks stand over its talk screen's foot */
     /* the scroll */const sc=this.talkOn&&L.talk.scroll?Object.assign({},L.scroll,L.talk.scroll):L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i+(this.roll|0)%5],x,y);}if(F)(this.opt&&this.optLines?this.optLines():this.lines).forEach((l,i)=>{const t=typeof l==='string'?{s:l}:l;S.text(F,t.s,t.x??sc.x,sc.y+i*sc.lh,t.c??sc.col);});
     S.rgba(this.img.data);if(!this.talkOn)for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
   ink(){return this.L.scroll.col;}
+  /* the flasks: the glass, then a band for each twelfth full */
+  drawFlasks(P){const S=this.S,L=this.L,Fk=this.G.gr('FLASKS'),fl=L.flasks;
+    [[P.hp,P.maxhp,P.poison?fl.poison:fl.strips[0]],[P.mana,P.maxmana,fl.strips[1]]].forEach(([v,m,base],k)=>{const x=fl.x[k];S.blit(Fk[fl.glass],x,fl.y);const n=m>0?Math.min(12,Math.ceil(12*Math.max(0,v)/m)):0;for(let i=0;i<n;i++){const p=Fk[base+i];if(p)S.blit(p,x,fl.top[i]);}});}
   /* ---------- the options, as the original's ---------- */
   openOpts(){this.opt={at:'main'};this.page.pause(true);}
   closeOpts(){this.opt=null;this.page.pause(false);}
