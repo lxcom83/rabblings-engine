@@ -54,3 +54,11 @@ Everything below was measured on DOSBox screenshots of the GOG originals or read
 - **Films (CS*.N00 scripts)**: command 7, "repeat", plays the last n frames again a[0] times, n being the command's frame stamp (the death film: 36 frames at 10 a second, then the last 5 frames ten times); command 3 waits a[0] steps of about 1.08 s (999: until a key). Measured on DOSBox at 20 frames a second.
 - **Conversation text**: a "say" ending in \m is followed by [MORE] and a key; block 7 strings 0 and 1 are "You cannot talk to that!" and "You get no response.".
 - **CURSORS.GR** (both games): 0 the cross, 1-8 the moving arrows (1 up, 2 down, 3 left, 4 right, 5/6 turn left/right, 7/8 forward and turn), 9 the red circle, 10 the blue cross, 11 the red X, 12 the quill (map), 13 the anvil, 14 a tall quill, 15-18 small marks.
+
+## Added in the sixth pass
+
+- **Films, command 8 (open a part)**: a[0] names the film whose part file is opened, as its octal file name read as a decimal number (0 is CS000, 1 CS001, 40 CS040), a[1] the part; 996 is the second game's random pick. The first game's ending and all of Garamon's dreams open the intro's (CS000) parts.
+- **Films, command 0xe (lip-sync)**: plays the last a[0] frames over and over while the voice lasts, then a[1] times more (measured on DOSBox with speech).
+- **WIN1.BYT and WIN2.BYT** (first game, palette 7): the "Congratulations" screen and the empty scroll of the summary that follow the ending film, each until a key. The summary is in FONTCHAR colour 92 (places in front.js); its words are strings 187-190 of block 1 and the labels of block 2 (17-22 values, 23+ classes, 31-50 skills).
+- **DATA/UW.CFG** (first game): lines "driver port irq dma sound", "... speech", "0 cuts"; speech driver 1 is the Sound Blaster (-1 takes the defaults).
+- **Second game, talking**: goal 8 with a target (gtarg) means walking somewhere; such people say "You cannot talk to that!".
