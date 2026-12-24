@@ -134,7 +134,7 @@ function buildLevel(THREE,info,opts={}){
   const doSide=(sideIdx,otherIdx,p,q)=>{if(sideIdx<0)return;const sd=m.sides[sideIdx],s=sd.sector,f=live[s],col=Math.min(1,Math.max(.1,lightOf(s)+shade));const wallS=(...a)=>{curSec=s;curSh=shade;wall(...a);};
    if(otherIdx<0){const key=famOrName(sd.middle,'-'),B=sd.band;
     /* a feature picture (an oven mouth, say) as one row along the wall, standing at B.base, with the plain wall under and over it */
-    if(B){const bh=size(B.pic)[1],z0=Math.max(f.floor,B.base),z1=Math.min(f.ceil,B.base+bh);if(z0>f.floor)wallS(out,key,p,q,f.floor,z0,col,sd,0,len);if(z1>z0)wallS(out,B.pic,p,q,z0,z1,col,{fit:B.fit,base:B.base},0,len);if(f.ceil>z1)wallS(out,key,p,q,Math.max(z1,f.floor),f.ceil,col,sd,0,len);return;}
+    if(B){const bh=size(B.pic)[1],z0=Math.min(f.ceil,Math.max(f.floor,B.base)),z1=Math.min(f.ceil,B.base+bh);if(z0>f.floor)wallS(out,key,p,q,f.floor,z0,col,sd,0,len);if(z1>z0)wallS(out,B.pic,p,q,z0,z1,col,{fit:B.fit,base:B.base},0,len);if(f.ceil>z1)wallS(out,key,p,q,Math.max(z1,f.floor),f.ceil,col,sd,0,len);return;}
     wallS(out,key,p,q,f.floor,f.ceil,col,sd,l.flags&16?f.floor+size(key)[1]:f.ceil,len);return;}
    const o=live[m.sides[otherIdx].sector],osc=m.sectors[m.sides[otherIdx].sector],sc=m.sectors[s];
    if(o.floor>f.floor){const key=famOrName(sd.lower,'-');wallS(out,key,p,q,f.floor,Math.min(o.floor,f.ceil),col,sd,l.flags&16?f.ceil:o.floor,len);}
