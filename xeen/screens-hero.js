@@ -155,7 +155,7 @@ function create(H){
   const t=F(W('Game Information',O.about),H.gameName(),DAYS[(P.day||1)%10],h>12?h-12:h||12,min%60,h<12?'a':'p',P.day||1,P.year||0,L.join(''));
   s.size(28,88,20,160,92+(L.length?L.length*9+13:0));s.open(28);s.text(28,t);s.setButtons([[0,0,320,200,'Escape']]);s.show();await s.anyKey();s.close(28);s.stop();}
  /* ---------- the control panel ---------- */
- async function panel(){s.start();s.open(23);const AT=[[135,56,'E'],[135,75,'M'],[135,94,'L'],[214,56,'S'],[214,75,'A'],[214,94,'Q'],[135,113,'T'],[214,113,'P'],[175,132,'W']];let r=null;
+ async function panel(){s.start();s.open(23);const six=s.windows(23)[3]<140,AT=[[135,56,'E'],[135,75,'M'],[135,94,'L'],[214,56,'S'],[214,75,'A'],[214,94,'Q'],[135,113,'T'],[214,113,'P'],[175,132,'W']].filter(a=>!six||!/[TP]/.test(a[2])).map(a=>six&&a[2]==='W'?[175,113,'W']:a);let r=null;   /* Swords' panel is a row shorter: no text and speech switches (1738:13d2) */
   while(!r){const o=H.options(),on=v=>v?W('\x0c15on','\x0c15on\x0c11'):W('\x0c32off','\x0c32off\x0c11'),[X,Y]=s.windows(23);s.text(23,'\r');AT.forEach(([x,y,k])=>s.draw('cpanel.icn',{E:o.effects,M:o.music,T:o.text,P:o.speech}[k]?1:0,x,y));
    s.text(23,F(W('Control Panel',O.panel),
      F(W('load\t141DOS',O.panelKeys),on(o.effects),on(o.music),on(o.text),on(o.speech)),H.saveName()));
