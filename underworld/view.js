@@ -43,7 +43,7 @@ class View{
     else{this.shear=null;this.cam.clearViewOffset();this.cam.fov=innerWidth<innerHeight?80:66;}this.cam.updateProjectionMatrix();
     /* one of the game's pixels on the screen, for the light checker: the window's own, or as if the whole page were the original's 112-row view */
     const dpr=this.r.getPixelRatio(),sz=this.r.getSize(new THREE.Vector2());if(r&&r.px)this.U.uPix.value.set(r.px[0]*dpr,r.px[1]*dpr);else this.U.uPix.value.set(sz.y/112*dpr,sz.y/112*dpr);}
-  use(game){this.g=game;this.G=game.G;this.R=game.R;for(const t of this.tex.values())t.dispose();this.tex.clear();for(const m of this.mats.values())m.dispose();this.mats.clear();this.moving=[];}
+  use(game){this.g=game;this.G=game.G;this.R=game.R;for(const t of this.tex.values())if(t)t.dispose();   /* missing pictures are kept as null: starting a second game after one had them stopped here */ this.tex.clear();for(const m of this.mats.values())m.dispose();this.mats.clear();this.moving=[];}
   /* ---------- pictures ---------- */
   /* a picture as the game's colour numbers (in red); colour 0 is see-through unless the picture is solid */
   image(p){const c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h),a=d.data;for(let i=0;i<p.px.length&&i<p.w*p.h;i++){const v=p.px[i];if(!v&&!p.solid)continue;a[i*4]=v;a[i*4+3]=255;}g.putImageData(d,0,0);return c;}
