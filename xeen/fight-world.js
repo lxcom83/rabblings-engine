@@ -64,8 +64,11 @@ function create(ctx){
   if(r.end)await ctx.panelSays(r.end);}
  /* gold, gems and things lie there until no monster is in sight */
  async function spoils(){const P=ctx.play(),L=P.loot;if(!L||!(L.gold||L.gems||L.items.length||L.special.length||(L.got||[]).length))return;const [x,y]=spot(),f=ctx.facing();
-  if(mons().some(sp=>FR.inSight(sp.userData.gx-x,sp.userData.gy-y,f)))return;P.loot=null;ctx.game.busy=true;try{for(const v of L.special)ctx.receive(v);await ctx.screen().found(Object.assign({},L,{special:[...(L.got||[]),...L.special].map(v=>ctx.specialName(v))}),L.first==null?-1:L.first);}
-  finally{ctx.game.busy=false;}P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;ctx.draw();ctx.save();}
+  if(mons().some(sp=>FR.inSight(sp.userData.gx-x,sp.userData.gy-y,f)))return;P.loot=null;ctx.game.busy=true;P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;for(const v of L.special)ctx.receive(v);try{const shown=ctx.screen().found(Object.assign({},L,{special:[...(L.got||[]),...L.special].map(v=>ctx.specialName(v))}),L.first==null?-1:L.first);ctx.save();await shown;}
+  finally{ctx.game.busy=false;}ctx.draw();ctx.save();}
+ /* what was left lying in Classic is picked up at once when the player goes over to another way of fighting. Gives the words for it, or '' */
+ function collect(){const P=ctx.play(),L=P.loot;if(!lying())return '';P.loot=null;P.gold+=L.gold|0;P.gems=(P.gems||0)+(L.gems|0);for(const v of L.special)ctx.receive(v);const things=[...(L.got||[]),...L.special].map(v=>ctx.specialName(v)).concat(L.items.map(it=>ctx.keep(it)));ctx.draw();ctx.save();
+  return 'The party picks up what was lying there: '+[L.gold&&L.gold+' gold',L.gems&&L.gems+(L.gems===1?' gem':' gems'),...things].filter(Boolean).join(', ')+'.';}
  const lying=()=>{const L=ctx.play().loot;return !!L&&!!(L.gold||L.gems||L.items.length||L.special.length||(L.got||[]).length);};
  /* the party has done something that takes a moment: the monsters' turn, shots, and a fight if any has come up. moved: came to a new square */
  async function moment(){if(ctx.game.busy||!ctx.world())return;const shots=turn();if(shots.length){ctx.game.busy=true;const gen=gen0=ctx.game.gen;let ok=true;try{await incoming(shots);if(gen===ctx.game.gen)ok=await ctx.screen().shots(world,shots);}finally{ctx.game.busy=false;}if(gen!==ctx.game.gen)return;if(!ok&&world.fallen()){ctx.game.busy=true;await ctx.partyFalls(gen);return;}}
@@ -86,6 +89,6 @@ function create(ctx){
  /* a fight spell with nobody at hand flies ahead */
  async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;try{await ahead(()=>n==='Poison Volley'?[0,1,2,3,4,5]:[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(m,n,L)){if(d>0)struck(f);world.glow(f,harm);}return false;});}finally{ctx.game.busy=busy;}ctx.passTime(1);
   ctx.game.busy=false;try{await moment();}finally{ctx.game.busy=busy;}return true;}
- return {fell,owed,fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
+ return {fell,owed,collect,fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
 root.XeenFightWorld={create,ENDS};
 })(window);

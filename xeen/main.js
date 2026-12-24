@@ -273,7 +273,7 @@ async function offerContinue(){const a=advOf(side.key);offered.add(a);const d=aw
  await loadSave(d,a);}
 /* put a saved game into play */
 async function loadSave(d,a){unmoved='new';
- for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a){const P=sides[k].play=d.plays[k];P.gid=XeenSaves.gidOf(d);if(P.slot!=null){const L=slotList()[P.slot];if(!L||!sameGame(L.gid,P.gid))P.slot=null;}if(!P.marks)P.marks=new Map();fights.owed(P);}   /* its place may have gone to another game since */
+ for(const k of Object.keys(d.plays))if(sides[k]&&advOf(k)===a){const P=sides[k].play=d.plays[k];P.gid=XeenSaves.gidOf(d);if(P.slot!=null){const L=slotList()[P.slot];if(!L||!sameGame(L.gid,P.gid))P.slot=null;}if(!P.marks)P.marks=new Map();fights.owed(P);foundBefore(P);}   /* its place may have gone to another game since */
  if(sides.clouds&&sides.dark&&d.plays.clouds)sides.dark.play=sides.clouds.play;
  /* saves from before levels followed the game's tables: put full hit and spell points right */
  for(const pl of new Set(Object.values(sides).map(x=>x.play)))if(pl&&pl.party&&!pl.tables){pl.tables=1;for(const m of [...pl.party.members,...(pl.roster||[])]){setMax(m);m.hp=Math.min(m.hp,m.maxHp);m.sp=Math.min(m.sp,m.maxSp);}}
@@ -875,7 +875,7 @@ function chase(sp,px,py){const u=sp.userData,dx=px-u.gx,dy=py-u.gy;
 /* Classic, square by square, in Xeen's own frame: the original's fights (fight-world.js, screens-fight.js) */
 const classicFights=()=>classic.on()&&!!classic.fight&&SET.fight==='c'&&SET.move==='c'&&rulesOn();
 function updateMonsters(t){if(!world||game.busy||player.fly||$('party').style.display==='block'||$('setp').style.display==='block')return;
- if(!classicFights())fights.show();else{if(!world.mons||stepAnim)return;const at=side.key+':'+curIdx+':'+Math.floor(player.x/S)+','+Math.floor(-player.z/S),same=monAt===at,first=!monAt||!monAt.startsWith(side.key+':'+curIdx+':');monAt=at;
+ if(!classicFights()){fights.show();if(fights.lying())tell(fights.collect());}else{if(!world.mons||stepAnim)return;const at=side.key+':'+curIdx+':'+Math.floor(player.x/S)+','+Math.floor(-player.z/S),same=monAt===at,first=!monAt||!monAt.startsWith(side.key+':'+curIdx+':');monAt=at;
   if(same||first){fights.look();if(fights.here().length)fights.fight();else if(fights.lying()&&!same)fights.spoils();}else fights.moment();return;}
  if(combat.tick(t)||!world.mons||SET.move!=='c'&&standing())return;   /* turn-by-turn and real-time fights move the monsters themselves (combat.js) */
  const px=Math.floor(player.x/S),py=Math.floor(-player.z/S);let near=[];
@@ -993,7 +993,7 @@ const classicAsk=async t=>{classic.screen.start();try{return await classic.town.
 /* what lies there: gold, gems and food (some of them a throw of the dice), things made on the spot, and gifts of every other kind */
 async function treasure(p,by){const P=play(),L={gold:0,gems:0,items:[]},got=[];let food=0;for(let i=0,n=0;n<3&&i<p.length;n++){const k=p[i];if(!k){i+=2;continue;}const w=width(k);let v=0;for(let j=w;j>=1;j--)v=v*256+(p[i+j]||0);i+=1+w;const any=()=>smithRnd(1,Math.max(1,v));
   if(k===0x64)L.gold+=any();else if(k===0x65)L.gems+=any();else if(k===0x6a)food+=any();else if(k===0x22)L.gold+=v;else if(k===0x23)L.gems+=v;else if(k===0x42){const g=XeenGoods.make(Math.max(1,v),0,smithRnd);if(g)L.items.push(g);}else{const t=give(k,v);if(t)got.push(t);}}
- P.food=(P.food||0)+food;if(lootOn()){const Q=loot();Q.gold+=L.gold;Q.gems+=L.gems;Q.items.push(...L.items);if(by)Q.by=by;}
+ P.food=(P.food||0)+food;if(lootOn()){const Q=loot();Q.gold+=L.gold;Q.gems+=L.gems;Q.items.push(...L.items);if(by)Q.by=scriptHeroesAll().indexOf(by);}
  else{P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;P.pack=P.pack||[];for(const g of L.items){const it={name:gearName(g),g};P.pack.push(it);got.push('You find: '+it.name);}if(food)got.unshift('+'+food+' food');if(L.gems)got.unshift('+'+L.gems+' gems');if(L.gold)got.unshift('+'+L.gold+' gold');toast(got.join(', ')||'You find treasure.');}
  if(window.xeenLayout)xeenLayout.draw(true);return true;}
 /* a shut door, grate or thin wall ahead: pick its lock, or bash it in (rules in doors.js). Opened ones stay open, and are kept with the save */
@@ -1109,9 +1109,11 @@ function mirrorList(){const k=side.key==='dark'?'darkmirr.txt':'xeenmirr.txt';if
  let b=null;for(const sd of Object.values(sides)){b=(sd.cc&&sd.cc.get(k))||(sd.cur&&sd.cur.get(k));if(b)break;}return game.mirrors[k]=XS.readMirrors(b);}
 /* (game) 210b:262c: once its script is over an opened chest stands open for good */
 function chestShut(){const c=game.chest;game.chest=null;if(c&&c.gen===game.gen)addEdit(c.e);}
-async function runScript(sq,start,depth=0){if(!depth)game.loot=null;try{return await runLines(sq,start,depth);}finally{if(!depth){if(classic.talk)classic.talk.done();const L=game.loot;game.loot=null;if(L){const i=L.by?scriptHeroesAll().indexOf(L.by):-1;await classic.fight.found(L,i);const P=play();P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;if(window.xeenLayout)xeenLayout.draw(true);}chestShut();}}}
+/* what a script finds waits with the game itself until the script is over, so that a game saved in between has it too */
+function foundBefore(P){const L=P.found;if(!L)return;P.found=null;P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;for(const g of L.items)(P.pack=P.pack||[]).push({name:gearName(g),g,level:1});}
+async function runScript(sq,start,depth=0){if(!depth)foundBefore(play());try{return await runLines(sq,start,depth);}finally{if(!depth){if(classic.talk)classic.talk.done();const P=play(),L=P.found;P.found=null;if(L){P.gold+=L.gold;P.gems=(P.gems||0)+L.gems;const shown=classic.fight.found(L,L.by==null?-1:L.by);saveGame();await shown;if(window.xeenLayout)xeenLayout.draw(true);}chestShut();}}}
 /* Classic: what a script finds is shown together when it ends ((game) 210b:25fb) */
-const lootOn=()=>classic.on()&&!!classic.fight,loot=()=>game.loot||(game.loot={gold:0,gems:0,items:[],special:[]});
+const lootOn=()=>classic.on()&&!!classic.fight,loot=()=>{const P=play();return P.found||(P.found={gold:0,gems:0,items:[],special:[]});};
 async function runLines(sq,start,depth){
  const byLine=new Map(),f=facing();for(const l of start){const o=byLine.get(l.line);if(!o||(o.dir!==f&&l.dir===f))byLine.set(l.line,l);}
  const T=sq.ev.texts,tx=i=>T[i]||'',raw=i=>(sq.ev.raw||T)[i]||'',talk=classic.on()?classic.talk:null;   /* talk: Classic's own windows (screens-talk.js) */
@@ -1132,7 +1134,7 @@ async function runLines(sq,start,depth){
    case 23:if(1+Math.floor(Math.random()*Math.max(1,p[0]))===p[1])next=p[2];break;            // a chance
    case 56:next=p[1+Math.floor(Math.random()*Math.max(1,p[0]))];break;                         // one of several lines, at random
    case 54:{const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S));const g=c?(area.outdoors?c.sq.surface:(c.sq.flags&7)):-1;if(g===p[0])next=p[1];break;}   // by the ground here
-   case 48:{const n=Math.max(1,Math.min(3,p[0]));if(talk){const c=await talk.number(n);if(gen!==game.gen)return;if(c&&c<n)next=p[c];break;}const r=await choose('',game.lastText||'Choose:',[...['1','2','3'].slice(0,n),'Never mind']);if(gen!==game.gen)return;if(r===n)return 'exit';if(r<n-1)next=p[r+1];break;}   /* (game) 210b:2279, 1b98:3e52: the script names a line for every answer but the last, which goes on at the next line */
+   case 48:{const n=Math.max(1,Math.min(7,p[0]));if(talk){const c=await talk.number(n);if(gen!==game.gen)return;if(c&&c<n)next=p[c];break;}const r=await choose('',game.lastText||'Choose:',[...Array.from({length:n},(_,i)=>String(i+1)),'Never mind']);if(gen!==game.gen)return;if(r===n)return 'exit';if(r<n-1)next=p[r+1];break;}   /* (game) 210b:2279, 1b98:3e52: the script names a line for every answer but the last, which goes on at the next line. Up to seven answers (Swords, map 14) */
    case 27:{const [mode,v]=readModeVal(p,0);for(const m of scriptHeroes())setScriptValue(mode,v,m);break;}   // set a value (facing, a stat, hit points ...)
    case 28:case 29:case 38:{const [m1,v1,i1]=readModeVal(p,0),[m2,v2,i2]=readModeVal(p,i1),v3=l.op===29?readModeVal(p,i2)[1]:0;   // give only to those who pass a test
     const got=[];for(const m of scriptHeroes()){const ok=l.op===29?scriptTest(m1,v1,1,m)&&scriptTest(m2,v2,1,m):scriptTest(m1,v1,l.op===38?2:1,m);
@@ -1478,7 +1480,8 @@ const combat=XeenCombat.create({standing,harmOf,monsterStrike,noteFight:()=>note
   if(bx>=0&&by>=0&&bx<area.w&&by<area.h&&canStand(bx,by)&&!wallBetween(px,py,bx,by)){player.x=(bx+0.5)*S;player.z=-(by+0.5)*S;}monTick=performance.now()+2500;}});
 const fights=XeenFightWorld.create({fx:adlib,fly:async L=>{game.flying=L;flat.again();if(L)await new Promise(r=>setTimeout(r,110));},S,player,game,play,world:()=>world,facing,side:()=>side.key,mapId:()=>{const c=hereMaze();return c?c.id:0;},screen:()=>classic.fight,wallBetween,moveMonster,monSave,remove:removeFoe,lies:classicFights,flags:flagsMigrated,keep:g=>{const P=play(),it={name:gearName(g),g,level:1};(P.pack=P.pack||[]).push(it);return it.name;},heroBlow,weaponDie,shieldOf,hurtHero,spellAttack,castOnOne,castWorld,payFor,onOne:XeenSpells.ON_ONE,onAll:XeenSpells.ON_ALL,spells:()=>SPELLS,
  free:freely,has:n=>!!getArt(n),kindOf:n=>{const a=(rulesSpell(n)||{}).attack;return a&&a.kind>=0&&a.kind<7?[0,6,1,2,3,4,5][a.kind]:6;},harmOf,lookOf:sp=>{const u=sp.userData;return u.anim?monsterLook(u,u.anim,flat.beat,performance.now()):0;},behind:()=>flat.px,sound:n=>{if(n)snd.play(n);},toast,passTime,partyFalls,save:saveGame,noteFight:()=>notePos(true),draw:()=>{if(window.xeenLayout)xeenLayout.draw(true);},panelSays,after:()=>{if(!game.busy){game.lastKey='';checkEvents();}},
- receive:v=>give(0x15,v),specialName:v=>specialName(v)||'',
+ receive:v=>{const b=game.busy;game.busy=false;try{return give(0x15,v);}finally{game.busy=b;}},   /* into the party's hands, not among a script's finds */
+ specialName:v=>specialName(v)||'',
  runChance:()=>{const c=hereMaze();return c&&c.locks?c.locks.run|0:0;},turnBy:d=>{player.yaw-=d*Math.PI/2;snapToSquare();game.lastKey=game.lastSq+':'+facing();},flee:()=>{const r=runSpot();if(r){teleport(r.id,r.x,r.y);snapToSquare();}monAt='';}});
 {const mm=combat.attack;combat.attack=(...a)=>classicFights()?fights.shoot():mm(...a);const esc0=combat.escape;combat.escape=()=>{fights.escape();esc0();};}
 // ---------- each frame ----------

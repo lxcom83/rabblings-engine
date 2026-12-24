@@ -85,11 +85,12 @@ function create(H){
  /* harm outside a fight: a splash of its kind over each face it struck */
  async function splash(L){L=L.map(([m,k])=>[H.party().indexOf(m),SPLAT[k]|0]).filter(([i])=>i>=0);if(!L.length)return;s.start();try{s.wipe();H.townScreen.faces();for(const [i,k] of L)s.draw('charpow.icn',k,X[i],150);s.show();await new Promise(r=>setTimeout(r,220));}finally{s.stop();}}
  /* ---------- "The Party Found": gold and gems, then each thing with the hero who takes it ---------- */
- async function found(L,first){if(L.gold||L.gems)H.fx(54);s.start();s.open(10);s.text(10,'\r\x0cd'+F(W('The Party Found:',O.spoils),L.gold||0,L.gems||0));s.show();
-  const room=(cat)=>FR.finder(H.party(),cat,first);let lost=false;
+ async function found(L,first){
+  /* all of it is the party's before the window says a word: whoever closes the page now loses nothing */
+  const takes=[];let lost=false;for(const cat of ['weapons','armour','jewellery','other'])for(const g of L.items.filter(x=>x.cat===cat)){const i=FR.finder(H.party(),cat,first);if(i<0){lost=true;continue;}const m=H.party()[i];m.gear=m.gear||[];m.gear.push(Object.assign({},g,{worn:0}));takes.push([m,g]);}
+  if(L.gold||L.gems)H.fx(54);s.start();s.open(10);s.text(10,'\r\x0cd'+F(W('The Party Found:',O.spoils),L.gold||0,L.gems||0));s.show();
   const hold=ms=>s.key(ms);
-  for(const cat of ['weapons','armour','jewellery','other'])for(const g of L.items.filter(x=>x.cat===cat)){const i=room(cat);if(i<0){lost=true;continue;}const m=H.party()[i];m.gear=m.gear||[];m.gear.push(Object.assign({},g,{worn:0}));
-    H.fx(20);s.text(10,W('04077\n','\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077'));s.show();await hold(60);s.text(10,F(W('%s found: %s',O.takes),m.name,H.baseName(g)));s.show();await hold(1100);}
+  for(const [m,g] of takes){H.fx(20);s.text(10,W('04077\n','\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077'));s.show();await hold(60);s.text(10,F(W('%s found: %s',O.takes),m.name,H.baseName(g)));s.show();await hold(1100);}
   for(const v of L.special||[]){H.fx(20);const i=Math.max(0,H.party().findIndex(m=>H.able(m)));s.text(10,'\x03l\x0b060\t000'+'\x04077\n'.repeat(5)+'\x04077');s.text(10,F(W('%s found: %s',O.takes),H.party()[i].name,'\x0c04 * \x0cd'+v));s.show();await hold(1100);}
   if(lost){s.text(10,W('Warning!  BackPacks Full',O.bagsFull));}
   s.text(10,W('37Hit a key','\x03l\x0b120\t000\x04077\x03c\x0c37Hit a key\x0cd'));s.setButtons([]);s.show();await s.anyKey();s.close(10);s.stop();return !lost;}

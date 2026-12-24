@@ -26,8 +26,8 @@ function create(H){
  async function yesKey(){for(;;){const k=await s.key();if(k==='Y')return true;if(k===null||k==='N'||k==='Escape')return false;}}
  const yesNo=async()=>{s.start();icons();s.show();const r=await yesKey();s.stop();H.hushSpeech();hush();return r;};
  const anyKey=async()=>{s.start();s.setButtons([]);s.show();await s.anyKey();s.stop();};
- async function number(max){s.start();s.draw('global.icn',7,232,74);const at=[[235,75],[260,75],[286,75],[235,96],[260,96],[286,96]].slice(0,max);at.forEach(([x,y],i)=>s.draw('choose.icn',i*2,x,y));s.setButtons(at.map(([x,y],i)=>[x,y,24,20,String(i+1)]));s.show();
-  let r=0;for(;;){const k=await s.key();if(k===null)break;if(/^[1-6]$/.test(k)&&+k<=max){r=+k;break;}}s.stop();return r;}   /* (game) 1b98:3dee: nothing but a number will do */
+ async function number(max){s.start();s.draw('global.icn',7,232,74);const at=[[235,75],[260,75],[286,75],[235,96],[260,96],[286,96],[235,117]].slice(0,max);at.forEach(([x,y],i)=>s.draw('choose.icn',i*2,x,y));s.setButtons(at.map(([x,y],i)=>[x,y,24,20,String(i+1)]));s.show();
+  let r=0;for(;;){const k=await s.key();if(k===null)break;if(/^[1-7]$/.test(k)&&+k<=max){r=+k;break;}}s.stop();return r;}   /* (game) 1b98:3dee: nothing but a number will do */
  /* someone speaks. ask: a yes or no at the end (true, false); stay: the words stay up for the question the script asks next */
  async function person(name,t,face,ask,stay){hush();if(stay){change({person:{name,text:t,face}});return false;}s.start();let rest=t,r=false;
   for(;;){const words=rest;rest=show(s,name,words,face,0);if(!rest&&ask)icons(()=>show(s,name,words,face,0));else s.setButtons([]);s.show();
