@@ -111,6 +111,6 @@ function create(ctx){
  function reset(){pics.clear();font=fontOf=null;}
  /* how wide a word is in the small letters */
  const width=t=>{getFont();const was=st.small;st.small=128;let n=0;for(const c of t)n+=wide(c.charCodeAt(0));st.small=was;return n;};
- return {width,forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
+ return {width,forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,send:give,get buttons(){return buttons;},get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
 root.XeenScreen={create};
 })(window);

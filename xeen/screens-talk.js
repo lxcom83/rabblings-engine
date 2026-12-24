@@ -42,6 +42,6 @@ function create(H){
   for(;;){s.text(36,'\x0cd\x01\r'+put(W('Who will\n%s',XeenOurs.whoWill),title,what,L.length));s.setButtons(FACES);s.show();const k=await s.key();if(k===null||k==='Escape'){s.close(36);s.stop();return 0;}
    const f=/^F([1-6])$/.exec(k);if(f&&+f[1]<=L.length&&await H.canAct(L[f[1]-1])){s.close(36);s.stop();return +f[1];}}}
  async function password(q){s.start();s.open(6);s.text(6,'\r\x0cd\x01\x03c'+q+'\x0b024\t000');s.show();const r=await s.line(6,{max:30,just:1});s.close(6);s.stop();return r;}
- return {drawHeld,quiet,done,message,sign,pages,yesNo,anyKey,number,person,personNumber,who,password,sig:()=>n};}
+ return {get up(){return !!(held.message||held.person||held.page);},drawHeld,quiet,done,message,sign,pages,yesNo,anyKey,number,person,personNumber,who,password,sig:()=>n};}
 root.XeenTalk={create};
 })(window);

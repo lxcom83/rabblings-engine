@@ -19,6 +19,9 @@ const TIPS={attack:'Attack (Enter)',cast:'Cast a spell (K)',rest:'Rest (R)',bash
 const VIEW={x:8,y:8,w:216,h:132},MAP={x:233,y:9,w:79,h:63},LOGO=[232,9];
 
 function create(ctx){
+ /* a phone has places of its own (phone.js) */
+ const phone=window.XeenPhone&&ctx.phone?XeenPhone.create(Object.assign({mode:()=>mode,party:ctx.party,purse:ctx.purse,press:ctx.press,act:ctx.act,shown:ctx.shown,resized:ctx.resized,ready:m=>!!(ctx.ready&&ctx.ready(m)),face:m=>pic(faceFile(m),0),pic:(f,i)=>pic(f,i),buttons:BUTTONS,tips:TIPS,
+  frame:()=>{build();return ctx.pal()&&backPic()?frame.querySelector('canvas'):null;},frameSig:()=>JSON.stringify([ctx.extrasSig&&ctx.extrasSig()])},ctx.phone)):null;
  let warned=false,mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
  const pics=new Map();
  const el=(tag,id,cls)=>{const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e;};
@@ -64,7 +67,7 @@ function create(ctx){
   s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))release();draw(true);}});}
 
  function draw(force){if(!ctx.pal()||(XeenClock.held&&!force))return;   /* nothing to draw with until the game files are in */
-  if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
+  if(mode==='classic')drawClassic(force);if(phone&&phone.on()){phone.draw(force);return;}if(mode==='wide')drawWide(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.cond]),pressed&&pressed[2],ctx.extrasSig&&ctx.extrasSig()]);
   if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Press the Rabblings badge and choose the whole window under How it plays.');}return;}
   g.clearRect(0,0,320,200);   /* a sign, or a page of talk, that hung over the view a moment ago */
@@ -86,13 +89,13 @@ function create(ctx){
   const pu=ctx.purse();w.querySelector('.purse').textContent=pu.gold+' gold · '+pu.gems+' gems · '+pu.food+' food';}
 
  /* where the 3D view goes, in CSS pixels */
- function viewRect(){if(mode!=='classic')return {x:0,y:0,w:innerWidth,h:innerHeight};const r=frameRect();
+ function viewRect(){if(phone&&phone.on())return phone.viewRect();if(mode!=='classic')return {x:0,y:0,w:innerWidth,h:innerHeight};const r=frameRect();
   return {x:Math.round(r.x+VIEW.x*r.sx),y:Math.round(r.y+VIEW.y*r.sy),w:Math.round(VIEW.w*r.sx),h:Math.round(VIEW.h*r.sy)};}
  /* the frame keeps the 4:3 shape the game was drawn for */
- function frameRect(){const W=Math.min(innerWidth,innerHeight*4/3),H=W*3/4;return {x:(innerWidth-W)/2,y:(innerHeight-H)/2,w:W,h:H,sx:W/320,sy:H/200};}
+ function frameRect(){const q=phone&&phone.on()&&!(ctx.film&&ctx.film())&&phone.rect();if(q)return q;const W=Math.min(innerWidth,innerHeight*4/3),H=W*3/4;return {x:(innerWidth-W)/2,y:(innerHeight-H)/2,w:W,h:H,sx:W/320,sy:H/200};}
  let lastShow=null;
  function place(){if(!built)return;const show=ctx.shown();if(show!==lastShow){lastShow=show;sig='';setTimeout(()=>{ctx.resized();draw(true);},0);}document.body.classList.toggle('lay-on',show&&mode!=='simple');
-  frame.style.display=show&&mode==='classic'?'block':'none';document.getElementById('lay-wide').style.display=show&&mode==='wide'?'block':'none';
+  const ph=!!phone&&show&&phone.place();frame.style.display=show&&mode==='classic'&&(!ph||ctx.phone.windowed())?'block':'none';document.getElementById('lay-wide').style.display=show&&mode==='wide'?'block':'none';
   if(mode==='classic'){const r=frameRect();Object.assign(frame.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
    const s=document.body.style;s.setProperty('--mapx',Math.round(r.x+MAP.x*r.sx)+'px');s.setProperty('--mapy',Math.round(r.y+MAP.y*r.sy)+'px');
    s.setProperty('--mapw',Math.round(MAP.w*r.sx)+'px');s.setProperty('--maph',Math.round(MAP.h*r.sy)+'px');}}
@@ -103,7 +106,7 @@ function create(ctx){
  setInterval(()=>{place();draw(false);},250);
  addEventListener('resize',()=>{place();draw(true);});
  /* a hero is struck: their portrait flashes red and the damage rises off it, as in Might and Magic VI */
- function hurt(m,dmg){if(mode!=='wide')return;const P=ctx.party(),i=P?P.members.indexOf(m):-1;if(i<0)return;draw(true);
+ function hurt(m,dmg){if(phone&&phone.on()){phone.hurt(m,dmg);return;}if(mode!=='wide')return;const P=ctx.party(),i=P?P.members.indexOf(m):-1;if(i<0)return;draw(true);
   const d=document.querySelectorAll('#lay-wide .party .pc')[i],f=d&&d.querySelector('.face');if(!f)return;const r=f.getBoundingClientRect();
   /* laid over the portrait from outside, so redrawing the party doesn't cut it short */
   const face=el('div',null,'lay-hurt');Object.assign(face.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.appendChild(face);
@@ -112,6 +115,6 @@ function create(ctx){
   setTimeout(()=>face.remove(),950);}
  /* a hero's face as a small canvas (the turn-order strip uses it) */
  function face(m){const f=m?pic(faceFile(m),0):null;if(!f)return null;const c=document.createElement('canvas');c.width=c.height=32;c.getContext('2d').drawImage(f,0,0);return c;}
- return {set,reset,viewRect,rect:frameRect,face,hurt,get mode(){return mode;},draw};}
+ return {set,reset,viewRect,rect:frameRect,face,hurt,get mode(){return mode;},draw,phone};}
 window.XeenLayout={create};
 })();
