@@ -136,4 +136,12 @@ const WZ=(async()=>{const W=require('../xeen/warzone.js');ok([1,2,3,4,11,12,13,2
  {const O=require('../tools/xeen_options.js');ok(O.text()===require('fs').readFileSync(O.OUT,'utf8'),'the published list of options is the one the panel has (tools/xeen_options.js writes it)');}
  /* ids are for good: every list a mod can reach has them, and none twice */
  {const Y=require('../mod/yaml.js'),fs=require('fs');let lists=0;for(const d of ['xeen','xeen-swords'])for(const f of fs.readdirSync(__dirname+'/../rulesets/'+d).filter(f=>/yaml$/.test(f))){const D=Y.parse(fs.readFileSync(__dirname+'/../rulesets/'+d+'/'+f,'utf8'));for(const k in D){const L=D[k];if(!Array.isArray(L)||!L.length||typeof L[0]!=='object')continue;lists++;ok(L.every(e=>e.id!=null)&&new Set(L.map(e=>e.id)).size===L.length,d+'/'+f+' '+k+': every entry has its own id');}}ok(lists>5,'lists looked at');}
- console.log('xeen tests passed:',n);})().catch(e=>{console.error(e);process.exitCode=1;});
+ let n0=0;
+{/* the phone screens: nothing over anything else, every key a thumb wide, on every size of phone, both ways round, in both looks */
+ const {places}=require('../xeen/phone.js'),over=(a,b)=>a&&b&&a.x<b.x+b.w-1&&b.x<a.x+a.w-1&&a.y<b.y+b.h-1&&b.y<a.y+a.h-1;let tried=0;
+ for(const [s,l] of [[360,560],[360,640],[375,667],[390,664],[390,844],[412,915],[430,932]])for(const [W,H] of [[s,l],[l,s]])for(const look of ['bronze','stone'])for(const win of [false,true]){const p=places(W,H,look,win&&look==='stone'),badge={x:W-64,y:0,w:64,h:64},in_=r=>!r||(r.x>=-1&&r.y>=-1&&r.x+r.w<=W+1&&r.y+r.h<=H+1),at=W+'x'+H+' '+look+(p.frame?' window':'');
+  const body=p.frame?[p.purse,p.heroes,p.frame,p.keys,p.line]:[p.purse,p.heroes,p.stone||p.view,p.line,p.pad,p.acts,p.map];tried++;
+  const bad=[];body.forEach((a,i)=>{if(!in_(a))bad.push('outside '+i);body.forEach((b,j)=>{if(j>i&&over(a,b))bad.push(i+' over '+j);});if(a&&i!==1&&i!==2&&over(a,badge))bad.push('badge over '+i);});if(p.view.h<110||p.view.w<190)bad.push('view '+p.view.w+'x'+p.view.h);if(!p.frame&&look==='stone'&&p.key<48)bad.push('key '+p.key);if(!p.frame&&look==='bronze'&&((p.acts.w-8)/3<48||(p.acts.h-4)/2<48))bad.push('actions '+p.acts.w+'x'+p.acts.h);
+  if(bad.length)console.log('   ',at,bad.join(', '));if(bad.length)n0++;}
+ ok(!n0,'the phone screens at '+tried+' sizes: nothing overlaps, everything inside');}
+console.log('xeen tests passed:',n);})().catch(e=>{console.error(e);process.exitCode=1;});

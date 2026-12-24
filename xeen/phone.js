@@ -11,7 +11,7 @@ const FACES=[9,45,81,117,153,189];
 function places(W,H,look,win){const up=H>=W,r=(x,y,w,h)=>({x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h)}),o={up,look};
  if(look==='bronze'){
   if(up){const pad=Math.max(168,Math.min(200,Math.floor(W*.505))),dock=pad+14,line=40,purse=56,her=84,x=pad+13,w=W-x-7,ah=104;
-   o.padW=pad;o.purse=r(0,0,W-62,purse);o.heroes=r(0,purse,W,her);o.cols=6;o.dock=r(0,H-dock,W,dock);o.line=r(0,H-dock-line,W,line);o.view=r(0,purse+her,W,H-dock-line-purse-her);
+   o.padW=pad;o.purse=r(0,0,W-64,purse);o.heroes=r(0,purse,W,her);o.cols=6;o.dock=r(0,H-dock,W,dock);o.line=r(0,H-dock-line,W,line);o.view=r(0,purse+her,W,H-dock-line-purse-her);
    o.pad=r(7,H-dock+7,pad,pad);o.map=r(x,H-dock+8,w,pad-ah-6);o.acts=r(x,H-dock+8+pad-ah-2,w,ah);}
   else{const left=Math.min(132,Math.max(112,W*.155)),key=Math.max(48,Math.min(56,Math.floor((H-6-52-104-12-64)/2)-4)),padW=3*key+8,padH=2*(key+4)+Math.max(48,Math.round((padW-8)/2*164/260)),right=padW+12,line=34,ah=102;
    o.padW=padW;o.purse=r(0,0,left,58);o.heroes=r(0,58,left,H-58);o.cols=2;o.view=r(left,0,W-left-right,H-line);o.line=r(left,H-line,W-left-right,line);o.dock=r(W-right,0,right,H);
@@ -19,14 +19,14 @@ function places(W,H,look,win){const up=H>=W,r=(x,y,w,h)=>({x:Math.round(x),y:Mat
   o.frame=null;}
  else{
   if(up){const purse=56,line=26,least=156;let u=W/CUT;const room=(H-purse-line-least)/(200*1.2);if(room<u)u=room;const w=CUT*u,x=(W-w)/2,hh=TALL*u*1.2,vh=TOP*u*1.2;
-   o.u=u;o.purse=r(0,0,W-62,purse);o.heroes=r(x,purse,w,hh);o.cols=6;o.stone=r(x,purse+hh,w,vh);o.line=r(0,purse+hh+vh,W,line);o.dock=r(0,purse+hh+vh+line,W,H-purse-hh-vh-line);
+   o.u=u;o.purse=r(0,0,W-64,purse);o.heroes=r(x,purse,w,hh);o.cols=6;o.stone=r(x,purse+hh,w,vh);o.line=r(0,purse+hh+vh,W,line);o.dock=r(0,purse+hh+vh+line,W,H-purse-hh-vh-line);
    const d=o.dock;if(d.h>=300){const k=Math.min(64,Math.floor((d.h-22)/5)),aw=3*k,mw=Math.min(W-aw-18,Math.round(3*k*79/63/1.2));o.key=k;o.acts=r(6,d.y+6,aw,aw);o.map=r(aw+12+(W-aw-18-mw)/2,d.y+6,mw,Math.round(mw*63/79*1.2));o.pad=r((W-aw)/2,d.y+aw+14,aw,2*k);}
    else{const k=Math.max(48,Math.min(62,Math.floor((W-18)/6),Math.floor((d.h-8)/3)));o.key=k;o.pad=r(6,d.y+Math.round((d.h-2*k)/2),3*k,2*k);o.acts=r(W-6-3*k,d.y+Math.round((d.h-3*k)/2),3*k,3*k);o.map=null;}
    const fw=Math.min(W,(d.y-purse-hh-line)/.75);o.frame=win?r((W-fw)/2,purse+hh+(vh-fw*.75)/2,fw,fw*.75):null;}
   else{const line=24,h=H-line,u=Math.min(h/(TOP*1.2),(W-120-3*48-12)/CUT),w=CUT*u,vh=TOP*u*1.2,left=Math.min(150,Math.max(108,(W-w)*.38)),right=W-left-w;
    o.u=u;o.purse=r(0,0,left,52);o.heroes=r(0,52,left,H-52);o.cols=2;o.stone=r(left,(h-vh)/2,w,vh);o.line=r(left,h,w,line);o.dock=r(left+w,0,right,H);
-   const k=Math.max(48,Math.min(60,Math.floor((right-10)/3),Math.floor((H-62-10)/5))),x=left+w+(right-3*k)/2,py=H-2*k-4;o.key=k;o.pad=r(x,py,3*k,2*k);o.acts=r(x,py-3*k-6,3*k,3*k);const mh=py-3*k-6-6,mw=Math.min(right-66,mh*79/63/1.2);o.map=mw>=56?r(left+w+4,3,mw,mw*63/79*1.2):null;
-   const fw=Math.min(W-left-164,h/.75);o.frame=win?r(left,(h-fw*.75)/2,fw,fw*.75):null;if(win){o.keys=r(left+fw,60,W-left-fw,H-60);o.line=r(left,h,fw,line);}}
+   const k=Math.max(48,Math.min(60,Math.floor((right-10)/3),Math.floor((H-64-12)/5))),x=left+w+(right-3*k)/2,py=H-2*k-4;o.key=k;o.pad=r(x,py,3*k,2*k);o.acts=r(x,py-3*k-6,3*k,3*k);const mh=py-3*k-6-6,mw=Math.min(right-74,mh*79/63/1.2);o.map=mw>=56?r(left+w+4,3,mw,mw*63/79*1.2):null;
+   const fw=Math.min(W-left-164,h/.75);o.frame=win?r(left,(h-fw*.75)/2,fw,fw*.75):null;if(win){o.keys=r(left+fw,64,W-left-fw,H-64);o.line=r(left,h,fw,line);}}
   if(up)o.keys=o.dock;
   const s=o.stone,f=o.frame;o.view=f?r(f.x+VIEW.x*f.w/320,f.y+VIEW.y*f.h/200,VIEW.w*f.w/320,VIEW.h*f.h/200):r(s.x+VIEW.x*o.u,s.y+VIEW.y*o.u*1.2,VIEW.w*o.u,VIEW.h*o.u*1.2);}
  return o;}
@@ -39,10 +39,12 @@ body.phone #bar,body.phone #touch,body.phone #lay-menu,body.phone #lay-wide,body
 #phone.side .purse{gap:0 7px;font-size:12px}#phone.side .purse img{height:12px}#phone.side .purse b{font-size:11px}
 #phone .heroes{display:grid}#phone .hero{position:relative;overflow:hidden;min-width:0;min-height:0}
 #phone .line{display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;padding:0 10px;line-height:1.15;overflow:hidden}
-#phone .acts{display:grid;gap:4px}#phone .keys{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;padding:6px;overflow:auto}
+#phone .acts{display:grid;gap:4px}#phone .keys{display:flex;flex-wrap:wrap;justify-content:safe center;align-content:safe center;gap:4px;padding:4px 2px;overflow:auto}
 body.phone #toast{left:var(--lx)!important;top:var(--ly)!important;width:var(--lw);height:var(--lh);max-width:none!important;transform:none;box-sizing:border-box;padding:0 8px;align-content:center;font:13px/1.15 Georgia,serif;border-radius:0;border-width:1px 0;overflow:auto;z-index:4;background:#1c150e;border-color:#8a6a3a}
 body.phone #mini{left:var(--mx)!important;top:var(--my)!important;width:var(--mw)!important;height:var(--mh)!important;right:auto!important;bottom:auto!important;transform:none!important;z-index:4;border:0!important;pointer-events:none}body.phone.nomap:not(.map-big) #mini{display:none}
 body.phone.map-big #mini{z-index:5!important;border:3px solid #8a6a3a!important;box-sizing:border-box}
+body.phone #hit{left:var(--vx);top:var(--v0);width:var(--vw);height:var(--vh);right:auto;bottom:auto}
+body.phone:not(.lay-classic) #toast{border:8px solid transparent;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px;background:#23221f;padding:0 4px;color:#ffe2a0}
 body.phone #turnrail{top:var(--vy)!important;left:var(--vc)!important;max-width:var(--vw)}
 #phone.bronze .purse,#phone.bronze .line{border:8px solid transparent;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px}#phone.bronze .heroes{border:7px solid transparent;border-image:url(ART/wide/panel-short.webp) 40 48 fill/8px 9px;gap:0 3px}#phone.bronze .dock{border:8px solid transparent;border-image:url(ART/wide/panel-short.webp) 40 48 fill/11px 13px}
 #phone.bronze .dockbg{background:#23221f}
@@ -81,7 +83,7 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
   const now=stone()?'stone':'bronze';P=measure();const key=[innerWidth,innerHeight,now,!!P.frame,was].join();if(key===placed)return true;placed=[innerWidth,innerHeight,now,!!P.frame,true].join();el.className=now+(P.up?' upright':' side');look=now;sig='';winSig='';boxes.acts.dataset.sig='';
   const w=!!P.frame;put(boxes.purse,P.purse);put(boxes.heroes,P.heroes);put(boxes.line,P.line);put(boxes.dock,P.dock);put(boxes.dockbg,now==='bronze'?P.dock:null);put(boxes.stonev,now==='stone'&&!w?P.stone:null);put(boxes.keys,w?P.keys:null);put(boxes.pad,w?null:P.pad);put(boxes.acts,w?null:P.acts);put(boxes.mapbox,w?null:P.map);
   boxes.heroes.style.gridTemplateColumns='repeat('+P.cols+',1fr)';boxes.acts.style.gridTemplateColumns='repeat(3,1fr)';boxes.acts.style.gridAutoRows=now==='stone'?P.key+'px':'1fr';boxes.pad.style.gridAutoRows=now==='stone'?P.key+'px':'';
-  const v=P.view;css({lx:P.line.x,ly:P.line.y,lw:P.line.w,lh:P.line.h,dx:P.up?0:v.x,dw:P.up?innerWidth:v.w,dh:P.up?P.dock.h:120,vy:v.y+4,vc:v.x+v.w/2,vw:v.w});
+  const v=P.view;css({lx:P.line.x,ly:P.line.y,lw:P.line.w,lh:P.line.h,dx:P.up?0:v.x,dw:P.up?innerWidth:v.w,dh:P.up?P.dock.h:120,vy:v.y+4,vc:v.x+v.w/2,vw:v.w,vx:v.x,vh:v.h,v0:v.y});
   document.body.classList.toggle('nomap',!P.map||w);mapSize(false);bricks();movement();setTimeout(ctx.resized,0);return true;}
  /* the small map lies in its frame, the big one over the view. Gives its size */
  function mapSize(big){if(!P)return null;const v=P.view,m=P.map;if(big){const n=Math.min(v.w,v.h)-8;css({mx:v.x+(v.w-n)/2,my:v.y+(v.h-n)/2,mw:n,mh:n});return [n,n];}
@@ -102,9 +104,9 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
   for(const a of A.list){const b=mk('button',a.on?'on':''),i=mk('img');i.src=art(...a.icon.split('/'));i.alt='';b.append(i,a.word);b.onclick=()=>ctx.act(a.id);boxes.acts.appendChild(b);}}
  /* the buttons of the original's window that is up, as large as a thumb: their pictures are cut from the picture on the screen */
  function windowKeys(){const L=ctx.windowButtons(),box=boxes.keys,s=JSON.stringify(L),same=s===winSig,seen=new Set();winSig=s;
-  const K=L.filter(b=>b[4]&&b[2]<=60&&!(b[1]>=140&&b[0]<232&&/^F\d$/.test(b[4]))&&!seen.has(b[4])&&seen.add(b[4]));
+  const K=L.filter(b=>b[4]&&b[2]<=60&&!(b[1]>=140&&b[0]<232&&/^F\d$/.test(b[4]))&&!seen.has(b[4])&&seen.add(b[4])).sort((a,b)=>/^line:/.test(a[4])-/^line:/.test(b[4]));   /* the lines of the hero's sheet, which can be touched on the sheet itself, come last */
   if(!same||!box.childElementCount){box.textContent='';if(!K.length){const b=mk('button','word');b.textContent='Go on';b.onclick=()=>ctx.key('Enter');box.appendChild(b);return;}
-   const each=Math.max(48,Math.min(72,Math.floor(Math.sqrt((P.keys.w-12)*(P.keys.h-12)/K.length))-7));for(const q of K){const b=mk('button');Object.assign(b.style,{width:Math.min(P.keys.w-14,Math.max(48,Math.round(each*q[2]/(q[3]*1.2))))+'px',height:each+'px'});b.appendChild(mk('canvas'));b.setAttribute('aria-label',String(q[4]));b.onpointerdown=e=>{e.preventDefault();ctx.key(q[4]);};box.appendChild(b);}}
+   let each=48;const w=P.keys.w-8,h=P.keys.h-8;for(let c=1;c<=K.length;c++)each=Math.max(each,Math.min(72,Math.floor(w/c)-4,Math.floor(h/Math.ceil(K.length/c))-4));for(const q of K){const b=mk('button');Object.assign(b.style,{width:Math.min(P.keys.w-14,Math.max(48,Math.round(each*q[2]/(q[3]*1.2))))+'px',height:each+'px'});b.appendChild(mk('canvas'));b.setAttribute('aria-label',String(q[4]));b.onpointerdown=e=>{e.preventDefault();ctx.key(q[4]);};box.appendChild(b);}}
   if(K.length){const o=ctx.windowCanvas(),f=ctx.frame();[...box.children].forEach((b,i)=>{const q=K[i],c=b.firstChild;cut(c,f,q[0],q[1],q[2],q[3]);if(o)c.getContext('2d').drawImage(o,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);});}}
  /* ---------- what changes from moment to moment ---------- */
  function draw(force){if(!place())return;const pt=ctx.party(),pu=ctx.purse(),M=pt?pt.members:[];if(P.frame)windowKeys();actions();
