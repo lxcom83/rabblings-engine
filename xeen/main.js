@@ -940,9 +940,10 @@ function applyEdit(e){const sd=sides[e.side];if(!sd)return;const m=sd.mazes.get(
  if(e.kind==='surf'){let mm=m,lx=e.x,ly=e.y;for(let g=0;g<8&&(lx<0||ly<0||lx>15||ly>15);g++){let k;if(lx<0){k='west';lx+=16;}else if(lx>15){k='east';lx-=16;}else if(ly<0){k='south';ly+=16;}else{k='north';ly-=16;}const n=sd.mazes.get(mm[k]);if(!n)return;mm=n;}
   if(lx<0||ly<0||lx>15||ly>15)return;const i=ly*16+lx;if(mm.outdoors)mm.wall[i]=(mm.wall[i]&0xFFF0)|(e.val&15);else mm.cell[i]=(mm.cell[i]&~7)|(e.val&7);return;}   /* the ground of a square (outdoors the low four bits, indoors the cell's three) */
  /* a wall side: find the square (it may lie in a neighbouring map) and set that side, and the matching side of the square beyond */
- const put=(mz,x,y,dir,val)=>{let mm=mz,lx=x,ly=y;for(let g=0;g<8&&(lx<0||ly<0||lx>15||ly>15);g++){let k;if(lx<0){k='west';lx+=16;}else if(lx>15){k='east';lx-=16;}else if(ly<0){k='south';ly+=16;}else{k='north';ly-=16;}const n=sd.mazes.get(mm[k]);if(!n)return;mm=n;}
-  if(lx<0||ly<0||lx>15||ly>15)return;const i=ly*16+lx,sh=DIR_SHIFT[dir];mm.wall[i]=(mm.wall[i]&~(15<<sh))|((val&15)<<sh);};
- put(m,e.x,e.y,e.dir,e.val);const [dx,dy]=DIR_STEP[e.dir];put(m,e.x+dx,e.y+dy,(e.dir+2)&3,e.val);}
+ const find=(mm,x,y,stay)=>{for(let g=0;g<8&&(x<0||y<0||x>15||y>15);g++){let k;if(x<0){k='west';x+=16;}else if(x>15){k='east';x-=16;}else if(y<0){k='south';y+=16;}else{k='north';y-=16;}const n=sd.mazes.get(mm[k]);if(n)mm=n;else if(!stay)return null;}return x<0||y<0||x>15||y>15?null:[mm,x,y];};
+ const put=([mm,lx,ly],dir,val)=>{const i=ly*16+lx,sh=DIR_SHIFT[dir];mm.wall[i]=(mm.wall[i]&~(15<<sh))|((val&15)<<sh);};
+ const at=find(m,e.x,e.y,true);if(!at)return;   /* (game) 1b98:249d, 09cc:29c0: with no map on that side the number is taken round into this one (the Witch's Tower, level 4: 25 is square 9) */
+ put(at,e.dir,e.val);const [dx,dy]=DIR_STEP[e.dir],beyond=find(at[0],at[1]+dx,at[2]+dy);if(beyond)put(beyond,(e.dir+2)&3,e.val);}
 function addEdit(e){const P=play();if(!P.edits)P.edits=[];const same=x=>x.side===e.side&&x.maze===e.maze&&x.kind===e.kind&&(e.kind==='obj'||e.kind==='wobj'?x.i===e.i:x.x===e.x&&x.y===e.y&&x.dir===e.dir);P.edits=P.edits.filter(x=>!same(x));P.edits.push(e);applyEdit(e);if(world)world.dirty=true;}
 function rebuildKeep(){const st={x:player.x,z:player.z,y:player.y,yaw:player.yaw,pitch:player.pitch};const pos=new Map();if(world&&world.mons)for(const [k,sp] of world.mons)pos.set(k,[sp.userData.gx,sp.userData.gy]);
  buildWorld();Object.assign(player,st);if(world.mons)for(const [k,sp] of world.mons){const q=pos.get(k);if(q&&(q[0]!==sp.userData.gx||q[1]!==sp.userData.gy))moveMonster(sp,q[0],q[1]);}
