@@ -7,7 +7,7 @@ const TICK=1000/18.2,X=[10,45,81,117,153,189],FACES=X.map((x,i)=>[x,150,32,32,'F
 /* where the words over the view go: small or large letters, ink, row */
 const SIGN={2:'\x02\x0c08\x03c\t116\x0b025%s\x03l\x0cd\x01',3:'\x0c04\x03c\t116\x0b030%s\x03l\x0cd',4:'\x0c08\x03c\t120\x0b088%s\x03l\x0cd',39:'\x02\x0c08\x03c\t116\x0b090%s\x03l\x0cd\x01'};
 function create(H){
- const s=H.screen,W=(a,b)=>H.word(a,b),F=root.XeenProgram.fmt,put=(f,...a)=>{let i=0;return f.replace(/%[su]/g,()=>String(a[i++]));};let held={sign:'',message:'',person:null,page:null},n=0;
+ const s=H.screen,W=(a,b)=>H.word(a,b),F=root.XeenProgram.fmt,put=(f,...a)=>{let i=0;return f.replace(/%[sud]/g,()=>String(a[i++]));};let held={sign:'',message:'',person:null,page:null},n=0;
  const faceFile=n=>'face'+String(n).padStart(2,'0')+'.fac',PERSON='\r\x0cd\x01\x0b014\x03c\t125%s\t000\x0b054%s';
  /* what stays on the frame until the party moves on */
  function drawHeld(to){to.forget();if(held.page){to.open(held.page.win);to.edge(held.page.win);to.text(held.page.win,held.page.text);}if(held.sign)to.text(3,held.sign);if(held.message){to.open(38);to.edge(38);to.text(38,'\r\x0cd\x01\x03c'+held.message);}
@@ -39,7 +39,7 @@ function create(H){
  async function personNumber(name,t,face){hush();s.start();show(s,name,H.words()?t:t,face,0);s.setButtons([]);s.show();const r=await s.line(H.words()?11:40,{max:2,digits:true,just:1});s.close(11);s.close(40);s.stop();return Number(r)||0;}
  /* the number of the hero, from 1; 0: nobody */
  async function who(title,what){const L=H.party();if(L.length<2)return L.length;if(held.message||held.page)change({message:'',page:null});s.start();s.open(36);H.townScreen.faces();
-  for(;;){s.text(36,put('\x0cd\x01\r\x03c%s\n\nWho will\n%s?\n\x0b055F1 - F%u',title,what,L.length));s.setButtons(FACES);s.show();const k=await s.key();if(k===null||k==='Escape'){s.close(36);s.stop();return 0;}
+  for(;;){s.text(36,'\x0cd\x01\r'+put(W('Who will\n%s',XeenOurs.whoWill),title,what,L.length));s.setButtons(FACES);s.show();const k=await s.key();if(k===null||k==='Escape'){s.close(36);s.stop();return 0;}
    const f=/^F([1-6])$/.exec(k);if(f&&+f[1]<=L.length&&await H.canAct(L[f[1]-1])){s.close(36);s.stop();return +f[1];}}}
  async function password(q){s.start();s.open(6);s.text(6,'\r\x0cd\x01\x03c'+q+'\x0b024\t000');s.show();const r=await s.line(6,{max:30,just:1});s.close(6);s.stop();return r;}
  return {drawHeld,quiet,done,message,sign,pages,yesNo,anyKey,number,person,personNumber,who,password,sig:()=>n};}

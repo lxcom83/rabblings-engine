@@ -4,6 +4,7 @@
    written on film.js. A time is in ticks of 1/18.2 second. */
 (function(root){
 'use strict';
+const O=root.XeenOurs;   /* our words where the game's own are missing (ours.js) */
 const X=0x800,LOW=0x4000;
 /* where the great dragon's head, eye and claws are in each of the 32 steps of its breathing (data at 1aa5:2436 .. 25f6) */
 const HEADY=[-3,-3,-3,-3,-3,-3,-3,-3,-1,0,0,0,0,0,0,0,-1,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3],HEAD=[0,0,0,0,0,0,0,0,0,1,2,3,3,3,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
@@ -100,7 +101,7 @@ async function cloudsOpening(f){let i;
  const LX=[0,5,10,15,20,25,30,35,40,44,48,52,56,60,64,68],RX=[160,155,150,145,140,135,130,125,120,114,108,102,96,90,84,78],TY=[0,6,12,17,20,23,26,29,32,35,38,41,44,47,50,51];
  for(i=15;i>=0;i--){f.mark();f.back();f.draw('lake2.vga',k,0,left,0,X);k=(k+1)%43;f.draw('wiztower.vga',0,LX[i],TY[i],i);f.draw('wiztower.vga',1,RX[i],TY[i],i);f.show();await f.wait(1);}
  f.draw('wiztower.vga',0,0,0);f.draw('wiztower.vga',1,160,0);f.keep();for(i=0;i<39;i++){f.back();f.draw('wiztwer2.vga',i,0,0);f.show();f.mark();await f.wait(2);}
- f.forget();await f.fadeOut(4);const NAMES=()=>f.print(0,f.words('King Burlock','\x0c00\x0b082\t040\x03cKing Burlock\x0b190\t040Peasants\x0b082\t247Lord Xeen\x0b190\t258Xeen\'s Pet\x0b179\t150Crodo')),room=()=>{f.draw('groupo.vga',0,0,0);f.draw('groupo.vga',1,160,0);};
+ f.forget();await f.fadeOut(4);const NAMES=()=>f.print(0,f.words('King Burlock',O.cast5)),room=()=>{f.draw('groupo.vga',0,0,0);f.draw('groupo.vga',1,160,0);};
  room();f.draw('crodo.vga',0,0,-5);NAMES();await parchment(f,false,true);f.volume(0x4b);f.back();f.show();f.say(0,1,800);
  let lord=0,pet=0,king=0,king2=0,mouth=0,n=0;
  for(let v=0;v<14;v++){f.voc(CROWD[v]);f.mark();let m=0;
@@ -163,7 +164,7 @@ async function cloudsEnding(f,score,voices){let i,k,d=1;
  last=[];for(i=0;i<10;i++){const a=spin();for(let j=0;j<=i;j++)a[9-j]=20+ +S[9-j];last=a;f.mark();base(19);nums(a,73);f.show();await f.wait(2);}
  for(i=0;i<38;i++){base(19);nums(last,73+i);f.show();f.mark();await f.wait(1);}});
  last=[...S].map(c=>20+ +c);
- f.room(28,63,60,191,100);const HALL=f.words("Please send this score to the Ancient's Headquarters where you'll be added to the Hall of Legends!\x0c33",'\x0c23\x03l\x0b000\t000This is the score of your journey. Write it down!\x0c33\x03c\x0b070\t000Press a Key'),ADDR=f.words('CA 90078-4302','');
+ f.room(28,63,60,191,100);const HALL=f.words('Hall of Legends!\x0c33',O.cloudsScore),ADDR=f.words('CA 90078-4302','');
  await f.steady(async()=>{for(const t of [HALL,ADDR].filter(Boolean)){f.clearKeys();do{f.mark();base(19);nums(last,110);f.print(28,t);f.show();await f.wait(1);}while(!f.key());}});
  await f.part(async()=>{f.drop();await parchment(f,true);await f.fadeOut(4);f.pal('endgame.pal');whole('king.end');f.show();await f.fadeIn(4);f.say(10,1,200);f.voc('king4.voc');do{f.mark();whole('king.end');k=f.rnd(1,6);if(k>1)f.draw('king.end',k,0,0);f.tell();await f.wait(3);}while(f.playing()||f.saying());
  whole('king.end');f.show();f.mark();await f.wait(1);await parchment(f,true);});}

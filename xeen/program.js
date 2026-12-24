@@ -1,5 +1,5 @@
 /* What Classic mode needs from the player's own copy of the game program (XEEN.DAT): its words, with their layout marks, and the small
-   pictures its windows are edged with. Nothing of it is kept here; without XEEN.DAT the screens fall back to our own words and a plain edge.
+   pictures its windows are edged with. Kept here are only the numbers of its windows and inks; a line is found by a piece of it, four words at most. Without XEEN.DAT the screens fall back to our own words (ours.js) and a plain edge.
    Both the CD version of World of Xeen and Swords of Xeen hold them the same way (a Borland C++ program whose data follows its code). */
 (function(root){
 'use strict';

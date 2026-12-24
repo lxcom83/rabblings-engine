@@ -2,6 +2,7 @@
    (WORLD\XEEN.EXE 0a81:000e, 0cca:00f9 and 0cca:1998); the pictures, voices, music and words are the player's files'. Our own code. */
 (function(root){
 'use strict';
+const O=root.XeenOurs;   /* our words where the game's own are missing (ours.js) */
 const X=0x800,LOW=0x4000,FS=root.XeenFilms=root.XeenFilms||{};
 /* frames of several picture files in a row: from, up to, so many files' worth each, ticks a frame, at x,y; each(i) after the frame is shown */
 async function run(f,names,n,per,ticks,x,y,o={}){for(let i=o.from||0;i<n;i++){f.mark();if(o.before)o.before(i);if(!o.bare)f.back();f.draw(names[Math.floor(i/per)],i%per,x,y,0,o.how||0);if(o.over)o.over(i);if(o.tell)f.tell();else f.show();if(o.shown)await o.shown(i);await f.wait(ticks);if(o.after)o.after(i);}}
@@ -59,15 +60,15 @@ async function darkEnding(f,score){let i,k;
  await f.fadeOut(4);f.raw('sc290001.raw');f.keep();f.show();await f.fadeIn(4);const L=letters('sc29','abcdef','.end'),boom=sounds(f,{1:'explosio.voc',5:'explosio.voc',11:'explosio.voc',19:'explosio.voc',34:'explosio.voc',35:'explosio.voc'});
  await run(f,L,54,10,3,92,10,{before:i=>{if(i===40)f.hush(1200);},after:boom});f.voc('crash.voc');for(k=0;k<4;k++)await run(f,L,54,10,3,92,10,{from:49});await f.fadeOut(4);});
  f.volume(0x5f);f.song('outday3.m');
- await FS.pages(f,f.fmt(f.words('%010lu\n','\n\x03cCongratulations\n\nYour Final Score is:\n\n%010lu\n\x03l\nWrite it down: it is the measure of all you did on the Darkside.'),score),
-  f.words('Castleview','\nAdventurers,\n\nYour game has been saved.\n\nThere is more to do before the two sides of Xeen are one.\n\nLoad your game and carry on.'));}
+ await FS.pages(f,f.fmt(f.words('%010lu\n',O.darkScore),score),
+  f.words('Castleview',O.carryOn));}
 /* ---------- the two sides made one. secret: the hidden line some players were promised (1 or 2, or none) ---------- */
 async function worldEnding(f,score,secret){let i,k,di;
  const said=(t,a=38,b=39)=>{f.room(28,2,157,318,61);f.print(28,'\x0b000\t000\x0c'+a+'\x03c'+t);f.room(28,1,156,318,60);f.print(28,'\x0b000\t000\x0c'+b+'\x03c'+t);};
- const W=f.words,low=n=>'\x0b026'+n;
- const CALL=W('And so the call went out','So the word went out through all the lands of Xeen.'),CAME=W('They came in great numbers','\nMany came to see it done.'),PHARAOH=W('Dragon Pharoah presided',low('The Dragon Pharaoh led the ceremony.')),
-  QUEEN=W('Queen Kalindra presented',low('Queen Kalindra gave the Cube of Power.')),PRINCE=W('Prince Roland presented',low('Prince Roland gave the Xeen Sceptre.')),TOGETHER=W('they placed the Cube',low('Together they placed the Cube...')),ALTAR=W('onto the Altar of Joining',low('and the Sceptre on the Altar of Joining.')),ONE=W('With the prophecy complete','\nThe two sides of Xeen were one.');
- f.song('outday3.m');await FS.pages(f,W('Let the unification ceremony begin','\n\n\n\n\n\n\nCongratulations!\n\nLet the ceremony begin!'));
+ const W=f.words;
+ const CALL=W('the call went out',O.callOut),CAME=W('in great numbers',O.manyCame),PHARAOH=W('Dragon Pharoah presided',O.pharaoh),
+  QUEEN=W('Queen Kalindra presented',O.queen),PRINCE=W('Prince Roland presented',O.prince),TOGETHER=W('they placed the Cube',O.cubeDown),ALTAR=W('Altar of Joining',O.sceptreDown),ONE=W('With the prophecy complete',O.madeOne);
+ f.song('outday3.m');await FS.pages(f,W('unification ceremony begin',O.begin));
  await f.part(async()=>{f.hush(1200);f.floor(185);f.raw('twrsky1.raw');f.hold(0);f.hold(1);f.raw('skymain.raw');f.keep();f.pal('skymain.pal');await f.fadeOut(4);f.song('nwblksmt.m');f.back();said(CALL);f.show();await f.fadeIn(4);f.mark();await f.wait(60);
  await run(f,['sc02.eg2'],50,99,2,0,0,{before:sounds(f,{9:'whoosh.voc',22:'whoosh.voc',33:'whoosh.voc',44:'whoosh.voc'}),over:()=>said(CALL)});
  for(i=0;i<40;i++){f.along(0);f.mark();f.draw('tower1.eg2',0,0,0,0,X);f.draw('sc3a.eg2',i,91,86,0,X);f.show();await f.wait(2);}
@@ -105,7 +106,7 @@ async function worldEnding(f,score,secret){let i,k,di;
  f.quiet();f.pal('white.pal');await f.fadeIn(4);f.voc('explosio.voc');f.mark();await f.wait(10);f.pal('eg250001.pal');await f.fadeOut(4);
  for(k=0;k<20;k++)for(i=0;i<4;i++){f.mark();f.draw('sc30.eg2',i,0,0);said(ONE,'05','11');f.show();if(!k&&!i)await f.fadeIn(4);if(k===17&&!i)f.hush(1200);await f.wait(2);}
  await f.fadeOut(4);});
- f.song('outday3.m');const tail=secret&&f.words('with your final score and receive','');
- await FS.pages(f,f.fmt(f.words('%010lu\n','\n\x03cCongratulations\n\nYour Final Score is:\n\n%010lu\n\x03l\nWrite it down: it is the measure of all you did in the World of Xeen.'),score),tail?f.fmt(tail,f.words(secret===2?'Super Goober':'=I am a Goober!','')):'');}
+ f.song('outday3.m');const tail=secret&&f.words('final score and receive','');
+ await FS.pages(f,f.fmt(f.words('%010lu\n',O.worldScore),score),tail?f.fmt(tail,f.words(secret===2?'Super Goober':'=I am a Goober!','')):'');}
 Object.assign(FS,{darkEnding,worldEnding});
 })(window);

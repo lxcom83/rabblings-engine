@@ -65,7 +65,7 @@ Monsters of cold, poison, energy and magic were not counted.
 
 **Outside Classic only:** monsters walking by the clock and waiting for the party's first step (`main.js`); the real-time fights and their pace (`combat.js`); the pages of the simple and wide screens.
 
-**Only when a file is missing:** plain stand-ins for treasure, weapon dice, armour, spells and fight numbers without the ruleset; our own words and plain window edges without `XEEN.DAT`.
+**Only when a file is missing:** plain stand-ins for treasure, weapon dice, armour, spells and fight numbers without the ruleset; our own words, in our own arrangement (`ours.js`), and plain window edges without `XEEN.DAT`; the films' words without `XEEN.EXE`.
 
 ## Long play
 

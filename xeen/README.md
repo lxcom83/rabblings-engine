@@ -5,7 +5,7 @@ Plays Might and Magic IV: Clouds of Xeen and V: Darkside of Xeen (together, Worl
 ## Rules
 
 - The player brings their own files (for example the GOG Might and Magic 1-6 pack). Nothing from the game goes in git or on any website.
-- Our own code only. We work from format notes and from testing against the real game, not from other projects' source code.
+- Our own code only, worked out from the player's files and the real game, not from other projects' source code. `FORMATS.md` (licence statement) says where that still has to be checked.
 - The grid stays underneath. Every square you walk across counts as one step for time, food and events. Fights snap to Xeen's turn-based combat by default; Settings also offers turn by turn in the world (like Might and Magic VI) and real time. Spells that move you a number of squares (Jump, Teleport) still do.
 - Classic mode moves one square at a time, exactly like the original. It is also how we check our rules match.
 
@@ -51,7 +51,7 @@ Classic's screens: `program.js` (words and window edges from the player's XEEN.D
 
 **Tests:** `node tests/xeen.js` (rules and readers), `node tests/xeen_page.js` and `node tests/xeen_classic_page.js` (the player and Classic's painted screens in a real browser, need Playwright), `node tests/xeen_damage.js` (damaged files by the thousand). All use hand-made files; the last can also be given a folder of your own.
 
-**Where the numbers came from:** we found them ourselves. They were measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; each file says at its top which place its rules came from, and `FORMATS.md` records the exact release and has the licence statement. What is marked (ours) is a stand-in of ours; (game) means read from the original. No other project's records are used.
+**Where the numbers came from:** measured in the original in DOSBox, or read out of the player's own CD program (`WORLD/XEEN.DAT`) with our own disassembler; each file says at its top which place its rules came from, and `FORMATS.md` records the exact release and has the licence statement. What is marked (ours) is a stand-in of ours; (game) means read from the original. The licence statement also says where another project's records were followed before 23 December 2026 and what has not been checked since.
 
 ## Combat (combat.js)
 

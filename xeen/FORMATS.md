@@ -17,9 +17,21 @@ The CD version is the reference for World of Xeen. The floppy version's files ly
 
 How each thing below was worked out: by reading the files' bytes and looking at what came out; by reading the two programs with a disassembler script of our own (built on Capstone), where "1813:0d05" is a place in `XEEN.DAT` as segment:offset; and by running the games in DOSBox 0.74 and comparing pictures dot by dot, sounds by spectrogram, and hit points as they changed in its memory. Each source file says at its top which places its rules came from.
 
-**Licence statement.** Everything in `xeen/` and `rulesets/xeen*/` was written by us for this engine and is under the engine's own licence (`LICENSE.md`). Read: the player's own copies of the games, and general descriptions of the AdLib (YM3812) chip's registers. Used: three.js (MIT) for the 3D layouts, and the engine's own shared files. Not read, copied or ported: any other project's source code for these games. Nothing of the games themselves (pictures, sounds, words, maps, program code) is kept here; every one of those comes from the player's files while they play. Places, sizes and rules of the program are written down as numbers in our own form.
+**Licence statement.** Everything in `xeen/` and `rulesets/xeen*/` was written for this engine and is under the engine's own licence (`LICENSE.md`). Read: the player's own copies of the games, and general descriptions of the AdLib (YM3812) chip's registers. Used: three.js (MIT) for the 3D layouts, and the engine's own shared files.
 
-Our own notes, worked out by reading the player's files and checking the results by eye. Used to write `xeen.js`.
+Another project's records were followed at first, and this says where and what became of it. Versions before `8251aab` (23 December 2026) stated in their own comments that three things followed how ScummVM, a GPL project, records the game's code:
+
+| What | Where | Now |
+|---|---|---|
+| The script tables: the actions of "who will", the skills, the conditions and how many bytes a value takes | `script-data.js` | Read again out of the CD's `XEEN.DAT` with our disassembler in `8251aab`; the places are at the top of the file |
+| Where a fall ends | `script-data.js`, `fallTarget` | The same: 070d:0339 and 070d:03e0, and 06e0:02da in Swords' program. Three falls had been wrong and were put right |
+| What a power adds to a thing's price | `rulesets/xeen/items.yaml`, `tools/xeen_ruleset.py` | The same: the tool reads the numbers from the player's program each time it is run |
+
+**Unchecked.** The script runner (`runLines`, `scriptValue`, `give` and `take` in `main.js`, first written in `4be6c1c` on 12 December 2026, when the tables above still followed ScummVM) has no record of what it was written from. Single commands have since been compared with the original or written again from its program, and say so with their places; the runner as a whole has not. Until that is done nobody should say that it owes nothing to another project. The rest of the code from before 23 December has not been gone through line by line for this either.
+
+No pictures, sounds, maps, story, dialogue or program code of the games are kept here; those come from the player's files while they play. Names are (of things, spells, monsters, people and places, in the rulesets and tables), and so are single labels and the short pieces, four words at most, by which a line of the program is found. What a screen says when that line is missing is in our own words (`ours.js`). `tests/xeen_words.js` checks it, and compares with the player's files when it is given their folder. Places, sizes and rules of the program are written down as numbers in our own form.
+
+Notes on the files, worked out by reading the player's copies and checking the results by eye.
 
 ## Archives (.CC and .CUR)
 - 2 bytes: number of entries. Then 8 bytes per entry: name number (2), position (3), size (2), unused (1).
@@ -62,13 +74,13 @@ Checked against the real game: the squares you can see are drawn with the wall s
 
 ## Map events (stage 2)
 
-Worked out from the data in all three games (our own reading; not copied from anywhere).
+Worked out from the data in all three games, and for some commands from the program. What the licence statement above says of the runner holds for the meanings below too.
 
 - `maze0NNN.evt` (or `mazexNNN.evt` for 100+) holds a map's events, in the .CUR file. Its text is in `aaze0NNN.txt` in the .CC file: strings separated by zero bytes.
 - Each event line is: length byte, x, y, direction (0 N, 1 E, 2 S, 3 W, 4 any), line number, command, then the command's bytes. x and y count from the map's corner and can run past 15 into neighbouring maps, like the .mob positions. Lines on one square form a small program. A program runs when its line 0 matches the way you face (or 4 = any); lines marked 4 carry on from any direction. Squares far off the map (75,76 or 100,100) hold subroutines.
-- Text codes: `\x03c` centres a line, `\tNNN` sets a column, `\x0bNNN` sets a height. We drop them.
+- Text codes: `\x03c` centres a line, `\tNNN` sets a column, `\x0bNNN` sets a height. Classic's windows (`screen.js`) follow them; the other layouts drop them.
 
-Commands we know so far:
+The common commands (`runLines` in `main.js` names all it knows beside their numbers):
 
 | No. | Meaning | Bytes |
 |---|---|---|
@@ -82,18 +94,18 @@ Commands we know so far:
 | 17 | town service (shop, inn, temple, ...) | which |
 | 18 | stop | |
 | 20 | treasure | |
-| 24 | this square's event is used up | |
+| 24 | a line of this square becomes another command (0: it does nothing from now on) | line, command |
 | 25 | call a subroutine | x, y, line |
 | 26 | return | |
-| 32 | the square's name ("Crate", "Well") | ?, text number |
+| 32 | who will do it? a hero is picked; what they are asked for and the square's name | action, text number |
 
-Tests: 0x2c is the last yes/no answer (0 = yes, 1 = no or "carry on"); a text line followed by "if 0x2c is 0" is a yes/no question. 0x14 is a quest flag (give or take kind 0x14 sets or clears it). 0x09 is not worked out yet; we take the usual path.
+Tests: 0x2c is the last yes/no answer (0 = yes, 1 = no or "carry on"); a text line followed by "if 0x2c is 0" is a yes/no question. 0x14 is a quest flag (give or take kind 0x14 sets or clears it). The others are in `scriptValue`.
 
 ## Party (maze.chr, maze.pty)
 
 - Both are in each game's .CUR (and in its save files). `maze.chr` holds 30 characters of 354 bytes: name (16 bytes), then sex (16), race (17: Human, Elf, Dwarf, Gnome, Half-orc), class (19: Knight, Paladin, Archer, Cleric, Sorcerer, Robber, Ninja, Barbarian, Druid, Ranger), seven stats from byte 20 in pairs (Might, Intellect, Personality, Endurance, Speed, Accuracy, Luck), level at 35, hit points at 342, spell points at 344 (both 2 bytes).
 - `maze.pty`: party size at bytes 0 and 1, then the character numbers from byte 2 in marching order; facing at 10, x at 11, y at 12, map at 13; gold at 638 and gems at 642 (4 bytes each). Day at 612, year 614, minutes since midnight 616, food 618 (2 bytes each). The quest items carried start at 747, one byte each, in the order of the ruleset's list. Checked: Clouds starts in Vertigo with 800 gold and 10 gems at 8:00 on day 1 of 610.
-- Give/take and tests share "kinds": 0x22 gold, 0x23 gems, 0x14 quest flags, 0x15 special items and keys (the Rettig pyramid door tests 0x15 for 0x5E). Other kinds we keep as plain marks until we know them.
+- Give/take and tests share "kinds": 0x22 gold, 0x23 gems, 0x14 quest flags, 0x15 special items and keys (the Rettig pyramid door tests 0x15 for 0x5E). The rest are in `give` and `take`.
 
 ## Town services (command 17)
 
@@ -105,10 +117,10 @@ The game program's data file XEEN.DAT (in the WORLD folder for World of Xeen, in
 
 ## Treasure kinds (seen in command 20 and give/take)
 
-- 0x42: a random item; the number (1-6) is how good it is ("42 04 42 04 42 04" = three good items from a burnt camp). We roll our own item from the XEEN.DAT names until the real treasure tables are decoded.
-- 0x6A: food (1 byte; "You find some food in the trees").
-- 0x64 (4 bytes) and 0x10 (4 bytes): experience, as far as we can tell.
-- 0x65 (2 bytes): not worked out yet.
+- 0x42: a random item; the number (1-6) is how good it is ("42 04 42 04 42 04" = three good items from a burnt camp). `goods.js` makes them the way the program does.
+- 0x6A: food (1 byte; what a search among trees can turn up).
+- 0x10 (4 bytes): experience for each hero; 0x64 (4 bytes): experience shared out among those standing.
+- In a treasure (command 20) 0x64 is gold and 0x65 gems, a random amount up to the number.
 - Ordinary item names: XEEN.DAT, from "long sword" to the special list: weapons, then armour (from "robes"), jewellery (from "ring"), other things (from "rod"). Swords adds the Elder weapons.
 
 ## Monsters (command 16 and .mon frames)
@@ -118,13 +130,13 @@ The game program's data file XEEN.DAT (in the WORLD folder for World of Xeen, in
 
 ## Monster list fields (xeen.mon, dark.mon: 60 bytes each)
 
-Name (16 bytes), experience (4 bytes at 16), hit points (2 at 20), armour 22, speed 23, attacks per round 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47. Checked: Slime 50 exp / 2 HP, Giant Bat 60 / 10, Snake Man 5000 / 50, Cloud Golem 175 HP, Robber Boss carries 400 gold. The fight rules in the viewer are our own simple ones that use these numbers.
+Name (16 bytes), experience (4 bytes at 16), hit points (2 at 20), armour 22, speed 23, attacks per round 24, strikes (2 at 26), damage per strike 28, gold (2 at 42), picture number 47. Checked: Slime 50 exp / 2 HP, Giant Bat 60 / 10, Snake Man 5000 / 50, Cloud Golem 175 HP, Robber Boss carries 400 gold. The rest of the 60 bytes (resistances, kind of attack, whom it goes for, how it looks) is in `readMonsters` in `xeen.js`, and the fights follow the program (`fight-rules.js`).
 
 **Swords of Xeen's monsters are in its program** (`XEEN.DAT` of Swords, read at 0959:0896; the table begins the program's segment 3ea0): 151 records of the same 60 bytes, number 0 without a name, number 1 Whirlwind. Its archive also holds World of Xeen's `xeen.mon` and `dark.mon`, but the program never opens them; 26 of Darkside's first 95 have other numbers in Swords, and 95 to 150 are its own. Checked in play: number 55, a blue thief, on maps 24 and 38.
 
 ## Spells (spells.xen)
 
-`spells.xen` (in DARK.CC and SWRD.CC) is the list of spell names in alphabetical order, separated by zero bytes. Which class may cast which spell, and the real costs, live in the game program and are not decoded yet; the viewer uses its own small table of costs and effects for a dozen spells, and only offers a spell if its name is in the player's list.
+`spells.xen` (in DARK.CC and SWRD.CC) is the list of spell names in alphabetical order, separated by zero bytes. Which class may cast which spell, and what each costs, are tables in the program; `tools/xeen_ruleset.py` reads them into `rulesets/xeen/spells.yaml`.
 
 ## Special places (command 17, numbers 6 and up)
 
@@ -132,7 +144,7 @@ The game program, not the map, knows where these lead. On World of Xeen 8 is a t
 
 ## Belongings (maze.chr)
 
-Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 166, armour 202, jewellery 238, other things 274. A slot is: material, item number (counting from 1 in that category's XEEN.DAT name list; 0 = empty), bonus, worn (0 = carried; otherwise where it is worn). Material names are entry 0x3348 in DARK.CC and SWRD.CC (0 none, 1-36 elemental words like "flaming", 37-58 materials such as wooden, leather (38), silver (42), 59 on attribute words). Checked against the real game: Arturius carries a Sabre and wears Ring mail, Shield, Gauntlets, Leather boots and a Leather belt; his armour class there is 13; our own armour numbers are tuned to give the same.
+Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 166, armour 202, jewellery 238, other things 274. A slot is: material, item number (counting from 1 in that category's XEEN.DAT name list; 0 = empty), bonus, worn (0 = carried; otherwise where it is worn). Material names are entry 0x3348 in DARK.CC and SWRD.CC (0 none, 1-36 elemental words like "flaming", 37-58 materials such as wooden, leather (38), silver (42), 59 on attribute words). Checked against the real game: Arturius carries a Sabre and wears Ring mail, Shield, Gauntlets, Leather boots and a Leather belt; his armour class there is 13; ours come from the program's table and give the same.
 - Swords of Xeen's own shops by the signs and shopkeepers beside them: 14 Weapon Smith (Hans), 15 Shield Smith (Roland), 16 Exotica, 17 Magic Shop. Each opens only once its shopkeeper's quest flag is set by the town's script.
 - Pyramids: every Clouds pyramid comes out in Castleview (map 29) at 25,21, except Shangri-La's, which leads to Castle Alamar's dungeon and back. Castleview's leads to the one outside Vertigo. They act when the player presses space.
 
@@ -146,7 +158,7 @@ Each character has four lists of 9 slots, 4 bytes per slot: weapons from byte 16
 ## The program's own data (XEEN.DAT)
 - A Borland C++ program: its data segment starts at 0x4d890 in the CD's file and 0x4c390 in Swords'. Words are kept as C strings with layout marks (`program.js` lists them); the window table and the little edge pictures lie in the code.
 - `clouds.dat`, `dark.dat` (in DARK.CC and SWRD.CC): 12 bytes for each kind of thing: the first picture seen from its four sides, whether mirrored, and the last picture. `xeenpic.dat`, `darkpic.dat`: how many pictures each wall picture has.
-- Maps 113 to 120 and 124 to 128 of the Darkside take things, monsters, wall pictures or walls from Clouds' archives (09cc:02b4; the list is in `index.html`, LENT).
+- Maps 113 to 120 and 124 to 128 of the Darkside take things, monsters, wall pictures or walls from Clouds' archives (09cc:02b4; the list is in `main.js`, LENT).
 
 ## The window on the world (view-classic.js)
 - 216 x 132 dots at 8,8, painted from two lists of places (0962 indoors, 1166 outdoors), 12 bytes each: picture, frame, x, y, how much smaller, how. How: 0x8000 mirrored, 0x4000 only rows 17 and down, 0x2000 cut off at the window.

@@ -2,6 +2,7 @@
    the game's own little pictures, the party as a red arrow. Read by us from the player's CD program (0da2:000d) and checked against DOSBox. Our own code. */
 (function(root){
 'use strict';
+const O=root.XeenOurs;   /* our words where the game's own are missing (ours.js) */
 const TICK=1000/18.2;
 /* the picture for each kind of wall: to the north of a square, and to its west one more; 0: none. 12 moves */
 const WALL=[0,18,34,22,16,2,30,32,2,20,28,14,'a',16,24,26],EDGE=WALL.map((v,i)=>i===2?0:v);
@@ -20,7 +21,7 @@ function create(H){
      each((c,X,Y,i,j)=>{if(flash&&i===o.x-x0&&j===y1-o.y)s.draw('global.icn',o.facing+1,X+5,Y+4);if(!c)return;const n=wall(WALL,c.north,0),w=wall(WALL,c.west,1);if(n>=0)put(n,X,Y);if(w>=0)put(w,X,Y);});}
     each((c,X,Y)=>{if(!c)put(1,X,Y);});s.edge(5);if(!o.outdoors)put(52,76,30);
     if(o.outdoors&&flash)s.draw('global.icn',o.facing+1,80+10*(o.x-x0),38+8*(y1-o.y));
-    s.text(5,F(W('X = %d','\x03c\x0b000\t000%s\x03l\x0b139\t000X = %d\x03r\t000Y = %d\x03c\t000%s'),o.name,o.X,o.Y,['North','East','South','West'][o.facing]));s.setButtons([]);s.show();
+    s.text(5,F(W('X = %d',O.mapNames),o.name,o.X,o.Y,['North','East','South','West'][o.facing]));s.setButtons([]);s.show();
     const k=await s.key(TICK*6);if(k!==null)left=true;flash^=1;tick++;}}
   finally{s.close(5);s.stop();}}
  return {map};}

@@ -308,7 +308,7 @@ function passTime(min){const P=play();if(P.minutes==null){P.minutes=480;P.day=1;
  if(rulesOn()&&Math.floor((P.minutes+min)/480)!==Math.floor(P.minutes/480)&&XeenHealth.eightHours(ms,hoursOf())&&window.xeenLayout)xeenLayout.draw(true);
  P.minutes+=min;while(P.minutes>=1440){P.minutes-=1440;P.day=(P.day|0)+1;if(P.day>=100){P.day-=100;P.year=(P.year|0)+1;}}
  if(P.day!==day){P.newDay=true;if(XeenGoods.restocks(P.day,min)){P.smiths=null;for(const k in (P.stocks||{}))delete P.stocks[k];P.bank=Math.floor((P.bank||0)*1.01);P.bankGems=Math.floor((P.bankGems||0)*1.01);}}
- if(P.newDay&&P.minutes>=300&&rulesOn()){P.newDay=false;endSpells();if(!P.rested&&min<1440){for(const m of ms){m.cond=m.cond||{};m.cond.weak=Math.min(255,Number(m.cond.weak||0)+1);}if(classic.on())game.tired=true;else toast('The party needs rest!');if(window.xeenLayout)xeenLayout.draw(true);}P.rested=false;}
+ if(P.newDay&&P.minutes>=300&&rulesOn()){P.newDay=false;endSpells();if(!P.rested&&min<1440){for(const m of ms){m.cond=m.cond||{};m.cond.weak=Math.min(255,Number(m.cond.weak||0)+1);}if(classic.on())game.tired=true;else toast('Everyone is tired out.');if(window.xeenLayout)xeenLayout.draw(true);}P.rested=false;}
  if(rulesOn()){XeenHealth.aWhile(ms,hoursOf());refreshHeroes();}}
 /* every spell on the party, and every passing change to its heroes, is over */
 function endSpells(){const P=play();P.buffs={};P.eye=0;P.wizardEye=0;for(const m of (P.party||{members:[]}).members){m.tmp={};m.levelTemp=0;m.acTemp=0;m.ageAdd=0;if(m.res)for(let k=58;k<=63;k++)delete m.res[k];}darken();}
@@ -498,7 +498,7 @@ async function townService(id,sq){const h=!classic.on()&&SHOP_HELLO[id]&&(SERVIC
 /* the Warzone (warzone.js): its monsters are set loose for as long as the party stays on the map */
 let arena=null;
 async function warzone(sq){const a=sq.maze,mz=a.maze,talk=classic.on()?classic.talk:null,T=talk?sq.ev.raw:sq.ev.texts,mons=()=>world&&world.mons?[...world.mons.values()].filter(sp=>!sp.userData.dead&&sp.visible&&sp.userData.key.startsWith(side.key+':'+a.id+':')):[];
- return XeenWarzone.visit({texts:T,rnd:smithRnd,party:scriptHeroesAll(),begun:()=>arena===mz,alive:()=>mons().length>0,end:()=>{arena=null;},
+ return XeenWarzone.visit({word:talk?(k,o)=>classic.H.word(k,o):null,texts:T,rnd:smithRnd,party:scriptHeroesAll(),begun:()=>arena===mz,alive:()=>mons().length>0,end:()=>{arena=null;},
   say:(n,t,f,ask)=>talk?talk.person(n,t,f,ask):say(n.split('\n')[0],t,ask).then(r=>ask?r===0:false),number:async(n,t,f)=>talk?talk.personNumber(n,t,f):Number(await askText(t.trim(),'','',2))||0,
   begin:(kinds,list)=>{arena=mz;const P=play();for(const k of [...(P.killed||[])])if(k.startsWith(side.key+':'+a.id+':'))P.killed.delete(k);if(world.mons)for(const [k,sp] of [...world.mons])if(k.startsWith(a.id+':')){sp.visible=false;sp.userData.dead=true;sp.parent&&sp.parent.remove(sp);world.mons.delete(k);}
    mz.mob.monsterTypes=kinds;mz.mob.monsters=list.map(m=>({x:-128,y:-128,i:m.i,dir:0}));list.forEach((m,i)=>placeMonster(a,i,m.x,m.y));for(const sp of mons())sp.userData.awake=true;player.yaw=-Math.PI/2;monAt='';},
@@ -514,7 +514,7 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&r
   else if(id===3){const ms=P.party?P.party.members.length:1,[days,fee]=(XeenHeroes.TAVERNS[side.key]||{})[area.id]||[5,10],full=days*3*ms,left=Math.floor((P.food||0)/(3*ms));
    r=await choose('Tavern',money()+'\nFood for '+left+' day'+(left===1?'':'s')+'.',['Drink (1 gold)','Fill your packs: '+days+' days of food ('+fee+' gold)','Hire, dismiss or make characters','Leave']);
    if(r===2){await tavernParty(P);continue;}if(r===3)return;
-   if(r===0){if(P.gold<1){toast('Not enough gold.');continue;}P.gold-=1;snd.play('gulp');toast('Good stuff!');}else if(r===1){if((P.food||0)>=full){toast('Your packs are full.');continue;}if(P.gold<fee){toast('Not enough gold.');continue;}P.gold-=fee;P.food=full;voice('thankyou','thanks2');toast('Your packs hold '+days+' days of food.');}else return;}
+   if(r===0){if(P.gold<1){toast('Not enough gold.');continue;}P.gold-=1;snd.play('gulp');toast('That goes down well.');}else if(r===1){if((P.food||0)>=full){toast('You can carry no more food.');continue;}if(P.gold<fee){toast('Not enough gold.');continue;}P.gold-=fee;P.food=full;voice('thankyou','thanks2');toast('Your packs hold '+days+' days of food.');}else return;}
   else if(id===4){const T=XeenHeroes.temple(side.key,area.id),ms=P.party?P.party.members:[],gift=T[0];
    const ill=m=>Object.keys(m.cond||{}).filter(k=>m.cond[k]&&k!=='cursed'&&k!=='stone').length,heal=m=>XeenHeroes.healCost(T,m.level||1,m.hp<m.maxHp,ill(m),m.cond&&m.cond.stone),lift=m=>m.cond&&m.cond.cursed?XeenHeroes.curseCost(T,m.level||1):0;
    const jobs=[];for(const m of ms){const h=heal(m),c=lift(m);if(h)jobs.push([m,'heal',h]);if(c)jobs.push([m,'curse',c]);}
@@ -550,14 +550,14 @@ async function townServiceIn(id,sq){const P=play(),gen=game.gen;if(id===6&&sq&&r
    else return;}
   else if(id===5){const ms=P.party?P.party.members:[],most=(XeenHeroes.TEACHES[side.key]||{})[area.id]||Infinity;
    const need=m=>XeenHeroes.expNeeded(m.cls,m.level),fee=m=>XeenHeroes.trainingCost(m.level),full=m=>m.level>=most;
-   const line=m=>m.name+(full(m)?' has learned all we can teach!':(m.exp||0)<need(m)?' needs '+(need(m)-(m.exp||0))+' experience for level '+(m.level+1)+'.':' is eligible for level '+(m.level+1)+'. Cost '+fee(m)+' gold.');
+   const line=m=>m.name+(full(m)?' has nothing more to learn here.':(m.exp||0)<need(m)?': '+(need(m)-(m.exp||0))+' more experience before level '+(m.level+1)+'.':' may rise to level '+(m.level+1)+' for '+fee(m)+' gold.');
    r=await choose('Training Grounds',money()+'\n'+ms.map(line).join('\n'),[...ms.map(m=>'Train '+m.name),'Leave']);
    if(r>=ms.length)return;const m=ms[r],cost=fee(m);
    if(full(m)||(m.exp||0)<need(m)){toast(line(m));continue;}if(P.gold<cost){toast('Not enough gold.');continue;}
    P.gold-=cost;m.exp-=need(m);voice('trainin2','prtygd');m.level++;const was=m.maxHp;setMax(m);m.hp=m.maxHp;m.sp=m.maxSp;
    toast(m.name+' is now level '+m.level+'! +'+(m.maxHp-was)+' hit points.');if(window.xeenLayout)xeenLayout.draw(true);}
   else if(id===2){const ms=P.party?P.party.members.filter(m=>SCHOOLS[m.cls]):[];if(!ms.length){await choose('Guild',money()+'\nNo one in your party can cast spells.',['Leave']);return;}
-   const w=await choose('Guild',money()+'\nWho wants to learn?',[...ms.map(m=>m.name+' ('+m.cls+', level '+m.level+')'),'Leave']);if(w>=ms.length)return;const m=ms[w];if(!guildMember(m)){toast(m.name+' has to be a member to shop here.');continue;}knownSpells(m);
+   const w=await choose('Guild',money()+'\nWho wants to learn?',[...ms.map(m=>m.name+' ('+m.cls+', level '+m.level+')'),'Leave']);if(w>=ms.length)return;const m=ms[w];if(!guildMember(m)){toast(m.name+' is not a member of this guild.');continue;}knownSpells(m);
    const order=schoolList(m),place=n=>order.indexOf(n),g=guildOffer(m);
    const list=(g||order.filter((n,i)=>i<=2+m.level*3)).filter(n=>order.includes(n)&&!m.spells.has(n));   /* without the ruleset: about three new spells per level */
    const price=n=>guildPrice(n,m)||25+place(n)*place(n)*5;
@@ -810,7 +810,7 @@ async function rest(sheltered,fromSpell){if(!side)return;if(classicFights()){if(
    /* (1813:0d05: a rest takes 470 minutes indoors and 380 outdoors besides the ten turns it lasts; one food for everyone it helps; not the dead, stone or eradicated) */
    for(const m of ms)if(m.cond)delete m.cond.asleep;endSpells();P.rests=(P.rests|0)+1;P.rested=true;passTime(sheltered?480:480);P.rested=true;let fed=0;
    for(const m of ms){if((P.food||0)<1)break;if(XeenHealth.gone(m))continue;P.food--;fed++;setMax(m);XeenHealth.heal(m,m.maxHp);m.sp=m.maxSp;}
-   toast(food?'8 hours pass. Rest complete. Hit points and spell points restored. '+fed+' food consumed.':'8 hours pass. The party is starving!');if(window.xeenLayout)xeenLayout.draw(true);if(!anyUp(ms))await partyFalls(game.gen);}finally{game.busy=fromSpell?wasBusy:false;}saveGame();}
+   toast(food?'Eight hours of sleep. Everyone is whole again. '+fed+' food eaten.':'Eight hours of sleep, but there is nothing to eat!');if(window.xeenLayout)xeenLayout.draw(true);if(!anyUp(ms))await partyFalls(game.gen);}finally{game.busy=fromSpell?wasBusy:false;}saveGame();}
 /* belongings: names from XEEN.DAT, materials from the game's list (entry 0x3348 in DARK.CC / SWRD.CC); damage and armour numbers below are (ours), used only when the ruleset will not load */
 function matNames(){if(side&&side.matNames!==undefined)return side.matNames;let L=null;for(const a of (side?side.art:[])){const b=a.getId&&a.getId(0x3348);if(b){L=[];let t='';for(const v of b){if(v===0){L.push(t);t='';}else t+=LETTER[v];}break;}}
  if(side)side.matNames=L;return L;}
@@ -943,7 +943,7 @@ async function panelSays(r){if(r==='saveas'||r==='load')await classicSlots(r==='
 function wizardHelp(){const P=play();P.gems=0;if(side.key==='clouds')goToMaze(28,18,4,1);else if(side.key==='dark')goToMaze(29,25,21,2);else goToMaze(49,7,0,0);saveGame();}
 async function classicSlots(load){const r=await classicly(async c=>{c.screen.start();try{return await opening.start.gameMenu(c.screen,load?'load':'save',load?saves.loads(advOf(side.key),{auto:false}):slotList(),0);}finally{c.screen.stop();}});if(!r)return;if(load)await loadKept(r.slot);else{saveToSlot(r.i,r.name);}}
 /* the frame's Dismiss: whom? */
-async function dismissHero(){const P=play();await classicly(async c=>{c.screen.start();const i=await c.hero.pick(c.H.word('Dismiss whom','\x03l\t010\x0b005Dismiss whom?'));if(i>=0){if(P.party.members.length<2)await c.town.note(c.H.word('dismiss your last character','\x03cSomeone has to stay in the party.'));else rosterOf(P).push(P.party.members.splice(i,1)[0]);}c.screen.stop();});saveGame();}
+async function dismissHero(){const P=play();await classicly(async c=>{c.screen.start();const i=await c.hero.pick(c.H.word('Dismiss whom',XeenOurs.whoLeaves));if(i>=0){if(P.party.members.length<2)await c.town.note(c.H.word('dismiss your last character',XeenOurs.lastHero));else rosterOf(P).push(P.party.members.splice(i,1)[0]);}c.screen.stop();});saveGame();}
 async function signInScreen(){await tavernParty(play());}
 /* ---------- scripts that change the map: walls (19), objects (11); remembered in the save ---------- */
 const DIR_SHIFT=[12,8,4,0],DIR_STEP=[[0,1],[1,0],[0,-1],[-1,0]];
@@ -974,9 +974,9 @@ function chestHere(sq){const mz=sq.maze.maze||sq.maze,mob=mz.mob;if(!mob)return 
 async function openChest(c,sq,m){const P=play();P.picked=P.picked||new Set();if(P.picked.has(c.key)||!m)return true;
  const r=XeenDoors.picks(XeenDoors.thievery(m,gearAttr(m,'thievery')),c.L.chest|0,rollTo);if(r.trap&&c.L.trap){harm([m],c.L.trap,Math.floor(Math.random()*7));await splash();if(!classic.on())toast('A trap! '+m.name+' is hurt.');}
  if(window.xeenLayout)xeenLayout.draw(true);const tell=async(a,b)=>{const t=classic.H.word(a,b).replace('%s',m.name);if(classic.on())await classicNote(t);else toast(t.replace(/[\x00-\x1f]\d*/g,' ').replace(/Press any key\./,'').trim());};
- if(!r.open){adlib.play(adlib.N.no);await tell('was unable to pick the lock','\x03c\x0b010%s was unable to pick the lock!\nPress any key.');return false;}
+ if(!r.open){adlib.play(adlib.N.no);await tell('unable to pick the',XeenOurs.lockHolds);return false;}
  P.picked.add(c.key);{const k=side.key==='clouds'?{16:62,73:119}:{15:57,73:119},id=thingOn(sq);if(k[id])game.chest={id,from:null,gen:game.gen,e:{side:side.key,maze:sq.maze.id,kind:'look',x:sq.x,y:sq.y,val:k[id]}};}   /* it glitters until the script is over, then stands open (chestShut) */
- const e=XeenDoors.pickExp(c.L.chest|0,(m.level|0)+(m.levelTemp|0));m.exp=(m.exp||0)+e;adlib.play(adlib.N.door);await tell('picks the lock','\x03c\x0b010%s picks the lock!\nPress any key.');return true;}
+ const e=XeenDoors.pickExp(c.L.chest|0,(m.level|0)+(m.levelTemp|0));m.exp=(m.exp||0)+e;adlib.play(adlib.N.door);await tell('picks the lock',XeenOurs.lockGives);return true;}
 /* resting as the original does (rest.js) */
 const resting=XeenRest.create({word:(a,b)=>classic.H.word(a,b),note:t=>classicNote(t),ask:t=>classicAsk(t),party:()=>play().party.members,play,stat:statNow,rnd:smithRnd,outdoors:()=>!!area.outdoors,pass:passTime,dream:()=>filmsOn()&&side.key!=='swords'?opening.dream():null,wake:m=>{setMax(m);XeenHealth.heal(m,m.maxHp);m.sp=m.maxSp;},begin:()=>{},end:()=>{play().rests=(play().rests|0)+1;},
  danger:()=>{const c=cellAt(Math.floor(player.x/S),Math.floor(-player.z/S)),m=hereMaze();return !!(c&&c.sq.flags&0x40)||!!(m&&m.flags&0x4000);},draw:()=>{if(window.xeenLayout)xeenLayout.draw(true);},beat:()=>new Promise(r=>setTimeout(r,110)),
@@ -1024,7 +1024,9 @@ async function partyFalls(gen){const P=play();
 await choose('The party has fallen','Your party wakes up later where the journey began, with half its gold gone.',['Carry on']);if(gen!==game.gen){game.busy=false;return;}
  P.gold=Math.floor(P.gold/2);P.party.members.forEach(m=>{m.hp=Math.max(1,Math.floor(m.maxHp/2));for(const k of ['paralysed','unconscious','dead','stone','eradicated'])if(m.cond)delete m.cond[k];});P.started=false;game.busy=false;startParty();try{combat.reset();}catch(e){}monTick=performance.now()+3000;}
 function stopEvents(){game.gen++;try{combat.reset();}catch(e){}if(game.closeMsg)game.closeMsg(1);game.lastSq='';game.lastKey='';}
-/* ---------- map scripts: who a line speaks to, what it tests and sets (the game's rules; tables in script-data.js) ---------- */
+/* ---------- map scripts: who a line speaks to, what it tests and sets (the game's rules; tables in script-data.js) ----------
+   UNCHECKED: this runner (scriptValue, give, take, runLines) came in on 12 December 2026 with no record of what it was written from. It has yet to be read against the
+   CD's program as a whole; where a command has been, its place is named beside it. See the licence statement in FORMATS.md */
 const XS=XeenScript;
 const scriptHeroesAll=()=>((play().party||{}).members||[]);
 function scriptHeroes(){const ms=scriptHeroesAll();const w=game.who|0;if(w>=1&&w<=ms.length)return [ms[w-1]];if(w===8)return ms.filter((m,i)=>i!==(game.target|0)-1);return ms;}
@@ -1153,8 +1155,8 @@ async function runLines(sq,start,depth){
    case 58:await gameEnding('world',gen);return 'moved';
    case 60:speech.line(side.key,p);break;                              // a spoken line: the CD's track, from when to when
    case 21:case 55:{const typ=p[0],msg=tx(p[0]),exp=p[2]?tx(p[2]):msg,title=l.op===55?'':(p[3]?tx(p[3]):typ?'What\'s the password?':'Where to?');   // a password, a riddle, or a magic mirror
-    const ans=talk?await talk.password(title):await askText(title,'','',30);if(gen!==game.gen)return;if(ans==null){break;}let a=ans.trim().toLowerCase();if(a==='iieeeoeeeouie')a='iieeeoeeaouie';let res=0;
-    if(typ){let m=msg.trim().toLowerCase();if(m==='iieeeoeeeouie')m='iieeeoeeaouie';if(a&&a===m)res=1;else if(a&&a===exp.trim().toLowerCase())res=l.op===55?-1:1;}
+    const ans=talk?await talk.password(title):await askText(title,'','',30);if(gen!==game.gen)return;if(ans==null){break;}const a=ans.trim().toLowerCase();let res=0;
+    if(typ){if(a&&a===msg.trim().toLowerCase())res=1;else if(a&&a===exp.trim().toLowerCase())res=l.op===55?-1:1;}
     else{const L=mirrorList(),i=L.findIndex(e=>e.name.toLowerCase()===a);if(i>=0){game.mirror=L[i];res=i+1;const end=side.key==='swords'?null:(XS.MIRROR_ENDINGS[side.key==='dark'?'dark':'clouds']||{})[res];if(end){await gameEnding(end,gen);return 'moved';}
      if(res===59&&side.key==='clouds'){const P=play();if(!P.pack)P.pack=[];const g={cat:'weapons',id:34,mat:0,bonus:0,worn:0,v:2};if(lootOn()){loot().items.push(g);return 'exit';}P.pack.push({name:gearName(g),g,level:1});toast('You find: '+gearName(g));return 'exit';}}}
     if(res)next=res===-1?p[3]:p[1];else toast(typ?'Nothing happens.':'The mirror stays dark.');break;}
@@ -1176,7 +1178,7 @@ async function runLines(sq,start,depth){
     if(c===0x2c){if(talk){if(v===1){await talk.anyKey();yes=true;}else yes=await talk.yesNo();if(gen!==game.gen)return;}else if(v===1)yes=true;else{if(!game.asked){game.answer=await say('',game.lastText||'Yes or no?',true);}game.asked=false;yes=game.answer===0;}}   /* yes/no: the game's 1 means wait and go on; 0 asks (unless just asked) and goes on with Yes */
     else{const ms=scriptHeroes();yes=ms.some(m=>scriptTest(c,v,l.op-8,m));}   /* the game's tests: 8 at least, 9 equal, 10 at most; any hero will do unless one was chosen */
     if(yes)next=to;break;}
-   case 12:{const g=giveTake(p);if(!canTake(g.take[0],g.take[1])){if(classic.on()&&(g.take[0]===0x22||g.take[0]===0x23)){adlib.play(adlib.N.no);await classicNote(XeenProgram.fmt(classic.H.word('Not enough %s in the','\x03c\x0b012Not enough %s in the %s!\x03l'),g.take[0]===0x22?'Gold':'Gems','Party'));return 'exit';}toast(g.take[0]===0x22?'Not enough gold.':g.take[0]===0x23?'Not enough gems.':'You don\'t have what is needed.');return 'exit';}take(g.take[0],g.take[1]);const got=give(g.give[0],g.give[1]);if(got)toast(got);break;}   /* what can't be paid ends the script */
+   case 12:{const g=giveTake(p);if(!canTake(g.take[0],g.take[1])){if(classic.on()&&(g.take[0]===0x22||g.take[0]===0x23)){adlib.play(adlib.N.no);await classicNote(XeenProgram.fmt(classic.H.word('Not enough %s in the',XeenOurs.tooPoor),g.take[0]===0x22?'Gold':'Gems','Party'));return 'exit';}toast(g.take[0]===0x22?'Not enough gold.':g.take[0]===0x23?'Not enough gems.':'You don\'t have what is needed.');return 'exit';}take(g.take[0],g.take[1]);const got=give(g.give[0],g.give[1]);if(got)toast(got);break;}   /* what can't be paid ends the script */
    case 20:{const by=game.who>=1&&game.who<9?scriptHeroes()[0]:null,box=rulesOn()&&chestHere(sq);if(box){const r=await openChest(box,sq,by||scriptHeroesAll().find(canAct)||scriptHeroesAll()[0]);if(!r)return anyUp(scriptHeroesAll())?'exit':(await partyFalls(gen),'moved');}
     if(rulesOn()&&await treasure(p,by))break;
     const got=[];for(let i=0;i<p.length;){const k=p[i];if(!k){i+=2;continue;}const w=width(k);
@@ -1217,7 +1219,7 @@ async function checkEvents(use){
  if(stepped)musicHere();
  if(stepped&&rulesOn()&&await stepSurface())return;   /* lava, open sky, cloud */
  if(await allFallen())return;
- if(!world.events)world.events=areaEvents();const sq=world.events.get(sqk);const idle=async()=>{if(use&&classic.on()&&thingAt()){game.busy=true;try{await classicNote(classic.H.word('Nothing here','\x03c\x0b010Nothing here.'));}finally{game.busy=false;}}};if(!sq)return idle();
+ if(!world.events)world.events=areaEvents();const sq=world.events.get(sqk);const idle=async()=>{if(use&&classic.on()&&thingAt()){game.busy=true;try{await classicNote(classic.H.word('Nothing here',XeenOurs.nothingThere));}finally{game.busy=false;}}};if(!sq)return idle();
  {const k=side.key+':'+sq.maze.id+':'+sq.x+','+sq.y;if(game.done.has(k+'~old')){game.done.delete(k+'~old');   /* an older save: undo the whole-square silence, keep the lines the game changed */
    for(const l of sq.lines)if(l.op===24)for(const t of sq.lines)if(t.line===l.p[0]&&(t.dir===l.dir||t.dir===4||l.dir===4))game.done.add(altKey(sq,t)+'='+l.p[1]);game.altCache=null;}}
  if(game.done.has(side.key+':'+sq.maze.id+':'+sq.x+','+sq.y))return idle();
@@ -1482,7 +1484,7 @@ function frame(t){taps();if(opening.player.on){last=t;return;}   /* a film cover
  if(player.fly){if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+build3d.eye;player.y+=(gy-player.y)*Math.min(1,dt*12);}
  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
- if(game.tired&&!game.busy&&classic.on()&&!menuOpen()){game.tired=false;game.busy=true;classicNote(classic.H.word('The Party needs rest','\x0b012The Party needs rest!')).finally(()=>{game.busy=false;});}
+ if(game.tired&&!game.busy&&classic.on()&&!menuOpen()){game.tired=false;game.busy=true;classicNote(classic.H.word('The Party needs rest',XeenOurs.tired)).finally(()=>{game.busy=false;});}
  updateFacing();updateAnim(t);updateMonsters(t);if(!flat.frame())renderWorld(dt);drawMini();checkEvents();
  const gx=Math.floor(player.x/S),gy=Math.floor(-player.z/S),c=cellAt(gx,gy);
  $('info').textContent=c?`map ${c.maze.id}  square ${c.lx},${c.ly}  walls N${c.sq.north} E${c.sq.east} S${c.sq.south} W${c.sq.west}  flags ${c.sq.flags}`:'outside the map';}
