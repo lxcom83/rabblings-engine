@@ -93,7 +93,7 @@ async function cut1(list){list=(list||[]).filter(n=>n!=null&&n!=='');if(!list.le
   frontIO().stopVoice();$("front").hidden=true;if(game){$("hud").hidden=false;last=performance.now();running=true;}}
 
 /* ---------- title, new game ---------- */
-function saves(g){const S=saveStore(g),l=[];if(!S)return l;for(const x of S.list()){let i={};try{i=JSON.parse(x.label||'{}')||{};}catch(e){}l.push(Object.assign({n:x.slot,t:Date.parse(x.saved)||0},i,x.broken?{name:'(this save cannot be read)'}:{}));}return l.sort((a,b)=>b.t-a.t);}
+function saves(g){const S=saveStore(g),l=[];if(!S)return l;for(const x of S.list()){let i={};try{i=JSON.parse(x.label||'{}')||{};}catch(e){}if(i.n!==undefined)i={name:i.n,level:i.l,cls:i.c||'',place:i.p||''};l.push(Object.assign({n:x.slot,t:Date.parse(x.saved)||0,name:'?',level:'?',cls:'',place:''},i,{desc:opt.get('desc'+g+x.slot)||''},x.broken?{name:'(this save cannot be read)'}:{}));}return l.sort((a,b)=>b.t-a.t);}
 function showTitle(){running=false;$('load').hidden=true;$('hud').hidden=true;closeAll();const T=$('title'),c=T.firstElementChild;T.hidden=false;const have=['uw1','uw2'].filter(g=>games[g]);
   const bg=(games.uw1||games.uw2),pic=bg.uw2?bg.bitmap(5):bg.bitmap('OPSCR');if(pic)T.style.backgroundImage='linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.55)),url('+canv(pic,bg.pals[bg.uw2?0:2]).toDataURL()+')';
   c.innerHTML='';c.append(el('h1',{textContent:'Choose your adventure'}));
@@ -113,7 +113,10 @@ async function create(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert
   T.addEventListener('scroll',()=>{draw.top=T.scrollTop;});draw.top=0;draw();}
 function begin(){if(classic){classic.use(G,R);classic.set(classicOn());}SND.mood=null;sndGame(which).then(()=>mood('explore'));$('title').hidden=true;$('load').hidden=true;$('hud').hidden=false;$('log').innerHTML='';view.level();stats();running=true;last=performance.now();if(LAB)lab();}
 const place=()=>which==='uw1'?'level '+(game.no+1)+' of the Abyss':((R.worlds||[]).filter(w=>w.level<=game.no).sort((a,b)=>b.level-a.level)[0]||{name:'level'}).name+', floor '+(game.no%8+1);
-function save(n){if(!game||!game.P||game.P.dead)return false;const P=game.P,S=saveStore(which);if(!S)return false;const r=S.save(n,{text:game.save()},JSON.stringify({name:P.name,level:P.level,cls:(R.classes.find(c=>c.id===P.cls)||{}).name,place:place(),t:Date.now()}));if(!r.ok)ui.msg(r.error);return r.ok;}
+function save(n,desc){if(!game||!game.P||game.P.dead)return false;const P=game.P,S=saveStore(which);if(!S)return false;/* the save's label is kept to 60 letters by lib/saves.js, so it is written short (n name, l level, c class, p place, the place cut to fit);
+     a description typed on the original's options screen is kept beside it, in this game's settings */
+  const lab=o=>JSON.stringify(o);let L={n:P.name,l:P.level,c:(R.classes.find(c=>c.id===P.cls)||{}).name,p:place()};while(lab(L).length>60&&L.p.length)L.p=L.p.slice(0,-1);if(lab(L).length>60)L={n:String(P.name).slice(0,20),l:P.level};
+  opt.set('desc'+which+n,desc||'');const r=S.save(n,{text:game.save()},lab(L));if(!r.ok)ui.msg(r.error);return r.ok;}
 async function loadGame(g,n){try{const S=saveStore(g),r=S&&S.load(n);if(!r)return;if(!r.ok){alert(r.error);return;}await start(g);game.restore(r.data.text);begin();ui.msg('Welcome back.'+(r.notes&&r.notes.length?' '+r.notes.join(' '):''));}catch(e){console.error(e);alert('That save could not be opened: '+e.message);showTitle();}}
 
 /* ---------- what the game tells the page ---------- */
@@ -132,7 +135,7 @@ const ui={msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of Strin
    else if(k==='win'){const F=R.films||{};running=false;save('auto');cut([F.ending,F.credits]).then(()=>{running=false;front(which);});}else if(k==='tyball')ui.msg('Tyball falls.');else if(k==='sleep'){ui.flash('#000');save('auto');}}};
 
 /* ---------- panels ---------- */
-function closeAll(){for(const p of ['bag','mid','map'])$(p).hidden=true;if(classic)classic.mapClose();panel=null;sel=null;keys={};}
+function closeAll(){for(const p of ['bag','mid','map'])$(p).hidden=true;if(classic){classic.mapClose();classic.opt=null;}panel=null;sel=null;keys={};}
 function show(n){if(!game||game.conv)return;if(panel===n){closeAll();return;}closeAll();panel=n;if(n==='bag')bag();else if(n==='map')map();else if(n==='magic')magic();else if(n==='char')sheet();else if(n==='menu')menu();else if(n==='tune')tune();}
 function mid(t,...k){for(const p of ['bag','map'])$(p).hidden=true;const m=$('mid');m.innerHTML='';m.append(el('div',{className:'top'},el('h2',{textContent:t}),el('button',{className:'x',textContent:'Close',onclick:()=>closeAll()})),...k);m.hidden=false;panel=panel||'mid';}
 function ask(t,f){const i=el('input',{type:'text',maxLength:40});const go=()=>{closeAll();f(i.value);};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go();if(e.key==='Escape')closeAll();};panel='mid';mid(t,i,el('div',{style:'height:8px'}),el('button',{className:'go',textContent:'Speak',onclick:go}));setTimeout(()=>i.focus(),50);}
@@ -220,7 +223,7 @@ function arm(dt){const c=$('arm'),W=c.clientWidth||innerWidth,H=c.clientHeight||
   const vw=G.uw2?208:174,vh=G.uw2?128:112,set=G.uw2?blk+35:base*2,x=dat[set+f],y=dat[set+per+f],s=Math.max(c.height/vh*.92,c.width/vw*.5);g.imageSmoothingEnabled=false;g.drawImage(armPics.get(key),c.width/2+(x-vw/2)*s,c.height-y*s,p.w*s,p.h*s);}
 
 /* ---------- keys, mouse, touch, controllers ---------- */
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.code;if(/^Arrow|Space|Tab/.test(k))e.preventDefault();if(e.repeat)return;keys[k]=true;if(!running)return;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(classic&&classic.on&&classic.optKey(e)){e.preventDefault();return;}const k=e.code;if(/^Arrow|Space|Tab/.test(k))e.preventDefault();if(e.repeat)return;keys[k]=true;if(!running)return;
   if(game.conv||!$('talk').hidden){const n=/^Digit([1-9])$/.exec(k);if(n){const b=$('opts').querySelectorAll('button')[+n[1]-1];if(b)b.click();}else if(k==='Enter'||k==='Escape'){const b=$('opts').querySelector('button.go');if(b)b.click();}return;}
   if(panel==='tune'&&/^Digit/.test(k)){tune.hit(+k.slice(5));return;}
   if(k==='Escape'){if(game.holding){game.holding=null;held();}else if(panel){if(!game.P.dead)closeAll();}else show('menu');return;}if(game.P.dead)return;
@@ -255,7 +258,7 @@ const SND={node:null,ready:null,game:null,fx:[],turn:{},song:null,mood:null};
 function sndStart(){const a=ac();if(!a||!a.audioWorklet||SND.ready)return SND.ready;
   SND.ready=(async()=>{try{const url=URL.createObjectURL(new Blob([RabAdlib.workletSource()],{type:'text/javascript'}));await a.audioWorklet.addModule(url);
     SND.node=new AudioWorkletNode(a,'rab-adlib',{numberOfInputs:0,outputChannelCount:[2]});SND.node.connect(MIX.output());if(window.UW_TEST){SND.an=a.createAnalyser();SND.node.connect(SND.an);}sndVol();}catch(e){console.warn('original sound unavailable',e);SND.node=null;}})();return SND.ready;}
-function sndVol(){if(SND.node)SND.node.port.postMessage({musicVol:mute?0:+(opt.get('music')||.5),fxVol:mute?0:+(opt.get('sfx')||.6)});}
+function sndVol(){if(SND.node)SND.node.port.postMessage({musicVol:mute||opt.get('musicOff')==='1'?0:+(opt.get('music')||.5),fxVol:mute||opt.get('sfxOff')==='1'?0:+(opt.get('sfx')||.6)});}   /* musicOff, sfxOff: the original's options screen */
 async function sndGame(g){const GG=games[g];if(!GG)return;await sndStart();if(!SND.node||SND.game===g)return;SND.game=g;SND.song=null;
   SND.node.port.postMessage({bank:RabAdlib.readAD(GG.files.get('SOUND/UW.AD'))});SND.fx=UW.readEffects(GG.files.get('SOUND/SOUNDS.DAT'),GG.uw2);}
 /* a song by name, looped; the same song again does nothing */
@@ -291,6 +294,11 @@ function update(dt){const P=game.P;if(!panel&&!game.conv&&$('talk').hidden){cons
 let classic=null;
 const classicOn=()=>!!(view&&view.HOW&&!view.HOW.get('view'));
 function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic({game:()=>game,view:()=>view,menu:()=>show('menu'),show:n=>show(n),putIn:(b,o)=>putIn(b,o),cast:()=>cast(),close:()=>closeAll(),
+    /* for the original's options screen: pausing, the saves' descriptions, saving with one, loading, music, sound, detail, quitting */
+    pause:on=>{panel=on?'opts':null;},saveList:()=>{const o={};for(const s of saves(which))if(/^[1-4]$/.test(s.n))o[s.n]=s.desc||s.name;return o;},
+    saveAs:(n,d)=>save(n,d),restore:n=>loadGame(which,n),quit:()=>{save('auto');showTitle();},
+    opts:()=>({music:opt.get('musicOff')!=='1',sound:opt.get('sfxOff')!=='1',detail:+(opt.get('detail')??3)}),
+    setOpt:(k,v)=>{if(k==='music')opt.set('musicOff',v?'0':'1');else if(k==='sound')opt.set('sfxOff',v?'0':'1');else opt.set('detail',v);sndVol();},
     /* a note written on the original's map: our own small box for the words, then back to the map */
     note:(x,y)=>{const N=game.P.notes[game.no]||(game.P.notes[game.no]=[]);const inp=el('input',{type:'text',maxLength:40});const done=()=>{if(inp.value.trim())N.push([x,y,inp.value.trim()]);$('mid').hidden=true;panel='map';};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')done();};mid('Map note',inp,el('div',{style:'height:8px'}),el('button',{className:'go',textContent:'Keep',onclick:done}));panel='map';setTimeout(()=>inp.focus(),50);}});
   UWClassic.now=classic;   /* for the tests */

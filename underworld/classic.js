@@ -35,6 +35,18 @@ const LAYOUT={
        3 x 3 pixels from (7, 4), north at the top; a floor is the parchment darkened 2 to 4 steps, water two blues, a wall a
        line in the solid square beside the floor, darkened 6 to 8 steps; the level's number after the word Level */
     map:{bg:'BLNKMAP',pal:1,x:7,y:4,s:3,water:[177,178],lava:[50,51],num:[286,5],close:[263,150,48,26],erase:[270,120,34,30]},
+    /* the options (OPTBTNS.GR), laid over the command icons at (4, 10): each screen's picture, its buttons a row of 15 pixels
+       from the top (dark picture, lit picture after it), the headers that say how things stand; the scroll lists the saves in green */
+    opts:{at:[4,10],bx:1,by:2,dy:15,bw:31,bh:14,green:212,title:31,
+      main:{pic:1,rows:{0:'save',1:'restore',2:'music',3:'sound',4:'detail',5:'return',6:'quit'},lit:{0:7,1:9,2:11,3:13,4:15,5:17,6:19}},
+      save:{pic:2,rows:{1:1,2:2,3:3,4:4,5:'cancel'},lit:{1:31,2:33,3:35,4:37,5:25}},
+      restore:{pic:2,head:[46,0],rows:{1:1,2:2,3:3,4:4,5:'cancel'},lit:{1:31,2:33,3:35,4:37,5:25}},
+      music:{pic:4,head:[[47,48],0],head2:[51,1],rows:{2:'on',3:'off',4:'done'},lit:{2:21,3:23,4:27}},
+      sound:{pic:4,head:[[49,50],0],head2:[52,1],rows:{2:'on',3:'off',4:'done'},lit:{2:21,3:23,4:27}},
+      detail:{pic:5,head:[[53,54,55,56],0,-1],   /* its header sits a pixel higher than the others' */
+             rows:{2:0,3:1,4:2,5:3,6:'done'},lit:{2:39,3:41,4:43,5:45,6:29}},
+      quit:{pic:3,rows:{2:'yes',3:'no'},lit:{2:58,3:60}}},
+    inks:{6:212},
     chain:[272,121,10,18],noTalk:156,
     /* the character panel (PANELS.GR 2) that the chain swaps for the body, measured on the original's own: the name, the class
        and level, the six values, then six skills at a time, scrolled one at a time by the two buttons under them */
@@ -66,7 +78,7 @@ class Classic{
     c.style.cssText='position:fixed;left:0;top:0;z-index:0;image-rendering:pixelated;touch-action:none';
     document.body.insertBefore(c,document.getElementById('view'));
     this.ctx=c.getContext('2d');this.img=this.ctx.createImageData(320,200);
-    c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('contextmenu',e=>e.preventDefault());
+    c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('pointermove',e=>{this.hover=this.at(e);});c.addEventListener('contextmenu',e=>e.preventDefault());
     addEventListener('resize',()=>{if(this.on)this.layout();});}
   use(G,R){this.G=G;this.R=R;this.L=LAYOUT[G.uw2?'uw2':'uw1']||null;this.S=new Front.Screen();this.S.pal=this.L&&G.pals[this.L.pal]||G.pal;this.font={};this.lines=[];this.mode=null;}
   F(n){if(!(n in this.font)){const f=this.G.files.get('DATA/'+n+'.SYS');this.font[n]=f?root.UWCuts.readFont(f):null;}return this.font[n];}
@@ -79,7 +91,8 @@ class Classic{
     const [vx,vy,vw,vh]=this.L.view,sx=w/320,sy=h/200,X=Math.round(x+vx*sx),Y=Math.round(y+vy*sy);
     this.win={x:X,y:Y,w:Math.round(x+(vx+vw)*sx)-X,h:Math.round(y+(vy+vh)*sy)-Y,lens:{cx:this.L.lens.cx/vw,cy:this.L.lens.cy/vh,fx:this.L.lens.fx/vw,fy:this.L.lens.fy/vh},px:[sx,sy]};const V=this.page.view();if(V){V.win=this.win;V.size();}if(this.onLayout)this.onLayout(this.win);this.pointer();}
   /* the message scroll keeps the last lines */
-  msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n'))for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(l);while(this.lines.length>this.L.scroll.lines)this.lines.shift();}
+  /* a line may start with the game's colour mark (\6 green, as "Save Game Succeeded."), which colours it as the original does */
+  msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n')){const m=/^\\(\d)/.exec(s),c=m&&this.L.inks?this.L.inks[m[1]]:undefined;for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(c===undefined?l:{s:l,c});}while(this.lines.length>this.L.scroll.lines)this.lines.shift();}
   /* ---------- drawing ---------- */
   /* ---------- the map, which fills the whole screen as in the original ---------- */
   mapOpen(){if(!this.L.map)return false;this.mapView=true;this.hide3d(true);return true;}
@@ -134,11 +147,40 @@ class Classic{
     for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o!==this.hand)S.blit(pic(o),Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy);}
     const f4=this.F('FONT5X6P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');}
     /* icons: the one in use is lit */
-    if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
+    if(this.opt&&L.opts)this.drawOpts();else if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
     if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}
-    /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i],x,y);}if(F)this.lines.forEach((l,i)=>S.text(F,l,sc.x,sc.y+i*sc.lh,sc.col));
+    /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i],x,y);}if(F)(this.opt&&this.optLines?this.optLines():this.lines).forEach((l,i)=>{const t=typeof l==='string'?{s:l}:l;S.text(F,t.s,t.x??sc.x,sc.y+i*sc.lh,t.c??sc.col);});
     S.rgba(this.img.data);for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
   ink(){return this.L.scroll.col;}
+  /* ---------- the options, as the original's ---------- */
+  openOpts(){this.opt={at:'main'};this.page.pause(true);}
+  closeOpts(){this.opt=null;this.page.pause(false);}
+  optRow(x,y){const O=this.L.opts,lx=x-O.at[0]-O.bx,ly=y-O.at[1]-O.by;if(lx<0||lx>=O.bw||ly<0)return -1;const r=Math.floor(ly/O.dy);return ly-r*O.dy<O.bh?r:-1;}
+  drawOpts(){const O=this.L.opts,S=this.S,B=this.G.gr('OPTBTNS'),sc=O[this.opt.at],st=this.page.opts();S.blit(B[sc.pic],O.at[0],O.at[1]);
+    const head=(h,v)=>{if(!h)return;const p=Array.isArray(h[0])?h[0][v|0]:h[0];S.blit(B[p],O.at[0]+O.bx,O.at[1]+O.by+h[1]*O.dy+(h[2]|0));};
+    head(sc.head,this.opt.at==='music'?(st.music?0:1):this.opt.at==='sound'?(st.sound?0:1):this.opt.at==='detail'?st.detail:0);head(sc.head2);
+    const h=this.hover?this.optRow(this.hover.x,this.hover.y):-1,lit=r=>sc.lit[r]!==undefined&&S.blit(B[sc.lit[r]],O.at[0]+O.bx,O.at[1]+O.by+r*O.dy);
+    /* music, sound and detail light the button of how things stand (as the original); elsewhere the button under the pointer */
+    const at=this.opt.at,now=at==='music'?(st.music?'on':'off'):at==='sound'?(st.sound?'on':'off'):at==='detail'?st.detail:null;
+    if(now!==null)lit(+Object.keys(sc.rows).find(k=>sc.rows[k]===now));else if(sc.rows[h]!==undefined)lit(h);if(this.opt.typing)lit(+Object.keys(sc.rows).find(k=>sc.rows[k]===this.opt.typing.n));}
+  /* the scroll while saving or restoring: the four saves' descriptions, or the one being typed (the game's own words, strings block 1) */
+  optLines(){const o=this.opt,O=this.L.opts,g=this.page.game(),t=i=>String(g.t1(i)||'').replace(/\\\d/g,'').replace(/\n/g,'');
+    if(o.typing)return [{s:t(168).trim(),x:O.title,c:O.green},{s:'>'+o.typing.text+'_',c:O.green}];
+    if(o.said)return [{s:o.said,c:O.green}];
+    if(o.at!=='save'&&o.at!=='restore')return [];const l=this.page.saveList(),R=['I','II','III','IV'];
+    return [{s:'Save Game Descriptions',x:O.title,c:O.green}].concat(R.map((r,i)=>({s:r+'- '+(l[i+1]||'<not used yet>'),c:O.green})));}
+  optClick(x,y){const o=this.opt,sc=this.L.opts[o.at],r=this.optRow(x,y),a=sc.rows[r];if(a===undefined)return;const P=this.page,g=P.game(),t=i=>String(g.t1(i)||'').replace(/\\\d/g,'').trim();o.said=null;
+    if(o.at==='main'){if(a==='return')this.closeOpts();else o.at=a;return;}
+    if(a==='cancel'||a==='done'||a==='no'){o.at='main';o.typing=null;return;}
+    if(o.at==='save'){o.typing={n:a,text:P.saveList()[a]||''};return;}
+    if(o.at==='restore'){if(!P.saveList()[a]){o.said=t(161);return;}this.closeOpts();P.restore(String(a));return;}
+    if(o.at==='music'||o.at==='sound'){P.setOpt(o.at,a==='on');return;}
+    if(o.at==='detail'){P.setOpt('detail',a);return;}
+    if(o.at==='quit'&&a==='yes'){this.closeOpts();P.quit();}}
+  /* typing a save's description: the original's keys, Enter to save, Escape to stop */
+  optKey(e){const o=this.opt;if(!o||!o.typing)return false;const T=o.typing,P=this.page,g=P.game();
+    if(e.key==='Enter'){const ok=P.saveAs(String(T.n),T.text.trim()||'');o.typing=null;o.at='main';this.closeOpts();this.msg((ok?'\\6':'')+String(g.t1(ok?165:164)||''));return true;}
+    if(e.key==='Escape'){o.typing=null;return true;}if(e.key==='Backspace')T.text=T.text.slice(0,-1);else if(e.key.length===1&&T.text.length<30)T.text+=e.key;return true;}
   drawRunes(P){const S=this.S,Ru=this.L.runes,O=this.G.gr('OBJECTS'),RU=root.UWRules.RUNES;S.blit(this.G.panels()[1],Ru.at[0],Ru.at[1]);
     RU.forEach((r,i)=>{if(P.runes.includes(r))S.blit(O[232+i],Ru.x+(i&3)*Ru.dx,Ru.y+(i>>2)*Ru.dy);});}
   /* the character panel: the game's own words for the class and skills (strings block 2), written in capitals as the original does */
@@ -164,7 +206,8 @@ class Classic{
   at(e){const r=this.cv.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};}
   down(e){e.preventDefault();const {x,y}=this.at(e),L=this.L,g=this.page.game();if(!g||!g.P)return;const right=e.button===2;
     if(this.mapView){this.mapClick(g,x,y,right);return;}
-    const pick=m=>{if(m==='options'){this.page.menu();return;}this.mode=this.mode===m?null:m;};
+    if(this.opt){this.optClick(x,y);return;}
+    const pick=m=>{if(m==='options'){if(L.opts)this.openOpts();else this.page.menu();return;}this.mode=this.mode===m?null:m;};
     if(L.icons)for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h)return pick(m);}
     if(L.block)for(const [m,cx,cy,w,h] of L.block.cells)if(x>=L.block.x+cx&&x<L.block.x+cx+w&&y>=L.block.y+cy&&y<L.block.y+cy+h)return pick(m);
     const hit=(px,py,w,h)=>x>=px&&x<px+(w||16)&&y>=py&&y<py+(h||16);
