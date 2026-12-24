@@ -291,11 +291,13 @@ class Classic{
     document.body.style.cursor='url('+c.toDataURL()+') '+(c.width>>1)+' '+(c.height>>1)+', auto';}
   wornSlot(g,o){return Object.keys(g.P.wear).find(k=>g.P.wear[k]===o)||null;}
   /* a slot on the body: pick up what is there, or put the hand's thing on */
-  slot(g,s,right){const o=g.P.wear[s],h=this.hand;if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');return;}
+  slot(g,s,right){const o=g.P.wear[s],h=this.hand;if(!h&&this.mode==='use'){if(o)this.lookOrUse(g,o,true);return;}if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');return;}
     if(h){if(h===o){this.drop();return;}if(!o){if(g.equip(h,s))this.drop();return;}if(g.useOn(h,o))this.drop();return;}
     if(o)this.take(o);}
   /* a place in the pack (or in the open bag shown there) */
   packSlot(g,i,right){const list=this.packList(g),o=list[i],h=this.hand,box=this.open&&this.open[this.open.length-1];
+    /* with the use icon lit a click uses (opens a bag, the rune bag); with look lit it looks */
+    if(!h&&this.mode==='use'){if(o)this.lookOrUse(g,o,true);return;}
     if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');else if(right&&box){this.open.pop();}return;}
     if(h){if(h===o){this.drop();return;}
       if(o&&g.R.hold.has(o.id)){if(this.page.putIn(o,h))this.drop();return;}
