@@ -62,3 +62,5 @@ Everything below was measured on DOSBox screenshots of the GOG originals or read
 - **WIN1.BYT and WIN2.BYT** (first game, palette 7): the "Congratulations" screen and the empty scroll of the summary that follow the ending film, each until a key. The summary is in FONTCHAR colour 92 (places in front.js); its words are strings 187-190 of block 1 and the labels of block 2 (17-22 values, 23+ classes, 31-50 skills).
 - **DATA/UW.CFG** (first game): lines "driver port irq dma sound", "... speech", "0 cuts"; speech driver 1 is the Sound Blaster (-1 takes the defaults).
 - **Second game, talking**: goal 8 with a target (gtarg) means walking somewhere; such people say "You cannot talk to that!".
+- **Second game's PLAYER.DAT things**: the things in the pack must be chained from the first by their next links (quality word, next x 64), as the player's own list; slots alone show nothing.
+- **Second game's trade boxes**: pictures at box + (75, 13), (94, 13), (75, 31), ...; the in-deal cross is 33 with 35 at its sides and 36 on top.
