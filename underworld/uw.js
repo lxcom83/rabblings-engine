@@ -179,6 +179,12 @@ function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)t
   if(uw2)G.walls=G.floors=readTR(need('T64.TR'));else{G.walls=readTR(need('W64.TR'));G.floors=readTR(need('F32.TR'));}
   const ter=need('TERRAIN.DAT');G.terrainW=n=>u16(ter,n*2);G.terrainF=n=>u16(ter,uw2?n*2:512+n*2);
   G.hasLevel=n=>!!lev.get(n);
+  /* what a new game's map already shows: LEV.ARK's map blocks (first game 27 + level, second 160 + level; a byte a square, 0 for
+     not seen) and the notes written on it (36 + level / 240 + level: 54-byte records of 50 letters ending in 0, then the note's
+     x and its height from the screen's foot, in the map screen's pixels). The second game's castle comes mapped and labelled. */
+  G.startMap=n=>{const a=lev.get((uw2?160:27)+n),seen=[];if(a&&a.length>=4096)for(let i=0;i<4096;i++){const t=a[i]&15;if(t>=1&&t<=9)seen.push(i);}   /* low nibble 1-9 a seen square's type; the castle's 10 and 11 are not drawn by the original */
+    const b=lev.get((uw2?240:36)+n),notes=[];if(b)for(let o=0;o+54<=b.length;o+=54){let t='';for(let i=0;i<50&&b[o+i];i++)t+=String.fromCharCode(b[o+i]);if(t.trim())notes.push({text:t,x:u16(b,o+50),y:u16(b,o+52)});}
+    return {seen,notes};};
   G.level=n=>{const b=lev.get(n);if(!b||b.length<0x7300)return null;const L=readLevel(b),t=lev.get(uw2?80+n:18+n);L.no=n;L.tex=readTexMap(t,uw2);return L;};
   G.com=readComObj(need('COMOBJ.DAT'));G.obj=readObjects(need('OBJECTS.DAT'));
   {let best=1,sum=999;for(let i=1;i<240;i++){const v=G.pal[i*3]+G.pal[i*3+1]+G.pal[i*3+2];if(v<sum){sum=v;best=i;}}G.black=best;}

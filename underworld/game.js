@@ -25,6 +25,10 @@ class Game{
     const r=o.rolled||this.roll1(c.id,o.skills);P.str=r.str;P.dex=r.dex;P.int=r.int;Object.assign(P.skills,r.skills);
     this.derive();P.hp=P.maxhp;P.mana=P.maxmana;
     for(const id of R.start.items||[]){const n=R.num(id);if(n)P.pack.push(this.make(n));}
+    /* the map as the game's own files start it (the second game's castle is mapped and labelled); notes are kept in our
+       768-wide square over the map's 192 pixels from (7, 4), their place the left and foot of the words (the letters' tops at screen y = 199 - y, measured) */
+    if(this.G.startMap)for(let n=0;n<this.G.levels;n++){const m=this.G.startMap(n);if(m.seen.length){const s=P.seen[n]={};for(const i of m.seen)s[i]=1;}
+      if(m.notes.length)P.notes[n]=m.notes.map(k=>[(k.x-7)/192*768,(200-k.y)/192*768,k.text]);}
     const S=R.start;this.enter(S.level,S.square[0]+.5,S.square[1]+.5,S.facing*Math.PI/180);return P;}
   /* making a character, a step at a time as the original shows it: roll1(class) gives the stats and the automatic skills,
      then pickSkill(r, skill) for each choice. With picks given, all of it at once. */

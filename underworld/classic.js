@@ -71,7 +71,7 @@ const LAYOUT={
     block:{pic:0,lit:1,x:243,y:171,cells:[['fight',0,0,26,14],['use',26,0,26,14],['get',52,0,25,14],['talk',0,15,26,14],['look',26,15,26,14],['options',52,15,25,14]]},   /* OPTB.GR: the six icons in one picture, lit in the other */
     dragons:[],
     slots:{shoulder1:[243,12],shoulder2:[292,12],weapon:[240,34],shield:[295,34],ring1:[253,51],ring2:[283,51]},
-    pack:{x:240,y:80,dx:18.6,dy:19,n:8},
+    pack:{x:239,y:81,dx:19,dy:18,n:8},   /* measured on DOSBox: 239, 258, 277 across, 81 and 99 down */
     weight:[304,56,136],
     scroll:{x:16,y:169,w:204,lines:5,lh:6,font:'FONT5X6P',col:118,   /* measured on the original's messages, as the first game's */
       fill:[16,169,208,30,113],edges:[[0,12,169],[5,224,169]]},
@@ -89,12 +89,12 @@ const LAYOUT={
     /* talking: BYT.ARK picture 2 is the second game's conversation screen; portraits, names and text placed as UnderworldGodot's
        recreation of it (MIT, as the first game's), not checked on DOSBox */
     talk:{bg:2,region:[0,0,236,200],faces:[[2,3],[168,3]],name:[[115,66],[118,1]],text:{x:24,y:82,w:194,lines:13,lh:6,ink:118,me:72},nameInk:199},
-    /* the rune bag, an open bag and the map as the first game's, moved to the second game's panel; these could not be compared on
-       DOSBox (the second game's saves would not take things put in by hand), so their places are the first game's measured ones
-       carried over: runes in the panel's own grid (lines every 18 across, 15 down), the bag's pieces by the pack */
-    runes:{at:[235,7],x:237,y:10,dx:18,dy:15,shelf:[178,150,15],shelfBox:[174,147,49,18]},
-    bag:{back:[6,238,78],pic:[239,62],more:[27,294,68],less:[28,304,68]},
-    map:{bg:0,pal:1,x:7,y:4,s:3,water:[177,178],lava:[50,51],num:[279,9],close:[255,142,48,24],erase:[263,108,32,28]},
+    /* the rune bag, an open bag and the map, measured on DOSBox with a save given things (the record count + 1 at 0x37E, as the
+       first game's at 0xD3): runes every 18 across and 15 down from (241, 11), the shelf from (179, 149) every 14, the bag's pieces */
+    runes:{at:[235,7],x:241,y:11,dx:18,dy:15,shelf:[179,149,14],shelfBox:[174,147,49,18]},   /* runes' places measured on DOSBox (a save given a rune bag) */
+    bag:{back:[6,238,77],pic:[239,61],more:[27,294,66],less:[28,304,66]},   /* measured on DOSBox with a sack of eleven things */
+    /* the second game's pin is a small orange cross (251, 252), its notes in colour 78, and it marks no doors: measured on its castle map */
+    map:{bg:0,pal:1,x:7,y:4,s:3,ink:78,noDoors:true,pin:[[0,-4,251],[-1,-3,251],[0,-3,251],[1,-3,252],[0,-2,252]],water:[177,178],lava:[50,51],num:[279,9],close:[255,142,48,24],erase:[263,108,32,28]},
     stats:{at:[235,7],font:'FONT5X6I',ink:196,sk:201,name:[275,10],rows:[17,24,31,38,45,52,59],left:240,skLeft:240,right:309,skills:[67,7,6],up:[257,107,13,12],down:[272,107,13,12],points:'SKILL PT'},   /* measured as the first game's; the skill list starts with the skill points */
     chain:[272,119,15,32],noTalk:170},
 };
@@ -126,14 +126,16 @@ class Classic{
   msg(t){const F=this.F(this.L.scroll.font);if(!F)return;for(const s of String(t).split('\n')){const m=/^\\(\d)/.exec(s),c=m&&this.L.inks?this.L.inks[m[1]]:undefined;for(const l of F.wrap(s.replace(/\\\w/g,'').trim(),this.L.scroll.w))this.lines.push(c===undefined?l:{s:l,c});}while(this.lines.length>this.L.scroll.lines){this.lines.shift();this.roll=(this.roll|0)+1;}}   /* the rolled ends turn a step for each line scrolled off (measured) */
   /* ---------- drawing ---------- */
   /* ---------- the map, which fills the whole screen as in the original ---------- */
-  mapOpen(){if(!this.L.map)return false;this.mapView=true;this.hide3d(true);return true;}
+  mapOpen(){if(!this.L.map)return false;this.mapView=true;this.mapSeed=(Math.random()*4294967296)>>>0;this.hide3d(true);return true;}
   mapClose(){if(!this.mapView)return;this.mapView=false;this.hide3d(false);}
   hide3d(h){const V=this.page.view();if(V&&V.V&&V.V.canvas)V.V.canvas.style.visibility=h?'hidden':'';const a=document.getElementById('arm');if(a)a.style.visibility=h?'hidden':'';}
   drawMap(g){const G=this.G,M=this.L.map,S=this.S,L=g.L,P=g.P,seen=P.seen[g.no]||{},bg=G.bitmap(M.bg);S.pal=G.pals[M.pal]||G.pal;S.bitmap(bg);if(!L)return;
-    const B=bg.px,X=x=>M.x+x*M.s,Y=y=>M.y+(63-y)*M.s,r=(k)=>{let h=(k*2654435761)>>>0;h^=h>>>15;return h%3;};   /* the same dither each time */
+    const B=bg.px,X=x=>M.x+x*M.s,Y=y=>M.y+(63-y)*M.s,seed=this.mapSeed|0,r=(k)=>{let h=((k^seed)*2654435761)>>>0;h^=h>>>15;h=(h*2246822519)>>>0;h^=h>>>13;return h%3;};
+    /* the original's dither is drawn afresh, at random, each time the map is opened (two openings on DOSBox differ); measured on
+       a whole level: a floor dot is the parchment + 2, 3 or 4, evenly; a wall dot + 5 to 7, the colours 63 and 65 never used (64 or 66) */
     const open=(x,y)=>{if(x<0||y<0||x>63||y>63)return false;const t=L.tiles[y*64+x];return !!(t&&t.type&&seen[y*64+x]);};
     const put=(px,py,v)=>{if(px>=0&&px<320&&py>=0&&py<200)S.px[py*320+px]=v;};
-    const shade=(px,py,k)=>put(px,py,Math.min(255,B[py*320+px]+k+r(py*320+px)));
+    const shade=(px,py,k)=>{if(k<5)return put(px,py,Math.min(255,B[py*320+px]+k+r(py*320+px)));let v=B[py*320+px]+5+r(py*320+px);if(v===63)v=64;else if(v===65)v=r(py*320+px+7)&1?66:64;put(px,py,Math.min(255,v));};
     /* the floor of each seen square, in the shape of its square (diagonals are half squares) */
     const half={2:(i,j)=>i+j>=2,3:(i,j)=>j>=i,4:(i,j)=>i>=j,5:(i,j)=>i+j<=2};   /* the open half: 2 south-east, 3 south-west, 4 north-east, 5 north-west (j counts down from the north) */
     for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!open(x,y))continue;const t=L.tiles[y*64+x],lq=g.liquid(x+.5,y+.5),inn=half[t.type];
@@ -146,12 +148,12 @@ class Classic{
       if(solid(-1,0)&&![2,4].includes(t.type))for(let j=0;j<3;j++)shade(X0-1,Y0+j,6);
       if(half[t.type])for(let k=0;k<3;k++)shade(X0+k,Y0+(t.type===2||t.type===5?2-k:k),6);}
     /* doors: a dark mark across the doorway */
-    for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!open(x,y))continue;const t=L.tiles[y*64+x],d=t.list.find(o=>o.id>=320&&o.id<336&&((o.id&7)!==7||o.found||o.id>=328));if(!d)continue;
+    if(!M.noDoors)for(let y=0;y<64;y++)for(let x=0;x<64;x++){if(!open(x,y))continue;const t=L.tiles[y*64+x],d=t.list.find(o=>o.id>=320&&o.id<336&&((o.id&7)!==7||o.found||o.id>=328));if(!d)continue;
       for(let k=0;k<3;k++)d.heading&2?put(X(x)+1,Y(y)+k,44):put(X(x)+k,Y(y)+1,44);}
     /* the notes written on the map (kept in the player's notes, in a 768-wide square) */
-    const F=this.F('FONT4X5P');if(F)for(const n of P.notes[g.no]||[])S.text(F,n[2],Math.round(M.x+n[0]/768*192),Math.round(M.y+n[1]/768*192)-5,45);
+    const F=this.F('FONT4X5P');if(F)for(const n of P.notes[g.no]||[])S.text(F,n[2],Math.round(M.x+n[0]/768*192),Math.round(M.y+n[1]/768*192)-5,M.ink||45);
     /* you: the yellow pin on your square */
-    const tx=Math.floor(P.x),ty=Math.floor(P.y),cx=X(tx),fy=Y(ty)+1;[[0,-4,18],[-1,-3,18],[0,-3,20],[1,-3,22],[0,-2,22],[0,-1,100],[0,0,102]].forEach(([i,j,v])=>put(cx+i,fy+j,v));
+    const tx=Math.floor(P.x),ty=Math.floor(P.y),cx=X(tx),fy=Y(ty)+1;(M.pin||[[0,-4,18],[-1,-3,18],[0,-3,20],[1,-3,22],[0,-2,22],[0,-1,100],[0,0,102]]).forEach(([i,j,v])=>put(cx+i,fy+j,v));
     const FB=this.F('FONTBIG');if(FB)S.text(FB,String(g.no+1),M.num[0],M.num[1],45);}
   mapClick(g,x,y,right){const M=this.L.map,hit=(a)=>x>=a[0]&&x<a[0]+a[2]&&y>=a[1]&&y<a[1]+a[3];
     if(hit(M.close)||right){this.page.close();return;}if(hit(M.erase)){this.erasing=!this.erasing;return;}
@@ -322,8 +324,9 @@ class Classic{
     if(o)this.take(o);}
   /* a place in the pack (or in the open bag shown there) */
   packSlot(g,i,right){const list=this.packList(g),o=list[i],h=this.hand,box=this.open&&this.open[this.open.length-1];
-    /* with the use icon lit a click uses (opens a bag, the rune bag); with look lit it looks */
-    if(!h&&this.mode==='use'){if(o)this.lookOrUse(g,o,true);return;}
+    /* with the use icon lit a click uses (opens a bag, the rune bag); with look lit it looks; a left click on a bag or the rune
+       bag opens it with no icon lit too, as the original's left click uses (other things are still picked up, as in ours) */
+    if(!h&&(this.mode==='use'||(!right&&!this.mode&&o&&g.R.hold.has(o.id)))){if(o)this.lookOrUse(g,o,true);return;}
     if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');else if(right&&box){this.open.pop();}return;}
     if(h){if(h===o){this.drop();return;}
       if(o&&g.R.hold.has(o.id)){if(this.page.putIn(o,h))this.drop();return;}
