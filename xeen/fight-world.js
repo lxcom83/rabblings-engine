@@ -3,6 +3,9 @@
 (function(root){
 'use strict';
 const STEP=[[0,1],[1,0],[0,-1],[-1,0]];
+/* the three whose end Clouds remembers, by map and by their number in that map's own list of monsters ((game) 2667:046d: [306a] is the number in the map, the
+   kind is looked up from it): the king of the Mad Dwarves, Count Draco, Lord Xeen. Flags set, quest ended, award for everyone */
+const ENDS={'41:28':{flag:11},'29:27':{flag:104},'78:8':{flag:60,quest:23,award:42}};
 function create(ctx){
  const FR=root.XeenFightRules,S=ctx.S,HL=root.XeenHealth,rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let escaped=false,gen0=0,hidden=new Set();
  const party=()=>((ctx.play().party||{}).members||[]),spot=()=>[Math.floor(ctx.player.x/S),Math.floor(-ctx.player.z/S)];
@@ -11,7 +14,7 @@ function create(ctx){
  const at=(x,y)=>mons().filter(sp=>sp.userData.gx===x&&sp.userData.gy===y);
  const here=()=>{const [x,y]=spot();return at(x,y).slice(0,3).map(foe);};
  /* monsters in the party's own square are drawn by the fight screen, not in the world; new ones in view wake up */
- function look(){const [x,y]=spot(),f=ctx.facing(),now=new Set();for(const sp of mons()){const u=sp.userData,dx=u.gx-x,dy=u.gy-y;if(!dx&&!dy)now.add(sp);if(!u.awake&&FR.inSight(dx,dy,f))u.awake=true;}
+ function look(){owed();const [x,y]=spot(),f=ctx.facing(),now=new Set();for(const sp of mons()){const u=sp.userData,dx=u.gx-x,dy=u.gy-y;if(!dx&&!dy)now.add(sp);if(!u.awake&&FR.inSight(dx,dy,f))u.awake=true;}
   for(const sp of hidden)if(!now.has(sp))sp.layers.enable(0);for(const sp of now)sp.layers.disable(0);hidden=now;}
  function show(){for(const sp of hidden)sp.layers.enable(0);hidden=new Set();}
  const clear=(x0,y0,x1,y1)=>{let x=x0,y=y0;while(x!==x1||y!==y1){const nx=x+Math.sign(x1-x),ny=nx!==x?y:y+Math.sign(y1-y);if(ctx.wallBetween(x,y,nx,ny))return false;x=nx;y=ny;}return true;};
@@ -20,11 +23,12 @@ function create(ctx){
   const shots=FR.turn({x,y,f:ctx.facing(),list:L,move:(m,nx,ny)=>ctx.moveMonster(m.sp,nx,ny),line:m=>clear(m.x,m.y,x,y),open:(m,mx,my,dx,dy)=>(dx||dy)?!ctx.wallBetween(mx,my,mx+dx,my+dy):false});
   for(const sp of mons()){const u=sp.userData;if(u.held>0&&ctx.monSave(u.stats)){u.held=0;u.asleep=false;}}
   look();return shots.map(m=>foe(m.sp));}
+ function remember(key){const E=ENDS[String(key).replace(/^clouds:/,'')];if(!E)return;ctx.mark(0x14,E.flag);if(E.quest)ctx.unmark(0x68,E.quest);if(E.award)for(const h of party()){h.awards=h.awards||[];if(!h.awards.includes(E.award))h.awards.push(E.award);}}
+ /* saves made before 24 December 2026 did not remember them: put right once, when such a game is first looked at */
+ function owed(){const P=ctx.play();if(P.endsKept||!party().length)return;P.endsKept=1;for(const k of (P.killed||[]))if(/^clouds:/.test(k))remember(k);}
  /* a monster falls: what it taught, what it leaves, and the few whose end the game remembers */
  function fell(f){const P=ctx.play(),st=f.st,u=f.sp.userData,m=ctx.mapId();ctx.remove(f);FR.share(st.exp|0,world.fighting?world.fighting():party());P.exp=(P.exp||0)+(st.exp|0);
-  const L=P.loot||(P.loot={gold:0,gems:0,items:[],special:[]});if(ctx.side()==='clouds'){const n=st.index|0;
-   if(n===28&&m===41)ctx.mark(0x14,11);if(n===27&&m===29)ctx.mark(0x14,104);if(n===8&&m===78){ctx.mark(0x14,60);ctx.unmark(0x68,23);for(const h of party()){h.awards=h.awards||[];if(!h.awards.includes(42))h.awards.push(42);}}
-   if(n===89)L.special.push(90);}
+  const L=P.loot||(P.loot={gold:0,gems:0,items:[],special:[]});if(ctx.side()==='clouds'){remember(u.key);if((st.index|0)===89)L.special.push(90);}   /* the sceptre goes by the kind */
   if(ctx.side()==='clouds'&&m===85)return;const g=FR.leaves(st,rnd);L.gold+=g.gold;L.gems+=g.gems;if(g.item){const it=root.XeenGoods.make(g.item,0,rnd);if(it)L.items.push(it);}}
  function wound(f,d){if(d>0&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}f.hp-=d;if(f.hp<=0){f.hp=0;ctx.fx.play(ctx.fx.N.kill);fell(f);}}
  const pow=(m,f)=>'pow'+Math.max(1,Math.min(5,Math.round(ctx.weaponDie(m)/2.4)));
@@ -76,5 +80,5 @@ function create(ctx){
  async function shootSpell(m,n){if(!ctx.payFor(m,n))return false;const busy=ctx.game.busy,s=ctx.game.sent||[0,0];ctx.game.busy=true;try{await ahead(()=>n==='Poison Volley'?[0,1,2,3,4,5]:[0],s[1]|0,L=>{const harm=ctx.harmOf(n);for(const [f,d] of zap(m,n,L)){if(d>0)struck(f);world.glow(f,harm);}return false;});}finally{ctx.game.busy=busy;}ctx.passTime(1);
   ctx.game.busy=false;try{await moment();}finally{ctx.game.busy=busy;}return true;}
  return {fight,moment,shoot,shootSpell,spoils,look,show,here,lying,at,facing:()=>{const [x,y]=spot(),[dx,dy]=STEP[ctx.facing()];for(let i=0;i<4;i++){const L=at(x+dx*i,y+dy*i);if(L.length)return L.map(foe);}return [];},escape(){escaped=true;},addLoot(L){const P=ctx.play();P.loot=Object.assign({gold:0,gems:0,items:[],special:[]},P.loot||{});P.loot.gold+=L.gold|0;P.loot.gems+=L.gems|0;P.loot.items.push(...(L.items||[]));if(L.first!=null)P.loot.first=L.first;}};}
-root.XeenFightWorld={create};
+root.XeenFightWorld={create,ENDS};
 })(window);
