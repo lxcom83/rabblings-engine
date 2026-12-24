@@ -119,4 +119,4 @@ world:
   picture_scale: 64   # picture dots to a square
   # how light falls off comes from the game's own SHADES.DAT. To change it, add here
   # shades: [[start, rate, reach, lead], ...] for lights 0 (none) to 7 (sunlight): darkness (0 to 15) is
-  # start + rate x (squares away + lead/8) / 10, and nothing shows beyond reach squares. (Checked against the original.)
+  # start + max(0, rate x 0.177 x steps + lead), at most 14, a step being 2 squares, and black beyond reach steps (the original's own rule, from its code)

@@ -17,8 +17,8 @@ const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float 
    colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
    16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the
    next; uPix is the size of one of the game's pixels on the screen, so the checker is as coarse as the original's. */
-const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform vec2 uPix;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
- 'float lev(vec4 s,float d){if(d>s.z+0.5)return 16.0;return clamp(s.x+s.y*max(0.0,d+s.w/8.0)/10.0,0.0,16.0);}'+
+const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform vec2 uPix;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
+ 'float lev(vec4 s,float d){float g=(d+uLO)/uLU;if(g>s.z+0.5)return 16.0;return clamp(s.x+max(0.0,g*s.y*0.1767767+s.w),0.0,14.0);}'+
  'vec3 col(float i,float l){return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
  'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;float i=floor(c.r*255.0+0.5);'+
  'if(uMode>3.5){gl_FragColor=vec4(col(i,0.0),1.0);return;}if(uMode>2.5){gl_FragColor=vec4(vD/32.0,fract(vD),0.0,1.0);return;}'+
@@ -33,7 +33,7 @@ class View{
     /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
     this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'the original window',r:'the dungeon across the whole screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{this.V.setView({full:s.view==='r'});this.V.setUpscale(s.textures==='r'?'scale2x':'orig');if(this.onHow)this.onHow(s);});
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
-    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uPix:{value:new THREE.Vector2(3,3)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
+    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
   /* in the original's window (Classic, set by classic.js as win {x,y,w,h} in page pixels) the view is drawn only there,
      90 degrees across and as tall as that window is on the 4:3 screen; otherwise across the whole page, as before */
   size(){this.V.fit();const r=this.win;
@@ -70,16 +70,18 @@ class View{
   /* which light a square has of its own: UW2 marks squares as lit and says how bright by level */
   amb(t){if(!this.G.uw2)return 0;const v=this.G.files.get('DATA/DL.DAT')?this.G.files.get('DATA/DL.DAT')[this.g.no]:0;return v>=10?(t.light?0:v-9):(t.light?v+1:0);}
   /* ---------- the level ---------- */
-  /* light as the original works it out (measured against it in DOSBox): darkness = start + shading x (distance - lead) / 10, from SHADES.DAT,
-     shown through the game's own LIGHT.DAT darkening maps; nothing past the light's reach */
+  /* light as the original works it out, read from its own code (UW.EXE, the overlay at 6756:0000 that loads a row of SHADES.DAT, and
+     the table builder at linear 2CF00 in memory): for each light, steps i = 0..15 of distance get darkness
+     start + max(0, isqrt(128 i^2) x shading / 64 + lead), at most 14, and 15 (black) past the light's reach; a 33 x 17 map round the
+     player then takes, for each cell, the step of its distance isqrt(dx^2 + dy^2). In ours (the shader's lev()) a step of that
+     table is 2 squares and the distance is counted from 0.3 square further back than the eye: both measured, not read (over the
+     seven light pictures of the earlier passes, both corridors: 9.7 steps off in all, against 12.4 for the old fitted numbers, and
+     now with every light's own numbers from the file). Shown through the game's LIGHT.DAT darkening maps */
   shades(){if(this.sh)return this.sh;const w=this.R.world||{},b=this.G.shades;let l=w.shades;
     /* each 12-byte row: shading, start, lead, reach, then 16 and 16 (no light, a candle) or 15 (brighter): what those last two do
        was not found (the far dark is black in the original with any light) */
     if(!l&&b)l=Array.from({length:8},(_,i)=>{const o=i*12,s16=v=>v>32767?v-65536:v;return [b[o+2]&15,b[o],b[o+6]|b[o+7]<<8,s16(b[o+4]|b[o+5]<<8),b.length>=o+12?(b[o+10]|b[o+11]<<8):16];});
     if(!l)l=[[5,56,3,-3,16],[4,46,3,-3,16],[2,39,4,-2,15],[1,30,4,0,15],[0,28,5,0,15],[0,21,6,0,15],[0,18,7,0,15],[0,18,7,0,15]];l=l.map(x=>x.slice());
-    /* fitted to the original on DOSBox (no light, candle, torch and lantern in two corridors, light by the distance along the floor):
-       a candle's and a torch's light fade more slowly than the file's numbers say */
-    if(!w.shades&&b&&!this.G.uw2){l[1][1]=38;l[2][1]=35;}
     return this.sh=l.map(x=>[x[0],x[1],x[2],x[3]||0,x[4]===undefined?16:x[4]]);}
   /* how bright each of the 16 darkness steps is, from the game's LIGHT.DAT (the share of the colours' brightness each step keeps) */
   lightTable(){const L=this.G.lightmap,p=this.G.pals[0],out=[];if(!L||L.length<4096){for(let i=0;i<16;i++)out.push(1-i/15);return out;}
@@ -160,7 +162,7 @@ class View{
       const sh=this.shear;if(sh){const off=sh.oy-sh.fy*sh.look*(P.pitch/.465);if(sh.at!==off){sh.at=off;this.cam.setViewOffset(sh.ws,sh.h,sh.ox,off,sh.ws,sh.h);this.cam.updateProjectionMatrix();}}
       this.cam.rotation.set(sh?0:P.pitch,-P.yaw,(this.shake||0)*(Math.random()-.5));}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
     const here=g.L&&g.L.tiles[Math.floor(P.y)*64+Math.floor(P.x)],lv=here?this.amb(here):0,sh=this.shades()[Math.max(0,Math.min(7,Math.max(g.light(),lv-1)))];   /* the second game lights the whole view by the square you stand in */this.U.uSh.value.set(sh[0],sh[1],sh[2],sh[3]);
-    const reach=this.U.uMode.value>1.5?30:Math.max(sh[2],...this.U.uAmb.value.map(v=>v.z?9:0))+1.5,yaw=-P.yaw;
+    const reach=this.U.uMode.value>1.5?30:Math.max((sh[2]+.5)*this.U.uLU.value-this.U.uLO.value,...this.U.uAmb.value.map(v=>v.z?9:0))+1.5,yaw=-P.yaw;
     for(const [o,v] of this.objs){if(v.npc){const n=o,d=Math.hypot(n.fx-P.x,n.fy-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;const a=Math.atan2(P.x-n.fx,P.y-n.fy),rel=(((n.face||0)-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);let view=Math.round(rel/(Math.PI/4))&7;const act=n.act==='dying'?'die':/^attack/.test(n.act)?n.act:n.act;if(act!=='idle'&&act!=='walk')view=0;
         const l=v.npc.anim(act,view);let i=n.act==='dying'?Math.min(l.length-1,Math.floor(n.t*4.5)):/^attack/.test(n.act)?Math.min(l.length-1,Math.floor(n.t/.7*l.length)):Math.floor(this.anim*(act==='walk'?7:2.5)+(n.i||0))%l.length;
         const t=this.critTex(n,l[i])||this.critTex(n,l[0]);if(t)this.setPic(v.m,t,false,self.UW_CPX||(this.G.uw2?CPX:CPX1));v.g.position.copy(V(n.fx,n.fy,n.fz));v.m.rotation.y=yaw;v.m.position.set(Math.cos(yaw)*v.m.userData.shift,v.m.userData.lift,-Math.sin(yaw)*v.m.userData.shift);const c=v.m.material.uniforms.uTint.value;n.hurt>0?c.setRGB(1.8,.6,.6):n.held>0?c.setRGB(.7,.8,1.5):c.setRGB(1,1,1);v.m.material.uniforms.uGlow.value=0;continue;}   /* creatures take the same light as the walls round them (a creature on a lit square of the second game used to glow; the original draws it as dim as its walls, compared on DOSBox) */
