@@ -26,12 +26,12 @@ function create(H){
  async function yesKey(){for(;;){const k=await s.key();if(k==='Y')return true;if(k===null||k==='N'||k==='Escape')return false;}}
  const yesNo=async()=>{s.start();icons();s.show();const r=await yesKey();s.stop();H.hushSpeech();hush();return r;};
  const anyKey=async()=>{s.start();s.setButtons([]);s.show();await s.anyKey();s.stop();};
- async function number(max){s.start();s.draw('global.icn',7,232,74);const at=[[235,75],[260,75],[286,75],[235,96],[260,96],[286,96],[235,117]].slice(0,max);at.forEach(([x,y],i)=>s.draw('choose.icn',i*2,x,y));s.setButtons(at.map(([x,y],i)=>[x,y,24,20,String(i+1)]));s.show();
+ async function number(max){s.start();s.draw('global.icn',7,232,74);const at=[[235,75],[260,75],[286,75],[235,96],[260,96],[286,96],[235,117]].slice(0,max);at.forEach(([x,y],i)=>s.draw('choose.icn',i*2,x,y));s.setButtons(at.map(([x,y],i)=>[x,y,24,20,String(i+1)]),'must');s.show();
   let r=0;for(;;){const k=await s.key();if(k===null)break;if(/^[1-7]$/.test(k)&&+k<=max){r=+k;break;}}s.stop();return r;}   /* (game) 1b98:3dee: nothing but a number will do */
  /* someone speaks. ask: a yes or no at the end (true, false); stay: the words stay up for the question the script asks next */
  async function person(name,t,face,ask,stay){hush();if(stay){change({person:{name,text:t,face}});return false;}s.start();let rest=t,r=false;
   for(;;){const words=rest;rest=show(s,name,words,face,0);if(!rest&&ask)icons(()=>show(s,name,words,face,0));else s.setButtons([]);s.show();
-   const aloud=H.spoken(),until=performance.now()+Math.min(6000,words.length*45),talks=()=>aloud?H.spoken():performance.now()<until;let k=null;   /* the mouth moves while the line is spoken, or about as long as the words would take */
+   const aloud=H.spoken(),until=XeenClock.now()+Math.min(6000,words.length*45),talks=()=>aloud?H.spoken():XeenClock.now()<until;let k=null;   /* the mouth moves while the line is spoken, or about as long as the words would take */
    for(;;){k=await s.key(talks()?TICK*3:null);if(k===null&&s.on){const mouth=talks()?H.rnd(0,3):0;show(s,name,words,face,mouth);if(!rest&&ask)icons(()=>show(s,name,words,face,mouth));s.show();continue;}if(rest||!ask||k===null||k==='Y'||k==='N'||k==='Escape')break;}
    if(rest)continue;r=k==='Y';break;}
   s.close(11);s.close(40);s.stop();H.hushSpeech();return r;}
@@ -42,6 +42,6 @@ function create(H){
   for(;;){s.text(36,'\x0cd\x01\r'+put(W('Who will\n%s',XeenOurs.whoWill),title,what,L.length));s.setButtons(FACES);s.show();const k=await s.key();if(k===null||k==='Escape'){s.close(36);s.stop();return 0;}
    const f=/^F([1-6])$/.exec(k);if(f&&+f[1]<=L.length&&await H.canAct(L[f[1]-1])){s.close(36);s.stop();return +f[1];}}}
  async function password(q){s.start();s.open(6);s.text(6,'\r\x0cd\x01\x03c'+q+'\x0b024\t000');s.show();const r=await s.line(6,{max:30,just:1});s.close(6);s.stop();return r;}
- return {drawHeld,quiet,done,message,sign,pages,yesNo,anyKey,number,person,personNumber,who,password,sig:()=>n};}
+ return {get up(){return !!(held.message||held.person||held.page);},drawHeld,quiet,done,message,sign,pages,yesNo,anyKey,number,person,personNumber,who,password,sig:()=>n};}
 root.XeenTalk={create};
 })(window);

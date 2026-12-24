@@ -15,6 +15,7 @@
      look(dx, dy): turn and tilt the view by these angles (radians); return false if the game cannot look freely
        right now, and the look stick then works the turn left / turn right actions instead.
      touch: {sel, display, css}: the game's on-screen buttons, so players can choose how they play (see below).
+     longest: the most seconds one picture may count for when the look stick turns (.05); a game whose own frames count for more says so here
      active(): return false while the game is not being played (a start screen, an editor): the controller then only works menus.
    How you play: on-screen buttons can be Auto (shown on touch screens, hidden while a controller is connected), always
    shown, or off. The choice is kept for every game, or for one game if the player says so. Keyboard and mouse always work.
@@ -106,7 +107,7 @@ function inspectFocused(box){const cur=current(box);if(!cur)return;cur.dispatchE
 
 /* ---------- the loop ---------- */
 let lastT=0;
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;const list=pads();
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(G.longest||.05,(t-lastT)/1000||0);lastT=t;const list=pads();
  if(!list.length){if(active!==-1){releaseAll();active=-1;}return;}
  let gp=list.find(p=>p.index===active);for(const p of list)if(p.index!==active&&anyInput(p)){gp=p;break;}
  if(!gp)gp=list[0];if(gp.index!==active||padKey!==gp.id){releaseAll();active=gp.index;loadPad(gp);if(panel&&shown(panel))drawPanel();}
@@ -119,6 +120,8 @@ function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1
   savePad();capture=null;lastBtns=Object.assign({},now,{b0:true,b1:true});drawPanel();return;}
  const ctl=A.find(a=>a.id==='controls');if(ctl&&(pref.binds.controls||[]).some(hit)&&!(panel&&shown(panel))){releaseAll();openSetup();return;}
  const box=topMenu();
+ /* always: an action that also works while a dialog is open (the Rabblings menu's own button) */
+ if(box&&box!==panel&&(!G.active||G.active())){const a=A.find(a=>a.always&&a.press&&(pref.binds[a.id]||[]).some(hit));if(a){releaseAll();held[a.id]={pad:true};a.press();return;}}
  if(box){if(!menuWas){releaseAll();menuWas=true;focusEl(null);}
   if(!current(box)){const l=items(box),r=lastAt.get(box),keep=r&&t-r.t<700&&r.n===l.length&&l[r.i];   /* a dialog opens with its first button picked; one redrawn by a press keeps the place */
    if(l.length)focusEl(keep?l[r.i]:l.find(e=>e.classList.contains('on'))||l[0]);}

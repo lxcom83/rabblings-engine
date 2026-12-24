@@ -144,8 +144,7 @@ function create(ctx){
   put(base+24,out?'water.out':v.map.style+'.gnd',0,8,67,0,out?0:spun);
   GROUND.forEach(([n,x,y,a,b],i)=>{const q=sq[n];let s=q?out?q.raw&15:q.flags&7:v.beyond?v.beyond(...place(AT[n][0],AT[n][1])):0;if(s===-1)return;const t=v.map.ground[s]|0;if(!t&&!(s===4&&!out))return;   /* number 4 is water when the map does not say */
    const flows=out?t===8||t===5:t===0||t===5||t===12,u=flows?wave:odd;put(base+36+12*i,root.XEEN.SURFACES[t]+'.srf',u?b:a,x,y,0,u);});
-  const hidden=(()=>{const wall={};for(const n in NAME){const k=NAME[n],q=sq[k];let t=0;if(q&&!out){const d=(f+AT[k][2]+4)&3;t=q.raw>>[12,8,4,0][d]&15;}wall[n]=t;}
-   const shut=n=>{const t=wall[n];return AT[NAME[n]][2]?t>0&&t!==2:t===5||t===8;};return {wall,by:c=>c.some(p=>p.every(shut))};})();
+  const hidden=hiding(sq,f,out);
   if(out){for(const [o,n,i,x,y,small,flip] of WILD){const q=sq[n],w=q?v.map.walls[q.raw>>4&15]:0,name=root.XEEN.OUTDOOR_WALLS[w|0];if(name)put(o,name+'.wal',i,x,y,small,flip);}}
   else{const st=v.map.style,side='s'+st+'.swl';if(!v.noHorizon)put(0xab2,'f'+st+'1.fwl',7,8,64,0,0);
    for(const w of WALLS){const t=hidden.wall[w.n];if(!t||hidden.by(w.hid))continue;
@@ -163,16 +162,23 @@ function create(ctx){
   list.sort((a,b)=>a.o-b.o);for(const q of list)draw(q.n,q.i,q.x,q.y,q.small,q.flip,q.look);
   return px;}
  return {paint,forget(){pics=new Map();},px};}
+/* the walls around the party, and what they hide */
+function hiding(sq,f,out){const wall={};for(const n in NAME){const k=NAME[n],q=sq[k];let t=0;if(q&&!out){const d=(f+AT[k][2]+4)&3;t=q.raw>>[12,8,4,0][d]&15;}wall[n]=t;}
+ const shut=n=>{const t=wall[n];return AT[NAME[n]][2]?t>0&&t!==2:t===5||t===8;};return {wall,by:c=>c.some(p=>p.every(shut))};}
+/* the twelve squares where monsters are seen: shown, unless a wall is in the way; wakes: a monster there comes to life. (game) 0da2:1326 marks it awake at 1433, 15b6
+   and 190f before it looks at the walls (the party's own square, and one and two straight ahead), and after that everywhere else */
+function spots(v){const f=v.facing&3,F=STEP[f],G=STEP[(f+1)&3],sq=AT.map(([r,a])=>v.square(v.x+G[0]*r+F[0]*a,v.y+G[1]*r+F[1]*a)),h=hiding(sq,f,v.outdoors);
+ return SPOTS.map(s=>{const [r,a]=s.at,shown=!h.by(s.hid);return {x:v.x+G[0]*r+F[0]*a,y:v.y+G[1]*r+F[1]*a,shown,wakes:shown||(!r&&a<3)};});}
 /* the page's side of it: turns the page's world into a scene, and shows the picture in the frame's window over the 3D one.
    ctx: {host, rect(), on(), scene(tick), pal(), art(name), grow(canvas)->canvas, side()} */
 function stage(ctx){
  const v=create({art:n=>ctx.art(n),motion,swing:(file,id)=>{const b=ctx.art(file);return b?b[id]|0:0;}}),c=document.createElement('canvas'),TICK=2*1000/18.2065;   /* the game waits two ticks between pictures (09cc:24f3) */
- let shown=false,sig='',beat=0,from=performance.now();c.id='xview';Object.assign(c.style,{position:'absolute',display:'none',imageRendering:'pixelated',pointerEvents:'none'});ctx.host.appendChild(c);
+ let shown=false,sig='',beat=0,from=XeenClock.now();c.id='xview';Object.assign(c.style,{position:'absolute',display:'none',imageRendering:'pixelated',pointerEvents:'none'});ctx.host.appendChild(c);
  const small=document.createElement('canvas');small.width=R-L;small.height=B-T;const sg=small.getContext('2d'),img=sg.createImageData(R-L,B-T);
  /* how a thing moves, seen from each side: 12 numbers a thing in clouds.dat and dark.dat: first pictures, mirrored, last pictures */
  function motion(file,id,k,S){const b=ctx.art(file),o=id*12+k;if(!b||o+8>=b.length)return {first:0,last:0,flip:0};const n=S?S.count:1;return {first:Math.min(b[o],n-1),last:Math.min(b[o+8],n-1),flip:b[o+4]&1};}
  function frame(){const on=ctx.on();if(on!==shown){shown=on;c.style.display=on?'block':'none';sig='';}if(!on)return false;
-  const now=performance.now();if(now-from>=TICK){beat+=Math.min(4,Math.floor((now-from)/TICK));from=now;}
+  const now=XeenClock.now();if(now-from>=TICK){beat+=Math.min(4,Math.floor((now-from)/TICK));from=now;}
   const s=ctx.scene(beat),k=[beat,s.x,s.y,s.facing,s.side,s.map.id,s.odd,s.spun,s.dark,ctx.key()].join();if(k===sig)return true;sig=k;
   const r=ctx.rect();Object.assign(c.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
   const px=v.paint(s),pal=ctx.pal(),d=img.data;for(let y=T,o=0;y<B;y++)for(let x=L;x<R;x++,o+=4){const q=px[y*W+x]*3;d[o]=pal[q];d[o+1]=pal[q+1];d[o+2]=pal[q+2];d[o+3]=255;}
@@ -180,5 +186,5 @@ function stage(ctx){
  /* for tests: the window's colours for the first n beats */
  const many=(n,odd,spun)=>{const out=[],pal=ctx.pal();for(let t=0;t<n;t++){const s=ctx.scene(t);s.odd=odd;s.spun=spun;const px=v.paint(s);let q='';for(let y=T;y<B;y++)for(let x=L;x<R;x++){const c=px[y*W+x]*3;q+=String.fromCharCode(pal[c],pal[c+1],pal[c+2]);}out.push(btoa(q));}return out;};
  return {frame,many,on:()=>shown,forget(){v.forget();sig='';},again(){sig='';},canvas:c,get px(){return v.px;},get beat(){return beat;}};}
-root.XeenClassicView={create,stage,lookOf,dot,painted,STRUCK,BOX:[L,T,R-L,B-T]};
+root.XeenClassicView={create,stage,spots,lookOf,dot,painted,STRUCK,BOX:[L,T,R-L,B-T]};
 })(typeof self!=='undefined'?self:this);

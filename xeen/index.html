@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Play Might and Magic IV and V (World of Xeen) and Swords of Xeen in the browser from your own copy of the games: the original screens, films, fights and scripts, or a 3D view with free walking. Being tested. The files stay on the visitor's device.">
 <style>
 html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui,sans-serif;overflow:hidden}
-#bar{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:rgba(13,11,20,.85);z-index:2}
+#bar{position:absolute;left:0;right:0;top:0;padding-right:64px!important;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:rgba(13,11,20,.85);z-index:2}
 #bar select,#bar button,#bar label.btn{background:#241f33;color:#eee;border:1px solid #4a4166;border-radius:6px;padding:4px 8px;font:inherit;cursor:pointer}
 #bar input[type=file]{display:none}
 #bar .rabicon{width:20px;height:20px;vertical-align:-5px;margin-right:5px;object-fit:contain}
@@ -22,7 +22,6 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px system-ui
 #touch button{width:52px;height:56px;border-radius:10px;background:rgba(36,31,51,.8);color:#eee;border:1px solid #4a4166;font-size:22px}
 @media (max-width:640px){#bar{gap:4px;padding:4px 6px}#bar select,#bar button,#bar label.btn{padding:4px 6px;font-size:13px}#area{max-width:46vw}#status{display:none}#info{font-size:10px}}
 #msg.open~#touch{visibility:hidden}
-@media (pointer:coarse) and (max-width:640px){#art{display:none}}
 @media (pointer:coarse){#touch{display:grid;grid-template-columns:repeat(4,48px);left:8px;bottom:36px}#touch button{width:48px;height:48px}#mini{width:130px;height:130px;bottom:96px}}
 #hit{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;display:flex;font-size:44px;color:#ff4a3a;text-shadow:0 0 8px #000}
 #hit.left{background:linear-gradient(90deg,rgba(220,30,20,.7),transparent 16%);align-items:center;padding-left:14px}
@@ -37,16 +36,18 @@ body.turnrail #toast{top:var(--railb,90px)}@media (pointer:coarse){body.turnrail
 #turnrail b{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font:600 10px sans-serif;color:#f0d890;white-space:nowrap;text-shadow:0 1px 2px #000;max-width:72px;overflow:hidden;text-overflow:ellipsis}
 #turnrail .slot:not(.now) b{display:none}@media (pointer:coarse){#turnrail .slot{width:40px;height:40px}#turnrail .slot.now{width:50px;height:50px}}
 #cbt .tc{display:none}@media (pointer:coarse){#cbt{bottom:236px;font-size:12px;padding:4px 8px}#cbt .k{display:none}#cbt .tc{display:inline}#cbt span{margin:0 4px}}
-#touch #run{font-size:14px}
+#touch button{font-size:11px;line-height:1.1}#touch #run{font-size:14px}
+/* a finger needs room: on touch screens the toolbar's pictures stand without their words, each a thumb wide (the words stay as names for screen readers) */
+@media (pointer:coarse){#bar{padding-right:72px!important}#bar button,#bar select{min-height:48px;min-width:48px}#bar button.rabicon-btn{font-size:0;padding:4px}#bar button.rabicon-btn .rabicon{width:36px;height:36px;margin:0}}
 /* screen layouts (layout.js) */
 #lay-classic{position:absolute;z-index:1;display:none}
 #lay-classic{pointer-events:none}#lay-classic canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 #lay-classic .lay-hot{pointer-events:auto}
 .lay-hot{position:absolute;background:transparent;border:0;padding:0;cursor:pointer}
-#lay-menu{display:none;position:absolute;left:6px;top:6px;z-index:4;width:40px;height:40px;background:rgba(13,11,20,.6);border:1px solid #4a4166;border-radius:8px;padding:4px;cursor:pointer}
+#lay-menu{display:none;position:absolute;left:6px;top:6px;z-index:4;width:48px;height:48px;background:rgba(13,11,20,.6);border:1px solid #4a4166;border-radius:8px;padding:4px;cursor:pointer}
 #lay-menu img{width:100%;height:100%;object-fit:contain}
 body.lay-on #lay-menu{display:block}
-body.lay-on #bar{display:none}body.lay-on.bar-open #bar{display:flex;left:52px}
+body.lay-on #bar{display:none}body.lay-on.bar-open #bar{display:flex;left:60px}
 body.lay-on #info{display:none}
 body.lay-classic.lay-on #touch{display:none!important}
 body.lay-classic.lay-on #mini{left:var(--mapx);top:var(--mapy);width:var(--mapw)!important;height:var(--maph)!important;right:auto;bottom:auto;border:0;z-index:2}
@@ -67,7 +68,7 @@ body.lay-classic.lay-on #mini{left:var(--mapx);top:var(--mapy);width:var(--mapw)
 #lay-wide .bar i{display:block;height:100%;background:linear-gradient(#e0504a,#8a1c18)}
 #lay-wide .bar.sp i{background:linear-gradient(#5aaaf0,#1a4f9a)}
 #lay-wide .bar span{position:absolute;left:5px;top:50%;transform:translateY(-50%);font-size:.8em;line-height:1;color:#fff;text-shadow:0 1px 1px #000,0 0 2px #000}
-#lay-wide .compass{position:absolute;right:14px;top:10px;width:60px;height:60px}
+#lay-wide .compass{position:absolute;right:68px;top:10px;width:60px;height:60px}
 #lay-wide .ring img{width:100%;height:100%}
 #lay-wide .compass b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:bold 17px Georgia,serif;color:#f0d890;text-shadow:0 0 4px #000}
 #lay-wide .purse{position:absolute;right:12px;top:74px;font-size:12px;color:#f0d890;text-shadow:0 1px 2px #000,0 0 4px #000}
@@ -78,19 +79,19 @@ body.map-shut #mini{display:none}
 body.map-big.lay-classic.lay-on #mini{left:50%;top:50%;transform:translate(-50%,-50%);width:calc(min(100vw,100vh) - 80px)!important;height:calc(min(100vw,100vh) - 80px)!important;border:3px solid #8a6a3a;z-index:5}   /* M: the big map lies over Xeen's frame */
 body.lay-wide.lay-on #mini{border:3px solid #8a6a3a;border-radius:6px}
 body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:none}   /* the portraits already show who is ready */
-@media (max-width:700px){#lay-wide .party{flex-direction:row;top:52px;left:56px;gap:4px;--pf:40px}#lay-wide .pc{padding:2px;border-width:1px}#lay-wide .info{display:none}#lay-wide .compass{width:56px;height:56px;top:104px;right:8px}#lay-wide .compass b{font-size:16px}#lay-wide .purse{top:164px;right:8px}#lay-wide .dock{right:8px;bottom:auto;top:186px;flex-direction:column}#lay-wide .dock button{width:44px;height:44px}}#touch #run.on{background:#5a46a8}
-.howplay{background:#241f33;border:1px solid #4a4166;border-radius:10px;padding:10px 12px;margin:10px 0}
-.rab-ends{display:flex;justify-content:space-between;font-size:13px;color:#c8b6ff}.howplay input[type=range]{width:100%;margin:6px 0}
-.rab-now{font-size:13px;color:#b8aed8;min-height:2.6em}.rab-opts h4{margin:8px 0 0;font-size:15px}.rab-why{font-size:12px;color:#8f86ad}
-.rab-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:4px 0 12px}.rab-row button{background:#2a2440;color:#ddd;border:1px solid #4a4166;border-radius:8px;padding:10px 6px;font:inherit;font-size:14px}.rab-row button.on{background:#5a46a8;border-color:#8a7ad8;color:#fff}
-#howplay h4,#howplay .rab-why,#howplay .rab-row{display:none}   /* the start page shows only the slider */
-#setp{position:absolute;inset:0;z-index:6;display:none;background:rgba(8,6,14,.8);overflow:auto;padding:12px;box-sizing:border-box}
-#setp .card{max-width:560px;margin:40px auto;background:#1b1728;border:1px solid #4a4166;border-radius:12px;padding:14px}
-#setp .opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:4px 0 12px}
-#setp .opt button{background:#2a2440;color:#ddd;border:1px solid #4a4166;border-radius:8px;padding:10px 6px;font:inherit;font-size:14px}
-#setp .opt button.on{background:#5a46a8;border-color:#8a7ad8;color:#fff}
-#setp .opt select,#setp .opt .filebtn{background:#2a2440;color:#ddd;border:1px solid #4a4166;border-radius:8px;padding:10px 6px;font:inherit;font-size:14px;text-align:center;min-width:0;cursor:pointer}#setp .filebtn input{display:none}
-#setp h4{margin:8px 0 0;font-size:15px}#setp .why{font-size:12px;color:#8f86ad}
+/* a finger needs the lower left corner for the movement buttons, so on touch screens and in small windows the party stands in a row along the top */
+@media (pointer:coarse),(max-width:700px){#lay-wide .party{flex-direction:row;top:8px;left:62px;gap:4px;--pf:52px}#lay-wide .pc{flex-direction:column;gap:2px;padding:2px;border-width:1px}
+ #lay-wide .info{width:var(--pf);font-size:10px}#lay-wide .nm{display:none}#lay-wide .bar{margin-top:2px}#lay-wide .bar span{left:2px}#lay-wide .compass{right:76px}#lay-wide .dock button{width:48px;height:48px}
+ body.lay-wide.bar-open #lay-wide{display:none!important}}   /* room for the toolbar or the party, not both */
+@media (max-height:500px){#lay-wide .info{display:none}}
+@media (pointer:coarse),(max-width:700px){body.lay-wide.lay-on #toast{top:112px}}
+@media (max-width:700px){body.lay-wide.lay-on #toast{top:126px;max-width:52vw}}
+@media (max-width:700px){#lay-wide .party{top:70px;left:8px;--pf:44px}#lay-wide .info{display:none}#lay-wide .compass{width:56px;height:56px;top:128px;right:8px}#lay-wide .compass b{font-size:16px}#lay-wide .purse{top:188px;right:8px}
+ #lay-wide .dock{left:8px;right:auto;bottom:8px}body.lay-wide.lay-on #touch{bottom:66px}body.lay-wide.lay-on #mini{bottom:66px}body.lay-wide.lay-on #cbt{bottom:236px}}
+/* tools for making the page, not for playing: shown with ?dev in the address */
+#status.err{display:block!important}
+body:not(.dev) #info,body:not(.dev) #area,body:not(.dev) #fly,body:not(.dev) #status:not(.err){display:none!important}
+#touch #run.on{background:#5a46a8}
 #load{--line:#4a4166;--gold:#f0d890;--btn:#3a3158;position:absolute;inset:0;z-index:5;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(circle at 50% 30%,#2a2440,#0d0b14 70%);overflow:auto;padding:16px;box-sizing:border-box}
 #load .card{width:min(640px,100%);background:#1b1728;border:1px solid #4a4166;border-radius:14px;padding:22px 24px;line-height:1.5}
 #load h1{margin:0 0 4px;font-size:28px;color:#e8d9ff}#load p{margin:6px 0}
@@ -99,7 +100,7 @@ body.lay-wide.lay-on #cbt{bottom:74px}body.lay-wide.lay-on #cbt>span{display:non
 .f{display:inline-block;margin-right:8px;font:12px ui-monospace,monospace;padding:2px 6px;border-radius:5px;background:#2a2440;color:#8f86ad}.f.ok{background:#1f4a2a;color:#9ff0b0}
 .st{font-size:13px;color:#8f86ad}.st.ok{color:#9ff0b0}
 #loadmsg{min-height:1.4em;font-size:13px;color:#c8b6ff}
-body.xscreen-on #msg{z-index:9}
+body.xscreen-on #msg{z-index:62}
 #msg{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:min(620px,92vw);z-index:4;display:none;background:rgba(20,16,32,.95);border:2px solid #8a7a3a;border-radius:10px;padding:14px 18px;line-height:1.45;box-shadow:0 6px 30px #000a;max-height:calc(100vh - 80px);overflow:auto;box-sizing:border-box}
 #msg h3{margin:0 0 6px;color:#f0d890;font-size:16px}#msg .t{white-space:pre-wrap}
 #msg .b{display:grid;gap:8px;margin-top:10px}#msg .b button{min-width:0}#msg button{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:6px 16px;font:inherit;cursor:pointer}
@@ -115,41 +116,36 @@ body.xscreen-on #msg{z-index:9}
 </style>
 </head>
 <body>
+<script>if(/[?&]dev\b/.test(location.search))document.body.classList.add('dev');</script>
 <div id="bar">
  <button id="openload" title="Add or change game files" data-icon="icons/load" data-icon-text>Game files</button>
  <select id="area" title="Which map"></select>
- <select id="art" title="How the game's pictures are drawn">
-  <option value="orig">Art: original pixels</option><option value="smooth">Art: smooth</option>
-  <option value="up2">Art: upscaled 2x</option><option value="up4">Art: upscaled 4x</option></select>
  <button id="fly" title="Walk through walls and fly (F)">Fly: off</button>
  <button id="mapbtn" title="Big map (M)" data-icon="icons/map" data-icon-text>Map</button>
  <button id="partybtn" title="Your party (P)" data-icon="icons/party" data-icon-text>Party</button>
  <button id="castbtn" title="Cast a spell (K)" data-icon="touch/cast" data-icon-text>Cast</button>
  <button id="questbtn" title="Quests (J)" data-icon="icons/journal" data-icon-text>Quests</button>
  <button id="restbtn" title="Rest (R)" data-icon="icons/rest" data-icon-text>Rest</button>
- <button id="sndbtn" title="Sound on or off (N)">Sound: on</button>
- <button id="setbtn" title="How it plays (O)" data-icon="icons/settings" data-icon-text>Settings</button>
+ <button id="sndbtn" title="Sound on or off (N)" data-icon="icons/sound-on" data-icon-text>Sound: on</button>
  <span id="status"></span>
 </div>
 <div id="view"></div>
 <div id="load"><div class="card">
  <h1>World of Xeen and Swords of Xeen</h1>
  <p>Might and Magic IV and V (New World Computing, 1992 and 1993) and Swords of Xeen, played from your own copy.</p>
- <div class="howplay" id="howplay" style="display:none"></div>
  <div id="loadbox"></div>
  <div id="loadmsg"></div>
  <button id="backin" class="btn" hidden>Back to the world</button>
- <p class="st">The arrow keys walk and turn, M opens the map and O how it plays: the game as it was made, up to the full Rabblings Engine. On phones use the on-screen buttons.</p>
+ <p class="st">The arrow keys walk and turn, M opens the map. The badge in the corner, or F10, opens the Rabblings menu: how it plays, controls, sound, saves and mods. On phones use the on-screen buttons.</p>
 </div></div>
 <canvas id="mini" width="220" height="220"></canvas>
-<div id="setp"><div class="card"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:18px;color:#f0d890">How it plays</b><button class="x" id="setx" style="background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:8px 16px;font:inherit">Close</button></div><div id="sethow" class="howplay"></div><h4>Music</h4><div class="why">The game's own songs, played on a synth made to sound like the card they were written for. Sound off (N) silences them too.</div><div class="opt"><button id="musicsw">Music: on</button></div><h4>Saved games as files</h4><div class="why">Your games are kept in this browser on this device. Put one in a file to keep it safe or take it to another device, and bring it back here. The file holds only your progress, nothing of the game.</div><div class="opt"><select id="saveslot" title="Which game"></select><button id="saveplay">Play it</button><button id="saveout">Save to a file</button><label class="filebtn">Bring in a file<input id="savein" type="file" accept=".rabsave,.json"></label><span id="savemsg" class="why"></span></div><h4>Controller and keys</h4><div class="why">Bluetooth or USB game controllers work: pair yours, then press any button. Change any button or key to suit you.</div><div class="opt"><button id="padbtn">Controller and keys</button></div></div></div>
 <div id="info"></div>
 <div id="msg"><h3></h3><div class="t"></div><div class="b"></div></div><div id="toast"></div><div id="hit"></div><div id="cbt"></div>
 <div id="party"><div class="card"><div class="top"><b>Your party</b><span class="money"></span><button class="x">Close</button></div><div class="ms"></div><p class="st note"></p></div></div>
-<div id="touch"><button data-k="tl" title="Turn left" data-icon="touch/turn-left">⟲</button><button data-k="fwd" title="Forward" data-icon="touch/forward">▲</button><button data-k="tr" title="Turn right" data-icon="touch/turn-right">⟳</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left" data-icon="touch/left">◀</button><button data-k="back" title="Back" data-icon="touch/back">▼</button><button data-k="right" title="Step right" data-icon="touch/right">▶</button><button id="tatk" title="Attack (or act, turn by turn)" data-icon="touch/attack">⚔</button><button id="tface" title="Face the attacker" data-icon="touch/face">◎</button></div>
+<div id="touch"><button data-k="tl" title="Turn left" data-icon="touch/turn-left">Turn left</button><button data-k="fwd" title="Forward" data-icon="touch/forward">Forward</button><button data-k="tr" title="Turn right" data-icon="touch/turn-right">Turn right</button><button id="run" title="Run on or off">Run</button><button data-k="left" title="Step left" data-icon="touch/left">Step left</button><button data-k="back" title="Back" data-icon="touch/back">Back</button><button data-k="right" title="Step right" data-icon="touch/right">Step right</button><button id="tatk" title="Attack (or act, turn by turn)" data-icon="touch/attack">Attack</button><button id="tface" title="Face the attacker" data-icon="touch/face">Face</button></div>
 <script>/* if anything fails while the page starts or runs, say so on the start screen instead of doing nothing */
 (function(){function show(m){var t='Something went wrong: '+m+'. Try reloading with Ctrl+Shift+R (on a phone: close the tab and open it again). If it keeps happening, tell us this message.';window.__startErr=t;
- var L=document.getElementById('load'),s=document.getElementById(L&&L.style.display!=='none'?'loadmsg':'status');if(s){s.textContent=t;s.style.color='#ff9a9a';}}   /* on the start card while it shows, else in the bar */
+ var L=document.getElementById('load'),s=document.getElementById(L&&L.style.display!=='none'?'loadmsg':'status');if(s){s.textContent=t;s.style.color='#ff9a9a';s.classList.add('err');}}   /* on the start card while it shows, else in the bar */
 addEventListener('error',function(e){if(e.message==='Script error.'&&!e.filename)return;show((e.message||'an error')+(e.filename?' ('+String(e.filename).split('/').pop().split('?')[0]+':'+e.lineno+')':''));});
 addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason.message||e.reason));});})();</script>
 <script src="../lib/three/three.min.js"></script>
@@ -164,57 +160,62 @@ addEventListener('unhandledrejection',function(e){show(String(e.reason&&e.reason
 <script src="../render/view3d.js"></script>
 <script src="../render/looks.js"></script>
 <script src="../render/gamelooks.js"></script>
+<script src="../ui/menu.js?v=20261225c"></script>
 <script src="../ui/loadscreen.js"></script>
-<script src="xeen.js?v=20261224p"></script>
-<script src="combat.js?v=20261224p"></script>
-<script src="sound.js?v=20261224p"></script>
+<script src="clock.js?v=20261225c"></script>
+<script src="xeen.js?v=20261225c"></script>
+<script src="combat.js?v=20261225c"></script>
+<script src="sound.js?v=20261225c"></script>
 <script src="../mod/yaml.js?v=20261212d"></script>
-<script src="rules.js?v=20261224p"></script>
-<script src="script-data.js?v=20261224p"></script>
-<script src="ground.js?v=20261224p"></script>
-<script src="places.js?v=20261224p"></script>
-<script src="doors.js?v=20261224p"></script>
-<script src="heroes.js?v=20261224p"></script>
+<script src="rules.js?v=20261225c"></script>
+<script src="script-data.js?v=20261225c"></script>
+<script src="ground.js?v=20261225c"></script>
+<script src="places.js?v=20261225c"></script>
+<script src="doors.js?v=20261225c"></script>
+<script src="heroes.js?v=20261225c"></script>
 <script src="../audio/adlib.js"></script>
-<script src="music.js?v=20261224p"></script>
-<script src="effects.js?v=20261224p"></script>
-<script src="layout.js?v=20261224p"></script>
-<script src="ours.js?v=20261224p"></script>
-<script src="program.js?v=20261224p"></script>
-<script src="health.js?v=20261224p"></script>
-<script src="goods.js?v=20261224p"></script>
-<script src="spells.js?v=20261224p"></script>
-<script src="saves.js?v=20261224p"></script>
-<script src="screen.js?v=20261224p"></script>
-<script src="view3d.js?v=20261224p"></script>
-<script src="build3d.js?v=20261224p"></script>
-<script src="view-classic.js?v=20261224p"></script>
-<script src="screens-town.js?v=20261224p"></script>
-<script src="screens-hero.js?v=20261224p"></script>
-<script src="screens-magic.js?v=20261224p"></script>
-<script src="frame.js?v=20261224p"></script>
-<script src="fight-rules.js?v=20261224p"></script>
-<script src="warzone.js?v=20261224p"></script>
-<script src="fight-world.js?v=20261224p"></script>
-<script src="screens-fight.js?v=20261224p"></script>
-<script src="speech.js?v=20261224p"></script>
-<script src="screens-talk.js?v=20261224p"></script>
-<script src="screens-map.js?v=20261224p"></script>
-<script src="screens-inn.js?v=20261224p"></script>
-<script src="rest.js?v=20261224p"></script>
-<script src="classic.js?v=20261224p"></script>
-<script src="film.js?v=20261224p"></script>
-<script src="films-world.js?v=20261224p"></script>
-<script src="films-endings.js?v=20261224p"></script>
-<script src="films-places.js?v=20261224p"></script>
-<script src="screens-start.js?v=20261224p"></script>
-<script src="opening.js?v=20261224p"></script>
+<script src="music.js?v=20261225c"></script>
+<script src="effects.js?v=20261225c"></script>
+<script src="../ui/turnpad.js?v=20261225c"></script>
+<script src="phone.js?v=20261225c"></script>
+<script src="layout.js?v=20261225c"></script>
+<script src="ours.js?v=20261225c"></script>
+<script src="program.js?v=20261225c"></script>
+<script src="health.js?v=20261225c"></script>
+<script src="goods.js?v=20261225c"></script>
+<script src="spells.js?v=20261225c"></script>
+<script src="saves.js?v=20261225c"></script>
+<script src="old-saves.js?v=20261225c"></script>
+<script src="screen.js?v=20261225c"></script>
+<script src="view3d.js?v=20261225c"></script>
+<script src="build3d.js?v=20261225c"></script>
+<script src="view-classic.js?v=20261225c"></script>
+<script src="screens-town.js?v=20261225c"></script>
+<script src="screens-hero.js?v=20261225c"></script>
+<script src="screens-magic.js?v=20261225c"></script>
+<script src="frame.js?v=20261225c"></script>
+<script src="fight-rules.js?v=20261225c"></script>
+<script src="warzone.js?v=20261225c"></script>
+<script src="fight-world.js?v=20261225c"></script>
+<script src="screens-fight.js?v=20261225c"></script>
+<script src="speech.js?v=20261225c"></script>
+<script src="screens-talk.js?v=20261225c"></script>
+<script src="screens-map.js?v=20261225c"></script>
+<script src="screens-inn.js?v=20261225c"></script>
+<script src="rest.js?v=20261225c"></script>
+<script src="classic.js?v=20261225c"></script>
+<script src="film.js?v=20261225c"></script>
+<script src="films-world.js?v=20261225c"></script>
+<script src="films-endings.js?v=20261225c"></script>
+<script src="films-places.js?v=20261225c"></script>
+<script src="screens-start.js?v=20261225c"></script>
+<script src="opening.js?v=20261225c"></script>
 <script src="../fx/projectiles.js?v=20261219b"></script>
-<script src="../fx/fx.js?v=20261219b"></script>
+<script src="../fx/fx.js?v=20261225c"></script>
 <script src="../ui/options.js"></script>
-<script src="settings.js?v=20261224p"></script>
+<script src="settings.js?v=20261225c"></script>
 <script src="../ui/skin.js?v=20261212d"></script>
-<script src="../input/pad.js?v=20261212d"></script>
-<script src="main.js?v=20261224p"></script>
+<script src="../input/pad.js?v=20261225c"></script>
+<script src="main.js?v=20261225c"></script>
 </body>
 </html>

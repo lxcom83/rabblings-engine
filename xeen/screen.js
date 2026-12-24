@@ -91,14 +91,15 @@ function create(ctx){
  /* the same picture for somebody else's canvas */
  let spare=null;function blit(to){const p=ctx.pal();if(!p)return;if(!spare){spare=document.createElement('canvas');spare.width=W;spare.height=H;}const q=spare.getContext('2d'),im=q.createImageData(W,H),d=im.data;for(let i=0,j=0;i<W*H;i++,j+=4){if(!on[i])continue;const c=px[i]*3;d[j]=p[c];d[j+1]=p[c+1];d[j+2]=p[c+2];d[j+3]=255;}q.putImageData(im,0,0);to.drawImage(spare,0,0);}
  /* ---------- keys and the mouse. Buttons: [x,y,w,h,key]; a finger may land a little beside one ---------- */
- function setButtons(list){buttons=list||[];}
+ /* how: 'any' (a film's picture that waits for any key), 'fight' or 'must' (no way back out of it but by its own buttons), for the phone's keys */
+ let how='';function setButtons(list,h){buttons=list||[];how=h||'';}
  function press(x,y,slack){let best=null,bd=1e9;for(const b of buttons){const dx=Math.max(b[0]-x,0,x-(b[0]+b[2]-1)),dy=Math.max(b[1]-y,0,y-(b[1]+b[3]-1)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=b;}}
   give(best&&bd<=slack&&best[4]!=null&&best[4]!==0?best[4]:'click:'+Math.floor(x)+','+Math.floor(y));}
  function give(k){if(waiting){const w=waiting;waiting=null;w(k);}else if(queue.length<4)queue.push(k);}
  let away=false;function onKey(e){if(away||(ctx.boxUp&&ctx.boxUp())||e.ctrlKey||e.metaKey||e.altKey||/^F(11|12)$/.test(e.key))return;if(['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();
   if(e.repeat&&!/^Arrow|Backspace/.test(e.key))return;give(e.key.length===1?(ctx.typing?e.key:e.key.toUpperCase()):e.key);}
  /* the next key, or null after ms (no ms: wait for it) */
- function key(ms){if(queue.length)return Promise.resolve(queue.shift());return new Promise(r=>{let t=0;const w=k=>{clearTimeout(t);r(k);};waiting=w;if(ms!=null)t=setTimeout(()=>{if(waiting===w){waiting=null;r(null);}},ms);});}
+ function key(ms){if(queue.length)return Promise.resolve(queue.shift());return new Promise(r=>{let t=0;const w=k=>{XeenClock.cancel(t);r(k);};waiting=w;if(ms!=null)t=XeenClock.later(()=>{if(waiting===w){waiting=null;r(null);}},ms);});}
  async function anyKey(){queue=[];for(;;){const k=await key();if(k)return k;}}
  /* type a line in a window, the way the game asks for names and sums */
  async function line(n,o={}){
@@ -111,6 +112,6 @@ function create(ctx){
  function reset(){pics.clear();font=fontOf=null;}
  /* how wide a word is in the small letters */
  const width=t=>{getFont();const was=st.small;st.small=128;let n=0;for(const c of t)n+=wide(c.charCodeAt(0));st.small=was;return n;};
- return {width,forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
+ return {width,forget:()=>{wins.length=0;},start,stop,show,blit,size,windows,open,close,isOpen,text,draw,raw,fill,wipe,sprite,box,edge,setButtons,key,anyKey,line,reset,press,send:give,get buttons(){return buttons;},get how(){return how;},get on(){return depth>0;},px,mask:on,get canvas(){return canvas;},pen};}
 root.XeenScreen={create};
 })(window);

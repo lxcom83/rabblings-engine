@@ -1,9 +1,9 @@
 /* How World of Xeen plays: its options on the engine's shared panel (ui/options.js), from Classic (the game as it was made) to the full Rabblings Engine.
    Our own code. Three of the page's settings have a middle way, which the shared panel does not know, so two of them are two options here:
    the frame and what fills the window without it, and the dark and how it looks when there is light.
-     const st=XeenSettings.create({levels, touch, apply(k)})
+     const st=XeenSettings.create({levels, touch, apply(k), busy()})
      st.set.screen 'c' Xeen's frame, 'r' widescreen, 'x' the simple toolbar; st.set.light 'c' dark, 'r' torchlight, 'x' even; the others 'c' or 'r'.
-     Writing to st.set keeps it. st.draw() fills the panel and the start page's slider
+     Writing to st.set keeps it. st.how is what the Rabblings menu and the loading screen's toggle ask for; st.settle() puts what had to wait into effect
      XeenSettings.get(name, otherwise), XeenSettings.keep(name, value): the few things that are not on the panel, in the same key */
 (function(root){
 'use strict';
@@ -13,7 +13,7 @@ const BOX=root.RabOptions.store('xeen',{sound:'xeenlab-sound',speech:'xeenlab-sp
 const get=(k,f)=>{const v=live?live[k]:BOX.get(k);return v===undefined?f:v;};
 const keep=(k,v)=>{if(live){live[k]=v;try{localStorage.setItem(KEY,JSON.stringify(live));}catch(e){}}else BOX.set(k,v);};
 const OPTS=[
- {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Full screen',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. The ☰ button opens the toolbar in the frame and in widescreen.'},
+ {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Full screen',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. The button in the top left corner opens the toolbar, in the frame and in widescreen.'},
  {k:'art',name:'Pictures',c:'Original',r:'Sharper',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
  {k:'look',name:'Looking',c:'Fixed',r:'Free look',why:'Classic keeps your view level. Free look lets you look up and down with the mouse or a drag.'},
  {k:'move',name:'Moving',c:'By square',r:'Free walk',why:'Classic steps one square and turns a quarter at a time, like the original; shops, chests, gates and levers wait for the space bar or a tap on the view, and monsters move when you do. Free walking glides, and things happen as you reach them.'},
@@ -24,7 +24,7 @@ const OPTS=[
  {k:'health',name:'Health',c:'Gems',r:'Numbers',why:'Classic shows each hero\'s health as a coloured gem. Numbers shows hit points.'},
  {k:'fight',name:'Combat',c:'Fight menu',r:'Alt-combat system',why:'Classic: a monster that reaches you starts the fight menu, as in Xeen. Alt-combat system (the way Might and Magic VI fights): fights happen in real time where the monsters are; archers and casters shoot from afar. Aim with the crosshair; Enter or a click attacks with whoever is ready (close up, or with a bow from afar), right-click casts the hero\'s Quick Spell (K picks it), and each hero then recovers. B switches turn-based on and off: time stands still and heroes and monsters act one at a time, the quickest most often.'},
  {k:'foes',name:'Monsters in a fight',c:'Line up',r:'Stay put',why:'Classic lines the monsters up in front of the party, as Xeen drew them. Otherwise they fight from where they stand, beside or behind you too. (Fight menu only.)'},
- {k:'face',name:'When something attacks',c:'Turn to face',r:'Show where',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the ◎ button, faces the last attacker any time.'},
+ {k:'face',name:'When something attacks',c:'Turn to face',r:'Show where',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the round button with four points, faces the last attacker any time.'},
  {k:'films',name:'Films and title screen',c:'Shown',r:'Skipped',why:'Classic: the game opens with its own films, title picture and menus, and ends with its endings, read from your files (the CD\'s INTRO.CC holds most of them). A key, a click or a tap skips a film, but not the endings, which run to their end as in the game. In the other layouts only the endings are shown, and a key passes them.'},
  {k:'keys',name:'Keys',c:'Xeen keys',r:'Alt-combat keys',why:'Alt-combat keys are Might and Magic VI\'s: arrow keys walk (Ctrl+arrows step sideways), Enter switches turn-based on and off, A attacks, S casts the Quick Spell, C casts a spell, Tab picks the next hero, Q shows the quests. With either, U uses an item (a wand, a potion, a scroll). Xeen keys walk with W A S D (Q and E turn), Enter attacks, B switches turn-based, Z casts the Quick Spell, K casts, J shows the quests.'},
  {k:'wide',name:'Full screen layout',c:'Toolbar',r:'Widescreen',why:'Outside Xeen\'s own frame: a toolbar along the top (best on phones), or the party down the left, a compass and buttons over the view, like Might and Magic IX.'},
@@ -39,19 +39,29 @@ function before(touch){if(BOX.get('panel'))return;let v=BOX.get('old',null);if(v
  v.torch=v.light==='r'?'r':'c';if(v.light==='x')v.light='r';v.wide=v.screen==='r'?'r':'c';if(v.screen==='x')v.screen='r';v.panel=1;
  return into(v);}
 function into(v){for(const k in v)BOX.set(k,v[k]);BOX.set('old',1);return v;}
-function create(ctx){const seeded=before(ctx.touch);let kept=null;
+function create(ctx){const seeded=before(ctx.touch);
  const levels={};for(const k in ctx.levels)levels[k]={name:ctx.levels[k].name,why:WHY};
- const P=root.RabOptions.create({key:KEY,opts:OPTS,difficulty:{levels,order:Object.keys(levels),start:'classic'},onChange(set,k){
-  if(k===null&&ctx.touch&&kept){set.screen=kept.screen;set.wide=kept.wide;save();}   /* on phones the slider leaves the layout alone */
-  kept={screen:set.screen,wide:set.wide};ctx.apply({wide:'screen',torch:'light'}[k]||k);setTimeout(draw,0);}}),O=live=P.set;
+ const O=live=root.RabOptions.create({key:KEY,opts:OPTS,difficulty:{levels,order:Object.keys(levels),start:'classic'}}).set;
  if(seeded)for(const k in seeded)if(!(k in O)||seeded[k]!==O[k])O[k]=seeded[k];   /* where this browser keeps nothing */
- kept={screen:O.screen,wide:O.wide};
+ /* choices that were still waiting when the page was closed */
+ if(O.later&&typeof O.later==='object'){for(const [k,v] of Object.entries(O.later))if(OPTS.some(o=>o.k===k)&&(v==='c'||v==='r'))O[k]=v;delete O.later;try{localStorage.setItem(KEY,JSON.stringify(O));}catch(e){}}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(O));}catch(e){}}
  const set=new Proxy(O,{get:(o,k)=>k==='screen'?(o.screen==='c'?'c':o.wide==='r'?'r':'x'):k==='light'?(o.light==='c'?'c':o.torch==='r'?'r':'x'):o[k],
   set(o,k,v){if(k==='screen'){if(v==='c')o.screen='c';else{o.screen='r';o.wide=v==='r'?'r':'c';}}else if(k==='light'){if(v==='c')o.light='c';else{o.light='r';o.torch=v==='r'?'r':'c';}}else o[k]=v;save();return true;}});
- function draw(){for(const id of ['howplay','sethow'])P.draw(document.getElementById(id));}
- return {set,draw,panel:P};}
+ /* one choice of the menu (ui/menu.js) or both ends at once (the loading screen's toggle), kept and put into effect. Some cannot change in the middle of a
+    fight or a conversation: they are shown as chosen, and wait (settle) until the page says it is free */
+ const later=new Map(),WAITS=['screen','wide','art','look','move','fight'];
+ const put=(k,v)=>{O[k]=v;save();ctx.apply({wide:'screen',torch:'light'}[k]||k);};
+ function choose(k,v){if(!OPTS.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;later.delete(k);if(v===O[k]){keepLater();return true;}if(WAITS.includes(k)&&ctx.busy&&ctx.busy()){later.set(k,v);
+   keepLater();return LATER;}
+  keepLater();put(k,v);return true;}
+ const LATER='Applied. What cannot change in a fight or a talk follows when it is over.',keepLater=()=>{if(later.size)O.later=Object.fromEntries(later);else delete O.later;save();};   /* kept too, so that closing the page first loses nothing */
+ const waits=k=>WAITS.includes(k)&&ctx.busy&&ctx.busy()?'Changes when this fight or talk is over.':'';
+ function settle(){if(!later.size)return;const L=[...later];later.clear();keepLater();for(const [k,v] of L)put(k,v);}
+ const now=()=>Object.assign({},O,Object.fromEntries(later));
+ const how={opts:OPTS,get set(){return now();},choose,waits,mode(){const s=now(),n=OPTS.filter(o=>s[o.k]==='r').length;return n===0?'c':n===OPTS.length?'r':'mix';},all(v){for(const o of OPTS)try{choose(o.k,v);}catch(e){}}};
+ return {set,how,settle};}
 /* words and numbers from the player's files, a mod or an imported save are plain text: nothing in them may turn into part of the page */
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-root.XeenSettings={create,OPTS,KEY,get,keep,esc};
+root.XeenSettings={create,OPTS,WHY,KEY,get,keep,esc};
 })(window);

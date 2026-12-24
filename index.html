@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rabblings Engine</title>
-<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or load World of Xeen and Swords of Xeen game files to walk their worlds in 3D. Files stay on the visitor's device.">
+<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or open World of Xeen and Swords of Xeen on their own page and play them from your own copy. Files stay on the visitor's device.">
 <style>
 /* VOICE warm workshop menu; IDEA a kiln-lit tool bench with three doors; PICTURE glowing door cards; COLOUR kiln dark, ember orange, violet rift; TYPE system sans; LAYOUT one column of doors under a shared drop zone */
 :root{--bg:#140d0a;--card:#22160f;--line:#5a3c24;--ink:#f4e6d0;--dim:#b89c80;--ember:#ff9a2a;--rift:#a676ff}
@@ -43,7 +43,7 @@ input[type=file]{display:none}
  <p class="sub" style="margin-top:-6px">Game controllers work too: pair yours by Bluetooth (or plug it in) and press any button. <button class="btn" id="padbtn" style="padding:4px 10px">Controller and keys</button></p>
  <div id="drop">Drop game folders or files here: Doom, Heretic or Hexen maps (.wad, .pk3)
   <div class="row"><label class="btn">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
-   <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR,.dat,.DAT"></label></div>
+   <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip"></label></div>
   <div id="note"></div></div>
  <div class="doors">
   <div class="door"><div class="ic"><img src="art/ascension/demo/kilnborn/angles_00.png" alt=""></div><div>

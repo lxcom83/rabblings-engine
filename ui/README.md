@@ -27,10 +27,13 @@ const MENU = RabMenu.create({
     {id:'subs',  tab:'sound', label:'Subtitles', type:'toggle', def:true, get:()=>SET.subs, set:v=>setSubs(v)}],
   saves(box){ /* draw the saves, export and import into box */ },
   mods: {list:()=>MODS.map(m=>m.name), report:()=>REPORT},
-  ownMenu(){ /* open the original game's own menu, if it has one */ }
+  ownMenu(){ /* open the original game's own menu, if it has one */ },
+  leave(){ /* save, then go back to the engine page. If the game could not be kept: return {why, file(), go()} and the menu asks first */ }
 });
 ```
 
+- **A choice that has to wait** (for the end of a fight, say): give `how.waits(k)`, which returns a short sentence while it would wait. The menu shows it before the player chooses. `how.choose` may return a sentence to show instead of "Applied."
+- **The badge's place:** a corner of the window, or, where that lies badly with the game's own panels, a box of the game's: `MENU.seat({x,y,w,h}, 44)`. The badge sits in the middle of the box and the whole box can be pressed; the game draws the box. `MENU.seat(null)` puts it back in its corner.
 - **`set(v)` must take effect at once and keep the value.** It is called when the player presses Apply, not before.
 - **`pause()` must stop everything,** and the game must not read keys while paused: the menu already keeps key presses from reaching the page.
 - **F10 opens the menu in every game** and cannot be remapped. Do not use F10 for anything else.
@@ -38,3 +41,12 @@ const MENU = RabMenu.create({
 - **Do not build a second settings screen.** Move what the old one held into `settings`, then remove it.
 - Controls are the shared set-up panel of `input/pad.js`; the Controls tab opens it when the game has called `RabPad.setup`.
 - `quarantine/qmain.js` is the working example.
+
+## The turning pad (`ui/turnpad.js`)
+
+On-screen movement for every game that goes by squares: walk, turn a quarter, sidestep, use. `RabTurnPad.create({parent, form, width, step(id)})`, or `hold(id, down)` in place of `step` for a game that walks while a key is down.
+
+- `form: 'round'` for a phone held upright: the wheel `touch/turn-pad`. Up and down walk, the sides sidestep, the upper corners turn, the compass is use, the lower corners are spare. `form: 'keys'` for a phone held sideways: six keys (`touch/key-...`) and two spare ones under them. `pad.set({form, width})` changes one into the other.
+- The spare keys are the game's: `spare: [{id: 'run', word: 'Run', icon: 'actions/move'}, null]`, and `pad.spare([...])` at any time, so that a fight can put something else there. Left empty they are blank and do nothing.
+- Real buttons, never under 48 pixels, that light when pressed and repeat while held. Call `pad.release()` when a menu opens, so nothing stays held.
+- `node tests/turnpad.js` tries both forms.
