@@ -11,7 +11,8 @@ const Front=root.UWFront;
 const LAYOUT={
   uw1:{bg:()=>'MAIN',pal:0,
     view:[52,19,172,112],                       /* the 3D window: left, top, width, height */
-    lens:{cx:90,cy:62,fx:90,fy:71.7},           /* the centre of view inside that window and the focal lengths, in the game's pixels (fitted to DOSBox screenshots) */
+    lens:{cx:89.5,cy:58,fx:90,fy:71.7},           /* the centre of view inside that window and the focal lengths, in the game's pixels (fitted to DOSBox screenshots;
+       the centre refitted over 28 pairs together with the eye height, 0.66 in the rules: the far end of a corridor was 2-3 pixels off) */
     compass:[112,131],                          /* COMPASS.GR 0-3, the rose turned by sixteenths; 4-19 the red point at north */
     eyes:[128,4],power:[4,139],
     body:[260,11],                              /* BODIES.GR: face + 5 for a woman */
