@@ -64,6 +64,8 @@ function create(o){
  function sink(sp){const m=sp.material.clone();m.transparent=true;m.alphaTest=0.01;const s=new THREE.Sprite(m);s.position.copy(sp.position);s.scale.copy(sp.scale);scene.add(s);
   live.push({type:'sink',s,age:0,life:.8,y0:s.position.y});}
  function hurt(){const r=o.viewRect&&o.viewRect();if(r)Object.assign(flash.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px',right:'auto',bottom:'auto'});   /* over the view alone, not the buttons */
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;   /* asked for less movement: the number rising off the hero says enough */
+  const small=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<=500;flash.style.background=small?'radial-gradient(ellipse at center,transparent 62%,rgba(170,0,0,.33))':'radial-gradient(ellipse at center,transparent 40%,rgba(170,0,0,.55))';   /* on a phone the edges alone, and faint */
   if(flash.animate)flash.animate([{opacity:1},{opacity:0}],{duration:450});}
  /* the monster being aimed at: a ring at its feet and its health above it */
  let ring=null,aimAt=null,aimHp=0;
