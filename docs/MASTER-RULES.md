@@ -18,7 +18,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Bring your own copy.** You play from a game you own. We never give out, host or bundle anyone's game (apart from a small cover picture on each game's card). Where a game is still sold, we point you to the rightful seller.
 - **Your files stay yours.** They are read on your device and never uploaded or stored. We can remember where your folder is, but not what's in it.
 - **Settings are always one press away.** Every game shows the small Rabblings badge. Press it and the game pauses while you remap keys or change how it plays, the sound, saves and mods. Then carry on where you left off.
-- **Classic means classic.** The original's screens and rules are always there. Every modern improvement is optional, and you choose how modern the game feels.
+- **Classic means classic.** The original's screens and rules are always there. Every modern improvement is optional: you choose Original or Rabblings before you start, and can change it at any time in the game.
 - **Your saves are yours.** They are kept on your device, can be exported as a file, and only leave your device if you ask.
 - **Nothing fails silently.** If something goes wrong, you're told in plain words.
 - **You never have to sign in to play.** Only playing online with others needs a free account.
@@ -403,15 +403,16 @@ Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sh
 
 ### One card per series
 
-A game with more than one title in its series is listed once, under the series name. The card is short, and has three parts:
+A game with more than one title in its series is listed once, under the series name. The card is short, and has four parts:
 
 1. **The series name.**
 2. **One honest status line.** How far it has come, in the player's terms, in a sentence or two.
-3. **One button to open it.**
+3. **One line saying what comes next:** load your game, add mods, and choose how to play.
+4. **One button to open it.**
 
 - **The engine page is a menu, not a manual.** No card carries a block of text. The full status, what to bring and where to buy the game are on the game's own loading screen, which is the next thing the player sees (see "The loading screen").
 - **No files are taken on the engine page.** Choosing a game only opens it.
-- **The card says what comes next,** in one line: load your game, add mods, and choose how to play.
+- **The list says once, above the cards, that none of the games is finished yet,** for as long as that is true.
 
 **Every game that has passed Stage 2 is listed.** Once a game passes the Stage 2 gate and is approved to go live, it gets its entry in the engine page's list of games in the same change. A live game is never left reachable only by a direct address. A game that has not passed Stage 2 may be listed too, but only labelled as an early test, with its status line saying what works and what does not.
 
@@ -475,7 +476,7 @@ Because mods load in their own step, it does not matter whether a game arrives a
 | --- | --- | --- | --- |
 | Full badge, with the name on its ribbon | `buttons/menu-badge-full` | 96 pixels and up | The loading screen, the menu's own heading, the engine page |
 | Plain badge, cog and letter, no ribbon | `buttons/menu-badge` | 64 to 96 pixels | A large button, as on a tablet or a big screen |
-| Letter badge, the letter alone | `buttons/menu-badge-letter` | 28 to 64 pixels | The normal corner button, drawn at 48 on a desktop screen |
+| Letter badge, the letter alone | `buttons/menu-badge-letter` | 28 to 64 pixels | The normal corner button, drawn at 48 on a desktop screen; and beside the note under the loading screen's toggle |
 
 - **The badge is never drawn smaller than 28 pixels.** The letter badge is the smallest there is. Where a screen seems to have no room for it, the game makes room: it moves the badge to another corner or into the margin, and does not shrink it or swap in a cruder drawing.
 - **Touch.** On touch screens its pressable area is at least a thumb wide, as for all touch buttons, whichever drawing is shown.

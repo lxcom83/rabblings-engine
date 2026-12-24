@@ -68,7 +68,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   const say=(s,t)=>{q(s).textContent=t||'';};
   const H=cfg.how||null,mode=()=>{try{return H?H.mode():'c';}catch(e){return 'c';}};
   function how(){const m=mode();q('.rl-c').className='rl-c'+(m==='c'?' on':'');q('.rl-r').className='rl-r'+(m==='r'?' on':'');q('.rl-tog').hidden=!H;
-    q('.rl-how').textContent=!H?'This game has no Rabblings features yet. It plays as the original did.':m==='c'?'The game as it was made, with nothing added.':m==='r'?'The game with every Rabblings improvement switched on.':'Your own mix of the two, as you last set it in the game.';}
+    q('.rl-how').textContent=!H?'This game has no Rabblings features to choose yet.':m==='c'?'The game as it was made, with nothing added.':m==='r'?'The game with every Rabblings improvement switched on.':'A mix of the two. Choose a side here, or set each one in the game.';}
   q('.rl-c').onclick=()=>{try{H.set('c');}catch(e){}how();};q('.rl-r').onclick=()=>{try{H.set('r');}catch(e){}how();};
   how();setTimeout(how,0);   /* again once the game's own script has finished setting up its options */
   if(!useMods){q('.rl-s2').hidden=true;q('.rl-nomod').textContent=cfg.modsNote||'Mods for this game come later.';}
@@ -88,7 +88,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     if(!chosen||!ready.includes(chosen))chosen=ready[0]||null;
     for(const r of box.querySelectorAll('input[type=radio]')){r.checked=chosen&&r.value===chosen.id;r.onchange=()=>{chosen=titles.find(t=>t.id===r.value);go();};}
     say('.rl-msg1',all.length?(all.length+' file'+(all.length===1?'':'s')+' read so far.'+(ready.length?'':' Nothing is ready yet: add the files marked missing.')):'');
-    go();}
+    how();go();}
   function go(){const n=modResult.mods.length,b=q('.rl-go');b.textContent=(cfg.start||'Start')+(chosen&&titles.length>1&&!together?' '+chosen.name:'')+(n?' with '+n+' mod'+(n===1?'':'s'):'');
     b.disabled=!chosen||busy;q('.rl-nomods').hidden=!n||!chosen;}
   async function loadMods(){if(!M){q('.rl-mods').textContent='The mod loader did not load, so mods cannot be read.';return;}
