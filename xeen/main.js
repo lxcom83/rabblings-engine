@@ -1423,9 +1423,10 @@ function drawMiniBase(){const W=area.w,H=area.h,c=document.createElement('canvas
 function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!mapKnown()||(SET.screen==='c'&&!game.panelMap));if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}document.body.classList.toggle('map-big',bigMap);if(shut)return;}
  const full=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?130:220),[sw,sh]=(xeenLayout.phone&&xeenLayout.phone.on()&&xeenLayout.phone.mapSize(bigMap))||[full,full],size=Math.min(sw,sh);
  if(mini.width!==sw||mini.height!==sh){mini.width=sw;mini.height=sh;mini.style.width=sw+'px';mini.style.height=sh+'px';}
- const W=area.w,H=area.h,pxs=bigMap?size/Math.max(W,H):6,px=player.x/S,py=H-(-player.z/S);
+ const W=area.w,H=area.h,pxs=bigMap?size/Math.max(W,H):Math.max(6,sw/W,sh/H),px=player.x/S,py=H-(-player.z/S);
  mg.imageSmoothingEnabled=false;mg.fillStyle='#000';mg.fillRect(0,0,sw,sh);
- const ox=bigMap?(sw-W*pxs)/2:sw/2-px*pxs,oy=bigMap?(sh-H*pxs)/2:sh/2-py*pxs;
+ /* the small one fills its panel: a small map is drawn larger, and at an edge the party leaves the middle rather than the map its frame (as in the original's M window) */
+ const edge=(v,all,view)=>Math.min(0,Math.max(view-all,v)),ox=bigMap?(sw-W*pxs)/2:edge(sw/2-px*pxs,W*pxs,sw),oy=bigMap?(sh-H*pxs)/2:edge(sh/2-py*pxs,H*pxs,sh);
  mg.drawImage(miniBase,ox,oy,W*pxs,H*pxs);
  if(SET.map==='c')mg.drawImage(seenEntry().cv,ox,oy,W*pxs,H*pxs);   /* black over the squares not yet seen */
  const cx=ox+px*pxs,cy=oy+py*pxs;mg.save();mg.translate(cx,cy);mg.rotate(-player.yaw);mg.fillStyle='#ff5050';
