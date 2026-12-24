@@ -49,8 +49,24 @@ function style(){if(styled)return;styled=true;const s=document.createElement('st
  '.rab-mnote{opacity:.8;font-size:.9em;margin:6px 0}.rab-mbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid #5a4528}.rab-mbar .sp{flex:1}'+
  '.rab-mbar .rab-apply.need{background:#c9a04a;color:#1c140a;font-weight:700}.rab-mbar .rab-leave{background:#6a2218;border-color:#a8483a}.rab-mbar .rab-resume{background:#4a3a22;font-weight:700}'+
  '.rab-mask{padding:10px 14px;background:#3a2414;border-top:1px solid #a8483a}.rab-mask[hidden]{display:none}.rab-mask button{margin:6px 6px 0 0}';
+
+ /* the bronze menu kit (ui/skins/bronze): each piece is stretched from its middle, so its corners stay sharp at any size */
+ const u=(g,n)=>'url("'+piece(g,n)+'")',bi=(g,n,sl,w)=>'border-style:solid;border-color:transparent;border-width:'+w+';border-image:'+u(g,n)+' '+sl+' fill / '+w+' stretch;background:none;';
+ s.textContent+='.rab-menu button{'+bi('buttons','segment-off','26','11px')+'border-radius:0;color:#efe2c4;padding:4px 10px;min-height:44px;text-shadow:0 1px 1px #000}'+
+ '.rab-menu button:hover{filter:brightness(1.15)}.rab-menu button:disabled{filter:grayscale(.6) brightness(.7);cursor:default}'+
+ '.rab-seg button.on,.rab-mbar .rab-apply.need{'+bi('buttons','segment-on','26','11px')+'color:#1c140a;text-shadow:none;font-weight:700}.rab-seg button:first-child,.rab-seg button:last-child{border-radius:0}.rab-seg button:last-child{border-left-style:solid}.rab-seg{gap:2px}'+
+ '.rab-mtabs{gap:2px;padding:8px 14px 0}.rab-mtabs button{'+bi('buttons','tab-off','14 34 8 34','8px 18px 4px 18px')+'border-radius:0;min-height:42px;padding:2px 6px}.rab-mtabs button.on{'+bi('buttons','tab-on','14 34 8 34','8px 18px 4px 18px')+'color:#1c140a;text-shadow:none;font-weight:700}'+
+ '.rab-mbar .rab-leave{'+bi('buttons','wide-red','30 34','13px 16px')+'color:#fff0e0}.rab-mbar .rab-resume{'+bi('buttons','wide-gold','30 34','13px 16px')+'color:#1c140a;text-shadow:none;font-weight:700}'+
+ '.rab-mrow{'+bi('pieces','row','18 24','8px 12px')+'margin:6px 0;padding:4px 6px;border-bottom-style:solid}.rab-mrow.changed{'+bi('pieces','row-on','18 24','8px 12px')+'}.rab-mrow.changed>b,.rab-mrow.changed .rab-mwhy{color:#1c140a;text-shadow:none}.rab-mrow.changed>b::after{color:#5a2a0a}.rab-mrow.changed .rab-mwhy{opacity:.9}'+
+ '.rab-menu input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:44px;accent-color:auto;outline:none}.rab-menu input[type=range]:focus-visible{outline:1px solid #c9a04a;outline-offset:2px}'+
+ '.rab-menu input[type=range]::-webkit-slider-runnable-track{height:16px;border-style:solid;border-color:transparent;border-width:0 14px;border-image:'+u('pieces','slider-track')+' 0 34 fill / 0 14px stretch}'+
+ '.rab-menu input[type=range]::-moz-range-track{height:16px;border-style:solid;border-color:transparent;border-width:0 14px;border-image:'+u('pieces','slider-track')+' 0 34 fill / 0 14px stretch;background:none}'+
+ '.rab-menu input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:40px;margin-top:-12px;border:0;background:'+u('pieces','slider-handle-hi')+' center/contain no-repeat;cursor:grab}'+
+ '.rab-menu input[type=range]::-moz-range-thumb{width:22px;height:40px;border:0;border-radius:0;background:'+u('pieces','slider-handle-hi')+' center/contain no-repeat;cursor:grab}'+
+ '.rab-mbox{border-width:3px;border-color:#a8813f;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #4a3620,0 10px 40px #000}.rab-mask{'+bi('pieces','row','18 24','8px 12px')+'}';
  document.head.appendChild(s);}
-function badgeSrc(name){return root.RabSkin&&root.RabSkin.url?root.RabSkin.url('buttons',name):'../ui/skins/bronze/buttons/'+name+'.webp';}
+function piece(group,name){return root.RabSkin&&root.RabSkin.url?root.RabSkin.url(group,name):'../ui/skins/bronze/'+group+'/'+name+'.webp';}
+const badgeSrc=name=>piece('buttons',name);
 
 function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||null,S=cfg.settings||[],P=pending();
   const hk=H&&H.opts?H.opts.map(o=>o.k):[],hval=k=>P.get('how:'+k,H.set[k]);
