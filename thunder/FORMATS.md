@@ -10,7 +10,7 @@ A raw CD image: 2352-byte sectors, MODE2, data at +24, ISO 9660. The game is und
 - Palette: 768 bytes, 6-bit colour. `genpal` is the main one.
 - Flat (floor/ceiling): 64x64 raw bytes.
 - Wall: `u16 height/4`, 64 `u16` column offsets, columns of `4*h` bytes from byte 130.
-- Sprite: `u16 centre, u16 width`, column offsets; each column is runs of `(top, bottom, pixels)` with rows counted from the bottom, and each run's pixels go from its top row down. Colour 0 is see-through. The game draws objects, items, people and creatures at half size: a picture pixel is half a height unit (Theros at the dock is 95 screen pixels tall from 1.8 squares away).
+- Sprite: `u16 centre, u16 width`, column offsets (an offset of 0 is an empty column; a column's data ends where the next column with data begins); each column is runs of `(top, bottom, pixels)` with rows counted from the bottom, and each run's pixels go from its top row down. Colour 0 is see-through. The game draws objects, items, people and creatures at half size: a picture pixel is half a height unit (Theros at the dock is 95 screen pixels tall from 1.8 squares away).
 - `slugN`: lines spoken by characters (script event 78).
 
 ## Sound (installed game folder) and voices (CD)
@@ -156,3 +156,12 @@ Read from the program's code with the game running in the DOSBox debugger (memor
 - Clicks mark the triggers of the clicked thing's square: a wall on its north edge 8, on its west edge 0x10, a step 4, a door 2, an object 0x20, an item 1, a creature 0x80 (in the first byte), a block 0x40 (the held item and the block's number go with it). The marks are cleared once a trigger has been tested.
 - Conditions (each must hold): 1 the party is on square a0 (y x 256 + x); 2 companion a0 is in the party (else go to mark a1); 3 companion a0 is in the party and fallen; 4-9 the marks 8, 0x10, 4, 2, 0x20, 1; 10 this trigger's creature was clicked; 11-17 the same marks with the item a1 used on square a0; 19 a skill test: who a0 (0x80 anyone, 0x81 the active character), skill a1 (the scripts' own numbering), how hard a2, else mark a3; 20 a statistic test (statistic a1 0-4), else mark a3; 21 race a1; 22 sex a1 (1 male, 2 female); 23 the 0x40 mark; 28/29/30 script number a0 equal to, under, over a1; 33 facing a0 (within 16 of 256); 34 facing between a0 and a1; 36 the party's height between a0 and a1; 37 block a0 used; 38 door on square a0 in state a1; 39 carrying item a1 (else mark a2); 40 item a0 used on block a1; 41 no creature of kind a0 left. 18, 24-27, 31, 32 and 35 are never true.
 - Script numbers: under 251 a flag; 251 the party's x, 252 y, 253 eye height, 254 facing, 255 the last block used, 256 the held item, 257 the active character; 300 + n a roll of 1 to n; a negative number means the same as its positive (0x1e70dc).
+
+## The view (checked against the running game, 24 Dec 2026)
+
+- The 3D picture is 306 x 161 screen pixels at 7,5 (MAIN.EXE 0x1e01b9), with the frame drawn over it. The projection divides by distance with a scale of 153 (0x2a71e4), the same across and down in the game's own pixels, so 90 degrees across; the horizon is row 80 (0x2a71e8, moved by looking up and down between 39 and 150). The monitor then shows those pixels taller than wide.
+- The party's eyes are 56 above the floor: standing on a floor at 500 the party's z (0x2ddc87) is 556. Conditions on the party's height take off the eye height word at 0x25503e (50), so they see 506.
+- A square has four flat surfaces (MAPF, MAPC, MAP1, MAP2). Each is drawn from whichever side the eye is on, and the party stands on the highest one it can reach: in front of the shop at Grey Mountain the sand is MAP1 at 500, under an eave whose MAPC and MAPF are 595 and 596 with no picture.
+- A square's height is its north-west corner, so its other corners come from the next squares. A square with a MAP1 surface has two levels (MAP1 and MAP2 below, MAPC and MAPF above); one without has one level. Corners join level to level: ground beside the shop meets the shop's ground, and the shop's roof still slopes down to its eave.
+- Surfaces are not shaded by which way they face: only by the square's light and the distance.
+- Creatures, objects and items stand on their picture's centre column (the first word), not the middle of the picture.

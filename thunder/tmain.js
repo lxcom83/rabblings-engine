@@ -106,7 +106,7 @@ function hudDraw(){if(!HUD)return;const a=(((P.yaw+Math.PI/2)/(Math.PI*2)*256)%2
   if(hudState.onSpell){e.preventDefault();hudState.onSpell(...at(e));return;}
   if(hudState.combat&&fight&&fight.classic){e.preventDefault();const i=HUD.combatIcon(...at(e),RULES.combat.bar);if(i>=0){cPick(i);return;}
    if(h.view){/* the rule book: left-click a creature to make it the one all attacks go to */const [cx,cy]=at(e),V=VIEW;let best=null,bd=40;const v=new THREE.Vector3();
-    for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position).project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
+    for(const f of foesNear(MELEE+3)){if(!f.sp)continue;v.copy(f.sp.position);v.y+=(f.h||1)/2;v.project(camera);const sx=V[0]+(v.x+1)/2*V[2],sy=V[1]+(1-v.y)/2*V[3],d=Math.hypot(sx-cx,sy-cy);if(d<bd){bd=d;best=f;}}
     if(best){fight.target=best;toast('Target: '+best.name);}}return;}
   if(h.view){if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();return;}
   e.preventDefault();if(h.slot!=null){const m=party[h.slot];if(!m)return;if(e.button===2){hudState.active=h.slot;return;}openSheet(h.slot);return;}
@@ -212,7 +212,7 @@ const ENTRY={1:[9,52,0],2:[48,61,64],3:[32,62,64],4:[31,37,64],5:[30,7,192],6:[8
 const angOf=a=>a>=65535?P.yaw:-Math.PI/2+a/256*Math.PI*2; // game facing: 0 = east, rising anticlockwise
 $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n,s[0]+.5,s[1]+.5,angOf(s[2]),true);};
 /* ---------- the world ---------- */
-const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},parent:$('view'),fixedCanvas:true,pixelRatio:'device',clipping:true,background:0x07060a,fog:[0x07060a,4,22],fov:70,near:0.02,far:200});
+const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},parent:$('view'),fixedCanvas:true,pixelRatio:'device',clipping:true,background:0x000000,fog:[0x000000,4,22],fov:70,near:0.02,far:200});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
 const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{V.setUpscale(s.textures==='r'?'scale2x':'orig');});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
@@ -226,11 +226,14 @@ function drawView(){V.render();}
 const texCache=new Map();
 function canvasOf(img,clear){const c=document.createElement('canvas');c.width=img.w;c.height=img.h;const g=c.getContext('2d'),id=g.createImageData(img.w,img.h);
  for(let i=0;i<img.w*img.h;i++){const v=img.px[i];if(clear&&!v)continue;id.data[i*4]=pal[v*3];id.data[i*4+1]=pal[v*3+1];id.data[i*4+2]=pal[v*3+2];id.data[i*4+3]=255;}g.putImageData(id,0,0);return c;}
-function texOf(key,make,clear){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=V.texture(canvasOf(img,clear),{mips:true,repeat:true});t.userData={w:img.w,h:img.h};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
+function texOf(key,make,clear,once){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=V.texture(canvasOf(img,clear),{mips:true,repeat:!once});t.userData={w:img.w,h:img.h,cx:img.cx==null?img.w/2:img.cx};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
 const flatTex=n=>texOf('f'+n,()=>{const b=dat.get('flat'+n);return b&&b.length===4096?T.readFlat(b):null;});
 const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;});
 const cutTex=n=>texOf('c'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;},true);   /* blocks: colour 0 is see-through (plaques, grates) */
-const spriteTex=n=>texOf('s'+n,()=>{const b=dat.get(n);return b?T.readSprite(b):null;},true);
+/* a sprite is drawn once, not tiled, so its edges do not pick up the far side of the picture; and it stands on its own
+   centre column (the picture's first word), not the middle of the picture: creatures' frames move round it as they walk */
+const spriteTex=n=>texOf('s'+n,()=>{const b=dat.get(n);return b?T.readSprite(b):null;},true,true);
+const stand=(sp,tx,x,z,y)=>{const u=tx.userData;sp.center.set(Math.max(0,Math.min(1,u.cx/u.w)),0);sp.position.set(x,Y(z),y);};
 const W=64,id=(x,y)=>y*W+x,Y=h=>h/64;   /* heights are in wall pixels; a square is 64 */
 /* ---------- light: the game's own rules, read from how its renderer works (see FORMATS.md) ----------
    Each square has a light value (MAP layer 1, signed) and a light group (layer 3, 0-15) whose level scripts change (event 28).
@@ -288,36 +291,45 @@ function lightTick(){ltick++;for(let g=0;g<16;g++){const s=lgs[g];if(!s)continue
    else if(s.ph===3){const v=s.hi-ramp;if(s.lo>=v){s.ph=0;s.ts=ltick;LG[g]=s.lo;}else LG[g]=b8(v);}else s.ph=0;break;
   case 3:if(ltick<s.ts)break;if(s.ph===0){s.ph=2;s.ts=ltick+rnd(s.B);LG[g]=s.hi;}else if(s.ph===2){s.ph=0;s.ts=ltick+rnd(s.A);LG[g]=s.lo;}else s.ph=0;break;
   case 4:if(ltick>=s.ts){s.ts=ltick+rnd(s.B);LG[g]=b8(s.lo+rnd(s.hi-s.lo));}break;}}}
-function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const v=A[id(x,y)];return v&&Math.abs(v-own)<400?v:own;}
+/* A square's height is its north-west corner, so its other corners take the next squares' heights. Which layer of the next
+   square: a square with a MAP1 surface has two levels, the lower one MAP1 (and MAP2 over it) and the upper one MAPC/MAPF
+   (an eave, a roof); a square without has one, MAPF and MAPC. Ground meets ground and a roof meets a roof, so the sand by
+   the shop does not climb up to the eave's top, while the roof still slopes down to the eave. */
+function cornerZ(A,x,y,own,si){if(x>=W||y>=W)return own;const L=M.L,i=id(x,y);let B=A;
+ if(si!==undefined){const two=!!L.uZ[si],nTwo=!!L.uZ[i];
+  if(!two&&nTwo)B=A===L.fZ?L.uZ:A===L.cZ?(L.tZ[i]?L.tZ:L.cZ):A;          /* our one level meets their lower level */
+  else if(two&&!nTwo)B=A===L.uZ?L.fZ:A===L.tZ?L.cZ:A;}                  /* our lower level meets their only level */
+ const v=B[i];return v&&v<4000&&Math.abs(v-own)<400?v:own;}
 function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  world=new THREE.Group();scene.add(world);const L=M.L,groups=new Map();
  cornerLights();
  const quad=(tex,pts,uvs,sh,sq)=>{if(!tex)return;let g=groups.get(tex);if(!g){g={p:[],u:[],c:[],l:[]};groups.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs,ls=sqL(sq),lg=sqG(sq);
   for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);g.l.push(ls,lg,cornerL(p[0],p[2]));}};
- const flatQ=(pic,z,x,y,down,sh,A)=>{if(!pic)return;const k=[z,cornerZ(A,x+1,y,z),cornerZ(A,x+1,y+1,z),cornerZ(A,x,y+1,z)];
+ const flatQ=(pic,z,x,y,down,sh,A)=>{if(!pic)return;const ft=flatTex(pic);if(ft)ft.userData.flat=true;const k=[z,cornerZ(A,x+1,y,z,id(x,y)),cornerZ(A,x+1,y+1,z,id(x,y)),cornerZ(A,x,y+1,z,id(x,y))];
   let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh,id(x,y));};
  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=id(x,y);
-  if(L.fZ[i])flatQ(L.fPic[i],L.fZ[i],x,y,false,.8,L.fZ);
-  if(L.cZ[i]&&L.cZ[i]<4000)flatQ(L.cPic[i],L.cZ[i],x,y,true,.65,L.cZ);
-  if(L.uZ[i])flatQ(L.uPic[i],L.uZ[i],x,y,true,.65,L.uZ);
-  if(L.tZ[i])flatQ(L.tPic[i],L.tZ[i],x,y,false,.8,L.tZ);
-  for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,.82]]){const h=L[p+'H'][i],z=L[p+'Z'][i];if(!h)continue;
+  /* no shading of our own by which way a surface faces: the game lights everything by its square's light and distance only */
+  if(L.fZ[i])flatQ(L.fPic[i],L.fZ[i],x,y,false,1,L.fZ);
+  if(L.cZ[i]&&L.cZ[i]<4000)flatQ(L.cPic[i],L.cZ[i],x,y,true,1,L.cZ);
+  if(L.uZ[i])flatQ(L.uPic[i],L.uZ[i],x,y,true,1,L.uZ);
+  if(L.tZ[i])flatQ(L.tPic[i],L.tZ[i],x,y,false,1,L.tZ);
+  for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,1]]){const h=L[p+'H'][i],z=L[p+'Z'][i];if(!h)continue;
    for(const [side,flip] of [['A',false],['B',true]]){const t=wallTex(L[p+side][i]&0x3fff);if(!t)continue;
     const th=t.userData.h,off=L[p+'Off'][i]||0,v0=off/th,v1=(off+h)/th;let pts=[[ax,Y(z),az],[bx,Y(z),bz],[bx,Y(z+h),bz],[ax,Y(z+h),az]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
     /* each side takes the light of the square it faces: side A this square, side B the one beyond the edge */
     const sq=flip?(p==='n'?id(x,Math.max(0,y-1)):id(Math.max(0,x-1),y)):i;
-    quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9,sq);}}}
+    quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh,sq);}}}
  for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('lt',new THREE.Float32BufferAttribute(g.l,3));
-  world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true}))));}
+  world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true,side:t&&t.userData&&t.userData.flat?THREE.DoubleSide:THREE.FrontSide}))));}   /* flats show from either side, as in the game */
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];objSprites=[];
  for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='OBJ'&&pic){const sw=(objSwaps[mapNo]||{})[pic.toLowerCase()];if(sw)pic=sw;}if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
-  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);else objSprites.push(sp);}}
+  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);stand(sp,tx,t.x,t.z,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);else objSprites.push(sp);}}
  /* objects a script has placed (event 93): copies of an object type at a new place */
  for(const o of placedObjs[mapNo]||[]){const tx=spriteTex(o.pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(o.x,o.y))});
-  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(o.x,Y(o.z)+h/2,o.y);sp.userData.thing={tag:'OBJ',x:o.x,y:o.y,z:o.z,pic:o.pic,gi:o.gi};world.add(sp);objSprites.push(sp);}
+  const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);stand(sp,tx,o.x,o.z,o.y);sp.userData.thing={tag:'OBJ',x:o.x,y:o.y,z:o.z,pic:o.pic,gi:o.gi};world.add(sp);objSprites.push(sp);}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
@@ -330,10 +342,10 @@ function cubeMesh(c){const g=new THREE.Group(),h=c.h;
    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
    const m=litMat(new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,color:new THREE.Color(sh,sh,sh),alphaTest:.5}),cl);g.add(new THREE.Mesh(geo,m));};
   const fl=(n,y,sh)=>face(n&&flatTex(n),[[x0,y,y0],[x1,y,y0],[x1,y,y1],[x0,y,y1]],[[0,0],[c.sx,0],[c.sx,c.sy],[0,c.sy]],sh);
-  fl(c.top,H,.85);fl(c.bot,0,.6);
+  fl(c.top,H,1);fl(c.bot,0,1);
   const sides=[[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]];
   sides.forEach(([a,b],k)=>{const n=c.sides[k];if(!n)return;const t=cutTex(n);if(!t)return;const len=Math.hypot(b[0]-a[0],b[1]-a[1]),vv=h/t.userData.h;
-   face(t,[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],H,b[1]],[a[0],H,a[1]]],[[0,1-vv],[len,1-vv],[len,1],[0,1]],k%2?.8:.95);});
+   face(t,[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],H,b[1]],[a[0],H,a[1]]],[[0,1-vv],[len,1-vv],[len,1],[0,1]],1);});
   g.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);c.mesh=g;return g;}
 function redrawCube(c){if(c.mesh){cubeGroup.remove(c.mesh);c.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}cubeGroup.add(cubeMesh(c));}
 /* ---------- creatures ----------
@@ -356,8 +368,8 @@ function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').leng
  const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
  monGroup.add(sp);foes.push(f);setFoeFrame(f,pic,false);placeFoe(f);return f;}
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
- const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
-function placeFoe(f){f.sp.position.set(f.x,Y(f.z)+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0]-(fight&&fight.target===f&&HUD&&!LAB?64:0),v[1]);}}
+ const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.sp.center.set(Math.max(0,Math.min(1,tx.userData.cx/tx.userData.w)),0);f.h=h;}
+function placeFoe(f){f.sp.position.set(f.x,Y(f.z),f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0]-(fight&&fight.target===f&&HUD&&!LAB?64:0),v[1]);}}
 function foeView(f){/* which of the 8 views the camera sees */const a=Math.atan2(P.x-f.x,P.y-f.y),rel=((a-f.heading)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
  const s=((Math.round(rel/(Math.PI/4))%8)+8)%8;return s<=4?{v:s,flip:false}:{v:8-s,flip:true};}
 function spawnMonster(type,x,y,z){const ty=monTypes.get(type);if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
@@ -718,12 +730,18 @@ function workDoor(d,force){const st=doorState(d);if(st.locked&&!force){log('  do
  if(st.s===1||st.s===3){st.s=2;st.at=CLK.all;playSound(1000+d.sShut);log('  door '+d.x+','+d.y+' shuts');}else{st.s=3;st.at=CLK.all;playSound(1000+d.sOpen);log('  door '+d.x+','+d.y+' opens');}}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
-const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
-function floorAt(x,y,top0){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=W||cy>=W)return null;const L=M.L,i=id(cx,cy),z=L.fZ[i],reach=(top0===undefined?P.z:top0)+STEP;
- if(!z){let f=null;for(const k of cubes){const t=k.zNow+k.h;if(t<=reach&&cubeAt(x,y,k)&&(f===null||t>f))f=t;}return f;}
- const fx=x-cx,fy=y-cy,a=z,b=cornerZ(L.fZ,cx+1,cy,z),c=cornerZ(L.fZ,cx+1,cy+1,z),d=cornerZ(L.fZ,cx,cy+1,z);
- let f=a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;const top=M.L.tZ[i];if(top&&top<=reach&&top>f)f=top;
- for(const k of cubes){const t=k.zNow+k.h;if(t>f&&t<=reach&&cubeAt(x,y,k))f=t;}return f;}
+/* the party's eyes are 56 above the floor: read from the running game (party z 556 standing on floor 500, and its eye
+   height word 0x25503e is 50, which conditions take off: 506) */
+const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=56,STEP=40,RAD=.22;
+/* The ground under the party. A square has four flat surfaces (MAPF, MAPC, MAP1, MAP2), each a height and a picture, and the
+   game draws each one from whichever side the eye is on: a "ceiling" at 500 seen from above is the ground (in front of
+   the shop, the sand is MAP1 at 500 under an eave at 595-596). So the party stands on the highest surface it can reach,
+   whichever layer it is in; with none in reach, the lowest one is returned, so the step up stops the party. */
+function floorAt(x,y,top0){const cx=Math.floor(x),cy=Math.floor(y);if(cx<0||cy<0||cx>=W||cy>=W)return null;const L=M.L,i=id(cx,cy),reach=(top0===undefined?P.z:top0)+STEP;
+ let best=null,low=null;for(const A of [L.fZ,L.cZ,L.uZ,L.tZ]){const z=A[i];if(!z||z>=4000)continue;if(z<=reach&&(!best||z>best[1]))best=[A,z];if(!low||z<low[1])low=[A,z];}
+ const pick=best||low;let f=null;
+ if(pick){const [A,z]=pick,fx=x-cx,fy=y-cy,b=cornerZ(A,cx+1,cy,z,i),c=cornerZ(A,cx+1,cy+1,z,i),d=cornerZ(A,cx,cy+1,z,i);f=z*(1-fx)*(1-fy)+b*fx*(1-fy)+c*fx*fy+d*(1-fx)*fy;}
+ for(const k of cubes){const t=k.zNow+k.h;if(t<=reach&&cubeAt(x,y,k)&&(f===null||t>f||!best))f=t;}return f;}
 /* the body: the centre and four points round it, from the knees to the top of the head */
 const BODY=[[0,0],[RAD,0],[-RAD,0],[0,RAD],[0,-RAD]];
 function overlap(k,x,y){if(!(k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP))return 0;const ox=Math.min(x+RAD,k.x+k.sx)-Math.max(x-RAD,k.x),oy=Math.min(y+RAD,k.y+k.sy)-Math.max(y-RAD,k.y);return ox>0&&oy>0?ox*oy:0;}
@@ -814,7 +832,7 @@ const cell=v=>[v&255,v>>8];   /* squares in scripts: y * 256 + x */
    and 37/40 ask about those marks; the marks are cleared once the trigger has been tested. Numbers in scripts: under 251 a
    flag (negative: also a flag); 251 the party's x, 252 y, 253 eye height, 254 facing (0-255), 255 the last block used,
    256 the held item, 257 the active character, 300 + n a roll of 1 to n (0x1e70dc). */
-function sv(v){let n=v>=32768?65536-v:v;if(n<251)return vars[n]||0;switch(n){case 251:return Math.floor(P.x);case 252:return Math.floor(P.y);case 253:return Math.round(P.z+EYE+2);case 254:return facing256();
+function sv(v){let n=v>=32768?65536-v:v;if(n<251)return vars[n]||0;switch(n){case 251:return Math.floor(P.x);case 252:return Math.floor(P.y);case 253:return Math.round(P.z+EYE);case 254:return facing256();
  case 255:return lastBlock|0;case 256:return held?held.num:-1;case 257:return hudState.active|0;case 258:return 0;}if(n>=300)return roll(1,n-300);return -1;}
 const facing256=()=>(((Math.round((P.yaw+Math.PI/2)/(Math.PI*2)*256))%256)+256)%256;
 const who=w=>w===0x80?party.map((m,i)=>i).filter(i=>party[i].hp>0):w===0x81?[hudState.active|0]:[w];   /* 0x80 anyone standing, 0x81 the active character */
@@ -837,7 +855,7 @@ function condOk(c,t,st){const a=c.a,sx=Math.floor(P.x),sy=Math.floor(P.y),[cx,cy
   case 23:return !!(st.f8&0x40);
   case 28:return sv(a[0])===a[1];case 29:return sv(a[0])<a[1];case 30:return sv(a[0])>a[1];
   case 33:return facingIn(a[0],a[0],1);case 34:return facingIn(a[0],a[1],a[2]&255);
-  case 36:{const z=Math.round(P.z+2);return z>=a[0]&&z<=a[1];}   /* the party's height in the range */
+  case 36:{const z=Math.round(P.z+EYE-50);return z>=a[0]&&z<=a[1];}   /* the party's height in the range */
   case 37:return !!(st.f9&0x40)&&lastBlock===a[0];   /* block a0 used */
   case 38:{const s=doors[a[0]];return (s?s.s|0:-1)===a[1];}   /* door state: 0 shut, 1 open, 2 shutting, 3 opening */
   case 39:{const ok=carries(a[0],a[1]);if(!ok)st.orElse=a[2];return ok;}   /* carries an item of this number */

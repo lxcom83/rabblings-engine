@@ -64,7 +64,10 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
     else renderer.setSize(w,h,!!parent?false:true);
     V.box={x,y,w,h};
     if(win&&!view.full){const sx=w/win.screen[0],sy=h/win.screen[1],r=win.rect;V.windowPx=[r[0]*sx,h-(r[1]+r[3])*sy,r[2]*sx,r[3]*sy];
-      camera.aspect=r[2]/r[3]*(sx/sy);camera.fov=2*Math.atan(Math.tan((win.fovAcross||90)*Math.PI/360)/camera.aspect)*180/Math.PI;camera.updateProjectionMatrix();}
+      /* the old games worked out their picture in their own screen pixels, the same scale across and down, and the screen then
+         showed those pixels taller than wide (320 x 200 on a 4:3 monitor). So the view is worked out in the game's pixels too,
+         and only then stretched to the window, as the monitor did. */
+      camera.aspect=r[2]/r[3];camera.fov=2*Math.atan(Math.tan((win.fovAcross||90)*Math.PI/360)/camera.aspect)*180/Math.PI;camera.updateProjectionMatrix();}
     else{V.windowPx=null;const across=view.fovAcross||(view.full&&win&&win.fovAcross)||null;
       if(!aspect||view.full){camera.aspect=w/h;camera.fov=across?2*Math.atan(Math.tan(across*Math.PI/360)/camera.aspect)*180/Math.PI:baseFov;camera.updateProjectionMatrix();}}
     for(const f of fits)f(V.box);}
