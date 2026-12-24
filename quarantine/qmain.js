@@ -30,7 +30,9 @@ async function take(got){$('loadmsg').textContent='Reading your CD...';
   if(QSAVE.notes.length)NOTE=QSAVE.notes.join(' ');
   await boot();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-RabLoad.create({box:$('loadbox'),game:'quarantine',start:'Start Quarantine',accept:'.nrg,.iso,.gog,.bin,.cue,.exe,.enc,.spr,.img',
+RabLoad.create({box:$('loadbox'),game:'quarantine',how:{mode:()=>HOW.mode(),set:v=>HOW.set(v)},
+ about:{"status": "Drive the hovercab through all six districts of Kemo City: fares, jobs, fights, the side windows, Weapon King and Repair Master, the CD music, saves and the ending. People, traffic and enemies now ride the Underground's raised roads as in the original; where its way out lies and how people and enemies move are still ours. Classic play only so far: the modern options come later.", "bring": "your own Quarantine CD: the Nero image (.nrg) with its music, an .iso of the data track, or the CD's files."},
+ start:'Start Quarantine',accept:'.nrg,.iso,.gog,.bin,.cue,.exe,.enc,.spr,.img',
  titles:[{id:'quarantine',name:'Quarantine',needs:[['*.NRG','*.ISO','*.GOG','*.BIN','SKIPIT.EXE']],note:'Your own Quarantine CD: the Nero image (.nrg), an .iso of its data track, or the files from the CD. The music plays only from a whole CD image.'}],
  ruleset:{version:2,files:['rules.yaml']},onStart:take});
 const img=async n=>{const b=await src(n+'.IMG');return b?QR.readImg(b):null;};

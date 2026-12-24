@@ -1,8 +1,8 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.9.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.10.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.9, 24 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.10, 24 December 2026.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
 **Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
 **Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
@@ -97,7 +97,7 @@ Every item is explained further down. If you are adding to the engine or changin
 4. **Use the shared resources wherever possible.** Build something separate only when the shared version cannot do the job, and then extend the shared version if you can.
 5. **Decode byte-exact, with tests,** and compare against the original from day one, by eye as well as by numbers: the graphics are compared too, before the engine owner is asked to look.
 6. **Every guess is marked.** Where the original's behaviour is not yet known, our stand-in is labelled "(ours)" and listed in the game's original-vs-ours document.
-7. **One card per series.** The engine page describes and opens a game. Files are loaded on the game's own loading screen, in two steps: load your game, then load mods.
+7. **One card per series, kept short.** The engine page names a game, says in a line how far it has come, and opens it. Everything else is on the game's own loading screen, the same one for every game: what to bring and where to buy it, then three steps: load your game, load mods, and choose Original or Rabblings.
 8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied.
 9. **Improvements are optional,** on the Classic / Rabblings slider. The Rabblings badge opens the settings menu in every game, so there is always an easy way to change them.
 10. **Moddable.** A data-only YAML ruleset for every game, overridden by mods the player loads. Mods are data too: never code. A mod can say which settings it is meant to be played with, and which devices it was built for; the player keeps the final say.
@@ -192,7 +192,7 @@ A thin per-game adapter is fine. A second copy of something the engine already p
 | `ui/options.js` | Options screen, including the Classic / Rabblings slider |
 | `ui/battlehud.js` | Combat HUD |
 | `ui/skin.js` | The shared interface skin and icon set, including the Rabblings badge |
-| `ui/loadscreen.js` | The loading screen: load your game, then load mods |
+| `ui/loadscreen.js` | The loading screen every game opens to: about this game, load your game, load mods, choose how to play |
 | `ui/roster.js` | Party and character lists |
 | `render/upscale.js` | Sprite and texture upscaling |
 | `render/weather.js` | Weather effects |
@@ -225,6 +225,8 @@ These are part of the standard, and they are built before the games that depend 
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
+
+**Changed in version 1.10:** the engine page's cards are cut to a name, one status line and a button; what to bring and where to buy move to the top of the game's loading screen; the loading screen gains a third step, an Original / Rabblings toggle with a note that it can be changed in the game from the badge; every game uses the one shared loading screen; and the screen tells the player about the badge. A game still loading files its own way is moved across as its next piece of work.
 
 **Changed in version 1.9:** comparing against the original now covers the graphics, with a visual check that must be done before the engine owner is asked to look (see "Compare the graphics"); and every game opens its settings through the Rabblings badge (see "The Rabblings badge and menu"). The visual check applies to every game at once, live ones included: see "Working on the engine".
 
@@ -400,23 +402,33 @@ Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sh
 
 ### One card per series
 
-A game with more than one title in its series is listed once, under the series name. The card tells the truth in five parts:
+A game with more than one title in its series is listed once, under the series name. The card is short, and has three parts:
 
-1. **The series name,** and which titles in it are covered.
-2. **An honest status line.** What works today and what does not, in the player's terms.
-3. **What the player needs to bring.** The exact files or folder, by name.
-4. **Where to buy it,** where the game is still sold. This sends buyers to the rightful owner. We take no money and no cut from the link.
-5. **One button to open it.**
+1. **The series name.**
+2. **One honest status line.** How far it has come, in the player's terms, in a sentence or two.
+3. **One button to open it.**
+
+- **The engine page is a menu, not a manual.** No card carries a block of text. The full status, what to bring and where to buy the game are on the game's own loading screen, which is the next thing the player sees (see "The loading screen").
+- **No files are taken on the engine page.** Choosing a game only opens it.
+- **The card says what comes next,** in one line: load your game, add mods, and choose how to play.
 
 **Every game that has passed Stage 2 is listed.** Once a game passes the Stage 2 gate and is approved to go live, it gets its entry in the engine page's list of games in the same change. A live game is never left reachable only by a direct address. A game that has not passed Stage 2 may be listed too, but only labelled as an early test, with its status line saying what works and what does not.
 
-**Store links are checked once a year.** Every card's link is opened and confirmed to still lead to the rightful owner's own listing. A dead link is fixed or removed.
+**Store links are checked once a year.** Every game's link is opened and confirmed to still lead to the rightful owner's own listing. A dead link is fixed or removed.
 
-**If no licensed seller exists,** the card says "No licensed seller could be found" and leaves it at that. It never points to an unlicensed download. The player still needs their own copy.
+**If no licensed seller exists,** the game's loading screen says "No licensed seller could be found" and leaves it at that. It never points to an unlicensed download. The player still needs their own copy.
 
 ### The loading screen
 
-**Files are loaded on the game's own loading screen, not on the engine page.** It has two steps.
+**Everything a player chooses before a game starts is on the game's own loading screen, not on the engine page.** Every game opens to the same screen, drawn by the shared loading screen (`ui/loadscreen.js`). No game builds its own, and none takes files anywhere else.
+
+**At the top — about this game.** Three short lines, before any step:
+
+- **How far it has come.** The honest status in full: what works today and what does not, in the player's terms.
+- **Bring.** The exact files or folder the player needs, by name.
+- **Buy it.** The link to where the game is still sold. This sends buyers to the rightful owner; we take no money and no cut from the link.
+
+Then three steps.
 
 **Step 1 — Load your game.** The player's own copy.
 
@@ -431,7 +443,16 @@ A game with more than one title in its series is listed once, under the series n
 - List the mods found and the order they will apply in.
 - Report any broken file in a plain sentence, and carry on with the rest.
 
-**Both steps:**
+**Step 3 — Choose how to play.** One toggle button with two sides: **Original** and **Rabblings**.
+
+- **Original** is the game as it was made, with nothing added. **Rabblings** is the game with every Rabblings improvement switched on. They are the two ends of the Classic / Rabblings slider, and the toggle sets the same kept settings the slider does.
+- **The slider itself stays in the game's menu,** where each improvement can be set on its own. A player who has made their own mix there sees the toggle say so, with neither side lit.
+- **Under the toggle, a note with the badge beside it:** "You can change this at any time in the game by pressing this button", followed by the picture of the Rabblings badge. The note appears only in a game that has the badge; the engine page says the same once every listed game has it.
+- **A game with no Rabblings features yet shows no toggle,** and says so in one line.
+- **Mods loaded in Step 2 are used.** The Start button says how many, and a second button starts without them.
+- **A part a game does not have yet is said in one line,** not left as a control that does nothing: a game that cannot load mods yet says so in Step 2.
+
+**Both file steps:**
 
 - Offer remembered folders first, so a returning player gets their game and their usual mods back in one click.
 - Say plainly what happens to the files: read in the page, never uploaded, never stored. If folders are remembered, say that the location is kept and the files are not.
@@ -987,8 +1008,8 @@ Fixes are applied, the reviewer confirms, and **the engine owner decides when it
 | Stage 4 — UI and devices | Shared interface skin on the Rabblings setting, original screens kept on Classic; controller and touch working from the shared icon set; playable on a phone; access rules met |
 | Shared resources | Used wherever possible; anything separate is justified and unique to the game |
 | Feature placement | At the narrowest layer that serves it; promoted, never duplicated |
-| Engine page | One card for the series: titles covered, honest status, what to bring, where to buy, one button. Every game past Stage 2 listed. No original asset, except the one cover image allowed on a game's card. Store link checked within the last year |
-| Loading screen | Two steps: load your game, load mods. Shows what was found and what is missing |
+| Engine page | One short card for the series: its name, one honest status line, one button, and no block of text. No files taken on the engine page. Every game past Stage 2 listed. No original asset, except the one cover image allowed on a game's card. Store link checked within the last year |
+| Loading screen | The shared screen, the same in every game. At the top: full status, what to bring, where to buy. Three steps: load your game, load mods, choose how to play (one Original / Rabblings toggle, with the note and badge under it saying it can be changed in the game). Shows what was found and what is missing. Tells the player about the badge |
 | Badge and menu | The Rabblings badge in every game from Stage 2, reachable by mouse and key, and by touch and controller from Stage 4; one shared menu; the game fully paused while it is open (except in a multiplayer match); keys remapped and every setting changed from it mid-game, taking effect the moment Apply is pressed; no setting out of its reach |
 | Modding | Stage 2: ruleset published, singly and zipped, with a README, ids permanent. Stage 3: mods load as data only; schema, option list, event list and the ids of the original's scripts a mod may switch off published; mod settings and device needs honoured; website modding pages updated. A game already live is brought up to this when it is next opened |
 | Saves | Local store from Stage 2; `.rabsave` export and import from Stage 3; nothing silently discarded. Original-save converter optional; where built, its round trip is tested |

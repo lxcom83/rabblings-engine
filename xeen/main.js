@@ -61,7 +61,12 @@ async function takeFiles(list){evCache.clear();const oldHash={};for(const k in C
 const GAMES=[['clouds','Clouds of Xeen','XEEN.CC','XEEN.CUR'],['dark','Darkside of Xeen','DARK.CC','DARK.CUR'],['swords','Swords of Xeen','SWRD.CC','SWRD.CUR']];
 /* the engine's loading screen (ui/loadscreen.js): the player's files, then mods. World of Xeen's CD image holds its archives, so it counts for them */
 let MODS=[];const modArt=new Map(),RULESET={version:null,files:XeenRules.FILES.map(f=>f+'.yaml')},CD=['GAME1.GOG','GAME1.BIN','GAME1.IMG','GAME1.ISO'];
-const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',start:'Start',accept:'.cc,.cur,.dat,.gog,.exe,.ogg,.bin,.img,.iso',ruleset:RULESET,onStart:got=>startFrom(got),titles:[
+const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',
+ /* the loading screen's Original / Rabblings toggle: every choice of the How it plays panel to one end at once */
+ how:{mode:()=>{const ks=XeenSettings.OPTS.map(o=>o.k),r=ks.filter(k=>settings.panel.set[k]==='r').length;return r===0?'c':r===ks.length?'r':'mix';},
+  set:v=>{for(const o of XeenSettings.OPTS){SET[o.k]=v;try{applySet({wide:'screen',torch:'light'}[o.k]||o.k);}catch(e){}}settings.draw();}},
+ about:{"status": "Being tested. Clouds and Darkside load together as World of Xeen, with the films, making a party, the towns, dungeons, quests, spells and fights, by the original's own rules. Choose the original's own screens or the whole window with free movement in its options. Not yet played through to the end.", "bring": "your own copy's game folder (XEEN.CC, DARK.CC or SWRD.CC and the files beside them).", "buy": {"label": "Might and Magic 6-pack Limited Edition on GOG, which includes World of Xeen and Swords of Xeen", "href": "https://www.gog.com/en/game/might_and_magic_6_limited_edition"}},
+ start:'Start',accept:'.cc,.cur,.dat,.gog,.exe,.ogg,.bin,.img,.iso',ruleset:RULESET,onStart:got=>startFrom(got),titles:[
  {id:'world',name:'World of Xeen',needs:[['XEEN.CC',...CD],'XEEN.CUR',['DARK.CC',...CD],'DARK.CUR'],note:'Clouds and Darkside together, as one world. Add the whole game folder if you can: XEEN.DAT gives the game its own words and screens, XEEN.EXE and INTRO.CC its films, and the MUSIC folder lets people speak.'},
  {id:'clouds',name:'Clouds of Xeen alone',needs:[['XEEN.CC',...CD],'XEEN.CUR']},{id:'dark',name:'Darkside of Xeen alone',needs:[['DARK.CC',...CD],'DARK.CUR']},
  {id:'swords',name:'Swords of Xeen',needs:['SWRD.CC','SWRD.CUR'],note:'Add its XEEN.DAT too, for its own words, items and screens.'}]});

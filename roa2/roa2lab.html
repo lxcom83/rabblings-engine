@@ -230,6 +230,8 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     <button id="gback" class="gm-btn">Back</button>
   </div>
   <div class="gm-load" id="gmPick">
+    <div id="loadbox"></div>
+    <div id="gmOld" hidden>
     <label class="gm-btn gm-go">Choose your Star Trail folder<input id="gfiles" type="file" webkitdirectory multiple hidden></label>
     <label class="gm-btn">Or pick the files<input id="gfiles2" type="file" multiple hidden></label>
     <ul class="gm-need" id="gmNeed">
@@ -244,6 +246,7 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
     </ul>
     <p class="gm-hint">Your own copy stays on your device; nothing is uploaded. On a phone, pick the files
       in as many goes as you need: each one you add is ticked off.</p>
+    </div>
   </div>
 </div></div>
 <div id="setp"><div class="card">
@@ -284,6 +287,8 @@ body.pscreen.bigmap #mini{display:block!important;left:50%;top:50%;right:auto;tr
 <script src="../audio/mixer.js"></script>
 <script src="../mod/yaml.js"></script>
 <script src="../mod/modfolder.js"></script>
+<script src="../lib/gamefolders.js"></script>
+<script src="../ui/loadscreen.js"></script>
 <script src="roa2text.js"></script>
 <script src="roa2sound.js"></script>
 <script src="roa2media.js"></script>
@@ -1488,6 +1493,13 @@ if(GAME){document.body.classList.add('game','booting');
     if(missing.length){$('gmSub').textContent='Still needed: '+missing.map(n=>n.toUpperCase()).join(', ')+'.';return;}
     $('gmSub').textContent='Reading your game files\u2026';
     addFiles([...picked.values()]);};
+  /* the shared loading screen (ui/loadscreen.js) hands the chosen files to the same reader as before */
+  if(window.RabLoad)RabLoad.create({box:$('loadbox'),game:'roa2',mods:false,modsNote:'A MOD folder inside your game folder is read along with the game. The newer MODS layout comes later.',start:'Start Star Trail',
+   about:{"status": "An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. A newer battle screen can be switched on in the options (click the logo or press F9). Still missing: poisons, repairs, some spells, people in the streets and some events on the roads. Not yet played through from start to end.", "bring": "your own copy (its STAR.EXE and DATA folder). Blade of Destiny and Shadows over Riva will join it here.", "buy": {"label": "Realms of Arkania 1+2 on GOG", "href": "https://www.gog.com/en/game/realms_of_arkania_1_2"}},
+   titles:[{id:'star',name:'Realms of Arkania: Star Trail',needs:['STAR.EXE','STAR.DAT','RAW.DAT'],note:'The other files are optional: CHARS1.DAT for the ready-made heroes, FX.DAT for music and sound, SPEECH.DAT and SPEECHCD.DAT for voices, STARCD.DAT for the films.'}],
+   how:{mode:()=>{const r=OPTS.filter(o=>SET[o.k]==='r').length;return r===0?'c':r===OPTS.length?'r':'mix';},set:v=>setLevel(v==='r'?OPTS.length:0)},
+   onStart:({all})=>{$('loadbox').hidden=true;took(all.map(x=>x.file));}});
+  else $('gmOld').hidden=false;
   $('gfiles').onchange=e=>{took(e.target.files);e.target.value='';};
   $('gfiles2').onchange=e=>{took(e.target.files);e.target.value='';};
   $('gnew').onclick=()=>askGameLevel().then(openRoster);
