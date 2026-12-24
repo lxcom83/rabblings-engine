@@ -1075,11 +1075,12 @@ async function stepSurface(){if(player.fly||!world)return false;const x=Math.flo
  if(t==='sky'||(t==='cloud'&&!buff('levitate'))){if(side.key==='dark'&&has(0x14,118))return false;   /* Darkside: a quest makes its sky safe */
   const f=XS.fallTarget(side.key,c.maze.id,c.lx,c.ly);game.busy=true;try{await fallTo(f[0],f[1],f[2],100,f[3],f[4]);}finally{game.busy=false;}return true;}
  return false;}
-/* the endings: the party is put down and the win kept, as the game does it (210b:23ed to 210b:25b9); then the film with the score, and the title */
+/* the endings: the party is put down and the win kept, as the game does it (210b:23ed to 210b:25b9); then the film with the score, and the title.
+   notePos: the script is still running, but the save is to stand where the party was put down */
 async function gameEnding(which,gen){const P=play();P.won=P.won||{};P.won[which]=true;const score=XeenHeroes.score(scriptHeroesAll(),Math.floor((P.playedMs||0)/1000));P.score=score;
  if(which==='clouds'){if(!P.marks.has(0x14))P.marks.set(0x14,new Set());P.marks.get(0x14).add(75);if(side.key==='clouds')goToMaze(28,18,4,0);}
  else if(which==='dark'){give(0x15,82+53);if(side.key==='dark')goToMaze(29,25,21,0);}
- saveSlotNow();const k={clouds:'cloudsEnd',dark:'darkEnd',world:'worldEnd',swords:'swordsEnd'}[which];let shown=false;
+ notePos(true);saveSlotNow();const k={clouds:'cloudsEnd',dark:'darkEnd',world:'worldEnd',swords:'swordsEnd'}[which];let shown=false;
  if(k&&SET.films!=='r'&&opening.has(k)){const b=game.busy;game.busy=true;try{await opening.film(k,{score});shown=true;}finally{game.busy=b;}}
  if(!shown)await choose('Victory!','You have won '+{clouds:'Clouds of Xeen',dark:'Darkside of Xeen',world:'World of Xeen',swords:'Swords of Xeen'}[which]+'! Your score is '+score+'.'+(k&&SET.films!=='r'?' (The ending film needs INTRO.CC and the game files.)':''),['Carry on']);
  if(gen!==game.gen)return;if(filmsOn()&&shown){setTimeout(titleScreen,0);return;}musicHere();}
