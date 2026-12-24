@@ -185,6 +185,9 @@ function openGame(files,uw2){const need=n=>{const f=files.get('DATA/'+n);if(!f)t
   {const b=files.get('DATA/BABGLOBS.DAT');G.globs=new Map();if(b)for(let o=0;o+4<=b.length;o+=4)G.globs.set(u16(b,o),u16(b,o+2));}
   {const b=need('CMB.DAT');G.combine=[];for(let o=0;o+6<=b.length;o+=6){const x=u16(b,o),y=u16(b,o+2),z=u16(b,o+4);if(!x&&!y&&!z)break;if(x===0xffff)continue;G.combine.push({a:x&511,b:y&511,make:z&511,useA:x>>15,useB:y>>15});}}
   G.bitmap=(n)=>{if(uw2){const a=readArk(need('BYT.ARK'),true).get(n);return a&&a.length>=64000?{w:320,h:200,px:a.subarray(0,64000)}:null;}const f=files.get('DATA/'+n+'.BYT');return f?{w:320,h:200,px:f}:null;};
+  /* PANELS.GR: the right-hand panels (0 the body and pack, 1 the rune bag, 2 the character's stats), whole pictures without
+     their own size: 83 x 114 in the first game, 79 x 112 in the second */
+  G.panels=()=>{if(G._panels)return G._panels;const b=files.get('DATA/PANELS.GR'),w=uw2?79:83,h=uw2?112:114,L=[];if(b){const n=u16(b,1);for(let i=0;i<n;i++){const o=u32(b,3+i*4);L.push(o+w*h<=b.length?{w,h,px:b.subarray(o,o+w*h)}:null);}}return G._panels=L;};
   G.shades=files.get('DATA/SHADES.DAT')||null;G.lightmap=files.get('DATA/LIGHT.DAT')||null;
   {const b=files.get('DATA/SKILLS.DAT');G.classes=[];if(b){let o=32;for(let c=0;c<8;c++){const pick=[];for(let k=0;k<5;k++){const n=b[o++];pick.push(Array.from(b.subarray(o,o+n)));o+=n;}G.classes.push({stats:Array.from(b.subarray(c*4,c*4+4)),pick});}}}
   {const e=files.get(uw2?'UW2.EXE':'UW.EXE');G.models=e?readModels(e):[];}

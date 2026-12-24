@@ -22,10 +22,19 @@ const LAYOUT={
     dragons:[[0,36,134],[1,36,145],[14,40,65],[18,228,134],[19,204,145],[32,224,65]],   /* DRAGONS.GR at rest */
     slots:{shoulder1:[245,13],shoulder2:[294,13],weapon:[242,34],shield:[296,34],ring1:[254,51],ring2:[285,51]},
     pack:{x:242,y:82,dx:19,dy:18,n:8},
+    /* an open bag, as the original shows it (measured): INV.GR 6 over the pack's circles, the open bag's picture beside the body,
+       and BUTTONS.GR 27 / 28 to scroll a row of four down / up when the bag holds more than eight */
+    bag:{back:[6,235,80],pic:[241,64],more:[27,296,70],less:[28,306,70]},
+    /* the rune bag's panel (PANELS.GR 1): the runes you have, four to a row (OBJECTS.GR 232-255), and the rune shelf under the
+       window, where the runes picked lie, measured on the original's own screens */
+    runes:{at:[236,7],x:244,y:12,dx:18,dy:15,shelf:[176,138,15],shelfBox:[174,136,47,18]},
     weight:[304,59,224],                        /* the stones still to carry, in the grey pebble: centre, top, colour */
     scroll:{x:15,y:169,w:288,lines:5,lh:6,font:'FONT5X6P',col:46,   /* measured on the original's own messages: five lines, six pixels apart, ink colour 46 */
       fill:[15,169,291,30,42],edges:[[0,11,169],[5,306,169]]},   /* the parchment: colour 42, SCRLEDGE.GR at each end */
-    chain:[272,121,10,18],noTalk:156},   /* noTalk: the game's line for talking to a thing */
+    chain:[272,121,10,18],noTalk:156,
+    /* the character panel (PANELS.GR 2) that the chain swaps for the body, measured on the original's own: the name, the class
+       and level, the six values, then six skills at a time, scrolled one at a time by the two buttons under them */
+    stats:{at:[236,7],font:'FONT5X6I',ink:1,sk:104,name:[277,14],rows:[21,28,35,42,49,56,63],left:242,skLeft:242,right:312,skills:[71,7,6],up:[263,111,13,10],down:[276,111,13,10]}},   /* noTalk: the game's line for talking to a thing */
   uw2:{bg:()=>4,pal:0,                          /* BYT.ARK picture 4 */
     view:[16,18,208,126],
     lens:{cx:108,cy:68,fx:100,fy:83.5},         /* fitted to DOSBox screenshots of the second game, as the first */
@@ -78,25 +87,43 @@ class Classic{
     /* flasks */const Fk=gr('FLASKS'),fl=L.flasks;
     [[P.hp,P.maxhp,P.poison?fl.poison:fl.strips[0]],[P.mana,P.maxmana,fl.strips[1]]].forEach(([v,m,base],k)=>{const x=fl.x[k];S.blit(Fk[fl.glass],x,fl.y);const n=m>0?Math.min(12,Math.ceil(12*Math.max(0,v)/m)):0;for(let i=0;i<n;i++){const p=Fk[base+i];if(p)S.blit(p,x,fl.top[i]);}});
     /* the body, what it wears, and the pack */
+    {const Ru=L.runes,O=gr('OBJECTS');if(Ru)(P.shelf||[]).slice(0,3).forEach((r,i)=>S.blit(O[232+root.UWRules.RUNES.indexOf(r)],Ru.shelf[0]+i*Ru.shelf[2],Ru.shelf[1]));}
+    if(this.panel==='stats')this.drawStats(g,P);else if(this.panel==='runes')this.drawRunes(P);else{
     const B=gr('BODIES')[P.face+(P.female?5:0)];S.blit(B,L.body[0],L.body[1]);const A=gr(P.female?'ARMOR_F':'ARMOR_M')||[];
     for(const s of ['legs','body','hands','feet','head']){const o=P.wear[s];if(!o||o.id<32)continue;const q=Math.min(3,Math.floor((o.quality|0)/16)),i=o.id<0x2f?(o.id-0x20)+15*q:o.id-0x2f+60,at=L.armour[s];S.blit(A[i],at[0],at[1]);}
     const O=gr('OBJECTS'),pic=o=>O[o.id];
     for(const s in L.slots){const o=P.wear[this.side(s,P)];if(o&&o!==this.hand)S.blit(pic(o),L.slots[s][0],L.slots[s][1]);}
-    const pk=L.pack,list=this.packList(g);for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o!==this.hand)S.blit(pic(o),Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy);}
-    const f4=this.F('FONT5X6P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');
+    const pk=L.pack,list=this.packList(g),bx=this.box3();if(bx&&L.bag){const Bg=L.bag,BT=gr('BUTTONS');S.blit(gr('INV')[Bg.back[0]],Bg.back[1],Bg.back[2]);S.blit(O[this.openPic(bx)],Bg.pic[0],Bg.pic[1]);
+      const all=this.bagAll(g);if(this.top+pk.n<all.length)S.blit(BT[Bg.more[0]],Bg.more[1],Bg.more[2]);if(this.top>0)S.blit(BT[Bg.less[0]],Bg.less[1],Bg.less[2]);}
+    for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o!==this.hand)S.blit(pic(o),Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy);}
+    const f4=this.F('FONT5X6P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');}
     /* icons: the one in use is lit */
     if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
     if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}
     /* the scroll */const sc=L.scroll,F=this.F(sc.font);{const [fx,fy,fw,fh,fc]=sc.fill;for(let y=fy;y<fy+fh;y++)S.px.fill(fc,y*320+fx,y*320+fx+fw);for(const [i,x,y] of sc.edges)S.blit(gr('SCRLEDGE')[i],x,y);}if(F)this.lines.forEach((l,i)=>S.text(F,l,sc.x,sc.y+i*sc.lh,sc.col));
     S.rgba(this.img.data);for(let y=vy;y<vy+vh;y++)for(let x=vx;x<vx+vw;x++)this.img.data[(y*320+x)*4+3]=0;this.ctx.putImageData(this.img,0,0);}
   ink(){return this.L.scroll.col;}
+  drawRunes(P){const S=this.S,Ru=this.L.runes,O=this.G.gr('OBJECTS'),RU=root.UWRules.RUNES;S.blit(this.G.panels()[1],Ru.at[0],Ru.at[1]);
+    RU.forEach((r,i)=>{if(P.runes.includes(r))S.blit(O[232+i],Ru.x+(i&3)*Ru.dx,Ru.y+(i>>2)*Ru.dy);});}
+  /* the character panel: the game's own words for the class and skills (strings block 2), written in capitals as the original does */
+  drawStats(g,P){const S=this.S,T=this.L.stats,F=this.F(T.font),tx=(b,i)=>String(this.G.text.get(b,i)||'').toUpperCase();S.blit(this.G.panels()[2],T.at[0],T.at[1]);if(!F)return;
+    const R=this.R,ci=R.classes.findIndex(c=>c.id===P.cls),lv=P.level|0,ord=lv+(lv%100>10&&lv%100<14?'TH':['TH','ST','ND','RD'][lv%10]||'TH');
+    S.text(F,String(P.name||'').toUpperCase(),T.name[0],T.name[1],T.ink,'c');S.text(F,tx(2,23+Math.max(0,ci)),T.left,T.rows[0],T.ink);S.text(F,ord,T.right,T.rows[0],T.ink,'r');
+    [P.str,P.dex,P.int,Math.max(0,Math.ceil(P.hp))+'/'+P.maxhp,Math.max(0,Math.floor(P.mana))+'/'+P.maxmana,P.exp|0].forEach((v,i)=>S.text(F,String(v),T.right,T.rows[i+1],T.ink,'r'));
+    const [y0,lh,n]=T.skills,top=this.skillTop=Math.max(0,Math.min(R.skills.length-n,this.skillTop|0));
+    for(let i=0;i<n;i++){const k=R.skills[top+i];if(!k)break;S.text(F,tx(2,31+top+i),T.skLeft,y0+i*lh,T.sk);S.text(F,String(P.skills[k.id]|0),T.right,y0+i*lh,T.sk,'r');}}
   /* a part of a picture */
   part(p,x,y,w,h){const px=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)px[j*w+i]=p.px[(y+j)*p.w+x+i]||0;return {w,h,px};}
   /* the game's own words for talking to something that cannot talk */
   noTalk(g){return g.t1(this.L.noTalk)||'';}
   /* the slots on the left of the panel are the body's right side (it faces you); a left-handed player holds the weapon on the other side */
   side(s,P){if(s==='weapon'||s==='shield')return P.left?(s==='weapon'?'shield':'weapon'):s;return s;}
-  packList(g){const b=this.open&&this.open.length?this.open[this.open.length-1]:null;return b?g.kids(b).filter(o=>o.id<464&&!(o.id>=384)):g.P.pack;}
+  box3(){return this.open&&this.open.length?this.open[this.open.length-1]:null;}
+  bagAll(g){const b=this.box3();return b?g.kids(b).filter(o=>o.id<464&&!(o.id>=384)):g.P.pack;}
+  /* what the pack shows: the pack, or eight of the open bag's things from the row scrolled to */
+  packList(g){const all=this.bagAll(g);if(!this.box3()){this.top=0;return all;}const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
+  /* a bag's open picture is the next one along in OBJECTS.GR (sack 128 -> 129, box 132 -> 133 ...); the rune bag and others have only one */
+  openPic(b){const c=this.R.obj.get(b.id+1)||{};return /^open /.test(c.name||'')?b.id+1:b.id;}
   /* ---------- the mouse on the screen ---------- */
   at(e){const r=this.cv.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*320),y:Math.floor((e.clientY-r.top)/r.height*200)};}
   down(e){e.preventDefault();const {x,y}=this.at(e),L=this.L,g=this.page.game();if(!g||!g.P)return;const right=e.button===2;
@@ -104,10 +131,18 @@ class Classic{
     if(L.icons)for(const [m,ix,iy,k] of L.icons){const p=this.G.gr('LFTI')[k];if(p&&x>=ix&&x<ix+p.w&&y>=iy&&y<iy+p.h)return pick(m);}
     if(L.block)for(const [m,cx,cy,w,h] of L.block.cells)if(x>=L.block.x+cx&&x<L.block.x+cx+w&&y>=L.block.y+cy&&y<L.block.y+cy+h)return pick(m);
     const hit=(px,py,w,h)=>x>=px&&x<px+(w||16)&&y>=py&&y<py+(h||16);
+    if(L.runes){const sb=L.runes.shelfBox;if(hit(sb[0],sb[1],sb[2],sb[3])){if(right)g.P.shelf=[];else if(this.page.cast)this.page.cast();return;}}
+    if(this.panel==='runes'){const Ru=L.runes,RU=root.UWRules.RUNES;for(let i=0;i<RU.length;i++)if(g.P.runes.includes(RU[i])&&hit(Ru.x+(i&3)*Ru.dx,Ru.y+(i>>2)*Ru.dy,16,15)){const P=g.P;if(P.shelf.length>=3)P.shelf=[];P.shelf.push(RU[i]);return;}
+      if(hit(Ru.at[0],Ru.at[1]+96,83,18)||right)this.panel=null;return;}
+    if(this.panel==='stats'){const T=L.stats;if(hit(...T.up))this.skillTop=(this.skillTop|0)-1;else if(hit(...T.down))this.skillTop=(this.skillTop|0)+1;else{const c=L.chain;if(hit(c[0],c[1],c[2],c[3]))this.panel=null;}return;}
     for(const s in L.slots)if(hit(...L.slots[s])){this.slot(g,this.side(s,g.P),right);return;}
+    if(this.box3()&&L.bag){const Bg=L.bag,BT=this.G.gr('BUTTONS'),all=this.bagAll(g);
+      if(this.top+L.pack.n<all.length&&hit(Bg.more[1],Bg.more[2],BT[Bg.more[0]].w,BT[Bg.more[0]].h)){this.top+=4;return;}
+      if(this.top>0&&hit(Bg.less[1],Bg.less[2],BT[Bg.less[0]].w,BT[Bg.less[0]].h)){this.top-=4;return;}
+      if(hit(Bg.pic[0],Bg.pic[1])){if(this.hand){if(this.page.putIn(this.box3(),this.hand))this.drop();}else{this.open.pop();this.top=0;}return;}}
     const pk=L.pack;for(let i=0;i<pk.n;i++)if(hit(Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy)){this.packSlot(g,i,right);return;}
     if(hit(L.body[0],L.body[1],36,69)){this.wearHand(g);return;}
-    const c=L.chain;if(hit(c[0],c[1],c[2],c[3])){this.page.show('char');return;}}
+    const c=L.chain;if(hit(c[0],c[1],c[2],c[3])){this.panel=this.panel==='stats'?null:'stats';return;}}
   /* the thing in the hand stays where it is (so a save never loses it) until it is put somewhere; it is the mouse pointer meanwhile */
   take(o){this.hand=o;this.pointer();}
   drop(){this.hand=null;this.pointer();}
@@ -133,7 +168,7 @@ class Classic{
   wearHand(g){const h=this.hand;if(!h)return;if(g.equip(h))this.drop();}
   /* a click in the 3D window with something in the hand puts it down in front of you */
   view(g){const h=this.hand;if(!h)return false;g.drop(h);this.drop();return true;}
-  lookOrUse(g,o,use){if(use){if(g.R.hold.has(o.id)&&o.id!==143){this.open=(this.open||[]).concat(o);return;}g.use(o);}else g.look(o);}
+  lookOrUse(g,o,use){if(use){if(o.id===143){this.panel='runes';return;}if(g.R.hold.has(o.id)&&o.id!==143){this.open=(this.open||[]).concat(o);this.top=0;return;}g.use(o);}else g.look(o);}
 }
 root.UWClassic={Classic,LAYOUT};
 })(self);

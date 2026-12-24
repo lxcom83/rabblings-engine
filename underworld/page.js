@@ -290,7 +290,8 @@ function update(dt){const P=game.P;if(!panel&&!game.conv&&$('talk').hidden){cons
 /* ---------- the original's own play screen (classic.js), on the Classic setting ---------- */
 let classic=null;
 const classicOn=()=>!!(view&&view.HOW&&!view.HOW.get('view'));
-function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic({game:()=>game,view:()=>view,menu:()=>show('menu'),show:n=>show(n),putIn:(b,o)=>putIn(b,o)});
+function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic({game:()=>game,view:()=>view,menu:()=>show('menu'),show:n=>show(n),putIn:(b,o)=>putIn(b,o),cast:()=>cast()});
+  UWClassic.now=classic;   /* for the tests */
   view.onHow=()=>{if(classic&&game)classic.set(classicOn());};
   classic.onLayout=r=>{const a=$('arm').style;if(r){a.left=r.x+'px';a.top=r.y+'px';a.width=r.w+'px';a.height=r.h+'px';a.right=a.bottom='auto';}else a.cssText='';};}
 /* a click in the original's window does what the lit icon says; with none lit, what a click does in ours */
