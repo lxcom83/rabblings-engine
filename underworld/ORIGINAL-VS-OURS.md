@@ -112,6 +112,12 @@ Still differs or not done (and why):
 - **Both endings in the original**: not reached (they need the whole game played; no save near either end exists). Ours plays the first game's ending film; the second's is still not called.
 - **Creatures frozen**: done by catching the first frames after loading (the options screen also stops play with the window still shown); the creature light was compared that way (third pass).
 
+### Fifth pass (24 December 2026, evening): where this stopped
+
+- **Film wait step re-measured**: the first game's credits change page every 6.0 s in the original (14 pages, waits of 6); the step is now 1.0 s (it was 1.08 from the death film; 0.5 before that). Ours now turns a page every 6.3 s.
+- **Intro length**: the original's intro runs 245 s from the click to the menu, ours 206 s, the gap building steadily through the voiced scenes. DOSBox here runs with no sound card (sbtype=none), so the original times each line some other way than by its recording, while ours always waits for the recording. This comparison is not like for like: it needs DOSBox with a Sound Blaster and the game set up for it (UWSOUND). Not done.
+- **Not started in this pass** (still open): refitting the lens and eye height over all the pairs at once (the corridor-end and ledge offsets); the light per light source from the program's own light code; a trader in the second game's later worlds (edit a save to another world) to see its trade boxes; both endings in the original (a save edited to the end); creature light with creatures frozen through the options screen.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
