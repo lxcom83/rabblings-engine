@@ -16,6 +16,8 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
 #cr{display:flex;gap:4px}#cr img{width:22px;height:22px;opacity:.25}#cr img.got{opacity:1}
 #msg{position:absolute;top:14px;left:0;right:0;text-align:center;z-index:2;text-shadow:0 2px 4px #000;font-size:17px}
 #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffc35a;z-index:2;box-shadow:0 0 6px #ff9a2a}
+#cross.hit{background:#fff;box-shadow:0 0 10px #fff;transform:scale(1.9)}
+#tally{min-width:74px;text-align:right;opacity:.85}
 #hands{position:absolute;left:50%;bottom:44px;height:min(42vh,270px);width:auto;transform:translateX(-50%);z-index:1;pointer-events:none;image-rendering:pixelated;transition:transform .08s}
 #flash{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .2s}
 #over{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(18,12,8,.78)}
@@ -39,17 +41,19 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
  <span>Health</span><div class="bar" id="hp"><i></i></div>
  <span>Mana</span><div class="bar" id="mp"><i></i></div>
  <span class="slot on" data-s="0">1 Ember</span><span class="slot" data-s="1">2 Shards</span><span class="slot" data-s="2">3 Rift blast</span><span class="slot" data-s="3">4 Fists</span>
- <div id="cr"></div>
+ <div id="cr"></div><span id="tally"></span>
 </div>
 <div id="touch"><div><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></div><div><button data-k="Next">⟳</button><button data-k="Fire">✦</button></div></div>
 <div id="over"><div><h1>Kilnworks</h1>
  The Kiln-King has sealed the rift. Find the <b>five elemental crystals</b> in his works, then reach the rift portal in his yard.<br><br>
- <b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> pick a spell, <b>4</b> fists (close combat, no mana), <b>M</b> map.<br>
- Mana does not come back on its own: find glyph scrolls, the shrine, or wait for a vortex surge.<br>
+ <b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>M</b> map.<br>
+ Ember never runs out. Shards and Rift blast use mana: take it from glyph scrolls, the shrine and the fallen.<br>
  <span id="loading">Loading...</span><br><button id="go" disabled>Play</button>
  <button id="padbtn" style="margin-left:8px">Controller and keys</button>
- <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Pickups, sounds, punches and some animations are stand-ins until their art is ready.</p></div></div>
+ <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Sounds, pickups, punches and some animations are stand-ins.</p></div></div>
 <script src="../../input/pad.js"></script>
+<script src="../feel.js"></script>
+<script src="../sfx.js"></script>
 <script>
 const BASE='../../';   // where the engine and art live, relative to this page
 {
@@ -77,6 +81,7 @@ let started=false;function go(man,b,opt){started=true;try{game(man,b,opt);}catch
 start().catch(e=>{$('loading').textContent='Could not start: '+e.message;});
 
 function game(man,wadBytes,OPT){const DOOM=!!OPT.doom;const esc=v=>String(v).replace(/[<>&"']/g,'');
+const A=RabAscension,sfx=RabAscSfx.create();   /* the pace and the rules (../feel.js), and the sounds (../sfx.js) */
 // ---------- three.js ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));$('view').appendChild(renderer.domElement);
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -128,22 +133,22 @@ const movers=new Map(),home=map.sectors.map(x=>({floor:x.floor,ceil:x.ceil}));  
 function neighbours(s){const out=new Set();for(const i of lv.linesOf(s)){const l=map.lines[i];for(const sd of [l.front,l.back])if(sd>=0){const o=map.sides[sd].sector;if(o!==s)out.add(o);}}return [...out];}
 function move(s,what,to,speed,then){movers.set(s+':'+what,{s,what,to,speed,then});}
 const LOWER=new Set([19,23,36,37,38,45,60,70,71,82,83,84,98,102,221,222]);
-function runAction(a){
- if(a.key&&!(P.keys.has(a.key)||[...P.keys].some(k=>String(k).split('-')[0]===String(a.key).split('-')[0])||a.key==='any'&&P.keys.size||a.key==='all'&&P.keys.size>=3)){say('This needs the '+String(a.key).split('-')[0]+' ward-stone.',1.5);return false;}
+function runAction(a){const L0=map.lines[a.line],at=L0?{x:(map.vertices[L0.v1].x+map.vertices[L0.v2].x)/2,y:(map.vertices[L0.v1].y+map.vertices[L0.v2].y)/2}:{};
+ if(a.key&&!(P.keys.has(a.key)||[...P.keys].some(k=>String(k).split('-')[0]===String(a.key).split('-')[0])||a.key==='any'&&P.keys.size||a.key==='all'&&P.keys.size>=3)){say('This needs the '+String(a.key).split('-')[0]+' ward-stone.',1.5);sfx.play('dry',{gap:.3});return false;}
  const lockNo=k=>String(k).replace(/^(lock|hexen)-/,'');if(a.key&&[...P.keys].some(k=>lockNo(k)===lockNo(a.key)&&/^(lock|hexen)-/.test(a.key)))a={...a,key:null};
  switch(a.action){
   case 'door':for(const s of a.sectors){const n=neighbours(s).map(o=>H(o).ceil);if(!n.length)continue;const open=Math.min(...n)-4,h=H(s);if(!(open>h.floor))continue;
     const shut=()=>{if(sec(P.x,P.y)===s)setTimeout(shut,1500);else move(s,'ceil',home[s].floor<h.floor?h.floor:h.floor,4);};
-    move(s,'ceil',open,4,a.repeat&&a.manual?()=>setTimeout(shut,4000):null);}return true;
-  case 'doorclose':for(const s of a.sectors)move(s,'ceil',H(s).floor,4);return true;
-  case 'lift':for(const s of a.sectors){if(movers.has(s+':floor'))continue;const up=home[s].floor,low=Math.min(up,...neighbours(s).map(o=>H(o).floor));move(s,'floor',low,4,()=>setTimeout(()=>move(s,'floor',up,4),3000));}return true;
-  case 'floor':for(const s of a.sectors){const h=H(s),nb=neighbours(s);
+    if(H(s).ceil<open)sfx.play('door',{...at,gap:.15});move(s,'ceil',open,4,a.repeat&&a.manual?()=>setTimeout(shut,4000):null);}return true;
+  case 'doorclose':sfx.play('shut',at);for(const s of a.sectors)move(s,'ceil',H(s).floor,4);return true;
+  case 'lift':sfx.play('lift',{...at,gap:.2});for(const s of a.sectors){if(movers.has(s+':floor'))continue;const up=home[s].floor,low=Math.min(up,...neighbours(s).map(o=>H(o).floor));move(s,'floor',low,4,()=>setTimeout(()=>move(s,'floor',up,4),3000));}return true;
+  case 'floor':sfx.play('lift',{...at,gap:.2});for(const s of a.sectors){const h=H(s),nb=neighbours(s);
     if(map.format==='doom'?LOWER.has(a.special)||a.boom&&!(a.special&64):[20,21,22,23,24,66,67,68].includes(a.special))move(s,'floor',Math.min(h.floor,...nb.map(o=>H(o).floor)),2);
     else{const up=nb.map(o=>H(o).floor).filter(f=>f>h.floor);move(s,'floor',up.length?Math.min(...up):Math.min(h.ceil,...nb.map(o=>H(o).ceil))-8,2);}}return true;
   case 'stairs':case 'ceiling':return true;
   case 'teleport':{const dest=info.things.find(t=>t.kind==='teleport-target'&&(a.sectors.includes(sec(t.x,t.y))||t.tid&&t.tid===(a.args&&a.args[0])));
-    if(dest){P.x=dest.x;P.y=dest.y;P.z=H(sec(P.x,P.y)).floor;P.yaw=dest.angle*Math.PI/180;flash('rgba(140,90,255,.3)');}return !!dest;}
-  case 'exit':case 'secretexit':P.won=true;end(true);return true;
+    if(dest){P.x=dest.x;P.y=dest.y;P.z=H(sec(P.x,P.y)).floor;P.yaw=dest.angle*Math.PI/180;V.x=V.y=0;sfx.play('way');flash('rgba(140,90,255,.3)');}return !!dest;}
+  case 'exit':case 'secretexit':P.won=true;end(true);return true;   /* end() sounds the fanfare */
   case 'light':return lightSwitch(a);
   default:return false;}}
 // ---------- light in rooms (Doom maps): blinking, strobing, glowing and flickering rooms, and light switches ----------
@@ -173,7 +178,7 @@ const usedLines=new Set();
 function segHit(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!r)return null;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/r,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/r;return t>=0&&t<=1&&u>=0&&u<=1?t:null;}
 function tryUse(){const x2=P.x+Math.cos(P.yaw)*72,y2=P.y+Math.sin(P.yaw)*72;let best=null,bd=1e9;
  for(const a of info.actions){if(a.trigger!=='use')continue;const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2],t=segHit(P.x,P.y,x2,y2,p.x,p.y,q.x,q.y);if(t!==null&&t<bd){bd=t;best=a;}}
- if(best&&!(best.repeat===false&&usedLines.has(best.line))){if(runAction(best)&&!best.repeat)usedLines.add(best.line);}}
+ if(best&&!(best.repeat===false&&usedLines.has(best.line))){if(runAction(best)){if(!best.manual)sfx.play('click');if(!best.repeat)usedLines.add(best.line);}}}
 function crossLines(ox,oy){ // walk-over triggers, tested against one fixed step
  const nx=P.x,ny=P.y;
  for(const a of info.actions){if(P.x!==nx||P.y!==ny)break;   /* a waystone moved us: stop here */
@@ -181,9 +186,6 @@ function crossLines(ox,oy){ // walk-over triggers, tested against one fixed step
   if(segHit(ox,oy,nx,ny,p.x,p.y,q.x,q.y)!==null){if(runAction(a)&&!a.repeat)usedLines.add(a.line);}}}
 // which things belong in this game: normal difficulty, one player
 const inPlay=t=>!DOOM||(t.skill.normal&&!t.together);
-// Doom roles filled by the Kilnworks cast
-const ROLE={swarm:21001,grunt:21002,soldier:21002,thrower:21003,heavy:21004,floater:21005,raiser:21006,boss:21007,'boss-heart':21007,brute:21001,oddity:21002};
-
 // ---------- moving and standing ----------
 function floorAt(x,y,r,z){ // highest floor under a body, or null if it does not fit there
  let best=-1e9;for(const [ox,oy] of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,r*.7],[r*.7,-r*.7],[-r*.7,-r*.7]]){
@@ -195,13 +197,10 @@ function clearPath(ax,ay,az,bx,by,bz){const n=Math.ceil(Math.hypot(bx-ax,by-ay)/
  for(let i=1;i<n;i++){const t=i/n,x=ax+(bx-ax)*t,y=ay+(by-ay)*t,z=az+(bz-az)*t,s=sec(x,y);if(s<0)return false;const h=H(s);if(z<h.floor||z>h.ceil)return false;}return true;}
 
 // ---------- the player ----------
-const P={x:info.start.x,y:info.start.y,z:0,r:RAD,vz:0,yaw:(info.start.angle||0)*Math.PI/180,pitch:0,hp:100,mp:100,spell:0,cool:0,crystals:new Set(),keys:new Set(),alive:true,won:false,hurt:0,cast:0};
+const P={x:info.start.x,y:info.start.y,z:0,r:RAD,vz:0,yaw:(info.start.angle||0)*Math.PI/180,pitch:0,hp:100,mp:A.MANA.start,spell:0,cool:0,crystals:new Set(),keys:new Set(),alive:true,won:false,hurt:0,cast:0,kick:0};
+const V={x:0,y:0};   /* the player's speed: they glide, as in the games this follows (see ../feel.js) */
 P.z=H(sec(P.x,P.y)).floor;
-const SPELLS=[{name:'Ember',cost:3,cool:.28,dmg:14,speed:900,col:'#ff9a2a',n:1,spread:0,r:10,art:'ember',hit:'emberhit',hands:'ember'},
- {name:'Shards',cost:8,cool:.6,dmg:11,speed:800,col:'#9fe0ff',n:5,spread:.12,r:8,art:'shard',hit:'shardhit',hands:'shards'},
- {name:'Rift blast',cost:25,cool:1.2,dmg:70,speed:550,col:'#b070ff',n:1,spread:0,r:22,blast:110,art:'rift',hit:'rifthit',hands:'rift'},
- {name:'Fists',cost:0,cool:.45,dmg:16,melee:true,reach:72,col:'#ffcf7a',hit:null,hands:'idle'}];   /* close combat: no mana, short reach, a shove */
-const SLOTS=SPELLS.length;
+const SPELLS=A.SPELLS,SLOTS=SPELLS.length,MAXM=A.MANA.max;
 
 // ---------- sprites in the world ----------
 // every frame of a creature is drawn at the same pixel size, set by its first standing frame being hUnits tall,
@@ -215,21 +214,14 @@ function setCard(sp,path,mirror){const t=tex(path,mirror);if(sp.material.map!==t
 function place(sp,x,y,z){sp.position.set(x*S,z*S+sp.scale.y/2,-y*S);}
 
 // ---------- enemies ----------
-const KINDS={
- 21001:{who:'gnawling',hp:20,speed:150,h:30,r:12,melee:3,rate:.8,reach:44},
- 21002:{who:'kilnborn',hp:60,speed:95,h:66,r:16,melee:6,rate:1.1,reach:52},
- 21003:{who:'cinderling',hp:40,speed:70,h:56,r:16,shoot:{dmg:7,speed:420,col:'#ff7a1a',every:2.2},float:18},
- 21004:{who:'warden',hp:240,speed:62,h:118,r:28,melee:15,rate:1.7,reach:76},
- 21005:{who:'weaveleech',hp:50,speed:115,h:46,r:14,melee:4,rate:.7,reach:40,float:26},
- 21006:{who:'tallyman',hp:130,speed:0,h:76,r:16,shoot:{dmg:9,speed:500,col:'#a46bff',every:1.8},blink:6},
- 21007:{who:'kilnking',hp:900,speed:52,h:170,r:40,melee:20,rate:2,reach:96,shoot:{dmg:12,speed:450,img:'fireball',every:2.6,n:3},boss:1},
-};
+const KINDS=A.KINDS,ROLE=A.ROLE;   /* who they are and how they fight: ../feel.js */
 const foes=[];
 const CORPSE_LINGER=3,CORPSE_FADE=0.8;   // a slain foe's body lingers this many seconds, then fades out over this many
 for(const t of info.things){if(!inPlay(t))continue;const k=KINDS[DOOM?(t.role==='enemy'?ROLE[t.kind]:0):t.type];if(!k)continue;
  const s=sec(t.x,t.y);if(s<0)continue;
- const kk=DOOM&&t.kind==='brute'?Object.assign({},k,{hp:90,h:44,r:18,melee:7}):k;   // Doom brutes become big gnawlings
- const f={k:kk,x:t.x,y:t.y,z:H(s).floor,r:kk.r,hp:kk.hp,state:'idle',t:0,anim:0,face:(t.angle||90)*Math.PI/180,cool:1+Math.random(),seen:false,dead:false,
+ const kk=DOOM&&t.kind==='brute'?Object.assign({},k,{hp:110,h:44,r:18,melee:{lo:4,hi:30},mass:160,speed:175,voice:1.2}):k;   // Doom brutes become big gnawlings
+ const f={k:kk,x:t.x,y:t.y,z:H(s).floor,r:kk.r,hp:kk.hp,state:'idle',t:0,anim:0,face:(t.angle||90)*Math.PI/180,cool:1+Math.random(),seen:false,dead:false,deaf:!!t.ambush,heard:false,see:false,look:Math.random()*.2,dir:null,dirT:0,kx:0,ky:0,bt:0,grudge:0,foe:null,
+
   sp:card(frames(k.who,'angles')[0]||frames(k.who,'walk')[0],kk.h)};
  foes.push(f);}
 const angleFrame=(f,list)=>{ // pick front / three-quarter / side / back by where the player stands
@@ -252,7 +244,8 @@ for(const t of info.things){const s=sec(t.x,t.y);if(s<0)continue;const z=H(s).fl
  if(DOOM){if(!inPlay(t))continue;
   if(t.role==='key'){const i={red:0,yellow:1,blue:2}[String(t.kind).split('-')[0]]??3,p=frames('crystals','angles')[i];it={kind:'key',key:t.kind,id:i,sp:card(p,26)};place(it.sp,t.x,t.y,z+10);}
   else if(t.role==='heal'||t.role==='ward'||t.role==='power')it={kind:'heal',sp:mk(T_HEAL,t.kind==='small'?16:24,10),amount:t.kind==='small'?10:t.kind==='mega'||t.kind==='full'?100:25};
-  else if(t.role==='ammo'||t.role==='weapon')it={kind:'mana',sp:mk(T_MANA,t.role==='weapon'?30:22,10),amount:t.role==='weapon'?40:20};
+  else if(t.role==='ammo'||t.role==='weapon'){const worth=t.role==='weapon'?20:({a:[5,25],b:[12,60],c:[10,45],d:[20,100]}[t.kind]||[20,20])[t.n===5?1:0];   /* (ours) sized so a map's supply goes about as far as it did */
+   it={kind:'mana',sp:mk(T_MANA,worth>=40?30:worth>=20?24:18,10),amount:worth};}
   else if(t.role==='decor'&&t.kind==='light'){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp};}
   if(it){it.x=t.x;it.y=t.y;it.z=z;it.base=it.sp.position.y;items.push(it);}continue;}
  if(t.type===21010){const i=crystalNo++%5,p=frames('crystals','angles')[i];it={kind:'crystal',id:i,sp:card(p,26)};place(it.sp,t.x,t.y,z+10);}
@@ -275,7 +268,7 @@ const dotTex=new Map();function dot(col){if(!dotTex.has(col))dotTex.set(col,canv
 function shoot(from,x,y,z,yaw,pitch,o){const anim=!o.img&&o.art?frames('fx',o.art):[];if(anim.length)o=Object.assign({},o,{img:anim[0]});
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:o.img?tex(o.img):dot(o.col),fog:false,depthWrite:false,transparent:true,blending:o.img?THREE.NormalBlending:THREE.AdditiveBlending}));
  const sz=(o.r||10)*2.6*S;sp.scale.set(sz,sz,1);scene.add(sp);
- shots.push({from,x,y,z,vx:Math.cos(yaw)*Math.cos(pitch)*o.speed,vy:Math.sin(yaw)*Math.cos(pitch)*o.speed,vz:Math.sin(pitch)*o.speed,dmg:o.dmg,blast:o.blast,col:o.col||'#ff7a1a',sp,life:3,anim,hit:o.hit,age:0});}
+ shots.push({from,x,y,z,vx:Math.cos(yaw)*Math.cos(pitch)*o.speed,vy:Math.sin(yaw)*Math.cos(pitch)*o.speed,vz:Math.sin(pitch)*o.speed,lo:o.lo,hi:o.hi,blast:o.blast,col:o.col||'#ff7a1a',sp,life:3,anim,hit:o.hit,age:0});}
 const booms=[];   /* impact animations from the art, played once where a spell lands */
 function boom(x,y,z,set,size){const fr=frames('fx',set);if(!fr.length)return false;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(fr[0]),fog:false,depthWrite:false,transparent:true}));
  sp.scale.set(size*S,size*S,1);sp.position.set(x*S,z*S,-y*S);scene.add(sp);booms.push({sp,fr,t:0,x,y,z,col:boomCol||'#ffb060',light:true});boomCol=null;return true;}
@@ -284,17 +277,40 @@ function puff(x,y,z,col,n=6){for(let i=0;i<n;i++){const sp=new THREE.Sprite(new 
  sp.scale.set(.5,.5,1);scene.add(sp);puffs.push({sp,x,y,z,vx:(Math.random()-.5)*200,vy:(Math.random()-.5)*200,vz:Math.random()*160,life:.5});}}
 
 // ---------- damage ----------
-function hurtFoe(f,d){if(f.dead)return;f.hp-=d;f.seen=true;puff(f.x,f.y,f.z+f.k.h*.5,'#ffcf7a',4);
- if(f.hp<=0){f.dead=true;f.state='dead';f.t=0;if(f.k.boss)say('The Kiln-King crumbles!',4);}else if(Math.random()<.35){f.state='hurt';f.t=0;}}
-function hurtPlayer(d){if(!P.alive||P.won)return;P.hp-=d;P.hurt=.35;flash('rgba(200,40,20,.35)');if(P.hp<=0){P.hp=0;P.alive=false;end(false);}}
+/* a brief light where something flashed with no picture of its own (a spray of shards leaving the hand) */
+const glows=[];function glow(x,y,z,col){glows.push({x,y,z,col,t:0});}
+let hitT=0;   /* the crosshair jumps for a moment when one of the player's own blows lands */
+function wake(f,quiet){if(f.seen)return;f.seen=true;f.dirT=0;if(!quiet)sfx.play(f.k.boss?'roar':'wake',{x:f.x,y:f.y,voice:f.k.voice,gap:.12});}
+/* hurtFoe(f, damage, from, nx, ny): from is the monster that did it (they turn on each other), or nothing for the player.
+   nx, ny is the way the blow was going, to shove the body back. */
+function hurtFoe(f,d,from,nx,ny){if(f.dead)return;f.hp-=d;puff(f.x,f.y,f.z+f.k.h*.5,'#ffcf7a',3);wake(f,true);
+ if(nx!==undefined&&!f.k.boss){const v=A.shove(d,f.k.mass);f.kx+=nx*v;f.ky+=ny*v;}
+ if(from&&from!==f&&!f.k.boss&&!from.dead){f.foe=from;f.grudge=5;}
+ if(!from)hitT=.09;
+ if(f.hp<=0){f.dead=true;f.state='dead';f.t=0;tally.kills++;sfx.play(f.k.boss?'roar':'die',{x:f.x,y:f.y,voice:f.k.voice});if(f.k.boss)say('The Kiln-King crumbles!',4);if(f.k.drops&&Math.random()<.7)drop(f);}
+ else{sfx.play('hit',{x:f.x,y:f.y,voice:f.k.voice,gap:.04});if(Math.random()<f.k.pain){f.state='hurt';f.t=0;}}}
+function hurtPlayer(d){if(!P.alive||P.won)return;P.hp-=d;P.hurt=.35;P.kick+=.02;sfx.play('hurt',{gap:.08});flash('rgba(200,40,20,.35)');if(P.hp<=0){P.hp=0;P.alive=false;sfx.play('fall');end(false);}}
 function flash(c){$('flash').style.background=c;$('flash').style.opacity=1;setTimeout(()=>$('flash').style.opacity=0,90);}
 let msgT=0;function say(t,s=2.5){$('msg').textContent=t;msgT=s;}
+/* the fallen leave a little mana behind, so pressing forward is how the store is kept up */
+function drop(f){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T_MANA,alphaTest:.3,fog:true}));sp.userData.h=14;scene.add(sp);sp.scale.set(14*S,14*S,1);place(sp,f.x,f.y,f.z+8);
+ items.push({kind:'mana',amount:A.MANA.drop+Math.floor(f.k.hp/40)*2,sp,x:f.x,y:f.y,z:f.z,base:sp.position.y,fit:true});}
+/* a spell that strikes at once: what a straight line from the eye meets first, a monster or the room itself */
+function ray(x,y,z,yaw,pitch,reach){const dx=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(yaw)*Math.cos(pitch),dz=Math.sin(pitch),flat=dx*dx+dy*dy||1e-9;let best=null,bt=reach;
+ for(const f of foes){if(f.dead)continue;const t=((f.x-x)*dx+(f.y-y)*dy)/flat;if(t<=0||t>=bt)continue;if(Math.hypot(f.x-x-dx*t,f.y-y-dy*t)>f.r+6)continue;const fz=f.z+(f.k.float||0),pz=z+dz*t;if(pz<fz-6||pz>fz+f.k.h+6)continue;best=f;bt=t;}
+ for(let i=1,n=Math.ceil(bt/12);i<=n;i++){const t=Math.min(bt,i*12),px=x+dx*t,py=y+dy*t,pz=z+dz*t,s=sec(px,py);if(s<0)return {x:px-dx*8,y:py-dy*8,z:pz,t};const h=H(s);if(pz<h.floor||pz>h.ceil)return {x:px-dx*4,y:py-dy*4,z:Math.max(h.floor,Math.min(h.ceil,pz)),t};}
+ return {x:x+dx*bt,y:y+dy*bt,z:z+dz*bt,t:bt,foe:best};}
+/* noise: casting is heard through open rooms, and what hears it comes looking (a shut door keeps it in) */
+const WAYS=map.sectors.map((_,s)=>{const out=[];for(const i of lv.linesOf(s)){const l=map.lines[i];if(l.front<0||l.back<0)continue;const a=map.sides[l.front].sector,b=map.sides[l.back].sector,o=a===s?b:a;if(o!==s)out.push({to:o,muffles:!!(l.flags&64)});}return out;});
+const ways=s=>WAYS[s].map(w=>{const a=H(s),b=H(w.to);return {to:w.to,muffles:w.muffles,open:Math.min(a.ceil,b.ceil)-Math.max(a.floor,b.floor)>0};});
+let noiseT=0;function noise(){if(noiseT>0)return;noiseT=.35;const s0=sec(P.x,P.y);if(s0<0)return;const set=A.heard(s0,ways);for(const f of foes)if(!f.dead&&!f.seen&&!f.heard&&set.has(sec(f.x,f.y)))f.heard=true;}
+const tally={kills:0,foes:foes.length,secrets:0,rooms:(info.sectors||[]).filter(q=>q&&q.secret).length,time:0},foundSecret=new Set();
 
 // ---------- input ----------
 const keys={};let firing=false;
 addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-4]$/.test(e.code))pick(+e.code.slice(5)-1);if((e.code==='KeyE'||e.code==='Space')&&running&&DOOM){tryUse();e.preventDefault();}if(e.code==='KeyM')$('map').style.display=$('map').style.display==='block'?'none':'block';});
 addEventListener('keyup',e=>keys[e.code]=false);
-function pick(i){P.spell=i;for(const s of document.querySelectorAll('.slot'))s.classList.toggle('on',+s.dataset.s===i);say(SPELLS[i].name+(SPELLS[i].melee?' (close combat)':' ('+SPELLS[i].cost+' mana)'),1.2);}
+function pick(i,quiet){P.spell=i;for(const s of document.querySelectorAll('.slot'))s.classList.toggle('on',+s.dataset.s===i);if(!quiet)say(SPELLS[i].name+(SPELLS[i].melee?' (close combat)':SPELLS[i].cost?' ('+SPELLS[i].cost+' mana)':' (free)'),1.2);}
 for(const s of document.querySelectorAll('.slot'))s.onclick=()=>pick(+s.dataset.s);
 const cv=renderer.domElement;
 cv.addEventListener('mousedown',()=>{if(document.pointerLockElement!==cv){try{cv.requestPointerLock();}catch(e){}}firing=true;});
@@ -304,7 +320,7 @@ RabPad.setup({game:'ascension',title:'Rabblings Ascension',menus:['#over'],touch
  actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
  {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
  {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
- {id:'run',label:'Run',key:'ShiftLeft',pad:['b10']},{id:'fire',label:'Cast or strike',press:()=>{firing=true;},release:()=>{firing=false;},pad:['b7','b2']},
+ {id:'run',label:'Walk',key:'ShiftLeft',pad:['b10']},{id:'fire',label:'Cast or strike',press:()=>{firing=true;},release:()=>{firing=false;},pad:['b7','b2']},
  {id:'use',label:'Use (doors, switches)',key:'KeyE',pad:['b0']},{id:'next',label:'Next spell',press:()=>pick((P.spell+1)%SLOTS),pad:['b5']},
  {id:'prev',label:'Previous spell',press:()=>pick((P.spell+SLOTS-1)%SLOTS),pad:['b4']},{id:'map',label:'Map',key:'KeyM',pad:['b3']},
  {id:'s1',label:'Spell 1',key:'Digit1'},{id:'s2',label:'Spell 2',key:'Digit2'},{id:'s3',label:'Spell 3',key:'Digit3'},{id:'s4',label:'Fists (close combat)',key:'Digit4'}],
@@ -328,8 +344,8 @@ function drawHands(t){const sp=SPELLS[P.spell];let fr,i=0,lift=0;
  else{fr=frames('hands','idle');i=Math.floor(t*1.6)%Math.max(1,fr.length);}
  if(sp.melee&&P.swing!==undefined&&P.swing<.3)lift=Math.sin(P.swing/.3*Math.PI);
  const src=fr[i]||'';if(src&&src!==handSrc){handSrc=src;handsEl.src=src;}handsEl.style.display=src?'':'none';
- const bob=running&&(keys.KeyW||keys.KeyS)?Math.sin(clock*9)*6:0;
- handsEl.style.transform='translateX(-50%) translateY('+(bob-lift*40)+'px) scale('+(1+lift*.18)+')';}
+ const bob=running?Math.sin(bobAt)*7*Math.min(1,Math.hypot(V.x,V.y)/400):0;
+ handsEl.style.transform='translateX(-50%) translateY('+(bob-lift*40+P.kick*500)+'px) scale('+(1+lift*.18)+')';}
 
 // ---------- automap ----------
 const mg=$('map').getContext('2d');const xs=map.vertices.map(v=>v.x),ys=map.vertices.map(v=>v.y);
@@ -341,31 +357,46 @@ function drawMap(){mg.clearRect(0,0,300,240);mg.lineWidth=1;
  mg.fillStyle='#ff5a3a';mg.beginPath();mg.arc(10+(P.x-mx0)*msc,230-(P.y-my0)*msc,3,0,7);mg.fill();}
 
 // ---------- game loop ----------
-let running=false,last=0,surge=60+Math.random()*60,clock=0;
+let running=false,last=0,surge=60+Math.random()*60,clock=0,stride=0;
+/* a monster's step: no sliding along walls (it picks a new heading instead), no walking off a tall drop unless it floats,
+   and no pushing into another monster */
+function stepBody(f,dx,dy){const nx=f.x+dx,ny=f.y+dy,fl=floorAt(nx,ny,f.r,f.z);if(fl===null)return false;if(!f.k.float&&f.z-fl>STEP)return false;
+ for(const o of foes){if(o===f||o.dead)continue;const d=Math.hypot(o.x-nx,o.y-ny);if(d<(f.r+o.r)*.8&&d<Math.hypot(o.x-f.x,o.y-f.y))return false;}
+ f.x=nx;f.y=ny;return true;}
+/* what a monster is after: the player, or for a few seconds another monster that struck it */
+function quarry(f){const o=f.foe;if(o&&!o.dead&&f.grudge>0)return {x:o.x,y:o.y,z:o.z+(o.k.float||0),mid:o.k.h*.6,r:o.r,foe:o};f.foe=null;return {x:P.x,y:P.y,z:P.z,mid:EYE,r:P.r,foe:null};}
+function openDoorFor(f){if(!DOOM||f.doorT>0)return;f.doorT=1;for(const a of info.actions){if(a.trigger!=='use'||a.action!=='door'||a.key||!a.manual)continue;const l=map.lines[a.line],p=map.vertices[l.v1],q=map.vertices[l.v2];
+  if(Math.hypot((p.x+q.x)/2-f.x,(p.y+q.y)/2-f.y)<f.r+56){runAction(a);return;}}}
 function step(dt){clock+=dt;
  // player
- if(P.alive&&!P.won){
-  const sp=(keys.ShiftLeft?380:260)*dt;if(keys.ArrowLeft)P.yaw+=2.4*dt;if(keys.ArrowRight)P.yaw-=2.4*dt;
+ if(P.alive&&!P.won){tally.time+=dt;
+  if(keys.ArrowLeft)P.yaw+=2.8*dt;if(keys.ArrowRight)P.yaw-=2.8*dt;
   let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   for(const [k,mv] of movers){const h=H(mv.s),cur=mv.what==='ceil'?h.ceil:h.floor,st=mv.speed*35*dt,nx=Math.abs(mv.to-cur)<=st?mv.to:cur+Math.sign(mv.to-cur)*st;
    lv.setHeights(mv.s,mv.what==='floor'?nx:undefined,mv.what==='ceil'?nx:undefined);if(nx===mv.to){movers.delete(k);mv.then&&mv.then();}}
-  const ox=P.x,oy=P.y;
-  if(f||s){const fx=Math.cos(P.yaw),fy=Math.sin(P.yaw),l=Math.hypot(f,s);slide(P,(fx*f+fy*s)/l*sp,(fy*f-fx*s)/l*sp);}
+  // running is the usual pace and Shift walks; the speed builds and glides away (../feel.js). Long strides are taken in short steps so nothing thin is stepped through
+  const ox=P.x,oy=P.y;A.push(V,f,s,P.yaw,dt,!!keys.ShiftLeft);
+  {const mx=V.x*dt,my=V.y*dt,n=Math.max(1,Math.ceil(Math.hypot(mx,my)/8));for(let i=0;i<n;i++){const bx=P.x,by=P.y;if(!slide(P,mx/n,my/n)){V.x=V.y=0;break;}if(mx&&P.x===bx)V.x=0;if(my&&P.y===by)V.y=0;}}
   if(DOOM&&(P.x!==ox||P.y!==oy))crossLines(ox,oy);
-  const fl=floorAt(P.x,P.y,P.r,P.z+STEP);if(fl!==null){if(P.z>fl+1){P.vz-=900*dt;P.z=Math.max(fl,P.z+P.vz*dt);}else{P.z+=(fl-P.z)*Math.min(1,dt*14);P.vz=0;}}
-  const here=sec(P.x,P.y);if(lavaSec.has(here)&&P.z<=H(here).floor+2){P.lavaT=(P.lavaT||0)+dt;if(P.lavaT>.5){P.lavaT=0;hurtPlayer(5);say('The lava burns!',1);}}
-  P.cool-=dt;P.cast=Math.max(0,P.cast-dt*2);if(P.swing!==undefined)P.swing+=dt;
-  if(firing&&P.cool<=0&&SPELLS[P.spell].melee){const sp=SPELLS[P.spell];P.cool=sp.cool;P.cast=.5;P.swing=0;
-   let best=null,bd=1e9;for(const f of foes){if(f.dead)continue;const dx=f.x-P.x,dy=f.y-P.y,d=Math.hypot(dx,dy)-f.r;
-    const off=Math.abs(((Math.atan2(dy,dx)-P.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);
-    if(d<sp.reach&&off<.7&&d<bd&&Math.abs(f.z-P.z)<f.k.h&&clearPath(P.x,P.y,P.z+EYE,f.x,f.y,f.z+f.k.h*.5)){best=f;bd=d;}}
-   if(best){hurtFoe(best,sp.dmg);const a=Math.atan2(best.y-P.y,best.x-P.x);if(!best.k.boss)slide(best,Math.cos(a)*26,Math.sin(a)*26);flash('rgba(255,220,160,.12)');}}
-  else if(firing&&P.cool<=0){const sp=SPELLS[P.spell];
-   if(P.mp>=sp.cost){P.mp-=sp.cost;P.cool=sp.cool;P.cast=.5;
-    for(let i=0;i<sp.n;i++)shoot('player',P.x,P.y,P.z+EYE-6,P.yaw+(i-(sp.n-1)/2)*sp.spread,P.pitch,sp);P.swing=0;}
-   else{P.cool=.4;say('Not enough mana.',1);}}
+  const fl=floorAt(P.x,P.y,P.r,P.z+STEP);if(fl!==null){if(P.z>fl+1){P.vz-=1225*dt;P.z=Math.max(fl,P.z+P.vz*dt);if(P.z===fl){if(P.vz<-320)sfx.play('land');P.vz=0;}}else{P.z+=(fl-P.z)*Math.min(1,dt*14);P.vz=0;
+    stride+=Math.hypot(P.x-ox,P.y-oy);if(stride>120){stride=0;sfx.play('step',{vol:.5});}}}
+  const here=sec(P.x,P.y);if(lavaSec.has(here)&&P.z<=H(here).floor+2){P.lavaT=(P.lavaT||0)+dt;if(P.lavaT>.5){P.lavaT=0;hurtPlayer(5);sfx.play('burn');say('The lava burns!',1);}}
+  if(here>=0&&info.sectors&&info.sectors[here]&&info.sectors[here].secret&&!foundSecret.has(here)){foundSecret.add(here);tally.secrets++;sfx.play('secret');say('A secret place!',2.5);}
+  P.cool-=dt;P.cast=Math.max(0,P.cast-dt*2);P.kick*=Math.exp(-dt*11);if(P.swing!==undefined)P.swing+=dt;noiseT-=dt;if(hitT>0)hitT-=dt;
+  if(firing&&P.cool<=0){const sp=SPELLS[P.spell];
+   if(sp.cost>P.mp){sfx.play('dry');say('Out of mana.',1);P.cool=.3;pick(0,true);}
+   else{P.mp-=sp.cost;P.cool=sp.cool;P.cast=.5;P.swing=0;P.kick+=sp.kick||0;sfx.play(sp.sound);noise();
+    if(sp.melee){let best=null,bd=1e9;for(const f of foes){if(f.dead)continue;const dx=f.x-P.x,dy=f.y-P.y,d=Math.hypot(dx,dy)-f.r;
+      const off=Math.abs(((Math.atan2(dy,dx)-P.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI);
+      if(d<sp.reach&&off<.7&&d<bd&&Math.abs(f.z-P.z)<f.k.h&&clearPath(P.x,P.y,P.z+EYE,f.x,f.y,f.z+f.k.h*.5)){best=f;bd=d;}}
+     if(best){const a=Math.atan2(best.y-P.y,best.x-P.x);hurtFoe(best,A.roll(sp.lo,sp.hi),null,Math.cos(a)*3,Math.sin(a)*3);   /* a punch shoves three times as hard as its damage alone would */sfx.play('thump');flash('rgba(255,220,160,.12)');}}
+    else if(sp.instant){let shown=0;for(const a of A.spray(sp.n,sp.spread)){const yaw=P.yaw+a,r=ray(P.x,P.y,P.z+EYE-4,yaw,P.pitch+(Math.random()-.5)*.03,sp.reach);
+      if(r.foe)hurtFoe(r.foe,A.roll(sp.lo,sp.hi),null,Math.cos(yaw),Math.sin(yaw));
+      boomCol=sp.col;if(!(shown++<4&&boom(r.x,r.y,r.z,sp.hit,34)))puff(r.x,r.y,r.z,sp.col,2);boomCol=null;}
+     glow(P.x+Math.cos(P.yaw)*48,P.y+Math.sin(P.yaw)*48,P.z+EYE,sp.col);}
+    else for(const a of A.spray(sp.n,sp.spread))shoot('player',P.x,P.y,P.z+EYE-6,P.yaw+a,P.pitch,sp);}}
   // vortex surges: the only time mana comes back on its own
-  surge-=dt;if(surge<=0){surge=80+Math.random()*70;P.mp=Math.min(100,P.mp+40);flash('rgba(140,90,255,.35)');say('A vortex surge! Mana flows back.',3);}
+  surge-=dt;if(surge<=0){surge=80+Math.random()*70;P.mp=Math.min(MAXM,P.mp+A.MANA.surge);sfx.play('surge');flash('rgba(140,90,255,.35)');say('A vortex surge! Mana flows back.',3);}
  }
  // enemies
  for(const f of foes){f.t+=dt;f.anim+=dt;const k=f.k;
@@ -379,21 +410,32 @@ function step(dt){clock+=dt;
    else{const w=frames(k.who,'walk'),a=frames(k.who,'angles');setCard(f.sp,(w.length?w:a)[0]);const sq=Math.max(.3,1-f.t*2.5);f.sp.scale.y*=sq;f.sp.scale.x*=1+(1-sq)*.4;const c=Math.max(.35,1-f.t*2);f.sp.material.color.setRGB(c,c*.8,c*.7);
     f.sp.material.transparent=true;f.sp.material.opacity=Math.max(0,1-f.t*1.1);if(f.sp.material.opacity<=0){f.sp.visible=false;f.gone=true;}}   // no death art: sink, darken, fade away
    place(f.sp,f.x,f.y,f.z);continue;}
-  const dx=P.x-f.x,dy=P.y-f.y,dist=Math.hypot(dx,dy),fz=f.z+(k.float||0),see=dist<1400&&clearPath(f.x,f.y,fz+k.h*.6,P.x,P.y,P.z+EYE);
-  if(see&&dist<700)f.seen=true;
-  if(f.seen&&P.alive){f.face=Math.atan2(dy,dx);f.cool-=dt;
-   if(k.blink&&f.t>k.blink){f.t=0;for(let i=0;i<12;i++){const a=Math.random()*6.28,r=220+Math.random()*200,nx=P.x+Math.cos(a)*r,ny=P.y+Math.sin(a)*r,s=sec(nx,ny);
-     if(s>=0&&floorAt(nx,ny,f.r,H(s).floor)!==null&&clearPath(nx,ny,H(s).floor+50,P.x,P.y,P.z+EYE)){puff(f.x,f.y,f.z+40,'#a46bff',10);f.x=nx;f.y=ny;f.z=H(s).floor;puff(f.x,f.y,f.z+40,'#a46bff',10);say('The Tallyman steps through the weave.',1.5);break;}}}
-   if(f.state==='hurt'&&f.t<.25){}
-   else if(k.melee&&dist<k.reach+P.r){f.state='attack';if(f.cool<=0){f.cool=k.rate;f.anim=0;hurtPlayer(k.melee);}}
-   else if(k.shoot&&see&&f.cool<=0&&dist<1100){f.state='attack';f.anim=0;const o=k.shoot;f.cool=o.every*(.8+Math.random()*.4);
-    const yaw=Math.atan2(dy,dx),pitch=Math.atan2(P.z+EYE-(fz+k.h*.6),dist);const n=o.n||1;
-    for(let i=0;i<n;i++)shoot(f,f.x,f.y,fz+k.h*.6,yaw+(i-(n-1)/2)*.15,pitch,{dmg:o.dmg,speed:o.speed,col:o.col,img:o.img?frames(k.who,o.img)[0]:null,r:o.img?22:10});}
-   else if(k.speed&&dist>(k.reach||260)*.8){f.state='walk';const sp=k.speed*dt;if(slide(f,dx/dist*sp,dy/dist*sp)){const fl=floorAt(f.x,f.y,f.r,f.z+STEP);if(fl!==null)f.z=fl;}}
+  // knocked back by a blow: it slides, then steadies
+  if(f.kx||f.ky){if(!slide(f,f.kx*dt,f.ky*dt)){f.kx=f.ky=0;}else{const fl=floorAt(f.x,f.y,f.r,f.z+STEP);if(fl!==null)f.z=fl;}const v={x:f.kx,y:f.ky};A.glide(v,dt);f.kx=v.x;f.ky=v.y;}
+  if(f.grudge>0)f.grudge-=dt;if(f.doorT>0)f.doorT-=dt;
+  const T=quarry(f),dx=T.x-f.x,dy=T.y-f.y,dist=Math.hypot(dx,dy)||1e-6,fz=f.z+(k.float||0);
+  // it looks for its quarry a few times a second, not every frame
+  f.look-=dt;if(f.look<=0){f.look=.12+Math.random()*.1;f.see=dist<2600&&clearPath(f.x,f.y,fz+k.h*.6,T.x,T.y,T.z+T.mid);}
+  const see=f.see;
+  /* waking: it sees the player in front of it (or right beside it); or it heard a spell, in which case it comes looking,
+     unless it was set to lie in wait, when it holds still until the player is in view */
+  if(!f.seen&&P.alive){if(f.heard?(!f.deaf||see):see&&(dist<96||A.inFront(f.face,f.x,f.y,P.x,P.y)))wake(f);}
+  if(f.seen&&P.alive){f.cool-=dt;f.bt+=dt;
+   if(k.blink&&f.bt>k.blink){f.bt=0;for(let i=0;i<12;i++){const a=Math.random()*6.28,r=220+Math.random()*200,nx=P.x+Math.cos(a)*r,ny=P.y+Math.sin(a)*r,s=sec(nx,ny);
+     if(s>=0&&floorAt(nx,ny,f.r,H(s).floor)!==null&&clearPath(nx,ny,H(s).floor+50,P.x,P.y,P.z+EYE)){puff(f.x,f.y,f.z+40,'#a46bff',10);f.x=nx;f.y=ny;f.z=H(s).floor;puff(f.x,f.y,f.z+40,'#a46bff',10);sfx.play('way',{x:f.x,y:f.y});say('The Tallyman steps through the weave.',1.5);break;}}}
+   if(f.state==='hurt'&&f.t<.22){}
+   else if(k.melee&&dist<k.reach+T.r&&Math.abs(T.z-f.z)<k.h+STEP){f.state='attack';f.face=Math.atan2(dy,dx);
+    if(f.cool<=0){f.cool=k.rate;f.anim=0;const d=A.roll(k.melee.lo,k.melee.hi);sfx.play('thump',{x:f.x,y:f.y});if(T.foe)hurtFoe(T.foe,d,f,dx/dist,dy/dist);else hurtPlayer(d);}}
+   else if(k.shoot&&see&&f.cool<=0&&dist<1500){f.state='attack';f.anim=0;f.face=Math.atan2(dy,dx);const o=k.shoot;f.cool=o.every*(.7+Math.random()*.6);sfx.play('bolt',{x:f.x,y:f.y,voice:k.voice});
+    const yaw=Math.atan2(dy,dx),pitch=Math.atan2(T.z+T.mid-(fz+k.h*.6),dist);const n=o.n||1;
+    for(let i=0;i<n;i++)shoot(f,f.x,f.y,fz+k.h*.6,yaw+(i-(n-1)/2)*.15,pitch,{lo:o.lo,hi:o.hi,speed:o.speed,col:o.col,img:o.img?frames(k.who,o.img)[0]:null,r:o.img?22:10});}
+   else if(k.speed&&(f.state!=='attack'||f.anim>.4)){f.state='walk';
+    /* it heads for its quarry on one of eight headings and keeps to it for a moment; blocked, it tries the ones either side */
+    f.dirT-=dt;if(f.dirT<=0||f.dir===null){const was=f.dir;f.dir=null;for(const a of A.chase(Math.atan2(dy,dx),was)){const fl=floorAt(f.x+Math.cos(a)*(f.r+8),f.y+Math.sin(a)*(f.r+8),f.r,f.z);if(fl!==null&&(k.float||f.z-fl<=STEP)){f.dir=a;break;}}f.dirT=.25+Math.random()*.45;}
+    if(f.dir!==null){const sp=k.speed*dt;if(stepBody(f,Math.cos(f.dir)*sp,Math.sin(f.dir)*sp)){const fl=floorAt(f.x,f.y,f.r,f.z+STEP);if(fl!==null)f.z=fl;f.face=f.dir;}else{openDoorFor(f);f.dirT=0;}}else openDoorFor(f);}
    else if(f.state!=='attack'||f.anim>.5)f.state='idle';}
   // picture
   const walk=frames(k.who,'walk'),att=frames(k.who,'attack'),ang=frames(k.who,'angles');
-  const toRight=((Math.atan2(P.y-f.y,P.x-f.x)-f.face)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)<Math.PI;
   let path,mir=false;
   if(f.state==='attack'&&att.length){path=att[Math.min(att.length-1,Math.floor(f.anim*8))];}
   else if((f.state==='walk'||k.float||k.blink)&&walk.length){path=walk[Math.floor(f.anim*(k.float?6:7))%walk.length];}
@@ -402,13 +444,16 @@ function step(dt){clock+=dt;
   setCard(f.sp,path,mir);place(f.sp,f.x,f.y,fz+(k.float?Math.sin(clock*2+f.x)*5:0));}
  // shots
  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.sp.position.set(s.x*S,s.z*S,-s.y*S);
-  let hit=false;const se=sec(s.x,s.y);if(se<0||s.z<H(se).floor||s.z>H(se).ceil||s.life<=0)hit=true;
-  if(!hit&&s.from==='player'){for(const f of foes){if(f.dead)continue;const fz=f.z+(f.k.float||0);
-    if(Math.hypot(f.x-s.x,f.y-s.y)<f.r+12&&s.z>fz-6&&s.z<fz+f.k.h+6){hurtFoe(f,s.dmg);hit=true;break;}}}
-  else if(!hit&&Math.hypot(P.x-s.x,P.y-s.y)<P.r+10&&s.z>P.z&&s.z<P.z+TALL+8){hurtPlayer(s.dmg);hit=true;}
+  let hit=false;const se=sec(s.x,s.y),sv=Math.hypot(s.vx,s.vy)||1,mine=s.from==='player';if(se<0||s.z<H(se).floor||s.z>H(se).ceil||s.life<=0)hit=true;
+  /* a bolt strikes the first monster in its way; a monster's bolt can strike another kind of monster, which then turns on the one that threw it */
+  if(!hit)for(const f of foes){if(f.dead||f===s.from||(!mine&&f.k.who===s.from.k.who))continue;const fz=f.z+(f.k.float||0);
+    if(Math.hypot(f.x-s.x,f.y-s.y)<f.r+12&&s.z>fz-6&&s.z<fz+f.k.h+6){hurtFoe(f,A.roll(s.lo,s.hi),mine?null:s.from,s.vx/sv,s.vy/sv);hit=true;break;}}
+  if(!hit&&!mine&&Math.hypot(P.x-s.x,P.y-s.y)<P.r+10&&s.z>P.z&&s.z<P.z+TALL+8){hurtPlayer(A.roll(s.lo,s.hi));hit=true;}
   if(!hit&&s.anim.length>1){s.age+=dt;const t=tex(s.anim[Math.floor(s.age*12)%s.anim.length]);if(s.sp.material.map!==t){s.sp.material.map=t;s.sp.material.needsUpdate=true;}}
   if(hit){boomCol=s.col;const art=s.hit&&boom(s.x-s.vx*.02,s.y-s.vy*.02,s.z,s.hit,s.blast?s.blast*1.6:48);boomCol=null;
-   if(s.blast){for(const f of foes)if(!f.dead&&Math.hypot(f.x-s.x,f.y-s.y)<s.blast)hurtFoe(f,s.dmg*.6);if(!art)puff(s.x,s.y,s.z,s.col,18);}else if(!art)puff(s.x,s.y,s.z,s.col,6);
+   if(s.blast){sfx.play('riftboom',{x:s.x,y:s.y,far:2600});   /* a burst hurts everything near it, less the farther off */
+    for(const f of foes){if(f.dead)continue;const d=Math.hypot(f.x-s.x,f.y-s.y);if(d<s.blast+f.r)hurtFoe(f,Math.round(s.hi*.7*Math.max(.2,1-d/(s.blast+f.r))),null,(f.x-s.x)/(d||1),(f.y-s.y)/(d||1));}if(!art)puff(s.x,s.y,s.z,s.col,18);}
+   else if(!art)puff(s.x,s.y,s.z,s.col,6);
    scene.remove(s.sp);shots.splice(i,1);}}
  for(let i=booms.length-1;i>=0;i--){const b=booms[i];b.t+=dt;const k=Math.floor(b.t*14);if(k>=b.fr.length){scene.remove(b.sp);b.sp.material.dispose();booms.splice(i,1);continue;}
   const t=tex(b.fr[k]);if(b.sp.material.map!==t){b.sp.material.map=t;b.sp.material.needsUpdate=true;}}
@@ -419,17 +464,18 @@ function step(dt){clock+=dt;
  for(const it of items){if(it.taken)continue;if(it.sp.userData.h&&!it.fit){const im=it.sp.material.map.image;if(im&&im.width){const hh=it.sp.userData.h*S;it.sp.scale.set(hh*im.width/im.height,hh,1);place(it.sp,it.x,it.y,it.z+({crystal:10,key:10,heal:10,mana:10,shrine:4}[it.kind]||0));it.base=it.sp.position.y;it.fit=true;}}
   it.sp.position.y=it.base+(it.kind==='deco'?0:Math.sin(clock*2.5+it.x)*.12);
   if(it.kind==='rift'){it.sp.material.map=allCrystals?T_RIFT_ON:T_RIFT_OFF;it.sp.material.rotation=allCrystals?clock*.8:0;}
-  const d=Math.hypot(P.x-it.x,P.y-it.y);if(d>(it.kind==='rift'?56:34)||!P.alive)continue;
-  if(it.kind==='key'){it.taken=true;scene.remove(it.sp);P.keys.add(it.key);flash('rgba(120,220,255,.3)');say('You take the '+String(it.key).split('-')[0]+' ward-stone.',2.5);}
-  else if(it.kind==='crystal'){it.taken=true;scene.remove(it.sp);P.crystals.add(it.id);flash('rgba(120,220,255,.3)');
+  const d=Math.hypot(P.x-it.x,P.y-it.y);if(d>(it.kind==='rift'?56:38)||!P.alive)continue;
+  if(it.kind==='key'){it.taken=true;scene.remove(it.sp);P.keys.add(it.key);sfx.play('key');flash('rgba(120,220,255,.3)');say('You take the '+String(it.key).split('-')[0]+' ward-stone.',2.5);}
+  else if(it.kind==='crystal'){it.taken=true;scene.remove(it.sp);P.crystals.add(it.id);sfx.play('key');flash('rgba(120,220,255,.3)');
    say(P.crystals.size<5?'Crystal '+P.crystals.size+' of 5.':'All five crystals! The rift portal wakes.',3);
    for(const im of document.querySelectorAll('#cr img'))im.classList.toggle('got',P.crystals.has(+im.dataset.i));}
-  else if(it.kind==='mana'&&P.mp<100){it.taken=true;scene.remove(it.sp);P.mp=Math.min(100,P.mp+(it.amount||35));say('A glyph scroll: +'+(it.amount||35)+' mana.');}
-  else if(it.kind==='heal'&&P.hp<100){it.taken=true;scene.remove(it.sp);const a=it.amount||30;P.hp=Math.min(100,P.hp+a);say('Mended: +'+a+' health.');}
-  else if(it.kind==='shrine'&&!it.used){it.used=true;it.sp.material.color.setRGB(.4,.4,.4);P.mp=100;say('The shrine fills your mana.',3);}
+  else if(it.kind==='mana'&&P.mp<MAXM){it.taken=true;scene.remove(it.sp);const a=it.amount||35;P.mp=Math.min(MAXM,P.mp+a);sfx.play('mana',{gap:.05});say('+'+a+' mana',1.2);}
+  else if(it.kind==='heal'&&P.hp<100){it.taken=true;scene.remove(it.sp);const a=it.amount||30;P.hp=Math.min(100,P.hp+a);sfx.play('heal');say('+'+a+' health',1.5);}
+  else if(it.kind==='shrine'&&!it.used){it.used=true;it.sp.material.color.setRGB(.4,.4,.4);P.mp=MAXM;sfx.play('surge');say('The shrine fills your mana.',3);}
   else if(it.kind==='rift'){if(it.exit)continue;if(allCrystals){P.won=true;end(true);}else if(msgT<=0)say('The rift is sealed. '+(5-P.crystals.size)+' crystals to go.',2);}}
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent='';}
- $('hp').firstChild.style.width=P.hp+'%';$('mp').firstChild.style.width=P.mp+'%';}
+ $('hp').firstChild.style.width=P.hp+'%';$('mp').firstChild.style.width=P.mp/MAXM*100+'%';
+ const tt='Kills '+tally.kills+'/'+tally.foes;if($('tally').textContent!==tt)$('tally').textContent=tt;}
 
 /* each frame: rooms animate, the four spells nearest the eye light their surroundings, impacts flash, monsters take their room's light */
 const colCache=new Map();function rgb(hex){if(!colCache.has(hex)){const c=new THREE.Color(hex).convertSRGBToLinear();colCache.set(hex,[c.r,c.g,c.b]);}return colCache.get(hex);}
@@ -438,28 +484,32 @@ function updateLights(dt){if(running)stepRooms(dt);
  const cx=P.x,cy=P.y,cand=[];
  for(const s of shots)cand.push({x:s.x,y:s.y,z:s.z,col:s.col,k:1,reach:LIGHT_REACH});
  for(const b of booms)if(b.light)cand.push({x:b.x,y:b.y,z:b.z,col:b.col,k:Math.max(0,1-b.t*3),reach:LIGHT_REACH*1.3});
+ for(let k=glows.length-1;k>=0;k--){const q=glows[k];q.t+=dt;if(q.t>.1){glows.splice(k,1);continue;}cand.push({x:q.x,y:q.y,z:q.z,col:q.col,k:1-q.t*10,reach:LIGHT_REACH*1.4});}
  for(let k=cand.length-1;k>=0;k--)if(cand[k].k<=0)cand.splice(k,1);
  cand.sort((a,b)=>Math.hypot(a.x-cx,a.y-cy)-Math.hypot(b.x-cx,b.y-cy));
  for(let k=0;k<4;k++){const L=cand[k];if(!L||L.k<=0){DYN.p[k].w=0;continue;}DYN.p[k].set(L.x*S,L.z*S,-L.y*S,L.reach*S);const c=rgb(L.col);DYN.c[k].set(c[0]*L.k*.9,c[1]*L.k*.9,c[2]*L.k*.9);}
  for(const f of foes){if(!f.sp||!f.sp.visible||(f.dead&&!frames(f.k.who,'death').length))continue;const r=sec(f.x,f.y);   /* monsters with no death frames fade by themselves */let v=r>=0?lv.roomLight(r):1;
   for(let k=0;k<4;k++){const L=cand[k];if(!L||L.k<=0)continue;const a=Math.max(0,1-Math.hypot(L.x-f.x,L.y-f.y,L.z-f.z-f.k.h*.5)/L.reach);v+=a*a*L.k*.9;}
   v=Math.min(1.3,Math.max(.18,v));if(f.state==='hurt'&&f.t<.2&&!f.dead)f.sp.material.color.setRGB(v,v*.55,v*.45);else f.sp.material.color.setScalar(v);}}
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;if(running)step(dt);updateLights(dt);
- const bob=running&&(keys.KeyW||keys.KeyS)?Math.sin(clock*9)*1.2:0;
- camera.position.set(P.x*S,(P.z+EYE+bob)*S,-P.y*S);camera.rotation.set(P.pitch,P.yaw-Math.PI/2,0,'YXZ');
+let bobAt=0,crossHit=false,held=false;   /* held: a test is stepping the game by hand */
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000);last=t;if(running&&!held)step(dt);updateLights(dt);
+ const pace=Math.hypot(V.x,V.y);if(running)bobAt+=pace*dt*.026;const bob=running?Math.sin(bobAt)*1.8*Math.min(1,pace/400):0;   /* the view bobs with the stride, more the faster you go */
+ camera.position.set(P.x*S,(P.z+EYE+bob)*S,-P.y*S);camera.rotation.set(P.pitch+P.kick,P.yaw-Math.PI/2,0,'YXZ');sfx.ear(P.x,P.y,P.yaw);
+ if((hitT>0)!==crossHit){crossHit=hitT>0;$('cross').classList.toggle('hit',crossHit);}
  renderer.render(scene,camera);drawHands(t/1000);if($('map').style.display==='block')drawMap();}
 requestAnimationFrame(frame);
 
 function end(won){running=false;firing=false;try{document.exitPointerLock();}catch(e){}
+ if(won)sfx.play('win');const score='<br><br>Kills '+tally.kills+' of '+tally.foes+(tally.rooms?' &middot; Secrets '+tally.secrets+' of '+tally.rooms:'')+' &middot; Time '+A.clock(tally.time);
  $('over').style.display='flex';
- $('over').firstChild.innerHTML=DOOM?(won?`<h1>Through the rift</h1>You cleared ${esc(entry.name)}.<br><button id="again">Play again</button>`:`<h1>You fell in ${esc(entry.name)}</h1><button id="again">Try again</button>`)
-  :won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.<br><button id="again">Play again</button>`
-  :`<h1>You fell in the Kilnworks</h1>Crystals found: ${P.crystals.size} of 5.<br><button id="again">Try again</button>`;
+ $('over').firstChild.innerHTML=DOOM?(won?`<h1>Through the rift</h1>You cleared ${esc(entry.name)}.${score}<br><button id="again">Play again</button>`:`<h1>You fell in ${esc(entry.name)}</h1>${score.slice(8)}<br><button id="again">Try again</button>`)
+  :won?`<h1>The rift opens</h1>You carried all five crystals through the Kilnworks. The demo ends here.${score}<br><button id="again">Play again</button>`
+  :`<h1>You fell in the Kilnworks</h1>Crystals found: ${P.crystals.size} of 5.${score}<br><button id="again">Try again</button>`;
  $('again').onclick=()=>location.reload();}
-if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
+if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map.<br>Ember never runs out. Shards and Rift blast use mana. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
 $('loading').textContent='Ready.';$('go').disabled=false;
-$('go').onclick=()=>{$('over').style.display='none';running=true;try{cv.requestPointerLock();}catch(e){}};
-window.demo={fire:v=>{firing=v;},get firing(){return firing;},P,foes,items,shots,step,get running(){return running;},start(){$('go').onclick();},lv,info};
+$('go').onclick=()=>{$('over').style.display='none';running=true;sfx.start();try{cv.requestPointerLock();}catch(e){}};
+window.demo={hold(v){held=!!v;},fire:v=>{firing=v;},get firing(){return firing;},P,V,foes,items,shots,step,keys,pick,tally,sfx,noise,get running(){return running;},start(){$('go').onclick();},lv,info};
 }
 }
 </script>
