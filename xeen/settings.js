@@ -13,7 +13,7 @@ const BOX=root.RabOptions.store('xeen',{sound:'xeenlab-sound',speech:'xeenlab-sp
 const get=(k,f)=>{const v=live?live[k]:BOX.get(k);return v===undefined?f:v;};
 const keep=(k,v)=>{if(live){live[k]=v;try{localStorage.setItem(KEY,JSON.stringify(live));}catch(e){}}else BOX.set(k,v);};
 const OPTS=[
- {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Full screen',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. The button in the top left corner opens the toolbar, in the frame and in widescreen.'},
+ {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Full screen',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. The button in the top left corner opens the toolbar.'},
  {k:'art',name:'Pictures',c:'Original',r:'Sharper',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
  {k:'look',name:'Looking',c:'Fixed',r:'Free look',why:'Classic keeps your view level. Free look lets you look up and down with the mouse or a drag.'},
  {k:'move',name:'Moving',c:'By square',r:'Free walk',why:'Classic steps one square and turns a quarter at a time, like the original; shops, chests, gates and levers wait for the space bar or a tap on the view, and monsters move when you do. Free walking glides, and things happen as you reach them.'},
@@ -27,13 +27,13 @@ const OPTS=[
  {k:'face',name:'When something attacks',c:'Turn to face',r:'Show where',why:'Turn to face it swings your view round to the attacker. Show where it is keeps your view and flashes a red marker on the side the hit came from (it flashes in both). T, or the round button with four points, faces the last attacker any time.'},
  {k:'films',name:'Films and title screen',c:'Shown',r:'Skipped',why:'Classic: the game opens with its own films, title picture and menus, and ends with its endings, read from your files (the CD\'s INTRO.CC holds most of them). A key, a click or a tap skips a film, but not the endings, which run to their end as in the game. In the other layouts only the endings are shown, and a key passes them.'},
  {k:'keys',name:'Keys',c:'Xeen keys',r:'Alt-combat keys',why:'Alt-combat keys are Might and Magic VI\'s: arrow keys walk (Ctrl+arrows step sideways), Enter switches turn-based on and off, A attacks, S casts the Quick Spell, C casts a spell, Tab picks the next hero, Q shows the quests. With either, U uses an item (a wand, a potion, a scroll). Xeen keys walk with W A S D (Q and E turn), Enter attacks, B switches turn-based, Z casts the Quick Spell, K casts, J shows the quests.'},
- {k:'wide',name:'Full screen layout',c:'Toolbar',r:'Widescreen',why:'Outside Xeen\'s own frame: a toolbar along the top (best on phones), or the party down the left, a compass and buttons over the view, like Might and Magic IX.'},
+ {k:'wide',name:'Full screen layout',c:'Toolbar',r:'Panels',why:'Outside Xeen\'s own frame: a toolbar along the top and nothing else, or bronze panels with the heroes, the map and every button. Under Panels, further down, choose whether they stand round the view or float over it.'},
 ];
 const WHY='The monsters keep their own Xeen strength in every setting: difficulty changes how soon they come for you, how hard they hit, how many join in, whether they go round you (Expert), and how quickly the party recovers. Classic is closest to the original game.';
 /* settings from before they were on the shared panel, and what a new player starts with: it plays as it always has until someone chooses */
 function before(touch){if(BOX.get('panel'))return;let v=BOX.get('old',null);if(v&&typeof v==='object')v=Object.assign({},v);else v=null;
  if(v&&v.panel)return into(v);
- const NEW={films:'c',light:'x',fight:touch?'c':'r',foes:'r',face:'c',screen:'x',keys:touch?'c':'r',art:'c',music:'r'},had=!!v&&typeof v==='object';if(!had)v={};
+ const NEW={films:'c',light:'x',fight:touch?'c':'r',foes:'r',face:'c',screen:'r',keys:touch?'c':'r',art:'c',music:'r'},had=!!v&&typeof v==='object';if(!had)v={};
  if(v.light==='c'&&!v.lightV&&v.move!=='c'&&had)v.light='x';if(v.fight==='x')v.fight='r';if(had&&v.keys===undefined)v.keys='c';
  for(const k of ['art','look','move','light','map','health','fight','foes','screen','face','music','films','keys'])if(v[k]!=='c'&&v[k]!=='r'&&!(v[k]==='x'&&(k==='light'||k==='screen')))v[k]=NEW[k]||'r';
  v.torch=v.light==='r'?'r':'c';if(v.light==='x')v.light='r';v.wide=v.screen==='r'?'r':'c';if(v.screen==='x')v.screen='r';v.panel=1;

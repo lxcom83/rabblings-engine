@@ -2,8 +2,7 @@
    simple   the toolbar along the top, the view filling the screen (phones, and the default)
    classic  Xeen's own frame, read from the player's game files (back.raw), with its buttons (main.icn),
             the party's faces (charNN.fac) and health gems (hpbars.icn); the view sits in the frame's window, 4:3
-   wide     a widescreen layout in the spirit of Might and Magic IX: the view fills the screen, the party
-            down the left, a compass top right, buttons bottom right, using the shared bronze interface art
+   wide     the Rabblings look: bronze panels round the view, or lying over it (wide.js, on a phone phone.js)
    The page hands in what it needs (ctx); nothing here reaches into the page. */
 (function(){
 'use strict';
@@ -22,6 +21,8 @@ function create(ctx){
  /* a phone has places of its own (phone.js) */
  const phone=window.XeenPhone&&ctx.phone?XeenPhone.create(Object.assign({mode:()=>mode,party:ctx.party,purse:ctx.purse,press:ctx.press,act:ctx.act,shown:ctx.shown,film:()=>!!(ctx.film&&ctx.film()),resized:ctx.resized,ready:m=>!!(ctx.ready&&ctx.ready(m)),face:m=>pic(faceFile(m),0),pic:(f,i)=>pic(f,i),buttons:BUTTONS,tips:TIPS,
   frame:()=>{build();return ctx.pal()&&backPic()?frame.querySelector('canvas'):null;},blank:backPic,frameSig:()=>JSON.stringify([ctx.extrasSig&&ctx.extrasSig()])},ctx.phone)):null;
+ /* a computer or a tablet in the Rabblings look (wide.js) */
+ const wide=window.XeenWide&&ctx.wide?XeenWide.create(Object.assign({wide:()=>mode==='wide'&&!(phone&&phone.on()),party:ctx.party,purse:ctx.purse,press:ctx.press,act:ctx.act,shown:ctx.shown,film:()=>!!(ctx.film&&ctx.film()),resized:ctx.resized,face:m=>face(m)},ctx.wide)):null;
  let warned=false,mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
  const pics=new Map();
  const el=(tag,id,cls)=>{const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e;};
@@ -50,12 +51,6 @@ function create(ctx){
   FACE_X.forEach((x,i)=>{const s=el('button',null,'lay-hot');s.dataset.face=i;Object.assign(s.style,{left:x/3.2+'%',top:FACE_Y/2+'%',width:32/3.2+'%',height:40/2+'%'});
    s.onclick=()=>ctx.act('hero'+i);frame.appendChild(s);});
   document.body.appendChild(frame);
-  // wide: party down the left, compass and purse top right, buttons bottom right
-  const w=el('div','lay-wide');w.innerHTML='<div class="party"></div><div class="compass"><div class="ring"></div><b></b></div><div class="purse"></div><div class="dock"></div>';
-  for(const [act,icon] of [['attack','touch/attack'],['cast','touch/cast'],['rest','icons/rest'],['map','icons/map'],['party','icons/party'],['quests','icons/journal']]){
-   const b=el('button');b.dataset.icon=icon;b.textContent=TIPS[act]||act;b.onclick=()=>ctx.act(act);w.querySelector('.dock').appendChild(b);}
-  const ring=window.RabSkin?RabSkin.img('touch','face',''):null;if(ring)w.querySelector('.ring').appendChild(ring);
-  document.body.appendChild(w);if(window.RabSkin)RabSkin.apply(w);
   // the menu button that opens the toolbar in the classic and wide layouts
   const mb=el('button','lay-menu');mb.title='The toolbar';mb.dataset.icon='icons/menu';mb.textContent='Toolbar';mb.onclick=()=>document.body.classList.toggle('bar-open');
   document.body.appendChild(mb);if(window.RabSkin)RabSkin.apply(mb);}
@@ -67,7 +62,7 @@ function create(ctx){
   s.addEventListener('pointerdown',down);s.addEventListener('pointerup',up);s.addEventListener('pointerleave',()=>{if(pressed===b){pressed=null;if(act.startsWith('key:'))release();draw(true);}});}
 
  function draw(force){if(!ctx.pal()||(XeenClock.held&&!force))return;   /* nothing to draw with until the game files are in */
-  if(mode==='classic')drawClassic(force);if(phone&&phone.on()){phone.draw(force);return;}if(mode==='wide')drawWide(force);}
+  if(mode==='classic')drawClassic(force);if(phone&&phone.on()){phone.draw(force);return;}if(wide)wide.draw(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.cond]),pressed&&pressed[2],ctx.extrasSig&&ctx.extrasSig()]);
   if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Press the Rabblings badge and choose the whole window under How it plays.');}return;}
   g.clearRect(0,0,320,200);   /* a sign, or a page of talk, that hung over the view a moment ago */
@@ -75,27 +70,14 @@ function create(ctx){
   for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}
   if(P)P.members.slice(0,6).forEach((m,i)=>{const ff=ctx.faceOf?ctx.faceOf(m):[faceFile(m),0],f=pic(ff[0],ff[1])||pic(faceFile(m),0);if(f)g.drawImage(f,FACE_X[i],FACE_Y);
    const gm=pic('hpbars.icn',gemOf(m));if(gm)g.drawImage(gm,GEM_X[i],GEM_Y);});if(ctx.extras)ctx.extras(g);}
- function drawWide(force){const P=ctx.party(),w=document.getElementById('lay-wide');if(!w)return;
-  const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.sp,m.maxSp,ctx.ready&&ctx.ready(m)]),ctx.facing(),ctx.purse()]);if(!force&&s===sig)return;sig=s;
-  const box=w.querySelector('.party');box.textContent='';
-  if(P)for(const m of P.members){const d=el('div',null,'pc'+(m.hp<=0?' down':'')+(ctx.ready&&ctx.ready(m)?' ready':''));const f=pic(faceFile(m),0);
-   const face=el('div',null,'face');if(f){const c=el('canvas');c.width=32;c.height=32;c.getContext('2d').drawImage(f,0,0);face.appendChild(c);}
-   if(m.hp<=0&&window.RabSkin){const bd=RabSkin.img('conditions','unconscious','down');bd.className='cond';face.appendChild(bd);}
-   const pct=(a,b)=>Math.max(0,Math.min(100,b?a/b*100:0));
-   d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i><span>HP '+esc(m.hp+'/'+m.maxHp)+'</span></div>'+(m.maxSp?'<div class="bar sp"><i></i><span>SP '+esc(m.sp+'/'+m.maxSp)+'</span></div>':'');
-   info.querySelector('.nm').textContent=m.name;info.querySelector('.hp i').style.width=pct(m.hp,m.maxHp)+'%';if(m.maxSp)info.querySelector('.sp i').style.width=pct(m.sp,m.maxSp)+'%';
-   info.title=m.name+' · HP '+m.hp+'/'+m.maxHp+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:'');d.appendChild(info);d.onclick=e=>{if(e.shiftKey||!(ctx.ready&&ctx.ready(m)))ctx.act('party');else if(ctx.pick)ctx.pick(m);};box.appendChild(d);}
-  w.querySelector('.compass b').textContent='NESW'[ctx.facing()]||'';
-  const pu=ctx.purse();w.querySelector('.purse').textContent=pu.gold+' gold · '+pu.gems+' gems · '+pu.food+' food';}
-
  /* where the 3D view goes, in CSS pixels */
- function viewRect(){if(phone&&phone.on())return phone.viewRect();if(mode!=='classic')return {x:0,y:0,w:innerWidth,h:innerHeight};const r=frameRect();
+ function viewRect(){if(phone&&phone.on())return phone.viewRect();if(wide&&wide.on())return wide.viewRect();if(mode!=='classic')return {x:0,y:0,w:innerWidth,h:innerHeight};const r=frameRect();
   return {x:Math.round(r.x+VIEW.x*r.sx),y:Math.round(r.y+VIEW.y*r.sy),w:Math.round(VIEW.w*r.sx),h:Math.round(VIEW.h*r.sy)};}
  /* the frame keeps the 4:3 shape the game was drawn for */
  function frameRect(){const q=phone&&phone.on()&&!(ctx.film&&ctx.film())&&phone.rect();if(q)return q;const W=Math.min(innerWidth,innerHeight*4/3),H=W*3/4;return {x:(innerWidth-W)/2,y:(innerHeight-H)/2,w:W,h:H,sx:W/320,sy:H/200};}
  let lastShow=null;
  function place(){if(!built)return;const show=ctx.shown();if(show!==lastShow){lastShow=show;sig='';setTimeout(()=>{ctx.resized();draw(true);},0);}document.body.classList.toggle('lay-on',show&&mode!=='simple');
-  const ph=!!phone&&show&&phone.place();frame.style.display=show&&mode==='classic'&&(!ph||ctx.phone.windowed())?'block':'none';document.getElementById('lay-wide').style.display=show&&mode==='wide'?'block':'none';
+  const ph=!!phone&&show&&phone.place();frame.style.display=show&&mode==='classic'&&(!ph||ctx.phone.windowed())?'block':'none';if(wide)wide.place();
   if(mode==='classic'){const r=frameRect();Object.assign(frame.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
    const s=document.body.style;s.setProperty('--mapx',Math.round(r.x+MAP.x*r.sx)+'px');s.setProperty('--mapy',Math.round(r.y+MAP.y*r.sy)+'px');
    s.setProperty('--mapw',Math.round(MAP.w*r.sx)+'px');s.setProperty('--maph',Math.round(MAP.h*r.sy)+'px');
@@ -107,16 +89,10 @@ function create(ctx){
  function reset(){pics.clear();back=null;sig='';warned=false;draw(true);}
  setInterval(()=>{place();draw(false);},250);
  addEventListener('resize',()=>{place();draw(true);});
- /* a hero is struck: their portrait flashes red and the damage rises off it, as in Might and Magic VI */
- function hurt(m,dmg){if(phone&&phone.on()){phone.hurt(m,dmg);return;}if(mode!=='wide')return;const P=ctx.party(),i=P?P.members.indexOf(m):-1;if(i<0)return;draw(true);
-  const d=document.querySelectorAll('#lay-wide .party .pc')[i],f=d&&d.querySelector('.face');if(!f)return;const r=f.getBoundingClientRect();
-  /* laid over the portrait from outside, so redrawing the party doesn't cut it short */
-  const face=el('div',null,'lay-hurt');Object.assign(face.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.appendChild(face);
-  const fl=el('div',null,'hurt');face.appendChild(fl);const n=el('div',null,'dmg');n.textContent=String(dmg);face.appendChild(n);
-  if(fl.animate){fl.animate([{opacity:.85},{opacity:0}],{duration:450,easing:'ease-out'});n.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,-26px)',opacity:0}],{duration:900,easing:'ease-out'});}
-  setTimeout(()=>face.remove(),950);}
+ /* a hero is struck: the face flashes red and the damage rises off it, as in Might and Magic VI */
+ function hurt(m,dmg){if(phone&&phone.on())phone.hurt(m,dmg);else if(wide&&wide.on())wide.hurt(m,dmg);}
  /* a hero's face as a small canvas (the turn-order strip uses it) */
  function face(m){const f=m?pic(faceFile(m),0):null;if(!f)return null;const c=document.createElement('canvas');c.width=c.height=32;c.getContext('2d').drawImage(f,0,0);return c;}
- return {set,reset,viewRect,rect:frameRect,face,hurt,get mode(){return mode;},draw,phone};}
+ return {set,reset,viewRect,rect:frameRect,face,hurt,get mode(){return mode;},draw,phone,wide,pic};}
 window.XeenLayout={create};
 })();

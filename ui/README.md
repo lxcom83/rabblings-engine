@@ -50,3 +50,10 @@ On-screen movement for every game that goes by squares: walk, turn a quarter, si
 - The spare keys are the game's: `spare: [{id: 'run', word: 'Run', icon: 'actions/move'}, null]`, and `pad.spare([...])` at any time, so that a fight can put something else there. Left empty they are blank and do nothing.
 - Real buttons, never under 48 pixels, that light when pressed and repeat while held. Call `pad.release()` when a menu opens, so nothing stays held.
 - `node tests/turnpad.js` tries both forms.
+
+## bronze.js: a play screen's parts
+
+What the play screens in the bronze skin share, at every size: a hero's card, the purse, action buttons, the plate with an enemy's life, the parchment that words
+and choices stand on (the page's `#msg` box while `body` has the class `rab-bronze`), a parchment with a table, and the heroes' page. A layout decides where they
+go and gives its own element the classes `rab-play bronze`. World of Xeen has two layouts on it: `xeen/phone.js` and `xeen/wide.js`. How to call each part is at the
+top of the file. Checked by `tests/xeen_wide.js` and `tests/xeen_page.js`.

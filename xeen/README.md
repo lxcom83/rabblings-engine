@@ -68,6 +68,6 @@ Fights live in their own file, `combat.js`, so the way they run can be swapped w
 
 Rabblings menu, How it plays, Screen layout:
 - **Xeen frame (Classic):** the view sits inside Xeen's own stone frame, read from your game files (`back.raw`), with its buttons (`main.icn`), the party's faces (`charNN.fac`) and health gems (`hpbars.icn`), at the 4:3 shape the game was drawn for. The top-right panel shows the game's name; click it for the map. The buttons work: attack, cast, rest, big map, purse, party, the movement arrows, and the purple gem opens Settings. 
-- **Widescreen:** the view fills the screen, the party down the left with health and spell bars (in a row on phones), a compass and the purse top right, and buttons bottom right, in the shared bronze art (`ui/`).
-- **Simple toolbar:** the toolbar along the top, with buttons for casting and quests. The default, and best on phones.
+- **Panels:** the Rabblings screen for computers and tablets (`wide.js`), in the shared bronze art (`ui/bronze.js`, also used by the phone's screens). *Panels* in the Rabblings menu sets them round the view (Framed) or over it (Floating); a small window, or one not clearly wider than high, always floats. New players start here.
+- **Simple toolbar:** the toolbar along the top, with buttons for casting and quests.
 The button in the top left corner opens the toolbar in the other two. While the menu is open the game's own clock (`clock.js`) stands still, and with it monsters, fights, films, windows that wait and all sound; Resume carries on from the same moment. The names of maps, the map list, coordinates and flying are tools for making the page: add `?dev` to the address to see them.

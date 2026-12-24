@@ -70,6 +70,7 @@ const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how
  resume(){for(const k in keys)keys[k]=false;XeenClock.go();speech.go();const c=soundOut();if(c&&c.state==='suspended')c.resume();},
  settings:[
   {id:'diff',tab:'how',label:'Difficulty',type:'choice',def:'classic',options:Object.keys(XeenCombat.DIFF).map(k=>[k,XeenCombat.DIFF[k].name]),get:()=>SET.diff,set:v=>{SET.diff=v;},note:XeenSettings.WHY},
+  {id:'panels',tab:'how',label:'Panels',type:'choice',def:'framed',options:[['framed','Framed'],['floating','Floating']],get:()=>XeenSettings.get('panels','framed'),set:v=>{XeenSettings.keep('panels',v);seeIt();xeenLayout.draw(true);},note:'With Full screen layout on Panels: they stand round the view, or lie over a view that fills the window. A window that is small or higher than wide always has them float.'},
   {id:'sound',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>snd.on,set:v=>setSound(v),note:'Everything at once: effects, music and speech. N does the same.'},
   {id:'music',tab:'sound',label:'Music',type:'toggle',def:true,get:()=>SET.music!=='c',set:v=>{SET.music=v?'r':'c';applySet('music');},note:'The game\'s own songs, played on a synth made to sound like the card they were written for.'},
   {id:'speech',tab:'sound',label:'Speech',type:'toggle',def:true,get:()=>speechOn,set:v=>setSpeech(v),note:'The CD\'s spoken lines, when its MUSIC folder is among your files.'},
@@ -85,7 +86,7 @@ const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how
  get fade(){return !made||noMargin();}});
 const noMargin=()=>{if(xeenLayout.phone&&xeenLayout.phone.on())return false;const q=xeenLayout.rect();return SET.screen==='c'&&!!side&&innerWidth-q.x-q.w<64&&q.y<64;};
 /* with no margin the top corners are taken, by the Map button and our own Toolbar button: the badge goes to the nearest free corner, the bare stone under the arrows (row 189 of the frame's 200 and below) */
-const COARSE=matchMedia('(pointer:coarse)'),seatBadge=()=>{if(xeenLayout.phone&&xeenLayout.phone.on())return;if(!made||!noMargin()){MENU.seat(null);return;}
+const COARSE=matchMedia('(pointer:coarse)'),seatBadge=()=>{if(xeenLayout.phone&&xeenLayout.phone.on()||xeenLayout.wide&&xeenLayout.wide.on())return;if(!made||!noMargin()){MENU.seat(null);return;}
  const q=xeenLayout.rect(),h=Math.max(COARSE.matches?44:28,innerHeight-(q.y+q.h*189/200));MENU.seat({x:innerWidth-64,y:innerHeight-h,w:64,h},Math.min(COARSE.matches?44:48,h));};
 addEventListener('resize',()=>setTimeout(seatBadge,0));setInterval(()=>{seatBadge();if(made&&!noMargin())MENU.badge.classList.remove('away');},300);
 const DEV=document.body.classList.contains('dev');   /* ?dev in the address: tools for making the page */
@@ -219,12 +220,16 @@ function tell(t){if(!t)return;const e=$('toast');const now=XeenClock.now();
  e.textContent=(now-toastAt<1500&&e.style.display==='block'&&e.textContent.length<200)?e.textContent+' · '+t:t;toastAt=now;e.style.display='block';XeenClock.cancel(toastT);toastT=XeenClock.later(()=>e.style.display='none',3500);}
 /* a key still held from before answers nothing */
 const heldOn=e=>{if(!e.repeat)return false;e.preventDefault();e.stopImmediatePropagation();return true;};
-function say(title,text,ask){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
+/* the face of whoever speaks, from the player's files, beside the words; the mouth moves while the line is spoken, or about as long as it takes to read */
+function faceOn(n,text){const m=$('msg'),old=m.querySelector('.face');if(old)old.remove();m.classList.remove('fight');if(n==null||!document.body.classList.contains('rab-bronze'))return;const f='face'+String(n).padStart(2,'0')+'.fac',p=xeenLayout.pic(f,0);if(!p)return;
+ const box=document.createElement('div'),c=document.createElement('canvas');box.className='face';c.width=p.width;c.height=p.height;box.appendChild(c);m.insertBefore(box,m.firstChild);const until=XeenClock.now()+Math.min(6000,(text||'').length*45);
+ const show=()=>{if(!box.isConnected)return;const talks=speech.speaking()||XeenClock.now()<until,q=talks&&xeenLayout.pic(f,smithRnd(0,3))||p,g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(q,0,0);if(m.style.display!=='none')XeenClock.later(show,165);};show();}
+function say(title,text,ask,face){return new Promise(res=>{const m=$('msg');faceOn(face,text);m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
  m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';m.classList.add('open');
  if(document.exitPointerLock)document.exitPointerLock();
  const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';m.classList.remove('open');game.closeMsg=null;res(v);};game.closeMsg=done;
  const btn=(l,v)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>done(v);bb.appendChild(b);};
- if(ask){btn('Yes (Y)',0);btn('No (N)',1);}else btn('Continue (Space)',1);layoutButtons(bb,ask?2:1);
+ const plain=document.body.classList.contains('rab-bronze');if(ask){btn(plain?'Yes':'Yes (Y)',0);btn(plain?'No':'No (N)',1);}else btn(plain?'Continue':'Continue (Space)',1);layoutButtons(bb,ask?2:1);
  /* a key that closes the box stops there, so Enter doesn't also attack and Esc doesn't also leave turn-based */
  const kh=e=>{if(heldOn(e))return;const stop=v=>{e.preventDefault();e.stopImmediatePropagation();done(v);};if(ask&&e.code==='KeyY')stop(0);else if(ask&&(e.code==='KeyN'||e.code==='Escape'))stop(1);
   else if(!ask&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape'))stop(1);};
@@ -466,7 +471,7 @@ async function gearMenu(m){const P=play();if(!P.pack)P.pack=[];if(!m.gear)m.gear
  finally{game.busy=false;}}
 const esc=XeenSettings.esc;
 function gem(m){const r=m.maxHp?m.hp/m.maxHp:0;return r<=0?'⬤ down':r<.34?'🔴 badly hurt':r<.75?'🟡 hurt':'🟢 healthy';}
-function showParty(who){if(side&&!classic.on()&&xeenLayout.phone&&xeenLayout.phone.on()){if(!game.busy&&!menuOpen()){sharePack();xeenLayout.phone.heroes(typeof who==='number'?who:0);}return;}if(side&&classic.on()&&!game.busy&&!menuOpen()){actOn('party');return;}if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
+function showParty(who){if(side&&!classic.on()&&xeenLayout.wide&&xeenLayout.wide.on()){if(!game.busy&&!menuOpen()){sharePack();xeenLayout.wide.heroes(typeof who==='number'?who:0);}return;}if(side&&!classic.on()&&xeenLayout.phone&&xeenLayout.phone.on()){if(!game.busy&&!menuOpen()){sharePack();xeenLayout.phone.heroes(typeof who==='number'?who:0);}return;}if(side&&classic.on()&&!game.busy&&!menuOpen()){actOn('party');return;}if(!side||game.busy||$('party').style.display==='block')return;const P=play(),el=$('party');
  if(document.exitPointerLock)document.exitPointerLock();
  el.querySelector('.money').textContent=P.gold+' gold · '+P.gems+' gems'+(P.food?' · '+P.food+' food':'')+(P.exp?' · '+P.exp+' experience':'');
  el.querySelector('.ms').innerHTML=P.party&&P.party.members.length?P.party.members.map((m,mi)=>`<div class="m"><h4>${esc(m.name)} <button class="gearbtn" data-i="${mi}">Gear</button>${P.party.members.length>1?`<button class="gearbtn swapbtn" data-i="${mi}" title="${esc(SWAP_TIP)}">Swap</button>`:''}</h4>
@@ -495,10 +500,10 @@ function layoutButtons(bb,n){const max=innerWidth<520?2:3;let cols;
  if(n>1&&n%cols>1)cols=2;
  bb.style.gridTemplateColumns=n===1?'minmax(0,max-content)':'repeat('+cols+',minmax(0,1fr))';bb.style.justifyContent=n===1?'end':'';
  if(n>1&&n%cols===1&&bb.lastElementChild)bb.lastElementChild.style.gridColumn='1 / -1';}
-function choose(title,text,opts,noEsc){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').style.display=title?'':'none';
+function choose(title,text,opts,noEsc){return new Promise(res=>{const m=$('msg');m.querySelector('h3').textContent=title||'';m.querySelector('h3').dataset.w='';m.querySelector('h3').style.display=title?'':'none';
  m.querySelector('.t').textContent=text||'';const bb=m.querySelector('.b');bb.innerHTML='';m.style.display='block';m.classList.add('open');if(document.exitPointerLock)document.exitPointerLock();
  const done=v=>{removeEventListener('keydown',kh,true);m.style.display='none';m.classList.remove('open');game.closeMsg=null;res(v);};game.closeMsg=()=>done(opts.length-1);
- opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(opts.length>1?(i+1)+'. ':'')+o;b.onclick=()=>done(i);if(FIGHT_SIGN[o]&&xeenLayout.phone&&xeenLayout.phone.on()){const s=RabSkin.img(...FIGHT_SIGN[o].split('/'),'');s.className='';b.textContent=o;b.prepend(s);}bb.appendChild(b);});layoutButtons(bb,opts.length);
+ opts.forEach((o,i)=>{const b=document.createElement('button');b.textContent=(opts.length>1&&!document.body.classList.contains('rab-bronze')?(i+1)+'. ':'')+o;b.onclick=()=>done(i);if(FIGHT_SIGN[o]&&document.body.classList.contains('rab-bronze')){const s=RabSkin.img(...FIGHT_SIGN[o].split('/'),'');s.className='';b.textContent=o;b.prepend(s);}bb.appendChild(b);});layoutButtons(bb,opts.length);faceOn(null);{const F=opts[0]==='Fight';m.classList.toggle('fight',F);game.fightsNow=!F||opts.length<2?null:title.replace(/ \(.*/,'');}
  const kh=e=>{if(heldOn(e))return;const n=+e.key;if(n>=1&&n<=opts.length){e.preventDefault();e.stopImmediatePropagation();done(n-1);}else if(e.code==='Escape'&&!noEsc){e.preventDefault();e.stopImmediatePropagation();done(opts.length-1);}};
  addEventListener('keydown',kh,true);for(const k in keys)keys[k]=false;});}
 /* a line of text from the player (a name): Enter keeps it, Esc goes back */
@@ -990,19 +995,35 @@ const PHONE={
    stats:XEEN.STATS.slice(0,7).map((s,i)=>[s,statNow(m,i),statNow(m,i,true)]),resist:[[11,'Fire'],[13,'Cold'],[12,'Electricity'],[14,'Poison'],[15,'Energy'],[16,'Magic']].map(([k,w])=>[w,resistNow(m,k)]),
    skills:H.skills(m).map(k=>k===0?'Thievery '+H.thievery(m):H.skillName(k)),worn:gear.filter(g=>g.worn).map(named),carried:gear.filter(g=>!g.worn).map(named),caster:H.caster(m),spells:knownSpells(m).slice().sort(),awards:H.awardLines(m).map(t=>XeenProgram.plain?XeenProgram.plain(t):t.replace(/\x0c(\d\d|d)|\x03.|[\x09\x0b]\d\d\d|[\x00-\x1f]/g,'').trim()).filter(Boolean),
    party:[['Gold',P.gold|0],['In the bank',n(P.bank)],['Gems',n(P.gems)],['Gems, bank',n(P.bankGems)],['Food',P.food|0],['Days of food',days]]};}};
+/* what the computer's and the tablet's layout (wide.js) asks beyond that */
+const clockText=()=>{const P=play(),t=P.minutes==null?480:P.minutes;return 'Day '+(P.day||1)+' · '+((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0')+(t<720?' am':' pm');};
+const lately=()=>$('toast').style.display==='block'?$('toast').textContent:'';
+/* the page behind Info: the original's quick reference and its information window in one */
+function overview(){const P=play(),n=v=>Number(v||0),S=(k,w)=>buff(k)?[[w,buff(k)===true?'':buff(k)]]:[],days=Math.floor((P.food|0)/Math.max(1,P.party.members.length)/3);
+ return {title:mapName(hereMaze().id)||'Quick reference',when:clockText()+' · year '+(P.year||0),head:['','Class','Level','Life','Spells','Armour','Condition'],
+  rows:P.party.members.map(m=>[m.name,m.cls,m.level+(m.levelTemp|0),Math.max(0,m.hp)+'/'+m.maxHp,m.maxSp?m.sp+'/'+m.maxSp:'',armourClass(m),condList(m).join(', ')||(m.hp<1?'Unconscious':'Good')]),
+  lists:[['Party',[['Gold',P.gold|0],['Gems',n(P.gems)],['Food',P.food|0],['Days of food',days]]],['Spells at work',[...(P.light?[['Light','']]:[]),...S('fire','Fire'),...S('electricity','Electricity'),...S('cold','Cold'),...S('poison','Poison'),...S('levitate','Levitate'),...S('water','Walk on Water'),...S('bless','Blessed'),...S('shield','Power Shield'),...S('holy','Holy Bonus'),...S('hero','Heroism'),...(P.eye?[['Clairvoyance','']]:[]),...(P.wizardEye?[['Wizard Eye','']]:[])]]]};}
+const WIDE=Object.assign({},PHONE,{badge:(q,n)=>MENU.seat(q,n),floating:()=>XeenSettings.get('panels','framed')==='floating',place:()=>{const m=side&&area&&hereMaze();return m?mapName(m.id)||'':'';},way:()=>FACING[facing()],when:()=>side?clockText():'',about:m=>m.race+' '+m.cls,last:()=>$('toast').textContent,fresh:()=>!!lately(),overview,dismiss:async i=>{const P=play(),m=P.party.members[i];if(!m)return;if(P.party.members.length<2){toast('Someone has to stay.');showParty(i);return;}game.busy=true;let c;try{c=await choose('Dismiss '+m.name+'?','He or she waits at the tavern, belongings and all.',['Dismiss','Back']);}finally{game.busy=false;}if(c===0){rosterOf(P).push(P.party.members.splice(P.party.members.indexOf(m),1)[0]);saveGame();i=0;}showParty(i);},
+ menuWords:w=>{const h=$('msg').querySelector('h3');if($('msg').classList.contains('fight')&&w&&h.dataset.w!==w){h.dataset.w=w;h.innerHTML=w;}},
+ buttons:()=>{const w=world&&!fighting()&&wallAhead(),shut=w&&w.shut;return [shut?{id:'bash',word:'Bash',tip:'Break it open'}:{id:'attack',icon:'actions/attack',word:'Attack'},{id:'cast',icon:'actions/cast',word:'Cast'},{id:'use',icon:'touch/use',word:'Use',tip:'Open, read or take what is here'},{id:'rest',icon:'icons/rest',word:'Rest'},{id:'item',icon:'actions/item',word:'Items'},{id:'party',icon:'icons/party',word:'Heroes'},
+  {id:'quests',icon:'icons/journal',word:'Quests'},{id:'map',icon:'icons/map',word:'Map',on:bigMap},{id:'wait',icon:'actions/wait',word:'Wait'},{id:'run',icon:'actions/move',word:'Run',on:!!game.run},{id:'info',icon:'actions/inspect',word:'Info'},{id:'settings',icon:'icons/settings',word:'Menu'}];},
+ /* a fight: whose turn, the choices, and the enemy whose life shows on top */
+ fight:()=>{if(!side||!world)return null;const menu=combat.menuOn,real=!menu&&fighting();if(!menu&&!real)return null;const f=menu?(combat.foes||[]).find(x=>x.hp>0):combat.target()&&{name:combat.target().userData.stats.name,sp:combat.target()},who=menu?play().party.members.find(m=>m.name===game.fightsNow):combat.who();
+  const u=f&&f.sp.userData,foe=f?{name:u.stats.name,hp:u.hp===undefined?u.stats.hp:u.hp,max:Math.max(1,u.stats.hp)}:null,turn=who?who.name+' to act':combat.turnOn?'The monsters act':'';
+  return {menu,who,foe,words:[lately(),turn],list:[{id:'attack',icon:'actions/attack',word:'Fight'},{id:'cast',icon:'actions/cast',word:'Cast'},{id:'block',icon:'actions/guard',word:'Block',tip:'Shield up until this hero\'s next go'},{id:'flee',icon:'actions/flee',word:'Flee',tip:'One time in two the party gets away'}]};}});
 const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,logo:()=>side&&side.key==='swords'?'#659':null,pal:()=>pal,facing,extras:g=>classic.extras(g),extrasSig:()=>classic.extrasSig(),faceOf:m=>classic.H.faceOf(m),say:t=>toast(t),ready:m=>combat.style()==='mm6'&&combat.isReady(m),pick:m=>combat.pick(m),resized:()=>resize(),
  shown:()=>$('load').style.display==='none'&&!!side,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
  purse:()=>{if(!side)return {gold:0,gems:0,food:0};const P=play();return {gold:P.gold||0,gems:P.gems||0,food:P.food||0};},   /* nothing to count before the files are in */
  press:(k,on)=>{const c='T'+k;if(on){goDown(c);keys[c]=true;drop.delete(c);fresh.add(c);}else letGo(c);},   /* the quickest tap still counts as a step */
- act:a=>actOn(a),film:()=>!!(window.xeenOpening&&xeenOpening.player.on),phone:PHONE});
+ act:a=>actOn(a),film:()=>!!(window.xeenOpening&&xeenOpening.player.on),phone:PHONE,wide:WIDE});
 function actOn(a){if(classic.on()&&!game.busy&&!menuOpen()){if(a==='party'){sharePack();classicly(c=>c.hero.sheet(0));return;}if(/^hero\d$/.test(a)){const i=+a[4];if(i<play().party.members.length){sharePack();classicly(c=>c.hero.sheet(i));}return;}
   if(a==='quests'){classicly(c=>c.hero.notes(0));return;}if(a==='info'){classicly(c=>c.hero.info());return;}if(a==='settings'){classicPanel();return;}if(a==='dismiss'){dismissHero();return;}if(a==='quick'){classicly(c=>c.hero.quick());return;}}
  if(a==='wait'){if(combat.turnOn)combat.wait();else waitHere();return;}if(a==='use'){useHere();return;}if(a==='item'){useItem();return;}if(a==='spell'){combat.quick();return;}if(a==='face'){combat.faceKey();return;}if(a==='turns'){combat.toggleTurns();return;}if(a==='run'){game.run=!game.run;return;}
- if(a==='shoot'){combat.attack();return;}
+ if(a==='shoot'){combat.attack();return;}if(a==='block'){combat.block();return;}if(a==='flee'){combat.flee();return;}
  if(/^hero\d$/.test(a))a='party';if(a==='attack')combat.attack();else if(a==='cast'){if(combat.style()==='mm6'&&(combat.threat()||combat.turnOn))combat.cast();else if(game.busy)combat.attack();else castMenu();}
   else if(a==='rest')rest();else if(a==='map')toggleMap();else if(a==='panel'){if(!mapKnown())toast('No one in the party is a Cartographer.');else game.panelMap=!game.panelMap;}else if(a==='party')showParty();else if(a==='settings')MENU.open('how');
-  else if(a==='info')infoText();
+   else if(a==='info'){if(xeenLayout.wide&&xeenLayout.wide.on()){if(!game.busy&&!menuOpen())xeenLayout.wide.info();}else infoText();}
   else if(a==='dismiss')toast('Visit a tavern in town to hire, dismiss or make characters.');else if(a==='quests')questList();else if(a==='bash')bashAhead();}
 /* where the party stands after signing out of a tavern's book: map: x, y, facing ((game) 2e1c and 153c:0c3a; Swords 1454:0d0a) */
 const INN_DOOR={clouds:{28:[18,4,3],30:[19,16,3],49:[11,12,3]},dark:{29:[17,24,3],31:[14,13,1],37:[9,4,2]},swords:{49:[9,2,3],53:[13,1,1],63:[13,1,2],92:[10,1,1]}};
@@ -1287,7 +1308,7 @@ async function runLines(sq,start,depth){
     if(talk){if(l.op===1)talk.message(raw(p[0]));else await talk.pages(l.op===41?12:11,raw(p[0]));if(gen!==game.gen)return;game.lastText=tx(p[0]);break;}
     const t=tx(p[0]),n=byLine.get(pc+1),q=!!(n&&n.op===9&&n.p[0]===0x2c&&n.p[1]===0);game.lastText=t;game.answer=t?await say('',t,q):1;game.asked=q;break;}
    case 2:case 3:case 4:if(talk){talk.sign(l.op,raw(p[0]));break;}toast(tx(p[0]));break;                       // door and sign text
-   case 5:{const ask=!p[3];if(talk){const r=await talk.person(raw(p[0]),raw(p[1]),p[2],ask,p[3]===2);if(gen!==game.gen)return;if(ask&&r)next=p[4];break;}game.lastText=tx(p[1]);if(p[3]===2)toast(tx(p[1]));else{game.answer=await say(tx(p[0]),tx(p[1]),ask);speech.stop();game.asked=ask;}if(ask&&game.answer===0)next=p[4];break;}   // a person speaks; 0: asks, and Yes goes on at another line
+   case 5:{const ask=!p[3];if(talk){const r=await talk.person(raw(p[0]),raw(p[1]),p[2],ask,p[3]===2);if(gen!==game.gen)return;if(ask&&r)next=p[4];break;}game.lastText=tx(p[1]);if(p[3]===2)toast(tx(p[1]));else{game.answer=await say(tx(p[0]),tx(p[1]),ask,p[2]);speech.stop();game.asked=ask;}if(ask&&game.answer===0)next=p[4];break;}   // a person speaks; 0: asks, and Yes goes on at another line
    case 7:case 31:{if(gen!==game.gen)return;const s8=v=>v>127?v-256:v;let id=p[0],x=s8(p[1]),y=s8(p[2]),dir=-1,run=false;
     if(!id){const e=game.mirror;if(!e)break;adlib.play(adlib.N.away);id=e.map;x=e.x;y=e.y;dir=e.dir;run=!e.x&&!e.y;if(e.name==='dragon tower'&&side.key==='clouds'){id=13;x=10;y=5;dir=2;run=false;}}   /* a mirror's place (0,0: the map's own arrival square) */
     const to=game.flip===1?'dark':game.flip===0?'clouds':null;
@@ -1414,7 +1435,7 @@ renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[..
 $('tatk').onclick=()=>combat.attack();$('tface').onclick=()=>combat.faceKey();
 $('run').onclick=()=>{game.run=!game.run;$('run').classList.toggle('on',game.run);};
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys['T'+k]=true;});b.addEventListener('touchend',()=>keys['T'+k]=false);b.addEventListener('touchcancel',()=>keys['T'+k]=false);}
-const FIGHT_SIGN={Fight:'actions/attack',Cast:'actions/cast',Block:'actions/guard',Run:'actions/flee',Attack:'actions/attack'};
+const FIGHT_SIGN={Fight:'actions/attack',Cast:'actions/cast',Block:'actions/guard',Flee:'actions/flee',Attack:'actions/attack'};
 function toggleFly(){player.fly=!player.fly;$('fly').textContent='Fly: '+(player.fly?'on':'off');if(!player.fly)player.y=groundY(player.x,player.z)+build3d.eye;}
 $('fly').onclick=toggleFly;$('mapbtn').onclick=toggleMap;$('partybtn').onclick=()=>showParty();$('restbtn').onclick=()=>rest();$('castbtn').onclick=()=>xeenLayout&&actOn('cast');$('questbtn').onclick=()=>questList();$('sndbtn').onclick=()=>setSound(!snd.on);soundButton();
 
@@ -1422,18 +1443,18 @@ $('fly').onclick=toggleFly;$('mapbtn').onclick=toggleMap;$('partybtn').onclick=(
 let bigMap=false;const mini=$('mini'),mg=mini.getContext('2d');let miniBase=null;
 const SURF_COL={water:'#2a5db0',dwater:'#1b3d80',dirt:'#8a6a40',grass:'#4c8c34',snow:'#e8eef4',swamp:'#4f5b2a',lava:'#d0441a',desert:'#d6b46a',road:'#9a8a70',tflr:'#776655',sky:'#8fb8e8',croad:'#8a8a8a',sewer:'#4b5040',cloud:'#dfe8f4',scortch:'#5a3020',space:'#05050a'};
 function drawMiniBase(){const W=area.w,H=area.h,c=document.createElement('canvas');c.width=W*4;c.height=H*4;const g=c.getContext('2d');
- g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
+ g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);const K=document.body.classList.contains('rab-bronze')?['#1c1915','#4d6166','#393229','#e08a3c','#e6d6a8']:['#2a2238','#2a4a6a','#3d3550','#e0a040','#d8d0ff'];   /* rock, floor, ground, door, wall: on the bronze screens in their own colours */
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const cl=cellAt(x,y);if(!cl)continue;const px=x*4,py=(H-1-y)*4,q=cl.sq;
   if(area.outdoors){const s=XEEN.SURFACES[cl.maze.surfaceTypes[q.surface]];g.fillStyle=SURF_COL[s]||'#555';g.fillRect(px,py,4,4);
    const e=sceneryOf(cl);if(e){g.fillStyle=MOUNTAIN.test(e)?'#6b4a30':'#1f5a1f';g.fillRect(px+1,py+1,2,2);}
    if(q.feature){g.fillStyle='#ffd23f';g.fillRect(px+1,py+1,2,2);}}
-  else{if(world.blocked[y*W+x]){g.fillStyle='#2a2238';g.fillRect(px,py,4,4);continue;}
-   g.fillStyle=q.floor?'#2a4a6a':'#3d3550';g.fillRect(px,py,4,4);
-   const line=(t,x0,y0,x1,y1)=>{if(!t)return;g.fillStyle=passable(t)?'#e0a040':'#d8d0ff';g.fillRect(px+x0,py+y0,x1,y1);};
+  else{if(world.blocked[y*W+x]){g.fillStyle=K[0];g.fillRect(px,py,4,4);continue;}
+   g.fillStyle=q.floor?K[1]:K[2];g.fillRect(px,py,4,4);
+   const line=(t,x0,y0,x1,y1)=>{if(!t)return;g.fillStyle=passable(t)?K[3]:K[4];g.fillRect(px+x0,py+y0,x1,y1);};
    line(q.north,0,0,4,1);line(q.south,0,3,4,1);line(q.west,0,0,1,4);line(q.east,3,0,1,4);}}
- miniBase=c;}
-function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!mapKnown()||(SET.screen==='c'&&!game.panelMap));if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}document.body.classList.toggle('map-big',bigMap);if(shut)return;}
- const full=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?130:220),[sw,sh]=(xeenLayout.phone&&xeenLayout.phone.on()&&xeenLayout.phone.mapSize(bigMap))||[full,full],size=Math.min(sw,sh);
+ c.bronze=document.body.classList.contains('rab-bronze');miniBase=c;}
+function drawMini(){if(!miniBase)return;if(miniBase.bronze!==document.body.classList.contains('rab-bronze'))drawMiniBase();{const shut=!bigMap&&SET.map==='c'&&(!mapKnown()||(SET.screen==='c'&&!game.panelMap));if(mini.dataset.shut!==String(shut)){mini.dataset.shut=String(shut);document.body.classList.toggle('map-shut',shut);}document.body.classList.toggle('map-big',bigMap);if(shut)return;}
+ const full=bigMap?Math.min(innerWidth,innerHeight)-80:(matchMedia('(pointer:coarse)').matches?130:220),[sw,sh]=(xeenLayout.phone&&xeenLayout.phone.on()?xeenLayout.phone.mapSize(bigMap):xeenLayout.wide&&xeenLayout.wide.on()&&xeenLayout.wide.mapSize(bigMap))||[full,full],size=Math.min(sw,sh);
  if(mini.width!==sw||mini.height!==sh){mini.width=sw;mini.height=sh;mini.style.width=sw+'px';mini.style.height=sh+'px';}
  const W=area.w,H=area.h,pxs=bigMap?size/Math.max(W,H):Math.max(6,sw/W,sh/H),px=player.x/S,py=H-(-player.z/S);
  mg.imageSmoothingEnabled=false;mg.fillStyle='#000';mg.fillRect(0,0,sw,sh);
