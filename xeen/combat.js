@@ -306,13 +306,16 @@ function create(ctx){
  // ---------- the strip along the bottom in a Day of the Destroyer fight ----------
  /* monsters close enough to get at the party (no resting, the strip shows) */
  function threat(){return nearFoes(D().engage+1).some(sp=>!sp.userData.dead&&(reach(sp)||clear(sp)));}
- function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat());
+ function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat()),B=document.body.classList,frame=B.contains('lay-classic')&&B.contains('lay-on');
+  /* in Xeen's frame a light round the face tells whose turn it is */
+  {const at=show&&frame?party().indexOf(who()):-1;for(const f of document.querySelectorAll('#lay-classic .lay-hot[data-face]'))f.classList.toggle('acts',+f.dataset.face===at);}
   if(!show){el.style.display='none';if(M.inFight&&!M.quietAt)M.quietAt=now();if(M.quietAt&&now()-M.quietAt>10000)M.inFight=false;return;}M.quietAt=0;const act=who();
   /* the key reminders show for the first few fights, then step aside (Might and Magic VI shows none) */
   if(!M.inFight){M.inFight=true;M.fights=(+window.XeenSettings.get('fights',0)||0)+1;window.XeenSettings.keep('fights',M.fights);}
-  const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');
-  if(!hints&&wide){el.style.display='none';return;}
+  const hints=(M.fights||1)<=3||M.turns,wide=B.contains('lay-wide');
+  if(!hints&&(wide||frame)){el.style.display='none';return;}
   const head=M.turns?(Q.cur?'Turn-based: '+esc(Q.cur.name)+'\'s turn':'Turn-based: the monsters act'):'Real time';
+  if(frame){el.innerHTML='<div class="h">'+(M.turns?(Q.cur?esc(Q.cur.name)+'\'s turn':'The monsters act'):'Real time<span class="k">&nbsp;· '+(ctx.set('keys')==='r'?'A':'Enter')+' attacks</span><span class="tc">&nbsp;· tap a monster</span>')+'</div>';el.style.display='block';return;}   /* the faces and gems are there already */
   el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · '+(ctx.set('keys')==='r'?'A/click: attack · S/right-click: Quick Spell · C: spells · Tab: next hero · '+(M.turns?'Enter or Esc: real time · X: wait':'Enter: turns'):'Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns'))+'</span><span class="tc"> · the attack button, or tap a monster</span></div>'+
    party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+esc(m.name)+' '+(m.hp>0?esc(m.hp+'/'+m.maxHp):'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+esc(m.quick):'')+'</span>';}).join('');
   el.style.display='block';}
