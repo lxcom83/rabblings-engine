@@ -148,7 +148,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     const g=[[TP[0]-1200,TP[1]],[TP[0],TP[1]-1200],[TP[0]+1200,TP[1]],[TP[0],TP[1]+1200]].map(p=>air(p,1000));
     enemy(foeFighters,1+(rnd()<.6?1:0),g[0].clone(),facing(TP,f),{route:g,loop:true,sight:2200});
     {/* in from our side, but never more than 7 km out: a target deep behind their lines is begun over them */const dx=f[0]-TP[0],dz=f[1]-TP[1],L=Math.hypot(dx,dz)||1,go=Math.min(L+2500,7000);startAt=L+2500<=7000?behind(TP,f,2500):[TP[0]+dx/L*go,TP[1]+dz/L*go];}startTo=TP;}
-  function squash(ob){for(const r of ob.ranges||[]){const a=r.mesh.geometry.attributes.position;for(let i=r.start;i<r.start+r.count;i++)a.setY(i,ob.y+(a.getY(i)-ob.y)*.12);a.needsUpdate=true;}}
+  const squashed=[];function squash(ob){for(const r of ob.ranges||[]){const a=r.mesh.geometry.attributes.position;if(!r.orig){r.orig=new Float32Array(r.count);for(let i=0;i<r.count;i++)r.orig[i]=a.getY(r.start+i);squashed.push(r);}for(let i=r.start;i<r.start+r.count;i++)a.setY(i,ob.y+(r.orig[i-r.start]-ob.y)*.12);a.needsUpdate=true;}}
   /* the player and the wingmen */
   if(!inMap(startAt,800))startAt=[Math.max(800,Math.min(size[0]-800,startAt[0])),Math.min(-800,Math.max(-size[1]+800,startAt[1]))];
   /* home: well back over our side, behind the front point nearest the start */
@@ -227,7 +227,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     M.result={grade,success:grade>=5,short:grade>=5?'success':grade>=4?'inconclusive':'failed',lines,numbers:n,time:M.time};
     if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
   M.finish=finish;
-  M.end=()=>{for(const c of cables){scene.remove(c.l);c.l.geometry.dispose();c.l.material.dispose();}ground.clear();fight.onKill=null;if(fight.setGround)fight.setGround(null);};
+  M.end=()=>{/* buildings knocked flat stand again for the next mission */for(const r of squashed){const a=r.mesh.geometry.attributes.position;for(let i=0;i<r.count;i++)a.setY(r.start+i,r.orig[i]);a.needsUpdate=true;r.orig=null;}squashed.length=0;for(const c of cables){scene.remove(c.l);c.l.geometry.dispose();c.l.material.dispose();}ground.clear();fight.onKill=null;if(fight.setGround)fight.setGround(null);};
   M.drop=()=>ground.drop(me);
   return M;}
 

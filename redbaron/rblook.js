@@ -87,9 +87,9 @@ function frame(renderer,scene,camera,land){const THREE=root.THREE,now=(root.perf
 function label(){const b=root.document&&document.getElementById('lookb');if(b&&HOW)b.textContent=HOW.mode()==='c'?'Classic':'Rabblings';}
 function toggle(){if(HOW){HOW.all(HOW.mode()==='c'?'r':'c');label();}}
 if(root.document&&HOW){const add=()=>{const bar=document.getElementById('flybar');if(!bar||document.getElementById('lookb'))return;const b=document.createElement('button');b.id='lookb';
-    b.title='The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds and haze. Press to change (L).';b.onclick=toggle;bar.append(b);label();};
+    b.title='The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds and haze. Press to change (L, outside the cockpit).';b.onclick=toggle;bar.append(b);label();};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
-  root.addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&lands.some(L=>L.land.group.visible&&L.land.group.parent)&&!/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))toggle();});}
+  root.addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!(root.RabRBPit&&root.RabRBPit.active)&&lands.some(L=>L.land.group.visible&&L.land.group.parent)&&!/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))toggle();});}
 const api={get how(){return HOW;},OPTS,frame,detail,toggle,lands};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBLook=api;
 })(typeof window!=='undefined'?window:globalThis);
