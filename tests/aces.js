@@ -121,8 +121,10 @@ else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs
  {const Pit=require('../aces/aoepit.js'),sc=Pit.script(all.get('spit_ix.ttm')),g=R.gauges(all.get('spit_ix.gau'));
   check(sc.palette==='spit_ix.pal'&&sc.views.length>5&&sc.views[0].some(d=>/^panel/.test(d.file))&&sc.views[0].some(d=>d.flip),'the Spitfire\'s cockpit script: its palette, its views, the view ahead with a panel and mirrored struts');
   check(g.list.length===14&&g.list[0].file==='gamphus.bmp'&&g.list[0].kind===5&&g.list[0].x===87,'its instrument panel: 14 instruments, the speed dial first');
-  let ok=0;for(const id of R.AIRCRAFT){try{const c=Pit.compose(all,id);let n=0;for(const v of c.px)if(v)n++;if(n>20000&&c.gauges.length>8)ok++;}catch(e){}}
+  let ok=0,lent=0;for(const id of R.AIRCRAFT){try{const c=Pit.compose(all,id);let n=0;for(const v of c.px)if(v)n++;if(n>20000&&c.gauges.length>8){if(c.borrowed)lent++;else ok++;}}catch(e){}}
   check(ok===16,'16 aircraft have a cockpit of their own that comes together ('+ok+')');
+  {const none=['JU_88','B26','B25_D','B17_G','B24_J'].filter(id=>!['.ttm','.gau','.pal'].some(x=>all.has(id.toLowerCase()+x)));
+   const j=Pit.compose(all,'JU_88');check(none.length===5&&lent===5&&j.borrowed==='me_262'&&Pit.compose(all,'B17_G').borrowed==='mos_vi'&&j.px.some((v,i)=>v!==Pit.compose(all,'ME_262').px[i]),'the five bombers have no cockpit files of their own and are given a twin\'s panel: the Ju 88 the Me 262\'s, the others the Mosquito\'s, without the gun sight ('+lent+')');}
   check(Pit.angle(5,{mph:0})===0&&Pit.angle(3,{feet:2500})===90&&Pit.angle(0,{climb:0})===270&&Pit.angle(12,{})===null,'needles: speed, height and climb at rest');}
  {const fm=R.flightModel(all.get('spit_ix.fmd')),f2=R.flightModel(all.get('me_262.fmd'));check(fm.stall===90&&f2.stall===160&&fm.turn>f2.turn,'flight models: the Spitfire stalls at 90, the Me 262 at 160, and the Spitfire turns faster');}}
 /* ---- missions on the game's own files ---- */

@@ -3,8 +3,7 @@
    A hangar to look at each aircraft, then over the game's own map: a dogfight against one or two of the other side
    (flight/fight.js), free flight, or Free move. The plane is the shared one (flight/plane.js) with the game's own top
    speed and climb for each aircraft and, from its flight model, how fast it rolls and turns (our reading of the file).
-   Views: outside, or from the seat with the game's own cockpit and working dials (aoepit.js; the gun sight alone for the
-   aircraft that have no cockpit of their own). Controls are the shared ones (flight/controls.js):
+   Views: outside, or from the seat with the game's own cockpit and working dials (aoepit.js; the five bombers without a cockpit of their own get a twin's panel from the game's pictures). Controls are the shared ones (flight/controls.js):
    keys, a gamepad, or touch with buttons. Missions (aoemission.js): the game's 28 historical missions and sweeps, scrambles, intercepts, escorts and ground strikes
    made from the game's own places, briefed and debriefed in its own sentences. No sounds yet. */
 (function(){
