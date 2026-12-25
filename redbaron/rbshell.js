@@ -1,0 +1,155 @@
+/* Rabblings Engine: Red Baron 3D's front screens and films. Our own code. Every picture, film and sound comes from the
+   player's own install, read in the page (see redbaron/FORMATS.md, "The shell: films, pictures and music").
+
+     RabRBShell.pictures(bytes)  -> [{w, h, px}]   a PBMA (a list of PBMP pictures: rmmain.pba is the main menu's plates)
+     RabRBShell.FILMS            -> which of the game's films we play, and when
+     RabRBShell.start({by, files, rb})   on the page, once the files are read: the films at the start (SIERRA.AVI; the game's
+                                 own intro, INTRO.AVI, is in Indeo 4 and not drawn yet), the title (title.bmp), then the main
+                                 menu: the room (rmmain.bmp) with its film (RMMAIN.FLC) in its place and four plates in the
+                                 game's own brass: Fly, Missions, Hangar, Options. After a mission the game's own film for
+                                 how it went (won, shot down). Leaves the page as it was when RBSHELL.VOL is not among the files.
+   Uses lib/fli.js (RabFLI) and lib/avi.js (RabAVI), shared with the other games. */
+(function(root){
+'use strict';
+const tag=(b,o)=>String.fromCharCode(b[o],b[o+1],b[o+2],b[o+3]),u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
+/* PBMA: 'PBMA' u32, 'head' (8 bytes: the count, twice), then that many PBMP pictures one after another. A PBMP's own size
+   field leaves out the last 4 bytes of it, so each picture runs to the next 'PBMP' that is followed by its 'head'. */
+function pictures(bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);if(tag(b,0)!=='PBMA')return [RB().bitmap(b)];
+  const at=[];for(let p=16+u32(b,12);p+12<=b.length;p++)if(tag(b,p)==='PBMP'&&tag(b,p+8)==='head')at.push(p);
+  return at.map((p,i)=>RB().bitmap(b.subarray(p,i+1<at.length?at[i+1]:b.length)));}
+const RB=()=>root.RabRB||require('./rbfiles.js');
+/* the films, by the game's own names for them (Baron.exe lists them with the rooms that play them) */
+const FILMS={start:['SIERRA.AVI'],intro:'INTRO.AVI',room:'RMMAIN.FLC',won:{german:'GERPROMO.FLC',allied:'ALYPROMO.FLC'},dead:{german:'GERDEATH.FLC',allied:'ALYDEATH.FLC'},
+  music:['MENU1.WAV','MENU2.WAV','MENU3.WAV'],debrief:'DEBRIEF.WAV'};
+/* the main menu's plates in rmmain.pba: 0 the "Main Menu" heading, then each button bright and dark: 1/2 Fly Now,
+   3/4 Single Mission, 5/6 Campaign, 7/8 Object Preview, 9/10 Ace Preview, 11/12 Preferences, 13/14 Quit Game */
+const BUTTONS=[{id:'fly',word:'Fly',game:'Fly Now',tip:'Fly now: a dogfight in the plane last chosen'},{id:'missions',word:'Missions',game:'Single Mission',tip:'Choose a mission and a plane'},
+  {id:'hangar',word:'Hangar',game:'Object Preview',tip:'Every aircraft in its own paint'},{id:'options',word:'Options',game:'Preferences',tip:'Flying, enemy, music and films'}];
+const keep={get(k,d){try{const v=localStorage.getItem('rb3d.'+k);return v===null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('rb3d.'+k,v);}catch(e){}}};
+
+/* ---------- on the page ---------- */
+let ctx=null,music=null,O=null;
+function audio(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx;}
+function buffer(snd){const C=audio();if(!C||!snd)return null;const b=C.createBuffer(snd.channels.length,snd.channels[0].length,snd.rate);snd.channels.forEach((c,i)=>b.copyToChannel?b.copyToChannel(c,i):b.getChannelData(i).set(c));return b;}
+function playBuf(buf,{loop=false,gain=.8,onend}={}){const C=audio();if(!C||!buf)return null;const s=C.createBufferSource(),g=C.createGain();s.buffer=buf;s.loop=loop;g.gain.value=gain;s.connect(g);g.connect(C.destination);if(onend)s.onended=onend;s.start();
+  return {stop(fade=.4){try{const t=C.currentTime;g.gain.setTargetAtTime(0,t,fade/3);s.onended=null;s.stop(t+fade);}catch(e){}},t0:C.currentTime};}
+const decodeWav=async bytes=>{const C=audio();if(!C||!bytes)return null;try{return await C.decodeAudioData(bytes.slice().buffer);}catch(e){return null;}};
+
+function el(t,css,attrs){const e=document.createElement(t);if(css)e.style.cssText=css;if(attrs)Object.assign(e,attrs);return e;}
+function style(){if(document.getElementById('rbshell-style'))return;const s=el('style',null,{id:'rbshell-style'});s.textContent=
+ '#rbshell{position:fixed;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;user-select:none}#rbshell[hidden]{display:none}'+
+ '#rbshell .box{position:relative}#rbshell canvas.sc{position:absolute;inset:0;width:100%;height:100%}'+
+ '#rbshell .plate{position:absolute;padding:0;border:0;background:none;cursor:pointer;width:23.75%;height:7.083%;filter:drop-shadow(2px 3px 2px rgba(0,0,0,.65))}#rbshell .plate img{width:100%;height:100%;display:block}#rbshell .plate .down{display:none}#rbshell .plate:hover .down,#rbshell .plate:focus-visible .down{display:block}#rbshell .plate:hover .up,#rbshell .plate:focus-visible .up{display:none}#rbshell .plate:active{transform:translateY(1px)}'+
+ '#rbshell .skip{position:fixed;right:14px;bottom:14px;z-index:51;background:#151a20cc;color:#ddd;border:1px solid #d8b25a;border-radius:6px;padding:8px 16px;font:15px system-ui,sans-serif;cursor:pointer}'+
+ '#rbshell .opts{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#2a1d12ee;border:3px ridge #c8954e;border-radius:6px;padding:14px 18px;color:#f3e2b8;font:bold 17px "Times New Roman",Times,serif;min-width:52%}'+
+ '#rbshell .opts h3{margin:0 0 10px;text-align:center;color:#f6d27a;font-size:20px;letter-spacing:.05em}#rbshell .opts .row{display:flex;align-items:center;gap:8px;margin:7px 0}#rbshell .opts .row span{flex:1}'+
+ '#rbshell .opts button{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:5px 11px;font:bold 15px "Times New Roman",Times,serif;cursor:pointer}#rbshell .opts button.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
+ '#rbshell .opts .back{display:block;margin:12px auto 0}@media (pointer:coarse){#rbshell .opts button{min-height:44px;min-width:56px}#rbshell .skip{min-height:48px}}';document.head.appendChild(s);}
+
+async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!root.document)return null;
+  const Q=new URLSearchParams(location.search);if(Q.get('fly')||Q.get('shell')==='0')return null;
+  const read=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
+  let vol;try{vol=RB().vol(await read('RBSHELL.VOL'));}catch(e){console.warn(e);return null;}
+  const pal=n=>{const b=vol.get(n);return b?RB().palette(b):null;};
+  const draw=(c,pic,p,x=0,y=0)=>{const g=c.getContext('2d'),im=g.createImageData(pic.w,pic.h);for(let i=0;i<pic.w*pic.h;i++){const k=pic.px[i]*4;im.data[i*4]=p[k];im.data[i*4+1]=p[k+1];im.data[i*4+2]=p[k+2];im.data[i*4+3]=255;}g.putImageData(im,x,y);};
+  const canvasOf=(pic,p)=>{const c=el('canvas');c.width=pic.w;c.height=pic.h;draw(c,pic,p);return c;};
+  style();
+  const S=el('div',null,{id:'rbshell'}),box=el('div',null,{className:'box'}),sc=el('canvas',null,{className:'sc',width:640,height:480}),layer=el('div','position:absolute;inset:0');
+  box.append(sc,layer);S.append(box);document.body.append(S);const g=sc.getContext('2d');
+  const fit=()=>{const k=Math.min(innerWidth/640,innerHeight/480);box.style.width=Math.floor(640*k)+'px';box.style.height=Math.floor(480*k)+'px';};addEventListener('resize',fit);fit();
+  const skipB=el('button',null,{className:'skip',textContent:'Skip',title:'Skip the film (any key)'});skipB.hidden=true;S.append(skipB);
+  const films=()=>keep.get('films','on')!=='off',musicOn=()=>keep.get('music','on')!=='off';
+
+  /* ---- a film: frames drawn into the 640 by 480 screen, doubled when small enough, centred; any key, a click or Skip ends it ---- */
+  let playing=null;
+  function stopFilm(){if(!playing)return;const p=playing;playing=null;if(p.snd)p.snd.stop(.25);skipB.hidden=true;p.done();}
+  const skip=e=>{if(!playing)return;e.preventDefault();e.stopImmediatePropagation();stopFilm();};
+  addEventListener('keydown',e=>{if(playing&&e.key!=='F10')skip(e);},true);sc.addEventListener('pointerdown',skip);skipB.onclick=skip;
+  function film(name,{hold=0,sound=null}={}){return new Promise(async done=>{const b=await read(name);if(!b){done(false);return;}
+    let f,isAvi=/\.avi$/i.test(name);try{f=isAvi?root.RabAVI.open(b):root.RabFLI.open(b);}catch(e){console.warn(name,e.message);done(false);return;}
+    if(isAvi&&!f.canPlay){done(false);return;}
+    const k=f.w*2<=640&&f.h*2<=480?2:1,dw=f.w*k,dh=f.h*k,x0=(640-dw)>>1,y0=(480-dh)>>1,tmp=el('canvas');tmp.width=f.w;tmp.height=f.h;const tg=tmp.getContext('2d'),im=tg.createImageData(f.w,f.h);
+    g.fillStyle='#000';g.fillRect(0,0,640,480);S.hidden=false;skipB.hidden=false;layer.hidden=true;
+    const P={done:()=>{layer.hidden=false;done(true);}};playing=P;
+    let snd=null;if(isAvi&&f.audio){const s=f.sound();if(s)snd=playBuf(buffer(s),{gain:.9});}else if(sound)snd=playBuf(sound,{gain:.7});P.snd=snd;
+    const ms=isAvi?1000/(f.fps||15):(f.speed||70),total=isAvi?f.frames:f.frames;let shown=0,t0=performance.now();
+    const show=()=>{if(isAvi){const px=f.next();if(px)im.data.set(px);}else{f.next();for(let i=0;i<f.w*f.h;i++){const c=f.px[i]*3;im.data[i*4]=f.pal[c];im.data[i*4+1]=f.pal[c+1];im.data[i*4+2]=f.pal[c+2];im.data[i*4+3]=255;}}
+      tg.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.drawImage(tmp,x0,y0,dw,dh);shown++;};
+    const tick=()=>{if(playing!==P)return;const now=snd&&ctx&&isAvi?(ctx.currentTime-snd.t0)*1000:performance.now()-t0,want=Math.min(total,Math.floor(now/ms)+1);
+      let n=0;while(shown<want&&n++<4)show();if(shown<want&&n>=4)shown=want;   /* never more than four a tick: a slow machine drops frames, not time */
+      if(shown>=total&&now>=total*ms+hold*1000){stopFilm();return;}requestAnimationFrame(tick);};
+    show();requestAnimationFrame(tick);});}
+  async function still(name,palName,secs){const b=vol.get(name),p=pal(palName);if(!b||!p)return;const pic=RB().bitmap(b);
+    return new Promise(done=>{draw(sc,pic,p);S.hidden=false;skipB.hidden=false;layer.hidden=true;const P={done:()=>{layer.hidden=false;done(true);}};playing=P;setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);});}
+
+  /* ---- music: the menu's three pieces in turn, from Shellsnd ---- */
+  let tune=0,stopped=true;const bufs={};
+  async function wav(n){if(!(n in bufs))bufs[n]=await decodeWav(await read(n));return bufs[n];}
+  async function playMusic(){if(!musicOn()||!stopped)return;stopped=false;for(let i=0;i<3&&!stopped;i++){const n=FILMS.music[tune%3];const b=await wav(n);if(stopped)return;if(b){music=playBuf(b,{gain:.6,onend:()=>{music=null;tune++;if(!stopped){stopped=true;playMusic();}}});return;}tune++;}}
+  function stopMusic(){stopped=true;if(music){music.stop(.6);music=null;}}
+
+  /* ---- the main menu: the room, its film in its place, the heading and the four plates ---- */
+  const roomPal=pal('rmmain.pal'),roomPic=vol.get('rmmain.bmp')?RB().bitmap(vol.get('rmmain.bmp')):null;
+  const plates=vol.get('rmmain.pba')?pictures(vol.get('rmmain.pba')):[];
+  /* a plate with our word: the game's Fly Now plate (its word is short, so the face's first columns are clear of it) with
+     the word brushed out (those columns drawn out across the face), cut to the plate itself (its last columns and rows
+     are the room it was cut from), and the word set in the plates' own Times, dark with a light edge as the game's are */
+  function plate(word,lit){const pic=plates[lit?1:2];if(!pic||!roomPal)return null;const src=canvasOf(pic,roomPal),c=el('canvas'),x=c.getContext('2d');c.width=152;c.height=34;
+    x.drawImage(src,0,0);x.imageSmoothingEnabled=true;x.drawImage(src,9,3,26,25,9,3,132,25);
+    x.font='bold 21px "Times New Roman",Times,serif';x.textAlign='center';x.textBaseline='middle';const cx=74,cy=16;
+    x.fillStyle=lit?'rgba(255,246,214,.7)':'rgba(255,230,190,.3)';x.fillText(word,cx+1,cy+1);x.fillStyle=lit?'#2b1a0c':'#140b05';x.fillText(word,cx,cy);return c.toDataURL();}
+  const PLACE={heading:[8,6],fly:[86,268],missions:[86,312],hangar:[86,356],options:[86,400]};   /* in the 640 by 480 screen: the aerodrome's foreground, clear of the film */
+  layer.innerHTML='';
+  if(plates[0]){const h=el('img','position:absolute;width:48.75%;pointer-events:none',{src:canvasOf(plates[0],roomPal).toDataURL(),alt:'Main menu'});h.style.left=PLACE.heading[0]/6.4+'%';h.style.top=PLACE.heading[1]/4.8+'%';layer.append(h);}
+  for(const B of BUTTONS){const b=el('button',null,{className:'plate',title:B.tip});b.dataset.id=B.id;const up=plate(B.word,true),down=plate(B.word,false);   /* bright, and dark under the pointer */
+    if(up){b.append(el('img',null,{className:'up',src:up,alt:B.word}),el('img',null,{className:'down',src:down,alt:''}));}else b.textContent=B.word;
+    b.style.left=PLACE[B.id][0]/6.4+'%';b.style.top=PLACE[B.id][1]/4.8+'%';b.onclick=()=>choose(B.id);layer.append(b);}
+  let roomFilm=null,roomOn=false,roomT=0;const rtmp=el('canvas');
+  async function room(){S.hidden=false;layer.hidden=false;if(roomPic&&roomPal)draw(sc,roomPic,roomPal);else{g.fillStyle='#000';g.fillRect(0,0,640,480);}
+    if(!roomFilm){const b=await read(FILMS.room);if(b){try{roomFilm=root.RabFLI.open(b);rtmp.width=roomFilm.w;rtmp.height=roomFilm.h;}catch(e){}}}
+    roomOn=true;playMusic();const im=roomFilm?rtmp.getContext('2d').createImageData(roomFilm.w,roomFilm.h):null;let t0=performance.now(),shown=0;
+    const tick=now=>{if(!roomOn||S.hidden)return;if(roomFilm&&!playing){const want=Math.floor((now-t0)/roomFilm.speed);if(want>shown){shown=want;roomFilm.next();const f=roomFilm;for(let i=0;i<f.w*f.h;i++){const c=f.px[i]*3;im.data[i*4]=f.pal[c];im.data[i*4+1]=f.pal[c+1];im.data[i*4+2]=f.pal[c+2];im.data[i*4+3]=255;}rtmp.getContext('2d').putImageData(im,0,0);g.drawImage(rtmp,164,48);}}   /* the room's film sits at 164, 48 of rmmain.bmp, frame for frame on it */
+      requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+  function leave(){roomOn=false;stopMusic();S.hidden=true;closeOpts();}
+  const $=id=>document.getElementById(id),change=e=>{if(e)e.dispatchEvent(new Event('change'));};
+  function choose(id){audio();
+    if(id==='options'){openOpts();return;}leave();
+    if(id==='fly'){const m=$('mission');if(m&&[...m.options].some(x=>x.value==='dog1')){m.value='dog1';change(m);}if(o.rb&&o.rb.fly)o.rb.fly();}
+    else if(id==='missions'){const m=$('mission'),K=root.RabRBMission&&RabRBMission.KINDS;if(m&&K&&!K.some(k=>k.id===m.value)&&[...m.options].some(x=>x.value===K[0].id)){m.value=K[0].id;change(m);}
+      if(m){m.focus();m.style.outline='3px solid #d8b25a';setTimeout(()=>{m.style.outline='';},2500);}}}
+  /* the options: a word or two each, the rest in the hover titles */
+  let opts=null;function closeOpts(){if(opts){opts.remove();opts=null;}}
+  function openOpts(){closeOpts();opts=el('div',null,{className:'opts'});opts.append(el('h3',null,{textContent:'Options'}));
+    const row=(label,tip,choices,get,set)=>{const r=el('div',null,{className:'row',title:tip});r.append(el('span',null,{textContent:label}));
+      for(const [v,w,t] of choices){const b=el('button',null,{textContent:w,title:t||tip});b.classList.toggle('on',get()===v);b.onclick=()=>{set(v);for(const x of r.querySelectorAll('button'))x.classList.remove('on');b.classList.add('on');};r.append(b);}opts.append(r);};
+    const sel=id=>({get:()=>$(id)?$(id).value:'',set:v=>{if($(id)){$(id).value=v;change($(id));}}});
+    const F=sel('feel'),E=sel('foe');
+    row('Flying','How the planes fly',[['easy','Easy','The game\'s gentler flight model; the wing cannot be pulled past its stall'],['real','Real','The game\'s Authentic figures: rotary engines pull and twist, a hard pull stalls the wing']],F.get,F.set);
+    row('Enemy','How good the enemy\'s pilots are',[['novice','Novice'],['veteran','Veteran'],['ace','Ace']],E.get,E.set);
+    row('Music','The menu\'s music',[['on','On'],['off','Off']],()=>keep.get('music','on'),v=>{keep.set('music',v);if(v==='off')stopMusic();else playMusic();});
+    row('Films','The game\'s films at the start and after missions',[['on','On'],['off','Off']],()=>keep.get('films','on'),v=>keep.set('films',v));
+    const back=el('button',null,{className:'back',textContent:'Back',title:'Back to the main menu (Escape)'});back.onclick=closeOpts;opts.append(back);layer.append(opts);}
+  addEventListener('keydown',e=>{if(S.hidden||playing)return;if(e.code==='Escape'&&opts){closeOpts();e.stopImmediatePropagation();}},true);
+  /* a way back from the hangar: Menu, beside the hangar's own choices */
+  const bar=$('bar');if(bar&&!$('menub')){const m=el('button',null,{id:'menub',textContent:'Menu',title:'The main menu'});m.onclick=()=>{menu();};bar.prepend(m);}
+  async function menu(){closeOpts();await room();}
+
+  /* ---- after a mission: the game's own film for how it went, over the paused sky ---- */
+  const seen=new WeakSet();let lostAt=0;
+  const sideNow=()=>{const id=+(($('plane')||{}).value||0);return id<19?'german':'allied';};   /* shapes 03 00 to 03 12 German (rbmain.js) */
+  async function after(kind){if(!films()||playing)return;const r=o.rb,was=r?r.paused:false;if(r)r.paused=true;const deb=await wav(FILMS.debrief);
+    await film(FILMS[kind][sideNow()],{hold:2,sound:deb});S.hidden=true;if(r)r.paused=was;}
+  setInterval(()=>{const r=o.rb;if(!r||!S.hidden||playing)return;const M=r.mission,F=r.fight;
+    if(M&&M.over&&!seen.has(M)){seen.add(M);const dead=F&&F.planes&&F.planes[0]&&F.planes[0].dead||r.me&&r.me.crashed;if(dead)after('dead');else if(M.result&&M.result.success)after('won');return;}
+    const lost=!M&&F&&!seen.has(F)&&(F.over==='lost'||F.planes&&F.planes[0]&&F.planes[0].dead);   /* shot down in a dogfight: the fall seen first */
+    if(lost){if(!lostAt)lostAt=performance.now();if(performance.now()-lostAt>2500){seen.add(F);lostAt=0;after('dead');}}else lostAt=0;},250);
+
+  /* ---- the start: the films, the title, the menu ---- */
+  S.hidden=false;
+  if(films()){for(const n of FILMS.start)await film(n);await still('title.bmp','title.pal',4);}
+  await room();
+  return {menu,film,leave,get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
+
+const api={pictures,FILMS,BUTTONS,start};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBShell=api;
+})(typeof window!=='undefined'?window:globalThis);
