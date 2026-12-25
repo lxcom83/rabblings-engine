@@ -29,7 +29,7 @@ function terrain(THREE,files,map,o){const R=root.RabRB||require('./rbfiles.js');
       if(mi===255){mi=g3.m[(y>>1)*g3.n+(x>>1)];part=[x&1,y&1];}
       const md=list[mi];const file=md&&md.kind==='bitmap'?md.file:'generic1.bmp';const r=mi&3,q=ROT[r],G=put(file);
       const c=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(([cx,cy])=>[cx*cell,H(cx,cy),-cy*cell]);   /* rows run south to north: north is -z, as the game's y is */
-      let uv=[[q[0],q[1]],[q[2],q[3]],[q[4],q[5]],[q[6],q[7]]];
+      let uv=[[q[0],1-q[1]],[q[2],1-q[3]],[q[4],1-q[5]],[q[6],1-q[7]]];   /* the picture's rows run the other way to the map's: measured by how well neighbours meet at their edges */
       if(part){/* a quarter of the coarser cell's picture: map our corner to the place in the turned picture */
         const s=(u,v)=>{const U=(part[0]+u)/2,V=(part[1]+v)/2;/* bilinear over the four turned corners */
           return [uv[0][0]*(1-U)*(1-V)+uv[1][0]*U*(1-V)+uv[2][0]*U*V+uv[3][0]*(1-U)*V,uv[0][1]*(1-U)*(1-V)+uv[1][1]*U*(1-V)+uv[2][1]*U*V+uv[3][1]*(1-U)*V];};
