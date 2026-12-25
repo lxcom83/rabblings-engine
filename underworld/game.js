@@ -209,7 +209,7 @@ class Game{
      nothing more unless its spell has its own words; a wand says nothing and, with a spell that needs a mark (Magic Arrow), turns
      the pointer into the target and takes its charge only when the right button is pressed in the window (22 to 21). Classic does
      the same; the Rabblings view keeps ours' "You attempt to use the wand." and fires at once */
-  magicItem(o,c){const e=this.enchantOf(o),uw2=this.G.uw2,cl=!uw2&&this.ui.classic&&this.ui.classic();if(c.use==='potion')this.say(this.t1(uw2?255:240));else if(!cl)this.say(this.t1(uw2?230:215));
+  magicItem(o,c){const e=this.enchantOf(o),uw2=this.G.uw2,cl=!!(this.ui.classic&&this.ui.classic());   /* both games (the second's wand of Magic Arrow on DOSBox: no words, the red ring, its charge taken at the mark, 12 to 11) */if(c.use==='potion')this.say(this.t1(uw2?255:240));else if(!cl)this.say(this.t1(uw2?230:215));
     if(c.use==='wand'){const s=this.kids(o).find(k=>k.id===288);if(s&&s.quality<=0){o.id+=4;this.say(this.t1(uw2?139:125));this.ui.changed('inv');return true;}
       if(cl&&!o.spoiled&&e&&e.spell&&this.needsMark(e.spell)){this.aiming={spell:e.spell,wand:s||null};this.ui.changed('aim');return true;}if(s)s.quality--;}
     if(o.spoiled){this.P.poison=Math.min(20,(this.P.poison|0)+10);this.ui.changed('stats');}else if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(uw2?146:132));
@@ -290,13 +290,16 @@ class Game{
     P.mana-=cost;this.ui.sound('cast');
     /* the first game: a spell that needs a mark (Magic Arrow, OJ) turns the pointer into the red target when cast, and goes off where
        the right button is next pressed in the window; its mana is gone at the cast (DOSBox: 30 to 27). Classic does the same */
-    if(!uw2&&this.ui.classic&&this.ui.classic()&&this.needsMark(s)){this.aiming={spell:s};this.ui.changed('aim');return true;}
+    if(this.ui.classic&&this.ui.classic()&&this.needsMark(s)){this.aiming={spell:s};this.ui.changed('aim');return true;}
     this.effect(s,{});return true;}
   /* DOSBox (level 16, runes cast): Poison (NM), Paralyze (AEP) and Ally (IMR) go off at once with no target ring, their mana
      taken; only the missiles (Magic Arrow checked) wait for the mark */
-  needsMark(s){return s.does==='missile';}
+  /* Smite Undead waits for a creature (DOSBox, second game: its wand turns the pointer into the blue-white cross, CURSORS.GR 10, and
+     a right click on a bare wall leaves it waiting); the missiles for any mark (the red ring, 9) */
+  needsMark(s){return s.does==='missile'||(this.G.uw2&&s.does==='smite_undead');}   /* the first game's Smite Undead wand did nothing on DOSBox (its spell link may be wrong): left at once */
+  markKind(s){return s&&s.does==='smite_undead'?'creature':'ring';}
   /* the mark given (Classic): aim = {yaw, pitch} through the pointer, o = the creature under it if any */
-  fireAimed(aim){const a=this.aiming;if(!a)return false;this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
+  fireAimed(aim){const a=this.aiming;if(!a)return false;if(this.markKind(a.spell)==='creature'&&!(aim&&aim.o&&aim.o.npc))return false;this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
     this.effect(a.spell,{aim});return true;}
   effect(s,o){const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
     const foe=()=>o&&o.aim?(o.aim.o&&o.aim.o.npc&&this.dist(o.aim.o)<8?o.aim.o:null):this.aimed(8);const nearby=r=>this.npcs().filter(n=>this.dist(n)<r&&this.sees(n));const undead=n=>/skeleton|ghost|ghoul|lich|spectre|haunt|reaper/.test((R.mon.get(n.id)||{}).name||'');

@@ -604,6 +604,17 @@ Tools for this (all in /tmp/underworld/t/): act2.py (the original second game at
 | Level 48, the lever 850 at 22, 18 | the lever 375 to 383, the door at 22, 20 opens (325 to 333) | the same | matches |
 | Level 57 (the Pits), the lever 918 at 60, 8 | the lever 368 to 376 and nine doors of the maze change over (seven open, two shut) | the same nine, the same way | matches (the original also sets the opened doors' flags to 4 and height to 120 in its records; not seen on the screen) |
 
+#### Missile spells' targeting (both games)
+
+| Check | Original | Ours before | Now |
+|---|---|---|---|
+| Second game, a wand of Magic Arrow (152, its spell 288 with link 514, 12 charges) used from the pack | no words; the pointer turns to the red ring (CURSORS.GR 9); the right button in the window fires and only then takes a charge (12 to 11) | "You attempt to use the wand." and fired at once | Fixed: as the first game (Classic) |
+| Second game, a wand of Smite Undead (link 548) | no words; the pointer turns to a blue-white cross (CURSORS.GR 10); a right click on a bare wall leaves it waiting (no save can be made meanwhile) | fired straight ahead at once | Fixed (Classic): waits for a creature under the pointer, with that cross |
+| Casting a missile from the rune shelf, second game | not checked (same rule assumed as its wand) | at once | waits for the mark, as the first game |
+| First game, a wand with link 537 (Smite Undead by ours' table) | nothing happened (the pointer stayed the Use cross; "You cannot use that." on the wall), so the link is likely wrong | - | left as it was (at once); still to check with a right link |
+| Level 42, the lever 1021 at 27, 34 (to the special trap 1009, number 20) | five floors change height (27, 34 and 33, 40 from 10 to 2; 30, 37, 36, 40 and 39, 40 from 2 to 10) | the same five | matches |
+| Levels 25 (lever 820) and 33 (lever 951) | not used: the click missed the switch (high and low on the wall) | - | not compared |
+
 #### Seventeenth pass: where this stopped (paused by the owner, for the next agent)
 
 - Done: task item 1 (talisman lava, time box spent, ours left as it is), item 2 (red gate shade matches within a step; the blue gate's arrival view still differs, see above), and world 1 of the second game in part: one-shot triggers, potions, key words, door hinge, Get into the hand, pack clicks/drags, the lever's waiting picture (found, not yet fixed).
