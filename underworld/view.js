@@ -235,6 +235,11 @@ class View{
     for(const h of hits){if(h.distance>(max||30))break;let p=h.object;if(p.userData.faces){const f=p.userData.faces[Math.floor(h.faceIndex/2)];return {tx:f.tx,ty:f.ty,kind:f.kind,tex:f.tex,d:h.distance,p:h.point};}
       while(p&&!p.userData.o)p=p.parent;if(!p)continue;const o=p.userData.o;
       const t=h.object.material.uniforms.map.value;if(h.uv&&t&&t.image&&h.object.userData.bill){const c=t.image,x=Math.min(c.width-1,Math.floor(h.uv.x*c.width)),y=Math.min(c.height-1,Math.floor((1-h.uv.y)*c.height));let hit=false;const g=c.getContext('2d');const r=o.npc?1:2,d=g.getImageData(Math.max(0,x-r),Math.max(0,y-r),r*2+1,r*2+1).data;for(let i=3;i<d.length;i+=4)if(d[i])hit=true;if(!hit)continue;}
+      /* things lying at the same place: the one later in the square's list is drawn over the others and is the one a click finds,
+         as in the first game (DOSBox, level 7, 54, 54: the skull over the key is taken first) */
+      if(!this.G.uw2&&o.tx!==undefined&&!o.npc){const L=this.g.L,order=[];let k=L.tiles[o.ty*64+o.tx].first;while(k&&order.length<200){order.push(L.things[k]);k=L.things[k].next;}
+        let best=o,bi=order.indexOf(o);for(const h2 of hits){if(h2.distance>h.distance+.06)break;let q=h2.object;while(q&&!q.userData.o)q=q.parent;if(!q)continue;const o2=q.userData.o,i2=order.indexOf(o2);if(i2>bi&&o2.x===o.x&&o2.y===o.y){best=o2;bi=i2;}}
+        return {o:best,d:h.distance,p:h.point};}
       return {o,d:h.distance,p:h.point};}
     return null;}
 }

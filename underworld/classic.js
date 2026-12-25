@@ -133,7 +133,9 @@ class Classic{
   cursorPic(){const L=this.L,C=L.cursor,m=this.ms;if(!C||!m)return null;const O=this.G.gr('OBJECTS'),P=this.G.gr('CURSORS');
     if(this.hand)return O[this.hand.id];if(this.mapView)return P[C.map];
     const g=this.page.game&&this.page.game();if(!this.G.uw2&&g&&g.holding&&O[g.holding.id])return O[g.holding.id];   /* "Use key on what?": the first game's pointer is the key until it is used (DOSBox) */
-    const [vx,vy,vw,vh]=L.view;if(!this.talkOn&&!this.opt&&m.x>=vx&&m.x<vx+vw&&m.y>=vy&&m.y<vy+vh){if(!this.G.uw2&&['get','look','use'].includes(this.mode))return P[11];   /* with Get, Look or Use lit the first game's pointer over the window is the red cross (DOSBox); talk and fight keep the arrows */
+    /* with Get, Look or Use lit the first game's pointer is the red cross everywhere: window, scroll, body panel and icons (DOSBox, levels 1 and 7) */
+    if(!this.G.uw2&&!this.talkOn&&!this.opt&&['get','look','use'].includes(this.mode))return P[11];
+    const [vx,vy,vw,vh]=L.view;if(!this.talkOn&&!this.opt&&m.x>=vx&&m.x<vx+vw&&m.y>=vy&&m.y<vy+vh){
       const c=m.x<C.cols[0]?0:m.x<C.cols[1]?1:2,r=m.y<C.rows[0]?0:m.y<C.rows[1]?1:2;return P[[[7,1,8],[5,0,6],[3,2,4]][r][c]];}
     return P[0];}
   drawCursor(){const k=this.cur;if(!k||!this.on)return;const b=this.box;if(b)Object.assign(k.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});k.hidden=false;
@@ -388,7 +390,10 @@ class Classic{
     if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');else if(right&&box){this.open.pop();}return;}
     if(h){if(h===o){this.drop();return;}
       if(o&&g.R.hold.has(o.id)){if(this.page.putIn(o,h))this.drop();return;}
-      if(o&&g.useOn(h,o)){this.drop();return;}
+      if(o&&this.G.uw2&&g.useOn(h,o)){this.drop();return;}   /* the first game uses one thing on another only through Use (below: they change over) */
+      /* the first game: let go of a thing on a full place in the pack and the two change over, the other one coming into the hand
+         (DOSBox, level 7: the key let go on the skull's place took that place and the skull came into the hand) */
+      if(o&&!box&&!this.G.uw2){const P=g.P.pack,ia=P.indexOf(o);if(ia>=0){const ih=P.indexOf(h);if(ih>=0){P[ih]=o;P[ia]=h;}else{const w=this.wornSlot(g,h);if(w)g.P.wear[w]=null;else g.remove(h);P[P.indexOf(o)]=h;P.push(o);}g.ui.changed('inv');this.take(o);return;}}
       if(!o){if(box){if(this.page.putIn(box,h))this.drop();}else{const w=this.wornSlot(g,h);if(w)g.unequip(w);else{g.remove(h);g.give(h);}this.drop();}}return;}
     if(o)this.take(o);}
   /* the hand's thing dropped on the body: worn or readied where it belongs */

@@ -335,10 +335,18 @@ The vitality stops changing in the original's list when the character has died (
 
 Within the spread on levels 2, 3, 5 and 6. Still differs: level 4 (ours slower) and levels 7 and 8 (ours quicker, level 8 clearly); one original try each, so the next step is more tries there and the creatures' damage. Not changed yet.
 
+### Level 7: the key at (54, 54) and its doors at (38, 31) and (30, 20)
+
+- The key lies under a skull at the same spot (from 54.75, 55.3 facing north, looking down two steps). In the original a right press there takes the skull first (it comes later in the square's list and is drawn over the key); ours took the key. Fixed (first game): of things at the same spot the later one is found.
+- Letting go of the key on the skull's place in the pack swaps them: the key takes the place and the skull comes into the hand, with no message (a save cannot be made while something is in the hand). Ours tried to use the key on the skull ("There is no lock on that."). Fixed (first game): the two change over; using one thing on another is only through Use.
+- Use on the key, then on each door: "Use key on what?", "The key unlocks the lock.", the locks (859, 860) lose their locked bit and the doors open (325 to 333, 324 to 332), the same in both. The door at (30, 20) (heading 6) opens to the same side in both (play/k/l7e_*).
+- With Get, Look or Use lit the pointer is the red cross everywhere (the window, the scroll, the body panel, the icons); ours had it only over the window. Fixed.
+- Still differs: in the key view the left side (the diagonal square at 53, 55) is drawn as an upright wall edge in ours and as a smooth slanting wall in the original. Not fixed.
+
 ### Twelfth pass: where this stopped (for the next agent)
 
-- Done: level 1's key and door (fully, with Get, Use, the words, the door's look); level 2's lockpick and portcullis; one fight on each of levels 2 to 8.
-- Next, in order: (1) level 7's key 261 at (54, 54) for the doors at (38, 31) and (30, 20), with act.py and ldiff.py 6; (2) the fights on levels 4, 7 and 8 (more tries; the headless's hits); (3) items used on levels 2-9 and the level puzzles; level 9 to the end; (4) the open door's leaf is darker in ours; (5) the second game world by world (its doors, Get and use-on words are left as they were); then the task's items 3 and 4 (high/diagonal switches; creature light, level 7 far wall, level 65 raised square, the guard's 7 s hold).
+- Done: level 1's key and door (fully, with Get, Use, the words, the door's look); level 2's lockpick and portcullis; level 7's key and both its doors; one fight on each of levels 2 to 8.
+- Next, in order: (1) the level 7 diagonal wall at 53, 55 seen from the key; (2) the fights on levels 4, 7 and 8 (more tries; the headless's hits); (3) items used on levels 2-9 and the level puzzles; level 9 to the end; (4) the open door's leaf is darker in ours; (5) the second game world by world (its doors, Get and use-on words are left as they were); then the task's items 3 and 4 (high/diagonal switches; creature light, level 7 far wall, level 65 raised square, the guard's 7 s hold).
 - Tools: /tmp/underworld/k/act.py (the original: pose or a save, then actions; "S" save to a slot, "C" copy a slot, "D"/"U" press and let go a button, "r" right click; level 0 = load the save as it is), k/qdoor.sh (set a door's quality and read its words), k/dfit.py (fit the open door's angle), k/ofight.py (ours' vitality series), k/fights.sh. ours1.py gained click320, mouse320 (down/up/move on the Classic screen) and lines(); srv.py takes /down, /up, /move and a button on /click.
 
 ## What was not compared
