@@ -6,11 +6,12 @@
    Views: outside, or from the seat with the game's own cockpit and working dials (aoepit.js; the gun sight alone for the
    aircraft that have no cockpit of their own). Controls are the shared ones (flight/controls.js):
    keys, a gamepad, or touch with buttons. Missions (aoemission.js): the game's 28 historical missions and sweeps, scrambles, intercepts, escorts and ground strikes
-   made from the game's own places, briefed and debriefed in its own sentences. No sounds yet. */
+   made from the game's own places, briefed and debriefed in its own sentences. Sound (aoesound.js): the game's own engines,
+   guns, hits, blasts and songs on an AdLib chip of our own, after the first click or tap. */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-let FILES=null,PAL=null,SHADES=null,AC=[],TARGETS=[],mode='none',MD=null,MIS=null,mission=null,extras=[];
+let SND=null,gestured=false,FILES=null,PAL=null,SHADES=null,AC=[],TARGETS=[],mode='none',MD=null,MIS=null,mission=null,extras=[];
 const GERMAN=new Set(['ME_109G','ME_109K','FW_190A','FW_190F','FW_190D','JU_88','ME_262','ARADO']),SIDE=a=>GERMAN.has(a.id)?'german':'allied';
 const SIGHT=a=>GERMAN.has(a.id)?'sightg.bmp':/^(P51|P38_J|P47|B2|B17)/.test(a.id)?'sightus.bmp':'sighte.bmp';
 async function take(o){try{$('loadmsg').textContent='Reading the game...';
@@ -19,6 +20,8 @@ async function take(o){try{$('loadmsg').textContent='Reading the game...';
   PAL=RabAces.palette(FILES.get('aces.pal'));SHADES=RabAces.shades(FILES.get('shades.dat'));AC=RabAces.aircraft(FILES.get('pltext0.dat')).filter(a=>a.id&&FILES.has(a.id.toLowerCase()+'.tbl'));
   for(const a of AC){const f=FILES.get(a.id.toLowerCase()+'.fmd');if(f)try{a.fm=RabAces.flightModel(f);}catch(e){}}
   try{TARGETS=RabAces.targets(FILES.get('target.1'));}catch(e){TARGETS=[];}
+  /* sound: aces/aoesound.js; it starts on the click that opened the hangar, or the next one */
+  try{if(window.RabAcesSound){SND=RabAcesSound.create(FILES);soundUi();if(gestured)SND.unlock();}}catch(e){console.warn(e);SND=null;}
   /* missions: aces/aoemission.js */
   if(window.RabAcesMission){MD=RabAcesMission.load(FILES);if(!MIS)MIS=RabAcesMission.install({flybar:$('flybar'),mission:$('mission'),again:()=>fly(),back:()=>hangar(),onChange:()=>{if(mode!=='hangar')return;/* a historical mission shows the aircraft it is flown in */if($('mission').value==='hist'&&MD&&MIS){const m=MD.missions[MIS.hist],i=AC.findIndex(b=>m&&m.player&&b.id===m.player.id);if(i>=0)$('plane').value=String(i);}show();}});}
   hangar();if(MIS)MIS.list(MD);$('load').style.display='none';}
@@ -41,7 +44,7 @@ const C=RabFlyControls.create({stick:$('stick'),throttle:$('thr'),fire:$('firebt
 const stage=new THREE.Group();scene.add(stage);let shown=null,turn=0;
 function show(){if(shown)stage.remove(shown);const a=AC[+$('plane').value];shown=model(a,+$('detail').value);stage.add(shown);
   $('info').textContent=a.role+' · '+a.maker+' · '+a.date+'\n'+a.top+' mph · '+(a.climb?a.climb+' ft a minute':a.climbText)+' · span '+a.span+' ft'+(MIS&&MD&&MIS.info(MD)?'\n\n'+MIS.info(MD):'');$('info').style.whiteSpace='pre-wrap';}
-function hangar(){mode='hangar';document.body.classList.remove('bare');$('bar').hidden=false;$('flybar').hidden=true;$('thr').hidden=true;$('touch').hidden=true;$('sight').hidden=true;$('pit').hidden=true;$('hud').textContent='';stage.visible=true;scene.fog=null;
+function hangar(){mode='hangar';if(SND){SND.engine(null);SND.music('AOEMENUS');}document.body.classList.remove('bare');$('bar').hidden=false;$('flybar').hidden=true;$('thr').hidden=true;$('touch').hidden=true;$('sight').hidden=true;$('pit').hidden=true;$('hud').textContent='';stage.visible=true;scene.fog=null;
   if(world)world.group.visible=false;if(me&&me.model)me.model.visible=false;endFight();if(MIS)MIS.hide();paused=false;
   if(!$('plane').options.length){AC.forEach((a,i)=>{const op=document.createElement('option');op.value=i;op.textContent=a.id.replace(/_/g,' ');$('plane').appendChild(op);});$('plane').value=String(Math.max(0,AC.findIndex(a=>a.id==='SPIT_IX')));}
   show();}
@@ -75,6 +78,7 @@ function fly(){let a=AC[+$('plane').value];const kind=$('mission').value;let sid
     if(plan&&plan.kind==='hist'){const i=AC.findIndex(b=>b.id===plan.myId);if(i>=0){a=AC[i];$('plane').value=String(i);side=plan.side;}else plan=null;}
     if(!plan){$('hud').textContent='';$('info').textContent='This mission could not be set up from these files.';return;}}
   if(plan||!world||world.plan||world.side!==side){if(world){scene.remove(world.group);dispose(world.group);}world=buildWorld(side,plan);}
+  if(SND)SND.music(null);heard=null;
   mode='fly';paused=false;$('pauseb').classList.remove('on');document.body.classList.remove('bare');$('bar').hidden=true;$('flybar').hidden=false;$('thr').hidden=false;$('info').textContent='';stage.visible=false;world.group.visible=true;
   scene.fog=new THREE.Fog(SKY.getHex(),20000,110000);endFight();
   if(me&&me.model){scene.remove(me.model);dispose(me.model);}me=RabFlyPlane.plane(spec(a));me.model=model(a,3);scene.add(me.model);
@@ -112,7 +116,41 @@ function flyStep(dt){if(!me)return;
   if(inPit&&pit.ok)pit.draw({mph:me.speed/RabFlyPlane.MPH,feet:me.pos.y/RabAces.FOOT,climb,throttle:me.throttle,fuel:1});
   const fwd=tmp.set(0,0,-1).applyQuaternion(me.quat),hd=(Math.atan2(fwd.x,-fwd.z)*180/Math.PI+360)%360;
   $('hud').textContent=me.name+(me.where?'   from '+me.where:'')+'\nSpeed '+Math.round(me.speed/RabFlyPlane.MPH)+' mph   Height '+Math.round(me.pos.y/RabAces.FOOT)+' ft\nThrottle '+Math.round(me.throttle*100)+'%   Heading '+Math.round(hd)+'°'+(free?'   Free move':me.speed<me.vstall?'   STALL':'')+(paused?'   Paused':'')+(me.crashed?'\nCrashed. Again to fly again.':'')+(mission?'\nDamage '+Math.round((24-fight.planes[0].hp)/24*100)+'%   Kills '+fight.kills+'\n'+mission.line():fight&&fight.planes.length>1?'\n'+fightLine():'');
-  $('again').hidden=!(me.crashed||(mission?mission.over:fight&&fight.over));}
+  $('again').hidden=!(me.crashed||(mission?mission.over:fight&&fight.over));listen(dt);}
+/* ---------- what is heard in flight: the engine, and the guns, hits, blasts and bombs as the fight has them ---------- */
+let heard=null;
+function listen(dt){if(!SND||!SND.started||!fight)return;const mine=fight.planes[0],a=AC[+$('plane').value];
+  if(!heard)heard={seen:new WeakSet(),hp:mine.hp,hits:mine.hits||0,dead:new Set(),dropped:0,falls:[],over:'',crashed:false,gunT:0,egunT:0};const H=heard;
+  const down=me.crashed||mine.dead;SND.engine(paused||down||free?null:a,{throttle:me.throttle,speed:me.speed/((a.top||300)*RabFlyPlane.MPH),inside:view==='cockpit'});
+  if(paused)return;H.gunT-=dt;H.egunT-=dt;let mineShot=false,theirs=Infinity;
+  for(const b of fight.bullets){if(H.seen.has(b))continue;H.seen.add(b);if(b.from===mine)mineShot=true;else theirs=Math.min(theirs,b.pos.distanceTo(me.pos));}
+  if(mineShot&&H.gunT<=0){SND.effect('MACHGUN',.9);H.gunT=.09;}
+  if(theirs<900&&H.egunT<=0){SND.effect('ENEMY GUN',Math.max(.25,1-theirs/900));H.egunT=.12;}
+  if(mine.hp<H.hp&&!mine.dead)SND.effect('RICOCHET1',1);H.hp=mine.hp;
+  if((mine.hits||0)>H.hits)SND.effect('RICOCH3-CS',.45);H.hits=mine.hits||0;
+  for(const q of fight.planes){if(!q.dead||H.dead.has(q))continue;H.dead.add(q);const d=q.p.pos.distanceTo(me.pos);
+    if(q===mine)SND.effect('BIGEXP-CS',1);else if(d<4000)SND.effect(d<1200?'BIGEXP-CS':'ENEMEXP-CS',Math.max(.3,1-d/4000));}
+  /* bombs: away as one leaves, and its blast when it would reach the ground */
+  if(mission&&mission.ground&&mission.ground.tally){const t=mission.ground.tally(mine);if(t.dropped>H.dropped){SND.effect('BOMBREL2',1);H.falls.push(Math.sqrt(2*Math.max(5,me.pos.y)/9.81));}H.dropped=t.dropped;}
+  for(let i=H.falls.length-1;i>=0;i--){H.falls[i]-=dt;if(H.falls[i]<=0){H.falls.splice(i,1);SND.effect('ENEMEXP-CS',.8);}}
+  /* the game's own tunes for the end: shot down, crashed, or the fight won */
+  const over=mission?(mission.over?(down?'lost':'won'):''):fight.over;
+  if(me.crashed&&!H.crashed){H.crashed=true;if(!mine.dead||!H.over)SND.music('SIMCRSH');}
+  if(over&&over!==H.over){H.over=over;if(over==='won')SND.music('MEDALS');else if(!me.crashed)SND.music('SIMKILL');}}
+/* ---------- the sound buttons: Sound (all on or off), Music, and the volume ---------- */
+function soundUi(){if(!SND||!SND.ok||$('sndb'))return;
+  const btn=(id,label,title)=>{const b=document.createElement('button');b.id=id;b.textContent=label;b.title=title;b.className='on';return b;};
+  const s1=btn('sndb','Sound','Sound on or off (M)'),s2=btn('sndb2','Sound','Sound on or off (M)'),mu=btn('musb','Music','The game\'s music on or off'),vol=document.createElement('input');
+  vol.id='vol';vol.type='range';vol.min=0;vol.max=100;vol.value=Math.round(SND.volume*100);vol.title='Volume';
+  const sync=()=>{for(const b of [s1,s2])b.classList.toggle('on',SND.on);mu.classList.toggle('on',SND.musicOn);};
+  const flip=()=>{SND.unlock();SND.on=!SND.on;sync();};s1.onclick=flip;s2.onclick=flip;mu.onclick=()=>{SND.unlock();SND.musicOn=!SND.musicOn;sync();};
+  vol.oninput=()=>{SND.unlock();SND.volume=vol.value/100;};
+  $('bar').append(s1,mu,vol);$('flybar').insertBefore(s2,$('again'));
+  addEventListener('keydown',e=>{if(e.code==='KeyM'&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.type!=='range'))flip();});
+  /* the game's own click for the buttons of the bars */
+  for(const bar of [$('bar'),$('flybar')])bar.addEventListener('click',e=>{if(e.target.tagName==='BUTTON'&&e.target!==s1&&e.target!==s2)SND.effect('SELECT/TAB',.8);});}
+/* the browser lets sound start only after a click, a tap or a key */
+for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{gestured=true;if(SND)SND.unlock();},{capture:true});
 function fightLine(){const up=fight.planes.filter(q=>q.ai&&!q.dead).length,mine=fight.planes[0];let near=null,nd=1e9;for(const q of fight.planes)if(q.ai&&!q.dead){const d=q.p.pos.distanceTo(me.pos);if(d<nd){nd=d;near=q;}}
   return 'Damage '+Math.round((24-mine.hp)/24*100)+'%   Kills '+fight.kills+'   Enemies up '+up+(near?'   Nearest: '+near.name+' '+Math.round(nd)+' m':'')+(fight.over==='won'?'\nAll down. Well flown. Again for another fight.':fight.over==='lost'?'\nShot down. Again to fly again.':'');}
 let last=0;
@@ -122,5 +160,5 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(mode==='fly')flyStep(dt);
   if(mode!=='none')renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.RabAcesPage={fly,hangar,controls:C,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
+window.RabAcesPage={fly,hangar,controls:C,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},get sound(){return SND;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
 })();

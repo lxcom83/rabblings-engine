@@ -30,6 +30,8 @@
      RabAces.sentences(bytes)      -> [[sentence]]   BRIEF.DAT, DEBRIEF.DAT, FLTPLAN.DAT ...: the game's sentences, in its groups
      RabAces.nameList(bytes)       -> [name]   PILOT0.TXT, VFNAME0.TXT, SFNAME0.TXT
      RabAces.date(day) -> {y, m, d, text}, RabAces.dayOf(y, m, d)   the game's days count from 31 December 1899
+     RabAces.sounds(files)         -> {patch, mt32: {timbres, program}, sim: [{n, name, sound}], named: Map(name -> {id, from, flags, sound})}
+                                      the game's sounds and songs, read by audio/sci.js (AOEMENUS, MEDALS, MACHGUN, *radialext ...)
      RabAces.AIRCRAFT              -> the 21 aircraft, in the game's order, by the names their files carry
      RabAces.FOOT                  -> 0.3048; a shape's unit is a tenth of a foot times 2^shift
 
@@ -284,6 +286,26 @@ function aircraft(bytes){const b=asBytes(bytes),n=U32(b,4),out=[];let start=8+n*
 function flightModel(bytes){const b=asBytes(bytes),w=[];for(let i=0;i+2<=b.length;i+=2)w.push(I16(b,i));if(w.length<111)throw new Error('This flight model could not be read.');
   return {words:w,power:w.slice(2,11),roll:w[20],turn:w[95],stall:w[98]/12,limit:w[105]/12};}
 
-const api={gauges,targets,mission,histories,sentences,textList,nameList,date,dayOf,PLACE_KINDS,MISSION_KINDS,SERVICES,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
+/* ---------- sound (aces/FORMATS.md, "Sound"): Sierra's SCI1 sound resources and patches, read by audio/sci.js (RabSci).
+   SX0.OVL (SIM2) / SXCODE.OVL (COMMON1): SSM: chunks M32 NLD ADL TAN PS1 STD (the drivers' code), 001 (the MT-32 patch),
+   003 (the AdLib patch), 101 (not read). SIMSNDS0.SNG: SSM: 38 SNG chunks (packed sound resources) and INF (two bytes each).
+   SHELL.SX, INTRO.SX: SND: INF (u16 1, u16 count, u16 ids), TAG (u16 count, then u16 id and a name), FNM (the same with the
+   sound's old file name), DAT (u16 id, two flag bytes, the packed resource). The sim's sounds are named here by their
+   MT-32 program's timbre (MACHGUN, BIGEXP-CS, *radialext ...), the only names the files give them. ---------- */
+function sounds(files,Sci){Sci=Sci||root.RabSci||require('../audio/sci.js');const out={patch:null,mt32:null,sim:[],named:new Map()};
+  const ovl=files.get('sx0.ovl')||files.get('sxcode.ovl');if(!ovl)return out;
+  const parts=D.chunks(ovl).filter(c=>!c.group),part=t=>{const c=parts.find(x=>x.tag===t);try{return c?D.packed(c.data):null;}catch(e){return null;}};
+  const ad=part('003');if(ad){out.patch=Sci.readPatch(ad);out.patch.levels=Sci.readLevels(part('ADL'));}
+  const mt=part('001');out.mt32=mt?Sci.readMT32(mt):{timbres:[],program:[]};
+  const sng=files.get('simsnds0.sng');
+  if(sng)for(const c of D.chunks(sng)){if(c.group||c.tag!=='SNG')continue;let snd=null;try{snd=Sci.readSound(D.packed(c.data));}catch(e){}
+    let name='';if(snd){const m=Sci.merged(snd,Sci.MT32)||[],pc=m.find(e=>e.s>>4===0xC&&(e.s&15)!==15);if(pc)name=out.mt32.program[pc.a]||'';}
+    out.sim.push({n:out.sim.length,name,sound:snd});}
+  for(const k of ['shell.sx','intro.sx']){const b=files.get(k);if(!b)continue;const cs=D.chunks(b).filter(c=>!c.group),tag=cs.find(c=>c.tag==='TAG'),names=new Map();
+    if(tag){const t=tag.data;let p=2;for(let i=0;i<D.U16(t,0)&&p<t.length;i++){const id=D.U16(t,p);p+=2;let e=p;while(e<t.length&&t[e])e++;names.set(id,String.fromCharCode(...t.subarray(p,e)));p=e+1;}}
+    for(const c of cs){if(c.tag!=='DAT')continue;const id=D.U16(c.data,0);try{out.named.set(names.get(id)||String(id),{id,from:k,flags:[c.data[2],c.data[3]],sound:Sci.readSound(D.packed(c.data.subarray(4)))});}catch(e){}}}
+  return out;}
+
+const api={sounds,gauges,targets,mission,histories,sentences,textList,nameList,date,dayOf,PLACE_KINDS,MISSION_KINDS,SERVICES,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAces=api;
 })(typeof window!=='undefined'?window:globalThis);

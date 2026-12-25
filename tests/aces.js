@@ -144,4 +144,34 @@ if(dir&&fs.existsSync(path.join(dir,'SHELL1.DYN'))){const A2={};for(const f of [
  {const M=MF.fly(d,{kind:'hist',hist:0,limit:.2});check(M.targets===6&&M.theirs.length===4&&M.ours.length===2&&M.bombsFull===6,'Flight to the Orne: three landing ships and three tanks on the beach to destroy, four P-47s over them, two wingmen, six bombs and rockets');}
  for(const kind of ['sweep','scramble','intercept','escort','strike'])for(const [myId,side] of [['FW_190A','german'],['P51','allied']]){const M=MF.fly(d,{kind,side,myId,limit:1500,seed:kind.length*31+side.length});
    check(M&&M.result&&M.result.success&&!/%[a-z]/.test(M.brief.join(' ')),'on the game\'s map a '+kind+' ('+side+') is planned, briefed in the game\'s sentences, flown and won: '+(M?M.brief[0]+' | '+M.brief[1].slice(0,90)+' | '+M.result.lines[0]:'no mission'));}}
+/* ---- sound: audio/sci.js and the shared chip, first on a sound and a patch made here, then on the game's own ---- */
+{const Sci=require('../audio/sci.js');
+ /* a sound made here: device 0 (AdLib) plays channel 2; the channel: program 1, volume, a note held 30 ticks (F8 waits on), loop at 0 */
+ const chan=[2,0x11, 0,0xC2,1, 0,0xB2,7,127, 0,0x92,57,127, 30,57,0, 0,0xFC];
+ const res=[0x84,0, 0, 0,0, 9,0, chan.length,0, 0xFF, 0xFF].concat(chan);   /* table: device 0, channel at 9 (after the header), its size */
+ const snd=Sci.readSound(new Uint8Array(res)),ev=Sci.merged(snd,0);
+ check(ev&&ev.length===4&&ev[2].s===0x92&&ev[2].a===57&&ev[3].t===30&&ev[3].s===0x92&&ev[3].a===57&&ev[3].b===0&&snd.ticks===30,'an SCI sound made here: its device table, its channel, running status and waits');
+ /* a patch made here: 96 instruments; number 1 a plain sine carrier under a quiet modulator */
+ const pat=new Uint8Array(2+4+2690);pat[0]=0x89;pat[1]=4;pat.set([65,66,67,68],2);const ins=6+28;pat.set([0,1,0,15,0,1,0,8,63,0,0,0,1, 0,1,0,15,2,1,4,8,0,0,0,0,1, 0,0],ins);
+ const P=Sci.readPatch(pat);check(P.name==='ABCD'&&P.ins.length===96&&P.ins[1].car[1]===0&&P.ins[1].mod[1]===63&&P.ins[1].con===0&&(P.ins[1].car[2]>>4)===15,'an AdLib patch made here: name, 96 instruments, levels, frequency modulation');
+ const pl=new Sci.Player(P,22050);pl.play('a',snd,{});const out=new Float32Array(22050);pl.render(out,out.length);
+ let pk=0,z=0;for(let i=1;i<out.length;i++){pk=Math.max(pk,Math.abs(out[i]));if(i>1000&&i<=9820&&(out[i-1]<0)!==(out[i]<0))z++;}z/=.4;
+ const early=out.subarray(2000,8000).reduce((a,x)=>a+x*x,0),late=out.subarray(16000).reduce((a,x)=>a+x*x,0);
+ check(pk>.05&&pk<=1&&Math.abs(z/2-220)<12&&late<early*.05,'the chip plays note 57 at 220 Hz ('+Math.round(z/2)+'), bounded ('+pk.toFixed(2)+'), and lets it go after half a second');}
+if(dir&&fs.existsSync(path.join(dir,'SIM2.DYN'))){const Sci=require('../audio/sci.js'),A3={};for(const f of ['INTRO1','SHELL1','COMMON1','SIM2','SIM1'])if(fs.existsSync(path.join(dir,f+'.DYN')))A3[f]=R.dyn(fs.readFileSync(path.join(dir,f+'.DYN')));
+ const all=R.layers(Object.values(A3)),S=R.sounds(all,Sci);
+ check(S.patch&&S.patch.name==='AdLib - AOE'&&S.patch.ins.length===96&&S.patch.levels&&S.patch.levels.length===64&&S.patch.levels[1]===12&&S.patch.levels[63]===63,'the AdLib patch (96 instruments) and the driver\'s velocity table, from SX0.OVL');
+ check(S.mt32.timbres.length===64&&S.mt32.timbres.includes('MACHGUN')&&S.mt32.program[7]==='MACHGUN','the MT-32 patch names its 64 timbres (MACHGUN is program 7)');
+ const sim=S.sim.filter(x=>x.sound);check(S.sim.length===38&&sim.length===38&&sim.every(x=>x.sound.tracks.has(0)&&x.sound.tracks.has(12)),'all 38 of SIMSNDS0.SNG\'s sounds parse, each with AdLib and MT-32 parts');
+ const want=['MACHGUN','ENEMY GUN','BIGEXP-CS','ENEMEXP-CS','RICOCHET1','RICOCH3-CS','BOMBREL2','*radialext','*radialint','*lcoolext','*lcoolint','*multext','*multint','*bomber','BURNER'];
+ check(want.every(n=>S.sim.some(x=>x.name===n)),'the sim\'s sounds are named by their MT-32 timbres: guns, hits, blasts, bombs and every kind of engine');
+ const songs=['SELECT','TAB','WRONG','teletype','AOEMENUS','CREDITS','SIMKILL','SIMCAP','SIMCRSH','SIMEJECT','SIMINJ','MEDALS','_intpln','LOGOSTAR','gun_12mm','DYNAMIX','AOETHEM2'];
+ check(songs.every(n=>S.named.has(n)&&S.named.get(n).sound.tracks.has(0)),'all 17 of SHELL.SX\'s and INTRO.SX\'s sounds and songs parse by name, each with an AdLib part');
+ const level=(snd,sec,o)=>{const p=new Sci.Player(S.patch,11025);p.play('a',snd,o||{});const out=new Float32Array(Math.round(sec*11025));for(let i=0;i<out.length;i+=256)p.render(out.subarray(i,Math.min(out.length,i+256)),Math.min(256,out.length-i));
+   let pk=0,e=0,bad=false;for(const x of out){if(!isFinite(x))bad=true;pk=Math.max(pk,Math.abs(x));e+=x*x;}return {pk,rms:Math.sqrt(e/out.length),bad,out};};
+ let fails=[];for(const x of sim){const r=level(x.sound,1.5,{loop:true});if(r.bad||r.pk>1||(Sci.merged(x.sound,0).some(e=>e.s>>4===9&&e.b)&&r.rms<1e-3))fails.push(x.n+':'+x.name+' '+r.rms.toFixed(4));}
+ check(!fails.length,'every sim sound with AdLib notes renders sound, bounded and finite'+(fails.length?' (silent or bad: '+fails.join(', ')+')':''));
+ {const m=level(S.named.get('AOEMENUS').sound,6),e=level(S.byName?null:S.sim.find(x=>x.name==='*radialext').sound,3,{loop:true});
+  const tail=e.out.subarray(e.out.length-5000).reduce((a,x)=>a+x,0)/5000;
+  check(m.rms>.02&&m.pk<=1&&e.rms>.03&&Math.abs(tail)<.01,'the menu song plays ('+m.rms.toFixed(3)+') and a radial engine keeps going round its loop ('+e.rms.toFixed(3)+'), with no standing offset');}}
 console.log(bad?'aces: '+bad+' of '+n+' checks FAILED':'aces: all '+n+' checks passed');process.exit(bad?1:0);

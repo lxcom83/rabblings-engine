@@ -17,7 +17,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #touch{position:fixed;inset:0;z-index:2;pointer-events:none}#touch[hidden],#sight[hidden]{display:none!important}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}
 #firebtn,#upb,#downb{position:absolute;right:70px;pointer-events:auto;width:72px;height:52px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888;font:inherit}#firebtn{bottom:70px}#upb{bottom:200px}#downb{bottom:140px}
 #unhide{display:none;position:fixed;right:8px;top:8px;z-index:5;opacity:.35;padding:4px 8px}body.bare #unhide{display:block}body.bare #flybar,body.bare #hud,body.bare #touch,body.bare #thr{display:none!important}
-#flybar button.on{background:#d8b25a;color:#201a0c}
+#flybar button.on,#bar #sndb.on,#bar #musb.on{background:#d8b25a;color:#201a0c}#vol{width:90px}
 #pit{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:1;pointer-events:none}#pit[hidden]{display:none!important}
 #sight{position:fixed;left:50%;top:50%;transform:translate(-50%,-14%);image-rendering:pixelated;z-index:2;pointer-events:none;opacity:.9}
 #hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#cde;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000}
@@ -45,6 +45,8 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="aoemodel.js?v=20261226t"></script>
 <script src="aoepit.js?v=20261226t"></script>
 <script src="../flight/plane.js?v=20261226t"></script><script src="../flight/ground.js?v=20261226t"></script><script src="../flight/fight.js?v=20261226t"></script><script src="../flight/controls.js?v=20261226t"></script><script src="../flight/mission.js?v=20261226t"></script><script src="../flight/missionui.js?v=20261226t"></script>
+<script src="../audio/adlib.js?v=20261226t"></script><script src="../audio/sci.js?v=20261226t"></script>
 <script src="aoemission.js?v=20261226t"></script>
+<script src="aoesound.js?v=20261226t"></script>
 <script src="aoemain.js?v=20261226t"></script>
 </body></html>
