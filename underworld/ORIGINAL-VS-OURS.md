@@ -525,6 +525,20 @@ The four switches on level 7 (all door switches, each used twice with a save aft
 
 In the original the doors keep their one lock all through (its record unchanged in every save); ours added another copy of the lock to the door at each shutting (harmless, but it grew). Fixed. The level's other traps are its teleports to other levels (stairs, compared in earlier passes) and the open-door variable at 21, 56 (not checked).
 
+### Level 8, the talismans in the lava (first game)
+
+From a start save with the cup (174) and a torch in the pack, written straight into the save (p/mkpack.py) and taken to level 8. A thing is taken from the pack into the hand by dragging it (the left button held down on the slot while the pointer moves; a plain click does not take it), and let go over the view it is put down there, or thrown when let go high in the view (q/tl_*, tc_*, tt_*, tr_*, tq_*.png).
+
+| Try | Original | Ours before | Now |
+|---|---|---|---|
+| The cup let go over the lava at 32, 20 (from 31.4, 20.5 facing east) | it lies on the lava (32, 20, its height that of the lava), no words | "The shiny cup is swallowed by the fire.", gone | Fixed in Classic: it stays |
+| The cup put down in the Chamber of Virtue's lava (32, 31, from 32.5, 30.4 facing north), and thrown to 32, 32 | the same: it stays, no words; the talisman count (PLAYER.DAT 0x6E, 8 at the start) unchanged | swallowed | unchanged in ours (see below) |
+| A torch put down in the same lava | gone, no words | gone, no words | matches |
+| Look at the cup in the pack | "You see a shiny cup." | the same | matches |
+| The thrown cup flying over 32, 33 (the Slasher's square) | sets off that square's one-shot move trigger, which takes away the thing there (id 455) | not tried | not compared further |
+
+So with the story where a start save leaves it, the original does not take a talisman in any lava. The original's strings name the talismans after "You see " (block 1, 261-269: book, taper, lit taper, wine, standard, shield, cup, sword, ring), so a later story state most likely makes them "the Cup of Wonder" and lets the lava take them; that state was not found. Ours keeps taking a talisman in the Chamber of Virtue's lava (30-34, 31-34, in front of the Slasher, as in the walkthroughs) so that the ending can be reached, and in Classic leaves one put in any other lava where it lands. The iron ring (54), the level 5 puzzle's reward and the last of the strings' list, was missing from ours' talismans: added, with the lit taper (151).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

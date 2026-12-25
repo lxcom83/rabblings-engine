@@ -252,9 +252,18 @@ class Game{
   /* put down in front of you; with at = {x, y} (Classic's Get, first game) exactly there or not at all (false: no room) */
   drop(o,n,at){const P=this.P,d=.45;let x=P.x+Math.sin(P.yaw)*d,y=P.y+Math.cos(P.yaw)*d;if(at){x=at.x;y=at.y;if(this.w.stand(x,y,P.z,.04,.1,.4,this.boxes(x,y))===null)return false;}
     const it=this.split(o,n||this.count(o));if(!at&&this.w.stand(x,y,P.z,.04,.1,.4,this.boxes(x,y))===null){x=P.x;y=P.y;}
-    const f=this.w.stand(x,y,P.z,.02,.05,.4,this.boxes(x,y));const lq=this.liquid(x,y);if((lq==='water'||lq==='lava')&&f!==null&&f<=this.w.floorH(x,y)+.01){this.ui.fx('splash',x,y,f);this.ui.changed('inv');this.sunk(it,lq);return true;}
+    const f=this.w.stand(x,y,P.z,.02,.05,.4,this.boxes(x,y));const lq=this.liquid(x,y);/* First game, DOSBox (level 8, from a start save with the cup in the pack): the cup dropped or thrown onto the lava at 32, 20 and in
+       the Chamber of Virtue (32, 31 and 32, 32) stays where it lands, with no words, and the talisman count (PLAYER.DAT 0x6E, 8) is
+       unchanged; a torch dropped there is gone. What lets the original take a talisman was not found (most likely a later story
+       state). Classic: a talisman stays on the lava outside the Chamber of Virtue (30-34, 31-34), where ours still takes it so the
+       ending can be reached */
+    const keep=!this.G.uw2&&lq==='lava'&&this.no===7&&this.isTalisman(it)&&!(Math.floor(x)>=30&&Math.floor(x)<=34&&Math.floor(y)>=31&&Math.floor(y)<=34)&&!!(this.ui.classic&&this.ui.classic());
+    if(!keep&&(lq==='water'||lq==='lava')&&f!==null&&f<=this.w.floorH(x,y)+.01){this.ui.fx('splash',x,y,f);this.ui.changed('inv');this.sunk(it,lq);return true;}
     this.put(it,x,y,f===null?P.z:f);this.ui.changed('inv');return true;}
-  sunk(it,lq){if(!this.G.uw2&&lq==='lava'&&this.no===7){const tal=[10,55,147,174,191,276,287,280].concat([50,51]);if(it.id===10||[55,147,174,191,287].includes(it.id)||tal.includes(it.id)){const q=this.P.quest;q[36]=(q[36]===undefined?8:q[36])-1;this.say('The '+(this.R.obj.get(it.id)||{}).name+' is swallowed by the fire.');}}}
+  /* the talismans: the strings after "You see " (first game's block 1, 261-269) name them in this order: book, taper, lit taper,
+     wine, standard, shield, cup, sword, ring (the ring is the iron ring, 54, the level 5 puzzle's reward) */
+  isTalisman(it){return [10,54,55,147,151,174,191,276,287,280,50,51].includes(it.id);}
+  sunk(it,lq){if(!this.G.uw2&&lq==='lava'&&this.no===7){if(this.isTalisman(it)){const q=this.P.quest;q[36]=(q[36]===undefined?8:q[36])-1;this.say('The '+(this.R.obj.get(it.id)||{}).name+' is swallowed by the fire.');}}}
   slotFor(o){const a=this.R.wear.get(o.id);if(a){if(a.slot==='finger')return this.P.wear.ring1?'ring2':'ring1';return a.slot;}if(this.R.weapon.has(o.id)||this.R.missile.has(o.id))return 'weapon';return null;}
   equip(o,slot){const P=this.P;if(!this.has(o)&&!this.take(o))return false;slot=slot||this.slotFor(o);if(!slot)return false;
     const a=this.R.wear.get(o.id);const fits={weapon:true,shield:true,shoulder1:true,shoulder2:true}[slot]||(a&&(a.slot===slot||(a.slot==='finger'&&/^ring/.test(slot))));if(!fits){this.say(this.t1(this.G.uw2?263:248));return false;}
