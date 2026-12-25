@@ -245,6 +245,25 @@ The way down (the original: put on the square before the level's main move trigg
 - Open, in order: (1) how to use a switch in the original through DOSBox (use icon plus right click gives nothing), then compare switches and doors; (2) the wall patch (object 366) missing round the banner on arrival on level 5 (38, 26), and the light there; (4) talks on levels 3, 5 and 8 in the original (stand nearer, or click lower); (5) the second game world by world; then the ninth pass's items 2 to 5.
 - Tools: /tmp/underworld/stop1.py, ours1.py (setup(fresh=True), pose, talk, ans(index from 0), walk, snap, pairs, near, CHAR1), talkall.py, linkall.py, fser1.py, fvid1.py; play/talks.json and play/links.json hold the stops.
 
+## Eleventh pass (25 December 2026): switches, then the playthrough from level 2
+
+### Switches, levers and their doors (first game)
+
+How: the original put in front of the switch by its start save (/tmp/underworld/s/swt3.py: the Use icon, then a right click on each switch in turn), saved before and after (slots 2 and 3), and the two saves' LEV.ARK and PLAYER.DAT compared object by object (/tmp/underworld/s/ldiff.py); ours the same switches flipped at the same place and every object, square and variable compared (/tmp/underworld/s/odiff.py).
+
+The use does work in the original: the earlier passes saw nothing because a used switch prints no line and its picture is not drawn again until you move (seen on the button at 49, 2: the same picture right after the click, the new one after a step).
+
+| Switch | Original | Ours before | Now |
+|---|---|---|---|
+| Level 1 pull chain (32, 7) | 375 to 383, the door at (33, 8) opens, no message | the same, but "You pull the chain." | Fixed: the first game prints nothing for a switch |
+| Level 1 button (49, 2) | 377 to 369, the door at (51, 3) opens and its lock is taken off the door | the same (lock opened) | Matches |
+| Level 3 three buttons (5, 7), pressed left, right, middle | variable 16 (PLAYER.DAT 0x81) ends at 51, the door at (6, 8) opens, its lock stays on the door | the same variable and door, but the lock was unlocked | Fixed: a door trap that carries a lock of its own leaves the door's lock as it was |
+| Level 4 pond buttons and levers (46, 47) | upper button: the aimed square +2, its neighbours +1; lower button: -2, -1; west lever: the aim one row north (variable 25); south lever: one column (variable 24); each raise or lower also takes 1 from variable 26 (53 to 52) | raise and lower swapped, the levers swapped, the aim not in the variables | Fixed (raise/lower, levers, aim in 24/25). Variable 26 is not followed (nothing in the level's traps reads it) |
+| Level 6 button (53, 19) (do-trap 40) | button flips, nothing else | the same | Matches |
+| Level 6 button (54, 18) (teleport to 52, 31) | button flips; the teleport happens only when you next walk | teleported at once | Fixed: in the first game a teleport set off by a switch waits for your next step |
+
+Not compared: switches on diagonal or high walls (level 4 (57-61, 28-34) sit 7 steps above the floor; level 5's on diagonal walls), and the picture redrawn only after a move (ours redraws at once; left as it is).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
