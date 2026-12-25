@@ -12,12 +12,22 @@ combat:
   always_miss: 20
   parry_each_round: 1
   hindrance_split: true
+  blow: "program"
+  hero_attack: 4
+  pressed_attack: 2
+  fumbles: true
+  critical_from: 2
+  weapon_wear: true
+  magic_shield: false
+  spell_proof: true
+  computer_attack: 2
+  computer_damage: 2
   strength_bonus: 1
   knocked_out_at: 5
   max_rounds: 200
-  squares_per_band: 3
+  shot_bands: [2, 4, 6, 9, 15, 20]
   missile_max_squares: 10
-  ranged_base: "(intuition + dexterity + strength) / 5"
+  ranged_base: "(wisdom + agility + strength) / 4"
   glancing_on_parry: false
   glancing_weapon_mult: 0.5
   glancing_shield_mult: 0.25
@@ -40,6 +50,6 @@ combat:
 
 # the other rule sets the options offer (ours)
 combat_presets:
-  faster: {name: "faster", attack_bonus: 3, parry_bonus: -4, always_hit: 1, always_miss: 20, parry_each_round: 1, hindrance_split: true, strength_bonus: 1, knocked_out_at: 5, max_rounds: 200, squares_per_band: 3, missile_max_squares: 10, ranged_base: "(intuition + dexterity + strength) / 5", glancing_on_parry: false, glancing_weapon_mult: 0.5, glancing_shield_mult: 0.25, glancing_min: 1, power_blow: false, power_blow_roll_max: 2, power_blow_high_skill: 14, power_blow_high_roll_max: 3, facing_flanking: false, morale_rout: false, morale_hp_percent: 35, mode_aggressive: {attack: 2, parry: -2}, mode_careful: {attack: -2, parry: 2}, guard_parry: 3, turn_order: "sides", burden_steps: [[50, 1], [75, 2], [100, 2]], burden_limit: 110, max_points: 12, heavy_item: 340}
-  rabblings: {name: "rabblings", attack_bonus: 0, parry_bonus: 0, always_hit: 1, always_miss: 20, parry_each_round: 1, hindrance_split: true, strength_bonus: 1, knocked_out_at: 5, max_rounds: 200, squares_per_band: 3, missile_max_squares: 10, ranged_base: "(intuition + dexterity + strength) / 5", glancing_on_parry: true, glancing_weapon_mult: 0.5, glancing_shield_mult: 0.25, glancing_min: 1, power_blow: true, power_blow_roll_max: 2, power_blow_high_skill: 14, power_blow_high_roll_max: 3, facing_flanking: true, morale_rout: true, morale_hp_percent: 35, mode_aggressive: {attack: 2, parry: -2}, mode_careful: {attack: -2, parry: 2}, guard_parry: 3, turn_order: "sides", burden_steps: [[50, 1], [75, 2], [100, 2]], burden_limit: 110, max_points: 12, heavy_item: 340, guard_bonus: 3}
-  upgraded: {name: "upgraded", attack_bonus: 3, parry_bonus: -2, always_hit: 1, always_miss: 20, parry_each_round: 1, hindrance_split: true, strength_bonus: 1, knocked_out_at: 5, max_rounds: 200, squares_per_band: 3, missile_max_squares: 10, ranged_base: "(intuition + dexterity + strength) / 5", glancing_on_parry: true, glancing_weapon_mult: 0.75, glancing_shield_mult: 0.25, glancing_min: 1, power_blow: true, power_blow_roll_max: 3, power_blow_high_skill: 14, power_blow_high_roll_max: 4, facing_flanking: true, morale_rout: true, morale_hp_percent: 50, mode_aggressive: {attack: 2, parry: -2}, mode_careful: {attack: -2, parry: 2}, guard_parry: 3, turn_order: "sides", burden_steps: [[50, 1], [75, 2], [100, 2]], burden_limit: 110, max_points: 12, heavy_item: 340, guard_bonus: 3}
+  faster: {name: "faster", attack_bonus: 3, parry_bonus: -4, always_hit: 1, always_miss: 20, parry_each_round: 1, hindrance_split: true, blow: "program", hero_attack: 4, pressed_attack: 2, fumbles: true, critical_from: 2, weapon_wear: true, magic_shield: false, spell_proof: true, computer_attack: 2, computer_damage: 2, strength_bonus: 1, knocked_out_at: 5, max_rounds: 200, shot_bands: [2, 4, 6, 9, 15, 20], missile_max_squares: 10, ranged_base: "(wisdom + agility + strength) / 4", glancing_on_parry: false, glancing_weapon_mult: 0.5, glancing_shield_mult: 0.25, glancing_min: 1, power_blow: false, power_blow_roll_max: 2, power_blow_high_skill: 14, power_blow_high_roll_max: 3, facing_flanking: false, morale_rout: false, morale_hp_percent: 35, mode_aggressive: {attack: 2, parry: -2}, mode_careful: {attack: -2, parry: 2}, guard_parry: 3, turn_order: "sides", burden_steps: [[50, 1], [75, 2], [100, 2]], burden_limit: 110, max_points: 12, heavy_item: 340}
+  rabblings: {name: "rabblings", attack_bonus: 0, parry_bonus: 0, always_hit: 1, always_miss: 20, parry_each_round: 1, hindrance_split: true, blow: "ours", hero_attack: 4, pressed_attack: 2, fumbles: true, critical_from: 2, weapon_wear: true, magic_shield: true, spell_proof: true, computer_attack: 2, computer_damage: 2, strength_bonus: 1, knocked_out_at: 5, max_rounds: 200, shot_bands: [2, 4, 6, 9, 15, 20], missile_max_squares: 10, ranged_base: "(wisdom + agility + strength) / 4", glancing_on_parry: true, glancing_weapon_mult: 0.5, glancing_shield_mult: 0.25, glancing_min: 1, power_blow: true, power_blow_roll_max: 2, power_blow_high_skill: 14, power_blow_high_roll_max: 3, facing_flanking: true, morale_rout: true, morale_hp_percent: 35, mode_aggressive: {attack: 2, parry: -2}, mode_careful: {attack: -2, parry: 2}, guard_parry: 3, turn_order: "sides", burden_steps: [[50, 1], [75, 2], [100, 2]], burden_limit: 110, max_points: 12, heavy_item: 340, guard_bonus: 3}
+  upgraded: {name: "upgraded", attack_bonus: 3, parry_bonus: -2, always_hit: 1, always_miss: 20, parry_each_round: 1, hindrance_split: true, blow: "ours", hero_attack: 4, pressed_attack: 2, fumbles: true, critical_from: 2, weapon_wear: true, magic_shield: true, spell_proof: true, computer_attack: 2, computer_damage: 2, strength_bonus: 1, knocked_out_at: 5, max_rounds: 200, shot_bands: [2, 4, 6, 9, 15, 20], missile_max_squares: 10, ranged_base: "(wisdom + agility + strength) / 4", glancing_on_parry: true, glancing_weapon_mult: 0.75, glancing_shield_mult: 0.25, glancing_min: 1, power_blow: true, power_blow_roll_max: 3, power_blow_high_skill: 14, power_blow_high_roll_max: 4, facing_flanking: true, morale_rout: true, morale_hp_percent: 40, mode_aggressive: {attack: 2, parry: -2}, mode_careful: {attack: -2, parry: 2}, guard_parry: 3, turn_order: "sides", burden_steps: [[50, 1], [75, 2], [100, 2]], burden_limit: 110, max_points: 12, heavy_item: 340, guard_bonus: 3}

@@ -14,6 +14,7 @@ items:
     weight: 80
     price: 850
     common: 19
+    magic: false
   - id: 2
     name: "cudgel"
     plural: "cudgels"
@@ -23,6 +24,7 @@ items:
     weight: 60
     price: 50
     common: 20
+    magic: false
   - id: 3
     name: "sabre"
     plural: "sabres"
@@ -32,6 +34,7 @@ items:
     weight: 60
     price: 600
     common: 18
+    magic: false
   - id: 4
     name: "knife"
     plural: "knives"
@@ -41,6 +44,7 @@ items:
     weight: 10
     price: 50
     common: 20
+    magic: false
   - id: 5
     name: "spear"
     plural: "spears"
@@ -50,6 +54,7 @@ items:
     weight: 80
     price: 300
     common: 20
+    magic: false
   - id: 6
     name: "short sword"
     plural: "short swords"
@@ -59,6 +64,7 @@ items:
     weight: 40
     price: 450
     common: 18
+    magic: false
   - id: 7
     name: "shield"
     plural: "shields"
@@ -68,6 +74,7 @@ items:
     weight: 140
     price: 250
     common: 18
+    magic: false
   - id: 8
     name: "hatchet"
     plural: "hatchets"
@@ -77,6 +84,7 @@ items:
     weight: 120
     price: 450
     common: 16
+    magic: false
   - id: 9
     name: "short bow"
     plural: "short bows"
@@ -86,6 +94,7 @@ items:
     weight: 20
     price: 450
     common: 16
+    magic: false
   - id: 10
     name: "arrow"
     plural: "arrows"
@@ -95,6 +104,7 @@ items:
     weight: 4
     price: 5
     common: 16
+    magic: false
   - id: 11
     name: "war axe"
     plural: "war axes"
@@ -104,6 +114,7 @@ items:
     weight: 150
     price: 1100
     common: 16
+    magic: false
   - id: 12
     name: "crossbow"
     plural: "crossbows"
@@ -113,6 +124,7 @@ items:
     weight: 200
     price: 1230
     common: 14
+    magic: false
   - id: 13
     name: "bolt"
     plural: "bolts"
@@ -122,6 +134,7 @@ items:
     weight: 5
     price: 8
     common: 14
+    magic: false
   - id: 14
     name: "dagger"
     plural: "daggers"
@@ -131,6 +144,7 @@ items:
     weight: 20
     price: 200
     common: 20
+    magic: false
   - id: 15
     name: "iron shield"
     plural: "iron shields"
@@ -140,6 +154,7 @@ items:
     weight: 200
     price: 450
     common: 14
+    magic: false
   - id: 16
     name: "francesca"
     plural: "francescas"
@@ -149,6 +164,7 @@ items:
     weight: 60
     price: 350
     common: 12
+    magic: false
   - id: 17
     name: "throwing star"
     plural: "throwing stars"
@@ -158,6 +174,7 @@ items:
     weight: 15
     price: 250
     common: 12
+    magic: false
   - id: 18
     name: "two-handed sword"
     plural: "two-handed swords"
@@ -167,6 +184,7 @@ items:
     weight: 160
     price: 1350
     common: 10
+    magic: false
   - id: 19
     name: "long bow"
     plural: "long bows"
@@ -176,6 +194,7 @@ items:
     weight: 30
     price: 500
     common: 10
+    magic: false
   - id: 20
     name: "morning star"
     plural: "morning stars"
@@ -185,6 +204,7 @@ items:
     weight: 120
     price: 500
     common: 8
+    magic: false
   - id: 21
     name: "obsidian dagger"
     plural: "obsidian daggers"
@@ -194,6 +214,7 @@ items:
     weight: 30
     price: 500
     common: 1
+    magic: true
   - id: 22
     name: "torch"
     plural: "torches"
@@ -203,6 +224,7 @@ items:
     weight: 20
     price: 5
     common: 0
+    magic: false
   - id: 23
     name: "beer"
     plural: "beers"
@@ -212,6 +234,7 @@ items:
     weight: 40
     price: 3
     common: 18
+    magic: false
   - id: 24
     name: "grappling hook"
     plural: "grappling hooks"
@@ -221,6 +244,7 @@ items:
     weight: 30
     price: 100
     common: 14
+    magic: false
   - id: 25
     name: "lantern"
     plural: "lanterns"
@@ -230,6 +254,7 @@ items:
     weight: 15
     price: 30
     common: 14
+    magic: false
   - id: 26
     name: "crowbar"
     plural: "crowbars"
@@ -239,6 +264,7 @@ items:
     weight: 90
     price: 100
     common: 18
+    magic: false
   - id: 27
     name: "hammer"
     plural: "hammers"
@@ -248,6 +274,7 @@ items:
     weight: 20
     price: 60
     common: 17
+    magic: false
   - id: 28
     name: "fishing hook"
     plural: "fishing hooks"
@@ -257,6 +284,7 @@ items:
     weight: 1
     price: 2
     common: 13
+    magic: false
   - id: 29
     name: "book"
     plural: "books"
@@ -266,6 +294,7 @@ items:
     weight: 30
     price: 400
     common: 10
+    magic: false
   - id: 30
     name: "water skin"
     plural: "water skins"
@@ -275,6 +304,7 @@ items:
     weight: 40
     price: 20
     common: 18
+    magic: false
   - id: 31
     name: "glass flask"
     plural: "glass flasks"
@@ -284,6 +314,7 @@ items:
     weight: 10
     price: 2
     common: 5
+    magic: false
   - id: 32
     name: "rope ladder"
     plural: "rope ladders"
@@ -293,6 +324,7 @@ items:
     weight: 70
     price: 120
     common: 14
+    magic: false
   - id: 33
     name: "throwing axe"
     plural: "throwing axes"
@@ -302,6 +334,7 @@ items:
     weight: 120
     price: 350
     common: 12
+    magic: false
   - id: 34
     name: "brass mirror"
     plural: "brass mirrors"
@@ -311,6 +344,7 @@ items:
     weight: 20
     price: 120
     common: 9
+    magic: false
   - id: 35
     name: "lockpicks"
     plural: "lockpicks"
@@ -320,6 +354,7 @@ items:
     weight: 15
     price: 1200
     common: 3
+    magic: false
   - id: 36
     name: "writing utensils"
     plural: "writing utensils"
@@ -329,6 +364,7 @@ items:
     weight: 10
     price: 150
     common: 10
+    magic: false
   - id: 37
     name: "harp"
     plural: "harps"
@@ -338,6 +374,7 @@ items:
     weight: 40
     price: 1000
     common: 6
+    magic: false
   - id: 38
     name: "drinking horn"
     plural: "drinking horns"
@@ -347,6 +384,7 @@ items:
     weight: 20
     price: 10
     common: 7
+    magic: false
   - id: 39
     name: "silver jewelry"
     plural: "silver jewelry"
@@ -356,6 +394,7 @@ items:
     weight: 10
     price: 50
     common: 10
+    magic: false
   - id: 40
     name: "pitons"
     plural: "pitons"
@@ -365,6 +404,7 @@ items:
     weight: 5
     price: 5
     common: 15
+    magic: false
   - id: 41
     name: "oil"
     plural: "oils"
@@ -374,6 +414,7 @@ items:
     weight: 60
     price: 100
     common: 14
+    magic: false
   - id: 42
     name: "bronze flask"
     plural: "bronze flasks"
@@ -383,6 +424,7 @@ items:
     weight: 50
     price: 80
     common: 8
+    magic: false
   - id: 43
     name: "iron helmet"
     plural: "iron helmets"
@@ -392,6 +434,7 @@ items:
     weight: 180
     price: 800
     common: 16
+    magic: false
   - id: 44
     name: "pike"
     plural: "pikes"
@@ -401,6 +444,7 @@ items:
     weight: 150
     price: 500
     common: 12
+    magic: false
   - id: 45
     name: "ration package"
     plural: "ration packages"
@@ -410,6 +454,7 @@ items:
     weight: 20
     price: 30
     common: 19
+    magic: false
   - id: 46
     name: "flute"
     plural: "flutes"
@@ -419,6 +464,7 @@ items:
     weight: 5
     price: 20
     common: 9
+    magic: false
   - id: 47
     name: "alchemy set"
     plural: "alchemy sets"
@@ -428,6 +474,7 @@ items:
     weight: 100
     price: 2000
     common: 2
+    magic: false
   - id: 48
     name: "shirt"
     plural: "shirts"
@@ -437,6 +484,7 @@ items:
     weight: 30
     price: 20
     common: 20
+    magic: false
   - id: 49
     name: "pants"
     plural: "pants"
@@ -446,6 +494,7 @@ items:
     weight: 30
     price: 30
     common: 20
+    magic: false
   - id: 50
     name: "shoes"
     plural: "shoes"
@@ -455,6 +504,7 @@ items:
     weight: 40
     price: 10
     common: 20
+    magic: false
   - id: 51
     name: "boots"
     plural: "boots"
@@ -464,6 +514,7 @@ items:
     weight: 75
     price: 90
     common: 18
+    magic: false
   - id: 52
     name: "snow shoes"
     plural: "snow shoes"
@@ -473,6 +524,7 @@ items:
     weight: 40
     price: 50
     common: 9
+    magic: false
   - id: 53
     name: "leather harness"
     plural: "leather harnesses"
@@ -482,6 +534,7 @@ items:
     weight: 180
     price: 800
     common: 18
+    magic: false
   - id: 54
     name: "scale armor"
     plural: "scale armors"
@@ -491,6 +544,7 @@ items:
     weight: 480
     price: 10000
     common: 12
+    magic: false
   - id: 55
     name: "shurin bulb poison"
     plural: "shurin bulb poison"
@@ -500,6 +554,7 @@ items:
     weight: 10
     price: 7000
     common: 15
+    magic: false
   - id: 56
     name: "arax poison"
     plural: "arax poison"
@@ -509,6 +564,7 @@ items:
     weight: 10
     price: 3500
     common: 14
+    magic: false
   - id: 57
     name: "fear poison"
     plural: "fear poison"
@@ -518,6 +574,7 @@ items:
     weight: 10
     price: 2500
     common: 9
+    magic: false
   - id: 58
     name: "sleeping poison"
     plural: "sleeping poison"
@@ -527,6 +584,7 @@ items:
     weight: 10
     price: 3500
     common: 7
+    magic: false
   - id: 59
     name: "golden glue"
     plural: "golden glue"
@@ -536,6 +594,7 @@ items:
     weight: 10
     price: 3000
     common: 3
+    magic: false
   - id: 60
     name: "four-leaf loneberry"
     plural: "four-leaf loneberries"
@@ -545,6 +604,7 @@ items:
     weight: 1
     price: 70
     common: 20
+    magic: false
   - id: 61
     name: "whirlweed"
     plural: "whirlweeds"
@@ -554,6 +614,7 @@ items:
     weight: 1
     price: 700
     common: 19
+    magic: false
   - id: 62
     name: "festering toadstool"
     plural: "festering toadstools"
@@ -563,6 +624,7 @@ items:
     weight: 1
     price: 1500
     common: 18
+    magic: false
   - id: 63
     name: "gulmond leaf"
     plural: "gulmond leaves"
@@ -572,6 +634,7 @@ items:
     weight: 1
     price: 600
     common: 16
+    magic: false
   - id: 64
     name: "tarnele"
     plural: "tarneles"
@@ -581,6 +644,7 @@ items:
     weight: 1
     price: 50
     common: 19
+    magic: false
   - id: 65
     name: "torch"
     plural: "torches"
@@ -590,6 +654,7 @@ items:
     weight: 20
     price: 5
     common: 19
+    magic: false
   - id: 66
     name: "mace"
     plural: "maces"
@@ -599,6 +664,7 @@ items:
     weight: 110
     price: 500
     common: 16
+    magic: false
   - id: 67
     name: "epee"
     plural: "epees"
@@ -608,6 +674,7 @@ items:
     weight: 35
     price: 550
     common: 14
+    magic: false
   - id: 68
     name: "foil"
     plural: "foils"
@@ -617,6 +684,7 @@ items:
     weight: 30
     price: 500
     common: 14
+    magic: false
   - id: 69
     name: "quarterstaff"
     plural: "quarterstaves"
@@ -626,6 +694,7 @@ items:
     weight: 70
     price: 150
     common: 10
+    magic: false
   - id: 70
     name: "crystal ball"
     plural: "crystal balls"
@@ -635,6 +704,7 @@ items:
     weight: 50
     price: 2000
     common: 4
+    magic: false
   - id: 71
     name: "whip"
     plural: "whips"
@@ -644,6 +714,7 @@ items:
     weight: 60
     price: 300
     common: 8
+    magic: false
   - id: 72
     name: "blanket"
     plural: "blankets"
@@ -653,6 +724,7 @@ items:
     weight: 60
     price: 20
     common: 20
+    magic: false
   - id: 73
     name: "shovel"
     plural: "shovels"
@@ -662,6 +734,7 @@ items:
     weight: 80
     price: 100
     common: 16
+    magic: false
   - id: 74
     name: "gold jewelry"
     plural: "pieces of gold jewelry"
@@ -671,6 +744,7 @@ items:
     weight: 15
     price: 2000
     common: 7
+    magic: false
   - id: 75
     name: "robe"
     plural: "robes"
@@ -680,6 +754,7 @@ items:
     weight: 50
     price: 50
     common: 17
+    magic: false
   - id: 76
     name: "robe"
     plural: "robes"
@@ -689,6 +764,7 @@ items:
     weight: 200
     price: 2000
     common: 15
+    magic: false
   - id: 77
     name: "pot helmet"
     plural: "pot helmets"
@@ -698,6 +774,7 @@ items:
     weight: 100
     price: 500
     common: 14
+    magic: false
   - id: 78
     name: "leather cap"
     plural: "leather caps"
@@ -707,6 +784,7 @@ items:
     weight: 90
     price: 400
     common: 16
+    magic: false
   - id: 79
     name: "quilt armor"
     plural: "quilt armors"
@@ -716,6 +794,7 @@ items:
     weight: 120
     price: 500
     common: 16
+    magic: false
   - id: 80
     name: "chainmail shirt"
     plural: "chainmail shirts"
@@ -725,6 +804,7 @@ items:
     weight: 320
     price: 2000
     common: 12
+    magic: false
   - id: 81
     name: "toadskin"
     plural: "toadskins"
@@ -734,6 +814,7 @@ items:
     weight: 150
     price: 600
     common: 12
+    magic: false
   - id: 82
     name: "plate armor"
     plural: "plate armor"
@@ -743,6 +824,7 @@ items:
     weight: 100
     price: 600
     common: 12
+    magic: false
   - id: 83
     name: "chainmail armor"
     plural: "chainmail armor"
@@ -752,6 +834,7 @@ items:
     weight: 80
     price: 500
     common: 14
+    magic: false
   - id: 84
     name: "leather armor"
     plural: "leather armor"
@@ -761,6 +844,7 @@ items:
     weight: 70
     price: 400
     common: 16
+    magic: false
   - id: 85
     name: "tinderbox"
     plural: "tinderboxes"
@@ -770,6 +854,7 @@ items:
     weight: 25
     price: 80
     common: 17
+    magic: false
   - id: 86
     name: "whetstone"
     plural: "whetstones"
@@ -779,6 +864,7 @@ items:
     weight: 25
     price: 90
     common: 18
+    magic: false
   - id: 87
     name: "cutlery"
     plural: "cutlery"
@@ -788,6 +874,7 @@ items:
     weight: 10
     price: 50
     common: 16
+    magic: false
   - id: 88
     name: "tableware"
     plural: "tableware"
@@ -797,6 +884,7 @@ items:
     weight: 50
     price: 600
     common: 16
+    magic: false
   - id: 89
     name: "licorish"
     plural: "licorish"
@@ -806,6 +894,7 @@ items:
     weight: 1
     price: 3
     common: 14
+    magic: false
   - id: 90
     name: "bonbons"
     plural: "bonbons"
@@ -815,6 +904,7 @@ items:
     weight: 1
     price: 10
     common: 6
+    magic: false
   - id: 91
     name: "wine bottle"
     plural: "wine bottles"
@@ -824,6 +914,7 @@ items:
     weight: 40
     price: 5
     common: 14
+    magic: false
   - id: 92
     name: "brandy bottle"
     plural: "brandy bottles"
@@ -833,6 +924,7 @@ items:
     weight: 40
     price: 10
     common: 20
+    magic: false
   - id: 93
     name: "mattock"
     plural: "mattocks"
@@ -842,6 +934,7 @@ items:
     weight: 200
     price: 200
     common: 17
+    magic: false
   - id: 94
     name: "Praios amulet"
     plural: "Praios amulets"
@@ -851,6 +944,7 @@ items:
     weight: 10
     price: 1500
     common: 0
+    magic: false
   - id: 95
     name: "lute"
     plural: "lutes"
@@ -860,6 +954,7 @@ items:
     weight: 200
     price: 1500
     common: 3
+    magic: false
   - id: 96
     name: "winter coat"
     plural: "winter coats"
@@ -869,6 +964,7 @@ items:
     weight: 120
     price: 500
     common: 12
+    magic: false
   - id: 97
     name: "net"
     plural: "nets"
@@ -878,6 +974,7 @@ items:
     weight: 35
     price: 100
     common: 11
+    magic: false
   - id: 98
     name: "throwing knife"
     plural: "throwing knives"
@@ -887,6 +984,7 @@ items:
     weight: 10
     price: 100
     common: 14
+    magic: false
   - id: 99
     name: "sickle"
     plural: "sickles"
@@ -896,6 +994,7 @@ items:
     weight: 30
     price: 250
     common: 10
+    magic: false
   - id: 100
     name: "scythe"
     plural: "scythes"
@@ -905,6 +1004,7 @@ items:
     weight: 100
     price: 350
     common: 10
+    magic: false
   - id: 101
     name: "warhammer"
     plural: "warhammers"
@@ -914,6 +1014,7 @@ items:
     weight: 150
     price: 1000
     common: 7
+    magic: false
   - id: 102
     name: "trident"
     plural: "tridents"
@@ -923,6 +1024,7 @@ items:
     weight: 90
     price: 450
     common: 6
+    magic: false
   - id: 103
     name: "halberd"
     plural: "halberds"
@@ -932,6 +1034,7 @@ items:
     weight: 150
     price: 750
     common: 12
+    magic: false
   - id: 104
     name: "grain flail"
     plural: "grain flails"
@@ -941,6 +1044,7 @@ items:
     weight: 100
     price: 150
     common: 14
+    magic: false
   - id: 105
     name: "double fleurs"
     plural: "double fleurs"
@@ -950,6 +1054,7 @@ items:
     weight: 80
     price: 950
     common: 1
+    magic: false
   - id: 106
     name: "goupillon"
     plural: "goupillons"
@@ -959,6 +1064,7 @@ items:
     weight: 240
     price: 1100
     common: 5
+    magic: false
   - id: 107
     name: "basilisc's tongue"
     plural: "basilisc's tongues"
@@ -968,6 +1074,7 @@ items:
     weight: 25
     price: 250
     common: 4
+    magic: false
   - id: 108
     name: "catchogre"
     plural: "catchogres"
@@ -977,6 +1084,7 @@ items:
     weight: 30
     price: 950
     common: 10
+    magic: false
   - id: 109
     name: "mengbilar"
     plural: "mengbilars"
@@ -986,6 +1094,7 @@ items:
     weight: 20
     price: 1100
     common: 2
+    magic: false
   - id: 110
     name: "dagger (heavy)"
     plural: "daggers (heavy)"
@@ -995,6 +1104,7 @@ items:
     weight: 30
     price: 300
     common: 18
+    magic: false
   - id: 111
     name: "rondracomb"
     plural: "rondracombes"
@@ -1004,6 +1114,7 @@ items:
     weight: 150
     price: 1400
     common: 6
+    magic: false
   - id: 112
     name: "cutlass"
     plural: "cutlasses"
@@ -1013,6 +1124,7 @@ items:
     weight: 70
     price: 450
     common: 18
+    magic: false
   - id: 113
     name: "bastard sword"
     plural: "bastard swords"
@@ -1022,6 +1134,7 @@ items:
     weight: 140
     price: 1100
     common: 14
+    magic: false
   - id: 114
     name: "tuzakian"
     plural: "tuzakians"
@@ -1031,6 +1144,7 @@ items:
     weight: 135
     price: 2000
     common: 2
+    magic: false
   - id: 115
     name: "bec de corbin"
     plural: "becs de corbins"
@@ -1040,6 +1154,7 @@ items:
     weight: 90
     price: 1100
     common: 4
+    magic: false
   - id: 116
     name: "brabak bully"
     plural: "brabak bullies"
@@ -1049,6 +1164,7 @@ items:
     weight: 120
     price: 800
     common: 4
+    magic: false
   - id: 117
     name: "rapier"
     plural: "rapiers"
@@ -1058,6 +1174,7 @@ items:
     weight: 35
     price: 600
     common: 13
+    magic: false
   - id: 118
     name: "kunchomer"
     plural: "kunchomers"
@@ -1067,6 +1184,7 @@ items:
     weight: 70
     price: 700
     common: 6
+    magic: false
   - id: 119
     name: "double kunchomer"
     plural: "double kunchomers"
@@ -1076,6 +1194,7 @@ items:
     weight: 150
     price: 1250
     common: 2
+    magic: false
   - id: 120
     name: "copper disk"
     plural: "copper disks"
@@ -1085,6 +1204,7 @@ items:
     weight: 5
     price: 100
     common: 0
+    magic: false
   - id: 121
     name: "rope"
     plural: "ropes"
@@ -1094,6 +1214,7 @@ items:
     weight: 55
     price: 70
     common: 20
+    magic: false
   - id: 122
     name: "shurin bulb"
     plural: "shurin bulbs"
@@ -1103,6 +1224,7 @@ items:
     weight: 1
     price: 800
     common: 15
+    magic: false
   - id: 123
     name: "belmart leaf"
     plural: "belmart leaves"
@@ -1112,6 +1234,7 @@ items:
     weight: 1
     price: 1200
     common: 14
+    magic: false
   - id: 124
     name: "donf sprig"
     plural: "donf sprigs"
@@ -1121,6 +1244,7 @@ items:
     weight: 1
     price: 2000
     common: 11
+    magic: false
   - id: 125
     name: "menchal cactus"
     plural: "menchal cacti"
@@ -1130,6 +1254,7 @@ items:
     weight: 1
     price: 2000
     common: 10
+    magic: false
   - id: 126
     name: "mandrake root"
     plural: "mandrake roots"
@@ -1139,6 +1264,7 @@ items:
     weight: 1
     price: 80
     common: 10
+    magic: false
   - id: 127
     name: "atmon blossom"
     plural: "atmon blossoms"
@@ -1148,6 +1274,7 @@ items:
     weight: 1
     price: 3000
     common: 8
+    magic: false
   - id: 128
     name: "ilmen leaf"
     plural: "ilmen leaves"
@@ -1157,6 +1284,7 @@ items:
     weight: 1
     price: 1100
     common: 8
+    magic: false
   - id: 129
     name: "finage tree sprig"
     plural: "finage tree sprigs"
@@ -1166,6 +1294,7 @@ items:
     weight: 1
     price: 800
     common: 6
+    magic: false
   - id: 130
     name: "joruga root"
     plural: "joruga roots"
@@ -1175,6 +1304,7 @@ items:
     weight: 1
     price: 1800
     common: 6
+    magic: false
   - id: 131
     name: "thonnys blossom"
     plural: "thonnys blossoms"
@@ -1184,6 +1314,7 @@ items:
     weight: 1
     price: 3500
     common: 3
+    magic: false
   - id: 132
     name: "lotus blossom"
     plural: "lotus blossoms"
@@ -1193,6 +1324,7 @@ items:
     weight: 1
     price: 2000
     common: 2
+    magic: false
   - id: 133
     name: "magic wand"
     plural: "magic wands"
@@ -1202,6 +1334,7 @@ items:
     weight: 70
     price: 10000
     common: 0
+    magic: true
   - id: 134
     name: "skraja"
     plural: "skrajas"
@@ -1211,6 +1344,7 @@ items:
     weight: 90
     price: 500
     common: 18
+    magic: false
   - id: 135
     name: "hatchet"
     plural: "hatchets"
@@ -1220,6 +1354,7 @@ items:
     weight: 120
     price: 500
     common: 0
+    magic: false
   - id: 136
     name: "orc hook"
     plural: "orc hooks"
@@ -1229,6 +1364,7 @@ items:
     weight: 120
     price: 600
     common: 16
+    magic: false
   - id: 137
     name: "cutting tooth"
     plural: "cutting teeth"
@@ -1238,6 +1374,7 @@ items:
     weight: 50
     price: 500
     common: 14
+    magic: false
   - id: 138
     name: "seal slayer"
     plural: "seal slayers"
@@ -1247,6 +1384,7 @@ items:
     weight: 70
     price: 600
     common: 1
+    magic: false
   - id: 139
     name: "wolf knife"
     plural: "wolf knives"
@@ -1256,6 +1394,7 @@ items:
     weight: 50
     price: 900
     common: 1
+    magic: false
   - id: 140
     name: "witch's broom"
     plural: "witches' brooms"
@@ -1265,6 +1404,7 @@ items:
     weight: 60
     price: 2000
     common: 0
+    magic: true
   - id: 141
     name: "lotus poison"
     plural: "lotus poison"
@@ -1274,6 +1414,7 @@ items:
     weight: 10
     price: 10000
     common: 2
+    magic: false
   - id: 142
     name: "kukris"
     plural: "kukris"
@@ -1283,6 +1424,7 @@ items:
     weight: 10
     price: 9000
     common: 2
+    magic: false
   - id: 143
     name: "bane dust"
     plural: "bane dust"
@@ -1292,6 +1434,7 @@ items:
     weight: 10
     price: 25000
     common: 1
+    magic: false
   - id: 144
     name: "toadstool poison"
     plural: "toadstool poison"
@@ -1301,6 +1444,7 @@ items:
     weight: 10
     price: 1500
     common: 15
+    magic: false
   - id: 145
     name: "healing potion"
     plural: "healing potions"
@@ -1310,6 +1454,7 @@ items:
     weight: 10
     price: 1000
     common: 18
+    magic: false
   - id: 146
     name: "strong healing potion"
     plural: "strong healing potions"
@@ -1319,6 +1464,7 @@ items:
     weight: 60
     price: 2400
     common: 10
+    magic: false
   - id: 147
     name: "Elixir of CR"
     plural: "Elixirs of CR"
@@ -1328,6 +1474,7 @@ items:
     weight: 10
     price: 4000
     common: 9
+    magic: false
   - id: 148
     name: "Elixir of WD"
     plural: "Elixirs of WD"
@@ -1337,6 +1484,7 @@ items:
     weight: 10
     price: 4000
     common: 9
+    magic: false
   - id: 149
     name: "Elixir of CH"
     plural: "Elixirs of CH"
@@ -1346,6 +1494,7 @@ items:
     weight: 10
     price: 4000
     common: 9
+    magic: false
   - id: 150
     name: "Elixir of DX"
     plural: "Elixirs of DX"
@@ -1355,6 +1504,7 @@ items:
     weight: 10
     price: 4000
     common: 9
+    magic: false
   - id: 151
     name: "Elixir of AG"
     plural: "Elixirs of AG"
@@ -1364,6 +1514,7 @@ items:
     weight: 10
     price: 4000
     common: 9
+    magic: false
   - id: 152
     name: "Elixir of IN"
     plural: "Elixirs of IN"
@@ -1373,6 +1524,7 @@ items:
     weight: 10
     price: 4000
     common: 9
+    magic: false
   - id: 153
     name: "Elixir of ST"
     plural: "Elixirs of ST"
@@ -1382,6 +1534,7 @@ items:
     weight: 10
     price: 4000
     common: 9
+    magic: false
   - id: 154
     name: "magic potion"
     plural: "magic potions"
@@ -1391,6 +1544,7 @@ items:
     weight: 10
     price: 1000
     common: 18
+    magic: false
   - id: 155
     name: "strong magic potion"
     plural: "strong magic potions"
@@ -1400,6 +1554,7 @@ items:
     weight: 10
     price: 4000
     common: 10
+    magic: false
   - id: 156
     name: "olginroot"
     plural: "olginroots"
@@ -1409,6 +1564,7 @@ items:
     weight: 1
     price: 200
     common: 4
+    magic: false
   - id: 157
     name: "kairan stalk"
     plural: "kairan stalks"
@@ -1418,6 +1574,7 @@ items:
     weight: 1
     price: 150
     common: 4
+    magic: false
   - id: 158
     name: "bastard sword"
     plural: "bastard swords"
@@ -1427,6 +1584,7 @@ items:
     weight: 50
     price: 1100
     common: 0
+    magic: true
   - id: 159
     name: "orc hook"
     plural: "orc hooks"
@@ -1436,6 +1594,7 @@ items:
     weight: 120
     price: 600
     common: 0
+    magic: true
   - id: 160
     name: "short sword"
     plural: "short swords"
@@ -1445,6 +1604,7 @@ items:
     weight: 40
     price: 450
     common: 0
+    magic: true
   - id: 161
     name: "sickle"
     plural: "sickles"
@@ -1454,6 +1614,7 @@ items:
     weight: 30
     price: 250
     common: 0
+    magic: true
   - id: 162
     name: "fire-amulet"
     plural: "fire-amulets"
@@ -1463,6 +1624,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 163
     name: "amulet (blue)"
     plural: "amulets (blue)"
@@ -1472,6 +1634,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 164
     name: "deposit receipt"
     plural: "deposit receipts"
@@ -1481,6 +1644,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 165
     name: "ring (red)"
     plural: "rings (red)"
@@ -1490,6 +1654,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 166
     name: "Expurgicum"
     plural: "Expurgicum"
@@ -1499,6 +1664,7 @@ items:
     weight: 60
     price: 1000
     common: 0
+    magic: false
   - id: 167
     name: "recipe for Expurgicum"
     plural: "recipe for Expurgicum"
@@ -1508,6 +1674,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 168
     name: "Vomicum"
     plural: "Vomicum"
@@ -1517,6 +1684,7 @@ items:
     weight: 60
     price: 1000
     common: 0
+    magic: false
   - id: 169
     name: "recipe for Vomicum"
     plural: "recipe for Vomicum"
@@ -1526,6 +1694,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 170
     name: "deposit receipt"
     plural: "deposit receipts"
@@ -1535,6 +1704,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 171
     name: "coronet (silver)"
     plural: "coronets (silver)"
@@ -1544,6 +1714,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 172
     name: "sabre"
     plural: "sabres"
@@ -1553,6 +1724,7 @@ items:
     weight: 60
     price: 600
     common: 0
+    magic: true
   - id: 173
     name: "amulet (red)"
     plural: "amulets (red)"
@@ -1562,6 +1734,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 174
     name: "amulet (green)"
     plural: "amulets (green)"
@@ -1571,6 +1744,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 175
     name: "Travia-amulet"
     plural: "Travia-amulets"
@@ -1580,6 +1754,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 176
     name: "deposit receipt"
     plural: "deposit receipts"
@@ -1589,6 +1764,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 177
     name: "moon disk (red)"
     plural: "moon disks (red)"
@@ -1598,6 +1774,7 @@ items:
     weight: 10
     price: 200
     common: 0
+    magic: false
   - id: 178
     name: "two-handed sword"
     plural: "two-handed swords"
@@ -1607,6 +1784,7 @@ items:
     weight: 160
     price: 5000
     common: 0
+    magic: true
   - id: 179
     name: "asthenil knife"
     plural: "asthenil knives"
@@ -1616,6 +1794,7 @@ items:
     weight: 10
     price: 500
     common: 0
+    magic: false
   - id: 180
     name: "antidote"
     plural: "antidote"
@@ -1625,6 +1804,7 @@ items:
     weight: 10
     price: 1600
     common: 0
+    magic: false
   - id: 181
     name: "lump of ore"
     plural: "lumps of ore"
@@ -1634,6 +1814,7 @@ items:
     weight: 10
     price: 1
     common: 0
+    magic: false
   - id: 182
     name: "skull girdle"
     plural: "skull girdles"
@@ -1643,6 +1824,7 @@ items:
     weight: 10
     price: 200
     common: 0
+    magic: true
   - id: 183
     name: "Girdle of Might"
     plural: "Girdles of Might"
@@ -1652,6 +1834,7 @@ items:
     weight: 10
     price: 2000
     common: 0
+    magic: true
   - id: 184
     name: "bread bag (magic)"
     plural: "bread bags (magic)"
@@ -1661,6 +1844,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 185
     name: "waterskin (magic)"
     plural: "waterskins (magic)"
@@ -1670,6 +1854,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 186
     name: "recipe for healing potion"
     plural: "recipe for healing potion"
@@ -1679,6 +1864,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 187
     name: "key (crude)"
     plural: "keys (crude)"
@@ -1688,6 +1874,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 188
     name: "amulet"
     plural: "amulets"
@@ -1697,6 +1884,7 @@ items:
     weight: 10
     price: 200
     common: 0
+    magic: false
   - id: 189
     name: "glorifications"
     plural: "glorifications"
@@ -1706,6 +1894,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 190
     name: "membership list"
     plural: "membership lists"
@@ -1715,6 +1904,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 191
     name: "recipe book"
     plural: "recipe books"
@@ -1724,6 +1914,7 @@ items:
     weight: 30
     price: 20
     common: 0
+    magic: true
   - id: 192
     name: "coins (red)"
     plural: "coins (red)"
@@ -1733,6 +1924,7 @@ items:
     weight: 5
     price: 2000
     common: 0
+    magic: false
   - id: 193
     name: "kukris dagger"
     plural: "kukris daggers"
@@ -1742,6 +1934,7 @@ items:
     weight: 30
     price: 1000
     common: 0
+    magic: false
   - id: 194
     name: "bronze key"
     plural: "bronze keys"
@@ -1751,6 +1944,7 @@ items:
     weight: 10
     price: 200
     common: 0
+    magic: false
   - id: 195
     name: "rich golden key"
     plural: "rich golden keys"
@@ -1760,6 +1954,7 @@ items:
     weight: 10
     price: 200
     common: 0
+    magic: false
   - id: 196
     name: "helmet"
     plural: "helmets"
@@ -1769,6 +1964,7 @@ items:
     weight: 90
     price: 20
     common: 0
+    magic: true
   - id: 197
     name: "chainmail shirt"
     plural: "chainmail shirts"
@@ -1778,6 +1974,7 @@ items:
     weight: 320
     price: 4000
     common: 0
+    magic: true
   - id: 198
     name: "chainmail shirt"
     plural: "chainmail shirts"
@@ -1787,6 +1984,7 @@ items:
     weight: 320
     price: 10000
     common: 0
+    magic: true
   - id: 199
     name: "sword"
     plural: "swords"
@@ -1796,6 +1994,7 @@ items:
     weight: 80
     price: 2000
     common: 0
+    magic: true
   - id: 200
     name: "kukris mengbilar"
     plural: "kukris mengbilars"
@@ -1805,6 +2004,7 @@ items:
     weight: 20
     price: 4000
     common: 0
+    magic: false
   - id: 201
     name: "rich silver key"
     plural: "rich silver keys"
@@ -1814,6 +2014,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 202
     name: "recipe for antidote"
     plural: "recipe for antidote"
@@ -1823,6 +2024,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 203
     name: "recipe for Hylailian Fire"
     plural: "recipe for Hylailian Fire"
@@ -1832,6 +2034,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 204
     name: "recipe for Elixir of Strength"
     plural: "recipe for Elixir of Strength"
@@ -1841,6 +2044,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 205
     name: "recipe for Elixir of Courage"
     plural: "recipe for Elixir of Courage"
@@ -1850,6 +2054,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 206
     name: "recipe for magic potion"
     plural: "recipe for magic potion"
@@ -1859,6 +2064,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 207
     name: "ring (blue)"
     plural: "rings (blue)"
@@ -1868,6 +2074,7 @@ items:
     weight: 10
     price: 500
     common: 0
+    magic: false
   - id: 208
     name: "double bearded key"
     plural: "double bearded keys"
@@ -1877,6 +2084,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 209
     name: "copper key (big)"
     plural: "copper keys (big)"
@@ -1886,6 +2094,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 210
     name: "silver key"
     plural: "silver keys"
@@ -1895,6 +2104,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 211
     name: "golden key"
     plural: "golden keys"
@@ -1904,6 +2114,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 212
     name: "arrow key (red)"
     plural: "arrow keys (red)"
@@ -1913,6 +2124,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 213
     name: "silver helmet"
     plural: "silver helmets"
@@ -1922,6 +2134,7 @@ items:
     weight: 180
     price: 1500
     common: 0
+    magic: true
   - id: 214
     name: "silver mace"
     plural: "silver maces"
@@ -1931,6 +2144,7 @@ items:
     weight: 110
     price: 3000
     common: 0
+    magic: false
   - id: 215
     name: "silver jewelry"
     plural: "pieces of silver jewelry"
@@ -1940,6 +2154,7 @@ items:
     weight: 10
     price: 2000
     common: 0
+    magic: true
   - id: 216
     name: "spear"
     plural: "spears"
@@ -1949,6 +2164,7 @@ items:
     weight: 80
     price: 1000
     common: 0
+    magic: true
   - id: 217
     name: "coronet (blue)"
     plural: "coronets (blue)"
@@ -1958,6 +2174,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 218
     name: "throwing dagger"
     plural: "throwing daggers"
@@ -1967,6 +2184,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 219
     name: "bow key (red)"
     plural: "bow keys (red)"
@@ -1976,6 +2194,7 @@ items:
     weight: 10
     price: 200
     common: 0
+    magic: false
   - id: 220
     name: "ring (green)"
     plural: "rings (green)"
@@ -1985,6 +2204,7 @@ items:
     weight: 10
     price: 2000
     common: 0
+    magic: true
   - id: 221
     name: "jewelry (red)"
     plural: "pieces of jewelry (red)"
@@ -1994,6 +2214,7 @@ items:
     weight: 10
     price: 8000
     common: 0
+    magic: false
   - id: 222
     name: "spectacled key (golden)"
     plural: "spectacled keys (golden)"
@@ -2003,6 +2224,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 223
     name: "anti-disease elixir"
     plural: "anti-disease elixirs"
@@ -2012,6 +2234,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: false
   - id: 224
     name: "asthenil dagger"
     plural: "asthenil daggers"
@@ -2021,6 +2244,7 @@ items:
     weight: 20
     price: 500
     common: 0
+    magic: false
   - id: 225
     name: "charcoal"
     plural: "charcoal"
@@ -2030,6 +2254,7 @@ items:
     weight: 10
     price: 2
     common: 20
+    magic: false
   - id: 226
     name: "Elixir of CR"
     plural: "Elixirs of CR"
@@ -2039,6 +2264,7 @@ items:
     weight: 10
     price: 4000
     common: 0
+    magic: false
   - id: 227
     name: "Elixir of WD"
     plural: "Elixirs of WD"
@@ -2048,6 +2274,7 @@ items:
     weight: 10
     price: 4000
     common: 0
+    magic: false
   - id: 228
     name: "Elixir of CH"
     plural: "Elixirs of CH"
@@ -2057,6 +2284,7 @@ items:
     weight: 10
     price: 4000
     common: 0
+    magic: false
   - id: 229
     name: "Elixir of DX"
     plural: "Elixirs of DX"
@@ -2066,6 +2294,7 @@ items:
     weight: 10
     price: 4000
     common: 0
+    magic: false
   - id: 230
     name: "Elixir of AG"
     plural: "Elixirs of AG"
@@ -2075,6 +2304,7 @@ items:
     weight: 10
     price: 4000
     common: 0
+    magic: false
   - id: 231
     name: "Elixir of IN"
     plural: "Elixirs of IN"
@@ -2084,6 +2314,7 @@ items:
     weight: 10
     price: 4000
     common: 0
+    magic: false
   - id: 232
     name: "Elixir of ST"
     plural: "Elixirs of ST"
@@ -2093,6 +2324,7 @@ items:
     weight: 10
     price: 4000
     common: 0
+    magic: false
   - id: 233
     name: "robe"
     plural: "robes"
@@ -2102,6 +2334,7 @@ items:
     weight: 50
     price: 50
     common: 0
+    magic: false
   - id: 234
     name: "shield (golden)"
     plural: "shields (golden)"
@@ -2111,6 +2344,7 @@ items:
     weight: 200
     price: 2500
     common: 0
+    magic: false
   - id: 235
     name: "asthenil sword"
     plural: "asthenil swords"
@@ -2120,6 +2354,7 @@ items:
     weight: 80
     price: 2000
     common: 0
+    magic: false
   - id: 236
     name: "miracle cure"
     plural: "miracle cures"
@@ -2129,6 +2364,7 @@ items:
     weight: 10
     price: 6000
     common: 0
+    magic: false
   - id: 237
     name: "sleeping potion"
     plural: "sleeping potions"
@@ -2138,6 +2374,7 @@ items:
     weight: 10
     price: 600
     common: 0
+    magic: false
   - id: 238
     name: "Miasthmaticum"
     plural: "Miasthmatica"
@@ -2147,6 +2384,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: false
   - id: 239
     name: "Hylailian Fire"
     plural: "Hylailian Fire"
@@ -2156,6 +2394,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: false
   - id: 240
     name: "recipe for strong healing potion"
     plural: "recipe for strong healing potion"
@@ -2165,6 +2404,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 241
     name: "recipe for miracle cure"
     plural: "recipe for miracle cure"
@@ -2174,6 +2414,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 242
     name: "recipe for sleeping potion"
     plural: "recipe for sleeping potion"
@@ -2183,6 +2424,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 243
     name: "recipe for strong magic potion"
     plural: "recipe for strong magic potion"
@@ -2192,6 +2434,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 244
     name: "recipe for Miasthmaticum"
     plural: "recipe for Miasthmaticum"
@@ -2201,6 +2444,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 245
     name: "coronet (green)"
     plural: "coronets (green)"
@@ -2210,6 +2454,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 246
     name: "book"
     plural: "books"
@@ -2219,6 +2464,7 @@ items:
     weight: 30
     price: 1000
     common: 0
+    magic: false
   - id: 247
     name: "jewelry (green)"
     plural: "pieces of jewelry (green)"
@@ -2228,6 +2474,7 @@ items:
     weight: 20
     price: 50000
     common: 0
+    magic: false
   - id: 248
     name: "black statuette"
     plural: "black statuettes"
@@ -2237,6 +2484,7 @@ items:
     weight: 10
     price: 2000
     common: 0
+    magic: false
   - id: 249
     name: "lantern"
     plural: "lanterns"
@@ -2246,6 +2494,7 @@ items:
     weight: 15
     price: 30
     common: 0
+    magic: false
   - id: 250
     name: "jewels"
     plural: "jewels"
@@ -2255,6 +2504,7 @@ items:
     weight: 5
     price: 2000
     common: 5
+    magic: false
   - id: 251
     name: "ring (silver)"
     plural: "rings (silver)"
@@ -2264,6 +2514,7 @@ items:
     weight: 10
     price: 5000
     common: 0
+    magic: true
   - id: 252
     name: "Salamander Stone"
     plural: "Salamander Stone"
@@ -2273,6 +2524,7 @@ items:
     weight: 10
     price: 5000
     common: 0
+    magic: true
   - id: 253
     name: "brooch"
     plural: "brooch"
@@ -2282,6 +2534,7 @@ items:
     weight: 5
     price: 1000
     common: 0
+    magic: false
   - id: 254
     name: "heart key"
     plural: "heart keys"
@@ -2291,6 +2544,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 255
     name: "Sword of Artherion"
     plural: "Sword of Artherion"
@@ -2300,6 +2554,7 @@ items:
     weight: 80
     price: 8500
     common: 0
+    magic: true
   - id: 256
     name: "Bow of Artherion"
     plural: "Bow of Artherion"
@@ -2309,6 +2564,7 @@ items:
     weight: 30
     price: 7500
     common: 0
+    magic: true
   - id: 257
     name: "heavy crossbow"
     plural: "heavy crossbows"
@@ -2318,6 +2574,7 @@ items:
     weight: 220
     price: 2500
     common: 10
+    magic: false
   - id: 258
     name: "throwing axe (golden)"
     plural: "throwing axes (golden)"
@@ -2327,6 +2584,7 @@ items:
     weight: 120
     price: 400
     common: 0
+    magic: false
   - id: 259
     name: "skull key"
     plural: "skull keys"
@@ -2336,6 +2594,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 260
     name: "crystal"
     plural: "crystals"
@@ -2345,6 +2604,7 @@ items:
     weight: 5
     price: 200
     common: 0
+    magic: false
   - id: 261
     name: "wand"
     plural: "wands"
@@ -2354,6 +2614,7 @@ items:
     weight: 15
     price: 500
     common: 0
+    magic: false
   - id: 262
     name: "illumination wand (green)"
     plural: "illumination wands (green)"
@@ -2363,6 +2624,7 @@ items:
     weight: 15
     price: 500
     common: 0
+    magic: false
   - id: 263
     name: "illumination wand (orange)"
     plural: "illumination wands (orange)"
@@ -2372,6 +2634,7 @@ items:
     weight: 15
     price: 500
     common: 0
+    magic: false
   - id: 264
     name: "crystal ball"
     plural: "crystal balls"
@@ -2381,6 +2644,7 @@ items:
     weight: 50
     price: 5000
     common: 0
+    magic: true
   - id: 265
     name: "coronet"
     plural: "coronets"
@@ -2390,6 +2654,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 266
     name: "skeleton key"
     plural: "skeleton keys"
@@ -2399,6 +2664,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 267
     name: "dried whirlweed"
     plural: "dried whirlweed"
@@ -2408,6 +2674,7 @@ items:
     weight: 1
     price: 700
     common: 0
+    magic: false
   - id: 268
     name: "clear fluid"
     plural: "clear fluid"
@@ -2417,6 +2684,7 @@ items:
     weight: 60
     price: 2500
     common: 0
+    magic: false
   - id: 269
     name: "amulet part"
     plural: "amulet parts"
@@ -2426,6 +2694,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 270
     name: "amulet part"
     plural: "amulet parts"
@@ -2435,6 +2704,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 271
     name: "amulet part"
     plural: "amulet parts"
@@ -2444,6 +2714,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 272
     name: "amulet part"
     plural: "amulet parts"
@@ -2453,6 +2724,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 273
     name: "cast iron key"
     plural: "cast iron keys"
@@ -2462,6 +2734,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 274
     name: "Orc sabre"
     plural: "Orc sabres"
@@ -2471,6 +2744,7 @@ items:
     weight: 100
     price: 1200
     common: 0
+    magic: false
   - id: 275
     name: "Orc jewelry"
     plural: "pieces if Orc jewelry"
@@ -2480,6 +2754,7 @@ items:
     weight: 2
     price: 10
     common: 0
+    magic: false
   - id: 276
     name: "Orc hatchet"
     plural: "Orc hatchets"
@@ -2489,6 +2764,7 @@ items:
     weight: 130
     price: 900
     common: 0
+    magic: false
   - id: 277
     name: "gruuf shark"
     plural: "gruuf sharks"
@@ -2498,6 +2774,7 @@ items:
     weight: 180
     price: 1200
     common: 0
+    magic: false
   - id: 278
     name: "ring armor"
     plural: "ring armor"
@@ -2507,6 +2784,7 @@ items:
     weight: 280
     price: 3000
     common: 0
+    magic: false
   - id: 279
     name: "Salamander Stone"
     plural: "Salamander Stones"
@@ -2516,6 +2794,7 @@ items:
     weight: 10
     price: 5000
     common: 0
+    magic: true
   - id: 280
     name: "Dwarf gold key"
     plural: "Dwarf gold keys"
@@ -2525,6 +2804,7 @@ items:
     weight: 2
     price: 1500
     common: 0
+    magic: true
   - id: 281
     name: "copper key"
     plural: "copper keys"
@@ -2534,6 +2814,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 282
     name: "crescent moon amulet"
     plural: "crescent moon amulets"
@@ -2543,6 +2824,7 @@ items:
     weight: 10
     price: 2000
     common: 0
+    magic: false
   - id: 283
     name: "Orc-cloth armor"
     plural: "Orc-cloth armors"
@@ -2552,6 +2834,7 @@ items:
     weight: 40
     price: 100
     common: 0
+    magic: false
   - id: 284
     name: "born thorn"
     plural: "born thorns"
@@ -2561,6 +2844,7 @@ items:
     weight: 30
     price: 300
     common: 0
+    magic: false
   - id: 285
     name: "Orc-leather armor"
     plural: "Orc-leather armors"
@@ -2570,6 +2854,7 @@ items:
     weight: 200
     price: 1
     common: 0
+    magic: false
   - id: 286
     name: "asthenil ring"
     plural: "asthenil rings"
@@ -2579,6 +2864,7 @@ items:
     weight: 10
     price: 5000
     common: 0
+    magic: true
   - id: 287
     name: "green jewels"
     plural: "green jewels"
@@ -2588,6 +2874,7 @@ items:
     weight: 20
     price: 200000
     common: 0
+    magic: false
   - id: 288
     name: "green coins"
     plural: "green coins"
@@ -2597,6 +2884,7 @@ items:
     weight: 5
     price: 30000
     common: 0
+    magic: false
   - id: 289
     name: "fish"
     plural: "fishes"
@@ -2606,6 +2894,7 @@ items:
     weight: 20
     price: 1
     common: 0
+    magic: false
   - id: 290
     name: "fish"
     plural: "fishes"
@@ -2615,6 +2904,7 @@ items:
     weight: 10
     price: 1
     common: 0
+    magic: false
   - id: 291
     name: "otter pelt"
     plural: "otter pelts"
@@ -2624,6 +2914,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 292
     name: "ring (black)"
     plural: "rings (black)"
@@ -2633,6 +2924,7 @@ items:
     weight: 5
     price: 300
     common: 0
+    magic: false
   - id: 293
     name: "lynx ear"
     plural: "lynx ears"
@@ -2642,6 +2934,7 @@ items:
     weight: 3
     price: 10
     common: 0
+    magic: false
   - id: 294
     name: "sleeping bag"
     plural: "sleeping bags"
@@ -2651,6 +2944,7 @@ items:
     weight: 120
     price: 650
     common: 10
+    magic: false
   - id: 295
     name: "copper cauldron"
     plural: "copper cauldrons"
@@ -2660,6 +2954,7 @@ items:
     weight: 200
     price: 120
     common: 15
+    magic: false
   - id: 296
     name: "super healing potion"
     plural: "super healing potions"
@@ -2669,6 +2964,7 @@ items:
     weight: 60
     price: 5000
     common: 5
+    magic: false
   - id: 297
     name: "document of the Anathematizer Order"
     plural: "document of the Anathematizer Order"
@@ -2678,6 +2974,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 298
     name: "mace"
     plural: "maces"
@@ -2687,6 +2984,7 @@ items:
     weight: 95
     price: 2500
     common: 0
+    magic: true
   - id: 299
     name: "runish document"
     plural: "runish documents"
@@ -2696,6 +2994,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 300
     name: "lynx key"
     plural: "lynx keys"
@@ -2705,6 +3004,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 301
     name: "silver bow key"
     plural: "silver bow keys"
@@ -2714,6 +3014,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 302
     name: "pliers key"
     plural: "pliers keys"
@@ -2723,6 +3024,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 303
     name: "tin key"
     plural: "tin keys"
@@ -2732,6 +3034,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 304
     name: "small golden key"
     plural: "small golden keys"
@@ -2741,6 +3044,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 305
     name: "small silver key"
     plural: "small silver keys"
@@ -2750,6 +3054,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 306
     name: "iron key"
     plural: "iron keys"
@@ -2759,6 +3064,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 307
     name: "Lowangen key"
     plural: "Lowangen key"
@@ -2768,6 +3074,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 308
     name: "key (blue)"
     plural: "keys (blue)"
@@ -2777,6 +3084,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 309
     name: "dried loneberry"
     plural: "dried loneberries"
@@ -2786,6 +3094,7 @@ items:
     weight: 1
     price: 70
     common: 0
+    magic: false
   - id: 310
     name: "dried loneberry"
     plural: "dried loneberries"
@@ -2795,6 +3104,7 @@ items:
     weight: 1
     price: 70
     common: 0
+    magic: false
   - id: 311
     name: "leather pants"
     plural: "leather pants"
@@ -2804,6 +3114,7 @@ items:
     weight: 50
     price: 30
     common: 0
+    magic: true
   - id: 312
     name: "leather boots"
     plural: "leather boots"
@@ -2813,6 +3124,7 @@ items:
     weight: 75
     price: 90
     common: 0
+    magic: true
   - id: 313
     name: "leather vest"
     plural: "leather vests"
@@ -2822,6 +3134,7 @@ items:
     weight: 120
     price: 500
     common: 0
+    magic: true
   - id: 314
     name: "parchments"
     plural: "parchments"
@@ -2831,6 +3144,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 315
     name: "fire powder"
     plural: "fire powder"
@@ -2840,6 +3154,7 @@ items:
     weight: 5
     price: 100
     common: 0
+    magic: false
   - id: 316
     name: "stone medallion"
     plural: "stone medallions"
@@ -2849,6 +3164,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: false
   - id: 317
     name: "Orc bow"
     plural: "Orc bows"
@@ -2858,6 +3174,7 @@ items:
     weight: 20
     price: 5
     common: 0
+    magic: false
   - id: 318
     name: "demon book"
     plural: "demon books"
@@ -2867,6 +3184,7 @@ items:
     weight: 30
     price: 1000
     common: 0
+    magic: false
   - id: 319
     name: "Magistrate's document"
     plural: "Magistrate's documents"
@@ -2876,6 +3194,7 @@ items:
     weight: 5
     price: 1000
     common: 0
+    magic: false
   - id: 320
     name: "jewel"
     plural: "jewels"
@@ -2885,6 +3204,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: false
   - id: 321
     name: "mirror amulet"
     plural: "mirror amulets"
@@ -2894,6 +3214,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 322
     name: "wine"
     plural: "wine"
@@ -2903,6 +3224,7 @@ items:
     weight: 40
     price: 4000
     common: 0
+    magic: true
   - id: 323
     name: "wristband (red)"
     plural: "wristbands (red)"
@@ -2912,6 +3234,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 324
     name: "wristband (green)"
     plural: "wristbands (green)"
@@ -2921,6 +3244,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: true
   - id: 325
     name: "key ring"
     plural: "key rings"
@@ -2930,6 +3254,7 @@ items:
     weight: 100
     price: 20
     common: 15
+    magic: false
   - id: 326
     name: "swamp rantzy"
     plural: "swamp rantzies"
@@ -2939,6 +3264,7 @@ items:
     weight: 500
     price: 500
     common: 0
+    magic: false
   - id: 327
     name: "helmet"
     plural: "helmets"
@@ -2948,6 +3274,7 @@ items:
     weight: 10
     price: 5000
     common: 0
+    magic: true
   - id: 328
     name: "dragon claw"
     plural: "dragon claws"
@@ -2957,6 +3284,7 @@ items:
     weight: 10
     price: 1000
     common: 0
+    magic: false
   - id: 329
     name: "cult-document"
     plural: "cult-documents"
@@ -2966,6 +3294,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 330
     name: "package"
     plural: "packages"
@@ -2975,6 +3304,7 @@ items:
     weight: 50
     price: 10
     common: 0
+    magic: false
   - id: 331
     name: "document"
     plural: "documents"
@@ -2984,6 +3314,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 332
     name: "document"
     plural: "documents"
@@ -2993,6 +3324,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 333
     name: "swamp rantzy-document"
     plural: "swamp rantzy-documents"
@@ -3002,6 +3334,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 334
     name: "heather"
     plural: "heathers"
@@ -3011,6 +3344,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 335
     name: "heather"
     plural: "heathers"
@@ -3020,6 +3354,7 @@ items:
     weight: 10
     price: 100
     common: 0
+    magic: false
   - id: 336
     name: "Noctrux-document"
     plural: "Noctrux-documents"
@@ -3029,6 +3364,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: true
   - id: 337
     name: "crystal ball"
     plural: "crystal balls"
@@ -3038,6 +3374,7 @@ items:
     weight: 50
     price: 200
     common: 0
+    magic: false
   - id: 338
     name: "recipe for money crapper"
     plural: "recipe for money crapper"
@@ -3047,6 +3384,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 339
     name: "money crapper"
     plural: "money crappers"
@@ -3056,6 +3394,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 340
     name: "sword"
     plural: "swords"
@@ -3065,6 +3404,7 @@ items:
     weight: 90
     price: 1000
     common: 0
+    magic: true
   - id: 341
     name: "phial"
     plural: "phials"
@@ -3074,6 +3414,7 @@ items:
     weight: 10
     price: 10
     common: 0
+    magic: false
   - id: 342
     name: "cart-grease"
     plural: "cart-grease"
@@ -3083,6 +3424,7 @@ items:
     weight: 50
     price: 20
     common: 0
+    magic: false
   - id: 343
     name: "crank"
     plural: "cranks"
@@ -3092,6 +3434,7 @@ items:
     weight: 20
     price: 30
     common: 0
+    magic: false
   - id: 344
     name: "chain"
     plural: "chains"
@@ -3101,6 +3444,7 @@ items:
     weight: 50
     price: 10
     common: 0
+    magic: false
   - id: 345
     name: "dragon head ring"
     plural: "dragon head rings"
@@ -3110,6 +3454,7 @@ items:
     weight: 10
     price: 500
     common: 0
+    magic: false
   - id: 346
     name: "document"
     plural: "documents"
@@ -3119,6 +3464,7 @@ items:
     weight: 5
     price: 20
     common: 0
+    magic: false
   - id: 347
     name: "flame key"
     plural: "flame keys"
@@ -3128,6 +3474,7 @@ items:
     weight: 10
     price: 20
     common: 0
+    magic: false
   - id: 348
     name: "dragon slayer"
     plural: "dragon slayer"
@@ -3137,6 +3484,7 @@ items:
     weight: 150
     price: 5000
     common: 0
+    magic: true
   - id: 349
     name: "two-handed sword"
     plural: "two-handed swords"
@@ -3146,6 +3494,7 @@ items:
     weight: 160
     price: 1350
     common: 0
+    magic: false
   - id: 350
     name: "Phex' helmet"
     plural: "Phex' helmets"
@@ -3155,6 +3504,7 @@ items:
     weight: 10
     price: 5000
     common: 0
+    magic: true
   - id: 351
     name: "Phex' shield"
     plural: "Phex' shields"
@@ -3164,6 +3514,7 @@ items:
     weight: 200
     price: 2500
     common: 0
+    magic: true
   - id: 352
     name: "Ducats"
     plural: "Ducats"
@@ -3173,6 +3524,7 @@ items:
     weight: 65535
     price: 16711425
     common: 255
+    magic: true
 
 # a weapon's numbers; an item points here with its row
 weapons:

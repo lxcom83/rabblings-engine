@@ -960,6 +960,11 @@ battle_spells:
     cures: "dominated"
     target: "friend"
     cost: "8-20"
+  - id: 3
+    does: "guardian"
+    target: "self"
+    ask: [1, 999]
+    each: 1
   - id: 4
     does: "dispel"
     target: "near"
@@ -1073,6 +1078,9 @@ battle_spells:
   - id: 40
     does: "look"
     target: "near"
+  - id: 41
+    does: "scout"
+    target: "self"
   - id: 45
     does: "change"
     change: {unseen: 1}
@@ -1082,6 +1090,9 @@ battle_spells:
   - id: 46
     does: "double"
     target: "friend"
+  - id: 48
+    does: "nothing"
+    target: "self"
   - id: 49
     does: "status"
     status: "blinded"

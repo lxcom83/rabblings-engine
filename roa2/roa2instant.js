@@ -100,7 +100,9 @@ function deploy(X,ours,theirs,base,rng){const f=setUp(base,X.fields[base.scenari
   return f&&{fight:f,team:ours.map(x=>typeof x==='number'?recruit(X.fight,X.monsters[x-1],X.rules,rng):{...fresh(x),side:'party'})};}
 // one fight with the computer playing both sides: 1 our side wins, 0 it does not (beaten, or the last of it ran away),
 // .5 nobody within the rounds allowed
-function trial(X,ours,theirs,base,rng){const d=deploy(X,ours,theirs,base,rng);if(!d)return null;
+// (weapons wear and break in a fight: a trial must not touch the heroes' own things)
+const things=l=>l.map(x=>typeof x==='number'||!x.items?x:{...x,items:x.items.map(i=>({...i}))});
+function trial(X,ours,theirs,base,rng){ours=things(ours);theirs=things(theirs);const d=deploy(X,ours,theirs,base,rng);if(!d)return null;
   const b=S().startBattle(d.fight,X.fields[base.scenario],d.team,X.monsters,{...X.options,fight:X.fight,rules:X.rules,rng});for(let n=0;!b.over&&n<400;n++)S().endTurn(b,true);
   return b.over==='party'?1:b.over==='monsters'||b.over==='fled'?0:.5;}
 // the measured chance: the score's own word counts as much as this many fights, so the number does not jump about at first
