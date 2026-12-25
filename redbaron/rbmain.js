@@ -71,6 +71,7 @@ function places(t,marks){const g=new THREE.Group(),cache=new Map();let n=0,missi
  g.userData={placed:n,missing};return g;}
 
 /* ---------- flying ---------- */
+const PLANES_GERMAN=19,SIDE=id=>id<PLANES_GERMAN?'german':'allied';   /* shapes 03 00 to 03 12 are German, 03 13 onward Allied (pnames.dat) */
 let world=null,me=null,meModel=null,pit=null,view='chase',paused=false,fight=null,foes=[],free=false,yawF=0,pitchF=0,upHeld=0;const keys={};
 const sky=new THREE.Group();scene.add(sky);
 async function fly(){SND.start();const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=$('mission').value.startsWith('dog'),freeNow=$('mission').value==='move',nfoe=$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
@@ -85,16 +86,16 @@ async function fly(){SND.start();const id=+$('plane').value,mapFile=$('map').val
   if(c){pit=c.group;pit.scale.setScalar(1/RabRBFly.UNIT);}
   me=RabRBFly.plane(SPECS[id]||null);me.quat=new THREE.Quaternion();
   /* over one of our side's aerodromes, heading for the nearest of theirs */
-  const mySide=RabRBFight.side(id),own=world.marks.filter(m=>m.kind==='aerodrome'&&m.side===mySide&&world.t.place(m.lat,m.lon,true)),theirs=world.marks.filter(m=>m.kind==='aerodrome'&&m.side!==mySide&&world.t.place(m.lat,m.lon));
+  const mySide=SIDE(id),own=world.marks.filter(m=>m.kind==='aerodrome'&&m.side===mySide&&world.t.place(m.lat,m.lon,true)),theirs=world.marks.filter(m=>m.kind==='aerodrome'&&m.side!==mySide&&world.t.place(m.lat,m.lon));
   let at=world.t.centre,to=null;if(own.length){const a=own[Math.floor(Math.random()*own.length)];at=world.t.place(a.lat,a.lon,true);let bd=1e18;for(const b of theirs){const p=world.t.place(b.lat,b.lon,true),d=(p[0]-at[0])**2+(p[1]-at[1])**2;if(d<bd){bd=d;to=p;}}}
   me.pos=new THREE.Vector3(at[0],0,at[1]);me.pos.y=world.t.heightAt(me.pos.x,me.pos.z)+900;if(to)me.quat.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-(to[0]-at[0]),-(to[1]-at[1])));
   me.anim=r.animations;camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);camera.lookAt(me.pos);
   if(fight){fight.clear();for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];fight=null;}
-  fight=RabRBFight.create(THREE,scene,{heightAt:world.t.heightAt});const mine=fight.addPlane(me,{side:RabRBFight.side(id),name:NAMES[id]});mine.ownStep=true;
-  if(dog){/* two of the other side, a mile ahead and coming the other way */const ids=[];for(let k=0;k<NAMES.length&&k<43;k++)if(RabRBFight.side(k)!==RabRBFight.side(id)&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&SPECS[k]&&SPECS[k].top>80)ids.push(k);
+  fight=RabFlyFight.create(THREE,scene,{heightAt:world.t.heightAt});const mine=fight.addPlane(me,{side:SIDE(id),name:NAMES[id]});mine.ownStep=true;
+  if(dog){/* two of the other side, a mile ahead and coming the other way */const ids=[];for(let k=0;k<NAMES.length&&k<43;k++)if(SIDE(k)!==SIDE(id)&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&SPECS[k]&&SPECS[k].top>80)ids.push(k);
    const pick=[];for(let i=0;i<nfoe&&ids.length;i++)pick.push(ids[Math.floor(Math.random()*ids.length)]);
    pick.forEach((k,i)=>{const pl=RabRBFly.plane(SPECS[k]);const fw=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),rt=new THREE.Vector3(1,0,0).applyQuaternion(me.quat);pl.pos=me.pos.clone().addScaledVector(fw,1600).addScaledVector(rt,(i?1:-1)*120);pl.pos.y+=i?40:-30;pl.quat=me.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));
-    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});fight.addPlane(pl,{side:RabRBFight.side(k),model:g,ai:true,name:NAMES[k]});});}
+    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});fight.addPlane(pl,{side:SIDE(k),model:g,ai:true,name:NAMES[k]});});}
   document.body.classList.remove('bare');free=freeNow;if(free){const e=new THREE.Euler().setFromQuaternion(me.quat,'YXZ');yawF=e.y;pitchF=0;me.speed=0;}$('upb').hidden=$('downb').hidden=!free;
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;}
  catch(e){console.error(e);$('hud').textContent='The map could not be built: '+e.message;}}

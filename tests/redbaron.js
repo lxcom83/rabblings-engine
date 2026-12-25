@@ -2,7 +2,7 @@
      node tests/redbaron.js <the game's Data folder>
    Without the folder only the parts that need no game files are tried. Nothing of the game is kept in the repository. */
 global.window=global;global.THREE=require('../lib/three/three.min.js');
-const fs=require('fs'),path=require('path'),R=require('../redbaron/rbfiles.js'),T=require('../redbaron/rbted.js'),F=require('../redbaron/rbfly.js'),Fi=require('../redbaron/rbfight.js');
+const fs=require('fs'),path=require('path'),R=require('../redbaron/rbfiles.js'),T=require('../redbaron/rbted.js'),F=require('../redbaron/rbfly.js'),Fi=require('../flight/fight.js');
 let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
 /* LZHUF on a stream we make ourselves: a run that the matches must copy, decoded by the same rules */
 {const out=R.lzh(new Uint8Array(64),40);check(out.length===40,'LZHUF gives the length asked for');}

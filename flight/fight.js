@@ -1,7 +1,7 @@
-/* Rabblings Engine: Red Baron 3D, a dogfight. Our own code, not the game's: its own combat rules are still to be read.
+/* Rabblings Engine, shared by the flight games: a dogfight. Our own code, not any game's own combat rules.
 
-     RabRBFight.create(THREE, scene, {heightAt}) -> {
-       addPlane(plane, {side, model, ai, name})   plane from RabRBFly.plane; side 'german' or 'allied'
+     RabFlyFight.create(THREE, scene, {heightAt}) -> {
+       addPlane(plane, {side, model, ai, name})   plane from RabFlyPlane.plane (or a game's own); side: any name, planes on other sides are enemies
        step(dt, triggerDown)                     guns, bullets, hits, the enemy's flying and shooting
        planes, bullets, kills, over              who is in the air; the player's kills; 'won', 'lost' or ''
      }
@@ -10,8 +10,6 @@
    and 380 m, its aim wandering more the worse its pilot; it breaks away when the player sits on its tail, and pulls up when low. */
 (function(root){
 'use strict';
-const PLANES_GERMAN=19;   /* shapes 03 00 to 03 12 are German, 03 13 onward Allied (pnames.dat) */
-function side(id){return id<PLANES_GERMAN?'german':'allied';}
 function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];let kills=0,over='';
   const tracerGeo=new THREE.BufferGeometry();const MAX=400,pos=new Float32Array(MAX*6);tracerGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const tracers=new THREE.LineSegments(tracerGeo,new THREE.LineBasicMaterial({color:0xffe39a}));tracers.frustumCulled=false;scene.add(tracers);
@@ -71,6 +69,6 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     const me=planes.find(q=>!q.ai);if(me&&me.dead)over='lost';else if(planes.filter(q=>q.ai).every(q=>q.dead&&!q.falling))over='won';}
   function clear(){for(const s of smoke){scene.remove(s.s);s.s.material.dispose();}smoke.length=0;bullets.length=0;scene.remove(tracers);tracerGeo.dispose();}
   return {addPlane,step,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit};}
-const api={create,side};
-if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBFight=api;
+const api={create};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyFight=api;
 })(typeof window!=='undefined'?window:globalThis);
