@@ -13,6 +13,7 @@
                                      dome.userData.use(name) -> that sky's settings once its picture is in (loaded on first use);
                                      dome.userData.turn(sunDir) turns it so its sun stands where the game's sunlight comes from
      RabFlyArt.runways(THREE, rects, o) concrete laid over a map's runways (the runway pictures), as a group
+     RabFlyArt.skyLook(game, o)     the Rabblings sky with its Sky button, for any flight game (see below)
      RabFlyArt.cloudLayer(THREE)    a layer of drifting cloud over the map: layer.userData.update(camera, dt, fogColour),
                                      layer.userData.style(sky settings) */
 (function(root){
@@ -101,10 +102,36 @@ void main(){if(uShow<.5)discard;vec3 c=texture2D(uC,vW.xz/uTile+uOff).rgb;float 
  float d=length(vW.xz-uCam.xz),fade=(1.-smoothstep(uR*.45,uR,d))*mix(.25,1.,smoothstep(60.,420.,abs(uCam.y-vW.y)));vec3 col=mix(c*1.05,pow(uFog,vec3(.4545)),smoothstep(0.,uR*.9,d)*.85);
  if(uCam.y>vW.y)col*=1.05;else col*=mix(.82,1.,a);gl_FragColor=vec4(col,a*fade*.92);}`});
   const m=new THREE.Mesh(g,mat);m.position.y=H;m.renderOrder=5;m.frustumCulled=false;m.name='rab-clouds-art';m.userData.noShadow=true;
-  m.userData.update=(camera,dt,fog)=>{m.position.x=camera.position.x;m.position.z=camera.position.z;u.uCam.value.copy(camera.position);u.uOff.value.x+=dt*.0016;u.uOff.value.y+=dt*.0009;if(fog)u.uFog.value.copy(fog);};
+  const at=new THREE.Vector3();m.userData.update=(camera,dt,fog)=>{at.copy(camera.position);if(m.parent)m.parent.worldToLocal(at);m.position.x=at.x;m.position.z=at.z;   /* its parent may sit away from the world's origin (Aces' map does) */
+  u.uCam.value.copy(camera.position);u.uOff.value.x+=dt*.0016;u.uOff.value.y+=dt*.0009;if(fog)u.uFog.value.copy(fog);};
   m.userData.style=o=>{if(!o)return;m.position.y=o.height;u.uTint.value.setRGB(o.cloud[0],o.cloud[1],o.cloud[2]);u.uCover.value=o.cover;};
   return m;}
 
-const api={textures,sky,SKIES,MEAN,groundGLSL,dome,cloudLayer,runways,BASE};
+/* the Rabblings sky for a flight game: the panorama in place of the drawn sky (render/sky.js) once its picture is in, turned so
+   its sun is where the sunlight comes from, the sunlight raised to the panorama's sun and coloured for it, the haze drawn to its
+   horizon, a cloud layer above; and a Sky button in the flight bar (#flybar) that changes the weather, kept in the game's settings.
+     skyLook(game, {on: () => the Rabblings sky is on, lights: scene -> {sun, hemi}})
+       -> {apply(S, THREE, scene, camera, dt)   once a frame after the drawn sky's light (S: the look's record for a ground,
+                                                with S.land and S.sky); hide(S); get(); set(name); next(); label()} */
+function skyLook(game,o){const KEEP=root.RabOptions&&root.RabOptions.store?root.RabOptions.store(game):null,ALL=Object.keys(SKIES),NAME={clear:'Clear',overcast:'Overcast',evening:'Evening'};
+  let v=(()=>{try{const q=new URLSearchParams(root.location.search).get('sky');if(ALL.includes(q))return q;}catch(e){}const k=KEEP?KEEP.get('weather','clear'):'clear';return ALL.includes(k)?k:'clear';})();
+  const label=()=>{const b=root.document&&document.getElementById('skyb');if(b){b.textContent=NAME[v];b.hidden=!o.on();}};
+  const set=x=>{if(ALL.includes(x)){v=x;if(KEEP)KEEP.set('weather',v);label();}},next=()=>set(ALL[(ALL.indexOf(v)+1)%ALL.length]);
+  if(root.document){const add=()=>{const bar=document.getElementById('flybar');if(!bar||document.getElementById('skyb'))return;const b=document.createElement('button');b.id='skyb';
+      b.title='The weather in the Rabblings sky: Clear, Overcast or Evening. Press to change.';b.onclick=next;bar.append(b);label();};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();}
+  function hide(S){if(S.dome){S.dome.visible=false;S.clouds.visible=false;}}
+  function apply(S,THREE,scene,camera,dt){if(!root.document)return;
+    if(!S.dome){S.dome=dome(THREE);S.clouds=cloudLayer(THREE);S.land.group.add(S.dome,S.clouds);}
+    const k=S.dome.userData.use(v),ok=!!k;S.dome.visible=ok;S.clouds.visible=ok;if(S.sky)S.sky.mesh.visible=!ok;if(!ok)return;
+    const {sun,hemi}=o.lights(scene),up=k.up*Math.PI/180;
+    if(sun){const p=sun.position,az=Math.atan2(p.z,p.x),c=Math.cos(up);sun.position.set(Math.cos(az)*c,Math.sin(up),Math.sin(az)*c).multiplyScalar(1000);
+      S.dome.userData.turn([sun.position.x,sun.position.y,sun.position.z]);sun.color.setRGB(k.sun[0],k.sun[1],k.sun[2]);sun.intensity*=k.power;}
+    if(hemi){hemi.intensity*=k.ambient;if(k.sun[2]<.5)hemi.color.lerp(new THREE.Color(k.horizon[0],k.horizon[1],k.horizon[2]),.35);}
+    const f=scene.fog;if(f&&f.isFogExp2){const H=k.horizon;f.color.setRGB(H[0],H[1],H[2]);if(f.color.convertSRGBToLinear)f.color.convertSRGBToLinear();}
+    S.clouds.userData.style(k);S.clouds.userData.update(camera,dt,f?f.color:null);return k;}
+  return {apply,hide,get:()=>v,set,next,label,ALL};}
+
+const api={skyLook,textures,sky,SKIES,MEAN,groundGLSL,dome,cloudLayer,runways,BASE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyArt=api;
 })(typeof window!=='undefined'?window:globalThis);
