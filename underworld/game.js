@@ -164,7 +164,8 @@ class Game{
   setDoor(o,open){if(open===(o.id>=328))return;if(!open){const P=this.P;if(Math.floor(P.x)===o.tx&&Math.floor(P.y)===o.ty)return;o.id-=8;}else o.id+=8;o.swing=1;this.ui.sound('door');this.ui.changed('doors');if(!open&&this.G.uw2)this.fire(o,[427,443]);return true;}
   flip(o){const w=o.id>=368?this.t1((this.G.uw2?209:194)+(o.id-368)):'You move the lever.';
     if(o.id===353||o.id===354){o.flags=(o.flags+1)&7;o.tex=(o.tex&~7)|o.flags;}else if(o.id>=368)o.id^=8;
-    this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.fire(o,T_USE);return true;}
+    // The first game says nothing when a switch is used (checked on DOSBox: a pull chain and a button on level 1 change state and picture, and their door opens, with no line in the scroll)
+    if(this.G.uw2)this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.fire(o,T_USE);return true;}
   read(o){const t=o.link>=512?this.G.text.get(3,o.link-512):'';const e=o.enchant?this.enchantOf(o):null;
     if(e&&e.spell&&o.id>=304){this.say('You read the '+(this.R.obj.get(o.id)||{}).name+': '+e.name+'.');this.effect(e.spell,{free:true});this.consume(o);return true;}
     if(this.ui.book&&t.length>60)this.ui.book(this.describe(o),t);else this.say(t||this.describe(o));this.fire(o,T_LOOK);return true;}
@@ -341,7 +342,9 @@ class Game{
         this.ui.changed('tiles');if(Math.hypot(P.x-x,P.y-y)<8)this.ui.sound('rumble');if(this.w.floorH(P.x,P.y)>P.z)P.z=this.w.floorH(P.x,P.y);return go();}
       case 390:{const e=this.bySpell(((o.quality&15)<<4)|(o.owner&15));if(e&&e.spell){const s=e.spell;if(s.does==='missile')this.shoot({x:x+(o.x+.5)/8,y:y+(o.y+.5)/8,z:Z(o.z)+.1,yaw:o.heading*Math.PI/4,pitch:0,speed:6,power:s.power,burst:s.burst||0,picture:s.picture});else if(s.does==='wind'){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}else this.effect(s,{free:true});}return go();}
       case 391:{const c=T[o.link];if(!c||rnd(64)<o.quality)return;if(!c.id)return;const n=this.copy(c);if(n.npc&&this.npcs().length>140)return;this.put(n,x+(c.x+.5)/8,y+(c.y+.5)/8,Math.max(Z(c.z),0));if(n.npc)n.fz=this.w.floorH(n.fx,n.fy);return;}
-      case 392:{const dr=tl&&tl.list.find(k=>isDoor(k.id));if(!dr)return go();const lk=this.kids(dr).find(k=>k.id===271),op=dr.id>=328,want=o.quality===1?true:o.quality===2?false:!op;if(lk)lk.flags&=~1;else if(!want&&o.link&&!o.isq&&T[o.link]&&T[o.link].id===271)dr.kids.push(this.copy(T[o.link]));if(want!==op)this.setDoor(dr,want);return go();}
+      case 392:{const dr=tl&&tl.list.find(k=>isDoor(k.id));if(!dr)return go();const lk=this.kids(dr).find(k=>k.id===271),op=dr.id>=328,want=o.quality===1?true:o.quality===2?false:!op,relock=o.link&&!o.isq&&T[o.link]&&T[o.link].id===271;
+        // First game, checked on DOSBox: a door trap with no lock of its own takes the door's lock away (level 1, the button at 49, 2); one that carries a lock (level 3, the three buttons at 5, 7) leaves the door's lock as it was, so the door is locked again once shut
+        if(lk&&!(relock&&!uw2))lk.flags&=~1;else if(!want&&o.link&&!o.isq&&T[o.link]&&T[o.link].id===271)dr.kids.push(this.copy(T[o.link]));if(want!==op)this.setDoor(dr,want);return go();}
       case 395:{const t=L.tiles[o.owner*64+o.quality],k=T[o.link];if(t&&k){const i=t.list.indexOf(k);if(i>=0){t.list.splice(i,1);this.ui.changed('things');}}return;}
       case 396:{const id=(o.quality<<5|o.owner)&511;if(this.all().some(k=>k.id===id))return go();return;}
       case 397:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y,b=P.vars;if(o.z===0){const w=v>>5,m=1<<(v&31),q=P.bits||(P.bits={});q[w]=o.heading===1?(q[w]|0)&~m:o.heading===5?(q[w]|0)^m:(q[w]|0)|m;}
