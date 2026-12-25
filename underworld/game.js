@@ -54,7 +54,7 @@ class Game{
     return L;}
   wake(o){o.fx=o.tx+(o.x+.5)/8;o.fy=o.ty+(o.y+.5)/8;o.fz=Z(o.z);o.face=o.heading*Math.PI/4;const m=this.R.mon.get(o.id);if(!o.npc.hp&&m)o.npc.hp=m.hit_points;o.npc.max=Math.max(o.npc.hp,m?m.hit_points:1);o.act='idle';o.t=Math.random()*4;o.cool=0;}
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
-  enter(n,x,y,yaw){const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
+  enter(n,x,y,yaw){this.pendTp=null;const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
     const P=this.P,was=this.no;this.L=L;this.no=n;P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
     const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);return true;}
   lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
@@ -165,7 +165,7 @@ class Game{
   flip(o){const w=o.id>=368?this.t1((this.G.uw2?209:194)+(o.id-368)):'You move the lever.';
     if(o.id===353||o.id===354){o.flags=(o.flags+1)&7;o.tex=(o.tex&~7)|o.flags;}else if(o.id>=368)o.id^=8;
     // The first game says nothing when a switch is used (checked on DOSBox: a pull chain and a button on level 1 change state and picture, and their door opens, with no line in the scroll)
-    if(this.G.uw2)this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.fire(o,T_USE);return true;}
+    if(this.G.uw2)this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.flipping=true;try{this.fire(o,T_USE);}finally{this.flipping=false;}return true;}
   read(o){const t=o.link>=512?this.G.text.get(3,o.link-512):'';const e=o.enchant?this.enchantOf(o):null;
     if(e&&e.spell&&o.id>=304){this.say('You read the '+(this.R.obj.get(o.id)||{}).name+': '+e.name+'.');this.effect(e.spell,{free:true});this.consume(o);return true;}
     if(this.ui.book&&t.length>60)this.ui.book(this.describe(o),t);else this.say(t||this.describe(o));this.fire(o,T_LOOK);return true;}
@@ -335,7 +335,7 @@ class Game{
   trap(o,x,y,src,d){const P=this.P,L=this.L,T=L.things,G=this.G,uw2=G.uw2,tl=L.tiles[(y&63)*64+(x&63)],go=()=>this.next(o,x,y,src,d);
     switch(o.id){
       case 384:if(uw2&&o.owner){P.poison=Math.min(20,P.poison+o.quality);}else if(o.owner)P.hp=Math.min(P.maxhp,P.hp+o.quality);else this.hurt(Math.max(1,Math.round(o.quality*(.5+Math.random()*.5))),'trap');this.ui.changed('stats');return go();
-      case 385:{const n=o.z?o.z-1:this.no,q=o.quality,w=o.owner;if(n===this.no&&Math.floor(P.x)===q&&Math.floor(P.y)===w)return go();if(!this.level(n)){this.ui.log('level '+(n+1)+' is missing');return;}this.teleporting=true;this.enter(n,q+.5,w+.5);this.ui.flash('#000000');this.ui.sound('teleport');return;}
+      case 385:{/* First game, DOSBox (level 6, the button at 54, 18): a teleport set off by using a switch waits until you next walk */if(!uw2&&this.flipping){this.pendTp=[o,x,y];return;}const n=o.z?o.z-1:this.no,q=o.quality,w=o.owner;if(n===this.no&&Math.floor(P.x)===q&&Math.floor(P.y)===w)return go();if(!this.level(n)){this.ui.log('level '+(n+1)+' is missing');return;}this.teleporting=true;this.enter(n,q+.5,w+.5);this.ui.flash('#000000');this.ui.sound('teleport');return;}
       case 386:{const id=(o.quality<<5|o.owner)&511,sx=(src&&src.tx!==undefined&&!o.tx?x:x)+(o.x+.5)/8,sy=y+(o.y+.5)/8,c=this.R.obj.get(id)||{name:''},mg=id>=20&&id<24;this.shoot({x:sx,y:sy,z:Z(o.z)+.03,yaw:o.heading*Math.PI/4,pitch:0,speed:5,power:mg?12:8,burst:mg?.8:0,picture:id===20?'fire':id===21?'lightning':id===22||id===23?'magic':'object',id});return go();}
       case 387:return uw2?this.hack2(o,x,y,src,d):this.hack1(o,x,y,src,d);
       case 389:{const ty=(o.quality&1)|(o.heading<<1),ft=o.quality>>1,nf=L.tex.floors.length-(uw2?1:0);for(let j=0;j<=o.y;j++)for(let i=0;i<=o.x;i++){const t=L.tiles[((y+j)&63)*64+((x+i)&63)];t.type=ty>9?1:ty;t.floor=o.z>>3;if(ft<Math.min(nf,uw2?15:10))t.ftex=ft;if(o.owner<(uw2?63:48))t.wtex=o.owner;t.changed=true;for(const k of t.list){if(k.npc)k.fz=Math.max(k.fz,0);}}
@@ -495,6 +495,7 @@ class Game{
     P.swimming=swim;P.yaw=(P.yaw+(inp.turn||0)*M.turn*dt+TAU)%TAU;
     const walking=inp.walk||(inp.run===false);let sp=(swim?M.swim:walking?M.walk:M.run)*(this.on('speed')?1.5:1);if(this.load()>P.maxload*.9)sp*=.7;let f=inp.fwd||0,s=inp.side||0;const l=Math.hypot(f,s);if(l>1){f/=l;s/=l;}if(f<0)f*=(M.back||sp*.6)/sp;
     if(P.stun>0){P.stun-=dt;f=s=0;}
+    if(this.pendTp&&(f||s)){const [o,x,y]=this.pendTp;this.pendTp=null;this.trap(o,x,y,null,0);if(this.teleporting){this.teleporting=false;return;}}
     const want={x:(Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp,y:(Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp},g=P.air&&!lev?2.2:lq==='ice'?1.5:14;P.vx=(P.vx||0)+(want.x-(P.vx||0))*Math.min(1,g*dt);P.vy=(P.vy||0)+(want.y-(P.vy||0))*Math.min(1,g*dt);
     const ox=P.x,oy=P.y,slow=walking&&!P.air&&!lev&&l>0,p={x:P.x,y:P.y,z:P.z};
     const mv=()=>this.w.move(p,P.vx*dt,P.vy*dt,M.body_radius,M.body_height,P.air?.12:M.step_up,boxes);mv();
