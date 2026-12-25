@@ -99,7 +99,7 @@ function next(W,p,rnd){rnd=rnd||Math.random;if(p.status!=='active')return null;c
 /* ---------- after a mission ---------- */
 /* points for one mission: our reading of Baron.exe's (0x46ab60): 100 for each step of the result (failed -1, ineffective 0,
    successful 1, excellent 2: debrfstr.dat 400 to 403) and each kill by the enemy's quality (acpoints.dat) */
-function result(grade){return grade>=7?2:grade>=5?1:grade>=4?0:-1;}
+function result(grade){return grade>=7?2:grade>=5?1:grade>=3?0:-1;}
 function points(outcome){const q=Math.max(0,Math.min(4,outcome.quality==null?2:outcome.quality|0));let s=100*result(outcome.grade|0);
   (outcome.kills||[]).forEach((k,i)=>{s+=KILL_POINTS[i<(outcome.aceKills|0)?4:q];});return s;}
 function promote(p){const t=THRESHOLDS[p.nation];if(p.rank>=t.length)return false;if(p.points<t[p.rank])return false;p.points-=t[p.rank];p.rank++;return true;}

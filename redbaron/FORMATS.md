@@ -353,7 +353,7 @@ step of the result and the targets' values, times the realism setting; the kills
 difference -5 to 5, 5 columns for the enemy's quality novice to elite: 35, 52.5, 70, 87.5, 105 on the even row) and ground
 objects by `gspoints.dat` (55 records of 92 bytes: name, u32 class, u32 number, float points: a balloon 25, a factory 30, a
 Zeppelin shed 50, a church -100, an ambulance -5). Ours: 100 x (failed -1, ineffective 0, successful 1, excellent 2:
-`debrfstr.dat` 400 to 403) plus each kill by the enemy squadrons' quality (an ace's at 105).
+`debrfstr.dat` 400 to 403; from the debrief's verdict, `mission.dat` 2 a failure, 3 and 4 ineffective and inconclusive, 5 and 6 a success, 7 a stunning success) plus each kill by the enemy squadrons' quality (an ace's at 105).
 
 **Conduct** (certain in outline, 0x46a4e0): +0x118 takes the mission's score; a running tally of misdeeds (breaking
 formation, running, ignoring orders) chooses one of five outcomes, each with its letter and a cut to conduct: 1 cleared
