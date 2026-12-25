@@ -539,6 +539,17 @@ From a start save with the cup (174) and a torch in the pack, written straight i
 
 So with the story where a start save leaves it, the original does not take a talisman in any lava. The original's strings name the talismans after "You see " (block 1, 261-269: book, taper, lit taper, wine, standard, shield, cup, sword, ring), so a later story state most likely makes them "the Cup of Wonder" and lets the lava take them; that state was not found. Ours keeps taking a talisman in the Chamber of Virtue's lava (30-34, 31-34, in front of the Slasher, as in the walkthroughs) so that the ending can be reached, and in Classic leaves one put in any other lava where it lands. The iron ring (54), the level 5 puzzle's reward and the last of the strings' list, was missing from ours' talismans: added, with the lit taper (151).
 
+### Level 9, the Ethereal Void (first game)
+
+Teleported in from the start save (q/walk.sh; pictures q/t91_*-t95_*, g9_*, ours q/o9*.png). The original will not save on this level (the save step does nothing), so places after a walk were judged from the pictures.
+
+| Place | Original | Ours before | Now |
+|---|---|---|---|
+| The gates (object 346: the blue one at 32, 58, link 708; the red at 19, 58, link 692; the green at 52, 51) | solid blocks in the palette colour the link's low byte names (196 blue, 180 red), shaded: the blue 1.1 squares off mostly colour 199, the red 184 | a see-through glow | Fixed: drawn as the second game's gates (solid, colour link & 255), shaded as by light 3 in the first game's Void (the blue now 199 and 200 in a checker; the red 182/183, one or two steps lighter than the original's 184/185: the red ramp is not matched exactly) |
+| Walking onto the red (lava) path at 19, 58 and 10, 51 | dead within about 3 s (the skulls) | hurt fast (16 in a moment), with a red flash | about the same; the flash not compared |
+| Walking into the blue gate at 32, 58 for 1 s | a red full-screen flash, then the coloured floor of the teleport's end (27, 23); the Slasher not in view | at 27, 23 facing east, the Slasher in view | still differs: most likely the facing after the teleport (not read: no save on this level) |
+| Walking onto 52, 51 (the green gate) | the ending film ("You dash down the mountainside toward the sea...") | the ending (compared in an earlier pass) | matches |
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

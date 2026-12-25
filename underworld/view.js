@@ -160,8 +160,9 @@ class View{
     /* a moongate. In the second game (the Ethereal Void's gates) it is solid, in the palette colour its link field names (link & 255:
        90 purple, 33 red, 79 blue, 16 yellow...), and shaded by the level's light like any thing, not drawn at full colour as the Void's
        floors and walls are: on DOSBox the purple gate 1.3 squares off (level 65, 29, 12) is colours 91-93, LIGHT.DAT's colour 90 at
-       steps 2-5 in the checker, as ours now (its faces take no shading of their own: the colour is LIGHT.DAT's alone). Ours drew it as a see-through white glow. The first game's is left as it was (not seen) */
-    if(o.id===346){const gc=G.uw2?(o.link&255):0;v.g.children.forEach(c=>{c.material=gc?this.mat(this.indexTex(gc),{own:true,two:true,keep:1}):this.mat(this.colourTex(cols[0]),{own:true,two:true,glow:.9,see:true});if(!gc)c.material.uniforms.uAlpha.value=.55;c.userData.own=true;});}
+       steps 2-5 in the checker, as ours now (its faces take no shading of their own: the colour is LIGHT.DAT's alone). Ours drew it as a see-through white glow. The first game's gates are the same (DOSBox, level 9: the gate at 32, 58, link 708, solid in colour 196, blue, shaded to
+       48, 89, 166 at about two squares; the one at 19, 58, link 692, colour 180, red); ours had drawn them as a see-through glow */
+    if(o.id===346){const gc=o.link&255;v.g.children.forEach(c=>{c.material=gc?this.mat(this.indexTex(gc),{own:true,two:true,keep:1}):this.mat(this.colourTex(cols[0]),{own:true,two:true,glow:.9,see:true});if(!gc)c.material.uniforms.uAlpha.value=.55;c.userData.own=true;});}
     /* bridges lie square with the map; the rest turn with their heading */
     if(o.id===356){v.g.position.copy(V(Math.floor(o.tx)+(o.heading&2?.5:.4375),o.ty+(o.heading&2?.5:.4375),o.z/32));}
     v.g.rotation.y=-o.heading*Math.PI/4;return v;}
@@ -200,7 +201,10 @@ class View{
          about 9 of its pixels a key press, 36 at most in both games, straight lines stay upright). So there the camera stays level and the centre of view moves. */
       const sh=this.shear;if(sh){const off=sh.oy-sh.fy*sh.look*(P.pitch/.465);if(sh.at!==off){sh.at=off;this.cam.setViewOffset(sh.ws,sh.h,sh.ox,off,sh.ws,sh.h);this.cam.updateProjectionMatrix();}}
       this.cam.rotation.set(sh?0:P.pitch,-P.yaw,(this.shake||0)*(Math.random()-.5));}if(this.shake>0)this.shake=Math.max(0,this.shake-dt*.3);
-    const here=g.L&&g.L.tiles[Math.floor(P.y)*64+Math.floor(P.x)],lv=here?this.amb(here):0,voidL=this.G.uw2&&g.no>=64&&g.no<72,sh=this.shades()[Math.max(0,Math.min(7,Math.max(g.light(),voidL?lv:lv-1)))];   /* the second game lights the whole view by the square you stand in */
+    const here=g.L&&g.L.tiles[Math.floor(P.y)*64+Math.floor(P.x)],lv=here?this.amb(here):0,voidL=this.G.uw2&&g.no>=64&&g.no<72,sh=this.shades()[Math.max(0,Math.min(7,Math.max(g.light(),voidL?lv:lv-1,!this.G.uw2&&g.no===8?3:0)))];   /* the second game lights the whole view by the square you stand in */
+    /* the first game's Void: its walls and floors are not darkened (below), and its things (the gates) are shaded as by light 3 with no
+       light of your own (DOSBox, level 9 from 31.4, 58.5 facing east: the blue gate 1.1 squares off is mostly colour 199, as ours at
+       light 3; ours at no light gave 204) */
     /* ...and in its Ethereal Void by the level's whole light (DL.DAT 14: light 5, whose reach is 6 squares): on DOSBox (level 65 at 30.5,
        11.5 facing north, no light of your own) the raised square 6 squares ahead shows and from 7 squares it does not, where ours,
        a light lower, stopped at 5; the purple gate 2 squares off is as bright as light 5 makes it, too */this.U.uSh.value.set(sh[0],sh[1],sh[2],sh[3]);
