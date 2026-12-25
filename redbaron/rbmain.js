@@ -1,0 +1,151 @@
+/* Rabblings Engine: Red Baron 3D, the page. Our own code.
+   The player's own install is read in the page (rbfiles.js, rbted.js); nothing of the game is stored or sent anywhere.
+   The hangar shows every aircraft with its own paint; Fly takes the chosen plane over one of the game's maps. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
+let FILES=null,PAL=null,NAMES=[],MODEL=null,BY=null,SPECS=[];
+/* named from their own landmarks: map 0 holds Chalons, Epernay and Chateau Thierry; map 2 Toul and Bar le Duc */
+const MAPS=[['BARON0.TED','The Marne'],['BARON1.TED','Flanders'],['BARON2.TED','Verdun'],['BARON3.TED','Alsace'],['BARON4.TED','The island']];
+async function take(got){$('loadmsg').textContent='Reading your Red Baron 3D files...';
+ try{BY=got.files;if(!BY.get('RB.VOL'))throw new Error('RB.VOL was not found. Choose the game\'s folder, or its Data folder.');
+  const read=async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
+  const vols=[RabRB.vol(await read('RB.VOL'))];if(BY.get('3DPATCH.VOL'))vols.push(RabRB.vol(await read('3DPATCH.VOL')));
+  FILES=RabRB.layers(vols);for(const n of ['summer.pal','pnames.dat'])if(!FILES.get(n))throw new Error(n+' was not found in RB.VOL.');PAL=RabRB.palette(FILES.get('summer.pal'));NAMES=RabRB.planeNames(FILES.get('pnames.dat'));
+  const sp=await read('ACSPECS.DAT');SPECS=sp?RabRBFly.specs(sp):[];
+  hangar();$('load').style.display='none';}
+ catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
+RabLoad.create({box:$('loadbox'),game:'redbaron3d',start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Mods are not read yet.',
+ about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight and a dogfight; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
+ titles:[{id:'rb3d',name:'Red Baron 3D',needs:['RB.VOL','ACSPECS.DAT','BARON0.TED',['3DPATCH.VOL']],note:'Install the game, then choose its folder or its Data folder.'}],onStart:take});
+
+/* ---------- one renderer for the hangar and the sky ---------- */
+const cv=$('view'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
+if('outputEncoding' in renderer&&THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene(),SKY=new THREE.Color(0x8fb0d4);scene.background=SKY;
+const camera=new THREE.PerspectiveCamera(55,1,.3,60000);
+scene.add(new THREE.HemisphereLight(0xdde8ff,0x55503c,.8));const sun=new THREE.DirectionalLight(0xfff2dc,.75);sun.position.set(300,600,400);scene.add(sun);
+function fit(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}addEventListener('resize',fit);fit();
+let mode='none';
+
+/* ---------- the hangar ---------- */
+const hangarStage=new THREE.Group();scene.add(hangarStage);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(4000,48),new THREE.MeshLambertMaterial({color:0x5d6b3a}));floor.rotation.x=-Math.PI/2;hangarStage.add(floor);
+let shown=null,yaw=.6,pitch=.25,dist=400,spin=true,drag=null;
+function hangar(){MODEL=RabRBModel.create(THREE,FILES,{pal:PAL});const sel=$('plane');sel.innerHTML='';
+ for(let id=0;id<NAMES.length;id++){if(!FILES.has('03'+id.toString(16).padStart(2,'0')+'8000.dts'))continue;const o=document.createElement('option');o.value=id;o.textContent=NAMES[id]||('Shape '+id);sel.append(o);}
+ sel.value=String(Math.max(0,NAMES.indexOf('Fokker Dr.I')));sel.onchange=()=>{schemes();show();};$('scheme').onchange=show;$('detail').onchange=show;
+ const ms=$('map');ms.innerHTML='';for(const [f,n] of MAPS)if(BY.get(f)){const o=document.createElement('option');o.value=f;o.textContent=n;ms.append(o);}
+ $('spin').onclick=()=>{spin=!spin;$('spin').classList.toggle('on',spin);};$('fly').onclick=()=>fly();$('bar').hidden=false;schemes();show();mode='hangar';
+ if(Q.get('fly'))fly();}
+function schemes(){const id=+$('plane').value,s=$('scheme');s.innerHTML='';const l=MODEL.schemes(id);for(const k of l){const o=document.createElement('option');o.value=k;o.textContent='Paint '+(s.options.length+1);s.append(o);}if(!l.length){const o=document.createElement('option');o.value='00';o.textContent='Paint';s.append(o);}}
+function dispose(g,maps){g.traverse(n=>{if(n.geometry)n.geometry.dispose();for(const m of [].concat(n.material||[])){if(maps&&m.map)m.map.dispose();m.dispose();}});}
+function show(){try{show1();}catch(e){console.error(e);$('hud').textContent='This plane could not be drawn.';}}
+function show1(){if(shown){hangarStage.remove(shown);dispose(shown);shown=null;}
+ const id=+$('plane').value,r=MODEL.plane(id,{detail:+$('detail').value,scheme:$('scheme').value});
+ if(!r){$('hud').textContent='This shape is in an older form that is not drawn yet.';return;}
+ shown=r.group;const box=new THREE.Box3().setFromObject(shown),c=box.getCenter(new THREE.Vector3());shown.position.sub(c);shown.position.y+=box.getSize(new THREE.Vector3()).y/2;
+ dist=Math.max(160,r.info.radius*2.8);hangarStage.add(shown);
+ $('hud').textContent=(NAMES[id]||'')+'   '+r.info.faces+' triangles';}
+cv.addEventListener('pointerdown',e=>{if(mode!=='hangar')return;drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.008;pitch=Math.max(-.2,Math.min(1.3,pitch+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointerup',()=>{drag=null;});cv.addEventListener('wheel',e=>{if(mode!=='hangar')return;dist=Math.max(60,Math.min(4000,dist*(e.deltaY>0?1.1:.9)));e.preventDefault();},{passive:false});
+
+/* ---------- sound: ours for now (an engine's drone and the guns' rattle); the game's own sounds are still to be sorted ---------- */
+const SND={ctx:null,eng:null,gain:null,
+  start(){if(this.ctx)return;try{const C=new (window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),o2=C.createOscillator(),f=C.createBiquadFilter(),g=C.createGain();
+    o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=420;g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g);g.connect(C.destination);o.start();o2.start();this.ctx=C;this.eng=[o,o2];this.gain=g;
+    const n=C.createBuffer(1,C.sampleRate*.05,C.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);this.shotBuf=n;}catch(e){}},
+  engine(thr,on){if(!this.ctx)return;const t=this.ctx.currentTime,hz=38+thr*42;this.eng[0].frequency.setTargetAtTime(hz,t,.2);this.eng[1].frequency.setTargetAtTime(hz*.5,t,.2);this.gain.gain.setTargetAtTime(on?.05+thr*.05:0,t,.15);},
+  shot(near){if(!this.ctx||!this.shotBuf)return;const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=this.shotBuf;g.gain.value=near?.25:.06;s.connect(g);g.connect(this.ctx.destination);s.start();}};
+
+/* ---------- the ground objects: each landmark's layout of shapes (lo02 00 nn for an aerodrome, lo02 01 nn for a city or
+   village, lo01 nn 00 for a town), set out about the landmark; shapes the game has no file for (classes 13 and 14) are left out */
+function places(t,marks){const g=new THREE.Group(),cache=new Map();let n=0,missing=0;if(!t.place)return g;
+ const shape=(cls,no)=>{const k=cls*256+no;if(cache.has(k))return cache.get(k);const h=x=>x.toString(16).padStart(2,'0'),r=MODEL.shape(h(cls)+h(no)+'8000.dts',h(cls)+h(no)+'9000.dml',0,'00');
+   let o=null;if(r){o=r.group;o.scale.setScalar(1/RabRBFly.UNIT);}cache.set(k,o);return o;};
+ const hex=x=>x.toString(16).padStart(2,'0');
+ for(const m of marks){const name=m.kind==='aerodrome'?'lo0200'+hex(m.layout)+'.dat':(m.kind==='city'||m.kind==='village')?'lo0201'+hex(m.layout)+'.dat':m.kind==='town'?'lo01'+hex(m.layout)+'00.dat':null;
+   if(!name||!FILES.has(name))continue;const at=t.place(m.lat,m.lon,m.kind==='aerodrome');if(!at)continue;
+   for(const o of RabRB.layout(FILES.get(name))){const s=shape(o.cls,o.no);if(!s){missing++;continue;}const c=s.clone();const x=at[0]+o.x*.3048,z=at[1]-o.y*.3048;c.position.set(x,t.heightAt(x,z)+o.z*.3048,z);c.rotation.y=-o.heading*Math.PI/180;g.add(c);n++;}}
+ g.userData={placed:n,missing};return g;}
+
+/* ---------- flying ---------- */
+let world=null,me=null,meModel=null,pit=null,view='chase',paused=false,fight=null,foes=[],free=false,yawF=0,pitchF=0,upHeld=0;const keys={};
+const sky=new THREE.Group();scene.add(sky);
+async function fly(){SND.start();const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=$('mission').value.startsWith('dog'),freeNow=$('mission').value==='move',nfoe=$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
+ try{if(!world||world.file!==mapFile){if(world){scene.remove(world.t.group);dispose(world.t.group,true);if(world.objects){scene.remove(world.objects);dispose(world.objects);}}
+   const map=RabRBTed.read(new Uint8Array(await BY.get(mapFile).arrayBuffer())),k=mapFile.match(/(\d)/)[1],lm=FILES.get('lndmrks'+k+'.dat'),marks=lm?RabRB.landmarks(lm):[],geo=marks.length?RabRBFly.fitGeo(map,FILES,marks):null;
+   const t=RabRBFly.terrain(THREE,FILES,map,{pal:PAL,geo});scene.add(t.group);world={file:mapFile,t,marks,geo,objects:places(t,marks)};scene.add(world.objects);}
+  if(meModel){scene.remove(meModel);dispose(meModel);}
+  world.t.group.visible=true;if(world.objects)world.objects.visible=true;lastShots=myShots=0;
+  const r=MODEL.plane(id,{detail:0,scheme:$('scheme').value});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);
+  if(pit){camera.remove(pit);dispose(pit);pit=null;}
+  const c=MODEL.shape('03'+id.toString(16).padStart(2,'0')+'8f00.dts','03'+id.toString(16).padStart(2,'0')+'9f00.dml',id,$('scheme').value);
+  if(c){pit=c.group;pit.scale.setScalar(1/RabRBFly.UNIT);}
+  me=RabRBFly.plane(SPECS[id]||null);me.quat=new THREE.Quaternion();
+  /* over one of our side's aerodromes, heading for the nearest of theirs */
+  const mySide=RabRBFight.side(id),own=world.marks.filter(m=>m.kind==='aerodrome'&&m.side===mySide&&world.t.place(m.lat,m.lon,true)),theirs=world.marks.filter(m=>m.kind==='aerodrome'&&m.side!==mySide&&world.t.place(m.lat,m.lon));
+  let at=world.t.centre,to=null;if(own.length){const a=own[Math.floor(Math.random()*own.length)];at=world.t.place(a.lat,a.lon,true);let bd=1e18;for(const b of theirs){const p=world.t.place(b.lat,b.lon,true),d=(p[0]-at[0])**2+(p[1]-at[1])**2;if(d<bd){bd=d;to=p;}}}
+  me.pos=new THREE.Vector3(at[0],0,at[1]);me.pos.y=world.t.heightAt(me.pos.x,me.pos.z)+900;if(to)me.quat.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-(to[0]-at[0]),-(to[1]-at[1])));
+  me.anim=r.animations;camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);camera.lookAt(me.pos);
+  if(fight){fight.clear();for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];fight=null;}
+  fight=RabRBFight.create(THREE,scene,{heightAt:world.t.heightAt});const mine=fight.addPlane(me,{side:RabRBFight.side(id),name:NAMES[id]});mine.ownStep=true;
+  if(dog){/* two of the other side, a mile ahead and coming the other way */const ids=[];for(let k=0;k<NAMES.length&&k<43;k++)if(RabRBFight.side(k)!==RabRBFight.side(id)&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&SPECS[k]&&SPECS[k].top>80)ids.push(k);
+   const pick=[];for(let i=0;i<nfoe&&ids.length;i++)pick.push(ids[Math.floor(Math.random()*ids.length)]);
+   pick.forEach((k,i)=>{const pl=RabRBFly.plane(SPECS[k]);const fw=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),rt=new THREE.Vector3(1,0,0).applyQuaternion(me.quat);pl.pos=me.pos.clone().addScaledVector(fw,1600).addScaledVector(rt,(i?1:-1)*120);pl.pos.y+=i?40:-30;pl.quat=me.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));
+    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});fight.addPlane(pl,{side:RabRBFight.side(k),model:g,ai:true,name:NAMES[k]});});}
+  document.body.classList.remove('bare');free=freeNow;if(free){const e=new THREE.Euler().setFromQuaternion(me.quat,'YXZ');yawF=e.y;pitchF=0;me.speed=0;}$('upb').hidden=$('downb').hidden=!free;
+  me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;}
+ catch(e){console.error(e);$('hud').textContent='The map could not be built: '+e.message;}}
+function back(){SND.engine(0,false);mode='hangar';document.body.classList.remove('bare');if(world){world.t.group.visible=false;if(world.objects)world.objects.visible=false;}for(const f of foes)f.model.visible=false;if(fight){fight.clear();fight=null;}for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];hangarStage.visible=true;scene.fog=null;if(meModel)meModel.visible=false;if(pit&&pit.parent)pit.parent.remove(pit);$('bar').hidden=false;$('flybar').hidden=true;$('touch').hidden=true;show();}
+$('back').onclick=back;$('viewb').onclick=()=>{view=view==='chase'?'cockpit':'chase';};$('again').onclick=()=>fly();$('pauseb').onclick=()=>{paused=!paused;$('pauseb').classList.toggle('on',paused);};$('hideb').onclick=hideBars;$('unhide').onclick=hideBars;
+for(const [id,v] of [['upb',1],['downb',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{upHeld=v;e.preventDefault();});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{upHeld=0;});}
+addEventListener('keydown',e=>{keys[e.code]=true;if(mode!=='fly')return;if(e.code==='Space'){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}
+ if(e.code==='KeyC'||e.code==='F1'||e.code==='F2'){view=e.code==='F1'?'cockpit':e.code==='F2'?'chase':view==='chase'?'cockpit':'chase';e.preventDefault();}
+ if(e.code==='KeyP')paused=!paused;if(e.code==='KeyH')hideBars();if(e.code==='KeyR'&&!free)fly();if(e.code==='Escape')back();
+ if(/^Digit[0-9]$/.test(e.code)){const n=+e.code.slice(5);thr=n===0?1:n/10;}});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+{let drag=null;const cv=renderer.domElement;cv.addEventListener('pointerdown',e=>{if(free&&mode==='fly'&&e.pointerType==='mouse')drag=[e.clientX,e.clientY];});addEventListener('pointerup',()=>{drag=null;});
+ addEventListener('pointermove',e=>{if(!drag)return;yawF-=(e.clientX-drag[0])*.004;pitchF=Math.max(-1.4,Math.min(1.4,pitchF-(e.clientY-drag[1])*.004));drag=[e.clientX,e.clientY];});}
+function hideBars(){document.body.classList.toggle('bare');}
+let thr=.8,propT=0,touchFire=false,lastShots=0,myShots=0;const touch={x:0,y:0,on:false};
+/* the touch stick: drag anywhere on the left half; the throttle slider on the right */
+{const st=$('stick');st.addEventListener('pointerdown',e=>{touch.on=true;touch.id=e.pointerId;st.setPointerCapture(e.pointerId);touch.cx=e.clientX;touch.cy=e.clientY;});
+ st.addEventListener('pointermove',e=>{if(!touch.on)return;touch.x=Math.max(-1,Math.min(1,(e.clientX-touch.cx)/70));touch.y=Math.max(-1,Math.min(1,(e.clientY-touch.cy)/70));});
+ const end=()=>{touch.on=false;touch.x=touch.y=0;};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+ $('thr').addEventListener('input',()=>{thr=+$('thr').value/100;});
+ const fb=$('firebtn');fb.addEventListener('pointerdown',e=>{touchFire=true;e.preventDefault();});for(const ev of ['pointerup','pointercancel','pointerleave'])fb.addEventListener(ev,()=>{touchFire=false;});}
+function input(dt){const k=c=>keys[c]?1:0;let pitchIn=(k('ArrowDown')+k('KeyS'))-(k('ArrowUp')+k('KeyW')),roll=(k('ArrowRight')+k('KeyD'))-(k('ArrowLeft')+k('KeyA')),yawIn=k('KeyQ')-k('KeyE');
+ if(k('Equal')||k('NumpadAdd')||k('PageUp'))thr=Math.min(1,thr+dt*.5);if(k('Minus')||k('NumpadSubtract')||k('PageDown'))thr=Math.max(0,thr-dt*.5);
+ const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads){if(!p)continue;const dz=v=>Math.abs(v)<.12?0:v;roll+=dz(p.axes[0]);pitchIn+=dz(p.axes[1]);yawIn-=dz(p.axes[2]||0);
+  if(p.buttons[7]&&p.buttons[7].value>.05)thr=Math.min(1,thr+dt*.6*p.buttons[7].value);if(p.buttons[6]&&p.buttons[6].value>.05)thr=Math.max(0,thr-dt*.6*p.buttons[6].value);}
+ if(touch.on){roll+=touch.x;pitchIn+=touch.y;}
+ if(!$('touch').hidden)$('thr').value=Math.round(thr*100);
+ return {pitch:Math.max(-1,Math.min(1,pitchIn)),roll:Math.max(-1,Math.min(1,roll)),yaw:Math.max(-1,Math.min(1,yawIn)),throttle:thr};}
+const tmp=new THREE.Vector3(),camQ=new THREE.Quaternion();
+/* free move: no flying and no crashing, for looking around and taking pictures. Keys move the plane like a camera, the mouse or the stick turns it */
+function freeStep(dt){input(dt);const k=c=>keys[c]?1:0,fast=(keys.ShiftLeft||keys.ShiftRight)?6:1;let fw=(k('KeyW')+k('ArrowUp'))-(k('KeyS')+k('ArrowDown')),turn=(k('KeyA')+k('ArrowLeft'))-(k('KeyD')+k('ArrowRight')),up=(k('KeyE')+k('Space'))-k('KeyQ')+upHeld;
+ if(touch.on){fw-=touch.y;turn-=touch.x;}const sp=(40+thr*260)*fast;yawF+=turn*1.2*dt;
+ const f=new THREE.Vector3(-Math.sin(yawF),0,-Math.cos(yawF));me.pos.addScaledVector(f,fw*sp*dt);me.pos.y+=up*sp*.6*dt;const g=world.t.heightAt(me.pos.x,me.pos.z)+3;if(me.pos.y<g)me.pos.y=g;
+ me.quat.setFromEuler(new THREE.Euler(pitchF,yawF,0,'YXZ'));me.speed=Math.abs(fw)*sp;me.throttle=0;}
+function flyStep(dt){if(!me)return;if(free){if(!paused)freeStep(dt);}else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=input(dt/n);me.step(dt/n,inp,world.t.heightAt);if(fight)fight.step(dt/n,keys.Space||keys.ControlLeft||touchFire||padFire(),inp);}}
+ for(const f of foes)for(const a of f.anim||[])a.show(Math.floor(propT*1.3));
+ SND.engine(me.throttle,mode==='fly'&&!me.crashed&&!paused&&!free);if(fight){const shots=fight.planes.reduce((a,q)=>a+q.shots,0);if(shots>lastShots){const mineNow=fight.planes[0].shots;SND.shot(mineNow>myShots);myShots=mineNow;}lastShots=shots;}
+ meModel.position.copy(me.pos);meModel.quaternion.copy(me.quat);propT+=dt*(4+me.throttle*30);for(const a of me.anim||[])a.show(Math.floor(propT));
+ if(view==='top'){meModel.visible=true;if(pit)pit.visible=false;camera.position.set(me.pos.x,me.pos.y+(rb.topHeight||600),me.pos.z+1);camera.up.set(0,0,-1);camera.lookAt(me.pos);camera.up.set(0,1,0);}   /* looking straight down, for checks */
+ else if(view==='cockpit'){meModel.visible=false;camera.position.copy(me.pos);camera.quaternion.copy(me.quat);if(pit&&pit.parent!==camera){camera.add(pit);}if(pit){pit.position.set(0,-.15,0);pit.visible=true;}}
+ else{meModel.visible=true;if(pit)pit.visible=false;tmp.set(0,3.2,15).applyQuaternion(me.quat).add(me.pos);camera.position.lerp(tmp,1-Math.pow(.02,dt));const gh=world.t.heightAt(camera.position.x,camera.position.z)+2;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(me.pos);}
+ const alt=me.pos.y-world.t.heightAt(me.pos.x,me.pos.z),fwd=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),hd=(Math.atan2(fwd.x,-fwd.z)*180/Math.PI+360)%360;
+ $('hud').textContent=(me.name||'')+'\nSpeed '+Math.round(me.speed/0.44704)+' mph   Height '+Math.round(me.pos.y*3.281)+' ft ('+Math.round(alt*3.281)+' above the ground)\nThrottle '+Math.round(me.throttle*100)+'%   Heading '+Math.round(hd)+'°'+(free?'   Free move':me.speed<me.vstall?'   STALL':'')+(paused?'   Paused':'')+(me.crashed?'\nCrashed. R or Again to fly again.':'')+(fight&&fight.planes.length>1?'\n'+fightLine():'');
+ $('again').hidden=!(me.crashed||(fight&&fight.over));}
+function fightLine(){const foesUp=fight.planes.filter(q=>q.ai&&!q.dead).length,mine=fight.planes[0];let near=null,nd=1e9;for(const q of fight.planes)if(q.ai&&!q.dead){const d=q.p.pos.distanceTo(me.pos);if(d<nd){nd=d;near=q;}}
+ return 'Damage '+Math.round((24-mine.hp)/24*100)+'%   Kills '+fight.kills+'   Enemies up '+foesUp+(near?'   Nearest: '+near.name+' '+Math.round(nd)+' m':'')+(fight.over==='won'?'\nAll down. Well flown. Again for another fight.':fight.over==='lost'?'\nShot down. Again to fly again.':'');}
+const padFire=()=>{const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads)if(p&&p.buttons[0]&&p.buttons[0].pressed)return true;return false;};
+let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
+ else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
+ renderer.render(scene,camera);requestAnimationFrame(loop);}
+scene.add(camera);loop();
+window.rb={get fight(){return fight;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera};
+})();

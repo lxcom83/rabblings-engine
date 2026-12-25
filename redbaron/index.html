@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Red Baron 3D · Rabblings engine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+#load{position:fixed;inset:0;overflow:auto;padding:20px;background:#0b0d10;z-index:5;--line:#5b6470;--gold:#d8b25a;--btn:#151a20}
+#load h2{text-align:center;color:#d8b25a;margin:6px 0 0}
+#loadmsg{text-align:center;color:#e9a;min-height:1.4em}
+#bar{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:8px 56px 8px 10px;background:linear-gradient(#000c,#0000);z-index:3;flex-wrap:wrap}
+#bar[hidden],#flybar[hidden],#touch[hidden]{display:none!important}
+#bar select,#bar button{background:#151a20;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:5px 8px;font:inherit}
+#bar button.on{background:#d8b25a;color:#201a0c}
+#flybar{position:fixed;right:56px;top:8px;display:flex;gap:8px;z-index:3}#flybar button{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 10px;font:inherit}
+#touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}#upb,#downb{position:absolute;right:24px;pointer-events:auto;width:64px;height:48px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888}#upb{bottom:420px}#downb{bottom:360px}#unhide{display:none;position:fixed;right:8px;top:8px;z-index:5;opacity:.35;padding:4px 8px}body.bare #unhide{display:block}body.bare #flybar,body.bare #hud,body.bare #touch{display:none!important}#pauseb{position:absolute;right:24px;top:60px;pointer-events:auto;padding:8px 14px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888}#pauseb.on{background:#a70c}#firebtn{position:absolute;right:24px;bottom:240px;width:84px;height:84px;border-radius:50%;background:#7a2020cc;color:#fff;border:2px solid #d8b25a;font:bold 16px system-ui;pointer-events:auto;touch-action:none}#thr{position:absolute;right:18px;bottom:60px;width:160px;transform:rotate(-90deg);transform-origin:right bottom;pointer-events:auto}
+#hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#cde;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="bar" hidden><select id="plane" title="Which plane"></select><select id="scheme" title="Paint"></select><select id="detail" title="Detail"><option value="0">Fine</option><option value="1">Less</option><option value="2">Rough</option><option value="3">Far</option></select><button id="spin" class="on" title="Turn the plane slowly">Turn</button><select id="map" title="Which map to fly over"></select><select id="mission" title="Dogfight, free flight, or Free move: no flying and no crashing, to look about and take pictures (W S forward and back, A D turn, E Q up and down, Shift faster, drag the mouse to look, H hides the buttons)"><option value="dog1">Dogfight: one enemy</option><option value="dog2">Dogfight: two enemies</option><option value="free">Free flight</option><option value="move">Free move</option></select><button id="fly" title="Fly this plane over the map">Fly</button></div>
+<div id="flybar" hidden><button id="back" title="Back to the hangar (Escape)">Hangar</button><button id="hideb" title="Hide the buttons and text for a picture (H)">Hide</button><button id="viewb" title="Cockpit or outside (C)">View</button><button id="again" hidden title="Fly again (R)">Again</button></div>
+<button id="unhide" title="Show the buttons again (H)">Show</button><div id="touch" hidden><div id="stick" title="Stick: drag to steer"></div><input id="thr" type="range" min="0" max="100" value="80" title="Throttle"><button id="firebtn" title="Fire">Fire</button><button id="pauseb" title="Pause">Pause</button><button id="upb" hidden title="Up">Up</button><button id="downb" hidden title="Down">Down</button></div>
+<div id="load"><h2>Red Baron 3D</h2><div id="loadbox"></div><p id="loadmsg"></p></div>
+<div id="hud"></div>
+<script src="../lib/clock.js?v=20261225k"></script>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/gamefolders.js?v=20261225k"></script>
+<script src="../import/zip.js?v=20261225k"></script>
+<script src="../mod/yaml.js"></script>
+<script src="../mod/mods.js"></script>
+<script src="../ui/options.js?v=20261225k"></script>
+<script src="../ui/loadscreen.js?v=20261225k"></script>
+<script src="rbfiles.js?v=20261225s"></script>
+<script src="rbmodel.js?v=20261225s"></script>
+<script src="rbted.js?v=20261225s"></script>
+<script src="rbfly.js?v=20261225s"></script>
+<script src="rbfight.js?v=20261225s"></script>
+<script src="rbmain.js?v=20261225s"></script>
+</body></html>
