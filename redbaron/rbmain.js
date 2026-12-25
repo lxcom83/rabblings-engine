@@ -59,16 +59,31 @@ const SND={ctx:null,eng:null,gain:null,
   engine(thr,on){if(!this.ctx)return;const t=this.ctx.currentTime,hz=38+thr*42;this.eng[0].frequency.setTargetAtTime(hz,t,.2);this.eng[1].frequency.setTargetAtTime(hz*.5,t,.2);this.gain.gain.setTargetAtTime(on?.05+thr*.05:0,t,.15);},
   shot(near){if(!this.ctx||!this.shotBuf)return;const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=this.shotBuf;g.gain.value=near?.25:.06;s.connect(g);g.connect(this.ctx.destination);s.start();}};
 
-/* ---------- the ground objects: each landmark's layout of shapes (lo02 00 nn for an aerodrome, lo02 01 nn for a city or
-   village, lo01 nn 00 for a town), set out about the landmark; shapes the game has no file for (classes 13 and 14) are left out */
-function places(t,marks){const g=new THREE.Group(),cache=new Map();let n=0,missing=0;if(!t.place)return g;
- const shape=(cls,no)=>{const k=cls*256+no;if(cache.has(k))return cache.get(k);const h=x=>x.toString(16).padStart(2,'0'),r=MODEL.shape(h(cls)+h(no)+'8000.dts',h(cls)+h(no)+'9000.dml',0,'00');
-   let o=null;if(r){o=r.group;o.scale.setScalar(1/RabRBFly.UNIT);}cache.set(k,o);return o;};
- const hex=x=>x.toString(16).padStart(2,'0');
- for(const m of marks){const name=m.kind==='aerodrome'?'lo0200'+hex(m.layout)+'.dat':(m.kind==='city'||m.kind==='village')?'lo0201'+hex(m.layout)+'.dat':m.kind==='town'?'lo01'+hex(m.layout)+'00.dat':null;
-   if(!name||!FILES.has(name))continue;const at=t.place(m.lat,m.lon,m.kind==='aerodrome');if(!at)continue;
-   for(const o of RabRB.layout(FILES.get(name))){const s=shape(o.cls,o.no);if(!s){missing++;continue;}const c=s.clone();const x=at[0]+o.x*.3048,z=at[1]-o.y*.3048;c.position.set(x,t.heightAt(x,z)+o.z*.3048,z);c.rotation.y=-o.heading*Math.PI/180;g.add(c);n++;}}
- g.userData={placed:n,missing};return g;}
+/* ---------- the ground objects: each landmark's layout, lo02 KK NN for a landmark of kind KK and layout NN (towns, cities,
+   aerodromes, rail yards, bridges, factories, villages). A layout names shapes (cc nn 8000.dts) and groups: class 13 and
+   14 are themselves layouts (lo13 nn 00, lo14 nn 00), set out about their own place and turned with it. Positions are in
+   feet, headings in degrees. Every shape is baked into a few big meshes, one per picture and per stretch of map, so a map
+   of ten thousand buildings is a few hundred draws. */
+function places(t,marks){const g=new THREE.Group();let n=0,missing=0;if(!t.place)return g;
+ const hex=x=>x.toString(16).padStart(2,'0'),cache=new Map(),FT=.3048,TILE=1e9;
+ const shape=(cls,no)=>{const k=cls*256+no;if(cache.has(k))return cache.get(k);const r=MODEL.shape(hex(cls)+hex(no)+'8000.dts',hex(cls)+hex(no)+'9000.dml',0,'00');
+   let parts=null;if(r){r.group.scale.setScalar(1/RabRBFly.UNIT);r.group.updateMatrixWorld(true);parts=[];
+     r.group.traverseVisible(m=>{if(m.isMesh&&m.geometry&&m.geometry.attributes.position){const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry;parts.push({geo,mat:m.material,mx:m.matrixWorld.clone()});}});}
+   cache.set(k,parts);return parts;};
+ const bins=new Map(),tmp=new THREE.Matrix4(),put=(parts,x,y,z,yaw)=>{const tile=Math.floor(x/TILE)+'_'+Math.floor(z/TILE);
+   const w=new THREE.Matrix4().makeRotationY(yaw).setPosition(x,y,z);
+   for(const p of parts){const mats=Array.isArray(p.mat)?p.mat:[p.mat];const M=mats[0],key=(M.map?M.map.uuid:'c'+M.color.getHexString())+(M.alphaTest?'a':'')+(M.side===THREE.DoubleSide?'d':'')+'@'+tile;let B=bins.get(key);if(!B){B={mat:mats[0],geos:[]};bins.set(key,B);}
+     B.geos.push(p.geo.clone().applyMatrix4(tmp.multiplyMatrices(w,p.mx)));}};
+ const lay=(name,ox,oz,yaw,depth)=>{if(!FILES.has(name)||depth>3)return;
+   for(const o of RabRB.layout(FILES.get(name))){const c=Math.cos(yaw),sn=Math.sin(yaw),lx=o.x*FT,lz=-o.y*FT,x=ox+lx*c+lz*sn,z=oz-lx*sn+lz*c,h=yaw-o.heading*Math.PI/180;
+     if(o.cls===0x13||o.cls===0x14){lay('lo'+hex(o.cls)+hex(o.no)+'00.dat',x,z,h,depth+1);continue;}
+     const parts=shape(o.cls,o.no);if(!parts){missing++;continue;}put(parts,x,t.heightAt(x,z)+o.z*FT,z,h);n++;}};
+ for(const m of marks){const at=t.place(m.lat,m.lon,m.kind==='aerodrome');if(!at)continue;lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],0,0);}
+ for(const B of bins.values()){const geo=mergeGeos(B.geos);if(!geo)continue;const mesh=new THREE.Mesh(geo,B.mat);g.add(mesh);for(const x of B.geos)x.dispose();}
+ g.userData={placed:n,missing,draws:g.children.length};return g;}
+function mergeGeos(list){let count=0;for(const x of list)count+=x.attributes.position.count;if(!count)return null;const geo=new THREE.BufferGeometry();
+ for(const name of ['position','normal','uv']){const size=name==='uv'?2:3;if(!list.every(x=>x.attributes[name]))continue;const arr=new Float32Array(count*size);let o=0;for(const x of list){arr.set(x.attributes[name].array,o);o+=x.attributes[name].array.length;}geo.setAttribute(name,new THREE.BufferAttribute(arr,size));}
+ if(!geo.attributes.normal)geo.computeVertexNormals();geo.computeBoundingSphere();return geo;}
 
 /* ---------- flying ---------- */
 const PLANES_GERMAN=19,SIDE=id=>id<PLANES_GERMAN?'german':'allied';   /* shapes 03 00 to 03 12 are German, 03 13 onward Allied (pnames.dat) */
@@ -77,7 +92,7 @@ const sky=new THREE.Group();scene.add(sky);
 async function fly(){SND.start();const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=$('mission').value.startsWith('dog'),freeNow=$('mission').value==='move',nfoe=$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
  try{if(!world||world.file!==mapFile){if(world){scene.remove(world.t.group);dispose(world.t.group,true);if(world.objects){scene.remove(world.objects);dispose(world.objects);}}
    const map=RabRBTed.read(new Uint8Array(await BY.get(mapFile).arrayBuffer())),k=mapFile.match(/(\d)/)[1],lm=FILES.get('lndmrks'+k+'.dat'),marks=lm?RabRB.landmarks(lm):[],geo=marks.length?RabRBFly.fitGeo(map,FILES,marks):null;
-   const t=RabRBFly.terrain(THREE,FILES,map,{pal:PAL,geo});scene.add(t.group);world={file:mapFile,t,marks,geo,objects:places(t,marks)};scene.add(world.objects);}
+   const t=RabRBFly.terrain(THREE,FILES,map,{pal:PAL,geo});scene.add(t.group);const t0=performance.now();world={file:mapFile,t,marks,geo,objects:places(t,marks)};rb.lastBuildMs=Math.round(performance.now()-t0);scene.add(world.objects);}
   if(meModel){scene.remove(meModel);dispose(meModel);}
   world.t.group.visible=true;if(world.objects)world.objects.visible=true;lastShots=myShots=0;
   const r=MODEL.plane(id,{detail:0,scheme:$('scheme').value});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);
