@@ -9,6 +9,7 @@
      RabRBMission.start(ctx) -> mission       sets the mission up in the air; mission.step(dt), line(), over, finish(),
                                               result (the debrief), end()
    ctx: {THREE, scene, world, fight, me (the player's entry in the fight), myId, side, map (0 to 4), kind, target, data,
+         career (optional: {day, squadron}, the career's own date and squadron, redbaron/rbcareer.js),
          spawn(planeId, opts) -> fight entry, names, specs, has(planeId), rnd (optional, for tests), ui (optional)}
    Nothing of the page is needed to run a mission: tests/redbaron.js flies each one headless. */
 (function(root){
@@ -76,9 +77,12 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const roleOf=new Map();for(const sq of data.squadrons)for(const p of sq.planes){const r=roleOf.get(p.plane)||{fighter:0,two:0};if(sq.role==='fighter')r.fighter++;else r.two++;roleOf.set(p.plane,r);}
   const isFighter=id=>{const r=roleOf.get(id);return r?r.fighter>=r.two:!!(ctx.specs[id]&&ctx.specs[id].top>105);};
   const flyable=id=>id!==17&&id!==18&&id!==41&&ctx.has(id)&&ctx.specs[id]&&ctx.specs[id].top>60;
-  let mine=null;{const c=[];for(const sq of data.squadrons){if(sq.side!==mySide)continue;for(const sp of sq.planes){if(sp.plane!==ctx.myId)continue;for(let d=sp.from;d<=Math.min(sp.to,C.day(1918,11,11));d+=10){const b=C.baseOn(sq,d),a=b!=null&&aeros.get(b);if(a&&inMap(a.p,500))c.push({sq,day:d,aero:a});}}}
+  let mine=null;
+  /* a career's mission (redbaron/rbcareer.js): its own squadron, date and aerodrome */
+  if(ctx.career){const sq=data.squadrons.find(x=>x.id===ctx.career.squadron),b=sq&&C.baseOn(sq,ctx.career.day),a=b!=null&&aeros.get(b);if(sq&&a&&inMap(a.p,200))mine={sq,day:ctx.career.day,aero:a};}
+  if(!mine){const c=[];for(const sq of data.squadrons){if(sq.side!==mySide)continue;for(const sp of sq.planes){if(sp.plane!==ctx.myId)continue;for(let d=sp.from;d<=Math.min(sp.to,C.day(1918,11,11));d+=10){const b=C.baseOn(sq,d),a=b!=null&&aeros.get(b);if(a&&inMap(a.p,500))c.push({sq,day:d,aero:a});}}}
     if(c.length)mine=pick(c);}
-  let day=mine?mine.day:null;
+  let day=mine?mine.day:ctx.career?ctx.career.day:null;
   if(day==null){const sv=data.service.filter(s=>s.plane===ctx.myId);day=sv.length?Math.round((sv[0].from+sv[0].to)/2):C.day(1917,6,1);}
   const here=data.squadrons.length?C.at({squadrons:data.squadrons,aerodromes:new Map([...aeros].map(([id,a])=>[id,a.m]))},day):[];
   const planesOf=(side,fighters)=>{const s=new Set();for(const x of here){if(x.sq.side!==side||(x.sq.role==='fighter')!==fighters)continue;for(const p of x.planes)if(flyable(p))s.add(p);}
@@ -96,7 +100,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     over:false,done:false,result:null,time:0,wps:[],wp:0,ours:[],theirs:[],escorts:[],balloons:[],recon:[],target:null,aa:[],
     lostOurs:0,lostEscort:0,lostTheirs:0};
   const ground=FM.create(T,scene,{heightAt:hAt,fight});M.ground=ground;if(fight.setGround)fight.setGround(ground.hitGround);
-  const spawn=(id,o)=>{const e=ctx.spawn(id,o);if(e&&o.ace){e.name=(ctx.names[id]||'')+' ('+o.ace.name+')';}return e;};
+  const spawn=(id,o)=>{const e=ctx.spawn(id,o);if(e){e.planeId=id;if(o.ace){e.name=(ctx.names[id]||'')+' ('+o.ace.name+')';e.isAce=true;}}return e;};
   const flight=(ids,n,pos,q,side,opt)=>{const out=[];for(let i=0;i<n;i++){const id=pick(ids);const off=V(T,(i%2?1:-1)*(25+18*i),(i?-8*i:0),20*i).applyQuaternion(q);
       const e=spawn(id,Object.assign({pos:pos.clone().add(off),quat:q.clone(),side},opt&&opt(i,out)));if(e)out.push(e);}return out;};
   const place=(e,pos,q)=>{e.p.pos.copy(pos);e.p.quat.copy(q);};
@@ -131,7 +135,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   else if(kind==='balloon'){const f=along(F0,2000),B=into(f,foeSide,3000);M.target={name:'',p:B};
     const bid=foeSide==='german'?18:41,n=1+(rnd()<.4?1:0);for(let i=0;i<n;i++){const p=[B[0]+i*700,B[1]+i*300],q=new T.Quaternion();
       /* the balloon's own shape (08 07 an Allied one, 08 08 a German one), its strength and size from OBJDAT.DAT */const od=data.objects&&data.objects.get(8,foeSide==='german'?8:7),bx=od?od.box:[-21,-45,-20,21,30,13];
-      const e=ctx.spawn(bid,{pos:air(p,420),quat:q,side:foeSide,still:true,hp:Math.round((od?od.strength:2000)/FM.ROUND),radius:Math.max(bx[3]-bx[0],Math.abs(bx[4]-bx[1]))*.3048*.42,shape:foeSide==='german'?'0808':'0807',name:ctx.names[bid]||'Balloon'});if(e){e.cable=true;M.balloons.push(e);}}
+      const e=ctx.spawn(bid,{pos:air(p,420),quat:q,side:foeSide,still:true,hp:Math.round((od?od.strength:2000)/FM.ROUND),radius:Math.max(bx[3]-bx[0],Math.abs(bx[4]-bx[1]))*.3048*.42,shape:foeSide==='german'?'0808':'0807',name:ctx.names[bid]||'Balloon'});if(e){e.cable=true;e.planeId=bid;M.balloons.push(e);}}
     const g=[[B[0]-900,B[1]-900],[B[0]+900,B[1]-900],[B[0]+900,B[1]+900],[B[0]-900,B[1]+900]].map(p=>air(p,900));
     enemy(foeFighters,1+(rnd()<.5?1:0),g[0].clone(),facing(B,f),{route:g,loop:true,sight:2500});startAt=behind(B,f,2500);startTo=B;}
   else{/* ground attack: a landmark of the kind asked for, on their side, near the front */const want=ctx.target==null?3:ctx.target;
@@ -159,7 +163,10 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   if(kind==='ground'){ground.setBombs(me,isFighter(ctx.myId)?4:8);for(const a of M.aa)ground.flak(me,a,()=>!a.dead);}
   else if(kind==='balloon'||kind==='patrol'){/* their guns along the front near the balloons */}
   M.bombsFull=ground.bombs(me);M.targets=ground.targets.length;
-  fight.onKill=(v,by)=>{if(v.side===mySide){if(M.escorts.includes(v))M.lostEscort++;else if(v!==me)M.lostOurs++;}else M.lostTheirs++;};
+  M.myKills=[];M.aceKills=0;
+  fight.onKill=(v,by)=>{if(v.side===mySide){if(M.escorts.includes(v))M.lostEscort++;else if(v!==me)M.lostOurs++;}else{M.lostTheirs++;if(by===me&&v.planeId!=null){M.myKills.push(v.planeId);if(v.isAce)M.aceKills++;}}};
+  /* how good the enemy's squadrons here are (SQUADRON.DAT 0 novice to 4 elite), for a career's points */
+  M.quality=foeSq.length?Math.round(foeSq.reduce((a,x)=>a+x.sq.qualityNo,0)/foeSq.length):2;
   /* balloon cables */
   const cables=[];if(scene&&scene.add)for(const b of M.balloons){const g=new T.BufferGeometry().setFromPoints([b.p.pos.clone(),V(T,b.p.pos.x,hAt(b.p.pos.x,b.p.pos.z),b.p.pos.z)]);const l=new T.Line(g,new T.LineBasicMaterial({color:0x222222}));scene.add(l);cables.push({l,b});}
   /* ----- the brief ----- */
@@ -224,7 +231,8 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     if(kind==='intercept')n.push(['Two-seaters down',M.recon.filter(e=>e.dead).length+' of '+M.recon.length]);
     if(kind==='balloon')n.push(['Balloons',M.balloons.filter(e=>e.dead).length+' of '+M.balloons.length+' burned']);
     if(dead)lines.push(me.p.crashed?'You crashed.':'You were shot down.');
-    M.result={grade,success:grade>=5,short:grade>=5?'success':grade>=4?'inconclusive':'failed',lines,numbers:n,time:M.time};
+    const P=me.p.pos;M.outcome={grade,kills:M.myKills.slice(),aceKills:M.aceKills,quality:M.quality,down:dead?(me.falling?'shot':'crashed'):null,overEnemy:sideAt(P.x,P.z)===foeSide,hurt:me.hp0?Math.max(0,Math.min(1,1-me.hp/me.hp0)):0};
+    M.result={grade,success:grade>=5,outcome:M.outcome,short:grade>=5?'success':grade>=4?'inconclusive':'failed',lines,numbers:n,time:M.time};
     if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
   M.finish=finish;
   M.end=()=>{/* buildings knocked flat stand again for the next mission */for(const r of squashed){const a=r.mesh.geometry.attributes.position;for(let i=0;i<r.count;i++)a.setY(r.start+i,r.orig[i]);a.needsUpdate=true;r.orig=null;}squashed.length=0;for(const c of cables){scene.remove(c.l);c.l.geometry.dispose();c.l.material.dispose();}ground.clear();fight.onKill=null;if(fight.setGround)fight.setGround(null);};
