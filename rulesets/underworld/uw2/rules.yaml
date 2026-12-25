@@ -47,6 +47,7 @@ combat:
   player_reach: 1.35
   notice: 8           # squares
   creature_pause: 1.4 # seconds between a creature's blows (ours)
+  creature_tick: 0.155 # first game: seconds per fighting step; a creature in reach swings one step in four and lands it five steps on, about 1.4 s between blows (ours, fitted to the original)
   draw_base: 0.12     # how fast the arm draws back: base + charge_speed / draw_by, in full draws a second (ours)
   draw_by: 26
   spare_strength: 14  # a creature's strength / this is added to its damage; the player's strength / this to his (ours)

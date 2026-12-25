@@ -5,6 +5,8 @@
 'use strict';
 const need=(n,g)=>typeof require!=='undefined'?require(n):root[g];
 const {World,TOP}=need('./world.js','UWWorld'),{RUNES}=need('./rules.js','UWRules'),{talk}=need('./conv.js','UWTalk');
+/* the first game's blow strengths (in UW.EXE, read by the creature's wind-up count 0-15; 128 = the full damage roll) */
+const BLOW=[50,60,70,80,90,100,110,120,130,140,155,170,185,205,230,255];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=n=>Math.floor(Math.random()*n),die=n=>1+rnd(Math.max(1,n)),TAU=Math.PI*2;
 const Z=z=>z/32;
 const isTrap=i=>i>=384&&i<416,isTrig=i=>i>=416&&i<448,isDoor=i=>i>=320&&i<336,isNpc=o=>!!o.npc;
@@ -329,7 +331,18 @@ class Game{
      (at least 2) / 6 six-sided dice and one die of the rest (each die 1 up), times the creature's own blow strength (a table of 16
      100 here, see below) / 128, plus the blow-from-behind bonus, less the armour. The second
      game keeps ours' older rule until it is compared. */
-  strikePlayer(n,m){let r=rnd(100),a=m.attacks&&m.attacks[0];for(const k of m.attacks||[]){if(r<k.chance){a=k;break;}r-=k.chance;}if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;
+  pickAttack(m){let r=rnd(100),a=m.attacks&&m.attacks[0];for(const k of m.attacks||[]){if(r<k.chance){a=k;break;}r-=k.chance;}return a;}
+  /* the first game's swing, read from UW.EXE (1796:0AFF and 1796:2990): a creature in reach takes a fighting step every tick; on
+     each it starts a swing one time in four (choosing its attack by the creature's three chances), and otherwise winds up, its
+     blow strength (the top four bits of its word at 0x0F) going up by one, to 15 at most. A swing lands on the fifth tick after
+     it starts, with the strength from the table below, and the strength goes back to 0. So the wait between blows is not fixed:
+     on average 9 ticks, and the longer a creature waits the harder it hits. The tick's length is ours (creature_tick, fitted
+     to the level 7 gazer's blows in the original, about one each 1.4 s) */
+  fightTick(n,m){if(n.swing!==undefined){if(n.swing<4){n.swing++;return;}const a=n.swingA,q=BLOW[n.wind||0];n.swing=undefined;n.wind=0;
+      if(this.dist(n)<this.R.combat.creature_reach&&Math.abs(n.fz-this.P.z)<.9)this.strikePlayer(n,m,a,q);return;}
+    if(rnd(4)===0){const a=this.pickAttack(m);if(!a)return;n.swing=0;n.swingA=a;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
+    else n.wind=Math.min(15,(n.wind||0)+1);}
+  strikePlayer(n,m,a,q){if(!a){a=this.pickAttack(m);if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
     const P=this.P,place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
     const armour=()=>(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');let d;
     if(!this.G.uw2){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
@@ -338,10 +351,8 @@ class Game{
       if(s<=15){this.ui.sound('miss');return;}
       let st=(a.damage||0)+Math.floor((m.strength||0)/5)+(fierce?rnd(12)+4:0);if(s>28&&rnd(2))st*=2;st=Math.max(2,st);
       let roll=0;for(let i=0;i<Math.floor(st/6);i++)roll+=die(6);if(st%6)roll+=die(st%6);
-      /* the blow's strength: the original takes it from a table of 16 (50, 60, ... 100, ... 255) by the top four bits of the creature's
-         word at 0x0F, which its fighting code sets as it goes (0 in the level files; 5 and 4, so 100 and 90, at the level 7 gazer's
-         two blows caught under the debugger). Where it is set was not found; ours takes 100 */
-      const q=100;
+      /* the blow's strength q comes from fightTick (the table BLOW by how long the creature wound up); 100 if called without it */
+      if(q===undefined)q=100;
       d=Math.floor(roll*q/128)+back-armour();}
     else{const w=this.weapon(),sk=w&&this.R.weapon.get(w.id)?this.R.weapon.get(w.id).skill:'unarmed',def=P.skills.defence+P.skills[sk]/2+P.dex/7+(P.easy?4:0),k=this.roll((m.to_hit||0)+a.to_hit,def);
       if(!k){this.ui.sound('miss');return;}
@@ -587,6 +598,7 @@ class Game{
       const d=this.dist(n);if(!m||d>14)continue;if(n.cool>0)n.cool-=dt;
       if(n.poisoned>0){n.poisonT=(n.poisonT||0)+dt;if(n.poisonT>1.5){n.poisonT=0;n.poisoned-=2;this.wound(n,3);if(n.act==='dying')continue;}}
       if(n.held>0){n.held-=dt;n.act='idle';continue;}
+      if(!this.G.uw2&&n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
       if(/^attack/.test(n.act)){if(n.t>.7){n.act='ready';n.t=0;}continue;}
       const hostile=n.npc.attitude===0||n.npc.goal===5||n.npc.goal===9;n.look=(n.look||0)-dt;
       if(n.look<=0){n.look=.4+Math.random()*.3;const st=this.on('stealth'),r=C.notice-P.skills.sneak/6-st*1.6;n.seen=hostile&&d<(n.hunting?r+4:r)&&this.sees(n);if(n.seen){if(!n.hunting)this.ui.sound('notice');n.hunting=6;n.lx=P.x;n.ly=P.y;}}
@@ -594,7 +606,7 @@ class Game{
       if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
       else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
         const caster=m.intelligence>=20&&/mage|human|gazer|liche|Tyball|brain|imp/i.test(m.name+(n.npc.whoami===231?'Tyball':''));
-        if(d<reach&&Math.abs(n.fz-P.z)<.9){if(n.cool<=0&&n.seen){n.cool=C.creature_pause*(.7+Math.random()*.6);this.strikePlayer(n,m);}else if(!/^attack/.test(n.act))n.act='ready';if(d<.5){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}}
+        if(d<reach&&Math.abs(n.fz-P.z)<.9){if(!this.G.uw2){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}}if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';}else if(n.cool<=0&&n.seen){n.cool=C.creature_pause*(.7+Math.random()*.6);this.strikePlayer(n,m);}else if(!/^attack/.test(n.act))n.act='ready';if(d<.5){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}}
         else{if(caster&&n.seen&&n.cool<=0&&d<7){n.cool=C.creature_pause*2;n.act='attack2';n.t=0;const a=Math.atan2(P.x-n.fx,P.y-n.fy)+(Math.random()-.5)*.12;this.shoot({x:n.fx+Math.sin(a)*.3,y:n.fy+Math.cos(a)*.3,z:n.fz+.5,yaw:a,pitch:Math.atan2(P.z+.45-n.fz-.5,d),speed:4.5,power:6+m.level,picture:m.level>14?'fire':'magic',from:n});continue;}tx=n.lx;ty=n.ly;go=1;}}
       else{/* wander near home, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;if(!still){n.wait=(n.wait||Math.random()*5)-dt;if(n.wait<=0){n.wait=2+Math.random()*6;if(Math.random()<.6){n.wx=n.npc.xhome+.5+(Math.random()-.5)*5;n.wy=n.npc.yhome+.5+(Math.random()-.5)*5;}else n.wx=undefined;}if(n.wx!==undefined&&Math.hypot(n.wx-n.fx,n.wy-n.fy)>.3){tx=n.wx;ty=n.wy;go=.45;}}}
       if(go){const a=Math.atan2(tx-n.fx,ty-n.fy)+(n.dizzy>0?(n.dizzy-=dt,Math.sin(n.t*3)*1.5):0)+(n.side||0),st=sp*go*dt;n.face=a;const q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
