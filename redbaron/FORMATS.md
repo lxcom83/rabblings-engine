@@ -83,6 +83,9 @@ screen, `0` for none: top wing (`wing0400`), windscreen (`Ad2-wnd`), dashboard (
 284), gun (`G2gun`), a second gun (`Lgun-se5`); then two points (x, y; the muzzles on the gun picture, our reading), the
 left and right sides (`gddol` at 0, `gddor` at 427), two i32 (the second perhaps how far the top wing reaches), a lower
 wing (`winm0a00`), an i32. 22 planes have one; the rest take their side's.
+The 3D cockpits: every `03 PP 8f00.dts` is the newer form except the Roland C.II's (type 100, no `9f00.dml`, no
+cockpit.dat record, nothing new in the 3D patch); it and the planes with no cockpit are flown from their side's first
+cockpit.dat plane that has one (German: the Albatros D.II, 03 04).
 
 `PANEL` + side (G, A, F) + set (A 6 to 11 instruments, B 10 to 18, E 12 to 19: few, some, all) + `.DAT`: dated header
 (u16 count, u16 20 at 20), records from 100 of five i32: the instrument, its picture's top left on the full 640-wide panel,
@@ -108,4 +111,6 @@ minute a twelfth; oil 40 at nine, 100 at twelve, 160 at three; fuel empty at ele
 
 ## Not read yet
 The older shapes, levels 5 and 6 of the maps,  missions (`.mis`), the campaign, pilots and
-squadrons, the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`), `FMPARAMS.DAT`.
+squadrons, the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
+was found saying which plane or engine takes which: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers and
+no rotary-or-inline flag), `FMPARAMS.DAT`.
