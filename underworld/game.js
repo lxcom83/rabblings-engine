@@ -375,7 +375,7 @@ class Game{
     if(!m){const q=String(text).trim().toUpperCase();if(!uw2&&q==='INSAHN')this.say(this.t1(35)+' '+'to be found on the third level.');else if(!uw2&&q==='FANLO'){if(!this.all().some(o=>o.id===225)&&!P.quest.truth){P.quest.truth=1;this.give(this.make(225));this.say(this.t1(136));}}else this.say(this.t1(uw2?29:25));return;}
     if(P.points<=0){this.say(this.t1(uw2?28:24));return;}P.points--;this.say(this.t1(uw2?30:26));let l=m.skills.slice();if(l.length>1){l=l.sort(()=>Math.random()-.5).slice(0,3);}let any=false;
     for(const s of l){const nm=this.R.skills.find(x=>x.id===s).name;if(this.raise(s,l.length===1?3:1)){any=true;this.say(this.t1((uw2?32:28)+(l.length===1?0:1))+' '+nm+'.');}}if(!any)this.say(this.t1(uw2?34:30));this.derive();this.ui.changed('stats');}
-  hurt(d,why){const P=this.P;if(P.dead||d<=0)return;if(P.easy)d=Math.max(1,Math.round(d*this.R.combat.easy_damage));P.hp-=d;this.ui.flash('#c02020');this.ui.sound('hurt');this.ui.changed('stats');if(P.hp<=0){P.hp=0;P.dead=true;this.died();}}
+  hurt(d,why,asis){const P=this.P;if(P.dead||d<=0)return;if(P.easy&&!asis)d=Math.max(1,Math.round(d*this.R.combat.easy_damage));P.hp-=d;this.ui.flash('#c02020');this.ui.sound('hurt');this.ui.changed('stats');if(P.hp<=0){P.hp=0;P.dead=true;this.died();}}
   /* death: in the first game a planted silver tree brings you back beside it; in the second, dying away from Britannia
      wakes you by the great blackrock gem. Otherwise the death film, then the end. The rules file can turn either off. */
   died(){const P=this.P,F=this.R.films||{},S=this.R.story||{},uw2=this.G.uw2;
@@ -393,7 +393,7 @@ class Game{
      skill + 0..30; over 28 a telling blow (its strength doubled half the time), over 15 a hit, else a miss. The damage: strength
      (at least 2) / 6 six-sided dice and one die of the rest (each die 1 up), times the creature's own blow strength (a table of 16
      100 here, see below) / 128, plus the blow-from-behind bonus, less the armour. The second
-     game keeps ours' older rule until it is compared. */
+     game has its own, read from UW2.EXE (fightTick2, notice2 and the second-game lines in strikePlayer below). */
   pickAttack(m){let r=rnd(100),a=m.attacks&&m.attacks[0];for(const k of m.attacks||[]){if(r<k.chance){a=k;break;}r-=k.chance;}return a;}
   /* the first game's swing, read from UW.EXE (1796:0AFF and 1796:2990): a creature in reach takes a fighting step every tick; on
      each it starts a swing one time in four (choosing its attack by the creature's three chances), and otherwise winds up, its
@@ -401,14 +401,61 @@ class Game{
      it starts, with the strength from the table below, and the strength goes back to 0. So the wait between blows is not fixed:
      on average 9 ticks, and the longer a creature waits the harder it hits. The tick's length is ours (creature_tick, fitted
      to the level 7 gazer's blows in the original, about one each 1.4 s) */
-  fightTick(n,m){if(n.swing!==undefined){if(n.swing<4){n.swing++;return;}const a=n.swingA,q=BLOW[n.wind||0];n.swing=undefined;n.wind=0;
+  fightTick(n,m){if(this.G.uw2)return this.fightTick2(n,m);if(n.swing!==undefined){if(n.swing<4){n.swing++;return;}const a=n.swingA,q=BLOW[n.wind||0];n.swing=undefined;n.wind=0;
       if(this.dist(n)<this.R.combat.creature_reach&&Math.abs(n.fz-this.P.z)<.9)this.strikePlayer(n,m,a,q);return;}
     if(rnd(4)===0){const a=this.pickAttack(m);if(!a)return;n.swing=0;n.swingA=a;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
     else n.wind=Math.min(15,(n.wind||0)+1);}
+  /* the second game's swing, read from UW2.EXE (the fighting step at file offset 0x190F7, the swing in the creature's turn at
+     0x1ACC5-0x1AE00, the turn clock at 0x1BCAC and 0x1AF45). A creature's turn comes every 4 sixteenths of a second while it fights
+     (creature_tick 0.25). In reach, each turn is a fighting step: one time in four it starts a swing, choosing among its three
+     attacks by their chances; otherwise it winds up (blow strength + 1, to 15 at most). In a swing the counter goes up by one a
+     turn: the blow lands on the turn the counter stands at 3 (the fourth turn after the start), and the swing ends on the turn the
+     counter stands at the attack picture's last frame (its frame count from CR.AN, 6 for most: the seventh turn), when the wind-up
+     goes back to 0. The next turn is a fighting step again. A swing whose picture has fewer than 4 frames never lands. */
+  swingPick(n,m){const G=this.G,c=G.obj&&G.obj.critters&&G.obj.critters[n.id&63],L=m.attacks||[];let k=0,a=null;
+    if(c&&c.attacks&&c.attacks.length===3){let r=rnd(100);while(k<2&&c.attacks[k].chance<=r){r-=c.attacks[k].chance;k++;}
+      let j=0;for(let i=0;i<k;i++)if(c.attacks[i].chance)j++;a=L[Math.min(j,L.length-1)];}
+    else{a=this.pickAttack(m);k=Math.max(0,L.indexOf(a))%3;}
+    let f=6;try{const cr=G.crit&&G.crit.get(n.id&63);if(cr&&cr.anim){const l=cr.anim('attack'+(k+1),4);if(l&&l.length)f=l.length;}}catch(e){}
+    return {a,k,f};}
+  /* where the second game's blow lands (UW2.EXE 0x26041): at a point 5 eighths of a square ahead of the creature, on whatever
+     stands within 3 eighths of it; a blow that finds another creature of its own side is thrown away (0x26AA1), which is why
+     a crowd does not all hit at once. Ours: you are struck when the point is within 5 eighths of you (3 + your own 2: that
+     makes the reach of 10 eighths) and no other creature stands nearer to the point than you do (which of several things the
+     original picks was not read) */
+  lands2(n){const P=this.P,f=n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy),sx=n.fx+Math.sin(f)*.625,sy=n.fy+Math.cos(f)*.625,dp=Math.hypot(P.x-sx,P.y-sy);
+    if(dp>.626||Math.abs(n.fz-P.z)>=1)return false;
+    for(const k of this.npcs())if(k!==n&&k.act!=='dying'&&Math.hypot(k.fx-sx,k.fy-sy)<dp)return false;
+    return true;}
+  fightTick2(n,m){if(n.swing!==undefined){
+      if(n.swing===3&&this.lands2(n))this.strikePlayer(n,m,n.swingA,BLOW[n.wind||0]);
+      if(n.swing>=n.swingF-1){n.swing=undefined;n.wind=0;n.act='ready';n.t=0;}else n.swing++;return;}
+    if(rnd(4)===0){const s=this.swingPick(n,m);if(!s.a)return;n.swing=0;n.swingA=s.a;n.swingF=s.f;n.act='attack'+(s.k+1);n.t=0;}
+    else n.wind=Math.min(15,(n.wind||0)+1);}
+  /* the second game's senses, read from UW2.EXE (the test at 0x19FFD, called from the standing and wandering goals at 0x18D29; the
+     player's side at 0x33147 and 0x96F00). A hostile creature that is not yet after you tests on a turn only when a roll of 0-15 is
+     under its awareness (the high half of byte 0x1F of its table entry). Distances are in whole squares, squared. Heard: your
+     noise x its hearing (low half of byte 0x1E) / 16, squared; a quarter of that over the distance and it has you at once. Seen:
+     your visibility x its sight (high half of 0x1E) / 16, squared, at least the distance, with you within one eighth of a turn of
+     where it faces and nothing in the way. Your visibility is 15 - sneak / 5 (0 when invisible); your noise is 0 standing still,
+     else speed x 10 / top speed + 13 - sneak / 3 - 5, from 0 to 15 (the original lets it die away a step every 8 frames: not
+     kept). A flesh slug (hearing 3, sight 2) so sees you only from the next square, straight or one eighth off: of the two in
+     the castle sewer only the one beside you attacks, as on DOSBox. Returns 1 noticed, 2 heard something (half the time it
+     comes to look), 0 nothing. */
+  senses(){const P=this.P,M=this.R.movement,sn=P.skills.sneak|0,inv=this.on('stealth')?1:0,sp=Math.hypot(P.vx||0,P.vy||0);
+    return {vis:inv?0:Math.max(0,15-Math.floor(sn/5)),noise:sp<.02||inv?0:clamp(Math.floor(sp*10/(M.run||3))+13-Math.floor(sn/3)-5,0,15)};}
+  notice2(n){const G=this.G,c=G.obj&&G.obj.critters&&G.obj.critters[n.id&63],raw=c&&c.raw,P=this.P;
+    if(!raw||raw.length<32)return this.dist(n)<this.R.combat.notice&&this.sees(n)?1:0;
+    if(rnd(16)>=(raw[0x1f]>>4))return 0;
+    const S=this.senses(),dx=Math.floor(P.x)-Math.floor(n.fx),dy=Math.floor(P.y)-Math.floor(n.fy),d2=dx*dx+dy*dy;
+    const hear=Math.floor(S.noise*(raw[0x1e]&15)/16)**2,see=Math.floor(S.vis*(raw[0x1e]>>4)/16)**2;
+    if(Math.floor(hear/4)>d2)return 1;
+    if(d2<=see){const h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7,rel=(h8(Math.atan2(P.x-n.fx,P.y-n.fy))-h8(n.face||0))&7;if((rel===0||rel===1||rel===7)&&this.sees(n))return 1;}
+    return hear*4>d2?2:0;}
   strikePlayer(n,m,a,q){if(!a){a=this.pickAttack(m);if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
     const P=this.P,place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
     const armour=()=>(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');let d;
-    if(!this.G.uw2){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
+    if(!this.G.uw2||q!==undefined){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
       let back=(h8(P.yaw)-h8(n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy))+4)&7;if(back>4)back=8-back;
       const aim=(a.to_hit||0)+Math.trunc((m.to_hit||0)/2)+(fierce?rnd(6)+7:0)+back,s=aim-P.skills.defence+rnd(31);
       if(s<=15){this.ui.sound('miss');return;}
@@ -416,7 +463,15 @@ class Game{
       let roll=0;for(let i=0;i<Math.floor(st/6);i++)roll+=die(6);if(st%6)roll+=die(st%6);
       /* the blow's strength q comes from fightTick (the table BLOW by how long the creature wound up); 100 if called without it */
       if(q===undefined)q=100;
-      d=Math.floor(roll*q/128)+back-armour();}
+      d=Math.floor(roll*q/128)+back-armour();
+      /* the second game, read from UW2.EXE (the blow set up at 0x27549, to hit at 0x262F7, damage at 0x26543): the same sums as the
+         first game's, and besides: on Easy (PLAYER.DAT 0x302) the damage left after armour is halved; and a blow that gets
+         through the to-hit roll poisons when your poison is under the creature's and a roll of 0 to its poison + 5 is over
+         twice the armour where it lands (your poison then becomes the creature's) */
+      if(this.G.uw2){if(P.easy&&d>0)d>>=1;
+        if(m.poison&&(P.poison|0)<m.poison&&!this.on('poison_proof')&&rnd(m.poison+6)>2*armour()){P.poison=m.poison;this.ui.changed('stats');}
+        if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
+        if(d>0)this.hurt(d,'blow',true);else this.ui.sound('block');return;}}
     else{const w=this.weapon(),sk=w&&this.R.weapon.get(w.id)?this.R.weapon.get(w.id).skill:'unarmed',def=P.skills.defence+P.skills[sk]/2+P.dex/7+(P.easy?4:0),k=this.roll((m.to_hit||0)+a.to_hit,def);
       if(!k){this.ui.sound('miss');return;}
       d=die(a.damage)+Math.floor(m.level/2+(m.strength||0)/this.R.combat.spare_strength);if(k===2)d=Math.round(d*1.5);d-=armour();}
@@ -683,9 +738,11 @@ class Game{
       const d=this.dist(n);if(!m||d>14)continue;if(n.cool>0)n.cool-=dt;
       if(n.poisoned>0){n.poisonT=(n.poisonT||0)+dt;if(n.poisonT>1.5){n.poisonT=0;n.poisoned-=2;this.wound(n,3);if(n.act==='dying')continue;}}
       if(n.held>0){n.held-=dt;n.act='idle';continue;}
-      if(!this.G.uw2&&n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
+      if(n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
       if(/^attack/.test(n.act)){if(n.t>.7){n.act='ready';n.t=0;}continue;}
       const hostile=n.npc.attitude===0||n.npc.goal===5||n.npc.goal===9;n.look=(n.look||0)-dt;
+      if(this.G.uw2&&n.look<=0&&!(n.hunting>0)&&!(n.hurt>0)){n.look=C.creature_tick;   /* the second game: its own senses, one test a turn (see notice2) */
+        const k=hostile?this.notice2(n):0;n.seen=k===1;if(n.seen){this.ui.sound('notice');n.hunting=6;n.lx=P.x;n.ly=P.y;}else if(k===2&&rnd(2)===0){n.wx=P.x;n.wy=P.y;n.wait=4;}}
       if(n.look<=0){n.look=.4+Math.random()*.3;const st=this.on('stealth'),r=C.notice-P.skills.sneak/6-st*1.6;/* the first game: a creature not yet after you notices you only ahead of it (DOSBox, level 2: the two skeletons at 22, 4
            facing east, the player beside them to the north, took some 10 s to start, as they wandered round; level 4's skeleton facing
            the player at 39, 3 began at once). Taken as the three eighths of the round ahead (ours: the width was not measured) */
@@ -695,7 +752,8 @@ class Game{
       if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
       else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
         const caster=m.intelligence>=20&&/mage|human|gazer|liche|Tyball|brain|imp/i.test(m.name+(n.npc.whoami===231?'Tyball':''));
-        if(d<reach&&Math.abs(n.fz-P.z)<.9){if(!this.G.uw2){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}}if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';}else if(n.cool<=0&&n.seen){n.cool=C.creature_pause*(.7+Math.random()*.6);this.strikePlayer(n,m);}else if(!/^attack/.test(n.act))n.act='ready';if(d<.5){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}}
+        if(d<reach&&Math.abs(n.fz-P.z)<.9){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}}if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
+          if(this.G.uw2){if(d<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d>1.125){tx=P.x;ty=P.y;go=.4;}}else if(d<.5){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}}
         else{if(caster&&n.seen&&n.cool<=0&&d<7){n.cool=C.creature_pause*2;n.act='attack2';n.t=0;const a=Math.atan2(P.x-n.fx,P.y-n.fy)+(Math.random()-.5)*.12;this.shoot({x:n.fx+Math.sin(a)*.3,y:n.fy+Math.cos(a)*.3,z:n.fz+.5,yaw:a,pitch:Math.atan2(P.z+.45-n.fz-.5,d),speed:4.5,power:6+m.level,picture:m.level>14?'fire':'magic',from:n});continue;}tx=n.lx;ty=n.ly;go=1;}}
       else{/* wander near home, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;if(!still){n.wait=(n.wait||Math.random()*5)-dt;if(n.wait<=0){n.wait=2+Math.random()*6;if(Math.random()<.6){n.wx=n.npc.xhome+.5+(Math.random()-.5)*5;n.wy=n.npc.yhome+.5+(Math.random()-.5)*5;}else n.wx=undefined;}if(n.wx!==undefined&&Math.hypot(n.wx-n.fx,n.wy-n.fy)>.3){tx=n.wx;ty=n.wy;go=.45;}}}
       if(go){const a=Math.atan2(tx-n.fx,ty-n.fy)+(n.dizzy>0?(n.dizzy-=dt,Math.sin(n.t*3)*1.5):0)+(n.side||0),st=sp*go*dt;n.face=a;const q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
