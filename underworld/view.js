@@ -66,7 +66,14 @@ class View{
      second game's seated skeletons one square off (level 49) are step 11, ours were about 10 lit per pixel; over the first game's
      30 pairs this fits better (0.636 to 0.642) and the second game's are the same. Not in the Void (drawn at full colour) and not on
      the second game's lit squares (left to their own light). self.UW_CRITSQ=0 turns it off for tests */
-  critStep(n,P,sh){if(this.U.uVoid.value)return -1;{const t=this.g.L.tiles[Math.floor(n.fy)*64+Math.floor(n.fx)];if(t&&this.amb(t))return -1;}const dx=Math.floor(n.fx)-Math.floor(P.x),dy=Math.floor(n.fy)-Math.floor(P.y),i=Math.floor(Math.sqrt(dx*dx+dy*dy)+1e-6);if(i>sh[2])return 16;return Math.min(14,sh[0]+Math.max(0,(Math.floor(Math.sqrt(128*i*i))*sh[1]>>6)+sh[3]));}
+  /* On the second game's lit squares a creature also takes one darkness for its whole picture, but by its true distance, as the
+     walls' darkening goes, counted 0.4 square further (fitted, ours): on DOSBox in the castle (level 0 from 32.5, 48.5 facing north)
+     a guard 1.66 squares off was step 6 and a woman 2.32 off step 8 (from their brightest green and purple, 77 and 65); lit pixel
+     by pixel ours had them at about 5 and 6.5, the whole-square rule at 9 */
+  critStep(n,P,sh){if(this.U.uVoid.value)return -1;const t=this.g.L.tiles[Math.floor(n.fy)*64+Math.floor(n.fx)];
+    if(t&&this.amb(t)){const U=this.U,lev=s=>{const gg=(Math.hypot(n.fx-P.x,n.fy-P.y)+.4+U.uLO.value)/U.uLU.value;if(gg>s.z+.5)return 16;return Math.min(14,s.x+Math.max(0,gg*s.y*.1767767+s.w));};
+      const a=U.uAmb.value[this.amb(t)];return Math.round(Math.min(lev(U.uSh.value),a&&a.z>0?lev(a):16));}
+    const dx=Math.floor(n.fx)-Math.floor(P.x),dy=Math.floor(n.fy)-Math.floor(P.y),i=Math.floor(Math.sqrt(dx*dx+dy*dy)+1e-6);if(i>sh[2])return 16;return Math.min(14,sh[0]+Math.max(0,(Math.floor(Math.sqrt(128*i*i))*sh[1]>>6)+sh[3]));}
   /* one palette colour by its number */
   indexTex(n){const key='#'+n;let t=this.tex.get(key);if(!t){const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle='rgb('+n+',0,0)';g.fillRect(0,0,4,4);t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.userData={w:4,h:4};this.tex.set(key,t);}return t;}
   /* a plain colour, as the palette's nearest colour number */
