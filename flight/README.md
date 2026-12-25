@@ -7,6 +7,7 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 |---|---|---|
 | `plane.js` | One plane in the air and on the ground: thrust from the engine's power, drag, the drag of lift in turns, thin air and a ceiling, the stall and a dropping wing, a rotary engine's gyroscope and twist, rudder and slip, take-off, landing and crashing | `RabFlyPlane` |
 | `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke, enemy pilots (pursuit, bursts, breaking away), won or lost | `RabFlyFight` |
+| `controls.js` | The stick, rudder, throttle and trigger from keys, a gamepad and touch buttons, and Free move | `RabFlyControls` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
 
 ## What a new flight game brings
@@ -38,8 +39,8 @@ flies; with it off a hard pull stalls the wing at any speed, as in the hardest s
 ## Kept in Red Baron for now, to share once a second game needs them
 
 - The cockpit instruments from the game's 2D panels, and looking about in the cockpit (`redbaron/rbpit.js`)
-- The loading screen, hangar, flight screen, views (chase, cockpit), HUD, keys, gamepad and touch controls, Free move,
-  Hide, and the synthesised engine and gun sounds (`redbaron/rbmain.js`)
+- The loading screen, hangar, flight screen, views (chase, cockpit), HUD, Hide (the controls and Free move are now in
+  `controls.js`, used by the Aces page; Red Baron's page still carries its own copy, to be switched over with a page test), and the synthesised engine and gun sounds (`redbaron/rbmain.js`)
 - Fitting a map to the globe from its landmarks and aerodromes (`redbaron/rbfly.js` `fitGeo`)
 
 These have Red Baron's names and menus in them. They move here, game-neutral, when a second flight game is added and

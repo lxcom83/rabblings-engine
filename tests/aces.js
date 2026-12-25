@@ -96,5 +96,13 @@ else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs
   check(at(lon.x,lon.y+30000)!==0x80&&at(par.x,par.y-30000)!==0x80,'the ground north of London and south of Paris is land');
   check(at((lon.x+par.x)/2-20000,(lon.y+par.y)/2+12000)===0x80,'the Channel between them is sea');
   check(gr.hills.length>5000&&gr.polys.length>10000,'the ground\'s polygons and the objects standing on it ('+gr.polys.length+', '+gr.hills.length+')');}
+ /* the map's named places, and how large the map is drawn: 23 places against where they really are */
+ {const T=R.targets(all.get('target.1')),by=nm=>T.find(t=>t.name===nm);check(T.length>380&&by('London')&&by('Hamburg')&&T.filter(t=>/Airbase/.test(t.name)).length>40,'the map\'s named places ('+T.length+'), London and Hamburg among them');
+  const lon=W.objects.find(o=>tab.names[o.shape]==='london');check(Math.hypot(by('London').x-lon.x,by('London').y-lon.y)<3000,'the place named London is where the shape london stands');
+  const real={'London':[51.51,-0.13],'Hamburg':[53.55,9.99],'Cologne':[50.94,6.96],'Stuttgart':[48.78,9.18],'Amsterdam':[52.37,4.90],'Berlin Rail Junction':[52.52,13.40],'Vienna Oil Refinery':[48.21,16.37],'Munich-Riem Airdrome':[48.14,11.69],'Brest Rail Yard':[48.39,-4.49],'Cherbourg Dockyards':[49.64,-1.62],'Caen Railyards':[49.18,-0.37],'Dieppe Harbor':[49.92,1.08],'Calais Shipyards':[50.95,1.86],'Antwerp Dockyards':[51.22,4.40],'Leipzig Road Bridge':[51.34,12.37],'Dresden Railyards':[51.05,13.74],'Essen Aviation Fuel Refinery':[51.46,7.01],'Rotterdam Road Bridge':[51.92,4.48],'Manston Airbase':[51.34,1.35],'Tangmere Airbase':[50.85,-0.71],'Portreath Airbase':[50.27,-5.27],'Llanbedr Airbase':[52.81,-4.12],'Hutton-Cranswick Airbase':[53.95,-0.44]};
+  const P=[];for(const nm in real){const t=by(nm);if(t)P.push([t.x,t.y,(real[nm][1]-4)*111320*Math.cos(real[nm][0]*Math.PI/180),(real[nm][0]-51)*111190]);}
+  const slope=(a,b)=>{const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let sab=0,saa=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);saa+=(a[i]-ma)**2;}return sab/saa;};
+  const kx=slope(P.map(p=>p[0]),P.map(p=>p[2])),ky=slope(P.map(p=>p[1]),P.map(p=>p[3]));
+  check(P.length===23&&kx>2.4&&kx<3&&ky>2.2&&ky<2.8,'the map is drawn about 2.6 times smaller than life, east to west and north to south alike ('+kx.toFixed(2)+', '+ky.toFixed(2)+')');}
  {const fm=R.flightModel(all.get('spit_ix.fmd')),f2=R.flightModel(all.get('me_262.fmd'));check(fm.stall===90&&f2.stall===160&&fm.turn>f2.turn,'flight models: the Spitfire stalls at 90, the Me 262 at 160, and the Spitfire turns faster');}}
 console.log(bad?'aces: '+bad+' of '+n+' checks FAILED':'aces: all '+n+' checks passed');process.exit(bad?1:0);

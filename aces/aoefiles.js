@@ -21,7 +21,8 @@
                                       {origin, pixels(key), polys, hills}: the flat ground drawn from the game's own polygons
      RabAces.aircraft(bytes)       -> [{text, role, maker, date, top, ceiling, climb, range, crew, engine, empty, length, span, loaded ...}]
                                       PLTEXT0.DAT: the game's own aircraft table, in the order of AIRCRAFT
-     RabAces.flightModel(bytes)    -> {words, stall (mph), limit (mph), turn (degrees a second), power [9]}   an .FMD, as far as it is read
+     RabAces.flightModel(bytes)    -> {words, stall (mph), limit (mph), turn and roll (degrees a second), power [9]}   an .FMD, as far as it is read
+     RabAces.targets(bytes)        -> [{id, name, x, y}]   TARGET.1: the map's named places (airfields, towns, factories), metres
      RabAces.AIRCRAFT              -> the 21 aircraft, in the game's order, by the names their files carry
      RabAces.FOOT                  -> 0.3048; a shape's unit is a tenth of a foot times 2^shift
 
@@ -179,6 +180,14 @@ function ground(w,tab,tpl,o){o=o||{};const cell=o.cell||4000,chunk=o.chunk||8,si
   return {n,nd,cell,height:()=>0,square,texture,pixels,origin:[ox,oy],polys,hills,chunk,size};}
 
 /* ---------- the aircraft table and the flight models ---------- */
+/* TARGET.1 (COMMON1): the named places of the map. TAG: u16 count, then [u16 number, the name, 0]. DAT: u16 count, then
+   records of 34 bytes or more: u16 number, u16, u16, i32 x, y, z (tenths of a foot), then what is not read yet. The
+   records' lengths differ, so each is found by its number rising and its place being on the map. */
+function targets(bytes){const cs=chunks(bytes),d=part(cs,'DAT'),t=part(cs,'TAG');if(!d||!t)throw new Error('This list of places could not be read.');
+  const n=U16(t,0),names=new Map();for(let i=0,p=2;i<n&&p+2<t.length;i++){const id=U16(t,p),s=text(t,p+2);names.set(id,s);p+=3+s.length;}
+  const out=[];let q=2,last=0;const ok=q=>q+18<=d.length&&U16(d,q)>last&&U16(d,q)<=last+40&&U16(d,q+2)<64&&I32(d,q+14)===0&&Math.abs(I32(d,q+6))<3e7&&Math.abs(I32(d,q+10))<3e7&&names.has(U16(d,q));
+  while(q+18<=d.length){if(!ok(q)){let f=-1;for(let k=1;k<80;k++)if(ok(q+k)){f=q+k;break;}if(f<0)break;q=f;}const id=U16(d,q);out.push({id,name:names.get(id),x:I32(d,q+6)*UNIT,y:I32(d,q+10)*UNIT});last=id;q+=34;}
+  return out;}
 const num=s=>{const m=/-?[\d,]+(\.\d+)?/.exec(s||'');return m?parseFloat(m[0].replace(/,/g,'')):null;};
 /* PLTEXT0.DAT: u32 length, u32 count, u16 ends; each text is the description, then fields parted by @ */
 function aircraft(bytes){const b=asBytes(bytes),n=U32(b,4),out=[];let start=8+n*2;
@@ -188,10 +197,11 @@ function aircraft(bytes){const b=asBytes(bytes),n=U32(b,4),out=[];let start=8+n*
       guns:[f[9],f[10],f[11]].filter(Boolean),stores:[f[12],f[13],f[14]].filter(Boolean),engine:f[15],empty:num(f[16]),length:num(f[17]),span:num(f[18]),ratings:[f[19],f[20],f[21]],loaded:num(f[22])});}
   return out;}
 /* an .FMD: 111 words. Read so far (our reading): 2 to 10 a falling table by height; 95 the best turn in degrees a second;
-   98 the stall and 105 a speed limit, both in twelfths of a mile an hour */
+   98 the stall and 105 a speed limit, both in twelfths of a mile an hour; 20 how fast it rolls, degrees a second (a guess:
+   the Fw 190 96, the P-51 78, the B-17 52) */
 function flightModel(bytes){const b=asBytes(bytes),w=[];for(let i=0;i+2<=b.length;i+=2)w.push(I16(b,i));if(w.length<111)throw new Error('This flight model could not be read.');
-  return {words:w,power:w.slice(2,11),turn:w[95],stall:w[98]/12,limit:w[105]/12};}
+  return {words:w,power:w.slice(2,11),roll:w[20],turn:w[95],stall:w[98]/12,limit:w[105]/12};}
 
-const api={dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
+const api={targets,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAces=api;
 })(typeof window!=='undefined'?window:globalThis);
