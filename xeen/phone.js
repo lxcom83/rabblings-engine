@@ -164,6 +164,6 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
  function hurt(m,dmg){if(on()&&boxes.heroes)B.hurt(boxes.heroes.children[((ctx.party()||{members:[]}).members).indexOf(m)],dmg);}
  /* ---------- the heroes: the page all bronze screens share (ui/bronze.js) ---------- */
  const page=B.page(ctx,()=>badge()),heroes=i=>{if(!on())return false;build();return page.open(i);},close=()=>page.close();
- return {on,place,draw,hurt,heroes,close,mapSize,release:letGo,viewRect(){return measure().view;},rect(){const p=measure();if(p.look!=='stone')return null;const f=p.frame;if(f)return {x:f.x,y:f.y,w:f.w,h:f.h,sx:f.w/320,sy:f.h/200};const s=p.stone,u=p.u,v=p.v||u*1.2;return {x:s.x,y:s.y,w:320*u,h:200*v,sx:u,sy:v};},get open(){return page.isOpen;}};}
+ return {on,place,draw,hurt,heroes,close,info(){if(on())B.book(ctx.overview(),ctx.opened);},mapSize,release:letGo,viewRect(){return measure().view;},rect(){const p=measure();if(p.look!=='stone')return null;const f=p.frame;if(f)return {x:f.x,y:f.y,w:f.w,h:f.h,sx:f.w/320,sy:f.h/200};const s=p.stone,u=p.u,v=p.v||u*1.2;return {x:s.x,y:s.y,w:320*u,h:200*v,sx:u,sy:v};},get open(){return page.isOpen;}};}
 const api={create,places,tall};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.XeenPhone=api;
 })(typeof window!=='undefined'?window:globalThis);

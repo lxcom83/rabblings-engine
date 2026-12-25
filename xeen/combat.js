@@ -126,6 +126,7 @@ function create(ctx){
   return ()=>{for(const [sp,x,z,b] of kept){sp.position.x=x;sp.position.z=z;if(sp.userData.anim)sp.userData.anim.base=b;sp.position.y=b+sp.scale.y/2;}};}
 
  // ---------- classic: the fight menu ----------
+ const NOWAY='There is nowhere to run to.';
  const fightText=foes=>'Enemies: '+foes.filter(f=>f.hp>0).map(f=>f.name+' ('+f.hp+' HP)').join(', ')+
   (ctx.heroesShown&&ctx.heroesShown()?'':'\nParty: '+party().map(m=>m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')).join(', '));   /* on a phone they stand right above, with their numbers */
  async function classic(sprites){const P=ctx.play();if(!P.party||game.busy)return;if(ctx.noteFight)ctx.noteFight();game.busy=true;const gen=game.gen;let back=null;M.menu=true;
@@ -141,7 +142,7 @@ function create(ctx){
     for(const m of party()){if(!able(m))continue;if(!foes.some(f=>f.hp>0))break;
      const opts=['Fight',...(ctx.knownSpells(m).length?['Cast']:[]),'Block','Flee'];let pick;
      for(;;){pick=opts[await ctx.choose(m.name+' ('+m.cls+')'+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:''),fightText(foes),opts,true)];if(gen!==game.gen)return;
-      if(pick!=='Cast')break;const done=await ctx.castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(done)break;}
+      if(pick==='Flee'&&!ctx.runWay(foes.filter(f=>f.hp>0).map(f=>f.sp))){ctx.toast(NOWAY);continue;}if(pick!=='Cast')break;const done=await ctx.castInFight(m,foes,P,gen);if(gen!==game.gen)return;if(done)break;}
      if(M.escaped)break;   /* Time Distortion took the party out of the fight */   /* Back from a spell returns to this menu */
      if(pick==='Flee'){if(Math.random()<0.5){fled=true;break;}ctx.toast(m.name+' could not get away.');continue;}
      if(pick==='Block'){blocking.add(m);continue;}
@@ -150,7 +151,7 @@ function create(ctx){
      if(live.length>1){const tr=await ctx.choose(m.name+': attack which?',fightText(foes),[...live.map(x=>x.name+' ('+x.hp+' HP)'),'Block instead']);if(gen!==game.gen)return;if(tr>=live.length){blocking.add(m);continue;}f=live[tr];}
      memberStrikes(m,f);await wait(250);if(gen!==game.gen)return;}
     if(M.escaped){M.escaped=false;if(back){back();back=null;}break;}
-    if(fled){ctx.toast('The party runs away!');if(back){back();back=null;}ctx.runFrom(foes[0].sp);break;}
+    if(fled){if(back){back();back=null;}const way=ctx.runWay(foes.filter(f=>f.hp>0).map(f=>f.sp));ctx.toast(way?'The party runs away!':NOWAY);if(!way){fled=false;continue;}ctx.runTo(way);break;}
     if(!foes.some(f=>f.hp>0)){const r=reward(foes);await ctx.choose('Victory!','The party wins: '+(r.text||'nothing more')+'.',['Carry on']);break;}
     for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const u=up();if(!u.length)break;
      if(a===0&&stays(f.sp.userData))break;if(f.sp.userData.held>0)break;
@@ -208,7 +209,9 @@ function create(ctx){
  function shotHit(m,f,die){if(ctx.gameRules&&ctx.gameRules()&&ctx.heroBlow){const b=(m.gear||[]).find(g=>g.cat==='weapons'&&g.worn===4);if(b)return ctx.heroBlow(m,f,b);}const acc=stat(m,5);if(Math.random()*100>=Math.max(10,60+(acc-10)*3-f.st.ac))return 0;return Math.max(1,ctx.roll(die)+Math.floor(m.level/2));}
  /* the shield up until this hero's next go; or try to get the party away, by the fight menu's rule: one time in two (the strip's Block and Run, wide.js). Neither is free: both take the hero's go, the shield is down again when his next one comes, and nobody runs from what is not upon him */
  function block(){const m=who();if(style()!=='mm6'||game.busy||!m)return;used(m);M.guard.set(m,M.turns?Infinity:now()+recovery(m));ctx.toast(m.name+' blocks.');}
- function flee(){const m=who(),sp=nearFoes(1).find(reach);if(style()!=='mm6'||game.busy||!m)return;if(!sp){ctx.toast('Nobody is upon you yet: just walk away.');return;}if(Math.random()<.5){leaveTurns();ctx.toast('The party runs away!');ctx.runFrom(sp);}else{used(m);ctx.toast(m.name+' could not get away.');}}
+ function flee(){const m=who();if(style()!=='mm6'||game.busy||!m)return;const L=nearFoes(1).filter(reach);if(!L.length){ctx.toast('Nobody is upon you yet: just walk away.');return;}
+  const way=ctx.runWay(L);if(!way){ctx.toast(NOWAY);return;}   /* nothing is lost by asking */
+  if(Math.random()<.5){leaveTurns();ctx.toast('The party runs away!');ctx.runTo(way);}else{used(m);ctx.toast(m.name+' could not get away.');}}
  function used(m){M.guard.delete(m);M.pick=null;if(M.turns)heroDone(m);else ready.set(m,now()+recovery(m));hud();}
  /* quiet: a mouse-look click; with nothing to hit it just looks around and says nothing */
  function attack(at,quiet){if(style()!=='mm6'){return;}if(game.busy)return;
@@ -344,6 +347,6 @@ function create(ctx){
  function nextHero(){const r=up().filter(isReady);if(!r.length){ctx.toast('No one is ready yet.');return;}if(M.turns&&r.length<2){ctx.toast('It is '+r[0].name+'\'s turn.');return;}const i=r.indexOf(M.pick||who());M.pick=r[(i+1)%r.length];ctx.toast(M.pick.name+' is up.');hud();}
  /* Time Distortion: the fight is left behind */
  function escape(){M.escapes=(M.escapes|0)+1;M.escaped=style()!=='mm6';if(M.turns)leaveTurns();M.inFight=0;M.target=null;hud();}
- return {block,flee,get menuOn(){return !!M.menu;},get foes(){return M.foes;},DIFF,threat,nextHero,who,escape,inFight:()=>style()==='mm6'&&(M.turns||threat()),target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit,monRec},get turnOn(){return M.turns;}};}
+ return {block,flee,reaches:reach,ways:L=>ctx.runWay(L),get menuOn(){return !!M.menu;},get foes(){return M.foes;},DIFF,threat,nextHero,who,escape,inFight:()=>style()==='mm6'&&(M.turns||threat()),target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit,monRec},get turnOn(){return M.turns;}};}
 window.XeenCombat={create,DIFF};
 })();
