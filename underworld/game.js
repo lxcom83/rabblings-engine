@@ -947,21 +947,29 @@ class Game{
       if(n.look<=0){n.look=C.creature_tick;n.seen=hostile&&this.sees(n);n.lx=P.x;n.ly=P.y;if(hostile)n.hunting=6;
         const raw=this.craw(n),hx=n.npc.xhome-Math.floor(n.fx),hy=n.npc.yhome-Math.floor(n.fy),roam=raw?raw[0x1c]>>4:4,g0=n.g0===undefined?n.npc.goal:n.g0;
         if(hostile&&d>2&&!n.far&&n.swing===undefined&&(g0===4||g0===8||n.npc.level===4)&&hx*hx+hy*hy>4*roam*roam){n.hunting=0;n.seen=false;n.hurt=0;n.stand=false;if(n.npc.goal===5&&n.g0!==undefined&&n.g0!==5)n.npc.goal=n.g0;}}
-      const sp=m.speed/12*2.5;let tx,ty,go=0;
+      const sp=m.speed/12*2.5;let tx,ty,go=0,jump=0;
       if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
       else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
         /* the original measures reach in whole eighths of a square (the two fine places), so ours does: seen on DOSBox under the
            debugger, the level 7 gazer at 39, 2 (fine 4, 2) and you at 39.5, 3.5 are 10 eighths apart, which is NOT under 10, so it
            does not bite; ours' unrounded distance had it at 9.5 and biting */
         const d8=Math.hypot(Math.floor(P.x*8)-Math.floor(n.fx*8),Math.floor(P.y*8)-Math.floor(n.fy*8))/8;
-        if(d8<reach&&Math.abs(n.fz-P.z)<.9){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}}if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
-          /* the first game the same (UW.EXE 0x19814, 0x198D9) */if(n.swing!==undefined);else if(d8<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d8>1.125){tx=P.x;ty=P.y;go=.4;}}
+        if(d8<reach&&Math.abs(n.fz-P.z)<.9){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);
+              /* at its standing distance (7 to 9 eighths) a creature does not stand stock still: each turn a roll of 0-63 under its
+                 dexterity (table byte 6) sends it a slow step in one of the eight directions, picked at random (UW.EXE 0x1990A; the
+                 walk's speed 1, where backing off and closing in are 2). That is how the level 7 gazer drifts from 9 eighths out to
+                 10, where it can neither bite nor launch */
+              const rw=this.craw(n);n.shuf=rw&&rnd(64)<rw[6]?rnd(8)*Math.PI/4:undefined;
+              /* speed 1 is 47 256ths of a square a second (0x2B5DC), 0.37 of an eighth in a turn; the original keeps a creature's
+                 place in whole eighths and rounds each move at random (0x2B7EA), so the step is a whole eighth 37 times in 100 */
+              n.shufGo=n.shuf!==undefined&&rnd(1000)<367;}}else n.shuf=undefined;if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
+          /* the first game the same (UW.EXE 0x19814, 0x198D9) */if(n.swing!==undefined);else if(d8<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d8>1.125){tx=P.x;ty=P.y;go=.4;}else if(n.shuf!==undefined&&n.shufGo){n.shufGo=false;tx=n.fx+Math.sin(n.shuf);ty=n.fy+Math.cos(n.shuf);go=.2;jump=.125;}}
         else{/* out of reach: shoot, cast, or close in (rangedTurn) */n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&!n.cast){n.tick-=C.creature_tick;n.stand=this.rangedTurn(n,m);}
           if(n.cast||n.stand||(n.keep===4&&d<=4)){if(!n.cast)n.act='ready';}else{tx=n.lx;ty=n.ly;go=1;}}}
       else{/* wander (wanderTurn), go to look at a noise, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;
         if(!still){if(n.wx!==undefined){n.wait=(n.wait||0)-dt;if(n.wait<=0||Math.hypot(n.wx-n.fx,n.wy-n.fy)<=.3)n.wx=undefined;else{tx=n.wx;ty=n.wy;go=.45;}}
           else{n.wt=(n.wt||0)-dt;if(n.wt<=0)this.wanderTurn(n,hostile);if(n.wgo){tx=n.fx+Math.sin(n.wh)*2;ty=n.fy+Math.cos(n.wh)*2;go=.45;}else if(n.wh!==undefined)n.face=n.wh;}}}
-      if(go){const a=Math.atan2(tx-n.fx,ty-n.fy)+(n.dizzy>0?(n.dizzy-=dt,Math.sin(n.t*3)*1.5):0)+(n.side||0),st=sp*go*dt;n.face=a;const q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
+      if(go){const a=Math.atan2(tx-n.fx,ty-n.fy)+(n.dizzy>0?(n.dizzy-=dt,Math.sin(n.t*3)*1.5):0)+(n.side||0),st=jump||sp*go*dt;n.face=a;const q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
         const solids=(x,y)=>this.boxes(x,y).concat(this.near2(n,x,y));const before=q.x*1e3+q.y;let ok=this.w.move(q,Math.sin(a)*st,Math.cos(a)*st,.16,Math.min(.6,Z((this.R.obj.get(n.id)||{height:16}).height)),fly?1:.3,solids);
         const lq=ok?this.liquid(q.x,q.y):'';if(ok&&((m.kind==='swimming')!==(lq==='water'))&&!fly&&m.kind!=='ethereal')ok=false;if(ok&&lq==='lava'&&!/fire|golem/.test(m.name)&&!fly)ok=false;if(ok&&q.floor<n.fz-.6&&!fly&&!(n.hunting>0))ok=false;
         if(ok){this.moveNpc(n,q.x,q.y,q.floor);n.act='walk';n.stuck=0;if(n.side)n.side*=.96;}
