@@ -272,6 +272,17 @@ The patch of big blocks round the banner (object 366, the level's wall texture 4
 
 Level 3, the mute prisoner (from 26.3, 22.5 facing east, a right click at 134, 105, between the bars) and level 5, Judy (34.5, 7.3 facing north, a right click at 110, 90): four screens each, answer 1 each time (play/t3_pairs.png, t5_pairs.png). Three differences, all fixed: a narrator's words (the script's print: "As you approach, the old woman...", all the prisoner's lines) are black (colour 1) in the original, ours drew them in the talker's brown; a row after a new line keeps its leading space (' "Tom?" she says'), ours trimmed it; the talker's name is written as the game has it ("prisoner"), ours capitalised it. Now the eight screens differ only by the pointer (52-56 pixels each). Level 8 (Carasso) is still not reached: he walks off before the click.
 
+### Eleventh pass: where this stopped (for the next agent)
+
+- Done this pass: switches, levers and their doors compared on DOSBox by save diffs on levels 1, 3, 4 and 6 (four fixes); the level 5 arrival patch (its light, fixed); the talks on levels 3 and 5 (three fixes, now equal apart from the pointer).
+- Not reached: the level 8 talk (Carasso wanders off the click: tried at 47.5, 43.6 facing north, clicking where he stood in the first picture; he had gone by the click).
+- Still open, in order:
+  1. The rest of the first game's playthrough on levels 2 to 9: fights, items picked up and used, keys in locks, level 9 itself. Not started.
+  2. The second game, world by world, the same way (switches by the same save-diff method: its saves are SAVE1-4 under UW2, decoded by /tmp/underworld/pd2.py).
+  3. Smaller: variable 26 on level 4 (the original takes 1 from it at each raise or lower of the pond; not followed); a used switch's picture is redrawn at once in ours but only after a move in the original (left); switches on high or diagonal walls not tried.
+  4. The ninth pass's leftovers: creature light on the second game's lit squares, the level 7 far wall, the level 65 raised square, the guard's 7 s hold.
+- Tools added: /tmp/underworld/s/swt3.py (the original: pose, save to slot 2, the Use icon and right clicks at x:y,..., save to slot 3; WAIT and MV in the environment wait or walk before the second save), s/ldiff.py LEVEL (0-based; what changed between slots 2 and 3, object by object), s/odiff.py LEVEL ids POSE (ours: flip the switches, list every change), s/swpos.py (ours' pose in front of a switch). Variables are PLAYER.DAT 0x71 + n (decrypted).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
