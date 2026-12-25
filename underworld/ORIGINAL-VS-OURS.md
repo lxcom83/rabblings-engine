@@ -881,6 +881,17 @@ The game's own wand of Smite Undead lies on level 6 at 16, 10 (wand 152, its spe
 
 Fixed in ours: the first game's Smite Undead waits for a creature as the second game's does, with the red X, and says "You cannot use that." (block 1, 152) for anything else. Not found: what the original's needs before it goes off on a creature (ours goes off on any creature under the pointer; listed for the code reading).
 
+### 6. Worlds 2-9 re-checked: switches, keys and doors (second game)
+
+| World, level | Check | Original | Ours |
+|---|---|---|---|
+| 2 Prison Tower, level 14 | the lever 1007 at 28, 31 (t/sw2.py, t/osw2.py) | lever 375 to 383; the door 1013 at 35, 31 shuts (334 to 326) and the door 1014 at 29, 31 opens (326 to 334); no words | the same |
+| 9 Ethereal Void, level 66 | the lever 963 at 36, 13 | lever 375 to 383; the door 998 at 43, 16 opens (324 to 332) | the same |
+| 9, level 66 | the key 264 (owner 23, lying at 50, 13; put in the pack of a start save) on the door 969 at 43, 19 (lock 964, link 535), from 43.5, 18.3 facing north | Use, the key: "Use key on what?"; on the door: "The key unlocks the lock." (the lock's flags 3 to 2); Use on the door: it opens (324 to 332), no words; clicked on the creature lying before it: "There is no lock on that." | the same words and the same changes |
+| 5 Talorus, levels 32 and 33 | the button panels (57, 2 and 29, 20) | all their switches have link 0 (the Talorids' own machinery, worked by conversation and the special traps) | not compared further |
+
+As in the earlier passes, the original also writes an opened door's record with flags 4 or 5 and height 88-120; ours keeps the closed door's flags and height (nothing on the screen shows it). Get and potions use the same code in every world (the rules checked in world 1 hold game-wide); keys are given by talkers in the Prison Tower (none lies in its levels).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
