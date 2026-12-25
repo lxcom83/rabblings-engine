@@ -20,6 +20,9 @@ const STYLES={c:'classic',r:'mm6',x:'mm6'};
    rest    how quickly the party recovers between swings in real time (x, lower is quicker)
    smart   whether monsters try to get round the party instead of queuing in front
    all     whether those that go for everybody in the original (its data, hates 15) strike the whole party in the alt-combat system too */
+/* (ours) who strikes everybody waits this many times longer for the next go: they act far oftener than a round of the original lets them.
+   Measured against it: six Devils and a party of level 18, hurt 920 points there, 2947 here without the wait, 1079 with it (taking turns, Classic) */
+const ALLWAIT=2;
 const DIFF={
  story:     {name:'Story',     engage:2,pace:900,swing:1.4, dmg:0.6, join:1,rest:0.8, smart:false,all:false},
  adventurer:{name:'Adventurer',engage:3,pace:750,swing:1.2, dmg:0.8, join:1,rest:0.9, smart:false,all:false},
@@ -164,7 +167,7 @@ function create(ctx){
  const M={turns:false,phase:'party',acted:new Set(),moveAt:0,hudAt:0,sq:'',target:null,pick:null};
  let fx=null;const FX=()=>fx||(fx=window.RabFX&&ctx.camera?RabFX.create({THREE:window.THREE,scene:ctx.scene,camera:ctx.camera,viewRect:ctx.viewRect}):null);
  const recovery=m=>Math.max(700,Math.min(2200,1600-(stat(m,4)-10)*40))*D().rest;   /* speed shortens the wait between swings */
- const monRec=u=>Math.max(500,Math.min(2600,2600-(u.stats.speed||15)*35))*D().swing;   /* the game's own speed number (4 for a zombie, 35 for a ninja) */
+ const monRec=u=>Math.max(500,Math.min(2600,2600-(u.stats.speed||15)*35))*D().swing*(strikesAll({st:u.stats})?ALLWAIT:1);   /* the game's own speed number (4 for a zombie, 35 for a ninja) */
  const SPELL_FX={'Magic Arrow':1,'Sparks':3,'Lightning Bolt':3,'Fire Ball':2,'Cold Ray':4,'Implosion':6,'Moon Ray':6,'Holy Word':6,'Energy Blast':6,'Flying Fist':1,'Acid Spray':5,'Frost Bite':4,'Toxic Cloud':5,'Shrapmetal':1,'Fiery Flail':2,'Poison Volley':5,'Incinerate':2,'Mega Volts':3,'Inferno':2,'Star Burst':6,'Sun Ray':6,'Prismatic Light':6,'Finger of Death':6,'Elemental Storm':6,'Deadly Swarm':5,'Dancing Sword':1,'Mass Distortion':6,'Insect Spray':5};
  /* turn-based: heroes and monsters share one queue; whoever's next turn comes soonest acts, so fast ones act more often */
  const Q={at:new Map(),clock:0,cur:null,timer:0,held:false,ending:false};
@@ -343,6 +346,6 @@ function create(ctx){
  function nextHero(){const r=up().filter(isReady);if(!r.length){ctx.toast('No one is ready yet.');return;}if(M.turns&&r.length<2){ctx.toast('It is '+r[0].name+'\'s turn.');return;}const i=r.indexOf(M.pick||who());M.pick=r[(i+1)%r.length];ctx.toast(M.pick.name+' is up.');hud();}
  /* Time Distortion: the fight is left behind */
  function escape(){M.escapes=(M.escapes|0)+1;M.escaped=style()!=='mm6';if(M.turns)leaveTurns();M.inFight=0;M.target=null;hud();}
- return {DIFF,threat,nextHero,who,escape,inFight:()=>style()==='mm6'&&(M.turns||threat()),target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
+ return {DIFF,threat,nextHero,who,escape,inFight:()=>style()==='mm6'&&(M.turns||threat()),target:()=>M.target||aim(),tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit,monRec},get turnOn(){return M.turns;}};}
 window.XeenCombat={create,DIFF};
 })();
