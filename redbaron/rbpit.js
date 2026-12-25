@@ -77,7 +77,7 @@ const api={get active(){return !!(st&&st.active);},fit:1.05,pitFor,panel,cockpit
 function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
   const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
-  for(let i=0;i<p.w*p.h;i++){const k=p.px[i];if(!k)continue;d.data[i*4]=P[k*4];d.data[i*4+1]=P[k*4+1];d.data[i*4+2]=P[k*4+2];d.data[i*4+3]=255;
+  for(let i=0;i<p.w*p.h;i++){const k=p.px[i];if(!k)continue;if(p.rgba){d.data[i*4]=p.rgba[i*4];d.data[i*4+1]=p.rgba[i*4+1];d.data[i*4+2]=p.rgba[i*4+2];}else{d.data[i*4]=P[k*4];d.data[i*4+1]=P[k*4+1];d.data[i*4+2]=P[k*4+2];}d.data[i*4+3]=255;
     const x=i%p.w,y=(i/p.w)|0,dd=Math.hypot(x-cx,y-cy);if(dd>r*.4&&dd<r){sum+=P[k*4]+P[k*4+1]+P[k*4+2];cnt++;}}
   g.putImageData(d,0,0);c.light=cnt?sum/cnt/3>110:true;c.px=p.px;return c;}
 /* our own plain dial, where the game's picture is missing */

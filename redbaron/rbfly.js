@@ -40,7 +40,7 @@ function ground(files,map,o){const R=root.RabRB||require('./rbfiles.js');const L
   function fine(x,y){const F=map.fine(x,y);if(!F)return null;const k=y*g.n+x;let r=fc.get(k);if(r)return r;const h=new Float32Array(25);for(let i=0;i<25;i++)h[i]=F.h[i]/UNIT;
     r={h,split:F.split,pic:F.m.some(m=>m!==255)?F.m.map(m=>m===255?null:whole(m)):null};if(fc.size>60000)fc.clear();fc.set(k,r);return r;}
   const keys=[...new Set(['generic1.bmp',...list.filter(m=>m&&m.kind==='bitmap'&&files.has(m.file)).map(m=>m.file)])];
-  function picture(name){const b=files.get(name);if(!b)return null;const bm=R.bitmap(b),P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}return {w:bm.w,h:bm.h,rgba:img};}
+  function picture(name){const b=files.get(name);if(!b)return null;const bm=R.bitmap(b);if(bm.rgba)return {w:bm.w,h:bm.h,rgba:new Uint8Array(bm.rgba)};const P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}return {w:bm.w,h:bm.h,rgba:img};}
   return {n:g.n,nd:g.nd,cell,height:H,square,square2,fine:map.fine?fine:null,keys,picture,season:base};}
 function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFlyLand||require('../flight/land.js'),built=LAND.build(THREE,G),{group,heightAt,size}=built,cell=G.cell,base=G.season;
   return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,season:base,land:built,

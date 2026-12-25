@@ -60,7 +60,11 @@ function bitmap(bytes){const b=asBytes(bytes);
   if(tag(b,0)==='PBMP'){let p=8,w=0,h=0,data=null;while(p+8<=b.length){const t=tag(b,p),s=U32(b,p+4);if(t==='head'){w=U32(b,p+12);h=U32(b,p+16);}else if(t==='data'&&!data)data=b.subarray(p+8,p+8+s);p+=8+s;}
     const stride=(w+3)&~3;if(!data||data.length<stride*(h-1)+w)throw new Error('This picture could not be read.');
     let px=data;if(stride!==w){px=new Uint8Array(w*h);for(let y=0;y<h;y++)px.set(data.subarray(y*stride,y*stride+w),y*w);}else px=data.subarray(0,w*h);return {w,h,px};}
-  if(b[0]===66&&b[1]===77){const off=U32(b,10),w=I32(b,18),hh=I32(b,22),h=Math.abs(hh),bits=U16(b,28),stride=(w+3)&~3;if(bits!==8)throw new Error('Only 8-bit pictures are read here.');
+  if(b[0]===66&&b[1]===77){const off=U32(b,10),w=I32(b,18),hh=I32(b,22),h=Math.abs(hh),bits=U16(b,28),stride=(w+3)&~3;
+    if(bits===24||bits===32){/* a mod's true-colour picture (PLas has one): its colours as they are, in rgba; px all 1, so nothing in it is see-through */
+      const B=bits/8,st=(w*B+3)&~3,rgba=new Uint8Array(w*h*4);for(let y=0;y<h;y++){const src=off+(hh>0?h-1-y:y)*st;for(let x=0;x<w;x++){const i=src+x*B,o=(y*w+x)*4;rgba[o]=b[i+2];rgba[o+1]=b[i+1];rgba[o+2]=b[i];rgba[o+3]=255;}}
+      return {w,h,px:new Uint8Array(w*h).fill(1),rgba};}
+    if(bits!==8)throw new Error('Only 8-, 24- and 32-bit pictures are read here.');
     const px=new Uint8Array(w*h);for(let y=0;y<h;y++){const src=off+(hh>0?h-1-y:y)*stride;px.set(b.subarray(src,src+w),y*w);}
     const pal=new Uint8Array(1024);for(let i=0;i<256;i++){pal[i*4]=b[54+i*4+2];pal[i*4+1]=b[54+i*4+1];pal[i*4+2]=b[54+i*4];pal[i*4+3]=255;}return {w,h,px,pal};}
   throw new Error('This picture is in a form this reader does not know.');}

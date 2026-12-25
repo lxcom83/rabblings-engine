@@ -53,7 +53,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   const read=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
   let vol;try{vol=RB().vol(await read('RBSHELL.VOL'));}catch(e){console.warn(e);return null;}
   const pal=n=>{const b=vol.get(n);return b?RB().palette(b):null;};
-  const draw=(c,pic,p,x=0,y=0)=>{const g=c.getContext('2d'),im=g.createImageData(pic.w,pic.h);for(let i=0;i<pic.w*pic.h;i++){const k=pic.px[i]*4;im.data[i*4]=p[k];im.data[i*4+1]=p[k+1];im.data[i*4+2]=p[k+2];im.data[i*4+3]=255;}g.putImageData(im,x,y);};
+  const draw=(c,pic,p,x=0,y=0)=>{const g=c.getContext('2d'),im=g.createImageData(pic.w,pic.h);if(pic.rgba)im.data.set(pic.rgba);else for(let i=0;i<pic.w*pic.h;i++){const k=pic.px[i]*4;im.data[i*4]=p[k];im.data[i*4+1]=p[k+1];im.data[i*4+2]=p[k+2];im.data[i*4+3]=255;}g.putImageData(im,x,y);};
   const canvasOf=(pic,p)=>{const c=el('canvas');c.width=pic.w;c.height=pic.h;draw(c,pic,p);return c;};
   style();
   const S=el('div',null,{id:'rbshell'}),box=el('div',null,{className:'box'}),sc=el('canvas',null,{className:'sc',width:640,height:480}),layer=el('div','position:absolute;inset:0');

@@ -18,7 +18,7 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
   function texture(name,clear,auto){const key=name+(clear?'#':'')+(auto?'*':'');if(tex.has(key))return tex.get(key);let t=null;
     const b=files.get(name);if(b){let bm=null;try{bm=R.bitmap(b);}catch(e){bm=null;}
       if(bm){if(auto&&!clear&&bm.px.indexOf(0)>=0)clear=true;   /* colour 0 is see-through in the pictures that are not a plane's paint (struts, windscreen frames, the cockpit's front); in the paint it is dark paint */
-        const P=bm.pal||pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=clear&&c===0?0:255;}
+        const P=bm.pal||pal,img=bm.rgba?new Uint8Array(bm.rgba):new Uint8Array(bm.w*bm.h*4);if(!bm.rgba)for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=clear&&c===0?0:255;}
         t=new THREE.DataTexture(img,bm.w,bm.h,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.minFilter=clear?THREE.NearestFilter:THREE.LinearMipmapLinearFilter;t.generateMipmaps=!clear;t.flipY=false;t.needsUpdate=true;
         if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.userData={w:bm.w,h:bm.h,cut:!!clear};}}
     tex.set(key,t);return t;}
@@ -35,6 +35,31 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       t=new THREE.DataTexture(img,w,h,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.flipY=false;t.needsUpdate=true;
       if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.userData={w,h,cut};}
     tex.set(key,t);return t;}
+  /* the cockpit for the Rabblings look: its own pictures four times the size, by Scale2x twice (each pixel's stair-steps rounded
+     where a clean edge runs through it) and then smoothed, so a mod's painted cockpit is sharp and smooth up close rather than
+     blocky or blurred. The same light as Classic: only the picture changes. */
+  function up2(img,w,h){const o=new Uint8Array(w*h*16),W=w*2,at=(x,y)=>((y<0?0:y>=h?h-1:y)*w+(x<0?0:x>=w?w-1:x))*4,
+      eq=(i,j)=>img[i]===img[j]&&img[i+1]===img[j+1]&&img[i+2]===img[j+2]&&img[i+3]===img[j+3],
+      put=(X,Y,i)=>{const k=(Y*W+X)*4;o[k]=img[i];o[k+1]=img[i+1];o[k+2]=img[i+2];o[k+3]=img[i+3];};
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const P=at(x,y),A=at(x,y-1),B=at(x+1,y),C=at(x-1,y),D=at(x,y+1);
+      put(2*x,2*y,eq(C,A)&&!eq(C,D)&&!eq(A,B)?A:P);put(2*x+1,2*y,eq(A,B)&&!eq(A,C)&&!eq(B,D)?B:P);
+      put(2*x,2*y+1,eq(D,C)&&!eq(D,B)&&!eq(C,A)?C:P);put(2*x+1,2*y+1,eq(B,D)&&!eq(B,A)&&!eq(D,C)?D:P);}
+    return o;}
+  function soften(img,w,h){const o=new Uint8Array(img.length),K=[1,2,1];   /* a light 3 by 3 blur over the colours; the see-through ones keep out of it */
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(!img[i+3]){o[i]=img[i];o[i+1]=img[i+1];o[i+2]=img[i+2];continue;}let r=0,g=0,b=0,k=0;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=Math.min(w-1,Math.max(0,x+dx)),Y=Math.min(h-1,Math.max(0,y+dy)),j=(Y*w+X)*4;if(!img[j+3])continue;const q=K[dx+1]*K[dy+1];r+=img[j]*q;g+=img[j+1]*q;b+=img[j+2]*q;k+=q;}
+      o[i]=r/k;o[i+1]=g/k;o[i+2]=b/k;o[i+3]=img[i+3];}
+    return o;}
+  function sharp(name,clear,auto){const key=name+(clear?'#':'')+(auto?'*':'')+'^';if(tex.has(key))return tex.get(key);let t=null;const base=texture(name,clear,auto);
+    if(base){const {w,h,cut}=base.userData;let img=new Uint8Array(base.image.data),W=w,H=h;
+      if(w*h<=262144){img=up2(img,W,H);W*=2;H*=2;if(w*h<=65536){img=up2(img,W,H);W*=2;H*=2;}img=soften(img,W,H);}   /* four times up to 256 by 256, twice up to 512 by 512 */
+      t=new THREE.DataTexture(img,W,H,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=cut?THREE.LinearFilter:THREE.LinearMipmapLinearFilter;t.generateMipmaps=!cut;t.anisotropy=4;t.flipY=false;t.needsUpdate=true;
+      if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.userData={w:W,h:H,cut};}
+    tex.set(key,t);return t;}
+  function crisp(group,on){group.traverse(m=>{const L=m.isMesh&&m.userData.look;if(!L||!L.file)return;
+    if(!on){if(m.material!==L.classic)m.material=L.classic;return;}
+    if(!L.up){const t=sharp(L.file,L.clear,L.auto);L.up=t?L.classic.clone():L.classic;if(t){L.up.map=t;L.up.needsUpdate=true;}}
+    if(m.material!==L.up)m.material=L.up;});}
   function rabMaterial(L,phong){const M=phong?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial,c=L.classic;
     if(L.file){const t=smooth(L.file,L.clear,L.auto);if(!t)return c;const o={map:t,alphaTest:c.alphaTest?.4:0,side:c.side};if(phong&&!L.prop)Object.assign(o,{specular:new THREE.Color(.09,.085,.075),shininess:12});return new M(o);}
     const o={color:c.color.clone()};if(phong)Object.assign(o,{specular:new THREE.Color(.22,.22,.21),shininess:34});return new M(o);}
@@ -73,11 +98,11 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       if(frames.length){faces+=0;animations.push({frames,show(k){frames.forEach((f,i)=>f.visible=i===k%frames.length);}});}}
     group.userData.animations=animations;
     return {group,animations,info:{radius:sh.radius,faces,meshes:sh.meshes.length,points:sh.points}};}
-  return {texture,schemes,shine,
+  return {texture,schemes,shine,crisp,sharp,
     plane(id,opt={}){const d=opt.detail||0,sc=opt.scheme||schemes(id)[0]||'00',p=hex(id);
       const r=build('03'+p+'8'+hex(d,1)+'00.dts','03'+p+'9'+hex(d,1)+'00.dml',id,sc);
       if(r){r.group.userData.rbPlane={radius:r.info.radius,shine:(on,o)=>shine(r.group,on,o)};}return r;},
-    shape(name,list,id,scheme){return build(name,list,id,scheme);}};}
+    shape(name,list,id,scheme){const r=build(name,list,id,scheme);if(r)r.group.userData.rbPit={crisp:on=>crisp(r.group,on)};return r;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBModel=api;
 })(typeof window!=='undefined'?window:globalThis);
