@@ -19,7 +19,7 @@ const STYLES={c:'classic',r:'mm6',x:'mm6'};
    join    how far away other monsters still join a classic fight (squares; 1 = only those beside you)
    rest    how quickly the party recovers between swings in real time (x, lower is quicker)
    smart   whether monsters try to get round the party instead of queuing in front
-   all     whether those that go for everybody in the original (its data, hates 15) strike the whole party in the alt-combat system too */
+   all     whether those that go for everybody in the original (its data, hates 15) strike the whole party in both of our ways to fight too */
 /* (ours) who strikes everybody waits this many times longer for the next go: they act far oftener than a round of the original lets them.
    Measured against it: six Devils and a party of level 18, hurt 920 points there, 2947 here without the wait, 1079 with it (taking turns, Classic) */
 const ALLWAIT=2;
@@ -74,7 +74,7 @@ function create(ctx){
  /* those who go for everybody: whom they strike is the original's own rule (fight-rules.js, targets), the ones who are down with the rest; each hero has
     his own roll, saving throw, armour and protections. One line, one sound, every struck face */
  const FR=()=>window.XeenFightRules,strikesAll=f=>!!D().all&&!!FR()&&(f.st.hates|0)===15;
- function hitAll(f){const hit=[],fell=[];for(const m of FR().targets(f.st,party(),ctx.rand)){const was=m.hp>0,d=hitMember(f,m,false,true);if(d&&was)hit.push(m.name+' '+d);if(was&&m.hp<=0)fell.push(m.name);}
+ function hitAll(f,blocking){const hit=[],fell=[];for(const m of FR().targets(f.st,party(),ctx.rand)){const was=m.hp>0,d=hitMember(f,m,!!blocking&&blocking.has(m),true);if(d&&was)hit.push(m.name+' '+d);if(was&&m.hp<=0)fell.push(m.name);}
   ctx.toast(hit.length?f.name+' hits '+hit.join(', ')+(fell.length?' - down: '+fell.join(', '):''):f.name+' misses everyone.');return hit.length;}
  function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
   if(dmg&&f.sp&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}   /* a blow wakes a sleeper */
@@ -154,7 +154,7 @@ function create(ctx){
     if(!foes.some(f=>f.hp>0)){const r=reward(foes);await ctx.choose('Victory!','The party wins: '+(r.text||'nothing more')+'.',['Carry on']);break;}
     for(const f of foes){if(f.hp<=0)continue;for(let a=0;a<Math.max(1,f.st.attacks);a++){const u=up();if(!u.length)break;
      if(a===0&&stays(f.sp.userData))break;if(f.sp.userData.held>0)break;
-     const m=u[Math.floor(Math.random()*u.length)];attacked(f.sp);hitMember(f,m,blocking.has(m));await wait(450);if(gen!==game.gen)return;}}
+     const m=u[Math.floor(Math.random()*u.length)];attacked(f.sp);if(strikesAll(f))hitAll(f,blocking);else hitMember(f,m,blocking.has(m));await wait(450);if(gen!==game.gen)return;}}
     if(!up().length){if(back){back();back=null;}await ctx.partyFalls(gen);break;}}
   }finally{if(back)back();game.busy=false;}}
 

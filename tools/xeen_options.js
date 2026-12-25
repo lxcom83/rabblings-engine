@@ -15,7 +15,7 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 |---|---|---|---|
 ${w.XeenSettings.OPTS.map(o=>`| \`${o.k}\` | ${cell(o.name)} | ${cell(o.c)} | ${cell(o.r)} |`).join('\n')}
 
-\`diff\`, the difficulty, is one of ${Object.keys(D).map(k=>`\`${k}\` (${D[k].name})`).join(', ')}. With \`fight: r\`, monsters whose \`hates\` is 15 (they go for everybody) strike the whole party on \`classic\` and \`expert\`, one hero on \`story\` and \`adventurer\`. \`wide\` counts only with \`screen: r\`, \`torch\` only with \`light: r\`, \`foes\` only with \`fight: c\`.
+\`diff\`, the difficulty, is one of ${Object.keys(D).map(k=>`\`${k}\` (${D[k].name})`).join(', ')}. Monsters whose \`hates\` is 15 (they go for everybody) strike the whole party on \`classic\` and \`expert\`, one hero on \`story\` and \`adventurer\`. \`wide\` counts only with \`screen: r\`, \`torch\` only with \`light: r\`, \`foes\` only with \`fight: c\`.
 `;}
 module.exports={text,OUT};
 if(require.main===module){fs.writeFileSync(OUT,text());console.log('wrote '+OUT);}

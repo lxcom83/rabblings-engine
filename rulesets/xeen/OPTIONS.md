@@ -22,4 +22,4 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 | `keys` | Keys | Xeen keys | Alt-combat keys |
 | `wide` | Full screen layout | Toolbar | Widescreen |
 
-`diff`, the difficulty, is one of `story` (Story), `adventurer` (Adventurer), `classic` (Classic), `expert` (Expert). With `fight: r`, monsters whose `hates` is 15 (they go for everybody) strike the whole party on `classic` and `expert`, one hero on `story` and `adventurer`. `wide` counts only with `screen: r`, `torch` only with `light: r`, `foes` only with `fight: c`.
+`diff`, the difficulty, is one of `story` (Story), `adventurer` (Adventurer), `classic` (Classic), `expert` (Expert). Monsters whose `hates` is 15 (they go for everybody) strike the whole party on `classic` and `expert`, one hero on `story` and `adventurer`. `wide` counts only with `screen: r`, `torch` only with `light: r`, `foes` only with `fight: c`.
