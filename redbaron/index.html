@@ -12,13 +12,13 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #bar select,#bar button{background:#151a20;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:5px 8px;font:inherit}
 #bar button.on{background:#d8b25a;color:#201a0c}
 #flybar{position:fixed;right:56px;top:8px;display:flex;gap:8px;z-index:3}#flybar button{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 10px;font:inherit}
-#touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}#firebtn{position:absolute;right:24px;bottom:240px;width:84px;height:84px;border-radius:50%;background:#7a2020cc;color:#fff;border:2px solid #d8b25a;font:bold 16px system-ui;pointer-events:auto;touch-action:none}#thr{position:absolute;right:18px;bottom:60px;width:160px;transform:rotate(-90deg);transform-origin:right bottom;pointer-events:auto}
+#touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}#pauseb{position:absolute;right:24px;top:60px;pointer-events:auto;padding:8px 14px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888}#pauseb.on{background:#a70c}#firebtn{position:absolute;right:24px;bottom:240px;width:84px;height:84px;border-radius:50%;background:#7a2020cc;color:#fff;border:2px solid #d8b25a;font:bold 16px system-ui;pointer-events:auto;touch-action:none}#thr{position:absolute;right:18px;bottom:60px;width:160px;transform:rotate(-90deg);transform-origin:right bottom;pointer-events:auto}
 #hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#cde;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000}
 </style></head><body>
 <canvas id="view"></canvas>
-<div id="bar" hidden><select id="plane" title="Which plane"></select><select id="scheme" title="Paint"></select><select id="detail" title="Detail"><option value="0">Fine</option><option value="1">Less</option><option value="2">Rough</option><option value="3">Far</option></select><button id="spin" class="on" title="Turn the plane slowly">Turn</button><select id="map" title="Which map to fly over"></select><select id="mission" title="Free flight, or a fight with two of the other side"><option value="dog1">Dogfight: one enemy</option><option value="dog2">Dogfight: two enemies</option><option value="free">Free flight</option></select><button id="fly" title="Fly this plane over the map">Fly</button></div>
+<div id="bar" hidden><select id="plane" title="Which plane"></select><select id="scheme" title="Paint"></select><select id="detail" title="Detail"><option value="0">Fine</option><option value="1">Less</option><option value="2">Rough</option><option value="3">Far</option></select><button id="spin" class="on" title="Turn the plane slowly">Turn</button><select id="map" title="Which map to fly over"></select><select id="mission" title="Free flight or a dogfight"><option value="dog1">Dogfight: one enemy</option><option value="dog2">Dogfight: two enemies</option><option value="free">Free flight</option></select><button id="fly" title="Fly this plane over the map">Fly</button></div>
 <div id="flybar" hidden><button id="back" title="Back to the hangar (Escape)">Hangar</button><button id="viewb" title="Cockpit or outside (C)">View</button><button id="again" hidden title="Fly again (R)">Again</button></div>
-<div id="touch" hidden><div id="stick" title="Stick: drag to steer"></div><input id="thr" type="range" min="0" max="100" value="80" title="Throttle"><button id="firebtn" title="Fire">Fire</button></div>
+<div id="touch" hidden><div id="stick" title="Stick: drag to steer"></div><input id="thr" type="range" min="0" max="100" value="80" title="Throttle"><button id="firebtn" title="Fire">Fire</button><button id="pauseb" title="Pause">Pause</button></div>
 <div id="load"><h2>Red Baron 3D</h2><div id="loadbox"></div><p id="loadmsg"></p></div>
 <div id="hud"></div>
 <script src="../lib/clock.js?v=20261225k"></script>
@@ -29,10 +29,10 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../mod/mods.js"></script>
 <script src="../ui/options.js?v=20261225k"></script>
 <script src="../ui/loadscreen.js?v=20261225k"></script>
-<script src="rbfiles.js?v=20261225m"></script>
-<script src="rbmodel.js?v=20261225m"></script>
-<script src="rbted.js?v=20261225m"></script>
-<script src="rbfly.js?v=20261225m"></script>
-<script src="rbfight.js?v=20261225m"></script>
-<script src="rbmain.js?v=20261225m"></script>
+<script src="rbfiles.js?v=20261225r"></script>
+<script src="rbmodel.js?v=20261225r"></script>
+<script src="rbted.js?v=20261225r"></script>
+<script src="rbfly.js?v=20261225r"></script>
+<script src="rbfight.js?v=20261225r"></script>
+<script src="rbmain.js?v=20261225r"></script>
 </body></html>

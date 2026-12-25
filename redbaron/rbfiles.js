@@ -105,7 +105,7 @@ function shape(bytes){const b=asBytes(bytes);if(U16(b,2)!==20||(U16(b,0)!==101&&
   const meshes=[],points=[],sprites=[];
   const sphere=o=>({r:F32(b,o),x:F32(b,o+4),y:F32(b,o+8),z:F32(b,o+12)});
   function obj(p,part,depth){const t=U16(b,p),size=U32(b,p+4),body=p+8,end=body+size;
-    if(t===43){const nv=U32(b,body+28),nt=U32(b,body+32),nf=U32(b,body+36);let q=body+40;
+    if(t===43){const nv=U32(b,body+28),nt=U32(b,body+32),nf=U32(b,body+36);let q=body+40;if(q+nv*24+nt*8+nf*48>end||end>b.length)throw new Error('This shape could not be read.');
       const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nt*2);
       for(let i=0;i<nv;i++,q+=24){pos[i*3]=F32(b,q);pos[i*3+1]=F32(b,q+4);pos[i*3+2]=F32(b,q+8);nor[i*3]=F32(b,q+12);nor[i*3+1]=F32(b,q+16);nor[i*3+2]=F32(b,q+20);}
       for(let i=0;i<nt;i++,q+=8){uv[i*2]=F32(b,q);uv[i*2+1]=F32(b,q+4);}
