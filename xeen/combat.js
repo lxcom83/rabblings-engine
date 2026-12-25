@@ -18,12 +18,13 @@ const STYLES={c:'classic',r:'mm6',x:'mm6'};
    dmg     how hard their hits land (x)
    join    how far away other monsters still join a classic fight (squares; 1 = only those beside you)
    rest    how quickly the party recovers between swings in real time (x, lower is quicker)
-   smart   whether monsters try to get round the party instead of queuing in front */
+   smart   whether monsters try to get round the party instead of queuing in front
+   all     whether those that go for everybody in the original (its data, hates 15) strike the whole party in the alt-combat system too */
 const DIFF={
- story:     {name:'Story',     engage:2,pace:900,swing:1.4, dmg:0.6, join:1,rest:0.8, smart:false},
- adventurer:{name:'Adventurer',engage:3,pace:750,swing:1.2, dmg:0.8, join:1,rest:0.9, smart:false},
- classic:   {name:'Classic',   engage:3,pace:650,swing:1,   dmg:1,   join:1,rest:1,   smart:false},
- expert:    {name:'Expert',    engage:4,pace:500,swing:0.85,dmg:1.15,join:2,rest:1.1, smart:true}};
+ story:     {name:'Story',     engage:2,pace:900,swing:1.4, dmg:0.6, join:1,rest:0.8, smart:false,all:false},
+ adventurer:{name:'Adventurer',engage:3,pace:750,swing:1.2, dmg:0.8, join:1,rest:0.9, smart:false,all:false},
+ classic:   {name:'Classic',   engage:3,pace:650,swing:1,   dmg:1,   join:1,rest:1,   smart:false,all:true},
+ expert:    {name:'Expert',    engage:4,pace:500,swing:0.85,dmg:1.15,join:2,rest:1.1, smart:true, all:true}};
 function create(ctx){
  const {S,player,game}=ctx,wait=ms=>new Promise(r=>XeenClock.later(r,ms)),now=()=>XeenClock.now();
  const style=()=>STYLES[ctx.set('fight')]||'classic',D=()=>DIFF[ctx.set('diff')]||DIFF.classic;
@@ -65,8 +66,13 @@ function create(ctx){
  /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
  const SPELL_SFX=['pow1','spell001','fire','elecspel','splash3','hiss','photon'];
  function powOf(m){const d=ctx.weaponDie?ctx.weaponDie(m):4;return 'pow'+Math.max(1,Math.min(5,Math.round((d||4)/2.4)));}
- function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;if(ctx.hurtHero)ctx.hurtHero(m,dmg);else m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict&&!(ctx.monsterStrike&&ctx.gameRules&&ctx.gameRules()))ctx.afflict(m,f.st.special);if(ctx.heroHurt)ctx.heroHurt(m,dmg);
-  ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
+ function hitMember(f,m,blocking,quiet){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;if(ctx.hurtHero)ctx.hurtHero(m,dmg);else m.hp=Math.max(0,m.hp-dmg);if(m.hp>0&&ctx.afflict&&!(ctx.monsterStrike&&ctx.gameRules&&ctx.gameRules()))ctx.afflict(m,f.st.special);if(ctx.heroHurt)ctx.heroHurt(m,dmg);
+  if(!quiet)ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
+ /* those who go for everybody: whom they strike is the original's own rule (fight-rules.js, targets), the ones who are down with the rest; each hero has
+    his own roll, saving throw, armour and protections. One line, one sound, every struck face */
+ const FR=()=>window.XeenFightRules,strikesAll=f=>!!D().all&&!!FR()&&(f.st.hates|0)===15;
+ function hitAll(f){const hit=[],fell=[];for(const m of FR().targets(f.st,party(),ctx.rand)){const was=m.hp>0,d=hitMember(f,m,false,true);if(d&&was)hit.push(m.name+' '+d);if(was&&m.hp<=0)fell.push(m.name);}
+  ctx.toast(hit.length?f.name+' hits '+hit.join(', ')+(fell.length?' - down: '+fell.join(', '):''):f.name+' misses everyone.');return hit.length;}
  function memberStrikes(m,f){let dmg=memberHit(m,f);if(dmg&&ctx.resisted&&!(ctx.gameRules&&ctx.gameRules()))dmg=ctx.resisted(f.st,0,dmg);   /* physical resistance */
   if(dmg&&f.sp&&f.sp.userData.asleep){f.sp.userData.held=0;f.sp.userData.asleep=false;}   /* a blow wakes a sleeper */
   if(!dmg){sfx('miss');ctx.toast(m.name+' misses.');return;}sfx(powOf(m));
@@ -181,7 +187,7 @@ function create(ctx){
   if(u.gx===gx&&u.gy===gy)return;glides.set(sp,{fx:fx0,fz:fz0,tx:sp.position.x,tz:sp.position.z,t:0,d:Math.max(.3,D().pace/1000*.9)});sp.position.x=fx0;sp.position.z=fz0;}
  function stepGlides(dt){for(const [sp,g] of glides){g.t=Math.min(1,g.t+dt/g.d);const x=g.fx+(g.tx-g.fx)*g.t,z=g.fz+(g.tz-g.fz)*g.t;
   sp.position.x=x;sp.position.z=z;const b=ctx.groundY(x,z);if(sp.userData.anim)sp.userData.anim.base=b;sp.position.y=b+sp.scale.y/2;if(g.t>=1)glides.delete(sp);}}
- function partyHit(f,m,sp){if(M.fallen||m.hp<=0)return;attacked(sp);const d=hitMember(f,m,false);if(d){const F=FX();if(F)F.hurt();}else ctx.toast(f.name+' misses '+m.name+'.');
+ function partyHit(f,m,sp){if(M.fallen||m.hp<=0)return;attacked(sp);const all=strikesAll(f),d=all?hitAll(f):hitMember(f,m,false);if(d){const F=FX();if(F)F.hurt();}else if(!all)ctx.toast(f.name+' misses '+m.name+'.');
   if(!up().length){M.fallen=true;if(M.turns)leaveTurns();game.busy=true;ctx.partyFalls(game.gen);return;}
   if(M.turns&&Q.cur&&!able(Q.cur)){Q.cur=null;XeenClock.cancel(Q.timer);Q.timer=XeenClock.later(advance,300);}}   /* the hero whose turn it was went down */
  function monsterShoots(sp){const f=foeOf(sp),ms=up(),F=FX();if(!ms.length||!F)return;const m=ms[Math.floor(Math.random()*ms.length)];
