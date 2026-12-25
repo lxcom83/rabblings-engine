@@ -32,5 +32,8 @@ shows which parts it really shares.
 
 ## Aces Over Europe
 
-Dynamix, 1993, the first 3Space engine (DOS). Its files are older than Red Baron 3D's 3Space 2.5. Its pictures and
-palettes may be close to Red Baron's, but its shapes and maps will need their own readers. Everything above is shared as is.
+Dynamix, 1993, the first 3Space engine (DOS). Its readers are in `aces/` (`aoefiles.js` `RabAces`, `aoemodel.js`
+`RabAcesModel`; layouts in `aces/FORMATS.md`). It shares Dynamix's packing with Red Baron 3D (`dynamix/files.js` `RabDyn`)
+and none of the file layouts. Its shapes become Three.js groups in metres, its flat ground of coloured polygons becomes
+squares of picture for `ground.js`, and the game's own aircraft table gives `plane.js` each aircraft's top speed and climb.
+Everything above is shared as is.
