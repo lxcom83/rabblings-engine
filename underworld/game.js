@@ -190,7 +190,7 @@ class Game{
     if(this.ui.book&&t.length>60)this.ui.book(this.describe(o),t);else this.say(t||this.describe(o));this.fire(o,T_LOOK);return true;}
   eat(o,c){const P=this.P,S=this.R.survival,uw2=this.G.uw2;let n=c.nutrition||10;if(P.hunger+Math.max(0,n)>S.hunger_max+20){this.say(this.t1(uw2?140:126));return false;}
     if(c.use==='drink'||n<0){this.say(c.name.includes('water')?this.t1(uw2?252:237):c.name.includes('ale')?this.t1(uw2?254:239):this.t1(uw2?253:238));P.hunger=clamp(P.hunger+Math.max(4,n),0,S.hunger_max);}
-    else{P.hunger=clamp(P.hunger+n,0,S.hunger_max);const e=this.enchantOf(o);if(e&&e.spell)this.effect(e.spell,{free:true});this.say('The '+c.name+(uw2?' '+this.t1(187+clamp(Math.floor(o.quality/13),0,4)):' '+this.t1(172+clamp(Math.floor(o.quality/13),0,4))));}
+    else{P.hunger=clamp(P.hunger+n,0,S.hunger_max);const e=this.enchantOf(o);if(e&&e.spell)this.effect(e.spell,{free:true});/* the first game: "That loaf of bread tasted pretty good." (DOSBox, level 1, the loaf at 3, 34 eaten from the pack; hunger 192 to 208, its nutrition 16); ours said "The" */this.say((uw2?'The ':'That ')+c.name+(uw2?' '+this.t1(187+clamp(Math.floor(o.quality/13),0,4)):' '+this.t1(172+clamp(Math.floor(o.quality/13),0,4))));}
     return this.consume(o);}
   magicItem(o,c){const e=this.enchantOf(o),uw2=this.G.uw2;if(c.use==='potion')this.say(this.t1(uw2?255:240));else this.say(this.t1(uw2?230:215));
     if(c.use==='wand'){const s=this.kids(o).find(k=>k.id===288);if(s){if(s.quality<=0){o.id+=4;this.say(this.t1(uw2?139:125));this.ui.changed('inv');return true;}s.quality--;}}
