@@ -298,8 +298,7 @@ function create(ctx){
   if(!on){if(rail)rail.style.display='none';document.body.classList.remove('turnrail');return;}
   if(!rail){rail=document.createElement('div');rail.id='turnrail';document.body.appendChild(rail);}
   const url=n=>window.RabSkin?RabSkin.url('turn',n):'';rail.style.backgroundImage='url('+url('rail')+')';
-  /* below the toolbar when it shows; messages move down below the strip */
-  const bar=document.getElementById('bar'),bb=bar&&bar.offsetParent?bar.getBoundingClientRect().bottom:0;rail.style.top=Math.round(bb+8)+'px';
+  rail.style.top='8px';   /* messages move down below the strip */
   document.body.classList.add('turnrail');document.body.style.setProperty('--railb',Math.round(rail.getBoundingClientRect().bottom+20)+'px');
   const list=order().slice(0,8),sig=list.map(a=>(a.uuid||a.name)+(a.userData?'':thumbOf(a)?'+':'-')).join('|');if(sig===rail.dataset.sig&&rail.style.display!=='none')return;rail.dataset.sig=sig;rail.innerHTML='';
   list.forEach((a,i)=>{const mon=!!a.userData,s=document.createElement('div');s.className='slot'+(i===0?' now':'')+(mon?' mon':'');
@@ -317,12 +316,8 @@ function create(ctx){
   if(!show){el.style.display='none';if(M.inFight&&!M.quietAt)M.quietAt=now();if(M.quietAt&&now()-M.quietAt>10000)M.inFight=false;return;}M.quietAt=0;const act=who();
   /* the key reminders show for the first few fights, then step aside (Might and Magic VI shows none) */
   if(!M.inFight){M.inFight=true;M.fights=(+window.XeenSettings.get('fights',0)||0)+1;window.XeenSettings.keep('fights',M.fights);}
-  const hints=(M.fights||1)<=3||M.turns,wide=B.contains('lay-wide');
-  if(!hints&&(wide||frame)){el.style.display='none';return;}
-  const head=M.turns?(Q.cur?'Turn-based: '+esc(Q.cur.name)+'\'s turn':'Turn-based: the monsters act'):'Real time';
-  if(frame){el.innerHTML='<div class="h">'+(M.turns?(Q.cur?esc(Q.cur.name)+'\'s turn':'The monsters act'):'Real time<span class="k">&nbsp;· '+(ctx.set('keys')==='r'?'A':'Enter')+' attacks</span><span class="tc">&nbsp;· tap a monster</span>')+'</div>';el.style.display='block';return;}   /* the faces and gems are there already */
-  el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · '+(ctx.set('keys')==='r'?'A/click: attack · S/right-click: Quick Spell · C: spells · Tab: next hero · '+(M.turns?'Enter or Esc: real time · X: wait':'Enter: turns'):'Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns'))+'</span><span class="tc"> · the attack button, or tap a monster</span></div>'+
-   party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+esc(m.name)+' '+(m.hp>0?esc(m.hp+'/'+m.maxHp):'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+esc(m.quick):'')+'</span>';}).join('');
+  if(!frame||!((M.fights||1)<=3||M.turns)){el.style.display='none';return;}   /* the bronze screens say it in their own strip */
+  el.innerHTML='<div class="h">'+(M.turns?(Q.cur?esc(Q.cur.name)+'\'s turn':'The monsters act'):'Real time<span class="k">&nbsp;· '+(ctx.set('keys')==='r'?'A':'Enter')+' attacks</span><span class="tc">&nbsp;· tap a monster</span>')+'</div>';   /* the faces and gems are there already */
   el.style.display='block';}
 
  /* called every frame by the page; true while the view is turning (moving waits) */

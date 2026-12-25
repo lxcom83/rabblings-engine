@@ -6,7 +6,7 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 
 | Option | What it is | `c` | `r` |
 |---|---|---|---|
-| `screen` | Screen layout | Xeen frame | Full screen |
+| `screen` | Screen layout | Xeen frame | Panels |
 | `art` | Pictures | Original | Sharper |
 | `look` | Looking | Fixed | Free look |
 | `move` | Moving | By square | Free walk |
@@ -20,6 +20,7 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 | `face` | When something attacks | Turn to face | Show where |
 | `films` | Films and title screen | Shown | Skipped |
 | `keys` | Keys | Xeen keys | Alt-combat keys |
-| `wide` | Full screen layout | Toolbar | Panels |
 
-`diff`, the difficulty, is one of `story` (Story), `adventurer` (Adventurer), `classic` (Classic), `expert` (Expert). `wide` counts only with `screen: r`, `torch` only with `light: r`, `foes` only with `fight: c`.
+`diff`, the difficulty, is one of `story` (Story), `adventurer` (Adventurer), `classic` (Classic), `expert` (Expert). `panels`, how the panels stand (it counts only with `screen: r`), is `framed` or `floating`. `torch` counts only with `light: r`, `foes` only with `fight: c`.
+
+Retired, and still read: `wide` (Full screen layout). Its `c`, the toolbar, now means `panels: floating`, its `r` `panels: framed`.

@@ -15,7 +15,9 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 |---|---|---|---|
 ${w.XeenSettings.OPTS.map(o=>`| \`${o.k}\` | ${cell(o.name)} | ${cell(o.c)} | ${cell(o.r)} |`).join('\n')}
 
-\`diff\`, the difficulty, is one of ${Object.keys(D).map(k=>`\`${k}\` (${D[k].name})`).join(', ')}. \`wide\` counts only with \`screen: r\`, \`torch\` only with \`light: r\`, \`foes\` only with \`fight: c\`.
+\`diff\`, the difficulty, is one of ${Object.keys(D).map(k=>`\`${k}\` (${D[k].name})`).join(', ')}. \`panels\`, how the panels stand (it counts only with \`screen: r\`), is \`framed\` or \`floating\`. \`torch\` counts only with \`light: r\`, \`foes\` only with \`fight: c\`.
+
+Retired, and still read: \`wide\` (Full screen layout). Its \`c\`, the toolbar, now means \`panels: floating\`, its \`r\` \`panels: framed\`.
 `;}
 module.exports={text,OUT};
 if(require.main===module){fs.writeFileSync(OUT,text());console.log('wrote '+OUT);}

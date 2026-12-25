@@ -1,5 +1,6 @@
-/* World of Xeen on a phone. One set of places for both ways of holding it and both looks: the original's own stone, cut at run time out of the player's
-   files (nothing of it is kept or shipped), and the shared bronze skin. Tablets and computers are not touched. Our own code.
+/* World of Xeen on a phone, and in the original's look on a tablet held upright. One set of places for both ways of holding it and both looks: the original's own stone, cut at run time out of the player's
+   files (nothing of it is kept or shipped), and the shared bronze skin. Other tablets and computers
+   have wide.js, or the original's frame whole. Our own code.
    Upright, from the top: purse, heroes, view, one line of words, and a dock with movement, actions and map. Sideways: heroes left, view, buttons right.
    The page and layout.js hand in what this needs (ctx); it reaches into nothing else of the page.
      const ph=XeenPhone.create(ctx); ph.on(), ph.viewRect(), ph.rect() (where the 320 by 200 frame lies), ph.place(), ph.draw(force), ph.mapSize(big), ph.heroes(i) */
@@ -7,8 +8,24 @@
 'use strict';
 const VIEW={x:8,y:8,w:216,h:132},CUT=232,TOP=148,TALL=52;   /* the frame's left part: the view with its stone (232 by 148), the faces under it (232 by 52) */
 const FACES=[9,45,81,117,153,189];
+/* a tablet held upright, clearly taller than wide */
+const tall=(W,H)=>Math.min(W,H)>500&&H>=W*1.15;
+/* the stone on such a tablet. Every dot of the original's pictures is a whole or a half pixel wide, and high (1.2 times as much, as near as that goes), so that they stay even */
+const half=v=>Math.floor(v*2+1e-6)/2,high=s=>Math.round(s*2.4)/2;
+function tablet(W,H,win,r){const top=64,line=32,o={up:true,look:'stone',tab:true,cols:6};
+ let u=half(W/CUT);while(u>1&&(TOP+TALL)*high(u)+top+line+226>H)u-=.5;const v=high(u),w=CUT*u,x=Math.floor((W-w)/2),hh=TALL*v,vh=TOP*v,at=top+hh+vh;
+ o.u=u;o.v=v;o.purse=r(x,0,w-72,top);o.badge=r(x+w-72,0,72,top);o.heroes=r(x,top,w,hh);o.stone=r(x,top+hh,w,vh);o.line=r(0,at,W,line);const d=o.dock=r(0,at+line,W,H-at-line),g=10;
+ /* the keys: arrows, the stone with the game's name (or the map), and the nine, close together; the nine and the stone over the arrows where there is height for it */
+ const plan=(s,stack)=>{const kw=24*s,kh=20*high(s),rows=stack?5:3,room=W-4*g-(stack?3:6)*kw;let m=half(room/79);while(m>1&&63*high(m)>3*kh)m-=.5;return {s,kw,kh,mw:79*m,mh:63*high(m),ok:rows*kh+(stack?24:14)<=d.h&&m>=1.5&&79*m<=room};};
+ const best=stack=>{for(let s=4.5;s>=2;s-=.5){const q=plan(s,stack);if(q.ok)return q;}return null;};let a=best(false),b=best(true);const stack=!!b&&(!a||b.s>a.s),q=stack?b:a||plan(2,false),nw=3*q.kw,nh=3*q.kh,ph=2*q.kh;
+ o.key=q.kh;const all=stack?nw+g+q.mw:2*nw+2*g+q.mw,x0=(W-all)/2,y0=d.y+(d.h-(stack?nh+g+ph:nh))/2;
+ if(stack){o.acts=r(x0,y0,nw,nh);o.map=r(x0+nw+g,y0+(nh-q.mh)/2,q.mw,q.mh);o.pad=r((W-nw)/2,y0+nh+g,nw,ph);const ww=Math.min(120,(W-nw)/2-2*g);o.wait=r(o.pad.x-g-ww,o.pad.y+q.kh/2,ww,q.kh);o.quick=r(o.pad.x+nw+g,o.pad.y+q.kh/2,ww,q.kh);}
+ else{o.pad=r(x0,y0+q.kh,nw,ph);o.wait=r(x0,y0,nw/2-2,q.kh-4);o.quick=r(x0+nw/2+2,y0,nw/2-2,q.kh-4);o.map=r(x0+nw+g,y0+(nh-q.mh)/2,q.mw,q.mh);o.acts=r(x0+nw+2*g+q.mw,y0,nw,nh);}
+ o.frame=null;if(win){let s=half(W/320);while(s>1&&200*high(s)+top+line+220>H)s-=.5;const fw=320*s,fh=200*high(s);o.frame=r((W-fw)/2,top,fw,fh);o.heroes=null;o.line=r(0,top+fh,W,line);o.keys=r(0,top+fh+line,W,H-top-fh-line);}else o.keys=o.dock;
+ const f=o.frame,s=o.stone;o.view=f?r(f.x+VIEW.x*f.w/320,f.y+VIEW.y*f.h/200,VIEW.w*f.w/320,VIEW.h*f.h/200):r(s.x+VIEW.x*u,s.y+VIEW.y*v,VIEW.w*u,VIEW.h*v);return o;}
 /* ---------- the places, from the size of the window alone (tests/xeen.js tries many). look: 'stone' | 'bronze'; win: one of the original's windows is up ---------- */
 function places(W,H,look,win){const up=H>=W,r=(x,y,w,h)=>({x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h)}),o={up,look};
+ if(look==='stone'&&tall(W,H))return tablet(W,H,win,r);
  if(look==='bronze'){
   if(up){const pad=Math.max(160,Math.min(200,Math.floor(W*.505),W-160)),dock=pad+14,line=40,purse=56,her=84,x=pad+13,w=W-x-7,ah=104;
    o.padW=pad;o.purse=r(0,0,W-64,purse);o.badge=r(W-64,0,64,purse);o.heroes=r(0,purse,W,her);o.cols=6;o.dock=r(0,H-dock,W,dock);o.line=r(0,H-dock-line,W,line);o.view=r(0,purse+her,W,H-dock-line-purse-her);
@@ -35,7 +52,7 @@ function places(W,H,look,win){const up=H>=W,r=(x,y,w,h)=>({x:Math.round(x),y:Mat
   const s=o.stone,f=o.frame;o.view=f?r(f.x+VIEW.x*f.w/320,f.y+VIEW.y*f.h/200,VIEW.w*f.w/320,VIEW.h*f.h/200):r(s.x+VIEW.x*o.u,s.y+VIEW.y*o.u*1.2,VIEW.w*o.u,VIEW.h*o.u*1.2);}
  return o;}
 const CSS=`
-body.phone #bar,body.phone #touch,body.phone #lay-menu,body.phone #lay-wide,body.phone #cbt,body.phone #info{display:none!important}
+body.phone #cbt,body.phone #info{display:none!important}
 #phone{position:absolute;inset:0;z-index:3;pointer-events:none;display:none;font:14px Georgia,"Times New Roman",serif;color:#efe2c4;user-select:none;-webkit-user-select:none}body.phone #phone{display:block}
 #phone>*{position:absolute;box-sizing:border-box;pointer-events:auto}#phone>.see{pointer-events:none}#phone .hero,#phone .acts button,#phone .keys button,#phone .key{font:inherit;color:inherit;padding:0;margin:0;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 #phone canvas{image-rendering:pixelated;display:block}
@@ -49,7 +66,6 @@ body.phone #mini{left:var(--mx)!important;top:var(--my)!important;width:var(--mw
 body.phone.map-big #mini{z-index:5!important;border:3px solid #8a6a3a!important;box-sizing:border-box}
 #msg.open~#phone .acts,#msg.open~#phone .pad,#msg.open~#phone .mapbox{opacity:.35;filter:grayscale(.6);pointer-events:none}#msg.open~#phone .pad *{pointer-events:none}
 body.phone #hit.left{background:linear-gradient(90deg,rgba(220,30,20,.33),transparent 10%)}body.phone #hit.right{background:linear-gradient(270deg,rgba(220,30,20,.33),transparent 10%)}body.phone #hit.back{background:linear-gradient(0deg,rgba(220,30,20,.33),transparent 12%)}
-@media (prefers-reduced-motion:reduce){#phone .hero .hit{display:none}}
 body.phone #hit{left:var(--vx);top:var(--v0);width:var(--vw);height:var(--vh);right:auto;bottom:auto}
 body.phone:not(.lay-classic) #toast{border:8px solid transparent;border-image:url(ART/wide/panel-long.webp) 32 40 fill/9px 11px;background:#23221f;padding:0 4px;color:#ffe2a0}
 body.phone.filming #phone>*:not(.keys),body.phone.filming #mini,body.phone.filming #view,body.phone.filming #lay-classic{visibility:hidden}body.phone.filming #phone{z-index:61}body.phone.filming.aside #xfilm{transform:translateX(var(--aside))}
@@ -61,12 +77,14 @@ body.phone:not(.lay-classic) #msg{left:var(--dx);top:auto;bottom:0;width:var(--d
 #phone.stone .purse,#phone.stone .line{color:#f4e6b0;text-shadow:0 0 2px #000,0 1px 2px #000,0 0 4px #000}
 #phone.stone .hero canvas,#phone.stone .key canvas{width:100%;height:100%}#phone.stone .acts,#phone.stone .pad{gap:0;display:grid;grid-template-columns:repeat(3,1fr);touch-action:none}
 #phone .keys button{display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-y;flex:none}#phone .keys button:active{filter:brightness(1.25)}#phone .keys button.row{background:#d69a78;border:1px solid #6a3a20}#phone .keys button.word,#phone .keys button.digit,#phone .more button{border:2px solid #222;background:#77746e;color:#111;font:16px Georgia,serif;box-shadow:inset 2px 2px 0 #aaa,inset -2px -2px 0 #444}#phone.stone .keys canvas{flex:none}#phone .more{inset:0;pointer-events:none!important}#phone .more button{position:absolute;padding:0;margin:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#phone .more button:active{filter:brightness(1.25)}#phone:not(.stone) .more{display:none}
+#phone.tablet .purse{font-size:19px;gap:0 18px}#phone.tablet .purse img{height:22px}#phone.tablet .purse b{font-size:15px}#phone.tablet .line{font-size:18px}body.phone:has(#phone.tablet) #toast{font-size:17px}#phone.tablet .hero{display:flex;align-items:center;justify-content:center}#phone.tablet .hero canvas{width:var(--hw);height:var(--hh);flex:none}#phone.tablet .more button,#phone.tablet .keys button.word{font-size:20px!important}
 body.rab-touch-off #phone .pad{display:none!important}
 `;
 function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=null,boxes={};
  const mk=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e;},put=(e,r)=>{if(!r){e.style.display='none';return;}e.style.display='';Object.assign(e.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});};
  const B=root.RabBronze,ART=B.ART;
- const fits=()=>matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<=500,on=()=>fits()&&ctx.shown();
+ const fits=()=>{const touch=matchMedia('(pointer:coarse)').matches,W=innerWidth,H=innerHeight;return stone()?touch&&(Math.min(W,H)<=500||tall(W,H)):W<=760||H<=600;},   /* any window as small as that has the bronze screens of a phone; the original's frame stays whole on a computer */
+  on=()=>fits()&&ctx.shown();
  const stone=()=>ctx.mode()==='classic',win=()=>stone()&&ctx.windowed(),measure=()=>places(innerWidth,innerHeight,stone()?'stone':'bronze',win());
  function build(){if(el)return;B.style();const st=document.createElement('style');st.textContent=CSS.replace(/ART/g,ART);document.head.appendChild(st);el=mk('div');el.id='phone';
   for(const k of ['bricks','dockbg','dock','purse','heroes','stonev','line','badgebox','mapbox','acts','pad','more','keys']){const e=boxes[k]=mk(k==='bricks'||k==='stonev'||k==='badgebox'?'canvas':'div',k);if(['bricks','dockbg','dock','stonev','line','purse','badgebox'].includes(k))e.classList.add('see');el.appendChild(e);}
@@ -77,7 +95,7 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
   const now=stone()?'stone':'bronze',film=ctx.film();P=measure();document.body.classList.toggle('filming',film);
   if(film){const w=Math.min(innerWidth,innerHeight*4/3),h=w*.75,b=(innerHeight+h)/2,aside=!P.up&&(ctx.windowButtons().length>0||ctx.windowHow()==='any');P.keys=P.up?{x:0,y:b,w:innerWidth,h:innerHeight-b}:aside?{x:w,y:64,w:innerWidth-w,h:innerHeight-64}:null;P.frame=null;P.film=true;document.body.classList.toggle('aside',aside);css({aside:-(innerWidth-w)/2});   /* on its side a menu of the title moves over, and its keys stand beside it */
    put(boxes.keys,P.keys);placed='film';look='stone';el.className='stone';if(P.keys)windowKeys();ctx.badge(null);return false;}   /* the title's buttons lie below it, large enough for a thumb */
-  const key=[innerWidth,innerHeight,now,!!P.frame,was].join();if(key===placed)return true;placed=[innerWidth,innerHeight,now,!!P.frame,true].join();el.className='rab-play '+now+(P.up?' upright':' side');document.body.classList.toggle('rab-bronze',now==='bronze');look=now;sig='';winSig='';boxes.acts.dataset.sig='';
+  const key=[innerWidth,innerHeight,now,!!P.frame,was].join();if(key===placed)return true;placed=[innerWidth,innerHeight,now,!!P.frame,true].join();el.className='rab-play '+now+(P.up?' upright':' side')+(P.tab?' tablet':'');if(P.tab)css({hw:36*P.u,hh:51*P.v});document.body.classList.toggle('rab-bronze',now==='bronze');look=now;sig='';winSig='';boxes.acts.dataset.sig='';
   const w=!!P.frame;put(boxes.badgebox,P.badge);put(boxes.purse,P.purse);put(boxes.heroes,P.heroes);put(boxes.line,P.line);put(boxes.dock,P.dock);put(boxes.dockbg,now==='bronze'?P.dock:null);put(boxes.stonev,now==='stone'&&!w?P.stone:null);put(boxes.keys,w?P.keys:null);put(boxes.pad,w?null:P.pad);put(boxes.acts,w?null:P.acts);put(boxes.mapbox,w?null:P.map);
   boxes.heroes.style.gridTemplateColumns='repeat('+P.cols+',1fr)';boxes.acts.style.gridTemplateColumns='repeat('+(P.actCols||3)+',1fr)';boxes.acts.style.gridAutoRows=now==='stone'?P.key+'px':'1fr';boxes.pad.style.gridAutoRows=now==='stone'?P.key+'px':'';
   const v=P.view;css({lx:P.line.x,ly:P.line.y,lw:P.line.w,lh:P.line.h,dx:P.up?0:v.x,dw:P.up?innerWidth:v.w,dh:P.up?P.dock.h:120,vy:v.y+4,vc:v.x+v.w/2,vw:v.w,vx:v.x,vh:v.h,v0:v.y});
@@ -88,9 +106,9 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
  function mapSize(big){if(!P)return null;const v=P.view,m=P.map;if(big){const n=Math.min(v.w,v.h)-8;css({mx:v.x+(v.w-n)/2,my:v.y+(v.h-n)/2,mw:n,mh:n});return [n,n];}
   if(!m)return [64,64];const q=look==='bronze'?6:0;css({mx:m.x+q,my:m.y+q,mw:m.w-2*q,mh:m.h-2*q});return [m.w-2*q,m.h-2*q];}
  /* ---------- stone: the frame of the player's own files, in pieces ---------- */
- function bricks(){const c=boxes.bricks;if(look!=='stone'){c.style.display='none';return;}put(c,{x:0,y:0,w:innerWidth,h:innerHeight});const k=2.2,W=c.width=Math.ceil(innerWidth/k),H=c.height=Math.ceil(innerHeight/k/1.2),g=c.getContext('2d'),f=ctx.frame();g.fillStyle='#3a3a3a';g.fillRect(0,0,W,H);
+ function bricks(){const c=boxes.bricks;if(look!=='stone'){c.style.display='none';return;}put(c,{x:0,y:0,w:innerWidth,h:innerHeight});const k=P.tab?2:2.2,j=P.tab?2.5:k*1.2,W=c.width=Math.ceil(innerWidth/k),H=c.height=Math.ceil(innerHeight/j),g=c.getContext('2d'),f=ctx.frame();g.fillStyle='#3a3a3a';g.fillRect(0,0,W,H);
   if(f){for(let y=0,r=0;y<H;y+=7,r++)for(let x=-(r*37%56);x<W;x+=56)g.drawImage(f,20,192,56,7,x,y,56,7);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,0,W,H);}
-  const v=P.frame||P.stone,a=v.x/k,b=v.y/k/1.2;g.clearRect(Math.ceil(a),Math.ceil(b),Math.floor(a+v.w/k)-Math.ceil(a),Math.floor(b+v.h/k/1.2)-Math.ceil(b));}   /* the view shows through here */
+  const v=P.frame||P.stone,a=v.x/k,b=v.y/j;g.clearRect(Math.ceil(a),Math.ceil(b),Math.floor(a+v.w/k)-Math.ceil(a),Math.floor(b+v.h/j)-Math.ceil(b));}   /* the view shows through here */
  const cut=(c,f,x,y,w,h)=>{if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const g=c.getContext('2d');g.clearRect(0,0,w,h);if(f)g.drawImage(f,x,y,w,h,0,0,w,h);return c;};
  /* stone keys under a finger: they let go before their button is taken away, when a menu opens and when the page loses the eye */
  const held=new Set(),letGo=()=>{for(const f of [...held])f();if(pad)pad.release();};addEventListener('blur',letGo);
@@ -116,7 +134,7 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
  /* the largest size at which every key fits; no key is ever smaller than a thumb (44), and what still does not fit is swiped to */
  function fitKeys(K,w,h){const gap=4,T=44,sizes=(e,n)=>K.map(q=>{const line=Math.floor((w-gap*(n-1))/n);return q.kind==='row'?[Math.min(w,Math.max(78,line)),Math.max(T,Math.min(e,52))]:q.kind==='word'?[Math.max(q.word==='Go on'?140:72,e),Math.max(T,Math.min(e,56))]:q.kind==='digit'?[Math.max(T,Math.min(e,56)),Math.max(T,Math.min(e,56))]:[Math.max(T,Math.min(w,2*e,Math.round(e*q.at[2]/(q.at[3]*1.2)))),e];});
   const tall=S=>{let x=0,y=0,row=0;for(const [a,b] of S){if(x&&x+a>w){x=0;y+=row+gap;row=0;}x+=a+gap;row=Math.max(row,b);}return y+row;};
-  for(let e=72;e>=T;e-=2)for(const n of [1,2,3,4]){if(n>1&&(w-gap*(n-1))/n<78)break;const S=sizes(e,n);if(tall(S)<=h)return S;}
+  for(let e=P.tab?100:72;e>=T;e-=2)for(const n of [1,2,3,4]){if(n>1&&(w-gap*(n-1))/n<78)break;const S=sizes(e,n);if(tall(S)<=h)return S;}
   let n=1;while((w-gap*n)/(n+1)>=78&&n<4)n++;return sizes(T,n);}
  /* what a finger did as it lifted is done: the browser's own click, which comes after, must not fall on whatever has come up in that place */
  let spent=null;const spend=e=>{if(e&&e.pointerType!=='mouse')spent={x:e.clientX,y:e.clientY,t:performance.now()};};
@@ -125,7 +143,7 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
  function windowKeys(){const L=ctx.windowButtons(),box=boxes.keys,s=JSON.stringify([L,ctx.windowHow(),P.keys]);
   if(s!==winSig||!box.childElementCount){winSig=s;const K=box.keys=keysOf(L),S=fitKeys(K,P.keys.w-4,P.keys.h-8);box.textContent='';
    K.forEach((q,i)=>{const b=mk('button',q.kind),[w,h]=S[i];Object.assign(b.style,{width:w+'px',height:h+'px'});b.dataset.key=q.key;b.setAttribute('aria-label',q.kind==='word'?q.word:q.kind==='face'?'Hero '+q.key[1]:String(q.key));
-    if(q.kind==='word'||q.kind==='digit')b.textContent=q.word||q.key;else{const c=mk('canvas'),z=Math.min((w-2)/q.at[2],(h-2)/(q.at[3]*1.2));c.style.width=Math.floor(q.at[2]*z)+'px';c.style.height=Math.floor(q.at[3]*z*1.2)+'px';b.appendChild(c);}
+    if(q.kind==='word'||q.kind==='digit')b.textContent=q.word||q.key;else{const c=mk('canvas'),y=Math.min((w-2)/q.at[2],(h-2)/(q.at[3]*1.2)),z=P.tab&&y>1?half(y):y;c.style.width=Math.floor(q.at[2]*z)+'px';c.style.height=Math.floor(q.at[3]*(P.tab?high(z):z*1.2))+'px';b.appendChild(c);}
     b.onclick=e=>{if(e.detail===0)ctx.key(q.key);};box.appendChild(b);});}   /* from a keyboard or a controller */
   const o=ctx.windowCanvas(),f=ctx.frame();[...box.children].forEach((b,i)=>{const q=box.keys[i].at,c=b.querySelector('canvas');if(!c)return;cut(c,f,q[0],q[1],q[2],q[3]);const g=c.getContext('2d');if(o)g.drawImage(o,q[0],q[1],q[2],q[3],0,0,q[2],q[3]);if(b.className==='row'){const d=g.getImageData(q[2]-1,0,1,1).data;b.style.background='rgb('+d[0]+','+d[1]+','+d[2]+')';}});}   /* a line of words stands on the colour of its own window */
  function tapping(){boxes.keys.addEventListener('pointerdown',e=>{const b=e.target.closest('button');tap=b?{key:b.dataset.key,id:e.pointerId,x:e.clientX,y:e.clientY,top:boxes.keys.scrollTop}:null;});
@@ -146,6 +164,6 @@ function create(ctx){let el=null,P=null,sig='',look='',winSig='',placed='',pad=n
  function hurt(m,dmg){if(on()&&boxes.heroes)B.hurt(boxes.heroes.children[((ctx.party()||{members:[]}).members).indexOf(m)],dmg);}
  /* ---------- the heroes: the page all bronze screens share (ui/bronze.js) ---------- */
  const page=B.page(ctx,()=>badge()),heroes=i=>{if(!on())return false;build();return page.open(i);},close=()=>page.close();
- return {on,place,draw,hurt,heroes,close,mapSize,release:letGo,viewRect(){return measure().view;},rect(){const p=measure();if(p.look!=='stone')return null;const f=p.frame;if(f)return {x:f.x,y:f.y,w:f.w,h:f.h,sx:f.w/320,sy:f.h/200};const s=p.stone,u=p.u;return {x:s.x,y:s.y,w:320*u,h:240*u,sx:u,sy:u*1.2};},get open(){return page.isOpen;}};}
-const api={create,places};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.XeenPhone=api;
+ return {on,place,draw,hurt,heroes,close,mapSize,release:letGo,viewRect(){return measure().view;},rect(){const p=measure();if(p.look!=='stone')return null;const f=p.frame;if(f)return {x:f.x,y:f.y,w:f.w,h:f.h,sx:f.w/320,sy:f.h/200};const s=p.stone,u=p.u,v=p.v||u*1.2;return {x:s.x,y:s.y,w:320*u,h:200*v,sx:u,sy:v};},get open(){return page.isOpen;}};}
+const api={create,places,tall};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.XeenPhone=api;
 })(typeof window!=='undefined'?window:globalThis);

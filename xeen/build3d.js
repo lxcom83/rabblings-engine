@@ -5,7 +5,7 @@
 'use strict';
 function create(ctx){const S=ctx.S;
 let WALL_H=2.0;            // set from the wall pictures' shape
-let EYE=0.9;              // eye height; 0.9 and a 74 degree view for the wide and simple screens
+let EYE=0.9;              // eye height; 0.9 and a 74 degree view for the bronze screens
 const texCache=new Map();
 function upscale2x(src){ // our own Scale2x-style pass: keeps hard pixel edges but rounds off stair-steps
  const w=src.width,h=src.height,si=src.getContext('2d').getImageData(0,0,w,h).data,out=document.createElement('canvas');

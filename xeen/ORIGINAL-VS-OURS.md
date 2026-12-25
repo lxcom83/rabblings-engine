@@ -68,7 +68,7 @@ Monsters of cold, poison, energy and magic were not counted.
 
 **Always in use, in Classic too:** the automatic save and "Welcome back" (`main.js`); that game, and games put aside, in the empty rows of the Load menu, and its arrows when there are more than ten (`saves.js`, `screens-start.js`); the arrow keys in the save menu (`screens-start.js`); the odds of a thin wall on maps that give none (`doors.js`); when Wizard Eye's sound plays (`effects.js`).
 
-**Outside Classic only:** monsters walking by the clock and waiting for the party's first step (`main.js`); the real-time fights and their pace (`combat.js`), Block and Flee in them by the fight menu's rules; the pages of the simple toolbar and of the panels (`wide.js`).
+**Outside Classic only:** monsters walking by the clock and waiting for the party's first step (`main.js`); the real-time fights and their pace (`combat.js`), Block and Flee in them by the fight menu's rules; the pages of the panels (`wide.js`, `phone.js`).
 
 **Only when a file is missing:** plain stand-ins for treasure, weapon dice, armour, spells and fight numbers without the ruleset; our own words, in our own arrangement (`ours.js`), and plain window edges without `XEEN.DAT`; the films' words without `XEEN.EXE`.
 

@@ -1,5 +1,4 @@
 /* Xeen screen layouts, kept apart from the player so they can be swapped (Settings: Screen layout).
-   simple   the toolbar along the top, the view filling the screen (phones, and the default)
    classic  Xeen's own frame, read from the player's game files (back.raw), with its buttons (main.icn),
             the party's faces (charNN.fac) and health gems (hpbars.icn); the view sits in the frame's window, 4:3
    wide     the Rabblings look: bronze panels round the view, or lying over it (wide.js, on a phone phone.js)
@@ -23,7 +22,8 @@ function create(ctx){
   frame:()=>{build();return ctx.pal()&&backPic()?frame.querySelector('canvas'):null;},blank:backPic,frameSig:()=>JSON.stringify([ctx.extrasSig&&ctx.extrasSig()])},ctx.phone)):null;
  /* a computer or a tablet in the Rabblings look (wide.js) */
  const wide=window.XeenWide&&ctx.wide?XeenWide.create(Object.assign({wide:()=>mode==='wide'&&!(phone&&phone.on()),party:ctx.party,purse:ctx.purse,press:ctx.press,act:ctx.act,shown:ctx.shown,film:()=>!!(ctx.film&&ctx.film()),resized:ctx.resized,face:m=>face(m)},ctx.wide)):null;
- let warned=false,mode='simple',built=false,frame=null,g=null,back=null,pressed=null,sig='';
+ if(window.RabBronze)RabBronze.style();   /* the parchment of the page's own box, in every layout */
+ let warned=false,mode='wide',built=false,frame=null,g=null,back=null,pressed=null,sig='';
  const pics=new Map();
  const el=(tag,id,cls)=>{const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;return e;};
  /* one picture from the player's files, as a canvas (null if it isn't there) */
@@ -43,17 +43,14 @@ function create(ctx){
 
  function build(){if(built)return;built=true;
   // classic: the frame is one canvas; clickable spots sit over its buttons
-  frame=el('div','lay-classic');const cv=el('canvas');cv.width=320;cv.height=200;frame.appendChild(cv);g=cv.getContext('2d');
+  frame=el('div','lay-classic','rab-play');const cv=el('canvas');cv.width=320;cv.height=200;frame.appendChild(cv);g=cv.getContext('2d');
   for(const b of [...BUTTONS,GEM_BTN]){const s=el('button',null,'lay-hot');s.title=TIPS[b[3]]||'';s.dataset.act=b[3];
    const w=b===GEM_BTN?18:24,h=b===GEM_BTN?13:20;Object.assign(s.style,{left:b[0]/3.2+'%',top:b[1]/2+'%',width:w/3.2+'%',height:h/2+'%'});
    hold(s,b);frame.appendChild(s);}
   {const s=el('button',null,'lay-hot');s.title='Map';Object.assign(s.style,{left:MAP.x/3.2+'%',top:MAP.y/2+'%',width:MAP.w/3.2+'%',height:MAP.h/2+'%'});s.onclick=()=>ctx.act('panel');frame.appendChild(s);}   /* the corner panel: the game's name, or the map when clicked */
-  FACE_X.forEach((x,i)=>{const s=el('button',null,'lay-hot');s.dataset.face=i;Object.assign(s.style,{left:x/3.2+'%',top:FACE_Y/2+'%',width:32/3.2+'%',height:40/2+'%'});
+  FACE_X.forEach((x,i)=>{const s=el('button',null,'lay-hot hero');s.dataset.face=i;Object.assign(s.style,{left:x/3.2+'%',top:FACE_Y/2+'%',width:32/3.2+'%',height:40/2+'%'});
    s.onclick=()=>ctx.act('hero'+i);frame.appendChild(s);});
-  document.body.appendChild(frame);
-  // the menu button that opens the toolbar in the classic and wide layouts
-  const mb=el('button','lay-menu');mb.title='The toolbar';mb.dataset.icon='icons/menu';mb.textContent='Toolbar';mb.onclick=()=>document.body.classList.toggle('bar-open');
-  document.body.appendChild(mb);if(window.RabSkin)RabSkin.apply(mb);}
+  document.body.appendChild(frame);}
  /* frame buttons: movement ones are held, the rest act on release; the pressed picture shows while held */
  function hold(s,b){const act=b[3];let since=0;
   const release=()=>{const wait=70-(performance.now()-since);if(wait>0)setTimeout(()=>ctx.press(act.slice(4),false),wait);else ctx.press(act.slice(4),false);};   /* the quickest tap still counts as a step */
@@ -64,7 +61,7 @@ function create(ctx){
  function draw(force){if(!ctx.pal()||(XeenClock.held&&!force))return;   /* nothing to draw with until the game files are in */
   if(mode==='classic')drawClassic(force);if(phone&&phone.on()){phone.draw(force);return;}if(wide)wide.draw(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.cond]),pressed&&pressed[2],ctx.extrasSig&&ctx.extrasSig()]);
-  if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Press the Rabblings badge and choose the whole window under How it plays.');}return;}
+  if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Press the Rabblings badge and choose Panels under How it plays.');}return;}
   g.clearRect(0,0,320,200);   /* a sign, or a page of talk, that hung over the view a moment ago */
   g.drawImage(bk,0,0);{const l=ctx.logo&&ctx.logo(),p=l&&pic(l,0);if(p)g.drawImage(p,LOGO[0],LOGO[1]);}   /* Swords of Xeen lays its own name over Might and Magic's */
   for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}
@@ -76,21 +73,22 @@ function create(ctx){
  /* the frame keeps the 4:3 shape the game was drawn for */
  function frameRect(){const q=phone&&phone.on()&&!(ctx.film&&ctx.film())&&phone.rect();if(q)return q;const W=Math.min(innerWidth,innerHeight*4/3),H=W*3/4;return {x:(innerWidth-W)/2,y:(innerHeight-H)/2,w:W,h:H,sx:W/320,sy:H/200};}
  let lastShow=null;
- function place(){if(!built)return;const show=ctx.shown();if(show!==lastShow){lastShow=show;sig='';setTimeout(()=>{ctx.resized();draw(true);},0);}document.body.classList.toggle('lay-on',show&&mode!=='simple');
+ function place(){if(!built)return;const show=ctx.shown();if(show!==lastShow){lastShow=show;sig='';setTimeout(()=>{ctx.resized();draw(true);},0);}document.body.classList.toggle('lay-on',show);
   const ph=!!phone&&show&&phone.place();frame.style.display=show&&mode==='classic'&&(!ph||ctx.phone.windowed())?'block':'none';if(wide)wide.place();
   if(mode==='classic'){const r=frameRect();Object.assign(frame.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
    const s=document.body.style;s.setProperty('--mapx',Math.round(r.x+MAP.x*r.sx)+'px');s.setProperty('--mapy',Math.round(r.y+MAP.y*r.sy)+'px');
    s.setProperty('--mapw',Math.round(MAP.w*r.sx)+'px');s.setProperty('--maph',Math.round(MAP.h*r.sy)+'px');
    /* where a line of our own may lie on the view: between the stone figures, above the sword and its gem */
    for(const [k,v] of [['--vcx',r.x+(VIEW.x+VIEW.w/2)*r.sx],['--vct',r.y+(VIEW.y+4)*r.sy],['--vcb',r.y+(GEM_BTN[1]-3)*r.sy],['--vcw',(VIEW.w-24)*r.sx]])s.setProperty(k,Math.round(v)+'px');}}
- function set(m){mode=m;build();document.body.classList.remove('lay-classic','lay-wide','lay-simple','bar-open');document.body.classList.add('lay-'+mode);
+ function set(m){mode=m;build();document.body.classList.remove('lay-classic','lay-wide');document.body.classList.add('lay-'+mode);
   sig='';place();ctx.resized();draw(true);}
  /* new game files: forget pictures read from the old ones */
  function reset(){pics.clear();back=null;sig='';warned=false;draw(true);}
  setInterval(()=>{place();draw(false);},250);
  addEventListener('resize',()=>{place();draw(true);});
  /* a hero is struck: the face flashes red and the damage rises off it, as in Might and Magic VI */
- function hurt(m,dmg){if(phone&&phone.on())phone.hurt(m,dmg);else if(wide&&wide.on())wide.hurt(m,dmg);}
+ function hurt(m,dmg){if(phone&&phone.on())phone.hurt(m,dmg);else if(wide&&wide.on())wide.hurt(m,dmg);
+  else if(mode==='classic'&&frame&&window.RabBronze)RabBronze.hurt(frame.querySelector('[data-face="'+((ctx.party()||{members:[]}).members).indexOf(m)+'"]'),dmg);}
  /* a hero's face as a small canvas (the turn-order strip uses it) */
  function face(m){const f=m?pic(faceFile(m),0):null;if(!f)return null;const c=document.createElement('canvas');c.width=c.height=32;c.getContext('2d').drawImage(f,0,0);return c;}
  return {set,reset,viewRect,rect:frameRect,face,hurt,get mode(){return mode;},draw,phone,wide,pic};}
