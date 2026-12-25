@@ -11,6 +11,7 @@
        tally(entry)                    one plane's hits on ground targets, bombs dropped and bomb hits
        clear()
      }
+     RabFlyMission.bearing(entry, x, z), turnWords(degrees), km(metres)   where a point lies from a plane, in a HUD's words
    A round does 100 of a target's strength and a bomb up to 4,000 (less the farther it falls, none beyond 25 m): so a balloon
    or a truck of the game's own strength 2,000 or 1,000 takes 20 or 10 hits, a factory of 15,000 four bombs. */
 (function(root){
@@ -57,6 +58,10 @@ function create(THREE,scene,o){const heightAt=o.heightAt,targets=[],bombs=[],fx=
   function groupState(g){let strength=0,lost=0,dead=0,of=0;for(const e of targets){if(g&&e.group!==g)continue;strength+=e.strength;lost+=e.strength-e.hp;of++;if(e.dead)dead++;}return {strength,lost,share:strength?lost/strength:0,dead,of};}
   function clear(){for(const f of fx){scene.remove(f.s);f.s.material.dispose();}fx.length=0;for(const b of bombs)if(b.mesh){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();}bombs.length=0;targets.length=0;flaks.length=0;if(smokeTex)smokeTex.dispose();}
   return {addTarget,hitGround,drop,bombs:bombsOf,setBombs,flak,step,targets,groupState,tally:tal,damage,clear,get falling(){return bombs.length;},get bombList(){return bombs;}};}
-const api={create,ROUND,BOMB,BLAST};
+/* where a point lies from a plane (an entry of the fight: e.p.pos, e.p.quat): degrees right (+) or left (-) of its nose, and
+   the words for a HUD: 'ahead', 'right 40°'; km(metres) -> '3.2 km' */
+function bearing(e,x,z){const q=e.p.quat,fx=-2*(q.x*q.z+q.w*q.y),fz=-(1-2*(q.x*q.x+q.y*q.y)),hd=Math.atan2(fx,-fz),to=Math.atan2(x-e.p.pos.x,-(z-e.p.pos.z));let r=(to-hd)*180/Math.PI;r=((r+540)%360)-180;return r;}
+const turnWords=r=>Math.abs(r)<12?'ahead':(r>0?'right ':'left ')+Math.round(Math.abs(r))+'°',km=m=>(m/1000).toFixed(1)+' km';
+const api={create,ROUND,BOMB,BLAST,bearing,turnWords,km};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyMission=api;
 })(typeof window!=='undefined'?window:globalThis);

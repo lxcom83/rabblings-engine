@@ -57,6 +57,17 @@ const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
  const gr=R.ground(W,R.table(tbl2),[],{cell:1,chunk:4,size:16,bounds:[998,-2,1002,2],land:3});
  const px=gr.pixels('0_0');check(px[8*16+8]===0x38&&px[0]===3,'the ground: the shape\'s colour where it lies, land elsewhere');
  const built=G.build(THREE,gr);check(built.group.children.length===1&&built.heightAt(1,-1)===0,'the ground goes into RabFlyGround as it is: flat, one picture');}
+/* ---- missions without the game's files: a little map of our own, each kind flown and won by a script ---- */
+const Mi=require('../aces/aoemission.js'),MF=require('./acesmission_fly.js'),FMi=require('../flight/mission.js');
+{const d=MF.flat();check(Mi.KINDS.length===6&&Mi.wants('strike')&&Mi.wants('hist')&&!Mi.wants('dog1'),'missions offered: historical, sweep, scramble, intercept, escort, strike');
+ check(R.date(16230).text==='8 June 1944'&&R.dayOf(1944,6,8)===16230&&R.date(1).text==='1 January 1900','days count from 31 December 1899: 16230 is 8 June 1944');
+ {const e={p:{pos:new THREE.Vector3(0,0,0),quat:new THREE.Quaternion()}};check(Math.abs(FMi.bearing(e,100,0)-90)<1e-6&&Math.abs(FMi.bearing(e,0,-100))<1e-6&&FMi.turnWords(-40)==='left 40°'&&FMi.km(3210)==='3.2 km','where a point lies from a plane: right, ahead, and the words');}
+ const pg=Mi.plan(d,{kind:'strike',side:'german',myId:'FW_190A',target:1,rnd:()=>.5}),pa=Mi.plan(d,{kind:'strike',side:'allied',myId:'SPIT_IX',target:1,rnd:()=>.5});
+ check(pg&&pa&&pg.base.name==='Nordfeld Airdrome'&&pg.target.name==='South Rail Yard'&&pa.target.name==='Nord Rail Yard','a strike is planned from one of our airfields on a place of the kind asked for that the enemy holds');
+ for(const kind of Mi.KINDS.map(k=>k.id).filter(k=>k!=='hist'))for(const [myId,side] of [['FW_190A','german'],['SPIT_IX','allied']]){const M=MF.fly(d,{kind,side,myId,limit:1500});
+   check(M&&M.result&&M.result.success&&M.brief.length>=2,'a '+kind+' mission ('+side+', our own little map) starts and a script wins it: '+(M&&M.result?M.result.lines[0]+' '+JSON.stringify(M.result.numbers):'no mission'));}
+ {const M=MF.fly(d,{kind:'strike',side:'allied',myId:'SPIT_IX',limit:.05});check(M&&!M.result.success&&M.bombsFull===4&&M.targets===6&&M.ours.length===2&&M.ours.every(e=>e.lead&&e.side==='allied'),'a strike left at once is no success; four bombs, six targets, two wingmen on the leader');}
+ {const M=MF.fly(d,{kind:'escort',side:'allied',myId:'P51',limit:.05});check(M&&M.bombers.length===3&&M.bombers.every(e=>e.passive&&e.gunner&&e.side==='allied'),'an escort has three bombers of ours, with gunners');}}
 const dir=process.argv[2];
 if(!dir||!fs.existsSync(path.join(dir,'SIM1.DYN')))console.log('(no game folder given: the readers were not tried on the game\'s files)');
 else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs.existsSync(path.join(dir,f+'.DYN')))A[f]=R.dyn(fs.readFileSync(path.join(dir,f+'.DYN')));
@@ -97,7 +108,9 @@ else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs
   check(at((lon.x+par.x)/2-20000,(lon.y+par.y)/2+12000)===0x80,'the Channel between them is sea');
   check(gr.hills.length>5000&&gr.polys.length>10000,'the ground\'s polygons and the objects standing on it ('+gr.polys.length+', '+gr.hills.length+')');}
  /* the map's named places, and how large the map is drawn: 23 places against where they really are */
- {const T=R.targets(all.get('target.1')),by=nm=>T.find(t=>t.name===nm);check(T.length>380&&by('London')&&by('Hamburg')&&T.filter(t=>/Airbase/.test(t.name)).length>40,'the map\'s named places ('+T.length+'), London and Hamburg among them');
+ {const T=R.targets(all.get('target.1')),by=nm=>T.find(t=>t.name===nm);check(T.length===403&&by('Laval Airdrome').kind===1&&by('Laval Airdrome').side(R.dayOf(1944,6,8))==='german'&&by('Laval Airdrome').side(R.dayOf(1944,9,1))==='allied'&&by('Bottisham Airbase').side(16200)==='allied'&&by('Calais V-1 Site').kindName==='V-1 site','the named places read whole: 403, each with its kind and who holds it on a day (Laval German in June 1944, Allied by September)');
+  {const k=R.sentences(all.get('fltplan.dat'))[24],n={};for(const t of T)n[t.kind]=(n[t.kind]||0)+1;check(k&&k.length===14&&k[6]==='railroad yard'&&k[10]==='V-1 launch site'&&n[6]===26&&n[10]===11&&n[20]===13,'the kinds of place are the game\'s own fourteen (FLTPLAN.DAT names them), and cities');}
+  check(T.length>380&&by('London')&&by('Hamburg')&&T.filter(t=>/Airbase/.test(t.name)).length>40,'the map\'s named places ('+T.length+'), London and Hamburg among them');
   const lon=W.objects.find(o=>tab.names[o.shape]==='london');check(Math.hypot(by('London').x-lon.x,by('London').y-lon.y)<3000,'the place named London is where the shape london stands');
   const real={'London':[51.51,-0.13],'Hamburg':[53.55,9.99],'Cologne':[50.94,6.96],'Stuttgart':[48.78,9.18],'Amsterdam':[52.37,4.90],'Berlin Rail Junction':[52.52,13.40],'Vienna Oil Refinery':[48.21,16.37],'Munich-Riem Airdrome':[48.14,11.69],'Brest Rail Yard':[48.39,-4.49],'Cherbourg Dockyards':[49.64,-1.62],'Caen Railyards':[49.18,-0.37],'Dieppe Harbor':[49.92,1.08],'Calais Shipyards':[50.95,1.86],'Antwerp Dockyards':[51.22,4.40],'Leipzig Road Bridge':[51.34,12.37],'Dresden Railyards':[51.05,13.74],'Essen Aviation Fuel Refinery':[51.46,7.01],'Rotterdam Road Bridge':[51.92,4.48],'Manston Airbase':[51.34,1.35],'Tangmere Airbase':[50.85,-0.71],'Portreath Airbase':[50.27,-5.27],'Llanbedr Airbase':[52.81,-4.12],'Hutton-Cranswick Airbase':[53.95,-0.44]};
   const P=[];for(const nm in real){const t=by(nm);if(t)P.push([t.x,t.y,(real[nm][1]-4)*111320*Math.cos(real[nm][0]*Math.PI/180),(real[nm][0]-51)*111190]);}
@@ -112,4 +125,23 @@ else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs
   check(ok===16,'16 aircraft have a cockpit of their own that comes together ('+ok+')');
   check(Pit.angle(5,{mph:0})===0&&Pit.angle(3,{feet:2500})===90&&Pit.angle(0,{climb:0})===270&&Pit.angle(12,{})===null,'needles: speed, height and climb at rest');}
  {const fm=R.flightModel(all.get('spit_ix.fmd')),f2=R.flightModel(all.get('me_262.fmd'));check(fm.stall===90&&f2.stall===160&&fm.turn>f2.turn,'flight models: the Spitfire stalls at 90, the Me 262 at 160, and the Spitfire turns faster');}}
+/* ---- missions on the game's own files ---- */
+if(dir&&fs.existsSync(path.join(dir,'SHELL1.DYN'))){const A2={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1'])A2[f]=R.dyn(fs.readFileSync(path.join(dir,f+'.DYN')));const all=R.layers([A2.SHELL1,A2.COMMON1,A2.SIM2,A2.SIM1]);
+ const ms=[];let okAll=true;for(let i=0;i<28;i++){try{ms.push(R.mission(all.get('miss'+i+'.dat')));}catch(e){okAll=false;ms.push(null);}}
+ check(okAll&&ms.every(m=>m&&m.player&&m.route.length>=2&&m.kind&&m.groups.every(g=>g.at<m.points.length&&g.wps.every(w=>w<m.points.length)&&g.first+g.count<=(g.what==='air'?m.planes:g.what==='ship'?m.ships:m.vehicles).length)),'the 28 historical missions read to their last byte: each has the player, a route, and groups that point at real aircraft and places');
+ {const m=ms[0],H=R.histories(all.get('histtxt0.dat'));check(m.kind==='shipping'&&m.date==='8 June 1944'&&m.player.id==='FW_190F'&&m.player.side==='german'&&m.route[1].order==='Destroy the invasion forces on or near the beach.'&&m.planes.filter(p=>p.id==='P47').length===4&&m.ships.length===3,'the first one: 8 June 1944, a Fw 190F against shipping off the beach, four P-47s over it');
+  check(H.length===28&&H[0].title==='Flight to the Orne'&&/June 8/.test(H[0].after)&&H[27].title==='The Long Road Home','their texts: Flight to the Orne, flown on June 8, to The Long Road Home');
+  const pil=R.nameList(all.get('pilot0.txt')),sh=R.nameList(all.get('sfname0.txt')),ve=R.nameList(all.get('vfname0.txt'));
+  check(pil[16]==='player'&&pil[17]==='JJOHNSON'&&ms[5].planes.some(p=>p.pilot===17)&&ms[8].planes.some(p=>pil[p.pilot]==='CLOSTER')&&sh[ms[0].ships[0].type]==='LST'&&ve[ms[4].vehicles[0].type]==='TRAIN','pilots, ships and vehicles by the game\'s own lists: Johnson leads a flight in Lucky Thirteen, Closterman in Sweep From Volkel; landing ships off the beach; a train by the Seine');
+  const T=R.targets(all.get('target.1')),home=T.find(t=>t.name==='Laval Airdrome');check(Math.hypot(home.x-m.route[0].x,home.y-m.route[0].y)<50,'it starts from the place the list of places calls Laval Airdrome');}
+ {const B=R.sentences(all.get('brief.dat')),Db=R.sentences(all.get('debrief.dat'));check(B.length===12&&B[2].length===3&&/fighter sweep/.test(B[2][0])&&/Scramble/.test(B[3][0])&&/escort/.test(B[5][0])&&/Intercept|bombers/.test(B[6][0])&&B[11][1]==='German'&&Db.length===16&&/convoy/.test(Db[6][1]),'the brief\'s and the debrief\'s sentences, grouped by the kind of mission');}
+ const d=Mi.load(all);check(d.missions.filter(Boolean).length===28&&d.targets.length===403&&d.pilots.length===41,'the mission data loads from the archives');
+ /* every historical mission starts; one of each aim is flown and won by a script */
+ {let started=0;const aims={};for(let i=0;i<28;i++){const M=MF.fly(d,{kind:'hist',hist:i,limit:.2});if(M&&M.brief.length>=4&&M.wps.length){started++;aims[M.aim]=(aims[M.aim]||0)+1;}}
+  check(started===28&&aims.strike>=10&&aims.sweep>=8&&aims.intercept===4&&aims.escort===1,'all 28 historical missions start, each with its brief and waypoints ('+JSON.stringify(aims)+')');}
+ for(const [i,aim] of [[0,'strike'],[1,'sweep'],[2,'intercept'],[27,'escort'],[4,'strike']]){const M=MF.fly(d,{kind:'hist',hist:i,limit:1200});
+   check(M&&M.aim===aim&&M.result&&M.result.success,'historical mission '+i+' ('+(M?M.label:'')+', '+aim+') is flown and won by a script: '+(M&&M.result?M.result.lines[0]:''));}
+ {const M=MF.fly(d,{kind:'hist',hist:0,limit:.2});check(M.targets===6&&M.theirs.length===4&&M.ours.length===2&&M.bombsFull===6,'Flight to the Orne: three landing ships and three tanks on the beach to destroy, four P-47s over them, two wingmen, six bombs and rockets');}
+ for(const kind of ['sweep','scramble','intercept','escort','strike'])for(const [myId,side] of [['FW_190A','german'],['P51','allied']]){const M=MF.fly(d,{kind,side,myId,limit:1500,seed:kind.length*31+side.length});
+   check(M&&M.result&&M.result.success&&!/%[a-z]/.test(M.brief.join(' ')),'on the game\'s map a '+kind+' ('+side+') is planned, briefed in the game\'s sentences, flown and won: '+(M?M.brief[0]+' | '+M.brief[1].slice(0,90)+' | '+M.result.lines[0]:'no mission'));}}
 console.log(bad?'aces: '+bad+' of '+n+' checks FAILED':'aces: all '+n+' checks passed');process.exit(bad?1:0);

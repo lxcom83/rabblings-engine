@@ -7,7 +7,8 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 |---|---|---|
 | `plane.js` | One plane in the air and on the ground: thrust from the engine's power, drag, the drag of lift in turns, thin air and a ceiling, the stall and a dropping wing, a rotary engine's gyroscope and twist, rudder and slip, take-off, landing and crashing | `RabFlyPlane` |
 | `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke; AI pilots on any side (pursuit of the nearest enemy, bursts, breaking away, keeping station on a leader, flying a route, rear gunners, balloons on their cables), won or lost | `RabFlyFight` |
-| `mission.js` | A mission's game-neutral parts: ground targets that take damage (boxes, strengths), rounds and bombs on them, flak, fires and smoke, each plane's tally | `RabFlyMission` |
+| `mission.js` | A mission's game-neutral parts: ground targets that take damage (boxes, strengths), rounds and bombs on them, flak, fires and smoke, each plane's tally; where a point lies from a plane, in a HUD's words | `RabFlyMission` |
+| `missionui.js` | A mission on the page: the brief with its Fly button, the debrief with Again, Hangar and Look, Bomb and End while flying, and any more buttons a game asks for (Aces: Skip) | `RabFlyMissionUI` |
 | `fx.js` | Smoke, fire, gun flashes, sparks and ground bursts read from a fight's state (two instanced draws for all of it), a soft shadow under a low plane, a propeller's blur disc | `RabFlyFx` |
 | `controls.js` | The stick, rudder, throttle and trigger from keys, a gamepad and touch buttons, and Free move | `RabFlyControls` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
@@ -55,4 +56,5 @@ Dynamix, 1993, the first 3Space engine (DOS). Its readers are in `aces/` (`aoefi
 `RabAcesModel`; layouts in `aces/FORMATS.md`). It shares Dynamix's packing with Red Baron 3D (`dynamix/files.js` `RabDyn`)
 and none of the file layouts. Its shapes become Three.js groups in metres, its flat ground of coloured polygons becomes
 squares of picture for `ground.js`, and the game's own aircraft table gives `plane.js` each aircraft's top speed and climb.
-Everything above is shared as is.
+Everything above is shared as is. Its missions (`aces/aoemission.js` `RabAcesMission`) mirror Red Baron's (`redbaron/rbmission.js`): the same
+`start(ctx)` giving `step`, `line`, `over`, `finish`, `result`, `end`, on the same fight, ground targets and panels.
