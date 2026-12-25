@@ -37,20 +37,25 @@ const on=k=>!!(HOW&&HOW.get(k));
 const HOUR=9.2,CLOUDS=.34,HAZE=.000042,FAR_R=52000;
 
 const detail=FL.detail;
+const ART=root.RabFlyArt||(typeof require!=='undefined'?require('../flight/art.js'):null);
 
 /* the ground's Rabblings material: the same lit atlas, with grain, colour and cloud shadows worked into its colour */
 function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial({map:land.atlas.texture});
+  const art=ART&&root.document?ART.textures(THREE):null,AON={value:art&&art.ready?1:0};if(art)art.onReady(()=>{AON.value=1;});
   m.onBeforeCompile=sh=>{sh.uniforms.uDet={value:detail(THREE)};sh.uniforms.uRab=U;sh.uniforms.uCam=CAM;   /* three.js does not give this kind of material the camera's place, so it has its own */
+    sh.uniforms.uArtOn=AON;const C=k=>({value:new THREE.Vector3(...(ART?ART.MEAN[k]:[.5,.5,.5]))});
+    for(const k of ['Grass','Fields','Forest','Mud','Water','Grain'])sh.uniforms['uArt'+k]={value:art?art[k.toLowerCase()]:null};
+    for(const k of ['Grass','Fields','Forest','Mud','Water'])sh.uniforms['uM'+k]=C(k.toLowerCase());
     sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uDet;uniform vec4 uRab;uniform vec3 uCam;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uDet;uniform vec4 uRab;uniform vec3 uCam;uniform float uArtOn;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+(ART?ART.groundGLSL:'vec3 rabArt(vec3 c,vec2 p,float d,float t){return c;}')+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  {float dist=length(vWp-uCam),near=1.-smoothstep(200.,1600.,dist),mid=1.-smoothstep(2500.,11000.,dist);
   vec3 a=texture2D(uDet,vWp.xz*.0083).rgb,c=texture2D(uDet,vWp.zx*.00047).rgb;
-  vec3 col=diffuseColor.rgb;float lum=dot(col,vec3(.3,.59,.11)),g=(a.r-.5)*.6*mid+(c.b-.5)*.3;
+  vec3 col=diffuseColor.rgb;if(uArtOn>.5)col=rabArt(col,vWp.xz,dist,uRab.w);float lum=dot(col,vec3(.3,.59,.11)),g=(a.r-.5)*.6*mid+(c.b-.5)*.3;
   if(near>.01){vec3 b=texture2D(uDet,vec2(vWp.x*.0331+vWp.z*.0191,vWp.z*.0331-vWp.x*.0191)+a.gb*.22).rgb;g+=(b.g-.5)*1.05*near;col*=1.-smoothstep(.6,.76,b.r)*.16*near;}
   col=mix(vec3(lum),col,1.08)*(1.+g*(1.1-.5*lum));
   float cs=smoothstep(.5,.68,texture2D(uDet,(vWp.xz+uRab.xy)*.000083).r);col*=1.-cs*uRab.z;
   diffuseColor.rgb=max(col,vec3(0.));}`);};
-  m.customProgramCacheKey=()=>'rb-ground-rab';return m;}
+  m.customProgramCacheKey=()=>'rb-ground-rab-art';return m;}
 
 const lands=[];let lastT=0;
 const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.0022],sun:1.25,ground:0x4a4636,ambient:.78,name:'rb-beyond'}),lightsOf=FL.lights,restore=scene=>ATM.restore(scene);
@@ -70,10 +75,20 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
     if(sky)ATM.ensure(S,THREE,land);
     ATM.show(S,sky);
     if(!sky)restore(scene);}
-  if(sky&&S.sky)ATM.light(S,THREE,scene,dt);
-  S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.z=sky?.3:.2;
+  if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);art(S,THREE,scene,camera,dt,L);}else if(S.dome){S.dome.visible=false;S.clouds.visible=false;}
+  S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.w+=dt;S.U.value.z=sky?.3:.2;
   const far=sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far;land.update(camera,far);
   if(X.objects&&X.objects.userData.update)X.objects.userData.update(camera);}
+
+/* the Rabblings sky pictures (flight/art.js): the panorama in place of the drawn sky once it has loaded, turned so its sun is where
+   the sunlight comes from, the sunlight raised to the panorama's sun, the haze drawn towards its horizon, and a cloud layer above */
+function art(S,THREE,scene,camera,dt,L){if(!ART||!root.document)return;
+  if(!S.dome){S.dome=ART.dome(THREE);S.clouds=ART.cloudLayer(THREE);S.land.group.add(S.dome,S.clouds);}
+  const ok=S.dome.userData.ready();S.dome.visible=ok;S.clouds.visible=ok;if(S.sky)S.sky.mesh.visible=!ok;if(!ok)return;
+  const {sun}=lightsOf(scene);if(sun){const p=sun.position,az=Math.atan2(p.z,p.x),c=Math.cos(ART.SUN_UP);sun.position.set(Math.cos(az)*c,Math.sin(ART.SUN_UP),Math.sin(az)*c).multiplyScalar(1000);
+    S.dome.userData.turn([sun.position.x,sun.position.y,sun.position.z]);}
+  const f=scene.fog;if(f&&f.isFogExp2){const H=ART.HORIZON;f.color.setRGB(H[0],H[1],H[2]);if(f.color.convertSRGBToLinear)f.color.convertSRGBToLinear();}
+  S.clouds.userData.update(camera,dt,f?f.color:null);}
 
 /* ---------- Quality: High or Low ---------- */
 const QQ=FL.quality('redbaron3d');let QUALITY=QQ.get();
