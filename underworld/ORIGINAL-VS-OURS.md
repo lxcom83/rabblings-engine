@@ -333,7 +333,7 @@ The vitality stops changing in the original's list when the character has died (
 | 7 | gazer (39, 2) | about 7.5 s | 3-4.5 s |
 | 8 | headless (12, 3) | about 3-4.5 s (lost 11 in 1.5 s) | under 1.5 s in all three |
 
-Within the spread on levels 2, 3, 5 and 6. Still differs: level 4 (ours slower) and levels 7 and 8 (ours quicker, level 8 clearly); one original try each, so the next step is more tries there and the creatures' damage. Not changed yet.
+Ours' single hits (one try each, game.js strikePlayer: a die of the attack's damage plus half the creature's level plus its strength over spare_strength): level 8 the headless and its neighbours 3, 3, 9, 11 at 0.45, 0.55, 1.1, 1.65 s; level 7 the gazer 7, 17, 11 at 0.05, 1.4, 2.0 s; level 4 the ghost 6, 4, 6, 4, 11 over 6 s. The original's losses between saves on level 7 were 7, 7, 4, 4 a second and a half, so ours' gazer hits about twice as hard; the original's blow formula (to hit and damage) should be read from UW.EXE next. Within the spread on levels 2, 3, 5 and 6. Still differs: level 4 (ours slower) and levels 7 and 8 (ours quicker, level 8 clearly); one original try each, so the next step is more tries there and the creatures' damage. Not changed yet.
 
 ### Level 7: the key at (54, 54) and its doors at (38, 31) and (30, 20)
 
