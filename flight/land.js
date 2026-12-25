@@ -30,7 +30,7 @@ function leaves(o,x,y,emit,coarse){const s=o.square(x,y);if(!s)return;const F=!c
     if(!(F.split>>q&1)){emit(x*4+qx,y*4+qy,2,h[a],h[a+2],h[a+12],h[a+10],key,uv);continue;}
     for(let k=0;k<4;k++){const kx=k&1,ky=k>>1,b=a+ky*5+kx;emit(x*4+qx+kx,y*4+qy+ky,1,h[b],h[b+1],h[b+6],h[b+5],key,sub(uv,kx/2,ky/2,.5));}}}
 /* the height at a place given in squares, by the triangles drawn (the diagonal runs from a leaf's first corner to its third) */
-function heightIn(o,fx,fy){const n=o.n,nd=o.nd;if(fx<0||fy<0||fx>=n||fy>=nd)return 0;const ix=fx|0,iy=fy|0,F=o.fine?o.fine(ix,iy):null;let u=fx-ix,v=fy-iy,a,b,c,d;
+function heightIn(o,fx,fy){const n=o.n,nd=o.nd;if(fx<0||fy<0||fx>n||fy>nd)return 0;const ix=Math.min(n-1,fx|0),iy=Math.min(nd-1,fy|0),F=o.fine?o.fine(ix,iy):null;let u=fx-ix,v=fy-iy,a,b,c,d;
   if(!F){const H=o.height;a=H(ix,iy);b=H(ix+1,iy);c=H(ix+1,iy+1);d=H(ix,iy+1);}
   else{const h=F.h,qx=u<.5?0:1,qy=v<.5?0:1,q=qy*2+qx;u=u*2-qx;v=v*2-qy;let p=qy*10+qx*2,s=2;
     if(F.split>>q&1){const kx=u<.5?0:1,ky=v<.5?0:1;u=u*2-kx;v=v*2-ky;p+=ky*5+kx;s=1;}
