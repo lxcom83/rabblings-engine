@@ -13,7 +13,7 @@ function room(id,pts,props){const r=Dr.addRoom(m,pts,Object.assign({id,surface:S
 const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 const things=m.storeys[0].things;
 function thing(px,py,kind,name,data){const x=Math.floor(px),y=Math.floor(py);things.push(Object.assign({x,y,dx:+(px-x-.5).toFixed(4),dy:+(py-y-.5).toFixed(4),kind,name},data?{data}:{}));}
-const mon=(px,py,name,data)=>thing(px,py,'monster',name,data),prop=(px,py,name,data)=>thing(px,py,name==='brazier'?'lamp':'prop',name,data);
+const mon=(px,py,name,data)=>thing(px,py,'monster',name,data),prop=(px,py,name,data)=>thing(px,py,'prop',name,data);
 const T=[];const trig=(name,when,what,does)=>T.push(Object.assign({id:'t'+(T.length+1),name,when,does},when==='enter'?{room:what}:when==='clear'?{group:what}:{thing:what}));
 
 // ---------- 1. the arrival cave: quiet, a brazier either side, mana before the first fight ----------
@@ -81,7 +81,7 @@ trig('The Great Kiln wakes','take','c2',[{act:'quake'},{act:'say',text:'The Grea
 // ---------- 5. north, the crypt: dark, a shrine by the door, an altar that strobes, and the door shuts ----------
 room('doorN',rect(59,21,61,22),{name:'Door',moves:'door',ceiling:11,wall:'KCARVE',light:120});
 room('hallN',rect(59,17,61,21),{name:'Crypt stair',ceiling:11,light:60,wall:'KBRICK',surface:CARVE});
-room('crypt',rect(52,5,68,17),{name:'The crypt',floor:-2,ceiling:13,light:36,wall:'KBRICK',surface:CARVE});
+room('crypt',rect(52,5,68,17),{name:'The crypt',floor:-2,ceiling:13,light:36,wall:'KCARVE',roof:'KCARVE',surface:CARVE});
 for(const [i,[x,y]] of [[56,8.5],[64,8.5],[56,13.5],[64,13.5]].entries()){room('plinth'+i,rect(x-.75,y-.75,x+.75,y+.75),{name:'Plinth',floor:1,ceiling:13,light:150,glow:'flicker',wall:'KCARVE',surface:CARVE});prop(x,y,'brazier');}
 room('altar',rect(59,6,61,8),{name:'Altar',floor:0,ceiling:13,light:210,glow:'strobe',wall:'KCARVE',surface:CARVE});
 prop(60,7,'crystal',{id:'c3'});prop(60,15.4,'shrine');prop(53.5,6.5,'health');prop(66.5,16,'health');
@@ -99,7 +99,7 @@ room('landing',rect(68,44,70,46),Object.assign({},fo,{name:'Stair foot'}));
 const steps=[];for(let k=0;k<8;k++)steps.push(room('step'+k,rect(68,46+k*1.25,70,47.25+k*1.25),Object.assign({},fo,{name:'Stair, step '+(k+1),surface:IRON})));
 room('gallery',rect(50,56,70,60),Object.assign({},fo,{name:'The gallery',floor:18,ceiling:32,light:170}));
 {const P=m.drawn.points;for(const s of Dr.sides(m).list){const a=P[s.a],b=P[s.b];if(a[1]===56&&b[1]===56&&Math.max(a[0],b[0])<=68&&s.room===ids.gallery)Dr.setWall(m,s.a,s.b,'rail');}}
-room('secretd',rect(60,60,62,60.5),{name:'A loose wall',moves:'door',floor:18,ceiling:27,wall:'KOVEN',light:150});
+room('secretd',rect(60,60,62,60.5),{name:'A loose wall',moves:'door',hidden:true,floor:18,ceiling:27,wall:'KOVEN',light:150});
 room('secret',rect(58,60.5,64,63),{name:'Founder\'s cache',floor:18,ceiling:27,light:120,glow:'flicker',wall:'KBRICK',secret:true});
 prop(59,62,'mana');prop(61,62,'mana');prop(63,62,'health');prop(61,61.6,'brazier');
 for(const [x,y] of [[54,48],[58,52],[64,48],[62,53]])mon(x,y,'kilnborn',{angle:90,wait:true});
@@ -132,7 +132,7 @@ trig('The pillars sink','clear','wave',[{act:'quake'},{act:'say',text:'The pilla
 trig('The Kiln-King falls','clear','king',[{act:'quake'},{act:'floor',rooms:['plinthK'],to:0,speed:1},{act:'open',rooms:['gateE']},{act:'say',text:'The last crystal sinks within reach.'}]);
 
 m.drawn.triggers=Dr.cleanTriggers(m,T);if(m.drawn.triggers.length!==T.length)throw new Error('a trigger was refused: '+m.drawn.triggers.length+' of '+T.length);
-m.drawn.mood={fog:'#2a1410',far:95,storm:true,sky:['#0c0a1c','#3a1630','#c4562a']};
+m.drawn.mood={fog:'#2a1410',far:95,storm:true,sky:'kiln'};
 // ---------- check it the way the editor does, then save it the way the editor does ----------
 const P={format:'rabblings-mod',version:1,id:'cinderfall',name:'Cinderfall',author:'Rabblings',start:{map:m.id,storey:0,x:7,y:31,dx:0,dy:-.5,facing:'east'},maps:[m]};
 const startRoom=Dr.locate(m,7.5,31);const notes=Dr.check(m,startRoom);for(const n of notes)console.log('note:',n.text);
