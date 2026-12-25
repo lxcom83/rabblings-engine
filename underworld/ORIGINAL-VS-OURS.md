@@ -864,6 +864,17 @@ Three things dragged from the pack and let go over the window at rows 130, 95 an
 
 The start room's pile at 20, 49 (from 19.3, 49.5 facing east): a thing let go low did land, but at 20.81, past the two things lying at 20.19 (1.51 ahead), with "There is no space to drop that." on the scroll; one let go high stayed in the pack with the same words; the scroll taken there by Get could not be put down anywhere in the window. So the original's thrown thing collides with the things on the floor and is refused when its way is blocked; ours does not let things on the floor stop a throw. Listed for the code reading (a thrown thing's flight).
 
+### 4. The levers on levels 25 and 33, and how far a thing can be used from (second game)
+
+w/sw3.py uses a switch in the original from a given place and pointer and lists the records that changed.
+
+| Check | Original | Ours before | Now |
+|---|---|---|---|
+| Level 33, lever 951 at 28, 20 (fine 3, 0, heading 4, z 104: a square and a quarter up the wall; link 0, so it does nothing) | seen from 28.45, 21.3 facing south at 128, 38 (ours draws it at the same place); a right click with Use: "You are unable to use that from here." (block 1, 200), from 0.94 squares as well | used from anywhere within 2.2 squares (no words) | Fixed (Classic, second game): a thing is used only within 1.5 squares of your feet, height counted, else string 200 |
+| The same rule, level 24's lever 915 (half a square up) | used from 1.3 squares; "You are unable to use that from here." from 1.7 | used from 1.7 | refused from 1.7, used from 1.3, as the original |
+| Level 25, lever 820 at 18, 45 (fine 1, 0, heading 4, z 64: at floor height, on the edge shared with the diagonal square 18, 44) | not to be seen from its own square (from 18.25, 45.95 facing south: the diagonal's wall; a click there changed nothing) | not seen either | the same; not usable in either from there. Still differs at that place: the door on the left is drawn about 15 pixels further right in ours (a door seen edge-on a quarter of a square off) |
+| Level 24 from 22.44, 6.64 facing north (the same-place pair) | a writing (358, picture 20 of TMOBJ.GR) on the wall over the lever | the writing was hidden behind the wall patch (366) drawn in the same plane | Fixed: small wall pictures stand a little nearer than wall patches. And the second game's small wall pictures sit a thirty-second of a square to the right of (n + .5)/8, not a sixteenth (ours was 2 pixels right). Still differs: the lever's picture is drawn about 18 x 15 pixels in the original and 15 x 12 in ours from there, and the wall is a step darker in ours |
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

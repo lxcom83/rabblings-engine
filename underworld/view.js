@@ -143,11 +143,11 @@ class View{
        first level, a chain at 4 on an east wall and a lever at 3 on a south wall at n/8, a button at 3 on a north wall and writings at 3 and 5
        on west walls at (n + 1)/8 */
     const edge=n=>n<=0?.004:n>=7?.996:(n+.5)/8,a=-o.heading*Math.PI/4;const cx=big?(o.heading&2?edge(o.x):o.heading&1?(o.x+.5)/8:.5):edge(o.x),cy=big?(o.heading&2?.5:o.heading&1?(o.y+.5)/8:edge(o.y)):edge(o.y);
-    const q={p:[],u:[],s:[],l:[]};this.quad(q,[[-w/2,0,0],[w/2,0,0],[w/2,0,h],[-w/2,0,h]],[[0,0],[1,0],[1,1],[0,1]],.95,am);const m=new THREE.Mesh(this.geo(q),this.mat(t,{two:true,own:big&&!G.uw2}));m.position.set(big?0:.0625,0,0);if(big&&!G.uw2)v.flat=[tx+cx,ty+cy,m];m.rotation.y=0;v.g.position.copy(V(tx+cx,ty+cy,o.z/32));v.g.rotation.y=a;
+    const q={p:[],u:[],s:[],l:[]};this.quad(q,[[-w/2,0,0],[w/2,0,0],[w/2,0,h],[-w/2,0,h]],[[0,0],[1,0],[1,1],[0,1]],.95,am);const m=new THREE.Mesh(this.geo(q),this.mat(t,{two:true,own:big&&!G.uw2}));m.position.set(big?0:G.uw2?.03125:.0625,0,0);   /* the second game's small pictures sit half as far over: a thirty-second (DOSBox, level 24, the lever 915 and the writing over it from 1.3 squares: ours was 2 pixels right) */if(big&&!G.uw2)v.flat=[tx+cx,ty+cy,m];m.rotation.y=0;v.g.position.copy(V(tx+cx,ty+cy,o.z/32));v.g.rotation.y=a;
     /* a small picture's foot is at its height (the original: the chain, a button and a writing on the first level were drawn
        about 0.06 of a square higher than ours, which hung them from 0.06 above their height) */
     /* stand a hair off the wall, on the player's side */
-    const n=.012;v.g.position.x-=Math.sin(o.heading*Math.PI/4)*n;v.g.position.z+=Math.cos(o.heading*Math.PI/4)*n;v.g.add(m);return v;}
+    /* a wall patch (366, 367) a little nearer the wall than the small pictures, so a writing on a patched wall shows (level 24 of the second game: the writing 901 over the lever 915 was hidden behind the patch 739) */const n=big?.008:.014;v.g.position.x-=Math.sin(o.heading*Math.PI/4)*n;v.g.position.z+=Math.cos(o.heading*Math.PI/4)*n;v.g.add(m);return v;}
   shape(o,md,v,t,am){const G=this.G,M=G.models[md.model],cols=md.colours||['#806040'],by=new Map(),TOPZ=4-o.z/32;let top=Math.max(.1,...M.faces.flatMap(f=>f.p.map(p=>isNaN(p[2])?0:p[2])));
     let pic=null;if(md.picture){const n=md.picture[1]+(o.id===352?(o.tex&3):o.id===356||o.id===357||o.id===355||o.id===361?(o.tex&63):0);if(o.id===356&&(o.tex&63)>=2){const f=G.uw2?this.g.L.tex.walls[(o.tex&63)-2]:this.g.L.tex.floors[(o.tex&63)-2];pic=this.texture((G.uw2?'t':'f')+f,()=>G.floors[f],true);}else pic=this.texture('tm'+n,()=>G.gr('TMOBJ')[n]);}
     const tri=(key,mat)=>{let q=by.get(key);if(!q)by.set(key,q={p:[],u:[],s:[],l:[],mat});return q;};

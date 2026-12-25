@@ -243,6 +243,10 @@ function target(nx,ny){const h=view.pick(nx,ny,9);return h;}
 function toView(cx,cy){const r=view.V.canvas.getBoundingClientRect();return [(cx-r.left)/r.width*2-1,1-(cy-r.top)/r.height*2];}
 function act(h,look){if(!h)return;const o=h.o;if(!o){if(look||(h.kind==='w'&&!game.holding&&h.d<2.5)){h.kind==='w'?game.lookWallTex(h.tex):look&&game.lookFloor(h.tx,h.ty);}return;}
   if(look)return game.look(o);if(!game.near(o,o.npc?3.2:undefined)&&h.d>game.R.movement.reach*(game.on('telekinesis')?4:1.25)){ui.msg(game.t1(which==='uw2'?107:94));return;}
+  /* the second game in Classic: a thing is used only within about a square and a half of your feet, height counted (DOSBox, level
+     24's lever 915, half a square up the wall: used from 1.3 squares, "You are unable to use that from here." from 1.7; level 33's
+     lever 951, a square and a quarter up: refused from 0.94); ours' own reach is kept outside Classic and in the first game */
+  if(G.uw2&&!o.npc&&classic&&classic.on&&!game.on('telekinesis')&&o.tx!==undefined){const P=game.P,dx=o.tx+(o.x+.5)/8-P.x,dy=o.ty+(o.y+.5)/8-P.y,dz=o.z/32-P.z;if(Math.hypot(dx,dy,dz)>1.5){ui.msg(game.t1(200));return;}}
   if(game.holding)return game.use(o);const c=R.obj.get(o.id)||{};if(o.npc)return game.talkTo(o);if((o.id&7)===7&&o.id===327&&!o.found)return game.look(o);
   if(c.use==='door'||c.use==='switch'||c.use==='container'&&!c.take||c.use==='fountain'||c.use==='shrine'||c.use==='anvil'||c.use==='bed'||c.use==='silver_tree'||c.use==='portal_gem')return c.use==='portal_gem'?game.gem():game.use(o);
   if(o.id===343||(!o.npc&&o.id===366&&G.terrainW(game.L.tex.walls[o.owner])===2))return ui.shrine();if(game.canTake(o))return game.take(o);if(game.kids(o).some(k=>k.id===418||k.id===434))return game.use(o);game.look(o);}
