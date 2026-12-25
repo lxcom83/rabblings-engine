@@ -292,7 +292,7 @@ class Game{
   effect(s,o){const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
     const foe=()=>o&&o.aim?(o.aim.o&&o.aim.o.npc&&this.dist(o.aim.o)<8?o.aim.o:null):this.aimed(8);const nearby=r=>this.npcs().filter(n=>this.dist(n)<r&&this.sees(n));const undead=n=>/skeleton|ghost|ghoul|lich|spectre|haunt|reaper/.test((R.mon.get(n.id)||{}).name||'');
     switch(s.does){
-      case 'heal':P.hp=Math.min(P.maxhp,P.hp+(s.power_range?s.power_range[0]+rnd(s.power_range[1]-s.power_range[0]+1):s.power));this.ui.flash('#40c060');break;
+      case 'heal':P.hp=Math.min(P.maxhp,P.hp+(s.power_range?s.power_range[0]+rnd(s.power_range[1]-s.power_range[0]+1):s.power));this.ui.flash('#40c060');if(uw2&&o&&o.free)this.say(this.t1(292));break;   /* second game's potions (DOSBox): "You are healed." after the quaff line; the first game says nothing more */
       case 'mana':P.mana=Math.min(P.maxmana,P.mana+(s.share?Math.round(P.maxmana*(Array.isArray(s.share)?s.share[0]+Math.random()*(s.share[1]-s.share[0]):s.share)):s.power));this.ui.flash('#4060ff');break;
       case 'restore':P.hp=P.maxhp;P.poison=0;this.ui.flash('#40c060');break;
       case 'cure_poison':P.poison=0;this.ui.flash('#40c060');break;
@@ -300,7 +300,7 @@ class Game{
       case 'create':{const l=(s.makes||[]).map(R.num).filter(Boolean);if(l.length)this.put(this.make(l[rnd(l.length)],55),P.x+Math.sin(P.yaw)*.4,P.y+Math.cos(P.yaw)*.4,P.z);this.say(uw2?'Food appears before you.':'Food appears before you.');break;}
       case 'light':case 'armour':case 'stealth':case 'slow_fall':case 'levitate':case 'fly':case 'speed':case 'leap':case 'water_walk':case 'fireproof':case 'missile_shield':case 'telekinesis':case 'luck':case 'valor':case 'poison_weapon':case 'poison_proof':case 'regen':case 'mana_regen':add();break;
       /* the first game's hallucination potion: "Your vision distorts and you feel light headed." and the walls' pictures change (DOSBox) */
-      case 'hallucinate':add();if(!uw2)this.say(this.t1(228));break;
+      case 'hallucinate':add();this.say(this.t1(uw2?243:228));break;   /* both games say it (DOSBox, second game: the green potion, link 581) */
       case 'freeze_time':this.frozen=s.seconds;add();break;
       case 'missile':this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...(o&&o.aim?{yaw:o.aim.yaw,pitch:o.aim.pitch}:this.line()),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;
       case 'wind':for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
