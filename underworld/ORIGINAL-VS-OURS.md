@@ -940,6 +940,59 @@ Things that still differ after this effort, with the reason each is left:
 - Is anything open? Yes: the eight code-reading items above and the "Cannot match" list. None stops a player; ours plays both games to their endings.
 - Ways that work (new this pass): w/tk2.py (talks), w/rolldec.py, w/opk.py (pack places in ours), w/odr.py (letting go over the window in ours), w/sw3.py (a switch from a chosen place and pointer in the original), w/mkpk1.py (a first-game start save with chained plain things). The first game's act.py needs the save's things chained by their next links (mkpack.py's quantity flag on food made the game hang at "You reenter the Abyss"); allow 5 s after loading before the first step. Ours' page server must run its loop (UWPage.go()) for real mouse clicks in the window, and the pack's drags now hold the pointer.
 
+## Twenty-third pass (26-27 December 2026): the code-reading list
+
+How: UW.EXE and UW2.EXE read from the player's own files with /tmp/underworld/u/x1.py and x.py (file offsets below; nothing from another project), the originals run on DOSBox plainly (saves read back) and under dosbox-debug (u/d1.py, and z/dwand.py: slow clicks with a stop list and the stack at each stop). New tools in /tmp/underworld/z/: gpos.js (creatures' fine places in a save), tr.py and tr2.py (ours: a creature's place, walk and your vitality turn by turn), sptab.js (the rune-spell table with names), sm.py and mg.py (ours: the wand and the mage's area spells).
+
+A find that made the rest possible: code in an overlay names a root segment by its offset into the program's segment table, not by the segment itself (FORMATS.md). The helpers now follow such calls, so the callers of the cast routines, and the second game's skill test at "0140:0009", could be found.
+
+### 1. The first game's "second distance", and the level 7 gazer
+
+There is no second standing distance. The attack goal (UW.EXE 0x19541) works out two squared distances: SI from DS:243C/243E (eighths of a square between the two) and DI from DS:246A/246B less DS:245F/2460, which are the creature's HOME square less the square it stands in. DI is only used for giving up the chase (further from home than twice its roaming distance, 0x19737). What settles the gazer is in three other places:
+
+| What | The original (UW.EXE) | Ours before | Now |
+|---|---|---|---|
+| When the fighting step is taken (0x195EA-0x19629) | under 10 eighths apart (squared, under 100) OR both in the same square; and less than a square apart in height (z / 8 differing by under 4) unless the creature flies (table byte 0x0A bit 7) | under 10 eighths and under 0.9 of a square in height | the original's |
+| Otherwise (0x19632-0x197A3) | a caster or thrower tries its starters; when one answers, the creature's speed is set to 0 and it stands; else the walk toward your square with its standing distance (0x19B0D: 4 for the ranged flag, 1 for the rest and for a mage held by the orb) | the same, but for the first quarter second out of reach it walked back in (its standing distance was not yet known) | fixed |
+| The walk set by a fighting step (0x19814-0x19988) | under 49: straight back at speed 2, or 1 time in 4 a quarter turn to one side at two thirds of its table walking speed; over 81: in at speed 2; between: a roll of 0-63 under its dexterity sends it at speed 1 in one of eight directions, else speed 0. The heading toward you is one of eight, the straight ones taking everything steeper than 2 in 1 (0x18302) | no side step; headings rounded evenly; a shuffle was a whole eighth 37 times in 100 | the original's (game.js fightMotion) |
+| The walk goes on through a swing (0x1B384) | each creature turn first moves it by the speed and heading its record holds, whatever it is doing; the swing does not clear them. Seen under the debugger: the gazer at fine 4, 4 through seven fighting steps, then one swing later at fine 3, 6 with speed 1, heading 7 | ours stood still for the whole swing | the original's (fightMove). A speed of 1 is 41 256ths of a square a second on the level (0.31 of an eighth a turn measured; the twenty-first pass's 47 was the climbing figure) |
+
+So this is how the level 7 gazer gets out: a swing that starts while it is backing off carries it on for five more turns, past 10 eighths; there, being a caster, it starts casting, which sets its speed to 0; at exactly 10 eighths its missile's first place touches you and nothing is launched (twenty-first pass), and nothing ever moves it again. Read from the original's saves (z/gpos.js): 4 s after loading it stands at fine 4, 2 of square 39, 2 (10 eighths off) with your vitality 32, and the same at 12 s and 30 s.
+
+Re-timed in ours from 39.5, 3.5 (z/tr2.py, 30 s each): of 8 tries one ended with the gazer standing off at 10 eighths for good (from 11.9 s, vitality 11); in the other seven it stayed in reach and you were dead in 15 to 22 s (a blow about every 2.1 s). The rules are now the program's; which way a fight goes is the dice (the original's fall the same way on every fresh start). The level 4 skeletons from 39.5, 3.5, 25 s: ours 35 to 28, 22, 16, 21 (the original 10 and 3; ours before 18, 11, 22).
+
+### 2. The first game's Smite Undead
+
+The twenty-second pass's result was wrong, and so was its fix. The wand used then had been put in the save with its spell record lacking flag bit 2; the program takes such a record as "no spell here" (UW.EXE 0x38B5C sets its found flag from that bit, and 0x384E4 leaves when it is clear), so nothing could ever happen. Under the debugger (z/dwand.py) the click reached the use routine 0x365E2 with the wand flag 1, the wand routine 0x37401 and 0x384E4, and stopped there. With the record made as the game's own wands have it (flags 4, quantity bit set: p/mkpack.py with "qE"):
+
+- A LEFT click on the wand in the pack: no words, the spell's charges 12 to 11. With both skeletons beside you (39.5, 3.5): neither hurt. From 39.5, 5.5 facing south, three squares off: one of the two skeletons gone (the one at 38, 2), the other untouched.
+
+What the program does (the player's cast and a used thing both reach the dispatcher 0x34418; Smite Undead is class 7, number 2 of the rune-spell table):
+
+| What | The original | Now in ours (first game) |
+|---|---|---|
+| A mark | none: classes 6 and 7 go off at once (only class 5, the missiles, waits for the pointer) | no mark, no red X (the second game's still waits, as measured there) |
+| Where (0x35017, 0x38E1D, 0x34D67) | a block of six squares by six whose middle is 4 squares ahead along your heading (4, 0 straight; 3, 3 on a diagonal; 4, 2 between), from 2 squares west and south of the middle to 3 east and north of it. Never your own square or one beside or behind you | game.js area1 |
+| Who (0x34D67 with no flag) | the squares column by column from the west, each from the south; the first creature for which the spell's callback says yes; one creature only | the same |
+| Smite Undead's callback (0x34B8A, 0x25EAF) | only a creature whose common-object byte 8 has bit 7 (skeleton, the ghosts, the ghouls, dire ghost); it takes 255 unless a roll of 0-2 is under the byte's low two bits (none of them has any) | the same; before, any creature under the pointer whose name sounded undead took the yaml power |
+| The other class 7 spells (Cause Fear, Ally, Poison, Paralyze) | the same block, the first creature | they take the first creature of the block (their effects are ours' as before) |
+| The wand itself (0x37401, 0x384E4, 0x38B5C, 0x38D03) | used from the world (flag 0) nothing; used again within 765 clock steps (about 1.5 s) only a sound; with no charges left nothing 4 times in 10, else it still casts; after a cast a charge goes, or with none left the spell is lost 4 times in 10: "With a loud <SNAP!>, the wand cracks." | the same; before it cracked as soon as it stood at 0 |
+
+Tried in ours (z/sm.py): from 39.5, 5.5 facing south the skeleton at 38, 2 dies and the other is untouched, the charge 12 to 11: as the original.
+
+### 5. Creatures casting Sheet Lightning and Flame Wind (first game; done with 2, the same routine)
+
+Only the first game's mage (creature 115: Sheet Lightning 11 times in 16, Flame Wind 5) and creature 123 (Fireball, Sheet Lightning) have them; no creature of the second game does, so the second game's block routine (UW2.EXE 0x9DF43 to 0x9DDFF, with a 7-byte row per spell at DS:1B0C) was not followed further.
+
+| What | The original (UW.EXE 0x3515A, callbacks 0x34A0E and 0x34A9B, the square's hurt 0x35BCA, numbers at DS:09D3) | Ours before | Now |
+|---|---|---|---|
+| How many squares | three dice of four (3-12) open squares of the same block ahead of the caster; each open square rolls 0 to (the block's squares + 2) under the count left, over up to five goes | - | areaWind |
+| Sheet Lightning | everything in a struck square takes six dice of five (6-30), magic; a lightning picture (object 453) stands on the square | you: a fan of five missiles; a creature: a die of a third of the power if you were within 4 squares with a line | the original's |
+| Flame Wind | everything in a struck square and in the four squares beside it takes ten dice of six (10-60), fire and magic; a flame (object 450) on the square | the same fan | the original's. Facing south or west the block begins one square ahead, so a flame there burns you too (read, not tried on DOSBox) |
+| What is shrugged off (0x25EAF) | common-object byte 8: magic by a roll of 0-2 under its low two bits; fire outright with bit 3 | - | the same |
+
+Tried in ours (z/mg.py, the mage on level 6 at 21, 8 from 23.5, 7.5): four casts in 30 s, 34 squares struck, a lightning took 23 and a flame 35 or more.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
