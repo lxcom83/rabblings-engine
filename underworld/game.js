@@ -9,6 +9,7 @@ const {World,TOP}=need('./world.js','UWWorld'),{RUNES}=need('./rules.js','UWRule
 const BLOW=[50,60,70,80,90,100,110,120,130,140,155,170,185,205,230,255];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=n=>Math.floor(Math.random()*n),die=n=>1+rnd(Math.max(1,n)),TAU=Math.PI*2;
 const Z=z=>z/32;
+const RUSE1=152;   /* the first game's "You cannot use that." (block 1) */
 const isTrap=i=>i>=384&&i<416,isTrig=i=>i>=416&&i<448,isDoor=i=>i>=320&&i<336,isNpc=o=>!!o.npc;
 const T_USE=[418,434],T_LOOK=[419,435],T_PICK=[417,433];
 const WEAR=['head','body','hands','legs','feet','ring1','ring2','shoulder1','shoulder2','weapon','shield'],LIGHT_SLOTS=['shoulder1','shoulder2','weapon','shield'];
@@ -317,10 +318,13 @@ class Game{
      taken; only the missiles (Magic Arrow checked) wait for the mark */
   /* Smite Undead waits for a creature (DOSBox, second game: its wand turns the pointer into the blue-white cross, CURSORS.GR 10, and
      a right click on a bare wall leaves it waiting); the missiles for any mark (the red ring, 9) */
-  needsMark(s){return s.does==='missile'||(this.G.uw2&&s.does==='smite_undead');}   /* the first game's Smite Undead wand did nothing on DOSBox (its spell link may be wrong): left at once */
+  /* the first game's too (DOSBox, level 4, the game's own wand of Smite Undead, spell link 537 as on level 6 at 16, 10): the pointer
+     turns to the red cross and waits; a right click on a wall says "You cannot use that." and it goes on waiting. On a skeleton a
+     square off it did nothing either (no words, no charge, the pointer still the cross; twice): what it needs was not found (ours fires) */
+  needsMark(s){return s.does==='missile'||s.does==='smite_undead';}
   markKind(s){return s&&s.does==='smite_undead'?'creature':'ring';}
   /* the mark given (Classic): aim = {yaw, pitch} through the pointer, o = the creature under it if any */
-  fireAimed(aim){const a=this.aiming;if(!a)return false;if(this.markKind(a.spell)==='creature'&&!(aim&&aim.o&&aim.o.npc))return false;this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
+  fireAimed(aim){const a=this.aiming;if(!a)return false;if(this.markKind(a.spell)==='creature'&&!(aim&&aim.o&&aim.o.npc)){if(!this.G.uw2)this.say(this.t1(RUSE1));return false;}this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
     this.effect(a.spell,{aim});return true;}
   effect(s,o){const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
     const foe=()=>o&&o.aim?(o.aim.o&&o.aim.o.npc&&this.dist(o.aim.o)<8?o.aim.o:null):this.aimed(8);const nearby=r=>this.npcs().filter(n=>this.dist(n)<r&&this.sees(n));const undead=n=>/skeleton|ghost|ghoul|lich|spectre|haunt|reaper/.test((R.mon.get(n.id)||{}).name||'');

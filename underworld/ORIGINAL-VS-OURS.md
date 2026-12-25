@@ -875,6 +875,12 @@ w/sw3.py uses a switch in the original from a given place and pointer and lists 
 | Level 25, lever 820 at 18, 45 (fine 1, 0, heading 4, z 64: at floor height, on the edge shared with the diagonal square 18, 44) | not to be seen from its own square (from 18.25, 45.95 facing south: the diagonal's wall; a click there changed nothing) | not seen either | the same; not usable in either from there. Still differs at that place: the door on the left is drawn about 15 pixels further right in ours (a door seen edge-on a quarter of a square off) |
 | Level 24 from 22.44, 6.64 facing north (the same-place pair) | a writing (358, picture 20 of TMOBJ.GR) on the wall over the lever | the writing was hidden behind the wall patch (366) drawn in the same plane | Fixed: small wall pictures stand a little nearer than wall patches. And the second game's small wall pictures sit a thirty-second of a square to the right of (n + .5)/8, not a sixteenth (ours was 2 pixels right). Still differs: the lever's picture is drawn about 18 x 15 pixels in the original and 15 x 12 in ours from there, and the wall is a step darker in ours |
 
+### 5. The first game's wand of Smite Undead
+
+The game's own wand of Smite Undead lies on level 6 at 16, 10 (wand 152, its spell 288 with link 537, 12): so link 537 was right. A start save with that wand (p/mkpack.py), on level 4 at 39.5, 3.5 facing south, the two skeletons a square or two off (w/wd1_*): Use, then a right click on the wand: no words, the pointer turns to the red X (CURSORS.GR 11). A right click on the wall: "You cannot use that." and it goes on waiting. A right click on a skeleton a square off, twice: nothing at all (no words, the charge and both skeletons' vitality unchanged in the save, the pointer still the X). A left click walks.
+
+Fixed in ours: the first game's Smite Undead waits for a creature as the second game's does, with the red X, and says "You cannot use that." (block 1, 152) for anything else. Not found: what the original's needs before it goes off on a creature (ours goes off on any creature under the pointer; listed for the code reading).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

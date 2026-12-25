@@ -133,7 +133,7 @@ class Classic{
   cursorPic(){const L=this.L,C=L.cursor,m=this.ms;if(!C||!m)return null;const O=this.G.gr('OBJECTS'),P=this.G.gr('CURSORS');
     if(this.hand)return O[this.hand.id];if(this.mapView)return P[C.map];
     const g=this.page.game&&this.page.game();if(!this.G.uw2&&g&&g.holding&&O[g.holding.id])return O[g.holding.id];
-    if(g&&g.aiming)return P[g.markKind&&g.markKind(g.aiming.spell)==='creature'?10:9];   /* the second game's Smite Undead: the blue-white cross (DOSBox) */   /* a spell or wand waiting for its mark: the red target ring (DOSBox: Magic Arrow cast, and its wand used) */   /* "Use key on what?": the first game's pointer is the key until it is used (DOSBox) */
+    if(g&&g.aiming)return P[g.markKind&&g.markKind(g.aiming.spell)==='creature'?(this.G.uw2?10:11):9];   /* the first game's Smite Undead: the red X (CURSORS.GR 11, DOSBox) */   /* the second game's Smite Undead: the blue-white cross (DOSBox) */   /* a spell or wand waiting for its mark: the red target ring (DOSBox: Magic Arrow cast, and its wand used) */   /* "Use key on what?": the first game's pointer is the key until it is used (DOSBox) */
     /* with Get, Look or Use lit the first game's pointer is the red cross everywhere: window, scroll, body panel and icons (DOSBox, levels 1 and 7) */
     if(!this.G.uw2&&!this.talkOn&&!this.opt&&['get','look','use'].includes(this.mode))return P[11];
     const [vx,vy,vw,vh]=L.view;if(!this.talkOn&&!this.opt&&m.x>=vx&&m.x<vx+vw&&m.y>=vy&&m.y<vy+vh){
