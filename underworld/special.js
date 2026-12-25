@@ -35,8 +35,12 @@ const one={
   /* a crystal ball shows a far place for a few seconds */
   2(o,x,y,src){this.ui.vision&&this.ui.vision({x:x+.5,y:y+.5,z:this.w.floorH(x+.5,y+.5)+.6,yaw:(o.heading||0)*Math.PI/4,seconds:5});return true;},
   /* four emeralds on the four plinths of level 6 make a rune stone appear */
-  40(o,x,y){const P=this.P;if(P.emeralds)return false;const ok=[[49,22],[49,14],[57,14],[57,22]].every(([a,b])=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(inSquare(this,a+i,b+j,167).length)return true;return false;});
-    if(!ok)return false;P.emeralds=true;const r=this.make(253);this.put(r,x+.5,y+.5,this.w.floorH(x+.5,y+.5)+.2);this.ui.changed('things');return false;},
+  /* DOSBox (level 6, the four emeralds moved onto the plinths in the save, then the button at 53, 19 pressed): the four emeralds
+     are gone from the plinths and the stone (253) falls in the button's square (at its fine place 3, 5), not the trap's.
+     Ours had left the emeralds and put the stone on the trap's square */
+  40(o,x,y){const P=this.P;if(P.emeralds)return false;const found=[];const ok=[[49,22],[49,14],[57,14],[57,22]].every(([a,b])=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const e=inSquare(this,a+i,b+j,167);if(e.length){found.push(e[0]);return true;}}return false;});
+    if(!ok)return false;P.emeralds=true;for(const e of found)this.lift(e);const sw=this.lever&&this.lever.tx!==undefined?this.lever:null,X=sw?sw.tx+3.5/8:x+.5,Y=sw?sw.ty+5.5/8:y+.5;
+    const r=this.make(253);this.put(r,X,Y,this.w.floorH(X,Y)+.2);this.ui.changed('things');return false;},
   /* the jailer troll in Tyball's lair speaks when you are locked in, if he still lives */
   50(){const n=npcByWho(this,216);if(n&&n.act!=='dying')this.talkTo(n);return false;},
 };

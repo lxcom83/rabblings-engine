@@ -461,6 +461,14 @@ The things were put straight into the pack by writing PLAYER.DAT (/tmp/underworl
 
 Pictures: /tmp/underworld/p/ (a_, b_, d_ to h_, t_, t2_; saves sv_*).
 
+### Level puzzles (first game), read from the saves' LEV.ARK
+
+Each puzzle was set up by writing the save (things moved between squares with /tmp/underworld/p/levmove.py), its switches used in DOSBox with a save after each, and the squares' floors and things read back from the save's LEV.ARK (p/lev.py, p/levobj.py) beside ours (p/ouses.py).
+
+- **Level 4, the bullfrog pond (47-54, 47-52; switches on the walls of 46, 47).** Original: the aim starts at (48, 48); the lever on the west wall moves it one square north, the lever on the south wall one square east; the upper button raises the aimed square by 2 and the eight round it by 1 (the pond's bottom row 47 is left alone), the lower button lowers them back. Ours: the same floors after every one of the seven presses tried. Matches.
+- **Level 6, the four emeralds (plinths 49, 22; 49, 14; 57, 14; 57, 22; the button at 53, 19).** Original: the emeralds are taken from the plinths and the stone (253) falls in the button's square (fine place 3, 5). Ours had left the emeralds where they were and put the stone on the trap's square (53, 18). Fixed.
+- Level 2's and level 4's other "do" traps (quality 2) only pass on to the next; level 1's (qualities 3 and 5) were compared in the eleventh pass.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
