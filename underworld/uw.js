@@ -109,7 +109,7 @@ function readTexMap(b,uw2){const walls=[],floors=[],doors=[];
 
 /* ---------- object tables ---------- */
 function readComObj(b){const n=Math.floor((b.length-2)/11),out=[];for(let i=0;i<n;i++){const o=2+i*11,m=u16(b,o+1);
-  out.push({height:b[o],radius:m&7,mass:m>>4,flags:b[o+3],take:b[o+3]>>5&1,container:b[o+3]>>7,value:u16(b,o+4),qclass:b[o+6]>>2&3,own:b[o+7]>>7,qtype:b[o+10]&15,look:b[o+10]>>4&1,scale:b[o+8]/* which hurts it shrugs off: bits 0-1 magic (a roll of 0-2 under it), bit 3 fire, bit 7 marks the undead (UW.EXE 0x25EAF) */});}return out;}
+  out.push({height:b[o],radius:m&7,mass:m>>4,flags:b[o+3],take:b[o+3]>>5&1,container:b[o+3]>>7,value:u16(b,o+4),qclass:b[o+6]>>2&3,own:b[o+7]>>7,qtype:b[o+10]&15,look:b[o+10]>>4&1,b6:b[o+6]/* bit 0: it can be bumped into (the place test only gathers such things) */,scale:b[o+8]/* which hurts it shrugs off: bits 0-1 magic (a roll of 0-2 under it), bit 3 fire, bit 7 marks the undead (UW.EXE 0x25EAF) */});}return out;}
 function readObjects(b){const T=(o,n,s,f)=>{const l=[];for(let i=0;i<n;i++)l.push(f(o+i*s));return l;};
   return {melee:T(2,16,8,o=>({slash:b[o],bash:b[o+1],stab:b[o+2],min:b[o+3],speed:b[o+4],max:b[o+5],skill:b[o+6],durability:b[o+7]})),
     ranged:T(0x82,16,3,o=>({ammo:(u16(b,o)>>9)+16,durability:b[o+2],damage:b[o],speed:b[o+1],uses:b[o+2]})),   /* byte 1: the speed a missile leaves at (UW2.EXE 0x1AE95, 0x29381); byte 2: for a launcher, which missile it takes (0x26B77) */

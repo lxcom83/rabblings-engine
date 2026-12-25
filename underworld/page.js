@@ -280,19 +280,9 @@ let rclick=null;
    hand at once (it becomes the pointer); letting go over the pack or the body puts it there, letting go over the 3D window puts it
    down again (classicPut), so a right click on a thing on the floor only moves it a little, as in the original */
 let rget=false;
-function classicPut(e){const h=classic.hand;if(!h)return;const P=game.P,R=game.R.movement.reach,s=Math.sin(P.yaw),c=Math.cos(P.yaw);
-  /* where it lands (measured with a bone on level 1): 0.85 square straight ahead, or the floor under the pointer if that is farther and within reach */
-  let x=P.x+s*.85,y=P.y+c*.85;const t=target(...toView(e.clientX,e.clientY));
-  /* let go in the upper part of the window (the second game: anywhere) and it is thrown, further the higher the pointer: on DOSBox
-     (second game, level 4 at 57.5, 29.5, nothing near) three things let go at rows 130, 95 and 60 lay 0.94, 2.19 and 3.31 squares
-     ahead, near enough a straight line in the row (fitted, ours; the flight itself was not read); the first game's cup thrown
-     high over the Slasher went about 2.7 squares. It goes along the pointer's column and stops short of a wall */
-  const m=classic.at(e),[vx,vy,vw,vh]=classic.L.view,cy=vy+vh/2,f=vh/2/Math.tan(37*Math.PI/180);
-  if(G.uw2||m.y<cy){const far=Math.max(.5,.94+(cy+49*vh/126-m.y)*.034*126/vh),a=P.yaw+Math.atan((m.x-(vx+vw/2))/f),ss=Math.sin(a),cc=Math.cos(a);let ok=null;
-    for(let d=.5;d<=far+1e-6;d+=.05){const qx=P.x+ss*d,qy=P.y+cc*d;if(game.w.stand(qx,qy,P.z,.04,.1,.4,game.boxes(qx,qy))===null)break;ok=[qx,qy];}
-    if(!ok){ui.msg(game.t1(G.uw2?269:253));return;}[x,y]=ok;}
-  else if(t&&t.kind==='f'&&t.p){const gx=t.p.x,gy=-t.p.z,d=Math.hypot(gx-P.x,gy-P.y);if(d>.85&&d<=R){x=gx;y=gy;}}
-  if(!game.drop(h,0,{x,y})){ui.msg(game.t1(G.uw2?269:253));return;}classic.drop();}   /* "There is no space to drop that." and it stays in the hand */
+function classicPut(e){const h=classic.hand;if(!h)return;
+  /* put down low in the window, thrown from higher up, or refused: the programs' own rule (game.js letGo) */
+  const m=classic.at(e),uw2=G.uw2;if(!game.letGo(h,m.x-(uw2?16:52),199-m.y-(uw2?54:67))){ui.msg(game.t1(uw2?269:253));return;}classic.drop();}   /* "There is no space to drop that." and it stays in the hand */
 cv.addEventListener('pointerdown',e=>{if(!running)return;if(panel&&!game.P.dead){closeAll();return;}if(e.pointerType==='mouse'&&e.button===2){
     if(classic&&classic.on&&classic.mode==='get'&&!game.conv&&!classic.hand&&!game.aiming){   /* both games (the second's on DOSBox: Get on the scroll in the start room took it into the hand) */const h=target(...toView(e.clientX,e.clientY)),o=h&&h.o;
       if(o&&game.canTake(o)&&(game.near(o)||h.d<=game.R.movement.reach*1.25)){if(game.take(o)){classic.take(o);rget=true;try{cv.setPointerCapture(e.pointerId);}catch(x){}}return;}}

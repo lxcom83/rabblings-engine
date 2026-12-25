@@ -287,10 +287,52 @@ class Game{
     if(go(P.pack)||WEAR.some(s=>P.wear[s]&&P.wear[s].kids&&go(P.wear[s].kids))){this.ui.changed('inv');return true;}return false;}
   split(o,n){if(this.count(o)<=n){this.remove(o);return o;}const c=this.copy(o);c.isq=1;c.link=n;o.link=this.count(o)-n;return c;}
   consume(o){if(this.count(o)>1){o.link--;this.ui.changed('inv');return true;}if(!this.remove(o))this.lift(o);if(this.holding===o)this.holding=null;return true;}
+  /* Letting a thing go over the 3D window, both games, read from the programs (UW2.EXE 0x296C9 with its pointer test 0x2929C,
+     the point ahead 0x36AEE, the place test 0x2B161 with 0x2A4C5, 0x2AD4E, 0x2ABB8 and 0x2B018; UW.EXE the same at 0x27AB5,
+     0x2776D, 0x38E1D, 0x29498) and tried on DOSBox. xw is the pointer's place across the window, yw its rows ABOVE the window's
+     bottom edge (second game 208 by 128, first 172 by 113).
+     Under 42 rows up (first game 37) the thing is PUT DOWN: the place is found in eighths of a square from your own, first
+     (your radius 2 + the thing's radius + 1) eighths ahead along your heading and then 3 more (each offset is sine or cosine
+     x the distance, cut to a whole number and pushed one further from 0), 7 eighths for a small thing; BOTH places must pass
+     the place test, or it stays in the hand with "There is no space to drop that.".
+     From 42 rows up it is THROWN as a missile: heading yours + (across - half the window) x 5 / 13 + 1 256ths of a turn,
+     climb (rows up - 64, first game 56) / 6, speed 15 (x 47 256ths of a square a second, 2.75 squares a second), starting 7
+     eighths ahead at your height + 19 + 2 x the climb; in the air the climb falls by one every sixteenth of a second
+     (0x2C9A0: the fall of -4 times the turn's 16, the climb being 64 a unit), which is 4 squares a second each second.
+     If the missile's first place fails the place test it is put down instead, as above.
+     The place test (placeFree): the thing's own box (its radius either side) must lie in open squares whose floor is not above
+     the height given + the reach; of the things about, only those that can be bumped into (common-object byte 6 bit 0) and
+     are not flat things lying still (height 0 and not a creature) count; each is a box of its radius about its place (a
+     radius of 4 fills its square) from its height to its height + its tallness (a flat one 1); a thing wholly below is
+     only something to rest on, one that overlaps in height BLOCKS. That is what refuses a drop in the second game's start
+     room: the secret door in the north wall (tall, radius 3, on the wall's line) reaches 3 eighths into the room, and from
+     19.3 or 19.9, 49.5 both places lie inside it (seen under the debugger: one thing gathered, top 224, bottom 96).
+     Your look up or down also adds to the climb in the original (a word / 768); ours leaves that out.
+     Measured on DOSBox, second game, level 4, let go at rows 130, 95 and 60: 0.94, 2.19 and 3.31 squares ahead; this rule
+     gives 0.94, 1.9 and 3.2 (the original's things also bounce and slide a little, not ported).
+     Before: a fitted distance by the row, and only walls stopped it */
+  k8(v,r){const q=Math.trunc(Math.trunc(Math.trunc(32767*v)/128)*r/256);return q+Math.sign(q);}
+  placeFree(it,x8,y8,zu,reach){const c=this.G.com[it.id]||{},rad=c.radius|0,ht=c.height|0;if(x8<0||y8<0||x8>511||y8>511)return false;if(ht!==128&&zu+ht>127)return false;
+    for(const [i,j] of [[0,0],[-rad,-rad],[rad,-rad],[-rad,rad],[rad,rad]]){const x=(x8+i+.5)/8,y=(y8+j+.5)/8;if(!this.w.open(x,y))return false;if(Math.round(this.w.floorH(x,y)*32)>zu+reach)return false;}
+    const X=x8>>3,Y=y8>>3;for(let j=Y-1;j<=Y+1;j++)for(let i=X-1;i<=X+1;i++){if(i<0||j<0||i>63||j>63)continue;for(const o of this.L.tiles[j*64+i].list){if(o===it||isTrap(o.id)||isTrig(o.id))continue;const k=this.G.com[o.id];if(!k||!(k.b6&1))continue;
+        const h2=k.height|0;if(!h2&&!o.npc)continue;const r2=k.radius|0,ox=o.npc?Math.floor(o.fx*8):i*8+o.x,oy=o.npc?Math.floor(o.fy*8):j*8+o.y;
+        const x0=r2===4?i*8:ox-r2,x1=r2===4?i*8+7:ox+r2,y0=r2===4?j*8:oy-r2,y1=r2===4?j*8+7:oy+r2;if(x1<x8-rad||x0>x8+rad||y1<y8-rad||y0>y8+rad)continue;
+        const bot=o.npc?Math.round(o.fz*32):o.z|0,top=bot+(h2||1);if(top<=zu)continue;if(bot<zu+ht+(ht?0:1))return false;}}
+    return true;}
+  letGo(o,xw,yw){const P=this.P,uw2=this.G.uw2,c=this.G.com[o.id]||{},q=TAU/256,h=Math.round((((P.yaw%TAU)+TAU)%TAU)/q)&255,px=Math.floor(P.x*8),py=Math.floor(P.y*8),pz=Math.round(P.z*32);
+    xw=clamp(xw,0,uw2?208:172);yw=clamp(yw,0,uw2?128:113);
+    if(yw>=(uw2?42:37)){const hh=(h+Math.trunc((xw-(uw2?104:86))*5/13)+1+256)&255,climb=Math.trunc((yw-(uw2?64:56))/6),a=hh*q,sx=px+this.k8(Math.sin(a),7),sy=py+this.k8(Math.cos(a),7),sz=pz+19+2*climb;
+      if(this.placeFree(o,sx,sy,sz,0)){const it=this.split(o,this.count(o));this.ui.changed('inv');const s={x:(sx+.5)/8,y:(sy+.5)/8,z:sz/32,yaw:a,pitch:0,speed:15*47/256,power:0,picture:'object',id:it.id,thing:it,grav:4,thrown:true,rad:(c.radius|0)/8};this.shoot(s);s.vz=climb/4;this.ui.sound('swing');return 'thrown';}}
+    const r=2+(c.radius|0)+1,a=h*q;let x8=px+this.k8(Math.sin(a),r),y8=py+this.k8(Math.cos(a),r);if(!this.placeFree(o,x8,y8,pz,r))return false;
+    x8+=this.k8(Math.sin(a),3);y8+=this.k8(Math.cos(a),3);if(!this.placeFree(o,x8,y8,pz,r))return false;
+    return this.drop(o,0,{x:(x8+.5)/8,y:(y8+.5)/8})?'dropped':false;}
   /* put down in front of you; with at = {x, y} (Classic's Get, first game) exactly there or not at all (false: no room) */
   drop(o,n,at){const P=this.P,d=.45;let x=P.x+Math.sin(P.yaw)*d,y=P.y+Math.cos(P.yaw)*d;if(at){x=at.x;y=at.y;if(this.w.stand(x,y,P.z,.04,.1,.4,this.boxes(x,y))===null)return false;}
     const it=this.split(o,n||this.count(o));if(!at&&this.w.stand(x,y,P.z,.04,.1,.4,this.boxes(x,y))===null){x=P.x;y=P.y;}
-    const f=this.w.stand(x,y,P.z,.02,.05,.4,this.boxes(x,y));const lq=this.liquid(x,y);/* First game, DOSBox (level 8, from a start save with the cup in the pack): the cup dropped or thrown onto the lava at 32, 20 and in
+    return this.land(it,x,y,at);}
+  /* a thing comes to rest at x, y (put down, or at the end of its flight from height z0) */
+  land(it,x,y,at,z0){const P=this.P,zz=z0===undefined?P.z:z0;
+    const f=this.w.stand(x,y,zz,.02,.05,.4,this.boxes(x,y));const lq=this.liquid(x,y);/* First game, DOSBox (level 8, from a start save with the cup in the pack): the cup dropped or thrown onto the lava at 32, 20 and in
        the Chamber of Virtue (32, 31 and 32, 32) stays where it lands, with no words, and the talisman count (PLAYER.DAT 0x6E, 8) is
        unchanged; a torch dropped there is gone. What lets the original take a talisman was not found (most likely a later story
        state). Classic: a talisman stays on the lava outside the Chamber of Virtue (30-34, 31-34), where ours still takes it so the
@@ -299,8 +341,8 @@ class Game{
     if(!keep&&(lq==='water'||lq==='lava')&&f!==null&&f<=this.w.floorH(x,y)+.01){this.ui.fx('splash',x,y,f);this.ui.changed('inv');this.sunk(it,lq);return true;}
     /* an orb rock thrown at the orb breaks it as using it does (see orbMana); the rock stays */
     if(!this.G.uw2&&it.id===274&&at){let orb=null;for(let j=-1;j<=1&&!orb;j++)for(let i=-1;i<=1&&!orb;i++){const t=this.w.tile(x+i,y+j);if(t)orb=t.list.find(q=>q.id===279&&Math.hypot(q.tx+(q.x+.5)/8-x,q.ty+(q.y+.5)/8-y)<.6)||null;}
-      if(orb){this.put(it,x,y,f===null?P.z:f);this.ui.changed('inv');this.smashOrb(orb,null);return true;}}
-    this.put(it,x,y,f===null?P.z:f);this.ui.changed('inv');return true;}
+      if(orb){this.put(it,x,y,f===null?zz:f);this.ui.changed('inv');this.smashOrb(orb,null);return true;}}
+    this.put(it,x,y,f===null?zz:f);this.ui.changed('inv');return true;}
   /* the talismans: the strings after "You see " (first game's block 1, 261-269) name them in this order: book, taper, lit taper,
      wine, standard, shield, cup, sword, ring (the ring is the iron ring, 54, the level 5 puzzle's reward) */
   isTalisman(it){return [10,54,55,147,151,174,191,276,287,280,50,51].includes(it.id);}
@@ -648,7 +690,7 @@ class Game{
       if(!this.w.open(x,y)||this.w.floorH(x,y)>z||z>TOP||touch(P.x,P.y,P.z,.72)||this.npcs().some(c=>c!==n&&c.act!=='dying'&&touch(c.fx,c.fy,c.fz,Z((this.R.obj.get(c.id)||{height:20}).height))))return false;
       this.shoot(Object.assign({x,y,z,yaw:a,pitch:Math.atan2(climb,16),from:n,speed:sp*(climb||!slot?47:41)/256,power:r.damage||5,real:true},extra));return true;};
     if(!slot){const i=(raw[0x20]>>1)&15,sp=((this.G.obj.ranged||[])[i]||{}).speed||15;this.ui.sound('swing');
-      launch(i,{picture:'object',id:16+i,drops:16+i,grav:.1*sp});return;}
+      launch(i,{picture:'object',id:16+i,drops:16+i,grav:4/* the program's fall, 4 squares a second each second (UW.EXE 0x2C9A0); before a fitted 0.1 x its speed */});return;}
     /* What a creature's spell does, by its class, read from the programs (UW.EXE 0x34418, UW2.EXE 0x9CB19; the caster is passed,
        and no target).
        First game: the missiles (class 5) fly; the area spells (class 6: Sheet Lightning, Flame Wind) go to 0x3515A; Summon Monster
@@ -742,12 +784,15 @@ class Game{
       if(s.homing){const n=this.aimed(9,.9);if(n){const d=Math.hypot(n.fx-s.x,n.fy-s.y)||1;s.vx+=(n.fx-s.x)/d*12*dt;s.vy+=(n.fy-s.y)/d*12*dt;}}
       const steps=Math.max(1,Math.ceil(s.speed*dt/.08));let gone=s.age>5;
       for(let i=0;i<steps&&!gone;i++){const x=s.x+s.vx*dt/steps,y=s.y+s.vy*dt/steps,z=s.z+s.vz*dt/steps;
-        if(s.mine){for(const n of this.npcs())if(n.act!=='dying'&&n!==s.from&&Math.hypot(n.fx-x,n.fy-y)<.28&&z>n.fz-.1&&z<n.fz+Z((this.R.obj.get(n.id)||{height:20}).height)+.25){this.anger(n);this.wound(n,Math.max(1,Math.round(s.power*(.6+Math.random()*.6))));s.hitNpc=true;gone=true;break;}}
+        if(s.thrown);/* a thing you threw: it only comes to rest */
+        else if(s.mine){for(const n of this.npcs())if(n.act!=='dying'&&n!==s.from&&Math.hypot(n.fx-x,n.fy-y)<.28&&z>n.fz-.1&&z<n.fz+Z((this.R.obj.get(n.id)||{height:20}).height)+.25){this.anger(n);this.wound(n,Math.max(1,Math.round(s.power*(.6+Math.random()*.6))));s.hitNpc=true;gone=true;break;}}
         else if(Math.hypot(this.P.x-x,this.P.y-y)<(s.real?.375:.24)&&z>this.P.z&&z<this.P.z+.8){gone=true;if(this.on('missile_shield')&&s.picture==='object'){}else if(s.real)this.missileHurt(s);else{let d=Math.round(s.power*(.5+Math.random()*.6));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);this.hurt(Math.max(1,d-Math.floor(this.on('armour')/2)),'missile');}}
+        if(!gone&&s.rad&&(!this.w.open(x+Math.sign(s.vx)*s.rad,y)||!this.w.open(x,y+Math.sign(s.vy)*s.rad)))gone=true;   /* a thrown thing stops when its own box (its radius) meets a wall: the start room's thing lay at 166 of 168 on DOSBox */
         if(!gone&&(!this.w.open(x,y)||this.w.floorH(x,y)>z||z>TOP||this.boxes(x,y).some(b=>b.o.id!==356&&x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1&&z>b.z0&&z<b.z1)))gone=true;
         if(!gone){s.x=x;s.y=y;s.z=z;}}
       if(gone){this.shots.splice(this.shots.indexOf(s),1);this.ui.fx(s.picture==='object'?'hit':s.picture,s.x,s.y,s.z);
         if(s.burst)for(const n of this.npcs())if(!s.hitNpc&&n.act!=='dying'&&Math.hypot(n.fx-s.x,n.fy-s.y)<s.burst){if(s.mine)this.anger(n);this.wound(n,die(s.power/2));}
+        if(s.thing){/* your thrown thing lies where its flight ended; an orb rock that ends at the orb breaks it */this.land(s.thing,s.x,s.y,{x:s.x,y:s.y},s.z);}
         if(s.drops&&!s.hitNpc&&rnd(3)){const f=this.w.floorH(s.x,s.y);this.put(this.make(s.drops),s.x,s.y,Math.min(f,s.z));}}}}
 
   /* a creature's missile striking you: see release. No roll to hit; the table's hurt thrown as dice, less the armour where it lands */
