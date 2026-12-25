@@ -21,6 +21,6 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 | `films` | Films and title screen | Shown | Skipped |
 | `keys` | Keys | Xeen keys | Alt-combat keys |
 
-`diff`, the difficulty, is one of `story` (Story), `adventurer` (Adventurer), `classic` (Classic), `expert` (Expert). `panels`, how the panels stand (it counts only with `screen: r`), is `framed` or `floating`. `torch` counts only with `light: r`, `foes` only with `fight: c`.
+`diff`, the difficulty, is one of `story` (Story), `adventurer` (Adventurer), `classic` (Classic), `expert` (Expert). Monsters whose `hates` is 15 (they go for everybody) strike the whole party on `classic` and `expert`, one hero on `story` and `adventurer`. `panels`, how the panels stand (it counts only with `screen: r`), is `framed` or `floating`. `torch` counts only with `light: r`, `foes` only with `fight: c`.
 
 Retired, and still read: `wide` (Full screen layout). Its `c`, the toolbar, now means `panels: floating`, its `r` `panels: framed`.

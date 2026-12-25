@@ -62,6 +62,7 @@ Monsters of cold, poison, energy and magic were not counted.
 - Three things in the program's script runner are left out, because no script in the files uses them: gifts of sex, race or class, a price of nothing (it asks how much), and one and the same thing both taken and given (it takes a random part).
 - Ellinger the Queen's Wizard (map 56) speaks from track 31 of the second disc, which GOG's `MUSIC` folder does not have. His words are shown.
 - A script that names nobody means the first hero alone: seventeen tests of an award do, the World's ending among them. If he joined after it was won they refuse, as in the original, until another hero goes first: Classic has the original's Exchange, and outside Classic the heroes' window has Swap (ours).
+- In our own ways to fight (the alt-combat system and the fight menu outside Xeen's frame), monsters that strike the whole party in the original do so on the difficulties Classic and Expert. In the alt-combat system they also take twice as long between their goes, or they would hurt the party far more than in the original (ours). On Story and Adventurer they strike one hero. The original's own fight screen always follows the original.
 - Everything past Classic is an option: the simple and wide screens, free walking, fights in real time, torchlight, larger pictures, the whole map.
 
 ## Our stand-ins, marked "(ours)" where they are
