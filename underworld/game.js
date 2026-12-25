@@ -437,7 +437,11 @@ class Game{
       case 396:{const id=(o.quality<<5|o.owner)&511;if(this.all().some(k=>k.id===id))return go();return;}
       case 397:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y,b=P.vars;if(o.z===0){const w=v>>5,m=1<<(v&31),q=P.bits||(P.bits={});q[w]=o.heading===1?(q[w]|0)&~m:o.heading===5?(q[w]|0)^m:(q[w]|0)|m;}
         else{const a=b[o.z]|0;b[o.z]=[a+v,a-v,v,a&v,a|v,a^v,a<<v,a][o.heading]&63;}return go();}
-      case 398:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y;let c=0;for(let i=o.z;i<=o.z+o.heading;i++){if(o.x)c+=P.vars[i]|0;else c=c<<3|((P.vars[i]|0)&7);}if(c===v)return go();if(uw2&&o.next&&T[o.next]&&(isTrap(T[o.next].id)||isTrig(T[o.next].id)))isTrap(T[o.next].id)?this.trap(T[o.next],x,y,src,d+1):this.trigger(T[o.next],src);return;}
+      case 398:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y;let c=0;for(let i=o.z;i<=o.z+o.heading;i++){if(o.x)c+=P.vars[i]|0;else c=c<<3|((P.vars[i]|0)&7);}if(c===v)return go();if(uw2&&o.next&&T[o.next]&&(isTrap(T[o.next].id)||isTrig(T[o.next].id)))isTrap(T[o.next].id)?this.trap(T[o.next],x,y,src,d+1):this.trigger(T[o.next],src);
+        /* the first game, when the sum is wrong: what comes after the trap's own link runs instead (DOSBox, level 3, the three buttons
+           at 5, 7: the middle one alone leaves 3, not 51, and a skeleton is made at 1, 8 by the trigger after the check's link; the
+           right sum opens the door at 6, 8 and makes no skeleton). Ours had done nothing */
+        if(!uw2){const k=T[o.link],n=k&&T[k.next];if(n&&(isTrap(n.id)||isTrig(n.id)))isTrap(n.id)?this.trap(n,x,y,src,d+1):this.trigger(n,src);}return;}
       case 399:return go();
       case 400:this.say(G.text.get(9,o.quality<<5|o.owner));return go();
       case 401:if(uw2)this.gain(o.quality<<5|o.owner);return go();

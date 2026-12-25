@@ -469,6 +469,10 @@ Each puzzle was set up by writing the save (things moved between squares with /t
 - **Level 6, the four emeralds (plinths 49, 22; 49, 14; 57, 14; 57, 22; the button at 53, 19).** Original: the emeralds are taken from the plinths and the stone (253) falls in the button's square (fine place 3, 5). Ours had left the emeralds where they were and put the stone on the trap's square (53, 18). Fixed.
 - Level 2's and level 4's other "do" traps (quality 2) only pass on to the next; level 1's (qualities 3 and 5) were compared in the eleventh pass.
 
+- **Level 3, the three buttons at 5, 7 (game variable 16, kept in PLAYER.DAT at 0x71 + 16).** Original: the left button sets 56, the right shifts it left by one (kept to six bits: 48), the middle one flips the low two bits. With 48 the check at 5, 5 passes (its pit trap at 6, 4 shows no change); with 51 the check at 6, 4 passes and the door at 6, 8 opens; the middle button alone (3) makes a skeleton at 1, 8: the wrong sum runs what comes after the check's own link. Ours matched the variable and the two right sums, and did nothing for the wrong one. Fixed: a skeleton is made.
+- **Level 5, the three levers at 6, 29 and the lever at 4, 28 (variables 31-33).** Original: each lever adds one to its variable; at 7, 2, 6 the lever at 4, 28 opens the portcullis at 3, 27. Ours the same. Matches.
+- Not compared yet: level 5's other variable puzzle (variable 34: the pull chains at 19, 61, 19, 57 and 12, 57, the lever at 12, 61 and six floor triggers at 13-18, 58-60); level 7's (variables, eleven teleports); level 8's talismans in the lava; level 9.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
