@@ -1057,3 +1057,6 @@ console.log('roa2 tests passed');
  assert.strictEqual(play({lock:0,trap:4},[]).out,'#25');assert.strictEqual(play({lock:0},[2],{party:[hero('A',{items:[{slot:15,item:266},{slot:16,item:120}]})]}).out,'#23 ask #26');assert.strictEqual(play({lock:1},[]).out,'#28');assert.strictEqual(play({lock:1},[2],{vars:{'lowangen eolan':2}}).out,'ask #26');
  x=play({},[0],{party:[hero('Gorm',{attributes:{strength:{now:9},violent_temper:{now:12}}})]});assert.deepStrictEqual([x.out,x.party[0].life],['ask #6 #8',38],'a kick');assert.strictEqual(play({},[3]).out,'ask');
  console.log('roa2 chest tests passed');}
+// every script of the page at least reads as one (a stray quote in a help line once stopped the whole game)
+{const fs=require('fs'),path=require('path'),vm=require('vm'),D=path.join(__dirname,'../roa2');for(const d of [D,path.join(D,'events')])for(const f of fs.readdirSync(d).filter(f=>/\.js$/.test(f)))new vm.Script(fs.readFileSync(path.join(d,f),'utf8'),{filename:f});
+ const h=fs.readFileSync(path.join(D,'roa2lab.html'),'utf8');for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1],{filename:'roa2lab.html'});console.log('roa2 scripts read');}
