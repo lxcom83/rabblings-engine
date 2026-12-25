@@ -4,8 +4,12 @@ A map for Ascension is made of **drawn rooms**: rooms of any shape, made in the 
 the game does with them. The show map, **Cinderfall**, uses everything here. Open it from the editor's Files box
 ("Large maps to look round") and pick rooms in Draw > Change to see how each was set up.
 
-To play what you have drawn, use **Play this map in Ascension** at the foot of the Draw panel. It opens the game in a new
-tab on the map as it stands. Nothing is saved or sent anywhere.
+To start one of your own, open Files and choose **New Ascension map**. You get an empty map with only the tools this
+game uses (Select, Move, Draw, Things, Start), the floors it has pictures for, and four first steps in the panel: draw a
+room, place the start, place things and a rift, press Play.
+
+To play what you have drawn, press **Play** at the top. It opens the game in a new tab on the map as it stands. Nothing
+is saved or sent anywhere.
 
 ## Sizes
 
@@ -37,7 +41,7 @@ A floor named Lava burns whoever stands in it.
 
 ## Sides
 
-A side between two rooms is open unless you say otherwise. A **railing** is seen and shot over but never crossed. A **wall** between two rooms stops everything.
+A side between two rooms is open unless you say otherwise. A **railing** is seen and shot over but never crossed. A **wall** between two rooms stops everything. A **door** is a door in the game: shut at the start, opened with Use by the player or by a monster on the hunt, and shut again by itself when nobody stands under it. For a gate only a lever opens, a door that needs a ward-stone, or a secret door that looks like the wall, draw a thin room and set it to move as a door.
 
 ## What happens
 
@@ -65,7 +69,7 @@ Every step can wait a number of seconds. Unless told to happen again, each thing
 
 ## Things
 
-Place them with the Things tool and name them in Select.
+Place them with the Things tool, which lists exactly the things below, and change them in Select. A thing can only be put inside a room.
 
 - **Monsters:** gnawling, hollowed, kilnborn, cinderling, weaveleech, bloatmaw, tallyman, warden, kilnking. Each can have a group, and can start by lying in wait or by coming in later with its group.
 - **To take:** crystal (up to five; the rift opens when all are taken), mana, health, shrine, ward-stone red, ward-stone yellow, ward-stone blue.
@@ -80,7 +84,7 @@ In Draw > Change with nothing picked: a storm (lightning lights every room under
 
 ## What the checker tells you
 
-A room nobody can reach is reported. Floors that a step moves and lifts are counted as ways through, so a stair that rises later is not a fault. A step with no rooms chosen is reported, because it would not be saved.
+A map with no start inside a room, no rift, more than five crystals, or a thing the game does not know is reported, in those words. A room nobody can reach is reported. Floors that a step moves and lifts are counted as ways through, so a stair that rises later is not a fault. A step with no rooms chosen is reported, because it would not be saved.
 
 ## Where it lives
 
