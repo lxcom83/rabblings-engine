@@ -135,9 +135,14 @@ function buildLevel(THREE,info,opts={}){
    if(otherIdx<0){const key=famOrName(sd.middle,'-'),B=sd.band;
     /* a feature picture (an oven mouth, say) as one row along the wall, standing at B.base, with the plain wall under and over it */
     if(B){const bh=size(B.pic)[1],z0=Math.min(f.ceil,Math.max(f.floor,B.base)),z1=Math.min(f.ceil,B.base+bh);if(z0>f.floor)wallS(out,key,p,q,f.floor,z0,col,sd,0,len);if(z1>z0)wallS(out,B.pic,p,q,z0,z1,col,{fit:B.fit,base:B.base},0,len);if(f.ceil>z1)wallS(out,key,p,q,Math.max(z1,f.floor),f.ceil,col,sd,0,len);return;}
+    /* a strip along the foot of the wall, standing on the floor and riding with it */
+    if(sd.foot){const z1=Math.min(f.ceil,f.floor+size(sd.foot)[1]);wallS(out,sd.foot,p,q,f.floor,z1,col,{world:true,base:f.floor},0,len);if(f.ceil>z1)wallS(out,key,p,q,z1,f.ceil,col,sd,0,len);return;}
     wallS(out,key,p,q,f.floor,f.ceil,col,sd,l.flags&16?f.floor+size(key)[1]:f.ceil,len);return;}
    const o=live[m.sides[otherIdx].sector],osc=m.sectors[m.sides[otherIdx].sector],sc=m.sectors[s];
-   if(o.floor>f.floor){const key=famOrName(sd.lower,'-');wallS(out,key,p,q,f.floor,Math.min(o.floor,f.ceil),col,sd,l.flags&16?f.ceil:o.floor,len);}
+   if(o.floor>f.floor){const key=famOrName(sd.lower,'-'),hi=Math.min(o.floor,f.ceil);
+    /* a lip along the top of a step or ledge, with the plain face under it */
+    if(sd.lip){const zl=Math.max(f.floor,hi-size(sd.lip)[1]);if(zl>f.floor)wallS(out,key,p,q,f.floor,zl,col,sd,l.flags&16?f.ceil:o.floor,len);wallS(out,sd.lip,p,q,zl,hi,col,{world:sd.world,xoff:sd.xoff||0,yoff:0,base:hi-size(sd.lip)[1]},hi,len);}
+    else wallS(out,key,p,q,f.floor,hi,col,sd,l.flags&16?f.ceil:o.floor,len);}
    if(o.ceil<f.ceil&&!(W.isSky(sc.ceilTex)&&W.isSky(osc.ceilTex))){const key=famOrName(sd.upper,'-');wallS(out,key,p,q,Math.max(o.ceil,f.floor),f.ceil,col,sd,l.flags&8?f.ceil:o.ceil+size(key)[1],len);}
    if(sd.middle&&sd.middle!=='-'){const key=useArt?sd.middle:'bars',lo=Math.max(f.floor,o.floor),hi=Math.min(f.ceil,o.ceil),th=size(key)[1];
     const top=l.flags&16?Math.min(hi,lo+th):hi,bot=Math.max(lo,top-th);wallS(out,key,p,q,bot,top,col,sd,top,len);}};

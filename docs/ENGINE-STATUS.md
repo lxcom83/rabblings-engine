@@ -22,6 +22,7 @@ Last checked: December 2026.
 | Map editor: Doom-engine maps (Doom, Doom II, Heretic, Hexen, and maps made for them) | Opens, shows, walks and saves | From the player's own `.wad`, as drawn rooms. Doors are opened; lifts and moving floors stay at rest; exits, teleports and switches are not carried over yet. Shown with Rabblings art. Saved in our format, never written back into a WAD. Tried on all 68 Freedoom maps |
 | Real light and shadow for any game ("modern looks") | Built, not live | `render/looks.js`; off unless chosen, and Classic is untouched. Try it with `?looks=1`. See `docs/PARTS.md` |
 | Skies, weather and particles, rolling land and water, 3D models with bones, directional sound, solid worlds, path-finding | Built, not live | Shared parts for newer games, seen together in `showcase/`. No classic game uses them yet |
+| One way to ask any level about its ground (`lib/ground.js`) | Built. Used by Doom maps and Ascension | Floor, ceiling and light under a point, and whether a body fits, for levels of squares, rooms or heights. See `docs/ENGINE-AUDIT.md` |
 | Own games from YAML (`game.yaml`, maps, events) | Working | See `docs/MODDING.md` |
 | Asset Viewer (look at, play and export pictures and sounds from your own game files) | Working | A separate app in the Rabblings Tools repo, live at rabblings.com/tools/ |
 | Ruleset checker (finds mistakes in hand-edited YAML) | Planned | See "Modding" below |

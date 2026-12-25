@@ -11,7 +11,7 @@
 'use strict';
 const TIC=1/35,rnd=n=>Math.floor(Math.random()*n),roll=d=>d?d[0]*(1+rnd(d[1])):0;
 
-function create(ctx){const {info,level,P,ST,sprites}=ctx,M=ctx.monsters,W=ctx.weapons,lines=info.map.lines,V=info.map.vertices;
+function create(ctx){const {info,level,P,ST,sprites}=ctx,GROUND=(root.RabGround||require('../lib/ground.js')).rooms(level),M=ctx.monsters,W=ctx.weapons,lines=info.map.lines,V=info.map.vertices;
   const mons=[],missiles=[],fx=[];let held=false,wt=0,wf=-1,flash=0,refire=0,dead=false;
   for(const o of sprites){const m=M.get(o.t.type);if(o.d.kind==='monster'&&m){o.m=m;o.hp=o.d.health||20;o.state='idle';o.st=0;o.cur=null;mons.push(o);}
     else if(o.d.kind==='barrel'){o.hp=o.d.health||20;o.state='idle';o.barrel=true;mons.push(o);}}
@@ -24,8 +24,9 @@ function create(ctx){const {info,level,P,ST,sprites}=ctx,M=ctx.monsters,W=ctx.we
       const o=opening(l),z=az+(bz-az)*t;if(!o||z<o.floor||z>o.ceil||o.ceil-o.floor<=0)best=t;}return best;}
   const sees=(o)=>wallHit(o.t.x,o.t.y,zOf(o)+(o.d.height||56)*.75,P.x,P.y,P.z+41)>=1;
   const zOf=o=>{const s=level.sectorAt(o.t.x,o.t.y);return s>=0?(o.d.float?Math.max(level.heights(s).floor,Math.min(o.z!=null?o.z:level.heights(s).floor+40,level.heights(s).ceil-(o.d.height||56))):level.heights(s).floor):0;};
-  function canStand(o,x,y){const s=level.sectorAt(x,y),r=o.d.radius||20;if(s<0)return false;const h=level.heights(s),here=level.heights(level.sectorAt(o.t.x,o.t.y));
-    if(!o.d.float&&Math.abs(h.floor-here.floor)>24)return false;if(h.ceil-h.floor<(o.d.height||56))return false;
+  /* the ground under a monster is asked through the engine's shared ground (lib/ground.js): a step of 24 up or down, and room for its height */
+  function canStand(o,x,y){const r=o.d.radius||20,tall=o.d.height||56;if(level.sectorAt(x,y)<0)return false;const here=level.heights(level.sectorAt(o.t.x,o.t.y));
+    if(!GROUND.canStand(x,y,o.d.float?{head:tall}:{z:here.floor,climb:24,drop:24,head:tall,cross:false}))return false;
     for(const l of lines){const p=V[l.v1],q=V[l.v2],dx=q.x-p.x,dy=q.y-p.y,L2=dx*dx+dy*dy;if(!L2)continue;let t=((x-p.x)*dx+(y-p.y)*dy)/L2;t=Math.max(0,Math.min(1,t));
       if(Math.hypot(x-(p.x+t*dx),y-(p.y+t*dy))>=r)continue;if(l.back<0||(l.flags&3))return false;const op=opening(l);if(!o.d.float&&(op.floor-here.floor>24||op.ceil-op.floor<(o.d.height||56)))return false;}
     for(const k of mons)if(k!==o&&k.state!=='dead'&&!k.gone&&Math.hypot(k.t.x-x,k.t.y-y)<r+(k.d.radius||20))return false;
