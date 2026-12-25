@@ -192,23 +192,28 @@ class Classic{
     if(hit(M.close)||right){this.page.close();return;}if(hit(M.erase)){this.erasing=!this.erasing;return;}
     if(x>=M.x&&x<M.x+192&&y>=M.y&&y<M.y+192){const X=(x-M.x)/192*768,Y=(y-M.y)/192*768;if(this.erasing){const N=g.P.notes[g.no]||[],i=N.findIndex(n=>Math.abs(n[1]-6-Y)<16&&X>n[0]-8&&X<n[0]+n[2].length*14);if(i>=0)N.splice(i,1);this.erasing=false;return;}if(this.page.note)this.page.note(X,Y);}}
   /* ---------- talking ---------- */
-  talkStart(C){this.talkOn=true;this.paperRoll=0;this.rowsAll=0;this.faceNow=undefined;this.nameNow=null;this.lastKind=null;this.saidAny=false;this.moreOn=false;this.say=[];this.menu=null;this.asking=null;this.who=C;this.tbox=[];this.tsel=[];this.hide3d(true);}
+  talkStart(C){this.talkOn=true;this.paperRoll=0;this.gone=0;if(this.L.talk.text.first!==undefined)this.roll=(this.roll|0)+1;this.rowsAll=0;this.faceNow=undefined;this.nameNow=null;this.lastKind=null;this.saidAny=false;this.moreOn=false;this.say=[];this.menu=null;this.asking=null;this.who=C;this.tbox=[];this.tsel=[];this.hide3d(true);}
   talkEnd(){if(!this.talkOn)return;this.talkOn=false;this.roll=(this.roll|0)+2;this.tbox=[];this.tsel=[];this.menu=null;this.asking=null;this.hide3d(false);this.lines=[];}
   /* the talk's paper, as the original's (measured on DOSBox over Lord British's speech): it shows the last 13 rows (12 and [MORE] while waiting); a talker's words
      ending in the script's \\m mark stop there with [MORE] on the 13th row until a key or click, and a blank row follows them */
   talkRows(t,kind){const T=this.L.talk.text,F=this.F(this.L.scroll.font);if(!F)return [];const out=[];
     const c=kind==='me'?T.me:kind==='pr'?(T.pr??T.ink):(T.first!==undefined&&!this.saidAny?T.first:T.ink);
-    /* a row after a new line keeps its leading space, as the original's (Judy on level 5: ' "Tom?" she says') */for(const s of String(t).replace(/\\\w/g,'').split('\n'))for(const l of F.wrap(s.trimEnd(),T.w))out.push({s:l,c});return out;}
+    /* a row after a new line keeps its leading space, as the original's (Judy on level 5: ' "Tom?" she says') */const parts=String(t).replace(/\\\w/g,'').split('\n');parts.forEach((s,k)=>{const w=F.wrap(s.trimEnd(),T.w);if(!w.length&&k&&T.first!==undefined)out.push({s:'',c});for(const l of w)out.push({s:l,c});});if(!out.length&&T.first!==undefined)out.push({s:'',c});return out;}   /* and words with nothing in them (the Talorids' lone \\m after "My, how formal!") a blank row before the [MORE] */   /* the second game: a new line with nothing after it is a blank row (the Talorids' "That would be most ekzellent." ends so, DOSBox) */
   talkBlank(){this.say.push({s:'',c:0});this.rowsAll=(this.rowsAll|0)+1;this.trim();}
   /* the paper's sides roll a step for each row gone past the top of the paper (13 rows, or 12 and [MORE]; measured over a whole speech) */
-  trim(){const T=this.L.talk.text;this.rowsAll=(this.rowsAll|0);while(this.say.length>T.lines){this.say.shift();}}
-  roll6(){const T=this.L.talk.text;return Math.max(0,(this.rowsAll|0)-(this.moreOn?(T.moreRows||T.lines-1):T.lines));}   /* rows that have gone past the top of what is shown */
+  trim(){const T=this.L.talk.text;this.rowsAll=(this.rowsAll|0);while(this.say.length>T.lines||(this.say.length&&this.rowsAll-this.say.length<(this.gone|0)))this.say.shift();}
+  roll6(){const T=this.L.talk.text;return Math.max(0,(this.rowsAll|0)-Math.min(this.say.length,this.moreOn?(T.moreRows||T.lines-1):T.lines));}   /* rows that have gone past the top of what is shown */
   talkLine(t,kind){if(kind===true)kind='me';else if(!kind)kind='say';for(const r of this.talkRows(t,kind)){this.say.push(r);this.rowsAll=(this.rowsAll|0)+1;}if(kind==='say')this.saidAny=true;this.lastKind=kind;if(this.who){this.faceNow=this.who.face;this.nameNow=this.who.name;}   /* the portrait and name stay the speaker's of the words on the paper, behind a [MORE] too */
     this.trim();}
   /* [MORE] on the paper's last row; any key or click goes on */
-  talkMore(go){const T=this.L.talk.text;this.moreOn=true;this.lines=[];this.menu={list:[],pick:()=>{this.menu=null;this.moreOn=false;go();}};}
+  talkMore(go){const T=this.L.talk.text;this.moreOn=true;
+    /* the second game: each [MORE] takes one more row off the top of the paper, full or not (DOSBox: the Talorids' dialogue on level 32 lost
+       its first row at the first [MORE] with only seven written, two at the second, three at the third; Rawstag's greeting went at his) */
+    if(T.first!==undefined){this.gone=(this.gone|0)+1;this.trim();}this.lines=[];this.menu={list:[],pick:()=>{this.menu=null;this.moreOn=false;go();}};}
   /* the answers are listed on the message scroll, numbered, as the original does */
-  talkMenu(list,pick){this.menu={list,pick};this.roll=(this.roll|0)+2;   /* each new set of answers turns the scroll's rolled ends two steps (SCRLEDGE 0-4, 5-9), as seen on DOSBox */
+  talkMenu(list,pick){const two=this.L.talk.text.first!==undefined;this.menu={list,pick:two?i=>{this.roll=(this.roll|0)+1;pick(i);}:pick};this.roll=(this.roll|0)+(two?1:2);
+    /* the second game turns the ends one step as the answers go up and one as they are taken down (and one as a talk opens): measured on DOSBox
+       over the goblin armorer's, Rawstag's and the Talorids' talks; a [MORE] alone turns nothing */   /* each new set of answers turns the scroll's rolled ends two steps (SCRLEDGE 0-4, 5-9), as seen on DOSBox */
     /* a long answer runs on to the next row from the scroll's left edge, as the original's (seen with Nell) */
     const sc=this.talkOn&&this.L.talk.scroll?Object.assign({},this.L.scroll,this.L.talk.scroll):this.L.scroll,F=this.F(sc.font);this.lines=[];this.menuRows=[];
     list.forEach((m,i)=>{const t=(i+1)+'. '+String(m).replace(/\\\w/g,'').trim(),rows=F?F.wrap(t,sc.w):[t];for(const r of rows){this.lines.push(r);this.menuRows.push(i);}});this.asking=null;}
@@ -254,7 +259,7 @@ class Classic{
     if(T.paper){const [x,y,w,h,c]=T.paper;for(let j=y;j<y+h;j++)S.px.fill(c,j*320+x,j*320+x+w);for(const [i,ex] of T.edges)for(let k=0;k<3;k++)S.blit(gr('SCRLEDGE')[i+this.roll6()%6],ex,y+k*27);}
     if(C){const w=(this.faceNow!==undefined?this.faceNow:C.face)||C.npc&&C.npc.npc&&C.npc.npc.whoami,ch=gr('CHARHEAD'),p=w&&ch[w-1]||C.npc&&gr('GHED')[C.npc.id-64];if(p)S.blit(p,T.faces[0][0],T.faces[0][1]);
       const me=gr('HEADS')[P.face+(P.female?5:0)];if(me)S.blit(me,T.faces[1][0],T.faces[1][1]);
-      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(this.nameNow||C.name),T.name[0][0],T.name[0][1],T.nameInk,T.name[0][2]);S.text(F,nm(P.name),T.name[1][0],T.name[1][1],T.nameInk,T.name[1][2]);}}
+      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,String(this.nameNow||C.name||''),T.name[0][0],T.name[0][1],T.nameInk,T.name[0][2]);   /* the talker's name as the game writes it, in the second game too: "goblin armorer" in the prison tower (DOSBox) */S.text(F,nm(P.name),T.name[1][0],T.name[1][1],T.nameInk,T.name[1][2]);}}
     this.drawWares(g);if(F){const rows=this.moreOn?this.say.slice(-(T.text.moreRows||T.text.lines-1)):this.say;rows.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));if(this.moreOn)S.text(F,'[MORE]',T.text.x,T.text.y+rows.length*T.text.lh,T.text.more??T.text.me);}if(this.asking)this.lines=['>'+this.asking.text+'_'];}
   talkClick(x,y){const sc=this.L.scroll;if(this.menu&&!this.menu.list.length){this.menu.pick();return;}   /* waiting: any click goes on */
     if(this.menu&&y>=sc.y&&y<sc.y+sc.lines*sc.lh){const r=Math.floor((y-sc.y)/sc.lh),i=this.menuRows?this.menuRows[r]:r;if(i!==undefined&&i<this.menu.list.length)this.menu.pick(i);}}

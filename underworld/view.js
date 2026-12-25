@@ -18,7 +18,7 @@ const VERT='attribute float sh;attribute float lt;varying vec2 vU;varying float 
    colours shift as they do there, not only grow dimmer). uLut holds those colours: across the 256 colour numbers, down the
    16 steps and a black row. In the game's steps the original lays two neighbouring steps in a checker where one becomes the
    next; uPix is the size of one of the game's pixels on the screen, so the checker is as coarse as the original's. */
-const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec4 uXfer[4];uniform float uXf;uniform float uCl;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
+const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;uniform float uLU;uniform float uLO;uniform float uMode;uniform float uDist;varying float vR;varying float vH;varying float vA;varying float vW;uniform vec4 uAmb[10];uniform vec3 uTint;uniform float uAlpha;uniform float uGlow;uniform float uKeep;uniform vec4 uXfer[5];uniform float uXf;uniform float uCl;uniform vec2 uPix;uniform float uVoid;uniform float uTR;uniform vec2 uTile;varying vec2 vT;varying vec2 vU;varying float vS;varying float vL;varying float vD;'+
  'float lev(vec4 s,float d){float g=(d+uLO)/uLU;if(g>s.z+0.5)return 16.0;return clamp(s.x+max(0.0,g*s.y*0.1767767+s.w),0.0,14.0);}'+
  'vec3 col(float i,float l){return texture2D(uLut,vec2((i+0.5)/256.0,(min(l,16.0)+0.5)/17.0)).rgb;}'+
  'void main(){vec4 c=texture2D(map,vU);if(c.a<0.5)discard;float i=floor(c.r*255.0+0.5);'+
@@ -27,14 +27,14 @@ const FRAG='uniform sampler2D map;uniform sampler2D uLut;uniform vec4 uSh;unifor
  'if(uMode>1.5)k=col(i,0.0)*(1.0-0.25*clamp(vD/20.0,0.0,1.0));'+
  'else if(uMode>0.5){float f=floor(l);k=mix(col(i,f),col(i,f+1.0),l-f);}'+
  'else{vec2 p=floor(gl_FragCoord.xy/uPix);float q=mod(p.x+p.y,2.0);k=col(i,floor(l+(q>0.5?0.25:-0.25)+0.5));}'+
- 'float al=uAlpha;if(uXf>0.5&&i>248.5&&i<252.5){vec4 x=uXfer[int(i-248.5)];k=x.rgb;al=x.a;}gl_FragColor=vec4(k*(uKeep>0.5?1.0:vS)*uTint,al);}';
+ 'float al=uAlpha;if(uXf>0.5&&i>248.5&&i<253.5){vec4 x=uXfer[int(i-248.5)];k=x.rgb;al=x.a;}gl_FragColor=vec4(k*(uKeep>0.5?1.0:vS)*uTint,al);}';
 class View{
   constructor(el){/* the camera, renderer and fitting to the screen are the engine's shared 3D view (render/view3d.js); this file builds the world */
     this.V=RabView3D.create({onError:e=>{console.error(e);if(window.UWPage&&UWPage.msg)UWPage.msg('Something went wrong: '+(e.message||e));},parent:el,fixedCanvas:true,pixelRatio:'device',preserve:!!window.UW_TEST,background:0,fov:68,near:.03,far:60});
     /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
     this.HOW=RabOptions.game('underworld',[{k:'view',name:'View',c:'the original window',r:'the dungeon across the whole screen',why:'Draw the dungeon behind the whole screen, not only in the original\'s window.'},{k:'textures',name:'Pictures',c:'the original pixels',r:'sharper (Scale2x)',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'}],(s)=>{this.V.setView({full:s.view==='r'});this.V.setUpscale(s.textures==='r'?'scale2x':'orig');if(this.onHow)this.onHow(s);});
     this.r=this.V.renderer;this.scene=this.V.scene;this.cam=this.V.camera;this.cam.rotation.order='YXZ';
-    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)},uVoid:{value:0},uTR:{value:0},uTile:{value:new THREE.Vector2(0,0)},uXfer:{value:Array.from({length:4},()=>new THREE.Vector4(0,0,0,1))}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
+    this.U={uSh:{value:new THREE.Vector4(5,56,3,-3)},uMode:{value:0},uDist:{value:2},uAmb:{value:Array.from({length:10},()=>new THREE.Vector4(0,0,0,0))},uLut:{value:null},uLU:{value:2},uLO:{value:0.3},uPix:{value:new THREE.Vector2(3,3)},uVoid:{value:0},uTR:{value:0},uTile:{value:new THREE.Vector2(0,0)},uXfer:{value:Array.from({length:5},()=>new THREE.Vector4(0,0,0,1))}};this.tex=new Map();this.mats=new Map();this.objs=new Map();this.fx=[];this.anim=0;this.ray=new THREE.Raycaster();this.size();addEventListener('resize',()=>this.size());}
   /* in the original's window (Classic, set by classic.js as win {x,y,w,h} in page pixels) the view is drawn only there,
      90 degrees across and as tall as that window is on the 4:3 screen; otherwise across the whole page, as before */
   size(){this.V.fit();const r=this.win;
@@ -98,12 +98,13 @@ class View{
     const lum=c=>p[c*3]*.3+p[c*3+1]*.59+p[c*3+2]*.11;for(let l=0;l<16;l++){let a=0,t=0;for(let c=1;c<256;c++){const x=lum(c);if(x<20)continue;a+=lum(L[l*256+c]);t+=x;}out.push(a/t);}out[0]=1;return out;}
   /* The second game's see-through colours (palette 249-252 in some creatures' colour lists, as the Talorids' ring): the original
      draws such a pixel as XFER.DAT's colour for the one behind it (a table of 256 for each: 249 reddens, 250 greens, 251 blues, 252
-     lightens; 253, the shadow, about halves and is drawn in ours as a checker). Ours lays each over what is behind as the
+     lightens; 253, the shadow, the fifth table, about halves). 253 is drawn so only in the creatures that use 249-252 (the ice golem's
+     dark outline is solid in the original, DOSBox level 24; ours' checker showed dots); in the others it stays ours' checker. Ours lays each over what is behind as the
      nearest blend, result = a x behind + b, a and b fitted to the table over the whole palette (within 9-18 of 255 per channel):
      drawn as colour b / (1 - a) at cover 1 - a. On DOSBox (pair 20, level 33) the Talorid's ring is a dark see-through red and blue
      over the dark hall; ours drew it at full cyan and violet */
   xfer(){const X=this.G.uw2&&this.G.files.get('DATA/XFER.DAT'),p=this.G.pals[0];if(!X||X.length<1280)return null;const out=[];
-    for(let k=0;k<4;k++){let n=0;const sb=[0,0,0],sr=[0,0,0],sbb=[0,0,0],sbr=[0,0,0];
+    for(let k=0;k<5;k++){let n=0;const sb=[0,0,0],sr=[0,0,0],sbb=[0,0,0],sbr=[0,0,0];
       for(let c=1;c<248;c++){const r=X[k*256+c];n++;for(let h=0;h<3;h++){const b=p[c*3+h],v=p[r*3+h];sb[h]+=b;sr[h]+=v;sbb[h]+=b*b;sbr[h]+=b*v;}}
       const a=[0,1,2].map(h=>(sbr[h]-sb[h]*sr[h]/n)/(sbb[h]-sb[h]*sb[h]/n)).reduce((x,y)=>x+y)/3,al=Math.min(.99,Math.max(0,a)),b=[0,1,2].map(h=>(sr[h]-al*sb[h])/n);
       out.push(new THREE.Vector4(...b.map(v=>Math.min(1,Math.max(0,v/(1-al)/255))),1-al));}return out;}

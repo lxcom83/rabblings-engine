@@ -819,6 +819,32 @@ Tried once each in ours (f/sp4.py): a level 3 mage's Summon made a mountainman, 
   - In the first game a thing is used on a thing in the view with the RIGHT button after picking Use (the left icon column, 20, 107) and the thing in the pack; a left click does nothing.
   - `python3 /tmp/underworld/k/act.py x y z yaw level prefix 'steps json' save [--keep]` drives the first game (clicks, keys, screenshots, saves); `python3 /tmp/underworld/p/mkpack.py dir '[[11,274,40,1,"q"]]' vit mana` makes a start save with things in the pack.
 
+## Twenty-second pass (26 December 2026): the playthrough list
+
+Tools new this pass, in /tmp/underworld/w/: tk2.py (a talk in the second game: the original by t/act2.py, then ours, screen by screen, a key between each screen, and the pixel differences; `python3 w/tk2.py level x y whoami name keys [click y] [distance] [click x] [--ours]`, keys one character each or comma-separated, e.g. `space,1`), rolldec.py (which of the five steps the message scroll's rolled ends show in an original screenshot), t/talkers.js (every creature with a conversation, by level). Pairs in /tmp/underworld/pairs/ and w/. Ours was given a lit lantern (the originals' saves have one in the hand).
+
+### 1. Talks in worlds 2-9 of the second game
+
+| World, level, talker | Screens compared | Result |
+|---|---|---|
+| 2 Prison Tower, level 12: the goblin armorer (w5) at 28, 34 | greeting and three answers, the end | Fixed: the talker's name is written as the game has it ("goblin armorer"; ours capitalised it in the second game, as it once did in the first). Otherwise equal apart from the pointer |
+| 3 Killorn Keep, level 17: the brain creature (w58) at 32, 28, which has no conversation | the refusal and the view | Fixed: "You get no response." (block 7, 1) for someone with no conversation; ours said "You cannot talk to that!". A click that hits nothing says "You cannot talk to that." in both. Fixed too: the brain creature floats at the height its record gives (z 48, 24 over its floor, the same in the saves after a minute), ours held every flier at 0.45 over the floor and ethereal ones on it: now a flier or ethereal creature keeps its own height, and a hunting flier keeps 14 z units above you (UW.EXE 0x19999, read in the twenty-first pass); the bob is Rabblings only |
+| 4 Ice Caverns, level 24: Sentinel 868 (w74, an ice golem) at 44, 26 | greeting, "I'm sorry. I will leave now." | Talk equal. Fixed: the golem's dark outline (its shadow colour 253) is solid in the original, ours drew it as a checker of dots: a creature that uses the see-through colours now draws 253 through XFER.DAT's fifth table (the shadow) as the others; elsewhere 253 stays ours' checker. Still differs: the see-through body is a fitted blend (a x behind + b) and comes out a little weaker than the table on the cave's blues |
+| 5 Talorus, level 33: Vorz Ductosnore (w153) at 29, 21 | greeting and three answers | equal apart from the pointer |
+| 6 Scintillus Academy, level 40: Elster (w88) at 4, 30 | greeting and three answers | equal apart from the pointer |
+| 7 Tomb of Praecor Loth, level 49: Trystero (w26) at 37, 33 | greeting and three answers | equal apart from the pointer |
+| 8 Pits of Carnage, level 57: w96 at 55, 3 | greeting and three answers | equal apart from the pointer |
+| 9 Ethereal Void, level 68: Rawstag (w86) at 2, 4 | greeting, an answer whose reply ends in [MORE], two more | Fixed, see below |
+| 5 Talorus, level 32: the Talorids' dialogue (w159) at 2, 46: four [MORE]s with no answer between, then answers | seven screens | Fixed, see below. The sixth screen's words differ by the script's random lines (strings 109-114), not by ours |
+| 1, level 0: Julia (the click meant for Lord British found her) | greeting | equal |
+
+The second game's paper and [MORE], measured on these talks (all now in ours, second game only; the first game's paper is as before):
+- Each [MORE] takes one more row off the top of the paper, whether it is full or not: the Talorids' dialogue lost its first row at the first [MORE] with only seven rows written, two at the second, three at the third; Rawstag's greeting went at his. Then, as before, the paper shows the last 13 rows, or 12 and the [MORE].
+- Words ending in a new line leave a blank row after them ("That would be most ekzellent." and a new line), and words with nothing in them (a lone \m) make a blank row before the [MORE]. Ours had dropped both.
+- The message scroll's rolled ends turn one step when a talk opens, one as the answers go up and one as they are taken down on picking one; a [MORE] alone turns nothing (read from each screen with rolldec.py: the goblin 2, 4, 1, 2; Rawstag 2, 3, 4, 1, 3; the Talorids 1, 1, 1, 1, 2, 3, 3). Ours turned two as the answers went up and none on picking.
+- The original's keys 1-3 outside a talk look up, ahead and down (seen after a talk ended): not a difference.
+- A creature with goal 10 (Sentinel 868) did not come to start a talk in 13 s; it moved two eighths toward you and stood. Ours lets it wander as goal 8; it stayed near its place as well.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

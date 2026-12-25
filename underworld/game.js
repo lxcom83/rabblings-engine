@@ -778,9 +778,10 @@ class Game{
   talkTo(n){const P=this.P,G=this.G;if(this.conv||n.act==='dying')return false;let slot=n.npc.whoami;if(!slot||!G.conv(slot))slot=256+(n.id-64);
     /* the original's refusals are the first two "names" of block 7: someone in the second game on their way somewhere says "You
        cannot talk to that!" (goal 8 with a target: Nell and Patterson walking to the speech, gtarg 1, tried on DOSBox; with goal 8
-       and no target they do talk: a guard on his rounds, Rogwump in the sewers); anyone without a conversation too */
+       and no target they do talk: a guard on his rounds, Rogwump in the sewers) */
     if(G.uw2&&n.npc.goal===8&&n.npc.gtarg){this.say(G.text.get(7,0));return false;}
-    if(!G.conv(slot)){this.say(G.text.get(7,0)||this.t1(G.uw2?170:156));return false;}
+    /* someone with no conversation at all: "You get no response." (block 7, 1) in the second game (DOSBox, the brain creature on level 17) */
+    if(!G.conv(slot)){this.say(G.uw2?G.text.get(7,1):G.text.get(7,0)||this.t1(156));return false;}
     if(n.npc.attitude===0&&n.npc.goal===5&&n.id!==127){this.say(this.t1(G.uw2?170:156));return false;}
     this.handles=[];const kids=()=>this.kids(n).filter(k=>!isTrig(k.id)&&!isTrap(k.id)&&this.R.obj.get(k.id)&&k.id!==271);
     const C=this.conv={npc:n,slot,name:G.text.get(7,n.npc.whoami+16)||this.plain(n,1).replace(/^an? /,''),mine:[],theirs:[],barter:false,likes:[],dislikes:[],goods:kids,patience:3+rnd(3)};
@@ -974,7 +975,7 @@ class Game{
         if(ok){this.moveNpc(n,q.x,q.y,q.floor);n.act='walk';n.stuck=0;if(n.side)n.side*=.96;}
         else{n.act=hostile&&n.hunting>0?'ready':'idle';n.stuck=(n.stuck||0)+1;n.bump=1;if(n.hunting>0)n.side=(n.stuck%2?1:-1)*(.8+Math.random());n.wx=undefined;const dr=hostile&&n.hunting>0&&m.intelligence>6&&this.boxes(q.x,q.y).find(b=>isDoor(b.o.id)&&b.o.id<326&&Math.hypot(b.o.tx+.5-n.fx,b.o.ty+.5-n.fy)<1.1);if(dr&&!(this.kids(dr.o).find(k=>k.id===271&&(k.flags&1)))&&!(dr.o.owner&2))this.setDoor(dr.o,true);}}
       else if(!/^attack|ready|cast|shoot/.test(n.act)||!(n.hunting>0))n.act='idle';
-      const fly=m.kind==='flying',f=this.w.floorH(n.fx,n.fy)+(fly?.45+Math.sin(n.t*2)*.08:0);const br=this.boxes(n.fx,n.fy).find(b=>b.bridge&&Math.floor(n.fx)===b.x0&&Math.floor(n.fy)===b.y0&&b.z1<=n.fz+.3);const aim=br?Math.max(f,b2(br)):f;n.fz+=clamp(aim-n.fz,-4*dt,3*dt);}}
+      const fly=m.kind==='flying',fh=this.w.floorH(n.fx,n.fy);let f=fh;/* a flier keeps the height it has (the brain creature on level 17 of the second game stays at z 48, 24 over its floor, seen in saves on DOSBox; ours held all fliers at 0.45); after you it keeps 14 z units above you (UW.EXE 0x19999). Ours' gentle bob is Rabblings only */if(fly||m.kind==='ethereal'){if(n.hov===undefined)n.hov=n.fz-fh>=.2?Math.min(n.fz-fh,3):fly?.45:0;if(n.hov>0)f=(n.hunting>0?Math.max(fh,this.P.z+14/32):fh+n.hov)+(this.ui.classic&&this.ui.classic()?0:Math.sin(n.t*2)*.08);}   /* an ethereal one (the brain creature) too, when its record has it off the floor */const br=this.boxes(n.fx,n.fy).find(b=>b.bridge&&Math.floor(n.fx)===b.x0&&Math.floor(n.fy)===b.y0&&b.z1<=n.fz+.3);const aim=br?Math.max(f,b2(br)):f;n.fz+=clamp(aim-n.fz,-4*dt,3*dt);}}
   near2(n,x,y){const out=[],P=this.P;if(Math.hypot(P.x-x,P.y-y)<1)out.push({x0:P.x-.15,x1:P.x+.15,y0:P.y-.15,y1:P.y+.15,z0:P.z,z1:P.z+.75,o:P});for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=this.w.tile(x+i,y+j);if(t)for(const o of t.list)if(o.npc&&o!==n&&o.act!=='dying'&&Math.hypot(o.fx-n.fx,o.fy-n.fy)>.2)out.push({x0:o.fx-.1,x1:o.fx+.1,y0:o.fy-.1,y1:o.fy+.1,z0:o.fz,z1:o.fz+.6,o});}return out;}
   moveNpc(n,x,y,fl){const tx=Math.floor(x),ty=Math.floor(y);if(tx!==n.tx||ty!==n.ty){const t=this.tileOf(n),i=t.list.indexOf(n);if(i>=0)t.list.splice(i,1);n.tx=tx;n.ty=ty;this.tileOf(n).list.push(n);for(const w of this.tileOf(n).list.slice())if(w.ward&&n.npc.attitude===0){this.lift(w);this.wound(n,w.ward);this.say(this.t1(this.G.uw2?260:245).trim()+'.');}}n.fx=x;n.fy=y;n.x=clamp(Math.floor((x-tx)*8),0,7);n.y=clamp(Math.floor((y-ty)*8),0,7);}
 
