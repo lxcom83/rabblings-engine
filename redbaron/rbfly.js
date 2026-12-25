@@ -14,10 +14,15 @@
 (function(root){
 'use strict';
 const UNIT=26.2,STEP=32/UNIT;
+/* the map's heights are not even steps: the ground stands at h*h/13.96 feet for a stored height h. Found from the
+   landmarks, each of which carries its own ground height in feet (lndmrks*.dat, the float at 16): over the Marne,
+   Verdun and Alsace maps h*h/feet is 13.96 for half of them and 13 to 17 for most. So low ground is near what an even
+   step gave, and the hills rise as they should: the Vosges to about 1,300 m. */
+const HK=.3048/13.96,heightOf=h=>h*h*HK;
 function terrain(THREE,files,map,o){const R=root.RabRB||require('./rbfiles.js');const L=4,g=map.grid(L),g3=map.grid(3),cell=g.cell/UNIT;
   const season=o.season||'s',ok=map.lists.filter(n=>files.has(n+'.dml')&&!/rails/.test(n)),base=ok.find(n=>n[0]===season)||ok[0]||'sbaron';   /* the island names a list the game does not have (multi2) */
   const list=files.has(base+'.dml')?R.materials(files.get(base+'.dml')):[];
-  const W=g.n+1,H=(x,y)=>g.h[y*W+x]*STEP;
+  const W=g.n+1,H=(x,y)=>heightOf(g.h[y*W+x]);
   const tex=new Map();function texture(name){if(tex.has(name))return tex.get(name);let t=null;const b=files.get(name);
     if(b){const bm=R.bitmap(b),P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}
       t=new THREE.DataTexture(img,bm.w,bm.h,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;}
@@ -51,12 +56,21 @@ function fitGeo(map,files,marks){const R=root.RabRB||require('./rbfiles.js');con
   let best=null;const tried=new Set();
   for(let y=0;y<g.nd;y+=2)for(let x=0;x<g.n;x+=2){if(!aero[y*g.n+x])continue;for(const a of ads){const bx=Math.round(x+.5-kx*a.lon),by=Math.round(y+.5-ky*a.lat),key=bx+','+by;if(tried.has(key))continue;tried.add(key);
       let sc=0;for(const b of ads)sc+=near(kx*b.lon+bx,ky*b.lat+by);if(!best||sc>best.score)best={score:sc,bx,by};}}
+  /* then the landmarks' own ground heights pull the fit the last cell or two: the offset, in quarter cells near the
+     aerodromes' answer, under which the most landmarks find the ground at the height they say (within 4 steps) */
+  if(best){const W=g.n+1,hAt=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);if(ix<0||iy<0||ix>=g.n||iy>=g.nd)return -1;const u=x-ix,v=y-iy,h=(X,Y)=>g.h[Y*W+X];
+      return h(ix,iy)*(1-u)*(1-v)+h(ix+1,iy)*u*(1-v)+h(ix+1,iy+1)*u*v+h(ix,iy+1)*(1-u)*v;};
+    const tall=marks.filter(m=>m.a>0),agree=(bx,by)=>{let n=0;for(const m of tall){const h=hAt(kx*m.lon+bx,ky*m.lat+by);if(h>=0&&Math.abs(h-Math.sqrt(m.a*13.96))<4)n++;}return n;};
+    let bb={n:agree(best.bx,best.by),bx:best.bx,by:best.by};
+    for(let dy=-3;dy<=3;dy+=.25)for(let dx=-3;dx<=3;dx+=.25){const n=agree(best.bx+dx,best.by+dy);if(n>bb.n)bb={n,bx:best.bx+dx,by:best.by+dy};}
+    best.bx=bb.bx;best.by=bb.by;best.heights=bb.n;best.tall=tall.length;
+    let sc=0;for(const b of ads)sc+=near(kx*b.lon+best.bx,ky*b.lat+best.by);best.score=sc;}
   /* the middles of the aerodrome fields, so each aerodrome can sit on its own field and not a cell off it */
   const seen=new Uint8Array(g.n*g.nd),fields=[];
   for(let i=0;i<aero.length;i++){if(!aero[i]||seen[i])continue;const st=[i];seen[i]=1;let sx=0,sy=0,c=0;
     while(st.length){const j=st.pop(),x=j%g.n,y=(j/g.n)|0;sx+=x+.5;sy+=y+.5;c++;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,k=Y*g.n+X;if(X>=0&&Y>=0&&X<g.n&&Y<g.nd&&aero[k]&&!seen[k]){seen[k]=1;st.push(k);}}}
     fields.push([sx/c,sy/c,c]);}
-  return best&&{kx,ky,bx:best.bx,by:best.by,matched:best.score,of:ads.length,fields};}
+  return best&&{kx,ky,bx:best.bx,by:best.by,matched:best.score,of:ads.length,heights:best.heights,tall:best.tall,fields};}
 
 function specs(bytes){const b=bytes,out=[],F=(o)=>new DataView(b.buffer,b.byteOffset+o,4).getFloat32(0,true),I=o=>new DataView(b.buffer,b.byteOffset+o,4).getInt32(0,true);
   const n=I(20)&0xffff,size=(I(20)>>>16)&0xffff||156;for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;out.push({top:F(o+20),cruise:F(o+24),climb:F(o+28),raw4:F(o+16)});}return out;}
@@ -69,6 +83,6 @@ function handling(bytes){const b=bytes,F=o=>new DataView(b.buffer,b.byteOffset+o
   for(let r=0;100+(r+1)*244<=b.length&&r<64;r++){const o=100+r*244,roll=F(o+36),pitch=F(o+40),yaw=F(o+116);
     out.push(roll>0&&pitch>0?{roll:roll/10,pitch:pitch/10,yaw:yaw>0?yaw/16:1,hp:F(o+168),weight:F(o+208)}:null);}
   return out;}
-const api={terrain,fitGeo,specs,handling,plane,UNIT,STEP};
+const api={terrain,fitGeo,specs,handling,plane,UNIT,STEP,heightOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBFly=api;
 })(typeof window!=='undefined'?window:globalThis);

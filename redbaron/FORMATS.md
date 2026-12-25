@@ -40,6 +40,13 @@ heights (top left, bottom left, bottom right, top right), material, 0. Levels 0 
 Level 3 cells always have a material; levels 4 and 5 may override with their own (255 is none). Material = picture x 4 +
 quarter turns. Height step: 32 units (our reading; may be wrong).
 
+## Heights
+A map cell's corner height h is not an even step: the ground stands at h*h/13.96 feet. Each landmark carries its own ground
+height in feet (the float at 16 of its record); under the fitted map h*h divided by it is 13.96 for half the landmarks on
+the Marne, Verdun and Alsace maps and 13 to 17 for most. The highest ground then comes to about 500 m on the Marne, 550 m
+at Verdun and 1,310 m in the Vosges (the real Grand Ballon is 1,424 m). The landmarks' heights also fine-tune where each
+map sits on the globe, by a quarter cell at a time.
+
 ## Landmarks and layouts
 `lndmrks0.dat` to `lndmrks4.dat` (one a map; dated tables: u16 count and u16 record size at 20, records from 99): u32 id,
 u8, kind (0 town, 1 city, 2 aerodrome, 3 rail yard, 4 bridge, 5 factory, 7 and 8 villages), layout, side (0 German,
