@@ -203,7 +203,65 @@ by eye from the dials. Not yet: the heading dial's turning picture, the lamps, t
 `*.EDG` (four an aircraft: F, L, R, B): pairs of u16 a screen row, the left and right edge of what can be seen out of each
 view (our reading); not used: the cockpit picture's own see-through pixels do the same job here.
 
+## Sound
+Read by `RabAces.sounds` (aces/aoefiles.js) and played by `audio/sci.js` (RabSci) on the shared AdLib chip of
+`audio/adlib.js` (RabAdlib.OPL). The game's sound is Sierra's SCI1 sound system (Dynamix was Sierra's from 1990): the
+resources and patches carry Sierra's own type bytes (`84 00` a sound, `89` a patch) and the drivers' banners name them.
+There are no recorded samples anywhere: every effect, the engines and the guns included, is notes on the music drivers.
+
+`SX0.OVL` (SIM2) and `SXCODE.OVL` (COMMON1; the same chunks, its MT-32 patch three bytes longer): group `SSM:` of packed chunks:
+`M32` "Roland MT-32, MT-100, LAPC-I, CM-32L, or CM-64", `NLD` "MT-32 NoLoad Driver (not for shipping)", `ADL` "AdLib Music
+Synthesizer Card", `TAN` "Tandy Three-voice and DAC", `PS1` "IBM PS/1 Audio/Joystick Card", `STD` "IBM PC or Compatible
+Internal Speaker" (the drivers' code, banners as they read); `001` the MT-32 patch, `003` the AdLib patch, `101` a patch of
+`89 00`, a table of 18 u16 offsets and 2-byte rows (not read; for one of the other drivers). The loose `ADL.DRV`, `MT32.DRV`,
+`STD.DRV`, `IBMPS1.DRV` are the same drivers for the intro. `VMCODE.OVL` / `VMCODE_.OVL` (`OVL:` VGA, EGA, MCG, CGA, TAN,
+HEG, EVG, EVA, TLR) are the video drivers, not sound.
+
+**AdLib patch** (`003`, 2704 bytes unpacked): `89`, u8 n, a name of n letters (`AdLib - AOE `), then 48 instruments of 28
+bytes, 2 bytes, 48 more (96). An instrument: two operators of 13 bytes in the AdLib instrument order (key-scale level,
+multiple, feedback, attack, sustain level, sustained, decay, release, total level, tremolo, vibrato, key-scale rate,
+connection: 1 frequency modulation), then the two waveforms. 91 of the 96 are frequency modulation. The engines are
+noise-like (modulator at half the note, feedback 7, a half-sine carrier).
+**The ADL driver's velocity table**: 64 bytes `00 0C 0D 0E 0F 11 ... 3F` (and a second starting `00 14`), found in the
+`ADL` chunk by its shape; a note's velocity / 2 picks its level, read from the player's files (`RabSci.readLevels`).
+**MT-32 patch** (`001`, 16899 bytes): `89`, u8 8, `MT32 -  `, three 20-letter screen messages ("ACES OVER EUROPE",
+"DYNAMIX PRESENTS", "GAME  OVER"), u16 and a byte, a Roland system-area message (`F0 41 10 16 12 10 00 01 ...`), 48 patches
+of 8 bytes (timbre group 2 = memory, timbre number, key shift 24, fine 50, bend range 12, assign, reverb, 0), u8 64 and 64
+timbres of 246 bytes (a 10-letter name first), two bytes and patches 48 to 95, then more not read. Only the names are used:
+they name what each sim sound is, since the files give it no other name.
+
+**A sound** (each `SNG:` of `SIMSNDS0.SNG`, packed; each `DAT:` of the SX files): `84 00`, then a table: a device byte and
+its channels, rows of 6 bytes (u16 0, u16 offset, u16 size, counted from after the `84 00`) to `FF`; the table ends with
+`FF`. Devices seen: `00` AdLib, `0C` MT-32, `12` PC speaker, `13` Tandy, `09`, `06`, `07` (General MIDI in two sounds),
+`16`. A channel: u8 MIDI channel (low four bits), u8 (high four bits a priority, low the voices it wants), then waits and MIDI
+events with running status: a wait is a byte of 60ths of a second, `F8` adding 240 with more to come; `FC` ends the
+channel; program 127 on channel 15 (`CF 7F`) marks the loop point, other events on channel 15 are the game's cues;
+controllers 7 (volume), 10 (pan), 64 (sustain), 75, 76, 78, 80 seen. Channels are shared between devices by offset.
+The AdLib driver plays nine melodic voices; no sound uses the chip's rhythm mode (channel 9 is an ordinary channel here).
+
+`SIMSNDS0.SNG`: `SSM:` of 38 `SNG:` and one `INF:` of 38 two-byte rows (0 or 1, then 3: not understood). Named by the
+timbre of each sound's MT-32 program: 0 BOMBREL2, 1 *bomber, 2 (none: program 79), 3 ROCKETSUS, 4 ENEMEXP-CS, 5, 6 and
+18 BIGEXP-CS, 7 and 33 *radialext, 8 FLAK-CS, 9-11 CANON2-CS, 12 MACHGUN (one round, 5 ticks), 13 LANDGEAR, 14 ENEMY GUN,
+15-16 SELECT/TAB, 17 WRONG, 19 *lcoolint, 20 RICOCH3-CS, 21 ROCKETS-CS, 22 SKIDMARKS, 23 SPLASH2-CS, 24 RICOCHET1,
+25 *multint, 26, 29 and 34 *multext, 27 *radialint, 28 and 32 *lcoolext, 30 *bomber, 31 *AIRFLANGE (MT-32 only),
+35-36 BURNER, 37 BURNER NP. The engines are one held note (48) that loops at tick 36; the game varies them as it flies.
+`SHELL.SX`, `INTRO.SX`: `SND:` of `INF:` (u16 1, u16 count, the ids), `TAG:` (u16 count, then u16 id and a name to 0),
+`FNM:` (the same with the old file name, `SFX\M_SELECT.SND`), and a `DAT:` each: u16 id, two bytes (7 0 for effects,
+3 3 or 3 1 for songs; 7 2 for three intro sounds), the packed sound. SHELL: 24 SELECT, 25 TAB, 26 WRONG, 36 teletype,
+1002 AOEMENUS (51.6 s, loops), 1003 CREDITS, 1004 SIMKILL, 1005 SIMCAP, 1006 SIMCRSH, 1007 SIMEJECT, 1008 SIMINJ,
+1015 MEDALS. INTRO: 27 _intpln, 31 LOGOSTAR, 33 gun_12mm, 1000 DYNAMIX, 1016 AOETHEM2 (63.9 s, loops at 12.1 s).
+
+**Playing them here**: the AdLib part of each sound on our own chip; each of the page's sounds (music, engine, each effect)
+gets a chip of its own, so effects never take the music's voices. The engine is chosen by the kind of engine the aircraft
+table names (radial, liquid-cooled, two or four engines, bomber, jet), outside or from the seat, and bent by our own
+reckoning of revs from throttle and speed (the game's own rule is not read). Guns, hits, blasts, bombs and the end songs
+(SIMKILL, SIMCRSH, MEDALS) follow the shared fight. The MT-32 parts are not played: their timbres are the MT-32's own
+synthesis and only their names are read.
+**Provenance**: `audio/sci.js` is our own, written from the public descriptions of Sierra's SCI sound resources and patch
+files (the format of the device table, channels, waits and loop point) and of the AdLib instrument layout, and checked on
+these files; the chip (`audio/adlib.js`) is our own, from the published YM3812 register behaviour. No GPL or other
+emulator or interpreter code was copied or consulted as code. Every instrument and table comes from the player's own files.
+
 ## Not read yet
 The name hash of the DYN index; `APP:` and `GID:` of the tables; node state and the third node byte; the second to fourth
-colour bytes; the base colour of SCN pictures; `WHD:`; most of FMD and DAT; DMG, BXL (hit boxes), GL/GLT (guns), BMD (effects), TTM and SEQ (animations), the unread bytes of the missions (orders, stores, squadrons), SQUAD0 and ACE0 (squadrons and aces: names seen, layout not read), PLT (aces), MEC (weapons), fonts, sounds and
-music (`SX`, `SNG`, `OVL`), the taped flights (`TAPES/*.VCR`), the map pictures' `AMG:` half.
+colour bytes; the base colour of SCN pictures; `WHD:`; most of FMD and DAT; DMG, BXL (hit boxes), GL/GLT (guns), BMD (effects), TTM and SEQ (animations), the unread bytes of the missions (orders, stores, squadrons), SQUAD0 and ACE0 (squadrons and aces: names seen, layout not read), PLT (aces), MEC (weapons), fonts, the MT-32 parts of the sounds and the `101` patch, the taped flights (`TAPES/*.VCR`), the map pictures' `AMG:` half.

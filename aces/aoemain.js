@@ -27,7 +27,7 @@ async function take(o){try{$('loadmsg').textContent='Reading the game...';
   hangar();if(MIS)MIS.list(MD);$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
 RabLoad.create({box:$('loadbox'),game:'acesovereurope',start:'Open the hangar',accept:'.dyn,.zip',mods:false,modsNote:'This game does not read mods yet.',
- about:{status:'Early: every aircraft as the game shaped and coloured it, over the game\'s own map. The game\'s historical missions, sweeps, scrambles, intercepts, escorts and ground strikes, dogfights, free flight and Free move; the flying is ours, not the game\'s yet.',bring:'Your installed Aces Over Europe: the game\'s folder, or a zip of it.'},
+ about:{status:'Early: every aircraft as the game shaped and coloured it, over the game\'s own map. The game\'s historical missions, sweeps, scrambles, intercepts, escorts and ground strikes, dogfights, free flight and Free move; the game\'s own sounds and music, as its AdLib card played them; the flying is ours, not the game\'s yet.',bring:'Your installed Aces Over Europe: the game\'s folder, or a zip of it.'},
  titles:[{id:'aoe',name:'Aces Over Europe',needs:['SIM1.DYN','SIM2.DYN','COMMON1.DYN','SHELL1.DYN'],note:'Choose the game\'s folder, the one holding SIM1.DYN.'}],onStart:take});
 
 const cv=$('view'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
