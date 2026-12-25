@@ -409,9 +409,9 @@ Read from the memory dump of the thirteenth pass (s/hit0.bin, disassembled with 
 Measured on the three level 1 door pictures (play/k/drb_1.png, drc_3.png; ours k/dlight.py, dl2.py): the leaf against the wall beside it is as bright in ours as in the original (leaf / wall 1.03 against 0.81, and 0.40 against 0.39). What is darker at these places is the whole view, by one to one and a half light steps with no light (ours made brighter by 1.5 steps matches drc_3 within 0.9 of a grey level). Over the 18 first-game comparison pairs (k/dl3.py) there is no such single offset: ours is brighter on levels 1, 2 and 7 and darker on 3, 4, 5, 6 and 8 by up to 5 grey levels, so the light rule was not changed. Still differs: the no-light darkness at some places (most likely the level's own light or the original's light from things nearby; not found).
 
 
-### Things used (first game), level 1: the rat's cheese and meat at (22, 8)
+### Things used (first game), level 1: food and a torch
 
-From 22.5, 9.4 facing north, looking down two steps (play/i/ch_*.png; ours k/ouse.py):
+The rat's cheese and meat at (22, 8) from 22.5, 9.4 facing north, looking down two steps (play/i/ch_*.png; ours k/ouse.py):
 
 | Action | Original | Ours before | Now |
 |---|---|---|---|
@@ -420,6 +420,13 @@ From 22.5, 9.4 facing north, looking down two steps (play/i/ch_*.png; ours k/ous
 | Use on the empty floor | "You cannot use that." | not tried | - |
 | Use on food on the floor (the rat's meat; the loaf at 3, 34 with no owner, from 3.56, 34.05 facing south) | nothing happens and nothing is said; the hunger in the save after is unchanged (192) | eaten: "The piece of cheese tasted pretty good." | Fixed in Classic: food and drink are used only from the pack; the Rabblings view still eats from the floor (a Rabblings improvement) |
 | Use on a torch on the floor (26, 12, from 26.85, 12.69 facing west) | "Lights may only be used if equipped." and it stays there | taken up into the pack, no words | Fixed in Classic: a light is lit only on a shoulder or in a hand, else those words (in the pack too, not checked in the original); the Rabblings view keeps taking it up |
+
+### Fourteenth pass: where this stopped (for the next agent)
+
+- Done: task item 1 (the swing steps and the blow strength read from UW.EXE and put in ours' first game; the "creatures stop" was the character's death); item 3 (the door leaf is not darker than its walls; the whole view is darker at some places, see above); item 2 begun on level 1 only: Look, Get, Use on food and a torch (four fixes, the table above).
+- Next, in order: (2) items used and puzzles on levels 2-9 (not reached this pass: try a potion, a scroll or book, a wand, the map, the rune bag in the pack; then each level's own puzzle), then level 9 to the end; (1, left) level 2 and level 4 fights still slower in ours (the second skeleton on level 4 does not join in; the to-hit routine 230C:06B9 matches ours' rule, the hit-place table at DS:266A is 0 at [2672] = 3); (4) the second game world by world; (5) switches on high or diagonal walls; (6) the leftovers, plus the no-light darkness at the level 1 doors (ours 1-1.5 steps darker there, not a single offset over all pairs).
+- Tools added: /tmp/underworld/k/olog.py (ours' fight log: who is near, each blow), k/ouse.py (ours: Look L, Use U, Get G on things by index at a pose), k/find.py (ours: things of given ids on a level), k/dlight.py, dl2.py, dl3.py (light at the doors and over the 18 pairs), k/mons.py. The original's pictures for things used are in /tmp/underworld/play/i/. Left-hand icons for act.py's "c" at x 22: Get 52, Look 70, Fight 90, Use 108; "k","1" looks down a step.
+- Memory dump addresses (s/hit0.bin): DS = 0x5C97 (linear 0x5C970); the creature table DS:4A52 (linear 0x613C2), entry = creature id & 63, 48 bytes as OBJECTS.DAT from 0x132.
 
 ## What was not compared
 
