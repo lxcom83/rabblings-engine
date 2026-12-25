@@ -892,6 +892,54 @@ Fixed in ours: the first game's Smite Undead waits for a creature as the second 
 
 As in the earlier passes, the original also writes an opened door's record with flags 4 or 5 and height 88-120; ours keeps the closed door's flags and height (nothing on the screen shows it). Get and potions use the same code in every world (the rules checked in world 1 hold game-wide); keys are given by talkers in the Prison Tower (none lies in its levels).
 
+### 7. Creature leftovers
+
+| What | The original | Ours before | Now |
+|---|---|---|---|
+| A creature's heading when standing off (UW2.EXE 0x1A435, 0x1A22C) | turns an eighth of a turn a turn toward you; a cast or throw that needs a line starts only within an eighth and leaves along that heading | faced you at once, shot straight at you | ported (game.js n.h8): the turn steps an eighth each 0.25 s, the launch goes along the heading. Re-timed: the level 7 gazer from 3 squares (f/orange.py) still launches and hits, 35 to 12 in 10 s |
+| The first game's Easy (UW.EXE 0x24E3F) | a blow's damage after armour halved | 0.6 of all damage | blows and missiles halved after armour (a 1 halves to nothing, as a shift does); other hurt (falls, traps, lava) keeps ours' 0.6 (not read) |
+| A strengthened door's store (UW2.EXE 0x27DAF-0x27E01) | a closed door (320-327) with bit 0 of its owner field set takes a blow off the store (owner >> 1) first; its quality only once the store is spent | not kept | ported (strikeThing) |
+| Breaking things other than doors (0x27E89 calls 0x36635 with event 4) | a thing broken to quality 0 lets out what it holds (each thing inside with flags 0 and not number 8 in its 64) | only lost quality | ported, laid on its square (where the original puts them was not read). The containers (sacks, packs, boxes, pouches, map cases) are of toughness 3 and cannot be harmed, so this is rare |
+| The level 7 gazer from 39.5, 3.5 | ends 10 eighths off (out of reach, too near to launch) and is harmless | stays 8-9 eighths off and bites (traced this pass: no shuffle took it out) | not matched: the program's standing test (UW.EXE 0x197AF, back off under 49, close in over 81) takes a second squared distance, from the bytes DS:246A, 246B less DS:245F, 2460, while reach is from DS:243C, 243E (0x19582); what the first pair holds (most likely a target point other than your place) was not read. Listed for the code reading |
+
+### 8. The older leftovers
+
+| What | Result |
+|---|---|
+| Creature light on the second game's lit squares | Measured (castle, level 0, from 32.5, 48.5 facing north, two people 1.66 and 2.32 squares off, frozen by the first second after loading): the original's brightest green 77, purple 65; ours lit pixel by pixel had 97 and 105. Fixed (fitted): on a lit square a creature takes one darkness for its whole picture, the light rule at its true distance + 0.4 (the brighter of your light and the square's); now green 77 and purple 85 |
+| The wall-picture spread at close slants | Not matched: see the list below |
+| The no-light darkness at the level 1 doors | Not matched: see the list below |
+| The level 7 far wall (one step brighter in ours at the light's edge) | Not matched: see the list below |
+| The level 65 raised square (5 px taller, 4 px wider in the original) | Not matched: see the list below |
+| The last guard's 7 s hold in the first game's intro | Not matched: see the list below |
+
+## Cannot match, and why
+
+Things that still differ after this effort, with the reason each is left:
+
+1. **The wall-picture spread at close slants** (first game, a wall face a third of a square ahead and seen at a steep slant): the original bunches the picture toward the near end, as a renderer that is only partly true to depth does; ours is true to depth. Evenly spread rows, columns and 2 x 2 to 8 x 8 pieces were tried (thirteenth pass) and none fitted. Matching it needs the original's wall drawer in UW.EXE read; it shows only this close to a corner.
+2. **The no-light darkness at some places, the level 7 far wall, the level 65 raised square**: the light and the Void follow the programs' tables (SHADES.DAT, LIGHT.DAT, the whole-square reach), and over all the pairs no single change makes every place closer; the last two words of each SHADES.DAT row (DS:0549, 0547) were never followed. One to one and a half light steps at some places, a pixel or few at the raised square. Needs the light code read.
+3. **The last guard's 7 s hold in the intro**: captured twice with a Sound Blaster, speech and music; it is not the voice, not the music's end, and the film's own commands give no wait there. Ours does not hold. Needs the cut-scene player or the sound driver read.
+4. **The second game's see-through creatures' bodies** (the ice golem): drawn in ours as a fitted blend over what is behind (XFER.DAT's tables are colour-number tables, and ours draws in full colour); a little weaker than the original on the cave's blues. Matching it exactly would need ours to draw the window in colour numbers.
+5. **Dice**: where the original's dice fall the same way on every fresh start (the level 7 gazer's first step), ours' do not; the rules are the original's, the single outcome cannot be forced (the gazer's distance test is listed below as well).
+6. **The original's own records of opened doors** (flags 4-5, height 88-120 written into the save): not seen on the screen, ours keeps the closed door's values.
+
+## Twenty-second pass: where this stopped (for the next agent)
+
+- Done: the playthrough list (talks in all nine worlds of the second game, the pack's places in both games, letting go over the window and "no space", the levers on levels 25 and 33 and the use reach, the first game's Smite Undead wand, worlds 2-9 switches, a key and its door); the creature leftovers (heading turn, the first game's Easy, a strengthened door's store, breaking things); creature light on the second game's lit squares; the list above. Commits on g-underworld after 173572d, the last in the report. `node tests/underworld.js` and `node tests/shared.js` pass.
+- For an analysis agent (deep code reading, not guessed here):
+  1. Creatures' Sheet Lightning and Flame Wind (first game class 6, 0x3515A to 0x35017; ours keeps its own "wind").
+  2. Where a missile lands on your body (0x2441A; ours rolls the place).
+  3. A thrown thing's flight and fall, and its collisions with things on the floor (the second game's start-room pile: a thing let go low landed past the two things lying in front, one let go high was refused with "There is no space to drop that."; ours throws by a fitted distance and only walls stop it).
+  4. The Hallucination skill test (UW2.EXE, the routine at 0140:0009).
+  5. A level gained on level 7 while the orb stands (ours puts the new maximum aside).
+  6. The first game's standing test's second distance (DS:246A/246B less DS:245F/2460, used at 0x197AF) - the level 7 gazer.
+  7. What the first game's Smite Undead needs before it goes off on a creature (two right clicks on a skeleton a square off did nothing in the original).
+  8. The original's wall drawer (the spread at close slants) and light code (item 2 of the list above), and the intro's 7 s hold.
+- Coverage (every level and world): first game levels 1-9 and the ending are in the tenth to twenty-first passes (talks on 1-8, fights on 1-8, keys on 1, 2, 7, switches on 1, 3-7, puzzles on 5, 7, 8, 9, the Void and gates on 9, the ending films). Second game: world 1 (levels 0-4) in the seventeenth and eighteenth passes; worlds 2-9 this pass and the seventeenth: Prison Tower (levels 12 talk, 14 switch), Killorn Keep (17 talk and switch), Ice Caverns (24 talk, lever and its writing, 25 lever), Talorus (32 and 33 talks, 33 lever), Scintillus Academy (40 talk and switch, 42 switch), Tomb of Praecor Loth (48 switch, 49 talk), Pits of Carnage (57 talk and switch), Ethereal Void (65 raised square and reach, 66 switch, key and door, 68 talk), and the ending. Levels of the later worlds not visited one by one (Prison Tower 8-11, 13, 15; Academy 41, 43-47; Tomb 50, 51; Pits 56, 58; Void 64, 67, 69-71) run the same rules as their checked neighbours.
+- Is anything open? Yes: the eight code-reading items above and the "Cannot match" list. None stops a player; ours plays both games to their endings.
+- Ways that work (new this pass): w/tk2.py (talks), w/rolldec.py, w/opk.py (pack places in ours), w/odr.py (letting go over the window in ours), w/sw3.py (a switch from a chosen place and pointer in the original), w/mkpk1.py (a first-game start save with chained plain things). The first game's act.py needs the save's things chained by their next links (mkpack.py's quantity flag on food made the game hang at "You reenter the Abyss"); allow 5 s after loading before the first step. Ours' page server must run its loop (UWPage.go()) for real mouse clicks in the window, and the pack's drags now hold the pointer.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
