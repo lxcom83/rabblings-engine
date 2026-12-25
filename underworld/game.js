@@ -44,7 +44,7 @@ class Game{
   vitality(r){const V=this.R.vitality;return V.base+Math.floor(r.str/V.per);}
   rollSkill(s,P){P=P||this.P;const R=this.R,k=R.skill_roll||{per:5,low:-1,high:6,again:2},sk=R.skills.find(x=>x.id===s);if(!sk)return;if(P.skills[s]){P.skills[s]=clamp(P.skills[s]+(k.again||2),0,30);return;}const st=P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]];P.skills[s]=clamp(Math.floor(st/k.per)+k.low+rnd(k.high-k.low+1),1,30);}
   raise(s,by){const P=this.P,sk=this.R.skills.find(x=>x.id===s);if(!sk)return false;const st=P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]];const before=P.skills[s];P.skills[s]=clamp(before+by+Math.floor(st/12),0,30);return P.skills[s]>before;}
-  derive(){const P=this.P,R=this.R;P.maxhp=R.vitality.base+Math.floor(P.str*P.level/R.vitality.per);P.maxmana=Math.floor((P.skills.mana+1)*P.int/R.mana.per);P.hp=Math.min(P.hp,P.maxhp);P.mana=Math.min(P.mana,P.maxmana);const C=R.carry||{base:300,per:13};P.maxload=C.base+C.per*P.str;}
+  derive(){const P=this.P,R=this.R;P.maxhp=R.vitality.base+Math.floor(P.str*P.level/R.vitality.per);P.maxmana=Math.floor((P.skills.mana+1)*P.int/R.mana.per);P.hp=Math.min(P.hp,P.maxhp);P.mana=Math.min(P.mana,P.maxmana);if(P.orbHold){P.manaKept=P.maxmana;P.maxmana=0;P.mana=0;}const C=R.carry||{base:300,per:13};P.maxload=C.base+C.per*P.str;}
 
   /* ---------- levels ---------- */
   level(n){if(this.levels.has(n))return this.levels.get(n);const L=this.G.level(n);if(!L)return null;const T=L.things;
@@ -58,9 +58,25 @@ class Game{
     for(const t of L.tiles)for(const o of t.list)if(o.npc)this.wake(o,L);
     return L;}
   wake(o){o.fx=o.tx+(o.x+.5)/8;o.fy=o.ty+(o.y+.5)/8;o.fz=Z(o.z);o.face=o.heading*Math.PI/4;const m=this.R.mon.get(o.id);if(!o.npc.hp&&m)o.npc.hp=m.hit_points;o.npc.max=Math.max(o.npc.hp,m?m.hit_points:1);o.act='idle';o.t=Math.random()*4;o.cool=0;}
+  /* The first game's orb on level 7, read from UW.EXE. The flag is bit 5 of the player block + 0x60, which is PLAYER.DAT 0x61
+     (the block starts at the file's byte 1: the name is at block + 0, vitality at block + 0x35, mana at + 0x37 and its maximum at
+     + 0x38). While the flag is clear: arriving on level 7 puts your mana maximum aside (block + 0xB0) and sets the maximum and
+     your mana to 0 (0x80D63, called by the level change 0x80C91 for the new level); leaving level 7 gives the maximum back and
+     a quarter of it as mana (0x80DA9); and the mages there (race 0x13) cast nothing (rangedTurn). An orb rock (274) used on the
+     orb (279), or thrown so that it strikes it (the collision routine 0x2B383 calls the same use routine, 0x365E2 to 0x37164),
+     goes to 0x36FF2: "The orb is destroyed!" (string 133), the orb is gone in a burst, the flag is set, the maximum put aside
+     comes back with full mana, and Tyball (the creature whose conversation is 231) is left with half his vitality + 1 (0x36FCA).
+     On anything else the rock says "It seems to have no effect." (132). A game loaded on level 7 keeps what the save holds (the
+     rule runs only on a level change; seen on DOSBox: a save moved to level 7 by hand has its mana). Ours: a level gained while
+     the maximum is aside puts the new maximum aside (derive); what the program does then was not read */
+  orbMana(was,n){const P=this.P;if(!P||P.orb)return;if(was===6&&P.orbHold){P.orbHold=false;P.maxmana=P.manaKept|0;P.mana=P.maxmana>>2;}
+    if(n===6){P.orbHold=true;P.manaKept=P.maxmana|0;P.maxmana=0;P.mana=0;}this.ui.changed('stats');}
+  smashOrb(o,h){const P=this.P;this.say(this.t1(133));if(h)this.consume(h);this.ui.fx('fire',o.tx+.5,o.ty+.5,Z(o.z)+.2);this.ui.sound('hit');this.lift(o);
+    P.orb=true;if(P.orbHold||P.manaKept!==undefined){P.orbHold=false;P.maxmana=P.manaKept|0;}P.mana=P.maxmana;this.ui.changed('stats');
+    const ty=this.npcs().find(c=>c.npc.whoami===231&&c.act!=='dying');if(ty)ty.npc.hp=(ty.npc.hp>>1)+1;return true;}
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
   enter(n,x,y,yaw){this.pendTp=null;if(this.picHold)this.picHold.clear();const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
-    const P=this.P,was=this.no;this.L=L;this.no=n;P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
+    const P=this.P,was=this.no;this.L=L;this.no=n;if(!this.G.uw2&&was!==n)this.orbMana(was,n);P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
     const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);return true;}
   lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
   tile(x,y){return this.w.tile(x,y);}
@@ -157,6 +173,7 @@ class Game{
       case 'instrument':this.say(this.t1(this.G.uw2?267:250).split('(')[0]);return this.ui.tune&&this.ui.tune();
       case 'fishing_pole':{const f=[0,1,2,3].some(k=>this.liquid(P.x+Math.sin(k*1.57),P.y+Math.cos(k*1.57))==='water');if(!f)this.say(this.t1(this.G.uw2?114:101));else if(rnd(3)===0){this.give(this.make(182));this.say(this.t1(this.G.uw2?112:99));}else this.say(this.t1(this.G.uw2?113:100));return true;}
       case 'key_gem':case 'key':case 'lockpick':case 'oil':case 'rock_hammer':case 'spike':case 'anvil':case 'pole':this.holding=o;this.ui.changed('hold');this.say(c.use==='lockpick'&&this.G.uw2?this.t1(8):this.useOnWhat(o,c));return true;}
+    if(!this.G.uw2&&o.id===274){this.holding=o;this.ui.changed('hold');this.say(this.useOnWhat(o,c));return true;}   /* the orb rock: "Use orb rock on what?" (UW.EXE 0x371EF) */
     if(this.fire(o,T_USE))return true;
     if(R.wear.has(o.id)||R.weapon.has(o.id)||R.missile.has(o.id))return this.equip(o);
     if((R.combine||[]).some(k=>R.num(k.a)===o.id||R.num(k.b)===o.id)){this.holding=o;this.ui.changed('hold');this.say(this.useOnWhat(o,c));return true;}
@@ -165,6 +182,7 @@ class Game{
   combines(h,o){const R=this.R;if((R.obj.get(h.id)||{}).use==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem')return true;
     return (R.combine||[]).some(k=>{const a=R.num(k.a),b=R.num(k.b);return (a===h.id&&b===o.id)||(a===o.id&&b===h.id);});}
   useOn(h,o){const R=this.R,G=this.G,u=(R.obj.get(h.id)||{}).use,P=this.P,uw2=G.uw2,lock=isDoor(o.id)||this.kids(o).some(k=>k.id===271)?this.kids(o).find(k=>k.id===271):null;
+    if(!uw2&&h.id===274){if(o.id===279)return this.smashOrb(o,h);this.say(this.t1(132));return true;}   /* see orbMana */
     if(u==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem'){const k=h.id-280;P.faces=(P.faces|0)|1<<k;P.vars[6]=this.gemOpen().indexOf(k);this.consume(h);this.holding=null;this.say(this.t1(338));return true;}
     for(const k of R.combine||[]){const a=R.num(k.a),b=R.num(k.b);if((a===h.id&&b===o.id)||(a===o.id&&b===h.id)){const A=a===h.id?h:o,B=A===h?o:h,own=this.has(o);if(k.uses_a)this.consume(A);if(k.uses_b)this.consume(B);const n=this.make(R.num(k.makes));if(own)this.give(n);else this.put(n,P.x,P.y,P.z);this.say('You make '+this.plain(n)+'.');return true;}}
     if(u==='key'){if(!lock)this.say(this.t1(3));else if((lock.link&63)===h.owner){const was=lock.flags&1;lock.flags^=1;this.say(this.t1(was?5:4));this.ui.sound('lock');if(was)this.fire(o,[422,424,440].slice(uw2?1:0,uw2?3:1));}else this.say(this.t1(2));return true;}
@@ -268,6 +286,9 @@ class Game{
        ending can be reached */
     const keep=!this.G.uw2&&lq==='lava'&&this.no===7&&this.isTalisman(it)&&!(Math.floor(x)>=30&&Math.floor(x)<=34&&Math.floor(y)>=31&&Math.floor(y)<=34)&&!!(this.ui.classic&&this.ui.classic());
     if(!keep&&(lq==='water'||lq==='lava')&&f!==null&&f<=this.w.floorH(x,y)+.01){this.ui.fx('splash',x,y,f);this.ui.changed('inv');this.sunk(it,lq);return true;}
+    /* an orb rock thrown at the orb breaks it as using it does (see orbMana); the rock stays */
+    if(!this.G.uw2&&it.id===274&&at){let orb=null;for(let j=-1;j<=1&&!orb;j++)for(let i=-1;i<=1&&!orb;i++){const t=this.w.tile(x+i,y+j);if(t)orb=t.list.find(q=>q.id===279&&Math.hypot(q.tx+(q.x+.5)/8-x,q.ty+(q.y+.5)/8-y)<.6)||null;}
+      if(orb){this.put(it,x,y,f===null?P.z:f);this.ui.changed('inv');this.smashOrb(orb,null);return true;}}
     this.put(it,x,y,f===null?P.z:f);this.ui.changed('inv');return true;}
   /* the talismans: the strings after "You see " (first game's block 1, 261-269) name them in this order: book, taper, lit taper,
      wine, standard, shield, cup, sword, ring (the ring is the iron ring, 54, the level 5 puzzle's reward) */
@@ -510,28 +531,61 @@ class Game{
      Ours: the creature is always turned to you while it is after you, so the turning (an eighth a turn, 0x1A435) is not kept;
      a missile's hurt is the ranged table's byte 0 and its speed is the table's x 9 / 22 squares a second, a spell's speed 7
      (ours: the scale was not measured); spells do what ours' own spell of that number does (missile, wind, heal), anything
-     else nothing (Mind Blast, Hallucination, Summon Monster, Tremor, the wisp's teleport: not ported); the first game's rule
-     that race 0x13 cannot cast on level 7 while the orb stands (0x19CE8) is not kept. Before: ours' own list of casters, one
-     shot every 2.8 s */
+     else nothing (Mind Blast, Hallucination, Summon Monster, Tremor, the wisp's teleport: see release). The first game's rule
+     that race 0x13 (the mages) cannot cast on level 7 while the orb stands (0x19CE8, 0x19D6B) is kept: see orbMana.
+     How near it comes (UW.EXE 0x19B0D from 0x19793, the walk's last word): a creature with the ranged flag walks toward you
+     only while you are over 4 squares off (by whole squares or by eighths), then stands whether it has a line or not; one
+     without the flag, and a mage held by the orb (0x1957E), comes on to fight. n.keep is that distance.
+     Before: ours' own list of casters, one shot every 2.8 s */
   rangedTurn(n,m){const raw=this.craw(n);if(!raw)return false;const P=this.P,ch=raw[0x2d]>>1,t=this.w.tile(n.fx,n.fy),nomagic=!!(t&&t.nomagic);
     const dx=Math.floor(P.x)-Math.floor(n.fx),dy=Math.floor(P.y)-Math.floor(n.fy),d2=dx*dx+dy*dy;
+    const held=!this.G.uw2&&this.no===6&&!P.orb&&raw[9]===0x13;n.keep=(raw[0x2d]&1)&&!held?4:1;
     const start=slot=>{let f=6;try{const cr=this.G.crit&&this.G.crit.get(n.id&63);if(cr&&cr.anim){const l=cr.anim(slot?'cast':'shoot',4);if(l&&l.length)f=l.length;}}catch(e){}
       n.cast={slot,c:0,f};n.act=slot?'cast':'shoot';n.t=0;};
-    if(ch>0){if(raw[0x2c]!==0xff&&rnd(256)<ch&&!nomagic){start(3);return false;}
-      if(!(raw[0x2d]&1)||nomagic||d2>=64||!this.sees(n))return false;
+    if(ch>0){if(raw[0x2c]!==0xff&&rnd(256)<ch&&!nomagic&&!held){start(3);return false;}
+      if(!(raw[0x2d]&1)||nomagic||held||d2>=64||!this.sees(n))return false;
       if(ch>rnd(128))start(rnd(16)<11?1:2);return true;}
     if(raw[0x20]>>5===1){if(d2>=16||!this.sees(n))return false;if(rnd(192)<=raw[6])start(0);return true;}
     return false;}
   castTick(n,m){const c=n.cast,uw2=this.G.uw2;if(c.c===(uw2?3:4)){this.release(n,m,c.slot);if(!uw2){n.cast=undefined;n.act='idle';n.t=0;return;}}
     if(uw2&&c.c>=c.f-1){n.cast=undefined;n.wind=0;n.act='ready';n.t=0;}else c.c++;}
-  release(n,m,slot){const P=this.P,raw=this.craw(n),d=this.dist(n),a=Math.atan2(P.x-n.fx,P.y-n.fy),h=Z((this.R.obj.get(n.id)||{height:20}).height)*.75;
-    const from={x:n.fx+Math.sin(a)*.3,y:n.fy+Math.cos(a)*.3,z:n.fz+h,yaw:a,pitch:Math.atan2(P.z+.45-n.fz-h,d),from:n};
-    if(!slot){const i=(raw[0x20]>>1)&15,r=(this.G.obj.ranged||[])[i]||{};this.ui.sound('swing');
-      this.shoot(Object.assign(from,{pitch:from.pitch+d*.02,speed:(r.speed||15)*9/22,power:r.damage||5,picture:'object',id:16+i,drops:16+i}));return;}
+  /* A creature's missile or missile spell leaving, both games, read from the programs and measured (UW.EXE: a spell of the
+     missile class goes 0x34418 to 0x3488E, which turns its number 1-4 into missile 7, 5, 4, 6 (magic arrow, lightning, fireball,
+     acid; the bytes at DS:09AB) and calls the launch 0x27A11, as a throw does (0x279C2); the missile is made at 0x27EF1.
+     UW2.EXE: 0x9D01C with six numbers, 7, 5, 4, 6, 11, 12 (DS:1B0D), the launch 0x29B6A, the place check 0x29F5C).
+     - It heads the way the creature faces. Its climb is the aim routine's (0x1AF71; UW2.EXE 0x1A5D3): your height less the
+       creature's (in the 128ths of the level's height) x 4 / the eighths between you, kept to -15..15, and for a throw + eighths
+       x 3 / the missile's speed (the lob); each step of it is a slope of 1 in 16.
+     - It starts 7 eighths ahead of the creature (the two radii, 2 + 1, + 4) at the creature's height + 5/6 of its tallness +
+       2 x the climb. If that spot is in a wall or touches you or another creature, NOTHING is launched (0x282B1). So a caster
+       you stand 10 eighths from is harmless: it is out of reach for a blow and its missile's first place touches you. Seen on
+       DOSBox under the debugger: the level 7 gazer at 10 eighths ran its casting picture again and again, every launch stopped
+       at 0x28407 (the "blocked" way out), no vitality lost in 30 s; from 3 squares its lightning flew and took 8 and more.
+     - Its speed is the ranged table's byte 1 for that missile (OBJECTS.DAT 0x82, rows of 3: sling stone 15, bolt 26, arrow 22,
+       fireball 24, lightning 20, acid 13, magic arrow 15) x 47 / 256 squares a second when it climbs, falls or is thrown, x 41
+       / 256 when it flies level (0x2B5DC: speed x 47 or x 41 in 256ths of a square a second; UW2.EXE 0x2CCDD the same). Measured:
+       the gazer's lightning (speed 20, climb -3) moved 58 256ths of a square each sixteenth of a second: 3.6 squares a second.
+     - Striking you (0x2B2BD, 0x258CF, 0x24CB5) there is no roll to hit: the hurt is the table's byte 0 (stone 5, bolt 10,
+       arrow 8, fireball 28, lightning 16, acid 8, magic arrow 8) thrown as a blow's damage is (that many sixths as dice of six +
+       a die of the rest), less your armour where it lands; halved on Easy in both games (the first game's Easy is the player
+       block + 0xB4, 0x24E3F). See missileHurt.
+     Ours: the creature faces you exactly (the original's can be up to an eighth of a turn off and so miss); a thrown thing falls
+     by 0.1 x its speed squares a second each second, fitted so that the lob lands (the original's fall was not read); where it
+     lands on you is a roll, as for a blow. Before: every spell flew at 7 squares a second and a throw at speed x 9 / 22, started
+     0.3 of a square ahead whatever stood there, and hurt by ours' own roll */
+  release(n,m,slot){const P=this.P,raw=this.craw(n),d=this.dist(n),a=Math.atan2(P.x-n.fx,P.y-n.fy),O=this.R.obj.get(n.id)||{height:20},d8=Math.hypot(P.x-n.fx,P.y-n.fy)*8;
+    const launch=(row,extra)=>{const r=(this.G.obj.ranged||[])[row]||{},sp=r.speed||15;
+      let climb=d8<1?(P.z>n.fz?15:-15):clamp(Math.trunc((P.z-n.fz)*32*4/d8),-15,15);if(!slot)climb+=Math.floor(d8*3/sp);
+      const x=n.fx+Math.sin(a)*.875,y=n.fy+Math.cos(a)*.875,z=n.fz+(Math.floor((O.height||20)*5/6)+2*climb)/32;
+      const touch=(ox,oy,oz,oh)=>Math.hypot(ox-x,oy-y)<=.376&&z>=oz&&z<=oz+oh;
+      if(!this.w.open(x,y)||this.w.floorH(x,y)>z||z>TOP||touch(P.x,P.y,P.z,.72)||this.npcs().some(c=>c!==n&&c.act!=='dying'&&touch(c.fx,c.fy,c.fz,Z((this.R.obj.get(c.id)||{height:20}).height))))return false;
+      this.shoot(Object.assign({x,y,z,yaw:a,pitch:Math.atan2(climb,16),from:n,speed:sp*(climb||!slot?47:41)/256,power:r.damage||5,real:true},extra));return true;};
+    if(!slot){const i=(raw[0x20]>>1)&15,sp=((this.G.obj.ranged||[])[i]||{}).speed||15;this.ui.sound('swing');
+      launch(i,{picture:'object',id:16+i,drops:16+i,grav:.1*sp});return;}
     const v=raw[0x29+slot],num=v<0x40?256+v:((v>>6)+12)*16+(v&63);let e=this.bySpell(num),s=e&&e.spell;
     if(!s&&num===0xd8)s=this.R.spellNum.get(321);if(!s&&num===0xd9)s={does:'missile',power:10,picture:'magic'};   /* Acid Spit as ours' Acid; the snowballs' strength is ours */
     this.ui.sound('cast');if(!s)return;
-    if(s.does==='missile')this.shoot(Object.assign(from,{speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic'}));
+    if(s.does==='missile'){const row={magic_arrow:7,lightning:5,fireball:4,acid:6}[s.id];launch(row===undefined?-1:row,Object.assign({burst:s.burst||0,picture:s.picture||'magic'},row===undefined?{power:s.power}:{}));}
     else if(s.does==='wind'){if(d<4&&this.sees(n)){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}}
     else if(s.does==='heal')n.npc.hp=Math.min(m.hit_points||n.npc.hp,n.npc.hp+(s.power|0));}
   /* a wandering creature's turn (UW2.EXE 0x18815, reached from goal 2 and, through 0x18C57, from goals 4 and 8; the first game
@@ -590,17 +644,23 @@ class Game{
   /* shots go where you look, bent a little toward a creature close to the middle of the view, so low ones can be hit */
   line(){const P=this.P,n=this.aimed(9,.06);if(n){const d=this.dist(n),h=Z((this.R.obj.get(n.id)||{height:20}).height),p=Math.atan2(n.fz+h*.6-(P.z+this.R.movement.eye_height-.08),d);if(Math.abs(p-P.pitch)<.55)return {yaw:Math.atan2(n.fx-P.x,n.fy-P.y),pitch:p};}return {yaw:P.yaw,pitch:P.pitch};}
   shoot(s){s.vx=Math.sin(s.yaw)*Math.cos(s.pitch)*s.speed;s.vy=Math.cos(s.yaw)*Math.cos(s.pitch)*s.speed;s.vz=Math.sin(s.pitch)*s.speed;s.age=0;this.shots.push(s);}
-  stepShots(dt){for(const s of this.shots.slice()){s.age+=dt;if(s.picture==='object')s.vz-=1.1*dt;
+  stepShots(dt){for(const s of this.shots.slice()){s.age+=dt;if(s.picture==='object')s.vz-=(s.grav||1.1)*dt;
       if(s.homing){const n=this.aimed(9,.9);if(n){const d=Math.hypot(n.fx-s.x,n.fy-s.y)||1;s.vx+=(n.fx-s.x)/d*12*dt;s.vy+=(n.fy-s.y)/d*12*dt;}}
       const steps=Math.max(1,Math.ceil(s.speed*dt/.08));let gone=s.age>5;
       for(let i=0;i<steps&&!gone;i++){const x=s.x+s.vx*dt/steps,y=s.y+s.vy*dt/steps,z=s.z+s.vz*dt/steps;
         if(s.mine){for(const n of this.npcs())if(n.act!=='dying'&&n!==s.from&&Math.hypot(n.fx-x,n.fy-y)<.28&&z>n.fz-.1&&z<n.fz+Z((this.R.obj.get(n.id)||{height:20}).height)+.25){this.anger(n);this.wound(n,Math.max(1,Math.round(s.power*(.6+Math.random()*.6))));s.hitNpc=true;gone=true;break;}}
-        else if(Math.hypot(this.P.x-x,this.P.y-y)<.24&&z>this.P.z&&z<this.P.z+.8){gone=true;if(this.on('missile_shield')&&s.picture==='object'){}else{let d=Math.round(s.power*(.5+Math.random()*.6));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);this.hurt(Math.max(1,d-Math.floor(this.on('armour')/2)),'missile');}}
+        else if(Math.hypot(this.P.x-x,this.P.y-y)<(s.real?.375:.24)&&z>this.P.z&&z<this.P.z+.8){gone=true;if(this.on('missile_shield')&&s.picture==='object'){}else if(s.real)this.missileHurt(s);else{let d=Math.round(s.power*(.5+Math.random()*.6));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);this.hurt(Math.max(1,d-Math.floor(this.on('armour')/2)),'missile');}}
         if(!gone&&(!this.w.open(x,y)||this.w.floorH(x,y)>z||z>TOP||this.boxes(x,y).some(b=>b.o.id!==356&&x>b.x0&&x<b.x1&&y>b.y0&&y<b.y1&&z>b.z0&&z<b.z1)))gone=true;
         if(!gone){s.x=x;s.y=y;s.z=z;}}
       if(gone){this.shots.splice(this.shots.indexOf(s),1);this.ui.fx(s.picture==='object'?'hit':s.picture,s.x,s.y,s.z);
         if(s.burst)for(const n of this.npcs())if(!s.hitNpc&&n.act!=='dying'&&Math.hypot(n.fx-s.x,n.fy-s.y)<s.burst){if(s.mine)this.anger(n);this.wound(n,die(s.power/2));}
         if(s.drops&&!s.hitNpc&&rnd(3)){const f=this.w.floorH(s.x,s.y);this.put(this.make(s.drops),s.x,s.y,Math.min(f,s.z));}}}}
+
+  /* a creature's missile striking you: see release. No roll to hit; the table's hurt thrown as dice, less the armour where it lands */
+  missileHurt(s){const P=this.P,D=Math.max(2,s.power|0),place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
+    let roll=0;for(let i=0;i<Math.floor(D/6);i++)roll+=die(6);if(D%6)roll+=die(D%6);
+    let d=roll-((aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour'));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);
+    if(d>0){if(P.easy)d=Math.max(1,d>>1);this.hurt(d,'missile',true);}else this.ui.sound('block');}
 
   /* ---------- traps and triggers ---------- */
   trigger(t,src,d){if((d|0)>60)return;const L=this.L,T=L.things,trap=T[t.link];this.ui.log('trigger '+t.id+' at '+t.quality+','+t.owner+' sets off '+(trap?trap.id:'nothing'));if(trap&&trap.id)this.trap(trap,t.quality,t.owner,src,(d|0)+1);
@@ -863,10 +923,14 @@ class Game{
       const sp=m.speed/12*2.5;let tx,ty,go=0;
       if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
       else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
-        if(d<reach&&Math.abs(n.fz-P.z)<.9){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}}if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
-          /* the first game the same (UW.EXE 0x19814, 0x198D9) */if(n.swing!==undefined);else if(d<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d>1.125){tx=P.x;ty=P.y;go=.4;}}
+        /* the original measures reach in whole eighths of a square (the two fine places), so ours does: seen on DOSBox under the
+           debugger, the level 7 gazer at 39, 2 (fine 4, 2) and you at 39.5, 3.5 are 10 eighths apart, which is NOT under 10, so it
+           does not bite; ours' unrounded distance had it at 9.5 and biting */
+        const d8=Math.hypot(Math.floor(P.x*8)-Math.floor(n.fx*8),Math.floor(P.y*8)-Math.floor(n.fy*8))/8;
+        if(d8<reach&&Math.abs(n.fz-P.z)<.9){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}}if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
+          /* the first game the same (UW.EXE 0x19814, 0x198D9) */if(n.swing!==undefined);else if(d8<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d8>1.125){tx=P.x;ty=P.y;go=.4;}}
         else{/* out of reach: shoot, cast, or close in (rangedTurn) */n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&!n.cast){n.tick-=C.creature_tick;n.stand=this.rangedTurn(n,m);}
-          if(n.cast||n.stand){if(!n.cast)n.act='ready';}else{tx=n.lx;ty=n.ly;go=1;}}}
+          if(n.cast||n.stand||(n.keep===4&&d<=4)){if(!n.cast)n.act='ready';}else{tx=n.lx;ty=n.ly;go=1;}}}
       else{/* wander (wanderTurn), go to look at a noise, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;
         if(!still){if(n.wx!==undefined){n.wait=(n.wait||0)-dt;if(n.wait<=0||Math.hypot(n.wx-n.fx,n.wy-n.fy)<=.3)n.wx=undefined;else{tx=n.wx;ty=n.wy;go=.45;}}
           else{n.wt=(n.wt||0)-dt;if(n.wt<=0)this.wanderTurn(n,hostile);if(n.wgo){tx=n.fx+Math.sin(n.wh)*2;ty=n.fy+Math.cos(n.wh)*2;go=.45;}else if(n.wh!==undefined)n.face=n.wh;}}}
