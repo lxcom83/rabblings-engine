@@ -971,6 +971,7 @@ const stands=()=>{const p=side&&play().party;return !!p&&anyUp(p.members);},figh
 const shutAheadNow=()=>{const w=world&&!fighting()&&wallAhead();return !!(w&&w.shut);};
 /* the key that does it, for the hover text: as the player has set it */
 const keyTip=(id,t)=>{const k=((RabPad.keys||{})[id]||[])[0];return (t||'')+(k?(t?' ':'')+'('+RabPad.keyName(k)+')':'');};
+const FIGHT_ACTS=()=>[{id:'block',icon:'actions/guard',word:'Block',tip:keyTip('block','Shield up until this hero\'s next go')},{id:'flee',icon:'actions/flee',word:'Flee',tip:keyTip('flee','One time in two the party gets away')}];
 const PHONE={
  badge:(r,n)=>r||xeenLayout.phone.on()?MENU.seat(r,n):seatBadge(),   /* a phone gives it a box of its own; without one, the rule for larger screens */
  windowed:()=>classic.on()&&(classic.screen.on||!!(classic.talk&&classic.talk.up)),windowButtons:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.buttons:[];},windowHow:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.how:'';},windowCanvas:()=>{const s=opening.player.on?opening.player.screen:classic.screen;return s.on?s.canvas:null;},
@@ -978,9 +979,12 @@ const PHONE={
  where:()=>{const m=side&&area&&hereMaze();return m?(mapName(m.id)||'')+' · '+FACING[facing()]:'';},
  words:()=>{if(!side||!world||classic.on())return '';if(fighting())return combat.turnOn?(combat.who()?combat.who().name+'\'s turn':'The monsters act'):'Real time · tap a monster';const P=play(),t=P.minutes==null?480:P.minutes;return 'Day '+(P.day||1)+' · '+((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0')+(t<720?' am':' pm');},
  ill:m=>ILL[XeenHealth.NAMES[XeenHealth.worst(m)]]||'',numbers:()=>SET.health==='r',
- actions:()=>fighting()?{spare:[{id:'attack',word:'Attack',icon:'actions/attack'},{id:'cast',word:'Cast',icon:'actions/cast'}],list:[{id:'spell',icon:'icons/spells',word:'Spell'},{id:'item',icon:'actions/item',word:'Item'},{id:'face',icon:'touch/face',word:'Face'},{id:'turns',icon:'actions/end-turn',word:'Turns',on:!!combat.turnOn},{id:'wait',icon:'actions/wait',word:'Wait'},{id:'party',icon:'icons/party',word:'Heroes'}]}
+ actions:()=>fighting()?{spare:[{id:'attack',word:'Attack',icon:'actions/attack'},{id:'cast',word:'Cast',icon:'actions/cast'}],list:[{id:'spell',icon:'icons/spells',word:'Spell'},{id:'item',icon:'actions/item',word:'Item'},{id:'turns',icon:'actions/end-turn',word:'Turns',on:!!combat.turnOn},FIGHT_ACTS()[0],FIGHT_ACTS()[1],
+   /* one place for two: by turns the go can be passed; in real time there is nothing to pass, but someone may strike from behind, where no tap reaches */
+   combat.turnOn?{id:'wait',icon:'actions/wait',word:'Wait'}:{id:'face',icon:'touch/face',word:'Face',tip:keyTip('face','Turn to whoever struck last')}]}
   :{spare:[{id:'run',word:'Run',icon:'actions/move',on:!!game.run},{id:'map',word:'Map',icon:'icons/map',on:bigMap}],list:[{id:'cast',icon:'actions/cast',word:'Cast'},shutAheadNow()?{id:'bash',word:'Bash',tip:'Break it open'}:{id:'rest',icon:'icons/rest',word:'Rest'},{id:'item',icon:'actions/item',word:'Item'},{id:'party',icon:'icons/party',word:'Heroes'},{id:'quests',icon:'icons/journal',word:'Quests'},{id:'wait',icon:'actions/wait',word:'Wait'}]},info:()=>actOn('info'),
- hero:i=>{const m=play().party.members[i];if(fighting()&&combat.isReady(m)){combat.pick(m);return;}if(classic.on())actOn('hero'+i);else showParty(i);},
+ hero:i=>{const m=play().party.members[i];if(fighting()&&combat.isReady(m)&&m!==combat.who()){combat.pick(m);return;}   /* in a fight a tap lets a ready hero act next; on whoever acts next already, or is not ready, it opens his page */
+ if(classic.on())actOn('hero'+i);else showParty(i);},
  opened:v=>{game.busy=v;if(!v&&window.xeenLayout)xeenLayout.draw(true);},gear:async i=>{await gearMenu(play().party.members[i]);showParty(i);},swap:async i=>showParty(await swapMenu(i)),swapTip:SWAP_TIP,overview:()=>overview(),dismissTip:()=>keyTip('dismiss','Waits at the tavern'),dismissKey:'KeyL',
  dismiss:async i=>{const P=play(),m=P.party.members[i];if(!m)return;if(P.party.members.length<2){toast('Someone has to stay.');showParty(i);return;}game.busy=true;let c;try{c=await choose('Dismiss '+m.name+'?','He or she waits at the tavern, belongings and all.',['Dismiss','Back']);}finally{game.busy=false;}if(c===0){rosterOf(P).push(P.party.members.splice(P.party.members.indexOf(m),1)[0]);saveGame();i=0;}showParty(i);},
  /* all that the original's own sheet and its lines tell of a hero */
@@ -1005,7 +1009,7 @@ const WIDE=Object.assign({},PHONE,{info:null,badge:(q,n)=>MENU.seat(q,n),floatin
  /* a fight: whose turn, the choices, and the enemy whose life shows on top */
  fight:()=>{if(!side||!world||!stands())return null;const menu=combat.menuOn,real=!menu&&fighting();if(!menu&&!real)return null;const f=menu?(combat.foes||[]).find(x=>x.hp>0):combat.target()&&{name:combat.target().userData.stats.name,sp:combat.target()},who=menu?play().party.members.find(m=>m.name===game.fightsNow):combat.who();
   const u=f&&f.sp.userData,foe=f?{name:u.stats.name,hp:u.hp===undefined?u.stats.hp:u.hp,max:Math.max(1,u.stats.hp)}:null,turn=who?who.name+' to act':combat.turnOn?'The monsters act':'';
-  return {menu,who,foe,words:[lately(),turn],list:[{id:'attack',icon:'actions/attack',word:'Fight'},{id:'cast',icon:'actions/cast',word:'Cast'},{id:'block',icon:'actions/guard',word:'Block',tip:keyTip('block','Shield up until this hero\'s next go')},{id:'flee',icon:'actions/flee',word:'Flee',tip:keyTip('flee','One time in two the party gets away')}]};}});
+  return {menu,who,foe,words:[lately(),turn],list:[{id:'attack',icon:'actions/attack',word:'Fight'},{id:'cast',icon:'actions/cast',word:'Cast'},...FIGHT_ACTS()]};}});
 const xeenLayout=window.xeenLayout=XeenLayout.create({getArt,logo:()=>side&&side.key==='swords'?'#659':null,pal:()=>pal,facing,extras:g=>classic.extras(g),extrasSig:()=>classic.extrasSig(),faceOf:m=>classic.H.faceOf(m),say:t=>toast(t),ready:m=>combat.style()==='mm6'&&combat.isReady(m),pick:m=>combat.pick(m),resized:()=>resize(),
  shown:()=>$('load').style.display==='none'&&!!side,
  party:()=>{try{return side?play().party:null;}catch(e){return null;}},
