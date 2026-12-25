@@ -218,7 +218,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,fight=ctx.fight,me=ctx.me,
     else if(aim==='strike'){const g=ground.groupState('target');s+='target '+Math.round(g.share*100)+'% destroyed   Bombs '+ground.bombs(me)+'   ';}
     else if(aim==='scramble'){const r=M.theirs.filter(e=>!e.dead);s+=r.length+' enem'+(r.length===1?'y':'ies')+' up   ';}
     if(M.done)s+='Done. Home '+where(M.home.x,-M.home.y)+', or End.';
-    else if(w)s+=(w.order||'Next waypoint')+' '+where(w.pos.x,w.pos.z);
+    else if(w&&aim!=='scramble')s+=(w.order||'Next waypoint')+' '+where(w.pos.x,w.pos.z);
     if(M.canSkip())s+='   (N or Skip: on to the waypoint)';
     if(M.saidT>0&&M.said)s+='\n'+M.said;return s;};
   /* ----- the end, and the debrief in the game's own sentences ----- */
@@ -228,9 +228,11 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,fight=ctx.fight,me=ctx.me,
     if(aim==='sweep'){i=!M.reached?0:foes&&down===foes?(M.lostOurs||dead?2:1):!down?3:down*2>=foes?4:5;ok=M.reached&&down>0;}
     else if(aim==='scramble'){i=dead&&M.ours.every(e=>e.dead)?3:down===foes&&foes?(M.lostOurs||dead?1:0):2;ok=down===foes&&foes>0&&!dead;}
     else if(aim==='escort'){const all=M.bombers.length,lost=M.bombers.filter(e=>e.dead).length;i=!lost?(M.lostOurs||dead?1:0):lost===all?2:lost*2<all?3:4;ok=M.done&&lost*2<all;n.push(['Bombers home',(all-lost)+' of '+all]);}
-    else if(aim==='intercept'){const all=M.raid.length,dn=M.raid.filter(e=>e.dead).length,th=all-dn;i=!th?(M.lostOurs||dead?1:0):M.through===0?2:th*3<=all?3:th*3<=all*2?4:th<all?5:6;ok=all>0&&th*3<=all;n.push(['Bombers down',dn+' of '+all]);}
+    else if(aim==='intercept'){const all=M.raid.length,dn=M.raid.filter(e=>e.dead).length,th=all-dn;i=!th?(M.lostOurs||dead?1:0):M.done&&M.through===0?2:th*3<=all?3:th*3<=all*2?4:th<all?5:6;ok=all>0&&th*3<=all;n.push(['Bombers down',dn+' of '+all]);}
     else{const g=ground.groupState('target');i=!M.reached&&!g.lost?0:g.share>=.75?2:g.share>=.5?3:g.share>=.25?4:g.share>0?5:1;if(pl.type===7&&gs!==OWN.debrief.strike)i=i===3?5:i===5?3:i;   /* the convoy's sentences run light, moderate, heavy */ok=g.share>=.5;n.push(['Targets',g.dead+' of '+g.of+' destroyed'],['Bombs',tl.dropped+' dropped, '+tl.bombHits+' on target']);}
-    if(dead)ok=false;lines.push(S(i));
+    /* left before the bombers were dealt with or home: the game's own word for a mission given up */
+    const quit=!M.done&&!dead&&(aim==='escort'||aim==='intercept')?((DG[15]&&DG[15][0])||'The mission was given up.'):'';if(quit)ok=false;
+    if(dead)ok=false;lines.push(quit||S(i));
     if(dead)lines.push(me.p.crashed?'You crashed.':'You were shot down.');
     if(M.after)lines.push('On the day: '+M.after);
     n.unshift(['Kills',kills],['Hits',(me.hits||0)+tl.hits],['Enemy down',down+' of '+foes],['Flight lost',M.lostOurs+' of '+M.ours.length]);

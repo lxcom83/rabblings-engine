@@ -114,9 +114,7 @@ aa_pos, cb_bat, fort, harbor, railyard, radar, supply, ol_ref, v1launch, city1, 
   template do not overlap, and the sea tiles of three sizes meet edge to edge. So one unit serves both, and Dynamix drew
   Europe at about 1 to 2.6 to shorten the flights. Places are off by tens of kilometres from a true map (drawn by hand).
   The taped flights (`TAPES/*.VCR`) hold what the pilot did, not where the aircraft was, so they give no second measure.
-- `TARGET.1`: `TAG:` u16 count, then [u16 number, name, 0]; `DAT:` u16 count, then records of 34 bytes or more: u16
-  number, u16, u16, i32 x, y, z, then fields not read (the records' lengths differ). Airfields are "Airbase" in Britain
-  and "Airdrome" on the Continent.
+- `TARGET.1`: the named places, their kinds and who holds them by date: see Places below.
 - The land's own colour is not in these files' polygons: palette colour 0x61 is used here (our choice).
 
 ## Aircraft
@@ -130,6 +128,61 @@ heights); 22, 25 ... 46 a second table of nine; 95 best turn in degrees a second
 and 105 to 108 speed limits in twelfths of a mile an hour (Spitfire IX stalls at 90, Me 262 at 160). The rest: not read.
 `*.DAT` (152 bytes an aircraft): word 6 the empty weight in pounds (P-51 7,125, Bf 109G 5,893); the rest (guns, armour,
 damage) not read.
+
+## Places (`TARGET.1`, COMMON1)
+`TAG:` u16 count, then [u16 number, name, 0]. `DAT:` u16 count (403), then one record a place, read to the last byte:
+u16 number; u16 count and that many [u16 day, i32 x, y, z] (where it is; one each, and the day is the day it is there
+from: Normandy's Allied airfields appear after the landings); u16 0; u16 count and that many [u16 day, u16 kind]; u16 count
+and that many [u16 day, u16 holder]; u16 0. Days count from 31 December 1899 (16162 is 1 April 1944, where the list begins).
+- Kinds: 0 and 1 airfields (the templates airbase1 and airbase2), 2 supply depot, 3 fortifications, 4 harbour, 5 coastal
+  battery, 6 rail yard, 7 road bridge, 8 bridge, 9 rail bridge, 10 V-1 site, 11 radar, 12 aircraft factory, 13 oil refinery,
+  20 city; five places have none. Evidence: `FLTPLAN.DAT`'s group 24 names fourteen kinds in this order ("grass airbase,
+  concrete airbase, supply base, fortified position, harbor facility, coastal battery, railroad yard, bridge, bridge,
+  bridge, V-1 launch site, radar installation, airplane factory, oil refinery"), the places' own names agree (every
+  "... Rail Bridge" is 9, every "... V-1 Site" 10), and all but four places stand on the world template of their kind.
+- Holders: 1 the Germans; 0, 10, 11 and 69 the Allies (69 on every field in Britain; which Allied army the others are is
+  our guess, not needed). Evidence: Laval Airdrome is 1 from 1 April 1944 and 0 from day 16289, 6 August 1944, the day it fell.
+
+## Historical missions (`MISS0.DAT` to `MISS27.DAT`, `HISTTXT0.DAT`, `HIST0.DAT`, SHELL1)
+A header of 54 bytes, then sections, each u16 which, u16 count and records of one length; all 28 files read to their last
+byte this way. Header: u16 10; byte 7 the kind of mission; u16 at 10 the weather (0 to 3, our reading); u16 at 18 the day;
+u16 at 20 the time of day (0 to 8, our reading); i16 -242 at 34, 40, 46 and 52 and the rest not read.
+- Kind: 0 duel with an ace, 1 engage, 2 fighter sweep, 3 scramble, 5 escort, 6 intercept, 7 anti-shipping, 8 ground strike,
+  9 close support, 10 "crossbow" (V-1 sites). Evidence: `STRINGS.DAT`'s first eleven sentences are one a kind in this
+  order, and `BRIEF.DAT`'s groups are numbered the same; the 28 missions use 2, 5, 6, 7, 8 and 9 and their texts agree.
+- Day: 16230 in `MISS0` is 8 June 1944, the day its text gives; `MISS1` 16481, 14 February 1945; `MISS2` 16203, 12 May 1944.
+- 7, points (14 bytes): u8 0, u8 which of the player's waypoints it is (255 none), i32 x, y, z in tenths of a foot.
+- 1, aircraft (24 bytes): u8 type (the aircraft table's order), u8 service (0 USAAF, 1 RAF, 2 Luftwaffe), u8 pilot
+  (`PILOT0.TXT`'s order in SIM1: 0 to 15 novice, regular, veteran and expert of each service, 16 `player`, 17 on the aces:
+  in "Lucky Thirteen" the other flight's leader is 17, `JJOHNSON`, and its text says Johnnie Johnson led), 9 bytes not
+  read (byte 7 is 1, 5 or 6 on the player's aircraft alone), five pairs [u8 store, u8 how many] (255 none; which store is
+  which is not read), u16 not read (0 to 256).
+- 2, ships (16 bytes): u8 type (`SFNAME0.TXT` in SIM1, `GHOST` first: 9 is `LST`), u8 side (1 Allied, 2 German), rest not read.
+- 3, vehicles (6 bytes): u8 type (`VFNAME0.TXT` in SIM1, `VGHOST` first: 9 `TRAIN`, 15 `CHURCHIL`), u8 side, rest not read.
+- 4, airfields (10 bytes): u8, u8 service, i32 x, y. The first is the player's own.
+- 5, groups (58 bytes): u8 what (0 aircraft, 1 ships, 2 vehicles); u8 orders (not read); u8 0 on the ground, else in the
+  air; u8; u8 heading, 256 to the turn, anticlockwise from north (the B-17s of `MISS2` fly east-south-east at 174); 3
+  bytes; u16 (0 on most of the player's side, not on all: not used); u16 how many; u16 the first of them in its
+  section; u16 the point it starts at; u16; u8 squadron (not read); u8 count and three u16 (not read); u16 waypoints and
+  u16 the first of them among the points; 6 bytes; u32 (a time, our guess; not used); i16 x, y, z it stands off from its
+  starting point, so groups given the same point do not sit on each other; 12 bytes.
+- 8, the waypoints' words: u16 count, u16 start of each, u16 9, u16 length, then for each of the player's waypoints
+  "what is said on reaching it|the order|what is said on the way to it".
+`HISTTXT0.DAT`: u32 length of the text, u16 count (112), u32 start of each, the texts: four a mission (its title, the
+orders, what it is, what happened on the day). `HIST0.DAT`: u32 0, u16 13, then 13 lists [u16 number, u8 service, u16
+count, count x (u16 mission, u16 kind)]: the menu's groups of missions (our reading; not used: the missions are listed by title).
+Flown here: who flies what, from where, along which waypoints, on which day, with the game's words. Ours: the flying and
+fighting, how strong a ship or vehicle is, that they stand still, and how the mission is judged. A long leg can be skipped
+to 5 km short of the next waypoint, which is what the game's autopilot was for.
+
+## Sentences (`BRIEF.DAT`, `DEBRIEF.DAT`, `FLTPLAN.DAT`, `STRINGS.DAT`, `MISC.DAT`, SHELL1)
+u16 groups; each group u16 count and that many u16 starts; u16 the length of the text; the text, each sentence ending in 0
+(most begin with a space). `BRIEF.DAT`: 12 groups, numbered as the kinds of mission (group 2 the three sweep sentences,
+3 scramble, 5 escort, 6 intercept, 7 to 10 the strikes), group 11 the words that fill them (Allied, German, warships,
+train ...); `%t` and `%u` are places, `%e` the enemy, `%s` a squadron. `DEBRIEF.DAT`: 16 groups: 0 the duel, 1 engage,
+2 sweep, 3 scramble, 4 escort, 5 intercept, 6 convoy, 7 to 9 the strikes, 10 to 14 training, 15 "The mission was aborted".
+Within a group the first sentence is the worst case (never found it), then the outcomes; their order differs by group and
+is set down in `aoemission.js`. `MISC.DAT` group 4 has the pilots' grades (NOVICE, REGULAR, VETERAN, EXPERT).
 
 ## The cockpit (`<aircraft>.TTM` in SIM1, `<aircraft>.GAU` in SIM2)
 The game draws the cockpit in 2D on the 320 x 200 screen, in the aircraft's own palette (`<aircraft>.PAL`).
@@ -152,5 +205,5 @@ view (our reading); not used: the cockpit picture's own see-through pixels do th
 
 ## Not read yet
 The name hash of the DYN index; `APP:` and `GID:` of the tables; node state and the third node byte; the second to fourth
-colour bytes; the base colour of SCN pictures; `WHD:`; most of FMD and DAT; DMG, BXL (hit boxes), GL/GLT (guns), BMD (effects), TTM and SEQ (animations), missions (`MISS*.DAT`), PLT (aces), MEC (weapons), fonts, sounds and
+colour bytes; the base colour of SCN pictures; `WHD:`; most of FMD and DAT; DMG, BXL (hit boxes), GL/GLT (guns), BMD (effects), TTM and SEQ (animations), the unread bytes of the missions (orders, stores, squadrons), SQUAD0 and ACE0 (squadrons and aces: names seen, layout not read), PLT (aces), MEC (weapons), fonts, sounds and
 music (`SX`, `SNG`, `OVL`), the taped flights (`TAPES/*.VCR`), the map pictures' `AMG:` half.

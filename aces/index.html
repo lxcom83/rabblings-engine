@@ -9,7 +9,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #loadmsg{text-align:center;color:#e9a;min-height:1.4em}
 #bar{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:8px 10px;background:linear-gradient(#000c,#0000);z-index:3;flex-wrap:wrap}
 #bar[hidden],#flybar[hidden]{display:none!important}
-#bar select,#bar button,#flybar button{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 10px;font:inherit}
+#bar select[hidden]{display:none}#bar select,#bar button,#flybar button{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 10px;font:inherit}
 #bar button.go{background:#d8b25a;color:#201a0c}
 #flybar{position:fixed;right:8px;top:8px;display:flex;gap:8px;z-index:3;align-items:center}
 #thr{writing-mode:vertical-lr;direction:rtl;position:fixed;right:14px;bottom:60px;height:180px;z-index:3}
@@ -41,9 +41,10 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../ui/options.js?v=20261226a"></script>
 <script src="../ui/loadscreen.js?v=20261226a"></script>
 <script src="../dynamix/files.js?v=20261226a"></script>
-<script src="aoefiles.js?v=20261226a"></script>
+<script src="aoefiles.js?v=20261226e"></script>
 <script src="aoemodel.js?v=20261226a"></script>
 <script src="aoepit.js?v=20261226a"></script>
-<script src="../flight/plane.js?v=20261226a"></script><script src="../flight/ground.js?v=20261226a"></script><script src="../flight/fight.js?v=20261226d"></script><script src="../flight/controls.js?v=20261226a"></script>
-<script src="aoemain.js?v=20261226a"></script>
+<script src="../flight/plane.js?v=20261226a"></script><script src="../flight/ground.js?v=20261226a"></script><script src="../flight/fight.js?v=20261226d"></script><script src="../flight/controls.js?v=20261226a"></script><script src="../flight/mission.js?v=20261226e"></script><script src="../flight/missionui.js?v=20261226e"></script>
+<script src="aoemission.js?v=20261226e"></script>
+<script src="aoemain.js?v=20261226e"></script>
 </body></html>
