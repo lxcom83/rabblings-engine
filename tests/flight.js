@@ -22,9 +22,9 @@ function turnTime(spec,dir){const p=mk(spec,1000,PL.model(spec).vc);let turned=0
 /* the speed reached in 12 s of a 40 degree dive from cruise, flat out: mph */
 function diveSpeed(spec){const p=mk(spec,3000,PL.model(spec).vc);p.quat.setFromAxisAngle(X,-.7);for(let i=0;i<120*12;i++)p.step(DT,{pitch:0,roll:0,yaw:0,throttle:1},()=>0);return p.speed/MPH;}
 /* a fight: the player's plane flown by a script, enemies with their own pilots; how the enemies fared */
-function fight(mine,foes,script,secs,ground){const g=ground||(()=>0),scene={add(){},remove(){}},F=Fi.create(THREE,scene,{heightAt:g});
+function fight(mine,foes,script,secs,ground,skill){const g=ground||(()=>0),scene={add(){},remove(){}},F=Fi.create(THREE,scene,{heightAt:g});
   const a=mk(mine,900);const A=F.addPlane(a,{side:'a',name:'me'});A.ownStep=true;A.hp=1e9;
-  const E=foes.map((s,i)=>{const p=PL.plane(s);p.pos=new THREE.Vector3((i?1:-1)*120,900+(i?40:-30),-1600);p.quat=new THREE.Quaternion().setFromAxisAngle(Y,Math.PI);return F.addPlane(p,{side:'b',ai:true,name:'foe'+i});});
+  const E=foes.map((s,i)=>{const p=PL.plane(s);p.pos=new THREE.Vector3((i?1:-1)*120,900+(i?40:-30),-1600);p.quat=new THREE.Quaternion().setFromAxisAngle(Y,Math.PI);return F.addPlane(p,{side:'b',ai:true,name:'foe'+i,skill});});
   const out={crashed:0,shot:0,stalled:0,n:0,shots:0,low:1e9,hits:0};
   for(let i=0;i<120*secs;i++){const inp=script(i/120,a);if(!a.crashed)a.step(DT,inp,g);F.step(DT,false,inp);
     for(const e of E){if(e.dead)continue;out.n++;if(e.p.stalled)out.stalled++;out.low=Math.min(out.low,e.p.pos.y-g(e.p.pos.x,e.p.pos.z));}}
@@ -96,6 +96,9 @@ for(const [name,s] of [['a plain plane',plain],['the Camel',camel],['the Spad VI
  const hills=(x,z)=>120+90*Math.sin(x/700)*Math.cos(z/900);let crashed=0,stalled=0,runs=0,shots=0,hits=0;
  for(const [mine,foes] of [[camel,[spad7,se5a]],[se5a,[camel,dr1]],[plain,[plain,plain]]])for(const k of Object.keys(scripts)){const r=fight(mine,foes,scripts[k],150,k==='dive'?hills:null);crashed+=r.crashed;stalled+=r.stalled;shots+=r.shots;hits+=r.hits;runs++;
    if(r.crashed)console.log('      (an enemy crashed against a player flying the '+k+')');}
+ /* three kinds of pilot */
+ {const tally=sk=>{let h=0,c=0;seed=23;for(const k of ['weave','circle','dive']){const r=fight(camel,[spad7,se5a],scripts[k],150,null,sk);h+=r.hits;c+=r.crashed;}return {h,c};},nov=tally(.15),vet=tally(.5),ace=tally(.9);
+  check(ace.h>vet.h&&vet.h>nov.h*1.2&&nov.h>0&&nov.c+vet.c+ace.c===0,'an ace hits more than a veteran, and a veteran more than a novice ('+ace.h+', '+vet.h+' and '+nov.h+' hits in the same fights), and none of them crashes');}
  Math.random=R;check(crashed===0,'in '+runs+' fights of two and a half minutes no enemy flies into the ground');
  check(stalled/runs<.06,'and they are stalled little of the time ('+(stalled/runs*100).toFixed(1)+'%)');
  check(shots>2000&&hits>200,'they get their guns on the player ('+shots+' rounds, '+hits+' hits)');
