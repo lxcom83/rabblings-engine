@@ -114,7 +114,8 @@ async function fly(){SND.start();SND.load(FILES);const id=+$('plane').value,mapF
   world.t.group.visible=true;if(world.objects)world.objects.visible=true;lastShots=myShots=0;
   const r=MODEL.plane(id,{detail:0,scheme:$('scheme').value});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);
   if(pit){camera.remove(pit);dispose(pit);pit=null;}
-  const c=MODEL.shape('03'+id.toString(16).padStart(2,'0')+'8f00.dts','03'+id.toString(16).padStart(2,'0')+'9f00.dml',id,$('scheme').value);
+  const pid=window.RabRBPit?RabRBPit.pitFor(id,SIDE(id),FILES):id;   /* a plane without a 3D cockpit of its own sits in its side's (rbpit.js) */
+  const c=MODEL.shape('03'+pid.toString(16).padStart(2,'0')+'8f00.dts','03'+pid.toString(16).padStart(2,'0')+'9f00.dml',pid,pid===id?$('scheme').value:'00');
   if(c){pit=c.group;pit.scale.setScalar(1/RabRBFly.UNIT);}
   me=RabRBFly.plane(SPECS[id]||null);me.quat=new THREE.Quaternion();
   /* over one of our side's aerodromes, heading for the nearest of theirs */
@@ -129,7 +130,7 @@ async function fly(){SND.start();SND.load(FILES);const id=+$('plane').value,mapF
    pick.forEach((k,i)=>{const pl=RabRBFly.plane(SPECS[k]);const fw=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),rt=new THREE.Vector3(1,0,0).applyQuaternion(me.quat);pl.pos=me.pos.clone().addScaledVector(fw,1600).addScaledVector(rt,(i?1:-1)*120);pl.pos.y+=i?40:-30;pl.quat=me.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));
     const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});fight.addPlane(pl,{side:SIDE(k),model:g,ai:true,name:NAMES[k]});});}
   document.body.classList.remove('bare');free=freeNow;if(free){const e=new THREE.Euler().setFromQuaternion(me.quat,'YXZ');yawF=e.y;pitchF=0;me.speed=0;}$('upb').hidden=$('downb').hidden=!free;
-  if(window.RabRBPit)RabRBPit.fly({THREE,id,side:SIDE(id),files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
+  if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;}
  catch(e){console.error(e);$('hud').textContent='The map could not be built: '+e.message;}}
 function back(){SND.engine(0,false);if(window.RabRBPit)RabRBPit.hide();mode='hangar';document.body.classList.remove('bare');if(world){world.t.group.visible=false;if(world.objects)world.objects.visible=false;}for(const f of foes)f.model.visible=false;if(fight){fight.clear();fight=null;}for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];hangarStage.visible=true;scene.fog=null;if(meModel)meModel.visible=false;if(pit&&pit.parent)pit.parent.remove(pit);$('bar').hidden=false;$('flybar').hidden=true;$('touch').hidden=true;show();}

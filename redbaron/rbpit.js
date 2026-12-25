@@ -63,10 +63,17 @@ function angle(k,v,n){const c=(x,a,b)=>Math.max(a,Math.min(b,x));
     case 16:return 270+c(v,-5,9)*18;                                     /* g: 0 at nine, a g a 1/20 of a turn */}
   return 0;}
 
+/* the plane whose 3D cockpit a plane is flown from: its own (03 PP 8f00.dts in the newer form, with its list 9f00.dml), else
+   the first of cockpit.dat's planes of its side that has one. The Roland C.II's cockpit is the only one in the older form
+   (type 100, no material list); it has no cockpit.dat record either, and the 3D patch gives it no new one. Planes with no
+   cockpit at all (the bombers and two-seaters flown by the computer) take their side's too. */
+function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),ok=n=>{const b=files.get(hx(n)+'8f00.dts');return !!(b&&U16(b,0)===101&&files.has(hx(n)+'9f00.dml'));};
+  if(ok(id))return id;const C=files.get('cockpit.dat')?cockpits(files.get('cockpit.dat')):new Map();
+  for(const c of C.values()){const s=c.panel.slice(-1).toUpperCase()==='G'?'german':'allied';if(s===side&&ok(c.plane))return c.plane;}return id;}
 /* ---------------- the page's part: drawing and looking ---------------- */
 const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
 let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
-const api={fit:1.05,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
+const api={fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
 function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
   const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
@@ -103,7 +110,7 @@ function hide(){if(st&&st.holder){if(st.holder.parent)st.holder.parent.remove(st
 /* ---------- each frame ---------- */
 const v3=()=>new T.Vector3();let tmpQ=null,tmpE=null;
 function frame(dt,s){if(!st||!T)return;const me=s.me;if(!me)return;api.thr=me.throttle;tmpQ=tmpQ||new T.Quaternion();tmpE=tmpE||new T.Euler();
-  const pit=s.view==='cockpit';showUI(pit);st.holder.visible=pit&&api.showPanel!==false;
+  const pit=s.view==='cockpit';showUI(pit);st.holder.visible=pit&&!!s.pit&&api.showPanel!==false;   /* no 3D cockpit at all: no panel floating in the sky */
   if(!s.paused&&dt>0)gauges(dt,s);
   steer(dt,s);
   if(pit){/* the camera turns with the look; the cockpit and the panel stay with the plane */
