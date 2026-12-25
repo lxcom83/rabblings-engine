@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 let FILES=null,PAL=null,NAMES=[],MODEL=null,BY=null,SPECS=[],MODDED=[];
 /* named from their own landmarks: map 0 holds Chalons, Epernay and Chateau Thierry; map 2 Toul and Bar le Duc */
 const MAPS=[['BARON0.TED','The Marne'],['BARON1.TED','Flanders'],['BARON2.TED','Verdun'],['BARON3.TED','Alsace'],['BARON4.TED','The island']];
-async function take(got){$('loadmsg').textContent='Reading your Red Baron 3D files...';
+async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red Baron 3D files...';
  try{BY=got.files;if(!BY.get('RB.VOL'))throw new Error('RB.VOL was not found. Choose the game\'s folder, or its Data folder.');
   /* a mod for Red Baron 3D is files that replace the game's (its own instructions say to unzip it over the game). Add the
      mod's zip or folder after the game's and its copies win: the last file of a name chosen is the one read. */
@@ -22,7 +22,7 @@ async function take(got){$('loadmsg').textContent='Reading your Red Baron 3D fil
   const sp=await read('ACSPECS.DAT');SPECS=sp?RabRBFly.specs(sp):[];const fm=await read('FMPARAMS.DAT');if(fm){const H=RabRBFly.handling(fm);SPECS.forEach((x,i)=>{if(x&&H[i])Object.assign(x,{roll:H[i].roll,pitch:H[i].pitch,yaw:H[i].yaw,hp:H[i].hp,weight:H[i].weight});});}
   hangar();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-RabLoad.create({box:$('loadbox'),game:'redbaron3d',start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Mods are not read yet.',
+RabLoad.create({box:$('loadbox'),game:'redbaron3d',start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Add a mod after the game in Step 1: its files replace the game\'s.',
  about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight and a dogfight; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
  titles:[{id:'rb3d',name:'Red Baron 3D',needs:['RB.VOL','ACSPECS.DAT','BARON0.TED',['3DPATCH.VOL']],note:'Install the game, then choose its folder or its Data folder.'}],onStart:take});
 
@@ -53,7 +53,7 @@ function show1(){if(shown){hangarStage.remove(shown);dispose(shown);shown=null;}
  if(!r){$('hud').textContent='This shape is in an older form that is not drawn yet.';return;}
  shown=r.group;const box=new THREE.Box3().setFromObject(shown),c=box.getCenter(new THREE.Vector3());shown.position.sub(c);shown.position.y+=box.getSize(new THREE.Vector3()).y/2;
  dist=Math.max(160,r.info.radius*2.8);hangarStage.add(shown);
- $('hud').textContent=(NAMES[id]||'')+'   '+r.info.faces+' triangles';}
+ $('hud').textContent=(NAMES[id]||'')+'   '+r.info.faces+' triangles'+(MODDED.length?'   With mod files':'');}
 cv.addEventListener('pointerdown',e=>{if(mode!=='hangar')return;drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);});
 cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.008;pitch=Math.max(-.2,Math.min(1.3,pitch+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};});
 cv.addEventListener('pointerup',()=>{drag=null;});cv.addEventListener('wheel',e=>{if(mode!=='hangar')return;dist=Math.max(60,Math.min(4000,dist*(e.deltaY>0?1.1:.9)));e.preventDefault();},{passive:false});
@@ -65,6 +65,7 @@ const SND={ctx:null,eng:null,gain:null,
     const n=C.createBuffer(1,C.sampleRate*.05,C.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);this.shotBuf=n;}catch(e){}},
   /* the game's own sounds where we have placed them (our reading, by their shapes: 80280000 a steady engine loop, 801b0000 a
      machine gun's even rattle, 80030000 a long explosion); the made-up ones stay for anything not yet placed */
+  reset(){if(this.gEng){try{this.gEng.s.stop();}catch(e){}this.gEng=null;}this.gunOn(false);this.game=null;},   /* new files chosen: their sounds are read afresh */
   async load(files){if(!this.ctx||this.game)return;this.game={};const C=this.ctx,want={engine:'80280000.wav',gun:'801b0000.wav',crash:'80030000.wav'};
     for(const [k,n] of Object.entries(want)){const b=files.get(n);if(!b)continue;try{this.game[k]=await C.decodeAudioData(b.slice().buffer);}catch(e){}}
     if(this.game.engine){const s=C.createBufferSource(),g=C.createGain();s.buffer=this.game.engine;s.loop=true;g.gain.value=0;s.connect(g);g.connect(C.destination);s.start();this.gEng={s,g};}},
@@ -81,14 +82,14 @@ const SND={ctx:null,eng:null,gain:null,
    feet, headings in degrees. Every shape is baked into a few big meshes, one per picture and per stretch of map, so a map
    of ten thousand buildings is a few hundred draws. */
 function places(t,marks){const g=new THREE.Group();let n=0,missing=0;if(!t.place)return g;
- const hex=x=>x.toString(16).padStart(2,'0'),cache=new Map(),FT=.3048,TILE=1e9;
+ const hex=x=>x.toString(16).padStart(2,'0'),cache=new Map(),FT=.3048,TILE=1e9;   /* one stretch for the whole map: about 240 draws; split it if far-off culling is ever needed */
  const shape=(cls,no)=>{const k=cls*256+no;if(cache.has(k))return cache.get(k);const r=MODEL.shape(hex(cls)+hex(no)+'8000.dts',hex(cls)+hex(no)+'9000.dml',0,'00');
    let parts=null;if(r){r.group.scale.setScalar(1/RabRBFly.UNIT);r.group.updateMatrixWorld(true);parts=[];
      r.group.traverseVisible(m=>{if(m.isMesh&&m.geometry&&m.geometry.attributes.position){const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry;parts.push({geo,mat:m.material,mx:m.matrixWorld.clone()});}});}
    cache.set(k,parts);return parts;};
  const bins=new Map(),tmp=new THREE.Matrix4(),put=(parts,x,y,z,yaw)=>{const tile=Math.floor(x/TILE)+'_'+Math.floor(z/TILE);
    const w=new THREE.Matrix4().makeRotationY(yaw).setPosition(x,y,z);
-   for(const p of parts){const mats=Array.isArray(p.mat)?p.mat:[p.mat];const M=mats[0],key=(M.map?M.map.uuid:'c'+M.color.getHexString())+(M.alphaTest?'a':'')+(M.side===THREE.DoubleSide?'d':'')+'@'+tile;let B=bins.get(key);if(!B){B={mat:mats[0],geos:[]};bins.set(key,B);}
+   for(const p of parts){/* each mesh of a shape has one material (rbmodel.js) */const mats=Array.isArray(p.mat)?p.mat:[p.mat];const M=mats[0],key=(M.map?M.map.uuid:'c'+M.color.getHexString())+(M.alphaTest?'a':'')+(M.side===THREE.DoubleSide?'d':'')+'@'+tile;let B=bins.get(key);if(!B){B={mat:mats[0],geos:[]};bins.set(key,B);}
      B.geos.push(p.geo.clone().applyMatrix4(tmp.multiplyMatrices(w,p.mx)));}};
  const lay=(name,ox,oz,yaw,depth)=>{if(!FILES.has(name)||depth>3)return;
    for(const o of RabRB.layout(FILES.get(name))){const c=Math.cos(yaw),sn=Math.sin(yaw),lx=o.x*FT,lz=-o.y*FT,x=ox+lx*c+lz*sn,z=oz-lx*sn+lz*c,h=yaw-o.heading*Math.PI/180;
