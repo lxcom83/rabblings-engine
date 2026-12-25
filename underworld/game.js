@@ -274,7 +274,9 @@ class Game{
        the right button is next pressed in the window; its mana is gone at the cast (DOSBox: 30 to 27). Classic does the same */
     if(!uw2&&this.ui.classic&&this.ui.classic()&&this.needsMark(s)){this.aiming={spell:s};this.ui.changed('aim');return true;}
     this.effect(s,{});return true;}
-  needsMark(s){return ['missile','poison','paralyse','charm','smite_undead','study'].includes(s.does);}
+  /* DOSBox (level 16, runes cast): Poison (NM), Paralyze (AEP) and Ally (IMR) go off at once with no target ring, their mana
+     taken; only the missiles (Magic Arrow checked) wait for the mark */
+  needsMark(s){return s.does==='missile';}
   /* the mark given (Classic): aim = {yaw, pitch} through the pointer, o = the creature under it if any */
   fireAimed(aim){const a=this.aiming;if(!a)return false;this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
     this.effect(a.spell,{aim});return true;}
