@@ -22,7 +22,7 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   const sp=await read('ACSPECS.DAT');SPECS=sp?RabRBFly.specs(sp):[];const fm=await read('FMPARAMS.DAT');if(fm){const H=RabRBFly.handling(fm);SPECS.forEach((x,i)=>{if(x&&H[i])Object.assign(x,{roll:H[i].roll,pitch:H[i].pitch,yaw:H[i].yaw,hp:H[i].hp,weight:H[i].weight});});}
   hangar();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-RabLoad.create({box:$('loadbox'),game:'redbaron3d',start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Add a mod after the game in Step 1: its files replace the game\'s.',
+RabLoad.create({box:$('loadbox'),game:'redbaron3d',how:{mode:()=>RabRBLook.how.mode(),set:v=>RabRBLook.how.all(v)},start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Add a mod after the game in Step 1: its files replace the game\'s.',
  about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight and a dogfight; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
  titles:[{id:'rb3d',name:'Red Baron 3D',needs:['RB.VOL','ACSPECS.DAT','BARON0.TED',['3DPATCH.VOL']],note:'Install the game, then choose its folder or its Data folder.'}],onStart:take});
 

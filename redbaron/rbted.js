@@ -51,10 +51,13 @@ function read(bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(by
     if(!ids.length||nx*ny>ids.length)throw new Error('The map file has '+ids.length+' blocks, too few for its size.');
     ids.length=nx*ny;}
   const nb=nx,side=nx*BLOCK;
-  /* the map's own table of heights (entry 300): 256 heights in world units from byte 32, one for each stored height.
-     The Marne's rises ever faster (0, 0, 0, 8, 8, 8, 16, 24 ... 37048, near 0.57 h*h); the island's is even, 60 a step. */
+  /* the map's own table of heights (entry 300): from byte 36, the height in world units of each stored height 0 to 254
+     (255 is no height: its place holds the largest number there is). The Marne's rises ever faster (0, 0, 0, 8, 8, 8,
+     16, 24 ... 37048 at 254, near 0.57 h*h); the island's is even, 60 a step. Offset 36 and not 32: the landmarks' own
+     heights then fall within 10 feet of the ground twice as often at Verdun (114 of 211 against 67). */
   const heights=new Float32Array(256),t300=E.get(300);
-  if(t300&&t300.length>=32+1024)for(let i=0;i<256;i++)heights[i]=U32(t300,32+i*4);else for(let i=0;i<256;i++)heights[i]=i*i*.5722;
+  if(t300&&t300.length>=36+1020)for(let i=0;i<255;i++)heights[i]=U32(t300,36+i*4);else for(let i=0;i<255;i++)heights[i]=i*i*.5722;
+  heights[255]=heights[254];
   /* the season's material lists the map names, e.g. C:\Ted\sbaron.dml */
   const lists=[];const t200=E.get(200);if(t200){const s=String.fromCharCode(...t200);for(const m of s.matchAll(/([a-z0-9_]+)\.dml/gi))if(!lists.includes(m[1].toLowerCase()))lists.push(m[1].toLowerCase());}
   /* a block's levels: most have all seven, Flanders' added blocks only levels 6 to 2 (the block's header says how many) */
