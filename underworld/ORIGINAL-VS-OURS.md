@@ -264,6 +264,10 @@ The use does work in the original: the earlier passes saw nothing because a used
 
 Not compared: switches on diagonal or high walls (level 4 (57-61, 28-34) sit 7 steps above the floor; level 5's on diagonal walls), and the picture redrawn only after a move (ours redraws at once; left as it is).
 
+### The level 5 arrival (38, 26)
+
+The patch of big blocks round the banner (object 366, the level's wall texture 44 laid over the west wall) is drawn by ours (the tenth pass's picture was older than the fix for wall pictures). What still differed was its light: in the original it is brighter than the wall round it. Taken from 0.8 and 1.5 squares (play/l5p38_0.png, l5a_0.png; from 2.5 squares it is past the no-light reach in both): about darkness step 6.6 and 10 in the original, 8 and 11 in ours (darkened as a wall, pixel by pixel). Fixed: a whole-wall picture in the first game takes one darkness for the whole picture, from the distance between the eye and its middle with a pull-back of 0.12 square (the walls' is 0.3); the patch's mean grey is now 48.7 and 30.1 against the original's 48.8 and 29.4. The second game's are left as they were (not measured).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

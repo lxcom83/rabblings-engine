@@ -141,7 +141,7 @@ class View{
        first level, a chain at 4 on an east wall and a lever at 3 on a south wall at n/8, a button at 3 on a north wall and writings at 3 and 5
        on west walls at (n + 1)/8 */
     const edge=n=>n<=0?.004:n>=7?.996:(n+.5)/8,a=-o.heading*Math.PI/4;const cx=big?(o.heading&2?edge(o.x):o.heading&1?(o.x+.5)/8:.5):edge(o.x),cy=big?(o.heading&2?.5:o.heading&1?(o.y+.5)/8:edge(o.y)):edge(o.y);
-    const q={p:[],u:[],s:[],l:[]};this.quad(q,[[-w/2,0,0],[w/2,0,0],[w/2,0,h],[-w/2,0,h]],[[0,0],[1,0],[1,1],[0,1]],.95,am);const m=new THREE.Mesh(this.geo(q),this.mat(t,{two:true}));m.position.set(big?0:.0625,0,0);m.rotation.y=0;v.g.position.copy(V(tx+cx,ty+cy,o.z/32));v.g.rotation.y=a;
+    const q={p:[],u:[],s:[],l:[]};this.quad(q,[[-w/2,0,0],[w/2,0,0],[w/2,0,h],[-w/2,0,h]],[[0,0],[1,0],[1,1],[0,1]],.95,am);const m=new THREE.Mesh(this.geo(q),this.mat(t,{two:true,own:big&&!G.uw2}));m.position.set(big?0:.0625,0,0);if(big&&!G.uw2)v.flat=[tx+cx,ty+cy,m];m.rotation.y=0;v.g.position.copy(V(tx+cx,ty+cy,o.z/32));v.g.rotation.y=a;
     /* a small picture's foot is at its height (the original: the chain, a button and a writing on the first level were drawn
        about 0.06 of a square higher than ours, which hung them from 0.06 above their height) */
     /* stand a hair off the wall, on the player's side */
@@ -209,7 +209,12 @@ class View{
     for(const [o,v] of this.objs){if(v.npc){const n=o,d=Math.hypot(n.fx-P.x,n.fy-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;const a=Math.atan2(P.x-n.fx,P.y-n.fy),rel=(((n.face||0)-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);let view=Math.round(rel/(Math.PI/4))&7;const act=n.act==='dying'?'die':/^attack/.test(n.act)?n.act:n.act;if(act!=='idle'&&act!=='walk')view=0;
         const l=v.npc.anim(act,view);let i=n.act==='dying'?Math.min(l.length-1,Math.floor(n.t*4.5)):/^attack/.test(n.act)?Math.min(l.length-1,Math.floor(n.t/.7*l.length)):Math.floor(this.anim*(act==='walk'?7:2.5)+(n.i||0))%l.length;
         const t=this.critTex(n,l[i])||this.critTex(n,l[0]);if(t)this.setPic(v.m,t,false,self.UW_CPX||(this.G.uw2?CPX:CPX1));v.g.position.copy(V(n.fx,n.fy,n.fz));v.m.rotation.y=yaw;v.m.position.set(Math.cos(yaw)*v.m.userData.shift,v.m.userData.lift,-Math.sin(yaw)*v.m.userData.shift);const c=v.m.material.uniforms.uTint.value;n.hurt>0?c.setRGB(1.8,.6,.6):n.held>0?c.setRGB(.7,.8,1.5):c.setRGB(1,1,1);v.m.material.uniforms.uGlow.value=0;v.m.material.uniforms.uCl.value=self.UW_CRITSQ===0?-1:this.critStep(n,P,sh);continue;}   /* creatures take the same light as the walls round them (a creature on a lit square of the second game used to glow; the original draws it as dim as its walls, compared on DOSBox) */
-      const d=Math.hypot(v.g.position.x-P.x,-v.g.position.z-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;if(v.m&&v.m.userData.bill){v.m.rotation.y=yaw;if(v.cycle)this.setPic(v.m,v.cycle[1](Math.floor(this.anim*6)%v.cycle[0])||v.m.material.uniforms.map.value);}
+      const d=Math.hypot(v.g.position.x-P.x,-v.g.position.z-P.y);v.g.visible=d<reach;if(!v.g.visible)continue;
+      /* A whole-wall picture (366/367, the first game) takes one darkness, from the distance between the eye and its middle with a pull-back of 0.12
+         square instead of the walls' 0.3: on DOSBox the patch of big blocks round the banner on level 5 (38, 26) is drawn brighter than the wall
+         round it, about step 6.6 from 0.8 square and 10 from 1.5 (ours, darkened as a wall, 8 and 11); 0.12 fits both */
+      if(v.flat){const [fx,fy,fm]=v.flat,u=fm.material.uniforms;if(this.U.uVoid.value)u.uCl.value=-1;else{const g=(Math.hypot(fx-P.x,fy-P.y)+.12)/this.U.uLU.value;u.uCl.value=g>sh[2]+.5?16:Math.min(14,Math.max(0,sh[0]+Math.max(0,g*sh[1]*.1767767+sh[3])));}}
+      if(v.m&&v.m.userData.bill){v.m.rotation.y=yaw;if(v.cycle)this.setPic(v.m,v.cycle[1](Math.floor(this.anim*6)%v.cycle[0])||v.m.material.uniforms.map.value);}
       if(v.leaf){const to=v.open?1:0;if(v.turn!==to){v.turn+=Math.sign(to-v.turn)*Math.min(Math.abs(to-v.turn),dt*2.6);this.pose(v);}}}
     for(const s of g.shots){if(!s.m){const t=this.shotPic(s);if(!t){s.m=new THREE.Group();}else{s.m=this.billboard(t,{glow:s.picture==='object'?0:1});this.setPic(s.m,t);}this.scene.add(s.m);this.flying=(this.flying||[]).concat({s,m:s.m});}s.m.position.copy(V(s.x,s.y,s.z-.08));s.m.rotation.y=yaw;}
     if(this.flying)this.flying=this.flying.filter(f=>{if(g.shots.includes(f.s))return true;this.scene.remove(f.m);return false;});
