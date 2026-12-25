@@ -2,7 +2,7 @@
      node tests/redbaron.js <the game's Data folder>
    Without the folder only the parts that need no game files are tried. Nothing of the game is kept in the repository. */
 global.window=global;global.THREE=require('../lib/three/three.min.js');
-const fs=require('fs'),path=require('path'),R=require('../redbaron/rbfiles.js'),T=require('../redbaron/rbted.js'),F=require('../redbaron/rbfly.js'),Fi=require('../flight/fight.js');
+const fs=require('fs'),path=require('path'),R=require('../redbaron/rbfiles.js'),T=require('../redbaron/rbted.js'),F=require('../redbaron/rbfly.js'),Fi=require('../flight/fight.js'),Pit=require('../redbaron/rbpit.js');
 let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
 /* LZHUF on a stream we make ourselves: a run that the matches must copy, decoded by the same rules */
 {const out=R.lzh(new Uint8Array(64),40);check(out.length===40,'LZHUF gives the length asked for');}
@@ -25,6 +25,9 @@ let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+wha
  const A=fight.addPlane(a,{name:'a'});A.ownStep=true;const B=fight.addPlane(b,{name:'b',ai:true});B.think=false;
  for(let i=0;i<60*6&&!B.dead;i++){a.step(1/60,{pitch:0,roll:0,yaw:0,throttle:.9},()=>0);b.pos.copy(a.pos).add(new THREE.Vector3(0,0,-120));b.quat.copy(a.quat);b.speed=a.speed;fight.step(1/60,true,{pitch:0,roll:0,yaw:0,throttle:.9});}
  check(B.dead&&fight.kills===1,'bullets hit a plane flying straight ahead, and enough of them bring it down');}
+/* the cockpit's dials: where the needles point, read from the dials' own numbers */
+check(Pit.angle(3,100)===180&&Pit.angle(3,160)===358&&Pit.angle(4,1600,'a')===0&&Pit.angle(4,1000,'g')===185&&Pit.angle(6,0)===270&&Pit.angle(1,3000)===90,'the dials: 100 mph at six, 1600 rpm at twelve, level flight at nine, 3000 feet at three');
+check(Pit.which(13).nation==='g'&&Pit.which(13).name==='climb'&&Pit.which(40).name==='climb'&&Pit.which(12).nation==='f'&&Pit.which(105).name==='clamp','instrument numbers: French 2k, German 2k+1, Allied 34+k');
 const dir=process.argv[2];
 if(!dir||!fs.existsSync(path.join(dir,'rb.vol')))console.log('(no game folder given: the readers were not tried on the game\'s files)');
 else{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'));const p3=fs.existsSync(path.join(dir,'3dpatch','3dpatch.vol'))?R.vol(D('3dpatch/3dpatch.vol')):null;
@@ -50,5 +53,11 @@ else{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'));const p3
   {const h=x=>x.toString(16).padStart(2,'0'),L=R.landmarks(rb.get('lndmrks0.dat'));check(L.every(m=>rb.has('lo02'+h(m.kindNo)+h(m.layout)+'.dat')),'every landmark on the Marne has its layout (lo02 kind layout)');
    const grp=R.layout(rb.get('lo130000.dat'));check(grp.length>0&&grp.every(o=>rb.has(h(o.cls)+h(o.no)+'8000.dts')),'a class 13 group is a layout of shapes the game has');}
   const lay=R.layout(rb.get('lo020003.dat'));check(lay.length===35&&lay.every(o=>rb.has(o.cls.toString(16).padStart(2,'0')+o.no.toString(16).padStart(2,'0')+'8000.dts')),'an aerodrome\'s layout names only shapes the game has');}
+ {const L=R.layers([rb,p3]),C=Pit.cockpits(rb.get('cockpit.dat'));check(C.size===22&&C.get(10).panel==='PanelG'&&C.get(10).dd.name==='gdd'&&C.get(10).dd.y===283&&C.get(36).panel==='Panela'&&C.get(20).panel==='PanelF','cockpit.dat: 22 planes\' panels; the Dr.I\'s is German, its dashboard gdd at 283');
+  check([...C.values()].every(c=>L.has(c.dd.name+'.bmp')&&(!c.gun||L.has(c.gun.name+'.bmp'))),'every cockpit\'s dashboard and gun pictures are in the archives');
+  let panels=0,good=0,dials=0;for(const n of ['A','F','G'])for(const lv of ['A','B','E']){const f='PANEL'+n+lv+'.DAT';if(!fs.existsSync(path.join(dir,f)))continue;panels++;const P=Pit.panel(D(f)),nat=n==='G'?'g':n==='F'?'f':'a';
+   if(P.length>=6&&P.every(it=>it.nation===nat&&it.x>=0&&it.x<640&&it.y>=0&&it.y<320&&Pit.pictures(it.nation,it.kind).every(x=>L.has(x+'.bmp'))))good++;dials+=P.length;}
+  check(panels===9&&good===9,'the nine panels (three sides, three sets) read: '+dials+' instruments, each of its own side, on the dashboard, with the game\'s pictures for it');
+  check(Pit.panel(D('PANELGE.DAT')).length===19&&Pit.panel(D('PANELAA.DAT')).length===11&&Pit.panel(D('PANELGA.DAT')).filter(x=>x.name==='clamp').length===4,'the German full panel has 19 instruments, the Allied few 11, and four clamps hold the German few');}
  if(p3)check(p3.has('03008f00.dts')&&R.shape(p3.get('03008f00.dts')).meshes.length>0,'the 3Dfx archive\'s cockpit shapes read');}
 console.log(bad?'red baron: '+bad+' of '+n+' FAILED':'red baron: all '+n+' checks passed');process.exit(bad?1:0);
