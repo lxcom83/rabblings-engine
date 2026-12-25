@@ -12,7 +12,7 @@
      .book({title, when, head, rows, lists}, opened)     a parchment with a table and short lists of pairs; Escape, a key or Close shuts it. opened(yes)
      .page(ctx, moved) -> {open(i), close(), isOpen, seat()}                    the heroes: faces to choose from and all there is to know of one, on parchment.
                                             ctx: party(), face(hero), sheet(hero), opened(yes), gear(i), swap(i), swapTip, act(id), and, if there,
-                                            about(hero) (then the faces are whole cards), info() and dismiss(i) with dismissTip() and dismissKey (a key's code). seat(): where the badge sits while it is open
+                                            about(hero) (then the faces are whole cards), info() and dismiss(i) with dismissTip() and dismissKey(code) (is it that key?). seat(): where the badge sits while it is open
    Load ui/skin.js first. */
 (function(root){
 'use strict';
@@ -61,7 +61,7 @@ function plate(el,f){el.style.display=f?'':'none';if(!f)return;if(!el.firstChild
 /* ---------- the heroes: faces to choose from; beside or under them, on parchment, all there is to know of one ---------- */
 function page(ctx,moved){let panel=null,heroAt=0;const isOpen=()=>!!panel&&panel.classList.contains('open');
  function open(i){style();if(!panel){panel=mk('div');panel.id='heroes';panel.innerHTML='<div class="faces'+(ctx.about?' cards rab-play bronze':'')+'"></div><div class="page"><div class="sheet"></div></div><div class="foot"></div>';document.body.appendChild(panel);
-   addEventListener('keydown',e=>{if(!isOpen()||/^F1[0-2]$/.test(e.code))return;if(e.code==='Escape'||e.code==='KeyP')close();else if(ctx.dismiss&&ctx.dismissKey&&e.code===ctx.dismissKey){close();ctx.dismiss(heroAt);}else{const f=/^F([1-6])$/.exec(e.code);if(f){heroAt=f[1]-1;sheet();}}e.stopImmediatePropagation();},true);}
+   addEventListener('keydown',e=>{if(!isOpen()||/^F1[0-2]$/.test(e.code))return;if(e.code==='Escape'||e.code==='KeyP')close();else if(ctx.dismiss&&ctx.dismissKey&&!(e.ctrlKey||e.altKey||e.metaKey)&&ctx.dismissKey(e.code)){close();ctx.dismiss(heroAt);}else{const f=/^F([1-6])$/.exec(e.code);if(f){heroAt=f[1]-1;sheet();}}e.stopImmediatePropagation();},true);}
   heroAt=i|0;panel.classList.add('open');ctx.opened(true);sheet();moved();return true;}
  function close(){if(isOpen()){panel.classList.remove('open');moved();ctx.opened(false);}}
  function sheet(){const M=(ctx.party()||{members:[]}).members;if(!M.length)return close();heroAt=Math.min(heroAt,M.length-1);const F=panel.querySelector('.faces'),S=panel.querySelector('.sheet'),X=panel.querySelector('.foot');F.textContent='';

@@ -176,6 +176,8 @@ function create(ctx){
  /* taking turns goes by rounds, as the original's fights do (2667:26b5): a go each for heroes and monsters, however quick; the difficulty alone makes one
     side's come round sooner. Whoever shoots does so from three squares at most and walks up all the same (1813:25d1) */
  const ROUND=1100,SHOT=3,goOf=()=>ROUND*D().rest,monGo=()=>ROUND*D().swing;
+ /* how much of the wait for the next go is still to come, 1 to 0, in real time or by turns. Turning turns on or off carries it over, so that nobody gains or loses a go by it */
+ const waitOf=a=>{const left=a.userData?((a.userData.next||0)-now())/monRec(a.userData):((ready.get(a)||0)-now())/recovery(a);return Math.max(0,Math.min(1,left));},turnOf=a=>(a.userData?monGo():goOf())/1000;
  const isReady=m=>able(m)&&(M.turns?m===Q.cur:(ready.get(m)||0)<=now());
  function who(){if(M.turns)return Q.cur&&able(Q.cur)?Q.cur:null;if(M.pick&&up().includes(M.pick)&&isReady(M.pick))return M.pick;return up().find(isReady)||null;}
  const dist=sp=>{const u=sp.userData,[px,py]=here();return Math.max(Math.abs(u.gx-px),Math.abs(u.gy-py));};
@@ -261,24 +263,28 @@ function create(ctx){
  function holdBusy(){if(!game.busy){game.busy=true;Q.held=true;}}
  function releaseBusy(){if(Q.held){game.busy=false;Q.held=false;}}
  function toggleTurns(){if(style()!=='mm6')return;if(M.turns){if(game.busy&&!Q.held)return;   /* not from behind a menu */leaveTurns();ctx.toast('Real time.');hud();return;}if(game.busy)return;
-  M.turns=true;Q.at.clear();Q.had.clear();Q.now=null;Q.clock=0;Q.cur=null;Q.ending=false;M.sq=here().join();ctx.toast(document.body.classList.contains('rab-bronze')?'By turns now: time stands still.':'Turn-based: time stands still. Heroes and monsters act in turn, a go each a round. '+(ctx.set('keys')==='r'?'Enter':'B')+' for real time.');advance();}
- function leaveTurns(){M.guard.clear();XeenClock.cancel(Q.timer);M.turns=false;Q.had.clear();Q.now=null;Q.cur=null;Q.ending=false;releaseBusy();}
+  M.turns=true;Q.at.clear();for(const a of [...Q.had])if(!waitOf(a))Q.had.delete(a);for(const [m,till] of M.guard)if(till>now())M.guard.set(m,Infinity);Q.step=Math.max(0,M.moveAt-now());Q.now=null;Q.clock=0;Q.cur=null;Q.ending=false;M.sq=here().join();ctx.toast(document.body.classList.contains('rab-bronze')?'By turns now: time stands still.':'Turn-based: time stands still. Heroes and monsters act in turn, a go each a round. '+(ctx.set('keys')==='r'?'Enter':'B')+' for real time.');advance();}
+ /* back to real time. Whoever has had a go goes on waiting for the next one, heroes and monsters alike; over: there is nobody left to fight, and nobody waits */
+ function leaveTurns(over){XeenClock.cancel(Q.timer);if(M.turns){for(const [a,at] of Q.at){const w=over?0:Math.max(0,Math.min(1,(at-Q.clock)/turnOf(a)));if(a.userData)a.userData.next=now()+w*monRec(a.userData);else ready.set(a,now()+w*recovery(a));}
+   for(const m of [...M.guard.keys()])if(waitOf(m))M.guard.set(m,ready.get(m));else M.guard.delete(m);M.moveAt=now()+(Q.step||0);if(over)Q.had.clear();}
+  M.turns=false;Q.now=null;Q.cur=null;Q.ending=false;releaseBusy();}
  /* a step in turn-based mode spends the party's turn (as the game's action points do): every ready hero is marked done,
     and control passes to the monsters, so you can edge away but not simply outrun them */
  function endPartyTurn(){if(Q.ending)return;Q.ending=true;for(const m of up()){Q.at.set(m,Q.clock+goOf()/1000);Q.had.delete(m);Q.had.add(m);}Q.cur=null;hud();XeenClock.cancel(Q.timer);Q.timer=XeenClock.later(advance,120);}
  function actors(){const dd=D(),out=up().filter(able);for(const sp of nearFoes(dd.engage+3))if(open(sp))out.push(sp);return out;}
- function nextOf(a){if(!Q.at.has(a))Q.at.set(a,Q.clock+(a.userData?Math.random()*monGo():Math.max(0,(ready.get(a)||0)-now()))/1000);return Q.at.get(a);}
+ /* a monster nobody has met yet begins somewhere in the round. Whoever was away (out of sight, paralysed, dead) has missed those goes and comes in now, not once for each */
+ function nextOf(a){if(!Q.at.has(a)){const u=a.userData;Q.at.set(a,Q.clock+(u&&(!u.next||u.next<now()-5000)?Math.random():waitOf(a))*turnOf(a));}if(a!==Q.cur&&Q.at.get(a)<Q.clock)Q.at.set(a,Q.clock);return Q.at.get(a);}
  /* the round as the row of turns shows it: who has had a go, whose go it is, who is still to come */
  function round(){const all=order(),there=a=>all.includes(a),n=Q.now&&there(Q.now)?Q.now:null,gone=[...Q.had].filter(a=>a!==n&&there(a)),left=all.filter(a=>a!==n&&!Q.had.has(a)),L=[...gone.map(a=>[a,'had']),...(n?[[n,'now']]:[]),...left.map(a=>[a,''])],at=Math.max(0,Math.min(gone.length-2,L.length-8));return L.slice(at,at+8);}
  function order(){return actors().map(a=>[nextOf(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
  function advance(){XeenClock.cancel(Q.timer);if(!M.turns)return;const all=order(),a=all[0];
-  if(!a||!all.some(x=>x.userData)||!up().length){leaveTurns();if(up().length)ctx.toast('No monsters near: back to real time.');hud();return;}
+  if(!a||!all.some(x=>x.userData)||!up().length){leaveTurns(!nearFoes(D().engage+3).some(sp=>!sp.userData.dead&&sp.visible));if(up().length)ctx.toast('No monsters near: back to real time.');hud();return;}
   Q.clock=Q.at.get(a);if(Q.had.has(a))Q.had.clear();Q.now=a;   /* the first to come round again begins the next round */
   if(!a.userData){M.guard.delete(a);Q.cur=a;Q.ending=false;releaseBusy();hud();return;}   /* a hero: a fresh party turn, wait for the player */
   Q.cur=null;holdBusy();hud();
   const gen=game.gen;Q.timer=XeenClock.later(()=>{if(!M.turns||gen!==game.gen)return;if(game.busy&&!Q.held){Q.timer=null;Q.timer=XeenClock.later(advance,400);return;}monsterActs(a);Q.had.add(a);Q.at.set(a,Q.clock+monGo()/1000);Q.timer=XeenClock.later(advance,450);},280);}
  function monsterActs(sp){const u=sp.userData;if(u.dead||!sp.visible)return;if(stays(u))return;const [px,py]=here();
-  if(reach(sp)){const f=foeOf(sp);for(let a=0;a<Math.max(1,f.st.attacks);a++){const gen=game.gen;XeenClock.later(()=>{const ms=up();if(gen===game.gen&&M.turns&&!u.dead&&ms.length)partyHit(f,ms[Math.floor(Math.random()*ms.length)],sp);},a*250);}}
+  if(reach(sp)){const f=foeOf(sp);for(let a=0;a<Math.max(1,f.st.attacks);a++){const gen=game.gen,ep=M.escapes|0;XeenClock.later(()=>{const ms=up();if(gen===game.gen&&ep===(M.escapes|0)&&(M.turns||!game.busy&&reach(sp))&&!u.dead&&ms.length)partyHit(f,ms[Math.floor(Math.random()*ms.length)],sp);},a*250);}}
   else if(u.stats.ranged&&dist(sp)<=SHOT&&clear(sp)){monsterShoots(sp);if(dist(sp)>1)glideStep(sp,px,py);}
   else glideStep(sp,px,py);}
  function heroDone(m){Q.had.add(m);Q.at.set(m,Q.clock+goOf()/1000);Q.cur=null;hud();XeenClock.cancel(Q.timer);Q.timer=XeenClock.later(advance,250);}
