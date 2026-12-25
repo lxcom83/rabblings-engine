@@ -2,7 +2,7 @@
      node tests/redbaron.js <the game's Data folder>
    Without the folder only the parts that need no game files are tried. Nothing of the game is kept in the repository. */
 global.window=global;global.THREE=require('../lib/three/three.min.js');
-const fs=require('fs'),path=require('path'),R=require('../redbaron/rbfiles.js'),T=require('../redbaron/rbted.js'),F=require('../redbaron/rbfly.js'),Fi=require('../redbaron/rbfight.js');
+const fs=require('fs'),path=require('path'),R=require('../redbaron/rbfiles.js'),T=require('../redbaron/rbted.js'),F=require('../redbaron/rbfly.js'),Fi=require('../flight/fight.js'),LAND=require('../flight/land.js'),Pit=require('../redbaron/rbpit.js'),FL=require('./flight.js'),PL=FL.PL;   /* flight.js: the shared plane's own trials (node tests/flight.js) */
 let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
 /* LZHUF on a stream we make ourselves: a run that the matches must copy, decoded by the same rules */
 {const out=R.lzh(new Uint8Array(64),40);check(out.length===40,'LZHUF gives the length asked for');}
@@ -18,14 +18,47 @@ let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+wha
  const f0=new THREE.Vector3(0,0,-1);for(let i=0;i<60*4;i++)s.step(1/60,{pitch:i<60?0:.6,roll:i<60?.6:0,yaw:0,throttle:1},()=>0);
  const f1=new THREE.Vector3(0,0,-1).applyQuaternion(s.quat);check(Math.acos(Math.max(-1,Math.min(1,f0.dot(f1))))>.5,'bank and pull, and the plane turns');}
 /* a fight: two of ours, one shooting at the other from behind at close range */
+{const bankAfter=spec=>{const p=F.plane(spec);p.quat=new THREE.Quaternion();p.pos.set(0,1000,0);for(let i=0;i<60;i++)p.step(1/120,{pitch:0,roll:1,yaw:0,throttle:.8},()=>0);const r=new THREE.Vector3(1,0,0).applyQuaternion(p.quat);return Math.asin(r.y);};
+ check(Math.abs(bankAfter({top:110,cruise:90,climb:1000,roll:1.3}))>Math.abs(bankAfter({top:110,cruise:90,climb:1000,roll:.6}))*1.8,'a quick-rolling plane banks faster than a slow one');}
 {const scene={add(){},remove(){}},fight=Fi.create(THREE,scene,{heightAt:()=>0});
  const a=F.plane({top:110,cruise:90,climb:1000}),b=F.plane({top:110,cruise:90,climb:1000});a.pos=new THREE.Vector3(0,800,0);b.pos=new THREE.Vector3(0,800,-120);a.quat=new THREE.Quaternion();b.quat=new THREE.Quaternion();
  const A=fight.addPlane(a,{name:'a'});A.ownStep=true;const B=fight.addPlane(b,{name:'b',ai:true});B.think=false;
  for(let i=0;i<60*6&&!B.dead;i++){a.step(1/60,{pitch:0,roll:0,yaw:0,throttle:.9},()=>0);b.pos.copy(a.pos).add(new THREE.Vector3(0,0,-120));b.quat.copy(a.quat);b.speed=a.speed;fight.step(1/60,true,{pitch:0,roll:0,yaw:0,throttle:.9});}
  check(B.dead&&fight.kills===1,'bullets hit a plane flying straight ahead, and enough of them bring it down');}
+{const fight=Fi.create(THREE,{add(){},remove(){}},{heightAt:()=>0}),p=F.plane(null);p.pos=new THREE.Vector3(0,800,0);p.quat=new THREE.Quaternion();fight.addPlane(p,{side:'a'}).ownStep=true;fight.step(1/60,false,{pitch:0,roll:0,yaw:0,throttle:.8});check(fight.over==='','a fight with no enemy in it (free flight) is neither won nor lost');}
+/* the ground in pieces (flight/land.js), on a made-up map: 32 squares a side, a hill, finer ground in one square */
+{const n=32,hill=(x,y)=>40*Math.exp(-((x-16)**2+(y-16)**2)/40),fineSq=(x,y)=>x===10&&y===12;
+ const fh=new Float32Array(25);{const a=hill(10,12),b=hill(11,12),c=hill(11,13),d=hill(10,13);for(let j=0;j<5;j++)for(let i=0;i<5;i++){const u=i/4,v=j/4;fh[j*5+i]=a*(1-u)*(1-v)+b*u*(1-v)+c*u*v+d*(1-u)*v+((i===2&&j===2)?5:0)+((i===1&&j===1)?2:0);}fh[7]=(fh[2]+fh[12])/2;fh[11]=(fh[10]+fh[12])/2;}   /* edges straight where the ground beside is not cut, as the maps keep them */
+ const uv=[[0,0],[1,0],[1,1],[0,1]],o={n,nd:n,cell:100,height:hill,square:(x,y)=>({key:(x+y)&1?'a':'b',uv}),square2:()=>({key:'a',uv}),fine:(x,y)=>fineSq(x,y)?{h:fh,split:1,pic:[null,null,null,{key:'c',uv}]}:null,
+   keys:['a','b','c'],picture:k=>({w:4,h:4,rgba:new Uint8Array(64).fill(k==='a'?200:k==='b'?100:30)}),chunk:8,near:900,mid:1800,skirt:0};
+ const got=[];LAND.leaves(o,10,12,(X,Y,S,a,b,c,d,key)=>got.push([X,Y,S,key]));
+ check(got.length===7&&got.filter(l=>l[2]===1).length===4&&got.filter(l=>l[2]===2).length===3&&got[6][3]==='c','a square with finer ground gives its leaves: four small ones where a quarter is cut again, and a quarter\'s own picture');
+ check(Math.abs(LAND.heightIn(o,10.5,12.5)-fh[12])<1e-4&&Math.abs(LAND.heightIn(o,10.25,12.25)-fh[6])<1e-4&&Math.abs(LAND.heightIn(o,5,7)-hill(5,7))<1e-4,'the height under a point follows the finer ground where there is some');
+ const L=LAND.build(THREE,o),cam={position:new THREE.Vector3(1050,300,-1250),far:9000};for(let i=0;i<30;i++)L.update(cam,9000);const st=L.stats();
+ check(st.pieces===16&&st.fine===1&&st.far>0&&st.mid>0,'pieces near the plane are fine, further ones coarser, and all of a small map is made ('+st.fine+' fine, '+st.mid+' middle, '+st.far+' far)');
+ const fineMesh=L.chunks.find(c=>c.lod===0).mesh,P=fineMesh.geometry.attributes.position.array;let off=0;for(let i=0;i<P.length;i+=3)off=Math.max(off,Math.abs(P[i+1]-L.heightAt(P[i],P[i+2])));
+ check(off<1e-3,'every corner drawn lies on the ground the plane is flown over');
+ const A=L.atlas,sa=A.slot.get('a'),sb=A.slot.get('b'),px=(u,v)=>A.mips[0].data[(Math.floor(v*A.height)*A.width+Math.floor(u*A.width))*4];
+ check(px(sa[0]-sa[2]*.4,sa[1])===200&&px(sb[0]+sb[2]*1.4,sb[1]+sb[3]*1.4)===100&&A.mips[A.mips.length-1].width===1,'each picture in the atlas has a border of its own colour, and smaller copies down to one dot');
+ cam.position.set(100000,300,100000);L.update(cam,9000);check(L.stats().pieces===0,'pieces far behind are dropped');}
+/* the cockpit's dials: where the needles point, read from the dials' own numbers */
+check(Pit.angle(3,100)===180&&Pit.angle(3,160)===358&&Pit.angle(4,1600,'a')===0&&Pit.angle(4,1000,'g')===185&&Pit.angle(6,0)===270&&Pit.angle(1,3000)===90,'the dials: 100 mph at six, 1600 rpm at twelve, level flight at nine, 3000 feet at three');
+check(Pit.which(13).nation==='g'&&Pit.which(13).name==='climb'&&Pit.which(40).name==='climb'&&Pit.which(12).nation==='f'&&Pit.which(105).name==='clamp','instrument numbers: French 2k, German 2k+1, Allied 34+k');
+/* missions without the game's files: a flat world of our own with a front, and each mission flown by a script */
+const Mi=require('../redbaron/rbmission.js'),FM=require('../flight/mission.js'),MF=require('./rbmission_fly.js'),C=require('../redbaron/rbcampaign.js');
+{const scene={add(){},remove(){}},fight=Fi.create(THREE,scene,{heightAt:()=>0}),G=FM.create(THREE,scene,{heightAt:()=>0,fight});
+ const shed=G.addTarget({x:0,y:0,z:0,heading:.5,box:[-5,-10,0,5,10,6],strength:1000});const a=new THREE.Vector3(0,3,60),b=new THREE.Vector3(0,3,-60);
+ const p=F.plane(null);p.pos=new THREE.Vector3(0,50,0);p.quat=new THREE.Quaternion();p.speed=0;const E=fight.addPlane(p,{side:'a'});
+ let n=0;for(let i=0;i<9;i++)if(G.hitGround(a,b,E))n++;check(n===9&&!shed.dead&&shed.hp===100,'rounds through a shed hit it, 100 of its strength each');
+ check(!G.hitGround(new THREE.Vector3(20,3,60),new THREE.Vector3(20,3,-60),E),'a round past the shed misses it');
+ G.setBombs(E,1);G.drop(E);for(let i=0;i<600&&G.falling;i++)G.step(1/60);check(shed.dead&&G.tally(E).bombHits===1&&G.bombs(E)===0,'a bomb from above destroys what is left of it');}
+const flat=MF.flat();
+for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){
+  const M=MF.fly(kind,flat.world,flat.data,{plane,side,map:0,limit:900,target:3,home:M=>M.home.clone()});
+  check(M&&M.result&&M.result.success,'a '+kind+' mission ('+side+', our own flat world) starts and a script wins it: '+(M&&M.result?M.result.lines[0]+' '+JSON.stringify(M.result.numbers):'no mission'));}
 const dir=process.argv[2];
 if(!dir||!fs.existsSync(path.join(dir,'rb.vol')))console.log('(no game folder given: the readers were not tried on the game\'s files)');
-else{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'));const p3=fs.existsSync(path.join(dir,'3dpatch','3dpatch.vol'))?R.vol(D('3dpatch/3dpatch.vol')):null;
+else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'));const p3=fs.existsSync(path.join(dir,'3dpatch','3dpatch.vol'))?R.vol(D('3dpatch/3dpatch.vol')):null;
  check(rb.names().length===9391,'rb.vol lists its 9391 files');
  let full=0,len=0,packed=0;for(const name of rb.names()){const e=rb.info(name);if(e.comp!==3)continue;packed++;const b=rb.get(name);if(b.length===e.size)full++;if(e.packed-b.used>=0&&e.packed-b.used<=64)len++;}
  check(full===packed&&len===packed,'every packed file unpacks to its full length, using all but the end of its packing ('+packed+')');
@@ -39,9 +72,83 @@ else{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'));const p3
  const specs=F.specs(D('Acspecs.dat'));check(specs.length===48&&specs[10].top===115&&specs[36].climb===1181,'Acspecs.dat: the Dr.I\'s top speed and the Camel\'s climb');
  for(const f of ['BARON0.TED','BARON1.TED','BARON2.TED','BARON3.TED','BARON4.TED']){if(!fs.existsSync(path.join(dir,f)))continue;const m=T.read(D(f)),g=m.grid(4),g3=m.grid(3);
    let none=0;for(const v of g3.m)if(v===255)none++;let jump=0;for(let y=1;y<g.nd;y++)for(let x=1;x<g.n;x++){const W=g.n+1;if(Math.abs(g.h[y*W+x]-g.h[y*W+x-1])>60)jump++;}
-   check(none===0&&jump<g.n*g.nd*.002,f+': every coarse cell has ground, and the heights run on across the blocks ('+m.blocks+' by '+m.rows+')');}
+   check(none===0&&jump<g.n*g.nd*(m.blocks<16?.002:.0002),f+': every coarse cell has ground, and the heights run on across the blocks ('+m.blocks+' by '+m.rows+')');
+   /* levels 5 and 6: a cut cell's corners are the cell's own, and an edge shared with a neighbour is the same from both sides (straight where the neighbour is not cut) */
+   {const W=g.n+1,HT=m.heights;let cut=0,q6=0,bad=0,open=0,edges=0;
+    for(let y=0;y<g.nd;y++)for(let x=0;x<g.n;x++){const F=m.fine(x,y);if(!F)continue;cut++;for(let c=0;c<4;c++)if(F.split>>c&1)q6++;
+      if(F.h[0]!==HT[g.h[y*W+x]]||F.h[4]!==HT[g.h[y*W+x+1]]||F.h[20]!==HT[g.h[(y+1)*W+x]]||F.h[24]!==HT[g.h[(y+1)*W+x+1]])bad++;
+      if(x+1<g.n){const R2=m.fine(x+1,y);edges++;for(let k=0;k<5;k++){const b=R2?R2.h[k*5]:F.h[4]+(F.h[24]-F.h[4])*k/4;if(Math.abs(F.h[k*5+4]-b)>1e-3){open++;break;}}}
+      if(y+1<g.nd){const B2=m.fine(x,y+1);edges++;for(let k=0;k<5;k++){const b=B2?B2.h[k]:F.h[20]+(F.h[24]-F.h[20])*k/4;if(Math.abs(F.h[20+k]-b)>1e-3){open++;break;}}}}
+    check(cut===m.count(5)&&q6===m.count(6)&&cut>g.n*g.nd*.3&&bad<cut*.0005&&open<edges*.0005,f+': levels 5 and 6 hang on level 4 and close at their edges ('+cut+' cells cut, '+q6+' quarters cut again, '+open+' of '+edges+' edges open)');}}
+ {const m0=T.read(D('BARON0.TED'));check(m0.count(5)===143301&&m0.count(6)===182207&&m0.heights[254]===37048&&m0.heights[3]===8,'the Marne: 143,301 level 5 entries, 182,207 level 6, and its own table of heights');
+  if(fs.existsSync(path.join(dir,'BARON4.TED'))){const m4=T.read(D('BARON4.TED')),g4=m4.grid(4),W=g4.n+1;let land=0,rim=0;for(let y=0;y<=g4.nd;y++)for(let x=0;x<=g4.n;x++){const v=g4.h[y*W+x];if(v>0){land++;if(x<8||y<8||x>g4.n-8||y>g4.nd-8)rim++;}}
+   check(m4.heights[2]===120&&land>2000&&rim===0,'the island: even heights of 60 a step, and its blocks placed by the map\'s own table (land in the middle, sea all round)');}
+  if(fs.existsSync(path.join(dir,'BARON1.TED'))){const m1=T.read(D('BARON1.TED')),g1=m1.grid(4),W=g1.n+1;let hi=0;for(const v of g1.h)if(v>200)hi++;check(hi===0,'Flanders: its six rows of later blocks are in their places (no ground above 800 m)');}
+  const G=F.ground(rb,m0,{pal:R.palette(rb.get('summer.pal'))});let town=0;for(let y=300;y<340;y++)for(let x=150;x<190;x++){const f=G.fine(x,y);if(f&&f.pic)town+=f.pic.filter(q=>q&&/villag/.test(q.key)).length;}
+  check(town>200&&G.keys.length>40&&Math.abs(G.cell-312.67)<.1,'the Marne: a town\'s ground is level 5 village pictures ('+town+' in one stretch)');}
  {const want={0:'Chalons Sur-Marne',1:'Coxyde',2:'Bar Le Duc',3:'Colmar'};for(const k of [0,1,2,3,4]){if(!fs.existsSync(path.join(dir,'BARON'+k+'.TED')))continue;const m=T.read(D('BARON'+k+'.TED')),L=R.landmarks(rb.get('lndmrks'+k+'.dat')),g=F.fitGeo(m,rb,L);
-   check(g&&g.matched>=Math.ceil(g.of*.55)&&(!want[k]||L.some(x=>x.name===want[k])),'map '+k+': its landmarks fall on its own aerodrome ground ('+(g&&g.matched)+' of '+(g&&g.of)+')');}
+   const least={0:100,1:160,2:75,3:52,4:27}[k],aeros=L.filter(x=>x.kind==='aerodrome').length,dumps=L.filter(x=>x.kind==='supply dump').length;
+   check(g&&g.of===aeros+dumps&&g.matched>=least&&(!want[k]||L.some(x=>x.name===want[k])),'map '+k+': its aerodromes and supply dumps fall on its own aerodrome ground ('+(g&&g.matched)+' of '+(g&&g.of)+')');}
+  {const L=R.landmarks(rb.get('lndmrks0.dat')),A=R.landmarks(rb.get('lndmrks1.dat'));check(L[0].name==='Le Fere'&&L[0].kind==='aerodrome'&&L[0].id===0&&L.filter(x=>x.kind==='aerodrome').length===86&&L.find(x=>x.name==='G1').kind==='supply dump'&&L.find(x=>x.name==='Chalons Sur-Marne').kind==='city'&&A.some(x=>x.kind==='aerodrome'&&x.id===240&&x.name==='Bailleul'),'landmarks read from byte 100: 86 aerodromes on the Marne (Le Fere first, id 0), G1 a supply dump, Bailleul aerodrome 240 in Flanders');}
+  /* the flight model's files: read, and then every plane flown against its own figures */
+  if(fs.existsSync(path.join(dir,'FMPARAM3.DAT'))&&fs.existsSync(path.join(dir,'ACSPECS3.DAT'))){const FM=F.flight(D('FMPARAM3.DAT')),old=F.flight(D('FMPARAMS.DAT')),S=F.flightSpecs(D('ACSPECS3.DAT'),D('FMPARAM3.DAT'),rb),N=i=>names[i];
+   check(FM.length===48&&!FM[17]&&!FM[18]&&FM[36].authentic&&!old[36].authentic,'flight model: 48 records, none for the Zeppelin and the balloons; FMPARAM3 is in the newer form, FMPARAMS the older');
+   check(Math.round(FM[36].weight)===1460&&Math.round(FM[36].power)===130&&FM[36].engine.hp===130&&FM[36].engine.rpm===1200&&FM[37].engine.rpm===1600&&Math.round(FM[37].power)===200&&Math.round(FM[10].power)===110,'the Camel weighs 1,460 lb with 130 hp at 1,200 turns; the S.E.5a has 200 hp at 1,600; the Dr.I 110 hp');
+   const rot=[0,10,19,20,21,24,28,33,34,36,40],inl=[4,6,8,15,16,23,27,37];check(rot.every(i=>FM[i].engine.gyro>0)&&inl.every(i=>FM[i].engine.gyro===0)&&FM[30].engine.gyro<0,'only the rotary-engined planes have a gyroscope, and the D.H.2 pusher\'s turns the other way');
+   check(Math.abs(Math.sqrt(FM[36].prop.disc/Math.PI)*2-8.93)<.01&&FM[37].prop.blades===4&&FM[36].prop.blades===2,'the Camel\'s propeller is 8.9 feet across with two blades, the S.E.5a\'s has four');
+   const foil=F.airfoil(rb.get(F.FOILS[FM[36].wing.foil]));check(F.FOILS[FM[36].wing.foil]==='wingj006.dat'&&foil.lift.length===23&&Math.abs(foil.clmax-1.651)<.001&&Math.abs(foil.stall-13.3)<.001,'the Camel\'s wing section (wingj006) reads: most lift 1.65 at 13 degrees');
+   check(F.FOILS.every(n=>rb.has(n)&&F.airfoil(rb.get(n)).lift.length>20),'all twenty wing sections read');
+   const fly=S.map((s,i)=>s&&s.weight&&i<43?i:-1).filter(i=>i>=0);let worstTop=0,worstClimb=0,wt='',wc='',eta=0;
+   for(const i of fly){const s=S[i],M=PL.model(s),top=FL.topSpeed(s),rc=FL.climbRate(s),a=Math.abs(top/s.top-1),b=Math.abs(rc/s.climb-1);if(a>worstTop){worstTop=a;wt=N(i)+' '+top.toFixed(1)+' of '+s.top;}if(b>worstClimb){worstClimb=b;wc=N(i)+' '+Math.round(rc)+' of '+s.climb;}if(M.eta>.4&&M.eta<1.1)eta++;}
+   check(fly.length===38&&worstTop<.02,'all '+fly.length+' planes flown level reach their own top speed within 2% (worst: '+wt+' mph)');
+   check(worstClimb<.05,'and climb at their own rate within 5% (worst: '+wc+' ft/min)');
+   check(eta>=fly.length-1,'the thrust the fit needs is 40 to 110% of the engine\'s own power for '+eta+' of '+fly.length+' planes: weight, span and power are read right');
+   const tt=i=>FL.turnTime(S[i],1).t,camR=tt(36),camL=FL.turnTime(S[36],-1).t,dr=tt(10),spad=tt(23),se=tt(37);
+   check(camR<spad*.8&&dr<spad*.8&&camL<spad,'the Camel and the Dr.I turn inside the Spad VII (a full turn in '+camR.toFixed(1)+', '+dr.toFixed(1)+' and '+spad.toFixed(1)+' s)');
+   check(camR<camL*.95,'the Camel turns quicker to the right ('+camR.toFixed(1)+' against '+camL.toFixed(1)+' s); the S.E.5a the same both ways: '+(Math.abs(se-FL.turnTime(S[37],-1).t)<.3));
+   check(S[23].top>S[36].top&&S[37].top>S[10].top&&FL.diveSpeed(S[23])>FL.diveSpeed(S[36])+5&&FL.diveSpeed(S[37])>FL.diveSpeed(S[10])+5,'the Spad VII and the S.E.5a are faster than the Camel and the Dr.I, and out-dive them');
+   const M=PL.model(S[36]),c=PL.ceiling(M),p=FL.mk(S[36],c+400,PL.perf(M,c+400).vy);for(let i=0;i<120*60;i++)p.step(1/120,FL.pilot(p,{speed:PL.perf(M,c+400).vy}),()=>0);
+   check(c>5000&&c<7500&&p.pos.y<c+400,'the Camel\'s ceiling is '+Math.round(c/.3048)+' ft, and above it, it sinks');
+   check(S[36].roll>S[23].roll&&S[0].roll<S[36].roll*.6&&S[10].yaw>S[36].yaw*1.5,'the Camel rolls faster than the Spad VII, the wing-warping Eindecker slowest, and the Dr.I has the most rudder');
+   {const O=F.flightSpecs(D('Acspecs.dat'),D('FMPARAMS.DAT'),rb),f=PL.perf(PL.model(O[36]),0);check(!O[36].gyro&&Math.round(O[36].weight)===1219&&Math.abs(f.top/PL.MPH-112)<.5&&Math.abs(f.climb/PL.FPM-1181)<15,'the older files give the Camel too, fitted to their own figures (112 mph, 1,181 ft/min)');
+    check(F.flightSpecs(D('Acspecs.dat'),null,rb)[36].top===112,'and with no flight model file the planes still have their speeds and climb');}
+   {let seed=5;const R0=Math.random;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};let crashed=0,stalled=0,runs=0;
+    for(const [me,foes] of [[36,[15,8]],[15,[36,27]],[23,[10,6]],[37,[0,16]]])for(const k of ['weave','circle','dive']){const r=FL.fight(S[me],foes.map(i=>S[i]),FL.scripts[k],120);crashed+=r.crashed;stalled+=r.stalled;runs++;}
+    Math.random=R0;check(crashed===0&&stalled/runs<.08,'the game\'s planes with enemy pilots: '+runs+' fights, none flown into the ground, stalled '+(stalled/runs*100).toFixed(1)+'% of the time');}}
+  {const m3=T.read(D('BARON3.TED')),L3=R.landmarks(rb.get('lndmrks3.dat')),g3=F.fitGeo(m3,rb,L3);let mx=0;for(const v of m3.grid(4).h)mx=Math.max(mx,v);
+   const top=m3.heights[mx]/F.UNIT;check(g3.heights>g3.tall*.6&&top>1100&&top<1500,'Alsace: most landmarks find the ground at their own heights, and the Vosges rise to '+Math.round(top)+' m');}
+  {const h=x=>x.toString(16).padStart(2,'0'),L=R.landmarks(rb.get('lndmrks0.dat'));check(L.every(m=>rb.has('lo02'+h(m.kindNo)+h(m.layout)+'.dat')),'every landmark on the Marne has its layout (lo02 kind layout)');
+   const grp=R.layout(rb.get('lo130000.dat'));check(grp.length>0&&grp.every(o=>rb.has(h(o.cls)+h(o.no)+'8000.dts')),'a class 13 group is a layout of shapes the game has');}
   const lay=R.layout(rb.get('lo020003.dat'));check(lay.length===35&&lay.every(o=>rb.has(o.cls.toString(16).padStart(2,'0')+o.no.toString(16).padStart(2,'0')+'8000.dts')),'an aerodrome\'s layout names only shapes the game has');}
- if(p3)check(p3.has('03008f00.dts')&&R.shape(p3.get('03008f00.dts')).meshes.length>0,'the 3Dfx archive\'s cockpit shapes read');}
-console.log(bad?'red baron: '+bad+' of '+n+' FAILED':'red baron: all '+n+' checks passed');process.exit(bad?1:0);
+ {const L=R.layers([rb,p3]),C=Pit.cockpits(rb.get('cockpit.dat'));check(C.size===22&&C.get(10).panel==='PanelG'&&C.get(10).dd.name==='gdd'&&C.get(10).dd.y===283&&C.get(36).panel==='Panela'&&C.get(20).panel==='PanelF','cockpit.dat: 22 planes\' panels; the Dr.I\'s is German, its dashboard gdd at 283');
+  check([...C.values()].every(c=>L.has(c.dd.name+'.bmp')&&(!c.gun||L.has(c.gun.name+'.bmp'))),'every cockpit\'s dashboard and gun pictures are in the archives');
+  let panels=0,good=0,dials=0;for(const n of ['A','F','G'])for(const lv of ['A','B','E']){const f='PANEL'+n+lv+'.DAT';if(!fs.existsSync(path.join(dir,f)))continue;panels++;const P=Pit.panel(D(f)),nat=n==='G'?'g':n==='F'?'f':'a';
+   if(P.length>=6&&P.every(it=>it.nation===nat&&it.x>=0&&it.x<640&&it.y>=0&&it.y<320&&Pit.pictures(it.nation,it.kind).every(x=>L.has(x+'.bmp'))))good++;dials+=P.length;}
+  check(panels===9&&good===9,'the nine panels (three sides, three sets) read: '+dials+' instruments, each of its own side, on the dashboard, with the game\'s pictures for it');
+  check(Pit.pitFor(10,'german',L)===10&&Pit.pitFor(3,'german',L)===4&&Pit.pitFor(36,'allied',L)===36,'the Roland C.II, whose cockpit is in the older form, is flown from its side\'s (the Albatros D.II\'s); the Dr.I and the Camel from their own');
+  check(Pit.panel(D('PANELGE.DAT')).length===19&&Pit.panel(D('PANELAA.DAT')).length===11&&Pit.panel(D('PANELGA.DAT')).filter(x=>x.name==='clamp').length===4,'the German full panel has 19 instruments, the Allied few 11, and four clamps hold the German few');}
+ /* the campaign data (redbaron/rbcampaign.js, FORMATS.md) */
+ if(fs.existsSync(path.join(dir,'squadron.dat'))&&fs.existsSync(path.join(dir,'rbshell.vol'))){const sh=R.vol(D('rbshell.vol')),S=C.squadrons(D('squadron.dat'));
+  const no1=S.find(x=>x.name==='1'),j11=S.find(x=>x.name==='Jasta 11');
+  check(S.length===189&&no1&&no1.nation==='british'&&no1.role==='fighter'&&no1.planes[0].plane===19&&no1.planes[no1.planes.length-1].plane===37&&no1.planes[no1.planes.length-1].from===C.day(1918,1,1),'SQUADRON.DAT: 189 squadrons; No. 1 flew the Morane first and the S.E.5a from 1 January 1918');
+  check(j11&&j11.side==='german'&&j11.quality==='elite'&&j11.planes.some(p=>p.plane===10),'Jasta 11 is German, elite, and flew the Dr.I');
+  const aer=new Map(),names=C.strings(sh.get('aerostr.dat'));
+  for(let k=0;k<5;k++)R.landmarks(rb.get('lndmrks'+k+'.dat')).forEach(m=>{if(m.kind==='aerodrome')aer.set(m.id,m);});
+  check(S.every(x=>x.bases.every(b=>aer.has(b.aero)))&&aer.get(240).name==='Bailleul'&&names.get(240)==='Bailleul','every squadron\'s aerodrome is a landmark of kind 0, by the id aerostr.dat names it with (240 Bailleul)');
+  const P=C.pilots(D('Pilots.dat')),mvr=P.find(x=>x.surname==='Richthofen'&&x.first==='Manfred von'),rd=P.find(x=>x.surname==='Rhys Davids');
+  check(P.length===60&&mvr&&mvr.kills.length===80&&P.find(x=>x.surname==='Fonck').kills.length===75&&rd.kills[0].day===C.day(1917,5,23),'PILOTS.DAT: 60 aces; Richthofen 80 victories, Fonck 75, Rhys Davids\' first on 23 May 1917');
+  const at=C.at({squadrons:S,aerodromes:aer},C.day(1917,4,23));check(at.length>40&&at.some(x=>x.sq.name==='Jasta 11'&&x.planes.includes(6)),'on 23 April 1917 Jasta 11 is at the front with the Albatros D.III');
+  const O=C.offensives(rb.get('offense.dat'));check(O.length===41&&O.some(o=>o.map===2&&o.nation==='german'&&o.from<=C.day(1916,3,10)&&o.to>=C.day(1916,3,10)),'offense.dat: 41 offensives, Verdun 1916 by the Germans among them');
+  const dv=C.divisions(rb.get('brigade2.dat'));check(dv.length===37&&dv.some(d=>d.nation==='american')&&dv.some(d=>d.side==='german'),'brigade2.dat: the divisions on the Verdun front, American and German among them');
+  const sv=C.service(sh.get('germanac.dat'));check(sv.find(x=>x.plane===10).from===C.day(1917,8,13),'germanac.dat: the Dr.I at the front from 13 August 1917');
+  const O2=C.objects(D('OBJDAT.DAT'));check(O2.list.length===194&&O2.get(8,8).strength===2000&&O2.get(9,27).strength===15000&&O2.get(9,27).parts===8,'OBJDAT.DAT: a balloon\'s strength 2,000, a factory\'s 15,000 in eight parts');
+  check(C.strings(sh.get('mission.dat')).get(7).startsWith('a stunning success')&&C.strings(sh.get('briefstr.dat')).get(306)==='balloon attack','the debrief\'s and the brief\'s words read from mission.dat and briefstr.dat');
+  /* each mission on the Marne, for both sides, in the game's own world: its squadrons, front, landmarks and layouts */
+  const data=await Mi.load(async n=>{const f={'SQUADRON.DAT':'squadron.dat','PILOTS.DAT':'Pilots.dat','OBJDAT.DAT':'OBJDAT.DAT','RBSHELL.VOL':'rbshell.vol'}[n];return f&&fs.existsSync(path.join(dir,f))?new Uint8Array(D(f)):null;},rb);
+  const m0=T.read(D('BARON0.TED')),L0=R.landmarks(rb.get('lndmrks0.dat')),t0=F.terrain(THREE,rb,m0,{pal:R.palette(rb.get('summer.pal')),geo:F.fitGeo(m0,rb,L0)}),specs=F.specs(D('Acspecs.dat'));
+  for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){const M=MF.fly(kind,{t:t0,marks:L0,files:rb},data,{plane,side,map:0,specs,limit:900,target:3,home:M=>M.home.clone()});
+    check(M&&M.result&&M.result.success&&(kind!=='ground'||M.targets>5),'the Marne, '+side+': a '+kind+' mission starts and a script wins it ('+(M?M.brief[0]+'; '+M.result.lines[0]:'')+')');}}
+ if(p3)check(p3.has('03008f00.dts')&&R.shape(p3.get('03008f00.dts')).meshes.length>0,'the 3Dfx archive\'s cockpit shapes read');
+ done();})();
+if(!dir||!fs.existsSync(path.join(dir,'rb.vol')))done();
+function done(){console.log(bad?'red baron: '+bad+' of '+n+' FAILED':'red baron: all '+n+' checks passed');process.exit(bad?1:0);}

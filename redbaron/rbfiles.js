@@ -4,6 +4,7 @@
      RabRB.vol(bytes)               -> {names(), has(name), get(name) -> Uint8Array}   a VOL archive (rb.vol, 3dpatch.vol ...)
                                        names any case; entries packed with type 3 (LZH) are unpacked when asked for
      RabRB.lzh(src, outLen)          -> Uint8Array   the LZHUF compression of Okumura and Yoshizaki, as Dynamix used it
+                                       (it lives in dynamix/files.js, RabDyn, with the other Dynamix games' packing)
      RabRB.layers(vols)              -> the same three calls over several archives, the later ones winning (3dpatch over rb)
      RabRB.palette(bytes)            -> Uint8Array(1024) RGBA   a PPAL palette (.pal) or a RIFF PAL
      RabRB.bitmap(bytes)             -> {w, h, px: Uint8Array of palette indexes}   a PBMP picture or a Windows 8-bit BMP
@@ -24,32 +25,8 @@
          120 point: -1, 0, 0, x, y, z. x is across, y forward, z up. */
 (function(root){
 'use strict';
-const U32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,I32=(b,o)=>b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24,U16=(b,o)=>b[o]|b[o+1]<<8;
-const tag=(b,o)=>String.fromCharCode(b[o],b[o+1],b[o+2],b[o+3]);
-const F32=(()=>{const f=new Float32Array(1),u=new Uint8Array(f.buffer);return (b,o)=>{u[0]=b[o];u[1]=b[o+1];u[2]=b[o+2];u[3]=b[o+3];return f[0];};})();
-const asBytes=x=>x instanceof Uint8Array?x:new Uint8Array(x.buffer?x.buffer:x,x.byteOffset||0,x.byteLength);
-
-/* ---------- LZHUF: 4096-byte window, matches of 3 to 60, adaptive Huffman ---------- */
-const N=4096,F=60,TH=2,NC=256-TH+F,T=NC*2-1,R=T-1,MAXF=0x8000;
-const DCODE=new Uint8Array(256),DLEN=new Uint8Array(256);
-(()=>{let i=0;const put=(v,n,l)=>{for(let k=0;k<n;k++){DCODE[i]=v;DLEN[i++]=l;}};put(0,32,3);for(let v=1;v<=3;v++)put(v,16,4);for(let v=4;v<=11;v++)put(v,8,5);for(let v=12;v<=23;v++)put(v,4,6);for(let v=24;v<=47;v++)put(v,2,7);for(let v=48;v<=63;v++)put(v,1,8);})();
-function lzh(src,outLen){src=asBytes(src);const out=new Uint8Array(outLen),freq=new Uint32Array(T+1),prnt=new Int32Array(T+NC),son=new Int32Array(T),text=new Uint8Array(N+F-1);
-  let sp=0,buf=0,len=0;
-  const fill=()=>{while(len<=8){buf=(buf|(sp<src.length?src[sp++]:0)<<(8-len))&0xffff;len+=8;}};
-  const bit=()=>{fill();const i=buf;buf=(buf<<1)&0xffff;len--;return (i>>15)&1;};
-  const byte=()=>{fill();const i=buf;buf=(buf<<8)&0xffff;len-=8;return (i>>8)&0xff;};
-  for(let i=0;i<NC;i++){freq[i]=1;son[i]=i+T;prnt[i+T]=i;}
-  for(let i=0,j=NC;j<=R;i+=2,j++){freq[j]=freq[i]+freq[i+1];son[j]=i;prnt[i]=prnt[i+1]=j;}freq[T]=0xffff;prnt[R]=0;
-  const reconst=()=>{let j=0;for(let i=0;i<T;i++)if(son[i]>=T){freq[j]=(freq[i]+1)>>1;son[j]=son[i];j++;}
-    for(let i=0,j=NC;j<T;i+=2,j++){const f=freq[j]=freq[i]+freq[i+1];let k=j-1;while(f<freq[k])k--;k++;freq.copyWithin(k+1,k,j);freq[k]=f;son.copyWithin(k+1,k,j);son[k]=i;}
-    for(let i=0;i<T;i++){const k=son[i];if(k>=T)prnt[k]=i;else prnt[k]=prnt[k+1]=i;}};
-  const update=c=>{if(freq[R]===MAXF)reconst();c=prnt[c+T];
-    do{const k=++freq[c];let l=c+1;if(k>freq[l]){while(k>freq[++l]);l--;freq[c]=freq[l];freq[l]=k;const i=son[c];prnt[i]=l;if(i<T)prnt[i+1]=l;const j=son[l];son[l]=i;prnt[j]=c;if(j<T)prnt[j+1]=c;son[c]=j;c=l;}}while((c=prnt[c])!==0);};
-  const dchar=()=>{let c=son[R];while(c<T){c+=bit();c=son[c];}c-=T;update(c);return c;};
-  const dpos=()=>{let i=byte();const c=DCODE[i]<<6;let j=DLEN[i]-2;while(j--)i=(i<<1)+bit();return c|(i&0x3f);};
-  text.fill(32,0,N-F);let r=N-F,n=0;
-  while(n<outLen){const c=dchar();if(c<256){out[n++]=c;text[r++]=c;r&=N-1;}else{const i=(r-dpos()-1)&(N-1),j=c-255+TH;for(let k=0;k<j&&n<outLen;k++){const x=text[(i+k)&(N-1)];out[n++]=x;text[r++]=x;r&=N-1;}}}
-  out.used=sp;return out;}
+const D=root.RabDyn||require('../dynamix/files.js');   /* the packing, and the byte readers, shared by the Dynamix games */
+const {U32,I32,U16,tag,F32,asBytes,lzh}=D;
 
 /* ---------- VOL ---------- */
 function vol(bytes){const b=asBytes(bytes);if(tag(b,0)!=='VOL ')throw new Error('This is not a Red Baron archive (it does not begin with VOL).');
@@ -66,7 +43,7 @@ function vol(bytes){const b=asBytes(bytes);if(tag(b,0)!=='VOL ')throw new Error(
   const cache=new Map();
   return {names:()=>[...E.keys()],has:n=>E.has(String(n).toLowerCase()),
     get(n){n=String(n).toLowerCase();const e=E.get(n);if(!e)return null;if(cache.has(n))return cache.get(n);
-      let out;if(e.comp===0)out=b.subarray(e.off,e.off+e.size);else if(e.comp===3)out=lzh(b.subarray(e.off,e.off+e.packed),e.size);else throw new Error(n+' is packed in a way this reader does not know ('+e.comp+').');
+      let out;if(e.comp===0)out=b.subarray(e.off,e.off+e.size);else if(e.comp===3)out=lzh(b.subarray(e.off,e.off+e.packed),e.size);else throw new Error(n+' is packed in a way this reader does not know ('+e.comp+').');   /* Dynamix's packing numbers (RabDyn.unpack): only none and LZHUF are in Red Baron 3D's archives */
       if(out.length<50000)cache.set(n,out);return out;},
     info:n=>E.get(String(n).toLowerCase())||null};}
 function layers(list){list=list.filter(Boolean);const find=n=>{for(let i=list.length-1;i>=0;i--)if(list[i].has(n))return list[i];return null;};
@@ -125,16 +102,20 @@ function shape(bytes){const b=asBytes(bytes);if(U16(b,2)!==20||(U16(b,0)!==101&&
 function planeNames(bytes){const b=asBytes(bytes),out=[],REC=84;let start=-1;
   for(let i=20;i<b.length-4;i++){let ok=true;for(let k=0;k<4;k++)if(b[i+k]<32||b[i+k]>126)ok=false;if(ok&&b[i-1]===0){start=i;break;}}
   if(start<0)return out;for(let p=start;p+REC<=b.length+REC-1&&p<b.length;p+=REC){let e=p;while(e<b.length&&b[e])e++;out.push(String.fromCharCode(...b.subarray(p,e)).trim());}return out;}
-/* the game's dated tables (lndmrks*.dat, lo*.dat ...): 20 bytes of date and time, u16 count, u16 record size, then the
-   records from byte 99 */
-function table(bytes){const b=asBytes(bytes),n=U16(b,20),size=U16(b,22),out=[];for(let r=0;r<n&&99+(r+1)*size<=b.length;r++)out.push(b.subarray(99+r*size,99+(r+1)*size));return out;}
-/* lndmrks0.dat to lndmrks4.dat, one for each map: kind (0 town, 1 city, 2 aerodrome, 3 rail yard, 4 bridge, 5 factory,
-   7 and 8 villages), its layout, its side (0 German, 1 Allied), latitude, longitude, two more numbers, the name */
-const LANDMARK=['town','city','aerodrome','railyard','bridge','factory','?','village','village'];
-function landmarks(bytes){return table(bytes).map(r=>({id:U32(r,0),kind:LANDMARK[r[5]]||'?',kindNo:r[5],layout:r[6],side:r[7]?'allied':'german',lat:F32(r,8),lon:F32(r,12),a:F32(r,16),b:F32(r,20),name:String.fromCharCode(...r.subarray(24,r.indexOf(0,24)<0?r.length:r.indexOf(0,24))).trim()}));}
-/* lo01xx00.dat and lo02xxyy.dat: a layout of ground objects about a landmark: the shape (class and number: shape
-   cc nn 80 00.dts), x, y, z (feet, our reading) and its heading in degrees */
-function layout(bytes){return table(bytes).filter(r=>r.length>=20).map(r=>({cls:r[1],no:r[2],x:F32(r,4),y:F32(r,8),z:F32(r,12),heading:F32(r,16)}));}
+/* the game's dated tables (lndmrks*.dat, lo*.dat ...): 20 bytes of date and time, u16 count, u16 record size, more of the
+   header, then the records from byte 100 (every one of them in both VOLs is exactly 100 + count x size long) */
+function table(bytes){const b=asBytes(bytes),n=U16(b,20),size=U16(b,22),out=[];for(let r=0;r<n&&100+(r+1)*size<=b.length;r++)out.push(b.subarray(100+r*size,100+(r+1)*size));return out;}
+/* lndmrks0.dat to lndmrks4.dat, one for each map, records of 63 bytes: u32 id, u8, kind, layout, side (0 German, 1 Allied),
+   float latitude, float longitude, float ground height (feet), float, the name. The kinds by the game's own words for them
+   (mission.dat 200 to 208): 0 aerodrome (its id is its number in aerostr.dat, the one SQUADRON.DAT names), 1 city,
+   2 supply dump, 3 rail yard, 4 bridge, 5 factory, 6 regiment, 7 town, 8 village. A landmark of kind KK and layout NN is set
+   out by lo02 KK NN.dat. */
+const LANDMARK=['aerodrome','city','supply dump','railyard','bridge','factory','regiment','town','village'];
+function landmarks(bytes){return table(bytes).map(r=>({id:U32(r,0),kind:LANDMARK[r[4]]||'?',kindNo:r[4],layout:r[5],side:r[6]?'allied':'german',lat:F32(r,7),lon:F32(r,11),a:F32(r,15),b:F32(r,19),name:String.fromCharCode(...r.subarray(23,r.indexOf(0,23)<0?r.length:r.indexOf(0,23))).trim()}));}
+/* lo01xx00.dat and lo02xxyy.dat: a layout of ground objects about a landmark, records of 20 bytes: the shape's class and
+   number (u8 each: shape cc nn 80 00.dts, and the object cc x 100 + nn in entystrs.dat), u8, then x, y, z (feet) and the
+   heading in degrees as floats at 3, 7, 11 and 15, and a last byte */
+function layout(bytes){return table(bytes).filter(r=>r.length>=19).map(r=>({cls:r[0],no:r[1],x:F32(r,3),y:F32(r,7),z:F32(r,11),heading:F32(r,15)}));}
 const PARTS={fus:0,uwt:1,uwb:2,mwt:3,mwb:4,lwt:5,lwb:6,rud:7,wel:8,elt:9,elb:10};
 
 const api={vol,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};

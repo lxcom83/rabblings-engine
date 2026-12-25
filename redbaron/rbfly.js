@@ -1,47 +1,49 @@
 /* Rabblings Engine: Red Baron 3D in the air. Our own code.
 
-     RabRBFly.terrain(THREE, files, map, {pal, season}) -> {group, heightAt(x, z), size: [w, d], centre: [x, z]}
+     RabRBFly.terrain(THREE, files, map, {pal, season}) -> {group, heightAt(x, z), size: [w, d], centre: [x, z], land}
+     RabRBFly.ground(files, map, {pal, season})          -> the map as flight/land.js wants it (heights, pictures, the finer levels)
      RabRBFly.specs(bytes)                   -> [{top, cruise, climb} per plane]   Acspecs.dat: top and cruise speed in mph,
                                                 climb in feet a minute (fields 5, 6 and 7 of each 156-byte record)
-     RabRBFly.plane(spec)                     -> a flying plane: {pos, quat, speed, throttle, step(dt, input, groundAt), ...}
+     RabRBFly.flight(bytes)                  -> [per plane, the flight model's record: wing, tail, fin, body, engine, prop, weight...]
+     RabRBFly.airfoil(bytes)                 -> a wing section's lift and moment tables (wingj001.dat and the rest, in rb.vol)
+     RabRBFly.flightSpecs(acspecs, fmparams, files) -> [per plane, the spec the shared plane flies by]
+     RabRBFly.plane(spec)                     -> the shared flying plane (flight/plane.js)
 
    The world here is in metres: x east, y up, z south; the map's rows run from the south, so its row r is at z = -r cells. The game's shapes are 26.2 units to the metre; its maps are the
-   same units, a block 2^18 of them, a level 4 cell 8192 (313 m), and a height step 32 (1.22 m): the last is our reading
-   and may be wrong.
-   The flight is ours, not the game's yet: speed along the nose follows thrust, drag and the climb or dive; the nose
-   turns by the stick, the rudder and, when banked, the lift; below the stall the nose drops. Each plane's top speed,
-   cruise and climb are its own from Acspecs.dat. The game's own flight model (FMPARAMS.DAT) is still to be read. */
+   same units, a block 2^18 of them, a level 4 cell 8192 (313 m); the map's own table says what each stored height stands for.
+   The ground is the shared one (flight/land.js), and so is the flight (flight/plane.js). The flight is our own
+   model, not a copy of the game's: it is fitted to each plane's top speed and climb from Acspecs, and takes from the
+   game's flight model file (FMPARAM3.DAT, the Authentic model's, or FMPARAMS.DAT) the weight, wing area, span, power,
+   stall, the rotary engines' gyroscope and twist, and how fast each plane rolls, pitches and yaws. */
 (function(root){
 'use strict';
 const UNIT=26.2,STEP=32/UNIT;
-function terrain(THREE,files,map,o){const R=root.RabRB||require('./rbfiles.js');const L=4,g=map.grid(L),g3=map.grid(3),cell=g.cell/UNIT;
+/* for a map with no table of heights of its own: the ground at h*h/13.96 feet for a stored height h, as first found from
+   the landmarks' own heights; the maps' tables (rbted.js) say the same to within a step */
+const HK=.3048/13.96,heightOf=h=>h*h*HK;
+/* The ground. Each map has its own table of heights (rbted.js), so a stored height is looked up, not worked out. Level 4
+   is the full grid (cells of 313 m); where the map keeps levels 5 and 6 (156 m and 78 m) they are drawn near the plane.
+   A material's picture covers the whole cell of the level that names it (level 3 for most ground, 626 m; level 4 for
+   roads, rails, trenches and aerodromes; level 5 here and there), and finer cells under it show their part of it. */
+function ground(files,map,o){const R=root.RabRB||require('./rbfiles.js');const L=4,g=map.grid(L),g3=map.grid(3),cell=g.cell/UNIT,HT=map.heights;
   const season=o.season||'s',ok=map.lists.filter(n=>files.has(n+'.dml')&&!/rails/.test(n)),base=ok.find(n=>n[0]===season)||ok[0]||'sbaron';   /* the island names a list the game does not have (multi2) */
   const list=files.has(base+'.dml')?R.materials(files.get(base+'.dml')):[];
-  const W=g.n+1,H=(x,y)=>g.h[y*W+x]*STEP;
-  const tex=new Map();function texture(name){if(tex.has(name))return tex.get(name);let t=null;const b=files.get(name);
-    if(b){const bm=R.bitmap(b),P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}
-      t=new THREE.DataTexture(img,bm.w,bm.h,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;}
-    tex.set(name,t);return t;}
-  /* cells grouped by picture; each cell two triangles, its picture turned a quarter at a time as the material says */
-  const by=new Map();const put=(file)=>{if(!by.has(file))by.set(file,{p:[],uv:[],n:[]});return by.get(file);};
+  const W=g.n+1,H=HT?(x,y)=>HT[g.h[y*W+x]]/UNIT:(x,y)=>heightOf(g.h[y*W+x]);
   const ROT=[[0,0,1,0,1,1,0,1],[1,0,1,1,0,1,0,0],[1,1,0,1,0,0,1,0],[0,1,0,0,1,0,1,1]];   /* tl tr br bl, turned */
-  for(let y=0;y<g.nd;y++)for(let x=0;x<g.n;x++){let mi=g.m[y*g.n+x],part=null;
-      if(mi===255){mi=g3.m[(y>>1)*g3.n+(x>>1)];part=[x&1,y&1];}
-      const md=list[mi];const file=md&&md.kind==='bitmap'?md.file:'generic1.bmp';const r=mi&3,q=ROT[r],G=put(file);
-      const c=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(([cx,cy])=>[cx*cell,H(cx,cy),-cy*cell]);   /* rows run south to north: north is -z, as the game's y is */
-      let uv=[[q[0],1-q[1]],[q[2],1-q[3]],[q[4],1-q[5]],[q[6],1-q[7]]];   /* the picture's rows run the other way to the map's: measured by how well neighbours meet at their edges */
-      if(part){/* a quarter of the coarser cell's picture: map our corner to the place in the turned picture */
-        const s=(u,v)=>{const U=(part[0]+u)/2,V=(part[1]+v)/2;/* bilinear over the four turned corners */
-          return [uv[0][0]*(1-U)*(1-V)+uv[1][0]*U*(1-V)+uv[2][0]*U*V+uv[3][0]*(1-U)*V,uv[0][1]*(1-U)*(1-V)+uv[1][1]*U*(1-V)+uv[2][1]*U*V+uv[3][1]*(1-U)*V];};
-        uv=[s(0,0),s(1,0),s(1,1),s(0,1)];}
-      for(const k of [0,1,2,0,2,3]){G.p.push(...c[k]);G.uv.push(...uv[k]);}}
-  const group=new THREE.Group();
-  for(const [file,G] of by){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(G.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(G.uv,2));geo.computeVertexNormals();
-    const t=texture(file);const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial(t?{map:t}:{color:0x667744}));mesh.userData.file=file;group.add(mesh);}
-  const size=[g.n*cell,g.nd*cell];
-  function heightAt(x,z){const fx=x/cell,fz=-z/cell;if(fx<0||fz<0||fx>=g.n||fz>=g.nd)return 0;const ix=fx|0,iz=fz|0,u=fx-ix,v=fz-iz;
-    const a=H(ix,iz),b=H(ix+1,iz),c=H(ix+1,iz+1),d=H(ix,iz+1);return u+v<1?a+(b-a)*u+(d-a)*v:c+(d-c)*(1-u)+(b-c)*(1-v);}
-  return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,season:base,
+  const UVS=ROT.map(q=>[[q[0],1-q[1]],[q[2],1-q[3]],[q[4],1-q[5]],[q[6],1-q[7]]]);   /* the picture's rows run the other way to the map's: measured by how well neighbours meet at their edges */
+  const fileOf=mi=>{const md=list[mi];return md&&md.kind==='bitmap'?md.file:'generic1.bmp';},whole=mi=>({key:fileOf(mi),uv:UVS[mi&3]});
+  const SUB=root.RabFlyLand||require('../flight/land.js');
+  function square(x,y){const mi=g.m[y*g.n+x];if(mi!==255)return whole(mi);
+    const s=whole(g3.m[(y>>1)*g3.n+(x>>1)]);return {key:s.key,uv:SUB.sub(s.uv,(x&1)/2,(y&1)/2,.5)};}   /* a quarter of the coarser cell's picture */
+  const square2=(X,Y)=>whole(g3.m[Y*g3.n+X]);
+  const fc=new Map();
+  function fine(x,y){const F=map.fine(x,y);if(!F)return null;const k=y*g.n+x;let r=fc.get(k);if(r)return r;const h=new Float32Array(25);for(let i=0;i<25;i++)h[i]=F.h[i]/UNIT;
+    r={h,split:F.split,pic:F.m.some(m=>m!==255)?F.m.map(m=>m===255?null:whole(m)):null};if(fc.size>60000)fc.clear();fc.set(k,r);return r;}
+  const keys=[...new Set(['generic1.bmp',...list.filter(m=>m&&m.kind==='bitmap'&&files.has(m.file)).map(m=>m.file)])];
+  function picture(name){const b=files.get(name);if(!b)return null;const bm=R.bitmap(b),P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}return {w:bm.w,h:bm.h,rgba:img};}
+  return {n:g.n,nd:g.nd,cell,height:H,square,square2,fine:map.fine?fine:null,keys,picture,season:base};}
+function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFlyLand||require('../flight/land.js'),built=LAND.build(THREE,G),{group,heightAt,size}=built,cell=G.cell,base=G.season;
+  return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,season:base,land:built,
     /* where a place of the given latitude and longitude lies, from the map's own landmarks (lndmrks*.dat) and its aerodromes */
     place(lat,lon,field){if(!o.geo)return null;const g=o.geo;let x=g.kx*lon+g.bx,y=g.ky*lat+g.by;
       if(field&&g.fields){let bd=9,b=null;for(const f of g.fields){const d=(f[0]-x)**2+(f[1]-y)**2;if(d<bd){bd=d;b=f;}}if(b){x=b[0];y=b[1];}}   /* within 3 cells: onto the field itself */
@@ -53,49 +55,76 @@ function terrain(THREE,files,map,o){const R=root.RabRB||require('./rbfiles.js');
 function fitGeo(map,files,marks){const R=root.RabRB||require('./rbfiles.js');const g=map.grid(4),g3=map.grid(3),cellM=g.cell/UNIT;
   const list=map.lists.filter(n=>!/rails/.test(n)&&files.has(n+'.dml')).map(n=>R.materials(files.get(n+'.dml')))[0]||[];
   const aero=new Uint8Array(g.n*g.nd);let count=0;for(let y=0;y<g.nd;y++)for(let x=0;x<g.n;x++){let mi=g.m[y*g.n+x];if(mi===255)mi=g3.m[(y>>1)*g3.n+(x>>1)];const md=list[mi];if(md&&md.file&&/aero/.test(md.file)){aero[y*g.n+x]=1;count++;}}
-  const ads=marks.filter(m=>m.kind==='aerodrome');if(!ads.length||!count)return null;const lat=marks.reduce((a,m)=>a+m.lat,0)/marks.length;
+  /* what stands on aerodrome ground: the aerodromes (kind 0) and the supply dumps (kind 2), which the game also sets on
+     its aerodrome pictures (14 of 14 on the Marne) */
+  const onField=[0,2],ads=marks.filter(m=>onField.includes(m.kindNo));if(!ads.length||!count)return null;const lat=marks.reduce((a,m)=>a+m.lat,0)/marks.length;
   const kx=111320*Math.cos(lat*Math.PI/180)/cellM,ky=111132/cellM;
   const near=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=ix+dx,Y=iy+dy;if(X>=0&&Y>=0&&X<g.n&&Y<g.nd&&aero[Y*g.n+X])return 1;}return 0;};
   let best=null;const tried=new Set();
   for(let y=0;y<g.nd;y+=2)for(let x=0;x<g.n;x+=2){if(!aero[y*g.n+x])continue;for(const a of ads){const bx=Math.round(x+.5-kx*a.lon),by=Math.round(y+.5-ky*a.lat),key=bx+','+by;if(tried.has(key))continue;tried.add(key);
       let sc=0;for(const b of ads)sc+=near(kx*b.lon+bx,ky*b.lat+by);if(!best||sc>best.score)best={score:sc,bx,by};}}
+  /* then the landmarks' own ground heights pull the fit the last cell or two: the offset, in quarter cells near the
+     aerodromes' answer, under which the most landmarks find the ground at the height they say (within 4 steps) */
+  if(best){const W=g.n+1,hAt=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);if(ix<0||iy<0||ix>=g.n||iy>=g.nd)return -1;const u=x-ix,v=y-iy,h=(X,Y)=>g.h[Y*W+X];
+      return h(ix,iy)*(1-u)*(1-v)+h(ix+1,iy)*u*(1-v)+h(ix+1,iy+1)*u*v+h(ix,iy+1)*(1-u)*v;};
+    /* a landmark's height in feet as a stored step, by the map's own table of heights */
+    const HT=map.heights,stepOf=ft=>{const u=ft*.3048*UNIT;if(!HT)return Math.sqrt(ft*13.96);let i=1;while(i<255&&HT[i]<u)i++;const a=HT[i-1],b=HT[i];return b>a?i-1+(u-a)/(b-a):i;};
+    const tall=marks.filter(m=>m.a>0),agree=(bx,by)=>{let n=0;for(const m of tall){const h=hAt(kx*m.lon+bx,ky*m.lat+by);if(h>=0&&Math.abs(h-stepOf(m.a))<4)n++;}return n;};
+    const aeroAt=(bx,by)=>{let sc=0;for(const b of ads)sc+=near(kx*b.lon+bx,ky*b.lat+by);return sc;},worth=(bx,by)=>{const h=agree(bx,by);return {h,v:h+aeroAt(bx,by)*8};};   /* an aerodrome on its field counts as eight landmarks at their heights */
+    let bb={...worth(best.bx,best.by),bx:best.bx,by:best.by};
+    for(let dy=-3;dy<=3;dy+=.25)for(let dx=-3;dx<=3;dx+=.25){const w=worth(best.bx+dx,best.by+dy);if(w.v>bb.v)bb={...w,bx:best.bx+dx,by:best.by+dy};}
+    best.bx=bb.bx;best.by=bb.by;best.heights=bb.h;best.tall=tall.length;
+    let sc=0;for(const b of ads)sc+=near(kx*b.lon+best.bx,ky*b.lat+best.by);best.score=sc;}
   /* the middles of the aerodrome fields, so each aerodrome can sit on its own field and not a cell off it */
   const seen=new Uint8Array(g.n*g.nd),fields=[];
   for(let i=0;i<aero.length;i++){if(!aero[i]||seen[i])continue;const st=[i];seen[i]=1;let sx=0,sy=0,c=0;
     while(st.length){const j=st.pop(),x=j%g.n,y=(j/g.n)|0;sx+=x+.5;sy+=y+.5;c++;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,k=Y*g.n+X;if(X>=0&&Y>=0&&X<g.n&&Y<g.nd&&aero[k]&&!seen[k]){seen[k]=1;st.push(k);}}}
     fields.push([sx/c,sy/c,c]);}
-  return best&&{kx,ky,bx:best.bx,by:best.by,matched:best.score,of:ads.length,fields};}
+  return best&&{kx,ky,bx:best.bx,by:best.by,matched:best.score,of:ads.length,heights:best.heights,tall:best.tall,fields};}
 
+/* Acspecs.dat (and Acspecs2, ACSPECS3: the same layout, retuned): a 100-byte dated header, then 48 records of 156 bytes.
+   Floats at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute); the side at 8 (0 German, 1 French, 2 British). */
 function specs(bytes){const b=bytes,out=[],F=(o)=>new DataView(b.buffer,b.byteOffset+o,4).getFloat32(0,true),I=o=>new DataView(b.buffer,b.byteOffset+o,4).getInt32(0,true);
   const n=I(20)&0xffff,size=(I(20)>>>16)&0xffff||156;for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;out.push({top:F(o+20),cruise:F(o+24),climb:F(o+28),raw4:F(o+16)});}return out;}
 
-const MPH=0.44704,FPM=0.00508,G=9.81;
-function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
-  const vmax=Math.max(30,spec.top*MPH),vc=Math.max(vmax*.5,Math.min(vmax*.95,spec.cruise*MPH)),rc=Math.max(1,spec.climb*FPM);
-  const C=rc*G/(vc*(vmax*vmax-vc*vc)),A=C*vmax*vmax,vstall=vmax*.42;
-  const P={pos:new (root.THREE?root.THREE.Vector3:Object)(),speed:vc,throttle:.8,vmax,vstall,crashed:false,onGround:false,
-    quat:null,vel:null,
-    /* input: {pitch -1..1 (pull back is up), roll -1..1 (right), yaw -1..1, throttle 0..1} */
-    step(dt,inp,groundAt){const T=root.THREE;if(P.crashed)return;const q=P.quat,fwd=new T.Vector3(0,0,-1).applyQuaternion(q),up=new T.Vector3(0,1,0).applyQuaternion(q),right=new T.Vector3(1,0,0).applyQuaternion(q);
-      P.throttle=Math.max(0,Math.min(1,inp.throttle));const v=P.speed,ctrl=Math.min(1,v/vc),sin=fwd.y;
-      /* speed: thrust less drag less the slope's share of gravity */
-      P.speed=Math.max(0,v+(P.throttle*A-C*v*v-G*sin)*dt);
-      /* turning: stick and rudder, weaker when slow; the lift turns a banked plane and holds the nose up if fast enough */
-      const bank=Math.asin(Math.max(-1,Math.min(1,right.y))),lift=Math.min(1.25,(v/vstall)*(v/vstall)*.55);
-      const pr=(inp.pitch*1.25*ctrl)+(lift*Math.cos(bank)-up.y)*G/Math.max(15,v)*0;   /* level flight is held by the lift */
-      const sag=v<vstall?(1-v/vstall)*1.2:0;   /* the stall: the nose falls */
-      const rr=inp.roll*2.2*ctrl,yr=inp.yaw*.45*ctrl;
-      const turnRate=G*Math.tan(Math.max(-1.2,Math.min(1.2,bank)))/Math.max(15,v)*Math.min(1,lift);   /* a banked plane turns */
-      const dq=new T.Quaternion();
-      dq.setFromAxisAngle(right,(pr-sag*Math.max(0,fwd.y+.6))*dt);q.premultiply(dq);
-      dq.setFromAxisAngle(fwd,rr*dt);q.premultiply(dq);
-      dq.setFromAxisAngle(up,yr*dt);q.premultiply(dq);
-      dq.setFromAxisAngle(new T.Vector3(0,1,0),turnRate*dt);q.premultiply(dq);
-      q.normalize();
-      const f2=new T.Vector3(0,0,-1).applyQuaternion(q);let vy=0;if(v<vstall)vy=-(1-v/vstall)*8;   /* sinking when stalled */
-      P.pos.addScaledVector(f2,P.speed*dt);P.pos.y+=vy*dt;
-      const gh=groundAt?groundAt(P.pos.x,P.pos.z):0;if(P.pos.y<gh+1.5){P.pos.y=gh+1.5;if(P.speed>vstall*.7||f2.y<-.15)P.crashed=true;else{P.onGround=true;P.speed*=Math.pow(.6,dt);}}else P.onGround=false;}};
-  return P;}
-const api={terrain,fitGeo,specs,plane,UNIT,STEP};
+const PLANE=root.RabFlyPlane||require('../flight/plane.js'),plane=PLANE.plane;
+/* The game's wing sections, in the order its flight model numbers them (the list is in Baron.exe); the files are in rb.vol.
+   Each: a 100-byte header, seven floats (the stalling angle up and down, the angle of no lift, three used past the stall,
+   and the section's own drag), then two tables of (angle in degrees, value, slope): lift and turning moment. */
+const FOILS=['wingj001','ctrlj001','foilj001','wingj002','wingj003','wingj004','wingj005','wingj006','wingj007','wingj008','wingj009','wingj010','ctrlj002','ctrlj003','ctrlj004','ctrlj005','foilj002','foilj003','foilj004','foilj005'].map(n=>n+'.dat');
+function airfoil(bytes){const b=bytes,dv=new DataView(b.buffer,b.byteOffset,b.length),F=o=>dv.getFloat32(o,true),tabs=[];let o=128;
+  while(o+4<=b.length){const n=dv.getInt32(o,true);if(n<=0||n>200||o+4+n*12>b.length)break;const t=[];for(let i=0;i<n;i++)t.push([F(o+4+i*12),F(o+8+i*12),F(o+12+i*12)]);tabs.push(t);o+=4+n*12;}
+  const lift=tabs[0]||[];let clmax=0,at=0;for(const [a,c] of lift)if(c>clmax){clmax=c;at=a;}
+  return {stall:F(100),stallDown:F(104),zero:F(108),drag:F(124),lift,moment:tabs[1]||[],clmax,clmaxAt:at};}
+/* FMPARAMS.DAT, FMPARAM2.DAT and FMPARAM3.DAT: 48 records of 244 bytes from byte 100, one a plane (feet, pounds, degrees).
+   FMPARAM3 is the Authentic flight model's, FMPARAMS the older, easier model's; FMPARAM2 an earlier tuning in the newer form.
+   See FORMATS.md for how each field was found. Planes the game does not fly (balloons, the Zeppelin) give null. */
+function flight(bytes){const b=bytes,dv=new DataView(b.buffer,b.byteOffset,b.length),out=[];
+  for(let r=0;100+(r+1)*244<=b.length&&r<64;r++){const o=100+r*244,F=k=>dv.getFloat32(o+k,true),I=k=>dv.getInt32(o+k,true);
+    if(!(F(208)>0&&F(16)+F(20)>0)){out.push(null);continue;}
+    const surf=k=>({foil:I(k),tilt:F(k+4),span:F(k+8),area:F(k+12),arm:F(k+16),out:F(k+20),up:F(k+24),down:F(k+28)}),authentic=F(52)>0;
+    out.push({authentic,
+      wing:{foil:I(0),span:F(4),incidence:F(8),dihedral:F(12),areaOuter:F(16),areaInner:F(20),armOuter:F(24),armInner:F(28),ahead:F(32),aileron:[F(36),F(40)],lift:authentic?F(48):1},
+      tail:surf(64),fin:{foil:I(96),span:F(100),area:F(104),above:F(108),arm:F(112),left:F(116),right:F(120)},
+      body:[{foil:I(124),span:F(128),area:F(132),arm:F(136)},{foil:I(140),span:F(144),area:F(148),arm:F(152)}],
+      engine:authentic?{hp:F(172),rpm:F(52),inertia:F(176),gyro:F(44),torque:F(188),slipstream:F(56)}:{pull:F(168),pitchSpeed:F(184),torque:F(188)},
+      prop:{blades:authentic?F(156):2,chord:F(160),disc:F(224),pitch:authentic?F(240):0},
+      power:F(180)/550,drag:F(164),weight:F(208),inertia:[F(212),F(216),F(220)]});}
+  return out;}
+/* What the shared plane needs of each aircraft: Acspecs' top speed, cruise and climb, and from the flight model's file
+   the weight, wing, span, power, the stall (the wing section's most lift, less the model's own factor), the rotary
+   engine's gyroscope and twist, and how fast it rolls, pitches and yaws. foils: name -> the section's bytes (rb.vol). */
+function flightSpecs(acBytes,fmBytes,foils){const S=specs(acBytes),FM=fmBytes?flight(fmBytes):[],cache=new Map();
+  const foil=i=>{const n=FOILS[i];if(!n||!foils)return null;if(!cache.has(n)){const y=foils.get?foils.get(n):foils[n];cache.set(n,y?airfoil(y):null);}return cache.get(n);};
+  const med=a=>{const s=a.filter(x=>x>0).sort((x,y)=>x-y);return s.length?s[s.length>>1]:1;};
+  const scouts=FM.map((m,i)=>m&&S[i]&&S[i].top>60?m:null),el=m=>(m.tail.up+m.tail.down)/2*m.tail.area*m.tail.arm/(m.wing.areaOuter+m.wing.areaInner),ru=m=>(m.fin.left+m.fin.right)/2;
+  const mel=med(scouts.map(m=>m?el(m):0)),mru=med(scouts.map(m=>m?ru(m):0));
+  return S.map((x,i)=>{const m=FM[i];if(!m||!(x.top>0))return x;const w=m.wing,area=w.areaOuter+w.areaInner,f=foil(w.foil);
+    /* rolling: the ailerons' turning of the outer wing against the whole wing's resistance to rolling, at cruising speed */
+    const helix=(w.aileron[0]+w.aileron[1])/2*Math.PI/180*w.areaOuter*w.armOuter/(w.areaOuter*w.armOuter*w.armOuter+w.areaInner*w.armInner*w.armInner);
+    return Object.assign(x,{weight:m.weight,wingArea:area,span:w.span,power:m.power,clmax:(f?f.clmax:1.5)*(w.lift>0?w.lift:1),stallAngle:f?Math.min(22,f.clmaxAt-f.zero):16,
+      dihedral:w.dihedral,gyro:m.authentic?m.engine.gyro*.3:0,torque:m.authentic?m.engine.torque:0,
+      roll:Math.max(.4,Math.min(1.6,helix*x.cruise*1.4667/1.6)),pitch:Math.max(.6,Math.min(1.5,Math.sqrt(el(m)/mel))),yaw:Math.max(.5,Math.min(2,ru(m)/mru)),authentic:m.authentic});});}
+const api={terrain,ground,fitGeo,specs,flight,flightSpecs,airfoil,FOILS,plane,UNIT,STEP,heightOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBFly=api;
 })(typeof window!=='undefined'?window:globalThis);

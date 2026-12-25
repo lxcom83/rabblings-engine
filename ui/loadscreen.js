@@ -76,7 +76,8 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   if(!useMods){q('.rl-s2').hidden=true;q('.rl-nomod').textContent=cfg.modsNote||'Mods for this game come later.';}
   function add(list){let n=0,m=0;for(const it of list){const p=(it.path||it.file.webkitRelativePath||it.file.name).replace(/\\/g,'/');
       if(useMods&&/(^|\/)MODS?\//i.test(p)){modSources.push({path:p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,''),size:it.file.size,read:async()=>new Uint8Array(await it.file.arrayBuffer())});m++;continue;}
-      const P=p.toUpperCase();if(byPath.has(P))continue;byPath.set(P,it.file);all.push({file:it.file,path:p});const b=base(p);if(!files.has(b))files.set(b,it.file);n++;}
+      const P=p.toUpperCase();if(byPath.has(P)){if(byPath.get(P)===it.file)continue;const i=all.findIndex(x=>x.path.toUpperCase()===P);if(i>=0)all.splice(i,1);}   /* the same name chosen again: the later file is the one kept in the list (a mod chosen after its game) */
+      byPath.set(P,it.file);all.push({file:it.file,path:p});const b=base(p);if(!files.has(b))files.set(b,it.file);n++;}
     if(m)modNote=['Mods found in your game folder are offered below.'];
     refresh();if(m)loadMods();return n;}
   /* a game that arrives zipped, or several games in one zip: opened here and read like a folder. What is plainly not the game is passed over */

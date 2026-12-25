@@ -1,0 +1,223 @@
+/* Rabblings Engine: Red Baron 3D, the cockpit's instruments and looking about. Our own code, written from the game's files.
+   Nothing of the game is stored here: the panels, the dials and their places come from the player's own copy, in the page.
+
+     RabRBPit.panel(bytes)      -> [{id, nation 'f'|'g'|'a', kind, name, x, y, sx, sy}]   PANEL?? .DAT: one instrument a record
+     RabRBPit.cockpits(bytes)   -> Map plane id -> {panel, wing, wnd, dd, gun, gun2, sights, dol, dor, winm}   cockpit.dat
+     RabRBPit.pictures(nation, kind) -> the game's picture names for an instrument (face first, then any moving part)
+     RabRBPit.angle(kind, value, nation) -> where a needle points, degrees clockwise from twelve (our reading of the dials)
+     RabRBPit.fly({...}), .frame(dt, state), .hide()   the page's hooks (rbmain.js): build, draw each frame, put away
+
+   The game draws its instruments in 2D: a dashboard picture (gdd, add, fdd: German, Allied, French) with each dial's
+   picture set on it at the place its panel file gives, and the needles drawn over them. Here that panel is drawn on a
+   canvas and set in the 3D cockpit, just under the eye where the game puts it, so looking down shows all of it.
+   The needles' sweeps are read by eye from the dials' own numbers; the engine's rpm, the fuel, the oil and the heat are
+   ours (the game's engine model is not read yet). See FORMATS.md, "Cockpit instruments". */
+(function(root){
+'use strict';
+const U32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0,I32=(b,o)=>b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24,U16=(b,o)=>b[o]|b[o+1]<<8;
+const str=(b,o,n)=>{let e=o;while(e<o+n&&b[e])e++;return String.fromCharCode(...b.subarray(o,e));};
+/* the seventeen instruments every side has, in the panel files' order (French 2k, German 2k+1, Allied 34+k), as the
+   game's own instrument classes name them; then the Allied (100 to 104) and German (105 to 107) fittings */
+const KINDS=['clock','altimeter','sensitive altimeter','airspeed','tachometer','small tachometer','climb','temperature','fuel',
+  'slip','bank','compass','real compass','vertical compass','horizon','oil','g meter'];
+const EXTRA={100:'blip switch',101:'magneto',102:'bubble',103:'plaque',104:'plaque 2',105:'clamp',106:'blip switch',107:'switch'};
+const EXTRA_PIC={100:'al-blip',101:'al-magn',102:'al-bubl',103:'al-plaq',104:'al-plaq2',105:'gl-clmp',106:'gl-blip',107:'gl-swtc'};
+function which(id){if(id>=100)return {nation:id<105?'a':'g',kind:id,name:EXTRA[id]||'fitting'};if(id>=34)return {nation:'a',kind:id-34,name:KINDS[id-34]||'?'};
+  return {nation:id%2?'g':'f',kind:id>>1,name:KINDS[id>>1]||'?'};}
+/* a panel: the dated header (u16 count at 20, u16 record size at 22), records from 100 of five i32: the instrument, then
+   its picture's top left on the full 640 by 480 panel, then on the small one (-1 where it has none) */
+function panel(bytes){const b=bytes,n=U16(b,20),size=U16(b,22),out=[];if(size<20)return out;
+  for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size,id=I32(b,o),w=which(id);out.push(Object.assign({id,x:I32(b,o+4),y:I32(b,o+8),sx:I32(b,o+12),sy:I32(b,o+16)},w));}
+  return out;}
+/* cockpit.dat: a dated header (22 records of 204 bytes), records from 100: u32 plane, a 12-byte panel name (PanelG,
+   Panela, PanelF), then pictures as [12-byte name, i32 x, i32 y] ('0' for none): the top wing, the windscreen, the
+   dashboard, the gun, a second gun; two points (the guns' muzzles on the gun picture, our reading); the left and right
+   sides; two i32 (the second our guess: how far down the top wing reaches); a last picture (a lower wing); an i32 */
+function cockpits(bytes){const b=bytes,n=U16(b,20),size=U16(b,22),out=new Map();if(size<200)return out;
+  const pic=o=>{const name=str(b,o,12);return name&&name!=='0'?{name:name.toLowerCase(),x:I32(b,o+12),y:I32(b,o+16)}:null;};
+  for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;
+    out.set(U32(b,o),{plane:U32(b,o),panel:str(b,o+4,12),wing:pic(o+16),wnd:pic(o+36),dd:pic(o+56),gun:pic(o+76),gun2:pic(o+96),
+      sights:[[I32(b,o+116),I32(b,o+120)],[I32(b,o+124),I32(b,o+128)]].filter(p=>p[0]||p[1]),dol:pic(o+132),dor:pic(o+152),
+      wingDown:I32(b,o+176),winm:pic(o+180)});}
+  return out;}
+/* the pictures of an instrument, large panel, in feet and mph (the game also has metric dials: glm-altm and so on).
+   The German tachometers swap names with the others' (gl-rpm2 is the big one), as the game's own list of names does. */
+function pictures(n,k){if(k>=100)return [EXTRA_PIC[k]];const l=n+'l';
+  switch(k){case 0:return [l+'-clck'];case 1:return [l+'f-altm'];case 2:return n==='f'?['flf-altm']:[l+'-salt'];case 3:return [l+'f-arsp'];
+    case 4:return [n==='g'?'gl-rpm2':l+'-rpm'];case 5:return [n==='g'?'gl-rpm':l+'-rpm2'];case 6:return [l+'f-vrsp'];case 7:return [l+'-temp'];case 8:return [l+'-fuel'];
+    case 9:return [l+'-slip','ball'];case 10:return [l+'-slp2','ball2'];case 11:case 12:return [l+'-cmpfc','compas2'];case 13:return [l+'-gyro',l+'-gyfac'];
+    case 14:return n==='f'?['al-hztrm','al-hzinr']:[l+'-hztrm',l+'-hzinr'];case 15:return [l+'-oil'];case 16:return [l+'-gmtr'];}return [];}
+/* where a needle points, in degrees clockwise from twelve, read from the dials' own numbers */
+const lerpT=(t,v)=>{if(v<=t[0][0])return t[0][1];for(let i=1;i<t.length;i++)if(v<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]);}return t[t.length-1][1];};
+const TEMP=[[0,180],[30,215],[40,240],[50,270],[60,300],[70,325],[80,350],[90,390],[100,450],[110,490],[115,510]];
+function angle(k,v,n){const c=(x,a,b)=>Math.max(a,Math.min(b,x));
+  switch(k){
+    case 1:return c(v,0,15500)/1000*30;                                  /* Height: a thousand feet a twelfth of a turn, on to 15 */
+    case 2:return (c(v,0,99999)%1000)/1000*360;                          /* sensitive: one turn a thousand feet (the short hand below) */
+    case 3:return v<50?c(v,0,50)*.6:Math.min(358,30+(v-50)*3);           /* airspeed: 50 at one o'clock, 10 mph a twelfth, 160 at twelve */
+    case 4:case 5:return n==='g'?c(35+(v/100-4)*25,0,350):c((v-1600)*.15,-165,165);   /* German 4 to 16 hundred; the others 6 to 26 with 16 at twelve */
+    case 6:return 270+c(v/100*12,-170,170);                              /* climb: level at nine o'clock, 500 feet a minute a twelfth */
+    case 7:return lerpT(TEMP,v);                                         /* heat, degrees */
+    case 8:return 330-c(v,0,1)*285;                                      /* fuel: empty at eleven, full (200) at half past one */
+    case 15:return 270+(c(v,0,170)-40)*1.5;                              /* oil: 40 at nine, 100 at twelve, 160 at three */
+    case 16:return 270+c(v,-5,9)*18;                                     /* g: 0 at nine, a g a 1/20 of a turn */}
+  return 0;}
+
+/* the plane whose 3D cockpit a plane is flown from: its own (03 PP 8f00.dts in the newer form, with its list 9f00.dml), else
+   the first of cockpit.dat's planes of its side that has one. The Roland C.II's cockpit is the only one in the older form
+   (type 100, no material list); it has no cockpit.dat record either, and the 3D patch gives it no new one. Planes with no
+   cockpit at all (the bombers and two-seaters flown by the computer) take their side's too. */
+function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),ok=n=>{const b=files.get(hx(n)+'8f00.dts');return !!(b&&U16(b,0)===101&&files.has(hx(n)+'9f00.dml'));};
+  if(ok(id))return id;const C=files.get('cockpit.dat')?cockpits(files.get('cockpit.dat')):new Map();
+  for(const c of C.values()){const s=c.panel.slice(-1).toUpperCase()==='G'?'german':'allied';if(s===side&&ok(c.plane))return c.plane;}return id;}
+/* ---------------- the page's part: drawing and looking ---------------- */
+const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
+let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
+const api={get active(){return !!(st&&st.active);},fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
+function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
+  const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
+  let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
+  for(let i=0;i<p.w*p.h;i++){const k=p.px[i];if(!k)continue;d.data[i*4]=P[k*4];d.data[i*4+1]=P[k*4+1];d.data[i*4+2]=P[k*4+2];d.data[i*4+3]=255;
+    const x=i%p.w,y=(i/p.w)|0,dd=Math.hypot(x-cx,y-cy);if(dd>r*.4&&dd<r){sum+=P[k*4]+P[k*4+1]+P[k*4+2];cnt++;}}
+  g.putImageData(d,0,0);c.light=cnt?sum/cnt/3>110:true;c.px=p.px;return c;}
+/* our own plain dial, where the game's picture is missing */
+function ownDial(w,h,label){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),r=Math.min(w,h)/2-2;
+  g.fillStyle='#2b2b2b';g.beginPath();g.arc(w/2,h/2,r,0,7);g.fill();g.fillStyle='#e9e4d2';g.beginPath();g.arc(w/2,h/2,r*.84,0,7);g.fill();
+  g.strokeStyle='#222';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.beginPath();g.moveTo(w/2+Math.sin(a)*r*.7,h/2-Math.cos(a)*r*.7);g.lineTo(w/2+Math.sin(a)*r*.82,h/2-Math.cos(a)*r*.82);g.stroke();}
+  g.fillStyle='#222';g.font='bold '+Math.round(r*.28)+'px sans-serif';g.textAlign='center';g.fillText(label,w/2,h/2+r*.45);c.light=true;return c;}
+/* the plane's panel: which dashboard and which dials, from cockpit.dat and the PANEL files (or our own places for them) */
+async function fly(o){T=o.THREE;hide();api.setThr=o.setThr;lastFly=o;const files=o.files,by=o.by,pal=o.pal,side=o.side,id=o.id;
+  const cp=files.get('cockpit.dat')?cockpits(files.get('cockpit.dat')).get(id):null;
+  const letter=cp?cp.panel.slice(-1).toUpperCase():side==='german'?'G':'A';   /* PanelG, Panela, PanelF: the panel files are PANEL G|A|F then A|B|E */
+  const nation=letter==='G'?'g':letter==='F'?'f':'a',dd=cp&&cp.dd?cp.dd:{name:nation+'dd',x:0,y:nation==='g'?283:273};
+  let list=null;const pf=by&&by.get?by.get('PANEL'+letter+api.level+'.DAT'):null;
+  if(pf){try{list=panel(new Uint8Array(await pf.arrayBuffer()));}catch(e){list=null;}}
+  if(!list||!list.length)list=OWN.map(([k,x,y])=>({id:-1,nation,kind:k,name:KINDS[k],x,y,own:true}));   /* our own places: the game's panel files were not given */
+  const P=name=>{if(!st.pics.has(name))st.pics.set(name,img(files,by,pal,name));return st.pics.get(name);};
+  st={id,nation,cp,dd,list,pics:new Map(),letter,t:0,fuel:1,vs:0,gl:1,slip:0,temp:72,oil:100,last:null,lastV:null,comp:null,compV:0,clock:10*3600+(Math.random()*7200|0)};
+  st.dash=P(dd.name);for(const it of list){it.pics=pictures(it.nation,it.kind).map(P);if(!it.pics[0])it.pics[0]=ownDial(it.kind===0?68:86,it.kind===0?68:86,(KINDS[it.kind]||'').split(' ').pop().slice(0,5).toUpperCase());}
+  st.canvas=document.createElement('canvas');st.canvas.width=640*S;st.canvas.height=Math.max(310,(st.dash?st.dash.height:310))*S;st.g=st.canvas.getContext('2d');
+  const tex=new T.CanvasTexture(st.canvas);tex.minFilter=T.LinearFilter;tex.generateMipmaps=false;if(T.sRGBEncoding)tex.encoding=T.sRGBEncoding;
+  /* the panel in the camera's frame, half a metre ahead, sized as the game's 640 by 480 screen would be at 55 degrees */
+  const D=.5,H=2*D*Math.tan(o.camera.fov/2*Math.PI/180)*api.fit,ph=st.canvas.height/S/480*H,pw=640/480*H;
+  const mesh=new T.Mesh(new T.PlaneGeometry(pw,ph),new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));mesh.renderOrder=999;
+  mesh.position.set(0,H/2/api.fit-(dd.y+st.canvas.height/S/2)/480*H,-D);   /* scaled about the screen's top: the game's 2D panel then lies on its 3D cockpit's rim */
+  st.holder=new T.Group();st.holder.add(mesh);st.tex=tex;st.mesh=mesh;o.camera.add(st.holder);st.holder.visible=false;
+  look.yaw=look.pitch=look.ty=look.tp=0;look.quick=null;ui();}
+/* our own places, for a page given only the archives: six dials across the dashboard */
+const OWN=[[0,80,120],[1,165,80],[3,390,80],[4,470,115],[11,278,40],[6,240,200]];
+function hide(){if(st&&st.holder){if(st.holder.parent)st.holder.parent.remove(st.holder);st.mesh.geometry.dispose();st.mesh.material.dispose();st.tex.dispose();}st=null;showUI(false);}
+/* ---------- each frame ---------- */
+const v3=()=>new T.Vector3();let tmpQ=null,tmpE=null;
+function frame(dt,s){if(!st||!T)return;const me=s.me;if(!me)return;api.thr=me.throttle;tmpQ=tmpQ||new T.Quaternion();tmpE=tmpE||new T.Euler();
+  const pit=s.view==='cockpit';showUI(pit);st.holder.visible=pit&&!!s.pit&&api.showPanel!==false;   /* no 3D cockpit at all: no panel floating in the sky */
+  if(!s.paused&&dt>0)gauges(dt,s);
+  steer(dt,s);
+  if(pit){/* the camera turns with the look; the cockpit and the panel stay with the plane */
+    tmpE.set(look.pitch,look.yaw,0,'YXZ');tmpQ.setFromEuler(tmpE);s.camera.quaternion.copy(me.quat).multiply(tmpQ);
+    const inv=tmpQ.clone().invert?tmpQ.clone().invert():tmpQ.clone().inverse();st.holder.quaternion.copy(inv);
+    if(s.pit){s.pit.position.set(0,s.pitY,0).applyQuaternion(inv);s.pit.quaternion.copy(inv);}
+    st.t+=dt;if(st.t>1/30||!st.drawn){st.t=0;draw();st.tex.needsUpdate=true;st.drawn=true;}}
+  else if(s.pit){s.pit.quaternion.set(0,0,0,1);}}
+/* what the instruments read: speed, height, climb, heading, engine; the engine's figures are ours */
+function gauges(dt,s){const me=s.me,q=me.quat,fwd=v3().set(0,0,-1).applyQuaternion(q),up=v3().set(0,1,0).applyQuaternion(q),right=v3().set(1,0,0).applyQuaternion(q);
+  const vel=fwd.clone().multiplyScalar(me.speed);if(st.last){const dy=(me.pos.y-st.last.y)/dt;st.vs+=(dy*196.85-st.vs)*Math.min(1,dt*2);}st.last=me.pos.clone();
+  if(st.lastV){const a=vel.clone().sub(st.lastV).divideScalar(dt);a.y+=9.81;const gz=a.dot(up)/9.81,gx=a.dot(right)/9.81;
+    st.gl+=(Math.max(-5,Math.min(9,gz))-st.gl)*Math.min(1,dt*3);st.slip+=(Math.max(-1,Math.min(1,-gx))-st.slip)*Math.min(1,dt*3);}st.lastV=vel;
+  const on=!me.crashed&&!s.free,thr=on?me.throttle:0,vr=me.vmax?me.speed/me.vmax:0;
+  const top=st.nation==='g'?1450:1900,idle=on?520:0;st.rpm=on?idle+(top-idle)*(.72*thr+.28*Math.min(1.2,vr)):Math.max(0,(st.rpm||0)-dt*400);
+  st.fuel=Math.max(0,st.fuel-dt*thr/5400);st.temp+=((on?45+thr*40:15)-st.temp)*Math.min(1,dt*.05);st.oil+=((on?55+thr*55:0)-st.oil)*Math.min(1,dt*.8);st.clock+=dt;
+  const hd=(Math.atan2(fwd.x,-fwd.z)*180/Math.PI+360)%360;st.hd=hd;
+  /* the real compass swings and lags behind the turn; the ideal one does not */
+  if(st.comp===null)st.comp=hd;let e=((hd-st.comp+540)%360)-180;st.compV+=(e*3-st.compV*1.6)*Math.min(.1,dt);st.comp=(st.comp+st.compV*dt*10+360)%360;
+  st.bank=Math.atan2(right.y,up.y)*180/Math.PI;st.pitchDeg=Math.asin(Math.max(-1,Math.min(1,fwd.y)))*180/Math.PI;
+  st.alt=me.pos.y*3.2808;st.mph=me.speed/0.44704;}
+/* ---------- the panel's picture ---------- */
+function needle(g,x,y,a,len,light,w){const r=(a-90)*Math.PI/180,c=Math.cos(r),s=Math.sin(r);g.save();g.translate(x,y);g.rotate(r);
+  g.fillStyle=light?'#141414':'#e8e2c4';g.strokeStyle=light?'#000':'#6b6650';g.lineWidth=.6;g.beginPath();g.moveTo(-len*.18,-w*.8);g.lineTo(len,0);g.lineTo(-len*.18,w*.8);g.closePath();g.fill();
+  g.beginPath();g.arc(0,0,w*1.2,0,7);g.fill();g.restore();void c;void s;}
+function draw(){const g=st.g,W=st.canvas.width,Hh=st.canvas.height;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,Hh);g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=true;
+  if(st.dash)g.drawImage(st.dash,st.dd.x||0,0);
+  for(const it of st.list){const p=it.pics[0];if(!p)continue;const x=it.x,y=it.y,w=p.width,h=p.height,cx=x+w/2,cy=y+h/2,k=it.kind,R=Math.min(w,h)*.5;
+    if(k===11||k===12){/* the card seen through the window: the strip compas2, 175 of its columns to a turn, N at 0, numbers falling to the right */
+      const strip=it.pics[1],hd=k===12?st.comp:st.hd;if(strip){let sx=((360-hd)%360)*175/360;if(sx<40)sx+=175;g.save();g.beginPath();g.arc(cx,y+h*.5,R*.72,0,7);g.clip();g.drawImage(strip,sx-R*.8,25,R*1.6,24,cx-R*.8,cy-R*.62,R*1.6,24);g.restore();}
+      g.drawImage(p,x,y);continue;}
+    if(k===13){const card=it.pics[1];if(card){const cw=cardWidth(card);g.save();g.translate(cx,cy);g.rotate(-st.hd*Math.PI/180);const s=(R*1.6)/cw;g.drawImage(card,0,0,cw,cw,-cw*s/2,-cw*s/2,cw*s,cw*s);g.restore();}g.drawImage(p,x,y);continue;}
+    if(k===14){horizon(g,it,cx,cy,R*.8);g.drawImage(p,x,y);continue;}
+    g.drawImage(p,x,y);
+    if(k===9||k===10){const ball=it.pics[1];const v=k===9?st.slip:Math.max(-1,Math.min(1,-st.bank/25));const bx=cx+v*w*.4,by=y+h*.55+Math.abs(v)*v*0-Math.abs(v)*h*.18*(k===10?1:.5);
+      if(ball)g.drawImage(ball,bx-ball.width/2,by-ball.height/2);else{g.fillStyle='#111';g.beginPath();g.arc(bx,by,3,0,7);g.fill();}continue;}
+    if(k>=100)continue;
+    const L=p.light,len=R*.74;
+    if(k===0){const t=st.clock%43200;needle(g,cx,cy+clockDrop(it),t/43200*360,len*.55,L,2);needle(g,cx,cy+clockDrop(it),(t%3600)/3600*360,len*.85,L,1.5);continue;}
+    if(k===2&&it.nation!=='f'){needle(g,cx,cy,angle(2,st.alt),len*.85,L,1.5);needle(g,cx,cy,(Math.max(0,st.alt)%10000)/10000*360,len*.55,L,2);continue;}
+    const val={1:st.alt,2:st.alt,3:st.mph,4:st.rpm,5:st.rpm,6:st.vs,7:st.temp,8:st.fuel,15:st.oil,16:st.gl}[k];if(val===undefined)continue;
+    needle(g,cx,cy,angle(k===2?1:k,val,it.nation),len,L,1.6);}   /* the French fit their ordinary altimeter for the sensitive one */
+  throttleLever(g);
+  /* soften the picture's square edges into the 3D cockpit around it */
+  g.globalCompositeOperation='destination-out';const E=34,hh=Hh/S;for(const [x0,x1] of [[0,E],[640,640-E]]){const gr=g.createLinearGradient(x0,0,x1,0);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(Math.min(x0,x1),0,E,hh);}
+  {const gr=g.createLinearGradient(0,hh,0,hh-14);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,hh-14,640,14);}g.globalCompositeOperation='source-over';}
+const clockDrop=it=>it.pics[0].height>it.pics[0].width*1.15?it.pics[0].height*.12:0;   /* the Allied stop-watch hangs from its ring */
+function cardWidth(c){if(c.cw)return c.cw;const w=c.width,h=c.height,px=c.px;let x=10;for(;x<w;x++){let any=false;for(let y=0;y<h;y++)if(px[y*w+x]){any=true;break;}if(!any)break;}c.cw=Math.min(x,h);return c.cw;}
+/* the horizon: sky and ground turned with the bank and moved with the pitch, then the game's ring (the left of hzinr) */
+function horizon(g,it,cx,cy,r){const ring=it.pics[1];g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();g.translate(cx,cy);g.rotate(-st.bank*Math.PI/180);
+  const off=Math.max(-r,Math.min(r,st.pitchDeg/30*r));g.fillStyle='#bfd0ec';g.fillRect(-r*2,-r*2,r*4,r*2+off);g.fillStyle='#3a3530';g.fillRect(-r*2,off,r*4,r*2);
+  g.strokeStyle='#e8e8d0';g.lineWidth=1;g.beginPath();g.moveTo(-r,off);g.lineTo(r,off);g.stroke();
+  if(ring){const cw=cardWidth(ring),s=(r*2.05)/cw;g.drawImage(ring,0,0,cw,cw,-cw*s/2,-cw*s/2,cw*s,cw*s);}g.restore();}
+/* the throttle, by the dashboard's right edge: our drawing, the game's is part of its 3D cockpit */
+function throttleLever(g){const t=api.thr!==undefined?api.thr:0,x=584,y0=200,y1=120,y=y0+(y1-y0)*t;g.fillStyle='rgba(20,16,10,.75)';g.fillRect(x-5,y1-6,10,y0-y1+12);
+  g.strokeStyle='#a08a58';g.lineWidth=2;g.beginPath();g.moveTo(x,y0+20);g.lineTo(x,y);g.stroke();g.fillStyle='#d8c08a';g.beginPath();g.arc(x,y,6,0,7);g.fill();}
+/* ---------- looking about: mouse drag, the right stick, two fingers, and quick looks by key or button ---------- */
+const QUICK={left:[Math.PI/2,0],right:[-Math.PI/2,0],back:[Math.PI,.15],up:[0,1.05],panel:[0,-.26],ahead:[0,0]};
+const KEYS={KeyJ:'left',Numpad4:'left',KeyL:'right',Numpad6:'right',KeyK:'back',Numpad2:'back',KeyI:'up',Numpad8:'up',KeyU:'panel',Numpad5:'panel'};
+function steer(dt,s){let ty=look.ty,tp=look.tp;const hk=Object.keys(held).filter(k=>held[k]).pop();look.pad=false;
+  const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads){if(!p||p.axes.length<4)continue;const ax=p.axes[2],ay=p.axes[3];if(Math.hypot(ax,ay)>.2){ty=-ax*2.6;tp=-ay*1.1;look.pad=true;}}
+  if(hk)[ty,tp]=QUICK[hk];else if(!look.pad&&look.quick)[ty,tp]=QUICK[look.quick];
+  const k=Math.min(1,dt*(look.drag?30:7));let dy=ty-look.yaw;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;look.yaw+=dy*k;look.pitch+=(tp-look.pitch)*k;
+  if(look.yaw>Math.PI)look.yaw-=Math.PI*2;if(look.yaw<-Math.PI)look.yaw+=Math.PI*2;st.active=s.view==='cockpit'&&!s.free;}
+function setQuick(q){look.quick=look.quick===q||q==='ahead'?null:q;look.ty=look.tp=0;mark();}
+function mark(){if(!uiEl)return;for(const b of uiEl.querySelectorAll('button[data-q]'))b.classList.toggle('on',look.quick===b.dataset.q);}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  addEventListener('keydown',e=>{if(!st||!st.active)return;const q=KEYS[e.code];if(q){held[q]=true;e.preventDefault();}});
+  addEventListener('keyup',e=>{const q=KEYS[e.code];if(q)held[q]=false;});
+  addEventListener('blur',()=>{for(const k in held)held[k]=false;});
+  const cvs=()=>document.getElementById('view');
+  addEventListener('pointerdown',e=>{if(!st||!st.active||e.pointerType!=='mouse'||e.target!==cvs())return;look.drag=[e.clientX,e.clientY];look.ty=look.yaw;look.tp=look.pitch;look.quick=null;mark();});
+  addEventListener('pointermove',e=>{if(!look.drag)return;const s=1.6/innerHeight*1.2;look.ty-=(e.clientX-look.drag[0])*s;look.tp=Math.max(-.7,Math.min(1.4,look.tp-(e.clientY-look.drag[1])*s));   /* as Free move's drag: left looks left, up looks up */look.drag=[e.clientX,e.clientY];});
+  addEventListener('pointerup',()=>{look.drag=null;});
+  /* two fingers anywhere look about; one finger stays the stick */
+  let two=null;const mid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
+  addEventListener('touchstart',e=>{if(!st||!st.active)return;if(e.touches.length>=2){two=mid(e.touches);api.twoFinger=true;look.ty=look.yaw;look.tp=look.pitch;look.quick=null;mark();}},{passive:true});
+  addEventListener('touchmove',e=>{if(!two||e.touches.length<2)return;const m=mid(e.touches),s=2.4/innerHeight;look.ty-=(m[0]-two[0])*s;look.tp=Math.max(-.7,Math.min(1.4,look.tp-(m[1]-two[1])*s));two=m;},{passive:true});
+  addEventListener('touchend',e=>{if(e.touches.length<2){two=null;api.twoFinger=false;}},{passive:true});}
+/* ---------- the buttons: quick looks, the panel, the gauges' set, a rudder for touch, the throttle shown ---------- */
+let uiEl=null,thrEl=null,rudEl=null,lastFly=null;
+function ui(){if(uiEl||typeof document==='undefined')return;
+  const css=document.createElement('style');css.textContent=`#pitui{position:fixed;left:8px;top:8px;flex-wrap:wrap;max-width:calc(100% - 350px);display:flex;gap:6px;z-index:4}
+#pitui button,#pitgauge{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 9px;font:13px system-ui,sans-serif;touch-action:none}
+#pitui button.on{background:#d8b25a;color:#201a0c}#pitthr{position:fixed;right:10px;bottom:150px;width:26px;height:120px;border:1px solid #5b6470;border-radius:6px;background:#151a20aa;z-index:4;touch-action:none;cursor:ns-resize}
+#pitthr i{position:absolute;left:2px;right:2px;bottom:2px;background:#d8b25a;border-radius:3px}#pitthr b{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font:11px monospace;color:#cde;text-shadow:0 0 3px #000;white-space:nowrap}
+#pitrud{position:fixed;left:calc(50% + 20px);bottom:8px;width:min(220px,calc(50% - 130px));height:34px;border:1px solid #5b6470;border-radius:17px;background:#151a20aa;z-index:4;touch-action:none;color:#cde;font:12px system-ui;text-align:left;padding-left:10px;box-sizing:border-box;line-height:34px}
+#pitrud i{position:absolute;top:3px;width:28px;height:28px;border-radius:50%;background:#d8b25a;left:calc(50% - 14px)}
+@media (orientation:portrait){#pitui{top:50px;max-width:calc(100% - 16px)}#pitrud{bottom:90px;left:calc(50% + 8px);width:calc(50% - 52px)}}@media (max-height:520px),(max-width:520px){#pitui button,#pitgauge{padding:5px 7px;font-size:12px}#pitui{gap:4px}}
+body.bare #pitui,body.bare #pitthr,body.bare #pitrud{display:none!important}#pitui[hidden],#pitthr[hidden],#pitrud[hidden]{display:none}`;document.head.append(css);
+  uiEl=document.createElement('div');uiEl.id='pitui';uiEl.hidden=true;
+  for(const [q,label,tip] of [['left','Left','Look left (hold J or 4 on the keypad; tap again to look ahead)'],['up','Up','Look up (hold I or 8)'],['back','Back','Look behind (hold K or 2)'],['right','Right','Look right (hold L or 6)'],['panel','Panel','Look down at the instruments (hold U or 5)'],['ahead','Ahead','Look ahead again. Drag the mouse, the right stick or two fingers to look about.']]){
+    const b=document.createElement('button');b.textContent=label;b.title=tip;b.dataset.q=q;b.onclick=()=>setQuick(q);uiEl.append(b);}
+  const gb=document.createElement('button');gb.id='pitgauge';const lv={A:'Few gauges',B:'Some gauges',E:'All gauges'};gb.textContent=lv[api.level];
+  gb.title='Which of the game\'s three panels: few, some or all of the instruments ';gb.onclick=()=>{api.level=api.level==='E'?'A':api.level==='A'?'B':'E';gb.textContent=lv[api.level];if(st&&lastFly){const L={...look};fly(lastFly).then(()=>Object.assign(look,L));}};uiEl.append(gb);
+  document.body.append(uiEl);
+  thrEl=document.createElement('div');thrEl.id='pitthr';thrEl.title='Throttle: drag up or down (keys + and -, or 1 to 0)';thrEl.innerHTML='<i></i><b>Throttle</b>';thrEl.hidden=true;document.body.append(thrEl);
+  const setT=e=>{const r=thrEl.getBoundingClientRect(),t=Math.max(0,Math.min(1,(r.bottom-e.clientY)/r.height));if(api.setThr)api.setThr(t);};
+  thrEl.addEventListener('pointerdown',e=>{try{thrEl.setPointerCapture(e.pointerId);}catch(_){}setT(e);e.preventDefault();});thrEl.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType!=='mouse')if(thrEl.hasPointerCapture(e.pointerId))setT(e);});
+  rudEl=document.createElement('div');rudEl.id='pitrud';rudEl.title='Rudder: slide left or right (Q and E keys, or the gamepad\'s shoulder buttons)';rudEl.innerHTML='Rudder<i></i>';rudEl.hidden=true;document.body.append(rudEl);
+  let rx=null;const knob=rudEl.querySelector('i'),setR=v=>{api.rudder=v;knob.style.left='calc(50% - 14px + '+Math.round(-v*(rudEl.clientWidth/2-16))+'px)';};
+  rudEl.addEventListener('pointerdown',e=>{try{rudEl.setPointerCapture(e.pointerId);}catch(_){}rx=rudEl.getBoundingClientRect();setR(-Math.max(-1,Math.min(1,(e.clientX-(rx.left+rx.width/2))/(rx.width/2-16))));e.preventDefault();});
+  rudEl.addEventListener('pointermove',e=>{if(rx)setR(-Math.max(-1,Math.min(1,(e.clientX-(rx.left+rx.width/2))/(rx.width/2-16))));});
+  for(const ev of ['pointerup','pointercancel'])rudEl.addEventListener(ev,()=>{rx=null;setR(0);});}
+let shown=null;
+function showUI(on){if(!uiEl)return;const touch=matchMedia('(pointer:coarse)').matches;
+  if(shown!==on){shown=on;uiEl.hidden=!on;}rudEl.hidden=!(st&&touch);thrEl.hidden=!st||touch;   /* on touch the throttle slider shows it */
+  if(st&&api.thr!==undefined){thrEl.querySelector('i').style.height=Math.round(api.thr*100)+'%';thrEl.querySelector('b').textContent=Math.round(api.thr*100)+'%';}}
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBPit=api;
+})(typeof window!=='undefined'?window:globalThis);
