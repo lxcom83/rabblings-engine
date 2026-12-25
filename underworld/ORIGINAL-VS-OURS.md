@@ -1,6 +1,25 @@
 # Ultima Underworld I and II: the originals against ours
 
-Release built against: the GOG copy (game.gog, one CD image holding both games: UW and UW2 folders). The originals were run in DOSBox 0.74 beside ours. Updated 24 December 2026.
+Release built against: the GOG copy (game.gog, one CD image holding both games: UW and UW2 folders). The originals were run in DOSBox 0.74 beside ours. Updated 27 December 2026.
+
+## Where Underworld stands (27 December 2026, after the twenty-third pass)
+
+Is anything open? Yes, a short list, and none of it stops play: both games play to their endings in ours.
+
+Still different from the originals:
+- Looks: wall pictures seen very close at a steep slant are spread a little differently; a few places are one step darker or lighter (the level 1 doors with no light, the far wall on level 7); one raised square in the second game's Void is a few pixels off; the first game's intro does not hold 7 seconds on the last guard; the ice golem's see-through body is a little weaker.
+- Rules: a thrown thing does not bounce or slide where it lands; which worn piece takes a hit to the arms or legs is a guess; in the second game, spells over the third circle work on the first eight levels (the original seems to refuse them there) and skill raises were not compared.
+
+What a player would notice from the last pass (the code-reading list):
+- Creatures no longer stand still while they swing: they keep backing off, closing in or drifting, so fights move about more, and a creature can back right out of reach.
+- First game: the wand of Smite Undead (and Poison, Paralyze, Ally, Cause Fear) needs no pointing. It goes off at once at the first creature in the block of squares in front of you, and does nothing to one standing right beside you. A wand can be used about every second and a half, and may crack when its charges are gone.
+- First game: Sheet Lightning and Flame Wind strike squares ahead of the caster, for you and for the mages; a flame can burn you if you stand next to a struck square.
+- Letting a thing go over the 3D window: low in the window it is put down just ahead; higher up it is thrown and falls in an arc. Near a wall with a door in it you may be told "There is no space to drop that.", as in the original's first room.
+- Casting: a failed cast says "The incantation failed." and costs no mana; a bad one says "The spell backfires.", costs the mana and hurts, but never kills.
+- A hit lands on your head, body, arms or legs by how high it comes in, so a helm or leggings matter against the right attacks.
+- First game, level 7: a level gained there does not raise your mana until you leave.
+
+The full record of every pass follows.
 
 ## What was compared, and how
 
@@ -915,14 +934,21 @@ As in the earlier passes, the original also writes an opened door's record with 
 
 ## Cannot match, and why
 
-Things that still differ after this effort, with the reason each is left:
+Brought up to date in the twenty-third pass. Two kinds are kept apart: what cannot be matched, and what could be but is still open.
 
-1. **The wall-picture spread at close slants** (first game, a wall face a third of a square ahead and seen at a steep slant): the original bunches the picture toward the near end, as a renderer that is only partly true to depth does; ours is true to depth. Evenly spread rows, columns and 2 x 2 to 8 x 8 pieces were tried (thirteenth pass) and none fitted. Matching it needs the original's wall drawer in UW.EXE read; it shows only this close to a corner.
-2. **The no-light darkness at some places, the level 7 far wall, the level 65 raised square**: the light and the Void follow the programs' tables (SHADES.DAT, LIGHT.DAT, the whole-square reach), and over all the pairs no single change makes every place closer; the last two words of each SHADES.DAT row (DS:0549, 0547) were never followed. One to one and a half light steps at some places, a pixel or few at the raised square. Needs the light code read.
-3. **The last guard's 7 s hold in the intro**: captured twice with a Sound Blaster, speech and music; it is not the voice, not the music's end, and the film's own commands give no wait there. Ours does not hold. Needs the cut-scene player or the sound driver read.
-4. **The second game's see-through creatures' bodies** (the ice golem): drawn in ours as a fitted blend over what is behind (XFER.DAT's tables are colour-number tables, and ours draws in full colour); a little weaker than the original on the cave's blues. Matching it exactly would need ours to draw the window in colour numbers.
-5. **Dice**: where the original's dice fall the same way on every fresh start (the level 7 gazer's first step), ours' do not; the rules are the original's, the single outcome cannot be forced (the gazer's distance test is listed below as well).
-6. **The original's own records of opened doors** (flags 4-5, height 88-120 written into the save): not seen on the screen, ours keeps the closed door's values.
+Cannot be matched (or is not worth forcing):
+
+1. **The second game's see-through creatures' bodies** (the ice golem): drawn in ours as a fitted blend over what is behind (XFER.DAT's tables are colour-number tables, and ours draws in full colour); a little weaker than the original on the cave's blues. Matching it exactly would need ours to draw the window in colour numbers.
+2. **Dice**: where the original's dice fall the same way on every fresh start, ours' do not. The level 7 gazer is the plain case: its rules are now the program's (twenty-third pass, 1), the original's gazer backs out to 10 eighths in its first seconds every time, ours does so in about one fight in eight.
+3. **The original's own records of opened doors** (flags 4-5, height 88-120 written into the save): not seen on the screen, ours keeps the closed door's values.
+
+Could be matched, still open (all of them looks, none stops play):
+
+4. **The wall-picture spread at close slants** (first game, a wall face a third of a square ahead seen at a steep slant): needs the original's per-square routine and span drawers read (UW.EXE 0x21EBC and segment 5624); see the twenty-third pass, 8.
+5. **The light at a few places** (no light at the level 1 doors, the level 7 far wall: one to one and a half darkness steps) and **the level 65 raised square** (a few pixels): the same routines.
+6. **The last guard's 7 s hold in the first game's intro**: needs the cut-scene player or the sound driver read; ours does not hold.
+7. **A thrown thing's bounce and slide** where it comes down (about a quarter of a square), and your look up or down added to a throw's climb.
+8. **Which worn pieces stand for body places 1 and 2** (twenty-third pass, 4): ours' choice is a guess.
 
 ## Twenty-second pass: where this stopped (for the next agent)
 
@@ -992,6 +1018,65 @@ Only the first game's mage (creature 115: Sheet Lightning 11 times in 16, Flame 
 | What is shrugged off (0x25EAF) | common-object byte 8: magic by a roll of 0-2 under its low two bits; fire outright with bit 3 | - | the same |
 
 Tried in ours (z/mg.py, the mage on level 6 at 21, 8 from 23.5, 7.5): four casts in 30 s, 34 squares struck, a lightning took 23 and a flame 35 or more.
+
+### 3. Letting a thing go over the window: put down, thrown, or "There is no space to drop that." (both games)
+
+Read from UW2.EXE 0x296C9 (the pointer test 0x2929C, the point ahead 0x36AEE, the place test 0x2B161 with 0x2A4C5, 0x2A40F, 0x2AD4E, 0x2ABB8, 0x2B018) and the first game's same routines (UW.EXE 0x27AB5, 0x2776D, 0x38E1D, 0x29498); the flight from the motion step (UW.EXE 0x2B5DC, 0x2C9A0, 0x2DBD0). Tried on DOSBox in the second game's start room (z/lsq2.js reads the things back; z/ddrop2.py is the same drag under the debugger).
+
+| What | The original | Ours before | Now |
+|---|---|---|---|
+| Put down or thrown | by the pointer's rows above the window's bottom edge: under 42 (first game 37) it is put down; from there up it is thrown | second game: always "thrown" by a fitted distance; first game: thrown in the window's upper half | the original's (game.js letGo) |
+| Put down where | (your radius 2 + the thing's radius + 1) eighths of a square ahead, then 3 more: 7 eighths for a small thing (0.94 of a square to its middle, as measured in the twenty-second pass). BOTH places must pass the place test, else the words and it stays in the hand | 0.94 (second game) or 0.85 (first), only walls stopped it | the original's |
+| The place test | the thing's box must lie in open squares with the floor no more than the reach above; things about that can be bumped into (common-object byte 6 bit 0) and are not flat things lying still are boxes of their radius about their place, from their height to their height + tallness; one that overlaps in height blocks | walls only | placeFree |
+| The start room | from 19.3, 49.5 facing east and from 19.9 facing west, let go low: "There is no space to drop that." both times, the thing still the pointer. Under the debugger the test left by its "something is in the way" exit with one thing gathered, top 224, bottom 96: the SECRET DOOR in the north wall (19, 50; tall, radius 3, standing on the wall's line), whose box reaches 3 eighths into the room. The flat things on the floor (vest, boots, sack, scroll) are not counted at all | dropped it | refused from both places, as the original |
+| Thrown how | heading yours + (pointer across - half the window) x 5 / 13 + 1 256ths of a turn; climb (rows up - 64, first game 56) / 6 (+ your look up or down / 768, not ported); speed 15, which in the air is 15 x 47 256ths of a square a second; from 7 eighths ahead at your height + 19 + 2 x the climb. If that first place fails the place test it is put down instead | a straight line along the pointer's column | the original's |
+| The fall | each sixteenth of a second the climb goes down by one (the fall of -4 x the turn's 16 on a climb counted in 64ths): 4 squares a second each second; the climb itself is a quarter of a square a second a unit | creatures' thrown things: 0.1 x their speed; yours: none | 4 for both |
+| Where it ends | start room, let go at row 95 from 19.3: the thing lay at 166, 396 (in eighths), its own radius short of the east wall | - | 166, 396 |
+
+Open floor (level 4 at 57.5, 29.5 facing north, rows 130, 95, 60): the original 0.94, 2.19, 3.31 squares ahead; ours now 0.94, 1.94, 3.19 (before 0.94, 2.06, 3.31 by the fitted line). The original's thrown things also bounce and slide a little where they come down (0x2D6EF, 0x2DBD0, not ported), which is the quarter square.
+
+### 4. Where a blow or a missile lands on your body (both games)
+
+UW.EXE 0x2441A, called for a missile from 0x258CF (your bottom and top, the missile's bottom and top) and for a blow from the target finder 0x24876 (the probe's): the middle of what strikes against your bottom, middle and top. Under your bottom + 1: place 2. Over your top - 1: place 3. Below your middle: place 2 one time in two. At or above it: place 3 one time in three. Otherwise place 0 two times in three and place 1 one in three. The place picks one of the four armour bytes of the struck one's table row (0x24DB5). Ported for missiles and blows (game.js bodyPlace; before, a roll among six places). NOT found: which worn pieces fill your bytes 1 and 2 (the writer of the player's row was looked for and not found); ours takes body, gloves, leggings or boots (a coin toss), helm for 0 to 3.
+
+### 6. The Hallucination skill test, and the skill test itself (both games)
+
+The routine at "0140:0009" is the general skill test (UW2.EXE 0x34FF9, UW.EXE 0x3419C): skill less difficulty plus a roll of 0 to 30; over 28 a great success (2), over 15 a success (1), 3 to 15 a failure (0), 2 or under a bad failure (-1). Hallucination (0x9E5B0) tests your intelligence against 20 and takes hold unless the answer is 1 or 2: the same sum ours already used, so nothing changed there.
+
+The same routine is the rune cast's test, which ours had fitted, so that was ported too:
+
+| What | The original | Ours before | Now |
+|---|---|---|---|
+| The test | first game (0x78EC8): casting + 5 against twice the circle; second game (0x8D9E4): casting against three times the circle | casting + a die of 30 less three times the circle, 4 or more to pass | the original's |
+| A failure | "The incantation failed." (212 / 227), no mana lost | "Casting was not successful." | the original's words |
+| A bad failure | "The spell backfires." (214 / 229), the mana spent, and (half the circle) dice of eight off your vitality, never below 3 (0x34813) | half the time: a die of twice the circle, no mana lost | the original's |
+
+Also read and NOT ported (not on the list): the second game keeps spells over the third circle from working at all on its first eight levels (0x8DA24), and its skill-raise routine (0x9AF01: 1 or 3, + the stat / 13 or 9, + a roll, + two or three skill tests of the stat against 20, to 30 at most). Listed in the handoff.
+
+### 7. A level gained on level 7 (first game)
+
+UW.EXE 0x81305 does the sums when a level is gained or a skill raised: vitality 30 + level x strength / 5, mana (mana skill + 1) x intelligence / 8, load 20 x strength (ours' numbers already). On level 7 the new mana maximum is written to the kept-aside place (player block + 0xB0) and never to the flask, with no look at the orb's flag: with the orb standing your maximum stays 0 and the rise waits for you; with the orb broken the rise is not seen until the sum is next done on another level. Ours did the first already and now does the second too (game.js derive).
+
+### 8. The wall drawer, the light, and the intro's hold: what the code showed, and what is still open
+
+Read this pass (UW.EXE): the draw-list builders for a floor (0x21B4A) and a wall (0x21D1B), the square walk (0x21626) and the start of the per-square routine (0x21EBC, 641 lines, not read through).
+
+- **The two unread words of each SHADES.DAT row** (DS:0549 and 0547) are settled: they are compared with the square's own darkness step (the low four bits of the second byte of its entry in the 33-wide view map at DS:2890). At a step of 0547 or more the square is drawn with the small 16 x 16 pictures instead of the 32 or 64 ones; at 0549 or more it is drawn flat with no picture. The file's values are 16 and 16 (no light, a candle) or 16 and 15 (brighter lights), and a step is at most 15, which is black: so they change nothing that can be seen. Nothing to port.
+- **Each square carries one darkness step** in that map (0x21F13), by its whole-square distance from yours, as the earlier passes read. The smooth darkening along a face that the screenshots show (and that ours fits as 2 squares a step from 0.3 of a square behind the eye) is therefore made further down, in the per-square routine and the span drawers (segment 5624), which were NOT read. That is where the remaining light differences (the level 1 doors with no light, the level 7 far wall, one to one and a half steps) and the wall-picture spread at close slants and the level 65 raised square come from. They can be done in a browser; they are open because the routines were not read through, not because they cannot be matched.
+- **The intro's 7-second hold**: not looked at this pass.
+
+## Twenty-third pass: where this stopped (for the next agent)
+
+- Done, in the list's order: 1 the gazer's distance (settled: no second standing distance; the walk through a swing, the step's entry, the side step, the eight headings), 2 Smite Undead (the earlier result corrected; the block ahead, no mark, the wand's rules), 3 letting go over the window (put down, thrown, refused; the place test; the fall), 4 where a blow or missile lands, 5 Sheet Lightning and Flame Wind for you and for the mages, 6 the skill test (Hallucination confirmed, the rune cast ported), 7 the level gained on level 7. Commits on g-underworld after 2d5da7e: 1e94443, 6e3821a, 325d4f9, 68d1b33, 79756b2, 81b0810 and the notes after them. `node tests/underworld.js` and `node tests/shared.js` pass. No shared file was changed.
+- NOT done: 8. Only the two SHADES.DAT words were settled (they change nothing seen). The wall-picture spread, the light at the level 1 doors and the level 7 far wall, the level 65 raised square and the intro's hold are as they were. To go on: read UW.EXE 0x21EBC through (the per-square routine: its entry in the view map at DS:2890, 0x42 bytes a row of 33 words, byte 0 flags, byte 1 low four bits the darkness step) and then the span drawers it feeds through the draw list at DS:7452 (the list's words: 0x3E set picture and step, 0x36 a floor with four corner heights, 0xA0 / 0xA2 a wall, 0xB0 / 0xB2 ends); the drawers are in segment 5624 (file 0x59440 on).
+- Is anything open? Yes. For a player: nothing that stops play; ours plays both games to their endings. Still different in looks: items 4 to 6 of "Cannot match, and why". Still different in rules, small: items 7 and 8 there, and these, read this pass but not on the list and not ported:
+  1. The second game keeps spells over the third circle from working on its first eight levels (UW2.EXE 0x8DA24: the level number less 1, over 8, is 0, and the circle is over 3: it goes straight to "Casting was not successful."). Ours lets them work there. Worth a look on DOSBox before porting.
+  2. The second game's skill raise (UW2.EXE 0x9AF01): 3 for a new skill or 1 for one you have, + the governing stat / 9 or 13, + a roll of 0-2 or 0-1, + three or two skill tests of the stat against 20; 30 at most. Ours' raise was not compared with it.
+  3. The first game's Confusion (class 6 number 3: up to three dice of four creatures of the block ahead, goal 2 and attitude 1, 0x34D13) and Reveal (0x34963) were not ported to the block; Cause Fear and Mass Paralyze share one callback that sets the flee goal (0x34D2F).
+  4. The second game's own block routine for area spells (UW2.EXE 0x9DF43 to 0x9DDFF, a 7-byte row a spell at DS:1B0C: callback, count, distance, half-width) was not followed; ours' second-game Smite Undead, Sheet Lightning and Flame Wind are as before.
+  5. A thing that falls short of its mark: the original's missiles from creatures use the same fall (4 squares a second each second); with ours' aim rule (the climb + eighths x 3 / speed, read earlier) a thrower's stone now comes down sooner than before. Not re-timed on DOSBox.
+- Corrections to earlier notes: the twenty-second pass's "the first game's Smite Undead waits for a creature" was wrong (a badly made test wand); the twenty-first pass's "speed 1 is 47 256ths" is 41 on the level; x.py had the second game's header size written in and gave wrong addresses when pointed at UW.EXE (fixed; x1.py is the same file with the first game's data segment helper).
+- Ways that work (new): `EXE=/home/claude/dos/UW/UW.EXE python3 /tmp/underworld/u/x1.py f|d|x ...` and `python3 /tmp/underworld/u/x.py ...` (second game) now follow far calls made from overlays (the segment table, FORMATS.md) and list overlay callers with `x`. `python3 /tmp/underworld/z/dwand.py 'seg:off ...' '[["c",x,y,button,hold s,wait s]]' prefix seconds` runs the first game under the debugger from a save (SRC=dir, POSE="x y z yaw level") with slow clicks, printing the stack at each stop; z/ddrop2.py does a pack drag in the second game the same way. A game under the debugger with stops set runs about forty times slower: hold a button for 5 s or it is not seen. p/mkpack.py makes a working wand only with the spell record as [288, charges, 512 + spell, "qE"]. A thing still in the hand stops the original from saving (no SAVE2 appears): that alone shows a drop was refused.
 
 ## What was not compared
 
