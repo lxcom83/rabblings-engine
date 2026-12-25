@@ -12,7 +12,8 @@
      RabRBLook.dress(THREE, land)  called by rbfly.js for each map's ground (flight/land.js): from then on, every frame
                                    the ground is drawn, its pieces are kept up with the camera and the look is put on
    The page is not asked to call anything each frame: a mesh that draws nothing rides in the ground's group, and three.js
-   tells it before each frame (onBeforeRender), which gives the renderer, the scene and the camera. A second one in the
+   tells it as each frame is drawn (onBeforeRender), which gives the renderer, the scene and the camera; the work is
+   then done straight after that frame. A second one in the
    scene puts the page's own lights back when no map is on show (the hangar). */
 (function(root){
 'use strict';
@@ -46,7 +47,7 @@ function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial(
  {float dist=length(vWp-uCam),near=1.-smoothstep(200.,1600.,dist),mid=1.-smoothstep(2500.,11000.,dist);
   vec3 a=texture2D(uDet,vWp.xz*.0083).rgb,c=texture2D(uDet,vWp.zx*.00047).rgb;
   vec3 col=diffuseColor.rgb;float lum=dot(col,vec3(.3,.59,.11)),g=(a.r-.5)*.6*mid+(c.b-.5)*.3;
-  if(near>.01){vec3 b=texture2D(uDet,vWp.zx*.055+a.gb*.15).rgb;g+=(b.g-.5)*1.05*near;col*=1.-smoothstep(.6,.76,b.r)*.16*near;}
+  if(near>.01){vec3 b=texture2D(uDet,vec2(vWp.x*.0331+vWp.z*.0191,vWp.z*.0331-vWp.x*.0191)+a.gb*.22).rgb;g+=(b.g-.5)*1.05*near;col*=1.-smoothstep(.6,.76,b.r)*.16*near;}
   col=mix(vec3(lum),col,1.08)*(1.+g*(1.1-.5*lum));
   float cs=smoothstep(.5,.68,texture2D(uDet,(vWp.xz+uRab.xy)*.000083).r);col*=1.-cs*uRab.z;
   diffuseColor.rgb=max(col,vec3(0.));}`);};
@@ -66,10 +67,12 @@ function beyond(THREE,land){const [w,d]=land.size,R=260000,P=[],quad=(x0,z0,x1,z
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.y=-1;m.name='rb-beyond';return m;}
 
 function dress(THREE,land){const S={land,THREE,classic:land.material,rab:null,U:{value:new THREE.Vector4(0,0,.3,0)},CAM:{value:new THREE.Vector3()},sky:null,far:null,state:''};lands.push(S);
-  land.group.add(hookMesh(THREE,(renderer,scene,camera)=>frame(S,renderer,scene,camera)));return S;}
+  /* told while the frame is being drawn; the work is done just after it, because a piece swapped or thrown away while
+     three.js is in the middle of drawing is missing from that frame (its buffers are gone, its replacement not yet listed) */
+  land.group.add(hookMesh(THREE,(renderer,scene,camera)=>{if(S.due)return;S.due=true;Promise.resolve().then(()=>{S.due=false;if(land.group.parent)frame(S,renderer,scene,camera);});}));return S;}
 function frame(S,renderer,scene,camera){S.renderer=renderer;const THREE=S.THREE,land=S.land,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
-  if(!rootHook){rootHook=hookMesh(THREE,()=>{for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.rab)L.rab.dispose();}
-      if(!lands.some(L=>L.land.group.visible&&L.land.group.parent))restore(scene);});scene.add(rootHook);}
+  if(!rootHook){rootHook=hookMesh(THREE,()=>{Promise.resolve().then(()=>{for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.rab)L.rab.dispose();}
+      if(!lands.some(L=>L.land.group.visible&&L.land.group.parent))restore(scene);});});scene.add(rootHook);}
   const sky=on('sky'),ground=on('ground'),want=(sky?'s':'')+(ground?'g':'');
   if(scene.fog&&scene.fog!==myFog)pageFog=scene.fog;
   if(want!==S.state||dirty){S.state=want;dirty=false;

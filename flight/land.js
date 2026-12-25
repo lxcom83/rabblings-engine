@@ -18,7 +18,8 @@
    colours and its own smaller copies, so pictures never run into each other; a piece is one draw, and pieces out of
    sight or beyond far are not drawn at all. Pieces are made as the plane comes near and dropped when far behind.
    A piece's edge has a short skirt hanging from it, which closes the hairline gaps where a finer piece meets a coarser one.
-   heightAt follows the same triangles the fine ground is drawn with, wherever the plane is. */
+   heightAt follows the same triangles the fine ground is drawn with, wherever the plane is.
+   Call update between frames, never from inside a draw: a piece thrown away mid-draw is missing from that frame. */
 (function(root){
 'use strict';
 const sub=(uv,u0,v0,d)=>{const at=(U,V)=>[uv[0][0]*(1-U)*(1-V)+uv[1][0]*U*(1-V)+uv[2][0]*U*V+uv[3][0]*(1-U)*V,uv[0][1]*(1-U)*(1-V)+uv[1][1]*U*(1-V)+uv[2][1]*U*V+uv[3][1]*(1-U)*V];
@@ -92,7 +93,7 @@ function build(THREE,o){const n=o.n,nd=o.nd,cell=o.cell,CH=o.chunk||16,cx=Math.c
         if(c.lod===0&&d<NEAR*1.15)lod=0;else if(c.lod===1&&lod===2&&d<MID*1.1)lod=1;else if(c.lod===2&&lod===1&&d>MID*.92)lod=2;else if(c.lod===1&&lod===0&&d>NEAR*.9)lod=1;}
       if(lod===0&&!hasFine(c))lod=1;if(lod===2&&!o.square2)lod=1;
       if(lod!==c.lod)want.push([d,c,lod]);}
-    if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const [d,c,lod] of want){if(left<=0&&c.mesh)continue;if(left<=-40)break;   /* ground not yet there is made at once, up to a point */
+    if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const [d,c,lod] of want){if(left<=0&&c.mesh)continue;   /* ground not yet there is made at once; a change of detail can wait its turn */
         const had=!!c.mesh;drop(c);c.mesh=make(c.i,c.j,lod);c.lod=lod;group.add(c.mesh);live++;left-=lod===0?2:had?1:.25;}}
     return want.length;}
   function setMaterial(m){material=m;for(const c of chunks)if(c.mesh)c.mesh.material=m;}
