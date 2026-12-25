@@ -6,7 +6,8 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 | File | What it does | Global |
 |---|---|---|
 | `plane.js` | One plane in the air: thrust, drag, climb, stall, bank-and-turn, landing or crashing on the ground | `RabFlyPlane` |
-| `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke, enemy pilots (pursuit, bursts, breaking away), won or lost | `RabFlyFight` |
+| `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke; AI pilots on any side (pursuit of the nearest enemy, bursts, breaking away, keeping station on a leader, flying a route, rear gunners, balloons on their cables), won or lost | `RabFlyFight` |
+| `mission.js` | A mission's game-neutral parts: ground targets that take damage (boxes, strengths), rounds and bombs on them, flak, fires and smoke, each plane's tally | `RabFlyMission` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
 
 ## What a new flight game brings
