@@ -546,12 +546,14 @@ class Game{
   rangedTurn(n,m){const raw=this.craw(n);if(!raw)return false;const P=this.P,ch=raw[0x2d]>>1,t=this.w.tile(n.fx,n.fy),nomagic=!!(t&&t.nomagic);
     const dx=Math.floor(P.x)-Math.floor(n.fx),dy=Math.floor(P.y)-Math.floor(n.fy),d2=dx*dx+dy*dy;
     const held=!this.G.uw2&&this.no===6&&!P.orb&&raw[9]===0x13;n.keep=(raw[0x2d]&1)&&!held?4:1;
+    /* turned to you: its heading in eighths (n.h8, stepped in stepNpcs) within one eighth of the way to you */
+    const facing=()=>{if(n.h8===undefined)return true;const w=Math.round(((Math.atan2(P.x-n.fx,P.y-n.fy)%TAU)+TAU)%TAU/(Math.PI/4))&7,r=(w-n.h8+8)&7;return r===0||r===1||r===7;};
     const start=slot=>{let f=6;try{const cr=this.G.crit&&this.G.crit.get(n.id&63);if(cr&&cr.anim){const l=cr.anim(slot?'cast':'shoot',4);if(l&&l.length)f=l.length;}}catch(e){}
       n.cast={slot,c:0,f};n.act=slot?'cast':'shoot';n.t=0;};
     if(ch>0){if(raw[0x2c]!==0xff&&rnd(256)<ch&&!nomagic&&!held){start(3);return false;}
       if(!(raw[0x2d]&1)||nomagic||held||d2>=64||!this.sees(n))return false;
-      if(ch>rnd(128))start(rnd(16)<11?1:2);return true;}
-    if(raw[0x20]>>5===1){if(d2>=16||!this.sees(n))return false;if(rnd(192)<=raw[6])start(0);return true;}
+      if(!facing())return true;if(ch>rnd(128))start(rnd(16)<11?1:2);return true;}
+    if(raw[0x20]>>5===1){if(d2>=16||!this.sees(n))return false;if(!facing())return true;if(rnd(192)<=raw[6])start(0);return true;}
     return false;}
   castTick(n,m){const c=n.cast,uw2=this.G.uw2;if(c.c===(uw2?3:4)){this.release(n,m,c.slot);if(!uw2){n.cast=undefined;n.act='idle';n.t=0;return;}}
     if(uw2&&c.c>=c.f-1){n.cast=undefined;n.wind=0;n.act='ready';n.t=0;}else c.c++;}
@@ -579,7 +581,7 @@ class Game{
      by 0.1 x its speed squares a second each second, fitted so that the lob lands (the original's fall was not read); where it
      lands on you is a roll, as for a blow. Before: every spell flew at 7 squares a second and a throw at speed x 9 / 22, started
      0.3 of a square ahead whatever stood there, and hurt by ours' own roll */
-  release(n,m,slot){const P=this.P,raw=this.craw(n),d=this.dist(n),a=Math.atan2(P.x-n.fx,P.y-n.fy),O=this.R.obj.get(n.id)||{height:20},d8=Math.hypot(P.x-n.fx,P.y-n.fy)*8;
+  release(n,m,slot){const P=this.P,raw=this.craw(n),d=this.dist(n),a=n.h8!==undefined?n.h8*Math.PI/4:Math.atan2(P.x-n.fx,P.y-n.fy),O=this.R.obj.get(n.id)||{height:20},d8=Math.hypot(P.x-n.fx,P.y-n.fy)*8;
     const launch=(row,extra)=>{const r=(this.G.obj.ranged||[])[row]||{},sp=r.speed||15;
       let climb=d8<1?(P.z>n.fz?15:-15):clamp(Math.trunc((P.z-n.fz)*32*4/d8),-15,15);if(!slot)climb+=Math.floor(d8*3/sp);
       const x=n.fx+Math.sin(a)*.875,y=n.fy+Math.cos(a)*.875,z=n.fz+(Math.floor((O.height||20)*5/6)+2*climb)/32;
@@ -644,7 +646,7 @@ class Game{
     return hear*4>d2?2:0;}
   strikePlayer(n,m,a,q){if(!a){a=this.pickAttack(m);if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
     const P=this.P,place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
-    const armour=()=>(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');let d;
+    const armour=()=>(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');let d,easyDone=false;
     if(!this.G.uw2||q!==undefined){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
       let back=(h8(P.yaw)-h8(n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy))+4)&7;if(back>4)back=8-back;
       const aim=(a.to_hit||0)+Math.trunc((m.to_hit||0)/2)+(fierce?rnd(6)+7:0)+back,s=aim-P.skills.defence+rnd(31);
@@ -654,6 +656,8 @@ class Game{
       /* the blow's strength q comes from fightTick (the table BLOW by how long the creature wound up); 100 if called without it */
       if(q===undefined)q=100;
       d=Math.floor(roll*q/128)+back-armour();
+      /* the first game the same: on Easy (player block + 0xB4) the damage left after armour is halved (UW.EXE 0x24E3F); ours had taken 0.6 of it */
+      if(!this.G.uw2&&P.easy&&d>0){d>>=1;easyDone=true;}
       /* the second game, read from UW2.EXE (the blow set up at 0x27549, to hit at 0x262F7, damage at 0x26543): the same sums as the
          first game's, and besides: on Easy (PLAYER.DAT 0x302) the damage left after armour is halved; and a blow that gets
          through the to-hit roll poisons when your poison is under the creature's and a roll of 0 to its poison + 5 is over
@@ -666,7 +670,7 @@ class Game{
       if(!k){this.ui.sound('miss');return;}
       d=die(a.damage)+Math.floor(m.level/2+(m.strength||0)/this.R.combat.spare_strength);if(k===2)d=Math.round(d*1.5);d-=armour();}
     if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
-    if(d>0){this.hurt(d,'blow');if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(20,P.poison+m.poison);}}else this.ui.sound('block');}
+    if(d>0){this.hurt(d,'blow',easyDone);if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(20,P.poison+m.poison);}}else this.ui.sound('block');}
   /* z given: the creature is put there, at that height, and nowhere else (a creature's Summon Monster) */
   spawn(id,x,y,att,z){const o=this.make(id);const m=this.R.mon.get(id)||{hit_points:10,level:1};o.npc={hp:m.hit_points,goal:5,gtarg:1,level:m.level,talked:0,attitude:att||0,xhome:Math.floor(x),yhome:Math.floor(y),hunger:0,whoami:0};const zz=z===undefined?this.P.z:z,f=this.w.stand(x,y,zz,.15,.4,.5,this.boxes(x,y));if(f===null&&z===undefined){x=this.P.x+.7;y=this.P.y;}this.put(o,x,y,f===null?zz:f);return o;}
 
@@ -690,7 +694,8 @@ class Game{
   missileHurt(s){const P=this.P,D=Math.max(2,s.power|0),place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
     let roll=0;for(let i=0;i<Math.floor(D/6);i++)roll+=die(6);if(D%6)roll+=die(D%6);
     let d=roll-((aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour'));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);
-    if(d>0){if(P.easy)d=Math.max(1,d>>1);this.hurt(d,'missile',true);}else this.ui.sound('block');}
+    if(d>0&&P.easy)d>>=1;   /* halved on Easy, as a blow (a 1 halves to nothing) */
+    if(d>0)this.hurt(d,'missile',true);else this.ui.sound('block');}
 
   /* ---------- traps and triggers ---------- */
   trigger(t,src,d){if((d|0)>60)return;const L=this.L,T=L.things,trap=T[t.link];this.ui.log('trigger '+t.id+' at '+t.quality+','+t.owner+' sets off '+(trap?trap.id:'nothing'));if(trap&&trap.id)this.trap(trap,t.quality,t.owner,src,(d|0)+1);
@@ -953,7 +958,7 @@ class Game{
         if(hostile&&d>2&&!n.far&&n.swing===undefined&&(g0===4||g0===8||n.npc.level===4)&&hx*hx+hy*hy>4*roam*roam){n.hunting=0;n.seen=false;n.hurt=0;n.stand=false;if(n.npc.goal===5&&n.g0!==undefined&&n.g0!==5)n.npc.goal=n.g0;}}
       const sp=m.speed/12*2.5;let tx,ty,go=0,jump=0;
       if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
-      else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
+      else if(hostile&&n.hunting>0){const reach=C.creature_reach,face0=n.face;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
         /* the original measures reach in whole eighths of a square (the two fine places), so ours does: seen on DOSBox under the
            debugger, the level 7 gazer at 39, 2 (fine 4, 2) and you at 39.5, 3.5 are 10 eighths apart, which is NOT under 10, so it
            does not bite; ours' unrounded distance had it at 9.5 and biting */
@@ -968,8 +973,12 @@ class Game{
                  place in whole eighths and rounds each move at random (0x2B7EA), so the step is a whole eighth 37 times in 100 */
               n.shufGo=n.shuf!==undefined&&rnd(1000)<367;}}else n.shuf=undefined;if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
           /* the first game the same (UW.EXE 0x19814, 0x198D9) */if(n.swing!==undefined);else if(d8<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d8>1.125){tx=P.x;ty=P.y;go=.4;}else if(n.shuf!==undefined&&n.shufGo){n.shufGo=false;tx=n.fx+Math.sin(n.shuf);ty=n.fy+Math.cos(n.shuf);go=.2;jump=.125;}}
-        else{/* out of reach: shoot, cast, or close in (rangedTurn) */n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&!n.cast){n.tick-=C.creature_tick;n.stand=this.rangedTurn(n,m);}
-          if(n.cast||n.stand||(n.keep===4&&d<=4)){if(!n.cast)n.act='ready';}else{tx=n.lx;ty=n.ly;go=1;}}}
+        else{/* out of reach: shoot, cast, or close in (rangedTurn). Standing off, it turns toward you an eighth of a turn each turn
+           (UW2.EXE 0x1A435, 0x1A22C) and keeps that heading in eighths (n.h8); a cast or throw that needs a line starts only within
+           an eighth of you and leaves along it (release), so it can miss by up to an eighth; walking sets the heading afresh */
+          const h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;if(n.h8===undefined)n.h8=h8(face0===undefined?n.face:face0);
+          n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&!n.cast){n.tick-=C.creature_tick;const df=(h8(n.face)-n.h8+8)&7;if(df)n.h8=(n.h8+(df<=4?1:7))&7;n.stand=this.rangedTurn(n,m);}
+          if(n.cast||n.stand||(n.keep===4&&d<=4)){if(!n.cast)n.act='ready';n.face=n.h8*Math.PI/4;}else{tx=n.lx;ty=n.ly;go=1;n.h8=undefined;}}}
       else{/* wander (wanderTurn), go to look at a noise, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;
         if(!still){if(n.wx!==undefined){n.wait=(n.wait||0)-dt;if(n.wait<=0||Math.hypot(n.wx-n.fx,n.wy-n.fy)<=.3)n.wx=undefined;else{tx=n.wx;ty=n.wy;go=.45;}}
           else{n.wt=(n.wt||0)-dt;if(n.wt<=0)this.wanderTurn(n,hostile);if(n.wgo){tx=n.fx+Math.sin(n.wh)*2;ty=n.fy+Math.cos(n.wh)*2;go=.45;}else if(n.wh!==undefined)n.face=n.wh;}}}
