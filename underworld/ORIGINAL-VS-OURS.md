@@ -686,6 +686,55 @@ Re-timed in ours (vitality every 3.5 s): level 4's skeletons from 39.5, 3.5: 35,
   6. A timed check of the first game's fights in the original by its own clock with the new 0.25 s (levels 2, 4 and 7), since ours is now on the slow side on level 4.
 - Then the playthrough list as in the eighteenth pass's handoff (talks in worlds 2-9, pack places, "no space to drop", levers on levels 25 and 33, the first game's Smite Undead wand, worlds 2-9 re-check, the leftovers, the final check).
 
+## Twentieth pass (26 December 2026): creature behaviour read from both programs (shooting and casting, kin, noise, the chase, wandering, what a blow picks)
+
+How: UW2.EXE and UW.EXE read from the files with /tmp/underworld/u/x.py and x1.py (file offsets below; FORMATS.md has the full list of routines, table bytes and record fields found). The original was run only for the timings at the end (not under the debugger this pass). New tools in /tmp/underworld/f/: ctab.py (the creature table's shooting and casting bytes with names), sp.js (spell numbers to names), who.js (where the shooters and casters stand), lv.js, ocast.py (ours: stand off a creature and log its spells and throws), fser1c.py (the original first game: vitality against the game's own clock), ofight1.py (ours, the same fight).
+
+### The rules
+
+| What | The original | Ours before | Now |
+|---|---|---|---|
+| When a creature starts a spell or throw (UW2.EXE 0x1954A, 0x195D3, 0x1970E from the attack goal 0x18ED2 and the shoot goal 0x197D9; UW.EXE 0x19CA2, 0x19D4F, 0x19EAB from 0x19541 and 0x19F76) | each turn (0.25 s) that a creature after you is not in reach for a blow (10 eighths, or a square apart in height unless it flies). With a spell chance (table byte 0x2D >> 1): a roll of 0-255 under it casts the spell in byte 0x2C (if not 0xFF) with no line needed; otherwise, with the ranged flag (0x2D bit 0), not on a no-magic square, under 8 squares, a clear line and turned to you, it stands still and a roll of 0-127 under the chance casts byte 0x2A (11 in 16) or 0x2B (5 in 16). A thrower (byte 0x20 bits 5-7 = 1) under 4 squares with a line stands still and throws on a roll of 0-191 at or under its dexterity. With no line or too far it walks toward you. First game only: on level 7, while the orb stands, race 0x13 (the mages) does not cast | ours' own list of casters by name, a shot every 2.8 s within 7 squares | Ported (game.js rangedTurn); the level 7 orb rule is not kept (ours has no orb flag) |
+| When it leaves (UW2.EXE 0x1AE18; UW.EXE 0x1B75D, 0x1B813) | a picture state of its own with the swing's counter: it leaves on the turn the counter stands at 3 (second game) or 4 (first game), as a blow does; the first game's ends there, the second's on the picture's last frame | at once | Ported (castTick; uw.js gives the pictures as "cast" and "shoot"; view.js shows one picture a turn) |
+| What flies (UW2.EXE 0x9CA9C, 0x29556, 0x1A5D3) | a throw is object 16 + the missile number, at the ranged table's speed (byte 1), lobbed a little for the distance; a spell is the rune-spell of that number (or one of the second game's own from 0x40), aimed straight | a "magic" or "fire" shot by the creature's level | the right missile and spell; hurt and speed are ours' own scales (see the comment at rangedTurn); Mind Blast, Hallucination, Summon Monster, Tremor and the wisp's teleport do nothing yet |
+| Who casts what | first game: acid slug Acid; imp Magic Arrow; gazer Electrical Bolt; mages Electrical Bolt, Magic Arrow, Fireball, Sheet Lightning, Flame Wind, with Lesser Heal, Heal or Summon Monster as the no-line spell; fire elemental Fireball; trolls heal themselves; goblins 13 and 14 sling stones. Second game: acid slug and despoiler Acid Spit; imp Magic Arrow; yeti snowballs; brain creature Mind Blast and Hallucination; fire elemental and destroyer Fireball; reaper and gazer Lightning; liche Fireball, Flame Wind, Heal; human 27 Sheet Lightning, Flame Wind, Heal; humans 53-55 Lightning; fighter 46 throws bolts | mages, humans, gazers, liches, brains, imps | from the table |
+| Kin joining (UW2.EXE 0x1BA8A records the blow, 0x1B108 tests it; UW.EXE 0x1BA71) | for 2 s after you strike a creature, each other creature of its race whose distance from the struck one's square (squares across + squares down) is under its own hearing turns hostile, has noticed you and makes for the place | friendly creatures of the race within 5 squares | Ported (anger) |
+| Your noise (UW2.EXE 0x33147; UW.EXE 0x7DEA4) | worked out each frame; if under the noise you carry, that dies away one step each eighth frame; + 4 over 13 - sneak / 3 on a "time passes" frame (0x32B30) | no dying away | Ported (noiseStep), a step each half second (ours' frame length). The + 4 is there but nothing sets it: which acts go through 0x32B30 was not found |
+| Giving up the chase (UW2.EXE 0x19056; UW.EXE 0x1970E) | a creature after you makes for your square whether it sees you or not. It gives up only when you are more than 2 squares off, it was a wanderer before (goal 4), it was not struck from afar, and it is further from home than twice its roaming distance (table byte 0x1C, high half) | 6 s without a clear line | Ported (stepNpcs) |
+| Wandering (UW2.EXE 0x18815, 0x18C57) | restlessness (byte 0x1F low half) starts and stops it at the end of a picture loop; it walks straight, turning by up to an eighth now and then and a quarter when the way is shut; further from home than its roaming distance it walks home | a random spot near home every 2-8 s | Ported (wanderTurn); the picture loop is counted as four turns |
+| What a blow picks (UW2.EXE 0x25C3C; UW.EXE in 0x24876) | of the things touching the blow's point (never traps or triggers, never itself) the one nearest the attacker; a creature of its own side: thrown away; a door or thing: it takes the damage, halved by its toughness class, off its quality (0x27CF4) | you, unless a creature stood nearer the point | Ported (lands2, blow, strikeThing): doors break open at quality 0; other things only lose quality |
+
+### The first game's fights with the 0.25 s turn, timed (standing still, nothing worn, the start character; vitality from 35)
+
+The original by its own clock at each save (the clock runs on through a save: 5 s from one save to the next; the first save comes a few seconds after the game is loaded). Ours every 5 s from the start.
+
+| Place | Original (vitality at the first save, then every 5 s) | Ours now (vitality at 5, 10, 15, 20, 25 s) |
+|---|---|---|
+| Level 4, skeleton at 39, 2 from 39.5, 3.5 | 31, 27, 18, 10, 10; and 31, 19, 11, 11, 3, 1 | 35, 27, 20, 17, 12; 33, 31, 26, 22, 15; 33, 31, 24, 24, 7; 34, 34, 29, 26, 23 (8-11 swings in 25 s, 6-8 wounding): the same rate, about one point a second |
+| Level 2, two skeletons at 22, 4 from 22.5, 5.5 | 35, 32, 22, 22, 6; and 35, 33, 32, 32, 31, 31, 23 | 35, 35, 32, 31, 28, 28; 35, 35, 35, 35, 34, 34; and twice no loss in 30 s: the same slow, uneven start, ours slower to begin |
+| Level 7, gazer at 39, 2 from 39.5, 3.5 | 32 at the first save and 32 at every save for 30 s, twice. In the last save the gazer is after you (goal 5), one eighth further off than it began (10 eighths: just out of reach), in its casting state with the counter at 3 and its second spell (Electrical Bolt) chosen | 26, 24, 14, 11, 2 and dead at 21 s: ours' gazer stands at 1.06 squares and bites |
+
+The level 7 difference is open. By the rules read, the original's gazer at 10 eighths stands and casts; why its bolts did not hurt in 30 s was not found (a bolt flying over, or a cast that does not finish). Worth watching in the original with screenshots before changing ours. Linked doubt: the first game's cast leaves at counter 4, and the casting pictures of the acid slug, imp, trolls and wisp have only 4 frames; if the counter is held to the picture's last frame (as the second game's swing is), those never finish a cast in the original. Ours lets them.
+
+#### Twentieth pass: where this stopped (for the next agent)
+
+- Done: the six creature jobs of the nineteenth pass's list, as far as the table above says. Commits on g-underworld after a9e6307. Tests: `node tests/underworld.js` (also with each game's folder) and `node tests/shared.js` pass.
+- Left from the creature work, small:
+  1. The level 7 gazer (above): take the pair of screenshots in the original over 30 s from 39.5, 3.5 (z 3, facing south, level 7) and see whether bolts fly; then either stop ours' gazer closing in or make its bolts miss as the original's do.
+  2. Which acts are "loud" (set game.js `this.loud` for a second when known): break at UW2.EXE 2FBE:0350 (file 0x32B30) under d2.py and try a swing, a cast, a door.
+  3. The level 7 orb rule for mages (needs an orb flag in ours); Mind Blast and the other spells that do nothing yet; a strengthened door's store; breaking things other than doors.
+  4. A creature turns an eighth a turn toward you when wary or about to shoot (0x1A435); ours' creatures face you at once.
+- Then the playthrough list, unchanged, for a normal agent, in order:
+  1. Talks in worlds 2-9 of the second game (none compared yet): for each world, pick two people, play the same answers in the original (t/act2.py) and ours (ours1.py talk and ans), compare the words and the trade screen.
+  2. The pack keeping its own places (ours closes gaps when a thing is taken out): compare a pack of five with the middle one removed.
+  3. The "no space to drop" rule in the start room.
+  4. Levers 820 (level 25) and 951 (level 33): aim the click by the switch's height (the seventeenth pass's t/sw2.py and t/osw2.py).
+  5. The first game's Smite Undead wand: find the right spell link, then see whether it waits for a creature as the second game's does.
+  6. Worlds 2-9 re-check beyond one switch each: keys, doors, puzzles, Get, potions.
+  7. The leftovers: the wall-picture spread at close slants, the no-light darkness at the level 1 doors, creature light on the second game's lit squares, the level 7 far wall, the level 65 raised square, the guard's 7 s hold.
+  8. The final coverage check against the lists in this file.
+- Ways that work: all of the eighteenth pass's last paragraph. Besides: `python3 /tmp/underworld/f/ocast.py uw1|uw2 levelindex thing squares seconds` (ours' shooter or caster at range), `python3 /tmp/underworld/f/fser1c.py x y z yaw level saves gap` (the original first game by its own clock; it starts and closes its own DOSBox and Xvfb :33; the clock stops after about five saves, so keep runs to 30 s), `python3 /tmp/underworld/f/ofight1.py x y z yaw levelindex seconds gap tries [-v]` (ours). Restart ours' page server with `bash /tmp/underworld/t/rs.sh` after changing code.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
