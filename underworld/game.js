@@ -531,10 +531,9 @@ class Game{
      speed (OBJECTS.DAT 0x82, byte 1 of 3) and a spell at 30, aimed up or down at you, a missile lobbed a little for the distance
      (0x1A5D3). The spell numbers are places in the rune-spell list (under 0x40) or, in the second game, 0x40 + n for the
      creatures' own (0x48 Acid Spit, 0x49 the yeti's snowballs, 0x42 Mind Blast, 0x44 Hallucination).
-     Ours: the creature is always turned to you while it is after you, so the turning (an eighth a turn, 0x1A435) is not kept;
-     a missile's hurt is the ranged table's byte 0 and its speed is the table's x 9 / 22 squares a second, a spell's speed 7
-     (ours: the scale was not measured); spells do what ours' own spell of that number does (missile, wind, heal), anything
-     else nothing (Mind Blast, Hallucination, Summon Monster, Tremor, the wisp's teleport: see release). The first game's rule
+     Ours: the creature is always turned to you while it is after you, so the turning (an eighth a turn, 0x1A435) is not kept.
+     How a missile or spell leaves, flies and hurts, and what each spell does for a creature (Summon Monster, Mind Blast,
+     Hallucination; and which do nothing: Tremor, the wisp's teleport, the first game's heals): see release. The first game's rule
      that race 0x13 (the mages) cannot cast on level 7 while the orb stands (0x19CE8, 0x19D6B) is kept: see orbMana.
      How near it comes (UW.EXE 0x19B0D from 0x19793, the walk's last word): a creature with the ranged flag walks toward you
      only while you are over 4 squares off (by whole squares or by eighths), then stands whether it has a line or not; one
