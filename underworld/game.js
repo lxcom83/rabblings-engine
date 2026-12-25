@@ -645,7 +645,11 @@ class Game{
       if(!this.G.uw2&&n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
       if(/^attack/.test(n.act)){if(n.t>.7){n.act='ready';n.t=0;}continue;}
       const hostile=n.npc.attitude===0||n.npc.goal===5||n.npc.goal===9;n.look=(n.look||0)-dt;
-      if(n.look<=0){n.look=.4+Math.random()*.3;const st=this.on('stealth'),r=C.notice-P.skills.sneak/6-st*1.6;n.seen=hostile&&d<(n.hunting?r+4:r)&&this.sees(n);if(n.seen){if(!n.hunting)this.ui.sound('notice');n.hunting=6;n.lx=P.x;n.ly=P.y;}}
+      if(n.look<=0){n.look=.4+Math.random()*.3;const st=this.on('stealth'),r=C.notice-P.skills.sneak/6-st*1.6;/* the first game: a creature not yet after you notices you only ahead of it (DOSBox, level 2: the two skeletons at 22, 4
+           facing east, the player beside them to the north, took some 10 s to start, as they wandered round; level 4's skeleton facing
+           the player at 39, 3 began at once). Taken as the three eighths of the round ahead (ours: the width was not measured) */
+        const ahead=this.G.uw2||n.hunting>0||n.hurt>0||Math.abs(((Math.atan2(P.x-n.fx,P.y-n.fy)-(n.face||0))%TAU+TAU*1.5)%TAU-Math.PI)<=Math.PI*3/8+.01;
+        n.seen=hostile&&d<(n.hunting?r+4:r)&&ahead&&this.sees(n);if(n.seen){if(!n.hunting)this.ui.sound('notice');n.hunting=6;n.lx=P.x;n.ly=P.y;}}
       if(n.hunting>0)n.hunting-=dt;const sp=m.speed/12*2.5;let tx,ty,go=0;
       if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
       else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);

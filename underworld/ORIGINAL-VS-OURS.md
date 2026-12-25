@@ -473,6 +473,17 @@ Each puzzle was set up by writing the save (things moved between squares with /t
 - **Level 5, the three levers at 6, 29 and the lever at 4, 28 (variables 31-33).** Original: each lever adds one to its variable; at 7, 2, 6 the lever at 4, 28 opens the portcullis at 3, 27. Ours the same. Matches.
 - Not compared yet: level 5's other variable puzzle (variable 34: the pull chains at 19, 61, 19, 57 and 12, 57, the lever at 12, 61 and six floor triggers at 13-18, 58-60); level 7's (variables, eleven teleports); level 8's talismans in the lava; level 9.
 
+### The slow fights on levels 2 and 4, timed by the original's own clock
+
+The original's game clock is kept in PLAYER.DAT at 0xCF-0xD1 (24 bits, about 256 a second: a 4 s wait between two saves added 1024 more than two saves back to back; each save itself adds about 900, so the fourteenth pass's "dead after 3-7.5 s" counted save time as fight time). Times below are from that clock; standing still, no weapon, Lucas's start character. The creatures' state from the save's mobile records (/tmp/underworld/p/mob.py: goal, target, place).
+
+| Level, place | Original | Ours before | Now |
+|---|---|---|---|
+| 4, two skeletons at 39, 2 (from 39.5, 3.5) | 35, then 25 at 6.8 s, 22 at 10.3, 22 at 14.0, 15 at 17.4; the skeleton facing the player attacks at once (goal 5, target 1), the mellow one (attitude 2) only wanders near (goal 4, target 1) and never strikes | 18, 6, 19 lost by 10.3 s; the mellow one wanders | 20, 11, 13, 12 lost by 10.3 s: matches |
+| 2, two skeletons at 22, 4 facing east, the player north of them at 22.5, 5.5 | no loss until about 12 s, 9 lost by 20.5 s; after 20 s one is attacking from the player's square, the other wandering | dead by 11 s: both noticed the player at once | first blows at 7 s and 15 s, 17 and 9 lost by 20 s |
+
+Fixed: in the first game a creature not yet after you notices you only within the three eighths of the round ahead of it (its facing from the map's heading); once hunting or hurt it sees all round. The cone's width is ours (not measured). The second skeleton on level 4 "never seeing" the player is right: it is mellow in the original too.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
