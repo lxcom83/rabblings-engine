@@ -409,6 +409,17 @@ Read from the memory dump of the thirteenth pass (s/hit0.bin, disassembled with 
 Measured on the three level 1 door pictures (play/k/drb_1.png, drc_3.png; ours k/dlight.py, dl2.py): the leaf against the wall beside it is as bright in ours as in the original (leaf / wall 1.03 against 0.81, and 0.40 against 0.39). What is darker at these places is the whole view, by one to one and a half light steps with no light (ours made brighter by 1.5 steps matches drc_3 within 0.9 of a grey level). Over the 18 first-game comparison pairs (k/dl3.py) there is no such single offset: ours is brighter on levels 1, 2 and 7 and darker on 3, 4, 5, 6 and 8 by up to 5 grey levels, so the light rule was not changed. Still differs: the no-light darkness at some places (most likely the level's own light or the original's light from things nearby; not found).
 
 
+### Things used (first game), level 1: the rat's cheese and meat at (22, 8)
+
+From 22.5, 9.4 facing north, looking down two steps (play/i/ch_*.png; ours k/ouse.py):
+
+| Action | Original | Ours before | Now |
+|---|---|---|---|
+| Look at the meat, the cheese | "You see a day-old piece of meat belonging to a rat." (and cheese) | no "belonging to" (owner 36 skipped) | Fixed: the race is the owner field's low five bits |
+| Get the cheese (a giant rat beside it, attitude 1) | "a giant rat is angered by your action." | "a rat is annoyed by your action." | Fixed: the nearest onlooker is named and its new mood gives the word (angered, annoyed, notes) |
+| Use on the empty floor | "You cannot use that." | not tried | - |
+| Use on the cheese on the floor | nothing said within 3 s (one try) | eaten: "The piece of cheese tasted pretty good." | Not changed (one try; to check whether the original eats only from the hand) |
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

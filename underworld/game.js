@@ -99,7 +99,8 @@ class Game{
     if(c.shows_quality&&c.quality_type<14&&this.count(o)===1){const w=this.G.text.get(5,c.quality_type*6+(this.G.uw2?Math.min(5,Math.floor(o.quality*6/64)):this.qualityStep(o.quality)));if(w){const b=s.split(' ');const art=/^(a|an|the|some)$/.test(b[0]);s=(art?(b[0]==='the'||b[0]==='some'?b[0]:/^[aeiou]/.test(w)?'an':'a')+' ':'')+w+' '+(art?b.slice(1):b).join(' ');}}
     const e=(o.known||this.P.skills.lore+die(20)>22)&&!isDoor(o.id)?this.enchantOf(o):null;if(e&&e.name){o.known=true;s+=' of '+e.name;}
     if(o.id>=256&&o.id<271&&o.id!==257){const k=this.G.text.get(5,100+o.owner).trim();if(k)s+='. '+k.replace(/\.$/,'');}
-    if(c.owned&&o.owner&&o.owner<30){const w=this.t1(370+o.owner);if(w)s+=' belonging to '+w;}
+    /* the owner's race is the low five bits of the owner field (DOSBox, level 1: the meat at 22, 8 has owner 36 and the original says "belonging to a rat", string 370 + 4); ours had skipped owners of 30 and over */
+    if(c.owned&&(o.owner&31)&&(o.owner&31)<29){const w=this.t1(370+(o.owner&31));if(w)s+=' belonging to '+w;}
     return this.t1(this.G.uw2?276:260)+' '+s+'.';}
   seeShift(){return this.G.uw2?-16:0;}
   mood(o){return ['hostile','upset','mellow','friendly'][clamp(o.npc.attitude,0,3)];}
@@ -206,10 +207,15 @@ class Game{
   canTake(o){const c=this.R.obj.get(o.id);return !!c&&c.take&&!o.npc&&!isDoor(o.id);}
   take(o){const uw2=this.G.uw2;if(!this.canTake(o)){this.say(this.t1(uw2?109:96));return false;}
     if(this.load()+this.mass(o)>this.P.maxload){this.say(this.t1(uw2?108:95));return false;}
-    this.kids(o);if((this.R.obj.get(o.id)||{}).owned&&o.owner&&o.owner<30)this.theft(o);
+    this.kids(o);if((this.R.obj.get(o.id)||{}).owned&&(this.G.uw2?o.owner&&o.owner<30:(o.owner&31)&&(o.owner&31)<29))this.theft(o);
     this.lift(o);this.fire(o,T_PICK);if(this.R.hold.has(o.id))this.unpackKids(o);this.give(o);this.ui.sound('take');return true;}
   unpackKids(o){for(const k of this.kids(o))if(!isTrig(k.id)&&!isTrap(k.id))this.unpackKids(k);}
-  theft(o){let seen=false;for(const n of this.npcs()){const m=this.R.mon.get(n.id);if(m&&m.race===o.owner&&this.dist(n)<6&&this.sees(n)){n.npc.attitude=Math.max(0,n.npc.attitude-1);seen=true;if(!n.npc.attitude)n.npc.goal=5;}}if(seen)this.say((this.t1(370+o.owner)||'Somebody')+' '+this.t1(this.G.uw2?241:226));o.owner=0;}
+  /* taking a thing that belongs to a race: each of that race who sees it thinks less of you. The first game (DOSBox, level 1: the rat's
+     cheese at 22, 8 with a giant rat beside it, attitude 1) names the nearest of them and says how it takes it by its new mood:
+     "a giant rat is angered by your action." (strings 225 angered, 226 annoyed, 227 notes); its owner field's race is the low five
+     bits (36 = rat). Ours had named the race ("a rat") and always said annoyed. The second game keeps ours' words until compared */
+  theft(o){const race=this.G.uw2?o.owner:o.owner&31;let near=null;for(const n of this.npcs()){const m=this.R.mon.get(n.id);if(m&&m.race===race&&this.dist(n)<6&&this.sees(n)){n.npc.attitude=Math.max(0,n.npc.attitude-1);if(!near||this.dist(n)<this.dist(near))near=n;if(!n.npc.attitude)n.npc.goal=5;}}
+    if(near)this.say(this.G.uw2?(this.t1(370+o.owner)||'Somebody')+' '+this.t1(241):this.plain(near,1)+' '+this.t1(225+Math.min(2,near.npc.attitude)));o.owner=0;}
   same(a,b){return a.id===b.id&&!a.enchant&&!b.enchant&&a.quality===b.quality&&a.owner===b.owner&&!(a.kids&&a.kids.length)&&!(b.kids&&b.kids.length)&&(a.isq?a.link<512:!a.link)&&(b.isq?b.link<512:!b.link)&&!this.R.hold.has(a.id)&&!(a.id>=256&&a.id<288)&&a.id>=16;}
   give(o,into){const list=into?this.kids(into):this.P.pack;o.tx=undefined;if((this.R.obj.get(o.id)||{}).use==='rune'&&this.all().some(x=>x.id===143)&&!into)return this.runeIn(Object.assign(o,{given:true}));
     for(const k of list)if(this.same(k,o)){const n=this.count(k)+this.count(o);if(n<256){k.isq=1;k.link=n;this.ui.changed('inv');return k;}}
