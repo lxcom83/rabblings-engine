@@ -45,7 +45,14 @@ class Game{
   vitality(r){const V=this.R.vitality;return V.base+Math.floor(r.str/V.per);}
   rollSkill(s,P){P=P||this.P;const R=this.R,k=R.skill_roll||{per:5,low:-1,high:6,again:2},sk=R.skills.find(x=>x.id===s);if(!sk)return;if(P.skills[s]){P.skills[s]=clamp(P.skills[s]+(k.again||2),0,30);return;}const st=P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]];P.skills[s]=clamp(Math.floor(st/k.per)+k.low+rnd(k.high-k.low+1),1,30);}
   raise(s,by){const P=this.P,sk=this.R.skills.find(x=>x.id===s);if(!sk)return false;const st=P[{strength:'str',dexterity:'dex',intelligence:'int'}[sk.stat]];const before=P.skills[s];P.skills[s]=clamp(before+by+Math.floor(st/12),0,30);return P.skills[s]>before;}
-  derive(){const P=this.P,R=this.R;P.maxhp=R.vitality.base+Math.floor(P.str*P.level/R.vitality.per);P.maxmana=Math.floor((P.skills.mana+1)*P.int/R.mana.per);P.hp=Math.min(P.hp,P.maxhp);P.mana=Math.min(P.mana,P.maxmana);if(P.orbHold){P.manaKept=P.maxmana;P.maxmana=0;P.mana=0;}const C=R.carry||{base:300,per:13};P.maxload=C.base+C.per*P.str;}
+  /* The first game's own sums (UW.EXE 0x81305, run when a level is gained or a skill raised): vitality 30 + level x strength / 5,
+     mana (mana skill + 1) x intelligence / 8, load 20 x strength: ours' numbers already. ON LEVEL 7 the new mana maximum is
+     not put in the flask at all but in the place where the maximum is kept aside (player block + 0xB0), whether the orb
+     stands or not: with the orb standing your maximum stays 0 and the rise is waiting when you leave; with the orb broken the
+     rise is simply not seen until the sum is next done on another level. Ours does the same */
+  derive(){const P=this.P,R=this.R;P.maxhp=R.vitality.base+Math.floor(P.str*P.level/R.vitality.per);const nm=Math.floor((P.skills.mana+1)*P.int/R.mana.per);
+    if(!this.G.uw2&&this.no===6&&this.L&&P.maxmana!==undefined){P.manaKept=nm;if(P.orbHold){P.maxmana=0;P.mana=0;}}else{P.maxmana=nm;if(P.orbHold){P.manaKept=P.maxmana;P.maxmana=0;P.mana=0;}}
+    P.hp=Math.min(P.hp,P.maxhp);P.mana=Math.min(P.mana,P.maxmana);const C=R.carry||{base:300,per:13};P.maxload=C.base+C.per*P.str;}
 
   /* ---------- levels ---------- */
   level(n){if(this.levels.has(n))return this.levels.get(n);const L=this.G.level(n);if(!L)return null;const T=L.things;
