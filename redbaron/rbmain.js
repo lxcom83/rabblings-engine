@@ -4,13 +4,20 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
-let FILES=null,PAL=null,NAMES=[],MODEL=null,BY=null,SPECS=[];
+let FILES=null,PAL=null,NAMES=[],MODEL=null,BY=null,SPECS=[],MODDED=[];
 /* named from their own landmarks: map 0 holds Chalons, Epernay and Chateau Thierry; map 2 Toul and Bar le Duc */
 const MAPS=[['BARON0.TED','The Marne'],['BARON1.TED','Flanders'],['BARON2.TED','Verdun'],['BARON3.TED','Alsace'],['BARON4.TED','The island']];
 async function take(got){$('loadmsg').textContent='Reading your Red Baron 3D files...';
  try{BY=got.files;if(!BY.get('RB.VOL'))throw new Error('RB.VOL was not found. Choose the game\'s folder, or its Data folder.');
-  const read=async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
-  const vols=[RabRB.vol(await read('RB.VOL'))];if(BY.get('3DPATCH.VOL'))vols.push(RabRB.vol(await read('3DPATCH.VOL')));
+  /* a mod for Red Baron 3D is files that replace the game's (its own instructions say to unzip it over the game). Add the
+     mod's zip or folder after the game's and its copies win: the last file of a name chosen is the one read. */
+  const base=p=>p.replace(/\\/g,'/').split('/').pop().toUpperCase(),last=new Map();for(const it of got.all||[])last.set(base(it.path),it.file);
+  const G=got.files,pick=n=>last.get(n)||G.get(n),modded=[];for(const it of got.all||[]){const n=base(it.path);if(G.get(n)&&G.get(n)!==last.get(n)&&!modded.includes(n))modded.push(n);}
+  BY={get:n=>pick(n),has:n=>!!pick(n)};MODDED=modded;
+  const read=async n=>{const f=pick(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
+  /* the archives in the game's order: the main one, then lowres.vol (where patches put new planes, paint and sounds), then the 3D patch */
+  const vols=[RabRB.vol(await read('RB.VOL'))];for(const n of ['LOWRES.VOL','3DPATCH.VOL'])if(pick(n))vols.push(RabRB.vol(await read(n)));
+  if(pick('LOWRES.VOL')&&!MODDED.includes('LOWRES.VOL'))MODDED.push('LOWRES.VOL');
   FILES=RabRB.layers(vols);for(const n of ['summer.pal','pnames.dat'])if(!FILES.get(n))throw new Error(n+' was not found in RB.VOL.');PAL=RabRB.palette(FILES.get('summer.pal'));NAMES=RabRB.planeNames(FILES.get('pnames.dat'));
   const sp=await read('ACSPECS.DAT');SPECS=sp?RabRBFly.specs(sp):[];const fm=await read('FMPARAMS.DAT');if(fm){const H=RabRBFly.handling(fm);SPECS.forEach((x,i)=>{if(x&&H[i])Object.assign(x,{roll:H[i].roll,pitch:H[i].pitch,yaw:H[i].yaw,hp:H[i].hp,weight:H[i].weight});});}
   hangar();$('load').style.display='none';}
@@ -95,7 +102,7 @@ function mergeGeos(list){let count=0;for(const x of list)count+=x.attributes.pos
  if(!geo.attributes.normal)geo.computeVertexNormals();geo.computeBoundingSphere();return geo;}
 
 /* ---------- flying ---------- */
-const PLANES_GERMAN=19,SIDE=id=>id<PLANES_GERMAN?'german':'allied';   /* shapes 03 00 to 03 12 are German, 03 13 onward Allied (pnames.dat) */
+let PIT_Y=-.05;   /* the cockpit's height: its gun sights line up with where the rounds go */const PLANES_GERMAN=19,SIDE=id=>id<PLANES_GERMAN?'german':'allied';   /* shapes 03 00 to 03 12 are German, 03 13 onward Allied (pnames.dat) */
 let world=null,me=null,meModel=null,pit=null,view='chase',paused=false,fight=null,foes=[],free=false,yawF=0,pitchF=0,upHeld=0;const keys={};
 const sky=new THREE.Group();scene.add(sky);
 async function fly(){SND.start();SND.load(FILES);const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=$('mission').value.startsWith('dog'),freeNow=$('mission').value==='move',nfoe=$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
@@ -159,7 +166,7 @@ function flyStep(dt){if(!me)return;if(free){if(!paused)freeStep(dt);}else if(!pa
  SND.engine(me.throttle,mode==='fly'&&!me.crashed&&!paused&&!free);if(SND.gGun&&SND.ctx.currentTime-(SND.gunT||0)>.15)SND.gunOn(false);if(me.crashed&&!me.crashHeard){me.crashHeard=true;SND.crash();}if(fight){const shots=fight.planes.reduce((a,q)=>a+q.shots,0);if(shots>lastShots){const mineNow=fight.planes[0].shots;SND.shot(mineNow>myShots);myShots=mineNow;}lastShots=shots;}
  meModel.position.copy(me.pos);meModel.quaternion.copy(me.quat);propT+=dt*(4+me.throttle*30);for(const a of me.anim||[])a.show(Math.floor(propT));
  if(view==='top'){meModel.visible=true;if(pit)pit.visible=false;camera.position.set(me.pos.x,me.pos.y+(rb.topHeight||600),me.pos.z+1);camera.up.set(0,0,-1);camera.lookAt(me.pos);camera.up.set(0,1,0);}   /* looking straight down, for checks */
- else if(view==='cockpit'){meModel.visible=false;camera.position.copy(me.pos);camera.quaternion.copy(me.quat);if(pit&&pit.parent!==camera){camera.add(pit);}if(pit){pit.position.set(0,-.15,0);pit.visible=true;}}
+ else if(view==='cockpit'){meModel.visible=false;camera.position.copy(me.pos);camera.quaternion.copy(me.quat);if(pit&&pit.parent!==camera){camera.add(pit);}if(pit){pit.position.set(0,PIT_Y,0);pit.visible=true;}}
  else{meModel.visible=true;if(pit)pit.visible=false;tmp.set(0,3.2,15).applyQuaternion(me.quat).add(me.pos);camera.position.lerp(tmp,1-Math.pow(.02,dt));const gh=world.t.heightAt(camera.position.x,camera.position.z)+2;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(me.pos);}
  const alt=me.pos.y-world.t.heightAt(me.pos.x,me.pos.z),fwd=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),hd=(Math.atan2(fwd.x,-fwd.z)*180/Math.PI+360)%360;
  $('hud').textContent=(me.name||'')+'\nSpeed '+Math.round(me.speed/0.44704)+' mph   Height '+Math.round(me.pos.y*3.281)+' ft ('+Math.round(alt*3.281)+' above the ground)\nThrottle '+Math.round(me.throttle*100)+'%   Heading '+Math.round(hd)+'°'+(free?'   Free move':me.speed<me.vstall?'   STALL':'')+(paused?'   Paused':'')+(me.crashed?'\nCrashed. R or Again to fly again.':'')+(fight&&fight.planes.length>1?'\n'+fightLine():'');
@@ -172,5 +179,5 @@ let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 scene.add(camera);loop();
-window.rb={get fight(){return fight;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera};
+window.rb={set pitY(v){PIT_Y=v;},get fight(){return fight;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera};
 })();
