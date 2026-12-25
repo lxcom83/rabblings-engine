@@ -9,7 +9,7 @@ const OUT={
   1:{say:259,who:'friend',free:true},5:{say:5,who:'friend',free:true},13:{does:'theft'},14:{say:186,free:true},19:{say:187,free:true},20:{say:239,free:true},
   25:{does:'paces',ask:188,say:209,each:5,upto:'level'},26:{does:'paces',ask:189,say:210,each:2,upto:'half'},
   28:{say:268,free:true},29:{say:190,free:true},30:{say:191,who:'caster'},32:{does:'ice'},33:{does:'heal',each:1,least:7},34:{does:'heal',each:2,least:0,other:true},
-  35:{say:21,who:'friend',free:true},36:{say:51,who:'friend',rest:true},37:{say:235,free:true},38:{say:24,who:'caster'},44:{say:193,free:true},47:{does:'shape',say:194,again:215},
+  35:{does:'antidote',who:'friend'},36:{say:51,who:'friend',rest:true},37:{say:235,free:true},38:{say:24,who:'caster'},44:{say:193,free:true},47:{does:'shape',say:194,again:215},
   58:{say:195,free:true},59:{say:196,free:true},60:{does:'shape',say:197,again:267},
   63:{does:'attribute',attribute:'charisma'},64:{say:102,who:'caster'},65:{does:'attribute',attribute:'dexterity'},66:{does:'attribute',attribute:'agility'},67:{does:'attribute',attribute:'intuition'},
   68:{does:'attribute',attribute:'strength'},69:{does:'attribute',attribute:'wisdom'},70:{does:'attribute',attribute:'courage'},
@@ -38,6 +38,9 @@ async function cast(h,s,party,io,rules){const e=OUT[s.id],half=n=>n>=2?Math.floo
   const fail=async n=>{pay(n);await io.say(io.line(141));return 'failed';};
   let t=h;if(e.who==='friend'||['heal','attribute','theft'].includes(e.does)){t=await io.pick(e.does==='heal'?'heal':'friend');if(!t)return null;
     if(t===h&&(e.other||e.does==='attribute'||e.does==='theft')){await io.say(e.does==='heal'?io.line(20,h.name,h.name):io.line(112));return null;}}
+  // the cure for poison: no test, and it costs as much as the poisons are bad (STAR.EXE, overlay 128)
+  if(e.does==='antidote'){const PO=typeof module!=='undefined'&&module.exports?require('./roa2poison.js'):root.ROA2POISON,all=Object.keys(t.poisons||{}).filter(k=>t.poisons[k].state==='on');
+    if(!all.length){await io.say(io.line(21,t.name));return null;}const c=all.reduce((n,k)=>n+PO.POISONS[k].level,0);if(c>h.astral)return fail(half(c));pay(c);PO.cureAll(t);await io.say(io.line(22,t.name));return 'ok';}
   if(e.does==='heal'){const lost=t.lifeMax-t.life;if(lost<=0){await io.say(io.line(180,t.name));return null;}
     const most=Math.min(lost,Math.floor(h.astral/e.each));if(most<1){await io.say(io.line(140));return 'poor';}
     const n=Math.min(most,await io.number(io.line(19,h.name,t.name),most,most)||0);if(n<1)return null;const c=Math.min(h.astral,Math.max(e.least,n*e.each));

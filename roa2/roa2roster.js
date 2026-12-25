@@ -37,7 +37,7 @@ function adapter(o){const R=o.rules,ART=root.ROA2ART,CR=root.ROA2CREATE,LV=root.
     swap(h,a,b){const x=h.attributes[a],y=h.attributes[b];h.attributes[a]=y;h.attributes[b]=x;
       h.magic_resistance=CR.magicResistance(h);h.endurance=h.enduranceMax=CR.endurance(h);},
     // a hero out of a file: only what a hero is made of, each number in its range
-    check(x){const c=R.classes.find(k=>k.id===x.class);if(!c)throw new Error('its class is not in this copy of the game');
+    check(x){x=JSON.parse(JSON.stringify(x));if(typeof ROA2USE!=='undefined')try{ROA2USE.plain(x);}catch(e){}const c=R.classes.find(k=>k.id===x.class);if(!c)throw new Error('its class is not in this copy of the game');
       const num=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.round(v))):d,list=(v,n,a,b)=>Array.from({length:n},(_,i)=>num((v||[])[i],a,b,0));
       const name=String(x.name||'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,15);if(!name)throw new Error('it has no name');
       const h={name,alias:String(x.alias||name).slice(0,15),picture:num(x.picture,0,9999,0),kind:0,class:c.id,female:!!x.female,height:num(x.height,100,250,175),weight:num(x.weight,20,9999,75),

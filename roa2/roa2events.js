@@ -190,6 +190,8 @@ function* run(steps,ctx){
     if(s.joins!=null){if(!ctx.party.some(h=>h.npc===s.joins)){const h=ctx.npc&&ctx.npc(s.joins);if(h){h.npc=s.joins;ctx.party.push(h);ctx.log.push(h.name+' joins the party.');}}ctx.flags.add('npc '+s.joins);continue;}
     if(s.npcLeaves!=null){const k=ctx.party.findIndex(h=>h.npc===s.npcLeaves);if(k>=0){ctx.log.push(ctx.party[k].name+' leaves the party.');ctx.party.splice(k,1);}ctx.flags.delete('npc '+s.npcLeaves);continue;}
     if(s.ifNpc!=null){yield* run(ctx.party.some(h=>h.npc===s.ifNpc&&h.life>0)?(s.do||[]):(s.else||[]),ctx);continue;}
+    // {poison:1-9, who:'all'}: roa2poison.js
+    if(s.poison!=null){const PO=typeof module!=='undefined'&&module.exports?require('./roa2poison.js'):root.ROA2POISON;for(const h of s.who==='all'?ctx.party.filter(x=>x.life>0):[ctx.hero].filter(Boolean))PO.give(h,s.poison);continue;}
     if(s.sicken!=null){const k=s.sicken,who=s.who==='all'?ctx.party.filter(h=>h.life>0):[ctx.hero||ctx.party.find(h=>h.life>0)];
       for(const h of who){if(!h)continue;if(!h.illnesses)h.illnesses=[];const cur=h.illnesses.find(x=>x.illness===k);
         if(cur&&cur.state)continue;

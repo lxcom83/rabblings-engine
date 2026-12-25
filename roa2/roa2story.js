@@ -88,12 +88,18 @@ function toMenu(){CL.cancel();MIX.stopMusic();running=false;document.body.classL
 // ---------- hunger and thirst on the clock ----------
 const hourNow=()=>Math.floor((evState.clock==null?485:evState.clock)/60);
 const phrase=o=>o.kind==='eat'?o.who.name+' eats: '+o.name+(o.from!==o.who?' from '+o.from.name:'')+'.':o.kind==='drink'?o.who.name+' drinks: '+o.name+(o.from!==o.who?' from '+o.from.name:'')+'.':o.kind==='hungry'?o.who.name+' is starving!':o.who.name+' is dying of thirst!';
-function needs(asleep){const n=hourNow();if(evState.needHour==null||n<evState.needHour){evState.needHour=n;return [];}const d=Math.min(240,n-evState.needHour);if(!d)return [];evState.needHour=n;
+// poisons move on every five minutes and burning lights every fifteen (roa2poison.js); what they say waits for a quiet moment
+const told=[];
+function body(){const c=evState.clock==null?485:evState.clock,five=Math.floor(c/5),quarter=Math.floor(c/15);if(evState.fives==null||five<evState.fives){evState.fives=five;evState.quarters=quarter;return;}
+  const n=Math.min(4320,five-evState.fives),q=quarter-(evState.quarters==null?quarter:evState.quarters);evState.fives=five;evState.quarters=quarter;if(!n)return;
+  const all=everyone();for(const x of ROA2POISON.pass(all,n))told.push(clean(txt('POISON',x.line)).replace('%s',x.line===4||x.line===6||x.line===8||x.line===9||x.line===10||x.line===44?x.who.name:x.who.name+"'s").replace(/%s/g,x.who.name).replace('%d',x.by));
+  ROA2POISON.burn(all,q);}
+function needs(asleep){body();const n=hourNow();if(evState.needHour==null||n<evState.needHour){evState.needHour=n;return [];}const d=Math.min(240,n-evState.needHour);if(!d)return [];evState.needHour=n;
   const out=[];for(const p of [getParty(),...(evState.away||[]).map(a=>a.party)])out.push(...ROA2NEEDS.pass(p,d,rules.items,{asleep}));
   if(out.length&&typeof psSay==='function')psSay(phrase(out.find(o=>/ry|ty/.test(o.kind))||out[out.length-1]));days();return out;}
 window.passNeeds=needs;
 // time that passes without hunger: a new game's opening, a prison's own meals
-window.skipNeeds=()=>{evState.needHour=hourNow();};
+window.skipNeeds=()=>{evState.needHour=hourNow();evState.fives=null;body();};
 // In Lowangen the stolen Stone is out of reach after twelve midnights (DS:0xd5e, s99:345): the game is lost.
 function days(){const d=Math.floor((evState.clock==null?485:evState.clock)/1440),V=evState.vars=evState.vars||{};if(evState.midnight==null)evState.midnight=d;const n=d-evState.midnight;evState.midnight=d;if(n<=0)return;
   if(evState.flags.includes('lowangen stone stolen')){if(holds(279)){V['stone days']=0;return;}if(mapKey(level)==='LOWANGEN'){V['stone days']=(V['stone days']||0)+n;if(V['stone days']>=12)lose('stone');}}}
@@ -104,6 +110,7 @@ let over=false;
 // each frame: has the clock moved on, has the party walked, does anybody still stand
 function watch(){requestAnimationFrame(watch);if(!rules||!level||!built||over||!inGame())return;if(!townParty||!townParty.length)return;
   look();if(evRun||battle)return;needs(false);
+  if(told.length&&running&&!CL.busy()&&!trip){const t=told.splice(0);running=false;(async()=>{for(const x of t.slice(-6))await CL.say(x);if(!CL.place&&!evRun&&!battle&&!over)running=true;})();return;}
   const P=getParty();if(P.every(h=>h.life<=0)){const A=evState.away||[],k=A.findIndex(a=>a.party.some(h=>h.life>0));if(k<0){lose('dead');return;}}
   const ing=everyone().find(h=>h.npc===2);if(ing&&ing.life<=0&&evState.flags.includes('final3 last battle'))lose('ingramosch');}
 requestAnimationFrame(watch);

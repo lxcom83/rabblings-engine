@@ -146,6 +146,8 @@ function drawSheet(g,m){const bg=sheetMask();if(bg)g.put(bg,0,0);else g.clear([4
   let f=null;try{f=ROA2FIGHT.heroFighter(JSON.parse(JSON.stringify(h)),fightCtx());}catch(e){}
   if(f){row('AT',f.attack,214,145,234);row('PA',f.parry,269,145,289);row('MR',h.magic_resistance,214,153,234);row('AC',f.armour,269,153,289);}
   row('Endurance',h.lifeMax+(h.attributes.strength.now||0),214,169,269);row('Load',load(h)+' oz',214,177,269);row('MP',ROA2BATTLE.heroPoints(h,fightRules(),{items:rules.items}),214,185,269);
+  if(h.life<=0)g.text(fix(txt('CMASK',32)),160,15,RED);else{const ill=[ROA2POISON.asleep(h)&&33,ROA2POISON.poisoned(h)&&35,ROA2CHARS.illnessesOf(h).length&&36].filter(Boolean);if(ill.length)g.text(ill.map(n=>fix(txt('CMASK',n))).join(', '),160,15,RED);}
+  if(m.slot!=null&&h.items.some(x=>x.slot===m.slot)){const s=m.slot-15,x=10+19*(s%2),y=50+18*Math.floor(s/2);g.fill(x,y,18,1,YELLOW);g.fill(x,y+17,18,1,YELLOW);g.fill(x,y,1,18,YELLOW);g.fill(x+17,y,1,18,YELLOW);}
   if(m.note)g.text(m.note,88,186,YELLOW,120);}
 const className=h=>{const c=(rules.classes||[])[h.class-1]||{};return h.female?(c.female||c.name||''):(c.name||'');};
 CL.sheet=async i=>{const m={type:'sheet',i};for(;;){const r=await new Promise(res=>{m.res=res;CL.m=m;redraw();});if(r==='panel'){$('sheet').hidden=false;const h=getParty()[m.i],k=heroes.findIndex(x=>x.name===h.name);showHero(k>=0?k:0);return;}return;}};
@@ -182,8 +184,8 @@ CL.click=(x,y,right)=>{const m=CL.m;CL.move(x,y);redraw();if(!m)return false;
     if(m.kind==='input'){if(inp)inp.focus();if(y>m.oy+13)done(m.input);return true;}
     nextPage(m);return true;}
   if(m.type==='talk'){if(m.conv.over)done(0);else if(x>=221&&m.sel>=0&&Math.floor((y-3)/8)+m.top<m.items.length)done(m.sel);return true;}
-  if(m.type==='sheet'){if(x<56&&y<48){const n=getParty().length;m.i=(m.i+(x<20?n-1:1))%n;m.note='';}
-    else if(x>=9&&x<48&&y>=50&&y<196){const k=Math.floor((y-51)/18)*2+(x>=29?1:0),h=getParty()[m.i],it=h.items.find(q=>q.slot===15+k);m.note=it?(rules.items[it.item-1]||{}).name+(it.broken?' (broken)':''):'';}
+  if(m.type==='sheet'){if(x<56&&y<48){const n=getParty().length;m.i=(m.i+(x<20?n-1:1))%n;m.note='';m.slot=null;}
+    else if(x>=9&&x<48&&y>=50&&y<196){const k=Math.floor((y-51)/18)*2+(x>=29?1:0),h=getParty()[m.i],it=h.items.find(q=>q.slot===15+k);m.note=it?(rules.items[it.item-1]||{}).name+(it.broken?' (broken)':''):'';const again=it&&m.slot===it.slot;m.slot=it?it.slot:null;if(again)sheetMenu(m);}
     else sheetMenu(m);return true;}
   if(m.type==='wait'){done(true);return true;}
   const h=PS.hit(x,y);
@@ -192,8 +194,12 @@ CL.click=(x,y,right)=>{const m=CL.m;CL.move(x,y);redraw();if(!m)return false;
   if(m.type==='icons'){if(h&&h.icon!=null&&m.list[h.icon])done(m.list[h.icon].id);else if(h&&h.hero!=null&&getParty()[h.hero]){CL.sheetOver(h.hero);}return true;}
   return true;};
 function nextPage(m){if(m.more){m.first+=m.show;redraw();}else done(true);}
-async function sheetMenu(m){const under=g=>drawSheet(g,m),res=m.res;const i=await CL.list(getParty()[m.i].name,['Equipment, skills, spells, levels','Next hero','Back to the game'],{under});
-  if(i===0){CL.m=m;done('panel');}else if(i===1){m.i=(m.i+1)%getParty().length;m.res=res;CL.m=m;redraw();}else if(i===2){CL.m=m;done(null);}else{m.res=res;CL.m=m;redraw();}}
+// the original's words for it (CMASK.LTX 5, 7 to 10). Click a thing twice, or once and then beside it, to use or drop it
+async function sheetMenu(m){const under=g=>drawSheet(g,m),res=m.res,h=getParty()[m.i],x=m.slot!=null&&h.items.find(q=>q.slot===m.slot),O=[];
+  const back=()=>{m.res=res;CL.m=m;redraw();},then=f=>async()=>{try{await f();}finally{if(x&&!h.items.includes(x)){m.slot=null;m.note='';}back();}};
+  if(x){O.push([txt('CMASK',7),then(()=>CL.useItem(h,x))],[txt('CMASK',8),then(()=>CL.dropItem(h,x))]);}
+  O.push(['Equipment, skills, spells, levels',()=>{CL.m=m;m.res=res;done('panel');}],['Next hero',()=>{m.i=(m.i+1)%getParty().length;m.note='';m.slot=null;back();}],[txt('CMASK',5)||'Return',()=>{CL.m=m;m.res=res;done(null);}]);
+  const i=await CL.list(h.name,O.map(o=>o[0]),{under});if(i<0)back();else await O[i][1]();}
 // the sheet over a place's icons: comes back to them afterwards
 CL.sheetOver=async i=>{const keep=CL.m;await CL.sheet(i);if(!CL.m&&keep){CL.m=keep;redraw();}};
 function escape(){const m=CL.m;if(!m)return;if(m.type==='box')m.options?(m.must?0:done(-1)):m.number?done(0):nextPage(m);else if(m.type==='talk')done(m.conv.over?0:m.items.length-1);else if(m.type==='sheet')done(null);else done('leave');}
@@ -223,7 +229,7 @@ CL.moving=()=>!!CL.anim;
 function begin(to,yaw){CL.anim={x0:player.x,z0:player.z,y0:player.yaw,x1:to?to[0]:player.x,z1:to?to[1]:player.z,y1:yaw==null?player.yaw:yaw,t:0,len:to?.2:.22};}
 // the party, those away in another party, and those left behind
 function everybody(){const out=new Set(getParty());(function walk(v,d){if(!v||typeof v!=='object'||d>4)return;if(v.attributes&&v.items){out.add(v);return;}for(const k of Object.keys(v))walk(v[k],d+1);})([evState.away,evState.benched],0);return [...out];}
-function tick(minutes){if(evState.clock==null)evState.clock=485;evState.clock+=minutes;ROA2MAGIC.wearOff(everybody(),evState.clock);}
+function tick(minutes){if(evState.clock==null)evState.clock=485;evState.clock+=minutes;ROA2MAGIC.wearOff(everybody(),evState.clock);ROA2USE.wearOff(everybody(),evState.clock);}
 CL.step=dt=>{player.pitch=0;if(psBusy()){keys.clear();CL.queue.length=0;return;}
   if(CL.anim){const a=CL.anim;a.t=Math.min(1,a.t+dt/a.len);player.x=a.x0+(a.x1-a.x0)*a.t;player.z=a.z0+(a.z1-a.z0)*a.t;player.yaw=a.y0+(a.y1-a.y0)*a.t;if(a.t>=1){CL.anim=null;player.yaw=-dirNow()*Math.PI/2;tick(a.x0===a.x1&&a.z0===a.z1?0:2);}return;}
   if(CL.busy()){CL.queue.length=0;return;}
@@ -270,13 +276,26 @@ async function talkTo(l,list){let x=list[0];const sc=evScript(),reg=l.place.kind
   await CL.talk(ROA2TALK.startTalk(x.talk,talkData.std,talkData.topics,{state:talkData.state,hidden:talkData.hidden,town:String(level.map).replace(/\.MAD$/i,'').toUpperCase(),...talkBridge(x.file),extra:topics()}));}
 // what anyone can be asked about: the seven everyday topics, and the Salamander Stone once the party has heard of it
 const topics=()=>['ELVES','DWARVES','ORCS','WEATHER','LODGE','FOOD','TRAVEL'].concat(evState.flags.includes('kvirasim elsurion')?talkData.topics.filter(t=>/^Salamander ?Stones?$/i.test(t.label)).map(t=>t.key):[]);
-const healWords=['Treat Wounds','Treat Disease'];
+const healWords=['Treat Wounds','Treat Disease','Treat Poison'];
+// Treat Poison as the program does it (overlay 104): first find out which poison it is, then draw it, once in four hours. A
+// failure with the wounds afterwards costs three points.
+async function treatPoison(h,who,k,t){const S=(n,...a)=>CL.say(fillIn(txt('SPELLS',n),...a)),now=()=>evState.clock==null?485:evState.clock,his=who===h?(h.female?'her':'his'):who.name+"'s",p=ROA2POISON.poisoned(who);
+  const test=mod=>{try{return ROA2CAMP.skillTest(h,{...t,id:k},mod,Math.random).ok;}catch(e){return Math.random()<.5;}};
+  if(!p){await S(127,who.name);return;}if((who.treated_until||0)>now()){await S(129,who.name);return;}who.treated_until=now()+240;const st=who.poisons[p];
+  if(!st.known&&!test(0)){tick(20);await S(128,h.name,his);return;}st.known=1;tick(20);
+  if(!test(ROA2POISON.POISONS[p].level-5)){await S(133,h.name,his);return;}
+  ROA2POISON.cure(who);await S(134,h.name,his);const lost=who.lifeMax-who.life;if(lost<=0||who.life<=0||!await yesNo(fillIn(txt('SPELLS',135),h.name,who.name)))return;
+  const n=await CL.number(txt('SPELLS',132),lost,Math.min(5,lost));if(!(n>0))return;
+  if(test(n-5)){who.life=Math.min(who.lifeMax,who.life+n);await S(131,h.name,who.name,n,n===1?'':'s');}else{const d=Math.max(0,Math.min(3,who.life-1));who.life-=d;await S(130,who.name,d,d===1?'':'s');}}
+// "Use Item" (roa2use.js), and dropping one for good
+CL.useItem=async(h,x)=>{return ROA2USE.use(h,x,{say:t=>CL.say(t),line:(n,...a)=>fillIn(txt('USE',n),...a),other:n=>txt('GLOBLTXT',n),items:rules.items,clock:()=>evState.clock==null?485:evState.clock,rng:Math.random,ask:(t,L)=>CL.list(t,L),him:h=>h.female?'she':'he',freeSlot:ROA2CHARS.freePackSlot});};
+CL.dropItem=async(h,x)=>{const it=rules.items[x.item-1]||{};if((it.type&64)&&it.type<256){await CL.say(fillIn(txt('SPELLS',261),'the '+it.name));return;}if(await yesNo('Drop the '+it.name+'?'))h.items.splice(h.items.indexOf(x),1);};
 const COMMON={
   talk:st=>talkTo(st.l,talksAt(st.l)),
   disk:()=>CL.menu(),
   // Use a talent: treating wounds and disease with the game's own three-dice test; what a success brings is OUR READING
   talent:async()=>{const h=await pickHero(txt('CAMP',9));if(!h)return;const S2=rules.skills||[],ks=healWords.map(w=>S2.findIndex(s=>String(s.name||s).toLowerCase()===w.toLowerCase())).filter(k=>k>=0);
-    const i=await CL.list(h.name,ks.map(k=>S2[k].name||S2[k]));if(i<0)return;const who=await pickHero(txt('HEALER',6));if(!who)return;const k=ks[i],t=skillTests&&skillTests[k];tick(60);
+    const i=await CL.list(h.name,ks.map(k=>S2[k].name||S2[k]));if(i<0)return;const who=await pickHero(ks.length>2&&i===2?txt('SPELLS',126):txt('HEALER',6));if(!who)return;const k=ks[i],t=skillTests&&skillTests[k];if(i===2){await treatPoison(h,who,k,t);return;}tick(60);
     let r={ok:Math.random()<.5,left:2};if(t&&t.test)try{r=ROA2CAMP.skillTest(h,{...t,id:k},0,Math.random);}catch(e){}
     if(i===0){if(who.life>=who.lifeMax){await CL.say(fillIn(txt('HEALER',7),who.name));return;}if(r.ok){const n=Math.min(who.lifeMax-who.life,1+Math.max(1,r.left));who.life+=n;await CL.say(who.name+' regains '+n+' life points.');}else await CL.say('The treatment does not help '+who.name+'.');}
     else{const ill=ROA2CHARS.illnessesOf(who);if(!ill.length){await CL.say(fillIn(txt('HEALER',8),who.name));return;}if(r.ok){ROA2CHARS.cure(who,ill[0]);await CL.say(fillIn(txt('HEALER',13),who.name));}else await CL.say('The treatment does not help '+who.name+'.');}},
@@ -311,7 +330,10 @@ const DO={
       if(!await yesNo(fillIn(txt('HEALER',10),h.name+"'s",Math.ceil(n/10))))return;const r=T().heal(P,h,st.d);await CL.say(r==null?'The party cannot pay for that.':fillIn(txt('HEALER',30),h.name+"'s"));tick(60);},
     illness:async st=>{const h=await pickHero(txt('HEALER',6));if(!h)return;const ill=ROA2CHARS.illnessesOf(h);if(!ill.length){await CL.say(fillIn(txt('HEALER',8),h.name));return;}const fee=T().priced(T().PLACE_RULES.heal_price,st.d.price_change)*20;
       if(!await yesNo(fillIn(txt('HEALER',11),h.name,rules.illnesses[ill[0]-1],Math.ceil(fee/10))))return;if(!T().pay(getParty(),fee)){await CL.say('The party cannot pay for that.');return;}ROA2CHARS.cure(h,ill[0]);await CL.say(fillIn(txt('HEALER',13),h.name));tick(60);},
-    poison:async()=>{const h=await pickHero(txt('HEALER',6));if(h)await CL.say(fillIn(txt('HEALER',9),h.name));}},
+    // the healer's price and luck are the program's (overlay 245): 20 Silver Crowns a level of the poison, half of it for a failure
+    poison:async st=>{const h=await pickHero(txt('HEALER',6));if(!h)return;const p=ROA2POISON.poisoned(h);if(!p){await CL.say(fillIn(txt('HEALER',9),h.name));return;}const V=ROA2POISON.POISONS[p],fee=T().priced(V.level*200,st.d.price_change);
+      if(!await yesNo(fillIn(txt('HEALER',12),Math.ceil(fee/10),h.name+"'s")))return;const P=getParty();if(T().purse(P)<fee){await CL.say('The party cannot pay for that.');return;}
+      const ok=Math.ceil(Math.random()*100)<=120-5*(st.d.quality||0)+V.healer;if(ok)ROA2POISON.cure(h);T().pay(P,ok?fee:Math.floor(fee/2));await CL.say(ok?fillIn(txt('HEALER',28),h.name):txt('HEALER',14));tick(60);}},
   // the lines are the game's; what it costs (half the thing's price) and the six hours it takes are OUR READING of them
   smith:{repair:async st=>{const P=getParty(),L=evState.mending=Array.isArray(evState.mending)?evState.mending:[],clock=evState.clock==null?485:evState.clock,at=mapKey(level)+':'+st.l.x+','+st.l.y,name=x=>(rules.items.find(i=>i.id===x.item)||{}).name||'';
     const done=L.filter(m=>m.at===at&&m.ready<=clock);if(done.length){for(const m of done){const own=P.find(h=>h.name===m.who),room=[own,...P].filter(Boolean).find(h=>h===own&&!h.items.some(x=>x.slot===m.thing.slot)||ROA2CHARS.freePackSlot(h)>=0);
@@ -330,8 +352,9 @@ function waiting(){const inP=new Set(CL.party().map(([h])=>h.name)),out=[...(evS
   const seen=new Set();return out.filter(h=>h&&!inP.has(h.name)&&!seen.has(h.name)&&seen.add(h.name));}
 // a night's rest: a d6 of life and astral points for six hours or more, half for less; guards rest badly; a better room
 // gives one more (OUR READING, on the camp rules' amounts)
+// a sleeping potion or tarnele: a better night (ours: that many life points more)
 function rest(hours,extra,guards){passNeeds(false);tick(hours*60);passNeeds(true);for(const h of getParty()){if(h.life<=0)continue;if(ROA2CHARS.illnessesOf(h).length){h.life=Math.max(1,h.life-1);continue;}
-    const f=(hours>=6?1:.5)*(guards&&guards.has(h.name)?.5:1),n=()=>Math.floor((d6()+(extra?extra-1:0))*f);h.life=Math.min(h.lifeMax,h.life+n());if(h.astralMax)h.astral=Math.min(h.astralMax,h.astral+n());}}
+    const f=(hours>=6?1:.5)*(guards&&guards.has(h.name)?.5:1),n=()=>Math.floor((d6()+(extra?extra-1:0))*f);h.life=Math.min(h.lifeMax,h.life+n()+(h.sound_sleep||0));delete h.sound_sleep;if(h.astralMax)h.astral=Math.min(h.astralMax,h.astral+n());}}
 // ---------- camp ----------
 // the pictures: CAMP2 is the one beside the road in the original, and 1 has a night sky too, 3 and 4 have none. OUR READING: 1 in a
 // town and 3 below ground

@@ -33,13 +33,12 @@ const gate=[{if:'final1 gate up',do:[],else:[{ask:F(67),options:[
 const gateFalls=[{if:'final1 gate up',do:[{unset:'final1 gate up'},{unset:'final1 hooks held'},{cell:sq(19,1),model:22},
   once('final1 gate fell',[{say:F(65)}],[{say:F(66)}])]}];
 
-// the madman's thorn tree: whoever looks is pricked and grows tired (F88; OUR READING: the program also makes the hero
-// sick); the flame key in it takes Sleight of Hand +10 (F92), a failure stings again (F91)
+// the madman's thorn tree: whoever looks is pricked and gets arax poison (F88; overlay 117); the flame key in it takes Sleight of Hand +10 (F92), a failure stings again (F91)
 const tree=[{if:'final1 flame key',do:[],else:[{say:F(86)},yesNo(F(87),[
-  once('final1 tree looked',[{pick:'random'},{say:F(88),fill:['name','his','he']},{hurt:4},{wait:5}]),
+  once('final1 tree looked',[{pick:'random'},{say:F(88),fill:['name','his','he']},{poison:2},{hurt:4},{wait:5}]),
   yesNo(F(89),[{say:F(90)},{pick:'chooser'},{test:'Sleight of Hand',mod:10,
     pass:[{say:F(92),fill:['name']},{give:'flame key'},{set:'final1 flame key'}],
-    fail:[{say:F(91),fill:['name','he','his']},{hurt:3}]}])])]}];
+    fail:[{say:F(91),fill:['name','he','his']},{poison:2},{hurt:3}]}])])]}];
 
 // the walls of branches: pull one twice in vain (F93), the third time a wall opens (F95); after that the next step there
 // makes the false section vanish (F96/F97)
