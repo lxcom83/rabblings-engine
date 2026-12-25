@@ -1040,3 +1040,20 @@ console.log('roa2 tests passed');
  ans=1;await go(85,{},[65,25,41]);assert.deepStrictEqual(has(),[85,22,25,41]);await go(45,{hunger:70});assert.deepStrictEqual([h.hunger,has()],[20,[]]);await go(30,{thirst:100});assert.deepStrictEqual([h.thirst,h.items[0].used],[0,1]);
  await go(151);assert.strictEqual(v(h,'agility'),15);P.give(h,2);P.pass([h],3,mid);U.plain(h);assert.deepStrictEqual([v(h,'agility'),v(h,'strength'),h.poisons,h.raised],[10,10,undefined,undefined],'a hero file takes no passing effects along');
  console.log('roa2 poison and use tests passed');})().catch(e=>{console.error(e);process.exit(1);});
+
+// ---------- chests ----------
+{const assert=require('assert'),E=require('../roa2/roa2events.js'),P=require('../roa2/roa2poison.js'),names=['Locks'],items=[];const it=(id,name)=>{items[id-1]={id,name,type:0};};it(35,'lockpicks');it(1,'sword');it(54,'arrow');it(302,'pliers key');it(266,'skeleton key');it(120,'copper disk');
+ const hero=(name,o)=>({name,class:3,life:40,astral:0,astralMax:0,money:0,items:[],attributes:{strength:{now:12},violent_temper:{now:0}},...o});
+ const play=(c,answers,o={})=>{const party=o.party||[hero('Gorm'),hero('Norat',{class:9,astral:30,astralMax:30})],ctx={party,rng:()=>.5,texts:r=>r.startsWith('CHEST')?'#'+r.split('#')[1]+' %s %s %s %s':'Return',tests:[{id:1,name:'Locks',test:[1]}],items,flags:o.flags||new Set(),vars:o.vars||{},skillTest:(h,t,mod)=>({ok:!!o.skill,mod:(ctx.mod=mod)}),spellTest:(h,id,mod)=>{ctx.mod=mod;return !!o.spell;}};
+  const g=E.openChest({row:5,money:3,extra:0,lock:null,trap:null,kind:4,items:[{item:1,count:1},{item:54,count:20}],...c},ctx),out=[];let r=g.next();while(!r.done){out.push(r.value.kind==='say'?r.value.text.split(' ')[0]:r.value.kind);r=g.next(r.value.kind==='say'?undefined:answers.shift());}return {out:out.join(' '),party,ctx};};
+ let x=play({},[0]);assert.strictEqual(x.out,'ask #6','strength 12 is not the 15 it takes');assert.strictEqual(JSON.parse(x.ctx.vars['chest 5']).tries,1);
+ x=play({kind:1},[0,0,0,12,1]);assert.strictEqual(x.out,'ask ask ask number ask #26');assert.deepStrictEqual([x.party[0].items.length,x.party[0].money,x.ctx.flags.size],[13,30,0],'eight arrows wait, three silver');
+ x=play({kind:1},[0,8],{vars:x.ctx.vars,flags:x.ctx.flags,party:x.party});assert.strictEqual(x.out,'ask number #27');assert.ok(x.ctx.flags.has('chest 5'));assert.strictEqual(play({},[],{flags:x.ctx.flags}).out,'#3');
+ assert.strictEqual(play({},[1]).out,'ask #1','no lockpicks');const thief=()=>[hero('Gorm',{items:[{slot:15,item:35}]})];x=play({},[1,2],{party:thief(),skill:true});assert.deepStrictEqual([x.out,x.ctx.mod],['ask ask #26',8]);assert.strictEqual(play({},[1],{party:thief()}).out,'ask #2');
+ x=play({},[2,2],{spell:true});assert.deepStrictEqual([x.out,x.ctx.mod,x.party[1].astral],['ask ask #26',10,24]);x=play({},[2]);assert.deepStrictEqual([x.out,x.party[1].astral],['ask #5',27]);assert.strictEqual(play({},[2],{party:thief()}).out,'ask #4');
+ x=play({trap:2},[0]);assert.deepStrictEqual([x.out,x.party[0].life],['ask #14',28]);x=play({trap:2},[0],{vars:x.ctx.vars});assert.deepStrictEqual([x.out,x.party[0].life],['ask #13',40],'once only');
+ x=play({trap:4},[2]);assert.deepStrictEqual([x.out,P.poisoned(x.party[1])],['ask #22',9]);assert.strictEqual(play({trap:4},[0]).out,'ask #13');
+ assert.strictEqual(play({kind:13,extra:302},[0]).out,'ask #6','no key, no way in');assert.strictEqual(play({kind:13,extra:302},[2],{party:[hero('Gorm',{items:[{slot:15,item:302}]})]}).out,'#16 ask #26');
+ assert.strictEqual(play({lock:0,trap:4},[]).out,'#25');assert.strictEqual(play({lock:0},[2],{party:[hero('A',{items:[{slot:15,item:266},{slot:16,item:120}]})]}).out,'#23 ask #26');assert.strictEqual(play({lock:1},[]).out,'#28');assert.strictEqual(play({lock:1},[2],{vars:{'lowangen eolan':2}}).out,'ask #26');
+ x=play({},[0],{party:[hero('Gorm',{attributes:{strength:{now:9},violent_temper:{now:12}}})]});assert.deepStrictEqual([x.out,x.party[0].life],['ask #6 #8',38],'a kick');assert.strictEqual(play({},[3]).out,'ask');
+ console.log('roa2 chest tests passed');}

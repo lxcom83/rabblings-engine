@@ -384,7 +384,7 @@ const logoMenu=async()=>{const keep=CL.place;if(!keep)CL.place={},running=false;
 // a right click in the view: the same choices as the icons, by name (GLOBLTXT.LTX 427-436)
 CL.options=async()=>{const S2=built.sky?427:434,O=[['split',428],['next',429],['join',430],['automap',431],['magic',432],['camp',433],['disk',436]];CL.place={};running=false;
   const i=await CL.list(txt('GLOBLTXT',S2),O.map(o=>txt('GLOBLTXT',o[1])));CL.place=null;running=true;if(i>=0)await CL.act(O[i][0]);};
-const KEYS='Arrows or W and S walk, left and right turn, A and D step sideways. Walk into a door to go in, or out through a town gate to travel. Space or E opens doors and looks. A click in the view walks or turns, a right click lists what the icons do, the number keys pick icons. In a town, a click on a street on the map takes the party there. Esc goes back, M opens the game disk, and F9 or a click on the logo opens the options.';
+const KEYS='Arrows or W and S walk, left and right turn, A and D step sideways. Walk into a door to go in, or out through a town gate to travel. Space or E opens doors and looks. A click in the view walks or turns, a right click lists what the icons do, the number keys pick icons. In a town, a click on a street on the map takes the party there. On a hero's page, click a thing twice to use or drop it. Esc goes back, M opens the game disk, and F9 or a click on the logo opens the options.';
 CL.act=async id=>{const f={split:CL.split,join:CL.join,next:CL.next,magic:COMMON.magic,camp:CL.camp,disk:CL.menu}[id];if(!f){psAct(id);return;}
   if(id==='camp'||id==='disk'){await f();return;}CL.place={};running=false;try{await f();}finally{CL.place=null;running=true;redraw();}};
 

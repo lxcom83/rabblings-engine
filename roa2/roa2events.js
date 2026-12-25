@@ -317,25 +317,54 @@ function* runTalk(t,file,pi,ctx){const p=t.partners[pi];if(!p)return;const hooks
   ctx.talkNext=null;}
 
 // ---------- chests: CHEST.DAT ----------
-// 52-byte rows: u16 ?, u16 money (bits), u16 ? (a text or key number on a few), lock (0xff none, else how hard),
-// trap (0xff none, else its kind), ?, 1, a number 0-13 (not worked out), ?, then up to 10 (u16 item, u16 count) pairs
+// 52-byte rows: u16 ?, u16 money (silver), u16 its own key's item number, a special lock (0xff none; 0 the skeleton key and the
+// shrine's coin; 1 one that sticks), trap (0xff none, else 0-4), tries, 1 while locked, how strong it is (0-13), ?, then up to 10 (u16 item, u16 count) pairs
 // ended by 0xffff. Which chest stands on which square is in the program code; the scripts name the row.
 function readChests(bytes){const out=[];if(!bytes)return out;const u=o=>bytes[o]|bytes[o+1]<<8;
   for(let o=0;o+52<=bytes.length;o+=52){const items=[];for(let k=12;k<52;k+=4){const id=u(o+k);if(id===0xffff)break;items.push({item:id,count:u(o+k+2)});}
     out.push({row:out.length,money:u(o+2),extra:u(o+4),lock:bytes[o+6]===0xff?null:bytes[o+6],trap:bytes[o+7]===0xff?null:bytes[o+7],kind:bytes[o+10],items});}
   return out;}
-function* openChest(c,ctx){if(!c){yield {kind:'say',text:ctx.texts('CHEST.LTX#3')};return;}
-  const key='chest '+c.row;if(ctx.flags.has(key)){yield {kind:'say',text:ctx.texts('CHEST.LTX#3')};return;}
-  if(c.trap!=null){const h=ctx.hero||ctx.party.find(x=>x.life>0),t=findTest(ctx,'Danger Sense'),r=testHero(ctx,h,t,c.trap);
-    if(!r.ok){const n=dice('1d6',ctx.rng);h.life=Math.max(0,h.life-n);yield {kind:'say',text:fillText(ctx.texts('CHEST.LTX#14'),['name'],h)+' ('+n+' life)'};}}
-  if(c.lock!=null){const h=[...ctx.party].filter(x=>x.life>0).sort((a,b)=>value(b,findTest(ctx,'Locks'))-value(a,findTest(ctx,'Locks')))[0],r=testHero(ctx,h,findTest(ctx,'Locks'),c.lock);
-    if(!r.ok){yield {kind:'say',text:fillText(ctx.texts('CHEST.LTX#2'),['name'],h)};return;}}
-  ctx.flags.add(key);const got=[];
-  for(const x of c.items){const it=ctx.items[x.item-1];if(!it)continue;
-    if(it.type===0xffff){ctx.party[0].money=(ctx.party[0].money||0)+x.count*100;got.push(x.count+' ducats');continue;}
-    let n=0;for(let i=0;i<x.count;i++)if(giveItem(ctx.hero||ctx.party[0],it.id,ctx))n++;got.push((n>1?n+' x ':'')+it.name);}
-  if(c.money){ctx.party[0].money=(ctx.party[0].money||0)+c.money;got.push(c.money+' bits');}
-  yield {kind:'say',text:ctx.texts('CHEST.LTX#9')+' '+(got.length?got.join(', '):'nothing')+'.'};}
+// Opening one as the program does (STAR.EXE, overlay 158): force it, pick the lock or cast Foramen, against the chest's own
+// numbers; a trap goes off at the first try. What is left inside waits (ctx.vars 'chest n'); the flag 'chest n' is an empty chest.
+// CHEST_KINDS: [strength needed, how hard the lock is, how hard for Foramen], by the row's 11th byte. 99 wants its key.
+const CHEST_KINDS=[[11,0,3],[12,3,5],[13,6,6],[14,4,8],[15,8,10],[16,12,12],[17,5,10],[18,10,15],[19,15,20],[20,6,12],[20,10,18],[20,18,27],[21,30,49],[99,99,99]];
+const LOCKPICKS=35,FORAMEN=28,SKELETON_KEY=266,SHRINE_COIN=120,DUCATS=0x160;
+function* openChest(c,ctx){const T=(n,...a)=>{let i=0;return String(ctx.texts('CHEST.LTX#'+n)||'').replace(/%l?[ds]/g,()=>String(a[i++]??'')).replace(/\r/g,' ').replace(/\^/g,' ').replace(/@/g,'\n');},say=(n,...a)=>({kind:'say',text:T(n,...a)});
+  if(!c){yield say(3);return;}const key='chest '+c.row,V=ctx.vars=ctx.vars||{};if(ctx.flags.has(key)){yield say(3);return;}
+  let S=null;try{S=JSON.parse(V[key]||'null');}catch(e){}if(!S||!Array.isArray(S.items))S={tries:0,open:false,items:c.items.map(x=>({...x})),money:c.money};
+  const keep=()=>{V[key]=JSON.stringify(S);},up=()=>ctx.party.filter(h=>h.life>0),he=h=>pronouns(h).he,his=h=>pronouns(h).his,roll=(n,s)=>dice(n+'d'+s,ctx.rng),hurt=(h,n)=>{h.life=Math.max(0,h.life-n);};
+  const holder=id=>up().find(h=>h.items.some(x=>x.item===id)),name=id=>(ctx.items[id-1]||{}).name||'';
+  function* trap(h){const first=S.tries===1;switch(c.trap){
+    case 0:if(first){yield say(12,h.name+"'s");hurt(h,roll(2,6));return;}break;
+    case 1:yield say(11,h.name+"'s");hurt(h,roll(2,6));return;
+    case 2:if(first){yield say(14,h.name);hurt(h,roll(3,6));return;}break;
+    case 3:if(S.tries<=2){yield say(15,h.name);hurt(h,roll(5,6));return;}break;
+    case 4:if(first&&(h.class||0)>=7){yield say(22,h.name,he(h));(typeof module!=='undefined'&&module.exports?require('./roa2poison.js'):root.ROA2POISON).give(h,9);return;}break;}
+    yield say(13);}
+  if(!S.open){let h=up()[0],won=false,left=false;if(!h)return;if(S.tries>10)yield say(0,h.name);const K=CHEST_KINDS[c.kind]||CHEST_KINDS[13];
+    if(c.lock===0){S.tries++;const k=holder(SKELETON_KEY);if(!k)yield say(25);else{const o=holder(SHRINE_COIN);if(o){yield say(23,o.name,he(o));won=true;}else yield say(24,k.name,his(k),his(k));}h=k||h;}
+    // the chest of the crystal ball sticks until Eolan holds his hostages (DS:0xcf2)
+    else if(c.lock===1){if((V['lowangen eolan']|0)===2){if(S.tries)yield say(29,h.name);won=true;}else{S.tries++;yield say(28,h.name);left=true;}}
+    else if((c.kind===11||c.kind===13)&&c.extra&&holder(c.extra)){h=holder(c.extra);yield say(16,h.name,he(h),name(c.extra),he(h));won=true;}
+    else{const k=yield {kind:'ask',text:T(18),options:[T(19),T(20),T(21),ctx.texts('CMASK.LTX#5')||'Return']};
+      if(k===0){S.tries++;if((nowOf(h.attributes.strength)||0)>=K[0])won=true;else if(c.trap!=null)yield* trap(h);else yield say(6,h.name);}
+      else if(k===1){const L=up().filter(x=>x.items.some(y=>y.item===LOCKPICKS));if(!L.length){yield say(1);left=true;}
+        else{h=L.length>1?L[(yield {kind:'pick',heroes:L.map(x=>x.name)})|0]||L[0]:L[0];S.tries++;if(testHero(ctx,h,findTest(ctx,'Locks'),K[1]).ok)won=true;else if(c.trap!=null)yield* trap(h);else yield say(2,h.name);}}
+      else if(k===2){const L=up().filter(x=>(x.class||0)>=7&&x.astralMax);if(!L.length){yield say(4);left=true;}
+        else{h=L.length>1?L[(yield {kind:'ask',text:T(7),options:L.map(x=>x.name)})|0]||L[0]:L[0];S.tries++;
+          if(h.astral>=6&&ctx.spellTest&&ctx.spellTest(h,FORAMEN,K[2])){h.astral-=6;won=true;}else{h.astral=Math.max(0,h.astral-3);if(c.trap!=null)yield* trap(h);else yield say(5,h.name);}}}
+      else left=true;}
+    if(!won){keep();// a hot temper kicks the thing
+      if(!left&&h.life>0){const d=1+Math.floor(ctx.rng()*20);if(d<20&&d-S.tries<=(nowOf(h.attributes.violent_temper)||0)){yield say(8,h.name,his(h));h.life=Math.max(1,h.life-roll(1,3));}}
+      return;}
+    S.open=true;keep();}
+  const full=!S.items.length;if(full&&!S.money){ctx.flags.add(key);delete V[key];yield say(3);return;}
+  while(S.items.length){const back=ctx.texts('CMASK.LTX#5')||'Return',k=(yield {kind:'ask',text:T(9),options:[...S.items.map(x=>(x.count>1?x.count+' ':'')+(x.item===DUCATS?'ducats':x.count>1?(ctx.items[x.item-1]||{}).plural||name(x.item):name(x.item))),back]});
+    if(k==null||k<0||k>=S.items.length)break;const x=S.items[k];let n=x.count;if(n>1)n=Math.max(0,Math.min(n,(yield {kind:'number',text:T(10),max:n,default:n})|0));if(!n)continue;
+    let got=0;if(x.item===DUCATS){ctx.party[0].money=(ctx.party[0].money||0)+n*100;got=n;}else while(got<n&&giveItem(ctx.hero||up()[0]||ctx.party[0],x.item,ctx))got++;
+    x.count-=got;if(x.count<=0)S.items.splice(k,1);keep();if(got<n){yield {kind:'say',text:'Nobody can carry any more.'};}}
+  if(S.money){yield say(26,S.money);ctx.party[0].money=(ctx.party[0].money||0)+S.money*10;S.money=0;keep();}
+  if(!S.items.length){ctx.flags.add(key);delete V[key];if(!full)yield say(27);}}
 
 // ---------- loot piles: SPOIL.DAT ----------
 // A run of lists, each a u16 length in bytes followed by that many bytes of (u16 item, u16 count) pairs.
@@ -370,6 +399,6 @@ function exeLockNumber(exe,n){for(let i=0;i<exe.length-28;i++){let ok=true;
 function exeString(exe,ref){const lk=/#lock:([0-3])$/i.exec(ref||'');if(lk)return exe?exeLockNumber(exe,+lk[1]):'';const m=/ds:([0-9a-f]+)$/i.exec(ref||'');if(!exe||!m)return '';const hdr=(exe[8]|exe[9]<<8)*16;
   let base=-1;for(let i=hdr;i<exe.length-6;i++)if(exe[i]===77&&exe[i+1]===79&&exe[i+2]===79&&exe[i+3]===83&&exe[i+4]===69&&exe[i+5]===0){base=i-0x31fa;break;}
   if(base<0)return '';let o=base+parseInt(m[1],16),t='';while(o<exe.length&&exe[o])t+=tch(exe[o++]);return t;}
-const api={exeString,moneyText,toCell,fillText,pronouns,run,readChests,openChest,readSpoils,openSpoil,eventsAt,eventKey,dice};
+const api={CHEST_KINDS,exeString,moneyText,toCell,fillText,pronouns,run,readChests,openChest,readSpoils,openSpoil,eventsAt,eventKey,dice};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2EVENTS=api;
 })(this);

@@ -363,7 +363,6 @@ the foes still on their way.
 costs are lost). Destruction costs 5 to 50 at random and refuses items of type bit 6 and numbers 255 and 256. Analyze compares how
 well the test went with a table at DS:0x345a (item, margin, line). Ocean's Floor: 7 x party / 2 points for each 5 minutes; Visibili:
 5 points for each 5 minutes; Silentium: 5 points, 5 minutes. The clocks of these three are kept, but nothing in the engine asks for them yet.
-Not in the engine: burning torches running out, since dungeons have no darkness of their own yet.
 
 ## Places in towns (`roa2towns.js`)
 
@@ -754,6 +753,42 @@ Overlays 229 (hero at hero), 230 (hero at monster), 231 (monster at monster), 23
 - A hero's value is (wisdom + agility + strength) / 4 + the skill, less the last byte of the weapon's range row, less 2 a
   distance band, plus 2 a step of the target's size. d20: 1 hits, 20 misses. Bands end at 2, 4, 6, 9, 15 and 20 squares.
 - A monster shoots with its attack value; the hero may then duck: d20 at or under (courage + agility + intuition) / 4.
+
+### Poisons, from the program (25 Dec 2026, `roa2poison.js`)
+Nine, five bytes each from 0xe8 + 5k in the hero record: state (0xff runs, 1 easing off), a counter, strength lost, agility lost,
+flags (1 its effect is on, 2 a healer knows which it is). One step is **five minutes** (overlay 166).
+| | Poison | What it does | Level |
+|---|---|---|---|
+| 1 | shurin bulb | d6 life a step; after 6 steps also 1 strength and 1 agility a step, death at 0 | 6 |
+| 2 | arax | from step 2: strength and agility -2; over after 120 | 5 |
+| 3 | fear poison | courage -2, all seven negative attributes +2; over after 7 | 4 |
+| 4 | sleeping poison | asleep for 20 steps | 5 |
+| 5 | golden glue | 2d6 - 3 every 12 steps; over at a step above 2d6 | 5 |
+| 6 | toadstool | d6 + 2 every 12 steps, 48 steps | 4 |
+| 7 | lotus | 2d6 a step, 24 steps | 10 |
+| 8 | kukris | 50d6 a step, 3 steps | 12 |
+| 9 | bane dust | magic users only: d6 + 2 astral points a step, over at a step above 3d6 | 15 |
+
+What shurin took comes back one point at the cure and then only every 128 steps: the program asks for "not n, divided by 12".
+**Cures:** Treat Poison (overlay 104) is tested once to know the poison and once at level - 5 to draw it, once in four hours. The
+spell (128) costs the levels of all poisons and has no test. A healer (245) asks 20 silver a level and succeeds at d100 up to
+120 - 5 x the healer's number - 5 x level; a failure costs half. The antidote helps against 1 to 4. **No monster poisons anybody**; the
+"poisoned needle" of a chest only wounds. Poison comes from one kind of chest trap (9), the thorn tree of FINAL.LTX (2) and drinking it.
+
+### Light, from the program
+A torch burns 10 and a lantern 100 quarters of an hour (the resident clock); a burnt torch is gone, a lantern goes dark. **Nothing in
+the program asks whether a light burns** except one cave web: the original's dungeons are no darker without one.
+
+### Using things (`roa2use.js`)
+ITEMS.DAT type bits: 4 can be used, 8 food, 32 taken by mouth (herbs with byte 4 = 0). Overlay 83 sends the rest to the routine
+in byte 5. Built: food, herbs, potions, elixirs, poisons, torch, lantern, oil, tinderbox. Not built: recipes, books and
+documents, keys on a ring, instruments, whetstone, heather, fire powder. Ours: what a sound night's sleep is worth, and the lines for the
+attribute elixirs, which have none.
+
+### Chests (overlay 158, `openChest`)
+Force it (strength), pick the lock (needs lockpicks) or cast Foramen (6 astral points, 3 for a failure), against three numbers from a
+table by the chest's strength (`CHEST_KINDS`, DS:0x3e12). Traps, byte 7: 0 strain 2d6, 1 gas 2d6 (each time), 2 needle 3d6,
+3 Ignifaxius 5d6 (twice), 4 bane dust; the others go off once. Kinds 11 and 13 have their own key. Money is in silver.
 
 ## The play screen (`roa2screen.js`, `roa2classic.js`)
 Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STAR.EXE.
