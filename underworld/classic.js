@@ -52,7 +52,7 @@ const LAYOUT={
        of the original talking to Shak (level 2), pixel by pixel: the two scroll ends at (42, 48) and (42, 126), their dark middles
        painted over by the paper (colour 42) from (52, 51), 172 x 81, with SCRLEDGE 10 and 16 down its sides every 27 rows */
     talk:{names:[[0,43,0],[0,139,0]],frames:[[2,43,9],[2,195,9]],faces:[[45,11],[197,11]],trade:[[1,82,9],[1,139,9]],
-      top:[3,42,48],bottom:[4,42,126],paper:[52,51,172,81,42],edges:[[10,52],[16,220]],text:{x:59,y:53,w:160,lines:13,lh:6,ink:46,me:38,more:11,moreRows:11},nameInk:101,   /* [MORE] in white (11) on the twelfth row, under eleven of text (Biden, level 4, on DOSBox) */
+      top:[3,42,48],bottom:[4,42,126],paper:[52,51,172,81,42],edges:[[10,52],[16,220]],text:{x:59,y:53,w:160,lines:13,lh:6,ink:46,me:38,pr:1,more:11,moreRows:11},nameInk:101,   /* [MORE] in white (11) on the twelfth row, under eleven of text (Biden, level 4, on DOSBox); a narrator's words (the script's print) in black (1): Judy on level 5 and the mute prisoner on level 3 */
      
       /* the trade places (measured): the four things in each box, and the cross beside each that turns white (colour 11) when
          the thing is part of the deal */
@@ -193,7 +193,7 @@ class Classic{
      ending in the script's \\m mark stop there with [MORE] on the 13th row until a key or click, and a blank row follows them */
   talkRows(t,kind){const T=this.L.talk.text,F=this.F(this.L.scroll.font);if(!F)return [];const out=[];
     const c=kind==='me'?T.me:kind==='pr'?(T.pr??T.ink):(T.first!==undefined&&!this.saidAny?T.first:T.ink);
-    for(const s of String(t).replace(/\\\w/g,'').split('\n'))for(const l of F.wrap(s.trim(),T.w))out.push({s:l,c});return out;}
+    /* a row after a new line keeps its leading space, as the original's (Judy on level 5: ' "Tom?" she says') */for(const s of String(t).replace(/\\\w/g,'').split('\n'))for(const l of F.wrap(s.trimEnd(),T.w))out.push({s:l,c});return out;}
   talkBlank(){this.say.push({s:'',c:0});this.rowsAll=(this.rowsAll|0)+1;this.trim();}
   /* the paper's sides roll a step for each row gone past the top of the paper (13 rows, or 12 and [MORE]; measured over a whole speech) */
   trim(){const T=this.L.talk.text;this.rowsAll=(this.rowsAll|0);while(this.say.length>T.lines){this.say.shift();}}
@@ -219,7 +219,7 @@ class Classic{
     for(const [i,x] of T.edges)for(let k=0;k<3;k++)S.blit(gr('SCRLEDGE')[i+this.roll6()%6],x,T.paper[1]+k*27);   /* the paper's sides roll a step (of six) for each line that scrolls off its top, as the original's */
     if(C){const w=(this.faceNow!==undefined?this.faceNow:C.face)||C.npc&&C.npc.npc&&C.npc.npc.whoami,ch=gr('CHARHEAD'),p=w&&ch[w-1]||C.npc&&gr('GENHEAD')[C.npc.id-64];if(p)S.blit(p,T.faces[0][0],T.faces[0][1]);
       const me=gr('HEADS')[P.face+(P.female?5:0)];if(me)S.blit(me,T.faces[1][0],T.faces[1][1]);
-      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};S.text(F,nm(this.nameNow||C.name),T.names[0][1]+5,T.names[0][2]+2,T.nameInk);S.text(F,nm(P.name),T.names[1][1]+5,T.names[1][2]+2,T.nameInk);}}   /* set in 5 from the left of each bar, as the original's */
+      if(F){const nm=s=>{s=String(s||'');return s.charAt(0).toUpperCase()+s.slice(1);};/* the talker's name as the game writes it: the level 3 prisoner is "prisoner" in the original (DOSBox) */S.text(F,String(this.nameNow||C.name||''),T.names[0][1]+5,T.names[0][2]+2,T.nameInk);S.text(F,nm(P.name),T.names[1][1]+5,T.names[1][2]+2,T.nameInk);}}   /* set in 5 from the left of each bar, as the original's */
     this.drawWares(g);
     if(F){const rows=this.moreOn?this.say.slice(-(T.text.moreRows||T.text.lines-1)):this.say;rows.forEach((l,i)=>S.text(F,l.s,T.text.x,T.text.y+i*T.text.lh,l.c));if(this.moreOn)S.text(F,'[MORE]',T.text.x,T.text.y+rows.length*T.text.lh,T.text.more??T.text.me);}
     if(this.asking)this.lines=['>'+this.asking.text+'_'];}

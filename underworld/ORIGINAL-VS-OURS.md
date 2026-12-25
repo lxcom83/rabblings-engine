@@ -268,6 +268,10 @@ Not compared: switches on diagonal or high walls (level 4 (57-61, 28-34) sit 7 s
 
 The patch of big blocks round the banner (object 366, the level's wall texture 44 laid over the west wall) is drawn by ours (the tenth pass's picture was older than the fix for wall pictures). What still differed was its light: in the original it is brighter than the wall round it. Taken from 0.8 and 1.5 squares (play/l5p38_0.png, l5a_0.png; from 2.5 squares it is past the no-light reach in both): about darkness step 6.6 and 10 in the original, 8 and 11 in ours (darkened as a wall, pixel by pixel). Fixed: a whole-wall picture in the first game takes one darkness for the whole picture, from the distance between the eye and its middle with a pull-back of 0.12 square (the walls' is 0.3); the patch's mean grey is now 48.7 and 30.1 against the original's 48.8 and 29.4. The second game's are left as they were (not measured).
 
+### Talks on levels 3 and 5 (reached this time)
+
+Level 3, the mute prisoner (from 26.3, 22.5 facing east, a right click at 134, 105, between the bars) and level 5, Judy (34.5, 7.3 facing north, a right click at 110, 90): four screens each, answer 1 each time (play/t3_pairs.png, t5_pairs.png). Three differences, all fixed: a narrator's words (the script's print: "As you approach, the old woman...", all the prisoner's lines) are black (colour 1) in the original, ours drew them in the talker's brown; a row after a new line keeps its leading space (' "Tom?" she says'), ours trimmed it; the talker's name is written as the game has it ("prisoner"), ours capitalised it. Now the eight screens differ only by the pointer (52-56 pixels each). Level 8 (Carasso) is still not reached: he walks off before the click.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
