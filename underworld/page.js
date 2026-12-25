@@ -151,7 +151,7 @@ async function loadGame(g,n){try{const S=saveStore(g),r=S&&S.load(n);if(!r)retur
 
 /* ---------- what the game tells the page ---------- */
 const dirty=new Set();
-const ui={msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of String(t).split('\n').filter(Boolean)){const d=el('div',{textContent:s});L.append(d);setTimeout(()=>d.classList.add('old'),9000);setTimeout(()=>d.remove(),10200);}while(L.children.length>6)L.firstChild.remove();},
+const ui={classic:()=>!!(classic&&classic.on),msg(t){if(classic)classic.msg(t);const L=$('log');for(const s of String(t).split('\n').filter(Boolean)){const d=el('div',{textContent:s});L.append(d);setTimeout(()=>d.classList.add('old'),9000);setTimeout(()=>d.remove(),10200);}while(L.children.length>6)L.firstChild.remove();},
   sound:s=>play(s),fx(k,x,y,z,n){view&&view.spark(k,x,y,z,n);},changed(w){dirty.add(w);if(w==='hold')held();},
   flash(c){const f=$('flash');f.style.background=c;f.style.transition='none';f.style.opacity=.45;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0;}));if(c==='#c02020'){view.shake=.09;window.RabRumble&&RabRumble.hit&&RabRumble.hit();}},
   talk:c=>talkOpen(c),log(t){if(LAB){const d=$('trig');d.append(t+'\n');while(d.childNodes.length>80)d.firstChild.remove();d.scrollTop=1e6;}},

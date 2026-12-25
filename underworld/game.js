@@ -118,7 +118,7 @@ class Game{
   fire(o,kinds){for(const k of this.kids(o).slice())if(kinds.includes(k.id)){this.trigger(k,o);if(!(k.flags&2)){const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);}return true;}return false;}
   near(o,r){const P=this.P,x=o.fx??o.tx+(o.x+.5)/8,y=o.fy??o.ty+(o.y+.5)/8;return Math.hypot(x-P.x,y-P.y)<(r||this.R.movement.reach)*(this.on('telekinesis')?4:1);}
   /* the first game's program writes "Use " + the thing's name + " on what?" (its own words in UW.EXE, seen on DOSBox with a key:
-     "Use key on what?"); its strings' "Use key on..." is not what it shows. The second game keeps ours' words until compared */
+     "Use key on what?", and a lockpick: "Use lockpick on what?"); its strings' "Use key on..." is not what it shows. The second game keeps ours' words until compared */
   /* the first game's word for a thing's state: quality 0 the first word, then one word for each 16 (1-15, 16-31, 32-47, 48-63),
      read on DOSBox from a door on level 1 set to 0, 1, 11-17, 22, 27, 31, 32, 40, 47, 48 and 63 (ours had 6 bands of 10-11) */
   qualityStep(q){return q<=0?0:Math.min(5,1+(q>>4));}
@@ -145,7 +145,7 @@ class Game{
       case 'leeches':if(P.poison){P.poison=0;P.hp=Math.max(1,P.hp-3);}this.say(this.t1(this.G.uw2?239:224));return this.consume(o);
       case 'instrument':this.say(this.t1(this.G.uw2?267:250).split('(')[0]);return this.ui.tune&&this.ui.tune();
       case 'fishing_pole':{const f=[0,1,2,3].some(k=>this.liquid(P.x+Math.sin(k*1.57),P.y+Math.cos(k*1.57))==='water');if(!f)this.say(this.t1(this.G.uw2?114:101));else if(rnd(3)===0){this.give(this.make(182));this.say(this.t1(this.G.uw2?112:99));}else this.say(this.t1(this.G.uw2?113:100));return true;}
-      case 'key_gem':case 'key':case 'lockpick':case 'oil':case 'rock_hammer':case 'spike':case 'anvil':case 'pole':this.holding=o;this.ui.changed('hold');this.say(c.use==='lockpick'?this.t1(8):this.useOnWhat(o,c));return true;}
+      case 'key_gem':case 'key':case 'lockpick':case 'oil':case 'rock_hammer':case 'spike':case 'anvil':case 'pole':this.holding=o;this.ui.changed('hold');this.say(c.use==='lockpick'&&this.G.uw2?this.t1(8):this.useOnWhat(o,c));return true;}
     if(this.fire(o,T_USE))return true;
     if(R.wear.has(o.id)||R.weapon.has(o.id)||R.missile.has(o.id))return this.equip(o);
     if((R.combine||[]).some(k=>R.num(k.a)===o.id||R.num(k.b)===o.id)){this.holding=o;this.ui.changed('hold');this.say(this.useOnWhat(o,c));return true;}
@@ -163,9 +163,13 @@ class Game{
     return false;}
   door(o){const lock=this.kids(o).find(k=>k.id===271),uw2=this.G.uw2;
     if(o.id>=328){this.setDoor(o,false);return true;}
-    if((o.id&7)===6){this.say('The portcullis will not move.');return false;}
+    /* the first game's portcullis opens by hand like a door once it is not locked (DOSBox: level 2, 54, 41, its lock taken off in the
+       save: Use raised it); the second game's are left to their levers as before */
+    if((o.id&7)===6&&uw2){this.say('The portcullis will not move.');return false;}
     if(o.owner&2){this.say(uw2?'The door is spiked.':this.t1(131));return false;}
-    if(lock&&(lock.flags&1)){const key=this.all().find(k=>(this.R.obj.get(k.id)||{}).use==='key'&&k.owner===(lock.link&63));if(key)return this.useOn(key,o)&&this.setDoor(o,true);this.say('The '+(this.R.obj.get(o.id)||{name:'door'}).name+' is locked.');this.ui.sound('locked');return false;}
+    /* a locked door: ours tries the right key you carry (a Rabblings help); the first game in Classic does not, it says
+       "The door is locked." even with the key in the pack (DOSBox, level 1, 57, 6) */
+    if(lock&&(lock.flags&1)){const key=!uw2&&this.ui.classic&&this.ui.classic()?null:this.all().find(k=>(this.R.obj.get(k.id)||{}).use==='key'&&k.owner===(lock.link&63));if(key)return this.useOn(key,o)&&this.setDoor(o,true);this.say('The '+(this.R.obj.get(o.id)||{name:'door'}).name+' is locked.');this.ui.sound('locked');return false;}
     this.setDoor(o,true);this.fire(o,uw2?[426,442]:[421]);return true;}
   setDoor(o,open){if(open===(o.id>=328))return;if(!open){const P=this.P;if(Math.floor(P.x)===o.tx&&Math.floor(P.y)===o.ty)return;o.id-=8;}else o.id+=8;o.swing=1;this.ui.sound('door');this.ui.changed('doors');if(!open&&this.G.uw2)this.fire(o,[427,443]);return true;}
   flip(o){const w=o.id>=368?this.t1((this.G.uw2?209:194)+(o.id-368)):'You move the lever.';

@@ -312,6 +312,35 @@ Three unlocked or unlocked-by-key doors opened in the original and looked at fro
 
 Also fixed: a new game or a loaded one starts with nothing in the hand (Classic kept the last game's).
 
+### Level 2: the key at (38, 34) and the portcullis at (54, 41)
+
+- The thing at (38, 34) is a lockpick (257), not a key: Get took it into the hand (from 38.65, 35.45 facing south, looking down two steps), the pack took it. Use on it: "Use lockpick on what?" (ours said "What lock would you like to try to pick?", the strings' words, not shown by the original). Fixed.
+- Use on the portcullis from 0.65 square: "Your lockpicking attempt failed.", then Use on it again: "The portcullis is locked." (ours' picking succeeded with the same skill; a die roll, not followed further). From 1.65 squares: "You cannot reach that." and "You are unable to use that from here." (not checked in ours).
+- With its lock taken off in the save, Use on the portcullis raises it (326 to 334), as a door. Ours said "The portcullis will not move." in both games. Fixed for the first game; the raised bars match in place (play/k/lk_1.png).
+- A locked door with its key in the pack (level 1, 57, 6): the original says "The door is locked." and does not try the key; ours used the key by itself. Fixed in Classic (first game); the Rabblings view keeps ours' help (a Rabblings improvement).
+
+### Fights on levels 2 to 8 (standing still with no weapon by the nearest hostile creature; the original's vitality read from a save every 1-2.5 s, ours' every 1.5 s, three tries)
+
+The vitality stops changing in the original's list when the character has died (the skull and the title follow).
+
+| Level | Creature, where | Original: dead after | Ours: dead after |
+|---|---|---|---|
+| 2 | two skeletons (22, 4), from 22.5, 5.5 | 3-7.5 s (three tries) | 1.5-5 s |
+| 3 | wolf spider (47, 4) and others | about 4.5 s | 1.5-7.5 s |
+| 4 | ghost (39, 2) | about 3 s | 7.5-9 s |
+| 5 | ghoul (43, 9) | about 4.5 s | 1.5-4.5 s |
+| 6 | dark ghouls (41, 37) | about 4.5 s | 1.5-4.5 s |
+| 7 | gazer (39, 2) | about 7.5 s | 3-4.5 s |
+| 8 | headless (12, 3) | about 3-4.5 s (lost 11 in 1.5 s) | under 1.5 s in all three |
+
+Within the spread on levels 2, 3, 5 and 6. Still differs: level 4 (ours slower) and levels 7 and 8 (ours quicker, level 8 clearly); one original try each, so the next step is more tries there and the creatures' damage. Not changed yet.
+
+### Twelfth pass: where this stopped (for the next agent)
+
+- Done: level 1's key and door (fully, with Get, Use, the words, the door's look); level 2's lockpick and portcullis; one fight on each of levels 2 to 8.
+- Next, in order: (1) level 7's key 261 at (54, 54) for the doors at (38, 31) and (30, 20), with act.py and ldiff.py 6; (2) the fights on levels 4, 7 and 8 (more tries; the headless's hits); (3) items used on levels 2-9 and the level puzzles; level 9 to the end; (4) the open door's leaf is darker in ours; (5) the second game world by world (its doors, Get and use-on words are left as they were); then the task's items 3 and 4 (high/diagonal switches; creature light, level 7 far wall, level 65 raised square, the guard's 7 s hold).
+- Tools: /tmp/underworld/k/act.py (the original: pose or a save, then actions; "S" save to a slot, "C" copy a slot, "D"/"U" press and let go a button, "r" right click; level 0 = load the save as it is), k/qdoor.sh (set a door's quality and read its words), k/dfit.py (fit the open door's angle), k/ofight.py (ours' vitality series), k/fights.sh. ours1.py gained click320, mouse320 (down/up/move on the Classic screen) and lines(); srv.py takes /down, /up, /move and a button on /click.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
