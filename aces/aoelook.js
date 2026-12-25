@@ -36,14 +36,19 @@ const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:11,wind:[.003,.0
 
 /* the ground's Rabblings material, one an atlas page: the map's own colours (unlit, as Classic), with grain, colour and
    cloud shadows worked in, the light of the sky's sun, and on the water (the pictures' alpha 0) ripples and glints */
+const ART=root.RabFlyArt||(typeof require!=='undefined'?require('../flight/art.js'):null);
 function groundMaterial(THREE,page,U){const m=new THREE.MeshBasicMaterial({map:page.texture});
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uDet:{value:FL.detail(THREE)},uRab:U.rab,uCam:U.cam,uSun:U.sun,uSunC:U.sunC,uTint:U.tint});
+  const art=ART&&root.document?ART.textures(THREE):null,AON={value:art&&art.ready?1:0};if(art)art.onReady(()=>{AON.value=1;});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uDet:{value:FL.detail(THREE)},uRab:U.rab,uCam:U.cam,uSun:U.sun,uSunC:U.sunC,uTint:U.tint,uArtOn:AON});
+    for(const k of ['Grass','Fields','Forest','Mud','Water','Grain'])sh.uniforms['uArt'+k]={value:art?art[k.toLowerCase()]:null};
+    for(const k of ['Grass','Fields','Forest','Mud','Water'])sh.uniforms['uM'+k]={value:new THREE.Vector3(...(ART?ART.MEAN[k.toLowerCase()]:[.5,.5,.5]))};
     sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uDet;uniform vec4 uRab;uniform vec3 uCam,uSun,uSunC,uTint;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uDet;uniform vec4 uRab;uniform vec3 uCam,uSun,uSunC,uTint;uniform float uArtOn;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+(ART?ART.groundGLSL:'vec3 rabArt(vec3 c,vec2 p,float d,float t){return c;}')+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  {float water=smoothstep(.75,.15,diffuseColor.a);diffuseColor.a=1.;
   float dist=length(vWp-uCam),near=1.-smoothstep(300.,2400.,dist),mid=1.-smoothstep(3000.,16000.,dist);
   vec3 a=texture2D(uDet,vWp.xz*.0061).rgb,c=texture2D(uDet,vWp.zx*.00031).rgb;
-  vec3 col=diffuseColor.rgb;float lum=dot(col,vec3(.3,.59,.11)),g=((a.r-.5)*.5*mid+(c.b-.5)*.28)*(1.-water*.7);
+  vec3 col=diffuseColor.rgb;if(uArtOn>.5&&water<.5)col=rabArt(col,vWp.xz*2.6,dist*2.6,uRab.w);   /* the map is drawn at about 1 to 2.6 of life: our pictures at their own size */
+  float lum=dot(col,vec3(.3,.59,.11)),g=((a.r-.5)*.5*mid+(c.b-.5)*.28)*(1.-water*.7);
   if(near>.01){vec3 b=texture2D(uDet,vec2(vWp.x*.0251+vWp.z*.0141,vWp.z*.0251-vWp.x*.0141)+a.gb*.22).rgb;g+=(b.g-.5)*.8*near*(1.-water);col*=1.-smoothstep(.6,.76,b.r)*.12*near*(1.-water);}
   col=mix(vec3(lum),col,1.1)*(1.+g*(1.1-.5*lum));
   if(water>.01){float t=uRab.w;vec2 p=vWp.xz;
@@ -53,7 +58,7 @@ function groundMaterial(THREE,page,U){const m=new THREE.MeshBasicMaterial({map:p
    col=mix(col,col*(.94+.14*(w1+w2-1.)),water);col+=uSunC*(sheen+glint)*water*(1.-smoothstep(20000.,70000.,dist)*.7);}
   float cs=smoothstep(.5,.68,texture2D(uDet,(vWp.xz+uRab.xy)*.00006).r);col*=1.-cs*uRab.z;
   diffuseColor.rgb=max(col*uTint,vec3(0.));}`);};
-  m.customProgramCacheKey=()=>'aces-ground-rab';return m;}
+  m.customProgramCacheKey=()=>'aces-ground-rab-art';m.userData.art=AON;m.userData.artReady=()=>!!(art&&art.ready);return m;}
 
 const lands=[];let lastT=0;const lc={position:null,far:0};
 function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
@@ -68,18 +73,24 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
     if(ground&&!S.rab)S.rab=land.pages.map(P=>groundMaterial(THREE,P,S.U));land.setMaterial(ground?S.rab:S.classic);
     if(sky){ATM.ensure(S,THREE,land);if(S.far&&!S.landColour){S.landColour=true;const p=X.pal;if(p)S.far.material.color.setRGB(p[0x61*4]/255,p[0x61*4+1]/255,p[0x61*4+2]/255).convertSRGBToLinear();}}
     ATM.show(S,sky);
-    if(!sky)ATM.restore(scene);}
+    if(!sky)ATM.restore(scene);SKY.label();}
   const U=S.U;
+  if(S.rab)for(const m of S.rab)if(m.userData.art)m.userData.art.value=m.userData.artReady()&&QQ.get()!=='low'?1:0;   /* our ground pictures are left out on Low, for phones */
   /* the Rabblings ground lays our own concrete over the runways (flight/art.js), beside the map, not in it */
   if(ground&&!S.rw&&root.RabFlyArt&&root.document&&land.runways&&land.runways.length&&land.group.parent){S.rw=RabFlyArt.runways(THREE,land.runways);land.group.parent.add(S.rw);}
   if(S.rw){S.rw.visible=ground;if(ground)S.rw.userData.tint(U.tint.value);}
-  if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);U.sun.value.set(L.sun.dir[0],L.sun.dir[1],L.sun.dir[2]).normalize();U.sunC.value.set(L.sun.colour).multiplyScalar(L.sun.power);
+  if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt),K=SKY.apply(S,THREE,scene,camera,dt);U.sun.value.set(L.sun.dir[0],L.sun.dir[1],L.sun.dir[2]).normalize();U.sunC.value.set(L.sun.colour).multiplyScalar(L.sun.power);
     /* the map's colours carry their own light: the sky only warms or cools them a little */
-    const t=new THREE.Color(L.ambientColour).multiplyScalar(L.ambient).add(new THREE.Color(L.sun.colour).multiplyScalar(L.sun.power*Math.max(0,L.sun.dir[1]))),k=(t.r+t.g+t.b)/3||1;U.tint.value.setRGB(.55+.45*t.r/k,.55+.45*t.g/k,.55+.45*t.b/k);}
-  else{U.sun.value.set(.35,.85,.4).normalize();U.sunC.value.setRGB(1,.96,.88);U.tint.value.setRGB(1,1,1);}
+    const t=new THREE.Color(L.ambientColour).multiplyScalar(L.ambient).add(new THREE.Color(L.sun.colour).multiplyScalar(L.sun.power*Math.max(0,L.sun.dir[1]))),k=(t.r+t.g+t.b)/3||1;U.tint.value.setRGB(.55+.45*t.r/k,.55+.45*t.g/k,.55+.45*t.b/k);
+    if(K){U.tint.value.lerp(new THREE.Color(K.sun[0],K.sun[1],K.sun[2]),.25).multiplyScalar(.72+.28*Math.min(1,K.power));if(S.sky)U.sun.value.set(...(()=>{const {sun}=FL.lights(scene);const p=sun?sun.position.clone().normalize():new THREE.Vector3(.35,.85,.4);return [p.x,p.y,p.z];})());}}
+  else if(S.dome)SKY.hide(S);
+  if(!(sky&&S.sky)){U.sun.value.set(.35,.85,.4).normalize();U.sunC.value.setRGB(1,.96,.88);U.tint.value.setRGB(1,1,1);}
   U.cam.value.copy(camera.position);U.rab.value.x+=dt*9;U.rab.value.y+=dt*5;U.rab.value.z=sky?.26:.18;U.rab.value.w+=X.paused?0:dt;
   const far=X.far||(sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far),g=land.group.getWorldPosition(new THREE.Vector3());
   lc.position=camera.position.clone().sub(g);land.update(lc,far);}
+
+/* the Rabblings sky pictures and the Sky button (Clear, Overcast, Evening): flight/art.js, shared by the flight games */
+const SKY=ART&&ART.skyLook?ART.skyLook('acesovereurope',{on:()=>on('sky'),lights:FL.lights}):{get:()=>'clear',label(){},apply(){return null;},hide(){}};
 
 /* ---------- Quality ---------- */
 const QQ=FL.quality('acesovereurope');
@@ -101,6 +112,6 @@ function planes(THREE,scene,land,dt,X){const shaded=on('planes'),rich=on('effect
 if(root.document&&HOW)BTN=FL.buttons(HOW,{title:'The look: Classic is the game as it was. Rabblings adds a sun, clouds, haze, a sea that catches the light, shaded aircraft, fire and smoke. Press to change (L).',
   quality:QQ,qtitle:'Quality. High: sharpest picture, smooth light on the aircraft, shadows. Low: quicker on phones and older computers.',
   can:()=>lands.some(L=>{let g=L.land.group;if(!g.visible)return false;while(g.parent)g=g.parent;return !!g.isScene;})});
-const api={get how(){return HOW;},OPTS,frame,lands,get quality(){return QQ.get();},set quality(q){QQ.set(q);if(BTN)BTN.qlabel();},get fx(){return FX;},planes:PL,toggle:()=>{if(BTN)BTN.toggle();}};
+const api={get how(){return HOW;},sky:SKY,OPTS,frame,lands,get quality(){return QQ.get();},set quality(q){QQ.set(q);if(BTN)BTN.qlabel();},get fx(){return FX;},planes:PL,toggle:()=>{if(BTN)BTN.toggle();}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAcesLook=api;
 })(typeof window!=='undefined'?window:globalThis);

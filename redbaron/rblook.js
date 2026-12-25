@@ -78,33 +78,15 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
     if(sky)ATM.ensure(S,THREE,land);
     ATM.show(S,sky);
     if(!sky)restore(scene);}
-  if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);art(S,THREE,scene,camera,dt,L);}else if(S.dome){S.dome.visible=false;S.clouds.visible=false;}
+  if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);art(S,THREE,scene,camera,dt,L);}else SKY.hide(S);
   if(S.rab&&S.rab.userData.art)S.rab.userData.art.value=S.rab.userData.artReady()&&QUALITY!=='low'?1:0;   /* our ground pictures are left out on Low, for phones */
   S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.w+=dt;S.U.value.z=sky?.3:.2;
   const far=sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far;land.update(camera,far);
   if(X.objects&&X.objects.userData.update)X.objects.userData.update(camera);}
 
-/* the Rabblings sky pictures (flight/art.js): the panorama in place of the drawn sky once it has loaded, turned so its sun is where
-   the sunlight comes from, the sunlight raised to the panorama's sun, the haze drawn towards its horizon, and a cloud layer above */
-function art(S,THREE,scene,camera,dt,L){if(!ART||!root.document)return;
-  if(!S.dome){S.dome=ART.dome(THREE);S.clouds=ART.cloudLayer(THREE);S.land.group.add(S.dome,S.clouds);}
-  const o=S.dome.userData.use(SKY.get()),ok=!!o;S.dome.visible=ok;S.clouds.visible=ok;if(S.sky)S.sky.mesh.visible=!ok;if(!ok)return;
-  const {sun,hemi}=lightsOf(scene),up=o.up*Math.PI/180;
-  if(sun){const p=sun.position,az=Math.atan2(p.z,p.x),c=Math.cos(up);sun.position.set(Math.cos(az)*c,Math.sin(up),Math.sin(az)*c).multiplyScalar(1000);
-    S.dome.userData.turn([sun.position.x,sun.position.y,sun.position.z]);sun.color.setRGB(o.sun[0],o.sun[1],o.sun[2]);sun.intensity*=o.power;}
-  if(hemi){hemi.intensity*=o.ambient;if(o.sun[2]<.5)hemi.color.lerp(new THREE.Color(o.horizon[0],o.horizon[1],o.horizon[2]),.35);}
-  const f=scene.fog;if(f&&f.isFogExp2){const H=o.horizon;f.color.setRGB(H[0],H[1],H[2]);if(f.color.convertSRGBToLinear)f.color.convertSRGBToLinear();}
-  S.clouds.userData.style(o);S.clouds.userData.update(camera,dt,f?f.color:null);}
-
-/* ---------- the sky's weather (Rabblings sky): Clear, Overcast or Evening, kept in the game's settings; a Sky button in the air ---------- */
-const SKY=(()=>{const KEEP=root.RabOptions&&root.RabOptions.store?root.RabOptions.store('redbaron3d'):null,ALL=['clear','overcast','evening'],NAME={clear:'Clear',overcast:'Overcast',evening:'Evening'};
-  let v=(()=>{try{const q=new URLSearchParams(root.location.search).get('sky');if(ALL.includes(q))return q;}catch(e){}const k=KEEP?KEEP.get('weather','clear'):'clear';return ALL.includes(k)?k:'clear';})();
-  const label=()=>{const b=root.document&&document.getElementById('skyb');if(b){b.textContent=NAME[v];b.hidden=!on('sky');}};
-  const next=()=>{v=ALL[(ALL.indexOf(v)+1)%ALL.length];if(KEEP)KEEP.set('weather',v);label();};
-  if(root.document){const add=()=>{const bar=document.getElementById('flybar');if(!bar||document.getElementById('skyb'))return;const b=document.createElement('button');b.id='skyb';
-      b.title='The weather in the Rabblings sky: Clear, Overcast or Evening. Press to change.';b.onclick=next;bar.append(b);label();};
-    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();}
-  return {get:()=>v,set(x){if(ALL.includes(x)){v=x;if(KEEP)KEEP.set('weather',v);label();}},next,label,ALL};})();
+/* the Rabblings sky pictures and the Sky button (Clear, Overcast, Evening): flight/art.js, shared by the flight games */
+const SKY=ART&&ART.skyLook?ART.skyLook('redbaron3d',{on:()=>on('sky'),lights:lightsOf}):{get:()=>'clear',label(){},apply(){},hide(){}};
+const art=(S,THREE,scene,camera,dt)=>SKY.apply(S,THREE,scene,camera,dt);
 
 /* ---------- Quality: High or Low ---------- */
 const QQ=FL.quality('redbaron3d');let QUALITY=QQ.get();
