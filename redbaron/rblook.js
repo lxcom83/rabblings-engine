@@ -9,12 +9,9 @@
              sky's own colour, and plain land carrying on beyond the map's edge
 
      RabRBLook.how                 the setting: how.mode() 'c' | 'r' | 'mix', how.all('c' | 'r'), how.choose('ground' | 'sky', 'c' | 'r')
-     RabRBLook.dress(THREE, land)  called by rbfly.js for each map's ground (flight/land.js): from then on, every frame
-                                   the ground is drawn, its pieces are kept up with the camera and the look is put on
-   The page is not asked to call anything each frame: a mesh that draws nothing rides in the ground's group, and three.js
-   tells it as each frame is drawn (onBeforeRender), which gives the renderer, the scene and the camera; the work is
-   then done straight after that frame. A second one in the
-   scene puts the page's own lights back when no map is on show (the hangar). */
+     RabRBLook.frame(renderer, scene, camera, land)   the page calls this once a frame, before drawing: land is the
+                                   ground on show (flight/land.js) or null in the hangar. It keeps the ground's pieces up
+                                   with the camera and puts the look on; with null it gives the page its own lights back. */
 (function(root){
 'use strict';
 const OPTS=[{k:'ground',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain and drifting cloud shadows over the game\'s own ground pictures.'},
@@ -53,12 +50,10 @@ function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial(
   diffuseColor.rgb=max(col,vec3(0.));}`);};
   m.customProgramCacheKey=()=>'rb-ground-rab';return m;}
 
-const lands=[];let myFog=null,pageFog=null,saved=null,rootHook=null,lastT=0;
+const lands=[];let myFog=null,pageFog=null,saved=null,lastT=0;
 function lightsOf(scene){let sun=null,hemi=null;for(const c of scene.children){if(c.isDirectionalLight&&!sun)sun=c;if(c.isHemisphereLight&&!hemi)hemi=c;}return {sun,hemi};}
 function restore(scene){if(saved){const {sun,hemi}=lightsOf(scene);if(sun){sun.color.copy(saved.sc);sun.intensity=saved.si;sun.position.copy(saved.sp);}if(hemi){hemi.color.copy(saved.hc);hemi.groundColor.copy(saved.hg);hemi.intensity=saved.hi;}saved=null;}
   if(myFog&&scene.fog===myFog)scene.fog=pageFog;}
-function hookMesh(THREE,fn){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));
-  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,fog:false}));m.frustumCulled=false;m.renderOrder=-2000;m.onBeforeRender=fn;m.name='rb-look';return m;}
 /* plain land beyond the map's edge, so the ground does not stop short of the horizon: a frame around the map, not under it */
 function beyond(THREE,land){const [w,d]=land.size,R=260000,P=[],quad=(x0,z0,x1,z1)=>{P.push(x0,0,z0,x0,0,z1,x1,0,z1,x0,0,z0,x1,0,z1,x1,0,z0);};
   quad(-R,-d-R,w+R,-d);quad(-R,0,w+R,R);quad(-R,-d,0,0);quad(w,-d,w+R,0);
@@ -66,13 +61,13 @@ function beyond(THREE,land){const [w,d]=land.size,R=260000,P=[],quad=(x0,z0,x1,z
   const c=new THREE.Color(land.atlas.mean[0],land.atlas.mean[1],land.atlas.mean[2]);if(c.convertSRGBToLinear)c.convertSRGBToLinear();
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.y=-1;m.name='rb-beyond';return m;}
 
-function dress(THREE,land){const S={land,THREE,classic:land.material,rab:null,U:{value:new THREE.Vector4(0,0,.3,0)},CAM:{value:new THREE.Vector3()},sky:null,far:null,state:''};lands.push(S);
-  /* told while the frame is being drawn; the work is done just after it, because a piece swapped or thrown away while
-     three.js is in the middle of drawing is missing from that frame (its buffers are gone, its replacement not yet listed) */
-  land.group.add(hookMesh(THREE,(renderer,scene,camera)=>{if(S.due)return;S.due=true;Promise.resolve().then(()=>{S.due=false;if(land.group.parent)frame(S,renderer,scene,camera);});}));return S;}
-function frame(S,renderer,scene,camera){S.renderer=renderer;const THREE=S.THREE,land=S.land,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
-  if(!rootHook){rootHook=hookMesh(THREE,()=>{Promise.resolve().then(()=>{for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.rab)L.rab.dispose();}
-      if(!lands.some(L=>L.land.group.visible&&L.land.group.parent))restore(scene);});});scene.add(rootHook);}
+/* once a frame, before it is drawn: land is the ground on show (flight/land.js), or null in the hangar, where the page's own
+   lights and fog are put back. Done between frames because a piece swapped while three.js is drawing is missing from that frame. */
+function frame(renderer,scene,camera,land){const THREE=root.THREE,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
+  for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.rab)L.rab.dispose();}   /* a map thrown away: its Rabblings material goes too */
+  if(!land||!land.group.parent||!land.group.visible){restore(scene);return;}
+  let S=lands.find(L=>L.land===land);if(!S){S={land,classic:land.material,rab:null,U:{value:new THREE.Vector4(0,0,.3,0)},CAM:{value:new THREE.Vector3()},sky:null,far:null,state:''};lands.push(S);}
+  S.renderer=renderer;
   const sky=on('sky'),ground=on('ground'),want=(sky?'s':'')+(ground?'g':'');
   if(scene.fog&&scene.fog!==myFog)pageFog=scene.fog;
   if(want!==S.state||dirty){S.state=want;dirty=false;
@@ -85,7 +80,7 @@ function frame(S,renderer,scene,camera){S.renderer=renderer;const THREE=S.THREE,
     if(sun){sun.color.set(L.sun.colour);sun.intensity=L.sun.power*1.25;sun.position.set(L.sun.dir[0],L.sun.dir[1],L.sun.dir[2]).multiplyScalar(1000);}
     if(hemi){hemi.color.set(L.ambientColour);hemi.groundColor.set(0x4a4636);hemi.intensity=L.ambient*.78;}
     if(!myFog)myFog=new THREE.FogExp2(0xffffff,HAZE);myFog.color.set(L.fog);if(scene.fog!==myFog&&scene.fog)scene.fog=myFog;}
-  S.CAM.value.setFromMatrixPosition(camera.matrixWorld);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.z=sky?.3:.2;
+  S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.z=sky?.3:.2;
   land.update(camera,sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far);}
 
 /* a button among the flight buttons, and the L key, to change the look in the air */
@@ -95,6 +90,6 @@ if(root.document&&HOW){const add=()=>{const bar=document.getElementById('flybar'
     b.title='The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds and haze. Press to change (L).';b.onclick=toggle;bar.append(b);label();};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
   root.addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&lands.some(L=>L.land.group.visible&&L.land.group.parent)&&!/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))toggle();});}
-const api={get how(){return HOW;},OPTS,dress,detail,toggle,lands};
+const api={get how(){return HOW;},OPTS,frame,detail,toggle,lands};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBLook=api;
 })(typeof window!=='undefined'?window:globalThis);

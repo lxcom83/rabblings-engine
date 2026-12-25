@@ -90,14 +90,161 @@ and turned with it; with them every map's objects resolve (10,016 shapes on the 
 
 ## Aircraft data
 
-`FMPARAMS.DAT`: 48 records of 244 bytes from byte 100, one a plane. Our reading of some floats: 36 roll rate and 40 pitch
-rate (about 10 for an ordinary scout: Fokker D.VII 13, Camel 11, Spad VII 6), 116 rudder (Camel 28, most 15 to 17),
-168 engine horsepower, 208 loaded weight in pounds. Planes the game does not fly (balloons, the Zeppelin) are 0. These three
-rates set how quickly each plane answers the stick and rudder; the rest of the record is still to be read.
-`Acspecs.dat`: a dated header of 100 bytes (u16 48 records, u16 156 bytes each at offset 20), then a record a plane: floats
-at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute). `FMPARAMS.DAT`: 48 records of 244 bytes, the flight
-model's numbers, not read yet.
+Three things mark each finding below: **certain** (the program's own code uses the field this way, or the numbers can
+only be this), **reading** (it fits every plane we checked and the code around it, but the code was not followed to the
+end), **unknown**. Found from the files, from `Baron.exe` (2.1.0.24: the field offsets are the program's own, its
+flight model keeps the record at its own offset + 4), and from the real aircraft's published figures. No code from
+elsewhere, and none of the game's bytes are kept here.
+
+### `Acspecs.dat`, `Acspecs2.dat`, `ACSPECS3.DAT`
+A dated header of 100 bytes (u16 48 records and u16 156 bytes each at offset 20), then a record a plane, all floats or
+i32. The three files have the same layout. `Baron.exe` names `ACSpecs.dat` and `ACSpecs3.dat`; the multiplayer program
+names all three. ACSPECS3 goes with FMPARAM3 (the Authentic flight model), Acspecs with FMPARAMS.
+
+| Offset | What | How sure |
+|---|---|---|
+| 8 | i32 side: 0 German, 1 French, 2 British | certain |
+| 12 | i32 kind: 0 bomber, 1 two-seater, 2 scout, 3 two-seat fighter, 4 the Caudron, 5 balloon | reading |
+| 16 | float, 45 to 240 (the Camel 75, the Handley-Page 240): endurance in minutes | reading |
+| 20, 24, 28 | top speed and cruise in mph, climb in feet a minute | certain (the real planes' figures) |
+| 32, 36 | i32 ratings 0 to 3 | unknown |
+| 64 | i32 4: the gun places that follow | reading |
+| 68 + 20n | four gun places of i32 kind (0 Spandau, 1 the German observer's gun, 2 Vickers, 3 Lewis, 4 none), float rounds (500 or 400), x, y, z in feet | reading |
+| 148, 152 | i32: 8 on the Nieuports and the Spad VII (the rockets), and the bomb load (the Gotha and Handley-Page 24) | reading |
+| 0, 4, 40 to 60 | | unknown |
+
+Between the files: ACSPECS3 and Acspecs2 agree on speeds and climbs, and differ from Acspecs for a few planes (the
+Dr.I 103 mph and 1,400 ft/min against 115 and 1,100; the Albatros D.II, D.III and D.Va climb 900 to 1,000 against
+656 to 820; the D.VII 116 mph against 119) and in the unknown fields at 0, 32 and 40 to 64.
+
+### `FMPARAMS.DAT`, `FMPARAM2.DAT`, `FMPARAM3.DAT`: the flight model
+A dated 100-byte header, then 48 records of 244 bytes, one a plane in Acspecs' order; all zero for the Zeppelin, the
+balloons, the L.V.G. and the Caudron. Feet, pounds, degrees.
+
+**Which file is which (certain).** `Baron.exe` loads `FMParam3.dat` when the flight model setting is 0 and
+`FMParams.dat` for settings 1 and 2 (the code at 0x40405b), and runs two different models on them: the game's read-me
+calls the new one Authentic and the old one Easy and Intermediate. The record layout is one, but some fields mean
+different things to the two models, marked old and new below. `FMPARAM2.DAT` is in the new form with other numbers
+(dated 1 September 1998, before FMPARAMS of 27 September and FMPARAM3 of 11 October: an earlier tuning); only the
+multiplayer program names it. Against FMPARAM3 it has heavier gyroscopes (the Camel 1.2 against 0.45), about twice the
+drag areas, other weights and lift factors, and the field at 60 that FMPARAM3 leaves at 0.
+
+**How the game flies a plane (certain in outline).** A build-up of surfaces: four wing panels (outer and inner, left
+and right), two tailplane halves, the fin, and two body surfaces. For each it works out the air's angle on that
+surface from the plane's speed, its rate of turning times the surface's arm, the control's deflection (as a change of
+that angle) and the surface's setting; looks up lift and moment in the surface's wing section table; adds drag as
+`CL^2 x area / (pi x span^2)` + the section's own drag; and sums forces and moments. Angular accelerations are the
+moments over (the three inertia figures x the mass). Air density is `0.002377 x (1 - 0.00000703 h)^4.14` slugs a cubic
+foot (h in feet), the mass is weight x 0.031081. In the new model lift seems to be raised near the ground (below 22
+feet: a reading). The new model drives
+an engine object (class `FMEngine`) and a blade-element propeller (`FMPropeller`); the old model takes thrust from a
+simple rule.
+
+| Offset | What | How sure |
+|---|---|---|
+| 0 | i32: the wing's section, a number into the list of 20 section files below (all 0 in the old file) | certain |
+| 4 | the span that counts for the lift's drag, feet (monoplanes about 0.92 of the real span, biplanes more than it) | reading: it is the span in the drag formula |
+| 8 | the wing's setting on the body, degrees | reading |
+| 12 | dihedral, degrees (the Dr.I and D.VII 0, the Camel 2.5, the S.E.5a 4): it turns sideslip into roll | reading |
+| 16, 20 | the areas of the outer and inner wing panels, square feet, each halved left and right. Their sum is the real wing area: the Camel 231, the D.VII 221, the S.E.5a 246, the Spad VII 199.5 | certain for the sum |
+| 24, 28 | how far out the outer and inner panels' lift acts, feet (used with the rate of roll and yaw, and for the rolling moment) | certain |
+| 32 | where the wing sits along the body from the centre of gravity, feet | reading |
+| 36, 40 | the ailerons: the change of the panel's angle at full stick, one way and the other, degrees. The wing-warping Eindecker and Morane have 0 one way | reading |
+| 44 | new: the engine's gyroscope. Not 0 only for the rotary-engined planes (the Camel 0.45, Dr.I, Pup and Triplane 0.35, Eindecker, Nieuport 17 and Snipe 0.3) and negative for the D.H.2 pusher. The game adds (propeller speed / top engine speed) x the rate of pitch x this to the yaw, and likewise the other way | certain |
+| 48 | new: a factor on each wing panel's lift (the Eindecker 0.81, the Camel 0.75, the Dr.I 0.6, the Spad VII 0.45, the Albatros 0.4) | reading |
+| 52 | new: the engine's top speed, turns a minute: 1,200 for rotaries, 1,600 for the rest | certain |
+| 56 | new: propeller torque into yaw (negative, largest for rotaries) | reading |
+| 60 | not 0 only in FMPARAM2 | unknown |
+| 64 to 92 | the tailplane: i32 section, setting (degrees), span, area, arm behind the centre of gravity, the arm of each half sideways (always span / 4), and the elevator up and down as a change of angle (degrees) | certain for area, arm and span / 4; reading for the rest |
+| 96 to 120 | the fin: i32 section, height, area, arm above, arm behind, rudder left and right (the Dr.I 15 against 7 to 9 for the rest) | the same |
+| 124 to 136, 140 to 152 | two body surfaces (side and plan): i32 section, span, area, arm | reading |
+| 156 | new: propeller blades (2; 4 for the S.E.5a, Snipe and the bombers) | certain |
+| 160 | new: the blade's width against its radius | reading |
+| 164 | the plane's own drag area, square feet: the drag is this x the air's pressure of motion (rising with sideslip in the new model) | certain in use |
+| 168 | old: the propeller's pull for each foot a second its pitch speed is ahead of the plane's speed | reading |
+| 172 | new: horsepower, the real engines': Eindecker 100, Albatros D.III 160, D.Va 180, Dr.I 110, Spad XIII 220, Camel 130, S.E.5a 200, Snipe 230. In the old file something else | certain (new) |
+| 176 | new: the engine's inertia (its speed changes by (power made - power taken by the propeller) / this each second) | certain |
+| 180 | the engine's power in foot-pounds a second: the real horsepower x 550, in all three files | certain |
+| 184 | old: the propeller's pitch speed, 256.7 feet a second (175 mph) for all | reading |
+| 188 | the engine's twist on the plane: x engine output gives a rolling moment (different scales old and new) | certain in use |
+| 192, 196 | where the thrust acts off the centre line (196 turns thrust less drag into pitch) | reading |
+| 200, 204 | 0 and -1 | unknown |
+| 208 | weight in pounds (new: Camel 1,460, Dr.I 1,105, S.E.5a 2,118, D.VII 1,850; the old file's are lighter) | certain |
+| 212, 216, 220 | inertia in pitch, roll and yaw for each unit of mass, square feet | certain in use |
+| 224 | the propeller disc's area, square feet: the program takes the diameter as 2 x sqrt(area / pi). The Camel's 62.63 is 8.93 feet | certain |
+| 228, 232, 236 | 0.1, 0.4 (0.5 some), 23.34: the propeller's wash over the tail and the sideslip beyond which it fades | reading |
+| 240 | new: the propeller blades' pitch angle, degrees (25 to 43). Old: 1.3 to 1.7, a thrust factor | certain (new) |
+
+**The engine (certain: `FMEngine`'s one method at 0x410840).** Output, foot-pounds a second = throttle x altitude factor x
+horsepower x 550 x (0.9 x speed / top speed + 0.1). The altitude factor is `(1 - h / 71,000 ft)^2`. Engine off and
+turning, it brakes with 27.5 x horsepower. Speed changes by (output - the propeller's load) / inertia each second,
+kept between 10 and 1.5 x the top speed. Damage over 20% takes away 1.25% of the output for each further 1%.
+
+**The propeller (reading: `FMPropeller` at 0x466750).** A blade element at three-quarters radius: the blade's angle
+of attack is its pitch angle less the angle of the plane's advance (speed against the tip's speed); lift and drag from
+sine and cosine curves; thrust and the torque it asks of the engine from those, the blade count, chord and diameter.
+
+**The wing sections (certain).** Twenty files in `rb.vol`, numbered by the list in `Baron.exe` (0x5845b0): 0 wingj001,
+1 ctrlj001, 2 foilj001, 3 to 11 wingj002 to wingj010, 12 to 15 ctrlj002 to ctrlj005, 16 to 19 foilj002 to foilj005.
+Each: a 100-byte dated header; seven floats (the stalling angle, the stalling angle the other way, the angle of no
+lift, three figures for the curves beyond the tables: lift, drag and moment at large angles, and the section's own
+drag, 0.004 to 0.006 for wings); an i32 count and that many (angle in degrees, lift, slope to this point); and the same
+again for the turning moment. The old file uses section 0 for every wing, 1 for tails and 2 for bodies; the new gives
+each plane its own (the Camel wingj006: most lift 1.65 at 13.3 degrees, then a sharp fall; the Albatros wingj003: 2.06
+at 28 degrees). Beyond a table's ends the program uses sine curves, and it corrects lift and drag for the speed of
+sound, which no plane here comes near.
+
+**A check on the readings.** Fitting our own flight model to each plane's top speed and climb (Acspecs) with FMPARAM3's
+weight, span and wing area gives the thrust power it needs; against the engine power at 180 that is a believable
+propeller efficiency, 40 to 110%, for 37 of the 38 planes (the Camel 86%, the S.E.5a 78%, the D.VII 84%, the Spad XIII
+72%). With FMPARAMS' lighter weights it is mostly 30 to 70%. And the ceilings that fall out, which the files do not hold, are
+near the real ones (the Camel 20,200 feet for a real 19,000 to 21,000, the D.VII 18,000 for 19,700).
+
+**What we do with it.** Our flight is our own model (`flight/plane.js`), not the game's surface-by-surface one. From
+FMPARAM3 (or FMPARAMS when the copy has no FMPARAM3) it takes the weight, wing area, span, power, the stall (the
+section's most lift x the factor at 48, so the Camel stalls at 45 mph and the Spad VII at 74), the stalling angle,
+dihedral, the gyroscope (x 0.3) and the engine's twist; the rate of roll from the ailerons' angle, the outer panels'
+area and arm against the whole wing's resistance to rolling; pitch and yaw from the elevator and rudder figures
+against the middle plane's. Top speed, cruise and climb are Acspecs'.
+
+**Not read:** the per-plane damage tables (`00damage.dat` to `2adamage.dat`, 2,110 bytes each), the unknown fields above,
+and the old model's thrust rule in full.
+
+## Cockpit instruments (`PANEL??.DAT` in Data, `cockpit.dat` and the dial pictures in `rb.vol`)
+The game draws its instruments in 2D: a dashboard picture with each dial's picture set on it and the needles drawn over.
+The 3D cockpit shapes (`03 PP 8f00.dts`) have no dials of their own; their dashboard pictures (`g-cpitc` and so on) are
+the same wood with the dials left out. Here the 2D panel is set in the 3D cockpit where the game puts it on its 640 by 480
+screen, scaled 1.05 about the screen's top so its rim lies on the 3D rim; looking down shows all of it.
+
+`cockpit.dat`: dated header (u16 22 records, u16 204 bytes at 20), records from 100: u32 plane (shape 03 PP), 12-byte panel
+name (`PanelG` German, `Panela` Allied, `PanelF` French), then pictures as [12-byte name, i32 x, i32 y] on the 640 by 480
+screen, `0` for none: top wing (`wing0400`), windscreen (`Ad2-wnd`), dashboard (`Gdd`, `Gdd2`, `Add`, `Fdd`, at y 272 to
+284), gun (`G2gun`), a second gun (`Lgun-se5`); then two points (x, y; the muzzles on the gun picture, our reading), the
+left and right sides (`gddol` at 0, `gddor` at 427), two i32 (the second perhaps how far the top wing reaches), a lower
+wing (`winm0a00`), an i32. 22 planes have one; the rest take their side's.
+
+`PANEL` + side (G, A, F) + set (A 6 to 11 instruments, B 10 to 18, E 12 to 19: few, some, all) + `.DAT`: dated header
+(u16 count, u16 20 at 20), records from 100 of five i32: the instrument, its picture's top left on the full 640-wide panel,
+and on the small panel (-1 where it has none). Instruments: French 2k, German 2k+1, Allied 34+k, for k = 0 clock,
+1 altimeter, 2 sensitive altimeter, 3 airspeed, 4 tachometer, 5 small tachometer, 6 climb, 7 temperature, 8 fuel, 9 slip,
+10 bank, 11 compass, 12 real compass, 13 vertical compass, 14 artificial horizon, 15 oil, 16 g meter (the order of the
+game's own instrument classes in Baron.exe; checked by each picture's size against its place and by the words on the
+dials); Allied fittings 100 blip switch, 101 magneto, 102 bubble, 103 plaque, 104 second plaque; German 105 clamp (the
+brackets under the dials), 106 blip switch, 107 switch.
+
+Dial pictures, PBMP (a few replaced by 8-bit BMPs with their own palette in `3dpatch.vol`): side letter (g, a, f), `l`
+large or `s` small, then `f` feet or `m` metric where it matters, then the kind: `clck`, `altm`, `salt`, `arsp`, `rpm`
+and `rpm2` (German `rpm2` is the big tachometer, the others' `rpm`), `vrsp`, `temp`, `fuel`, `oil`, `gmtr`, `slip` with
+`ball`, `slp2` with `ball2`, `cmpfc` (window open at the top) over `compas2` (a strip read from behind: 175 columns a turn,
+N at 0, the numbers falling to the right), `gyro` over the card at the left of `gyfac`, `hztrm` over the ring at the left
+of `hzinr`; the fittings `blip`, `magn`, `bubl`, `plaq`, `plaq2`, `clmp`, `swtc`. Palette colour 0 is see-through. The
+French have no sensitive altimeter or horizon pictures: their altimeter and the Allied horizon stand in.
+There are no needle pictures: the game draws the needles. Their sweeps here are our reading of the dials' numbers:
+height a twelfth of a turn a thousand feet; sensitive altimeter a turn a thousand (short hand ten thousand); airspeed 50
+mph at one o'clock and 10 mph a twelfth, 160 at twelve; German tachometers 400 to 1600 rpm (400 at about one o'clock,
+25 degrees a hundred), the others 600 to 2600 with 1600 at twelve (15 degrees a hundred); climb level at nine, 500 feet a
+minute a twelfth; oil 40 at nine, 100 at twelve, 160 at three; fuel empty at eleven, full at half past one; g 0 at nine.
 
 ## Not read yet
 The older shapes, missions (`.mis`), the campaign, pilots and
-squadrons, cockpit panels, the films (`.flc`), the sounds (numbered `.wav`), `FMPARAMS.DAT`.
+squadrons, the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`), the planes' damage tables.

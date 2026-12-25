@@ -1,0 +1,108 @@
+/* Aces Over Europe: the readers against the player's own files, and the parts that need none.
+     node tests/aces.js <the game's folder, holding SIM1.DYN, SIM2.DYN, COMMON1.DYN, SHELL1.DYN>
+   Without the folder only the parts that need no game files are tried. Nothing of the game is kept in the repository. */
+global.window=global;global.THREE=require('../lib/three/three.min.js');
+const fs=require('fs'),path=require('path'),D=require('../dynamix/files.js'),R=require('../aces/aoefiles.js'),M=require('../aces/aoemodel.js'),G=require('../flight/ground.js');
+let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+/* ---- the packing, on streams made here ---- */
+{const r=D.rle(new Uint8Array([0x83,7,2,1,2,0x82,9]),7);check(same([...r],[7,7,7,1,2,9,9])&&r.used===7,'run-length: runs and plain bytes');}
+{ /* an LZW writer of our own, by the rules the reader documents: 9 to 12 bits, low bit first, 256 starts afresh and the block of eight codes is padded out */
+ const pack=(src,resetAt)=>{const out=[];let acc=0,nb=0,cnt=0,w=9;const put=c=>{acc|=c<<nb;nb+=w;cnt+=w;while(nb>=8){out.push(acc&255);acc>>>=8;nb-=8;}};
+   let dict=new Map(),next=257,cur=-1,first=true;
+   const emit=c=>{put(c);if(!first){if(next<4096){next++;if(next===(1<<w)&&w<12){w++;cnt=0;}}}first=false;};
+   for(let i=0;i<src.length;i++){const b=src[i];
+     if(resetAt&&i===resetAt){emit(cur);cur=-1;put(256);const blk=w*8,r=cnt%blk;if(r){let pad=blk-r;while(pad>0){const k=Math.min(pad,8);const sw=w;w=k;put(0);w=sw;pad-=k;}}w=9;cnt=0;next=257;dict=new Map();first=true;}
+     if(cur<0){cur=b;continue;}const k=cur*256+b;if(dict.has(k)){cur=dict.get(k);continue;}
+     emit(cur);if(next+(first?0:0)<=4096&&dict.size+257<4096)dict.set(k,257+dict.size);cur=b;}
+   if(cur>=0)emit(cur);if(nb)out.push(acc&255);return new Uint8Array(out);};
+ const src=new Uint8Array(6000);for(let i=0;i<src.length;i++)src[i]=(i*7+(i>>4)*3+((i%97)<40?i%5:i%11))&63;
+ const a=D.lzw(pack(src,0),src.length);check(same([...a],[...src]),'LZW: what our own writer packs comes back the same, through the wider codes');
+ const b=D.lzw(pack(src,2500),src.length);check(same([...b],[...src]),'LZW: a fresh start in the middle, the block of eight codes skipped');}
+{const out=D.lzh(new Uint8Array(64),40);check(out.length===40,'LZHUF gives the length asked for');}
+{const c=D.chunks(new Uint8Array([65,66,67,58,12,0,0,128, 88,89,90,58,4,0,0,0,1,2,3,4]));check(c.length===2&&c[0].group&&c[1].path==='ABC/XYZ'&&c[1].data.length===4,'chunks: a group and the chunk inside it');}
+{const p=D.packed(new Uint8Array([1,4,0,0,0,0x84,5]));check(same([...p],[5,5,5,5]),'a packed chunk: kind, length, stream');}
+/* ---- pictures, on streams made here ---- */
+{ /* a 2 by 2 quadtree picture: not split, four blocks of one pixel each */
+ const r=R.vqt(new Uint8Array([0x10,0x32,0x54,0x76,0x08]),2,2);check(same([...r.px],[0x21,0x43,0x65,0x87])&&r.used===5,'quadtree: four single pixels after the split bits');
+ /* 4 by 4, one colour in each quarter: split bits 0, then for each 2 by 2 block a count of one colour (2 bits of 0) and the colour */
+ const bits=[];const put=(v,k)=>{for(let i=0;i<k;i++)bits.push((v>>i)&1);};put(0,4);for(const c of [9,8,7,6]){put(0,2);put(c,8);}const by=new Uint8Array(Math.ceil(bits.length/8));bits.forEach((b,i)=>by[i>>3]|=b<<(i&7));
+ const q=R.vqt(by,4,4);check(same([...q.px],[9,9,8,8,9,9,8,8,7,7,6,6,7,7,6,6]),'quadtree: a block of one colour for each quarter');}
+{const s=R.scn(new Uint8Array([0x41,0x82,5,0xc3,0x12,0x30,0x05,0x83,7,0x40]),8,2);check(s.ended&&same([...s.px.subarray(0,6)],[5,5,1,2,3,255])&&same([...s.px.subarray(8,11)],[7,7,7]),'rows of runs: a run, plain colours, the next row stepping back, the end');}
+/* ---- a shape table and a world made here ---- */
+{const u16=v=>[v&255,(v>>8)&255],i16=u16,ch=(t,d)=>[...t].map(c=>c.charCodeAt(0)).concat([58],u16(d.length),[0,0],d);
+ /* one shape 'box': one level, one node, four points and a normal, one square face seen from above */
+ const pts=[[0,0,2048],[-10,-10,0],[10,-10,0],[10,10,0],[-10,10,0]].flatMap(p=>p.flatMap(i16));
+ const S=8;let d=[...u16(S),0,0,0,0,0,0];
+ d=d.concat([64,6,0,0],u16(0),u16(0),u16(1),u16(34),u16(15),[...[-10,-10,0,10,10,0].flatMap(i16)]);   /* header to 34 */
+ d=d.concat(u16(255),u16(1),u16(40));   /* the level at 34 */
+ d=d.concat([255,0,255,5],u16(54),u16(1),u16(84),[0,0,0,0]);   /* the node at 40 */
+ d=d.concat(pts);   /* points at 54, 30 bytes, to 84 */
+ d=d.concat(u16(0),u16(1),u16(92),u16(0));   /* face block at 84 */
+ d=d.concat([0xa1,0x38,0x38,8,8,0],u16(100));   /* the face at 92 */
+ d=d.concat([1,2,3,4,255]);
+ const map=[...u16(1),...u16(1),...u16(0),...u16(4),98,111,120,0];
+ const tbl=new Uint8Array([...ch('MAP',map),...ch('GID',[0,0,0,0]),...ch('DAT',d)]);
+ const T=R.table(tbl),sh=T.shape('box');check(T.count===1&&sh&&sh.levels.length===1&&sh.levels[0].nodes[0].faces.length===1,'a shape table made here: one shape, one face');
+ const F=sh.levels[0].nodes[0].faces[0];check(F.cull&&F.shaded&&F.colour===0x38&&same(F.v,[1,2,3,4])&&F.normal&&F.normal[2]===1,'the face: its colour, its corners, its normal');
+ check(Math.abs(sh.unit-0.03048)<1e-9,'a shape unit is a tenth of a foot');
+ const pal=new Uint8Array(1024);for(let i=0;i<256;i++){pal[i*4]=pal[i*4+1]=pal[i*4+2]=i;pal[i*4+3]=255;}
+ const g=M.build(THREE,sh,{pal});let tris=0;g.traverse(o=>{if(o.isMesh)tris+=o.geometry.getAttribute('position').count/3;});check(tris===2,'the model: a square is two triangles');
+ const m=g.children[0],pos=m.geometry.getAttribute('position'),nor=m.geometry.getAttribute('normal');check(Math.abs(nor.getY(0)-1)<1e-6&&Math.abs(Math.abs(pos.getX(1))-0.3048)<1e-6,'the model: z up becomes y up, in metres');
+ /* a world: that shape (flat here: flag 64 cleared in a copy) set at 1000 m east, and the ground drawn from it */
+ const d2=d.slice();d2[S]=0;const tbl2=new Uint8Array([...ch('MAP',map),...ch('GID',[0,0,0,0]),...ch('DAT',d2)]);
+ const i32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255];const ob=[...u16(0x4000),...u16(0),...i32(Math.round(1000/0.03048)),...i32(0),...i32(0),0,0,0,0,0,0,0,0,0,0];
+ const wd=new Uint8Array([...'WD2:'].map(c=>c.charCodeAt(0)).concat(u16(ob.length+8),[0,128],ch('OB0',ob)));
+ const W=R.world(wd);check(W.objects.length===1&&Math.abs(W.objects[0].x-1000)<.02,'a world made here: one object, a kilometre east');
+ const gr=R.ground(W,R.table(tbl2),[],{cell:1,chunk:4,size:16,bounds:[998,-2,1002,2],land:3});
+ const px=gr.pixels('0_0');check(px[8*16+8]===0x38&&px[0]===3,'the ground: the shape\'s colour where it lies, land elsewhere');
+ const built=G.build(THREE,gr);check(built.group.children.length===1&&built.heightAt(1,-1)===0,'the ground goes into RabFlyGround as it is: flat, one picture');}
+const dir=process.argv[2];
+if(!dir||!fs.existsSync(path.join(dir,'SIM1.DYN')))console.log('(no game folder given: the readers were not tried on the game\'s files)');
+else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs.existsSync(path.join(dir,f+'.DYN')))A[f]=R.dyn(fs.readFileSync(path.join(dir,f+'.DYN')));
+ const all=R.layers([A.INTRO1,A.SHELL1,A.COMMON1,A.SIM2,A.SIM1]);
+ check(A.SIM1.names().length===500&&A.SIM2.names().length===193&&A.COMMON1.names().length===98&&A.SHELL1.names().length===339,'the archives list 500, 193, 98 and 339 files');
+ /* every packed chunk unpacks to the length it says, using all of its bytes */
+ {let tot=0,off=0;for(const f in A)for(const nm of A[f].names()){if(!/\.(bmp|scr|cmp)$/.test(nm))continue;for(const c of D.chunks(A[f].get(nm))){if(c.group||!/^(BIN|VGA|AMG)$/.test(c.tag)||c.data[0]>2||c.data.length<6)continue;const want=D.U32(c.data,1),u=D.unpack(c.data[0],c.data.subarray(5),want);tot++;if(u.got!==want||Math.abs(u.used-(c.data.length-5))>(c.data[0]===2?24:0))off++;}}
+  check(tot>200&&off===0,'every packed picture chunk unpacks to its own length ('+tot+' chunks, '+off+' off)');}
+ const pal=R.palette(all.get('aces.pal'));check(pal[0]===0&&pal[15*4]>220&&pal[0x80*4+2]>120&&pal[0x80*4]<20,'the flight palette: black, a white, the sea\'s blue');
+ const scr=R.screen(all.get('mainmenu.scr'));check(scr.px.length===64000&&new Set(scr.px).size>60,'the main menu screen is 320 by 200 in many colours');
+ /* pictures: every one reads; quadtree pictures end exactly where the next begins; rows-of-runs pictures end on their end mark */
+ {let pics=0,files=0,q=0,qbad=0,s=0,sbad=0;for(const nm of all.names()){if(!/\.bmp$/.test(nm))continue;files++;const b=all.get(nm),P=R.pictures(b);pics+=P.length;
+   const cs=D.chunks(b),off=cs.find(c=>c.path==='BMP/OFF'),vq=cs.find(c=>c.path==='BMP/VQT'),inf=cs.find(c=>c.path==='BMP/INF').data,cnt=D.U16(inf,0);
+   if(vq){const has=off&&off.data.length>=cnt*4;let sum=0;P.forEach((p,i)=>{q++;sum+=p.used;if(has){const e=i+1<cnt?D.U32(off.data,i*4+4):vq.data.length;if(p.used!==e-D.U32(off.data,i*4))qbad++;}});if(!has&&sum!==vq.data.length)qbad++;}
+   if(P[0]&&P[0].kind==='scn')for(const p of P){s++;if(!p.ended)sbad++;}}
+  check(files>200&&pics>1500,'every picture file reads ('+files+' files, '+pics+' pictures)');check(q>500&&qbad===0,'quadtree pictures use exactly their own bytes ('+q+', '+qbad+' off)');check(s>250&&sbad<=1,'rows-of-runs pictures reach their end mark ('+s+', '+sbad+' short)');}
+ /* shapes */
+ const spit=R.table(all.get('spit_ix.tbl')).shape(0);check(spit.name==='spit_ix'&&spit.levels.length===4&&spit.levels[3].nodes.length===23,'the Spitfire IX: four detail levels, 23 nodes at the finest');
+ {const ac=R.aircraft(all.get('pltext0.dat'));check(ac.length===21&&ac[10].id==='SPIT_IX'&&ac[10].top===416&&ac[10].climb===3950&&ac[6].top===540,'the game\'s own aircraft table: 21 aircraft, the Spitfire IX 416 mph, the Me 262 540');
+  /* the wingspans of the shapes against the game's own table: a unit is a tenth of a foot */
+  let worst=0;for(const a of ac){const t=all.get(a.id.toLowerCase()+'.tbl');if(!t||!a.span)continue;const sh=R.table(t).shape(0),span=(sh.max[0]-sh.min[0])*sh.unit/R.FOOT;worst=Math.max(worst,Math.abs(span/a.span-1));}
+  check(worst<.13,'each aircraft\'s shape is as wide as the game\'s own table says, within 13 in 100 (worst '+(worst*100).toFixed(1)+')');}
+ {let shapes=0,faces=0,badN=0,solo=0;for(const nm of all.names()){if(!/\.tbl$/.test(nm))continue;const T=R.table(all.get(nm));for(let i=0;i<T.count;i++){const sh=T.shape(i);shapes++;for(const L of sh.levels)for(const N of L.nodes)for(const F of N.faces){faces++;if(F.cull&&!F.normal)badN++;if(F.v.length<2)solo++;}}}
+  check(shapes>200&&faces>10000,'every shape in every table reads ('+shapes+' shapes, '+faces+' faces)');check(badN<=4,'faces seen from one side have a normal 2048 long (all but '+badN+')');}
+ {const pal2=pal,sh=R.shades(all.get('shades.dat'));const g=M.build(THREE,spit,{pal:pal2,shades:sh});let v=0;const box=new THREE.Box3().setFromObject(g);g.traverse(o=>{if(o.isMesh)v+=o.geometry.getAttribute('position').count;});
+  check(v>600&&Math.abs((box.max.x-box.min.x)-10.4)<.6&&box.max.z-box.min.z>8.5&&box.max.z-box.min.z<10.5,'the Spitfire as a model: about 10.4 m across and 9.5 m long ('+(box.max.x-box.min.x).toFixed(1)+' by '+(box.max.z-box.min.z).toFixed(1)+')');
+  check(g.userData.props.length===1,'the Spitfire has one propeller to turn ('+v+' corners in the model)');
+  for(const [nm,want] of [['fw_190a',1],['p38_j',2],['mos_vi',2],['me_262',0]])check(M.build(THREE,R.table(all.get(nm+'.tbl')).shape(0),{pal:pal2}).userData.props.length===want,nm+' has '+want+' to turn');
+  const b17=M.build(THREE,R.table(all.get('b17_g.tbl')).shape(0),{pal:pal2,shades:sh});check(b17.userData.props.length===4,'the B-17 has four');}
+ /* the world */
+ const tab=R.table(A.SIM1.get('aw1.tbl')),tpl=R.templates(all.get('aw1.mbl')),W=R.world(all.get('aw1.wd3'));
+ check(tab.count===82&&tpl.length===18&&tpl[0].name==='airbase1'&&tpl[17].name==='bridge3','the world\'s 82 shapes and 18 templates, airbase1 to bridge3');
+ check(W.objects.length===163&&W.places.length===720,'the world: 163 single objects and 720 places');
+ {const find=nm=>W.objects.find(o=>tab.names[o.shape]===nm),lon=find('london'),par=find('paris'),eif=find('eiffel');
+  check(lon&&par&&par.x>lon.x&&par.y<lon.y,'Paris lies south-east of London');check(Math.hypot(par.x-eif.x,par.y-eif.y)<600,'the Eiffel tower stands in Paris');
+  const gr=R.ground(W,tab,tpl,{cell:2000,chunk:8,size:64});const at=(x,y)=>{const sx=Math.floor((x-gr.origin[0])/gr.cell),sy=Math.floor((y-gr.origin[1])/gr.cell),sq=gr.square(sx,sy),px=gr.pixels(sq.key);const u=(sq.uv[0][0]+sq.uv[2][0])/2,v=(sq.uv[0][1]+sq.uv[2][1])/2;return px[Math.min(63,Math.floor(v*64))*64+Math.min(63,Math.floor(u*64))];};
+  check(at(lon.x,lon.y+30000)!==0x80&&at(par.x,par.y-30000)!==0x80,'the ground north of London and south of Paris is land');
+  check(at((lon.x+par.x)/2-20000,(lon.y+par.y)/2+12000)===0x80,'the Channel between them is sea');
+  check(gr.hills.length>5000&&gr.polys.length>10000,'the ground\'s polygons and the objects standing on it ('+gr.polys.length+', '+gr.hills.length+')');}
+ /* the map's named places, and how large the map is drawn: 23 places against where they really are */
+ {const T=R.targets(all.get('target.1')),by=nm=>T.find(t=>t.name===nm);check(T.length>380&&by('London')&&by('Hamburg')&&T.filter(t=>/Airbase/.test(t.name)).length>40,'the map\'s named places ('+T.length+'), London and Hamburg among them');
+  const lon=W.objects.find(o=>tab.names[o.shape]==='london');check(Math.hypot(by('London').x-lon.x,by('London').y-lon.y)<3000,'the place named London is where the shape london stands');
+  const real={'London':[51.51,-0.13],'Hamburg':[53.55,9.99],'Cologne':[50.94,6.96],'Stuttgart':[48.78,9.18],'Amsterdam':[52.37,4.90],'Berlin Rail Junction':[52.52,13.40],'Vienna Oil Refinery':[48.21,16.37],'Munich-Riem Airdrome':[48.14,11.69],'Brest Rail Yard':[48.39,-4.49],'Cherbourg Dockyards':[49.64,-1.62],'Caen Railyards':[49.18,-0.37],'Dieppe Harbor':[49.92,1.08],'Calais Shipyards':[50.95,1.86],'Antwerp Dockyards':[51.22,4.40],'Leipzig Road Bridge':[51.34,12.37],'Dresden Railyards':[51.05,13.74],'Essen Aviation Fuel Refinery':[51.46,7.01],'Rotterdam Road Bridge':[51.92,4.48],'Manston Airbase':[51.34,1.35],'Tangmere Airbase':[50.85,-0.71],'Portreath Airbase':[50.27,-5.27],'Llanbedr Airbase':[52.81,-4.12],'Hutton-Cranswick Airbase':[53.95,-0.44]};
+  const P=[];for(const nm in real){const t=by(nm);if(t)P.push([t.x,t.y,(real[nm][1]-4)*111320*Math.cos(real[nm][0]*Math.PI/180),(real[nm][0]-51)*111190]);}
+  const slope=(a,b)=>{const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let sab=0,saa=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);saa+=(a[i]-ma)**2;}return sab/saa;};
+  const kx=slope(P.map(p=>p[0]),P.map(p=>p[2])),ky=slope(P.map(p=>p[1]),P.map(p=>p[3]));
+  check(P.length===23&&kx>2.4&&kx<3&&ky>2.2&&ky<2.8,'the map is drawn about 2.6 times smaller than life, east to west and north to south alike ('+kx.toFixed(2)+', '+ky.toFixed(2)+')');}
+ {const fm=R.flightModel(all.get('spit_ix.fmd')),f2=R.flightModel(all.get('me_262.fmd'));check(fm.stall===90&&f2.stall===160&&fm.turn>f2.turn,'flight models: the Spitfire stalls at 90, the Me 262 at 160, and the Spitfire turns faster');}}
+console.log(bad?'aces: '+bad+' of '+n+' checks FAILED':'aces: all '+n+' checks passed');process.exit(bad?1:0);
