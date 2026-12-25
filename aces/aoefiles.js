@@ -191,16 +191,16 @@ function ground(w,tab,tpl,o){o=o||{};const cell=o.cell||4000,chunk=o.chunk||8,si
    one record a place: u16 number; u16 count and that many [u16 day, i32 x, y, z] (where it is, tenths of a foot); u16 0;
    u16 count and that many [u16 day, u16 kind] (what stands there: KINDS below); u16 count and that many [u16 day, u16 owner]
    (who holds it from that day: 1 the Germans, anything else the Allies); u16 0. Days count from 31 December 1899.
-   Each place: {id, name, x, y (metres), kind, kindName, owners: [[day, owner]], side(day) -> 'german' or 'allied'} */
+   Each place: {id, name, x, y (metres), from (the day it is there from), kind, kindName, owners: [[day, owner]], side(day) -> 'german' or 'allied'} */
 const PLACE_KINDS={0:'airfield',1:'airfield',2:'supply depot',3:'fortifications',4:'harbour',5:'coastal battery',6:'rail yard',7:'road bridge',8:'bridge',9:'rail bridge',10:'V-1 site',11:'radar',12:'aircraft factory',13:'refinery',20:'city'};
 function targets(bytes){const cs=chunks(bytes),d=part(cs,'DAT'),t=part(cs,'TAG');if(!d||!t)throw new Error('This list of places could not be read.');
   const n=U16(t,0),names=new Map();for(let i=0,p=2;i<n&&p+2<t.length;i++){const id=U16(t,p),s=text(t,p+2);names.set(id,s);p+=3+s.length;}
   const out=[],cnt=U16(d,0);let p=2;
   for(let i=0;i<cnt&&p+8<=d.length;i++){const id=U16(d,p),np=U16(d,p+2);p+=4;if(np>8||p+np*14+6>d.length)throw new Error('This list of places could not be read (place '+id+').');
-    let x=0,y=0;for(let k=0;k<np;k++,p+=14)if(!k){x=I32(d,p+2)*UNIT;y=I32(d,p+6)*UNIT;}
+    let x=0,y=0,from=0;for(let k=0;k<np;k++,p+=14)if(!k){from=U16(d,p);x=I32(d,p+2)*UNIT;y=I32(d,p+6)*UNIT;}
     p+=2;const nk=U16(d,p);p+=2;let kind=-1;for(let k=0;k<nk;k++,p+=4)if(!k)kind=U16(d,p+2);
     const no=U16(d,p);p+=2;const owners=[];for(let k=0;k<no;k++,p+=4)owners.push([U16(d,p),U16(d,p+2)]);p+=2;
-    const T={id,name:(names.get(id)||'').trim(),x,y,kind,kindName:PLACE_KINDS[kind]||'',owners};
+    const T={id,name:(names.get(id)||'').trim(),x,y,from,kind,kindName:PLACE_KINDS[kind]||'',owners};
     T.side=day=>{let o=owners.length?owners[0][1]:1;for(const w of owners)if(day==null||w[0]<=day)o=w[1];else break;return o===1?'german':'allied';};out.push(T);}
   if(p!==d.length)throw new Error('This list of places could not be read (it does not end where it should).');
   return out;}

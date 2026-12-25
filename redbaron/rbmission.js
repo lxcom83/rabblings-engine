@@ -48,8 +48,8 @@ async function load(get,files){if(cache&&cache.files===files)return cache.data;c
 
 /* ---------- small helpers ---------- */
 const V=(T,x,y,z)=>new T.Vector3(x,y,z);
-function bearing(me,x,z){const f=V(root.THREE||me.THREE,0,0,-1).applyQuaternion(me.p.quat),hd=Math.atan2(f.x,-f.z),to=Math.atan2(x-me.p.pos.x,-(z-me.p.pos.z));let r=(to-hd)*180/Math.PI;r=((r+540)%360)-180;return r;}
-const turnWords=r=>Math.abs(r)<12?'ahead':(r>0?'right ':'left ')+Math.round(Math.abs(r))+'°',km=m=>(m/1000).toFixed(1)+' km';
+/* where a point lies from the plane, in a HUD's words: the flight games' shared ones (flight/mission.js) */
+const bearing=FM.bearing,turnWords=FM.turnWords,km=FM.km;
 
 function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.fight,me=ctx.me,rnd=ctx.rnd||Math.random,data=ctx.data||{squadrons:[],pilots:[],strings:new Map(),briefs:new Map(),divisions:[],ids:[],service:[]};
   const k=ctx.map|0,t=world.t,hAt=t.heightAt,marks=world.marks,mySide=ctx.side,foeSide=mySide==='german'?'allied':'german',size=t.size||[1e9,1e9];
@@ -245,30 +245,10 @@ function install(ui){if(typeof document==='undefined'||!ui||!ui.mission)return n
   sel.title='What to fly. Hover over a mission for what it asks. Dogfight, free flight, or Free move (no flying and no crashing, to look about and take pictures)';
   const tg=document.createElement('select');tg.id='rbtarget';tg.title='What to attack: the nearest one behind the enemy\'s lines';for(const x of TARGETS){const o=document.createElement('option');o.value=x.kind;o.textContent=x.label;tg.append(o);}
   sel.after(tg);const sync=()=>{tg.hidden=sel.value!=='ground';};sel.addEventListener('change',sync);sync();
-  const st=document.createElement('style');st.textContent='#rbtarget{background:#151a20;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:5px 8px;font:inherit}#rbtarget[hidden]{display:none}'+
-    '.rbpanel{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:#0b0d10e8;border:1px solid #d8b25a;border-radius:8px;padding:12px 16px;max-width:min(560px,92vw);color:#ddd;font:14px/1.45 system-ui,sans-serif}'+
-    '.rbpanel h3{margin:0 0 6px;color:#d8b25a;font-size:16px}.rbpanel table{border-collapse:collapse;margin:6px 0}.rbpanel td{padding:1px 10px 1px 0}.rbpanel button{background:#151a20;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 14px;font:inherit;margin:6px 6px 0 0}.rbpanel[hidden]{display:none}';
-  document.head.append(st);
-  const mk=(id,txt,title)=>{const b=document.createElement('button');b.id=id;b.textContent=txt;b.title=title;b.hidden=true;ui.flybar.append(b);return b;};
-  const bomb=mk('rbbomb','Bomb','Drop a bomb (B)'),end=mk('rbend','End','End the mission and see how it went');
-  const brief=document.createElement('div');brief.className='rbpanel';brief.id='rbbrief';brief.hidden=true;document.body.append(brief);
-  const deb=document.createElement('div');deb.className='rbpanel';deb.id='rbdebrief';deb.hidden=true;document.body.append(deb);
-  let cur=null,hold=null;
-  const api={
-    show(M,pause){cur=M;bomb.hidden=!(M.bombsFull>0);end.hidden=false;deb.hidden=true;brief.innerHTML='';const h=document.createElement('h3');h.textContent=M.label;brief.append(h);
-      for(const l of M.brief){const p=document.createElement('div');p.textContent=l;brief.append(p);}const go=document.createElement('button');go.textContent='Fly';go.title='Start the mission (Enter)';brief.append(go);
-      brief.hidden=false;hold=pause;if(pause)pause(true);go.onclick=()=>{brief.hidden=true;if(hold)hold(false);hold=null;};},
-    debrief(M){bomb.hidden=true;end.hidden=true;brief.hidden=true;deb.innerHTML='';const h=document.createElement('h3');h.textContent='Debrief: '+M.label+(M.date?', '+M.date:'');deb.append(h);
-      for(const l of M.result.lines){const p=document.createElement('div');p.textContent=l;deb.append(p);}
-      const tb=document.createElement('table');for(const [a,b] of M.result.numbers){const tr=document.createElement('tr');const x=document.createElement('td'),y=document.createElement('td');x.textContent=a;y.textContent=b;tr.append(x,y);tb.append(tr);}deb.append(tb);
-      for(const [txt,title,fn] of [['Again','Fly this mission again (R)',ui.again],['Hangar','Back to the hangar (Escape)',ui.back],['Look','Hide this and look about',()=>{deb.hidden=true;}]]){const b=document.createElement('button');b.textContent=txt;b.title=title;b.onclick=fn;deb.append(b);}
-      deb.hidden=false;},
-    hide(){cur=null;bomb.hidden=end.hidden=true;brief.hidden=deb.hidden=true;if(hold){hold(false);hold=null;}},
-    get target(){return +tg.value;},
-    get briefing(){return !brief.hidden;}};
-  bomb.addEventListener('click',()=>{if(cur&&!cur.over)cur.drop();});end.addEventListener('click',()=>{if(cur)cur.finish();});
-  addEventListener('keydown',e=>{if(!cur)return;if(e.code==='KeyB'&&!cur.over)cur.drop();if(e.code==='Enter'&&!brief.hidden){brief.querySelector('button').click();e.preventDefault();}});
-  return api;}
+  const st=document.createElement('style');st.textContent='#rbtarget{background:#151a20;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:5px 8px;font:inherit}#rbtarget[hidden]{display:none}';document.head.append(st);
+  /* the brief, the debrief, Bomb and End are the flight games' shared ones (flight/missionui.js) */
+  const P=root.RabFlyMissionUI.create({flybar:ui.flybar,again:ui.again,back:ui.back,prefix:'rb'});
+  return {show:P.show,debrief:P.debrief,hide:P.hide,get target(){return +tg.value;},get briefing(){return P.briefing;}};}
 
 const api={KINDS,TARGETS,wants,load,start,install,layoutObjects};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBMission=api;
