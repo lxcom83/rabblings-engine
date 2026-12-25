@@ -50,6 +50,9 @@ class Game{
   level(n){if(this.levels.has(n))return this.levels.get(n);const L=this.G.level(n);if(!L)return null;const T=L.things;
     for(const t of L.tiles){t.list=[];const seen=new Set();for(let i=t.first;i&&!seen.has(i);i=T[i].next){seen.add(i);t.list.push(T[i]);}}
     L.world=new World(L);L.tiles.forEach((t,k)=>{for(const o of t.list){o.tx=k&63;o.ty=k>>6;}});
+    /* the second game's one "moving door" (463, level 40 at 18, 31, its lock kept) finishes its move within seconds on DOSBox and is
+       then the door 326 with owner 0; ours shows it so from the start */
+    if(this.G.uw2)for(const o of T)if(o&&o.id===463&&o.tx!==undefined){o.id=326;o.owner=0;}
     this.levels.set(n,L);
     /* lit torches and open or shut doors start as the map says; creatures get their play numbers */
     for(const t of L.tiles)for(const o of t.list)if(o.npc)this.wake(o,L);

@@ -599,6 +599,10 @@ Tools for this (all in /tmp/underworld/t/): act2.py (the original second game at
 | World, level, switch | Original | Ours before | Now |
 |---|---|---|---|
 | Level 24 (index), the lever 915 at 22, 7 (one-shot use trigger 899, then 900 set a variable, 860 check it, 859 the words) | "You hear the faint, distant scraping of stone on stone."; the lever 375 to 383, its picture waiting; 899, 900, 860 and 859 all gone, the lever's link 0 | the words and the lever the same; only 900 gone, the lever kept its link; and the level's timer 734 (425 at 14, 40, flags 4) went off within a second, using up its trap 747 | Fixed: in the second game a one-shot trigger uses up the whole chain it set off and the switch's link to it is cleared; a timer without flag bit 1 waits (734 did not go off in a minute on DOSBox; it is the only such timer in the game's 109) |
+| Level 17, the lever 1023 at 51, 48 (use trigger 1013 to the change-terrain trap 950) | the lever 375 to 383; the wall at 51, 51 opens (type 0 to 1); nothing said | the same | matches |
+| Level 40, the lever 950 at 9, 27 (to the special trap 951, number 33) | the lever 368 to 376; besides, the game's only "moving door" (463, at 18, 31) becomes the door 326, owner 0, within seconds of loading, whatever is used | the lever the same; the moving door stayed a moving door | Fixed: that moving door is the door 326 from the start |
+| Level 48, the lever 850 at 22, 18 | the lever 375 to 383, the door at 22, 20 opens (325 to 333) | the same | matches |
+| Level 57 (the Pits), the lever 918 at 60, 8 | the lever 368 to 376 and nine doors of the maze change over (seven open, two shut) | the same nine, the same way | matches (the original also sets the opened doors' flags to 4 and height to 120 in its records; not seen on the screen) |
 
 #### Seventeenth pass: where this stopped (paused by the owner, for the next agent)
 
