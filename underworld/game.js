@@ -445,7 +445,13 @@ class Game{
        trigger to the used-up trap leaves its square as well; a lasting one only loses its link (not seen, kept as the first game) */
     if(!(t.flags&2)&&trap&&isTrap(trap.id)){const i=t.link,uw2=this.G.uw2;t.link=0;
       const out=o=>{if(o.tx===undefined)return;const tl=L.tiles[o.ty*64+o.tx],k=tl?tl.list.indexOf(o):-1;if(k>=0){tl.list.splice(k,1);if(L===this.L)this.ui.changed('things');}};
-      out(trap);for(const k of T)if(k&&k.link===i&&(isTrap(k.id)||isTrig(k.id))&&k!==trap){k.link=0;if(uw2&&isTrig(k.id)&&!(k.flags&2))out(k);}trap.link=0;}}
+      out(trap);for(const k of T)if(k&&k.link===i&&(isTrap(k.id)||isTrig(k.id))&&k!==trap){k.link=0;if(uw2&&isTrig(k.id)&&!(k.flags&2))out(k);}
+      /* the second game uses up the whole chain the trigger set off, and the switch's link to the trigger is cleared (DOSBox, level 24:
+         the lever at 22, 7, its one-shot use trigger 899 and the traps after it, 900 set a variable, 860 check it, 859 the words
+         "You hear the faint, distant scraping of stone on stone.", all gone from the save, the lever's link 0) */
+      if(uw2){let c=trap.link,n=0;const gone=new Set([t]);while(c&&n++<30){const k=T[c];if(!k||!isTrap(k.id)||k.isq)break;gone.add(k);out(k);c=k.link;k.link=0;}
+        if(!(t.flags&2))for(const k of T)if(k&&k.link&&gone.has(T[k.link])&&!k.isq&&!gone.has(k))k.link=0;}
+      trap.link=0;}}
   next(o,x,y,src,d){if(o.isq||!o.link||d>40)return;const n=this.L.things[o.link];if(!n)return;if(isTrap(n.id))this.trap(n,x,y,src,d+1);else if(isTrig(n.id))this.trigger(n,src,d+1);}
   trap(o,x,y,src,d){const P=this.P,L=this.L,T=L.things,G=this.G,uw2=G.uw2,tl=L.tiles[(y&63)*64+(x&63)],go=()=>this.next(o,x,y,src,d);
     switch(o.id){
@@ -648,7 +654,8 @@ class Game{
      story.timer_tick in the rules file is how long a tick lasts in seconds */
   timers(dt){const L=this.L;if(!L.timers){L.timers=[];for(let i=0;i<4096;i++)for(const o of L.tiles[i].list)if(o.id===425||o.id===441)L.timers.push(o);}
     if(!L.timers.length)return;const tick=(this.R.story||{}).timer_tick||1;
-    for(const o of L.timers){if(o.gone)continue;o.tt=(o.tt||0)+dt;if(o.tt>=Math.max(1,o.z)*tick){o.tt=0;this.trigger(o,o);if(this.teleporting){this.teleporting=false;return;}}}}
+    /* the only timer without flag bit 1 (level 24, 734 at 14, 40, flags 4) did not go off in a minute on DOSBox: such a timer waits */
+    for(const o of L.timers){if(o.gone||!(o.flags&2))continue;o.tt=(o.tt||0)+dt;if(o.tt>=Math.max(1,o.z)*tick){o.tt=0;this.trigger(o,o);if(this.teleporting){this.teleporting=false;return;}}}}
   /* stairs in the second game are a picture on a wall: the trigger sits in the solid square behind it and goes off when you walk into it */
   push(dt){if((this.pushWait=(this.pushWait||0)-dt)>0)return;const P=this.P,X=Math.floor(P.x),Y=Math.floor(P.y);
     for(const [i,j] of [[0,1],[0,-1],[1,0],[-1,0]]){const t=this.w.tile(X+i,Y+j);if(!t||t.type)continue;if((i?(i>0?X+1-P.x:P.x-X):(j>0?Y+1-P.y:P.y-Y))>.24||(Math.sin(P.yaw)*i+Math.cos(P.yaw)*j)<.35)continue;
