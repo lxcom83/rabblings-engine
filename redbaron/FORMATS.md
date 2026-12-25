@@ -71,6 +71,74 @@ rates set how quickly each plane answers the stick and rudder; the rest of the r
 at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute). `FMPARAMS.DAT`: 48 records of 244 bytes, the flight
 model's numbers, not read yet.
 
+## The dated tables, read again
+Every dated table (`lndmrks*.dat`, `lo*.dat`, the string tables and the rest below) is 20 bytes of date and time, u16
+count, u16 record size, more header, and its records from **byte 100**: in every one of them in both VOLs the file's length
+is exactly 100 + count x size. `RabRB.table` takes them from byte 99, so its field offsets are one more than the record's
+own (`landmarks()` reads the kind at its 5, which is the record's 4). That gives the right kinds, sides and places, but its
+`id` is not the record's id: the real one is the u32 at the record's 0 (`RabRBCampaign.landmarkIds`).
+
+**Landmark kinds**, from the game's own words for them (`mission.dat` 200 to 210: aerodrome, city, supply dump,
+railyard, bridge, factory, regiment, town, village, ammo depot) and from what the files hold: kind **0 is the aerodrome**
+(the 358 of them are exactly `aerostr.dat`'s 358 aerodrome names, by id: 240 is Bailleul; their layouts `lo0200NN` are
+hangars, tents and barracks; 86 of 86 sit on aerodrome ground on the Marne), **2 the supply dump** (`G1`, `A1`...; layouts
+of tents, warehouses, trucks and AA guns), 7 the town, 8 the village. `RabRB.landmarks` still calls 0 'town' and 2
+'aerodrome'; the map fit (`fitGeo`) comes out within a cell either way on maps 0 to 3 (it was tuned on kind 2), so the
+names there are left for the branch that owns the fit to change.
+
+## Strings (`rbshell.vol`: `mission.dat`, `briefstr.dat`, `debrfstr.dat`, `entystrs.dat`, `aerostr.dat`, `snames.dat` ...)
+Dated tables of 84-byte records: u32 id, then the text (80 bytes, ending in 0). `entystrs.dat` names every object class by
+`class x 100 + number` (902 large hangars, 807 Allied balloons, 808 German balloons, 1108 bombs), the same numbers as the
+layouts' shapes. `briefstr.dat` 300 to 313 are the game's mission types: bomb, reconnaissance, attack, artillery spotting,
+combat air patrol, barrage patrol, balloon attack, escort, balloon defense, infantry defense, attack support, barrage support,
+offensive patrol, lone wolf patrol; 500 to 516 formations; 600 to 614 waypoint actions. `mission.dat` is the debrief's
+verdict, built from pieces: 1 'Your mission was' + 2 to 7 (a failure ... a stunning success), 28 to 36 for the target, 16
+and 19 to 25 for our losses, 18 and 27 for the escorted flight's, 38 to 42 for the enemy's.
+`fnames0..3.txt` and `lnames0..3.txt`: first and last names for the game's own pilots, one a line, by nation.
+
+## Squadrons (`SQUADRON.DAT`, in the Data folder)
+No header; 189 records one after another (they end exactly at the file's end). A record: name (40 bytes, padded with `*`),
+u32 id (its place in `snames.dat`), u32 role (0 bomber, 1 fighter, 2 reconnaissance, 3 bomber and reconnaissance:
+`briefstr.dat` 200 to 203; the Jastas are 1, the Schlastas and Kagohl Staffeln 0, the FA units 3), u32 nation (0 German,
+1 French, 2 British, 3 American: No. 1 is 2, the 103rd Aero 3, Esc Lafayette 1), u32 quality (0 to 4, novice to elite:
+`briefstr.dat` 154 to 158; Jasta 2, Jasta 11, No. 56 and the 94th Aero are 4), u32 count of moves and that many
+(aerodrome id, month, day, year), u32 count of planes and that many (plane, month, day, year from, month, day, year to).
+Evidence: No. 1 Squadron flies the Morane Bullet from 1 August 1915, Nieuports 11, 17 and 24, and the S.E.5a from 1 January
+1918, from Bailleul (240) then Ste Marie Cappelle, Clairmarais and Fienvillers in 1918; 1 RNAS moves from Teteghem. Every
+aerodrome id is a kind 0 landmark's id, so a squadron's map and place on a day are known. `planesq.dat` (591 records of
+u32 plane, u32 squadron) is the same list the other way round.
+
+## Aces (`PILOTS.DAT`, in the Data folder)
+8 bytes of 0, then 60 records one after another: u32 nation, five u32 skills (20,000 to 98,000), surname (26 bytes) and
+first names (21), padded with `*`, then four lists, each a u32 count and that many 4 x u32: postings (month, day, year,
+squadron id, or 255 for leaving the front: killed or sent home), ranks (month, day, year, rank), victories (month, day,
+year, the plane type shot down) and medals (month, day, year, medal); then u32 the ace's number and u32 0. Evidence:
+Manfred von Richthofen has 80 victories, Fonck 75, Bishop 71; Rhys Davids' first is 23 May 1917 and on 23 September 1917
+he downs a type 10 (the Fokker triplane: Werner Voss); Voss's postings run Jasta 2, 5, 29, 14, 10 and end 23 September 1917.
+
+## The front and the war
+`brigade0.dat` to `brigade3.dat` (maps 0 to 3): the divisions holding the front, records of 63 bytes in the landmarks' form:
+u32 id, u8 number, u8 0, u8 nation (as above), float latitude, float longitude, float ground height (feet), float 0, the
+name ('13th D' and so on for German divisions). Opposite divisions face each other a few km apart: the line between them
+is the front. `offense.dat`: 41 records of 4 i32: the map, first and last Julian day, the attacking nation (Loos and
+Champagne 1915, Verdun 1916 by the Germans, the Somme, Arras, Third Ypres and Cambrai by the British, Belleau Wood and the
+Meuse-Argonne by the Americans). `alliedac.dat` and `germanac.dat` (rbshell.vol): (plane, first Julian day, last Julian
+day) at the front: the Dr.I from 13 August 1917, the Fokker D.VII from 13 May 1918.
+`report.dat` (16 of month, day, year, number) and `camphist.dat` (281 of 16 bytes) belong to the campaign's news and history;
+`mrattack.dat`, `mrdefens.dat`, `mrescort.dat`, `mrpatrol.dat`, `mrsuppor.dat` (12 x 12 floats: a row of fractions 0 to 1
+and rows of -1, 0, 1, 2) look like the campaign's mission rating tables. Not read further.
+
+## Object strengths and damage
+`OBJDAT.DAT` (Data folder): 194 records of 100 bytes: u32 class, u32 number (the shape `cc nn`), i32 strength, i32,
+six floats a box in feet (x, y, z least, x, y, z most: x across, y along, z up; a plane's spans its wings, the Fokker
+E.III's 31 feet), then more numbers not read. A shape in parts has a record a part. Strengths: soldiers 100, a truck
+1,000, an AA truck 1,500, AA and artillery guns 2,000, balloons 2,000, tents 1,500, hangars 7,000 to 9,000, warehouses and
+churches 10,000, bridges 4,000 or 8,000, factories 15,000 (eight parts). Planes are 0 here: their damage is elsewhere.
+`00damage.dat` to `2adamage.dat` (one a plane, named by the plane's number): 30 records of 67 bytes, the plane's parts:
+u8 1, u8 part, u8, nine floats (three corners of its box), float strength (1,300 for a wing), float, then four (u8 part,
+float share) links to the parts that go with it. `vdamage.dat`: 7 rows of 4 floats (speeds and shares). Not used yet.
+The missions use OBJDAT's strengths: our round does 100 and our bomb up to 4,000 (our numbers, not the game's).
+
 ## Not read yet
-The older shapes, levels 5 and 6 of the maps,  missions (`.mis`), the campaign, pilots and
-squadrons, cockpit panels, the films (`.flc`), the sounds (numbered `.wav`), `FMPARAMS.DAT`.
+The older shapes, levels 5 and 6 of the maps, the single missions the shell saves, the campaign's history and ratings,
+cockpit panels, the films (`.flc`), the sounds (numbered `.wav`), `FMPARAMS.DAT`.
