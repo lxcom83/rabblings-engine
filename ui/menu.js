@@ -167,6 +167,22 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     a.querySelector('button').focus();}
   q('.rab-leave').onclick=()=>{const go=()=>{if(typeof cfg.leave==='function'){const s=cfg.leave();if(s&&s.why)stuck(s);else shut();}else location.href='../index.html';};if(P.size)ask(go,'Leave with them or without them?');else go();};
   return {open,close,isOpen:()=>shown,seat,badge,element:el,get waiting(){return P.size;}};}
-const api={create,pending,levelOf,KEY,TABS};
+/* The Saves tab and leaving, for a game that keeps its saves with lib/saves.js. slots: [[slot, 'name'], ...]; store() -> its RabSaves, or null;
+   can() -> may be saved now; save(slot) -> '' or what went wrong; load(slot): called with the menu closed; playing() -> a game is on.
+   last: the place that leaving saves into (it is listed too). -> {tab(box), leave()} for create's saves and leave. menu() -> what create gave. */
+function savesFor(o){const last=o.last||'last',el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e;},btn=(x,f,off)=>{const b=el('button',x);b.type='button';b.disabled=!!off;b.onclick=f;return b;};
+  const label=r=>o.label?o.label(r):r.label;
+  function tab(box,said){box.textContent='';const S=o.store(),note=el('p',said||'');note.className='rab-mnote';note.setAttribute('role','status');if(!S){note.textContent='Choose your game files first.';box.appendChild(note);return;}
+    const L=new Map(S.list().map(r=>[r.slot,r])),can=o.can(),ask=(q,yes,go)=>{tab(box,q+' ');const n=box.querySelector('.rab-mnote');n.append(btn(yes,go),' ',btn('Back',()=>tab(box)));n.scrollIntoView({block:'nearest'});};
+    if(!said&&o.playing()&&!can)note.textContent='The game cannot be saved just now.';box.appendChild(note);
+    for(const [slot,name] of [...o.slots,...(L.has(last)&&!o.slots.some(s=>s[0]===last)?[[last,'Last left']]:[])]){const r=L.get(String(slot)),row=el('div');row.className='rab-mrow';const d=el('span',r?[label(r),r.saved&&new Date(r.saved).toLocaleString()].filter(Boolean).join(', '):'Empty');d.style.cssText='flex:2 1 170px;opacity:.85;font-size:.9em';row.append(el('b',name),d);
+      const put=()=>{const e=o.save(slot);tab(box,e||'Saved.');};if(String(slot)!==last)row.append(btn('Save',()=>r?ask('Save over '+name+'?','Save',put):put(),!can));
+      if(r){row.append(btn('Load',()=>{const m=o.menu();m.close();if(!m.isOpen())o.load(slot);},r.broken),btn('To file',()=>{const x=S.download(String(slot));if(!x.ok)tab(box,x.error);}));}box.appendChild(row);}
+    const f=el('input');f.type='file';f.accept='.rabsave,.json,application/json';f.hidden=true;f.onchange=()=>{const free=o.slots.find(s=>!L.has(String(s[0])));if(!f.files[0])return;if(!free){tab(box,'Every place is taken. Put one in a file and save over it.');return;}
+      S.importFile(f.files[0],String(free[0])).then(r=>tab(box,r.ok?'Added as '+free[1]+'.':r.error));};const row=el('div');row.className='rab-mrow';row.append(f,btn('Open a file',()=>f.click()));box.appendChild(row);}
+  function leave(){const go=()=>{location.href=o.home||'../index.html';};if(!o.playing())return go();const bad=o.can()?o.save(last):'This cannot be saved just now. Leave, and you go on from your last save.';if(!bad)return go();
+    return {why:bad,file(){const S=o.store(),r=S&&S.list()[0];return r?S.download(r.slot).ok:false;},go};}
+  return {tab,leave};}
+const api={create,savesFor,pending,levelOf,KEY,TABS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMenu=api;
 })(typeof window!=='undefined'?window:globalThis);

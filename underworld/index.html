@@ -3,6 +3,7 @@
 <title>Ultima Underworld in the Rabblings Engine</title>
 <meta name="robots" content="noindex">
 <style>
+.rab-badge.tr{top:56px}   /* clear of the Map button */
 :root{--bg:#120e0c;--panel:rgba(26,20,17,.96);--line:#6a5236;--gold:#e8c878;--ink:#efe4cf;--dim:#b3a288;--btn:#3a2c20;--red:#c23a34;--blue:#4a78d8}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:var(--ink);font:15px/1.45 system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
 [hidden]{display:none!important}
@@ -86,6 +87,7 @@ h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{fo
 </div></div>
 <div id="title" class="full" hidden><div class="card"></div></div>
 <div id="front" hidden><canvas width="320" height="200"></canvas><button class="opt" title="Engine options: files, mods, controls">Options</button></div>
+<script src="../lib/clock.js"></script>
 <script src="../lib/three/three.min.js"></script>
 <script src="../lib/text.js"></script>
 <script src="../lib/saves.js"></script>
@@ -98,9 +100,11 @@ h1,h2,h3{color:var(--gold);margin:0 0 8px;line-height:1.15;font-weight:600}h1{fo
 <script src="../audio/adlib.js"></script>
 <script src="../ui/options.js"></script>
 <script src="../render/upscale.js"></script>
+<script src="../render/weather.js"></script>
 <script src="../render/view3d.js"></script>
 <script src="../render/looks.js"></script>
 <script src="../render/gamelooks.js"></script>
+<script src="../ui/menu.js"></script>
 <script src="../ui/loadscreen.js"></script>
 <script src="../mod/yaml.js"></script>
 <script src="../import/iso.js"></script>

@@ -8,6 +8,7 @@ one list for every game. The keys belong to the player: a mod's choice for them 
 |---|---|---|---|
 | `screen` | Screen layout | Xeen frame | Full screen |
 | `art` | Pictures | Original | Sharper |
+| `wear` | Surfaces | As drawn | Weathered |
 | `look` | Looking | Fixed | Free look |
 | `move` | Moving | By square | Free walk |
 | `light` | Light in dungeons | Dark | Lit |

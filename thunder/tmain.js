@@ -202,7 +202,8 @@ $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n
 /* ---------- the world ---------- */
 const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},parent:$('view'),fixedCanvas:true,pixelRatio:'device',clipping:true,background:0x07060a,fog:[0x07060a,4,22],fov:70,near:0.02,far:200});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
-const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');V.setUpscale(s.textures==='r'?'scale2x':'orig');});
+let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if(LOOK)LOOK.show();});
+LOOK=V.lookRows(HOW,{game:'thunderscape',layers:RabWeather.STONE});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
 /* classic screen: the 3D picture fills only the window inside the frame (320x200 screen pixels 18-302 across, 16-166 down),
@@ -214,7 +215,7 @@ function drawView(){V.render();}
 const texCache=new Map();
 function canvasOf(img,clear){const c=document.createElement('canvas');c.width=img.w;c.height=img.h;const g=c.getContext('2d'),id=g.createImageData(img.w,img.h);
  for(let i=0;i<img.w*img.h;i++){const v=img.px[i];if(clear&&!v)continue;id.data[i*4]=pal[v*3];id.data[i*4+1]=pal[v*3+1];id.data[i*4+2]=pal[v*3+2];id.data[i*4+3]=255;}g.putImageData(id,0,0);return c;}
-function texOf(key,make,clear){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=V.texture(canvasOf(img,clear),{mips:true,repeat:true});t.userData={w:img.w,h:img.h};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
+function texOf(key,make,clear){if(!texCache.has(key)){let t=null;try{const img=make();if(img){t=V.texture(canvasOf(img,clear),{mips:true,repeat:true,material:/^[fw]/.test(key)?'auto':null,name:key});t.userData={w:img.w,h:img.h};}}catch(e){}texCache.set(key,t);}return texCache.get(key);}
 const flatTex=n=>texOf('f'+n,()=>{const b=dat.get('flat'+n);return b&&b.length===4096?T.readFlat(b):null;});
 const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;});
 const cutTex=n=>texOf('c'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;},true);   /* blocks: colour 0 is see-through (plaques, grates) */
@@ -911,6 +912,16 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
  {const fl=floorAt(P.x,P.y);if(fl!==null){if(fl<P.z-80&&P.fallFrom===undefined)P.fallFrom=P.z;P.z+=(fl-P.z)*Math.min(1,dt*12);
   if(P.fallFrom!==undefined&&Math.abs(fl-P.z)<4){const drop=P.fallFrom-P.z;P.fallFrom=undefined;if(drop>120)hurtParty(Math.round(drop/40),'The party falls '+(drop>300?'a long way':'and lands hard')+'!');}}}
  camera.position.set(P.x,Y(P.z+EYE-wade-(crouch?20:0)),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');drawView();hear();hudDraw();}
+/* the Rabblings badge and menu (ui/menu.js) */
+const SAVEPLACE={store:()=>SAVES,slots:[0,1,2,3].map(k=>[String(k),'Place '+(k+1)]),menu:()=>RMENU,playing:()=>!!(M&&party.length&&$('front').hidden),can:()=>!!(M&&party.length&&$('front').hidden&&!fight&&!busy&&!fallen),
+ save(k){if(!SAVES)return 'Choose your game files first.';const d=gameState();d.name=T.MAPS[mapNo-1]+' '+new Date().toLocaleDateString();d.when=Date.now();const r=SAVES.save(String(k),d,d.name);return r.ok?'':r.error;},
+ load(k){const r=SAVES.load(String(k));if(!r.ok){toast(r.error);return;}closeScreen();$('front').hidden=true;busy=false;loadState(r.data);}},KEEP=RabMenu.savesFor(SAVEPLACE);
+const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fade:true,saves:KEEP.tab,leave:KEEP.leave,
+ settings:[...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
+  {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
+  {id:'vol',tab:'sound',label:'Volume',type:'choice',def:1,options:[[0,'Low'],[1,'Medium'],[2,'High']],get:()=>OPT.volume|0,set:v=>{OPT.volume=v;saveOpt(OPT);}}],
+ mods:{list:()=>MODS.map(m=>m.name||m.id),report:()=>MODREPORT},
+ pause(){for(const k in keys)keys[k]=false;RabClock.pause();MIX.hold(true);},resume(){for(const k in keys)keys[k]=false;RabClock.resume();MIX.hold(false);}});
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; frame() draws the view itself (into the classic window) */
 drawParty();
 $('sndbtn').onclick=()=>{audio();setSound(!sndOn);$('sndbtn').blur();};setSound(sndOn);

@@ -1,5 +1,5 @@
 /* Star Trail behind the Rabblings badge (ui/menu.js): what the shared menu shows for this game. It uses the game page's own
-   state (roa2lab.html), its saved games (roa2story.js) and its clock (roa2clock.js), which holds everything still while the
+   state (roa2lab.html), its saved games (roa2story.js) and its clock (lib/clock.js), which holds everything still while the
    menu is open. This is the game's only settings screen. */
 // Called once by the page, before it listens to any key itself: while the menu is open, keys must reach the menu alone.
 window.ROA2MENUMAKE=function(){
@@ -62,5 +62,5 @@ function leave(){const out=()=>{location.href='../index.html';};if(!playing())re
 
 const menu=RabMenu.create({game:'startrail',title:'Star Trail',how:HOW,settings,saves,fade:true,leave,
   mods:{list:()=>(ruleInfo.mods||[]).map(m=>typeof m==='string'?m:m.name||String(m))},
-  pause(){keys.clear();ROA2CLOCK.pause();MIX.hold(true);},resume(){keys.clear();ROA2CLOCK.resume();MIX.hold(false);}});
+  pause(){keys.clear();RabClock.pause();MIX.hold(true);},resume(){keys.clear();RabClock.resume();MIX.hold(false);}});
 return menu;};

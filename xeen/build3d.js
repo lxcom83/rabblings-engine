@@ -37,13 +37,16 @@ function bigFrame(file){const b=ctx.getArt(file);if(!b)return 0;let sp;try{sp=XE
  for(let i=0;i<sp.count;i++){const f=sp.frame(i);if(!f)continue;let n=0;for(const a of f.alpha)if(a)n++;if(n>bn){bn=n;bi=i;}}return bi;}
 const bigCache=new Map();
 function big(file){const k=ctx.side.key+file;if(!bigCache.has(k))bigCache.set(k,bigFrame(file));return bigCache.get(k);}
+function worn(c,name){const R=root.RabWeather,m=R&&R.guess(c),w=m&&R.wear(ctx.wear,m,.5);if(!w)return c;let seed=7;for(const ch of name)seed=(seed*31+ch.charCodeAt(0))>>>0;return R.apply(c,m,{...w,seed:seed||1});}
 function tex(file,i,opt={}){
- const key=[ctx.side.key,file,i,JSON.stringify(opt),ctx.artMode].join('|');if(texCache.has(key))return texCache.get(key);
+ const key=[ctx.side.key,file,i,JSON.stringify(opt),ctx.artMode,ctx.wear?JSON.stringify(ctx.wear):''].join('|');if(texCache.has(key))return texCache.get(key);
  let c=frameCanvas(file,i,opt.crop,opt.look);let t=null;
  if(c){
   if(opt.tile){ // ground pictures are drawn in perspective (squashed front to back): stretch them back only about 2.5x and repeat the rows, instead of smearing a thin strip over the whole square
    const p=document.createElement('canvas');p.width=p.height=128;const g=p.getContext('2d');g.imageSmoothingEnabled=false;
    const sy=Math.max(1,Math.round(c.height*128/c.width*2.5));for(let y=0;y<128;y+=sy)g.drawImage(c,0,y,128,sy);c=p;}
+  /* the player's overlays (render/weather.js) on walls, ground, floors and ceilings; never on the open sky, people or things */
+  if(ctx.wear&&(/\.(fwl|swl|gnd|srf)$/i.test(file)||opt.tile))c=worn(c,file+i);
   if(ctx.artMode==='up2'||ctx.artMode==='up4'){c=upscale2x(c);if(ctx.artMode==='up4')c=upscale2x(c);}
   t=new THREE.CanvasTexture(c);t.userData={w:c.width,h:c.height};
   const sharp=ctx.artMode==='orig';t.magFilter=sharp?THREE.NearestFilter:THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
@@ -54,7 +57,7 @@ function tex(file,i,opt={}){
 const matCache=new Map();
 function mat(key,make){if(!matCache.has(key))matCache.set(key,make());return matCache.get(key);}
 function texMat(file,i,opt={},fallback=0x777777){const t=tex(file,i,opt);
- return mat([file,i,JSON.stringify(opt),ctx.artMode].join('|'),()=>new THREE.MeshBasicMaterial(t?{map:t,alphaTest:opt.cut?0.5:0,side:opt.both?THREE.DoubleSide:THREE.FrontSide}:{color:fallback}));}
+ return mat([file,i,JSON.stringify(opt),ctx.artMode,ctx.wear?JSON.stringify(ctx.wear):''].join('|'),()=>new THREE.MeshBasicMaterial(t?{map:t,alphaTest:opt.cut?0.5:0,side:opt.both?THREE.DoubleSide:THREE.FrontSide}:{color:fallback}));}
 
 // ---------- geometry helpers: quads grouped by material ----------
 function Batch(){const groups=new Map();return {

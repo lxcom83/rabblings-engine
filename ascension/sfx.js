@@ -4,7 +4,7 @@
      S.play('shards')                         a sound at the listener
      S.play('wake',{x,y,voice:.5})            a sound out in the world: quieter with distance, off to one side
      S.ear(x,y,yaw)                           where the listener is, each frame
-     S.volume(0..1)   S.names                 */
+     S.volume(0..1)   S.hold(true|false): everything stops where it is, and goes on   S.names                 */
 (function(root){
 'use strict';
 function create(){let ctx=null,out=null,hiss=null,E={x:0,y:0,yaw:0},level=.6;const last={};
@@ -59,6 +59,6 @@ function create(){let ctx=null,out=null,hiss=null,E={x:0,y:0,yaw:0},level=.6;con
     let vol=o.vol==null?1:o.vol,pan=0;if(o.x!=null){const dx=o.x-E.x,dy=o.y-E.y,d=Math.hypot(dx,dy),k=Math.max(0,1-d/(o.far||1800));vol*=k*k;if(vol<.004)return false;if(d>8)pan=-Math.sin(Math.atan2(dy,dx)-E.yaw)*.7;}
     const g=ctx.createGain();g.gain.value=vol;let to=g;if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(out);}else g.connect(out);
     SOUNDS[name](to,t+.001,o.voice);return true;}
-  return {start,play,ear(x,y,yaw){E={x,y,yaw};},volume(v){level=Math.max(0,Math.min(1,v));if(out)out.gain.value=level;},get on(){return !!ctx;},names:Object.keys(SOUNDS)};}
+  return {start,play,ear(x,y,yaw){E={x,y,yaw};},volume(v){level=Math.max(0,Math.min(1,v));if(out)out.gain.value=level;},hold(v){if(ctx)v?ctx.suspend():ctx.resume();},get on(){return !!ctx;},names:Object.keys(SOUNDS)};}
 root.RabAscSfx={create};
 })(typeof window!=='undefined'?window:globalThis);

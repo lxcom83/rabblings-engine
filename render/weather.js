@@ -92,12 +92,18 @@ function apply(base,material,opts){opts=opts||{};const w=base.width,h=base.heigh
    under: the option they belong to; get() -> what is kept, {amount, pitting, cracks, moss, grime, wood}; set(o, chosen)
    keeps it and shows it; chosen: something other than the usual was picked, so the overlays should be on to see it.
    wear(kept, material, intensity) -> the options for apply(), or null where nothing is to be laid on. */
+/* where nobody has said what a numbered picture is made of (ours): brown, grey and pale ones take the stone pass; strong colours (water, lava, grass, lights) are left alone.
+   Never wood: seams drawn on something that is not planks look wrong */
+function guess(src){const w=src.width,h=src.height,d=src.getContext('2d').getImageData(0,0,w,h).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>127){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}
+  if(n<w*h*.5)return null;r/=n;g/=n;b/=n;const hi=Math.max(r,g,b),lo=Math.min(r,g,b),s=hi?(hi-lo)/hi:0;if(hi>225)return null;if(s<.35)return 'stone';return r>=g&&g>=b&&s<.62?'stone':null;}
 const AMOUNT={light:.5,normal:1,heavy:1.6},LAYERS=[['pitting','Pitting','Fine speckle and pits all over stone.'],['cracks','Cracks','Fine cracks in stone and plaster.'],['moss','Moss','Moss and damp running down from the top of stone.'],['grime','Grime','Soot and dirt at the top and foot of stone.'],['wood','Wood wear','Grain, knots, scuffs and dark seams on doors, beams and furniture.']];
 function wear(kept,material,intensity){const o=kept||{};if(material==='wood'&&o.wood===false)return null;
   return {intensity:Math.min(1,intensity*(AMOUNT[o.amount]||1)),without:['pitting','cracks','moss','grime'].filter(k=>o[k]===false)};}
 function settings(o){const now=()=>o.get()||{},put=(k,v)=>o.set({...now(),[k]:v},k==='amount'?v!=='normal':!v),row=x=>({tab:o.under?'how':'sound',under:o.under,...x});
   return [row({id:'wear-amount',label:'Amount',type:'choice',def:'normal',options:[['light','Light'],['normal','Normal'],['heavy','Heavy']],note:'How worn everything looks.',get:()=>AMOUNT[now().amount]?now().amount:'normal',set:v=>put('amount',v)}),
-    ...LAYERS.map(([k,label,note])=>row({id:'wear-'+k,label,note,type:'toggle',def:true,get:()=>now()[k]!==false,set:v=>put(k,v)}))];}
-const api={MATERIALS,LAYERS,apply,wear,settings};
+    ...LAYERS.filter(l=>!o.layers||o.layers.includes(l[0])).map(([k,label,note])=>row({id:'wear-'+k,label,note,type:'toggle',def:true,get:()=>now()[k]!==false,set:v=>put(k,v)}))];}
+/* the same option in every game */
+const OPTION={k:'wear',name:'Surfaces',c:'As drawn',r:'Weathered',why:'Pits, cracks, moss and grime laid over the game\'s own walls and floors. The original art is never replaced.'},STONE=['pitting','cracks','moss','grime'];
+const api={MATERIALS,LAYERS,STONE,OPTION,apply,wear,guess,settings};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabWeather=api;
 })(typeof window!=='undefined'?window:globalThis);

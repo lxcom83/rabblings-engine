@@ -15,6 +15,7 @@ const keep=(k,v)=>{if(live){live[k]=v;try{localStorage.setItem(KEY,JSON.stringif
 const OPTS=[
  {k:'screen',name:'Screen layout',c:'Xeen frame',r:'Full screen',why:'Classic puts the view inside Xeen\'s own stone frame with its buttons, faces and gems, read from your game files, at the 4:3 shape the game was drawn for. The button in the top left corner opens the toolbar, in the frame and in widescreen.'},
  {k:'art',name:'Pictures',c:'Original',r:'Sharper',why:'The game\'s own pictures, or the same pictures drawn larger and smoother.'},
+ {k:'wear',name:'Surfaces',c:'As drawn',r:'Weathered',why:'Pits, cracks, moss and grime laid over the game\'s own walls and floors. The original art is never replaced. The original\'s own painted view (Xeen frame, fixed, by square) always stays as drawn.'},
  {k:'look',name:'Looking',c:'Fixed',r:'Free look',why:'Classic keeps your view level. Free look lets you look up and down with the mouse or a drag.'},
  {k:'move',name:'Moving',c:'By square',r:'Free walk',why:'Classic steps one square and turns a quarter at a time, like the original; shops, chests, gates and levers wait for the space bar or a tap on the view, and monsters move when you do. Free walking glides, and things happen as you reach them.'},
  {k:'light',name:'Light in dungeons',c:'Dark',r:'Lit',why:'Classic: mines, sewers and tombs are pitch black until someone casts Light, as in the original.'},
@@ -50,7 +51,7 @@ function create(ctx){const seeded=before(ctx.touch);
   set(o,k,v){if(k==='screen'){if(v==='c')o.screen='c';else{o.screen='r';o.wide=v==='r'?'r':'c';}}else if(k==='light'){if(v==='c')o.light='c';else{o.light='r';o.torch=v==='r'?'r':'c';}}else o[k]=v;save();return true;}});
  /* one choice of the menu (ui/menu.js) or both ends at once (the loading screen's toggle), kept and put into effect. Some cannot change in the middle of a
     fight or a conversation: they are shown as chosen, and wait (settle) until the page says it is free */
- const later=new Map(),WAITS=['screen','wide','art','look','move','fight'];
+ const later=new Map(),WAITS=['screen','wide','art','wear','look','move','fight'];
  const put=(k,v)=>{O[k]=v;save();ctx.apply({wide:'screen',torch:'light'}[k]||k);};
  function choose(k,v){if(!OPTS.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;later.delete(k);if(v===O[k]){keepLater();return true;}if(WAITS.includes(k)&&ctx.busy&&ctx.busy()){later.set(k,v);
    keepLater();return LATER;}

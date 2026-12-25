@@ -8,7 +8,7 @@
 const U=64;
 function texFrom(THREE,w,h,px,pal,clear){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);
   for(let i=0;i<w*h;i++){const v=px[i],o=i*4;d.data[o]=pal[v*3];d.data[o+1]=pal[v*3+1];d.data[o+2]=pal[v*3+2];d.data[o+3]=clear&&!v?0:255;}
-  g.putImageData(d,0,0);const t=new THREE.CanvasTexture(root.QWORLD&&root.QWORLD.picture?root.QWORLD.picture(c):c);   /* picture: the page's upscale setting */t.magFilter=t.minFilter=root.QWORLD&&root.QWORLD.smooth?THREE.LinearFilter:THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;return t;}
+  g.putImageData(d,0,0);if(root.QWORLD&&root.QWORLD.texture)return root.QWORLD.texture(c,clear);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=false;return t;}
 const turn=(x,y,r)=>{for(let i=0;i<r;i++)[x,y]=[512-y,x];return [x,y];};
 function inQuad(P,x,z){let ins=false;for(let i=0,j=3;i<4;j=i++){const a=P[i],b=P[j];if(((a[2]>z)!==(b[2]>z))&&(x<(b[0]-a[0])*(z-a[2])/(b[2]-a[2])+a[0]))ins=!ins;}return ins;}
 

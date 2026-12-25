@@ -65,6 +65,7 @@ let made=false,MODS=[];const modArt=new Map(),RULESET={version:null,files:XeenRu
    game's own clock stands still (clock.js), and with it steps, monsters, fights, films, windows that wait, and every sound */
 let MODSAID=[],showUntil=0;   /* what the mod loader said; the still picture is drawn again for a moment after a change, so that the change is seen behind the menu */
 const NOW='Finish what the party is doing first (a fight, a conversation, a shop); then this can be done.',seeIt=()=>{showUntil=performance.now()+2500;};
+const STYLE_OF={up2:'scale2x',up4:'scale4x',smooth:'smooth'},ART_OF={scale2x:'up2',scale4x:'up4',smooth:'smooth'};   /* the picture styles of every game (render/upscale.js), by the names Xeen keeps them under */
 const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how:{opts:XeenSettings.OPTS,get set(){return settings.how.set;},choose(k,v){seeIt();return settings.how.choose(k,v);},waits:k=>settings.how.waits(k)},
  pause(){for(const k in keys)keys[k]=false;XeenClock.hold();speech.hold();if(xeenLayout.phone)xeenLayout.phone.release();const c=soundOut();if(c&&c.state==='running')c.suspend();},
  resume(){for(const k in keys)keys[k]=false;XeenClock.go();speech.go();const c=soundOut();if(c&&c.state==='suspended')c.resume();},
@@ -74,8 +75,9 @@ const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how
   {id:'music',tab:'sound',label:'Music',type:'toggle',def:true,get:()=>SET.music!=='c',set:v=>{SET.music=v?'r':'c';applySet('music');},note:'The game\'s own songs, played on a synth made to sound like the card they were written for.'},
   {id:'speech',tab:'sound',label:'Speech',type:'toggle',def:true,get:()=>speechOn,set:v=>setSpeech(v),note:'The CD\'s spoken lines, when its MUSIC folder is among your files.'},
   {id:'text',tab:'sound',label:'Speech text',type:'toggle',def:true,get:()=>!SET.quiet,set:v=>{SET.quiet=!v;},note:'The words on screen while people speak, as in the original\'s own control panel.'},
-  {id:'artMode',tab:'sound',label:'Sharper pictures',type:'choice',def:'up2',options:[['smooth','Smooth'],['up2','2x'],['up4','4x']],get:()=>SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2',
-   set:v=>{SET.artMode=v;seeIt();applySet('art');},note:'How they are drawn when Pictures, under How it plays, is on Sharper.'}],
+  RabUpscale.setting({id:'artMode',under:'art',get:()=>SET.art==='r'?STYLE_OF[SET.artMode]||'scale2x':'orig',
+   set:v=>{seeIt();if(v!=='orig')SET.artMode=ART_OF[v];settings.how.choose('art',v==='orig'?'c':'r');applySet('art');}}),
+  ...RabWeather.settings({under:'wear',layers:RabWeather.STONE,get:()=>SET.wearMix,set:(v,chosen)=>{seeIt();SET.wearMix=v;if(chosen)settings.how.choose('wear','r');applySet('wear');}})],
  saves:box=>savesTab(box),
  mods:{list:()=>MODS.map(m=>(m.name||m.id)+(m.version?', version '+m.version:'')),report:()=>MODSAID},
  ownMenu(){if(classic.on()&&!game.busy&&!menuOpen())classicPanel();else tell(game.busy||menuOpen()?NOW:'The game\'s own control panel belongs to Xeen\'s own frame: under How it plays, set Screen layout to Xeen frame.');},
@@ -155,8 +157,8 @@ function pickSide(k,i=0){stopEvents();side=sides[k];classic.setProgram(programs[
 function styleName(s){return {town:'town',cave:'cave',towr:'tower',cstl:'castle',dung:'dungeon',scfi:'sci-fi'}[s]||s;}
 
 // ---------- pictures to textures, with the art option ----------
-let artMode='orig';
-const build3d=XeenBuild3D.create({S,modernLooks:()=>{try{return !!(LOOKS&&LOOKS.on);}catch(e){return false;}},lookOf:sp=>{const u=sp.userData;return u.anim&&(u.glow||u.stats&&u.stats.look)?monsterLook(u,u.anim,Math.floor(XeenClock.now()/110),XeenClock.now()):0;},swingOf:id=>{const b=getArt(side.key==='clouds'||lent('p')?'xeenpic.dat':'darkpic.dat');return b?b[id]|0:0;},get getArt(){return getArt;},get pal(){return pal;},get side(){return side;},get artMode(){return artMode;},get renderer(){return renderer;},get world(){return world;},get scene(){return scene;},get area(){return area;},get classicView(){return classicView;},get drawMiniBase(){return drawMiniBase;},get placePlayer(){return placePlayer;},get $(){return $;},get loaded(){return loaded;},get combat(){return combat;},get cellAt(){return cellAt;},get player(){return player;},get play(){return play;},get hereMaze(){return hereMaze;},get monsterList(){return monsterList;},get SET(){return SET;},get inTheDark(){return inTheDark;},set world(w){world=w;}}),{buildWorld,frameTotal,darken,placeMonster,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x}=build3d;
+let artMode='orig',wear=null;   /* wear: the player's overlays, or none */
+const build3d=XeenBuild3D.create({S,modernLooks:()=>{try{return !!(LOOKS&&LOOKS.on);}catch(e){return false;}},lookOf:sp=>{const u=sp.userData;return u.anim&&(u.glow||u.stats&&u.stats.look)?monsterLook(u,u.anim,Math.floor(XeenClock.now()/110),XeenClock.now()):0;},swingOf:id=>{const b=getArt(side.key==='clouds'||lent('p')?'xeenpic.dat':'darkpic.dat');return b?b[id]|0:0;},get getArt(){return getArt;},get pal(){return pal;},get side(){return side;},get artMode(){return artMode;},get wear(){return wear;},get renderer(){return renderer;},get world(){return world;},get scene(){return scene;},get area(){return area;},get classicView(){return classicView;},get drawMiniBase(){return drawMiniBase;},get placePlayer(){return placePlayer;},get $(){return $;},get loaded(){return loaded;},get combat(){return combat;},get cellAt(){return cellAt;},get player(){return player;},get play(){return play;},get hereMaze(){return hereMaze;},get monsterList(){return monsterList;},get SET(){return SET;},get inTheDark(){return inTheDark;},set world(w){world=w;}}),{buildWorld,frameTotal,darken,placeMonster,sceneryOf,groundY,lightUp,passable,MOUNTAIN,applyLight,turnSky,roofOrSky,updateFacing,updateAnim,objFile,skyFile,upscale2x}=build3d;
 
 // ---------- building an area ----------
 function pickArea(i){if(area)keepSeen();if(!side.areas.length){const w=side.label+': no maps could be read from these files.';$('status').textContent=w;tell(w);return;}curIdx=+i;area=side.areas[+i];if(typeof flat!=='undefined')flat.forget();$('area').value=side.key+':'+i;buildWorld();}
@@ -1447,12 +1449,13 @@ function drawMini(){if(!miniBase)return;{const shut=!bigMap&&SET.map==='c'&&(!ma
 // ---------- how it plays: Classic to full Rabblings Engine ----------
 /* the options themselves, and how they are kept, are in settings.js; the player changes them in the Rabblings menu (ui/menu.js, MENU above) */
 const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;   /* phones and tablets start with the fight menu, PCs with the Day of the Destroyer style */
-let artPending=false;
+let artPending=false,wearPending=false;
 const settings=XeenSettings.create({levels:XeenCombat.DIFF,touch:TOUCH,apply:k=>applySet(k),busy:()=>game.busy||menuOpen()}),SET=settings.set;
 const saveSet=()=>{};   /* SET keeps itself */
 function applySet(o){/* put one option into effect now */
  if((!o||o==='looks')&&LOOKS&&LOOKS.on!==(SET.looks==='r'))LOOKS.choose(SET.looks==='r');
  if(!o||o==='art'){const want=SET.art==='r'?(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2'):'orig';if(artMode===want)artPending=false;else{if(game.busy){artPending=true;}else{artPending=false;artMode=want;if(area)rebuildKeep();}}}
+ if(!o||o==='wear'){const want=SET.wear==='r'?SET.wearMix||{}:null;if(JSON.stringify(want)===JSON.stringify(wear))wearPending=false;else if(game.busy)wearPending=true;else{wearPending=false;wear=want;if(area)rebuildKeep();}}
  if(!o||o==='look'){if(SET.look==='c')player.pitch=0;}
  if(!o||o==='move'){if(SET.move==='c'&&world&&!player.fly)snapToSquare();}
  if((!o||o==='screen'||o==='look'||o==='move')&&world&&world.classic!==classicView()&&!game.busy){resize();rebuildKeep();player.y=groundY(player.x,player.z)+build3d.eye;}
@@ -1633,7 +1636,7 @@ function frame(){XeenClock.frame(world&&!opening.player.on?MOST*1000:0);const t=
  if(game.busy||$('party').style.display==='block'){for(const k in keys)keys[k]=false;part={};owed=[];owedStep=0;}
  const stepping=SET.move==='c'&&!player.fly;
  if(combat.frame(dt)){}else if(stepping){owed=[];stepWalk(dt,!game.busy&&$('party').style.display!=='block');}else walk(dt,t);part={};
- if(SET.look==='c')player.pitch=0;turnSky();roofOrSky();applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');
+ if(SET.look==='c')player.pitch=0;turnSky();roofOrSky();applyLight(t);markSeen();if(artPending&&!game.busy)applySet('art');if(wearPending&&!game.busy)applySet('wear');
  if(player.fly){const sp=(keys.ShiftLeft||game.run?18:10)*dt;if(keys.Space)player.y+=sp;if(keys.KeyC)player.y-=sp;}
  else{const gy=groundY(player.x,player.z)+build3d.eye;player.y+=(gy-player.y)*Math.min(1,dt*12);}
  camera.position.set(player.x,player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
@@ -1665,7 +1668,7 @@ function swinging(){let n=0;for(const sp of world.mons?world.mons.values():[])if
 $('area').onchange=e=>{const [k,i]=e.target.value.split(':');const from=side&&advOf(side.key);if(from&&from!==advOf(k))saveGame();stopEvents();if(side&&side.key===k)pickArea(+i);else pickSide(k,+i);
  if(from&&from!==advOf(k)){startParty();if(!offered.has(advOf(k)))offerContinue();}};
 try{xeenLayout.set({c:'classic',r:'wide',x:'simple'}[SET.screen]||'simple');}catch(e){console.error(e);}   /* odd saved settings must not stop the game starting */
-artMode=SET.art==='c'?'orig':(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2');made=true;$('openload').onclick=()=>{$('loadmsg').textContent='';$('load').style.display='flex';$('backin').hidden=!world;};$('backin').onclick=()=>{$('load').style.display='none';};
+artMode=SET.art==='c'?'orig':(SET.artMode&&SET.artMode!=='orig'?SET.artMode:'up2');wear=SET.wear==='r'?SET.wearMix||{}:null;made=true;$('openload').onclick=()=>{$('loadmsg').textContent='';$('load').style.display='flex';$('backin').hidden=!world;};$('backin').onclick=()=>{$('load').style.display='none';};
 
 RabSkin.apply();
 window.lab={flat,music,adlib,goToMaze,fights,moveMonster,seenSet,mapName,rulesOn,useHere,guildOffer,guildPrice,armourClass,get side(){return side;},combat,townService,saveGame,readSave,offerContinue,choose,rest,knownSpells,SPELLS,startFight,updateMonsters,play,showParty,startParty,stopEvents,game,teleport,mazeEvents,checkEvents,facing,tryMove,missingArt,setFov:f=>{camera.fov=f;camera.updateProjectionMatrix();},camera,enter,takeFiles,get sides(){return sides;},get area(){return area;},get world(){return world;},player,pickArea,pickSide,setArt:v=>{SET.art=v==='orig'?'c':'r';if(v!=='orig')SET.artMode=v;applySet('art');},

@@ -963,9 +963,9 @@ console.log('roa2 tests passed');
   console.log('roa2 instant battle tests passed');
 }
 
-{ // the clock that holds the whole game still while the Rabblings menu is open (roa2clock.js)
+{ // the clock that holds the whole game still while the Rabblings menu is open (lib/clock.js)
   let T=0,id=0;const q=new Map(),fr=new Map(),w={performance:{now:()=>T},setTimeout:(f,ms)=>{q.set(++id,{f,at:T+ms});return id;},clearTimeout:k=>q.delete(k),requestAnimationFrame:f=>{fr.set(++id,f);return id;}};
-  const C=require('../roa2/roa2clock.js').install(w),go=ms=>{for(const end=T+ms;T<end;){T++;for(const [k,t] of [...q])if(t.at<=T){q.delete(k);t.f();}for(const [k,f] of [...fr]){fr.delete(k);f(T);}}};
+  const C=require('../lib/clock.js').install(w),go=ms=>{for(const end=T+ms;T<end;){T++;for(const [k,t] of [...q])if(t.at<=T){q.delete(k);t.f();}for(const [k,f] of [...fr]){fr.delete(k);f(T);}}};
   let one=0,many=0,frames=0,gone=0,said='';w.setTimeout((a,b)=>{one++;said=a+b;},100,'a','b');w.setInterval(()=>many++,40);const x=w.setTimeout(()=>gone++,50);(function f(){frames++;w.requestAnimationFrame(f);})();
   go(30);w.clearTimeout(x);C.pause();const t=w.performance.now(),n=frames;go(5000);assert.deepStrictEqual([w.performance.now(),one,many,frames],[t,0,0,n],'nothing moves while paused');
   let late=0;w.setTimeout(()=>late++,20);C.pause();C.resume();C.resume();assert.strictEqual(w.performance.now(),t,'and it goes on from there');go(25);assert.deepStrictEqual([one,many,late,gone],[0,1,1,0]);assert.ok(frames>n);

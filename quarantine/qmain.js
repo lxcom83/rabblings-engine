@@ -45,10 +45,10 @@ const S=QSCREEN.Screen($('screen'));
 const FX=316,FY=379,FOG=[3,26];
 const V=RabView3D.create({onError:e=>{console.error(e);$('hud').textContent='Something went wrong: '+(e.message||e)+'. The game carries on; Escape opens the menu.';},parent:$('wrap'),before:$('screen'),lens:{fx:FX,fy:FY,w:320,h:200},preserve:true,minSize:[320,200],near:0.05,far:400});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
-QWORLD.picture=c=>V.picture(c);
-const STYLE_KEY='quarantine-pictures',styleNow=()=>{let v='';try{v=localStorage.getItem(STYLE_KEY);}catch(e){}return RabUpscale.styleOf(v);};
-function pictureStyle(s){const m=V.setUpscale(s.textures==='r'?styleNow():'orig');QWORLD.smooth=m==='smooth';}
-const HOW=RabOptions.game('quarantine',[{k:'view',name:'View',c:'Cockpit',r:'Full screen',why:'Draw the city behind the whole cockpit, not only through its window.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and signs while keeping hard edges.'},{...RabGameLooks.OPTION}],(s,k)=>{if((k==='looks'||k===null)&&RabGameLooks.current)RabGameLooks.current.choose(s.looks==='r');V.setView({full:s.view==='r'});pictureStyle(s);});
+QWORLD.texture=(c,clear)=>V.texture(c,{repeat:true,material:clear?null:'auto'});   /* the shared view makes the picture, so the player's style and overlays show at once */
+let LOOK=null;
+const HOW=RabOptions.game('quarantine',[{k:'view',name:'View',c:'Cockpit',r:'Full screen',why:'Draw the city behind the whole cockpit, not only through its window.'},{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and signs while keeping hard edges.'},{...RabWeather.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if((k==='looks'||k===null)&&RabGameLooks.current)RabGameLooks.current.choose(s.looks==='r');V.setView({full:s.view==='r'});if(LOOK)LOOK.show();});
+LOOK=V.lookRows(HOW,{game:'quarantine',layers:RabWeather.STONE});
 V.canvas.style.zIndex=0;$('screen').style.zIndex=1;const scene=V.scene,camera=V.camera,THREE=V.THREE;
 /* the sky turns with the cab: the picture scrolls about one pixel per pixel of view */
 const skyCan=document.createElement('canvas');skyCan.width=320;skyCan.height=200;const skyTex=V.texture(skyCan,{upscale:false});   /* redrawn every frame, so never copied */
@@ -243,9 +243,8 @@ let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
 /* the Rabblings badge and menu (ui/menu.js): pauses the game, and changes how it plays and the controls mid-game */
 let menuPaused=false;
 const MENU=window.RabMenu?RabMenu.create({game:'quarantine',title:'Quarantine',how:HOW,
- settings:[RabUpscale.setting({under:'textures',label:'Style',get:()=>HOW.set.textures==='r'?styleNow():'orig',set(v){if(v==='orig'){HOW.choose('textures','c');return;}try{localStorage.setItem(STYLE_KEY,v);}catch(e){}HOW.choose('textures','r');},
-  note:'How pictures are made larger. Crisp rounds the corners and keeps hard edges, Finer does it twice, Smooth blends the pixels. Seen from the next district you enter.'})],
- pause(){menuPaused=true;for(const k in keys)keys[k]=false;},resume(){menuPaused=false;for(const k in keys)keys[k]=false;}}):null;
+ settings:LOOK.rows,
+ pause(){menuPaused=true;for(const k in keys)keys[k]=false;RabClock.pause();SND.mixer.hold(true);},resume(){menuPaused=false;for(const k in keys)keys[k]=false;RabClock.resume();SND.mixer.hold(false);}}):null;
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; the scenes draw the view themselves */
 window.qlab={P,walk:()=>walkable(D),get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};
 

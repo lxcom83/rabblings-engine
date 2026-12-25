@@ -23,6 +23,9 @@
      V.setView({full, fovAcross}) the Rabblings view settings, all off by default (Classic): full draws the 3D view across
                                 the whole picture instead of the game's window (the game lays its screen over it), and
                                 fovAcross sets the width of view in degrees across the picture. V.view says what is set.
+     V.setLook({style, wear})   the player's picture style and overlays, for every texture made here, at once; V.lookRows(how, {game, layers})
+                                gives the menu's rows for them (ui/menu.js) and keeps them. texture(src, {material:'stone'|'wood'|'auto'}) may be worn;
+                                V.repaint(texture, canvas) gives one a new picture (moving water)
      V.setUpscale(mode)         'orig' (default), 'smooth', 'scale2x' or 'scale4x' (render/upscale.js) for every texture made
                                 after this; texture(src, {upscale:false}) keeps one as it is (a font, a colour table, a
                                 canvas redrawn every frame). V.picture(canvas) gives the canvas as the setting would
@@ -44,6 +47,32 @@
      V.dispose(object)          frees the geometry, materials and textures under an object and removes it */
 (function(root){
 'use strict';
+/* How a game's pictures look: the player's style (render/upscale.js) and overlays (render/weather.js), drawn again at once when either changes.
+   Used by create() below; a game with a renderer of its own calls RabView3D.pictures(THREE, redraw) and hands it each texture: adopt(texture, canvas, opt). opt.plain: the picture to show while nothing is chosen (an image as it was loaded).
+   opt: {upscale:false, smooth, mips, material:'stone'|'wood'|'auto', intensity, name} */
+function pictures(T,redraw){let upscale='orig';
+  const MODES=['orig','smooth','scale2x','scale4x'];
+  function setUpscale(m){return setLook({style:m}).style;}
+  /* how pictures look: style (render/upscale.js) and wear (render/weather.js; null: none). Every texture made here is drawn again at once */
+  let wear=null;const live=new Map();
+  function setLook(l){l=l||{};const was=upscale+JSON.stringify(wear);if('style' in l)upscale=MODES.includes(l.style)?l.style:'orig';if('wear' in l)wear=l.wear||null;
+    if(was!==upscale+JSON.stringify(wear)){for(const e of live.values())dress(e);for(const f of looked)f({style:upscale,wear});if(live.size&&!paintSoon){paintSoon=true;Promise.resolve().then(()=>{paintSoon=false;try{redraw();}catch(e){}});}}
+    return {style:upscale,wear};}
+  let paintSoon=false;const looked=[],seedOf=e=>{let h=7;for(const c of String(e.opt.name||''))h=(h*31+c.charCodeAt(0))>>>0;return h||1;};
+  function worn(e){const o=e.opt;if(!wear||!o.material||!root.RabWeather||!e.src.getContext)return e.src;const m=o.material==='auto'?root.RabWeather.guess(e.src):o.material;if(!m)return e.src;
+    const w=root.RabWeather.wear(wear,m,o.intensity==null?.5:o.intensity);return w?root.RabWeather.apply(e.src,m,{...w,seed:seedOf(e)}):e.src;}
+  function dress(e){const t=e.t,o=e.opt,plain=o.upscale===false,w=worn(e);t.image=plain?w:picture(w);if(o.plain&&t.image===e.src)t.image=o.plain;   /* nothing chosen: the file's own picture, untouched */
+    const soft=o.smooth||!plain&&upscale==='smooth';
+    t.magFilter=soft?T.LinearFilter:T.NearestFilter;t.minFilter=o.mips?o.mips===true?T.LinearMipmapLinearFilter:o.mips:soft?T.LinearFilter:T.NearestFilter;t.needsUpdate=true;}
+  function repaint(t,src){const e=live.get(t);if(!e){t.image=src;t.needsUpdate=true;return;}e.src=src;dress(e);}
+  /* the menu's rows for all this (ui/menu.js `settings`), kept with the game's own options. how: its RabOptions.game(...); pictures, surfaces: which of its options they belong to */
+  function lookRows(how,o){o=o||{};const store=root.RabOptions.store(o.game),kept=()=>store.get('look',{})||{},keep=v=>{store.set('look',{...kept(),...v});},P=o.pictures||'textures',S=o.surfaces||'wear',U=root.RabUpscale,R=root.RabWeather;
+    const show=()=>setLook({style:how.set[P]==='r'?U.styleOf(kept().style):'orig',wear:how.set[S]==='r'?kept().wear||{}:null});show();
+    return {show,rows:[U.setting({under:P,label:'Style',get:()=>how.set[P]==='r'?U.styleOf(kept().style):'orig',set(v){if(v!=='orig')keep({style:v});how.choose(P,v==='orig'?'c':'r');show();}}),
+      ...(R&&how.opts.some(x=>x.k===S)?R.settings({under:S,layers:o.layers,get:()=>kept().wear,set(v,chosen){keep({wear:v});if(chosen)how.choose(S,'r');show();}}):[])]};}
+  function picture(src){return src&&src.getContext&&(upscale==='scale2x'||upscale==='scale4x')&&root.RabUpscale&&src.width*src.height<=1<<20?root.RabUpscale.apply(src,upscale==='scale4x'&&src.width*src.height>1<<16?'scale2x':upscale):src;}   /* large pictures are drawn finer once, not twice: a device has only so much room */
+  function adopt(t,src,opt){const e={t,src,opt:opt||{}};if(src&&src.getContext&&(e.opt.upscale!==false||e.opt.material)){live.set(t,e);t.addEventListener('dispose',()=>live.delete(t));}dress(e);return t;}
+  return {setLook,setUpscale,picture,adopt,repaint,lookRows,onLook:f=>looked.push(f),get style(){return upscale;},get wear(){return wear;}};}
 function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view needs Three.js, which did not load.');
   let renderer;try{renderer=new T.WebGLRenderer({antialias:!!o.antialias,preserveDrawingBuffer:!!o.preserve});}
   catch(e){throw new Error('This browser could not start 3D drawing (WebGL): '+e.message);}
@@ -55,7 +84,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   let fov=o.fov||70,aspect=o.aspect||null;
   if(o.lens){const L=o.lens;fov=2*Math.atan((L.h/2)/L.fy)*180/Math.PI;aspect=((L.w/2)/L.fx)/((L.h/2)/L.fy);}
   const camera=new T.PerspectiveCamera(fov,aspect||1,o.near||0.05,o.far||400);
-  const min=o.minSize||[1,1],baseFov=fov,fits=[];let boxAspect=o.box||null,win=null,upscale='orig';const view={full:false,fovAcross:null};const V={box:null,windowPx:null,view};
+  const min=o.minSize||[1,1],baseFov=fov,fits=[];let boxAspect=o.box||null,win=null;const view={full:false,fovAcross:null};const V={box:null,windowPx:null,view};
   function fit(){let w,h;if(parent&&!o.fixedCanvas){const r=parent.getBoundingClientRect();w=r.width;h=r.height;}else{w=root.innerWidth;h=root.innerHeight;}
     let x=0,y=0;const W0=w,H0=h;
     if(boxAspect){if(w/h>boxAspect){w=Math.floor(h*boxAspect);x=(W0-w)>>1;}else{h=Math.floor(w/boxAspect);y=(H0-h)>>1;}}
@@ -71,9 +100,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function setBox(a){boxAspect=a||null;fit();}
   function setWindow(w){win=w||null;fit();}
   function setView(s){s=s||{};view.full=!!s.full;const f=+s.fovAcross;view.fovAcross=f>=30&&f<=150?f:null;fit();return view;}
-  const MODES=['orig','smooth','scale2x','scale4x'];
-  function setUpscale(m){upscale=MODES.includes(m)?m:'orig';return upscale;}
-  function picture(src){return src&&src.getContext&&(upscale==='scale2x'||upscale==='scale4x')&&root.RabUpscale&&src.width*src.height<=1<<20?root.RabUpscale.apply(src,upscale):src;}
+  const PX=pictures(T,()=>render());
   if(typeof root.addEventListener==='function')root.addEventListener('resize',fit);
   if(aspect)camera.updateProjectionMatrix();
   function setFog(c,n,f){scene.fog=c==null?null:new T.Fog(new T.Color(...(Array.isArray(c)?c:[c])),n,f);}
@@ -91,9 +118,8 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
     renderer.setViewport(...px);renderer.setScissor(...px);renderer.setScissorTest(true);renderer.render(scene,camera);renderer.setScissorTest(false);}
   function texture(src,opt){opt=opt||{};let t;
     if(src&&src.data&&src.width&&!src.getContext){const c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').putImageData(src,0,0);src=c;}
-    const up=opt.upscale===false?'orig':upscale;if(up!=='orig')src=picture(src);
     t=src&&src.getContext?new T.CanvasTexture(src):new T.Texture(src);
-    if(!opt.smooth&&up!=='smooth'){t.magFilter=T.NearestFilter;if(!opt.mips)t.minFilter=T.NearestFilter;}
+    PX.adopt(t,src,opt);
     if(opt.repeat)t.wrapS=t.wrapT=T.RepeatWrapping;if(opt.flipY===false)t.flipY=false;t.needsUpdate=true;return t;}
   function colourTable(rgb){const n=rgb.length>=1024?4:3,d=new Uint8Array(256*4);
     for(let i=0;i<256;i++){d[i*4]=rgb[i*n];d[i*4+1]=rgb[i*n+1];d[i*4+2]=rgb[i*n+2];d[i*4+3]=255;}
@@ -115,7 +141,7 @@ function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view
   function dispose(obj){if(!obj)return;obj.traverse(x=>{if(x.geometry)x.geometry.dispose();const ms=x.material?(Array.isArray(x.material)?x.material:[x.material]):[];
       for(const m of ms){if(m.map&&m.map.dispose&&!(m.map.userData&&m.map.userData.keep))m.map.dispose();m.dispose();}});if(obj.parent)obj.parent.remove(obj);}
   fit();
-  return Object.assign(V,{THREE:T,renderer,scene,camera,canvas,fit,setBox,setWindow,setView,setUpscale,picture,onFit:f=>{fits.push(f);f(V.box);},start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose});}
-const api={create};
+  Object.defineProperties(V,{style:{get:()=>PX.style},wear:{get:()=>PX.wear}});return Object.assign(V,{THREE:T,renderer,scene,camera,canvas,fit,setBox,setWindow,setView,setUpscale:PX.setUpscale,setLook:PX.setLook,onLook:PX.onLook,repaint:PX.repaint,lookRows:PX.lookRows,picture:PX.picture,onFit:f=>{fits.push(f);f(V.box);},start,stop,render,setFog,texture,colourTable,basic,mesh,quad,sprite,group,toScreen,pick,dispose});}
+const api={create,pictures};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabView3D=api;
 })(typeof window!=='undefined'?window:globalThis);

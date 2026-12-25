@@ -40,6 +40,9 @@ const MENU = RabMenu.create({
 - **Customise:** a setting with `under: 'art'` leaves the first page and sits behind a Customise button beside the option `art` of `how`. Use it for finer choices that belong to one option.
 - **Picture styles** (upscaling and smoothing) are the player's choice in every game: `RabUpscale.setting({under, get, set})` of `render/upscale.js` gives the row.
 - **Overlays** (wear on walls and doors) are the player's own mix too: `RabWeather.settings({under, get, set})` of `render/weather.js` gives the rows, `RabWeather.wear(kept, material, intensity)` what to draw.
+- **Both at once, for a game in 3D:** `render/view3d.js` does all of it. With its own renderer: `LOOK = V.lookRows(HOW, {game, layers: RabWeather.STONE})`, put `...LOOK.rows` in `settings`, and make each texture with `V.texture(canvas, {material:'auto', name})`; every picture is drawn again as soon as the player chooses. A game that draws for itself calls `RabView3D.pictures(THREE, redraw)` and `adopt`s its textures (`ascension/demo/index.html`). The options are `textures` (Pictures) and `RabWeather.OPTION` (Surfaces) in every game, and Classic leaves both off.
+- **Pausing:** load `lib/clock.js` before every other script; `RabClock.pause()` and `resume()` then stop and start the page's timers, frames and clock, and `hold(true|false)` of `audio/mixer.js` its sound.
+- **Saves:** `RabMenu.savesFor({...})` gives `tab` for `saves` and `leave`, which keeps the game before it leaves.
 - **A tab the game gives nothing for is left out.** Do not add empty settings to fill one.
 - **Do not build a second settings screen.** Move what the old one held into `settings`, then remove it.
 - Controls are the shared set-up panel of `input/pad.js`; the Controls tab opens it when the game has called `RabPad.setup`.

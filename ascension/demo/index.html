@@ -51,6 +51,13 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
  <span id="loading">Loading...</span><br><button id="go" disabled>Play</button>
  <button id="padbtn" style="margin-left:8px">Controller and keys</button>
  <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Sounds, pickups, punches and some animations are stand-ins.</p></div></div>
+<script src="../../lib/clock.js"></script>
+<script src="../../ui/options.js"></script>
+<script src="../../render/upscale.js"></script>
+<script src="../../render/weather.js"></script>
+<script src="../../render/view3d.js"></script>
+<script src="../../ui/skin.js"></script>
+<script src="../../ui/menu.js"></script>
 <script src="../../input/pad.js"></script>
 <script src="../feel.js"></script>
 <script src="../sfx.js"></script>
@@ -103,9 +110,14 @@ scene.fog=new THREE.Fog(0x3a2216,12,70);
 
 // ---------- textures ----------
 const loader=new THREE.TextureLoader(),texCache=new Map();
+/* the player's picture style and overlays (render/view3d.js pictures), chosen in the Rabblings menu. Nothing is changed until something is chosen: then each picture is drawn again from its original */
+const PICS=RabView3D.pictures(THREE,()=>renderer.render(scene,camera)),ORIG=new Map();let LOOK=null;const HOW=RabOptions.game('ascension',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{...RabWeather.OPTION}],()=>{if(LOOK)LOOK.show();});
+LOOK=PICS.lookRows(HOW,{game:'ascension',layers:RabWeather.STONE});
+function dressed(t,img,wall,path){ORIG.set(path,img);const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);PICS.adopt(t,c,{plain:img,smooth:wall,mips:true,material:wall?'auto':null,name:path});}
+const drawn=path=>{tex(path);return ORIG.get(path);};   /* the picture as it was drawn, whatever style it is shown in */
 function tex(path,mirror){const k=path+(mirror?'|m':'');if(texCache.has(k))return texCache.get(k);
- let t;if(mirror){t=tex(path,false).clone();t.needsUpdate=true;t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;}
- else{t=loader.load(path);t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;t.anisotropy=4;}
+ let t;if(mirror){const o=tex(path,false);t=o.clone();if(ORIG.has(path))dressed(t,ORIG.get(path),false,path);t.needsUpdate=true;t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1;}
+ else{t=loader.load(path,t=>dressed(t,t.image,path.includes('/textures/'),path));t.encoding=THREE.sRGBEncoding;t.magFilter=THREE.NearestFilter;t.anisotropy=4;}
  texCache.set(k,t);return t;}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
 const frames=(who,set)=>(man[who]&&man[who][set]||[]).map(f=>ART+who+'/'+f);
@@ -275,7 +287,7 @@ const SPELLS=A.SPELLS,SLOTS=SPELLS.length,MAXM=A.MANA.max;
 // so small frames (a death heap, a few shards) stay small instead of being stretched to full height
 function card(path,hUnits){const m=new THREE.SpriteMaterial({map:tex(path),alphaTest:.4,fog:true});const sp=new THREE.Sprite(m);sp.userData.h=hUnits;sp.userData.ref=path;scene.add(sp);return sp;}
 function setCard(sp,path,mirror){const t=tex(path,mirror);if(sp.material.map!==t){sp.material.map=t;sp.material.needsUpdate=true;}
- const img=tex(path).image,ref=tex(sp.userData.ref).image;
+ const img=drawn(path),ref=drawn(sp.userData.ref);
  if(!img||!img.height){const hh=sp.userData.h*S;sp.scale.set(hh,hh,1);return;}
  const unit=ref&&ref.height?sp.userData.h/ref.height:sp.userData.h/img.height;
  sp.scale.set(img.width*unit*S,img.height*unit*S,1);}
@@ -404,6 +416,15 @@ RabPad.setup({game:'ascension',title:'Rabblings Ascension',menus:['#over'],touch
  {id:'s1',label:'Spell 1',key:'Digit1'},{id:'s2',label:'Spell 2',key:'Digit2'},{id:'s3',label:'Spell 3',key:'Digit3'},{id:'s4',label:'Fists (close combat)',key:'Digit4'}],
  look:(dx,dy)=>{P.yaw-=dx;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>RabPad.openSetup();
+/* the Rabblings badge and menu (ui/menu.js). While it is open the game's clock and sounds stand still */
+let soundOn=true,volume=.6;{const k=RabOptions.store('ascension').get('sound',{})||{};soundOn=k.on!==false;volume=typeof k.volume==='number'?k.volume:.6;}
+const setSound=()=>{sfx.volume(soundOn?volume:0);RabOptions.store('ascension').set('sound',{on:soundOn,volume});};sfx.volume(soundOn?volume:0);
+const still=()=>{for(const k in keys)keys[k]=false;firing=false;};
+const RMENU=RabMenu.create({game:'ascension',title:'Rabblings Ascension',how:HOW,fade:true,corner:'tl',
+ settings:[...LOOK.rows,{id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>soundOn,set:v=>{soundOn=v;setSound();}},
+  {id:'vol',tab:'sound',label:'Volume',type:'range',min:0,max:1,step:.05,def:.6,get:()=>volume,set:v=>{volume=v;setSound();}}],
+ pause(){still();try{document.exitPointerLock();}catch(e){}RabClock.pause();sfx.hold(true);},resume(){still();RabClock.resume();sfx.hold(false);},
+ leave(){(parent!==window?parent:window).location.href=new URL('../../index.html',location.href).href;}});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0024));});
 addEventListener('wheel',e=>pick((P.spell+(e.deltaY>0?1:SLOTS-1))%SLOTS));
 let drag=null;   /* follow the finger that started the look, so a thumb on a move button does not get in the way */
@@ -416,12 +437,14 @@ for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
 
 // ---------- the player's hands ----------
 /* idle: two frames bobbing; casting: the spell's frames once; fists: the idle hands thrust forward (until punch art arrives) */
-const handsEl=$('hands');let handSrc='';
+const handsEl=$('hands');let handSrc='';const handKept=new Map();PICS.onLook(()=>{handSrc='';handsEl.style.imageRendering=PICS.style==='orig'?'':'auto';});
+function handPic(src){if(PICS.style!=='scale2x'&&PICS.style!=='scale4x')return src;const k=PICS.style+src;if(handKept.has(k))return handKept.get(k);const im=drawn(src);if(!im){handSrc='';return src;}   /* the hands in the chosen style too */
+ const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const u=PICS.picture(c).toDataURL();handKept.set(k,u);return u;}
 function drawHands(t){const sp=SPELLS[P.spell];let fr,i=0,lift=0;
  if(P.swing!==undefined&&P.swing<.5&&!sp.melee){fr=frames('hands',sp.hands);i=Math.min(fr.length-1,Math.floor(P.swing/.5*fr.length));}
  else{fr=frames('hands','idle');i=Math.floor(t*1.6)%Math.max(1,fr.length);}
  if(sp.melee&&P.swing!==undefined&&P.swing<.3)lift=Math.sin(P.swing/.3*Math.PI);
- const src=fr[i]||'';if(src&&src!==handSrc){handSrc=src;handsEl.src=src;}handsEl.style.display=src?'':'none';
+ const src=fr[i]||'';if(src&&src!==handSrc){handSrc=src;handsEl.src=handPic(src);}handsEl.style.display=src?'':'none';
  const bob=running?Math.sin(bobAt)*7*Math.min(1,Math.hypot(V.x,V.y)/400):0;
  handsEl.style.transform='translateX(-50%) translateY('+(bob-lift*40+P.kick*500)+'px) scale('+(1+lift*.18)+')';}
 
@@ -482,7 +505,7 @@ function step(dt){clock+=dt;stepParts(dt);stepStorm(dt);
   if(f.dead){if(f.gone)continue;const d=frames(k.who,'death');
    if(d.length){const dur=d.length/8;   // the death animation, at 8 fps
     let i=Math.min(d.length-1,Math.floor(f.t*8));
-    if(i===d.length-1&&d.length>2){const im=tex(d[i]).image,pr=tex(d[i-1]).image;if(im&&pr&&im.height<pr.height*.5)i--;}   // keep a body you can see, not a last puff of dust
+    if(i===d.length-1&&d.length>2){const im=drawn(d[i]),pr=drawn(d[i-1]);if(im&&pr&&im.height<pr.height*.5)i--;}   // keep a body you can see, not a last puff of dust
     setCard(f.sp,d[i]);
     const fade=f.t-dur-CORPSE_LINGER;   // play the death, leave the body a moment, then fade it out and clear it
     if(fade>0){f.sp.material.transparent=true;f.sp.material.opacity=1-fade/CORPSE_FADE;if(f.sp.material.opacity<=0){f.sp.visible=false;f.gone=true;}}}
@@ -594,7 +617,7 @@ if(OURS){$('over').firstChild.innerHTML=`<h1>${esc(map.name)}</h1>${esc(OPT.leve
 if(DOOM)$('over').firstChild.innerHTML=`<h1>${esc(entry.name)}</h1>A map from ${String(OPT.label||'your file').replace(/[<>&"]/g,'')}, played with the Kilnworks cast.<br><br><b>WASD</b> move, <b>mouse</b> look, <b>click</b> cast, <b>Shift</b> walk, <b>1 2 3</b> spells, <b>4</b> fists, <b>E</b> or <b>Space</b> open doors and press switches, <b>M</b> map.<br>Ember never runs out. Shards and Rift blast use mana. Reach the rift where the map's exit is.<br><span id="loading"></span><br><button id="go">Play</button>`;
 $('loading').textContent='Ready.';$('go').disabled=false;
 $('go').onclick=()=>{$('over').style.display='none';running=true;sfx.start();try{cv.requestPointerLock();}catch(e){}};
-window.demo={OURS,parts:PARTS,fire,act,cut,hurtFoe,use:()=>OURS?useOurs():tryUse(),get need(){return NEED;},get later(){return later;},hold(v){held=!!v;},fire:v=>{firing=v;},get firing(){return firing;},P,V,foes,items,shots,step,keys,pick,tally,sfx,noise,get running(){return running;},start(){$('go').onclick();},lv,info};
+window.demo={OURS,parts:PARTS,fire,act,cut,hurtFoe,use:()=>OURS?useOurs():tryUse(),get need(){return NEED;},get later(){return later;},hold(v){held=!!v;},fire:v=>{firing=v;},get firing(){return firing;},P,V,foes,items,shots,step,keys,pick,tally,sfx,noise,get running(){return running;},menu:RMENU,get pics(){return PICS;},start(){$('go').onclick();},lv,info};
 }
 }
 </script>
