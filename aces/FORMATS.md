@@ -131,8 +131,26 @@ and 105 to 108 speed limits in twelfths of a mile an hour (Spitfire IX stalls at
 `*.DAT` (152 bytes an aircraft): word 6 the empty weight in pounds (P-51 7,125, Bf 109G 5,893); the rest (guns, armour,
 damage) not read.
 
+## The cockpit (`<aircraft>.TTM` in SIM1, `<aircraft>.GAU` in SIM2)
+The game draws the cockpit in 2D on the 320 x 200 screen, in the aircraft's own palette (`<aircraft>.PAL`).
+`TTM`: chunks `VER:`, `PAG:`, `TT3:` (packed, kind 1) and `TTI:`. `TT3:` is a script of u16 codes whose low four bits count
+the i16 arguments that follow (15: a string ending in 0, padded to an even length). Read here: `F05F` name the palette;
+`1051` s: choose slot s; `F02F` name: load that picture file into the chosen slot; `A504` x, y, picture, slot: draw it;
+`A524`: the same mirrored left to right; `0FF0`: the view ends. The first view that draws anything is the view ahead:
+struts, panel pieces, the gun sight. The later views (sides, back, the wings, flaps and damage) and the other codes
+(`A5A7`, `A506`, `A514`, `A534`, `0080`, `1111`, `1061`) are not read. 16 of the 21 aircraft have one (the five bombers
+other than the Mosquitos do not).
+`GAU`: 14-byte name of a picture and u16 (`GABACK1.BMP`, 100: not understood); 14-byte name and two u16 (`GACMN.BMP`);
+then one instrument a record of 28 bytes: 14-byte name of its face's file, u16 which picture in it, u16 x, y of the face
+on the screen, u16 x, y of the needle's pivot within the face, u16 the needle's colour, u16 what it shows: 0 climb,
+2 and 6 rpm or throttle, 3 height, 4 flaps, 5 speed, 7 and 17 gear and other lamps, 8 and 11 rounds left, 10 heading,
+12 stall lamp, 13 and 14 temperature, 15 and 19 oil, 16 fuel, 18 rudder (our reading of the file names).
+Drawn here: the view ahead with every face in place and needles for speed, rpm, height, climb and fuel, their sweeps read
+by eye from the dials. Not yet: the heading dial's turning picture, the lamps, the rounds counters, flaps, gear and rudder.
+`*.EDG` (four an aircraft: F, L, R, B): pairs of u16 a screen row, the left and right edge of what can be seen out of each
+view (our reading); not used: the cockpit picture's own see-through pixels do the same job here.
+
 ## Not read yet
 The name hash of the DYN index; `APP:` and `GID:` of the tables; node state and the third node byte; the second to fourth
-colour bytes; the base colour of SCN pictures; `WHD:`; most of FMD and DAT; DMG, BXL (hit boxes), EDG (cockpit edges), GAU/GL/GLT
-(gauges), BMD (effects), TTM and SEQ (animations), missions (`MISS*.DAT`), PLT (aces), MEC (weapons), fonts, sounds and
+colour bytes; the base colour of SCN pictures; `WHD:`; most of FMD and DAT; DMG, BXL (hit boxes), GL/GLT (guns), BMD (effects), TTM and SEQ (animations), missions (`MISS*.DAT`), PLT (aces), MEC (weapons), fonts, sounds and
 music (`SX`, `SNG`, `OVL`), the taped flights (`TAPES/*.VCR`), the map pictures' `AMG:` half.
