@@ -67,6 +67,7 @@ node tests/flight.js
 node tests/redbaron.js
 node tests/thunder.js
 node tests/quarantine.js
+node tests/films.js
 node tests/ascension.js                                 # Ascension's pace and rules (ascension/feel.js)
 python3 tests/ascension_page.py [screenshots folder]    # Ascension's demo in a real browser
 python3 tests/ascension_kilnworks_win.py                # the first demo can still be won

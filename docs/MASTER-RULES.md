@@ -203,6 +203,8 @@ A thin per-game adapter is fine. A second copy of something the engine already p
 | `lib/saves.js` | Shared saves: the local store, export and import, versions and migrations |
 | `lib/text.js` | The shared text decoder for old code pages |
 | `lib/gamefolders.js` | Remembered folders: one-click return to a game folder and its usual mods |
+| `lib/fli.js` | FLI and FLC films (Autodesk Animator): Quarantine's and Red Baron 3D's |
+| `lib/avi.js` | AVI films: Cinepak pictures, PCM and Microsoft ADPCM sound (Indeo is read by name only) |
 
 This table is checked against the engine repository whenever the version is raised, and a branch that adds a shared module adds its row when it is merged. Where the two disagree, the repository is right: look there before asking, and never write a second copy of something it already holds.
 
