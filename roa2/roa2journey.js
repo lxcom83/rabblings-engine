@@ -121,7 +121,7 @@ function tick(){requestAnimationFrame(tick);if(!J||!walking)return;const now=per
   // a force march costs those who are worn out: one life point in four hours (OUR READING)
   if(J.force){J.worn=(J.worn||0)+h;if(J.worn>=4){J.worn-=4;for(const x of alive())if(x.life>1)x.life--;}}
   if(today()!==day0){J.weather=K.nextWeather(J.weather,J.month,Math.random);evState.weather=J.weather;}
-  const L=hunger(passNeeds(false));
+  const out=hunger(passNeeds(false)),L=[...bodyNews(),...out];
   if(!alive().length){halt('dead');return;}
   if(J.miles>=s.miles){J.miles=s.miles;if(L.length)(J.say=J.say||[]).push(...L);halt('end');return;}
   if(L.length){(J.say=J.say||[]).push(...L);halt('needs');return;}
@@ -203,7 +203,10 @@ async function night(S){const P=getParty(),c=ctx(),jobs={};for(const n of S.guar
   if(!n.fight&&n.log.includes(campTexts.visitor||'A traveller sat with us by the fire for a while and told us about the area.')){const p=here();let k=0;for(const s of secs())if(!known(s)&&s.line.some(q=>Math.hypot(q[0]+16-p[0],q[1]+20-p[1])<45)){learn(s);k++;}if(k)await say(C(75));}
   if(n.fight){await fight(n.fight);if(!alive().length)return;}
   const at=clock();let up=Math.floor(at/1440)*1440+WAKE*60;if(up<at+240)up+=1440;evState.clock=Math.min(up,at+720);J.weather=K.nextWeather(J.weather,J.month,Math.random);evState.weather=J.weather;
-  passNeeds(true);for(const l of [...K.weatherIllness(P,J.weather,c).log,...K.sleep(P,c).log.filter(x=>/ill/i.test(x)),...ROA2DIFF.rest(P,diffK(),K.isIll)])await say(l);}
+  passNeeds(true);for(const l of bodyNews())await say(l);
+  // a sleeping potion or tarnele makes the night do more good
+  for(const h of P)if(h.sound_sleep){if(h.life>0&&!K.isIll(h))h.life=Math.min(h.lifeMax,h.life+h.sound_sleep);delete h.sound_sleep;}
+  for(const l of [...K.weatherIllness(P,J.weather,c).log,...K.sleep(P,c).log.filter(x=>/ill/i.test(x)),...ROA2DIFF.rest(P,diffK(),K.isIll)])await say(l);}
 
 // ---------- pointer and keys on the map ----------
 function press(){if(walking)halt('menu');}

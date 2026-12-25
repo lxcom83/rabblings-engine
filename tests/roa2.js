@@ -1014,3 +1014,60 @@ console.log('roa2 tests passed');
   let late=0;w.setTimeout(()=>late++,20);C.pause();C.resume();C.resume();assert.strictEqual(w.performance.now(),t,'and it goes on from there');go(25);assert.deepStrictEqual([one,many,late,gone],[0,1,1,0]);assert.ok(frames>n);
   go(60);assert.deepStrictEqual([one,said],[1,'ab']);const per=frames;go(10);assert.ok(frames-per<=11,'one frame at a time after a pause');
   for(let i=0;i<5;i++){C.pause();C.resume();}const b=frames;go(10);assert.ok(frames-b<=11,'however often it was paused');console.log('roa2 clock tests passed'); }
+
+// ---------- poisons, lights and using things ----------
+(async()=>{const assert=require('assert'),P=require('../roa2/roa2poison.js'),U=require('../roa2/roa2use.js'),A=['courage','wisdom','charisma','dexterity','agility','intuition','strength','superstition','acrophobia','claustrophobia','avarice','necrophobia','curiosity','violent_temper'];
+ const hero=o=>({name:'Gorm',class:3,life:50,lifeMax:60,astral:20,astralMax:20,level:1,items:[],skills:Array(52).fill(3),attributes:Object.fromEntries(A.map(k=>[k,{now:10,normal:10}])),...o}),v=(h,k)=>h.attributes[k].now,mid=()=>.5;   // d6 = 4
+ let h=hero();assert.ok(P.give(h,1));assert.ok(!P.give(h,1),'once in the blood');assert.ok(!P.give(h,9),'bane dust: magic folk only');P.pass([h],6,mid);assert.deepStrictEqual([h.life,v(h,'strength')],[26,10]);P.pass([h],2,mid);assert.deepStrictEqual([h.life,v(h,'strength'),v(h,'agility')],[18,8,8],'shurin: weaker after half an hour');
+ P.cure(h);P.pass([h],1,mid);assert.deepStrictEqual([v(h,'strength'),v(h,'agility'),h.life],[9,9,18]);P.pass([h],127,mid);assert.strictEqual(v(h,'strength'),9);P.pass([h],1,mid);assert.strictEqual(v(h,'strength'),10);P.pass([h],1,mid);assert.ok(!h.poisons,'gone when all has come back');
+ h=hero();P.give(h,1);P.pass([h],99,mid);assert.strictEqual(h.life,0);assert.strictEqual(v(h,'strength'),10,'the dead get their values back');
+ h=hero();P.give(h,2);let log=P.pass([h],3,mid);assert.deepStrictEqual([log[0].line,v(h,'strength'),v(h,'agility'),h.life],[4,8,8,50]);log=P.pass([h],118,mid);assert.deepStrictEqual([log[0].line,v(h,'strength'),!!h.poisons],[5,10,false],'arax: ten hours');
+ h=hero();P.give(h,3);log=P.pass([h],1,mid);assert.deepStrictEqual([log[0].line,v(h,'courage'),v(h,'violent_temper')],[6,8,12]);P.cure(h);log=P.pass([h],1,mid);assert.deepStrictEqual([log[0].line,v(h,'courage'),v(h,'superstition'),!!h.poisons],[7,10,10,false]);
+ h=hero();P.give(h,4);P.pass([h],1,mid);assert.ok(P.asleep(h));log=P.pass([h],20,mid);assert.ok(!P.asleep(h)&&log[0].line===9);
+ h=hero();P.give(h,7);P.pass([h],2,mid);assert.strictEqual(h.life,34,'lotus: 2d6 each time');h=hero();P.give(h,8);P.pass([h],1,mid);assert.strictEqual(h.life,0,'kukris');h=hero({class:8});P.give(h,9);P.pass([h],1,mid);assert.strictEqual(h.astral,14);
+ h=hero();for(let k=1;k<9;k++)P.give(h,k);P.cureAll(h);assert.strictEqual(P.poisoned(h),0);
+ h=hero({items:[{slot:15,item:22,burn:10},{slot:16,item:249}]});P.burn([h],9);assert.strictEqual(h.items[0].burn,1);P.burn([h],1);assert.deepStrictEqual(h.items.map(x=>x.item),[249],'a torch lasts two and a half hours');P.burn([h],90);assert.deepStrictEqual(h.items[0],{slot:16,item:25},'a lantern a day and an hour');
+ const T={60:52,63:52,62:52,123:52,125:52,145:36,154:36,180:36,55:36,65:4,25:4,41:4,85:4,22:4,249:4,45:24,30:8,1:2,151:36,341:36},items=Object.keys(T).map(k=>({id:+k,name:'i'+k,type:T[k],group:[45].includes(+k)?1:T[k]===52?0:1,row:+k===45?50:100}));items.find(i=>i.id===30).group=0;
+ let said=[],ans=0,clock=600;const io={say:async t=>{said.push(t);},line:(n,...a)=>n+':'+a.join('/'),other:n=>'g'+n,items,clock:()=>clock,rng:mid,ask:async()=>ans,him:()=>'he',freeSlot:h=>{for(let s=15;s<31;s++)if(!h.items.some(x=>x.slot===s))return s;return -1;}};
+ const go=async(id,o,more=[])=>{h=hero(o);h.items=[id,...more].map((item,i)=>({slot:15+i,item,extra:0}));said=[];return U.use(h,h.items[0],io);},has=()=>h.items.map(x=>x.item);
+ assert.strictEqual(await go(145),'used');assert.deepStrictEqual([h.life,has(),said[0].slice(0,5)],[60,[31],'44:10']);h=hero({life:20});h.items=[{slot:15,item:60,count:3}];await U.use(h,h.items[0],io);assert.deepStrictEqual([h.life,h.items[0].count],[24,2]);
+ await go(63);assert.strictEqual(v(h,'strength'),12);const g=h;assert.strictEqual(await U.use(g,(g.items.push({slot:20,item:63}),g.items[0]),io),'used');assert.strictEqual(v(g,'strength'),12,'twice does nothing more');
+ assert.strictEqual(await go(62),'no');assert.deepStrictEqual([said[0],has()],['34:',[62]]);assert.strictEqual(await go(1),'no');assert.strictEqual(said[0],'1:The i1');
+ h=hero();P.give(h,1);h.items=[{slot:15,item:180}];await U.use(h,h.items[0],io);assert.strictEqual(P.poisoned(h),0);h=hero();P.give(h,7);h.items=[{slot:15,item:180}];said=[];await U.use(h,h.items[0],io);assert.ok(P.poisoned(h)===7&&/^89/.test(said[0]),'too strong for the antidote');
+ ans=0;await go(55);assert.deepStrictEqual([P.poisoned(h),has()],[1,[31]]);ans=1;assert.strictEqual(await go(55),'no');ans=-1;assert.strictEqual(await go(55),null);
+ await go(154);assert.strictEqual(said[0],'48:');await go(154,{class:8,astral:5});assert.strictEqual(h.astral,15);
+ assert.strictEqual(await go(65),'no');assert.strictEqual(said[0],'25:Gorm','no tinderbox');assert.strictEqual(await go(65,{},[85]),'used');assert.deepStrictEqual([h.items[0].item,h.items[0].burn],[22,10]);assert.strictEqual(await go(25,{},[85]),'no');assert.strictEqual(said[0],'24:Gorm');await go(25,{},[85,41]);assert.deepStrictEqual([has(),h.items[0].burn],[[249,85,42],100]);await go(249,{},[41]);assert.strictEqual(h.items[0].burn,100);
+ ans=1;await go(85,{},[65,25,41]);assert.deepStrictEqual(has(),[85,22,25,41]);await go(45,{hunger:70});assert.deepStrictEqual([h.hunger,has()],[20,[]]);await go(30,{thirst:100});assert.deepStrictEqual([h.thirst,h.items[0].used],[0,1]);
+ await go(151);assert.strictEqual(v(h,'agility'),15);P.give(h,2);P.pass([h],3,mid);U.plain(h);assert.deepStrictEqual([v(h,'agility'),v(h,'strength'),h.poisons,h.raised],[10,10,undefined,undefined],'a hero file takes no passing effects along');
+ // whatever overlaps, everything comes back to what it was; damaged poisons and names are harmless
+ {let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;for(let t=0;t<1500;t++){h=hero();h.life=h.lifeMax=1e6;h.class=9;for(const a of A)h.attributes[a].now=h.attributes[a].normal=1+Math.floor(rnd()*12);const was=A.map(a=>v(h,a));let clock=0;
+   for(let i=0;i<14;i++){const r=rnd();if(r<.5)P.give(h,1+Math.floor(rnd()*7));else{h.items=[{slot:15,item:r<.7?147+Math.floor(rnd()*7):226+Math.floor(rnd()*7)}];await U.use(h,h.items[0],{...io,clock:()=>clock});}
+     const n=Math.floor(rnd()*9);clock+=5*n;P.pass([h],n,rnd);require('../roa2/roa2magic.js').wearOff([h],clock);if(h.life<=0)break;}
+   U.plain(h);assert.deepStrictEqual(A.map(a=>v(h,a)),was,'round '+t);}
+  h=hero();h.poisons={3:null,12:{state:'on',n:0},x:{state:'on'}};P.pass([h],3,mid);assert.strictEqual(P.poisoned(h),0);assert.strictEqual(h.life,50);
+  h=hero();h.raised=[{attribute:'__proto__',add:5},null];U.plain(h);assert.strictEqual(({}).now,undefined);}
+ console.log('roa2 poison and use tests passed');})().catch(e=>{console.error(e);process.exit(1);});
+
+// ---------- chests ----------
+{const assert=require('assert'),E=require('../roa2/roa2events.js'),P=require('../roa2/roa2poison.js'),names=['Locks'],items=[];const it=(id,name)=>{items[id-1]={id,name,type:0};};it(35,'lockpicks');it(1,'sword');it(54,'arrow');it(302,'pliers key');it(266,'skeleton key');it(120,'copper disk');
+ const hero=(name,o)=>({name,class:3,life:40,astral:0,astralMax:0,money:0,items:[],attributes:{strength:{now:12},violent_temper:{now:0}},...o});
+ const play=(c,answers,o={})=>{const party=o.party||[hero('Gorm'),hero('Norat',{class:9,astral:30,astralMax:30})],ctx={party,rng:()=>.5,texts:r=>r.startsWith('CHEST')?'#'+r.split('#')[1]+' %s %s %s %s':'Return',tests:[{id:1,name:'Locks',test:[1]}],items,flags:o.flags||new Set(),vars:o.vars||{},skillTest:(h,t,mod)=>({ok:!!o.skill,mod:(ctx.mod=mod)}),spellTest:(h,id,mod)=>{ctx.mod=mod;return !!o.spell;}};
+  const g=E.openChest({row:5,money:3,extra:0,lock:null,trap:null,kind:4,items:[{item:1,count:1},{item:54,count:20}],...c},ctx),out=[];let r=g.next();while(!r.done){out.push(r.value.kind==='say'?r.value.text.split(' ')[0]:r.value.kind);r=g.next(r.value.kind==='say'?undefined:answers.shift());}return {out:out.join(' '),party,ctx};};
+ let x=play({},[0]);assert.strictEqual(x.out,'ask #6','strength 12 is not the 15 it takes');assert.strictEqual(JSON.parse(x.ctx.vars['chest 5']).tries,1);
+ x=play({kind:1},[0,0,0,12,1]);assert.strictEqual(x.out,'ask ask ask number ask #26');assert.deepStrictEqual([x.party[0].items.length,x.party[0].money,x.ctx.flags.has('chest 5')],[13,30,false],'eight arrows wait, three silver');
+ x=play({kind:1},[0,8],{vars:x.ctx.vars,flags:x.ctx.flags,party:x.party});assert.strictEqual(x.out,'ask number #27');assert.ok(x.ctx.flags.has('chest 5'));assert.strictEqual(play({},[],{flags:x.ctx.flags}).out,'#3');
+ assert.strictEqual(play({},[1]).out,'ask #1','no lockpicks');const thief=()=>[hero('Gorm',{items:[{slot:15,item:35}]})];x=play({},[1,2],{party:thief(),skill:true});assert.deepStrictEqual([x.out,x.ctx.mod],['ask ask #26',8]);assert.strictEqual(play({},[1],{party:thief()}).out,'ask #2');
+ x=play({},[2,2],{spell:true});assert.deepStrictEqual([x.out,x.ctx.mod,x.party[1].astral],['ask ask #26',10,24]);x=play({},[2]);assert.deepStrictEqual([x.out,x.party[1].astral],['ask #5',27]);assert.strictEqual(play({},[2],{party:thief()}).out,'ask #4');
+ x=play({trap:2},[0]);assert.deepStrictEqual([x.out,x.party[0].life],['ask #14',28]);x=play({trap:2},[0],{vars:x.ctx.vars});assert.deepStrictEqual([x.out,x.party[0].life],['ask #13',40],'once only');
+ x=play({trap:4},[2]);assert.deepStrictEqual([x.out,P.poisoned(x.party[1])],['ask #22',9]);assert.strictEqual(play({trap:4},[0]).out,'ask #13');
+ assert.strictEqual(play({kind:13,extra:302},[0]).out,'ask #6','no key, no way in');assert.strictEqual(play({kind:13,extra:302},[2],{party:[hero('Gorm',{items:[{slot:15,item:302}]})]}).out,'#16 ask #26');
+ assert.strictEqual(play({lock:0,trap:4},[3]).out,'#25 ask');x=play({lock:0,kind:10},[0,2],{party:[hero('Gorm',{attributes:{strength:{now:20},violent_temper:{now:0}}})]});assert.strictEqual(x.out,'#25 ask ask #26','no skeleton key is to be had: ours, a hard way in');
+ assert.strictEqual(play({kind:13,extra:306},[1,2],{party:thief(),skill:true}).ctx.mod,18,'nor an iron key');assert.ok(x.ctx.flags.has('chest 5 open')&&!play({},[3]).ctx.flags.has('chest 5 open'));
+ // the keys that are to be had are given where the program gives them, and by their right names
+ {const B=JSON.stringify(require('../roa2/events/blut2.js')),C=JSON.stringify(require('../roa2/events/blut3.js'));assert.ok(B.includes('"give":"pliers key"')&&B.includes('"give":"spectacled key (golden)"')&&C.includes('"give":"copper disk"'));}
+ assert.strictEqual(play({lock:0},[2],{party:[hero('A',{items:[{slot:15,item:266},{slot:16,item:120}]})]}).out,'#23 ask #26');assert.strictEqual(play({lock:1},[]).out,'#28');assert.strictEqual(play({lock:1},[2],{vars:{'lowangen eolan':2}}).out,'ask #26');
+ x=play({},[0],{party:[hero('Gorm',{attributes:{strength:{now:9},violent_temper:{now:12}}})]});assert.deepStrictEqual([x.out,x.party[0].life],['ask #6 #8',38],'a kick');assert.strictEqual(play({},[3]).out,'ask');
+ console.log('roa2 chest tests passed');}
+// every script of the page at least reads as one (a stray quote in a help line once stopped the whole game)
+{const fs=require('fs'),path=require('path'),vm=require('vm'),D=path.join(__dirname,'../roa2');for(const d of [D,path.join(D,'events')])for(const f of fs.readdirSync(d).filter(f=>/\.js$/.test(f)))new vm.Script(fs.readFileSync(path.join(d,f),'utf8'),{filename:f});
+ const h=fs.readFileSync(path.join(D,'roa2lab.html'),'utf8');for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1],{filename:'roa2lab.html'});console.log('roa2 scripts read');}

@@ -96,8 +96,8 @@ const script={map:'PHEXTEMP',height:37,start:[],events:[
   face([sq(8,25)],[...fight('phex priests',[[58,6],[59,1]]),{chest:8}]),
   // the chest with Phex' helmet (CHEST.DAT 48): once it is opened the Poltergeist (model 20) stands in the way at [19
   // and the party realise it was too easy
-  face([sq(26,19)],[{chest:48},once('phex too easy',[{cell:sq(26,17),model:20},{pick:'random'},{say:P(61),fill:['name','name']},
-    {set:'phex ghost'},{setCount:'phex ghost steps',to:0}])]),
+  face([sq(26,19)],[{chest:48},{if:'chest 48 open',do:[once('phex too easy',[{cell:sq(26,17),model:20},{pick:'random'},{say:P(61),fill:['name','name']},
+    {set:'phex ghost'},{setCount:'phex ghost steps',to:0}])]}]),
   face([sq(26,17)],[{if:'phex ghost',do:[{pick:'random'},{say:P(67),fill:['name']}]}]),
   step(['*'],[{if:'phex ghost',do:[{count:'phex ghost steps',by:1},{ifCount:'phex ghost steps',atLeast:GHOST_STEPS,do:ghost}]}]),
   face([sq(16,14)],riddle),
