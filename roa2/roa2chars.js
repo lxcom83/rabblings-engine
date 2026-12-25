@@ -34,7 +34,7 @@ function readHero(b){
     // (stub 52 writes them). Their names are GLOBLTXT.LTX 44-50 and their signs CMASK.LTX 11-17.
     illnesses:[0,1,2,3,4,5,6].map(k=>{const o=0xc0+(k+1)*5;return {illness:k+1,state:b[o],days:b[o+1],hurt:b[o+2],worse:b[o+3],flags:b[o+4]};})};
   ATTRIBUTES.forEach((k,i)=>h.attributes[k]=tri(i));
-  for(let s=0;s<31;s++){const o=0x1a8+s*27,id=u16(b,o);if(id){const x={slot:s,item:id,extra:u16(b,o+6)};if(b[o+4]&1)x.broken=true;if(b[o+4]&8)x.magic=true;h.items.push(x);}}
+  for(let s=0;s<31;s++){const o=0x1a8+s*27,id=u16(b,o);if(id){const x={slot:s,item:id,extra:u16(b,o+6)};if(b[o+4]&1)x.broken=true;if(b[o+4]&8)x.magic=true;if(b[o+4]&0x80)x.known=true;h.items.push(x);}}
   return h;}
 function readHeroes(bytes){const out=[];for(let o=0;o+HERO_SIZE<=bytes.length;o+=HERO_SIZE)out.push(readHero(bytes.subarray(o,o+HERO_SIZE)));return out;}
 

@@ -285,18 +285,23 @@ function strikeOurs(b,u,t){const R=b.rules;faceTo(u,t);
     const p=d20(b);D.pa=pa;D.paRoll=p;
     if(R.fumbles&&p>=R.always_miss&&d20(b)>pa-7){D.paFumble=true;fumble(b,t,u,true,at);if(!alive(b,t))return 'hit';}
     else if(p<R.always_miss&&p<=pa){if(p===a){wear(b,u);wear(b,t);}
-      if(R.glancing_on_parry&&p!==1){const sp=soak(b,t,proof(b,u,t)?0:Math.max(R.glancing_min,Math.floor((b.F.roll(u.damage,b.rng)-t.armour)*R.glancing_weapon_mult)));
+      if(R.glancing_on_parry&&p!==1){const sp=soak(b,t,(proof(b,u,t)?0:Math.max(R.glancing_min,Math.floor((b.F.roll(u.damage,b.rng)-t.armour)*R.glancing_weapon_mult)))*(b.quick?R.computer_damage||1:1));
         t.life-=sp;if(sp)wake(t);note(b,sp?'wound':'nothing',t,u,sp);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();b.log.push([b.round,u.name,'glances',t.name,sp,t.life]);
         if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return 'glance';}
       note(b,'parry',t,u);b.log.push([b.round,u.name,'is parried by',t.name]);return 'parry';}}
-  const maxd=u.damage.plus+u.damage.count*(u.damage.sides||6),raw=power?maxd:b.F.roll(u.damage,b.rng),sp=soak(b,t,proof(b,u,t)?0:power?maxd:Math.max(0,raw-t.armour));D.raw=raw;D.power=power;
+  const maxd=u.damage.plus+u.damage.count*(u.damage.sides||6),raw=power?maxd:b.F.roll(u.damage,b.rng),sp=soak(b,t,(proof(b,u,t)?0:power?maxd:Math.max(0,raw-t.armour))*(b.quick?R.computer_damage||1:1));D.raw=raw;D.power=power;
   t.life-=sp;if(sp){wake(t);if(b.S)b.S.hurt(b,u,t);}note(b,sp?'wound':'nothing',t,u,sp);if(sp&&typeof window!=='undefined'&&window.RabRumble)(power?window.RabRumble.crit():window.RabRumble.hit());
   b.log.push([b.round,u.name,power?'lands a power blow on':'hits',t.name,sp,t.life]);
   if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return power?'power':'hit';}
 // the chance that a blow or a shot at t lands, 0 to 1, by the same rules (for the card over a fighter)
 const share=v=>Math.max(0,Math.min(20,v))/20;
 function chance(b,u,t,far){if(far){const s=shotOdds(b,u,t);return s.dodge==null?share(Math.max(1,Math.min(19,s.at))):share(s.at)*(1-share(s.dodge));}
-  const {at,pa}=odds(b,u,t),miss=b.rules.blow==='ours'?19:20;return share(Math.max(b.rules.blow==='ours'?1:0,Math.min(miss,at)))*(pa==null?1:1-share(Math.min(19,pa)));}
+  const R=b.rules,{at,pa}=odds(b,u,t);
+  // the program's: a 20 counts as any other roll unless it turns into a fumble
+  if(R.blow!=='ours'){const top=(v,less)=>share(Math.min(19,v))+(v>=20?(1-(R.fumbles?share(20-(v-less)):0))/20:0);return top(at,9)*(pa==null?1:1-top(pa,7));}
+  // ours: a power blow skips the parry, and a glancing one still hurts
+  const hit=Math.max(R.always_hit,Math.min(R.always_miss-1,at)),most=at>=R.power_blow_high_skill?R.power_blow_high_roll_max:R.power_blow_roll_max,power=R.power_blow?Math.min(hit,most)/20*share(Math.max(1,Math.min(19,at))):0;
+  const stopped=pa==null?0:R.glancing_on_parry?share(Math.min(1,pa)):share(Math.min(19,pa));return power+(hit/20-power)*(1-stopped);}
 // A shot or throw at someone further away, as the program does it. A hero hits with a d20 at or under the missile value, less
 // how hard the weapon is, 2 a distance band, and easier at larger foes (2 a size); 1 always hits, 20 never. Damage gets the
 // band's change, then armour comes off. A monster hits with its attack value, and a hero may still duck: (courage + agility +

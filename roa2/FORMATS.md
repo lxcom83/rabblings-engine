@@ -736,8 +736,10 @@ Read from STAR.EXE with our own disassembly (Borland overlays: a far call's segm
 Overlays 229 (hero at hero), 230 (hero at monster), 231 (monster at monster), 232 (monster at hero). `rules.blow: "program"`.
 - **Attack:** a hero adds 4. A target struck at already this round is hit at +2 more and **cannot parry** (a flag cleared each
   round). Darkness: -4 on both. Guard: parry +3.
-- d20 at or under the attack value hits. A 20 always misses, and is a **fumble** when a second d20 is over attack - 9.
-- **Parry:** d20 at or under the parry value. A 20 lets the blow through, and is a fumble when a second d20 is over parry - 7.
+- d20 at or under the attack value hits. A 20 is a **fumble** when a second d20 is over attack - 9; if not, it counts like any
+  other roll, so it still hits at 20 or more.
+- **Parry:** d20 at or under the parry value. A 20 is a fumble, and lets the blow through, when a second d20 is over parry - 7;
+  if not, it counts like any other roll.
 - **A fumble** rolls 2 to 12, each as likely: 2 the weapon breaks (only a hero attacking), 3 to 8 the other one gets a blow
   (d20 at or under their value), 9 to 11 hurt oneself for d6, 12 nothing more.
 - **Critical hit** (only a hero at a monster): the roll is under 2 + half the round (the first round counts as 0). It goes
@@ -783,7 +785,8 @@ shown once the party has stood on or beside them.
 **A click on a square** (overlay 145; TJOLMAR.LTX 37 to 40) takes the party there when a way over known squares leads to it. Only
 in towns; below ground the game says to use the teleport spell, and Transversalis opens the same map for one jump, to any square
 one can stand on. The program has a list of square numbers for each place (pointers at DS:0x3c1f for the dungeons, 0x3a66 for
-towns); ours asks the map itself whether the square is free. A flag 0x40 on a square forbids the jump; we have not found
+towns); ours asks the map itself whether the square is free.
+The program puts the party there at once, so nothing on the way happens; that a click takes no time is ours. A flag 0x40 on a square forbids the jump; we have not found
 what sets it. (Shared automap planned: this drawing becomes Star Trail's adapter.)
 
 ## Hunger and thirst (`roa2needs.js`)

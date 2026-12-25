@@ -370,7 +370,10 @@ const SP=require('../roa2/roa2spells.js');
       for(const ours of [false,true]){const {y,c,r}=go(ours?{rules:F.RULE_PRESETS.rabblings,at:7}:{},3,-1,{power:4});assert.strictEqual(r,'ok');assert.deepStrictEqual([c.astral,c.shield],[26,6]);const l=c.life;y.m.attack=19;y.b.acted=new Set();y.b.round=9;c.parry=0;c.armour=0;y.b.parried=new Map();y.b.rng=()=>.45;const res=B.attack(y.b,y.m,c);assert.strictEqual(res,'hit');assert.strictEqual(l-c.life>0,!ours,'soaked up only under the Rabblings rules');}
       const x=go({},41,5);x.y.b.waiting=[{name:'Rat'},{name:'Rat'}];assert.strictEqual(x.r,'ok');assert.ok(/nobody else/.test(x.y.b.log.map(l=>l.join(' ')).join()));assert.deepStrictEqual([x.c.astral,go({},48,4).c.astral],[25,26]);}
     {const y=play([[13,20]]);y.b.dice=null;y.b.breakWeapon(y.h);assert.strictEqual(y.h.broken,true,'a spell may break a weapon before the first blow');}
-    const near=Math.abs;assert.ok(near(B.chance(x.b,x.h,x.m)-.65*.6)<.4);}
+    // the chance shown is the chance there is: counted over many blows, under both sets of rules
+    for(const rules of [F.RULE_PRESETS.original,F.RULE_PRESETS.rabblings])for(const [at,pa] of [[12,14],[8,10],[4,8],[14,20],[17,21]]){const y=play([[13,20]]),b=y.b,rng=F.seeded(9);b.rules=rules;b.rng=rng;b.S=null;Object.assign(y.h,{attack:at,armour:0,items:[],breakage:-99});Object.assign(y.m,{parry:pa,armour:0,breakage:-99,items:[]});let hurt=0,said=0;const N=6000;
+      for(let i=0;i<N;i++){y.m.life=1e6;y.h.life=1e6;b.acted=new Set();b.pressed=new Set();b.parried=new Map();b.mp=new Map();b.round=1;b.over=null;y.h.column=1;y.m.column=2;if(!i)said=B.chance(b,y.h,y.m);const r=B.attack(b,y.h,y.m);if(['hit','critical','power','glance'].includes(r))hurt++;}
+      assert.ok(Math.abs(hurt/N-said)<.025,rules.name+' '+at+'/'+pa+': said '+said.toFixed(3)+', was '+(hurt/N).toFixed(3));}}
   assert.strictEqual(B.heroFigure(3,true),5,'a she-warrior uses the sixth figure set');assert.strictEqual(B.heroFigure(12,false),18,'elves share one');
 }
 // ---- bows, thrown weapons and loot ----
@@ -997,6 +1000,8 @@ console.log('roa2 tests passed');
   // the same army on both sides is an even fight, and a trial leaves the fighters as they were
   { const team=[h,{...h,name:'B'},2,2],was=JSON.stringify(team);let w=0;for(let i=0;i<600;i++)w+=I.trial(X,team,team,base,rng);assert.ok(w>240&&w<360,'even: '+w);assert.strictEqual(JSON.stringify(team),was); }
   // running away is not half a win: with the last of ours gone the fight is lost
+  { const armed={...h,items:[{slot:3,item:1}],breakage:3,bare:{attack:-3,parry:-2},swing:3},team=[armed,armed,armed],was=JSON.stringify(team);let broke=0;const real=B.startBattle;B.startBattle=(...x)=>{const b=real(...x);b.breakWeapon(b.units[0]);broke+=b.units[0].items.some(x=>x.broken);return b;};
+    try{for(let i=0;i<20;i++)I.trial(X,team,[2,2],base,rng);}finally{B.startBattle=real;}assert.ok(broke>0);assert.strictEqual(JSON.stringify(team),was,'trial fights leave the heroes\' own weapons whole'); }
   { const real=B.startBattle;B.startBattle=(...x)=>({over:'fled'});try{assert.strictEqual(I.trial(X,[2],[1],base,rng),0);}finally{B.startBattle=real;} }
   console.log('roa2 instant battle tests passed');
 }

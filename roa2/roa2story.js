@@ -26,8 +26,9 @@ function look(far){if(!built||!built.map)return;const [c,r]=squareAt(player.x,pl
 // the tile file the level's row in the level table names. The party stands at the middle, in a white frame.
 // A click on a square of a town's map takes the party there, if known streets lead to it; below ground only the spell
 // Transversalis does that, to any square one can stand on (STAR.EXE, FORMATS.md: "The automap"; TJOLMAR.LTX 37 to 40).
+// Like the program, it puts the party there at once: nothing on the way happens. A click takes no time on the clock (ours).
 CL.automap=async spell=>{look();const m={type:'map',dx:0,dy:0,spell};for(;;){const to=await show(m);if(!Array.isArray(to))return false;const no=refuse(to,spell);if(no){await CL.say(no,{under:g=>drawMap(g,m)});continue;}
-  const C=built.cell*S;player.x=to[0]*C;player.z=to[1]*C;look();redraw();return true;}};
+  const C=built.cell*S;CL.anim=null;CL.queue.length=0;player.x=to[0]*C;player.z=to[1]*C;look();redraw();return true;}};
 CL.teleport=()=>CL.automap(true);
 const free=(x,y)=>x>=0&&y>=0&&x<built.w&&y<built.h&&!built.solid[y*built.w+x]&&(built.map.cells[y*built.w+x]&255)>0;
 function refuse([x,y],spell){const line=n=>clean(txt('TJOLMAR',n));if(!spell&&!built.sky)return line(37);if(!free(x,y))return line(40);if(spell)return '';
