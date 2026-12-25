@@ -25,6 +25,7 @@ let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+wha
  const A=fight.addPlane(a,{name:'a'});A.ownStep=true;const B=fight.addPlane(b,{name:'b',ai:true});B.think=false;
  for(let i=0;i<60*6&&!B.dead;i++){a.step(1/60,{pitch:0,roll:0,yaw:0,throttle:.9},()=>0);b.pos.copy(a.pos).add(new THREE.Vector3(0,0,-120));b.quat.copy(a.quat);b.speed=a.speed;fight.step(1/60,true,{pitch:0,roll:0,yaw:0,throttle:.9});}
  check(B.dead&&fight.kills===1,'bullets hit a plane flying straight ahead, and enough of them bring it down');}
+{const fight=Fi.create(THREE,{add(){},remove(){}},{heightAt:()=>0}),p=F.plane(null);p.pos=new THREE.Vector3(0,800,0);p.quat=new THREE.Quaternion();fight.addPlane(p,{side:'a'}).ownStep=true;fight.step(1/60,false,{pitch:0,roll:0,yaw:0,throttle:.8});check(fight.over==='','a fight with no enemy in it (free flight) is neither won nor lost');}
 /* the ground in pieces (flight/land.js), on a made-up map: 32 squares a side, a hill, finer ground in one square */
 {const n=32,hill=(x,y)=>40*Math.exp(-((x-16)**2+(y-16)**2)/40),fineSq=(x,y)=>x===10&&y===12;
  const fh=new Float32Array(25);{const a=hill(10,12),b=hill(11,12),c=hill(11,13),d=hill(10,13);for(let j=0;j<5;j++)for(let i=0;i<5;i++){const u=i/4,v=j/4;fh[j*5+i]=a*(1-u)*(1-v)+b*u*(1-v)+c*u*v+d*(1-u)*v+((i===2&&j===2)?5:0)+((i===1&&j===1)?2:0);}fh[7]=(fh[2]+fh[12])/2;fh[11]=(fh[10]+fh[12])/2;}   /* edges straight where the ground beside is not cut, as the maps keep them */
@@ -86,7 +87,9 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const G=F.ground(rb,m0,{pal:R.palette(rb.get('summer.pal'))});let town=0;for(let y=300;y<340;y++)for(let x=150;x<190;x++){const f=G.fine(x,y);if(f&&f.pic)town+=f.pic.filter(q=>q&&/villag/.test(q.key)).length;}
   check(town>200&&G.keys.length>40&&Math.abs(G.cell-312.67)<.1,'the Marne: a town\'s ground is level 5 village pictures ('+town+' in one stretch)');}
  {const want={0:'Chalons Sur-Marne',1:'Coxyde',2:'Bar Le Duc',3:'Colmar'};for(const k of [0,1,2,3,4]){if(!fs.existsSync(path.join(dir,'BARON'+k+'.TED')))continue;const m=T.read(D('BARON'+k+'.TED')),L=R.landmarks(rb.get('lndmrks'+k+'.dat')),g=F.fitGeo(m,rb,L);
-   check(g&&g.matched>=Math.ceil(g.of*.55)&&(!want[k]||L.some(x=>x.name===want[k])),'map '+k+': its landmarks fall on its own aerodrome ground ('+(g&&g.matched)+' of '+(g&&g.of)+')');}
+   const least={0:100,1:160,2:75,3:52,4:27}[k],aeros=L.filter(x=>x.kind==='aerodrome').length,dumps=L.filter(x=>x.kind==='supply dump').length;
+   check(g&&g.of===aeros+dumps&&g.matched>=least&&(!want[k]||L.some(x=>x.name===want[k])),'map '+k+': its aerodromes and supply dumps fall on its own aerodrome ground ('+(g&&g.matched)+' of '+(g&&g.of)+')');}
+  {const L=R.landmarks(rb.get('lndmrks0.dat')),A=R.landmarks(rb.get('lndmrks1.dat'));check(L[0].name==='Le Fere'&&L[0].kind==='aerodrome'&&L[0].id===0&&L.filter(x=>x.kind==='aerodrome').length===86&&L.find(x=>x.name==='G1').kind==='supply dump'&&L.find(x=>x.name==='Chalons Sur-Marne').kind==='city'&&A.some(x=>x.kind==='aerodrome'&&x.id===240&&x.name==='Bailleul'),'landmarks read from byte 100: 86 aerodromes on the Marne (Le Fere first, id 0), G1 a supply dump, Bailleul aerodrome 240 in Flanders');}
   /* the flight model's files: read, and then every plane flown against its own figures */
   if(fs.existsSync(path.join(dir,'FMPARAM3.DAT'))&&fs.existsSync(path.join(dir,'ACSPECS3.DAT'))){const FM=F.flight(D('FMPARAM3.DAT')),old=F.flight(D('FMPARAMS.DAT')),S=F.flightSpecs(D('ACSPECS3.DAT'),D('FMPARAM3.DAT'),rb),N=i=>names[i];
    check(FM.length===48&&!FM[17]&&!FM[18]&&FM[36].authentic&&!old[36].authentic,'flight model: 48 records, none for the Zeppelin and the balloons; FMPARAM3 is in the newer form, FMPARAMS the older');
@@ -129,8 +132,8 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const no1=S.find(x=>x.name==='1'),j11=S.find(x=>x.name==='Jasta 11');
   check(S.length===189&&no1&&no1.nation==='british'&&no1.role==='fighter'&&no1.planes[0].plane===19&&no1.planes[no1.planes.length-1].plane===37&&no1.planes[no1.planes.length-1].from===C.day(1918,1,1),'SQUADRON.DAT: 189 squadrons; No. 1 flew the Morane first and the S.E.5a from 1 January 1918');
   check(j11&&j11.side==='german'&&j11.quality==='elite'&&j11.planes.some(p=>p.plane===10),'Jasta 11 is German, elite, and flew the Dr.I');
-  const ids=[0,1,2,3,4].map(k=>C.landmarkIds(rb.get('lndmrks'+k+'.dat'))),aer=new Map(),names=C.strings(sh.get('aerostr.dat'));
-  for(let k=0;k<5;k++)R.landmarks(rb.get('lndmrks'+k+'.dat')).forEach((m,i)=>{if(m.kindNo===0)aer.set(ids[k][i],m);});
+  const aer=new Map(),names=C.strings(sh.get('aerostr.dat'));
+  for(let k=0;k<5;k++)R.landmarks(rb.get('lndmrks'+k+'.dat')).forEach(m=>{if(m.kind==='aerodrome')aer.set(m.id,m);});
   check(S.every(x=>x.bases.every(b=>aer.has(b.aero)))&&aer.get(240).name==='Bailleul'&&names.get(240)==='Bailleul','every squadron\'s aerodrome is a landmark of kind 0, by the id aerostr.dat names it with (240 Bailleul)');
   const P=C.pilots(D('Pilots.dat')),mvr=P.find(x=>x.surname==='Richthofen'&&x.first==='Manfred von'),rd=P.find(x=>x.surname==='Rhys Davids');
   check(P.length===60&&mvr&&mvr.kills.length===80&&P.find(x=>x.surname==='Fonck').kills.length===75&&rd.kills[0].day===C.day(1917,5,23),'PILOTS.DAT: 60 aces; Richthofen 80 victories, Fonck 75, Rhys Davids\' first on 23 May 1917');

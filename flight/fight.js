@@ -112,7 +112,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
         const back=Math.min(40,b.pos.distanceTo(b.start)),t0=b.pos.clone().addScaledVector(b.vel.clone().normalize(),-back);pos.set([t0.x,t0.y,t0.z,b.pos.x,b.pos.y,b.pos.z],n*6);hpos.set([b.pos.x,b.pos.y,b.pos.z],n*3);n++;}}
     tracerGeo.setDrawRange(0,n*2);tracerGeo.attributes.position.needsUpdate=true;headGeo.setDrawRange(0,n);headGeo.attributes.position.needsUpdate=true;
     for(let i=smoke.length-1;i>=0;i--){const s=smoke[i];s.t+=dt;s.s.scale.setScalar(6+s.t*8);s.s.material.opacity=Math.max(0,.6-s.t*.15);if(s.t>4){scene.remove(s.s);s.s.material.dispose();smoke.splice(i,1);}}
-    const me=planes.find(q=>!q.ai);if(me&&me.dead)over='lost';else if(planes.filter(q=>me?q.side!==me.side:q.ai).every(q=>q.dead&&!q.falling))over='won';}
+    const me=planes.find(q=>!q.ai);if(me&&me.dead)over='lost';else{const foes=planes.filter(q=>me?q.side!==me.side:q.ai);if(foes.length&&foes.every(q=>q.dead&&!q.falling))over='won';}}   /* no enemies (free flight) is no win */
   function clear(){for(const s of smoke){scene.remove(s.s);s.s.material.dispose();}smoke.length=0;bullets.length=0;scene.remove(tracers);tracerGeo.dispose();scene.remove(heads);headGeo.dispose();heads.material.dispose();tracers.material.dispose();if(puffTex)puffTex.dispose();}
   return {addPlane,step,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit,setGround(f){o.hitGround=f;},set onKill(f){o.onKill=f;},get onKill(){return o.onKill;}};}
 const api={create};

@@ -31,7 +31,7 @@ function flat(){const marks=[],div=[];for(let lon=8;lon<=52;lon+=4){div.push({si
   for(const [kindNo,side,lat,lon,name] of [[3,'german',36,30,'Nordhof'],[3,'allied',23,28,'Southam'],[1,'allied',22,32,'Southam'],[1,'german',37,26,'Nordstadt'],[0,'allied',24,20,'Field A'],[0,'german',36,40,'Feld G'],[5,'german',35.5,22,'Werk'],[5,'allied',24,40,'Works']])
     marks.push({kindNo,kind:'?',side,lat,lon,name,layout:0});
   const t={heightAt:()=>0,place:(lat,lon)=>[lon*1000,-lat*1000],size:[60000,60000],centre:[30000,-30000]};
-  return {world:{t,marks},data:{squadrons:[],pilots:[],strings:new Map(),briefs:new Map(),divisions:[div],ids:[[]],service:[]}};}
+  return {world:{t,marks},data:{squadrons:[],pilots:[],strings:new Map(),briefs:new Map(),divisions:[div],service:[]}};}
 module.exports={fly,flat};
 if(require.main===module){const Mi2=require('../redbaron/rbmission.js'),w=flat();let bad=0,n=0;
   for(const kind of Mi2.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){n++;const M=fly(kind,w.world,w.data,{plane,side,map:0,limit:900,target:3,home:M=>M.home.clone()});

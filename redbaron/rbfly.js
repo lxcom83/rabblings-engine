@@ -55,7 +55,9 @@ function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFly
 function fitGeo(map,files,marks){const R=root.RabRB||require('./rbfiles.js');const g=map.grid(4),g3=map.grid(3),cellM=g.cell/UNIT;
   const list=map.lists.filter(n=>!/rails/.test(n)&&files.has(n+'.dml')).map(n=>R.materials(files.get(n+'.dml')))[0]||[];
   const aero=new Uint8Array(g.n*g.nd);let count=0;for(let y=0;y<g.nd;y++)for(let x=0;x<g.n;x++){let mi=g.m[y*g.n+x];if(mi===255)mi=g3.m[(y>>1)*g3.n+(x>>1)];const md=list[mi];if(md&&md.file&&/aero/.test(md.file)){aero[y*g.n+x]=1;count++;}}
-  const ads=marks.filter(m=>m.kind==='aerodrome');if(!ads.length||!count)return null;const lat=marks.reduce((a,m)=>a+m.lat,0)/marks.length;
+  /* what stands on aerodrome ground: the aerodromes (kind 0) and the supply dumps (kind 2), which the game also sets on
+     its aerodrome pictures (14 of 14 on the Marne) */
+  const onField=[0,2],ads=marks.filter(m=>onField.includes(m.kindNo));if(!ads.length||!count)return null;const lat=marks.reduce((a,m)=>a+m.lat,0)/marks.length;
   const kx=111320*Math.cos(lat*Math.PI/180)/cellM,ky=111132/cellM;
   const near=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=ix+dx,Y=iy+dy;if(X>=0&&Y>=0&&X<g.n&&Y<g.nd&&aero[Y*g.n+X])return 1;}return 0;};
   let best=null;const tried=new Set();

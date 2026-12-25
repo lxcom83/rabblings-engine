@@ -17,6 +17,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 @media (max-height:520px){#firebtn{width:72px;height:72px;bottom:16px;right:16px}#pauseb{top:50px;right:8px}#thr{left:calc(100% - 100px);bottom:24px;width:130px}#upb,#downb{bottom:auto;right:12px;height:44px}#upb{top:92px}#downb{top:144px}}
 @media (orientation:portrait){#pauseb{top:128px;right:8px}}
 #hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#cde;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000}
+body.hudpit #hud{top:52px;bottom:auto;font-size:11px;background:#0008;padding:3px 6px;border-radius:4px}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="bar" hidden><select id="plane" title="Which plane"></select><select id="scheme" title="Paint"></select><select id="detail" title="Detail"><option value="0">Fine</option><option value="1">Less</option><option value="2">Rough</option><option value="3">Far</option></select><button id="spin" class="on" title="Turn the plane slowly">Turn</button><select id="map" title="Which map to fly over"></select><select id="mission" title="Dogfight, free flight, or Free move: no flying and no crashing, to look about and take pictures (W S forward and back, A D turn, E Q up and down, Shift faster, drag the mouse to look, H hides the buttons)"><option value="dog1">Dogfight: one enemy</option><option value="dog2">Dogfight: two enemies</option><option value="free">Free flight</option><option value="move">Free move</option></select><select id="feel" title="Easy: the game's gentler flight model, and the wing cannot be pulled past its stall. Real: the game's Authentic figures, rotary engines pull and twist, and a hard pull stalls the wing at any speed"><option value="easy">Easy</option><option value="real">Real</option></select><select id="foe" title="How good the enemy's pilots are: how hard they turn, how soon they see you behind them, how near they come before firing and how straight they shoot"><option value="novice">Novice</option><option value="veteran">Veteran</option><option value="ace">Ace</option></select><button id="fly" title="Fly this plane over the map">Fly</button></div>
@@ -33,12 +34,12 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../ui/options.js?v=20261225x"></script>
 <script src="../ui/loadscreen.js?v=20261225x"></script>
 <script src="../dynamix/files.js?v=20261225x"></script>
-<script src="rbfiles.js?v=20261225x"></script>
+<script src="rbfiles.js?v=20261226d"></script>
 <script src="rbmodel.js?v=20261225x"></script>
 <script src="rbted.js?v=20261225x"></script>
-<script src="../flight/plane.js?v=20261225x"></script><script src="../flight/ground.js?v=20261225x"></script><script src="../flight/land.js?v=20261225x"></script><script src="../flight/fight.js?v=20261226c"></script><script src="rbfly.js?v=20261225x"></script><script src="../flight/mission.js?v=20261226c"></script><script src="rbcampaign.js?v=20261226c"></script><script src="rbmission.js?v=20261226c"></script>
+<script src="../flight/plane.js?v=20261225x"></script><script src="../flight/ground.js?v=20261225x"></script><script src="../flight/land.js?v=20261225x"></script><script src="../flight/fight.js?v=20261226d"></script><script src="rbfly.js?v=20261226d"></script><script src="../flight/mission.js?v=20261226c"></script><script src="rbcampaign.js?v=20261226d"></script><script src="rbmission.js?v=20261226d"></script>
 
 <script src="../render/sky.js?v=20261225x"></script><script src="rblook.js?v=20261225x"></script>
 <script src="rbpit.js?v=20261225x"></script>
-<script src="rbmain.js?v=20261226c"></script>
+<script src="rbmain.js?v=20261226d"></script>
 </body></html>

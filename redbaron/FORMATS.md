@@ -75,16 +75,21 @@ Verdun and 1,310 m in the Vosges (the real Grand Ballon is 1,424 m). Each landma
 (the float at 16 of its record); these also fine-tune where each map sits on the globe, by a quarter cell at a time.
 
 ## Landmarks and layouts
-`lndmrks0.dat` to `lndmrks4.dat` (one a map; dated tables: u16 count and u16 record size at 20, records from 99): u32 id,
-u8, kind (0 town, 1 city, 2 aerodrome, 3 rail yard, 4 bridge, 5 factory, 7 and 8 villages), layout, side (0 German,
-1 Allied), float latitude, float longitude, two floats, the name. The towns name the maps: 0 the Marne (Chalons, Epernay,
-Chateau Thierry), 1 Flanders, 2 Verdun (Toul, Bar le Duc), 3 Alsace, 4 the island.
+`lndmrks0.dat` to `lndmrks4.dat` (one a map; dated tables: u16 count and u16 record size at 20, records of 63 bytes from
+byte 100): u32 id, u8, kind, layout, side (0 German, 1 Allied), float latitude, float longitude, float ground height
+(feet), float, the name. Kinds, by the game's own words for them (`mission.dat` 200 to 208): 0 aerodrome, 1 city, 2 supply
+dump, 3 rail yard, 4 bridge, 5 factory, 6 regiment, 7 town, 8 village (the evidence is under "The dated tables, read
+again" below). The cities name the maps: 0 the Marne (Chalons, Epernay, Chateau Thierry), 1 Flanders, 2 Verdun (Toul,
+Bar le Duc), 3 Alsace, 4 the island.
 A map's rows run south to north. Its scale is the globe's (a cell is 313 m), and its corner is found by putting the most
-aerodromes on the map's own aerodrome ground: 14 of 14, 11 of 14, 8 of 8, 12 of 14 and 21 of 21 for the five maps.
-Layouts: a landmark of kind KK with layout NN is set out by `lo02KKNN.dat` (towns lo0200, cities lo0201, aerodromes
-lo0202, rail yards lo0203, bridges lo0204, factories lo0205, villages lo0207 and lo0208; the numbers in use match the files
-exactly). Records: u32 shape (class in the second byte, number in the third: shape cc nn 8000.dts), x, y, z (feet), heading
-(degrees). Classes 13 and 14 are groups, themselves layouts (`lo13nn00.dat`, `lo14nn00.dat`), set out about their own place
+aerodromes and supply dumps (both stand on the game's aerodrome pictures) on the map's own aerodrome ground: 100 of 100,
+162 of 177, 75 of 76, 52 of 55 and 27 of 27 for the five maps (the aerodromes alone 86 of 86, 151 of 163, 67 of 68, 40 of 41,
+6 of 6). With the supply dumps alone, as first read, it was 14 of 14, 11 of 14, 8 of 8, 12 of 14 and 21 of 21; the corner
+found is the same to within a cell. Each aerodrome and supply dump is then set on the middle of its own field (no two share one).
+Layouts: a landmark of kind KK with layout NN is set out by `lo02KKNN.dat` (aerodromes lo0200, cities lo0201, supply dumps
+lo0202, rail yards lo0203, bridges lo0204, factories lo0205, towns lo0207, villages lo0208; the numbers in use match the
+files exactly). Records of 20 bytes: u8 class, u8 number (shape cc nn 8000.dts, object cc x 100 + nn in `entystrs.dat`),
+u8, floats x, y, z (feet) and heading (degrees). Classes 13 and 14 are groups, themselves layouts (`lo13nn00.dat`, `lo14nn00.dat`), set out about their own place
 and turned with it; with them every map's objects resolve (10,016 shapes on the Marne, 15,644 in Flanders). `lo01nn00.dat`
 (170 of them, groups of class 13 only) are not used by any landmark: still to place.
 
@@ -255,17 +260,14 @@ minute a twelfth; oil 40 at nine, 100 at twelve, 160 at three; fuel empty at ele
 ## The dated tables, read again
 Every dated table (`lndmrks*.dat`, `lo*.dat`, the string tables and the rest below) is 20 bytes of date and time, u16
 count, u16 record size, more header, and its records from **byte 100**: in every one of them in both VOLs the file's length
-is exactly 100 + count x size. `RabRB.table` takes them from byte 99, so its field offsets are one more than the record's
-own (`landmarks()` reads the kind at its 5, which is the record's 4). That gives the right kinds, sides and places, but its
-`id` is not the record's id: the real one is the u32 at the record's 0 (`RabRBCampaign.landmarkIds`).
+is exactly 100 + count x size. `RabRB.table` once took them from byte 99, which put every field one byte off and
+gave each landmark a wrong id; it now starts at 100.
 
 **Landmark kinds**, from the game's own words for them (`mission.dat` 200 to 210: aerodrome, city, supply dump,
 railyard, bridge, factory, regiment, town, village, ammo depot) and from what the files hold: kind **0 is the aerodrome**
 (the 358 of them are exactly `aerostr.dat`'s 358 aerodrome names, by id: 240 is Bailleul; their layouts `lo0200NN` are
 hangars, tents and barracks; 86 of 86 sit on aerodrome ground on the Marne), **2 the supply dump** (`G1`, `A1`...; layouts
-of tents, warehouses, trucks and AA guns), 7 the town, 8 the village. `RabRB.landmarks` still calls 0 'town' and 2
-'aerodrome'; the map fit (`fitGeo`) comes out within a cell either way on maps 0 to 3 (it was tuned on kind 2), so the
-names there are left for the branch that owns the fit to change.
+of tents, warehouses, trucks and AA guns), 7 the town, 8 the village. `RabRB.landmarks` names them so.
 
 ## Strings (`rbshell.vol`: `mission.dat`, `briefstr.dat`, `debrfstr.dat`, `entystrs.dat`, `aerostr.dat`, `snames.dat` ...)
 Dated tables of 84-byte records: u32 id, then the text (80 bytes, ending in 0). `entystrs.dat` names every object class by

@@ -34,7 +34,7 @@ const OWN={1:'The mission was',2:'a failure.',3:'not much use.',4:'inconclusive.
 /* ---------- the campaign data, read once per set of files ---------- */
 let cache=null;
 async function load(get,files){if(cache&&cache.files===files)return cache.data;const bytes=async n=>{try{return await get(n);}catch(e){return null;}};
-  const d={squadrons:[],pilots:[],objects:null,strings:new Map(),briefs:new Map(),divisions:[],offensives:[],service:[],ids:[]};
+  const d={squadrons:[],pilots:[],objects:null,strings:new Map(),briefs:new Map(),divisions:[],offensives:[],service:[]};
   const sq=await bytes('SQUADRON.DAT');if(sq)d.squadrons=C.squadrons(sq);const pi=await bytes('PILOTS.DAT');if(pi)d.pilots=C.pilots(pi);const ob=await bytes('OBJDAT.DAT');if(ob)d.objects=C.objects(ob);
   const sh=await bytes('RBSHELL.VOL');let shell=null;if(sh&&R)try{shell=R.vol(sh);}catch(e){}
   if(shell){if(shell.has('mission.dat'))d.strings=C.strings(shell.get('mission.dat'));if(shell.has('briefstr.dat'))d.briefs=C.strings(shell.get('briefstr.dat'));
@@ -42,7 +42,7 @@ async function load(get,files){if(cache&&cache.files===files)return cache.data;c
     /* fnames0..3.txt and lnames0..3.txt: the first and last names the game gives its own pilots, by nation */
     const lines=b=>String.fromCharCode(...b).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     d.names=[0,1,2,3].map(i=>shell.has('fnames'+i+'.txt')&&shell.has('lnames'+i+'.txt')?{first:lines(shell.get('fnames'+i+'.txt')),last:lines(shell.get('lnames'+i+'.txt'))}:null);}
-  for(let k=0;k<5;k++){d.divisions[k]=files.has('brigade'+k+'.dat')?C.divisions(files.get('brigade'+k+'.dat')):[];d.ids[k]=files.has('lndmrks'+k+'.dat')?C.landmarkIds(files.get('lndmrks'+k+'.dat')):[];}
+  for(let k=0;k<5;k++){d.divisions[k]=files.has('brigade'+k+'.dat')?C.divisions(files.get('brigade'+k+'.dat')):[];}
   if(files.has('offense.dat'))d.offensives=C.offensives(files.get('offense.dat'));
   cache={files,data:d};return d;}
 
@@ -72,7 +72,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const air=(p,agl)=>V(T,p[0],hAt(p[0],p[1])+agl,p[1]);
   const facing=(from,to)=>new T.Quaternion().setFromAxisAngle(V(T,0,1,0),Math.atan2(-(to[0]-from[0]),-(to[1]-from[1])));
   /* ----- the date, the squadron and the planes: from SQUADRON.DAT, where the game keeps who flew what, from where, when ----- */
-  const ids=data.ids[k]||[],aeros=new Map();marks.forEach((m,i)=>{if(m.kindNo===0&&ids[i]!=null)aeros.set(ids[i],{m,i,p:t.place(m.lat,m.lon,true)});});
+  const aeros=new Map();marks.forEach((m,i)=>{if(m.kindNo===0)aeros.set(m.id,{m,i,p:t.place(m.lat,m.lon,true)});});   /* an aerodrome's id is the one SQUADRON.DAT names */
   const roleOf=new Map();for(const sq of data.squadrons)for(const p of sq.planes){const r=roleOf.get(p.plane)||{fighter:0,two:0};if(sq.role==='fighter')r.fighter++;else r.two++;roleOf.set(p.plane,r);}
   const isFighter=id=>{const r=roleOf.get(id);return r?r.fighter>=r.two:!!(ctx.specs[id]&&ctx.specs[id].top>105);};
   const flyable=id=>id!==17&&id!==18&&id!==41&&ctx.has(id)&&ctx.specs[id]&&ctx.specs[id].top>60;
