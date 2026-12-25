@@ -359,7 +359,7 @@ for(const t of info.things){const s=sec(t.x,t.y);if(s<0)continue;const z=H(s).fl
  if(t.type===21014)it={kind:'rift',sp:mk(T_RIFT_OFF,110,0)};
  if(t.type===21015){const sp=card(ART+'textures/items_06.png',34);place(sp,t.x,t.y,z);it={kind:'deco',sp,lit:true};}
  if(t.type>=21016&&t.type<=21018){const key=['red','yellow','blue'][t.type-21016];it={kind:'key',key,sp:mk(glyphTex({red:'#ff5a4a',yellow:'#ffd84a',blue:'#5a9cff'}[key],1),22,12)};}
- if(t.type===21019)it={kind:'lever',sp:mk(OURS?tex(BASE+'art/ascension/kiln/lever_up.png'):T_LEVER,OURS?44:30,OURS?26:14),used:false};
+ if(t.type===21019)it={kind:'lever',sp:mk(OURS?tex(BASE+'art/ascension/kiln/lever_up.png'):T_LEVER,OURS?44:30,OURS?40:14),used:false};
  if(it){it.x=t.x;it.y=t.y;it.z=z;it.tid=t.id||'';it.s=s;it.base=it.sp.position.y;items.push(it);}}   /* tid: the name a trigger knows it by (a crystal's id is its own number) */
 const NEED=DOOM?0:Math.min(5,items.filter(q=>q.kind==='crystal').length);   /* how many crystals wake the rift */
 const exits=DOOM?info.actions.filter(a=>a.action==='exit'||a.action==='secretexit'):[];
