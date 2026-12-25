@@ -845,6 +845,25 @@ The second game's paper and [MORE], measured on these talks (all now in ours, se
 - The original's keys 1-3 outside a talk look up, ahead and down (seen after a talk ended): not a difference.
 - A creature with goal 10 (Sentinel 868) did not come to start a talk in 13 s; it moved two eighths toward you and stood. Ours lets it wander as goal 8; it stayed near its place as well.
 
+### 2. The pack's places (both games)
+
+From start saves with five plain things in the pack (second game t/mkpack2.py; first game w/mkpk1.py, the things chained by their next links: mkpack.py's save hangs the first game at "You reenter the Abyss"), the same drags in the original and ours (w/opk.py), the pack compared place by place (pairs w/pk1_*, pk2_*, opk*):
+
+| Step | Original (both games) | Ours before | Now |
+|---|---|---|---|
+| The third thing dragged (second game: right button; first: left) and let go on the empty sixth place | it lies on the sixth place; the third stays empty | the gap closed up (second game); in the first game the thing stayed in the hand, letting go did nothing | the same as the original |
+| A left click on the empty eighth place with nothing in the hand | nothing | - | nothing |
+| The first thing dragged onto the full sixth place, then a click on the empty third place | the two change over (the first thing on the sixth place, the other in the hand); the click puts it on the third place | moved to the end | the same as the original |
+| First game, a left click on a thing (no drag) | it is used ("That loaf of bread tasted pretty good."); a right click looks ("You see a day-old fish."); a right drag takes as the left does | a left click took it into the hand | Fixed: as the second game already did |
+
+Ours keeps each thing's place (kept in ours' saves too); a thing given without a place takes the first free one.
+
+### 3. Letting go over the 3D window, and "There is no space to drop that." (second game)
+
+Three things dragged from the pack and let go over the window at rows 130, 95 and 60 (level index 3 at 57.5, 29.5 facing north, nothing near; read from the save): they lay 0.94, 2.19 and 3.31 squares ahead. Ours put them at 1.19, 0.85 and 0.85 (the floor under the pointer when within reach, else 0.85: the first game's rule, measured with a bone), and a drag from the pack let go over the window did nothing at all in ours (the pointer was not held by the pack). Fixed: the pack holds the pointer through a drag, and a thing let go over the window in the second game (in the first, in the window's upper half) is thrown along the pointer's column, 0.94 + 0.034 a row above row 130 squares (fitted to the three; 0.94, 2.06, 3.31 now), stopping short of a wall; "no space" when even half a square ahead is blocked.
+
+The start room's pile at 20, 49 (from 19.3, 49.5 facing east): a thing let go low did land, but at 20.81, past the two things lying at 20.19 (1.51 ahead), with "There is no space to drop that." on the scroll; one let go high stayed in the pack with the same words; the scroll taken there by Get could not be put down anywhere in the window. So the original's thrown thing collides with the things on the floor and is refused when its way is blocked; ours does not let things on the floor stop a throw. Listed for the code reading (a thrown thing's flight).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

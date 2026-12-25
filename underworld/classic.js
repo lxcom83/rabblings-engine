@@ -122,7 +122,7 @@ class Classic{
     c.style.cssText='position:fixed;left:0;top:0;z-index:0;image-rendering:pixelated;touch-action:none';
     document.body.insertBefore(c,document.getElementById('view'));
     this.ctx=c.getContext('2d');this.img=this.ctx.createImageData(320,200);
-    c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('pointermove',e=>{this.hover=this.at(e);this.pendMove(e);});c.addEventListener('pointerup',e=>this.pendUp(e));c.addEventListener('contextmenu',e=>e.preventDefault());
+    c.addEventListener('pointerdown',e=>{const had=this.hand;this.down(e);if(this.G&&!this.G.uw2&&!had&&this.hand&&e.button===0)this.pend1=this.at(e);});c.addEventListener('pointermove',e=>{this.hover=this.at(e);this.pendMove(e);});c.addEventListener('pointerup',e=>this.pendUp(e));c.addEventListener('contextmenu',e=>e.preventDefault());
     addEventListener('resize',()=>{if(this.on)this.layout();});
     /* the pointer: its own canvas over everything, so it shows over the 3D window too; the system pointer is hidden over the screen */
     const k=this.cur=document.createElement('canvas');k.width=320;k.height=200;k.hidden=true;k.style.cssText='position:fixed;left:0;top:0;z-index:60;image-rendering:pixelated;pointer-events:none';document.body.appendChild(k);
@@ -349,7 +349,14 @@ class Classic{
   /* what the pack shows: the pack, or eight of the open bag's things from the row scrolled to */
   /* things put out for a trade leave the pack; their places stay empty, the rest keep their places, in both games (seen on DOSBox:
      three of seven put out with Rogwump in the second; the first of six plain things put out with Shak in the first) */
-  packList(g){const T=this.tbox||[],all=this.bagAll(g).map(o=>T.includes(o)?null:o);if(!this.box3()){this.top=0;return all;}const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
+  packList(g){const T=this.tbox||[];if(!this.box3()){this.top=0;return this.places(g).map(o=>o&&T.includes(o)?null:o);}const all=this.bagAll(g).map(o=>T.includes(o)?null:o);const n=this.L.pack.n;this.top=Math.max(0,Math.min(this.top|0,Math.max(0,Math.ceil((all.length-n)/4)*4)));return all.slice(this.top,this.top+n);}
+  /* the pack's own places: each thing keeps the place it was put in (o.place), and the thing in the hand leaves its place empty;
+     a thing given without a place takes the first free one (DOSBox, second game: of five things, the third dragged out left a gap,
+     dropped on the sixth place it lay there, the first dropped on it changed over with it, and the hand's thing clicked on the
+     empty third place went there; ours had closed up the gaps) */
+  places(g){const n=this.L.pack.n,out=new Array(n).fill(null),P=g.P.pack.filter(o=>o!==this.hand);
+    for(const o of P)if(Number.isInteger(o.place)&&o.place>=0&&o.place<out.length&&!out[o.place])out[o.place]=o;
+    for(const o of P){if(out.includes(o))continue;let k=out.indexOf(null);if(k<0){out.push(null);k=out.length-1;}out[k]=o;o.place=k;}return out;}
   /* a bag's open picture is the next one along in OBJECTS.GR (sack 128 -> 129, box 132 -> 133 ...); the rune bag and others have only one */
   openPic(b){const c=this.R.obj.get(b.id+1)||{};return /^open /.test(c.name||'')?b.id+1:b.id;}
   /* ---------- the mouse on the screen ---------- */
@@ -370,10 +377,12 @@ class Classic{
     /* the second game (DOSBox, things in the pack by an edited save): with no icon lit and nothing in the hand a left click on a
        thing in the pack or on the body uses it (the water: "The water refreshes you."), a right click looks at it, and a thing comes
        into the hand only by a drag with the right button held; let go on a full place, the two change over (below) */
-    if(this.G.uw2&&!this.hand&&this.mode!=='use'&&this.mode!=='look'){let o=null,ref=null;
+    /* the first game the same (DOSBox, things in the pack by an edited save: a left click on the bread ate it, a right click on the fish
+       "You see a day-old fish."), except that a drag with either button takes the thing (the left one most often) */
+    if(!this.hand&&this.mode!=='use'&&this.mode!=='look'){let o=null,ref=null;
       for(const s in L.slots)if(hit(...L.slots[s])){const k=this.side(s,g.P);o=g.P.wear[k];ref={slot:k};break;}
       if(!ref&&!this.box3()){const pk=L.pack;for(let i=0;i<pk.n;i++)if(hit(Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy)){o=this.packList(g)[i];ref={i};break;}}
-      if(ref&&o){if(right){this.pend={o,x,y};return;}if(!this.mode){this.lookOrUse(g,o,true);return;}}}
+      if(ref&&o){if(right||(!this.G.uw2&&!this.mode)){this.pend={o,x,y,b:right?2:1};try{this.cv.setPointerCapture(e.pointerId);}catch(x){}return;}if(!this.mode){this.lookOrUse(g,o,true);return;}}}
     for(const s in L.slots)if(hit(...L.slots[s])){this.slot(g,this.side(s,g.P),right);return;}
     if(this.box3()&&L.bag){const Bg=L.bag,BT=this.G.gr('BUTTONS'),all=this.bagAll(g);
       if(this.top+L.pack.n<all.length&&hit(Bg.more[1],Bg.more[2],BT[Bg.more[0]].w,BT[Bg.more[0]].h)){this.top+=4;return;}
@@ -392,8 +401,12 @@ class Classic{
     document.body.style.cursor='url('+c.toDataURL()+') '+(c.width>>1)+' '+(c.height>>1)+', auto';}
   /* the second game's right-button drag out of the pack: moved a few pixels with the button held, the thing comes into the hand;
      let go without moving, it is looked at; let go after a drag over the panel, it is put there as a left click would */
-  pendMove(e){const p=this.pend;if(!p||p.took||!(e.buttons&2))return;const {x,y}=this.at(e);if(Math.abs(x-p.x)+Math.abs(y-p.y)>2){p.took=true;this.take(p.o);}}
-  pendUp(e){const p=this.pend;if(!p)return;this.pend=null;const g=this.page.game();if(!g)return;if(!p.took){g.look(p.o);return;}const {x,y}=this.at(e);if(Math.abs(x-p.x)+Math.abs(y-p.y)<=2)return;
+  pendMove(e){const p=this.pend;if(!p||p.took||!(e.buttons&(p.b||2)))return;const {x,y}=this.at(e);if(Math.abs(x-p.x)+Math.abs(y-p.y)>2){p.took=true;this.take(p.o);}}
+  /* the first game: a thing picked up with the left button and let go somewhere else is put there, as a click there would (DOSBox:
+     the fish dragged from the third place of the pack to the sixth lay there, and dragged onto a full place changed over with it) */
+  pendUp(e){const q=this.pend1;if(q){this.pend1=null;const {x,y}=this.at(e);if(this.hand&&Math.abs(x-q.x)+Math.abs(y-q.y)>2)this.down({clientX:e.clientX,clientY:e.clientY,button:0,preventDefault(){}});return;}
+    const p=this.pend;if(!p)return;this.pend=null;const g=this.page.game();if(!g)return;try{this.cv.releasePointerCapture(e.pointerId);}catch(x){}if(!p.took){if(p.b===1)this.lookOrUse(g,p.o,true);else g.look(p.o);return;}const {x,y}=this.at(e);if(Math.abs(x-p.x)+Math.abs(y-p.y)<=2)return;
+    /* let go over the 3D window: put down or thrown there, as the original (DOSBox, second game: three things dragged out of the pack and let go low, in the middle and high in the window lay 0.94, 2.19 and 3.31 squares ahead) */if(this.page.put3d&&this.page.put3d(e))return;
     this.down({clientX:e.clientX,clientY:e.clientY,button:0,preventDefault(){}});}
   wornSlot(g,o){return Object.keys(g.P.wear).find(k=>g.P.wear[k]===o)||null;}
   /* a slot on the body: pick up what is there, or put the hand's thing on */
@@ -412,8 +425,8 @@ class Classic{
       /* both games: let go of a thing on a full place in the pack and the two change over, the other one coming into the hand
          (DOSBox, first game level 7: the key let go on the skull's place took that place and the skull came into the hand; second
          game, the castle: the water dragged onto the ale took its place and the ale came into the hand) */
-      if(o&&!box){const P=g.P.pack,ia=P.indexOf(o);if(ia>=0){const ih=P.indexOf(h);if(ih>=0){P[ih]=o;P[ia]=h;}else{const w=this.wornSlot(g,h);if(w)g.P.wear[w]=null;else g.remove(h);P[P.indexOf(o)]=h;P.push(o);}g.ui.changed('inv');this.take(o);return;}}
-      if(!o){if(box){if(this.page.putIn(box,h))this.drop();}else{const w=this.wornSlot(g,h);if(w)g.unequip(w);else{g.remove(h);g.give(h);}this.drop();}}return;}
+      if(o&&!box){const P=g.P.pack;if(P.includes(o)){if(!P.includes(h)){const w=this.wornSlot(g,h);if(w)g.P.wear[w]=null;else g.remove(h);P.push(h);}h.place=i;delete o.place;g.ui.changed('inv');this.take(o);return;}}
+      if(!o){if(box){if(this.page.putIn(box,h))this.drop();}else{if(!g.P.pack.includes(h)){const w=this.wornSlot(g,h);if(w)g.unequip(w);else{g.remove(h);g.give(h);}}if(g.P.pack.includes(h))h.place=i;g.ui.changed('inv');this.drop();}}return;}
     if(o)this.take(o);}
   /* the hand's thing dropped on the body: worn or readied where it belongs */
   wearHand(g){const h=this.hand;if(!h)return;if(g.equip(h))this.drop();}
