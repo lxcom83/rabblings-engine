@@ -63,10 +63,17 @@ function angle(k,v,n){const c=(x,a,b)=>Math.max(a,Math.min(b,x));
     case 16:return 270+c(v,-5,9)*18;                                     /* g: 0 at nine, a g a 1/20 of a turn */}
   return 0;}
 
+/* the plane whose 3D cockpit a plane is flown from: its own (03 PP 8f00.dts in the newer form, with its list 9f00.dml), else
+   the first of cockpit.dat's planes of its side that has one. The Roland C.II's cockpit is the only one in the older form
+   (type 100, no material list); it has no cockpit.dat record either, and the 3D patch gives it no new one. Planes with no
+   cockpit at all (the bombers and two-seaters flown by the computer) take their side's too. */
+function pitFor(id,side,files){const hx=n=>'03'+n.toString(16).padStart(2,'0'),ok=n=>{const b=files.get(hx(n)+'8f00.dts');return !!(b&&U16(b,0)===101&&files.has(hx(n)+'9f00.dml'));};
+  if(ok(id))return id;const C=files.get('cockpit.dat')?cockpits(files.get('cockpit.dat')):new Map();
+  for(const c of C.values()){const s=c.panel.slice(-1).toUpperCase()==='G'?'german':'allied';if(s===side&&ok(c.plane))return c.plane;}return id;}
 /* ---------------- the page's part: drawing and looking ---------------- */
 const S=2;   /* the canvas is drawn at twice the game's 640 by 480 */
 let T=null,st=null;const look={yaw:0,pitch:0,ty:0,tp:0,quick:null,drag:null,pad:false};const held={};
-const api={fit:1.05,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
+const api={fit:1.05,pitFor,panel,cockpits,pictures,angle,KINDS,which,rudder:0,twoFinger:false,look,level:'E',fly,frame,hide};
 function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!b)return null;let p;try{p=R.bitmap(b);}catch(e){return null;}
   const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
@@ -103,7 +110,7 @@ function hide(){if(st&&st.holder){if(st.holder.parent)st.holder.parent.remove(st
 /* ---------- each frame ---------- */
 const v3=()=>new T.Vector3();let tmpQ=null,tmpE=null;
 function frame(dt,s){if(!st||!T)return;const me=s.me;if(!me)return;api.thr=me.throttle;tmpQ=tmpQ||new T.Quaternion();tmpE=tmpE||new T.Euler();
-  const pit=s.view==='cockpit';showUI(pit);st.holder.visible=pit&&api.showPanel!==false;
+  const pit=s.view==='cockpit';showUI(pit);st.holder.visible=pit&&!!s.pit&&api.showPanel!==false;   /* no 3D cockpit at all: no panel floating in the sky */
   if(!s.paused&&dt>0)gauges(dt,s);
   steer(dt,s);
   if(pit){/* the camera turns with the look; the cockpit and the panel stay with the plane */
@@ -190,8 +197,9 @@ function ui(){if(uiEl||typeof document==='undefined')return;
 #pitui button,#pitgauge{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 9px;font:13px system-ui,sans-serif;touch-action:none}
 #pitui button.on{background:#d8b25a;color:#201a0c}#pitthr{position:fixed;right:10px;bottom:150px;width:26px;height:120px;border:1px solid #5b6470;border-radius:6px;background:#151a20aa;z-index:4;touch-action:none;cursor:ns-resize}
 #pitthr i{position:absolute;left:2px;right:2px;bottom:2px;background:#d8b25a;border-radius:3px}#pitthr b{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font:11px monospace;color:#cde;text-shadow:0 0 3px #000;white-space:nowrap}
-#pitrud{position:fixed;left:calc(50% + 10px);bottom:8px;width:min(220px,calc(50% - 70px));height:34px;border:1px solid #5b6470;border-radius:17px;background:#151a20aa;z-index:4;touch-action:none;color:#cde;font:12px system-ui;text-align:center;line-height:34px}
+#pitrud{position:fixed;left:calc(50% + 20px);bottom:8px;width:min(220px,calc(50% - 130px));height:34px;border:1px solid #5b6470;border-radius:17px;background:#151a20aa;z-index:4;touch-action:none;color:#cde;font:12px system-ui;text-align:left;padding-left:10px;box-sizing:border-box;line-height:34px}
 #pitrud i{position:absolute;top:3px;width:28px;height:28px;border-radius:50%;background:#d8b25a;left:calc(50% - 14px)}
+@media (orientation:portrait){#pitui{top:50px;max-width:calc(100% - 16px)}#pitrud{bottom:90px;left:calc(50% + 8px);width:calc(50% - 52px)}}@media (max-height:520px),(max-width:520px){#pitui button,#pitgauge{padding:5px 7px;font-size:12px}#pitui{gap:4px}}
 body.bare #pitui,body.bare #pitthr,body.bare #pitrud{display:none!important}#pitui[hidden],#pitthr[hidden],#pitrud[hidden]{display:none}`;document.head.append(css);
   uiEl=document.createElement('div');uiEl.id='pitui';uiEl.hidden=true;
   for(const [q,label,tip] of [['left','Left','Look left (hold J or 4 on the keypad; tap again to look ahead)'],['up','Up','Look up (hold I or 8)'],['back','Back','Look behind (hold K or 2)'],['right','Right','Look right (hold L or 6)'],['panel','Panel','Look down at the instruments (hold U or 5)'],['ahead','Ahead','Look ahead again. Drag the mouse, the right stick or two fingers to look about.']]){
