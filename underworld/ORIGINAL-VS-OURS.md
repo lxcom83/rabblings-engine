@@ -418,7 +418,7 @@ From 22.5, 9.4 facing north, looking down two steps (play/i/ch_*.png; ours k/ous
 | Look at the meat, the cheese | "You see a day-old piece of meat belonging to a rat." (and cheese) | no "belonging to" (owner 36 skipped) | Fixed: the race is the owner field's low five bits |
 | Get the cheese (a giant rat beside it, attitude 1) | "a giant rat is angered by your action." | "a rat is annoyed by your action." | Fixed: the nearest onlooker is named and its new mood gives the word (angered, annoyed, notes) |
 | Use on the empty floor | "You cannot use that." | not tried | - |
-| Use on the cheese on the floor | nothing said within 3 s (one try) | eaten: "The piece of cheese tasted pretty good." | Not changed (one try; to check whether the original eats only from the hand) |
+| Use on food on the floor (the rat's meat; the loaf at 3, 34 with no owner, from 3.56, 34.05 facing south) | nothing happens and nothing is said; the hunger in the save after is unchanged (192) | eaten: "The piece of cheese tasted pretty good." | Fixed in Classic: food and drink are used only from the pack; the Rabblings view still eats from the floor (a Rabblings improvement) |
 
 ## What was not compared
 

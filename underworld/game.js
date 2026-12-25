@@ -136,7 +136,10 @@ class Game{
       case 'rune_bag':return this.ui.runes&&this.ui.runes();
       case 'rune':return this.runeIn(o);
       case 'light':return this.toggleLight(o);
-      case 'eat':case 'drink':return this.eat(o,c);
+      /* the first game eats or drinks only from the pack: Use on food lying on the floor does nothing and says nothing (DOSBox, level 1:
+         the rat's meat at 22, 8 and the loaf at 3, 34, hunger unchanged in the save after). Classic does the same; the Rabblings view
+         keeps ours' eating from the floor (a Rabblings improvement) */
+      case 'eat':case 'drink':if(!this.G.uw2&&!this.has(o)&&this.ui.classic&&this.ui.classic())return false;return this.eat(o,c);
       case 'potion':case 'wand':return this.magicItem(o,c);
       case 'read':return this.read(o);
       case 'map':this.say(this.t1(this.G.uw2?142:151));return this.ui.map&&this.ui.map();
