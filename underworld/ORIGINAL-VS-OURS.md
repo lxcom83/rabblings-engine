@@ -419,7 +419,8 @@ The rat's cheese and meat at (22, 8) from 22.5, 9.4 facing north, looking down t
 | Get the cheese (a giant rat beside it, attitude 1) | "a giant rat is angered by your action." | "a rat is annoyed by your action." | Fixed: the nearest onlooker is named and its new mood gives the word (angered, annoyed, notes) |
 | Use on the empty floor | "You cannot use that." | not tried | - |
 | Use on food on the floor (the rat's meat; the loaf at 3, 34 with no owner, from 3.56, 34.05 facing south) | nothing happens and nothing is said; the hunger in the save after is unchanged (192) | eaten: "The piece of cheese tasted pretty good." | Fixed in Classic: food and drink are used only from the pack; the Rabblings view still eats from the floor (a Rabblings improvement) |
-| Use on a torch on the floor (26, 12, from 26.85, 12.69 facing west) | "Lights may only be used if equipped." and it stays there | taken up into the pack, no words | Fixed in Classic: a light is lit only on a shoulder or in a hand, else those words (in the pack too, not checked in the original); the Rabblings view keeps taking it up |
+| Use on a torch on the floor (26, 12, from 26.85, 12.69 facing west) | "Lights may only be used if equipped." and it stays there | taken up into the pack, no words | Fixed in Classic: a light is lit only on a shoulder or in a hand, else those words; the Rabblings view keeps taking it up |
+| Get the torch, drop it in the pack's first slot (left click), then Use on it there (play/i/pk_*.png) | Get puts it in the hand ("There is no space to drop that." shows as well, from the right button's release); in the pack it weighs (50 to 49 left); Use moves it to the free left shoulder, lit, with no words | lit in the pack | Fixed in Classic: moved to the first free shoulder and lit; with no shoulder free, "Lights may only be used if equipped." (not checked in the original) |
 
 ### Fourteenth pass: where this stopped (for the next agent)
 

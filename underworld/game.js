@@ -197,10 +197,13 @@ class Game{
     if(o.spoiled){this.P.poison=Math.min(20,(this.P.poison|0)+10);this.ui.changed('stats');}else if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(uw2?146:132));
     return c.use==='potion'?this.consume(o):true;}
   /* the first game lights a light only where it gives light, on a shoulder or in a hand: Use on a torch lying on the floor says
-     "Lights may only be used if equipped." and leaves it there (DOSBox, level 1: the torch at 26, 12); Classic does the same, in the
-     pack too; the Rabblings view keeps ours' help (takes it up, or lights it in the pack) */
+     "Lights may only be used if equipped." and leaves it there (DOSBox, level 1: the torch at 26, 12). Use on an unlit light in the
+     pack puts it on a free shoulder and lights it, with no words (DOSBox: the same torch, put in the pack's first slot, went to the
+     left shoulder lit). Classic does the same; the Rabblings view keeps ours' help (takes it up from the floor, lights it in the pack) */
   toggleLight(o){const l=this.R.light.get(o.id);if(!l)return false;
-    if(!this.G.uw2&&!l.on&&this.ui.classic&&this.ui.classic()&&!LIGHT_SLOTS.some(k=>this.P.wear[k]===o)){this.say(this.t1(123));return false;}
+    if(!this.G.uw2&&!l.on&&this.ui.classic&&this.ui.classic()&&!LIGHT_SLOTS.some(k=>this.P.wear[k]===o)){
+      const free=this.has(o)&&['shoulder1','shoulder2'].find(k=>!this.P.wear[k]);
+      if(!free||!this.equip(o,free)||this.P.wear[free]!==o){this.say(this.t1(123));return false;}}
     if(!this.has(o)){if(l.on){o.id=l.other;this.ui.changed('things');return true;}return this.take(o);}
     if(!l.on&&o.quality<=0&&l.minutes){this.say(this.t1(this.G.uw2?138:124));return false;}
     if(this.count(o)>1){const one=this.split(o,1);one.id=l.other;this.give(one);}else o.id=l.other;this.ui.changed('inv');return true;}
