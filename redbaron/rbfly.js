@@ -14,10 +14,8 @@
 (function(root){
 'use strict';
 const UNIT=26.2,STEP=32/UNIT;
-/* the map's heights are not even steps: the ground stands at h*h/13.96 feet for a stored height h. Found from the
-   landmarks, each of which carries its own ground height in feet (lndmrks*.dat, the float at 16): over the Marne,
-   Verdun and Alsace maps h*h/feet is 13.96 for half of them and 13 to 17 for most. So low ground is near what an even
-   step gave, and the hills rise as they should: the Vosges to about 1,300 m. */
+/* for a map with no table of heights of its own: the ground at h*h/13.96 feet for a stored height h, as first found from
+   the landmarks' own heights; the maps' tables (rbted.js) say the same to within a step */
 const HK=.3048/13.96,heightOf=h=>h*h*HK;
 /* The ground. Each map has its own table of heights (rbted.js), so a stored height is looked up, not worked out. Level 4
    is the full grid (cells of 313 m); where the map keeps levels 5 and 6 (156 m and 78 m) they are drawn near the plane.

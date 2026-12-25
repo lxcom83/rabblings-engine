@@ -8,6 +8,7 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 | `plane.js` | One plane in the air: thrust, drag, climb, stall, bank-and-turn, landing or crashing on the ground | `RabFlyPlane` |
 | `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke, enemy pilots (pursuit, bursts, breaking away), won or lost | `RabFlyFight` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
+| `land.js` | A big map's ground in pieces: every picture in one atlas, pieces finer near the plane (a game's finer levels, where it has them) and coarser far off, out-of-sight pieces not drawn, and the height under any point | `RabFlyLand` |
 
 ## What a new flight game brings
 
@@ -17,7 +18,7 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 3. **Each plane's top speed, cruise and climb** (mph and feet a minute) for `RabFlyPlane.plane`. A game whose own flight
    model has been read can give its own plane object instead: anything with `pos`, `quat`, `speed`, `throttle`, `vstall`,
    `crashed` and `step(dt, input, groundAt)` flies and fights the same.
-4. **Its map as a grid** for `RabFlyGround.build`: corner heights in metres, and for each square a picture key with the
+4. **Its map as a grid** for `RabFlyLand.build` (big maps) or `RabFlyGround.build` (small ones): corner heights in metres, and for each square a picture key with the
    UV of its four corners. The game's own reader decides how pictures turn on a square.
 5. **Sides**: any names, such as `german` and `allied`; planes on other sides are enemies.
 

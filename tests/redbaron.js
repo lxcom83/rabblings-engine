@@ -74,7 +74,7 @@ else{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'));const p3
    check(g&&g.matched>=Math.ceil(g.of*.55)&&(!want[k]||L.some(x=>x.name===want[k])),'map '+k+': its landmarks fall on its own aerodrome ground ('+(g&&g.matched)+' of '+(g&&g.of)+')');}
   if(fs.existsSync(path.join(dir,'FMPARAMS.DAT'))){const H=F.handling(D('FMPARAMS.DAT'));check(H[23]&&Math.abs(H[23].roll-.6)<.01&&H[15].roll>H[23].roll&&H[36].yaw>H[23].yaw&&!H[17],'flight model: the Spad VII rolls slower than the Fokker D.VII, the Camel has the most rudder, the Zeppelin is not flown');}
   {const m3=T.read(D('BARON3.TED')),L3=R.landmarks(rb.get('lndmrks3.dat')),g3=F.fitGeo(m3,rb,L3);let mx=0;for(const v of m3.grid(4).h)mx=Math.max(mx,v);
-   check(g3.heights>g3.tall*.6&&F.heightOf(mx)>1100&&F.heightOf(mx)<1500,'Alsace: most landmarks find the ground at their own heights, and the Vosges rise to '+Math.round(F.heightOf(mx))+' m');}
+   const top=m3.heights[mx]/F.UNIT;check(g3.heights>g3.tall*.6&&top>1100&&top<1500,'Alsace: most landmarks find the ground at their own heights, and the Vosges rise to '+Math.round(top)+' m');}
   {const h=x=>x.toString(16).padStart(2,'0'),L=R.landmarks(rb.get('lndmrks0.dat'));check(L.every(m=>rb.has('lo02'+h(m.kindNo)+h(m.layout)+'.dat')),'every landmark on the Marne has its layout (lo02 kind layout)');
    const grp=R.layout(rb.get('lo130000.dat'));check(grp.length>0&&grp.every(o=>rb.has(h(o.cls)+h(o.no)+'8000.dts')),'a class 13 group is a layout of shapes the game has');}
   const lay=R.layout(rb.get('lo020003.dat'));check(lay.length===35&&lay.every(o=>rb.has(o.cls.toString(16).padStart(2,'0')+o.no.toString(16).padStart(2,'0')+'8000.dts')),'an aerodrome\'s layout names only shapes the game has');}

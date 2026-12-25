@@ -94,7 +94,7 @@ function build(THREE,o){const n=o.n,nd=o.nd,cell=o.cell,CH=o.chunk||16,cx=Math.c
       if(lod===0&&!hasFine(c))lod=1;if(lod===2&&!o.square2)lod=1;
       if(lod!==c.lod)want.push([d,c,lod]);}
     if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const [d,c,lod] of want){if(left<=0&&c.mesh)continue;   /* ground not yet there is made at once; a change of detail can wait its turn */
-        const had=!!c.mesh;drop(c);c.mesh=make(c.i,c.j,lod);c.lod=lod;group.add(c.mesh);live++;left-=lod===0?2:had?1:.25;}}
+        const had=!!c.mesh;drop(c);c.mesh=make(c.i,c.j,lod);c.lod=lod;group.add(c.mesh);live++;left-=lod===0?4:had?1:.25;}}
     return want.length;}
   function setMaterial(m){material=m;for(const c of chunks)if(c.mesh)c.mesh.material=m;}
   const heightAt=(x,z)=>heightIn(o,x/cell,-z/cell);
