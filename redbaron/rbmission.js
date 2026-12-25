@@ -108,7 +108,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const wing=(n,lead,slots)=>{for(let i=0;i<n;i++){const ace=i===0&&ourAces.length?pick(ourAces):null,sl=slots[i];
     const e=spawn(ctx.myId,{pos:lead.p.pos.clone().add(V(T,sl.x,sl.y,sl.z).applyQuaternion(lead.p.quat)),quat:lead.p.quat.clone(),side:mySide,lead,slot:sl,skill:ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):.55,ace});
     if(e){e.pilot=ace?ace.name:nm?pick(nm.first)+' '+pick(nm.last):'';if(e.pilot&&!ace)e.name=(ctx.names[ctx.myId]||'')+' ('+e.pilot+')';M.ours.push(e);}}};
-  const enemy=(ids,n,pos,q,o)=>{const ace=aces.length&&ids===foeFighters&&rnd()<.6?pick(aces):null;const out=flight(ids,n,pos,q,foeSide,(i,prev)=>Object.assign({skill:i===0&&ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):.35+rnd()*.25,ace:i===0?ace:null,lead:i?prev[0]:null,slot:{x:(i%2?1:-1)*35,y:5,z:35}},o||{}));M.theirs.push(...out);if(ace)M.ace=ace.name;return out;};
+  const enemy=(ids,n,pos,q,o)=>{const ace=aces.length&&ids===foeFighters&&rnd()<.6?pick(aces):null;const out=flight(ids,n,pos,q,foeSide,(i,prev)=>Object.assign({skill:i===0&&ace?Math.min(1,ace.skills.reduce((a,b)=>a+b,0)/5e5):Math.max(0,Math.min(1,(ctx.skill==null?.45:ctx.skill)+(rnd()-.5)*.2)),ace:i===0?ace:null,lead:i?prev[0]:null,slot:{x:(i%2?1:-1)*35,y:5,z:35}},o||{}));M.theirs.push(...out);if(ace)M.ace=ace.name;return out;};
   let startAt,startTo;
   if(kind==='patrol'){const F1=along(F0,4000),F2=along(F1,4000);M.wps=[F0,F1,F2].map(f=>air(f,1200));startAt=into(F0,mySide,3000);startTo=F0;
     const E=into(F1,foeSide,5000),q=facing(E,F2);enemy(foeFighters,2+(rnd()<.5?1:0),air(E,1300),q,{route:[air(F2,1200),air(F0,1200)],loop:true,sight:3000});}

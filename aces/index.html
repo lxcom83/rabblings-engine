@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aces Over Europe · Rabblings engine</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;overflow:auto;padding:20px;background:#0b0d10;z-index:5;--line:#5b6470;--gold:#d8b25a;--btn:#151a20}
+#load h2{text-align:center;color:#d8b25a;margin:6px 0 0}
+#loadmsg{text-align:center;color:#e9a;min-height:1.4em}
+#bar{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:8px 10px;background:linear-gradient(#000c,#0000);z-index:3;flex-wrap:wrap}
+#bar[hidden],#flybar[hidden]{display:none!important}
+#bar select,#bar button,#flybar button{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 10px;font:inherit}
+#bar button.go{background:#d8b25a;color:#201a0c}
+#flybar{position:fixed;right:8px;top:8px;display:flex;gap:8px;z-index:3;align-items:center}
+#thr{writing-mode:vertical-lr;direction:rtl;position:fixed;right:14px;bottom:60px;height:180px;z-index:3}
+#info{position:fixed;left:10px;top:52px;max-width:420px;z-index:3;color:#cde;text-shadow:0 0 3px #000;pointer-events:none}
+#touch{position:fixed;inset:0;z-index:2;pointer-events:none}#touch[hidden],#sight[hidden]{display:none!important}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}
+#firebtn,#upb,#downb{position:absolute;right:70px;pointer-events:auto;width:72px;height:52px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888;font:inherit}#firebtn{bottom:70px}#upb{bottom:200px}#downb{bottom:140px}
+#unhide{display:none;position:fixed;right:8px;top:8px;z-index:5;opacity:.35;padding:4px 8px}body.bare #unhide{display:block}body.bare #flybar,body.bare #hud,body.bare #touch,body.bare #thr{display:none!important}
+#flybar button.on{background:#d8b25a;color:#201a0c}
+#pit{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:1;pointer-events:none}#pit[hidden]{display:none!important}
+#sight{position:fixed;left:50%;top:50%;transform:translate(-50%,-14%);image-rendering:pixelated;z-index:2;pointer-events:none;opacity:.9}
+#hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#cde;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="bar" hidden><select id="plane" title="Which aircraft"></select><select id="detail" title="Detail"><option value="3">Fine</option><option value="2">Less</option><option value="1">Rough</option><option value="0">Far</option></select><select id="mission" title="Dogfight, free flight, or Free move: no flying and no crashing, to look about and take pictures"><option value="dog1">Dogfight</option><option value="dog2">Two enemies</option><option value="free">Free flight</option><option value="move">Free move</option></select><button id="fly" class="go" title="Fly it over the game's map">Fly</button></div>
+<div id="flybar" hidden><button id="back" title="Back to the hangar (Escape)">Hangar</button><button id="hideb" title="Hide the buttons and text for a picture (H)">Hide</button><button id="viewb" title="Cockpit or outside (C)">View</button><button id="pauseb" title="Pause (P)">Pause</button><button id="again" hidden title="Fly again (R)">Again</button></div>
+<button id="unhide" title="Show the buttons again (H)">Show</button>
+<div id="touch" hidden><div id="stick" title="Stick: drag to steer"></div><button id="firebtn" title="Fire">Fire</button><button id="upb" hidden title="Up">Up</button><button id="downb" hidden title="Down">Down</button></div>
+<input id="thr" type="range" min="0" max="100" value="80" title="Throttle" hidden>
+<canvas id="sight" hidden></canvas><canvas id="pit" hidden></canvas>
+<div id="info"></div>
+<div id="load"><h2>Aces Over Europe</h2><div id="loadbox"></div><p id="loadmsg"></p></div>
+<div id="hud"></div>
+<script src="../lib/clock.js?v=20261226a"></script>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/gamefolders.js?v=20261226a"></script>
+<script src="../import/zip.js?v=20261226a"></script>
+<script src="../mod/yaml.js"></script>
+<script src="../mod/mods.js"></script>
+<script src="../ui/options.js?v=20261226a"></script>
+<script src="../ui/loadscreen.js?v=20261226a"></script>
+<script src="../dynamix/files.js?v=20261226a"></script>
+<script src="aoefiles.js?v=20261226a"></script>
+<script src="aoemodel.js?v=20261226a"></script>
+<script src="aoepit.js?v=20261226a"></script>
+<script src="../flight/plane.js?v=20261226a"></script><script src="../flight/ground.js?v=20261226a"></script><script src="../flight/fight.js?v=20261226b"></script><script src="../flight/controls.js?v=20261226a"></script>
+<script src="aoemain.js?v=20261226a"></script>
+</body></html>

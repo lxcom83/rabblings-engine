@@ -5,9 +5,10 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 
 | File | What it does | Global |
 |---|---|---|
-| `plane.js` | One plane in the air: thrust, drag, climb, stall, bank-and-turn, landing or crashing on the ground | `RabFlyPlane` |
+| `plane.js` | One plane in the air and on the ground: thrust from the engine's power, drag, the drag of lift in turns, thin air and a ceiling, the stall and a dropping wing, a rotary engine's gyroscope and twist, rudder and slip, take-off, landing and crashing | `RabFlyPlane` |
 | `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke; AI pilots on any side (pursuit of the nearest enemy, bursts, breaking away, keeping station on a leader, flying a route, rear gunners, balloons on their cables), won or lost | `RabFlyFight` |
 | `mission.js` | A mission's game-neutral parts: ground targets that take damage (boxes, strengths), rounds and bombs on them, flak, fires and smoke, each plane's tally | `RabFlyMission` |
+| `controls.js` | The stick, rudder, throttle and trigger from keys, a gamepad and touch buttons, and Free move | `RabFlyControls` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
 
 ## What a new flight game brings
@@ -15,17 +16,32 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 1. **Readers for its own files**, in its own folder (as `redbaron/rbfiles.js` and `rbted.js` do). They read the player's
    own copy. Nothing of the game goes in the repository.
 2. **Its planes as THREE groups**, scaled to metres (Red Baron: `rbmodel.js`). The paint and propeller frames are the game's own.
-3. **Each plane's top speed, cruise and climb** (mph and feet a minute) for `RabFlyPlane.plane`. A game whose own flight
-   model has been read can give its own plane object instead: anything with `pos`, `quat`, `speed`, `throttle`, `vstall`,
-   `crashed` and `step(dt, input, groundAt)` flies and fights the same.
+3. **Each plane's top speed, cruise and climb** (mph and feet a minute) for `RabFlyPlane.plane`: the flight is fitted
+   so the plane reaches exactly those. Anything more the game knows makes the plane more its own, and all of it is
+   optional: weight, wing area, span, power, stall speed, ceiling, a rotary engine's gyroscope and twist, dihedral, and
+   how fast it rolls, pitches and yaws (the list is at the top of `plane.js`; Red Baron fills it in `rbfly.js`
+   `flightSpecs`). A game can also give its own plane object instead: anything with `pos`, `quat`, `speed`, `throttle`,
+   `vstall`, `crashed` and `step(dt, input, groundAt)` flies and fights the same.
 4. **Its map as a grid** for `RabFlyGround.build`: corner heights in metres, and for each square a picture key with the
    UV of its four corners. The game's own reader decides how pictures turn on a square.
 5. **Sides**: any names, such as `german` and `allied`; planes on other sides are enemies.
 
+## How the plane flies
+
+The plane has a velocity of its own, apart from where its nose points. Thrust is the engine's power through the
+propeller (less at speed, less in thin air); drag grows with the square of the speed; making lift costs drag that grows
+with the square of the load, so hard turns bleed speed; lift is limited by the wing at this speed and height, and past
+that angle the wing stalls. Forces across the path only turn it, so energy comes only from the engine and from height.
+Hands off, the plane holds its path, and its height in a banked turn; the stick adds or takes away load. `assist`
+(on unless the spec or the plane says otherwise) keeps the pilot from pulling past the stall while the wing still
+flies; with it off a hard pull stalls the wing at any speed, as in the hardest setting of the old games.
+`node tests/flight.js -v` flies it through its trials and prints the figures.
+
 ## Kept in Red Baron for now, to share once a second game needs them
 
-- The loading screen, hangar, flight screen, views (chase, cockpit), HUD, keys, gamepad and touch controls, Free move,
-  Hide, and the synthesised engine and gun sounds (`redbaron/rbmain.js`)
+- The cockpit instruments from the game's 2D panels, and looking about in the cockpit (`redbaron/rbpit.js`)
+- The loading screen, hangar, flight screen, views (chase, cockpit), HUD, Hide (the controls and Free move are now in
+  `controls.js`, used by the Aces page; Red Baron's page still carries its own copy, to be switched over with a page test), and the synthesised engine and gun sounds (`redbaron/rbmain.js`)
 - Fitting a map to the globe from its landmarks and aerodromes (`redbaron/rbfly.js` `fitGeo`)
 
 These have Red Baron's names and menus in them. They move here, game-neutral, when a second flight game is added and
@@ -33,5 +49,8 @@ shows which parts it really shares.
 
 ## Aces Over Europe
 
-Dynamix, 1993, the first 3Space engine (DOS). Its files are older than Red Baron 3D's 3Space 2.5. Its pictures and
-palettes may be close to Red Baron's, but its shapes and maps will need their own readers. Everything above is shared as is.
+Dynamix, 1993, the first 3Space engine (DOS). Its readers are in `aces/` (`aoefiles.js` `RabAces`, `aoemodel.js`
+`RabAcesModel`; layouts in `aces/FORMATS.md`). It shares Dynamix's packing with Red Baron 3D (`dynamix/files.js` `RabDyn`)
+and none of the file layouts. Its shapes become Three.js groups in metres, its flat ground of coloured polygons becomes
+squares of picture for `ground.js`, and the game's own aircraft table gives `plane.js` each aircraft's top speed and climb.
+Everything above is shared as is.

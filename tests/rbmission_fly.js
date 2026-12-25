@@ -1,5 +1,8 @@
 /* Red Baron 3D: each mission flown headless by a script, to show it starts and can be won. Used by tests/redbaron.js.
-   fly(kind, world, data, opts) -> the mission when it is over (mission.result), or null if it could not start. */
+   fly(kind, world, data, opts) -> the mission when it is over (mission.result), or null if it could not start.
+   flat() -> a flat world of our own with a front, for flying them without the game's files.
+     node tests/rbmission_fly.js     flies every mission on that world, for both sides */
+if(!global.THREE){global.window=global;global.THREE=require('../lib/three/three.min.js');}
 const T=global.THREE,F=require('../redbaron/rbfly.js'),Fi=require('../flight/fight.js'),Mi=require('../redbaron/rbmission.js');
 function fly(kind,world,data,o){o=o||{};let seed=o.seed||7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   const scene={add(){},remove(){}},hAt=world.t.heightAt,fight=Fi.create(T,scene,{heightAt:hAt});
@@ -24,4 +27,13 @@ function fly(kind,world,data,o){o=o||{};let seed=o.seed||7;const rnd=()=>{seed=(
     if(!me.crashed)me.step(dt,{pitch:0,roll:0,yaw:0,throttle:.8},hAt);if(me.crashed){me.crashed=false;me.pos.y=hAt(me.pos.x,me.pos.z)+800;}
     fight.step(dt,fire,{pitch:0,roll:0,yaw:0,throttle:.8});M.step(dt);}
   if(!M.over)M.finish();M.end();return M;}
-module.exports={fly};
+function flat(){const marks=[],div=[];for(let lon=8;lon<=52;lon+=4){div.push({side:'german',nation:'german',lat:33,lon,name:'g'});div.push({side:'allied',nation:'british',lat:27,lon:lon+1,name:'a'});}
+  for(const [kindNo,side,lat,lon,name] of [[3,'german',36,30,'Nordhof'],[3,'allied',23,28,'Southam'],[1,'allied',22,32,'Southam'],[1,'german',37,26,'Nordstadt'],[0,'allied',24,20,'Field A'],[0,'german',36,40,'Feld G'],[5,'german',35.5,22,'Werk'],[5,'allied',24,40,'Works']])
+    marks.push({kindNo,kind:'?',side,lat,lon,name,layout:0});
+  const t={heightAt:()=>0,place:(lat,lon)=>[lon*1000,-lat*1000],size:[60000,60000],centre:[30000,-30000]};
+  return {world:{t,marks},data:{squadrons:[],pilots:[],strings:new Map(),briefs:new Map(),divisions:[div],ids:[[]],service:[]}};}
+module.exports={fly,flat};
+if(require.main===module){const Mi2=require('../redbaron/rbmission.js'),w=flat();let bad=0,n=0;
+  for(const kind of Mi2.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){n++;const M=fly(kind,w.world,w.data,{plane,side,map:0,limit:900,target:3,home:M=>M.home.clone()});
+    const ok=M&&M.result&&M.result.success;if(!ok)bad++;console.log((ok?'ok    ':'FAIL  ')+kind+' ('+side+'): '+(M&&M.result?M.result.lines[0]+' in '+Math.round(M.time)+' s':'no mission'));}
+  console.log(bad?'missions: '+bad+' of '+n+' FAILED':'missions: all '+n+' flown and won');process.exit(bad?1:0);}
