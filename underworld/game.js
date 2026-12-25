@@ -364,9 +364,9 @@ class Game{
       case 2:return this.next(o,x,y,src,d);
       case 3:if(this.lever){t.floor=clamp(this.lever.flags+(o.z>>3)-1,0,15);t.changed=true;this.ui.changed('tiles');this.ui.sound('rumble');}break;
       case 5:for(const n of this.npcs())if((this.R.mon.get(n.id)||{}).race===o.owner&&this.dist(n)<9){n.npc.attitude=0;n.npc.goal=5;}break;
-      case 24:{/* the bullfrog puzzle: two levers aim at a square of the pond, two more raise or lower it */const f=P.frog||(P.frog={x:0,y:0});if(this.no!==4&&this.no!==3){this.say(this.t1(191));break;}
-        if(o.owner===2)f.x=(f.x+1)&7;else if(o.owner===3)f.y=(f.y+1)&7;else if(o.owner===4){for(let j=0;j<8;j++)for(let i=0;i<8;i++)L.tiles[(y+j)*64+x+i].floor=4;this.say(this.t1(193));}
-        else{const ox=48,oy=48,c=f.x,r=f.y;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=c+i,Y=r+j;if(X<0||Y<0||X>7||Y>7)continue;const k=L.tiles[(oy+Y)*64+ox+X];const s=(i===0&&j===0?2:1)*(o.owner?1:-1);if(k.type){k.floor=clamp(k.floor+s,0,12);k.changed=true;}}}this.ui.changed('tiles');break;}
+      case 24:{/* the bullfrog puzzle: two levers aim at a square of the pond, two more raise or lower it */const V=P.vars,f={get x(){return V[24]|0},set x(v){V[24]=v},get y(){return V[25]|0},set y(v){V[25]=v}};/* the aim is kept in variables 24 (column) and 25 (row), as the original's save shows */if(this.no!==4&&this.no!==3){this.say(this.t1(191));break;}
+        /* DOSBox, level 4: the lever on the west wall (owner 2) moves the aim one square north (the original keeps it in variable 25), so owner 2 is the row and owner 3 the column */if(o.owner===2)f.y=(f.y+1)&7;else if(o.owner===3)f.x=(f.x+1)&7;else if(o.owner===4){for(let j=0;j<8;j++)for(let i=0;i<8;i++)L.tiles[(y+j)*64+x+i].floor=4;this.say(this.t1(193));}
+        else{const ox=48,oy=48,c=f.x,r=f.y;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=c+i,Y=r+j;if(X<0||Y<0||X>7||Y>7)continue;const k=L.tiles[(oy+Y)*64+ox+X];const s=(i===0&&j===0?2:1)*(o.owner?-1:1);/* owner 0 raises, owner 1 lowers (DOSBox, level 4: the upper button at 46, 47 lifts the aimed square by 2 and its neighbours by 1, the lower one drops them) */if(k.type){k.floor=clamp(k.floor+s,0,12);k.changed=true;}}}this.ui.changed('tiles');break;}
       case 42:this.talkTo({id:127,tx:x,ty:y,npc:{whoami:25,attitude:2,goal:0,hp:1,level:1,talked:0},kids:[]});break;
       case 63:this.ui.ending('win');break;
       default:if(!this.special(o,x,y,src,d))return;}
