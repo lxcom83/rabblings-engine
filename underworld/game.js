@@ -479,11 +479,17 @@ class Game{
   /* a creature's blow on a door or a thing, by the original's rule for damage to things (UW2.EXE 0x27CF4): the thing's class of
      toughness (COMOBJ.DAT byte 6, bits 2-3) halves the damage that many times, and 3 means it cannot be harmed; what is left
      comes off its quality, and at 0 it breaks (a door bursts open). The damage itself is the blow's dice without the to-hit
-     roll (ours: the original's sum for a thing was not followed); a strengthened door's own store (its owner field) and the
-     breaking of things other than doors (0x36635) are not kept */
+     roll (ours: the original's sum for a thing was not followed). A closed door with bit 0 of its owner field set keeps a store in
+     the rest of that field (owner >> 1): a blow comes off the store first, and the door's quality is touched only once the store
+     is spent (0x27DAF-0x27E01). A thing that breaks spills what it holds (0x27E89 calls 0x36635 with event 4: each thing inside
+     whose flags are 0 and whose number is not 8 in its 64 is moved out, 0xA14FC, and off the list, 0xA2F45); ours lays them on
+     its square. Where the original puts them was not read */
   strikeThing(n,m,o,a,q){const c=(this.G.com&&this.G.com[o.id])||{},qc=c.qclass|0;if(qc===3||!a)return;
     const st=Math.max(2,(a.damage||0)+Math.floor((m.strength||0)/5));let roll=0;for(let i=0;i<Math.floor(st/6);i++)roll+=die(6);if(st%6)roll+=die(st%6);
-    const d=Math.floor(roll*(q===undefined?100:q)/128)>>qc;if(d<=0)return;this.ui.sound('hit');o.quality=Math.max(0,(o.quality|0)-d);
+    const d=Math.floor(roll*(q===undefined?100:q)/128)>>qc;if(d<=0)return;this.ui.sound('hit');
+    if(o.id>=320&&o.id<328&&(o.owner&1)&&(o.owner>>1)>0){o.owner=(Math.max(0,(o.owner>>1)-d)<<1)|1;return;}
+    o.quality=Math.max(0,(o.quality|0)-d);
+    if(!o.quality&&!isDoor(o.id)&&o.tx!==undefined){for(const k of this.kids(o).slice()){if((k.flags|0)||(k.id&63)===8||isTrap(k.id)||isTrig(k.id))continue;const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);this.put(k,o.tx+(o.x+.5)/8,o.ty+(o.y+.5)/8,Z(o.z));}this.ui.changed('things');}
     if(!o.quality&&isDoor(o.id)&&o.id<326&&!(this.kids(o).find(k=>k.id===271)||{z:0}).z){this.setDoor(o,true);o.owner&=~2;this.say('The door breaks open.');}}
   fightTick2(n,m){if(n.swing!==undefined){
       if(n.swing===3)this.blow(n,m,n.swingA,BLOW[n.wind||0]);
