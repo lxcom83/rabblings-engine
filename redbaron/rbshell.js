@@ -7,7 +7,8 @@
                                  own intro, INTRO.AVI, is in Indeo 4 and not drawn yet), the title (title.bmp), then the main
                                  menu: the room (rmmain.bmp) with its film (RMMAIN.FLC) in its place and four plates in the
                                  game's own brass: Fly, Missions, Hangar, Options. After a mission the game's own film for
-                                 how it went (won, shot down). Leaves the page as it was when RBSHELL.VOL is not among the files.
+                                 how it went (won, shot down). Leaves the page as it was unless both RBSHELL.VOL and the films (RMMAIN.FLC)
+                                 are among the files, or with ?shell=0 or ?fly=.
    Uses lib/fli.js (RabFLI) and lib/avi.js (RabAVI), shared with the other games. */
 (function(root){
 'use strict';
@@ -37,16 +38,17 @@ const decodeWav=async bytes=>{const C=audio();if(!C||!bytes)return null;try{retu
 
 function el(t,css,attrs){const e=document.createElement(t);if(css)e.style.cssText=css;if(attrs)Object.assign(e,attrs);return e;}
 function style(){if(document.getElementById('rbshell-style'))return;const s=el('style',null,{id:'rbshell-style'});s.textContent=
- '#rbshell{position:fixed;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;user-select:none}#rbshell[hidden]{display:none}'+
+ '#rbshell{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;user-select:none}#rbshell[hidden]{display:none}'+
  '#rbshell .box{position:relative}#rbshell canvas.sc{position:absolute;inset:0;width:100%;height:100%}'+
  '#rbshell .plate{position:absolute;padding:0;border:0;background:none;cursor:pointer;width:23.75%;height:7.083%;filter:drop-shadow(2px 3px 2px rgba(0,0,0,.65))}#rbshell .plate img{width:100%;height:100%;display:block}#rbshell .plate .down{display:none}#rbshell .plate:hover .down,#rbshell .plate:focus-visible .down{display:block}#rbshell .plate:hover .up,#rbshell .plate:focus-visible .up{display:none}#rbshell .plate:active{transform:translateY(1px)}'+
+ '#rbshell .col{position:absolute;inset:0;pointer-events:none}#rbshell .col .plate{pointer-events:auto}#rbshell.tall .col,#rbshell.side .col{position:static;display:flex;flex-direction:column;gap:10px;align-items:center}#rbshell.tall .col .plate,#rbshell.side .col .plate{position:static;width:228px;height:51px}#rbshell .col[hidden]{display:none!important}#rbshell.side{flex-direction:row}'+
  '#rbshell .skip{position:fixed;right:14px;bottom:14px;z-index:51;background:#151a20cc;color:#ddd;border:1px solid #d8b25a;border-radius:6px;padding:8px 16px;font:15px system-ui,sans-serif;cursor:pointer}'+
- '#rbshell .opts{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#2a1d12ee;border:3px ridge #c8954e;border-radius:6px;padding:14px 18px;color:#f3e2b8;font:bold 17px "Times New Roman",Times,serif;min-width:52%}'+
+ '#rbshell .opts{position:fixed;z-index:52;max-width:94vw;box-sizing:border-box;left:50%;top:50%;transform:translate(-50%,-50%);background:#2a1d12ee;border:3px ridge #c8954e;border-radius:6px;padding:14px 18px;color:#f3e2b8;font:bold 17px "Times New Roman",Times,serif;min-width:52%}'+
  '#rbshell .opts h3{margin:0 0 10px;text-align:center;color:#f6d27a;font-size:20px;letter-spacing:.05em}#rbshell .opts .row{display:flex;align-items:center;gap:8px;margin:7px 0}#rbshell .opts .row span{flex:1}'+
  '#rbshell .opts button{background:linear-gradient(#e9c98c,#a8783e);color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:5px 11px;font:bold 15px "Times New Roman",Times,serif;cursor:pointer}#rbshell .opts button.on{background:linear-gradient(#7a1a12,#4a0a08);color:#f6e2b0}'+
  '#rbshell .opts .back{display:block;margin:12px auto 0}@media (pointer:coarse){#rbshell .opts button{min-height:44px;min-width:56px}#rbshell .skip{min-height:48px}}';document.head.appendChild(s);}
 
-async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!root.document)return null;
+async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.get(FILMS.room)||!root.document)return null;   /* the shell's archive and the films' folder (Data/Video) both chosen: a whole install */
   const Q=new URLSearchParams(location.search);if(Q.get('fly')||Q.get('shell')==='0')return null;
   const read=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
   let vol;try{vol=RB().vol(await read('RBSHELL.VOL'));}catch(e){console.warn(e);return null;}
@@ -56,7 +58,11 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!root.
   style();
   const S=el('div',null,{id:'rbshell'}),box=el('div',null,{className:'box'}),sc=el('canvas',null,{className:'sc',width:640,height:480}),layer=el('div','position:absolute;inset:0');
   box.append(sc,layer);S.append(box);document.body.append(S);const g=sc.getContext('2d');
-  const fit=()=>{const k=Math.min(innerWidth/640,innerHeight/480);box.style.width=Math.floor(640*k)+'px';box.style.height=Math.floor(480*k)+'px';};addEventListener('resize',fit);fit();
+  /* a phone held upright: the picture across the top and the plates under it, big enough for a finger; on its side, beside it */
+  const col=el('div',null,{className:'col'});
+  const fit=()=>{const touch=matchMedia('(pointer:coarse)').matches,tall=innerHeight-innerWidth*.75>4*61+30&&innerWidth<640,side=!tall&&touch&&innerWidth-innerHeight*4/3>250&&innerHeight<600;   /* a phone on its side: the plates beside the picture */
+    S.classList.toggle('tall',tall);S.classList.toggle('side',side);const out=tall||side;if(out&&col.parentNode!==S)S.append(col);else if(!out&&col.parentNode!==layer)layer.append(col);
+    const k=Math.min((innerWidth-(side?250:0))/640,(innerHeight-(tall?4*61+30:0))/480);box.style.width=Math.floor(640*k)+'px';box.style.height=Math.floor(480*k)+'px';};addEventListener('resize',fit);
   const skipB=el('button',null,{className:'skip',textContent:'Skip',title:'Skip the film (any key)'});skipB.hidden=true;S.append(skipB);
   const films=()=>keep.get('films','on')!=='off',musicOn=()=>keep.get('music','on')!=='off';
 
@@ -69,8 +75,8 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!root.
     let f,isAvi=/\.avi$/i.test(name);try{f=isAvi?root.RabAVI.open(b):root.RabFLI.open(b);}catch(e){console.warn(name,e.message);done(false);return;}
     if(isAvi&&!f.canPlay){done(false);return;}
     const k=f.w*2<=640&&f.h*2<=480?2:1,dw=f.w*k,dh=f.h*k,x0=(640-dw)>>1,y0=(480-dh)>>1,tmp=el('canvas');tmp.width=f.w;tmp.height=f.h;const tg=tmp.getContext('2d'),im=tg.createImageData(f.w,f.h);
-    g.fillStyle='#000';g.fillRect(0,0,640,480);S.hidden=false;skipB.hidden=false;layer.hidden=true;
-    const P={done:()=>{layer.hidden=false;done(true);}};playing=P;
+    g.fillStyle='#000';g.fillRect(0,0,640,480);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;
+    const P={done:()=>{layer.hidden=col.hidden=false;done(true);}};playing=P;
     let snd=null;if(isAvi&&f.audio){const s=f.sound();if(s)snd=playBuf(buffer(s),{gain:.9});}else if(sound)snd=playBuf(sound,{gain:.7});P.snd=snd;
     const ms=isAvi?1000/(f.fps||15):(f.speed||70),total=isAvi?f.frames:f.frames;let shown=0,t0=performance.now();
     const show=()=>{if(isAvi){const px=f.next();if(px)im.data.set(px);}else{f.next();for(let i=0;i<f.w*f.h;i++){const c=f.px[i]*3;im.data[i*4]=f.pal[c];im.data[i*4+1]=f.pal[c+1];im.data[i*4+2]=f.pal[c+2];im.data[i*4+3]=255;}}
@@ -80,7 +86,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!root.
       if(shown>=total&&now>=total*ms+hold*1000){stopFilm();return;}requestAnimationFrame(tick);};
     show();requestAnimationFrame(tick);});}
   async function still(name,palName,secs){const b=vol.get(name),p=pal(palName);if(!b||!p)return;const pic=RB().bitmap(b);
-    return new Promise(done=>{draw(sc,pic,p);S.hidden=false;skipB.hidden=false;layer.hidden=true;const P={done:()=>{layer.hidden=false;done(true);}};playing=P;setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);});}
+    return new Promise(done=>{draw(sc,pic,p);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;const P={done:()=>{layer.hidden=col.hidden=false;done(true);}};playing=P;setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);});}
 
   /* ---- music: the menu's three pieces in turn, from Shellsnd ---- */
   let tune=0,stopped=true;const bufs={};
@@ -103,7 +109,8 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!root.
   if(plates[0]){const h=el('img','position:absolute;width:48.75%;pointer-events:none',{src:canvasOf(plates[0],roomPal).toDataURL(),alt:'Main menu'});h.style.left=PLACE.heading[0]/6.4+'%';h.style.top=PLACE.heading[1]/4.8+'%';layer.append(h);}
   for(const B of BUTTONS){const b=el('button',null,{className:'plate',title:B.tip});b.dataset.id=B.id;const up=plate(B.word,true),down=plate(B.word,false);   /* bright, and dark under the pointer */
     if(up){b.append(el('img',null,{className:'up',src:up,alt:B.word}),el('img',null,{className:'down',src:down,alt:''}));}else b.textContent=B.word;
-    b.style.left=PLACE[B.id][0]/6.4+'%';b.style.top=PLACE[B.id][1]/4.8+'%';b.onclick=()=>choose(B.id);layer.append(b);}
+    b.style.left=PLACE[B.id][0]/6.4+'%';b.style.top=PLACE[B.id][1]/4.8+'%';b.onclick=()=>choose(B.id);col.append(b);}
+  fit();
   let roomFilm=null,roomOn=false,roomT=0;const rtmp=el('canvas');
   async function room(){S.hidden=false;layer.hidden=false;if(roomPic&&roomPal)draw(sc,roomPic,roomPal);else{g.fillStyle='#000';g.fillRect(0,0,640,480);}
     if(!roomFilm){const b=await read(FILMS.room);if(b){try{roomFilm=root.RabFLI.open(b);rtmp.width=roomFilm.w;rtmp.height=roomFilm.h;}catch(e){}}}
