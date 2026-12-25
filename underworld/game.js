@@ -504,8 +504,11 @@ class Game{
      is 13 - sneak / 3 + 4 whatever your speed; kept to 0-15. If that is at or over the noise you carry, you carry it at once; if
      it is under, the noise you carry dies away one step every eighth frame. Ours counts a frame as a sixteenth of a second
      (the original's frames are as long as the machine makes them), so a step each half second: stopping dead from a run you
-     are still heard for some seconds. this.loud (seconds) stands for the time-passes flag: nothing in ours sets it yet, because
-     which acts go through 0x32B30 was not found (it is reached through a pointer) */
+     are still heard for some seconds. this.loud (seconds) stands for the time-passes flag. What sets it in the original: only
+     the one-step keys (Shift with a walking key: a fixed step or turn made in one go, 0x1BFE5, with a quarter second added to
+     the clock). Seen under the debugger with a stop at 0x32B30 (2FBE:0350): walking, turning, running, a jump, a swing, F8 to
+     cast, Use, the options and the panels never reach it; Shift + W does. The first game has the same routine at UW.EXE
+     0x30EF4 (its step test 0x1C7E6). Ours has no one-step keys (Shift is ours' careful walk), so nothing sets this.loud */
   noiseStep(dt){const P=this.P,M=this.R.movement,sn=(P.skills&&P.skills.sneak)|0,sp=Math.hypot(P.vx||0,P.vy||0),base=13-Math.floor(sn/3);
     const now=clamp(this.loud>0?base+4:sp<.02?0:Math.floor(sp*10/(M.run||3))+base-5,0,15);if(this.loud>0)this.loud-=dt;
     this.noiseT=(this.noiseT||0)+dt;const eighth=this.noiseT>=.5;if(eighth)this.noiseT-=.5;
@@ -582,12 +585,35 @@ class Game{
       this.shoot(Object.assign({x,y,z,yaw:a,pitch:Math.atan2(climb,16),from:n,speed:sp*(climb||!slot?47:41)/256,power:r.damage||5,real:true},extra));return true;};
     if(!slot){const i=(raw[0x20]>>1)&15,sp=((this.G.obj.ranged||[])[i]||{}).speed||15;this.ui.sound('swing');
       launch(i,{picture:'object',id:16+i,drops:16+i,grav:.1*sp});return;}
-    const v=raw[0x29+slot],num=v<0x40?256+v:((v>>6)+12)*16+(v&63);let e=this.bySpell(num),s=e&&e.spell;
-    if(!s&&num===0xd8)s=this.R.spellNum.get(321);if(!s&&num===0xd9)s={does:'missile',power:10,picture:'magic'};   /* Acid Spit as ours' Acid; the snowballs' strength is ours */
-    this.ui.sound('cast');if(!s)return;
+    /* What a creature's spell does, by its class, read from the programs (UW.EXE 0x34418, UW2.EXE 0x9CB19; the caster is passed,
+       and no target).
+       First game: the missiles (class 5) fly; the area spells (class 6: Sheet Lightning, Flame Wind) go to 0x3515A; Summon Monster
+       (class 8, 0x351E5) makes a creature; the healing spells (class 4) are given no target and so do NOTHING (0x344EA wants a
+       target; the second game heals the caster instead, 0x9CC27); the enchantments (classes 0-3) and the odd spells (class 11:
+       Tremor, the wisp's Local Teleport) are for the player only and do NOTHING for a creature (0x359E5 leaves at once unless
+       the caster is you). So ours' trolls and mages no longer heal themselves in the first game, and Tremor and the teleport
+       stay as they were: nothing.
+       Summon Monster for a creature: the newcomer is creature 64 + v + (a roll under v), v = the level's number x 4 (at least
+       2), rolled again while that kind has no vitality in the table, has bit 1 or bit 6 of table byte 0x0A, or is 123 or 124;
+       it appears 12 eighths from the caster, up to 13 256ths of a turn either side of the way it faces, if there is room;
+       hostile, already aware of you and making for your square.
+       Second game's own (class 13, 0x9E44F): 2 Mind Blast: strength = the caster's intelligence less yours + a roll of 0-5 less
+       a roll of 0-5, at least 2; you lose half of it in vitality and a quarter in mana. 3 and 4 Hallucination: unless you
+       are already seeing things, a skill test of your intelligence against 20; failing it, "Your vision distorts and you feel
+       light headed." (string 243) and the potion's state. 8 Acid Spit is the acid missile (row 6); 9 the yeti's is missile row
+       12 (hurt 10, speed 15). Ours: the skill test is ours' roll (the original's routine was not read) */
+    const v=raw[0x29+slot],uw2=this.G.uw2,num=v<0x40?256+v:((v>>6)+12)*16+(v&63);let e=this.bySpell(num),s=e&&e.spell;
+    if(!uw2&&v===0x26){this.ui.sound('cast');const lv=Math.max(2,(this.no+1)*4),C=this.G.obj.critters||[];let id=0;
+      for(let k=0;k<200&&!id;k++){const c=64+((lv+rnd(lv))&63),r=(C[c&63]||{}).raw;if(r&&r[4]&&!(r[0x0a]&0x42)&&c!==123&&c!==124)id=c;}
+      const h=a+(rnd(27)-13)*TAU/256,x=n.fx+Math.sin(h)*1.5,y=n.fy+Math.cos(h)*1.5;
+      if(id&&this.w.open(x,y)&&this.w.stand(x,y,n.fz,.15,.4,.5,this.boxes(x,y))!==null){const c=this.spawn(id,x,y,0,n.fz);c.hunting=6;c.g0=5;c.lx=P.x;c.ly=P.y;this.ui.fx('magic',x,y,c.fz+.3);}return;}
+    if(uw2&&v===0x42){this.ui.sound('cast');const st=Math.max(2,(raw[7]|0)-(P.int|0)+rnd(6)-rnd(6));this.ui.flash('#6040a0');this.hurt(st>>1,'spell',true);P.mana=Math.max(0,P.mana-(st>>2));this.ui.changed('stats');return;}
+    if(uw2&&(v===0x43||v===0x44)){this.ui.sound('cast');const hs=(this.R.spells||[]).find(q=>q.does==='hallucinate');if(hs&&!this.on('hallucinate')&&(P.int|0)+rnd(31)-15<=20)this.effect(hs,{free:true});return;}
+    if(!s&&num===0xd8)s=this.R.spellNum.get(321);
+    this.ui.sound('cast');if(uw2&&v===0x49){launch(12,{picture:'ice'});return;}if(!s)return;
     if(s.does==='missile'){const row={magic_arrow:7,lightning:5,fireball:4,acid:6}[s.id];launch(row===undefined?-1:row,Object.assign({burst:s.burst||0,picture:s.picture||'magic'},row===undefined?{power:s.power}:{}));}
     else if(s.does==='wind'){if(d<4&&this.sees(n)){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}}
-    else if(s.does==='heal')n.npc.hp=Math.min(m.hit_points||n.npc.hp,n.npc.hp+(s.power|0));}
+    else if(s.does==='heal'&&uw2)n.npc.hp=Math.min(m.hit_points||n.npc.hp,n.npc.hp+(s.power|0));}
   /* a wandering creature's turn (UW2.EXE 0x18815, reached from goal 2 and, through 0x18C57, from goals 4 and 8; the first game
      has the same routine): its restlessness is the low half of table byte 0x1F. Standing, at the end of its picture's loop a
      roll of 0-15 under the restlessness sets it walking; walking, a roll over it stops it. Walking, it goes straight ahead: a
@@ -638,7 +664,8 @@ class Game{
       d=die(a.damage)+Math.floor(m.level/2+(m.strength||0)/this.R.combat.spare_strength);if(k===2)d=Math.round(d*1.5);d-=armour();}
     if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
     if(d>0){this.hurt(d,'blow');if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(20,P.poison+m.poison);}}else this.ui.sound('block');}
-  spawn(id,x,y,att){const o=this.make(id);const m=this.R.mon.get(id)||{hit_points:10,level:1};o.npc={hp:m.hit_points,goal:5,gtarg:1,level:m.level,talked:0,attitude:att||0,xhome:Math.floor(x),yhome:Math.floor(y),hunger:0,whoami:0};const f=this.w.stand(x,y,this.P.z,.15,.4,.5,this.boxes(x,y));if(f===null){x=this.P.x+.7;y=this.P.y;}this.put(o,x,y,f===null?this.P.z:f);return o;}
+  /* z given: the creature is put there, at that height, and nowhere else (a creature's Summon Monster) */
+  spawn(id,x,y,att,z){const o=this.make(id);const m=this.R.mon.get(id)||{hit_points:10,level:1};o.npc={hp:m.hit_points,goal:5,gtarg:1,level:m.level,talked:0,attitude:att||0,xhome:Math.floor(x),yhome:Math.floor(y),hunger:0,whoami:0};const zz=z===undefined?this.P.z:z,f=this.w.stand(x,y,zz,.15,.4,.5,this.boxes(x,y));if(f===null&&z===undefined){x=this.P.x+.7;y=this.P.y;}this.put(o,x,y,f===null?zz:f);return o;}
 
   /* ---------- flying things: arrows, spells ---------- */
   /* shots go where you look, bent a little toward a creature close to the middle of the view, so low ones can be hit */
