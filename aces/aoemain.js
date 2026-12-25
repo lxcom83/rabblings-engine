@@ -3,7 +3,8 @@
    A hangar to look at each aircraft, then over the game's own map: a dogfight against one or two of the other side
    (flight/fight.js), free flight, or Free move. The plane is the shared one (flight/plane.js) with the game's own top
    speed and climb for each aircraft and, from its flight model, how fast it rolls and turns (our reading of the file).
-   Views: outside, or from the nose with the game's own gun sight. Controls are the shared ones (flight/controls.js):
+   Views: outside, or from the seat with the game's own cockpit and working dials (aoepit.js; the gun sight alone for the
+   aircraft that have no cockpit of their own). Controls are the shared ones (flight/controls.js):
    keys, a gamepad, or touch with buttons. No sounds, cockpit panels or missions yet. */
 (function(){
 'use strict';
@@ -37,7 +38,7 @@ const C=RabFlyControls.create({stick:$('stick'),throttle:$('thr'),fire:$('firebt
 const stage=new THREE.Group();scene.add(stage);let shown=null,turn=0;
 function show(){if(shown)stage.remove(shown);const a=AC[+$('plane').value];shown=model(a,+$('detail').value);stage.add(shown);
   $('info').textContent=a.role+' · '+a.maker+' · '+a.date+'\n'+a.top+' mph · '+(a.climb?a.climb+' ft a minute':a.climbText)+' · span '+a.span+' ft';$('info').style.whiteSpace='pre';}
-function hangar(){mode='hangar';document.body.classList.remove('bare');$('bar').hidden=false;$('flybar').hidden=true;$('thr').hidden=true;$('touch').hidden=true;$('sight').hidden=true;$('hud').textContent='';stage.visible=true;scene.fog=null;
+function hangar(){mode='hangar';document.body.classList.remove('bare');$('bar').hidden=false;$('flybar').hidden=true;$('thr').hidden=true;$('touch').hidden=true;$('sight').hidden=true;$('pit').hidden=true;$('hud').textContent='';stage.visible=true;scene.fog=null;
   if(world)world.group.visible=false;if(me&&me.model)me.model.visible=false;endFight();
   if(!$('plane').options.length){AC.forEach((a,i)=>{const op=document.createElement('option');op.value=i;op.textContent=a.id.replace(/_/g,' ');$('plane').appendChild(op);});$('plane').value=String(Math.max(0,AC.findIndex(a=>a.id==='SPIT_IX')));}
   show();}
@@ -60,14 +61,14 @@ function endFight(){if(fight){fight.clear();fight=null;}for(const f of foes){sce
 function sight(a){const el=$('sight');try{const p=RabAces.pictures(FILES.get(SIGHT(a)))[0],ctx=el.getContext('2d');el.width=p.w;el.height=p.h;const im=ctx.createImageData(p.w,p.h);
    for(let i=0;i<p.w*p.h;i++){const c=p.px[i];im.data[i*4]=PAL[c*4];im.data[i*4+1]=PAL[c*4+1];im.data[i*4+2]=PAL[c*4+2];im.data[i*4+3]=c?255:0;}ctx.putImageData(im,0,0);
    const k=Math.max(1,Math.round(innerHeight/200));el.style.width=p.w*k+'px';el.style.height=p.h*k+'px';return true;}catch(e){return false;}}
-let hasSight=false;
+let hasSight=false,pit={ok:false},lastY=0,climb=0;
 function fly(){const a=AC[+$('plane').value],kind=$('mission').value,side=SIDE(a);$('hud').textContent='Building the map...';
   if(!world||world.side!==side){if(world){scene.remove(world.group);dispose(world.group);}world=buildWorld(side);}
   mode='fly';paused=false;$('pauseb').classList.remove('on');document.body.classList.remove('bare');$('bar').hidden=true;$('flybar').hidden=false;$('thr').hidden=false;$('info').textContent='';stage.visible=false;world.group.visible=true;
   scene.fog=new THREE.Fog(SKY.getHex(),20000,110000);endFight();
   if(me&&me.model){scene.remove(me.model);dispose(me.model);}me=RabFlyPlane.plane(spec(a));me.model=model(a,3);scene.add(me.model);
   me.pos=new THREE.Vector3(world.base.x,900,-world.base.y);me.quat=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),side==='german'?Math.PI/2:-Math.PI/2);me.name=a.id.replace(/_/g,' ');me.where=world.base.name||'';
-  free=kind==='move';if(free){C.aim(me);me.speed=0;}$('upb').hidden=$('downb').hidden=!free;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;hasSight=sight(a);
+  free=kind==='move';if(free){C.aim(me);me.speed=0;}$('upb').hidden=$('downb').hidden=!free;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;pit=RabAcesPit.create($('pit'),FILES,a.id);hasSight=!pit.ok&&sight(a);lastY=me.pos.y;climb=0;
   fight=RabFlyFight.create(THREE,scene,{heightAt:()=>0});const mine=fight.addPlane(me,{side,name:me.name});mine.ownStep=true;
   if(kind.startsWith('dog')){/* fighters of the other side, a mile ahead and coming the other way */
     const pool=AC.filter(b=>SIDE(b)!==side&&b.climb&&/FIGHTER/.test(b.role||'')&&b.crew===1),nfoe=kind==='dog2'?2:1;
@@ -88,7 +89,9 @@ function flyStep(dt){if(!me)return;
   me.model.position.copy(me.pos);me.model.quaternion.copy(me.quat);const spin=dt*(8+30*me.throttle);for(const p of me.model.userData.props)p.group.rotateOnAxis(p.axis,spin);for(const f of foes)for(const p of f.model.userData.props)p.group.rotateOnAxis(p.axis,dt*30);
   if(view==='cockpit'){me.model.visible=false;camera.position.copy(me.pos).add(tmp.set(0,.9,-1.5).applyQuaternion(me.quat));camera.quaternion.copy(me.quat);}
   else{me.model.visible=true;tmp.set(0,3.2,17).applyQuaternion(me.quat).add(me.pos);camera.position.lerp(tmp,1-Math.pow(.02,dt));if(camera.position.y<2)camera.position.y=2;camera.lookAt(me.pos);}
-  $('sight').hidden=!(view==='cockpit'&&hasSight&&!document.body.classList.contains('bare'));
+  const inPit=view==='cockpit'&&!document.body.classList.contains('bare');$('sight').hidden=!(inPit&&hasSight);$('pit').hidden=!(inPit&&pit.ok);
+  if(dt>0&&!paused){climb+=((me.pos.y-lastY)/dt/RabAces.FOOT*60-climb)*Math.min(1,dt*3);lastY=me.pos.y;}
+  if(inPit&&pit.ok)pit.draw({mph:me.speed/RabFlyPlane.MPH,feet:me.pos.y/RabAces.FOOT,climb,throttle:me.throttle,fuel:1});
   const fwd=tmp.set(0,0,-1).applyQuaternion(me.quat),hd=(Math.atan2(fwd.x,-fwd.z)*180/Math.PI+360)%360;
   $('hud').textContent=me.name+(me.where?'   from '+me.where:'')+'\nSpeed '+Math.round(me.speed/RabFlyPlane.MPH)+' mph   Height '+Math.round(me.pos.y/RabAces.FOOT)+' ft\nThrottle '+Math.round(me.throttle*100)+'%   Heading '+Math.round(hd)+'°'+(free?'   Free move':me.speed<me.vstall?'   STALL':'')+(paused?'   Paused':'')+(me.crashed?'\nCrashed. Again to fly again.':'')+(fight&&fight.planes.length>1?'\n'+fightLine():'');
   $('again').hidden=!(me.crashed||(fight&&fight.over));}

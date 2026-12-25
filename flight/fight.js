@@ -1,15 +1,16 @@
 /* Rabblings Engine, shared by the flight games: a dogfight. Our own code, not any game's own combat rules.
 
      RabFlyFight.create(THREE, scene, {heightAt}) -> {
-       addPlane(plane, {side, model, ai, name})   plane from RabFlyPlane.plane (or a game's own); side: any name, planes on other sides are enemies
+       addPlane(plane, {side, model, ai, name, skill})   plane from RabFlyPlane.plane (or a game's own); side: any name, planes on other sides are enemies
        step(dt, triggerDown)                     guns, bullets, hits, the enemy's flying and shooting
        planes, bullets, kills, over              who is in the air; the player's kills; 'won', 'lost' or ''
      }
    Guns: two belts at 600 rounds a minute each, 820 m/s, every fourth round a tracer; a plane takes 24 hits.
    The enemy: lead pursuit with the same flight as the player's; it shoots in bursts when the player is inside 4 degrees
-   and 380 m (never through a friend), its aim wandering more the worse its pilot; it breaks away when the player sits on
-   its tail, levels out and climbs when the ground is near, climbs gently after a higher enemy when short of speed, eases
-   the stick near the stall and lets go when stalled. */
+   and 380 m (never through a friend); it breaks away when the player sits on its tail, levels out and climbs when the ground is near, climbs gently after a higher enemy when short of speed, eases
+   the stick near the stall and lets go when stalled. addPlane's skill, 0 to 1 (0.4 if not given), is how good the pilot
+   is: the better, the more truly he leads his target, the sooner he sees an enemy behind, the harder he pulls, the nearer
+   and straighter he waits before firing, and the less his aim wanders. */
 (function(root){
 'use strict';
 function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];let kills=0,over='';
@@ -29,11 +30,11 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     if(!me){/* nobody left to fight: wings level and a gentle climb for home */
       const r=new THREE.Vector3(1,0,0).applyQuaternion(q),u=new THREE.Vector3(0,1,0).applyQuaternion(q),bank=Math.atan2(r.y,u.y);inp.roll=Math.max(-1,Math.min(1,bank*2.5));
       inp.pitch=Math.abs(bank)<1.1?Math.max(-1,Math.min(1,((alt<300?.2:.05)-Math.asin(Math.max(-1,Math.min(1,f.y))))*3)):0;return {inp,shoot};}
-    const to=me.p.pos.clone().sub(p.pos),dist=to.length(),lead=me.p.pos.clone().addScaledVector(fwdOf(me.p.quat),me.p.speed*Math.min(1.5,dist/820));
+    const to=me.p.pos.clone().sub(p.pos),dist=to.length(),sk=Math.max(0,Math.min(1,e.skill)),lead=me.p.pos.clone().addScaledVector(fwdOf(me.p.quat),me.p.speed*Math.min(1.5,dist/820)*(.7+.3*sk));   /* a green pilot aims too little ahead */
     let aim=lead.sub(p.pos);
     /* is the player behind me and pointing at me? then break */
     const behind=fwdOf(me.p.quat).dot(to.clone().multiplyScalar(-1/dist))>.9&&f.dot(to)/dist<-.2&&dist<600;
-    e.mind.t-=dt;if(behind&&e.mind.t<=0){e.mind.mode='break';e.mind.t=2+Math.random()*2;e.mind.dir=Math.random()<.5?-1:1;}else if(e.mind.t<=0)e.mind.mode='chase';
+    e.mind.t-=dt;if(behind&&e.mind.t<=0&&Math.random()<dt*(.35+4*sk)){   /* a good pilot sees it sooner */e.mind.mode='break';e.mind.t=2+Math.random()*2;e.mind.dir=Math.random()<.5?-1:1;}else if(e.mind.t<=0)e.mind.mode='chase';
     /* the ground: too low, or going down so fast that it is seconds away, and the pilot levels out and climbs gently */
     const vs=p.vs||p.vstall,vy=p.vel&&p.vel.y!==undefined?p.vel.y:f.y*p.speed,down=vy<-1?alt/-vy:99;
     if(alt<200||down<7||(alt<450&&f.y<-.25))e.mind.mode='climb';
@@ -51,13 +52,14 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     /* climbing away from the ground: wings level first, then the nose to a gentle climb */
     if(e.mind.mode==='climb'){const r=new THREE.Vector3(1,0,0).applyQuaternion(q),bank=Math.atan2(r.y,up.y);inp.roll=Math.max(-1,Math.min(1,bank*2.5));inp.yaw=0;
       inp.pitch=Math.abs(bank)<1.1?Math.max(-1,Math.min(1,((alt<120?.3:.16)-Math.asin(Math.max(-1,Math.min(1,f.y))))*3)):0;}
+    inp.pitch=Math.min(inp.pitch,.6+.4*sk);   /* and pulls harder */
     /* short of speed he eases the stick, and stalled he lets go, levels the wings and lets the nose fall */
     if(p.speed<vs*1.5)inp.pitch=Math.min(inp.pitch,Math.max(-.15,(p.speed/vs-1.25)*4));
     if(p.speed<vs*1.2||p.stalled){inp.throttle=1;if(p.stalled||p.speed<vs*1.08){const r=new THREE.Vector3(1,0,0).applyQuaternion(q);inp.roll=Math.max(-1,Math.min(1,Math.atan2(r.y,up.y)*2));inp.yaw=0;inp.pitch=Math.min(inp.pitch,alt>60?-.2:0);}}
     const ang=Math.acos(Math.max(-1,Math.min(1,f.dot(to)/dist)));
     /* bursts of about a second, then a pause; the aim wanders, less for a better pilot */
-    const M=e.mind;M.rest-=dt;M.burst-=dt;if(M.burst<=0&&M.rest<=0&&e.mind.mode==='chase'&&dist<380&&ang<.07){M.burst=.6+Math.random()*.8;const w=.1*(1.2-e.skill);M.err.set((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w);}
-    if(M.burst>0){shoot=true;if(M.burst<=dt)M.rest=1.2+Math.random()*1.5;
+    const M=e.mind;M.rest-=dt;M.burst-=dt;if(M.burst<=0&&M.rest<=0&&e.mind.mode==='chase'&&dist<470-190*sk&&ang<.095-.045*sk){M.burst=.6+Math.random()*.8;   /* the green pilot fires from too far and too wide */const w=.1*(1.2-e.skill);M.err.set((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w);}
+    if(M.burst>0){shoot=true;if(M.burst<=dt)M.rest=(1.2+Math.random()*1.5)*(1.4-.6*sk);
       for(const o of planes){if(o===e||o.dead||o.side!==e.side)continue;const w=o.p.pos.clone().sub(p.pos),along=w.dot(f);if(along>0&&along<dist+60&&w.lengthSq()-along*along<144){shoot=false;break;}}}   /* not through a friend */
     return {inp,shoot};}
   function hit(e,by){if(e.dead)return;e.hp--;if(e.hp<=0){e.dead=true;e.p.crashed=false;e.falling=true;if(by&&!by.ai)kills++;}}

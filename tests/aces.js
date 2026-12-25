@@ -104,5 +104,12 @@ else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs
   const slope=(a,b)=>{const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let sab=0,saa=0;for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);saa+=(a[i]-ma)**2;}return sab/saa;};
   const kx=slope(P.map(p=>p[0]),P.map(p=>p[2])),ky=slope(P.map(p=>p[1]),P.map(p=>p[3]));
   check(P.length===23&&kx>2.4&&kx<3&&ky>2.2&&ky<2.8,'the map is drawn about 2.6 times smaller than life, east to west and north to south alike ('+kx.toFixed(2)+', '+ky.toFixed(2)+')');}
+ /* the cockpit: the script's view ahead, the panel's instruments, and all of it on the screen */
+ {const Pit=require('../aces/aoepit.js'),sc=Pit.script(all.get('spit_ix.ttm')),g=R.gauges(all.get('spit_ix.gau'));
+  check(sc.palette==='spit_ix.pal'&&sc.views.length>5&&sc.views[0].some(d=>/^panel/.test(d.file))&&sc.views[0].some(d=>d.flip),'the Spitfire\'s cockpit script: its palette, its views, the view ahead with a panel and mirrored struts');
+  check(g.list.length===14&&g.list[0].file==='gamphus.bmp'&&g.list[0].kind===5&&g.list[0].x===87,'its instrument panel: 14 instruments, the speed dial first');
+  let ok=0;for(const id of R.AIRCRAFT){try{const c=Pit.compose(all,id);let n=0;for(const v of c.px)if(v)n++;if(n>20000&&c.gauges.length>8)ok++;}catch(e){}}
+  check(ok===16,'16 aircraft have a cockpit of their own that comes together ('+ok+')');
+  check(Pit.angle(5,{mph:0})===0&&Pit.angle(3,{feet:2500})===90&&Pit.angle(0,{climb:0})===270&&Pit.angle(12,{})===null,'needles: speed, height and climb at rest');}
  {const fm=R.flightModel(all.get('spit_ix.fmd')),f2=R.flightModel(all.get('me_262.fmd'));check(fm.stall===90&&f2.stall===160&&fm.turn>f2.turn,'flight models: the Spitfire stalls at 90, the Me 262 at 160, and the Spitfire turns faster');}}
 console.log(bad?'aces: '+bad+' of '+n+' checks FAILED':'aces: all '+n+' checks passed');process.exit(bad?1:0);

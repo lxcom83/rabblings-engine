@@ -22,6 +22,7 @@
      RabAces.aircraft(bytes)       -> [{text, role, maker, date, top, ceiling, climb, range, crew, engine, empty, length, span, loaded ...}]
                                       PLTEXT0.DAT: the game's own aircraft table, in the order of AIRCRAFT
      RabAces.flightModel(bytes)    -> {words, stall (mph), limit (mph), turn and roll (degrees a second), power [9]}   an .FMD, as far as it is read
+     RabAces.gauges(bytes)         -> {panel, top, pieces, list: [{file, frame, x, y, cx, cy, colour, kind}]}   a .GAU: the instrument panel
      RabAces.targets(bytes)        -> [{id, name, x, y}]   TARGET.1: the map's named places (airfields, towns, factories), metres
      RabAces.AIRCRAFT              -> the 21 aircraft, in the game's order, by the names their files carry
      RabAces.FOOT                  -> 0.3048; a shape's unit is a tenth of a foot times 2^shift
@@ -188,6 +189,14 @@ function targets(bytes){const cs=chunks(bytes),d=part(cs,'DAT'),t=part(cs,'TAG')
   const out=[];let q=2,last=0;const ok=q=>q+18<=d.length&&U16(d,q)>last&&U16(d,q)<=last+40&&U16(d,q+2)<64&&I32(d,q+14)===0&&Math.abs(I32(d,q+6))<3e7&&Math.abs(I32(d,q+10))<3e7&&names.has(U16(d,q));
   while(q+18<=d.length){if(!ok(q)){let f=-1;for(let k=1;k<80;k++)if(ok(q+k)){f=q+k;break;}if(f<0)break;q=f;}const id=U16(d,q);out.push({id,name:names.get(id),x:I32(d,q+6)*UNIT,y:I32(d,q+10)*UNIT});last=id;q+=34;}
   return out;}
+/* a .GAU (SIM2), an aircraft's instrument panel on the 320 by 200 screen: the panel's picture (14-byte name) and u16 the row
+   its top sits on; a picture of shared pieces and two u16; then one instrument a record of 28 bytes: 14-byte name of its
+   face, u16 which picture of that file, u16 x, y of the face, u16 x, y of the needle's pivot in the face, u16 the needle's
+   colour, u16 what it shows (0 climb, 2 rpm, 3 height, 5 speed, 10 heading, 16 fuel ...: our reading of the names) */
+function gauges(bytes){const b=asBytes(bytes);if(b.length<34)throw new Error('This instrument panel could not be read.');
+  const out={panel:text(b,0,14).toLowerCase(),top:U16(b,14),pieces:text(b,16,14).toLowerCase(),list:[]};
+  for(let p=34;p+28<=b.length;p+=28){const name=text(b,p,14).toLowerCase();if(!/\.bmp$/.test(name))break;out.list.push({file:name,frame:U16(b,p+14),x:U16(b,p+16),y:U16(b,p+18),cx:U16(b,p+20),cy:U16(b,p+22),colour:U16(b,p+24),kind:U16(b,p+26)});}
+  return out;}
 const num=s=>{const m=/-?[\d,]+(\.\d+)?/.exec(s||'');return m?parseFloat(m[0].replace(/,/g,'')):null;};
 /* PLTEXT0.DAT: u32 length, u32 count, u16 ends; each text is the description, then fields parted by @ */
 function aircraft(bytes){const b=asBytes(bytes),n=U32(b,4),out=[];let start=8+n*2;
@@ -202,6 +211,6 @@ function aircraft(bytes){const b=asBytes(bytes),n=U32(b,4),out=[];let start=8+n*
 function flightModel(bytes){const b=asBytes(bytes),w=[];for(let i=0;i+2<=b.length;i+=2)w.push(I16(b,i));if(w.length<111)throw new Error('This flight model could not be read.');
   return {words:w,power:w.slice(2,11),roll:w[20],turn:w[95],stall:w[98]/12,limit:w[105]/12};}
 
-const api={targets,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
+const api={gauges,targets,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAces=api;
 })(typeof window!=='undefined'?window:globalThis);
