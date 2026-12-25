@@ -385,6 +385,12 @@ Also found: the earlier passes' fight timings of ours (k/ofight.py) stepped the 
 
 Still differs: how often a creature swings (ours a fixed pause of 1.0-1.8 s; the original's is set by its fighting code, not found: the weaker creatures plainly swing more often or harder than ours, the headless less), and in the original most creatures stop after a few blows (vitality flat from then on in the saves) where ours keep on. Next step: a breakpoint at 230C:15DE to time each creature's swings and catch where the word at 0x0F is set (the debugger runs became unreliable after the first: the game stops moving after a resume; dbg3.py's order of steps is the one that worked).
 
+### Thirteenth pass: where this stopped (for the next agent)
+
+- Done: task item 1 (level 7 by the key: a near corner, not the diagonal; still differs, see above) and most of item 2 (the creatures' blow rule read from UW.EXE and put in ours' first game; the fight tool's double step fixed; fights re-timed).
+- Next, in order: (2, rest) the swing timing and the blow-strength field (breakpoint at 230C:15DE; the word at 0x0F of the creature's object), then why the original's creatures stop after a few blows; (3) items used and puzzles on levels 2-9, then level 9 to the end; (4) the open door leaf darker in ours; (5) the second game world by world (its blows still use ours' older rule); (6) switches on high or diagonal walls; (7) the leftovers (creature light on the second game's lit squares, the level 7 far wall, the level 65 raised square, the guard's 7 s hold).
+- Debugger notes: start with s/dbg.py's boot() (tmux -L uw33, dosbox-debug, F5, load slot 1). The first BPM always stops once at once (its old value is taken as 0): F5 past it. Find live values by two MEMDUMPBIN dumps and a diff (PLAYER.DAT's block in memory is only the save copy). Detect a stop by the cycle count in the register pane changing with "(Running)" gone; counting lines in the output pane fails once it scrolls.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
