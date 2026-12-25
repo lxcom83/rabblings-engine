@@ -12,9 +12,10 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
   const hex=(n,w=2)=>n.toString(16).padStart(w,'0');
   function texture(name,clear){const key=name+(clear?'#':'');if(tex.has(key))return tex.get(key);let t=null;
     const b=files.get(name);if(b){let bm=null;try{bm=R.bitmap(b);}catch(e){bm=null;}
-      if(bm){const P=bm.pal||pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=clear&&c===0?0:255;}
+      if(bm){if(!clear&&bm.px.indexOf(0)>=0)clear=true;   /* colour 0 is see-through in every picture that uses it: struts, the windscreen frames, the cockpit's front */
+        const P=bm.pal||pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=clear&&c===0?0:255;}
         t=new THREE.DataTexture(img,bm.w,bm.h,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.minFilter=clear?THREE.NearestFilter:THREE.LinearMipmapLinearFilter;t.generateMipmaps=!clear;t.flipY=false;t.needsUpdate=true;
-        if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.userData={w:bm.w,h:bm.h};}}
+        if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.userData={w:bm.w,h:bm.h,cut:!!clear};}}
     tex.set(key,t);return t;}
   function schemes(id){const p=hex(id),out=new Set();for(const n of files.names())if(n.length===12&&n.startsWith('03'+p+'00')&&n.endsWith('.bmp'))out.add(n.slice(6,8));return [...out].sort();}
   function paint(id,file,scheme){const part=R.PARTS[file.replace(/\.bmp$/,'')];if(part===undefined)return file;const n='03'+hex(id)+hex(part)+scheme+'.bmp';return files.has(n)?n:file;}
@@ -36,7 +37,7 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       let faces=0;
       for(const [mi,g] of groups){if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.uv,2));
         const md=mats[mi]||{kind:'none'};let mat;
-        if(md.kind==='bitmap'&&/\.bmp$/.test(md.file)){const prop=/^prop/.test(md.file),clear=(md.flags&1)||prop,t=texture(paint(id,md.file,scheme),clear);mat=t?new THREE.MeshLambertMaterial({map:t,alphaTest:clear?.5:0,side:prop?THREE.DoubleSide:THREE.FrontSide}):new THREE.MeshLambertMaterial({color:0x888070});}
+        if(md.kind==='bitmap'&&/\.bmp$/.test(md.file)){const prop=/^prop/.test(md.file),clear=(md.flags&1)||prop,t=texture(paint(id,md.file,scheme),clear);mat=t?new THREE.MeshLambertMaterial({map:t,alphaTest:(clear||t.userData.cut)?.5:0,side:prop?THREE.DoubleSide:THREE.FrontSide}):new THREE.MeshLambertMaterial({color:0x888070});}
         else if(md.kind==='bitmap'){continue;}   /* .pab: fire, oil and the blurred propeller, drawn as effects later */
         else if(md.kind==='colour'){const c=pal?[pal[md.index*4],pal[md.index*4+1],pal[md.index*4+2]]:md.rgb;mat=new THREE.MeshLambertMaterial({color:new THREE.Color(c[0]/255,c[1]/255,c[2]/255)});}
         else continue;
