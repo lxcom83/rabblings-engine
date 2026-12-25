@@ -23,7 +23,7 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   hangar();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
 RabLoad.create({box:$('loadbox'),game:'redbaron3d',start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Add a mod after the game in Step 1: its files replace the game\'s.',
- about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight and a dogfight; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
+ about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight, dogfights, and missions from the game\'s own squadrons, aces and front line; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
  titles:[{id:'rb3d',name:'Red Baron 3D',needs:['RB.VOL','ACSPECS.DAT','BARON0.TED',['3DPATCH.VOL']],note:'Install the game, then choose its folder or its Data folder.'}],onStart:take});
 
 /* ---------- one renderer for the hangar and the sky ---------- */
