@@ -16,7 +16,8 @@
    leader (lead, slot: metres right, up and back of the leader), or flies its route (points), or circles.
      still    does not fly or shoot (a balloon on its cable); radius: how near a round must pass to hit (3.2 m)        passive  never seeks a fight: flies its route (loop: round again)
      gunner   a rear gunner who fires at enemies close behind      hitGround(a, b, shooter) is asked for each round's path
-     onKill(victim, by)  when a plane is brought down                                     and ends the round if it says so */
+     onKill(victim, by)  when a plane is brought down                                     and ends the round if it says so
+     noSmoke  true: the falling plane's own puffs are left to flight/fx.js, which draws its fire and smoke instead */
 (function(root){
 'use strict';
 function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];let kills=0,over='';
@@ -91,7 +92,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   function step(dt,trigger,playerInput){
     for(const e of planes){if(e.dead&&!e.falling)continue;
       if(e.falling){/* down it goes, trailing smoke */e.p.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(fwdOf(e.p.quat),dt*1.2));e.p.pos.addScaledVector(fwdOf(e.p.quat),e.p.speed*dt);e.p.pos.y-=(20+e.fall*25)*dt;e.fall+=dt;
-        if(Math.random()<dt*20){const s=new THREE.Sprite(smokeMat.clone());if(e.still&&Math.random()<.5)s.material.color.setHex(0xff8a2a);s.position.copy(e.p.pos);s.scale.setScalar(e.still?12:6);scene.add(s);smoke.push({s,t:0});}
+        if(!o.noSmoke&&Math.random()<dt*20){const s=new THREE.Sprite(smokeMat.clone());if(e.still&&Math.random()<.5)s.material.color.setHex(0xff8a2a);s.position.copy(e.p.pos);s.scale.setScalar(e.still?12:6);scene.add(s);smoke.push({s,t:0});}
         if(e.p.pos.y<heightAt(e.p.pos.x,e.p.pos.z)+1){e.falling=false;if(e.model)e.model.visible=false;}
         if(e.model){e.model.position.copy(e.p.pos);e.model.quaternion.copy(e.p.quat);}continue;}
       e.cool-=dt;e.gcool-=dt;let shoot=false,inp=playerInput;
@@ -114,7 +115,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     for(let i=smoke.length-1;i>=0;i--){const s=smoke[i];s.t+=dt;s.s.scale.setScalar(6+s.t*8);s.s.material.opacity=Math.max(0,.6-s.t*.15);if(s.t>4){scene.remove(s.s);s.s.material.dispose();smoke.splice(i,1);}}
     const me=planes.find(q=>!q.ai);if(me&&me.dead)over='lost';else{const foes=planes.filter(q=>me?q.side!==me.side:q.ai);if(foes.length&&foes.every(q=>q.dead&&!q.falling))over='won';}}   /* no enemies (free flight) is no win */
   function clear(){for(const s of smoke){scene.remove(s.s);s.s.material.dispose();}smoke.length=0;bullets.length=0;scene.remove(tracers);tracerGeo.dispose();scene.remove(heads);headGeo.dispose();heads.material.dispose();tracers.material.dispose();if(puffTex)puffTex.dispose();}
-  return {addPlane,step,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit,setGround(f){o.hitGround=f;},set onKill(f){o.onKill=f;},get onKill(){return o.onKill;}};}
+  return {addPlane,step,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit,setGround(f){o.hitGround=f;},set onKill(f){o.onKill=f;},set noSmoke(v){o.noSmoke=!!v;},get onKill(){return o.onKill;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyFight=api;
 })(typeof window!=='undefined'?window:globalThis);

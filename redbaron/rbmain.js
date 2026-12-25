@@ -90,26 +90,41 @@ const SND={ctx:null,eng:null,gain:null,
    feet, headings in degrees. Every shape is baked into a few big meshes, one per picture and per stretch of map, so a map
    of ten thousand buildings is a few hundred draws. */
 function places(t,marks){const g=new THREE.Group();let n=0,missing=0;if(!t.place)return g;
- const hex=x=>x.toString(16).padStart(2,'0'),cache=new Map(),FT=.3048,TILE=1e9;   /* one stretch for the whole map: about 240 draws; split it if far-off culling is ever needed */
- const shape=(cls,no)=>{const k=cls*256+no;if(cache.has(k))return cache.get(k);const r=MODEL.shape(hex(cls)+hex(no)+'8000.dts',hex(cls)+hex(no)+'9000.dml',0,'00');
+ /* the map in stretches of TILE metres, each kept twice over: its shapes at full detail, and at the game's roughest detail
+    (cc nn 83 00, a few faces each, in three colours). g.userData.update(camera) draws the three by three stretches about
+    the plane at full detail and all the rest at the rough one, each merged into one mesh per picture; they are merged
+    afresh when the plane crosses into another stretch, or when a mission flattens something (ob.ranges point into the
+    stretches' own copies). So a map of fourteen thousand buildings is about a hundred draws of a few tens of thousands
+    of triangles, where the whole map at full detail was 240 draws of 360 thousand. */
+ const hex=x=>x.toString(16).padStart(2,'0'),cache=new Map(),FT=.3048,TILE=3000;
+ const shape=(cls,no,d)=>{const k=cls*256+no+d*65536;if(cache.has(k))return cache.get(k);const nm=hex(cls)+hex(no),dd=d&&FILES.has(nm+'8'+d+'00.dts')?d:0,r=MODEL.shape(nm+'8'+dd+'00.dts',nm+'9'+dd+'00.dml',0,'00');
    let parts=null;if(r){r.group.scale.setScalar(1/RabRBFly.UNIT);r.group.updateMatrixWorld(true);parts=[];
      r.group.traverseVisible(m=>{if(m.isMesh&&m.geometry&&m.geometry.attributes.position){const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry;parts.push({geo,mat:m.material,mx:m.matrixWorld.clone()});}});}
    cache.set(k,parts);return parts;};
- const bins=new Map(),tmp=new THREE.Matrix4(),put=(parts,x,y,z,yaw)=>{const tile=Math.floor(x/TILE)+'_'+Math.floor(z/TILE);
+ const bins=new Map(),tmp=new THREE.Matrix4(),put=(parts,x,y,z,yaw,lod)=>{const tx=Math.floor(x/TILE),tz=Math.floor(z/TILE),tile=tx+'_'+tz;
    const w=new THREE.Matrix4().makeRotationY(yaw).setPosition(x,y,z);
-   const at=[];for(const p of parts){/* each mesh of a shape has one material (rbmodel.js) */const mats=Array.isArray(p.mat)?p.mat:[p.mat];const M=mats[0],key=(M.map?M.map.uuid:'c'+M.color.getHexString())+(M.alphaTest?'a':'')+(M.side===THREE.DoubleSide?'d':'')+'@'+tile;let B=bins.get(key);if(!B){B={mat:mats[0],geos:[]};bins.set(key,B);}
+   const at=[];for(const p of parts){/* each mesh of a shape has one material (rbmodel.js) */const mats=Array.isArray(p.mat)?p.mat:[p.mat];const M=mats[0],key=(M.map?M.map.uuid:'c'+M.color.getHexString())+(M.alphaTest?'a':'')+(M.side===THREE.DoubleSide?'d':'')+'@'+tile+'/'+lod;let B=bins.get(key);if(!B){B={mat:mats[0],geos:[],tile:[(tx+.5)*TILE,(tz+.5)*TILE],lod};bins.set(key,B);}
      at.push({B,gi:B.geos.length});B.geos.push(p.geo.clone().applyMatrix4(tmp.multiplyMatrices(w,p.mx)));}return at;};
- const byMark=new Map();let mark=-1;   /* each landmark's objects and where their triangles went, for missions (redbaron/rbmission.js) */
+ const byMark=new Map();let mark=-1;   /* each landmark's objects and where their triangles went (both details), for missions (redbaron/rbmission.js) */
  const lay=(name,ox,oz,yaw,depth)=>{if(!FILES.has(name)||depth>3)return;
    for(const o of RabRB.layout(FILES.get(name))){const c=Math.cos(yaw),sn=Math.sin(yaw),lx=o.x*FT,lz=-o.y*FT,x=ox+lx*c+lz*sn,z=oz-lx*sn+lz*c,h=yaw-o.heading*Math.PI/180;
      if(o.cls===0x13||o.cls===0x14){lay('lo'+hex(o.cls)+hex(o.no)+'00.dat',x,z,h,depth+1);continue;}
-     const parts=shape(o.cls,o.no);if(!parts){missing++;continue;}const y=t.heightAt(x,z)+o.z*FT,bits=put(parts,x,y,z,h);n++;
+     const parts=shape(o.cls,o.no,0);if(!parts){missing++;continue;}const y=t.heightAt(x,z)+o.z*FT;const bits=put(parts,x,y,z,h,0).concat(put(shape(o.cls,o.no,3)||parts,x,y,z,h,1));n++;
      if(!byMark.has(mark))byMark.set(mark,[]);byMark.get(mark).push({cls:o.cls,no:o.no,x,y,z,heading:h,bits});}};
  marks.forEach((m,i)=>{const at=t.place(m.lat,m.lon,m.kind==='aerodrome'||m.kind==='supply dump');   /* both stand on aerodrome ground: each onto its own field */if(!at)return;mark=i;lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],0,0);});
- for(const B of bins.values()){const geo=mergeGeos(B.geos);if(!geo)continue;const mesh=new THREE.Mesh(geo,B.mat);g.add(mesh);B.mesh=mesh;B.starts=[];let v=0;for(const x of B.geos){B.starts.push(v);v+=x.attributes.position.count;x.dispose();}}
+ const src=[];for(const B of bins.values()){const geo=mergeGeos(B.geos);if(!geo)continue;B.geo=geo;B.mesh={geometry:geo};B.starts=[];let v=0;for(const x of B.geos){B.starts.push(v);v+=x.attributes.position.count;x.dispose();}
+   B.mkey=(B.mat.uuid)+'/'+B.lod;B.tx=Math.floor(B.tile[0]/TILE);B.tz=Math.floor(B.tile[1]/TILE);src.push(B);}
  for(const l of byMark.values())for(const ob of l)ob.ranges=ob.bits.filter(b=>b.B.mesh).map(b=>({mesh:b.B.mesh,start:b.B.starts[b.gi],count:b.B.geos[b.gi].attributes.position.count}));
  for(const B of bins.values())B.geos=null;
- g.userData={placed:n,missing,draws:g.children.length,byMark};return g;}
+ let at=null,used=[];const shown=new Map();
+ const remake=(cx,cz)=>{const want=new Map();used=[];
+   for(const B of src){const near=Math.abs(B.tx-cx)<=1&&Math.abs(B.tz-cz)<=1;if(near!==(B.lod===0))continue;if(!want.has(B.mkey))want.set(B.mkey,{mat:B.mat,list:[]});want.get(B.mkey).list.push(B.geo);used.push([B.geo.attributes.position,B.geo.attributes.position.version]);}
+   for(const [k,m] of shown)if(!want.has(k)){g.remove(m);m.geometry.dispose();shown.delete(k);}
+   for(const [k,W] of want){const geo=W.list.length===1?W.list[0].clone():mergeGeos(W.list);let m=shown.get(k);if(m){m.geometry.dispose();m.geometry=geo;}else{m=new THREE.Mesh(geo,W.mat);shown.set(k,m);g.add(m);}}};
+ g.userData={placed:n,missing,get draws(){return g.children.length;},sources:src.length,byMark,
+   update(camera){const cx=Math.floor(camera.position.x/TILE),cz=Math.floor(camera.position.z/TILE),k=cx+'_'+cz;
+     if(k!==at||used.some(([a,v])=>a.version!==v)){at=k;remake(cx,cz);}return g.children.length;}};
+ return g;}
 function mergeGeos(list){let count=0;for(const x of list)count+=x.attributes.position.count;if(!count)return null;const geo=new THREE.BufferGeometry();
  for(const name of ['position','normal','uv']){const size=name==='uv'?2:3;if(!list.every(x=>x.attributes[name]))continue;const arr=new Float32Array(count*size);let o=0;for(const x of list){arr.set(x.attributes[name].array,o);o+=x.attributes[name].array.length;}geo.setAttribute(name,new THREE.BufferAttribute(arr,size));}
  if(!geo.attributes.normal)geo.computeVertexNormals();geo.computeBoundingSphere();return geo;}
@@ -211,8 +226,8 @@ const padFire=()=>{const pads=navigator.getGamepads?navigator.getGamepads():[];f
 let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
- RabRBLook.frame(renderer,scene,camera,mode==='fly'&&world?world.t.land:null);   /* the ground's pieces kept up with the plane; the sky, light and haze (rblook.js) */
+ RabRBLook.frame(renderer,scene,camera,mode==='fly'&&world?world.t.land:null,{objects:mode==='fly'&&world?world.objects:null,fight,paused});   /* the ground and its buildings kept up with the plane; the sky, light, haze, planes' look and effects (rblook.js) */
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 scene.add(camera);loop();
-window.rb={stepFor,get paused(){return paused;},set paused(v){paused=!!v;},get specs(){return SPECS;},get sets(){return SETS;},set pitY(v){PIT_Y=v;},get fight(){return fight;},get mission(){return mission;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera};
+window.rb={stepFor,get paused(){return paused;},set paused(v){paused=!!v;},get specs(){return SPECS;},get sets(){return SETS;},set pitY(v){PIT_Y=v;},get fight(){return fight;},get mission(){return mission;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera,renderer};
 })();

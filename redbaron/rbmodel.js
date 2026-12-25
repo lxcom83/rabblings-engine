@@ -5,7 +5,12 @@
    The game's axes are x across, y forward, z up; ours are x across, y up, z back, so (x, y, z) becomes (x, z, -y).
    A plane's paint parts (fus.bmp, mwt.bmp ...) are its own pictures 03 PP NN SS.bmp: PP the plane, NN the part from the
    game's own table (RabRB.PARTS), SS the paint scheme. Materials flagged 1 see through palette colour 0, as the game does.
-   Only the faces whose front is towards the eye are drawn: a wing's top and bottom are two faces in one plane. */
+   Only the faces whose front is towards the eye are drawn: a wing's top and bottom are two faces in one plane.
+     shine(group, on, {phong})   the Rabblings look of a plane (or back to Classic's with on false): the same shape and paint,
+       lit per pixel from the shape's own vertex normals (smooth where the shape's makers made it smooth), a gentle sheen on
+       the doped fabric and more on the metal, and the pictures filtered smoothly with mipmaps, their see-through colour 0
+       kept crisp by an alpha test and its edges filled from the colours beside it so nothing dark bleeds in.
+       phong false (Quality Low) keeps the smooth pictures with the cheaper per-vertex light. */
 (function(root){
 'use strict';
 function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o.pal,tex=new Map();
@@ -17,6 +22,25 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
         t=new THREE.DataTexture(img,bm.w,bm.h,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.minFilter=clear?THREE.NearestFilter:THREE.LinearMipmapLinearFilter;t.generateMipmaps=!clear;t.flipY=false;t.needsUpdate=true;
         if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.userData={w:bm.w,h:bm.h,cut:!!clear};}}
     tex.set(key,t);return t;}
+  /* the same picture for the Rabblings look: smooth filtering and mipmaps; under each see-through pixel the colours of the
+     pixels beside it, so the smoothing at a cut-out's edge does not pull in the dark of colour 0 */
+  function smooth(name,clear,auto){const key=name+(clear?'#':'')+(auto?'*':'')+'~';if(tex.has(key))return tex.get(key);let t=null;const base=texture(name,clear,auto);
+    if(base){const {w,h,cut}=base.userData,img=new Uint8Array(base.image.data);
+      if(cut){let got=new Uint8Array(w*h);for(let i=0;i<w*h;i++)got[i]=img[i*4+3]?1:0;
+        for(let pass=0;pass<4;pass++){const was=got.slice();let left=0;
+          for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(was[i])continue;let r=0,g=0,b=0,k=0;
+            for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=((y+dy+h)%h)*w+(x+dx+w)%w;if(was[j]){r+=img[j*4];g+=img[j*4+1];b+=img[j*4+2];k++;}}
+            if(k){img[i*4]=r/k;img[i*4+1]=g/k;img[i*4+2]=b/k;got[i]=1;}else left++;}
+          if(!left)break;}}
+      t=new THREE.DataTexture(img,w,h,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.flipY=false;t.needsUpdate=true;
+      if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.userData={w,h,cut};}
+    tex.set(key,t);return t;}
+  function rabMaterial(L,phong){const M=phong?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial,c=L.classic;
+    if(L.file){const t=smooth(L.file,L.clear,L.auto);if(!t)return c;const o={map:t,alphaTest:c.alphaTest?.4:0,side:c.side};if(phong&&!L.prop)Object.assign(o,{specular:new THREE.Color(.09,.085,.075),shininess:12});return new M(o);}
+    const o={color:c.color.clone()};if(phong)Object.assign(o,{specular:new THREE.Color(.22,.22,.21),shininess:34});return new M(o);}
+  function shine(group,on,o={}){const phong=o.phong!==false;group.traverse(m=>{const L=m.isMesh&&m.userData.look;if(!L)return;
+    if(!on){if(m.material!==L.classic)m.material=L.classic;return;}
+    const k=phong?'phong':'lambert';if(!L[k])L[k]=rabMaterial(L,phong);if(m.material!==L[k])m.material=L[k];});}
   function schemes(id){const p=hex(id),out=new Set();for(const n of files.names())if(n.length===12&&n.startsWith('03'+p+'00')&&n.endsWith('.bmp'))out.add(n.slice(6,8));return [...out].sort();}
   function paint(id,file,scheme){const part=R.PARTS[file.replace(/\.bmp$/,'')];if(part===undefined)return file;const n='03'+hex(id)+hex(part)+scheme+'.bmp';return files.has(n)?n:file;}
   function build(shapeName,listName,id,scheme){const sb=files.get(shapeName);if(!sb)return null;const sh=R.shape(sb);if(sh.old)return null;
@@ -36,12 +60,12 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
             g.uv.push(m.uv.length?m.uv[ti*2]:0,m.uv.length?m.uv[ti*2+1]:0);}}}}
       let faces=0;
       for(const [mi,g] of groups){if(!g.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.uv,2));
-        const md=mats[mi]||{kind:'none'};let mat;
-        if(md.kind==='bitmap'&&/\.bmp$/.test(md.file)){const prop=/^prop/.test(md.file),clear=(md.flags&1)||prop,pf=paint(id,md.file,scheme),t=texture(pf,clear,pf===md.file);mat=t?new THREE.MeshLambertMaterial({map:t,alphaTest:(clear||t.userData.cut)?.5:0,side:prop?THREE.DoubleSide:THREE.FrontSide}):new THREE.MeshLambertMaterial({color:0x888070});}
+        const md=mats[mi]||{kind:'none'};let mat,look={};
+        if(md.kind==='bitmap'&&/\.bmp$/.test(md.file)){const prop=/^prop/.test(md.file),clear=(md.flags&1)||prop,pf=paint(id,md.file,scheme),t=texture(pf,clear,pf===md.file);mat=t?new THREE.MeshLambertMaterial({map:t,alphaTest:(clear||t.userData.cut)?.5:0,side:prop?THREE.DoubleSide:THREE.FrontSide}):new THREE.MeshLambertMaterial({color:0x888070});if(t)look={file:pf,clear,auto:pf===md.file,prop};}
         else if(md.kind==='bitmap'){continue;}   /* .pab: fire, oil and the blurred propeller, drawn as effects later */
         else if(md.kind==='colour'){const c=pal?[pal[md.index*4],pal[md.index*4+1],pal[md.index*4+2]]:md.rgb;mat=new THREE.MeshLambertMaterial({color:new THREE.Color(c[0]/255,c[1]/255,c[2]/255)});}
         else continue;
-        const mesh=new THREE.Mesh(geo,mat);mesh.userData.material=mi;into.add(mesh);faces+=g.p.length/9;}
+        const mesh=new THREE.Mesh(geo,mat);mesh.userData.material=mi;look.classic=mat;mesh.userData.look=look;into.add(mesh);faces+=g.p.length/9;}
       return faces;};
     const group=new THREE.Group();let faces=emit(sh.meshes.filter(m=>!frameSet.has(m)),group);const animations=[];
     for(const [part,list] of byPart){if(!list.length||!frameSet.has(list[0]))continue;const frames=[];
@@ -49,9 +73,10 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       if(frames.length){faces+=0;animations.push({frames,show(k){frames.forEach((f,i)=>f.visible=i===k%frames.length);}});}}
     group.userData.animations=animations;
     return {group,animations,info:{radius:sh.radius,faces,meshes:sh.meshes.length,points:sh.points}};}
-  return {texture,schemes,
+  return {texture,schemes,shine,
     plane(id,opt={}){const d=opt.detail||0,sc=opt.scheme||schemes(id)[0]||'00',p=hex(id);
-      return build('03'+p+'8'+hex(d,1)+'00.dts','03'+p+'9'+hex(d,1)+'00.dml',id,sc);},
+      const r=build('03'+p+'8'+hex(d,1)+'00.dts','03'+p+'9'+hex(d,1)+'00.dml',id,sc);
+      if(r){r.group.userData.rbPlane={radius:r.info.radius,shine:(on,o)=>shine(r.group,on,o)};}return r;},
     shape(name,list,id,scheme){return build(name,list,id,scheme);}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBModel=api;
