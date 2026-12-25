@@ -132,4 +132,3 @@ What stands between this and "finished" by the Master Rules. None of it is known
 
 18. No real phone or tablet has been used: everything ran in a browser made to behave like one. How smoothly it runs on such a device is not known.
 19. The settings a mod asks for are not honoured yet (`rulesets/xeen/OPTIONS.md`).
-20. The game's loading screen, the engine page and `docs/ENGINE-STATUS.md` still say that neither game has been played to the end. That needs new words.
