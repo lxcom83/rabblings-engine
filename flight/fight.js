@@ -11,7 +11,7 @@
    shoots in bursts when the enemy is inside 4 degrees and 380 m, its aim wandering more the worse its pilot (skill 0 to 1);
    it breaks away when an enemy sits on its tail, and pulls up when low. With no enemy in sight it keeps its place on its
    leader (lead, slot: metres right, up and back of the leader), or flies its route (points), or circles.
-     still    does not fly or shoot (a balloon on its cable)        passive  never seeks a fight: flies its route (loop: round again)
+     still    does not fly or shoot (a balloon on its cable); radius: how near a round must pass to hit (3.2 m)        passive  never seeks a fight: flies its route (loop: round again)
      gunner   a rear gunner who fires at enemies close behind      hitGround(a, b, shooter) is asked for each round's path
      onKill(victim, by)  when a plane is brought down                                     and ends the round if it says so */
 (function(root){
@@ -21,11 +21,13 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   const tracers=new THREE.LineSegments(tracerGeo,new THREE.LineBasicMaterial({color:0xffe39a}));tracers.frustumCulled=false;scene.add(tracers);
   /* the glowing head of each tracer, a few pixels across whatever the distance, so it can be followed from the cockpit */
   const headGeo=new THREE.BufferGeometry(),hpos=new Float32Array(MAX*3);headGeo.setAttribute('position',new THREE.BufferAttribute(hpos,3));const heads=new THREE.Points(headGeo,new THREE.PointsMaterial({color:0xfff2b0,size:4,sizeAttenuation:false}));heads.frustumCulled=false;scene.add(heads);
-  const smokeMat=new THREE.SpriteMaterial({color:0x333333,transparent:true,opacity:.6,depthWrite:false}),smoke=[];
+  /* smoke: soft round puffs (a radial picture drawn here), not squares */
+  const puffTex=(()=>{if(typeof document==='undefined')return null;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+  const smokeMat=new THREE.SpriteMaterial({color:0x333333,map:puffTex,transparent:true,opacity:.6,depthWrite:false}),smoke=[];
   const V=()=>new THREE.Vector3(),fwdOf=q=>new THREE.Vector3(0,0,-1).applyQuaternion(q);
   function addPlane(p,opt){const e={p,side:opt.side,model:opt.model,ai:!!opt.ai,name:opt.name||'',hp:opt.hp||24,hp0:opt.hp||24,cool:0,gcool:0,shots:0,hits:0,dead:false,fall:0,
       mind:{t:0,mode:'chase',burst:0,rest:0,err:new THREE.Vector3(),gb:0,gr:0},skill:opt.skill===undefined?.4:opt.skill,still:!!opt.still,gunner:!!opt.gunner,passive:!!opt.passive,
-      lead:opt.lead||null,slot:opt.slot||null,route:opt.route||null,loop:!!opt.loop,wp:0,sight:opt.sight||3000,ownStep:!!opt.ownStep,tag:opt.tag||''};planes.push(e);return e;}
+      lead:opt.lead||null,slot:opt.slot||null,route:opt.route||null,loop:!!opt.loop,wp:0,radius:opt.radius||3.2,sight:opt.sight||3000,ownStep:!!opt.ownStep,tag:opt.tag||''};planes.push(e);return e;}
   function fire(e,aimErr,dir){const f=dir?dir.clone().normalize():fwdOf(e.p.quat);if(aimErr)f.add(aimErr).normalize();const r=new THREE.Vector3(1,0,0).applyQuaternion(e.p.quat),u=new THREE.Vector3(0,1,0).applyQuaternion(e.p.quat);
     for(const s of dir?[0]:[-.35,.35]){const b={pos:e.p.pos.clone().addScaledVector(f,dir?3:1.5).addScaledVector(r,s).addScaledVector(u,-.05),vel:f.clone().multiplyScalar(820).addScaledVector(fwdOf(e.p.quat),e.p.speed),life:2,from:e,tracer:(e.shots++%4)===0};b.start=b.pos.clone();
       b.vel.x+=(Math.random()-.5)*6;b.vel.y+=(Math.random()-.5)*6;b.vel.z+=(Math.random()-.5)*6;bullets.push(b);}}
@@ -69,11 +71,11 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     if(!best){M.gb=0;return null;}if(M.gb<=0&&M.gr<=0){M.gb=.5+Math.random()*.6;M.gr=M.gb+1+Math.random()*1.5;}
     const at=best.p.pos.clone().addScaledVector(fwdOf(best.p.quat),best.p.speed*bd/820).sub(e.p.pos),w=.12*(1.2-e.skill);
     return at.normalize().add(new THREE.Vector3((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w));}
-  function hit(e,by,n){if(e.dead)return;e.hp-=n||1;if(by)by.hits++;if(e.hp<=0){e.dead=true;e.p.crashed=false;e.falling=true;e.by=by||null;if(by&&!by.ai)kills++;if(o.onKill)o.onKill(e,by);}}
+  function hit(e,by,n){if(e.dead)return;e.hp-=n||1;if(by)by.hits++;if(e.hp<=0){e.dead=true;e.p.crashed=false;e.falling=true;if(e.still)e.p.speed=0;e.by=by||null;if(by&&!by.ai)kills++;if(o.onKill)o.onKill(e,by);}}
   function step(dt,trigger,playerInput){
     for(const e of planes){if(e.dead&&!e.falling)continue;
       if(e.falling){/* down it goes, trailing smoke */e.p.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(fwdOf(e.p.quat),dt*1.2));e.p.pos.addScaledVector(fwdOf(e.p.quat),e.p.speed*dt);e.p.pos.y-=(20+e.fall*25)*dt;e.fall+=dt;
-        if(Math.random()<dt*20){const s=new THREE.Sprite(smokeMat.clone());s.position.copy(e.p.pos);s.scale.setScalar(6);scene.add(s);smoke.push({s,t:0});}
+        if(Math.random()<dt*20){const s=new THREE.Sprite(smokeMat.clone());if(e.still&&Math.random()<.5)s.material.color.setHex(0xff8a2a);s.position.copy(e.p.pos);s.scale.setScalar(e.still?12:6);scene.add(s);smoke.push({s,t:0});}
         if(e.p.pos.y<heightAt(e.p.pos.x,e.p.pos.z)+1){e.falling=false;if(e.model)e.model.visible=false;}
         if(e.model){e.model.position.copy(e.p.pos);e.model.quaternion.copy(e.p.quat);}continue;}
       e.cool-=dt;e.gcool-=dt;let shoot=false,inp=playerInput;
@@ -88,14 +90,14 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     let n=0;for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.life-=dt;const a=b.pos.clone();b.vel.y-=9.81*dt;b.pos.addScaledVector(b.vel,dt);
       let gone=b.life<=0||b.pos.y<heightAt(b.pos.x,b.pos.z);if(o.hitGround&&o.hitGround(a,b.pos,b.from))gone=true;
       if(!gone)for(const e of planes){if(e===b.from||e.dead)continue;const seg=b.pos.clone().sub(a),len=seg.length(),d=seg.clone().divideScalar(len||1),w=e.p.pos.clone().sub(a),t=Math.max(0,Math.min(len,w.dot(d))),c=a.clone().addScaledVector(d,t);
-        if(c.distanceTo(e.p.pos)<3.2){hit(e,b.from);gone=true;break;}}
+        if(c.distanceTo(e.p.pos)<e.radius){hit(e,b.from);gone=true;break;}}
       if(gone){bullets.splice(i,1);continue;}
       if(b.tracer&&n<MAX){/* a glowing streak 40 m long behind the round, never reaching back past the gun's muzzle */
         const back=Math.min(40,b.pos.distanceTo(b.start)),t0=b.pos.clone().addScaledVector(b.vel.clone().normalize(),-back);pos.set([t0.x,t0.y,t0.z,b.pos.x,b.pos.y,b.pos.z],n*6);hpos.set([b.pos.x,b.pos.y,b.pos.z],n*3);n++;}}
     tracerGeo.setDrawRange(0,n*2);tracerGeo.attributes.position.needsUpdate=true;headGeo.setDrawRange(0,n);headGeo.attributes.position.needsUpdate=true;
     for(let i=smoke.length-1;i>=0;i--){const s=smoke[i];s.t+=dt;s.s.scale.setScalar(6+s.t*8);s.s.material.opacity=Math.max(0,.6-s.t*.15);if(s.t>4){scene.remove(s.s);s.s.material.dispose();smoke.splice(i,1);}}
     const me=planes.find(q=>!q.ai);if(me&&me.dead)over='lost';else if(planes.filter(q=>me?q.side!==me.side:q.ai).every(q=>q.dead&&!q.falling))over='won';}
-  function clear(){for(const s of smoke){scene.remove(s.s);s.s.material.dispose();}smoke.length=0;bullets.length=0;scene.remove(tracers);tracerGeo.dispose();scene.remove(heads);headGeo.dispose();heads.material.dispose();tracers.material.dispose();}
+  function clear(){for(const s of smoke){scene.remove(s.s);s.s.material.dispose();}smoke.length=0;bullets.length=0;scene.remove(tracers);tracerGeo.dispose();scene.remove(heads);headGeo.dispose();heads.material.dispose();tracers.material.dispose();if(puffTex)puffTex.dispose();}
   return {addPlane,step,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit,setGround(f){o.hitGround=f;},set onKill(f){o.onKill=f;},get onKill(){return o.onKill;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyFight=api;

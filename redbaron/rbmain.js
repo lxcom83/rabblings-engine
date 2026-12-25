@@ -130,7 +130,7 @@ async function fly(){SND.start();SND.load(FILES);const id=+$('plane').value,mapF
   if(fight){fight.clear();for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];fight=null;}
   fight=RabFlyFight.create(THREE,scene,{heightAt:world.t.heightAt});const mine=fight.addPlane(me,{side:SIDE(id),name:NAMES[id]});mine.ownStep=true;
   /* a plane flown by the shared AI, for missions: its model, its propeller, its place in the fight */
-  const spawn=(k,o)=>{const pl=RabRBFly.plane(SPECS[k]||null);pl.pos=o.pos.clone();pl.quat=o.quat.clone();const r2=MODEL.plane(k,{detail:1});let g=null;
+  const spawn=(k,o)=>{const pl=RabRBFly.plane(SPECS[k]||null);pl.pos=o.pos.clone();pl.quat=o.quat.clone();const r2=o.shape?MODEL.shape(o.shape+'8000.dts',o.shape+'9000.dml',0,'00'):MODEL.plane(k,{detail:1});let g=null;
    if(r2){g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});}return fight.addPlane(pl,Object.assign({},o,{side:o.side||SIDE(k),model:g,ai:true,name:o.name||NAMES[k]}));};
   if(mission){mission.end();mission=null;}if(MIS)MIS.hide();const kindV=$('mission').value;
   if(window.RabRBMission&&RabRBMission.wants(kindV)){const data=await RabRBMission.load(async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;},FILES);
@@ -193,5 +193,5 @@ let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 scene.add(camera);loop();
-window.rb={set pitY(v){PIT_Y=v;},get fight(){return fight;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera};
+window.rb={set pitY(v){PIT_Y=v;},get fight(){return fight;},get mission(){return mission;},set paused(v){paused=v;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera};
 })();

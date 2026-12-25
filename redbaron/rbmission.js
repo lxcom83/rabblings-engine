@@ -76,7 +76,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   const roleOf=new Map();for(const sq of data.squadrons)for(const p of sq.planes){const r=roleOf.get(p.plane)||{fighter:0,two:0};if(sq.role==='fighter')r.fighter++;else r.two++;roleOf.set(p.plane,r);}
   const isFighter=id=>{const r=roleOf.get(id);return r?r.fighter>=r.two:!!(ctx.specs[id]&&ctx.specs[id].top>105);};
   const flyable=id=>id!==17&&id!==18&&id!==41&&ctx.has(id)&&ctx.specs[id]&&ctx.specs[id].top>60;
-  let mine=null;{const c=[];for(const sq of data.squadrons){if(sq.side!==mySide)continue;for(const sp of sq.planes){if(sp.plane!==ctx.myId)continue;for(let d=sp.from;d<=sp.to;d+=10){const b=C.baseOn(sq,d),a=b!=null&&aeros.get(b);if(a&&inMap(a.p,500))c.push({sq,day:d,aero:a});}}}
+  let mine=null;{const c=[];for(const sq of data.squadrons){if(sq.side!==mySide)continue;for(const sp of sq.planes){if(sp.plane!==ctx.myId)continue;for(let d=sp.from;d<=Math.min(sp.to,C.day(1918,11,11));d+=10){const b=C.baseOn(sq,d),a=b!=null&&aeros.get(b);if(a&&inMap(a.p,500))c.push({sq,day:d,aero:a});}}}
     if(c.length)mine=pick(c);}
   let day=mine?mine.day:null;
   if(day==null){const sv=data.service.filter(s=>s.plane===ctx.myId);day=sv.length?Math.round((sv[0].from+sv[0].to)/2):C.day(1917,6,1);}
@@ -130,7 +130,8 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
       enemy(foeFighters,3,at,facing([at.x,at.z],[P.x,P.z]),{sight:5000});};}
   else if(kind==='balloon'){const f=along(F0,2000),B=into(f,foeSide,3000);M.target={name:'',p:B};
     const bid=foeSide==='german'?18:41,n=1+(rnd()<.4?1:0);for(let i=0;i<n;i++){const p=[B[0]+i*700,B[1]+i*300],q=new T.Quaternion();
-      const e=ctx.spawn(bid,{pos:air(p,420),quat:q,side:foeSide,still:true,hp:20,name:ctx.names[bid]||'Balloon'});if(e){e.cable=true;M.balloons.push(e);}}
+      /* the balloon's own shape (08 07 an Allied one, 08 08 a German one), its strength and size from OBJDAT.DAT */const od=data.objects&&data.objects.get(8,foeSide==='german'?8:7),bx=od?od.box:[-21,-45,-20,21,30,13];
+      const e=ctx.spawn(bid,{pos:air(p,420),quat:q,side:foeSide,still:true,hp:Math.round((od?od.strength:2000)/FM.ROUND),radius:Math.max(bx[3]-bx[0],Math.abs(bx[4]-bx[1]))*.3048*.42,shape:foeSide==='german'?'0808':'0807',name:ctx.names[bid]||'Balloon'});if(e){e.cable=true;M.balloons.push(e);}}
     const g=[[B[0]-900,B[1]-900],[B[0]+900,B[1]-900],[B[0]+900,B[1]+900],[B[0]-900,B[1]+900]].map(p=>air(p,900));
     enemy(foeFighters,1+(rnd()<.5?1:0),g[0].clone(),facing(B,f),{route:g,loop:true,sight:2500});startAt=behind(B,f,2500);startTo=B;}
   else{/* ground attack: a landmark of the kind asked for, on their side, near the front */const want=ctx.target==null?3:ctx.target;
