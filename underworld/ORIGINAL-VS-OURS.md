@@ -660,6 +660,32 @@ How: UW2.EXE is a plain program with Borland overlays after it (the "FBOV" block
   4. The final coverage check.
 - Ways that work: everything in the seventeenth pass's last line still holds. For the debugger: `python3 /tmp/underworld/u/d2.py x y z yaw levelindex "seg:off seg:off" stops prefix seconds` (root segments as in the file, e.g. 15b5:09a7 the fighting step, 22fc:1A4C a creature's blow just before the roll, 22fc:0B4C the damage after armour; BPM="5539" in the environment breaks on a data byte changing, HOLD=w holds a key); it starts its own Xvfb :33 and tmux session uw33 and closes both. `python3 /tmp/underworld/u/x.py f <file offset>` disassembles a routine with overlay calls resolved, `x.py x <offset>` lists its callers. Under the debugger the game runs slowly and creatures get two turns a frame; time things by the game clock (player block + 0x369), never by the wall clock. `python3 /tmp/underworld/u/of2.py name x y z yaw levelindex saves gap` times a fight in the original; `python3 /tmp/underworld/u/ofight2.py x y z yaw levelindex seconds gap tries [-v]` the same in ours (restart the page server first with t/rs.sh after changing code).
 
+## Nineteenth pass (26 December 2026): the first game's creature turn, senses and reach, read from UW.EXE
+
+How: UW.EXE read from the file as UW2.EXE was (header 0x3200, so a root address seg:off is at 0x3200 + seg x 16 + off; /tmp/underworld/u/x1.py with EXE=/home/claude/dos/UW/UW.EXE), finding the second game's routines by their byte patterns. Not run under the debugger this pass.
+
+| What | The original (UW.EXE, file offsets) | Ours before | Now |
+|---|---|---|---|
+| How long a turn is | the same turn clock as the second game: timer ticks / 16 (0x31016) feed a 4-bit clock (0x1C518); a creature's next turn is its byte 0x0A + the low three bits of byte 0x14 (0x1B8C8), and the fighting step (0x197AF) sets 4 (0x19A87, 0x19AD7): 0.25 s a turn. The swing is as the fourteenth pass read it (blow when the counter stands at 4, then at once ready: 0x1B687), so a blow comes every 9 turns on average, 2.25 s | 0.155 s, fitted in the fourteenth pass to timings that counted the saves' own 3.5 s as fight time | Fixed: creature_tick 0.25 (uw1 rules.yaml) |
+| Reach and standing distance | as the second game: under 10 eighths (0x195EA, 0x19A01), backs off under 7 (0x19814), closes in over 9 (0x198D9) | 1.05 squares, back off under 0.5 | Fixed: 1.25, 0.875, 1.125 |
+| Senses | the same test as the second game's (0x1A99B: hearing and sight halves of table byte 0x1E, the player's noise and visibility in his entry's byte 0x1D, facing within one eighth, the awareness roll at 0x19360, noise 13 - Sneak / 3 and visibility 15 - Sneak / 5 at 0x7DEA4) | within 8 squares, in the three eighths ahead (the width a guess) | Fixed: the second game's notice2 now runs in both |
+| Where a blow lands, own side | the same target finder (0x24876, 5 eighths ahead) and the same throwing away of a blow on a creature of its own side (0x2521C) | any creature in reach struck | Fixed in outline: lands2 in both games |
+| Kin joining, far creatures, goal 8 to goal 4 | present as in the second game (the 2 s test at 0x1BA71, the 10-square skip at 0x1B226, 0x192C0) | - | not changed |
+
+Re-timed in ours (vitality every 3.5 s): level 4's skeletons from 39.5, 3.5: 35, 31, 29, 29, 25, 22 and 35, 34, 33, 29, 29, 25 (the original by its own clock: 25 at 6.8 s, 22 at 10.3, 22 at 14.0, 15 at 17.4), a third try the skeleton did not notice in 21 s; level 2's skeletons from 22.5, 5.5: no loss for 7 s then 34, 30, 26 by 17.5 s, a second try no loss in 21 s (the original: none until about 12 s, 9 lost by 20.5 s). So ours is now a little slow on level 4 where it was too fast; not timed again in the original this pass.
+
+#### Nineteenth pass: where this stopped (for the next agent)
+
+- Done: the first game's turn length (0.25 s, read), reach, standing distance, senses and landing rule brought in line with the program; both games now share notice2, senses and lands2 in game.js; the first game keeps its own swing (fightTick) and the second its own (fightTick2).
+- Not done, from the creature list, in order:
+  1. Creatures that shoot or cast, both games. Second game: the goal 9 handler 0x197D9 and the attack handler 0x18ED2 call 0x1954A, 0x195D3 (spell) and 0x1970E (missile, when table byte 0x20 >> 5 is 1) when out of reach; these start picture state 6, and in the creature's turn (0x1AE18) the shot or spell leaves when the counter stands at 3 (spell by the record's byte 0x19 bits 2-3 into table bytes 0x29..; missile by table byte 0x20), ending at the picture's last frame as a blow does. The three starters were not read (what chance, what range). First game: state 0x0D at 0x1B742, counter 4. Ours still uses a fixed pause (creature_pause x 2) and its own list of casters.
+  2. Kin joining by hearing: second game 0x1B108 (a creature of the struck one's race, table byte 9, within 2 s of the blow and nearer the place than its hearing in squares, x + y, turns hostile and comes); ours keeps 5 squares in anger().
+  3. Noise dying away one step each 8 frames (0x331A5) and + 4 on a loud act (the caller's flag at 0x33153; which acts was not read).
+  4. Giving up the chase: the target check 0x1B682 and the handler 0x18ED2 from 0x19056 (further than 16 eighths, goal back to 4); wandering before noticing: 0x18815.
+  5. What a blow's collision picks among several things (0x2AD4E, 0x25C3C) and blows on doors and things (damage through 0x27C67).
+  6. A timed check of the first game's fights in the original by its own clock with the new 0.25 s (levels 2, 4 and 7), since ours is now on the slow side on level 4.
+- Then the playthrough list as in the eighteenth pass's handoff (talks in worlds 2-9, pack places, "no space to drop", levers on levels 25 and 33, the first game's Smite Undead wand, worlds 2-9 re-check, the leftovers, the final check).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

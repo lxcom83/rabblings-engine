@@ -399,10 +399,11 @@ class Game{
      each it starts a swing one time in four (choosing its attack by the creature's three chances), and otherwise winds up, its
      blow strength (the top four bits of its word at 0x0F) going up by one, to 15 at most. A swing lands on the fifth tick after
      it starts, with the strength from the table below, and the strength goes back to 0. So the wait between blows is not fixed:
-     on average 9 ticks, and the longer a creature waits the harder it hits. The tick's length is ours (creature_tick, fitted
-     to the level 7 gazer's blows in the original, about one each 1.4 s) */
+     on average 9 ticks, and the longer a creature waits the harder it hits. The tick is 0.25 s, read from UW.EXE in the
+     nineteenth pass (the same sixteenth-second turn clock as the second game: 0x1C518, 0x1B8C8, the 4 at 0x19A87); the earlier
+     0.155 s was fitted to timings that counted the saves' own time */
   fightTick(n,m){if(this.G.uw2)return this.fightTick2(n,m);if(n.swing!==undefined){if(n.swing<4){n.swing++;return;}const a=n.swingA,q=BLOW[n.wind||0];n.swing=undefined;n.wind=0;
-      if(this.dist(n)<this.R.combat.creature_reach&&Math.abs(n.fz-this.P.z)<.9)this.strikePlayer(n,m,a,q);return;}
+      if(this.lands2(n))this.strikePlayer(n,m,a,q);return;}   /* where it lands: as the second game (UW.EXE 0x24876, 0x2521C) */
     if(rnd(4)===0){const a=this.pickAttack(m);if(!a)return;n.swing=0;n.swingA=a;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
     else n.wind=Math.min(15,(n.wind||0)+1);}
   /* the second game's swing, read from UW2.EXE (the fighting step at file offset 0x190F7, the swing in the creature's turn at
@@ -741,7 +742,7 @@ class Game{
       if(n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
       if(/^attack/.test(n.act)){if(n.t>.7){n.act='ready';n.t=0;}continue;}
       const hostile=n.npc.attitude===0||n.npc.goal===5||n.npc.goal===9;n.look=(n.look||0)-dt;
-      if(this.G.uw2&&n.look<=0&&!(n.hunting>0)&&!(n.hurt>0)){n.look=C.creature_tick;   /* the second game: its own senses, one test a turn (see notice2) */
+      if(n.look<=0&&!(n.hunting>0)&&!(n.hurt>0)){n.look=C.creature_tick;   /* both games: the original's senses, one test a turn (see notice2; UW.EXE has the same test at file offset 0x1A99B) */
         const k=hostile?this.notice2(n):0;n.seen=k===1;if(n.seen){this.ui.sound('notice');n.hunting=6;n.lx=P.x;n.ly=P.y;}else if(k===2&&rnd(2)===0){n.wx=P.x;n.wy=P.y;n.wait=4;}}
       if(n.look<=0){n.look=.4+Math.random()*.3;const st=this.on('stealth'),r=C.notice-P.skills.sneak/6-st*1.6;/* the first game: a creature not yet after you notices you only ahead of it (DOSBox, level 2: the two skeletons at 22, 4
            facing east, the player beside them to the north, took some 10 s to start, as they wandered round; level 4's skeleton facing
@@ -753,7 +754,7 @@ class Game{
       else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
         const caster=m.intelligence>=20&&/mage|human|gazer|liche|Tyball|brain|imp/i.test(m.name+(n.npc.whoami===231?'Tyball':''));
         if(d<reach&&Math.abs(n.fz-P.z)<.9){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}}if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
-          if(this.G.uw2){if(n.swing!==undefined);else if(d<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d>1.125){tx=P.x;ty=P.y;go=.4;}}else if(d<.5){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}}
+          /* the first game the same (UW.EXE 0x19814, 0x198D9) */if(n.swing!==undefined);else if(d<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d>1.125){tx=P.x;ty=P.y;go=.4;}}
         else{if(caster&&n.seen&&n.cool<=0&&d<7){n.cool=C.creature_pause*2;n.act='attack2';n.t=0;const a=Math.atan2(P.x-n.fx,P.y-n.fy)+(Math.random()-.5)*.12;this.shoot({x:n.fx+Math.sin(a)*.3,y:n.fy+Math.cos(a)*.3,z:n.fz+.5,yaw:a,pitch:Math.atan2(P.z+.45-n.fz-.5,d),speed:4.5,power:6+m.level,picture:m.level>14?'fire':'magic',from:n});continue;}tx=n.lx;ty=n.ly;go=1;}}
       else{/* wander near home, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;if(!still){n.wait=(n.wait||Math.random()*5)-dt;if(n.wait<=0){n.wait=2+Math.random()*6;if(Math.random()<.6){n.wx=n.npc.xhome+.5+(Math.random()-.5)*5;n.wy=n.npc.yhome+.5+(Math.random()-.5)*5;}else n.wx=undefined;}if(n.wx!==undefined&&Math.hypot(n.wx-n.fx,n.wy-n.fy)>.3){tx=n.wx;ty=n.wy;go=.45;}}}
       if(go){const a=Math.atan2(tx-n.fx,ty-n.fy)+(n.dizzy>0?(n.dizzy-=dt,Math.sin(n.t*3)*1.5):0)+(n.side||0),st=sp*go*dt;n.face=a;const q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
