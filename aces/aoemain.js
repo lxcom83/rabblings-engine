@@ -58,7 +58,7 @@ function buildWorld(side,plan){const tab=RabAces.table(FILES.get('aw1.tbl')),tpl
   const R=plan?60000:120000,F=plan?plan.focus.concat([base]):[base],bb=[Math.min(...F.map(p=>p.x))-R,Math.min(...F.map(p=>p.y))-R,Math.max(...F.map(p=>p.x))+R,Math.max(...F.map(p=>p.y))+R];
   const G=RabAces.ground(W,tab,tpl,{pal:PAL,THREE,cell:2000,chunk:8,size:128,bounds:bb}),near=it=>plan?F.some(p=>Math.hypot(it.x-p.x,it.y-p.y)<20000):Math.hypot(it.x-base.x,it.y-base.y)<=60000;
   /* the shared ground in pieces (flight/land.js): pieces near enough are drawn, a few draws in all; unlit, the ground's colours as the game's palette has them */
-  const land=RabFlyLand.build(THREE,Object.assign({},G,{chunk:G.chunkLand,unlit:true,skirt:0,alpha:true})),group=new THREE.Group();land.group.position.set(G.origin[0],0,-G.origin[1]);group.add(land.group);
+  const land=RabFlyLand.build(THREE,Object.assign({},G,{chunk:G.chunkLand,unlit:true,skirt:0,alpha:true})),group=new THREE.Group();land.group.position.set(G.origin[0],0,-G.origin[1]);group.add(land.group);land.runways=RabAces.runways?RabAces.runways(G):[];
   const made=new Map(),stand=[];let count=0;
   for(const it of G.hills){if(!near(it))continue;let g=made.get(it.shape);if(g===undefined){let sh=null;try{sh=tab.shape(it.shape);}catch(e){}g=sh&&sh.levels.length?RabAcesModel.build(THREE,sh,{pal:PAL,shades:SHADES}):null;made.set(it.shape,g);}
     if(!g)continue;const c=g.clone();c.position.set(it.x,it.z,-it.y);c.rotation.y=it.heading*Math.PI/180;group.add(c);count++;

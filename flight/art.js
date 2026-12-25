@@ -12,6 +12,7 @@
      RabFlyArt.dome(THREE)          a sky picture (a panorama made to wrap round) on a dome around the camera:
                                      dome.userData.use(name) -> that sky's settings once its picture is in (loaded on first use);
                                      dome.userData.turn(sunDir) turns it so its sun stands where the game's sunlight comes from
+     RabFlyArt.runways(THREE, rects, o) concrete laid over a map's runways (the runway pictures), as a group
      RabFlyArt.cloudLayer(THREE)    a layer of drifting cloud over the map: layer.userData.update(camera, dt, fogColour),
                                      layer.userData.style(sky settings) */
 (function(root){
@@ -61,6 +62,23 @@ vec3 rabArt(vec3 col,vec2 p,float dist,float t){
   r=pow(r,vec3(1.6));float k=texture2D(uArtGrain,p/9.).g/.37;r*=mix(1.,k,n1*.35*(1.-smoothstep(60.,600.,dist)));
   return col*clamp(r,vec3(.25),vec3(2.2));}`;
 
+/* concrete over the runways: rects [{x, y, len, wid, ang}] in the map's metres (x east, y north; the world's z is -y). Each strip
+   is the runway picture repeated along it (one picture a width), with the runway-end picture at each end of a strip long enough
+   to be a runway; drawn just above the flat ground, in two draws. -> a group, unlit (the Aces ground is), with its own fog */
+let RW=null;
+function runways(THREE,rects,o={}){if(!RW&&THREE.TextureLoader&&root.document){const L=new THREE.TextureLoader();RW={};for(const k of ['runway','runway-end']){const t=L.load(BASE+k+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;RW[k]=t;}}
+  const body={p:[],u:[]},end={p:[],u:[]},y0=o.y||.08;
+  const quad=(B,r,s0,s1,v0,v1,y)=>{const c=Math.cos(r.ang),s=Math.sin(r.ang),hw=r.wid/2,pt=(a,b)=>{const X=r.x+c*a-s*b,Y=r.y+s*a+c*b;return [X,y,-Y];};
+    const A=pt(s0,-hw),Bp=pt(s1,-hw),C=pt(s1,hw),D=pt(s0,hw);B.p.push(...A,...Bp,...C,...A,...C,...D);
+    B.u.push(1,v0, 1,v1, 0,v1, 1,v0, 0,v1, 0,v0);};
+  for(const r of rects){const h=r.len/2,runway=r.wid>=45&&r.len>=r.wid*6;quad(body,r,-h,h,0,r.len/r.wid,y0);
+    if(runway){quad(end,r,h-r.wid,h,0,1,y0+.04);quad(end,r,-h+r.wid,-h,0,1,y0+.04);}}
+  const g=new THREE.Group();g.name='rab-runways';
+  for(const [B,k] of [[body,'runway'],[end,'runway-end']]){if(!B.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));
+    const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:RW?RW[k]:null,color:o.colour||0xd8d8d8,polygonOffset:true,polygonOffsetFactor:-2-(k==='runway-end'?2:0),polygonOffsetUnits:-2}));m.renderOrder=1;m.userData.noShadow=true;g.add(m);}
+  g.userData.tint=c=>{for(const m of g.children)m.material.color.copy(c).multiplyScalar(.85);};
+  return g;}
+
 const VERT='varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}';
 function dome(THREE){const u={uSky:{value:null},uTurn:{value:0},uShow:{value:0}};let cur=null,sunU=.5;
   const FRAG=`varying vec3 d;uniform sampler2D uSky;uniform float uTurn,uShow;
@@ -87,6 +105,6 @@ void main(){if(uShow<.5)discard;vec3 c=texture2D(uC,vW.xz/uTile+uOff).rgb;float 
   m.userData.style=o=>{if(!o)return;m.position.y=o.height;u.uTint.value.setRGB(o.cloud[0],o.cloud[1],o.cloud[2]);u.uCover.value=o.cover;};
   return m;}
 
-const api={textures,sky,SKIES,MEAN,groundGLSL,dome,cloudLayer,BASE};
+const api={textures,sky,SKIES,MEAN,groundGLSL,dome,cloudLayer,runways,BASE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyArt=api;
 })(typeof window!=='undefined'?window:globalThis);

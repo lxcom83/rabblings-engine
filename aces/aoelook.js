@@ -69,6 +69,9 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
     ATM.show(S,sky);
     if(!sky)ATM.restore(scene);}
   const U=S.U;
+  /* the Rabblings ground lays our own concrete over the runways (flight/art.js), beside the map, not in it */
+  if(ground&&!S.rw&&root.RabFlyArt&&root.document&&land.runways&&land.runways.length&&land.group.parent){S.rw=RabFlyArt.runways(THREE,land.runways);land.group.parent.add(S.rw);}
+  if(S.rw){S.rw.visible=ground;if(ground)S.rw.userData.tint(U.tint.value);}
   if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);U.sun.value.set(L.sun.dir[0],L.sun.dir[1],L.sun.dir[2]).normalize();U.sunC.value.set(L.sun.colour).multiplyScalar(L.sun.power);
     /* the map's colours carry their own light: the sky only warms or cools them a little */
     const t=new THREE.Color(L.ambientColour).multiplyScalar(L.ambient).add(new THREE.Color(L.sun.colour).multiplyScalar(L.sun.power*Math.max(0,L.sun.dir[1]))),k=(t.r+t.g+t.b)/3||1;U.tint.value.setRGB(.55+.45*t.r/k,.55+.45*t.g/k,.55+.45*t.b/k);}

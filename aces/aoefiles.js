@@ -153,6 +153,14 @@ function placed(w,tpl){const out=w.objects.map(o=>({shape:o.shape,x:o.x,y:o.y,z:
     for(const o of T.objects)out.push({shape:o.shape,x:pl.x+o.x*c-o.y*s,y:pl.y+o.x*s+o.y*c,z:pl.z+o.z,heading:pl.heading+o.heading,place:pl.type});}
   return out;}
 
+/* the runways: the concrete strips of the airbases' runway shapes (bs_rnwy*, colour 96, four corners), each as a rectangle
+   {x, y (its middle, metres), len, wid, ang (radians, the long side from east towards north)}, for a look that lays its own
+   concrete over them */
+function runways(G){const out=[];for(const p of G.polys){if(!/rnwy/.test(p.shape||'')||p.line||p.colour!==96||p.P.length!==8)continue;const P=p.P;
+  const e=(i,j)=>[P[j*2]-P[i*2],P[j*2+1]-P[i*2+1]],a=e(0,1),b=e(1,2),la=Math.hypot(...a),lb=Math.hypot(...b),L=la>=lb?a:b,len=Math.max(la,lb),wid=Math.min(la,lb);
+  if(wid<4||len<wid*1.5)continue;out.push({x:(P[0]+P[2]+P[4]+P[6])/4,y:(P[1]+P[3]+P[5]+P[7])/4,len,wid,ang:Math.atan2(L[1],L[0])});}
+  return out;}
+
 /* ---------- the ground ---------- */
 /* The game's ground is flat. Its sea is polygons (the lm and tile shapes), and so are fields, towns, runways, roads and
    rivers; the land itself is whatever they leave. Here they are drawn into squares of picture for RabFlyGround:
@@ -166,7 +174,7 @@ function ground(w,tab,tpl,o){o=o||{};const cell=o.cell||4000,chunk=o.chunk||8,si
     const sea=/^(lm|tile)/.test(sh.name);
     for(const N of L.nodes)for(const F of N.faces){if(F.v.length<2)continue;const P=[];let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;
       for(const v of F.v){const px=N.pts[v*3]*u,py=N.pts[v*3+1]*u,X=it.x+px*c-py*s,Y=it.y+px*s+py*c;P.push(X,Y);if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;}
-      polys.push({layer:sh.layer,colour:F.colour,line:F.v.length===2,sea,P,x0,y0,x1,y1});
+      polys.push({layer:sh.layer,colour:F.colour,line:F.v.length===2,sea,P,x0,y0,x1,y1,shape:sh.name});
       if(sea&&sh.shift<10){if(x0<bx0)bx0=x0;if(y0<by0)by0=y0;if(x1>bx1)bx1=x1;if(y1>by1)by1=y1;}}}
   polys.sort((p,q)=>q.layer-p.layer);   /* the larger layers lie underneath: sea 6, fields and roads 5, runways 4, rivers 3, towns 2 and 1 */
   const B=o.bounds||[bx0,by0,bx1,by1],span=cell*chunk,n=Math.max(1,Math.ceil((B[2]-B[0])/span))*chunk,nd=Math.max(1,Math.ceil((B[3]-B[1])/span))*chunk,ox=B[0],oy=B[1];
@@ -316,6 +324,6 @@ function sounds(files,Sci){Sci=Sci||root.RabSci||require('../audio/sci.js');cons
     for(const c of cs){if(c.tag!=='DAT')continue;const id=D.U16(c.data,0);try{out.named.set(names.get(id)||String(id),{id,from:k,flags:[c.data[2],c.data[3]],sound:Sci.readSound(D.packed(c.data.subarray(4)))});}catch(e){}}}
   return out;}
 
-const api={sounds,gauges,targets,mission,histories,sentences,textList,nameList,date,dayOf,PLACE_KINDS,MISSION_KINDS,SERVICES,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
+const api={runways,sounds,gauges,targets,mission,histories,sentences,textList,nameList,date,dayOf,PLACE_KINDS,MISSION_KINDS,SERVICES,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAces=api;
 })(typeof window!=='undefined'?window:globalThis);
