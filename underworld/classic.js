@@ -132,7 +132,8 @@ class Classic{
   /* which of the original's pointers: the thing in the hand, the map's quill, the nine in the 3D window, or the cross */
   cursorPic(){const L=this.L,C=L.cursor,m=this.ms;if(!C||!m)return null;const O=this.G.gr('OBJECTS'),P=this.G.gr('CURSORS');
     if(this.hand)return O[this.hand.id];if(this.mapView)return P[C.map];
-    const g=this.page.game&&this.page.game();if(!this.G.uw2&&g&&g.holding&&O[g.holding.id])return O[g.holding.id];   /* "Use key on what?": the first game's pointer is the key until it is used (DOSBox) */
+    const g=this.page.game&&this.page.game();if(!this.G.uw2&&g&&g.holding&&O[g.holding.id])return O[g.holding.id];
+    if(!this.G.uw2&&g&&g.aiming)return P[9];   /* a spell or wand waiting for its mark: the red target ring (DOSBox: Magic Arrow cast, and its wand used) */   /* "Use key on what?": the first game's pointer is the key until it is used (DOSBox) */
     /* with Get, Look or Use lit the first game's pointer is the red cross everywhere: window, scroll, body panel and icons (DOSBox, levels 1 and 7) */
     if(!this.G.uw2&&!this.talkOn&&!this.opt&&['get','look','use'].includes(this.mode))return P[11];
     const [vx,vy,vw,vh]=L.view;if(!this.talkOn&&!this.opt&&m.x>=vx&&m.x<vx+vw&&m.y>=vy&&m.y<vy+vh){
@@ -159,7 +160,7 @@ class Classic{
   /* ---------- drawing ---------- */
   /* ---------- the map, which fills the whole screen as in the original ---------- */
   mapOpen(){if(!this.L.map)return false;this.mapView=true;this.mapSeed=(Math.random()*4294967296)>>>0;this.hide3d(true);return true;}
-  mapClose(){if(!this.mapView)return;this.mapView=false;this.hide3d(false);}
+  mapClose(){if(!this.mapView)return;this.mapView=false;this.hide3d(false);if(!this.G.uw2)this.lines=[];}   /* the first game's scroll is empty when the map is closed (DOSBox: the map used from the shoulder, then Escape) */
   hide3d(h){const V=this.page.view();if(V&&V.V&&V.V.canvas)V.V.canvas.style.visibility=h?'hidden':'';const a=document.getElementById('arm');if(a)a.style.visibility=h?'hidden':'';}
   drawMap(g){const G=this.G,M=this.L.map,S=this.S,L=g.L,P=g.P,seen=P.seen[g.no]||{},bg=G.bitmap(M.bg);S.pal=G.pals[M.pal]||G.pal;S.bitmap(bg);if(!L)return;
     const B=bg.px,X=x=>M.x+x*M.s,Y=y=>M.y+(63-y)*M.s,seed=this.mapSeed|0,r=(k)=>{let h=((k^seed)*2654435761)>>>0;h^=h>>>15;h=(h*2246822519)>>>0;h^=h>>>13;return h%3;};

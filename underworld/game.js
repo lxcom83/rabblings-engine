@@ -185,25 +185,38 @@ class Game{
     if(o.id===353||o.id===354){o.flags=(o.flags+1)&7;o.tex=(o.tex&~7)|o.flags;}else if(o.id>=368)o.id^=8;
     // The first game says nothing when a switch is used (checked on DOSBox: a pull chain and a button on level 1 change state and picture, and their door opens, with no line in the scroll)
     if(this.G.uw2)this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.flipping=true;try{this.fire(o,T_USE);}finally{this.flipping=false;}return true;}
-  read(o){const t=o.link>=512?this.G.text.get(3,o.link-512):'';const e=o.enchant?this.enchantOf(o):null;
-    if(e&&e.spell&&o.id>=304){this.say('You read the '+(this.R.obj.get(o.id)||{}).name+': '+e.name+'.');this.effect(e.spell,{free:true});this.consume(o);return true;}
+  /* the first game (DOSBox, from the pack): a spell scroll is used up with no words, its spell begins (Daylight: the sun among
+     the spell pictures); a scroll or a book with writing says "You read the scroll..." (or book) and then its text, in the
+     scroll at the bottom, not in a page of its own. Classic does the same; the Rabblings view keeps ours' words and book page */
+  read(o){const t=o.link>=512?this.G.text.get(3,o.link-512):'';const e=o.enchant?this.enchantOf(o):null,cl=!this.G.uw2&&this.ui.classic&&this.ui.classic();
+    if(e&&e.spell&&o.id>=304){if(!cl)this.say('You read the '+(this.R.obj.get(o.id)||{}).name+': '+e.name+'.');this.consume(o);if(cl&&this.needsMark(e.spell)){this.aiming={spell:e.spell};this.ui.changed('aim');return true;}this.effect(e.spell,{free:true});return true;}
+    if(cl&&t&&o.id>=304&&o.id<320){this.say('You read the '+((this.R.obj.get(o.id)||{}).name||'scroll')+'...');this.say(t);this.fire(o,T_LOOK);return true;}
     if(this.ui.book&&t.length>60)this.ui.book(this.describe(o),t);else this.say(t||this.describe(o));this.fire(o,T_LOOK);return true;}
   eat(o,c){const P=this.P,S=this.R.survival,uw2=this.G.uw2;let n=c.nutrition||10;if(P.hunger+Math.max(0,n)>S.hunger_max+20){this.say(this.t1(uw2?140:126));return false;}
     if(c.use==='drink'||n<0){this.say(c.name.includes('water')?this.t1(uw2?252:237):c.name.includes('ale')?this.t1(uw2?254:239):this.t1(uw2?253:238));P.hunger=clamp(P.hunger+Math.max(4,n),0,S.hunger_max);}
     else{P.hunger=clamp(P.hunger+n,0,S.hunger_max);const e=this.enchantOf(o);if(e&&e.spell)this.effect(e.spell,{free:true});/* the first game: "That loaf of bread tasted pretty good." (DOSBox, level 1, the loaf at 3, 34 eaten from the pack; hunger 192 to 208, its nutrition 16); ours said "The" */this.say((uw2?'The ':'That ')+c.name+(uw2?' '+this.t1(187+clamp(Math.floor(o.quality/13),0,4)):' '+this.t1(172+clamp(Math.floor(o.quality/13),0,4))));}
     return this.consume(o);}
-  magicItem(o,c){const e=this.enchantOf(o),uw2=this.G.uw2;if(c.use==='potion')this.say(this.t1(uw2?255:240));else this.say(this.t1(uw2?230:215));
-    if(c.use==='wand'){const s=this.kids(o).find(k=>k.id===288);if(s){if(s.quality<=0){o.id+=4;this.say(this.t1(uw2?139:125));this.ui.changed('inv');return true;}s.quality--;}}
+  /* the first game (DOSBox, things put in the pack by editing the save): a potion says "You quaff the potion in one gulp." and
+     nothing more unless its spell has its own words; a wand says nothing and, with a spell that needs a mark (Magic Arrow), turns
+     the pointer into the target and takes its charge only when the right button is pressed in the window (22 to 21). Classic does
+     the same; the Rabblings view keeps ours' "You attempt to use the wand." and fires at once */
+  magicItem(o,c){const e=this.enchantOf(o),uw2=this.G.uw2,cl=!uw2&&this.ui.classic&&this.ui.classic();if(c.use==='potion')this.say(this.t1(uw2?255:240));else if(!cl)this.say(this.t1(uw2?230:215));
+    if(c.use==='wand'){const s=this.kids(o).find(k=>k.id===288);if(s&&s.quality<=0){o.id+=4;this.say(this.t1(uw2?139:125));this.ui.changed('inv');return true;}
+      if(cl&&!o.spoiled&&e&&e.spell&&this.needsMark(e.spell)){this.aiming={spell:e.spell,wand:s||null};this.ui.changed('aim');return true;}if(s)s.quality--;}
     if(o.spoiled){this.P.poison=Math.min(20,(this.P.poison|0)+10);this.ui.changed('stats');}else if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(uw2?146:132));
     return c.use==='potion'?this.consume(o):true;}
   /* the first game lights a light only where it gives light, on a shoulder or in a hand: Use on a torch lying on the floor says
      "Lights may only be used if equipped." and leaves it there (DOSBox, level 1: the torch at 26, 12). Use on an unlit light in the
-     pack puts it on a free shoulder and lights it, with no words (DOSBox: the same torch, put in the pack's first slot, went to the
+     pack puts it on a free shoulder (or hand, below) and lights it, with no words (DOSBox: the same torch, put in the pack's first slot, went to the
      left shoulder lit). Classic does the same; the Rabblings view keeps ours' help (takes it up from the floor, lights it in the pack) */
   toggleLight(o){const l=this.R.light.get(o.id);if(!l)return false;
     if(!this.G.uw2&&!l.on&&this.ui.classic&&this.ui.classic()&&!LIGHT_SLOTS.some(k=>this.P.wear[k]===o)){
-      const free=this.has(o)&&['shoulder1','shoulder2'].find(k=>!this.P.wear[k]);
-      if(!free||!this.equip(o,free)||this.P.wear[free]!==o){this.say(this.t1(123));return false;}}
+      /* from the pack, with both shoulders taken it goes to a free hand, the right one first (DOSBox: the map and the rune bag on
+         the shoulders, the torch went to the right hand, lit); with the hands full too, "Your hands are full." and it stays */
+      if(!this.has(o)){this.say(this.t1(123));return false;}
+      const free=LIGHT_SLOTS.find(k=>!this.P.wear[k]);
+      if(!free){this.say(this.t1(246));return false;}
+      if(!this.equip(o,free)||this.P.wear[free]!==o){this.say(this.t1(123));return false;}}
     if(!this.has(o)){if(l.on){o.id=l.other;this.ui.changed('things');return true;}return this.take(o);}
     if(!l.on&&o.quality<=0&&l.minutes){this.say(this.t1(this.G.uw2?138:124));return false;}
     if(this.count(o)>1){const one=this.split(o,1);one.id=l.other;this.give(one);}else o.id=l.other;this.ui.changed('inv');return true;}
@@ -256,19 +269,29 @@ class Game{
     if((this.castWait||0)>0){this.say(uw2?this.t1(11):'You are not yet ready to cast another spell.');return false;}
     const roll=P.skills.casting+die(30)-s.circle*3;this.castWait=1.2;
     if(roll<4){if(roll<0&&rnd(2)){this.say(this.t1(uw2?229:214));this.hurt(die(s.circle*2),'spell');}else this.say(this.t1(uw2?228:213));return false;}
-    P.mana-=cost;this.ui.sound('cast');this.effect(s,{});return true;}
+    P.mana-=cost;this.ui.sound('cast');
+    /* the first game: a spell that needs a mark (Magic Arrow, OJ) turns the pointer into the red target when cast, and goes off where
+       the right button is next pressed in the window; its mana is gone at the cast (DOSBox: 30 to 27). Classic does the same */
+    if(!uw2&&this.ui.classic&&this.ui.classic()&&this.needsMark(s)){this.aiming={spell:s};this.ui.changed('aim');return true;}
+    this.effect(s,{});return true;}
+  needsMark(s){return ['missile','poison','paralyse','charm','smite_undead','study'].includes(s.does);}
+  /* the mark given (Classic): aim = {yaw, pitch} through the pointer, o = the creature under it if any */
+  fireAimed(aim){const a=this.aiming;if(!a)return false;this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
+    this.effect(a.spell,{aim});return true;}
   effect(s,o){const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
-    const foe=()=>this.aimed(8);const nearby=r=>this.npcs().filter(n=>this.dist(n)<r&&this.sees(n));const undead=n=>/skeleton|ghost|ghoul|lich|spectre|haunt|reaper/.test((R.mon.get(n.id)||{}).name||'');
+    const foe=()=>o&&o.aim?(o.aim.o&&o.aim.o.npc&&this.dist(o.aim.o)<8?o.aim.o:null):this.aimed(8);const nearby=r=>this.npcs().filter(n=>this.dist(n)<r&&this.sees(n));const undead=n=>/skeleton|ghost|ghoul|lich|spectre|haunt|reaper/.test((R.mon.get(n.id)||{}).name||'');
     switch(s.does){
-      case 'heal':P.hp=Math.min(P.maxhp,P.hp+s.power);this.ui.flash('#40c060');break;
-      case 'mana':P.mana=Math.min(P.maxmana,P.mana+s.power);this.ui.flash('#4060ff');break;
+      case 'heal':P.hp=Math.min(P.maxhp,P.hp+(s.power_range?s.power_range[0]+rnd(s.power_range[1]-s.power_range[0]+1):s.power));this.ui.flash('#40c060');break;
+      case 'mana':P.mana=Math.min(P.maxmana,P.mana+(s.share?Math.round(P.maxmana*(Array.isArray(s.share)?s.share[0]+Math.random()*(s.share[1]-s.share[0]):s.share)):s.power));this.ui.flash('#4060ff');break;
       case 'restore':P.hp=P.maxhp;P.poison=0;this.ui.flash('#40c060');break;
       case 'cure_poison':P.poison=0;this.ui.flash('#40c060');break;
       case 'feed':P.hunger=clamp(P.hunger+s.power,0,R.survival.hunger_max);break;
       case 'create':{const l=(s.makes||[]).map(R.num).filter(Boolean);if(l.length)this.put(this.make(l[rnd(l.length)],55),P.x+Math.sin(P.yaw)*.4,P.y+Math.cos(P.yaw)*.4,P.z);this.say(uw2?'Food appears before you.':'Food appears before you.');break;}
-      case 'light':case 'armour':case 'stealth':case 'slow_fall':case 'levitate':case 'fly':case 'speed':case 'leap':case 'water_walk':case 'fireproof':case 'missile_shield':case 'telekinesis':case 'luck':case 'valor':case 'poison_weapon':case 'poison_proof':case 'regen':case 'mana_regen':case 'hallucinate':add();break;
+      case 'light':case 'armour':case 'stealth':case 'slow_fall':case 'levitate':case 'fly':case 'speed':case 'leap':case 'water_walk':case 'fireproof':case 'missile_shield':case 'telekinesis':case 'luck':case 'valor':case 'poison_weapon':case 'poison_proof':case 'regen':case 'mana_regen':add();break;
+      /* the first game's hallucination potion: "Your vision distorts and you feel light headed." and the walls' pictures change (DOSBox) */
+      case 'hallucinate':add();if(!uw2)this.say(this.t1(228));break;
       case 'freeze_time':this.frozen=s.seconds;add();break;
-      case 'missile':this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...this.line(),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;
+      case 'missile':this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...(o&&o.aim?{yaw:o.aim.yaw,pitch:o.aim.pitch}:this.line()),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;
       case 'wind':for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
       case 'poison':{const n=foe();if(n){n.poisoned=s.power;n.poisonT=0;this.anger(n);}else this.nothing();break;}
       case 'paralyse':{const n=foe();if(n)n.held=s.seconds;else this.nothing();break;}

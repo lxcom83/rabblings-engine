@@ -432,6 +432,35 @@ The rat's cheese and meat at (22, 8) from 22.5, 9.4 facing north, looking down t
 - Tools added: /tmp/underworld/k/olog.py (ours' fight log: who is near, each blow), k/ouse.py (ours: Look L, Use U, Get G on things by index at a pose), k/find.py (ours: things of given ids on a level), k/dlight.py, dl2.py, dl3.py (light at the doors and over the 18 pairs), k/mons.py. The original's pictures for things used are in /tmp/underworld/play/i/. Left-hand icons for act.py's "c" at x 22: Get 52, Look 70, Fight 90, Use 108; "k","1" looks down a step.
 - Memory dump addresses (s/hit0.bin): DS = 0x5C97 (linear 0x5C970); the creature table DS:4A52 (linear 0x613C2), entry = creature id & 63, 48 bytes as OBJECTS.DAT from 0x132.
 
+## Fifteenth pass (25 December 2026)
+
+### Things in the pack (first game), in batches
+
+The things were put straight into the pack by writing PLAYER.DAT (/tmp/underworld/p/mkpack.py: the records chained by their next links, as the player's own list), and each batch was used in one DOSBox run with a save after each use (p/seq.py, p/sample.sh). Note for such saves: a spell thing (potion, scroll, the wand's spell) needs bits 11 and 12 of its first word both set, as in LEV.ARK; with bit 12 alone the original treats a potion as plain ("You quaff the potion in one gulp." and nothing happens). The original's vitality is also kept in the player's own record (0xDD), as well as at 0x36. Use with the Use icon lit, then the right button on the pack's slot; the mode stays lit between uses.
+
+| Thing | Original | Ours before | Now |
+|---|---|---|---|
+| Red potion of Lesser Heal (enchantment 520) | "You quaff the potion in one gulp."; vitality up 3 to 15 (twelve tries: 13, 13, 8, 12, 13, 8, 9, 12, 11, 15, 3, 5) | +8 always | 3 to 15 (spells.yaml power_range) |
+| Potion of Heal (531) | +13 to 31 (24, 22, 31, 15, 27, 20, 13, 13, 22, 20, 17, 20) | +20 always | 13 to 31 |
+| Potion of Greater Heal (542) | to the most | the same | matches |
+| Green potion of Mana Boost (563) | a quarter to three eighths of the most mana (most 120: +46, +31, +31; most 30: +6, +8, +8), no more than the most | +12 | Fixed (share 0.25-0.375, the spread ours) |
+| Restore Mana (564) | three quarters of the most (most 120: +91), not all | to the most | Fixed (0.75). With the most mana set above 127 the original's sums go wrong (signed bytes); not copied |
+| Hallucination (581) | "Your vision distorts and you feel light headed."; the walls' pictures change | no words | Fixed (string 228) |
+| Fly (548), Invisibility (551) | the spell's picture beside the compass, no words | the same | matches |
+| Cure Poison (541), not poisoned | the quaff line only | the same | matches |
+| Scroll with writing (314) | "You read the scroll..." then its text in the scroll | the text only | Fixed in Classic |
+| Book (306) | "You read the book..." then its text, in the scroll at the bottom | a page of its own over the screen | Fixed in Classic (the Rabblings view keeps the page) |
+| Spell scroll (Daylight, 317) | used up, no words, the sun picture among the spells | "You read the scroll: Daylight." | Fixed in Classic: no words |
+| Wand of Magic Arrow (154, 22 charges) | no words; the pointer turns to the red target ring; the right button in the window fires it and only then takes a charge (22 to 21); Escape does not cancel | "You attempt to use the wand." and fired straight ahead at once | Fixed in Classic: the target ring (CURSORS.GR 9), fired along the line through the pointer by the right button (or a tap on a touch screen), the charge taken then |
+| The map (on a shoulder) | the map; when it is closed the scroll is empty | the scroll kept its lines | Fixed (first game) |
+| The rune bag (on a shoulder) | its runes in the right-hand panel, no words | the same (Classic's panel) | matches |
+| Casting from the rune bag | runes are put on the shelf with the left button and the left button on the shelf casts; In Lor with casting 0: "The incantation failed." and no mana taken; Ort Jux (Magic Arrow, casting 30): the target ring, then the right button in the window fires it; 3 mana gone (30 to 27) | cast straight ahead at once | Fixed in Classic as the wand; the spells that need a mark are taken to be the missiles and the ones aimed at a creature (Poison, Paralyze, Charm, Smite Undead, Study Monster: only Magic Arrow was checked) |
+| A torch used from the pack, both shoulders taken (the map and the rune bag), right hand free | goes to the right hand, lit, no words | "Lights may only be used if equipped." | Fixed: shoulders, then the right hand, then the left |
+| The same with both hands full too (shortsword, tower shield) | "Your hands are full." (also a taper); it stays in the pack | "Lights may only be used if equipped." | Fixed (string 246) |
+| Get on the torch at (26, 12) in ours (the page's own pointer handlers, right button) | "There is no space to drop that." and the torch in the hand (fourteenth pass) | - | ours the same: matches |
+
+Pictures: /tmp/underworld/p/ (a_, b_, d_ to h_, t_, t2_; saves sv_*).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

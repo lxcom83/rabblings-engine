@@ -282,15 +282,15 @@ function classicPut(e){const h=classic.hand;if(!h)return;const P=game.P,R=game.R
   if(t&&t.kind==='f'&&t.p){const gx=t.p.x,gy=-t.p.z,d=Math.hypot(gx-P.x,gy-P.y);if(d>.85&&d<=R){x=gx;y=gy;}}
   if(!game.drop(h,0,{x,y})){ui.msg(game.t1(253));return;}classic.drop();}   /* "There is no space to drop that." and it stays in the hand */
 cv.addEventListener('pointerdown',e=>{if(!running)return;if(panel&&!game.P.dead){closeAll();return;}if(e.pointerType==='mouse'&&e.button===2){
-    if(classic&&classic.on&&classic.mode==='get'&&!game.conv&&!G.uw2&&!classic.hand){const h=target(...toView(e.clientX,e.clientY)),o=h&&h.o;
+    if(classic&&classic.on&&classic.mode==='get'&&!game.conv&&!G.uw2&&!classic.hand&&!game.aiming){const h=target(...toView(e.clientX,e.clientY)),o=h&&h.o;
       if(o&&game.canTake(o)&&(game.near(o)||h.d<=game.R.movement.reach*1.25)){if(game.take(o)){classic.take(o);rget=true;try{cv.setPointerCapture(e.pointerId);}catch(x){}}return;}}
-    if(classic&&classic.on&&classic.mode!=='fight'&&!game.conv){rclick={x:e.clientX,y:e.clientY};return;}drawBack();return;}if(classic&&classic.on&&classic.mode==='fight'&&!game.conv){drawBack();classic.swinging=true;return;}if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now(),far:0};try{cv.setPointerCapture(e.pointerId);}catch(x){}});
+    if(classic&&classic.on&&(classic.mode!=='fight'||game.aiming)&&!game.conv){rclick={x:e.clientX,y:e.clientY};return;}drawBack();return;}if(classic&&classic.on&&classic.mode==='fight'&&!game.conv){drawBack();classic.swinging=true;return;}if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now(),far:0};try{cv.setPointerCapture(e.pointerId);}catch(x){}});
 cv.addEventListener('pointermove',e=>{[mouse.x,mouse.y]=toView(e.clientX,e.clientY);mouse.on=e.pointerType==='mouse';if(!drag||drag.id!==e.pointerId||!running)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.far+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.far>7)look(dx*.0042,dy*.0042);});
 const up=e=>{if(rget&&e.pointerType==='mouse'&&e.button===2){rget=false;try{cv.releasePointerCapture(e.pointerId);}catch(x){}
     const r=view.V.canvas.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom)classicPut(e);
     else if(classic.hand)classic.down({clientX:e.clientX,clientY:e.clientY,button:0,preventDefault(){}});return;}
-  if(rclick&&e.pointerType==='mouse'&&e.button===2){const r=rclick;rclick=null;if(e.type==='pointerup'&&Math.abs(e.clientX-r.x)+Math.abs(e.clientY-r.y)<=7&&running&&!panel&&!game.conv){const h=target(...toView(e.clientX,e.clientY));if(classic.mode)classicAct(h,false);else act(h,true);}return;}
-  if((e.pointerType==='mouse'&&e.button===2)||(classic&&classic.swinging)){if(classic)classic.swinging=false;letGo();return;}if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(e.type==='pointerup'&&d.far<=7&&running&&!panel&&!game.conv){const h=target(...toView(e.clientX,e.clientY));if(classic&&classic.on)return classicAct(h,e.shiftKey||performance.now()-d.t>550);act(h,e.shiftKey||performance.now()-d.t>550);}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  if(rclick&&e.pointerType==='mouse'&&e.button===2){const r=rclick;rclick=null;if(e.type==='pointerup'&&Math.abs(e.clientX-r.x)+Math.abs(e.clientY-r.y)<=7&&running&&!panel&&!game.conv){if(game.aiming){markAt(e);return;}const h=target(...toView(e.clientX,e.clientY));if(classic.mode)classicAct(h,false);else act(h,true);}return;}
+  if((e.pointerType==='mouse'&&e.button===2)||(classic&&classic.swinging)){if(classic)classic.swinging=false;letGo();return;}if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(e.type==='pointerup'&&d.far<=7&&running&&!panel&&!game.conv){if(game.aiming&&e.pointerType!=='mouse')return markAt(e);const h=target(...toView(e.clientX,e.clientY));if(classic&&classic.on)return classicAct(h,e.shiftKey||performance.now()-d.t>550);act(h,e.shiftKey||performance.now()-d.t>550);}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 /* Looking up and down goes no further than the original's: four key presses each way, the horizon moving about 9 of the
    game's pixels a press, 36 at most (measured in DOSBox, both directions), which is 0.465 of a radian through its lens. */
 const PITCH_MAX=.465,PITCH_STEP=PITCH_MAX/4;
@@ -371,6 +371,9 @@ function makeClassic(){if(!window.UWClassic)return;classic=new UWClassic.Classic
   view.onHow=()=>{if(classic&&game)classic.set(classicOn());};
   classic.onLayout=r=>{const a=$('arm').style;if(r){a.left=r.x+'px';a.top=r.y+'px';a.width=r.w+'px';a.height=r.h+'px';a.right=a.bottom='auto';}else a.cssText='';};}
 /* a click in the original's window does what the lit icon says; with none lit, what a click does in ours */
+/* the target pointer's mark (Classic, first game): the spell or wand goes off along the line through the pointer, at the creature
+   under it if there is one. The original takes it from the right button; on a touch screen a tap in the window gives it */
+function markAt(e){const h=target(...toView(e.clientX,e.clientY)),d=view.ray.ray.direction;game.fireAimed({yaw:Math.atan2(d.x,-d.z),pitch:Math.atan2(d.y,Math.hypot(d.x,d.z)),o:h&&h.o});}
 function classicAct(h,look){const m=classic.mode;if(classic.view(game))return;
   if(m==='look'||look)return act(h,true);if(!h||!h.o){if(m!=='fight')act(h,false);return;}const o=h.o;
   if(m==='talk'){if(o.npc)return game.talkTo(o);return ui.msg(classic.noTalk(game));}
