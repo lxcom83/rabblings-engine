@@ -62,6 +62,7 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
 <script src="../feel.js"></script>
 <script src="../sfx.js"></script>
 <script src="../frommap.js"></script>
+<script src="../../lib/ground.js"></script>
 <script>
 const BASE='../../';   // where the engine and art live, relative to this page
 {
@@ -157,7 +158,7 @@ if(info.mood){const md=info.mood;if(md.fog)scene.fog.color.set(md.fog);if(md.far
   const t=tex(BASE+'art/ascension/kiln/sky.jpg');t.wrapS=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;scene.background=new THREE.Color('#140c18');
   const dome=new THREE.Mesh(new THREE.SphereGeometry(300,48,16,0,Math.PI*2,0,Math.PI*.62),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false,depthWrite:false}));dome.renderOrder=-10;dome.frustumCulled=false;scene.add(dome);skyDome=dome;}}
 const lv=WADMESH.buildLevel(THREE,info,{art,scale:S});scene.add(lv.group);
-const sec=(x,y)=>lv.sectorAt(x,y),H=s=>lv.heights(s);
+const sec=(x,y)=>lv.sectorAt(x,y),H=s=>lv.heights(s),GROUND=RabGround.rooms(lv);
 // floors that hurt: our lava, or in Doom maps the rooms marked as harmful
 const HURT=sp=>[4,5,7,11,16].includes(sp&31)||(sp>=32&&(sp&0x60)!==0);
 const lavaSec=new Set(map.sectors.map((s,i)=>s.floorTex==='KLAVA'||DOOM&&(info.sectors&&info.sectors[i]&&'damage' in info.sectors[i]?info.sectors[i].damage>0:map.format==='doom'&&HURT(s.special))?i:-1).filter(i=>i>=0));
@@ -281,9 +282,7 @@ function stepStorm(dt){if(!skyRooms.length)return;bolt-=dt;if(bolt<=0){bolt=8+Ma
 const inPlay=t=>!DOOM||(t.skill.normal&&!t.together);
 // ---------- moving and standing ----------
 function floorAt(x,y,r,z){ // highest floor under a body, or null if it does not fit there
- let best=-1e9;for(const [ox,oy] of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,r*.7],[r*.7,-r*.7],[-r*.7,-r*.7]]){
-  const s=sec(x+ox,y+oy);if(s<0)return null;const h=H(s);if(h.floor-z>STEP+.5)return null;   /* a step of exactly the full height is climbed, as it always was meant to be */if(h.ceil-Math.max(h.floor,z)<TALL*.8)return null;best=Math.max(best,h.floor);}
- return best;}
+ return GROUND.rest(x,y,{z,radius:r,climb:STEP+.5,head:TALL*.8});}   /* the engine's shared ground (lib/ground.js); a step of exactly the full height is climbed, as it always was meant to be */
 /* thin walls and railings in our own maps: sides nobody crosses though the rooms either side are open */
 const BLOCKS=(info.blocks||[]).map(b=>Object.assign({minx:Math.min(b.x1,b.x2)-2,maxx:Math.max(b.x1,b.x2)+2,miny:Math.min(b.y1,b.y2)-2,maxy:Math.max(b.y1,b.y2)+2},b));
 const LEAVES=(info.leaves||[]).map(d=>{const len=Math.hypot(d.x2-d.x1,d.y2-d.y1),h=d.hi-d.lo,m=art.material('KDOOR'),mat=new THREE.MeshBasicMaterial({map:m.map?m.map.clone():null,side:THREE.DoubleSide});

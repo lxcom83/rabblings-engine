@@ -19,6 +19,19 @@ check(q.at(1,1).floor===0&&q.at(5,1).floor===1&&q.at(5,1).id===2&&q.at(1,1).ceil
 check(q.at(3,3)===null&&q.at(6.1,1)===null&&q.at(-.1,0)===null,'squares: solid squares and the outside are no ground');
 check(q.step(5,1,{z:0,climb:1,head:1.8})===1&&q.step(5,1,{z:0,climb:.5,head:1.8})===null,'squares: steps between squares by the same rule as rooms');
 check(G.squares({w:1,h:1,floor:()=>0}).at(.5,.5).ceil===Infinity,'squares: no ceiling given means open above');
+/* rest: a body that may not hang over anything */
+check(g.rest(30,30,{z:0,radius:16,climb:24,head:40})===0&&g.rest(60,30,{z:0,radius:16,climb:24,head:40})===24,'rest: the highest floor under the body is where it stands');
+check(g.rest(60,30,{z:0,radius:16,climb:16,head:40})===null&&g.rest(8,30,{z:0,radius:16,head:40})===null&&g.rest(60,30,{z:0,radius:16,climb:24,head:56})===null,'rest: no edge over a step too high, a wall or too low a ceiling');
+check(g.canStand(70,10,{z:60,head:40,cross:false})&&!g.canStand(70,10,{z:60,head:40}),'cross: head room is tested at the height it comes in at, unless told not to');
+/* the two games that moved onto this: the rule each had before, written out again here, must give the same answer everywhere */
+{let seed=7;const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff,N=40,rm=[...Array(N)].map(()=>({floor:Math.round(rnd()*12-6)*8,ceil:0})).map(q=>({floor:q.floor,ceil:q.floor+24+Math.round(rnd()*14)*8}));
+ const L={sectorAt:(x,y)=>x<0||y<0||x>=N*32||y>=64?-1:(rnd,Math.floor(x/32)),heights:s=>rm[s]},gg=G.rooms(L);let doomSame=true,ascSame=true;
+ const oldDoom=(x,y,hx,float,tall)=>{const s=L.sectorAt(x,y);if(s<0)return false;const h=L.heights(s),here=L.heights(L.sectorAt(hx,10));if(!float&&Math.abs(h.floor-here.floor)>24)return false;if(h.ceil-h.floor<tall)return false;return true;};
+ const oldAsc=(x,y,r,z)=>{let best=-1e9;for(const [ox,oy] of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,r*.7],[r*.7,-r*.7],[-r*.7,-r*.7]]){const s=L.sectorAt(x+ox,y+oy);if(s<0)return null;const h=L.heights(s);if(h.floor-z>24.5)return null;if(h.ceil-Math.max(h.floor,z)<44.8)return null;best=Math.max(best,h.floor);}return best;};
+ for(let i=0;i<20000;i++){const x=rnd()*(N*32+40)-20,y=rnd()*80-8,hx=Math.min(N*32-1,Math.max(0,x+rnd()*60-30)),float=rnd()<.2,tall=[40,56,64,110][i&3],here=L.heights(L.sectorAt(hx,10));
+  const now=L.sectorAt(x,y)>=0&&gg.canStand(x,y,float?{head:tall}:{z:here.floor,climb:24,drop:24,head:tall,cross:false});if(now!==oldDoom(x,y,hx,float,tall))doomSame=false;
+  const r=[0,12,16,24][i&3],z=Math.round(rnd()*14-7)*8+(i%5?0:rnd()*8);if(gg.rest(x,y,{z,radius:r,climb:24.5,head:44.8})!==oldAsc(x,y,r,z))ascSame=false;}
+ check(doomSame,'Doom: a monster may stand exactly where it could before, at 20,000 random places');check(ascSame,'Ascension: the floor under a body is exactly what it was before, at 20,000 random places');}
 /* heights: a slope */
 const hf=G.heights({floor:(x,y)=>x*.5,inside:(x,y)=>x>=0&&x<=10});
 check(hf.at(4,0).floor===2&&hf.at(11,0)===null&&hf.step(4,0,{z:1.8,climb:.3})===2&&hf.step(4,0,{z:1,climb:.3})===null,'heights: a slope is climbed a little at a time');

@@ -91,19 +91,29 @@ already has in one of three adapters (`rooms`, `squares`, `heights`) and gets ba
 - `at(x, y)`: the floor, ceiling, light and id under a point, or nothing.
 - `canStand(x, y, {z, climb, drop, head, radius})`: does a body fit there, coming from height `z`.
 - `step(x, y, ...)`: the floor it would stand on, or nothing.
+- `rest(x, y, ...)`: the highest floor under a round body that may not hang over anything, or nothing.
 
-Units stay the level's own. Tests: `tests/ground.js` (18 checks: steps, low ceilings, drops, wide bodies at walls and
+Units stay the level's own. Tests: `tests/ground.js` (23 checks: steps, low ceilings, drops, wide bodies at walls and
 edges, squares, a slope, and Cinderfall's real rooms through the adapter).
 
-**Not done yet:** no game calls it. It is on its own so that nothing that works today could break.
+**Two games use it (second step, same day):**
+
+- **Doom maps:** where a monster may stand (`canStand` in `doom/dcombat.js`): a step of 24 up or down and room for its
+  height. Walls and other monsters are still checked in the Doom code.
+- **Ascension:** the floor under the player and every monster (`floorAt` in the game page).
+
+Neither game's rule changed. `tests/ground.js` writes each old rule out again and compares it with the new one at
+20,000 random places; they agree everywhere. Ascension's browser tests (Cinderfall walked start to end, Kilnworks won)
+pass. Doom was run in a browser on Freedoom's first map for a minute with every monster woken: 18 of 24 walked, the
+same count as before the change. Doom has no browser test of its own in `tests/`, which is a gap.
 
 **Next steps, in order of value:**
 
-1. Ascension's and Doom's monsters (`canStand` in `doom/dcombat.js`, the foe movement in the Ascension page) move onto
-   `RabGround.rooms`. They are the two copies of one rule, and both have tests that walk a whole map.
-2. A `blocked(x1, y1, x2, y2)` question (walls, shut doors, rails), so the player's sliding can move across too.
-3. The editor's test play (`editor/play.js`) onto `RabGround.squares`, which makes a walking monster work on grid maps.
-4. Thunderscape and Underworld onto `RabGround.heights` once the first three have settled the shape.
+1. A `blocked(x1, y1, x2, y2)` question (walls, shut doors, rails), so the player's sliding and Doom's wall checks can
+   move across too.
+2. The editor's test play (`editor/play.js`) onto `RabGround.squares`, which makes a walking monster work on grid maps.
+3. Thunderscape and Underworld onto `RabGround.heights` once the first two have settled the shape.
+4. A browser test for the Doom page.
 
 What was looked at and left out as low value for this engine: a capsule body with a mesh-based collision library (the
 levels are squares, rooms and height fields, which answer faster and more exactly than a triangle search), and a
