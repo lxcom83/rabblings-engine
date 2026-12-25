@@ -789,6 +789,10 @@ attribute elixirs, which have none.
 Force it (strength), pick the lock (needs lockpicks) or cast Foramen (6 astral points, 3 for a failure), against three numbers from a
 table by the chest's strength (`CHEST_KINDS`, DS:0x3e12). Traps, byte 7: 0 strain 2d6, 1 gas 2d6 (each time), 2 needle 3d6,
 3 Ignifaxius 5d6 (twice), 4 bane dust; the others go off once. Kinds 11 and 13 have their own key. Money is in silver.
+Keys: the Blood Peaks' second level has two guards' posts (stub 324, 0x303 and 0x635) whose Orcs lose the pliers key (302) and
+the golden spectacled key (222); the box of its third level gives the copper disk (120; stub 141, 0x14ad). The iron key (306) and
+the skeleton key (266) are in the program's list of keys (DS:0x3078, for the key ring) but we found nothing that gives them, so
+chests 26 and 31, which only they open, can also be forced, picked or opened by Foramen like a kind 11 chest (ours).
 
 ## The play screen (`roa2screen.js`, `roa2classic.js`)
 Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STAR.EXE.

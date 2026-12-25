@@ -328,6 +328,9 @@ function readChests(bytes){const out=[];if(!bytes)return out;const u=o=>bytes[o]
 // numbers; a trap goes off at the first try. What is left inside waits (ctx.vars 'chest n'); the flag 'chest n' is an empty chest.
 // CHEST_KINDS: [strength needed, how hard the lock is, how hard for Foramen], by the row's 11th byte. 99 wants its key.
 const CHEST_KINDS=[[11,0,3],[12,3,5],[13,6,6],[14,4,8],[15,8,10],[16,12,12],[17,5,10],[18,10,15],[19,15,20],[20,6,12],[20,10,18],[20,18,27],[21,30,49],[99,99,99]];
+// Neither the iron key nor the skeleton key is given out anywhere in the program we have read, so what only they open can
+// also be forced, picked or opened by Foramen, as hard as a kind 11 chest (ours).
+const NO_KEY_FOUND=[306,266],LAST_RESORT=11;
 const LOCKPICKS=35,FORAMEN=28,SKELETON_KEY=266,SHRINE_COIN=120,DUCATS=0x160;
 function* openChest(c,ctx){const T=(n,...a)=>{let i=0;return String(ctx.texts('CHEST.LTX#'+n)||'').replace(/%l?[ds]/g,()=>String(a[i++]??'')).replace(/\r/g,' ').replace(/\^/g,' ').replace(/@/g,'\n');},say=(n,...a)=>({kind:'say',text:T(n,...a)});
   if(!c){yield say(3);return;}const key='chest '+c.row,V=ctx.vars=ctx.vars||{};if(ctx.flags.has(key)){yield say(3);return;}
@@ -341,8 +344,9 @@ function* openChest(c,ctx){const T=(n,...a)=>{let i=0;return String(ctx.texts('C
     case 3:if(S.tries<=2){yield say(15,h.name);hurt(h,roll(5,6));return;}break;
     case 4:if(first&&(h.class||0)>=7){yield say(22,h.name,he(h));(typeof module!=='undefined'&&module.exports?require('./roa2poison.js'):root.ROA2POISON).give(h,9);return;}break;}
     yield say(13);}
-  if(!S.open){let h=up()[0],won=false,left=false;if(!h)return;if(S.tries>10)yield say(0,h.name);const K=CHEST_KINDS[c.kind]||CHEST_KINDS[13];
-    if(c.lock===0){S.tries++;const k=holder(SKELETON_KEY);if(!k)yield say(25);else{const o=holder(SHRINE_COIN);if(o){yield say(23,o.name,he(o));won=true;}else yield say(24,k.name,his(k),his(k));}h=k||h;}
+  if(!S.open){let h=up()[0],won=false,left=false;if(!h)return;if(S.tries>10)yield say(0,h.name);let K=CHEST_KINDS[c.kind]||CHEST_KINDS[13],sealed=c.lock===0;if(c.kind===13&&NO_KEY_FOUND.includes(c.extra))K=CHEST_KINDS[LAST_RESORT];
+    if(sealed&&!holder(SKELETON_KEY)){yield say(25);sealed=false;K=CHEST_KINDS[LAST_RESORT];}
+    if(sealed){S.tries++;const k=holder(SKELETON_KEY);{const o=holder(SHRINE_COIN);if(o){yield say(23,o.name,he(o));won=true;}else yield say(24,k.name,his(k),his(k));}h=k||h;}
     // the chest of the crystal ball sticks until Eolan holds his hostages (DS:0xcf2)
     else if(c.lock===1){if((V['lowangen eolan']|0)===2){if(S.tries)yield say(29,h.name);won=true;}else{S.tries++;yield say(28,h.name);left=true;}}
     else if((c.kind===11||c.kind===13)&&c.extra&&holder(c.extra)){h=holder(c.extra);yield say(16,h.name,he(h),name(c.extra),he(h));won=true;}
@@ -358,6 +362,7 @@ function* openChest(c,ctx){const T=(n,...a)=>{let i=0;return String(ctx.texts('C
       if(!left&&h.life>0){const d=1+Math.floor(ctx.rng()*20);if(d<20&&d-S.tries<=(nowOf(h.attributes.violent_temper)||0)){yield say(8,h.name,his(h));h.life=Math.max(1,h.life-roll(1,3));}}
       return;}
     S.open=true;keep();}
+  ctx.flags.add(key+' open');
   const full=!S.items.length;if(full&&!S.money){ctx.flags.add(key);delete V[key];yield say(3);return;}
   while(S.items.length){const back=ctx.texts('CMASK.LTX#5')||'Return',k=(yield {kind:'ask',text:T(9),options:[...S.items.map(x=>(x.count>1?x.count+' ':'')+(x.item===DUCATS?'ducats':x.count>1?(ctx.items[x.item-1]||{}).plural||name(x.item):name(x.item))),back]});
     if(k==null||k<0||k>=S.items.length)break;const x=S.items[k];let n=x.count;if(n>1)n=Math.max(0,Math.min(n,(yield {kind:'number',text:T(10),max:n,default:n})|0));if(!n)continue;

@@ -10,7 +10,7 @@ const NOT_BY_MOUTH=[59,141,143,238,239,251],ASK=[55,56,57,58,142,144],POISONOUS=
 const STRONGER=[147,148,149,150,151,152,153],CALMER=[226,227,228,229,230,231,232],DRINK_POISON={55:1,56:2,57:3,58:4,142:8,144:6};
 const TORCH=65,LIT_TORCH=22,LANTERN=25,LIT_LANTERN=249,OIL=41,TINDER=85;
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-const now=(h,k)=>{const v=h.attributes&&h.attributes[k];return v&&typeof v==='object'?v:null;};
+const now=(h,k)=>{const v=h.attributes&&Object.prototype.hasOwnProperty.call(h.attributes,k)?h.attributes[k]:null;return v&&typeof v==='object'?v:null;};
 // one of a stack is gone; what is left in its place (an empty bottle) goes into the pack
 function spend(h,x,left,slot){const i=h.items.indexOf(x);if((x.count||1)>1){x.count--;if(left)put(h,left,slot);return;}if(left){h.items[i]={slot:x.slot,item:left,extra:0};}else if(i>=0)h.items.splice(i,1);}
 function put(h,item,free){const s=free?free(h):-1;if(s>=0)h.items.push({slot:s,item,extra:0});}
@@ -69,12 +69,12 @@ async function light(h,x,io,no,say){const I=h.items,find=id=>I.find(y=>y.item===
   let t=x.item===TORCH?x:x.item===LANTERN||x.item===OIL?null:find(TORCH),l=x.item===LANTERN?x:x.item===TORCH?null:find(LANTERN);
   if(t&&l){const k=await io.ask(io.line(26,h.name),[l,t].map(y=>((io.items||[]).find(i=>i.id===y.item)||{}).name));if(k<0)return null;if(k===0)t=null;else l=null;}
   if(!t&&!l)return no(29,h.name);
-  if(t){let y=t;if((t.count||1)>1){const s=io.freeSlot(h);if(s<0)return null;t.count--;y={slot:s,item:TORCH,extra:0};I.push(y);}change(y,LIT_TORCH,P().TORCH_BURNS);await say(27,h.name);return 'used';}
+  if(t){let y=t;if((t.count||1)>1){const s=io.freeSlot(h);if(s<0){await io.say(h.name+' has no room for a burning torch.');return 'no';}t.count--;y={slot:s,item:TORCH,extra:0};I.push(y);}change(y,LIT_TORCH,P().TORCH_BURNS);await say(27,h.name);return 'used';}
   if(!oil())return no(24,h.name);change(l,LIT_LANTERN,P().LANTERN_BURNS);await say(23,h.name);return 'used';}
 // what the clock takes back besides attributes
 function wearOff(party,clock){for(const h of party)if(h.nimble){for(const t of h.nimble)if(t<=clock)for(let k=9;k<19;k++)if(h.skills&&h.skills[k]!=null)h.skills[k]-=2;h.nimble=h.nimble.filter(t=>t>clock);if(!h.nimble.length)delete h.nimble;}}
 // every passing effect undone at once (a hero on the way into a file takes none along)
-function plain(h){P().settle(h);for(const r of h.raised||[]){const v=now(h,r.attribute);if(v)v.now-=r.add;}delete h.raised;wearOff([h],Infinity);return h;}
+function plain(h){P().settle(h);for(const r of Array.isArray(h.raised)?h.raised:[]){const v=r&&now(h,r.attribute);if(v)v.now-=+r.add||0;}delete h.raised;wearOff([h],Infinity);return h;}
 const api={use,wearOff,plain};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2USE=api;
 })(typeof window!=='undefined'?window:globalThis);

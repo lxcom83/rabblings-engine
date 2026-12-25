@@ -1039,6 +1039,13 @@ console.log('roa2 tests passed');
  assert.strictEqual(await go(65),'no');assert.strictEqual(said[0],'25:Gorm','no tinderbox');assert.strictEqual(await go(65,{},[85]),'used');assert.deepStrictEqual([h.items[0].item,h.items[0].burn],[22,10]);assert.strictEqual(await go(25,{},[85]),'no');assert.strictEqual(said[0],'24:Gorm');await go(25,{},[85,41]);assert.deepStrictEqual([has(),h.items[0].burn],[[249,85,42],100]);await go(249,{},[41]);assert.strictEqual(h.items[0].burn,100);
  ans=1;await go(85,{},[65,25,41]);assert.deepStrictEqual(has(),[85,22,25,41]);await go(45,{hunger:70});assert.deepStrictEqual([h.hunger,has()],[20,[]]);await go(30,{thirst:100});assert.deepStrictEqual([h.thirst,h.items[0].used],[0,1]);
  await go(151);assert.strictEqual(v(h,'agility'),15);P.give(h,2);P.pass([h],3,mid);U.plain(h);assert.deepStrictEqual([v(h,'agility'),v(h,'strength'),h.poisons,h.raised],[10,10,undefined,undefined],'a hero file takes no passing effects along');
+ // whatever overlaps, everything comes back to what it was; damaged poisons and names are harmless
+ {let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;for(let t=0;t<1500;t++){h=hero();h.life=h.lifeMax=1e6;h.class=9;for(const a of A)h.attributes[a].now=h.attributes[a].normal=1+Math.floor(rnd()*12);const was=A.map(a=>v(h,a));let clock=0;
+   for(let i=0;i<14;i++){const r=rnd();if(r<.5)P.give(h,1+Math.floor(rnd()*7));else{h.items=[{slot:15,item:r<.7?147+Math.floor(rnd()*7):226+Math.floor(rnd()*7)}];await U.use(h,h.items[0],{...io,clock:()=>clock});}
+     const n=Math.floor(rnd()*9);clock+=5*n;P.pass([h],n,rnd);require('../roa2/roa2magic.js').wearOff([h],clock);if(h.life<=0)break;}
+   U.plain(h);assert.deepStrictEqual(A.map(a=>v(h,a)),was,'round '+t);}
+  h=hero();h.poisons={3:null,12:{state:'on',n:0},x:{state:'on'}};P.pass([h],3,mid);assert.strictEqual(P.poisoned(h),0);assert.strictEqual(h.life,50);
+  h=hero();h.raised=[{attribute:'__proto__',add:5},null];U.plain(h);assert.strictEqual(({}).now,undefined);}
  console.log('roa2 poison and use tests passed');})().catch(e=>{console.error(e);process.exit(1);});
 
 // ---------- chests ----------
@@ -1047,14 +1054,18 @@ console.log('roa2 tests passed');
  const play=(c,answers,o={})=>{const party=o.party||[hero('Gorm'),hero('Norat',{class:9,astral:30,astralMax:30})],ctx={party,rng:()=>.5,texts:r=>r.startsWith('CHEST')?'#'+r.split('#')[1]+' %s %s %s %s':'Return',tests:[{id:1,name:'Locks',test:[1]}],items,flags:o.flags||new Set(),vars:o.vars||{},skillTest:(h,t,mod)=>({ok:!!o.skill,mod:(ctx.mod=mod)}),spellTest:(h,id,mod)=>{ctx.mod=mod;return !!o.spell;}};
   const g=E.openChest({row:5,money:3,extra:0,lock:null,trap:null,kind:4,items:[{item:1,count:1},{item:54,count:20}],...c},ctx),out=[];let r=g.next();while(!r.done){out.push(r.value.kind==='say'?r.value.text.split(' ')[0]:r.value.kind);r=g.next(r.value.kind==='say'?undefined:answers.shift());}return {out:out.join(' '),party,ctx};};
  let x=play({},[0]);assert.strictEqual(x.out,'ask #6','strength 12 is not the 15 it takes');assert.strictEqual(JSON.parse(x.ctx.vars['chest 5']).tries,1);
- x=play({kind:1},[0,0,0,12,1]);assert.strictEqual(x.out,'ask ask ask number ask #26');assert.deepStrictEqual([x.party[0].items.length,x.party[0].money,x.ctx.flags.size],[13,30,0],'eight arrows wait, three silver');
+ x=play({kind:1},[0,0,0,12,1]);assert.strictEqual(x.out,'ask ask ask number ask #26');assert.deepStrictEqual([x.party[0].items.length,x.party[0].money,x.ctx.flags.has('chest 5')],[13,30,false],'eight arrows wait, three silver');
  x=play({kind:1},[0,8],{vars:x.ctx.vars,flags:x.ctx.flags,party:x.party});assert.strictEqual(x.out,'ask number #27');assert.ok(x.ctx.flags.has('chest 5'));assert.strictEqual(play({},[],{flags:x.ctx.flags}).out,'#3');
  assert.strictEqual(play({},[1]).out,'ask #1','no lockpicks');const thief=()=>[hero('Gorm',{items:[{slot:15,item:35}]})];x=play({},[1,2],{party:thief(),skill:true});assert.deepStrictEqual([x.out,x.ctx.mod],['ask ask #26',8]);assert.strictEqual(play({},[1],{party:thief()}).out,'ask #2');
  x=play({},[2,2],{spell:true});assert.deepStrictEqual([x.out,x.ctx.mod,x.party[1].astral],['ask ask #26',10,24]);x=play({},[2]);assert.deepStrictEqual([x.out,x.party[1].astral],['ask #5',27]);assert.strictEqual(play({},[2],{party:thief()}).out,'ask #4');
  x=play({trap:2},[0]);assert.deepStrictEqual([x.out,x.party[0].life],['ask #14',28]);x=play({trap:2},[0],{vars:x.ctx.vars});assert.deepStrictEqual([x.out,x.party[0].life],['ask #13',40],'once only');
  x=play({trap:4},[2]);assert.deepStrictEqual([x.out,P.poisoned(x.party[1])],['ask #22',9]);assert.strictEqual(play({trap:4},[0]).out,'ask #13');
  assert.strictEqual(play({kind:13,extra:302},[0]).out,'ask #6','no key, no way in');assert.strictEqual(play({kind:13,extra:302},[2],{party:[hero('Gorm',{items:[{slot:15,item:302}]})]}).out,'#16 ask #26');
- assert.strictEqual(play({lock:0,trap:4},[]).out,'#25');assert.strictEqual(play({lock:0},[2],{party:[hero('A',{items:[{slot:15,item:266},{slot:16,item:120}]})]}).out,'#23 ask #26');assert.strictEqual(play({lock:1},[]).out,'#28');assert.strictEqual(play({lock:1},[2],{vars:{'lowangen eolan':2}}).out,'ask #26');
+ assert.strictEqual(play({lock:0,trap:4},[3]).out,'#25 ask');x=play({lock:0,kind:10},[0,2],{party:[hero('Gorm',{attributes:{strength:{now:20},violent_temper:{now:0}}})]});assert.strictEqual(x.out,'#25 ask ask #26','no skeleton key is to be had: ours, a hard way in');
+ assert.strictEqual(play({kind:13,extra:306},[1,2],{party:thief(),skill:true}).ctx.mod,18,'nor an iron key');assert.ok(x.ctx.flags.has('chest 5 open')&&!play({},[3]).ctx.flags.has('chest 5 open'));
+ // the keys that are to be had are given where the program gives them, and by their right names
+ {const B=JSON.stringify(require('../roa2/events/blut2.js')),C=JSON.stringify(require('../roa2/events/blut3.js'));assert.ok(B.includes('"give":"pliers key"')&&B.includes('"give":"spectacled key (golden)"')&&C.includes('"give":"copper disk"'));}
+ assert.strictEqual(play({lock:0},[2],{party:[hero('A',{items:[{slot:15,item:266},{slot:16,item:120}]})]}).out,'#23 ask #26');assert.strictEqual(play({lock:1},[]).out,'#28');assert.strictEqual(play({lock:1},[2],{vars:{'lowangen eolan':2}}).out,'ask #26');
  x=play({},[0],{party:[hero('Gorm',{attributes:{strength:{now:9},violent_temper:{now:12}}})]});assert.deepStrictEqual([x.out,x.party[0].life],['ask #6 #8',38],'a kick');assert.strictEqual(play({},[3]).out,'ask');
  console.log('roa2 chest tests passed');}
 // every script of the page at least reads as one (a stray quote in a help line once stopped the whole game)

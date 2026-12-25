@@ -8,7 +8,7 @@ Story events: every dungeon plays its events as the game does: the Dwarven Pit (
 
 Rules: every number the game plays by is in `rulesets/startrail/` (its README says how to change them); a `MOD` folder inside the game folder goes over them.
 
-Not yet: ten spells outside battle and three inside one, poisons, repairs, notices on walls and people in the streets. The hero sheet's doll, skills and spells pages and the options screen are ours, not the original's. Nobody has played it from start to end with every fight fought.
+Not yet: a few things to use (instruments, whetstone, documents and recipes), notices on walls and people in the streets. The hero sheet's doll, skills and spells pages and the options screen are ours, not the original's. Nobody has played it from start to end with every fight fought.
 
 `roa2.js` reads the archives, models, pictures, maps and the level table, and builds each level as plain arrays (no Three.js), so the same code can move into the engine or feed a shared map format later. `tests/roa2.js` tests it with hand-made miniature files. `tools/roa2_check.py` is a local check that opens a real game folder in a headless browser and screenshots each map; it needs your own copy and is not part of the tests.
 

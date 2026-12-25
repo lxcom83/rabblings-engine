@@ -213,7 +213,7 @@ CL.key=e=>{const m=CL.m,k=e.key;if(!m)return false;redraw();if(m.kind==='input')
     if(enter)nextPage(m);return true;}
   if(m.type==='talk'){const n=m.items.length;if(k==='ArrowUp')m.sel=(m.sel+n-1)%n;else if(k==='ArrowDown')m.sel=(m.sel+1)%n;else if(enter)done(m.sel);return true;}
   if(m.type==='wares'){const n=m.offers.length;if(!n)return true;const go={ArrowUp:-1,ArrowDown:1,ArrowLeft:-5,ArrowRight:5}[k];if(go){m.sel=Math.max(0,Math.min(n-1,m.sel+go));m.page=Math.floor(m.sel/15);}else if(k===' ')done('done');else if(k==='PageDown')done('next');else if(k==='PageUp')done('prev');else if(k==='Enter'||k==='+')toggle(m,m.sel);else if(k==='-'||k==='Backspace')toggle(m,m.sel,true);return true;}
-  if(m.type==='sheet'){if(k==='ArrowRight'||k==='ArrowLeft'){const n=getParty().length;m.i=(m.i+(k==='ArrowRight'?1:n-1))%n;}else if(enter)sheetMenu(m);return true;}
+  if(m.type==='sheet'){if(k==='ArrowRight'||k==='ArrowLeft'){const n=getParty().length;m.i=(m.i+(k==='ArrowRight'?1:n-1))%n;m.note='';m.slot=null;}else if(enter)sheetMenu(m);return true;}
   if(m.type==='wait'){done(true);return true;}
   if(m.type==='icons'){if(/^[1-9]$/.test(k)&&m.list[+k-1])done(m.list[+k-1].id);return true;}
   return true;};
@@ -289,7 +289,7 @@ async function treatPoison(h,who,k,t){const S=(n,...a)=>CL.say(fillIn(txt('SPELL
   if(test(n-5)){who.life=Math.min(who.lifeMax,who.life+n);await S(131,h.name,who.name,n,n===1?'':'s');}else{const d=Math.max(0,Math.min(3,who.life-1));who.life-=d;await S(130,who.name,d,d===1?'':'s');}}
 // "Use Item" (roa2use.js), and dropping one for good
 CL.useItem=async(h,x)=>{return ROA2USE.use(h,x,{say:t=>CL.say(t),line:(n,...a)=>fillIn(txt('USE',n),...a),other:n=>txt('GLOBLTXT',n),items:rules.items,clock:()=>evState.clock==null?485:evState.clock,rng:Math.random,ask:(t,L)=>CL.list(t,L),him:h=>h.female?'she':'he',freeSlot:ROA2CHARS.freePackSlot});};
-CL.dropItem=async(h,x)=>{const it=rules.items[x.item-1]||{};if((it.type&64)&&it.type<256){await CL.say(fillIn(txt('SPELLS',261),'the '+it.name));return;}if(await yesNo('Drop the '+it.name+'?'))h.items.splice(h.items.indexOf(x),1);};
+CL.dropItem=async(h,x)=>{const it=rules.items[x.item-1]||{};if((it.type&64)&&it.type<256){await CL.say(fillIn(txt('SPELLS',261),'the '+it.name));return;}if(await yesNo('Drop '+((x.count||1)>1?'all '+x.count+' '+(it.plural||it.name):'the '+it.name)+'?'))h.items.splice(h.items.indexOf(x),1);};
 const COMMON={
   talk:st=>talkTo(st.l,talksAt(st.l)),
   disk:()=>CL.menu(),

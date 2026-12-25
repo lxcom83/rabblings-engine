@@ -26,7 +26,7 @@ const ATTRIBUTE_HOURS=2,ADD=2;
 const known=(h,spells,worst)=>spells.filter(s=>s.when<=0&&OUT[s.id]&&(h.spells||[])[s.id-1]>=worst);
 const now=(h,a)=>{const v=h.attributes&&h.attributes[a];return v&&typeof v==='object'?v.now:v||0;};
 // attributes raised by magic go back when their time is up (minutes on the game's clock)
-function wearOff(party,clock){for(const h of party)if(h.raised&&h.raised.length){for(const r of h.raised.filter(r=>r.until<=clock)){const v=h.attributes[r.attribute];if(v&&typeof v==='object')v.now-=r.add;}h.raised=h.raised.filter(r=>r.until>clock);if(!h.raised.length)delete h.raised;}}
+function wearOff(party,clock){for(const h of party)if(h.raised&&h.raised.length){for(const r of h.raised.filter(r=>r.until<=clock)){const v=Object.prototype.hasOwnProperty.call(h.attributes,r.attribute)?h.attributes[r.attribute]:null;if(v&&typeof v==='object')v.now-=+r.add||0;}h.raised=h.raised.filter(r=>r.until>clock);if(!h.raised.length)delete h.raised;}}
 // Destruction, Analyze, Odem Arcanum: the caster chooses something they carry
 const def=(io,x)=>(io.items||[]).find(i=>i.id===x.item)||{},many=(d,x)=>(x.count||1)>1&&!!(d.type&COUNTED)||SEVERAL.includes(x.item);
 const called=(d,x)=>many(d,x)?d.plural||d.name:d.name;
