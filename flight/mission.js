@@ -56,7 +56,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,targets=[],bombs=[],fx=
     for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.s.scale.setScalar(f.size+f.grow*f.t);f.s.position.y+=f.rise*dt;f.s.material.opacity=Math.max(0,.85*(1-f.t/f.life));if(f.t>=f.life){scene.remove(f.s);f.s.material.dispose();fx.splice(i,1);}}}
   function groupState(g){let strength=0,lost=0,dead=0,of=0;for(const e of targets){if(g&&e.group!==g)continue;strength+=e.strength;lost+=e.strength-e.hp;of++;if(e.dead)dead++;}return {strength,lost,share:strength?lost/strength:0,dead,of};}
   function clear(){for(const f of fx){scene.remove(f.s);f.s.material.dispose();}fx.length=0;for(const b of bombs)if(b.mesh){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();}bombs.length=0;targets.length=0;flaks.length=0;if(smokeTex)smokeTex.dispose();}
-  return {addTarget,hitGround,drop,bombs:bombsOf,setBombs,flak,step,targets,groupState,tally:tal,damage,clear,get falling(){return bombs.length;}};}
+  return {addTarget,hitGround,drop,bombs:bombsOf,setBombs,flak,step,targets,groupState,tally:tal,damage,clear,get falling(){return bombs.length;},get bombList(){return bombs;}};}
 const api={create,ROUND,BOMB,BLAST};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyMission=api;
 })(typeof window!=='undefined'?window:globalThis);

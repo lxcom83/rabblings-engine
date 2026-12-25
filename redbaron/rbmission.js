@@ -151,7 +151,9 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   function squash(ob){for(const r of ob.ranges||[]){const a=r.mesh.geometry.attributes.position;for(let i=r.start;i<r.start+r.count;i++)a.setY(i,ob.y+(a.getY(i)-ob.y)*.12);a.needsUpdate=true;}}
   /* the player and the wingmen */
   if(!inMap(startAt,800))startAt=[Math.max(800,Math.min(size[0]-800,startAt[0])),Math.min(-800,Math.max(-size[1]+800,startAt[1]))];
-  M.home=air(startAt,1100);me.p.pos.copy(M.home);me.p.quat.copy(facing(startAt,startTo));me.p.speed=Math.max(me.p.speed,me.p.vstall*1.6);
+  /* home: well back over our side, behind the front point nearest the start */
+  {const f=toFront(startAt[0],startAt[1]).p,h=sideAt(startAt[0],startAt[1])===mySide&&toFront(startAt[0],startAt[1]).d>2000?startAt:into(f,mySide,3000);M.home=air(h,1100);}
+  me.p.pos.copy(air(startAt,1100));me.p.quat.copy(facing(startAt,startTo));me.p.speed=Math.max(me.p.speed,me.p.vstall*1.6);
   if(kind==='escort'){const a=M.escorts[0];if(a){me.p.pos.copy(a.p.pos).add(V(T,-60,250,180).applyQuaternion(a.p.quat));me.p.quat.copy(a.p.quat);}}
   const nw=kind==='balloon'||kind==='intercept'?1:2;wing(nw,me,[{x:-45,y:-10,z:35},{x:45,y:-15,z:40}]);
   if(kind==='ground'){ground.setBombs(me,isFighter(ctx.myId)?4:8);for(const a of M.aa)ground.flak(me,a,()=>!a.dead);}
