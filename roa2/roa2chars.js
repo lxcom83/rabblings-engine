@@ -34,7 +34,7 @@ function readHero(b){
     // (stub 52 writes them). Their names are GLOBLTXT.LTX 44-50 and their signs CMASK.LTX 11-17.
     illnesses:[0,1,2,3,4,5,6].map(k=>{const o=0xc0+(k+1)*5;return {illness:k+1,state:b[o],days:b[o+1],hurt:b[o+2],worse:b[o+3],flags:b[o+4]};})};
   ATTRIBUTES.forEach((k,i)=>h.attributes[k]=tri(i));
-  for(let s=0;s<31;s++){const o=0x1a8+s*27,id=u16(b,o);if(id)h.items.push({slot:s,item:id,extra:u16(b,o+6)});}
+  for(let s=0;s<31;s++){const o=0x1a8+s*27,id=u16(b,o);if(id){const x={slot:s,item:id,extra:u16(b,o+6)};if(b[o+4]&1)x.broken=true;if(b[o+4]&8)x.magic=true;h.items.push(x);}}
   return h;}
 function readHeroes(bytes){const out=[];for(let o=0;o+HERO_SIZE<=bytes.length;o+=HERO_SIZE)out.push(readHero(bytes.subarray(o,o+HERO_SIZE)));return out;}
 
@@ -72,7 +72,7 @@ function readRules(star){
         needs.push(r);}}}catch(e){needs=null;}
   const itemNames=readTexts(need(star,'ITEMS.LTX')), it=need(star,'ITEMS.DAT'), items=[];
   for(let i=1;i*14+14<=it.length;i++){const o=i*14,f=forms(itemNames[i]||'');
-    items.push({id:i,name:f.one,plural:f.many,type:u16(it,o+2),group:it[o+4],row:it[o+5],weight:u16(it,o+6),price:u16(it,o+8)*it[o+10],common:it[o+11]});}
+    items.push({id:i,name:f.one,plural:f.many,type:u16(it,o+2),group:it[o+4],row:it[o+5],weight:u16(it,o+6),price:u16(it,o+8)*it[o+10],common:it[o+11],magic:!!it[o+12]});}
   const monsters=readTexts(need(star,'MONNAMES.LTX')).map((t,i)=>({id:i,name:forms(t).one})).filter(m=>m.id&&m.name);
   return {gods,illnesses,skillGroupNames,spellGroupNames,classes,needs,
     skills:skillNames.map((name,i)=>({id:i,name,group:skillGroupNames[skillGroupOf[i]]})),

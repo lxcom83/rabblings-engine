@@ -30,13 +30,14 @@ function run(b,sn){if(!b||!b.ev||!sn)return;const evs=b.ev.slice(sn.from),sp=spe
     if(e.k==='move'){const path=e.path,G=gait(set,u,path);const per=170/sp;
       steps.push({dur:per*(path.length-1),who:u,at(t){stride(v,G,t*G.n);},end(){const z=path[path.length-1];v.c=z[0];v.r=z[1];v.sq=null;v.go=null;}});}
     else if(e.k==='blow'||e.k==='shot'||e.k==='cast'){const t=unit(e.tid),tv=t&&A.vis.get(e.tid),tset=t&&figures(t.figure);
-      const face=t&&t!==u?faceOf(t.column-v.c,t.row-v.r):v.facing,q=S().pose(set,u,e.k==='shot'?'shot':e.k==='cast'?'cast':'swing',face);const dur=(e.k==='cast'?620:520)/sp;let popped=false;
+      const face=t&&t!==u?faceOf(t.column-v.c,t.row-v.r):v.facing,q=S().pose(set,u,e.k==='shot'?'shot':e.k==='cast'?'cast':'swing',face);const dur=(e.k==='cast'?620:520)/sp;let popped=false,hurtSelf=false;
       // whoever is struck at turns to the attacker and tries to parry; magic makes its target glow
       const back=e.k==='blow'&&tv?faceOf(v.c-tv.c,v.r-tv.r):0,tq=!tv||t===u?null:e.k==='cast'?(e.dmg>0?S().pose(tset,t,'magic',tv.facing):null):e.k==='blow'&&e.dice&&e.dice.pa!=null?S().pose(tset,t,'parry',back):null;
       steps.push({dur,who:u,at(x){v.facing=face;v.sq=q;v.frame=q?Math.min(q.frames.length-1,Math.floor(x*q.frames.length)):0;
           if(tq){const y=e.k==='blow'?x:(x-.55)/.45;if(y>=0){if(e.k==='blow')tv.facing=back;tv.sq=tq;tv.frame=Math.min(tq.frames.length-1,Math.floor(y*tq.frames.length));}}
+          if(x>.55&&e.self>0&&!hurtSelf){hurtSelf=true;if(SET.fight==='r')A.pops.push({c:v.c,r:v.r,text:'-'+e.self,col:'#ff8a6a',t0:performance.now()});}
           if(tv&&x>.55&&(e.dmg>0||e.heal>0)&&!popped){popped=true;if(SET.fight==='r')A.pops.push({c:tv.c,r:tv.r,text:e.heal>0?'+'+e.heal:'-'+e.dmg,col:e.heal>0?'#7fe08a':'#ffd34a',t0:performance.now()});}
-          if(tv&&x>.55&&!e.dmg&&!e.heal&&!popped&&SET.fight==='r'&&e.k==='blow'){popped=true;A.pops.push({c:tv.c,r:tv.r,text:e.res==='parry'?'parried':'miss',col:'#e1cda5',t0:performance.now()});}},
+          if(tv&&x>.55&&!e.dmg&&!e.heal&&!popped&&SET.fight==='r'&&e.k==='blow'){popped=true;A.pops.push({c:tv.c,r:tv.r,text:e.res==='parry'?'parried':e.res==='fumble'?'fumble':'miss',col:'#e1cda5',t0:performance.now()});}},
         end(){v.sq=null;if(tv)tv.sq=null;}});}
     else if(e.k==='die'){const q=S().pose(set,u,'fall');const dur=q?Math.max(300,q.frames.length*70)/sp:200/sp;
       steps.push({dur,who:u,same:true,at(x){v.sq=q;v.frame=q?Math.min(q.frames.length-1,Math.floor(x*q.frames.length)):0;},end(){v.sq=null;v.alive=false;}});}}

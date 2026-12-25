@@ -19,12 +19,22 @@ const inGame=()=>document.body.classList.contains('game')&&!document.body.classL
 // ---------- what the party has seen of a level ----------
 // The square it stands on and the eight round it, as the original's map shows after its first steps.
 let seenAt='';
-function look(){if(!built||!built.map)return;const [c,r]=squareAt(player.x,player.z),key=mapKey(level),at=key+c+','+r;if(at===seenAt)return;seenAt=at;
-  const S2=evState.seen=evState.seen||{},s=S2[key]=S2[key]||{};for(let y=r-1;y<=r+1;y++)for(let x=c-1;x<=c+1;x++)if(x>=0&&y>=0&&x<built.w&&y<built.h)s[y*built.w+x]=1;}
+function look(far){if(!built||!built.map)return;const [c,r]=squareAt(player.x,player.z),key=mapKey(level),at=key+c+','+r;if(!far&&at===seenAt)return;seenAt=at;const n=far||1;
+  const S2=evState.seen=evState.seen||{},s=S2[key]=S2[key]||{};for(let y=r-n;y<=r+n;y++)for(let x=c-n;x<=c+n;x++)if(x>=0&&y>=0&&x<built.w&&y<built.h)s[y*built.w+x]=1;}
 // ---------- the automap ----------
 // The parchment (AMAPBACK.AIF) with one 16 x 16 picture a square: the picture's number is the square's own number, out of
 // the tile file the level's row in the level table names. The party stands at the middle, in a white frame.
-CL.automap=async()=>{look();const m={type:'map',dx:0,dy:0};await show(m);};
+// A click on a square of a town's map takes the party there, if known streets lead to it; below ground only the spell
+// Transversalis does that, to any square one can stand on (STAR.EXE, FORMATS.md: "The automap"; TJOLMAR.LTX 37 to 40).
+CL.automap=async spell=>{look();const m={type:'map',dx:0,dy:0,spell};for(;;){const to=await show(m);if(!Array.isArray(to))return false;const no=refuse(to,spell);if(no){await CL.say(no,{under:g=>drawMap(g,m)});continue;}
+  const C=built.cell*S;player.x=to[0]*C;player.z=to[1]*C;look();redraw();return true;}};
+CL.teleport=()=>CL.automap(true);
+const free=(x,y)=>x>=0&&y>=0&&x<built.w&&y<built.h&&!built.solid[y*built.w+x]&&(built.map.cells[y*built.w+x]&255)>0;
+function refuse([x,y],spell){const line=n=>clean(txt('TJOLMAR',n));if(!spell&&!built.sky)return line(37);if(!free(x,y))return line(40);if(spell)return '';
+  const seen=(evState.seen||{})[mapKey(level)]||{},[c,r]=squareAt(player.x,player.z),w=built.w,done=new Set([r*w+c]),q=[[c,r]];
+  for(const [a,b] of q){if(a===x&&b===y)return '';for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=a+dx,Y=b+dy,k=Y*w+X;if(!done.has(k)&&free(X,Y)&&seen[k]){done.add(k);q.push([X,Y]);}}}
+  return line(38);}
+const squareOn=(m,x,y)=>{const [c,r]=squareAt(player.x,player.z);return [c-m.dx+Math.floor((x-160)/16),r-m.dy+Math.floor((y-128)/16)];};
 function drawMap(g,m){const bg=aif('AMAPBACK.AIF');bg?g.put(bg,0,0):g.clear([165,125,90]);const T=nvf(level.tiles||'CITYPART.NVF'),[c,r]=squareAt(player.x,player.z),s=(evState.seen||{})[mapKey(level)]||{};
   for(let y=0;y<built.h;y++)for(let x=0;x<built.w;x++){if(!s[y*built.w+x])continue;const X=160+16*(x-c+m.dx),Y=128+16*(y-r+m.dy);if(X<4||X>302||Y<48&&X>60&&X<290||Y<4||Y>182)continue;const p=T[built.map.cells[y*built.w+x]&255];if(p)g.put(p,X,Y);}
   const X=160+16*m.dx,Y=128+16*m.dy;if(X>=0&&X<304&&Y>=0&&Y<184){g.fill(X,Y,16,1,WHITE);g.fill(X,Y+15,16,1,WHITE);g.fill(X,Y,1,16,WHITE);g.fill(X+15,Y,1,16,WHITE);
@@ -130,7 +140,7 @@ window.ROA2STORY={won,lose,needs,look,cards,over:()=>over};
 const draw0=CL.draw,click0=CL.click,key0=CL.key,move0=CL.move;
 CL.draw=g=>{const m=CL.m;if(m&&m.type==='map')return drawMap(g,m);if(m&&m.type==='disk')return drawDisk(g,m);return draw0(g);};
 function press(m,z){if(z==='list')return;if(z==='up')m.top=Math.max(0,m.top-1);else if(z==='down')m.top=Math.min(Math.max(0,m.names.length-10),m.top+1);else if(z==='pgup')m.top=Math.max(0,m.top-10);else if(z==='pgdn')m.top=Math.min(Math.max(0,m.names.length-10),m.top+10);else if(z)close(z);redraw();}
-CL.click=(x,y,right)=>{const m=CL.m;if(m&&m.type==='map'){CL.mouse=[x,y];if(right){close();return true;}if(x<40)m.dx++;else if(x>280)m.dx--;else if(y<48)m.dy++;else if(y>180)m.dy--;else close();redraw();return true;}
+CL.click=(x,y,right)=>{const m=CL.m;if(m&&m.type==='map'){CL.mouse=[x,y];if(right){close();return true;}if(x<40)m.dx++;else if(x>280)m.dx--;else if(y<48)m.dy++;else if(y>180)m.dy--;else{const to=squareOn(m,x,y),at=squareAt(player.x,player.z);close(to[0]===at[0]&&to[1]===at[1]?null:to);}redraw();return true;}
   if(m&&m.type==='disk'){CL.mouse=[x,y];if(right){close('out');return true;}const z=zone(x,y);if(z==='list'){const k=m.top+Math.floor((y-PY-20)/8);if(k>=0&&k<m.names.length)m.sel=k;redraw();}else press(m,z);return true;}
   return click0(x,y,right);};
 CL.move=(x,y)=>{const m=CL.m;if(m&&m.type==='disk'){const z=zone(x,y),h=HINTS[z]!=null?clean(txt('DISKMENU',HINTS[z])):'';if(h!==m.hint&&(h||!/added|Not opened/.test(m.hint||''))){m.hint=h;redraw();}CL.mouse=[Math.round(x),Math.round(y)];return;}move0(x,y);};

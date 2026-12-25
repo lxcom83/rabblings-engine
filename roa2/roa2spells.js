@@ -65,6 +65,7 @@ function spellTest(attrs,value,difficulty,rng){
 //   ask: the caster chooses how much to put in, from..to; each: astral points for one; or square: the number squared.
 const BATTLE_SPELLS={
   1:{does:'cure',cures:'dominated',target:'friend',cost:'8-20'},                                            // Domination
+  3:{does:'guardian',target:'self',ask:[1,999],each:1},                                                    // Guardian: the original counts the points and never uses them
   4:{does:'dispel',target:'near'},                                                                          // Illusion
   5:{does:'cure',cures:'petrified',target:'friend',cost:'5-50'},                                            // Transformation
   6:{does:'status',status:'tied',recover:5,target:'foe',bad_for:'undead'},                                  // Ball and Chain
@@ -92,6 +93,8 @@ const BATTLE_SPELLS={
   49:{does:'status',status:'blinded',rounds:3,target:'foe'},                                                // Lightning
   50:{does:'change',change:{attacks:1},rounds:'asked',target:'self',ask:[1,20],start:5,each:2,once:'shadow'},  // Darkness' Power
   51:{does:'break',target:'foe'},                                                                           // Iron Rust
+  41:{does:'scout',target:'self'},                                                                          // Exposami
+  48:{does:'nothing',target:'self'},                                                                        // Witch's Knot: no effect in the original
   52:{does:'damage',dice:'3d6',level:true,target:'foe'},                                                    // Fulminictus
   53:{does:'fire',target:'foe',ask:[1,'level + 1']},                                                        // Ignifaxius
   54:{does:'change',change:{attack:-3},rounds:0,target:'foe'},                                              // Plumbumbarum
@@ -217,7 +220,12 @@ function cast(b,u,s,t,opts={}){
   else if(e.does==='look')say(t.name,'has attack '+t.attack+', parry '+t.parry+', armour '+t.armour+', magic resistance '+(t.magic_resistance||0)+', life '+t.life+' of '+t.lifeMax+', astral '+(t.astral||0),null);
   else if(e.does==='dispel'){pay=2;say(t.name,'is no illusion',null);}
   else if(e.does==='break'){if(!t.armed&&t.monster!=null)say(t.name,'has no weapon to break',null);else if(t.broken)say(t.name,'has a broken weapon already',null);
+    else if(t.monster==null&&b.breakWeapon){if(!b.breakWeapon(t))say(t.name,'has a weapon that cannot break',null);}
     else{t.broken=true;t.damage={count:1,sides:6,code:1,plus:(t.mods||[]).reduce((n,c)=>n+(c.damage||0),0)};say(t.name,'has a broken weapon',null);}}      // (ours) what is left hits like a fist
+  // what it soaks up is used by the Rabblings rules only (magic_shield)
+  else if(e.does==='guardian'){pay=put;t.shield=(t.shield||0)+put+(u.level||0);say(u.name,'casts '+name+(b.rules.magic_shield?': the next '+t.shield+' points of damage are soaked up':''),null);}
+  else if(e.does==='scout'){const n={};for(const w of b.waiting||[]){const k=w.name||(w.def&&w.def.name)||((b.monsterDefs||[])[w.monster-1]||{}).name||'?';n[k]=(n[k]||0)+1;}const L=Object.keys(n).map(k=>n[k]+' '+k);say(u.name,L.length?'sees more on the way: '+L.join(', '):'sees that nobody else is coming',null);}
+  else if(e.does==='nothing')say(u.name,'casts '+name+', and nothing happens',null);
   else if(e.does==='dark'){b.dark=true;say('Darkness','covers all around',null);}
   else if(e.does==='heal'){let n=monster?7:Math.min(opts.power||1e9,t.lifeMax-t.life,Math.floor(u.astral/e.each));
     n=Math.min(n,t.lifeMax-t.life);pay=monster?s.cost>0?s.cost:7:Math.max(e.least,n*e.each);if(pay>u.astral)pay=u.astral;t.life+=n;
@@ -273,7 +281,7 @@ function describe(s,u){const e=BATTLE_SPELLS[s.id];if(!e)return null;
     e.does==='crows'?'crows, about '+Math.round(1+((u&&u.level||1)+2)*.3)+' damage':e.does==='status'?IS[e.status]:e.does==='heal'?'life back, '+e.each+' astral for each'+(e.least?', at least '+e.least:''):
     e.does==='change'?(Object.keys(c).filter(k=>N[k]).map(k=>N[k]+' '+(c[k]>0?'+':'')+(k==='armour'&&P?P[2]:c[k])).join(', ')||(c.unseen?'hard to see: foes hit less often':'half damage from fire')):
     e.does==='attribute'?e.attribute+' +'+e.add:e.does==='double'?'a double beside them: foes hit half as often':e.does==='demon'?'calls '+(e.demon==='elemental'?'a fire elemental':'a demon')+'; it may turn on you':
-    e.does==='raise'?'rises as an undead and fights for you':e.does==='cure'?'ends '+(e.cures==='petrified'?'petrification':'domination'):e.does==='look'?'shows its numbers':e.does==='dark'?'darkness: everybody fights worse':e.does==='break'?'weapon breaks':'shows whether it is real';
+    e.does==='raise'?'rises as an undead and fights for you':e.does==='cure'?'ends '+(e.cures==='petrified'?'petrification':'domination'):e.does==='look'?'shows its numbers':e.does==='dark'?'darkness: everybody fights worse':e.does==='guardian'?'soaks up damage: the points you put in and your level (Rabblings rules; the original never uses it)':e.does==='scout'?'names the foes still on their way':e.does==='nothing'?'no effect, as in the original':e.does==='break'?'weapon breaks':'shows whether it is real';
   return who+': '+what;}
 const kindOf=s=>{const d=(BATTLE_SPELLS[s.id]||{}).does;return ['damage','fire','crows'].includes(d)?'harm':['heal','cure'].includes(d)?'heal':'control';};
 

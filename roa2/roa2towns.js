@@ -56,6 +56,7 @@ function linkPlaces(t,mapName,map,named,people=[]){
 // ---------- what a place offers (our reading; the stand-in numbers are in PLACE_RULES and the YAML file) ----------
 const PLACE_RULES={
   sell_share:0.5,            // a shop pays this share of an item's price
+  mend_share:0.5,            // (ours) mending a broken thing costs this share of its price
   stock_from:20,             // a shop of size s stocks items whose commonness (ITEMS.DAT byte 11) is at least stock_from - s
   night_price:100,           // a night at an inn, in bits, before the inn's price change
   meal_price:20,             // a meal at a tavern, in bits, before the tavern's price change

@@ -6,6 +6,7 @@ game: "star-trail"
 # (ours) where the program was not read
 place_rules:
   sell_share: 0.5
+  mend_share: 0.5
   stock_from: 20
   night_price: 100
   meal_price: 20

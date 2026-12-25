@@ -928,9 +928,9 @@ function evCtx(){if(!evRun.ctx){const flags=new Set(evState.flags);
 // the hooks the event scripts give for a binary talk's states: script.talks[file][partner] = {state: steps}
 function evTalkHooks(file,p){for(const sc of Object.values(window.ROA2EVENT_SCRIPTS||{})){const t=sc.talks&&sc.talks[file];if(t&&t[p])return t[p];}return null;}
 // a spell an event asks for (outside battles): the spell's own three-attribute test against the hero's spell value
-function evCast(h,name){const sp=spellBook&&spellBook.spells.find(x=>x.name.toLowerCase()===String(name).toLowerCase());if(!sp)return Math.random()<.5;
+function evCast(h,name,well){const sp=spellBook&&spellBook.spells.find(x=>x.name.toLowerCase()===String(name).toLowerCase());if(!sp)return Math.random()<.5;
   const at=sp.test.map(a=>{const v=h.attributes&&h.attributes[a];return v&&typeof v==='object'?v.now:v||0;});
-  return ROA2SPELLS.spellTest(at,(h.spells||[])[sp.id-1]||0,0,Math.random).ok;}
+  const t=ROA2SPELLS.spellTest(at,(h.spells||[])[sp.id-1]||0,0,Math.random);return well?t.ok?Math.max(1,t.left):0:t.ok;}
 function runEvent(e,title){if(!heroes.length||!rules){if(!e.at.includes('*'))toast('Load the game files first');return false;}const sc=evScript();
   evRun={title};const ctx=evCtx();evLogged=0;
   const steps=[];if(sc.start&&!evState.started.includes(sc.map)){evState.started.push(sc.map);steps.push(...sc.start);}
@@ -1097,7 +1097,7 @@ function drawPlace(msg){const l=openLink;if(!l)return;if(conv){$('pname').textCo
     h+='<p>'+T.money(n)+' a life point'+', '+T.money(cureFee)+' to cure an illness.</p><table>'+P.map((x,i)=>{const ill=ROA2CHARS.illnessesOf(x);
       return '<tr><td>'+esc(x.name)+'</td><td>'+x.life+'/'+x.lifeMax+(ill.length?' · '+esc(ill.map(j=>rules.illnesses[j-1]).join(', ')):'')+'</td><td>'+
         (x.life<x.lifeMax?'<button data-heal="'+i+'">Heal</button> ':'')+(ill.length?'<button data-cure="'+i+'">Cure</button>':'')+'</td></tr>';}).join('')+'</table>';}
-  if(k==='smith')h+='<p>Smiths mend broken weapons. Weapons do not break in the lab yet, so there is nothing to mend.</p>';
+  if(k==='smith')h+='<p>Smiths mend broken weapons: talk to one on the Classic screen.</p>';
   if(k==='temple'){const g=templeGod(l),fav=godFavour(g);
     h+='<p>'+esc(l.name)+(g?' · '+esc(rules.gods[g-1])+"'s favour "+fav:'')+'. Temples let you change the party in the game; the lab takes gifts and prayers.</p>'+
       '<button data-gift="100">Give 1 ducat</button>'+(g?' <button data-pray="'+g+'">Pray for a miracle</button>':'');}

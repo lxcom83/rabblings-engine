@@ -20,7 +20,7 @@ const F={mode:null,u:null,at:null,near:null,show:null,win:null,pic:null,life:new
 const on=()=>!!battle&&F.b===battle&&!$('battle').hidden;
 const G=S.GRID,cellOf=(c,r)=>c>=0&&r>=0&&c<G.columns&&r<G.rows?battle.field.cells[r*G.columns+c]:S.OFF_FIELD;
 const unitAt=(c,r)=>battle.units.find(u=>u.column===c&&u.row===r&&S.alive(battle,u))||null;
-const itemName=x=>(rules.items[x.item-1]||{}).name||'item';
+const itemName=x=>((rules.items[x.item-1]||{}).name||'item')+(x.broken?' (broken)':'');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const quick=()=>{const v=SET.aspeed||'normal';return v==='off'?0:v==='faster'?2.5:v==='fast'?1.6:v==='slow'?.65:1;};
 const idle=async run=>{while(F.run===run&&ROA2ANIM.busy)await wait(15);};
@@ -94,8 +94,9 @@ async function computerCombat(run){const b=battle,m=await magic();if(m==null||F.
   const w=F.win={x:54,y:45,fx:62,fy:52,film:'FI_CALC.ACE',loop:true,i:0,t:performance.now(),party:b.units.filter(u=>b.instant?S.own(u):u.monster==null),most:b.units.concat(b.waiting||[]).filter(u=>u.side==='monsters').reduce((a,u)=>a+u.lifeMax,0)};
   w.party.sort((p,q)=>+p.id.slice(1)-+q.id.slice(1));w.party.splice(7);let stop=false;F.break=()=>{stop=true;};F.u=null;
   const len=()=>(shadow(w.film)||[]).length;
-  while(F.run===run&&!stop&&(!b.over||w.i<len()-1)){await wait(FILM/3);w.i=Math.floor((performance.now()-w.t)/FILM);
+  b.quick=true;while(F.run===run&&!stop&&(!b.over||w.i<len()-1)){await wait(FILM/3);w.i=Math.floor((performance.now()-w.t)/FILM);
     for(let k=0;k<4&&!b.over;k++){const u=S.current(b);if(!u)S.newRound(b);else{S.autoTurn(b,u);b.acted.add(u.id);}}}
+  b.quick=false;
   if(F.run===run&&!stop){w.film=b.over==='party'?'FI_DEAD1.ACE':'FI_DEAD2.ACE';w.loop=false;w.t=performance.now();w.i=0;
     while(F.run===run&&!stop&&w.i<len()+6){await wait(30);w.i=Math.floor((performance.now()-w.t)/FILM);}}
   if(F.run!==run)return;F.win=null;F.break=null;b.noMagic=false;b.ev.length=0;F.life.clear();bsel=null;}
@@ -212,6 +213,12 @@ const at=u=>{const v=ROA2ANIM.visual(u);return S.screenOf(v?v.c:u.column,v?v.r:u
 // the poses between two facings: half way to the next one, that one, and so on, the short way round
 function turning(from,to){const d=((to-from)%4+4)%4,out=[];if(!d)return out;const way=d===3?-1:1;let f=from;for(let i=0;i<(d===3?1:d);i++){const g=((f+way)%4+4)%4;out.push({turn:way>0?f:g});if(i<(d===3?1:d)-1)out.push({stand:g});f=g;}return out;}
 function turnTo(v,set,u,list,k,put){const s=list[Math.min(list.length-1,Math.floor(k))];if(s.stand!=null){v.facing=s.stand;v.sq=null;}else put(v,S.pose(set,u,'turn',s.turn),0);}
+// one thing that came of a blow: the star's colour, its number and the original's own line (HLIST.LTX; heroes and monsters have their own)
+function told(n,parrying,unit){const w=unit(n.who)||{},by=unit(n.by)||{},hero=w.monster==null,L=(i,...a)=>line(i,...a.map(theName)),hurt=w.side==='party'?STAR_COL.hero:STAR_COL.monster;
+  if(n.t==='fumble')return {col:STAR_COL.miss,num:null,text:L(hero?1:3,w)};if(n.t==='parry fumble')return {col:STAR_COL.miss,num:null,text:L(hero?2:4,w)};
+  if(n.t==='break')return {col:null,num:null,text:line(6)};if(n.t==='self')return {col:hurt,num:n.dmg,text:L(parrying?(hero?14:16):hero?13:15,w)};
+  if(n.t==='wound')return {col:hurt,num:n.dmg,text:L(hero?8:11,by,w)};if(n.t==='parry')return {col:STAR_COL.parry,num:null,text:L(hero?9:12,w)};
+  if(n.t==='nothing')return {col:STAR_COL.armour,num:null,text:L(hero?21:22,w)};return {col:STAR_COL.miss,num:null,text:line(5)};}
 function steps(b,evs,K){const sp=quick()||1,out=[],unit=id=>[...b.units,...(b.fled||[])].find(x=>x.id===id),show=o=>{F.show=o;};
   const add=(dur,who,at,end)=>out.push({dur:dur/sp,who,at:at||(()=>{}),end:end||(()=>{})});
   evs.forEach(e=>{const u=unit(e.id),v=K.vis.get(e.id);if(!u||!v)return;const set=figures(u.figure);
@@ -223,8 +230,9 @@ function steps(b,evs,K){const sp=quick()||1,out=[],unit=id=>[...b.units,...(b.fl
       const tq=spell?(e.dmg>0?S.pose(tset,t,'magic',ta):null):e.k==='blow'&&e.dice&&e.dice.pa!=null?S.pose(tset,t,'parry',ta):null;
       const way=(spell||shot)&&!self?lineTo({c:v.c,r:v.r},{c:tv.c,r:tv.r}).slice(0,-1):[],HOP=.58,missile=spell?239:(MISSILE[u.farSwing]||204)+fa;   // it hops from square to square, a little over half a step each
       const most=Math.max(turnU.length,turnT.length),T0=2.7+(most?most+1:0),TS=T0+1,away=TS+nq-.5,arrive=(spell||shot)&&!self?away+way.length*HOP+1.5:TS+1.33,end=Math.max(arrive+SHOW/STEP,TS+nq),total=end+.4;
-      const res=e.res,dmg=e.dmg||0;let col=null,num=null,text='';
-      if(dmg>0){col=t.side==='party'?STAR_COL.hero:STAR_COL.monster;num=dmg;text=line(8,theName(u),theName(t));}
+      const notes=e.k==='blow'&&e.dice&&e.dice.notes||[],first=notes[0],res=e.res,dmg=notes.length?first.dmg:e.dmg||0;let col=null,num=null,text='';
+      if(first){const n=told(first,false,unit);col=n.col;num=n.num;text=n.text;}
+      else if(dmg>0){col=t.side==='party'?STAR_COL.hero:STAR_COL.monster;num=dmg;text=line(8,theName(u),theName(t));}
       else if(res==='parry'){col=STAR_COL.parry;text=line(12,theName(t));}
       else if(e.k==='blow'&&res!=='miss'){col=STAR_COL.armour;text=line(21,theName(t));}   // stopped by the armour (the manual's light red star; the line is OUR READING)
       else if(!e.heal&&!spell){col=STAR_COL.miss;text=line(5);}
@@ -236,9 +244,12 @@ function steps(b,evs,K){const sp=quick()||1,out=[],unit=id=>[...b.units,...(b.fl
         // the one who is struck
         if(!self){const tEnd=spell?arrive+(tq?tq.frames.length:0):TS+nq,from=spell?arrive:T0;if(k>=2.7&&k<2.7+turnT.length)turnTo(tv,tset,t,turnT,k-2.7,put);else{if(k>=2.7)tv.facing=ta;if(tq&&k>=from&&k<tEnd)put(tv,tq,Math.floor(k-from));else tv.sq=null;}}
         if(k>=away){const q=way[Math.floor((k-away)/HOP)];if(q)o.flies=[missile,q.c,q.r];}
-        if(k>=arrive&&k<end){if(!paid){paid=true;const l=F.life.get(t.id);if(l)l.life=Math.max(0,Math.min(t.lifeMax,l.life-dmg+(e.heal||0)));const m=F.life.get(u.id);if(m&&spell)m.astral=Math.max(0,u.astral||0);}
+        if(k>=arrive&&k<end){if(!paid){paid=true;const l=F.life.get(first?first.who:t.id);if(l)l.life=Math.max(0,Math.min(t.lifeMax,l.life-dmg+(e.heal||0)));const m=F.life.get(u.id);if(m&&spell)m.astral=Math.max(0,u.astral||0);}
           o.text=text;if(col){o.star=col;o.num=num;}else if(!self)o.target=t;}
         else if(k<arrive&&!self)o.target=t;show(o);},()=>{v.sq=tv.sq=null;v.facing=fa;tv.facing=ta;});
+      // what else came of it: a fumble's blow back, a wound of one's own, a broken weapon, each with its star and line
+      let parrying=!!first&&first.t==='parry fumble';notes.slice(1).forEach(n=>{const o=told(n,parrying,unit);if(n.t!=='self')parrying=false;let done=false;
+        add(SHOW,u,()=>{if(!done){done=true;const l=F.life.get(n.who);if(l&&n.dmg)l.life=Math.max(0,l.life-n.dmg);}show({who:u,mark:t,text:o.text,...(o.col?{star:o.col,num:o.num}:{target:t})});});});
       return;}
     if(e.k==='heal'){const q=S.pose(set,u,'drink',v.facing),nq=q?q.frames.length:4;add(nq*STEP,u,x=>{v.sq=q;v.frame=Math.min(nq-1,Math.floor(x*nq));show({who:u});const l=F.life.get(u.id);if(l)l.life=Math.max(l.life,Math.min(u.lifeMax,u.life));},()=>{v.sq=null;});return;}
     if(e.k==='die'){const q=S.pose(set,u,'fall'),n1=q?q.frames.length:2,w=F.show&&F.show.who||u;

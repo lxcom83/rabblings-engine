@@ -230,47 +230,89 @@ function moveTo(b,u,c,r){const R=reach(b,u),d=R.get(r*W+c);if(!d)return false;
 function arcOf(u,t){const face=FACE[t.facing||0];const dc=u.column-t.column,dr=u.row-t.row;
   const v=Math.abs(dc)>=Math.abs(dr)?[Math.sign(dc),0]:[0,Math.sign(dr)];const d=v[0]*face[0]+v[1]*face[1];
   return d>0?'front':d<0?'rear':'flank';}
-// One blow with the rules from roa2combat (hit on d20 <= attack, parry on d20 <= parry, damage minus armour). With the
-// upgrades on: a flank (-3 PA, +1 AT) or rear (no parry, +2 AT) shifts the odds, a low confirmed roll is a power blow
-// (bypasses parry and armour, max damage), and a parry glances for chip damage instead of fully blocking.
-function strike(b,u,t){const was=t.life;b.dice={};const res=strike0(b,u,t);
-  if(b.ev){b.ev.push({k:'blow',id:u.id,tid:t.id,res,dmg:Math.max(0,was-t.life),dice:b.dice,round:b.round});if(!alive(b,t))b.ev.push({k:'die',id:t.id,out:t.life>0});}return res;}
+// One blow. Two ways, by rules.blow: the program's own (strikeProgram), or the Rabblings one (strikeOurs), where a flank
+// (-3 PA, +1 AT) or rear (no parry, +2 AT) shifts the odds, a low confirmed roll is a power blow (bypasses parry and
+// armour, max damage), and a parry glances for chip damage instead of fully blocking. Fumbles, wear and magical foes are in both.
+// What happened is told in b.dice.notes, in order: {t:'fumble'|'parry fumble'|'break'|'wound'|'self'|'miss'|'parry'|'nothing', who, by, dmg}.
+function strike(b,u,t){const was=t.life,wasU=u.life;b.dice={notes:[]};const res=(b.rules.blow==='ours'?strikeOurs:strikeProgram)(b,u,t);
+  if(b.ev){b.ev.push({k:'blow',id:u.id,tid:t.id,res,dmg:Math.max(0,was-t.life),self:Math.max(0,wasU-u.life),dice:b.dice,round:b.round});for(const x of [t,u])if(!alive(b,x))b.ev.push({k:'die',id:x.id,out:x.life>0});}
+  if(!b.quick)(b.pressed||(b.pressed=new Set())).add(t.id);return res;}
+const d20=b=>1+Math.floor(b.rng()*20),dn=(b,n)=>1+Math.floor(b.rng()*n),note=(b,t,who,by,dmg)=>{if(!b.dice)b.dice={notes:[]};(b.dice.notes||(b.dice.notes=[])).push({t,who:who&&who.id,by:by&&by.id,dmg:dmg||0});};
+// a wound: twice as deep in the computer combat window
+// what a Guardian spell still soaks up (Rabblings rules)
+function soak(b,t,n){if(!(n>0&&t.shield>0&&b.rules.magic_shield))return n;const s=Math.min(n,t.shield);t.shield-=s;return n-s;}
+function wound(b,u,t,n,kind){if(b.quick)n*=b.rules.computer_damage||1;n=soak(b,t,n);if(n<=0){note(b,'nothing',t,u);return 0;}t.life-=n;wake(t);if(b.S&&u!==t)b.S.hurt(b,u,t);note(b,kind||'wound',t,u,n);
+  if(typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();b.log.push([b.round,u.name,u===t?'gets hurt':'hits',u===t?null:t.name,n,t.life]);
+  if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return n;}
+const proof=(b,u,t)=>!!(b.rules.spell_proof&&t.magical&&t.monster!=null&&u.monster==null&&!u.magicWeapon);
+const harm=(b,u,t)=>proof(b,u,t)?0:Math.max(0,b.F.roll(u.damage,b.rng)-t.armour);
+const helpless=(b,t)=>!!(b.S&&b.S.under(t)==='none');
+// a hero's weapon breaks: from here on it is bare hands, until a smith has mended it
+const weaponIn=u=>(u.items||[]).find(x=>x.slot===3);
+function breakWeapon(b,u){if(u.monster!=null||u.broken||u.breakage==null||u.breakage===-99)return false;const x=weaponIn(u);if(x)x.broken=true;u.broken=true;u.breakage=-99;u.magicWeapon=false;u.attack+=(u.bare||{attack:0}).attack;u.parry+=(u.bare||{parry:0}).parry;
+  u.damage={count:1,sides:6,code:1,plus:(u.mods||[]).reduce((n,c)=>n+(c.damage||0),0)};u.swing=0;u.weapon='bare hands';note(b,'break',u);b.log.push([b.round,u.name,'has a broken weapon',null]);return true;}
+function wear(b,u){if(!b.rules.weapon_wear||u.monster!=null||u.broken||u.breakage==null||u.breakage===-99)return;const x=weaponIn(u),n=x&&x.wear!=null?x.wear:u.breakage;
+  if(n>3&&dn(b,12)+n>15){breakWeapon(b,u);return;}if(x&&n<20)x.wear=n+1;}
+// u fumbled the attack, or t the parry (parry true): 2 to 12, all as likely. 2: the attacker's weapon breaks; 3 to 8: the other one
+// gets a blow in; 9 to 11: the fumbler is hurt; 12: nothing more
+function fumble(b,who,other,parry,value){note(b,parry?'parry fumble':'fumble',who,other);b.log.push([b.round,who.name,parry?'fumbles the parry against':'fumbles the attack on',other.name]);const k=1+dn(b,11);
+  if(k===2){if(!parry)breakWeapon(b,who);}else if(k<=8){if(alive(b,other)&&!helpless(b,other)&&d20(b)<=value){const n=harm(b,other,who);if(n>0)wound(b,other,who,n);}}else if(k<=11)wound(b,who,who,dn(b,6),'self');}
+// the numbers a blow is rolled against: at, and pa (null: no parry)
+function odds(b,u,t){const R=b.rules,S=b.S,low=w=>w==='none'?0:w,dark=b.dark&&S?S.DEFAULT_SPELL_RULES.dark:0,ours=R.blow==='ours',pressed=!!(b.pressed&&b.pressed.has(t.id));let at=u.attack+modeOf(b,u,'attack')+dark,pa=t.parry+modeOf(b,t,'parry')+dark,can=true;
+  if(S){const w=S.under(t);if(w==='none')can=false;pa+=low(w);at+=low(S.under(u));if(t.unseen)at-=5;}
+  const guarding=b.guarding&&b.guarding.has(t.id);if(guarding)pa+=(R.guard_parry||0)+(R.guard_bonus||0);if(u.monster==null)at+=R.hero_attack||0;
+  if(ours){if(R.facing_flanking){const w=arcOf(u,t);if(w==='flank'){at+=1;pa-=3;}else if(w==='rear'){at+=2;can=false;}}if((b.parried.get(t.id)||0)>=R.parry_each_round+(guarding?1:0))can=false;}
+  else if(pressed){at+=R.pressed_attack||0;can=false;}
+  at=Math.floor(at/(1+(t.doubles||0)))+(b.quick?R.computer_attack||0:0);return {at,pa:can?Math.max(0,pa):null};}
+function strikeProgram(b,u,t){faceTo(u,t);const R=b.rules,{at,pa}=odds(b,u,t),a=d20(b),D=b.dice;D.at=at;D.atRoll=a;D.dmgText=b.F.diceText?b.F.diceText(u.damage):'';D.armour=t.armour;
+  if(R.fumbles&&a===20&&d20(b)>at-9){if(!helpless(b,t))fumble(b,u,t,false,odds(b,t,u).at-(t.monster==null?R.hero_attack||0:0));else{note(b,'miss',u,t);}return 'fumble';}
+  if(a>at){note(b,'miss',u,t);b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
+  if(pa!=null){const p=d20(b);D.pa=pa;D.paRoll=p;b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
+    if(R.fumbles&&p===20&&d20(b)>pa-7){D.paFumble=true;fumble(b,t,u,true,at);if(!alive(b,t))return 'hit';}
+    else if(p<=pa){note(b,'parry',t,u);b.log.push([b.round,u.name,'is parried by',t.name]);if(p===a){wear(b,u);wear(b,t);}return 'parry';}}
+  const crit=u.monster==null&&t.monster!=null&&a<(R.critical_from||0)+Math.floor((b.round-1)/2),raw=b.F.roll(u.damage,b.rng)+(crit?dn(b,10):0);D.raw=raw;D.critical=crit;if(crit)D.armour=0;
+  wound(b,u,t,proof(b,u,t)?0:Math.max(0,crit?raw:raw-t.armour));return crit?'critical':'hit';}
 // the attack mode's change to attack or parry (the manual's Character Options)
 const modeOf=(b,u,k)=>{const m=u.mode==='aggressive'?b.rules.mode_aggressive:u.mode==='careful'?b.rules.mode_careful:null;return m&&m[k]||0;};
-function strike0(b,u,t){
-  const F=b.F,r=b.rng,rules=b.rules;faceTo(u,t);
-  let atB=0,paB=0,canParry=true;
-  if(rules.facing_flanking){const w=arcOf(u,t);if(w==='flank'){atB=1;paB=-3;}else if(w==='rear'){atB=2;canParry=false;}}
-  const guarding=b.guarding&&b.guarding.has(t.id);if(guarding)paB+=(rules.guard_parry||0)+(rules.guard_bonus||0);
-  paB+=modeOf(b,t,'parry');atB+=modeOf(b,u,'attack');
-  const S=b.S,low=w=>w==='none'?0:w,dark=b.dark&&S?S.DEFAULT_SPELL_RULES.dark:0;
-  if(S){const w=S.under(t);if(w==='none')canParry=false;paB+=low(w)+dark;atB+=low(S.under(u))+dark;if(t.unseen)atB-=5;}
-  const atv=Math.floor((u.attack+atB)/(1+(t.doubles||0))),a=1+Math.floor(r()*20);const D=b.dice||{};D.at=atv;D.atRoll=a;D.dmgText=b.F.diceText?b.F.diceText(u.damage):'';D.armour=t.armour;
-  if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=atv))){b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
+function strikeOurs(b,u,t){const R=b.rules;faceTo(u,t);
+  const {at,pa}=odds(b,u,t),a=d20(b),D=b.dice;D.at=at;D.atRoll=a;D.dmgText=b.F.diceText?b.F.diceText(u.damage):'';D.armour=t.armour;
+  if(R.fumbles&&a>=R.always_miss&&!helpless(b,t)&&d20(b)>at-9){fumble(b,u,t,false,odds(b,t,u).at-(t.monster==null?R.hero_attack||0:0));return 'fumble';}
+  if(!(a<=R.always_hit||(a<R.always_miss&&a<=at))){note(b,'miss',u,t);b.log.push([b.round,u.name,'misses',t.name]);return 'miss';}
   let power=false;
-  if(rules.power_blow){const pbMax=atv>=rules.power_blow_high_skill?rules.power_blow_high_roll_max:rules.power_blow_roll_max;
-    if(a<=pbMax){const c=1+Math.floor(r()*20);power=(c===1)||(c<rules.always_miss&&c<=atv);}}
-  if(!power&&canParry&&(!b.parried.has(t.id)||b.parried.get(t.id)<rules.parry_each_round+(guarding?1:0))){b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
-    const p=1+Math.floor(r()*20);D.pa=t.parry+paB;D.paRoll=p;if(p<rules.always_miss&&p<=t.parry+paB){
-      if(rules.glancing_on_parry&&p!==1){const sp=Math.max(rules.glancing_min,Math.floor((F.roll(u.damage,r)-t.armour)*rules.glancing_weapon_mult));
-        t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();b.log.push([b.round,u.name,'glances',t.name,sp,t.life]);
+  if(R.power_blow){const pbMax=at>=R.power_blow_high_skill?R.power_blow_high_roll_max:R.power_blow_roll_max;
+    if(a<=pbMax){const c=d20(b);power=(c===1)||(c<R.always_miss&&c<=at);}}
+  if(!power&&pa!=null){b.parried.set(t.id,(b.parried.get(t.id)||0)+1);
+    const p=d20(b);D.pa=pa;D.paRoll=p;
+    if(R.fumbles&&p>=R.always_miss&&d20(b)>pa-7){D.paFumble=true;fumble(b,t,u,true,at);if(!alive(b,t))return 'hit';}
+    else if(p<R.always_miss&&p<=pa){if(p===a){wear(b,u);wear(b,t);}
+      if(R.glancing_on_parry&&p!==1){const sp=soak(b,t,proof(b,u,t)?0:Math.max(R.glancing_min,Math.floor((b.F.roll(u.damage,b.rng)-t.armour)*R.glancing_weapon_mult)));
+        t.life-=sp;if(sp)wake(t);note(b,sp?'wound':'nothing',t,u,sp);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();b.log.push([b.round,u.name,'glances',t.name,sp,t.life]);
         if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return 'glance';}
-      b.log.push([b.round,u.name,'is parried by',t.name]);return 'parry';}}
-  const maxd=u.damage.plus+u.damage.count*(u.damage.sides||6),raw=power?maxd:F.roll(u.damage,r),sp=power?maxd:Math.max(0,raw-t.armour);D.raw=raw;D.power=power;
-  t.life-=sp;if(sp){wake(t);if(S)S.hurt(b,u,t);}if(sp&&typeof window!=='undefined'&&window.RabRumble)(power?window.RabRumble.crit():window.RabRumble.hit());
+      note(b,'parry',t,u);b.log.push([b.round,u.name,'is parried by',t.name]);return 'parry';}}
+  const maxd=u.damage.plus+u.damage.count*(u.damage.sides||6),raw=power?maxd:b.F.roll(u.damage,b.rng),sp=soak(b,t,proof(b,u,t)?0:power?maxd:Math.max(0,raw-t.armour));D.raw=raw;D.power=power;
+  t.life-=sp;if(sp){wake(t);if(b.S)b.S.hurt(b,u,t);}note(b,sp?'wound':'nothing',t,u,sp);if(sp&&typeof window!=='undefined'&&window.RabRumble)(power?window.RabRumble.crit():window.RabRumble.hit());
   b.log.push([b.round,u.name,power?'lands a power blow on':'hits',t.name,sp,t.life]);
   if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);return power?'power':'hit';}
-// A shot or throw at someone further away: d20 at or under the missile value hits (no parry); damage gets the
-// distance band's change, then armour comes off. Out of reach (-99) means no shot.
+// the chance that a blow or a shot at t lands, 0 to 1, by the same rules (for the card over a fighter)
+const share=v=>Math.max(0,Math.min(20,v))/20;
+function chance(b,u,t,far){if(far){const s=shotOdds(b,u,t);return s.dodge==null?share(Math.max(1,Math.min(19,s.at))):share(s.at)*(1-share(s.dodge));}
+  const {at,pa}=odds(b,u,t),miss=b.rules.blow==='ours'?19:20;return share(Math.max(b.rules.blow==='ours'?1:0,Math.min(miss,at)))*(pa==null?1:1-share(Math.min(19,pa)));}
+// A shot or throw at someone further away, as the program does it. A hero hits with a d20 at or under the missile value, less
+// how hard the weapon is, 2 a distance band, and easier at larger foes (2 a size); 1 always hits, 20 never. Damage gets the
+// band's change, then armour comes off. A monster hits with its attack value, and a hero may still duck: (courage + agility +
+// intuition) / 4. Nobody parries a shot. Out of reach (-99) means no shot.
+function shotOdds(b,u,t){const m=u.missile,band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),b.rules),S=b.S,low=w=>w==='none'?0:w,A=t.attributes||{},v=k=>{const x=A[k];return x&&typeof x==='object'?x.now:x||0;};
+  if(u.monster==null)return {band,at:m.value-(m.hard||0)-2*band+2*(t.size||3),dodge:null};
+  return {band,at:Math.max(0,m.value+(S?low(S.under(u)):0)+(b.dark&&S?S.DEFAULT_SPELL_RULES.dark:0)),dodge:t.monster==null&&!helpless(b,t)?Math.floor((v('courage')+v('agility')+v('intuition'))/4):0};}
 function canShoot(b,u,t){if(!u.missile||u.missile.shots<=0||!alive(b,t)||t.side===u.side||adjacent(u,t))return false;
   const band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),b.rules),m=u.missile.bands[Math.min(6,band)];
   return band<=6&&m!==-99&&Math.abs(u.column-t.column)+Math.abs(u.row-t.row)<=(b.rules.missile_max_squares||99);}
 function shoot(b,u,t){
   if(!alive(b,u)||held(u)||b.acted.has(u.id)||!canShoot(b,u,t)||!canPay(b,u,'shoot'))return null;b.acted.add(u.id);faceTo(u,t);u.missile.shots--;const was=t.life;
-  const ev=()=>{if(b.ev){b.ev.push({k:'shot',id:u.id,tid:t.id,dmg:Math.max(0,was-t.life)});if(!alive(b,t))b.ev.push({k:'die',id:t.id});}};
-  const r=b.rng,rules=b.rules,band=b.F.bandOf(Math.abs(u.column-t.column)+Math.abs(u.row-t.row),rules),a=1+Math.floor(r()*20);
-  if(!(a<=rules.always_hit||(a<rules.always_miss&&a<=u.missile.value))){b.log.push([b.round,u.name,'shoots and misses',t.name]);ev();check(b);return 'miss';}
-  const sp=Math.max(0,b.F.roll(u.missile.damage,r)+u.missile.bands[band]-t.armour);t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();
+  let hit='miss';const ev=()=>{if(b.ev){b.ev.push({k:'shot',id:u.id,tid:t.id,res:hit,dmg:Math.max(0,was-t.life)});if(!alive(b,t))b.ev.push({k:'die',id:t.id});}};
+  const s=shotOdds(b,u,t),a=d20(b),hits=s.dodge==null?a===1||a<20&&a<=s.at:a<=s.at&&d20(b)>s.dodge;
+  if(!hits){b.log.push([b.round,u.name,'shoots and misses',t.name]);ev();check(b);return 'miss';}
+  hit='hit';const sp=soak(b,t,(proof(b,u,t)?0:Math.max(0,b.F.roll(u.missile.damage,b.rng)+u.missile.bands[s.band]-t.armour))*(b.quick?b.rules.computer_damage||1:1));t.life-=sp;if(sp)wake(t);if(sp&&typeof window!=='undefined'&&window.RabRumble)window.RabRumble.hit();
   b.log.push([b.round,u.name,'shoots',t.name,sp,t.life]);if(!alive(b,t))b.log.push([b.round,t.name,t.life<=0?'dies':'falls',null]);
   ev();check(b);return 'hit';}
 const wake=t=>{if(t.status&&t.status.wakes)t.status=null;};
@@ -394,7 +436,7 @@ function endTurn(b,autoParty){
   for(let u=current(b);u&&!b.over;u=current(b)){if(own(u)&&!autoParty)b.acted.add(u.id);else{autoTurn(b,u);b.acted.add(u.id);}}
   return newRound(b);}
 function newRound(b){if(b.over)return b.over;
-  b.round++;b.acted=new Set();b.parried=new Map();b.guarding=new Set();b.mp=new Map();b.waited=new Set();
+  b.round++;b.acted=new Set();b.parried=new Map();b.pressed=new Set();b.guarding=new Set();b.mp=new Map();b.waited=new Set();
   b.tried=new Set();if(b.S)b.S.wearOff(b);
   for(const u of [...b.waiting])if(u.joins<=b.round&&!occupied(b,u.column,u.row)){b.units.push(u);b.waiting.splice(b.waiting.indexOf(u),1);b.log.push([b.round,u.name,'joins',null]);
     b.pack=b.units.filter(x=>x.side==='monsters'&&alive(b,x));}   // a fresh wave starts a new pack: earlier dead no longer count
@@ -409,10 +451,10 @@ function newRound(b){if(b.over)return b.over;
 // What the party finds after winning: the battle's items and money (our reading of FIGHT.LST).
 function loot(b,items){if(b.over!=='party')return null;const m=b.fight.money;
   return {items:b.fight.items.map(id=>{const it=items&&items[id-1];return it?it.name:'item '+id;}),money:m.ducats+'D '+m.silver+'S '+m.copper+'B'};}
-function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(fight,field,party,monsterDefs,opts);b.F=opts.fight;b.parried=new Map();
+function startBattle(fight,field,party,monsterDefs,opts){const b=makeBattle(fight,field,party,monsterDefs,opts);b.breakWeapon=u=>breakWeapon(b,u);b.F=opts.fight;b.parried=new Map();
   b.S=opts.spellsModule||null;b.spells=opts.spells||null;b.spellRules=opts.spellRules||null;b.monsterSpells=opts.monsterSpells||null;b.alive=alive;check(b);return b;}
 
 const api={FACE,faceOf,pose,strides,own,tryRecover,held,meter,unrle,loot,shoot,canShoot,unrun,unpack,readAIF,readACE,readNVF,readScenarios,readFights,screenOf,objectOffsets,figureFiles,heroFigure,BACKGROUNDS,OBJECT_BASE,OFF_FIELD,
-  GRID:{columns:W,rows:H},startBattle,check,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,sideOrder,foesNextTo,alive,openSquare};
+  GRID:{columns:W,rows:H},startBattle,check,castSpell,spellsOf,reach,moveTo,attack,guard,wait,flee,atEdge,chance,odds,breakWeapon,useItem,exchangeItem,LEFT_HAND,POTIONS,heroPoints,autoTurn,mpOf,canPay,MP_COST,startRound,current,upNext,finishTurn,runUntilHero,newRound,endTurn,sideOrder,foesNextTo,alive,openSquare};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ROA2BATTLE=api;
 })(typeof window!=='undefined'?window:globalThis);

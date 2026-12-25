@@ -55,9 +55,9 @@ function nextFourOld(){const b=battle,up=u=>S().alive(b,u);const a=bvFocus(b);
 const itemOf=x=>rules&&rules.items&&rules.items[x.item-1];
 const itemName=x=>{const i=itemOf(x);return i&&i.name;};
 function packWeapons(u){if(!u||!u.items)return [];const P=ROA2CHARS.PACK_FIRST;
-  return u.items.filter(x=>x.slot>=P&&ROA2CHARS.wornSlot(itemOf(x))===ROA2CHARS.WEAPON_SLOT).map(x=>({slot:x.slot,name:itemName(x)})).filter(x=>x.name);}
+  return u.items.filter(x=>x.slot>=P&&ROA2CHARS.wornSlot(itemOf(x))===ROA2CHARS.WEAPON_SLOT).map(x=>({slot:x.slot,name:itemName(x)&&itemName(x)+(x.broken?' (broken)':'')})).filter(x=>x.name);}
 function refit(u){try{const f=ROA2DIFF.hero(ROA2FIGHT.heroFighter(u.hero||u,fightCtx()),battle.difficulty||diffK());
-  for(const k of ['attack','parry','damage','weapon','missile','attacks','armour','swing','farSwing'])if(k in f)u[k]=f[k];u.broken=false;if(window.ROA2SPELLS)ROA2SPELLS.reapply(u);}catch(e){console.warn('refit',e);}}
+  for(const k of ['attack','parry','damage','weapon','missile','attacks','armour','swing','farSwing','breakage','magicWeapon','bare'])if(k in f)u[k]=f[k];u.broken=!!u.items.find(x=>x.slot===3&&x.broken);if(window.ROA2SPELLS)ROA2SPELLS.reapply(u);}catch(e){console.warn('refit',e);}}
 function changeWeapon(u,slot){const b=battle;banner=null;if(!u||!S().canPay(b,u,'weapon'))return;
   const r=ROA2CHARS.wear(u.hero||u,slot,rules.items);if(!r.ok){say(r.why);return;}
   refit(u);b.mp.set(u.id,S().mpOf(b,u)-S().MP_COST.weapon);b.log.push([b.round,u.name,'takes the '+(u.weapon||'weapon'),null]);say(u.name+' now fights with the '+(u.weapon||'weapon')+'.');}
@@ -70,8 +70,14 @@ function potions(u){if(!u||!u.items)return [];return u.items.map(x=>({slot:x.slo
 function logLines(b){const name=id=>{const u=[...b.units,...(b.fled||[])].find(x=>x.id===id);return u?u.name:'?';},side=id=>{const u=[...b.units,...(b.fled||[])].find(x=>x.id===id);return u&&u.side;};
   const out=[];for(const e of (b.ev||[]).slice(-60)){const a=name(e.id),t=e.tid!=null?name(e.tid):'',D=e.dice||{};let text='',col='#e1cda5',dice='';
     if(e.k==='blow'){const dmg=e.dmg;
+      const N=(D.notes||[]).filter(n=>n.t!=='parry fumble'),c0=(id,n)=>side(id)==='party'?'#ff4a3a':'#5ad86a';
+      // a fumble and all that came of it, each on a line of its own
+      if(e.res==='fumble'||D.paFumble){const say={fumble:n=>[name(n.who)+' fumbles the attack','#5a7bd8'],break:n=>['The weapon of '+name(n.who)+' breaks','#c9b28a'],self:n=>[name(n.who)+' gets hurt: '+n.dmg,c0(n.who)],wound:n=>[name(n.by)+' hits '+name(n.who)+': '+n.dmg,c0(n.who)],nothing:n=>[name(n.who)+' takes no damage','#ff9a8a'],miss:n=>[name(n.who)+' misses','#5a7bd8']};
+        if(D.paFumble)out.push({text:t+' fumbles the parry',col:'#5a7bd8',dice:'attack '+D.at+', rolled '+D.atRoll+' · parry '+D.pa+', rolled '+D.paRoll});
+        for(const n of N)if(say[n.t]){const [x,y]=say[n.t](n);out.push({text:x,col:y,dice:n.t==='fumble'?'attack '+D.at+', rolled '+D.atRoll:''});}continue;}
       if(e.res==='miss'){text=a+' misses '+t;col='#5a7bd8';}
-      else if(e.res==='parry'){text=t+' parries '+a;col='#ffd34a';}
+      else if(e.res==='parry'){text=t+' parries '+a;col='#ffd34a';if(N.some(n=>n.t==='break')){out.push({text,col,dice:''});for(const n of N)if(n.t==='break')out.push({text:'The weapon of '+name(n.who)+' breaks',col:'#c9b28a',dice:''});continue;}}
+      else if(e.res==='critical'){text=a+' strikes '+t+' through the armour: '+dmg;col=c0(e.tid);}
       else if(dmg===0){text=a+' hits '+t+', the armour holds';col='#ff9a8a';}
       else{text=a+(e.res==='power'?' lands a power blow on ':e.res==='glance'?' glances off ':' hits ')+t+': '+dmg;col=side(e.tid)==='party'?'#ff4a3a':'#5ad86a';}
       if(D.at!=null)dice='attack '+D.at+', rolled '+D.atRoll+(D.pa!=null?' · parry '+D.pa+', rolled '+D.paRoll:'')+(D.raw!=null?(D.power?' · power blow: '+(D.dmgText||'damage')+' at its most = '+D.raw+', armour ignored':' · '+(D.dmgText||'damage')+' = '+D.raw+(D.armour?' − armour '+D.armour:'')+' = '+dmg):'');}
@@ -204,11 +210,7 @@ function pin(id){if(!bsel)return;togglePin(bsel,id);refresh();}
 function cast(u,id){countCast(u,id);banner=null;}
 // ---- the hover card over a fighter: name, how they are, and the chance to land a blow on them
 const stateOf=t=>{const f=t.life/t.lifeMax;return t.life<=0?'down':f>=.99?'unhurt':f>.6?'lightly hurt':f>.3?'wounded':'badly hurt';};
-function hitChance(a,t){const b=battle,R=b.rules||{};const P=v=>Math.max(.05,Math.min(.95,v/20));
-  const mode=(u,k)=>{const m=u.mode==='aggressive'?R.mode_aggressive:u.mode==='careful'?R.mode_careful:null;return m&&m[k]||0;};
-  if(S().foesNextTo(b,a).includes(t)){const g=b.guarding&&b.guarding.has(t.id),each=(R.parry_each_round==null?1:R.parry_each_round)+(g?1:0);
-    const parries=(b.parried.get(t.id)||0)<each,pa=t.parry+mode(t,'parry')+(g?(R.guard_parry||0)+(R.guard_bonus||0):0);return Math.round(100*P(a.attack+mode(a,'attack'))*(parries?1-P(pa):1));}
-  if(S().canShoot&&S().canShoot(b,a,t)&&a.missile)return Math.round(100*P(a.missile.value));return null;}
+function hitChance(a,t){const b=battle,B=S(),near=B.foesNextTo(b,a).includes(t);if(near||B.canShoot&&B.canShoot(b,a,t)&&a.missile)return Math.round(100*B.chance(b,a,t,!near));return null;}
 function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const b=battle;
   const Z=bvZoom(),p=S().screenOf(t.column,t.row),box=$('bcanvas').getBoundingClientRect(),root=$('battle').getBoundingClientRect(),k=box.width/320;
   const x=box.left-root.left+(p.x*Z-BV.cam.x)*k,y=box.top-root.top+(p.y*Z-BV.cam.y-30*Z)*k;

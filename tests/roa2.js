@@ -197,7 +197,7 @@ const C=require('../roa2/roa2chars.js');
   assert.strictEqual(rules.classes[8].spells.Destructibo,-2,'spell starting values: a row of 86 per magic class, from the warlock');
   assert.ok(!rules.classes[0].spells,'only the six magic classes have spell values');
   assert.strictEqual(rules.skills[0].group,'Combat');assert.strictEqual(rules.spells[0].group,'Antimagic');
-  assert.deepStrictEqual(rules.items[0],{id:1,name:'sword',plural:'swords',type:2,group:3,row:0,weight:80,price:850,common:19});
+  assert.deepStrictEqual(rules.items[0],{id:1,name:'sword',plural:'swords',type:2,group:3,row:0,weight:80,price:850,common:19,magic:false});
   assert.deepStrictEqual(C.forms('kni.fe.ves'),{one:'knife',many:'knives'});
   assert.deepStrictEqual(rules.monsters,[{id:1,name:'Ogre'}]);
   const d=C.describeHero(x,rules);
@@ -341,11 +341,36 @@ const SP=require('../roa2/roa2spells.js');
   const h=b.units[0];
   // moving: 8 steps along the grid lines, not onto the object at (3,1) or through the rat
   const reach=B.reach(b,h);assert.ok(!reach.has(1*25+3),'objects block');assert.ok(!reach.has(1*25+2),'people block');assert.ok(reach.has(9*25+1));
-  assert.strictEqual(B.attack(b,h,b.units[2]),'hit');assert.strictEqual(b.units[2].life,4,'1d6+1 rolled low is 2: 6 - 2 = 4, out at 5 or less');
+  assert.strictEqual(B.attack(b,h,b.units[2]),'critical');assert.strictEqual(b.units[2].life,3,'a 1 is a critical hit: 1d6+1 rolled low is 2, and 1 of d10 on top');
   assert.strictEqual(B.attack(b,h,b.units[2]),null,'one action per turn');
   assert.strictEqual(b.over,null,'the late rat still counts');
   B.endTurn(b,true);assert.strictEqual(b.round,2);assert.strictEqual(b.waiting.length,0,'the second rat joined in round 2');
   let guard=0;while(!b.over&&guard++<50)B.endTurn(b,true);assert.strictEqual(b.over,'party');
+  // the program's blow, with the dice laid out (each number is what the die shows, and of how many sides)
+  {const play=(dice,o={})=>{const q=dice.slice(),rng=()=>{if(!q.length)throw new Error('one roll too many');const [v,n]=q.shift();return (v-.5)/n;};let live=()=>.5;
+      const foe={...rat,life:F.dice(30,0),attack:10,parry:o.pa==null?8:o.pa,armour:o.armour||0,damage:F.dice(2,0x11),magical:!!o.magical},d=[];d[6]=foe;const its=[{slot:3,item:1,...(o.wear?{wear:o.wear}:{})}];
+      const b=B.startBattle({...fi,monsters:fi.monsters.slice(0,1)},fields[0],[{...hero,life:20,attack:o.at==null?8:o.at,parry:5,damage:F.dice(3,0x11),breakage:3,bare:{attack:-3,parry:-2},swing:3,items:its,...(o.hero||{})}],d,{fight:F,rules:o.rules,rng:()=>live()});
+      const h=b.units[0],m=b.units.find(u=>u.side==='monsters');h.column=1;h.row=1;m.column=2;m.row=1;b.acted=new Set();b.mp=new Map();b.round=o.round||1;b.pressed=new Set(o.pressed?[m.id]:[]);if(o.quick)b.quick=true;live=rng;const res=B.attack(b,h,m);assert.strictEqual(q.length,0,'every die laid out was rolled');
+      return {res,h,m,b,notes:b.ev.find(e=>e.k==='blow').dice.notes.map(n=>n.t+(n.dmg?' '+n.dmg:'')).join(', ')};};
+    let x=play([[12,20],[9,20],[4,6]]);assert.deepStrictEqual([x.res,30-x.m.life],['hit',7],'attack 8 is 12 for a hero; 9 is over the parry of 8');assert.strictEqual(play([[13,20]]).res,'miss');
+    x=play([[12,20],[8,20]]);assert.deepStrictEqual([x.res,x.notes],['parry','parry']);
+    x=play([[1,20],[9,20],[4,6],[6,10]],{armour:5});assert.deepStrictEqual([x.res,30-x.m.life],['critical',13],'through the armour, d10 on top');assert.strictEqual(play([[2,20],[9,20],[4,6]],{armour:5}).res,'hit');assert.strictEqual(play([[2,20],[9,20],[4,6],[6,10]],{armour:5,round:3}).res,'critical','likelier every other round');
+    x=play([[14,20],[4,6]],{pressed:true});assert.deepStrictEqual([x.res,30-x.m.life],['hit',7],'struck at already: +2, and no parry');
+    assert.strictEqual(play([[20,20],[3,20]]).res,'miss','a 20 not confirmed only misses (12 - 9 = 3)');
+    x=play([[20,20],[4,20],[1,11]]);assert.deepStrictEqual([x.res,x.notes,x.h.broken,x.h.attack,F.diceText(x.h.damage),x.h.items[0].broken],['fumble','fumble, break',true,5,'1d6',true]);
+    x=play([[20,20],[4,20],[2,11],[10,20],[5,6]]);assert.deepStrictEqual([x.notes,x.h.life],['fumble, wound 7',13],'3 to 8: the foe strikes back');x=play([[20,20],[4,20],[7,11],[11,20]]);assert.strictEqual(x.h.life,20);
+    x=play([[20,20],[4,20],[8,11],[5,6]]);assert.deepStrictEqual([x.notes,x.h.life],['fumble, self 5',15],'9 to 11: hurt by the own weapon');assert.strictEqual(play([[20,20],[4,20],[11,11]]).notes,'fumble','12: nothing more');
+    x=play([[5,20],[20,20],[2,20],[8,11],[6,6],[1,6]]);assert.deepStrictEqual([x.res,x.notes,x.m.life],['hit','parry fumble, self 6, wound 4',20],'a fumbled parry, and the blow lands too');
+    x=play([[8,20],[8,20],[12,12]],{wear:4});assert.deepStrictEqual([x.notes,x.h.broken],['parry, break',true],'12 + 4 is over 15');x=play([[8,20],[8,20]]);assert.strictEqual(x.h.items[0].wear,4,'worn a little');
+    x=play([[12,20],[9,20],[4,6]],{magical:true});assert.deepStrictEqual([x.notes,x.m.life],['nothing',30]);x=play([[12,20],[9,20],[1,6]],{magical:true,hero:{magicWeapon:true}});assert.strictEqual(x.m.life,26);
+    x=play([[14,20],[9,20],[1,6]],{quick:true});assert.strictEqual(x.m.life,22,'the computer combat window: +2, and twice as deep');
+    x=play([[20,20],[8,20],[8,11],[2,6]],{rules:F.RULE_PRESETS.rabblings,at:9});assert.deepStrictEqual([x.res,x.notes],['fumble','fumble, self 2'],'fumbles are in the Rabblings rules too');
+    // Guardian, Exposami, Witch's Knot
+    {const SP=require('../roa2/roa2spells.js'),sp=(id,cost)=>({id,name:'s'+id,cost,when:1,test:['courage','courage','courage'],resisted:false});const go=(o,id,cost,opts)=>{const y=play([[13,20]],o),c=y.h;c.astral=30;c.level=2;c.attributes={courage:{now:18}};c.spells=Array(86).fill(18);y.b.rng=()=>.3;y.b.acted=new Set();return {y,c,r:SP.cast(y.b,c,sp(id,cost),c,opts||{})};};
+      for(const ours of [false,true]){const {y,c,r}=go(ours?{rules:F.RULE_PRESETS.rabblings,at:7}:{},3,-1,{power:4});assert.strictEqual(r,'ok');assert.deepStrictEqual([c.astral,c.shield],[26,6]);const l=c.life;y.m.attack=19;y.b.acted=new Set();y.b.round=9;c.parry=0;c.armour=0;y.b.parried=new Map();y.b.rng=()=>.45;const res=B.attack(y.b,y.m,c);assert.strictEqual(res,'hit');assert.strictEqual(l-c.life>0,!ours,'soaked up only under the Rabblings rules');}
+      const x=go({},41,5);x.y.b.waiting=[{name:'Rat'},{name:'Rat'}];assert.strictEqual(x.r,'ok');assert.ok(/nobody else/.test(x.y.b.log.map(l=>l.join(' ')).join()));assert.deepStrictEqual([x.c.astral,go({},48,4).c.astral],[25,26]);}
+    {const y=play([[13,20]]);y.b.dice=null;y.b.breakWeapon(y.h);assert.strictEqual(y.h.broken,true,'a spell may break a weapon before the first blow');}
+    const near=Math.abs;assert.ok(near(B.chance(x.b,x.h,x.m)-.65*.6)<.4);}
   assert.strictEqual(B.heroFigure(3,true),5,'a she-warrior uses the sixth figure set');assert.strictEqual(B.heroFigure(12,false),18,'elves share one');
 }
 // ---- bows, thrown weapons and loot ----
@@ -358,12 +383,12 @@ const SP=require('../roa2/roa2spells.js');
   const arms=F.readArms(new Uint8Array(exe),items);
   assert.deepStrictEqual(arms.ranged,[{bands:[1,0,0,-1,-99,-99,-99],last:6},{bands:[2,2,1,0,0,-1,-2],last:4}]);
   const archer={name:'Archer',life:30,lifeMax:30,attack:[6,0,0,0,0,0,0],parry:[5,0,0,0,0,0,0],skills:[0,0,0,0,0,0,0,4,0],
-    attributes:{strength:{now:12},intuition:{now:13},dexterity:{now:15}},items:[{slot:3,item:3}]};
+    attributes:{strength:{now:12},wisdom:{now:13},agility:{now:15}},items:[{slot:3,item:3}]};
   const ctx={items,weapons:arms.weapons,armour:arms.armour,ranged:arms.ranged,rules:F.DEFAULT_RULES};
   const a=F.heroFighter(archer,ctx);
   assert.deepStrictEqual([a.weapon,a.attack,F.diceText(a.damage)],['long bow',6,'1d6'],'close up, a bow-holder fights bare-handed');
-  assert.deepStrictEqual([a.missile.value,F.diceText(a.missile.damage),a.missile.bands[0]],[8+4,'1d6+4',2],'(13+15+12)/5 = 8, plus missile skill 4');
-  assert.deepStrictEqual([F.bandOf(1,F.DEFAULT_RULES),F.bandOf(3,F.DEFAULT_RULES),F.bandOf(4,F.DEFAULT_RULES)],[0,0,1]);
+  assert.deepStrictEqual([a.missile.value,F.diceText(a.missile.damage),a.missile.bands[0]],[10+4,'1d6+4',2],'(13+15+12)/4 = 10, plus missile skill 4');
+  assert.deepStrictEqual([1,2,3,4,5,7,10,16,20,21].map(d=>F.bandOf(d,F.DEFAULT_RULES)),[0,0,1,1,2,3,4,5,5,6]);
 
   const field={name:'OPEN',background:2,cells:new Uint8Array(600)};
   const fight={name:'T',scenario:0,monsters:[{monster:1,column:10,row:2,facing:0,round:0}],heroes:[{column:2,row:2,facing:0,round:0}],items:[3],
@@ -372,7 +397,7 @@ const SP=require('../roa2/roa2spells.js');
   const b=B.startBattle(fight,field,[{...a,side:'party'}],[rat],{fight:F,rng:()=>0.01});
   const [h,r]=b.units;
   assert.ok(B.canShoot(b,h,r),'8 squares away is band 2, in reach');
-  assert.strictEqual(B.shoot(b,h,r),'hit');assert.strictEqual(r.life,6-(1+4+1),'1d6+4 rolled low, +1 for band 2, no armour');
+  assert.strictEqual(B.shoot(b,h,r),'hit');assert.strictEqual(r.life,6-(1+4),'1d6+4 rolled low, 8 squares is the fourth band: 0, no armour');
   assert.strictEqual(B.shoot(b,h,r),null,'one action per turn');
   assert.strictEqual(b.over,'party');assert.deepStrictEqual(B.loot(b,items),{items:['long bow'],money:'1D 2S 3B'});
   const far=B.startBattle({...fight,monsters:[{monster:1,column:24,row:20,facing:0,round:0}],heroes:[{column:0,row:0,facing:0,round:0}]},field,
@@ -897,7 +922,20 @@ console.log('roa2 tests passed');
  works=false;assert.strictEqual(await go(33,-1),'failed');assert.deepStrictEqual([f.life,h.astral],[20,10]);works=true;
  assert.strictEqual(await go(68,7),'ok');assert.deepStrictEqual([f.attributes.strength.now,h.astral],[14,3]);M.wearOff([f],clock+119);assert.strictEqual(f.attributes.strength.now,14);M.wearOff([f],clock+120);assert.deepStrictEqual([f.attributes.strength.now,f.raised],[12,undefined]);
  assert.strictEqual(await go(68,7),'poor');h.astral=20;n=9;assert.strictEqual(await go(13,6),'ok');assert.deepStrictEqual([f.astral,h.astral],[1,23],'Astral Theft');
- h.astral=20;assert.strictEqual(await go(28,6),'ok');assert.strictEqual(h.astral,20,'no use here: free');assert.strictEqual(await go(2,-1),'missing');
+ h.astral=20;assert.strictEqual(await go(28,6),'ok');assert.strictEqual(h.astral,20,'no use here: free');assert.strictEqual(await go(86,-1),null);
+ // the ten that need a thing, the map or the clock
+ {const I=[{id:1,name:'sword',type:2},{id:2,name:'shield',plural:'shields',type:64},{id:22,name:'burning torch'},{id:54,name:'arrow',plural:'arrows',type:16},{id:65,name:'torch'},{id:162,name:'crown',magic:true},{id:185,name:'waterskin',magic:true},{id:25,name:'lantern'},{id:41,name:'oil'}];
+  let nth=0,well=5,st={},jumped=0,un=0;Object.assign(io,{items:I,other:k=>'g'+k,choose:async(t,L,name)=>{said.push(t+'>'+L.map(name).join(','));return nth<0?null:L[nth];},rnd:k=>k,state:st,test:()=>well,dungeon:0,teleport:async()=>{jumped++;return true;},uncover:k=>{un=k;},party:6});
+  const last=()=>said[said.length-1],set=(...L)=>{h.items=L.map(i=>typeof i==='object'?i:{slot:9,item:i});h.astral=60;};
+  set({slot:9,item:54,count:20},2);assert.strictEqual(await go(2,-1),'ok');assert.deepStrictEqual([last(),h.items.length,h.astral],['260:The arrows/ve',1,10]);assert.strictEqual(await go(2,-1),null,'a shield like that stays');assert.strictEqual(last(),'261:the shield');nth=-1;assert.strictEqual(await go(2,-1),null);nth=0;
+  set();assert.strictEqual(await go(31,-1),null);assert.strictEqual(last(),'18:');io.dungeon=3;assert.strictEqual(await go(31,-1),'ok');assert.deepStrictEqual([jumped,h.astral],[1,40]);io.dungeon=10;assert.strictEqual(await go(31,-1),'ok');assert.deepStrictEqual([jumped,h.astral,last()],[1,20,'271:Mage']);
+  set(162);assert.strictEqual(await go(39,4),'ok');assert.deepStrictEqual([last(),h.items[0].known,h.astral],['53:Mage/150:@54:',true,56]);well=1;delete h.items[0].known;await go(39,4);assert.deepStrictEqual([last(),h.items[0].known],['53:Mage/150:@55:',undefined]);set(1);await go(39,4);assert.strictEqual(last(),'53:Mage/52:');
+  well=0;assert.strictEqual(await go(39,4),'failed');well=5;set(185);await go(42,3);assert.strictEqual(last(),'151:');set(162);await go(42,3);assert.strictEqual(last(),'81:The crown');set(1);await go(42,3);assert.strictEqual(last(),'82:the sword');
+  set();await go(43,8);assert.deepStrictEqual([un,h.astral],[2,52]);n=10;set();assert.strictEqual(await go(74,-1),'ok');assert.deepStrictEqual([st.water_until,h.astral,last()],[610,18,'222:10']);
+  n=3;set();who=f;assert.strictEqual(await go(75,-1),'ok');assert.deepStrictEqual([f.invisible_until,h.astral],[615,45]);assert.strictEqual(await go(75,-1),null,'already');
+  set(310,310);await go(76,4);assert.deepStrictEqual([h.items.map(x=>x.item),h.astral],[[309,309],56]);await go(76,4);assert.strictEqual(h.astral,54,'nothing spoiled: 2 points');
+  set(65);await go(78,-1);assert.deepStrictEqual([h.items[0].item,h.items[0].burn,h.astral],[22,10,40]);set(25);assert.strictEqual(await go(78,-1),null);assert.strictEqual(last(),'120:Mage');set(25,41);await go(78,-1);assert.deepStrictEqual(h.items.map(x=>x.item),[249,42]);set();await go(78,-1);assert.strictEqual(last(),'121:Mage');
+  set();assert.strictEqual(await go(84,5),'ok');assert.strictEqual(st.silent_until,605);assert.strictEqual(await go(84,5),null);assert.strictEqual(last(),'226:');}
  console.log('roa2 outside magic tests passed');})();
 { // --- roads: known ones, the ways out of a point, towns' gates, and heroes kept in a file ---
  const assert=require('assert'),T=require('../roa2/roa2travel.js'),L=(...p)=>p;

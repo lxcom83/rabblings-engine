@@ -282,17 +282,8 @@ fighters and every menu agree pixel for pixel, but for the mouse arrow.
 
 ## Fights
 
-The default rules are the game's own (The Dark Eye, 3rd edition), as we read them:
-
-- An attack hits on a d20 at or under the attack value. A 1 always hits and a 20 always misses.
-- A defender who has not parried yet this round parries on a d20 at or under their parry value.
-- A hit that is not parried does its damage roll minus the defender's armour.
-- A fighter at 5 life or fewer is out of the fight, and at 0 or less dies.
-- A hero's attack and parry are the values in the hero file for their weapon's skill, plus the weapon's changes, minus
-  half the armour hindrance each.
-
-Every number is in `DEFAULT_RULES` and written to the YAML file as `combat_rules`, so the faster rules can be a separate
-set of numbers later. The fight test has no map: each fighter attacks a random enemy each round.
+The default rules are the game's own, read from the program: see "A blow, from the program" below. Every number is in
+`DEFAULT_RULES` (`roa2combat.js`) and in `rulesets/startrail/combat.yaml`.
 
 On the battlefield (`roa2battle.js`):
 - Heroes and monsters move up to their movement points along the grid lines, not through objects or people. Heroes have 8;
@@ -300,13 +291,10 @@ On the battlefield (`roa2battle.js`):
 - A fighter strikes a neighbour in one of the four grid directions, as the manual says.
 - Each turn, every hero may move and then strike once. Then the monsters step towards the nearest hero and strike.
 - Monsters with a later round join when that round starts, if their square is free.
-- A hero holding a bow or thrown weapon shoots at anyone not next to them. The shot hits on a d20 at or under their
-  missile value, and cannot be parried. Damage gets the range table's change for the distance band, then armour comes off.
-  Close up, that hero fights bare-handed.
-- Two numbers are our stand-ins until we find the game's own: a distance band is 3 squares, and the missile value is
-  (intuition + dexterity + strength) / 5 plus the missile or thrown skill. Both are in the rules table.
-- Monsters with missile shots or thrown weapons in their file shoot when no hero is next to them. They use their attack
-  value and the short bow's or throwing star's distance changes.
+- A hero holding a bow or thrown weapon shoots at anyone not next to them ("A shot, from the program"). Close up, that hero
+  fights bare-handed.
+- Monsters with missile shots or thrown weapons in their file shoot when no hero is next to them. Their reach comes from the
+  short bow's or throwing star's row (ours).
 - After a win the lab lists the battle's items and money.
 - The manual says a missile reaches up to 10 squares (`missile_max_squares`). We do not check line of sight yet.
 - Spells: see the next section.
@@ -363,8 +351,19 @@ which list (255 none), byte 33 marks magical creatures. A monster with 5 astral 
 tries one at random, up to five times, before it shoots or strikes. Dice code 4 is d4 and 5 is d100.
 
 Not the same on purpose: the program's healing spell for monsters hurts a badly wounded friend by 4 (a slip: it reads "no
-cost" as the amount); ours heals 7. Not read yet, so (ours): what a broken weapon still does, what Darkness' Power's shadow
-does (we give one more attack a round), and where a panicking fighter runs. Guardian, Witch's Knot and Exposami do nothing yet.
+cost" as the amount); ours heals 7. Not read yet, so (ours): what Darkness' Power's shadow
+does (we give one more attack a round), and where a panicking fighter runs.
+
+**Three spells that surprise** (25 Dec 2026): **Guardian** asks for points, takes them, and adds points + level to a number nothing
+in the program ever reads, so in the original it protects nobody. Ours does the same under the original's rules; the Rabblings rules
+let it soak up that much damage (`magic_shield`, ours). **Witch's Knot** only sets the caster's action to "none". **Exposami** names
+the foes still on their way.
+
+**Outside a battle** (`roa2magic.js`): all spells are in. Transversalis costs 20, has no test, and fails in dungeons 10 and 16 (the
+costs are lost). Destruction costs 5 to 50 at random and refuses items of type bit 6 and numbers 255 and 256. Analyze compares how
+well the test went with a table at DS:0x345a (item, margin, line). Ocean's Floor: 7 x party / 2 points for each 5 minutes; Visibili:
+5 points for each 5 minutes; Silentium: 5 points, 5 minutes. The clocks of these three are kept, but nothing in the engine asks for them yet.
+Not in the engine: burning torches running out, since dungeons have no darkness of their own yet.
 
 ## Places in towns (`roa2towns.js`)
 
@@ -500,9 +499,9 @@ it is the original's; it uses the game's creatures, heroes, fields and battle ru
   fighters to use it. In a list a helper counts as in a company worth 1,500; in an army, as what the help is worth there.
   Chance = 1 / (1 + (theirs / ours) ^ steep), steep about 8 to 9: a 10% lead in points already wins about 7 fights in 10.
 - **Where the numbers come from:** `tools/roa2_trials.js` plays random armies against each other, `tools/roa2_points.py` solves the
-  points. 70,000 fights each with the original rules and with the Rabblings rules at Quicker fights on (preset `upgraded`; with it
+  points. 90,000 fights each (25 Dec, with the blows read from the program) with the original rules and with the Rabblings rules at Quicker fights on (preset `upgraded`; with it
   off the same points are used, and the measured chance makes up for it). On the tenth kept out of the solving the favourite was
-  said to win / won: 55/55, 65/67, 75/80, 85/87, 96/96 (Rabblings 55/59, 65/65, 75/76, 85/87, 97/97).
+  said to win / won: 55/57, 65/65, 75/77, 85/85, 94/93 (Rabblings 55/54, 65/64, 75/76, 85/86, 94/93).
 - **What points cannot do:** one number says nothing of who is good against whom. Three heroes of one class against creatures of the
   same points win 25 to 70% of the time, by class and level; three Druids only 2 to 25%. So the screen **plays the very match-up
   shown** up to 300 times in the background and shows that chance; Easy, Even and Hard try their pick out and correct it.
@@ -733,6 +732,27 @@ Read from STAR.EXE with our own disassembly (Borland overlays: a far call's segm
   magic potion (154) 10 AE, strong magic potion (155) 30 AE, these two only for classes 7 and up. Never above the
   maximum. The dice helper is dice(count, sides, bonus).
 
+### A blow, from the program (25 Dec 2026)
+Overlays 229 (hero at hero), 230 (hero at monster), 231 (monster at monster), 232 (monster at hero). `rules.blow: "program"`.
+- **Attack:** a hero adds 4. A target struck at already this round is hit at +2 more and **cannot parry** (a flag cleared each
+  round). Darkness: -4 on both. Guard: parry +3.
+- d20 at or under the attack value hits. A 20 always misses, and is a **fumble** when a second d20 is over attack - 9.
+- **Parry:** d20 at or under the parry value. A 20 lets the blow through, and is a fumble when a second d20 is over parry - 7.
+- **A fumble** rolls 2 to 12, each as likely: 2 the weapon breaks (only a hero attacking), 3 to 8 the other one gets a blow
+  (d20 at or under their value), 9 to 11 hurt oneself for d6, 12 nothing more.
+- **Critical hit** (only a hero at a monster): the roll is under 2 + half the round (the first round counts as 0). It goes
+  through all armour and adds d10.
+- **Wear:** when the parry roll equals the attack roll, both heroes' weapons wear. With a breakage above 3, d12 + breakage over
+  15 breaks it; otherwise the breakage goes up by 1 (20 at most; -99 never breaks). A broken weapon is bare hands: d6.
+- **Magical creatures** (MONSTER.DAT byte 33) take nothing from weapons that are not magical (ITEMS.DAT byte 12).
+- **Computer combat window:** attack +2, and every wound counts twice.
+- Hero item slot, byte +4: 1 broken, 8 made magical, 0x80 recognised; +6 is the wear.
+
+### A shot, from the program
+- A hero's value is (wisdom + agility + strength) / 4 + the skill, less the last byte of the weapon's range row, less 2 a
+  distance band, plus 2 a step of the target's size. d20: 1 hits, 20 misses. Bands end at 2, 4, 6, 9, 15 and 20 squares.
+- A monster shoots with its attack value; the hero may then duck: d20 at or under (courage + agility + intuition) / 4.
+
 ## The play screen (`roa2screen.js`, `roa2classic.js`)
 Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STAR.EXE.
 - **Icons:** every screen hands its icon numbers (ICONS.NVF) to one routine (overlay row 261, entry 12): towns and
@@ -759,7 +779,12 @@ Measured from the original in DOSBox (CD version, 23 Dec 2026) and read from STA
 ## The automap (`roa2story.js`)
 AMAPBACK.AIF is the parchment. Each level's row in the level table names its tile file at +10 (u16, a STAR.DAT number);
 the tile's number is the low byte of the square. The party stands at (160,128) and the map moves under it. Squares are
-shown once the party has stood on or beside them. (Shared automap planned: this drawing becomes Star Trail's adapter.)
+shown once the party has stood on or beside them.
+**A click on a square** (overlay 145; TJOLMAR.LTX 37 to 40) takes the party there when a way over known squares leads to it. Only
+in towns; below ground the game says to use the teleport spell, and Transversalis opens the same map for one jump, to any square
+one can stand on. The program has a list of square numbers for each place (pointers at DS:0x3c1f for the dungeons, 0x3a66 for
+towns); ours asks the map itself whether the square is free. A flag 0x40 on a square forbids the jump; we have not found
+what sets it. (Shared automap planned: this drawing becomes Star Trail's adapter.)
 
 ## Hunger and thirst (`roa2needs.js`)
 Read from stubs 98, 99, 135 and 153. Hero record 0x91 hunger, 0x92 thirst, 0 to 100. Each hour awake +2 and +4, asleep a
