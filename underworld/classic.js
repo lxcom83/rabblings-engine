@@ -122,7 +122,7 @@ class Classic{
     c.style.cssText='position:fixed;left:0;top:0;z-index:0;image-rendering:pixelated;touch-action:none';
     document.body.insertBefore(c,document.getElementById('view'));
     this.ctx=c.getContext('2d');this.img=this.ctx.createImageData(320,200);
-    c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('pointermove',e=>{this.hover=this.at(e);});c.addEventListener('contextmenu',e=>e.preventDefault());
+    c.addEventListener('pointerdown',e=>this.down(e));c.addEventListener('pointermove',e=>{this.hover=this.at(e);this.pendMove(e);});c.addEventListener('pointerup',e=>this.pendUp(e));c.addEventListener('contextmenu',e=>e.preventDefault());
     addEventListener('resize',()=>{if(this.on)this.layout();});
     /* the pointer: its own canvas over everything, so it shows over the 3D window too; the system pointer is hidden over the screen */
     const k=this.cur=document.createElement('canvas');k.width=320;k.height=200;k.hidden=true;k.style.cssText='position:fixed;left:0;top:0;z-index:60;image-rendering:pixelated;pointer-events:none';document.body.appendChild(k);
@@ -362,6 +362,13 @@ class Classic{
       /* the picture of a rune going into the bag, under them, takes the runes off the shelf; the chain goes back to the body */
       if(hit(Ru.at[0],Ru.at[1]+96,83,18)){g.P.shelf=[];return;}const c=L.chain;if(hit(c[0],c[1],c[2],c[3]))this.panel=null;return;}
     if(this.panel==='stats'){const T=L.stats;if(hit(...T.up))this.skillTop=(this.skillTop|0)-1;else if(hit(...T.down))this.skillTop=(this.skillTop|0)+1;else{const c=L.chain;if(hit(c[0],c[1],c[2],c[3]))this.panel=null;}return;}
+    /* the second game (DOSBox, things in the pack by an edited save): with no icon lit and nothing in the hand a left click on a
+       thing in the pack or on the body uses it (the water: "The water refreshes you."), a right click looks at it, and a thing comes
+       into the hand only by a drag with the right button held; let go on a full place, the two change over (below) */
+    if(this.G.uw2&&!this.hand&&this.mode!=='use'&&this.mode!=='look'){let o=null,ref=null;
+      for(const s in L.slots)if(hit(...L.slots[s])){const k=this.side(s,g.P);o=g.P.wear[k];ref={slot:k};break;}
+      if(!ref&&!this.box3()){const pk=L.pack;for(let i=0;i<pk.n;i++)if(hit(Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy)){o=this.packList(g)[i];ref={i};break;}}
+      if(ref&&o){if(right){this.pend={o,x,y};return;}if(!this.mode){this.lookOrUse(g,o,true);return;}}}
     for(const s in L.slots)if(hit(...L.slots[s])){this.slot(g,this.side(s,g.P),right);return;}
     if(this.box3()&&L.bag){const Bg=L.bag,BT=this.G.gr('BUTTONS'),all=this.bagAll(g);
       if(this.top+L.pack.n<all.length&&hit(Bg.more[1],Bg.more[2],BT[Bg.more[0]].w,BT[Bg.more[0]].h)){this.top+=4;return;}
@@ -378,6 +385,11 @@ class Classic{
     for(let i=0;i<p.w*p.h;i++){const v=p.px[i];if(!v)continue;d.data[i*4]=pal[v*3];d.data[i*4+1]=pal[v*3+1];d.data[i*4+2]=pal[v*3+2];d.data[i*4+3]=255;}
     const t=document.createElement('canvas');t.width=p.w;t.height=p.h;t.getContext('2d').putImageData(d,0,0);k.imageSmoothingEnabled=false;k.drawImage(t,0,0,c.width,c.height);
     document.body.style.cursor='url('+c.toDataURL()+') '+(c.width>>1)+' '+(c.height>>1)+', auto';}
+  /* the second game's right-button drag out of the pack: moved a few pixels with the button held, the thing comes into the hand;
+     let go without moving, it is looked at; let go after a drag over the panel, it is put there as a left click would */
+  pendMove(e){const p=this.pend;if(!p||p.took||!(e.buttons&2))return;const {x,y}=this.at(e);if(Math.abs(x-p.x)+Math.abs(y-p.y)>2){p.took=true;this.take(p.o);}}
+  pendUp(e){const p=this.pend;if(!p)return;this.pend=null;const g=this.page.game();if(!g)return;if(!p.took){g.look(p.o);return;}const {x,y}=this.at(e);if(Math.abs(x-p.x)+Math.abs(y-p.y)<=2)return;
+    this.down({clientX:e.clientX,clientY:e.clientY,button:0,preventDefault(){}});}
   wornSlot(g,o){return Object.keys(g.P.wear).find(k=>g.P.wear[k]===o)||null;}
   /* a slot on the body: pick up what is there, or put the hand's thing on */
   slot(g,s,right){const o=g.P.wear[s],h=this.hand;if(!h&&this.mode==='use'){if(o)this.lookOrUse(g,o,true);return;}if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');return;}
@@ -391,10 +403,11 @@ class Classic{
     if(this.mode==='look'||(right&&!h)){if(o)this.lookOrUse(g,o,right&&this.mode!=='look');else if(right&&box){this.open.pop();}return;}
     if(h){if(h===o){this.drop();return;}
       if(o&&g.R.hold.has(o.id)){if(this.page.putIn(o,h))this.drop();return;}
-      if(o&&this.G.uw2&&g.useOn(h,o)){this.drop();return;}   /* the first game uses one thing on another only through Use (below: they change over) */
-      /* the first game: let go of a thing on a full place in the pack and the two change over, the other one coming into the hand
-         (DOSBox, level 7: the key let go on the skull's place took that place and the skull came into the hand) */
-      if(o&&!box&&!this.G.uw2){const P=g.P.pack,ia=P.indexOf(o);if(ia>=0){const ih=P.indexOf(h);if(ih>=0){P[ih]=o;P[ia]=h;}else{const w=this.wornSlot(g,h);if(w)g.P.wear[w]=null;else g.remove(h);P[P.indexOf(o)]=h;P.push(o);}g.ui.changed('inv');this.take(o);return;}}
+      if(o&&this.G.uw2&&g.combines&&g.combines(h,o)&&g.useOn(h,o)){this.drop();return;}   /* the first game uses one thing on another only through Use (below: they change over) */
+      /* both games: let go of a thing on a full place in the pack and the two change over, the other one coming into the hand
+         (DOSBox, first game level 7: the key let go on the skull's place took that place and the skull came into the hand; second
+         game, the castle: the water dragged onto the ale took its place and the ale came into the hand) */
+      if(o&&!box){const P=g.P.pack,ia=P.indexOf(o);if(ia>=0){const ih=P.indexOf(h);if(ih>=0){P[ih]=o;P[ia]=h;}else{const w=this.wornSlot(g,h);if(w)g.P.wear[w]=null;else g.remove(h);P[P.indexOf(o)]=h;P.push(o);}g.ui.changed('inv');this.take(o);return;}}
       if(!o){if(box){if(this.page.putIn(box,h))this.drop();}else{const w=this.wornSlot(g,h);if(w)g.unequip(w);else{g.remove(h);g.give(h);}this.drop();}}return;}
     if(o)this.take(o);}
   /* the hand's thing dropped on the body: worn or readied where it belongs */

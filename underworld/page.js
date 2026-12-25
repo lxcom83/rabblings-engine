@@ -280,9 +280,9 @@ function classicPut(e){const h=classic.hand;if(!h)return;const P=game.P,R=game.R
   /* where it lands (measured with a bone on level 1): 0.85 square straight ahead, or the floor under the pointer if that is farther and within reach */
   let x=P.x+s*.85,y=P.y+c*.85;const t=target(...toView(e.clientX,e.clientY));
   if(t&&t.kind==='f'&&t.p){const gx=t.p.x,gy=-t.p.z,d=Math.hypot(gx-P.x,gy-P.y);if(d>.85&&d<=R){x=gx;y=gy;}}
-  if(!game.drop(h,0,{x,y})){ui.msg(game.t1(253));return;}classic.drop();}   /* "There is no space to drop that." and it stays in the hand */
+  if(!game.drop(h,0,{x,y})){ui.msg(game.t1(G.uw2?269:253));return;}classic.drop();}   /* "There is no space to drop that." and it stays in the hand */
 cv.addEventListener('pointerdown',e=>{if(!running)return;if(panel&&!game.P.dead){closeAll();return;}if(e.pointerType==='mouse'&&e.button===2){
-    if(classic&&classic.on&&classic.mode==='get'&&!game.conv&&!G.uw2&&!classic.hand&&!game.aiming){const h=target(...toView(e.clientX,e.clientY)),o=h&&h.o;
+    if(classic&&classic.on&&classic.mode==='get'&&!game.conv&&!classic.hand&&!game.aiming){   /* both games (the second's on DOSBox: Get on the scroll in the start room took it into the hand) */const h=target(...toView(e.clientX,e.clientY)),o=h&&h.o;
       if(o&&game.canTake(o)&&(game.near(o)||h.d<=game.R.movement.reach*1.25)){if(game.take(o)){classic.take(o);rget=true;try{cv.setPointerCapture(e.pointerId);}catch(x){}}return;}}
     if(classic&&classic.on&&(classic.mode!=='fight'||game.aiming)&&!game.conv){rclick={x:e.clientX,y:e.clientY};return;}drawBack();return;}if(classic&&classic.on&&classic.mode==='fight'&&!game.conv){drawBack();classic.swinging=true;return;}if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now(),far:0};try{cv.setPointerCapture(e.pointerId);}catch(x){}});
 cv.addEventListener('pointermove',e=>{[mouse.x,mouse.y]=toView(e.clientX,e.clientY);mouse.on=e.pointerType==='mouse';if(!drag||drag.id!==e.pointerId||!running)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.far+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.far>7)look(dx*.0042,dy*.0042);});

@@ -125,7 +125,9 @@ class Game{
   /* the first game's word for a thing's state: quality 0 the first word, then one word for each 16 (1-15, 16-31, 32-47, 48-63),
      read on DOSBox from a door on level 1 set to 0, 1, 11-17, 22, 27, 31, 32, 40, 47, 48 and 63 (ours had 6 bands of 10-11) */
   qualityStep(q){return q<=0?0:Math.min(5,1+(q>>4));}
-  useOnWhat(o,c){if(!this.G.uw2)return 'Use '+c.name+' on what?';return c.use==='key'?this.t1(7):'Use the '+c.name+' on...';}
+  /* both games (DOSBox; the second game: a key used from the pack in the castle) say "Use key on what?", not the second game's
+     string 7 ("Use key on...") */
+  useOnWhat(o,c){return 'Use '+c.name+' on what?';}
   use(o){const R=this.R,c=R.obj.get(o.id)||{},P=this.P;
     if(o.npc)return this.talkTo(o);
     if(this.holding&&this.holding!==o){const h=this.holding;this.holding=null;this.ui.changed('hold');if(this.useOn(h,o))return true;}
@@ -156,6 +158,9 @@ class Game{
     if(R.wear.has(o.id)||R.weapon.has(o.id)||R.missile.has(o.id))return this.equip(o);
     if((R.combine||[]).some(k=>R.num(k.a)===o.id||R.num(k.b)===o.id)){this.holding=o;this.ui.changed('hold');this.say(this.useOnWhat(o,c));return true;}
     this.say(this.t1(this.G.uw2?166:152));return false;}
+  /* whether letting go of h on o in the pack makes something (a recipe, or a key gem on the portal gem) rather than changing places */
+  combines(h,o){const R=this.R;if((R.obj.get(h.id)||{}).use==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem')return true;
+    return (R.combine||[]).some(k=>{const a=R.num(k.a),b=R.num(k.b);return (a===h.id&&b===o.id)||(a===o.id&&b===h.id);});}
   useOn(h,o){const R=this.R,G=this.G,u=(R.obj.get(h.id)||{}).use,P=this.P,uw2=G.uw2,lock=isDoor(o.id)||this.kids(o).some(k=>k.id===271)?this.kids(o).find(k=>k.id===271):null;
     if(u==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem'){const k=h.id-280;P.faces=(P.faces|0)|1<<k;P.vars[6]=this.gemOpen().indexOf(k);this.consume(h);this.holding=null;this.say(this.t1(338));return true;}
     for(const k of R.combine||[]){const a=R.num(k.a),b=R.num(k.b);if((a===h.id&&b===o.id)||(a===o.id&&b===h.id)){const A=a===h.id?h:o,B=A===h?o:h,own=this.has(o);if(k.uses_a)this.consume(A);if(k.uses_b)this.consume(B);const n=this.make(R.num(k.makes));if(own)this.give(n);else this.put(n,P.x,P.y,P.z);this.say('You make '+this.plain(n)+'.');return true;}}

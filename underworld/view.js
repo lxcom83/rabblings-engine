@@ -185,7 +185,9 @@ class View{
       /* in the first game a door turns with its heading like any thing (DOSBox, level 1: heading 0 at 24, 7 hinged on its west jamb swings
          south, heading 4 at 22, 17 hinged on its east jamb swings north, heading 6 at 57, 6 swings west, whichever side it is opened from);
          ours drew headings 4 and 2 as 0 and 6. So a door facing 4 or 2 has its hinge on the other jamb and swings the other way */
-      v.flip=!G.uw2&&(o.heading===2||o.heading===4);leaf.position.x=v.flip?.25:-.25;v.swing=true;}
+      /* the second game the same (DOSBox, the castle's door at 15, 53, heading 2, opened from the east: its leaf is not seen on the
+         near left, as ours had it, but lies behind the far right jamb) */
+      v.flip=o.heading===2||o.heading===4;leaf.position.x=v.flip?.25:-.25;v.swing=true;}
     v.leaf=leaf;v.g.add(leaf);v.turn=open?1:0;v.open=open;const was=o.shown;v.turn=o.swing&&was!==undefined?(open?0:1):open?1:0;o.shown=open;this.pose(v);return v;}
   /* an open door's leaf: the first game opens it about 120 degrees, past square, so it lies out from the wall at a slant (fitted on
      DOSBox to three doors on level 1, headings 0, 4 and 6: best at 2.0-2.1 radians; ours had 85 degrees, nearly edge on); the second game's is left at 85 */
