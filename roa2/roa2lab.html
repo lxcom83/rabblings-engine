@@ -922,7 +922,7 @@ function evFind(on,squares){const sc=evScript();if(!sc||!window.ROA2EVENTS)retur
 function evCtx(){if(!evRun.ctx){const flags=new Set(evState.flags);
   evRun.ctx={party:getParty(),rng:Math.random,texts:evText,classes:rules.classes,gods:rules.gods,tests:skillTests||[],items:rules.items,flags,vars:evState.vars,
     chests:ROA2EVENTS.readChests(star.has('CHEST.DAT')?star.get('CHEST.DAT'):null),spoils:ROA2EVENTS.readSpoils(star.has('SPOIL.DAT')?star.get('SPOIL.DAT'):null),
-    skillTest:ROA2CAMP.skillTest,facing:()=>((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4,castSpell:evCast,spellTest:(h,id,mod)=>{const sp=spellBook&&spellBook.spells.find(x=>x.id===id);if(!sp)return false;return ROA2SPELLS.spellTest(sp.test.map(a=>{const v=h.attributes&&h.attributes[a];return v&&typeof v==='object'?v.now:v||0;}),(h.spells||[])[id-1]||0,mod,Math.random).ok;},log:[],kept:evState.kept||(evState.kept={}),
+    skillTest:ROA2CAMP.skillTest,night:()=>{const m=(evState.clock==null?485:evState.clock)%1440;return m<=420||m>1140;},facing:()=>((Math.round(-player.yaw/(Math.PI/2))%4)+4)%4,castSpell:evCast,spellTest:(h,id,mod)=>{const sp=spellBook&&spellBook.spells.find(x=>x.id===id);if(!sp)return false;return ROA2SPELLS.spellTest(sp.test.map(a=>{const v=h.attributes&&h.attributes[a];return v&&typeof v==='object'?v.now:v||0;}),(h.spells||[])[id-1]||0,mod,Math.random).ok;},log:[],kept:evState.kept||(evState.kept={}),
     binaryTalk:f=>star&&ROA2TALK.binaryTalkFile(star,f),talkHooks:evTalkHooks,
     npc:n=>{const h=heroes.filter(x=>x.from==='joins on the way')[n-1];return h?JSON.parse(JSON.stringify(h)):null;}};}return evRun.ctx;}
 // the hooks the event scripts give for a binary talk's states: script.talks[file][partner] = {state: steps}
