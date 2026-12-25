@@ -420,7 +420,14 @@ class Game{
         if(s.drops&&!s.hitNpc&&rnd(3)){const f=this.w.floorH(s.x,s.y);this.put(this.make(s.drops),s.x,s.y,Math.min(f,s.z));}}}}
 
   /* ---------- traps and triggers ---------- */
-  trigger(t,src,d){if((d|0)>60)return;const T=this.L.things,trap=T[t.link];this.ui.log('trigger '+t.id+' at '+t.quality+','+t.owner+' sets off '+(trap?trap.id:'nothing'));if(trap&&trap.id)this.trap(trap,t.quality,t.owner,src,(d|0)+1);}
+  trigger(t,src,d){if((d|0)>60)return;const L=this.L,T=L.things,trap=T[t.link];this.ui.log('trigger '+t.id+' at '+t.quality+','+t.owner+' sets off '+(trap?trap.id:'nothing'));if(trap&&trap.id)this.trap(trap,t.quality,t.owner,src,(d|0)+1);
+    /* First game, read from the saves on DOSBox: a trigger with flag bit 1 clear goes off once, and the trap it set off is used up
+       with it: the trap leaves its square and every link to it is cleared, so other triggers to it then do nothing (level 3: the
+       swamp's stench is told once, by whichever of its five entrances; level 1, 3, 36: the creature made once; level 5: the
+       variable-34 puzzle's reward made once, and the check's link to the trigger cleared). Traps set off by a lasting trigger stay */
+    if(!this.G.uw2&&!(t.flags&2)&&trap&&isTrap(trap.id)){const i=t.link;t.link=0;
+      if(trap.tx!==undefined){const tl=L.tiles[trap.ty*64+trap.tx],k=tl?tl.list.indexOf(trap):-1;if(k>=0){tl.list.splice(k,1);if(L===this.L)this.ui.changed('things');}}
+      for(const k of T)if(k&&k.link===i&&(isTrap(k.id)||isTrig(k.id))&&k!==trap)k.link=0;trap.link=0;}}
   next(o,x,y,src,d){if(o.isq||!o.link||d>40)return;const n=this.L.things[o.link];if(!n)return;if(isTrap(n.id))this.trap(n,x,y,src,d+1);else if(isTrig(n.id))this.trigger(n,src,d+1);}
   trap(o,x,y,src,d){const P=this.P,L=this.L,T=L.things,G=this.G,uw2=G.uw2,tl=L.tiles[(y&63)*64+(x&63)],go=()=>this.next(o,x,y,src,d);
     switch(o.id){

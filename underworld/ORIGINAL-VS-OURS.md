@@ -492,6 +492,25 @@ Fixed: in the first game a creature not yet after you notices you only within th
 - Mana Boost / Restore Mana were not read from the program (no quick way found: the player's data is not reached by a fixed address in UW.EXE); the measured shares stand.
 - Game variables are in PLAYER.DAT from 0x71 (variable n at 0x71 + n); the clock at 0xCF-0xD1, about 256 a second.
 
+## Sixteenth pass (25 December 2026)
+
+### Level 5, the variable-34 puzzle (first game)
+
+Set up by writing the variable into the save (PLAYER.DAT 0x93) and standing at each switch (the switches are on the room's four diagonal corners, high up); Use, then the right button on the switch, a save after each pull (/tmp/underworld/q/runs.sh, setv.py, rd.py, rec.py).
+
+| Switch | Original | Ours |
+|---|---|---|
+| Pull chain at 19, 61 (from 1) | 7, 31, 63: shifted left two and 3 added, kept to six bits | the same |
+| Pull chain at 19, 57 (from 0) | 1, 5, 21: shifted left two and 1 added | the same |
+| Lever at 12, 61 (from 3) | 12, 48, 0: shifted left two | the same |
+| A floor plate in the room (13, 59, from 5) | 63 | the same |
+| Pull chain at 12, 57 with 7 (the check) | a thing (id 54) appears on the raised square 16, 59; pulled again, nothing more | a new one each pull |
+| The same with 6 | nothing | the same |
+
+So the order is lever, chain at 19, 57, chain at 19, 61, without stepping on the plates, then the chain at 12, 57.
+
+The one-shot rule, read from the records before and after in the saves (rec.py): a trigger whose flag bit 1 is clear (flags 4 here) goes off once, and the trap it sets off is used up with it: the trap is taken out of its square and every link to it is cleared. Checked three ways: the reward above (the create trap at 16, 59 gone and the check's link cleared), level 1's move trigger at 3, 36 (its creature made once, the trap at 3, 33 gone), and level 3's swamp stench (one text trap linked from five move triggers at the swamp's entrances: told at the first entrance walked on, then at no other; every one of the five triggers' links cleared). Traps set off by a lasting trigger (flag bit 1 set, as the levers' and plates') stay, even with their own bit 1 clear. Ours had already taken one-shot triggers out of their squares but kept the traps, so the reward came at each pull and the stench at each entrance. Fixed (first game).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
