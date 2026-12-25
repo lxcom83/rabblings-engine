@@ -272,12 +272,12 @@ The patch of big blocks round the banner (object 366, the level's wall texture 4
 
 ### Talks on levels 3 and 5 (reached this time)
 
-Level 3, the mute prisoner (from 26.3, 22.5 facing east, a right click at 134, 105, between the bars) and level 5, Judy (34.5, 7.3 facing north, a right click at 110, 90): four screens each, answer 1 each time (play/t3_pairs.png, t5_pairs.png). Three differences, all fixed: a narrator's words (the script's print: "As you approach, the old woman...", all the prisoner's lines) are black (colour 1) in the original, ours drew them in the talker's brown; a row after a new line keeps its leading space (' "Tom?" she says'), ours trimmed it; the talker's name is written as the game has it ("prisoner"), ours capitalised it. Now the eight screens differ only by the pointer (52-56 pixels each). Level 8 (Carasso) is still not reached: he walks off before the click.
+Level 3, the mute prisoner (from 26.3, 22.5 facing east, a right click at 134, 105, between the bars) and level 5, Judy (34.5, 7.3 facing north, a right click at 110, 90): four screens each, answer 1 each time (play/t3_pairs.png, t5_pairs.png). Three differences, all fixed: a narrator's words (the script's print: "As you approach, the old woman...", all the prisoner's lines) are black (colour 1) in the original, ours drew them in the talker's brown; a row after a new line keeps its leading space (' "Tom?" she says'), ours trimmed it; the talker's name is written as the game has it ("prisoner"), ours capitalised it. Now the eight screens differ only by the pointer (52-56 pixels each). Level 8, Carasso: reached by putting his goal to 0 (stand still) in the start save's LEV.ARK (mobile 88 on level 8, byte 0x0B low four bits; /tmp/underworld/s/t8.py) and standing at 47.5, 43.3 facing north; four screens, answer 1 each time: equal apart from the pointer (play/t8_pairs.png).
 
 ### Eleventh pass: where this stopped (for the next agent)
 
 - Done this pass: switches, levers and their doors compared on DOSBox by save diffs on levels 1, 3, 4 and 6 (four fixes); the level 5 arrival patch (its light, fixed); the talks on levels 3 and 5 (three fixes, now equal apart from the pointer).
-- Not reached: the level 8 talk (Carasso wanders off the click: tried at 47.5, 43.6 facing north, clicking where he stood in the first picture; he had gone by the click).
+- The level 8 talk was reached afterwards (Carasso held still in the save): matches.
 - Still open, in order:
   1. The rest of the first game's playthrough on levels 2 to 9: fights, items picked up and used, keys in locks, level 9 itself. Not started.
   2. The second game, world by world, the same way (switches by the same save-diff method: its saves are SAVE1-4 under UW2, decoded by /tmp/underworld/pd2.py).
