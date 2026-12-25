@@ -75,14 +75,14 @@ function readCritters1(files){const as=files.get('CRIT/ASSOC.ANM');const cache=n
         for(let i=0;i<ns;i++){const s=b[2+i];if(s===255)continue;const l=[];for(let k=0;k<8;k++){const f=b[seg+s*8+k];if(f!==255)l.push(base+f);}if(l.length)slots.set(sb+i,l);}}
       const A=(a,v)=>{const vv=(v+4)&7;let l=null;     /* the game's slots start from the back view */
         if(a==='idle')l=slots.get(0x20+vv)||slots.get(0);else if(a==='walk')l=slots.get(0x80+vv)||slots.get(7)||slots.get(0x20+vv);
-        else if(a==='ready')l=slots.get(0);else if(a==='attack1')l=slots.get(1);else if(a==='attack2')l=slots.get(2)||slots.get(1);else if(a==='attack3')l=slots.get(3)||slots.get(1);else if(a==='die')l=slots.get(0xc);
+        else if(a==='ready')l=slots.get(0);else if(a==='attack1')l=slots.get(1);else if(a==='attack2')l=slots.get(2)||slots.get(1);else if(a==='attack3')l=slots.get(3)||slots.get(1);else if(a==='die')l=slots.get(0xc);else if(a==='cast')l=slots.get(0xd)||slots.get(2)||slots.get(1);else if(a==='shoot')l=slots.get(5)||slots.get(1);   /* the first game's picture states: 0x0D casting, 5 throwing (UW.EXE 0x19D22, 0x19F59) */
         return l||slots.get(0x24)||slots.get(0)||[...slots.values()][0]||[0];};
       r={slots,anim:A,frame(n){const f=frames[n];if(!f)return null;if(!f.pic)f.pic=critFrame(f.b,f.o,f.pal);return f.pic;}};}
     cache.set(kind,r);return r;}};}
 function readCritters2(files,dark){const as=files.get('CRIT/AS.AN'),cr=files.get('CRIT/CR.AN'),pg=files.get('CRIT/PG.MP'),cache=new Map();
   return {get(kind){if(cache.has(kind))return cache.get(kind);const an=as[kind*2],ap=as[kind*2+1];let r=null;
     if(an<32){const nm='CRIT/CR'+an.toString(8).padStart(2,'0')+'.',pics=new Map();
-      const act={idle:0,walk:1,ready:2,attack1:3,attack2:4,attack3:5,die:7};
+      const act={idle:0,walk:1,ready:2,attack1:3,attack2:4,attack3:5,cast:6,shoot:6,die:7};   /* 6: shooting or casting (UW2.EXE 0x195A6) */
       r={anim(a,v){const o=an*512+act[a]*64+((v+4)&7)*8,n=Math.min(7,cr[o+7]),l=[];for(let i=0;i<n;i++)if(cr[o+i]!==255)l.push(cr[o+i]);return l.length?l:a==='idle'?[0]:this.anim('idle',v);},
         frame(n){if(pics.has(n))return pics.get(n);let p=0;while(p<7&&pg[an*8+p]!==255&&pg[an*8+p]<n)p++;
           const b=files.get(nm+p.toString(8).padStart(2,'0'));let f=null;if(b){const o=u16(b,0x80+n*2);if(o&&o<b.length)f=critFrame(b,o,b.subarray((ap&3)*32,(ap&3)*32+32),dark);}pics.set(n,f);return f;}}
@@ -112,7 +112,7 @@ function readComObj(b){const n=Math.floor((b.length-2)/11),out=[];for(let i=0;i<
   out.push({height:b[o],radius:m&7,mass:m>>4,flags:b[o+3],take:b[o+3]>>5&1,container:b[o+3]>>7,value:u16(b,o+4),qclass:b[o+6]>>2&3,own:b[o+7]>>7,qtype:b[o+10]&15,look:b[o+10]>>4&1});}return out;}
 function readObjects(b){const T=(o,n,s,f)=>{const l=[];for(let i=0;i<n;i++)l.push(f(o+i*s));return l;};
   return {melee:T(2,16,8,o=>({slash:b[o],bash:b[o+1],stab:b[o+2],min:b[o+3],speed:b[o+4],max:b[o+5],skill:b[o+6],durability:b[o+7]})),
-    ranged:T(0x82,16,3,o=>({ammo:(u16(b,o)>>9)+16,durability:b[o+2]})),
+    ranged:T(0x82,16,3,o=>({ammo:(u16(b,o)>>9)+16,durability:b[o+2],damage:b[o],speed:b[o+1],uses:b[o+2]})),   /* byte 1: the speed a missile leaves at (UW2.EXE 0x1AE95, 0x29381); byte 2: for a launcher, which missile it takes (0x26B77) */
     armour:T(0xb2,32,4,o=>({protection:b[o],durability:b[o+1],slot:b[o+3]})),
     critters:T(0x132,64,48,o=>({level:b[o],armour:[b[o+1],b[o+2],b[o+3]],hp:b[o+4],strength:b[o+5],dexterity:b[o+6],intelligence:b[o+7],remains:b[o+8]>>4,blood:b[o+8]&15,race:b[o+9],passive:b[o+10],speed:b[o+12],poison:b[o+15],category:b[o+16],equip:b[o+17],defence:b[o+18],
       attacks:[0,1,2].map(k=>({hit:b[o+19+k*3],damage:b[o+20+k*3],chance:b[o+21+k*3]})),exp:u16(b,o+40),raw:Array.from(b.subarray(o,o+48))})),

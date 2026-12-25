@@ -360,7 +360,23 @@ class Game{
     if(r===2)d*=R.combat.crit_damage;d=Math.max(1,Math.round(d-(m.armour[how==='bash'?2:0]||0)));
     this.wound(n,d);this.ui.sound('hit');if(o&&w.durability<255&&rnd(w.durability+12)===0){o.quality=Math.max(0,o.quality-3);if(!o.quality){this.say('Your '+R.obj.get(o.id).name+' breaks.');P.wear.weapon=null;this.ui.changed('inv');}}
     return true;}
-  anger(n){if(n.act==='dying')return;const m=this.R.mon.get(n.id)||{};n.npc.attitude=0;n.npc.goal=5;n.held=0;for(const k of this.npcs())if(k!==n&&(this.R.mon.get(k.id)||{}).race===m.race&&m.race&&Math.hypot(k.fx-n.fx,k.fy-n.fy)<5&&k.npc.attitude>0){k.npc.attitude=0;k.npc.goal=5;}}
+  /* the creature table's raw 48 bytes for a creature (null with hand-made data) */
+  craw(n){const G=this.G,c=G.obj&&G.obj.critters&&G.obj.critters[n.id&63];return c&&c.raw&&c.raw.length>=48?c.raw:null;}
+  /* A creature struck or angered by you turns hostile and comes for you. Its kin join by hearing, as the original has it (UW2.EXE:
+     the blow is recorded at 0x1BA8A: the struck one's race, square and the time; each creature's turn tests it at 0x1B108; UW.EXE
+     has the same test at 0x1BA71): for 2 seconds after the blow, every other creature of the same race (table byte 9) whose
+     distance from the struck one's square, in whole squares across + whole squares down, is under its own hearing (low half of
+     table byte 0x1E) turns hostile, counts as having noticed you, and (unless it is fleeing or already shooting) makes for the
+     place. Every creature gets a turn inside those 2 seconds, so ours does it at once. A creature struck from more than a
+     square and a half off that cannot answer with a spell (no spell flag, or it stands on a no-magic square) is marked (bit 5 of
+     its byte 0x19, 0x1B35F): it then never gives up the chase (see stepNpcs). Before: any friendly creature of the race within
+     5 squares */
+  anger(n){if(n.act==='dying')return;const P=this.P,m=this.R.mon.get(n.id)||{},raw=this.craw(n),tx=Math.floor(n.fx),ty=Math.floor(n.fy);
+    if(n.g0===undefined)n.g0=n.npc.goal;n.npc.attitude=0;n.npc.goal=5;n.held=0;n.hunting=6;
+    {const dx=Math.floor(P.x)-tx,dy=Math.floor(P.y)-ty,t=this.w&&this.w.tile(n.fx,n.fy);if(dx*dx+dy*dy>2&&(!(raw&&raw[0x2d]&1)||(t&&t.nomagic)))n.far=true;}
+    for(const k of this.npcs()){if(k===n||k.act==='dying')continue;const km=this.R.mon.get(k.id)||{},kr=this.craw(k);if(km.race!==m.race||m.race===undefined)continue;
+      const near=kr?Math.abs(Math.floor(k.fx)-tx)+Math.abs(Math.floor(k.fy)-ty)<(kr[0x1e]&15):Math.hypot(k.fx-n.fx,k.fy-n.fy)<5;
+      if(near){if(k.g0===undefined)k.g0=k.npc.goal;k.npc.attitude=0;if(k.npc.goal!==9&&k.npc.goal!==6)k.npc.goal=5;k.hunting=6;k.lx=n.fx;k.ly=n.fy;}}}
   wound(n,d){if(n.act==='dying')return;const m=this.R.mon.get(n.id)||{};n.npc.hp-=d;n.hurt=.25;this.ui.fx('blood',n.fx,n.fy,n.fz+.4,d);if(n.npc.hp<=0)this.kill(n,m);else if(n.npc.hp<n.npc.max*.2&&m.intelligence>6&&rnd(4)===0)n.scared=8;}
   kill(n,m){n.act='dying';n.t=0;this.gain(m.experience||1);this.ui.sound('die');const G=this.G,nm=n.npc.whoami?G.text.get(7,n.npc.whoami+16):'';
     if(!G.uw2){const q=this.P.quest;if(nm==='Rodrick')q[11]=1;if(n.id===102&&this.no===1)q[4]=1;if(nm==='Tyball'){q[37]=1;this.tyball();}}}
@@ -403,7 +419,7 @@ class Game{
      nineteenth pass (the same sixteenth-second turn clock as the second game: 0x1C518, 0x1B8C8, the 4 at 0x19A87); the earlier
      0.155 s was fitted to timings that counted the saves' own time */
   fightTick(n,m){if(this.G.uw2)return this.fightTick2(n,m);if(n.swing!==undefined){if(n.swing<4){n.swing++;return;}const a=n.swingA,q=BLOW[n.wind||0];n.swing=undefined;n.wind=0;
-      if(this.lands2(n))this.strikePlayer(n,m,a,q);return;}   /* where it lands: as the second game (UW.EXE 0x24876, 0x2521C) */
+      this.blow(n,m,a,q);return;}   /* where it lands: as the second game (UW.EXE 0x24876, 0x2521C) */
     if(rnd(4)===0){const a=this.pickAttack(m);if(!a)return;n.swing=0;n.swingA=a;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
     else n.wind=Math.min(15,(n.wind||0)+1);}
   /* the second game's swing, read from UW2.EXE (the fighting step at file offset 0x190F7, the swing in the creature's turn at
@@ -419,17 +435,33 @@ class Game{
     else{a=this.pickAttack(m);k=Math.max(0,L.indexOf(a))%3;}
     let f=6;try{const cr=G.crit&&G.crit.get(n.id&63);if(cr&&cr.anim){const l=cr.anim('attack'+(k+1),4);if(l&&l.length)f=l.length;}}catch(e){}
     return {a,k,f};}
-  /* where the second game's blow lands (UW2.EXE 0x26041): at a point 5 eighths of a square ahead of the creature, on whatever
-     stands within 3 eighths of it; a blow that finds another creature of its own side is thrown away (0x26AA1), which is why
-     a crowd does not all hit at once. Ours: you are struck when the point is within 5 eighths of you (3 + your own 2: that
-     makes the reach of 10 eighths) and no other creature stands nearer to the point than you do (which of several things the
-     original picks was not read) */
-  lands2(n){const P=this.P,f=n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy),sx=n.fx+Math.sin(f)*.625,sy=n.fy+Math.cos(f)*.625,dp=Math.hypot(P.x-sx,P.y-sy);
-    if(dp>.626||Math.abs(n.fz-P.z)>=1)return false;
-    for(const k of this.npcs())if(k!==n&&k.act!=='dying'&&Math.hypot(k.fx-sx,k.fy-sy)<dp)return false;
-    return true;}
+  /* where a blow lands, both games (UW2.EXE: the probe set up at 0x26041, the things touching it gathered at 0x2AD4E, the pick at
+     0x25C3C; UW.EXE 0x24876): a point 5 eighths of a square ahead of the creature, 3 eighths wide, at a third of the creature's
+     height picked by a roll. Of everything that touches it (you, other creatures, doors, solid things; never a trap or trigger,
+     never the creature itself) the blow goes to the one NEAREST THE ATTACKER. If that is you, you are struck; if it is another
+     creature of the attacker's own side the blow is thrown away (0x26AA1), which is why a crowd does not all hit at once; if it
+     is a door or a solid thing, that takes the blow (strikeThing). Returns what was picked, or null. Ours takes your own and a
+     creature's half-width as 2 eighths (the reach of 10 eighths), and a thing's place from its solid box */
+  lands2(n){const P=this.P,f=n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy),sx=n.fx+Math.sin(f)*.625,sy=n.fy+Math.cos(f)*.625;let best=null,bd=1e9;
+    const take=(o,x,y,r)=>{if(Math.hypot(x-sx,y-sy)>.376+r)return;const d=Math.hypot(x-n.fx,y-n.fy);if(d<bd){bd=d;best=o;}};
+    if(Math.abs(n.fz-P.z)<1)take(P,P.x,P.y,.25);
+    for(const k of this.npcs())if(k!==n&&k.act!=='dying'&&Math.abs(k.fz-n.fz)<1)take(k,k.fx,k.fy,.25);
+    for(const b of this.boxes(sx,sy)){if(b.bridge||!b.o||b.o.npc||b.z0>=n.fz+.6||b.z1<=n.fz||(isDoor(b.o.id)&&b.z1>=TOP))continue;
+      const nx=clamp(sx,b.x0,b.x1),ny=clamp(sy,b.y0,b.y1);if(Math.hypot(nx-sx,ny-sy)>.376)continue;
+      const d=Math.hypot(clamp(n.fx,b.x0,b.x1)-n.fx,clamp(n.fy,b.y0,b.y1)-n.fy);if(d<bd){bd=d;best=b.o;}}
+    return best;}
+  blow(n,m,a,q){const t=this.lands2(n);if(t===this.P)this.strikePlayer(n,m,a,q);else if(t&&!t.npc)this.strikeThing(n,m,t,a,q);}
+  /* a creature's blow on a door or a thing, by the original's rule for damage to things (UW2.EXE 0x27CF4): the thing's class of
+     toughness (COMOBJ.DAT byte 6, bits 2-3) halves the damage that many times, and 3 means it cannot be harmed; what is left
+     comes off its quality, and at 0 it breaks (a door bursts open). The damage itself is the blow's dice without the to-hit
+     roll (ours: the original's sum for a thing was not followed); a strengthened door's own store (its owner field) and the
+     breaking of things other than doors (0x36635) are not kept */
+  strikeThing(n,m,o,a,q){const c=(this.G.com&&this.G.com[o.id])||{},qc=c.qclass|0;if(qc===3||!a)return;
+    const st=Math.max(2,(a.damage||0)+Math.floor((m.strength||0)/5));let roll=0;for(let i=0;i<Math.floor(st/6);i++)roll+=die(6);if(st%6)roll+=die(st%6);
+    const d=Math.floor(roll*(q===undefined?100:q)/128)>>qc;if(d<=0)return;this.ui.sound('hit');o.quality=Math.max(0,(o.quality|0)-d);
+    if(!o.quality&&isDoor(o.id)&&o.id<326&&!(this.kids(o).find(k=>k.id===271)||{z:0}).z){this.setDoor(o,true);o.owner&=~2;this.say('The door breaks open.');}}
   fightTick2(n,m){if(n.swing!==undefined){
-      if(n.swing===3&&this.lands2(n))this.strikePlayer(n,m,n.swingA,BLOW[n.wind||0]);
+      if(n.swing===3)this.blow(n,m,n.swingA,BLOW[n.wind||0]);
       if(n.swing>=n.swingF-1){n.swing=undefined;n.wind=0;n.act='ready';n.t=0;}else n.swing++;return;}
     if(rnd(4)===0){const s=this.swingPick(n,m);if(!s.a)return;n.swing=0;n.swingA=s.a;n.swingF=s.f;n.act='attack'+(s.k+1);n.t=0;}
     else n.wind=Math.min(15,(n.wind||0)+1);}
@@ -443,8 +475,82 @@ class Game{
      kept). A flesh slug (hearing 3, sight 2) so sees you only from the next square, straight or one eighth off: of the two in
      the castle sewer only the one beside you attacks, as on DOSBox. Returns 1 noticed, 2 heard something (half the time it
      comes to look), 0 nothing. */
-  senses(){const P=this.P,M=this.R.movement,sn=P.skills.sneak|0,inv=this.on('stealth')?1:0,sp=Math.hypot(P.vx||0,P.vy||0);
-    return {vis:inv?0:Math.max(0,15-Math.floor(sn/5)),noise:sp<.02||inv?0:clamp(Math.floor(sp*10/(M.run||3))+13-Math.floor(sn/3)-5,0,15)};}
+  senses(){const P=this.P,sn=P.skills.sneak|0,inv=this.on('stealth')?1:0;
+    return {vis:inv?0:Math.max(0,15-Math.floor(sn/5)),noise:inv?0:(this.noise|0)};}
+  /* your noise, kept from frame to frame as the original keeps it (UW2.EXE 0x33147, called once a frame from 0x32D14; the
+     first game's is at 0x7DEA4): the noise you are making now is 0 standing still, else speed x 10 / top speed + 13 - sneak / 3
+     - 5; when the frame is a "time passes" step (0x32B30: a quarter second gone in one go with no walking; the caller's flag) it
+     is 13 - sneak / 3 + 4 whatever your speed; kept to 0-15. If that is at or over the noise you carry, you carry it at once; if
+     it is under, the noise you carry dies away one step every eighth frame. Ours counts a frame as a sixteenth of a second
+     (the original's frames are as long as the machine makes them), so a step each half second: stopping dead from a run you
+     are still heard for some seconds. this.loud (seconds) stands for the time-passes flag: nothing in ours sets it yet, because
+     which acts go through 0x32B30 was not found (it is reached through a pointer) */
+  noiseStep(dt){const P=this.P,M=this.R.movement,sn=(P.skills&&P.skills.sneak)|0,sp=Math.hypot(P.vx||0,P.vy||0),base=13-Math.floor(sn/3);
+    const now=clamp(this.loud>0?base+4:sp<.02?0:Math.floor(sp*10/(M.run||3))+base-5,0,15);if(this.loud>0)this.loud-=dt;
+    this.noiseT=(this.noiseT||0)+dt;const eighth=this.noiseT>=.5;if(eighth)this.noiseT-=.5;
+    if((this.noise|0)>now){if(eighth)this.noise--;}else this.noise=now;}
+  /* Creatures that shoot or cast, both games, read from the programs (UW2.EXE: the attack goal 0x18ED2 and the shoot goal 0x197D9
+     call the three starters 0x1954A, 0x195D3 and 0x1970E; UW.EXE: 0x19541 and 0x19F76 call 0x19CA2, 0x19D4F and 0x19EAB).
+     On each of its turns (0.25 s) that a creature after you is NOT in reach for a blow:
+     - if its spell chance (table byte 0x2D, top seven bits) is over 0: a roll of 0-255 under that chance, with a spell in its
+       third place (byte 0x2C not 0xFF) and not standing on a no-magic square, starts that spell at once with no line needed
+       (the healers' Heal, the wisp's and Tyball's own); that turn it still walks on. Otherwise, if its ranged flag (byte 0x2D
+       bit 0) is set: not on a no-magic square, under 8 squares from you (whole squares, squared, under 64), with a clear line
+       from its top to yours and turned to within an eighth of you, it stands still, and a roll of 0-127 under the chance starts
+       a spell: its first (byte 0x2A) 11 times in 16, its second (0x2B) 5 in 16.
+     - else if it is a thrower (byte 0x20 bits 5-7 = 1): under 4 squares, with a clear line and turned to you, it stands still,
+       and a roll of 0-191 at or under its dexterity (byte 6) starts a throw of missile (byte 0x20 bits 1-4) + 16.
+     - when none of these held it (no line, too far) it walks toward you as any creature does.
+     A spell or throw is a picture state of its own (second game 6; first game 0x0D spell, 5 throw) with the swing's counter: it
+     leaves on the turn the counter stands at 3 (second game, 0x1AE18) or 4 (first game, 0x1B75D, 0x1B813), the same turn a
+     blow lands; the first game's ends there, the second's on the picture's last frame. A missile flies at the ranged table's
+     speed (OBJECTS.DAT 0x82, byte 1 of 3) and a spell at 30, aimed up or down at you, a missile lobbed a little for the distance
+     (0x1A5D3). The spell numbers are places in the rune-spell list (under 0x40) or, in the second game, 0x40 + n for the
+     creatures' own (0x48 Acid Spit, 0x49 the yeti's snowballs, 0x42 Mind Blast, 0x44 Hallucination).
+     Ours: the creature is always turned to you while it is after you, so the turning (an eighth a turn, 0x1A435) is not kept;
+     a missile's hurt is the ranged table's byte 0 and its speed is the table's x 9 / 22 squares a second, a spell's speed 7
+     (ours: the scale was not measured); spells do what ours' own spell of that number does (missile, wind, heal), anything
+     else nothing (Mind Blast, Hallucination, Summon Monster, Tremor, the wisp's teleport: not ported); the first game's rule
+     that race 0x13 cannot cast on level 7 while the orb stands (0x19CE8) is not kept. Before: ours' own list of casters, one
+     shot every 2.8 s */
+  rangedTurn(n,m){const raw=this.craw(n);if(!raw)return false;const P=this.P,ch=raw[0x2d]>>1,t=this.w.tile(n.fx,n.fy),nomagic=!!(t&&t.nomagic);
+    const dx=Math.floor(P.x)-Math.floor(n.fx),dy=Math.floor(P.y)-Math.floor(n.fy),d2=dx*dx+dy*dy;
+    const start=slot=>{let f=6;try{const cr=this.G.crit&&this.G.crit.get(n.id&63);if(cr&&cr.anim){const l=cr.anim(slot?'cast':'shoot',4);if(l&&l.length)f=l.length;}}catch(e){}
+      n.cast={slot,c:0,f};n.act=slot?'cast':'shoot';n.t=0;};
+    if(ch>0){if(raw[0x2c]!==0xff&&rnd(256)<ch&&!nomagic){start(3);return false;}
+      if(!(raw[0x2d]&1)||nomagic||d2>=64||!this.sees(n))return false;
+      if(ch>rnd(128))start(rnd(16)<11?1:2);return true;}
+    if(raw[0x20]>>5===1){if(d2>=16||!this.sees(n))return false;if(rnd(192)<=raw[6])start(0);return true;}
+    return false;}
+  castTick(n,m){const c=n.cast,uw2=this.G.uw2;if(c.c===(uw2?3:4)){this.release(n,m,c.slot);if(!uw2){n.cast=undefined;n.act='idle';n.t=0;return;}}
+    if(uw2&&c.c>=c.f-1){n.cast=undefined;n.wind=0;n.act='ready';n.t=0;}else c.c++;}
+  release(n,m,slot){const P=this.P,raw=this.craw(n),d=this.dist(n),a=Math.atan2(P.x-n.fx,P.y-n.fy),h=Z((this.R.obj.get(n.id)||{height:20}).height)*.75;
+    const from={x:n.fx+Math.sin(a)*.3,y:n.fy+Math.cos(a)*.3,z:n.fz+h,yaw:a,pitch:Math.atan2(P.z+.45-n.fz-h,d),from:n};
+    if(!slot){const i=(raw[0x20]>>1)&15,r=(this.G.obj.ranged||[])[i]||{};this.ui.sound('swing');
+      this.shoot(Object.assign(from,{pitch:from.pitch+d*.02,speed:(r.speed||15)*9/22,power:r.damage||5,picture:'object',id:16+i,drops:16+i}));return;}
+    const v=raw[0x29+slot],num=v<0x40?256+v:((v>>6)+12)*16+(v&63);let e=this.bySpell(num),s=e&&e.spell;
+    if(!s&&num===0xd8)s=this.R.spellNum.get(321);if(!s&&num===0xd9)s={does:'missile',power:10,picture:'magic'};   /* Acid Spit as ours' Acid; the snowballs' strength is ours */
+    this.ui.sound('cast');if(!s)return;
+    if(s.does==='missile')this.shoot(Object.assign(from,{speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic'}));
+    else if(s.does==='wind'){if(d<4&&this.sees(n)){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}}
+    else if(s.does==='heal')n.npc.hp=Math.min(m.hit_points||n.npc.hp,n.npc.hp+(s.power|0));}
+  /* a wandering creature's turn (UW2.EXE 0x18815, reached from goal 2 and, through 0x18C57, from goals 4 and 8; the first game
+     has the same routine): its restlessness is the low half of table byte 0x1F. Standing, at the end of its picture's loop a
+     roll of 0-15 under the restlessness sets it walking; walking, a roll over it stops it. Walking, it goes straight ahead: a
+     roll of 0-63 under restlessness + 8 turns it by up to an eighth either way, and when the way is shut it turns a quarter,
+     left or right. Standing, a roll of 0-127 under the restlessness turns it by up to an eighth. A turn is 4 sixteenths of a
+     second walking, 6 standing. Further from its home square than its roaming distance (high half of byte 0x1C; whole squares,
+     0x18C98) it walks home instead. A hostile one spends half its turns on its senses alone. Ours counts the picture's loop as
+     four turns. Before: a random spot within 2.5 squares of home every 2-8 s */
+  wanderTurn(n,hostile){const raw=this.craw(n),nib=raw?raw[0x1f]&15:4,roam=raw?raw[0x1c]>>4:3,turn=()=>(rnd(64)-32)*TAU/256;
+    if(n.wh===undefined)n.wh=n.face!==undefined?n.face:(n.heading|0)*Math.PI/4;n.wt=n.wgo?.25:.375;if(hostile&&rnd(2))return;
+    const hx=n.npc.xhome-Math.floor(n.fx),hy=n.npc.yhome-Math.floor(n.fy);
+    if(hx*hx+hy*hy>roam*roam){n.wh=Math.atan2(n.npc.xhome+.5-n.fx,n.npc.yhome+.5-n.fy);if(n.bump){n.bump=0;n.wh+=(rnd(2)?1:-1)*Math.PI/2;}n.wgo=true;return;}
+    n.wk=((n.wk|0)+1)&3;const loop=n.wk===0;
+    if(!n.wgo){if(loop&&nib>rnd(16))n.wgo=true;else if(nib>rnd(128))n.wh+=turn();}
+    else if(loop&&nib<rnd(16))n.wgo=false;
+    else if(n.bump){n.bump=0;n.wh+=(rnd(2)?1:-1)*Math.PI/2;}
+    else if(rnd(64)<nib+8)n.wh+=turn();}
   notice2(n){const G=this.G,c=G.obj&&G.obj.critters&&G.obj.critters[n.id&63],raw=c&&c.raw,P=this.P;
     if(!raw||raw.length<32)return this.dist(n)<this.R.combat.notice&&this.sees(n)?1:0;
     if(rnd(16)>=(raw[0x1f]>>4))return 0;
@@ -675,7 +781,7 @@ class Game{
   see(){const P=this.P,X=Math.floor(P.x),Y=Math.floor(P.y);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const t=this.w.tile(X+i,Y+j);if(t&&t.type&&(Math.abs(i)+Math.abs(j)<2||this.w.clear(P.x,P.y,P.z+.6,X+i+.5,Y+j+.5,Math.max(this.w.floorH(X+i+.5,Y+j+.5)+.3,P.z+.3),(x,y)=>this.boxes(x,y))))this.mark(X+i,Y+j);}}
 
   /* one step of play. inp: {fwd, side, turn, run, jump, up, down} each -1..1 or true */
-  step(dt,inp){const P=this.P,M=this.R.movement;if(!P||P.dead||this.conv)return;dt=Math.min(dt,.05);this.clock+=dt;if(this.castWait>0)this.castWait-=dt;
+  step(dt,inp){const P=this.P,M=this.R.movement;if(!P||P.dead||this.conv)return;dt=Math.min(dt,.05);this.clock+=dt;if(this.castWait>0)this.castWait-=dt;this.noiseStep(dt);
     P.time+=dt*.1;                                         /* one second of play is six of the game's */
     /* In water you swim, but, as in the original, only once you have moved there: a game loaded (or a player put) in water
        stands upright at the usual eye height until the first step (seen on DOSBox in the first level's water channel). */
@@ -740,29 +846,36 @@ class Game{
       if(n.poisoned>0){n.poisonT=(n.poisonT||0)+dt;if(n.poisonT>1.5){n.poisonT=0;n.poisoned-=2;this.wound(n,3);if(n.act==='dying')continue;}}
       if(n.held>0){n.held-=dt;n.act='idle';continue;}
       if(n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
+      if(n.cast){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.cast){n.tick-=C.creature_tick;this.castTick(n,m);}if(n.cast)continue;}   /* a spell or throw under way runs on wherever you go (UW2.EXE 0x1AE03) */
       if(/^attack/.test(n.act)){if(n.t>.7){n.act='ready';n.t=0;}continue;}
       const hostile=n.npc.attitude===0||n.npc.goal===5||n.npc.goal===9;n.look=(n.look||0)-dt;
       if(n.look<=0&&!(n.hunting>0)&&!(n.hurt>0)){n.look=C.creature_tick;   /* both games: the original's senses, one test a turn (see notice2; UW.EXE has the same test at file offset 0x1A99B) */
-        const k=hostile?this.notice2(n):0;n.seen=k===1;if(n.seen){this.ui.sound('notice');n.hunting=6;n.lx=P.x;n.ly=P.y;}else if(k===2&&rnd(2)===0){n.wx=P.x;n.wy=P.y;n.wait=4;}}
-      if(n.look<=0){n.look=.4+Math.random()*.3;const st=this.on('stealth'),r=C.notice-P.skills.sneak/6-st*1.6;/* the first game: a creature not yet after you notices you only ahead of it (DOSBox, level 2: the two skeletons at 22, 4
-           facing east, the player beside them to the north, took some 10 s to start, as they wandered round; level 4's skeleton facing
-           the player at 39, 3 began at once). Taken as the three eighths of the round ahead (ours: the width was not measured) */
-        const ahead=this.G.uw2||n.hunting>0||n.hurt>0||Math.abs(((Math.atan2(P.x-n.fx,P.y-n.fy)-(n.face||0))%TAU+TAU*1.5)%TAU-Math.PI)<=Math.PI*3/8+.01;
-        n.seen=hostile&&d<(n.hunting?r+4:r)&&ahead&&this.sees(n);if(n.seen){if(!n.hunting)this.ui.sound('notice');n.hunting=6;n.lx=P.x;n.ly=P.y;}}
-      if(n.hunting>0)n.hunting-=dt;const sp=m.speed/12*2.5;let tx,ty,go=0;
+        const k=hostile?this.notice2(n):0;n.seen=k===1;if(n.seen){if(!(this.clock-n.nt<5))this.ui.sound('notice');n.nt=this.clock;n.hunting=6;n.lx=P.x;n.ly=P.y;}else if(k===2&&rnd(2)===0){n.wx=P.x;n.wy=P.y;n.wait=4;}}
+      /* a creature after you, both games (UW2.EXE the attack goal 0x18ED2; UW.EXE 0x19541): it makes for the square you are in
+         (0x190E3), whether it can see you or not, and does not tire. It gives the chase up only by this rule (0x19056): you are
+         more than 2 squares from it, it was a wanderer before (its earlier goal, kept in the low four bits of its word 0x0D, is 4:
+         the set-goal routine 0x1B88F keeps it), it was not struck from afar (anger), and it is further from its home square
+         than twice its roaming distance (whole squares). Then it forgets you and wanders home, and must notice you afresh.
+         Before: it gave up 6 s after losing a clear line to you */
+      if(n.look<=0){n.look=C.creature_tick;n.seen=hostile&&this.sees(n);n.lx=P.x;n.ly=P.y;if(hostile)n.hunting=6;
+        const raw=this.craw(n),hx=n.npc.xhome-Math.floor(n.fx),hy=n.npc.yhome-Math.floor(n.fy),roam=raw?raw[0x1c]>>4:4,g0=n.g0===undefined?n.npc.goal:n.g0;
+        if(hostile&&d>2&&!n.far&&n.swing===undefined&&(g0===4||g0===8||n.npc.level===4)&&hx*hx+hy*hy>4*roam*roam){n.hunting=0;n.seen=false;n.hurt=0;n.stand=false;if(n.npc.goal===5&&n.g0!==undefined&&n.g0!==5)n.npc.goal=n.g0;}}
+      const sp=m.speed/12*2.5;let tx,ty,go=0;
       if(n.scared>0){n.scared-=dt;tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=1;}
       else if(hostile&&n.hunting>0){const reach=C.creature_reach;n.face=Math.atan2(P.x-n.fx,P.y-n.fy);
-        const caster=m.intelligence>=20&&/mage|human|gazer|liche|Tyball|brain|imp/i.test(m.name+(n.npc.whoami===231?'Tyball':''));
         if(d<reach&&Math.abs(n.fz-P.z)<.9){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}}if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
           /* the first game the same (UW.EXE 0x19814, 0x198D9) */if(n.swing!==undefined);else if(d<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d>1.125){tx=P.x;ty=P.y;go=.4;}}
-        else{if(caster&&n.seen&&n.cool<=0&&d<7){n.cool=C.creature_pause*2;n.act='attack2';n.t=0;const a=Math.atan2(P.x-n.fx,P.y-n.fy)+(Math.random()-.5)*.12;this.shoot({x:n.fx+Math.sin(a)*.3,y:n.fy+Math.cos(a)*.3,z:n.fz+.5,yaw:a,pitch:Math.atan2(P.z+.45-n.fz-.5,d),speed:4.5,power:6+m.level,picture:m.level>14?'fire':'magic',from:n});continue;}tx=n.lx;ty=n.ly;go=1;}}
-      else{/* wander near home, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;if(!still){n.wait=(n.wait||Math.random()*5)-dt;if(n.wait<=0){n.wait=2+Math.random()*6;if(Math.random()<.6){n.wx=n.npc.xhome+.5+(Math.random()-.5)*5;n.wy=n.npc.yhome+.5+(Math.random()-.5)*5;}else n.wx=undefined;}if(n.wx!==undefined&&Math.hypot(n.wx-n.fx,n.wy-n.fy)>.3){tx=n.wx;ty=n.wy;go=.45;}}}
+        else{/* out of reach: shoot, cast, or close in (rangedTurn) */n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&!n.cast){n.tick-=C.creature_tick;n.stand=this.rangedTurn(n,m);}
+          if(n.cast||n.stand){if(!n.cast)n.act='ready';}else{tx=n.lx;ty=n.ly;go=1;}}}
+      else{/* wander (wanderTurn), go to look at a noise, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;
+        if(!still){if(n.wx!==undefined){n.wait=(n.wait||0)-dt;if(n.wait<=0||Math.hypot(n.wx-n.fx,n.wy-n.fy)<=.3)n.wx=undefined;else{tx=n.wx;ty=n.wy;go=.45;}}
+          else{n.wt=(n.wt||0)-dt;if(n.wt<=0)this.wanderTurn(n,hostile);if(n.wgo){tx=n.fx+Math.sin(n.wh)*2;ty=n.fy+Math.cos(n.wh)*2;go=.45;}else if(n.wh!==undefined)n.face=n.wh;}}}
       if(go){const a=Math.atan2(tx-n.fx,ty-n.fy)+(n.dizzy>0?(n.dizzy-=dt,Math.sin(n.t*3)*1.5):0)+(n.side||0),st=sp*go*dt;n.face=a;const q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
         const solids=(x,y)=>this.boxes(x,y).concat(this.near2(n,x,y));const before=q.x*1e3+q.y;let ok=this.w.move(q,Math.sin(a)*st,Math.cos(a)*st,.16,Math.min(.6,Z((this.R.obj.get(n.id)||{height:16}).height)),fly?1:.3,solids);
         const lq=ok?this.liquid(q.x,q.y):'';if(ok&&((m.kind==='swimming')!==(lq==='water'))&&!fly&&m.kind!=='ethereal')ok=false;if(ok&&lq==='lava'&&!/fire|golem/.test(m.name)&&!fly)ok=false;if(ok&&q.floor<n.fz-.6&&!fly&&!(n.hunting>0))ok=false;
         if(ok){this.moveNpc(n,q.x,q.y,q.floor);n.act='walk';n.stuck=0;if(n.side)n.side*=.96;}
-        else{n.act=hostile&&n.hunting>0?'ready':'idle';n.stuck=(n.stuck||0)+1;n.side=(n.stuck%2?1:-1)*(.8+Math.random());n.wx=undefined;const dr=hostile&&n.hunting>0&&m.intelligence>6&&this.boxes(q.x,q.y).find(b=>isDoor(b.o.id)&&b.o.id<326&&Math.hypot(b.o.tx+.5-n.fx,b.o.ty+.5-n.fy)<1.1);if(dr&&!(this.kids(dr.o).find(k=>k.id===271&&(k.flags&1)))&&!(dr.o.owner&2))this.setDoor(dr.o,true);}}
-      else if(!/^attack|ready/.test(n.act)||!(n.hunting>0))n.act='idle';
+        else{n.act=hostile&&n.hunting>0?'ready':'idle';n.stuck=(n.stuck||0)+1;n.bump=1;if(n.hunting>0)n.side=(n.stuck%2?1:-1)*(.8+Math.random());n.wx=undefined;const dr=hostile&&n.hunting>0&&m.intelligence>6&&this.boxes(q.x,q.y).find(b=>isDoor(b.o.id)&&b.o.id<326&&Math.hypot(b.o.tx+.5-n.fx,b.o.ty+.5-n.fy)<1.1);if(dr&&!(this.kids(dr.o).find(k=>k.id===271&&(k.flags&1)))&&!(dr.o.owner&2))this.setDoor(dr.o,true);}}
+      else if(!/^attack|ready|cast|shoot/.test(n.act)||!(n.hunting>0))n.act='idle';
       const fly=m.kind==='flying',f=this.w.floorH(n.fx,n.fy)+(fly?.45+Math.sin(n.t*2)*.08:0);const br=this.boxes(n.fx,n.fy).find(b=>b.bridge&&Math.floor(n.fx)===b.x0&&Math.floor(n.fy)===b.y0&&b.z1<=n.fz+.3);const aim=br?Math.max(f,b2(br)):f;n.fz+=clamp(aim-n.fz,-4*dt,3*dt);}}
   near2(n,x,y){const out=[],P=this.P;if(Math.hypot(P.x-x,P.y-y)<1)out.push({x0:P.x-.15,x1:P.x+.15,y0:P.y-.15,y1:P.y+.15,z0:P.z,z1:P.z+.75,o:P});for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=this.w.tile(x+i,y+j);if(t)for(const o of t.list)if(o.npc&&o!==n&&o.act!=='dying'&&Math.hypot(o.fx-n.fx,o.fy-n.fy)>.2)out.push({x0:o.fx-.1,x1:o.fx+.1,y0:o.fy-.1,y1:o.fy+.1,z0:o.fz,z1:o.fz+.6,o});}return out;}
   moveNpc(n,x,y,fl){const tx=Math.floor(x),ty=Math.floor(y);if(tx!==n.tx||ty!==n.ty){const t=this.tileOf(n),i=t.list.indexOf(n);if(i>=0)t.list.splice(i,1);n.tx=tx;n.ty=ty;this.tileOf(n).list.push(n);for(const w of this.tileOf(n).list.slice())if(w.ward&&n.npc.attitude===0){this.lift(w);this.wound(n,w.ward);this.say(this.t1(this.G.uw2?260:245).trim()+'.');}}n.fx=x;n.fy=y;n.x=clamp(Math.floor((x-tx)*8),0,7);n.y=clamp(Math.floor((y-ty)*8),0,7);}
