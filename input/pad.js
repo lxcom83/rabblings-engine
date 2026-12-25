@@ -107,7 +107,8 @@ function inspectFocused(box){const cur=current(box);if(!cur)return;cur.dispatchE
 
 /* ---------- the loop ---------- */
 let lastT=0;
-function frame(t){requestAnimationFrame(frame);const dt=Math.min(G.longest||.05,(t-lastT)/1000||0);lastT=t;const list=pads();
+const RAF=f=>window.RabClock?window.RabClock.real.raf(f):requestAnimationFrame(f);   /* a controller is read while the game is paused too (lib/clock.js) */
+function frame(t){RAF(frame);const dt=Math.min(G.longest||.05,(t-lastT)/1000||0);lastT=t;const list=pads();
  if(!list.length){if(active!==-1){releaseAll();active=-1;}return;}
  let gp=list.find(p=>p.index===active);for(const p of list)if(p.index!==active&&anyInput(p)){gp=p;break;}
  if(!gp)gp=list[0];if(gp.index!==active||padKey!==gp.id){releaseAll();active=gp.index;loadPad(gp);if(panel&&shown(panel))drawPanel();}
@@ -223,7 +224,7 @@ addEventListener('gamepaddisconnected',e=>{if(!started)return;setTimeout(applyTo
 /* ---------- start ---------- */
 function setup(o){G=Object.assign({game:'engine',actions:[],menus:[],look:null,touch:null,active:null},o||{});
  A=G.actions.filter(a=>a.id!=='controls').concat([{id:'controls',label:'Controls setup',press:()=>openSetup(),pad:['b8']}]);
- loadKeys();loadPad(pads()[0]||null);if(document.body)applyTouch();else addEventListener('DOMContentLoaded',applyTouch);if(!started){started=true;requestAnimationFrame(frame);}}
+ loadKeys();loadPad(pads()[0]||null);if(document.body)applyTouch();else addEventListener('DOMContentLoaded',applyTouch);if(!started){started=true;RAF(frame);}}
 window.RabPad={setup,inputPref,setInputPref,openSetup,closeSetup,setLook:f=>{G.look=f;},rumble,get prefs(){return pref;},get keys(){return kpref;},bindName,keyName,
  get mode(){return topMenu()?'menu':(G.active&&!G.active())?'idle':'game';},
  _test:{firstInput,isOn,topMenu,nav,get held(){return held;}}};

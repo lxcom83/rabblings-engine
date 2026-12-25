@@ -73,7 +73,7 @@ function create(ctx){
  /* the frame keeps the 4:3 shape the game was drawn for */
  function frameRect(){const q=phone&&phone.on()&&!(ctx.film&&ctx.film())&&phone.rect();if(q)return q;const W=Math.min(innerWidth,innerHeight*4/3),H=W*3/4;return {x:(innerWidth-W)/2,y:(innerHeight-H)/2,w:W,h:H,sx:W/320,sy:H/200};}
  let lastShow=null;
- function place(){if(!built)return;const show=ctx.shown();if(show!==lastShow){lastShow=show;sig='';setTimeout(()=>{ctx.resized();draw(true);},0);}document.body.classList.toggle('lay-on',show);
+ function place(){if(!built)return;const show=ctx.shown();if(show!==lastShow){lastShow=show;sig='';setTimeout(()=>{ctx.resized();draw(true);},0);}document.body.classList.toggle('lay-on',show);document.body.classList.toggle('filmed',!!(ctx.film&&ctx.film()));
   const ph=!!phone&&show&&phone.place();frame.style.display=show&&mode==='classic'&&(!ph||ctx.phone.windowed())?'block':'none';if(wide)wide.place();
   if(mode==='classic'){const r=frameRect();Object.assign(frame.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});
    const s=document.body.style;s.setProperty('--mapx',Math.round(r.x+MAP.x*r.sx)+'px');s.setProperty('--mapy',Math.round(r.y+MAP.y*r.sy)+'px');

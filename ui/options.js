@@ -47,12 +47,12 @@ function ends(name,keys){const key='rabblings.'+name+'.how',read=()=>{try{const 
     set(v){if(v!=='c'&&v!=='r')return;const s=read();for(const k of keys)s[k]=v;try{localStorage.setItem(key,JSON.stringify(s));}catch(e){}}};}
 /* One settings key per game: RabOptions.store(game, legacyKeys) -> {get(name, fallback), set(name, value), all()}
    kept under "rabblings.<game>.settings". Older keys a game used before are read once and folded in. */
-function store(game,legacy){const key='rabblings.'+game+'.settings';let v={};
-  try{v=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){v={};}
+function store(game,legacy){const key='rabblings.'+game+'.settings',read=()=>{try{const x=JSON.parse(localStorage.getItem(key)||'null');return x&&typeof x==='object'?x:null;}catch(e){return null;}};let v=read()||{};
   if(legacy&&!v._moved){for(const [name,old] of Object.entries(legacy)){try{const raw=localStorage.getItem(old);if(raw!=null&&!(name in v)){let x;try{x=JSON.parse(raw);}catch(e){x=raw;}v[name]=x;}}catch(e){}}
     v._moved=1;try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}}
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}};
-  return {key,get:(n,f)=>n in v?v[n]:f,set:(n,x)=>{v[n]=x;save();},all:()=>Object.assign({},v)};}
+  /* several parts of a page may each open the same game's settings: what another one kept meanwhile is taken in before writing */
+  return {key,get:(n,f)=>n in v?v[n]:f,set:(n,x)=>{v={...v,...read(),[n]:x};save();},all:()=>Object.assign({},v)};}
 root.RabOptions={create,store,game,ends};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.RabOptions;
 })(typeof window!=='undefined'?window:globalThis);
