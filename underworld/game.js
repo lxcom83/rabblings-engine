@@ -229,6 +229,16 @@ class Game{
      the pointer into the target and takes its charge only when the right button is pressed in the window (22 to 21). Classic does
      the same; the Rabblings view keeps ours' "You attempt to use the wand." and fires at once */
   magicItem(o,c){const e=this.enchantOf(o),uw2=this.G.uw2,cl=!!(this.ui.classic&&this.ui.classic());   /* both games (the second's wand of Magic Arrow on DOSBox: no words, the red ring, its charge taken at the mark, 12 to 11) */if(c.use==='potion')this.say(this.t1(uw2?255:240));else if(!cl)this.say(this.t1(uw2?230:215));
+    if(c.use==='wand'&&!uw2){/* the first game's wand, read from UW.EXE (0x37401, 0x384E4, the spell's record 0x38B5C, the charge 0x38D03): used again
+         within 765 clock steps (about a second and a half) it only makes a sound; with no charges left it does nothing 4 times in
+         10, and otherwise still casts; after a cast a charge goes, or with none left the spell is lost 4 times in 10 and the wand
+         cracks ("With a loud <SNAP!>, the wand cracks.", string 125) and becomes the broken wand. Before: it cracked at once at 0 */
+      const s=this.kids(o).find(k=>k.id===288);if((this.wandAt||0)>this.clock){this.ui.sound('click');return true;}this.wandAt=this.clock+765/512;
+      if(s&&s.quality<=0&&rnd(10)<4)return true;
+      if(cl&&!o.spoiled&&e&&e.spell&&this.needsMark(e.spell)){this.aiming={spell:e.spell,wand:s||null};this.ui.changed('aim');return true;}
+      if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(132));
+      if(s){if(s.quality>0)s.quality--;else if(rnd(10)<4){o.id+=4;const i=this.kids(o).indexOf(s);if(i>=0)this.kids(o).splice(i,1);this.say(this.t1(125));this.ui.changed('inv');}}
+      return true;}
     if(c.use==='wand'){const s=this.kids(o).find(k=>k.id===288);if(s&&s.quality<=0){o.id+=4;this.say(this.t1(uw2?139:125));this.ui.changed('inv');return true;}
       if(cl&&!o.spoiled&&e&&e.spell&&this.needsMark(e.spell)){this.aiming={spell:e.spell,wand:s||null};this.ui.changed('aim');return true;}if(s)s.quality--;}
     if(o.spoiled){this.P.poison=Math.min(20,(this.P.poison|0)+10);this.ui.changed('stats');}else if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(uw2?146:132));
@@ -321,13 +331,54 @@ class Game{
   /* the first game's too (DOSBox, level 4, the game's own wand of Smite Undead, spell link 537 as on level 6 at 16, 10): the pointer
      turns to the red cross and waits; a right click on a wall says "You cannot use that." and it goes on waiting. On a skeleton a
      square off it did nothing either (no words, no charge, the pointer still the cross; twice): what it needs was not found (ours fires) */
-  needsMark(s){return s.does==='missile'||s.does==='smite_undead';}
+  /* CORRECTED in the twenty-third pass: the first game's Smite Undead does NOT wait for a creature. The wand the note above was
+     tried with had been put in the save with its spell record lacking flag bit 2, which the program takes as "no spell"
+     (UW.EXE 0x38B5C, 0x384E4), so nothing could happen. With the record made as the game's own (flags 4), a left click on the
+     wand in the pack fires at once with no words and takes a charge (12 to 11); from three squares off, facing them, one of the
+     two skeletons on level 4 was gone. What it strikes: see area1 */
+  needsMark(s){return s.does==='missile'||(s.does==='smite_undead'&&!!this.G.uw2);}
   markKind(s){return s&&s.does==='smite_undead'?'creature':'ring';}
+  /* The first game's area spells, read from UW.EXE (the block 0x35017, the scan 0x34D67, the point ahead 0x38E1D with the sine
+     table at 5624:04E0; nothing from another project). The block is six squares by six: its middle is 4 squares ahead of the
+     caster along the heading (the heading in 256ths of a turn; each of the two offsets is sine or cosine x 4 cut to a whole
+     number and then pushed one further from 0 when it is not 0: 4 and 0 straight, 3 and 3 on a diagonal, 4 and 2 between),
+     and it runs from 2 squares before that middle (to the west and south) to 3 past it (to the east and north). So facing north
+     or east it begins two squares in front of the caster, facing south or west one square in front; the caster's own square
+     and a creature beside or behind the caster are never in it (seen on DOSBox: the wand used with both skeletons standing
+     beside you took its charge and hurt neither). The squares are taken column by column from the west, each from
+     the south.
+     tiles false (classes 6 and 7 with no flag: Smite Undead, Poison, Paralyze, Ally, Cause Fear, Confusion): every creature in
+     each square but the caster, in the square's own order, until `count` of them have taken it (the callback says whether
+     one did).
+     tiles true (flag 0x40: Sheet Lightning, Flame Wind): each open square rolls 0 to (the block's squares + 2) under the
+     count left; a struck square takes one off the count, and the block is gone over up to five times while any are left. */
+  area1(sx,sy,yaw,self,count,tiles,cb){const h=Math.round((((yaw%TAU)+TAU)%TAU)/TAU*256)&255,th=h*TAU/256,
+      k=v=>{const q=Math.trunc(Math.trunc(Math.trunc(32767*v)/128)*4/256);return q+Math.sign(q);};
+    let x0=Math.floor(sx)+k(Math.sin(th))-2,y0=Math.floor(sy)+k(Math.cos(th))-2,w=5,hh=5;
+    if(x0>=64||x0+w<0||y0>=64||y0+hh<0)return;if(x0<0){w+=x0;x0=0;}else if(x0+w>=64)w-=x0+w-64;if(y0<0){hh+=y0;y0=0;}else if(y0+hh>64)hh-=y0+hh-64;if(w<=0||hh<=0)return;
+    for(let pass=0;pass<(tiles?5:1);pass++)for(let x=x0;x<=x0+w;x++)for(let y=y0;y<=y0+hh;y++){if(x>63||y>63)continue;const t=this.L.tiles[y*64+x];if(!t)continue;
+        if(tiles){if(!t.type||!(rnd(w*hh+3)<count))continue;if(cb(x,y,null)&&--count<=0)return;}
+        else for(const o of t.list.slice())if(o.npc&&o!==self&&o.act!=='dying'&&cb(x,y,o)&&--count<=0)return;}}
+  /* Sheet Lightning (kind 2) and Flame Wind (kind 1), first game (UW.EXE 0x3515A, the callbacks 0x34A0E and 0x34A9B, the
+     square's hurt 0x35BCA with its numbers at DS:09D3): three dice of four squares of the block are struck. Lightning hurts
+     everything in the struck square by six dice of five (6-30, magic); a flame hurts everything in its square AND in the four
+     squares beside it by ten dice of six (10-60, fire and magic). What a creature shrugs off is in its common-object byte 8
+     (0x25EAF): magic by a roll of 0-2 under its low two bits, fire outright with bit 3. You are hurt the same way if you stand
+     in a struck square. The flash on each square stands for the original's lightning and flame pictures (objects 453, 450).
+     Before: ours' own fan of five missiles for you, and for a creature a die of a third of the power within 4 squares */
+  areaWind(sx,sy,yaw,from,kind){const P=this.P,nd=(n,s)=>{let v=n;for(let i=0;i<n;i++)v+=rnd(s);return v;},type=kind===1?0x0b:3;
+    const hit=(x,y)=>{const t=this.L.tiles[y*64+x];if(!t||x<0||y<0||x>63||y>63)return;
+      const dmg=b=>{const d=kind===1?nd(10,6):nd(6,5);if((type&3)&&rnd(3)<(b&3))return 0;return (b&type&0xfc)?0:d;};
+      for(const o of t.list.slice())if(o.npc&&o.act!=='dying'){const d=dmg((this.G.com[o.id]||{}).scale|0);if(d){if(!from)this.anger(o);this.wound(o,d);}}
+      if(Math.floor(P.x)===x&&Math.floor(P.y)===y){const d=dmg((this.G.com[127]||{}).scale|0);if(d){this.ui.flash(kind===1?'#ff6020':'#a0c0ff');this.hurt(d,'spell');}}};
+    this.area1(sx,sy,yaw,from,nd(3,4),true,(x,y)=>{this.ui.fx(kind===1?'fire':'lightning',x+.5,y+.5,this.w.floorH(x+.5,y+.5)+.4);hit(x,y);if(kind===1){hit(x+1,y);hit(x-1,y);hit(x,y+1);hit(x,y-1);}return true;});}
   /* the mark given (Classic): aim = {yaw, pitch} through the pointer, o = the creature under it if any */
   fireAimed(aim){const a=this.aiming;if(!a)return false;if(this.markKind(a.spell)==='creature'&&!(aim&&aim.o&&aim.o.npc)){if(!this.G.uw2)this.say(this.t1(RUSE1));return false;}this.aiming=null;this.ui.changed('aim');if(a.wand){if(a.wand.quality>0)a.wand.quality--;}
     this.effect(a.spell,{aim});return true;}
   effect(s,o){const P=this.P,R=this.R,uw2=this.G.uw2,add=()=>{P.spells=P.spells.filter(x=>x.id!==s.id&&x.does!==s.does);if(P.spells.length>=3)P.spells.shift();P.spells.push({id:s.id,name:s.name,does:s.does,power:s.power||1,left:s.seconds||120,all:s.seconds||120});this.ui.changed('spells');this.ui.flash('#4060ff');};
     const foe=()=>o&&o.aim?(o.aim.o&&o.aim.o.npc&&this.dist(o.aim.o)<8?o.aim.o:null):this.aimed(8);const nearby=r=>this.npcs().filter(n=>this.dist(n)<r&&this.sees(n));const undead=n=>/skeleton|ghost|ghoul|lich|spectre|haunt|reaper/.test((R.mon.get(n.id)||{}).name||'');
+    /* the first game's touch spells (class 7: Cause Fear, Smite Undead, Ally, Poison, Paralyze) take the first creature of the block ahead, not the one under the pointer (UW.EXE 0x351A0; see area1) */
+    const near1=()=>{let f=null;this.area1(P.x,P.y,P.yaw,null,1,false,(x,y,n)=>{f=n;return true;});return f;};
     switch(s.does){
       case 'heal':P.hp=Math.min(P.maxhp,P.hp+(s.power_range?s.power_range[0]+rnd(s.power_range[1]-s.power_range[0]+1):s.power));this.ui.flash('#40c060');if(uw2&&o&&o.free)this.say(this.t1(292));break;   /* second game's potions (DOSBox): "You are healed." after the quaff line; the first game says nothing more */
       case 'mana':P.mana=Math.min(P.maxmana,P.mana+(s.share?Math.round(P.maxmana*(Array.isArray(s.share)?s.share[0]+Math.random()*(s.share[1]-s.share[0]):s.share)):s.power));this.ui.flash('#4060ff');break;
@@ -340,13 +391,15 @@ class Game{
       case 'hallucinate':add();this.say(this.t1(uw2?243:228));break;   /* both games say it (DOSBox, second game: the green potion, link 581) */
       case 'freeze_time':this.frozen=s.seconds;add();break;
       case 'missile':this.shoot({x:P.x,y:P.y,z:P.z+R.movement.eye_height-.08,...(o&&o.aim?{yaw:o.aim.yaw,pitch:o.aim.pitch}:this.line()),speed:7,power:s.power,burst:s.burst||0,picture:s.picture||'magic',mine:true,homing:s.homing});break;
-      case 'wind':for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
-      case 'poison':{const n=foe();if(n){n.poisoned=s.power;n.poisonT=0;this.anger(n);}else this.nothing();break;}
-      case 'paralyse':{const n=foe();if(n)n.held=s.seconds;else this.nothing();break;}
-      case 'charm':{const n=foe();if(n){n.npc.attitude=3;n.npc.goal=8;n.held=0;}else this.nothing();break;}
-      case 'fear':{for(const n of nearby(7))if(!s.undead||undead(n))n.scared=s.seconds;break;}
+      case 'wind':if(!uw2&&s.picture!=='rock'){this.areaWind(P.x,P.y,P.yaw,null,s.picture==='fire'?1:2);break;}for(let i=-2;i<=2;i++)if(s.picture!=='rock')this.shoot({x:P.x,y:P.y,z:P.z+.5,yaw:P.yaw+i*.22,pitch:P.pitch,speed:6,power:Math.round(s.power*.6),burst:.8,picture:s.picture,mine:true});if(s.picture==='rock'){for(const n of nearby(5))this.wound(n,die(s.power));this.ui.flash('#806040');}break;
+      case 'poison':{const n=uw2?foe():near1();if(n){n.poisoned=s.power;n.poisonT=0;this.anger(n);}else this.nothing();break;}
+      case 'paralyse':{const n=uw2?foe():near1();if(n)n.held=s.seconds;else this.nothing();break;}
+      case 'charm':{const n=uw2?foe():near1();if(n){n.npc.attitude=3;n.npc.goal=8;n.held=0;}else this.nothing();break;}
+      case 'fear':{if(!uw2){const n=near1();if(n&&(!s.undead||undead(n)))n.scared=s.seconds;break;}for(const n of nearby(7))if(!s.undead||undead(n))n.scared=s.seconds;break;}
       case 'confuse':for(const n of nearby(7))n.dizzy=s.seconds;break;
-      case 'smite_undead':{const n=foe();if(n&&undead(n))this.wound(n,s.power);else this.nothing();break;}
+      case 'smite_undead':{if(!uw2){/* first game (UW.EXE 0x34B8A): the first creature in the block ahead that carries the undead bit takes 255, unless its magic bits save it; no words either way */
+          this.area1(P.x,P.y,P.yaw,null,1,false,(x,y,n)=>{const b=(this.G.com[n.id]||{}).scale|0;if(!(b&0x80))return false;if(!(rnd(3)<(b&3))){this.anger(n);this.wound(n,255);}return true;});break;}
+        const n=foe();if(n&&undead(n))this.wound(n,s.power);else this.nothing();break;}
       case 'study':{const n=foe();if(n)this.say(this.describe(n)+' Vitality '+n.npc.hp+' of '+n.npc.max+'.');else this.nothing();break;}
       case 'detect':{const l=this.npcs().filter(n=>this.dist(n)<12);const k=uw2?63:59;if(!l.length)this.say(this.t1(k+3));else{const n=l.sort((a,b)=>this.dist(a)-this.dist(b))[0],a=(Math.round(Math.atan2(n.fx-P.x,n.fy-P.y)/(Math.PI/4))+8)%8;this.say(this.t1(k+(l.length===1?0:l.length<5?1:2))+' '+this.t1((uw2?40:36)+a)+'.');}break;}
       case 'open':{const d=this.aimThing;if(d&&this.near(d,4)){const l=this.kids(d).find(k=>k.id===271);if(l&&(l.flags&1)){l.flags&=~1;this.say(this.t1(uw2?286:270));}else if(isDoor(d.id)&&d.id<328&&(d.id&7)!==6)this.setDoor(d,true);else this.nothing();}else this.nothing();break;}
@@ -623,6 +676,7 @@ class Game{
     if(!s&&num===0xd8)s=this.R.spellNum.get(321);
     this.ui.sound('cast');if(uw2&&v===0x49){launch(12,{picture:'ice'});return;}if(!s)return;
     if(s.does==='missile'){const row={magic_arrow:7,lightning:5,fireball:4,acid:6}[s.id];launch(row===undefined?-1:row,Object.assign({burst:s.burst||0,picture:s.picture||'magic'},row===undefined?{power:s.power}:{}));}
+    else if(s.does==='wind'&&!uw2&&s.picture!=='rock')this.areaWind(n.fx,n.fy,a,n,s.picture==='fire'?1:2);   /* Sheet Lightning and Flame Wind, first game: the same routine as yours, from where the creature stands along its heading (UW.EXE 0x3515A) */
     else if(s.does==='wind'){if(d<4&&this.sees(n)){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}}
     else if(s.does==='heal'&&uw2)n.npc.hp=Math.min(m.hit_points||n.npc.hp,n.npc.hp+(s.power|0));}
   /* a wandering creature's turn (UW2.EXE 0x18815, reached from goal 2 and, through 0x18C57, from goals 4 and 8; the first game
