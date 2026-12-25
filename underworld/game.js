@@ -359,8 +359,16 @@ class Game{
   cast(spell){const P=this.P,uw2=this.G.uw2,s=spell||this.R.spellRune.get(P.shelf.join(''));if(!s){this.say(this.t1(uw2?227:212));return false;}
     if(Math.ceil(P.level/2)<s.circle){this.say(this.t1(uw2?225:210));return false;}const cost=s.circle*3;if(P.mana<cost){this.say(this.t1(uw2?226:211));return false;}
     if((this.castWait||0)>0){this.say(uw2?this.t1(11):'You are not yet ready to cast another spell.');return false;}
-    const roll=P.skills.casting+die(30)-s.circle*3;this.castWait=1.2;
-    if(roll<4){if(roll<0&&rnd(2)){this.say(this.t1(uw2?229:214));this.hurt(die(s.circle*2),'spell');}else this.say(this.t1(uw2?228:213));return false;}
+    /* The cast's skill test, read from the programs (the rune cast UW.EXE 0x78EC8 and UW2.EXE 0x8D9E4; the skill test 0x3419C /
+       0x34FF9: skill less difficulty plus a roll of 0-30; over 15 it works, 3 to 15 it fails, 2 or under it goes badly wrong).
+       First game: casting skill + 5 against twice the circle; second game: casting skill against three times the circle.
+       Failing: "The incantation failed." and no mana lost. Going wrong: "The spell backfires.", the mana is spent and you lose
+       (half the circle) dice of eight, but never below 3 vitality (0x34813). "Casting was not successful." is kept for a
+       spell that passes the test and then cannot happen. Before: skill + a die of 30 less three times the circle, under 4
+       failing with "Casting was not successful." */
+    const roll=(uw2?(P.skills.casting|0)-3*s.circle:(P.skills.casting|0)+5-2*s.circle)+rnd(31);this.castWait=1.2;
+    if(roll<=2){this.say(this.t1(uw2?229:214));P.mana-=cost;let d=s.circle>>1;for(let i=s.circle>>1;i>0;i--)d+=rnd(8);if(P.hp>3&&d>0){P.hp=Math.max(3,P.hp-d);this.ui.flash('#ff2020');}this.ui.changed('stats');return false;}
+    if(roll<=15){this.say(this.t1(uw2?227:212));return false;}
     P.mana-=cost;this.ui.sound('cast');
     /* the first game: a spell that needs a mark (Magic Arrow, OJ) turns the pointer into the red target when cast, and goes off where
        the right button is next pressed in the window; its mana is gone at the cast (DOSBox: 30 to 27). Classic does the same */
@@ -707,14 +715,14 @@ class Game{
        a roll of 0-5, at least 2; you lose half of it in vitality and a quarter in mana. 3 and 4 Hallucination: unless you
        are already seeing things, a skill test of your intelligence against 20; failing it, "Your vision distorts and you feel
        light headed." (string 243) and the potion's state. 8 Acid Spit is the acid missile (row 6); 9 the yeti's is missile row
-       12 (hurt 10, speed 15). Ours: the skill test is ours' roll (the original's routine was not read) */
+       12 (hurt 10, speed 15). The skill test is the program's (0x34FF9, read in the twenty-third pass) */
     const v=raw[0x29+slot],uw2=this.G.uw2,num=v<0x40?256+v:((v>>6)+12)*16+(v&63);let e=this.bySpell(num),s=e&&e.spell;
     if(!uw2&&v===0x26){this.ui.sound('cast');const lv=Math.max(2,(this.no+1)*4),C=this.G.obj.critters||[];let id=0;
       for(let k=0;k<200&&!id;k++){const c=64+((lv+rnd(lv))&63),r=(C[c&63]||{}).raw;if(r&&r[4]&&!(r[0x0a]&0x42)&&c!==123&&c!==124)id=c;}
       const h=a+(rnd(27)-13)*TAU/256,x=n.fx+Math.sin(h)*1.5,y=n.fy+Math.cos(h)*1.5;
       if(id&&this.w.open(x,y)&&this.w.stand(x,y,n.fz,.15,.4,.5,this.boxes(x,y))!==null){const c=this.spawn(id,x,y,0,n.fz);c.hunting=6;c.g0=5;c.lx=P.x;c.ly=P.y;this.ui.fx('magic',x,y,c.fz+.3);}return;}
     if(uw2&&v===0x42){this.ui.sound('cast');const st=Math.max(2,(raw[7]|0)-(P.int|0)+rnd(6)-rnd(6));this.ui.flash('#6040a0');this.hurt(st>>1,'spell',true);P.mana=Math.max(0,P.mana-(st>>2));this.ui.changed('stats');return;}
-    if(uw2&&(v===0x43||v===0x44)){this.ui.sound('cast');const hs=(this.R.spells||[]).find(q=>q.does==='hallucinate');if(hs&&!this.on('hallucinate')&&(P.int|0)+rnd(31)-15<=20)this.effect(hs,{free:true});return;}
+    if(uw2&&(v===0x43||v===0x44)){this.ui.sound('cast');const hs=(this.R.spells||[]).find(q=>q.does==='hallucinate');if(hs&&!this.on('hallucinate')&&(P.int|0)-20+rnd(31)<=15)this.effect(hs,{free:true});return;}   /* the program's skill test of your intelligence against 20 (UW2.EXE 0x9E5B0 to 0x34FF9: over 15 you shake it off); ours' earlier roll was the same sum */
     if(!s&&num===0xd8)s=this.R.spellNum.get(321);
     this.ui.sound('cast');if(uw2&&v===0x49){launch(12,{picture:'ice'});return;}if(!s)return;
     if(s.does==='missile'){const row={magic_arrow:7,lightning:5,fireball:4,acid:6}[s.id];launch(row===undefined?-1:row,Object.assign({burst:s.burst||0,picture:s.picture||'magic'},row===undefined?{power:s.power}:{}));}
@@ -747,7 +755,8 @@ class Game{
     if(d2<=see){const h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7,rel=(h8(Math.atan2(P.x-n.fx,P.y-n.fy))-h8(n.face||0))&7;if((rel===0||rel===1||rel===7)&&this.sees(n))return 1;}
     return hear*4>d2?2:0;}
   strikePlayer(n,m,a,q){if(!a){a=this.pickAttack(m);if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;}
-    const P=this.P,place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
+    /* the blow's probe is a third of the creature's height, which third picked by a roll (see lands2); where that lands on you: bodyPlace */
+    const P=this.P,ch=((this.G.com[n.id]||{}).height|0)||20,pk=rnd(3),place=this.bodyPlace(n.fz*32+pk*ch/3,n.fz*32+(pk+1)*ch/3),ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
     const armour=()=>(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');let d,easyDone=false;
     if(!this.G.uw2||q!==undefined){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
       let back=(h8(P.yaw)-h8(n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy))+4)&7;if(back>4)back=8-back;
@@ -796,7 +805,17 @@ class Game{
         if(s.drops&&!s.hitNpc&&rnd(3)){const f=this.w.floorH(s.x,s.y);this.put(this.make(s.drops),s.x,s.y,Math.min(f,s.z));}}}}
 
   /* a creature's missile striking you: see release. No roll to hit; the table's hurt thrown as dice, less the armour where it lands */
-  missileHurt(s){const P=this.P,D=Math.max(2,s.power|0),place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
+  /* Where a blow or a missile lands on a body, both games (UW.EXE 0x2441A, called for a missile from 0x258CF with the missile's
+     own height span and for a blow from the target finder 0x24876 with the probe's): take the middle of what strikes and the
+     bottom, middle and top of what is struck (heights in z units, 32 to a square; you are 23 tall). Under your bottom + 1: the
+     legs (2). Over your top - 1: the head (3). Below your middle: the legs one time in two; at or above it: the head one
+     time in three; otherwise the body (0) two times in three and the arms (1) one in three. The number picks one of the four
+     armour bytes of the struck one's table row. Which of your worn pieces fills bytes 1 and 2 was not found in the program;
+     ours takes the gloves for 1 and the leggings or the boots (a coin toss) for 2. Before: a roll among six places */
+  bodyPlace(sb,st){const P=this.P,a=Math.round(P.z*32),b=a+23,mid=(a+b)>>1,sm=(Math.round(sb)+Math.round(st))>>1;let k;
+    if(a+1>sm)k=2;else if(b-1<sm)k=3;else if(sm<mid&&rnd(2))k=2;else if(sm>=mid&&rnd(3)===0)k=3;else k=rnd(3)?0:1;
+    return ['body','hands',rnd(2)?'legs':'feet','head'][k];}
+  missileHurt(s){const P=this.P,D=Math.max(2,s.power|0),mh=((this.G.com[s.id]||{}).height|0),place=this.bodyPlace(s.z*32,s.z*32+mh),ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
     let roll=0;for(let i=0;i<Math.floor(D/6);i++)roll+=die(6);if(D%6)roll+=die(D%6);
     let d=roll-((aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour'));if(s.picture==='fire'&&this.on('fireproof'))d=Math.ceil(d/3);
     if(d>0&&P.easy)d>>=1;   /* halved on Easy, as a blow (a 1 halves to nothing) */
