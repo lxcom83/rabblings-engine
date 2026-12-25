@@ -65,9 +65,6 @@ function objects(bytes){const by=new Map(),list=[];for(const r of records(bytes)
 function baseOn(sq,d){let b=null;for(const m of sq.bases)if(m.day<=d&&(!b||m.day>=b.day))b=m;return b&&b.aero;}
 function planesOn(sq,d){return sq.planes.filter(p=>p.from<=d&&d<=p.to).map(p=>p.plane);}
 function at(world,d){const out=[];for(const sq of world.squadrons){const a=baseOn(sq,d),lm=a!=null&&world.aerodromes.get(a);if(!lm)continue;const planes=planesOn(sq,d);if(planes.length)out.push({sq,aerodrome:lm,planes});}return out;}
-/* the landmarks' own ids (u32 at the start of each record, from byte 100: an aerodrome's id is its number in aerostr.dat
-   and the one SQUADRON.DAT names), in the same order as RabRB.landmarks gives them */
-function landmarkIds(bytes){return records(bytes).map(r=>dv(r).getUint32(0,true));}
-const api={landmarkIds,records,strings,squadrons,pilots,divisions,offensives,service,objects,day,fromJulian,dateOf,dateText,baseOn,planesOn,at,NATION,ROLE,QUALITY};
+const api={records,strings,squadrons,pilots,divisions,offensives,service,objects,day,fromJulian,dateOf,dateText,baseOn,planesOn,at,NATION,ROLE,QUALITY};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCampaign=api;
 })(typeof window!=='undefined'?window:globalThis);
