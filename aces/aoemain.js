@@ -54,13 +54,13 @@ function buildWorld(side,plan){const tab=RabAces.table(FILES.get('aw1.tbl')),tpl
   /* a mission's map covers every place it goes to, with 60 km about them; its objects stand within 20 km of each */
   const R=plan?60000:120000,F=plan?plan.focus.concat([base]):[base],bb=[Math.min(...F.map(p=>p.x))-R,Math.min(...F.map(p=>p.y))-R,Math.max(...F.map(p=>p.x))+R,Math.max(...F.map(p=>p.y))+R];
   const G=RabAces.ground(W,tab,tpl,{pal:PAL,THREE,cell:2000,chunk:8,size:128,bounds:bb}),near=it=>plan?F.some(p=>Math.hypot(it.x-p.x,it.y-p.y)<20000):Math.hypot(it.x-base.x,it.y-base.y)<=60000;
-  const built=RabFlyGround.build(THREE,G),group=new THREE.Group();built.group.position.set(G.origin[0],0,-G.origin[1]);group.add(built.group);
-  for(const m of built.group.children)m.material=new THREE.MeshBasicMaterial({map:m.material.map});   /* the ground's colours as the game's palette has them */
+  /* the shared ground in pieces (flight/land.js): pieces near enough are drawn, a few draws in all; unlit, the ground's colours as the game's palette has them */
+  const land=RabFlyLand.build(THREE,Object.assign({},G,{chunk:G.chunkLand,unlit:true,skirt:0})),group=new THREE.Group();land.group.position.set(G.origin[0],0,-G.origin[1]);group.add(land.group);
   const made=new Map(),stand=[];let count=0;
   for(const it of G.hills){if(!near(it))continue;let g=made.get(it.shape);if(g===undefined){let sh=null;try{sh=tab.shape(it.shape);}catch(e){}g=sh&&sh.levels.length?RabAcesModel.build(THREE,sh,{pal:PAL,shades:SHADES}):null;made.set(it.shape,g);}
     if(!g)continue;const c=g.clone();c.position.set(it.x,it.z,-it.y);c.rotation.y=it.heading*Math.PI/180;group.add(c);count++;
     const sh=tab.shape(it.shape);if(sh&&sh.max)stand.push({x:it.x,y:it.y,z:it.z,name:sh.name,r:Math.max(sh.max[0]-sh.min[0],sh.max[1]-sh.min[1])*sh.unit*.5,h:(sh.max[2]-sh.min[2])*sh.unit,hide(){c.scale.y=.12;}});}
-  scene.add(group);return {group,base,count,side,plan:plan||null,stand};}
+  scene.add(group);return {group,land,base,count,side,plan:plan||null,stand};}
 function dispose(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});}
 function endFight(){if(mission){mission.end();mission=null;}for(const x of extras){scene.remove(x);dispose(x);}extras=[];if(fight){fight.clear();fight=null;}for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];}
 function sight(a){const el=$('sight');try{const p=RabAces.pictures(FILES.get(SIGHT(a)))[0],ctx=el.getContext('2d');el.width=p.w;el.height=p.h;const im=ctx.createImageData(p.w,p.h);
@@ -119,7 +119,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(mode==='hangar'&&shown){turn+=dt*.4;const d=Math.max(9,new THREE.Box3().setFromObject(shown).getSize(tmp).length()*1.1);
     camera.position.set(Math.sin(turn)*d,d*.35,Math.cos(turn)*d);camera.lookAt(0,0,0);for(const p of shown.userData.props)p.group.rotateOnAxis(p.axis,dt*9);}
   if(mode==='fly')flyStep(dt);
+  if(mode==='fly'&&world&&world.land){/* the ground's pieces kept up with the camera, between frames: the land lies offset by the map's origin */
+    const g=world.land.group.position;landCam.position.set(camera.position.x-g.x,camera.position.y-g.y,camera.position.z-g.z);world.land.update(landCam,scene.fog&&scene.fog.far?scene.fog.far:camera.far);}
   if(mode!=='none')renderer.render(scene,camera);}
+const landCam={position:new THREE.Vector3(),far:0};
 requestAnimationFrame(frame);
-window.RabAcesPage={fly,hangar,controls:C,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
+window.RabAcesPage={fly,hangar,controls:C,renderer,scene,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
 })();

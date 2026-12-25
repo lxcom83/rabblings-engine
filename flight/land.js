@@ -13,7 +13,14 @@
        o.keys, o.picture(key) every picture key, and -> {w, h, rgba} (or null: a plain green)
        o.chunk (16)           squares along a piece's side;  o.near (9000), o.mid (22000): metres within which a piece is
                               drawn fine, and within which square by square; beyond, two by two
-       o.material(atlas)      optional: the material to draw with (default a MeshLambertMaterial of the atlas)
+       o.material(atlas)      optional: the material to draw with (default a MeshLambertMaterial of the atlas); with pages,
+                              called once a page with that page's atlas. o.unlit: a MeshBasicMaterial instead (the colours
+                              as the pictures have them, for a game whose ground pictures carry their own light)
+       o.slot(key)            optional -> [page, col, row]: several atlas pages, each picture in the slot given. For a map
+                              whose pictures are pieces of one continuous picture: with o.pad 0 and neighbours set side by side,
+                              a page is that picture in one, and each page is one texture and one material. A piece of ground
+                              drawn over two pages is one mesh with a draw for each.
+       o.pad                  optional: the border of a slot in pixels (default half the picture's side: a slot twice its side)
    Rows run north: row y lies at z = -y * cell. Every picture sits in one atlas, each with a border of its own edge
    colours and its own smaller copies, so pictures never run into each other; a piece is one draw, and pieces out of
    sight or beyond far are not drawn at all. Pieces are made as the plane comes near and dropped when far behind.
@@ -40,13 +47,26 @@ function heightIn(o,fx,fy){const n=o.n,nd=o.nd;if(fx<0||fy<0||fx>n||fy>nd)return
 
 /* every picture in one atlas: a slot is twice the picture's side, the picture in its middle and its edge colours spread
    to the slot's edge; each smaller copy is made slot by slot, so no picture ever takes colour from its neighbour */
-function atlas(THREE,o){const keys=o.keys&&o.keys.length?o.keys.slice():['_'],pics=keys.map(k=>o.picture?o.picture(k):null);
+function atlas(THREE,o){if(o.slot&&o.keys&&o.keys.length)return pages(THREE,o);const keys=o.keys&&o.keys.length?o.keys.slice():['_'],pics=keys.map(k=>o.picture?o.picture(k):null);
   let T=4;for(const p of pics)if(p)T=Math.max(T,p.w,p.h);T=1<<Math.ceil(Math.log2(T));
   let cols=1;while(cols*cols<keys.length)cols*=2;let rows=cols;while(cols*(rows/2)>=keys.length&&rows>1)rows/=2;
   const cap=o.maxAtlas||2048;while(T>16&&cols*T*2>cap)T/=2;   /* a mod's big pictures are kept to what a phone can hold */
-  const S=T*2,W=cols*S,Hh=rows*S,px=new Uint8Array(W*Hh*4),slot=new Map(),mean=[0,0,0];let mn=0;
-  keys.forEach((k,i)=>{const sx=(i%cols)*S,sy=((i/cols)|0)*S,p=pics[i];slot.set(k,[(sx+T/2)/W,(sy+T/2)/Hh,T/W,T/Hh]);
-    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const u=Math.max(0,Math.min(T-1,x-T/2)),v=Math.max(0,Math.min(T-1,y-T/2)),q=((sy+y)*W+sx+x)*4;
+  return page(THREE,o,keys,pics,T,cols,rows,(k,i)=>[i%cols,(i/cols)|0],o.pad==null?T/2:o.pad);}
+/* several pages, each picture where o.slot puts it: [page, col, row] */
+function pages(THREE,o){const keys=o.keys.slice(),by=new Map();let T=4;
+  for(const k of keys){const s=o.slot(k);if(!s)continue;if(!by.has(s[0]))by.set(s[0],[]);by.get(s[0]).push([k,s[1],s[2]]);}
+  const list=[...by.keys()].sort((a,b)=>a-b),pics=new Map();for(const k of keys){const p=o.picture?o.picture(k):null;pics.set(k,p);if(p)T=Math.max(T,p.w,p.h);}T=1<<Math.ceil(Math.log2(T));
+  const pad=o.pad==null?T/2:o.pad,cap=o.maxAtlas||2048,out=list.map((pg,i)=>{const L=by.get(pg),c=1<<Math.ceil(Math.log2(Math.max(1,...L.map(e=>e[1]+1)))),r=1<<Math.ceil(Math.log2(Math.max(1,...L.map(e=>e[2]+1))));
+    if(c*(T+2*pad)>cap||r*(T+2*pad)>cap)throw new Error('An atlas page would be larger than '+cap+' pixels.');
+    const at=new Map(L.map(e=>[e[0],[e[1],e[2]]])),A=page(THREE,o,L.map(e=>e[0]),L.map(e=>pics.get(e[0])),T,c,r,k=>at.get(k),pad,true);A.page=i;return A;});
+  const first=out[0],slot=new Map();out.forEach((A,i)=>{for(const [k,v] of A.slot)slot.set(k,v.concat(i));});
+  const mean=[0,1,2].map(c=>out.reduce((s,A)=>s+A.mean[c],0)/out.length);
+  return {texture:first.texture,slot,width:first.width,height:first.height,tile:T,mips:first.mips,mean,pages:out};}
+function page(THREE,o,keys,pics,T,cols,rows,place,pad,fill){
+  const S=T+2*pad,W=cols*S,Hh=rows*S,px=new Uint8Array(W*Hh*4),slot=new Map(),mean=[0,0,0];let mn=0;
+  if(fill)for(let i=0;i<W*Hh;i++){px[i*4]=0x66;px[i*4+1]=0x77;px[i*4+2]=0x44;px[i*4+3]=255;}
+  keys.forEach((k,i)=>{const [c,r]=place(k,i),sx=c*S,sy=r*S,p=pics[i];slot.set(k,[(sx+pad)/W,(sy+pad)/Hh,T/W,T/Hh]);
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){const u=Math.max(0,Math.min(T-1,x-pad)),v=Math.max(0,Math.min(T-1,y-pad)),q=((sy+y)*W+sx+x)*4;
       if(p){const j=(Math.min(p.h-1,(v*p.h/T)|0)*p.w+Math.min(p.w-1,(u*p.w/T)|0))*4;px[q]=p.rgba[j];px[q+1]=p.rgba[j+1];px[q+2]=p.rgba[j+2];}else{px[q]=0x66;px[q+1]=0x77;px[q+2]=0x44;}
       px[q+3]=255;if(!(x&7)&&!(y&7)){mean[0]+=px[q];mean[1]+=px[q+1];mean[2]+=px[q+2];mn++;}}});
   const mips=[{data:px,width:W,height:Hh}];let w=W,h=Hh,src=px;
@@ -56,29 +76,35 @@ function atlas(THREE,o){const keys=o.keys&&o.keys.length?o.keys.slice():['_'],pi
     mips.push({data:dst,width:nw,height:nh});src=dst;w=nw;h=nh;}
   let tex=null;if(THREE&&THREE.DataTexture){tex=new THREE.DataTexture(px,W,Hh,THREE.RGBAFormat);tex.mipmaps=mips;tex.generateMipmaps=false;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.anisotropy=o.anisotropy||4;
     if('encoding' in tex&&THREE.sRGBEncoding)tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;}
-  return {texture:tex,slot,width:W,height:Hh,tile:T,mips,mean:mean.map(v=>v/mn/255)};}
+  return {texture:tex,slot,width:W,height:Hh,tile:T,mips,mean:mean.map(v=>v/(mn||1)/255)};}
 
 function build(THREE,o){const n=o.n,nd=o.nd,cell=o.cell,CH=o.chunk||16,cx=Math.ceil(n/CH),cy=Math.ceil(nd/CH),A=atlas(THREE,o),H=o.height;
   const NEAR=o.near||9000,MID=o.mid||22000,SKIRT=o.skirt==null?cell*.12:o.skirt;
-  const group=new THREE.Group(),size=[n*cell,nd*cell];let material=o.material?o.material(A):new THREE.MeshLambertMaterial({map:A.texture});
+  const group=new THREE.Group(),size=[n*cell,nd*cell],PG=A.pages||[A],mat1=P=>o.material?o.material(P):new (o.unlit?THREE.MeshBasicMaterial:THREE.MeshLambertMaterial)({map:P.texture});
+  let materials=PG.map(mat1),material=materials[0];
   /* the ground's height at quarter-square corners, for the slope at a corner: the same from whichever piece asks */
   const hq=(X,Y)=>{X=X<0?0:X>n*4?n*4:X;Y=Y<0?0:Y>nd*4?nd*4:Y;let x=X>>2,y=Y>>2,rx=X&3,ry=Y&3;if(x>=n){x=n-1;rx=4;}if(y>=nd){y=nd-1;ry=4;}
     if(!rx&&!ry)return H(x,y);const F=o.fine?o.fine(x,y):null;if(F)return F.h[ry*5+rx];const u=rx/4,v=ry/4;return H(x,y)*(1-u)*(1-v)+H(x+1,y)*u*(1-v)+H(x+1,y+1)*u*v+H(x,y+1)*(1-u)*v;};
   const q4=cell/4;
-  function make(ci,cj,lod){const P=[],N=[],U=[],I=[];let nv=0;const x0=ci*CH,y0=cj*CH,x1=Math.min(n,x0+CH),y1=Math.min(nd,y0+CH),st=lod===0?1:4;
+  function make(ci,cj,lod){const P=[],N=[],U=[],I=[],IP=PG.length>1?PG.map(()=>[]):null;let nv=0;const x0=ci*CH,y0=cj*CH,x1=Math.min(n,x0+CH),y1=Math.min(nd,y0+CH),st=lod===0?1:4;
     const vert=(X,Y,h,uv,key)=>{const s=A.slot.get(key)||A.slot.values().next().value;P.push(X*q4,h,-Y*q4);
       const dx=(lod===0?hq(X+1,Y)-hq(X-1,Y):H(Math.min(n,(X>>2)+1),Y>>2)-H(Math.max(0,(X>>2)-1),Y>>2))/(2*st*q4),dy=(lod===0?hq(X,Y+1)-hq(X,Y-1):H(X>>2,Math.min(nd,(Y>>2)+1))-H(X>>2,Math.max(0,(Y>>2)-1)))/(2*st*q4),l=Math.hypot(dx,1,dy);
       N.push(-dx/l,1/l,dy/l);U.push(s[0]+uv[0]*s[2],s[1]+uv[1]*s[3]);return nv++;};
     const X0=x0*4,Y0=y0*4,X1=x1*4,Y1=y1*4;
-    const emit=(X,Y,S,a,b,c,d,key,uv)=>{const i=vert(X,Y,a,uv[0],key),j=vert(X+S,Y,b,uv[1],key),k=vert(X+S,Y+S,c,uv[2],key),m=vert(X,Y+S,d,uv[3],key);I.push(i,j,k,i,k,m);
+    const emit=(X,Y,S,a,b,c,d,key,uv)=>{const i=vert(X,Y,a,uv[0],key),j=vert(X+S,Y,b,uv[1],key),k=vert(X+S,Y+S,c,uv[2],key),m=vert(X,Y+S,d,uv[3],key);
+      const sl=IP?A.slot.get(key):null,J=IP?IP[sl&&sl[4]!=null?sl[4]:0]:I;J.push(i,j,k,i,k,m);
       if(SKIRT>0){/* a skirt under each edge that lies on the piece's own edge */
-        const drop=(p,q)=>{const e=nv;for(const v of [p,q]){P.push(P[v*3],P[v*3+1]-SKIRT,P[v*3+2]);N.push(N[v*3],N[v*3+1],N[v*3+2]);U.push(U[v*2],U[v*2+1]);nv++;}I.push(p,e,q,q,e,e+1,p,q,e,q,e+1,e);};
+        const drop=(p,q)=>{const e=nv;for(const v of [p,q]){P.push(P[v*3],P[v*3+1]-SKIRT,P[v*3+2]);N.push(N[v*3],N[v*3+1],N[v*3+2]);U.push(U[v*2],U[v*2+1]);nv++;}J.push(p,e,q,q,e,e+1,p,q,e,q,e+1,e);};
         if(Y===Y0)drop(i,j);if(X+S===X1)drop(j,k);if(Y+S===Y1)drop(k,m);if(X===X0)drop(m,i);}};
     if(lod===2&&o.square2){for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){const s=o.square2(x>>1,y>>1);if(!s)continue;const xe=Math.min(n,x+2),ye=Math.min(nd,y+2);emit(x*4,y*4,8,H(x,y),H(xe,y),H(xe,ye),H(x,ye),s.key,s.uv);}}
     else for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)leaves(o,x,y,emit,lod!==0);
+    let mat=material,used=null;
+    if(IP){/* the triangles page by page: one draw for each page this piece uses */used=[];for(let g=0;g<IP.length;g++)if(IP[g].length){used.push([g,I.length,IP[g].length]);for(const v of IP[g])I.push(v);}
+      if(used.length===1){mat=materials[used[0][0]];used=null;}}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
     geo.setIndex(nv>65535?new THREE.Uint32BufferAttribute(I,1):new THREE.Uint16BufferAttribute(I,1));geo.computeBoundingSphere();
-    const mesh=new THREE.Mesh(geo,material);mesh.userData.lod=lod;mesh.userData.tris=I.length/3;return mesh;}
+    if(used){used.forEach(([g,st,ct],k)=>geo.addGroup(st,ct,k));mat=used.map(([g])=>materials[g]);}
+    const mesh=new THREE.Mesh(geo,mat);mesh.userData.lod=lod;mesh.userData.tris=I.length/3;if(IP)mesh.userData.pages=used?used.map(u=>u[0]):[materials.indexOf(mat)];return mesh;}
   /* which pieces have finer ground at all: the others are never drawn fine */
   const chunks=[];for(let j=0;j<cy;j++)for(let i=0;i<cx;i++)chunks.push({i,j,x:(i+.5)*CH*cell,z:-(j+.5)*CH*cell,mesh:null,lod:-1,fine:undefined});
   const hasFine=c=>{if(c.fine===undefined){c.fine=false;if(o.fine)for(let y=c.j*CH;y<Math.min(nd,c.j*CH+CH)&&!c.fine;y++)for(let x=c.i*CH;x<Math.min(n,c.i*CH+CH);x++)if(o.fine(x,y)){c.fine=true;break;}}return c.fine;};
@@ -96,10 +122,13 @@ function build(THREE,o){const n=o.n,nd=o.nd,cell=o.cell,CH=o.chunk||16,cx=Math.c
     if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const [d,c,lod] of want){if(left<=0&&c.mesh)continue;   /* ground not yet there is made at once; a change of detail can wait its turn */
         const had=!!c.mesh;drop(c);c.mesh=make(c.i,c.j,lod);c.lod=lod;group.add(c.mesh);live++;left-=lod===0?4:had?1:.25;}}
     return want.length;}
-  function setMaterial(m){material=m;for(const c of chunks)if(c.mesh)c.mesh.material=m;}
+  /* setMaterial(m): one material for a single page; with pages an array of one a page, or a function (page atlas, i) -> material */
+  function setMaterial(m){if(typeof m==='function')m=PG.map((P,i)=>m(P,i));const list=Array.isArray(m)?m:[m];materials=PG.map((P,i)=>list[i]||list[0]);material=materials[0];
+    for(const c of chunks)if(c.mesh){const pg=c.mesh.userData.pages;c.mesh.material=!pg?material:pg.length===1?materials[pg[0]]:pg.map(g=>materials[g]);}}
   const heightAt=(x,z)=>heightIn(o,x/cell,-z/cell);
   const stats=()=>{let tris=0,fine=0,mid=0,farN=0;for(const c of chunks)if(c.mesh){tris+=c.mesh.userData.tris;if(c.lod===0)fine++;else if(c.lod===1)mid++;else farN++;}return {pieces:live,fine,mid,far:farN,tris,of:chunks.length};};
-  return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,update,setMaterial,atlas:A,get material(){return material;},stats,make,chunks};}
+  const draws=()=>{let d=0;for(const c of chunks)if(c.mesh)d+=Array.isArray(c.mesh.material)?c.mesh.material.length:1;return d;};
+  return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,update,setMaterial,atlas:A,pages:PG,get material(){return material;},get materials(){return materials.slice();},stats:()=>Object.assign(stats(),{draws:draws(),pages:PG.length}),make,chunks};}
 const api={build,leaves,heightIn,atlas,sub};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyLand=api;
 })(typeof window!=='undefined'?window:globalThis);
