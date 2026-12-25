@@ -20,32 +20,23 @@
                                    camera and puts the look on; with null it gives the page its own lights back.
      RabRBLook.quality             'high' | 'low', the flight bar's Quality button (kept): Low draws one pixel to the
                                    screen's pixel (High up to two, 1.5 on phones), the planes' light per vertex and no
-                                   shadows under them. Phones start on Low. */
+                                   shadows under them. Phones start on Low.
+   The parts that are no one game's (the noise, the sky's light and haze, the land beyond the edge, Quality, the Look
+   button) are flight/look.js, shared with Aces Over Europe. */
 (function(root){
 'use strict';
 const OPTS=[{k:'ground',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain and drifting cloud shadows over the game\'s own ground pictures.'},
             {k:'sky',name:'Sky',c:'Plain',r:'Sun and clouds',why:'A sun, clouds and sunlit hills, with haze that thickens to the horizon.'},
             {k:'planes',name:'Planes',c:'Original',r:'Shaded',why:'Smooth light and sheen on the planes, soft shadows below them and a blurred propeller.'},
             {k:'effects',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'}];
-let HOW=null,dirty=true;
+const FL=root.RabFlyLook||require('../flight/look.js');
+let HOW=null,dirty=true,BTN=null;const label=()=>{if(BTN)BTN.label();};
 const forced=(()=>{try{return new URLSearchParams(root.location.search).get('look');}catch(e){return null;}})();
 if(root.RabOptions&&root.RabOptions.game){HOW=root.RabOptions.game('redbaron3d',OPTS,()=>{dirty=true;label();});if(forced==='r'||forced==='c')HOW.all(forced);}
 const on=k=>!!(HOW&&HOW.get(k));
 const HOUR=9.2,CLOUDS=.34,HAZE=.000042,FAR_R=52000;
 
-/* a noise texture that repeats without a seam: three different noises in red, green and blue */
-let DET=null;
-function detail(THREE){if(DET)return DET;const N=256,px=new Uint8Array(N*N*4);let seed=20261225;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  for(let ch=0;ch<3;ch++){const f=new Float32Array(N*N);let amp=1,tot=0;
-    for(const cells of [8,16,32,64,128]){const g=new Float32Array(cells*cells);for(let i=0;i<g.length;i++)g[i]=rnd();const s=cells/N;
-      for(let y=0;y<N;y++){const fy=y*s,y0=fy|0,ty=fy-y0,wy=ty*ty*(3-2*ty),ya=(y0%cells)*cells,yb=((y0+1)%cells)*cells;
-        for(let x=0;x<N;x++){const fx=x*s,x0=fx|0,tx=fx-x0,wx=tx*tx*(3-2*tx),xa=x0%cells,xb=(x0+1)%cells;
-          f[y*N+x]+=amp*((g[ya+xa]*(1-wx)+g[ya+xb]*wx)*(1-wy)+(g[yb+xa]*(1-wx)+g[yb+xb]*wx)*wy);}}
-      tot+=amp;amp*=.6;}
-    let m=0,v=0;for(let i=0;i<f.length;i++)m+=f[i];m/=f.length;for(let i=0;i<f.length;i++)v+=(f[i]-m)**2;v=Math.sqrt(v/f.length);
-    for(let i=0;i<f.length;i++)px[i*4+ch]=Math.max(0,Math.min(255,Math.round(127.5+(f[i]-m)/v*46)));}
-  for(let i=0;i<N*N;i++)px[i*4+3]=255;
-  DET=new THREE.DataTexture(px,N,N,THREE.RGBAFormat);DET.wrapS=DET.wrapT=THREE.RepeatWrapping;DET.magFilter=THREE.LinearFilter;DET.minFilter=THREE.LinearMipmapLinearFilter;DET.generateMipmaps=true;DET.anisotropy=4;DET.needsUpdate=true;return DET;}
+const detail=FL.detail;
 
 /* the ground's Rabblings material: the same lit atlas, with grain, colour and cloud shadows worked into its colour */
 function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial({map:land.atlas.texture});
@@ -61,16 +52,8 @@ function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial(
   diffuseColor.rgb=max(col,vec3(0.));}`);};
   m.customProgramCacheKey=()=>'rb-ground-rab';return m;}
 
-const lands=[];let myFog=null,pageFog=null,saved=null,lastT=0;
-function lightsOf(scene){let sun=null,hemi=null;for(const c of scene.children){if(c.isDirectionalLight&&!sun)sun=c;if(c.isHemisphereLight&&!hemi)hemi=c;}return {sun,hemi};}
-function restore(scene){if(saved){const {sun,hemi}=lightsOf(scene);if(sun){sun.color.copy(saved.sc);sun.intensity=saved.si;sun.position.copy(saved.sp);}if(hemi){hemi.color.copy(saved.hc);hemi.groundColor.copy(saved.hg);hemi.intensity=saved.hi;}saved=null;}
-  if(myFog&&scene.fog===myFog)scene.fog=pageFog;}
-/* plain land beyond the map's edge, so the ground does not stop short of the horizon: a frame around the map, not under it */
-function beyond(THREE,land){const [w,d]=land.size,R=260000,P=[],quad=(x0,z0,x1,z1)=>{P.push(x0,0,z0,x0,0,z1,x1,0,z1,x0,0,z0,x1,0,z1,x1,0,z0);};
-  quad(-R,-d-R,w+R,-d);quad(-R,0,w+R,R);quad(-R,-d,0,0);quad(w,-d,w+R,0);
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Array(P.length/3).fill([0,1,0]).flat(),3));
-  const c=new THREE.Color(land.atlas.mean[0],land.atlas.mean[1],land.atlas.mean[2]);if(c.convertSRGBToLinear)c.convertSRGBToLinear();
-  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.y=-1;m.name='rb-beyond';return m;}
+const lands=[];let lastT=0;
+const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.0022],sun:1.25,ground:0x4a4636,ambient:.78,name:'rb-beyond'}),lightsOf=FL.lights,restore=scene=>ATM.restore(scene);
 
 /* once a frame, before it is drawn: land is the ground on show (flight/land.js), or null in the hangar, where the page's own
    lights and fog are put back. Done between frames because a piece swapped while three.js is drawing is missing from that frame. */
@@ -81,26 +64,21 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
   let S=lands.find(L=>L.land===land);if(!S){S={land,classic:land.material,rab:null,U:{value:new THREE.Vector4(0,0,.3,0)},CAM:{value:new THREE.Vector3()},sky:null,far:null,state:''};lands.push(S);}
   S.renderer=renderer;
   const sky=on('sky'),ground=on('ground'),want=(sky?'s':'')+(ground?'g':'');
-  if(scene.fog&&scene.fog!==myFog)pageFog=scene.fog;
+  ATM.keepFog(scene);
   if(want!==S.state||dirty){S.state=want;dirty=false;
     if(ground&&!S.rab)S.rab=groundMaterial(THREE,land,S.U,S.CAM);land.setMaterial(ground?S.rab:S.classic);
-    if(sky&&!S.sky&&root.RabSky){S.sky=root.RabSky.create({scene:land.group,THREE},{hour:HOUR,clouds:CLOUDS,seed:7,wind:[.004,.0022]});S.far=beyond(THREE,land);land.group.add(S.far);}
-    if(S.sky){S.sky.mesh.visible=sky;S.far.visible=sky;}
+    if(sky)ATM.ensure(S,THREE,land);
+    ATM.show(S,sky);
     if(!sky)restore(scene);}
-  if(sky&&S.sky){S.sky.update(dt);const L=S.sky.light(),{sun,hemi}=lightsOf(scene);
-    if(!saved&&(sun||hemi))saved={sc:sun&&sun.color.clone(),si:sun&&sun.intensity,sp:sun&&sun.position.clone(),hc:hemi&&hemi.color.clone(),hg:hemi&&hemi.groundColor.clone(),hi:hemi&&hemi.intensity};
-    if(sun){sun.color.set(L.sun.colour);sun.intensity=L.sun.power*1.25;sun.position.set(L.sun.dir[0],L.sun.dir[1],L.sun.dir[2]).multiplyScalar(1000);}
-    if(hemi){hemi.color.set(L.ambientColour);hemi.groundColor.set(0x4a4636);hemi.intensity=L.ambient*.78;}
-    if(!myFog)myFog=new THREE.FogExp2(0xffffff,HAZE);myFog.color.set(L.fog);if(scene.fog!==myFog&&scene.fog)scene.fog=myFog;}
+  if(sky&&S.sky)ATM.light(S,THREE,scene,dt);
   S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.z=sky?.3:.2;
   const far=sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far;land.update(camera,far);
   if(X.objects&&X.objects.userData.update)X.objects.userData.update(camera);}
 
 /* ---------- Quality: High or Low ---------- */
-const KEEP=root.RabOptions&&root.RabOptions.store?root.RabOptions.store('redbaron3d'):null,coarse=!!(root.matchMedia&&root.matchMedia('(pointer:coarse)').matches);
-let QUALITY=(()=>{try{const q=new URLSearchParams(root.location.search).get('quality');if(q==='low'||q==='high')return q;}catch(e){}return KEEP?KEEP.get('quality',coarse?'low':'high'):'high';})();
-function pixels(renderer){const dpr=root.devicePixelRatio||1,want=QUALITY==='low'?1:Math.min(coarse?1.5:2,dpr);if(Math.abs(renderer.getPixelRatio()-want)>.01){const s=renderer.getSize(new root.THREE.Vector2());renderer.setPixelRatio(want);renderer.setSize(s.x,s.y,false);}}
-function setQuality(q){QUALITY=q==='low'?'low':'high';if(KEEP)KEEP.set('quality',QUALITY);qlabel();}
+const QQ=FL.quality('redbaron3d');let QUALITY=QQ.get();
+const pixels=renderer=>QQ.pixels(renderer);
+function setQuality(q){QQ.set(q);QUALITY=QQ.get();if(BTN)BTN.qlabel();}
 
 /* ---------- the planes and the effects ---------- */
 let FX=null;const PL=new Map();let sunDir=[.4,.8,.3];
@@ -122,15 +100,11 @@ function planes(THREE,scene,land,dt,X){const shaded=on('planes'),rich=on('effect
   for(const [g,P] of PL){if(!P.used){PL.delete(g);if(P.disc){g.remove(P.disc);P.disc.geometry.dispose();P.disc.material.dispose();}}P.used=false;}
   if(FX){FX.endShadows();/* Classic keeps the game's own puffs and nothing new */if(!rich&&X.fight)X.fight.noSmoke=false;FX.update(X.paused?0:dt,null,{fight:land&&rich?X.fight||null:null,heightAt,rich,paused:!!X.paused});}}
 
-/* a button among the flight buttons, and the L key, to change the look in the air */
-function label(){const b=root.document&&document.getElementById('lookb');if(b&&HOW)b.textContent=HOW.mode()==='c'?'Classic':HOW.mode()==='r'?'Rabblings':'Mixed';}
-function qlabel(){const b=root.document&&document.getElementById('qualb');if(b)b.textContent=QUALITY==='low'?'Low':'High';}
-function toggle(){if(HOW){HOW.all(HOW.mode()==='c'?'r':'c');label();}}
-if(root.document&&HOW){const add=()=>{const bar=document.getElementById('flybar');if(!bar||document.getElementById('lookb'))return;const b=document.createElement('button');b.id='lookb';
-    b.title='The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds, haze, shaded planes, fire and smoke. Press to change (L, outside the cockpit).';b.onclick=toggle;bar.append(b);label();
-    const q=document.createElement('button');q.id='qualb';q.title='Quality. High: sharpest picture, buildings far off, shadows. Low: quicker on phones and older computers.';q.onclick=()=>setQuality(QUALITY==='low'?'high':'low');bar.append(q);qlabel();};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
-  root.addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!(root.RabRBPit&&root.RabRBPit.active)&&lands.some(L=>L.land.group.visible&&L.land.group.parent)&&!/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))toggle();});}
+/* a button among the flight buttons, and the L key, to change the look in the air; and the Quality button */
+const toggle=()=>{if(BTN)BTN.toggle();};
+if(root.document&&HOW)BTN=FL.buttons(HOW,{title:'The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds, haze, shaded planes, fire and smoke. Press to change (L, outside the cockpit).',
+  quality:{get:()=>QUALITY,set:q=>{QQ.set(q);QUALITY=QQ.get();}},qtitle:'Quality. High: sharpest picture, buildings far off, shadows. Low: quicker on phones and older computers.',
+  can:()=>!(root.RabRBPit&&root.RabRBPit.active)&&lands.some(L=>L.land.group.visible&&L.land.group.parent)});
 const api={get how(){return HOW;},OPTS,frame,detail,toggle,lands,get quality(){return QUALITY;},set quality(q){setQuality(q);},get fx(){return FX;},planes:PL};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBLook=api;
 })(typeof window!=='undefined'?window:globalThis);

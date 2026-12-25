@@ -56,7 +56,21 @@ const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
  const W=R.world(wd);check(W.objects.length===1&&Math.abs(W.objects[0].x-1000)<.02,'a world made here: one object, a kilometre east');
  const gr=R.ground(W,R.table(tbl2),[],{cell:1,chunk:4,size:16,bounds:[998,-2,1002,2],land:3});
  const px=gr.pixels('0_0');check(px[8*16+8]===0x38&&px[0]===3,'the ground: the shape\'s colour where it lies, land elsewhere');
- const built=G.build(THREE,gr);check(built.group.children.length===1&&built.heightAt(1,-1)===0,'the ground goes into RabFlyGround as it is: flat, one picture');}
+ const built=G.build(THREE,gr);check(built.group.children.length===1&&built.heightAt(1,-1)===0,'the ground goes into RabFlyGround as it is: flat, one picture');
+ /* the shared ground in pieces on atlas pages (flight/land.js): pictures of 4 by 4, two to a page side, so a map of 6 by 3 pictures takes 3 pages across and 2 down */
+ {const LAND=require('../flight/land.js'),keys=[],col=k=>{const [x,y]=k.split('_').map(Number);return [x*40,y*80,7];};for(let y=0;y<3;y++)for(let x=0;x<6;x++)keys.push(x+'_'+y);
+  const pic=k=>{const c=col(k),rgba=new Uint8Array(64);for(let i=0;i<16;i++){rgba.set(c,i*4);rgba[i*4+3]=(i&1)?0:255;}return {w:4,h:4,rgba};};
+  const slot=k=>{const [x,y]=k.split('_').map(Number),bx=x>>1,by=y>>1,rows=Math.min(2,3-by*2);return [by*3+bx,x&1,rows-1-(y&1)];};
+  const o={n:12,nd:6,cell:10,chunk:2,height:()=>0,square:(x,y)=>({key:(x>>1)+'_'+(y>>1),uv:[[(x&1)/2,1-(y&1)/2],[(x&1)/2+.5,1-(y&1)/2],[(x&1)/2+.5,.5-(y&1)/2],[(x&1)/2,.5-(y&1)/2]]}),keys,picture:pic,slot,pad:0,unlit:true,skirt:0,alpha:true};
+  const L=LAND.build(THREE,o);L.update({position:new THREE.Vector3(60,100,-30)},1e6,1e9);let ok=true;
+  for(const k of keys){const s=L.atlas.slot.get(k),A=L.pages[s[4]],q=(Math.floor((s[1]+s[3]*.6)*A.height)*A.width+Math.floor((s[0]+s[2]*.1)*A.width))*4;if(A.mips[0].data[q]!==col(k)[0]||A.mips[0].data[q+1]!==col(k)[1])ok=false;}
+  const st=L.stats(),one=LAND.build(THREE,Object.assign({},o,{slot:null,unlit:false}));
+  check(L.pages.length===6&&ok&&L.material.isMeshBasicMaterial&&st.draws===st.pieces&&st.pieces===18&&L.pages[0].mips[0].data[3]===255&&L.pages[0].mips[0].data[7]===0&&!one.pages[0].pages&&one.material.isMeshLambertMaterial&&one.atlas.mips[0].data[3]===255,
+   'shared ground on pages: 18 pictures on 6 pages, each where it was put, unlit, its alpha kept when asked, one draw a piece; without pages one lit atlas as before');
+  L.setMaterial((P,i)=>new THREE.MeshBasicMaterial({map:P.texture,name:'p'+i}));check(L.chunks.every(c=>!c.mesh||c.mesh.material.name==='p'+c.mesh.userData.pages[0]),'a material for each page, by a function');}
+ /* the Rabblings look of a shape: lit per pixel, and back */
+ {const Lk=require('../aces/aoelook.js');M.shine(THREE,g,true);const ph=g.children[0].material;M.shine(THREE,g,false);
+  check(Lk.OPTS.length===4&&ph.isMeshPhongMaterial&&ph.vertexColors&&g.children[0].material.isMeshLambertMaterial&&g.children[0].userData.look.phong===ph,'the Rabblings look: four settings; a shape lit per pixel with its own colours, and back to Classic');}}
 /* ---- missions without the game's files: a little map of our own, each kind flown and won by a script ---- */
 const Mi=require('../aces/aoemission.js'),MF=require('./acesmission_fly.js'),FMi=require('../flight/mission.js');
 {const d=MF.flat();check(Mi.KINDS.length===6&&Mi.wants('strike')&&Mi.wants('hist')&&!Mi.wants('dog1'),'missions offered: historical, sweep, scramble, intercept, escort, strike');
@@ -106,7 +120,13 @@ else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs
   const gr=R.ground(W,tab,tpl,{cell:2000,chunk:8,size:64});const at=(x,y)=>{const sx=Math.floor((x-gr.origin[0])/gr.cell),sy=Math.floor((y-gr.origin[1])/gr.cell),sq=gr.square(sx,sy),px=gr.pixels(sq.key);const u=(sq.uv[0][0]+sq.uv[2][0])/2,v=(sq.uv[0][1]+sq.uv[2][1])/2;return px[Math.min(63,Math.floor(v*64))*64+Math.min(63,Math.floor(u*64))];};
   check(at(lon.x,lon.y+30000)!==0x80&&at(par.x,par.y-30000)!==0x80,'the ground north of London and south of Paris is land');
   check(at((lon.x+par.x)/2-20000,(lon.y+par.y)/2+12000)===0x80,'the Channel between them is sea');
-  check(gr.hills.length>5000&&gr.polys.length>10000,'the ground\'s polygons and the objects standing on it ('+gr.polys.length+', '+gr.hills.length+')');}
+  check(gr.hills.length>5000&&gr.polys.length>10000,'the ground\'s polygons and the objects standing on it ('+gr.polys.length+', '+gr.hills.length+')');
+  /* the same ground on the shared pieces (flight/land.js): its pictures side by side on atlas pages, unlit, a few draws */
+  {const LAND=require('../flight/land.js'),pal=R.palette(all.get('aces.pal')),G2=R.ground(W,tab,tpl,{pal,THREE,cell:2000,chunk:8,size:128,bounds:[lon.x-250000,lon.y-250000,lon.x+250000,lon.y+250000]}),L=LAND.build(THREE,Object.assign({},G2,{chunk:G2.chunkLand,unlit:true,skirt:0}));
+   L.update({position:new THREE.Vector3(lon.x-G2.origin[0],900,-(lon.y-G2.origin[1]))},110000,1e9);const st=L.stats();let bad=0;
+   for(let i=0;i<60;i++){const sx=(i*37)%G2.n,sy=(i*53)%G2.nd,sq=G2.square(sx,sy),u=(sq.uv[0][0]+sq.uv[2][0])/2,v=(sq.uv[0][1]+sq.uv[2][1])/2,c=G2.pixels(sq.key)[Math.floor(v*128)*128+Math.floor(u*128)];
+     const sl=L.atlas.slot.get(sq.key),A=L.pages[sl[4]],q=(Math.floor((sl[1]+v*sl[3])*A.height)*A.width+Math.floor((sl[0]+u*sl[2])*A.width))*4;if(A.mips[0].data[q]!==pal[c*4]||A.mips[0].data[q+2]!==pal[c*4+2])bad++;}
+   check(L.pages.length===4&&L.pages.every(A=>A.width<=2048&&A.height<=2048)&&L.material.isMeshBasicMaterial&&!bad&&st.draws>0&&st.draws<=30&&st.draws<G2.keys.length/20,'the ground on shared pieces: '+G2.keys.length+' pictures on '+L.pages.length+' atlas pages of 2048 at most, unlit, each in its place ('+bad+' wrong), '+st.draws+' draws within 110 km');}}
  /* the map's named places, and how large the map is drawn: 23 places against where they really are */
  {const T=R.targets(all.get('target.1')),by=nm=>T.find(t=>t.name===nm);check(T.length===403&&by('Laval Airdrome').kind===1&&by('Laval Airdrome').side(R.dayOf(1944,6,8))==='german'&&by('Laval Airdrome').side(R.dayOf(1944,9,1))==='allied'&&by('Bottisham Airbase').side(16200)==='allied'&&by('Calais V-1 Site').kindName==='V-1 site','the named places read whole: 403, each with its kind and who holds it on a day (Laval German in June 1944, Allied by September)');
   {const k=R.sentences(all.get('fltplan.dat'))[24],n={};for(const t of T)n[t.kind]=(n[t.kind]||0)+1;check(k&&k.length===14&&k[6]==='railroad yard'&&k[10]==='V-1 launch site'&&n[6]===26&&n[10]===11&&n[20]===13,'the kinds of place are the game\'s own fourteen (FLTPLAN.DAT names them), and cities');}
@@ -121,8 +141,10 @@ else{const A={};for(const f of ['COMMON1','SIM1','SIM2','SHELL1','INTRO1'])if(fs
  {const Pit=require('../aces/aoepit.js'),sc=Pit.script(all.get('spit_ix.ttm')),g=R.gauges(all.get('spit_ix.gau'));
   check(sc.palette==='spit_ix.pal'&&sc.views.length>5&&sc.views[0].some(d=>/^panel/.test(d.file))&&sc.views[0].some(d=>d.flip),'the Spitfire\'s cockpit script: its palette, its views, the view ahead with a panel and mirrored struts');
   check(g.list.length===14&&g.list[0].file==='gamphus.bmp'&&g.list[0].kind===5&&g.list[0].x===87,'its instrument panel: 14 instruments, the speed dial first');
-  let ok=0;for(const id of R.AIRCRAFT){try{const c=Pit.compose(all,id);let n=0;for(const v of c.px)if(v)n++;if(n>20000&&c.gauges.length>8)ok++;}catch(e){}}
+  let ok=0,lent=0;for(const id of R.AIRCRAFT){try{const c=Pit.compose(all,id);let n=0;for(const v of c.px)if(v)n++;if(n>20000&&c.gauges.length>8){if(c.borrowed)lent++;else ok++;}}catch(e){}}
   check(ok===16,'16 aircraft have a cockpit of their own that comes together ('+ok+')');
+  {const none=['JU_88','B26','B25_D','B17_G','B24_J'].filter(id=>!['.ttm','.gau','.pal'].some(x=>all.has(id.toLowerCase()+x)));
+   const j=Pit.compose(all,'JU_88');check(none.length===5&&lent===5&&j.borrowed==='me_262'&&Pit.compose(all,'B17_G').borrowed==='mos_vi'&&j.px.some((v,i)=>v!==Pit.compose(all,'ME_262').px[i]),'the five bombers have no cockpit files of their own and are given a twin\'s panel: the Ju 88 the Me 262\'s, the others the Mosquito\'s, without the gun sight ('+lent+')');}
   check(Pit.angle(5,{mph:0})===0&&Pit.angle(3,{feet:2500})===90&&Pit.angle(0,{climb:0})===270&&Pit.angle(12,{})===null,'needles: speed, height and climb at rest');}
  {const fm=R.flightModel(all.get('spit_ix.fmd')),f2=R.flightModel(all.get('me_262.fmd'));check(fm.stall===90&&f2.stall===160&&fm.turn>f2.turn,'flight models: the Spitfire stalls at 90, the Me 262 at 160, and the Spitfire turns faster');}}
 /* ---- missions on the game's own files ---- */

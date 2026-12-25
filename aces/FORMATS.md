@@ -191,8 +191,10 @@ the i16 arguments that follow (15: a string ending in 0, padded to an even lengt
 `1051` s: choose slot s; `F02F` name: load that picture file into the chosen slot; `A504` x, y, picture, slot: draw it;
 `A524`: the same mirrored left to right; `0FF0`: the view ends. The first view that draws anything is the view ahead:
 struts, panel pieces, the gun sight. The later views (sides, back, the wings, flaps and damage) and the other codes
-(`A5A7`, `A506`, `A514`, `A534`, `0080`, `1111`, `1061`) are not read. 16 of the 21 aircraft have one (the five bombers
-other than the Mosquitos do not).
+(`A5A7`, `A506`, `A514`, `A534`, `0080`, `1111`, `1061`) are not read. 16 of the 21 aircraft have one. The five bombers
+other than the Mosquitos (Ju 88, B-26, B-25, B-17, B-24) have no `.TTM`, `.GAU` or palette of their own in any archive
+(checked: the game does not let the player fly them). Here they are given a twin's panel from the game's own pictures, without
+its gun sight: the Ju 88 the Me 262's (German dials), the others the Mosquito VI's.
 `GAU`: 14-byte name of a picture and u16 (`GABACK1.BMP`, 100: not understood); 14-byte name and two u16 (`GACMN.BMP`);
 then one instrument a record of 28 bytes: 14-byte name of its face's file, u16 which picture in it, u16 x, y of the face
 on the screen, u16 x, y of the needle's pivot within the face, u16 the needle's colour, u16 what it shows: 0 climb,
