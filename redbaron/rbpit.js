@@ -176,12 +176,12 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   addEventListener('blur',()=>{for(const k in held)held[k]=false;});
   const cvs=()=>document.getElementById('view');
   addEventListener('pointerdown',e=>{if(!st||!st.active||e.pointerType!=='mouse'||e.target!==cvs())return;look.drag=[e.clientX,e.clientY];look.ty=look.yaw;look.tp=look.pitch;look.quick=null;mark();});
-  addEventListener('pointermove',e=>{if(!look.drag)return;const s=1.6/innerHeight*1.2;look.ty+=(e.clientX-look.drag[0])*s;look.tp=Math.max(-.7,Math.min(1.4,look.tp+(e.clientY-look.drag[1])*s));look.drag=[e.clientX,e.clientY];});
+  addEventListener('pointermove',e=>{if(!look.drag)return;const s=1.6/innerHeight*1.2;look.ty-=(e.clientX-look.drag[0])*s;look.tp=Math.max(-.7,Math.min(1.4,look.tp-(e.clientY-look.drag[1])*s));   /* as Free move's drag: left looks left, up looks up */look.drag=[e.clientX,e.clientY];});
   addEventListener('pointerup',()=>{look.drag=null;});
   /* two fingers anywhere look about; one finger stays the stick */
   let two=null;const mid=t=>[(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2];
   addEventListener('touchstart',e=>{if(!st||!st.active)return;if(e.touches.length>=2){two=mid(e.touches);api.twoFinger=true;look.ty=look.yaw;look.tp=look.pitch;look.quick=null;mark();}},{passive:true});
-  addEventListener('touchmove',e=>{if(!two||e.touches.length<2)return;const m=mid(e.touches),s=2.4/innerHeight;look.ty+=(m[0]-two[0])*s;look.tp=Math.max(-.7,Math.min(1.4,look.tp+(m[1]-two[1])*s));two=m;},{passive:true});
+  addEventListener('touchmove',e=>{if(!two||e.touches.length<2)return;const m=mid(e.touches),s=2.4/innerHeight;look.ty-=(m[0]-two[0])*s;look.tp=Math.max(-.7,Math.min(1.4,look.tp-(m[1]-two[1])*s));two=m;},{passive:true});
   addEventListener('touchend',e=>{if(e.touches.length<2){two=null;api.twoFinger=false;}},{passive:true});}
 /* ---------- the buttons: quick looks, the panel, the gauges' set, a rudder for touch, the throttle shown ---------- */
 let uiEl=null,thrEl=null,rudEl=null,lastFly=null;

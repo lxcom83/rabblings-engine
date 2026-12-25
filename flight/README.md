@@ -23,6 +23,7 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 
 ## Kept in Red Baron for now, to share once a second game needs them
 
+- The cockpit instruments from the game's 2D panels, and looking about in the cockpit (`redbaron/rbpit.js`)
 - The loading screen, hangar, flight screen, views (chase, cockpit), HUD, keys, gamepad and touch controls, Free move,
   Hide, and the synthesised engine and gun sounds (`redbaron/rbmain.js`)
 - Fitting a map to the globe from its landmarks and aerodromes (`redbaron/rbfly.js` `fitGeo`)

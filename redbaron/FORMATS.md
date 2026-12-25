@@ -71,6 +71,41 @@ rates set how quickly each plane answers the stick and rudder; the rest of the r
 at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute). `FMPARAMS.DAT`: 48 records of 244 bytes, the flight
 model's numbers, not read yet.
 
+## Cockpit instruments (`PANEL??.DAT` in Data, `cockpit.dat` and the dial pictures in `rb.vol`)
+The game draws its instruments in 2D: a dashboard picture with each dial's picture set on it and the needles drawn over.
+The 3D cockpit shapes (`03 PP 8f00.dts`) have no dials of their own; their dashboard pictures (`g-cpitc` and so on) are
+the same wood with the dials left out. Here the 2D panel is set in the 3D cockpit where the game puts it on its 640 by 480
+screen, scaled 1.05 about the screen's top so its rim lies on the 3D rim; looking down shows all of it.
+
+`cockpit.dat`: dated header (u16 22 records, u16 204 bytes at 20), records from 100: u32 plane (shape 03 PP), 12-byte panel
+name (`PanelG` German, `Panela` Allied, `PanelF` French), then pictures as [12-byte name, i32 x, i32 y] on the 640 by 480
+screen, `0` for none: top wing (`wing0400`), windscreen (`Ad2-wnd`), dashboard (`Gdd`, `Gdd2`, `Add`, `Fdd`, at y 272 to
+284), gun (`G2gun`), a second gun (`Lgun-se5`); then two points (x, y; the muzzles on the gun picture, our reading), the
+left and right sides (`gddol` at 0, `gddor` at 427), two i32 (the second perhaps how far the top wing reaches), a lower
+wing (`winm0a00`), an i32. 22 planes have one; the rest take their side's.
+
+`PANEL` + side (G, A, F) + set (A 6 to 11 instruments, B 10 to 18, E 12 to 19: few, some, all) + `.DAT`: dated header
+(u16 count, u16 20 at 20), records from 100 of five i32: the instrument, its picture's top left on the full 640-wide panel,
+and on the small panel (-1 where it has none). Instruments: French 2k, German 2k+1, Allied 34+k, for k = 0 clock,
+1 altimeter, 2 sensitive altimeter, 3 airspeed, 4 tachometer, 5 small tachometer, 6 climb, 7 temperature, 8 fuel, 9 slip,
+10 bank, 11 compass, 12 real compass, 13 vertical compass, 14 artificial horizon, 15 oil, 16 g meter (the order of the
+game's own instrument classes in Baron.exe; checked by each picture's size against its place and by the words on the
+dials); Allied fittings 100 blip switch, 101 magneto, 102 bubble, 103 plaque, 104 second plaque; German 105 clamp (the
+brackets under the dials), 106 blip switch, 107 switch.
+
+Dial pictures, PBMP (a few replaced by 8-bit BMPs with their own palette in `3dpatch.vol`): side letter (g, a, f), `l`
+large or `s` small, then `f` feet or `m` metric where it matters, then the kind: `clck`, `altm`, `salt`, `arsp`, `rpm`
+and `rpm2` (German `rpm2` is the big tachometer, the others' `rpm`), `vrsp`, `temp`, `fuel`, `oil`, `gmtr`, `slip` with
+`ball`, `slp2` with `ball2`, `cmpfc` (window open at the top) over `compas2` (a strip read from behind: 175 columns a turn,
+N at 0, the numbers falling to the right), `gyro` over the card at the left of `gyfac`, `hztrm` over the ring at the left
+of `hzinr`; the fittings `blip`, `magn`, `bubl`, `plaq`, `plaq2`, `clmp`, `swtc`. Palette colour 0 is see-through. The
+French have no sensitive altimeter or horizon pictures: their altimeter and the Allied horizon stand in.
+There are no needle pictures: the game draws the needles. Their sweeps here are our reading of the dials' numbers:
+height a twelfth of a turn a thousand feet; sensitive altimeter a turn a thousand (short hand ten thousand); airspeed 50
+mph at one o'clock and 10 mph a twelfth, 160 at twelve; German tachometers 400 to 1600 rpm (400 at about one o'clock,
+25 degrees a hundred), the others 600 to 2600 with 1600 at twelve (15 degrees a hundred); climb level at nine, 500 feet a
+minute a twelfth; oil 40 at nine, 100 at twelve, 160 at three; fuel empty at eleven, full at half past one; g 0 at nine.
+
 ## Not read yet
 The older shapes, levels 5 and 6 of the maps,  missions (`.mis`), the campaign, pilots and
-squadrons, cockpit panels, the films (`.flc`), the sounds (numbered `.wav`), `FMPARAMS.DAT`.
+squadrons, the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`), `FMPARAMS.DAT`.
