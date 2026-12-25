@@ -68,6 +68,7 @@ node tests/redbaron.js
 node tests/rbcareer.js [Data folder]                    # Red Baron 3D: the pilot's career, its rules, and a career flown and saved
 node tests/thunder.js
 node tests/quarantine.js
+node tests/films.js
 node tests/ascension.js                                 # Ascension's pace and rules (ascension/feel.js)
 python3 tests/ascension_page.py [screenshots folder]    # Ascension's demo in a real browser
 python3 tests/ascension_kilnworks_win.py                # the first demo can still be won

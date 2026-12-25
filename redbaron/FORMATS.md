@@ -402,5 +402,48 @@ weeks (one in two), or unhurt. A plane badly hit can wound him even when he gets
 ## Not read yet
 The older shapes, the single missions the shell saves, the campaign's history and ratings (and the pilot file itself: no pilot to read),
 the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
+
+## The shell: films, pictures and music
+Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the game's own, as `Baron.exe` lists them.
+
+- **`Data/Video`**: 173 FLC films and two AVIs. FLC (magic 0xAF12) as Autodesk made it: the first frame at the offset kept
+  at 80, after a prefix chunk (0xF100); chunks 4 (colours), 15 (the first picture in byte runs), 7 (word runs), 16 (a whole
+  picture), 18 (a small picture for lists, skipped). The 16s are all two bytes short of the picture (76,798 for 320 by 240):
+  what is there is copied. 103 are 320 by 240, at 71 or 67 ms a frame (two at 128); the rest are medals, newspapers, books and pictures
+  of other sizes. No sound is kept in them.
+- **`SIERRA.AVI`**: 640 by 480 Cinepak at 15 a second, 76 pictures, with 5 s of Microsoft ADPCM (22,050 a second, mono).
+  Played at the start. **`INTRO.AVI`**: the game's intro, 1,002 pictures of 320 by 240 in Indeo 4 (`IV41`) with 66.8 s of
+  stereo ADPCM. The sound reads; the pictures are not drawn yet (Indeo 4 is a wavelet coding of its own, a decoder still
+  to be written).
+- **Which film is which**, by the game's names and our look at them: `RMMAIN`, `RMSINGLE`, `RMCAMPGN`, `RMCHALNG`, `RMPREF`,
+  `RMKILL` the rooms' own moving parts (RMMAIN, 320 by 222, a dogfight over the aerodrome, sits at 164, 48 of `rmmain.bmp`
+  frame for frame on it, and loops); `GERDEATH`, `ALYDEATH`, `USDEATH` the pilot's funeral; `GERPROMO`, `ALYPROMO`
+  promotion; `ACRSHA`/`ACRSHG`, `GCRSHA`/`GCRSHG` an Allied or German crash on the Allied or German side; `AHOSPA` and the
+  like, `ALYHOSP`, `GERHOSP` hospital; `ALYJAIL`, `ALYPRISN`, `ALYLABOR`, `ALYHANG`, `ALYSHOT`, `FIRSQUAD`, `ESCAPE`,
+  `ALYEVADE` capture and after; `ALYEND1/2`, `GEREND1/2` the war's end; `GERMED` and `BRMED1` to `USMEDUS` the medals and
+  their ceremonies, `BIG*`, `MED*`, `SMAL*` the medal cases; `PAPER*`, `NEWSBACK`, `TICKER1`, `TYPE` the newspapers;
+  `CHD001` to `CHD018` and `CHS151` to `CHS222` the campaign's history pictures; the sixteen intelligence films
+  (`ALLYTANK` to `TANKBATL`) go with the spoken reports `A1` to `A16`, `B`, `F`, `G` (American, British, French and German
+  voices) in `Shellsnd` and the texts `a_*.txt` in `rbshell.vol`.
+- **`Shellsnd`**: plain WAVs, 11,025 a second, mono. `MENU1` to `MENU3` (about 110 s each, 16-bit) the menus' music,
+  `BRIEF1`, `BRIEF2`, `DEBRIEF` the briefing's and debriefing's; the reports above are 8-bit.
+- **`rbshell.vol`**: the rooms, 640 by 480 PBMP pictures each with a palette of its name (RIFF `PAL `): `title.bmp` with
+  `title.pal` the title, `rmmain.bmp` the main menu's room, `rmsingle`, `rmcampgn`, `rmpref`, `rmsquad`, `rmperson`,
+  `rmmedals` and others; the films' end pictures (`alydeath.bmp` ...); a picture for each plane (`camel.bmp`, `spad13.bmp`
+  ...); the aces' portraits (`ace00.bmp`, 95 by 105). **PBMA** is a list of PBMPs: `PBMA` u32, `head` (u32 count twice),
+  then the pictures one after another; a PBMP's own size leaves out its last 4 bytes, so each runs to the next `PBMP`
+  followed by `head` (the PBMP's head is version 1 here, 2 in rb.vol, the same fields). `rmmain.pba`: the "Main Menu"
+  heading (312 by 49), then Fly Now, Single Mission, Campaign, Object Preview, Ace Preview, Preferences and Quit Game,
+  each 156 by 38, bright then dark, in `rmmain.pal` (not `title.pal`). Each plate carries a few columns and rows of
+  shadow and a room behind it, not where it sits on `rmmain.bmp` or `title.bmp`. `rmmain.dat` holds the shell's words
+  (Yes, No, OK, the months), `rmmain.pft` its font (not read).
+
+On the page: SIERRA.AVI, then `title.bmp`, then the main room with its film and music, all skippable (Skip, any key, a
+click); our plates (the game's Fly Now plate with its word brushed out and ours set on it: Fly, Missions, Hangar, Options)
+lead to the hangar. After a mission the funeral film when shot down, the promotion film on a success, with `DEBRIEF.WAV`.
+
+## Not read yet
+The older shapes, the single missions the shell saves, the campaign's history and ratings,
+the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the intro's Indeo 4 pictures, the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
 was found saying which plane or engine takes which: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers and
 no rotary-or-inline flag). The planes' damage tables are described above but not used yet.

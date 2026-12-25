@@ -45,6 +45,7 @@ let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+wha
 check(Pit.angle(3,100)===180&&Pit.angle(3,160)===358&&Pit.angle(4,1600,'a')===0&&Pit.angle(4,1000,'g')===185&&Pit.angle(6,0)===270&&Pit.angle(1,3000)===90,'the dials: 100 mph at six, 1600 rpm at twelve, level flight at nine, 3000 feet at three');
 check(Pit.which(13).nation==='g'&&Pit.which(13).name==='climb'&&Pit.which(40).name==='climb'&&Pit.which(12).nation==='f'&&Pit.which(105).name==='clamp','instrument numbers: French 2k, German 2k+1, Allied 34+k');
 /* missions without the game's files: a flat world of our own with a front, and each mission flown by a script */
+const Sh=require('../redbaron/rbshell.js'),FLI=require('../lib/fli.js'),A=require('../lib/avi.js'),FT=require('./films.js');check(FT.bad===0,'the shared film readers on films made here (tests/films.js, '+FT.n+' checks)');
 const Mi=require('../redbaron/rbmission.js'),FM=require('../flight/mission.js'),MF=require('./rbmission_fly.js'),C=require('../redbaron/rbcampaign.js');
 {const scene={add(){},remove(){}},fight=Fi.create(THREE,scene,{heightAt:()=>0}),G=FM.create(THREE,scene,{heightAt:()=>0,fight});
  const shed=G.addTarget({x:0,y:0,z:0,heading:.5,box:[-5,-10,0,5,10,6],strength:1000});const a=new THREE.Vector3(0,3,60),b=new THREE.Vector3(0,3,-60);
@@ -149,6 +150,18 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){const M=MF.fly(kind,{t:t0,marks:L0,files:rb},data,{plane,side,map:0,specs,limit:900,target:3,home:M=>M.home.clone()});
     check(M&&M.result&&M.result.success&&(kind!=='ground'||M.targets>5),'the Marne, '+side+': a '+kind+' mission starts and a script wins it ('+(M?M.brief[0]+'; '+M.result.lines[0]:'')+')');}}
  if(p3)check(p3.has('03008f00.dts')&&R.shape(p3.get('03008f00.dts')).meshes.length>0,'the 3Dfx archive\'s cockpit shapes read');
+ /* the shell: its pictures, the films in Data/Video and the music in Shellsnd (redbaron/rbshell.js, lib/fli.js, lib/avi.js) */
+ if(fs.existsSync(path.join(dir,'rbshell.vol'))){const sh=R.vol(D('rbshell.vol')),pl=Sh.pictures(sh.get('rmmain.pba'));
+  check(pl.length===15&&pl[0].w===312&&pl.slice(1).every(q=>q.w===156&&q.h===38),'the main menu\'s plates (rmmain.pba): a heading and fourteen buttons');
+  check(['title.bmp','rmmain.bmp'].every(n=>{const b=R.bitmap(sh.get(n));return b.w===640&&b.h===480;})&&R.palette(sh.get('title.pal'))&&R.palette(sh.get('rmmain.pal')),'the title and the main room, 640 by 480, with their palettes');}
+ const vid=path.join(dir,'Video');if(fs.existsSync(vid)){const list=fs.readdirSync(vid);let films=0,good=0,frames=0;
+  for(const f of list.filter(f=>/\.flc$/i.test(f))){films++;try{const v=FLI.open(new Uint8Array(fs.readFileSync(path.join(vid,f))));for(let i=0;i<v.frames;i++)v.next();frames+=v.frames;if(v.w>0&&v.speed>0)good++;}catch(e){console.log('  '+f+': '+e.message);}}
+  check(films>100&&good===films,'every film in Data/Video plays through ('+good+' of '+films+', '+frames+' frames)');
+  const named=[...Sh.FILMS.start,Sh.FILMS.room,...Object.values(Sh.FILMS.won),...Object.values(Sh.FILMS.dead)];check(named.every(n=>list.some(f=>f.toUpperCase()===n)),'the films the page plays are all there: '+named.join(', '));
+  const avi=n=>{const f=list.find(x=>x.toUpperCase()===n);return f?A.open(new Uint8Array(fs.readFileSync(path.join(vid,f)))):null;};
+  const si=avi('SIERRA.AVI');if(si){let k=0;while(si.next())k++;const s=si.sound();check(si.codec==='cvid'&&k===si.frames&&k>50&&s&&s.channels[0].length/s.rate>4,'SIERRA.AVI: '+k+' Cinepak pictures of '+si.w+' by '+si.h+' and '+(s?(s.channels[0].length/s.rate).toFixed(1):0)+' s of MS ADPCM sound');}
+  const it=avi('INTRO.AVI');if(it){const s=it.sound();check(it.codec==='iv41'&&!it.canPlay&&s&&s.channels.length===2&&s.channels[0].length/s.rate>60,'INTRO.AVI: its pictures are Indeo 4 (not drawn yet), its sound reads ('+(s?(s.channels[0].length/s.rate).toFixed(1):0)+' s)');}}
+ const snd=path.join(dir,'..','Shellsnd');if(fs.existsSync(snd)){const l=fs.readdirSync(snd).map(f=>f.toUpperCase());check([...Sh.FILMS.music,Sh.FILMS.debrief].every(n=>l.includes(n)),'the menu\'s music and the debriefing\'s are in Shellsnd');}
  done();})();
 if(!dir||!fs.existsSync(path.join(dir,'rb.vol')))done();
 function done(){console.log(bad?'red baron: '+bad+' of '+n+' FAILED':'red baron: all '+n+' checks passed');process.exit(bad?1:0);}
