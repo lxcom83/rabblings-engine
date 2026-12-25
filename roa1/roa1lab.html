@@ -123,12 +123,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 
 // ---------- opening ----------
 async function openFiles(list){
-  const files=[...list],problems=[];$('err').textContent='';let arc=null,tables=null,exeSeen=false;const heroes=[];
+  const files=[...list],problems=[],both=files.some(f=>/^STAR\.DAT$/i.test(f.name));$('err').textContent='';let arc=null,tables=null,exeSeen=false;const heroes=[];
   G.extra=G.extra||{};for(const f of files){const n=f.name.toUpperCase();
     try{if(KEEP.test(n)){G.extra[n]=new Uint8Array(await f.arrayBuffer());genTables=undefined;}
       if(/\.DAT$/.test(n)&&!arc&&f.size>1e3){try{const a=R.openArchive(new Uint8Array(await f.arrayBuffer()));arc=a;}catch(e){if(/^(SCHICK|BLADE)\.DAT$/.test(n))problems.push(f.name+': '+e.message);}}
       else if(/\.EXE$/.test(n)&&f.size<4e6){exeSeen=true;const b=new Uint8Array(await f.arrayBuffer()),t=R.findTables(b);if((t.town||t.dungeon)&&!tables){tables=t;G.exe=b;}}
-      else if(/^START\.GAM$/.test(n)||/[\\/]GAMES[\\/]/i.test(f.webkitRelativePath||''))continue;   // Star Trail's saved games, when both games come together
+      else if(/^START\.GAM$/.test(n)||both&&/[\\/]GAMES[\\/]/i.test(f.webkitRelativePath||''))continue;   // Star Trail's saved games, when both games come together
       else if(/\.GAM$/.test(n)){const g=R.readGame(new Uint8Array(await f.arrayBuffer()));if(/^START/.test(n))G.start=g;(G.games=G.games||{})[f.name]=g;}
       else if(/\.CHR$/.test(n))heroes.push(R.readHero(new Uint8Array(await f.arrayBuffer())));
     }catch(e){problems.push(f.name+': '+e.message);}}

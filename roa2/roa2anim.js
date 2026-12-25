@@ -42,11 +42,12 @@ function run(b,sn){if(!b||!b.ev||!sn)return;const evs=b.ev.slice(sn.from),sp=spe
       steps.push({dur,who:u,same:true,at(x){v.sq=q;v.frame=q?Math.min(q.frames.length-1,Math.floor(x*q.frames.length)):0;},end(){v.sq=null;v.alive=false;}});}}
   if(!arena)for(let i=steps.length-1;i>0;i--)if(steps[i].who!==steps[i-1].who&&!steps[i].same)steps.splice(i,0,{dur:BREATH/sp,who:steps[i].who,at(){},end(){}});
   if(!steps.length){A.vis.clear();return;}
-  cancelAnimationFrame(A.raf);A.busy=true;let i=0,t0=performance.now();A.focus=steps[0].who;
+  cancelAnimationFrame(A.raf);A.busy=true;let i=0,t0=performance.now(),x0=0;   // x0: how far the step is; the speed may change while it plays
+  A.focus=steps[0].who;
   const hud=()=>{if(window.ROA2HUD)ROA2HUD.refresh();};hud();
   const tick=()=>{try{tock();}catch(e){console.error('battle film',e);A.busy=false;A.vis.clear();A.focus=null;drawBattle();}};
-  const tock=()=>{const now=performance.now(),st=steps[i];let x=(now-t0)/Math.max(1,st.dur);
-    if(x>=1){st.at(1);st.end();i++;t0=now;if(i>=steps.length){A.busy=false;A.vis.clear();A.focus=null;drawBattle();return;}const was=A.focus;A.focus=steps[i].who;if((was&&was.side)!==A.focus.side)hud();x=0;}
+  const tock=()=>{const now=performance.now(),st=steps[i],q=speed();x0=q?x0+(now-t0)*q/sp/Math.max(1,st.dur):1;t0=now;let x=x0;
+    if(x>=1){st.at(1);st.end();i++;x0=0;if(i>=steps.length){A.busy=false;A.vis.clear();A.focus=null;drawBattle();return;}const was=A.focus;A.focus=steps[i].who;if((was&&was.side)!==A.focus.side)hud();x=0;}
     else st.at(x);
     BV.want=bvTarget();const dx=BV.want.x-BV.cam.x,dy=BV.want.y-BV.cam.y;BV.cam.x+=dx*.3;BV.cam.y+=dy*.3;
     drawBattleFrame();A.raf=requestAnimationFrame(tick);};

@@ -84,7 +84,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     unzipping++;go();for(const z of zips){const name=z.file.name;say('.rl-msg1','Opening '+name+'\u2026');
       try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,{maxTotal:1536*MB,maxFile:1024*MB,maxRatio:1100}),got=[],lost=[...o.problems];
         for(const e of o.entries)if(!e.dir&&!NOT_GAME.test(e.path))try{got.push({file:new File([await e.read()],e.path.split('/').pop()),path:e.path});}catch(x){lost.push(x.message);}
-        if(got.length)add(got);else bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x));}
+        if(got.length)add(got);else bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x+(/[.!?]$/.test(x)?'':'.')));}
       catch(x){bad.push(name+' could not be opened: '+x.message+'.');}}
     unzipping--;refresh();if(bad.length)say('.rl-msg1',(q('.rl-msg1').textContent+' '+bad.slice(0,6).join(' ')).trim());}
   function state(t){return (t.needs||[]).map(need=>{const alts=Array.isArray(need)?need:[need];let found=null;

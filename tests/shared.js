@@ -156,5 +156,11 @@ await ok('Star Trail\'s fight: everything the original\'s menus offer is on the 
   const as={cast:'spell',items:'item',options:'values',computer:'auto:one',again:'repeat'};for(const id of [...ids,'drop','mode:','auto:all','auto:end','magic:'])assert.ok(page.includes("'"+(as[id]||id)),id+' is on the page');
   const keys=/const KEYS=\{([^}]*)\}/.exec(H)[1];for(const m of keys.matchAll(/:'(\w+)'/g))assert.ok(H.includes("case '"+m[1]+"'"),m[1]+' does something');
   const speeds=x=>[...x.matchAll(/\['(slow|normal|fast|faster|off)','/g)].map(m=>m[1]).join();assert.strictEqual(speeds(/const SPEEDS=.*?\]\]/.exec(H)[0]),'slow,normal,fast,faster,off');});
+await ok('one game\'s settings, opened twice on a page, never wipe each other',()=>{const O=require('../ui/options.js'),was=globalThis.localStorage,m=new Map();globalThis.localStorage={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v))};
+  try{const a=O.store('t'),b=O.store('t');a.set('look',{style:'x'});b.set('sfx',3);a.set('look',{style:'y'});b.set('sfx',4);assert.deepStrictEqual(O.store('t').all(),{look:{style:'y'},sfx:4});}finally{globalThis.localStorage=was;}});
+await ok('leaving with no room hands over the game as it is now, never an older one',async()=>{const Sv=require('../lib/saves.js'),M=require('../ui/menu.js'),mem=Sv.memoryStore();let full=false;const st={getItem:k=>mem.getItem(k),key:i=>mem.key(i),get length(){return mem.length;},removeItem:k=>mem.removeItem(k),setItem:(k,v)=>{if(full)throw new Error('full');mem.setItem(k,v);}};
+  const S=Sv.open({game:'t',storage:st});let at='old',can=true;const K=M.savesFor({store:()=>S,slots:[['1','Place 1']],menu:()=>null,playing:()=>true,can:()=>can,save:k=>{const r=S.save(k,{at},at);return r.ok?'':r.error;},load(){}});
+  assert.ok(S.save('1',{at},at).ok);assert.strictEqual(S.unsaved(),null);at='new';full=true;const l=K.leave();assert.ok(l.why&&l.file&&!l.old);assert.strictEqual(JSON.parse(await S.unsaved().blob.text()).data.at,'new');assert.ok(/new/.test(S.unsaved().name));
+  can=false;const c=K.leave();assert.ok(c.old&&c.file&&/last save/.test(c.why));S.remove('1');const n=K.leave();assert.ok(!n.file&&/lost/.test(n.why));full=false;S.save('1',{at},at);assert.strictEqual(S.unsaved(),null);});
 console.log(process.exitCode?'some tests failed':'all '+n+' passed');
 })();

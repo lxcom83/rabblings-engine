@@ -56,7 +56,7 @@ function art(THREE,A,opts){opts=opts||{};const scale=opts.scale||1/32;
       const t=d.wear=new THREE.CanvasTexture(root.RabWeather.apply(c,k.material,{...w,seed:h||1}));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=look.style==='smooth'?THREE.LinearFilter:THREE.NearestFilter;t.generateMipmaps=false;}
     U.wear.value=d.wear||blank;U.hasWear.value=d.wear?1:0;}
   const make=(t,size,two,name)=>{const m=new THREE.ShaderMaterial({uniforms:{wear:{value:blank},hasWear:{value:0},soft:{value:0},size:{value:new THREE.Vector2(size[0],size[1])},map:{value:t},cmap:{value:cmap},fall:U.fall,scale:U.scale,minRow:U.minRow,dark:U.dark},vertexShader:VERT,fragmentShader:FRAG,vertexColors:true,side:two?THREE.DoubleSide:THREE.FrontSide});
-    m.userData.size=size;m.userData.src=t.image;m.userData.name=name;m.map=t;all.push(m);dress(m);return m;};
+    m.userData.size=size;m.userData.src=t.image;m.userData.name=name;m.map=t;all.push(m);dress(m);m.addEventListener('dispose',()=>{const d=m.userData;if(d.wear)d.wear.dispose();});return m;};
   const cache=new Map(),grey=make(indexTex(new Uint8Array(64*64).fill(96),null,64,64),[64,64]);
   return {
     material(key){if(cache.has(key))return cache.get(key);let m=null;

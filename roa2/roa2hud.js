@@ -6,9 +6,9 @@
    quick three are their pinned spells, then their most used, then their surest. */
 (function(){
 'use strict';
-const lastAct={};let hud=null,mode=null,spellOpen=null,preview=null,banner=null,peekT=0,logOpen=false,padLook=-1,helpOpen=false,autoAll=false,autoT=0,magicToo=true;
+const lastAct={};let hud=null,mode=null,spellOpen=null,preview=null,banner=null,peekT=0,logOpen=false,padLook=-1,helpOpen=false,autoAll=false,autoT=0,magicToo=true,fightNow=null;
 const SPEEDS=[['slow','Slow'],['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']],speedNow=()=>SET.aspeed||'normal';
-const KEYS={m:'move',a:'attack',s:'spell',g:'guard',t:'wait',i:'item',r:'repeat',w:'weapon',d:'drop',v:'values',f:'flee',c:'computer',l:'log',h:'help','?':'help',e:'end',Enter:'end',Escape:'cancel',' ':'recentre','+':'quicker','-':'slower'};
+const KEYS={m:'move',a:'attack',s:'spell',g:'guard',t:'wait',i:'item',r:'repeat',w:'weapon',d:'drop',v:'values',f:'flee',c:'computer',l:'log',h:'help','?':'help',e:'end',Enter:'end',Escape:'cancel',' ':'recentre','+':'quicker','=':'quicker','-':'slower'};
 const keyFor=id=>{const k=Object.keys(KEYS).find(x=>KEYS[x]===id&&x!=='?');return k?({' ':'Space',Escape:'Esc'}[k]||(k.length===1?k.toUpperCase():k)):'';};
 const KEY='rabblings-spells';
 const book=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}};
@@ -33,7 +33,7 @@ function spellView(u,s,used,pins){const R=(ROA2SPELLS.BATTLE_SPELLS||{})[s.id]||
   if(R.does==='fire'||R.cost)cost='varies';
   const kind=ROA2SPELLS.kindOf(s);
   const chance=Math.round(100*b.S.chance(u,s,0,(b.spellRules||{}).cast_bonus));
-  return {id:s.id,name:s.name,cost,chance,kind,does,pinned:pins.includes(s.id),used:used[s.id]||0};}
+  return {id:s.id,name:s.name,cost,chance,kind,does,pinned:pins.includes(s.id),pins:!b.instant,used:used[s.id]||0};}
 function spellLists(u){const b=battle;if(!b||!b.S||!u)return null;const all=S().spellsOf(b,u),can=b.S.castable(b,u,all);
   const bk=book(),me=bk[u.name]||{},used=me.use||{},pins=me.pins||[];
   const views=can.map(s=>spellView(u,s,used,pins));
@@ -119,7 +119,7 @@ function state(){const b=battle,u=bsel||bvFocus(b);let party=b.units.filter(x=>x
     rare:['item','drop','weapon','computer','values','flee','repeat'],
     wheel:['move','attack','spell','guard','wait','item','flee','values'],
     spells:sp?{open:spellOpen,hero:sel.name,astral:(sel.astral||0)+'/'+(sel.astralMax||0),top:sp.top,groups:sp.groups,preview:preview?sp.views.find(v=>v.id===preview):sp.top[0]}:null,
-    banner:autoAll&&!b.over?{text:'The computer fights.',buttons:[['cancel','Stop']]}:window.ROA2ANIM&&ROA2ANIM.busy&&ROA2ANIM.focus&&ROA2ANIM.focus.side==='monsters'?{text:'The enemies\' turn'}:b.over?{text:b.over==='party'?'Victory!':b.over==='monsters'?'The party has fallen.':b.over==='fled'?'The party gets away.':'The fight is over.',buttons:[['leave','Leave the battle']]}:banner};}
+    banner:banner&&banner.first?banner:autoAll&&!b.over?{text:'The computer fights.',buttons:[['cancel','Stop']]}:window.ROA2ANIM&&ROA2ANIM.busy&&ROA2ANIM.focus&&ROA2ANIM.focus.side==='monsters'?{text:'The enemies\' turn'}:b.over?{text:b.over==='party'?'Victory!':b.over==='monsters'?'The party has fallen.':b.over==='fled'?'The party gets away.':'The fight is over.',buttons:[['leave','Leave the battle']]}:banner};}
 /* everything the original's menus offer in a fight, in its own order, and what is ours: nothing has to be found by accident */
 function controls(b,sel,canHit,acted,pay,drinks){const can=!!(sel&&!acted&&!b.over),R=(id,name,o)=>({icon:id,name,key:keyFor(id),enabled:can,buttons:[[id,'Do it']],...o}),busy=!!(window.ROA2ANIM&&ROA2ANIM.busy),mode0=sel&&sel.mode||'normal';
   const rows=['This hero',R('move','Move',{buttons:[['move','Pick a square']]}),R('attack','Attack',{enabled:can&&canHit,buttons:[['attack','Pick a foe']]}),R('spell','Cast a spell',{icon:'cast',enabled:can&&pay('cast')&&!!(b.S&&sel.astralMax),buttons:[['spell','Spells']]}),
@@ -130,10 +130,12 @@ function controls(b,sel,canHit,acted,pay,drinks){const can=!!(sel&&!acted&&!b.ov
     'The fight',{icon:'computer',name:'Computer fights',key:'C',enabled:can,buttons:[['auto:one','This hero'],['auto:all','All heroes'],['auto:end','To the end']]},{name:'Its spells',what:'Whether the computer may cast spells for your heroes.',enabled:!b.over,buttons:[['magic:1','Yes',magicToo],['magic:0','No',!magicToo]]},
     {name:'Battle speed',key:'+  -',enabled:true,buttons:SPEEDS.map(([k,t])=>['speed:'+k,t,speedNow()===k])},{icon:'flee',name:b.instant?'End this fight':'Back to last save',enabled:true,buttons:[['quit',b.instant?'End fight':'Load']]},
     'The view',{icon:'recentre',name:'Centre on the hero',key:'Space',enabled:true,buttons:[['recentre','Show']]},{name:'Whole field',key:'Tab',enabled:true,buttons:[['whole',BV.whole?'Close view':'Show',BV.whole]]},{icon:'inspect',name:'Battle log',key:'L',enabled:true,buttons:[['log',logOpen?'Less':'More',logOpen]]},{name:'Cancel, go back',key:'Esc',enabled:true,buttons:[['cancel','Right click']]},{name:'Rabblings menu',key:'F10',enabled:true,buttons:[['menu','Open']]}];
-  return {rows:busy?rows.map(r=>typeof r==='string'||/^(The view|Battle speed|Its spells|Battle log|Cancel|Rabblings)/.test(r.name)?r:{...r,enabled:false}):rows};}
+  return {rows:busy?rows.map(r=>typeof r==='string'||/^(The view|Battle speed|Its spells|End this fight|Back to last|Battle log|Cancel|Rabblings)/.test(r.name)?r:{...r,enabled:false}):rows};}
 /* all heroes left to the computer: the next one goes as soon as the last has finished, until the player stops it */
 function autoNext(){clearTimeout(autoT);if(!autoAll)return;autoT=setTimeout(()=>{const b=battle;if(!autoAll||!on()||!b||b.over){autoAll=false;return;}if(window.ROA2ANIM&&ROA2ANIM.busy)return;const u=S().current(b);if(u&&S().own(u)){bsel=u;act('auto:one');}},60);}
-function refresh(){const bt=$('battle');const want=on();bt.classList.toggle('hud',want);
+/* a new fight starts with nothing left over from the last one */
+function fresh(){fightNow=battle;mode=spellOpen=preview=banner=null;helpOpen=autoAll=false;magicToo=true;padLook=-1;clearTimeout(autoT);if($('bspell'))$('bspell').value='';}
+function refresh(){if(battle!==fightNow)fresh();const bt=$('battle');const want=on();bt.classList.toggle('hud',want);
   if(!hud&&want){hud=RabBattleHUD.create($('battle'),{onAction:act,onHero:pickHero,onFocus:peek,onSpell:pickSpell,onPin:pin,onClose:()=>{spellOpen=null;refresh();}});}
   if(!hud)return;if(hud.shown!==want)hud.show(want);
   // whose turn it is comes from the round's turn order (the sides take turns, as in STAR.EXE)
@@ -144,13 +146,14 @@ function say(t){if(hud)hud.say(t);}
 function setSpeed(k){if(!SPEEDS.some(x=>x[0]===k))return;SET.aspeed=k;saveSet();say('Battle speed: '+SPEEDS.find(x=>x[0]===k)[1]);}
 // ---- the player's choices
 function act(id,arg){const b=battle;if(!b)return;const AN=window.ROA2ANIM;
-  if(AN&&AN.busy){if(b.over&&['confirm','end','leave'].includes(id)){AN.stop();banner=null;leaveBattle();return;}if(id==='cancel'&&autoAll){autoAll=false;refresh();return;}if(!/^(whole|recentre|log|help|nextspeed|slower|quicker|speed:.*|magic:.*|menu)$/.test(id)&&!(id==='cancel'&&helpOpen))return;act0(id,arg);return;}
+  if(AN&&AN.busy){if(b.over&&['confirm','end','leave'].includes(id)){AN.stop();banner=null;leaveBattle();return;}if(id==='cancel'&&autoAll){autoAll=false;refresh();return;}if(!/^(whole|recentre|log|help|nextspeed|slower|quicker|speed:.*|magic:.*|menu)$/.test(id)&&!(id==='cancel'&&(helpOpen||banner&&banner.first))&&!/^quit(yes)?$/.test(id)&&!(id==='ok'&&banner&&banner.first))return;act0(id,arg);return;}
   const sn=AN&&!['end','leave','confirm'].includes(id)&&AN.snap(b),was=S().current(b);act0(id,arg);
-  if(!battle||!sn)return;if(!battle.over&&was&&(battle.acted.has(was.id)||S().current(battle)!==was))proceed(sn);else if(!AN.busy)AN.run(battle,sn);}
+  if(!battle||!sn)return;if(id==='auto:end'&&battle.over){AN.stop();drawBattle();return;}   // played out unseen: straight to how it ended
+  if(!battle.over&&was&&(battle.acted.has(was.id)||S().current(battle)!==was))proceed(sn);else if(!AN.busy)AN.run(battle,sn);}
 function act0(id,arg){const b=battle;if(!b)return;
   if(id==='leave'){banner=null;leaveBattle();return;}
   if(b.over){if(id==='confirm'||id==='end'){banner=null;leaveBattle();return;}if(!/^(whole|recentre|log|help|menu|speed:.*|nextspeed|slower|quicker)$/.test(id))return;}
-  const u=bsel;if(helpOpen&&!/^(help|speed:|magic:|mode:|whole|recentre|log|nextspeed|slower|quicker)/.test(id)){helpOpen=false;if(id==='cancel'){drawBattle();return;}}
+  const u=bsel;if(helpOpen&&!(autoAll&&id==='auto:one')&&!/^(help|speed:|magic:|mode:|whole|recentre|log|nextspeed|slower|quicker)/.test(id)){helpOpen=false;if(id==='cancel'){drawBattle();return;}}
   switch(id){
   case 'move':mode='move';spellOpen=null;say('Pick a lit square to move to.');break;
   case 'attack':mode='attack';spellOpen=null;say('Pick a foe next to you, or one in range.');break;
@@ -158,8 +161,8 @@ function act0(id,arg){const b=battle;if(!b)return;
   case 'more':case 'help':spellOpen=null;banner=null;helpOpen=!helpOpen;break;
   case 'nextspeed':case 'quicker':case 'slower':{const L=SPEEDS.map(x=>x[0]),i=Math.max(0,L.indexOf(speedNow())),n=id==='nextspeed'?(i+1)%L.length:Math.max(0,Math.min(L.length-1,i+(id==='quicker'?1:-1)));setSpeed(L[n]);break;}
   case 'menu':if(window.ROA2MENU)ROA2MENU.open('how');return;
-  case 'quit':banner={text:b.instant?'End this fight?':'Go back to your last save?',buttons:[['quityes','Yes'],['ok','No']]};break;
-  case 'quityes':banner=null;if(window.ROA2ARENA)void ROA2ARENA.reload(say);return;
+  case 'quit':autoAll=false;banner={first:true,text:b.instant?'End this fight?':'Go back to your last save?',buttons:[['quityes','Yes'],['ok','No']]};break;
+  case 'quityes':banner=null;if(window.ROA2ARENA)Promise.resolve(ROA2ARENA.reload(say)).then(()=>{if(battle===b)refresh();});return;
   case 'guard':banner=null;$('bspell').value='';if(u&&S().guard(b,u)){say(u.name+' guards.');remember(u,{k:'guard'});}break;
   case 'wait':banner=null;$('bspell').value='';if(u&&S().wait(b,u))say(u.name+' waits.');break;
   case 'item':if(u){const list=potions(u);banner={text:'Items:',buttons:[...list.map(x=>x.inHand?['item:'+x.slot,'Drink the '+x.name+' ('+S().MP_COST.item+')']:['hand:'+x.slot,'Take the '+x.name+' in hand ('+S().MP_COST.exchange+')']),['ok','None']]};}break;

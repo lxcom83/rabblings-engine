@@ -10,12 +10,13 @@
                                       when that choice could not take effect at once: it is shown before the player chooses. how.choose may return a sentence too
        settings: [{id, tab:'sound', label, type:'range'|'toggle'|'choice', min, max, step, options:[[value,label]],
                    get(), set(v), def, note, under}],     anything else the player may change; tab is 'how', 'controls' or 'sound'.
+                                      turns(v), optional with under: 'r' or 'c' when choosing v also puts that option on or off, so that the player sees it at once.
                                       under: 'art' puts it behind a Customise button beside that option of `how`, on a page of its own, to keep the first page short
        saves(box),                    optional: draws the game's saves, export and import into box
        mods: {list() -> [names], report() -> [sentences]},   optional: what is loaded
        ownMenu(),                     optional: opens the original game's own menu
        leave(),                       optional: leaves the game (default: back to the engine page). Called with the menu still open. Where the game could not be
-                                      kept, return {why, file(), go()} instead of leaving: the menu says why and offers a file, Leave anyway, or staying
+                                      kept, return {why, file(), go()} (old: true where file() gives an older save, not this game; no file where there is none) instead of leaving: the menu says why and offers a file, Leave anyway, or staying
        cancel(),                      optional: the right mouse button was pressed and nothing of the game's own took it: go back one step, as Escape would.
                                       In every game the browser's own right-click menu stays shut, and the mouse's side buttons do not leave the page
        live(),                        optional: true while a multiplayer match is running, which cannot pause
@@ -112,7 +113,9 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   function row(label,changed,why){const r=document.createElement('div');r.className='rab-mrow'+(changed?' changed':'');const b=document.createElement('b');b.textContent=label;r.appendChild(b);
     if(why)b.appendChild(tipFrom(why,'?'));return r;}
   function seg(pairs,cur,pick){const d=document.createElement('div');d.className='rab-seg';for(const [v,l] of pairs){const b=document.createElement('button');b.textContent=l;if(v===cur)b.className='on';b.onclick=()=>pick(v);d.appendChild(b);}return d;}
-  function setting(s){const now=s.get(),v=P.get('set:'+s.id,now),r=row(s.label,P.has('set:'+s.id),s.note),put=x=>{P.put('set:'+s.id,now,x);said='';draw();};
+  /* an option put on its classic way takes back the finer choices, not yet applied, that would have turned it on again */
+  function quiet(k,v){if(v==='c')for(const s of S)if(s.under===k&&s.turns&&P.has('set:'+s.id)){const now=s.get();P.put('set:'+s.id,now,now);}}
+  function setting(s){const now=s.get(),v=P.get('set:'+s.id,now),r=row(s.label,P.has('set:'+s.id),s.note),put=x=>{P.put('set:'+s.id,now,x);const t=s.under&&s.turns&&hk.includes(s.under)&&s.turns(x);if(t)P.put('how:'+s.under,H.set[s.under],t);said='';draw();};
     if(s.type==='range'){const i=document.createElement('input');i.type='range';i.min=s.min==null?0:s.min;i.max=s.max==null?10:s.max;i.step=s.step||1;i.value=v;i.setAttribute('aria-label',s.label);
       const o=document.createElement('span');o.textContent=v;i.oninput=()=>{o.textContent=i.value;};i.onchange=()=>put(+i.value);r.append(i,o);}
     else if(s.type==='choice')r.appendChild(seg(s.options,v,put));
@@ -124,12 +127,12 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     if(tab==='how'&&H&&hk.length){   /* the slider is always kept, and always first */
       const ends=document.createElement('div');ends.className='rab-ends';ends.innerHTML='<span>Classic</span><span>Rabblings</span>';
       const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=hk.length;sl.step=1;sl.setAttribute('aria-label','Classic to Rabblings');const n=levelOf(hk,hval);
-      sl.value=n===null?hk.filter(k=>hval(k)==='r').length:n;sl.oninput=()=>{hk.forEach((k,i)=>P.put('how:'+k,H.set[k],i<+sl.value?'r':'c'));said='';mark();};sl.onchange=()=>{draw();const x=body.querySelector('input[type=range]');if(x)x.focus();};   /* redrawn when the drag ends, so the slider is not replaced under the player's hand */
+      sl.value=n===null?hk.filter(k=>hval(k)==='r').length:n;sl.oninput=()=>{hk.forEach((k,i)=>P.put('how:'+k,H.set[k],i<+sl.value?'r':'c'));hk.forEach((k,i)=>quiet(k,i<+sl.value?'r':'c'));said='';mark();};sl.onchange=()=>{draw();const x=body.querySelector('input[type=range]');if(x)x.focus();};   /* redrawn when the drag ends, so the slider is not replaced under the player's hand */
       const note=document.createElement('p');note.className='rab-mnote';note.textContent=n===null?'Your own mix.':n===0?'Classic.':n===hk.length?'Full Rabblings.':n+' of '+hk.length+' on.';
       body.append(ends,sl,note);
       for(const o of H.opts){const hold=(H.waits&&H.waits(o.k))||'',r=row(o.name,P.has('how:'+o.k),o.why);if(hold){const w=tipFrom(hold,'!');w.classList.add('rab-wait');r.firstChild.appendChild(w);r.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&!e.target.closest('.rab-tip'))tip(w);});r.addEventListener('pointerleave',()=>{if(tipFor===w)tip(null);});}   /* what has to wait says so before it is chosen */
         const more=under(o.k);if(more.length){const b=document.createElement('button');b.textContent='Customise';b.className='rab-more';if(more.some(s=>P.has('set:'+s.id)))r.classList.add('changed');b.onclick=()=>{sub=o.k;draw();body.scrollTop=0;body.querySelector('.rab-back').focus();};r.appendChild(b);}
-        r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);said='';draw();if(hold){const w=body.querySelector('[data-opt="'+o.k+'"] .rab-wait');if(w)tip(w);}}));r.dataset.opt=o.k;body.appendChild(r);}}
+        r.appendChild(seg([['c',o.c],['r',o.r]],hval(o.k),v=>{P.put('how:'+o.k,H.set[o.k],v);quiet(o.k,v);said='';draw();if(hold){const w=body.querySelector('[data-opt="'+o.k+'"] .rab-wait');if(w)tip(w);}}));r.dataset.opt=o.k;body.appendChild(r);}}
     for(const s of S)if(s.tab===tab&&!apart(s))body.appendChild(setting(s));
     if(tab==='controls'&&root.RabPad&&root.RabPad.openSetup){const r=row('Keys and buttons',false,'Change any key, controller button or on-screen button. '+KEY+' always opens this menu.');
       const b=document.createElement('button');b.textContent='Change';b.onclick=()=>root.RabPad.openSetup();r.appendChild(b);body.appendChild(r);}
@@ -169,8 +172,9 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
   q('.rab-apply').onclick=apply;q('.rab-defs').onclick=defaults;q('.rab-resume').onclick=close;
   q('.rab-own').onclick=()=>{const go=()=>{shut();cfg.ownMenu();};if(P.size)ask(go,'Open the game\'s own menu with them or without them?');else go();};
   /* the game could not be kept: nobody leaves without knowing it */
-  function stuck(s,filed){const a=q('.rab-mask');a.hidden=false;a.innerHTML='';const p=document.createElement('div');p.textContent=filed?'Your game is on its way to a file. Check that it arrived before you leave.':s.why;a.appendChild(p);
-    for(const [l,f] of [[filed?'Save it to a file again':'Save it to a file',()=>stuck(s,s.file()!==false)],[filed?'Leave':'Leave anyway',()=>{a.hidden=true;shut();s.go();}],['Stay',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
+  function stuck(s,filed){const a=q('.rab-mask');a.hidden=false;a.innerHTML='';const p=document.createElement('div'),say=s.old?'Last save to a file':'Save it to a file';
+    p.textContent=filed===undefined?s.why:!filed?'The file could not be made. '+s.why:s.old?'Your last save is on its way to a file. What has happened since is not in it.':'Your game is on its way to a file. Check that it arrived before you leave.';a.appendChild(p);
+    for(const [l,f] of [...(s.file?[[filed?say+' again':say,()=>stuck(s,s.file()!==false)]]:[]),[filed&&!s.old?'Leave':'Leave anyway',()=>{a.hidden=true;shut();s.go();}],['Stay',()=>{a.hidden=true;}]]){const b=document.createElement('button');b.textContent=l;b.onclick=f;a.appendChild(b);}
     a.querySelector('button').focus();}
   q('.rab-leave').onclick=()=>{const go=()=>{if(typeof cfg.leave==='function'){const s=cfg.leave();if(s&&s.why)stuck(s);else shut();}else location.href='../index.html';};if(P.size)ask(go,'Leave with them or without them?');else go();};
   return {open,close,isOpen:()=>shown,seat,badge,element:el,get waiting(){return P.size;}};}
@@ -187,8 +191,11 @@ function savesFor(o){const last=o.last||'last',el=(t,x)=>{const e=document.creat
       if(r){row.append(btn('Load',()=>{const m=o.menu();m.close();if(!m.isOpen())o.load(slot);},r.broken),btn('To file',()=>{const x=S.download(String(slot));if(!x.ok)tab(box,x.error);}));}box.appendChild(row);}
     const f=el('input');f.type='file';f.accept='.rabsave,.json,application/json';f.hidden=true;f.onchange=()=>{const free=o.slots.find(s=>!L.has(String(s[0])));if(!f.files[0])return;if(!free){tab(box,'Every place is taken. Put one in a file and save over it.');return;}
       S.importFile(f.files[0],String(free[0])).then(r=>tab(box,r.ok?'Added as '+free[1]+'.':r.error));};const row=el('div');row.className='rab-mrow';row.append(f,btn('Open a file',()=>f.click()));box.appendChild(row);}
-  function leave(){const go=()=>{location.href=o.home||'../index.html';};if(!o.playing())return go();const bad=o.can()?o.save(last):'This cannot be saved just now. Leave, and you go on from your last save.';if(!bad)return go();
-    return {why:bad,file(){const S=o.store(),r=S&&S.list()[0];return r?S.download(r.slot).ok:false;},go};}
+  /* leaving keeps the game. Where that cannot be done, the file offered is the game as it is now, or says that it is an older save */
+  function leave(){const go=()=>{location.href=o.home||'../index.html';};if(!o.playing())return go();const S=o.store();
+    if(!o.can()){const r=S&&S.list().find(x=>!x.broken);return r?{why:'This cannot be saved just now. Leave, and you go on from your last save.',old:true,file:()=>S.download(r.slot).ok,go}:{why:'This cannot be saved just now, and there is no earlier save. Leave, and this game is lost.',go};}
+    const bad=o.save(last);if(!bad)return S&&S.temporary?{why:'This browser does not keep saved games, so this one would be lost.',file:()=>S.download(String(last)).ok,go}:go();
+    return {why:bad,file:S&&S.unsaved&&S.unsaved()?()=>S.downloadUnsaved().ok:null,go};}
   return {tab,leave};}
 const api={create,savesFor,pending,levelOf,KEY,TABS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabMenu=api;

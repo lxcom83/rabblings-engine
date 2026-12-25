@@ -100,8 +100,8 @@ const AMOUNT={light:.5,normal:1,heavy:1.6},LAYERS=[['pitting','Pitting','Fine sp
 function wear(kept,material,intensity){const o=kept||{};if(material==='wood'&&o.wood===false)return null;
   return {intensity:Math.min(1,intensity*(AMOUNT[o.amount]||1)),without:['pitting','cracks','moss','grime'].filter(k=>o[k]===false)};}
 function settings(o){const now=()=>o.get()||{},put=(k,v)=>o.set({...now(),[k]:v},k==='amount'?v!=='normal':!v),row=x=>({tab:o.under?'how':'sound',under:o.under,...x});
-  return [row({id:'wear-amount',label:'Amount',type:'choice',def:'normal',options:[['light','Light'],['normal','Normal'],['heavy','Heavy']],note:'How worn everything looks.',get:()=>AMOUNT[now().amount]?now().amount:'normal',set:v=>put('amount',v)}),
-    ...LAYERS.filter(l=>!o.layers||o.layers.includes(l[0])).map(([k,label,note])=>row({id:'wear-'+k,label,note,type:'toggle',def:true,get:()=>now()[k]!==false,set:v=>put(k,v)}))];}
+  return [row({id:'wear-amount',label:'Amount',type:'choice',def:'normal',options:[['light','Light'],['normal','Normal'],['heavy','Heavy']],note:'How worn everything looks.',turns:v=>v!=='normal'?'r':null,get:()=>AMOUNT[now().amount]?now().amount:'normal',set:v=>put('amount',v)}),
+    ...LAYERS.filter(l=>!o.layers||o.layers.includes(l[0])).map(([k,label,note])=>row({id:'wear-'+k,label,note,type:'toggle',def:true,turns:v=>v?null:'r',get:()=>now()[k]!==false,set:v=>put(k,v)}))];}
 /* the same option in every game */
 const OPTION={k:'wear',name:'Surfaces',c:'As drawn',r:'Weathered',why:'Pits, cracks, moss and grime laid over the game\'s own walls and floors. The original art is never replaced.'},STONE=['pitting','cracks','moss','grime'];
 const api={MATERIALS,LAYERS,STONE,OPTION,apply,wear,guess,settings};

@@ -243,7 +243,7 @@ let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;
 /* the Rabblings badge and menu (ui/menu.js): pauses the game, and changes how it plays and the controls mid-game */
 let menuPaused=false;
 const MENU=window.RabMenu?RabMenu.create({game:'quarantine',title:'Quarantine',how:HOW,
- settings:LOOK.rows,
+ settings:LOOK.rows,cancel(){if(scene2d&&scene2d.name==='bay'&&scene2d.key)scene2d.key({code:'Escape',key:'Escape',preventDefault(){}});},
  pause(){menuPaused=true;for(const k in keys)keys[k]=false;RabClock.pause();SND.mixer.hold(true);},resume(){menuPaused=false;for(const k in keys)keys[k]=false;RabClock.resume();SND.mixer.hold(false);}}):null;
 V.start((dt,t)=>frame(t),{selfDraw:true});   /* the shared redraw loop; the scenes draw the view themselves */
 window.qlab={P,walk:()=>walkable(D),get D(){return D;},get scene(){return scene2d;},go,keys,get files(){return files;},get G(){return G;},newGame,get TH(){return TH;},get GM(){return GM;},get TK(){return TK;},get CB(){return CB;},get BAYS(){return BAYS;},enterDistrict,nextDistrict,ending};

@@ -113,7 +113,7 @@ function css(){if(cssDone)return;cssDone=true;const s=document.createElement('st
  .rbh .log{width:60cqw;bottom:10.6cqw;font-size:1.8cqw}.rbh .log .dc{font-size:1.5cqw}.rbh .log .tg{font-size:1.6cqw}
  .rbh .quick,.rbh .say{bottom:11cqw}.rbh .dim{bottom:11cqw}.rbh .panel{width:94cqw;bottom:11.4cqw;max-height:calc(100% - 26cqw)}.rbh .panel .srow{grid-template-columns:repeat(2,40cqw)}
  .rbh .pill{width:40cqw;height:9cqw}.rbh .pill .tx b{font-size:2.2cqw}.rbh .pill .tx small{font-size:1.7cqw}.rbh .pill img{width:4cqw;height:4cqw}.rbh .quick{flex-wrap:wrap;justify-content:center;left:2cqw;right:2cqw}
- .rbh .side{bottom:10.6cqw}.rbh .side .tile b,.rbh .side .lab{display:block;font-size:2cqw}.rbh .cols{display:block}.rbh .panel.wide{width:77cqw;top:1cqw;max-height:none}.rbh .panel.wide header{position:sticky;top:0;background:#23262b;z-index:1}.rbh .ctl .bs{flex-wrap:wrap}.rbh .ctl{grid-template-columns:5cqw 24cqw 1fr;font-size:2.2cqw;gap:1cqw}.rbh .ctl kbd{display:none}.rbh .ctl h4{grid-column:1/4}.rbh .ctl img{width:4.6cqw;height:4.6cqw}.rbh .ctl .bs button{min-height:6cqw;padding:.6cqw 2cqw}
+ .rbh .side{bottom:10.6cqw}.rbh .side .tile b,.rbh .side .lab{display:block;font-size:2cqw}.rbh .cols{display:block}.rbh .panel.wide{width:77cqw;top:1cqw;max-height:none}.rbh .panel.wide header .x{order:-1;margin:0!important;width:max(6cqw,40px)}.rbh .panel.wide header{position:sticky;top:0;background:#23262b;z-index:1}.rbh .ctl .bs{flex-wrap:wrap}.rbh .ctl{grid-template-columns:5cqw 24cqw 1fr;font-size:2.2cqw;gap:1cqw}.rbh .ctl kbd{display:none}.rbh .ctl h4{grid-column:1/4}.rbh .ctl img{width:4.6cqw;height:4.6cqw}.rbh .ctl .bs button{min-height:6cqw;padding:.6cqw 2cqw}
  .rbh .panel header{font-size:2.6cqw}.rbh .panel h4,.rbh .panel .pv{font-size:2cqw}.rbh .panel .x{width:5cqw}.rbh .hov,.rbh .banner,.rbh .say{font-size:2.1cqw}}
 .rbh .bot .more{display:none}
 .rbh .log{position:absolute;left:.6cqw;bottom:7.8cqw;width:34cqw;pointer-events:auto;font-size:1cqw;font-weight:500;background:#0f0b07c8;border:.12cqw solid #8a6a3a;border-radius:.6cqw;padding:.35cqw .7cqw .45cqw}
@@ -141,10 +141,10 @@ function create(host,on={}){css();
     const low=s.chance>0&&s.chance<15;
     b.append(icon('actions','cast'),el('span','gem g-'+(s.kind||'control')),
       el('span','tx',`<b>${esc(s.name)}</b><small class="${low?'low':''}">${esc(s.cost)} · ${s.chance}%${low?' low':''}${s.chance<=0?' · too hard':''}</small>`));
-    const pn=el('span','pin'+(s.pinned?' in':''));pn.title=s.pinned?'Unpin':'Pin to the quick three';pn.onclick=e=>{e.stopPropagation();fire('onPin',s.id);};b.appendChild(pn);
+    if(s.pins!==false){const pn=el('span','pin'+(s.pinned?' in':''));pn.title=s.pinned?'Unpin':'Pin to the quick three';pn.onclick=e=>{e.stopPropagation();fire('onPin',s.id);};b.appendChild(pn);}
     b.onclick=()=>{if(s.chance>0)fire('onSpell',s.id);};
     // pinned by its stud, or a long press
-    let hold=0,pinned=false;const doPin=()=>{if(pinned)return;pinned=true;clearTimeout(hold);fire('onPin',s.id);};
+    let hold=0,pinned=false;const doPin=()=>{if(pinned||s.pins===false)return;pinned=true;clearTimeout(hold);fire('onPin',s.id);};
     b.addEventListener('pointerdown',e=>{pinned=false;clearTimeout(hold);if(e.button)return;hold=setTimeout(doPin,600);});
     for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>clearTimeout(hold));
     b.addEventListener('click',e=>{if(pinned){e.stopImmediatePropagation();e.preventDefault();}},true);
@@ -205,7 +205,7 @@ function create(host,on={}){css();
       for(const [g,list] of [['Pinned',sp.top],...sp.groups]){if(!list.length)continue;const h=el('h4');const gi=el('i');gi.style.background=col[g]||'#b08a52';h.append(gi,document.createTextNode(g==='Pinned'?'Quick cast':g));p.appendChild(h);
         const row=el('div','srow');for(const s of list)row.appendChild(spellPill(s,sp.preview&&sp.preview.id===s.id&&g==='Pinned'));p.appendChild(row);}
       const pv=el('div','pv');const f=sp.preview||sp.top[0];if(f)pv.innerHTML=`<b>${esc(f.name)}</b>${esc(f.does||'')}`;p.appendChild(pv);
-      p.appendChild(el('div','tip','The stud on a spell, or press and hold, pins it to the quick three. Greyed: too hard for now.'));
+      p.appendChild(el('div','tip',(sp.top.some(s=>s.pins===false)?'':'The stud on a spell, or press and hold, pins it to the quick three. ')+'Greyed: too hard for now.'));
       R.appendChild(p);}
     if(S.banner){const bn=el('div','banner');bn.appendChild(el('span','',esc(typeof S.banner==='string'?S.banner:(S.banner.text||''))));
       for(const [id,t] of (S.banner.buttons||[])){const b=el('button','',esc(t));b.onclick=()=>fire('onAction',id);bn.appendChild(b);}R.appendChild(bn);}

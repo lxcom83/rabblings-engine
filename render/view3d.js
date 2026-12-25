@@ -54,24 +54,27 @@ function pictures(T,redraw){let upscale='orig';
   const MODES=['orig','smooth','scale2x','scale4x'];
   function setUpscale(m){return setLook({style:m}).style;}
   /* how pictures look: style (render/upscale.js) and wear (render/weather.js; null: none). Every texture made here is drawn again at once */
-  let wear=null;const live=new Map();
+  let wear=null;
+  /* every texture is known by a weak link: one the game drops without a dispose() goes, and its pictures with it */
+  const made=new WeakMap(),links=new Set(),link=t=>root.WeakRef?new root.WeakRef(t):{deref:()=>t};
+  const every=()=>{const out=[];for(const l of links){const t=l.deref();if(t)out.push([t,made.get(t)]);else links.delete(l);}return out;};
   function setLook(l){l=l||{};const was=upscale+JSON.stringify(wear);if('style' in l)upscale=MODES.includes(l.style)?l.style:'orig';if('wear' in l)wear=l.wear||null;
-    if(was!==upscale+JSON.stringify(wear)){for(const e of live.values())dress(e);for(const f of looked)f({style:upscale,wear});if(live.size&&!paintSoon){paintSoon=true;Promise.resolve().then(()=>{paintSoon=false;try{redraw();}catch(e){}});}}
+    if(was!==upscale+JSON.stringify(wear)){for(const [t,e] of every())dress(t,e);for(const f of looked)f({style:upscale,wear});if(links.size&&!paintSoon){paintSoon=true;Promise.resolve().then(()=>{paintSoon=false;try{redraw();}catch(e){}});}}
     return {style:upscale,wear};}
   let paintSoon=false;const looked=[],seedOf=e=>{let h=7;for(const c of String(e.opt.name||''))h=(h*31+c.charCodeAt(0))>>>0;return h||1;};
   function worn(e){const o=e.opt;if(!wear||!o.material||!root.RabWeather||!e.src.getContext)return e.src;const m=o.material==='auto'?root.RabWeather.guess(e.src):o.material;if(!m)return e.src;
     const w=root.RabWeather.wear(wear,m,o.intensity==null?.5:o.intensity);return w?root.RabWeather.apply(e.src,m,{...w,seed:seedOf(e)}):e.src;}
-  function dress(e){const t=e.t,o=e.opt,plain=o.upscale===false,w=worn(e);t.image=plain?w:picture(w);if(o.plain&&t.image===e.src)t.image=o.plain;   /* nothing chosen: the file's own picture, untouched */
+  function dress(t,e){const o=e.opt,plain=o.upscale===false,w=worn(e);t.image=plain?w:picture(w);if(o.plain&&t.image===e.src)t.image=o.plain;   /* nothing chosen: the file's own picture, untouched */
     const soft=o.smooth||!plain&&upscale==='smooth';
     t.magFilter=soft?T.LinearFilter:T.NearestFilter;t.minFilter=o.mips?o.mips===true?T.LinearMipmapLinearFilter:o.mips:soft?T.LinearFilter:T.NearestFilter;t.needsUpdate=true;}
-  function repaint(t,src){const e=live.get(t);if(!e){t.image=src;t.needsUpdate=true;return;}e.src=src;dress(e);}
+  function repaint(t,src){const e=made.get(t);if(!e){t.image=src;t.needsUpdate=true;return;}e.src=src;dress(t,e);}
   /* the menu's rows for all this (ui/menu.js `settings`), kept with the game's own options. how: its RabOptions.game(...); pictures, surfaces: which of its options they belong to */
   function lookRows(how,o){o=o||{};const store=root.RabOptions.store(o.game),kept=()=>store.get('look',{})||{},keep=v=>{store.set('look',{...kept(),...v});},P=o.pictures||'textures',S=o.surfaces||'wear',U=root.RabUpscale,R=root.RabWeather;
     const show=()=>setLook({style:how.set[P]==='r'?U.styleOf(kept().style):'orig',wear:how.set[S]==='r'?kept().wear||{}:null});show();
     return {show,rows:[U.setting({under:P,label:'Style',get:()=>how.set[P]==='r'?U.styleOf(kept().style):'orig',set(v){if(v!=='orig')keep({style:v});how.choose(P,v==='orig'?'c':'r');show();}}),
       ...(R&&how.opts.some(x=>x.k===S)?R.settings({under:S,layers:o.layers,get:()=>kept().wear,set(v,chosen){keep({wear:v});if(chosen)how.choose(S,'r');show();}}):[])]};}
   function picture(src){return src&&src.getContext&&(upscale==='scale2x'||upscale==='scale4x')&&root.RabUpscale&&src.width*src.height<=1<<20?root.RabUpscale.apply(src,upscale==='scale4x'&&src.width*src.height>1<<16?'scale2x':upscale):src;}   /* large pictures are drawn finer once, not twice: a device has only so much room */
-  function adopt(t,src,opt){const e={t,src,opt:opt||{}};if(src&&src.getContext&&(e.opt.upscale!==false||e.opt.material)){live.set(t,e);t.addEventListener('dispose',()=>live.delete(t));}dress(e);return t;}
+  function adopt(t,src,opt){const e={src,opt:opt||{}};if(src&&src.getContext&&(e.opt.upscale!==false||e.opt.material)){const l=link(t);made.set(t,e);links.add(l);t.addEventListener('dispose',()=>{links.delete(l);});if(links.size%256===0)every();}dress(t,e);return t;}
   return {setLook,setUpscale,picture,adopt,repaint,lookRows,onLook:f=>looked.push(f),get style(){return upscale;},get wear(){return wear;}};}
 function create(o){o=o||{};const T=root.THREE;if(!T)throw new Error('The 3D view needs Three.js, which did not load.');
   let renderer;try{renderer=new T.WebGLRenderer({antialias:!!o.antialias,preserveDrawingBuffer:!!o.preserve});}

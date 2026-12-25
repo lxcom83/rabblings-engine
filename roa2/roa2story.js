@@ -39,7 +39,7 @@ CL.makeHeroes=()=>new Promise(res=>{const box=$('groster');box.classList.add('on
     begin:list=>{const inP=new Set(everyone().map(h=>h.name));for(const h of list)if(!inP.has(h.name)&&!(evState.benched||[]).some(x=>x.name===h.name))(evState.benched=evState.benched||[]).push(JSON.parse(JSON.stringify(h)));back();}}));});
 const readSlots=()=>{try{const o=JSON.parse(localStorage.getItem(SLOTS)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return {};}};
 const names=()=>Object.keys(readSlots()).sort((a,b)=>String(readSlots()[b].saved||'').localeCompare(String(readSlots()[a].saved||'')));
-function writeSlot(name,g){const o=readSlots();o[name]=g;try{localStorage.setItem(SLOTS,JSON.stringify(o));return true;}catch(e){return false;}}
+function writeSlot(name,g){const o=readSlots();Object.defineProperty(o,name,{value:g,enumerable:true,configurable:true,writable:true});try{localStorage.setItem(SLOTS,JSON.stringify(o));return true;}catch(e){return false;}}
 const PX=10,PY=41;
 function drawDisk(g,m){const p=aif('DISKMENU.AIF');if(p)g.put(p,PX,PY);m.names.slice(m.top,m.top+10).forEach((n,i)=>{const y=PY+20+8*i,on=m.top+i===m.sel;if(on)g.fill(PX+20,y-1,56,9,[90,20,20]);g.text(n,PX+22,y,on?YELLOW:WHITE,54);});
   const s=readSlots()[m.names[m.sel]];if(s){const L=[m.names[m.sel],new Date(s.saved).toLocaleString(),String(s.town||s.map||''),(s.party||[]).map(h=>h.name).join(', ')];let y=PY+20;for(const [i,t] of L.entries())for(const row of g.font.wrap(clean(t),160).slice(0,2)){g.text(row,PX+110,y,i?WHITE:YELLOW,164);y+=8;}}

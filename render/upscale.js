@@ -45,7 +45,7 @@ function apply(img,mode){const src=canvasOf(img);
    (on Original for 'orig'). under: the name of that option, so that it sits behind its Customise button. */
 const STYLES=[['orig','Original'],['scale2x','Crisp'],['scale4x','Finer'],['smooth','Smooth']];
 const styleOf=v=>STYLES.some(s=>s[0]===v&&v!=='orig')?v:'scale2x';
-function setting(o){return {id:o.id||'pictureStyle',tab:o.under?'how':'sound',under:o.under,label:o.label||'Picture style',type:'choice',options:o.styles||STYLES,def:o.def||'orig',get:o.get,set:o.set,
+function setting(o){return {id:o.id||'pictureStyle',tab:o.under?'how':'sound',under:o.under,label:o.label||'Picture style',type:'choice',options:o.styles||STYLES,def:o.def||'orig',turns:o.turns||(v=>v==='orig'?'c':'r'),get:o.get,set:o.set,
   note:o.note||'How pictures are made larger. Crisp rounds the corners and keeps hard edges, Finer does it twice, Smooth blends the pixels.'};}
 const api={MODES,STYLES,styleOf,setting,apply,scale2x,bilinear};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabUpscale=api;

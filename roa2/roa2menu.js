@@ -22,8 +22,8 @@ const settings=[
   pick('shadow','Shadows','Rabblings combat only.',[['cast','Cast'],['round','Round'],['off','None']],()=>SET.shadow||'cast',v=>keep('shadow',v),'cast','fight'),
   pick('rings','Team rings','Rabblings combat only. Coloured rings under every fighter, or only when two people play.',[['mp','Two players'],['on','Always']],()=>SET.rings||'mp',v=>keep('rings',v),'mp','fight'),
   // how pictures are made larger, for the walls and for the battles: a matter of taste, so all of them can be chosen
-  RabUpscale.setting({id:'wpix',under:'art',label:'World',get:()=>styleNow('wpix','scale2x'),set:v=>style('wpix',v)}),
-  RabUpscale.setting({id:'bpix',under:'art',label:'Battles',styles:[['orig','Original'],['crisp','Crisp'],['sharp','Pixels'],['soft','Soft'],['scale2x','Finer'],['smooth','Smooth']],get:()=>styleNow('bpix','crisp'),set:v=>style('bpix',v),
+  RabUpscale.setting({turns:v=>v==='orig'?null:'r',id:'wpix',under:'art',label:'World',get:()=>styleNow('wpix','scale2x'),set:v=>style('wpix',v)}),
+  RabUpscale.setting({turns:v=>v==='orig'?null:'r',id:'bpix',under:'art',label:'Battles',styles:[['orig','Original'],['crisp','Crisp'],['sharp','Pixels'],['soft','Soft'],['scale2x','Finer'],['smooth','Smooth']],get:()=>styleNow('bpix','crisp'),set:v=>style('bpix',v),
     note:'How fighters and the battlefield are drawn. Crisp rounds the corners and keeps hard edges, Pixels keeps every pixel, Soft is Pixels with softer edges, Finer smooths twice, Smooth blends the pixels.'}),
   // the overlays on walls, floors and doors: how much, and which
   ...RabWeather.settings({under:'surf',get:()=>SET.wear,set:worn}),
@@ -38,7 +38,8 @@ const mayKeep=()=>playing()&&!battle&&!evRun&&!filming()&&!trip&&$('travel').hid
 const SV=()=>CL.saves;
 function open(g,say){if(!goodSave(g)){say('This saved game cannot be read. It has been kept.');return;}const fresh=JSON.parse(JSON.stringify(g));menu.close();if(menu.isOpen())return;
   if(battle){const b=battle;if(window.ROA2ARENA&&ROA2ARENA.on())ROA2ARENA.stop();b.onEnd=null;ROA2ANIM.stop();battle=null;$('battle').hidden=true;$('panel').style.display='';if(window.ROA2HUD)ROA2HUD.refresh();}
-  document.body.classList.remove('booting');closePlace();if(!$('travel').hidden)closeTravel();$('sheet').hidden=true;
+  // whatever stood in front of the game goes: the start menu, making a hero, choosing heroes, setting up an instant battle
+  plainFight=false;document.body.classList.remove('booting','creating','instant');$('groster').classList.remove('on');$('groster').innerHTML='';if($('ginst').classList.contains('on'))ROA2INSTANTUI.close();closePlace();if(!$('travel').hidden)closeTravel();$('sheet').hidden=true;
   if(loadGame(fresh))running=true;}
 function saves(box){box.textContent='';const el=(t,text)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;return e;},btn=(text,fn,off)=>{const b=el('button',text);b.type='button';b.disabled=!!off;b.onclick=fn;return b;};
   const note=el('p');note.className='rab-mnote';note.setAttribute('role','status');const say=t=>{saves(box);box.querySelector('.rab-mnote').textContent=t;};
@@ -56,9 +57,13 @@ function saves(box){box.textContent='';const el=(t,text)=>{const e=document.crea
 
 // Leaving keeps the game: where the player is becomes what Continue opens, and the save it takes the place of stays in the list
 function leave(){const out=()=>{location.href='../index.html';};if(!playing())return out();
-  if(!mayKeep())return {why:battle?'A fight cannot be saved. Leave now, and you go on from your last save.':'This cannot be saved in the middle. Leave now, and you go on from your last save.',file(){const t=localStorage.getItem(SAVE_KEY);if(!t)return false;SV().toFile(JSON.parse(t));return true;},go:out};
-  const old=localStorage.getItem(SAVE_KEY);if(old&&SV().names().length<SV().max||SV().names().includes('Before leaving'))try{const g=JSON.parse(old);if(g&&!Object.values(SV().read()).some(x=>x&&x.saved===g.saved))SV().write('Before leaving',g);}catch(e){}
-  const g=saveGame();if(g&&!g.full)return out();return {why:'There is no room in this browser to save the game.',file(){SV().toFile();return true;},go:out};}
+  const what=battle?'A fight cannot be saved.':'This cannot be saved in the middle.',had=(()=>{try{const g=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return goodSave(g)?g:null;}catch(e){return null;}})();
+  if(!mayKeep())return had?{why:what+' Leave now, and you go on from your last save.',old:true,file(){SV().toFile(had);return true;},go:out}:{why:what+' There is no earlier save: leave now, and this game is lost.',go:out};
+  // another party's save is never written over: it gets a place of its own in the list, and with no room there the player is asked
+  const who=g=>(g.party||[]).map(h=>h&&h.name).sort().join('|'),keepNow=()=>{const g=saveGame();if(g&&!g.full)return out();return {why:'There is no room in this browser to save the game.',file(){SV().toFile();return true;},go:out};};
+  if(had&&!Object.values(SV().read()).some(x=>x&&x.saved===had.saved)){const L=SV().read();let n='Before leaving',i=2;while(L[n]&&who(L[n])!==who(had))n='Before leaving '+i++;
+    if(!L[n]&&SV().names().length>=SV().max||!SV().write(n,had)){if(who(had)!==who({party:getParty()}))return {why:'There is no room left to keep the last game saved here, with '+(had.party||[]).map(h=>h.name).join(', ')+'. Leave, and this game takes its place.',old:true,file(){SV().toFile(had);return true;},go(){if(keepNow())SV().toFile();}};}}
+  return keepNow();}
 
 // the right mouse button goes back wherever nothing of the game's own has taken it (its own screens do that themselves)
 function cancel(){if(battle&&!$('battle').hidden){if(window.ROA2HUD&&ROA2HUD.on())ROA2HUD.act('cancel');return;}

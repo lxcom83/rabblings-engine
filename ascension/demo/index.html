@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
 #over div{max-width:520px;text-align:center;line-height:1.55;padding:24px;background:#2a1a10;border:1px solid #6b4a2a;border-radius:12px}
 #over h1{margin:0 0 8px;font-size:30px;color:#ffc35a}
 #over button{margin-top:14px;font:inherit;font-size:17px;padding:10px 22px;border-radius:8px;border:0;background:#ff9a2a;color:#2a1a10;cursor:pointer}
-#map{position:absolute;right:10px;top:10px;z-index:2;display:none;background:rgba(18,12,8,.75);border:1px solid #6b4a2a}
+#map{position:absolute;right:10px;top:64px;z-index:2;display:none;background:rgba(18,12,8,.75);border:1px solid #6b4a2a}
 #touch{position:absolute;inset:auto 0 70px 0;z-index:2;display:none;justify-content:space-between;padding:0 14px;pointer-events:none}
 #touch div{display:flex;gap:8px;pointer-events:auto}#touch button{width:62px;height:62px;border-radius:12px;border:1px solid #6b4a2a;background:rgba(42,26,16,.8);color:#f4e6d0;font-size:20px}
 @media (pointer:coarse){#touch{display:flex}}
@@ -51,14 +51,14 @@ html,body{margin:0;height:100%;background:#120c08;color:#f4e6d0;font:15px system
  <span id="loading">Loading...</span><br><button id="go" disabled>Play</button>
  <button id="padbtn" style="margin-left:8px">Controller and keys</button>
  <p style="font-size:12px;opacity:.7;margin:12px 0 0">Demo build. Sounds, pickups, punches and some animations are stand-ins.</p></div></div>
-<script src="../../lib/clock.js"></script>
-<script src="../../ui/options.js"></script>
-<script src="../../render/upscale.js"></script>
-<script src="../../render/weather.js"></script>
-<script src="../../render/view3d.js"></script>
-<script src="../../ui/skin.js"></script>
-<script src="../../ui/menu.js"></script>
-<script src="../../input/pad.js"></script>
+<script src="../../lib/clock.js?v=20261225k"></script>
+<script src="../../ui/options.js?v=20261225k"></script>
+<script src="../../render/upscale.js?v=20261225k"></script>
+<script src="../../render/weather.js?v=20261225k"></script>
+<script src="../../render/view3d.js?v=20261225k"></script>
+<script src="../../ui/skin.js?v=20261225k"></script>
+<script src="../../ui/menu.js?v=20261225k"></script>
+<script src="../../input/pad.js?v=20261225k"></script>
 <script src="../feel.js"></script>
 <script src="../sfx.js"></script>
 <script src="../frommap.js"></script>
@@ -403,7 +403,7 @@ addEventListener('keyup',e=>keys[e.code]=false);
 function pick(i,quiet){P.spell=i;for(const s of document.querySelectorAll('.slot'))s.classList.toggle('on',+s.dataset.s===i);if(!quiet)say(SPELLS[i].name+(SPELLS[i].melee?' (close combat)':SPELLS[i].cost?' ('+SPELLS[i].cost+' mana)':' (free)'),1.2);}
 for(const s of document.querySelectorAll('.slot'))s.onclick=()=>pick(+s.dataset.s);
 const cv=renderer.domElement;
-cv.addEventListener('mousedown',()=>{if(document.pointerLockElement!==cv){try{cv.requestPointerLock();}catch(e){}}firing=true;});
+cv.addEventListener('mousedown',e=>{if(e.button)return;if(document.pointerLockElement!==cv){try{cv.requestPointerLock();}catch(e){}}firing=true;});
 addEventListener('mouseup',()=>firing=false);
 /* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
 RabPad.setup({game:'ascension',title:'Rabblings Ascension',menus:['#over'],touch:{sel:'#touch',display:'flex'},active:()=>running,
@@ -419,12 +419,13 @@ $('padbtn').onclick=()=>RabPad.openSetup();
 /* the Rabblings badge and menu (ui/menu.js). While it is open the game's clock and sounds stand still */
 let soundOn=true,volume=.6;{const k=RabOptions.store('ascension').get('sound',{})||{};soundOn=k.on!==false;volume=typeof k.volume==='number'?k.volume:.6;}
 const setSound=()=>{sfx.volume(soundOn?volume:0);RabOptions.store('ascension').set('sound',{on:soundOn,volume});};sfx.volume(soundOn?volume:0);
-const still=()=>{for(const k in keys)keys[k]=false;firing=false;};
-const RMENU=RabMenu.create({game:'ascension',title:'Rabblings Ascension',how:HOW,fade:true,corner:'tl',
+let held0=false;const still=()=>{for(const k in keys)keys[k]=false;firing=false;};
+const RMENU=RabMenu.create({game:'ascension',title:'Rabblings Ascension',how:HOW,fade:true,
  settings:[...LOOK.rows,{id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>soundOn,set:v=>{soundOn=v;setSound();}},
   {id:'vol',tab:'sound',label:'Volume',type:'range',min:0,max:1,step:.05,def:.6,get:()=>volume,set:v=>{volume=v;setSound();}}],
- pause(){still();try{document.exitPointerLock();}catch(e){}RabClock.pause();sfx.hold(true);},resume(){still();RabClock.resume();sfx.hold(false);},
- leave(){(parent!==window?parent:window).location.href=new URL('../../index.html',location.href).href;}});
+ cancel(){$('map').style.display='none';},
+ pause(){held0=document.pointerLockElement===cv;still();try{document.exitPointerLock();}catch(e){}RabClock.pause();sfx.hold(true);},resume(){still();RabClock.resume();sfx.hold(false);if(held0)try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}},
+ leave(){if(parent!==window){parent.postMessage({type:'menu'},location.origin);return;}location.href=new URL('../../index.html',location.href).href;}});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==cv)return;P.yaw-=e.movementX*.0024;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0024));});
 addEventListener('wheel',e=>pick((P.spell+(e.deltaY>0?1:SLOTS-1))%SLOTS));
 let drag=null;   /* follow the finger that started the look, so a thumb on a move button does not get in the way */
