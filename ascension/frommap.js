@@ -15,8 +15,8 @@
 'use strict';
 const UNIT=32;
 /* the pictures a room can name, and the floor a surface's name stands for */
-const PICS=['KCRACK','KBRICK','KOVEN','KDIRT','KCARVE','KLAVA'];
-const FLOOR=[[/lava/i,'KLAVA'],[/oven|iron|metal/i,'KOVEN'],[/brick/i,'KBRICK'],[/carved|tile|marble/i,'KCARVE'],[/dirt|earth|mud|grass/i,'KDIRT']];
+const PICS=['KCRACK','KBRICK','KOVEN','KDIRT','KCARVE','KLAVA','KASH','KMOUTH','KDOOR','KGATE','KIRON','KROOF'];
+const FLOOR=[[/lava/i,'KLAVA'],[/oven|iron|metal/i,'KIRON'],[/brick/i,'KBRICK'],[/carved|tile|marble/i,'KCARVE'],[/ash|cinder|dirt|earth|mud|grass/i,'KASH']];
 const floorPic=n=>{for(const [re,p] of FLOOR)if(re.test(n||''))return p;return 'KCRACK';};
 const pic=(v,d)=>PICS.includes(String(v||'').toUpperCase())?String(v).toUpperCase():d;
 /* who and what a thing's name places (the numbers are our own, as in the demo map) */
@@ -33,7 +33,7 @@ function level(m){
   const vertices=D.points.map(p=>({x:p[0]*gx,y:(h-p[1])*gx}));
   const R=D.rooms,idx=new Map(R.map((r,i)=>[r.id,i]));
   const lava=r=>/lava/i.test((surf[r.surface]||{}).name||'');
-  const sectors=R.map(r=>{const door=r.moves==='door';return {floor:r.floor*gz,ceil:door?r.floor*gz:r.ceiling*gz,floorTex:floorPic((surf[r.surface]||{}).name),ceilTex:r.sky?'F_SKY1':pic(r.roof,'KDIRT'),
+  const sectors=R.map(r=>{const door=r.moves==='door';return {floor:r.floor*gz,ceil:door?r.floor*gz:r.ceiling*gz,floorTex:floorPic((surf[r.surface]||{}).name),ceilTex:r.sky?'F_SKY1':pic(r.roof,'KROOF'),
     light:Number.isFinite(+r.light)?Math.max(0,Math.min(255,+r.light)):176,special:GLOW[r.glow]||0,tag:0};});
   const wall=i=>pic(R[i].wall,'KBRICK');
   /* every side, walked so that its own room is on the right */
@@ -44,7 +44,7 @@ function level(m){
      from room to room. A feature picture (the oven mouths) is not wallpaper: it is one row standing at the floor people
      walk on, a whole number of mouths to each straight wall, with plain brick under and over; low rooms, short walls,
      steps and lintels get plain brick. A door's face is the one place a feature picture is used whole. (ours) */
-  const FEATURE={KOVEN:{plain:'KBRICK',wide:224,tall:224}},plain=p=>FEATURE[p]?FEATURE[p].plain:p;
+  const FEATURE={KOVEN:{plain:'KBRICK',row:'KMOUTH',wide:288,tall:288}},plain=p=>FEATURE[p]?FEATURE[p].plain:p;
   const beside=R.map(()=>new Set());for(const [k,r1] of dir){const [a,b]=k.split('>'),r2=dir.get(b+'>'+a);if(r2!==undefined&&r2!==r1)beside[r1].add(r2);}
   const baseOf=i=>{const fl=sectors[i].floor;if(!lava(R[i]))return fl;const up=[...beside[i]].filter(o=>!lava(R[o])&&sectors[o].floor>fl&&R[o].moves!=='lift').map(o=>sectors[o].floor);return up.length?Math.min(...up):fl;};
   const solid=(a,b)=>!dir.has(b+'>'+a)||(D.walls||{})[a<b?a+'-'+b:b+'-'+a]==='wall';
@@ -57,17 +57,20 @@ function level(m){
   /* rooms that move: the pictures on their faces ride with them, and are not laid by where the wall stands */
   const moves=new Set();R.forEach((r,i)=>{if(['door','lift','crusher'].includes(r.moves))moves.add(i);});for(const t of D.triggers||[])for(const d of t.does||[])if(d.act==='floor'||d.act==='ceiling')for(const id of d.rooms||[])if(idx.has(id))moves.add(idx.get(id));
   const ride=(d,a,b)=>{const A=vertices[a],B=vertices[b],len=Math.hypot(B.x-A.x,B.y-A.y)||1;d.world=false;d.xoff=(A.x*(B.x-A.x)+A.y*(B.y-A.y))/len;};
-  const sides=[],lines=[],blocks=[],done=new Set();
+  const sides=[],lines=[],blocks=[],leaves=[],done=new Set();
   const side=(sec,o,a,b)=>{const d={xoff:0,yoff:0,upper:'-',lower:'-',middle:'-',sector:sec,world:true,base:0};
     if(o<0){const w=wall(sec),F=FEATURE[w],run=runs.get(a+'>'+b);d.middle=plain(w);
-      if(F&&run){const base=baseOf(sec),n=Math.round(run.total/F.wide);if(n>=1&&run.total>=F.wide*.55&&sectors[sec].ceil-base>=F.tall*.7)d.band={pic:w,base,fit:[run.off/run.total*n,(run.off+run.len)/run.total*n]};}}
-    else if(R[o].moves==='door'){d.upper=pic(R[o].wall,'KOVEN');d.lower=plain(wall(o));d.world=false;d.center=true;}   /* the door's face: its picture whole, centred, riding with the door */
-    else{d.upper=plain(wall(sec));d.lower=plain(wall(o));if(moves.has(sec)||moves.has(o))ride(d,a,b);}sides.push(d);return sides.length-1;};
+      if(F&&run){const base=baseOf(sec),n=Math.round(run.total/F.wide);if(n>=1&&run.total>=F.wide*.55&&sectors[sec].ceil-base>=F.tall*.55)d.band={pic:F.row,base,fit:[run.off/run.total*n,(run.off+run.len)/run.total*n]};}
+      if(!d.band&&d.middle==='KBRICK'&&!lava(R[sec])&&!moves.has(sec)&&sectors[sec].ceil-sectors[sec].floor>=96)d.foot='KFOOT';}   /* blackened blocks and drifted ash where a plain brick wall meets the floor */
+    else if(R[o].moves==='door'&&R[o].hidden){d.upper=plain(wall(sec));d.lower=plain(wall(o));ride(d,a,b);}   /* a door made to look like the wall it is in */
+    else if(R[o].moves==='door'){d.upper=R[o].held?'KGATE':'KDOOR';d.lower=plain(wall(o));d.world=false;d.center=true;}   /* the door's face: its picture whole, centred, riding with the door */
+    else{d.upper=plain(wall(sec));d.lower=plain(wall(o));if(d.lower==='KBRICK'&&R[o].moves!=='crusher')d.lip='KRISER';if(moves.has(sec)||moves.has(o))ride(d,a,b);}sides.push(d);return sides.length-1;};
   for(const [k,r1] of dir){const [a,b]=k.split('>').map(Number);if(done.has(k))continue;done.add(k);const back=b+'>'+a,r2=dir.has(back)?dir.get(back):-1;
     if(r2<0||r2===r1){lines.push({v1:a,v2:b,flags:1,special:0,tag:0,front:side(r1,-1,a,b),back:-1});continue;}
     done.add(back);const kind=(D.walls||{})[a<b?a+'-'+b:b+'-'+a]||'open',A=vertices[a],B=vertices[b];
     if(kind==='wall'){lines.push({v1:a,v2:b,flags:1,special:0,tag:0,front:side(r1,-1,a,b),back:-1},{v1:b,v2:a,flags:1,special:0,tag:0,front:side(r2,-1,b,a),back:-1});blocks.push({x1:A.x,y1:A.y,x2:B.x,y2:B.y,solid:true});continue;}
     const f=side(r1,r2,a,b),bk=side(r2,r1,b,a);
+    if(kind==='door')leaves.push({x1:A.x,y1:A.y,x2:B.x,y2:B.y,a:r1,b:r2,lo:Math.max(sectors[r1].floor,sectors[r2].floor),hi:Math.min(sectors[r1].ceil,sectors[r2].ceil)});   /* a side marked Door: a door leaf standing in the opening, opened by using it */
     if(kind==='rail'){sides[f].middle='KRAIL';ride(sides[f],a,b);lines.push({v1:a,v2:b,flags:4|1|16,special:0,tag:0,front:f,back:bk});blocks.push({x1:A.x,y1:A.y,x2:B.x,y2:B.y,solid:false});}
     else lines.push({v1:a,v2:b,flags:4,special:0,tag:0,front:f,back:bk});}
   const map={name:m.name||'A map',format:'rabblings',game:'rabblings',vertices,sectors,sides,lines,things:[],warnings:[]};
@@ -89,14 +92,37 @@ function level(m){
     for(const d of t.does||[]){const e={act:d.act,sectors:(d.rooms||[]).map(x=>idx.get(x)).filter(x=>x!==undefined),after:+d.after||0,group:d.group||'',text:d.text||'',speed:+d.speed||0};
       if(d.to!==undefined)e.to=d.act==='light'?+d.to:+d.to*gz;if(d.act==='floor'||d.act==='ceiling')for(const s of e.sectors)moving.add(s);q.does.push(e);}
     triggers.push(q);}
-  const hex=c=>/^#[0-9a-f]{6}$/i.test(c||''),md=D.mood&&typeof D.mood==='object'?D.mood:{},mood={};if(hex(md.fog))mood.fog=md.fog;if(+md.far>=8&&+md.far<=400)mood.far=+md.far;if(md.storm)mood.storm=true;if(Array.isArray(md.sky)&&md.sky.length>=2&&md.sky.every(hex))mood.sky=md.sky.slice(0,4);
-  const info={map,things,start,parts,triggers,blocks,mood:Object.keys(mood).length?mood:null,
+  const hex=c=>/^#[0-9a-f]{6}$/i.test(c||''),md=D.mood&&typeof D.mood==='object'?D.mood:{},mood={};if(hex(md.fog))mood.fog=md.fog;if(+md.far>=8&&+md.far<=400)mood.far=+md.far;if(md.storm)mood.storm=true;if(md.sky==='kiln')mood.sky='kiln';else if(Array.isArray(md.sky)&&md.sky.length>=2&&md.sky.every(hex))mood.sky=md.sky.slice(0,4);
+  const info={map,things,start,parts,triggers,blocks,leaves:leaves.filter(d=>d.hi-d.lo>=40),mood:Object.keys(mood).length?mood:null,
     actions:moving.size?[{action:'floor',trigger:'none',sectors:[...moving],line:-1}]:[],
     sectors:R.map((r,i)=>({index:i,secret:!!r.secret,damage:lava(r)?5:0,light:'steady',surface:lava(r)?'lava':'solid',sky:!!r.sky,floorSky:false,name:r.name||''})),
     report:{name:map.name,format:'rabblings',game:'rabblings',rooms:R.length,walls:lines.length,enemies:things.filter(t=>t.role==='enemy').length,
       warnings:left.length?[left.length+(left.length===1?' thing was':' things were')+' left out, because Ascension does not know '+(left.length===1?'it':'them')+': '+[...new Set(left)].slice(0,6).join(', ')+'.']:[]}};
   return {map,info};}
 
-const api={level,THINGS,PICS,UNIT,floorPic};
+/* What the map editor's Check tab says about a map meant for Ascension: check(map, start) -> [{bad, text, x, y}].
+   start is the game's start if it is on this map ({x, y, dx, dy} in squares), or null. bad: the map cannot be played or
+   finished as it stands. x, y: the square to show, when the note is about one place. */
+const NAMES={monsters:['gnawling','hollowed','kilnborn','cinderling','weaveleech','bloatmaw','tallyman','warden','kilnking'],take:['crystal','mana','health','shrine','ward-stone red','ward-stone yellow','ward-stone blue'],use:['lever'],other:['brazier','rift']};
+function check(m,start){const out=[],D=m&&m.drawn,add=(bad,text,t)=>out.push(Object.assign({bad,text},t?{x:t.x,y:t.y}:null));
+  if(!D||!D.rooms||!D.rooms.length){add(true,'There are no rooms yet. Pick Draw and click corner after corner to make one.');return out;}
+  const inside=(l,x,y)=>{let c=false;for(let i=0,j=l.length-1;i<l.length;j=i++){const a=D.points[l[i]],b=D.points[l[j]];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
+  const roomAt=(x,y)=>D.rooms.findIndex(r=>inside(r.pts,x,y)&&!(r.holes||[]).some(h=>inside(h,x,y)));
+  const at=t=>roomAt(t.x+.5+(t.dx||0),t.y+.5+(t.dy||0));
+  if(!start)add(true,'The start is not on this map. Pick Start and click inside a room.');else if(at(start)<0)add(true,'The start is not inside a room. Pick Start and click inside one.',start);
+  const T=((m.storeys||[])[0]||{}).things||[],known=[],ids=new Set(),groups=new Set();let rifts=0,crystals=0;
+  for(const t of T){if(t.kind==='start'||t.kind==='place'||t.kind==='sign')continue;const n=String(t.name||'').toLowerCase(),k=ALIAS[n]||n;
+    if(!THINGS[k]){add(false,'"'+(t.name||t.kind)+'" is not something Ascension knows, so the game leaves it out. Select it and choose another.',t);continue;}
+    if(at(t)<0){add(false,'A '+k+' is outside every room. Move it into one.',t);continue;}
+    known.push(k);if(k==='rift')rifts++;if(k==='crystal')crystals++;const d=t.data||{};if(d.id)ids.add(d.id);if(d.group&&THINGS[k]<21010)groups.add(d.group);}
+  if(!rifts)add(true,'There is no rift, so the map cannot be finished. Pick Things and place a rift where the map should end.');
+  if(rifts>1)add(false,'There are '+rifts+' rifts. Any one of them ends the map.');
+  if(crystals>5)add(false,'There are '+crystals+' crystals. The game counts five.');
+  for(const t of D.triggers||[]){const nm=t.name?'"'+t.name+'"':'Something that happens';
+    if((t.when==='use'||t.when==='take')&&t.thing&&!ids.has(t.thing))add(false,nm+' waits for a thing called "'+t.thing+'", and nothing on the map has that trigger name.');
+    if(t.when==='clear'&&t.group&&!groups.has(t.group))add(false,nm+' waits for the group "'+t.group+'" to be beaten, and no monster is in that group.');
+    for(const d of t.does||[])if((d.act==='summon'||d.act==='wake')&&d.group&&!groups.has(d.group))add(false,nm+' calls the group "'+d.group+'", and no monster is in that group.');}
+  return out;}
+const api={level,check,NAMES,THINGS,PICS,UNIT,floorPic};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAscMap=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -6,7 +6,7 @@ let fails=0,n=0;const ok=(c,w)=>{n++;if(!c){fails++;console.log('FAILED: '+w);}}
 // ---- a small map made here: two rooms, a door between, a railing, a thin wall, a lift, a crusher, a trigger ----
 const m=E.newMap('Test',20,12);m.grid=2;m.step=.25;const rect=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d]];
 const add=(id,p,o)=>{const r=Dr.addRoom(m,p,Object.assign({id,floor:0,ceiling:12},o));if(r.error)throw new Error(id+': '+r.error);return r.room;};
-add('a',rect(2,2,6,6),{light:200,wall:'KOVEN',glow:'flicker'});add('door',rect(6,3,7,5),{moves:'door',key:'red'});add('b',rect(7,2,11,6),{sky:true,secret:true});
+add('a',rect(2,2,6,6),{light:200,wall:'KOVEN',glow:'flicker',ceiling:30});add('door',rect(6,3,7,5),{moves:'door',key:'red'});add('b',rect(7,2,11,6),{sky:true,secret:true});
 add('lift',rect(11,3,13,5),{moves:'lift',low:-6,speed:2});add('lava',rect(13,2,17,6),{floor:-6,surface:3});add('crush',rect(7,6,9,8),{moves:'crusher'});add('c',rect(7,8,11,10),{});
 add('thin',rect(2,6,6,10),{});
 const P=m.drawn.points,side=(x0,y0,x1,y1)=>Dr.sides(m).list.find(s=>{const a=P[s.a],b=P[s.b];return (a[0]===x0&&a[1]===y0&&b[0]===x1&&b[1]===y1)||(a[0]===x1&&a[1]===y1&&b[0]===x0&&b[1]===y0);});
@@ -21,7 +21,7 @@ const file=JSON.parse(JSON.stringify(E.mapFile(game,m))),L=F.level(file),M=L.map
 ok(M.sectors.length===8&&M.format==='rabblings','every drawn room is a room of the level');
 const sec=id=>m.drawn.rooms.findIndex(r=>r.id===id);
 ok(M.vertices[m.drawn.rooms[0].pts[0]].x===2*64&&M.vertices[m.drawn.rooms[0].pts[0]].y===(12-2)*64,'a square is 64 units, and north is up');
-ok(M.sectors[sec('a')].ceil===96&&M.sectors[sec('lava')].floor===-48,'a step is 8 units');
+ok(M.sectors[sec('a')].ceil===240&&M.sectors[sec('lava')].floor===-48,'a step is 8 units');
 ok(M.sectors[sec('door')].ceil===M.sectors[sec('door')].floor&&I.parts.find(p=>p.s===sec('door')).open===96&&I.parts.find(p=>p.s===sec('door')).key==='red','a door starts shut and remembers how high it opens and what it needs');
 ok(I.parts.find(p=>p.s===sec('lift')).low===-48&&I.parts.find(p=>p.s===sec('crush')).low===8&&I.parts.length===3,'a lift knows its low end, a crusher stops just above the floor');
 ok(M.sectors[sec('b')].ceilTex==='F_SKY1'&&I.sectors[sec('b')].sky&&I.sectors[sec('b')].secret,'sky and secret rooms are marked');
@@ -32,7 +32,8 @@ ok(loops.every((l,i)=>l.every(q=>{let a=0;for(let k=0,j=q.length-1;k<q.length;j=
 ok(I.blocks.length===2&&I.blocks.filter(b=>b.solid).length===1,'a thin wall and a railing are both sides nobody crosses; only the wall stops a spell');
 ok(M.lines.filter(l=>l.back<0&&[l.v1,l.v2].every(v=>M.vertices[v].y===(12-6)*64&&M.vertices[v].x>=128&&M.vertices[v].x<=384)).length===2,'a thin wall is a wall on both its faces');
 ok(M.lines.some(l=>l.back>=0&&M.sides[l.front].middle==='KRAIL'&&(l.flags&1)),'a railing is drawn as one');
-ok(M.sides.some(s=>s.sector===sec('a')&&s.upper==='KBRICK'===false&&s.upper==='KOVEN'),'the face of a door is its own picture');
+ok(M.sides.some(s=>s.sector===sec('a')&&s.upper==='KDOOR'&&s.center),'the face of a door is the door picture, centred');
+ok(M.sides.some(s=>s.band&&s.band.pic==='KMOUTH'&&s.middle==='KBRICK')&&M.sides.some(s=>s.foot==='KFOOT')&&M.sides.some(s=>s.lip==='KRISER'),'oven walls get a row of mouths, plain brick walls a foot, steps a lip');
 const tr=I.triggers[0];ok(tr.sector===sec('b')&&tr.does[0].to===32&&tr.does[0].after===1&&tr.does[0].sectors[0]===sec('c')&&tr.does[2].to===40,'a trigger names its rooms by number; heights are in units and light is left as it is');
 ok(I.actions.length===1&&[sec('door'),sec('lift'),sec('crush'),sec('c')].every(s=>I.actions[0].sectors.includes(s))&&!I.actions[0].sectors.includes(sec('a')),'every room that can move is listed, so the game keeps it as its own piece');
 ok(I.things.length===4&&I.things[0].away&&I.things[0].group==='g'&&I.things[1].ambush&&I.things[1].x===(8.75)*64&&I.things[1].y===(12-3.25)*64,'things keep their spot, their group and how they start; a thing nobody knows is left out');

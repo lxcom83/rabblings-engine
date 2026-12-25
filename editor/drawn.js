@@ -220,7 +220,7 @@ function check(m,startRoom){const out=[];if(!has(m))return out;const D=m.drawn,W
   D.rooms.forEach((r,i)=>{if(!got.has(i)&&r.ceiling>r.floor&&!r.moves)out.push({bad:false,room:i,text:name(r,i)+' cannot be reached from the start.'});});return out;}
 
 // ---------- in a map file: y counts up from the south there, as everything else in a map file does ----------
-const EXTRA=['name','light','sky','wall','roof','moves','low','key','held','glow','secret','speed'];
+const EXTRA=['name','light','sky','wall','roof','moves','low','key','held','hidden','glow','secret','speed'];
 /* What can happen in a map, in the words the editor shows. when: what sets it off. act: what it does. */
 const TRIGGER={when:{enter:'Someone walks into a room',use:'Someone uses a thing',take:'Someone takes a thing',clear:'A group of monsters is beaten'},
   act:{open:'Open doors',shut:'Shut doors',floor:'Move floors to a height',ceiling:'Move ceilings to a height',summon:'Bring in a group of monsters',wake:'Wake a group of monsters',say:'Show some words',light:'Set the light',quake:'Shake the ground',stop:'Stop a lift or crusher'}};
@@ -236,7 +236,7 @@ function cleanTriggers(D,list){const ids=new Set(D.rooms.map(r=>r.id)),out=[],st
       q.does.push(e);}
     if(q.does.length)out.push(q);}
   return out;}
-function cleanMood(o){if(!o||typeof o!=='object')return null;const q={};if(/^#[0-9a-f]{6}$/i.test(o.fog||''))q.fog=o.fog.toLowerCase();if(Number.isFinite(+o.far)&&+o.far>=8&&+o.far<=400)q.far=+o.far;if(o.storm)q.storm=true;if(Array.isArray(o.sky)&&o.sky.length>=2&&o.sky.every(c=>/^#[0-9a-f]{6}$/i.test(c)))q.sky=o.sky.slice(0,4).map(c=>c.toLowerCase());return Object.keys(q).length?q:null;}        // moves: a door, lift or floor that a game moves, so the checker leaves it be
+function cleanMood(o){if(!o||typeof o!=='object')return null;const q={};if(/^#[0-9a-f]{6}$/i.test(o.fog||''))q.fog=o.fog.toLowerCase();if(Number.isFinite(+o.far)&&+o.far>=8&&+o.far<=400)q.far=+o.far;if(o.storm)q.storm=true;if(o.sky==='kiln')q.sky='kiln';else if(Array.isArray(o.sky)&&o.sky.length>=2&&o.sky.every(c=>/^#[0-9a-f]{6}$/i.test(c)))q.sky=o.sky.slice(0,4).map(c=>c.toLowerCase());return Object.keys(q).length?q:null;}        // moves: a door, lift or floor that a game moves, so the checker leaves it be
 function write(m){if(!has(m))return null;const D=m.drawn,h=m.size[1],n=v=>+(+v).toFixed(4);
   const o={points:D.points.map(p=>n(p[0])+' '+n(h-p[1])),rooms:D.rooms.map(r=>{const q={id:r.id,corners:r.pts.join(' '),floor:n(r.floor),ceiling:n(r.ceiling),surface:r.surface};if(r.holes&&r.holes.length)q.holes=r.holes.map(l=>l.join(' '));for(const k of EXTRA)if(r[k]!=null&&r[k]!==''&&r[k]!==false)q[k]=r[k];return q;})};
   const w=Object.keys(D.walls).map(k=>k.replace('-',' ')+' '+D.walls[k]);if(w.length)o.walls=w;const t=cleanTriggers(D,D.triggers);if(t.length)o.triggers=t;const md=cleanMood(D.mood);if(md)o.mood=md;return o;}
