@@ -259,11 +259,15 @@ function checkMaps(P,art){const out=[],known=new Set(creatures(art)),byId=new Ma
       // a map out of a game has many rooms nobody is meant to reach (ledges, windows, lifts at rest, ornaments): one line for them all
       if(cut.length>5)l=l.filter(q=>!cut.includes(q)).concat({...cut[0],text:cut.length+' drawn rooms cannot be reached from the start. In a map from a game that is usual: ledges, windows, lifts and ornaments are all rooms.'});
       for(const q of l){const c=q.room>=0&&m.drawn.rooms[q.room]?Dr().middle(m,q.room):Dr().middle(m,0);   /* a note about no one room is shown at the first */out.push({bad:q.bad,text:q.text,map:m.id,s:0,x:Math.max(0,Math.min(m.size[0]-1,Math.floor(c[0]))),y:Math.max(0,Math.min(m.size[1]-1,Math.floor(c[1]))),room:q.room});}}
+    /* a map meant for Ascension is also checked by Ascension's own rules: a start in a room, a rift to end at, nothing the game does not know */
+    if(m.game==='ascension'){const A=root.RabAscMap||(typeof require!=='undefined'?require('../ascension/frommap.js'):null);if(A&&A.check)for(const q of A.check(m,sm===m?P.start:null))out.push({bad:q.bad,text:q.text,map:m.id,s:0,x:q.x,y:q.y,asc:true});}
     if(lost.length){const [,s,c]=lost[0],w=m.size[0],n=lost.map(q=>'"'+q[0].replace(/^./,v=>v.toUpperCase())+'"');out.push({bad:false,text:'Nobody can get to '+(n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0])+'. Build stairs or a ladder that can be reached from the start.',map:m.id,s,x:c[0]%w,y:c[0]/w|0,cells:c});}
     for(let d=0;d<4;d++){const to=m.links[SIDES[d]];if(!to)continue;if(!byId.has(to)){add(true,'The '+SIDES[d]+' edge leads to a map that is not in the game.',m,0,undefined,undefined,'Clear it',()=>{m.links[SIDES[d]]='';});continue;}
       let open=false;const n=d%2?m.size[1]:m.size[0];for(let k=0;k<n&&!open;k++){const x=d===1?m.size[0]-1:d===3?0:k,y=d===0?0:d===2?m.size[1]-1:k;open=!solid(m,0,x,y)&&canStep(m,0,x,y,d,{gates:true});}
       if(!open)add(false,'The '+SIDES[d]+' edge leads to "'+byId.get(to).name+'", but it is walled off all the way along.',m,0,d===1?m.size[0]-1:d===3?0:n>>1,d===0?0:d===2?m.size[1]-1:n>>1,'Open a way through',()=>openEdge(P,m,d));}}
-  return out.sort((a,b)=>b.bad-a.bad);}
+  /* an Ascension map has no squares to stand on: the notes about squares say nothing true of it, and the game's own check covers the same ground */
+  const asc=new Set(P.maps.filter(m=>m.game==='ascension').map(m=>m.id));
+  return out.filter(q=>!asc.has(q.map)||q.asc||q.room!==undefined).sort((a,b)=>b.bad-a.bad);}
 // a gap in the outer wall on both maps, as near the middle as there is floor on both sides
 function openEdge(P,m,d){const to=P.maps.find(q=>q.id===m.links[SIDES[d]]),n=d%2?m.size[1]:m.size[0],back=(d+2)%4;const ks=[...Array(n).keys()].sort((a,b)=>Math.abs(a-(n>>1))-Math.abs(b-(n>>1)));
   for(const k of ks){const x=d===1?m.size[0]-1:d===3?0:k,y=d===0?0:d===2?m.size[1]-1:k;if(solid(m,0,x,y))continue;const [ax,ay]=arrive(m,to,d,x,y);if(solid(to,0,ax,ay))continue;setEdge(m,0,x,y,d,'.');if(to.links[SIDES[back]]===m.id)setEdge(to,0,ax,ay,back,'.');return true;}return false;}

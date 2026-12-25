@@ -13,7 +13,7 @@ function room(id,pts,props){const r=Dr.addRoom(m,pts,Object.assign({id,surface:S
 const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
 const things=m.storeys[0].things;
 function thing(px,py,kind,name,data){const x=Math.floor(px),y=Math.floor(py);things.push(Object.assign({x,y,dx:+(px-x-.5).toFixed(4),dy:+(py-y-.5).toFixed(4),kind,name},data?{data}:{}));}
-const mon=(px,py,name,data)=>thing(px,py,'monster',name,data),prop=(px,py,name,data)=>thing(px,py,name==='brazier'?'lamp':'prop',name,data);
+const mon=(px,py,name,data)=>thing(px,py,'monster',name,data),prop=(px,py,name,data)=>thing(px,py,'prop',name,data);
 const T=[];const trig=(name,when,what,does)=>T.push(Object.assign({id:'t'+(T.length+1),name,when,does},when==='enter'?{room:what}:when==='clear'?{group:what}:{thing:what}));
 
 // ---------- 1. the arrival cave: quiet, a brazier either side, mana before the first fight ----------

@@ -17,7 +17,7 @@ const UNIT=32;
 /* the pictures a room can name, and the floor a surface's name stands for */
 const PICS=['KCRACK','KBRICK','KOVEN','KDIRT','KCARVE','KLAVA','KASH','KMOUTH','KDOOR','KGATE','KIRON','KROOF'];
 const FLOOR=[[/lava/i,'KLAVA'],[/oven|iron|metal/i,'KIRON'],[/brick/i,'KBRICK'],[/carved|tile|marble/i,'KCARVE'],[/ash|cinder|dirt|earth|mud|grass/i,'KASH']];
-const floorPic=n=>{for(const [re,p] of FLOOR)if(re.test(n||''))return p;return 'KCRACK';};
+const floorPic=n=>{for(const [re,p] of FLOOR)if(re.test(n||''))return p;return /crack/i.test(n||'')?'KCRACK':'KBRICK';};
 const pic=(v,d)=>PICS.includes(String(v||'').toUpperCase())?String(v).toUpperCase():d;
 /* who and what a thing's name places (the numbers are our own, as in the demo map) */
 const THINGS={gnawling:21001,kilnborn:21002,cinderling:21003,warden:21004,weaveleech:21005,tallyman:21006,kilnking:21007,hollowed:21008,bloatmaw:21009,

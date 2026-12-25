@@ -231,6 +231,8 @@ const BODY=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]
 const leafGap=(d,x,y)=>{const vx=d.x2-d.x1,vy=d.y2-d.y1,t=Math.max(0,Math.min(1,((x-d.x1)*vx+(y-d.y1)*vy)/(d.len*d.len||1)));return Math.hypot(x-d.x1-vx*t,y-d.y1-vy*t);};
 function openLeaf(d){if(!d.want)sfx.play('door',{x:d.x,y:d.y,gap:.15});d.want=1;d.hold=4;}
 function stepLeaves(dt){for(const d of LEAVES){const c=(lv.roomLight(d.a)+lv.roomLight(d.b))/2;d.mat.color.setRGB(c,c,c);
+  /* the picture is a copy made before the file had come in: show it once it has */
+  if(!d.shown&&d.mat.map){const src=art.material('KDOOR').map,im=src&&src.image;if(im&&(im.complete===undefined||(im.complete&&im.naturalWidth))){d.mat.map.image=im;d.mat.map.needsUpdate=true;d.shown=true;}}
   if(d.want&&d.open>=1){d.hold-=dt;if(d.hold<=0){const under=(P.alive&&leafGap(d,P.x,P.y)<P.r+14)||foes.some(f=>!f.dead&&leafGap(d,f.x,f.y)<f.r+14);if(under)d.hold=1;else{d.want=0;sfx.play('shut',{x:d.x,y:d.y,gap:.1});}}}
   const to=d.want?1:0;if(d.open!==to){d.open=Math.max(0,Math.min(1,d.open+(to?1:-1)*dt/.55));d.mesh.position.y=d.y0+d.open*(d.h-6)*S;d.block.off=d.open>.6;}}}
 function someoneIn(s){if(P.alive)for(const [ox,oy] of BODY)if(sec(P.x+ox*P.r,P.y+oy*P.r)===s)return true;for(const f of foes)if(!f.dead&&sec(f.x,f.y)===s)return true;return false;}

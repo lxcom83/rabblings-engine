@@ -140,7 +140,7 @@ with sync_playwright() as p:
     check(pg.evaluate('!editor.player.lit&&!editor.player.V.looks.on'), 'Play: and L puts it back'); pg.keyboard.press('Escape'); check(not errs, 'Light: no page errors %s' % errs[:3])
 
     # the three large maps, and a phone
-    for i, name in enumerate(['roa2', 'xeen', 'thunder']):
+    for i, name in enumerate(['roa2', 'xeen', 'thunder'], 1):   # the first card is Cinderfall, whose Play opens the game itself (tests/editor_ascension_page.py)
         pg, errs = page(); pg.click('#demos button >> nth=%d' % i); pg.wait_for_timeout(900); shot(pg, 'a-' + name); pg.click('#v3'); pg.wait_for_timeout(1200); shot(pg, 'a-' + name + '-3d'); pg.click('#playb'); pg.wait_for_timeout(900)
         check(pg.is_visible('#play') and not errs, name + ': plan, 3D and play %s' % errs[:2]); shot(pg, 'a-' + name + '-play')
     pg, errs = page(390, 780, has_touch=True, is_mobile=True); shot(pg, 'b-phone-files'); pg.tap('#newp'); pg.wait_for_timeout(200); tool(pg, 'thing'); pg.touchscreen.tap(*xy(pg, 5.5, 5.5)); pg.wait_for_timeout(150); check(len(things(pg)) == 1, 'Phone: a tap places a thing'); shot(pg, 'b-phone')
