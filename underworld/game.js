@@ -196,7 +196,12 @@ class Game{
     if(c.use==='wand'){const s=this.kids(o).find(k=>k.id===288);if(s){if(s.quality<=0){o.id+=4;this.say(this.t1(uw2?139:125));this.ui.changed('inv');return true;}s.quality--;}}
     if(o.spoiled){this.P.poison=Math.min(20,(this.P.poison|0)+10);this.ui.changed('stats');}else if(e&&e.spell)this.effect(e.spell,{free:true});else this.say(this.t1(uw2?146:132));
     return c.use==='potion'?this.consume(o):true;}
-  toggleLight(o){const l=this.R.light.get(o.id);if(!l)return false;if(!this.has(o)){if(l.on){o.id=l.other;this.ui.changed('things');return true;}return this.take(o);}
+  /* the first game lights a light only where it gives light, on a shoulder or in a hand: Use on a torch lying on the floor says
+     "Lights may only be used if equipped." and leaves it there (DOSBox, level 1: the torch at 26, 12); Classic does the same, in the
+     pack too; the Rabblings view keeps ours' help (takes it up, or lights it in the pack) */
+  toggleLight(o){const l=this.R.light.get(o.id);if(!l)return false;
+    if(!this.G.uw2&&!l.on&&this.ui.classic&&this.ui.classic()&&!LIGHT_SLOTS.some(k=>this.P.wear[k]===o)){this.say(this.t1(123));return false;}
+    if(!this.has(o)){if(l.on){o.id=l.other;this.ui.changed('things');return true;}return this.take(o);}
     if(!l.on&&o.quality<=0&&l.minutes){this.say(this.t1(this.G.uw2?138:124));return false;}
     if(this.count(o)>1){const one=this.split(o,1);one.id=l.other;this.give(one);}else o.id=l.other;this.ui.changed('inv');return true;}
   runeIn(o){const P=this.P,k=RUNES[o.id-232];if(!this.all().some(x=>x.id===143)){if(!this.has(o))return this.take(o);this.say('You need a rune bag to keep the stones in.');return false;}

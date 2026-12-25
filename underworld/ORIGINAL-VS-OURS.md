@@ -419,6 +419,7 @@ From 22.5, 9.4 facing north, looking down two steps (play/i/ch_*.png; ours k/ous
 | Get the cheese (a giant rat beside it, attitude 1) | "a giant rat is angered by your action." | "a rat is annoyed by your action." | Fixed: the nearest onlooker is named and its new mood gives the word (angered, annoyed, notes) |
 | Use on the empty floor | "You cannot use that." | not tried | - |
 | Use on food on the floor (the rat's meat; the loaf at 3, 34 with no owner, from 3.56, 34.05 facing south) | nothing happens and nothing is said; the hunger in the save after is unchanged (192) | eaten: "The piece of cheese tasted pretty good." | Fixed in Classic: food and drink are used only from the pack; the Rabblings view still eats from the floor (a Rabblings improvement) |
+| Use on a torch on the floor (26, 12, from 26.85, 12.69 facing west) | "Lights may only be used if equipped." and it stays there | taken up into the pack, no words | Fixed in Classic: a light is lit only on a shoulder or in a hand, else those words (in the pack too, not checked in the original); the Rabblings view keeps taking it up |
 
 ## What was not compared
 
