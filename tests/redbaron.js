@@ -64,6 +64,8 @@ else{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'));const p3
    const M=PL.model(S[36]),c=PL.ceiling(M),p=FL.mk(S[36],c+400,PL.perf(M,c+400).vy);for(let i=0;i<120*60;i++)p.step(1/120,FL.pilot(p,{speed:PL.perf(M,c+400).vy}),()=>0);
    check(c>5000&&c<7500&&p.pos.y<c+400,'the Camel\'s ceiling is '+Math.round(c/.3048)+' ft, and above it, it sinks');
    check(S[36].roll>S[23].roll&&S[0].roll<S[36].roll*.6&&S[10].yaw>S[36].yaw*1.5,'the Camel rolls faster than the Spad VII, the wing-warping Eindecker slowest, and the Dr.I has the most rudder');
+   {const O=F.flightSpecs(D('Acspecs.dat'),D('FMPARAMS.DAT'),rb),f=PL.perf(PL.model(O[36]),0);check(!O[36].gyro&&Math.round(O[36].weight)===1219&&Math.abs(f.top/PL.MPH-112)<.5&&Math.abs(f.climb/PL.FPM-1181)<15,'the older files give the Camel too, fitted to their own figures (112 mph, 1,181 ft/min)');
+    check(F.flightSpecs(D('Acspecs.dat'),null,rb)[36].top===112,'and with no flight model file the planes still have their speeds and climb');}
    {let seed=5;const R0=Math.random;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};let crashed=0,stalled=0,runs=0;
     for(const [me,foes] of [[36,[15,8]],[15,[36,27]],[23,[10,6]],[37,[0,16]]])for(const k of ['weave','circle','dive']){const r=FL.fight(S[me],foes.map(i=>S[i]),FL.scripts[k],120);crashed+=r.crashed;stalled+=r.stalled;runs++;}
     Math.random=R0;check(crashed===0&&stalled/runs<.08,'the game\'s planes with enemy pilots: '+runs+' fights, none flown into the ground, stalled '+(stalled/runs*100).toFixed(1)+'% of the time');}}

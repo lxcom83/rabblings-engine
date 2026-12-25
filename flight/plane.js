@@ -96,7 +96,8 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
     if(V>.5)d.copy(vel).multiplyScalar(1/V);else d.copy(fwd);
     const vf=vel.dot(fwd),vu=vel.dot(up),vr=vel.dot(right);
     const alpha=V>.5?Math.atan2(-vu,vf)+M.inc:M.inc,beta=V>.5?Math.asin(clamp(vr/V,-1,1)):0;
-    const x=alpha/M.as,cl=liftOf(x,Math.PI/2/M.as),nl=qn*cl,deep=clamp((Math.abs(x)-1)/.5,0,1);   /* deep: how far past the stall */
+    /* (the wing never gives more than a fifth over what the frame is built for) */
+    const x=alpha/M.as,cl0=liftOf(x,Math.PI/2/M.as),cl=Math.abs(qn*cl0)>M.gl*1.2?M.gl*1.2/qn*Math.sign(cl0):cl0,nl=qn*cl,deep=clamp((Math.abs(x)-1)/.5,0,1);   /* deep: how far past the stall */
     l.copy(up).addScaledVector(d,-up.dot(d));if(l.lengthSq()<1e-6)l.copy(up);l.normalize();
     rp.copy(right).addScaledVector(d,-right.dot(d));if(rp.lengthSq()<1e-6)rp.copy(right);rp.normalize();
     const ctrl=Math.min(1,Ve/M.vc),stab=clamp(Ve/M.vc,.08,1.3);
@@ -111,7 +112,8 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
       /* what the pilot asks of the wing: hands off, enough to hold the path (more in a bank, so a banked plane turns level) */
       const cg=Math.sqrt(Math.max(0,1-d.y*d.y));t1.set(0,1,0).addScaledVector(d,-d.y);const cphi=cg>.05?l.dot(t1)/cg:1;
       const need=cg>.05?Math.max(0,cg-thrust*fwd.dot(t1)/(cg*G)):cg;   /* less the engine's own share of the holding up */
-      const n0=cphi>0?Math.min(2.8,need/Math.max(cphi,.05)):2.8*need*clamp(1+cphi/.3,0,1);
+      /* well past its top speed the plane is out of trim and the nose rises by itself */
+      const fast=.8*clamp(Ve*Ve/(M.vmax*M.vmax)-1.15,0,2),n0=(cphi>0?Math.min(2.8,need/Math.max(cphi,.05)):2.8*need*clamp(1+cphi/.3,0,1))+fast;
       /* as the speed changes, the angle that holds the path changes with it at once (the pilot's hand, not a lag) */
       const xt=n0<=qn*.985?angleFor(n0/Math.max(qn,.01)):NaN,ff=xt===xt&&trim===trim?clamp((xt-trim)*M.as,-.02,.02):0;trim=xt;
       const want=clamp(n0+V*stick.p*1.25*M.kp*ctrl/G,-.5*M.gl,M.gl);
