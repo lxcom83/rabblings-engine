@@ -8,6 +8,7 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 | `plane.js` | One plane in the air and on the ground: thrust from the engine's power, drag, the drag of lift in turns, thin air and a ceiling, the stall and a dropping wing, a rotary engine's gyroscope and twist, rudder and slip, take-off, landing and crashing | `RabFlyPlane` |
 | `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke; AI pilots on any side (pursuit of the nearest enemy, bursts, breaking away, keeping station on a leader, flying a route, rear gunners, balloons on their cables), won or lost | `RabFlyFight` |
 | `mission.js` | A mission's game-neutral parts: ground targets that take damage (boxes, strengths), rounds and bombs on them, flak, fires and smoke, each plane's tally | `RabFlyMission` |
+| `fx.js` | Smoke, fire, gun flashes, sparks and ground bursts read from a fight's state (two instanced draws for all of it), a soft shadow under a low plane, a propeller's blur disc | `RabFlyFx` |
 | `controls.js` | The stick, rudder, throttle and trigger from keys, a gamepad and touch buttons, and Free move | `RabFlyControls` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
 | `land.js` | A big map's ground in pieces: every picture in one atlas, pieces finer near the plane (a game's finer levels, where it has them) and coarser far off, out-of-sight pieces not drawn, and the height under any point | `RabFlyLand` |
