@@ -28,7 +28,8 @@
 const OPTS=[{k:'ground',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain and drifting cloud shadows over the game\'s own ground pictures.'},
             {k:'sky',name:'Sky',c:'Plain',r:'Sun and clouds',why:'A sun, clouds and sunlit hills, with haze that thickens to the horizon.'},
             {k:'planes',name:'Planes',c:'Original',r:'Shaded',why:'Smooth light and sheen on the planes, soft shadows below them and a blurred propeller.'},
-            {k:'effects',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'}];
+            {k:'effects',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'},
+            {k:'screens',name:'Title',c:'Original',r:'Painted',why:'A painted Rabblings title picture after the game\'s own title.'}];
 const FL=root.RabFlyLook||require('../flight/look.js');
 let HOW=null,dirty=true,BTN=null;const label=()=>{if(BTN)BTN.label();};
 const forced=(()=>{try{return new URLSearchParams(root.location.search).get('look');}catch(e){return null;}})();
@@ -70,7 +71,7 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
   S.renderer=renderer;
   const sky=on('sky'),ground=on('ground'),want=(sky?'s':'')+(ground?'g':'');
   ATM.keepFog(scene);
-  if(want!==S.state||dirty){S.state=want;dirty=false;
+  if(want!==S.state||dirty){S.state=want;dirty=false;SKY.label();
     if(ground&&!S.rab)S.rab=groundMaterial(THREE,land,S.U,S.CAM);land.setMaterial(ground?S.rab:S.classic);
     if(sky)ATM.ensure(S,THREE,land);
     ATM.show(S,sky);
@@ -84,11 +85,23 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
    the sunlight comes from, the sunlight raised to the panorama's sun, the haze drawn towards its horizon, and a cloud layer above */
 function art(S,THREE,scene,camera,dt,L){if(!ART||!root.document)return;
   if(!S.dome){S.dome=ART.dome(THREE);S.clouds=ART.cloudLayer(THREE);S.land.group.add(S.dome,S.clouds);}
-  const ok=S.dome.userData.ready();S.dome.visible=ok;S.clouds.visible=ok;if(S.sky)S.sky.mesh.visible=!ok;if(!ok)return;
-  const {sun}=lightsOf(scene);if(sun){const p=sun.position,az=Math.atan2(p.z,p.x),c=Math.cos(ART.SUN_UP);sun.position.set(Math.cos(az)*c,Math.sin(ART.SUN_UP),Math.sin(az)*c).multiplyScalar(1000);
-    S.dome.userData.turn([sun.position.x,sun.position.y,sun.position.z]);}
-  const f=scene.fog;if(f&&f.isFogExp2){const H=ART.HORIZON;f.color.setRGB(H[0],H[1],H[2]);if(f.color.convertSRGBToLinear)f.color.convertSRGBToLinear();}
-  S.clouds.userData.update(camera,dt,f?f.color:null);}
+  const o=S.dome.userData.use(SKY.get()),ok=!!o;S.dome.visible=ok;S.clouds.visible=ok;if(S.sky)S.sky.mesh.visible=!ok;if(!ok)return;
+  const {sun,hemi}=lightsOf(scene),up=o.up*Math.PI/180;
+  if(sun){const p=sun.position,az=Math.atan2(p.z,p.x),c=Math.cos(up);sun.position.set(Math.cos(az)*c,Math.sin(up),Math.sin(az)*c).multiplyScalar(1000);
+    S.dome.userData.turn([sun.position.x,sun.position.y,sun.position.z]);sun.color.setRGB(o.sun[0],o.sun[1],o.sun[2]);sun.intensity*=o.power;}
+  if(hemi){hemi.intensity*=o.ambient;if(o.sun[2]<.5)hemi.color.lerp(new THREE.Color(o.horizon[0],o.horizon[1],o.horizon[2]),.35);}
+  const f=scene.fog;if(f&&f.isFogExp2){const H=o.horizon;f.color.setRGB(H[0],H[1],H[2]);if(f.color.convertSRGBToLinear)f.color.convertSRGBToLinear();}
+  S.clouds.userData.style(o);S.clouds.userData.update(camera,dt,f?f.color:null);}
+
+/* ---------- the sky's weather (Rabblings sky): Clear, Overcast or Evening, kept in the game's settings; a Sky button in the air ---------- */
+const SKY=(()=>{const KEEP=root.RabOptions&&root.RabOptions.store?root.RabOptions.store('redbaron3d'):null,ALL=['clear','overcast','evening'],NAME={clear:'Clear',overcast:'Overcast',evening:'Evening'};
+  let v=(()=>{try{const q=new URLSearchParams(root.location.search).get('sky');if(ALL.includes(q))return q;}catch(e){}const k=KEEP?KEEP.get('weather','clear'):'clear';return ALL.includes(k)?k:'clear';})();
+  const label=()=>{const b=root.document&&document.getElementById('skyb');if(b){b.textContent=NAME[v];b.hidden=!on('sky');}};
+  const next=()=>{v=ALL[(ALL.indexOf(v)+1)%ALL.length];if(KEEP)KEEP.set('weather',v);label();};
+  if(root.document){const add=()=>{const bar=document.getElementById('flybar');if(!bar||document.getElementById('skyb'))return;const b=document.createElement('button');b.id='skyb';
+      b.title='The weather in the Rabblings sky: Clear, Overcast or Evening. Press to change.';b.onclick=next;bar.append(b);label();};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();}
+  return {get:()=>v,set(x){if(ALL.includes(x)){v=x;if(KEEP)KEEP.set('weather',v);label();}},next,label,ALL};})();
 
 /* ---------- Quality: High or Low ---------- */
 const QQ=FL.quality('redbaron3d');let QUALITY=QQ.get();
@@ -120,6 +133,6 @@ const toggle=()=>{if(BTN)BTN.toggle();};
 if(root.document&&HOW)BTN=FL.buttons(HOW,{title:'The look: Classic is the game as it was. Rabblings adds ground detail, a sun, clouds, haze, shaded planes, fire and smoke. Press to change (L, outside the cockpit).',
   quality:{get:()=>QUALITY,set:q=>{QQ.set(q);QUALITY=QQ.get();}},qtitle:'Quality. High: sharpest picture, buildings far off, shadows. Low: quicker on phones and older computers.',
   can:()=>!(root.RabRBPit&&root.RabRBPit.active)&&lands.some(L=>L.land.group.visible&&L.land.group.parent)});
-const api={get how(){return HOW;},OPTS,frame,detail,toggle,lands,get quality(){return QUALITY;},set quality(q){setQuality(q);},get fx(){return FX;},planes:PL};
+const api={get how(){return HOW;},on,sky:SKY,OPTS,frame,detail,toggle,lands,get quality(){return QUALITY;},set quality(q){setQuality(q);},get fx(){return FX;},planes:PL};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBLook=api;
 })(typeof window!=='undefined'?window:globalThis);

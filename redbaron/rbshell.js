@@ -85,6 +85,14 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
       let n=0;while(shown<want&&n++<4)show();if(shown<want&&n>=4)shown=want;   /* never more than four a tick: a slow machine drops frames, not time */
       if(shown>=total&&now>=total*ms+hold*1000){stopFilm();return;}requestAnimationFrame(tick);};
     show();requestAnimationFrame(tick);});}
+  /* the Rabblings title (the look's Title option, Painted): one of our own paintings (redbaron/art/), the game's name over it */
+  const ART_BASE=(()=>{try{const x=[...document.scripts].find(s=>/rbshell\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'art/';})();
+  function painted(secs){const L=root.RabRBLook;if(!L||!L.on||!L.on('screens'))return null;
+    return new Promise(done=>{const im=el('img','position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1',{alt:''}),t=el('div','position:absolute;left:0;right:0;top:6%;z-index:2;text-align:center;font:bold clamp(34px,7vw,92px) "Times New Roman",Times,serif;color:#f1d28a;letter-spacing:.06em;text-shadow:0 3px 0 #3a210c,0 0 24px rgba(0,0,0,.7);pointer-events:none',{textContent:'Red Baron'});
+      let shownAt=0;const P={done:()=>{im.remove();t.remove();layer.hidden=col.hidden=false;done(true);}};
+      im.onload=()=>{if(playing!==P)return;shownAt=performance.now();setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);};
+      im.onerror=()=>{if(playing===P)stopFilm();};im.addEventListener('pointerdown',skip);
+      im.src=ART_BASE+'title-'+'abcd'[Math.floor(Math.random()*4)]+'.jpg';S.append(im,t);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;playing=P;});}
   async function still(name,palName,secs){const b=vol.get(name),p=pal(palName);if(!b||!p)return;const pic=RB().bitmap(b);
     return new Promise(done=>{draw(sc,pic,p);S.hidden=false;skipB.hidden=false;layer.hidden=col.hidden=true;const P={done:()=>{layer.hidden=col.hidden=false;done(true);}};playing=P;setTimeout(()=>{if(playing===P)stopFilm();},secs*1000);});}
 
@@ -153,7 +161,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
 
   /* ---- the start: the films, the title, the menu ---- */
   S.hidden=false;
-  if(films()){for(const n of FILMS.start)await film(n);await still('title.bmp','title.pal',4);}
+  if(films()){for(const n of FILMS.start)await film(n);await still('title.bmp','title.pal',4);await painted(5);}
   await room();
   return {menu,film,leave,get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
 

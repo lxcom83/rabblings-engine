@@ -7,18 +7,24 @@
      RabFlyArt.MEAN                 each ground picture's mean colour (sRGB 0..1), so a picture can lend its detail to the game's own
                                      colour without changing that colour on average
      RabFlyArt.groundGLSL           the fragment code that works the pictures into the game's ground colour (see rblook.js)
-     RabFlyArt.dome(THREE)          the sky picture (a panorama made to wrap round) on a dome around the camera;
+     RabFlyArt.SKIES                the skies, clear, overcast and evening: each panorama's file, where its sun stands (sunU across,
+                                     up in degrees), its horizon colour (sRGB 0..1) and the light, cloud colour, cover and height to go with it
+     RabFlyArt.dome(THREE)          a sky picture (a panorama made to wrap round) on a dome around the camera:
+                                     dome.userData.use(name) -> that sky's settings once its picture is in (loaded on first use);
                                      dome.userData.turn(sunDir) turns it so its sun stands where the game's sunlight comes from
-     RabFlyArt.SUN_UP               how high the panorama's sun stands (radians), for the sunlight to match
-     RabFlyArt.HORIZON              the panorama's colour at the horizon (sRGB 0..1), for the haze
-     RabFlyArt.cloudLayer(THREE)    a layer of drifting cloud high over the map: layer.userData.update(camera, dt, fogColour) */
+     RabFlyArt.cloudLayer(THREE)    a layer of drifting cloud over the map: layer.userData.update(camera, dt, fogColour),
+                                     layer.userData.style(sky settings) */
 (function(root){
 'use strict';
 const BASE=(()=>{try{const s=root.document&&document.currentScript&&document.currentScript.src;if(s)return s.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'flight/art/';})();
-const FILES={grass:'grass.jpg',fields:'fields.jpg',forest:'forest.jpg',mud:'mud.jpg',water:'water.jpg',grain:'grain.jpg',sky:'sky-clear.jpg',cloud:'cloud-layer.jpg'};
+const FILES={grass:'grass.jpg',fields:'fields.jpg',forest:'forest.jpg',mud:'mud.jpg',water:'water.jpg',grain:'grain.jpg',cloud:'cloud-layer.jpg'};
+/* the skies: each panorama's sun (across, 0..1, and how high in degrees), its horizon colour, and how the day's light goes with it */
+const SKIES={clear:{file:'sky-clear.jpg',sunU:.543,up:36.1,horizon:[183,194,204],sun:[1,.97,.9],power:1,ambient:1,cloud:[1,1,1],cover:1,height:2300},
+  overcast:{file:'sky-overcast.jpg',sunU:.601,up:47.9,horizon:[147,154,159],sun:[.9,.92,.95],power:.38,ambient:.95,cloud:[.72,.74,.78],cover:1.6,height:1700},
+  evening:{file:'sky-evening.jpg',sunU:.501,up:7,horizon:[151,109,74],sun:[1,.6,.32],power:.85,ambient:.62,cloud:[1,.74,.55],cover:.8,height:2600}};
+for(const k in SKIES)SKIES[k].horizon=SKIES[k].horizon.map(v=>v/255);
 const MEAN={grass:[82,93,46],fields:[115,106,72],forest:[48,59,36],mud:[92,80,64],water:[82,96,87]};
 for(const k in MEAN)MEAN[k]=MEAN[k].map(v=>v/255);
-const SUN_UP=35.5*Math.PI/180,SUN_U=.545,HORIZON=[183/255,194/255,203/255];
 let T=null;
 function textures(THREE){if(T)return T;const fns=[];let left=Object.keys(FILES).length,bad=false;
   T={ready:false,onReady(fn){if(T.ready)fn(T);else fns.push(fn);}};
@@ -26,8 +32,12 @@ function textures(THREE){if(T)return T;const fns=[];let left=Object.keys(FILES).
   const L=new THREE.TextureLoader();
   for(const [k,f] of Object.entries(FILES)){T[k]=L.load(BASE+f,()=>{if(--left===0&&!bad){T.ready=true;for(const fn of fns.splice(0))fn(T);}},undefined,()=>{bad=true;});
     const t=T[k];t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;}
-  T.sky.wrapT=THREE.ClampToEdgeWrapping;
   return T;}
+const SK={};
+function sky(THREE,name){if(SK[name])return SK[name];const o=SKIES[name]||SKIES.clear,R={ready:false,fns:[],o};SK[name]=R;
+  if(!THREE.TextureLoader||!root.document)return R;
+  R.tex=new THREE.TextureLoader().load(BASE+o.file,()=>{R.ready=true;for(const fn of R.fns.splice(0))fn(R);});R.tex.wrapS=THREE.RepeatWrapping;R.tex.wrapT=THREE.ClampToEdgeWrapping;
+  if('encoding' in R.tex&&THREE.sRGBEncoding)R.tex.encoding=THREE.sRGBEncoding;return R;}
 
 /* the game's colour col (linear) at world place p: what it looks like is kept (a field stays a field where the game put it), and the
    picture whose colour it is closest to lends it its detail near the plane, the fields picture further off */
@@ -52,29 +62,31 @@ vec3 rabArt(vec3 col,vec2 p,float dist,float t){
   return col*clamp(r,vec3(.25),vec3(2.2));}`;
 
 const VERT='varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}';
-function dome(THREE){const t=textures(THREE),u={uSky:{value:t.sky},uTurn:{value:0},uShow:{value:t.ready?1:0}};t.onReady(()=>{u.uShow.value=1;});
+function dome(THREE){const u={uSky:{value:null},uTurn:{value:0},uShow:{value:0}};let cur=null,sunU=.5;
   const FRAG=`varying vec3 d;uniform sampler2D uSky;uniform float uTurn,uShow;
 void main(){vec3 r=normalize(d);float a=atan(r.z,r.x)/6.2831853+.5+uTurn,v=.5+asin(clamp(r.y,-1.,1.))/3.1415927;
  vec4 c=texture2D(uSky,vec2(fract(a),clamp(v,.002,.998)));if(uShow<.5)discard;gl_FragColor=c;}`;
   const m=new THREE.Mesh(new THREE.SphereGeometry(1,48,24),new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:u,side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false}));
   m.frustumCulled=false;m.renderOrder=-999;m.name='rab-sky-art';m.userData.noShadow=true;
-  m.userData.ready=()=>u.uShow.value>.5;
-  m.userData.turn=dir=>{const az=Math.atan2(dir[2],dir[0])/(2*Math.PI)+.5;u.uTurn.value=SUN_U-az;};
+  /* use(name): show that sky once its picture is in (the last one stays up meanwhile); -> its settings, or null before any is in */
+  m.userData.use=name=>{const R=sky(THREE,name);if(cur!==R){const take=()=>{if(m.userData.want===R){cur=R;u.uSky.value=R.tex;sunU=R.o.sunU;u.uShow.value=1;}};m.userData.want=R;if(R.ready)take();else R.fns.push(take);}return cur?cur.o:null;};
+  m.userData.turn=dir=>{const az=Math.atan2(dir[2],dir[0])/(2*Math.PI)+.5;u.uTurn.value=sunU-az;};
   return m;}
 
-function cloudLayer(THREE,o={}){const t=textures(THREE),H=o.height||2300,R=o.reach||46000,u={uC:{value:t.cloud},uOff:{value:new THREE.Vector2()},uCam:{value:new THREE.Vector3()},uFog:{value:new THREE.Color(.8,.83,.86)},uShow:{value:t.ready?1:0},uR:{value:R},uTile:{value:o.tile||7000}};
+function cloudLayer(THREE,o={}){const t=textures(THREE),H=o.height||2300,R=o.reach||46000,u={uC:{value:t.cloud},uOff:{value:new THREE.Vector2()},uCam:{value:new THREE.Vector3()},uFog:{value:new THREE.Color(.8,.83,.86)},uShow:{value:t.ready?1:0},uR:{value:R},uTile:{value:o.tile||7000},uTint:{value:new THREE.Color(1,1,1)},uCover:{value:1}};
   t.onReady(()=>{u.uShow.value=1;});
   const g=new THREE.PlaneGeometry(2*R,2*R,1,1);g.rotateX(-Math.PI/2);
   const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,
     vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`varying vec3 vW;uniform sampler2D uC;uniform vec2 uOff;uniform vec3 uCam,uFog;uniform float uShow,uR,uTile;
-void main(){if(uShow<.5)discard;vec3 c=texture2D(uC,vW.xz/uTile+uOff).rgb;float a=smoothstep(.12,.55,dot(c,vec3(.33)));
- float d=length(vW.xz-uCam.xz),fade=1.-smoothstep(uR*.45,uR,d);vec3 col=mix(c*1.05,pow(uFog,vec3(.4545)),smoothstep(0.,uR*.9,d)*.85);
+    fragmentShader:`varying vec3 vW;uniform sampler2D uC;uniform vec2 uOff;uniform vec3 uCam,uFog;uniform float uShow,uR,uTile,uCover;uniform vec3 uTint;
+void main(){if(uShow<.5)discard;vec3 c=texture2D(uC,vW.xz/uTile+uOff).rgb;float a=clamp(smoothstep(.12,.55,dot(c,vec3(.33)))*uCover,0.,1.);c*=uTint;
+ float d=length(vW.xz-uCam.xz),fade=(1.-smoothstep(uR*.45,uR,d))*mix(.25,1.,smoothstep(60.,420.,abs(uCam.y-vW.y)));vec3 col=mix(c*1.05,pow(uFog,vec3(.4545)),smoothstep(0.,uR*.9,d)*.85);
  if(uCam.y>vW.y)col*=1.05;else col*=mix(.82,1.,a);gl_FragColor=vec4(col,a*fade*.92);}`});
   const m=new THREE.Mesh(g,mat);m.position.y=H;m.renderOrder=5;m.frustumCulled=false;m.name='rab-clouds-art';m.userData.noShadow=true;
   m.userData.update=(camera,dt,fog)=>{m.position.x=camera.position.x;m.position.z=camera.position.z;u.uCam.value.copy(camera.position);u.uOff.value.x+=dt*.0016;u.uOff.value.y+=dt*.0009;if(fog)u.uFog.value.copy(fog);};
+  m.userData.style=o=>{if(!o)return;m.position.y=o.height;u.uTint.value.setRGB(o.cloud[0],o.cloud[1],o.cloud[2]);u.uCover.value=o.cover;};
   return m;}
 
-const api={textures,MEAN,groundGLSL,dome,cloudLayer,SUN_UP,HORIZON,BASE};
+const api={textures,sky,SKIES,MEAN,groundGLSL,dome,cloudLayer,BASE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyArt=api;
 })(typeof window!=='undefined'?window:globalThis);
