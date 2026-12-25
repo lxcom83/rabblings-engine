@@ -947,7 +947,7 @@ class Game{
       const d=this.dist(n);if(!m||d>14)continue;if(n.cool>0)n.cool-=dt;
       if(n.poisoned>0){n.poisonT=(n.poisonT||0)+dt;if(n.poisonT>1.5){n.poisonT=0;n.poisoned-=2;this.wound(n,3);if(n.act==='dying')continue;}}
       if(n.held>0){n.held-=dt;n.act='idle';continue;}
-      if(n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
+      if(n.swing!==undefined){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing!==undefined){n.tick-=C.creature_tick;this.fightTick(n,m);}this.fightMove(n,m,dt);/* it keeps the walk its last fighting step set all through the swing (see fightMotion) */if(n.swing!==undefined||n.t<.7)continue;n.act='ready';n.t=0;}   /* a swing under way runs to its blow (first game) */
       if(n.cast){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.cast){n.tick-=C.creature_tick;this.castTick(n,m);}if(n.cast)continue;}   /* a spell or throw under way runs on wherever you go (UW2.EXE 0x1AE03) */
       if(/^attack/.test(n.act)){if(n.t>.7){n.act='ready';n.t=0;}continue;}
       const hostile=n.npc.attitude===0||n.npc.goal===5||n.npc.goal===9;n.look=(n.look||0)-dt;
@@ -969,22 +969,18 @@ class Game{
            debugger, the level 7 gazer at 39, 2 (fine 4, 2) and you at 39.5, 3.5 are 10 eighths apart, which is NOT under 10, so it
            does not bite; ours' unrounded distance had it at 9.5 and biting */
         const d8=Math.hypot(Math.floor(P.x*8)-Math.floor(n.fx*8),Math.floor(P.y*8)-Math.floor(n.fy*8))/8;
-        if(d8<reach&&Math.abs(n.fz-P.z)<.9){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightTick(n,m);
-              /* at its standing distance (7 to 9 eighths) a creature does not stand stock still: each turn a roll of 0-63 under its
-                 dexterity (table byte 6) sends it a slow step in one of the eight directions, picked at random (UW.EXE 0x1990A; the
-                 walk's speed 1, where backing off and closing in are 2). That is how the level 7 gazer drifts from 9 eighths out to
-                 10, where it can neither bite nor launch */
-              const rw=this.craw(n);n.shuf=rw&&rnd(64)<rw[6]?rnd(8)*Math.PI/4:undefined;
-              /* speed 1 is 47 256ths of a square a second (0x2B5DC), 0.37 of an eighth in a turn; the original keeps a creature's
-                 place in whole eighths and rounds each move at random (0x2B7EA), so the step is a whole eighth 37 times in 100 */
-              n.shufGo=n.shuf!==undefined&&rnd(1000)<367;}}else n.shuf=undefined;if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';/* the second game (UW2.EXE 0x19131-0x191ED): nearer than 7 eighths of a square it backs off, further than 9 it closes in */
-          /* the first game the same (UW.EXE 0x19814, 0x198D9) */if(n.swing!==undefined);else if(d8<.875){tx=n.fx*2-P.x;ty=n.fy*2-P.y;go=.4;}else if(d8>1.125){tx=P.x;ty=P.y;go=.4;}else if(n.shuf!==undefined&&n.shufGo){n.shufGo=false;tx=n.fx+Math.sin(n.shuf);ty=n.fy+Math.cos(n.shuf);go=.2;jump=.125;}}
+        /* the fighting step, both games (UW.EXE the attack goal 0x19541 and the step 0x197AF; UW2.EXE 0x18ED2, 0x190F7): taken when
+           the two are under 10 eighths apart (squared, 0x195EA) OR stand in the same square, and less than a square apart in
+           height (z / 8 differing by under 4) unless the creature flies (table byte 0x0A bit 7). See fightMotion for the walk */
+        const rw=this.craw(n),ex=Math.floor(P.x*8)-Math.floor(n.fx*8),ey=Math.floor(P.y*8)-Math.floor(n.fy*8),e2=ex*ex+ey*ey,same=Math.floor(P.x)===Math.floor(n.fx)&&Math.floor(P.y)===Math.floor(n.fy);
+        if((d8<reach||same)&&((rw&&(rw[0x0a]&0x80))||Math.abs(Math.floor(n.fz*4)-Math.floor(P.z*4))<4)){if(n.seen){n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&n.swing===undefined){n.tick-=C.creature_tick;this.fightMotion(n,rw,e2);this.fightTick(n,m);}}else n.mvS=0;
+          if(n.swing===undefined&&!/^attack/.test(n.act))n.act='ready';this.fightMove(n,m,dt);}
         else{/* out of reach: shoot, cast, or close in (rangedTurn). Standing off, it turns toward you an eighth of a turn each turn
            (UW2.EXE 0x1A435, 0x1A22C) and keeps that heading in eighths (n.h8); a cast or throw that needs a line starts only within
            an eighth of you and leaves along it (release), so it can miss by up to an eighth; walking sets the heading afresh */
           const h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;if(n.h8===undefined)n.h8=h8(face0===undefined?n.face:face0);
           n.tick=(n.tick||0)+dt;while(n.tick>=C.creature_tick&&!n.cast){n.tick-=C.creature_tick;const df=(h8(n.face)-n.h8+8)&7;if(df)n.h8=(n.h8+(df<=4?1:7))&7;n.stand=this.rangedTurn(n,m);}
-          if(n.cast||n.stand||(n.keep===4&&d<=4)){if(!n.cast)n.act='ready';n.face=n.h8*Math.PI/4;}else{tx=n.lx;ty=n.ly;go=1;n.h8=undefined;}}}
+          n.mvS=0;if(n.keep===undefined){/* its standing distance is known before its first ranged turn, or it would walk back in for a moment */const kr=this.craw(n);n.keep=kr&&(kr[0x2d]&1)&&!(!this.G.uw2&&this.no===6&&!P.orb&&kr[9]===0x13)?4:1;}if(n.cast||n.stand||(n.keep===4&&d<=4)){if(!n.cast)n.act='ready';n.face=n.h8*Math.PI/4;}else{tx=n.lx;ty=n.ly;go=1;n.h8=undefined;}}}
       else{/* wander (wanderTurn), go to look at a noise, or stand */const still=[0,7,11,12].includes(n.npc.goal)||!m.speed;
         if(!still){if(n.wx!==undefined){n.wait=(n.wait||0)-dt;if(n.wait<=0||Math.hypot(n.wx-n.fx,n.wy-n.fy)<=.3)n.wx=undefined;else{tx=n.wx;ty=n.wy;go=.45;}}
           else{n.wt=(n.wt||0)-dt;if(n.wt<=0)this.wanderTurn(n,hostile);if(n.wgo){tx=n.fx+Math.sin(n.wh)*2;ty=n.fy+Math.cos(n.wh)*2;go=.45;}else if(n.wh!==undefined)n.face=n.wh;}}}
@@ -995,6 +991,29 @@ class Game{
         else{n.act=hostile&&n.hunting>0?'ready':'idle';n.stuck=(n.stuck||0)+1;n.bump=1;if(n.hunting>0)n.side=(n.stuck%2?1:-1)*(.8+Math.random());n.wx=undefined;const dr=hostile&&n.hunting>0&&m.intelligence>6&&this.boxes(q.x,q.y).find(b=>isDoor(b.o.id)&&b.o.id<326&&Math.hypot(b.o.tx+.5-n.fx,b.o.ty+.5-n.fy)<1.1);if(dr&&!(this.kids(dr.o).find(k=>k.id===271&&(k.flags&1)))&&!(dr.o.owner&2))this.setDoor(dr.o,true);}}
       else if(!/^attack|ready|cast|shoot/.test(n.act)||!(n.hunting>0))n.act='idle';
       const fly=m.kind==='flying',fh=this.w.floorH(n.fx,n.fy);let f=fh;/* a flier keeps the height it has (the brain creature on level 17 of the second game stays at z 48, 24 over its floor, seen in saves on DOSBox; ours held all fliers at 0.45); after you it keeps 14 z units above you (UW.EXE 0x19999). Ours' gentle bob is Rabblings only */if(fly||m.kind==='ethereal'){if(n.hov===undefined)n.hov=n.fz-fh>=.2?Math.min(n.fz-fh,3):fly?.45:0;if(n.hov>0)f=(n.hunting>0?Math.max(fh,this.P.z+14/32):fh+n.hov)+(this.ui.classic&&this.ui.classic()?0:Math.sin(n.t*2)*.08);}   /* an ethereal one (the brain creature) too, when its record has it off the floor */const br=this.boxes(n.fx,n.fy).find(b=>b.bridge&&Math.floor(n.fx)===b.x0&&Math.floor(n.fy)===b.y0&&b.z1<=n.fz+.3);const aim=br?Math.max(f,b2(br)):f;n.fz+=clamp(aim-n.fz,-4*dt,3*dt);}}
+  /* how a creature moves while it fights, both games (UW.EXE 0x19814-0x19988; UW2.EXE 0x19131-0x19210), set afresh on each
+     fighting step from the squared distance in eighths of a square and the heading toward you in eighths of a turn:
+     under 49 (7 eighths) it backs straight off at speed 2, or one time in four steps to one side (a quarter turn left or right)
+     at two thirds of its table walking speed (byte 0x0B); over 81 (9 eighths) it closes in at speed 2; between, a roll of 0-63
+     under its dexterity (byte 6) sends it at speed 1 in one of the eight directions at random, else it stands.
+     The walk is NOT stopped when a swing starts: the creature's turn (UW.EXE 0x1B384) moves it by the speed and heading its
+     record holds before anything else, so it goes on backing off, closing in or drifting all through the swing, and that is
+     what carries a creature out past 10 eighths (seen on DOSBox: the level 7 gazer drifted 2 eighths during one swing at
+     speed 1, 0.31 of an eighth a turn; in the saves it stood 10 eighths off 4 s after loading and still at 30 s). A speed of
+     1 is 41 256ths of a square a second on the level (0x2B5DC). Before: ours stood still through a swing and stepped whole
+     eighths by a roll */
+  fightMotion(n,rw,e2){const P=this.P,q=Math.PI/4,x=Math.floor(P.x*8)-Math.floor(n.fx*8),y=Math.floor(P.y*8)-Math.floor(n.fy*8),
+      /* the heading toward you in eighths of a turn, as the program works it out from the two offsets (UW.EXE 0x18302): the
+         straight headings take all that is steeper than 2 in 1, so they are wider than the diagonals */
+      h=y>2*x?(x>-2*y?(y>-2*x?0:7):(x>2*y?5:6)):(x>-2*y?(x>2*y?2:1):(y>-2*x?3:4));
+    if(e2<49){if(rnd(4)===0){n.mvA=(h+(rnd(2)*2-1)*2)*q;n.mvS=(((rw?rw[0x0b]:6)*2/3)|0)&0x7f;}else{n.mvA=(h+4)*q;n.mvS=2;}}
+    else if(e2>81){n.mvA=h*q;n.mvS=2;}
+    else if(rnd(64)<(rw?rw[6]:0)){n.mvA=rnd(8)*q;n.mvS=1;}
+    else n.mvS=0;}
+  fightMove(n,m,dt){if(!n.mvS)return;const st=n.mvS*41/256*dt,a=n.mvA,q={x:n.fx,y:n.fy,z:n.fz},fly=m.kind==='flying'||m.kind==='ethereal';
+    let ok=this.w.move(q,Math.sin(a)*st,Math.cos(a)*st,.16,Math.min(.6,Z((this.R.obj.get(n.id)||{height:16}).height)),fly?1:.3,(x,y)=>this.boxes(x,y).concat(this.near2(n,x,y)));
+    const lq=ok?this.liquid(q.x,q.y):'';if(ok&&((m.kind==='swimming')!==(lq==='water'))&&!fly)ok=false;if(ok&&lq==='lava'&&!/fire|golem/.test(m.name)&&!fly)ok=false;if(ok&&q.floor<n.fz-.6&&!fly)ok=false;
+    if(ok)this.moveNpc(n,q.x,q.y,q.floor);}
   near2(n,x,y){const out=[],P=this.P;if(Math.hypot(P.x-x,P.y-y)<1)out.push({x0:P.x-.15,x1:P.x+.15,y0:P.y-.15,y1:P.y+.15,z0:P.z,z1:P.z+.75,o:P});for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=this.w.tile(x+i,y+j);if(t)for(const o of t.list)if(o.npc&&o!==n&&o.act!=='dying'&&Math.hypot(o.fx-n.fx,o.fy-n.fy)>.2)out.push({x0:o.fx-.1,x1:o.fx+.1,y0:o.fy-.1,y1:o.fy+.1,z0:o.fz,z1:o.fz+.6,o});}return out;}
   moveNpc(n,x,y,fl){const tx=Math.floor(x),ty=Math.floor(y);if(tx!==n.tx||ty!==n.ty){const t=this.tileOf(n),i=t.list.indexOf(n);if(i>=0)t.list.splice(i,1);n.tx=tx;n.ty=ty;this.tileOf(n).list.push(n);for(const w of this.tileOf(n).list.slice())if(w.ward&&n.npc.attitude===0){this.lift(w);this.wound(n,w.ward);this.say(this.t1(this.G.uw2?260:245).trim()+'.');}}n.fx=x;n.fy=y;n.x=clamp(Math.floor((x-tx)*8),0,7);n.y=clamp(Math.floor((y-ty)*8),0,7);}
 
