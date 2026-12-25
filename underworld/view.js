@@ -118,7 +118,7 @@ class View{
     for(const [o,v] of this.objs)if(!live.has(o)){this.dropObj(o,v);this.objs.delete(o);}}
   dropObj(o,v){this.things.remove(v.g);v.g.traverse(m=>{if(m.geometry&&m.geometry!==this.plane)m.geometry.dispose();if(m.userData.own)m.material.dispose();});}
   shows(o){if(o.npc)return true;if((o.id>=384&&o.id<448)||o.id===288||o.id===271||o.id===461||o.id===462||o.id===365)return !!o.ward;return !o.invis||(o.id>=366&&o.id<368);}
-  sig(o){return o.npc?'n'+o.id:[o.id,o.tx,o.ty,o.x,o.y,o.z,o.heading,o.tex,o.owner,o.flags].join();}
+  sig(o){const h=this.g.picHold&&this.g.picHold.get(o);return o.npc?'n'+o.id:[o.id,o.tx,o.ty,o.x,o.y,o.z,o.heading,o.tex,o.owner,o.flags,h?'h'+h.id+'.'+h.flags+'.'+h.tex:''].join();}
   billboard(t,o){if(!this.plane){this.plane=this.geo({p:[-.5,0,0,.5,0,0,.5,1,0,-.5,0,0,.5,1,0,-.5,1,0],u:[0,0,1,0,1,1,0,0,1,1,0,1],s:[1,1,1,1,1,1]});}const m=new THREE.Mesh(this.plane,this.mat(t,{own:true,two:true,glow:o&&o.glow,see:o&&o.see,xf:o&&o.xf}));m.userData.own=true;m.userData.bill=true;return m;}
   setPic(m,t,flip,px){px=px||PX;m.material.uniforms.map.value=t;const d=t.userData,w=d.w/px,h=d.h/px;m.scale.set(flip?-w:w,h,1);m.userData.lift=d.hy!==undefined?-(d.h-d.hy)/px:0;m.userData.shift=d.hx!==undefined?(d.w/2-d.hx)/px:0;}
   make(o,t,tx,ty){const G=this.G,R=this.R,g=new THREE.Group(),x=tx+(o.x+.5)/8,y=ty+(o.y+.5)/8,z=o.z/32,am=this.amb(t);g.position.copy(V(x,y,z));
@@ -134,7 +134,7 @@ class View{
     const id=o.ward?232:o.id,p=this.texture('ob'+id,()=>G.gr('OBJECTS')[id]);if(!p)return null;const l=R.light.get(o.id),m=this.billboard(p,{glow:l&&l.on?.9:o.ward?.7:0});this.setPic(m,p);g.add(m);v.m=m;return v;}
   critTex(o,f){const c=this.G.crit.get(o.id-64);return this.texture('cr'+o.id+'_'+f,()=>{const p=c.frame(f);return p&&p.w?p:null;});}
   /* flat pictures on walls: heading says which way the wall lies */
-  decal(o,tx,ty,v,am){const G=this.G,big=o.id===366||o.id===367;let t,w=.25,h=.25;
+  decal(o,tx,ty,v,am){/* a used switch held at its old picture until you move (Classic, as the original) */{const h=this.g.picHold&&this.g.picHold.get(o);if(h)o=Object.assign(Object.create(o),h);}const G=this.G,big=o.id===366||o.id===367;let t,w=.25,h=.25;
     if(big){const n=this.g.L.tex.walls[o.owner];t=this.texture((G.uw2?'t':'w')+n+'d',()=>G.walls[n]);w=h=1;}
     else if(o.id===358)t=this.texture('tm'+(20+(o.tex&7)),()=>G.gr('TMOBJ')[20+(o.tex&7)]);else if(o.id===353||o.id===354){const n=(o.id===353?4:12)+(o.flags&7);t=this.texture('tm'+n,()=>G.gr('TMOBJ')[n]);}else t=this.texture('tf'+(o.id&15),()=>G.gr('TMFLAT')[o.id&15]);
     if(!t)return null;/* along the wall a small picture sits a sixteenth of a square to the right (as you face it) of (n + .5)/8: measured on DOSBox on the

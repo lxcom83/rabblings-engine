@@ -262,7 +262,9 @@ The use does work in the original: the earlier passes saw nothing because a used
 | Level 6 button (53, 19) (do-trap 40) | button flips, nothing else | the same | Matches |
 | Level 6 button (54, 18) (teleport to 52, 31) | button flips; the teleport happens only when you next walk | teleported at once | Fixed: in the first game a teleport set off by a switch waits for your next step |
 
-Not compared: switches on diagonal or high walls (level 4 (57-61, 28-34) sit 7 steps above the floor; level 5's on diagonal walls), and the picture redrawn only after a move (ours redraws at once; left as it is).
+Not compared: switches on diagonal or high walls (level 4 (57-61, 28-34) sit 7 steps above the floor; level 5's on diagonal walls).
+
+Also fixed after the coordinator's note: in Classic a used switch keeps its old picture until you next move, as the original (first game); Rabblings shows the new picture at once (a Rabblings upgrade). Level 4's variable 26 now loses 1 at each raise or lower of the pond (not below 0; the start save has 53, where that comes from was not found).
 
 ### The level 5 arrival (38, 26)
 

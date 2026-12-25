@@ -54,7 +54,7 @@ class Game{
     return L;}
   wake(o){o.fx=o.tx+(o.x+.5)/8;o.fy=o.ty+(o.y+.5)/8;o.fz=Z(o.z);o.face=o.heading*Math.PI/4;const m=this.R.mon.get(o.id);if(!o.npc.hp&&m)o.npc.hp=m.hit_points;o.npc.max=Math.max(o.npc.hp,m?m.hit_points:1);o.act='idle';o.t=Math.random()*4;o.cool=0;}
   kids(o){if(!o.kids){o.kids=[];if(!o.isq&&o.link&&!isTrap(o.id)&&!isTrig(o.id)&&this.L){const T=this.L.things,seen=new Set();for(let i=o.link;i&&!seen.has(i)&&T[i];i=T[i].next){seen.add(i);o.kids.push(T[i]);}}}return o.kids;}
-  enter(n,x,y,yaw){this.pendTp=null;const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
+  enter(n,x,y,yaw){this.pendTp=null;if(this.picHold)this.picHold.clear();const L=this.level(n);if(!L){this.ui.log('there is no level '+(n+1));return false;}
     const P=this.P,was=this.no;this.L=L;this.no=n;P.deepest=Math.max(P.deepest|0,n);this.w=L.world;P.x=x;P.y=y;if(yaw!==undefined)P.yaw=yaw;P.vz=0;P.air=false;
     const f=this.w.stand(x,y,TOP,.05,.1,9,this.boxes(x,y));P.z=f===null?this.w.floorH(x,y):this.lowFloor(x,y);this.lastTile=Math.floor(y)*64+Math.floor(x);this.shots=[];if(was!==n)this.ui.changed('level');this.see();if(this.G.uw2&&was!=null&&was!==n&&!this.conv)this.scdRun(1);return true;}
   lowFloor(x,y){const f=this.w.floorH(x,y);let best=f;for(const b of this.boxes(x,y))if(b.bridge&&b.z1<f+3&&b.z1>best&&!this.w.stand(x,y,f,.1,.7,.32,this.boxes(x,y)))best=b.z1;return best;}
@@ -163,6 +163,9 @@ class Game{
     this.setDoor(o,true);this.fire(o,uw2?[426,442]:[421]);return true;}
   setDoor(o,open){if(open===(o.id>=328))return;if(!open){const P=this.P;if(Math.floor(P.x)===o.tx&&Math.floor(P.y)===o.ty)return;o.id-=8;}else o.id+=8;o.swing=1;this.ui.sound('door');this.ui.changed('doors');if(!open&&this.G.uw2)this.fire(o,[427,443]);return true;}
   flip(o){const w=o.id>=368?this.t1((this.G.uw2?209:194)+(o.id-368)):'You move the lever.';
+    /* In the original a used switch keeps its old picture until you next move (DOSBox, level 1: the button at 49, 2). Classic does
+       the same (the page sets lazySwitch); Rabblings shows the new picture at once (a Rabblings upgrade) */
+    if(this.lazySwitch){this.picHold=this.picHold||new Map();if(!this.picHold.has(o))this.picHold.set(o,{id:o.id,flags:o.flags,tex:o.tex});}
     if(o.id===353||o.id===354){o.flags=(o.flags+1)&7;o.tex=(o.tex&~7)|o.flags;}else if(o.id>=368)o.id^=8;
     // The first game says nothing when a switch is used (checked on DOSBox: a pull chain and a button on level 1 change state and picture, and their door opens, with no line in the scroll)
     if(this.G.uw2)this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.flipping=true;try{this.fire(o,T_USE);}finally{this.flipping=false;}return true;}
@@ -366,7 +369,7 @@ class Game{
       case 5:for(const n of this.npcs())if((this.R.mon.get(n.id)||{}).race===o.owner&&this.dist(n)<9){n.npc.attitude=0;n.npc.goal=5;}break;
       case 24:{/* the bullfrog puzzle: two levers aim at a square of the pond, two more raise or lower it */const V=P.vars,f={get x(){return V[24]|0},set x(v){V[24]=v},get y(){return V[25]|0},set y(v){V[25]=v}};/* the aim is kept in variables 24 (column) and 25 (row), as the original's save shows */if(this.no!==4&&this.no!==3){this.say(this.t1(191));break;}
         /* DOSBox, level 4: the lever on the west wall (owner 2) moves the aim one square north (the original keeps it in variable 25), so owner 2 is the row and owner 3 the column */if(o.owner===2)f.y=(f.y+1)&7;else if(o.owner===3)f.x=(f.x+1)&7;else if(o.owner===4){for(let j=0;j<8;j++)for(let i=0;i<8;i++)L.tiles[(y+j)*64+x+i].floor=4;this.say(this.t1(193));}
-        else{const ox=48,oy=48,c=f.x,r=f.y;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=c+i,Y=r+j;if(X<0||Y<0||X>7||Y>7)continue;const k=L.tiles[(oy+Y)*64+ox+X];const s=(i===0&&j===0?2:1)*(o.owner?-1:1);/* owner 0 raises, owner 1 lowers (DOSBox, level 4: the upper button at 46, 47 lifts the aimed square by 2 and its neighbours by 1, the lower one drops them) */if(k.type){k.floor=clamp(k.floor+s,0,12);k.changed=true;}}}this.ui.changed('tiles');break;}
+        else{/* each raise or lower takes 1 from variable 26 (DOSBox: 53 to 52 in the start save, for either button) */V[26]=Math.max(0,(V[26]|0)-1);const ox=48,oy=48,c=f.x,r=f.y;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=c+i,Y=r+j;if(X<0||Y<0||X>7||Y>7)continue;const k=L.tiles[(oy+Y)*64+ox+X];const s=(i===0&&j===0?2:1)*(o.owner?-1:1);/* owner 0 raises, owner 1 lowers (DOSBox, level 4: the upper button at 46, 47 lifts the aimed square by 2 and its neighbours by 1, the lower one drops them) */if(k.type){k.floor=clamp(k.floor+s,0,12);k.changed=true;}}}this.ui.changed('tiles');break;}
       case 42:this.talkTo({id:127,tx:x,ty:y,npc:{whoami:25,attitude:2,goal:0,hp:1,level:1,talked:0},kids:[]});break;
       case 63:this.ui.ending('win');break;
       default:if(!this.special(o,x,y,src,d))return;}
@@ -507,7 +510,7 @@ class Game{
       if(P.air||P.z>fl+.02){const sl=this.on('slow_fall');P.air=true;P.vz-=(sl?2:M.gravity)*dt;if(sl)P.vz=Math.max(P.vz,-1);const nz=P.z+P.vz*dt;if(P.vz>0&&this.w.stand(P.x,P.y,nz,M.body_radius,M.body_height,.05,boxes(P.x,P.y))===null)P.vz=0;else P.z=nz;
         if(P.z<=fl){const v=-P.vz;P.z=fl;P.vz=0;P.air=false;const lq2=this.liquid(P.x,P.y);if(lq2==='water'&&v>2)this.ui.fx('splash',P.x,P.y,P.z);else if(v>5.2){const d=Math.round((v-5.2)*7-P.skills.acrobat/3);if(d>0)this.hurt(d,'fall');}else if(v>1.5)this.ui.sound('land');}}
       else{P.z+=(fl-P.z)*Math.min(1,16*dt);if(Math.abs(fl-P.z)<.004)P.z=fl;}}
-    this.movedLast=Math.hypot(P.x-ox,P.y-oy)>1e-4;P.walk=(P.walk||0)+Math.hypot(P.x-ox,P.y-oy);if(!P.air&&Math.floor(P.walk/.75)!==this.foot){this.foot=Math.floor(P.walk/.75);if(l>0)this.ui.sound(swim?'swim':'step');}
+    this.movedLast=Math.hypot(P.x-ox,P.y-oy)>1e-4;if(this.movedLast&&this.picHold&&this.picHold.size){this.picHold.clear();this.ui.changed('things');}P.walk=(P.walk||0)+Math.hypot(P.x-ox,P.y-oy);if(!P.air&&Math.floor(P.walk/.75)!==this.foot){this.foot=Math.floor(P.walk/.75);if(l>0)this.ui.sound(swim?'swim':'step');}
     if(lq==='lava'&&!lev){this.lavaT=(this.lavaT||0)-dt;if(this.lavaT<=0){this.lavaT=.8;const b=P.wear.feet;if(!(b&&/dragon/.test((this.R.obj.get(b.id)||{}).name||''))&&!this.G.uw2||this.G.uw2&&!this.on('fireproof'))this.hurt(this.R.survival.lava_damage,'lava');}}
     if(swim){P.swim+=dt;const S=this.R.survival;if(P.swim>S.drown_seconds+P.skills.swimming*S.drown_per_swimming){P.swim-=3;this.hurt(3,'drown');this.ui.flash('#2040c0');}}else P.swim=Math.max(0,P.swim-dt*3);
     const k=Math.floor(P.y)*64+Math.floor(P.x);if(k!==this.lastTile){const was=this.lastTile;this.lastTile=k;this.see();if(this.G.uw2&&was>=0)this.leave(was);this.tread(k);}
