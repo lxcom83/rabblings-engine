@@ -120,7 +120,7 @@ function planes(THREE,scene,land,dt,X){const shaded=on('planes'),rich=on('effect
     if(P.disc){P.disc.visible=!!spin;if(spin){for(const f of P.frames)f.visible=false;P.disc.rotation.z+=dt*37;P.disc.material.opacity=Math.min(1,.55+P.speed/160);}}
     if(FX&&shaded&&!low&&heightAt){const r=(g.userData.rbPlane.radius||400)*g.getWorldScale(new THREE.Vector3()).x;FX.shadow(g,g,r*.85,heightAt,sunDir);}}
   for(const [g,P] of PL){if(!P.used){PL.delete(g);if(P.disc){g.remove(P.disc);P.disc.geometry.dispose();P.disc.material.dispose();}}P.used=false;}
-  if(FX){FX.endShadows();FX.update(X.paused?0:dt,null,{fight:land?X.fight||null:null,heightAt,rich,paused:!!X.paused});}}
+  if(FX){FX.endShadows();/* Classic keeps the game's own puffs and nothing new */if(!rich&&X.fight)X.fight.noSmoke=false;FX.update(X.paused?0:dt,null,{fight:land&&rich?X.fight||null:null,heightAt,rich,paused:!!X.paused});}}
 
 /* a button among the flight buttons, and the L key, to change the look in the air */
 function label(){const b=root.document&&document.getElementById('lookb');if(b&&HOW)b.textContent=HOW.mode()==='c'?'Classic':HOW.mode()==='r'?'Rabblings':'Mixed';}

@@ -35,7 +35,7 @@ function create(ui){if(typeof document==='undefined'||!ui||!ui.flybar)return nul
     get briefing(){return !brief.hidden;}};
   bomb.addEventListener('click',()=>{if(cur&&!cur.over)cur.drop();});end.addEventListener('click',()=>{if(cur)cur.finish();});
   for(const m of more)m.el.addEventListener('click',()=>{if(cur&&!cur.over&&brief.hidden)m.b.act(cur);});
-  addEventListener('keydown',e=>{if(!cur)return;if(e.code==='KeyB'&&!cur.over)cur.drop();if(e.code==='Enter'&&!brief.hidden){brief.querySelector('button').click();e.preventDefault();}
+  addEventListener('keydown',e=>{if(!cur||/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||''))return;if(e.code==='KeyB'&&!cur.over)cur.drop();if(e.code==='Enter'&&!brief.hidden){brief.querySelector('button').click();e.preventDefault();}
     for(const m of more)if(m.b.key&&e.code===m.b.key&&!cur.over&&brief.hidden)m.b.act(cur);});
   return api;}
 const api={create};

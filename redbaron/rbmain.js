@@ -54,7 +54,7 @@ function hangar(){MODEL=RabRBModel.create(THREE,FILES,{pal:PAL});const sel=$('pl
  if(window.RabRBMission&&!MIS)MIS=RabRBMission.install({bar:$('bar'),flybar:$('flybar'),mission:$('mission'),again:()=>fly(),back:()=>back()});   /* missions: redbaron/rbmission.js */$('bar').hidden=false;schemes();show();mode='hangar';
  if(Q.get('fly'))fly();}
 function schemes(){const id=+$('plane').value,s=$('scheme');s.innerHTML='';const l=MODEL.schemes(id);for(const k of l){const o=document.createElement('option');o.value=k;o.textContent='Paint '+(s.options.length+1);s.append(o);}if(!l.length){const o=document.createElement('option');o.value='00';o.textContent='Paint';s.append(o);}}
-function dispose(g,maps){g.traverse(n=>{if(n.geometry)n.geometry.dispose();for(const m of [].concat(n.material||[])){if(maps&&m.map)m.map.dispose();m.dispose();}});}
+function dispose(g,maps){g.traverse(n=>{if(n.geometry)n.geometry.dispose();const L=n.userData&&n.userData.look,all=new Set([].concat(n.material||[]));if(L)for(const k of ['classic','phong','lambert'])if(L[k]&&L[k].isMaterial)all.add(L[k]);   /* every look the mesh keeps, not just the one in use */for(const m of all){if(maps&&m.map)m.map.dispose();m.dispose();}});}
 function show(){try{show1();}catch(e){console.error(e);$('hud').textContent='This plane could not be drawn.';}}
 function show1(){if(shown){hangarStage.remove(shown);dispose(shown);shown=null;}
  const id=+$('plane').value,r=MODEL.plane(id,{detail:+$('detail').value,scheme:$('scheme').value});
