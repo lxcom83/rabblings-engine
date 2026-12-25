@@ -6,6 +6,7 @@ const PX=64;                                   /* picture dots to a square */
 let CPX=80;                                    /* creatures: 80 picture dots to a square in the second game (measured on its castle guards in DOSBox: 64 drew them a fifth too big) */
 const CPX1=50;                                 /* and 50 in the first game (measured on Drog, the goblin behind bars, and the mountainmen: at 80 they were two thirds of the original's size) */
 const V=(x,y,z)=>new THREE.Vector3(x,z,-y);
+let DOOR_OPEN1=2.05;   /* how far the first game's doors open, in radians (see pose) */
 /* vD: how far a point is straight ahead of the eye (depth); vR the distance; vH the distance along the floor, which the light
    goes by (uDist 2, the default): measured on DOSBox with no light, a torch and a lantern down a long corridor, the floor-distance
    fits the original's steps at every depth (depth alone left the sides of the view too bright and the light's edge too near) */
@@ -176,9 +177,18 @@ class View{
       const u2=G.uw2,ups=u2?[-.16,0,.16]:[-.25,-.125,0,.125,.25],r=u2?.016:.015,cross=u2?[.25,.68]:[.2,.36,.52,.68],ct=u2?.035:.03;
       for(const x of ups){for(const [a,b,c,d] of [[-r,-r,r,-r],[r,-r,r,r],[r,r,-r,r],[-r,r,-r,-r]])this.quad(q,[[x+a,b,0],[x+c,d,0],[x+c,d,H],[x+a,b,H]],[[0,0],[1,0],[1,1],[0,1]],.9,am);}for(const h of cross)this.quad(q,[[-.25,0,h],[.25,0,h],[.25,0,h+ct],[-.25,0,h+ct]],[[0,0],[1,0],[1,1],[0,1]],.7,am);leaf.add(new THREE.Mesh(this.geo(q),this.mat(this.colourTex(u2?'#34343c':'#5a5870'),{two:true})));if(open)leaf.position.y=H*.86;v.lift=true;}
     else{const dt=k===7?wall:this.texture('dr'+L.tex.doors[k],()=>G.gr('DOORS')[L.tex.doors[k]]),vt=dt&&k!==7?Math.min(1,H*PX/dt.userData.h):1,uv=k===7?[[.25,z],[.75,z],[.75,z+H],[.25,z+H]]:[[0,0],[1,0],[1,vt],[0,vt]],d=k===7?th-.002:.02;
-      this.quad(q,[[0,-d,0],[.5,-d,0],[.5,-d,H],[0,-d,H]],uv,.96,am);this.quad(q,[[.5,d,0],[0,d,0],[0,d,H],[.5,d,H]],uv,.9,am);leaf.add(new THREE.Mesh(this.geo(q),this.mat(dt||this.colourTex('#6a4a2c'),{two:true})));leaf.position.x=-.25;v.swing=true;}
+      /* the first game shows the door's picture from behind as if seen through it, so its lock is at the free edge from both sides
+         (DOSBox: the door at 24, 7 from 24.5, 8.7 and from 24.5, 6.3); ours showed the same picture both ways */
+      const ub=!G.uw2&&k!==7?uv.map(([a,b])=>[1-a,b]):uv;
+      this.quad(q,[[0,-d,0],[.5,-d,0],[.5,-d,H],[0,-d,H]],ub,.96,am);this.quad(q,[[.5,d,0],[0,d,0],[0,d,H],[.5,d,H]],uv,.9,am);leaf.add(new THREE.Mesh(this.geo(q),this.mat(dt||this.colourTex('#6a4a2c'),{two:true})));
+      /* in the first game a door turns with its heading like any thing (DOSBox, level 1: heading 0 at 24, 7 hinged on its west jamb swings
+         south, heading 4 at 22, 17 hinged on its east jamb swings north, heading 6 at 57, 6 swings west, whichever side it is opened from);
+         ours drew headings 4 and 2 as 0 and 6. So a door facing 4 or 2 has its hinge on the other jamb and swings the other way */
+      v.flip=!G.uw2&&(o.heading===2||o.heading===4);leaf.position.x=v.flip?.25:-.25;v.swing=true;}
     v.leaf=leaf;v.g.add(leaf);v.turn=open?1:0;v.open=open;const was=o.shown;v.turn=o.swing&&was!==undefined?(open?0:1):open?1:0;o.shown=open;this.pose(v);return v;}
-  pose(v){if(v.lift)v.leaf.position.y=v.turn*.8125*.88;else v.leaf.rotation.y=(v.o.doordir?-1:1)*v.turn*1.48;}
+  /* an open door's leaf: the first game opens it about 120 degrees, past square, so it lies out from the wall at a slant (fitted on
+     DOSBox to three doors on level 1, headings 0, 4 and 6: best at 2.0-2.1 radians; ours had 85 degrees, nearly edge on); the second game's is left at 85 */
+  pose(v){if(v.lift)v.leaf.position.y=v.turn*.8125*.88;else v.leaf.rotation.y=(v.flip?Math.PI:0)+(v.o.doordir?-1:1)*v.turn*(this.G.uw2?1.48:DOOR_OPEN1);}
   /* ---------- flashes and flying things ---------- */
   spark(kind,x,y,z,n){const G=this.G;const id={blood:0,fire:2,lightning:5,magic:7,hit:3,splash:6,ice:5,rock:3}[kind]??3,a=G.obj.anims[id];if(!a||!a.count)return;const pic=k=>this.texture('an'+(a.start+k),()=>G.gr('ANIMO')[a.start+k]),p=pic(0);if(!p)return;const m=this.billboard(p,{glow:kind==='blood'||kind==='hit'?0:.95});this.setPic(m,p);m.position.copy(V(x,y,z-.1));this.scene.add(m);this.fx.push({m,t:0,n:a.count,pic});}
   shotPic(s){const G=this.G;if(s.picture==='object')return this.texture('ob'+s.id,()=>G.gr('OBJECTS')[s.id]);const id={fire:20,lightning:21,magic:23,ice:22}[s.picture]||20;return this.texture('ob'+id,()=>G.gr('OBJECTS')[id]);}

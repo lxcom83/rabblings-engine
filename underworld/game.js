@@ -94,7 +94,7 @@ class Game{
   describe(o){const R=this.R,c=R.obj.get(o.id)||{};
     if(o.npc){const m=this.mood(o),nm=o.npc.whoami?this.G.text.get(7,o.npc.whoami+16):'';const b=this.plain(o,1).split(' ');return this.t1(260-(-this.seeShift()))+' '+(/^[aeiou]/.test(m)?'an ':'a ')+m+' '+b.slice(1).join(' ')+(nm?' named '+nm:'')+'.';}
     let s=this.plain(o);
-    if(c.shows_quality&&c.quality_type<14&&this.count(o)===1){const w=this.G.text.get(5,c.quality_type*6+Math.min(5,Math.floor(o.quality*6/64)));if(w){const b=s.split(' ');const art=/^(a|an|the|some)$/.test(b[0]);s=(art?(b[0]==='the'||b[0]==='some'?b[0]:/^[aeiou]/.test(w)?'an':'a')+' ':'')+w+' '+(art?b.slice(1):b).join(' ');}}
+    if(c.shows_quality&&c.quality_type<14&&this.count(o)===1){const w=this.G.text.get(5,c.quality_type*6+(this.G.uw2?Math.min(5,Math.floor(o.quality*6/64)):this.qualityStep(o.quality)));if(w){const b=s.split(' ');const art=/^(a|an|the|some)$/.test(b[0]);s=(art?(b[0]==='the'||b[0]==='some'?b[0]:/^[aeiou]/.test(w)?'an':'a')+' ':'')+w+' '+(art?b.slice(1):b).join(' ');}}
     const e=(o.known||this.P.skills.lore+die(20)>22)&&!isDoor(o.id)?this.enchantOf(o):null;if(e&&e.name){o.known=true;s+=' of '+e.name;}
     if(o.id>=256&&o.id<271&&o.id!==257){const k=this.G.text.get(5,100+o.owner).trim();if(k)s+='. '+k.replace(/\.$/,'');}
     if(c.owned&&o.owner&&o.owner<30){const w=this.t1(370+o.owner);if(w)s+=' belonging to '+w;}
@@ -117,6 +117,12 @@ class Game{
   say(s){s=String(s||'').replace(/\\\w/g,'').trim();if(s)this.ui.msg(s);}
   fire(o,kinds){for(const k of this.kids(o).slice())if(kinds.includes(k.id)){this.trigger(k,o);if(!(k.flags&2)){const i=o.kids.indexOf(k);if(i>=0)o.kids.splice(i,1);}return true;}return false;}
   near(o,r){const P=this.P,x=o.fx??o.tx+(o.x+.5)/8,y=o.fy??o.ty+(o.y+.5)/8;return Math.hypot(x-P.x,y-P.y)<(r||this.R.movement.reach)*(this.on('telekinesis')?4:1);}
+  /* the first game's program writes "Use " + the thing's name + " on what?" (its own words in UW.EXE, seen on DOSBox with a key:
+     "Use key on what?"); its strings' "Use key on..." is not what it shows. The second game keeps ours' words until compared */
+  /* the first game's word for a thing's state: quality 0 the first word, then one word for each 16 (1-15, 16-31, 32-47, 48-63),
+     read on DOSBox from a door on level 1 set to 0, 1, 11-17, 22, 27, 31, 32, 40, 47, 48 and 63 (ours had 6 bands of 10-11) */
+  qualityStep(q){return q<=0?0:Math.min(5,1+(q>>4));}
+  useOnWhat(o,c){if(!this.G.uw2)return 'Use '+c.name+' on what?';return c.use==='key'?this.t1(7):'Use the '+c.name+' on...';}
   use(o){const R=this.R,c=R.obj.get(o.id)||{},P=this.P;
     if(o.npc)return this.talkTo(o);
     if(this.holding&&this.holding!==o){const h=this.holding;this.holding=null;this.ui.changed('hold');if(this.useOn(h,o))return true;}
@@ -139,10 +145,10 @@ class Game{
       case 'leeches':if(P.poison){P.poison=0;P.hp=Math.max(1,P.hp-3);}this.say(this.t1(this.G.uw2?239:224));return this.consume(o);
       case 'instrument':this.say(this.t1(this.G.uw2?267:250).split('(')[0]);return this.ui.tune&&this.ui.tune();
       case 'fishing_pole':{const f=[0,1,2,3].some(k=>this.liquid(P.x+Math.sin(k*1.57),P.y+Math.cos(k*1.57))==='water');if(!f)this.say(this.t1(this.G.uw2?114:101));else if(rnd(3)===0){this.give(this.make(182));this.say(this.t1(this.G.uw2?112:99));}else this.say(this.t1(this.G.uw2?113:100));return true;}
-      case 'key_gem':case 'key':case 'lockpick':case 'oil':case 'rock_hammer':case 'spike':case 'anvil':case 'pole':this.holding=o;this.ui.changed('hold');this.say(c.use==='key'?this.t1(7):c.use==='lockpick'?this.t1(8):'Use the '+c.name+' on...');return true;}
+      case 'key_gem':case 'key':case 'lockpick':case 'oil':case 'rock_hammer':case 'spike':case 'anvil':case 'pole':this.holding=o;this.ui.changed('hold');this.say(c.use==='lockpick'?this.t1(8):this.useOnWhat(o,c));return true;}
     if(this.fire(o,T_USE))return true;
     if(R.wear.has(o.id)||R.weapon.has(o.id)||R.missile.has(o.id))return this.equip(o);
-    if((R.combine||[]).some(k=>R.num(k.a)===o.id||R.num(k.b)===o.id)){this.holding=o;this.ui.changed('hold');this.say('Use the '+c.name+' on...');return true;}
+    if((R.combine||[]).some(k=>R.num(k.a)===o.id||R.num(k.b)===o.id)){this.holding=o;this.ui.changed('hold');this.say(this.useOnWhat(o,c));return true;}
     this.say(this.t1(this.G.uw2?166:152));return false;}
   useOn(h,o){const R=this.R,G=this.G,u=(R.obj.get(h.id)||{}).use,P=this.P,uw2=G.uw2,lock=isDoor(o.id)||this.kids(o).some(k=>k.id===271)?this.kids(o).find(k=>k.id===271):null;
     if(u==='key_gem'&&(R.obj.get(o.id)||{}).use==='portal_gem'){const k=h.id-280;P.faces=(P.faces|0)|1<<k;P.vars[6]=this.gemOpen().indexOf(k);this.consume(h);this.holding=null;this.say(this.t1(338));return true;}
@@ -207,7 +213,9 @@ class Game{
     if(go(P.pack)||WEAR.some(s=>P.wear[s]&&P.wear[s].kids&&go(P.wear[s].kids))){this.ui.changed('inv');return true;}return false;}
   split(o,n){if(this.count(o)<=n){this.remove(o);return o;}const c=this.copy(o);c.isq=1;c.link=n;o.link=this.count(o)-n;return c;}
   consume(o){if(this.count(o)>1){o.link--;this.ui.changed('inv');return true;}if(!this.remove(o))this.lift(o);if(this.holding===o)this.holding=null;return true;}
-  drop(o,n){const P=this.P,it=this.split(o,n||this.count(o)),d=.45;let x=P.x+Math.sin(P.yaw)*d,y=P.y+Math.cos(P.yaw)*d;if(this.w.stand(x,y,P.z,.04,.1,.4,this.boxes(x,y))===null){x=P.x;y=P.y;}
+  /* put down in front of you; with at = {x, y} (Classic's Get, first game) exactly there or not at all (false: no room) */
+  drop(o,n,at){const P=this.P,d=.45;let x=P.x+Math.sin(P.yaw)*d,y=P.y+Math.cos(P.yaw)*d;if(at){x=at.x;y=at.y;if(this.w.stand(x,y,P.z,.04,.1,.4,this.boxes(x,y))===null)return false;}
+    const it=this.split(o,n||this.count(o));if(!at&&this.w.stand(x,y,P.z,.04,.1,.4,this.boxes(x,y))===null){x=P.x;y=P.y;}
     const f=this.w.stand(x,y,P.z,.02,.05,.4,this.boxes(x,y));const lq=this.liquid(x,y);if((lq==='water'||lq==='lava')&&f!==null&&f<=this.w.floorH(x,y)+.01){this.ui.fx('splash',x,y,f);this.ui.changed('inv');this.sunk(it,lq);return true;}
     this.put(it,x,y,f===null?P.z:f);this.ui.changed('inv');return true;}
   sunk(it,lq){if(!this.G.uw2&&lq==='lava'&&this.no===7){const tal=[10,55,147,174,191,276,287,280].concat([50,51]);if(it.id===10||[55,147,174,191,287].includes(it.id)||tal.includes(it.id)){const q=this.P.quest;q[36]=(q[36]===undefined?8:q[36])-1;this.say('The '+(this.R.obj.get(it.id)||{}).name+' is swallowed by the fire.');}}}

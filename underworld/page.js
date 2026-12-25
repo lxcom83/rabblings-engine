@@ -138,7 +138,7 @@ async function create(g){try{which=g;G=games[g];R=await rules(g);}catch(e){alert
     cl.skills.forEach((l,i)=>{if(l.length<2)return;if(!o.skills[i])o.skills[i]=l[0];const s=el('div',{style:'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px'});for(const x of l)s.append(el('button',{className:o.skills[i]===x?'go':'',style:'padding:5px 11px;min-height:36px',textContent:R.skills.find(k=>k.id===x).name,onclick:()=>{o.skills[i]=x;draw();}}));c.append(el('h3',{textContent:'Pick a skill'}),s);});
     c.append(el('div',{className:'grid2',style:'margin-top:10px'},el('button',{textContent:'Back',onclick:showTitle}),el('button',{className:'go',textContent:'Enter',onclick:async()=>{o.name=inp.value.trim()||'Avatar';try{await start(g);game.newPlayer(o);begin();ui.msg(game.t1(13));save('auto');}catch(e){console.error(e);alert(e.message);}}})));T.scrollTop=draw.top||0;};
   T.addEventListener('scroll',()=>{draw.top=T.scrollTop;});draw.top=0;draw();}
-function begin(){if(classic){classic.talkEnd();classic.panel=null;classic.open=[];classic.roll=0;   /* the scroll's rolled ends start straight, as after loading in the original */classic.use(G,R);classic.set(classicOn());}$('talk').hidden=true;$('trade').hidden=true;document.body.classList.remove('uwctalk');   /* a talk left open in a game given up is closed */
+function begin(){if(classic){classic.talkEnd();classic.panel=null;classic.open=[];classic.roll=0;classic.drop();   /* nothing left in the hand from the game before */   /* the scroll's rolled ends start straight, as after loading in the original */classic.use(G,R);classic.set(classicOn());}$('talk').hidden=true;$('trade').hidden=true;document.body.classList.remove('uwctalk');   /* a talk left open in a game given up is closed */
   SND.mood=null;sndGame(which).then(()=>mood('explore'));$('title').hidden=true;$('load').hidden=true;$('hud').hidden=false;$('log').innerHTML='';view.level();stats();running=true;last=performance.now();if(LAB)lab();}
 const place=()=>which==='uw1'?'level '+(game.no+1)+' of the Abyss':((R.worlds||[]).filter(w=>w.level<=game.no).sort((a,b)=>b.level-a.level)[0]||{name:'level'}).name+', floor '+(game.no%8+1);
 /* the slot this game was last loaded from or saved in: the original's save and restore screens light its button */
@@ -272,9 +272,24 @@ const cv=$('view');cv.addEventListener('contextmenu',e=>e.preventDefault());
 /* In Classic the original's mouse: a right click in the window does what the lit icon says, or looks when none is lit (in fight
    mode the right button still draws back); a left click keeps doing what it does in ours */
 let rclick=null;
-cv.addEventListener('pointerdown',e=>{if(!running)return;if(panel&&!game.P.dead){closeAll();return;}if(e.pointerType==='mouse'&&e.button===2){if(classic&&classic.on&&classic.mode!=='fight'&&!game.conv){rclick={x:e.clientX,y:e.clientY};return;}drawBack();return;}if(classic&&classic.on&&classic.mode==='fight'&&!game.conv){drawBack();classic.swinging=true;return;}if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now(),far:0};try{cv.setPointerCapture(e.pointerId);}catch(x){}});
+/* The first game's Get in Classic (seen on DOSBox, level 1): pressing the right button on a thing within reach takes it into the
+   hand at once (it becomes the pointer); letting go over the pack or the body puts it there, letting go over the 3D window puts it
+   down again (classicPut), so a right click on a thing on the floor only moves it a little, as in the original */
+let rget=false;
+function classicPut(e){const h=classic.hand;if(!h)return;const P=game.P,R=game.R.movement.reach,s=Math.sin(P.yaw),c=Math.cos(P.yaw);
+  /* where it lands (measured with a bone on level 1): 0.85 square straight ahead, or the floor under the pointer if that is farther and within reach */
+  let x=P.x+s*.85,y=P.y+c*.85;const t=target(...toView(e.clientX,e.clientY));
+  if(t&&t.kind==='f'&&t.p){const gx=t.p.x,gy=-t.p.z,d=Math.hypot(gx-P.x,gy-P.y);if(d>.85&&d<=R){x=gx;y=gy;}}
+  if(!game.drop(h,0,{x,y})){ui.msg(game.t1(253));return;}classic.drop();}   /* "There is no space to drop that." and it stays in the hand */
+cv.addEventListener('pointerdown',e=>{if(!running)return;if(panel&&!game.P.dead){closeAll();return;}if(e.pointerType==='mouse'&&e.button===2){
+    if(classic&&classic.on&&classic.mode==='get'&&!game.conv&&!G.uw2&&!classic.hand){const h=target(...toView(e.clientX,e.clientY)),o=h&&h.o;
+      if(o&&game.canTake(o)&&(game.near(o)||h.d<=game.R.movement.reach*1.25)){if(game.take(o)){classic.take(o);rget=true;try{cv.setPointerCapture(e.pointerId);}catch(x){}}return;}}
+    if(classic&&classic.on&&classic.mode!=='fight'&&!game.conv){rclick={x:e.clientX,y:e.clientY};return;}drawBack();return;}if(classic&&classic.on&&classic.mode==='fight'&&!game.conv){drawBack();classic.swinging=true;return;}if(drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now(),far:0};try{cv.setPointerCapture(e.pointerId);}catch(x){}});
 cv.addEventListener('pointermove',e=>{[mouse.x,mouse.y]=toView(e.clientX,e.clientY);mouse.on=e.pointerType==='mouse';if(!drag||drag.id!==e.pointerId||!running)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.far+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.far>7)look(dx*.0042,dy*.0042);});
-const up=e=>{if(rclick&&e.pointerType==='mouse'&&e.button===2){const r=rclick;rclick=null;if(e.type==='pointerup'&&Math.abs(e.clientX-r.x)+Math.abs(e.clientY-r.y)<=7&&running&&!panel&&!game.conv){const h=target(...toView(e.clientX,e.clientY));if(classic.mode)classicAct(h,false);else act(h,true);}return;}
+const up=e=>{if(rget&&e.pointerType==='mouse'&&e.button===2){rget=false;try{cv.releasePointerCapture(e.pointerId);}catch(x){}
+    const r=view.V.canvas.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom)classicPut(e);
+    else if(classic.hand)classic.down({clientX:e.clientX,clientY:e.clientY,button:0,preventDefault(){}});return;}
+  if(rclick&&e.pointerType==='mouse'&&e.button===2){const r=rclick;rclick=null;if(e.type==='pointerup'&&Math.abs(e.clientX-r.x)+Math.abs(e.clientY-r.y)<=7&&running&&!panel&&!game.conv){const h=target(...toView(e.clientX,e.clientY));if(classic.mode)classicAct(h,false);else act(h,true);}return;}
   if((e.pointerType==='mouse'&&e.button===2)||(classic&&classic.swinging)){if(classic)classic.swinging=false;letGo();return;}if(!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;if(e.type==='pointerup'&&d.far<=7&&running&&!panel&&!game.conv){const h=target(...toView(e.clientX,e.clientY));if(classic&&classic.on)return classicAct(h,e.shiftKey||performance.now()-d.t>550);act(h,e.shiftKey||performance.now()-d.t>550);}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 /* Looking up and down goes no further than the original's: four key presses each way, the horizon moving about 9 of the
    game's pixels a press, 36 at most (measured in DOSBox, both directions), which is 0.465 of a radian through its lens. */

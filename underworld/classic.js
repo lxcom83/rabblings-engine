@@ -127,12 +127,14 @@ class Classic{
     /* the pointer: its own canvas over everything, so it shows over the 3D window too; the system pointer is hidden over the screen */
     const k=this.cur=document.createElement('canvas');k.width=320;k.height=200;k.hidden=true;k.style.cssText='position:fixed;left:0;top:0;z-index:60;image-rendering:pixelated;pointer-events:none';document.body.appendChild(k);
     this.curCtx=k.getContext('2d');this.curImg=this.curCtx.createImageData(320,200);
-    const st=document.createElement('style');st.textContent='body.uwclassic #classic,body.uwclassic #view,body.uwclassic #view canvas{cursor:none!important}';document.head.appendChild(st);
+    const st=document.createElement('style');st.textContent='body.uwclassic #classic,body.uwclassic #view,body.uwclassic #view canvas{cursor:none!important}body.uwclassic #held{display:none!important}';   /* ours' "Use key on..." box over the window is not in Classic (the scroll says it), and it would catch the click meant for the door */document.head.appendChild(st);
     addEventListener('pointermove',e=>{if(!this.on||!this.box)return;const b=this.box;this.ms={x:Math.floor((e.clientX-b.x)/b.w*320),y:Math.floor((e.clientY-b.y)/b.h*200)};});}
   /* which of the original's pointers: the thing in the hand, the map's quill, the nine in the 3D window, or the cross */
   cursorPic(){const L=this.L,C=L.cursor,m=this.ms;if(!C||!m)return null;const O=this.G.gr('OBJECTS'),P=this.G.gr('CURSORS');
     if(this.hand)return O[this.hand.id];if(this.mapView)return P[C.map];
-    const [vx,vy,vw,vh]=L.view;if(!this.talkOn&&!this.opt&&m.x>=vx&&m.x<vx+vw&&m.y>=vy&&m.y<vy+vh){const c=m.x<C.cols[0]?0:m.x<C.cols[1]?1:2,r=m.y<C.rows[0]?0:m.y<C.rows[1]?1:2;return P[[[7,1,8],[5,0,6],[3,2,4]][r][c]];}
+    const g=this.page.game&&this.page.game();if(!this.G.uw2&&g&&g.holding&&O[g.holding.id])return O[g.holding.id];   /* "Use key on what?": the first game's pointer is the key until it is used (DOSBox) */
+    const [vx,vy,vw,vh]=L.view;if(!this.talkOn&&!this.opt&&m.x>=vx&&m.x<vx+vw&&m.y>=vy&&m.y<vy+vh){if(!this.G.uw2&&['get','look','use'].includes(this.mode))return P[11];   /* with Get, Look or Use lit the first game's pointer over the window is the red cross (DOSBox); talk and fight keep the arrows */
+      const c=m.x<C.cols[0]?0:m.x<C.cols[1]?1:2,r=m.y<C.rows[0]?0:m.y<C.rows[1]?1:2;return P[[[7,1,8],[5,0,6],[3,2,4]][r][c]];}
     return P[0];}
   drawCursor(){const k=this.cur;if(!k||!this.on)return;const b=this.box;if(b)Object.assign(k.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});k.hidden=false;
     const d=this.curImg.data;d.fill(0);const p=this.cursorPic(),m=this.ms,pal=this.S.pal;
@@ -274,7 +276,7 @@ class Classic{
     const pk=L.pack,list=this.packList(g),bx=this.box3();if(bx&&L.bag){const Bg=L.bag,BT=gr('BUTTONS');S.blit(gr('INV')[Bg.back[0]],Bg.back[1],Bg.back[2]);S.blit(O[this.openPic(bx)],Bg.pic[0],Bg.pic[1]);
       const all=this.bagAll(g);if(this.top+pk.n<all.length)S.blit(BT[Bg.more[0]],Bg.more[1],Bg.more[2]);if(this.top>0)S.blit(BT[Bg.less[0]],Bg.less[1],Bg.less[2]);}
     for(let i=0;i<pk.n&&i<list.length;i++){const o=list[i];if(o&&o!==this.hand)S.blit(pic(o),Math.round(pk.x+(i&3)*pk.dx),pk.y+(i>>2)*pk.dy);}
-    const f4=this.F('FONT5X6P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load())/10))),L.weight[0],L.weight[1],L.weight[2],'c');}
+    const f4=this.F('FONT5X6P');if(f4)S.text(f4,String(Math.max(0,Math.floor((P.maxload-g.load()+(this.hand&&g.has(this.hand)?g.mass(this.hand):0))/10))),L.weight[0],L.weight[1],L.weight[2],'c');}
     /* icons: the one in use is lit */
     if(this.opt&&L.opts)this.drawOpts();else if(L.icons){const I=gr('LFTI');for(const [m,x,y,k] of L.icons)if(m===this.mode)S.blit(I[k+1],x,y);}
     if(L.block){const B=L.block,O2=gr('OPTB');S.blit(O2[B.pic],B.x,B.y);const c=B.cells.find(c=>c[0]===this.mode),p=O2[B.lit];if(c&&p)S.blit(this.part(p,c[1],c[2],c[3],c[4]),B.x+c[1],B.y+c[2]);}

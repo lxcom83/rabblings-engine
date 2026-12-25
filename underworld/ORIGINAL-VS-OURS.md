@@ -285,6 +285,33 @@ Level 3, the mute prisoner (from 26.3, 22.5 facing east, a right click at 134, 1
   4. The ninth pass's leftovers: creature light on the second game's lit squares, the level 7 far wall, the level 65 raised square, the guard's 7 s hold.
 - Tools added: /tmp/underworld/s/swt3.py (the original: pose, save to slot 2, the Use icon and right clicks at x:y,..., save to slot 3; WAIT and MV in the environment wait or walk before the second save), s/ldiff.py LEVEL (0-based; what changed between slots 2 and 3, object by object), s/odiff.py LEVEL ids POSE (ours: flip the switches, list every change), s/swpos.py (ours' pose in front of a switch). Variables are PLAYER.DAT 0x71 + n (decrypted).
 
+## Twelfth pass (25 December 2026): keys, doors and taking things (first game)
+
+How: as the eleventh pass, the original put at the place by its start save (/tmp/underworld/k/act.py: stop1.py's actions plus a save to a slot, a copy of a slot, a right button pressed and let go separately), the saves compared with s/ldiff.py; ours at the same place through the page server, with the mouse (pressed, let go, moved) on its Classic screen. Pictures in /tmp/underworld/play/k/.
+
+### Level 1: the key at (54, 4) and its door at (57, 6)
+
+| What | Original | Ours before | Now |
+|---|---|---|---|
+| Get lit, the right button pressed on the key (from 55.5, 4.5 facing west) | the key goes into the hand at once (it becomes the pointer); letting go of the button over the 3D window puts it down again where the pointer is, or prints "There is no space to drop that." and keeps it (here, by the key's raised corner square); letting go over the pack puts it there. A right click on a bone on a flat floor (level 1, 46, 46, looking down four steps) put it back 0.85 square straight ahead (twice, pointer at the bone and lower left); a release up and right put it 2 squares off, under the pointer | the right click put the key straight into the pack | Fixed (Classic, first game): the original's press, drag and let go, with the 0.85 square / under-the-pointer rule and the message; the weight shown leaves out what is in the hand (50 while held, 49 once in the pack, as the original) |
+| The pointer over the 3D window with Get, Look or Use lit | the red cross (cursor 11); Talk and Fight keep the arrows | the arrows | Fixed |
+| Use lit, a right click on the key in the pack | "Use key on what?" (the program's own words: "Use " + name + " on what?", in UW.EXE; the strings' "Use key on..." is not shown), the pointer is the key until used | "Use key on..." and ours' box with the same words over the middle of the window, which caught the next click | Fixed: the program's words for every thing used on another (first game), the pointer is the held thing, ours' box is not shown in Classic |
+| Then a right click on the door | "The key unlocks the lock."; the lock (938) loses its locked bit (flags 99 to 98); Use stays lit | the same once the click reached the door (lock flags 3 to 2) | Matches |
+| Look at the door | "You see a badly damaged door." (quality 2) | "You see a broken door." | Fixed: the word for a thing's state is the first for quality 0, then one for each 16 (1-15, 16-31, 32-47, 48-63), read from the same door set to 0, 1, 11, 12, 14, 15, 16, 17, 22, 27, 31, 32, 40, 47, 48 and 63 (ours had six bands of 10-11) |
+| Use on the door again | it opens (323 to 331) | the same | Matches (the original also writes 13 into the open door's flags and 88 into its height; not seen in play) |
+
+### Doors opening (level 1)
+
+Three unlocked or unlocked-by-key doors opened in the original and looked at from both sides (24, 7 heading 0; 22, 17 heading 4; 57, 6 heading 6):
+
+- A door always swings to the same side, whichever side it is opened from, and turns with its heading like any thing (heading 0 hinged on its west jamb swings south; heading 4 hinged on its east jamb swings north). Ours drew headings 4 and 2 as 0 and 6 (hinge and swing on the wrong side). Fixed.
+- The open leaf stands at about 120 degrees, past square, slanting out from the wall (fitted: best at 2.0-2.1 radians on all three); ours had 85 degrees, nearly edge on, so from one side it hardly showed. Fixed (2.05).
+- The door's picture shows its lock at the free edge from both sides; ours showed the same picture from behind, the lock on the hinge side. Fixed.
+- Still differs: the open leaf is darker in ours than in the original (the original lights it like a near thing). Not fixed.
+- The second game's doors are left as they were until compared.
+
+Also fixed: a new game or a loaded one starts with nothing in the hand (Classic kept the last game's).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
