@@ -56,7 +56,21 @@ const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
  const W=R.world(wd);check(W.objects.length===1&&Math.abs(W.objects[0].x-1000)<.02,'a world made here: one object, a kilometre east');
  const gr=R.ground(W,R.table(tbl2),[],{cell:1,chunk:4,size:16,bounds:[998,-2,1002,2],land:3});
  const px=gr.pixels('0_0');check(px[8*16+8]===0x38&&px[0]===3,'the ground: the shape\'s colour where it lies, land elsewhere');
- const built=G.build(THREE,gr);check(built.group.children.length===1&&built.heightAt(1,-1)===0,'the ground goes into RabFlyGround as it is: flat, one picture');}
+ const built=G.build(THREE,gr);check(built.group.children.length===1&&built.heightAt(1,-1)===0,'the ground goes into RabFlyGround as it is: flat, one picture');
+ /* the shared ground in pieces on atlas pages (flight/land.js): pictures of 4 by 4, two to a page side, so a map of 6 by 3 pictures takes 3 pages across and 2 down */
+ {const LAND=require('../flight/land.js'),keys=[],col=k=>{const [x,y]=k.split('_').map(Number);return [x*40,y*80,7];};for(let y=0;y<3;y++)for(let x=0;x<6;x++)keys.push(x+'_'+y);
+  const pic=k=>{const c=col(k),rgba=new Uint8Array(64);for(let i=0;i<16;i++){rgba.set(c,i*4);rgba[i*4+3]=(i&1)?0:255;}return {w:4,h:4,rgba};};
+  const slot=k=>{const [x,y]=k.split('_').map(Number),bx=x>>1,by=y>>1,rows=Math.min(2,3-by*2);return [by*3+bx,x&1,rows-1-(y&1)];};
+  const o={n:12,nd:6,cell:10,chunk:2,height:()=>0,square:(x,y)=>({key:(x>>1)+'_'+(y>>1),uv:[[(x&1)/2,1-(y&1)/2],[(x&1)/2+.5,1-(y&1)/2],[(x&1)/2+.5,.5-(y&1)/2],[(x&1)/2,.5-(y&1)/2]]}),keys,picture:pic,slot,pad:0,unlit:true,skirt:0,alpha:true};
+  const L=LAND.build(THREE,o);L.update({position:new THREE.Vector3(60,100,-30)},1e6,1e9);let ok=true;
+  for(const k of keys){const s=L.atlas.slot.get(k),A=L.pages[s[4]],q=(Math.floor((s[1]+s[3]*.6)*A.height)*A.width+Math.floor((s[0]+s[2]*.1)*A.width))*4;if(A.mips[0].data[q]!==col(k)[0]||A.mips[0].data[q+1]!==col(k)[1])ok=false;}
+  const st=L.stats(),one=LAND.build(THREE,Object.assign({},o,{slot:null,unlit:false}));
+  check(L.pages.length===6&&ok&&L.material.isMeshBasicMaterial&&st.draws===st.pieces&&st.pieces===18&&L.pages[0].mips[0].data[3]===255&&L.pages[0].mips[0].data[7]===0&&!one.pages[0].pages&&one.material.isMeshLambertMaterial&&one.atlas.mips[0].data[3]===255,
+   'shared ground on pages: 18 pictures on 6 pages, each where it was put, unlit, its alpha kept when asked, one draw a piece; without pages one lit atlas as before');
+  L.setMaterial((P,i)=>new THREE.MeshBasicMaterial({map:P.texture,name:'p'+i}));check(L.chunks.every(c=>!c.mesh||c.mesh.material.name==='p'+c.mesh.userData.pages[0]),'a material for each page, by a function');}
+ /* the Rabblings look of a shape: lit per pixel, and back */
+ {const Lk=require('../aces/aoelook.js');M.shine(THREE,g,true);const ph=g.children[0].material;M.shine(THREE,g,false);
+  check(Lk.OPTS.length===4&&ph.isMeshPhongMaterial&&ph.vertexColors&&g.children[0].material.isMeshLambertMaterial&&g.children[0].userData.look.phong===ph,'the Rabblings look: four settings; a shape lit per pixel with its own colours, and back to Classic');}}
 /* ---- missions without the game's files: a little map of our own, each kind flown and won by a script ---- */
 const Mi=require('../aces/aoemission.js'),MF=require('./acesmission_fly.js'),FMi=require('../flight/mission.js');
 {const d=MF.flat();check(Mi.KINDS.length===6&&Mi.wants('strike')&&Mi.wants('hist')&&!Mi.wants('dog1'),'missions offered: historical, sweep, scramble, intercept, escort, strike');
