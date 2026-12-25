@@ -188,8 +188,9 @@ class Game{
        the same (the page sets lazySwitch); Rabblings shows the new picture at once (a Rabblings upgrade) */
     if(this.lazySwitch){this.picHold=this.picHold||new Map();if(!this.picHold.has(o))this.picHold.set(o,{id:o.id,flags:o.flags,tex:o.tex});}
     if(o.id===353||o.id===354){o.flags=(o.flags+1)&7;o.tex=(o.tex&~7)|o.flags;}else if(o.id>=368)o.id^=8;
-    // The first game says nothing when a switch is used (checked on DOSBox: a pull chain and a button on level 1 change state and picture, and their door opens, with no line in the scroll)
-    if(this.G.uw2)this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.flipping=true;try{this.fire(o,T_USE);}finally{this.flipping=false;}return true;}
+    // Neither game says anything when a switch is used (checked on DOSBox: the first game's pull chain and button on level 1; the second's
+    // lever at 28, 31 in the castle, whose portcullis opens with no line in the scroll). The Rabblings view keeps the second game's words
+    if(this.G.uw2&&!(this.ui.classic&&this.ui.classic()))this.say(w);this.ui.sound('switch');this.ui.changed('things');this.lever=o;this.flipping=true;try{this.fire(o,T_USE);}finally{this.flipping=false;}return true;}
   /* the first game (DOSBox, from the pack): a spell scroll is used up with no words, its spell begins (Daylight: the sun among
      the spell pictures); a scroll or a book with writing says "You read the scroll..." (or book) and then its text, in the
      scroll at the bottom, not in a page of its own. Classic does the same; the Rabblings view keeps ours' words and book page */
