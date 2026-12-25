@@ -125,8 +125,18 @@ function shape(bytes){const b=asBytes(bytes);if(U16(b,2)!==20||(U16(b,0)!==101&&
 function planeNames(bytes){const b=asBytes(bytes),out=[],REC=84;let start=-1;
   for(let i=20;i<b.length-4;i++){let ok=true;for(let k=0;k<4;k++)if(b[i+k]<32||b[i+k]>126)ok=false;if(ok&&b[i-1]===0){start=i;break;}}
   if(start<0)return out;for(let p=start;p+REC<=b.length+REC-1&&p<b.length;p+=REC){let e=p;while(e<b.length&&b[e])e++;out.push(String.fromCharCode(...b.subarray(p,e)).trim());}return out;}
+/* the game's dated tables (lndmrks*.dat, lo*.dat ...): 20 bytes of date and time, u16 count, u16 record size, then the
+   records from byte 99 */
+function table(bytes){const b=asBytes(bytes),n=U16(b,20),size=U16(b,22),out=[];for(let r=0;r<n&&99+(r+1)*size<=b.length;r++)out.push(b.subarray(99+r*size,99+(r+1)*size));return out;}
+/* lndmrks0.dat to lndmrks4.dat, one for each map: kind (0 town, 1 city, 2 aerodrome, 3 rail yard, 4 bridge, 5 factory,
+   7 and 8 villages), its layout, its side (0 German, 1 Allied), latitude, longitude, two more numbers, the name */
+const LANDMARK=['town','city','aerodrome','railyard','bridge','factory','?','village','village'];
+function landmarks(bytes){return table(bytes).map(r=>({id:U32(r,0),kind:LANDMARK[r[5]]||'?',kindNo:r[5],layout:r[6],side:r[7]?'allied':'german',lat:F32(r,8),lon:F32(r,12),a:F32(r,16),b:F32(r,20),name:String.fromCharCode(...r.subarray(24,r.indexOf(0,24)<0?r.length:r.indexOf(0,24))).trim()}));}
+/* lo01xx00.dat and lo02xxyy.dat: a layout of ground objects about a landmark: the shape (class and number: shape
+   cc nn 80 00.dts), x, y, z (feet, our reading) and its heading in degrees */
+function layout(bytes){return table(bytes).filter(r=>r.length>=20).map(r=>({cls:r[1],no:r[2],x:F32(r,4),y:F32(r,8),z:F32(r,12),heading:F32(r,16)}));}
 const PARTS={fus:0,uwt:1,uwb:2,mwt:3,mwb:4,lwt:5,lwb:6,rud:7,wel:8,elt:9,elb:10};
 
-const api={vol,lzh,layers,palette,bitmap,materials,shape,planeNames,PARTS};
+const api={vol,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRB=api;
 })(typeof window!=='undefined'?window:globalThis);

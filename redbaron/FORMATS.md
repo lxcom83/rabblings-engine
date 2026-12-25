@@ -40,11 +40,22 @@ heights (top left, bottom left, bottom right, top right), material, 0. Levels 0 
 Level 3 cells always have a material; levels 4 and 5 may override with their own (255 is none). Material = picture x 4 +
 quarter turns. Height step: 32 units (our reading; may be wrong).
 
+## Landmarks and layouts
+`lndmrks0.dat` to `lndmrks4.dat` (one a map; dated tables: u16 count and u16 record size at 20, records from 99): u32 id,
+u8, kind (0 town, 1 city, 2 aerodrome, 3 rail yard, 4 bridge, 5 factory, 7 and 8 villages), layout, side (0 German,
+1 Allied), float latitude, float longitude, two floats, the name. The towns name the maps: 0 the Marne (Chalons, Epernay,
+Chateau Thierry), 1 Flanders, 2 Verdun (Toul, Bar le Duc), 3 Alsace, 4 the island.
+A map's rows run south to north. Its scale is the globe's (a cell is 313 m), and its corner is found by putting the most
+aerodromes on the map's own aerodrome ground: 13 of 14, 9 of 14, 8 of 8, 12 of 14 and 12 of 21 for the five maps.
+Layouts `lo0200nn.dat` (aerodromes), `lo0201nn.dat` (cities and villages), `lo01nn00.dat` (towns): records of u32 shape
+(class in the second byte, number in the third: shape cc nn 8000.dts), x, y, z (feet, our reading), heading (degrees).
+Classes 13 and 14 have no shape files and are not drawn yet.
+
 ## Aircraft data
 `Acspecs.dat`: a dated header of 100 bytes (u16 48 records, u16 156 bytes each at offset 20), then a record a plane: floats
 at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute). `FMPARAMS.DAT`: 48 records of 244 bytes, the flight
 model's numbers, not read yet.
 
 ## Not read yet
-The older shapes, levels 5 and 6 of the maps, ground objects and their places, missions (`.mis`), the campaign, pilots and
+The older shapes, levels 5 and 6 of the maps, bridges, factories and rail yards (their layouts are elsewhere), objects of classes 13 and 14, missions (`.mis`), the campaign, pilots and
 squadrons, cockpit panels, the films (`.flc`), the sounds (numbered `.wav`), `FMPARAMS.DAT`.
