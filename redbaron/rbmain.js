@@ -28,7 +28,7 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   const easy=(ac||ac3)?RabRBFly.flightSpecs(ac||ac3,fm||fm3,FILES):[],real=(ac3||ac)?RabRBFly.flightSpecs(fm3?(ac3||ac):(ac||ac3),fm3||fm,FILES):[];SETS={easy,real};SPECS=real;
   hangar();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-RabLoad.create({box:$('loadbox'),game:'redbaron3d',start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Add a mod after the game in Step 1: its files replace the game\'s.',
+RabLoad.create({box:$('loadbox'),game:'redbaron3d',how:{mode:()=>RabRBLook.how.mode(),set:v=>RabRBLook.how.all(v)},start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Add a mod after the game in Step 1: its files replace the game\'s.',
  about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight, dogfights, and missions from the game\'s own squadrons, aces and front line; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
  titles:[{id:'rb3d',name:'Red Baron 3D',needs:['RB.VOL','ACSPECS.DAT','BARON0.TED',['3DPATCH.VOL']],note:'Install the game, then choose its folder or its Data folder.'}],onStart:take});
 
@@ -207,6 +207,7 @@ const padFire=()=>{const pads=navigator.getGamepads?navigator.getGamepads():[];f
 let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
+ RabRBLook.frame(renderer,scene,camera,mode==='fly'&&world?world.t.land:null);   /* the ground's pieces kept up with the plane; the sky, light and haze (rblook.js) */
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 scene.add(camera);loop();
 window.rb={stepFor,get paused(){return paused;},set paused(v){paused=!!v;},get specs(){return SPECS;},get sets(){return SETS;},set pitY(v){PIT_Y=v;},get fight(){return fight;},get mission(){return mission;},MAPS,get files(){return FILES;},get model(){return MODEL;},get me(){return me;},get world(){return world;},fly,back,keys,set view(v){view=v;},scene,camera};

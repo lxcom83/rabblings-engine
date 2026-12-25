@@ -1,6 +1,7 @@
 /* Rabblings Engine: Red Baron 3D in the air. Our own code.
 
-     RabRBFly.terrain(THREE, files, map, {pal, season}) -> {group, heightAt(x, z), size: [w, d], centre: [x, z]}
+     RabRBFly.terrain(THREE, files, map, {pal, season}) -> {group, heightAt(x, z), size: [w, d], centre: [x, z], land}
+     RabRBFly.ground(files, map, {pal, season})          -> the map as flight/land.js wants it (heights, pictures, the finer levels)
      RabRBFly.specs(bytes)                   -> [{top, cruise, climb} per plane]   Acspecs.dat: top and cruise speed in mph,
                                                 climb in feet a minute (fields 5, 6 and 7 of each 156-byte record)
      RabRBFly.flight(bytes)                  -> [per plane, the flight model's record: wing, tail, fin, body, engine, prop, weight...]
@@ -9,40 +10,40 @@
      RabRBFly.plane(spec)                     -> the shared flying plane (flight/plane.js)
 
    The world here is in metres: x east, y up, z south; the map's rows run from the south, so its row r is at z = -r cells. The game's shapes are 26.2 units to the metre; its maps are the
-   same units, a block 2^18 of them, a level 4 cell 8192 (313 m), and a height step 32 (1.22 m): the last is our reading
-   and may be wrong.
-   The ground mesh is the shared one (flight/ground.js), and so is the flight (flight/plane.js). The flight is our own
+   same units, a block 2^18 of them, a level 4 cell 8192 (313 m); the map's own table says what each stored height stands for.
+   The ground is the shared one (flight/land.js), and so is the flight (flight/plane.js). The flight is our own
    model, not a copy of the game's: it is fitted to each plane's top speed and climb from Acspecs, and takes from the
    game's flight model file (FMPARAM3.DAT, the Authentic model's, or FMPARAMS.DAT) the weight, wing area, span, power,
    stall, the rotary engines' gyroscope and twist, and how fast each plane rolls, pitches and yaws. */
 (function(root){
 'use strict';
 const UNIT=26.2,STEP=32/UNIT;
-/* the map's heights are not even steps: the ground stands at h*h/13.96 feet for a stored height h. Found from the
-   landmarks, each of which carries its own ground height in feet (lndmrks*.dat, the float at 16): over the Marne,
-   Verdun and Alsace maps h*h/feet is 13.96 for half of them and 13 to 17 for most. So low ground is near what an even
-   step gave, and the hills rise as they should: the Vosges to about 1,300 m. */
+/* for a map with no table of heights of its own: the ground at h*h/13.96 feet for a stored height h, as first found from
+   the landmarks' own heights; the maps' tables (rbted.js) say the same to within a step */
 const HK=.3048/13.96,heightOf=h=>h*h*HK;
-function terrain(THREE,files,map,o){const R=root.RabRB||require('./rbfiles.js');const L=4,g=map.grid(L),g3=map.grid(3),cell=g.cell/UNIT;
+/* The ground. Each map has its own table of heights (rbted.js), so a stored height is looked up, not worked out. Level 4
+   is the full grid (cells of 313 m); where the map keeps levels 5 and 6 (156 m and 78 m) they are drawn near the plane.
+   A material's picture covers the whole cell of the level that names it (level 3 for most ground, 626 m; level 4 for
+   roads, rails, trenches and aerodromes; level 5 here and there), and finer cells under it show their part of it. */
+function ground(files,map,o){const R=root.RabRB||require('./rbfiles.js');const L=4,g=map.grid(L),g3=map.grid(3),cell=g.cell/UNIT,HT=map.heights;
   const season=o.season||'s',ok=map.lists.filter(n=>files.has(n+'.dml')&&!/rails/.test(n)),base=ok.find(n=>n[0]===season)||ok[0]||'sbaron';   /* the island names a list the game does not have (multi2) */
   const list=files.has(base+'.dml')?R.materials(files.get(base+'.dml')):[];
-  const W=g.n+1,H=(x,y)=>heightOf(g.h[y*W+x]);
-  const tex=new Map();function texture(name){if(tex.has(name))return tex.get(name);let t=null;const b=files.get(name);
-    if(b){const bm=R.bitmap(b),P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}
-      t=new THREE.DataTexture(img,bm.w,bm.h,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;}
-    tex.set(name,t);return t;}
+  const W=g.n+1,H=HT?(x,y)=>HT[g.h[y*W+x]]/UNIT:(x,y)=>heightOf(g.h[y*W+x]);
   const ROT=[[0,0,1,0,1,1,0,1],[1,0,1,1,0,1,0,0],[1,1,0,1,0,0,1,0],[0,1,0,0,1,0,1,1]];   /* tl tr br bl, turned */
-  function square(x,y){let mi=g.m[y*g.n+x],part=null;
-      if(mi===255){mi=g3.m[(y>>1)*g3.n+(x>>1)];part=[x&1,y&1];}
-      const md=list[mi];const file=md&&md.kind==='bitmap'?md.file:'generic1.bmp';const q=ROT[mi&3];
-      let uv=[[q[0],1-q[1]],[q[2],1-q[3]],[q[4],1-q[5]],[q[6],1-q[7]]];   /* the picture's rows run the other way to the map's: measured by how well neighbours meet at their edges */
-      if(part){/* a quarter of the coarser cell's picture: map our corner to the place in the turned picture */
-        const s=(u,v)=>{const U=(part[0]+u)/2,V=(part[1]+v)/2;
-          return [uv[0][0]*(1-U)*(1-V)+uv[1][0]*U*(1-V)+uv[2][0]*U*V+uv[3][0]*(1-U)*V,uv[0][1]*(1-U)*(1-V)+uv[1][1]*U*(1-V)+uv[2][1]*U*V+uv[3][1]*(1-U)*V];};
-        uv=[s(0,0),s(1,0),s(1,1),s(0,1)];}
-      return {key:file,uv};}
-  const GR=root.RabFlyGround||require('../flight/ground.js'),built=GR.build(THREE,{n:g.n,nd:g.nd,cell,height:H,square,texture}),{group,heightAt,size}=built;
-  return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,season:base,
+  const UVS=ROT.map(q=>[[q[0],1-q[1]],[q[2],1-q[3]],[q[4],1-q[5]],[q[6],1-q[7]]]);   /* the picture's rows run the other way to the map's: measured by how well neighbours meet at their edges */
+  const fileOf=mi=>{const md=list[mi];return md&&md.kind==='bitmap'?md.file:'generic1.bmp';},whole=mi=>({key:fileOf(mi),uv:UVS[mi&3]});
+  const SUB=root.RabFlyLand||require('../flight/land.js');
+  function square(x,y){const mi=g.m[y*g.n+x];if(mi!==255)return whole(mi);
+    const s=whole(g3.m[(y>>1)*g3.n+(x>>1)]);return {key:s.key,uv:SUB.sub(s.uv,(x&1)/2,(y&1)/2,.5)};}   /* a quarter of the coarser cell's picture */
+  const square2=(X,Y)=>whole(g3.m[Y*g3.n+X]);
+  const fc=new Map();
+  function fine(x,y){const F=map.fine(x,y);if(!F)return null;const k=y*g.n+x;let r=fc.get(k);if(r)return r;const h=new Float32Array(25);for(let i=0;i<25;i++)h[i]=F.h[i]/UNIT;
+    r={h,split:F.split,pic:F.m.some(m=>m!==255)?F.m.map(m=>m===255?null:whole(m)):null};if(fc.size>60000)fc.clear();fc.set(k,r);return r;}
+  const keys=[...new Set(['generic1.bmp',...list.filter(m=>m&&m.kind==='bitmap'&&files.has(m.file)).map(m=>m.file)])];
+  function picture(name){const b=files.get(name);if(!b)return null;const bm=R.bitmap(b),P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}return {w:bm.w,h:bm.h,rgba:img};}
+  return {n:g.n,nd:g.nd,cell,height:H,square,square2,fine:map.fine?fine:null,keys,picture,season:base};}
+function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFlyLand||require('../flight/land.js'),built=LAND.build(THREE,G),{group,heightAt,size}=built,cell=G.cell,base=G.season;
+  return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,season:base,land:built,
     /* where a place of the given latitude and longitude lies, from the map's own landmarks (lndmrks*.dat) and its aerodromes */
     place(lat,lon,field){if(!o.geo)return null;const g=o.geo;let x=g.kx*lon+g.bx,y=g.ky*lat+g.by;
       if(field&&g.fields){let bd=9,b=null;for(const f of g.fields){const d=(f[0]-x)**2+(f[1]-y)**2;if(d<bd){bd=d;b=f;}}if(b){x=b[0];y=b[1];}}   /* within 3 cells: onto the field itself */
@@ -64,7 +65,9 @@ function fitGeo(map,files,marks){const R=root.RabRB||require('./rbfiles.js');con
      aerodromes' answer, under which the most landmarks find the ground at the height they say (within 4 steps) */
   if(best){const W=g.n+1,hAt=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y);if(ix<0||iy<0||ix>=g.n||iy>=g.nd)return -1;const u=x-ix,v=y-iy,h=(X,Y)=>g.h[Y*W+X];
       return h(ix,iy)*(1-u)*(1-v)+h(ix+1,iy)*u*(1-v)+h(ix+1,iy+1)*u*v+h(ix,iy+1)*(1-u)*v;};
-    const tall=marks.filter(m=>m.a>0),agree=(bx,by)=>{let n=0;for(const m of tall){const h=hAt(kx*m.lon+bx,ky*m.lat+by);if(h>=0&&Math.abs(h-Math.sqrt(m.a*13.96))<4)n++;}return n;};
+    /* a landmark's height in feet as a stored step, by the map's own table of heights */
+    const HT=map.heights,stepOf=ft=>{const u=ft*.3048*UNIT;if(!HT)return Math.sqrt(ft*13.96);let i=1;while(i<255&&HT[i]<u)i++;const a=HT[i-1],b=HT[i];return b>a?i-1+(u-a)/(b-a):i;};
+    const tall=marks.filter(m=>m.a>0),agree=(bx,by)=>{let n=0;for(const m of tall){const h=hAt(kx*m.lon+bx,ky*m.lat+by);if(h>=0&&Math.abs(h-stepOf(m.a))<4)n++;}return n;};
     const aeroAt=(bx,by)=>{let sc=0;for(const b of ads)sc+=near(kx*b.lon+bx,ky*b.lat+by);return sc;},worth=(bx,by)=>{const h=agree(bx,by);return {h,v:h+aeroAt(bx,by)*8};};   /* an aerodrome on its field counts as eight landmarks at their heights */
     let bb={...worth(best.bx,best.by),bx:best.bx,by:best.by};
     for(let dy=-3;dy<=3;dy+=.25)for(let dx=-3;dx<=3;dx+=.25){const w=worth(best.bx+dx,best.by+dy);if(w.v>bb.v)bb={...w,bx:best.bx+dx,by:best.by+dy};}
@@ -120,6 +123,6 @@ function flightSpecs(acBytes,fmBytes,foils){const S=specs(acBytes),FM=fmBytes?fl
     return Object.assign(x,{weight:m.weight,wingArea:area,span:w.span,power:m.power,clmax:(f?f.clmax:1.5)*(w.lift>0?w.lift:1),stallAngle:f?Math.min(22,f.clmaxAt-f.zero):16,
       dihedral:w.dihedral,gyro:m.authentic?m.engine.gyro*.3:0,torque:m.authentic?m.engine.torque:0,
       roll:Math.max(.4,Math.min(1.6,helix*x.cruise*1.4667/1.6)),pitch:Math.max(.6,Math.min(1.5,Math.sqrt(el(m)/mel))),yaw:Math.max(.5,Math.min(2,ru(m)/mru)),authentic:m.authentic});});}
-const api={terrain,fitGeo,specs,flight,flightSpecs,airfoil,FOILS,plane,UNIT,STEP,heightOf};
+const api={terrain,ground,fitGeo,specs,flight,flightSpecs,airfoil,FOILS,plane,UNIT,STEP,heightOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBFly=api;
 })(typeof window!=='undefined'?window:globalThis);

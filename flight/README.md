@@ -10,6 +10,7 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 | `mission.js` | A mission's game-neutral parts: ground targets that take damage (boxes, strengths), rounds and bombs on them, flak, fires and smoke, each plane's tally | `RabFlyMission` |
 | `controls.js` | The stick, rudder, throttle and trigger from keys, a gamepad and touch buttons, and Free move | `RabFlyControls` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
+| `land.js` | A big map's ground in pieces: every picture in one atlas, pieces finer near the plane (a game's finer levels, where it has them) and coarser far off, out-of-sight pieces not drawn, and the height under any point | `RabFlyLand` |
 
 ## What a new flight game brings
 
@@ -22,7 +23,7 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
    how fast it rolls, pitches and yaws (the list is at the top of `plane.js`; Red Baron fills it in `rbfly.js`
    `flightSpecs`). A game can also give its own plane object instead: anything with `pos`, `quat`, `speed`, `throttle`,
    `vstall`, `crashed` and `step(dt, input, groundAt)` flies and fights the same.
-4. **Its map as a grid** for `RabFlyGround.build`: corner heights in metres, and for each square a picture key with the
+4. **Its map as a grid** for `RabFlyLand.build` (big maps) or `RabFlyGround.build` (small ones): corner heights in metres, and for each square a picture key with the
    UV of its four corners. The game's own reader decides how pictures turn on a square.
 5. **Sides**: any names, such as `german` and `allied`; planes on other sides are enemies.
 

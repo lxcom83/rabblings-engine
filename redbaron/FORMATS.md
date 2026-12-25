@@ -32,20 +32,47 @@ The 17 shapes of type 100 (with 70 and 40 inside) are an older form, not read ye
 
 ## Maps (`BARON0.TED` to `BARON4.TED`)
 A VOL archive with numbered entries. 100 the header (u32 at 28 and 32: the map's size, 2^18 units a block), 200 the material
-lists it was made with (`sbaron.dml` and so on: s, f, w for the seasons), 500+i block headers, 262644+i block data, row by
-row from the north-west; some maps keep extra five-level blocks after the map's own. A block: u32 100, seven groups of six
-u32 (a pointer, count, level, level, full, size) for levels 6 down to 0, then each level's entries. An entry is 32 bytes, a
-2x2 of 8-byte cells (top left, top right, bottom left, bottom right). A cell: u16 (0x4000 and its place, or 0), four corner
-heights (top left, bottom left, bottom right, top right), material, 0. Levels 0 to 4 are full grids; 5 and 6 are sparse.
-Level 3 cells always have a material; levels 4 and 5 may override with their own (255 is none). Material = picture x 4 +
-quarter turns. Height step: 32 units (our reading; may be wrong).
+lists it was made with (`sbaron.dml` and so on: s, f, w for the seasons), 300 the heights, 262444 the table of blocks,
+500+i block i's header, 262644+i block i's data.
+
+The whole map is one tree of seven levels (0 coarsest, 6 finest) under the table of blocks. Everything in it is a 32-byte
+entry: a 2x2 of 8-byte cells (top left, top right, bottom left, bottom right). A cell: u16, four corner heights (top left,
+bottom left, bottom right, top right), material, 0. If the u16 has 0x4000 the cell is cut in four at the next level, and
+its other 14 bits are the number of the entry there that holds the four quarters; the quarters' outer corners repeat the
+cell's own (checked on every cut cell of all five maps).
+
+- **The table of blocks** (262444): u32 100, six u32 (a pointer, count, 3, 3, 1, 32), then count entries row by row (64
+  for a map of 16 by 16 blocks, 4 for the island's 4 by 4). A cell's 14 bits are the number of its block's header (500+i).
+  The blocks are not always in the order of their numbers: Flanders keeps rows 2 to 7 in blocks 256 to 351, added after
+  the first 256 and stored last row first (blocks 32 to 127 are an older, different piece of ground that nothing points
+  to), and the island's rows run the other way. Alsace has two spare blocks nothing points to.
+- **A block's header** (44 bytes): 100, its own number, a state (0 to 2), 3, 0, 6 or 4, two unused, 1, 1, and how many
+  levels its data holds: 7, or 5 for Flanders' added blocks (levels 6 down to 2).
+- **A block's data**: u32 100, a group of six u32 for each level it holds, from 6 downward (a pointer, count, level, level,
+  1 if the level is full, a size), then each level's entries in that order. Levels 0 to 4 are full grids, row by row
+  (4 is 32 by 32 cells of 8192 units, 313 m). Levels 5 and 6 (156 m and 78 m) hold only the cells the ground needs: on the
+  Marne 143,301 of the 262,144 level 4 cells are cut, and 182,207 of their quarters are cut again.
+- **Corners that are not there**: of the nine heights of an entry, the four at the middles of its edges may be 255. The
+  cell across that edge is not cut, so there is no corner: the edge runs straight between its ends. That keeps the ground
+  closed where fine cells meet coarse ones. Measured over every shared edge of cut cells, 28 of 285,578 are open on the
+  Marne, 17 in Flanders, 34 at Verdun, 36 in Alsace and none on the island, all on block edges where the file's two
+  blocks disagree by a step.
+- **Materials**: the index into the season's list, whose pictures come four times over (picture x 4 + quarter turns); 255
+  is none, and the coarser cell's picture carries on. Level 3 cells always have one (626 m: fields, forest, rivers, the
+  devastated ground). Level 4 has its own for roads, rails, trenches and aerodromes (about 4 in 100 cells). Level 5 has
+  its own for villages and towns (5,647 cells on the Marne, each 156 m): a town on the ground is a patch of these. Level 6
+  never has one. A picture covers the whole cell of the level that names it, and finer cells show their part of it: the
+  rivers then run on unbroken from one 626 m picture to the next, and neighbouring village pictures meet at their edges
+  with a colour step (31) no bigger than between neighbouring dots inside one picture (37).
 
 ## Heights
-A map cell's corner height h is not an even step: the ground stands at h*h/13.96 feet. Each landmark carries its own ground
-height in feet (the float at 16 of its record); under the fitted map h*h divided by it is 13.96 for half the landmarks on
-the Marne, Verdun and Alsace maps and 13 to 17 for most. The highest ground then comes to about 500 m on the Marne, 550 m
-at Verdun and 1,310 m in the Vosges (the real Grand Ballon is 1,424 m). The landmarks' heights also fine-tune where each
-map sits on the globe, by a quarter cell at a time.
+Entry 300 is the map's own table: from byte 36, 255 u32, the height in world units (26.2 to the metre) of each stored
+height 0 to 254; the place of 255 holds the largest number there is, since 255 is no height. The Marne's table rises ever
+faster (0, 0, 0, 8, 8, 8, 16, 24 ... 37048, about 0.57 h*h, which is the h*h/13.96 feet found earlier from the landmarks);
+the island's is even, 60 units a step. Byte 36 and not 32: the landmarks' own heights then fall within 10 feet of the
+ground twice as often (114 of 211 at Verdun against 67). The highest ground comes to about 500 m on the Marne, 550 m at
+Verdun and 1,310 m in the Vosges (the real Grand Ballon is 1,424 m). Each landmark carries its own ground height in feet
+(the float at 16 of its record); these also fine-tune where each map sits on the globe, by a quarter cell at a time.
 
 ## Landmarks and layouts
 `lndmrks0.dat` to `lndmrks4.dat` (one a map; dated tables: u16 count and u16 record size at 20, records from 99): u32 id,
@@ -53,7 +80,7 @@ u8, kind (0 town, 1 city, 2 aerodrome, 3 rail yard, 4 bridge, 5 factory, 7 and 8
 1 Allied), float latitude, float longitude, two floats, the name. The towns name the maps: 0 the Marne (Chalons, Epernay,
 Chateau Thierry), 1 Flanders, 2 Verdun (Toul, Bar le Duc), 3 Alsace, 4 the island.
 A map's rows run south to north. Its scale is the globe's (a cell is 313 m), and its corner is found by putting the most
-aerodromes on the map's own aerodrome ground: 13 of 14, 9 of 14, 8 of 8, 12 of 14 and 12 of 21 for the five maps.
+aerodromes on the map's own aerodrome ground: 14 of 14, 11 of 14, 8 of 8, 12 of 14 and 21 of 21 for the five maps.
 Layouts: a landmark of kind KK with layout NN is set out by `lo02KKNN.dat` (towns lo0200, cities lo0201, aerodromes
 lo0202, rail yards lo0203, bridges lo0204, factories lo0205, villages lo0207 and lo0208; the numbers in use match the files
 exactly). Records: u32 shape (class in the second byte, number in the third: shape cc nn 8000.dts), x, y, z (feet), heading
@@ -294,7 +321,7 @@ float share) links to the parts that go with it. `vdamage.dat`: 7 rows of 4 floa
 The missions use OBJDAT's strengths: our round does 100 and our bomb up to 4,000 (our numbers, not the game's).
 
 ## Not read yet
-The older shapes, levels 5 and 6 of the maps, the single missions the shell saves, the campaign's history and ratings,
+The older shapes, the single missions the shell saves, the campaign's history and ratings,
 the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
 was found saying which plane or engine takes which: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers and
 no rotary-or-inline flag). The planes' damage tables are described above but not used yet.
