@@ -322,8 +322,85 @@ u8 1, u8 part, u8, nine floats (three corners of its box), float strength (1,300
 float share) links to the parts that go with it. `vdamage.dat`: 7 rows of 4 floats (speeds and shares). Not used yet.
 The missions use OBJDAT's strengths: our round does 100 and our bomb up to 4,000 (our numbers, not the game's).
 
+## The career
+Read from `rbshell.vol`'s string tables and letters, `PILOTS.DAT`, `SQUADRON.DAT`, the help file (`RB3D.HLP`, Tutorials 4 and 6)
+and `Baron.exe` (2.1.0.24). How sure, as above: **certain**, **reading**, **ours** (our own rule where the game's was not found).
+
+**The pilot's file.** The game keeps each pilot in `campaign\campgnNN.dat` (NN the dossier page less one) with his next
+mission in `campgnNN.mis`, and copies both to `backupNN.dat`/`.mis` before each flight (the help, Tutorial 6; the names are
+in `Baron.exe` at 0x1811b8 and 0x183eec). The GOG install here has no pilot, so the file itself was not read; what it holds
+is found from the code that uses it (certain): the record has the nation at +0x50 (0 German to 3 American), the rank as a
+byte at +0x58, a float of promotion points at +0x110, a float of conduct at +0x118, and a status at +0xe8.
+Our own pilot is plain data kept with RabSaves (`.rabsave`): name, birth nation and service, side, rank, squadron (its
+SQUADRON.DAT id), enlistment date, today's date, missions, points, conduct, victories (date and plane type, as PILOTS.DAT
+keeps an ace's), medals (date and number), status (active, killed, maimed, pow, retired), wounds, a log, a transfer asked
+for or offered, and the next mission.
+
+**Ranks** (certain): `planrstr.dat` (records of 104 bytes) 400 + 100 x nation + rank: German Unteroffizier, Feldwebel,
+Leutnant, Oberleutnant, Hauptmann; French Corporal, Sergeant, Sous Lieutenant, Lieutenant, Capitaine; British 2nd
+Lieutenant, Lieutenant, Captain, Major, Lieutenant Colonel; American 2nd Lieutenant, 1st Lieutenant, Captain, Major,
+Lieutenant Colonel. `abrevstr.dat` the same numbers short (UOf, FW, Lt, OLt, HpM ...). PILOTS.DAT's ranks are these numbers
+(Richthofen 3 on 23 March 1917, 4 on 6 April). 800 to 804 the ends of a career: deceased, maimed, POW, imprisoned, executed.
+A new pilot may start at any rank of his service; at the highest he commands the squadron (help).
+
+**Promotion** (certain, `Baron.exe` 0x4e6490): after a mission, when the points at +0x110 reach his rank's figure he goes up
+one rank and the figure is taken off; once a mission at most. German 1,000, 2,500, 6,000, 11,000; French 800, 1,700,
+5,000, 10,000; British 1,500, 5,000, 11,500; American 1,200, 4,300, 11,000 (so the British and Americans stop at Major).
+The letter is one of `disprom1.txt` to `disprom3.txt` by a throw of 0 to 100 (below 33, 66, above: 0x4f4fe0).
+
+**Points for a mission** (reading, `Baron.exe` 0x46ab60): the debrief's score: a sum over the mission's events, 100 for each
+step of the result and the targets' values, times the realism setting; the kills by `acpoints.dat` (11 rows for the skill
+difference -5 to 5, 5 columns for the enemy's quality novice to elite: 35, 52.5, 70, 87.5, 105 on the even row) and ground
+objects by `gspoints.dat` (55 records of 92 bytes: name, u32 class, u32 number, float points: a balloon 25, a factory 30, a
+Zeppelin shed 50, a church -100, an ambulance -5). Ours: 100 x (failed -1, ineffective 0, successful 1, excellent 2:
+`debrfstr.dat` 400 to 403; from the debrief's verdict, `mission.dat` 2 a failure, 3 and 4 ineffective and inconclusive, 5 and 6 a success, 7 a stunning success) plus each kill by the enemy squadrons' quality (an ace's at 105).
+
+**Conduct** (certain in outline, 0x46a4e0): +0x118 takes the mission's score; a running tally of misdeeds (breaking
+formation, running, ignoring orders) chooses one of five outcomes, each with its letter and a cut to conduct: 1 cleared
+(`disclear.txt`, -100), 2 reprimand (`disrpmd1/2`, -200), 3 demoted a rank (`disdemot.txt`, -400; an Unteroffizier goes to
+prison instead), 4 prison (`dispris1/2`), 5 death (`disexch1/2` hanged, `disexcs1/2` shot, one in two). Conduct below -600
+(with a throw) moves him to a poorer squadron, above 1,000 to a better one (`sqdisp.dat` 60 and 50). Ours: the two
+transfers by these figures, with a throw of one in two; the better one is offered (Accept, Decline). Courts martial are not
+brought: our missions do not yet judge formation flying.
+
+**Medals** (the names certain, the rule ours): `planrstr.dat` 1100 + n, n as PILOTS.DAT numbers its aces' medals, and
+`medalNN.txt` each one's citation: 0 Victoria Cross, 1 D.S.O., 2 D.F.C., 3 Military Cross, 4 Medal of Honor, 5 D.S.C.,
+6 Legion d'Honneur, 7 Medaille Militaire, 8 Croix de Guerre, 9 Pour le Merite mit Eichenlaub, 10 Roter Adler-Orden, 11 Pour
+le Merite, 12 Hohenzollern, 13 Iron Cross I, 14 Iron Cross II. The game's rule for them was not found. Ours, by victories,
+fitted to the aces' own awards in PILOTS.DAT (the victories each had on the day: the Iron Cross II at 0 to 3, the Iron
+Cross I mostly at 0 to 8, the Hohenzollern 8 to 20, the Pour le Merite 16 to 27 after 1916, the Croix de Guerre at 2, the
+Legion d'Honneur at about 10, the M.C. 4 to 18, the D.S.O. 18 to 49, the V.C. 26 to 54) and the help's account (the Pour le
+Merite at 8 victories in 1916, 16 from November 1916, 20 from 1917; the Hohenzollern at 6, then 10 from 1917): German Iron
+Cross II at 1, I at 4, Hohenzollern 6 (10 from 1917), Pour le Merite 8 / 16 / 20, with Oakleaves 40, Red Eagle 60; French
+Croix de Guerre 2, Medaille Militaire 5, Legion d'Honneur 10; British M.C. 5, D.F.C. 15 (from 3 June 1918), D.S.O. 20,
+V.C. 40; American D.S.C. 5, Croix de Guerre 5, Medal of Honor 25.
+
+**Enlisting** (certain, the help): the first of any month from 1 January 1916 to 1 November 1918; an American enlisting
+before 16 February 1918 flies for the French in the Lafayette Escadrille (`planrstr.dat` 179; SQUADRON.DAT's
+`Esc Lafayette`, id 101, nation 1). Our dossier offers the fighter squadrons (role 1) of the service at the front (based on
+maps 0 to 3) that day.
+
+**The days** (ours): the game generates each day's missions for every squadron (help, Tutorial 6: the missions are
+generated, not scripted). Ours: one mission each time, one to three days on, from the squadron's aerodrome that day (its
+last move in SQUADRON.DAT), the kind by our weights (patrol, intercept, escort, balloon, ground attack), more ground attack
+and escort while one of our offensives (`offense.dat`) is on that map, more intercepts during the enemy's. The plane: one the
+squadron flies that day; the lowest rank gets its oldest, the top two ranks its newest (help: "at the lowest ranks ... you
+will usually be assigned the older aircraft"). The squadron's moves and new or retired machines are reported in
+`sqdisp.dat`'s words (10 moved, 70 now being deployed, 80 retired); a squadron gone from the front (11, 20) has its pilots
+sent to one of the same quality (21 to 23). The war ends on 11 November 1918 (`rmcampgn.dat` 111): he goes home an honored
+veteran, a celebrated Ace or a national hero (`debrfstr.dat` 67 to 69; ours: under 5, 5 to 19, 20 or more victories).
+
+**Down** (the words certain, `debrfstr.dat` 46 to 59 and 700 to 704; the chances ours): over the enemy's lines, killed
+(three in ten shot down, one in seven crashed) or captured; a captive escapes and makes contact with friendly forces one
+time in five (back in one to three months), otherwise remains a prisoner until the end of the war. Over ours: killed (one in
+five, or one in ten crashed), permanently disabled and sent home (one in twenty), wounded and hospitalized for two to twelve
+weeks (one in two), or unhurt. A plane badly hit can wound him even when he gets home.
+
+**Transfers** (help, Tutorial 4): asked for, decided after the next mission, easier into poorer squadrons than elite ones
+(`planrstr.dat` 73 to 75). Ours: approved 85% of the time, less a quarter for each step of quality above his own.
+
 ## Not read yet
-The older shapes, the single missions the shell saves, the campaign's history and ratings,
+The older shapes, the single missions the shell saves, the campaign's history and ratings (and the pilot file itself: no pilot to read),
 the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
 was found saying which plane or engine takes which: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers and
 no rotary-or-inline flag). The planes' damage tables are described above but not used yet.
