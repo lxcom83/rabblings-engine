@@ -559,6 +559,24 @@ Teleported in from the start save (q/walk.sh; pictures q/t91_*-t95_*, g9_*, ours
 - Tools added (in /tmp/underworld/q/): setv.py (copy a save and set PLAYER.DAT bytes, e.g. "93=7" for variable 34), runs.sh and runs2.sh (use a switch several times from a pose, a save after each), walk.sh (walk from a pose, then a save), rd.py (variable 34 and the clock), rec.py (records by index from a save's LEV.ARK: id, flags, links), findid.py (things of given ids in a level's squares), who.py, sw.py, traps.py (ours: what leads to a trap, a level's switches and their chains), restart.sh (restart the page server so the page loads changed code; it runs as session "srv" on socket uw33).
 - Ways that work in the original: walking is the "w" key held ("Up" does nothing); a switch is used with the Use icon (22, 108) lit and the right button on it (the right button alone only looks); a thing is taken from the pack into the hand only by dragging (the left button held on the slot while the pointer moves, act.py "D" then "m" steps then "U"), and let go over the view it is put down there, or thrown if let go high in the view; after a save the next drag in the same run did not take. The talisman count is PLAYER.DAT 0x6E (8 at the start).
 
+## Seventeenth pass (25 December 2026)
+
+### The talisman lava rule (first game), one more short try
+
+From a start save with the cup and a torch in the pack, on level 8 at 32.5, 32.3 facing north (on the Chamber's lava, the Slasher one square ahead at 32, 33; pictures /tmp/underworld/r/c_*.png):
+
+| Try | Original | Ours |
+|---|---|---|
+| The cup put down on the Slasher's own square (let go low in the view) | "There is no space to drop that." and the cup stays in the hand | the same words (ours' drop rule) |
+| The cup thrown over the Slasher (let go high in the view) | it flies past him and lies on the lava at 32, 35; the talisman count (0x6E) stays 8 | ours takes it there (inside the Chamber, 30-34, 31-34) so the ending can be reached |
+
+So neither landing on nor passing the Slasher's square lets the original take a talisman from a start save, and his square takes no drop at all. With the time box spent, ours is left as it was: in Classic a talisman stays on any lava outside the Chamber of Virtue and is taken inside it. Still not found: the story state (most likely set by Garamon's last dream or his own conversation variables) that lets the original's lava take one.
+
+### Level 9's gates, a same-place pair (first game)
+
+- The red gate from 18.4, 58.5 facing east (1.1 squares off, as the blue was measured; /tmp/underworld/r/rg_0.png, ours_rg.png): the original's face is colours 158,28,20 / 142,24,16 / 130,20,16, ours' 161,28,20 / 136,20,17 in its checker. Within a step: matches. (The original's eye there was still falling from the edited height, so its gate sits lower in the view; not a difference.) Ours tints the view red when standing on the red path, the original showed no tint after 1 s there: the original's hurt on that path is not a flash at once.
+- The blue gate, walked into from 30.5, 58.5 facing east (r/bg_*.png): the arrival view is the same whatever the walk's length (green near, a red patch ahead and to the right, blue far off on both sides, and a small lightning picture in the middle far off). Ours at 27.5, 23.5 facing east shows the Slasher (124, at 28.4, 23.4 in the map) large in the middle and the floor colours differently placed. The teleport trap (385 at 33, 58: x 27, y 23, no heading) keeps the facing in both, and the original's compass is not a reliable guide (it is redrawn late after a load). Not settled: either the original puts the player elsewhere in the square, or its Slasher has already moved (the level's creatures were not frozen). Left as it is; the floor colours of the landing square (map textures 3, 6, 0) can be used to find the original's place next time.
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
