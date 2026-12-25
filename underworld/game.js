@@ -440,8 +440,9 @@ class Game{
       case 390:{const e=this.bySpell(((o.quality&15)<<4)|(o.owner&15));if(e&&e.spell){const s=e.spell;if(s.does==='missile')this.shoot({x:x+(o.x+.5)/8,y:y+(o.y+.5)/8,z:Z(o.z)+.1,yaw:o.heading*Math.PI/4,pitch:0,speed:6,power:s.power,burst:s.burst||0,picture:s.picture});else if(s.does==='wind'){this.ui.flash('#806040');this.hurt(die(Math.ceil(s.power/3)),'spell');}else this.effect(s,{free:true});}return go();}
       case 391:{const c=T[o.link];if(!c||rnd(64)<o.quality)return;if(!c.id)return;const n=this.copy(c);if(n.npc&&this.npcs().length>140)return;this.put(n,x+(c.x+.5)/8,y+(c.y+.5)/8,Math.max(Z(c.z),0));if(n.npc)n.fz=this.w.floorH(n.fx,n.fy);return;}
       case 392:{const dr=tl&&tl.list.find(k=>isDoor(k.id));if(!dr)return go();const lk=this.kids(dr).find(k=>k.id===271),op=dr.id>=328,want=o.quality===1?true:o.quality===2?false:!op,relock=o.link&&!o.isq&&T[o.link]&&T[o.link].id===271;
+        // (DOSBox, level 7, the four door switches used twice each: the door keeps its one lock, never a second copy)
         // First game, checked on DOSBox: a door trap with no lock of its own takes the door's lock away (level 1, the button at 49, 2); one that carries a lock (level 3, the three buttons at 5, 7) leaves the door's lock as it was, so the door is locked again once shut
-        if(lk&&!(relock&&!uw2))lk.flags&=~1;else if(!want&&o.link&&!o.isq&&T[o.link]&&T[o.link].id===271)dr.kids.push(this.copy(T[o.link]));if(want!==op)this.setDoor(dr,want);return go();}
+        if(lk&&!(relock&&!uw2))lk.flags&=~1;else if(!want&&!lk&&o.link&&!o.isq&&T[o.link]&&T[o.link].id===271)dr.kids.push(this.copy(T[o.link]));if(want!==op)this.setDoor(dr,want);return go();}
       case 395:{const t=L.tiles[o.owner*64+o.quality],k=T[o.link];if(t&&k){const i=t.list.indexOf(k);if(i>=0){t.list.splice(i,1);this.ui.changed('things');}}return;}
       case 396:{const id=(o.quality<<5|o.owner)&511;if(this.all().some(k=>k.id===id))return go();return;}
       case 397:{const v=((o.quality&63)<<8)|((o.owner&31)<<3)|o.y,b=P.vars;if(o.z===0){const w=v>>5,m=1<<(v&31),q=P.bits||(P.bits={});q[w]=o.heading===1?(q[w]|0)&~m:o.heading===5?(q[w]|0)^m:(q[w]|0)|m;}

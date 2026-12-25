@@ -511,6 +511,20 @@ So the order is lever, chain at 19, 57, chain at 19, 61, without stepping on the
 
 The one-shot rule, read from the records before and after in the saves (rec.py): a trigger whose flag bit 1 is clear (flags 4 here) goes off once, and the trap it sets off is used up with it: the trap is taken out of its square and every link to it is cleared. Checked three ways: the reward above (the create trap at 16, 59 gone and the check's link cleared), level 1's move trigger at 3, 36 (its creature made once, the trap at 3, 33 gone), and level 3's swamp stench (one text trap linked from five move triggers at the swamp's entrances: told at the first entrance walked on, then at no other; every one of the five triggers' links cleared). Traps set off by a lasting trigger (flag bit 1 set, as the levers' and plates') stay, even with their own bit 1 clear. Ours had already taken one-shot triggers out of their squares but kept the traps, so the reward came at each pull and the stench at each entrance. Fixed (first game).
 
+### Level 7, the switches (first game)
+
+The four switches on level 7 (all door switches, each used twice with a save after each; q/runs2.sh) and the guard's trap at 23, 56:
+
+| Switch | Original | Ours |
+|---|---|---|
+| Button at 7, 32 (the portcullis at 7, 35, open at the start) | shut, then open again | the same |
+| Lever at 4, 34 (the same portcullis) | shut, and shut again (it only shuts) | the same |
+| Lever at 17, 5 (the door at 19, 4) | open, then shut | the same |
+| Button at 28, 22 (the door at 29, 21) | open, then shut | the same |
+| Walking onto 23, 56 from the east | the portcullis behind (24, 56) shuts and the guard talks at once: "Ho ho, you just like big dumb rat in trap now. Ho Ho." with the three answers | the same (pictures q/pc_1.png, pc_o.png) |
+
+In the original the doors keep their one lock all through (its record unchanged in every save); ours added another copy of the lock to the door at each shutting (harmless, but it grew). Fixed. The level's other traps are its teleports to other levels (stairs, compared in earlier passes) and the open-door variable at 21, 56 (not checked).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
