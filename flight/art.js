@@ -98,7 +98,8 @@ function cloudLayer(THREE,o={}){const t=textures(THREE),H=o.height||2300,R=o.rea
   const mat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,
     vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader:`varying vec3 vW;uniform sampler2D uC;uniform vec2 uOff;uniform vec3 uCam,uFog;uniform float uShow,uR,uTile,uCover;uniform vec3 uTint;
-void main(){if(uShow<.5)discard;vec3 c=texture2D(uC,vW.xz/uTile+uOff).rgb;float a=clamp(smoothstep(.12,.55,dot(c,vec3(.33)))*uCover,0.,1.);c*=uTint;
+void main(){if(uShow<.5)discard;vec3 t=texture2D(uC,vW.xz/uTile+uOff).rgb;float l=dot(t,vec3(.33)),a=clamp(smoothstep(.1,.5,l)*uCover,0.,1.);   /* the picture is white clouds on black: its brightness is how thick the cloud is, never its colour, so no dark rims */
+ vec3 c=uTint*mix(.8,1.04,smoothstep(.35,.95,l));
  float d=length(vW.xz-uCam.xz),fade=(1.-smoothstep(uR*.45,uR,d))*mix(.25,1.,smoothstep(60.,420.,abs(uCam.y-vW.y)));vec3 col=mix(c*1.05,pow(uFog,vec3(.4545)),smoothstep(0.,uR*.9,d)*.85);
  if(uCam.y>vW.y)col*=1.05;else col*=mix(.82,1.,a);gl_FragColor=vec4(col,a*fade*.92);}`});
   const m=new THREE.Mesh(g,mat);m.position.y=H;m.renderOrder=5;m.frustumCulled=false;m.name='rab-clouds-art';m.userData.noShadow=true;
