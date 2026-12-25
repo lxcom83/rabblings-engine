@@ -77,7 +77,7 @@ function fly(){let a=AC[+$('plane').value];const kind=$('mission').value;let sid
     /* a historical mission sets the aircraft and the side */
     if(plan&&plan.kind==='hist'){const i=AC.findIndex(b=>b.id===plan.myId);if(i>=0){a=AC[i];$('plane').value=String(i);side=plan.side;}else plan=null;}
     if(!plan){$('hud').textContent='';$('info').textContent='This mission could not be set up from these files.';return;}}
-  if(plan||!world||world.plan||world.side!==side){if(world){scene.remove(world.group);dispose(world.group);}world=buildWorld(side,plan);}
+  if(plan||!world||world.plan||world.side!==side){if(world){scene.remove(world.group);if(world.land){if(world.land.group.parent)world.land.group.parent.remove(world.land.group);for(const P of world.land.pages||[])if(P.texture)P.texture.dispose();}dispose(world.group);}world=buildWorld(side,plan);}
   if(SND)SND.music(null);heard=null;
   mode='fly';paused=false;$('pauseb').classList.remove('on');document.body.classList.remove('bare');$('bar').hidden=true;$('flybar').hidden=false;$('thr').hidden=false;$('info').textContent='';stage.visible=false;world.group.visible=true;
   scene.fog=new THREE.Fog(SKY.getHex(),20000,110000);endFight();

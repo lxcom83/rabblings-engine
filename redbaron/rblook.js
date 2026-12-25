@@ -57,7 +57,7 @@ function groundMaterial(THREE,land,U,CAM){const m=new THREE.MeshLambertMaterial(
   col=mix(vec3(lum),col,1.08)*(1.+g*(1.1-.5*lum));
   float cs=smoothstep(.5,.68,texture2D(uDet,(vWp.xz+uRab.xy)*.000083).r);col*=1.-cs*uRab.z;
   diffuseColor.rgb=max(col,vec3(0.));}`);};
-  m.customProgramCacheKey=()=>'rb-ground-rab-art';return m;}
+  m.customProgramCacheKey=()=>'rb-ground-rab-art';m.userData.art=AON;m.userData.artReady=()=>!!(art&&art.ready);return m;}
 
 const lands=[];let lastT=0;
 const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.0022],sun:1.25,ground:0x4a4636,ambient:.78,name:'rb-beyond'}),lightsOf=FL.lights,restore=scene=>ATM.restore(scene);
@@ -65,7 +65,7 @@ const ATM=FL.atmosphere({hour:HOUR,clouds:CLOUDS,haze:HAZE,seed:7,wind:[.004,.00
 /* once a frame, before it is drawn: land is the ground on show (flight/land.js), or null in the hangar, where the page's own
    lights and fog are put back. Done between frames because a piece swapped while three.js is drawing is missing from that frame. */
 function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
-  {const want=on('cockpit');for(const c of camera.children){const P=c.userData&&c.userData.rbPit;if(P&&c.userData.crispOn!==want){c.userData.crispOn=want;P.crisp(want);}}}
+  {const want=on('cockpit')?QUALITY:'';for(const c of camera.children){const P=c.userData&&c.userData.rbPit;if(P&&c.userData.crispOn!==want){c.userData.crispOn=want;P.crisp(!!want,want==='low');}}}   /* on Low the cockpit's pictures are enlarged twice, not four times */
   const X=extra||{};pixels(renderer);planes(THREE,scene,land,dt,X);
   for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.rab)L.rab.dispose();}   /* a map thrown away: its Rabblings material goes too */
   if(!land||!land.group.parent||!land.group.visible){restore(scene);return;}
@@ -79,6 +79,7 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
     ATM.show(S,sky);
     if(!sky)restore(scene);}
   if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);art(S,THREE,scene,camera,dt,L);}else if(S.dome){S.dome.visible=false;S.clouds.visible=false;}
+  if(S.rab&&S.rab.userData.art)S.rab.userData.art.value=S.rab.userData.artReady()&&QUALITY!=='low'?1:0;   /* our ground pictures are left out on Low, for phones */
   S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.w+=dt;S.U.value.z=sky?.3:.2;
   const far=sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far;land.update(camera,far);
   if(X.objects&&X.objects.userData.update)X.objects.userData.update(camera);}

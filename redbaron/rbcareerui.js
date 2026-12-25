@@ -50,7 +50,7 @@ function create(o){if(typeof document==='undefined')return null;
       row.append(btn(p&&p.status!=='active'?'View':'Fly on',p&&p.status!=='active'?'See this pilot\'s record':'Carry on with this pilot\'s career',()=>{if(p)pick(r.slot,p);},p&&p.status==='active'&&'go'),btn('To file','Save this pilot to a file you keep (.rabsave)',()=>{const x=s.download(r.slot);if(!x.ok){said=x.error;open();}}),
         btn('Delete','Delete this pilot',()=>ask('Delete '+(p?p.name:r.slot)+' for good?','Delete',()=>{s.remove(r.slot);open();})));
       if(!p)row.querySelector('button').disabled=true;box.append(row);}
-    const f=el('input');f.type='file';f.accept='.rabsave,.json';f.hidden=true;f.onchange=async()=>{if(!f.files[0])return;const r=await s.importFile(f.files[0],freeSlot());said=r.ok?'Pilot added.':r.error;open();};box.append(f);
+    const f=el('input');f.type='file';f.accept='.rabsave,.json';f.hidden=true;f.onchange=async()=>{if(!f.files[0]||!s)return;const r=await s.importFile(f.files[0],freeSlot());said=r.ok?'Pilot added.':r.error;open();};box.append(f);
     bar(btn('New pilot','Make a new pilot: his service, date of enlistment, squadron and rank',newPilot,'go'),btn('Open a file','Add a pilot from a .rabsave file',()=>f.click()),btn('Close','Back to the hangar',()=>{box.hidden=true;}));
     if(s&&s.temporary)add('p','This browser keeps nothing: put your pilot in a file before you leave.','note');}
   function freeSlot(){const s=S(),have=new Set(s?s.list().map(r=>r.slot):[]);let i=1;while(have.has('pilot-'+i))i++;return 'pilot-'+i;}
@@ -78,7 +78,7 @@ function create(o){if(typeof document==='undefined')return null;
     f.focus();}
   /* ---------- the squadron: the pilot's record and the next mission ---------- */
   function squadron(){const p=P;head(title(p));if(said){add('p',said,'note');said='';}
-    const sq=W.sq.get(p.squadron),a=sq&&K.baseOf(W,sq,p.day),t=K.THRESHOLDS[p.nation],rk=K.ranks(W,p.nation);
+    const sq=W.sq.get(p.squadron),a=sq&&K.baseOf(W,sq,p.day),t=K.THRESHOLDS[p.nation]||K.THRESHOLDS.british,rk=K.ranks(W,p.nation);
     box.append(table([['Status',STATUS[p.status]],['Date',C.dateText(p.day)],['Service',p.nation[0].toUpperCase()+p.nation.slice(1)+(p.born!==p.nation?' (American)':''),''],['Rank',rk[p.rank],p.rank<t.length?Math.max(0,Math.round(t[p.rank]-p.points))+' points to '+rk[p.rank+1]:'The highest rank this service promotes to'],
       ['Squadron',squad(p)+(sq?', '+QUALITY[sq.qualityNo]:''),'Its quality, from SQUADRON.DAT'],['Aerodrome',a?a.name+', '+MAPS[a.map]:'none'],['Missions',String(p.missions)],['Victories',String(p.victories.length)],['Medals',p.medals.length?p.medals.map(m=>K.medalName(W,m.medal)).join(', '):'none']]));
     const aces=W.pilots.filter(x=>{let q=null;for(const s of x.postings)if(s.day<=p.day&&(!q||s.day>=q.day))q=s;return q&&q.squadron===p.squadron;});if(aces.length)add('p','Aces here: '+aces.map(x=>x.name).join(', '),'dim');

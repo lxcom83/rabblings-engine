@@ -55,7 +55,7 @@ function hangar(){MODEL=RabRBModel.create(THREE,FILES,{pal:PAL});const sel=$('pl
  if(window.RabRBCareerUI&&!CUI)careerUI();   /* the career: redbaron/rbcareer.js and rbcareerui.js */   /* missions: redbaron/rbmission.js */$('bar').hidden=false;schemes();show();mode='hangar';
  if(Q.get('fly'))fly();}
 function schemes(){const id=+$('plane').value,s=$('scheme');s.innerHTML='';const l=MODEL.schemes(id);for(const k of l){const o=document.createElement('option');o.value=k;o.textContent='Paint '+(s.options.length+1);s.append(o);}if(!l.length){const o=document.createElement('option');o.value='00';o.textContent='Paint';s.append(o);}}
-function dispose(g,maps){g.traverse(n=>{if(n.geometry)n.geometry.dispose();const L=n.userData&&n.userData.look,all=new Set([].concat(n.material||[]));if(L)for(const k of ['classic','phong','lambert'])if(L[k]&&L[k].isMaterial)all.add(L[k]);   /* every look the mesh keeps, not just the one in use */for(const m of all){if(maps&&m.map)m.map.dispose();m.dispose();}});}
+function dispose(g,maps){g.traverse(n=>{if(n.geometry)n.geometry.dispose();const L=n.userData&&n.userData.look,all=new Set([].concat(n.material||[]));if(L)for(const k of ['classic','phong','lambert','up'])if(L[k]&&L[k].isMaterial)all.add(L[k]);   /* every look the mesh keeps, not just the one in use */for(const m of all){if(maps&&m.map)m.map.dispose();m.dispose();}});}
 function show(){try{show1();}catch(e){console.error(e);$('hud').textContent='This plane could not be drawn.';}}
 function show1(){if(shown){hangarStage.remove(shown);dispose(shown);shown=null;}
  const id=+$('plane').value,r=MODEL.plane(id,{detail:+$('detail').value,scheme:$('scheme').value});
@@ -171,7 +171,7 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   document.body.classList.remove('bare');free=freeNow;if(free){const e=new THREE.Euler().setFromQuaternion(me.quat,'YXZ');yawF=e.y;pitchF=0;me.speed=0;}$('upb').hidden=$('downb').hidden=!free;
   if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;}
- catch(e){console.error(e);$('hud').textContent='The map could not be built: '+e.message;}}
+ catch(e){console.error(e);CAR=null;$('hud').textContent='The map could not be built: '+e.message;}}
 /* ---------- the career (redbaron/rbcareer.js, the screens rbcareerui.js): pilots kept with RabSaves ---------- */
 let CUI=null,CAR=null,CSAVES=null,CWORLD=null;
 function careerUI(){if(!window.RabSaves)return;const b=document.createElement('button');b.id='career';b.textContent='Career';b.title='A pilot\'s career: enlist, fly your squadron\'s missions, win promotion and medals';$('fly').after(b);

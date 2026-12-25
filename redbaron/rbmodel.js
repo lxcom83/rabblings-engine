@@ -50,15 +50,24 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=Math.min(w-1,Math.max(0,x+dx)),Y=Math.min(h-1,Math.max(0,y+dy)),j=(Y*w+X)*4;if(!img[j+3])continue;const q=K[dx+1]*K[dy+1];r+=img[j]*q;g+=img[j+1]*q;b+=img[j+2]*q;k+=q;}
       o[i]=r/k;o[i+1]=g/k;o[i+2]=b/k;o[i+3]=img[i+3];}
     return o;}
-  function sharp(name,clear,auto){const key=name+(clear?'#':'')+(auto?'*':'')+'^';if(tex.has(key))return tex.get(key);let t=null;const base=texture(name,clear,auto);
+  function bleed(img,w,h){let got=new Uint8Array(w*h);for(let i=0;i<w*h;i++)got[i]=img[i*4+3]?1:0;
+    for(let pass=0;pass<4;pass++){const was=got.slice();let left=0;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(was[i])continue;let r=0,g=0,b=0,k=0;
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=((y+dy+h)%h)*w+(x+dx+w)%w;if(was[j]){r+=img[j*4];g+=img[j*4+1];b+=img[j*4+2];k++;}}
+        if(k){img[i*4]=r/k;img[i*4+1]=g/k;img[i*4+2]=b/k;got[i]=1;}else left++;}
+      if(!left)break;}}
+  function sharp(name,clear,auto){const key=name+(clear?'#':'')+(auto?'*':'')+'^'+(o.low?'l':'');if(tex.has(key))return tex.get(key);let t=null;const base=texture(name,clear,auto);
     if(base){const {w,h,cut}=base.userData;let img=new Uint8Array(base.image.data),W=w,H=h;
-      if(w*h<=262144){img=up2(img,W,H);W*=2;H*=2;if(w*h<=65536){img=up2(img,W,H);W*=2;H*=2;}img=soften(img,W,H);}   /* four times up to 256 by 256, twice up to 512 by 512 */
+      if(cut)bleed(img,w,h);   /* the see-through pixels take their neighbours' colours first, so no dark fringe comes in at the edges */
+      const times=w*h<=65536&&Math.max(w,h)*4<=2048&&!o.low?4:w*h<=262144&&Math.max(w,h)*2<=2048?2:1;   /* never past 2048 a side; twice only on Low */
+      if(times>1){img=up2(img,W,H);W*=2;H*=2;if(times>2){img=up2(img,W,H);W*=2;H*=2;}img=soften(img,W,H);}   /* four times up to 256 by 256, twice up to 512 by 512 */
       t=new THREE.DataTexture(img,W,H,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=cut?THREE.LinearFilter:THREE.LinearMipmapLinearFilter;t.generateMipmaps=!cut;t.anisotropy=4;t.flipY=false;t.needsUpdate=true;
       if('encoding' in t&&THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;t.userData={w:W,h:H,cut};}
     tex.set(key,t);return t;}
   function crisp(group,on){group.traverse(m=>{const L=m.isMesh&&m.userData.look;if(!L||!L.file)return;
     if(!on){if(m.material!==L.classic)m.material=L.classic;return;}
-    if(!L.up){const t=sharp(L.file,L.clear,L.auto);L.up=t?L.classic.clone():L.classic;if(t){L.up.map=t;L.up.needsUpdate=true;}}
+    if(L.up&&L.upLow!==!!o.low){if(L.up!==L.classic)L.up.dispose();L.up=null;}
+    if(!L.up){const t=sharp(L.file,L.clear,L.auto);L.up=t?L.classic.clone():L.classic;L.upLow=!!o.low;if(t){L.up.map=t;L.up.needsUpdate=true;}}
     if(m.material!==L.up)m.material=L.up;});}
   function rabMaterial(L,phong){const M=phong?THREE.MeshPhongMaterial:THREE.MeshLambertMaterial,c=L.classic;
     if(L.file){const t=smooth(L.file,L.clear,L.auto);if(!t)return c;const o={map:t,alphaTest:c.alphaTest?.4:0,side:c.side};if(phong&&!L.prop)Object.assign(o,{specular:new THREE.Color(.09,.085,.075),shininess:12});return new M(o);}
@@ -98,11 +107,11 @@ function create(THREE,files,o){const R=root.RabRB||require('./rbfiles.js'),pal=o
       if(frames.length){faces+=0;animations.push({frames,show(k){frames.forEach((f,i)=>f.visible=i===k%frames.length);}});}}
     group.userData.animations=animations;
     return {group,animations,info:{radius:sh.radius,faces,meshes:sh.meshes.length,points:sh.points}};}
-  return {texture,schemes,shine,crisp,sharp,
+  return {texture,schemes,shine,crisp,sharp,set low(v){o.low=!!v;},
     plane(id,opt={}){const d=opt.detail||0,sc=opt.scheme||schemes(id)[0]||'00',p=hex(id);
       const r=build('03'+p+'8'+hex(d,1)+'00.dts','03'+p+'9'+hex(d,1)+'00.dml',id,sc);
       if(r){r.group.userData.rbPlane={radius:r.info.radius,shine:(on,o)=>shine(r.group,on,o)};}return r;},
-    shape(name,list,id,scheme){const r=build(name,list,id,scheme);if(r)r.group.userData.rbPit={crisp:on=>crisp(r.group,on)};return r;}};}
+    shape(name,list,id,scheme){const r=build(name,list,id,scheme);if(r)r.group.userData.rbPit={crisp:(on,low)=>{o.low=!!low;crisp(r.group,on);}};return r;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBModel=api;
 })(typeof window!=='undefined'?window:globalThis);

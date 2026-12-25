@@ -58,7 +58,8 @@ function groundMaterial(THREE,page,U){const m=new THREE.MeshBasicMaterial({map:p
 const lands=[];let lastT=0;const lc={position:null,far:0};
 function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(root.performance?performance.now():Date.now())/1000,dt=Math.min(.1,Math.max(0,now-(lastT||now)));lastT=now;
   const X=extra||{};QQ.pixels(renderer);planes(THREE,scene,land,dt,X);
-  for(let i=lands.length-1;i>=0;i--)if(!lands[i].land.group.parent){const L=lands.splice(i,1)[0];if(L.rab)for(const m of L.rab)m.dispose();}   /* a map thrown away: its Rabblings materials go too */
+  for(let i=lands.length-1;i>=0;i--){let g=lands[i].land.group,inScene=false;while(g){if(g===scene){inScene=true;break;}g=g.parent;}   /* a map no longer in the scene (its world taken out) */
+    if(!inScene){const L=lands.splice(i,1)[0];if(L.rab)for(const m of L.rab)m.dispose();if(L.rw)L.rw.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});if(L.dome){L.dome.geometry.dispose();L.dome.material.dispose();L.clouds.geometry.dispose();L.clouds.material.dispose();}}}   /* a map thrown away: its Rabblings materials go too */
   if(!land||!land.group.parent||!land.group.visible){ATM.restore(scene);return;}
   let S=lands.find(L=>L.land===land);if(!S){S={land,classic:land.materials,rab:null,U:{rab:{value:new THREE.Vector4(0,0,.28,0)},cam:{value:new THREE.Vector3()},sun:{value:new THREE.Vector3(.4,.8,.3).normalize()},sunC:{value:new THREE.Color(1,.95,.85)},tint:{value:new THREE.Color(1,1,1)}},sky:null,far:null,state:''};lands.push(S);}
   const sky=on('sky'),ground=on('ground'),want=(sky?'s':'')+(ground?'g':'');
@@ -99,7 +100,7 @@ function planes(THREE,scene,land,dt,X){const shaded=on('planes'),rich=on('effect
 
 if(root.document&&HOW)BTN=FL.buttons(HOW,{title:'The look: Classic is the game as it was. Rabblings adds a sun, clouds, haze, a sea that catches the light, shaded aircraft, fire and smoke. Press to change (L).',
   quality:QQ,qtitle:'Quality. High: sharpest picture, smooth light on the aircraft, shadows. Low: quicker on phones and older computers.',
-  can:()=>lands.some(L=>L.land.group.visible&&L.land.group.parent)});
+  can:()=>lands.some(L=>{let g=L.land.group;if(!g.visible)return false;while(g.parent)g=g.parent;return !!g.isScene;})});
 const api={get how(){return HOW;},OPTS,frame,lands,get quality(){return QQ.get();},set quality(q){QQ.set(q);if(BTN)BTN.qlabel();},get fx(){return FX;},planes:PL,toggle:()=>{if(BTN)BTN.toggle();}};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAcesLook=api;
 })(typeof window!=='undefined'?window:globalThis);

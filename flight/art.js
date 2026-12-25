@@ -37,7 +37,7 @@ function textures(THREE){if(T)return T;const fns=[];let left=Object.keys(FILES).
 const SK={};
 function sky(THREE,name){if(SK[name])return SK[name];const o=SKIES[name]||SKIES.clear,R={ready:false,fns:[],o};SK[name]=R;
   if(!THREE.TextureLoader||!root.document)return R;
-  R.tex=new THREE.TextureLoader().load(BASE+o.file,()=>{R.ready=true;for(const fn of R.fns.splice(0))fn(R);});R.tex.wrapS=THREE.RepeatWrapping;R.tex.wrapT=THREE.ClampToEdgeWrapping;
+  R.tex=new THREE.TextureLoader().load(BASE+o.file,()=>{R.ready=true;for(const fn of R.fns.splice(0))fn(R);},undefined,()=>{R.failed=true;R.fns.length=0;});   /* a sky that cannot be fetched: the drawn sky stays */R.tex.wrapS=THREE.RepeatWrapping;R.tex.wrapT=THREE.ClampToEdgeWrapping;
   if('encoding' in R.tex&&THREE.sRGBEncoding)R.tex.encoding=THREE.sRGBEncoding;return R;}
 
 /* the game's colour col (linear) at world place p: what it looks like is kept (a field stays a field where the game put it), and the
@@ -72,7 +72,7 @@ function runways(THREE,rects,o={}){if(!RW&&THREE.TextureLoader&&root.document){c
     const A=pt(s0,-hw),Bp=pt(s1,-hw),C=pt(s1,hw),D=pt(s0,hw);B.p.push(...A,...Bp,...C,...A,...C,...D);
     B.u.push(1,v0, 1,v1, 0,v1, 1,v0, 0,v1, 0,v0);};
   for(const r of rects){const h=r.len/2,runway=r.wid>=45&&r.len>=r.wid*6;quad(body,r,-h,h,0,r.len/r.wid,y0);
-    if(runway){quad(end,r,h-r.wid,h,0,1,y0+.04);quad(end,r,-h+r.wid,-h,0,1,y0+.04);}}
+    if(runway){quad(end,r,h-r.wid,h,0,1,y0+.04);quad(end,Object.assign({},r,{ang:r.ang+Math.PI}),h-r.wid,h,0,1,y0+.04);   /* the far end: the same piece turned round, so it faces up and reads the other way */}}
   const g=new THREE.Group();g.name='rab-runways';
   for(const [B,k] of [[body,'runway'],[end,'runway-end']]){if(!B.p.length)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));
     const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:RW?RW[k]:null,color:o.colour||0xd8d8d8,polygonOffset:true,polygonOffsetFactor:-2-(k==='runway-end'?2:0),polygonOffsetUnits:-2}));m.renderOrder=1;m.userData.noShadow=true;g.add(m);}
@@ -87,7 +87,7 @@ void main(){vec3 r=normalize(d);float a=atan(r.z,r.x)/6.2831853+.5+uTurn,v=.5+as
   const m=new THREE.Mesh(new THREE.SphereGeometry(1,48,24),new THREE.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,uniforms:u,side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false}));
   m.frustumCulled=false;m.renderOrder=-999;m.name='rab-sky-art';m.userData.noShadow=true;
   /* use(name): show that sky once its picture is in (the last one stays up meanwhile); -> its settings, or null before any is in */
-  m.userData.use=name=>{const R=sky(THREE,name);if(cur!==R){const take=()=>{if(m.userData.want===R){cur=R;u.uSky.value=R.tex;sunU=R.o.sunU;u.uShow.value=1;}};m.userData.want=R;if(R.ready)take();else R.fns.push(take);}return cur?cur.o:null;};
+  m.userData.use=name=>{const R=sky(THREE,name);if(cur!==R&&m.userData.want!==R){const take=()=>{if(m.userData.want===R){cur=R;u.uSky.value=R.tex;sunU=R.o.sunU;u.uShow.value=1;}};m.userData.want=R;if(R.ready)take();else if(!R.failed)R.fns.push(take);}return cur?cur.o:null;};
   m.userData.turn=dir=>{const az=Math.atan2(dir[2],dir[0])/(2*Math.PI)+.5;u.uTurn.value=sunU-az;};
   return m;}
 

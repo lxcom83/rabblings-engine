@@ -52,8 +52,8 @@ function world(o){const W={squadrons:o.squadrons||[],offensives:o.offensives||[]
   W.text=n=>{const b=get(n);return b?text(b):null;};
   W.sq=new Map(W.squadrons.map(s=>[s.id,s]));
   return W;}
-const ranks=(W,nation)=>{const i=NATIONS.indexOf(nation);return OWN_RANKS[nation].map((x,r)=>W&&W.strings.get(400+100*i+r)||x);};
-const abbr=(W,nation,r)=>{const i=NATIONS.indexOf(nation);return W&&W.abbr.get(400+100*i+r)||OWN_ABBR[nation][r];};
+const ranks=(W,nation)=>{if(!OWN_RANKS[nation])nation='british';const i=NATIONS.indexOf(nation);return OWN_RANKS[nation].map((x,r)=>W&&W.strings.get(400+100*i+r)||x);};
+const abbr=(W,nation,r)=>{if(!OWN_ABBR[nation])nation='british';const i=NATIONS.indexOf(nation);return W&&W.abbr.get(400+100*i+r)||OWN_ABBR[nation][r];};
 const medalName=(W,n)=>W&&W.strings.get(1100+n)||OWN_MEDALS[n]||'medal';
 /* a squadron's name as a player says it: SQUADRON.DAT keeps the British by number alone */
 const sqName=sq=>!sq?'':/^\d+( RNAS)?$/.test(sq.name)?'No. '+sq.name+' Squadron':sq.name.replace(/\s+/g,' ');
@@ -89,7 +89,7 @@ function log(p,s){p.log.push({day:p.day,text:s});if(p.log.length>80)p.log.splice
 function next(W,p,rnd){rnd=rnd||Math.random;if(p.status!=='active')return null;const sq=W.sq.get(p.squadron);if(!sq)return null;
   const a=baseOf(W,sq,p.day);const planes=planesOf(W,sq,p.day);if(!a||!planes.length)return null;
   /* the lowest ranks fly the squadron's older machines, the highest its newest (the game's help, Tutorial 4) */
-  const top=THRESHOLDS[p.nation].length,plane=planes.length===1?planes[0]:p.rank===0?planes[0]:p.rank>=top-1?planes[planes.length-1]:planes[Math.floor(rnd()*planes.length)];
+  const top=(THRESHOLDS[p.nation]||THRESHOLDS.british).length,plane=planes.length===1?planes[0]:p.rank===0?planes[0]:p.rank>=top-1?planes[planes.length-1]:planes[Math.floor(rnd()*planes.length)];
   const off=W.offensives.find(o=>o.map===a.map&&o.from<=p.day&&p.day<=o.to)||null,ours=off&&SIDE(off.nation)===p.side;
   const w={patrol:35,intercept:20,escort:15,balloon:15,ground:12};if(off){if(ours){w.ground*=2.5;w.escort*=1.5;w.balloon*=1.5;}else{w.intercept*=2;w.patrol*=1.3;}}
   let r=rnd()*Object.values(w).reduce((s,x)=>s+x,0),kind='patrol';for(const [k,x] of Object.entries(w)){if(r<x){kind=k;break;}r-=x;}
@@ -102,7 +102,7 @@ function next(W,p,rnd){rnd=rnd||Math.random;if(p.status!=='active')return null;c
 function result(grade){return grade>=7?2:grade>=5?1:grade>=3?0:-1;}
 function points(outcome){const q=Math.max(0,Math.min(4,outcome.quality==null?2:outcome.quality|0));let s=100*result(outcome.grade|0);
   (outcome.kills||[]).forEach((k,i)=>{s+=KILL_POINTS[i<(outcome.aceKills|0)?4:q];});return s;}
-function promote(p){const t=THRESHOLDS[p.nation];if(p.rank>=t.length)return false;if(p.points<t[p.rank])return false;p.points-=t[p.rank];p.rank++;return true;}
+function promote(p){const t=THRESHOLDS[p.nation]||THRESHOLDS.british;if(p.rank>=t.length)return false;if(p.points<t[p.rank])return false;p.points-=t[p.rank];p.rank++;return true;}
 function medalsDue(p){const out=[],n=p.victories.length,have=new Set(p.medals.map(m=>m.medal));
   for(const [m,v,from,to] of MEDAL_RULES[p.nation]||[]){if(have.has(m)||n<v||(from&&p.day<from)||(to&&p.day>=to))continue;out.push(m);have.add(m);}
   if(p.born==='american'&&p.nation==='french'&&n>=5&&!have.has(5))out.push(5);   /* Americans with the French came home with the D.S.C. too (Lufbery, Thaw) */
@@ -116,31 +116,31 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;const ev=[],say=(kind,t,x)=>{co
   /* shot down or crashed: our rules, in the game's words for what can happen (debrfstr.dat 46 to 59, 700 to 704) */
   let hosp=0;
   if(o.down){const x=rnd(),hard=o.down==='shot';
-    if(o.overEnemy){if(x<(hard?.3:.15)){p.status='killed';say('killed','Killed in action, shot down over the enemy\'s lines.');}
-      else{const y=rnd();if(y<.2){hosp=30+Math.floor(rnd()*60);say('escaped','Came down near enemy positions and was captured. Escaped, and made contact with friendly forces.');}
-        else{p.status='pow';say('pow','Came down near enemy positions and was captured. Remains a prisoner until the end of the war.');}}}
-    else{if(x<(hard?.2:.1)){p.status='killed';say('killed',hard?'Shot down and killed.':'Crashed, and died from his injuries.');}
-      else if(x<(hard?.25:.13)){p.status='maimed';say('maimed','Permanently disabled. Honorably discharged and sent home.');}
-      else if(x<(hard?.75:.55)){hosp=14+Math.floor(rnd()*70);p.wounds++;say('wounded','Wounded, and hospitalized for his injuries.');}
+    if(o.overEnemy){if(x<(hard?.3:.15)){p.status='killed';say('killed','Lost over the far side of the lines; he did not come home.');}
+      else{const y=rnd();if(y<.2){hosp=30+Math.floor(rnd()*60);say('escaped','Forced down behind the enemy\'s lines and taken prisoner. He slipped away and found his way back to our side.');}
+        else{p.status='pow';say('pow','Forced down behind the enemy\'s lines and taken prisoner. He will sit out the war in a camp.');}}}
+    else{if(x<(hard?.2:.1)){p.status='killed';say('killed',hard?'Shot down; he did not survive.':'Crashed; he did not survive his wounds.');}
+      else if(x<(hard?.25:.13)){p.status='maimed';say('maimed','Too badly hurt to fly again. Invalided out of the service.');}
+      else if(x<(hard?.75:.55)){hosp=14+Math.floor(rnd()*70);p.wounds++;say('wounded','Wounded, and sent to a field hospital to mend.');}
       else say('unhurt',hard?'Shot down over our lines, and walked away.':'Crashed, and walked away.');}}
-  else if((o.hurt||0)>.5&&rnd()<o.hurt-.3){hosp=7+Math.floor(rnd()*30);p.wounds++;say('wounded','Wounded in the fight; hospitalized for his injuries.');}
+  else if((o.hurt||0)>.5&&rnd()<o.hurt-.3){hosp=7+Math.floor(rnd()*30);p.wounds++;say('wounded','Hit in the fight; sent to a field hospital to mend.');}
   if(p.status!=='active'){p.next=null;return ev;}
   /* promotion (Baron.exe) and medals */
   if(promote(p))say('promotion','Promoted to '+ranks(W,p.nation)[p.rank]+'.',{rank:p.rank,letter:'disprom'+(1+Math.floor(rnd()*3))+'.txt'});
   for(const m of medalsDue(p)){p.medals.push({day:p.day,medal:m});say('medal','Awarded the '+medalName(W,m)+'.',{medal:m,letter:'medal'+String(m).padStart(2,'0')+'.txt'});}
   /* the date: the next day the squadron flies, one to three days on (ours), or back from hospital */
-  const before=p.day;p.day+=hosp?hosp:1+Math.floor(rnd()*3);if(hosp)say('back','Rejoined his unit on '+C.dateText(p.day)+'.');
-  if(p.day>=WAR_END()){p.day=WAR_END();p.status='retired';const n=p.victories.length;say('armistice','Armistice signed. Returned home '+(n>=20?'a national hero':n>=5?'a celebrated Ace':'an honored veteran')+'.');p.next=null;return ev;}
+  const before=p.day;p.day+=hosp?hosp:1+Math.floor(rnd()*3);if(hosp)say('back','Back with the squadron on '+C.dateText(p.day)+'.');
+  if(p.day>=WAR_END()){p.day=WAR_END();p.status='retired';const n=p.victories.length;say('armistice','The guns fall silent. He goes home '+(n>=20?'one of the great aces of the war':n>=5?'an ace':'with his war behind him')+'.');p.next=null;return ev;}
   /* a transfer asked for: decided after the mission (the game's help, Tutorial 4): easier into poorer squadrons than elite ones */
   if(p.pending){const to=W.sq.get(p.pending.to),open=to&&baseOf(W,to,p.day)&&planesOf(W,to,p.day).length;const d=to?to.qualityNo-(sq0?sq0.qualityNo:2):0;
     if(open&&rnd()<Math.max(.15,.85-.25*Math.max(0,d))){p.offer={to:to.id,why:'asked'};say('transfer-ok','Transfer to '+sqName(to)+' approved.',{to:to.id});}
     else say('transfer-no','Transfer to '+sqName(to)+' denied.');p.pending=null;}
   /* the squadron's record (sqdisp.dat 50 and 60: HQ moves a pilot for an exemplary or a poor record): our figures, 1,000 and -600 as Baron.exe's */
-  if(!p.offer&&p.rep>1000&&rnd()<.5){const b=better(W,p,1);if(b){p.offer={to:b.id,why:'record'};p.rep=0;say('transfer-offer','For an exemplary record, HQ offers a transfer to '+sqName(b)+'.',{to:b.id});}}
-  if(p.rep<-600&&rnd()<.5){const b=better(W,p,-1);if(b){moveTo(p,b.id);p.rep=0;say('transfer-poor','For poor performance, HQ transfers you to '+sqName(b)+'.',{to:b.id,letter:'distran'+(1+Math.floor(rnd()*2))+'.txt'});}}
+  if(!p.offer&&p.rep>1000&&rnd()<.5){const b=better(W,p,1);if(b){p.offer={to:b.id,why:'record'};p.rep=0;say('transfer-offer','Your record has been noticed: HQ offers you a place in '+sqName(b)+'.',{to:b.id});}}
+  if(p.rep<-600&&rnd()<.5){const b=better(W,p,-1);if(b){moveTo(p,b.id);p.rep=0;say('transfer-poor','Your results have disappointed HQ. You are posted to '+sqName(b)+'.',{to:b.id,letter:'distran'+(1+Math.floor(rnd()*2))+'.txt'});}}
   /* the squadron itself: a move, new planes, or gone from the front (sqdisp.dat 10, 11, 21, 70, 80) */
   const sq=W.sq.get(p.squadron);if(sq){const a0=baseOf(W,sq,before),a1=baseOf(W,sq,p.day),pl0=planesOf(W,sq,before),pl1=planesOf(W,sq,p.day);
-    if(!a1||!pl1.length){const b=better(W,p,0);if(b){moveTo(p,b.id);say('transfer-gone',sqName(sq)+' is no longer on the front. HQ transfers you to '+sqName(b)+', an equivalently skilled squadron.',{to:b.id});}}
+    if(!a1||!pl1.length){const b=better(W,p,0);if(b){moveTo(p,b.id);say('transfer-gone',sqName(sq)+' is no longer on the front. HQ transfers you to '+sqName(b)+', a squadron of the same standing.',{to:b.id});}}
     else{if(a0&&a1.id!==a0.id)say('move',sqName(sq)+' has moved to '+a1.name+'.');
       for(const x of pl1)if(!pl0.includes(x))say('new-plane','New planes for the squadron.',{plane:x});
       for(const x of pl0)if(!pl1.includes(x))say('old-plane','Planes retired from the squadron.',{plane:x});}}

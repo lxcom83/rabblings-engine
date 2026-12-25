@@ -78,8 +78,9 @@ function img(files,by,pal,name){const R=root.RabRB,b=files.get(name+'.bmp');if(!
   const P=p.pal||pal,c=document.createElement('canvas');c.width=p.w;c.height=p.h;const g=c.getContext('2d'),d=g.createImageData(p.w,p.h);
   let sum=0,cnt=0;const cx=p.w/2,cy=p.h/2,r=Math.min(p.w,p.h)*.3;
   for(let i=0;i<p.w*p.h;i++){const k=p.px[i];if(!k)continue;if(p.rgba){d.data[i*4]=p.rgba[i*4];d.data[i*4+1]=p.rgba[i*4+1];d.data[i*4+2]=p.rgba[i*4+2];}else{d.data[i*4]=P[k*4];d.data[i*4+1]=P[k*4+1];d.data[i*4+2]=P[k*4+2];}d.data[i*4+3]=255;
-    const x=i%p.w,y=(i/p.w)|0,dd=Math.hypot(x-cx,y-cy);if(dd>r*.4&&dd<r){sum+=P[k*4]+P[k*4+1]+P[k*4+2];cnt++;}}
-  g.putImageData(d,0,0);c.light=cnt?sum/cnt/3>110:true;c.px=p.px;return c;}
+    const x=i%p.w,y=(i/p.w)|0,dd=Math.hypot(x-cx,y-cy);if(dd>r*.4&&dd<r){sum+=d.data[i*4]+d.data[i*4+1]+d.data[i*4+2];cnt++;}}
+  g.putImageData(d,0,0);c.light=cnt?sum/cnt/3>110:true;
+  if(p.rgba){const q=new Uint8Array(p.w*p.h);for(let i=0;i<q.length;i++)q[i]=p.rgba[i*4]|p.rgba[i*4+1]|p.rgba[i*4+2]?1:0;c.px=q;}else c.px=p.px;return c;}   /* a true-colour picture: black is its empty part */
 /* our own plain dial, where the game's picture is missing */
 function ownDial(w,h,label){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),r=Math.min(w,h)/2-2;
   g.fillStyle='#2b2b2b';g.beginPath();g.arc(w/2,h/2,r,0,7);g.fill();g.fillStyle='#e9e4d2';g.beginPath();g.arc(w/2,h/2,r*.84,0,7);g.fill();
