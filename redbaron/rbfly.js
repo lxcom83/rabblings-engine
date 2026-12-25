@@ -62,6 +62,13 @@ function specs(bytes){const b=bytes,out=[],F=(o)=>new DataView(b.buffer,b.byteOf
   const n=I(20)&0xffff,size=(I(20)>>>16)&0xffff||156;for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;out.push({top:F(o+20),cruise:F(o+24),climb:F(o+28),raw4:F(o+16)});}return out;}
 
 const PLANE=root.RabFlyPlane||require('../flight/plane.js'),plane=PLANE.plane;
-const api={terrain,fitGeo,specs,plane,UNIT,STEP};
+/* FMPARAMS.DAT (48 records of 244 bytes from byte 100): per plane, our reading of some of its floats: the roll rate at 36 and
+   the pitch rate at 40 (about 10 for an ordinary scout: the Fokker D.VII 13, the Spad VII 6), the rudder at 116 (the Camel 28,
+   most 15 to 17), the engine's horsepower at 168 and the loaded weight in pounds at 208. Planes the game does not fly are 0. */
+function handling(bytes){const b=bytes,F=o=>new DataView(b.buffer,b.byteOffset+o,4).getFloat32(0,true),out=[];
+  for(let r=0;100+(r+1)*244<=b.length&&r<64;r++){const o=100+r*244,roll=F(o+36),pitch=F(o+40),yaw=F(o+116);
+    out.push(roll>0&&pitch>0?{roll:roll/10,pitch:pitch/10,yaw:yaw>0?yaw/16:1,hp:F(o+168),weight:F(o+208)}:null);}
+  return out;}
+const api={terrain,fitGeo,specs,handling,plane,UNIT,STEP};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBFly=api;
 })(typeof window!=='undefined'?window:globalThis);

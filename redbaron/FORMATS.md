@@ -55,6 +55,11 @@ and turned with it; with them every map's objects resolve (10,016 shapes on the 
 (170 of them, groups of class 13 only) are not used by any landmark: still to place.
 
 ## Aircraft data
+
+`FMPARAMS.DAT`: 48 records of 244 bytes from byte 100, one a plane. Our reading of some floats: 36 roll rate and 40 pitch
+rate (about 10 for an ordinary scout: Fokker D.VII 13, Camel 11, Spad VII 6), 116 rudder (Camel 28, most 15 to 17),
+168 engine horsepower, 208 loaded weight in pounds. Planes the game does not fly (balloons, the Zeppelin) are 0. These three
+rates set how quickly each plane answers the stick and rudder; the rest of the record is still to be read.
 `Acspecs.dat`: a dated header of 100 bytes (u16 48 records, u16 156 bytes each at offset 20), then a record a plane: floats
 at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute). `FMPARAMS.DAT`: 48 records of 244 bytes, the flight
 model's numbers, not read yet.

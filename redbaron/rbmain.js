@@ -12,7 +12,7 @@ async function take(got){$('loadmsg').textContent='Reading your Red Baron 3D fil
   const read=async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
   const vols=[RabRB.vol(await read('RB.VOL'))];if(BY.get('3DPATCH.VOL'))vols.push(RabRB.vol(await read('3DPATCH.VOL')));
   FILES=RabRB.layers(vols);for(const n of ['summer.pal','pnames.dat'])if(!FILES.get(n))throw new Error(n+' was not found in RB.VOL.');PAL=RabRB.palette(FILES.get('summer.pal'));NAMES=RabRB.planeNames(FILES.get('pnames.dat'));
-  const sp=await read('ACSPECS.DAT');SPECS=sp?RabRBFly.specs(sp):[];
+  const sp=await read('ACSPECS.DAT');SPECS=sp?RabRBFly.specs(sp):[];const fm=await read('FMPARAMS.DAT');if(fm){const H=RabRBFly.handling(fm);SPECS.forEach((x,i)=>{if(x&&H[i])Object.assign(x,{roll:H[i].roll,pitch:H[i].pitch,yaw:H[i].yaw,hp:H[i].hp,weight:H[i].weight});});}
   hangar();$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
 RabLoad.create({box:$('loadbox'),game:'redbaron3d',start:'Open the hangar',accept:'.vol,.ted,.dat,.zip',mods:false,modsNote:'Mods are not read yet.',

@@ -1,7 +1,8 @@
 /* Rabblings Engine, shared by the flight games: one plane in the air. Our own code.
 
      RabFlyPlane.plane(spec) -> {pos, quat, speed, throttle, vmax, vstall, crashed, onGround, step(dt, input, groundAt)}
-       spec: {top, cruise} in mph and {climb} in feet a minute, as most flight games' aircraft tables give them
+       spec: {top, cruise} in mph and {climb} in feet a minute, as most flight games' aircraft tables give them;
+             {roll, pitch, yaw}, optional: how quickly it answers the stick and rudder, 1 an ordinary scout
        input: {pitch -1..1 (pull back is up), roll -1..1 (right), yaw -1..1, throttle 0..1}
        groundAt(x, z): the ground's height in metres under a point
 
@@ -15,6 +16,7 @@ const MPH=0.44704,FPM=0.00508,G=9.81;
 function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
   const vmax=Math.max(30,spec.top*MPH),vc=Math.max(vmax*.5,Math.min(vmax*.95,spec.cruise*MPH)),rc=Math.max(1,spec.climb*FPM);
   const C=rc*G/(vc*(vmax*vmax-vc*vc)),A=C*vmax*vmax,vstall=vmax*.42;
+  const k=(v,lo,hi)=>Math.max(lo,Math.min(hi,v||1)),kr=k(spec.roll,.3,2),kp=k(spec.pitch,.3,2),ky=k(spec.yaw,.3,2.5);   /* how quickly this plane rolls, pitches and yaws, 1 an ordinary scout */
   const P={pos:new (root.THREE?root.THREE.Vector3:Object)(),speed:vc,throttle:.8,vmax,vstall,crashed:false,onGround:false,
     quat:null,vel:null,
     /* input: {pitch -1..1 (pull back is up), roll -1..1 (right), yaw -1..1, throttle 0..1} */
@@ -24,9 +26,9 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
       P.speed=Math.max(0,v+(P.throttle*A-C*v*v-G*sin)*dt);
       /* turning: stick and rudder, weaker when slow; the lift turns a banked plane and holds the nose up if fast enough */
       const bank=Math.asin(Math.max(-1,Math.min(1,right.y))),lift=Math.min(1.25,(v/vstall)*(v/vstall)*.55);
-      const pr=(inp.pitch*1.25*ctrl)+(lift*Math.cos(bank)-up.y)*G/Math.max(15,v)*0;   /* level flight is held by the lift */
+      const pr=(inp.pitch*1.25*ctrl*kp)+(lift*Math.cos(bank)-up.y)*G/Math.max(15,v)*0;   /* level flight is held by the lift */
       const sag=v<vstall?(1-v/vstall)*1.2:0;   /* the stall: the nose falls */
-      const rr=inp.roll*2.2*ctrl,yr=inp.yaw*.45*ctrl;
+      const rr=inp.roll*2.2*ctrl*kr,yr=inp.yaw*.45*ctrl*ky;
       const turnRate=G*Math.tan(Math.max(-1.2,Math.min(1.2,bank)))/Math.max(15,v)*Math.min(1,lift);   /* a banked plane turns */
       const dq=new T.Quaternion();
       dq.setFromAxisAngle(right,(pr-sag*Math.max(0,fwd.y+.6))*dt);q.premultiply(dq);
