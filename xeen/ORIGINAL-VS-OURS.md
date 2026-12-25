@@ -1,8 +1,8 @@
 # World of Xeen and Swords of Xeen: the originals against ours
 
-Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4-5 (`WORLD/XEEN.EXE` and `XEEN.DAT`, the archives inside `GAME1.GOG`, the `MUSIC` folder), and GOG's Swords of Xeen. Hashes are in `FORMATS.md`. The originals were run in DOSBox 0.74-3 and DOSBox-X beside ours, from copies of a save changed to stand in the place wanted. "Ours" below is Classic, every setting at its first end. Updated 24 December 2026.
+Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4-5 (`WORLD/XEEN.EXE` and `XEEN.DAT`, the archives inside `GAME1.GOG`, the `MUSIC` folder), and GOG's Swords of Xeen. Hashes are in `FORMATS.md`. The originals were run in DOSBox 0.74-3 and DOSBox-X beside ours, from copies of a save changed to stand in the place wanted. "Ours" below is Classic, every setting at its first end. Updated 25 December 2026.
 
-**Neither game has been played from beginning to end, in ours or in the original.** How far play got is under "Long play".
+**Both games have been played from New Game to their endings in ours, on 24 December, in Classic and by a program that presses a player's keys. The original has not been played through, by anyone here.** What that does and does not prove is under "Long play". Everything still open is at the end, worst first.
 
 ## What was compared, and how
 
@@ -10,7 +10,9 @@ Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4
 |---|---|---|
 | Start-up | Seen side by side | Company signs, opening film, title picture, menus, ten places, Adventurer or Warrior: the same order. Swords: its logo, title and menu |
 | A new game | Screens and saves | The same party, square, facing, purse, food, date and points |
-| The window on the world | Dot for dot, from a square, four ways | Vertigo, Rivercity, outdoors, thick forest, mines, towers, castles, clouds, Darkside and Swords maps: at most 0.05% of the dots differ; one Swords map was 0.65% before a fix and was not measured again |
+| The window on the world | Dot for dot, from a square, four ways | Vertigo, Rivercity, outdoors, thick forest, mines, towers, castles, clouds, Darkside and Swords maps: at most 0.05% of the dots differ; one Swords map was 0.65% before a fix |
+| 97 more places, in both games and all three worlds | The same square and facing in DOSBox and in ours, by day without monsters and by night with them; the list is under "Comparison points". Our side was taken again on 25 December, after the last change to the drawing | By day 90 of 97 differ in at most 1% of the view's dots and 76 in at most 0.05%; by night 84 and 40. The largest, 17.6%, is lava. No wrong wall, object, monster, facing, night or word was found when all were looked at; of the second taking only those that differ most were looked at again. What differs: the moment of an animation (water, lava, fire, fountains, flags, monsters), the mouse pointer, and what the party itself brings |
+| A monster just ahead | 23 squares, and ten of the windows again in each game | The same but for the beat of the animation |
 | Monsters in it | Dot for dot at one and two squares; five special kinds by eye | The same apart from which beat of the animation is showing. Tints, ghosts, scattering, dissolving and exchanged colours are the same kind of picture; they are random by nature |
 | Heaps of monsters | Read in the CD's program (0da2:1326); seen side by side in Swords' maps 61, 63 and 64, and in the original on Darkside 115 | On every square the first three of the map's list show and fight, and the next steps up when one falls. Outside Classic the same, and as there nobody steps to a square where three already stand. Those shut in solid rock wait for a script. A monster wakes, and a find waits for it, on the twelve squares of the view and not through walls (0da2:1326, 1b98:30e8) |
 | How many monsters, and where | Eight places on Clouds and Darkside | The same. Swords' own list was checked on three maps |
@@ -27,7 +29,7 @@ Releases built against: World of Xeen, the CD version in GOG's Might and Magic 4
 | Map scripts: whom they mean, tests, gifts, prices, harm | The CD's program read whole (210b:0004 and what it calls), Swords' compared with it; two rules tried in the original (Swords 90 at 1,14, Clouds 79 at 8,8) | With nobody named a script means the first hero alone; a trap goes by a word of its own: that hero, everyone, or the first two on their feet. The same now |
 | Clairvoyance | Seen in both at Winterkill's gate | The two stone heads nod or shake while a question is up |
 | Speech | DOSBox-X's own log: one line of disc one, two of disc two | The same stretch of the same track |
-| Endings | Both games stood just before each of the four from a changed save, then the same keys | Clouds, Darkside, the World and Swords: the same scenes in the same order at the same pace to within a second or two a minute, the same words and score. No key cuts one short, in either. The slow pan over the throne room goes by the speed of the computer in the original; ours takes one step a tick |
+| Endings | Both games stood just before each of the four from a changed save, then the same keys. In ours each was also reached by playing | Clouds, Darkside, the World and Swords: the same scenes in the same order at the same pace to within a second or two a minute, the same words and score. No key cuts one short, in either. The slow pan over the throne room goes by the speed of the computer in the original; ours takes one step a tick |
 
 ### Counted
 
@@ -43,16 +45,6 @@ In the original, attacks and wounds were read from the program's memory while it
 
 Monsters of cold, poison, energy and magic were not counted.
 
-## What was not compared
-
-- **A whole playthrough.** Most quests, dungeons and towers were visited in ours by a tool that acts on every scripted square, not by playing, and not in the original.
-- The roads that lead to the endings: each was reached from a save changed to stand before it.
-- Views: monsters that bob in the air, more than one hung picture at once, the exact beat of the animation.
-- Swords' tavern and temple prices in Sand Town; Darkside water.
-- A party that dies of sickness between fights: the rule is from the program, seen in ours only.
-- Dreams while resting and being interrupted at night: from the program, seen in ours only.
-- What byte 820 of a map does is not known.
-
 ## Known differences
 
 - The page asks for the game's files before anything else.
@@ -63,11 +55,12 @@ Monsters of cold, poison, energy and magic were not counted.
 - Ellinger the Queen's Wizard (map 56) speaks from track 31 of the second disc, which GOG's `MUSIC` folder does not have. His words are shown.
 - A script that names nobody means the first hero alone: seventeen tests of an award do, the World's ending among them. If he joined after it was won they refuse, as in the original, until another hero goes first: Classic has the original's Exchange, and outside Classic the heroes' window has Swap (ours).
 - In our own ways to fight (the alt-combat system and the fight menu outside Xeen's frame), monsters that strike the whole party in the original do so on the difficulties Classic and Expert. In real time they also take twice as long between their goes, or they would hurt the party far more than in the original (ours). Taking turns goes by rounds as the original does: a go each (waiting, blocking and a failed escape cost it), shots from three squares at most, and whoever shoots walks up too. On Story and Adventurer they strike one hero. The original's own fight screen always follows the original.
-- Everything past Classic is an option: the simple and wide screens, free walking, fights in real time, torchlight, larger pictures, the whole map.
+- With one kind of belongings full for the whole party, the original puts a new thing in place of the first hero's ninth. Ours leaves the new thing and says so. One thing is lost either way.
+- Everything past Classic is an option: the bronze screens, free walking, fights in real time, torchlight, larger pictures, the whole map.
 
 ## Our stand-ins, marked "(ours)" where they are
 
-**Always in use, in Classic too:** the automatic save and "Welcome back" (`main.js`); that game, and games put aside, in the empty rows of the Load menu, and its arrows when there are more than ten (`saves.js`, `screens-start.js`); the arrow keys in the save menu (`screens-start.js`); the odds of a thin wall on maps that give none (`doors.js`); when Wizard Eye's sound plays (`effects.js`).
+**Always in use, in Classic too:** the automatic save and "Welcome back" (`main.js`); that game, and games put aside, in the empty rows of the Load menu, and its arrows when there are more than ten (`saves.js`, `screens-start.js`); the arrow keys in the save menu (`screens-start.js`); the odds of a thin wall on maps that give none (`doors.js`); when Wizard Eye's sound plays (`effects.js`); the Rabblings badge; a button (Go on, Back, OK) beside every window the original leaves by a key alone (`ways.js`); on a phone, and on a tablet held upright, Xeen's frame cut in pieces and set for the hand (`phone.js`).
 
 **Outside Classic only:** monsters walking by the clock and waiting for the party's first step (`main.js`); the real-time fights and their pace (`combat.js`), Block and Flee in them by the fight menu's rules; the pages of the panels (`wide.js`, `phone.js`).
 
@@ -75,10 +68,68 @@ Monsters of cold, poison, energy and magic were not counted.
 
 ## Long play
 
-A program that presses only a player's keys played four hours on 24 December. It hunts, dresses the party, casts, rests, shops, trains, brings quest things back, saves and loads. It finished no game.
+On 24 December a program played both games in ours from New Game to the end. It pressed only a player's keys: no jumps, no edited saves, and in Swords none of the oracles' cheat words. Classic, Adventurer, the CD version.
 
-- **World of Xeen,** from New Game, two hours: Vertigo and the lands around it, the first level of the Dwarf Mine, Castleview by the pyramid, its sewers and two Darkside lands. The best party reached levels 5, 5, 5, 6, 1 and 5, and was then lost with only an old save to go back to. No quest finished.
-- **Darkside,** no session of its own; a party put into Castleview played 24 minutes the day before.
-- **Swords of Xeen,** two hours: Greyhaven, the land outside, Hart, its tower door and its sewers. One errand done. The party stayed at level 9 and fell often.
+| Game | Reached | Party at the end |
+|---|---|---|
+| Clouds of Xeen | Lord Xeen dead, ending and score | Levels 17 to 19 |
+| Darkside of Xeen, the same party going on | Alamar's castle, ending and score | Levels 60 to 71 |
+| The World of Xeen, the same party going on | The four Sleepers, the shrine, the joined ending and score | Levels 66 to 90 |
+| Swords of Xeen, a game of its own | HAVEC freed, ending | Levels 23 to 26 |
 
-Not reached by playing: most towns, dungeons and quests, and every ending. All 87 saves that were left and loaded again came back the same.
+**What it does not prove:**
+
+- It was a program, not a person. It looked at the maps and scripts to choose its way, so it says little about whether a player would find it.
+- The page's clock ran twelve times as fast. Nothing else was changed, but timing at a player's speed was not tried this way.
+- Faults were found and put right on the way, some of which would have stopped a player: a monster put off the map that stayed in the way, chests that filled again, named things in Swords six numbers off, a script asking for the day of the week. So no single version was played from first to last. The key steps before the endings were played again afterwards on a later version (f004f98) without a difference, but for some: the Gate Masters' fights were not.
+- In Swords a first game was given up after 18 minutes, and one tower was taken again from the save at its door once its treasure was put right.
+- The party fell often, about 168 times in the World and more than 160 in Swords, and went on from a save each time.
+- Warrior was not played through, nor any setting but Classic. In the alt-combat system only Lord Xeen (with Clouds' ending after him), Count Draco and the Clan King were fought, from saves before them.
+
+The optional places were played afterwards, from saves of the same games: the Golem Dungeon by its levers, the Clan King's mine, Myra, Medin, the Barkmen, the Dungeon of Death, the Castle of the Undead, Bec Du Lac's six weapons, Sand Town with Lilith's caverns, and two rounds of the Warzone.
+
+## Comparison points
+
+The 97 places taken in both games: map, then square and facing. By day at 8:00 with the monsters hidden, by night at 22:00 with them, a light burning in both. The original was put there by a changed copy of a save.
+
+- **Clouds (12):** 27: 16,28 N; 28: 14,5 W; 29: 1,14 N; 30: 24,9 E; 32: 8,13 N; 58: 7,12 N; 61: 7,6 S; 71: 9,14 N; 75: 14,2 W; 78: 9,8 S; 79: 23,7 W; 83: 13,4 E
+- **Darkside (21):** 4: 13,15 S; 6: 4,8 E; 28: 0,3 W; 29: 25,21 N, 26,24 E; 37: 5,8 E; 48: 1,1 W; 51: 15,8 W; 52: 15,1 W; 81: 7,1 N; 82: 1,8 E; 84: 6,6 E; 86: 6,9 W; 87: 4,8 W; 89: 2,12 W; 113: 7,4 N; 116: 9,8 S; 117: 7,4 N; 125: 7,6 N; 126: 7,3 E; 129: 29,2 N
+- **Swords (64):** 1: 2,14 N, 3,7 E; 2: 4,1 E; 3: 13,11 S; 6: 2,12 N; 7: 12,13 E, 9,8 N; 9: 11,12 S; 10: 14,6 S; 12: 7,14 N; 15: 4,2 E; 22: 7,10 W, 7,11 N; 23: 12,8 N; 28: 10,6 W; 29: 6,5 N; 38: 6,14 E; 41: 4,9 E, 4,9 S; 48: 10,13 W; 49: 15,6 E, 15,2 E; 52: 13,1 W, 8,6 S; 53: 13,14 N, 8,3 N; 55: 4,3 S; 57: 3,13 W; 58: 6,11 N; 63: 8,1 N, 7,11 W; 64: 8,10 W; 65: 8,0 N; 66: 14,0 N; 68: 14,2 E; 69: 8,7 E; 70: 14,1 E; 71: 14,14 E; 72: 14,1 E; 73: 8,10 E; 74: 12,11 E; 75: 3,11 S; 76: 13,2 E; 77: 6,9 N; 78: 8,2 N, 8,5 S; 79: 7,8 N; 84: 3,1 N, 3,1 S; 85: 11,1 E, 6,8 E; 86: 4,1 W, 7,3 N; 87: 7,3 N, 4,1 W; 88: 4,1 W, 8,14 N; 91: 6,14 N; 92: 8,1 N, 7,12 W; 93: 6,4 S; 94: 14,1 N; 95: 8,5 S, 1,1 S
+
+Same result on every machine: not checked. The games use the browser's own dice, so two machines do not play the same fight.
+
+## Still open, worst first
+
+What stands between this and "finished" by the Master Rules. None of it is known to stop a player.
+
+**The gate of Stage 2**
+
+1. **The original has not been played through.** Quests, their order and what they pay were read from the program and the files, and played in ours. In the original only single places, windows, fights and endings were seen, all from changed saves.
+2. **The version as it stands has not been played through,** by the program or by a person. Faults were put right during the play, and the screens outside Classic and the fights by turns changed after it.
+3. **Not every creature and object has been seen in a pair.** The files name 336 monsters (90, 95 and 151). Which of them, and which objects, the pictures show was not counted, so how many are left is not known.
+4. **Fights: cold, poison, energy and magic were not counted** in the original, nor how often monsters' special attacks take hold. The rules are from the program.
+5. **What spells do was not seen in the original:** healing, cures, protections, the harm of fight spells, Walk on Water, and the questions some ask (whom, which element, Lloyd's Beacon, Teleport, Town Portal, Identify Monster). From the program, seen in ours only.
+6. **Moving things were hardly checked in motion:** the beat of each animation, monsters that bob in the air, a door as it opens, more than one hung picture at once. Shooting is the exception.
+7. **No record that every decoded picture was looked at on a contact sheet,** which Stage 1 asks for.
+
+**Smaller things seen in ours only, or not at all**
+
+8. Swords: tavern and temple prices and the trainer in Sand Town; temple prices outside Greyhaven; a fight on the open sea.
+9. Darkside: which water stops the party; the guilds' lists.
+10. Buying in a guild as a member, and the act of training: screens, needs and prices were compared, the act was not.
+11. A sprung trap; a party that dies of sickness between fights; being interrupted at night; winning in the Warzone; falls from the clouds and towers.
+12. The map window's signs on the Darkside.
+13. Speech: three lines compared. Songs: two. AdLib effects: five. Recorded sounds: one.
+14. Never played in ours: the DragonMummy in the Castle of the Undead, and the computer in the Dungeon of Death (124 at 14,30), where twenty tries were lost.
+
+**Known differences and guesses in Classic**
+
+15. Two guesses: the odds of a thin wall on maps that give none, and when Wizard Eye's sound plays.
+16. What byte 820 of a map does is not known. Nothing seen depends on it.
+17. The full packs, the missing "Please Wait" window, Ellinger's track and the three things left out of the script runner, all under "Known differences". The rest there, and the stand-ins of the page itself, are meant to stay.
+
+**Stages 3 and 4**
+
+18. No real phone or tablet has been used: everything ran in a browser made to behave like one. How smoothly it runs on such a device is not known.
+19. The settings a mod asks for are not honoured yet (`rulesets/xeen/OPTIONS.md`).
+20. The game's loading screen, the engine page and `docs/ENGINE-STATUS.md` still say that neither game has been played to the end. That needs new words.

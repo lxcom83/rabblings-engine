@@ -42,7 +42,7 @@ Playable from a new game in Clouds, Darkside and Swords of Xeen: walking, script
 - Swords of Xeen has its own title, credits, winning and losing pictures, and its four special shops.
 - Sound: the game's recorded sounds, its songs and the AdLib effects (steps, doors, blows, spells), the last two played as its Sound Blaster Pro driver plays them, read from the driver in your files. Arrows and spells are seen to fly. Where the original says nothing, Classic says nothing.
 
-**Not in yet, or not the original's:** `tests/` and our comparison say what was checked. `ORIGINAL-VS-OURS.md` lists what was compared with the original, what was not, and every stand-in of ours. Nobody has played a game through from beginning to end yet.
+**Not in yet, or not the original's:** `tests/` and our comparison say what was checked. `ORIGINAL-VS-OURS.md` lists what was compared with the original, what was not, and every stand-in of ours. A program pressing a player's keys has played both games in ours from New Game to their endings; the original was not played through, and no person has done so in ours.
 
 **Loading, mods and saves.** The game's own page asks for the files (step 1) and mods (step 2, a `MODS` folder or zip; see `rulesets/xeen/README.md`). The Rabblings menu, under Saves, puts any save in a `.rabsave` file and brings one back.
 
