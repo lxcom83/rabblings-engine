@@ -107,8 +107,16 @@ aa_pos, cb_bat, fort, harbor, railyard, radar, supply, ol_ref, v1launch, city1, 
 - The ground is flat. The sea is polygons (`lm1`-`lm7` and `tile`, `tile2`, `tile3`, colour 128); land is what they leave.
   Fields, towns, runways, roads, rivers and railways are polygons and lines on top; hills (`mount3`-`5`) are solid shapes.
 - Checked: London and Paris stand on land with the Channel between them, Paris south-east of London, the Eiffel tower in Paris.
-- The map is smaller than life: London to Paris is 149 km by these units against 342 km, while the objects are life size.
-  Either the game's map is drawn that small (our reading) or the world's unit is still misread; the engine can scale it.
+- The map is drawn smaller than life, and that is the game's own doing, not a misreading. `TARGET.1` (COMMON1) names 394
+  places with their positions; 23 of them set against their real latitude and longitude give 2.73 real metres to one of
+  these east to west and 2.49 north to south (London to Paris alone: 149 km here, 342 km in life). The same unit makes the
+  objects life size: the aircraft match the game's own table of wingspans, hangars standing side by side in an airfield
+  template do not overlap, and the sea tiles of three sizes meet edge to edge. So one unit serves both, and Dynamix drew
+  Europe at about 1 to 2.6 to shorten the flights. Places are off by tens of kilometres from a true map (drawn by hand).
+  The taped flights (`TAPES/*.VCR`) hold what the pilot did, not where the aircraft was, so they give no second measure.
+- `TARGET.1`: `TAG:` u16 count, then [u16 number, name, 0]; `DAT:` u16 count, then records of 34 bytes or more: u16
+  number, u16, u16, i32 x, y, z, then fields not read (the records' lengths differ). Airfields are "Airbase" in Britain
+  and "Airdrome" on the Continent.
 - The land's own colour is not in these files' polygons: palette colour 0x61 is used here (our choice).
 
 ## Aircraft
