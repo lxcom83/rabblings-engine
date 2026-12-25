@@ -21,6 +21,7 @@
                               a page is that picture in one, and each page is one texture and one material. A piece of ground
                               drawn over two pages is one mesh with a draw for each.
        o.pad                  optional: the border of a slot in pixels (default half the picture's side: a slot twice its side)
+       o.alpha                optional: keep the pictures' alpha in the atlas (a mask a game's own material can read)
    Rows run north: row y lies at z = -y * cell. Every picture sits in one atlas, each with a border of its own edge
    colours and its own smaller copies, so pictures never run into each other; a piece is one draw, and pieces out of
    sight or beyond far are not drawn at all. Pieces are made as the plane comes near and dropped when far behind.
@@ -68,7 +69,7 @@ function page(THREE,o,keys,pics,T,cols,rows,place,pad,fill){
   keys.forEach((k,i)=>{const [c,r]=place(k,i),sx=c*S,sy=r*S,p=pics[i];slot.set(k,[(sx+pad)/W,(sy+pad)/Hh,T/W,T/Hh]);
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){const u=Math.max(0,Math.min(T-1,x-pad)),v=Math.max(0,Math.min(T-1,y-pad)),q=((sy+y)*W+sx+x)*4;
       if(p){const j=(Math.min(p.h-1,(v*p.h/T)|0)*p.w+Math.min(p.w-1,(u*p.w/T)|0))*4;px[q]=p.rgba[j];px[q+1]=p.rgba[j+1];px[q+2]=p.rgba[j+2];}else{px[q]=0x66;px[q+1]=0x77;px[q+2]=0x44;}
-      px[q+3]=255;if(!(x&7)&&!(y&7)){mean[0]+=px[q];mean[1]+=px[q+1];mean[2]+=px[q+2];mn++;}}});
+      px[q+3]=255;if(p&&o.alpha)px[q+3]=p.rgba[(Math.min(p.h-1,(v*p.h/T)|0)*p.w+Math.min(p.w-1,(u*p.w/T)|0))*4+3];if(!(x&7)&&!(y&7)){mean[0]+=px[q];mean[1]+=px[q+1];mean[2]+=px[q+2];mn++;}}});
   const mips=[{data:px,width:W,height:Hh}];let w=W,h=Hh,src=px;
   while(w>1||h>1){const nw=Math.max(1,w>>1),nh=Math.max(1,h>>1),dst=new Uint8Array(nw*nh*4);
     for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const x0=Math.min(w-1,x*2),x1=Math.min(w-1,x*2+1),y0=Math.min(h-1,y*2),y1=Math.min(h-1,y*2+1);

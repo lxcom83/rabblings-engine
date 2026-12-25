@@ -20,7 +20,7 @@
      RabAces.ground(world, table, templates, o) -> what RabFlyGround.build takes ({n, nd, cell, height, square, texture}) and
                                       {origin, pixels(key), polys, hills}: the flat ground drawn from the game's own polygons;
                                       and what RabFlyLand.build takes for pieces on atlas pages: {keys, picture(key) -> {w, h, rgba},
-                                      slot(key) -> [page, col, row], pad: 0}
+                                      slot(key) -> [page, col, row], pad: 0}; picture's alpha is 0 on water
      RabAces.aircraft(bytes)       -> [{text, role, maker, date, top, ceiling, climb, range, crew, engine, empty, length, span, loaded ...}]
                                       PLTEXT0.DAT: the game's own aircraft table, in the order of AIRCRAFT
      RabAces.flightModel(bytes)    -> {words, stall (mph), limit (mph), turn and roll (degrees a second), power [9]}   an .FMD, as far as it is read
@@ -189,9 +189,10 @@ function ground(w,tab,tpl,o){o=o||{};const cell=o.cell||4000,chunk=o.chunk||8,si
   /* for the shared ground in pieces (flight/land.js): every picture, its colours, and where it sits on an atlas page. The
      pictures are pieces of one map, so a page holds a block of them side by side as they lie (north at the top), with no
      border: a page is a part of the map in one picture, 2048 pixels at most a side */
-  const kx=n/chunk,ky=nd/chunk,PB=Math.max(1,Math.floor((o.maxAtlas||2048)/size)),across=Math.ceil(kx/PB),keys=[];
+  /* the sea and the rivers are all the palette's colour 128: marked in the pictures' alpha (0), for a look that wants water (unlit, the alpha is not drawn) */
+  const WATER=128,kx=n/chunk,ky=nd/chunk,PB=Math.max(1,Math.floor((o.maxAtlas||2048)/size)),across=Math.ceil(kx/PB),keys=[];
   for(let y=0;y<ky;y++)for(let x=0;x<kx;x++)keys.push(x+'_'+y);
-  function picture(key){if(!pal)return null;const px=pixels(key),rgba=new Uint8Array(size*size*4);for(let i=0;i<size*size;i++){const c=px[i];rgba[i*4]=pal[c*4];rgba[i*4+1]=pal[c*4+1];rgba[i*4+2]=pal[c*4+2];rgba[i*4+3]=255;}return {w:size,h:size,rgba};}
+  function picture(key){if(!pal)return null;const px=pixels(key),rgba=new Uint8Array(size*size*4);for(let i=0;i<size*size;i++){const c=px[i];rgba[i*4]=pal[c*4];rgba[i*4+1]=pal[c*4+1];rgba[i*4+2]=pal[c*4+2];rgba[i*4+3]=c===WATER?0:255;}return {w:size,h:size,rgba};}
   function slot(key){const [x,y]=key.split('_').map(Number),bx=Math.floor(x/PB),by=Math.floor(y/PB),rows=Math.min(PB,ky-by*PB);return [by*across+bx,x-bx*PB,rows-1-(y-by*PB)];}
   return {n,nd,cell,height:()=>0,square,texture,pixels,origin:[ox,oy],polys,hills,chunk,size,keys,picture,slot,pad:0,chunkLand:chunk*4};}
 

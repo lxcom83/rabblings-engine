@@ -12,7 +12,8 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 | `fx.js` | Smoke, fire, gun flashes, sparks and ground bursts read from a fight's state (two instanced draws for all of it), a soft shadow under a low plane, a propeller's blur disc | `RabFlyFx` |
 | `controls.js` | The stick, rudder, throttle and trigger from keys, a gamepad and touch buttons, and Free move | `RabFlyControls` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
-| `land.js` | A big map's ground in pieces: every picture in one atlas, pieces finer near the plane (a game's finer levels, where it has them) and coarser far off, out-of-sight pieces not drawn, and the height under any point | `RabFlyLand` |
+| `land.js` | A big map's ground in pieces: every picture in one atlas (or several pages, each picture where the game puts it, for a map of many pictures), pieces finer near the plane (a game's finer levels, where it has them) and coarser far off, out-of-sight pieces not drawn, lit or unlit, and the height under any point | `RabFlyLand` |
+| `look.js` | The game-neutral parts of the Rabblings look: the ground's noise, the sky's sunlight and haze (with `render/sky.js`), plain land beyond the map's edge, the Quality setting, the Look and Quality buttons and the L key | `RabFlyLook` |
 
 ## What a new flight game brings
 
@@ -55,6 +56,10 @@ shows which parts it really shares.
 Dynamix, 1993, the first 3Space engine (DOS). Its readers are in `aces/` (`aoefiles.js` `RabAces`, `aoemodel.js`
 `RabAcesModel`; layouts in `aces/FORMATS.md`). It shares Dynamix's packing with Red Baron 3D (`dynamix/files.js` `RabDyn`)
 and none of the file layouts. Its shapes become Three.js groups in metres, its flat ground of coloured polygons becomes
-squares of picture for `ground.js`, and the game's own aircraft table gives `plane.js` each aircraft's top speed and climb.
+pictures laid side by side on atlas pages for `land.js` (drawn unlit, as the palette has them), and the game's own aircraft table gives `plane.js` each aircraft's top speed and climb.
 Everything above is shared as is. Its missions (`aces/aoemission.js` `RabAcesMission`) mirror Red Baron's (`redbaron/rbmission.js`): the same
 `start(ctx)` giving `step`, `line`, `over`, `finish`, `result`, `end`, on the same fight, ground targets and panels.
+Its look (`aces/aoelook.js` `RabAcesLook`) is Red Baron's (`redbaron/rblook.js`) in kind, on the same `look.js` and `fx.js`: Classic the
+game's flat palette, Rabblings a sky and sunlight on the aircraft along their own smooth-shading normals, haze, a sea that
+catches the sun, and fire and smoke. The five bombers the game never let the player fly have no cockpit of their own and
+are given a twin's panel from the game's pictures (`aces/aoepit.js`).

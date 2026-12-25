@@ -4,7 +4,10 @@
        shape from RabAces.table(...).shape(...); pal the palette's 1024 RGBA bytes; shades from RabAces.shades (optional);
        level which detail level (the finest when left out); baked true to colour each face as the game did, from its own
        ramp of the palette under a fixed sun, instead of leaving the light to the scene.
-       group.userData: {parts: {id: [meshes]}, props: [{group, axis}] the propellers, each turning about its own hub}
+       group.userData: {parts: {id: [meshes]}, props: [{group, axis}] the propellers, each turning about its own hub, radius}
+     RabAcesModel.shine(THREE, group, on, {phong})   the Rabblings look of a shape (or back to Classic's with on false): the same
+       palette colours lit per pixel by the scene's sun along the shape's own smooth-shading normals, with a soft sheen;
+       phong false (Quality Low) the same colours lit per corner. Each mesh keeps its Classic material in userData.look.
      RabAcesModel.colour(pal, shades, face, lit) -> [r, g, b] 0..1   a face's colour: its palette colour, stepped down its
        ramp by how little light it has (lit 0..1) when the face is one the game shades
 
@@ -52,7 +55,19 @@ function build(THREE,shape,o){o=o||{};const pal=o.pal,shades=o.shades||null,L=sh
   blades.forEach((m,i)=>{const t=top(i);let H=hubs.find(h=>h.t===t);if(!H){H={t,list:[]};hubs.push(H);}H.list.push([m,cs[i]]);});
   for(const H of hubs)H.c=[0,1,2].map(i=>H.list.reduce((s,e)=>s+e[1][i],0)/H.list.length);
   for(const H of hubs){const g=new THREE.Group();g.position.set(H.c[0],H.c[1],H.c[2]);for(const [m] of H.list){m.position.set(-H.c[0],-H.c[1],-H.c[2]);g.add(m);}group.add(g);group.userData.props.push({group:g,axis:new THREE.Vector3(0,0,1)});}
+  const bb=new THREE.Box3().setFromObject(group);group.userData.radius=bb.isEmpty()?1:bb.getSize(new THREE.Vector3()).length()/2;
   return group;}
-const api={build,colour};
+/* the Rabblings materials are made once a Classic material and shared by every mesh that has it. The sheen is the plain
+   Blinn-Phong highlight without three.js's Fresnel term, which looking towards the sun would turn every palette colour grey */
+function sheen(THREE,c){const m=new THREE.MeshPhongMaterial({vertexColors:true,side:c.side,specular:new THREE.Color(.035,.035,.033),shininess:30});
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <lights_phong_pars_fragment>',THREE.ShaderChunk.lights_phong_pars_fragment.replace('BRDF_Specular_BlinnPhong( directLight, geometry, material.specularColor, material.specularShininess )',
+    'material.specularColor*(G_BlinnPhong_Implicit()*D_BlinnPhong(material.specularShininess,saturate(dot(geometry.normal,normalize(directLight.direction+geometry.viewDir)))))'));};
+  m.customProgramCacheKey=()=>'aces-sheen';return m;}
+/* the Rabblings materials are made once a Classic material and shared by every mesh that has it */
+function shine(THREE,group,on,o={}){const phong=o.phong!==false;group.traverse(m=>{if(!m.isMesh||m.material.isLineBasicMaterial)return;let L=m.userData.look;if(!L){if(!on)return;L=m.userData.look={classic:m.material};}
+    if(!on||!phong){if(m.material!==L.classic)m.material=L.classic;return;}   /* Classic's own material is already lit per corner */
+    const c=L.classic,U=c.userData;if(!U.phong)U.phong=sheen(THREE,c);
+    L.phong=U.phong;if(m.material!==U.phong)m.material=U.phong;});}
+const api={build,colour,shine};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAcesModel=api;
 })(typeof window!=='undefined'?window:globalThis);

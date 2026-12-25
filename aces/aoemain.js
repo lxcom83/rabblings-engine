@@ -22,7 +22,7 @@ async function take(o){try{$('loadmsg').textContent='Reading the game...';
   if(window.RabAcesMission){MD=RabAcesMission.load(FILES);if(!MIS)MIS=RabAcesMission.install({flybar:$('flybar'),mission:$('mission'),again:()=>fly(),back:()=>hangar(),onChange:()=>{if(mode!=='hangar')return;/* a historical mission shows the aircraft it is flown in */if($('mission').value==='hist'&&MD&&MIS){const m=MD.missions[MIS.hist],i=AC.findIndex(b=>m&&m.player&&b.id===m.player.id);if(i>=0)$('plane').value=String(i);}show();}});}
   hangar();if(MIS)MIS.list(MD);$('load').style.display='none';}
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-RabLoad.create({box:$('loadbox'),game:'acesovereurope',start:'Open the hangar',accept:'.dyn,.zip',mods:false,modsNote:'This game does not read mods yet.',
+RabLoad.create({box:$('loadbox'),game:'acesovereurope',how:window.RabAcesLook&&RabAcesLook.how?{mode:()=>RabAcesLook.how.mode(),set:v=>RabAcesLook.how.all(v)}:null,start:'Open the hangar',accept:'.dyn,.zip',mods:false,modsNote:'This game does not read mods yet.',
  about:{status:'Early: every aircraft as the game shaped and coloured it, over the game\'s own map. The game\'s historical missions, sweeps, scrambles, intercepts, escorts and ground strikes, dogfights, free flight and Free move; the flying is ours, not the game\'s yet.',bring:'Your installed Aces Over Europe: the game\'s folder, or a zip of it.'},
  titles:[{id:'aoe',name:'Aces Over Europe',needs:['SIM1.DYN','SIM2.DYN','COMMON1.DYN','SHELL1.DYN'],note:'Choose the game\'s folder, the one holding SIM1.DYN.'}],onStart:take});
 
@@ -32,7 +32,7 @@ const scene=new THREE.Scene(),SKY=new THREE.Color(0x8fb0d4);scene.background=SKY
 const camera=new THREE.PerspectiveCamera(55,1,.5,400000);
 scene.add(new THREE.HemisphereLight(0xdde8ff,0x55503c,.8));const sun=new THREE.DirectionalLight(0xfff2dc,.75);sun.position.set(300,600,400);scene.add(sun);
 function fit(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}addEventListener('resize',fit);fit();
-const model=(a,level)=>RabAcesModel.build(THREE,RabAces.table(FILES.get(a.id.toLowerCase()+'.tbl')).shape(0),{pal:PAL,shades:SHADES,level});
+const model=(a,level)=>{const g=RabAcesModel.build(THREE,RabAces.table(FILES.get(a.id.toLowerCase()+'.tbl')).shape(0),{pal:PAL,shades:SHADES,level});g.userData.acesPlane=true;return g;};   /* acesPlane: aoelook.js gives it the Rabblings look */
 const spec=a=>({top:a.top||300,cruise:(a.top||300)*.75,climb:a.climb||900,roll:a.fm?a.fm.roll/85:1,pitch:a.fm?a.fm.turn/23:1});   /* 1 is an ordinary fighter: 85 degrees a second of roll, 23 of turn */
 const C=RabFlyControls.create({stick:$('stick'),throttle:$('thr'),fire:$('firebtn'),up:$('upb'),down:$('downb')});
 
@@ -55,13 +55,14 @@ function buildWorld(side,plan){const tab=RabAces.table(FILES.get('aw1.tbl')),tpl
   const R=plan?60000:120000,F=plan?plan.focus.concat([base]):[base],bb=[Math.min(...F.map(p=>p.x))-R,Math.min(...F.map(p=>p.y))-R,Math.max(...F.map(p=>p.x))+R,Math.max(...F.map(p=>p.y))+R];
   const G=RabAces.ground(W,tab,tpl,{pal:PAL,THREE,cell:2000,chunk:8,size:128,bounds:bb}),near=it=>plan?F.some(p=>Math.hypot(it.x-p.x,it.y-p.y)<20000):Math.hypot(it.x-base.x,it.y-base.y)<=60000;
   /* the shared ground in pieces (flight/land.js): pieces near enough are drawn, a few draws in all; unlit, the ground's colours as the game's palette has them */
-  const land=RabFlyLand.build(THREE,Object.assign({},G,{chunk:G.chunkLand,unlit:true,skirt:0})),group=new THREE.Group();land.group.position.set(G.origin[0],0,-G.origin[1]);group.add(land.group);
+  const land=RabFlyLand.build(THREE,Object.assign({},G,{chunk:G.chunkLand,unlit:true,skirt:0,alpha:true})),group=new THREE.Group();land.group.position.set(G.origin[0],0,-G.origin[1]);group.add(land.group);
   const made=new Map(),stand=[];let count=0;
   for(const it of G.hills){if(!near(it))continue;let g=made.get(it.shape);if(g===undefined){let sh=null;try{sh=tab.shape(it.shape);}catch(e){}g=sh&&sh.levels.length?RabAcesModel.build(THREE,sh,{pal:PAL,shades:SHADES}):null;made.set(it.shape,g);}
     if(!g)continue;const c=g.clone();c.position.set(it.x,it.z,-it.y);c.rotation.y=it.heading*Math.PI/180;group.add(c);count++;
     const sh=tab.shape(it.shape);if(sh&&sh.max)stand.push({x:it.x,y:it.y,z:it.z,name:sh.name,r:Math.max(sh.max[0]-sh.min[0],sh.max[1]-sh.min[1])*sh.unit*.5,h:(sh.max[2]-sh.min[2])*sh.unit,hide(){c.scale.y=.12;}});}
   scene.add(group);return {group,land,base,count,side,plan:plan||null,stand};}
-function dispose(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});}
+function dispose(g){g.traverse(o=>{if(o.geometry)o.geometry.dispose();const all=new Set([].concat(o.material||[])),L=o.userData&&o.userData.look;if(L)for(const k of ['classic','phong'])if(L[k])all.add(L[k]);   /* every look a mesh keeps, not just the one in use */
+  for(const m of all){if(m.map)m.map.dispose();m.dispose();}});}
 function endFight(){if(mission){mission.end();mission=null;}for(const x of extras){scene.remove(x);dispose(x);}extras=[];if(fight){fight.clear();fight=null;}for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];}
 function sight(a){const el=$('sight');try{const p=RabAces.pictures(FILES.get(SIGHT(a)))[0],ctx=el.getContext('2d');el.width=p.w;el.height=p.h;const im=ctx.createImageData(p.w,p.h);
    for(let i=0;i<p.w*p.h;i++){const c=p.px[i];im.data[i*4]=PAL[c*4];im.data[i*4+1]=PAL[c*4+1];im.data[i*4+2]=PAL[c*4+2];im.data[i*4+3]=c?255:0;}ctx.putImageData(im,0,0);
@@ -119,10 +120,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(mode==='hangar'&&shown){turn+=dt*.4;const d=Math.max(9,new THREE.Box3().setFromObject(shown).getSize(tmp).length()*1.1);
     camera.position.set(Math.sin(turn)*d,d*.35,Math.cos(turn)*d);camera.lookAt(0,0,0);for(const p of shown.userData.props)p.group.rotateOnAxis(p.axis,dt*9);}
   if(mode==='fly')flyStep(dt);
-  if(mode==='fly'&&world&&world.land){/* the ground's pieces kept up with the camera, between frames: the land lies offset by the map's origin */
-    const g=world.land.group.position;landCam.position.set(camera.position.x-g.x,camera.position.y-g.y,camera.position.z-g.z);world.land.update(landCam,scene.fog&&scene.fog.far?scene.fog.far:camera.far);}
+  /* the ground's pieces kept up with the camera, the sky, light, haze, the aircraft's look and the effects (aoelook.js), between frames */
+  if(mode!=='none'&&window.RabAcesLook)RabAcesLook.frame(renderer,scene,camera,mode==='fly'&&world?world.land:null,{fight:mode==='fly'?fight:null,paused,pal:PAL});
   if(mode!=='none')renderer.render(scene,camera);}
-const landCam={position:new THREE.Vector3(),far:0};
 requestAnimationFrame(frame);
-window.RabAcesPage={fly,hangar,controls:C,renderer,scene,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
+window.RabAcesPage={fly,hangar,controls:C,renderer,scene,camera,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
 })();
