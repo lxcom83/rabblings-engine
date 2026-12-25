@@ -577,6 +577,16 @@ So neither landing on nor passing the Slasher's square lets the original take a 
 - The red gate from 18.4, 58.5 facing east (1.1 squares off, as the blue was measured; /tmp/underworld/r/rg_0.png, ours_rg.png): the original's face is colours 158,28,20 / 142,24,16 / 130,20,16, ours' 161,28,20 / 136,20,17 in its checker. Within a step: matches. (The original's eye there was still falling from the edited height, so its gate sits lower in the view; not a difference.) Ours tints the view red when standing on the red path, the original showed no tint after 1 s there: the original's hurt on that path is not a flash at once.
 - The blue gate, walked into from 30.5, 58.5 facing east (r/bg_*.png): the arrival view is the same whatever the walk's length (green near, a red patch ahead and to the right, blue far off on both sides, and a small lightning picture in the middle far off). Ours at 27.5, 23.5 facing east shows the Slasher (124, at 28.4, 23.4 in the map) large in the middle and the floor colours differently placed. The teleport trap (385 at 33, 58: x 27, y 23, no heading) keeps the facing in both, and the original's compass is not a reliable guide (it is redrawn late after a load). Not settled: either the original puts the player elsewhere in the square, or its Slasher has already moved (the level's creatures were not frozen). Left as it is; the floor colours of the landing square (map textures 3, 6, 0) can be used to find the original's place next time.
 
+### The second game, world by world (seventeenth pass)
+
+Tools for this (all in /tmp/underworld/t/): act2.py (the original second game at a pose with steps, as k/act.py; ["S", n] saves to slot n through the options icon at 308, 193, Save at 272, 15, the slot rows at 31, 47, 63, 78), lev2.js (a second-game save's LEV.ARK through our own reader: things in squares, records, ids, triggers, a map of the squares). Command icons on the screen: fight 257, 177; use 283, 177; get 305, 177; talk 257, 193; look 283, 193; options 308, 193.
+
+#### World 1, Lord British's castle and below (levels 0-4)
+
+| Check | Original | Ours before | Now |
+|---|---|---|---|
+| One-shot triggers (the third level, index 2: the move triggers 571 at 16, 53 and 573 at 15, 53, flags 4, both to the set-variable trap 572) | walking onto 16, 53 alone: the trap and both triggers are gone from the save (the one not walked on too) | only the trigger walked on was taken; the trap stayed | Fixed: the first game's rule now runs in both games, and in the second another one-shot trigger to the used-up trap leaves too |
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.

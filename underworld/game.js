@@ -433,10 +433,13 @@ class Game{
     /* First game, read from the saves on DOSBox: a trigger with flag bit 1 clear goes off once, and the trap it set off is used up
        with it: the trap leaves its square and every link to it is cleared, so other triggers to it then do nothing (level 3: the
        swamp's stench is told once, by whichever of its five entrances; level 1, 3, 36: the creature made once; level 5: the
-       variable-34 puzzle's reward made once, and the check's link to the trigger cleared). Traps set off by a lasting trigger stay */
-    if(!this.G.uw2&&!(t.flags&2)&&trap&&isTrap(trap.id)){const i=t.link;t.link=0;
-      if(trap.tx!==undefined){const tl=L.tiles[trap.ty*64+trap.tx],k=tl?tl.list.indexOf(trap):-1;if(k>=0){tl.list.splice(k,1);if(L===this.L)this.ui.changed('things');}}
-      for(const k of T)if(k&&k.link===i&&(isTrap(k.id)||isTrig(k.id))&&k!==trap)k.link=0;trap.link=0;}}
+       variable-34 puzzle's reward made once, and the check's link to the trigger cleared). Traps set off by a lasting trigger stay.
+       Second game, the same way (DOSBox, its third level: the two one-shot move triggers at 15, 53 and 16, 53 share the variable trap
+       572; walking onto 16, 53 alone took out that trap and both triggers, the one not walked on too): there another one-shot
+       trigger to the used-up trap leaves its square as well; a lasting one only loses its link (not seen, kept as the first game) */
+    if(!(t.flags&2)&&trap&&isTrap(trap.id)){const i=t.link,uw2=this.G.uw2;t.link=0;
+      const out=o=>{if(o.tx===undefined)return;const tl=L.tiles[o.ty*64+o.tx],k=tl?tl.list.indexOf(o):-1;if(k>=0){tl.list.splice(k,1);if(L===this.L)this.ui.changed('things');}};
+      out(trap);for(const k of T)if(k&&k.link===i&&(isTrap(k.id)||isTrig(k.id))&&k!==trap){k.link=0;if(uw2&&isTrig(k.id)&&!(k.flags&2))out(k);}trap.link=0;}}
   next(o,x,y,src,d){if(o.isq||!o.link||d>40)return;const n=this.L.things[o.link];if(!n)return;if(isTrap(n.id))this.trap(n,x,y,src,d+1);else if(isTrig(n.id))this.trigger(n,src,d+1);}
   trap(o,x,y,src,d){const P=this.P,L=this.L,T=L.things,G=this.G,uw2=G.uw2,tl=L.tiles[(y&63)*64+(x&63)],go=()=>this.next(o,x,y,src,d);
     switch(o.id){
