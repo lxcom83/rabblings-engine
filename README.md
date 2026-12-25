@@ -63,6 +63,8 @@ node tests/doom.js
 node tests/shared.js
 node tests/xeen.js
 node tests/roa2.js
+node tests/flight.js
+node tests/redbaron.js
 node tests/thunder.js
 node tests/quarantine.js
 node tests/ascension.js                                 # Ascension's pace and rules (ascension/feel.js)
