@@ -423,7 +423,7 @@ function frame(dt){dt=Math.min(.05,dt);skullT+=dt;if(noteT>0){noteT-=dt;if(noteT
 /* the Rabblings badge and menu (ui/menu.js) */
 const PLACES=[0,1,2,3,4,5].map(k=>[String(k),'Place '+(k+1)]),KEEP=RabMenu.savesFor({store:()=>SAVES,slots:PLACES,menu:()=>RMENU,playing:()=>scene==='play'&&!!P,can:()=>scene==='play'&&!!P&&!(C&&C.dead),
  save(k){const r=saveGame(k,mapName);return r&&r.ok!==false?'':(r&&r.error)||'The game could not be saved.';},load(k){if(MENU&&MENU.list)MENU.close();loadGame(k);}});
-const RMENU=RabMenu.create({game:'doom',title:'Doom',how:HOW,fade:true,saves:KEEP.tab,leave:KEEP.leave,
+const RMENU=RabMenu.create({cancel(){if(MENU&&menuUp())dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},game:'doom',title:'Doom',how:HOW,fade:true,saves:KEEP.tab,leave:KEEP.leave,
  settings:[...LOOK.rows,...[['sfx','Effects'],['music','Music']].map(([k,label])=>({id:k,tab:'sound',label,type:'range',min:0,max:15,def:8,get:()=>SET[k],set:v=>{SET[k]=v;keepSettings();applySettings();}})),
   {id:'mouse',tab:'controls',label:'Mouse speed',type:'range',min:0,max:9,def:5,get:()=>SET.mouse,set:v=>{SET.mouse=v;keepSettings();}}],
  ownMenu(){if(scene==='title'||scene==='menu'||scene==='play'){if(scene==='title')scene='menu';if(!menuUp())openMenu('main');}},

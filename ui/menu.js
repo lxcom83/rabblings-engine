@@ -16,6 +16,8 @@
        ownMenu(),                     optional: opens the original game's own menu
        leave(),                       optional: leaves the game (default: back to the engine page). Called with the menu still open. Where the game could not be
                                       kept, return {why, file(), go()} instead of leaving: the menu says why and offers a file, Leave anyway, or staying
+       cancel(),                      optional: the right mouse button was pressed and nothing of the game's own took it: go back one step, as Escape would.
+                                      In every game the browser's own right-click menu stays shut, and the mouse's side buttons do not leave the page
        live(),                        optional: true while a multiplayer match is running, which cannot pause
        corner: 'tr'|'tl'|'br'|'bl',   where the badge sits (default top right)
        fade: true,                    the badge fades after a few seconds without input (for Classic screens with no margin)
@@ -152,6 +154,11 @@ function create(cfg){style();const parent=cfg.parent||document.body,H=cfg.how||n
     if(e.code===KEY){e.preventDefault();e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat&&!padOpen()){if(shown)close();else open();}return;}
     if(!shown||padOpen())return;e.stopImmediatePropagation();
     if(e.type==='keydown'&&e.code==='Escape'){e.preventDefault();if(tipFor)tip(null);else if(sub&&q('.rab-mask').hidden)back();else{close();if(!shown)heldKey=e.code;}}}
+  /* the mouse is the game's: no browser menu on the right button (but in a box to type in, and on a link), and no leaving the page with the side buttons */
+  addEventListener('contextmenu',e=>{const t=e.target;if(t&&t.closest&&t.closest('input:not([type=range]),textarea,[contenteditable],a[href]'))return;const taken=e.defaultPrevented;e.preventDefault();if(e.pointerType==='touch'||taken)return;
+    if(shown){if(tipFor)tip(null);else if(sub&&q('.rab-mask').hidden)back();else close();}else if(cfg.cancel&&!padOpen())cfg.cancel(e);});
+  for(const ev of ['mousedown','mouseup','auxclick'])addEventListener(ev,e=>{if(e.button===3||e.button===4)e.preventDefault();},true);
+  document.documentElement.style.overscrollBehavior='none';
   /* a key held a little too long after it closed the menu says nothing to the game behind it */
   let heldKey='';
   for(const ev of ['keydown','keyup','keypress'])addEventListener(ev,keys,true);

@@ -2,13 +2,14 @@
    game's own figure films (roa2battle.js, pose, says which). The battle engine (roa2battle.js) has already worked out what happened and left events in b.ev; this plays
    them back in order while the picture shows the fighters where they were, then hands back to the real state.
 
-   Speed (Options): normal, fast (1.6x, the Rabblings default), faster (2.5x) or off. With Rabblings combat on, a hit
+   Speed (the Rabblings menu, and the battle's own Speed button): slow (0.65x), normal, fast (1.6x), faster (2.5x) or off. With Rabblings combat on, a hit
    also shows its damage rising from the target. */
 (function(){
 'use strict';
 const S=()=>ROA2BATTLE;
 const A={busy:false,vis:new Map(),focus:null,pops:[],raf:0};
-const speed=()=>{const v=SET.aspeed||(SET.fight==='r'?'fast':'normal');return v==='off'?0:v==='faster'?2.5:v==='fast'?1.6:1;};
+const speed=()=>{const v=SET.aspeed||'normal';return v==='off'?0:v==='faster'?2.5:v==='fast'?1.6:v==='slow'?.65:1;};
+const BREATH=380;   /* between one fighter's turn and the next, so that who does what can be followed (ours) */
 const faceOf=(dc,dr)=>S().faceOf(dc,dr);
 // where everyone stands before an action
 function snap(b){if(!A.busy&&b.ev&&b.ev.length>500)b.ev.splice(0,b.ev.length-80);   // keep the newest for the log
@@ -38,7 +39,8 @@ function run(b,sn){if(!b||!b.ev||!sn)return;const evs=b.ev.slice(sn.from),sp=spe
           if(tv&&x>.55&&!e.dmg&&!e.heal&&!popped&&SET.fight==='r'&&e.k==='blow'){popped=true;A.pops.push({c:tv.c,r:tv.r,text:e.res==='parry'?'parried':'miss',col:'#e1cda5',t0:performance.now()});}},
         end(){v.sq=null;if(tv)tv.sq=null;}});}
     else if(e.k==='die'){const q=S().pose(set,u,'fall');const dur=q?Math.max(300,q.frames.length*70)/sp:200/sp;
-      steps.push({dur,who:u,at(x){v.sq=q;v.frame=q?Math.min(q.frames.length-1,Math.floor(x*q.frames.length)):0;},end(){v.sq=null;v.alive=false;}});}}
+      steps.push({dur,who:u,same:true,at(x){v.sq=q;v.frame=q?Math.min(q.frames.length-1,Math.floor(x*q.frames.length)):0;},end(){v.sq=null;v.alive=false;}});}}
+  if(!arena)for(let i=steps.length-1;i>0;i--)if(steps[i].who!==steps[i-1].who&&!steps[i].same)steps.splice(i,0,{dur:BREATH/sp,who:steps[i].who,at(){},end(){}});
   if(!steps.length){A.vis.clear();return;}
   cancelAnimationFrame(A.raf);A.busy=true;let i=0,t0=performance.now();A.focus=steps[0].who;
   const hud=()=>{if(window.ROA2HUD)ROA2HUD.refresh();};hud();
@@ -50,8 +52,8 @@ function run(b,sn){if(!b||!b.ev||!sn)return;const evs=b.ev.slice(sn.from),sp=spe
     drawBattleFrame();A.raf=requestAnimationFrame(tick);};
   tick();}
 // damage numbers rising from the target (Rabblings combat), drawn by the battle picture each frame
-function drawPops(bx,W,Z){const now=performance.now();A.pops=A.pops.filter(p=>now-p.t0<1100);
-  for(const p of A.pops){const k=(now-p.t0)/1100,q=W(p.c,p.r);bx.globalAlpha=1-k*k;bx.font='bold '+(7*Z)+'px system-ui,sans-serif';bx.textAlign='center';
+function drawPops(bx,W,Z){const now=performance.now();const long=1100/Math.min(1,speed()||1);A.pops=A.pops.filter(p=>now-p.t0<long);
+  for(const p of A.pops){const k=(now-p.t0)/long,q=W(p.c,p.r);bx.globalAlpha=1-k*k;bx.font='bold '+(7*Z)+'px system-ui,sans-serif';bx.textAlign='center';
     bx.lineWidth=2*Z/1.5;bx.strokeStyle='#1a0f06';bx.strokeText(p.text,q.x,q.y-30*Z-k*14*Z);bx.fillStyle=p.col;bx.fillText(p.text,q.x,q.y-30*Z-k*14*Z);}
   bx.globalAlpha=1;bx.textAlign='start';
   if(A.pops.length&&!A.busy){cancelAnimationFrame(A.popRaf);A.popRaf=requestAnimationFrame(()=>{if(battle)drawBattleFrame();});}}

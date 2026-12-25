@@ -17,7 +17,7 @@ const HOW={opts:OPTS,set:SET,choose(k,v){if(k==='art'&&v==='r'&&SET.wpix==='orig
 const settings=[
   pick('diff','Difficulty',ROA2DIFF.ORDER.map(k=>ROA2DIFF.LEVELS[k].name+': '+ROA2DIFF.LEVELS[k].why).join(' '),ROA2DIFF.ORDER.map(k=>[k,ROA2DIFF.LEVELS[k].name]),()=>SET.diff,v=>{SET.diff=v;saveSet();},'classic'),
   pick('walk','Walking','By squares, as the original does, or freely. For the original\'s own play screen.',[['step','Squares'],['free','Free']],()=>SET.walk||'step',v=>keep('walk',v),'step','ui'),
-  pick('aspeed','Battle speed','How fast blows, steps and spells play out in a fight.',[['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']],()=>SET.aspeed||(SET.fight==='r'?'fast':'normal'),v=>keep('aspeed',v),'normal','fight'),
+  pick('aspeed','Battle speed','How fast blows, steps and spells play out in a fight.',[['slow','Slow'],['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']],()=>SET.aspeed||'normal',v=>keep('aspeed',v),'normal','fight'),
   pick('quick','Quicker fights','Rabblings combat only. Everyone hits easier (+3) and parries worse (-2), power blows come more often and beaten monsters give up sooner: about 8 rounds a fight instead of about 12.',[[false,'Off'],[true,'On']],()=>SET.quick!==false,v=>{SET.quick=v;saveSet();applySet('fight');},true,'fight'),
   pick('shadow','Shadows','Rabblings combat only.',[['cast','Cast'],['round','Round'],['off','None']],()=>SET.shadow||'cast',v=>keep('shadow',v),'cast','fight'),
   pick('rings','Team rings','Rabblings combat only. Coloured rings under every fighter, or only when two people play.',[['mp','Two players'],['on','Always']],()=>SET.rings||'mp',v=>keep('rings',v),'mp','fight'),
@@ -60,7 +60,10 @@ function leave(){const out=()=>{location.href='../index.html';};if(!playing())re
   const old=localStorage.getItem(SAVE_KEY);if(old&&SV().names().length<SV().max||SV().names().includes('Before leaving'))try{const g=JSON.parse(old);if(g&&!Object.values(SV().read()).some(x=>x&&x.saved===g.saved))SV().write('Before leaving',g);}catch(e){}
   const g=saveGame();if(g&&!g.full)return out();return {why:'There is no room in this browser to save the game.',file(){SV().toFile();return true;},go:out};}
 
-const menu=RabMenu.create({game:'startrail',title:'Star Trail',how:HOW,settings,saves,fade:true,leave,
+// the right mouse button goes back wherever nothing of the game's own has taken it (its own screens do that themselves)
+function cancel(){if(battle&&!$('battle').hidden){if(window.ROA2HUD&&ROA2HUD.on())ROA2HUD.act('cancel');return;}
+  if(!$('sheet').hidden)$('sheet').hidden=true;else if($('ginst').classList.contains('on'))ROA2INSTANTUI.close();}
+const menu=RabMenu.create({game:'startrail',title:'Star Trail',how:HOW,settings,saves,fade:true,leave,cancel,
   mods:{list:()=>(ruleInfo.mods||[]).map(m=>typeof m==='string'?m:m.name||String(m))},
   pause(){keys.clear();RabClock.pause();MIX.hold(true);},resume(){keys.clear();RabClock.resume();MIX.hold(false);}});
 return menu;};

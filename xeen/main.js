@@ -78,6 +78,7 @@ const MENU=window.xeenMenu=RabMenu.create({game:'xeen',title:'World of Xeen',how
   RabUpscale.setting({id:'artMode',under:'art',get:()=>SET.art==='r'?STYLE_OF[SET.artMode]||'scale2x':'orig',
    set:v=>{seeIt();if(v!=='orig')SET.artMode=ART_OF[v];settings.how.choose('art',v==='orig'?'c':'r');applySet('art');}}),
   ...RabWeather.settings({under:'wear',layers:RabWeather.STONE,get:()=>SET.wearMix,set:(v,chosen)=>{seeIt();SET.wearMix=v;if(chosen)settings.how.choose('wear','r');applySet('wear');}})],
+ cancel(){if(game.busy||menuOpen()||$('msg').style.display==='block')dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},
  saves:box=>savesTab(box),
  mods:{list:()=>MODS.map(m=>(m.name||m.id)+(m.version?', version '+m.version:'')),report:()=>MODSAID},
  ownMenu(){if(classic.on()&&!game.busy&&!menuOpen())classicPanel();else tell(game.busy||menuOpen()?NOW:'The game\'s own control panel belongs to Xeen\'s own frame: under How it plays, set Screen layout to Xeen frame.');},

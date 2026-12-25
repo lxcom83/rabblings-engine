@@ -6,7 +6,10 @@
    quick three are their pinned spells, then their most used, then their surest. */
 (function(){
 'use strict';
-const lastAct={};let hud=null,mode=null,spellOpen=null,preview=null,banner=null,peekT=0,logOpen=false,padLook=-1;
+const lastAct={};let hud=null,mode=null,spellOpen=null,preview=null,banner=null,peekT=0,logOpen=false,padLook=-1,helpOpen=false,autoAll=false,autoT=0,magicToo=true;
+const SPEEDS=[['slow','Slow'],['normal','Normal'],['fast','Fast'],['faster','Faster'],['off','Off']],speedNow=()=>SET.aspeed||'normal';
+const KEYS={m:'move',a:'attack',s:'spell',g:'guard',t:'wait',i:'item',r:'repeat',w:'weapon',d:'drop',v:'values',f:'flee',c:'computer',l:'log',h:'help','?':'help',e:'end',Enter:'end',Escape:'cancel',' ':'recentre','+':'quicker','-':'slower'};
+const keyFor=id=>{const k=Object.keys(KEYS).find(x=>KEYS[x]===id&&x!=='?');return k?({' ':'Space',Escape:'Esc'}[k]||(k.length===1?k.toUpperCase():k)):'';};
 const KEY='rabblings-spells';
 const book=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}};
 const saveBook=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}};
@@ -98,6 +101,8 @@ function state(){const b=battle,u=bsel||bvFocus(b);let party=b.units.filter(x=>x
     party:party.map(x=>({id:x.id,name:x.name,portrait:face(x),life:x.life,lifeMax:x.lifeMax,astral:x.astral||0,astralMax:x.astralMax||0,acted:b.acted.has(x.id)||!S().alive(b,x),active:x===sel})),
     order:n4.map((x,k)=>({id:x.id,name:x.name,picture:face(x),side:x.side,now:k===0})),
     log:logLines(b),logOpen,
+    side:[{id:'nextspeed',label:'Speed',text:{slow:'½×',normal:'1×',fast:'1½×',faster:'2½×',off:'Off'}[speedNow()]||'1×',hint:'Battle speed (+ and -)'},{id:'help',label:'Controls',text:'?',hint:'Every control, and its key (H)'}],
+    controls:helpOpen?controls(b,sel,canAttack,acted,pay,potions(sel)):null,
     actions:[
       {id:'move',label:'Move',enabled:!!(sel&&!acted&&mp>0),on:mode==='move',hint:'Move: 1 point a square. Pick a lit square'},
       {id:'attack',label:'Attack '+C.attack,enabled:canAttack,on:mode==='attack',hint:'Attack ('+C.attack+' points): pick a foe next to you, or one in range of a bow or throw'},
@@ -110,32 +115,51 @@ function state(){const b=battle,u=bsel||bvFocus(b);let party=b.units.filter(x=>x
       {id:'drop',label:'Drop '+C.drop,enabled:!!(pay('drop')&&sel&&(sel.items||[]).length),hint:'Drop an item ('+C.drop+' point)'},
       {id:'values',icon:'check-values',label:'Values',enabled:!!u,hint:'Check values'},
       {id:'flee',label:'Flee',enabled:!!(sel&&!acted&&!b.noFlee&&!b.over&&S().atEdge(b,sel)),hint:b.noFlee?'There is no running from this fight':'Flee: step off the edge of the field and leave the fight for good (stand at the edge first)'},
-      {id:'computer',label:'Computer',enabled:!!(sel&&!acted),hint:'Let the computer fight this hero\'s turn'}],
+      {id:'computer',label:'Computer',enabled:!!(sel&&!acted),hint:'Let the computer fight: this hero, all heroes, or to the end'}].map(x=>typeof x==='string'?x:{...x,key:keyFor(x.id)}),
     rare:['item','drop','weapon','computer','values','flee','repeat'],
     wheel:['move','attack','spell','guard','wait','item','flee','values'],
     spells:sp?{open:spellOpen,hero:sel.name,astral:(sel.astral||0)+'/'+(sel.astralMax||0),top:sp.top,groups:sp.groups,preview:preview?sp.views.find(v=>v.id===preview):sp.top[0]}:null,
-    banner:window.ROA2ANIM&&ROA2ANIM.busy&&ROA2ANIM.focus&&ROA2ANIM.focus.side==='monsters'?{text:'The enemies\' turn'}:b.over?{text:b.over==='party'?'Victory!':b.over==='monsters'?'The party has fallen.':b.over==='fled'?'The party gets away.':'The fight is over.',buttons:[['leave','Leave the battle']]}:banner};}
+    banner:autoAll&&!b.over?{text:'The computer fights.',buttons:[['cancel','Stop']]}:window.ROA2ANIM&&ROA2ANIM.busy&&ROA2ANIM.focus&&ROA2ANIM.focus.side==='monsters'?{text:'The enemies\' turn'}:b.over?{text:b.over==='party'?'Victory!':b.over==='monsters'?'The party has fallen.':b.over==='fled'?'The party gets away.':'The fight is over.',buttons:[['leave','Leave the battle']]}:banner};}
+/* everything the original's menus offer in a fight, in its own order, and what is ours: nothing has to be found by accident */
+function controls(b,sel,canHit,acted,pay,drinks){const can=!!(sel&&!acted&&!b.over),R=(id,name,o)=>({icon:id,name,key:keyFor(id),enabled:can,buttons:[[id,'Do it']],...o}),busy=!!(window.ROA2ANIM&&ROA2ANIM.busy),mode0=sel&&sel.mode||'normal';
+  const rows=['This hero',R('move','Move',{buttons:[['move','Pick a square']]}),R('attack','Attack',{enabled:can&&canHit,buttons:[['attack','Pick a foe']]}),R('spell','Cast a spell',{icon:'cast',enabled:can&&pay('cast')&&!!(b.S&&sel.astralMax),buttons:[['spell','Spells']]}),
+    R('item','Use an item',{enabled:can&&!!drinks.length,buttons:[['item','Items']]}),R('drop','Drop an item',{enabled:can&&pay('drop')&&!!(sel.items||[]).length,buttons:[['drop','Items']]}),R('values','Check values',{icon:'check-values',enabled:true,buttons:[['values','Show']]}),
+    {icon:'attack',name:'Attack mode',enabled:can,what:'Aggressive hits easier and parries worse; Careful the other way round.',buttons:[['normal','Normal'],['aggressive','Aggressive'],['careful','Careful']].map(([k,t])=>['mode:'+k,t,mode0===k])},
+    R('weapon','Change weapon',{icon:'change-weapon',enabled:can&&pay('weapon')&&!!packWeapons(sel).length,buttons:[['weapon','Weapons']]}),R('guard','Guard'),R('repeat','Repeat last',{icon:'end-turn',enabled:can&&!!lastAct[sel.id]}),R('wait','Wait',{enabled:can&&!(b.waited&&b.waited.has(sel.id))}),
+    R('flee','Flee',{enabled:can&&!b.noFlee&&S().atEdge(b,sel),what:'From the edge of the field.'}),R('end','End turn',{icon:'end-turn'}),
+    'The fight',{icon:'computer',name:'Computer fights',key:'C',enabled:can,buttons:[['auto:one','This hero'],['auto:all','All heroes'],['auto:end','To the end']]},{name:'Its spells',what:'Whether the computer may cast spells for your heroes.',enabled:!b.over,buttons:[['magic:1','Yes',magicToo],['magic:0','No',!magicToo]]},
+    {name:'Battle speed',key:'+  -',enabled:true,buttons:SPEEDS.map(([k,t])=>['speed:'+k,t,speedNow()===k])},{icon:'flee',name:b.instant?'End this fight':'Back to last save',enabled:true,buttons:[['quit',b.instant?'End fight':'Load']]},
+    'The view',{icon:'recentre',name:'Centre on the hero',key:'Space',enabled:true,buttons:[['recentre','Show']]},{name:'Whole field',key:'Tab',enabled:true,buttons:[['whole',BV.whole?'Close view':'Show',BV.whole]]},{icon:'inspect',name:'Battle log',key:'L',enabled:true,buttons:[['log',logOpen?'Less':'More',logOpen]]},{name:'Cancel, go back',key:'Esc',enabled:true,buttons:[['cancel','Right click']]},{name:'Rabblings menu',key:'F10',enabled:true,buttons:[['menu','Open']]}];
+  return {rows:busy?rows.map(r=>typeof r==='string'||/^(The view|Battle speed|Its spells|Battle log|Cancel|Rabblings)/.test(r.name)?r:{...r,enabled:false}):rows};}
+/* all heroes left to the computer: the next one goes as soon as the last has finished, until the player stops it */
+function autoNext(){clearTimeout(autoT);if(!autoAll)return;autoT=setTimeout(()=>{const b=battle;if(!autoAll||!on()||!b||b.over){autoAll=false;return;}if(window.ROA2ANIM&&ROA2ANIM.busy)return;const u=S().current(b);if(u&&S().own(u)){bsel=u;act('auto:one');}},60);}
 function refresh(){const bt=$('battle');const want=on();bt.classList.toggle('hud',want);
   if(!hud&&want){hud=RabBattleHUD.create($('battle'),{onAction:act,onHero:pickHero,onFocus:peek,onSpell:pickSpell,onPin:pin,onClose:()=>{spellOpen=null;refresh();}});}
   if(!hud)return;if(hud.shown!==want)hud.show(want);
   // whose turn it is comes from the round's turn order (the sides take turns, as in STAR.EXE)
   if(want&&!battle.over&&!(window.ROA2ANIM&&ROA2ANIM.busy)){const n=S().current(battle);if(n&&n.side==='party')bsel=n;}
-  if(want)hud.update(state());}
+  if(!want||battle.over){autoAll=false;helpOpen=helpOpen&&want;}if(!want){helpOpen=false;}
+  if(want){hud.update(state());autoNext();}}
 function say(t){if(hud)hud.say(t);}
+function setSpeed(k){if(!SPEEDS.some(x=>x[0]===k))return;SET.aspeed=k;saveSet();say('Battle speed: '+SPEEDS.find(x=>x[0]===k)[1]);}
 // ---- the player's choices
 function act(id,arg){const b=battle;if(!b)return;const AN=window.ROA2ANIM;
-  if(AN&&AN.busy){if(b.over&&['confirm','end','leave'].includes(id)){AN.stop();banner=null;leaveBattle();return;}if(!['whole','recentre'].includes(id))return;}
+  if(AN&&AN.busy){if(b.over&&['confirm','end','leave'].includes(id)){AN.stop();banner=null;leaveBattle();return;}if(id==='cancel'&&autoAll){autoAll=false;refresh();return;}if(!/^(whole|recentre|log|help|nextspeed|slower|quicker|speed:.*|magic:.*|menu)$/.test(id)&&!(id==='cancel'&&helpOpen))return;act0(id,arg);return;}
   const sn=AN&&!['end','leave','confirm'].includes(id)&&AN.snap(b),was=S().current(b);act0(id,arg);
   if(!battle||!sn)return;if(!battle.over&&was&&(battle.acted.has(was.id)||S().current(battle)!==was))proceed(sn);else if(!AN.busy)AN.run(battle,sn);}
 function act0(id,arg){const b=battle;if(!b)return;
   if(id==='leave'){banner=null;leaveBattle();return;}
-  if(b.over){if(id==='confirm'||id==='end'){banner=null;leaveBattle();return;}if(id!=='whole')return;}
-  const u=bsel;
+  if(b.over){if(id==='confirm'||id==='end'){banner=null;leaveBattle();return;}if(!/^(whole|recentre|log|help|menu|speed:.*|nextspeed|slower|quicker)$/.test(id))return;}
+  const u=bsel;if(helpOpen&&!/^(help|speed:|magic:|mode:|whole|recentre|log|nextspeed|slower|quicker)/.test(id)){helpOpen=false;if(id==='cancel'){drawBattle();return;}}
   switch(id){
   case 'move':mode='move';spellOpen=null;say('Pick a lit square to move to.');break;
   case 'attack':mode='attack';spellOpen=null;say('Pick a foe next to you, or one in range.');break;
   case 'spell':mode=null;spellOpen=spellOpen?null:'quick';break;
-  case 'more':spellOpen=null;banner={text:'More',buttons:[['values','Values'],...(b.noFlee||!u||!S().atEdge(b,u)?[]:[['flee','Flee']]),...(u&&!b.acted.has(u.id)?[['computer','Computer fights']]:[]),['ok','Close']]};break;
+  case 'more':case 'help':spellOpen=null;banner=null;helpOpen=!helpOpen;break;
+  case 'nextspeed':case 'quicker':case 'slower':{const L=SPEEDS.map(x=>x[0]),i=Math.max(0,L.indexOf(speedNow())),n=id==='nextspeed'?(i+1)%L.length:Math.max(0,Math.min(L.length-1,i+(id==='quicker'?1:-1)));setSpeed(L[n]);break;}
+  case 'menu':if(window.ROA2MENU)ROA2MENU.open('how');return;
+  case 'quit':banner={text:b.instant?'End this fight?':'Go back to your last save?',buttons:[['quityes','Yes'],['ok','No']]};break;
+  case 'quityes':banner=null;if(window.ROA2ARENA)void ROA2ARENA.reload(say);return;
   case 'guard':banner=null;$('bspell').value='';if(u&&S().guard(b,u)){say(u.name+' guards.');remember(u,{k:'guard'});}break;
   case 'wait':banner=null;$('bspell').value='';if(u&&S().wait(b,u))say(u.name+' waits.');break;
   case 'item':if(u){const list=potions(u);banner={text:'Items:',buttons:[...list.map(x=>x.inHand?['item:'+x.slot,'Drink the '+x.name+' ('+S().MP_COST.item+')']:['hand:'+x.slot,'Take the '+x.name+' in hand ('+S().MP_COST.exchange+')']),['ok','None']]};}break;
@@ -147,8 +171,12 @@ function act0(id,arg){const b=battle;if(!b)return;
   case 'fleeyes':banner=null;if(u&&S().flee(b,u))say(u.name+' flees.');break;
   case 'log':logOpen=!logOpen;break;
   case 'ok':banner=null;break;
-  case 'computer':banner=null;$('bspell').value='';if(u&&!b.acted.has(u.id)){S().autoTurn(b,u);b.acted.add(u.id);bsel=null;}break;
-  default:if(/^weapon:\d+$/.test(id))changeWeapon(u,+id.split(':')[1]);else if(/^drop:\d+$/.test(id))dropItem(u,+id.split(':')[1]);
+  case 'computer':banner={text:'The computer fights for:',buttons:[['auto:one','This hero'],['auto:all','All heroes'],['auto:end','To the end'],[magicToo?'magic:0':'magic:1',magicToo?'Spells: yes':'Spells: no'],['ok','Back']]};break;
+  default:if(/^speed:/.test(id))setSpeed(id.slice(6));else if(/^magic:/.test(id)){magicToo=id==='magic:1';if(banner)act0('computer');}
+    else if(/^auto:/.test(id)){banner=null;$('bspell').value='';mode=null;const spells=b.noMagic;b.noMagic=!magicToo;try{
+        if(id==='auto:end'){for(let n=0;n<4000&&!b.over;n++){const x=S().current(b);if(!x)S().newRound(b);else{S().autoTurn(b,x);b.acted.add(x.id);}}bsel=null;if(b.ev)b.ev.splice(0,Math.max(0,b.ev.length-80));}
+        else if(u&&!b.acted.has(u.id)){S().autoTurn(b,u);b.acted.add(u.id);bsel=null;autoAll=autoAll||id==='auto:all';}}finally{b.noMagic=spells;}}
+    else if(/^weapon:\d+$/.test(id))changeWeapon(u,+id.split(':')[1]);else if(/^drop:\d+$/.test(id))dropItem(u,+id.split(':')[1]);
     else if(/^hand:\d+$/.test(id)){banner=null;const x=u&&u.items.find(y=>y.slot===+id.split(':')[1]);if(x&&S().exchangeItem(b,u,x))say(u.name+' takes the '+itemName(x)+' in hand.');}
     else if(/^item:\d+$/.test(id)){banner=null;const x=u&&u.items.find(y=>y.slot===+id.split(':')[1]);const t=x&&S().useItem(b,u,x,itemName(x));if(t)say(u.name+' drinks: '+t+'.');}
     else if(/^mode:/.test(id)&&u){u.mode=id.slice(5);banner=null;say(u.name+' attacks '+({aggressive:'aggressively',careful:'carefully'}[u.mode]||'normally')+' now.');}break;
@@ -159,7 +187,7 @@ function act0(id,arg){const b=battle;if(!b)return;
   case 'cursor':{const h=BV.hover||(u?{c:u.column,r:u.row}:{c:10,r:10});const G=S().GRID,c=Math.max(0,Math.min(G.columns-1,h.c+arg[0])),r=Math.max(0,Math.min(G.rows-1,h.r+arg[1]));
     BV.hover={c,r,unit:b.units.find(x=>x.column===c&&x.row===r&&S().alive(b,x))||null};drawBattleFrame();hoverUnit(BV.hover.unit);break;}
   case 'confirm':if(BV.hover)battleClickAt(BV.hover.c,BV.hover.r);return;
-  case 'cancel':if(spellOpen||$('bspell').value){spellOpen=null;$('bspell').value='';banner=null;}else if(banner)banner=null;else{mode=null;}break;}
+  case 'cancel':say('');if(autoAll){autoAll=false;}else if(spellOpen||$('bspell').value){spellOpen=null;$('bspell').value='';banner=null;}else if(banner)banner=null;else{mode=null;}break;}
   drawBattle();}
 function pickHero(id){const b=battle,u=b.units.find(x=>x.id===id);if(!u)return;if(u===S().current(b)){bsel=u;drawBattle();}else peek(id);}
 // a short look at any fighter: the camera goes to them and the gold ring shows round them for 3 seconds
@@ -185,10 +213,9 @@ function hoverUnit(t){if(!hud||!on())return;if(!t){hud.hover(null);return;}const
   if(t.status)line+=', '+(t.status.kind||t.status.name||'cannot act');
   const ch=bsel&&t.side!==bsel.side?hitChance(bsel,t):null;
   hud.hover('<b>'+esc(t.name)+'</b><small>'+esc(line)+(ch!=null?' · about '+ch+'% to hit':'')+'</small>',x,y);}
-// keys for mouse players: M move, A attack, S spells, G guard, V values, C computer, E or Enter end turn,
-// Escape cancels, Space recentres
+// keys for mouse players (KEYS above; the Controls page lists them all). The right mouse button cancels, as Escape does
 addEventListener('keydown',e=>{if(!on()||$('battle').hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;
-  const k={m:'move',a:'attack',s:'spell',g:'guard',v:'values',c:'computer',e:'end',Enter:'end',Escape:'cancel',' ':'recentre'}[e.key.length===1?e.key.toLowerCase():e.key];
-  if(!k)return;e.preventDefault();const st=state(),a=st.actions.find(x=>x&&x.id===k);if(a&&a.enabled===false)return;act(k);});
-window.ROA2HUD={refit,remember,logLines,packWeapons,refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
+  const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];
+  if(!k)return;e.preventDefault();e.stopImmediatePropagation();const st=state(),a=st.actions.find(x=>x&&x.id===k);if(a&&a.enabled===false)return;act(k);});
+window.ROA2HUD={act,on,get auto(){return autoAll;},refit,remember,logLines,packWeapons,refresh,hoverUnit,cast,peek,clearBanner(){banner=null;},get mode(){return mode;},clearMode(){mode=null;}};
 })();

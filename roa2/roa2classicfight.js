@@ -22,7 +22,7 @@ const G=S.GRID,cellOf=(c,r)=>c>=0&&r>=0&&c<G.columns&&r<G.rows?battle.field.cell
 const unitAt=(c,r)=>battle.units.find(u=>u.column===c&&u.row===r&&S.alive(battle,u))||null;
 const itemName=x=>(rules.items[x.item-1]||{}).name||'item';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const quick=()=>{const v=SET.aspeed||'normal';return v==='off'?0:v==='faster'?2.5:v==='fast'?1.6:1;};
+const quick=()=>{const v=SET.aspeed||'normal';return v==='off'?0:v==='faster'?2.5:v==='fast'?1.6:v==='slow'?.65:1;};
 const idle=async run=>{while(F.run===run&&ROA2ANIM.busy)await wait(15);};
 const screen=()=>{if(!PS)PS=ROA2SCREEN.make(star);return PS;};
 
@@ -169,7 +169,7 @@ async function turn(u,run){F.u=u;const b=battle;if(F.auto){auto(u);return;}b.noM
   else if(id==='guard'){F.last.set(u.id,{k:'guard'});act(()=>S.guard(b,u));}
   else if(id==='quit'&&await C.yesNo(txt('FIGHT',46),place(u))&&F.run===run)await reload();}
 // back to the last saved game, as the original does; with none, the menu stays
-async function reload(){if(battle.instant){stop();leaveBattle();return;}let ok=false;const t=localStorage.getItem(SAVE_KEY);try{ok=!!t&&goodSave(JSON.parse(t));}catch(e){}if(!ok){await say(t?'The saved game cannot be read.':'There is no saved game yet.');return;}const b=battle;stop();if(b)b.onEnd=null;ROA2ANIM.stop();battle=null;$('battle').hidden=true;$('panel').style.display='';loadGame();}
+async function reload(tell){if(battle.instant){stop();leaveBattle();return;}let ok=false;const t=localStorage.getItem(SAVE_KEY);try{ok=!!t&&goodSave(JSON.parse(t));}catch(e){}if(!ok){await (tell||say)(t?'The saved game cannot be read.':'There is no saved game yet.');return;}const b=battle;stop();if(b)b.onEnd=null;ROA2ANIM.stop();battle=null;$('battle').hidden=true;$('panel').style.display='';loadGame();}
 
 // ---------- the course of the fight ----------
 function act(fn){const b=battle,sn=ROA2ANIM.snap(b);keep();fn();ROA2ANIM.run(b,sn);}
@@ -265,5 +265,5 @@ addEventListener('keydown',e=>{if(battle&&GAME&&e.key==='F9'&&!$('battle').hidde
   if(!F.pick)return;const d={ArrowUp:[0,1],ArrowDown:[0,-1],ArrowRight:[1,0],ArrowLeft:[-1,0]}[e.key];
   if(d){eat();F.at={c:Math.max(-1,Math.min(G.columns,F.at.c+d[0])),r:Math.max(-1,Math.min(G.rows,F.at.r+d[1]))};}
   else if(e.key==='Enter'||e.key===' '){eat();F.pick(F.at);}else if(e.key==='Escape'){eat();F.pick(null);}},true);
-window.ROA2ARENA={on,wanted:()=>GAME&&SET.fight!=='r'&&!!battle&&!battle.over&&!!star,start,stop,ground,over,steps,state:F,square};
+window.ROA2ARENA={reload,on,wanted:()=>GAME&&SET.fight!=='r'&&!!battle&&!battle.over&&!!star,start,stop,ground,over,steps,state:F,square};
 })();

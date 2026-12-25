@@ -151,5 +151,10 @@ await ok('every game has the badge menu, picture styles and overlays',()=>{const
   for(const [d,f] of Object.entries(G)){const page=fs.readFileSync(R+d+'/index.html','utf8');for(const x of ['ui/menu.js','ui/options.js','render/upscale.js','render/weather.js'])assert.ok(page.includes(x),d+' loads '+x);
    const at=x=>page.indexOf(x),own=d==='xeen';assert.ok(own?at('clock.js')>0:at('lib/clock.js')>0&&at('lib/clock.js')<at('three.min.js')+(at('three.min.js')<0?1e9:0),d+' can stop its clock');
    const all=fs.readdirSync(R+d).filter(x=>/\.(js|html)$/.test(x)).map(x=>fs.readFileSync(R+d+'/'+x,'utf8')).join('\n');assert.ok(/RabMenu\.create\(/.test(all)&&(/lookRows\(/.test(all)||own&&/RabUpscale\.setting\(/.test(all)&&/RabWeather\.settings\(/.test(all)),d+' offers them');}});
+await ok('Star Trail\'s fight: everything the original\'s menus offer is on the Controls page, and every key does something',()=>{const fs=require('fs'),R=require('path').join(__dirname,'..')+'/',H=fs.readFileSync(R+'roa2/roa2hud.js','utf8'),A=fs.readFileSync(R+'roa2/roa2classicfight.js','utf8');
+  const page=H.slice(H.indexOf('function controls('),H.indexOf('function autoNext(')),turn=/async function turn\(u,run\)[\s\S]*?\],u\);/.exec(A)[0],ids=[...turn.matchAll(/id:'(\w+)'/g)].map(m=>m[1]);assert.strictEqual(ids.length,10);
+  const as={cast:'spell',items:'item',options:'values',computer:'auto:one',again:'repeat'};for(const id of [...ids,'drop','mode:','auto:all','auto:end','magic:'])assert.ok(page.includes("'"+(as[id]||id)),id+' is on the page');
+  const keys=/const KEYS=\{([^}]*)\}/.exec(H)[1];for(const m of keys.matchAll(/:'(\w+)'/g))assert.ok(H.includes("case '"+m[1]+"'"),m[1]+' does something');
+  const speeds=x=>[...x.matchAll(/\['(slow|normal|fast|faster|off)','/g)].map(m=>m[1]).join();assert.strictEqual(speeds(/const SPEEDS=.*?\]\]/.exec(H)[0]),'slow,normal,fast,faster,off');});
 console.log(process.exitCode?'some tests failed':'all '+n+' passed');
 })();

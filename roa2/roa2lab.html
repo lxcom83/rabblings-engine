@@ -123,7 +123,7 @@ body.game.booting .gm-inner{margin-top:auto;margin-bottom:auto;max-width:min(560
 #groster{position:fixed;inset:0;z-index:240;display:none;background:#120d08;color:#e8dcc0;overflow:auto;font:14px/1.35 Georgia,serif}
 #groster.on{display:block}
 #ginst{position:fixed;inset:0;z-index:60;display:none;background:#120d08;color:#e8dcc0;overflow:auto;font:14px/1.35 Georgia,serif}#ginst.on{display:block}
-#iend{display:none;position:fixed;right:8px;top:30%;z-index:8;background:#3a2a17;color:#eadcb8;border:1px solid #6b5230;border-radius:6px;padding:8px 12px;font:14px Georgia,serif;cursor:pointer;opacity:.85}body.instant #iend{display:block}body.instant.oldfight #iend{display:none}
+body:has(.rbh .controls) #iend{display:none!important}#iend{display:none;position:fixed;right:8px;top:30%;z-index:8;background:#3a2a17;color:#eadcb8;border:1px solid #6b5230;border-radius:6px;padding:8px 12px;font:14px Georgia,serif;cursor:pointer;opacity:.85}body.instant #iend{display:block}body.instant.oldfight #iend{display:none}
 .ib{max-width:1440px;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;min-height:100%;box-sizing:border-box}
 .ib button,.ib select,.ib input{background:#3a2a17;color:#eadcb8;border:1px solid #6b5230;border-radius:5px;padding:6px 11px;min-height:34px;font:inherit;cursor:pointer}.ib select,.ib input{background:#21170d}.ib input{width:90px;cursor:text}
 .ib button:hover:not(:disabled){background:#4e3920}.ib button:disabled{opacity:.35;cursor:default}.ib button.go{background:#c9a04a;color:#1c140a;border-color:#f0d890;font-weight:700;padding:6px 26px;font-size:17px}
