@@ -23,7 +23,13 @@
                                       PLTEXT0.DAT: the game's own aircraft table, in the order of AIRCRAFT
      RabAces.flightModel(bytes)    -> {words, stall (mph), limit (mph), turn and roll (degrees a second), power [9]}   an .FMD, as far as it is read
      RabAces.gauges(bytes)         -> {panel, top, pieces, list: [{file, frame, x, y, cx, cy, colour, kind}]}   a .GAU: the instrument panel
-     RabAces.targets(bytes)        -> [{id, name, x, y}]   TARGET.1: the map's named places (airfields, towns, factories), metres
+     RabAces.targets(bytes)        -> [{id, name, x, y, kind, kindName, owners, side(day)}]   TARGET.1: the map's 403 named places, metres
+     RabAces.mission(bytes)        -> a historical mission (MISS0.DAT to MISS27.DAT): {kind, day, date, points, planes, ships, vehicles,
+                                      fields, groups, words, player: {id, side, group}, route: the player's waypoints with their words}
+     RabAces.histories(bytes)      -> [{title, orders, what, after}]   HISTTXT0.DAT: the 28 historical missions' texts
+     RabAces.sentences(bytes)      -> [[sentence]]   BRIEF.DAT, DEBRIEF.DAT, FLTPLAN.DAT ...: the game's sentences, in its groups
+     RabAces.nameList(bytes)       -> [name]   PILOT0.TXT, VFNAME0.TXT, SFNAME0.TXT
+     RabAces.date(day) -> {y, m, d, text}, RabAces.dayOf(y, m, d)   the game's days count from 31 December 1899
      RabAces.AIRCRAFT              -> the 21 aircraft, in the game's order, by the names their files carry
      RabAces.FOOT                  -> 0.3048; a shape's unit is a tenth of a foot times 2^shift
 
@@ -182,13 +188,80 @@ function ground(w,tab,tpl,o){o=o||{};const cell=o.cell||4000,chunk=o.chunk||8,si
 
 /* ---------- the aircraft table and the flight models ---------- */
 /* TARGET.1 (COMMON1): the named places of the map. TAG: u16 count, then [u16 number, the name, 0]. DAT: u16 count, then
-   records of 34 bytes or more: u16 number, u16, u16, i32 x, y, z (tenths of a foot), then what is not read yet. The
-   records' lengths differ, so each is found by its number rising and its place being on the map. */
+   one record a place: u16 number; u16 count and that many [u16 day, i32 x, y, z] (where it is, tenths of a foot); u16 0;
+   u16 count and that many [u16 day, u16 kind] (what stands there: KINDS below); u16 count and that many [u16 day, u16 owner]
+   (who holds it from that day: 1 the Germans, anything else the Allies); u16 0. Days count from 31 December 1899.
+   Each place: {id, name, x, y (metres), kind, kindName, owners: [[day, owner]], side(day) -> 'german' or 'allied'} */
+const PLACE_KINDS={0:'airfield',1:'airfield',2:'supply depot',3:'fortifications',4:'harbour',5:'coastal battery',6:'rail yard',7:'road bridge',8:'bridge',9:'rail bridge',10:'V-1 site',11:'radar',12:'aircraft factory',13:'refinery',20:'city'};
 function targets(bytes){const cs=chunks(bytes),d=part(cs,'DAT'),t=part(cs,'TAG');if(!d||!t)throw new Error('This list of places could not be read.');
   const n=U16(t,0),names=new Map();for(let i=0,p=2;i<n&&p+2<t.length;i++){const id=U16(t,p),s=text(t,p+2);names.set(id,s);p+=3+s.length;}
-  const out=[];let q=2,last=0;const ok=q=>q+18<=d.length&&U16(d,q)>last&&U16(d,q)<=last+40&&U16(d,q+2)<64&&I32(d,q+14)===0&&Math.abs(I32(d,q+6))<3e7&&Math.abs(I32(d,q+10))<3e7&&names.has(U16(d,q));
-  while(q+18<=d.length){if(!ok(q)){let f=-1;for(let k=1;k<80;k++)if(ok(q+k)){f=q+k;break;}if(f<0)break;q=f;}const id=U16(d,q);out.push({id,name:names.get(id),x:I32(d,q+6)*UNIT,y:I32(d,q+10)*UNIT});last=id;q+=34;}
+  const out=[],cnt=U16(d,0);let p=2;
+  for(let i=0;i<cnt&&p+8<=d.length;i++){const id=U16(d,p),np=U16(d,p+2);p+=4;if(np>8||p+np*14+6>d.length)throw new Error('This list of places could not be read (place '+id+').');
+    let x=0,y=0;for(let k=0;k<np;k++,p+=14)if(!k){x=I32(d,p+2)*UNIT;y=I32(d,p+6)*UNIT;}
+    p+=2;const nk=U16(d,p);p+=2;let kind=-1;for(let k=0;k<nk;k++,p+=4)if(!k)kind=U16(d,p+2);
+    const no=U16(d,p);p+=2;const owners=[];for(let k=0;k<no;k++,p+=4)owners.push([U16(d,p),U16(d,p+2)]);p+=2;
+    const T={id,name:(names.get(id)||'').trim(),x,y,kind,kindName:PLACE_KINDS[kind]||'',owners};
+    T.side=day=>{let o=owners.length?owners[0][1]:1;for(const w of owners)if(day==null||w[0]<=day)o=w[1];else break;return o===1?'german':'allied';};out.push(T);}
+  if(p!==d.length)throw new Error('This list of places could not be read (it does not end where it should).');
   return out;}
+
+/* ---------- missions and their words ---------- */
+/* days count from 31 December 1899 (1 is 1 January 1900): 16230 is 8 June 1944 */
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function date(day){const d=new Date(Date.UTC(1899,11,31)+day*864e5);return {y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate(),text:d.getUTCDate()+' '+MONTHS[d.getUTCMonth()]+' '+d.getUTCFullYear()};}
+const dayOf=(y,m,d)=>Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,31))/864e5);
+/* BRIEF.DAT, DEBRIEF.DAT, FLTPLAN.DAT, STRINGS.DAT, MISC.DAT (SHELL1): sentences in groups. u16 groups; each group u16 count
+   and that many u16 starts; u16 the length of the text; the text, each sentence ending in 0 (most begin with a space) */
+function sentences(bytes){const b=asBytes(bytes),n=U16(b,0);let p=2;const G=[];if(n>200)throw new Error('These sentences could not be read.');
+  for(let g=0;g<n;g++){const c=U16(b,p);p+=2;const o=[];for(let k=0;k<c&&p+2<=b.length;k++,p+=2)o.push(U16(b,p));G.push(o);}
+  const len=U16(b,p);p+=2;if(p+len>b.length+1)throw new Error('These sentences could not be read.');
+  return G.map(o=>o.map(x=>text(b,p+x).trim()));}
+/* HISTTXT0.DAT (SHELL1): u32 length of the text, u16 count, u32 start of each, the texts ending in 0. The historical
+   missions' are four a mission: its title, the orders, what it is, and what happened on the day */
+function textList(bytes){const b=asBytes(bytes),n=U16(b,4),at=6+n*4,out=[];if(n>4000||at>b.length)throw new Error('These texts could not be read.');
+  for(let i=0;i<n;i++)out.push(text(b,at+U32(b,6+i*4)).replace(/\s+/g,' ').trim());return out;}
+function histories(bytes){const t=textList(bytes),out=[];for(let i=0;i+3<t.length;i+=4)out.push({title:t[i],orders:t[i+1],what:t[i+2],after:t[i+3]});return out;}
+/* a list of names parted by spaces (PILOT0.TXT, VFNAME0.TXT, SFNAME0.TXT in SIM1) */
+const nameList=bytes=>{let s='';for(const c of asBytes(bytes))s+=c>32&&c<127?String.fromCharCode(c):' ';return s.trim().split(/\s+/);};
+/* MISS0.DAT to MISS27.DAT (SHELL1): one historical mission. A header of 54 bytes: u16 10; byte 7 the kind of mission
+   (MISSION_KINDS); u16 at 10 the weather (0 to 3); u16 at 18 the day; u16 at 20 the time of day; the rest not read. Then
+   sections, each u16 which, u16 count and records of a fixed length:
+     7  points, 14 bytes: u8 0, u8 which of the player's waypoints it is (255 none), i32 x, y, z in tenths of a foot
+     1  aircraft, 24 bytes: u8 type (the aircraft table's order), u8 service (0 USAAF, 1 RAF, 2 Luftwaffe), u8 pilot (PILOT0.TXT's
+        order: 0 to 15 novice, regular, veteran, expert of each service, 16 the player, 17 on the aces), 9 bytes not read,
+        five pairs [u8 store, u8 how many] (255 none), u16 not read
+     2  ships, 16 bytes: u8 type (SFNAME0.TXT's order in SIM1, GHOST first), u8 side (1 Allied, 2 German), the rest not read
+     3  vehicles, 6 bytes: u8 type (VFNAME0.TXT's order in SIM1, VGHOST first), u8 side, the rest not read
+     4  airfields, 10 bytes: u8, u8 service, i32 x, y
+     5  groups, 58 bytes: u8 what (0 aircraft, 1 ships, 2 vehicles), u8 its orders (not read), u8 (0 on the ground, else in the
+        air), u8, u8 heading (256 to the turn, anticlockwise from north), 3 bytes, u16, u16 how many, u16 the first of them in
+        its section, u16 the point it starts at, u16, u8 squadron, u8 count and three u16 (not read), u16 waypoints, u16 the
+        first of them among the points, 10 bytes, i16 x, y, z it stands off from its starting point, 12 bytes
+     8  the waypoints' words: u16 count, u16 start of each, u16 9, u16 length, the text: for each of the player's waypoints
+        "what is said on reaching it|the order|what is said on the way to it" */
+const MISSION_KINDS={0:'duel',1:'engage',2:'sweep',3:'scramble',5:'escort',6:'intercept',7:'shipping',8:'strike',9:'support',10:'crossbow'};
+const SERVICES=['USAAF','RAF','Luftwaffe'];
+function mission(bytes){const b=asBytes(bytes);if(b.length<60||U16(b,0)!==10)throw new Error('This mission could not be read.');
+  const M={type:b[7],kind:MISSION_KINDS[b[7]]||'',weather:U16(b,10),day:U16(b,18),date:date(U16(b,18)).text,time:U16(b,20),points:[],planes:[],ships:[],vehicles:[],fields:[],groups:[],words:[]};
+  const SZ={7:14,1:24,2:16,3:6,4:10,5:58};let p=54;
+  while(p+4<=b.length){const id=U16(b,p),n=U16(b,p+2);p+=4;
+    if(id===8){const q=p+n*2+4,len=U16(b,p+n*2+2);for(let k=0;k<n;k++){const f=text(b,q+U16(b,p+k*2)).split('|').map(s=>s.trim());M.words.push({reached:f[0]||'',order:f[1]||'',going:f[2]||''});}p=q+len;continue;}
+    if(!SZ[id]||p+n*SZ[id]>b.length)throw new Error('This mission could not be read (part '+id+').');
+    for(let k=0;k<n;k++,p+=SZ[id]){
+      if(id===7)M.points.push({wp:b[p+1]===255?-1:b[p+1],x:I32(b,p+2)*UNIT,y:I32(b,p+6)*UNIT,z:I32(b,p+10)*UNIT});
+      else if(id===1){const loads=[];for(let j=0;j<5;j++)if(b[p+12+j*2]!==255)loads.push({store:b[p+12+j*2],count:b[p+13+j*2]});M.planes.push({type:b[p],id:AIRCRAFT[b[p]]||null,service:b[p+1],pilot:b[p+2],player:b[p+2]===16,loads});}
+      else if(id===2)M.ships.push({type:b[p],side:b[p+1]===2?'german':'allied'});
+      else if(id===3)M.vehicles.push({type:b[p],side:b[p+1]===2?'german':'allied'});
+      else if(id===4)M.fields.push({service:b[p+1],x:I32(b,p+2)*UNIT,y:I32(b,p+6)*UNIT});
+      else{const nw=U16(b,p+26),w0=U16(b,p+28),wps=[];for(let j=0;j<nw;j++)wps.push(w0+j);
+        M.groups.push({what:['air','ship','vehicle'][b[p]]||'',orders:b[p+1],airborne:b[p+2]!==0,heading:b[p+4]*360/256,count:U16(b,p+10),first:U16(b,p+12),at:U16(b,p+14),squadron:b[p+18],wps,off:[I16(b,p+40)*UNIT,I16(b,p+42)*UNIT,I16(b,p+44)*UNIT]});}}}
+  if(p!==b.length)throw new Error('This mission could not be read (it does not end where it should).');
+  const pi=M.planes.findIndex(q=>q.player),g=M.groups.find(g=>g.what==='air'&&pi>=g.first&&pi<g.first+g.count);
+  M.player=pi<0||!g?null:{plane:pi,id:M.planes[pi].id,group:M.groups.indexOf(g),side:b[M.planes[pi].type]!==undefined&&M.planes[pi].type<8?'german':'allied'};
+  if(M.player)M.player.side=M.planes[pi].type<8?'german':'allied';
+  /* the player's route: where the group starts, then its waypoints, each with its words */
+  M.route=g?[g.at,...g.wps].map(i=>{const q=M.points[i]||{x:0,y:0,z:0,wp:-1};return Object.assign({x:q.x,y:q.y,z:q.z},M.words[q.wp]||{reached:'',order:'',going:''});}):[];
+  return M;}
 /* a .GAU (SIM2), an aircraft's instrument panel on the 320 by 200 screen: the panel's picture (14-byte name) and u16 the row
    its top sits on; a picture of shared pieces and two u16; then one instrument a record of 28 bytes: 14-byte name of its
    face, u16 which picture of that file, u16 x, y of the face, u16 x, y of the needle's pivot in the face, u16 the needle's
@@ -211,6 +284,6 @@ function aircraft(bytes){const b=asBytes(bytes),n=U32(b,4),out=[];let start=8+n*
 function flightModel(bytes){const b=asBytes(bytes),w=[];for(let i=0;i+2<=b.length;i+=2)w.push(I16(b,i));if(w.length<111)throw new Error('This flight model could not be read.');
   return {words:w,power:w.slice(2,11),roll:w[20],turn:w[95],stall:w[98]/12,limit:w[105]/12};}
 
-const api={gauges,targets,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
+const api={gauges,targets,mission,histories,sentences,textList,nameList,date,dayOf,PLACE_KINDS,MISSION_KINDS,SERVICES,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAces=api;
 })(typeof window!=='undefined'?window:globalThis);
