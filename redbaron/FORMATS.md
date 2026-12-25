@@ -1,0 +1,50 @@
+# Red Baron 3D: the game's files, as read here
+
+Read from the files of the GOG release (2.1.0.24) and our own tests; no code from elsewhere. Nothing of the game is kept in the
+repository: every byte comes from the player's own install, in the page.
+
+## VOL archives (`rb.vol`, `3dpatch/3dpatch.vol`, the seasons' `3dfall.vol` and `3dwinter.vol`, the multiplayer ones)
+`VOL ` u32, then blocks of tag, u32 (size | 0x80000000): `volh` (empty), `vols` (u32 length used, then the names, each ending
+in 0), `voli` (14-byte entries: u32 name offset, u32 file offset, u32 unpacked size, u8 packing, u8 1). Each file is a `VBLK`
+block whose size is the packed size. Packing 0 is none, 3 is LZHUF (Okumura and Yoshizaki's adaptive Huffman with a 4096-byte
+window filled with spaces, matches of 3 to 60, no size at the front). `3dpatch.vol` is read over `rb.vol`.
+
+## Pictures and palettes
+PBMP: `head` (version 2, width, height, 8 bits, attributes), `data` (rows kept to 4-byte widths), `DETL`. Also plain 8-bit BMP.
+PPAL: `head`, `data` (256 RGBx), `pspl` and `ptpl` (shade and see-through tables, not used yet). `summer.pal` colours planes
+and summer ground.
+
+## Material lists (`.dml`)
+[u16 30, u16 20, u32 size, u32 count, u32 1], then records [u16 31, u16 20, u32 size] of that many bytes, kept to 2-byte
+alignment: u32 kind (2 a colour, 3 a picture), u32, u32 flags (1: palette colour 0 is see-through), three u32, u32 index,
+u32 name length, the name. A shape `03 PP 8 D 00.dts` (plane PP, detail D) takes list `03 PP 9 D 00.dml`; `8f00`/`9f00` is
+the cockpit. A plane's paint parts (fus, uwt, uwb, mwt, mwb, lwt, lwb, rud, wel, elt, elb: the game's own table, in
+Baron.exe at 0x188268) are its pictures `03 PP NN SS.bmp`: NN the part, SS the paint scheme.
+
+## Shapes (`.dts`, 3Space 2.5)
+Objects of [u16 type, u16 version 20, u32 size, body]. 101 shape and 71 group: 1, -1, 0, sphere (radius, x, y, z), count,
+objects, draw order. 81 part: -1, 0, sphere, count, objects, draw order. 43 mesh: 1, -1, 0, sphere, vertex count, texture
+point count, face count; vertices of position and normal (6 floats); texture points (2 floats); faces of 12 u32: four
+vertices (a triangle repeats one), four texture points, the vertex whose normal is the face's, material, plane distance
+(float), flags. 120 point: -1, 0, 0, x, y, z. 110 flat picture (smoke, fire). A part whose meshes all have the same shape
+holds animation frames (the propeller). x across, y forward, z up; about 26.2 units to the metre (measured from wingspans).
+The 17 shapes of type 100 (with 70 and 40 inside) are an older form, not read yet.
+
+## Maps (`BARON0.TED` to `BARON4.TED`)
+A VOL archive with numbered entries. 100 the header (u32 at 28 and 32: the map's size, 2^18 units a block), 200 the material
+lists it was made with (`sbaron.dml` and so on: s, f, w for the seasons), 500+i block headers, 262644+i block data, row by
+row from the north-west; some maps keep extra five-level blocks after the map's own. A block: u32 100, seven groups of six
+u32 (a pointer, count, level, level, full, size) for levels 6 down to 0, then each level's entries. An entry is 32 bytes, a
+2x2 of 8-byte cells (top left, top right, bottom left, bottom right). A cell: u16 (0x4000 and its place, or 0), four corner
+heights (top left, bottom left, bottom right, top right), material, 0. Levels 0 to 4 are full grids; 5 and 6 are sparse.
+Level 3 cells always have a material; levels 4 and 5 may override with their own (255 is none). Material = picture x 4 +
+quarter turns. Height step: 32 units (our reading; may be wrong).
+
+## Aircraft data
+`Acspecs.dat`: a dated header of 100 bytes (u16 48 records, u16 156 bytes each at offset 20), then a record a plane: floats
+at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute). `FMPARAMS.DAT`: 48 records of 244 bytes, the flight
+model's numbers, not read yet.
+
+## Not read yet
+The older shapes, levels 5 and 6 of the maps, ground objects and their places, missions (`.mis`), the campaign, pilots and
+squadrons, cockpit panels, the films (`.flc`), the sounds (numbered `.wav`), `FMPARAMS.DAT`.
