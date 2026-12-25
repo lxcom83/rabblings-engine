@@ -286,7 +286,7 @@ function floorAt(x,y,r,z){ // highest floor under a body, or null if it does not
 /* thin walls and railings in our own maps: sides nobody crosses though the rooms either side are open */
 const BLOCKS=(info.blocks||[]).map(b=>Object.assign({minx:Math.min(b.x1,b.x2)-2,maxx:Math.max(b.x1,b.x2)+2,miny:Math.min(b.y1,b.y2)-2,maxy:Math.max(b.y1,b.y2)+2},b));
 const LEAVES=(info.leaves||[]).map(d=>{const len=Math.hypot(d.x2-d.x1,d.y2-d.y1),h=d.hi-d.lo,m=art.material('KDOOR'),mat=new THREE.MeshBasicMaterial({map:m.map?m.map.clone():null,side:THREE.DoubleSide});
- if(mat.map){mat.map.needsUpdate=true;mat.map.repeat.set(Math.max(1,Math.round(len/128)),1);}const mesh=new THREE.Mesh(new THREE.PlaneGeometry(len*S,h*S),mat);
+ if(mat.map){mat.map.repeat.set(Math.max(1,Math.round(len/128)),1);}const mesh=new THREE.Mesh(new THREE.PlaneGeometry(len*S,h*S),mat);
  mesh.position.set((d.x1+d.x2)/2*S,(d.lo+h/2)*S,-(d.y1+d.y2)/2*S);mesh.rotation.y=Math.atan2(d.y2-d.y1,d.x2-d.x1);scene.add(mesh);
  const block={x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2,solid:true,off:false,minx:Math.min(d.x1,d.x2)-2,maxx:Math.max(d.x1,d.x2)+2,miny:Math.min(d.y1,d.y2)-2,maxy:Math.max(d.y1,d.y2)+2};BLOCKS.push(block);
  return Object.assign({len,h,mesh,mat,block,open:0,want:0,hold:0,y0:mesh.position.y,x:(d.x1+d.x2)/2,y:(d.y1+d.y2)/2},d);});
@@ -414,7 +414,8 @@ function ray(x,y,z,yaw,pitch,reach){const dx=Math.cos(yaw)*Math.cos(pitch),dy=Ma
  return {x:x+dx*bt,y:y+dy*bt,z:z+dz*bt,t:bt,foe:best};}
 /* noise: casting is heard through open rooms, and what hears it comes looking (a shut door keeps it in) */
 const WAYS=map.sectors.map((_,s)=>{const out=[];for(const i of lv.linesOf(s)){const l=map.lines[i];if(l.front<0||l.back<0)continue;const a=map.sides[l.front].sector,b=map.sides[l.back].sector,o=a===s?b:a;if(o!==s)out.push({to:o,muffles:!!(l.flags&64)});}return out;});
-const ways=s=>WAYS[s].map(w=>{const a=H(s),b=H(w.to);return {to:w.to,muffles:w.muffles,open:Math.min(a.ceil,b.ceil)-Math.max(a.floor,b.floor)>0};});
+const shutLeaf=(s,t)=>LEAVES.some(d=>!d.block.off&&((d.a===s&&d.b===t)||(d.a===t&&d.b===s)));   /* a shut side door keeps a noise in, as a shut door room does */
+const ways=s=>WAYS[s].map(w=>{const a=H(s),b=H(w.to);return {to:w.to,muffles:w.muffles,open:Math.min(a.ceil,b.ceil)-Math.max(a.floor,b.floor)>0&&!shutLeaf(s,w.to)};});
 let noiseT=0;function noise(){if(noiseT>0)return;noiseT=.35;const s0=sec(P.x,P.y);if(s0<0)return;const set=A.heard(s0,ways);for(const f of foes)if(!f.dead&&!f.seen&&!f.heard&&set.has(sec(f.x,f.y)))f.heard=true;}
 const tally={kills:0,foes:foes.length,secrets:0,rooms:(info.sectors||[]).filter(q=>q&&q.secret).length,time:0},foundSecret=new Set();
 

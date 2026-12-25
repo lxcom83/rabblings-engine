@@ -1,7 +1,7 @@
 # Making a map for Rabblings Ascension in the map editor
 
 A map for Ascension is made of **drawn rooms**: rooms of any shape, made in the editor's Draw tool. This page says what
-the game does with them. The show map, **Cinderfall**, uses everything here. Open it from the editor's Files box
+the game does with them. The show map, **Cinderfall**, uses everything here but the side door. Open it from the editor's Files box
 ("Large maps to look round") and pick rooms in Draw > Change to see how each was set up.
 
 To start one of your own, open Files and choose **New Ascension map**. You get an empty map with only the tools this
