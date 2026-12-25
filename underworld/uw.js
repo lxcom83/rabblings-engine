@@ -98,7 +98,9 @@ function readLevel(b){const tiles=[];
   const things=[];
   for(let i=0;i<1024;i++){const o=i<256?0x4000+i*27:0x5b00+(i-256)*8,w0=u16(b,o),w1=u16(b,o+2),w2=u16(b,o+4),w3=u16(b,o+6);
     const t={i,id:w0&511,flags:w0>>9&7,enchant:w0>>12&1,doordir:w0>>13&1,invis:w0>>14&1,isq:w0>>15,tex:w0>>9&127,z:w1&127,heading:w1>>7&7,y:w1>>10&7,x:w1>>13&7,quality:w2&63,next:w2>>6,owner:w3&63,link:w3>>6};
-    if(i<256&&t.id>=64&&t.id<128){const n=o+8;t.npc={hp:b[n],goal:u16(b,n+3)&15,gtarg:u16(b,n+3)>>4&255,level:u16(b,n+5)&15,talked:u16(b,n+5)>>13&1,attitude:u16(b,n+5)>>14&3,yhome:u16(b,n+14)>>4&63,xhome:u16(b,n+14)>>10&63,hunger:b[n+17]&127,whoami:b[n+18]};}
+    if(i<256&&t.id>=64&&t.id<128){const n=o+8;t.npc={hp:b[n],goal:u16(b,n+3)&15,gtarg:u16(b,n+3)>>4&255,level:u16(b,n+5)&15,talked:u16(b,n+5)>>13&1,attitude:u16(b,n+5)>>14&3,yhome:u16(b,n+14)>>4&63,xhome:u16(b,n+14)>>10&63,hunger:b[n+17]&127,whoami:b[n+18],
+      /* read from UW.EXE's blow code (230C:15DE): bit 10 of the word at 0x0D adds to a creature's aim and damage */
+      fierce:u16(b,n+5)>>10&1};}
     things.push(t);}
   return {tiles,things};}
 function readTexMap(b,uw2){const walls=[],floors=[],doors=[];

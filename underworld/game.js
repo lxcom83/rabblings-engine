@@ -320,10 +320,32 @@ class Game{
   revive(no,x,y){const P=this.P;P.dead=false;P.hp=P.maxhp;P.mana=Math.max(P.mana,0);P.poison=0;this.enter(no,x,y);this.ui.changed('stats');}
   gemRoom(){for(let n=0;n<8;n++){const L=this.level(n);if(!L)continue;for(let i=0;i<4096;i++)for(const o of L.tiles[i].list)if(o.id===360){const x=i%64+.5,y=(i>>6)+.5;
       for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]]){const tt=L.world.tile(x+dx,y+dy);if(tt&&tt.type===1)return {no:n,x:x+dx,y:y+dy};}return {no:n,x,y};}}return null;}
+  /* A creature's blow on the player, as the first game's own code works it (UW.EXE, read under the debugger: 230C:15DE sets the
+     blow up, 230C:06B9 and 32E4:000C roll to hit, 230C:08A5 rolls the damage, 1796:3622 takes it off):
+     aim = the blow's to-hit + the creature's to-hit / 2; strength = the blow's damage + the creature's strength / 5; a creature
+     with bit 10 of its word at 0x0D set adds 7-12 to the aim and 4-15 to the strength. A blow from behind adds 0-4 (eighths of a turn
+     between the two facings, 0 face to face, 4 from straight behind) to the aim and to the damage. The roll: aim - your defence
+     skill + 0..30; over 28 a telling blow (its strength doubled half the time), over 15 a hit, else a miss. The damage: strength
+     (at least 2) / 6 six-sided dice and one die of the rest (each die 1 up), times the creature's own blow strength (a table of 16
+     100 here, see below) / 128, plus the blow-from-behind bonus, less the armour. The second
+     game keeps ours' older rule until it is compared. */
   strikePlayer(n,m){let r=rnd(100),a=m.attacks&&m.attacks[0];for(const k of m.attacks||[]){if(r<k.chance){a=k;break;}r-=k.chance;}if(!a)return;n.act='attack'+((m.attacks.indexOf(a)%3)+1);n.t=0;
-    const P=this.P,w=this.weapon(),sk=w&&this.R.weapon.get(w.id)?this.R.weapon.get(w.id).skill:'unarmed',def=P.skills.defence+P.skills[sk]/2+P.dex/7+(P.easy?4:0),k=this.roll((m.to_hit||0)+a.to_hit,def);
-    if(!k){this.ui.sound('miss');return;}const place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
-    let d=die(a.damage)+Math.floor(m.level/2+(m.strength||0)/this.R.combat.spare_strength);if(k===2)d=Math.round(d*1.5);d-=(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');
+    const P=this.P,place=['body','body','legs','head','hands','feet'][rnd(6)],ar=P.wear[place],aw=ar&&this.R.wear.get(ar.id),sh=P.wear.shield&&this.R.wear.get(P.wear.shield.id);
+    const armour=()=>(aw?aw.protection:0)+(sh?Math.ceil(sh.protection/2):0)+this.worn('protection')+this.on('armour');let d;
+    if(!this.G.uw2){const np=n.npc||{},fierce=np.fierce?1:0,h8=v=>Math.round(((v%TAU)+TAU)%TAU/(Math.PI/4))&7;
+      let back=(h8(P.yaw)-h8(n.face!==undefined?n.face:Math.atan2(P.x-n.fx,P.y-n.fy))+4)&7;if(back>4)back=8-back;
+      const aim=(a.to_hit||0)+Math.trunc((m.to_hit||0)/2)+(fierce?rnd(6)+7:0)+back,s=aim-P.skills.defence+rnd(31);
+      if(s<=15){this.ui.sound('miss');return;}
+      let st=(a.damage||0)+Math.floor((m.strength||0)/5)+(fierce?rnd(12)+4:0);if(s>28&&rnd(2))st*=2;st=Math.max(2,st);
+      let roll=0;for(let i=0;i<Math.floor(st/6);i++)roll+=die(6);if(st%6)roll+=die(st%6);
+      /* the blow's strength: the original takes it from a table of 16 (50, 60, ... 100, ... 255) by the top four bits of the creature's
+         word at 0x0F, which its fighting code sets as it goes (0 in the level files; 5 and 4, so 100 and 90, at the level 7 gazer's
+         two blows caught under the debugger). Where it is set was not found; ours takes 100 */
+      const q=100;
+      d=Math.floor(roll*q/128)+back-armour();}
+    else{const w=this.weapon(),sk=w&&this.R.weapon.get(w.id)?this.R.weapon.get(w.id).skill:'unarmed',def=P.skills.defence+P.skills[sk]/2+P.dex/7+(P.easy?4:0),k=this.roll((m.to_hit||0)+a.to_hit,def);
+      if(!k){this.ui.sound('miss');return;}
+      d=die(a.damage)+Math.floor(m.level/2+(m.strength||0)/this.R.combat.spare_strength);if(k===2)d=Math.round(d*1.5);d-=armour();}
     if(ar&&aw&&aw.durability<255&&rnd(aw.durability*2+8)===0)ar.quality=Math.max(0,ar.quality-2);
     if(d>0){this.hurt(d,'blow');if(m.poison&&!this.on('poison_proof')&&rnd(3)===0){P.poison=Math.min(20,P.poison+m.poison);}}else this.ui.sound('block');}
   spawn(id,x,y,att){const o=this.make(id);const m=this.R.mon.get(id)||{hit_points:10,level:1};o.npc={hp:m.hit_points,goal:5,gtarg:1,level:m.level,talked:0,attitude:att||0,xhome:Math.floor(x),yhome:Math.floor(y),hunger:0,whoami:0};const f=this.w.stand(x,y,this.P.z,.15,.4,.5,this.boxes(x,y));if(f===null){x=this.P.x+.7;y=this.P.y;}this.put(o,x,y,f===null?this.P.z:f);return o;}

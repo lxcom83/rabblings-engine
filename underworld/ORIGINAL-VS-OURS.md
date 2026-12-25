@@ -349,6 +349,42 @@ Ours' single hits (one try each, game.js strikePlayer: a die of the attack's dam
 - Next, in order: (1) the level 7 diagonal wall at 53, 55 seen from the key; (2) the fights on levels 4, 7 and 8 (more tries; the headless's hits); (3) items used on levels 2-9 and the level puzzles; level 9 to the end; (4) the open door's leaf is darker in ours; (5) the second game world by world (its doors, Get and use-on words are left as they were); then the task's items 3 and 4 (high/diagonal switches; creature light, level 7 far wall, level 65 raised square, the guard's 7 s hold).
 - Tools: /tmp/underworld/k/act.py (the original: pose or a save, then actions; "S" save to a slot, "C" copy a slot, "D"/"U" press and let go a button, "r" right click; level 0 = load the save as it is), k/qdoor.sh (set a door's quality and read its words), k/dfit.py (fit the open door's angle), k/ofight.py (ours' vitality series), k/fights.sh. ours1.py gained click320, mouse320 (down/up/move on the Classic screen) and lines(); srv.py takes /down, /up, /move and a button on /click.
 
+## Thirteenth pass (25 December 2026)
+
+### Level 7: the "slanting wall" by the key (54, 54)
+
+Retaken level (no pitch) from the key's place, 54.75, 55.3 facing the key, in both (/tmp/underworld/pairs/l7/kv_0.png, kv_ours_0.png). It is not the diagonal square at (53, 55): that one is behind the eye. The left of the view is the corner of the solid square (55, 54) at (55, 55), only 0.3 square ahead and 0.25 to the side, with its two faces at a right angle in both games. Two things differ there:
+
+- Where the corner stands: 24 of the window's 172 pixels from its left in the original, 14 in ours. Ours matches it with the eye 0.05 square further back (whole-picture difference 9.67 against 9.78, the left third 11.1 against 13.6). Head on to the diagonal wall 1.4 squares off (55.3, 55.3) the best pull-back is 0 (and 0.05 is clearly worse), so it is not a fixed pull-back of the eye; not changed.
+- The original spreads the near face's picture unevenly: its bricks bunch at the near end and its mortar lines bow, where ours is true to depth (so ours shows the picture's dark mortar column, close up and wide, as an upright black edge). Tried in ours: the picture spread evenly along each screen row over the whole face (worse, 10.98), along each column (worse, 10.05), and over faces cut into 2 x 2 to 8 x 8 pieces (8 x 8 a little better, 9.35). None is clearly the original's rule, so nothing was kept; the exact rule would have to be read from the original's wall drawer in UW.EXE. Still differs (only seen this close to a corner).
+
+### The creatures' blow (first game), read from UW.EXE
+
+How: dosbox-debug ("debug UW.EXE"), the level 7 gazer start; the live vitality is not in the player block that PLAYER.DAT is saved from (that copy only changes on a save) but in the player's object (id 127) at 7925:401F, its byte 8 (linear 7D277), found by diffing two whole-memory dumps across a hit; a memory breakpoint there stops at the blow (1796:3622, "take damage"), and the stack gives the chain 1796:2A2C (the creature's turn) -> 230C:15DE (set up) -> 230C:0D9C -> 230C:06B9 / 32E4:000C (to hit) and 230C:08A5 (damage) -> 2486:035A -> 1796:3622. Tools: /tmp/underworld/s/dbg.py, dbg2.py-dbg6.py, ud.py (disassembles a dump).
+
+The rule (now ours' first game, game.js strikePlayer):
+- aim = the blow's to-hit + the creature's to-hit / 2; strength = the blow's damage + the creature's strength / 5 (the creature table in memory at DS:4A52, 48 bytes each, matches OBJECTS.DAT as ours reads it; the player's own entry, 63, holds his vitality, strength, dexterity, intelligence and, at byte 0x12, his defence: 6 = his defence skill in the start save).
+- A creature with bit 10 of its word at 0x0D adds 7-12 to the aim and 4-15 to the strength (61 of the first game's 595 creatures).
+- A blow from behind: the eighths of a turn between the two facings (0 face to face, up to 4 from straight behind) are added to the aim and to the damage.
+- To hit: aim - defence + 0..30; over 28 a telling blow, over 15 a hit, 3-15 a miss, 2 or less a fumble. A telling blow doubles the strength half the time.
+- Damage: strength (at least 2) / 6 six-sided dice plus one die of the rest, each die counting from 1; times a blow strength / 128; plus the bonus from behind; less the armour where it lands (armour above the damage stops it).
+- The blow strength comes from a table of 16 (50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 155, 170, 185, 205, 230, 255) by the top four bits of the creature's word at 0x0F. That field is 0 in the level files and is set while fighting (5 and 4, so 100 and 90, at the gazer's two blows caught); where it is set was not found, so ours takes 100.
+- Ours had: a die of the damage + half the level + strength / 14, telling blows x1.5, the defence as defence + weapon skill / 2 + dexterity / 7. The second game keeps that until its own code is compared.
+
+Also found: the earlier passes' fight timings of ours (k/ofight.py) stepped the game twice each tick (g.step and the page's update), so ours' creatures struck twice as often as in play. Fixed in the tool; re-timed with the new rule (vitality every 1.5 s, three tries; the original's in the table above):
+
+| Level | Original | Ours now |
+|---|---|---|
+| 2 skeletons | dead after 3-7.5 s | 7.5-15 s |
+| 3 wolf spider | about 4.5 s | 10-18 s |
+| 4 ghost | 13 lost in 3 s, then no more | 3 lost each 1.5 s, steadily |
+| 5 ghoul | 18 lost in 1.5 s, 25 by 3 s, then no more | dead after 4.5-6 s |
+| 6 dark ghouls | 19 lost by 3 s, then no more | dead after 3-7.5 s |
+| 7 gazer | 7, 10, 7, 4, 4 lost each 1.5 s | 9, 7, 0, 6, 12: matches |
+| 8 headless | 11 lost in 3 s, then no more | dead after 3-4.5 s |
+
+Still differs: how often a creature swings (ours a fixed pause of 1.0-1.8 s; the original's is set by its fighting code, not found: the weaker creatures plainly swing more often or harder than ours, the headless less), and in the original most creatures stop after a few blows (vitality flat from then on in the saves) where ours keep on. Next step: a breakpoint at 230C:15DE to time each creature's swings and catch where the word at 0x0F is set (the debugger runs became unreliable after the first: the game stops moving after a resume; dbg3.py's order of steps is the one that worked).
+
 ## What was not compared
 
 - **A whole playthrough** of either game in the original beside ours. Ours plays the first game from the start to its ending and credits, and the second game through its worlds (its ending film is not called yet, see below); neither original was played through beside ours.
