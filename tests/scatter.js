@@ -123,4 +123,19 @@ for(const [name,cc] of [['the forest edge, low',cam(5230,7600,35,75,-4)],['over 
     ok(a['cottage']===b['cottage']&&a['church']===b['church']&&a['gun-pit']===b['gun-pit'],'the villages are the same in both');
     ok(A.surfaceAt(r.x,-r.y)===1.6&&B.surfaceAt(r.x,-r.y)===1&&B.surfaceAt(r.x+3000,-r.y)===1.6&&A.era==='ww1','its fields are grass where the later ones have a concrete runway');
     ok(A.targets.find(t=>t.kind==='hangar-canvas'&&t.place==='ashby').id===B.targets.find(t=>t.kind==='hangar-steel'&&t.place==='ashby').id,'and a building keeps its id from one era to the other, so carried damage still finds it');}}
+/* ----- a world built again gives back what the last one held: the scenery pack's shapes and its picture ----- */
+{const gone=new Set(),own=()=>{const p={texture:{disposed:0,dispose(){this.disposed++;}},kinds:{}};
+    for(const [k,m] of Object.entries(idx.models)){const K=p.kinds[k]={info:m,near:geo(m.tris),far:geo(m.far),wreck:m.wreck?geo(m.wreck):null};for(const part of ['near','far','wreck'])if(K[part])K[part].addEventListener('dispose',e=>gone.add(e.target));}return p;};
+  const shapes=p=>Object.values(p.kinds).flatMap(K=>[K.near,K.far,K.wreck].filter(Boolean));
+  const p1=own(),S=RS.create(T,{heightAt:hAt,pack:p1});S.rule(RS.fromLand(L.land,entryW));S.add([{id:'h1',kind:'cottage',x:17200,z:-23300,heading:0,scale:1,target:true}]);
+  const c=cam(17000,23000,250,30,-25);S.ready(c.position.x,c.position.z);S.update(c,1/30);
+  const drawn=S.group.children.length;ok(drawn>0&&S.stats().instances>0&&!gone.size,'a scenery with a pack of its own, drawn ('+drawn+' draws)');
+  S.dispose();
+  ok(shapes(p1).every(g=>gone.has(g))&&p1.texture.disposed===1,'disposed of, every shape of its pack ('+shapes(p1).length+') and the pack\'s picture are given back');
+  ok(S.group.children.length===0,'and its draws are out of the scene');
+  /* a pack that arrives after the scenery was disposed of (the world was rebuilt while its models were still loading) */
+  const p2=own(),S2=RS.create(T,{heightAt:hAt});S2.dispose();S2.models(p2);ok(shapes(p2).every(g=>gone.has(g))&&p2.texture.disposed===1,'a pack arriving after the scenery is gone is given back at once');
+  /* through the world: flight/world.js disposes of its scenery with itself */
+  const FW=require('../flight/world.js'),p3=own(),Wd=FW.build(T,L,{});Wd.scatter.models(p3);const mb=LV.find(L,'millbrook'),cc=cam(mb.x-300,mb.y-400,250,30,-25);Wd.ready(cc.position.x,cc.position.z);Wd.update(cc,1/30);Wd.dispose();
+  ok(shapes(p3).every(g=>gone.has(g))&&p3.texture.disposed===1,'a world disposed of gives back its scenery pack');}
 console.log('scatter: all '+n+' checks passed (typical view: '+typical.instances+' things, '+typical.draws+' draws, '+(typical.tris/1e6).toFixed(2)+' M triangles)');

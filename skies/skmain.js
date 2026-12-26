@@ -94,7 +94,7 @@ $('file').onchange=async()=>{try{let lv=null,ms=[];for(const f of $('file').file
  catch(e){console.error(e);msg(e.message);}$('file').value='';};
 
 /* ---------- flying ---------- */
-function clearFlight(){CAMP.clear(scene);if(mission){mission.end();mission=null;}if(fight){fight.clear();fight=null;}for(const p of planes)scene.remove(p.g);planes.length=0;FX.clear();me=null;mine=null;}
+function clearFlight(){CAMP.clear(scene);if(mission){mission.end();mission=null;}if(fight){fight.clear();fight=null;}for(const p of planes){scene.remove(p.g);RabFlyModel.dispose(p.g);}planes.length=0;FX.clear();me=null;mine=null;}   /* each plane's copy of its model is done with: its own paints and blur discs are given back */
 function menu(){mode='menu';clearFlight();UI.hide();$('menu').hidden=false;$('flybar').hidden=true;$('thr').hidden=true;$('touch').hidden=true;$('sight').hidden=true;$('hud').textContent='';document.body.classList.remove('bare');}
 /* a plane that remembers what its pilot last asked of it, so its model's surfaces can follow */
 function flier(id){const P=RabFlyPlane.plane(RabFlyPlanes.spec(id)||RabFlyPlanes.list[0].spec),step=P.step;P.lastInput={pitch:0,roll:0,yaw:0,throttle:.8};P.step=(dt,inp,g)=>{P.lastInput=inp;step(dt,inp,g);};P.type=id;P.info=RabFlyPlanes.get(id)||{};return P;}
@@ -117,7 +117,8 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     const M=PS.cast(m.data,E,m.free?$('plane').value:null);const pu=M.units.find(u=>u.id===M.player);
     /* load every model the mission needs before it starts */
     msg('Loading the planes...');const models={};for(const u of M.units.filter(u=>u.kind==='plane'))for(const t of (u.types||[u.type]))if(!models[t+'|'+u.side])models[t+'|'+u.side]=await modelFor(t,u.side);
-    if(n!==flying)return;
+    if(n!==flying){for(const k in models)RabFlyModel.dispose(models[k]);return;}
+    for(const k in models)if(k!==pu.type+'|'+pu.side){RabFlyModel.dispose(models[k]);delete models[k];}   /* made only to have each template loaded: the planes in the air get copies of their own (spawn) */
     clearFlight();msg('');mode='fly';paused=false;gear=1;flaps=0;view='chase';
     {const I=PS.get(pu.type)||{};$('gearb').hidden=!!I.fixedGear;$('flapb').hidden=!!I.noFlaps;}   /* no button for what the plane has not got */
     $('menu').hidden=true;$('flybar').hidden=false;$('thr').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;$('pauseb').classList.remove('on');

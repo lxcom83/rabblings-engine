@@ -43,7 +43,10 @@ function update(list,dt){for(const e of list){const B=e.balloon;if(!B)continue;c
   const k=Math.min(1,B.burn/2);
   if(B.g.userData.skin.emissive){const f=Math.max(0,1-k*1.6)*(.7+.3*Math.random());B.g.userData.skin.emissive.setRGB(.55*f,.18*f,0);}
   const s=1-.5*k;B.g.scale.set(s,s,1-.2*k);const c=Math.pow(1-k,2);B.g.userData.skin.color.setRGB(.42*c+.012,.36*c+.009,.25*c+.007);}}
-function remove(scene,list){for(const e of list)if(e.balloon){scene.remove(e.balloon.cable);e.balloon.cable.geometry.dispose();}}
+/* the flight is over: each balloon and its cable taken out of the scene, their shapes and paints given back */
+function remove(scene,list){for(const e of list){const B=e.balloon;if(!B)continue;scene.remove(B.cable);B.cable.geometry.dispose();B.cable.material.dispose();
+    if(B.g){scene.remove(B.g);const seen=new Set();B.g.traverse(n=>{if(n.geometry&&!seen.has(n.geometry)){seen.add(n.geometry);n.geometry.dispose();}for(const m of [].concat(n.material||[]))if(!seen.has(m)){seen.add(m);m.dispose();}});}
+    e.balloon=null;}}
 const api={model,add,update,remove,LEN};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyBalloon=api;
 })(typeof window!=='undefined'?window:globalThis);

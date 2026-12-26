@@ -183,6 +183,17 @@ with sync_playwright() as p:
     setdate(pg3, '1917-01'); pg3.select_option('#plane', 'albatros-d3'); pg3.select_option('#camptask', 'balloon-defence'); pg3.click('#gen'); pg3.wait_for_timeout(600)
     d = pg3.evaluate("(() => { const d = RabSkies.missions[+document.getElementById('mission').value].data; return {kind: d.campaign.kind, win: d.win, must: d.objectives.filter(o => !o.optional).length, flyable: d.campaign.flyable, msg: document.getElementById('msg').textContent}; })()")
     check(d['kind'] != 'balloon-defence' and len(d['win']) > 0 and d['must'] > 0 and d['flyable'] and 'another was chosen' in d['msg'], 'January 1917, an Albatros D.III, Defence asked for: another task is made, with something to win, and the menu says so (%s)' % d)
+    # a balloon mission flown again and again: the balloons of the flight before are gone from the scene, and their shapes given back
+    setdate(pg3, '1918-06'); pg3.select_option('#campside', 'GB'); pg3.select_option('#plane', 'sopwith-camel'); pg3.select_option('#camptask', 'balloon')
+    i = generate(pg3, 77, kind='balloon'); mem = []
+    for k in range(4):
+        pg3.select_option('#mission', str(i)); fly(pg3)
+        pg3.evaluate("(() => { const b = [...document.querySelectorAll('#skbrief button')].pop(); if (b) b.click(); RabSkies.step(1/30, 10, true); })()")
+        mem.append(pg3.evaluate("(() => { const i = RabSkies.renderer.info; let n = 0, b = 0; RabSkies.scene.traverse(o => { n++; if (o.name === 'kite-balloon') b++; }); return {geo: i.memory.geometries, objects: n, balloons: b, units: RabSkies.mission ? RabSkies.fight.planes.filter(q => q.still).length : -1}; })()"))
+        pg3.evaluate('RabSkies.menu()')
+    left = pg3.evaluate("(() => { let b = 0; RabSkies.scene.traverse(o => { if (o.name === 'kite-balloon') b++; }); return b; })()")
+    check(all(m['balloons'] == m['units'] and m['units'] >= 1 for m in mem) and left == 0, 'a balloon attack flown four times: only that flight\'s balloons are in the scene each time (%s), none once back at the menu' % [m['balloons'] for m in mem])
+    check(len(set(m['geo'] for m in mem[1:])) == 1 and len(set(m['objects'] for m in mem[1:])) == 1, 'and the shapes held do not grow (%s)' % [m['geo'] for m in mem])
     check(not errs3, 'no page errors: %s' % errs3[:5])
 
     # ---------- a phone ----------

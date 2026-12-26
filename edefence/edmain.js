@@ -185,7 +185,7 @@ function back(){if(!A)return;const o=A.end||{outcome:'broke'},ms={};for(const m 
   if(o.outcome!=='lost'&&(A.mine.dead||A.me.crashed))ev.push(...Sim.resolve(S,rules,A.c.uid,{outcome:'lost',hp:0}));
   A.c.fuel=Math.max(5,A.fuel);$('panel').hidden=true;endAir();save();globe();
   const d=ev.find(e=>e.kind==='down');if(d){const s=S.sites.find(x=>x.uid===d.site);sel={kind:'site',uid:d.site};G.focus(s.lat,s.lon);}else sel={kind:'base'};panel();}
-function endAir(){if(!A)return;A.arms&&A.arms.clear();A.fight&&A.fight.clear();for(const g of [A.gm,A.um,A.wm])if(g)air.scene.remove(g);FX.clear();
+function endAir(){if(!A)return;A.arms&&A.arms.clear();A.fight&&A.fight.clear();for(const g of [A.gm,A.um,A.wm])if(g){air.scene.remove(g);RabFlyModel.dispose(g);}FX.clear();
   if(A.world){air.scene.remove(A.world.group);A.world.dispose();ATM.restore(air.scene);}A=null;$('veil').style.opacity=0;
   for(const id of ['flybar','touch','thr','sight','tbox','tarrow'])$(id).hidden=true;}
 const V=new THREE.Vector3(),Q=new THREE.Quaternion();let lastInput={pitch:0,roll:0,yaw:0,throttle:.9};

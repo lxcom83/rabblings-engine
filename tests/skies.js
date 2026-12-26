@@ -70,4 +70,24 @@ intercept('ww2',null,['spitfire-ix','bf109g,fw190a8']);intercept('ww1',null,['so
 /* the game reads nothing of another game: no path in its own files leads outside its own folders and the shared ones */
 {const own=['skies/index.html','skies/skmain.js','flight/world.js','flight/sortie.js','flight/planes.js','flight/planemodel.js','levels/level.js','levels/mission.js','levels/landgen.js'];
   for(const f of own){const t=fs.readFileSync(path.join(__dirname,'..',f),'utf8');ok(!/redbaron|aces\/|dynamix|RabRB|RabAces|RabDyn/.test(t),f+' names no other game\'s folder or reader');}}
+/* ----- a flight that is over gives back what it made: balloons, and each plane's copy of its model ----- */
+{const BA=require('../flight/balloon.js'),PM=require('../flight/planemodel.js'),inScene=new Set(),sc={add(o){inScene.add(o);},remove(o){inScene.delete(o);}};
+  const F2=Fi.create(T,sc,{heightAt:()=>0}),before=inScene.size,gone=new Set();
+  const e=BA.add(T,sc,F2,{pos:new T.Vector3(0,600,0),quat:new T.Quaternion(),side:'red',rounds:40,heightAt:()=>0}),g=e.balloon.g,cable=e.balloon.cable,geos=new Set(),mats=new Set();
+  g.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of [].concat(o.material||[]))mats.add(m);});geos.add(cable.geometry);mats.add(cable.material);
+  for(const x of [...geos,...mats])x.addEventListener('dispose',ev=>gone.add(ev.target));
+  ok(inScene.has(g)&&inScene.has(cable)&&geos.size>=5,'a balloon in the scene: its envelope, lobes, band, basket, lines and cable ('+geos.size+' shapes, '+mats.size+' paints)');
+  BA.remove(sc,[e]);
+  ok(!inScene.has(g)&&!inScene.has(cable)&&inScene.size===before,'removed, the balloon and its cable are out of the scene');
+  ok([...geos].every(x=>gone.has(x))&&[...mats].every(x=>gone.has(x)),'and every shape and paint of it is given back');
+  BA.remove(sc,[e]);ok(true,'removing it twice is no error');F2.clear();
+  /* a plane model's copy: its paints and its propeller's blur disc are its own; the shapes and pictures are the template's */
+  const tex=new T.DataTexture(new Uint8Array(4),1,1),tm=new T.MeshStandardMaterial({map:tex}),tpl=new T.Group(),body=new T.Mesh(new T.BoxGeometry(8,1,6),tm),prop=new T.Mesh(new T.BoxGeometry(.1,2,.2),tm);body.name='body';prop.name='prop';prop.position.set(0,0,-3);tpl.add(body,prop);
+  const copy=PM.make(T,tpl,{}),disc=copy.getObjectByName('prop-disc'),own=[],shared=[body.geometry,prop.geometry,tex,tm],freed=new Set();
+  copy.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))own.push(m);});own.push(disc.geometry);
+  for(const x of own.concat(shared))x.addEventListener('dispose',ev=>freed.add(ev.target));
+  PM.dispose(copy);
+  ok(disc&&own.length>=4&&own.every(x=>freed.has(x)),'a plane\'s copy of its model disposed of: its own paints and its blur disc are given back ('+own.length+')');
+  ok(shared.every(x=>!freed.has(x)),'the template\'s shapes, picture and paint, which other copies share, are left alone');
+  PM.dispose(null);PM.dispose(copy);ok(true,'nothing, or the same copy twice, is no error');}
 console.log('skies: all '+n+' checks passed');

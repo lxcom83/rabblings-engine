@@ -8,6 +8,8 @@
                                         (tint: a colour its paint is multiplied by, to tell one side from the other when
                                         both fly the same model); group.userData.radius, userData.gear (wheels below
                                         the middle, metres), userData.tail (the tail-down angle on the ground, degrees)
+     RabFlyModel.dispose(group)        a copy that is done with: its own paints and blur discs given back (not the
+                                        template's shapes or pictures, which the other copies share)
      RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running, gun, turrets})   once a frame:
                                         the stick moves the ailerons and elevator, the rudder the rudder, the propeller
                                         turns with the throttle (a blur disc at speed), gear 1 down .. 0 up, flaps 0 .. 1 down
@@ -44,6 +46,11 @@ function make(THREE,tpl,o){o=o||{};const g=tpl.clone(true),parts={};
   g.traverse(n=>{if(!n.isMesh||n.parent&&/gear/.test(n.parent.name)||/gear/.test(n.name))return;const p=n.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);if(v.z>size.z*.35&&(tailY===null||v.y<tailY)){tailY=v.y;tailZ=v.z;}}});
   if(tailY!==null){const wz=parts.gear_l?new THREE.Box3().setFromObject(parts.gear_l.node).getCenter(new THREE.Vector3()).z:0;g.userData.tail=Math.atan2(tailY-box.min.y,tailZ-wz)*180/Math.PI;}
   return g;}
+/* a copy made by make, done with (taken out of its scene by the caller): what is its own is given back, its paints (each
+   mesh's material is a copy) and its propellers' blur discs; the shapes and pictures are the template's, shared by every
+   copy, and are left alone */
+function dispose(g){if(!g||!g.traverse)return;const seen=new Set();g.traverse(n=>{if(!n.isMesh)return;if(n.name==='prop-disc'&&n.geometry)n.geometry.dispose();
+    for(const m of [].concat(n.material||[]))if(m&&!seen.has(m)){seen.add(m);m.dispose();}});}
 const q=new (root.THREE?root.THREE.Quaternion:Object)(),X=root.THREE?new root.THREE.Vector3(1,0,0):null;
 function turn(p,a){if(!p)return;q.setFromAxisAngle(X,a);p.node.quaternion.copy(p.rest).multiply(q);}
 function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return;
@@ -66,6 +73,6 @@ function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return
     let d=yw-(U.gy||0);d=Math.atan2(Math.sin(d),Math.cos(d));const k2=Math.min(1,dt*4);U.gy=(U.gy||0)+d*k2;U.ge=(U.ge==null?REST:U.ge)+(el-(U.ge==null?REST:U.ge))*k2;
     turn(P.ring,U.gy);turn(P.rear_gun,-(U.ge-REST));}}
 const REST=15*Math.PI/180;   /* the builder's rest: the gun 15 degrees above the line astern */
-const api={load,make,pose};
+const api={load,make,pose,dispose};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyModel=api;
 })(typeof window!=='undefined'?window:globalThis);

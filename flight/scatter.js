@@ -179,13 +179,18 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
   const state=()=>[...gone.values()].map(g=>({id:g.id,kind:g.kind,how:g.how,x:+g.x.toFixed(1),y:+g.y.toFixed(1),z:+g.z.toFixed(1),h:Math.round(g.h),s:+g.s.toFixed(2)}));
   function restore(list){for(const g of list||[]){if(gone.has(g.id))continue;const r=live.get(g.id);if(r){kill(r,g.how);continue;}gone.set(g.id,Object.assign({},g));for(const c of cells.values())if(c.built&&c.fixed.some(f=>f.id===g.id))unbuild(c);}wDirty=true;dirty=true;}
   function clearDamage(){gone.clear();hp.clear();for(const c of cells.values())if(c.built)unbuild(c);wDirty=true;}
-  function models(p){pack=p;for(const k in SIZE)delete SIZE[k];for(const m of Object.values(mats)){m.map=p.texture;m.needsUpdate=true;}for(const c of cells.values())if(c.built)unbuild(c);dirty=true;wDirty=true;}
+  /* a pack is this scenery's own (flight/world.js loads one for each world it builds): its shapes and its picture are
+     given back to the graphics card when the scenery is disposed of, or at once if the pack arrives after that */
+  let dead=false;
+  function freePack(p){if(!p)return;for(const K of Object.values(p.kinds||{}))for(const part of PARTS)if(K&&K[part]&&K[part].dispose)K[part].dispose();if(p.texture&&p.texture.dispose)p.texture.dispose();}
+  function models(p){if(dead){freePack(p);return;}pack=p;for(const k in SIZE)delete SIZE[k];for(const m of Object.values(mats)){m.map=p.texture;m.needsUpdate=true;}for(const c of cells.values())if(c.built)unbuild(c);dirty=true;wDirty=true;}
   if(o.pack)models(o.pack);
   function stats(){let draws=0,inst=0,nearN=0,farN=0,wrecks=0,tris=0,built=0;
     for(const K of kinds.values())K.mesh.forEach((m,l)=>{if(!m||!m.visible||!m.count)return;draws++;inst+=m.count;if(l===0)nearN+=m.count;else if(l===1)farN+=m.count;else wrecks+=m.count;const g=m.geometry;tris+=m.count*(g.index?g.index.count:g.attributes.position.count)/3;});
     for(const c of cells.values())if(c.built)built++;
     return {draws,instances:inst,near:nearN,far:farN,wrecks,tris:Math.round(tris),cells:cells.size,built,down:gone.size,nearAt:Math.round(near),farAt:Math.round(far)};}
-  function dispose(){for(const K of kinds.values())for(const m of K.mesh)if(m){group.remove(m);m.dispose&&m.dispose();}for(const m of Object.values(mats))m.dispose();}
+  function dispose(){dead=true;for(const K of kinds.values())for(let l=0;l<K.mesh.length;l++){const m=K.mesh[l];if(m){group.remove(m);if(m.geometry)m.geometry.dispose();m.dispose&&m.dispose();K.mesh[l]=null;K.cap[l]=0;}}
+    for(const m of Object.values(mats))m.dispose();freePack(pack);pack=null;}
   return {group,add,rule,update,ready,destroy,hit,state,restore,clearDamage,models,stats,dispose,get cells(){return cells;},live,get gone(){return gone;},sizeOf,hpOf,get near(){return near;},get far(){return far;}};}
 
 /* the land generator's woods and hedges (levels/landgen.js) as a rule, from an entry of a level's scatter list:
