@@ -32,8 +32,10 @@ button:disabled{opacity:.35;cursor:default}
 #glass .state{position:absolute;left:50%;top:44%;transform:translateX(-50%);font:600 18px system-ui;color:#ffe9b0;text-shadow:0 0 3px #000}
 #wet{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(20,70,80,.0),rgba(10,40,50,.55));opacity:0;transition:opacity .15s}
 /* the menu, pause and debrief */
-.screen{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(10,30,45,.55),rgba(2,6,10,.92));padding:16px;overflow:auto}
-.card{background:#0b1620f2;border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:560px;width:100%}
+/* a card taller than the screen (a phone on its side) scrolls, and its top can be reached: the card starts at the top and
+   its own margins centre it only when there is room (centring it with align-items put its top above the screen) */
+.screen{position:fixed;inset:0;z-index:6;display:flex;align-items:flex-start;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(10,30,45,.55),rgba(2,6,10,.92));padding:16px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.card{background:#0b1620f2;border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:560px;width:100%;margin:auto}
 .card h1{margin:0;color:var(--brass);font-size:34px;letter-spacing:.5px}.card h2{margin:0 0 8px;color:var(--brass)}.card p{color:var(--dim);margin:6px 0 12px}
 .card .big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .card .big button{min-height:56px;font-size:18px;font-weight:600}
@@ -42,7 +44,9 @@ button:disabled{opacity:.35;cursor:default}
 .card table{width:100%;border-collapse:collapse;margin:8px 0}.card td{padding:3px 4px;border-bottom:1px solid #1e3040}.card td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .card a{color:var(--brass)}
 #pop{position:fixed;z-index:9;pointer-events:none;background:#101c26;border:1px solid var(--brass);color:#eee;border-radius:7px;padding:6px 9px;max-width:260px;font-size:13px;display:none}
-@media (max-width:760px){
+/* the tabbed layout: a narrow screen, or a low one (a phone on its side, about 780 by 390, where the desktop's panels
+   covered the periscope). dpmain.js TABBED says the same. */
+@media (max-width:760px),(max-height:520px){
  #gauges{grid-template-columns:auto auto auto auto;font-size:12px;padding:4px 7px;min-width:0;max-width:calc(100% - 16px)}
  #bar{top:104px;left:8px;right:8px;max-width:none;justify-content:flex-start}
  #helm,#attack{left:8px;right:8px;max-width:none}#helm.off,#attack.off{display:none}
@@ -51,6 +55,18 @@ button:disabled{opacity:.35;cursor:default}
  #glass .brg{bottom:calc(var(--panelH,150px) + 64px)}
  button{padding:4px 7px;min-height:34px;font-size:13px}
  .card h1{font-size:28px}}
+/* a low, wide screen (a phone on its side): the middle is kept for the periscope. The gauges stand in a column on the
+   left and the views and clock buttons in one on the right, both outside the periscope's circle; its own buttons sit at
+   the top between them; the one panel shown lies along the bottom, its rows side by side so it is low. */
+@media (max-height:520px) and (min-width:561px){
+ #gauges{grid-template-columns:auto auto;gap:0 8px;max-width:156px;top:6px;left:6px}
+ #bar{top:6px;left:auto;right:6px;width:158px;max-width:158px;justify-content:flex-end}
+ #scopectl,#chartctl{top:6px}#log{top:50px;max-width:calc(100% - 350px)}
+ #helm,#attack{left:6px;right:6px;bottom:6px;padding:4px}
+ #helm .row,#attack .row{width:auto}#tdc{width:auto;flex:1 1 220px;min-height:0}
+ #tabs{left:6px;bottom:calc(10px + var(--panelH,100px))}
+ #glass .brg{bottom:calc(var(--panelH,100px) + 14px)}
+ .screen{padding:8px}.card{padding:10px 14px}.card h1{font-size:22px}.card p{margin:4px 0 8px}.card .big{margin:8px 0}.card .big button{min-height:42px;font-size:16px}.card .opt{gap:4px 10px;margin-top:4px}}
 </style></head><body>
 <canvas id="view"></canvas><canvas id="chart" hidden></canvas>
 <div id="wet"></div>

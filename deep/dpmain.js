@@ -94,9 +94,12 @@ $('typeb').onclick=()=>{if(W){W.set.type=W.set.type==='G7e'?'G7a':'G7e';refreshH
 $('spdb').onclick=()=>{if(W){W.set.speed=(W.set.speed+1)%3;refreshHud(true);}};
 $('rminus').onclick=()=>{if(W){W.set.depth=Math.max(1,W.set.depth-1);refreshHud(true);}};$('rplus').onclick=()=>{if(W){W.set.depth=Math.min(12,W.set.depth+1);refreshHud(true);}};$('rset').onclick=()=>{};
 $('tabhelm').onclick=()=>tab('helm');$('tabatk').onclick=()=>tab('attack');
-function tab(w){$('helm').classList.toggle('off',w!=='helm');$('attack').classList.toggle('off',w!=='attack');$('tabhelm').classList.toggle('on',w==='helm');$('tabatk').classList.toggle('on',w==='attack');panelH();}
+/* the tabbed layout (a phone, upright or on its side): one panel at a time; tapping the tab that is on folds the panel away, for a clear view */
+let tabOn='';
+function tab(w){if(w===tabOn&&matchMedia(TABBED).matches)w='';tabOn=w;$('helm').classList.toggle('off',w!=='helm');$('attack').classList.toggle('off',w!=='attack');$('tabhelm').classList.toggle('on',w==='helm');$('tabatk').classList.toggle('on',w==='attack');panelH();}
+const TABBED='(max-width:760px),(max-height:520px)';   /* the same words as the style sheet's */
 tab('helm');
-function panelH(){const a=$('helm').classList.contains('off')?$('attack'):$('helm');document.documentElement.style.setProperty('--panelH',(a.offsetHeight||150)+'px');}
+function panelH(){const a=$('helm').classList.contains('off')?$('attack'):$('helm'),none=$('helm').classList.contains('off')&&$('attack').classList.contains('off');document.documentElement.style.setProperty('--panelH',(none?0:a.offsetHeight||150)+'px');}
 function depthOrder(d){if(!W)return;W.boat.order('depth',d);if(d==='crash'){SND.play('alarm');say('Crash dive!');}else if(d==='surface'){SND.play('blow');say('Surface!');}else if(d==='periscope')say('Periscope depth');else say('Dive to '+d+' m');refreshHud(true);}
 function setPause(p){if(!playing)return;paused=p;$('pause').hidden=!p;}
 function toMenu(){playing=false;paused=false;$('pause').hidden=true;$('debrief').hidden=true;$('hud').hidden=true;$('glass').hidden=true;$('chart').hidden=true;$('menu').hidden=false;SND.stop();menuWorld();}
