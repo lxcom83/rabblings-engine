@@ -103,6 +103,10 @@ python3 tests/pad.py <three r128 three.min.js>        # game controllers, with a
 python3 tests/view3d.py                               # the shared 3D view: full view, field of view, upscaling (needs a local server on port 8123)
 ```
 
+## Credits
+
+Music, code and pictures from other people are listed in `CREDITS.md`, and on the website at https://rabblings.com/credits.html.
+
 ## Licence
 
-PolyForm Noncommercial 1.0.0, the same as Rabblings. See `LICENSE.md`. All code is our own. The Xeen player does not copy code from ScummVM or other projects.
+PolyForm Noncommercial 1.0.0, the same as Rabblings. See `LICENSE.md`. All code is our own, apart from three.js in `lib/three` (MIT licence). The Xeen player does not copy code from ScummVM or other projects.
