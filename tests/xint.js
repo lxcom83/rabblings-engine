@@ -89,6 +89,16 @@ const GLOW=0x80000000,B=box(fi=>fi===4?GLOW:fi===2?0x120:0),meshBytes=makeMesh('
  check(I.laser.energycost===8&&I.laser.side==='XCOM'&&I.ship_one.hitpoints===100,'an INI file is read, comments left out and numbers made numbers');
  check(S.beams.laser&&S.ships.one&&S.research.thing&&S.launchers.launcher&&S.difficulty.easy,'the game\'s figures are sorted into ships, weapons, research and the rest');}
 
+/* an INI file whose sections and keys are the names every object already has: they are the file's own words and nothing
+   more, and nothing is written onto the objects of the page */
+{const keysWas=Object.keys,text='[__proto__]\r\npolluted=1\r\nkeys=1\r\n[constructor]\r\nkeys=1\r\nprototype=2\r\nassign=3\r\n[prototype]\r\npolluted=1\r\n[Laser]\r\n__proto__=5\r\nconstructor=6\r\ntoString=7\r\nSide=XCOM\r\nWeaponClass=1\r\nEnergyCost=8\r\n[SHIP___proto__]\r\nSide=XCOM\r\nHitPoints=9\r\n[hasOwnProperty]\r\nx=1\r\n';
+ let I=null,S=null,threw='';try{I=X.ini(text);S=X.settings(I);}catch(e){threw=e.message;}
+ check(!threw&&({}).polluted===undefined&&[].polluted===undefined&&Object.keys===keysWas&&typeof Object.assign==='function'&&Object.prototype.keys===undefined&&({}).x===undefined,'sections called [__proto__], [constructor] and [prototype] write nothing onto every object, nor onto Object itself'+(threw?' (threw: '+threw+')':''));
+ check(I&&Object.getPrototypeOf(I)===null&&Object.keys(I).join()==='__proto__,constructor,prototype,laser,ship___proto__,hasownproperty'&&I.constructor.keys===1&&I.__proto__.polluted===1&&I.prototype.polluted===1,'they are read as sections like any other');
+ check(I&&Object.getPrototypeOf(I.laser)===null&&I.laser.__proto__===5&&I.laser.constructor===6&&I.laser.tostring===7&&I.laser.side==='XCOM','and keys of those names as keys like any other');
+ check(S&&S.beams.laser&&S.beams.laser.energycost===8&&S.ships.__proto__&&S.ships.__proto__.hitpoints===9&&Object.keys(S.ships).join()==='__proto__'&&S.tables.__proto__&&S.tables.constructor&&S.tables.hasownproperty,'the figures are sorted as before, such names among them');
+ const plain=X.ini('[Easy]\r\nStartingTreasury=5\r\n');check(!('constructor' in plain)&&!('tostring' in plain.easy)&&plain.easy.startingtreasury===5&&JSON.stringify(plain)==='{"easy":{"startingtreasury":5}}','a section holds only what the file wrote in it');}
+
 /* ---------- the shape made into triangles ---------- */
 const area=s=>{let a=0;for(let t=0;t<s.pos.length;t+=9){const p=s.pos,ex=p[t+3]-p[t],ey=p[t+4]-p[t+1],ez=p[t+5]-p[t+2],fx=p[t+6]-p[t],fy=p[t+7]-p[t+1],fz=p[t+8]-p[t+2];a+=Math.hypot(ey*fz-ez*fy,ez*fx-ex*fz,ex*fy-ey*fx)/2;}return a;};
 const outward=s=>{for(let t=0;t<s.pos.length;t+=9){const p=s.pos,ex=p[t+3]-p[t],ey=p[t+4]-p[t+1],ez=p[t+5]-p[t+2],fx=p[t+6]-p[t],fy=p[t+7]-p[t+1],fz=p[t+8]-p[t+2];

@@ -144,16 +144,19 @@ function tga(bytes){const b=asBytes(bytes),what='Targa picture';need(b,0,18,what
   return {w,h,bits,mapped,rgba};}
 
 /* ---------- INI ---------- */
-function ini(src){const out={};let cur=null;const s=typeof src==='string'?src:Array.from(asBytes(src),c=>String.fromCharCode(c)).join('');
+/* The result and every section are objects with nothing behind them (Object.create(null)): a file's own words are their
+   only names. On an ordinary object a section called [__proto__] is every object's shared parent, and [constructor] is
+   Object itself, so a file could have written its keys onto every object in the page (keys=1 would have broken them all). */
+function ini(src){const out=Object.create(null);let cur=null;const s=typeof src==='string'?src:Array.from(asBytes(src),c=>String.fromCharCode(c)).join('');
   for(let line of s.split(/\r?\n/)){line=line.replace(/\s*(;|\/\/).*$/,'').trim();if(!line)continue;
-    const m=/^\[(.+)\]$/.exec(line);if(m){cur=out[m[1].trim().toLowerCase()]=out[m[1].trim().toLowerCase()]||{};continue;}
+    const m=/^\[(.+)\]$/.exec(line);if(m){const name=m[1].trim().toLowerCase();cur=out[name]=out[name]||Object.create(null);continue;}
     const e=line.indexOf('=');if(e<0||!cur)continue;const k=line.slice(0,e).trim().toLowerCase(),v=line.slice(e+1).trim();cur[k]=/^-?\d+(\.\d+)?$/.test(v)?Number(v):v;}
   return out;}
 
 /* the game's figures (GameSettings.ini) sorted into kinds by what each section is called and holds; the values as they are */
-function settings(src){const I=typeof src==='object'&&!(src instanceof Uint8Array)&&!src.buffer?src:ini(src),
-    out={difficulty:{},ships:{},research:{},modules:{},beams:{},launchers:{},missiles:{},mines:{},systems:{},tables:{}};
-  for(const name in I){const v=I[name],has=k=>k in v;
+function settings(src){const I=typeof src==='object'&&!(src instanceof Uint8Array)&&!src.buffer?src:ini(src);let out;
+  out={};for(const k of ['difficulty','ships','research','modules','beams','launchers','missiles','mines','systems','tables'])out[k]=Object.create(null);   /* each kind holds the file's own names and nothing else, as ini's sections do */
+  for(const name of Object.keys(I)){const v=I[name];if(!v||typeof v!=='object')continue;const has=k=>Object.prototype.hasOwnProperty.call(v,k);
     const kind=name.startsWith('ship_')?'ships':name.startsWith('r_')?'research':name.startsWith('m_')?'modules':has('startingtreasury')?'difficulty':
       has('ammotype')?'launchers':has('impactdamage')?'missiles':has('weaponclass')&&has('energycost')?'beams':has('side')&&has('damage')?'mines':has('side')?'systems':'tables';
     out[kind][kind==='ships'?name.slice(5):kind==='research'||kind==='modules'?name.slice(2):name]=v;}
