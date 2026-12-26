@@ -56,6 +56,8 @@ function specOf(f,feel,o){o=o||{};const L=o.limits||{},K=o.wings>1?BIPLANE:1,F=O
   /* the roll from the helix angle: p = helix x 2 V / b at the cruise plane.js trims for (four fifths of the top speed) */
   if(F.helix>0){F.roll=+(F.helix*2*(f.seaLevelSpeed/3.6*.8)/f.span/HELIX_ROLL).toFixed(3);}delete F.helix;
   if(L.g>0)F.gLimit=L.g;if(L.vne>0)F.vne=Math.round(L.vne*KMH);
+  /* a blown engine's rated height: the height of its published top speed (figures topAt, top), so it holds its power up there */
+  if(F.supercharged&&f.topAt>0&&f.top>f.seaLevelSpeed){F.rated=Math.round(f.topAt*M);F.ratedTop=Math.round(f.top*KMH);}
   return Object.assign({
   top:Math.round(f.seaLevelSpeed*KMH),               /* mph at sea level: what plane.js fits its drag to */
   cruise:Math.round(f.seaLevelSpeed*KMH*.8),          /* plane.js trims the wing for its cruise near the ground: four fifths of the top there (the published cruise is high up) */
@@ -237,8 +239,15 @@ const list=[
     /* a two-seater of ordinary strength ("mixed, mostly wooden construction", the same page) */
     limits:{g:5,vne:233}},
   /* ---------- 1943-44 ----------
-     (Their feel is as it was first set. Their engines are blown, as their names say, so the power holds up in thin air well
-     enough to reach the published ceiling (supercharged: flight/plane.js fits it to that). No published diving limit was
+     (Their feel is as it was first set. Their engines are blown, as their names say: each holds its power to its rated
+     height, taken as the height of its top speed (figures top, topAt), by as much as makes that speed there, and above it
+     the power falls with the air enough to reach the ceiling (supercharged: flight/plane.js fits both). Those figures were
+     set when the planes were first made, without their sources named; read again on 27 December 2026: the Spitfire LF IX's
+     650 km/h at 6,400 m is published (en.wikipedia.org/wiki/Supermarine_Spitfire_(late_Merlin-powered_variants)); the
+     P-51D's 437 mph (703 km/h) is (nationalmuseum.af.mil, P-51D fact sheet) but no height was given there, so its 7,600 m
+     is NOT checked; the Bf 109G-6's source read gives 621 km/h at 6,900 m and 547 at sea level
+     (warbirdsresourcegroup.org/LRG/bf109g6.html), not our 630 at 6,600 and 510; Wikipedia's Fw 190 gives the A-8 652 km/h
+     at 5,920 m, not our 656 at 6,300. Those two are left as they were, for the engine owner to decide.) No published diving limit was
      read for the four fighters, so they have no vne here and are not judged in a dive; their g is the feel's.) */
   {id:'spitfire-ix',
     /* where things sat, for damage by part: the tanks behind the engine's bulkhead ahead of the cockpit, a radiator under each wing (en.wikipedia.org/wiki/Supermarine_Spitfire) */
@@ -298,7 +307,8 @@ const list=[
        sea level for the same power in denser air (the cube root of the density at 13,000 ft, 0.67: 247 mph, 397 km/h), and
        climb is the 720 ft/min taken as holding from the ground to the height it was measured at, as a Merlin XX in its low
        gear about holds its power. (An earlier note here gave 245 mph at sea level as published: it is not; 245 is the
-       282 mph in knots.) plane.js lets power fall steadily with height, so at 13,000 ft ours is slower than the 282 mph. */
+       282 mph in knots.) Its Merlins hold their power to the rated height (flight/plane.js: rated, ratedTop, set from top and topAt), so it
+       makes the 282 mph at 13,000 ft. */
     figures:{span:31.09,length:21.18,wingArea:120.5,empty:16705,loaded:28576,power:5120,engine:'four Rolls-Royce Merlin XX, V-12, 1,280 hp each',
       top:454,topAt:3960,seaLevelSpeed:397,cruise:322,climb:3.66,climbAt:2800,ceiling:6520,stall:180,range:4070,crew:7,worked:['seaLevelSpeed','climb'],
       guns:'8 x 0.303 in Browning machine guns in three power-worked turrets: 2 in the nose, 2 mid-upper, 4 in the tail'},

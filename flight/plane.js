@@ -13,6 +13,8 @@
          ceiling ft (where the climb falls to 100 feet a minute; else the power falls off as an unsupercharged engine's does)
          supercharged (true: to reach that ceiling the power may hold up better than the air thins, as a blown engine's does;
            without it the power never falls slower than the air's density)
+         rated ft, ratedTop mph (a supercharged engine's rated height and the published top speed there: the power is held
+           up to that height by as much as gives that speed, then falls with the air; left out, it falls steadily from the ground)
          gyro (a rotary engine's gyroscope: 0 none, 0.2 a Camel), torque (the engine's twist to the left at full power, 0 none)
          dihedral degrees, gLimit (6), gear m (wheels below the plane's middle, 1.5), groundAngle degrees (tail down, 11)
          vne mph (optional: the speed it must not be dived past, as an airspeed indicator near the ground would show it.
@@ -56,7 +58,11 @@ function liftOf(x,xflat){const a=Math.abs(x);let c;
 const angleFor=n=>2/Math.PI*Math.asin(clamp(n,0,1));   /* and back: the angle (against the stalling angle) for a share of the most lift */
 
 /* the excess power a kilogram at speed v and height's density s: watts a kilogram, which over g is the climb in m/s */
-function excess(M,v,s,thr){const pw=Math.max(0,(s-M.c)/(1-M.c))*(thr===undefined?1:thr);return M.p*pw*v/Math.hypot(v,M.vt)-M.k0*s*v*v*v-M.k1/(s*v);}
+/* the engine's power at full throttle where the air's density is s, as a share of its power at sea level. Without a rated
+   height: (s - c) / (1 - c). With one (a blown engine's, M.sr the density there): from 1 at sea level in step to M.kb at the
+   rated height, and above it falling as the air thins from there, (s/sr - c) / (1 - c) times kb */
+function powerAt(M,s){if(!(M.sr<1))return Math.max(0,(s-M.c)/(1-M.c));if(s>=M.sr)return 1+(M.kb-1)*(1-s)/(1-M.sr);return M.kb*Math.max(0,(s/M.sr-M.c)/(1-M.c));}
+function excess(M,v,s,thr){const pw=powerAt(M,s)*(thr===undefined?1:thr);return M.p*pw*v/Math.hypot(v,M.vt)-M.k0*s*v*v*v-M.k1/(s*v);}
 function perf(M,h,thr){const s=sigma(h||0),lo=M.vs/Math.sqrt(s)*1.05,hi=M.vmax*1.6;let best=-1e9,vy=lo;
   for(let i=0;i<=120;i++){const v=lo+(hi-lo)*i/120,x=excess(M,v,s,thr);if(x>best){best=x;vy=v;}}
   let top=0;if(best>0){let a=vy,b=hi*1.5;for(let i=0;i<50;i++){const m=(a+b)/2;if(excess(M,m,s,thr)>0)a=m;else b=m;}top=a;}
@@ -88,6 +94,8 @@ function model(s){s=s||{};
   /* the wing is set on the body so that the nose lies along the path at cruising speed */
   M.inc=M.as*angleFor(vs*vs/(vc*vc));
   /* thin air: the engine's power falls as (density - c) / (1 - c); a ceiling given sets c */
+  /* a rated height (a blown engine's): the power held up to it, by as much as makes the published top speed there; then the ceiling sets c above it */
+  M.sr=1;M.kb=1;M.vtop=vmax;if(s.supercharged&&s.rated>0&&s.ratedTop>0){M.sr=sigma(s.rated*FT);M.c=0;const want=s.ratedTop*MPH,hr=s.rated*FT;let a=.3,b=4;for(let i=0;i<50;i++){M.kb=(a+b)/2;if(perf(M,hr).top<want)a=M.kb;else b=M.kb;}M.kb=(a+b)/2;M.vtop=Math.max(vmax,perf(M,hr).top);}   /* (its top speed up there, past which the propeller pulls less) */
   if(s.ceiling>0){const hc=s.ceiling*FT;let a=s.supercharged?-4:0,b=.7;for(let i=0;i<40;i++){M.c=(a+b)/2;if(perf(M,hc).climb>100*FPM)a=M.c;else b=M.c;}}
   return M;}
 
@@ -120,8 +128,9 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
     rp.copy(right).addScaledVector(d,-right.dot(d));if(rp.lengthSq()<1e-6)rp.copy(right);rp.normalize();
     const ctrl=Math.min(1,Ve/M.vc),stab=clamp(Ve/M.vc,.08,1.3);
     /* the forces, as accelerations */
-    /* past its top speed the propeller pulls less and less, and by half as fast again it is a brake */
-    const thrust=M.p*Math.max(0,(sg-M.c)/(1-M.c))*P.power/Math.hypot(V,M.vt)*(V>M.vmax?Math.max(-.8,1-(V/M.vmax-1)/.45):1)-(V>M.vmax&&P.power<.3?M.k0*sg*V*V*.25*(1-P.power/.3):0);
+    /* past its top speed the propeller pulls less and less, and by half as fast again it is a brake (its top speed at the
+       rated height, for a blown engine that is faster up there) */
+    const thrust=M.p*powerAt(M,sg)*P.power/Math.hypot(V,M.vt)*(V>M.vtop?Math.max(-.8,1-(V/M.vtop-1)/.45):1)-(V>M.vtop&&P.power<.3?M.k0*sg*V*V*.25*(1-P.power/.3):0);
     const drag=M.k0*dDrag*sg*V*V*(1+6*beta*beta)+M.k1*sg*V*V*cl*cl/(M.vs*M.vs*M.vs*M.vs)+qn*G*.42*deep;
     a.set(0,-G,0).addScaledVector(l,G*nl).addScaledVector(rp,-G*qn*.6*beta).addScaledVector(fwd,thrust).addScaledVector(d,-drag);
     P.alpha=alpha;P.slip=beta;P.g=nl;P.vs=M.vs/Math.sqrt(sg*dLift);P.stalled=Math.abs(x)>1||qn<.98*Math.sqrt(Math.max(0,1-d.y*d.y))&&!P.onGround;

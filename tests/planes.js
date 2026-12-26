@@ -222,6 +222,11 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   check(PS.fits(Lanc,free)&&!PS.fits(Lanc,icpt)&&PS.ofEra('ww2').filter(p=>!p.heavy).every(p=>PS.fits(p,free)&&PS.fits(p,icpt)),'the Lancaster may be chosen for the free flight and not for the Intercept (two enemy fighters to shoot down); every fighter for both');
   const I=PS.cast(icpt,'ww2','lancaster-b1');check(I.units[0].type==='spitfire-ix'&&!I.airStarted&&I.units[1].types.join()==='bf109g,fw190a8','asked for all the same, the Intercept is flown in its own fighter');
   check(PS.fits(Lanc,{player:'me',units:[{id:'me',side:'blue',kind:'plane'},{id:'w',side:'blue',kind:'plane'},{id:'b',side:'red',kind:'balloon'}]})&&!PS.fits(null,free),'a wingman or a balloon is no one to dogfight');}
+/* a blown engine holds its power to its rated height (flight/plane.js rated, ratedTop): flown level there, flat out, each
+   makes its top speed of the figures (2%), and at sea level the same as before */
+for(const P of PS.list.filter(q=>q.spec.supercharged)){const M=PL.model(P.spec),h=P.figures.topAt,p=F.mk(P.spec,h,PL.perf(M,h).top*.97);
+  for(let i=0;i<120*120;i++)p.step(DT,fly(p,{vy:(h-p.pos.y)*.2}),()=>-1e4);
+  check(P.spec.rated>0&&within(p.speed*3.6,P.figures.top,.02),P.short+': flown level at its rated height ('+h+' m) it makes '+Math.round(p.speed*3.6)+' km/h ('+P.figures.top+' in its figures, '+pc(p.speed*3.6,P.figures.top)+')');}
 /* damage by part: every plane's table (flight/damage.js, from its size and layout) */
 {const DM=require('../flight/damage.js');
   for(const P of PS.list){const T=PS.parts(P.id),L=P.layout||{},has=k=>T.parts.filter(q=>q.kind===k),inside=q=>q.min.every((v,i)=>v>=-P.figures.span/2-.5&&q.max[i]<=Math.max(P.figures.span,P.figures.length)/2+P.figures.length);
