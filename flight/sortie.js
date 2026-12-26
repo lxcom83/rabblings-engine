@@ -13,7 +13,8 @@
    Orders, by what each unit is told (an open list: an order it does not know is left to the game):
      patrol {route, loop}   fly the route round and round;  attack {place}  to the place and circle it;
      intercept {sight}      fight whatever comes within sight (metres) on the way;  escort {unit}  keep station on that unit;
-     fly {passive: true}    keep to the route and never seek a fight
+     fly {passive: true}    keep to the route and never seek a fight;  bust {units}  go for those balloons (still units)
+     escort {unit, slot}    slot: the place kept on the leader, metres right, up and back (default 60, 40, 60)
    The mission is judged a few times a second (RabMission.judge): lost is the end at once; won is said on the HUD, and
    the flight goes on until the player lands where the mission asks, or presses End. */
 (function(root){
@@ -38,12 +39,13 @@ function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L
       else if(o.do==='attack'&&o.place){const p=LV().find(L,o.place);if(p){/* to the place, then round it */const h=(route.length?route[route.length-1].y:W(u.at).y),c=[[-1,0],[0,1],[1,0],[0,-1]].map(d=>V(p.x+d[0]*1200,h,-(p.y+d[1]*1200)));opt.route=(opt.route||[]).concat(c);}}
       else if(o.do==='intercept'){opt.sight=o.sight||5000;}
       else if(o.do==='fly'&&o.passive){opt.passive=true;}
-      else if(o.do==='escort'&&o.unit){opt.escort=o.unit;}}
+      else if(o.do==='escort'&&o.unit){opt.escort=o.unit;}
+      else if(o.do==='bust'&&o.units){opt.bust=new Set([].concat(o.units));}}   /* go for these balloons (fight.js leaves balloons alone otherwise) */
     for(let i=0;i<u.count;i++){const s=SLOTS[(i-1+SLOTS.length)%SLOTS.length],q=Q(u.at.heading),pos=W(u.at);if(i)pos.add(V(s.x,s.y,s.z).applyQuaternion(q));
-      const e=ctx.spawn(u,i,{pos,quat:q,speed:u.at.speed});if(!e)continue;Object.assign(e,{unit:u.id,side:u.side,skill:opt.skill,sight:opt.sight,passive:!!opt.passive,loop:!!opt.loop});
+      const e=ctx.spawn(u,i,{pos,quat:q,speed:u.at.speed});if(!e)continue;Object.assign(e,{unit:u.id,side:u.side,skill:opt.skill,sight:opt.sight,passive:!!opt.passive,loop:!!opt.loop,bust:opt.bust||null});
       if(opt.route)e.route=opt.route.map(v=>i?v.clone().add(V(s.x,0,s.z).applyQuaternion(q)):v.clone());
       if(i&&!opt.passive){e.lead=out[0];e.slot=s;}out.push(e);}}
-  for(const u of R.units)for(const o of u.orders)if(o.do==='escort'&&o.unit){const lead=(M.units.get(o.unit)||[])[0];for(const e of M.units.get(u.id)||[])if(lead&&!e.lead){e.lead=lead;e.slot=e.slot||{x:60,y:40,z:60};}}
+  for(const u of R.units)for(const o of u.orders)if(o.do==='escort'&&o.unit){const lead=(M.units.get(o.unit)||[])[0];for(const e of M.units.get(u.id)||[])if(lead&&!e.lead){e.lead=lead;e.slot=e.slot||o.slot||{x:60,y:40,z:60};}}
   /* the facts the mission is judged by */
   const of=id=>id==='player'?[me]:M.units.get(id)||[];
   const F={level:L,get time(){return M.time;},dead:id=>of(id).filter(e=>e.dead).length,count:id=>of(id).length,
@@ -69,7 +71,7 @@ function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L
     const next=objs.find(o=>J.state[o.id]===''&&o.kind!=='defend'&&!(o.after&&[].concat(o.after).some(a=>J.state[a]!=='done')));
     if(next){s+=next.text||next.kind;if(next.kind==='destroy'){const foes=[].concat(next.units||[]).flatMap(of).filter(e=>!e.dead);let n=null,nd=1e18;for(const e of foes){const d=e.p.pos.distanceTo(me.p.pos);if(d<nd){nd=d;n=e;}}
         if(n)s+=': '+foes.length+' left, nearest '+where(n.p.pos.x,n.p.pos.z);}
-      else{const p=LV().find(L,next.place||next.point);if(p)s+=': '+where(p.x,-p.y);}}
+      else{const p=LV().find(L,next.place||next.point)||(next.x!=null?{x:next.x,y:next.y}:null);if(p)s+=': '+where(p.x,-p.y);}}
     else if(M.done)s+='won. End when you like.';else s+='fly where you like. End when you are done.';
     if(M.saidT>0&&M.said)s+='\n'+M.said;return s;};
   function finish(){if(M.over)return;M.over=true;const J=MI().judge(Ms,F,M.judged&&M.judged.state),dead=me.dead||me.p.crashed,won=(M.done||J.won)&&!dead;

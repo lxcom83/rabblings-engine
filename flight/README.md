@@ -18,6 +18,8 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 | `world.js` | A Rabblings level (`levels/level.js`) as a world to fly over: the land in pieces with our ground pictures by land type, water, our runways, roads, lanes and railways, bridges (broken when bombed), and its villages, airfields, woods and hedges as our scenery models through `scatter.js`; buildings and bridges as ground targets, wrecks, craters and the damage kept; the ground's height with the roofs on it | `RabFlyWorld` |
 | `scatter.js` | Our scenery models (`models/scenery/`, made by `tools/rabblings_scenery.py`) drawn by the thousand with instancing, piece by piece near the camera, a near and a far copy, thinned on Low; knocked down by id, by area or by rounds (wrecks, burnt stumps), and what is down kept and put back. Not tied to any one game | `RabScatter` |
 | `sortie.js` | A Rabblings mission (`levels/mission.js`) flown on its level: the units from their orders, the mission judged, the HUD's line, the brief and debrief for `missionui.js` | `RabFlySortie` |
+| `roster.js` | Our own dated roster of the Great War (`data/ww1-roster.json`): what each nation flew at the front each month, 1915-18, its roles, working height and our model if we have one; a few squadrons and their types by date (`docs/WW1-ROSTER.md`) | `RabRoster` |
+| `balloon.js` | A kite balloon made in code: envelope, tail lobes, basket and its lines, the winch cable; a still target in the fight that burns when hit with enough rounds | `RabFlyBalloon` |
 | `look.js` | The game-neutral parts of the Rabblings look: the ground's noise, the sky's sunlight and haze (with `render/sky.js`), plain land beyond the map's edge, the Quality setting, the Look and Quality buttons and the L key | `RabFlyLook` |
 
 ## What a new flight game brings
@@ -75,3 +77,5 @@ Our own flight game (`skies/`), the first that needs no game's files at all: our
 formats, `docs/LEVEL-FORMAT.md` and `docs/MISSION-FORMAT.md`), our own plane table from published figures (`planes.js`)
 and our own models (`models/`). Everything it flies with is in this folder and `levels/`; deleting `redbaron/`, `aces/` and
 `dynamix/` does not touch it. `node tests/skies.js` flies its missions headless, `python3 tests/skies_page.py <folder>` in a browser.
+In the WW1 era it follows a campaign date: the roster (`roster.js`), the moving front (`levels/front.js`) and the
+mission generator (`levels/missiongen.js`), with the menu's Date, Side and Generate (`skies/skcampaign.js`).

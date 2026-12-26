@@ -18,7 +18,7 @@
    the better, the more truly he leads his target, the sooner he sees an enemy behind, the harder he pulls, the nearer and
    straighter he waits before firing, and the less his aim wanders. With no enemy in sight it keeps its place on its
    leader (lead, slot: metres right, up and back of the leader), or flies its route (points), or circles.
-     still    does not fly or shoot (a balloon on its cable); radius: how near a round must pass to hit (3.2 m)        passive  never seeks a fight: flies its route (loop: round again)
+     still    does not fly or shoot (a balloon on its cable; left alone, but by a plane whose bust (a Set) holds its unit); radius: how near a round must pass to hit (3.2 m)        passive  never seeks a fight: flies its route (loop: round again)
      gunner   a rear gunner who fires at enemies close behind      hitGround(a, b, shooter) is asked for each round's path
      onKill(victim, by)  when a plane is brought down                                     and ends the round if it says so
      noSmoke  true: the falling plane's own puffs are left to flight/fx.js, which draws its fire and smoke instead */
@@ -48,7 +48,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       b.vel.x+=(Math.random()-.5)*6;b.vel.y+=(Math.random()-.5)*6;b.vel.z+=(Math.random()-.5)*6;bullets.push(b);}}
   const enemyOf=(e,q)=>q!==e&&!q.dead&&q.side!==e.side;
   /* the nearest enemy in sight; a passive plane seeks none, and balloons are left to those who were sent for them */
-  function pick(e){if(e.passive)return null;let best=null,bd=e.sight;for(const q of planes){if(!enemyOf(e,q)||q.still)continue;const d=q.p.pos.distanceTo(e.p.pos);if(d<bd){bd=d;best=q;}}return best;}
+  function pick(e){if(e.passive)return null;let best=null,bd=e.sight;for(const q of planes){if(!enemyOf(e,q)||(q.still&&!(e.bust&&e.bust.has(q.unit))))continue;const d=q.p.pos.distanceTo(e.p.pos);if(d<bd){bd=d;best=q;}}return best;}
   /* the AI's hands on the stick */
   function think(e,dt){const p=e.p,q=p.quat,inv=q.clone().invert(),M=e.mind;
     const alt=p.pos.y-heightAt(p.pos.x,p.pos.z),f=fwdOf(q);const inp={pitch:0,roll:0,yaw:0,throttle:1};let shoot=false;const sk=Math.max(0,Math.min(1,e.skill));
