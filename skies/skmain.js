@@ -60,11 +60,12 @@ const fooLabel=()=>{for(const [k] of FOOS)$('foo-'+k).classList.toggle('on',k===
 for(const [k,name,why] of FOOS){const b=document.createElement('button');b.id='foo-'+k;b.textContent=name;b.title='Foo fighters: '+why;b.onclick=()=>{fooPick=k;KEEP.set('foo',k);fooLabel();};$('foos').append(b);}fooLabel();
 /* markings: Plain (our own paint, the default) or Historical (the period markings, the German tail's swastika among them);
    kept, and put on or taken off every plane in the air at once */
-const MK=RabFlyMarkings,HOVER='Historical shows the period national markings, including the swastika on German tails.';let marks=MK.mode(KEEP);
+const MK=RabFlyMarkings,HOVER='Historical shows the period national markings, including the swastika on German tails.';/* the user's call (26 Dec): for now no such symbols anywhere, screenshots included, so Historical stays switched off and its row hidden; set MARKS_OFF false to bring it back */
+const MARKS_OFF=true;let marks=MARKS_OFF?'plain':MK.mode(KEEP);if(MARKS_OFF)$('markrow').hidden=true;
 const markAll=()=>{for(const P of planes)if(P.g&&P.e)MK.set(THREE,P.g,P.e.p.info,marks==='historical');};
 const markLabel=()=>{for(const k of MK.MODES)$('mark-'+k).classList.toggle('on',k===marks);};
 for(const [k,name] of [['plain','Plain'],['historical','Historical']]){const b=document.createElement('button');b.id='mark-'+k;b.textContent=name;b.title=k==='plain'?'Plain: our own paint, with no national markings on the tail. '+HOVER:HOVER;
-  b.onclick=()=>{marks=MK.mode(KEEP,k);markLabel();markAll();};$('marks').append(b);}markLabel();
+  b.onclick=()=>{if(MARKS_OFF)return;marks=MK.mode(KEEP,k);markLabel();markAll();};$('marks').append(b);}markLabel();
 $('mission').onchange=()=>about();$('plane').onchange=()=>{const m=missions[+$('mission').value];if(m){picked[eraFor(m)]=$('plane').value;about(true);}};
 const fetchText=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('Could not fetch '+u+' ('+r.status+').');return r.text();});
 async function levelFor(m){const url=new URL(m.data.level,m.base).href;if(level&&levelUrl===url)return level;msg('Reading the level...');level=RabLevel.parse(await fetchText(url));levelUrl=url;
@@ -190,7 +191,7 @@ function frame(now){if(running)requestAnimationFrame(frame);const dt=Math.min(.0
   if(mode==='fly')renderer.render(scene,camera);}
 requestAnimationFrame(frame);
 /* for the page's tests: step the game by hand with the clock stopped */
-window.RabSkies={fly,menu,controls:C,renderer,scene,camera,get world(){return world;},get me(){return me;},get mine(){return mine;},get fight(){return fight;},get mission(){return mission;},get foo(){return mission&&mission.foo;},get fooPick(){return fooPick;},get markings(){return marks;},set markings(v){marks=MK.mode(KEEP,v);markLabel();markAll();},planes,get missions(){return missions;},get era(){return era;},set era(v){era=v;about(true);},
+window.RabSkies={fly,menu,controls:C,renderer,scene,camera,get world(){return world;},get me(){return me;},get mine(){return mine;},get fight(){return fight;},get mission(){return mission;},get foo(){return mission&&mission.foo;},get fooPick(){return fooPick;},get markings(){return marks;},set markings(v){if(MARKS_OFF)return;marks=MK.mode(KEEP,v);markLabel();markAll();},planes,get missions(){return missions;},get era(){return era;},set era(v){era=v;about(true);},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){view=v;},get view(){return view;},get ui(){return UI;},set gear(v){gear=v;},set flaps(v){flaps=v;},
   stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}if(draw!==false)renderer.render(scene,camera);},
   state:()=>({mode,pos:me?me.pos.toArray():null,speed:me?me.speed:0,onGround:me?me.onGround:null,crashed:me?me.crashed:null,planes:planes.length,over:mission?mission.over:null,result:mission&&mission.result?mission.result.short:null})};
