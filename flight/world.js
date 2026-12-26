@@ -117,11 +117,11 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
     if(ART()&&root.document){const g=ART().runways(T,rs,{y:heightAt(p.x,-p.y)+.12,colour:0xd0d0cc});g.children.forEach(m=>{m.material.fog=true;});group.add(g);runways.push(g);}}
   /* ----- roads and railways: ribbons on the land ----- */
   {const P=[],C=[],push=(x,z,c)=>{P.push(x,heightAt(x,z)+.35,z);C.push(...c);};
-    for(const l of (L.lines||[])){if(l.kind!=='road'&&l.kind!=='rail'&&l.kind!=='lane')continue;const pts=GEN().smooth(l.points,l.kind==='lane'?40:120),hw=(l.width||(l.kind==='lane'?4.5:6))/2,c=l.kind==='rail'?[.24,.21,.19]:l.kind==='lane'?[.45,.42,.35]:[.47,.45,.4];
+    for(const l of (L.lines||[])){if(l.kind!=='road'&&l.kind!=='rail'&&l.kind!=='lane')continue;const pts=GEN().smooth(l.points,l.kind==='lane'?40:120),hw=(l.width||(l.kind==='lane'?4.5:6))/2,c=l.kind==='rail'?[.09,.08,.07]:l.kind==='lane'?[.2,.17,.13]:[.24,.22,.18];
       for(let k=0;k+1<pts.length;k++){const [ax,ay]=pts[k],[bx,by]=pts[k+1],len=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(len/25));const nx=-(by-ay)/len*hw,ny=(bx-ax)/len*hw;
         for(let s=0;s<n;s++){const t0=s/n,t1=(s+1)/n,x0=ax+(bx-ax)*t0,y0=ay+(by-ay)*t0,x1=ax+(bx-ax)*t1,y1=ay+(by-ay)*t1;
           if(heightAt(x0,-y0)<D.water||heightAt(x1,-y1)<D.water)continue;   /* the bridge carries it over the water */
-          push(x0+nx,-(y0+ny),c);push(x1+nx,-(y1+ny),c);push(x1-nx,-(y1-ny),c);push(x0+nx,-(y0+ny),c);push(x1-nx,-(y1-ny),c);push(x0-nx,-(y0-ny),c);}}}
+          push(x0+nx,-(y0+ny),c);push(x1-nx,-(y1-ny),c);push(x1+nx,-(y1+ny),c);push(x0+nx,-(y0+ny),c);push(x0-nx,-(y0-ny),c);push(x1-nx,-(y1-ny),c);   /* wound to face up */}}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.computeVertexNormals();
     const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.name='rab-roads';m.renderOrder=1;group.add(m);}
   /* ----- bridges: a deck and piers; broken, the middle span is down in the water ----- */
