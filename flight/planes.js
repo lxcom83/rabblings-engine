@@ -179,6 +179,9 @@ const foes=id=>{const p=get(id);return p?list.filter(q=>q.era===p.era&&q.side!==
 function cast(mission,era,pick){const M=JSON.parse(JSON.stringify(mission)),byEra=t=>t&&typeof t==='object'?t[era]||Object.values(t)[0]:t;
   const pu=M.units.find(u=>u.id===M.player);era=era||M.era||(pu&&eraOf(byEra(pu.type)))||'ww2';M.era=era;
   if(pu){pu.type=byEra(pu.type);if(pick&&get(pick)&&get(pick).era===era)pu.type=pick;if(!get(pu.type)||get(pu.type).era!==era)pu.type=(ofEra(era).find(p=>p.side==='blue')||ofEra(era)[0]||list[0]).id;}
+  /* a heavy bomber wants more runway than a fighter field has (the Lancaster about 1,550 m here): flown by choice from a
+     runway start, it begins in the air over that runway, until the fields have a long enough strip */
+  if(pu&&pick&&get(pu.type).heavy&&pu.start&&pu.start.runway!=null&&!pu.start.air)pu.start=Object.assign({},pu.start,{air:true,alt:600});
   const en=pu?foes(pu.type):[];
   for(const u of M.units){if(u===pu||u.kind!=='plane')continue;
     if(u.type==='foe'){u.types=(en.length?en:ofEra(era)).map(p=>p.id);u.type=u.types[0];}else{u.type=byEra(u.type);u.types=[u.type];}}
