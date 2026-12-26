@@ -19,7 +19,9 @@
    straighter he waits before firing, and the less his aim wanders. With no enemy in sight it keeps its place on its
    leader (lead, slot: metres right, up and back of the leader), or flies its route (points), or circles.
      still    does not fly or shoot (a balloon on its cable; left alone, but by a plane whose bust (a Set) holds its unit); radius: how near a round must pass to hit (3.2 m)        passive  never seeks a fight: flies its route (loop: round again)
-     gunner   a rear gunner who fires at enemies close behind      hitGround(a, b, shooter) is asked for each round's path
+     gunner   a rear gunner: true (fires at enemies within 350 m behind), or a ring-mounted gun {n, rpm, speed, damage, range, at}
+              (flight/planes.js gunner): bursts at attackers in its arc within its range (about 400 m), spread by skill; mind.track where it points
+     hitGround(a, b, shooter) is asked for each round's path
      onKill(victim, by)  when a plane is brought down                                     and ends the round if it says so
      noSmoke  true: the falling plane's own puffs are left to flight/fx.js, which draws its fire and smoke instead */
 (function(root){
@@ -34,10 +36,13 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   const smokeMat=new THREE.SpriteMaterial({color:0x333333,map:puffTex,transparent:true,opacity:.6,depthWrite:false}),smoke=[];
   const V=()=>new THREE.Vector3(),fwdOf=q=>new THREE.Vector3(0,0,-1).applyQuaternion(q);
   function addPlane(p,opt){const e={p,side:opt.side,model:opt.model,ai:!!opt.ai,name:opt.name||'',hp:opt.hp||24,hp0:opt.hp||24,cool:0,gcool:0,shots:0,hits:0,dead:false,fall:0,
-      mind:{t:0,mode:'chase',burst:0,rest:0,err:new THREE.Vector3(),gb:0,gr:0},skill:opt.skill===undefined?.4:opt.skill,still:!!opt.still,gunner:!!opt.gunner,passive:!!opt.passive,
+      mind:{t:0,mode:'chase',burst:0,rest:0,err:new THREE.Vector3(),gb:0,gr:0},skill:opt.skill===undefined?.4:opt.skill,still:!!opt.still,gunner:!!opt.gunner,rear:opt.gunner&&typeof opt.gunner==='object'?rearGun(opt.gunner):null,passive:!!opt.passive,
       lead:opt.lead||null,slot:opt.slot||null,route:opt.route||null,loop:!!opt.loop,wp:0,radius:opt.radius||3.2,sight:opt.sight||3000,ownStep:!!opt.ownStep,tag:opt.tag||'',
       guns:opt.guns&&opt.guns.length?opt.guns.map(g=>{const rate=Math.max(.5,(g.n||1)*(g.rpm||600)/60),r=Math.min(rate,20);return {every:1/r,dmg:(g.damage||1)*rate/r,speed:g.speed||820,x:g.x&&g.x.length?g.x:[0],k:0,cool:0};}):null};
     e.mv=e.guns?e.guns[0].speed:820;planes.push(e);return e;}
+  /* a rear gun of its own (flight/planes.js gunner: {n, rpm, speed, damage, range, at: metres right, up and back of the
+     middle}): its rate, muzzle speed and reach; a boolean gunner keeps the old 350 m and 820 m/s */
+  function rearGun(g){const rate=Math.max(.5,(g.n||1)*(g.rpm||550)/60);return {every:1/Math.min(rate,20),dmg:(g.damage||1)*rate/Math.min(rate,20),speed:g.speed||745,range:g.range||400,at:g.at||[0,.6,1]};}
   /* a plane's own guns: one round from the next gun of its kind, turned in a little to meet the others 250 m ahead */
   function fireGun(e,g,aimErr){const q=e.p.quat,f=fwdOf(q),r=new THREE.Vector3(1,0,0).applyQuaternion(q),u=new THREE.Vector3(0,1,0).applyQuaternion(q),x=g.x[g.k++%g.x.length];
     if(aimErr)f.add(aimErr);f.addScaledVector(r,-x/250).normalize();
@@ -94,11 +99,27 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
         for(const o of planes){if(o===e||o.dead||o.side!==e.side)continue;const w=o.p.pos.clone().sub(p.pos),along=w.dot(f);if(along>0&&along<dist+60&&w.lengthSq()-along*along<144){shoot=false;break;}}}}   /* not through a friend */
     return {inp,shoot};}
   /* a rear gunner: short bursts at the nearest enemy within 350 m and behind the wings, leading it a little */
-  function gun(e,dt){const M=e.mind;M.gb-=dt;M.gr-=dt;if(M.gr>0&&M.gb<=0)return null;let best=null,bd=350;
-    for(const q of planes){if(!enemyOf(e,q)||q.still)continue;const t=q.p.pos.clone().sub(e.p.pos),d=t.length();if(d<bd&&fwdOf(e.p.quat).dot(t)/d<.2){bd=d;best=q;}}
-    if(!best){M.gb=0;return null;}if(M.gb<=0&&M.gr<=0){M.gb=.5+Math.random()*.6;M.gr=M.gb+1+Math.random()*1.5;}
-    const at=best.p.pos.clone().addScaledVector(fwdOf(best.p.quat),best.p.speed*bd/820).sub(e.p.pos),w=.12*(1.2-e.skill);
-    return at.normalize().add(new THREE.Vector3((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w));}
+  /* a ring-mounted gun (e.rear): its arc is the half behind the wings and above the tail (no shooting down through his own
+     tail or forward through the propeller); it follows the nearest attacker in that arc within its range, so the model's
+     ring can turn with it (mind.track, a direction in the world, or null). A better gunner waits less, fires longer bursts
+     and spreads them less. */
+  function gun(e,dt){const M=e.mind,R=e.rear;M.gb-=dt;M.gr-=dt;const range=R?R.range:350;let best=null,bd=range;
+    if(R&&M.gr>0&&M.gb<=0&&M.trackFoe&&!M.trackFoe.dead){best=M.trackFoe;bd=best.p.pos.distanceTo(e.p.pos);if(bd>range*1.2)best=null;}   /* resting between bursts, he keeps the gun on his man */
+    if(!best){const f=fwdOf(e.p.quat),u=new THREE.Vector3(0,1,0).applyQuaternion(e.p.quat);
+      for(const q of planes){if(!enemyOf(e,q)||q.still)continue;const t=q.p.pos.clone().sub(e.p.pos),d=t.length();if(d>=bd)continue;const fd=f.dot(t)/d;if(fd>=.2)continue;
+        if(R&&u.dot(t)/d<-.35&&fd<-.5)continue;bd=d;best=q;}}   /* low behind is under his own tail */
+    M.trackFoe=best;
+    if(!best){M.gb=0;M.track=null;return null;}
+    const sk=Math.max(0,Math.min(1,e.skill)),sp=R?R.speed:820;
+    const at=best.p.pos.clone().addScaledVector(fwdOf(best.p.quat),best.p.speed*bd/sp*(R?.6+.4*sk:1)).sub(e.p.pos).normalize();M.track=at.clone();
+    if(M.gr>0&&M.gb<=0)return null;
+    if(M.gb<=0&&M.gr<=0){M.gb=R?.4+Math.random()*(.4+.6*sk):.5+Math.random()*.6;M.gr=M.gb+(R?(1.4-.8*sk):1)+Math.random()*1.5;}
+    const w=.12*(1.2-e.skill);
+    return at.add(new THREE.Vector3((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w));}
+  /* one round from the ring, from the gunner's cockpit */
+  function fireRear(e,d){const R=e.rear,q=e.p.quat,f=d.clone().normalize(),at=new THREE.Vector3(R.at[0],R.at[1],R.at[2]).applyQuaternion(q).add(e.p.pos);
+    const b={pos:at.addScaledVector(f,2),vel:f.clone().multiplyScalar(R.speed).addScaledVector(fwdOf(q),e.p.speed),life:2,from:e,dmg:R.dmg,tracer:(e.shots++%4)===0};b.start=b.pos.clone();
+    b.vel.x+=(Math.random()-.5)*6;b.vel.y+=(Math.random()-.5)*6;b.vel.z+=(Math.random()-.5)*6;bullets.push(b);}
   function hit(e,by,n){if(e.dead)return;e.hp-=n||1;if(by)by.hits++;if(e.hp<=0){e.dead=true;e.p.crashed=false;e.falling=true;if(e.still)e.p.speed=0;e.by=by||null;if(by&&!by.ai)kills++;if(o.onKill)o.onKill(e,by);}}
   function step(dt,trigger,playerInput){
     for(const e of planes){if(e.dead&&!e.falling)continue;
@@ -113,7 +134,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       if(e.p.crashed&&!e.dead){e.dead=true;e.hp=0;if(e.model)e.model.visible=false;if(o.onKill)o.onKill(e,null);}
       if(shoot&&!e.dead&&e.guns){for(const g of e.guns)if(g.cool<=0){fireGun(e,g,e.ai?e.mind.err:null);g.cool=Math.max(g.cool+g.every,0);}}
       else if(shoot&&e.cool<=0&&!e.dead){fire(e,e.ai?e.mind.err:null);e.cool=.1;}
-      if(e.gunner&&e.gcool<=0&&!e.dead){const d=gun(e,dt);if(d){fire(e,null,d);e.gcool=.1;}}
+      if(e.gunner&&!e.dead&&(e.rear||e.gcool<=0)){const d=gun(e,dt);if(d&&e.gcool<=0){if(e.rear){fireRear(e,d);e.gcool=Math.max(e.gcool+e.rear.every,0);}else{fire(e,null,d);e.gcool=.1;}}}
       if(e.model){e.model.position.copy(e.p.pos);e.model.quaternion.copy(e.p.quat);}}
     /* bullets: a short step each frame, tested against each plane as a ball of 4 m */
     let n=0;for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.life-=dt;const a=b.pos.clone();b.vel.y-=9.81*dt;b.pos.addScaledVector(b.vel,dt);
