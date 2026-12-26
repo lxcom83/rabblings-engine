@@ -1,4 +1,4 @@
-/* Rabblings Theatres of War: Earth Defence, the ruleset (rabblings-ruleset/1). Our own code; the format is ours, laid out
+/* Theatres of War: Earth Defence, the ruleset (rabblings-ruleset/1). Our own code; the format is ours, laid out
    in docs/RULESET-FORMAT.md. Nothing here belongs to any other game: our own craft, our own UFOs, our own numbers.
 
      RabEDRules.FORMAT                      'rabblings-ruleset/1'

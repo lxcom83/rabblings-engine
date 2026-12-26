@@ -2,7 +2,7 @@
 
 A ruleset is one YAML file (or several, laid one over another) that holds the numbers of a Rabblings war game: its craft,
 their weapons, the enemy, the radar, the bases, the regions and the missions. The first game to use it is **Earth Defence**
-(`edefence/`), in Rabblings Theatres of War. Our own defaults are in `edefence/rules/default.yaml`; the code that reads them
+(`edefence/`), in Theatres of War. Our own defaults are in `edefence/rules/default.yaml`; the code that reads them
 is `edefence/rules.js` (`RabEDRules`). Mods are rulesets too: see `docs/EDEFENCE-MODDING.md`.
 
 The YAML is the engine's own small reader (`mod/yaml.js`): block style, two-space indents, no tabs, `#` notes, short

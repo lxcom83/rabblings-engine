@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sea · Rabblings Theatres of War</title>
+<title>Sea · Theatres of War</title>
 <style>
 /* VOICE a steel control room under red night light; COLOUR deep navy, gunmetal, brass; TYPE system sans, tabular figures */
 :root{--bg:#070d14;--panel:#0d1822e6;--line:#3b5368;--ink:#d8e2ea;--dim:#8ea3b4;--brass:#d6a74e;--red:#e0563c;--green:#5fd08a}
@@ -111,7 +111,7 @@ button:disabled{opacity:.35;cursor:default}
  <div id="log"></div>
 </div>
 <div id="menu" class="screen"><div class="card">
- <h1>Theatres of War</h1><p title="Rabblings Theatres of War: our own war games. This is the sea, WW2.">Sea. A submarine in the Atlantic, 1941. Our own Type VIIC, from the published figures.</p>
+ <h1>Theatres of War</h1><p title="Theatres of War: our own war games. This is the sea, WW2.">Sea. A submarine in the Atlantic, 1941. Our own Type VIIC, from the published figures.</p>
  <div class="big"><button id="goPatrol" class="on" data-tip="Find the convoy that has been reported, get in among it and sink what you can, then slip away from the escorts">Patrol</button><button id="goFree" data-tip="One ship to practise on, with or without an escort">Free sail</button></div>
  <div class="opt">
   <span class="lab">Time</span><div class="row" id="optTime"><button data-v="day" data-tip="Morning">Day</button><button data-v="dusk" data-tip="Evening, the sun going down">Dusk</button><button data-v="night" data-tip="A dark night: hard to see and to be seen">Night</button></div>
@@ -120,7 +120,7 @@ button:disabled{opacity:.35;cursor:default}
   <span class="lab">Escort</span><div class="row" id="optEscort"><button data-v="none" data-tip="Free sail: no escort">None</button><button data-v="corvette" data-tip="Free sail: a Flower-class corvette guards her">Corvette</button></div>
   <span class="lab">Quality</span><div class="row" id="optQual"><button data-v="high" data-tip="Finer sea and more clouds">High</button><button data-v="low" data-tip="Quicker on phones and slow computers">Low</button></div>
  </div>
- <p style="margin-top:14px"><a href="../index.html">◀ Engine</a> · <span data-tip="Keys: W S speed, A D rudder, PgUp PgDn depth, C crash dive, B P U O M views, R raise the periscope, Z zoom, T lock, Space fire, 1 to 5 choose a tube, + − time, Esc pause">Keys</span></p>
+ <p style="margin-top:14px"><a href="../theatres/index.html" title="Back to Theatres of War">◀ Back</a> · <span data-tip="Keys: W S speed, A D rudder, PgUp PgDn depth, C crash dive, B P U O M views, R raise the periscope, Z zoom, T lock, Space fire, 1 to 5 choose a tube, + − time, Esc pause">Keys</span></p>
 </div></div>
 <div id="pause" class="screen" hidden><div class="card"><h2>Paused</h2><div class="big"><button id="resume" class="on">Resume</button><button id="endb" data-tip="End the patrol and see the debrief">End</button></div><p><a href="#" id="tomenu">Menu</a></p></div></div>
 <div id="debrief" class="screen" hidden><div class="card"><h2 id="dtitle">Debrief</h2><p id="dwhy"></p><table id="dtable"></table><div class="big"><button id="again" class="on">Again</button><button id="dmenu">Menu</button></div></div></div>

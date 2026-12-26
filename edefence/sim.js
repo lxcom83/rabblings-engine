@@ -1,4 +1,4 @@
-/* Rabblings Theatres of War: Earth Defence, the world on the globe: the clock, the UFOs' missions, radar, our craft
+/* Theatres of War: Earth Defence, the world on the globe: the clock, the UFOs' missions, radar, our craft
    flying out and home, crash sites and the month's score. Our own code. No drawing here: it runs the same in node.
 
      RabEDSim.create(rules, {base, seed}) -> state (plain data, kept as a save)

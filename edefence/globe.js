@@ -1,4 +1,4 @@
-/* Rabblings Theatres of War: Earth Defence, the globe on the screen. Our own code: the Earth drawn from our own rough
+/* Theatres of War: Earth Defence, the globe on the screen. Our own code: the Earth drawn from our own rough
    outlines (edefence/earth.js) on a canvas, lit by the sun for the hour, with the base, its radar's reach, the UFOs radar
    has seen, our craft and their tracks, and the crash sites. Cheap: one textured ball, a thin glow round it, a few sprites
    and lines.

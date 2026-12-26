@@ -1,4 +1,4 @@
-/* Rabblings Theatres of War: Earth Defence, the page. Our own game: our ruleset (edefence/rules/default.yaml), our own
+/* Theatres of War: Earth Defence, the page. Our own game: our ruleset (edefence/rules/default.yaml), our own
    craft and UFOs (edefence/models/, made by tools/rabblings_craft.py), our own globe and ground. It reads no other game's
    files and fetches nothing but what is in this repository; a mod is only ever what the player opens from their own
    computer.

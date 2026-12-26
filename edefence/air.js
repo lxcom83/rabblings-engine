@@ -1,4 +1,4 @@
-/* Rabblings Theatres of War: Earth Defence, the interception in the air: the ground under it, the sky for the hour, the
+/* Theatres of War: Earth Defence, the interception in the air: the ground under it, the sky for the hour, the
    UFO's own flying by its ruleset, the missiles and the UFOs' energy weapons. Our own code. Nothing here draws unless it
    is given a scene, so all of it runs in node for the tests.
 

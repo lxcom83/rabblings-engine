@@ -1,6 +1,6 @@
 # Modding Earth Defence
 
-Earth Defence (Rabblings Theatres of War, `edefence/`) loads mods the player opens from their own computer. A mod is a
+Earth Defence (Theatres of War, `edefence/`) loads mods the player opens from their own computer. A mod is a
 folder of YAML rulesets and `.glb` models. The YAML controls most of the numbers; the models give craft and UFOs their
 shapes.
 

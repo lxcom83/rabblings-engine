@@ -1,4 +1,4 @@
-"""Rabblings Engine: the branding picture, "Rabblings Theatres of War". Our own code, our own models, no picture files.
+"""Rabblings Engine: the branding picture, "Theatres of War". Our own code, our own models, no picture files.
 
 A Cycles scene made here from nothing: a late-afternoon sky (a procedural sky, no HDR file), cumulus clouds as billboards
 (each a picture of a real three-dimensional cloud, its density from noise and its light marched through it here, by the
@@ -27,7 +27,7 @@ import bpy, math, os, sys, random
 from mathutils import Vector, Matrix, Quaternion
 
 HERE = os.path.dirname(os.path.abspath(__file__)); MODELS = os.path.normpath(os.path.join(HERE, '..', 'flight', 'models'))
-TITLE = ('RABBLINGS', 'THEATRES OF WAR')
+TITLE = 'THEATRES OF WAR'                 # one line across the wide pictures; on the square one, its first word over the rest
 SEED = 1943
 UFO_VEIL = (.20, .62)                                      # how much of the far air's colour lies over the UFO, and how bright that air is
 CAM_H = 2450.0                                            # the camera's height over the fields, metres
@@ -362,12 +362,13 @@ def finish(name, raw, out, scale):
         for ch in text: glyphs.append((ch, x)); x += f.getlength(ch) + track
         return f, glyphs, x - track
     if T['lines'] == 1:
-        big = run(TITLE[0], h, 900, h*.045); sm = run(TITLE[1], h, 500, h*.075); gap = h*.42; total = big[2] + gap + sm[2]
-        if total > W*.94: k = W*.94/total; h = int(h*k); big = run(TITLE[0], h, 900, h*.045); sm = run(TITLE[1], h, 500, h*.075); gap = h*.42; total = big[2] + gap + sm[2]
-        x0 = (W - total)/2; y0 = H*T['y']; rows = [(big, x0, y0), (sm, x0 + big[2] + gap, y0)]
+        big = run(TITLE, h, 800, h*.075); total = big[2]
+        if total > W*.94: k = W*.94/total; h = int(h*k); big = run(TITLE, h, 800, h*.075); total = big[2]
+        rows = [(big, (W - total)/2, H*T['y'])]
     else:
-        big = run(TITLE[0], h, 900, h*.05); k = min(1.0, W*.88/big[2]); h = int(h*k); big = run(TITLE[0], h, 900, h*.05)
-        h2 = int(h*.50); sm = run(TITLE[1], h2, 600, 0); tr = (big[2] - sm[2])/(len(TITLE[1])-1); sm = run(TITLE[1], h2, 600, max(0, tr))
+        first, rest = TITLE.split(' ', 1)
+        big = run(first, h, 900, h*.05); k = min(1.0, W*.88/big[2]); h = int(h*k); big = run(first, h, 900, h*.05)
+        h2 = int(h*.50); sm = run(rest, h2, 600, 0); tr = (big[2] - sm[2])/(len(rest)-1); sm = run(rest, h2, 600, max(0, tr))
         y0 = H*T['y']; rows = [(big, (W - big[2])/2, y0), (sm, (W - sm[2])/2, y0 + h*1.12)]
     mask = Image.new('L', (W, H), 0); d = ImageDraw.Draw(mask)
     for (f, glyphs, _), x0, y0 in rows:

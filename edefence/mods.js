@@ -1,4 +1,4 @@
-/* Rabblings Theatres of War: Earth Defence, a mod the player opens from their own computer. Our own code.
+/* Theatres of War: Earth Defence, a mod the player opens from their own computer. Our own code.
    A mod is a folder (or a handful of files) holding YAML rulesets and .glb models. Nothing is ever fetched from the web,
    listed or linked: only what the player picks is read, and nothing from it is run. The rulesets are laid over ours
    (edefence/rules.js), each file in name order, and a model whose name matches one a ruleset names (or one of ours) is

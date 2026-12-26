@@ -1,4 +1,4 @@
-/* Rabblings Theatres of War: Earth Defence, the Earth in numbers. Our own code and our own rough outlines of the land,
+/* Theatres of War: Earth Defence, the Earth in numbers. Our own code and our own rough outlines of the land,
    drawn by hand from the shapes everyone knows (a few dozen points a coast): enough for a globe and to tell land from
    sea, not a map to navigate by.
 
