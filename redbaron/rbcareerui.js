@@ -103,7 +103,9 @@ function create(o){if(typeof document==='undefined')return null;
   /* ---------- after a mission ---------- */
   function debrief(M){if(!P||!M||!M.result||M.careerDone)return;M.careerDone=true;const p=P,o2=M.outcome||M.result.outcome||{grade:M.result.grade,kills:[]};
     if(o.settings&&!o2.realism)o2.realism=o.settings();const ev=K.debrief(W,p,o2);const err=save();head('Debrief: '+(KIND[M.kind]||[M.label])[0]+', '+(M.date||''));
-    for(const l of M.result.lines)add('div',l,'ev');box.append(table(M.result.numbers.map(([a,b])=>[a,String(b)])));
+    /* the verdict is the career's own, by the game's rating tables (its words: debrfstr.dat 400 to 403); the flight's other lines follow */
+    {const pt=ev.find(e=>e.kind==='points'),own=['Mission failed','Mission ineffective','Mission successful','Excellent'];if(pt&&pt.result!=null){const w=W.words.get(401+pt.result);add('div',w?w[0].toUpperCase()+w.slice(1)+'.':own[pt.result+1]+'.','ev');}
+     for(const l of M.result.lines.slice(pt&&pt.result!=null?1:0))add('div',l,'ev');}box.append(table(M.result.numbers.map(([a,b])=>[a,String(b)])));
     add('h4',title(p));for(const e of ev){const d=add('div',e.text+(e.plane!=null&&/plane/.test(e.kind)?' ('+pname(e.plane)+')':''),'ev');if(e.score){const x=e.score,r=v=>Math.round(v);d.title='Kills and damage '+r(x.air+x.kills)+', ground targets '+r(x.ground)+', the result '+r(x.result)+', times '+Math.round(x.modifier*100)+'% for the settings flown with';}}
     for(const e of ev){const L=K.letter(W,p,e);if(L)add('div',L,'letter');}
     if(err)add('p',err,'note');

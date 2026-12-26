@@ -430,91 +430,180 @@ which has no damage inputs yet: it would need the lift and roll of each side, th
 controls' reach to be scalable from outside, fed from the links. Until then `hp` stays as it is.
 
 ## The career
-Read from `rbshell.vol`'s string tables and letters, `PILOTS.DAT`, `SQUADRON.DAT`, the help file (`RB3D.HLP`, Tutorials 4 and 6)
-and `Baron.exe` (2.1.0.24). How sure, as above: **certain**, **reading**, **ours** (our own rule where the game's was not found).
+Read from `Baron.exe` (2.1.0.24), `rbshell.vol`'s tables, string tables and letters, `PILOTS.DAT`, `SQUADRON.DAT` and the help
+file (`RB3D.HLP`, Tutorials 4 and 6). How sure, as above: **certain** (the program's code was followed), **reading** (the
+code is certain, what a field or figure stands for is our reading), **ours** (our own rule where the game's was not found).
+The figures themselves are not here: every one is in the game's ruleset, `rulesets/redbaron/career.yaml`, which the page
+reads and `redbaron/rbcareer.js` plays by, and which `tests/rbcareer.js` compares with the player's own program and tables.
+What is still ours is listed in `ORIGINAL-VS-OURS.md`.
 
 **The pilot's file.** The game keeps each pilot in `campaign\campgnNN.dat` (NN the dossier page less one) with his next
 mission in `campgnNN.mis`, and copies both to `backupNN.dat`/`.mis` before each flight (the help, Tutorial 6; the names are
-in `Baron.exe` at 0x1811b8 and 0x183eec). The GOG install here has no pilot, so the file itself was not read; what it holds
-is found from the code that uses it (certain): the record has the nation at +0x50 (0 German to 3 American), the rank as a
-byte at +0x58, a float of promotion points at +0x110, a float of conduct at +0x118, and a status at +0xe8.
-Our own pilot is plain data kept with RabSaves (`.rabsave`): name, birth nation and service, side, rank, squadron (its
-SQUADRON.DAT id), enlistment date, today's date, missions, points, conduct, victories (date and plane type, as PILOTS.DAT
-keeps an ace's), medals (date and number), status (active, killed, maimed, pow, retired), wounds, a log, a transfer asked
-for or offered, and the next mission.
+in `Baron.exe` at 0x1811b8 and 0x183eec). The GOG install here has no pilot, so the file itself was not read; what a pilot's
+record holds is found from the code that uses it (certain): the nation at +0x50 (0 German to 3 American; +0x4d is its low
+byte again), the day he enlisted at +0x54, the rank as a byte at +0x58, his squadron at +0x88, hours flown at +0xb4,
+victories at +0xb8, how badly he is hurt (nothing to one) at +0xd8, the kind of man at +0xe8 (the aces of PILOTS.DAT
+are apart: the rules below pass them by), his status at +0xec, promotion points at +0x110, his victories when medals were
+last looked at at +0x114, and conduct at +0x118. Status numbers end a career from a certain one up: killed, maimed,
+prisoner of war, imprisoned, executed, in the order of `planrstr.dat` 800 to 804.
+Our own pilot is plain data kept with RabSaves (`.rabsave`): name, nation, side, rank, squadron (its SQUADRON.DAT id),
+enlistment date, today's date and hour, missions, hours, points, conduct, victories (date and plane type, as PILOTS.DAT
+keeps an ace's) and how many there were when medals were last looked at, medals (date and number), status (active,
+killed, maimed, pow, prison, executed, retired), wounds, the weather, a log, a transfer asked for, and the next mission.
 
 **Ranks** (certain): `planrstr.dat` (records of 104 bytes) 400 + 100 x nation + rank: German Unteroffizier, Feldwebel,
 Leutnant, Oberleutnant, Hauptmann; French Corporal, Sergeant, Sous Lieutenant, Lieutenant, Capitaine; British 2nd
 Lieutenant, Lieutenant, Captain, Major, Lieutenant Colonel; American 2nd Lieutenant, 1st Lieutenant, Captain, Major,
-Lieutenant Colonel. `abrevstr.dat` the same numbers, shortened. PILOTS.DAT's ranks are these numbers (an ace's
-promotions fall on the real man's dates). 800 to 804 the ends of a career: deceased, maimed, POW, imprisoned, executed.
-A new pilot may start at any rank of his service; at the highest he commands the squadron (help).
+Lieutenant Colonel. `abrevstr.dat` the same numbers, shortened. PILOTS.DAT's ranks are these numbers. A new pilot may
+start at any rank of his service; at the highest he commands the squadron (help).
 
-**Promotion** (certain, `Baron.exe` 0x4e6490): after a mission, when the points at +0x110 reach his rank's figure he goes up
-one rank and the figure is taken off; once a mission at most. The figures are in the program, not in any file: each is
-the number one instruction compares his points with (`cmp eax`, a float written as its four bytes), four of them for
-the Germans, four for the French, three each for the British and Americans (who therefore stop at Major). The figures
-themselves are not written here or kept in the repository. `rbcareer.js` reads them from the player's own `Baron.exe`
-in the page (`PLACES`: the address of each of the fourteen instructions in the 2.1.0.24 release), and only when every
-one of those places holds its instruction and a sensible, rising figure; any other program is left alone. The letter
-is one of `disprom1.txt` to `disprom3.txt`, by a throw in three even parts (0x4f4fe0).
-Ours, when the program is not to hand (only the Data folder chosen, another release): each rank asks 1,500 points more
-than the last (1,500, 3,000, 4,500, 6,000), the same in every service, to its highest rank. The squadron screen's Rank
-line says which are in use.
+**After a mission**, the program's order (certain, 0x467bc0 then 0x50d2d0): where he came down; the mission's result; conduct;
+victories; the score; then death, capture, wounds, a sentence; the date; a medal or else a promotion; the war's end; HQ's
+orders; and a transfer he asked for. `rbcareer.js` keeps that order.
 
-**Points for a mission** (reading, `Baron.exe` 0x46ab60): the debrief's score: a sum over the mission's events, so much for
-each step of the result and the targets' values, times the realism setting; the kills by `acpoints.dat` (rbshell.vol: a
-dated table of 11 records of 24 bytes: an i32, the difference in skill from -5 to 5, then five floats for the enemy's
-quality, novice to elite; more for a better enemy and for a pilot outmatched) and ground objects by `gspoints.dat` (55
-records of 92 bytes: name, u32 class, u32 number, float points: most for the hardest targets, and points taken away for
-churches and ambulances). Ours: a simpler rule of our own, 100 (our figure) x (failed -1, ineffective 0, successful 1,
-excellent 2: `debrfstr.dat` 400 to 403; from the debrief's verdict, `mission.dat` 2 the worst, 3 and 4 the middling ones, 5
-and 6 a success, 7 the best) plus each kill by the enemy squadron's quality, from the row for equal skill of the player's
-own `acpoints.dat` (an ace's at the elite figure); with no table to hand, ours: 40 and 20 more for each step of quality.
+**The debrief's events** (reading, consistent through every routine that uses them). The debrief keeps the player's flight,
+his place in it (the first is the leader) and the flight's number; a plane is named in an event by flight and place. An
+event is 72 bytes: a time at +4, counts at +0xc and +0x10, its type at +0x18 (the number of its phrase in `debrfstr.dat`
+less 300), a position at +0x1c, who did it at +0x28, the target's class at +0x2c (3 an aircraft; the ground classes are
+OBJDAT.DAT's) and number at +0x30, the target's side at +0x31, the target at +0x34, how badly it was left at +0x38
+(`debrfstr.dat` 600 to 603) and the share of its strength this event took at +0x3c. Type 0 is a point of his track; the
+wound, landing and crash types, the stages of an escort and the four ways of striking a target (guns, rockets, fragments,
+bombs) are the others the rules use. Positions are in the map's units, eight to the foot.
 
-**Conduct** (certain in outline, 0x46a4e0): +0x118 takes the mission's score; a running tally of misdeeds (breaking
-formation, running, ignoring orders) chooses one of five outcomes, each with its letter and a cut to conduct that grows
-with the outcome: 1 cleared (`disclear.txt`), 2 reprimand (`disrpmd1/2`), 3 demoted a rank (`disdemot.txt`; the lowest
-rank goes to prison instead), 4 prison (`dispris1/2`), 5 death (`disexch1/2` hanged, `disexcs1/2` shot, by an even throw).
-Conduct below a low figure (with a throw) moves him to a poorer squadron, above a high one to a better one
-(`sqdisp.dat` 60 and 50): two more figures in the program (`cmp ecx`), read from the player's own `Baron.exe` with the
-promotion ones. Ours: the two transfers by the figures in use (without the program, our own: 1,200 and -500), with our
-own throw of one in two; the better one is offered (Accept, Decline). Courts martial are not brought: our missions do
-not yet judge formation flying.
+**A kill's points** (certain, 0x539450 loads the tables, 0x539df0 looks one up): `acpoints.dat` is a dated table of 11
+records of 24 bytes: an i32 and five floats. The row is NOT a difference in skill, as these notes once said: it is the
+victim's class less the class of the plane the player flew, classes from `accat.dat` (43 records of 81 bytes: a plane's
+name, then one byte, its class; the planes in `pnames.dat`'s order, the two balloons among them). The column is the
+victim pilot's standing, novice to elite, which the program works from his own skills and victories (0x539b40: a weighted
+sum cut at four even steps; an ace starts some way up; a plane with no pilot's record takes its squadron's quality from
+SQUADRON.DAT). An ace brought down adds a bonus (0x539ac0). Who gets a kill (reading, 0x46bc20): of those who damaged the
+victim before it fell, the one whose hit was latest and largest together (time x share); a balloon goes to whoever did
+the largest share (0x46bf30), and counts as a victory like a plane.
 
-**Medals** (the names certain, the rule ours): `planrstr.dat` 1100 + n, n as PILOTS.DAT numbers its aces' medals, and
-`medalNN.txt` each one's citation: 0 Victoria Cross, 1 D.S.O., 2 D.F.C., 3 Military Cross, 4 Medal of Honor, 5 D.S.C.,
-6 Legion d'Honneur, 7 Medaille Militaire, 8 Croix de Guerre, 9 Pour le Merite mit Eichenlaub, 10 Roter Adler-Orden, 11 Pour
-le Merite, 12 Hohenzollern, 13 Iron Cross I, 14 Iron Cross II. The game's rule for them was not found. Ours, by victories,
-set from the war's own record (the Pour le Merite's bar rose from 8 victories to 16 and then 20 as the war went on, and
-the Hohenzollern came before it) and checked against the days the aces in the player's PILOTS.DAT got theirs: German Iron
-Cross II at 1, I at 4, Hohenzollern 6 (10 from 1917), Pour le Merite 8 / 16 / 20, with Oakleaves 40, Red Eagle 60; French
-Croix de Guerre 2, Medaille Militaire 5, Legion d'Honneur 10; British M.C. 5, D.F.C. 15 (from 3 June 1918), D.S.O. 20,
-V.C. 40; American D.S.C. 5, Croix de Guerre 5, Medal of Honor 25.
+**Ground targets** (certain, 0x539850): `gspoints.dat`, 55 records of 92 bytes: a name, u32 class, u32 number, float points.
+An event's points are the target's, times how many, times the share destroyed. Some targets have points below nothing
+(the church, the town's buildings, the ambulance, the farmhouse): those always count against him.
 
-**Enlisting** (certain, the help): the first of any month from 1 January 1916 to 1 November 1918; an American enlisting
-before 16 February 1918 flies for the French in the Lafayette Escadrille (`planrstr.dat` 179; SQUADRON.DAT's
-`Esc Lafayette`, id 101, nation 1). Our dossier offers the fighter squadrons (role 1) of the service at the front (based on
-maps 0 to 3) that day.
+**The mission's result** (certain, 0x46c280): failed, ineffective, successful or excellent (`debrfstr.dat` 400 to 403), read
+from one of five tables in `rbshell.vol` by the flight's type (`briefstr.dat` 300 + type): `mrattack.dat` for attacks and
+balloon attacks, `mrpatrol.dat` for barrage, offensive and lone patrols, `mrescort.dat`, `mrdefens.dat` (the air patrol
+over a place, balloon and infantry defence), `mrsuppor.dat` (attack and barrage support). Bombing, reconnaissance and
+artillery spotting are not rated. A table is 12 records of 48 bytes, 12 floats each: the first record is a marker and
+then eleven figures for the losses of his own flight; each record after it is a figure for what was achieved and then
+eleven results. The row is the first whose figure is at or over what was achieved, the column the first at or over the
+losses (0x46d850; how the file is laid into memory, 0x46d6c0). Achieved: for an attack the share of the target destroyed
+during the flight (0x46baa0; a balloon's own damage), for a patrol the planes the whole flight brought down (0x46d8d0),
+for an escort the share of the escorted flight's strength lost (0x46d0f0). Losses (0x46d030): each plane of his flight
+counts whole when destroyed, half when badly hit, his own whole when he is taken prisoner; a small flight with little
+lost is counted as a larger one. An attack whose flight never came within a set distance of its target has failed
+whatever else (0x46c140, by the track's points), and so has an escort that missed its meeting or whose charges never
+reached theirs (0x46ca40). What the defence and support tables' rows count was not followed.
 
-**The days** (ours): the game generates each day's missions for every squadron (help, Tutorial 6: the missions are
-generated, not scripted). Ours: one mission each time, one to three days on, from the squadron's aerodrome that day (its
-last move in SQUADRON.DAT), the kind by our weights (patrol, intercept, escort, balloon, ground attack), more ground attack
-and escort while one of our offensives (`offense.dat`) is on that map, more intercepts during the enemy's. The plane: one the
-squadron flies that day; the lowest rank gets its oldest, the top two ranks its newest (the help says as much of the
-lowest ranks). The squadron's moves and new or retired machines are reported in
-`sqdisp.dat`'s words (10 moved, 70 now being deployed, 80 retired); a squadron gone from the front (11, 20) has its pilots
-sent to one of the same quality (21 to 23). The war ends on 11 November 1918 (`rmcampgn.dat` 111): he goes home an honored
-veteran, a celebrated Ace or a national hero (`debrfstr.dat` 67 to 69; ours: under 5, 5 to 19, 20 or more victories).
+**The score** (certain, 0x46ab60, in a campaign only): the sum of three counts over the mission's events and the result.
+(1) His guns', rockets' and fragments' events on aircraft (0x5396d0): the victim's kill points times the share of its
+strength the event took; taken away when the target was a friend, and taken away too for the damage done to his own
+plane, by his plane's own points. (2) Ground events (0x539850), as above. (3) Every kill credited to him (0x539d10):
+its points again, with the ace's bonus; a friend's taken away. This third count is also added to his conduct (0x46afd0).
+(4) The result times a fixed step, and that again times a factor when he led the flight. The whole is multiplied by the
+**score modifier** and added to his points (0x4e6460). The same routine gives each of the squadron's other pilots points
+of their own by other rules, which were not followed (they do not touch the player).
+The score modifier (certain, 0x4b68b0) is the realism screen's own figure (`rmpref.dat` 309, kept as preference 0x26): a
+product of one factor for each setting made easier: limited ammunition off, the easiest of the three flight models
+(preference 0x39; the other two count in full), limited fuel off (multiplied in twice, as the program has it), blackouts
+off, collisions off (not counted for a plane that cannot be hurt), stalls off, sun glare off, gun jams off, a plane that
+cannot be hurt, and the enemy's skill slider, which runs from under one to over it. One more two-way setting
+(preference 0x14) adds a little: which setting it is was not found.
 
-**Down** (the words certain, `debrfstr.dat` 46 to 59 and 700 to 704; the chances ours): over the enemy's lines, killed
-(three in ten shot down, one in seven crashed) or captured; a captive escapes and makes contact with friendly forces one
-time in five (back in one to three months), otherwise remains a prisoner until the end of the war. Over ours: killed (one in
-five, or one in ten crashed), permanently disabled and sent home (one in twenty), wounded and hospitalized for two to twelve
-weeks (one in two), or unhurt. A plane badly hit can wound him even when he gets home.
+**Promotion** (certain, 0x4e6490): when his points reach his rank's figure he goes up one rank and the figure is taken off;
+once a mission at most; four figures for the Germans and the French, three for the British and Americans (who therefore
+stop at Major). The figures are in the program as the numbers its instructions compare his points with. It is looked at
+only on a mission that brought no medal and no court martial, did not fail, did not end in a posting for poor conduct,
+and is not within a day of the war's end. The same routine first gives the player a **warning** when his points have
+fallen under a low figure: conduct down, some points back, and one of the two reprimand letters. The promotion letter is
+one of `disprom1.txt` to `disprom3.txt`, by a throw in three even parts (0x4f4fe0).
 
-**Transfers** (help, Tutorial 4): asked for, decided after the next mission, easier into poorer squadrons than elite ones
-(`planrstr.dat` 73 to 75). Ours: approved 85% of the time, less a quarter for each step of quality above his own.
+**Medals** (certain, 0x4e63a0 and the four routines it calls, 0x4e5ca0, 0x4e5ef0, 0x4e60d0, 0x4e62e0). The names:
+`planrstr.dat` 1100 + n, n as PILOTS.DAT numbers its aces' medals, and `medalNN.txt` each one's citation: 0 Victoria Cross,
+1 D.S.O., 2 D.F.C., 3 Military Cross, 4 Medal of Honor, 5 D.S.C., 6 Legion d'Honneur, 7 Medaille Militaire, 8 Croix de
+Guerre, 9 Pour le Merite mit Eichenlaub, 10 Roter Adler-Orden, 11 Pour le Merite, 12 Hohenzollern, 13 Iron Cross I, 14
+Iron Cross II. After a mission the program gives at most one: a German is looked at for the German medals alone; a
+Frenchman for the French and then the British; a Briton for the British and then the French; an American for his own,
+then the British, then the French. Each medal has its own test, on his victories now and when medals were last looked
+at (so a figure is "crossed" once, on the mission that passes it): crossing a figure; so many victories gained on one
+mission; reaching the next whole multiple of a figure; a least number; for the lowest German cross, a first victory or
+enough hours flown. Some hold only between dates (the two high German orders ask more from spring 1917 and cannot be
+won before the winter of 1916; the D.F.C. only from June 1918, the Military Cross only before April 1918), some only up
+to a rank, some need a throw, and the Allied ones can be won more than once, up to a count. A medal costs a day before
+and a day after. A pilot killed on the mission can still be given the one that was due.
+
+**Coming down** (certain, 0x46afd0; the places are a reading). His events give a wound, death, a landing or a crash, and
+the last point of his track. He is home when that point is within a set distance of his aerodrome and he did not crash
+(0x46b330). Otherwise the program measures to the nearest place of the mission held by each side (a table of the
+mission's ground sites, 284 bytes each: an object at +8, its side at +0x13, its position at +0x1f; `debrfstr.dat` 48
+calls them enemy positions). He is **captured** when the enemy is within a set distance and either no friends are
+within another, or the enemy is the nearer and one of two throws goes against him: one that grows with how badly he is
+hurt, one with how much nearer the enemy is. Not captured, he is counted away from home (the plane lost) when friends
+are far or the enemy nearer.
+**After it** (certain, 0x50d2d0): a prisoner is thrown for once: over a figure he stays a prisoner to the end of the war,
+under it he escapes and is away that many months (`debrfstr.dat` 52, 58, 66, 59). A wounded pilot is disabled for good
+and sent home on a throw that grows with the cube of his hurt; otherwise he is in hospital for days that grow with its
+square. How badly he is hurt is decided in the flight itself (rounds that strike the pilot, how he comes down): that
+routine was not followed.
+
+**Conduct and courts martial** (certain, 0x46a380; our reading of what the events are). Conduct at +0x118 rises by the points
+of every kill credited to him and falls with each finding. After a mission the program looks through his own events for
+offences: guns turned on a friendly plane (more than a count of rounds landed, with damage done: looked into one time in
+two), a friendly thing destroyed, and certain buildings bombed (looked into one time in four; by the building, worse for
+a friendly one, and one kind is an offence even on the enemy's side). The worst is taken. An offence is **cleared** when
+he was attacking the enemy within a moment of it (0x46a980: 200 units of the events' clock; a fifth of a second if that
+clock is in thousandths, as the flying hours' is). Then the friendly aircraft and balloons whose destruction was credited
+to him and not so excused are counted (0x46bc20, 0x46c070): from a first count, prison at the least; from a higher one,
+death. The five findings, their letters and what they do: cleared (`disclear.txt`, conduct down a little), reprimand
+(`disrpmd1/2`, more), demoted one rank with his points gone (`disdemot.txt`; the lowest rank goes to prison instead),
+prison (`dispris1/2`, the career ends), death (`disexcs1/2` shot or `disexch1/2` hanged, by an even throw). A pair of
+letters is chosen by a throw (0x4f4fe0). A court martial's mission brings no medal and no promotion.
+With nothing found against him, conduct under a low figure brings, one time in two, a posting to a poorer squadron
+(`distran1/2`, `sqdisp.dat` 60), and conduct over a high figure, one time in two, to a better one (`sqdisp.dat` 50).
+The letters speak of breaking formation, running from the enemy and ignoring orders; no routine was found that judges
+those: what lowers conduct in the program is what is told here.
+
+**Transfers** (certain, 0x50c410 and 0x50cb50). Ordered by HQ: a squadron of his service, fighters, based on the same front,
+the first the program's list holds of: for a good record the least better than his own; for a poor one the best poorer
+one, never the lowest standing; and for the Lafayette's Americans, on the day their own service is at the front
+(`planrstr.dat` 179), the best not better than the one they leave. Conduct starts again from nothing after the first
+two. These are orders: he is not asked. A transfer he asks for (help, Tutorial 4; `sqdisp.dat` 30 and 40) is decided once,
+after his next mission: never into a better squadron, never with no conduct to his name, and otherwise by a throw
+against his conduct, likelier the further down he asks to go; approved, he goes at once and his conduct starts again.
+(Reading: the figure compared for the squadron asked for is taken to be its quality.)
+
+**Enlisting** (certain, the help): the first of any month between two dates; an American enlisting before his own service
+is at the front flies with the Lafayette Escadrille (SQUADRON.DAT's `Esc Lafayette`, a French squadron) and stays an
+American in rank and medals (his nation is not changed: 0x50c410 looks for a squadron of his own nation when the day
+comes). Our dossier offers the fighter squadrons (role 1) of the service at the front (based on maps 0 to 3) that day.
+
+**The days** (certain, 0x50d2d0). After a mission the date goes on by the time in hospital or away, then by the weather,
+then by the war's pace: the days from his enlistment to the war's last day, divided by a number of missions
+(`campaign.ini`, `[Campaign]` `Missions`, with a default in the program), in whole days and no more than a few. So a pilot
+who enlists late may fly several times a day: each mission takes the clock on some hours, and past sunset the next is
+at sunrise the day after, both by the season (0x50b8e0: three seasons turning on fixed days). The weather (0x4a6460) is
+one of six states that moves a step after every mission by a throw and a row for the state it is in; the worst stops
+flying for some days, more in winter, and clears by a row for the season.
+**The next mission and the plane** (ours): the game generates each day's missions for every squadron (help, Tutorial 6);
+that was not followed. Ours: one mission each time from the squadron's aerodrome that day (its last move in
+SQUADRON.DAT), the kind by weights of our own, more ground attack and escort while one of our offensives (`offense.dat`)
+is on that map, more intercepts during the enemy's; the lowest rank gets the squadron's oldest machine, the highest its
+newest (the help says as much of the lowest ranks). The squadron's moves and new or retired machines are reported in
+`sqdisp.dat`'s words (10 moved, 70 now being deployed, 80 retired); a squadron gone from the front (11, 20) has its
+pilots sent on (21 to 23).
+
+**The war's end** (certain, 0x4f20bc): past the last day (`debrfstr.dat` 55) he goes home an honored veteran, a celebrated
+Ace or a national hero (67 to 69) by two figures of victories. The program as shipped fetches the first phrase and
+then throws it away, so every pilot under the second figure is called an Ace: a slip, which ours does not copy.
+
+**Not followed:** the duel an ace may call a pilot to (0x50cc20, `challeng.txt`; a pilot's fame at +0xdc and what it brings,
+0x50ce50, 0x50d0b0), a second way through the routine after a mission in which his hurt is thrown rather than read
+(a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, who leads a flight
+and which machine a rank is given, how the day's missions are made, and where in the flight a pilot's hurt is decided.
 
 ## Not read yet
 The older shapes, the single missions the shell saves, the campaign's history and ratings (and the pilot file itself: no pilot to read),
