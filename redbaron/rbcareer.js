@@ -54,7 +54,7 @@ function check(R){const bad=[],need=(ok,what)=>{if(!ok)bad.push(what);return ok;
   need(rec(R.war_end)&&date(R.war_end.date)&&list(R.war_end.outcomes)&&R.war_end.outcomes.length>0,'war_end needs a date and outcomes.');
   const S=R.score;need(rec(S)&&['result_step','leader','ace_bonus','own_quality','ace_quality','whole_kill'].every(k=>num(S[k]))&&list(S.quality_from),'score needs result_step, leader, ace_bonus, own_quality, ace_quality, whole_kill and quality_from.');
   need(rec(R.modifier)&&list(R.modifier.enemy_skill)&&rec(R.modifier.ours),'modifier needs its factors, enemy_skill and ours.');
-  need(rec(R.losses)&&['half_from','small_flight','small_under','reach_miles'].every(k=>num(R.losses[k])),'losses needs half_from, small_flight, small_under and reach_miles.');
+  need(rec(R.losses)&&['half_from','badly','small_flight','small_under','reach_miles'].every(k=>num(R.losses[k])),'losses needs half_from, badly, small_flight, small_under and reach_miles.');
   const F=R.fate;need(rec(F)&&rec(F.capture)&&rec(F.captive)&&rec(F.wounds)&&num(F.away_miles)&&['enemy_within','friends_beyond','hurt','ratio'].every(k=>num(F.capture[k]))&&['throw','free_at','month_days'].every(k=>num(F.captive[k]))&&['maimed','power','hospital_days'].every(k=>num(F.wounds[k]))&&list(F.wounds.spread),'fate needs capture, away_miles, captive and wounds in full.');
   need(rec(R.injury)&&['shot','crashed','hit'].every(k=>rec(R.injury[k])&&list(R.injury[k].range)),'injury needs shot, crashed and hit.');
   const Dy=R.days;if(need(rec(Dy)&&['missions','most','mission_hours','start_weather','log'].every(k=>num(Dy[k]))&&Dy.missions>0&&list(Dy.medal_days)&&list(Dy.seasons)&&Dy.seasons.length>0&&list(Dy.weather)&&list(Dy.after),'days needs missions, most, mission_hours, medal_days, seasons, weather, after, start_weather and log.')){
@@ -152,7 +152,7 @@ const clampQ=q=>Math.max(0,Math.min(4,q==null?2:q|0));
 function killValue(W,victim,own,q){const cv=W.cls.get(victim),co=W.cls.get(own),d=cv==null||co==null?0:cv-co,row=W.kill.get(d)||W.kill.get(0);return row?row[clampQ(q)]||0:0;}
 /* how much of his own flight was lost (0x46d030): a plane gone counts whole, one badly hit a half, his own whole when he is taken */
 function lossShare(W,o,captured){const L=W.rules.losses,f=list(o.flight)&&o.flight.length?o.flight:[o.down?1:+o.hurt||0];let sum=0;
-  f.forEach((s,i)=>{sum+=s>=1?1:s>=L.half_from?.5:i===0&&captured?1:0;});return f.length<L.small_flight&&sum<L.small_under?sum/L.small_flight:sum/f.length;}
+  f.forEach((s,i)=>{sum+=s>=1?1:s>=L.half_from?L.badly:i===0&&captured?1:0;});return f.length<L.small_flight&&sum<L.small_under?sum/L.small_flight:sum/f.length;}
 const firstAtOrOver=(a,v)=>{let i=0;while(i<a.length-1&&a[i]<v)i++;return i;};
 /* the result (0x46c280): from the game's own table for the kind of mission, by what the flight did and what it lost */
 function result(W,o,captured){const M=W.rules.missions,r=o.rate,T=r&&W.rating.get(r.table);

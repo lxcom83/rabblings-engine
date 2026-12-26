@@ -494,7 +494,7 @@ eleven results. The row is the first whose figure is at or over what was achieve
 losses (0x46d850; how the file is laid into memory, 0x46d6c0). Achieved: for an attack the share of the target destroyed
 during the flight (0x46baa0; a balloon's own damage), for a patrol the planes the whole flight brought down (0x46d8d0),
 for an escort the share of the escorted flight's strength lost (0x46d0f0). Losses (0x46d030): each plane of his flight
-counts whole when destroyed, half when badly hit, his own whole when he is taken prisoner; a small flight with little
+counts whole when destroyed, in part when badly hit, his own whole when he is taken prisoner; a small flight with little
 lost is counted as a larger one. An attack whose flight never came within a set distance of its target has failed
 whatever else (0x46c140, by the track's points), and so has an escort that missed its meeting or whose charges never
 reached theirs (0x46ca40). What the defence and support tables' rows count was not followed.
@@ -552,18 +552,18 @@ routine was not followed.
 
 **Conduct and courts martial** (certain, 0x46a380; our reading of what the events are). Conduct at +0x118 rises by the points
 of every kill credited to him and falls with each finding. After a mission the program looks through his own events for
-offences: guns turned on a friendly plane (more than a count of rounds landed, with damage done: looked into one time in
-two), a friendly thing destroyed, and certain buildings bombed (looked into one time in four; by the building, worse for
+offences: guns turned on a friendly plane (more than a count of rounds landed, with damage done: looked into on a
+throw), a friendly thing destroyed, and certain buildings bombed (looked into on a rarer throw; by the building, worse for
 a friendly one, and one kind is an offence even on the enemy's side). The worst is taken. An offence is **cleared** when
-he was attacking the enemy within a moment of it (0x46a980: 200 units of the events' clock; a fifth of a second if that
-clock is in thousandths, as the flying hours' is). Then the friendly aircraft and balloons whose destruction was credited
+he was attacking the enemy within a moment of it (0x46a980: a short window of the events' clock; how long in seconds is a reading, as the
+clock's unit is not certain). Then the friendly aircraft and balloons whose destruction was credited
 to him and not so excused are counted (0x46bc20, 0x46c070): from a first count, prison at the least; from a higher one,
 death. The five findings, their letters and what they do: cleared (`disclear.txt`, conduct down a little), reprimand
 (`disrpmd1/2`, more), demoted one rank with his points gone (`disdemot.txt`; the lowest rank goes to prison instead),
 prison (`dispris1/2`, the career ends), death (`disexcs1/2` shot or `disexch1/2` hanged, by an even throw). A pair of
 letters is chosen by a throw (0x4f4fe0). A court martial's mission brings no medal and no promotion.
-With nothing found against him, conduct under a low figure brings, one time in two, a posting to a poorer squadron
-(`distran1/2`, `sqdisp.dat` 60), and conduct over a high figure, one time in two, to a better one (`sqdisp.dat` 50).
+With nothing found against him, conduct under a low figure brings, on a throw, a posting to a poorer squadron
+(`distran1/2`, `sqdisp.dat` 60), and conduct over a high figure, on a throw, to a better one (`sqdisp.dat` 50).
 The letters speak of breaking formation, running from the enemy and ignoring orders; no routine was found that judges
 those: what lowers conduct in the program is what is told here.
 

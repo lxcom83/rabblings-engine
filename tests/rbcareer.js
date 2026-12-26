@@ -43,7 +43,7 @@ modifier:
   ours:
     feel: {easy: ["no_stalls"], real: []}
     foe: {novice: 0.1, veteran: 0.5, ace: 1}
-losses: {half_from: 0.4, small_flight: 4, small_under: 1.5, reach_miles: 3}
+losses: {half_from: 0.4, badly: 0.3, small_flight: 4, small_under: 1.5, reach_miles: 3}
 fate:
   capture: {enemy_within: 12, friends_beyond: 9, hurt: 3, ratio: 4}
   away_miles: 2
@@ -183,7 +183,7 @@ const quiet={grade:3,kills:[],plane:6,where:{home:true}};                       
 /* ----- a kill's points, the result and the score (0x539df0, 0x46c280, 0x46ab60) ----- */
 {const kp=diff=>R.kill_points.find(r=>r.diff===diff).points;
  check(K.killValue(W,37,6,2)===kp(1)[2]&&K.killValue(W,29,6,0)===kp(-1)[0]&&K.killValue(W,10,6,4)===kp(0)[4]&&K.killValue(W,99,6,1)===kp(0)[1],'a kill: the row by the victim\'s class less his own plane\'s, the column by the victim\'s standing; a plane the ruleset does not know counts as his equal');
- const L=R.losses;check(near(K.lossShare(W,{flight:[0,0,0,0]}),0)&&near(K.lossShare(W,{flight:[1,L.half_from,0.1,0]}),1.5/4)&&near(K.lossShare(W,{flight:[0,1]}),1/L.small_flight)&&near(K.lossShare(W,{flight:[0,1,1]}),2/3)&&near(K.lossShare(W,{flight:[0.1,0,0,0]},true),1/4),'losses: a plane gone counts whole, one badly hit a half, his own whole when he is taken; a small flight with little lost is counted as a larger one');
+ const L=R.losses;check(near(K.lossShare(W,{flight:[0,0,0,0]}),0)&&near(K.lossShare(W,{flight:[1,L.half_from,0.1,0]}),(1+L.badly)/4)&&near(K.lossShare(W,{flight:[0,1]}),1/L.small_flight)&&near(K.lossShare(W,{flight:[0,1,1]}),2/3)&&near(K.lossShare(W,{flight:[0.1,0,0,0]},true),1/4),'losses: a plane gone counts whole, one badly hit in part, his own whole when he is taken; a small flight with little lost is counted as a larger one');
  const T=R.ratings[0];check(K.result(W,{rate:{table:'patrol',achieved:0},flight:[0,0,0,0]})===T.rows[0][0]&&K.result(W,{rate:{table:'patrol',achieved:1},flight:[0,0,0,0]})===T.rows[1][0]&&K.result(W,{rate:{table:'patrol',achieved:2},flight:[1,1,0,0]})===T.rows[2][1]&&K.result(W,{rate:{table:'patrol',achieved:50},flight:[1,1,1,1]})===T.rows[2][2],'the result: the first row at or over what the flight did, the first column at or over what it lost');
  const A=R.ratings[1];check(K.result(W,{rate:{table:'attack',achieved:1,reached:false},flight:[0]})===-1&&K.result(W,{rate:{table:'attack',achieved:1,nearest:L.reach_miles+.1},flight:[0,0,0,0]})===-1&&K.result(W,{rate:{table:'attack',achieved:1,nearest:L.reach_miles},flight:[0,0,0,0]})===A.rows[2][0],'an attack that never came near its target has failed, whatever else');
  check(K.result(W,{grade:7})===2&&K.result(W,{grade:6})===1&&K.result(W,{grade:4})===0&&K.result(W,{grade:2})===-1&&K.result(W,{grade:7,rate:{table:'no such'}})===2,'a flight there is nothing to rate goes by our own verdict (ours)');

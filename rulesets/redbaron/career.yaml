@@ -83,7 +83,8 @@ modifier:
 
 # how much of his own flight was lost, for the tables below (game)
 losses:
-  half_from: 0.5              # a plane with this share of its strength gone counts half
+  half_from: 0.5              # a plane with this share of its strength gone (not destroyed) ...
+  badly: 0.5                  # ... counts as this much of a plane lost
   small_flight: 3             # a flight of fewer planes than this ...
   small_under: 1.25           # ... with less lost than this is counted as if it had that many
   reach_miles: 2              # an attack or an escort counts only if the target was come within this
