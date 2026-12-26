@@ -67,4 +67,28 @@ dead.conv=2;J=MI.judge(JM,facts());ok(J.lost&&!J.won,'losing two of the convoy l
 dead.conv=0;dead.me=1;J=MI.judge(JM,facts());ok(J.lost,'the player lost is a loss');
 dead.me=0;ok(MI.judge(MI.read(Object.assign({},JM,{lose:[{kind:'time',seconds:5}]})),facts()).lost,'a time limit');
 ok(MI.validate(JM).some(p=>/level/.test(p))===false,'a mission of ships and planes checks out');
+
+/* ---------- a level and a mission written as YAML (they could not be opened: the readers called the YAML reader by a name it does not have) ---------- */
+{const YL=['# a level by hand','format: "rabblings-level/1"','id: "tiny"','name: "Tiny"','era: "ww1"','land:','  size: [2, 3]','  cell: 100','  water: 0','  heights:','    encoding: "list"','    data: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]',
+    '  types:','    encoding: "rle"','    data: "4g2w"','places:','  - id: "field"','    kind: "airfield"','    name: "The Field"','    x: 100','    y: 150','    side: "blue"','lines:','  - kind: "river"','    points: [[0, 0], [200, 300]]',''].join('\n');
+  const Ly=LV.parse(YL);ok(Ly.format===LV.FORMAT&&Ly.id==='tiny'&&Ly.land.size.join()==='2,3'&&Ly.land.heights.length===12&&Ly.land.heights[11]===11&&Ly.land.types.length===6,'a small level written as YAML is read: its land, heights and types');
+  ok(!LV.validate(Ly).length,'and checks out ('+LV.validate(Ly).join('; ')+')');ok(Ly.places[0].name==='The Field'&&Ly.lines[0].points[1][1]===300&&LV.typeAt(Ly,150,250)==='water','with its places, its lines and its water');
+  ok(Math.abs(LV.heightAt(Ly,100,100)-LV.heightAt(LV.parse(LV.stringify(Ly)),100,100))<.06,'the same level as JSON reads the same');
+  const YM=['format: "rabblings-mission/1"','id: "hop"','name: "A hop"','about: "Round the field."','level: "tiny.yaml"','time: "09:30"','sides:','  - id: "blue"','    name: "Ours"','player: "me"','units:','  - id: "me"','    side: "blue"','    kind: "plane"','    type: "sopwith-camel"',
+    '    start: {x: 100, y: 150, alt: 300, heading: 90, air: true}','objectives:','  - id: "there"','    kind: "reach"','    x: 150','    y: 250','    r: 50','    text: "Fly to the river"','win: ["there"]','brief:','  - "Take her round the field."',''].join('\n');
+  const My=MI.parse(YM);ok(My.format===MI.FORMAT&&My.units[0].start.alt===300&&My.units[0].start.air===true&&My.objectives[0].r===50&&My.brief[0]==='Take her round the field.'&&My.win[0]==='there','a small mission written as YAML is read');
+  ok(!MI.validate(My,Ly).length,'and checks out on that level ('+MI.validate(My,Ly).join('; ')+')');
+  let said='';try{LV.parse('format: "rabblings-level/1"\n  id: "x"\n');}catch(e){said=e.message;}ok(/line 2/.test(said),'a slip in a YAML level names its line ('+said+')');
+  said='';try{MI.parse('- 1\n- [2\n');}catch(e){said=e.message;}ok(/line 2/.test(said),'and in a YAML mission');}
+
+/* ---------- a level may not claim more land than a game can hold ---------- */
+{const lvl=s=>({format:LV.FORMAT,id:'big',land:{size:s,cell:100}});
+  for(const s of [[4000,4000],[1025,10],[10,40000],[1e9,1e9]]){let said='';const t0=Date.now();try{LV.read(lvl(s));}catch(e){said=e.message;}
+    ok(/the most a level may have is 1024 a side/.test(said)&&said.includes(s[0]+' by '+s[1])&&Date.now()-t0<200,'land.size '+JSON.stringify(s)+' is refused at once, in plain words ('+said+')');}
+  let said='';try{LV.parse(JSON.stringify(lvl([40000,40000])));}catch(e){said=e.message;}ok(/1024 a side/.test(said),'through parse as well');
+  for(const s of [[-5,5],[2.5,2],['9','9'],[NaN,3],[3],'big',{0:3,1:3}]){said='';try{LV.read(lvl(s));}catch(e){said=e.message;}ok(/whole numbers/.test(said),'land.size '+JSON.stringify(s)+' is refused: two whole numbers are wanted');}
+  const top=LV.read(lvl([1024,1024]));ok(top.land.heights.length===1025*1025&&!LV.validate(top).some(p=>/land\.size/.test(p)),'1,024 a side is still read');
+  const made={format:LV.FORMAT,id:'made',land:{size:[2000,2000],cell:100,water:0,origin:[0,0],heights:new Float32Array(4),types:new Uint8Array(4)}};
+  ok(LV.validate(made).some(p=>/land\.size: is 2000 by 2000 cells; the most a level may have is 1024 a side/.test(p)),'and the checker says the same of a level made in memory');
+  ok(LV.validate({format:LV.FORMAT,id:'z',land:{size:[0,0],cell:100,water:0}}).some(p=>/land\.size: should be/.test(p)),'a level with no cells at all does not check out');}
 console.log('level: all '+n+' checks passed');

@@ -104,7 +104,7 @@ own sides throughout.
 
 | Field | What it is |
 |---|---|
-| `size` | `[cells across, cells up]` |
+| `size` | `[cells across, cells up]`, whole numbers, 1,024 a side at most (a larger level is refused when opened) |
 | `cell` | the side of a cell in metres |
 | `origin` | the map's south-west corner in metres (default `[0, 0]`) |
 | `water` | the water's height in metres: below it is sea, lake or river |

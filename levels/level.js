@@ -54,9 +54,15 @@ function decode(g,n,o){o=o||{};if(Array.isArray(g))g={encoding:'list',data:g};if
 
 /* ---------- reading ---------- */
 const lettersOf=names=>names.map(n=>LETTER[n]||String.fromCharCode(65+names.indexOf(n)));   /* a type of a game's own gets a capital */
+/* the land's size: two whole numbers, and no more than MAX_SIDE cells a side (our own Vale is 400 by 400; a level's
+   size sets how much the reader and the world builder must hold, whatever else is in the file). In words, or '' */
+const MAX_SIDE=1024;
+function sizeProblem(s,emptyOk){if(!Array.isArray(s)||s.length!==2||!s.every(v=>typeof v==='number'&&v>=0&&v%1===0)||(!emptyOk&&!(s[0]>0&&s[1]>0)))return 'should be [cells across, cells up], whole numbers';
+  if(s[0]>MAX_SIDE||s[1]>MAX_SIDE)return 'is '+s[0]+' by '+s[1]+' cells; the most a level may have is '+MAX_SIDE+' a side';return '';}
 function read(o){if(!o||typeof o!=='object')throw new Error('A level is an object.');const L=JSON.parse(JSON.stringify(o));
   for(const k of ['lines','places','objects','points','areas','scatter'])if(!Array.isArray(L[k]))L[k]=L[k]?[].concat(L[k]):[];
   if(L.land){const d=L.land;d.cell=+d.cell||100;d.origin=d.origin||[0,0];d.water=d.water==null?0:+d.water;
+    const why=sizeProblem(d.size==null?[0,0]:d.size,true);if(why)throw new Error('This level cannot be opened: its land.size '+why+'.');   /* before any room is made for it: a few bytes of file may not ask for gigabytes */
     const [w,h]=d.size||[0,0],nc=(w+1)*(h+1),n=w*h;
     if(d.heights)d.heights=decode(d.heights,nc);else d.heights=new Float32Array(nc);
     const names=d.types&&d.types.names||TYPES;d.typeNames=names;
@@ -88,7 +94,7 @@ function validate(L){const bad=[],say=(w,m)=>bad.push(w+': '+m);
   if(!L.id||typeof L.id!=='string')say('id','a level needs an id (a short name with no spaces)');
   if(!L.land&&!L.rooms)say('level','holds neither land nor rooms');
   if(L.land){const d=L.land,s=d.size;
-    if(!Array.isArray(s)||s.length!==2||!(s[0]>0&&s[1]>0)||s[0]%1||s[1]%1)say('land.size','should be [cells across, cells up], whole numbers');
+    if(sizeProblem(s))say('land.size',sizeProblem(s));
     else{const nc=(s[0]+1)*(s[1]+1);if(!d.heights||d.heights.length!==nc)say('land.heights','should hold '+nc+' corners');
       else for(let i=0;i<d.heights.length;i++)if(!isFinite(d.heights[i])){say('land.heights','corner '+i+' is not a number');break;}
       if(!d.types||d.types.length!==s[0]*s[1])say('land.types','should hold '+s[0]*s[1]+' cells');
