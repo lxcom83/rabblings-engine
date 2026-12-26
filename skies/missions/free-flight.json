@@ -1,0 +1,32 @@
+{
+ "format": "rabblings-mission/1",
+ "id": "free-flight",
+ "name": "Free flight",
+ "about": "Take off from Ashby Field and fly where you like. Land back at Ashby when you are done.",
+ "level": "../levels/vale.json",
+ "time": "10:30",
+ "weather": "clear",
+ "sides": [
+  {"id": "blue", "name": "Our side"},
+  {"id": "red", "name": "Their side"}
+ ],
+ "player": "me",
+ "units": [
+  {"id": "me", "side": "blue", "kind": "plane", "type": "spitfire-ix", "start": {"at": "ashby", "runway": 0}}
+ ],
+ "objectives": [
+  {"id": "up", "kind": "reach", "place": "millbrook", "r": 2500, "optional": true, "text": "Fly over Millbrook"},
+  {"id": "home", "kind": "land", "place": "ashby", "after": ["up"], "optional": true, "text": "Land back at Ashby Field"}
+ ],
+ "win": [],
+ "brief": [
+  "A quiet morning over the Vale. You are on the runway at Ashby Field, ready to go.",
+  "Full throttle to take off; ease the stick back as the tail comes up. G raises the wheels, F lowers the flaps.",
+  "Millbrook lies north-east, on the river. Their airfield, Kestrel Down, is far to the north-east: keep clear.",
+  "End finishes the flight whenever you like."
+ ],
+ "debrief": {
+  "ended": ["The flight is over."],
+  "lost": ["The flight ended in a crash."]
+ }
+}

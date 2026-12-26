@@ -44,8 +44,8 @@ function generate(o){o=o||{};const seed=o.seed>>>0||1,[w,h]=o.size||[128,128],ce
     if(m<water)t='water';else if(m<water+1.5)t='sand';
     else if(o.snow&&m>o.snow+nf(x*4,y*4)*20)t='snow';else if(s>.45)t='rock';
     else if(wood>.5-(o.forest==null?.3:o.forest)*.8)t='forest';
-    else{const bx=Math.floor((i+Math.floor(nf(x*3,y*3)*3))/5),by=Math.floor((j+Math.floor(nf(y*3,x*3)*3))/4),key=bx*7919+by;if(!blocks.has(key))blocks.set(key,fieldBlock());
-      const b=blocks.get(key);t=s<.12&&b<(o.fields==null?.45:o.fields)?'fields':b>.93&&s<.1?'mud':'grass';}
+    else{const bx=Math.floor((i+Math.floor(nf(x*3,y*3)*4))/7),by=Math.floor((j+Math.floor(nf(y*3,x*3)*4))/5),key=bx*7919+by;if(!blocks.has(key))blocks.set(key,fieldBlock());
+      const b=blocks.get(key);t=s<.12&&b<(o.fields==null?.45:o.fields)?'fields':b>.975&&s<.1?'mud':'grass';}
     types[k]=T(t);}
   return {size:[w,h],cell,origin,water,heights,types,typeNames:TYPES.slice(),generator:{seed,height:top,hills:span,roughness:rough}};}
 

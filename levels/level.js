@@ -4,7 +4,7 @@
 
      RabLevel.parse(text)            -> a level, its grids decoded (JSON, or YAML when mod/yaml.js is loaded)
      RabLevel.read(object)           -> the same from an object already parsed (grids decoded, defaults filled in)
-     RabLevel.stringify(level, o)    -> the text to save: JSON, the big grids packed (o.space for indenting the rest)
+     RabLevel.stringify(level, o)    -> the text to save: JSON, the big grids packed, one place or object to a line (o.step: the heights to 0.1 m)
      RabLevel.validate(level)        -> [] or a list of problems, each 'where: what is wrong', in plain words
      RabLevel.load(url)              -> Promise of a level, fetched;  RabLevel.fromFile(file) -> Promise, from a file chosen
      RabLevel.heightAt(level, x, y)  metres at map place x east, y north (between the corners, as two triangles a cell)
@@ -69,11 +69,16 @@ function parse(text){text=String(text);const t=text.trim();let o;
 /* ---------- writing: the grids packed, everything else as it is ---------- */
 function stringify(L,o){o=o||{};const out={};for(const k of Object.keys(L))if(k!=='land')out[k]=L[k];
   if(L.land){const d=L.land,names=d.typeNames||TYPES;const land={};for(const k of Object.keys(d))if(!['heights','types','typeNames'].includes(k))land[k]=d[k];
-    land.heights=encode(d.heights,'delta',{step:o.step||.1});land.types={names,data:encodeRle(d.types,lettersOf(names))};
+    land.heights=encode(d.heights,'delta',{step:o.step||.1});land.types={encoding:'rle',names,data:encodeRle(d.types,lettersOf(names))};
     out.land=land;}
   /* the format line first, the land last: the rest is what people read */
   const order=['format','id','name','author','about','land'];const sorted={};for(const k of order)if(k in out&&k!=='land')sorted[k]=out[k];for(const k of Object.keys(out))if(!(k in sorted)&&k!=='land')sorted[k]=out[k];if(out.land)sorted.land=out.land;
-  return JSON.stringify(sorted,null,o.space==null?1:o.space)+'\n';}
+  return pretty(sorted)+'\n';}
+/* one entry of a list to a line, so a level reads (and shows in a diff) a place or an object at a time */
+function pretty(v,ind){ind=ind||'';const IN=ind+' ';
+  if(Array.isArray(v)){if(!v.length)return '[]';if(v.every(x=>x===null||typeof x!=='object'))return JSON.stringify(v);return '[\n'+v.map(x=>IN+JSON.stringify(x)).join(',\n')+'\n'+ind+']';}
+  if(v&&typeof v==='object'){const k=Object.keys(v);if(!k.length)return '{}';return '{\n'+k.map(n=>IN+JSON.stringify(n)+': '+pretty(v[n],IN)).join(',\n')+'\n'+ind+'}';}
+  return JSON.stringify(v);}
 
 /* ---------- checking ---------- */
 const num=v=>typeof v==='number'&&isFinite(v);
@@ -118,6 +123,6 @@ const world=(x,y,h)=>[x,h||0,-y];
 function load(url){return fetch(url).then(r=>{if(!r.ok)throw new Error('Could not fetch the level ('+r.status+').');return r.text();}).then(parse);}
 function fromFile(file){return file.text().then(parse);}
 
-const api={FORMAT,TYPES,LETTER,parse,read,stringify,validate,load,fromFile,heightAt,typeAt,typeIndex,waterAt,find,world,encode,decode,toB64,fromB64};
+const api={pretty,FORMAT,TYPES,LETTER,parse,read,stringify,validate,load,fromFile,heightAt,typeAt,typeIndex,waterAt,find,world,encode,decode,toB64,fromB64};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabLevel=api;
 })(typeof window!=='undefined'?window:globalThis);

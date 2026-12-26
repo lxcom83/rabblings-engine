@@ -76,7 +76,7 @@ function judge(M,F){const state={},by=new Map(M.objectives.map(o=>[o.id,o]));let
     let s='';const who=o.unit||M.player;
     switch(o.kind){
       case 'destroy':{const us=all(o,M);let d=0,n=0;for(const u of us){d+=F.dead(u)||0;n+=F.count(u)||0;}const need=o.count||n;s=n&&d>=need?'done':'';break;}
-      case 'defend':s=lostAny(o)?'failed':'';break;
+      case 'defend':s=lostAny(o)||(o.place&&F.share&&!o.units&&F.share(o.place)>=(o.share==null?.5:o.share))?'failed':'';break;   /* units kept alive, or a place kept from harm */
       case 'reach':{const p=o.point||o.place?LV().find(F.level||{},o.point||o.place):null,at=p?{x:p.x,y:p.y,r:o.r||p.r||1500}:{x:o.x,y:o.y,r:o.r||1500};s=F.near&&F.near(who,at)?'done':'';break;}
       case 'land':s=F.landed&&F.landed(who,o.place)?'done':'';break;
       case 'survive':s=F.time>=(o.seconds||0)?'done':'';break;

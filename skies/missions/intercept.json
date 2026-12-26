@@ -1,0 +1,40 @@
+{
+ "format": "rabblings-mission/1",
+ "id": "intercept",
+ "name": "Intercept",
+ "about": "Two enemy fighters are heading for Millbrook. Meet them and shoot them both down.",
+ "level": "../levels/vale.json",
+ "time": "15:00",
+ "weather": "clear",
+ "sides": [
+  {"id": "blue", "name": "Our side"},
+  {"id": "red", "name": "Their side"}
+ ],
+ "player": "me",
+ "units": [
+  {"id": "me", "side": "blue", "kind": "plane", "type": "spitfire-ix", "start": {"at": "hollin", "x": 1500, "y": 1500, "alt": 1800, "heading": 60, "air": true, "speed": 120}},
+  {"id": "raiders", "side": "red", "kind": "plane", "type": "bf109g", "count": 2, "skill": 0.45,
+   "start": {"at": "east-gate", "alt": 1900, "heading": 300, "air": true},
+   "route": [{"at": "millbrook", "alt": 1600}, {"at": "hollin", "alt": 1600}, {"at": "kestrel", "alt": 1800}],
+   "orders": [{"do": "attack", "place": "millbrook"}, {"do": "intercept", "side": "blue", "sight": 4000}]}
+ ],
+ "objectives": [
+  {"id": "down", "kind": "destroy", "units": ["raiders"], "text": "Shoot down both raiders"},
+  {"id": "home", "kind": "land", "place": "ashby", "after": ["down"], "optional": true, "text": "Land at Ashby Field"}
+ ],
+ "win": ["down"],
+ "lose": [
+  {"kind": "lost", "unit": "me", "text": "You were shot down."},
+  {"kind": "time", "seconds": 900, "text": "The raiders got away."}
+ ],
+ "brief": [
+  "Two fighters of theirs have crossed the east gate, heading west for Millbrook on the river.",
+  "You are up over Hollin at 6,000 feet. Turn east and meet them over the town.",
+  "Shoot down both. Then, if you like, land back at Ashby Field."
+ ],
+ "debrief": {
+  "won": ["Both raiders are down. Millbrook is safe."],
+  "lost": ["The raid got through."],
+  "ended": ["You broke off the fight."]
+ }
+}
