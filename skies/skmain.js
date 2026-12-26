@@ -146,7 +146,7 @@ $('fly').onclick=fly;$('back').onclick=menu;$('again').onclick=fly;
 const toggleView=()=>{view=view==='chase'?'cockpit':'chase';},pause=()=>{paused=!paused;$('pauseb').classList.toggle('on',paused);},hide=()=>document.body.classList.toggle('bare');
 const toggleGear=()=>{if(!me||me.info.fixedGear||(me.onGround&&gear>.5))return;gear=gear>.5?0:1;},toggleFlaps=()=>{if(me&&me.info.noFlaps)return;flaps=flaps>.5?0:1;};
 $('viewb').onclick=toggleView;$('pauseb').onclick=pause;$('hideb').onclick=hide;$('unhide').onclick=hide;$('gearb').onclick=toggleGear;$('flapb').onclick=toggleFlaps;
-addEventListener('keydown',e=>{if(mode==='menu'){if(e.code==='Enter'&&!/SELECT|INPUT/.test(document.activeElement&&document.activeElement.tagName||''))fly();return;}
+addEventListener('keydown',e=>{if(mode==='menu'){if(e.code==='Enter'&&!/SELECT|INPUT|BUTTON|A/.test(document.activeElement&&document.activeElement.tagName||''))$('fly').click();return;}   /* Enter is the Fly button: nothing when it is disabled (and a button or link that has the focus takes its own Enter) */
   if(e.code==='Space'||/^Arrow/.test(e.code)){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}
   if(e.repeat)return;if(e.code==='KeyC')toggleView();if(e.code==='KeyP')pause();if(e.code==='KeyH')hide();if(e.code==='KeyG')toggleGear();if(e.code==='KeyF')toggleFlaps();if(e.code==='KeyR')fly();if(e.code==='Escape')menu();});
 
