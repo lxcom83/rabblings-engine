@@ -11,9 +11,11 @@
          gyro (a rotary engine's gyroscope: 0 none, 0.2 a Camel), torque (the engine's twist to the left at full power, 0 none)
          dihedral degrees, gLimit (6), gear m (wheels below the plane's middle, 1.5), groundAngle degrees (tail down, 11)
          assist (true: the pilot does not pull past the stall while the wing still flies; false: a hard pull stalls it at any speed)
-       input: {pitch -1..1 (pull back is up), roll -1..1 (right), yaw -1..1 (left), throttle 0..1}
+       input: {pitch -1..1 (pull back is up), roll -1..1 (right), yaw -1..1 (left), throttle 0..1,
+               brake 0..1 (optional: wheel brakes, for planes that have them; they only hold on the ground)}
        groundAt(x, z): the ground's height in metres under a point
      Also on the plane: alpha and slip (radians), g (load), stalled, vs (the stall speed here and now, m/s), power 0..1,
+       surface (how the ground under the wheels rolls, for the game to set: 1 a hard runway, about 1.6 grass; 1 if left alone),
        model (the fitted numbers) and perf(height m) -> {top, climb, vy, stall} in m/s for level flight at that height.
      RabFlyPlane.model(spec), RabFlyPlane.perf(model, height), RabFlyPlane.ceiling(model), RabFlyPlane.sigma(height)
 
@@ -79,7 +81,7 @@ function model(s){s=s||{};
 function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
   const T=root.THREE,M=model(spec),V3=()=>new T.Vector3();
   const fwd=V3(),up=V3(),right=V3(),d=V3(),l=V3(),rp=V3(),a=V3(),ax=V3(),t1=V3(),dq=new T.Quaternion(),eu=new T.Euler(),lq=new T.Quaternion();
-  let synced=false,lastSpeed=-1,spin=0,trim=NaN;const stick={p:0,r:0,y:0};
+  let synced=false,lastSpeed=-1,spin=0,trim=NaN,brake=0;const stick={p:0,r:0,y:0};
   const axes=q=>{fwd.set(0,0,-1).applyQuaternion(q);up.set(0,1,0).applyQuaternion(q);right.set(1,0,0).applyQuaternion(q);};
   const turn=(q,axis,ang)=>{if(ang){dq.setFromAxisAngle(axis,ang);q.premultiply(dq);}};
   const P={pos:new (T?T.Vector3:Object)(),vel:T?V3():null,speed:M.vc,throttle:.8,power:.8,vmax:M.vmax,vstall:M.vs,vs:M.vs,crashed:false,onGround:false,
@@ -90,7 +92,7 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
     if(!synced||P.speed!==lastSpeed||q.x!==lq.x||q.y!==lq.y||q.z!==lq.z||q.w!==lq.w){vel.copy(fwd).multiplyScalar(Math.max(0,P.speed));
       if(!P.onGround){const s0=sigma(P.pos.y),qn0=s0*P.speed*P.speed/(M.vs*M.vs);if(qn0>.5)turn(q,right,M.as*angleFor(Math.sqrt(Math.max(0,1-fwd.y*fwd.y))/qn0)-M.inc);axes(q);}
       synced=true;stick.p=stick.r=stick.y=0;spin=0;trim=NaN;}
-    P.throttle=clamp(+inp.throttle||0,0,1);P.power+=(P.throttle-P.power)*(1-Math.exp(-dt/.5));
+    P.throttle=clamp(+inp.throttle||0,0,1);brake=clamp(+inp.brake||0,0,1);P.power+=(P.throttle-P.power)*(1-Math.exp(-dt/.5));
     const ks=1-Math.exp(-dt*9);stick.p+=(clamp(+inp.pitch||0,-1,1)-stick.p)*ks;stick.r+=(clamp(+inp.roll||0,-1,1)-stick.r)*ks;stick.y+=(clamp(+inp.yaw||0,-1,1)-stick.y)*ks;
     const sg=sigma(P.pos.y),V=vel.length(),Ve=V*Math.sqrt(sg),qn=sg*V*V/(M.vs*M.vs);   /* qn: the most load the wing can carry here, in g */
     if(V>.5)d.copy(vel).multiplyScalar(1/V);else d.copy(fwd);
@@ -150,7 +152,7 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
     let th=M.ga*(1-tail*(1-hold));if(qn>1.1&&stick.p>-.2)th=Math.max(th,Math.min(M.ga,M.as*angleFor(1.1/qn)-M.inc));   /* fast enough, it flies itself off */
     if(stick.p<0)th=Math.max(-.03,th+stick.p*.1*tail);
     eu.x+=(th-eu.x)*(1-Math.exp(-3*dt));eu.z*=Math.exp(-6*dt);eu.y+=stick.y*.45*M.ky*clamp(V/6,.15,1)*clamp(1.2-V/(M.vs*2),.3,1)*dt;q.setFromEuler(eu);axes(q);
-    const press=Math.max(0,1-nl),mu=.05+.16*(1-tail)*(P.throttle<.3?1:.4),hs=Math.hypot(vel.x,vel.z);
+    const press=Math.max(0,1-nl),mu=.05*(P.surface>0?P.surface:1)+.16*(1-tail)*(P.throttle<.3?1:.4)+.3*brake,hs=Math.hypot(vel.x,vel.z);
     vel.addScaledVector(a,dt);
     if(hs>1e-3){const f=Math.min(hs,mu*G*press*dt)/hs;vel.x-=vel.x*f;vel.z-=vel.z*f;}
     t1.set(right.x,0,right.z);if(t1.lengthSq()>1e-6){t1.normalize();vel.addScaledVector(t1,-vel.dot(t1)*(1-Math.exp(-8*dt)));}   /* wheels do not slide sideways */

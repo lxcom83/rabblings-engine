@@ -1,0 +1,1143 @@
+"""Rabblings Engine: a plane builder for Blender (5.x). Our own code.
+
+Builds a game-ready plane from a block of numbers (a SPEC), paints it, checks it and exports it for the Rabblings engine:
+  <slug>.glb       15,000-40,000 triangles, the moving parts as separate named objects
+  <slug>_lod1.glb  the same plane and part names at about 4,000 triangles, for far away
+  <slug>.png       its 2048 x 2048 paint (also packed inside both .glb files)
+
+Run it in Blender's Scripting tab (Run Script), or from a terminal:  blender -b -P rabblings_plane.py
+The files go to the folder in RABBLINGS_EXPORT if set, else a "rabblings-models" folder beside the .blend (or in your home folder).
+It only removes objects it made itself, so it is safe to run in a file with other work in it.
+
+The engine's rules, all kept here:
+  - metres; in Blender the nose points along +Y, the right wing along +X, the top along +Z
+    (exported Y-up, so in the game the nose faces -Z and the top is +Y)
+  - the root object sits at the centre of gravity (about a quarter of the way back along the wing's root chord)
+  - each moving part is its own child object, its origin on its hinge, and it turns about its own X axis:
+      prop      spins about X, which points forward
+      aileron_l, aileron_r, flaps, elevator   hinge lines along X
+      rudder    hinge line along X, which points up
+      gear_l, gear_r   fold about X, which points forward
+  - fixed parts (fuselage, wings, tail, radiators...) are joined into one object, "body", for fewer draw calls
+  - one material with one 2048 picture for everything but the glass; nothing double-sided
+  - no Draco compression (the engine's loader does not read it)
+To make another plane, copy one of the SPECs below, change the numbers, and add it to PLANES at the bottom.
+Eight are here, from two wars:
+  1917-18  SOPWITH_CAMEL, SPAD_XIII (biplanes), FOKKER_DR1 (a triplane), FOKKER_D7 (a biplane with thick wings and N struts)
+  1943-44  SPITFIRE_IX, BF109G ('planform': 'taper', 'markings': 'luftwaffe'), P51D ('markings': 'usaaf', a bubble canopy,
+           wheels folding inward) and FW190A8 (a radial engine's round cowl)
+What a SPEC may hold beyond the Spitfire's:
+  'wings'     several wings, top to bottom, in place of 'wing': each a wing's numbers with its own 'span', its 'le_y' (so the
+              stagger) and 'z' (so the gap), and its own 'ailerons' if it has them. The paint then gives each wing its own
+              strip, top and bottom, so a roundel on the top wing is not also on the one below.
+  'struts'    [{'a': point, 'b': point, 'w': chord, 't': thickness}]: interplane and cabane struts, each mirrored to the
+              other side. A point is (x, y, z), or ('wing', which, span, chord 0..1): a place on that wing.
+  'wires'     the same, thin: a few bracing wires as thin boxes
+  'cowl'      an open ring round the nose (a rotary's or a radial's cowling), 'engine' a rotary's cylinders, which turn with
+              the propeller; 'faces' flat dark discs or panels facing forward (a radiator, a cooling fan)
+  'gear'      with 'fixed': True: V legs, an axle (a small wing on it if 'axle_wing') and wheels, all part of the body;
+              with 'fold': 'in' the legs fold inward (the P-51, the Fw 190). 'tailskid' in place of 'tailwheel'.
+  'canopy_round'  under 1 swells the canopy's section into a blown bubble
+  'scoop', 'pipes', 'boxes', 'pilot'   a belly radiator, long exhaust pipes, plain blocks (an engine's top), a head in the seat
+  a fuselage station may carry a fifth number, its own roundness (round behind a rotary's cowl, square further back)
+From a terminal: python3 rabblings_plane.py -- camel dr1   (any of: camel spad dr1 d7 spitfire bf109g p51d fw190; none builds all)
+The sizes it is checked against are the published span and length.
+"""
+import bpy, bmesh, math, os, random
+from mathutils import Vector, Matrix
+
+# ------------------------------------------------------------------ the plane
+SPITFIRE_IX = {
+    'slug': 'supermarine-spitfire-ix', 'name': 'Supermarine Spitfire IX',
+    'span': 11.23, 'length': 9.47, 'seed': 1944,
+    # fuselage: (y, half width, top z, bottom z), nose to tail; y forward, z up
+    'fuselage': [(2.88, .26, .22, -.30), (2.70, .33, .32, -.40), (2.30, .39, .41, -.50), (1.70, .42, .46, -.56),
+                 (1.00, .44, .50, -.61), (.40, .45, .54, -.66), (-.20, .45, .58, -.67), (-.80, .44, .58, -.65),
+                 (-1.60, .40, .53, -.60), (-2.60, .33, .47, -.50), (-3.60, .26, .42, -.39), (-4.50, .19, .38, -.29),
+                 (-5.20, .13, .35, -.19), (-5.75, .07, .32, -.10), (-6.07, .02, .29, -.03)],
+    'fuse_round': 2.3,          # 2 = an ellipse, more = boxier
+    # wing: elliptical, chord line at chord_line of the chord straight; root at y=le_y (leading edge)
+    'wing': {'root_chord': 2.55, 'le_y': .75, 'chord_line': .30, 'z': -.40, 'dihedral': 6.0, 'washout': -2.0,
+             'thick_root': .13, 'thick_tip': .094, 'camber': .02, 'start': .30, 'tip_chord': .30},
+    'ailerons': {'from': 2.95, 'to': 4.95, 'cut': .78},
+    'flaps': {'from': .55, 'to': 2.35, 'cut': .80},
+    'tailplane': {'half_span': 1.66, 'root_chord': 1.15, 'le_y': -4.82, 'chord_line': .25, 'z': .30, 'thick': .11,
+                  'start': .05, 'tip_chord': .20},
+    'elevator': {'from': .12, 'to': 1.58, 'cut': .66},
+    'fin': {'height': 1.40, 'root_chord': 1.30, 'le_y': -4.72, 'chord_line': .42, 'z': .26, 'thick': .10, 'tip_chord': .22},
+    'rudder': {'from': .04, 'to': 1.30, 'cut': .56},
+    'prop': {'y': 2.95, 'radius': 1.635, 'blades': 4, 'chord': .29, 'pitch': 3.0, 'spinner_len': .45, 'spinner_r': .29},
+    'canopy': [(.62, .02, .30), (.42, .24, .31), (.05, .36, .30), (-.40, .37, .29), (-.80, .26, .24), (-1.08, .05, .13)],
+    'gear': {'track': 1.74, 'top_x': .62, 'top': (.30, -.47), 'wheel_y': .55, 'wheel_z': -1.65, 'wheel_r': .29, 'wheel_w': .14},
+    'tailwheel': {'y': -5.55, 'z': -.45, 'r': .10},
+    'radiators': {'x': 1.65, 'y': -.25, 'w': .48, 'h': .22, 'len': 1.05},
+    'exhausts': {'x': .40, 'z': .17, 'from': 1.35, 'to': 2.55, 'count': 6},
+    'cannons': {'x': 1.95, 'len': .55, 'r': .028},
+    # paint, sRGB 0..255: RAF day fighter, 1944
+    'paint': {'upper_a': (74, 84, 60), 'upper_b': (100, 104, 108), 'under': (142, 146, 148), 'band': (196, 206, 168),
+              'spinner': (196, 206, 168), 'yellow': (226, 182, 40), 'red': (156, 36, 34), 'blue': (34, 44, 92),
+              'white': (226, 226, 220), 'demarcation_z': -.18},
+    'roundels': {'upper': (3.40, 1.30), 'lower': (3.40, .80), 'side': (-2.90, .02, .92), 'band_y': (-4.55, -4.15),
+                 'fin_flash': (-4.88, -5.34, .36, .96), 'le_yellow': (2.10, 5.40)},
+}
+
+# A Messerschmitt Bf 109G (the G-6): span 9.92 m, length 9.02 m, a straight tapered wing with rounded tips, a narrow track,
+# a three-bladed propeller with a big spinner, two machine guns over the engine. Our own shape from the published sizes.
+BF109G = {
+    'slug': 'messerschmitt-bf109g', 'name': 'Messerschmitt Bf 109G',
+    'span': 9.92, 'length': 9.02, 'seed': 1943, 'markings': 'luftwaffe',
+    'fuselage': [(2.70, .23, .18, -.24), (2.52, .32, .30, -.36), (2.10, .39, .39, -.48), (1.50, .42, .45, -.57),
+                 (.90, .43, .48, -.61), (.30, .43, .52, -.63), (-.30, .41, .54, -.60), (-0.94, .37, .48, -.55),
+                 (-1.78, .32, .42, -.47), (-2.71, .26, .37, -.39), (-3.65, .20, .33, -.31), (-4.49, .14, .31, -.22),
+                 (-5.10, .09, .30, -.13), (-5.56, .04, .29, -.05), (-5.80, .015, .28, -.02)],
+    'fuse_round': 2.7,
+    'wing': {'root_chord': 2.05, 'le_y': .95, 'chord_line': .25, 'z': -.46, 'dihedral': 6.5, 'washout': -1.0,
+             'thick_root': .14, 'thick_tip': .10, 'camber': .02, 'start': .30, 'tip_chord': 1.00, 'planform': 'taper', 'round': .13},
+    'ailerons': {'from': 3.10, 'to': 4.60, 'cut': .76},
+    'flaps': {'from': .55, 'to': 3.00, 'cut': .78},
+    'tailplane': {'half_span': 1.50, 'root_chord': .98, 'le_y': -4.58, 'chord_line': .30, 'z': .30, 'thick': .10,
+                  'start': .05, 'tip_chord': .45, 'planform': 'taper', 'round': .2},
+    'elevator': {'from': .10, 'to': 1.40, 'cut': .64},
+    'fin': {'height': 1.30, 'root_chord': 1.25, 'le_y': -4.47, 'chord_line': .45, 'z': .26, 'thick': .10, 'tip_chord': .50,
+            'planform': 'taper', 'round': .25},
+    'rudder': {'from': .04, 'to': 1.22, 'cut': .56},
+    'prop': {'y': 2.72, 'radius': 1.50, 'blades': 3, 'chord': .30, 'pitch': 3.2, 'spinner_len': .50, 'spinner_r': .26},
+    'canopy': [(.30, .02, .27), (.16, .21, .27), (-.20, .29, .26), (-.62, .29, .25), (-.98, .20, .19), (-1.25, .04, .08)],
+    'gear': {'track': 2.06, 'top_x': .40, 'top': (.50, -.56), 'wheel_y': .72, 'wheel_z': -1.62, 'wheel_r': .33, 'wheel_w': .15},
+    'tailwheel': {'y': -5.26, 'z': -.46, 'r': .11},
+    'radiators': {'x': 1.75, 'y': -.10, 'w': .55, 'h': .20, 'len': .95},
+    'exhausts': {'x': .40, 'z': .02, 'from': 1.20, 'to': 2.10, 'count': 6},
+    'cannons': {'at': 'nose', 'x': .13, 'z': .40, 'from': 1.95, 'to': 2.58, 'r': .02},
+    # paint, sRGB 0..255: RLM 74 Graugrün and 75 Grauviolett above, 76 Lichtblau below, RLM 04 yellow, a black-green spinner
+    'paint': {'upper_a': (78, 84, 84), 'upper_b': (102, 100, 108), 'under': (164, 176, 180), 'yellow': (226, 180, 30),
+              'white': (230, 230, 226), 'black': (20, 20, 20), 'spinner': (40, 44, 38), 'demarcation_z': -.05, 'spine_z': .44,
+              'band': (226, 180, 30), 'red': (0, 0, 0), 'blue': (0, 0, 0)},
+    # crosses: (span, size) on the wings, (y, z, size) on the sides; the yellow band and nose
+    'roundels': {'upper': (3.55, 1.05), 'lower': (3.40, 1.05), 'side': (-2.57, .02, .80), 'band_y': (-3.88, -3.55), 'nose_y': 2.05},
+}
+
+# ---------------------------------------------------------------- 1917-18
+# Shared by the four: fabric over wood or steel tube, two machine guns over the engine, wheels that stay down, a tail skid.
+def _wing(span, chord, le_y, z, dihedral=0.0, thick=.075, camber=.04, ailerons=None, rnd=.07, start=0.0, washout=0.0, tip=None):
+    return {'span': span, 'root_chord': chord, 'tip_chord': tip or chord, 'le_y': le_y, 'chord_line': .3, 'z': z, 'dihedral': dihedral,
+            'washout': washout, 'thick_root': thick, 'thick_tip': thick*.85, 'camber': camber, 'start': start, 'planform': 'taper',
+            'round': rnd, 'ailerons': ailerons, 'step': .26}
+_RFC = {'blue': (36, 46, 96), 'white': (228, 226, 216), 'red': (160, 38, 36), 'black': (22, 22, 22)}
+
+# A Sopwith Camel F.1: span 8.53 m, length 5.72 m. Two equal wings of 1.37 m chord, the upper flat and the lower with 5 degrees
+# of dihedral, 46 cm of stagger, one bay of struts; a round cowl over the rotary, the guns under a hump (the camel's).
+SOPWITH_CAMEL = {
+    'slug': 'sopwith-camel-f1', 'name': 'Sopwith Camel F.1', 'span': 8.53, 'length': 5.72, 'seed': 1917, 'paint_y': (-4.55, 1.85),
+    'fuselage': [(.86, .50, .50, -.50, 2.0), (.50, .43, .50, -.52, 2.6), (.05, .38, .52, -.52, 3.5), (-.45, .37, .47, -.50, 4.0),
+                 (-1.05, .35, .40, -.46, 4.0), (-1.85, .29, .33, -.36, 4.0), (-2.65, .21, .27, -.24, 4.0), (-3.35, .12, .22, -.12, 4.0),
+                 (-3.85, .03, .19, -.02, 4.0)],
+    'fuse_round': 4.0,
+    'wings': [_wing(8.53, 1.37, .60, 1.02, 0.0, ailerons={'from': 2.55, 'to': 4.10, 'cut': .72}),
+              _wing(8.53, 1.37, .14, -.47, 5.0, ailerons={'from': 2.55, 'to': 4.10, 'cut': .72})],
+    'struts': [{'a': ('wing', 1, 2.75, .13), 'b': ('wing', 0, 2.75, .13)}, {'a': ('wing', 1, 2.75, .68), 'b': ('wing', 0, 2.75, .68)},
+               {'a': (.36, .40, .44), 'b': ('wing', 0, .44, .13), 'w': .06}, {'a': (.36, -.12, .44), 'b': ('wing', 0, .44, .68), 'w': .06}],
+    'wires': [{'a': ('wing', 1, .42, .13), 'b': ('wing', 0, 2.75, .13)}, {'a': ('wing', 1, .42, .68), 'b': ('wing', 0, 2.75, .68)},
+              {'a': ('wing', 0, .44, .13), 'b': ('wing', 1, 2.75, .13)}, {'a': ('wing', 0, .44, .68), 'b': ('wing', 1, 2.75, .68)},
+              {'a': ('wing', 1, 2.75, .13), 'b': ('wing', 0, 2.75, .68)}, {'a': ('wing', 1, 2.75, .68), 'b': ('wing', 0, 2.75, .13)}],
+    'tailplane': {'half_span': 1.25, 'root_chord': 1.00, 'le_y': -3.12, 'chord_line': .75, 'z': .21, 'thick': .05, 'start': .0,
+                  'tip_chord': .72, 'planform': 'taper', 'round': .35},
+    'elevator': {'from': .06, 'to': 1.20, 'cut': .52},
+    'fin': {'height': .72, 'root_chord': .92, 'le_y': -3.30, 'chord_line': .72, 'z': .18, 'thick': .05, 'tip_chord': .50,
+            'planform': 'taper', 'round': .5},
+    'rudder': {'from': .0, 'to': .68, 'cut': .45},
+    'prop': {'y': 1.40, 'radius': 1.295, 'blades': 2, 'chord': .24, 'pitch': 2.4, 'spinner_len': .10, 'spinner_r': .09},
+    'cowl': {'back': .84, 'front': 1.33, 'r': .54, 'open': .40}, 'engine': {'y': 1.12, 'r': .47, 'cyl': 9},
+    'canopy': [(-.14, .01, .10), (-.20, .17, .17), (-.25, .01, .16)],
+    'pilot': {'y': -.62, 'z': .56},
+    'gear': {'fixed': True, 'track': 1.40, 'axle_y': .50, 'axle_z': -1.25, 'wheel_r': .35, 'wheel_w': .10,
+             'legs': [(.36, .82, -.48), (.36, .12, -.50)]},
+    'tailskid': {'top': (0, -3.50, -.08), 'foot': (0, -3.92, -.50)},
+    'cannons': {'at': 'nose', 'x': .12, 'z': .57, 'from': -.10, 'to': .62, 'r': .014, 'jacket': .034},
+    # PC10 khaki above and on the sides, clear-doped linen below, a bare aluminium cowl, the roundels and rudder stripes of the RFC
+    'scheme': dict(_RFC, upper='plain', upper_col=(88, 80, 50), under_col=(204, 192, 154), nose_y=.86, nose_col=(160, 162, 158),
+                   cockpit=(-.60, .30, .23), seams=[.40, -.95, -1.9, -2.8],
+                   marks=[('wing_top', 0, 3.15, 1.20, 'rfc'), ('wing_bottom', 1, 3.15, 1.20, 'rfc'), ('side', -1.62, -.03, .68, 'rfc')],
+                   rudder={'y': -3.72, 'end': -4.24, 'z': .19, 'stripes': [(36, 46, 96), (228, 226, 216), (160, 38, 36)]},
+                   swatches={'cowl': (160, 162, 158), 'cover': (88, 80, 50), 'strut': (150, 108, 64)}),
+}
+
+# A SPAD S.XIII: span 8.25 m, length 6.25 m. Thin wings close together with next to no stagger, what looks like two bays of
+# struts (the inner pair only steady the wires), a round radiator in a deep round nose, long exhaust pipes down each side.
+SPAD_XIII = {
+    'slug': 'spad-s13', 'name': 'SPAD S.XIII', 'span': 8.25, 'length': 6.25, 'seed': 1918, 'paint_y': (-4.95, 2.00),
+    'fuselage': [(1.52, .40, .40, -.44, 2.0), (1.32, .44, .46, -.49, 2.1), (.80, .44, .49, -.53, 2.4), (.20, .43, .50, -.55, 2.8),
+                 (-.50, .42, .52, -.54, 3.0), (-1.10, .40, .58, -.50, 2.6), (-1.90, .33, .47, -.42, 3.0), (-2.80, .23, .36, -.28, 3.0),
+                 (-3.60, .12, .27, -.14, 3.0), (-4.15, .03, .22, -.03, 3.0)],
+    'fuse_round': 3.0,
+    'wings': [_wing(8.25, 1.40, .42, .80, 0.0, thick=.06, ailerons={'from': 2.50, 'to': 3.95, 'cut': .74}, rnd=.05),
+              _wing(7.82, 1.28, .37, -.42, 0.0, thick=.06, rnd=.05)],
+    'struts': [{'a': ('wing', 1, 3.20, .15), 'b': ('wing', 0, 3.20, .15)}, {'a': ('wing', 1, 3.20, .70), 'b': ('wing', 0, 3.20, .70)},
+               {'a': ('wing', 1, 1.75, .15), 'b': ('wing', 0, 1.75, .15), 'w': .05, 't': .022}, {'a': ('wing', 1, 1.75, .70), 'b': ('wing', 0, 1.75, .70), 'w': .05, 't': .022},
+               {'a': (.41, .32, .46), 'b': ('wing', 0, .41, .15), 'w': .06}, {'a': (.41, -.26, .48), 'b': ('wing', 0, .41, .70), 'w': .06}],
+    'wires': [{'a': ('wing', 1, .44, .15), 'b': ('wing', 0, 3.20, .15)}, {'a': ('wing', 1, .44, .70), 'b': ('wing', 0, 3.20, .70)},
+              {'a': ('wing', 0, .41, .15), 'b': ('wing', 1, 3.20, .15)}, {'a': ('wing', 0, .41, .70), 'b': ('wing', 1, 3.20, .70)}],
+    'tailplane': {'half_span': 1.50, 'root_chord': 1.25, 'le_y': -3.33, 'chord_line': .85, 'z': .24, 'thick': .05, 'start': .0,
+                  'tip_chord': .70, 'planform': 'taper', 'round': .4},
+    'elevator': {'from': .08, 'to': 1.44, 'cut': .55},
+    'fin': {'height': .88, 'root_chord': 1.05, 'le_y': -3.55, 'chord_line': .80, 'z': .21, 'thick': .05, 'tip_chord': .45,
+            'planform': 'taper', 'round': .5},
+    'rudder': {'from': .0, 'to': .84, 'cut': .50},
+    'prop': {'y': 1.56, 'radius': 1.25, 'blades': 2, 'chord': .24, 'pitch': 2.9, 'spinner_len': .09, 'spinner_r': .10},
+    'faces': [{'y': 1.525, 'r': .36, 'z': -.02, 'colour': 'radiator'}],
+    'pipes': [{'a': (.45, 1.05, .14), 'b': (.43, -1.20, .18), 'r': .04}],
+    'canopy': [(-.16, .01, .10), (-.22, .17, .18), (-.27, .01, .17)],
+    'pilot': {'y': -.62, 'z': .60},
+    'gear': {'fixed': True, 'track': 1.50, 'axle_y': .50, 'axle_z': -1.22, 'wheel_r': .35, 'wheel_w': .10,
+             'legs': [(.40, .86, -.50), (.40, .18, -.52)]},
+    'tailskid': {'top': (0, -3.72, -.10), 'foot': (0, -4.10, -.48)},
+    'cannons': {'at': 'nose', 'x': .13, 'z': .55, 'from': -.02, 'to': .78, 'r': .014, 'jacket': .034},
+    # the French five-colour scheme above, ecru below, cockades on the wings (red outermost), the rudder blue, white and red
+    'scheme': {'upper': 'french', 'upper_cols': [(122, 74, 46), (58, 82, 50), (128, 140, 80), (198, 178, 126), (44, 42, 40)],
+               'under_col': (208, 198, 152), 'side_under_z': -.40, 'cockpit': (-.62, .30, .24), 'seams': [1.25, .55, -.2, -1.2],
+               'blue': (52, 84, 150), 'white': (232, 230, 220), 'red': (176, 44, 40), 'black': (22, 22, 22),
+               'marks': [('wing_top', 0, 3.30, 1.15, 'french'), ('wing_bottom', 1, 3.15, 1.05, 'french')],
+               'rudder': {'y': -4.08, 'end': -4.62, 'z': .21, 'stripes': [(52, 84, 150), (232, 230, 220), (176, 44, 40)]},
+               'swatches': {'cover': (198, 178, 126), 'strut': (156, 116, 70), 'radiator': (96, 80, 46), 'metal': (60, 54, 48)}},
+}
+
+# A Fokker Dr.I: span 7.19 m, length 5.77 m. Three short thick wings of a metre's chord, each shorter than the one above and
+# set back from it, one plank of a strut a side and no wires to speak of; a small wing on the axle; a rudder with no fin.
+FOKKER_DR1 = {
+    'slug': 'fokker-dr1', 'name': 'Fokker Dr.I', 'span': 7.19, 'length': 5.77, 'seed': 1917, 'paint_y': (-4.65, 1.80),
+    'fuselage': [(.82, .47, .47, -.49, 2.1), (.48, .39, .44, -.52, 3.2), (-.10, .36, .42, -.52, 4.0), (-.70, .35, .40, -.50, 4.0),
+                 (-1.40, .31, .34, -.43, 4.0), (-2.20, .24, .27, -.31, 4.0), (-3.00, .15, .20, -.17, 4.0), (-3.75, .03, .14, -.03, 4.0)],
+    'fuse_round': 4.0,
+    'wings': [_wing(7.19, 1.00, .62, 1.24, 0.0, thick=.12, camber=.035, ailerons={'from': 2.30, 'to': 3.45, 'cut': .70}, rnd=.05),
+              _wing(6.23, 1.00, .40, .37, 0.0, thick=.12, camber=.035, rnd=.05),
+              _wing(5.73, 1.00, .18, -.50, 0.0, thick=.12, camber=.035, rnd=.05)],
+    'struts': [{'a': ('wing', 2, 2.45, .38), 'b': ('wing', 0, 2.45, .38), 'w': .11, 't': .035},
+               {'a': (.34, .52, .40), 'b': ('wing', 0, .52, .35), 'w': .06}, {'a': (.34, -.02, .40), 'b': ('wing', 0, .52, .35), 'w': .06}],
+    'wires': [{'a': (.34, .25, .42), 'b': ('wing', 0, .52, .35), 'cross': True}],
+    'tailplane': {'half_span': 1.31, 'root_chord': 1.10, 'le_y': -2.95, 'chord_line': 1.0, 'z': .15, 'thick': .05, 'start': .0,
+                  'tip_chord': .42, 'planform': 'taper', 'round': .08},
+    'elevator': {'from': .05, 'to': 1.27, 'cut': .64},
+    'fin': {'height': .82, 'root_chord': .62, 'le_y': -3.70, 'chord_line': .5, 'z': -.06, 'thick': .05, 'tip_chord': .42,
+            'planform': 'taper', 'round': .6},
+    'rudder': {'from': .0, 'to': .80, 'cut': .0, 'hinge': .2},
+    'prop': {'y': 1.36, 'radius': 1.31, 'blades': 2, 'chord': .24, 'pitch': 2.3, 'spinner_len': .09, 'spinner_r': .09},
+    'cowl': {'back': .80, 'front': 1.28, 'r': .51, 'open': .36}, 'engine': {'y': 1.08, 'r': .44, 'cyl': 9},
+    'pilot': {'y': -.62, 'z': .50},
+    'gear': {'fixed': True, 'track': 1.64, 'axle_y': .50, 'axle_z': -1.28, 'wheel_r': .38, 'wheel_w': .10, 'axle_wing': (1.28, .46, .12),
+             'legs': [(.34, .80, -.50), (.34, .16, -.50)], 'wires': [((.34, .80, -.50), (.70, .50, -1.26))]},
+    'tailskid': {'top': (0, -3.42, -.10), 'foot': (0, -3.85, -.54)},
+    'cannons': {'at': 'nose', 'x': .13, 'z': .50, 'from': -.12, 'to': .56, 'r': .014, 'jacket': .03},
+    # olive brushed on in streaks over pale blue, pale blue underneath, the 1917 cross on white-edged, a white rudder
+    'scheme': {'upper': 'streak', 'upper_col': (70, 82, 46), 'under_col': (150, 190, 196), 'streak_angle': 1.25, 'side_angle': 1.2,
+               'side_under_z': -.44, 'nose_y': .83, 'nose_col': (62, 72, 44), 'cockpit': (-.62, .28, .22), 'rib': .28,
+               'white': (232, 230, 222), 'black': (20, 20, 20),
+               'marks': [('wing_top', 0, 2.72, .92, 'pattee'), ('wing_bottom', 2, 2.10, .86, 'pattee'), ('side', -1.85, -.06, .58, 'pattee')],
+               'rudder': {'y': -3.66, 'z': -.08, 'cross': (-4.02, .34, .44, 'pattee')},
+               'swatches': {'cowl': (62, 72, 44), 'cover': (70, 82, 46), 'strut': (70, 82, 46), 'metal': (58, 56, 52)}},
+}
+
+# A Fokker D.VII: span 8.90 m, length 6.95 m. Thick wings that need no wires, the lower much the smaller, N-shaped struts
+# between them and a tripod under the upper; a car's radiator on a square nose, a small wing on the axle.
+FOKKER_D7 = {
+    'slug': 'fokker-d7', 'name': 'Fokker D.VII', 'span': 8.90, 'length': 6.95, 'seed': 1918, 'paint_y': (-5.45, 2.20),
+    'fuselage': [(1.68, .29, .40, -.38, 5.0), (1.45, .36, .44, -.46, 5.0), (.90, .41, .46, -.52, 5.0), (.20, .43, .47, -.54, 4.5),
+                 (-.55, .42, .47, -.54, 4.0), (-1.30, .38, .44, -.50, 4.0), (-2.20, .30, .38, -.40, 4.0), (-3.10, .21, .31, -.28, 4.0),
+                 (-4.00, .11, .25, -.14, 4.0), (-4.60, .03, .21, -.03, 4.0)],
+    'fuse_round': 4.0,
+    'wings': [_wing(8.90, 1.60, .58, .93, 0.0, thick=.14, camber=.03, ailerons={'from': 2.75, 'to': 4.30, 'cut': .74}, rnd=.10, tip=1.42),
+              _wing(6.95, 1.20, .10, -.47, 1.0, thick=.13, camber=.03, rnd=.10, tip=1.10)],
+    'struts': [{'a': ('wing', 1, 2.80, .16), 'b': ('wing', 0, 3.00, .14), 'w': .06}, {'a': ('wing', 1, 2.80, .66), 'b': ('wing', 0, 3.00, .58), 'w': .06},
+               {'a': ('wing', 1, 2.80, .66), 'b': ('wing', 0, 3.00, .14), 'w': .05, 't': .022},
+               {'a': (.39, 1.05, .30), 'b': ('wing', 0, .62, .14), 'w': .05}, {'a': (.41, .52, .44), 'b': ('wing', 0, .62, .14), 'w': .05},
+               {'a': (.42, -.05, .46), 'b': ('wing', 0, .62, .60), 'w': .05}],
+    'tailplane': {'half_span': 1.25, 'root_chord': 1.20, 'le_y': -3.80, 'chord_line': 1.0, 'z': .22, 'thick': .06, 'start': .0,
+                  'tip_chord': .52, 'planform': 'taper', 'round': .10},
+    'elevator': {'from': .06, 'to': 1.20, 'cut': .62},
+    'fin': {'height': .88, 'root_chord': 1.05, 'le_y': -4.05, 'chord_line': .85, 'z': .19, 'thick': .05, 'tip_chord': .50,
+            'planform': 'taper', 'round': .35},
+    'rudder': {'from': .0, 'to': .84, 'cut': .42},
+    'prop': {'y': 1.76, 'radius': 1.375, 'blades': 2, 'chord': .25, 'pitch': 2.8, 'spinner_len': .09, 'spinner_r': .10},
+    'faces': [{'y': 1.69, 'w': .50, 'h': .64, 'z': .02, 'colour': 'radiator'}],
+    'boxes': [{'at': (0, 1.02, .50), 'size': (.20, .98, .20), 'colour': 'metal'}],
+    'pipes': [{'a': (.14, 1.10, .50), 'b': (.50, .62, .42), 'r': .035, 'one': True}],
+    'canopy': [(-.14, .01, .10), (-.20, .16, .18), (-.25, .01, .17)],
+    'pilot': {'y': -.62, 'z': .55},
+    'gear': {'fixed': True, 'track': 1.80, 'axle_y': .55, 'axle_z': -1.30, 'wheel_r': .38, 'wheel_w': .10, 'axle_wing': (1.44, .50, .12),
+             'legs': [(.40, .92, -.50), (.41, .22, -.53)], 'wires': [((.40, .92, -.50), (.78, .55, -1.28))]},
+    'tailskid': {'top': (0, -4.18, -.10), 'foot': (0, -4.62, -.50)},
+    'cannons': {'at': 'nose', 'x': .14, 'z': .52, 'from': .0, 'to': .78, 'r': .014, 'jacket': .03},
+    # printed lozenge fabric, dark above and pale below, a grey-green metal nose, the straight cross of 1918, a white fin and rudder
+    'scheme': {'upper': 'lozenge', 'under': 'lozenge', 'cell': .21,
+               'upper_cols': [(52, 76, 60), (40, 56, 94), (96, 72, 106), (150, 124, 70), (88, 102, 72)],
+               'under_cols': [(196, 152, 162), (150, 182, 198), (212, 192, 132), (172, 152, 192), (162, 192, 152)],
+               'side_under_z': -.46, 'nose_y': .62, 'nose_col': (94, 108, 96), 'cockpit': (-.62, .30, .24), 'rib': .30, 'rib_shade': .84,
+               'white': (232, 230, 222), 'black': (20, 20, 20),
+               'marks': [('wing_top', 0, 3.30, 1.30, 'balken'), ('wing_bottom', 1, 2.55, 1.00, 'balken'), ('side', -2.10, -.04, .62, 'balken')],
+               'rudder': {'y': -4.08, 'z': .19, 'cross': (-4.80, .60, .42, 'balken')},
+               'swatches': {'cowl': (94, 108, 96), 'cover': (88, 102, 72), 'strut': (94, 108, 96), 'radiator': (60, 52, 40), 'metal': (64, 62, 58)}},
+}
+
+# ---------------------------------------------------------------- 1943-44
+# A North American P-51D: span 11.28 m, length 9.83 m. A straight tapered wing with square tips, a bubble canopy, the radiator's
+# scoop under the belly, a four-bladed propeller, wide wheels folding inward, three guns in each wing.
+P51D = {
+    'slug': 'north-american-p51d', 'name': 'North American P-51D Mustang', 'span': 11.28, 'length': 9.83, 'seed': 1944,
+    'markings': 'usaaf', 'paint_y': (-6.80, 3.75), 'roughness': .42,
+    'fuselage': [(2.72, .33, .35, -.37), (2.40, .39, .43, -.50), (1.80, .43, .50, -.62), (1.00, .44, .54, -.70), (.30, .44, .57, -.74),
+                 (-.40, .44, .57, -.76), (-1.20, .43, .54, -.74), (-2.00, .39, .50, -.66), (-2.90, .33, .46, -.52), (-3.80, .26, .43, -.38),
+                 (-4.70, .18, .41, -.24), (-5.50, .10, .39, -.12), (-6.05, .04, .37, -.03)],
+    'fuse_round': 2.5,
+    'wing': {'root_chord': 2.64, 'le_y': .75, 'chord_line': .32, 'z': -.52, 'dihedral': 5.0, 'washout': -1.5,
+             'thick_root': .15, 'thick_tip': .11, 'camber': .015, 'start': .35, 'tip_chord': 1.27, 'planform': 'taper', 'round': .06},
+    'ailerons': {'from': 3.45, 'to': 5.35, 'cut': .78},
+    'flaps': {'from': .50, 'to': 3.40, 'cut': .78},
+    'tailplane': {'half_span': 2.00, 'root_chord': 1.25, 'le_y': -5.05, 'chord_line': .35, 'z': .40, 'thick': .10,
+                  'start': .05, 'tip_chord': .62, 'planform': 'taper', 'round': .10},
+    'elevator': {'from': .10, 'to': 1.90, 'cut': .62},
+    'fin': {'height': 1.55, 'root_chord': 1.46, 'le_y': -4.95, 'chord_line': .55, 'z': .34, 'thick': .10, 'tip_chord': .62,
+            'planform': 'taper', 'round': .16},
+    'rudder': {'from': .05, 'to': 1.48, 'cut': .58},
+    'prop': {'y': 2.75, 'radius': 1.70, 'blades': 4, 'chord': .30, 'pitch': 3.4, 'spinner_len': .67, 'spinner_r': .35},
+    'canopy': [(.64, .02, .24), (.42, .25, .31), (.10, .40, .35), (-.35, .47, .37), (-.85, .45, .36), (-1.30, .33, .30), (-1.62, .15, .18), (-1.80, .02, .05)],
+    'canopy_round': .82,
+    'gear': {'track': 3.60, 'top_x': 1.80, 'top': (.50, -.40), 'wheel_y': .62, 'wheel_z': -1.72, 'wheel_r': .34, 'wheel_w': .18, 'fold': 'in'},
+    'tailwheel': {'y': -5.15, 'z': -.74, 'r': .16},
+    'scoop': {'at': (0, -1.50, -.90), 'size': (.54, 2.30, .40), 'taper': .68},
+    'exhausts': {'x': .40, 'z': .12, 'from': 1.25, 'to': 2.35, 'count': 6},
+    'cannons': {'xs': [2.35, 2.55, 2.75], 'len': [.10, .08, .06], 'r': .022},
+    # bare metal, an olive strip before the windscreen, invasion stripes, the star and bar, a red nose
+    'paint': {'metal': (172, 176, 180), 'olive': (66, 70, 46), 'white': (234, 234, 230), 'black': (22, 22, 24), 'blue': (30, 44, 84),
+              'nose': (172, 40, 36), 'spinner': (172, 40, 36), 'yellow': (226, 182, 40)},
+    'roundels': {'upper': (4.20, .48), 'lower': (4.20, .48), 'side': (-2.72, -.06, .40), 'wing_stripes': 1.60, 'fuse_stripes': -2.40,
+                 'antiglare': (.62, 2.40, .30, .40), 'nose_y': 2.40, 'fin_z': .52},
+}
+
+# A Focke-Wulf Fw 190A-8: span 10.51 m, length 9.00 m. A big round cowl with a cooling fan behind the spinner, a short tapered
+# wing, a low blown canopy, a tall fin, long wheels folding inward, two cannon in each wing.
+FW190A8 = {
+    'slug': 'focke-wulf-fw190a8', 'name': 'Focke-Wulf Fw 190A-8', 'span': 10.51, 'length': 9.00, 'seed': 1944,
+    'markings': 'luftwaffe', 'paint_y': (-6.55, 3.15),
+    'fuselage': [(2.38, .56, .56, -.58), (2.22, .65, .65, -.67), (1.60, .66, .66, -.68), (1.05, .64, .66, -.70), (.50, .55, .63, -.70),
+                 (-.10, .47, .59, -.68), (-.80, .44, .57, -.62), (-1.60, .39, .53, -.54), (-2.50, .32, .48, -.44), (-3.40, .25, .44, -.33),
+                 (-4.30, .18, .41, -.22), (-5.10, .11, .39, -.12), (-5.70, .04, .37, -.03)],
+    'fuse_round': 2.2,
+    'wing': {'root_chord': 2.29, 'le_y': .68, 'chord_line': .28, 'z': -.52, 'dihedral': 5.5, 'washout': -2.0,
+             'thick_root': .15, 'thick_tip': .09, 'camber': .015, 'start': .40, 'tip_chord': 1.20, 'planform': 'taper', 'round': .10},
+    'ailerons': {'from': 3.10, 'to': 5.00, 'cut': .78},
+    'flaps': {'from': .55, 'to': 3.05, 'cut': .80},
+    'tailplane': {'half_span': 1.825, 'root_chord': 1.20, 'le_y': -4.72, 'chord_line': .30, 'z': .43, 'thick': .10,
+                  'start': .05, 'tip_chord': .60, 'planform': 'taper', 'round': .12},
+    'elevator': {'from': .10, 'to': 1.72, 'cut': .62},
+    'fin': {'height': 1.50, 'root_chord': 1.40, 'le_y': -4.80, 'chord_line': .60, 'z': .34, 'thick': .10, 'tip_chord': .68,
+            'planform': 'taper', 'round': .15},
+    'rudder': {'from': .05, 'to': 1.42, 'cut': .58},
+    'prop': {'y': 2.40, 'radius': 1.65, 'blades': 3, 'chord': .36, 'pitch': 3.3, 'spinner_len': .40, 'spinner_r': .29},
+    'cowl': {'back': 2.05, 'front': 2.42, 'r': .665, 'open': .52, 'z': -.01, 'paint': 'auto'},
+    'faces': [{'y': 2.30, 'r': .53, 'z': -.01, 'colour': 'black'}],
+    'canopy': [(.42, .02, .24), (.16, .25, .31), (-.30, .35, .33), (-.85, .33, .31), (-1.35, .23, .25), (-1.80, .09, .13), (-2.05, .01, .04)],
+    'canopy_round': .88,
+    'gear': {'track': 3.50, 'top_x': 1.75, 'top': (.52, -.40), 'wheel_y': .80, 'wheel_z': -1.84, 'wheel_r': .35, 'wheel_w': .17, 'fold': 'in'},
+    'tailwheel': {'y': -4.95, 'z': -.80, 'r': .18},
+    'stain': {'from': 1.00, 'z': -.08},
+    'cannons': {'xs': [.85, 2.40], 'len': [.48, .22], 'r': .026},
+    # RLM 74 and 75 greys above, 76 pale blue below and mottled up the sides, yellow under the cowl, a black-green spinner
+    'paint': {'upper_a': (78, 84, 84), 'upper_b': (102, 100, 108), 'under': (164, 176, 180), 'yellow': (226, 180, 30),
+              'white': (230, 230, 226), 'black': (20, 20, 20), 'spinner': (34, 38, 34), 'demarcation_z': -.02, 'spine_z': .50},
+    'roundels': {'upper': (3.75, 1.00), 'lower': (3.65, 1.00), 'side': (-2.45, -.02, .80), 'band_y': None, 'nose_y': 1.05,
+                 'nose_under': True, 'nose_z': -.30, 'nose_w': .70, 'tips': False},
+}
+
+# ------------------------------------------------------------------ shapes
+def naca(x, t, m=0.0, p=0.4):
+    """a NACA 4-digit section at chord position x (0..1): (upper z, lower z)"""
+    yt = 5*t*(.2969*math.sqrt(max(x, 0)) - .1260*x - .3516*x*x + .2843*x**3 - .1036*x**4)
+    yc = (m/p/p*(2*p*x - x*x)) if x < p else (m/(1-p)/(1-p)*((1-2*p) + 2*p*x - x*x)) if m else 0
+    return yc + yt, yc - yt
+
+def section(t, m, a, b, n):
+    """an airfoil's outline from chord a to chord b (0..1), as [(x, z)], round the top then the bottom"""
+    xs = [a + (b-a)*(1-math.cos(math.pi*i/(n-1)))/2 for i in range(n)]
+    up = [(x, naca(x, t, m)[0]) for x in reversed(xs)]
+    lo = [(x, naca(x, t, m)[1]) for x in (xs[1:] if a == 0 else xs)]
+    return up + lo
+
+def loft(name, loops, caps=True):
+    """a closed solid through rings of points, all rings the same length"""
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    rings = [[bm.verts.new(Vector(p)) for p in loop] for loop in loops]
+    n = len(rings[0])
+    for i in range(len(rings)-1):
+        for j in range(n):
+            q = (rings[i][j], rings[i][(j+1) % n], rings[i+1][(j+1) % n], rings[i+1][j])
+            if len({v.co.to_tuple(5) for v in q}) >= 3:
+                try: bm.faces.new(q)
+                except ValueError: pass
+    if caps:
+        for r in (rings[0], rings[-1]):
+            try: bm.faces.new(r)
+            except ValueError: pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me); COL.objects.link(ob); return ob
+
+def cylinder(name, p0, p1, r, seg=16, r1=None):
+    p0, p1 = Vector(p0), Vector(p1); ax = (p1-p0).normalized()
+    u = ax.cross(Vector((0, 0, 1)) if abs(ax.z) < .9 else Vector((1, 0, 0))).normalized(); v = ax.cross(u)
+    rr = r1 if r1 is not None else r
+    loops = [[p0 + (u*math.cos(a) + v*math.sin(a))*r for a in (2*math.pi*k/seg for k in range(seg))],
+             [p1 + (u*math.cos(a) + v*math.sin(a))*rr for a in (2*math.pi*k/seg for k in range(seg))]]
+    return loft(name, loops)
+
+def box(name, c, size, taper=1.0):
+    (x, y, z), (w, l, h) = c, size
+    ring = lambda yy, k: [(x-w/2*k, yy, z-h/2*k), (x+w/2*k, yy, z-h/2*k), (x+w/2*k, yy, z+h/2*k), (x-w/2*k, yy, z+h/2*k)]
+    return loft(name, [ring(y+l/2, taper), ring(y+l*.3, 1), ring(y-l*.3, 1), ring(y-l/2, taper)])
+
+def ellipse_chord(root, s, half, tip):
+    return max(tip, root*math.sqrt(max(0.0, 1-(s/half)**2)))
+
+def chord_of(W, s, half):
+    """the chord at span s: an ellipse (the Spitfire's wing), or a straight taper whose tip is rounded off ('taper', the 109's)"""
+    if W.get('planform') == 'taper':
+        c = W['root_chord'] + (W['tip_chord']-W['root_chord'])*min(1.0, s/half)
+        r0 = half*(1-W.get('round', .12))
+        if s > r0: k = (s-r0)/(half-r0); c *= math.sqrt(max(0.0, 1-k*k))
+        return max(c, .04)
+    return ellipse_chord(W['root_chord'], s, half, W['tip_chord'])
+
+def tiers_of(S):
+    """the wings, top to bottom, each with its own span, ailerons and flaps (a monoplane has the one)"""
+    if 'wings' in S: return S['wings']
+    W = dict(S['wing']); W.setdefault('span', S['span']); W['ailerons'] = S.get('ailerons'); W['flaps'] = S.get('flaps'); return [W]
+
+def surface(S, kind, side, a, b, s0, s1, steps, W=None):
+    """rings for a lifting surface between span s0 and s1, chord a..b. kind: 'wing', 'tail' or 'fin'. W: which wing, of several"""
+    if W is None: W = S['wing'] if kind == 'wing' else S['tailplane'] if kind == 'tail' else S['fin']
+    half = W.get('span', S['span'])/2 if kind == 'wing' else W['half_span'] if kind == 'tail' else W['height']
+    loops = []
+    for i in range(steps):
+        s = s0 + (s1-s0)*i/(steps-1)
+        c = chord_of(W, s, half)
+        line_y = W['le_y'] - W['chord_line']*W['root_chord']           # the straight chord line
+        le = line_y + W['chord_line']*c
+        if kind == 'wing':
+            t = W['thick_root'] + (W['thick_tip']-W['thick_root'])*s/half; m = W['camber']
+            z0 = W['z'] + s*math.tan(math.radians(W['dihedral'])); tw = math.radians(W['washout']*s/half)
+        else:
+            t = W['thick']; m = 0.0; z0 = W['z']; tw = 0.0
+        pts = []
+        for x, z in section(t, m, a, b, 22 if kind == 'wing' else 16):
+            yy, zz = le - x*c, z*c
+            py = le - W['chord_line']*c                                   # twist about the chord line
+            dy, dz = yy-py, zz
+            yy, zz = py + dy*math.cos(tw) - dz*math.sin(tw), dy*math.sin(tw) + dz*math.cos(tw)
+            if kind == 'fin': pts.append((zz, yy, W['z'] + s))
+            else: pts.append((side*s, yy, z0 + zz))
+        loops.append(pts)
+    return loops
+
+def hinge(S, kind, side, cut, s0, s1, W=None):
+    """the hinge line of a control surface: two points at chord 'cut' on the mean line"""
+    def at(s):
+        r = surface(S, kind, side, cut, cut+.001, s, s+.001, 2, W)[0]
+        p = Vector(r[0]); q = Vector(r[len(r)//2]); return (p+q)/2
+    return at(s0), at(s1)
+
+def pivot(ob, origin, xaxis, zhint=(0, 0, 1)):
+    """put the object's origin on its hinge, its X axis along the hinge (the engine turns a part about its X axis)"""
+    X = Vector(xaxis).normalized(); Z = Vector(zhint); Z = (Z - X*Z.dot(X)).normalized(); Y = Z.cross(X)
+    M = Matrix(((X.x, Y.x, Z.x, origin[0]), (X.y, Y.y, Z.y, origin[1]), (X.z, Y.z, Z.z, origin[2]), (0, 0, 0, 1)))
+    ob.data.transform(M.inverted() @ ob.matrix_world); ob.matrix_world = M
+
+def wing_point(S, P, side=1):
+    """a strut's end: (x, y, z) as it is (x to the side asked), or ('wing', which, span, chord 0..1), a place on that wing's mean line"""
+    if P[0] != 'wing': return Vector((side*P[0], P[1], P[2]))
+    W = tiers_of(S)[P[1]]; r = surface(S, 'wing', side, P[3], P[3]+.001, P[2], P[2]+.001, 2, W)[0]
+    return (Vector(r[0]) + Vector(r[len(r)//2]))/2
+
+def strut(name, p0, p1, w, t, n=8):
+    """a strut or a wire from p0 to p1: a lens-shaped section, w along the flight and t across"""
+    p0, p1 = Vector(p0), Vector(p1); ax = (p1-p0).normalized()
+    fore = Vector((0, 1, 0)); fore = fore - ax*fore.dot(ax)
+    fore = fore.normalized() if fore.length > 1e-4 else Vector((0, 0, 1)); side = ax.cross(fore)
+    ring = lambda p: [p + fore*(w/2*math.cos(2*math.pi*k/n)) + side*(t/2*math.sin(2*math.pi*k/n)) for k in range(n)]
+    return loft(name, [ring(p0), ring(p1)])
+
+def revolve(name, prof, zc=0.0, seg=28, caps=False):
+    """a shape turned about the thrust line: prof is [(y, radius)]"""
+    return loft(name, [[(r*math.cos(2*math.pi*k/seg), y, zc + r*math.sin(2*math.pi*k/seg)) for k in range(seg)] for y, r in prof], caps)
+
+def join(name, obs):
+    obs = [o for o in obs if o]
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in obs: o.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); obs[0].name = name; obs[0].data.name = name
+    return obs[0]
+
+# ------------------------------------------------------------------ the paint
+SZ = 2048
+def regions(S):
+    """how the paint is laid out. One wing: the plan from above and from below, half the width each, and the side under them.
+    Several wings: the body's plan above and below in a narrow column each, and to their right a strip for each wing's top and
+    another for its underside, so every wing has paint of its own."""
+    span, L = S['span'], S['length']
+    y0, y1 = S.get('paint_y', (-6.4, 3.7))
+    R = {'y0': y0, 'y1': y1, 'z0': -1.2, 'z1': 1.8}
+    if 'wings' in S:
+        T = S['wings']; R['kp'] = .5/(y1-y0); R['kw'] = .5/(max(W['span'] for W in T)+.3); R['sh'] = .5/(2*len(T))
+        R['mid'] = [W['le_y'] - .5*W['root_chord'] for W in T]
+    else: R['k'] = .5/max(span+.6, y1-y0)
+    return R
+
+def uv_of(S, R, p, n, mode):
+    """where a point falls in the paint: 'top' / 'bottom' seen from above / below, 'side' from the side, or a swatch"""
+    if isinstance(mode, tuple): return mode
+    if mode.startswith('tier:'):                                    # one wing of several: its own strip, top or underside
+        i = int(mode[5:]); j = 2*i + (0 if n.z >= 0 else 1)
+        return (.75 + p.x*R['kw'], .5 + (j+.5)*R['sh'] + (p.y-R['mid'][i])*R['kw'])
+    if mode == 'wing': mode = 'top' if n.z >= 0 else 'bottom'
+    if mode == 'auto': mode = 'top' if n.z > .55 else 'bottom' if n.z < -.55 else 'side'
+    if mode in ('top', 'bottom') and 'kp' in R:
+        return ((.125 if mode == 'top' else .375) + max(-.12, min(.12, p.x*R['kp'])), .5 + (p.y-R['y0'])*R['kp'])
+    if mode in ('top', 'bottom'):
+        u = .25 + p.x*R['k']; v = .5 + (p.y-R['y0'])*R['k']
+        return (u + (.5 if mode == 'bottom' else 0), v)
+    u = (R['y1']-p.y)/(R['y1']-R['y0']); v = .2 + (p.z-R['z0'])/(R['z1']-R['z0'])*.3
+    return (u, v)
+
+SWATCH = {'glass': (.05, .1), 'black': (.15, .1), 'tyre': (.25, .1), 'metal': (.35, .1), 'spinner': (.45, .1), 'inside': (.55, .1)}
+# a plane of several wings has more plain colours: two rows of them
+SWATCH2 = {k: (.05 + .1*(i % 10), .15 if i < 10 else .05) for i, k in enumerate(
+    ['glass', 'black', 'tyre', 'metal', 'spinner', 'inside', 'wood', 'wire', 'cowl', 'cover', 'leather', 'radiator', 'strut', 'skin'])}
+def swatches(S): return SWATCH2 if 'wings' in S else SWATCH
+
+def unwrap(S, R, ob, mode):
+    me = ob.data
+    uvl = me.uv_layers.new(name='UVMap') if not me.uv_layers else me.uv_layers[0]
+    mw = ob.matrix_world; nm = mw.to_3x3().inverted().transposed()
+    for f in me.polygons:
+        n = (nm @ f.normal).normalized()
+        for li in f.loop_indices:
+            p = mw @ me.vertices[me.loops[li].vertex_index].co
+            if mode == 'prop':
+                r = Vector((p.x, 0, p.z)).length
+                uvl.data[li].uv = (.6 + .39*min(1, r/S['prop']['radius']), .05) if r > S['prop']['spinner_r']*1.05 else swatches(S)['spinner']
+            else:
+                uvl.data[li].uv = uv_of(S, R, p, n, mode)
+
+def paint(S, R):
+    import numpy as np
+    if 'wings' in S: return paint_tiers(S, R)
+    if S.get('markings') == 'usaaf': return paint_us(S, R)
+    rnd = np.random.default_rng(S['seed']); P = S['paint']; RO = S['roundels']
+    img = np.zeros((SZ, SZ, 3), np.float32)
+    c = lambda k: np.array(P[k], np.float32)/255
+    def smooth_noise(h, w, cells, seed):
+        g = np.random.default_rng(seed).standard_normal((cells, cells)).astype(np.float32)
+        ys = np.linspace(0, cells-1.001, h); xs = np.linspace(0, cells-1.001, w)
+        y0 = ys.astype(int); x0 = xs.astype(int); fy = (ys-y0)[:, None]; fx = (xs-x0)[None, :]
+        fy = fy*fy*(3-2*fy); fx = fx*fx*(3-2*fx)
+        a = g[y0][:, x0]; b = g[y0][:, x0+1]; cc = g[y0+1][:, x0]; d = g[y0+1][:, x0+1]
+        return (a*(1-fx)+b*fx)*(1-fy) + (cc*(1-fx)+d*fx)*fy
+    # pixel <-> world for each region (rows from the bottom: v up)
+    H = SZ
+    def plan_xy(u0):
+        us = (np.arange(SZ//2)+.5)/SZ + u0; vs = .5 + (np.arange(SZ//2)+.5)/SZ
+        X = (us - u0 - .25)/R['k']; Y = (vs - .5)/R['k'] + R['y0']; return np.meshgrid(X, Y)
+    def side_yz():
+        us = (np.arange(SZ)+.5)/SZ; vs = .2 + (np.arange(int(SZ*.3))+.5)/SZ
+        Y = R['y1'] - us*(R['y1']-R['y0']); Z = R['z0'] + (vs-.2)/.3*(R['z1']-R['z0']); return np.meshgrid(Y, Z)
+    def put(u0, v0, block):                    # block rows run from v0 upward
+        r0 = int(v0*SZ); c0 = int(u0*SZ); img[r0:r0+block.shape[0], c0:c0+block.shape[1]] = block
+    def camo(shape, seed, cells):
+        nz = smooth_noise(shape[0], shape[1], cells, seed)
+        m = (nz > 0)[..., None]; return np.where(m, c('upper_a'), c('upper_b'))
+    def disc(X, Y, cx, cy, rings):
+        out = None; d = np.hypot(X-cx, Y-cy)
+        for r, col in rings:
+            mk = d <= r
+            out = (mk, col) if out is None else out
+            yield mk, col
+    def balkenkreuz(blk, X, Y, cx, cy, size, white_only=False):
+        """the straight-armed cross: black arms a fifth of its size wide, edged in white"""
+        dx, dy = abs(X-cx), abs(Y-cy); h = size/2; a = size*.1; e = size*.06
+        outer = ((dx <= h) & (dy <= a+e)) | ((dy <= h) & (dx <= a+e))
+        inner = ((dx <= h-e) & (dy <= a)) | ((dy <= h-e) & (dx <= a))
+        blk[outer] = c('white'); blk[inner] = c('black') if 'black' in P else np.array((18, 18, 18), np.float32)/255
+    if S.get('markings') == 'luftwaffe': return paint_lw(S, R, img, c, smooth_noise, plan_xy, side_yz, put, camo, balkenkreuz, rnd)
+    roundel = lambda D, kind: {'B': [(D/2, c('blue')), (D/2*.4, c('red'))],
+                               'C': [(D/2, c('blue')), (D/2*.66, c('white')), (D/2*.38, c('red'))],
+                               'C1': [(D/2, c('yellow')), (D/2*.89, c('blue')), (D/2*.6, c('white')), (D/2*.33, c('red'))]}[kind]
+    W = S['wing']; half = S['span']/2
+    le_y = lambda s: (W['le_y'] - W['chord_line']*W['root_chord']) + W['chord_line']*chord_of(W, s, half)
+    # top
+    X, Y = plan_xy(0); blk = camo(X.shape, S['seed'], 6)
+    band = (Y < RO['band_y'][1]) & (Y > RO['band_y'][0]) & (abs(X) < .5); blk[band] = c('band')
+    for sgn in (-1, 1):
+        for r, col in roundel(RO['upper'][1], 'B'):
+            s = RO['upper'][0]; cy = le_y(s) - .5*chord_of(W, s, half)
+            blk[np.hypot(X-sgn*s, Y-cy) <= r] = col
+    le = np.vectorize(le_y)(np.clip(abs(X), 0, half)); a0, a1 = RO['le_yellow']
+    blk[(abs(X) > a0) & (abs(X) < a1) & (Y > le-.10) & (Y < le+.05)] = c('yellow')
+    put(0, .5, blk)
+    # bottom
+    X, Y = plan_xy(.5); blk = np.broadcast_to(c('under'), X.shape+(3,)).copy()
+    for sgn in (-1, 1):
+        for r, col in roundel(RO['lower'][1], 'C'):
+            s = RO['lower'][0]; cy = le_y(s) - .5*chord_of(W, s, half)
+            blk[np.hypot(X-sgn*s, Y-cy) <= r] = col
+    blk[(abs(X) > a0) & (abs(X) < a1) & (Y > le-.06) & (Y < le+.05)] = c('yellow')
+    put(.5, .5, blk)
+    # side
+    Y, Z = side_yz(); blk = camo(Y.shape, S['seed']+1, 5)
+    wav = .035*smooth_noise(1, Y.shape[1], 12, S['seed']+2)[0][None, :]
+    blk[Z < P['demarcation_z'] + wav] = c('under')
+    blk[(Y < RO['band_y'][1]) & (Y > RO['band_y'][0])] = c('band')
+    for r, col in roundel(RO['side'][2], 'C1'): blk[np.hypot(Y-RO['side'][0], Z-RO['side'][1]) <= r] = col
+    f0, f1, z0, z1 = RO['fin_flash']; fz = (Z > z0) & (Z < z1); w = f0-f1
+    blk[fz & (Y < f0) & (Y > f0-w*11/24)] = c('red'); blk[fz & (Y <= f0-w*11/24) & (Y > f0-w*13/24)] = c('white'); blk[fz & (Y <= f0-w*13/24) & (Y > f1)] = c('blue')
+    ex = S['exhausts']; stain = (Y < ex['from']) & (Y > ex['from']-1.6) & (abs(Z-ex['z']) < .14)
+    blk[stain] *= (.55 + .45*np.clip((ex['from']-Y[stain])/1.6, 0, 1))[:, None]
+    for py in np.arange(-5.0, 2.6, .55): blk[abs(Y-py) < .006] *= .8                      # panel lines
+    put(0, .2, blk)
+    # swatches
+    sw = {'glass': (150, 175, 190), 'black': (24, 24, 24), 'tyre': (30, 30, 30), 'metal': (70, 62, 56),
+          'spinner': P['spinner'], 'inside': (88, 98, 84)}
+    for k, (u, v) in SWATCH.items(): img[0:int(.2*SZ), int((u-.05)*SZ):int((u+.05)*SZ)] = np.array(sw[k], np.float32)/255
+    strip = np.zeros((int(.1*SZ), int(.4*SZ), 3), np.float32); strip[:] = np.array(sw['black'], np.float32)/255
+    strip[:, int(strip.shape[1]*.89):] = c('yellow'); put(.6, 0, strip)
+    # weathering: a little unevenness everywhere, a little wear at the top of the paint
+    img *= (1 + .05*smooth_noise(SZ, SZ, 64, S['seed']+3))[..., None]
+    img *= (1 + .03*rnd.standard_normal((SZ, SZ)).astype(np.float32))[..., None]
+    img = np.clip(img, 0, 1)
+    rgba = np.concatenate([img, np.ones((SZ, SZ, 1), np.float32)], axis=2)       # an 8-bit picture: its pixels are sRGB as they are
+    im = bpy.data.images.get(S['slug']+'-paint') or bpy.data.images.new(S['slug']+'-paint', SZ, SZ)
+    im.pixels.foreach_set(rgba.ravel()); im.update(); return im, img
+
+def paint_lw(S, R, img, c, smooth_noise, plan_xy, side_yz, put, camo, cross, rnd):
+    """a German day fighter of 1943-44: RLM 74 and 75 greys above, RLM 76 pale blue below and up the sides with a mottle of the
+    greys over it, a yellow nose and a yellow band, the crosses on the wings and the fuselage"""
+    import numpy as np
+    P = S['paint']; RO = S['roundels']; W = S['wing']; half = S['span']/2
+    le_y = lambda s: (W['le_y'] - W['chord_line']*W['root_chord']) + W['chord_line']*chord_of(W, s, half)
+    mid = lambda s: le_y(s) - .5*chord_of(W, s, half)
+    # top: the two greys in a hard-edged pattern
+    X, Y = plan_xy(0); nz = smooth_noise(X.shape[0], X.shape[1], 9, S['seed'])
+    blk = np.where((nz > .05)[..., None], c('upper_a'), c('upper_b'))
+    band = RO.get('band_y'); under_only = RO.get('nose_under'); nw = RO.get('nose_w', .5)
+    if band: blk[(Y < band[1]) & (Y > band[0]) & (abs(X) < .45)] = c('yellow')
+    if not under_only: blk[(Y > RO['nose_y']) & (abs(X) < nw)] = c('yellow')
+    for sgn in (-1, 1): s = RO['upper'][0]; cross(blk, X, Y, sgn*s, mid(s), RO['upper'][1])
+    put(0, .5, blk)
+    # underneath: pale blue, the crosses, yellow under the nose and the wing tips
+    X, Y = plan_xy(.5); blk = np.broadcast_to(c('under'), X.shape+(3,)).copy()
+    if RO.get('tips', True): blk[(abs(X) > half-.55)] = c('yellow')
+    blk[(Y > RO['nose_y']) & (abs(X) < nw)] = c('yellow')
+    if band: blk[(Y < band[1]) & (Y > band[0]) & (abs(X) < .45)] = c('yellow')
+    for sgn in (-1, 1): s = RO['lower'][0]; cross(blk, X, Y, sgn*s, mid(s), RO['lower'][1])
+    put(.5, .5, blk)
+    # the sides: pale blue, a soft mottle of the greys growing towards the spine, grey on top
+    Y, Z = side_yz(); blk = np.broadcast_to(c('under'), Y.shape+(3,)).copy()
+    m1 = smooth_noise(Y.shape[0], Y.shape[1], 34, S['seed']+5); m2 = smooth_noise(Y.shape[0], Y.shape[1], 26, S['seed']+6)
+    up = np.clip((Z - P['demarcation_z'])/.5, 0, 1)
+    blk[(m1 > 1.1 - up*1.4)] = c('upper_a'); blk[(m2 > 1.3 - up*1.4) & (m1 <= 1.1 - up*1.4)] = c('upper_b')
+    blk[Z > P['spine_z']] = c('upper_a')
+    if band: blk[(Y < band[1]) & (Y > band[0])] = c('yellow')
+    blk[(Y > RO['nose_y']) & ((Z < RO.get('nose_z', 0)) if under_only else True)] = c('yellow')
+    cross(blk, Y, Z, RO['side'][0], RO['side'][1], RO['side'][2])
+    ex = S.get('exhausts') or S.get('stain')                           # the exhaust's soot, back along the side
+    if ex:
+        stain = (Y < ex['from']) & (Y > ex['from']-1.4) & (abs(Z-ex['z']) < .12)
+        blk[stain] *= (.55 + .45*np.clip((ex['from']-Y[stain])/1.4, 0, 1))[:, None]
+    for py in np.arange(-5.0, 2.4, .5): blk[abs(Y-py) < .006] *= .8                       # panel lines
+    put(0, .2, blk)
+    sw = {'glass': (150, 175, 190), 'black': (22, 22, 22), 'tyre': (30, 30, 30), 'metal': (66, 62, 58),
+          'spinner': P['spinner'], 'inside': (70, 74, 76)}
+    for k, (u, v) in SWATCH.items(): img[0:int(.2*SZ), int((u-.05)*SZ):int((u+.05)*SZ)] = np.array(sw[k], np.float32)/255
+    strip = np.zeros((int(.1*SZ), int(.4*SZ), 3), np.float32); strip[:] = np.array((34, 34, 30), np.float32)/255; put(.6, 0, strip)   # black-green blades (RLM 70)
+    img *= (1 + .05*smooth_noise(SZ, SZ, 64, S['seed']+3))[..., None]
+    img *= (1 + .03*rnd.standard_normal((SZ, SZ)).astype(np.float32))[..., None]
+    img = np.clip(img, 0, 1)
+    rgba = np.concatenate([img, np.ones((SZ, SZ, 1), np.float32)], axis=2)
+    im = bpy.data.images.get(S['slug']+'-paint') or bpy.data.images.new(S['slug']+'-paint', SZ, SZ)
+    im.pixels.foreach_set(rgba.ravel()); im.update(); return im, img
+
+# ---------- paint for the newer planes: helpers that work in metres, whatever the layout ----------
+def _noise(h, w, cells, seed):
+    import numpy as np
+    g = np.random.default_rng(seed).standard_normal((cells+1, cells+1)).astype(np.float32)
+    ys = np.linspace(0, cells-.001, h); xs = np.linspace(0, cells-.001, w)
+    y0 = ys.astype(int); x0 = xs.astype(int); fy = (ys-y0)[:, None]; fx = (xs-x0)[None, :]
+    fy = fy*fy*(3-2*fy); fx = fx*fx*(3-2*fx)
+    return (g[y0][:, x0]*(1-fx) + g[y0][:, x0+1]*fx)*(1-fy) + (g[y0+1][:, x0]*(1-fx) + g[y0+1][:, x0+1]*fx)*fy
+
+def _col(c):
+    import numpy as np
+    return np.array(c, np.float32)/255
+
+def _rings(blk, U, V, cu, cv, D, cols):
+    """a roundel: rings from the outside in, cols = [(share of the diameter, colour)]"""
+    import numpy as np
+    d = np.hypot(U-cu, V-cv)
+    for k, col in cols: blk[d <= D/2*k] = _col(col)
+
+def _pattee(blk, U, V, cu, cv, size, black, white):
+    """the 1917 cross: four arms widening in a curve to their ends, with a narrow white border"""
+    import numpy as np
+    du, dv = abs(U-cu), abs(V-cv)
+    def shape(h, a0, a1):
+        wv = a0 + (a1-a0)*np.clip(dv/h, 0, 1)**2; wu = a0 + (a1-a0)*np.clip(du/h, 0, 1)**2
+        return ((dv <= h) & (du <= wv)) | ((du <= h) & (dv <= wu))
+    e = size*.045
+    blk[shape(size/2+e, size*.07+e, size*.30+e)] = _col(white); blk[shape(size/2, size*.07, size*.30)] = _col(black)
+
+def _balken(blk, U, V, cu, cv, size, black, white, arm=.075):
+    """the 1918 cross: straight narrow arms edged in white"""
+    du, dv = abs(U-cu), abs(V-cv); h = size/2; a = size*arm; e = size*.04
+    blk[((du <= h) & (dv <= a+e)) | ((dv <= h) & (du <= a+e))] = _col(white)
+    blk[((du <= h) & (dv <= a)) | ((dv <= h) & (du <= a))] = _col(black)
+
+def _star(blk, U, V, cu, cv, r, blue, white):
+    """the American star of 1943-45: a white star on a blue disc, a white bar each side, a blue edge round it all; V is up"""
+    import numpy as np
+    du, dv = U-cu, V-cv; d = np.hypot(du, dv); e = r*.125
+    bar = (abs(du) <= 2*r) & (dv <= r*.25) & (dv >= -r*.25)
+    blk[(d <= r+e) | ((abs(du) <= 2*r+e) & (dv <= r*.25+e) & (dv >= -r*.25-e))] = _col(blue)
+    blk[bar] = _col(white); blk[d <= r] = _col(blue)
+    th = np.abs(np.mod(np.arctan2(du, dv), 2*math.pi/5)); th = np.minimum(th, 2*math.pi/5-th); ri = r*.382; a = math.pi/5
+    blk[d <= r*ri*math.sin(a)/(r*np.sin(th) + ri*np.sin(a-th) + 1e-9)] = _col(white)
+
+def _lozenge(X, Y, cols, cell, seed):
+    """printed lozenge fabric: many-sided patches a hand across, in a few colours, no two alike side by side"""
+    import numpy as np
+    gx, gy = X/cell, Y/(cell*.8); i0 = np.floor(gx); j0 = np.floor(gy); best = np.full(X.shape, 1e9, np.float32); idx = np.zeros(X.shape, np.int32)
+    h = lambda i, j, k: np.mod(np.sin(i*127.1 + j*311.7 + k*74.7 + seed)*43758.5453, 1.0)
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            i, j = i0+di, j0+dj; px = i + .5 + .5*(h(i, j, 1)-.5) + .5*np.mod(j, 2); py = j + .5 + .5*(h(i, j, 2)-.5)
+            d = (gx-px)**2 + (gy-py)**2; m = d < best; best[m] = d[m]; idx[m] = np.mod(i + 2*j, len(cols)).astype(np.int32)[m]
+    return np.stack([_col(c) for c in cols])[idx]
+
+def _streaks(X, Y, ang, over, under, seed, cover=.84):
+    """paint brushed on in streaks over a paler ground, as Fokker's shop did: the ground shows through between the strokes"""
+    import numpy as np
+    t = X*math.cos(ang) + Y*math.sin(ang); u = -X*math.sin(ang) + Y*math.cos(ang)
+    g = np.random.default_rng(seed).standard_normal(4096).astype(np.float32); g = np.convolve(g, np.ones(3)/3, 'same')
+    i = np.mod(np.floor(t/.022), 4096).astype(np.int32); g2 = np.random.default_rng(seed+1).standard_normal(4096).astype(np.float32)
+    j = np.mod(np.floor(t/.11) + np.floor(u/1.7)*37, 4096).astype(np.int32)
+    k = np.clip(cover + .36*g[i] + .16*g2[j], 0, 1)[..., None]
+    return _col(under)*(1-k) + _col(over)*k
+
+def _blotches(shape, cols, seed, cells=7):
+    """the French five-colour scheme: big soft-edged patches"""
+    import numpy as np
+    a = _noise(shape[0], shape[1], cells, seed); b = _noise(shape[0], shape[1], cells+2, seed+11)
+    idx = np.where(a > .45, 0, np.where(a < -.5, 1, np.where(b > .25, 2, np.where(b < -.75, 4, 3))))
+    return np.stack([_col(c) for c in cols])[idx]
+
+def _finish(S, img):
+    import numpy as np
+    rnd = np.random.default_rng(S['seed'])
+    img *= (1 + .05*_noise(SZ, SZ, 64, S['seed']+3))[..., None]
+    img *= (1 + .03*rnd.standard_normal((SZ, SZ)).astype(np.float32))[..., None]
+    img = np.clip(img, 0, 1)
+    rgba = np.concatenate([img, np.ones((SZ, SZ, 1), np.float32)], axis=2)       # an 8-bit picture: its pixels are sRGB as they are
+    im = bpy.data.images.get(S['slug']+'-paint') or bpy.data.images.new(S['slug']+'-paint', SZ, SZ)
+    im.pixels.foreach_set(rgba.ravel()); im.update(); return im, img
+
+def paint_tiers(S, R):
+    """the paint of a plane of several wings, from its 'scheme': fabric in one of four finishes ('plain' doped khaki, 'french'
+    patches, 'streak' brushed olive, 'lozenge' printed fabric), a paler underside, rib tapes, a metal nose, a dark cockpit,
+    and its markings: 'rfc' or 'french' roundels, 'pattee' or 'balken' crosses, rudder stripes or a white rudder with a cross"""
+    import numpy as np
+    C = S['scheme']; T = S['wings']; img = np.zeros((SZ, SZ, 3), np.float32); seed = S['seed']
+    def cloth(X, Y, face, salt, ang=None):
+        k = C['upper'] if face == 'top' else C.get('under', 'plain')
+        if k == 'french' and face == 'top': return _blotches(X.shape, C['upper_cols'], seed+salt)
+        if k == 'streak' and face == 'top': return _streaks(X, Y, C.get('streak_angle', 1.2) if ang is None else ang, C['upper_col'], C['under_col'], seed+salt)
+        if k == 'lozenge': return _lozenge(X, Y, C['upper_cols'] if face == 'top' else C['under_cols'], C.get('cell', .2), seed)
+        return np.broadcast_to(_col(C['upper_col'] if face == 'top' else C['under_col']), X.shape+(3,)).copy()
+    def mark(blk, U, V, cu, cv, size, kind):
+        if kind == 'rfc': _rings(blk, U, V, cu, cv, size, [(1, C['blue']), (.66, C['white']), (.33, C['red'])])
+        elif kind == 'french': _rings(blk, U, V, cu, cv, size, [(1, C['red']), (.66, C['white']), (.33, C['blue'])])
+        elif kind == 'pattee': _pattee(blk, U, V, cu, cv, size, C['black'], C['white'])
+        elif kind == 'balken': _balken(blk, U, V, cu, cv, size, C['black'], C['white'])
+    def put(u0, v0, blk): r0 = int(round(v0*SZ)); c0 = int(round(u0*SZ)); img[r0:r0+blk.shape[0], c0:c0+blk.shape[1]] = blk
+    # each wing's two strips
+    sh = R['sh']; rows = int(round(sh*SZ)); us = .5 + (np.arange(SZ//2)+.5)/SZ
+    for i, W in enumerate(T):
+        half = W['span']/2; ly = lambda s: (W['le_y'] - W['chord_line']*W['root_chord']) + W['chord_line']*chord_of(W, s, half)
+        for f, face in enumerate(('top', 'bottom')):
+            j = 2*i+f; vs = .5 + j*sh + (np.arange(rows)+.5)/SZ
+            X, Y = np.meshgrid((us-.75)/R['kw'], (vs - (.5 + (j+.5)*sh))/R['kw'] + R['mid'][i])
+            blk = cloth(X, Y, face, 20+j)
+            rib = np.abs(np.mod(X/C.get('rib', .30) + .5, 1) - .5) < .035; blk[rib] *= C.get('rib_shade', .9)       # rib tapes
+            for m in C['marks']:
+                if m[0] == ('wing_top' if face == 'top' else 'wing_bottom') and m[1] == i:
+                    for sgn in (-1, 1): mark(blk, X, Y, sgn*m[2], ly(m[2]) - .5*chord_of(W, m[2], half), m[3], m[4])
+            put(.5, .5 + j*sh, blk)
+    # the body from above and below
+    vs = .5 + (np.arange(SZ//2)+.5)/SZ
+    for f, face in enumerate(('top', 'bottom')):
+        u0 = .25*f; us2 = u0 + (np.arange(SZ//4)+.5)/SZ
+        X, Y = np.meshgrid((us2-u0-.125)/R['kp'], (vs-.5)/R['kp'] + R['y0']); blk = cloth(X, Y, face, 3+f)
+        if 'nose_y' in C: blk[Y > C['nose_y']] = _col(C['nose_col'])
+        ck = C.get('cockpit')
+        if ck and face == 'top': blk[((Y-ck[0])/ck[1])**2 + (X/ck[2])**2 < 1] = _col((26, 22, 18))
+        put(u0, .5, blk)
+    # the sides
+    us = (np.arange(SZ)+.5)/SZ; vs = .2 + (np.arange(int(SZ*.3))+.5)/SZ
+    Y, Z = np.meshgrid(R['y1'] - us*(R['y1']-R['y0']), R['z0'] + (vs-.2)/.3*(R['z1']-R['z0']))
+    blk = cloth(Y, Z, 'top', 7, C.get('side_angle', 1.45))
+    if C.get('side_under_z') is not None:
+        wav = .03*_noise(1, Y.shape[1], 14, seed+2)[0][None, :]; lo = Z < C['side_under_z'] + wav
+        blk[lo] = cloth(Y, Z, 'bottom', 8)[lo]
+    if 'nose_y' in C: blk[Y > C['nose_y']] = _col(C['nose_col'])
+    for py in C.get('seams', []): blk[abs(Y-py) < .007] *= .82
+    for m in C['marks']:
+        if m[0] == 'side': mark(blk, Y, Z, m[1], m[2], m[3], m[4])
+    ru = C.get('rudder')
+    if ru:                                                             # the rudder (and the fin, if asked): stripes, or white with a cross
+        on = (Y < ru['y']) & (Z > ru['z'])
+        if 'stripes' in ru:
+            w = (ru['y'] - ru['end'])/3
+            for k, col in enumerate(ru['stripes']): blk[on & (Y <= ru['y']-k*w) & (Y > ru['y']-(k+1)*w)] = _col(col)
+        else:
+            blk[on] = _col(C['white'])
+            if 'cross' in ru: mark(blk, Y, Z, ru['cross'][0], ru['cross'][1], ru['cross'][2], ru['cross'][3])
+    put(0, .2, blk)
+    # plain colours, and the propeller's wood: laminations along the blade
+    sw = {'glass': (150, 175, 190), 'black': (24, 24, 24), 'tyre': (38, 36, 34), 'metal': (72, 70, 66), 'spinner': (60, 58, 54),
+          'inside': (88, 78, 60), 'wood': (150, 108, 64), 'wire': (46, 46, 48), 'cowl': (120, 120, 116), 'cover': (120, 110, 80),
+          'leather': (74, 50, 34), 'radiator': (86, 74, 50), 'strut': (150, 108, 64), 'skin': (196, 150, 120)}
+    sw.update(C.get('swatches', {}))
+    for k, (u, v) in SWATCH2.items(): img[int((v-.05)*SZ):int((v+.05)*SZ), int((u-.05)*SZ):int((u+.05)*SZ)] = _col(sw[k])
+    strip = np.zeros((int(.1*SZ), int(.4*SZ), 3), np.float32); strip[:] = _col(C.get('prop_col', (112, 74, 44)))
+    strip *= (1 + .12*np.sin(np.arange(strip.shape[0])[:, None]*1.9))[..., None]; put(.6, 0, strip)
+    return _finish(S, img)
+
+def paint_us(S, R):
+    """an American fighter of 1944 in bare metal: polished panels, an olive anti-glare strip before the windscreen, the black
+    and white stripes of the invasion round each wing and the rear fuselage, the star and bar above the left wing, below the
+    right and on each side, a coloured nose"""
+    import numpy as np
+    P = S['paint']; RO = S['roundels']; W = S['wing']; half = S['span']/2; img = np.zeros((SZ, SZ, 3), np.float32); c = lambda k: _col(P[k])
+    le_y = lambda s: (W['le_y'] - W['chord_line']*W['root_chord']) + W['chord_line']*chord_of(W, s, half)
+    mid = lambda s: le_y(s) - .5*chord_of(W, s, half)
+    def metal(U, V, seed, pu, pv):
+        blk = np.broadcast_to(c('metal'), U.shape+(3,)).copy()
+        i = np.floor(U/pu); j = np.floor(V/pv); tone = np.mod(np.sin(i*91.7 + j*47.3 + seed)*43758.5453, 1.0)
+        blk *= (.93 + .12*tone)[..., None]                               # each panel its own shade of aluminium
+        blk[(np.abs(np.mod(U/pu, 1)-.5) > .49) | (np.abs(np.mod(V/pv, 1)-.5) > .492)] *= .78; return blk
+    def stripes(blk, T, t0, w, on):                                     # five bands, white first, along T from t0
+        for k in range(5): blk[on & (T >= t0+k*w) & (T < t0+(k+1)*w)] = c('white') if k % 2 == 0 else c('black')
+    def plan(u0):
+        us = (np.arange(SZ//2)+.5)/SZ + u0; vs = .5 + (np.arange(SZ//2)+.5)/SZ
+        return np.meshgrid((us-u0-.25)/R['k'], (vs-.5)/R['k'] + R['y0'])
+    def put(u0, v0, blk): r0 = int(v0*SZ); c0 = int(u0*SZ); img[r0:r0+blk.shape[0], c0:c0+blk.shape[1]] = blk
+    ws0, fs0, sw_ = RO['wing_stripes'], RO['fuse_stripes'], RO.get('stripe_w', .457)
+    for f, u0 in enumerate((0, .5)):
+        X, Y = plan(u0); blk = metal(X, Y, S['seed']+f, .62, .9)
+        stripes(blk, abs(X), ws0, sw_, (Y > -2.2))                       # round each wing, inboard of the guns
+        stripes(blk, -Y, -fs0, sw_, (abs(X) < .5))                      # round the rear fuselage
+        if f == 0:
+            ag = RO['antiglare']; blk[(abs(X) < ag[2]) & (Y < ag[1]) & (Y > ag[0])] = c('olive')
+        blk[(Y > RO['nose_y']) & (abs(X) < .6)] = c('nose')
+        s, r = RO['upper'] if f == 0 else RO['lower']; _star(blk, X, Y, (-s if f == 0 else s), mid(s), r, P['blue'], P['white'])
+        put(u0, .5, blk)
+    us = (np.arange(SZ)+.5)/SZ; vs = .2 + (np.arange(int(SZ*.3))+.5)/SZ
+    Y, Z = np.meshgrid(R['y1'] - us*(R['y1']-R['y0']), R['z0'] + (vs-.2)/.3*(R['z1']-R['z0']))
+    blk = metal(Y, Z, S['seed']+5, .75, .42)
+    stripes(blk, -Y, -fs0, sw_, Z < RO.get('fin_z', .5))
+    ag = RO['antiglare']; blk[(Y < ag[1]) & (Y > ag[0]) & (Z > ag[3])] = c('olive')
+    blk[Y > RO['nose_y']] = c('nose')
+    _star(blk, Y, Z, RO['side'][0], RO['side'][1], RO['side'][2], P['blue'], P['white'])
+    if 'fin_band' in RO: z0, z1 = RO['fin_band']; blk[(Z > z0) & (Z < z1) & (Y < RO['fin_y'])] = c('nose')      # the rudder's trim tab stripe: plain, no unit's
+    ex = S['exhausts']; stain = (Y < ex['from']) & (Y > ex['from']-1.8) & (abs(Z-ex['z']) < .13)
+    blk[stain] *= (.5 + .5*np.clip((ex['from']-Y[stain])/1.8, 0, 1))[:, None]
+    put(0, .2, blk)
+    sw = {'glass': (150, 175, 190), 'black': (24, 24, 24), 'tyre': (30, 30, 30), 'metal': (84, 84, 86), 'spinner': P['spinner'], 'inside': (96, 108, 70)}
+    for k, (u, v) in SWATCH.items(): img[0:int(.2*SZ), int((u-.05)*SZ):int((u+.05)*SZ)] = _col(sw[k])
+    strip = np.zeros((int(.1*SZ), int(.4*SZ), 3), np.float32); strip[:] = _col(sw['black']); strip[:, int(strip.shape[1]*.89):] = c('yellow'); put(.6, 0, strip)
+    return _finish(S, img)
+
+def materials(S, im):
+    m = bpy.data.materials.get(S['slug']+'-paint') or bpy.data.materials.new(S['slug']+'-paint')
+    nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
+    tx = nt.nodes.get('paint') or nt.nodes.new('ShaderNodeTexImage'); tx.name = 'paint'; tx.image = im
+    nt.links.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = S.get('roughness', .62); bs.inputs['Metallic'].default_value = 0
+    m.use_backface_culling = True
+    g = bpy.data.materials.get(S['slug']+'-glass') or bpy.data.materials.new(S['slug']+'-glass')
+    gb = g.node_tree.nodes.get('Principled BSDF')
+    gb.inputs['Base Color'].default_value = (.55, .65, .72, 1); gb.inputs['Alpha'].default_value = .32; gb.inputs['Roughness'].default_value = .05
+    g.use_backface_culling = True
+    try: g.surface_render_method = 'BLENDED'
+    except Exception: pass
+    return m, g
+
+# ------------------------------------------------------------------ the build
+COL = None
+def build(S):
+    global COL
+    random.seed(S['seed'])
+    # only our own objects from an earlier run go
+    for o in [o for o in bpy.data.objects if o.get('rabblings_slug') == S['slug']]: bpy.data.objects.remove(o, do_unlink=True)
+    COL = bpy.data.collections.get(S['slug']) or bpy.data.collections.new(S['slug'])
+    if COL.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(COL)
+    R = regions(S); parts = {}; SW = swatches(S); tiers = tiers_of(S); many = 'wings' in S
+    def plain(ob, colour): unwrap(S, R, ob, SW[colour]); return ob
+    # fuselage
+    N = 28
+    def ring(y, hw, zt, zb, rnd=None):
+        e = 2/(rnd or S['fuse_round']); zc = (zt+zb)/2; hh = (zt-zb)/2; pts = []
+        for k in range(N):
+            a = 2*math.pi*k/N; ca, sa = math.cos(a), math.sin(a)
+            pts.append((hw*math.copysign(abs(ca)**e, ca), y, zc + hh*math.copysign(abs(sa)**e, sa)))
+        return pts
+    st = [tuple(q) + ((S['fuse_round'],) if len(q) < 5 else ()) for q in S['fuselage']]; fine = []
+    for i in range(len(st)-1):                                   # three rings between each pair of stations
+        a, b = st[i], st[i+1]
+        for k in range(3): t = k/3; fine.append(tuple(a[j]+(b[j]-a[j])*t for j in range(5)))
+    fine.append(st[-1])
+    fus = loft('fuselage', [ring(*q) for q in fine]); unwrap(S, R, fus, 'auto'); parts['fuselage'] = fus
+    body_bits = [fus]
+    def control(name, kind, pieces, cut, s0, s1, zhint, W=None, mode=None, at=None):
+        obs = []
+        for side in pieces:
+            ob = loft(name, surface(S, kind, side, cut, 1.0, s0, s1, max(3, int((s1-s0)/.16)+2), W))
+            unwrap(S, R, ob, mode or ('wing' if kind != 'fin' else 'side')); obs.append(ob)
+        ob = join(name, obs) if len(obs) > 1 else obs[0]
+        p0, p1 = hinge(S, kind, pieces[0], cut if at is None else at, s0, s1, W)
+        if kind != 'fin' and len(pieces) > 1: p0 = Vector((-p1.x, p1.y, p1.z))      # both halves: one hinge line across
+        ax = (p1-p0) if kind == 'fin' or pieces[0] > 0 else (p0-p1)
+        pivot(ob, (p0+p1)/2 if len(pieces) > 1 else p0, ax, zhint); return ob
+    # wings, each cut where its ailerons and flaps are; the first wing with ailerons has aileron_l and aileron_r, the next aileron_l2 and aileron_r2
+    nth = 0
+    for ti, W in enumerate(tiers):
+        half = W['span']/2; A = W.get('ailerons'); F = W.get('flaps'); mode = 'tier:%d' % ti if many else 'wing'
+        cuts = sorted({W['start'], half-.10} | ({F['from'], F['to']} if F else set()) | ({A['from'], A['to']} if A else set()))   # the rounded tip makes up the last 10 cm
+        for side in (1, -1):
+            for s0, s1 in zip(cuts, cuts[1:]):
+                inA = bool(A) and A['from'] <= s0 < A['to']; inF = bool(F) and F['from'] <= s0 < F['to']
+                b = A['cut'] if inA else F['cut'] if inF else 1.0
+                steps = max(3, int((s1-s0)/W.get('step', .16))+2)
+                ob = loft('wing', surface(S, 'wing', side, 0, b, s0, s1, steps, W)); unwrap(S, R, ob, mode); body_bits.append(ob)
+            # the rounded tip
+            tip = surface(S, 'wing', side, 0, 1, half-.10, half-.10, 2, W)[0]; cx = sum((Vector(p) for p in tip), Vector())/len(tip)
+            ob = loft('tip', [tip, [cx + (Vector(p)-cx)*.55 + Vector((side*.06, 0, 0)) for p in tip], [cx + (Vector(p)-cx)*.15 + Vector((side*.09, 0, 0)) for p in tip]])
+            unwrap(S, R, ob, mode); body_bits.append(ob)
+        if A:
+            sfx = '' if nth == 0 else str(nth+1); nth += 1
+            parts['aileron_r'+sfx] = control('aileron_r'+sfx, 'wing', [1], A['cut'], A['from'], A['to'], (0, 0, 1), W, mode)
+            parts['aileron_l'+sfx] = control('aileron_l'+sfx, 'wing', [-1], A['cut'], A['from'], A['to'], (0, 0, 1), W, mode)
+        if F: parts['flaps'] = control('flaps', 'wing', [1, -1], F['cut'], F['from'], F['to'], (0, 0, 1), W, mode)
+    # tailplane, elevator, fin, rudder
+    T = S['tailplane']; E = S['elevator']
+    tc = sorted({T['start'], E['from'], E['to'], T['half_span']-.02})
+    for side in (1, -1):
+        for s0, s1 in zip(tc, tc[1:]):
+            b = E['cut'] if E['from'] <= s0 < E['to'] else 1.0
+            ob = loft('tail', surface(S, 'tail', side, 0, b, s0, s1, max(3, int((s1-s0)/.14)+2))); unwrap(S, R, ob, 'wing'); body_bits.append(ob)
+    parts['elevator'] = control('elevator', 'tail', [1, -1], E['cut'], E['from'], E['to'], (0, 0, 1))
+    Fi = S['fin']; Ru = S['rudder']
+    fc = sorted({0.0, Ru['from'], Ru['to'], Fi['height']-.02})
+    for s0, s1 in zip(fc, fc[1:]):
+        b = Ru['cut'] if Ru['from'] <= s0 < Ru['to'] else 1.0
+        if b < .03: continue                                      # no fin before the rudder here: the rudder is all there is (the Dr.I's)
+        ob = loft('fin', surface(S, 'fin', 1, 0, b, s0, s1, max(3, int((s1-s0)/.14)+2))); unwrap(S, R, ob, 'side'); body_bits.append(ob)
+    parts['rudder'] = control('rudder', 'fin', [1], Ru['cut'], Ru['from'], Ru['to'], (0, -1, 0), at=Ru.get('hinge'))
+    # radiators, exhausts, tailwheel
+    W = tiers[-1]; half = W['span']/2
+    Ra = S.get('radiators'); Ex = S.get('exhausts')
+    for side in (1, -1):
+        if Ra:
+            sp = Ra['x']; zl = W['z'] + sp*math.tan(math.radians(W['dihedral'])) - W['thick_root']*chord_of(W, sp, half)*.45
+            ob = box('radiator', (side*sp, Ra['y'], zl - Ra['h']/2), (Ra['w'], Ra['len'], Ra['h']), .82); unwrap(S, R, ob, 'auto'); body_bits.append(ob)
+        for k in range(Ex['count'] if Ex else 0):
+            y = Ex['from'] + (Ex['to']-Ex['from'])*k/(Ex['count']-1)
+            hw = next((a[1] + (b[1]-a[1])*(y-a[0])/(b[0]-a[0]) for a, b in zip(S['fuselage'], S['fuselage'][1:]) if b[0] <= y <= a[0]), Ex['x'])
+            ob = box('exhaust', (side*(hw+.025), y, Ex['z']), (.06, .10, .07), .75); unwrap(S, R, ob, SW['metal']); body_bits.append(ob)   # stubs standing out from the cowling
+    Tw = S.get('tailwheel')
+    if Tw:
+        ob = cylinder('tailwheel', (-.04, Tw['y'], Tw['z']), (.04, Tw['y'], Tw['z']), Tw['r'], 14); unwrap(S, R, ob, SW['tyre']); body_bits.append(ob)
+        ob = cylinder('tailleg', (0, Tw['y']+.12, Tw.get('top', -.18)), (0, Tw['y'], Tw['z']), .025, 8); unwrap(S, R, ob, SW['metal']); body_bits.append(ob)
+    Ts = S.get('tailskid')                                          # a wooden skid under the tail
+    if Ts: body_bits.append(plain(strut('tailskid', Ts['top'], Ts['foot'], .05, .035, 6), 'wood'))
+    # the cowling: an open ring, its lip turned in, a dark wall behind it
+    Cw = S.get('cowl')
+    if Cw:
+        r, y0, y1, op, zc = Cw['r'], Cw['back'], Cw['front'], Cw['open'], Cw.get('z', 0); L = y1-y0
+        prof = [(y0, Cw.get('r_back', r)), (y0+L*.55, r), (y1-L*.22, r*.985), (y1-L*.07, r*.93), (y1, (r+op)/2+.01), (y1-L*.05, op), (y1-L*.3, op*.985)]
+        ob = revolve('cowl', prof, zc); unwrap(S, R, ob, Cw.get('paint') or SW.get('cowl', SW['metal'])); body_bits.append(ob)
+        ob = revolve('cowl-back', [(y1-L*.5, op*1.04), (y1-L*.5-.01, .01)], zc); body_bits.append(plain(ob, 'black'))
+    for Fc in S.get('faces', []):                                   # a radiator's face, a cooling fan: flat, dark, facing forward
+        y, zc = Fc['y'], Fc.get('z', 0)
+        if 'r' in Fc: ob = revolve('face', [(y, Fc['r']), (y+.004, .005)], zc, 24)
+        else: ob = box('face', (0, y, zc), (Fc['w'], .02, Fc['h']))
+        body_bits.append(plain(ob, Fc.get('colour', 'black')))
+    for Bx in S.get('boxes', []): body_bits.append(plain(box('block', Bx['at'], Bx['size'], Bx.get('taper', .85)), Bx.get('colour', 'metal')))
+    Sc = S.get('scoop')                                             # a radiator's duct under the belly
+    if Sc: ob = box('scoop', Sc['at'], Sc['size'], Sc.get('taper', .7)); unwrap(S, R, ob, 'auto'); body_bits.append(ob)
+    for Pp_ in S.get('pipes', []):
+        for side in ((1,) if Pp_.get('one') else (1, -1)): body_bits.append(plain(cylinder('pipe', (side*Pp_['a'][0], Pp_['a'][1], Pp_['a'][2]), (side*Pp_['b'][0], Pp_['b'][1], Pp_['b'][2]), Pp_['r'], 8), 'metal'))
+    # struts and wires, each mirrored
+    for kind, w0, t0, n, colour in (('struts', .075, .028, 8, 'strut'), ('wires', .012, .012, 4, 'wire')):
+        for Q in S.get(kind, []):
+            for side in ((1, -1) if Q.get('mirror', True) else (1,)):
+                a = wing_point(S, Q['a'], side); b = wing_point(S, Q['b'], side * (-1 if Q.get('cross') else 1))
+                body_bits.append(plain(strut(kind, a, b, Q.get('w', w0), Q.get('t', t0), n), Q.get('colour', colour)))
+    # wheels that stay down: V legs to the axle's ends, the axle (with a small wing on it, on a Fokker), covered wheels
+    G = S.get('gear')
+    if G and G.get('fixed'):
+        ay, az, tr = G['axle_y'], G['axle_z'], G['track']
+        for side in (1, -1):
+            end = Vector((side*(tr/2-.10), ay, az))
+            for leg in G['legs']: body_bits.append(plain(strut('leg', (side*leg[0], leg[1], leg[2]), end, .08, .035, 8), G.get('leg_colour', 'strut')))
+            wc = Vector((side*tr/2, ay, az)); w2 = G['wheel_w']/2; r = G['wheel_r']
+            body_bits.append(plain(cylinder('tyre', wc - Vector((w2, 0, 0)), wc + Vector((w2, 0, 0)), r, 20), 'tyre'))
+            for sgn in (1, -1):                                   # the fabric cover: a shallow cone on each face
+                body_bits.append(plain(cylinder('cover', wc + Vector((sgn*w2*.7, 0, 0)), wc + Vector((sgn*(w2+.05), 0, 0)), r*.86, 20, .05), 'cover'))
+        body_bits.append(plain(cylinder('axle', (-(tr/2), ay, az), (tr/2, ay, az), .025, 8), 'metal'))
+        if G.get('axle_wing'):
+            aw = G['axle_wing']; ob = box('axle-wing', (0, ay-aw[1]*.12, az), (aw[0], aw[1], aw[2]), .25); body_bits.append(plain(ob, 'cover'))
+        for wq in G.get('wires', []):                              # cross wires between the legs
+            for side in (1, -1): body_bits.append(plain(strut('wire', (side*wq[0][0], wq[0][1], wq[0][2]), (-side*wq[1][0], wq[1][1], wq[1][2]), .012, .012, 4), 'wire'))
+    Pi = S.get('pilot')                                             # a head in the seat, in a leather helmet
+    if Pi:
+        y, z, r = Pi['y'], Pi['z'], Pi.get('r', .12)
+        ob = loft('pilot', [[(r*math.sin(a)*math.cos(2*math.pi*k/12), y + r*math.sin(a)*math.sin(2*math.pi*k/12), z + r*1.15*math.cos(a)) for k in range(12)] for a in (.25, .7, 1.2, 1.7, 2.2, 2.7)])
+        body_bits.append(plain(ob, 'leather'))
+        ob = box('shoulders', (0, y-.02, z-r*1.6), (.40, .22, .22), .7); body_bits.append(plain(ob, 'leather'))
+    parts['body'] = join('body', body_bits)
+    # guns: in the wings (one or several a side), or over the engine firing through the propeller
+    C = S['cannons']; cb = []
+    if C.get('at') == 'nose':
+        for side in (1, -1):
+            ob = cylinder('cannons', (side*C['x'], C['from'], C['z']), (side*C['x'], C['to'], C['z']), C['r'], 10); unwrap(S, R, ob, SW['metal']); cb.append(ob)
+            if C.get('jacket'):                                   # the water or air jacket of a 1917 machine gun, and its breech
+                cb.append(plain(cylinder('cannons', (side*C['x'], C['from'], C['z']), (side*C['x'], C['from'] + (C['to']-C['from'])*.72, C['z']), C['jacket'], 10), 'metal'))
+                cb.append(plain(box('cannons', (side*C['x'], C['from']-.12, C['z']-.01), (.07, .30, .11), .9), 'metal'))
+    Wl = tiers[-1]; halfl = Wl['span']/2
+    for side in ((1, -1) if C.get('at') != 'nose' else ()):
+        for k, sp in enumerate(C['xs'] if 'xs' in C else [C['x']]):
+            ln = C['len'][k] if isinstance(C['len'], (list, tuple)) else C['len']
+            le = (Wl['le_y'] - Wl['chord_line']*Wl['root_chord']) + Wl['chord_line']*chord_of(Wl, sp, halfl)
+            z = Wl['z'] + sp*math.tan(math.radians(Wl['dihedral']))
+            ob = cylinder('cannons', (side*sp, le-.10, z), (side*sp, le+ln, z), C['r'], 10); unwrap(S, R, ob, SW['metal']); cb.append(ob)
+            ob = cylinder('cannons', (side*sp, le-.15, z), (side*sp, le+min(.12, ln*.6), z), C['r']*2.4, 12, C['r']*1.4); unwrap(S, R, ob, 'wing'); cb.append(ob)
+    parts['cannons'] = join('cannons', cb)
+    # canopy: a glass bubble on the fuselage's spine (canopy_round under 1 blows it out fuller)
+    if S.get('canopy'):
+        top = lambda y: next((a[2] + (b[2]-a[2])*(y-a[0])/(b[0]-a[0]) for a, b in zip(st, st[1:]) if b[0] <= y <= a[0]), st[0][2])
+        loops = []; ce = S.get('canopy_round', 1.0)
+        for y, h, w in S['canopy']:
+            zb = top(y) - .03; loops.append([(w*math.copysign(abs(math.cos(math.pi*k/15))**ce, math.cos(math.pi*k/15)), y, zb + (h+.03)*math.sin(math.pi*k/15)**ce) for k in range(16)])
+        can = loft('canopy', loops); unwrap(S, R, can, SW['glass']); parts['canopy'] = can
+    # propeller and spinner, one part spinning about X (forward); a rotary engine's cylinders turn with it
+    Pp = S['prop']; bits = []
+    prof = [(Pp['y']+Pp['spinner_len']*f, Pp['spinner_r']*math.sqrt(max(0, 1-f*f))*1.0 + .004) for f in [i/10 for i in range(11)]]
+    sp = loft('prop', [[(r*math.cos(2*math.pi*k/24), y, r*math.sin(2*math.pi*k/24)) for k in range(24)] for y, r in prof]); bits.append(sp)
+    for bl in range(Pp['blades']):
+        ang = 2*math.pi*bl/Pp['blades']; radial = Vector((math.sin(ang), 0, math.cos(ang))); tang = Vector((math.cos(ang), 0, -math.sin(ang))); axial = Vector((0, 1, 0))
+        loops = []
+        for i in range(13):
+            f = i/12; r = Pp['spinner_r']*.8 + (Pp['radius']-Pp['spinner_r']*.8)*f
+            c = Pp['chord']*(.55 + .45*math.sin(math.pi*min(1, f*1.25)))*(1 - .7*max(0, f-.85)/.15)
+            phi = math.atan(Pp['pitch']/(2*math.pi*r))
+            cv = tang*math.cos(phi) + axial*math.sin(phi); nv = -tang*math.sin(phi) + axial*math.cos(phi)
+            hub = Vector((0, Pp['y']-.02, 0))
+            loops.append([hub + radial*r + cv*((x-.35)*c) + nv*(z*c) for x, z in section(.10 - .05*f, .0, 0, 1, 10)])
+        bits.append(loft('prop', loops))
+    prop = join('prop', bits); unwrap(S, R, prop, 'prop')
+    En = S.get('engine')
+    if En:
+        eb = [plain(cylinder('engine', (0, En['y']-.16, 0), (0, En['y']+.16, 0), En['r']*.34, 14), 'metal')]
+        for k in range(En['cyl']):
+            a = 2*math.pi*(k+.5)/En['cyl']; d = Vector((math.sin(a), 0, math.cos(a)))
+            eb.append(plain(cylinder('engine', Vector((0, En['y'], 0)) + d*En['r']*.3, Vector((0, En['y'], 0)) + d*En['r'], En['r']*.14, 8), 'metal'))
+        prop = join('prop', [prop] + eb)
+    pivot(prop, (0, Pp['y'], 0), (0, 1, 0), (0, 0, 1)); parts['prop'] = prop
+    # main gear, each leg folding about X (forward): outward into the wing, or inward ('fold': 'in') towards the belly
+    for name, side in ((('gear_r', 1), ('gear_l', -1)) if G and not G.get('fixed') else ()):
+        topp = Vector((side*G['top_x'], G['top'][0], G['top'][1])); wc = Vector((side*G['track']/2, G['wheel_y'], G['wheel_z']))
+        inward = G.get('fold') == 'in'
+        leg = cylinder(name, topp, wc + Vector((side*(.06 if inward else -.06), 0, 0)), .045, 10); unwrap(S, R, leg, SW['metal'])
+        wh = cylinder(name, wc - Vector((G['wheel_w']/2, 0, 0)), wc + Vector((G['wheel_w']/2, 0, 0)), G['wheel_r'], 20); unwrap(S, R, wh, SW['tyre'])
+        door = box(name, (side*(G['top_x'] + (G['track']/2 - G['top_x'])*.5) + side*(.13 if inward else .08), G['wheel_y']-.05, (G['top'][1]+G['wheel_z'])/2 + .1), (.03, .42, abs(G['wheel_z']-G['top'][1])*.75), .95)
+        unwrap(S, R, door, 'side')
+        g = join(name, [leg, wh, door]); pivot(g, topp, (0, -side if inward else side, 0), (0, 0, 1)); parts[name] = g
+    # smooth shading, one material, no double sides
+    im, rgb = paint(S, R); mat, glass = materials(S, im)
+    for k, o in parts.items():
+        o['rabblings_slug'] = S['slug']; o.data.materials.clear(); o.data.materials.append(glass if k == 'canopy' else mat)
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+        try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
+        except Exception: bpy.ops.object.shade_smooth()
+    root = bpy.data.objects.new(S['slug'], None); COL.objects.link(root); root['rabblings_slug'] = S['slug']; root.empty_display_size = 1
+    for o in parts.values(): o.parent = root
+    return root, parts, rgb
+
+# ------------------------------------------------------------------ checks and export
+def tris(o):
+    dg = bpy.context.evaluated_depsgraph_get(); me = o.evaluated_get(dg).to_mesh()
+    n = sum(len(p.vertices)-2 for p in me.polygons); o.evaluated_get(dg).to_mesh_clear(); return n
+
+def check(S, root, parts):
+    G = S.get('gear') or {}
+    want = ['body', 'prop', 'aileron_l', 'aileron_r', 'elevator', 'rudder', 'cannons'] + ([] if G.get('fixed') else ['gear_l', 'gear_r']) \
+        + (['flaps'] if any(W.get('flaps') for W in tiers_of(S)) else []) + (['canopy'] if S.get('canopy') else [])
+    missing = [w for w in want if w not in parts]
+    pts = [o.matrix_world @ v.co for o in parts.values() for v in o.data.vertices]      # every point, not the parts' boxes (a part turned on its hinge has a slanted box)
+    xs = [p.x for p in pts]; ys = [p.y for p in pts]; zs = [p.z for p in pts]
+    span = max(xs)-min(xs); length = max(ys)-min(ys)
+    nose = parts['prop'].matrix_world.translation.y > parts['rudder'].matrix_world.translation.y
+    n = sum(tris(o) for o in parts.values())
+    ok = not missing and abs(span-S['span']) < .08*S['span'] and abs(length-S['length']) < .08*S['length'] and nose and 12000 <= n <= 40000
+    print(f"  span {span:.2f} m (wanted {S['span']}), length {length:.2f} m (wanted {S['length']}), height {max(zs)-min(zs):.2f} m, nose along +Y: {nose}, "
+          f"triangles {n}, parts missing: {missing or 'none'}  ->  {'OK' if ok else 'NOT OK'}")
+    return ok, n
+
+def export(S, root, parts, folder):
+    os.makedirs(folder, exist_ok=True)
+    def go(path):
+        bpy.ops.object.select_all(action='DESELECT'); root.select_set(True)
+        for o in parts.values(): o.select_set(True)
+        bpy.context.view_layer.objects.active = root
+        bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
+                                  export_materials='EXPORT', export_cameras=False, export_lights=False, export_animations=False,
+                                  export_image_format='JPEG', export_jpeg_quality=88)   # the paint as a JPEG inside: a much smaller file
+    go(os.path.join(folder, S['slug']+'.glb'))
+    total = sum(tris(o) for o in parts.values())                    # the far copy: the same parts, fewer triangles
+    mods = [(o, o.modifiers.new('lod1', 'DECIMATE')) for o in parts.values()]
+    r = 5000/total                                                  # Blender's count runs about a fifth over what the file holds
+    for _ in range(6):                                              # small parts keep more than asked: aim again until near 4,000
+        for o, m in mods: m.ratio = max(.05, min(1, r))
+        got = sum(tris(o) for o in parts.values())
+        if 4300 <= got <= 5600: break
+        r *= 5000/max(got, 1)
+    print('  lod1 triangles', sum(tris(o) for o in parts.values()))
+    go(os.path.join(folder, S['slug']+'_lod1.glb'))
+    for o, m in mods: o.modifiers.remove(m)
+
+def folder_out():
+    f = os.environ.get('RABBLINGS_EXPORT')
+    if f: return f
+    if bpy.data.filepath: return os.path.join(os.path.dirname(bpy.data.filepath), 'rabblings-models')
+    return os.path.join(os.path.expanduser('~'), 'rabblings-models')
+
+def run(S):
+    print('Building', S['name'])
+    root, parts, rgb = build(S)
+    ok, n = check(S, root, parts)
+    out = folder_out()
+    if not ok: print('  Not exported: fix the numbers above first.'); return root, parts
+    export(S, root, parts, out)
+    im = bpy.data.images[S['slug']+'-paint']; im.filepath_raw = os.path.join(out, S['slug']+'.png'); im.file_format = 'PNG'; im.save()
+    print('  Written to', out); return root, parts
+
+PLANES = {'camel': 'SOPWITH_CAMEL', 'spad': 'SPAD_XIII', 'dr1': 'FOKKER_DR1', 'd7': 'FOKKER_D7',
+          'spitfire': 'SPITFIRE_IX', 'bf109g': 'BF109G', 'p51d': 'P51D', 'fw190': 'FW190A8'}
+if __name__ == '__main__':
+    import sys
+    want = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    for w in (want or list(PLANES)): run(globals()[PLANES[w]])

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aces Over Europe · Rabblings engine</title>
+<title>Aces Over Europe · Theatres of War import</title>
 <style>
 html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -22,6 +22,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #sight{position:fixed;left:50%;top:50%;transform:translate(-50%,-14%);image-rendering:pixelated;z-index:2;pointer-events:none;opacity:.9}
 #hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#cde;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000}
 </style></head><body>
+<a href="../skies/index.html" id="toskies" title="Back to Rabblings Theatres of War: this game is an optional import inside it" style="position:fixed;left:10px;top:8px;z-index:60;color:#e8d9b0;font:14px system-ui,sans-serif;text-decoration:none;background:#1d1a16cc;border:1px solid #6a5a40;border-radius:6px;padding:4px 10px">Theatres</a><script>setInterval(()=>{const f=document.getElementById('flybar'),a=document.getElementById('toskies');if(a)a.hidden=!!(f&&!f.hidden);},500);</script>
 <canvas id="view"></canvas>
 <div id="bar" hidden><select id="plane" title="Which aircraft"></select><select id="detail" title="Detail"><option value="3">Fine</option><option value="2">Less</option><option value="1">Rough</option><option value="0">Far</option></select><select id="mission" title="Dogfight, free flight, or Free move: no flying and no crashing, to look about and take pictures"><option value="dog1">Dogfight</option><option value="dog2">Two enemies</option><option value="free">Free flight</option><option value="move">Free move</option></select><button id="fly" class="go" title="Fly it over the game's map">Fly</button></div>
 <div id="flybar" hidden><button id="back" title="Back to the hangar (Escape)">Hangar</button><button id="hideb" title="Hide the buttons and text for a picture (H)">Hide</button><button id="viewb" title="Cockpit or outside (C)">View</button><button id="pauseb" title="Pause (P)">Pause</button><button id="again" hidden title="Fly again (R)">Again</button></div>

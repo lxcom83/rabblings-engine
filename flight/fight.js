@@ -7,6 +7,10 @@
        planes, bullets, kills, over              who is in the air; the player's kills; 'won', 'lost' or ''
      }
    Guns: two belts at 600 rounds a minute each, 820 m/s, every fourth round a tracer; a plane takes 24 hits (hp to change it).
+   A plane may bring guns of its own (guns: [{n how many, rpm rounds a minute each, speed m/s, damage a round, x: [metres right
+   of the middle, a gun each]}], as flight/planes.js lists them): each kind fires at its own rate from its own places, wing guns
+   turned in to meet 250 m ahead, and a round takes its damage off what it hits. Many fast guns are drawn and worked out as at
+   most twenty rounds a second a kind, each carrying its share of the damage, so six guns cost no more than two.
    An AI pilot fights the nearest enemy within its sight (3 km): lead pursuit with the same flight as the player's; it
    shoots in bursts when the enemy is close and nearly dead ahead (never through a friend); it breaks away when an enemy
    sits on its tail, levels out and climbs when the ground is near, climbs gently after a higher enemy when short of speed,
@@ -31,7 +35,14 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   const V=()=>new THREE.Vector3(),fwdOf=q=>new THREE.Vector3(0,0,-1).applyQuaternion(q);
   function addPlane(p,opt){const e={p,side:opt.side,model:opt.model,ai:!!opt.ai,name:opt.name||'',hp:opt.hp||24,hp0:opt.hp||24,cool:0,gcool:0,shots:0,hits:0,dead:false,fall:0,
       mind:{t:0,mode:'chase',burst:0,rest:0,err:new THREE.Vector3(),gb:0,gr:0},skill:opt.skill===undefined?.4:opt.skill,still:!!opt.still,gunner:!!opt.gunner,passive:!!opt.passive,
-      lead:opt.lead||null,slot:opt.slot||null,route:opt.route||null,loop:!!opt.loop,wp:0,radius:opt.radius||3.2,sight:opt.sight||3000,ownStep:!!opt.ownStep,tag:opt.tag||''};planes.push(e);return e;}
+      lead:opt.lead||null,slot:opt.slot||null,route:opt.route||null,loop:!!opt.loop,wp:0,radius:opt.radius||3.2,sight:opt.sight||3000,ownStep:!!opt.ownStep,tag:opt.tag||'',
+      guns:opt.guns&&opt.guns.length?opt.guns.map(g=>{const rate=Math.max(.5,(g.n||1)*(g.rpm||600)/60),r=Math.min(rate,20);return {every:1/r,dmg:(g.damage||1)*rate/r,speed:g.speed||820,x:g.x&&g.x.length?g.x:[0],k:0,cool:0};}):null};
+    e.mv=e.guns?e.guns[0].speed:820;planes.push(e);return e;}
+  /* a plane's own guns: one round from the next gun of its kind, turned in a little to meet the others 250 m ahead */
+  function fireGun(e,g,aimErr){const q=e.p.quat,f=fwdOf(q),r=new THREE.Vector3(1,0,0).applyQuaternion(q),u=new THREE.Vector3(0,1,0).applyQuaternion(q),x=g.x[g.k++%g.x.length];
+    if(aimErr)f.add(aimErr);f.addScaledVector(r,-x/250).normalize();
+    const b={pos:e.p.pos.clone().addScaledVector(f,1.5).addScaledVector(r,x).addScaledVector(u,-.05),vel:f.clone().multiplyScalar(g.speed).addScaledVector(fwdOf(q),e.p.speed),life:2,from:e,dmg:g.dmg,tracer:(e.shots++%4)===0};b.start=b.pos.clone();
+    b.vel.x+=(Math.random()-.5)*6;b.vel.y+=(Math.random()-.5)*6;b.vel.z+=(Math.random()-.5)*6;bullets.push(b);}
   function fire(e,aimErr,dir){const f=dir?dir.clone().normalize():fwdOf(e.p.quat);if(aimErr)f.add(aimErr).normalize();const r=new THREE.Vector3(1,0,0).applyQuaternion(e.p.quat),u=new THREE.Vector3(0,1,0).applyQuaternion(e.p.quat);
     for(const s of dir?[0]:[-.35,.35]){const b={pos:e.p.pos.clone().addScaledVector(f,dir?3:1.5).addScaledVector(r,s).addScaledVector(u,-.05),vel:f.clone().multiplyScalar(820).addScaledVector(fwdOf(e.p.quat),e.p.speed),life:2,from:e,tracer:(e.shots++%4)===0};b.start=b.pos.clone();
       b.vel.x+=(Math.random()-.5)*6;b.vel.y+=(Math.random()-.5)*6;b.vel.z+=(Math.random()-.5)*6;bullets.push(b);}}
@@ -43,7 +54,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     const alt=p.pos.y-heightAt(p.pos.x,p.pos.z),f=fwdOf(q);const inp={pitch:0,roll:0,yaw:0,throttle:1};let shoot=false;const sk=Math.max(0,Math.min(1,e.skill));
     M.look-=dt;if(!(M.look>0)||!M.foe||M.foe.dead){M.foe=pick(e);M.look=.5+Math.random()*.5;}
     const foe=M.foe;let aim,dist=1e9,to=null;
-    if(foe){to=foe.p.pos.clone().sub(p.pos);dist=to.length();const lead=foe.p.pos.clone().addScaledVector(fwdOf(foe.p.quat),foe.p.speed*Math.min(1.5,dist/820)*(.7+.3*sk));aim=lead.sub(p.pos);   /* a green pilot aims too little ahead */
+    if(foe){to=foe.p.pos.clone().sub(p.pos);dist=to.length();const lead=foe.p.pos.clone().addScaledVector(fwdOf(foe.p.quat),foe.p.speed*Math.min(1.5,dist/e.mv)*(.7+.3*sk));aim=lead.sub(p.pos);   /* a green pilot aims too little ahead */
       /* is an enemy behind me and pointing at me? then break */
       let behind=false;for(const o of planes){if(!enemyOf(e,o)||o.still)continue;const t=o.p.pos.clone().sub(p.pos),d=t.length();if(d<600&&fwdOf(o.p.quat).dot(t.clone().multiplyScalar(-1/d))>.9&&f.dot(t)/d<-.2){behind=true;break;}}
       M.t-=dt;if(behind&&M.t<=0&&Math.random()<dt*(.35+4*sk)){   /* a good pilot sees it sooner */M.mode='break';M.t=2+Math.random()*2;M.dir=Math.random()<.5?-1:1;}else if(M.t<=0)M.mode='chase';}
@@ -95,19 +106,20 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
         if(!o.noSmoke&&Math.random()<dt*20){const s=new THREE.Sprite(smokeMat.clone());if(e.still&&Math.random()<.5)s.material.color.setHex(0xff8a2a);s.position.copy(e.p.pos);s.scale.setScalar(e.still?12:6);scene.add(s);smoke.push({s,t:0});}
         if(e.p.pos.y<heightAt(e.p.pos.x,e.p.pos.z)+1){e.falling=false;if(e.model)e.model.visible=false;}
         if(e.model){e.model.position.copy(e.p.pos);e.model.quaternion.copy(e.p.quat);}continue;}
-      e.cool-=dt;e.gcool-=dt;let shoot=false,inp=playerInput;
+      e.cool-=dt;e.gcool-=dt;if(e.guns)for(const g of e.guns)g.cool-=dt;let shoot=false,inp=playerInput;
       if(e.still){if(e.model){e.model.position.copy(e.p.pos);e.model.quaternion.copy(e.p.quat);}continue;}
       if(e.ai){const t=think(e,dt);inp=t.inp;shoot=t.shoot;}else shoot=trigger;
       if(e.ai||!e.ownStep)e.p.step(dt,inp,heightAt);
       if(e.p.crashed&&!e.dead){e.dead=true;e.hp=0;if(e.model)e.model.visible=false;if(o.onKill)o.onKill(e,null);}
-      if(shoot&&e.cool<=0&&!e.dead){fire(e,e.ai?e.mind.err:null);e.cool=.1;}
+      if(shoot&&!e.dead&&e.guns){for(const g of e.guns)if(g.cool<=0){fireGun(e,g,e.ai?e.mind.err:null);g.cool=Math.max(g.cool+g.every,0);}}
+      else if(shoot&&e.cool<=0&&!e.dead){fire(e,e.ai?e.mind.err:null);e.cool=.1;}
       if(e.gunner&&e.gcool<=0&&!e.dead){const d=gun(e,dt);if(d){fire(e,null,d);e.gcool=.1;}}
       if(e.model){e.model.position.copy(e.p.pos);e.model.quaternion.copy(e.p.quat);}}
     /* bullets: a short step each frame, tested against each plane as a ball of 4 m */
     let n=0;for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.life-=dt;const a=b.pos.clone();b.vel.y-=9.81*dt;b.pos.addScaledVector(b.vel,dt);
       let gone=b.life<=0||b.pos.y<heightAt(b.pos.x,b.pos.z);if(o.hitGround&&o.hitGround(a,b.pos,b.from))gone=true;
       if(!gone)for(const e of planes){if(e===b.from||e.dead)continue;const seg=b.pos.clone().sub(a),len=seg.length(),d=seg.clone().divideScalar(len||1),w=e.p.pos.clone().sub(a),t=Math.max(0,Math.min(len,w.dot(d))),c=a.clone().addScaledVector(d,t);
-        if(c.distanceTo(e.p.pos)<e.radius){hit(e,b.from);gone=true;break;}}
+        if(c.distanceTo(e.p.pos)<e.radius){hit(e,b.from,b.dmg);gone=true;break;}}
       if(gone){bullets.splice(i,1);continue;}
       if(b.tracer&&n<MAX){/* a glowing streak 40 m long behind the round, never reaching back past the gun's muzzle */
         const back=Math.min(40,b.pos.distanceTo(b.start)),t0=b.pos.clone().addScaledVector(b.vel.clone().normalize(),-back);pos.set([t0.x,t0.y,t0.z,b.pos.x,b.pos.y,b.pos.z],n*6);hpos.set([b.pos.x,b.pos.y,b.pos.z],n*3);n++;}}
