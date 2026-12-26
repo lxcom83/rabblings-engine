@@ -11,6 +11,7 @@
   {"id": "red", "name": "Their side"}
  ],
  "player": "me",
+ "choosePlane": true,
  "units": [
   {"id": "me", "side": "blue", "kind": "plane", "type": "spitfire-ix", "start": {"at": "ashby", "runway": 0}}
  ],

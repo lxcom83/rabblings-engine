@@ -1,0 +1,49 @@
+/* Rabblings Engine, shared by the flight games: our own plane models (glTF, made by tools/rabblings_plane.py), loaded and
+   moved by the flight controls. Our own code and our own art.
+
+     RabFlyModel.load(THREE, url)      -> Promise of a template (loaded once a url)
+     RabFlyModel.make(THREE, template, {tint})   -> a THREE.Group, a copy of the plane with its own moving parts
+                                        (tint: a colour its paint is multiplied by, to tell one side from the other when
+                                        both fly the same model); group.userData.radius, userData.gear (wheels below
+                                        the middle, metres), userData.tail (the tail-down angle on the ground, degrees)
+     RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running})   once a frame:
+                                        the stick moves the ailerons and elevator, the rudder the rudder, the propeller
+                                        turns with the throttle (a blur disc at speed), gear 1 down .. 0 up, flaps 0 .. 1 down
+   The model's rules (see the builder): metres, nose to -z, y up; each moving part a child named body, prop, aileron_l,
+   aileron_r, elevator, rudder, flaps, gear_l, gear_r, canopy or cannons, turning about its own x axis through its origin. */
+(function(root){
+'use strict';
+const cache=new Map();
+function load(THREE,url){if(cache.has(url))return cache.get(url);const p=new Promise((ok,bad)=>{const L=new THREE.GLTFLoader();L.load(url,g=>ok(g.scene),undefined,e=>bad(new Error('Could not load the plane model '+url+': '+(e&&e.message||e))));});cache.set(url,p);return p;}
+let DISC=null;
+function disc(THREE,r){if(!DISC){const N=128,px=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5)/N*2-1,v=(y+.5)/N*2-1,d=Math.hypot(u,v),a=Math.atan2(v,u),q=(y*N+x)*4;
+    const k=d>1||d<.16?0:Math.min(1,(1-d)*12)*(.1+.35*d*d+.12*(.5+.5*Math.cos(a*4))*d);px[q]=px[q+1]=px[q+2]=28;px[q+3]=Math.round(Math.min(1,k)*255);}
+    DISC=new THREE.DataTexture(px,N,N,THREE.RGBAFormat);DISC.magFilter=THREE.LinearFilter;DISC.minFilter=THREE.LinearMipmapLinearFilter;DISC.generateMipmaps=true;DISC.needsUpdate=true;}
+  const g=new THREE.CircleGeometry(r,40);g.rotateY(Math.PI/2);   /* facing along the prop's own x, which points forward */
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:DISC,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=2;m.name='prop-disc';return m;}
+function make(THREE,tpl,o){o=o||{};const g=tpl.clone(true),parts={};
+  g.traverse(n=>{if(n.isMesh){n.material=n.material.clone();if(o.tint&&!/glass/i.test(n.material.name||''))n.material.color.multiply(new THREE.Color(o.tint));n.castShadow=false;}
+    if(['prop','aileron_l','aileron_r','elevator','rudder','flaps','gear_l','gear_r','canopy','cannons','body'].includes(n.name)&&!parts[n.name])parts[n.name]={node:n,rest:n.quaternion.clone()};});
+  const box=new THREE.Box3().setFromObject(g),size=box.getSize(new THREE.Vector3());
+  g.userData.parts=parts;g.userData.radius=Math.max(size.x,size.z)/2;g.userData.gear=-box.min.y;g.userData.spin=0;g.userData.rabPlane=true;
+  if(parts.prop){const pb=new THREE.Box3().setFromObject(parts.prop.node),ps=pb.getSize(new THREE.Vector3()),d=disc(THREE,Math.max(ps.y,ps.x,ps.z)/2);d.visible=false;d.position.copy(parts.prop.node.position);d.quaternion.copy(parts.prop.rest);parts.prop.node.parent.add(d);parts.disc=d;}   /* beside the blades, not on them, so it does not turn */
+  /* the tail wheel: the lowest point well behind the middle sets how far the tail sits down on the ground */
+  let tailY=null,tailZ=0;g.updateMatrixWorld(true);const v=new THREE.Vector3();
+  g.traverse(n=>{if(!n.isMesh||n.parent&&/gear/.test(n.parent.name)||/gear/.test(n.name))return;const p=n.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);if(v.z>size.z*.35&&(tailY===null||v.y<tailY)){tailY=v.y;tailZ=v.z;}}});
+  if(tailY!==null){const wz=parts.gear_l?new THREE.Box3().setFromObject(parts.gear_l.node).getCenter(new THREE.Vector3()).z:0;g.userData.tail=Math.atan2(tailY-box.min.y,tailZ-wz)*180/Math.PI;}
+  return g;}
+const q=new (root.THREE?root.THREE.Quaternion:Object)(),X=root.THREE?new root.THREE.Vector3(1,0,0):null;
+function turn(p,a){if(!p)return;q.setFromAxisAngle(X,a);p.node.quaternion.copy(p.rest).multiply(q);}
+function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return;
+  /* the surfaces follow the stick, eased so they do not snap */
+  const k=1-Math.exp(-dt*12);U.r=(U.r||0)+((s.roll||0)-(U.r||0))*k;U.p=(U.p||0)+((s.pitch||0)-(U.p||0))*k;U.y=(U.y||0)+((s.yaw||0)-(U.y||0))*k;
+  const A=.35;turn(P.aileron_l,U.r*A);turn(P.aileron_r,U.r*A);turn(P.elevator,-U.p*.4);turn(P.rudder,-U.y*.45);
+  U.f=(U.f||0)+((s.flaps||0)-(U.f||0))*(1-Math.exp(-dt*1.2));turn(P.flaps,U.f*1.3);
+  U.g=U.g==null?(s.gear==null?1:s.gear):U.g+((s.gear==null?1:s.gear)-U.g)*Math.min(1,dt/3);   /* the wheels take three seconds to go up or down */
+  turn(P.gear_l,-(1-U.g)*Math.PI/2);turn(P.gear_r,(1-U.g)*Math.PI/2);
+  /* the propeller: idling, or up to speed with the throttle; past a few turns a frame the blades become a blur */
+  const rate=s.running===false?0:(9+44*(s.throttle||0));U.spin=(U.spin+rate*dt)%(Math.PI*2);turn(P.prop,U.spin);
+  if(P.disc)P.disc.visible=rate>20;}
+const api={load,make,pose};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyModel=api;
+})(typeof window!=='undefined'?window:globalThis);

@@ -4,6 +4,8 @@
 const fs=require('fs'),path=require('path'),LV=require('../levels/level.js'),G=require('../levels/landgen.js');
 const SEED=4417,SIZE=400,CELL=100;   /* 40 by 40 km, a cell every 100 m */
 const land=G.generate({seed:SEED,size:[SIZE,SIZE],cell:CELL,water:0,height:420,hills:9000,roughness:.55,forest:.45,fields:.55});
+/* the land eases down to an even height at the map's edges, so the plain country beyond meets it without a cliff */
+const EDGE=70;for(let j=0;j<=SIZE;j++)for(let i=0;i<=SIZE;i++){const d=Math.min(i,j,SIZE-i,SIZE-j)*CELL,t=Math.min(1,d/3000),k=t*t*(3-2*t),q=j*(SIZE+1)+i;land.heights[q]=EDGE+(land.heights[q]-EDGE)*k;}
 const L={format:LV.FORMAT,id:'vale',name:'The Vale',author:'Rabblings',about:'Rolling country with a river down the middle: our airfield in the south-west, theirs in the north-east, three towns between.',
   land,lines:[],places:[],objects:[],points:[],areas:[],scatter:[]};
 const hAt=(x,y)=>LV.heightAt(L,x,y);

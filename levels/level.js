@@ -100,11 +100,12 @@ function validate(L){const bad=[],say=(w,m)=>bad.push(w+': '+m);
     if(e.id!=null){if(ids.has(e.id))say(w,'the id "'+e.id+'" is used twice');ids.set(e.id,e);}
     if(name!=='lines'&&name!=='scatter'&&(e.points==null||name!=='areas')&&!(num(e.x)&&num(e.y)))say(w,'needs a place: x and y in metres');
     if(e.kind==null||typeof e.kind!=='string')say(w,'needs a kind');return w;});
-  own(L.points,'points');own(L.places,'places');own(L.objects,'objects');own(L.areas,'areas');own(L.lines,'lines');own(L.scatter,'scatter');
-  L.lines.forEach((l,i)=>{if(!Array.isArray(l.points)||l.points.length<2||l.points.some(p=>!Array.isArray(p)||!num(p[0])||!num(p[1])))say('lines['+i+']','needs two or more points, each [x, y]');});
-  L.areas.forEach((a,i)=>{if(a.points){if(!Array.isArray(a.points)||a.points.length<3)say('areas['+i+']','an outline needs three or more points');}else if(!(a.r>0)&&!(a.w>0&&a.h>0))say('areas['+i+']','needs r (a circle), w and h (a rectangle) or points (an outline)');});
-  L.places.forEach((p,i)=>{for(const [k,r] of (p.runways||[]).entries())if(!(r.length>0&&r.width>0&&num(r.heading)))say('places['+i+'].runways['+k+']','needs length, width and heading');});
-  L.objects.forEach((o,i)=>{if(o.place&&!ids.has(o.place))say('objects['+i+']','its place "'+o.place+'" is not in the level');});
+  const list=k=>Array.isArray(L[k])?L[k]:[];   /* a list left out is an empty one */
+  for(const k of ['points','places','objects','areas','lines','scatter'])own(list(k),k);
+  list('lines').forEach((l,i)=>{if(!Array.isArray(l.points)||l.points.length<2||l.points.some(p=>!Array.isArray(p)||!num(p[0])||!num(p[1])))say('lines['+i+']','needs two or more points, each [x, y]');});
+  list('areas').forEach((a,i)=>{if(a.points){if(!Array.isArray(a.points)||a.points.length<3)say('areas['+i+']','an outline needs three or more points');}else if(!(a.r>0)&&!(a.w>0&&a.h>0))say('areas['+i+']','needs r (a circle), w and h (a rectangle) or points (an outline)');});
+  list('places').forEach((p,i)=>{for(const [k,r] of (p.runways||[]).entries())if(!(r.length>0&&r.width>0&&num(r.heading)))say('places['+i+'].runways['+k+']','needs length, width and heading');});
+  list('objects').forEach((o,i)=>{if(o.place&&!ids.has(o.place))say('objects['+i+']','its place "'+o.place+'" is not in the level');});
   return bad;}
 
 /* ---------- asking the land ---------- */
