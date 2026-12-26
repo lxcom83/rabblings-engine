@@ -88,7 +88,9 @@ with sync_playwright() as p:
       while (t < 240 && !S.mission.done) { const foes = S.fight.planes.filter(q => q.ai && !q.dead); if (!foes.length) break; const f = foes[0];
         const back = new T.Vector3(0, .05, 1).applyQuaternion(f.p.quat).multiplyScalar(140), from = f.p.pos.clone().add(back);
         me.pos.copy(from); me.quat.setFromRotationMatrix(new T.Matrix4().lookAt(from, f.p.pos, new T.Vector3(0, 1, 0))); me.speed = f.p.speed; me.vel.copy(new T.Vector3(0, 0, -1).applyQuaternion(me.quat).multiplyScalar(me.speed));
-        K.Space = true; S.step(1/30, 1, false); t += 1/30; if (!pic && f.hp < f.hp0 * .5) { pic = true; K.Space = true; S.step(1/30, 2); window.__dog = 1; return 'pic'; } }
+        K.Space = true; S.step(1/30, 1, false); t += 1/30; if (!pic && f.hp < f.hp0 * .5) { pic = true; K.Space = true; S.step(1/30, 2, false);
+          /* the picture from behind and to the right of the player, the raider ahead in view */
+          S.camera.position.copy(me.pos).add(new T.Vector3(7, 3, 14).applyQuaternion(me.quat)); S.camera.lookAt(f.p.pos.clone().lerp(me.pos, .35)); S.renderer.render(S.scene, S.camera); return 'pic'; } }
       K.Space = false; return S.mission.done; }""")
     if won == 'pic':
         shot(pg, '6-dogfight')
@@ -98,7 +100,6 @@ with sync_playwright() as p:
             me.pos.copy(from); me.quat.setFromRotationMatrix(new T.Matrix4().lookAt(from, f.p.pos, new T.Vector3(0, 1, 0))); me.speed = f.p.speed; me.vel.copy(new T.Vector3(0, 0, -1).applyQuaternion(me.quat).multiplyScalar(me.speed));
             K.Space = true; S.step(1/30, 1, false); t += 1/30; }
           K.Space = false; S.step(1/30, 20, false); return S.mission.done; }""")
-    print('      the fight ended with', won, pg.evaluate("JSON.stringify(RabSkies.fight.planes.map(q=>[q.ai,q.dead,q.hp,Math.round(q.p.pos.y)]))"), pg.evaluate("RabSkies.mission.over"))
     check(won is True, 'both raiders shot down: the intercept is won (the nearest was %d m off after 20 s)' % near)
     pg.evaluate('RabSkies.step(1/30, 12)'); shot(pg, '7-burning')
     check('Both raiders are down' in pg.inner_text('#hud'), 'the HUD says so')
@@ -111,6 +112,12 @@ with sync_playwright() as p:
     pg.click('#skyb'); check(pg.inner_text('#skyb') == 'Overcast', 'the Sky button changes the weather')
     pg.click('#skbrief button'); pg.evaluate('RabSkies.step(1/30, 20)'); shot(pg, '9-overcast')
     check(not errs, 'no page errors: %s' % errs[:5])
+
+    # ---------- a level from an address, flown as a free flight ----------
+    pg3, errs3 = page()
+    pg3.goto(base + 'skies/index.html?level=levels/vale.json'); pg3.wait_for_function('RabSkies.missions.length >= 3', timeout=20000)
+    check(pg3.evaluate("RabSkies.missions[0].data.name") == 'Free flight' and pg3.evaluate("RabSkies.missions[0].own.id") == 'vale', 'a level given in the address is flown as a free flight')
+    start(pg3, 0); check(pg3.evaluate("RabSkies.state().onGround"), 'from its first airfield\'s runway'); check(not errs3, 'no page errors: %s' % errs3[:5])
 
     # ---------- a phone ----------
     pg2, errs2 = page(800, 400, has_touch=True, is_mobile=True)

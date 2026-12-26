@@ -116,6 +116,8 @@ function flyStep(dt){if(!me)return;
   else if(!paused&&!UI.briefing&&fight){fight.step(dt,false,lastInput);if(mission)mission.step(dt);}   /* the others fly on after you are down */
   for(const P of planes){const e=P.e,p=e.p,g=P.g;if(!g)continue;g.position.copy(p.pos);g.quaternion.copy(p.quat);const inp=e===mine?lastInput:p.lastInput||{};
     RabFlyModel.pose(g,{roll:inp.roll,pitch:inp.pitch,yaw:inp.yaw,throttle:e===mine?me.power:p.power,gear:e===mine?gear:0,flaps:e===mine?flaps:0,dt:paused?0:dt,running:!e.dead&&!p.crashed});}
+  /* from the seat a turning propeller is only its blur, as the eye sees it */
+  const pp=mine.model&&mine.model.userData.parts.prop;if(pp)pp.node.visible=!(view==='cockpit'&&me.power>.25&&!me.crashed);
   if(view==='cockpit'){camera.position.copy(eye).applyQuaternion(me.quat).add(me.pos);camera.quaternion.copy(me.quat);}
   else{tmp.set(0,3.4,16).applyQuaternion(me.quat).add(me.pos);if(camera.position.distanceTo(tmp)>400)camera.position.copy(tmp);else camera.position.lerp(tmp,1-Math.pow(.015,dt));   /* a jump (a start, Again) is not chased across the map */const gh=world.groundAt(camera.position.x,camera.position.z)+1.5;if(camera.position.y<gh)camera.position.y=gh;camera.lookAt(me.pos);}
   $('sight').hidden=view!=='cockpit';
@@ -132,6 +134,8 @@ let last=0,running=true;
 function look(dt){if(!world)return;const S=world.S;ATM.keepFog(scene);ATM.ensure(S,THREE,S.land);if(S.far&&!S.placed){S.placed=true;S.far.position.y=69;S.far.material.color.setRGB(.2,.24,.12);}ATM.show(S,true);
   const L=ATM.light(S,THREE,scene,dt),K=SKY.apply(S,THREE,scene,camera,dt);
   world.tint(new THREE.Color(L.ambientColour).lerp(new THREE.Color(1,1,1),.6).multiplyScalar(K?.8+.25*Math.min(1,K.power):1));
+  /* our ground pictures are left out on Low, for phones */
+  const art=RabFlyArt.textures(THREE);world.uniforms.uArtOn.value=art.ready&&QQ.get()!=='low'?1:0;
   world.update(camera,paused?0:dt,120000);}
 function frame(now){if(running)requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(mode==='fly'){flyStep(dt);look(dt);FX.update(paused?0:dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});

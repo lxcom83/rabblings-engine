@@ -100,7 +100,7 @@ function build(THREE,level,o){o=o||{};const T=THREE,L=level,D=L.land,[w,h]=D.siz
   float cs=smoothstep(.52,.7,texture2D(uDet,(mp+vec2(uT*9.,uT*5.))*.00005).r);col*=1.-cs*.22;   /* cloud shadows drifting over */
   diffuseColor.rgb*=col;}`);};
   mat.customProgramCacheKey=()=>'rab-world-land';
-  const land=root.RabFlyLand.build(T,{n:w,nd:h,cell,height:(x,y)=>D.heights[y*W1+x],square:()=>({key:'_',uv:[[0,0],[1,0],[1,1],[0,1]]}),keys:['_'],picture:()=>null,material:()=>mat,chunk:16,near:9000,mid:24000});
+  const land=root.RabFlyLand.build(T,{n:w,nd:h,cell,height:(x,y)=>D.heights[y*W1+x],square:()=>({key:'_',uv:[[0,0],[1,0],[1,1],[0,1]]}),keys:['_'],picture:()=>null,material:()=>mat,chunk:32,near:9000,mid:24000});   /* big pieces: fewer draws (169 for a 40 km map) */
   land.group.position.set(ox,0,-oy);group.add(land.group);
   const heightAt=(x,z)=>land.heightAt(x-ox,z+oy);
   /* ----- the water: one sheet at the water's height, a little beyond the map ----- */
