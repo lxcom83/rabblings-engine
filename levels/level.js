@@ -64,7 +64,7 @@ function read(o){if(!o||typeof o!=='object')throw new Error('A level is an objec
   return L;}
 function parse(text){text=String(text);const t=text.trim();let o;
   if(t[0]==='{')o=JSON.parse(t);else{const Y=root.RabYaml||(typeof require!=='undefined'?(()=>{try{return require('../mod/yaml.js');}catch(e){return null;}})():null);
-    if(!Y||!Y.parseYaml)throw new Error('This level is not JSON, and the YAML reader (mod/yaml.js) is not loaded.');o=Y.parseYaml(text);}
+    if(!Y||!Y.parse)throw new Error('This level is not JSON, and the YAML reader (mod/yaml.js) is not loaded.');o=Y.parse(text);}
   return read(o);}
 /* ---------- writing: the grids packed, everything else as it is ---------- */
 function stringify(L,o){o=o||{};const out={};for(const k of Object.keys(L))if(k!=='land')out[k]=L[k];

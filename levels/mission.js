@@ -34,7 +34,7 @@ function read(o){if(!o||typeof o!=='object')throw new Error('A mission is an obj
   for(const u of M.units){u.count=u.count>0?u.count|0:1;if(!Array.isArray(u.orders))u.orders=u.orders?[].concat(u.orders):[];if(u.route&&!Array.isArray(u.route))u.route=[u.route];}
   return M;}
 function parse(text){const t=String(text).trim();if(t[0]==='{')return read(JSON.parse(t));const Y=root.RabYaml||(typeof require!=='undefined'?(()=>{try{return require('../mod/yaml.js');}catch(e){return null;}})():null);
-  if(!Y||!Y.parseYaml)throw new Error('This mission is not JSON, and the YAML reader (mod/yaml.js) is not loaded.');return read(Y.parseYaml(text));}
+  if(!Y||!Y.parse)throw new Error('This mission is not JSON, and the YAML reader (mod/yaml.js) is not loaded.');return read(Y.parse(text));}
 const stringify=(M,o)=>JSON.stringify(M,null,(o&&o.space)==null?1:o.space)+'\n';
 
 /* ---------- checking ---------- */

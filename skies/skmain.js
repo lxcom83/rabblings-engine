@@ -81,7 +81,7 @@ async function boot(){const q=new URLSearchParams(location.search);try{
   const list=q.get('mission')?[new URL(q.get('mission'),PAGE).href]:JSON.parse(await fetchText(PAGE+'missions/index.json')).missions.map(f=>PAGE+'missions/'+f);
   for(const u of list){const d=RabMission.parse(await fetchText(u)),bad=RabMission.validate(d);if(bad.length){console.warn(u,bad);continue;}missions.push({data:d,base:u,free:!!d.choosePlane});}
   listMissions();msg('');}catch(e){console.error(e);msg(e.message);}}
-$('file').onchange=async()=>{try{let lv=null,ms=[];for(const f of $('file').files){const t=await f.text(),o=t.trim()[0]==='{'?JSON.parse(t):RabYaml.parseYaml(t);
+$('file').onchange=async()=>{try{let lv=null,ms=[];for(const f of $('file').files){const t=await f.text(),o=t.trim()[0]==='{'?JSON.parse(t):RabYaml.parse(t);if(!o||typeof o!=='object')throw new Error(f.name+' is neither a Rabblings level nor a mission.');
     if(o.format===RabLevel.FORMAT)lv={L:RabLevel.read(o),name:f.name};else if(o.format===RabMission.FORMAT)ms.push(RabMission.read(o));else throw new Error(f.name+' is neither a Rabblings level nor a mission.');}
   if(lv){const bad=RabLevel.validate(lv.L);if(bad.length)throw new Error(lv.name+': '+bad.slice(0,3).join('; '));}
   if(lv&&!ms.length){level=lv.L;levelUrl='file:'+lv.name;missions.unshift({data:freeFlight(level),base:PAGE,own:level,free:true});}
