@@ -116,5 +116,11 @@ for(const [name,cc] of [['the forest edge, low',cam(5230,7600,35,75,-4)],['over 
   ok(W2.targets.find(t=>t.id===ch.id).down,'and its target counts as destroyed from the start');
   W2.repair();ok(!W2.scatter.gone.size&&!W2.stats().craters&&W2.groundAt(br.x,-br.y)>d0-.1,'repaired, the level is as made');
   /* the old kinds of a level are read as our models */
-  ok(FW.kindOf('house')==='cottage'&&FW.kindOf('hangar')==='hangar-steel'&&/^tree-/.test(FW.kindOf('tree',3)),'older levels\' kinds are read as ours');}
+  ok(FW.kindOf('house')==='cottage'&&FW.kindOf('hangar')==='hangar-steel'&&/^tree-/.test(FW.kindOf('tree',3)),'older levels\' kinds are read as ours');
+  /* the same level in 1917-18: grass fields, canvas and wooden hangars, no steel, no huts, no tower, no concrete */
+  {const L3=LV.parse(fs.readFileSync(path.join(__dirname,'..','skies','levels','vale.json'),'utf8')),A=FW.build(T,L3,{era:'ww1'}),B=FW.build(T,L3,{era:'ww2'}),kinds=W=>{const c={};for(const t of W.targets)c[t.kind]=(c[t.kind]||0)+1;return c;},a=kinds(A),b=kinds(B),r=L3.places.find(p=>p.id==='ashby').runways[0];
+    ok(!a['hangar-steel']&&!a['nissen']&&!a['control-tower']&&a['hangar-wood']===b['hangar-wood']&&a['hangar-canvas']===b['hangar-canvas']+b['hangar-steel'],'flown in 1917-18 the airfields have canvas and wooden hangars only ('+a['hangar-canvas']+' canvas, '+a['hangar-wood']+' wooden; later '+b['hangar-steel']+' steel, '+b['nissen']+' huts, '+b['control-tower']+' towers)');
+    ok(a['cottage']===b['cottage']&&a['church']===b['church']&&a['gun-pit']===b['gun-pit'],'the villages are the same in both');
+    ok(A.surfaceAt(r.x,-r.y)===1.6&&B.surfaceAt(r.x,-r.y)===1&&B.surfaceAt(r.x+3000,-r.y)===1.6&&A.era==='ww1','its fields are grass where the later ones have a concrete runway');
+    ok(A.targets.find(t=>t.kind==='hangar-canvas'&&t.place==='ashby').id===B.targets.find(t=>t.kind==='hangar-steel'&&t.place==='ashby').id,'and a building keeps its id from one era to the other, so carried damage still finds it');}}
 console.log('scatter: all '+n+' checks passed (typical view: '+typical.instances+' things, '+typical.draws+' draws, '+(typical.tris/1e6).toFixed(2)+' M triangles)');

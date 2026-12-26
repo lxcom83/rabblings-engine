@@ -37,6 +37,7 @@ laid out differently (the flight games use x east, y up, z south: `RabLevel.worl
 {
  "format": "rabblings-level/1",
  "id": "vale", "name": "The Vale", "author": "Rabblings", "about": "...",
+ "era": "ww2",
  "lines":   [ {"kind": "river", "id": "river", "name": "The Wend", "width": 90, "points": [[8500, 40000], ...]} ],
  "places":  [ {"kind": "airfield", "id": "ashby", "name": "Ashby Field", "side": "blue", "x": 8000, "y": 8500, "h": 126.5, "r": 1200,
                "runways": [{"x": 8000, "y": 8500, "length": 1400, "width": 50, "heading": 70}]} ],
@@ -58,6 +59,19 @@ laid out differently (the flight games use x east, y up, z south: `RabLevel.worl
 ```
 
 A level has `land`, `rooms`, or both. Every list may be left out (it is then empty).
+
+### `era`
+
+Optional: the years the level was made for, `"ww1"` (1917-18) or `"ww2"` (1943-44). It is only where a game starts when
+nothing else says (a level opened on its own in Skies is flown as a free flight of that era, with the other a button away):
+a mission's own `era` comes first (`docs/MISSION-FORMAT.md`), and one level serves both. Flown in another era than its
+objects were set down for, a game dresses it to suit (`flight/world.js`, `ERA`). In `ww1`:
+- the runways are not drawn: the airfield is its grass, and wheels roll on grass everywhere (`surfaceAt`);
+- a `hangar-steel` becomes a `hangar-canvas`; `nissen` huts and the `control-tower` are left out;
+- everything else stands as it is: the wooden and canvas hangars, the windsock, the villages, the woods.
+
+An object may also say outright which era it belongs to, `"era": "ww1"`: it is then left out of any other, and never
+changed. An object left out keeps its number, so `obj:<n>` names the same thing in every era and damage carries across.
 
 ### `land`: open ground
 
@@ -96,7 +110,7 @@ Things with a name that missions and maps talk about: `kind` (`airfield`, `town`
 
 Everything that stands on the land as a thing of its own: buildings, trees, wrecks, units waiting to be placed.
 `kind`, `x`, `y`, optional `z` (height, else on the ground), `heading`, `scale`, `id` (optional: else it is known by its
-place in the list, `obj:<n>`) and `place` (the id of the place it belongs to). A game draws a kind it knows as its model,
+place in the list, `obj:<n>`), `place` (the id of the place it belongs to) and `era` (optional: only in that era, see above). A game draws a kind it knows as its model,
 and may leave out a kind it does not. A building's `heading` is the way its front (its door) faces.
 
 The kinds with models of our own (`flight/models/scenery/`, made by `tools/rabblings_scenery.py`; each has a far copy, and

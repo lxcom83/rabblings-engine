@@ -50,7 +50,12 @@ with sync_playwright() as p:
     pg, errs = page()
     names = pg.evaluate("[...document.querySelectorAll('#mission option')].map(o => o.textContent)")
     check(names == ['Free flight', 'Intercept'], 'the menu lists our two missions: %s' % names)
-    check(pg.evaluate("[...document.querySelectorAll('#plane option')].map(o => o.textContent).join()") == 'Spitfire IX,Bf 109G', 'and our two planes')
+    planes = lambda: pg.evaluate("[...document.querySelectorAll('#plane option')].map(o => o.textContent).join()")
+    check(planes() == 'Spitfire IX,P-51D,Bf 109G,Fw 190A-8', 'and the four planes of 1943-44: %s' % planes())
+    check(pg.is_visible('#era-ww1') and pg.is_visible('#era-ww2') and pg.inner_text('#era-ww1') == 'WW1' and pg.inner_text('#era-ww2') == 'WW2'
+          and all(len(pg.get_attribute('#era-' + e, 'title')) > 20 for e in ('ww1', 'ww2')), 'free flight offers the era: two short buttons, WW1 and WW2, each with its hover text')
+    pg.click('#era-ww1'); check(planes() == 'Camel,SPAD XIII,Fokker Dr.I,Fokker D.VII' and 'Camel' in pg.inner_text('#about'), 'WW1 lists the four planes of 1917-18: %s' % planes())
+    pg.click('#era-ww2'); check(planes().startswith('Spitfire IX') and 'Spitfire' in pg.inner_text('#about'), 'and WW2 brings the later ones back')
     shot(pg, '0-menu')
 
     # ---------- free flight ----------
@@ -107,6 +112,7 @@ with sync_playwright() as p:
     shot(pg, '8-debrief-intercept')
     pg.click('#skdebrief button:has-text("Again")'); pg.wait_for_timeout(3000)
     check(pg.evaluate("RabSkies.state().mode") == 'fly' and pg.is_visible('#skbrief'), 'Again flies it again')
+    check(set(pg.evaluate("RabSkies.fight.planes.filter(q => q.ai).map(q => q.name)")) == {'Bf 109G', 'Fw 190A-8'}, 'the raiders were the other side of the same years: a 109 and a 190')
     for k in ('skyb', 'qualb', 'gearb', 'flapb', 'viewb', 'pauseb', 'hideb', 'skend', 'back'):
         check(bool(pg.get_attribute('#' + k, 'title')) and len(pg.inner_text('#' + k).split()) <= 2, 'the %s button is a word or two, with a hover title' % pg.inner_text('#' + k))
     pg.click('#skyb'); check(pg.inner_text('#skyb') == 'Overcast', 'the Sky button changes the weather')
@@ -118,6 +124,41 @@ with sync_playwright() as p:
     pg3.goto(base + 'skies/index.html?level=levels/vale.json'); pg3.wait_for_function('RabSkies.missions.length >= 3', timeout=20000)
     check(pg3.evaluate("RabSkies.missions[0].data.name") == 'Free flight' and pg3.evaluate("RabSkies.missions[0].own.id") == 'vale', 'a level given in the address is flown as a free flight')
     start(pg3, 0); check(pg3.evaluate("RabSkies.state().onGround"), 'from its first airfield\'s runway'); check(not errs3, 'no page errors: %s' % errs3[:5])
+
+    # ---------- 1917-18: each plane of both eras off the grass or the runway, and a picture of it over the Vale ----------
+    pg4, errs4 = page()
+    PIC = """([x, y, alt, hd, v]) => { const S = RabSkies, me = S.me, T = THREE; me.onGround = false; me.pos.set(x, S.world.heightAt(x, -y) + alt, -y);
+      me.quat.setFromEuler(new T.Euler(.03, -hd * Math.PI / 180, -.22, 'YXZ')); me.speed = v; S.controls.throttle = .9; S.view = 'chase'; if (!me.info.fixedGear) S.gear = 0; S.step(1/30, 45, false); me.gearShown = S.mine.model.userData.g = me.info.fixedGear ? 1 : 0; S.step(1/30, 2, false);
+      /* the chase view, from a little to one side so the plane's shape shows */
+      const q = me.quat; S.camera.position.copy(me.pos).add(new T.Vector3(8.5, 3.2, 11).applyQuaternion(q)); S.camera.up.set(0, 1, 0); S.camera.lookAt(me.pos.clone().add(new T.Vector3(0, .3, -2).applyQuaternion(q)));
+      S.renderer.render(S.scene, S.camera); return {speed: me.speed, crashed: me.crashed, name: S.mine.name}; }"""
+    for era, ids in (('ww1', ['sopwith-camel', 'spad-xiii', 'fokker-dr1', 'fokker-d7']), ('ww2', ['p51d', 'fw190a8'])):
+        for pid in ids:
+            pg4.click('#menu'); pg4.select_option('#mission', '0'); pg4.click('#era-' + era); pg4.select_option('#plane', pid)
+            pg4.evaluate('RabSkies.fly()'); pg4.wait_for_function("RabSkies.state().mode === 'fly' && RabSkies.me && RabSkies.me.type === '%s'" % pid, timeout=90000)
+            pg4.evaluate('RabSkies.stop()'); pg4.wait_for_timeout(1200); pg4.click('#skbrief button')
+            w = pg4.evaluate("({era: RabSkies.world.era, kinds: [...new Set(RabSkies.world.targets.map(t => t.kind))], runways: RabSkies.world.group.children.filter(c => c.children && c.children.some(m => m.material && m.material.fog === true && m.geometry && m.geometry.type === 'PlaneGeometry')).length, gear: !document.getElementById('gearb').hidden, flaps: !document.getElementById('flapb').hidden, surface: RabSkies.world.surfaceAt(RabSkies.me.pos.x, RabSkies.me.pos.z)})")
+            if era == 'ww1':
+                check(w['era'] == 'ww1' and 'hangar-steel' not in w['kinds'] and 'nissen' not in w['kinds'] and 'control-tower' not in w['kinds'] and 'hangar-canvas' in w['kinds'] and 'hangar-wood' in w['kinds'] and w['surface'] == 1.6,
+                      '%s: the Vale of 1917-18, a grass field with canvas and wooden hangars only' % pid)
+                check(not w['gear'] and not w['flaps'], '%s: no Gear or Flaps button for a plane with neither' % pid)
+            else:
+                check(w['era'] == 'ww2' and 'hangar-steel' in w['kinds'] and w['surface'] == 1 and w['gear'] and w['flaps'], '%s: the Vale of 1943-44, on the concrete, with its Gear and Flaps buttons' % pid)
+            if pid in ('sopwith-camel', 'p51d'):
+                pg4.evaluate('RabSkies.step(1/30, 2)'); shot(pg4, 'field-' + era)
+            r = pg4.evaluate(PILOT, [45, 0])
+            check(r['off'] is not None and r['off'] < 35 and not r['crashed'] and r['alt'] > 40, '%s took off by its own flight after %.1f s and climbed to %d m' % (pid, r['off'] or 0, r['alt']))
+            v = pg4.evaluate("RabSkies.me.vmax * .8")
+            r = pg4.evaluate(PIC, [17200, 23300, 240, 40, v]); check(not r['crashed'], 'the %s over Millbrook in the chase view' % r['name']); shot(pg4, 'plane-' + pid)
+            pg4.evaluate("RabSkies.menu()")
+    # the intercept in 1917-18, the player in the German D.VII: a Camel and a SPAD come
+    pg4.select_option('#mission', '1'); pg4.click('#era-ww1'); pg4.select_option('#plane', 'fokker-d7'); pg4.evaluate('RabSkies.fly()')
+    pg4.wait_for_function("RabSkies.state().mode === 'fly' && RabSkies.fight && RabSkies.fight.planes.length === 3", timeout=90000); pg4.evaluate('RabSkies.stop()'); pg4.click('#skbrief button')
+    foes = pg4.evaluate("RabSkies.fight.planes.filter(q => q.ai).map(q => q.name)")
+    check(set(foes) == {'Camel', 'SPAD XIII'} and pg4.evaluate("RabSkies.mine.name") == 'Fokker D.VII', 'the intercept of 1917-18 in a D.VII meets the other side: %s' % foes)
+    pg4.evaluate('RabSkies.step(1/30, 300, false)')
+    check(pg4.evaluate("RabSkies.fight.planes.every(q => !q.p.crashed && q.p.speed < q.p.vmax * 1.5 && q.p.speed > q.p.vstall)"), 'and all three fly at their own speeds')
+    check(not errs4, 'no page errors: %s' % errs4[:5])
 
     # ---------- a phone ----------
     pg2, errs2 = page(800, 400, has_touch=True, is_mobile=True)

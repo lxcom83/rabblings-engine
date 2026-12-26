@@ -29,7 +29,7 @@ function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L
   const pu=R.units.find(u=>u.id===R.player);
   if(pu){me.p.pos.copy(W(pu.at));me.p.quat.copy(Q(pu.at.heading));me.p.onGround=pu.at.onGround;
     if(pu.at.onGround){me.p.speed=0;me.p.throttle=0;if(me.p.vel)me.p.vel.set(0,0,0);me.p.pos.y=pu.at.h+(me.p.model?me.p.model.gear:1.5);}
-    else{me.p.speed=pu.at.speed||Math.max(90,(me.p.vstall||40)*2);if(me.p.vel)me.p.vel.copy(V(0,0,-1).applyQuaternion(me.p.quat).multiplyScalar(me.p.speed));}
+    else{me.p.speed=Math.min(pu.at.speed||Math.max(90,(me.p.vstall||40)*2),(me.p.vmax||1e9)*.9);if(me.p.vel)me.p.vel.copy(V(0,0,-1).applyQuaternion(me.p.quat).multiplyScalar(me.p.speed));}
     M.units.set(pu.id,[me]);me.unit=pu.id;}
   /* everyone else, from their orders */
   for(const u of R.units){if(u.id===R.player)continue;const out=[];M.units.set(u.id,out);

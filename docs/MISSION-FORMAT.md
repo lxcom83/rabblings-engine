@@ -25,14 +25,15 @@ files and the same judge.
  "format": "rabblings-mission/1",
  "id": "intercept", "name": "Intercept", "about": "Two enemy fighters are heading for Millbrook...",
  "level": "../levels/vale.json",
+ "era": "ww2", "chooseEra": true,
  "time": "15:00", "weather": "clear",
  "sides": [{"id": "blue", "name": "Our side"}, {"id": "red", "name": "Their side"}],
  "player": "me",
- "choosePlane": false,
+ "choosePlane": true,
  "units": [
-  {"id": "me", "side": "blue", "kind": "plane", "type": "spitfire-ix",
+  {"id": "me", "side": "blue", "kind": "plane", "type": {"ww1": "sopwith-camel", "ww2": "spitfire-ix"},
    "start": {"at": "hollin", "x": 1500, "y": 1500, "alt": 1800, "heading": 60, "air": true, "speed": 120}},
-  {"id": "raiders", "side": "red", "kind": "plane", "type": "bf109g", "count": 2, "skill": 0.45,
+  {"id": "raiders", "side": "red", "kind": "plane", "type": "foe", "count": 2, "skill": 0.45,
    "start": {"at": "east-gate", "alt": 1900, "heading": 300, "air": true},
    "route": [{"at": "millbrook", "alt": 1600}, {"at": "hollin", "alt": 1600}],
    "orders": [{"do": "attack", "place": "millbrook"}, {"do": "intercept", "sight": 4000}]}
@@ -55,7 +56,9 @@ files and the same judge.
 | `weather` | `clear`, `overcast` or `evening` (the Rabblings skies, `flight/art.js` SKIES); a game may know more |
 | `sides` | `[{id, name}]`: any number; units on other sides are enemies |
 | `player` | the id of the unit the player drives or flies |
-| `choosePlane` | optional: the player may pick another plane (or vehicle) on the menu |
+| `era` | optional: the years the mission is flown in, `"ww1"` (1917-18) or `"ww2"` (1943-44); a game may know more. It decides which planes are offered and how the level is dressed (grass fields and canvas hangars in `ww1`: `docs/LEVEL-FORMAT.md`). Left out, it is the era of the player's plane, else the level's `era`, else `ww2` |
+| `chooseEra` | optional: the player may pick the era on the menu (Skies: the WW1 and WW2 buttons); `era` is then where it starts |
+| `choosePlane` | optional: the player may pick another plane (or vehicle) on the menu, from those of the mission's era |
 | `damage` | optional: `"fresh"` (the default: the level as made, with its own `damage` layer if it has one) or `"carry"`: what earlier flights on this level knocked down stays down (the game keeps it; Skies keeps it on the device for each level). Either way the debrief's result holds what was knocked down this time, `result.damage`, in the level's `damage` layout |
 | `units` | below |
 | `objectives`, `win`, `lose` | below |
@@ -64,9 +67,16 @@ files and the same judge.
 
 ### Units
 
-`id`, `side`, `kind`, `type` (the model and figures: for a plane an id in `flight/planes.js`), `count` (a group: a flight of
+`id`, `side`, `kind`, `type` (the model and figures: for a plane an id in `flight/planes.js`; see below), `count` (a group: a flight of
 planes, a convoy of ships, a lance of walkers; the first leads and the rest keep station), `skill` (0 to 1),
 `start`, `route` (waypoints), `orders`, `bombs` (how many the player's plane carries: the Bomb button and B drop them).
+
+**A type by era.** A mission that can be flown in more than one era gives a `type` as a table, `{"ww1": "sopwith-camel",
+"ww2": "spitfire-ix"}`: the plane for each. The word `"foe"` in place of a type means the planes of the same era from the
+other side than the player's own plane (a plane's `side` in `flight/planes.js`), one after another through the group: in
+`ww1` a Camel meets a Fokker Dr.I and a D.VII, and a player who picks the D.VII meets a Camel and a SPAD. The game settles
+all of this once, before the flight (`RabFlyPlanes.cast(mission, era, pick)`); every plane then flies with its own guns
+and strength from the table.
 
 **A place** (a start or a waypoint, `RabMission.place`):
 

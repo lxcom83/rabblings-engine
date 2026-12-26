@@ -14,7 +14,8 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #about{color:#bcc;min-height:2.8em;margin:6px 0}#msg{color:#e9a;min-height:1.2em}
 .filebtn input{display:none}
 #flybar{position:fixed;right:8px;top:8px;display:flex;gap:6px;z-index:3;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:92vw}
-#flybar button.on{background:#d8b25a;color:#201a0c}
+#flybar button.on,#eras button.on{background:#d8b25a;color:#201a0c}#eras{display:flex;gap:8px;flex:1}#eras button{flex:1}
+#menu .row[hidden],#flybar button[hidden]{display:none!important}
 #thr{writing-mode:vertical-lr;direction:rtl;position:fixed;right:14px;bottom:60px;height:180px;z-index:3}
 #touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}
 #firebtn{position:absolute;right:70px;bottom:70px;pointer-events:auto;width:72px;height:52px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888;font:inherit}
@@ -27,6 +28,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <div id="menu"><div class="box">
  <h1>Rabblings Skies</h1><p class="sub">Our own planes over our own country. No game files needed.</p>
  <div class="row"><label for="mission">Mission</label><select id="mission" title="What to fly. Hover over a mission for what it asks."></select></div>
+ <div class="row" id="erarow" hidden><label>Era</label><span id="eras" title="The years to fly in: each has its own planes and its own airfields"></span></div>
  <div class="row"><label for="plane">Plane</label><select id="plane" title="Your plane, for missions that let you choose"></select></div>
  <div id="about"></div>
  <div class="row"><button class="go" id="fly" title="Fly the mission (Enter)">Fly</button>
@@ -44,13 +46,13 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../lib/three/three.min.js"></script>
 <script src="../lib/three/GLTFLoader.js"></script>
 <script src="../mod/yaml.js"></script>
-<script src="../ui/options.js?v=20261228a"></script><script src="../ui/sticks.js?v=20261227p"></script><script>addEventListener('DOMContentLoaded',()=>{RabSticks.button(document.getElementById('flybar'));const r=document.querySelector('#menu .row:has(#fly)');if(r)RabSticks.button(r);});</script>
-<script src="../levels/level.js?v=20261228a"></script><script src="../levels/landgen.js?v=20261229a"></script><script src="../levels/mission.js?v=20261229a"></script>
-<script src="../flight/plane.js?v=20261228a"></script><script src="../flight/planes.js?v=20261228a"></script><script src="../flight/planemodel.js?v=20261228a"></script>
-<script src="../flight/land.js?v=20261228a"></script><script src="../flight/fx.js?v=20261228a"></script><script src="../flight/fight.js?v=20261228a"></script><script src="../flight/controls.js?v=20261228b"></script>
-<script src="../flight/mission.js?v=20261229a"></script><script src="../flight/missionui.js?v=20261228a"></script><script src="../flight/sortie.js?v=20261229a"></script>
-<script src="../render/sky.js?v=20261228a"></script><script src="../flight/look.js?v=20261228a"></script><script src="../flight/art.js?v=20261228a"></script><script src="../flight/scatter.js?v=20261229a"></script><script src="../flight/world.js?v=20261229a"></script>
-<script src="skmain.js?v=20261229a"></script>
+<script src="../ui/options.js?v=20261230a"></script><script src="../ui/sticks.js?v=20261230a"></script><script>addEventListener('DOMContentLoaded',()=>{RabSticks.button(document.getElementById('flybar'));const r=document.querySelector('#menu .row:has(#fly)');if(r)RabSticks.button(r);});</script>
+<script src="../levels/level.js?v=20261230a"></script><script src="../levels/landgen.js?v=20261230a"></script><script src="../levels/mission.js?v=20261230a"></script>
+<script src="../flight/plane.js?v=20261230a"></script><script src="../flight/planes.js?v=20261230a"></script><script src="../flight/planemodel.js?v=20261230a"></script>
+<script src="../flight/land.js?v=20261230a"></script><script src="../flight/fx.js?v=20261230a"></script><script src="../flight/fight.js?v=20261230a"></script><script src="../flight/controls.js?v=20261230a"></script>
+<script src="../flight/mission.js?v=20261230a"></script><script src="../flight/missionui.js?v=20261230a"></script><script src="../flight/sortie.js?v=20261230a"></script>
+<script src="../render/sky.js?v=20261230a"></script><script src="../flight/look.js?v=20261230a"></script><script src="../flight/art.js?v=20261230a"></script><script src="../flight/scatter.js?v=20261230a"></script><script src="../flight/world.js?v=20261230a"></script>
+<script src="skmain.js?v=20261230a"></script>
 <script>/* the optional imports: listed in ../imports/flight.json, outside this game, and each shown only if its folder is there,
    so taking an import out of the engine leaves Skies whole */
 (async()=>{try{const r=await fetch('../imports/flight.json');if(!r.ok)return;const row=document.getElementById('imports');

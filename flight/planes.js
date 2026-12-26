@@ -4,7 +4,8 @@
    one common figure is used and the mark is named. The spec part is what flight/plane.js (RabFlyPlane.plane) flies by.
 
      RabFlyPlanes.list                 the aircraft, each {id, name, short, side, era ('ww1' | 'ww2'), model, figures, guns, hp, spec,
-                                       fixedGear (wheels that stay down), noFlaps}
+                                       fixedGear (wheels that stay down), noFlaps, eye (the pilot's eye from the model's middle:
+                                       metres right, up and back)}
      RabFlyPlanes.get(id)              one of them, or null
      RabFlyPlanes.spec(id)             the spec for RabFlyPlane.plane (a fresh copy)
      RabFlyPlanes.ERAS                 the eras, each {id, name, about};  ofEra(era) its planes;  eraOf(id);  foes(id) the other side's planes of its years
@@ -29,7 +30,7 @@ function specOf(f,feel){return Object.assign({
 const VICKERS={n:2,rpm:500,speed:745,damage:1,x:[-.14,.14],name:'Vickers'},SPANDAU={n:2,rpm:500,speed:890,damage:1,x:[-.13,.13],name:'Spandau'};
 const list=[
   /* ---------- 1917-18 ---------- */
-  {id:'sopwith-camel',name:'Sopwith Camel F.1',short:'Camel',side:'blue',era:'ww1',model:'sopwith-camel-f1',fixedGear:true,noFlaps:true,hp:20,
+  {id:'sopwith-camel',name:'Sopwith Camel F.1',short:'Camel',side:'blue',era:'ww1',model:'sopwith-camel-f1',eye:[0,.72,.5],fixedGear:true,noFlaps:true,hp:20,
     /* the F.1 with the 130 hp Clerget 9B rotary, 1917 */
     figures:{span:8.53,length:5.72,wingArea:21.46,empty:422,loaded:659,power:130,engine:'Clerget 9B, nine-cylinder rotary',
       top:185,topAt:1980,seaLevelSpeed:185,cruise:160,climb:5.5,ceiling:5800,stall:77,range:485,
@@ -37,7 +38,7 @@ const list=[
     guns:[VICKERS],
     /* short, tail-light and all its weight in the first two metres: twitchy, and the big rotary swings it hard to the right */
     feel:{roll:1.15,pitch:1.35,yaw:1.3,dihedral:1,gear:1.45,groundAngle:12,torque:1.6,gyro:.2,stallAngle:14}},
-  {id:'spad-xiii',name:'SPAD S.XIII C.1',short:'SPAD XIII',side:'blue',era:'ww1',model:'spad-s13',fixedGear:true,noFlaps:true,hp:26,
+  {id:'spad-xiii',name:'SPAD S.XIII C.1',short:'SPAD XIII',side:'blue',era:'ww1',model:'spad-s13',eye:[0,.76,.5],fixedGear:true,noFlaps:true,hp:26,
     /* the S.XIII with the geared 220 hp Hispano-Suiza 8Be, 1918 */
     figures:{span:8.25,length:6.25,wingArea:21.11,empty:601,loaded:856,power:220,engine:'Hispano-Suiza 8Be, geared V-8',
       top:218,topAt:2000,seaLevelSpeed:218,cruise:185,climb:7.1,ceiling:6650,stall:90,range:275,
@@ -45,7 +46,7 @@ const list=[
     guns:[VICKERS],
     /* thin wings on a strong frame: fast, steady and happy in a dive, slow to answer and wide in a turn */
     feel:{roll:.8,pitch:.72,yaw:.85,dihedral:2,gear:1.4,groundAngle:11,torque:.3,gLimit:8,stallAngle:13}},
-  {id:'fokker-dr1',name:'Fokker Dr.I',short:'Fokker Dr.I',side:'red',era:'ww1',model:'fokker-dr1',fixedGear:true,noFlaps:true,hp:18,
+  {id:'fokker-dr1',name:'Fokker Dr.I',short:'Fokker Dr.I',side:'red',era:'ww1',model:'fokker-dr1',eye:[0,.66,.5],fixedGear:true,noFlaps:true,hp:18,
     /* the triplane with the 110 hp Oberursel Ur.II rotary, 1917 */
     figures:{span:7.19,length:5.77,wingArea:18.66,empty:406,loaded:586,power:110,engine:'Oberursel Ur.II, nine-cylinder rotary',
       top:185,topAt:0,seaLevelSpeed:185,cruise:150,climb:5.7,ceiling:6100,stall:72,range:300,
@@ -53,7 +54,7 @@ const list=[
     guns:[SPANDAU],
     /* three short wings and a rudder with no fin: it climbs steeply and turns on the spot, mostly with the feet */
     feel:{roll:.85,pitch:1.3,yaw:2,dihedral:0,gear:1.5,groundAngle:13,torque:1.2,gyro:.1,stallAngle:16}},
-  {id:'fokker-d7',name:'Fokker D.VII F',short:'Fokker D.VII',side:'red',era:'ww1',model:'fokker-d7',fixedGear:true,noFlaps:true,hp:24,
+  {id:'fokker-d7',name:'Fokker D.VII F',short:'Fokker D.VII',side:'red',era:'ww1',model:'fokker-d7',eye:[0,.71,.5],fixedGear:true,noFlaps:true,hp:24,
     /* the D.VII F with the BMW IIIa, 1918: an engine made for height, 185 hp by its rating and about 230 with the throttle
        wide open near the ground, which is the power its published climb was flown at */
     figures:{span:8.9,length:6.95,wingArea:20.5,empty:670,loaded:906,power:230,engine:'BMW IIIa, six in line, high compression (rated 185 hp)',
@@ -70,7 +71,7 @@ const list=[
       guns:'2 x 20 mm Hispano cannon, 4 x 0.303 in Browning machine guns'},
     guns:[{n:2,rpm:600,speed:880,damage:6,x:[-1.95,1.95],name:'Hispano'},{n:4,rpm:1150,speed:745,damage:1,x:[-2.6,-2.3,2.3,2.6],name:'Browning'}],
     feel:{roll:1.05,pitch:1.15,yaw:1,dihedral:6,gear:1.55,groundAngle:12,torque:.6}},
-  {id:'p51d',name:'North American P-51D Mustang',short:'P-51D',side:'blue',era:'ww2',model:'north-american-p51d',hp:180,
+  {id:'p51d',name:'North American P-51D Mustang',short:'P-51D',side:'blue',era:'ww2',model:'north-american-p51d',eye:[0,.9,.3],hp:180,
     /* the P-51D with the Packard V-1650-7 at war emergency power, 1944 */
     figures:{span:11.28,length:9.83,wingArea:21.83,empty:3465,loaded:4175,power:1720,engine:'Packard V-1650-7 Merlin, V-12, two-stage supercharger',
       top:703,topAt:7600,seaLevelSpeed:603,cruise:580,climb:16.3,ceiling:12800,stall:160,range:1530,
@@ -85,7 +86,7 @@ const list=[
       guns:'1 x 20 mm MG 151/20 cannon through the propeller hub, 2 x 13 mm MG 131 machine guns'},
     guns:[{n:1,rpm:720,speed:790,damage:6,x:[0],name:'MG 151/20'},{n:2,rpm:800,speed:750,damage:2,x:[-.13,.13],name:'MG 131'}],
     feel:{roll:.95,pitch:1,yaw:1,dihedral:6.5,gear:1.45,groundAngle:12,torque:.6}},
-  {id:'fw190a8',name:'Focke-Wulf Fw 190A-8',short:'Fw 190A-8',side:'red',era:'ww2',model:'focke-wulf-fw190a8',hp:210,
+  {id:'fw190a8',name:'Focke-Wulf Fw 190A-8',short:'Fw 190A-8',side:'red',era:'ww2',model:'focke-wulf-fw190a8',eye:[0,.86,.25],hp:210,
     /* the A-8 with the BMW 801 D-2, 1944 */
     figures:{span:10.51,length:9,wingArea:18.3,empty:3200,loaded:4417,power:1700,engine:'BMW 801 D-2, fourteen-cylinder two-row radial',
       top:656,topAt:6300,seaLevelSpeed:571,cruise:480,climb:15,ceiling:10300,stall:175,range:800,

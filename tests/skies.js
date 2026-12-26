@@ -13,12 +13,13 @@ const mission=f=>MI.parse(fs.readFileSync(path.join(dir,'missions',f+'.json'),'u
 for(const p of PS.list){const M=PL.model(p.spec),pf=PL.perf(M,0);
   ok(Math.abs(pf.top/PL.MPH-p.spec.top)<4,p.short+': top speed at sea level '+Math.round(pf.top/PL.MPH)+' mph, as published ('+p.spec.top+')');
   ok(Math.abs(pf.climb/PL.FPM-p.spec.climb)<p.spec.climb*.05,p.short+': climb '+Math.round(pf.climb/PL.FPM)+' ft/min, as published ('+p.spec.climb+')');}
-ok(PS.get('spitfire-ix').spec.top>PS.get('bf109g').spec.top&&PS.get('bf109g').figures.loaded<PS.get('spitfire-ix').figures.loaded,'the Spitfire IX is the faster near the ground, the 109 the lighter');
+ok(PS.list.length===8&&PS.get('spitfire-ix').spec.top>PS.get('bf109g').spec.top&&PS.get('bf109g').figures.loaded<PS.get('spitfire-ix').figures.loaded,'the Spitfire IX is the faster near the ground, the 109 the lighter');
 
-function setup(M,o){o=o||{};const scene={add(){},remove(){}},fight=Fi.create(T,scene,{heightAt:hAt});const pu=M.units.find(u=>u.id===M.player);
-  const me=PL.plane(PS.spec(pu.type));me.pos=new T.Vector3();me.quat=new T.Quaternion();const mine=fight.addPlane(me,{side:pu.side,name:'player',hp:o.hp||24});mine.ownStep=true;
-  const spawn=(u,i,at)=>{const p=PL.plane(PS.spec(u.type));p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=at.speed||110;return fight.addPlane(p,{side:u.side,ai:true,name:u.id+i,skill:u.skill});};
-  const S=SO.start({THREE:T,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:hAt});return {S,fight,me,mine};}
+/* as the page does: the mission cast for an era (and a plane picked), every plane with its own guns and strength */
+function setup(M0,o){o=o||{};const M=PS.cast(M0,o.era,o.pick),scene={add(){},remove(){}},fight=Fi.create(T,scene,{heightAt:hAt});const pu=M.units.find(u=>u.id===M.player);
+  const me=PL.plane(PS.spec(pu.type));me.type=pu.type;me.pos=new T.Vector3();me.quat=new T.Quaternion();const mine=fight.addPlane(me,{side:pu.side,name:'player',hp:o.hp||PS.get(pu.type).hp,guns:PS.get(pu.type).guns});mine.ownStep=true;
+  const spawn=(u,i,at)=>{const ty=u.types[i%u.types.length],p=PL.plane(PS.spec(ty));p.type=ty;p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||110,p.vmax*.85);return fight.addPlane(p,{side:u.side,ai:true,name:u.id+i,skill:u.skill,guns:PS.get(ty).guns,hp:PS.get(ty).hp});};
+  const S=SO.start({THREE:T,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:hAt});return {S,fight,me,mine,M};}
 
 /* ----- free flight: off the runway by the plane's own flight, over Millbrook, and down again at Ashby ----- */
 {const {S,fight,me,mine}=setup(mission('free-flight'));const ash=LV.find(L,'ashby');
@@ -30,6 +31,10 @@ function setup(M,o){o=o||{};const scene={add(){},remove(){}},fight=Fi.create(T,s
     me.step(dt,inp,hAt);fight.step(dt,false,inp);S.step(dt);if(!me.onGround&&off===null)off=t;if(me.crashed)break;}
   const ah=me.pos.y-hAt(me.pos.x,me.pos.z);
   ok(off!==null&&off<30&&!me.crashed,'the Spitfire takes off from the runway by its own flight, in '+(off||0).toFixed(1)+' s');
+  for(const [e,pick] of [['ww1','sopwith-camel'],['ww1','fokker-dr1'],['ww1','spad-xiii'],['ww1','fokker-d7'],['ww2','p51d'],['ww2','fw190a8']]){const g=setup(mission('free-flight'),{era:e,pick});let tt=0,o2=null;g.me.surface=1.6;
+    while(tt<70){tt+=dt;const vs=g.me.vstall,inp={pitch:0,roll:0,yaw:0,throttle:1};if(g.me.speed>vs*1.3)inp.pitch=g.me.onGround?.5:Math.max(-1,Math.min(1,(.12-g.me.vel.y/g.me.speed)*3*Math.min(1,45/g.me.speed)));if(!g.me.onGround)inp.roll=Math.max(-1,Math.min(1,new T.Vector3(1,0,0).applyQuaternion(g.me.quat).y*3));   /* wings level against the engine's twist */
+      g.me.step(dt,inp,hAt);if(!g.me.onGround&&o2===null)o2=tt;if(g.me.crashed)break;}
+    ok(g.me.type===pick&&o2!==null&&o2<40&&!g.me.crashed&&g.me.pos.y-hAt(g.me.pos.x,g.me.pos.z)>80,'the '+PS.get(pick).short+' takes off from Ashby\'s grass too, in '+(o2||0).toFixed(1)+' s, and climbs to '+Math.round(g.me.pos.y-hAt(g.me.pos.x,g.me.pos.z))+' m');g.S.end();g.fight.clear();}
   ok(ah>150,'and climbs away: '+Math.round(ah)+' m above the ground after a minute');
   ok(!S.over&&!S.done,'a free flight is not won by flying');
   const mb=LV.find(L,'millbrook');me.pos.set(mb.x,hAt(mb.x,-mb.y)+500,-mb.y);for(let i=0;i<8;i++){me.step(.05,{throttle:.8},hAt);S.step(.05);}
@@ -40,14 +45,16 @@ function setup(M,o){o=o||{};const scene={add(){},remove(){}},fight=Fi.create(T,s
   ok(S.over&&S.result&&S.judged.state.home==='done','landed and stopped at Ashby, the flight ends: '+(S.result?S.result.lines.join(' '):''));S.end();fight.clear();}
 
 /* ----- intercept: the raiders come, are found and shot down ----- */
-function intercept(seed){const {S,fight,me,mine}=setup(mission('intercept'),{hp:1e6});const foes=fight.planes.filter(q=>q.side!==mine.side);
+function intercept(era,pick,want){const {S,fight,me,mine}=setup(mission('intercept'),{hp:1e6,era,pick});const foes=fight.planes.filter(q=>q.side!==mine.side),fast=me.vmax*.8;
+  ok(me.type===want[0]&&foes.map(q=>q.p.type).join()===want[1],era+': the player in the '+PS.get(me.type).short+' meets the other side of the same years: '+foes.map(q=>PS.get(q.p.type).short).join(' and '));
+  ok(me.speed<=me.vmax&&foes.every(q=>q.p.speed<=q.p.vmax),'nobody starts faster than his plane can fly');
   ok(foes.length===2&&foes.every(q=>q.route&&q.route.length>=3),'two raiders, each with its route to Millbrook and on');
   const dt=1/60;let t=0,met=null,fire=false;
-  const aimAt=(p,back)=>{const from=p.clone().add(back);me.pos.copy(from);me.quat.setFromRotationMatrix(new T.Matrix4().lookAt(from,p,new T.Vector3(0,1,0)));me.speed=120;};
+  const aimAt=(p,back)=>{const from=p.clone().add(back);me.pos.copy(from);me.quat.setFromRotationMatrix(new T.Matrix4().lookAt(from,p,new T.Vector3(0,1,0)));me.speed=fast;};
   /* first the raiders fly their way alone, a minute: they head for the town */
   const mb=LV.find(L,'millbrook'),d0=Math.hypot(foes[0].p.pos.x-mb.x,-foes[0].p.pos.z-mb.y);
-  while(t<60){t+=dt;me.pos.set(0,3000,0);me.quat.identity();me.speed=120;fight.step(dt,false,{throttle:.8});S.step(dt);}
-  const d1=Math.hypot(foes[0].p.pos.x-mb.x,-foes[0].p.pos.z-mb.y);ok(d1<d0-4000,'the raiders head for Millbrook by their route ('+Math.round(d0)+' m to '+Math.round(d1)+' m)');
+  while(t<60){t+=dt;me.pos.set(0,3000,0);me.quat.identity();me.speed=fast;fight.step(dt,false,{throttle:.8});S.step(dt);}
+  const d1=Math.hypot(foes[0].p.pos.x-mb.x,-foes[0].p.pos.z-mb.y);ok(d1<d0-(era==='ww1'?1800:4000),'the raiders head for Millbrook by their route ('+Math.round(d0)+' m to '+Math.round(d1)+' m)');
   ok(foes.every(q=>!q.p.crashed&&q.p.pos.y-hAt(q.p.pos.x,q.p.pos.z)>300),'and keep well above the hills');
   /* then the player: behind the nearest, firing */
   while(!S.over&&t<600){t+=dt;const live=foes.filter(q=>!q.dead);if(live.length){const f=live[0];aimAt(f.p.pos,new T.Vector3(0,0,1).applyQuaternion(f.p.quat).multiplyScalar(140));fire=true;}else{fire=false;break;}
@@ -56,9 +63,9 @@ function intercept(seed){const {S,fight,me,mine}=setup(mission('intercept'),{hp:
   ok(foes.every(q=>q.dead)&&fight.kills===2,'both raiders shot down ('+fight.kills+' kills in '+Math.round(t)+' s)');
   ok(S.done&&/Both raiders are down/.test(S.said),'the mission is won and says so: '+S.said);
   S.finish();ok(S.result.success&&S.result.short==='won','the debrief: '+S.result.lines.join(' '));S.end();fight.clear();}
-intercept(1);
+intercept('ww2',null,['spitfire-ix','bf109g,fw190a8']);intercept('ww1',null,['sopwith-camel','fokker-dr1,fokker-d7']);intercept('ww1','fokker-d7',['fokker-d7','sopwith-camel,spad-xiii']);
 /* lost: the player shot down */
-{const {S,fight,mine}=setup(mission('intercept'));fight.hit(mine,null,99);for(let i=0;i<10&&!S.over;i++){fight.step(.05,false,{throttle:.8});S.step(.3);}
+{const {S,fight,mine}=setup(mission('intercept'));fight.hit(mine,null,9999);for(let i=0;i<10&&!S.over;i++){fight.step(.05,false,{throttle:.8});S.step(.3);}
   ok(S.over&&!S.result.success&&S.result.short==='lost','shot down, the intercept is lost: '+S.result.lines.join(' '));S.end();fight.clear();}
 /* the game reads nothing of another game: no path in its own files leads outside its own folders and the shared ones */
 {const own=['skies/index.html','skies/skmain.js','flight/world.js','flight/sortie.js','flight/planes.js','flight/planemodel.js','levels/level.js','levels/mission.js','levels/landgen.js'];

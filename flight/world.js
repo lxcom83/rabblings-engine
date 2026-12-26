@@ -5,7 +5,9 @@
                                                ready(x, z), tint(colour), stats(), dispose(), loaded, scatter, ...damage below}
        level   a level with land (levels/level.js); x east, y north on the map, the world is x east, y up, z = -y
        o       {models: the scenery models' folder (flight/models/scenery/, fetched: none in node), quality() 'high' | 'low',
-                near, far: metres for the scenery's near copy and its edge (700, 3500), trees: false for none}
+                near, far: metres for the scenery's near copy and its edge (700, 3500), trees: false for none,
+                era: 'ww1' | 'ww2' (optional, the years the level is flown in: see ERA below)}
+     surfaceAt(x, z)  how the ground rolls under a wheel there, for flight/plane.js: 1 on a hard runway, 1.6 on grass
      heightAt  the land's own height, as drawn (flight/land.js's triangles); groundAt the same with the buildings' roofs and
                the bridges' decks on it, so a plane can hit a hangar (and land on nothing taller than the grass)
      targets   every building and bridge as a ground target for flight/mission.js (map metres, with a box and a strength);
@@ -51,6 +53,10 @@ const KINDS={
   'windsock':{box:[-0.14,-0.45,0,3.55,0.45,8.4],strength:200},
   'fuel-tank':{box:[-4.2,-4.2,0,4.2,4.4,7.4],strength:3000},
   'gun-pit':{box:[-3.6,-3.6,0,3.6,3.6,2.34],strength:1500}};
+/* The same level flown in other years. An object may say the years it belongs to ("era": "ww1"), and is left out of any
+   other. Otherwise, by its kind: in 1917-18 there is no concrete and no steel, so the runways are not drawn (the field is
+   its grass), a steel hangar is a canvas Bessonneau, and Nissen huts and the control tower are not there (null). */
+const ERA={ww1:{runways:false,kinds:{'hangar-steel':'hangar-canvas','nissen':null,'control-tower':null}}};
 /* the older kinds of a level, and the kinds a level may name for a tree */
 const ALIAS={house:'cottage',hangar:'hangar-steel',tower:'control-tower',tank:'fuel-tank',hut:'nissen',tent:'hangar-canvas',shed:'barn',bush:'tree-orchard'};
 const TREEKINDS=['tree-oak','tree-beech','tree-poplar'];
@@ -112,8 +118,8 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
     if(art){m.map=art.water;m.map.repeat&&m.map.repeat.set((w*cell+4000)/240,(h*cell+4000)/240);m.color.setHex(0xa8b8bc);}
     water=new T.Mesh(g,m);water.position.set(ox+w*cell/2,D.water-.15,-(oy+h*cell/2));water.name='rab-water';group.add(water);}
   /* ----- runways ----- */
-  const places=L.places||[],fields=places.filter(p=>p.runways&&p.runways.length);
-  const runways=[];for(const p of fields){const rs=p.runways.map(r=>({x:r.x,y:r.y,len:r.length,wid:r.width,ang:Math.PI/2-r.heading*Math.PI/180}));
+  const places=L.places||[],fields=places.filter(p=>p.runways&&p.runways.length),era=o.era||null,EK=era&&ERA[era]||null,hard=!(EK&&EK.runways===false);
+  const runways=[];if(hard)for(const p of fields){const rs=p.runways.map(r=>({x:r.x,y:r.y,len:r.length,wid:r.width,ang:Math.PI/2-r.heading*Math.PI/180}));
     if(ART()&&root.document){const g=ART().runways(T,rs,{y:heightAt(p.x,-p.y)+.12,colour:0xd0d0cc});g.children.forEach(m=>{m.material.fog=true;});group.add(g);runways.push(g);}}
   /* ----- roads and railways: ribbons on the land ----- */
   {const P=[],C=[],push=(x,z,c)=>{P.push(x,heightAt(x,z)+.35,z);C.push(...c);};
@@ -155,7 +161,8 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
   const avoid=(x,y)=>{const i=Math.floor((x-ox)/MG),j=Math.floor((y-oy)/MG);return i>=0&&j>=0&&i<mw&&j<mh&&mask[j*mw+i]===1;};
   /* the level's own objects: each building a ground target and solid to fly into, each tree a tree */
   const targets=[],solid=new Map(),SG=60,skey=(i,j)=>i*100003+j,placed=[],byId=new Map();
-  (L.objects||[]).forEach((ob,i)=>{const k=kindOf(ob.kind,i+ob.x*.001),K=KINDS[k],s=ob.scale||1,x=ob.x,y=ob.y,hd=(ob.heading||0)*Math.PI/180,id=ob.id||'obj:'+i;
+  (L.objects||[]).forEach((ob,i)=>{let k=kindOf(ob.kind,i+ob.x*.001);if(ob.era&&era&&ob.era!==era)return;if(EK&&!ob.era&&k in EK.kinds){k=EK.kinds[k];if(!k)return;}
+    const K=KINDS[k],s=ob.scale||1,x=ob.x,y=ob.y,hd=(ob.heading||0)*Math.PI/180,id=ob.id||'obj:'+i;
     if(!K){if(SC.TREES.test(k))placed.push({id,kind:k,x,z:-y,heading:ob.heading||0,scale:s,shade:.85+.3*((i*7919)%100)/100});return;}
     const B=K.box.map(v=>v*s);
     /* set on the lowest corner of its footprint, so no building hangs over a slope */
@@ -173,6 +180,8 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
   for(const e of (L.scatter||[])){if(e.kind==='bush')continue;const en=e.kind==='tree'?Object.assign({},e,{kinds:TREEKINDS}):e;S.rule(SC.fromLand(D,en,{warp:e.kind==='hedges'?warpBroad:warp,avoid}));}
   if(o.trees!==false&&o.models&&root.document)W_loaded=SC.load(T,o.models).then(p=>{S.models(p);return p;}).catch(e=>{console.warn('No scenery models:',e.message);});
   function breakBridge(br,fx){if(br.down)return;br.down=true;br.whole.visible=false;br.broken.visible=true;if(fx&&W.onWreck)W.onWreck({x:br.b.x,y:br.top,z:-br.b.y,kind:'bridge',id:'bridge:'+(br.b.id||br.b.name),size:br.len*.3});}
+  /* a wheel on a drawn runway rolls on concrete; anywhere else on grass */
+  function surfaceAt(x,z){if(hard)for(const p of fields)for(const r of p.runways){const a=r.heading*Math.PI/180,dx=x-r.x,dy=-z-r.y;if(Math.abs(dx*Math.sin(a)+dy*Math.cos(a))<=r.length/2&&Math.abs(dx*Math.cos(a)-dy*Math.sin(a))<=r.width/2)return 1;}return 1.6;}
   function groundAt(x,z){let g=heightAt(x,z);const y=-z,list=solid.get(skey(Math.floor(x/SG),Math.floor(y/SG)));
     if(list)for(const b of list){if(b.ob.down)continue;const dx=x-b.x,dy=y-b.y,a=dx*b.c-dy*b.s,c=dx*b.s+dy*b.c;if(a>=b.B[0]&&a<=b.B[3]&&c>=b.B[1]&&c<=b.B[4]&&b.top>g)g=b.top;}
     for(const br of bridges){const b=br.b;if(Math.abs(x-b.x)<br.len&&Math.abs(y-b.y)<br.len){const a=b.heading*Math.PI/180,dx=x-b.x,dy=y-b.y,al=dx*Math.sin(a)+dy*Math.cos(a),ac=dx*Math.cos(a)-dy*Math.sin(a);
@@ -211,12 +220,12 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
   function ready(x,z,far){lc.position.set(x-ox,500,z+oy);for(let i=0;i<200;i++)land.update(lc,far||60000,64);S.ready(x,z);}
   function tint(c){for(const g of runways)g.userData.tint(c);}
   function dispose(){S.dispose();group.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat)[].concat(m.material).forEach(x=>x.dispose());});mat.dispose();cmap.dispose();wmap.dispose();}
-  const W={group,land,heightAt,groundAt,targets,places,update,ready,tint,dispose,water,uniforms:U,size:[w*cell,h*cell],mean:[.36,.39,.22],scatter:S,warp,avoid,
+  const W={group,land,heightAt,groundAt,surfaceAt,era,targets,places,update,ready,tint,dispose,water,uniforms:U,size:[w*cell,h*cell],mean:[.36,.39,.22],scatter:S,warp,avoid,
     hitScenery,blast,crater,damage,applyDamage,repair,get loaded(){return W_loaded;},onWreck:null,
     stats:()=>Object.assign(land.stats(),{scenery:S.stats(),buildings:targets.length,craters:craters.length})};
   if(L.damage)applyDamage(L.damage);
   return W;}
 
-const api={build,KINDS,ALIAS,COLOUR,topOf,kindOf};
+const api={build,KINDS,ALIAS,COLOUR,ERA,topOf,kindOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyWorld=api;
 })(typeof window!=='undefined'?window:globalThis);
