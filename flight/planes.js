@@ -80,6 +80,7 @@ const list=[
     /* a clean, heavy aeroplane: very fast, keeps its speed, steady rather than nimble */
     feel:{roll:1.05,pitch:.92,yaw:1,dihedral:5,gear:1.9,groundAngle:12,torque:.7,gLimit:8}},
   {id:'bf109g',name:'Messerschmitt Bf 109G',short:'Bf 109G',side:'red',era:'ww2',model:'messerschmitt-bf109g',hp:160,
+    marking:{fin:{y:.66,z:4.87,size:.40,x:.056}},   /* the tail marking, when the player asks for historical markings (flight/markings.js): on the fixed fin, ahead of the rudder */
     /* the G-6 with the DB 605A, 1943 */
     figures:{span:9.92,length:9.02,wingArea:16.05,empty:2247,loaded:3148,power:1455,engine:'Daimler-Benz DB 605A, inverted V-12, single-stage supercharger',
       top:630,topAt:6600,seaLevelSpeed:510,cruise:500,climb:17,ceiling:11750,stall:160,range:850,
@@ -87,6 +88,7 @@ const list=[
     guns:[{n:1,rpm:720,speed:790,damage:6,x:[0],name:'MG 151/20'},{n:2,rpm:800,speed:750,damage:2,x:[-.13,.13],name:'MG 131'}],
     feel:{roll:.95,pitch:1,yaw:1,dihedral:6.5,gear:1.45,groundAngle:12,torque:.6}},
   {id:'fw190a8',name:'Focke-Wulf Fw 190A-8',short:'Fw 190A-8',side:'red',era:'ww2',model:'focke-wulf-fw190a8',eye:[0,.86,.25],hp:210,
+    marking:{fin:{y:.92,z:5.29,size:.48,x:.058}},
     /* the A-8 with the BMW 801 D-2, 1944 */
     figures:{span:10.51,length:9,wingArea:18.3,empty:3200,loaded:4417,power:1700,engine:'BMW 801 D-2, fourteen-cylinder two-row radial',
       top:656,topAt:6300,seaLevelSpeed:571,cruise:480,climb:15,ceiling:10300,stall:175,range:800,
