@@ -107,7 +107,7 @@ addEventListener('keydown',e=>{if(mode==='menu'){if(e.code==='Enter'&&!/SELECT|I
 const base=new WeakMap();
 function trim(p,dt){const M=p.model;let b=base.get(p);if(!b){b={k0:M.k0,vs:M.vs};base.set(p,b);}const G=p.gearShown==null?1:p.gearShown;
   M.k0=b.k0*(1+.12*G+.45*(p.flapsShown||0));M.vs=b.vs*(1-.1*(p.flapsShown||0));p.vstall=M.vs;}
-let lastY=0,climb=0;const tmp=new THREE.Vector3(),tq=new THREE.Quaternion(),eye=new THREE.Vector3(0,.78,.15);
+let lastY=0,climb=0;const tmp=new THREE.Vector3(),tq=new THREE.Quaternion(),eye=new THREE.Vector3(0,.95,.25);
 function flyStep(dt){if(!me)return;
   me.gearShown=(me.gearShown==null?1:me.gearShown)+(gear-(me.gearShown==null?1:me.gearShown))*Math.min(1,dt/3);me.flapsShown=(me.flapsShown||0)+(flaps-(me.flapsShown||0))*Math.min(1,dt/2);trim(me,dt);
   if(!paused&&!UI.briefing&&!me.crashed&&!mine.dead){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);lastInput=inp;const was=me.onGround;me.step(dt/n,inp,me.ground);
@@ -141,7 +141,7 @@ requestAnimationFrame(frame);
 /* for the page's tests: step the game by hand with the clock stopped */
 window.RabSkies={fly,menu,controls:C,renderer,scene,camera,get world(){return world;},get me(){return me;},get mine(){return mine;},get fight(){return fight;},get mission(){return mission;},get missions(){return missions;},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){view=v;},get view(){return view;},get ui(){return UI;},set gear(v){gear=v;},set flaps(v){flaps=v;},
-  stop(){running=false;},step(dt,n){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}renderer.render(scene,camera);},
+  stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}if(draw!==false)renderer.render(scene,camera);},
   state:()=>({mode,pos:me?me.pos.toArray():null,speed:me?me.speed:0,onGround:me?me.onGround:null,crashed:me?me.crashed:null,planes:planes.length,over:mission?mission.over:null,result:mission&&mission.result?mission.result.short:null})};
 boot();
 })();

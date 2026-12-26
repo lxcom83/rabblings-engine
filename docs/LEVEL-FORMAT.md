@@ -1,0 +1,147 @@
+# The Rabblings level format (`rabblings-level/1`)
+
+One file format for the ground of any Rabblings game: the rooms and storeys the map editor makes, and open land with
+hills, rivers, fields, towns and airfields. Rabblings Skies is the first game to fly over it; a walker game (in the style
+of the big-robot games), a tank game or a boat game can read the same file. The reader and checker is
+`levels/level.js` (`RabLevel`, in the browser and in node); the land generator is `levels/landgen.js` (`RabLandGen`).
+Nothing in it belongs to any one game.
+
+## Why it is like this
+
+- **Text, and readable.** A level is a JSON file (YAML is read too, when `mod/yaml.js` is loaded). Places, objects,
+  points and lines are written one to a line, so a person can read a level, change a town's name or move a hangar by
+  hand, and a change shows as a line or two in a diff.
+- **The big grids are packed.** A 40 km map at a cell every 100 m has 160,801 heights and 160,000 land types. Written
+  out as numbers that would be over a megabyte. Heights are packed as *delta* (each a whole number of steps, 0.1 m
+  unless said, written as the change from the one before; smooth ground changes little, so most changes take one byte;
+  then base64). Land types are packed as a *run-length text* (`40g12f3o`: forty grass, twelve fields, three forest),
+  which is short for real country and still readable. The first Skies level is about 300 KB in all.
+- **One cell size for each level.** A 100 km flight map can use cells of 200 m, a 10 km walker map cells of 10 m; the
+  rest of the format is in metres and does not change.
+- **Separate objects.** Towns and airfields are not painted into the ground: each building, tree and unit is an object
+  with a kind, a place, a heading and a scale, so a game can draw it as a model and a plane can land among them.
+- **The sea is land too.** Heights may be negative: a sea bed is a height below the water level. A level may be
+  mostly sea, with coasts, harbours and islands. Nothing assumes the ground is above water, or that anything flies.
+- **Open lists.** Land types, kinds of place, object, line, point and area are open: a game reads the ones it knows
+  and keeps the rest. A level made for one game loads in another.
+
+## Places on the map
+
+Metres. `x` east and `y` north, from the map's south-west corner (`land.origin` moves that corner). Heights (`h`, `z`)
+are metres above sea level, negative below it. Headings are degrees clockwise from north. A game's own world may be
+laid out differently (the flight games use x east, y up, z south: `RabLevel.world(x, y, h)` gives `[x, h, -y]`).
+
+## The file
+
+```json
+{
+ "format": "rabblings-level/1",
+ "id": "vale", "name": "The Vale", "author": "Rabblings", "about": "...",
+ "lines":   [ {"kind": "river", "id": "river", "name": "The Wend", "width": 90, "points": [[8500, 40000], ...]} ],
+ "places":  [ {"kind": "airfield", "id": "ashby", "name": "Ashby Field", "side": "blue", "x": 8000, "y": 8500, "h": 126.5, "r": 1200,
+               "runways": [{"x": 8000, "y": 8500, "length": 1400, "width": 50, "heading": 70}]} ],
+ "objects": [ {"kind": "hangar", "x": 7840, "y": 8270, "heading": 160, "scale": 1, "place": "ashby"} ],
+ "points":  [ {"kind": "nav", "id": "east-gate", "name": "East gate", "x": 30000, "y": 20000} ],
+ "areas":   [ {"kind": "zone", "id": "flak-wendham", "name": "Guns at Wendham", "x": 28300, "y": 12600, "r": 1800} ],
+ "scatter": [ {"kind": "tree", "on": "forest", "per_cell": 7, "seed": 4418} ],
+ "land": {
+  "size": [400, 400], "cell": 100, "origin": [0, 0], "water": 0,
+  "generator": {"seed": 4417, "height": 420, "hills": 9000, "roughness": 0.55},
+  "heights": {"encoding": "delta", "step": 0.1, "data": "...base64..."},
+  "types": {"encoding": "rle", "names": ["grass", "fields", "forest", "mud", "water", "snow", "sand", "concrete", "town", "rock"], "data": "40g12f3o..."}
+ },
+ "rooms": { "maps": [ ...the map editor's rabblings-map/1 maps... ], "start": {...} }
+}
+```
+
+A level has `land`, `rooms`, or both. Every list may be left out (it is then empty).
+
+### `land`: open ground
+
+| Field | What it is |
+|---|---|
+| `size` | `[cells across, cells up]` |
+| `cell` | the side of a cell in metres |
+| `origin` | the map's south-west corner in metres (default `[0, 0]`) |
+| `water` | the water's height in metres: below it is sea, lake or river |
+| `heights` | the corners' heights, `(across + 1) x (up + 1)` of them, row by row from the south, each row from the west. Between corners the ground is two triangles a cell, split from the south-west corner to the north-east, as `flight/land.js` draws it (`RabLevel.heightAt`) |
+| `types` | each cell's land type, row by row from the south, by `names` (default the list below); `letters` may give the run-length letters if a game adds types of its own (a type not in the list gets a capital letter) |
+| `generator` | optional: how the land was first made, for the record (the grids are what count) |
+
+The land types: `grass`, `fields`, `forest`, `mud`, `water`, `snow`, `sand`, `concrete`, `town`, `rock`. In the run-length
+text they are `g f o m w n s c t r`.
+
+Packings (`RabLevel.encode`, `RabLevel.decode`): `delta` (above), `rle` (above), or `list` (plain numbers, handy for a tiny
+level written by hand: `"heights": [0, 0, 1, 2]`).
+
+### `lines`
+
+Roads, railways, rivers, canals, walls, hedges, power lines: `kind`, `points` (`[[x, y], ...]`, two or more), `width` in
+metres, and an `id` and `name` if wanted. A river line is where the water runs; the land under it is cut below the water
+level by the level's maker (the generator's `river` does both).
+
+### `places`
+
+Things with a name that missions and maps talk about: `kind` (`airfield`, `town`, `bridge`, `target`, `harbour`, `base`,
+...), `id`, `name`, `x`, `y`, and more by kind:
+- `r`: how far the place reaches, metres;
+- `side`: whose it is;
+- `runways`: rectangles, each `{x, y, length, width, heading}` (its middle, its size, the way it points);
+- a bridge: `heading`, `length`, `width` and the `line` it carries.
+
+### `objects`
+
+Everything that stands on the land as a thing of its own: buildings, trees, wrecks, units waiting to be placed.
+`kind`, `x`, `y`, optional `z` (height, else on the ground), `heading`, `scale`, and `place` (the id of the place it
+belongs to). A game draws a kind it knows as its model, and may leave out a kind it does not.
+
+### `scatter`
+
+Things too many to list one by one, made when drawn from a seed, the same every time: `kind`, `on` (the land type they
+stand on), `per_cell` (how many a cell, on average; fractions allowed) and `seed`.
+
+### `points` and `areas`
+
+Named points (`kind`, `id`, `name`, `x`, `y`, optional `z`): nav points, waypoints, spawn points, a submarine's
+rendezvous. Areas: the same with a circle (`r`), a rectangle (`w`, `h`, `heading`) or an outline (`points`): sectors,
+patrol areas, minefields, anti-submarine nets, no-go zones.
+
+### `rooms`: the map editor's maps
+
+The map editor (`editor/model.js`) saves a game as `{format: 'rabblings-mod', maps: [...], start}`, each map a
+`rabblings-map/1` grid of storeys. A level of rooms carries those maps **exactly as the editor saves them** in
+`rooms.maps`, with the editor's `start`; nothing in them is changed or renamed, so Ascension's maps and the editor go on as
+they are. A level may have both: rooms (a bunker, a hangar inside) and the land around them.
+
+## Ships, submarines and the sea (later)
+
+A submarine game is planned. Nothing here assumes everything flies or stands on land:
+- a level may be mostly sea, its sea bed a grid of negative heights under the water level, with coasts and harbours;
+- harbours are places (`kind: "harbour"`), minefields and nets are areas (`kind: "minefield"`, `kind: "net"`);
+- objects and points may carry a height or a depth (`z` below the water is a depth);
+- every kind is an open word.
+
+## Loading a level
+
+```js
+RabLevel.load(url)          // fetched
+RabLevel.fromFile(file)     // a file the player chose (an <input type="file">)
+RabLevel.parse(text)        // from text
+RabLevel.validate(level)    // [] or the problems, each "where: what is wrong"
+RabLevel.stringify(level)   // the text to save
+```
+
+Rabblings Skies opens a level from **Open file** on its menu, or from the address: `skies/index.html?level=<url>` (a level on its
+own is flown as a free flight from its first airfield).
+
+## Making land: `levels/landgen.js`
+
+`RabLandGen.generate({seed, size, cell, water, height, hills, roughness, forest, fields, snow})` makes a level's land
+from a seed: the same seed and settings give the same land, bit for bit, everywhere (our own random numbers, no
+`Math.random`). Then by hand: `river(land, points, {width, depth, valley})`, `flatten(land, rect, {margin})` (an airfield,
+a town's square), `paint(land, shape, type)`, `houses(land, {x, y, r, seed})` (a town along its streets) and
+`trees(land, {...})` (a copse or a row). It may become the map maker's Land mode.
+
+The first Skies level, `skies/levels/vale.json`, is made by `node tools/make-skies-level.js`: the generator's land from
+seed 4417, then the river, the two airfields, three towns, roads, a railway, bridges, a depot, copses, points and areas set
+down by hand in that script. `tests/level.js` checks the generator still makes the same land.
