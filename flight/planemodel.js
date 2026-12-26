@@ -1,7 +1,9 @@
 /* Rabblings Engine, shared by the flight games: our own plane models (glTF, made by tools/rabblings_plane.py), loaded and
    moved by the flight controls. Our own code and our own art.
 
-     RabFlyModel.load(THREE, url)      -> Promise of a template (loaded once a url)
+     RabFlyModel.load(THREE, url, {manager})   -> Promise of a template (loaded once a url); manager: a THREE.LoadingManager
+                                        of the caller's own, for a model that is not ours (a mod's: edefence/mods.js
+                                        gives one that opens nothing but the file itself)
      RabFlyModel.make(THREE, template, {tint})   -> a THREE.Group, a copy of the plane with its own moving parts
                                         (tint: a colour its paint is multiplied by, to tell one side from the other when
                                         both fly the same model); group.userData.radius, userData.gear (wheels below
@@ -19,7 +21,7 @@
 (function(root){
 'use strict';
 const cache=new Map();
-function load(THREE,url){if(cache.has(url))return cache.get(url);const p=new Promise((ok,bad)=>{const L=new THREE.GLTFLoader();L.load(url,g=>ok(g.scene),undefined,e=>bad(new Error('Could not load the plane model '+url+': '+(e&&e.message||e))));});cache.set(url,p);return p;}
+function load(THREE,url,o){if(cache.has(url))return cache.get(url);const p=new Promise((ok,bad)=>{const L=new THREE.GLTFLoader(o&&o.manager||undefined);L.load(url,g=>ok(g.scene),undefined,e=>bad(new Error('Could not load the plane model '+url+': '+(e&&e.message||e))));});cache.set(url,p);return p;}
 let DISC=null;
 function disc(THREE,r){if(!DISC){const N=128,px=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5)/N*2-1,v=(y+.5)/N*2-1,d=Math.hypot(u,v),a=Math.atan2(v,u),q=(y*N+x)*4;
     const k=d>1||d<.16?0:Math.min(1,(1-d)*12)*(.1+.35*d*d+.12*(.5+.5*Math.cos(a*4))*d);px[q]=px[q+1]=px[q+2]=28;px[q+3]=Math.round(Math.min(1,k)*255);}

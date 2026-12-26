@@ -11,6 +11,11 @@ const $=id=>document.getElementById(id),PAGE=location.href.replace(/[?#].*$/,'')
 const R=RabEDRules,E=RabEarth,Sim=RabEDSim,Air=RabEDAir,FL=RabFlyLook;
 const KEEP=RabOptions.store('edefence');
 const msg=t=>{$('msg').textContent=t||'';};
+/* Every word that comes from a ruleset, a mod or a kept game goes through esc before it is written into the page as
+   markup (innerHTML), in a tag's text or in an attribute: a mod's text is only ever shown, never run. */
+const esc=s=>String(s==null?'':s).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
+/* a word looked up in one of our own tables, only if the table itself holds it */
+const pickOf=(table,k)=>Object.prototype.hasOwnProperty.call(table,k)?table[k]:null;
 let base=null,rules=null,mod=null,modReport=null,S=null,mode='menu',sel=null,speed=0,paused=false,toastT=0,saveT=0;
 
 /* ---------- the renderer, shared by the globe and the air ---------- */
@@ -33,14 +38,16 @@ addEventListener('resize',fit);fit();
 /* ---------- the rules: ours, and the player's mod over them ---------- */
 function setRules(){const r=mod?RabEDMods.apply(base,mod):R.build([{name:'Earth Defence',rules:base}]);rules=r.rules;modReport=mod?r:null;
   if(r.problems.length)console.warn('Ruleset:',r.problems);showMod();listBases();}
-function showMod(){const box=$('modbox');$('clearmod').hidden=!mod;if(!mod){box.hidden=true;return;}box.hidden=false;const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-  const miss=(mod.missing||[]).filter(k=>!mod.models.has(k));
-  box.innerHTML='<b>Mod: '+esc(mod.name)+'</b><ul>'+(modReport.lines.length?modReport.lines.map(l=>'<li>'+esc(l)+'</li>').join(''):'<li>Changes nothing.</li>')+'</ul>'+
-    (modReport.problems.length?'<div class="bad" title="'+esc(modReport.problems.join('\n'))+'">'+modReport.problems.length+' problem'+(modReport.problems.length>1?'s':'')+' (hover)</div>':'')+
+const MOD_LINES=300;   /* a mod of many thousand entries is not all written into the menu */
+function showMod(){const box=$('modbox');$('clearmod').hidden=!mod;if(!mod){box.hidden=true;return;}box.hidden=false;
+  const miss=(mod.missing||[]).filter(k=>!mod.models.has(k)),L=modReport.lines,more=L.length-MOD_LINES;
+  box.innerHTML='<b>Mod: '+esc(mod.name)+'</b>'+(modReport.refused?'<div class="bad" id="modrefused">'+esc(modReport.refused)+'</div>':
+      '<ul>'+(L.length?L.slice(0,MOD_LINES).map(l=>'<li>'+esc(l)+'</li>').join('')+(more>0?'<li>and '+more+' more.</li>':''):'<li>Changes nothing.</li>')+'</ul>')+
+    (modReport.problems.length&&!modReport.refused?'<div class="bad" title="'+esc(modReport.problems.slice(0,40).join('\n'))+'">'+modReport.problems.length+' problem'+(modReport.problems.length>1?'s':'')+' (hover)</div>':'')+
     (miss.length?'<div class="bad" title="Models are not kept between visits: open the mod again to use them. Until then ours stand in.">Models to open again: '+esc(miss.join(', '))+'</div>':'');}
 function listBases(){const s=$('base'),was=s.value;s.innerHTML='';for(const b of rules.bases){const o=document.createElement('option');o.value=b.id;o.textContent=b.name;o.title=b.lat.toFixed(1)+', '+b.lon.toFixed(1);s.append(o);}
   s.value=rules.bases.some(b=>b.id===was)?was:(rules.bases.find(b=>b.start)||rules.bases[0]||{}).id;}
-async function openMod(files){try{const m=await RabEDMods.collect(files);if(!m.yaml.length&&!m.models.size){msg('No .yaml rulesets or .glb models in what was chosen.');return;}
+async function openMod(files){try{const m=await RabEDMods.collect(files);if(!m.yaml.length&&!m.models.size&&!m.refused.length){msg('No .yaml rulesets or .glb models in what was chosen.');return;}   /* a mod of nothing but a refused model is still shown, so its list can say why */
     mod=m;models.clear();setRules();RabEDMods.keep(KEEP,m);msg(m.skipped.length?m.skipped.length+' file(s) not read: '+m.skipped.slice(0,2).join('; '):'');}
   catch(e){console.error(e);msg(e.message);}}
 $('modfolder').onchange=e=>{openMod(e.target.files);e.target.value='';};$('modfiles').onchange=e=>{openMod(e.target.files);e.target.value='';};
@@ -49,14 +56,24 @@ $('clearmod').onclick=()=>{mod=null;KEEP.set('mod',null);models.clear();setRules
 /* ---------- models: ours, or the mod's of the same name ---------- */
 const models=new Map(),urls=[];
 function modelUrl(key){if(mod&&mod.models.has(key)){const u=URL.createObjectURL(mod.models.get(key));urls.push(u);return u;}return PAGE+'models/'+key+'.glb';}
-function template(key,fallback){if(models.has(key))return models.get(key);const p=RabFlyModel.load(THREE,modelUrl(key)).catch(e=>{console.warn(e.message);if(fallback&&fallback!==key)return template(fallback);throw e;});models.set(key,p);return p;}
+/* a mod's model was read before it was taken in (mods.js glbOutside: nothing in it may name a file outside itself), and
+   it is loaded through a manager that opens nothing but the picked file itself (blob:) and data: */
+let modManager=null;
+function template(key,fallback){if(models.has(key))return models.get(key);const own=!!(mod&&mod.models.has(key));
+  const p=RabFlyModel.load(THREE,modelUrl(key),own?{manager:modManager||(modManager=RabEDMods.manager(THREE))}:null).catch(e=>{console.warn(e.message);if(fallback&&fallback!==key)return template(fallback);throw e;});models.set(key,p);return p;}
 
 /* ---------- the menu ---------- */
 function menu(){mode='menu';endAir();$('menu').hidden=false;for(const id of ['gbar','side','flybar','touch','thr','sight','tbox','tarrow','panel','toast'])$(id).hidden=true;$('hud').textContent='';
   $('contb').disabled=!KEEP.get('save',null);}
 function newGame(){S=Sim.create(rules,{base:$('base').value,seed:(Date.now()%100000),localHour:8});sel={kind:'base',uid:'base'};save();globe();G.focus(S.base.lat,S.base.lon);}
-function save(){if(!S)return;try{KEEP.set('save',S);}catch(e){console.warn('could not keep the game',e);}}
-$('newb').onclick=newGame;$('contb').onclick=()=>{const s=KEEP.get('save',null);if(!s)return;S=s;sel={kind:'base',uid:'base'};globe();G.focus(S.base.lat,S.base.lon);};$('menub').onclick=()=>{save();menu();};
+let saveBad=false;
+function save(){if(!S)return;let ok=false;try{ok=KEEP.set('save',S)!==false;}catch(e){console.warn('could not keep the game',e);}
+  if(!ok&&!saveBad)toast('This game could not be kept on this device: the browser\'s storage is full or switched off. It will be gone when the page is closed.',9);saveBad=!ok;}
+$('newb').onclick=newGame;/* Continue: the kept game may have been made under other rules (a mod switched on or off since). What these rules do
+   not have is taken out, and said. */
+function carryOn(){const s=KEEP.get('save',null);if(!s)return;let f;try{f=Sim.fit(s,rules);}catch(e){console.error(e);f={ok:false,why:'The kept game cannot be read. Start a new one.'};}
+  if(!f.ok){msg(f.why);return;}S=s;sel={kind:'base',uid:'base'};globe();G.focus(S.base.lat,S.base.lon);if(f.text)toast(f.text,9);}
+$('contb').onclick=carryOn;$('menub').onclick=()=>{save();menu();};
 
 /* ---------- the globe ---------- */
 const SPEEDS=[['5 s',5/60,'Five seconds pass each second'],['1 min',1,'A minute passes each second'],['5 min',5,'Five minutes pass each second'],['30 min',30,'Half an hour passes each second'],['1 h',60,'An hour passes each second'],['1 day',1440,'A day passes each second']];
@@ -69,26 +86,27 @@ function toast(t,secs){$('toast').textContent=t;$('toast').hidden=false;toastT=s
 const fmtDate=d=>d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' UTC';
 const ufoType=u=>rules.ufos.find(x=>x.id===u.type)||{name:u.type,size:'?'},craftType=c=>rules.crafts.find(x=>x.id===c.type)||{short:c.type};
 const STATUS={ready:'Ready',out:'Flying out',waiting:'Circling',engaged:'Engaged',returning:'Returning',repair:'Repairing',rearm:'Rearming',lost:'Lost'};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let pick=null;   /* the craft chosen to send */
-function panel(){if(!S)return;const I=$('info'),A=$('acts');A.innerHTML='';let h='';
-  const row=(k,v)=>'<tr><td class="k">'+k+'</td><td>'+v+'</td></tr>';
-  const btn=(id,t,title,f,dis)=>{const b=document.createElement('button');b.id=id;b.textContent=t;b.title=title;b.onclick=f;b.disabled=!!dis;A.append(b);return b;};
-  const s=sel||{kind:'base'};
+function panel(){if(!S)return;const I=$('info'),B=$('acts');B.innerHTML='';let h='';
+  /* row: the value is text and is escaped here; rowHtml takes markup whose every part was escaped where it was made */
+  const rowHtml=(k,v)=>'<tr><td class="k">'+esc(k)+'</td><td>'+v+'</td></tr>',row=(k,v)=>rowHtml(k,esc(v));
+  const btn=(id,t,title,f,dis)=>{const b=document.createElement('button');b.id=id;b.textContent=t;b.title=title;b.onclick=f;b.disabled=!!dis;B.append(b);return b;};
+  const s=sel||{kind:'base'},status=c=>pickOf(STATUS,c.status)||String(c.status);
   if(s.kind==='ufo'){const u=S.ufos.find(x=>x.uid===s.uid);if(!u||!u.detected){sel={kind:'base'};return panel();}const T=ufoType(u),d=E.distance(S.base,u);
     h='<h3>UFO: '+esc(T.name)+'</h3><table>'+row('Size',T.size)+row('Doing',u.state==='landed'?'Landed':u.state==='hovering'?'Hovering':'Flying')+row('Speed',u.state==='flying'?Math.round(T.speed)+' km/h':'0')+row('From base',Math.round(d)+' km')+'</table>';
     const ready=S.crafts.filter(c=>c.status==='ready'&&craftType(c).role==='interceptor');if(!ready.some(c=>c.uid===pick))pick=ready.length?ready[0].uid:null;
-    if(ready.length>1){const sl=document.createElement('select');sl.id='pickc';sl.title='Which craft to send';for(const c of ready){const o=document.createElement('option');o.value=c.uid;o.textContent=c.name;sl.append(o);}sl.value=pick;sl.onchange=()=>{pick=+sl.value;};A.append(sl);}
+    if(ready.length>1){const sl=document.createElement('select');sl.id='pickc';sl.title='Which craft to send';for(const c of ready){const o=document.createElement('option');o.value=c.uid;o.textContent=c.name;sl.append(o);}sl.value=pick;sl.onchange=()=>{pick=+sl.value;};B.append(sl);}
     const ct=pick&&craftType(S.crafts.find(c=>c.uid===pick)),far=ct&&d>ct.range;
     btn('intercept','Intercept',far?'Out of range: '+Math.round(d)+' km, it reaches '+ct.range+' km':'Send '+(pick?S.crafts.find(c=>c.uid===pick).name:'a craft')+' after it (I)',intercept,!pick||far);}
   else if(s.kind==='craft'){const c=S.crafts.find(x=>x.uid===s.uid);if(!c){sel={kind:'base'};return panel();}const T=craftType(c);
-    h='<h3>'+esc(c.name)+'</h3><table>'+row('Craft',esc(T.name))+row('Status',STATUS[c.status]||c.status)+row('Damage',Math.round((1-c.hp/T.hp)*100)+'%')+row('Fuel',Math.round(c.fuel)+' min')+(c.busy>0&&(c.status==='repair'||c.status==='rearm')?row('Ready in',Math.ceil(c.busy/60)+' h'):'')+'</table>';
-    if(c.status==='out'||c.status==='waiting')btn('recall','Recall','Bring it home (R)',()=>{Sim.recall(S,c.uid);panel();});}
+    h='<h3>'+esc(c.name)+'</h3><table>'+row('Craft',T.name||c.type)+row('Status',status(c))+row('Damage',T.hp?Math.round((1-c.hp/T.hp)*100)+'%':'?')+row('Fuel',Math.round(c.fuel)+' min')+(c.busy>0&&(c.status==='repair'||c.status==='rearm')?row('Ready in',Math.ceil(c.busy/60)+' h'):'')+'</table>';
+    /* Recall: a craft on its way or circling, and one left 'engaged' that is not the craft being flown now */
+    if(c.status==='out'||c.status==='waiting'||(c.status==='engaged'&&!(A&&A.c===c)))btn('recall','Recall','Bring it home (R)',()=>{Sim.recall(S,c.uid);panel();save();});}
   else if(s.kind==='site'){const x=S.sites.find(y=>y.uid===s.uid);if(!x){sel={kind:'base'};return panel();}const T=rules.ufos.find(u=>u.id===x.ufo)||{name:x.ufo};
-    h='<h3>'+(x.kind==='landed'?'Landed UFO':x.kind==='sunk'?'Down at sea':'Crash site')+'</h3><table>'+row('UFO',esc(T.name))+row('Status',x.status)+row('Since',fmtDate(new Date(S.start+x.t*60000)))+row('Where',x.lat.toFixed(2)+', '+x.lon.toFixed(2))+'</table><div class="k" title="Ground missions come later">Recovery teams are not yet in the game.</div>';}
-  else{h='<h3>Base '+esc(S.base.name)+'</h3><table>'+row('Radar',S.base.radars.map(id=>{const r=rules.radars.find(x=>x.id===id);return r?r.name+' '+r.range+' km':id;}).join('<br>'))+row('This month',S.month.score+' points')+'</table>';}
+    h='<h3>'+(x.kind==='landed'?'Landed UFO':x.kind==='sunk'?'Down at sea':'Crash site')+'</h3><table>'+row('UFO',T.name)+row('Status',x.status)+row('Since',fmtDate(new Date(S.start+x.t*60000)))+row('Where',(+x.lat).toFixed(2)+', '+(+x.lon).toFixed(2))+'</table><div class="k" title="Ground missions come later">Recovery teams are not yet in the game.</div>';}
+  else{h='<h3>Base '+esc(S.base.name)+'</h3><table>'+rowHtml('Radar',S.base.radars.map(id=>{const r=rules.radars.find(x=>x.id===id);return esc(r?r.name+' '+r.range+' km':id);}).join('<br>'))+row('This month',S.month.score+' points')+'</table>';}
   I.innerHTML=h;
-  $('crafts').innerHTML='<div class="k">Craft</div>'+S.crafts.map(c=>'<div class="c'+(s.kind==='craft'&&s.uid===c.uid?' sel':'')+'" data-u="'+c.uid+'" title="'+esc(craftType(c).name)+'"><span>'+esc(c.name)+'</span><span class="k">'+(STATUS[c.status]||c.status)+'</span></div>').join('');
+  $('crafts').innerHTML='<div class="k">Craft</div>'+S.crafts.map(c=>'<div class="c'+(s.kind==='craft'&&s.uid===c.uid?' sel':'')+'" data-u="'+esc(c.uid)+'" title="'+esc(craftType(c).name||c.type)+'"><span>'+esc(c.name)+'</span><span class="k">'+esc(status(c))+'</span></div>').join('');
   for(const d of $('crafts').querySelectorAll('.c'))d.onclick=()=>{sel={kind:'craft',uid:+d.dataset.u};const c=S.crafts.find(x=>x.uid===sel.uid);if(c&&c.status!=='ready')G.focus(c.lat,c.lon);panel();};}
 function intercept(){const u=sel&&sel.kind==='ufo'&&S.ufos.find(x=>x.uid===sel.uid);if(!u||!pick)return;const r=Sim.launch(S,rules,pick,u.uid);
   if(!r.ok){toast(r.why);return;}const c=S.crafts.find(x=>x.uid===pick);toast(c.name+' scrambled.');if(speed>2)setSpeed(2);panel();save();}
@@ -100,21 +118,21 @@ let panelT=0;
 function events(ev){let redraw=false;
   for(const e of ev){if(e.kind==='detected'){const u=S.ufos.find(x=>x.uid===e.ufo);toast('Radar contact: '+ufoType(u).name+', '+Math.round(E.distance(S.base,u))+' km from base.',6);setSpeed(0);sel={kind:'ufo',uid:e.ufo};G.focus(u.lat,u.lon);redraw=true;}
     else if(e.kind==='lost'){toast('Radar contact lost.');redraw=true;}
-    else if(e.kind==='contact'){setSpeed(0);startAir(e.craft,e.ufo);return;}
+    else if(e.kind==='contact'){setSpeed(0);startAir(e.craft,e.ufo);return;}   /* one fight at a time: any other craft that made contact in the same moment is taken up by the sim when the clock next runs (sim.js settle) */
     else if(e.kind==='bingo'){toast(S.crafts.find(c=>c.uid===e.craft).name+': fuel low, coming home.');redraw=true;}
     else if(e.kind==='waiting'){toast(S.crafts.find(c=>c.uid===e.craft).name+': the UFO has landed. Circling until it lifts off.');redraw=true;}
     else if(e.kind==='left'){if(e.detected||e.cost)toast(ufoType({type:e.type}).name+' left'+(e.cost?': -'+e.cost:'')+'.');redraw=true;}
     else if(e.kind==='month'){monthReport(e.report);}
     else redraw=true;}
   if(redraw)panel();}
-function monthReport(r){paused=true;speedLabel();const P=$('panel');P.innerHTML='<h3>'+esc(r.label)+': '+esc(r.rating)+'</h3><div>Score '+r.score+' · UFOs down '+r.kills+' · got away '+r.escaped+' · craft lost '+r.losses+'</div><ul>'+r.lines.slice(-12).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
+function monthReport(r){paused=true;speedLabel();const P=$('panel');P.innerHTML='<h3>'+esc(r.label)+': '+esc(r.rating)+'</h3><div>Score '+esc(r.score)+' · UFOs down '+esc(r.kills)+' · got away '+esc(r.escaped)+' · craft lost '+esc(r.losses)+'</div><ul>'+r.lines.slice(-12).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>';
   const b=document.createElement('button');b.className='go';b.id='monthok';b.textContent='Carry on';b.title='Back to the globe (Enter)';b.onclick=()=>{P.hidden=true;paused=false;speedLabel();save();};P.append(b);P.hidden=false;}
 
 /* ---------- the interception ---------- */
 let A=null;   /* everything of one interception */
 const H=(x,z)=>A&&A.world?Math.max(A.world.heightAt(x,z),A.water):0,GH=(x,z)=>A&&A.world?Math.max(A.world.groundAt(x,z),A.water):0;
-async function startAir(craftUid,ufoUid){const c=S.crafts.find(x=>x.uid===craftUid),u=S.ufos.find(x=>x.uid===ufoUid);if(!c||!u)return;
-  const ct=craftType(c),ut=ufoType(u);mode='loading';$('side').hidden=true;$('gbar').hidden=true;toast('Contact: '+ut.name+'. Building the ground...',30);await new Promise(r=>setTimeout(r,30));
+async function startAir(craftUid,ufoUid){const c=S.crafts.find(x=>x.uid===craftUid),u=S.ufos.find(x=>x.uid===ufoUid);if(!c||!u){Sim.settle(S);return;}
+  const ct=craftType(c),ut=ufoType(u);if(!ct.id||!ut.id){Sim.recall(S,craftUid);toast('The rules in use do not have '+(ct.id?'that UFO':'that craft')+'.',6);panel();return;}mode='loading';$('side').hidden=true;$('gbar').hidden=true;toast('Contact: '+ut.name+'. Building the ground...',30);await new Promise(r=>setTimeout(r,30));
   try{const date=Sim.date(S),lv=Air.levelFor(u.lat,u.lon,{low:low()}),sky=Air.skyFor(date,u.lat,u.lon,Sim.rng(S));
     endAir();const world=RabFlyWorld.build(THREE,lv.level,{models:'../flight/models/scenery/',quality:()=>QQ.get(),era:'ww2'});air.scene.add(world.group);
     const half=lv.level.land.size[0]*lv.level.land.cell/2;world.S={land:{group:world.group,size:world.size,atlas:{mean:world.mean}}};
@@ -136,7 +154,7 @@ async function startAir(craftUid,ufoUid){const c=S.crafts.find(x=>x.uid===craftU
     fight.onKill=(v)=>{if(v===ue){uo.down();A.stats.kill=true;FX.explode(uo.pos.clone(),true,null,ut.radius>12);}};
     A.arms=Air.arms(THREE,air.scene,{fight,heightAt:H,onHit:(e,at,dmg,kind)=>{if(e===mine){A.stats.taken+=dmg;$('hit').style.opacity=1;setTimeout(()=>{$('hit').style.opacity=0;},140);}else A.stats.hits++;FX.sparks(at,[0,0,0],kind==='missile'?16:5,true);if(kind==='missile')FX.explode(at,false);},
       onBlast:(p,small)=>{if(!small)FX.explode(p,false);}});
-    const L=R.loadout(ct,rules);A.cannon=L.cannon;A.cannonLeft=c.cannonLeft!=null?c.cannonLeft:L.cannonLeft;A.missiles=L.missiles.map(m=>({weapon:m.weapon,left:c.missiles&&c.missiles[m.weapon.id]!=null?c.missiles[m.weapon.id]:m.left,start:m.left}));
+    const L=R.loadout(ct,rules);A.cannon=L.cannon;A.cannonLeft=c.cannonLeft!=null?c.cannonLeft:L.cannonLeft;A.missiles=L.missiles.map(m=>({weapon:m.weapon,left:R.own(c.missiles,m.weapon.id)&&isFinite(c.missiles[m.weapon.id])?c.missiles[m.weapon.id]:m.left,start:m.left}));
     A.sel=Math.max(0,A.missiles.findIndex(m=>m.left>0));A.fuel=c.fuel;hideFired();
     SKY.set(sky.sky);world.ready(me.pos.x,me.pos.z);
     air.camera.position.copy(me.pos).add(new THREE.Vector3(0,4,24).applyQuaternion(me.quat));air.camera.lookAt(me.pos);
@@ -215,7 +233,7 @@ function hud(dt){const me=A.me,uo=A.uo,ut=A.ut,m=A.missiles[A.sel],dist=me.pos.d
   $('hud').textContent=A.c.name+'   '+Math.round(me.speed*3.6)+' km/h   Height '+Math.round(me.pos.y)+' m ('+Math.round(alt)+' above)   Throttle '+Math.round(me.throttle*100)+'%'+(me.stalled?'   STALL':'')+(paused?'   Paused':'')+
     '\nDamage '+Math.round((1-Math.max(0,A.mine.hp)/A.ct.hp)*100)+'%   Fuel '+Math.max(0,Math.round(A.fuel))+' min   Cannon '+(A.cannon?Math.max(0,Math.round(A.cannonLeft)):'none')+
     (m?'   '+m.weapon.name+' '+m.left+(m.weapon.guided?(locked?'   LOCK':A.lock>0?'   locking':''):''):'')+
-    '\n'+ut.name+': '+(dist/1000).toFixed(1)+' km, '+(uo.crashed?(uo.onGround?'landed':'wrecked'):MODE[uo.mode])+'   Hull '+Math.round(Math.max(0,A.ue.hp)/A.ue.hp0*100)+'%'+(A.end?'\n'+(A.end.outcome==='down'?'Target down.':A.end.outcome==='escaped'?'It got away.':A.end.outcome==='lost'?'You are going down.':'Heading home.'):'');
+    '\n'+ut.name+': '+(dist/1000).toFixed(1)+' km, '+(uo.crashed?(uo.onGround?'landed':'wrecked'):(pickOf(MODE,uo.mode)||''))+'   Hull '+Math.round(Math.max(0,A.ue.hp)/A.ue.hp0*100)+'%'+(A.end?'\n'+(A.end.outcome==='down'?'Target down.':A.end.outcome==='escaped'?'It got away.':A.end.outcome==='lost'?'You are going down.':'Heading home.'):'');
   /* the target's box, or an arrow at the edge pointing to it */
   air.camera.updateMatrixWorld();const p=uo.pos.clone().project(air.camera),inFront=p.z<1,W=innerWidth,Hh=innerHeight;
   if(!A.um.visible&&!A.wm||A.end&&A.end.outcome==='escaped'){$('tbox').hidden=true;$('tarrow').hidden=true;return;}
@@ -252,7 +270,7 @@ requestAnimationFrame(frame);
 (async()=>{try{const t=await fetch(PAGE+'rules/default.yaml').then(r=>{if(!r.ok)throw new Error('Could not fetch our ruleset ('+r.status+').');return r.text();});base=R.parse(t,'default.yaml');
   mod=RabEDMods.kept(KEEP);setRules();menu();if(mod)msg('Your mod '+mod.name+' is on. Open it again to use its models.');window.RabED.ready=true;}
   catch(e){console.error(e);msg(e.message);}})();
-window.RabED={renderer,globe:G,air,controls:C,newGame,menu,startAir,intercept,back,fireMissile,nextArms,openMod,
+window.RabED={renderer,globe:G,air,controls:C,newGame,menu,startAir,intercept,back,fireMissile,nextArms,openMod,carryOn,save,
   get state(){return S;},set state(v){S=v;},get rules(){return rules;},get mode(){return mode;},get A(){return A;},get sel(){return sel;},set sel(v){sel=v;panel();},get mod(){return mod;},get modReport(){return modReport;},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){if(A){A.view=v;A.snap=true;}},snap(){if(A)A.snap=true;},set cam(v){if(A)A.cam=v;},mend(){if(!A)return;const m=A.mine;m.dead=false;m.falling=false;m.hp=m.hp0;A.me.crashed=false;A.me.onGround=false;if(A.end&&A.end.outcome==='lost')A.end=null;},setSpeed,panel,
   stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++)tick(dt,false);if(draw!==false){if(mode==='air')renderer.render(air.scene,air.camera);else renderer.render(G.scene,G.camera);}}};

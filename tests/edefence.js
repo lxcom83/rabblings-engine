@@ -47,7 +47,10 @@ ok('later layers win',()=>{const r=R.build([{rules:base},{name:'a',rules:{crafts
 /* ---------- the test mod, as the page reads it ---------- */
 const FIX=path.join(ROOT,'tests/fixtures/edefence-mod');
 const fakeFiles=()=>{const out=[];const walk=(d,rel)=>{for(const f of fs.readdirSync(d)){const p=path.join(d,f),r=rel+'/'+f;if(fs.statSync(p).isDirectory())walk(p,r);else{const b=fs.readFileSync(p);
-  out.push({name:f,webkitRelativePath:r.slice(1),size:b.length,text:async()=>b.toString('utf8'),arrayBuffer:async()=>b});}}};walk(FIX,'/edefence-mod');return out;};
+  out.push(fakeFile(f,r.slice(1),b));}}};walk(FIX,'/edefence-mod');return out;};
+/* a pretend File: what the page's file input gives, as far as the mod reader uses it */
+const fakeFile=(name,rel,b)=>({name,webkitRelativePath:rel,size:b.length,text:async()=>Buffer.from(b).toString('utf8'),arrayBuffer:async()=>new Uint8Array(b).buffer,
+  slice:(a,z)=>({arrayBuffer:async()=>new Uint8Array(Buffer.from(b).subarray(a,z)).buffer})});
 (async()=>{
 const mod=await Mods.collect(fakeFiles());
 ok('the test mod is collected: its name, one ruleset, one model',()=>{assert.strictEqual(mod.name,'Gleaner test mod');assert.strictEqual(mod.yaml.length,1);assert.deepStrictEqual([...mod.models.keys()],['ufo-gleaner']);});
@@ -131,5 +134,107 @@ ok('a missile cannot see behind or too near',()=>{const D=duel('harrow'),w=rules
 ok('cannon through the fight, less the armour; a UFO shot down falls and hits the ground',()=>{const D=duel('mote');D.me.pos.set(0,2000,500);D.me.quat.identity();D.u.vel.set(0,0,-1);D.u.mode='flee';
   D.F.hit(D.ue,D.mine,D.ue.hp+1);assert.ok(D.ue.dead);D.u.down();let r=null;for(let i=0;i<30*60&&!r;i++){D.F.step(1/30,false,{});r=D.u.fall(1/30,()=>0);}assert.strictEqual(r,'impact');assert.strictEqual(D.u.pos.y,0);});
 ok('a ship that lands when beaten settles intact',()=>{const D=duel('harrow');D.F.hit(D.ue,D.mine,D.ue.hp+1);D.u.down();let r=null;for(let i=0;i<30*120&&!r;i++){D.F.step(1/30,false,{});r=D.u.fall(1/30,()=>0);}assert.strictEqual(r,'landed');});
+
+/* ---------- what the release review found ---------- */
+/* a hand-made .glb: a description (JSON) and a few bytes; images: the uri of each picture it names */
+const glb=(js,bin)=>{let j=Buffer.from(JSON.stringify(js));j=Buffer.concat([j,Buffer.alloc((4-j.length%4)%4,0x20)]);const b=bin||Buffer.alloc(8),h=Buffer.alloc(12),c1=Buffer.alloc(8),c2=Buffer.alloc(8);
+  h.writeUInt32LE(0x46546C67,0);h.writeUInt32LE(2,4);h.writeUInt32LE(12+8+j.length+8+b.length,8);c1.writeUInt32LE(j.length,0);c1.writeUInt32LE(0x4E4F534A,4);c2.writeUInt32LE(b.length,0);c2.writeUInt32LE(0x004E4942,4);
+  return Buffer.concat([h,c1,j,c2,b]);};
+const DOT='data:image/png;base64,iVBORw0KGgo=';
+ok('a model that names a file outside itself is refused in plain words; one that carries its own is not',()=>{
+  const out=u=>Mods.glbOutside(glb({asset:{version:'2.0'},images:[{uri:u}],buffers:[{byteLength:8}]}));
+  assert.match(out('http://example.invalid/pixel.png?who=player'),/asks for a file outside itself/);assert.match(out('//example.invalid/a.png'),/outside itself/);
+  assert.match(out('textures/paint.png'),/outside itself/,'a path beside the model is outside it too');assert.match(out('blob:http://x/1'),/outside itself/);assert.match(out(' javascript:alert(1)'),/outside itself/);
+  assert.strictEqual(out(DOT),null);assert.strictEqual(out('DATA:image/png;base64,AAAA'),null);
+  assert.match(Mods.glbOutside(glb({asset:{version:'2.0'},buffers:[{byteLength:8,uri:'https://example.invalid/shape.bin'}]})),/outside itself/,'a buffer');
+  assert.match(Mods.glbOutside(glb({asset:{version:'2.0'},extensions:{SOME_ext:{sources:[{deeper:{uri:'http://example.invalid/x'}}]}}})),/outside itself/,'a uri anywhere, not only in images and buffers');
+  assert.strictEqual(Mods.glbOutside(glb({asset:{version:'2.0'},buffers:[{byteLength:8}],images:[{bufferView:0,mimeType:'image/png'}]})),null,'pictures inside the file');
+  assert.match(Mods.glbOutside(Buffer.from('{"asset":{"version":"2.0"}}        ')),/not a \.glb/);assert.match(Mods.glbOutside(glb({asset:{version:'2.0',generator:'x'.repeat(200)}}).subarray(0,60)),/cut short/);
+  let deep='1';for(let i=0;i<200000;i++)deep='['+deep+']';const j=Buffer.from('{"asset":{},"x":'+deep+',"images":[{"uri":"http://example.invalid/a"}]}'),h=Buffer.alloc(20);h.writeUInt32LE(0x46546C67,0);h.writeUInt32LE(2,4);h.writeUInt32LE(20+j.length,8);h.writeUInt32LE(j.length,12);h.writeUInt32LE(0x4E4F534A,16);
+  const r=Mods.glbOutside(Buffer.concat([h,j]));assert.ok(typeof r==='string'&&r.length>0,'nested 200,000 deep: refused, not a crash: '+r);});
+ok('our own models carry everything inside themselves',()=>{const dir=path.join(ROOT,'edefence/models');for(const f of fs.readdirSync(dir).filter(f=>/\.glb$/.test(f)))assert.strictEqual(Mods.glbOutside(fs.readFileSync(path.join(dir,f))),null,f);});
+{const bad=glb({asset:{version:'2.0'},images:[{uri:'http://example.invalid/pixel.png'}]}),good=glb({asset:{version:'2.0'},images:[{uri:DOT}]});
+  const m=await Mods.collect([fakeFile('ed-kestrel.glb','m/ed-kestrel.glb',bad),fakeFile('ufo-mote.glb','m/ufo-mote.glb',good),fakeFile('notes.glb','m/notes.glb',Buffer.from('hello, not a model at all'))]);
+  ok('the mod reader leaves such a model out and says so in the mod\'s change list',()=>{assert.deepStrictEqual([...m.models.keys()],['ufo-mote']);assert.strictEqual(m.refused.length,2);
+    const lines=Mods.apply(base,m).lines;assert.ok(lines.some(l=>/^Model not used: ed-kestrel\.glb: it asks for a file outside itself/.test(l)&&/never fetches/.test(l)),lines.join(' | '));
+    assert.ok(lines.some(l=>/^Model not used: notes\.glb: it is not a \.glb model file/.test(l)));assert.ok(lines.includes('Model: ufo-mote.glb'));
+    const st={v:{},get(k,f){return k in this.v?this.v[k]:f;},set(k,x){this.v[k]=x;}};Mods.keep(st,m);assert.deepStrictEqual(st.v.mod.models,['ufo-mote'],'and it is not kept as one of the mod\'s models');});}
+ok('the loader for a mod\'s models opens the picked file and data: only',()=>{const mods=[],T={LoadingManager:function(){this.setURLModifier=f=>{mods.push(f);};}};Mods.manager(T);const f=mods[0];
+  assert.strictEqual(f('blob:http://127.0.0.1/abc'),'blob:http://127.0.0.1/abc');assert.strictEqual(f(DOT),DOT);
+  for(const u of ['http://example.invalid/a.png','https://example.invalid/a.bin','//example.invalid/a','models/a.png','/a.png','file:///etc/hosts'])assert.throws(()=>f(u),/may not fetch anything/,u);});
+
+/* two interceptors at one UFO */
+const pair=()=>{const {S,u}=scenario();u.ends=S.t+1e6;u.path[1].stay=1e6;const [a,b]=S.crafts;assert.ok(Sim.launch(S,rules,a.uid,u.uid).ok&&Sim.launch(S,rules,b.uid,u.uid).ok);
+  let ev=[];for(let i=0;i<400&&!ev.some(e=>e.kind==='contact');i++)ev=Sim.step(S,rules,1);assert.ok(ev.some(e=>e.kind==='contact'&&e.craft===a.uid),'the first makes contact');return {S,u,a,b};};
+const run=(S,hours)=>{for(let i=0;i<hours*12;i++)Sim.step(S,rules,5);};
+ok('two craft sent at one UFO, the first breaks off: the second goes on after it, and is never left engaged for good',()=>{const {S,u,a,b}=pair();
+  Sim.resolve(S,rules,a.uid,{outcome:'broke',hp:50});assert.strictEqual(a.status,'returning');assert.strictEqual(b.status,'out','following it again');assert.strictEqual(b.target,u.uid);
+  const ev=Sim.step(S,rules,1);assert.ok(ev.some(e=>e.kind==='contact'&&e.craft===b.uid),'and it makes contact in its turn');
+  run(S,24*17);assert.deepStrictEqual(S.crafts.map(c=>c.status),['ready','ready','ready'],'left alone for days, both are home');});
+ok('the UFO gets away from the first, or is shot down by it: the second heads home',()=>{for(const outcome of ['escaped','down']){const {S,a,b}=pair();
+    const ev=Sim.resolve(S,rules,a.uid,{outcome,hp:50,at:{lat:-31,lon:150}});assert.strictEqual(b.status,'returning',outcome);assert.strictEqual(b.target,null);assert.ok(ev.some(e=>e.kind==='home'&&e.craft===b.uid),outcome);
+    run(S,48);assert.strictEqual(b.status,'ready',outcome);}});
+ok('the first is lost: the second still goes in',()=>{const {S,u,a,b}=pair();Sim.resolve(S,rules,a.uid,{outcome:'lost',hp:0});assert.strictEqual(a.status,'lost');assert.strictEqual(b.status,'out');assert.strictEqual(b.target,u.uid);});
+ok('a UFO that finishes its mission while a craft is left engaged sends it home; settle does the same by hand',()=>{const {S,u,a,b}=pair();u.ends=S.t;Sim.step(S,rules,5);
+    assert.ok(!S.ufos.includes(u));for(const c of [a,b]){assert.notStrictEqual(c.status,'engaged');assert.strictEqual(c.target,null);}
+  const P=pair();P.S.ufos.length=0;assert.strictEqual(Sim.settle(P.S),2);assert.deepStrictEqual([P.a.status,P.b.status],['returning','returning']);
+  const Q=pair();assert.strictEqual(Sim.settle(Q.S),2);assert.deepStrictEqual([Q.a.status,Q.b.status],['out','out']);});
+ok('an engaged craft can be recalled',()=>{const {S,b}=pair();Sim.recall(S,b.uid);assert.strictEqual(b.status,'returning');assert.strictEqual(b.target,null);});
+
+/* a kept game carried on under other rules */
+const MODG='ufos:\n  - id: gleaner\n    extends: warden\n    name: "Gleaner"\nmissions:\n  - id: gleaning\n    ufo: gleaner\n    perMonth: 40\ncrafts:\n  - id: hawk\n    extends: kestrel\n    name: "Hawk"\n    short: "Hawk"\nbases:\n  - id: southern-cross\n    crafts: ["hawk", "kestrel"]\n';
+const modded=()=>{const r=Mods.apply(base,{yaml:[{name:'m.yaml',text:MODG}]});assert.deepStrictEqual(r.problems,[]);const S=Sim.create(r.rules,{base:'southern-cross',seed:5});
+  const g=Sim.spawn(S,r.rules,r.rules.missions.find(m=>m.id==='gleaning')),w=Sim.spawn(S,r.rules,r.rules.missions.find(m=>m.id==='survey'));
+  for(const u of [g,w])Object.assign(u,{lat:-31,lon:150,detected:true,seen:true,ends:S.t+1e6});
+  assert.ok(Sim.launch(S,r.rules,S.crafts[0].uid,g.uid).ok);assert.ok(Sim.launch(S,r.rules,S.crafts[1].uid,g.uid).ok);return {S:JSON.parse(JSON.stringify(S)),g,w,rules:r.rules};};
+ok('a game kept under a mod and carried on without it: nothing throws, whatever the rules lack',()=>{const {S,g}=modded();assert.deepStrictEqual(S.crafts.map(c=>c.type),['hawk','kestrel']);
+  assert.ok(S.ufos.some(u=>u.type==='gleaner'));const ev=[];for(let i=0;i<600;i++)ev.push(...Sim.step(S,rules,5));   /* not fitted first: the look-ups themselves must hold */
+  assert.ok(!S.ufos.some(u=>u.type==='gleaner'),'the UFO of a type these rules lack is gone');assert.ok(ev.some(e=>e.kind==='left'&&e.ufo===g.uid&&e.cost===0),'and cost nothing');
+  assert.strictEqual(S.crafts[1].target,null);assert.notStrictEqual(S.crafts[1].status,'out');
+  const S2=modded().S;S2.ufos.push({uid:999,type:'warden',detected:true,lat:-31,lon:150,path:[{lat:-31,lon:150},{lat:-31,lon:150,stay:9}],wp:0,wait:0,ends:1e9,trail:[]});S2.crafts[0].status='ready';
+  const l=Sim.launch(S2,rules,S2.crafts[0].uid,999);assert.strictEqual(l.ok,false);assert.match(l.why,/not in the rules in use/);
+  S2.crafts[0].status='engaged';S2.crafts[0].target=999;assert.doesNotThrow(()=>Sim.resolve(S2,rules,S2.crafts[0].uid,{outcome:'lost',hp:0}));
+  const S3=modded().S;S3.crafts[1].status='engaged';assert.doesNotThrow(()=>Sim.resolve(S3,rules,S3.crafts[1].uid,{outcome:'down',hp:10}),'a UFO type the rules lack, shot down');assert.ok(!S3.ufos.some(u=>u.type==='gleaner'));});
+ok('Continue fits the kept game to the rules: what they lack is left out, and said shortly',()=>{const {S,w}=modded(),f=Sim.fit(S,rules);assert.strictEqual(f.ok,true);assert.strictEqual(f.ufos,1);assert.strictEqual(f.crafts,1);
+  assert.strictEqual(f.text,'The rules in use do not have 1 UFO and 1 craft from the kept game: left out.');assert.deepStrictEqual(S.crafts.map(c=>c.type),['kestrel']);assert.deepStrictEqual(S.ufos.map(u=>u.uid),[w.uid]);
+  assert.strictEqual(S.crafts[0].status,'returning','its target was the UFO left out: it comes home');assert.strictEqual(S.crafts[0].target,null);
+  for(let i=0;i<300;i++)Sim.step(S,rules,5);
+  const same=modded(),g=Sim.fit(same.S,same.rules);assert.deepStrictEqual([g.ok,g.ufos,g.crafts,g.text],[true,0,0,''],'under its own rules nothing is left out');
+  const eng=modded();eng.S.crafts[0].status='engaged';Sim.fit(eng.S,eng.rules);assert.strictEqual(eng.S.crafts[0].status,'out','a craft kept in the middle of a fight follows its UFO again');
+  for(const junk of [null,7,'x',{},{crafts:[],ufos:[]},{crafts:'no',ufos:[],base:{lat:0,lon:0},t:0,start:0}]){const r=Sim.fit(junk,rules);assert.strictEqual(r.ok,false);assert.match(r.why,/cannot be read/);}
+  const thin={crafts:[{uid:1,type:'kestrel',lat:0,lon:0,status:'ready'},null,{type:'kestrel'}],ufos:[7,{uid:2,type:'mote',lat:1,lon:1,path:null,wp:0}],base:{lat:0,lon:0},t:0,start:0};
+  assert.strictEqual(Sim.fit(thin,rules).ok,true);assert.strictEqual(thin.crafts.length,1);assert.doesNotThrow(()=>{for(let i=0;i<50;i++)Sim.step(thin,rules,5);});});
+
+/* mods that would freeze or bloat the game */
+const timed=f=>{const t0=Date.now();f();return Date.now()-t0;};
+ok('a line with a very long run of spaces in the middle is read at once',()=>{const Y=global.RabYaml;let r;
+  assert.ok(timed(()=>{r=Y.parse('a: 1'+' '.repeat(1<<20)+'b\nc: 2   \n');})<1500);assert.strictEqual(r.c,2);assert.ok(/^1 +b$/.test(r.a));
+  assert.ok(timed(()=>{assert.throws(()=>Y.parse(' '.repeat(1<<20)+'x'),/line 1/);})<1500);
+  assert.deepStrictEqual(Y.parse('a: 1   \nb:\t\n  - 2\t \n'),{a:1,b:[2]},'spaces and tabs at a line\'s end are still dropped');
+  assert.throws(()=>Y.parse('a:\n  __proto__:\n    x: 1\n'),/__proto__/);assert.throws(()=>Y.parse('a: {"__proto__": 1}'),/__proto__/);});
+ok('a mod of forty thousand entries is laid over ours quickly',()=>{const text='crafts:\n'+Array.from({length:40000},(_,i)=>'  - id: c'+i+'\n    hp: 5\n').join('');let r;
+  const ms=timed(()=>{r=Mods.apply(base,{yaml:[{name:'m',text}]});});assert.strictEqual(r.rules.crafts.length,40002);assert.strictEqual(r.lines.length,40000);assert.ok(ms<4000,'took '+ms+' ms');
+  const L=R.layer({crafts:[{id:'a',hp:1},{id:'b',hp:2},{id:'a',hp:3}]},{delete:{crafts:['a']},crafts:[{id:'b',hp:5},{id:'c',extends:'b'},{id:'b',delete:true},{id:'d',extends:'b'},{id:5,hp:1},{id:'5',hp:2}]},'m');
+  assert.deepStrictEqual(L.rules.crafts,[{id:'a',hp:3},{id:'c',hp:5},{id:'d'},{id:'5',hp:2}],'by id, in order, as before');assert.ok(L.problems.some(p=>/"d" extends "b", which is not there/.test(p)));});
+ok('a mod\'s words never reach into our tables: size "constructor", ids and settings named like an object\'s own parts',()=>{
+  const r=Mods.apply(base,{yaml:[{name:'m.yaml',text:'ufos:\n  - id: odd\n    name: "Odd"\n    size: constructor\n  - id: toString\n    name: "T"\n  - id: constructor\n    extends: mote\ncraftWeapons:\n  - id: hasOwnProperty\n    kind: missile\nvalueOf:\n  a: 1\n'}]});
+  const u=r.rules.ufos.find(x=>x.id==='odd');assert.deepStrictEqual([u.size,u.radius,u.model,u.wreck],['small',6,'ufo-mote','ufo-mote-wreck']);
+  for(const id of ['toString','constructor'])assert.ok(!r.rules.ufos.some(x=>x.id===id),id);assert.ok(!r.rules.craftWeapons.some(x=>x.id==='hasOwnProperty'));
+  assert.strictEqual(r.problems.filter(p=>/cannot be used as an id/.test(p)).length,3);assert.ok(r.problems.some(p=>/"valueOf" cannot be used as a setting/.test(p)));
+  const j=Mods.apply(base,{yaml:[{name:'m.json',text:'{"__proto__":{"polluted":1},"game":{"__proto__":{"polluted":1},"constructor":{"prototype":{"polluted":1}}},"crafts":[{"id":"kestrel","__proto__":{"polluted":1}},{"id":"__proto__","hp":1}]}'}]});
+  assert.strictEqual(({}).polluted,undefined);assert.strictEqual(j.rules.game.polluted,undefined);assert.strictEqual(j.rules.crafts[0].polluted,undefined);assert.ok(!j.rules.crafts.some(c=>c.id==='__proto__'));
+  assert.strictEqual(R.own(R.SIZES,'small'),true);for(const k of ['constructor','__proto__','toString',null,undefined,{}])assert.strictEqual(R.own(R.SIZES,k),false);});
+ok('a mod nested thousands deep is refused in plain words and the rules stay ours',()=>{for(const depth of [5000,150000]){const text='{"game":'+'{"a":'.repeat(depth)+'1'+'}'.repeat(depth)+',"crafts":[{"id":"kestrel","hp":999}]}';let r;
+    assert.doesNotThrow(()=>{r=Mods.apply(base,{yaml:[{name:'deep.json',text}]});},'depth '+depth);
+    if(r.refused){assert.match(r.refused,/nested too deep to read/);assert.deepStrictEqual(r.rules,rules,'exactly our rules');assert.deepStrictEqual(r.lines,[]);assert.ok(r.problems.includes(r.refused));}
+    else assert.ok(r.problems.some(p=>/nested too deep to read/.test(p)),'or the file itself was left out, in the same words');
+    assert.strictEqual(r.rules.crafts.find(c=>c.id==='kestrel').hp,rules.crafts.find(c=>c.id==='kestrel').hp,'half a mod is never applied');}
+  let s='';for(let i=0;i<60000;i++)s+='[';assert.throws(()=>R.parse('a: '+s,'deep.yaml'),/deep\.yaml: /);});
+ok('a mission asking for thousands of flights a month flies the most allowed, and the kept game stays small',()=>{
+  const r=Mods.apply(base,{yaml:[{name:'m',text:'missions:\n  - id: flood\n    name: "Flood"\n    ufo: mote\n    perMonth: 10000\n    waypoints: 50\n    duration: 10000\n'}]});
+  assert.strictEqual(r.rules.missions.find(m=>m.id==='flood').perMonth,R.MAX_PER_MONTH);assert.ok(r.problems.some(p=>/Flood asks for 10000 flights a month; the most is 60/.test(p)),r.problems.join('|'));
+  const many=Mods.apply(base,{yaml:[{name:'m',text:'missions:\n'+Array.from({length:400},(_,i)=>'  - id: f'+i+'\n    ufo: mote\n    perMonth: 60\n    waypoints: 50\n    duration: 10000\n').join('')}]});
+  const S=Sim.create(many.rules,{seed:3});for(let i=0;i<288*40;i++)Sim.step(S,many.rules,5);
+  assert.ok(S.ufos.length<=R.MAX_UFOS,'UFOs in the sky: '+S.ufos.length);assert.ok(S.month.lines.length<=200);const kb=JSON.stringify(S).length/1024;assert.ok(kb<1500,'kept game '+Math.round(kb)+' kB');});
 console.log('edefence: '+n+' checks passed');
 })();

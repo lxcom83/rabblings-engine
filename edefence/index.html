@@ -26,7 +26,7 @@ button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}button.go{backgr
 /* the air */
 #flybar{position:fixed;right:8px;top:8px;display:flex;gap:6px;z-index:5;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
 #skyb{display:none!important}
-#hud{position:fixed;left:8px;bottom:6px;font:12px ui-monospace,monospace;color:#e6eef4;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000,0 0 2px #000}
+#hud{position:fixed;left:8px;bottom:6px;font:12px ui-monospace,monospace;color:#e6eef4;pointer-events:none;white-space:pre-wrap;max-width:calc(100vw - 16px);box-sizing:border-box;z-index:4;text-shadow:0 0 3px #000,0 0 2px #000}
 #tbox{position:fixed;border:2px solid #ff6a5a;pointer-events:none;z-index:3;box-sizing:border-box;transform:translate(-50%,-50%)}#tbox.lock{border-color:#ffe066;border-radius:50%}
 #tbox span{position:absolute;left:100%;top:-2px;margin-left:6px;white-space:nowrap;font:12px ui-monospace,monospace;color:#ffb0a8;text-shadow:0 0 3px #000}
 #tarrow{position:fixed;width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:20px solid #ff6a5a;z-index:3;pointer-events:none;transform-origin:50% 50%}
@@ -45,6 +45,8 @@ button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}button.go{backgr
  #gbar{padding:4px}#clock{font-size:12px}#score{margin-left:0}#speeds button{padding:4px 7px}
  #toast{bottom:44vh}#flybar{max-width:92vw}#flybar button{padding:6px 9px}
 }
+/* a narrow screen: the HUD's lines wrap and stand taller, so Fire, Missile and the throttle sit above them */
+@media (max-width:560px){#firebtn{bottom:132px}#mslbtn{bottom:196px}#thr{bottom:132px}}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="menu"><div class="box">

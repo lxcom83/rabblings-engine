@@ -39,6 +39,10 @@ my-mod/
 A model is a binary glTF (`.glb`). A ruleset names it without its folder or ending: `model: "ufo-gleaner"` (or
 `"models/ufo-gleaner.glb"`, the same). A mod's model of the same name as one of ours replaces ours everywhere.
 
+A model must carry everything inside itself: its shapes and its pictures packed into the one `.glb` (in Blender's glTF
+export, the format "glTF Binary"). A model that names a file anywhere else, by a web address or by any path, is not used:
+the mod's change list says "Model not used: ..." and our own model stands in. The game never fetches anything for a mod.
+
 The conventions (the same as our own models, made by `tools/rabblings_craft.py`):
 
 - **Scale:** metres.

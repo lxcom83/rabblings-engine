@@ -1,0 +1,22 @@
+# For tests/edefence_page.py: names that would be markup if the page wrote them into itself unescaped.
+format: "rabblings-ruleset/1"
+radars:
+  - id: long-range
+    name: "<img src=x onerror=\"window.__ran=(window.__ran||0)+1\"><b id=inj-radar>radar</b>"
+ufos:
+  - id: mote
+    name: "<b id=inj-ufo>ufo</b><img src=x onerror=\"window.__ran=(window.__ran||0)+1\">"
+crafts:
+  - id: kestrel
+    name: "<i id=inj-craft>craft</i>\" onmouseover=\"window.__ran=1"
+    short: "<u id=inj-short>K</u><img src=x onerror=\"window.__ran=(window.__ran||0)+1\">"
+  - id: "<b id=inj-id>id</b>"
+    extends: kestrel
+bases:
+  - id: southern-cross
+    name: "<s id=inj-base>Base</s>"
+    radars: ["long-range", "short-range", "<img src=x onerror=\"window.__ran=(window.__ran||0)+1\">"]
+game:
+  ratings:
+    - at: -1000000
+      name: "<b id=inj-rating>rated</b><img src=x onerror=\"window.__ran=(window.__ran||0)+1\">"
