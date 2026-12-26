@@ -23,7 +23,7 @@ if(!root.RabOcean)root.RabOcean=OC;
 const KN=BT.KN,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function rng(seed){let s=(Math.imul((seed>>>0)^0x9e3779b9,0x85ebca6b)^((seed>>>0)>>>13))>>>0||5;for(let i=0;i<4;i++){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;}return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 /* daylight by the hour, from the sun's height (a mid-latitude day in autumn): 0 is a dark night */
-function daylight(h){const e=Math.sin(((h-6.5)/11)*Math.PI);return clamp((e+.12)/.4,0,1)*.97+.03;}
+function daylight(h){const e=Math.sin(((h-6)/12)*Math.PI);return clamp((e+.1)/.35,0,1)*.97+.03;}   /* the sun's height as render/sky.js has it: up at 6, down at 18 */
 function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':'patrol';
   const W={mode,R,time:0,hour:o.hour===undefined?10:o.hour,sea:o.sea===undefined?.3:o.sea,vis:o.vis===undefined?1-(o.sea||.3)*.35:o.vis,
     ships:[],torps:[],charges:[],events:[],contacts:new Map(),alert:false,over:null,alarm:null,

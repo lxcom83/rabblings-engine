@@ -18,7 +18,8 @@
      RabOcean.create(THREE, scene, {quality: 'high' | 'low', reach}) -> sea with
        sea.waves(W)                   the waves to draw (the same as the physics')
        sea.update(camera, t, dt, env) once a frame. env: {sun: [x, y, z] towards the sun, sunColour, sky (the horizon's
-                                      colour), zenith, fog: the scene's fog above water, light: 0..1 the daylight}
+                                      colour), zenith (THREE.Colors, linear as the scene's), fog: the scene's fog above
+                                      water, light: 0..1 the daylight}
                                       -> {under, depth}: whether the camera is below the surface, and how deep
        sea.under                      the same, from the last update
        sea.mark(x, z, o)              a mark lying on the water: o {kind: 'foam' | 'oil', size, grow (m/s), life (s), alpha,
@@ -38,7 +39,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const RATIO=[1,.71,.53,.37,.26,.17,.12,.085],SPREAD=[0,.38,-.46,.72,-.82,1.1,-1.25,.55];
 function spectrum(state,o={}){const s=clamp(+state||0,0,1),n=clamp(o.n||6,1,MAXW),wind=o.wind===undefined?.6:o.wind,R=rng(o.seed||1234);
   const Hs=.22+5.8*Math.pow(s,1.6),Tp=2.6+7.6*Math.pow(s,.7),Lp=G*Tp*Tp/TAU,W=[];let sum=0;
-  for(let i=0;i<n;i++){const L=Lp*RATIO[i],k=TAU/L,a=Math.pow(RATIO[i],.85),d=wind+SPREAD[i]*(.8+.4*R());W.push({L,k,w:Math.sqrt(G*k),a,dx:Math.cos(d),dz:Math.sin(d),ph:R()*TAU,q:0});sum+=a*a;}
+  for(let i=0;i<n;i++){const L=Lp*RATIO[i],k=TAU/L,a=Math.pow(RATIO[i],.85-.3*s),d=wind+SPREAD[i]*(.8+.4*R());W.push({L,k,w:Math.sqrt(G*k),a,dx:Math.cos(d),dz:Math.sin(d),ph:R()*TAU,q:0});sum+=a*a;}
   const sc=Hs/(2*Math.SQRT2)/Math.sqrt(sum),steep=.3+.5*s;
   for(const w of W){w.a*=sc;w.q=steep/(w.k*w.a*n);}
   W.state=s;W.hs=Hs;W.tp=Tp;W.wind=wind;return W;}
@@ -77,18 +78,19 @@ void main(){vec3 p=position+uCtr;p.y=0.;float dist=length(p.xz-uCam.xz),fadeAll=
  gl_Position=projectionMatrix*viewMatrix*vec4(o,1.);}`;
 const FS=`uniform vec3 uCam,uSun,uSunC,uSky,uZen,uDeep,uFogC,uUFog;uniform float uFogD,uUnder,uUFogD,uT,uFoam,uLight;uniform sampler2D uDet;
 varying vec3 vW,vN;varying float vCrest,vDist;
-void main(){vec3 V=normalize(vW-uCam);float near=1.-smoothstep(150.,1800.,vDist);
- vec3 d1=texture2D(uDet,vW.xz*.045+vec2(uT*.021,uT*.013)).rgb,d2=texture2D(uDet,vW.zx*.11-vec2(uT*.03,-uT*.024)).rgb;
- vec3 n=normalize(vN+vec3(d1.r+d2.g-1.,0.,d1.g+d2.r-1.)*(.16*near+.03));
- float foamN=texture2D(uDet,vW.xz*.09+vec2(0.,uT*.01)).b;
- float crest=smoothstep(.45,.95,vCrest*uFoam+ (foamN-.5)*.35)*smoothstep(.15,.6,uFoam);
+void main(){vec3 V=normalize(vW-uCam);float near=1.-smoothstep(40.,420.,vDist);
+ vec3 n=vN;float foamN=.5;
+ if(near>0.){/* ripples near the eye: two look-ups at different sizes and angles, so the picture's repeat does not show */
+  vec3 d1=texture2D(uDet,vW.xz*.043+vec2(uT*.021,uT*.013)).rgb,d2=texture2D(uDet,mat2(.8,-.6,.6,.8)*vW.xz*.017-vec2(uT*.008,-uT*.011)).rgb;
+  n=normalize(vN+vec3(d1.r+d2.g-1.,0.,d1.g+d2.r-1.)*.2*near);foamN=mix(.5,d1.b*.6+d2.b*.4,near);}
+ float crest=smoothstep(.55,1.,vCrest*uFoam+(foamN-.5)*.4)*smoothstep(.3,.75,uFoam);
  vec3 col;
- if(uUnder<.5){float cosv=max(dot(-V,n),0.),fres=.02+.98*pow(1.-cosv,5.);fres=min(fres,.85);
-  vec3 R=reflect(V,n);R.y=abs(R.y);vec3 sky=mix(uSky,uZen,smoothstep(0.,.55,R.y));
-  float sunUp=clamp(uSun.y*2.5,0.,1.);
-  vec3 body=uDeep*(.35+.65*uLight)+vec3(.0,.06,.05)*smoothstep(.2,.9,vCrest)*uLight;   /* light through the thin crests */
+ if(uUnder<.5){float cosv=max(dot(-V,n),0.),f1=1.-cosv,f2=f1*f1,fres=min(.02+.98*f2*f2*f1,.78);
+  vec3 R=reflect(V,n);R.y=abs(R.y);vec3 sky=mix(uSky*.86,uZen,smoothstep(.02,.4,R.y));
+  float sunUp=clamp(uSun.y*2.5,0.,1.),lit=.3+.7*uLight*(.55+.45*max(dot(n,uSun),0.));
+  vec3 body=uDeep*lit*1.6+vec3(.0,.07,.065)*smoothstep(.25,.95,vCrest)*uLight;   /* light through the thin crests */
   col=mix(body,sky,fres);
-  float sp=max(dot(R,uSun),0.);col+=uSunC*(pow(sp,600.)*5.+pow(sp,60.)*.25)*sunUp*(1.-crest);
+  float sp=max(dot(R,uSun),0.),s60=pow(sp,60.),s600=s60*s60;s600*=s600;s600*=s600*s60*s60;col+=uSunC*(s600*1.4+s60*.1)*sunUp*(1.-crest);   /* the glint: sp^600 from sp^60 */
   col=mix(col,vec3(.86,.9,.92)*(.4+.6*uLight),crest*.85);
   float f=1.-exp(-uFogD*uFogD*vDist*vDist);col=mix(col,uFogC,f);}
  else{/* from beneath: the sky through the window straight up, the deep mirrored outside it */
@@ -131,7 +133,7 @@ function create(THREE,scene,o={}){const Q=o.quality==='low'?'low':'high',reach=o
   const det=noise(THREE),wU=[],pU=[];for(let i=0;i<MAXW;i++){wU.push(new THREE.Vector4());pU.push(new THREE.Vector4());}
   const C=(r,g,b)=>new THREE.Color(r,g,b);
   const U={uW:{value:wU},uP:{value:pU},uT:{value:0},uN:{value:0},uCtr:{value:new THREE.Vector3()},uCam:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3(.3,.6,.2).normalize()},
-    uSunC:{value:C(1,.95,.85)},uSky:{value:C(.6,.7,.8)},uZen:{value:C(.3,.45,.7)},uDeep:{value:C(.012,.05,.07)},uFogC:{value:C(.7,.75,.8)},uFogD:{value:0},
+    uSunC:{value:C(1,.95,.85)},uSky:{value:C(.6,.7,.8)},uZen:{value:C(.3,.45,.7)},uDeep:{value:C(.03,.1,.13)},uFogC:{value:C(.7,.75,.8)},uFogD:{value:0},
     uUFog:{value:C(.02,.12,.15)},uUFogD:{value:.03},uUnder:{value:0},uFoam:{value:0},uLight:{value:1},uDet:{value:det}};
   const mat=new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,fog:false});
   const mesh=new THREE.Mesh(grid(THREE,segs,1.5,reach,reach*7),mat);mesh.frustumCulled=false;mesh.name='rab-ocean';mesh.renderOrder=0;scene.add(mesh);
@@ -139,8 +141,13 @@ function create(THREE,scene,o={}){const Q=o.quality==='low'?'low':'high',reach=o
   const abU={uUp:{value:C(.05,.25,.3)},uDown:{value:C(0,0,0)}};
   const abyss=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),new THREE.ShaderMaterial({uniforms:abU,side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader:'uniform vec3 uUp,uDown;varying vec3 d;void main(){float y=normalize(d).y;gl_FragColor=vec4(mix(uDown,uUp,smoothstep(-.6,.5,y)),1.);}'}));
+    fragmentShader:'uniform vec3 uUp,uDown;varying vec3 d;void main(){float y=normalize(d).y;gl_FragColor=vec4(mix(uUp,uDown,smoothstep(0.,-.75,y)),1.);}'}));
   abyss.frustumCulled=false;abyss.renderOrder=-998;abyss.visible=false;abyss.name='rab-ocean-abyss';scene.add(abyss);
+  /* beyond the grid's edge, below the horizon: the sea's colour far off, as the haze has it */
+  const farU={uC:{value:C(.6,.7,.8)}};
+  const far=new THREE.Mesh(new THREE.SphereGeometry(1,96,6,0,TAU,Math.PI/2-.0008,Math.PI/2+.0008),new THREE.ShaderMaterial({uniforms:farU,side:THREE.BackSide,depthWrite:false,fog:false,
+    vertexShader:'void main(){vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',fragmentShader:'uniform vec3 uC;void main(){gl_FragColor=vec4(uC,1.);}'}));
+  far.frustumCulled=false;far.renderOrder=-997;far.name='rab-ocean-far';scene.add(far);
   /* marks */
   const MAXM=Q==='low'?900:2200,mq=new THREE.PlaneGeometry(2,2),mg=new THREE.InstancedBufferGeometry();mg.index=mq.index;mg.setAttribute('position',mq.attributes.position);
   const MA=new Float32Array(MAXM*4),MB=new Float32Array(MAXM*4),aMA=new THREE.InstancedBufferAttribute(MA,4),aMB=new THREE.InstancedBufferAttribute(MB,4);
@@ -165,17 +172,18 @@ function create(THREE,scene,o={}){const Q=o.quality==='low'?'low':'high',reach=o
     update(camera,time,dt,env={}){t=time;U.uT.value=t;const cp=camera.getWorldPosition?camera.getWorldPosition(new THREE.Vector3()):camera.position;
       U.uCam.value.copy(cp);const step=Q==='low'?6:3;U.uCtr.value.set(Math.round(cp.x/step)*step,0,Math.round(cp.z/step)*step);
       if(env.sun)U.uSun.value.set(env.sun[0],env.sun[1],env.sun[2]).normalize();
-      if(env.sunColour)U.uSunC.value.copy(env.sunColour);if(env.sky)U.uSky.value.copy(env.sky);if(env.zenith)U.uZen.value.copy(env.zenith);
+      const srgb=(u,c)=>{u.copy(c);if(u.convertLinearToSRGB)u.convertLinearToSRGB();};   /* the scene's colours are linear; these shaders work in the screen's own */
+      if(env.sunColour)srgb(U.uSunC.value,env.sunColour);if(env.sky)srgb(U.uSky.value,env.sky);if(env.zenith)srgb(U.uZen.value,env.zenith);
       const light=env.light===undefined?1:env.light;U.uLight.value=light;
       const surf=height(W,cp.x,cp.z,t),depth=surf-cp.y,under=depth>0;sea.under=under;sea.depth=depth;U.uUnder.value=under?1:0;
       /* below: the light falls off with depth, the water closes in */
-      const k=Math.exp(-Math.max(0,depth)/45)*(.25+.75*light);sea.light=under?k:1;
-      U.uUFog.value.setRGB(.03*k+.004,.17*k+.008,.2*k+.012);U.uUFogD.value=.022+.01*(1-k);
-      abU.uUp.value.copy(U.uUFog.value).multiplyScalar(1.25);abU.uDown.value.copy(U.uUFog.value).multiplyScalar(.08);
+      const k=Math.exp(-Math.max(0,depth)/60)*(.2+.8*light);sea.light=under?k:1;
+      U.uUFog.value.setRGB(.05*k+.006,.27*k+.012,.31*k+.016);U.uUFogD.value=.011+.008*(1-k);
+      abU.uUp.value.copy(U.uUFog.value);abU.uDown.value.copy(U.uUFog.value).multiplyScalar(.12);
       bU.uC.value.setRGB(.5+.4*k,.7+.25*k,.75+.2*k);
-      if(under){if(scene.fog!==underFog){aboveFog=scene.fog;scene.fog=underFog;}underFog.color.copy(U.uUFog.value);underFog.density=U.uUFogD.value;abyss.visible=true;mm.visible=false;}
+      if(under){if(scene.fog!==underFog){aboveFog=scene.fog;scene.fog=underFog;}underFog.color.copy(U.uUFog.value);if(underFog.color.convertSRGBToLinear)underFog.color.convertSRGBToLinear();underFog.density=U.uUFogD.value;abyss.visible=true;mm.visible=false;}
       else{if(scene.fog===underFog)scene.fog=aboveFog;abyss.visible=false;mm.visible=true;}
-      const f=env.fog||(!under?scene.fog:aboveFog);if(f){U.uFogC.value.copy(f.color);U.uFogD.value=f.density||0;}
+      const f=env.fog||(!under?scene.fog:aboveFog);if(f){srgb(U.uFogC.value,f.color);U.uFogD.value=f.density||0;farU.uC.value.copy(U.uFogC.value);}far.visible=!under;
       /* marks age, spread and drift */
       let n=0;for(let i=marks.length-1;i>=0;i--){const m=marks[i];m.age+=dt;if(m.age>=m.life){marks.splice(i,1);continue;}m.size+=m.grow*dt;m.x+=m.vx*dt;m.z+=m.vz*dt;const d=Math.exp(-dt*.3);m.vx*=d;m.vz*=d;}
       for(const m of marks){const f2=m.age/m.life,a=m.alpha*Math.min(1,m.age*3+.3)*(1-f2)*(m.kind?1:(1-f2*.3));MA[n*4]=m.x;MA[n*4+1]=m.z;MA[n*4+2]=m.size;MA[n*4+3]=m.rot;MB[n*4]=a;MB[n*4+1]=m.kind;MB[n*4+2]=m.seed;n++;}
@@ -185,7 +193,7 @@ function create(THREE,scene,o={}){const Q=o.quality==='low'?'low':'high',reach=o
       for(const p of bubbles){BA[b*4]=p.x;BA[b*4+1]=p.y;BA[b*4+2]=p.z;BA[b*4+3]=p.sz+Math.max(.01,Math.min(.99,1-p.age/p.life));b++;}
       bg.instanceCount=b;aBA.needsUpdate=true;bm.visible=b>0;
       return {under,depth,light:sea.light};},
-    dispose(){for(const m of [mesh,abyss,mm,bm]){scene.remove(m);m.geometry.dispose();m.material.dispose();}if(scene.fog===underFog)scene.fog=aboveFog;}};
+    dispose(){for(const m of [mesh,abyss,far,mm,bm]){scene.remove(m);m.geometry.dispose();m.material.dispose();}if(scene.fog===underFog)scene.fog=aboveFog;}};
   return sea;}
 
 const api={spectrum,seaState,displace,height,Hs,period,rider,create,MAXW};

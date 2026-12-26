@@ -102,7 +102,7 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
       if(B.hull<=0&&!B.lost)B.lost=B.depth>=S.testDepth?'crushed below '+Math.round(S.crushDepth)+' m':'the hull gave way';
       B.leak=B.hull<.75?Math.max(B.leak,(.75-B.hull)*.5):B.leak*Math.exp(-dt/600);
       /* ---- the periscope: up only near periscope depth; it shakes at speed */
-      const sc=B.scope;sc.can=B.depth<=S.scopeDepth+.01;sc.up=O.scope&&sc.can;sc.height=sc.up?Math.max(0,S.periscopeDepth+1.5-B.depth):0;
+      const sc=B.scope;sc.can=B.depth<=S.scopeDepth+.01;sc.up=O.scope&&sc.can;sc.height=sc.up?Math.max(0,S.periscopeDepth+2.2-B.depth):0;
       sc.shake=sc.up?clamp((B.kn-S.scopeFast)/2,0,1):0;if(O.scope&&!sc.can&&B.depth>S.scopeDepth+.5)O.scope=false;
       /* ---- the waves: she pitches, rolls and heaves at the surface, less as she goes down */
       const nearTop=clamp(1-(B.depth-S.draft)/12,0,1),diveAngle=Math.atan2(-B.vz,Math.max(v,1.5))*.6;

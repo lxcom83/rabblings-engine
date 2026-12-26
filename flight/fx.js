@@ -11,6 +11,8 @@
                      puffs stay for that). With rich the fight's own puffs are turned off (fight.noSmoke) and these drawn
                      instead. Nothing else of the fight is changed.
        flash(pos, size), sparks(pos, vel, n), explode(pos, rich)   the same, by hand
+       puff(pos, o), glow(pos, o)  one particle of smoke (or spray, steam) or of light, for a game's own fires and splashes:
+                     o {life (s), size, to (its size at the end), col [r, g, b], alpha, vel [x, y, z], rise, drag, grav, spin}
        shadow(key, obj, radius, heightAt, sunDir)  a soft dark patch on the ground under obj (any Object3D), turned
                      with it and thrown along the sun, fading out as it climbs; call each frame for each plane that has one
        endShadows()  after the frame's shadow calls: patches not asked for this frame are hidden, and soon put away
@@ -127,7 +129,7 @@ function create(THREE,scene,o={}){const max=o.max||2400,map=puffPicture(THREE),s
   function clearParticles(){smoke.n=0;glow.n=0;fires.length=0;}
   function clear(){clearParticles();smoke.upload();glow.upload();for(const S of shadows.values()){scene.remove(S.m);S.m.geometry.dispose();S.m.material.dispose();}shadows.clear();}
   function dispose(){clear();smoke.dispose();glow.dispose();map.dispose();}
-  return {update,flash:(p,s)=>flash(p,s||.8,true),sparks:(p,v,n)=>sparks(p,v||[0,0,0],n||6,true),explode:(p,rich)=>explode(p,rich!==false),shadow,endShadows,clear,dispose,
+  return {update,flash:(p,s)=>flash(p,s||.8,true),puff:(p,o)=>smoke.add(p.x,p.y,p.z,o),glow:(p,o)=>glow.add(p.x,p.y,p.z,o),sparks:(p,v,n)=>sparks(p,v||[0,0,0],n||6,true),explode:(p,rich)=>explode(p,rich!==false),shadow,endShadows,clear,dispose,
     stats:()=>({smoke:smoke.n,glow:glow.n,fires:fires.length,shadows:shadows.size})};}
 
 /* a propeller's blur: a pale disc the size of its frames, darker towards the tips, with faint arcs of blade */

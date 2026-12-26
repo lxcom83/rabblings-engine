@@ -20,7 +20,7 @@
 'use strict';
 const KN=1852/3600,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const TYPES={
-  freighter:{name:'Freighter',why:'A cargo steamer of about 5,500 tons, five holds, one funnel',kind:'merchant',length:128,beam:17.4,draft:7.6,tons:5500,top:11,cruise:8,turn:380,tough:.9,burns:.35,freeboard:5.5},
+  freighter:{name:'Freighter',why:'A cargo steamer of about 5,500 tons, five holds, one funnel',kind:'merchant',length:128,beam:17.4,draft:7.6,tons:5500,top:11,cruise:8,turn:380,tough:.9,burns:.6,freeboard:5.5},
   tanker:{name:'Tanker',why:'An oil tanker of about 8,200 tons, engines aft and the bridge amidships',kind:'merchant',length:146,beam:19.5,draft:8.6,tons:8200,top:12,cruise:9,turn:430,tough:1.6,burns:1,freeboard:3.6},
   corvette:{name:'Corvette',why:'A Flower-class corvette: 62.5 m, 940 tons, 16 knots, ASDIC and depth charges',kind:'escort',length:62.5,beam:10.1,draft:3.5,tons:940,top:16,cruise:12,turn:170,tough:.6,burns:.5,freeboard:4,asdic:1,charges:40,pattern:5},
   destroyer:{name:'Destroyer',why:'A fleet destroyer: 98 m, 1,350 tons, 35 knots, ASDIC and depth charges',kind:'escort',length:98.5,beam:9.8,draft:3.8,tons:1350,top:35,cruise:16,turn:290,tough:.6,burns:.4,freeboard:4.2,asdic:1,charges:30,pattern:5}};

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rabblings Deep · Rabblings engine</title>
+<style>
+/* VOICE a steel control room under red night light; COLOUR deep navy, gunmetal, brass; TYPE system sans, tabular figures */
+:root{--bg:#070d14;--panel:#0d1822e6;--line:#3b5368;--ink:#d8e2ea;--dim:#8ea3b4;--brass:#d6a74e;--red:#e0563c;--green:#5fd08a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.35 system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+#view,#chart{position:fixed;inset:0;width:100%;height:100%;display:block}
+#chart{z-index:1}#chart[hidden],[hidden]{display:none!important}
+button{font:inherit;background:#132331e6;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:5px 9px;min-height:34px;min-width:34px;cursor:pointer;font-variant-numeric:tabular-nums}
+button:hover{border-color:var(--brass)}button.on{background:var(--brass);color:#1a1406;border-color:var(--brass);font-weight:600}button.warn{border-color:var(--red);color:#ffd2c8}
+button:disabled{opacity:.35;cursor:default}
+.panel{position:fixed;z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.row{display:flex;gap:4px;flex-wrap:wrap;align-items:center;width:100%}
+.lab{color:var(--dim);font-size:12px;min-width:44px}
+#gauges{left:8px;top:8px;display:grid;grid-template-columns:auto auto;gap:1px 10px;font-variant-numeric:tabular-nums;padding:6px 10px;min-width:150px}
+#gauges b{font-weight:600;color:#fff;text-align:right}#gauges span{color:var(--dim)}#gauges b.bad{color:var(--red)}#gauges b.good{color:var(--green)}
+#bar{right:8px;top:8px;max-width:calc(100% - 200px);justify-content:flex-end}
+#helm{left:8px;bottom:8px;max-width:min(470px,calc(50% - 12px))}
+#attack{right:8px;bottom:8px;max-width:min(470px,calc(50% - 12px))}
+#tdc{font-variant-numeric:tabular-nums;color:#cfe;font-size:13px;width:100%;min-height:1.3em}
+#scopectl,#chartctl{left:50%;transform:translateX(-50%);top:62px;width:max-content;flex-wrap:nowrap}
+#log{position:fixed;left:50%;transform:translateX(-50%);top:112px;z-index:3;pointer-events:none;text-align:center;text-shadow:0 0 4px #000,0 0 2px #000;color:#eef;max-width:80%}
+#log div{opacity:.95;transition:opacity 1s}
+#tabs{display:none}
+/* the periscope's and the UZO's glass */
+#glass{position:fixed;inset:0;z-index:2;pointer-events:none}
+#glass .mask{position:absolute;inset:0}
+#glass svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#glass .brg{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font:600 15px system-ui;color:#ffe9b0;text-shadow:0 0 3px #000}
+#glass .state{position:absolute;left:50%;top:44%;transform:translateX(-50%);font:600 18px system-ui;color:#ffe9b0;text-shadow:0 0 3px #000}
+#wet{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(20,70,80,.0),rgba(10,40,50,.55));opacity:0;transition:opacity .15s}
+/* the menu, pause and debrief */
+.screen{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(10,30,45,.55),rgba(2,6,10,.92));padding:16px;overflow:auto}
+.card{background:#0b1620f2;border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-width:560px;width:100%}
+.card h1{margin:0;color:var(--brass);font-size:34px;letter-spacing:.5px}.card h2{margin:0 0 8px;color:var(--brass)}.card p{color:var(--dim);margin:6px 0 12px}
+.card .big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.card .big button{min-height:56px;font-size:18px;font-weight:600}
+.card .opt{display:grid;grid-template-columns:84px 1fr;gap:6px 10px;align-items:center;margin-top:8px}
+.card .opt .row button{flex:1}
+.card table{width:100%;border-collapse:collapse;margin:8px 0}.card td{padding:3px 4px;border-bottom:1px solid #1e3040}.card td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.card a{color:var(--brass)}
+#pop{position:fixed;z-index:9;pointer-events:none;background:#101c26;border:1px solid var(--brass);color:#eee;border-radius:7px;padding:6px 9px;max-width:260px;font-size:13px;display:none}
+@media (max-width:760px){
+ #gauges{grid-template-columns:auto auto auto auto;font-size:12px;padding:4px 7px;min-width:0;max-width:calc(100% - 16px)}
+ #bar{top:104px;left:8px;right:8px;max-width:none;justify-content:flex-start}
+ #helm,#attack{left:8px;right:8px;max-width:none}#helm.off,#attack.off{display:none}
+ #tabs{display:flex;position:fixed;z-index:3;left:8px;bottom:calc(14px + var(--panelH,150px));gap:4px}
+ #scopectl,#chartctl{top:196px}#log{top:250px;max-width:94%}
+ #glass .brg{bottom:calc(var(--panelH,150px) + 64px)}
+ button{padding:4px 7px;min-height:34px;font-size:13px}
+ .card h1{font-size:28px}}
+</style></head><body>
+<canvas id="view"></canvas><canvas id="chart" hidden></canvas>
+<div id="wet"></div>
+<div id="glass" hidden><div class="mask"></div><svg id="reticle" width="400" height="400" viewBox="-200 -200 400 400"></svg><div class="brg" id="brg"></div><div class="state" id="gstate"></div></div>
+<div id="hud" hidden>
+ <div id="gauges" class="panel"></div>
+ <div id="bar" class="panel">
+  <button data-view="bridge" data-tip="The bridge on top of the conning tower. Drag to look round. (B)">Bridge</button>
+  <button data-view="scope" data-tip="The attack periscope: at periscope depth, raised, turn it to look. (P)">Scope</button>
+  <button data-view="uzo" data-tip="The UZO, the surface target sight on the bridge: seven times, for a surface attack at night. (U)">UZO</button>
+  <button data-view="outside" data-tip="Outside the boat, above or below the water. Drag to look round. (O)">Outside</button>
+  <button data-view="chart" data-tip="The chart: the boat, the contacts, the convoy's course and the torpedoes. Tap a ship to aim at it. (M)">Chart</button>
+  <span style="width:6px"></span>
+  <button data-tc="1" data-tip="Real time">×1</button><button data-tc="8" data-tip="Eight times as fast">×8</button><button data-tc="32" data-tip="32 times as fast">×32</button><button data-tc="128" data-tip="128 times as fast. Drops back to ×1 when something happens.">×128</button>
+  <button id="pauseb" data-tip="Pause (Esc)">Pause</button>
+ </div>
+ <div id="scopectl" class="panel" hidden>
+  <button id="sleft" data-tip="Turn the periscope left (hold, or drag the view, or the left arrow)">◀</button>
+  <button id="sup" data-tip="Raise or lower the periscope (R). It only goes up near periscope depth.">Raise</button>
+  <button id="szoom" data-tip="Zoom: ×1.5 to search, ×6 to measure a target closely (Z)">×1.5</button>
+  <button id="sahead" data-tip="Look dead ahead">Ahead</button>
+  <button id="sright" data-tip="Turn the periscope right (hold)">▶</button>
+ </div>
+ <div id="tabs"><button id="tabhelm" class="on">Helm</button><button id="tabatk">Attack</button></div>
+ <div id="helm" class="panel">
+  <div class="row"><span class="lab" data-tip="The engine telegraph: the speed ordered. Diesels on the surface, electric motors under it. (W, S)">Speed</span>
+   <button data-tele="back" data-tip="Astern">Back</button><button data-tele="stop" data-tip="Stop the engines">Stop</button><button data-tele="1/3" data-tip="One third: under water this is silent running, hard for escorts to hear">1/3</button><button data-tele="2/3" data-tip="Two thirds">2/3</button><button data-tele="full" data-tip="Full ahead">Full</button><button data-tele="flank" data-tip="Flank: everything she has. The battery runs down fast under water.">Flank</button></div>
+  <div class="row"><span class="lab" data-tip="The rudder (A, D)">Rudder</span>
+   <button data-rud="-1" data-tip="Hard to port">◀◀</button><button data-rud="-.35" data-tip="Port">◀</button><button data-rud="0" data-tip="Amidships">Mid</button><button data-rud=".35" data-tip="Starboard">▶</button><button data-rud="1" data-tip="Hard to starboard">▶▶</button></div>
+  <div class="row"><span class="lab" data-tip="Depth orders (PgUp, PgDn)">Depth</span>
+   <button data-depth="surface" data-tip="Blow the tanks and surface">Surface</button><button data-depth="periscope" data-tip="Periscope depth, about 13 m">Scope</button>
+   <button id="dminus" data-tip="A shallower depth to dive to">−</button><button id="dset" data-tip="Dive to this depth. Test depth is 220 m; deeper the hull starts to give.">60 m</button><button id="dplus" data-tip="A deeper depth to dive to">+</button>
+   <button data-depth="crash" class="warn" data-tip="Crash dive: under in about 30 seconds (C)">Crash</button></div>
+ </div>
+ <div id="attack" class="panel">
+  <div class="row" id="tubes"></div>
+  <div class="row"><button id="lockb" data-tip="Aim the TDC at the ship nearest the middle of the periscope or UZO (T), or tap one on the chart">Lock</button><button id="fireb" class="warn" data-tip="Fire the chosen tube on the TDC's solution (Space)">Fire</button>
+   <button id="typeb" data-tip="The torpedo for the next reload: G7e (electric, no trail) or G7a (steam, faster, leaves bubbles)">G7e</button><button id="spdb" data-tip="The G7a's speed: 44 knots for 5 km, 40 for 7.5 km, 30 for 12.5 km">44 kn</button>
+   <span class="lab" data-tip="The torpedoes' running depth. Set it a little less than the target's draught: deeper and they pass under the keel.">Run</span><button id="rminus">−</button><button id="rset" data-tip="The running depth">3 m</button><button id="rplus">+</button></div>
+  <div id="tdc"></div>
+ </div>
+ <div id="log"></div>
+</div>
+<div id="menu" class="screen"><div class="card">
+ <h1>Rabblings Deep</h1><p>A U-boat in the Atlantic, 1941. Our own Type VIIC, from the published figures.</p>
+ <div class="big"><button id="goPatrol" class="on" data-tip="Find the convoy that has been reported, get in among it and sink what you can, then slip away from the escorts">Patrol</button><button id="goFree" data-tip="One ship to practise on, with or without an escort">Free sail</button></div>
+ <div class="opt">
+  <span class="lab">Time</span><div class="row" id="optTime"><button data-v="day" data-tip="Morning">Day</button><button data-v="dusk" data-tip="Evening, the sun going down">Dusk</button><button data-v="night" data-tip="A dark night: hard to see and to be seen">Night</button></div>
+  <span class="lab">Sea</span><div class="row" id="optSea"><button data-v="calm" data-tip="A calm sea: easy to see a periscope">Calm</button><button data-v="moderate" data-tip="Moderate: two-metre waves">Moderate</button><button data-v="rough" data-tip="A rough Atlantic sea: six-metre waves, ASDIC poor, hard to hold periscope depth">Rough</button></div>
+  <span class="lab">Target</span><div class="row" id="optTarget"><button data-v="freighter" data-tip="Free sail: a 5,500-ton freighter">Freighter</button><button data-v="tanker" data-tip="Free sail: an 8,200-ton tanker">Tanker</button></div>
+  <span class="lab">Escort</span><div class="row" id="optEscort"><button data-v="none" data-tip="Free sail: no escort">None</button><button data-v="corvette" data-tip="Free sail: a Flower-class corvette guards her">Corvette</button></div>
+  <span class="lab">Quality</span><div class="row" id="optQual"><button data-v="high" data-tip="Finer sea and more clouds">High</button><button data-v="low" data-tip="Quicker on phones and slow computers">Low</button></div>
+ </div>
+ <p style="margin-top:14px"><a href="../index.html">◀ Engine</a> · <span data-tip="Keys: W S speed, A D rudder, PgUp PgDn depth, C crash dive, B P U O M views, R raise the periscope, Z zoom, T lock, Space fire, 1 to 5 choose a tube, + − time, Esc pause">Keys</span></p>
+</div></div>
+<div id="pause" class="screen" hidden><div class="card"><h2>Paused</h2><div class="big"><button id="resume" class="on">Resume</button><button id="endb" data-tip="End the patrol and see the debrief">End</button></div><p><a href="#" id="tomenu">Menu</a></p></div></div>
+<div id="debrief" class="screen" hidden><div class="card"><h2 id="dtitle">Debrief</h2><p id="dwhy"></p><table id="dtable"></table><div class="big"><button id="again" class="on">Again</button><button id="dmenu">Menu</button></div></div></div>
+<div id="pop"></div>
+<script src="../lib/three/three.min.js"></script>
+<script src="../ui/options.js?v=20261228d"></script>
+<script src="../render/sky.js?v=20261227e"></script><script src="../flight/look.js?v=20261227e"></script><script src="../flight/art.js?v=20261228b"></script><script src="../flight/fx.js?v=20261228d"></script>
+<script src="../sea/ocean.js?v=20261228d"></script>
+<script src="boat.js?v=20261228d"></script><script src="torpedo.js?v=20261228d"></script><script src="ships.js?v=20261228d"></script><script src="escort.js?v=20261228d"></script><script src="sim.js?v=20261228d"></script>
+<script src="dpmodels.js?v=20261228d"></script><script src="dpchart.js?v=20261228d"></script><script src="dpsound.js?v=20261228d"></script>
+<script src="dpmain.js?v=20261228d"></script>
+</body></html>
