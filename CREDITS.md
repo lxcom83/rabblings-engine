@@ -4,7 +4,7 @@ The Rabblings Engine is made by Lucas Morrow. These people and projects have wor
 
 ## Music
 
-- **TheFnotte**: X-COM metal remixes, *Enemy Unknown Theme (Metal Remix Deux)* and *Interceptor (Metal Remix #2)*. Used with his permission (27 Dec 2026), with credit and a link, in our X-COM mods only. YouTube: https://www.youtube.com/@fnotte · SoundCloud: https://soundcloud.com/fnotte
+- **TheFnotte**: X-COM metal remixes, *Enemy Unknown Theme (Metal Remix Deux)* and *Interceptor (Metal Remix #2)*. Used with his permission (27 Dec 2026), with credit and a link, in Earth Defence. YouTube: https://www.youtube.com/@fnotte · SoundCloud: https://soundcloud.com/fnotte
 
 ## Code
 

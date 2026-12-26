@@ -10,6 +10,9 @@
 const $=id=>document.getElementById(id),PAGE=location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'');
 const R=RabEDRules,E=RabEarth,Sim=RabEDSim,Air=RabEDAir,FL=RabFlyLook;
 const KEEP=RabOptions.store('edefence');
+const MUS=window.RabEDMusic;if(MUS)MUS.keep(KEEP);
+function musicLabel(){for(const b of document.querySelectorAll('.musicb'))b.classList.toggle('on',!!(MUS&&MUS.on));}
+for(const b of document.querySelectorAll('.musicb'))b.onclick=()=>{if(MUS){MUS.on=!MUS.on;musicLabel();}};musicLabel();
 const msg=t=>{$('msg').textContent=t||'';};
 /* Every word that comes from a ruleset, a mod or a kept game goes through esc before it is written into the page as
    markup (innerHTML), in a tag's text or in an attribute: a mod's text is only ever shown, never run. */
@@ -63,7 +66,7 @@ function template(key,fallback){if(models.has(key))return models.get(key);const 
   const p=RabFlyModel.load(THREE,modelUrl(key),own?{manager:modManager||(modManager=RabEDMods.manager(THREE))}:null).catch(e=>{console.warn(e.message);if(fallback&&fallback!==key)return template(fallback);throw e;});models.set(key,p);return p;}
 
 /* ---------- the menu ---------- */
-function menu(){mode='menu';endAir();$('menu').hidden=false;for(const id of ['gbar','side','flybar','touch','thr','sight','tbox','tarrow','panel','toast'])$(id).hidden=true;$('hud').textContent='';
+function menu(){mode='menu';MUS&&MUS.scene('menu');endAir();$('menu').hidden=false;for(const id of ['gbar','side','flybar','touch','thr','sight','tbox','tarrow','panel','toast'])$(id).hidden=true;$('hud').textContent='';
   $('contb').disabled=!KEEP.get('save',null);}
 function newGame(){S=Sim.create(rules,{base:$('base').value,seed:(Date.now()%100000),localHour:8});sel={kind:'base',uid:'base'};save();globe();G.focus(S.base.lat,S.base.lon);}
 let saveBad=false;
@@ -81,7 +84,7 @@ SPEEDS.forEach(([t,,why],i)=>{const b=document.createElement('button');b.id='spd
 {const b=document.createElement('button');b.id='spd-p';b.textContent='Stop';b.title='Stop the clock (Space)';b.onclick=()=>{paused=!paused;speedLabel();};$('speeds').prepend(b);}
 function setSpeed(i){speed=i;paused=false;speedLabel();}
 function speedLabel(){SPEEDS.forEach((s,i)=>$('spd-'+i).classList.toggle('on',!paused&&i===speed));$('spd-p').classList.toggle('on',paused);}
-function globe(){mode='globe';$('menu').hidden=true;$('gbar').hidden=false;$('side').hidden=false;for(const id of ['flybar','touch','thr','sight','tbox','tarrow'])$(id).hidden=true;$('hud').textContent='';speedLabel();panel();}
+function globe(){mode='globe';MUS&&MUS.scene('globe');$('menu').hidden=true;$('gbar').hidden=false;$('side').hidden=false;for(const id of ['flybar','touch','thr','sight','tbox','tarrow'])$(id).hidden=true;$('hud').textContent='';speedLabel();panel();}
 function toast(t,secs){$('toast').textContent=t;$('toast').hidden=false;toastT=secs||4;}
 const fmtDate=d=>d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+' '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' UTC';
 const ufoType=u=>rules.ufos.find(x=>x.id===u.type)||{name:u.type,size:'?'},craftType=c=>rules.crafts.find(x=>x.id===c.type)||{short:c.type};
@@ -158,7 +161,7 @@ async function startAir(craftUid,ufoUid){const c=S.crafts.find(x=>x.uid===craftU
     A.sel=Math.max(0,A.missiles.findIndex(m=>m.left>0));A.fuel=c.fuel;hideFired();
     SKY.set(sky.sky);world.ready(me.pos.x,me.pos.z);
     air.camera.position.copy(me.pos).add(new THREE.Vector3(0,4,24).applyQuaternion(me.quat));air.camera.lookAt(me.pos);
-    mode='air';$('toast').hidden=true;$('flybar').hidden=false;$('thr').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;$('thr').value=90;paused=false;$('pauseb').classList.remove('on');armsLabel();
+    mode='air';MUS&&MUS.scene('air');$('toast').hidden=true;$('flybar').hidden=false;$('thr').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;$('thr').value=90;paused=false;$('pauseb').classList.remove('on');armsLabel();
     window.RabED.lastAir=A;}
   catch(e){console.error(e);toast('Could not start the interception: '+e.message,8);Sim.recall(S,craftUid);globe();}}
 /* the missiles already fired from this craft are not on its pylons */
