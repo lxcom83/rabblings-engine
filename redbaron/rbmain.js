@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
-let FILES=null,PAL=null,NAMES=[],MODEL=null,BY=null,SPECS=[],SETS={},MODDED=[];
+let FILES=null,PAL=null,NAMES=[],MODEL=null,BY=null,SPECS=[],SETS={},MODDED=[];let MODS=[];   /* the YAML mods of Step 2 (mod/mods.js): laid over the game's ruleset by redbaron/rbrules.js */
 /* the hangar's choices, kept for next time where the browser lets us */
 const keep={get(k,d){try{return localStorage.getItem('rb3d.'+k)||d;}catch(e){return d;}},set(k,v){try{localStorage.setItem('rb3d.'+k,v);}catch(e){}}};
 const SKILL={novice:.15,veteran:.5,ace:.9};
@@ -15,7 +15,8 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   /* a mod for Red Baron 3D is files that replace the game's (its own instructions say to unzip it over the game). Add the
      mod's zip or folder after the game's and its copies win: the last file of a name chosen is the one read. */
   const base=p=>p.replace(/\\/g,'/').split('/').pop().toUpperCase(),last=new Map();for(const it of got.all||[])last.set(base(it.path),it.file);
-  const G=got.files,pick=n=>last.get(n)||G.get(n),modded=[];for(const it of got.all||[]){const n=base(it.path);if(G.get(n)&&G.get(n)!==last.get(n)&&!modded.includes(n))modded.push(n);}
+  MODS=got.mods||[];const fromMods=window.RabRBRules?RabRBRules.replacements(MODS):[];for(const [n,f] of fromMods)last.set(n,f);   /* a mod of the game's own kind loaded in Step 2: its files replace the game's just the same */
+  const G=got.files,pick=n=>last.get(n)||G.get(n),modded=fromMods.map(x=>x[0]).filter((n,i,a)=>a.indexOf(n)===i);for(const it of got.all||[]){const n=base(it.path);if(G.get(n)&&G.get(n)!==last.get(n)&&!modded.includes(n))modded.push(n);}
   BY={get:n=>pick(n),has:n=>!!pick(n)};MODDED=modded;
   const read=async n=>{const f=pick(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
   /* the archives in the game's order: the main one, then lowres.vol (where patches put new planes, paint and sounds), then the 3D patch */
@@ -28,9 +29,10 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   const easy=(ac||ac3)?RabRBFly.flightSpecs(ac||ac3,fm||fm3,FILES):[],real=(ac3||ac)?RabRBFly.flightSpecs(fm3?(ac3||ac):(ac||ac3),fm3||fm,FILES):[];SETS={easy,real};SPECS=real;
   hangar();$('load').style.display='none';if(window.RabRBShell)RabRBShell.start({by:BY,rb:window.rb});}   /* the films and the main menu, when RBSHELL.VOL is there: rbshell.js */
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
-RabLoad.create({box:$('loadbox'),game:'redbaron3d',how:{mode:()=>RabRBLook.how.mode(),set:v=>RabRBLook.how.all(v)},start:'Open the hangar',accept:'.vol,.ted,.dat,.zip,.flc,.avi,.wav',mods:false,modsNote:'Add a mod after the game in Step 1: its files replace the game\'s.',
+if(window.RabRBRules)RabRBRules.load().catch(()=>{});   /* the ruleset's version, for the mod step's checks; a failure is said when the career opens */
+RabLoad.create({box:$('loadbox'),game:'redbaron3d',how:{mode:()=>RabRBLook.how.mode(),set:v=>RabRBLook.how.all(v)},start:'Open the hangar',accept:'.vol,.ted,.dat,.zip,.flc,.avi,.wav',ruleset:window.RabRBRules?RabRBRules.ruleset:null,
  about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight, dogfights, and missions from the game\'s own squadrons, aces and front line; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
- titles:[{id:'rb3d',name:'Red Baron 3D',needs:['RB.VOL','ACSPECS.DAT','BARON0.TED',['3DPATCH.VOL']],note:'Install the game, then choose its folder or its Data folder.'}],onStart:take});
+ titles:[{id:'rb3d',name:'Red Baron 3D',needs:['RB.VOL','ACSPECS.DAT','BARON0.TED',['3DPATCH.VOL']],note:'Install the game, then choose its folder or its Data folder. A mod made for the game itself is added after it, here or in Step 2: its files replace the game\'s.'}],onStart:take});
 
 /* ---------- one renderer for the hangar and the sky ---------- */
 const cv=$('view'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
@@ -176,13 +178,14 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
 let CUI=null,CAR=null,CSAVES=null,CWORLD=null;
 function careerUI(){if(!window.RabSaves)return;const b=document.createElement('button');b.id='career';b.textContent='Career';b.title='A pilot\'s career: enlist, fly your squadron\'s missions, win promotion and medals';$('fly').after(b);
  CUI=RabRBCareerUI.create({names:()=>NAMES,flying:()=>mode==='fly',back:()=>back(),
-  store(){if(CSAVES)return CSAVES;try{CSAVES=RabSaves.open({game:'redbaron3d',id:'career',version:1,ruleset:{version:1}});}catch(e){return null;}return CSAVES;},
+  store(){if(CSAVES)return CSAVES;try{CSAVES=RabSaves.open({game:'redbaron3d',id:'career',version:1,ruleset:{version:RabRBRules.ruleset.version||1},mods:MODS});}catch(e){return null;}return CSAVES;},
+  settings:()=>({feel:$('feel').value,foe:$('foe').value}),   /* what the score modifier goes by (rbcareer.js) */
   async world(){if(CWORLD&&CWORLD.files===FILES)return CWORLD.W;const get=async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
    const data=await RabRBMission.load(get,FILES),shb=await get('RBSHELL.VOL');let sh=null;try{sh=shb&&RabRB.vol(shb);}catch(e){}
    const marks=[0,1,2,3].map(k=>{const f=FILES.get('lndmrks'+k+'.dat');return f&&BY.get(MAPS[k][0])?RabRB.landmarks(f):[];});
-   let program=null;try{program=await get('BARON.EXE');}catch(e){}   /* the player's own program, for the career's figures (rbcareer.js): read here, never kept */
-   const W=RabRBCareer.world({squadrons:data.squadrons,marks,offensives:data.offensives,pilots:data.pilots,program,shell:n=>sh&&sh.has(n)?sh.get(n):null,has:k=>k<43&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&!!SPECS[k]});
-   CWORLD={files:FILES,W};return W;},
+   const rules=await RabRBRules.career(MODS);   /* the game's ruleset, rulesets/redbaron/career.yaml, with the mods of Step 2 laid over it */
+   const W=RabRBCareer.world({squadrons:data.squadrons,marks,offensives:data.offensives,pilots:data.pilots,rules,shell:n=>sh&&sh.has(n)?sh.get(n):null,has:k=>k<43&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&!!SPECS[k]});
+   W.mods=MODS.filter(m=>m.yaml&&m.yaml['career.yaml']).map(m=>m.name||m.id);CWORLD={files:FILES,W};return W;},
   fly(next,p){CAR={next,pilot:p};$('plane').value=String(next.plane);schemes();$('map').value=MAPS[next.map][0];fly();}});
  b.onclick=()=>CUI.open();}
 function back(){if(CAR&&mission&&!mission.over)mission.finish();   /* leaving a career's mission ends it: it counts as flown */

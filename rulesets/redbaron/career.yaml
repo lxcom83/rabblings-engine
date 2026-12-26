@@ -171,10 +171,10 @@ conduct:
   record_chance: 0.5
 
 transfer:
-  ordered:                    # (game) a squadron of his service, fighters, on the same front
-    good: {step: 1}           # one step better picked evenly among them; none: the least better
-    poor: {step: -1, above: 0}    # one step poorer, never a novice squadron
-    gone: {}                  # the best not better than his own (the Lafayette's Americans in 1918; a squadron gone from the front)
+  ordered:                    # (game) a squadron of his service, fighters, on the same front, the first in the game's list of:
+    good: {}                  # the least better than his own
+    poor: {floor: 0}          # the best poorer one, never one at or under this standing (novice)
+    gone: {floor: 0}          # the best not better than his own (the Lafayette's Americans in 1918; a squadron gone from the front)
   asked:                      # (game) approved when (his squadron's standing - the one asked for + 1) x conduct beats a throw of 0 to 1000;
     throw: 1000               # never into a better squadron, never with no conduct to his name; conduct goes back to nothing either way it moves him
 

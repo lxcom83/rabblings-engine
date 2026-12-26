@@ -14,7 +14,7 @@ const K=root.RabRBCareer,C=root.RabRBCampaign;
 const MAPS=['the Marne','Flanders','Verdun','Alsace'];
 const KIND={patrol:['Patrol','Offensive patrol along the front'],intercept:['Intercept','Bring down enemy two-seaters over our lines'],escort:['Escort','Take our two-seaters over the lines and back'],balloon:['Balloons','Burn the enemy\'s observation balloon'],ground:['Ground attack','Bomb and strafe a target behind his lines']};
 const TARGET={3:'rail yard',4:'bridge',5:'factory',0:'aerodrome',2:'supply dump'};
-const STATUS={active:'On active service',killed:'Killed in action',maimed:'Disabled, sent home',pow:'Prisoner of war',retired:'Home after the Armistice'};
+const STATUS={active:'On active service',killed:'Killed in action',maimed:'Disabled, sent home',pow:'Prisoner of war',prison:'Imprisoned',executed:'Executed',retired:'Home after the Armistice'};
 const QUALITY=['Novice','Junior','Veteran','Ace','Elite'];
 function create(o){if(typeof document==='undefined')return null;
   const st=document.createElement('style');st.textContent='#rbcareer{position:fixed;left:50%;top:56px;transform:translateX(-50%);z-index:7;background:#0b0d10f0;border:1px solid #d8b25a;border-radius:8px;padding:12px 16px;width:min(620px,94vw);max-height:calc(100vh - 72px);overflow:auto;color:#ddd;font:14px/1.45 system-ui,sans-serif}'+
@@ -30,8 +30,8 @@ function create(o){if(typeof document==='undefined')return null;
   const head=t=>{box.innerHTML='';box.hidden=false;box.append(el('h3',t));};
   const table=rows=>{const tb=el('table');for(const [a,b,t] of rows){const tr=el('tr');tr.append(el('td',a),el('td',b,t));tb.append(tr);}return tb;};
   const bar=(...b)=>{const d=el('div');d.append(...b);box.append(d);return d;};
-  let W=null,P=null,slot=null,said='';
-  const world=async()=>W||(W=await o.world());
+  let W=null,P=null,slot=null,said='',broke='';
+  const world=async()=>{if(W)return W;try{W=await o.world();broke='';}catch(e){W=null;broke=e&&e.message||'The career could not be opened.';}return W;};
   const names=()=>o.names()||[];
   const pname=id=>names()[id]||('Plane '+id);
   const S=()=>o.store();
@@ -40,6 +40,7 @@ function create(o){if(typeof document==='undefined')return null;
   function save(){const s=S();if(!s||!P)return 'This browser cannot keep the pilot.';const r=s.save(slot,P,P.name+', '+squad(P));return r.ok?'':r.error;}
   /* ---------- the pilots ---------- */
   async function open(){await world();P=null;const s=S();head('Career');
+    if(broke){add('p',broke,'note');bar(btn('Close','Back to the hangar',()=>{box.hidden=true;}));return;}
     if(!W||!W.squadrons.length){box.append(el('p','The career needs squadron.dat and Pilots.dat from the game\'s Data folder, and rbshell.vol. Choose the whole folder.','')); bar(btn('Close','Back to the hangar',()=>{box.hidden=true;}));return;}
     if(said){add('p',said,'note');said='';}
     const list=s?s.list().filter(r=>/^pilot-/.test(r.slot)):[];
@@ -55,36 +56,36 @@ function create(o){if(typeof document==='undefined')return null;
     if(s&&s.temporary)add('p','This browser keeps nothing: put your pilot in a file before you leave.','note');}
   function freeSlot(){const s=S(),have=new Set(s?s.list().map(r=>r.slot):[]);let i=1;while(have.has('pilot-'+i))i++;return 'pilot-'+i;}
   function ask(q,yes,go){const n=el('p',q+' ');n.className='note';n.append(btn(yes,yes,go),btn('No','Leave it',()=>n.remove()));box.append(n);n.scrollIntoView({block:'nearest'});}
-  function pick(s,p){slot=s;P=p;if(P.status==='active'&&!P.next)P.next=K.next(W,P);squadron();}
+  function pick(s,p){slot=s;P=K.migrate(W,p);if(P.status==='active'&&!P.next)P.next=K.next(W,P);squadron();}
   /* ---------- a new pilot: the game's dossier, in a few choices ---------- */
   function newPilot(){head('New pilot');const f=el('input'),l=el('input');f.placeholder='First name';l.placeholder='Surname';f.maxLength=21;l.maxLength=26;f.title='First name';l.title='Surname';
     const nm=el('div');nm.className='row';nm.append(f,l);box.append(nm);
     let nation='german';const seg=el('div');seg.className='row';seg.append(el('b','Service'));
-    const svc=K.NATIONS.map(n=>{const b=btn(n[0].toUpperCase()+n.slice(1),'Fly for the '+n+' air service',()=>{nation=n;svc.forEach(x=>x.classList.toggle('on',x===b));if(n==='american'&&+date.value<C.day(1918,3,1))date.value=String(C.day(1918,3,1));fill();});return b;});svc[0].classList.add('on');seg.append(...svc);box.append(seg);
-    const dr=el('div');dr.className='row';dr.append(el('b','Enlisted'));const date=el('select');date.title='Date of enlistment: the first of a month, January 1916 to November 1918';for(const d of K.enlistDates()){const op=el('option',C.dateText(d));op.value=d;date.append(op);}date.value=String(C.day(1917,4,1));dr.append(date);box.append(dr);
+    const svc=K.NATIONS.map(n=>{const b=btn(n[0].toUpperCase()+n.slice(1),'Fly for the '+n+' air service',()=>{nation=n;svc.forEach(x=>x.classList.toggle('on',x===b));if(K.dossier(W,n,+date.value).lafayette){const own=K.enlistDates(W).find(d=>!K.dossier(W,n,d).lafayette);if(own)date.value=String(own);}fill();});return b;});svc[0].classList.add('on');seg.append(...svc);box.append(seg);
+    const dr=el('div');dr.className='row';dr.append(el('b','Enlisted'));const date=el('select'),dates=K.enlistDates(W);date.title='Date of enlistment: the first of a month, '+C.dateText(dates[0])+' to '+C.dateText(dates[dates.length-1]);for(const d of dates){const op=el('option',C.dateText(d));op.value=d;date.append(op);}date.value=String(C.day(...W.rules.enlist.start));if(!date.value)date.value=String(dates[0]);dr.append(date);box.append(dr);
     const sr=el('div');sr.className='row';sr.append(el('b','Squadron'));const sq=el('select');sr.append(sq);box.append(sr);
     const rr=el('div');rr.className='row';rr.append(el('b','Rank'));const rk=el('select');rk.title='Start at any rank of the service. At the lowest you fly the older machines; at the highest you lead the squadron';rr.append(rk);box.append(rr);
-    const info=el('p','');info.className='dim';box.append(info);
-    function fill(){const d=+date.value,svc2=K.service(nation,d);sq.innerHTML='';const list=K.squadrons(W,svc2,d);
+    const info=el('p','');info.className='dim';box.append(info);let laf='';
+    function fill(){const d=+date.value,ds=K.dossier(W,nation,d),list=ds.squadrons;sq.innerHTML='';
       for(const s of list){const op=el('option',s.name+' ('+s.aerodrome+')');op.value=s.id;op.title=QUALITY[s.quality]+', '+MAPS[s.map]+', '+s.planes.map(pname).join(', ');sq.append(op);}
-      sq.title='The fighter squadrons of the service at the front that day';
-      if(svc2!==nation){const laf=list.find(s=>/lafayette/i.test(s.name));if(laf)sq.value=laf.id;sq.disabled=true;}else sq.disabled=false;
-      rk.innerHTML='';K.ranks(W,svc2).slice(0,K.thresholds(W)[svc2].length+1).forEach((r,i)=>{const op=el('option',r);op.value=i;rk.append(op);});
-      info.textContent=svc2!==nation?'Americans enlisting before 16 February 1918 fly for the French, in the Lafayette Escadrille.':'';show();}
-    function show(){const s=K.squadrons(W,K.service(nation,+date.value),+date.value).find(x=>x.id===+sq.value);if(s)info.textContent=(info.textContent.startsWith('Americans')?info.textContent.split('.')[0]+'. ':'')+QUALITY[s.quality]+' squadron at '+s.aerodrome+' ('+MAPS[s.map]+'), flying the '+s.planes.map(pname).join(' and ')+'.';}
+      sq.title='The fighter squadrons of the service at the front that day';sq.disabled=ds.lafayette;
+      rk.innerHTML='';ds.ranks.slice(0,K.thresholds(W)[nation].length+1).forEach((r,i)=>{const op=el('option',r);op.value=i;rk.append(op);});
+      laf=ds.lafayette?'Americans enlisting before '+C.dateText(ds.until)+' fly with the French, in the Lafayette Escadrille. ':'';show();}
+    function show(){const s=K.dossier(W,nation,+date.value).squadrons.find(x=>x.id===+sq.value);info.textContent=laf+(s?QUALITY[s.quality]+' squadron at '+s.aerodrome+' ('+MAPS[s.map]+'), flying the '+s.planes.map(pname).join(' and ')+'.':'');}
     date.onchange=fill;sq.onchange=show;fill();
     bar(btn('Enlist','Make this pilot and go to his squadron',()=>{if(!sq.value){info.textContent='No squadron of this service is at the front on that date.';return;}
       const p=K.create(W,{first:f.value,surname:l.value||'Smith',nation,day:+date.value,squadron:+sq.value,rank:+rk.value,seed:Date.now()%100000});p.next=K.next(W,p);slot=freeSlot();P=p;const e=save();if(e)said=e;squadron();},'go'),btn('Back','Back to the pilots',open));
     f.focus();}
   /* ---------- the squadron: the pilot's record and the next mission ---------- */
   function squadron(){const p=P;head(title(p));if(said){add('p',said,'note');said='';}
-    const sq=W.sq.get(p.squadron),a=sq&&K.baseOf(W,sq,p.day),TH=K.thresholds(W),t=TH[p.nation]||TH.british,rk=K.ranks(W,p.nation),whose=W.figures&&W.figures.from.ranks==='game'?' (your game\'s own points)':' (our own points; choose the game\'s whole folder for the game\'s)';
-    box.append(table([['Status',STATUS[p.status]],['Date',C.dateText(p.day)],['Service',p.nation[0].toUpperCase()+p.nation.slice(1)+(p.born!==p.nation?' (American)':''),''],['Rank',rk[p.rank],(p.rank<t.length?Math.max(0,Math.round(t[p.rank]-p.points))+' points to '+rk[p.rank+1]:'The highest rank this service promotes to')+whose],
+    const sq=W.sq.get(p.squadron),a=sq&&K.baseOf(W,sq,p.day),TH=K.thresholds(W),t=TH[p.nation]||TH.british,rk=K.ranks(W,p.nation);
+    box.append(table([['Status',STATUS[p.status]],['Date',C.dateText(p.day)],['Service',p.nation[0].toUpperCase()+p.nation.slice(1)+(p.born!==p.nation?' (American)':''),''],['Rank',rk[p.rank],p.rank<t.length?Math.max(0,Math.round(t[p.rank]-p.points))+' points to '+rk[p.rank+1]:'The highest rank this service promotes to'],['Conduct',String(Math.round(p.conduct||0)),'What HQ makes of him. Kills raise it; an inquiry or a warning lowers it. A high figure brings a better squadron, a low one a poorer, and a transfer you ask for goes by it'],
       ['Squadron',squad(p)+(sq?', '+QUALITY[sq.qualityNo]:''),'Its quality, from SQUADRON.DAT'],['Aerodrome',a?a.name+', '+MAPS[a.map]:'none'],['Missions',String(p.missions)],['Victories',String(p.victories.length)],['Medals',p.medals.length?p.medals.map(m=>K.medalName(W,m.medal)).join(', '):'none']]));
     const aces=W.pilots.filter(x=>{let q=null;for(const s of x.postings)if(s.day<=p.day&&(!q||s.day>=q.day))q=s;return q&&q.squadron===p.squadron;});if(aces.length)add('p','Aces here: '+aces.map(x=>x.name).join(', '),'dim');
     if(p.offer){const to=W.sq.get(p.offer.to),n=el('p',(p.offer.why==='record'?'HQ offers you a transfer to ':'Your transfer to ')+K.sqName(to)+(p.offer.why==='record'?' for your record. ':' has been approved. ')+'Accept or decline?');n.className='note';
       n.append(btn('Accept','Go to '+K.sqName(to),()=>{K.accept(W,p);said=save()||'Transferred to '+K.sqName(to)+'.';squadron();},'go'),btn('Decline','Stay with '+squad(p),()=>{K.decline(p);save();squadron();}));box.append(n);}
     if(p.pending)add('p','Transfer asked for: '+K.sqName(W.sq.get(p.pending.to))+'. HQ decides after your next mission.','dim');
+    if(W.mods&&W.mods.length)add('p','Rules changed by: '+W.mods.join(', '),'dim');
     const nx=p.status==='active'?p.next:null;
     if(nx){box.append(el('h4','Next mission'));const k=KIND[nx.kind]||[nx.kind,''];
       box.append(table([['Mission',k[0]+(nx.kind==='ground'?': '+TARGET[nx.target]:''),k[1]],['Date',C.dateText(nx.day)],['Plane',pname(nx.plane)],['From',nx.aerodromeName+', '+MAPS[nx.map]],...(nx.offensive?[['Offensive',(nx.offensive.ours?'Ours':'The enemy\'s')+', on this front']]:[])]));}
@@ -96,14 +97,14 @@ function create(o){if(typeof document==='undefined')return null;
     add('h4','Medals');if(!p.medals.length)add('p','None yet.','dim');else box.append(table(p.medals.map(m=>[C.dateText(m.day),K.medalName(W,m.medal)])));
     box.append(el('h4','Log'));box.append(table(p.log.slice(-20).reverse().map(l=>[C.dateText(l.day),l.text])));bar(btn('Back','Back to the squadron',squadron));}
   function transfer(){const p=P;head('Transfer request');const list=K.squadrons(W,p.nation,p.day).filter(s=>s.id!==p.squadron);
-    const sel=el('select');sel.title='The fighter squadrons of your service at the front today. Poorer squadrons take you more readily than elite ones';for(const s of list){const op=el('option',s.name+', '+QUALITY[s.quality]+', '+s.aerodrome+' ('+MAPS[s.map]+')');op.value=s.id;op.title=s.planes.map(pname).join(', ');sel.append(op);}
+    const sel=el('select');sel.title='The fighter squadrons of your service at the front today. HQ never approves a move to a better squadron; to an equal or a poorer one, the better your conduct the likelier';for(const s of list){const op=el('option',s.name+', '+QUALITY[s.quality]+', '+s.aerodrome+' ('+MAPS[s.map]+')');op.value=s.id;op.title=s.planes.map(pname).join(', ');sel.append(op);}
     const r=el('div');r.className='row';r.append(el('b','To'),sel);box.append(r);add('p','HQ decides after your next mission.','dim');
     bar(btn('Ask','Send the request to HQ',()=>{K.requestTransfer(W,p,+sel.value);said=save();squadron();},'go'),btn('Back','Back to the squadron',squadron));}
   /* ---------- after a mission ---------- */
   function debrief(M){if(!P||!M||!M.result||M.careerDone)return;M.careerDone=true;const p=P,o2=M.outcome||M.result.outcome||{grade:M.result.grade,kills:[]};
-    const ev=K.debrief(W,p,o2);const err=save();head('Debrief: '+(KIND[M.kind]||[M.label])[0]+', '+(M.date||''));
+    if(o.settings&&!o2.realism)o2.realism=o.settings();const ev=K.debrief(W,p,o2);const err=save();head('Debrief: '+(KIND[M.kind]||[M.label])[0]+', '+(M.date||''));
     for(const l of M.result.lines)add('div',l,'ev');box.append(table(M.result.numbers.map(([a,b])=>[a,String(b)])));
-    add('h4',title(p));for(const e of ev)add('div',e.text+(e.plane!=null&&/plane/.test(e.kind)?' ('+pname(e.plane)+')':''),'ev');
+    add('h4',title(p));for(const e of ev){const d=add('div',e.text+(e.plane!=null&&/plane/.test(e.kind)?' ('+pname(e.plane)+')':''),'ev');if(e.score){const x=e.score,r=v=>Math.round(v);d.title='Kills and damage '+r(x.air+x.kills)+', ground targets '+r(x.ground)+', the result '+r(x.result)+', times '+Math.round(x.modifier*100)+'% for the settings flown with';}}
     for(const e of ev){const L=K.letter(W,p,e);if(L)add('div',L,'letter');}
     if(err)add('p',err,'note');
     bar(btn('Continue',p.status==='active'?'Back to the squadron':'Back to the pilots',()=>{if(o.flying())o.back();if(p.status==='active')squadron();else open();},'go'));}

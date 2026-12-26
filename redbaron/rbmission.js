@@ -163,8 +163,8 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   if(kind==='ground'){ground.setBombs(me,isFighter(ctx.myId)?4:8);for(const a of M.aa)ground.flak(me,a,()=>!a.dead);}
   else if(kind==='balloon'||kind==='patrol'){/* their guns along the front near the balloons */}
   M.bombsFull=ground.bombs(me);M.targets=ground.targets.length;
-  M.myKills=[];M.aceKills=0;
-  fight.onKill=(v,by)=>{if(v.side===mySide){if(M.escorts.includes(v))M.lostEscort++;else if(v!==me)M.lostOurs++;}else{M.lostTheirs++;if(by===me&&v.planeId!=null){M.myKills.push(v.planeId);if(v.isAce)M.aceKills++;}}};
+  M.myKills=[];M.aceKills=0;M.killAt=[];M.myFriendly=[];M.friendlyAt=[];M.flightKills=0;   /* the last four: what the career's conduct and rating rules ask (rbcareer.js) */
+  fight.onKill=(v,by)=>{if(v.side===mySide){if(M.escorts.includes(v))M.lostEscort++;else if(v!==me)M.lostOurs++;if(by===me&&v!==me&&v.planeId!=null){M.myFriendly.push(v.planeId);M.friendlyAt.push(M.time);}}else{M.lostTheirs++;if(by===me||M.ours.includes(by))M.flightKills++;if(by===me&&v.planeId!=null){M.myKills.push(v.planeId);M.killAt.push(M.time);if(v.isAce)M.aceKills++;}}};
   /* how good the enemy's squadrons here are (SQUADRON.DAT 0 novice to 4 elite), for a career's points */
   M.quality=foeSq.length?Math.round(foeSq.reduce((a,x)=>a+x.sq.qualityNo,0)/foeSq.length):2;
   /* balloon cables */
@@ -185,7 +185,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
   /* ----- each frame ----- */
   let foesSpawned=kind!=='escort';
   M.step=dt=>{if(M.over)return;M.time+=dt;ground.step(dt);for(const c of cables)c.l.visible=!c.b.dead;
-    const P=me.p.pos;
+    const P=me.p.pos;if(M.target&&M.target.p){const d=Math.hypot(M.target.p[0]-P.x,M.target.p[1]-P.z);if(!(M.nearest<=d))M.nearest=d;}   /* how near he came to the target */
     if(kind==='patrol'||kind==='escort'){const w=M.wps[M.wp];if(kind==='patrol'&&w&&Math.hypot(w.x-P.x,w.z-P.z)<900)M.wp++;}
     if(kind==='escort'){const live=M.escorts.filter(e=>!e.dead);if(!foesSpawned&&live.some(e=>sideAt(e.p.pos.x,e.p.pos.z)===foeSide)){foesSpawned=true;M.spawnFoes();}
       for(const e of live){if(!e.reached&&e.wp>=1)e.reached=true;if(e.reached&&e.routeDone)e.home=true;}
@@ -232,6 +232,12 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
     if(kind==='balloon')n.push(['Balloons',M.balloons.filter(e=>e.dead).length+' of '+M.balloons.length+' burned']);
     if(dead)lines.push(me.p.crashed?'You crashed.':'You were shot down.');
     const P=me.p.pos;M.outcome={grade,kills:M.myKills.slice(),aceKills:M.aceKills,quality:M.quality,down:dead?(me.falling?'shot':'crashed'):null,overEnemy:sideAt(P.x,P.z)===foeSide,hurt:me.hp0?Math.max(0,Math.min(1,1-me.hp/me.hp0)):0};
+    /* what the game's own career rules ask of a flight (rbcareer.js "outcome"; FORMATS.md "The career"): miles to the nearest
+       place each side holds, the share of each plane of his flight lost, what there is to rate, ground targets hit, friends brought down */
+    {const mile=1609.344,near=sd=>{let b=1e18;for(const d of held)if(d.side===sd)b=Math.min(b,Math.hypot(d.p[0]-P.x,d.p[1]-P.z));return b/mile;},lost=e=>e.dead?1:e.hp0?Math.max(0,Math.min(1,1-e.hp/e.hp0)):0,g=ground.groupState('target'),bl=M.balloons,es=M.escorts;
+     Object.assign(M.outcome,{plane:ctx.myId,leader:true,time:M.time,flight:[me,...M.ours].map(lost),flightKills:M.flightKills,where:{home:M.homeT>5,friend:near(mySide),enemy:near(foeSide)},
+      rate:kind==='escort'?{table:'escort',achieved:es.length?es.reduce((a,e)=>a+lost(e),0)/es.length:0,reached:es.some(e=>e.reached)}:kind==='ground'?{table:'attack',achieved:g.share,nearest:M.nearest/mile}:kind==='balloon'?{table:'attack',achieved:bl.length?bl.filter(e=>e.dead).length/bl.length:0,nearest:M.nearest/mile}:{table:'patrol',achieved:M.flightKills},
+      ground:ground.targets.filter(x=>x.name&&x.hp<x.strength).map(x=>({id:x.name,share:x.dead?1:1-x.hp/x.strength})),friendly:{kills:M.myFriendly.slice(),at:M.friendlyAt.slice(),foeAt:M.killAt.slice()}});}
     M.result={grade,success:grade>=5,outcome:M.outcome,short:grade>=5?'success':grade>=4?'inconclusive':'failed',lines,numbers:n,time:M.time};
     if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
   M.finish=finish;
