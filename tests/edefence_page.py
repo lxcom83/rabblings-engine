@@ -146,6 +146,15 @@ with sync_playwright() as p:
         pg.evaluate('RabED.step(1/30, 5)')
     check('Broke off' in pg.inner_text('#panel'), 'Break off ends it with a debrief')
     pg.click('#toglobe'); check(pg.evaluate('RabED.mode') == 'globe', 'and back to the globe')
+    # ---------- the month's end: its report ----------
+    pg.evaluate("""() => { const S = RabED.state, d = RabEDSim.date(S), end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); S.t += (end - d.getTime()) / 60000 - 30; RabED.setSpeed(3); }""")
+    for i in range(40):
+        pg.evaluate('RabED.step(1/10, 1, false)')
+        if pg.is_visible('#monthok'): break
+    txt = pg.inner_text('#panel') if pg.is_visible('#panel') else ''
+    check(pg.is_visible('#monthok') and 'March 1999' in txt and 'brought down' in txt, "the month ends with its report: " + txt.replace('\n', ' | ')[:200])
+    shot(pg, '15-month-report'); pg.click('#monthok') if pg.is_visible('#monthok') else None
+
     # ---------- a Bastion by day, firing: the picture from a camera set beside the fight ----------
     pg.evaluate("""() => { const S = RabED.state; for (let i = 0; i < 400; i++) { if (RabEarth.sunUp(RabEDSim.date(S), -30.5, 150.5) > 35) break; S.t += 10; } }""")
     uid = pg.evaluate(INJECT, ['bastion', -30.5, 150.5]); air(pg, uid); seen = 0
