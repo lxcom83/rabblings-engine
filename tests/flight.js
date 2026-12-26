@@ -1,4 +1,4 @@
-/* The flight games' shared plane and enemy pilots, with no game's files: node tests/flight.js
+/* The flight games' shared plane and enemy pilots, and the Rabblings sky's cumulus, with no game's files: node tests/flight.js
    The figures below are the aircraft's own published ones (weights, wings, engines, speeds), not any game's.
    tests/redbaron.js uses the same trials on Red Baron 3D's planes when given the game's folder. */
 global.window=global;global.THREE=global.THREE||require('../lib/three/three.min.js');
@@ -105,4 +105,26 @@ for(const [name,s] of [['a plain plane',plain],['the Camel',camel],['the Spad VI
  /* with the player down, they fly on */
  const scene={add(){},remove(){}},F=Fi.create(THREE,scene,{heightAt:()=>0}),a=mk(plain,900),A=F.addPlane(a,{side:'a'});A.ownStep=true;A.dead=true;
  const e=mk(plain,400);F.addPlane(e,{side:'b',ai:true});for(let i=0;i<120*60;i++)F.step(DT,false,{pitch:0,roll:0,yaw:0,throttle:0});check(!e.crashed&&e.pos.y>400,'with nobody left to fight they climb away, not into the ground');}
+/* the Rabblings sky's cumulus (flight/art.js): seeded, wrapping round the camera, fewer on Low, freed when done */
+{const ART=require('../flight/art.js'),F=(sk,q,seed)=>ART.cumulusField(seed||'redbaron3d',sk,q||'high'),puffs=f=>f.reduce((n,c)=>n+c.puffs.length,0);
+ const a=F('clear'),b=F('clear');check(JSON.stringify(a)===JSON.stringify(b)&&JSON.stringify(a)!==JSON.stringify(F('clear','high','acesovereurope')),'the same game and sky always give the same clouds, another game other ones');
+ const cl=F('clear'),ov=F('overcast'),ev=F('evening'),mean=f=>f.reduce((n,c)=>n+c.w,0)/f.length;
+ check(ov.length>cl.length&&cl.length>ev.length*2&&mean(ov)>mean(cl)*1.2&&ov.base<cl.base,'overcast has more, larger and lower clouds than clear, the evening few ('+ov.length+', '+cl.length+' and '+ev.length+')');
+ check([cl,ov,ev].every(f=>f.every(c=>c.w>=300&&c.w<=1650&&c.h>=170&&c.h<=750&&c.puffs.every(p=>p.y>0&&p.y<=c.h&&p.r>10))),'each cloud is 300 to 1650 m across and up to a few hundred metres tall, its puffs above its flat base');
+ const lo=F('clear','low');check(puffs(lo)<puffs(cl)*.45&&lo.reach<cl.reach&&puffs(cl)<=2400&&puffs(F('overcast'))<=2400,'Low has fewer puffs and a shorter reach ('+puffs(lo)+' against '+puffs(cl)+', '+lo.reach/1000+' against '+cl.reach/1000+' km)');
+ const top=new THREE.Group();top.position.set(5000,0,-3000);const par=new THREE.Group();top.add(par);
+ const m=ART.cumulus(THREE,{seed:'redbaron3d'}),cam=new THREE.PerspectiveCamera(60,1.6,1,1e5);par.add(m);
+ const look={sky:'clear',k:ART.SKIES.clear,sun:[.4,.7,.3]},at=(x,y,z)=>{cam.position.set(x,y,z);cam.updateMatrixWorld();top.updateMatrixWorld(true);m.userData.update(cam,0,look);
+   const g=m.geometry,P=g.attributes.iPos.array,out=[];for(let i=0;i<g.instanceCount;i++){const w=new THREE.Vector3(P[i*3],P[i*3+1],P[i*3+2]);par.localToWorld(w);out.push([w.x-x,w.y,w.z-z]);}return out.sort((a,b)=>a[0]-b[0]||a[2]-b[2]);};
+ const T=m.userData.field('clear').tile,here=at(1000,900,2000),there=at(1000+T,900,2000-3*T);
+ const same=(A,B)=>A.length===B.length&&A.every((p,i)=>Math.abs(p[0]-B[i][0])+Math.abs(p[1]-B[i][1])+Math.abs(p[2]-B[i][2])<.05);
+ check(here.length>200&&same(here,there),'the clouds wrap: a whole field\'s width away the same clouds stand about the camera ('+here.length+' puffs, field '+T/1000+' km)');
+ check(here.every(([x,,z])=>Math.hypot(x,z)<=cl.reach+1700),'and none is drawn beyond the reach');
+ const moved=at(1000+T*.3,900,2000);check(!same(moved,here)&&m.userData.count===m.geometry.instanceCount,'flying on, other clouds come round');
+ {const f=m.userData.field('clear');let c=null;for(const q of f)if(q.ox!==undefined&&(!c||q.puffs.length>c.puffs.length))c=q;const p=c.puffs.reduce((a,b)=>b.r>a.r?b:a),w=new THREE.Vector3(c.ox+p.x,f.base+p.y,c.oz+p.z);par.localToWorld(w);
+  cam.position.copy(w);cam.updateMatrixWorld();for(let i=0;i<20;i++)m.userData.update(cam,.1,look);const inn=m.userData.inside;cam.position.y+=3000;cam.updateMatrixWorld();for(let i=0;i<20;i++)m.userData.update(cam,.1,look);
+  check(inn>.5&&m.userData.inside<.05,'inside a cloud the view goes white-grey, out of it clear again ('+inn.toFixed(2)+')');}
+ const low=ART.cumulus(THREE,{seed:'redbaron3d',quality:'low'});par.add(low);cam.position.set(1000,900,2000);cam.updateMatrixWorld();low.userData.update(cam,0,look);check(low.userData.count<m.userData.count*.5,'on Low fewer are drawn ('+low.userData.count+' against '+m.userData.count+')');
+ let freed=0;m.geometry.addEventListener('dispose',()=>freed++);m.material.addEventListener('dispose',()=>freed++);m.userData.dispose();low.userData.dispose();
+ check(freed===2&&!par.children.length,'and freed, they leave the scene and their geometry and material go');}
 console.log(bad?'flight: '+bad+' of '+n+' FAILED':'flight: all '+n+' checks passed');process.exit(bad?1:0);
