@@ -5,7 +5,9 @@
 
      RabFlyPlanes.list                 the aircraft, each {id, name, short, side, era ('ww1' | 'ww2'), model, figures, guns, hp, spec,
                                        fixedGear (wheels that stay down), noFlaps, eye (the pilot's eye from the model's middle:
-                                       metres right, up and back)}
+                                       metres right, up and back); a two-seater's gunner; a heavy bomber's heavy, runway (it
+                                       needs one), engines, radius (how near a round must pass to hit, m) and gunners (its
+                                       turrets with men of their own, for flight/fight.js)}
      RabFlyPlanes.get(id)              one of them, or null
      RabFlyPlanes.spec(id)             the spec for RabFlyPlane.plane (a fresh copy)
      RabFlyPlanes.ERAS                 the eras, each {id, name, about};  ofEra(era) its planes;  eraOf(id);  foes(id) the other side's planes of its years
@@ -147,7 +149,20 @@ const list=[
       guns:'2 x 13 mm MG 131 machine guns, 4 x 20 mm MG 151/20 cannon'},
     guns:[{n:4,rpm:700,speed:790,damage:6,x:[-2.4,-.85,.85,2.4],name:'MG 151/20'},{n:2,rpm:800,speed:750,damage:2,x:[-.2,.2],name:'MG 131'}],
     /* small wings under a big engine: it rolls faster than anything, hits hard, and stalls sharply if hauled round */
-    feel:{roll:1.45,pitch:.95,yaw:1,dihedral:5,gear:1.85,groundAngle:12,torque:.7,gLimit:8,stallAngle:14}}];
+    feel:{roll:1.45,pitch:.95,yaw:1,dihedral:5,gear:1.85,groundAngle:12,torque:.7,gLimit:8,stallAngle:14}},
+  /* ---------- 1942-45: a heavy bomber ---------- */
+  {id:'lancaster-b1',name:'Avro Lancaster B.I',short:'Lancaster',side:'blue',era:'ww2',model:'avro-lancaster-b1',eye:[-.45,1.75,-3.9],hp:700,radius:9,heavy:true,runway:true,engines:4,
+    /* the B.I with four Merlin XX, 1942-43, at 63,000 lb (the weight its speeds, climb and stall are published for). The stall
+       is the Pilot's Notes' for that weight, wheels and flaps up: 112 mph indicated */
+    figures:{span:31.09,length:21.18,wingArea:120.5,empty:16705,loaded:28576,power:5120,engine:'four Rolls-Royce Merlin XX, V-12, 1,280 hp each',
+      top:454,topAt:3960,seaLevelSpeed:394,cruise:322,climb:3.66,ceiling:6520,stall:180,range:4070,crew:7,
+      guns:'8 x 0.303 in Browning machine guns in three power-worked turrets: 2 in the nose, 2 mid-upper, 4 in the tail'},
+    /* the nose turret's pair, fired by the trigger; the two turrets behind are gunners of their own */
+    guns:[{n:2,rpm:1150,speed:745,damage:1,x:[-.13,.13],name:'Browning (nose turret)'}],
+    gunners:[{n:4,rpm:1150,speed:745,damage:1,range:400,name:'Browning (tail turret)',turret:'tail',arc:'tail',at:[0,.3,13.2]},
+      {n:2,rpm:1150,speed:745,damage:1,range:400,name:'Browning (mid-upper turret)',turret:'dorsal',arc:'top',at:[0,1.7,5.2]}],
+    /* thirty tons on four engines: slow on the stick, steady, heavy on the ailerons, and it wants a long concrete runway */
+    feel:{roll:.34,pitch:.42,yaw:.5,dihedral:5,gear:3.3,groundAngle:9,torque:.25,gLimit:3,stallAngle:15,supercharged:true}}];
 for(const p of list)p.spec=specOf(p.figures,p.feel);
 const get=id=>list.find(p=>p.id===id)||null;
 const spec=id=>{const p=get(id);return p?Object.assign({},p.spec):null;};
@@ -155,7 +170,7 @@ const ERAS=[{id:'ww1',name:'WW1',about:'1917-18: biplanes and a triplane, grass 
 const eraOf=id=>{const p=get(id);return p?p.era:null;};
 const ofEra=era=>list.filter(p=>p.era===era);
 /* the planes a plane meets: the same years, the other side */
-const foes=id=>{const p=get(id);return p?list.filter(q=>q.era===p.era&&q.side!==p.side):[];};
+const foes=id=>{const p=get(id);return p?list.filter(q=>q.era===p.era&&q.side!==p.side&&!q.heavy):[];};   /* (a heavy bomber is not sent up as a fighter) */
 /* a mission's planes settled for one flight (a copy): era the years flown in, pick the player's own choice of plane.
    A unit's type may be a plane's id, a table of ids by era ({ww1: ..., ww2: ...}), or "foe": planes of the same years
    from the other side than the player's, one after another (its types, one for each plane of the unit). */

@@ -8,6 +8,8 @@
          weight lb, wingArea sq ft, span ft (the span that counts for drag in turns), power hp (only to report the propeller's share)
          stall mph (or clmax and the weight and wing area give it), stallAngle degrees, efficiency (span efficiency, 0.75)
          ceiling ft (where the climb falls to 100 feet a minute; else the power falls off as an unsupercharged engine's does)
+         supercharged (true: to reach that ceiling the power may hold up better than the air thins, as a blown engine's does;
+           without it the power never falls slower than the air's density)
          gyro (a rotary engine's gyroscope: 0 none, 0.2 a Camel), torque (the engine's twist to the left at full power, 0 none)
          dihedral degrees, gLimit (6), gear m (wheels below the plane's middle, 1.5), groundAngle degrees (tail down, 11)
          assist (true: the pilot does not pull past the stall while the wing still flies; false: a hard pull stalls it at any speed)
@@ -75,7 +77,7 @@ function model(s){s=s||{};
   /* the wing is set on the body so that the nose lies along the path at cruising speed */
   M.inc=M.as*angleFor(vs*vs/(vc*vc));
   /* thin air: the engine's power falls as (density - c) / (1 - c); a ceiling given sets c */
-  if(s.ceiling>0){const hc=s.ceiling*FT;let a=0,b=.7;for(let i=0;i<40;i++){M.c=(a+b)/2;if(perf(M,hc).climb>100*FPM)a=M.c;else b=M.c;}}
+  if(s.ceiling>0){const hc=s.ceiling*FT;let a=s.supercharged?-4:0,b=.7;for(let i=0;i<40;i++){M.c=(a+b)/2;if(perf(M,hc).climb>100*FPM)a=M.c;else b=M.c;}}
   return M;}
 
 function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};

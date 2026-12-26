@@ -6,14 +6,16 @@
                                         (tint: a colour its paint is multiplied by, to tell one side from the other when
                                         both fly the same model); group.userData.radius, userData.gear (wheels below
                                         the middle, metres), userData.tail (the tail-down angle on the ground, degrees)
-     RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running, gun})   once a frame:
+     RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running, gun, turrets})   once a frame:
                                         the stick moves the ailerons and elevator, the rudder the rudder, the propeller
                                         turns with the throttle (a blur disc at speed), gear 1 down .. 0 up, flaps 0 .. 1 down
    The model's rules (see the builder): metres, nose to -z, y up; each moving part a child named body, prop, aileron_l,
    aileron_r (and aileron_l2, aileron_r2 on a biplane with ailerons on both wings), elevator, rudder, flaps, gear_l, gear_r,
    canopy or cannons, turning about its own x axis through its origin; a two-seater's ring (its x axis up) with rear_gun
    on it (its x axis across), posed with gun: [x, y, z]. A plane whose wheels stay down has no gear_l or
-   gear_r (they are part of its body), and one without flaps no flaps. */
+   gear_r (they are part of its body), and one without flaps no flaps. A plane of several engines has prop2, prop3, prop4
+   (each with its own blur), one with twin fins rudder2, and a bomber its turrets: turret_<name> (its x axis up) carrying
+   turret_<name>_glass and turret_<name>_guns (their x axis across), posed with turrets: {<name>: [x, y, z] or null (at rest)}. */
 (function(root){
 'use strict';
 const cache=new Map();
@@ -26,10 +28,15 @@ function disc(THREE,r){if(!DISC){const N=128,px=new Uint8Array(N*N*4);for(let y=
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:DISC,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=2;m.name='prop-disc';return m;}
 function make(THREE,tpl,o){o=o||{};const g=tpl.clone(true),parts={};
   g.traverse(n=>{if(n.isMesh){n.material=n.material.clone();if(o.tint&&!/glass/i.test(n.material.name||''))n.material.color.multiply(new THREE.Color(o.tint));n.castShadow=false;}
-    if(['prop','aileron_l','aileron_r','aileron_l2','aileron_r2','elevator','rudder','flaps','gear_l','gear_r','canopy','cannons','body','ring','rear_gun'].includes(n.name)&&!parts[n.name])parts[n.name]={node:n,rest:n.quaternion.clone()};});
+    if((['prop','aileron_l','aileron_r','aileron_l2','aileron_r2','elevator','rudder','flaps','gear_l','gear_r','canopy','cannons','body','ring','rear_gun','prop2','prop3','prop4','rudder2'].includes(n.name)||/^turret_/.test(n.name))&&!parts[n.name])parts[n.name]={node:n,rest:n.quaternion.clone()};});
   const box=new THREE.Box3().setFromObject(g),size=box.getSize(new THREE.Vector3());
   g.userData.parts=parts;g.userData.radius=Math.max(size.x,size.z)/2;g.userData.gear=-box.min.y;g.userData.spin=0;g.userData.rabPlane=true;
   if(parts.prop){const pb=new THREE.Box3().setFromObject(parts.prop.node),ps=pb.getSize(new THREE.Vector3()),d=disc(THREE,Math.max(ps.y,ps.x,ps.z)/2);d.visible=false;d.position.copy(parts.prop.node.position);d.quaternion.copy(parts.prop.rest);parts.prop.node.parent.add(d);parts.disc=d;}   /* beside the blades, not on them, so it does not turn */
+  for(const k of ['prop2','prop3','prop4'])if(parts[k]){const pb=new THREE.Box3().setFromObject(parts[k].node),ps=pb.getSize(new THREE.Vector3()),d=disc(THREE,Math.max(ps.y,ps.x,ps.z)/2);d.visible=false;d.position.copy(parts[k].node.position);d.quaternion.copy(parts[k].rest);parts[k].node.parent.add(d);parts[k].disc=d;}
+  /* a bomber's turrets: which way each points at rest (ahead, or astern), by where its guns lie from its middle */
+  g.updateMatrixWorld(true);const tur={};for(const k in parts){const m=/^turret_(\w+?)_guns$/.exec(k);if(!m||!parts['turret_'+m[1]])continue;
+    const c=new THREE.Box3().setFromObject(parts[k].node).getCenter(new THREE.Vector3()),o=new THREE.Vector3().setFromMatrixPosition(parts['turret_'+m[1]].node.matrixWorld);tur[m[1]]={aft:c.z>=o.z,y:0,e:0};}
+  g.userData.turrets=tur;
   /* the tail wheel: the lowest point well behind the middle sets how far the tail sits down on the ground */
   let tailY=null,tailZ=0;g.updateMatrixWorld(true);const v=new THREE.Vector3();
   g.traverse(n=>{if(!n.isMesh||n.parent&&/gear/.test(n.parent.name)||/gear/.test(n.name))return;const p=n.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);if(v.z>size.z*.35&&(tailY===null||v.y<tailY)){tailY=v.y;tailZ=v.z;}}});
@@ -40,13 +47,17 @@ function turn(p,a){if(!p)return;q.setFromAxisAngle(X,a);p.node.quaternion.copy(p
 function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return;
   /* the surfaces follow the stick, eased so they do not snap */
   const k=1-Math.exp(-dt*12);U.r=(U.r||0)+((s.roll||0)-(U.r||0))*k;U.p=(U.p||0)+((s.pitch||0)-(U.p||0))*k;U.y=(U.y||0)+((s.yaw||0)-(U.y||0))*k;
-  const A=.35;turn(P.aileron_l,-U.r*A);turn(P.aileron_r,-U.r*A);turn(P.aileron_l2,-U.r*A);turn(P.aileron_r2,-U.r*A);   /* their axes are mirrored (each points out along its wing), so one turn moves one up and the other down */turn(P.elevator,-U.p*.4);turn(P.rudder,-U.y*.45);
+  const A=.35;turn(P.aileron_l,-U.r*A);turn(P.aileron_r,-U.r*A);turn(P.aileron_l2,-U.r*A);turn(P.aileron_r2,-U.r*A);   /* their axes are mirrored (each points out along its wing), so one turn moves one up and the other down */turn(P.elevator,-U.p*.4);turn(P.rudder,-U.y*.45);turn(P.rudder2,-U.y*.45);
   U.f=(U.f||0)+((s.flaps||0)-(U.f||0))*(1-Math.exp(-dt*1.2));turn(P.flaps,U.f*1.0);
   U.g=U.g==null?(s.gear==null?1:s.gear):U.g+((s.gear==null?1:s.gear)-U.g)*Math.min(1,dt/3);   /* the wheels take three seconds to go up or down */
   turn(P.gear_l,-(1-U.g)*Math.PI/2);turn(P.gear_r,-(1-U.g)*Math.PI/2);   /* mirrored axes again: the same turn folds both outward, into the wings */
   /* the propeller: idling, or up to speed with the throttle; past a few turns a frame the blades become a blur */
   const rate=s.running===false?0:(9+44*(s.throttle||0));U.spin=(U.spin+rate*dt)%(Math.PI*2);turn(P.prop,U.spin);
   if(P.disc)P.disc.visible=rate>20;
+  for(const k of ['prop2','prop3','prop4'])if(P[k]){turn(P[k],U.spin+k.charCodeAt(4));if(P[k].disc)P[k].disc.visible=rate>20;}   /* each caught at its own place in the turn */
+  /* a bomber's turrets follow their gunners' aim (a direction in the plane's own frame, as gun), or swing back to rest */
+  if(U.turrets)for(const n in U.turrets){const T=U.turrets[n],a=s.turrets&&s.turrets[n],sg=T.aft?1:-1,yw=a?Math.atan2(sg*a[0],sg*a[2]):0,el=a?Math.max(-.6,Math.min(1.3,Math.atan2(a[1],Math.hypot(a[0],a[2])))):0;
+    let d=yw-T.y;d=Math.atan2(Math.sin(d),Math.cos(d));const k3=Math.min(1,dt*5);T.y+=d*k3;T.e+=(el-T.e)*k3;turn(P['turret_'+n],T.y);turn(P['turret_'+n+'_guns'],-sg*T.e);}
   /* a gunner's ring: turned to where he aims (gun: a direction in the plane's own frame, x right, y up, z back), or back to
      rest, pointing back and a little up; the gun tips on the ring. He swings it at a gunner's pace, not at once */
   if(P.ring){const a=s.gun,yw=a?Math.atan2(a[0],a[2]):0,el=a?Math.max(-.2,Math.min(1.3,Math.atan2(a[1],Math.hypot(a[0],a[2])))):REST;

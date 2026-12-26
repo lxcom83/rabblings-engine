@@ -22,12 +22,12 @@ The engine's rules, all kept here:
   - one material with one 2048 picture for everything but the glass; nothing double-sided
   - no Draco compression (the engine's loader does not read it)
 To make another plane, copy one of the SPECs below, change the numbers, and add it to PLANES at the bottom.
-Fourteen are here, from two wars:
+Fifteen are here, from two wars:
   1917-18  SOPWITH_CAMEL, SPAD_XIII (biplanes), FOKKER_DR1 (a triplane), FOKKER_D7 (a biplane with thick wings and N struts);
            ALBATROS_D5A and ALBATROS_D3 (sesquiplanes with V struts, a plywood body), SE5A, and three two-seaters with a
            gunner's ring: DFW_C5, RE8 and BRISTOL_F2B
   1943-44  SPITFIRE_IX, BF109G ('planform': 'taper', 'markings': 'luftwaffe'), P51D ('markings': 'usaaf', a bubble canopy,
-           wheels folding inward) and FW190A8 (a radial engine's round cowl)
+           wheels folding inward) and FW190A8 (a radial engine's round cowl); LANCASTER (four engines, twin fins, three turrets)
 What a SPEC may hold beyond the Spitfire's:
   'wings'     several wings, top to bottom, in place of 'wing': each a wing's numbers with its own 'span', its 'le_y' (so the
               stagger) and 'z' (so the gap), and its own 'ailerons' if it has them. The paint then gives each wing its own
@@ -47,8 +47,15 @@ What a SPEC may hold beyond the Spitfire's:
               at rest the gun points back, 15 degrees up
   'lewis_top' a Lewis over the top wing (the S.E.5a's Foster mount); 'sides' on nose guns: (1,) or (-1,) for one gun
   'size_tol'  how near the span and length must come, in metres (the six newest: 2 cm; else 8%)
+  a heavy bomber (LANCASTER): 'engines' on the wings, each with its nacelle, radiator, exhaust stubs and propeller (parts prop,
+              prop2, prop3, prop4, from the right wing's outer engine to the left's); 'fins' for twin fins ('x' where each stands,
+              'planform': 'oval'; parts rudder, rudder2); 'turrets', each three parts: turret_<name> (turns about its X axis, which
+              points up), and on it turret_<name>_glass and turret_<name>_guns (the guns tip about their X axis, across);
+              'gear' with 'fold': 'back' (big wheels swinging back into the nacelles); 'blisters' (glass, part of the canopy),
+              'canopy_frames'; a wing with 'taper_from' and 'dihedral_from' (a straight, flat middle part); 'cstep', 'pts' and a
+              propeller's 'rings' for fewer pieces; 'markings': 'bomber' (RAF night bomber, paint_bomber); no 'cannons'
   scheme: 'patches' (big hard-edged patches of upper_cols), 'body': 'wood' (varnished plywood, wood_col), 'cockpit2'
-From a terminal: python3 rabblings_plane.py -- camel dr1   (any of: camel spad dr1 d7 dfw re8 d5a se5a f2b d3 spitfire bf109g p51d fw190;
+From a terminal: python3 rabblings_plane.py -- camel dr1   (any of: camel spad dr1 d7 dfw re8 d5a se5a f2b d3 spitfire bf109g p51d fw190 lancaster;
 none builds all; one plane a process gives the same bytes every time)
 The sizes it is checked against are the published span and length.
 """
@@ -562,6 +569,54 @@ FW190A8 = {
                  'nose_under': True, 'nose_z': -.30, 'nose_w': .70, 'tips': False},
 }
 
+# ---------------------------------------------------------------- a heavy bomber
+# An Avro Lancaster B.I: span 31.09 m (102 ft), length 21.18 m (69 ft 6 in), four Merlins on a mid-set wing whose middle part
+# is straight and flat and whose outer parts taper and rise 7 degrees, twin oval fins on the tailplane's tips, big wheels
+# folding back into the inner nacelles, and three power-worked turrets: nose (two guns), mid-upper (two) and tail (four).
+# Our own shape from the published sizes. RAF Bomber Command's night scheme; the code letters are made up (XX-T), and there
+# is no serial and no nose art.
+LANCASTER = {
+    'slug': 'avro-lancaster-b1', 'name': 'Avro Lancaster B.I', 'span': 31.09, 'length': 21.18, 'seed': 1943, 'size_tol': .12,
+    'markings': 'bomber', 'paint_y': (-14.3, 7.8), 'paint_z': (-1.5, 3.1),
+    'fuselage': [(7.00, .22, .20, -.60, 2.1), (6.88, .42, .50, -.90, 2.2), (6.55, .62, .72, -1.10, 2.5), (6.00, .74, .82, -1.20, 3.0), (5.30, .82, .94, -1.25),
+                 (4.60, .86, 1.12, -1.25), (3.60, .88, 1.22, -1.25), (2.00, .88, 1.25, -1.25), (0, .88, 1.25, -1.25), (-2.60, .87, 1.23, -1.23),
+                 (-4.80, .85, 1.18, -1.14), (-6.80, .80, 1.08, -.94), (-8.80, .72, .98, -.70), (-10.60, .62, .90, -.46),
+                 (-11.90, .53, .84, -.28), (-12.50, .48, .80, -.20), (-12.74, .46, .78, -.18)],
+    'fuse_round': 3.6,
+    'wing': {'root_chord': 4.88, 'le_y': 1.22, 'chord_line': .68, 'z': -.30, 'dihedral': 7.0, 'dihedral_from': 4.30, 'washout': -2.0,
+             'thick_root': .18, 'thick_tip': .12, 'camber': .02, 'start': .80, 'tip_chord': 2.20, 'planform': 'taper', 'taper_from': 4.30,
+             'round': .07, 'step': .62, 'cstep': .62, 'pts': 13},
+    'ailerons': {'from': 9.70, 'to': 14.90, 'cut': .78},
+    'flaps': {'from': 1.00, 'to': 9.50, 'cut': .82},
+    'tailplane': {'half_span': 5.03, 'root_chord': 2.35, 'le_y': -10.15, 'chord_line': .45, 'z': .45, 'thick': .10,
+                  'start': .40, 'tip_chord': 1.80, 'planform': 'taper', 'round': .02, 'cstep': .50, 'pts': 10},
+    'elevator': {'from': .55, 'to': 4.86, 'cut': .60},
+    'fins': [{'x': 5.03, 'height': 3.72, 'root_chord': 2.30, 'le_y': -10.22, 'chord_line': .46, 'z': -.86, 'thick': .09, 'tip_chord': .30, 'planform': 'oval', 'cstep': .30, 'pts': 10},
+             {'x': -5.03, 'height': 3.72, 'root_chord': 2.30, 'le_y': -10.22, 'chord_line': .46, 'z': -.86, 'thick': .09, 'tip_chord': .30, 'planform': 'oval', 'cstep': .30, 'pts': 10}],
+    'rudder': {'from': .30, 'to': 3.42, 'cut': .56},
+    # the engines, from the right wing's outer one to the left's: where each sits, its cowling, its propeller's place
+    'engines': [{'x': 7.85, 'z': -.02, 'front': 3.72, 'back': -1.70, 'r': .60, 'prop_y': 3.74, 'radiator': True, 'stubs': 6},
+                {'x': 3.62, 'z': -.46, 'front': 4.28, 'back': -4.05, 'r': .64, 'prop_y': 4.30, 'radiator': True, 'stubs': 6},
+                {'x': -3.62, 'z': -.46, 'front': 4.28, 'back': -4.05, 'r': .64, 'prop_y': 4.30, 'radiator': True, 'stubs': 6},
+                {'x': -7.85, 'z': -.02, 'front': 3.72, 'back': -1.70, 'r': .60, 'prop_y': 3.74, 'radiator': True, 'stubs': 6}],
+    'prop': {'y': 4.30, 'radius': 1.98, 'blades': 3, 'chord': .34, 'pitch': 4.2, 'spinner_len': .62, 'spinner_r': .36, 'rings': 8, 'pts': 6, 'spinner_seg': 16},
+    # the greenhouse over the cockpit, its frames; the bomb aimer's blister under the nose turret, the astrodome
+    'canopy': [(5.28, .02, .40), (5.02, .40, .56), (4.50, .56, .62), (3.50, .56, .62), (2.70, .44, .56), (2.20, .04, .34)],
+    'canopy_round': .62, 'canopy_frames': {'hoops': [5.02, 4.60, 4.10, 3.55, 3.00, 2.62], 'rails': [2, 5, 7.5, 10, 13]},
+    'blisters': [{'at': (0, 6.72, -.38), 'r': (.50, .44, .52)}, {'at': (0, 2.05, 1.30), 'r': (.24, .24, .20), 'seg': 10}],
+    'turrets': [{'name': 'nose', 'at': (0, 6.42, .80), 'r': .44, 'cut': .40, 'guns': 2, 'spread': .26, 'gz': -.04, 'len': .50, 'bars': 3},
+                {'name': 'dorsal', 'at': (0, -5.20, 1.24), 'r': .46, 'cut': .30, 'guns': 2, 'spread': .26, 'gz': .06, 'len': .62, 'aft': True},
+                {'name': 'tail', 'at': (0, -12.85, .30), 'r': .50, 'cut': .72, 'guns': 4, 'spread': .15, 'gz': 0, 'len': .47, 'aft': True, 'bars': 3}],
+    'gear': {'fold': 'back', 'track': 7.24, 'top': (.92, -.80), 'wheel_y': .86, 'wheel_z': -2.46, 'wheel_r': .84, 'wheel_w': .50},
+    'tailwheel': {'y': -11.60, 'z': -.95, 'r': .38, 'w': .12, 'top': -.30},
+    # RAF Bomber Command, 1942-45: dark green and dark earth above, night black below and up the sides
+    'paint': {'upper_a': (68, 76, 54), 'upper_b': (116, 98, 70), 'black': (26, 26, 28), 'code': (140, 50, 44), 'spinner': (26, 26, 28),
+              'yellow': (214, 176, 56), 'red': (146, 42, 38), 'blue': (36, 44, 86), 'white': (224, 224, 216), 'demarcation_z': .74},
+    # the wings' roundels (span, diameter), the side's (y, z, diameter), the code letters each side of it, the fins' flash
+    'roundels': {'upper': (11.20, 2.20), 'side': (-6.85, -.02, 1.30), 'codes': [(-4.55, 'X'), (-5.40, 'X'), (-8.25, 'T')], 'code_h': 1.02, 'code_z': -.04,
+                 'fin_y': -9.90, 'fin_z': .82, 'fin_flash': (-10.95, -11.85, 1.42, 2.02), 'bomb_doors': (4.30, -5.75, .80), 'patch': 3.4},
+}
+
 # ------------------------------------------------------------------ shapes
 def naca(x, t, m=0.0, p=0.4):
     """a NACA 4-digit section at chord position x (0..1): (upper z, lower z)"""
@@ -614,8 +669,11 @@ def ellipse_chord(root, s, half, tip):
 
 def chord_of(W, s, half):
     """the chord at span s: an ellipse (the Spitfire's wing), or a straight taper whose tip is rounded off ('taper', the 109's)"""
+    if W.get('planform') == 'oval':                                  # an oval (the Lancaster's fins): widest half way up
+        k = (s - half/2)/(half/2); return max(W.get('tip_chord', .04), W['root_chord']*math.sqrt(max(0.0, 1-k*k)))
     if W.get('planform') == 'taper':
-        c = W['root_chord'] + (W['tip_chord']-W['root_chord'])*min(1.0, s/half)
+        if 'taper_from' in W: c = W['root_chord'] + (W['tip_chord']-W['root_chord'])*min(1.0, max(0.0, s-W['taper_from'])/(half-W['taper_from']))   # a straight middle part first (the Lancaster's)
+        else: c = W['root_chord'] + (W['tip_chord']-W['root_chord'])*min(1.0, s/half)
         r0 = half*(1-W.get('round', .12))
         if s > r0: k = (s-r0)/(half-r0); c *= math.sqrt(max(0.0, 1-k*k))
         return max(c, .04)
@@ -639,15 +697,16 @@ def surface(S, kind, side, a, b, s0, s1, steps, W=None):
         if kind == 'wing':
             t = W['thick_root'] + (W['thick_tip']-W['thick_root'])*s/half; m = W['camber']
             z0 = W['z'] + s*math.tan(math.radians(W['dihedral'])); tw = math.radians(W['washout']*s/half)
+            if 'dihedral_from' in W: z0 = W['z'] + max(0.0, s-W['dihedral_from'])*math.tan(math.radians(W['dihedral']))   # a flat middle part, the outer wings raised
         else:
             t = W['thick']; m = 0.0; z0 = W['z']; tw = 0.0
         pts = []
-        for x, z in section(t, m, a, b, 22 if kind == 'wing' else 16):
+        for x, z in section(t, m, a, b, W.get('pts', 22 if kind == 'wing' else 16)):
             yy, zz = le - x*c, z*c
             py = le - W['chord_line']*c                                   # twist about the chord line
             dy, dz = yy-py, zz
             yy, zz = py + dy*math.cos(tw) - dz*math.sin(tw), dy*math.sin(tw) + dz*math.cos(tw)
-            if kind == 'fin': pts.append((zz, yy, W['z'] + s))
+            if kind == 'fin': pts.append((W.get('x', 0) + zz, yy, W['z'] + s))
             else: pts.append((side*s, yy, z0 + zz))
         loops.append(pts)
     return loops
@@ -720,7 +779,7 @@ def regions(S):
     another for its underside, so every wing has paint of its own."""
     span, L = S['span'], S['length']
     y0, y1 = S.get('paint_y', (-6.4, 3.7))
-    R = {'y0': y0, 'y1': y1, 'z0': -1.2, 'z1': 1.8}
+    z0, z1 = S.get('paint_z', (-1.2, 1.8)); R = {'y0': y0, 'y1': y1, 'z0': z0, 'z1': z1}
     if 'wings' in S:
         T = S['wings']; R['kp'] = .5/(y1-y0); R['kw'] = .5/(max(W['span'] for W in T)+.3); R['sh'] = .5/(2*len(T))
         R['mid'] = [W['le_y'] - .5*W['root_chord'] for W in T]
@@ -766,6 +825,7 @@ def unwrap(S, R, ob, mode):
 def paint(S, R):
     import numpy as np
     if 'wings' in S: return paint_tiers(S, R)
+    if S.get('markings') == 'bomber': return paint_bomber(S, R)
     if S.get('markings') == 'usaaf': return paint_us(S, R)
     rnd = np.random.default_rng(S['seed']); P = S['paint']; RO = S['roundels']
     img = np.zeros((SZ, SZ, 3), np.float32)
@@ -1121,6 +1181,60 @@ def paint_us(S, R):
     strip = np.zeros((int(.1*SZ), int(.4*SZ), 3), np.float32); strip[:] = _col(sw['black']); strip[:, int(strip.shape[1]*.89):] = c('yellow'); put(.6, 0, strip)
     return _finish(S, img)
 
+def paint_bomber(S, R):
+    """an RAF night bomber of 1942-45: dark green and dark earth in big patches above, night black below and up the sides to a
+    straight line high on the body, black fins with a red, white and blue flash; a red and blue roundel on each wing's top, a
+    yellow-ringed one on each side between dull red code letters (a made-up code, no squadron's); soot back over the wing
+    from each engine's exhausts. No serial, no nose art."""
+    import numpy as np
+    P = S['paint']; RO = S['roundels']; W = S['wing']; half = S['span']/2; img = np.zeros((SZ, SZ, 3), np.float32); c = lambda k: _col(P[k])
+    le_y = lambda s: (W['le_y'] - W['chord_line']*W['root_chord']) + W['chord_line']*chord_of(W, s, half)
+    mid = lambda s: le_y(s) - .5*chord_of(W, s, half)
+    def plan(u0):
+        us = (np.arange(SZ//2)+.5)/SZ + u0; vs = .5 + (np.arange(SZ//2)+.5)/SZ
+        return np.meshgrid((us-u0-.25)/R['k'], (vs-.5)/R['k'] + R['y0'])
+    def put(u0, v0, blk): r0 = int(v0*SZ); c0 = int(u0*SZ); img[r0:r0+blk.shape[0], c0:c0+blk.shape[1]] = blk
+    def lines(blk, U, V, pu, pv, k=.84, t=.022):                    # panel lines, t metres wide
+        blk[(np.abs(np.mod(U/pu, 1)-.5)*pu > pu/2-t) | (np.abs(np.mod(V/pv, 1)-.5)*pv > pv/2-t)] *= k
+    def black(shape, seed): return np.broadcast_to(c('black'), shape+(3,)).copy()*(1 + .10*_noise(shape[0], shape[1], 24, seed))[..., None]
+    # above: the two colours, the roundels, the engines' soot
+    X, Y = plan(0); blk = _patches(X, Y, [P['upper_a'], P['upper_b']], S['seed'], RO.get('patch', 3.0)).astype(np.float32)
+    lines(blk, X, Y, 1.45, 1.22, .88, .03)
+    for sgn in (-1, 1): s, D = RO['upper']; _rings(blk, X, Y, sgn*s, mid(s), D, [(1, P['blue']), (.4, P['red'])])
+    for Ng in S.get('engines') or []:
+        d = np.abs(np.abs(X - Ng['x']) - Ng['r']*.95); back = np.clip((le_y(abs(Ng['x'])) + .3 - Y)/3.2, 0, 1)
+        soot = np.exp(-(d/.2)**2)*np.where(Y < le_y(abs(Ng['x'])) + .3, (1-back)**.6, 0)*(.75 + .25*_noise(X.shape[0], X.shape[1], 40, S['seed']+7))
+        blk = blk*(1 - .55*soot)[..., None] + (_col((52, 48, 44))*.55)[None, None, :]*soot[..., None]
+    put(0, .5, blk)
+    # below: night black, the bomb doors' lines
+    X, Y = plan(.5); blk = black(X.shape, S['seed']+2); lines(blk, X, Y, 1.45, 1.22, 1.35, .03)
+    bd = RO.get('bomb_doors')
+    if bd: blk[(Y < bd[0]) & (Y > bd[1]) & ((np.abs(X) < .03) | (np.abs(np.abs(X) - bd[2]) < .03))] = _col((58, 58, 60))
+    put(.5, .5, blk)
+    # the sides: black to a line high up, the two colours above it; the fins black, with their flash
+    us = (np.arange(SZ)+.5)/SZ; vs = .2 + (np.arange(int(SZ*.3))+.5)/SZ
+    Y, Z = np.meshgrid(R['y1'] - us*(R['y1']-R['y0']), R['z0'] + (vs-.2)/.3*(R['z1']-R['z0']))
+    blk = _patches(Y, Z*2.2, [P['upper_a'], P['upper_b']], S['seed']+1, RO.get('patch', 3.0)).astype(np.float32); low = Z < P['demarcation_z']
+    fin = (Y < RO['fin_y']) & (Z > RO['fin_z']); nb = black(Y.shape, S['seed']+4); blk[low | fin] = nb[low | fin]
+    pl = np.abs(np.mod(Y/1.1, 1)-.5)*1.1 > .55-.012; blk[pl] *= np.where(low | fin, 1.3, .86)[pl][:, None]      # the skin's joints
+    f0, f1, z0, z1 = RO['fin_flash']; fz = (Z > z0) & (Z < z1); w = f0-f1
+    blk[fz & (Y < f0) & (Y > f0-w*11/24)] = c('red'); blk[fz & (Y <= f0-w*11/24) & (Y > f0-w*13/24)] = c('white'); blk[fz & (Y <= f0-w*13/24) & (Y > f1)] = c('blue')
+    sy, sz, D = RO['side']; _rings(blk, Y, Z, sy, sz, D, [(1, P['yellow']), (.89, P['blue']), (.6, P['white']), (.33, P['red'])])
+    GLYPH = {'X': [((0, 0), (2, 3)), ((0, 3), (2, 0))], 'T': [((0, 3), (2, 3)), ((1, 3), (1, 0))], 'H': [((0, 0), (0, 3)), ((2, 0), (2, 3)), ((0, 1.5), (2, 1.5))],
+             'V': [((0, 3), (1, 0)), ((1, 0), (2, 3))], 'A': [((0, 0), (1, 3)), ((1, 3), (2, 0)), ((.4, 1.1), (1.6, 1.1))], 'M': [((0, 0), (0, 3)), ((0, 3), (1, 1.2)), ((1, 1.2), (2, 3)), ((2, 3), (2, 0))]}
+    h = RO['code_h']; k = h/3                                       # letters that read the same in a mirror, so both sides are right
+    for cy, ch in RO['codes']:
+        m = np.zeros(Y.shape, bool)
+        for a, b in GLYPH[ch]:
+            ay, az = cy + (a[0]-1)*k*.9, RO['code_z'] + (a[1]-1.5)*k; by, bz = cy + (b[0]-1)*k*.9, RO['code_z'] + (b[1]-1.5)*k
+            dy, dz = by-ay, bz-az; t = np.clip(((Y-ay)*dy + (Z-az)*dz)/(dy*dy + dz*dz), 0, 1); m |= np.hypot(Y - (ay + t*dy), Z - (az + t*dz)) < h*.075
+        blk[m] = c('code')
+    put(0, .2, blk)
+    sw = {'glass': (150, 175, 190), 'black': (22, 22, 24), 'tyre': (30, 30, 30), 'metal': (62, 60, 58), 'spinner': P['spinner'], 'inside': (88, 98, 84)}
+    for k_, (u, v) in SWATCH.items(): img[0:int(.2*SZ), int((u-.05)*SZ):int((u+.05)*SZ)] = _col(sw[k_])
+    strip = np.zeros((int(.1*SZ), int(.4*SZ), 3), np.float32); strip[:] = _col(sw['black']); strip[:, int(strip.shape[1]*.89):] = c('yellow'); put(.6, 0, strip)
+    return _finish(S, img)
+
 def materials(S, im):
     m = bpy.data.materials.get(S['slug']+'-paint') or bpy.data.materials.new(S['slug']+'-paint')
     nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
@@ -1163,8 +1277,9 @@ def build(S):
     body_bits = [fus]
     def control(name, kind, pieces, cut, s0, s1, zhint, W=None, mode=None, at=None):
         obs = []
+        cs = (W if W is not None else S['tailplane'] if kind == 'tail' else S.get('fin') or {}).get('cstep', .16)   # a big plane's surfaces in fewer pieces
         for side in pieces:
-            ob = loft(name, surface(S, kind, side, cut, 1.0, s0, s1, max(3, int((s1-s0)/.16)+2), W))
+            ob = loft(name, surface(S, kind, side, cut, 1.0, s0, s1, max(3, int((s1-s0)/cs)+2), W))
             unwrap(S, R, ob, mode or ('wing' if kind != 'fin' else 'side')); obs.append(ob)
         ob = join(name, obs) if len(obs) > 1 else obs[0]
         p0, p1 = hinge(S, kind, pieces[0], cut if at is None else at, s0, s1, W)
@@ -1197,15 +1312,17 @@ def build(S):
     for side in (1, -1):
         for s0, s1 in zip(tc, tc[1:]):
             b = E['cut'] if E['from'] <= s0 < E['to'] else 1.0
-            ob = loft('tail', surface(S, 'tail', side, 0, b, s0, s1, max(3, int((s1-s0)/.14)+2))); unwrap(S, R, ob, 'wing'); body_bits.append(ob)
+            ob = loft('tail', surface(S, 'tail', side, 0, b, s0, s1, max(3, int((s1-s0)/T.get('cstep', .14))+2))); unwrap(S, R, ob, 'wing'); body_bits.append(ob)
     parts['elevator'] = control('elevator', 'tail', [1, -1], E['cut'], E['from'], E['to'], (0, 0, 1))
-    Fi = S['fin']; Ru = S['rudder']
-    fc = sorted({0.0, Ru['from'], Ru['to'], Fi['height']-.02})
-    for s0, s1 in zip(fc, fc[1:]):
-        b = Ru['cut'] if Ru['from'] <= s0 < Ru['to'] else 1.0
-        if b < .03: continue                                      # no fin before the rudder here: the rudder is all there is (the Dr.I's)
-        ob = loft('fin', surface(S, 'fin', 1, 0, b, s0, s1, max(3, int((s1-s0)/.14)+2))); unwrap(S, R, ob, 'side'); body_bits.append(ob)
-    parts['rudder'] = control('rudder', 'fin', [1], Ru['cut'], Ru['from'], Ru['to'], (0, -1, 0), at=Ru.get('hinge'))
+    Ru = S['rudder']
+    for fi, Fi in enumerate(S.get('fins') or [S['fin']]):        # one fin, or 'fins' (twin fins at the tailplane's tips: rudder, rudder2)
+        fc = sorted({0.0, Ru['from'], Ru['to'], Fi['height']-.02})
+        for s0, s1 in zip(fc, fc[1:]):
+            b = Ru['cut'] if Ru['from'] <= s0 < Ru['to'] else 1.0
+            if b < .03: continue                                      # no fin before the rudder here: the rudder is all there is (the Dr.I's)
+            ob = loft('fin', surface(S, 'fin', 1, 0, b, s0, s1, max(3, int((s1-s0)/Fi.get('cstep', .14))+2), Fi)); unwrap(S, R, ob, 'side'); body_bits.append(ob)
+        nm = 'rudder' + ('' if fi == 0 else str(fi+1))
+        parts[nm] = control(nm, 'fin', [1], Ru['cut'], Ru['from'], Ru['to'], (0, -1, 0), W=Fi, at=Ru.get('hinge'))
     # radiators, exhausts, tailwheel
     W = tiers[-1]; half = W['span']/2
     Ra = S.get('radiators'); Ex = S.get('exhausts')
@@ -1219,7 +1336,7 @@ def build(S):
             ob = box('exhaust', (side*(hw+.025), y, Ex['z']), (.06, .10, .07), .75); unwrap(S, R, ob, SW['metal']); body_bits.append(ob)   # stubs standing out from the cowling
     Tw = S.get('tailwheel')
     if Tw:
-        ob = cylinder('tailwheel', (-.04, Tw['y'], Tw['z']), (.04, Tw['y'], Tw['z']), Tw['r'], 14); unwrap(S, R, ob, SW['tyre']); body_bits.append(ob)
+        ob = cylinder('tailwheel', (-Tw.get('w', .04), Tw['y'], Tw['z']), (Tw.get('w', .04), Tw['y'], Tw['z']), Tw['r'], 14); unwrap(S, R, ob, SW['tyre']); body_bits.append(ob)
         ob = cylinder('tailleg', (0, Tw['y']+.12, Tw.get('top', -.18)), (0, Tw['y'], Tw['z']), .025, 8); unwrap(S, R, ob, SW['metal']); body_bits.append(ob)
     Ts = S.get('tailskid')                                          # a wooden skid under the tail
     if Ts: body_bits.append(plain(strut('tailskid', Ts['top'], Ts['foot'], .05, .035, 6), 'wood'))
@@ -1268,9 +1385,32 @@ def build(S):
         ob = loft('pilot', [[(r*math.sin(a)*math.cos(2*math.pi*k/12), y + r*math.sin(a)*math.sin(2*math.pi*k/12), z + r*1.15*math.cos(a)) for k in range(12)] for a in (.25, .7, 1.2, 1.7, 2.2, 2.7)])
         body_bits.append(plain(ob, 'leather'))
         ob = box('shoulders', (0, y-.02, z-r*1.6), (.40, .22, .22), .7); body_bits.append(plain(ob, 'leather'))
+    for Ng in S.get('engines') or []:                                            # the nacelles: an engine's cowling turned about its own axis, a radiator under it
+        x, z = Ng['x'], Ng['z']; L = Ng['front'] - Ng['back']; r = Ng['r']
+        prof = [(Ng['front'], r*.55), (Ng['front'] - L*.04, r*.86), (Ng['front'] - L*.12, r), (Ng['front'] - L*.45, r*.98), (Ng['front'] - L*.75, r*.70), (Ng['back'], .06)]
+        ob = revolve('nacelle', prof, 0, 20, caps=True); ob.data.transform(Matrix.Translation((x, 0, z))); unwrap(S, R, ob, 'auto'); body_bits.append(ob)
+        rd = Ng.get('radiator')
+        if rd: ob = box('radiator', (x, Ng['front'] - L*.16, z - r*.88), (r*1.05, L*.22, r*.55), .7); body_bits.append(plain(ob, 'black'))
+        for k in range(Ng.get('stubs', 0)):                         # the exhaust stubs along each side of the cowling
+            for sg in (1, -1):
+                ob = box('exhaust', (x + sg*r*.9, Ng['front'] - L*.14 - k*.17, z + r*.15), (.08, .11, .08), .75); body_bits.append(plain(ob, 'metal'))
+    Cf = S.get('canopy_frames')                                     # a greenhouse's frames: hoops over the glass, rails along it
+    if Cf and S.get('canopy'):
+        Cs = S['canopy']; ce = S.get('canopy_round', 1.0)
+        ftop = lambda y: next((a[2] + (b[2]-a[2])*(y-a[0])/(b[0]-a[0]) for a, b in zip(st, st[1:]) if b[0] <= y <= a[0]), st[0][2])
+        def can_pt(y, k, out=.012):
+            a, b = next(((a, b) for a, b in zip(Cs, Cs[1:]) if b[0] <= y <= a[0]), (Cs[0], Cs[1])); t = (y-a[0])/(b[0]-a[0])
+            h = a[1] + (b[1]-a[1])*t; w = a[2] + (b[2]-a[2])*t; ck, sk = math.cos(math.pi*k/15), math.sin(math.pi*k/15)
+            return Vector(((w+out)*math.copysign(abs(ck)**ce, ck), y, ftop(y) - .03 + (h+.03+out)*sk**ce))
+        for y in Cf.get('hoops', []):
+            pts = [can_pt(y, k) for k in range(16)]
+            for p0, p1 in zip(pts, pts[1:]): body_bits.append(plain(cylinder('frame', p0, p1, Cf.get('r', .022), 4), 'black'))
+        for k in Cf.get('rails', []):
+            pts = [can_pt(Cs[1][0] + (Cs[-2][0]-Cs[1][0])*i/8, k) for i in range(9)]
+            for p0, p1 in zip(pts, pts[1:]): body_bits.append(plain(cylinder('frame', p0, p1, Cf.get('r', .022)*.9, 4), 'black'))
     parts['body'] = join('body', body_bits)
     # guns: in the wings (one or several a side), or over the engine firing through the propeller
-    C = S['cannons']; cb = []
+    C = S.get('cannons') or {'at': 'nose', 'sides': ()}; cb = []      # a bomber has none fixed: its guns are in its turrets
     if C.get('at') == 'nose':
         for side in C.get('sides', (1, -1)):
             ob = cylinder('cannons', (side*C['x'], C['from'], C['z']), (side*C['x'], C['to'], C['z']), C['r'], 10); unwrap(S, R, ob, SW['metal']); cb.append(ob)
@@ -1287,7 +1427,7 @@ def build(S):
             ob = cylinder('cannons', (side*sp, le-.15, z), (side*sp, le+min(.12, ln*.6), z), C['r']*2.4, 12, C['r']*1.4); unwrap(S, R, ob, 'wing'); cb.append(ob)
     Lt = S.get('lewis_top')                                         # a Lewis on a Foster mount over the top wing, firing over the propeller
     if Lt: cb += machine_gun('cannons', Lt['at'], (0, 1, Lt.get('rise', 0)), 'lewis', plain, Lt.get('len', 1.0)); cb.append(plain(strut('cannons', (Lt['at'][0], Lt['at'][1]+.25, Lt['at'][2]-.04), (Lt['at'][0], Lt['at'][1]+.30, Lt['at'][2]-.20), .03, .02, 6), 'metal'))
-    parts['cannons'] = join('cannons', cb)
+    if cb: parts['cannons'] = join('cannons', cb)
     # a gunner's ring behind the pilot: 'ring' turns about the vertical (its X axis up), carrying the gunner and the gun's
     # post; 'rear_gun', its child, tips up and down about its own X axis (across). At rest the gun points back, a little up.
     Rg = S.get('ring')
@@ -1300,6 +1440,30 @@ def build(S):
         ring = join('ring', rb); pivot(ring, (0, y, z), (0, 0, 1), (0, -1, 0)); parts['ring'] = ring
         mount = Vector((0, y - r*.85, z + post)); d = Vector((0, -math.cos(e0), math.sin(e0)))
         g = join('rear_gun', machine_gun('rear_gun', mount - d*.20, d, Rg.get('gun', 'lewis'), plain)); pivot(g, mount, (1, 0, 0), (0, 0, 1)); parts['rear_gun'] = g
+    # power-worked turrets (a bomber's): each 'turret_<name>' turns about its X axis, which points up (at rest its guns point
+    # ahead, or astern with 'aft'), carrying its glazing ('turret_<name>_glass') and its guns ('turret_<name>_guns', tipping
+    # about their X axis, across); 'cut' how far below its middle the glazing goes, 'guns' how many, 'spread' their spacing
+    for Tu in S.get('turrets', []):
+        nm = 'turret_' + Tu['name']; c = Vector(Tu['at']); r = Tu['r']; d = Vector((0, -1 if Tu.get('aft') else 1, 0)); cut = Tu.get('cut', .15)
+        zc = c.z - r*cut; rr = r*math.sqrt(max(0, 1-cut*cut)); sz = Tu.get('tall', 1.0)
+        fr = [plain(torus(nm, (c.x, c.y, zc), rr*1.03, .05, 24, 6), 'black'), plain(cylinder(nm, (c.x, c.y, zc - .16), (c.x, c.y, zc + .01), rr*1.06, 24), 'black')]
+        for k in range(Tu.get('bars', 4)):                          # the glazing's frames, over the top
+            a = math.pi*k/Tu.get('bars', 4); u = Vector((math.cos(a), math.sin(a), 0))
+            pts = [c + u*(r*1.01*math.cos(t)) + Vector((0, 0, r*1.01*sz*math.sin(t))) for t in [(-math.asin(cut) + (math.pi + 2*math.asin(cut))*i/8) for i in range(9)]]
+            for p0, p1 in zip(pts, pts[1:]): fr.append(plain(cylinder(nm, p0, p1, .018, 4), 'black'))
+        tu = join(nm, fr); pivot(tu, (c.x, c.y, zc), (0, 0, 1), d); parts[nm] = tu
+        loops = []
+        for i in range(9):
+            t = -math.asin(cut) + (math.pi/2 + math.asin(cut))*i/8; ring_r = r*math.cos(t); zz = c.z + r*sz*math.sin(t)
+            loops.append([(c.x + max(ring_r, .002)*math.cos(2*math.pi*k/20), c.y + max(ring_r, .002)*math.sin(2*math.pi*k/20), zz) for k in range(20)])
+        gl = loft(nm + '_glass', loops); unwrap(S, R, gl, SW['glass']); pivot(gl, (c.x, c.y, zc), (0, 0, 1), d); parts[nm + '_glass'] = gl
+        gb = []; n = Tu.get('guns', 2); sp = Tu.get('spread', .30); gz = c.z + Tu.get('gz', 0)
+        for k in range(n):
+            x = c.x + sp*(k - (n-1)/2); m0 = Vector((x, c.y, gz)) + d*r*.25
+            gb.append(plain(cylinder(nm, m0, m0 + d*(r*.75 + Tu.get('len', .85)), .018, 6), 'black'))
+            gb.append(plain(cylinder(nm, m0 + d*r*.5, m0 + d*(r*.75 + Tu.get('len', .85)*.55), .034, 8), 'black'))
+        gb.append(plain(box(nm, (c.x, c.y, gz), (sp*n + .12, .30, .14)), 'black'))
+        g = join(nm + '_guns', gb); pivot(g, (c.x, c.y, gz), (1, 0, 0), (0, 0, 1)); parts[nm + '_guns'] = g
     # canopy: a glass bubble on the fuselage's spine (canopy_round under 1 blows it out fuller)
     if S.get('canopy'):
         top = lambda y: next((a[2] + (b[2]-a[2])*(y-a[0])/(b[0]-a[0]) for a, b in zip(st, st[1:]) if b[0] <= y <= a[0]), st[0][2])
@@ -1307,32 +1471,57 @@ def build(S):
         for y, h, w in S['canopy']:
             zb = top(y) - .03; loops.append([(w*math.copysign(abs(math.cos(math.pi*k/15))**ce, math.cos(math.pi*k/15)), y, zb + (h+.03)*math.sin(math.pi*k/15)**ce) for k in range(16)])
         can = loft('canopy', loops); unwrap(S, R, can, SW['glass']); parts['canopy'] = can
-    # propeller and spinner, one part spinning about X (forward); a rotary engine's cylinders turn with it
-    Pp = S['prop']; bits = []
-    prof = [(Pp['y']+Pp['spinner_len']*f, Pp['spinner_r']*math.sqrt(max(0, 1-f*f))*1.0 + .004) for f in [i/10 for i in range(11)]]
-    sp = loft('prop', [[(r*math.cos(2*math.pi*k/24), y, r*math.sin(2*math.pi*k/24)) for k in range(24)] for y, r in prof]); bits.append(sp)
-    for bl in range(Pp['blades']):
-        ang = 2*math.pi*bl/Pp['blades']; radial = Vector((math.sin(ang), 0, math.cos(ang))); tang = Vector((math.cos(ang), 0, -math.sin(ang))); axial = Vector((0, 1, 0))
-        loops = []
-        for i in range(13):
-            f = i/12; r = Pp['spinner_r']*.8 + (Pp['radius']-Pp['spinner_r']*.8)*f
-            c = Pp['chord']*(.55 + .45*math.sin(math.pi*min(1, f*1.25)))*(1 - .7*max(0, f-.85)/.15)
-            phi = math.atan(Pp['pitch']/(2*math.pi*r))
-            cv = tang*math.cos(phi) + axial*math.sin(phi); nv = -tang*math.sin(phi) + axial*math.cos(phi)
-            hub = Vector((0, Pp['y']-.02, 0))
-            loops.append([hub + radial*r + cv*((x-.35)*c) + nv*(z*c) for x, z in section(.10 - .05*f, .0, 0, 1, 10)])
-        bits.append(loft('prop', loops))
-    prop = join('prop', bits); unwrap(S, R, prop, 'prop')
-    En = S.get('engine')
-    if En:
-        eb = [plain(cylinder('engine', (0, En['y']-.16, 0), (0, En['y']+.16, 0), En['r']*.34, 14), 'metal')]
-        for k in range(En['cyl']):
-            a = 2*math.pi*(k+.5)/En['cyl']; d = Vector((math.sin(a), 0, math.cos(a)))
-            eb.append(plain(cylinder('engine', Vector((0, En['y'], 0)) + d*En['r']*.3, Vector((0, En['y'], 0)) + d*En['r'], En['r']*.14, 8), 'metal'))
-        prop = join('prop', [prop] + eb)
-    pivot(prop, (0, Pp['y'], 0), (0, 1, 0), (0, 0, 1)); parts['prop'] = prop
+        bl = []                                                     # glass blisters (a bomb aimer's nose, an astrodome): part of the canopy
+        for Bl in S.get('blisters', []):
+            c = Vector(Bl['at']); rx, ry, rz = Bl['r']; n = Bl.get('seg', 16)
+            ob = loft('canopy', [[(c.x + rx*math.sin(a)*math.cos(2*math.pi*k/n), c.y + ry*math.cos(a), c.z + rz*math.sin(a)*math.sin(2*math.pi*k/n)) for k in range(n)] for a in [math.pi*(i+.5)/8 for i in range(8)]])
+            unwrap(S, R, ob, SW['glass']); bl.append(ob)
+        if bl: parts['canopy'] = join('canopy', [can] + bl)
+    # propeller and spinner, one part spinning about X (forward); a rotary engine's cylinders turn with it. Several engines
+    # ('engines', on the wings): the propellers prop, prop2, prop3 ... from the right wing's outer one to the left's
+    def make_prop(at=(0, 0), Pp_over=None):
+        En = S.get('engine') if at == (0, 0) else None
+        Pp = dict(S['prop'], **(Pp_over or {})); bits = []; ns = Pp.get('spinner_seg', 24); nr = Pp.get('rings', 13)      # fewer pieces for four of them
+        prof = [(Pp['y']+Pp['spinner_len']*f, Pp['spinner_r']*math.sqrt(max(0, 1-f*f))*1.0 + .004) for f in [i/10 for i in range(11)]]
+        sp = loft('prop', [[(r*math.cos(2*math.pi*k/ns), y, r*math.sin(2*math.pi*k/ns)) for k in range(ns)] for y, r in prof]); bits.append(sp)
+        for bl in range(Pp['blades']):
+            ang = 2*math.pi*bl/Pp['blades']; radial = Vector((math.sin(ang), 0, math.cos(ang))); tang = Vector((math.cos(ang), 0, -math.sin(ang))); axial = Vector((0, 1, 0))
+            loops = []
+            for i in range(nr):
+                f = i/(nr-1); r = Pp['spinner_r']*.8 + (Pp['radius']-Pp['spinner_r']*.8)*f
+                c = Pp['chord']*(.55 + .45*math.sin(math.pi*min(1, f*1.25)))*(1 - .7*max(0, f-.85)/.15)
+                phi = math.atan(Pp['pitch']/(2*math.pi*r))
+                cv = tang*math.cos(phi) + axial*math.sin(phi); nv = -tang*math.sin(phi) + axial*math.cos(phi)
+                hub = Vector((0, Pp['y']-.02, 0))
+                loops.append([hub + radial*r + cv*((x-.35)*c) + nv*(z*c) for x, z in section(.10 - .05*f, .0, 0, 1, Pp.get('pts', 10))])
+            bits.append(loft('prop', loops))
+        prop = join('prop', bits); unwrap(S, R, prop, 'prop')
+        if En:
+            eb = [plain(cylinder('engine', (0, En['y']-.16, 0), (0, En['y']+.16, 0), En['r']*.34, 14), 'metal')]
+            for k in range(En['cyl']):
+                a = 2*math.pi*(k+.5)/En['cyl']; d = Vector((math.sin(a), 0, math.cos(a)))
+                eb.append(plain(cylinder('engine', Vector((0, En['y'], 0)) + d*En['r']*.3, Vector((0, En['y'], 0)) + d*En['r'], En['r']*.14, 8), 'metal'))
+            prop = join('prop', [prop] + eb)
+        if at != (0, 0): prop.data.transform(Matrix.Translation((at[0], 0, at[1])))
+        pivot(prop, (at[0], Pp['y'], at[1]), (0, 1, 0), (0, 0, 1)); return prop
+    Ens = S.get('engines')
+    if not Ens: parts['prop'] = make_prop()
+    else:
+        for i, Ng in enumerate(Ens):
+            nm = 'prop' + ('' if i == 0 else str(i+1)); parts[nm] = make_prop((Ng['x'], Ng['z']), {'y': Ng['prop_y']}); parts[nm].name = nm; parts[nm].data.name = nm
     # main gear, each leg folding about X (forward): outward into the wing, or inward ('fold': 'in') towards the belly
-    for name, side in ((('gear_r', 1), ('gear_l', -1)) if G and not G.get('fixed') else ()):
+    for name, side in ((('gear_r', 1), ('gear_l', -1)) if G and G.get('fold') == 'back' else ()):
+        # wheels folding back into the nacelles (the Lancaster's): two legs to the axle, a big wheel; X across for both
+        topp = Vector((side*G['track']/2, G['top'][0], G['top'][1])); wc = Vector((side*G['track']/2, G['wheel_y'], G['wheel_z'])); bits = []
+        for e in (1, -1):
+            o = Vector((e*(G['wheel_w']/2 + .10), 0, 0)); bits.append(cylinder(name, topp + o, wc + o, .07, 10))
+            bits.append(cylinder(name, topp + o*1.0 + Vector((0, -.6, .1)), wc + o + Vector((0, .2, .15)), .04, 8))
+        bits.append(cylinder(name, wc - Vector((G['wheel_w']/2 + .12, 0, 0)), wc + Vector((G['wheel_w']/2 + .12, 0, 0)), .06, 8))
+        for o in bits: unwrap(S, R, o, SW['metal'])
+        wh = cylinder(name, wc - Vector((G['wheel_w']/2, 0, 0)), wc + Vector((G['wheel_w']/2, 0, 0)), G['wheel_r'], 24); unwrap(S, R, wh, SW['tyre'])
+        hb = cylinder(name, wc - Vector((G['wheel_w']/2 + .01, 0, 0)), wc + Vector((G['wheel_w']/2 + .01, 0, 0)), G['wheel_r']*.55, 16); unwrap(S, R, hb, SW['metal'])
+        g = join(name, bits + [wh, hb]); pivot(g, topp, (1, 0, 0), (0, 0, 1)); parts[name] = g
+    for name, side in ((('gear_r', 1), ('gear_l', -1)) if G and not G.get('fixed') and G.get('fold') != 'back' else ()):
         topp = Vector((side*G['top_x'], G['top'][0], G['top'][1])); wc = Vector((side*G['track']/2, G['wheel_y'], G['wheel_z']))
         inward = G.get('fold') == 'in'
         leg = cylinder(name, topp, wc + Vector((side*(.06 if inward else -.06), 0, 0)), .045, 10); unwrap(S, R, leg, SW['metal'])
@@ -1343,12 +1532,14 @@ def build(S):
     # smooth shading, one material, no double sides
     im, rgb = paint(S, R); mat, glass = materials(S, im)
     for k, o in parts.items():
-        o['rabblings_slug'] = S['slug']; o.data.materials.clear(); o.data.materials.append(glass if k == 'canopy' else mat)
+        o['rabblings_slug'] = S['slug']; o.data.materials.clear(); o.data.materials.append(glass if k == 'canopy' or k.endswith('_glass') else mat)
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
         try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38))
         except Exception: bpy.ops.object.shade_smooth()
     root = bpy.data.objects.new(S['slug'], None); COL.objects.link(root); root['rabblings_slug'] = S['slug']; root.empty_display_size = 1
     for o in parts.values(): o.parent = root
+    for k in [k for k in parts if k.startswith('turret_') and (k.endswith('_guns') or k.endswith('_glass'))]:   # a turret's guns and glazing turn with it
+        o = parts[k]; mw = o.matrix_world.copy(); o.parent = parts[k.rsplit('_', 1)[0]]; o.matrix_world = mw
     if 'rear_gun' in parts:                                         # the gun rides on the ring
         g = parts['rear_gun']; mw = g.matrix_world.copy(); g.parent = parts['ring']; g.matrix_world = mw
     return root, parts, rgb
@@ -1360,7 +1551,9 @@ def tris(o):
 
 def check(S, root, parts):
     G = S.get('gear') or {}
-    want = ['body', 'prop', 'aileron_l', 'aileron_r', 'elevator', 'rudder', 'cannons'] + ([] if G.get('fixed') else ['gear_l', 'gear_r']) \
+    want = ['body', 'prop', 'aileron_l', 'aileron_r', 'elevator', 'rudder'] + ([] if S.get('turrets') else ['cannons']) + ([] if G.get('fixed') else ['gear_l', 'gear_r']) \
+        + ['prop%d' % (i+1) for i in range(1, len(S.get('engines') or []))] + ['rudder%d' % (i+1) for i in range(1, len(S.get('fins') or []))] \
+        + [n for Tu in S.get('turrets', []) for n in ('turret_' + Tu['name'], 'turret_' + Tu['name'] + '_guns', 'turret_' + Tu['name'] + '_glass')] \
         + (['flaps'] if any(W.get('flaps') for W in tiers_of(S)) else []) + (['canopy'] if S.get('canopy') else []) + (['ring', 'rear_gun'] if S.get('ring') else [])
     missing = [w for w in want if w not in parts]
     pts = [o.matrix_world @ v.co for o in parts.values() for v in o.data.vertices]      # every point, not the parts' boxes (a part turned on its hinge has a slanted box)
@@ -1417,7 +1610,7 @@ def run(S):
 
 PLANES = {'camel': 'SOPWITH_CAMEL', 'spad': 'SPAD_XIII', 'dr1': 'FOKKER_DR1', 'd7': 'FOKKER_D7',
           'dfw': 'DFW_C5', 're8': 'RE8', 'd5a': 'ALBATROS_D5A', 'se5a': 'SE5A', 'f2b': 'BRISTOL_F2B', 'd3': 'ALBATROS_D3',
-          'spitfire': 'SPITFIRE_IX', 'bf109g': 'BF109G', 'p51d': 'P51D', 'fw190': 'FW190A8'}
+          'spitfire': 'SPITFIRE_IX', 'bf109g': 'BF109G', 'p51d': 'P51D', 'fw190': 'FW190A8', 'lancaster': 'LANCASTER'}
 if __name__ == '__main__':
     import sys
     want = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
