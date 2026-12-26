@@ -9,11 +9,12 @@
      RabMission.resolve(mission, level)     -> {units: [{...unit, at: {x, y, h, heading, onGround, speed}, route: [{x, y, h}]}],
                                                 player, sides, hour, weather}: every place named turned into metres
      RabMission.place(level, spec, o)       -> {x, y, h, heading, onGround}: one start or waypoint, from its spec (below)
-     RabMission.judge(mission, facts)       -> {state: {objective id: 'done' | 'failed' | ''}, won, lost, why}
+     RabMission.judge(mission, facts, prev) -> {state: {objective id: 'done' | 'failed' | ''}, won, lost, why}
        facts: {time (seconds), dead(id) -> how many of that unit are down, count(id) -> how many it had,
                near(id, {x, y, r}) -> any of it within r, landed(id, place) -> on the ground there and slowed,
                share(place) -> how much of the ground targets there are destroyed (0..1),
-               sideDown(side) -> [down, of], custom(objective) -> 'done' | 'failed' | '' for a kind of a game's own}
+               sideDown(side) -> [down, of], level (for reach), custom(objective) -> 'done' | 'failed' | '' for a kind of a game's own}
+       prev: the state from the last time, so what was done stays done
      RabMission.hourOf(time)                '10:30' or 10.5 -> 10.5
    A place spec (a start or a waypoint): {at: an id in the level (a place, point or area), x, y (metres, or offsets from at),
      alt (above the ground or the water), height (above sea level), depth (below the water's top), heading (degrees from north,
@@ -70,8 +71,9 @@ function resolve(M,L){const units=M.units.map(u=>{const at=place(L,u.start,{alt:
 
 /* ---------- judging ---------- */
 const all=(o,M)=>o.units?[].concat(o.units):o.side?M.units.filter(u=>u.side===o.side).map(u=>u.id):[];
-function judge(M,F){const state={},by=new Map(M.objectives.map(o=>[o.id,o]));let why='';
-  const one=o=>{if(state[o.id]!==undefined)return state[o.id];state[o.id]='';   /* (a loop of afters is left undone) */
+function judge(M,F,prev){const state={},by=new Map(M.objectives.map(o=>[o.id,o]));let why='';
+  const one=o=>{if(state[o.id]!==undefined)return state[o.id];state[o.id]='';
+    if(prev&&prev[o.id]&&o.kind!=='defend')return state[o.id]=prev[o.id];   /* once done (or failed), it stays so: a place flown over is not undone by flying on */   /* (a loop of afters is left undone) */
     if(o.after&&[].concat(o.after).some(a=>by.has(a)&&one(by.get(a))!=='done'))return state[o.id]=o.kind==='defend'&&lostAny(o)?'failed':'';
     let s='';const who=o.unit||M.player;
     switch(o.kind){

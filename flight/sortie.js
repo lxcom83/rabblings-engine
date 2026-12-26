@@ -53,7 +53,7 @@ function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L
   M.brief=[(Ms.about||'')].concat(Ms.brief).concat(objs.length?['Objectives: '+objs.map(o=>(o.text||o.kind)+(o.optional?' (if you like)':'')).join('; ')+'.']:[]).filter(Boolean);
   const say=s=>{if(s){M.said=s;M.saidT=6;}};let tick=0,was={};
   M.step=dt=>{if(M.over)return;M.time+=dt;ground.step(dt);if(M.saidT>0)M.saidT-=dt;tick-=dt;if(tick>0)return;tick=.25;
-    const J=MI().judge(Ms,F);M.judged=J;
+    const J=MI().judge(Ms,F,M.judged&&M.judged.state);M.judged=J;
     for(const o of objs)if(J.state[o.id]==='done'&&was[o.id]!=='done'&&o.text)say('Done: '+o.text+'.');was=J.state;
     if(J.lost){M.why=J.why;finish();return;}
     if(J.won&&!M.done){M.done=true;M.wonAt=M.time;say((Ms.debrief.won||['Mission won.'])[0]);}
@@ -69,7 +69,7 @@ function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L
       else{const p=LV().find(L,next.place||next.point);if(p)s+=': '+where(p.x,-p.y);}}
     else if(M.done)s+='won. End when you like.';else s+='fly where you like. End when you are done.';
     if(M.saidT>0&&M.said)s+='\n'+M.said;return s;};
-  function finish(){if(M.over)return;M.over=true;const J=MI().judge(Ms,F),dead=me.dead||me.p.crashed,won=(M.done||J.won)&&!dead;
+  function finish(){if(M.over)return;M.over=true;const J=MI().judge(Ms,F,M.judged&&M.judged.state),dead=me.dead||me.p.crashed,won=(M.done||J.won)&&!dead;
     const D=Ms.debrief,lines=[].concat(won?D.won||['Mission won.']:J.lost||dead?D.lost||['Mission lost.']:D.ended||['Mission over.']);
     if(J.lost&&M.why&&M.why!=='lost'&&M.why!=='time')lines.push(M.why);else if(dead)lines.push(me.p.crashed?'You crashed.':'You were shot down.');
     const n=[['Kills',fight.kills],['Hits',me.hits||0],['Time',Math.floor(M.time/60)+' min '+Math.round(M.time%60)+' s']];

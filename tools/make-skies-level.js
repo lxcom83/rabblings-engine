@@ -31,7 +31,7 @@ function airfield(id,name,side,x,y,heading){const rw={x,y,length:1400,width:50,h
 const ashby=airfield('ashby','Ashby Field','blue',8000,8500,70),kestrel=airfield('kestrel','Kestrel Down','red',31500,31500,250);
 
 /* the towns: a square flattened, town ground painted, houses along the streets, a church */
-function town(id,name,x,y,r,seed){G.flatten(land,{x,y,r:r*.7},{margin:r*.8});G.paint(land,{x,y,r:r*.9},'town');
+function town(id,name,x,y,r,seed){G.flatten(land,{x,y,r:r*.7},{margin:r*.8});G.paint(land,{x,y,r:r*.55},'town');
   const keep=(hx,hy)=>G.distToLine(river,hx,hy)>120;
   const hs=G.houses(land,{x,y,r,seed,streets:6,keep});for(const o of hs){o.place=id;L.objects.push(o);}
   L.places.push({kind:'town',id,name,x,y,r});return hs.length;}

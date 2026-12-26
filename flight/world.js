@@ -20,7 +20,7 @@
 'use strict';
 const LV=()=>root.RabLevel||require('../levels/level.js'),GEN=()=>root.RabLandGen||require('../levels/landgen.js'),ART=()=>root.RabFlyArt||null,FL=()=>root.RabFlyLook||null;
 /* the land types' colours, sRGB: near the means of our ground pictures, so the pictures lend detail without changing them */
-const COLOUR={grass:[86,100,50],fields:[122,110,72],forest:[44,56,32],mud:[96,82,64],water:[70,86,84],snow:[228,232,236],sand:[176,162,120],concrete:[150,148,142],town:[118,104,92],rock:[112,108,100]};
+const COLOUR={grass:[86,100,50],fields:[122,110,72],forest:[44,56,32],mud:[96,82,64],water:[70,86,84],snow:[228,232,236],sand:[176,162,120],concrete:[150,148,142],town:[104,100,72],rock:[112,108,100]};
 const CROPS=[[132,118,70],[150,132,78],[96,108,54],[110,92,66],[124,124,64],[104,116,60]];   /* fields block by block: stubble, wheat, green crop, ploughed, rape, grass ley */
 
 /* ---------- the buildings: boxes and roofs, by kind, metres ---------- */
@@ -53,6 +53,21 @@ function partGeos(T,k){const K=KINDS[k],out=[];
 /* the height of a kind's top, for groundAt and for the target's box */
 const topOf=k=>{const K=KINDS[k];return K.h+K.rh+(K.tower?K.tower.h+K.tower.spire-K.h-K.rh:0);};
 
+/* our ground pictures worked into the land's colours by its own types (the weights), each picture divided by its mean so
+   it lends detail and keeps the colour: the grass close to, the fields' patchwork from higher up, the woods' crowns, mud */
+const ART_GLSL=`
+vec3 landArt(vec4 wt,vec2 p,float dist){
+  float n1=1.-smoothstep(250.,2400.,dist),n2=1.-smoothstep(2500.,18000.,dist);
+  vec3 g=texture2D(uArtGrass,p/42.).rgb/uMGrass,gf=texture2D(uArtGrass,p/23.+.4).rgb/uMGrass;
+  vec3 f=(texture2D(uArtFields,p/1300.+.37).rgb+texture2D(uArtFields,mat2(.8,-.6,.6,.8)*p/1730.).rgb)*.5/uMFields;
+  vec3 o=texture2D(uArtForest,p/260.).rgb/uMForest,m=texture2D(uArtMud,p/310.).rgb/uMMud;
+  vec3 rg=mix(vec3(1.),g,n1)*mix(vec3(1.),f,n2*.25*(1.-n1*.7));
+  vec3 rf=mix(vec3(1.),f,n2*.7)*mix(vec3(1.),gf,n1*.5);
+  vec3 ro=mix(vec3(1.),o,max(n1,n2*.7)),rm=mix(vec3(1.),m,max(n1*.7,n2*.35));
+  float wm=max(0.,1.-wt.r-wt.g-wt.b-wt.a);
+  vec3 r=rf*wt.r+ro*wt.g+rg*wt.b+vec3(1.)*wt.a+rm*wm;
+  r=pow(r,vec3(1.6));float k=texture2D(uArtGrain,p/9.).g/.37;r*=mix(1.,k,n1*.3*(1.-smoothstep(60.,600.,dist)));
+  return clamp(r,vec3(.3),vec3(2.));}`;
 function build(THREE,level,o){o=o||{};const T=THREE,L=level,D=L.land,[w,h]=D.size,cell=D.cell,W1=w+1,ox=D.origin[0],oy=D.origin[1],names=D.typeNames||LV().TYPES;
   const group=new T.Group();group.name='rab-world';
   /* ----- the land ----- */
@@ -60,23 +75,27 @@ function build(THREE,level,o){o=o||{};const T=THREE,L=level,D=L.land,[w,h]=D.siz
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const t=names[D.types[j*w+i]],q=(j*w+i)*4;let c=COLOUR[t]||COLOUR.grass;
     if(t==='fields')c=CROPS[Math.floor(hash(Math.floor(i/7+.3*Math.sin(j*.21)),Math.floor(j/5))*CROPS.length)];
     const v=.94+.12*hash(i,j);colour[q]=Math.min(255,c[0]*v);colour[q+1]=Math.min(255,c[1]*v);colour[q+2]=Math.min(255,c[2]*v);colour[q+3]=t==='water'?0:255;}
+  /* which of our ground pictures each cell takes its detail from: fields, forest, grass and water (the rest: mud), smoothed between cells */
+  const wts=new Uint8Array(w*h*4),WT={fields:0,forest:1,grass:2,town:2,water:3,sand:-1,mud:-1,concrete:-2,snow:-2,rock:-1};
+  for(let k=0;k<w*h;k++){const c=WT[names[D.types[k]]];if(c>=0)wts[k*4+c]=255;else if(c===-2){wts[k*4]=wts[k*4+1]=wts[k*4+2]=wts[k*4+3]=63;}}   /* -2: plain, the colour as it is */
+  const wmap=new T.DataTexture(wts,w,h,T.RGBAFormat);wmap.magFilter=T.LinearFilter;wmap.minFilter=T.LinearMipmapLinearFilter;wmap.generateMipmaps=true;wmap.needsUpdate=true;
   const cmap=new T.DataTexture(colour,w,h,T.RGBAFormat);cmap.magFilter=T.LinearFilter;cmap.minFilter=T.LinearMipmapLinearFilter;cmap.generateMipmaps=true;cmap.wrapS=cmap.wrapT=T.ClampToEdgeWrapping;cmap.needsUpdate=true;
-  const U={uCol:{value:cmap},uMap:{value:new T.Vector4(ox,oy,w*cell,h*cell)},uCell:{value:cell},uDet:{value:FL()?FL().detail(T):null},uCam:{value:new T.Vector3()},uT:{value:0},uArtOn:{value:0},uWater:{value:D.water}};
+  const U={uCol:{value:cmap},uWt:{value:wmap},uMap:{value:new T.Vector4(ox,oy,w*cell,h*cell)},uCell:{value:cell},uDet:{value:FL()?FL().detail(T):null},uCam:{value:new T.Vector3()},uT:{value:0},uArtOn:{value:0},uWater:{value:D.water}};
   const art=ART()&&root.document?ART().textures(T):null;if(art)art.onReady(()=>{U.uArtOn.value=1;});
   const mat=new T.MeshLambertMaterial({color:0xffffff});
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     for(const k of ['Grass','Fields','Forest','Mud','Water','Grain'])sh.uniforms['uArt'+k]={value:art?art[k.toLowerCase()]:null};
     for(const k of ['Grass','Fields','Forest','Mud','Water'])sh.uniforms['uM'+k]={value:new T.Vector3(...(ART()?ART().MEAN[k.toLowerCase()]:[.5,.5,.5]))};
     sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uCol,uDet;uniform vec4 uMap;uniform float uCell,uT,uArtOn,uWater;uniform vec3 uCam;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+
-      (ART()?ART().groundGLSL:'vec3 rabArt(vec3 c,vec2 p,float d,float t){return c;}')+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+    sh.fragmentShader='varying vec3 vWp;uniform sampler2D uCol,uDet,uWt;uniform vec4 uMap;uniform float uCell,uT,uArtOn,uWater;uniform vec3 uCam;\nuniform sampler2D uArtGrass,uArtFields,uArtForest,uArtMud,uArtWater,uArtGrain;uniform vec3 uMGrass,uMFields,uMForest,uMMud,uMWater;\n'+
+      ART_GLSL+'\n'+sh.fragmentShader.replace('#include <map_fragment>',`
  {vec2 mp=vec2(vWp.x,-vWp.z);float dist=length(vWp-uCam);
   /* the cell's colour, its edges wandering so the land does not show its grid */
   vec3 n1=texture2D(uDet,mp*.00041).rgb,n2=texture2D(uDet,mp*.0023).rgb;
   vec2 uv=(mp-uMap.xy+(n1.rg-.5)*uCell*2.2+(n2.gb-.5)*uCell*.7)/uMap.zw;
   vec4 c4=texture2D(uCol,uv);vec3 col=pow(c4.rgb,vec3(2.2));
   float shore=smoothstep(uWater+2.5,uWater+.3,vWp.y);col=mix(col,pow(vec3(.47,.42,.33),vec3(2.2)),shore*.8);   /* mud and shingle at the water's edge */
-  if(uArtOn>.5)col=rabArt(col,mp,dist,uT);
+  if(uArtOn>.5)col*=landArt(texture2D(uWt,uv),mp,dist);
   float g=(n2.r-.5)*.22*(1.-smoothstep(2000.,9000.,dist))+(n1.b-.5)*.18;col*=1.+g;
   float cs=smoothstep(.52,.7,texture2D(uDet,(mp+vec2(uT*9.,uT*5.))*.00005).r);col*=1.-cs*.22;   /* cloud shadows drifting over */
   diffuseColor.rgb*=col;}`);};
@@ -134,8 +153,8 @@ function build(THREE,level,o){o=o||{};const T=THREE,L=level,D=L.land,[w,h]=D.siz
     /* one geometry for a tree, its crown and trunk coloured apart */
     const merge=(a,b,ca,cb)=>{const ga=a.toNonIndexed(),gb=b.toNonIndexed(),pa=ga.attributes.position.array,pb=gb.attributes.position.array,P=new Float32Array(pa.length+pb.length);P.set(pa);P.set(pb,pa.length);
       const C=new Float32Array(P.length);for(let i=0;i<P.length;i+=3){const c=i<pa.length?ca:cb;C[i]=c[0];C[i+1]=c[1];C[i+2]=c[2];}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.computeVertexNormals();return g;};
-    trees=new T.InstancedMesh(merge(tg,trunk,[1,1,1],[.42,.33,.25]),new T.MeshLambertMaterial({vertexColors:true}),MAXT);trees.name='rab-trees';trees.count=0;trees.frustumCulled=false;group.add(trees);
-    const bg=new T.IcosahedronGeometry(2.2,0);bg.translate(0,1.4,0);bush=new T.InstancedMesh(bg,new T.MeshLambertMaterial({color:0xffffff}),4000);bush.name='rab-bushes';bush.count=0;bush.frustumCulled=false;group.add(bush);}
+    trees=new T.InstancedMesh(merge(tg,trunk,[1,1,1],[.42,.33,.25]),new T.MeshLambertMaterial({vertexColors:true}),MAXT);trees.name='rab-trees';trees.setColorAt(0,new T.Color(1,1,1));trees.count=0;trees.frustumCulled=false;group.add(trees);
+    const bg=new T.IcosahedronGeometry(2.2,0);bg.translate(0,1.4,0);bush=new T.InstancedMesh(bg,new T.MeshLambertMaterial({color:0xffffff}),4000);bush.name='rab-bushes';bush.setColorAt(0,new T.Color(1,1,1));bush.count=0;bush.frustumCulled=false;group.add(bush);}
   const scat=(L.scatter||[]).map(s=>({s,type:names.indexOf(s.on)}));
   function plant(cx,cy){let nt=0,nb=0;const R=treeFar/cell,ci=Math.floor((cx-ox)/cell),cj=Math.floor((cy-oy)/cell),cT=new T.Color();
     for(let j=Math.max(0,cj-Math.ceil(R));j<=Math.min(h-1,cj+Math.ceil(R));j++)for(let i=Math.max(0,ci-Math.ceil(R));i<=Math.min(w-1,ci+Math.ceil(R));i++){const t=D.types[j*w+i],d=Math.hypot(i-ci,j-cj)/R;if(d>1)continue;
@@ -143,7 +162,7 @@ function build(THREE,level,o){o=o||{};const T=THREE,L=level,D=L.land,[w,h]=D.siz
         const into=s.kind==='bush'?bush:trees;if(!into)continue;
         for(let q=0;q<n;q++){const x=ox+(i+r())*cell,y=oy+(j+r())*cell,gh=heightAt(x,-y),sc=.7+r()*.7,sh=.85+r()*.3;if(gh<D.water+.5){r();continue;}
           if(into===trees?nt>=MAXT:nb>=4000)break;tq.setFromAxisAngle(Y,r()*6.28);tp.set(x,gh-.2,-y);ts.set(sc,sc*sh,sc);tmpM.compose(tp,tq,ts);
-          const g=.75+r()*.4;cT.setRGB(.13*g,.2*g*(.9+r()*.2),.09*g);if(into===trees){trees.setMatrixAt(nt,tmpM);trees.setColorAt(nt,cT);nt++;}else{cT.setRGB(.17*g,.22*g,.1*g);bush.setMatrixAt(nb,tmpM);bush.setColorAt(nb,cT);nb++;}}}}
+          const g=.75+r()*.45;cT.setRGB(.05*g,.085*g*(.9+r()*.2),.032*g);if(into===trees){trees.setMatrixAt(nt,tmpM);trees.setColorAt(nt,cT);nt++;}else{cT.setRGB(.07*g,.1*g,.04*g);bush.setMatrixAt(nb,tmpM);bush.setColorAt(nb,cT);nb++;}}}}
     if(trees){trees.count=nt;trees.instanceMatrix.needsUpdate=true;if(trees.instanceColor)trees.instanceColor.needsUpdate=true;}
     if(bush){bush.count=nb;bush.instanceMatrix.needsUpdate=true;if(bush.instanceColor)bush.instanceColor.needsUpdate=true;}}
   const lc={position:new T.Vector3()};
@@ -154,7 +173,7 @@ function build(THREE,level,o){o=o||{};const T=THREE,L=level,D=L.land,[w,h]=D.siz
   /* all of the land near a place at once (at the start, not a piece at a time) */
   function ready(x,z,far){lc.position.set(x-ox,500,z+oy);for(let i=0;i<200;i++)land.update(lc,far||60000,64);}
   function tint(c){for(const g of runways)g.userData.tint(c);}
-  function dispose(){group.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat)[].concat(m.material).forEach(x=>x.dispose());});mat.dispose();cmap.dispose();}
+  function dispose(){group.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat)[].concat(m.material).forEach(x=>x.dispose());});mat.dispose();cmap.dispose();wmap.dispose();}
   return {group,land,heightAt,groundAt,targets,places,update,ready,tint,dispose,water,uniforms:U,size:[w*cell,h*cell],mean:[.36,.39,.22],stats:()=>Object.assign(land.stats(),{trees:trees?trees.count:0,buildings:targets.length})};}
 
 const api={build,KINDS,COLOUR,topOf};
