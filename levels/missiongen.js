@@ -11,7 +11,9 @@
            are only reported in the brief. Left out, every type is used), tune (optional: our tuning table)}
      RabMissionGen.kinds(o)      the kinds that can be generated for o, with their weights: {kind: weight}
      RabMissionGen.KINDS         every kind: scouts patrol, offensive-patrol, escort, balloon, balloon-defence, intercept;
-                                 two-seaters recon, spotting, ground-attack, bombing
+                                 two-seaters recon, spotting, ground-attack, bombing. With the models of 1917-18 two-seaters
+                                 (DFW C.V, R.E.8, Bristol F.2b, flight/planes.js) escorts take drawn two-seaters over, intercepts
+                                 meet drawn ones with their rear gunners, and the two-seater kinds are flown in them, from 1917
      RabMissionGen.use(tune)     the tuning table to use (in node data/ww1-missiongen.json is read by itself)
    What it adds to the mission format (all documented in docs/MISSION-FORMAT.md):
      campaign: {date, nation, role, kind, squadron, seed, playerType, front: {sides, points, name}, groups, reported}
@@ -48,7 +50,7 @@ function setup(o){const T=tune(o),R=RO(),n=month(o.date);if(isNaN(n))throw new E
 /* the foe's nations that month, weighted: the Germans meet the British and French, and from mid-1918 the Americans */
 function foeNations(S){if(S.side==='blue')return [['DE',1]];const w=[['GB',.45],['FR',.4],['BE',.05]];if(S.n>=month('1918-05'))w.push(['US',.15]);return w;}
 /* a type of the side in that role: picked from what was really flying that month, the ones a game can draw first */
-function pickType(S,r,side,roles,nations){const L=[];for(const [nat,w] of nations)for(const role of roles)for(const t of S.R.flying(S.date,{nation:nat,role}))if(!L.some(x=>x.t.id===t.id))L.push({t:Object.assign({},t,{nation:nat}),w});
+function pickType(S,r,side,roles,nations,not){const L=[];for(const [nat,w] of nations)for(const role of roles)for(const t of S.R.flying(S.date,{nation:nat,role}))if(!L.some(x=>x.t.id===t.id)&&!(not&&not.length&&t.id===not[0]&&S.R.flying(S.date,{side}).some(o=>o.id!==t.id&&roles.some(q=>S.R.rolesOf(o).includes(q))&&S.can(o))))L.push({t:Object.assign({},t,{nation:nat}),w});
   if(!L.length)return null;const fly=L.filter(x=>S.can(x.t)),pool=fly.length?fly:L,sum=pool.reduce((a,x)=>a+x.w,0);let k=r()*sum;for(const x of pool){k-=x.w;if(k<=0)return x.t;}return pool[pool.length-1].t;}
 function kinds(o){const S=setup(o);return kindsOf(S,o);}
 function kindsOf(S,o){const K=Object.assign({},S.T.kinds[S.role]||S.T.kinds.scout),out={};S.date=o.date;
@@ -122,9 +124,12 @@ function generate(o){o=Object.assign({seed:1},o);const S=setup(o),T=S.T,r=rng((o
       brief.push('Cross the lines and sweep their side of the front: find their machines and fight them over their own ground.');
       if(chance(Math.min(.98,scoutChance*1.15))){const at=P(S.foe,6500,.15);foeScouts('their-scouts',at,[Y,X,P(S.foe,4000,.2)],myAlt+above(),[{do:'patrol',loop:true},{do:'intercept',sight:T.sight}],'theirs',S.n>=month('1918-03')?1.25:1);}
       break;}
-    case 'escort':{const ct=pickType(S,r,S.side,['recon','day-bomber','spotting'],ownN.concat(S.side==='blue'?[['GB',.5],['FR',.5]]:[]));
-      const Tg=P(S.foe,5500,.05),H=P(S.side,3000,.05),cs=start;const cAlt=Math.min(altOf(ct||S.me),myAlt-500);
-      charges=group({id:'charges',side:S.side,role:ct?ct.role:'recon',type:ct,count:sizeOf(T.twoSeaterGroup[ct&&ct.role]||T.twoSeaterGroup.recon),at:[cs[0]+300,cs[1]+300],altFt:cAlt,heading:hd(cs,Tg),route:[Tg,H],orders:[{do:'fly',passive:true}],over:'theirs'});
+    case 'escort':{/* the two-seaters taken over: what flew that month, drawn ones first, not the player's own type while another will do (a Bristol escorts R.E.8s) */
+      const ct=pickType(S,r,S.side,['recon','day-bomber','spotting'],ownN.concat(S.side==='blue'?[['GB',.5],['FR',.5]]:[]),[S.me.id]);
+      /* the two-seaters at their own working height, the escort a little above them (tune.escortAbove, feet), as it was flown */
+      const Tg=P(S.foe,5500,.05),H=P(S.side,3000,.05),cs=start;const cAlt=altOf(ct||S.me),ab=T.escortAbove||[800,2200];
+      myAlt=Math.round(Math.min(S.me.alt[1],cAlt+ri(ab[0],ab[1]))/100)*100;   /* down to them, below its own best height if need be */
+      charges=group({id:'charges',side:S.side,role:ct?ct.role:'recon',type:ct,count:sizeOf(T.escorted||T.twoSeaterGroup[ct&&ct.role]||T.twoSeaterGroup.recon),at:[cs[0]+300,cs[1]+300],altFt:cAlt,heading:hd(cs,Tg),route:[Tg,H],orders:[{do:'fly',passive:true}],over:'theirs'});
       route=[Tg,H];first=Tg;
       if(charges){objectives.push({id:'keep',kind:'defend',units:charges.slice(),text:'Keep the '+(ct.short||ct.name)+'s safe'});
         objectives.push({id:'there',kind:'reach',unit:'charges',x:Tg[0],y:Tg[1],r:2000,text:'See them to their target'});

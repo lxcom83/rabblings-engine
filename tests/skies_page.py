@@ -54,7 +54,7 @@ with sync_playwright() as p:
     check(planes() == 'Spitfire IX,P-51D,Bf 109G,Fw 190A-8', 'and the four planes of 1943-44: %s' % planes())
     check(pg.is_visible('#era-ww1') and pg.is_visible('#era-ww2') and pg.inner_text('#era-ww1') == 'WW1' and pg.inner_text('#era-ww2') == 'WW2'
           and all(len(pg.get_attribute('#era-' + e, 'title')) > 20 for e in ('ww1', 'ww2')), 'free flight offers the era: two short buttons, WW1 and WW2, each with its hover text')
-    pg.click('#era-ww1'); check(planes() == 'Camel,SPAD XIII,Fokker Dr.I,Fokker D.VII' and 'Camel' in pg.inner_text('#about'), 'WW1 lists the four planes of 1917-18: %s' % planes())
+    pg.click('#era-ww1'); check(planes() == 'Camel,SPAD XIII,Fokker Dr.I,Fokker D.VII,S.E.5a,Bristol F.2b,R.E.8,Albatros D.Va,DFW C.V' and 'Camel' in pg.inner_text('#about'), 'WW1 lists the planes of June 1918 (the D.III had gone): %s' % planes())
     pg.click('#era-ww2'); check(planes().startswith('Spitfire IX') and 'Spitfire' in pg.inner_text('#about'), 'and WW2 brings the later ones back')
     shot(pg, '0-menu')
 

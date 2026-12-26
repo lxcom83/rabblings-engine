@@ -151,13 +151,12 @@ Our own reading of these, in our own words and numbers:
 
 ## What is still needed
 
-The roster has 59 types, and four have models (Camel, SPAD XIII, Fokker Dr.I, Fokker D.VII), so the generator can fly
-only from mid-1917 to the Armistice. Escort waits for a two-seater model. The models most wanted next, in order:
-1. **DFW C.V** and **R.E.8**: the most common two-seaters of 1917-18. They give escort, intercept-a-two-seater,
-   spotting and reconnaissance missions on both sides.
-2. **Albatros D.III / D.V**: the German scout of 1917, from Bloody April to the Dr.I.
-3. **S.E.5a** and **Bristol F.2b**: the other half of the RFC's 1917-18 fighters, and a two-seat fighter.
-4. **DH.4 / DH.9** and **Breguet 14**: day bombers, for escort and bombing.
-5. **Fokker Eindecker**, **DH.2**, **Nieuport 11/17**: the 1915-16 war, which can be briefed now but not flown.
-6. **Halberstadt CL.II**: German ground attack in 1918.
-7. **Gotha G.V** and **Handley Page O/400**: night bombing.
+The roster has 59 types, and ten have models: Camel, SPAD XIII, Fokker Dr.I and D.VII, and since then the DFW C.V,
+R.E.8, Albatros D.III and D.Va, S.E.5a and Bristol F.2b. With the three two-seaters (each with a gunner on a ring, flown
+by flight/fight.js) the generator also flies escorts, intercepts of two-seaters, reconnaissance, spotting, ground attack
+and bombing, from the end of 1916 (the R.E.8 and the DFW) to the Armistice; the scouts fly from January 1917 (the D.III).
+The models most wanted next, in order:
+1. **DH.4 / DH.9** and **Breguet 14**: day bombers, for escort and bombing.
+2. **Fokker Eindecker**, **DH.2**, **Nieuport 11/17**: the 1915-16 war, which can be briefed now but not flown.
+3. **Halberstadt CL.II**: German ground attack in 1918.
+4. **Gotha G.V** and **Handley Page O/400**: night bombing.

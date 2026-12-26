@@ -1,6 +1,7 @@
 """Rabblings Skies, the Great War by the month, in a real browser: the Date and Side rows in the WW1 era, the plane list
 by date and side, Generate, a 1915 lone patrol (briefed, not flown: we have no Eindecker model yet), a 1918 offensive
-patrol with a squadron in formation, a balloon burned, the briefing's maps of the front, and a phone's menu.
+patrol with a squadron in formation, a balloon burned, the briefing's maps of the front, a
+1918 escort of R.E.8s by Bristol Fighters, a German intercepting an R.E.8 whose observer turns his ring and fires, and a phone's menu.
 
     python3 tests/skies_campaign_page.py [folder for screenshots]
 The clock is stopped and the game stepped by hand (RabSkies.step), as tests/skies_page.py does."""
@@ -45,12 +46,12 @@ with sync_playwright() as p:
     for k in ('campmonth', 'campyear', 'campside', 'camptask', 'gen'):
         check(len(pg.get_attribute('#' + k, 'title') or '') > 20, '%s has its hover help' % k)
     check(len(pg.inner_text('#gen').split()) <= 2 and pg.inner_text('#camprow label') == 'Date', 'labels a word or two: %s, %s' % (pg.inner_text('#camprow label'), pg.inner_text('#gen')))
-    check(planes(pg) == 'Camel,SPAD XIII,Fokker Dr.I,Fokker D.VII', 'June 1918, any side: all four of our 1918 planes: %s' % planes(pg))
-    pg.select_option('#campside', 'GB'); check(planes(pg) == 'Camel', 'Britain in June 1918: the Camel (%s)' % planes(pg))
+    check(planes(pg) == 'Camel,SPAD XIII,Fokker Dr.I,Fokker D.VII,S.E.5a,Bristol F.2b,R.E.8,Albatros D.Va,DFW C.V', 'June 1918, any side: our nine planes of that month: %s' % planes(pg))
+    pg.select_option('#campside', 'GB'); check(planes(pg) == 'Camel,S.E.5a,Bristol F.2b,R.E.8', 'Britain in June 1918: the Camel, the S.E.5a, the Bristol and the R.E.8 (%s)' % planes(pg))
     pg.select_option('#campside', 'FR'); check(planes(pg) == 'SPAD XIII', 'France: the SPAD XIII')
-    pg.select_option('#campside', 'DE'); check(planes(pg) == 'Fokker Dr.I,Fokker D.VII', 'Germany: the Dr.I and the D.VII')
-    setdate(pg, '1918-09'); check(planes(pg) == 'Fokker D.VII', 'Germany, September 1918: the D.VII alone, the triplane gone')
-    setdate(pg, '1917-09'); pg.select_option('#campside', ''); check(planes(pg) == 'Camel,SPAD XIII,Fokker Dr.I', 'September 1917: the Camel, the SPAD XIII and the new triplane: %s' % planes(pg))
+    pg.select_option('#campside', 'DE'); check(planes(pg) == 'Fokker Dr.I,Fokker D.VII,Albatros D.Va,DFW C.V', 'Germany: the Dr.I, the D.VII, the Albatros D.Va and the DFW (%s)' % planes(pg))
+    setdate(pg, '1918-09'); check(planes(pg) == 'Fokker D.VII,Albatros D.Va,DFW C.V', 'Germany, September 1918: the D.VII, the last Albatros and the DFW, the triplane gone (%s)' % planes(pg))
+    setdate(pg, '1917-09'); pg.select_option('#campside', ''); check(planes(pg) == 'Camel,SPAD XIII,Fokker Dr.I,S.E.5a,Bristol F.2b,R.E.8,Albatros D.Va,Albatros D.III,DFW C.V', 'September 1917: the new triplane among the Albatros: %s' % planes(pg))
     shot(pg, '1-date-picker')
     setdate(pg, '1915-08'); check(planes(pg) == '' and pg.is_disabled('#fly'), 'August 1915: none of our planes flew yet, and free flight waits for a later date')
 
@@ -112,6 +113,53 @@ with sync_playwright() as p:
       S.camera.position.copy(b.p.pos).add(new T.Vector3(60, 15, 75)); S.camera.lookAt(b.p.pos); S.renderer.render(S.scene, S.camera); }""")
     shot(pg, '6-balloon-burning')
     check(pg.evaluate("RabSkies.fight.planes.filter(q => q.balloon && q.dead).length") == 1 and 'balloon' in pg.inner_text('#hud').lower(), 'one down, the HUD points to the other')
+    check(not errs, 'no page errors: %s' % errs[:5])
+
+    # ---------- a 1918 escort: Bristol Fighters taking R.E.8s over, each two-seater with its gunner on a ring ----------
+    pg.evaluate("RabSkies.menu()"); setdate(pg, '1918-06'); pg.select_option('#campside', 'GB'); pg.select_option('#plane', 'bristol-f2b')
+    seed = pg.evaluate("""() => { for (let s = 1; s < 300; s++) { const M = RabMissionGen.generate({date: '1918-06', nation: 'GB', type: 'bristol-f2b', kind: 'escort', seed: s, level: window.__vale, models: RabFlyPlanes.list.map(p => p.id)});
+        const c = M.units.find(u => u.id === 'charges'); if (c && c.type === 're8' && M.campaign.groups[0].count >= 4 && M.campaign.groups.find(g => g.id === 'charges').count >= 2) return s; } return 1; }""")
+    i = generate(pg, seed, kind='escort')
+    c = pg.evaluate("i => RabSkies.missions[i].data.campaign", i)
+    ch = [g for g in c['groups'] if g['id'] == 'charges']
+    check(c['kind'] == 'escort' and c['flyable'] and ch and ch[0]['type'] == 're8', '1918: %d Bristol Fighters escort %s' % (c['groups'][0]['count'], ', '.join('%d %s' % (g['count'], g['name']) for g in ch)))
+    fly(pg); pg.click('#skbrief button:has-text("Fly")')
+    # the player flies close escort, just above and behind the R.E.8s, and his flights come down to keep station on him
+    pg.evaluate("""() => { const S = RabSkies, T = THREE, me = S.me, re = S.fight.planes.filter(q => q.unit === 'charges'); let t = 0;
+      while (t < 25) { const L = re[0].p; me.pos.copy(L.pos).add(new T.Vector3(30, 70, 140).applyQuaternion(L.quat)); me.quat.copy(L.quat); me.speed = L.speed; me.vel.copy(new T.Vector3(0, 0, -1).applyQuaternion(me.quat).multiplyScalar(me.speed)); S.step(1/30, 1, false); t += 1/30; } }""")
+    r = pg.evaluate("""() => { const S = RabSkies, T = THREE, me = S.me, re = S.fight.planes.filter(q => q.unit === 'charges' || /^charges-/.test(q.unit || ''));
+      const ours = S.fight.planes.filter(q => q.side === S.mine.side && q.ai && !re.includes(q)); const c = re.reduce((a, q) => a.add(q.p.pos), new T.Vector3()).divideScalar(re.length);
+      /* framed from just behind the player's Bristol, looking down past it to the R.E.8s below */
+      const B = ours.concat([S.mine]).reduce((a, q) => a.add(q.p.pos), new T.Vector3()).divideScalar(ours.length + 1);
+      S.camera.position.copy(me.pos).add(new T.Vector3(-16, 9, 34).applyQuaternion(me.quat)); S.camera.lookAt(c.clone().lerp(me.pos, .35)); S.renderer.render(S.scene, S.camera);
+      return {n: re.length, gunners: re.every(q => q.rear && q.model && q.model.userData.parts.ring && q.model.userData.parts.rear_gun), mine: !!(S.mine.rear && S.mine.model.userData.parts.ring), near: ours.filter(q => q.p.pos.distanceTo(c) < 1500).length, ours: ours.length,
+        alive: re.every(q => !q.dead && !q.p.crashed)}; }""")
+    check(r['n'] >= 2 and r['gunners'] and r['mine'] and r['alive'], '%d R.E.8s in the air, each with its observer\'s ring and Lewis; the Bristol has its own' % r['n'])
+    check(r['near'] >= r['ours'] - 1, 'the Bristols keep with them (%d of %d within 1.5 km)' % (r['near'], r['ours']))
+    shot(pg, '8-1918-escort-bristols-and-re8s')
+    check(not errs, 'no page errors: %s' % errs[:5])
+
+    # ---------- a German intercepting R.E.8s: the observer's Lewis turns on him and fires ----------
+    pg.evaluate("RabSkies.menu()"); setdate(pg, '1918-05'); pg.select_option('#campside', 'DE'); pg.select_option('#plane', 'fokker-d7')
+    seed = pg.evaluate("""() => { for (let s = 1; s < 300; s++) { const M = RabMissionGen.generate({date: '1918-05', nation: 'DE', type: 'fokker-d7', kind: 'intercept', seed: s, level: window.__vale, models: RabFlyPlanes.list.map(p => p.id)});
+        const r = M.units.find(u => u.id === 'raiders'); if (r && r.type === 're8' && !M.units.some(u => u.id === 'raider-escort')) return s; } return 1; }""")
+    i = generate(pg, seed, kind='intercept')
+    c = pg.evaluate("i => RabSkies.missions[i].data.campaign", i)
+    check(any(g['type'] == 're8' and g['side'] == 'blue' for g in c['groups']), 'May 1918: a D.VII sent up after %s' % ', '.join('%d %s' % (g['count'], g['name']) for g in c['groups'] if g['side'] == 'blue'))
+    fly(pg); pg.click('#skbrief button:has-text("Fly")')
+    pg.click('#flybar button:has-text("Clouds")')   # the heaped clouds off for this picture, so none stands between the two
+    r = pg.evaluate("""() => { const S = RabSkies, T = THREE, me = S.me, re = S.fight.planes.find(q => q.unit === 'raiders'); const rest = re.model.userData.parts.ring.node.quaternion.clone(); let fired = 0, t = 0; const n0 = re.shots;
+      { const at = re.p.pos.clone().add(new T.Vector3(25, 22, 230).applyQuaternion(re.p.quat)); me.pos.copy(at); me.quat.copy(re.p.quat); me.speed = re.p.speed; me.vel.copy(new T.Vector3(0, 0, -1).applyQuaternion(me.quat).multiplyScalar(me.speed)); }
+      while (t < 5) { S.step(1/30, 1, false); t += 1/30; }   /* the Fokker flies on by itself, closing from behind */
+      const turned = 1 - Math.abs(re.model.userData.parts.ring.node.quaternion.dot(rest));
+      /* from ahead and off the R.E.8's left: it and the Fokker coming up behind, the observer's tracer between them */
+      S.camera.position.copy(re.p.pos).add(new T.Vector3(-15, 5, -9).applyQuaternion(re.p.quat)); { const a = re.p.pos.clone().sub(S.camera.position).normalize(), b = me.pos.clone().sub(S.camera.position).normalize(); S.camera.lookAt(S.camera.position.clone().add(a).add(b)); } S.renderer.render(S.scene, S.camera);
+      return {shots: re.shots - n0, turned, track: !!re.mind.track, hits: S.mine.hp0 - S.mine.hp, dead: S.mine.dead}; }""")
+    check(r['shots'] > 10 and r['track'] and r['turned'] > 1e-4, 'with a Fokker closing from 230 m behind, the R.E.8\'s gunner turns his ring on him and fires (%d rounds, %.1f damage taken)' % (r['shots'], r['hits']))
+    shot(pg, '9-1918-intercept-re8-gunner-firing')
+    pg.evaluate("""() => { const S = RabSkies, T = THREE, re = S.fight.planes.find(q => q.unit === 'raiders'), ring = re.p.pos.clone().add(new T.Vector3(0, .6, 1.2).applyQuaternion(re.p.quat));
+      S.camera.position.copy(re.p.pos).add(new T.Vector3(-2.8, 4.2, 5.5).applyQuaternion(re.p.quat)); S.camera.lookAt(ring); S.renderer.render(S.scene, S.camera); }""")
+    shot(pg, '9b-re8-observer-ring-turned'); pg.click('#flybar button:has-text("clouds")')
     check(not errs, 'no page errors: %s' % errs[:5])
 
     # ---------- a phone ----------

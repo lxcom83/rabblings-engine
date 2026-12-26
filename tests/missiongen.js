@@ -29,7 +29,8 @@ ok(names('GB','1916-06').includes('dh2')&&!names('GB','1916-06').includes('sopwi
 ok(names('GB','1917-08').includes('sopwith-camel')&&names('GB','1917-08').includes('se5a')&&names('GB','1918-08').includes('dolphin'),'1917-18: Camel and S.E.5a, then the Dolphin');
 ok(names('FR','1916-03').includes('nieuport-11')&&names('FR','1917-09').includes('spad-xiii')&&!names('FR','1916-03').includes('spad-xiii'),'France: the Nieuport 11 at Verdun, the SPAD XIII from 1917');
 ok(!names('US','1917-10').length&&names('US','1918-04').includes('nieuport-28')&&names('US','1918-08').includes('spad-xiii'),'the Americans from spring 1918: Nieuport 28, then the SPAD XIII');
-ok(RO.flying('1918-06',{flyable:true}).map(t=>t.id).sort().join()==='fokker-d7,fokker-dr1,sopwith-camel,spad-xiii','in June 1918 all four of our models were at the front');
+ok(RO.flying('1918-06',{flyable:true}).map(t=>t.id).sort().join()==='albatros-d5,bristol-f2b,dfw-c5,fokker-d7,fokker-dr1,re8,se5a,sopwith-camel,spad-xiii','in June 1918 nine of our ten models were at the front (the Albatros D.III gone by then)');
+ok(RO.flying('1917-05',{flyable:true}).map(t=>t.id).sort().join()==='albatros-d3,bristol-f2b,dfw-c5,re8,se5a','in May 1917 the D.III, the Bristol, the DFW, the R.E.8 and the S.E.5a');
 ok(RO.flying('1915-09',{flyable:true}).length===0,'and in 1915 none of them');
 ok(RO.squadron('de-jasta11','1917-04').type==='albatros-d3'&&RO.squadron('de-jasta11','1918-06').type==='fokker-d7'&&RO.squadron('rfc-70','1918-01').type==='sopwith-camel','squadrons change type with the date');
 
@@ -92,16 +93,29 @@ const opG=overOurs('GB'),opD=overOurs('DE');ok(opG>20&&opD>20,'their offensive p
 /* the brief names the date, the type and the front */
 {const M=gen({date:'1916-08',nation:'GB',kind:'patrol',seed:4});ok(/August 1916/.test(M.name)&&/DH\.2|Nieuport/.test(M.brief.join(' '))&&/Verdun|Somme|1915/.test(M.brief.join(' ')),'the brief: '+M.brief[1]);}
 /* models: types without one are only reported, never flown */
-{let rep=0,bad=false;for(let s=0;s<40;s++){const M=gen({date:'1917-07',nation:'GB',type:'sopwith-camel',seed:s,models:MODELS});rep+=M.campaign.reported.length;for(const u of M.units)if(u.kind==='plane'&&!PS.get(u.type))bad=true;}
-  ok(!bad&&rep>0,'with our models only: July 1917 Camels meet no drawn Albatros, which are reported in the brief ('+rep+' groups)');}
-{const K=G.kinds({date:'1918-06',nation:'GB',type:'sopwith-camel',level:L,models:MODELS});ok(K.escort==null&&K['offensive-patrol']>0&&K.balloon>0,'with our models only, escort waits for a two-seater model: '+Object.keys(K).join(', '));}
+{let rep=0,bad=false;for(let s=0;s<40;s++){const M=gen({date:'1916-12',nation:'GB',type:'re8',seed:s,models:MODELS});rep+=M.campaign.reported.length;for(const u of M.units)if(u.kind==='plane'&&!PS.get(u.type))bad=true;}
+  ok(!bad&&rep>0,'with our models only: December 1916 R.E.8s meet no drawn Albatros D.I or Halberstadt, which are reported in the brief ('+rep+' groups)');}
+/* ---------- two-seaters flown: escort, the two-seater kinds and intercepts of two-seaters, now that there are models ---------- */
+{const K=G.kinds({date:'1918-06',nation:'GB',type:'sopwith-camel',level:L,models:MODELS});ok(K.escort>0&&K['offensive-patrol']>0&&K.balloon>0,'with our models, a Camel in June 1918 can fly escorts: '+Object.keys(K).join(', '));}
+{const K=G.kinds({date:'1916-06',nation:'GB',type:'dh2',level:L,models:MODELS});ok(K.escort==null,'but in June 1916, before any two-seater we draw, escort is not offered');}
+for(const [d,nat] of [['1917-06','GB'],['1918-06','GB'],['1917-10','DE'],['1918-08','DE']]){let ok2=true,ch=0,escorts=new Set();for(let s=0;s<12;s++){const M=gen({date:d,nation:nat,kind:'escort',seed:s,models:MODELS});
+    const c=M.units.filter(u=>u.id==='charges'||/^charges-/.test(u.id));if(!c.length)ok2=false;for(const u of c){if(!PS.get(u.type)||!PS.get(u.type).gunner)ok2=false;escorts.add(u.type);}ch+=c.length;if(MI.validate(M,L).length)ok2=false;}
+  ok(ok2&&ch>0,d+' '+nat+': escorts take two-seaters we draw, with gunners ('+[...escorts].join(', ')+')');}
+for(const [d,nat,type] of [['1917-06','GB','re8'],['1918-05','GB','re8'],['1917-09','DE','dfw-c5'],['1918-08','DE','dfw-c5'],['1918-06','GB','bristol-f2b']])for(const kind of (type==='bristol-f2b'?['recon','escort','offensive-patrol']:kindsT)){
+  const M=gen({date:d,nation:nat,type,kind,seed:7,models:MODELS}),me=M.units.find(u=>u.id==='me');
+  ok(!MI.validate(M,L).length&&M.campaign.flyable&&me.type===type&&M.campaign.kind===kind,kind+' flown in the '+PS.get(type).short+' ('+d+', '+nat+')');}
+{const K=G.kinds({date:'1917-09',nation:'DE',type:'dfw-c5',level:L,models:MODELS});ok(K.recon>0&&K.spotting>0,'a DFW in 1917 is offered recon and spotting: '+Object.keys(K).join(', '));}
+/* intercepts of two-seaters: a German scout meets R.E.8s, a British one DFWs; the raiders are drawn and carry their gunners */
+for(const [d,nat,type,want] of [['1918-05','DE','fokker-d7','re8'],['1917-10','DE','albatros-d5','re8'],['1917-10','GB','se5a','dfw-c5'],['1918-06','GB','sopwith-camel','dfw-c5']]){let got=0;
+  for(let s=0;s<30;s++){const M=gen({date:d,nation:nat,type,kind:'intercept',seed:s,models:MODELS}),r=M.units.find(u=>u.id==='raiders');if(r&&PS.get(r.type)&&PS.get(r.type).gunner)got++;}
+  ok(got>=10,d+': a '+PS.get(type).short+' intercepting meets two-seaters we draw, as often as not ('+got+' of 30 have '+PS.get(want).short+'-type raiders)');}
 
 /* ---------- flown: a 1918 offensive patrol and a balloon attack, by sortie.js and the fight ---------- */
 const hAt=(x,z)=>LV.heightAt(L,x,-z);
 function fly(M0){const M=PS.cast(M0,'ww1'),scene={add(){},remove(){}},fight=Fi.create(T,scene,{heightAt:hAt}),pu=M.units.find(u=>u.id===M.player);
-  const me=PL.plane(PS.spec(pu.type));me.pos=new T.Vector3();me.quat=new T.Quaternion();const mine=fight.addPlane(me,{side:pu.side,hp:PS.get(pu.type).hp,guns:PS.get(pu.type).guns});mine.ownStep=true;
+  const me=PL.plane(PS.spec(pu.type));me.pos=new T.Vector3();me.quat=new T.Quaternion();const mine=fight.addPlane(me,{side:pu.side,hp:PS.get(pu.type).hp,guns:PS.get(pu.type).guns,gunner:PS.get(pu.type).gunner});mine.ownStep=true;
   const bal=[];const spawn=(u,i,at)=>{if(u.kind==='balloon'){const e=BA.add(T,scene,fight,{pos:at.pos,quat:at.quat,side:u.side,rounds:u.rounds,heightAt:hAt});bal.push(e);return e;}
-    const ty=u.types[i%u.types.length],p=PL.plane(PS.spec(ty));p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||110,p.vmax*.85);return fight.addPlane(p,{side:u.side,ai:true,skill:u.skill,guns:PS.get(ty).guns,hp:PS.get(ty).hp});};
+    const ty=u.types[i%u.types.length],p=PL.plane(PS.spec(ty));p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||110,p.vmax*.85);return fight.addPlane(p,{side:u.side,ai:true,skill:u.skill,guns:PS.get(ty).guns,hp:PS.get(ty).hp,gunner:PS.get(ty).gunner});};
   return {S:SO.start({THREE:T,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:hAt}),fight,me,mine,bal,M};}
 {let M=null;for(let s=0;s<50&&!M;s++){const X=gen({date:'1918-06',nation:'GB',type:'sopwith-camel',kind:'offensive-patrol',seed:s,models:MODELS});if(X.campaign.groups[0].count>=10&&X.campaign.groups.some(g=>g.side==='red'&&g.count>=8))M=X;}
   ok(M,'a June 1918 offensive patrol with a squadron of Camels against a big German formation');
@@ -123,4 +137,14 @@ function fly(M0){const M=PS.cast(M0,'ww1'),scene={add(){},remove(){}},fight=Fi.c
   const bus=g.fight.planes.filter(q=>q.bust);ok(bus.length>0&&g.bal.length>0,bus.length+' balloon busters sent for '+g.bal.length+' of our balloons');
   const me=g.me;me.pos.set(0,3000,0);for(let t=0;t<150&&g.bal.every(b=>!b.dead);t+=1/30){g.fight.step(1/30,false,{});BA.update(g.bal,1/30);g.S.step(1/30);}
   ok(g.bal.some(b=>b.dead||b.hp<b.hp0),'left alone, they shoot at our balloons');}
+{let mixed=0;for(let s=0;s<12;s++){const M=gen({date:'1918-06',nation:'GB',type:'bristol-f2b',kind:'escort',seed:s,models:MODELS}),c=M.units.find(u=>u.id==='charges');if(c&&c.type!=='bristol-f2b')mixed++;}
+  ok(mixed===12,'Bristol Fighters escort other two-seaters (R.E.8s), not more Bristols ('+mixed+' of 12)');}
+{/* a German scout on an R.E.8's tail: its observer's Lewis tracks him and fires bursts */
+  let M=null;for(let s=0;s<30&&!M;s++){const X=gen({date:'1918-05',nation:'DE',type:'fokker-d7',kind:'intercept',seed:s,models:MODELS});const r=X.units.find(u=>u.id==='raiders');if(r&&r.type==='re8')M=X;}
+  ok(M,'a May 1918 intercept of R.E.8s');const g=fly(M),re=g.fight.planes.find(q=>q.unit==='raiders');ok(re&&re.gunner&&re.rear&&re.rear.range===400,'the R.E.8 carries its gunner (a Lewis, 400 m)');
+  const me=g.me,dt=1/60;let shots0=re.shots,tracked=0,hits=0,far=0;
+  for(let t=0;t<12;t+=dt){const back=new T.Vector3(0,1,0).applyQuaternion(re.p.quat).multiplyScalar(30).add(new T.Vector3(0,0,1).applyQuaternion(re.p.quat).multiplyScalar(t<8?220:600));
+    me.pos.copy(re.p.pos).add(back);me.quat.copy(re.p.quat);me.speed=re.p.speed;const h0=g.mine.hp;g.fight.step(dt,false,{});g.S.step(dt);if(g.mine.hp<h0)hits++;if(re.mind.track&&t<8)tracked++;if(t>9&&re.mind.track)far++;}
+  ok(re.shots>shots0+10&&tracked>200,'with a Fokker 220 m behind, the gunner tracks him and fires ('+(re.shots-shots0)+' rounds)');
+  ok(hits>0,'and hits him ('+hits+' hits, skill '+re.skill+')');ok(far===0,'at 600 m he holds his fire');}
 console.log('missiongen: '+n+' checks passed');
