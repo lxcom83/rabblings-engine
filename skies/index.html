@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 .filebtn input{display:none}
 #flybar{position:fixed;right:8px;top:8px;display:flex;gap:6px;z-index:3;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:92vw}
 #flybar button.on,#eras button.on,#foos button.on,#marks button.on{background:#d8b25a;color:#201a0c}#eras,#foos,#marks{display:flex;gap:8px;flex:1}#eras button,#foos button,#marks button{flex:1}
-#menu .row[hidden],#flybar button[hidden]{display:none!important}
+#menu .row[hidden],#flybar button[hidden],#campmap[hidden]{display:none!important}#menu button:disabled{opacity:.45;cursor:not-allowed}#menu .box{max-height:94vh;overflow:auto}
 #thr{writing-mode:vertical-lr;direction:rtl;position:fixed;right:14px;bottom:60px;height:180px;z-index:3}
 #touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}
 #firebtn{position:absolute;right:70px;bottom:70px;pointer-events:auto;width:72px;height:52px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888;font:inherit}
@@ -29,10 +29,12 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
  <h1>Theatres of War</h1><p class="sub" title="Rabblings Theatres of War: our own war games. This is the air, WW1 and WW2.">Air. Our own planes, no game files needed.</p>
  <div class="row"><label for="mission">Mission</label><select id="mission" title="What to fly. Hover over a mission for what it asks."></select></div>
  <div class="row" id="erarow" hidden><label>Era</label><span id="eras" title="The years to fly in: each has its own planes and its own airfields"></span></div>
+ <div class="row" id="camprow" hidden><label for="campmonth">Date</label><select id="campmonth" title="Campaign date: the month. The planes, the formations, the heights and the front are those of that month."></select><select id="campyear" title="Campaign date: the year, 1915 to 1918"></select></div>
+ <div class="row" id="camprow2" hidden><label for="campside">Side</label><select id="campside" title="Whose side you fly for: the plane list shows what that side flew that month"></select><select id="camptask" title="What Generate makes: Any picks a task that suits the plane and the date"></select><button id="gen" title="Make a quick mission for that month, added to the mission list">Generate</button></div>
  <div class="row"><label for="plane">Plane</label><select id="plane" title="Your plane, for missions that let you choose"></select></div>
  <div class="row" id="foorow" title="Foo fighters: the glowing balls of light that aircrews reported pacing their planes at night over the Rhine in 1944-45. Harmless; they never show on any map and cannot be shot. WW2 flights only."><label style="width:auto;min-width:70px">Foo fighters</label><span id="foos"></span></div>
  <div class="row" id="markrow" title="Historical shows the period national markings, including the swastika on German tails."><label>Markings</label><span id="marks"></span></div>
- <div id="about"></div>
+ <div id="about"></div><div id="campmap" hidden></div>
  <div class="row"><button class="go" id="fly" title="Fly the mission (Enter)">Fly</button>
   <label class="filebtn" title="Open a Rabblings level or mission file of your own (.json or .yaml). A level on its own is flown as a free flight.">Open file<input id="file" type="file" accept=".json,.yaml,.yml" multiple></label>
   <a class="filebtn" href="../index.html" style="text-decoration:none" title="Back to the engine's front page">Engine</a></div>
@@ -54,6 +56,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../flight/land.js?v=20261230a"></script><script src="../flight/fx.js?v=20261230a"></script><script src="../flight/fight.js?v=20261230a"></script><script src="../flight/controls.js?v=20261230a"></script>
 <script src="../flight/mission.js?v=20261230a"></script><script src="../flight/missionui.js?v=20261230a"></script><script src="../flight/foo.js?v=20261230a"></script><script src="../flight/sortie.js?v=20261230a"></script>
 <script src="../render/sky.js?v=20261230a"></script><script src="../flight/look.js?v=20261230a"></script><script src="../flight/art.js?v=20261230a"></script><script src="../flight/scatter.js?v=20261230a"></script><script src="../flight/world.js?v=20261230a"></script>
+<script src="../flight/roster.js?v=20261230a"></script><script src="../levels/front.js?v=20261230a"></script><script src="../levels/missiongen.js?v=20261230a"></script><script src="../flight/balloon.js?v=20261230a"></script><script src="skcampaign.js?v=20261230a"></script>
 <script src="skmain.js?v=20261230a"></script>
 <script>/* the optional imports: listed in ../imports/flight.json, outside this game, and each shown only if its folder is there,
    so taking an import out of the engine leaves Skies whole */

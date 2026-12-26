@@ -647,6 +647,34 @@
   {"kind":"hedges","on":"fields","seed":4420,"gap":0.12,"trees":0.07},
   {"kind":"tree","on":"grass","per_cell":0.25,"seed":4419}
  ],
+ "front": {
+  "sides": ["blue","red"],
+  "name": "The line",
+  "points": [
+   [40500,1500],
+   [35000,7400],
+   [30000,12100],
+   [26000,16300],
+   [21000,21200],
+   [16500,25300],
+   [12000,30100],
+   [7000,34800],
+   [1500,40500]
+  ],
+  "shifts": [
+   {"from":"1914-10","by":0,"name":"Dug in"},
+   {"from":"1916-07","by":500,"name":"The summer battles"},
+   {"from":"1916-11","by":1200,"name":"After the autumn battles"},
+   {"from":"1917-03","by":3500,"name":"Their withdrawal"},
+   {"from":"1917-06","by":4000,"name":"The ridge taken"},
+   {"from":"1917-11","by":4500,"name":"The autumn of 1917"},
+   {"from":"1918-04","by":-3000,"name":"Their spring offensive"},
+   {"from":"1918-06","by":-4200,"name":"Their offensive at its height"},
+   {"from":"1918-08","by":-2000,"name":"Our counter-attack"},
+   {"from":"1918-09","by":2500,"name":"The advance"},
+   {"from":"1918-11","by":7000,"name":"The Armistice"}
+  ]
+ },
  "land": {
   "size": [400,400],
   "cell": 100,

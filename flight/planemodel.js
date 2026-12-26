@@ -6,12 +6,13 @@
                                         (tint: a colour its paint is multiplied by, to tell one side from the other when
                                         both fly the same model); group.userData.radius, userData.gear (wheels below
                                         the middle, metres), userData.tail (the tail-down angle on the ground, degrees)
-     RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running})   once a frame:
+     RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running, gun})   once a frame:
                                         the stick moves the ailerons and elevator, the rudder the rudder, the propeller
                                         turns with the throttle (a blur disc at speed), gear 1 down .. 0 up, flaps 0 .. 1 down
    The model's rules (see the builder): metres, nose to -z, y up; each moving part a child named body, prop, aileron_l,
    aileron_r (and aileron_l2, aileron_r2 on a biplane with ailerons on both wings), elevator, rudder, flaps, gear_l, gear_r,
-   canopy or cannons, turning about its own x axis through its origin. A plane whose wheels stay down has no gear_l or
+   canopy or cannons, turning about its own x axis through its origin; a two-seater's ring (its x axis up) with rear_gun
+   on it (its x axis across), posed with gun: [x, y, z]. A plane whose wheels stay down has no gear_l or
    gear_r (they are part of its body), and one without flaps no flaps. */
 (function(root){
 'use strict';
@@ -25,7 +26,7 @@ function disc(THREE,r){if(!DISC){const N=128,px=new Uint8Array(N*N*4);for(let y=
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:DISC,transparent:true,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=2;m.name='prop-disc';return m;}
 function make(THREE,tpl,o){o=o||{};const g=tpl.clone(true),parts={};
   g.traverse(n=>{if(n.isMesh){n.material=n.material.clone();if(o.tint&&!/glass/i.test(n.material.name||''))n.material.color.multiply(new THREE.Color(o.tint));n.castShadow=false;}
-    if(['prop','aileron_l','aileron_r','aileron_l2','aileron_r2','elevator','rudder','flaps','gear_l','gear_r','canopy','cannons','body'].includes(n.name)&&!parts[n.name])parts[n.name]={node:n,rest:n.quaternion.clone()};});
+    if(['prop','aileron_l','aileron_r','aileron_l2','aileron_r2','elevator','rudder','flaps','gear_l','gear_r','canopy','cannons','body','ring','rear_gun'].includes(n.name)&&!parts[n.name])parts[n.name]={node:n,rest:n.quaternion.clone()};});
   const box=new THREE.Box3().setFromObject(g),size=box.getSize(new THREE.Vector3());
   g.userData.parts=parts;g.userData.radius=Math.max(size.x,size.z)/2;g.userData.gear=-box.min.y;g.userData.spin=0;g.userData.rabPlane=true;
   if(parts.prop){const pb=new THREE.Box3().setFromObject(parts.prop.node),ps=pb.getSize(new THREE.Vector3()),d=disc(THREE,Math.max(ps.y,ps.x,ps.z)/2);d.visible=false;d.position.copy(parts.prop.node.position);d.quaternion.copy(parts.prop.rest);parts.prop.node.parent.add(d);parts.disc=d;}   /* beside the blades, not on them, so it does not turn */
@@ -45,7 +46,13 @@ function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return
   turn(P.gear_l,-(1-U.g)*Math.PI/2);turn(P.gear_r,-(1-U.g)*Math.PI/2);   /* mirrored axes again: the same turn folds both outward, into the wings */
   /* the propeller: idling, or up to speed with the throttle; past a few turns a frame the blades become a blur */
   const rate=s.running===false?0:(9+44*(s.throttle||0));U.spin=(U.spin+rate*dt)%(Math.PI*2);turn(P.prop,U.spin);
-  if(P.disc)P.disc.visible=rate>20;}
+  if(P.disc)P.disc.visible=rate>20;
+  /* a gunner's ring: turned to where he aims (gun: a direction in the plane's own frame, x right, y up, z back), or back to
+     rest, pointing back and a little up; the gun tips on the ring. He swings it at a gunner's pace, not at once */
+  if(P.ring){const a=s.gun,yw=a?Math.atan2(a[0],a[2]):0,el=a?Math.max(-.2,Math.min(1.3,Math.atan2(a[1],Math.hypot(a[0],a[2])))):REST;
+    let d=yw-(U.gy||0);d=Math.atan2(Math.sin(d),Math.cos(d));const k2=Math.min(1,dt*4);U.gy=(U.gy||0)+d*k2;U.ge=(U.ge==null?REST:U.ge)+(el-(U.ge==null?REST:U.ge))*k2;
+    turn(P.ring,U.gy);turn(P.rear_gun,-(U.ge-REST));}}
+const REST=15*Math.PI/180;   /* the builder's rest: the gun 15 degrees above the line astern */
 const api={load,make,pose};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyModel=api;
 })(typeof window!=='undefined'?window:globalThis);

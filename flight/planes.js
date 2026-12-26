@@ -63,6 +63,60 @@ const list=[
     guns:[SPANDAU],
     /* thick wings that go on lifting: easy and forgiving, and it keeps climbing where the others hang */
     feel:{roll:.95,pitch:1.05,yaw:1,dihedral:3,gear:1.5,groundAngle:12,torque:.35,stallAngle:18}},
+  /* ---------- 1917-18: the next six (the climbs are the published times to height, as a rate near the ground; a
+     published stalling speed is rarely given for these, so the stall is the usual landing figure for the wing's loading) ---------- */
+  {id:'se5a',name:'Royal Aircraft Factory S.E.5a',short:'S.E.5a',side:'blue',era:'ww1',model:'raf-se5a',eye:[0,.76,.55],fixedGear:true,noFlaps:true,hp:26,
+    /* the S.E.5a with the 200 hp Wolseley W.4a Viper (the geared Hispano 8b was the other engine, and the less reliable), 1918 */
+    figures:{span:8.11,length:6.38,wingArea:22.67,empty:639,loaded:880,power:200,engine:'Wolseley W.4a Viper, V-8 (a Hispano-Suiza 8 made under licence)',
+      top:222,topAt:0,seaLevelSpeed:222,cruise:185,climb:4.6,ceiling:5200,stall:85,range:480,
+      guns:'1 x 0.303 in Vickers firing through the propeller, 1 x 0.303 in Lewis on a Foster mount over the top wing'},
+    guns:[{n:1,rpm:500,speed:745,damage:1,x:[-.16],name:'Vickers'},{n:1,rpm:550,speed:745,damage:1,x:[0],name:'Lewis'}],
+    /* square, stable and fast: a steady gun platform, easy to fly, not a dancer */
+    feel:{roll:.85,pitch:.9,yaw:.9,dihedral:5,gear:1.45,groundAngle:11,torque:.3,gLimit:7,stallAngle:14}},
+  {id:'bristol-f2b',name:'Bristol F.2b Fighter',short:'Bristol F.2b',side:'blue',era:'ww1',model:'bristol-f2b',eye:[0,.84,.2],fixedGear:true,noFlaps:true,hp:32,
+    gunner:{n:1,rpm:550,speed:745,damage:1,range:400,name:'Lewis',at:[0,.55,1.25]},
+    /* the F.2b with the 275 hp Rolls-Royce Falcon III, 1918 (Aircraft Profile 21's figures) */
+    figures:{span:11.96,length:7.87,wingArea:37.6,empty:973,loaded:1471,power:275,engine:'Rolls-Royce Falcon III, V-12',
+      top:198,topAt:1500,seaLevelSpeed:198,cruise:170,climb:4.52,ceiling:5500,stall:80,range:594,
+      guns:'1 x 0.303 in Vickers firing through the propeller, 1 x 0.303 in Lewis on a Scarff ring in the gunner\'s cockpit'},
+    guns:[{n:1,rpm:500,speed:745,damage:1,x:[0],name:'Vickers'}],
+    /* a two-seater flown like a single-seater: big, strong and quick on the controls for its size, the gunner behind to cover it */
+    feel:{roll:.95,pitch:1,yaw:.95,dihedral:3,gear:1.5,groundAngle:11,torque:.35,gLimit:7,stallAngle:15}},
+  {id:'re8',name:'Royal Aircraft Factory R.E.8',short:'R.E.8',side:'blue',era:'ww1',model:'raf-re8',eye:[0,.8,-.3],fixedGear:true,noFlaps:true,hp:30,
+    gunner:{n:1,rpm:550,speed:745,damage:1,range:400,name:'Lewis',at:[0,.6,1.0]},
+    /* the R.E.8 with the 150 hp RAF 4a, 1917-18. Climb: 2,000 m in 21 minutes, a little over 2 m/s near the ground */
+    figures:{span:12.98,length:8.5,wingArea:35.07,empty:818,loaded:1215,power:150,engine:'Royal Aircraft Factory 4a, air-cooled V-12',
+      top:166,topAt:0,seaLevelSpeed:166,cruise:140,climb:2.1,ceiling:4100,stall:76,range:400,
+      guns:'1 x 0.303 in Vickers firing through the propeller, 1 x 0.303 in Lewis on a Scarff ring in the observer\'s cockpit'},
+    guns:[{n:1,rpm:500,speed:745,damage:1,x:[-.2],name:'Vickers'}],
+    /* the artillery's eyes: steady and slow, stable to the point of stubborn, hard to throw about */
+    feel:{roll:.55,pitch:.6,yaw:.7,dihedral:4,gear:1.5,groundAngle:11,torque:.3,gLimit:4,stallAngle:14}},
+  {id:'albatros-d5',name:'Albatros D.Va',short:'Albatros D.Va',side:'red',era:'ww1',model:'albatros-d5a',eye:[0,.72,.45],fixedGear:true,noFlaps:true,hp:22,
+    /* the D.Va with the 180 hp Mercedes D.IIIa, 1917-18 */
+    figures:{span:9.05,length:7.33,wingArea:21.2,empty:687,loaded:937,power:180,engine:'Mercedes D.IIIa, six in line',
+      top:186,topAt:1000,seaLevelSpeed:186,cruise:160,climb:4.17,ceiling:5700,stall:88,range:350,
+      guns:'2 x 7.92 mm LMG 08/15 Spandau machine guns, firing through the propeller'},
+    guns:[SPANDAU],
+    /* sleek but heavy on the ailerons, a slow roller. Its narrow one-spar lower wing had a name for twisting and failing in
+       a long hard dive; that is told here, not flown (the plane does not break) */
+    feel:{roll:.72,pitch:1,yaw:.95,dihedral:2,gear:1.45,groundAngle:12,torque:.35,gLimit:5.5,stallAngle:14}},
+  {id:'albatros-d3',name:'Albatros D.III',short:'Albatros D.III',side:'red',era:'ww1',model:'albatros-d3',eye:[0,.72,.45],fixedGear:true,noFlaps:true,hp:21,
+    /* the D.III with the 170 hp Mercedes D.IIIa, 1917 */
+    figures:{span:9.04,length:7.33,wingArea:20.5,empty:661,loaded:886,power:170,engine:'Mercedes D.IIIa, six in line',
+      top:175,topAt:1000,seaLevelSpeed:175,cruise:150,climb:4.2,ceiling:5500,stall:85,range:350,
+      guns:'2 x 7.92 mm LMG 08/15 Spandau machine guns, firing through the propeller'},
+    guns:[SPANDAU],
+    /* the Albatros of Bloody April: quick to climb, a fair turner, slow to roll; the same lower wing as the D.V */
+    feel:{roll:.8,pitch:1.05,yaw:1,dihedral:2,gear:1.45,groundAngle:12,torque:.35,gLimit:5.5,stallAngle:14}},
+  {id:'dfw-c5',name:'DFW C.V',short:'DFW C.V',side:'red',era:'ww1',model:'dfw-c5',eye:[0,.8,-.1],fixedGear:true,noFlaps:true,hp:34,
+    gunner:{n:1,rpm:650,speed:850,damage:1,range:400,name:'Parabellum',at:[0,.6,1.05]},
+    /* the C.V with the 200 hp Benz Bz.IV, 1917-18. Climb: 1,000 m in 4 minutes. Wing area: the usual 37.8 m2 */
+    figures:{span:13.27,length:7.875,wingArea:37.8,empty:970,loaded:1430,power:200,engine:'Benz Bz.IV, six in line',
+      top:155,topAt:0,seaLevelSpeed:155,cruise:130,climb:4.17,ceiling:5000,stall:80,range:500,
+      guns:'1 x 7.92 mm LMG 08/15 Spandau firing through the propeller, 1 x 7.92 mm Parabellum MG 14 on a ring in the observer\'s cockpit'},
+    guns:[{n:1,rpm:500,speed:890,damage:1,x:[.2],name:'Spandau'}],
+    /* a good, steady workhorse that climbed well for a two-seater: stable, slow to turn and roll */
+    feel:{roll:.6,pitch:.65,yaw:.75,dihedral:3,gear:1.5,groundAngle:11,torque:.35,gLimit:4,stallAngle:15}},
   /* ---------- 1943-44 ---------- */
   {id:'spitfire-ix',name:'Supermarine Spitfire IX',short:'Spitfire IX',side:'blue',era:'ww2',model:'supermarine-spitfire-ix',hp:170,
     /* the LF IX with the Merlin 66, 1944 */

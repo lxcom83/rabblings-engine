@@ -73,6 +73,33 @@ objects were set down for, a game dresses it to suit (`flight/world.js`, `ERA`).
 An object may also say outright which era it belongs to, `"era": "ww1"`: it is then left out of any other, and never
 changed. An object left out keeps its number, so `obj:<n>` names the same thing in every era and damage carries across.
 
+### `front`
+
+Optional: a front line across the level between two sides, which moves with a campaign's date (`levels/front.js`,
+`RabFront.level(level, date)`). Our own levels are made-up country, so this is how a Great War campaign's front, which
+moved through 1914-18, is laid across one.
+
+```json
+"front": {"sides": ["blue", "red"], "name": "The line",
+          "points": [[40500, 1500], [35000, 7400], [30000, 12100], [21000, 21200], [1500, 40500]],
+          "shifts": [{"from": "1914-10", "by": 0, "name": "Dug in"}, {"from": "1917-03", "by": 3500, "name": "Their withdrawal"},
+                     {"from": "1918-06", "by": -4200, "name": "Their offensive at its height"}, {"from": "1918-11", "by": 7000}]}
+```
+
+| Field | |
+|---|---|
+| `sides` | `[left, right]`: the side whose ground is on the left walking the line from its first point to its last, and the other |
+| `points` | the line, `[[x, y], ...]` in metres |
+| `lines` | instead of `points` and `shifts`: whole dated lines, `[{from: 'yyyy-mm', points, name}]`, each holding from its month until the next |
+| `shifts` | `[{from: 'yyyy-mm', by, name}]`: from that month the line stands `by` metres toward the right side's ground (the left side gains; negative: the right side gains), until the next entry |
+| `toward` | optional `[dx, dy]`: the way a shift moves the line (default: square to the line from its first point to its last, toward the right side) |
+| `name` | what the line is called on a briefing map; a shift's or a dated line's `name` is used while it holds |
+
+The Vale's front (`tools/make-skies-level.js`) is dug in across the middle and moves as the real Western Front did, scaled
+down (the Vale is 40 km across): forward in late 1916, well forward with the German withdrawal of March 1917, back past
+Wendham in the spring offensive of 1918, and forward past Millbrook and Wendham by the Armistice. The airfields stay on their
+own sides throughout.
+
 ### `land`: open ground
 
 | Field | What it is |

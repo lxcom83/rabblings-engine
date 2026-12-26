@@ -76,6 +76,21 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   check(Math.abs(v.twist)<6&&Math.abs(v.turnR.t-v.turnL.t)<.3,'and is docile: it turns the same both ways and its engine barely twists it');
   /* the D.VII flown into the stall on purpose keeps more of its lift's angle in hand than the thin-winged SPAD */
   check(PL.model(PS.spec('fokker-d7')).as>PL.model(PS.spec('spad-xiii')).as*1.2,'its thick wing stalls later than the SPAD\'s thin one');}
+/* ----- 1917-18: the six that came next ----- */
+{const c=R['sopwith-camel'],sp=R['spad-xiii'],d=R['fokker-dr1'],v=R['fokker-d7'],se=R['se5a'],bf=R['bristol-f2b'],re=R['re8'],a5=R['albatros-d5'],a3=R['albatros-d3'],dfw=R['dfw-c5'];
+  const scouts=[c,sp,d,v,se,a5,a3],two=[re,dfw];
+  check([se,bf,re,a5,a3,dfw].every(r=>r.top>150&&r.top<225&&r.stall>65&&r.stall<100),'the six new ones fly between 150 and 225 km/h and stall between 65 and 100');
+  check(se.top>c.top+25&&se.top>=sp.top-5&&se.dive>c.dive+40&&se.dive>v.dive+30,'the S.E.5a is fast, with the SPAD ('+se.top.toFixed(0)+' km/h, SPAD '+sp.top.toFixed(0)+') and dives well ('+se.dive.toFixed(0)+' km/h)');
+  check(se.roll>c.roll*1.2&&Math.abs(se.twist)<6&&Math.abs(se.turnR.t-se.turnL.t)<.3,'and steady: slower to roll than the Camel ('+se.roll.toFixed(1)+' s), no twist from its engine, the same turn both ways: a gun platform');
+  check(a5.roll>c.roll*1.3&&a5.roll>v.roll*1.2&&a5.roll>se.roll&&a5.roll>a3.roll,'the Albatros D.Va is a sluggish roller ('+a5.roll.toFixed(1)+' s; D.VII '+v.roll.toFixed(1)+', S.E.5a '+se.roll.toFixed(1)+', D.III '+a3.roll.toFixed(1)+')');
+  check(PL.model(PS.spec('albatros-d5')).gl<PL.model(PS.spec('spad-xiii')).gl,'and its frame is rated for less load than the SPAD\'s (its lower wing; it is told, not broken)');
+  check(a5.top>a3.top+5,'the D.Va is a little faster than the D.III ('+a5.top.toFixed(0)+' against '+a3.top.toFixed(0)+' km/h)');
+  check(two.every(r=>r.roll>Math.max(...scouts.map(x=>x.roll))+.5),'the R.E.8 and the DFW roll slowest of all ('+re.roll.toFixed(1)+' and '+dfw.roll.toFixed(1)+' s)');
+  check(two.every(r=>r.top<Math.min(...scouts.map(x=>x.top))),'and are slower than every scout');
+  check(bf.roll<re.roll*.7&&bf.roll<dfw.roll*.7&&bf.roll<=a5.roll&&bf.top>re.top+25&&bf.top>dfw.top+30,'the Bristol fights like a single-seater: it rolls like a scout ('+bf.roll.toFixed(1)+' s), and is far quicker than the other two-seaters ('+bf.top.toFixed(0)+' km/h)');
+  check(dfw.climb>re.climb*1.6,'the DFW climbs much better than the R.E.8 ('+dfw.climb.toFixed(1)+' against '+re.climb.toFixed(1)+' m/s)');
+  for(const id of ['bristol-f2b','re8','dfw-c5']){const g=PS.get(id).gunner;check(g&&g.n>0&&g.rpm>0&&g.speed>300&&g.range>=350&&g.range<=450,PS.get(id).short+' carries a gunner with a '+(g&&g.name)+' on a ring');}
+  check(!PS.list.filter(p=>!['bristol-f2b','re8','dfw-c5'].includes(p.id)).some(p=>p.gunner),'and no single-seater has one');}
 /* ----- 1943-44 ----- */
 {const sp=R['spitfire-ix'],me=R['bf109g'],p=R['p51d'],fw=R['fw190a8'];
   check(p.top>sp.top+40&&p.top>fw.top+20&&p.top>me.top+60,'the P-51D is the fastest near the ground ('+p.top.toFixed(0)+' km/h; Fw 190 '+fw.top.toFixed(0)+', Spitfire '+sp.top.toFixed(0)+', 109 '+me.top.toFixed(0)+')');
@@ -87,11 +102,12 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
     'bf109g':{vmax:141.71168,vc:113.54816,vs:44.25696,rc:16.997680000000003,as:0.2617993877991494,mass:3147.9310478,p:324.2836962835089,k0:0.00009661425007576699,k1:2139.1899488716235,vt:70.85584,inc:0.02541771436501089,kr:.95,kp:1,ky:1,gyro:0,torque:.6,dihedral:6.5,gl:6,gear:1.45,ga:0.20943951023931953}};
   for(const id in pin){const M=PL.model(PS.spec(id)),w=pin[id];for(const k in w)check(Math.abs(M[k]-w[k])<=Math.abs(w[k])*1e-12,PS.get(id).short+': '+k+' is as it was ('+M[k]+')');}}
 /* ----- sides and eras ----- */
-{check(PS.ofEra('ww1').length===4&&PS.ofEra('ww2').length===4,'four planes of each era');
-  for(const e of PS.ERAS)check(PS.ofEra(e.id).filter(p=>p.side==='blue').length===2&&PS.ofEra(e.id).filter(p=>p.side==='red').length===2,e.name+': two planes a side');
-  check(PS.foes('sopwith-camel').map(p=>p.id).sort().join()==='fokker-d7,fokker-dr1'&&PS.foes('fw190a8').map(p=>p.id).sort().join()==='p51d,spitfire-ix','a plane\'s foes are the other side of its own years');
+{check(PS.ofEra('ww1').length===10&&PS.ofEra('ww2').length===4,'ten planes of 1917-18 and four of 1943-44');
+  check(PS.ofEra('ww1').filter(p=>p.side==='blue').length===5&&PS.ofEra('ww1').filter(p=>p.side==='red').length===5,'WW1: five planes a side');
+  check(PS.ofEra('ww2').filter(p=>p.side==='blue').length===2&&PS.ofEra('ww2').filter(p=>p.side==='red').length===2,'WW2: two planes a side');
+  check(PS.foes('sopwith-camel').map(p=>p.id).sort().join()==='albatros-d3,albatros-d5,dfw-c5,fokker-d7,fokker-dr1'&&PS.foes('fw190a8').map(p=>p.id).sort().join()==='p51d,spitfire-ix','a plane\'s foes are the other side of its own years');
   const M=PS.cast({player:'me',units:[{id:'me',kind:'plane',type:{ww1:'sopwith-camel',ww2:'spitfire-ix'}},{id:'them',kind:'plane',type:'foe',count:2}]},'ww1','fokker-d7');
-  check(M.era==='ww1'&&M.units[0].type==='fokker-d7'&&M.units[1].types.join()==='sopwith-camel,spad-xiii','a mission cast for 1917-18 with the player in a D.VII meets a Camel and a SPAD');
+  check(M.era==='ww1'&&M.units[0].type==='fokker-d7'&&M.units[1].types.join()==='sopwith-camel,spad-xiii,se5a,bristol-f2b,re8','a mission cast for 1917-18 with the player in a D.VII meets the Allied machines of those years');
   const N=PS.cast({player:'me',units:[{id:'me',kind:'plane',type:{ww1:'sopwith-camel',ww2:'spitfire-ix'}},{id:'them',kind:'plane',type:'foe',count:2}]},'ww2','sopwith-camel');
   check(N.units[0].type==='spitfire-ix'&&N.units[1].types.join()==='bf109g,fw190a8','a plane of the wrong years is not taken: the era\'s own is flown');}
 console.log(bad?'planes: '+bad+' of '+n+' FAILED':'planes: all '+n+' checks passed');process.exit(bad?1:0);

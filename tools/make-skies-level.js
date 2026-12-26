@@ -76,6 +76,15 @@ L.points.push({kind:'nav',id:'west-gate',name:'West gate',x:6000,y:26000},{kind:
 L.areas.push({kind:'sector',id:'home',name:'Our side',x:12000,y:12000,r:12000,side:'blue'},{kind:'sector',id:'theirs',name:'Their side',x:30000,y:30000,r:10000,side:'red'},
   {kind:'zone',id:'flak-wendham',name:'Guns at Wendham',x:28300,y:12600,r:1800});
 
+/* the front: a line across the Vale between the two sides, moved by the campaign date as the real Western Front moved
+   (levels/front.js, docs/LEVEL-FORMAT.md). Our own scaling: the Vale is 40 km across, so tens of kilometres at the real
+   front are a few kilometres here. by: metres the line stands toward their side (our gain); negative, toward ours. */
+L.front={sides:['blue','red'],name:'The line',points:[[40500,1500],[35000,7400],[30000,12100],[26000,16300],[21000,21200],[16500,25300],[12000,30100],[7000,34800],[1500,40500]],
+  shifts:[{from:'1914-10',by:0,name:'Dug in'},{from:'1916-07',by:500,name:'The summer battles'},{from:'1916-11',by:1200,name:'After the autumn battles'},
+    {from:'1917-03',by:3500,name:'Their withdrawal'},{from:'1917-06',by:4000,name:'The ridge taken'},{from:'1917-11',by:4500,name:'The autumn of 1917'},
+    {from:'1918-04',by:-3000,name:'Their spring offensive'},{from:'1918-06',by:-4200,name:'Their offensive at its height'},{from:'1918-08',by:-2000,name:'Our counter-attack'},
+    {from:'1918-09',by:2500,name:'The advance'},{from:'1918-11',by:7000,name:'The Armistice'}]};
+
 const bad=LV.validate(L);if(bad.length){console.error(bad.join('\n'));process.exit(1);}
 const out=path.join(__dirname,'..','skies','levels','vale.json');fs.mkdirSync(path.dirname(out),{recursive:true});
 const text=LV.stringify(L,{space:1});fs.writeFileSync(out,text);

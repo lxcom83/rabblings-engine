@@ -154,7 +154,8 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
     eu.x+=(th-eu.x)*(1-Math.exp(-3*dt));eu.z*=Math.exp(-6*dt);eu.y+=stick.y*.45*M.ky*clamp(V/6,.15,1)*clamp(1.2-V/(M.vs*2),.3,1)*dt;q.setFromEuler(eu);axes(q);
     const press=Math.max(0,1-nl),mu=.05*(P.surface>0?P.surface:1)+.16*(1-tail)*(P.throttle<.3?1:.4)+.3*brake,hs=Math.hypot(vel.x,vel.z);
     vel.addScaledVector(a,dt);
-    if(hs>1e-3){const f=Math.min(hs,mu*G*press*dt)/hs;vel.x-=vel.x*f;vel.z-=vel.z*f;}
+    /* friction takes off at most the speed there is (worked on the speed after the push, so a weak engine still gets rolling) */
+    {const h2=Math.hypot(vel.x,vel.z);if(hs>1e-3||h2>1e-3){const f=Math.min(1,mu*G*press*dt/Math.max(h2,1e-9));vel.x-=vel.x*f;vel.z-=vel.z*f;}}
     t1.set(right.x,0,right.z);if(t1.lengthSq()>1e-6){t1.normalize();vel.addScaledVector(t1,-vel.dot(t1)*(1-Math.exp(-8*dt)));}   /* wheels do not slide sideways */
     if(hs<.4&&P.throttle<.05){vel.x=vel.z=0;}
     const y0=P.pos.y;P.pos.addScaledVector(vel,dt);const gh=groundAt?groundAt(P.pos.x,P.pos.z):-1e9;

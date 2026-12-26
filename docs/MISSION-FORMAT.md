@@ -100,12 +100,32 @@ and strength from the table.
 | `patrol` | fly the route round and round (`loop`) |
 | `attack` | go to `place` and circle it |
 | `intercept` | fight whatever comes within `sight` metres |
-| `escort` | keep station on `unit` |
+| `escort` | keep station on `unit`; `slot: {x, y, z}` the place on it, metres right, up and back (default 60, 40, 60): the later flights of a big formation, stacked up and back |
 | `fly` | `passive: true`: keep to the route and never seek a fight |
+| `bust` | `units: [...]`: go for those balloons (scouts leave balloons alone unless sent for them) |
 
 A game adds its own: a boat game's `speed` (a speed order: `{do: "speed", knots: 7}`), `zigzag`, `dive`, `convoy`
 (a group of ships following a route, `count` of them, escorts with `escort` orders on the leader), `patrol` an area
 (`{do: "patrol", area: "..."}`).
+
+### Balloons
+
+A unit of `kind` `"balloon"` is a kite balloon on its winch cable (`type` `"kite-balloon"`, made in code by
+`flight/balloon.js`): it starts at its `start` (`alt` metres above the ground), never moves or shoots, and burns when
+hit by `rounds` rounds (45 if not said). A `destroy` objective burns it; a `defend` objective keeps it up.
+
+### Generated missions (`levels/missiongen.js`)
+
+The Great War generator writes ordinary missions with a few more fields, which a game may use or leave:
+
+| Field | |
+|---|---|
+| `campaign` | `{date ('1918-06'), label ('June 1918'), nation, side, role, kind, squadron, squadronName, seed, playerType (a roster id), flyable (the player's type has a model), front: {sides, points, name, from} (the level's line that month, in metres), real: {id, name} (the real Western Front's line that month), groups, reported, target, route}` |
+| `campaign.groups` | each group of aircraft: `{id, side, role, type (roster id), name, nation, count, altFt, over: 'ours' | 'theirs' | 'line', units: [the units it is flown as], wanted (if it was thinned to keep the numbers in the air down)}`; `over` is whose side of the line it patrols, from the player's side |
+| `campaign.reported` | groups of types that flew that month but have no model yet: told in the brief, never flown |
+| a unit's `roster` | the roster type's id (`data/ww1-roster.json`); `type` is the plane's id in `flight/planes.js` when we have a model |
+
+See `docs/WW1-ROSTER.md` for the roster, the front and the tuning.
 
 ### Objectives
 
@@ -152,3 +172,6 @@ The missions are `skies/missions/*.json`, listed in `skies/missions/index.json`.
 **Foo fighters** on the menu (WW2 only): Off, On or Often, kept in the game's settings. `skies/index.html?foo=always`
 brings an encounter about 20 s into any WW2 flight (a test; `?fooseed=n` fixes the roll). `node tests/foo.js` tests them.
 `node tests/skies.js` flies both missions headless; `python3 tests/skies_page.py <folder>` flies them in a browser.
+In the WW1 era the menu also has a campaign **Date** and **Side**, and **Generate** adds a quick generated mission for that
+month to the list (free play only: one flight, no career yet); `node tests/missiongen.js` and
+`python3 tests/skies_campaign_page.py <folder>` test them.
