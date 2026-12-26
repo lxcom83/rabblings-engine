@@ -3,7 +3,7 @@ landing, and the intercept flown and won by a script; a phone's buttons. Screens
 
     python3 tests/skies_page.py [folder for screenshots]
 The clock is stopped and the game stepped by hand (RabSkies.step), so it runs the same on a slow software renderer."""
-import functools, http.server, os, sys, threading
+import functools, http.server, os, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,6 +57,20 @@ with sync_playwright() as p:
     pg.click('#era-ww1'); check(planes() == 'Camel,SPAD XIII,Fokker Dr.I,Fokker D.VII,S.E.5a,Bristol F.2b,R.E.8,Albatros D.Va,DFW C.V' and 'Camel' in pg.inner_text('#about'), 'WW1 lists the planes of June 1918 (the D.III had gone): %s' % planes())
     pg.click('#era-ww2'); check(planes().startswith('Spitfire IX') and 'Spitfire' in pg.inner_text('#about'), 'and WW2 brings the later ones back')
     shot(pg, '0-menu')
+    # the markings code is in the repository but not on this page: no script of it, no row for it, and the page is whole without it
+    mk = pg.evaluate("({code: typeof window.RabFlyMarkings, row: !!document.getElementById('markrow'), buttons: document.querySelectorAll('[id^=mark-]').length, scripts: [...document.scripts].filter(s => /markings/.test(s.src)).length, value: RabSkies.markings})")
+    check(mk == {'code': 'undefined', 'row': False, 'buttons': 0, 'scripts': 0, 'value': 'plain'}, 'the markings code is not loaded and has no row on the menu: %s' % mk)
+    pg.evaluate("RabSkies.markings = 'historical'"); check(pg.evaluate('RabSkies.markings') == 'plain', 'and asking for it by script changes nothing')
+    # the heavy bomber: for the free flight only, and its start in the air told as one
+    pg.select_option('#plane', 'lancaster-b1'); about = pg.inner_text('#about')
+    check('in the air over Ashby Field' in about and 'Take off' not in about and 'Lancaster' in about, 'the Lancaster chosen for the free flight: the menu says it starts in the air over the field (%s)' % about)
+    pg.select_option('#mission', '1'); check(planes() == 'Spitfire IX,P-51D,Bf 109G,Fw 190A-8' and pg.input_value('#plane') == 'spitfire-ix', 'the Intercept, a fighter\'s job, does not offer the Lancaster: %s' % planes())
+    pg.select_option('#mission', '0'); check('Lancaster' in planes(), 'the free flight still does'); pg.select_option('#plane', 'spitfire-ix')
+    check('Take off from Ashby Field' in pg.inner_text('#about'), 'and a fighter is still told to take off from Ashby')
+    # Enter is the Fly button: while Fly is disabled it starts nothing
+    pg.evaluate("document.getElementById('fly').disabled = true; document.activeElement && document.activeElement.blur()"); pg.keyboard.press('Enter'); pg.wait_for_timeout(700)
+    check(st(pg)['mode'] == 'menu' and pg.is_visible('#menu'), 'Enter does nothing while Fly is disabled')
+    pg.evaluate("document.getElementById('fly').disabled = false")
 
     # ---------- free flight ----------
     start(pg, 0)
@@ -154,7 +168,11 @@ with sync_playwright() as p:
     # the heavy bomber: its four propellers, twin rudders and three turrets found and moved, its two gunners in the fight
     pg4.click('#menu'); pg4.select_option('#mission', '0'); pg4.click('#era-ww2'); pg4.select_option('#plane', 'lancaster-b1')
     pg4.evaluate('RabSkies.fly()'); pg4.wait_for_function("RabSkies.state().mode === 'fly' && RabSkies.me && RabSkies.me.type === 'lancaster-b1'", timeout=90000)
-    pg4.evaluate('RabSkies.stop()'); pg4.wait_for_timeout(1200); pg4.click('#skbrief button')
+    pg4.evaluate('RabSkies.stop()'); pg4.wait_for_timeout(1200)
+    brief = pg4.inner_text('#skbrief'); s0 = pg4.evaluate("(() => { const S = RabSkies, me = S.me; S.step(1/30, 1, false); return {onGround: me.onGround, alt: me.pos.y - S.world.heightAt(me.pos.x, me.pos.z), gearShown: me.gearShown, gearOn: document.getElementById('gearb').classList.contains('on'), hud: document.getElementById('hud').textContent}; })()")
+    check('in the air over Ashby Field' in brief and 'wheels up' in brief and 'take off' not in brief.lower() and 'on the field' not in brief, 'the Lancaster\'s brief says it starts in the air over the field, with nothing of taking off: %s' % brief.replace('\n', ' / ')[:170])
+    check(not s0['onGround'] and s0['alt'] > 400 and s0['gearShown'] < .05 and not s0['gearOn'] and 'Gear up' in s0['hud'], 'and it does: %d m up, its wheels up from the start' % s0['alt'])
+    pg4.click('#skbrief button')
     w = pg4.evaluate("""(() => { const S = RabSkies, U = S.mine.model.userData, P = U.parts; return {props: ['prop', 'prop2', 'prop3', 'prop4'].filter(k => P[k]).length, discs: [P.disc, P.prop2 && P.prop2.disc, P.prop3 && P.prop3.disc, P.prop4 && P.prop4.disc].filter(Boolean).length,
       rudders: ['rudder', 'rudder2'].filter(k => P[k]).length, turrets: Object.keys(U.turrets).sort().join(), aft: Object.keys(U.turrets).filter(k => U.turrets[k].aft).sort().join(),
       gunners: (S.mine.turrets || []).map(t => t.name).join(), radius: S.mine.radius, span: U.radius * 2, gear: U.gear}; })()""")
@@ -180,6 +198,31 @@ with sync_playwright() as p:
     pg4.evaluate('RabSkies.step(1/30, 300, false)')
     check(pg4.evaluate("RabSkies.fight.planes.every(q => !q.p.crashed && q.p.speed < q.p.vmax * 1.5 && q.p.speed > q.p.vstall)"), 'and all three fly at their own speeds')
     check(not errs4, 'no page errors: %s' % errs4[:5])
+
+    # ---------- a level written as YAML, opened from a file ----------
+    tmp = tempfile.mkdtemp(); n = 40
+    heights = ', '.join(str(round(20 + 15 * ((i % (n + 1)) / n) + 10 * ((i // (n + 1)) / n), 1)) for i in range((n + 1) * (n + 1)))
+    open(os.path.join(tmp, 'meadow.yaml'), 'w').write('\n'.join(['# a level written by hand', 'format: "rabblings-level/1"', 'id: "meadow"', 'name: "The Meadow"', 'era: "ww1"', 'land:', '  size: [%d, %d]' % (n, n), '  cell: 200', '  water: 0',
+        '  heights:', '    encoding: "list"', '    data: [' + heights + ']', '  types:', '    encoding: "rle"', '    data: "%dg"' % (n * n), '']))
+    open(os.path.join(tmp, 'huge.json'), 'w').write('{"format": "rabblings-level/1", "id": "huge", "land": {"size": [40000, 40000], "cell": 100}}')
+    pg5, errs5 = page(900, 520)
+    pg5.set_input_files('#file', os.path.join(tmp, 'huge.json')); pg5.wait_for_function("document.getElementById('msg').textContent.length > 0", timeout=10000)
+    check('the most a level may have is 1024 a side' in pg5.inner_text('#msg') and pg5.evaluate('RabSkies.missions.length') == 2, 'a level file that claims 40,000 cells a side is refused in plain words: ' + pg5.inner_text('#msg'))
+    errs5.clear()   # (the refusal is also written to the console, for whoever made the file)
+    pg5.set_input_files('#file', os.path.join(tmp, 'meadow.yaml')); pg5.wait_for_function('RabSkies.missions.length === 3', timeout=10000)
+    check(pg5.inner_text('#msg') == 'Opened.' and 'The Meadow' in pg5.inner_text('#about'), 'a YAML level is opened as a free flight: ' + pg5.inner_text('#about'))
+    pg5.click('#fly'); pg5.wait_for_function("RabSkies.state().mode === 'fly'", timeout=60000); pg5.evaluate('RabSkies.stop()'); pg5.wait_for_timeout(800); pg5.click('#skbrief button'); pg5.evaluate('RabSkies.step(1/30, 30)')
+    s = st(pg5); check(not s['crashed'] and s['onGround'] is False and pg5.evaluate('RabSkies.world.level.id') == 'meadow', 'and flown, in the air over it')
+    check(not errs5, 'no page errors: %s' % errs5[:5])
+
+    # ---------- a phone held upright: the HUD's lines wrap inside the screen ----------
+    pg3, errs3 = page(360, 640, has_touch=True, is_mobile=True)
+    start(pg3, 0); pg3.click('#skbrief button'); pg3.evaluate('RabSkies.step(1/30, 3)')
+    r = pg3.evaluate("""(() => { const h = document.getElementById('hud'), q = h.getBoundingClientRect(), f = document.getElementById('firebtn').getBoundingClientRect(), t = document.getElementById('thr').getBoundingClientRect(), one = parseFloat(getComputedStyle(h).fontSize) * 1.15;
+      return {left: q.left, right: q.right, top: q.top, width: innerWidth, rows: Math.round(q.height / one), written: h.textContent.split('\\n').length, fireBottom: f.bottom, thrBottom: t.bottom, wider: h.scrollWidth - h.clientWidth}; })()""")
+    check(r['left'] >= 0 and r['right'] <= r['width'] and r['wider'] <= 0 and r['rows'] > r['written'], 'on a phone held upright the HUD\'s long lines wrap inside the screen: %s' % r)
+    check(r['top'] >= r['fireBottom'] - 1 and r['top'] >= r['thrBottom'] - 1 and pg3.is_visible('#firebtn'), 'and Fire and the throttle sit above them')
+    shot(pg3, '11-phone-upright'); check(not errs3, 'no page errors on the upright phone: %s' % errs3[:5])
 
     # ---------- a phone ----------
     pg2, errs2 = page(800, 400, has_touch=True, is_mobile=True)

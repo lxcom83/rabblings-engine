@@ -39,10 +39,10 @@ function about(m){if(!H)return;const $=H.$,e=m&&(m.data.era||'ww2'),ww1=!!m&&((m
   const box=$('campmap');box.innerHTML='';box.hidden=!c;if(c)drawMaps(box,m.data,false);
   /* a side with nothing at all at the front that month (the USA before spring 1918) cannot even be briefed: said shortly, and neither Fly nor Generate is offered */
   const none=ww1&&ready&&!c?absent():'',gen=$('gen');gen.disabled=!!none;gen.title=none||GEN_TITLE;
-  if(ww1&&ready&&!c){const L=flyingNow();if(!L.length){$('about').textContent+=none?' '+none:' Nothing we have a model of was at the front that month: Generate still briefs a mission.';if(m.free){fly.disabled=true;fly.title=none||'None of our planes flew that month: pick a later date';}}}}
+  if(ww1&&ready&&!c){const L=flyingNow();if(!L.length){if(none)$('about').textContent=none;else $('about').textContent+=' Nothing we have a model of was at the front that month: Generate still briefs a mission.';if(m.free){fly.disabled=true;fly.title=none||'None of our planes flew that month: pick a later date';}}}}
 const GEN_TITLE='Make a quick mission for that month, added to the mission list';
 /* '' or, in plain words, that the side chosen had nothing at the front in the month chosen */
-function absent(nat){const k=nat||nation;if(!k||RO.at(k,date).length)return '';const N=RO.nation(k);return (N&&N.name||k)+' had nothing at the front in '+RO.label(date)+'. Pick a later date or another side.';}
+function absent(nat){const k=nat||nation;if(!k||RO.at(k,date).length)return '';const N=RO.nation(k),name=N&&N.name||k;return (/^(USA|US)$/.test(name)?'The ':'')+name+' had nothing at the front in '+RO.label(date)+'. Pick a later date or another side.';}
 async function levelFor(){const u=new URL('levels/vale.json',H.PAGE).href;if(level&&levelUrl===u)return level;level=RabLevel.parse(await (await fetch(u)).text());levelUrl=u;return level;}
 async function generate(over){const $=H.$;if(!ready)return;try{const L=await levelFor(),pl=$('plane').value,plane=PS.get(pl);
     /* the player's nation: the one chosen, or the first that flew this plane that month */

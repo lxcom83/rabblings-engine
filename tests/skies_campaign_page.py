@@ -162,6 +162,29 @@ with sync_playwright() as p:
     shot(pg, '9b-re8-observer-ring-turned'); pg.click('#flybar button:has-text("clouds")')
     check(not errs, 'no page errors: %s' % errs[:5])
 
+    # ---------- what the release review found ----------
+    pg3, errs3 = page(1100, 760); pg3.click('#era-ww1')
+    # a side with nothing at the front that month: said in a plain line, with neither Fly nor Generate offered
+    pg3.select_option('#campside', 'US'); setdate(pg3, '1917-06')
+    about = pg3.inner_text('#about')
+    check(about == 'The USA had nothing at the front in June 1917. Pick a later date or another side.', 'the USA in June 1917: the menu says in plain words that it had nothing at the front (%s)' % about)
+    check(pg3.is_disabled('#fly') and pg3.is_disabled('#gen') and 'nothing at the front' in pg3.get_attribute('#gen', 'title'), 'and neither Fly nor Generate is offered')
+    said = pg3.evaluate("(async () => { await RabSkiesCampaign.generate(); return document.getElementById('msg').textContent; })()")
+    check('RabMissionGen' not in said and 'had nothing at the front in June 1917' in said and pg3.evaluate('RabSkies.missions.length') == 2 and pg3.is_disabled('#fly'), 'Generate asked for all the same (by script) says the same and makes nothing: %s' % said)
+    pg3.evaluate("document.activeElement && document.activeElement.blur()"); pg3.keyboard.press('Enter'); pg3.wait_for_timeout(700)
+    check(pg3.evaluate("RabSkies.state().mode") == 'menu', 'and Enter flies nothing')
+    setdate(pg3, '1918-06'); check(pg3.is_enabled('#gen') and pg3.is_enabled('#fly') and planes(pg3) == 'SPAD XIII', 'by June 1918 the USA flies the SPAD XIII and both buttons are back')
+    # a mission that can be briefed but not flown (no model of its plane): Fly is disabled, and Enter must not fly it
+    pg3.select_option('#campside', 'DE'); setdate(pg3, '1916-03'); pg3.click('#gen'); pg3.wait_for_timeout(600)
+    check(pg3.evaluate("RabSkies.missions.length") == 3 and pg3.is_disabled('#fly') and 'briefed, not flown' in (pg3.get_attribute('#fly', 'title') or ''), 'March 1916: a mission is generated to be briefed, and Fly is disabled for it')
+    pg3.evaluate("document.activeElement && document.activeElement.blur()"); pg3.keyboard.press('Enter'); pg3.wait_for_timeout(1500)
+    check(pg3.evaluate("RabSkies.state().mode") == 'menu' and pg3.is_visible('#menu') and pg3.evaluate('RabSkies.me') is None, 'Enter does not fly a mission whose Fly button is disabled (%s)' % pg3.inner_text('#msg'))
+    # the mission with nothing to win: a German scout in January 1917, asked to defend balloons no Allied scout of ours can come for
+    setdate(pg3, '1917-01'); pg3.select_option('#plane', 'albatros-d3'); pg3.select_option('#camptask', 'balloon-defence'); pg3.click('#gen'); pg3.wait_for_timeout(600)
+    d = pg3.evaluate("(() => { const d = RabSkies.missions[+document.getElementById('mission').value].data; return {kind: d.campaign.kind, win: d.win, must: d.objectives.filter(o => !o.optional).length, flyable: d.campaign.flyable, msg: document.getElementById('msg').textContent}; })()")
+    check(d['kind'] != 'balloon-defence' and len(d['win']) > 0 and d['must'] > 0 and d['flyable'] and 'another was chosen' in d['msg'], 'January 1917, an Albatros D.III, Defence asked for: another task is made, with something to win, and the menu says so (%s)' % d)
+    check(not errs3, 'no page errors: %s' % errs3[:5])
+
     # ---------- a phone ----------
     pg2, errs2 = page(800, 400, has_touch=True, is_mobile=True)
     pg2.tap('#era-ww1'); check(pg2.is_visible('#camprow') and pg2.is_visible('#gen'), 'on a phone the Date and Side rows are there')
