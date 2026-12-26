@@ -39,10 +39,10 @@ def main():
         obs = [o for o in bpy.data.objects if o not in before]
         pts = [o.matrix_world @ v.co for o in obs if o.type == 'MESH' for v in o.data.vertices]
         lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))); hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-        c = (lo+hi)/2; size = max(hi.x-lo.x, hi.y-lo.y); row = []
+        c = (lo+hi)/2; size = max(hi.x-lo.x, hi.y-lo.y); row = []; far = max(size, (hi.z-lo.z)*1.8)   # a tall craft (an airship) seen whole
         for k, view in enumerate(views):
-            if view == 'quarter': cam.data.type = 'PERSP'; cam.data.lens = 55; look(cam, c + Vector((size*.95, size*1.25, size*.55)), c)
-            elif view == 'rear': cam.data.type = 'PERSP'; cam.data.lens = 55; look(cam, c + Vector((-size*.95, -size*1.15, size*.45)), c)
+            if view == 'quarter': cam.data.type = 'PERSP'; cam.data.lens = 55; look(cam, c + Vector((far*.95, far*1.25, far*.55)), c)
+            elif view == 'rear': cam.data.type = 'PERSP'; cam.data.lens = 55; look(cam, c + Vector((-far*.95, -far*1.15, far*.45)), c)
             elif view == 'side': cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(size, (hi.z-lo.z)/.62)*1.08; look(cam, c + Vector((40, 0, 0)), c)
             elif view == 'front': cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(hi.x-lo.x, (hi.z-lo.z)/.62)*1.12; look(cam, c + Vector((0, 40, 0)), c)
             else: cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(hi.x-lo.x, (hi.y-lo.y)/.62)*1.12; cam.location = c + Vector((0, 0, 40)); cam.rotation_euler = (0, 0, 0)   # nose up the page

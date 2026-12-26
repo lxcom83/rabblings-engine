@@ -120,13 +120,13 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     const groundAt=(x,z)=>world.groundAt(x,z);
     fight=RabFlyFight.create(THREE,scene,{heightAt:world.heightAt});
     me=flier(pu.type);me.pos=new THREE.Vector3();me.quat=new THREE.Quaternion();const g0=models[pu.type+'|'+pu.side];
-    mine=fight.addPlane(me,{side:pu.side,name:me.info.short||'you',model:g0,guns:me.info.guns,hp:me.info.hp,gunner:me.info.gunner,skill:.55});mine.ownStep=true;
+    mine=fight.addPlane(me,{side:pu.side,name:me.info.short||'you',model:g0,guns:me.info.guns,hp:me.info.hp,gunner:me.info.gunner||me.info.gunners,radius:me.info.radius,skill:.55});mine.ownStep=true;
     if(me.info.eye)eye.fromArray(me.info.eye);else eye.set(0,.95,.25);planes.push({e:mine,g:g0});scene.add(g0);
     me.model.gear=Math.max(1,g0.userData.gear);if(g0.userData.tail>4&&g0.userData.tail<20)me.model.ga=g0.userData.tail*Math.PI/180;
     const spawn=(u,i,at)=>{if(u.kind==='balloon')return CAMP.balloon(u,at,{THREE,scene,fight,heightAt:world.heightAt});   /* a kite balloon: skcampaign.js */
       const ty=(u.types||[u.type])[i%(u.types||[u.type]).length],p=flier(ty);p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||Math.max(110,p.vstall*2.2),p.vmax*.85);p.throttle=.85;   /* none starts faster than it can fly */
       const T0=tpl.get((RabFlyPlanes.get(ty)||RabFlyPlanes.list[0]).model),g=RabFlyModel.make(THREE,T0.t,{tint:T0.stand&&u.side!=='blue'?0xd8c49a:null});
-      scene.add(g);const e=fight.addPlane(p,{side:u.side,model:g,ai:true,name:p.info.short||ty,skill:u.skill,guns:p.info.guns,hp:p.info.hp,gunner:p.info.gunner});planes.push({e,g});return e;};
+      scene.add(g);const e=fight.addPlane(p,{side:u.side,model:g,ai:true,name:p.info.short||ty,skill:u.skill,guns:p.info.guns,hp:p.info.hp,gunner:p.info.gunner||p.info.gunners,radius:p.info.radius});planes.push({e,g});return e;};
     mission=RabFlySortie.start({THREE,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:world.heightAt,ui:UI,targets:world.targets,
       foo:{player:fooPick,test:URLQ.get('foo'),seed:URLQ.get('fooseed')==null?undefined:URLQ.get('fooseed'),sky:()=>SKY.get()},
       onBlast:p=>world.blast(p,{radius:20,crater:6.5}),damage:()=>{const d=world.damage();if(M.damage==='carry')carried(L,d);return d;}});
@@ -167,7 +167,8 @@ function flyStep(dt){if(!me)return;
   if(fight)for(const q of fight.planes)if(q.p.crashed&&!crashedSeen.has(q)){crashedSeen.add(q);crashed(q);}
   for(const P of planes){const e=P.e,p=e.p,g=P.g;if(!g)continue;g.position.copy(p.pos);g.quaternion.copy(p.quat);const inp=e===mine?lastInput:p.lastInput||{};
     let gun=null;if(e.rear&&e.mind.track&&!e.dead){tmp.copy(e.mind.track).applyQuaternion(tq.copy(p.quat).invert());gun=[tmp.x,tmp.y,tmp.z];}   /* the gunner's aim, in the plane's own frame */
-    RabFlyModel.pose(g,{roll:inp.roll,pitch:inp.pitch,yaw:inp.yaw,throttle:e===mine?me.power:p.power,gear:e===mine?gear:0,flaps:e===mine?flaps:0,dt:paused?0:dt,running:!e.dead&&!p.crashed,gun});}
+    let turrets=null;if(e.turrets&&!e.dead){turrets={};for(const T of e.turrets)if(T.track){tmp.copy(T.track).applyQuaternion(tq.copy(p.quat).invert());turrets[T.name]=[tmp.x,tmp.y,tmp.z];}}   /* a bomber's turrets, each to its own gunner's aim */
+    RabFlyModel.pose(g,{roll:inp.roll,pitch:inp.pitch,yaw:inp.yaw,throttle:e===mine?me.power:p.power,gear:e===mine?gear:0,flaps:e===mine?flaps:0,dt:paused?0:dt,running:!e.dead&&!p.crashed,gun,turrets});}
   CAMP.step(paused?0:dt);
   /* from the seat a turning propeller is only its blur, as the eye sees it */
   const pp=mine.model&&mine.model.userData.parts.prop;if(pp)pp.node.visible=!(view==='cockpit'&&me.power>.25&&!me.crashed);

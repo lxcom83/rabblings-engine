@@ -22,32 +22,42 @@ The engine's rules, as for the planes:
   - two materials: the paint (one 2048 picture) and the crystal (pale, cloudy, a faint cold glow: emissive)
   - no Draco compression; nothing double-sided
 The markings are angular rune marks of our own invention (never real runes or letters), painted on the hull's iron plates.
-Scale: a goblin is about a metre; the ship is about fourteen goblins long.
+Scale: a goblin is about a metre; the ship is about fifteen goblins long, ram and all.
 """
 import bpy, bmesh, math, os, sys, random
 from mathutils import Vector, Matrix
 
 # ------------------------------------------------------------------ the ship
 DWARF_ZEPPELIN = {
-    'slug': 'dwarf-zeppelin', 'name': 'Dwarf zeppelin', 'length': 14.0, 'seed': 1312,
-    # the gasbag: an egg of stitched hide, blunt at both ends; y from tail to nose, its middle 'z' above the deck line
-    'bag': {'y0': -6.9, 'y1': 6.9, 'r': 2.92, 'z': 5.85, 'blunt': 2.25, 'nose': .06},
+    'slug': 'dwarf-zeppelin', 'name': 'Dwarf zeppelin', 'length': 14.6, 'seed': 1312,
+    # the gasbag: a fat egg of stitched hide; y from tail to nose, its middle 'z' above the deck line, fullest at 'full'
+    # (aft of the middle), the tail blunter ('blunt') than the nose ('nose'): the higher, the blunter
+    'bag': {'y0': -6.85, 'y1': 6.75, 'r': 3.22, 'z': 6.22, 'full': -.75, 'blunt': 2.75, 'nose': 2.25},
     # the chain net: rings round it at these y, 'lines' chains along it from end to end, an iron boss at each end
     'net': {'rings': [-5.55, -4.25, -2.75, -1.15, .85, 3.0, 4.95, 6.2], 'lines': 8, 'link': .30, 'boss': .42},
     # the gondola: a boat's hull of timber and iron; stern (transom) to stem, half-beam, keel and gunwale heights, the deck
-    'hull': {'stern': -5.25, 'bow': 5.85, 'beam': 1.82, 'keel': -1.72, 'rocker_aft': .55, 'rocker_fwd': 1.0,
-             'gunwale': .62, 'bow_rise': 1.0, 'deck': .18, 'wall': .12,
-             'bands': [-4.55, -3.05, -1.45, .15, 1.75, 3.15]},
-    # the iron ram over the prow: its side outline (y, z), jagged along the top
-    'ram': [(3.55, .95), (4.35, 1.62), (4.75, 1.30), (4.95, 1.42), (5.35, .78), (5.55, .86), (5.95, .18), (6.10, .26),
-            (6.55, -.52), (6.68, -.42), (7.05, -1.42), (6.35, -1.52), (5.60, -1.20), (4.70, -1.30), (3.55, -1.32)],
+    # 'rocker': how far the keel sweeps up to the stern and to the stem (a round belly between); iron bands round it at 'bands',
+    # iron plates over the bow from 'plates' forward
+    'hull': {'stern': -5.25, 'bow': 5.85, 'beam': 1.86, 'keel': -1.72, 'rocker_aft': 1.62, 'rocker_fwd': 1.22,
+             'gunwale': .62, 'bow_rise': .24, 'stern_rise': .12, 'deck': .18, 'wall': .12,
+             'bands': [-4.45, -3.05, -1.55, -.05, 1.45], 'plates': 2.80},
+    # the raised bulwark round the bow: from this y, so high at its after end and at the stem, leaning out, its after edge raked
+    'bulwark': {'from': 3.30, 'h0': .58, 'h1': 1.02, 'flare': .16, 'rake': .32},
+    # the iron ram: a torn blade on the stem, sweeping forward and down. Its side outline (y, z) from the top of the stem
+    # round by the upper horn, the hollow leading edge and the point low and ahead, back under the forefoot to the keel;
+    # every edge torn ('jag': how deep the tears), 'root' and 'edge' its half-thickness at the stem and at the point
+    'ram': {'outline': [(5.50, 1.05), (6.15, 1.22), (6.86, 1.10), (6.84, .66), (6.70, .30), (6.80, -.10), (6.62, -.42),
+                        (6.98, -.78), (7.36, -1.16), (7.80, -1.62), (7.10, -1.58), (6.50, -1.76), (6.12, -1.46),
+                        (5.60, -1.72), (5.05, -1.60), (4.55, -1.76), (4.05, -1.32), (4.60, -.60)],
+            'hidden': (0, 16, 17), 'jag': .085, 'root': .11, 'edge': .025},
     # the crystal engine at the stern: an iron cage on the deck, the crystal in it
     'cage': {'y': -3.95, 'r': 1.0, 'h': 2.75, 'bars': 8, 'rings': [.12, .45, .78]},
     'crystal': {'h': 1.75, 'r': .52, 'z': .30},
     # the paddle-wheel on its shaft aft of the transom; vanes of riveted iron, pitched a little like a crude airscrew
-    'paddle': {'y': -6.15, 'z': .47, 'r': 1.95, 'hub': .26, 'vanes': 8, 'vane_from': .62, 'vane_w': .62, 'pitch': 24},
+    # (broad boards, wider at the tip, turned well round so they show from the side)
+    'paddle': {'y': -6.22, 'z': .47, 'r': 1.98, 'hub': .28, 'vanes': 8, 'vane_from': .50, 'vane_w': .68, 'tip_w': 1.14, 'pitch': 56},
     # the steering board under the stern
-    'rudder': {'y': -4.55, 'top': -1.28, 'bottom': -2.45, 'chord': .80},
+    'rudder': {'y': -4.40, 'top': -.98, 'bottom': -2.20, 'chord': .80},
     # the Arc throwers on pintles at the gunwales: (side, y), resting turned out (degrees from dead ahead) and level
     'arcs': [{'name': 'arc_l', 'side': -1, 'y': -.85, 'rest': 55}, {'name': 'arc_r', 'side': 1, 'y': 2.30, 'rest': 40}],
     # timber struts and hanging chains from the gasbag down to the gondola: y on the deck, y on the bag
@@ -56,28 +66,64 @@ DWARF_ZEPPELIN = {
     # the crew: (x, y, facing degrees, height); three Dwarfs, one at the engine and one behind each thrower
     'crew': [(.55, -2.55, 180, 1.42), (-.95, -.30, 300, 1.38), (1.05, 2.85, 60, 1.45)],
     # paint, sRGB 0..255
-    'paint': {'hides': [(146, 124, 100), (126, 104, 84), (164, 144, 116), (112, 92, 74), (138, 112, 88), (156, 134, 106),
-                        (146, 112, 88), (134, 124, 112), (120, 110, 96), (150, 140, 124)],
+    'paint': {'hides': [(146, 124, 100), (126, 104, 84), (164, 144, 116), (122, 100, 80), (138, 112, 88), (156, 134, 106),
+                        (146, 112, 88), (142, 126, 104), (128, 112, 92), (158, 142, 118)],
               'stitch': (52, 38, 28), 'wood': (112, 80, 52), 'wood2': (92, 64, 42), 'deck': (124, 92, 60),
               'iron': (74, 72, 70), 'iron_dark': (46, 45, 45), 'rivet': (120, 116, 110), 'rune': (176, 178, 172)},
 }
 
 # ------------------------------------------------------------------ shapes
 def bag_r(S, y):
-    """the gasbag's radius at y: a superellipse, so the ends are blunt, the nose a little fuller"""
-    B = S['bag']; L = (B['y1']-B['y0'])/2; m = (B['y1']+B['y0'])/2; t = (y-m)/L
-    p = B['blunt'] + (B['nose'] if t > 0 else 0)*2
-    return B['r']*max(0.0, 1-abs(t)**p)**(1/p)
+    """the gasbag's radius at y: an egg, two superellipses meeting at its fullest point, the tail the blunter"""
+    B = S['bag']; m = B['full']
+    t, p = ((m-y)/(m-B['y0']), B['blunt']) if y < m else ((y-m)/(B['y1']-m), B['nose'])
+    return B['r']*max(0.0, 1-min(1.0, t)**p)**(1/p)
 
 def hull_at(S, y):
     """the gondola's section at y: (half-beam, keel z, gunwale z)"""
     H = S['hull']; m = (H['stern']+H['bow'])/2; L = (H['bow']-H['stern'])/2; t = max(-1.0, min(1.0, (y-m)/L))
-    if t < 0: w = H['beam']*(1 - .32*(-t)**2.6); k = H['keel'] + H['rocker_aft']*(-t)**2.4
-    else: w = H['beam']*max(0.0, 1 - t**2.3)**.55; k = H['keel'] + H['rocker_fwd']*t**2.0
-    s = max(0.0, min(1.0, (t-.42)/.58)); g = H['gunwale'] + H['bow_rise']*s*s*(3-2*s)
+    if t < 0: w = H['beam']*(1 - .36*(-t)**3.0); k = H['keel'] + H['rocker_aft']*(-t)**3.6    # a round tuck up to a small transom
+    else: w = H['beam']*max(0.0, 1 - t**2.3)**.55; k = H['keel'] + H['rocker_fwd']*t**2.6
+    g = H['gunwale'] + H['bow_rise']*smooth((t-.45)/.55) + H['stern_rise']*smooth((-t-.55)/.45)
     return w, k, g
 
-HX, HZ = .80, 1.35                                       # the hull's section: how full its bilge, how deep its V
+HX, HZ = .74, 1.18                                       # the hull's section: how full its bilge, how deep its V
+
+def hull_pt(S, y, a):
+    """a point of the hull's skin at y: a from -pi/2 (the port gunwale) by 0 (the keel) to pi/2 (starboard)"""
+    w, k, g = hull_at(S, y)
+    return Vector((w*math.copysign(abs(math.sin(a))**HX, a), y, k + (g-k)*(1 - abs(math.cos(a))**HZ)))
+
+def girth(S, y, n=12):
+    """metres round the hull's skin from the keel to a gunwale, at y"""
+    P = [hull_pt(S, y, math.pi/2*i/n) for i in range(n+1)]; return sum((b-a).length for a, b in zip(P, P[1:]))
+
+GB, VMAX = 2.0, 1.6                                      # above the gunwale the skin's picture goes on: GB metres a unit, to VMAX
+def skin_v(S, y, z):
+    """where a point of the hull's side falls up the skin's picture: 0 the keel, 1 the gunwale (even steps round the bilge),
+    above that the bulwark"""
+    w, k, g = hull_at(S, y)
+    if z >= g: return 1 + (z-g)/GB
+    f = max(0.0, (z-k)/(g-k)); return math.acos(max(0.0, min(1.0, (1-f)**(1/HZ))))/(math.pi/2)
+
+def bulwark_h(S, y):
+    """the bow bulwark's height above the gunwale at y"""
+    Bw = S['bulwark']; H = S['hull']
+    if y <= Bw['from']: return 0.0
+    h = Bw['h0'] + (Bw['h1']-Bw['h0'])*(y-Bw['from'])/(H['bow']-Bw['from']); return h*min(1.0, .04 + (y-Bw['from'])/Bw['rake'])
+
+def ram_outline(S):
+    """the ram's side outline with its edges torn: each stretch cut into short pieces, pushed in and out, a deep bite here and there"""
+    Rm = S['ram']; K = Rm['outline']; rnd = random.Random(S['seed']+77); out = []; n = len(K); hid = Rm['hidden']
+    for i in range(n):
+        a = Vector(K[i]); b = Vector(K[(i+1) % n]); d = b-a; L = d.length; nrm = Vector((d.y, -d.x)).normalized()
+        out.append(tuple(a))
+        if i in hid or L < .2: continue                       # the stretches inside the hull stay straight
+        m = max(1, int(L/.16))
+        for j in range(1, m):
+            off = (rnd.random()*2-1)*Rm['jag'] + (Rm['jag']*2.4 if rnd.random() < .16 else 0)      # nrm points into the blade
+            out.append(tuple(a + d*((j + (rnd.random()-.5)*.5)/m) + nrm*off))
+    return out
 
 def hull_x(S, y, z):
     """the hull's half-width at height z, at y (0 below the keel)"""
@@ -162,11 +208,15 @@ def g_sphere(G, c, r, seg, rings, mode, mat=0, sz=1.0, top=0.0):
     G.add_bm(bm, mode, mat)
 
 def g_prism(G, outline, half_t, mode, mat=0):
-    """a solid from a side outline [(y, z)], half_t(y) thick each side of x = 0 (the ram)"""
+    """a solid from a side outline [(y, z)], half_t(y) thick each side of x = 0 (the ram); the outline may be hollowed and torn,
+    so its two faces are cut into triangles here, by the outline itself"""
+    from mathutils.geometry import tessellate_polygon
     bm = bmesh.new(); L = [bm.verts.new((-half_t(y), y, z)) for y, z in outline]; R = [bm.verts.new((half_t(y), y, z)) for y, z in outline]
-    bm.faces.new(L); bm.faces.new(list(reversed(R))); n = len(outline)
+    n = len(outline)
+    for a, b, c in tessellate_polygon([[Vector((0, y, z)) for y, z in outline]]):
+        try: bm.faces.new((L[a], L[b], L[c])); bm.faces.new((R[c], R[b], R[a]))
+        except ValueError: pass
     for i in range(n): bm.faces.new((L[i], L[(i+1) % n], R[(i+1) % n], R[i]))
-    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); G.add_bm(bm, mode, mat)
 
 # ------------------------------------------------------------------ chains
@@ -205,7 +255,9 @@ def chain_links(G, pts, nrm, link, far, mode=('sw', 'chain')):
 SZ = 2048
 SW = {k: (.5 + .0625*(i % 8) + .03125, .03125 + .0625*(i // 8)) for i, k in enumerate(
     ['iron', 'iron_dark', 'chain', 'wood', 'timber', 'skin', 'beard', 'beard2', 'cloth', 'leather', 'steel', 'brass', 'plate', 'black', 'rope', 'deckwood'])}
-SIDE = {'y0': -6.0, 'y1': 7.2, 'z0': -2.7, 'z1': 2.0}
+SIDE = {'y0': -6.0, 'y1': 8.0, 'z0': -2.7, 'z1': 2.0}     # the hull's sides: y along; up, the skin from keel to gunwale and on (skin_v)
+RAM_Y0 = 5.95                                             # forward of this the same strips hold the ram's blade, seen flat from the side
+VANE = {'y0': -5.85, 'y1': -3.75, 'v0': 1.10, 'v1': 1.56}  # a paddle vane's board, in the spare corner over the stern
 DECK = {'y0': -6.0, 'y1': 7.2, 'x': 2.4}
 
 def uv_of(S, mode, p, n, c):
@@ -216,17 +268,25 @@ def uv_of(S, mode, p, n, c):
             w, k, g = hull_at(S, c.y); inner = max(.01, w - S['hull']['wall'])
             if abs(c.x) < inner + .02 and c.z > S['hull']['deck'] - .05 and n.y > -.7 and n.x*c.x <= 0: return SW['deckwood']
             if n.y < -.7 and c.y < S['hull']['stern'] + .05: return SW['timber']
-            mode = 'side'
+            mode = 'skin'
+    if mode == 'bulwark':                                      # its inside plain timber, its outside and top on the skin's picture
+        if n.z < .6 and n.x*(1 if c.x > 0 else -1) + n.y < 0: return SW['timber']
+        mode = 'skin'
+    if isinstance(mode, tuple) and mode[0] == 'vane':          # a paddle vane: along it, across it
+        _, hub, rad, ax, r0, r1, hw = mode; d = p - hub; a = (d.dot(rad) - r0)/(r1-r0); b = .5 + .5*d.dot(ax)/hw
+        y = VANE['y0'] + (VANE['y1']-VANE['y0'])*(.03 + .94*min(1, max(0, a))); v = VANE['v0'] + (VANE['v1']-VANE['v0'])*(.04 + .92*min(1, max(0, b)))
+        return ((y - SIDE['y0'])/(SIDE['y1']-SIDE['y0']), .3125 + .1875*v/VMAX)
     if mode == 'bag':
         B = S['bag']; u = (p.y - B['y0'])/(B['y1']-B['y0'])
         a = math.atan2(p.x, p.z - B['z']); ac = math.atan2(c.x, c.z - B['z'])
         if a - ac > math.pi: a -= 2*math.pi
         if ac - a > math.pi: a += 2*math.pi
         return (min(1, max(0, u)), .5 + .5*((a + math.pi)/(2*math.pi)))
-    if mode == 'side':
-        port = c.x < 0; f = (p.y - SIDE['y0'])/(SIDE['y1']-SIDE['y0']); u = 1-f if port else f
-        v = (p.z - SIDE['z0'])/(SIDE['z1']-SIDE['z0'])
-        return (u, (.125 if port else .3125) + .1875*min(1, max(0, v)))
+    if mode in ('skin', 'ram'):
+        port = c.x < 0; y = max(p.y, RAM_Y0 + .02) if mode == 'ram' else min(p.y, RAM_Y0 - .03)
+        f = (y - SIDE['y0'])/(SIDE['y1']-SIDE['y0']); u = 1-f if port else f
+        v = (p.z - SIDE['z0'])/(SIDE['z1']-SIDE['z0']) if mode == 'ram' else skin_v(S, p.y, p.z)/VMAX
+        return (u, (.125 if port else .3125) + .1875*min(.995, max(.005, v)))
     if mode == 'deck':
         return ((p.y - DECK['y0'])/(DECK['y1']-DECK['y0'])*.5, .0625 + p.x/DECK['x']*.0625*.98)
     raise ValueError(mode)
@@ -276,50 +336,46 @@ def build(S, far=False, coll=None):
         pts = []
         no = 9 if far else 15
         for i in range(no):                                   # starboard gunwale, down round the bottom, up to port
-            s = 1 - 2*i/(no-1); a = s*math.pi/2
-            x = w*math.copysign(abs(math.sin(a))**HX, a); z = k + (g-k)*(1 - abs(math.cos(a))**HZ)
-            pts.append((x, y, z))
+            pts.append(tuple(hull_pt(S, y, (1 - 2*i/(no-1))*math.pi/2)))
         pts += [(-wi, y, g), (-wi, y, dk)] + [(-wi + 2*wi*q/4, y, dk) for q in range(1, 4)] + [(wi, y, dk), (wi, y, g)]
         return pts
     hy = [H['stern'] + (H['bow']-H['stern'])*i/((14 if far else 34)-1) for i in range(14 if far else 34)]
     hy = hy[:-1] + [H['bow'] - .12, H['bow']]
     body.add_bm(bm_loft([section(y) for y in hy], True), 'hull')
-    # iron bands round the hull, standing proud of it
-    for by in H['bands']:
-        rings = []
-        for y in (by - .10, by + .10):
+    # iron bands wrapping round the hull's curve from gunwale to gunwale, standing proud of it; the bow's plates the same, wider
+    def band(ys_, proud):
+        rings = []; no = 9 if far else 15
+        for y in ys_:
             w, k, g = hull_at(S, y); outer = []; inner = []
-            for i in range(9 if far else 15):
-                s = 1 - 2*i/((9 if far else 15)-1); a = s*math.pi/2
-                x = w*math.copysign(abs(math.sin(a))**HX, a); z = k + (g-k)*(1 - abs(math.cos(a))**HZ)
-                nn = Vector((x/w if w else 0, 0, (z-g)/(g-k+1e-6))); nn = nn.normalized() if nn.length else Vector((0, 0, -1))
-                outer.append(Vector((x, y, z)) + nn*.035); inner.append(Vector((x, y, z)) - nn*.01)
+            for i in range(no):
+                a = (1 - 2*i/(no-1))*math.pi/2; pt = hull_pt(S, y, a)
+                nn = Vector((pt.x/w if w > .02 else math.copysign(1, a), 0, (pt.z-g)/(g-k+1e-6))); nn = nn.normalized() if nn.length else Vector((0, 0, -1))
+                outer.append(pt + nn*proud); inner.append(pt - nn*.01)
             rings.append(outer + list(reversed(inner)))
-        body.add_bm(bm_loft(rings, True), 'side')
+        body.add_bm(bm_loft(rings, True), 'skin')
+    for by in H['bands']: band((by - .13, by + .13), .05)
+    np_ = 5 if far else 11; band([H['plates'] + (H['bow'] - .04 - H['plates'])*i/(np_-1) for i in range(np_)], .045)
+    # the raised bulwark round the bow, leaning out, an iron rail along its top
+    Bw = S['bulwark']; by_ = [Bw['from'], Bw['from'] + Bw['rake']] + [Bw['from'] + Bw['rake'] + (H['bow'] - Bw['from'] - Bw['rake'])*i/(5 if far else 10) for i in range(1, (5 if far else 10)+1)]
+    for sg in (1, -1):
+        loops = []; rail = []
+        for y in by_:
+            w, k, g = hull_at(S, y); h = bulwark_h(S, y); lean = Bw['flare']*h/Bw['h1']; xo = w + .03; xi = max(.012, w - H['wall'])
+            loops.append([(sg*xo, y, g - .08), (sg*(xo + lean), y, g + h), (sg*(xi + lean), y, g + h), (sg*xi, y, g - .08)])
+            rail.append(Vector((sg*(xo + lean - .02), y, g + h)))
+        body.add_bm(bm_loft(loops, True), 'bulwark'); g_tube(body, rail, .06, 4 if far else 6, ('sw', 'iron_dark'))
     # an iron rail along each gunwale
     for sg in (1, -1):
-        pts = [Vector((sg*(hull_at(S, y)[0] + .02), y, hull_at(S, y)[2] - .03)) for y in hy[:-2]]
-        g_tube(body, pts, .055, 4 if far else 6, ('sw', 'iron_dark'))
-    # the ram over the prow
-    # the iron ram over the prow: plates hugging the hull down to the keel and on past the stem as a blade, its top edge jagged
-    R_ = S['ram']; tip = max(range(len(R_)), key=lambda i: R_[i][0]); topE = R_[:tip+1]; botE = list(reversed(R_[tip:]))
-    def edge(E, y):
-        for (y0, z0), (y1, z1) in zip(E, E[1:]):
-            if y0 <= y <= y1: return z0 + (z1-z0)*(y-y0)/max(1e-6, y1-y0)
-        return E[-1][1] if y > E[-1][0] else E[0][1]
-    ys_ = sorted({p[0] for p in topE} | {p[0] - .015 for p in topE[1:]} | {y for y in [R_[0][0] + .2*i for i in range(30)] if y < R_[tip][0]})
-    ys_ = [y for y in ys_ if R_[0][0] <= y <= R_[tip][0]]
-    loops = []
-    for y in ys_:
-        zt, zb = edge(topE, y), edge(botE, y); nz = 9; L_ = []; Rr = []
-        for i in range(nz):
-            z = zt + (zb - zt)*i/(nz-1); x = max(.035, hull_x(S, y, z) + .06) if y < R_[tip][0] - .02 else .02
-            Rr.append((x, y, z)); L_.append((-x, y, z))
-        loops.append(Rr + list(reversed(L_)))
-    body.add_bm(bm_loft(loops, True), 'side')
-    # a keel board along the bottom
-    kpts = [Vector((0, y, hull_at(S, y)[1] - .05)) for y in hy[1:-2]]
-    g_tube(body, kpts, .09, 4, ('sw', 'iron_dark'))
+        pts = [Vector((sg*(hull_at(S, y)[0] + .02), y, hull_at(S, y)[2] - .03)) for y in hy[:-2] if y < Bw['from'] + .3]
+        g_tube(body, pts, .065, 4 if far else 6, ('sw', 'iron_dark'))
+    # the iron ram: a torn blade on the stem, thick at its root and thin at its point
+    Rm = S['ram']; RO = ram_outline(S) if not far else [tuple(q) for q in Rm['outline']]; y_tip = max(q[0] for q in RO)
+    g_prism(body, RO, lambda y: Rm['edge'] + (Rm['root'] - Rm['edge'])*smooth((y_tip - y)/(y_tip - H['bow'] + .3)), 'ram')
+    # the keel: a timber on edge along the bottom, up to the transom and to the forefoot
+    kl = []
+    for y in hy[:-2]:
+        k = hull_at(S, y)[1]; kl.append([(-.09, y, k + .05), (.09, y, k + .05), (.07, y, k - .20), (-.07, y, k - .20)])
+    body.add_bm(bm_loft(kl, True), ('sw', 'timber'))
     # --- the crystal engine's cage on the deck at the stern, and its plinth
     C = S['cage']; cz = H['deck']; cy = C['y']
     prof = [(0.0, .80), (.10, .92), (.30, 1.0), (.62, .98), (.82, .78), (.95, .40), (1.0, .10)]
@@ -374,12 +430,12 @@ def build(S, far=False, coll=None):
         a = 2*math.pi*i/P['vanes']; rad = Vector((math.sin(a), 0, math.cos(a))); tan = Vector((math.cos(a), 0, -math.sin(a)))
         g_cyl(pw, hub + rad*P['hub']*.8, hub + rad*(P['r'] - .05), .06, 6, ('sw', 'iron'))
         ph = math.radians(P['pitch']); ax = Vector((0, 1, 0))*math.cos(ph) + tan*math.sin(ph)
-        r0, r1, hw = P['vane_from'], P['r'], P['vane_w']/2
-        corners = [hub + rad*r0 - ax*hw, hub + rad*r1 - ax*hw*1.05, hub + rad*r1 + ax*hw*1.05, hub + rad*r0 + ax*hw]
-        g_plate(pw, *corners, .05, ('sw', 'plate'))
+        r0, r1, hw, tw = P['vane_from'], P['r'], P['vane_w']/2, P['tip_w']/2                 # a broad iron board, wider at its tip
+        corners = [hub + rad*r0 - ax*hw, hub + rad*r1 - ax*tw, hub + rad*r1 + ax*tw, hub + rad*r0 + ax*hw]
+        g_plate(pw, *corners, .06, ('vane', hub, rad, ax, r0, r1, tw))
         if not far:                                            # a riveted strap across each vane
-            for f in (.35, .8):
-                cc = hub + rad*(r0 + (r1-r0)*f); g_box(pw, cc, (.05, P['vane_w']*1.05, .07), ('sw', 'iron_dark'), rot=Matrix((tan, ax, rad)).transposed())
+            for f in (.30, .82):
+                cc = hub + rad*(r0 + (r1-r0)*f); g_box(pw, cc, (.085, (P['vane_w'] + (P['tip_w']-P['vane_w'])*f)*1.04, .08), ('sw', 'iron_dark'), rot=Matrix((ax.cross(rad).normalized(), ax, rad)).transposed())
     parts['paddle'] = pw
     # --- the steering board under the stern
     Ru = S['rudder']; rg = Geo(); top, bot = Ru['top'], Ru['bottom']; rudder_hinge = Vector((0, Ru['y'], top))
@@ -546,52 +602,96 @@ def paint(S):
     blk[seam | stitch] = _col(P['stitch'])
     blk *= (1 - .10*np.clip((np.abs(Y - C/2)/(C/2)), 0, 1)**3)[..., None]     # the underside a shade darker (v = .5 is the top)
     put(0, .5, blk)
-    # --- the hull's sides, starboard then port: strakes, butt joints, iron bands with rivets, the bow's iron plates, runes
+    # --- the hull's sides, starboard then port, laid out round the skin (keel at the bottom of the strip, gunwale at 1, the bow
+    # bulwark above): strakes that sweep up with the hull to stern and stem, butt joints, iron bands with rivets, the bow's
+    # iron plates, runes; in the spare corners a paddle vane's board and, forward of the stem, the ram's blade seen flat
+    Bw = S['bulwark']; RO = ram_outline(S)
     def side(port):
         rows = int(SZ*.1875); us = (np.arange(SZ)+.5)/SZ; vs = (np.arange(rows)+.5)/rows
         f = (1 - us) if port else us
-        Yy, Zz = np.meshgrid(SIDE['y0'] + f*(SIDE['y1']-SIDE['y0']), SIDE['z0'] + vs*(SIDE['z1']-SIDE['z0']))
-        strake = np.floor((Zz + 3)/.27); off = np.mod(strake*1.7, 2.4)
+        Yy, Vv = np.meshgrid(SIDE['y0'] + f*(SIDE['y1']-SIDE['y0']), vs*VMAX)
+        Gg = np.array([girth(S, y) for y in Yy[0]], np.float32)[None, :]; Mm = Vv*Gg          # metres round the skin from the keel
+        hb = np.array([bulwark_h(S, y) for y in Yy[0]], np.float32)[None, :]
+        NS = 9; strake = np.floor(Vv*NS); off = np.mod(strake*1.7, 2.4)
         butt = np.floor((Yy + off)/2.4); tone = np.mod(np.sin(strake*12.9 + butt*78.2 + seed)*43758.5, 1.0)
-        wood = _col(P['wood'])*(.86 + .22*tone)[..., None]
-        grain = np.sin(Yy*7 + 3*np.sin(Zz*40 + Yy*.6) + strake*3)*.05
+        wood = _col(P['wood'])*(.84 + .26*tone)[..., None]
+        grain = np.sin(Yy*7 + 3*np.sin(Vv*150 + Yy*.6) + strake*3)*.05
         wood *= (1 + grain + .05*_noise(rows, SZ, 12, 120, seed+5 + port))[..., None]
-        wood[np.abs(np.mod((Zz + 3)/.27, 1) - .5) > .46] *= .55              # the seams between strakes
+        wood[np.abs(np.mod(Vv*NS, 1) - .5) > .43] *= .50                    # the seams between strakes
         wood[np.abs(np.mod((Yy + off)/2.4, 1) - .5) > .497] *= .6            # butt joints
+        nail = (np.abs(np.mod((Yy + off)/2.4, 1) - .5) > .47) & (np.abs(np.mod(Vv*NS, 1) - .5) < .12); wood[nail] *= .55
         blk = wood.astype(np.float32)
-        kz = np.vectorize(lambda y: hull_at(S, y)[1])(Yy[0]); gz = np.vectorize(lambda y: hull_at(S, y)[2])(Yy[0])
         iron = _col(P['iron'])*(1 + .08*_noise(rows, SZ, 10, 80, seed+9))[..., None]
-        def rivets(mask, py, pz, u, v):
-            return mask & ((np.mod(u/py, 1) - .5)**2*py*py + (np.mod(v/pz, 1) - .5)**2*pz*pz < .028**2)
+        hullm = Vv <= 1.0
         for by in H['bands']:
-            m = np.abs(Yy - by) < .11; blk[m] = iron[m]
-            rv = m & (np.abs(np.abs(Yy - by) - .06) < .028) & (np.abs(np.mod(Zz/.22, 1) - .5)*.22 < .028); blk[rv] = _col(P['rivet'])
-        m = Zz > gz[None, :] - .10; blk[m] = _col(P['iron_dark'])
-        m = Zz < kz[None, :] + .12; blk[m] = _col(P['iron_dark'])
-        # the bow's iron: plates with rivets round their edges, a stepped aft edge
-        pl_edge = 3.0 + .35*(np.floor((Zz + 3)/.6) % 2)
-        bow = Yy > pl_edge
-        pi_ = np.floor((Yy - 3)/.85); pj = np.floor((Zz + 3)/.6); pt = np.mod(np.sin(pi_*31.1 + pj*17.3 + seed)*9731.7, 1.0)
-        plate = _col(P['iron'])*(.82 + .26*pt)[..., None]*(1 + .06*_noise(rows, SZ, 20, 160, seed+12))[..., None]
+            m = (np.abs(Yy - by) < .14) & hullm; blk[m] = iron[m]; e = m & (np.abs(Yy - by) > .115); blk[e] *= .6
+            rv = m & (np.abs(np.abs(Yy - by) - .07) < .028) & (np.abs(np.mod(Mm/.26, 1) - .5)*.26 < .028); blk[rv] = _col(P['rivet'])
+        # the bow's iron: plates with rivets round their edges
+        bow = (Yy > H['plates']) & hullm
+        pc, pr = .92, 1/3
+        pi_ = np.floor((Yy - H['plates'])/pc); pj = np.floor(Vv/pr); pt = np.mod(np.sin(pi_*31.1 + pj*17.3 + seed)*9731.7, 1.0)
+        plate = _col(P['iron'])*(.80 + .28*pt)[..., None]*(1 + .06*_noise(rows, SZ, 20, 160, seed+12))[..., None]
         blk[bow] = plate[bow]
-        pe = bow & ((np.abs(np.mod((Yy - 3)/.85, 1) - .5) > .47) | (np.abs(np.mod((Zz + 3)/.6, 1) - .5) > .46)); blk[pe] *= .55
-        rv = bow & (((np.abs(np.mod((Yy - 3)/.85, 1) - .5) > .40) & (np.abs(np.mod(Zz/.15, 1) - .5) < .17)) |
-                    ((np.abs(np.mod((Zz + 3)/.6, 1) - .5) > .36) & (np.abs(np.mod(Yy/.15, 1) - .5) < .17)))
+        fy = np.abs(np.mod((Yy - H['plates'])/pc, 1) - .5)*pc; fv = np.abs(np.mod(Vv/pr, 1) - .5)*pr*Gg      # metres in from a plate's edges
+        pe = bow & ((fy > pc/2 - .025) | (fv > pr*Gg/2 - .025)); blk[pe] *= .5
+        rv = bow & (((np.abs(fy - (pc/2 - .085)) < .026) & (np.abs(np.mod(Mm/.17, 1) - .5)*.17 < .026)) |
+                    ((np.abs(fv - (pr*Gg/2 - .085)) < .026) & (np.abs(np.mod(Yy/.17, 1) - .5)*.17 < .026)))
         blk[rv] = _col(P['rivet'])
-        # scratches and rust on the ram's iron
-        sc = (np.abs(np.sin(Yy*23 + Zz*61 + _noise(rows, SZ, 8, 60, seed+14)*6)) < .03) & bow; blk[sc] *= 1.35
+        sc = (np.abs(np.sin(Yy*23 + Mm*61 + _noise(rows, SZ, 8, 60, seed+14)*6)) < .03) & bow; blk[sc] *= 1.3
         rust = (_noise(rows, SZ, 30, 260, seed+15) > 1.35) & bow; blk[rust] = blk[rust]*.7 + _col((96, 62, 40))*.3
-        # the runes: cut into a plate on the bow, and a pair on a band aft; read the right way from either side
-        U = Yy if not port else Yy                              # in metres
-        marks = [(3.55, -.28, .62, 0), (4.25, -.28, .62, 2), (4.95, -.42, .62, 4), (-3.62, -.30, .44, 1), (-3.05, -.30, .44, 3)]
-        if port: marks = [(3.55, -.28, .62, 5), (4.25, -.28, .62, 1), (4.95, -.42, .62, 2), (-3.62, -.30, .44, 3), (-3.05, -.30, .44, 0)]
-        for cu, cv, size, gl in marks:
+        # an iron sheer strake under the gunwale with a row of rivets, the keel's iron, an iron corner at the stern
+        m = hullm & (Mm > Gg - .24); blk[m] = (_col(P['iron_dark'])*1.25)[None, :]*np.ones_like(blk)[m]/1.0
+        rv = hullm & (np.abs(Mm - (Gg - .12)) < .03) & (np.abs(np.mod(Yy/.28, 1) - .5)*.28 < .03); blk[rv] = _col(P['rivet'])
+        m = Mm < .10; blk[m] = _col(P['iron_dark'])
+        m = hullm & (Yy < H['stern'] + .16); blk[m] = iron[m]
+        rv = m & (np.abs(Yy - H['stern'] - .08) < .028) & (np.abs(np.mod(Mm/.22, 1) - .5)*.22 < .028); blk[rv] = _col(P['rivet'])
+        # the belly in its own shade: darker under the turn of the bilge
+        sh = .66 + .34*np.clip(Vv/.62, 0, 1)**1.3; blk[hullm] *= sh[hullm][:, None]
+        # above the gunwale: the rim's iron; the bow bulwark's planks between an iron sill and cap, iron posts, a row of runes
+        blk[~hullm] = _col(P['iron_dark'])
+        hm = (Vv - 1)*GB; bw = (~hullm) & (Yy > Bw['from'] - .02) & (Yy < RAM_Y0 - .04) & (hm < hb + .02)
+        bpl = np.floor(hm/.21); bwood = _col(P['wood'])*(.86 + .25*np.mod(np.sin(bpl*9.1 + seed)*4375.5, 1.0))[..., None]*(1 + .06*np.sin(Yy*9 + bpl*2))[..., None]
+        blk[bw] = bwood[bw]; blk[bw & (np.abs(np.mod(hm/.21, 1) - .5) > .44)] *= .55
+        capm = bw & ((hm > hb - .12) | (hm < .09) | (np.abs(np.mod((Yy - Bw['from'])/.86, 1) - .5) > .455) | (Yy < Bw['from'] + Bw['rake'] + .06))
+        blk[capm] = iron[capm]
+        rv = bw & (((np.abs(hm - (hb - .065)) < .026) | (np.abs(hm - .05) < .026)) & (np.abs(np.mod(Yy/.2, 1) - .5)*.2 < .026)); blk[rv] = _col(P['rivet'])
+        # the runes: cut into the bow's plates, on small plates of their own between the bands, and small along the bulwark;
+        # read the right way from either side
+        def mark(cu, cm, size, gl, Vm, own):
             Uu = (Yy - cu)*(-1 if port else 1) + cu              # the glyph's own across, so it is not mirrored on the port side
-            if cu < 0:                                           # aft ones on a small plate of their own
-                pm = (np.abs(Yy - cu) < size*.42) & (np.abs(Zz - cv) < size*.62); blk[pm] = plate[pm]*.95
-                blk[pm & ((np.abs(np.abs(Yy - cu) - size*.36) < .02) | (np.abs(np.abs(Zz - cv) - size*.56) < .02))] = _col(P['rivet'])
-            m = rune_mask(Uu, Zz, cu, cv, size, gl, .16); blk[m] = _col(P['rune'])
-            m2 = rune_mask(Uu, Zz - .012, cu, cv, size, gl, .22) & ~m; blk[m2] *= .5   # the cut's shadow
+            if own:
+                pm = (np.abs(Yy - cu) < size*.46) & (np.abs(Vm - cm) < size*.66); blk[pm] = plate[pm]*.95*sh[pm][:, None]
+                blk[pm & ((np.abs(np.abs(Yy - cu) - size*.39) < .02) | (np.abs(np.abs(Vm - cm) - size*.59) < .02))] = _col(P['rivet'])
+            m = rune_mask(Uu, Vm, cu, cm, size, gl, .16); m2 = rune_mask(Uu, Vm - .014, cu, cm, size, gl, .24) & ~m
+            blk[m2] *= .5; blk[m] = _col(P['rune'])               # the cut, and its shadow
+        hullmarks = [(3.28, .70, .58, 0, 0), (3.94, .70, .58, 2, 0), (4.60, .70, .58, 4, 0), (-2.30, .72, .42, 1, 1), (.70, .72, .42, 3, 1)]
+        if port: hullmarks = [(3.28, .70, .58, 5, 0), (3.94, .70, .58, 1, 0), (4.60, .70, .58, 2, 0), (-2.30, .72, .42, 3, 1), (.70, .72, .42, 0, 1)]
+        for cu, cv, size, gl, own in hullmarks: Vm = np.where(hullm, Vv*girth(S, cu), -9); mark(cu, cv*girth(S, cu), size, gl, Vm, own)
+        for i, cu in enumerate((4.02, 4.45, 4.88, 5.31)):
+            mark(cu, .10 + (bulwark_h(S, cu) - .23)/2, .26, (i*2 + 1 + 3*port) % len(RUNES), np.where(bw, hm, -9), 0)
+        # a paddle vane's board: riveted iron, worn at its edges, two straps across it
+        va = (Yy - VANE['y0'])/(VANE['y1']-VANE['y0']); vb = (Vv - VANE['v0'])/(VANE['v1']-VANE['v0']); vm = (va > 0) & (va < 1) & (vb > 0) & (vb < 1)
+        board = _col((98, 90, 82))*(1.0 + .10*_noise(rows, SZ, 30, 200, seed+21) + .05*np.sin(vb*37 + _noise(rows, SZ, 6, 90, seed+22)*3))[..., None]
+        blk[vm] = board[vm]
+        ea = np.minimum(va, 1-va)*1.45; eb = np.minimum(vb, 1-vb)*.9                     # metres in from the board's edges, about
+        blk[vm & ((ea < .035) | (eb < .035))] *= .55
+        blk[vm & (np.abs(vb - .5) < .012)] *= .6                                         # two plates butted down the middle
+        rv = vm & (((np.abs(eb - .10) < .03) | (np.abs(vb - .5)*.9 > .0) & (np.abs(np.abs(vb - .5)*.9 - .06) < .026)) & (np.abs(np.mod(va*1.45/.19, 1) - .5)*.19 < .03) |
+                   (np.abs(ea - .10) < .03) & (np.abs(np.mod(vb*.9/.16, 1) - .5)*.16 < .03))
+        blk[rv] = _col(P['rivet'])
+        rust = vm & (_noise(rows, SZ, 26, 240, seed+23) > 1.1); blk[rust] = blk[rust]*.65 + _col((104, 66, 42))*.35
+        # the ram's blade forward of the stem, seen flat: pitted iron scored along its sweep, bright and rusty where it is torn
+        rm = Yy > RAM_Y0 - .02; Zz = SIDE['z0'] + Vv/VMAX*(SIDE['z1']-SIDE['z0'])
+        steel = _col(P['iron'])*(.98 + .14*_noise(rows, SZ, 40, 300, seed+31) + .08*_noise(rows, SZ, 9, 70, seed+32))[..., None]
+        blk[rm] = steel[rm]
+        sc = rm & (np.abs(np.sin((Yy*.8 + Zz)*26 + _noise(rows, SZ, 8, 60, seed+33)*5)) < .05); blk[sc] *= 1.28
+        d = np.full(Yy.shape, 9.0, np.float32)
+        for (y0, z0), (y1, z1) in zip(RO, RO[1:] + RO[:1]):
+            if max(y0, y1) < RAM_Y0 - .3: continue
+            dy, dz = y1-y0, z1-z0; t = np.clip(((Yy-y0)*dy + (Zz-z0)*dz)/(dy*dy + dz*dz + 1e-9), 0, 1); d = np.minimum(d, np.hypot(Yy - (y0 + t*dy), Zz - (z0 + t*dz)))
+        e1 = rm & (d < .14) & (_noise(rows, SZ, 50, 380, seed+35) > -.4); blk[e1] = blk[e1]*.62 + _col((104, 64, 40))[None, :]*.38                   # rust creeping in from the tears
+        e2 = rm & (d < .032); blk[e2] = _col((140, 138, 132))                                            # the torn edge, bright
+        pit = rm & (_noise(rows, SZ, 60, 420, seed+34) > 1.5); blk[pit] *= .6
         return blk
     put(0, .3125, side(False)); put(0, .125, side(True))
     # --- the deck: planks fore and aft, nails, a hatch

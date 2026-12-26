@@ -51,7 +51,7 @@ with sync_playwright() as p:
     names = pg.evaluate("[...document.querySelectorAll('#mission option')].map(o => o.textContent)")
     check(names == ['Free flight', 'Intercept'], 'the menu lists our two missions: %s' % names)
     planes = lambda: pg.evaluate("[...document.querySelectorAll('#plane option')].map(o => o.textContent).join()")
-    check(planes() == 'Spitfire IX,P-51D,Bf 109G,Fw 190A-8', 'and the four planes of 1943-44: %s' % planes())
+    check(planes() == 'Spitfire IX,P-51D,Bf 109G,Fw 190A-8,Lancaster', 'and the four fighters of 1943-44, and the Lancaster: %s' % planes())
     check(pg.is_visible('#era-ww1') and pg.is_visible('#era-ww2') and pg.inner_text('#era-ww1') == 'WW1' and pg.inner_text('#era-ww2') == 'WW2'
           and all(len(pg.get_attribute('#era-' + e, 'title')) > 20 for e in ('ww1', 'ww2')), 'free flight offers the era: two short buttons, WW1 and WW2, each with its hover text')
     pg.click('#era-ww1'); check(planes() == 'Camel,SPAD XIII,Fokker Dr.I,Fokker D.VII,S.E.5a,Bristol F.2b,R.E.8,Albatros D.Va,DFW C.V' and 'Camel' in pg.inner_text('#about'), 'WW1 lists the planes of June 1918 (the D.III had gone): %s' % planes())
@@ -151,6 +151,27 @@ with sync_playwright() as p:
             v = pg4.evaluate("RabSkies.me.vmax * .8")
             r = pg4.evaluate(PIC, [17200, 23300, 240, 40, v]); check(not r['crashed'], 'the %s over Millbrook in the chase view' % r['name']); shot(pg4, 'plane-' + pid)
             pg4.evaluate("RabSkies.menu()")
+    # the heavy bomber: its four propellers, twin rudders and three turrets found and moved, its two gunners in the fight
+    pg4.click('#menu'); pg4.select_option('#mission', '0'); pg4.click('#era-ww2'); pg4.select_option('#plane', 'lancaster-b1')
+    pg4.evaluate('RabSkies.fly()'); pg4.wait_for_function("RabSkies.state().mode === 'fly' && RabSkies.me && RabSkies.me.type === 'lancaster-b1'", timeout=90000)
+    pg4.evaluate('RabSkies.stop()'); pg4.wait_for_timeout(1200); pg4.click('#skbrief button')
+    w = pg4.evaluate("""(() => { const S = RabSkies, U = S.mine.model.userData, P = U.parts; return {props: ['prop', 'prop2', 'prop3', 'prop4'].filter(k => P[k]).length, discs: [P.disc, P.prop2 && P.prop2.disc, P.prop3 && P.prop3.disc, P.prop4 && P.prop4.disc].filter(Boolean).length,
+      rudders: ['rudder', 'rudder2'].filter(k => P[k]).length, turrets: Object.keys(U.turrets).sort().join(), aft: Object.keys(U.turrets).filter(k => U.turrets[k].aft).sort().join(),
+      gunners: (S.mine.turrets || []).map(t => t.name).join(), radius: S.mine.radius, span: U.radius * 2, gear: U.gear}; })()""")
+    check(w['props'] == 4 and w['discs'] == 4 and w['rudders'] == 2 and w['turrets'] == 'dorsal,nose,tail' and w['aft'] == 'dorsal,tail', 'the Lancaster: four propellers each with its blur, two rudders, three turrets (%s), two of them facing astern' % w['turrets'])
+    check(w['gunners'] == 'tail,dorsal' and w['radius'] == 9 and 30 < w['span'] < 32 and 3 < w['gear'] < 3.6, 'its tail and mid-upper gunners are in the fight; it spans %.1f m and stands %.1f m on its wheels' % (w['span'], w['gear']))
+    v = pg4.evaluate("RabSkies.me.vmax * .8")
+    r = pg4.evaluate(PIC.replace('new T.Vector3(8.5, 3.2, 11)', 'new T.Vector3(26, 9, 30)'), [17200, 23300, 400, 40, v])
+    t = pg4.evaluate("""(() => { const S = RabSkies, g = S.mine.model, U = g.userData, P = U.parts;
+      for (let i = 0; i < 30; i++) RabFlyModel.pose(g, {dt: .1, throttle: .9, gear: 0, turrets: {tail: [.5, .3, 1], dorsal: [-1, .6, .2]}});   /* each gunner's aim, in the plane's own frame */
+      const dir = n => { const o = new THREE.Vector3().setFromMatrixPosition(P['turret_' + n].node.matrixWorld), c = new THREE.Box3().setFromObject(P['turret_' + n + '_guns'].node).getCenter(new THREE.Vector3());
+        return c.sub(o).applyQuaternion(g.quaternion.clone().invert()).normalize().toArray(); };
+      g.updateMatrixWorld(true); S.renderer.render(S.scene, S.camera);
+      return {tail: dir('tail'), top: dir('dorsal'), nose: dir('nose'), disc: P.prop3.disc.visible, g: U.g}; })()""")
+    check(not r['crashed'] and t['disc'] and abs(t['g']) < .01, 'the %s over Millbrook, wheels up, its propellers turning' % r['name'])
+    check(t['tail'][2] > .5 and t['tail'][0] > .2 and t['top'][0] < -.5 and t['top'][1] > .15 and t['nose'][2] < -.8,
+          'its tail turret swung astern and to the right, its mid-upper out to the left and up, the nose turret at rest ahead: %s' % [[round(x, 2) for x in t[k]] for k in ('tail', 'top', 'nose')]); shot(pg4, 'plane-lancaster-b1')
+    pg4.evaluate("RabSkies.menu()")
     # the intercept in 1917-18, the player in the German D.VII: a Camel and a SPAD come
     pg4.select_option('#mission', '1'); pg4.click('#era-ww1'); pg4.select_option('#plane', 'fokker-d7'); pg4.evaluate('RabSkies.fly()')
     pg4.wait_for_function("RabSkies.state().mode === 'fly' && RabSkies.fight && RabSkies.fight.planes.length === 3", timeout=90000); pg4.evaluate('RabSkies.stop()'); pg4.click('#skbrief button')
