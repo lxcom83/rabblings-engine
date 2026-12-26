@@ -20,14 +20,14 @@ function parseYaml(text){const raw=text.replace(/\r/g,'').split('\n');
   if(s[0]==='"'){const m=s.match(/^("(?:[^"\\]|\\.)*")\s*(#.*)?$/);if(!m)bad('the text in quotes is not closed properly');try{return JSON.parse(m[1]);}catch(e){bad('the text in quotes is not written properly');}}
   {let q=false;for(let k=0;k<s.length;k++){const c=s[k];if(q){if(c==='\\')k++;else if(c==='"')q=false;}else if(c==='"')q=true;else if(c==='#'&&k>0&&/\s/.test(s[k-1])){s=s.slice(0,k).trim();break;}}}   /* a note after a value, outside quotes */
   if(s[0]==='['){if(s[s.length-1]!==']')bad('a [ list is not closed with ]');return split(s.slice(1,-1)).map(val);}
-  if(s[0]==='{'){if(s[s.length-1]!=='}')bad('a { group is not closed with }');const o={};for(const part of split(s.slice(1,-1))){const m=part.trim().match(/^([A-Za-z_][\w]*|"[^"\\]+"):(.*)$/);if(!m)bad('cannot read "'+part.trim().slice(0,30)+'" inside { } (expected name: value)');const name=m[1].replace(/"/g,'');if(name==='__proto__')bad('"__proto__" cannot be used as a name');o[name]=val(m[2]);}return o;}
+  if(s[0]==='{'){if(s[s.length-1]!=='}')bad('a { group is not closed with }');const o={};for(const part of split(s.slice(1,-1))){const m=part.trim().match(/^([A-Za-z_][\w]*|"[^"\\]+"):(.*)$/);if(!m)bad('cannot read "'+part.trim().slice(0,30)+'" inside { } (expected name: value)');o[m[1].replace(/"/g,'')]=val(m[2]);}return o;}
   if(s==='true'||s==='false')return s==='true';if(s==='null'||s==='')return null;if(/^-?\d+(\.\d+)?$/.test(s))return +s;return s;};
  const tag=(o,n)=>{if(o&&typeof o==='object')Object.defineProperty(o,'__line',{value:n,enumerable:false});return o;};
  function block(ind){if(i>=L.length)return null;const l=at(i);if(indent(l)<ind)return null;
   if(l.trim().startsWith('-'))return seq(indent(l));return map(indent(l));}
  function seq(ind){const out=tag([],L[i][1]);while(i<L.length&&indent(at(i))===ind&&at(i).trim().startsWith('-')){const n=L[i][1],rest=at(i).trim().slice(1).trim();cur=n;
    if(!rest){i++;out.push(block(ind+1));}else if(/^[A-Za-z_][\w]*:/.test(rest)){L[i]=[' '.repeat(ind+2)+rest,n];out.push(map(ind+2));}else{i++;out.push(val(rest));}}return out;}
- function map(ind){const out=tag({},L[i][1]);while(i<L.length&&indent(at(i))===ind&&!at(i).trim().startsWith('-')){cur=L[i][1];const m=at(i).trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)bad('cannot read "'+at(i).trim().slice(0,40)+'" (expected name: value)');if(m[1]==='__proto__')bad('"__proto__" cannot be used as a name');i++;
+ function map(ind){const out=tag({},L[i][1]);while(i<L.length&&indent(at(i))===ind&&!at(i).trim().startsWith('-')){cur=L[i][1];const m=at(i).trim().match(/^([A-Za-z_][\w]*):(.*)$/);if(!m)bad('cannot read "'+at(i).trim().slice(0,40)+'" (expected name: value)');i++;
    const rest=m[2].replace(/^\s+#.*$/,'');
    if(rest.trim()==='')out[m[1]]=(i<L.length&&indent(at(i))===ind&&at(i).trim().startsWith('-'))?seq(ind):block(ind+1);   /* a list may sit level with its name */
    else out[m[1]]=val(rest);}

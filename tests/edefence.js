@@ -211,7 +211,9 @@ ok('a line with a very long run of spaces in the middle is read at once',()=>{co
   assert.ok(timed(()=>{r=Y.parse('a: 1'+' '.repeat(1<<20)+'b\nc: 2   \n');})<1500);assert.strictEqual(r.c,2);assert.ok(/^1 +b$/.test(r.a));
   assert.ok(timed(()=>{assert.throws(()=>Y.parse(' '.repeat(1<<20)+'x'),/line 1/);})<1500);
   assert.deepStrictEqual(Y.parse('a: 1   \nb:\t\n  - 2\t \n'),{a:1,b:[2]},'spaces and tabs at a line\'s end are still dropped');
-  assert.throws(()=>Y.parse('a:\n  __proto__:\n    x: 1\n'),/__proto__/);assert.throws(()=>Y.parse('a: {"__proto__": 1}'),/__proto__/);});
+  /* a name every object already has, in a YAML ruleset: read as the map editor's files need it read (tests/editor.js), and nothing of it reaches the rules or any other object */
+  const y=Mods.apply(base,{yaml:[{name:'m.yaml',text:'game:\n  __proto__:\n    polluted: 1\n    escapePenalty: 9\ncrafts:\n  - id: kestrel\n    __proto__:\n      polluted: 1\n      hp: 999\n'}]});
+  assert.strictEqual(({}).polluted,undefined);assert.strictEqual(y.rules.game.polluted,undefined);assert.strictEqual(y.rules.game.escapePenalty,rules.game.escapePenalty);assert.strictEqual(y.rules.crafts[0].hp,rules.crafts[0].hp);assert.strictEqual(y.rules.crafts[0].polluted,undefined);});
 ok('a mod of forty thousand entries is laid over ours quickly',()=>{const text='crafts:\n'+Array.from({length:40000},(_,i)=>'  - id: c'+i+'\n    hp: 5\n').join('');let r;
   const ms=timed(()=>{r=Mods.apply(base,{yaml:[{name:'m',text}]});});assert.strictEqual(r.rules.crafts.length,40002);assert.strictEqual(r.lines.length,40000);assert.ok(ms<4000,'took '+ms+' ms');
   const L=R.layer({crafts:[{id:'a',hp:1},{id:'b',hp:2},{id:'a',hp:3}]},{delete:{crafts:['a']},crafts:[{id:'b',hp:5},{id:'c',extends:'b'},{id:'b',delete:true},{id:'d',extends:'b'},{id:5,hp:1},{id:'5',hp:2}]},'m');
