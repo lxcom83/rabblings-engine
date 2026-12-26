@@ -97,8 +97,17 @@ function scn(src,w,h){const px=new Uint8Array(w*h).fill(255),pts=[];let p=0,x=0,
   let x0=1e9,y0=1e9;for(let i=0;i<pts.length;i+=3){if(pts[i]<x0)x0=pts[i];if(pts[i+1]<y0)y0=pts[i+1];}
   for(let i=0;i<pts.length;i+=3){const X=pts[i]-x0,Y=pts[i+1]-y0;if(X<w&&Y<h)px[Y*w+X]=pts[i+2];}
   return {px,used:p,ended:end,ox:pts.length?x0:0,oy:pts.length?y0:0};}
+/* A picture file says how many pictures it holds and how big each is, and room is made for each before it is read: a
+   damaged file can say 65,535 pictures of 65,535 by 65,535. The largest in the games read here: 255 pictures in a file,
+   none over 320 by 200, a third of a million pixels in all. Past these limits the file is refused. */
+const MAX_PICS=2048,MAX_SIDE=2048,MAX_PIXELS=16<<20;
 function pictures(bytes){const cs=chunks(bytes),inf=part(cs,'BMP/INF');if(!inf)throw new Error('This picture could not be read.');
+  if(inf.length<2)throw new Error('This picture file is damaged: its list of pictures is cut short.');
   const n=U16(inf,0),W=i=>U16(inf,2+i*2),H=i=>U16(inf,2+n*2+i*2),out=[];
+  if(n>MAX_PICS)throw new Error('This picture file is damaged: it says it holds '+n+' pictures.');
+  if(inf.length<2+n*4)throw new Error('This picture file is damaged: its list of pictures is cut short.');
+  {let all=0;for(let i=0;i<n;i++){const w=W(i),h=H(i);if(w>MAX_SIDE||h>MAX_SIDE)throw new Error('This picture file is damaged: it says a picture is '+w+' by '+h+'.');all+=w*h;}
+    if(all>MAX_PIXELS)throw new Error('This picture file is damaged: its pictures come to '+Math.round(all/1048576)+' million pixels.');}
   const off=part(cs,'BMP/OFF'),offs=off&&off.length>=4*n?Array.from({length:n},(_,i)=>U32(off,i*4)):null;
   const lo=part(cs,'BMP/BIN'),q=part(cs,'BMP/VQT'),s=part(cs,'BMP/SCN');
   if(lo){const hi=part(cs,'BMP/VGA'),L=packed(lo),Hh=hi?packed(hi):null;let at=0;for(let i=0;i<n;i++){const w=W(i),h=H(i);if((at+w*h+1)>>1>L.length)break;out.push({w,h,px:nibbles(L,Hh,w*h,at),kind:'bin',ox:0,oy:0});at+=w*h;}}

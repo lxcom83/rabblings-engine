@@ -34,13 +34,19 @@ function rle(src,outLen){src=asBytes(src);const out=new Uint8Array(outLen);let p
   out.used=p;out.got=o;return out;}
 
 /* ---------- 2: LZW ---------- */
+const DAMAGED='This file is damaged: its packed data cannot be unpacked.';
+/* the most a packed part may say it unpacks to. The largest in the games read here is half a megabyte; a damaged length
+   can say four gigabytes, and room is made for all of it before a byte is read. */
+const MAX_OUT=64<<20;
 function lzw(src,outLen){src=asBytes(src);const out=new Uint8Array(outLen),pre=new Uint16Array(4096),suf=new Uint8Array(4096),stk=new Uint8Array(4097);
   let bp=0,w=9,next=257,prev=-1,first=0,o=0,cnt=0;const end=src.length*8;
   while(o<outLen&&bp+w<=end){let code=0;for(let i=0;i<w;i++,bp++)code|=((src[bp>>3]>>(bp&7))&1)<<i;cnt+=w;
     if(code===256){const blk=w*8,r=cnt%blk;if(r)bp+=blk-r;w=9;next=257;prev=-1;cnt=0;continue;}
     if(prev<0){out[o++]=code;first=code;prev=code;continue;}
     let c=code,sp=0;if(code>=next){stk[sp++]=first;c=prev;}
-    while(c>255){stk[sp++]=suf[c];c=pre[c];}
+    /* a code's chain is never longer than the table. In a damaged stream a chain can lead back into itself and never
+       reach a plain byte: the reader would turn for ever. It stops and says so. */
+    while(c>255){if(sp>=4096)throw new Error(DAMAGED);stk[sp++]=suf[c];c=pre[c];}
     first=c;stk[sp++]=c;while(sp&&o<outLen)out[o++]=stk[--sp];
     if(next<4096){pre[next]=prev;suf[next]=first;next++;if(next===(1<<w)&&w<12){w++;cnt=0;}}
     prev=code;}
@@ -68,7 +74,7 @@ function lzh(src,outLen){src=asBytes(src);const out=new Uint8Array(outLen),freq=
   while(n<outLen){const c=dchar();if(c<256){out[n++]=c;text[r++]=c;r&=N-1;}else{const i=(r-dpos()-1)&(N-1),j=c-255+TH;for(let k=0;k<j&&n<outLen;k++){const x=text[(i+k)&(N-1)];out[n++]=x;text[r++]=x;r&=N-1;}}}
   out.used=sp;return out;}
 
-function unpack(kind,src,outLen){src=asBytes(src);if(kind===0)return src.subarray(0,outLen);if(kind===1)return rle(src,outLen);if(kind===2)return lzw(src,outLen);if(kind===3)return lzh(src,outLen);
+function unpack(kind,src,outLen){src=asBytes(src);if(!(outLen>=0)||outLen>MAX_OUT)throw new Error('This file is damaged: a packed part says it unpacks to '+(outLen>MAX_OUT?Math.round(outLen/1048576)+' MB':'no length at all')+'.');if(kind===0)return src.subarray(0,outLen);if(kind===1)return rle(src,outLen);if(kind===2)return lzw(src,outLen);if(kind===3)return lzh(src,outLen);
   throw new Error('This is packed in a way this reader does not know ('+kind+').');}
 function packed(d){d=asBytes(d);if(d.length<5)throw new Error('A packed chunk is too short.');return unpack(d[0],d.subarray(5),U32(d,1));}
 

@@ -29,6 +29,30 @@ const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
  const bits=[];const put=(v,k)=>{for(let i=0;i<k;i++)bits.push((v>>i)&1);};put(0,4);for(const c of [9,8,7,6]){put(0,2);put(c,8);}const by=new Uint8Array(Math.ceil(bits.length/8));bits.forEach((b,i)=>by[i>>3]|=b<<(i&7));
  const q=R.vqt(by,4,4);check(same([...q.px],[9,9,8,8,9,9,8,8,7,7,6,6,7,7,6,6]),'quadtree: a block of one colour for each quarter');}
 {const s=R.scn(new Uint8Array([0x41,0x82,5,0xc3,0x12,0x30,0x05,0x83,7,0x40]),8,2);check(s.ended&&same([...s.px.subarray(0,6)],[5,5,1,2,3,255])&&same([...s.px.subarray(8,11)],[7,7,7]),'rows of runs: a run, plain colours, the next row stepping back, the end');}
+/* ---- damaged files: the readers stop and say so, at once ---- */
+{ /* nine-bit codes packed low bit first, as the LZW reader takes them */
+ const codes9=cs=>{const out=new Uint8Array(Math.ceil(cs.length*9/8));cs.forEach((c,i)=>{for(let k=0;k<9;k++)if((c>>k)&1)out[(i*9+k)>>3]|=1<<((i*9+k)&7);});return out;};
+ /* a stream whose table leads back into itself: code 258 is made to follow from 300 before 300 exists, then 300 is
+    made to follow from 258, and 258 is asked for. A reader that walks the chain to its end never comes back. */
+ const lits=Array.from({length:40},(_,i)=>70+i),loop=codes9([65,300,66,...lits,258,67,258,65,65]);
+ let said='';const t0=Date.now();try{D.lzw(loop,4096);}catch(e){said=e.message;}
+ check(/damaged/.test(said)&&Date.now()-t0<500,'LZW: a damaged stream whose codes lead round in a ring is stopped at once, in plain words ('+said+')');
+ said='';try{D.packed(new Uint8Array([2,0,16,0,0,...loop]));}catch(e){said=e.message;}check(/damaged/.test(said),'and so through a packed chunk');
+ /* a length no file of these games comes near */
+ for(const len of [[0,0,0,0x80],[255,255,255,255],[1,0,0,4]]){said='';const t1=Date.now();try{D.packed(new Uint8Array([1,...len,0x84,5]));}catch(e){said=e.message;}
+   check(/damaged: a packed part says it unpacks to \d+ MB/.test(said)&&Date.now()-t1<200,'a packed part that says it unpacks to '+Math.round(((len[0]|len[1]<<8|len[2]<<16|len[3]<<24)>>>0)/1048576)+' MB is refused before room is made for it ('+said+')');}
+ check(D.packed(new Uint8Array([1,0,0,16,0,0x84,5])).length===1<<20,'a megabyte is still unpacked');
+ /* picture files: a list of sizes (INF) and the pictures; the sizes are believed only within reason */
+ const u16=v=>[v&255,(v>>8)&255],ch=(t,d)=>[...t].map(c=>c.charCodeAt(0)).concat([58],u16(d.length),[0,0],d),grp=(t,d)=>[...t].map(c=>c.charCodeAt(0)).concat([58],u16(d.length),[0,128],d);
+ const bmp=(sizes,n)=>new Uint8Array(grp('BMP',[...ch('INF',[...u16(n==null?sizes.length:n),...sizes.flatMap(s=>u16(s[0])),...sizes.flatMap(s=>u16(s[1]))]),...ch('SCN',[0x82,5,0x40])]));
+ const good=R.pictures(bmp([[4,2],[8,8]]));check(good.length===2&&good[0].w===4&&good[1].px.length===64,'a small picture file made here is read: two pictures');
+ const refuse=(bytes,re,what)=>{let m='';const t1=Date.now(),m0=process.memoryUsage().rss;try{R.pictures(bytes);}catch(e){m=e.message;}check(re.test(m)&&Date.now()-t1<300&&process.memoryUsage().rss-m0<64e6,what+' ('+(m||'it was read')+')');};
+ refuse(bmp([[65535,65535]]),/damaged: it says a picture is 65535 by 65535/,'a picture said to be 65,535 by 65,535 is refused, with no room made for it');
+ refuse(bmp([[320,200],[4000,10]]),/a picture is 4000 by 10/,'one too wide among good ones');
+ refuse(bmp([[320,200]],65535),/it says it holds 65535 pictures/,'65,535 pictures in one file');
+ refuse(bmp([[320,200]],500),/list of pictures is cut short/,'more pictures than the list has sizes for');
+ refuse(bmp(Array.from({length:2000},()=>[2048,2048])),/million pixels/,'two thousand pictures of the largest size: too many pixels in all');
+ refuse(new Uint8Array(grp('BMP',[...ch('INF',[1]),...ch('SCN',[0x40])])),/cut short/,'a list of one byte');}
 /* ---- a shape table and a world made here ---- */
 {const u16=v=>[v&255,(v>>8)&255],i16=u16,ch=(t,d)=>[...t].map(c=>c.charCodeAt(0)).concat([58],u16(d.length),[0,0],d);
  /* one shape 'box': one level, one node, four points and a normal, one square face seen from above */
