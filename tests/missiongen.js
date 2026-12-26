@@ -147,4 +147,32 @@ function fly(M0){const M=PS.cast(M0,'ww1'),scene={add(){},remove(){}},fight=Fi.c
     me.pos.copy(re.p.pos).add(back);me.quat.copy(re.p.quat);me.speed=re.p.speed;const h0=g.mine.hp;g.fight.step(dt,false,{});g.S.step(dt);if(g.mine.hp<h0)hits++;if(re.mind.track&&t<8)tracked++;if(t>9&&re.mind.track)far++;}
   ok(re.shots>shots0+10&&tracked>200,'with a Fokker 220 m behind, the gunner tracks him and fires ('+(re.shots-shots0)+' rounds)');
   ok(hits>0,'and hits him ('+hits+' hits, skill '+re.skill+')');ok(far===0,'at 600 m he holds his fire');}
+/* ---------- every mission has something to win, and the enemy its brief promises ---------- */
+{/* every month of the war, every nation, every type of ours that nation flew that month, every task the menu offers for
+    it (and the task left to chance), several seeds: with the game's models given, as the Air menu generates */
+  const bad={},note=(k,tag)=>{(bad[k]=bad[k]||[]).push(tag);};let made=0,flyable=0;const kindsSeen={};
+  for(let m=RO.month('1915-06');m<=RO.month('1918-11');m++){const date=RO.ym(m);for(const nat of ['GB','FR','DE','US','BE'])for(const ty of RO.at(nat,date).filter(t=>t.model)){
+    const o={date,nation:nat,type:ty.id,role:ty.role,level:L,levelPath:'../levels/vale.json',models:MODELS},K=G.kinds(o);
+    for(const kind of [''].concat(Object.keys(K)))for(let seed=1;seed<=4;seed++){const tag=date+' '+nat+' '+ty.id+' '+(kind||'any')+' seed '+seed,d=G.generate(Object.assign({},o,kind?{kind}:{},{seed}));made++;
+      const c=d.campaign,foe=u=>u.side!==c.side;kindsSeen[c.kind]=(kindsSeen[c.kind]||0)+1;
+      if(kind&&c.kind!==kind)note('a task the menu offered was not the one made',tag+' -> '+c.kind);
+      if(!c.flyable)continue;flyable++;
+      if(!d.objectives.some(x=>!x.optional))note('no objective that is not optional',tag);
+      if(!d.win.length)note('nothing to win',tag);
+      for(const id of d.win){const ob=d.objectives.find(x=>x.id===id);if(!ob)note('win names a missing objective',tag);else if(ob.kind==='destroy'&&!ob.units.every(u=>d.units.some(x=>x.id===u&&foe(x))))note('told to destroy what is not there',tag);}
+      const planes=d.units.filter(u=>u.kind==='plane'&&foe(u)&&PS.get(u.type)),balloons=d.units.filter(u=>u.kind==='balloon'&&foe(u));
+      /* what the words promise: "Expect ..." names enemy formations; these two tasks are about an enemy coming; a balloon attack is about their balloons */
+      if(d.brief.some(l=>/^Expect /.test(l))&&!planes.length)note('the brief says to expect the enemy, and none is in the air',tag);
+      if((c.kind==='balloon-defence'||c.kind==='intercept')&&!planes.length)note(c.kind+' with no enemy in the air',tag);
+      if(c.kind==='balloon'&&!balloons.length)note('a balloon attack with no balloon',tag);
+      if(MI.validate(d,L).length)note('not a valid mission',tag);}}}
+  for(const [k,v] of Object.entries(bad))console.error('  '+v.length+' x '+k+', e.g. '+v.slice(0,3).join(' | '));
+  ok(!Object.keys(bad).length,made+' missions generated for every month, nation, type of ours and task ('+flyable+' flyable): each has an objective that is not optional, something to win, and the enemy its brief promises');
+  ok(G.KINDS.scout.every(k=>kindsSeen[k]>100)&&kindsSeen.recon>100&&kindsSeen.spotting>100,'every scout task and the two-seaters\' recon and spotting were among them, hundreds of each: '+JSON.stringify(kindsSeen));
+  /* the case the review found: a German scout in early 1917, when the only Allied machine of ours at the front is a two-seater */
+  const o={date:'1917-01',nation:'DE',type:'albatros-d3',role:'scout',level:L,levelPath:'../levels/vale.json',models:MODELS};
+  ok(G.kinds(o)['balloon-defence']==null&&G.kinds(o).intercept!=null,'January 1917, Albatros D.III: no balloon defence is offered (no Allied scout of ours to come for the balloons), an intercept is');
+  for(let seed=1;seed<=6;seed++){const d=G.generate(Object.assign({},o,{kind:'balloon-defence',seed}));if(!d.win.length||d.campaign.kind==='balloon-defence')ok(false,'asked for all the same (seed '+seed+'), another kind is made, with something to win: '+d.campaign.kind+' '+JSON.stringify(d.win));}
+  ok(true,'asked for all the same, another kind is made in its place, with something to win');
+  ok(G.kinds(Object.assign({},o,{models:undefined}))['balloon-defence']!=null,'with no list of models (every type counts as drawn) it is offered as before');}
 console.log('missiongen: '+n+' checks passed');

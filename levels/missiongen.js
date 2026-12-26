@@ -10,6 +10,9 @@
            the mission: '../levels/vale.json'), models (optional: the planes.js ids a game can fly and draw; types without one
            are only reported in the brief. Left out, every type is used), tune (optional: our tuning table)}
      RabMissionGen.kinds(o)      the kinds that can be generated for o, with their weights: {kind: weight}
+                                 (balloon-defence and intercept only when the foe has, that month, a type the game can
+                                 draw to be shot down: with models given, never a mission with no enemy and nothing to win;
+                                 asked for all the same, generate makes another kind in its place)
      RabMissionGen.KINDS         every kind: scouts patrol, offensive-patrol, escort, balloon, balloon-defence, intercept;
                                  two-seaters recon, spotting, ground-attack, bombing. With the models of 1917-18 two-seaters
                                  (DFW C.V, R.E.8, Bristol F.2b, flight/planes.js) escorts take drawn two-seaters over, intercepts
@@ -52,15 +55,27 @@ function foeNations(S){if(S.side==='blue')return [['DE',1]];const w=[['GB',.45],
 /* a type of the side in that role: picked from what was really flying that month, the ones a game can draw first */
 function pickType(S,r,side,roles,nations,not){const L=[];for(const [nat,w] of nations)for(const role of roles)for(const t of S.R.flying(S.date,{nation:nat,role}))if(!L.some(x=>x.t.id===t.id)&&!(not&&not.length&&t.id===not[0]&&S.R.flying(S.date,{side}).some(o=>o.id!==t.id&&roles.some(q=>S.R.rolesOf(o).includes(q))&&S.can(o))))L.push({t:Object.assign({},t,{nation:nat}),w});
   if(!L.length)return null;const fly=L.filter(x=>S.can(x.t)),pool=fly.length?fly:L,sum=pool.reduce((a,x)=>a+x.w,0);let k=r()*sum;for(const x of pool){k-=x.w;if(k<=0)return x.t;}return pool[pool.length-1].t;}
+/* has the foe, that month, a type in one of these roles that the game can draw? (as pickType looks: by the foe's nations) */
+function drawable(S,roles){for(const [nat] of foeNations(S))for(const role of roles)if(S.R.flying(S.date,{nation:nat,role}).some(t=>S.can(t)))return true;return false;}
 function kinds(o){const S=setup(o);return kindsOf(S,o);}
 function kindsOf(S,o){const K=Object.assign({},S.T.kinds[S.role]||S.T.kinds.scout),out={};S.date=o.date;
   for(const [k,w] of Object.entries(K)){const f=S.T.kindsFrom[k];if(f&&S.n<month(f))continue;
     if(k==='escort'){const c=S.R.flying(o.date,{side:S.side}).filter(t=>t.nation&&S.R.sideOf(t.nation)===S.side&&['recon','day-bomber','spotting'].some(x=>S.R.rolesOf(t).includes(x))&&S.can(t));if(!c.length)continue;}
-    if(k==='balloon-defence'||k==='intercept'){const c=S.R.flying(o.date,{side:S.foe}).filter(t=>S.can(t));if(o.models&&!c.length)continue;}
+    /* a mission to shoot something down needs something a game can draw to shoot down: the balloon busters are scouts;
+       the raiders are two-seaters, or scouts when no two-seater can be drawn */
+    if(k==='balloon-defence'&&!drawable(S,['scout']))continue;
+    if(k==='intercept'&&!drawable(S,['recon','spotting','day-bomber','scout']))continue;
     out[k]=w;}
   return out;}
 
-function generate(o){o=Object.assign({seed:1},o);const S=setup(o),T=S.T,r=rng((o.seed|0)^0x51ed27),L=o.level;S.date=o.date;
+/* A mission always has something to win. The kind asked for (or drawn by weight) is made; should it come out with
+   nothing to win (the enemy it is about could not be put in the air), another kind is made in its place: the others
+   that can be flown that month, the likeliest first, and a line patrol if all else fails. */
+function generate(o){o=Object.assign({seed:1},o);const d=make(o);if(d.win.length)return d;
+  const K=kindsOf(setup(o),o),rest=Object.keys(K).filter(k=>k!==d.campaign.kind).sort((a,b)=>K[b]-K[a]||(a<b?-1:1));
+  for(const k of rest.concat(rest.includes('patrol')||d.campaign.kind==='patrol'?[]:['patrol'])){const e=make(Object.assign({},o,{kind:k}));if(e.win.length)return e;}
+  return d;}
+function make(o){o=Object.assign({seed:1},o);const S=setup(o),T=S.T,r=rng((o.seed|0)^0x51ed27),L=o.level;S.date=o.date;
   const R=S.R,FRo=FR(),rr=(a,b)=>a+(b-a)*r(),ri=(a,b)=>Math.floor(a+(b-a+1)*r()),chance=p=>r()<p;
   const size=L&&L.land?[L.land.size[0]*L.land.cell,L.land.size[1]*L.land.cell]:[40000,40000],M=1500;
   /* the front that month: the level's own, or a line half-way between the two sides' airfields */
