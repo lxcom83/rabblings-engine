@@ -14,7 +14,19 @@
                                     an airfield's ground, a town's square; the edges blend back into the land over margin metres
      RabLandGen.paint(land, shape, type)   shape {x, y, r} or {x, y, length, width, heading}: those cells become that type
      RabLandGen.houses(land, {x, y, r, seed, streets}) -> objects [{kind, x, y, heading, scale}] along a town's streets
-     RabLandGen.trees(land, {x, y, r, seed, n}) -> objects: a copse or a line of trees
+     RabLandGen.trees(land, {x, y, r, seed, n, line, kind}) -> objects: a copse or a line of trees (kind: one kind, or a list)
+     RabLandGen.village(land, {x, y, r, seed, roads, n, keep, place}) -> objects: a village along the roads through it, a church
+                                    by the main road in the middle, terraces and shops near it, cottages, farmhouses with barns
+                                    and orchards further out; out.lanes: the side lanes it laid out ([[x, y]...] each)
+     RabLandGen.woods(land, rect, {seed, on, edge, inside, trees, q, warp, avoid}) -> trees standing in the woods inside rect
+                                    {x0, y0, x1, y1}: edge trees per m2 at a wood's edge, thinning to inside further in
+     RabLandGen.hedges(land, rect, {seed, gap, trees, q, warp, avoid, block}) -> 10 m hedge pieces along the field edges in rect,
+                                    with a gap now and then and a hedgerow tree here and there
+       Both make the same things for the same seed whatever rect is asked: each tree or piece belongs to the one rect its
+       middle is in, so a game can ask piece by piece as it draws (flight/scatter.js). warp(x, y) -> [x, y] is where the
+       game's drawing looks up the land type for a place (its ground's edges wander, flight/world.js); avoid(x, y) true for
+       a road, a runway, a house. q thins them (1: all, 0.35: a third), keeping a share of the same ones.
+     RabLandGen.fieldBlock(i, j)    the field a cell belongs to: farmland comes in blocks about 700 by 500 m
      RabLandGen.rng(seed) -> () => 0..1, our own random numbers */
 (function(root){
 'use strict';
@@ -84,12 +96,92 @@ function houses(L,o){const r=rng(o.seed||1),out=[],n=o.streets||5,R=o.r||600,hAt
       for(const side of [-1,1]){if(r()<.18)continue;const off=14+r()*6,hx=sx+Math.cos(rad)*off*side,hy=sy-Math.sin(rad)*off*side;
         if(free(hx,hy,13))out.push({kind:r()<.08&&d>R*.4?'barn':'house',x:Math.round(hx),y:Math.round(hy),heading:Math.round((a+(side>0?90:270))%360),scale:+(0.85+r()*.4).toFixed(2)});}}}
   return out;}
-function trees(L,o){const r=rng(o.seed||1),out=[],n=o.n||20,hAt=(x,y)=>LV?LV.heightAt({land:L},x,y):0;
+function trees(L,o){const r=rng(o.seed||1),out=[],n=o.n||20,hAt=(x,y)=>LV?LV.heightAt({land:L},x,y):0,ks=[].concat(o.kind||'tree');
   for(let k=0;k<n;k++){let x,y;if(o.line){const t=k/(n-1||1);x=o.line[0][0]+(o.line[1][0]-o.line[0][0])*t+(r()-.5)*8;y=o.line[0][1]+(o.line[1][1]-o.line[0][1])*t+(r()-.5)*8;}
     else{const a=r()*Math.PI*2,d=Math.sqrt(r())*(o.r||60);x=o.x+Math.cos(a)*d;y=o.y+Math.sin(a)*d;}
-    if(hAt(x,y)>L.water+1)out.push({kind:'tree',x:Math.round(x),y:Math.round(y),heading:Math.round(r()*360),scale:+(0.7+r()*.6).toFixed(2)});}
+    const kind=ks[Math.floor(r()*ks.length)];if(hAt(x,y)>L.water+1)out.push({kind,x:Math.round(x),y:Math.round(y),heading:Math.round(r()*360),scale:+(0.7+r()*.6).toFixed(2)});}
   return out;}
 
-const api={generate,river,flatten,paint,houses,trees,smooth,distToLine,rng,noise2};
+
+/* ---------- villages, woods and hedges ---------- */
+const H32=(a,b,c,d)=>{let x=(Math.imul(a|0,73856093)^Math.imul(b|0,19349663)^Math.imul(c|0,83492791)^Math.imul(d|0,2654435761))>>>0;x=Math.imul(x^x>>>15,2246822507)>>>0;return (x^x>>>13)>>>0;};
+/* how big each building of a village is: [along the street, back from it], metres (the models in flight/models/scenery) */
+const FOOT={cottage:[7.4,7],'cottage-b':[7.4,7],farmhouse:[14.5,7.5],terrace:[18.4,8.3],shop:[7.6,11.5],church:[33.4,12.7],barn:[20.5,13.7],'tree-orchard':[5,5]};
+function along(line){const d=[0];for(let k=1;k<line.length;k++)d.push(d[k-1]+Math.hypot(line[k][0]-line[k-1][0],line[k][1]-line[k-1][1]));return d;}
+/* the point and the way a line runs at distance s along it */
+function at(line,d,s){s=Math.max(0,Math.min(d[d.length-1],s));let k=1;while(k<d.length-1&&d[k]<s)k++;const a=line[k-1],b=line[k],L=d[k]-d[k-1]||1,t=(s-d[k-1])/L;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(b[0]-a[0])/L,(b[1]-a[1])/L];}
+const heading=(dx,dy)=>Math.round(((Math.atan2(dx,dy)*180/Math.PI)%360+360)%360);
+function village(L,o){const r=rng(o.seed||1),out=[],lanes=[],R=o.r||500,N=o.n||60,hAt=(x,y)=>LV?LV.heightAt({land:L},x,y):0;
+  const roads=(o.roads||[]).map(p=>smooth(p,120)).filter(l=>distToLine(l,o.x,o.y)<R).sort((a,b)=>distToLine(a,o.x,o.y)-distToLine(b,o.x,o.y));
+  const taken=[],all=()=>roads.concat(lanes);let nb=0;
+  /* a building's footprint, turned to its heading: its corners and the middles of its sides */
+  const rect=(x,y,hd,f,m)=>{const a=hd*Math.PI/180,fx=Math.sin(a),fy=Math.cos(a),rx=fy,ry=-fx,hw=f[0]/2+m,hh=f[1]/2+m;return {x,y,ax:[[rx,ry],[fx,fy]],h:[hw,hh],pts:[[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[0,1],[-1,0],[1,0],[0,0]].map(([u,v])=>[x+rx*hw*u+fx*hh*v,y+ry*hw*u+fy*hh*v])};};
+  const apart=(A,B)=>{for(const R of [A,B])for(const [ux,uy] of R.ax){const pr=Q=>{let lo=1e18,hi=-1e18;for(const p of Q.pts.slice(0,4)){const d=p[0]*ux+p[1]*uy;if(d<lo)lo=d;if(d>hi)hi=d;}return [lo,hi];};const [a0,a1]=pr(A),[b0,b1]=pr(B);if(a1<b0||b1<a0)return true;}return false;};
+  const free=(R)=>R.pts.every(([x,y])=>hAt(x,y)>L.water+1.5&&(!o.keep||o.keep(x,y))&&all().every(l=>distToLine(l,x,y)>4.5))&&taken.every(t=>apart(t,R));
+  const put=(kind,x,y,hd,extra)=>{const f=FOOT[kind]||[8,8],R=rect(x,y,hd,f,kind==='tree-orchard'?.2:1.2);if(!free(R))return false;taken.push(R);
+    if(kind!=='tree-orchard')nb++;out.push(Object.assign({kind,x:Math.round(x),y:Math.round(y),heading:hd,scale:kind==='church'?1:+(0.94+r()*.12).toFixed(2)},o.place?{place:o.place}:{},extra||{}));return true;};
+  /* a street: buildings down both sides of a line, facing it, from s0 outward to s1 (s1 < s0 runs back) */
+  const street=(line,d,s0,s1,lane,most)=>{const dir=s1>s0?1:-1,stop=nb+most;
+    for(const side of [-1,1]){let s=s0+dir*(lane?12:8+r()*10);const half=nb+Math.ceil((stop-nb)/2);
+      while(dir>0?s<s1:s>s1){if(nb>=N||nb>=(side<0?half:stop))break;const [px,py,ux,uy]=at(line,d,s),dc=Math.hypot(px-o.x,py-o.y)/R;if(dc>1.05)break;
+        const pick=r(),kind=lane?(pick<.75?(pick<.4?'cottage':'cottage-b'):'farmhouse'):dc<.3?(pick<.22?'terrace':pick<.4?'shop':pick<.72?'cottage':'cottage-b'):dc<.7?(pick<.4?'cottage':pick<.76?'cottage-b':pick<.86?'terrace':'farmhouse'):(pick<.45?'farmhouse':pick<.75?'cottage':'cottage-b');
+        const f=FOOT[kind],nx=-uy*side,ny=ux*side,off=5+2+r()*(dc<.3?1.5:5)+f[1]/2;
+        const cx=px+ux*dir*f[0]/2+nx*off,cy=py+uy*dir*f[0]/2+ny*off,hd=heading(-nx,-ny);
+        if(put(kind,cx,cy,hd)){
+          if(kind==='farmhouse'&&r()<.75){const bo=off+f[1]/2+17;put('barn',px+ux*dir*f[0]/2+nx*bo,py+uy*dir*f[0]/2+ny*bo,(hd+90)%360);}
+          if((kind==='cottage'||kind==='cottage-b'||kind==='farmhouse')&&r()<.45){const go=off+f[1]/2+6;for(let t=0;t<2+Math.floor(r()*3);t++)put('tree-orchard',cx+nx*(go+r()*9)+ux*(r()-.5)*f[0],cy+ny*(go+r()*9)+uy*(r()-.5)*f[0],Math.round(r()*360));}
+          s+=dir*(f[0]+(dc<.3?1+r()*3:3+r()*(4+dc*16)));}
+        else s+=dir*6;}}};
+  if(!roads.length){roads.push([[o.x-R,o.y],[o.x+R,o.y]]);}
+  /* the arms: each road out from the middle, each way it goes on for a while */
+  const arms=[];for(const l of roads){const d=along(l);let best=0,bd=1e18;for(let s=0;s<=d[d.length-1];s+=5){const p=at(l,d,s),q=Math.hypot(p[0]-o.x,p[1]-o.y);if(q<bd){bd=q;best=s;}}
+    for(const dir of [1,-1]){const room=dir>0?d[d.length-1]-best:best;if(room>80)arms.push({l,d,best,dir,room});}}
+  /* the church by the main road at the middle, its long side to the road */
+  {const A=arms[0]||{l:roads[0],d:along(roads[0]),best:0},[px,py,ux,uy]=at(A.l,A.d,A.best+(A.dir||1)*12),side=r()<.5?-1:1,nx=-uy*side,ny=ux*side;
+    put('church',px+nx*(5+4+12.7/2),py+ny*(5+4+12.7/2),heading(-nx,-ny));}
+  /* two lanes, off two of the arms a little way out */
+  for(let k=0;k<2&&arms.length;k++){const A=arms[(k*2+1)%arms.length],s=A.best+A.dir*(60+r()*Math.min(160,A.room*.5)),[lx,ly,lux,luy]=at(A.l,A.d,s),sd=k?-1:1,len=R*(.35+r()*.3),a=(r()-.5)*.5;
+    const vx=-luy*sd*Math.cos(a)+lux*Math.sin(a),vy=lux*sd*Math.cos(a)+luy*Math.sin(a);lanes.push([[lx,ly],[lx+vx*len*.5+(r()-.5)*20,ly+vy*len*.5+(r()-.5)*20],[lx+vx*len,ly+vy*len]].map(p=>p.map(Math.round)));}
+  const per=Math.ceil(N*.72/Math.max(1,arms.length));
+  for(const A of arms)street(A.l,A.d,A.best,A.best+A.dir*Math.min(A.room,R*1.1),false,per);
+  for(const l of lanes){const sl=smooth(l,60),d=along(sl);street(sl,d,0,d[d.length-1],true,N);}
+  out.lanes=lanes;return out;}
+/* the field a cell belongs to (flight/world.js colours its crops by it) */
+function fieldBlock(i,j){return [Math.floor(i/7+.3*Math.sin(j*.21)),Math.floor(j/5)];}
+/* a land type's share at a place, as a game's ground blends it: between cell middles, looked up where warp says */
+function share(L,t,x,y,warp){const [qx,qy]=warp?warp(x,y):[x,y],[w,h]=L.size,c=L.cell,fx=(qx-L.origin[0])/c-.5,fy=(qy-L.origin[1])/c-.5,i=Math.floor(fx),j=Math.floor(fy),u=fx-i,v=fy-j;
+  const is=(a,b)=>{a=a<0?0:a>=w?w-1:a;b=b<0?0:b>=h?h-1:b;return L.types[b*w+a]===t?1:0;};
+  return (is(i,j)*(1-u)+is(i+1,j)*u)*(1-v)+(is(i,j+1)*(1-u)+is(i+1,j+1)*u)*v;}
+function anyNear(L,t,rect,m){const [w,h]=L.size,c=L.cell,i0=Math.max(0,Math.floor((rect.x0-m-L.origin[0])/c)),i1=Math.min(w-1,Math.floor((rect.x1+m-L.origin[0])/c)),j0=Math.max(0,Math.floor((rect.y0-m-L.origin[1])/c)),j1=Math.min(h-1,Math.floor((rect.y1+m-L.origin[1])/c));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(L.types[j*w+i]===t)return true;return false;}
+function pickKind(trees,u){const ks=Object.keys(trees),tot=ks.reduce((a,k)=>a+trees[k],0);let s=u*tot;for(const k of ks){s-=trees[k];if(s<=0)return k;}return ks[ks.length-1];}
+function woods(L,rect,o){o=o||{};const t=T(o.on||'forest'),out=[],edge=o.edge||1/60,inside=o.inside||1/250,q=o.q==null?1:o.q,seed=o.seed||1,trees=o.trees||{'tree-oak':4,'tree-beech':3,'tree-pine':2};
+  if(!anyNear(L,t,rect,L.cell*2.5))return out;
+  const s=1/Math.sqrt(edge);   /* one chance of a tree in each square of this side, on a grid of the whole map */
+  for(let gj=Math.floor(rect.y0/s);gj<=Math.floor(rect.y1/s);gj++)for(let gi=Math.floor(rect.x0/s);gi<=Math.floor(rect.x1/s);gi++){
+    const r=rng(H32(seed,gi,gj,7)),x=(gi+r())*s,y=(gj+r())*s;if(x<rect.x0||x>=rect.x1||y<rect.y0||y>=rect.y1)continue;
+    const f=share(L,t,x,y,o.warp);if(f<=.5)continue;const e=Math.min(1,(f-.5)/.38),k=e*e*(3-2*e),dens=edge+(inside-edge)*k;
+    if(r()>dens/edge*q)continue;if(o.avoid&&o.avoid(x,y))continue;
+    out.push({id:'w'+seed+':'+gi+':'+gj,kind:pickKind(trees,r()),x:Math.round(x*10)/10,y:Math.round(y*10)/10,heading:Math.round(r()*360),scale:+(0.72+r()*.5).toFixed(2),shade:+(0.84+r()*.3).toFixed(2)});}
+  return out;}
+function hedges(L,rect,o){o=o||{};const out=[],[w,h]=L.size,c=L.cell,ox=L.origin[0],oy=L.origin[1],q=o.q==null?1:o.q,seed=o.seed||1,gap=o.gap==null?.12:o.gap,tr=o.trees==null?.07:o.trees,block=o.block||fieldBlock;
+  const F=T('fields'),G=T('grass'),warp=o.warp,inv=(x,y)=>{if(!warp)return [x,y];let px=x,py=y;for(let k=0;k<4;k++){const [qx,qy]=warp(px,py);px+=x-qx;py+=y-qy;}return [px,py];};
+  const ok=(a,b,ia,ja,ib,jb)=>{if(!((a===F||a===G)&&(b===F||b===G)&&(a===F||b===F)))return false;if(a!==b)return true;const A=block(ia,ja),B=block(ib,jb);return A[0]!==B[0]||A[1]!==B[1];};
+  const m=c*2,i0=Math.max(0,Math.floor((rect.x0-m-ox)/c)),i1=Math.min(w-1,Math.floor((rect.x1+m-ox)/c)),j0=Math.max(0,Math.floor((rect.y0-m-oy)/c)),j1=Math.min(h-1,Math.floor((rect.y1+m-oy)/c));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const a=L.types[j*w+i];
+    for(const dir of [0,1]){const ib=dir?i:i+1,jb=dir?j+1:j;if(ib>=w||jb>=h)continue;const b=L.types[jb*w+ib];if(!ok(a,b,i,j,ib,jb))continue;
+      const r=rng(H32(seed,i,j,dir+11));if(r()<.18)continue;   /* now and then a field edge with no hedge at all */
+      /* the edge runs between the two cells' middles' halfway line, as the ground blends them */
+      const X0=ox+(dir?i:i+1)*c+(dir?0:0),Y0=oy+(dir?j+1:j)*c,n=Math.round(c/10);
+      for(let k=0;k<n;k++){const g0=dir?[X0+k*10,Y0]:[X0,Y0+k*10],g1=dir?[X0+(k+1)*10,Y0]:[X0,Y0+(k+1)*10];
+        const [ax,ay]=inv(g0[0]+(dir?0:0),g0[1]),[bx,by]=inv(g1[0],g1[1]),mx=(ax+bx)/2,my=(ay+by)/2,gp=r(),tp=r(),tk=r(),ts=r();
+        if(mx<rect.x0||mx>=rect.x1||my<rect.y0||my>=rect.y1)continue;if(gp<gap)continue;if(o.avoid&&o.avoid(mx,my))continue;
+        if(q<1&&(H32(seed,i,j,k*2+dir)%1000)/1000>q)continue;
+        const len=Math.hypot(bx-ax,by-ay);
+        out.push({id:'h'+seed+':'+i+':'+j+':'+dir+':'+k,kind:'hedge',x:Math.round(mx*10)/10,y:Math.round(my*10)/10,heading:(heading(bx-ax,by-ay)+270)%360,scale:+Math.max(.8,Math.min(1.35,len/10)).toFixed(2),shade:+(0.88+gp*.2).toFixed(2)});
+        if(tp<tr)out.push({id:'t'+seed+':'+i+':'+j+':'+dir+':'+k,kind:tk<.5?'tree-oak':tk<.8?'tree-beech':'tree-poplar',x:Math.round(mx*10)/10,y:Math.round(my*10)/10,heading:Math.round(ts*360),scale:+(0.7+ts*.45).toFixed(2),shade:+(0.85+tk*.25).toFixed(2)});}}}
+  return out;}
+
+const api={generate,river,flatten,paint,houses,trees,village,woods,hedges,fieldBlock,share,smooth,distToLine,rng,noise2,FOOT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabLandGen=api;
 })(typeof window!=='undefined'?window:globalThis);
