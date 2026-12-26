@@ -20,7 +20,9 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}
 #firebtn{position:absolute;right:70px;bottom:70px;pointer-events:auto;width:72px;height:52px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888;font:inherit}
 #unhide{display:none;position:fixed;right:8px;top:8px;z-index:5;opacity:.35;padding:4px 8px}body.bare #unhide{display:block}body.bare #flybar,body.bare #hud,body.bare #touch,body.bare #thr{display:none!important}
-#hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#e6eef4;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000,0 0 2px #000}
+#hud{position:fixed;left:8px;bottom:6px;font:12px monospace;color:#e6eef4;pointer-events:none;white-space:pre-wrap;max-width:calc(100vw - 16px);box-sizing:border-box;z-index:4;text-shadow:0 0 3px #000,0 0 2px #000}
+/* a narrow screen (a phone held upright): the HUD's lines wrap and stand taller, so Fire and the throttle sit above them */
+@media (max-width:560px){#firebtn{bottom:176px}#thr{bottom:176px}}
 #sight{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #ffd86688;border-radius:50%;pointer-events:none;z-index:2}#sight::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ffd866;border-radius:50%}
 #sight[hidden]{display:none}
 </style></head><body>
