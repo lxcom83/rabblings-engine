@@ -13,7 +13,7 @@
  "player": "me",
  "choosePlane": true,
  "units": [
-  {"id": "me", "side": "blue", "kind": "plane", "type": "spitfire-ix", "start": {"at": "ashby", "runway": 0}}
+  {"id": "me", "side": "blue", "kind": "plane", "type": "spitfire-ix", "bombs": 2, "start": {"at": "ashby", "runway": 0}}
  ],
  "objectives": [
   {"id": "up", "kind": "reach", "place": "millbrook", "r": 2500, "optional": true, "text": "Fly over Millbrook"},
@@ -24,6 +24,7 @@
   "A quiet morning over the Vale. You are on the runway at Ashby Field, ready to go.",
   "Full throttle to take off; ease the stick back as the tail comes up. G raises the wheels, F lowers the flaps.",
   "Millbrook lies north-east, on the river. Their airfield, Kestrel Down, is far to the north-east: keep clear.",
+  "You carry two small bombs: Bomb (or B) drops one. Rounds and bombs knock down trees, hedges and buildings.",
   "End finishes the flight whenever you like."
  ],
  "debrief": {

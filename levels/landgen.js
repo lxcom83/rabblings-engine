@@ -15,7 +15,7 @@
      RabLandGen.paint(land, shape, type)   shape {x, y, r} or {x, y, length, width, heading}: those cells become that type
      RabLandGen.houses(land, {x, y, r, seed, streets}) -> objects [{kind, x, y, heading, scale}] along a town's streets
      RabLandGen.trees(land, {x, y, r, seed, n, line, kind}) -> objects: a copse or a line of trees (kind: one kind, or a list)
-     RabLandGen.village(land, {x, y, r, seed, roads, n, keep, place}) -> objects: a village along the roads through it, a church
+     RabLandGen.village(land, {x, y, r, seed, roads, clear, n, keep, place}) -> objects (clear: lines to keep off, a railway): a village along the roads through it, a church
                                     by the main road in the middle, terraces and shops near it, cottages, farmhouses with barns
                                     and orchards further out; out.lanes: the side lanes it laid out ([[x, y]...] each)
      RabLandGen.woods(land, rect, {seed, on, edge, inside, trees, q, warp, avoid}) -> trees standing in the woods inside rect
@@ -113,7 +113,7 @@ function at(line,d,s){s=Math.max(0,Math.min(d[d.length-1],s));let k=1;while(k<d.
 const heading=(dx,dy)=>Math.round(((Math.atan2(dx,dy)*180/Math.PI)%360+360)%360);
 function village(L,o){const r=rng(o.seed||1),out=[],lanes=[],R=o.r||500,N=o.n||60,hAt=(x,y)=>LV?LV.heightAt({land:L},x,y):0;
   const roads=(o.roads||[]).map(p=>smooth(p,120)).filter(l=>distToLine(l,o.x,o.y)<R).sort((a,b)=>distToLine(a,o.x,o.y)-distToLine(b,o.x,o.y));
-  const taken=[],all=()=>roads.concat(lanes);let nb=0;
+  const clear=(o.clear||[]).map(p=>smooth(p,120)),taken=[],all=()=>roads.concat(lanes,clear);let nb=0;
   /* a building's footprint, turned to its heading: its corners and the middles of its sides */
   const rect=(x,y,hd,f,m)=>{const a=hd*Math.PI/180,fx=Math.sin(a),fy=Math.cos(a),rx=fy,ry=-fx,hw=f[0]/2+m,hh=f[1]/2+m;return {x,y,ax:[[rx,ry],[fx,fy]],h:[hw,hh],pts:[[-1,-1],[1,-1],[1,1],[-1,1],[0,-1],[0,1],[-1,0],[1,0],[0,0]].map(([u,v])=>[x+rx*hw*u+fx*hh*v,y+ry*hw*u+fy*hh*v])};};
   const apart=(A,B)=>{for(const R of [A,B])for(const [ux,uy] of R.ax){const pr=Q=>{let lo=1e18,hi=-1e18;for(const p of Q.pts.slice(0,4)){const d=p[0]*ux+p[1]*uy;if(d<lo)lo=d;if(d>hi)hi=d;}return [lo,hi];};const [a0,a1]=pr(A),[b0,b1]=pr(B);if(a1<b0||b1<a0)return true;}return false;};

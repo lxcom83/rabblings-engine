@@ -5,8 +5,11 @@
      RabFlySortie.start(ctx) -> M: {label, brief, step(dt), line(), over, done, result, finish(), end(), drop(), bombsFull, judged}
        ctx: {THREE, scene, fight, me (the player's entry in the fight), mission, level,
              spawn(unit, i, {pos, quat, speed}) -> an entry in the fight (the page makes the plane and its model),
-             heightAt(x, z) (the world's ground), ui (flight/missionui.js), targets (optional: [{x, y, h, box, strength, place, name, hide}]
-             ground objects that can be shot at, in map metres)}
+             heightAt(x, z) (the world's ground), ui (flight/missionui.js), targets (optional: [{x, y, h, box, strength, place, name, hide, down}]
+             ground objects that can be shot at, in map metres; down: destroyed before the start, a mission carrying damage on),
+             onBlast(pos, from) (optional: each bomb as it goes off, for craters), damage() (optional: what is knocked down,
+             kept in the result as result.damage)}
+   The player's unit may carry bombs ("bombs": n in the mission): the Bomb button and B drop them.
    Orders, by what each unit is told (an open list: an order it does not know is left to the game):
      patrol {route, loop}   fly the route round and round;  attack {place}  to the place and circle it;
      intercept {sight}      fight whatever comes within sight (metres) on the way;  escort {unit}  keep station on that unit;
@@ -20,8 +23,8 @@ const SLOTS=[{x:-40,y:-6,z:30},{x:40,y:-10,z:34},{x:-80,y:-14,z:64},{x:80,y:-18,
 function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L=ctx.level,R=MI().resolve(Ms,L);
   const V=(x,y,z)=>new T.Vector3(x,y,z),W=p=>V(p.x,p.h,-p.y),Q=hd=>new T.Quaternion().setFromAxisAngle(V(0,1,0),-hd*Math.PI/180);   /* heading clockwise from north; nose is -z */
   const M={label:Ms.name||Ms.id,over:false,done:false,result:null,time:0,said:'',saidT:0,units:new Map(),judged:null,landedT:0};
-  const ground=FM().create(T,ctx.scene,{heightAt:ctx.heightAt,fight});M.ground=ground;if(fight.setGround)fight.setGround(ground.hitGround);
-  for(const t of ctx.targets||[])ground.addTarget({x:t.x,y:t.h,z:-t.y,heading:t.heading||0,box:t.box,strength:t.strength||2000,group:t.place||'',name:t.name||t.kind,onDie:t.hide});
+  const ground=FM().create(T,ctx.scene,{heightAt:ctx.heightAt,fight,onBlast:ctx.onBlast});M.ground=ground;if(fight.setGround)fight.setGround(ground.hitGround);
+  for(const t of ctx.targets||[]){const e=ground.addTarget({x:t.x,y:t.h,z:-t.y,heading:t.heading||0,box:t.box,strength:t.strength||2000,group:t.place||'',name:t.name||t.kind,onDie:t.hide});if(t.down){e.dead=true;e.hp=0;e.cold=true;}e.id=t.id;}
   /* the player */
   const pu=R.units.find(u=>u.id===R.player);
   if(pu){me.p.pos.copy(W(pu.at));me.p.quat.copy(Q(pu.at.heading));me.p.onGround=pu.at.onGround;
@@ -74,8 +77,8 @@ function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L
     if(J.lost&&M.why&&M.why!=='lost'&&M.why!=='time')lines.push(M.why);else if(dead)lines.push(me.p.crashed?'You crashed.':'You were shot down.');
     const n=[['Kills',fight.kills],['Hits',me.hits||0],['Time',Math.floor(M.time/60)+' min '+Math.round(M.time%60)+' s']];
     for(const o of objs)n.push([o.text||o.kind,J.state[o.id]==='done'?'done':J.state[o.id]==='failed'?'failed':o.kind==='defend'&&won?'done':'not done']);
-    M.result={success:won,short:won?'won':J.lost||dead?'lost':'over',lines,numbers:n,time:M.time};if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
-  M.finish=finish;M.end=()=>{ground.clear();if(fight.setGround)fight.setGround(null);};M.drop=()=>ground.drop(me);M.bombsFull=0;
+    M.result={success:won,short:won?'won':J.lost||dead?'lost':'over',lines,numbers:n,time:M.time};if(ctx.damage)M.result.damage=ctx.damage();M.result.carry=Ms.damage==='carry';if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
+  M.finish=finish;M.end=()=>{ground.clear();if(fight.setGround)fight.setGround(null);};M.drop=()=>ground.drop(me);M.bombsFull=pu&&pu.bombs>0?pu.bombs:0;if(M.bombsFull)ground.setBombs(me,M.bombsFull);
   return M;}
 const api={start};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlySortie=api;

@@ -1,6 +1,6 @@
 /* Rabblings Engine, shared by the flight games: the parts of a mission that are no one game's own. Our own code.
 
-     RabFlyMission.create(THREE, scene, {heightAt, fight}) -> {
+     RabFlyMission.create(THREE, scene, {heightAt, fight, onBlast(pos, from)}) -> {   (onBlast: told where each bomb goes off)
        addTarget({x, y, z, heading, box, strength, name, group, onDie})   a ground object that takes damage
                     box: [x0, y0, z0, x1, y1, z1] in metres about its place (x across, y along its heading, z up)
        hitGround(a, b, shooter)        give to the fight (its hitGround): a round from a to b hits the first target in its way
@@ -42,7 +42,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,targets=[],bombs=[],fx=
     const b={pos:p.pos.clone().add(new THREE.Vector3(0,-1.5,0)),vel:f.multiplyScalar(p.speed),from:e,mesh:null};
     if(scene&&scene.add){b.mesh=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1,6),new THREE.MeshLambertMaterial({color:0x303030}));b.mesh.position.copy(b.pos);scene.add(b.mesh);}
     bombs.push(b);return true;}
-  function blast(b){const p=b.pos;puff(p.clone().add(new THREE.Vector3(0,3,0)),0xffc060,14,20,.5);puff(p.clone().add(new THREE.Vector3(0,6,0)),0x2a2620,10,14,6,2);
+  function blast(b){const p=b.pos;if(o.onBlast)o.onBlast(p,b.from);puff(p.clone().add(new THREE.Vector3(0,3,0)),0xffc060,14,20,.5);puff(p.clone().add(new THREE.Vector3(0,6,0)),0x2a2620,10,14,6,2);
     for(const e of targets){if(e.dead)continue;const d=Math.max(0,Math.hypot(e.x-p.x,e.z-p.z)-Math.max(e.r*.5,2));if(d<BLAST)damage(e,BOMB*(1-d/BLAST),b.from,'bomb');}
     if(o.fight)for(const q of o.fight.planes){if(q.dead)continue;if(q.p.pos.distanceTo(p)<BLAST*.6)o.fight.hit(q,b.from,8);}}
   /* flak: a burst every second or two near the plane, nearer for a slow, low plane; a near one costs a hit or two */
@@ -53,7 +53,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,targets=[],bombs=[],fx=
     for(const f of flaks){if(!f.on()||f.e.dead)continue;const p=f.e.p,d=Math.hypot(p.pos.x-f.from.x,p.pos.z-f.from.z),alt=p.pos.y-heightAt(p.pos.x,p.pos.z);if(d>2200||alt>3500)continue;
       f.t-=dt;if(f.t>0)continue;f.t=1+Math.random()*1.5;const spread=30+d*.03+alt*.02,at=p.pos.clone().add(new THREE.Vector3((Math.random()-.5)*spread,(Math.random()-.5)*spread*.6,(Math.random()-.5)*spread));
       puff(at,0x1c1c1c,9,6,5);if(o.fight&&at.distanceTo(p.pos)<14)o.fight.hit(f.e,null,1+(Math.random()<.4?1:0));}
-    for(const e of targets)if(e.dead&&e.burn>0){e.burn-=dt;if(Math.random()<dt*4)puff(new THREE.Vector3(e.x+(Math.random()-.5)*e.r*.6,e.y+e.top*.6+2,e.z+(Math.random()-.5)*e.r*.6),Math.random()<.3?0xff8a30:0x2b2724,5+e.r*.25,7,4,6);}
+    for(const e of targets)if(e.dead&&e.burn>0&&!e.cold){e.burn-=dt;if(Math.random()<dt*4)puff(new THREE.Vector3(e.x+(Math.random()-.5)*e.r*.6,e.y+e.top*.6+2,e.z+(Math.random()-.5)*e.r*.6),Math.random()<.3?0xff8a30:0x2b2724,5+e.r*.25,7,4,6);}
     for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.s.scale.setScalar(f.size+f.grow*f.t);f.s.position.y+=f.rise*dt;f.s.material.opacity=Math.max(0,.85*(1-f.t/f.life));if(f.t>=f.life){scene.remove(f.s);f.s.material.dispose();fx.splice(i,1);}}}
   function groupState(g){let strength=0,lost=0,dead=0,of=0;for(const e of targets){if(g&&e.group!==g)continue;strength+=e.strength;lost+=e.strength-e.hp;of++;if(e.dead)dead++;}return {strength,lost,share:strength?lost/strength:0,dead,of};}
   function clear(){for(const f of fx){scene.remove(f.s);f.s.material.dispose();}fx.length=0;for(const b of bombs)if(b.mesh){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();}bombs.length=0;targets.length=0;flaks.length=0;if(smokeTex)smokeTex.dispose();}

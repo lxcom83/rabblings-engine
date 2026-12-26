@@ -59,7 +59,7 @@ function load(THREE,base){base=base.replace(/\/?$/,'/');
 
 function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt||(()=>0),Q=o.quality||(()=>'high'),MAX=o.max||60000;
   const group=new T.Group();group.name='rab-scatter';
-  const U={uT:{value:0},uFar:{value:o.far||3500}};
+  const U={uT:{value:0},uFar:{value:o.far||3500},uCam:{value:new T.Vector3()}};   /* uCam: three uploads cameraPosition only for some materials, not Lambert */
   const cells=new Map(),rules=[],gone=new Map(),hp=new Map(),live=new Map();   /* live: id -> the record of a built instance */
   let pack=null,kinds=new Map(),qual=Q(),near=0,far=0,vis=[],dirty=true,wDirty=true,frame=0;
   const setRange=()=>{near=qual==='low'?(o.near||700)*.55:(o.near||700);far=qual==='low'?(o.far||3500)*.6:(o.far||3500);U.uFar.value=far;};setRange();
@@ -75,11 +75,11 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
   const mats={};
   function material(sway,wreck){const id=(sway?'s':'')+(wreck?'w':'');if(mats[id])return mats[id];
     const m=new T.MeshLambertMaterial({map:pack?pack.texture:null,vertexColors:true,side:wreck?T.DoubleSide:T.FrontSide});
-    m.onBeforeCompile=sh=>{sh.uniforms.uT=U.uT;sh.uniforms.uFar=U.uFar;
-      sh.vertexShader='uniform float uT,uFar;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    m.onBeforeCompile=sh=>{sh.uniforms.uT=U.uT;sh.uniforms.uFar=U.uFar;sh.uniforms.uCam=U.uCam;
+      sh.vertexShader='uniform float uT,uFar;uniform vec3 uCam;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING
  vec3 ip=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz;
- transformed*=1.-smoothstep(uFar*.8,uFar,distance(ip,cameraPosition));   /* shrink away before the edge */
+ transformed*=1.-smoothstep(uFar*.8,uFar,distance(ip,uCam));   /* shrink away before the edge */
  ${sway?'float sw=sin(uT*1.3+ip.x*.07+ip.z*.05)+.45*sin(uT*2.3+ip.z*.11+ip.x*.03);transformed.xz+=vec2(.8,.55)*sw*.0009*max(0.,transformed.y-1.5)*max(0.,transformed.y-1.5);':''}
 #endif`);};
     m.customProgramCacheKey=()=>'rab-scatter-'+id;mats[id]=m;return m;}
@@ -118,7 +118,7 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=Math.max(i*C-px,0,px-(i+1)*C),dz=Math.max(j*C-pz,0,pz-(j+1)*C),d=Math.hypot(dx,dz);if(d>R)continue;
       const c=rules.length?cellAt(i,j,true):cellAt(i,j,false);if(c)out.push([d,c]);}
     out.sort((a,b)=>a[0]-b[0]);return out;}
-  function update(camera,dt,budget){frame++;U.uT.value+=dt||0;
+  function update(camera,dt,budget){frame++;U.uT.value+=dt||0;U.uCam.value.copy(camera.position);
     if(Q()!==qual){qual=Q();setRange();for(const c of cells.values())if(c.built)unbuild(c);}
     const p=camera.position,want=wanted(p.x,p.z,far);let left=budget==null?6:budget;
     for(const [d,c] of want)if(!c.built&&(left-->0||d<C))build(c);

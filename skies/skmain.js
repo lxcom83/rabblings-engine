@@ -4,7 +4,9 @@
    The parts are the shared flight ones: the plane (flight/plane.js), the fight and its AI (fight.js), the controls
    (controls.js), effects (fx.js), ground targets (mission.js), the brief and debrief (missionui.js), a Rabblings
    mission flown on its level (sortie.js), the world drawn from the level (world.js), the Rabblings sky and haze
-   (art.js, look.js and render/sky.js).
+   (art.js, look.js and render/sky.js), and the scenery on it (scatter.js, flight/models/scenery/) which rounds, bombs and
+   crashing planes knock down: wrecks, craters, broken bridges. A mission whose "damage" is "carry" flies over what
+   earlier flights left (kept on this device for each level); any other starts from the level as made.
    A level or a mission can be opened from a file (Open file) or given in the address: ?mission=url or ?level=url. */
 (function(){
 'use strict';
@@ -50,7 +52,7 @@ async function levelFor(m){const url=new URL(m.data.level,m.base).href;if(level&
 /* a level on its own is flown as a free flight from its first airfield */
 function freeFlight(L){const af=(L.places||[]).find(p=>p.runways&&p.runways.length),side=af&&af.side||'blue';
   return RabMission.read({format:RabMission.FORMAT,id:'free',name:'Free flight',about:'Fly where you like over '+(L.name||'this level')+'.',level:'',sides:[{id:side,name:'Our side'}],player:'me',
-    units:[{id:'me',side,kind:'plane',type:'spitfire-ix',start:af?{at:af.id,runway:0}:{x:L.land.size[0]*L.land.cell/2,y:L.land.size[1]*L.land.cell/2,alt:800,air:true}}],brief:['Take off and fly where you like. End finishes the flight.']});}
+    units:[{id:'me',side,kind:'plane',type:'spitfire-ix',bombs:2,start:af?{at:af.id,runway:0}:{x:L.land.size[0]*L.land.cell/2,y:L.land.size[1]*L.land.cell/2,alt:800,air:true}}],brief:['Take off and fly where you like. End finishes the flight.']});}
 async function boot(){const q=new URLSearchParams(location.search);try{
   if(q.get('level')){const u=new URL(q.get('level'),PAGE).href;level=RabLevel.parse(await fetchText(u));levelUrl=u;missions=[{data:freeFlight(level),base:u,own:level,free:true}];}
   const list=q.get('mission')?[new URL(q.get('mission'),PAGE).href]:JSON.parse(await fetchText(PAGE+'missions/index.json')).missions.map(f=>PAGE+'missions/'+f);
@@ -69,10 +71,20 @@ function clearFlight(){if(mission){mission.end();mission=null;}if(fight){fight.c
 function menu(){mode='menu';clearFlight();UI.hide();$('menu').hidden=false;$('flybar').hidden=true;$('thr').hidden=true;$('touch').hidden=true;$('sight').hidden=true;$('hud').textContent='';document.body.classList.remove('bare');}
 /* a plane that remembers what its pilot last asked of it, so its model's surfaces can follow */
 function flier(id){const P=RabFlyPlane.plane(RabFlyPlanes.spec(id)||RabFlyPlanes.list[0].spec),step=P.step;P.lastInput={pitch:0,roll:0,yaw:0,throttle:.8};P.step=(dt,inp,g)=>{P.lastInput=inp;step(dt,inp,g);};P.type=id;return P;}
-let flying=0;
+let flying=0,crashedSeen=new WeakSet();
+/* what earlier flights knocked down, kept on this device for each level, for missions that carry it on */
+function carried(L,d){const k='skies-damage-'+(L.id||'level');try{if(d){localStorage.setItem(k,JSON.stringify(d));return d;}return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+/* a plane down on the ground: a crater, and what it came down on flattened */
+function crashed(q){if(!world||!mission)return;const p=q.p.pos;world.blast(p,{radius:14,crater:5,all:true});
+  for(const e of mission.ground.targets)if(!e.dead&&Math.hypot(e.x-p.x,e.z-p.z)<14+e.r*.5)mission.ground.damage(e,e.hp+1,null,'crash');}
 async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=++flying;msg('');
   try{const L=m.own||await levelFor(m);if(n!==flying)return;
-    if(!world||world.level!==L){if(world){scene.remove(world.group);world.dispose();ATM.restore(scene);}msg('Building the world...');await new Promise(r=>setTimeout(r,20));world=RabFlyWorld.build(THREE,L);world.level=L;scene.add(world.group);world.S={land:{group:world.group,size:world.size,atlas:{mean:world.mean}}};}
+    if(!world||world.level!==L){if(world){scene.remove(world.group);world.dispose();ATM.restore(scene);}msg('Building the world...');await new Promise(r=>setTimeout(r,20));
+      world=RabFlyWorld.build(THREE,L,{models:MODELS+'scenery/',quality:()=>QQ.get()});world.level=L;scene.add(world.group);world.S={land:{group:world.group,size:world.size,atlas:{mean:world.mean}}};
+      world.onWreck=w=>FX.explode(new THREE.Vector3(w.x,w.y+2,w.z),true,null,(w.size||0)>14);}
+    msg('Loading the scenery...');await world.loaded;if(n!==flying)return;
+    /* the damage: as the level was made, or what earlier flights left when the mission carries it on */
+    world.repair();if(L.damage)world.applyDamage(L.damage);if(m.data.damage==='carry')world.applyDamage(carried(L));
     const M=JSON.parse(JSON.stringify(m.data));const pu=M.units.find(u=>u.id===M.player);if(m.free&&pu)pu.type=$('plane').value;
     /* load every model the mission needs before it starts */
     msg('Loading the planes...');const types=[...new Set(M.units.filter(u=>u.kind==='plane').map(u=>u.type))];const models={};for(const t of types){const sides=[...new Set(M.units.filter(u=>u.type===t).map(u=>u.side))];for(const s of sides)models[t+'|'+s]=await modelFor(t,s);}
@@ -87,7 +99,12 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     const spawn=(u,i,at)=>{const p=flier(u.type);p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=at.speed||Math.max(110,p.vstall*2.2);p.throttle=.85;
       const T0=tpl.get((RabFlyPlanes.get(u.type)||RabFlyPlanes.list[0]).model),g=RabFlyModel.make(THREE,T0.t,{tint:T0.stand&&u.side!=='blue'?0xd8c49a:null});
       scene.add(g);const e=fight.addPlane(p,{side:u.side,model:g,ai:true,name:(RabFlyPlanes.get(u.type)||{}).short||u.type,skill:u.skill});planes.push({e,g});return e;};
-    mission=RabFlySortie.start({THREE,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:world.heightAt,ui:UI,targets:world.targets});
+    mission=RabFlySortie.start({THREE,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:world.heightAt,ui:UI,targets:world.targets,
+      onBlast:p=>world.blast(p,{radius:20,crater:6.5}),damage:()=>{const d=world.damage();if(M.damage==='carry')carried(L,d);return d;}});
+    /* rounds that miss the mission's targets may still hit a tree, a hedge or a windsock */
+    {const gh=mission.ground.hitGround;fight.setGround((a,b,s)=>{if(gh(a,b,s))return true;const h=world.hitScenery(a,b,100);if(!h)return false;
+      if(h.destroyed)FX.explode(h.at,false);else if(Math.random()<.4)FX.sparks(h.at,[0,0,0],3,true);return true;});}
+    crashedSeen=new WeakSet();
     window.RabSkies.lastMission=mission;
     /* the player's plane carries the world's ground with the buildings on it */
     me.ground=groundAt;C.throttle=me.onGround?0:.85;lastY=me.pos.y;
@@ -114,6 +131,7 @@ function flyStep(dt){if(!me)return;
       if(!was&&me.onGround&&me.gearShown<.6&&me.speed>4){me.crashed=true;mine.belly=true;}   /* down without wheels */
       fight.step(dt/n,C.firing(),inp);}if(mission)mission.step(dt);}
   else if(!paused&&!UI.briefing&&fight){fight.step(dt,false,lastInput);if(mission)mission.step(dt);}   /* the others fly on after you are down */
+  if(fight)for(const q of fight.planes)if(q.p.crashed&&!crashedSeen.has(q)){crashedSeen.add(q);crashed(q);}
   for(const P of planes){const e=P.e,p=e.p,g=P.g;if(!g)continue;g.position.copy(p.pos);g.quaternion.copy(p.quat);const inp=e===mine?lastInput:p.lastInput||{};
     RabFlyModel.pose(g,{roll:inp.roll,pitch:inp.pitch,yaw:inp.yaw,throttle:e===mine?me.power:p.power,gear:e===mine?gear:0,flaps:e===mine?flaps:0,dt:paused?0:dt,running:!e.dead&&!p.crashed});}
   /* from the seat a turning propeller is only its blur, as the eye sees it */

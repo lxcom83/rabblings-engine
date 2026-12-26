@@ -45,7 +45,7 @@ function validate(M,L){const bad=[],say=(w,m)=>bad.push(w+': '+m),ids=new Set();
   const sides=new Set((M.sides||[]).map(s=>s.id));if(!sides.size)say('sides','a mission needs at least one side');
   (M.units||[]).forEach((u,i)=>{const w='units['+i+']'+(u.id?' ('+u.id+')':'');if(!u.id)say(w,'needs an id');else if(ids.has(u.id))say(w,'the id is used twice');ids.add(u.id);
     if(!sides.has(u.side))say(w,'its side "'+u.side+'" is not one of the sides');if(!u.kind)say(w,'needs a kind (plane, ship, walker, ...)');if(!u.start)say(w,'needs a start');
-    if(u.skill!=null&&!(u.skill>=0&&u.skill<=1))say(w,'skill runs from 0 to 1');
+    if(u.skill!=null&&!(u.skill>=0&&u.skill<=1))say(w,'skill runs from 0 to 1');if(u.bombs!=null&&!(u.bombs>=0&&u.bombs%1===0))say(w,'bombs is how many: a whole number');
     if(L)for(const p of [u.start].concat(u.route||[]))if(p&&p.at&&!LV().find(L,p.at))say(w,'"'+p.at+'" is not in the level');});
   if(!M.player)say('player','name the unit the player flies or drives');else if(!ids.has(M.player))say('player','"'+M.player+'" is not one of the units');
   const oids=new Set();(M.objectives||[]).forEach((o,i)=>{const w='objectives['+i+']'+(o.id?' ('+o.id+')':'');if(!o.id)say(w,'needs an id');oids.add(o.id);if(!o.kind)say(w,'needs a kind');
@@ -53,6 +53,7 @@ function validate(M,L){const bad=[],say=(w,m)=>bad.push(w+': '+m),ids=new Set();
     for(const k of ['place','point'])if(o[k]&&L&&!LV().find(L,o[k]))say(w,'"'+o[k]+'" is not in the level');});
   for(const id of [].concat(M.win||[]))if(!oids.has(id))say('win','"'+id+'" is not one of the objectives');
   if(M.weather&&typeof M.weather!=='string')say('weather','should be a word: '+WEATHER.join(', '));
+  if(M.damage!=null&&M.damage!=='fresh'&&M.damage!=='carry')say('damage','should be "fresh" (the level as made) or "carry" (what earlier flights knocked down stays down)');
   return bad;}
 
 /* ---------- places from the level ---------- */

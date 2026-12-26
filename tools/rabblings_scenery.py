@@ -246,10 +246,10 @@ def paint_sheet(seed=1918):
     # ----- leaves: clumps of light and dark, so the crowns do not look like plastic
     def leaves(name, base, amt=.30, s=1):
         B = block(name); B[:] = base; H, W = B.shape[:2]
-        B *= (1 + amt*.7*noise(H, W, 18, s) + amt*.6*noise(H, W, 40, s+1))[..., None]
-        B[noise(H, W, 30, s+2) > 1.1] *= .55; B[noise(H, W, 26, s+3) > 1.0] *= 1.25
+        B *= (1 + amt*.5*noise(H, W, 24, s) + amt*.6*noise(H, W, 56, s+1))[..., None]
+        B[noise(H, W, 44, s+2) > 1.0] *= .6; B[noise(H, W, 38, s+3) > 1.0] *= 1.2
         return B
-    leaves('leaf_dark', col(44, 62, 32), s=11); leaves('leaf_olive', col(70, 78, 38), s=12); leaves('leaf_mid', col(56, 78, 36), s=13)
+    leaves('leaf_dark', col(40, 56, 30), s=11); leaves('leaf_olive', col(62, 70, 36), s=12); leaves('leaf_mid', col(48, 66, 32), s=13)
     leaves('leaf_pine', col(36, 52, 38), amt=.22, s=14); leaves('leaf_hedge', col(54, 70, 34), s=15); leaves('leaf_orchard', col(78, 96, 44), s=16)
     B = block('leaf_orchard'); B[noise(CELL, CELL, 34, 17) > 1.5] = col(170, 60, 40)   # a few apples
     def bark(name, base):
@@ -349,8 +349,9 @@ class Mesh:
         for f in tb.faces:
             nf = s.bm.faces.new([vm[v] for v in f.verts]); nf.smooth = True; nf[s.sw] = SWID[sw]
             for l in nf.loops:
-                p = l.vert.co; a = (math.atan2(p.y-c[1], p.x-c[0])/(2*math.pi)) % 1; b = (p.z-z0)/(z1-z0+1e-6)
-                l[s.uv].uv = (u0 + (u1-u0)*(.1+.8*abs(a*2-1)), v0 + (v1-v0)*(.05+.9*b))   # folded, so the seam does not show
+                p = l.vert.co; b = (p.z-z0)/(z1-z0+1e-6)
+                a = .5 + ((p.x-c[0])*.7 + (p.y-c[1])*.7)/(2.8*max(radii[0], radii[1]))   # seen from the side, across the crown: no seam
+                l[s.uv].uv = (u0 + (u1-u0)*min(1, max(0, a)), v0 + (v1-v0)*(.05+.9*b))
                 k = sh(p)*(1 + .08*(rnd.random()*2-1)); l[s.col] = (k, k, k, 1)
         tb.free()
     def tris(s): return sum(len(f.verts)-2 for f in s.bm.faces)
