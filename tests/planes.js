@@ -122,6 +122,26 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   {const r=trial(V(0,-80,-240));check(!r.top.track&&!r.tail.track&&r.shots===0,'and one ahead and below is in nobody\'s arc: that is the nose turret\'s, on the pilot\'s trigger');}
   /* the two-seaters' single ring is as it was: one gunner, no turrets */
   {const F2=Fi.create(THREE,{add(){},remove(){}},{heightAt:()=>0}),e=F2.addPlane(F.mk(PS.spec('re8'),900,40),{side:'blue',ai:true,gunner:PS.get('re8').gunner});check(e.gunner&&e.rear&&e.rear.range===400&&e.turrets===null&&e.rear.arc==='','a two-seater keeps its one ring gunner as before');}}
+/* ----- a gunner leads by how his target moves against his own plane (flight/fight.js gun) -----
+   His rounds leave with his own plane's speed added, so a pursuer keeping station on him, at his own speed, stands
+   still in his sights and must be shot at where it is. (He led by the pursuer's whole speed over the ground, and every
+   round went wide of one that was not dead astern.) */
+{const Fi=require('../flight/fight.js'),V=(x,y,z)=>new THREE.Vector3(x,y,z),R=Math.random;
+  /* the two-seater flies on by itself; the pursuer is held at a place from it (metres right, up and astern), flying as it flies */
+  const station=(id,gunner,off,skill,secs)=>{let seed=7;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    try{const F2=Fi.create(THREE,{add(){},remove(){}},{heightAt:()=>0}),sp=PL.model(PS.spec(id)).vc,b=F.mk(PS.spec(id),1500,sp),t=F.mk(PS.spec('fokker-d7'),1500,sp);
+      const B=F2.addPlane(b,{side:'blue',ai:true,passive:true,gunner,skill,hp:1e9}),T=F2.addPlane(t,{side:'red',hp:1e9});T.ownStep=true;let speed=0,n=0;
+      for(let i=0;i<120*secs;i++){t.pos.copy(off).applyQuaternion(b.quat).add(b.pos);t.quat.copy(b.quat);t.speed=b.speed;F2.step(DT,false,{});speed+=b.speed;n++;}
+      return {shots:B.shots,hits:B.hits,rate:B.shots?B.hits/B.shots:0,speed:speed/n};}finally{Math.random=R;}};
+  const pc=r=>Math.round(r.rate*100)+'% of '+r.shots+' rounds at '+Math.round(r.speed/MPH)+' mph';
+  for(const id of ['bristol-f2b','re8','dfw-c5']){const g=PS.get(id).gunner,up=station(id,g,V(0,90,150),1,30),side=station(id,g,V(90,0,150),1,30),left=station(id,g,V(-90,0,150),1,30);
+    check(up.shots>100&&up.rate>.6,PS.get(id).short+': a pursuer keeping station 150 m astern and 90 m above, at the gunner\'s own speed, is hit by a good gunner ('+pc(up)+')');
+    check(side.shots>100&&side.rate>.6&&left.rate>.6,'and one 150 m astern and 90 m out to either side ('+pc(side)+'; '+pc(left)+')');}
+  {const g=PS.get('bristol-f2b').gunner,far=station('bristol-f2b',g,V(150,30,150),1,30),nov=station('bristol-f2b',g,V(90,0,150),.3,30),ace=station('bristol-f2b',g,V(90,0,150),1,30);
+    check(far.rate>.4,'and one well out on the quarter, 150 m back and 150 m out ('+pc(far)+')');
+    check(nov.rate<ace.rate*.5&&nov.rate>0,'a green gunner still spreads his fire: skill, not the lead, sets them apart ('+pc(nov)+' against '+pc(ace)+')');}
+  {const old=station('re8',true,V(80,40,180),1,30);check(old.shots>100&&old.rate>.3,'the plain yes-or-no gunner (a game\'s own two-seater) leads the same way ('+pc(old)+')');}
+  {const G=PS.get('lancaster-b1').gunners,r=station('lancaster-b1',G,V(40,60,250),1,30);check(r.shots>500&&r.rate>.2,'and a bomber\'s turrets: a fighter high on the quarter at the bomber\'s own speed is hit ('+pc(r)+')');}}
 /* ----- the Spitfire and the 109 fly exactly as they did before the others came: the numbers they were fitted to ----- */
 {const pin={'spitfire-ix':{vmax:150.20544,vc:120.25376,vs:38.89248,rc:23.901400000000002,as:0.2617993877991494,mass:3400.1284055200003,p:429.65512090545724,k0:0.00010985831647515476,k1:1802.1483618153463,vt:75.10272,inc:0.017465372277311375,kr:1.05,kp:1.15,ky:1,gyro:0,torque:.6,dihedral:6,gl:6,gear:1.55,ga:0.20943951023931953},
     'bf109g':{vmax:141.71168,vc:113.54816,vs:44.25696,rc:16.997680000000003,as:0.2617993877991494,mass:3147.9310478,p:324.2836962835089,k0:0.00009661425007576699,k1:2139.1899488716235,vt:70.85584,inc:0.02541771436501089,kr:.95,kp:1,ky:1,gyro:0,torque:.6,dihedral:6.5,gl:6,gear:1.45,ga:0.20943951023931953}};

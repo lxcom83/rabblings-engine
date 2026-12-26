@@ -16,7 +16,8 @@
    sits on its tail, levels out and climbs when the ground is near, climbs gently after a higher enemy when short of speed,
    eases the stick near the stall and lets go when stalled. Its skill, 0 to 1 (0.4 if not given), is how good the pilot is:
    the better, the more truly he leads his target, the sooner he sees an enemy behind, the harder he pulls, the nearer and
-   straighter he waits before firing, and the less his aim wanders. With no enemy in sight it keeps its place on its
+   straighter he waits before firing, and the less his aim wanders. A gunner on a ring or in a turret leads a target by its
+   velocity less his own plane's, since every round carries its plane's speed with it. With no enemy in sight it keeps its place on its
    leader (lead, slot: metres right, up and back of the leader), or flies its route (points), or circles.
      still    does not fly or shoot (a balloon on its cable; left alone, but by a plane whose bust (a Set) holds its unit); radius: how near a round must pass to hit (3.2 m)        passive  never seeks a fight: flies its route (loop: round again)
      gunner   a rear gunner: true (fires at enemies within 350 m behind), or a ring-mounted gun {n, rpm, speed, damage, range, at}
@@ -38,6 +39,8 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   const puffTex=(()=>{if(typeof document==='undefined')return null;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
   const smokeMat=new THREE.SpriteMaterial({color:0x333333,map:puffTex,transparent:true,opacity:.6,depthWrite:false}),smoke=[];
   const V=()=>new THREE.Vector3(),fwdOf=q=>new THREE.Vector3(0,0,-1).applyQuaternion(q);
+  /* a plane's velocity as every round here inherits it: its speed along its nose */
+  const velOf=p=>fwdOf(p.quat).multiplyScalar(p.speed||0);
   function addPlane(p,opt){const e={p,side:opt.side,model:opt.model,ai:!!opt.ai,name:opt.name||'',hp:opt.hp||24,hp0:opt.hp||24,cool:0,gcool:0,shots:0,hits:0,dead:false,fall:0,
       mind:{t:0,mode:'chase',burst:0,rest:0,err:new THREE.Vector3(),gb:0,gr:0},skill:opt.skill===undefined?.4:opt.skill,still:!!opt.still,gunner:!!opt.gunner&&!Array.isArray(opt.gunner),rear:opt.gunner&&typeof opt.gunner==='object'&&!Array.isArray(opt.gunner)?rearGun(opt.gunner):null,passive:!!opt.passive,
       turrets:Array.isArray(opt.gunner)?opt.gunner.map(g=>({rear:rearGun(g),name:g.turret||'',gb:0,gr:0,cool:0,trackFoe:null,track:null})):null,
@@ -64,6 +67,10 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     M.look-=dt;if(!(M.look>0)||!M.foe||M.foe.dead){M.foe=pick(e);M.look=.5+Math.random()*.5;}
     const foe=M.foe;let aim,dist=1e9,to=null;
     if(foe){to=foe.p.pos.clone().sub(p.pos);dist=to.length();const lead=foe.p.pos.clone().addScaledVector(fwdOf(foe.p.quat),foe.p.speed*Math.min(1.5,dist/e.mv)*(.7+.3*sk));aim=lead.sub(p.pos);   /* a green pilot aims too little ahead */
+      /* (His fixed guns point where he flies, so his rounds' own share of his speed lies along his aim and this lead by the
+         foe's whole velocity points nearly true: a little long, by his speed over the round's. The gunner's lead, below,
+         is by relative velocity. The same was tried here, both as relative velocity and as the exact time of flight, and
+         each upset the order of the three kinds of pilot that tests/flight.js holds (ace, veteran, novice), so it stays.) */
       /* is an enemy behind me and pointing at me? then break */
       let behind=false;for(const o of planes){if(!enemyOf(e,o)||o.still)continue;const t=o.p.pos.clone().sub(p.pos),d=t.length();if(d<600&&fwdOf(o.p.quat).dot(t.clone().multiplyScalar(-1/d))>.9&&f.dot(t)/d<-.2){behind=true;break;}}
       M.t-=dt;if(behind&&M.t<=0&&Math.random()<dt*(.35+4*sk)){   /* a good pilot sees it sooner */M.mode='break';M.t=2+Math.random()*2;M.dir=Math.random()<.5?-1:1;}else if(M.t<=0)M.mode='chase';}
@@ -118,7 +125,10 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     M.trackFoe=best;
     if(!best){M.gb=0;M.track=null;return null;}
     const sk=Math.max(0,Math.min(1,e.skill)),sp=R?R.speed:820;
-    const at=best.p.pos.clone().addScaledVector(fwdOf(best.p.quat),best.p.speed*bd/sp*(R?.6+.4*sk:1)).sub(e.p.pos).normalize();M.track=at.clone();
+    /* the lead: his round leaves with his own plane's speed added to it (fireRear, fire), so what he must allow for is how
+       the target moves against his own plane: its velocity less his. (Leading by the target's whole velocity sent every
+       round wide of a pursuer keeping station off to one side or above.) */
+    const at=best.p.pos.clone().addScaledVector(velOf(best.p).sub(velOf(e.p)),bd/sp*(R?.6+.4*sk:1)).sub(e.p.pos).normalize();M.track=at.clone();
     if(M.gr>0&&M.gb<=0)return null;
     if(M.gb<=0&&M.gr<=0){M.gb=R?.4+Math.random()*(.4+.6*sk):.5+Math.random()*.6;M.gr=M.gb+(R?(1.4-.8*sk):1)+Math.random()*1.5;}
     const w=.12*(1.2-e.skill);
