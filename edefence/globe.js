@@ -22,7 +22,7 @@ function texture(THREE,low){const W=low?1024:2048,H=W/2,c=document.createElement
   /* the lines of latitude and longitude, faint */
   g.strokeStyle='rgba(180,210,230,.12)';g.lineWidth=1;for(let l=-60;l<=60;l+=30){g.beginPath();g.moveTo(0,Y(l));g.lineTo(W,Y(l));g.stroke();}
   for(let l=-180;l<180;l+=30){g.beginPath();g.moveTo(X(l),0);g.lineTo(X(l),H);g.stroke();}
-  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;return t;}
 /* a small picture for a marker, drawn in code */
 function icon(THREE,kind){const N=64,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.lineWidth=5;g.lineJoin='round';
   if(kind==='ufo'){g.fillStyle='#ff5a4a';g.strokeStyle='#ffe0d8';g.beginPath();g.moveTo(32,6);g.lineTo(58,32);g.lineTo(32,58);g.lineTo(6,32);g.closePath();g.fill();g.stroke();}
@@ -33,13 +33,13 @@ function icon(THREE,kind){const N=64,c=document.createElement('canvas');c.width=
   const t=new THREE.CanvasTexture(c);return t;}
 function create(THREE,o){o=o||{};const scene=new THREE.Scene();scene.background=new THREE.Color(0x05070c);
   const camera=new THREE.PerspectiveCamera(40,1,.01,100);let dist=3.2,yaw=0,pitch=.3,want=null;
-  const sun=new THREE.DirectionalLight(0xffffff,1.25);scene.add(sun);scene.add(new THREE.AmbientLight(0x5a6c88,.42));
-  const earth=new THREE.Mesh(new THREE.SphereGeometry(1,o.low?48:72,o.low?32:48),new THREE.MeshPhongMaterial({map:texture(THREE,o.low),shininess:12,specular:0x223344}));
+  const sun=new THREE.DirectionalLight(0xffffff,1.25);scene.add(sun);scene.add(new THREE.AmbientLight(0x4a5c80,.28));
+  const earth=new THREE.Mesh(new THREE.SphereGeometry(1,o.low?48:72,o.low?32:48),new THREE.MeshPhongMaterial({map:texture(THREE,o.low),shininess:10,specular:0x0c1218}));
   earth.rotation.y=-Math.PI/2;scene.add(earth);   /* the texture's lon -180 at u 0; turned so lon 0 faces +z, as RabEarth.vec has it */
   /* the thin glow of the air round the edge */
-  const glow=new THREE.Mesh(new THREE.SphereGeometry(1.06,48,32),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,depthWrite:false,blending:THREE.AdditiveBlending,
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(1.035,48,32),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:'varying vec3 vN;varying vec3 vV;void main(){vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-    fragmentShader:'varying vec3 vN;varying vec3 vV;void main(){float k=pow(max(0.,1.-abs(dot(vN,vV))),2.)*0.;float r=1.-abs(dot(vN,vV));gl_FragColor=vec4(.3,.55,1.,1.)*pow(r,3.)*.9;}'}));
+    fragmentShader:'varying vec3 vN;varying vec3 vV;void main(){float k=pow(max(0.,1.-abs(dot(vN,vV))),2.)*0.;float r=1.-abs(dot(vN,vV));gl_FragColor=vec4(.3,.55,1.,1.)*pow(r,4.)*.7;}'}));
   scene.add(glow);
   const stars=(()=>{const n=900,p=new Float32Array(n*3);let s=3;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};
     for(let i=0;i<n;i++){const z=r()*2-1,a=r()*6.283,q=Math.sqrt(1-z*z);p.set([q*Math.cos(a)*40,z*40,q*Math.sin(a)*40],i*3);}

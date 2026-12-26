@@ -59,6 +59,8 @@ def material(slug, kind, colour, rough=.5, metal=.2, glow=None, alpha=None, imag
     if image is not None:
         tx = m.node_tree.nodes.get('badge') or m.node_tree.nodes.new('ShaderNodeTexImage'); tx.name = 'badge'; tx.image = image
         m.node_tree.links.new(tx.outputs['Color'], b.inputs['Base Color'])
+        uvn = m.node_tree.nodes.get('uv') or m.node_tree.nodes.new('ShaderNodeUVMap'); uvn.name = 'uv'; uvn.uv_map = 'UVMap'
+        m.node_tree.links.new(uvn.outputs['UV'], tx.inputs['Vector'])
     m.use_backface_culling = True
     MATS[name] = m
     return m
@@ -362,7 +364,7 @@ def build_heron(S, folder):
 
 # ------------------------------------------------------------------ the UFOs
 def ufo_mats(slug, hull_c, hull2_c, glow_c, dead=False):
-    hull = material(slug, 'hull', hull_c, .35, .75); hull2 = material(slug, 'hull2', hull2_c, .45, .6); dark = material(slug, 'dark', (20, 22, 26), .6, .5)
+    hull = material(slug, 'hull', hull_c, .4, .3); hull2 = material(slug, 'hull2', hull2_c, .5, .25); dark = material(slug, 'dark', (20, 22, 26), .6, .5)
     if dead: glow = material(slug, 'glow', (40, 14, 10), .8, 0, glow=(120, 34, 18))
     else: glow = material(slug, 'glow', (40, 60, 60), .4, 0, glow=glow_c)
     scorch = material(slug, 'scorch', (16, 14, 12), .95, 0)
@@ -462,10 +464,10 @@ def bastion(slug, M, dead):
     bits.append(put(lathe('core', [(4, -10.4), (10, -10.2), (12, -9.6)], 32), glow))
     return bits, parts
 
-UFOS = {'mote': ('ufo-mote', mote, ((70, 78, 76), (46, 52, 54), (110, 255, 210)), 8.8),
-        'warden': ('ufo-warden', warden, ((78, 72, 84), (52, 48, 60), (190, 120, 255)), 29.8),
-        'harrow': ('ufo-harrow', harrow, ((88, 84, 70), (60, 58, 50), (255, 190, 90)), 60.3),
-        'bastion': ('ufo-bastion', bastion, ((64, 70, 82), (40, 46, 58), (120, 200, 255)), 130)}
+UFOS = {'mote': ('ufo-mote', mote, ((128, 140, 136), (84, 94, 96), (110, 255, 210)), 8.8),
+        'warden': ('ufo-warden', warden, ((132, 124, 142), (88, 82, 100), (190, 120, 255)), 29.8),
+        'harrow': ('ufo-harrow', harrow, ((140, 134, 112), (96, 92, 78), (255, 190, 90)), 60.3),
+        'bastion': ('ufo-bastion', bastion, ((112, 122, 140), (72, 80, 98), (120, 200, 255)), 130)}
 
 def wreck(bits, parts, M, seed, height):
     """a crashed copy: everything in one, bent, broken open on one side, burnt, lying tilted and half in the ground"""

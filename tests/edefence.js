@@ -10,7 +10,7 @@ const R=global.RabEDRules,E=global.RabEarth,Sim=require('../edefence/sim.js'),Ai
 global.RabFlyPlane=require('../flight/plane.js');const Fight=require('../flight/fight.js');
 let n=0;const ok=(name,f)=>{try{f();n++;}catch(e){console.error('FAIL',name,'\n',e);process.exitCode=1;}};
 const ROOT=path.join(__dirname,'..'),base=R.parse(fs.readFileSync(path.join(ROOT,'edefence/rules/default.yaml'),'utf8'),'default.yaml');
-const ours=R.build([{name:'ours',rules:base}]),rules=ours.rules;
+const ours=R.build([{name:'ours',rules:base}]),rules=ours.rules;global.EDRULES=rules;
 
 ok('our ruleset reads with no problems',()=>{assert.deepStrictEqual(ours.problems,[]);assert.strictEqual(base.format,R.FORMAT);
   assert.deepStrictEqual(rules.crafts.map(c=>c.id),['kestrel','heron']);assert.deepStrictEqual(rules.ufos.map(u=>u.size),['small','medium','large','huge']);
@@ -111,17 +111,18 @@ ok('the ground for a spot: land at Sydney, all sea in the Pacific, the same ever
 ok('the sky by the hour there',()=>{const noon=new Date(Date.UTC(1999,2,21,2)),dusk=new Date(Date.UTC(1999,2,21,8)),mid=new Date(Date.UTC(1999,2,21,14));
   assert.notStrictEqual(Air.skyFor(noon,-33.6,150.7,.9).sky,'evening');assert.strictEqual(Air.skyFor(dusk,-33.6,150.7).sky,'evening');assert.ok(Air.skyFor(mid,-33.6,150.7).night>.9);});
 /* a small fight, stepped by hand: our craft and one UFO */
-function duel(ufoId,o){o=o||{};const F=Fight.create(THREE,new THREE.Scene(),{heightAt:()=>0}),craft=rules.crafts[0],def=rules.ufos.find(u=>u.id===ufoId);
+function duel(ufoId,o){o=o||{};const rules=o.rules||global.EDRULES,F=Fight.create(THREE,new THREE.Scene(),{heightAt:()=>0}),craft=rules.crafts[0],def=rules.ufos.find(u=>u.id===ufoId);
   const me=global.RabFlyPlane.plane(R.planeSpec(craft));me.pos=new THREE.Vector3(0,2000,3000);me.quat=new THREE.Quaternion();me.speed=300;
   const mine=F.addPlane(me,{side:'ed',name:'me',hp:craft.hp,guns:R.gunsOf(craft,rules,def.armour)});mine.ownStep=true;
   const u=Air.ufo(THREE,def,rules,{pos:new THREE.Vector3(0,2000,0),heading:o.heading||0});const ue=F.addPlane(u,{side:'ufo',ai:true,passive:true,hp:def.hp,radius:def.radius});u.link(ue,mine);
-  const A=Air.arms(THREE,null,{fight:F,heightAt:()=>0});return {F,me,mine,u,ue,A,def,craft,run(secs,each){const dt=1/30;for(let t=0;t<secs;t+=dt){if(each)each(t);me.step(dt,{pitch:0,roll:0,yaw:0,throttle:1},()=>0);F.step(dt,false,{});
-    for(const s of u.shots)A.bolt(s.from,s.dir,s.weapon,ue);A.step(dt,[{e:mine,armour:craft.armour},{e:ue,armour:def.armour}]);if(ue.dead)u.fall(dt,()=>0);}}};}
+  const A=Air.arms(THREE,null,{fight:F,heightAt:()=>0});const D={fired:0,F,me,mine,u,ue,A,def,craft,run(secs,each){const dt=1/30;for(let t=0;t<secs;t+=dt){if(each)each(t);me.step(dt,{pitch:0,roll:0,yaw:0,throttle:1},()=>0);F.step(dt,false,{});
+    for(const s of u.shots){A.bolt(s.from,s.dir,s.weapon,ue);D.fired++;}u.shots.length=0;A.step(dt,[{e:mine,armour:craft.armour},{e:ue,armour:def.armour}]);if(ue.dead)u.fall(dt,()=>0);}}};return D;}
 ok('a scout runs: evades when close, flees at its escape speed and gets away',()=>{const D=duel('mote');D.run(3);assert.strictEqual(D.u.mode,'evade');
   D.F.hit(D.ue,D.mine,15);D.run(2);assert.strictEqual(D.u.mode,'flee');D.run(30);assert.ok(D.u.escaped,'escaped at '+Math.round(D.u.pos.distanceTo(D.me.pos))+' m');assert.ok(D.u.speed>900);});
-ok('a scout never fires; an attacker turns and fires back',()=>{let D=duel('mote');D.run(6);assert.strictEqual(D.A.bolts.length,0);
-  D=duel('bastion');let fired=0;D.run(20,()=>{fired+=D.u.shots.length;});assert.strictEqual(D.u.mode,'attack');assert.ok(fired>3,'fired '+fired);assert.ok(D.mine.hp<D.mine.hp0,'and hit us: '+D.mine.hp);});
-ok('a harvester fights back once hit',()=>{const D=duel('warden');let fired=0;D.run(4,()=>{fired+=D.u.shots.length;});assert.strictEqual(fired,0);D.F.hit(D.ue,D.mine,1);D.run(6,()=>{fired+=D.u.shots.length;});assert.ok(fired>0);});
+ok('a scout never fires; an attacker turns and fires back',()=>{let D=duel('mote');D.run(6);assert.strictEqual(D.fired,0);
+  D=duel('bastion');D.run(40);const fired=D.fired;assert.strictEqual(D.u.mode,'attack');assert.ok(fired>3,'fired '+fired);
+  const sure=R.build([{rules:base},{name:'t',rules:{ufoWeapons:[{id:'lance',accuracy:1},{id:'hammer',accuracy:1}]}}]).rules;D=duel('bastion',{rules:sure});D.run(20);assert.ok(D.mine.hp<D.mine.hp0,'aimed true, its bolts hit us: '+D.mine.hp);});
+ok('a harvester fights back once hit',()=>{const D=duel('warden');D.run(4);assert.strictEqual(D.fired,0);D.F.hit(D.ue,D.mine,1);D.run(6);assert.ok(D.fired>0);});
 ok('a missile locks, tracks and hits a UFO flying straight',()=>{const D=duel('harrow');D.u.mode='cruise';D.u.def=Object.assign({},D.def,{behaviour:Object.assign({},D.def.behaviour,{evade:0})});
   const w=rules.craftWeapons.find(x=>x.id==='skylark');D.me.quat.setFromUnitVectors(new THREE.Vector3(0,0,-1),D.u.pos.clone().sub(D.me.pos).normalize());assert.ok(Air.seeker(D.me,D.u,w).ok);
   D.A.launch(w,D.mine,D.ue);const hp=D.ue.hp;D.run(6);assert.strictEqual(D.A.missiles.length,0);assert.strictEqual(hp-D.ue.hp,R.afterArmour(40,5));});

@@ -22,7 +22,9 @@ function date(S){return new Date(S.start+S.t*60000);}
 function rating(rules,score){let r=rules.game.ratings[0]?rules.game.ratings[0].name:'';for(const x of rules.game.ratings)if(score>=x.at)r=x.name;return r;}
 function create(rules,o){o=o||{};const g=rules.game,base=byId(rules.bases,o.base)||rules.bases.find(b=>b.start)||rules.bases[0];
   if(!base)throw new Error('The ruleset has no bases.');
-  const S={v:1,start:Date.UTC(g.startYear,g.startMonth-1,g.startDay,Math.floor(g.startHour),Math.round(g.startHour%1*60)),t:0,rnd:(o.seed!=null?o.seed:g.seed)>>>0||1,next:1,
+  /* the start: the ruleset's hour in UTC, or (localHour) that hour of the sun's day at the base */
+  const h=o.localHour!=null?((o.localHour-base.lon/15)%24+24)%24:g.startHour;
+  const S={v:1,start:Date.UTC(g.startYear,g.startMonth-1,g.startDay,0,0)+Math.round(h*60)*60000,t:0,rnd:(o.seed!=null?o.seed:g.seed)>>>0||1,next:1,
     base:{id:base.id,name:base.name,lat:base.lat,lon:base.lon,radars:base.radars.slice()},crafts:[],ufos:[],sites:[],
     month:{n:0,score:0,kills:0,losses:0,escaped:0,lines:[]},history:[],total:0,sweep:0};
   const count={};for(const id of base.crafts){const c=byId(rules.crafts,id);if(!c)continue;count[id]=(count[id]||0)+1;

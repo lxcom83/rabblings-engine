@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earth · Rabblings Theatres of War</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#dde4ea;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}
+button,.filebtn,select{background:#121922;color:#dde4ea;border:1px solid #4d6070;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer;min-height:36px;box-sizing:border-box}
+button.on{background:#5fb6e8;color:#06121c;border-color:#5fb6e8}button.go{background:#5fb6e8;color:#06121c;font-weight:600}button:disabled{opacity:.4;cursor:default}
+.filebtn{display:inline-flex;align-items:center}.filebtn input{display:none}
+#menu{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#12263acc,#04070cf2)}
+#menu .box{background:#081018ee;border:1px solid #5fb6e8;border-radius:10px;padding:18px 22px;width:min(480px,92vw);max-height:92vh;overflow:auto;box-sizing:border-box}
+#menu h1{margin:0 0 2px;color:#5fb6e8;font-size:26px;text-align:center}#menu .sub{text-align:center;color:#8fa4b4;margin:0 0 12px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.row label.l{width:56px;color:#9fb0bd}.row select{flex:1}
+#modbox{border-top:1px solid #23374a;margin-top:10px;padding-top:8px;font-size:13px}#modbox ul{margin:4px 0;padding-left:18px;max-height:30vh;overflow:auto}#modbox .bad{color:#f0a0a0}
+#msg{color:#f0a0a0;min-height:1.2em}
+/* the globe */
+#gbar{position:fixed;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;z-index:4;background:linear-gradient(#04070cdd,#04070c00)}
+#clock{font:600 14px ui-monospace,monospace;margin-right:6px;white-space:nowrap}#speeds{display:flex;gap:4px;flex-wrap:wrap}#speeds button{padding:5px 8px;min-height:32px}
+#score{margin-left:auto;white-space:nowrap;color:#bcd}
+#side{position:fixed;right:8px;top:54px;width:290px;max-height:calc(100vh - 66px);overflow:auto;z-index:4;background:#081018e6;border:1px solid #2b4458;border-radius:8px;padding:10px 12px;box-sizing:border-box}
+#side h3{margin:0 0 4px;color:#5fb6e8;font-size:16px}#side .k{color:#8fa4b4}#info{min-height:3em}#info table{border-collapse:collapse;width:100%}#info td{padding:1px 4px 1px 0;vertical-align:top}
+#crafts{margin-top:8px;border-top:1px solid #23374a;padding-top:6px}#crafts .c{display:flex;justify-content:space-between;gap:6px;padding:3px 4px;border-radius:4px;cursor:pointer}#crafts .c:hover,#crafts .c.sel{background:#16283a}
+#acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;background:#0b1622ee;border:1px solid #5fb6e8;border-radius:8px;padding:8px 14px;max-width:90vw;pointer-events:none}
+/* the air */
+#flybar{position:fixed;right:8px;top:8px;display:flex;gap:6px;z-index:5;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+#skyb{display:none!important}
+#hud{position:fixed;left:8px;bottom:6px;font:12px ui-monospace,monospace;color:#e6eef4;pointer-events:none;white-space:pre;z-index:4;text-shadow:0 0 3px #000,0 0 2px #000}
+#tbox{position:fixed;border:2px solid #ff6a5a;pointer-events:none;z-index:3;box-sizing:border-box;transform:translate(-50%,-50%)}#tbox.lock{border-color:#ffe066;border-radius:50%}
+#tbox span{position:absolute;left:100%;top:-2px;margin-left:6px;white-space:nowrap;font:12px ui-monospace,monospace;color:#ffb0a8;text-shadow:0 0 3px #000}
+#tarrow{position:fixed;width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:20px solid #ff6a5a;z-index:3;pointer-events:none;transform-origin:50% 50%}
+#hit{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,#0000 40%,#ff2a1a66);opacity:0;transition:opacity .25s}
+#veil{position:fixed;inset:0;pointer-events:none;z-index:1;background:#101a34;mix-blend-mode:multiply;opacity:0}
+#sight{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #9fe8ff88;border-radius:50%;pointer-events:none;z-index:2}
+#thr{writing-mode:vertical-lr;direction:rtl;position:fixed;right:14px;bottom:70px;height:170px;z-index:4}
+#touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}
+#touch button{position:absolute;pointer-events:auto;width:76px;height:52px;border-radius:8px;background:#1d2a36cc;border:1px solid #889}
+#firebtn{right:64px;bottom:64px}#mslbtn{right:64px;bottom:128px}
+.panel{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:7;background:#081018f0;border:1px solid #5fb6e8;border-radius:8px;padding:12px 16px;width:min(460px,92vw);max-height:calc(100vh - 90px);overflow:auto;box-sizing:border-box}
+.panel h3{margin:0 0 6px;color:#5fb6e8;font-size:18px}.panel ul{margin:6px 0;padding-left:18px}
+#unhide{display:none;position:fixed;right:8px;top:8px;z-index:6;opacity:.4}body.bare #unhide{display:block}body.bare #flybar,body.bare #hud,body.bare #touch,body.bare #thr,body.bare #tbox,body.bare #tarrow{display:none!important}
+@media (max-width:720px),(pointer:coarse){
+ #side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:42vh;border-radius:10px 10px 0 0;border-width:1px 0 0}
+ #gbar{padding:4px}#clock{font-size:12px}#score{margin-left:0}#speeds button{padding:4px 7px}
+ #toast{bottom:44vh}#flybar{max-width:92vw}#flybar button{padding:6px 9px}
+}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="menu"><div class="box">
+ <h1>Earth Defence</h1><p class="sub" title="Rabblings Theatres of War: our own war games. Earth Defence: radar finds UFOs on the globe; you send interceptors and fly the fight.">Theatres of War: UFO defence</p>
+ <div class="row"><label class="l" for="base">Base</label><select id="base" title="Where your base stands. Its radar covers the circle round it; your craft fly from here."></select></div>
+ <div class="row"><button class="go" id="newb" title="A new campaign from the base chosen (Enter)">New</button><button id="contb" title="Carry on the campaign kept on this device">Continue</button>
+  <a class="filebtn" href="../index.html" style="text-decoration:none" title="Back to the engine's front page">Engine</a></div>
+ <div class="row"><label class="filebtn" title="Open a mod folder from your own computer: YAML rulesets and .glb models. Nothing is fetched from the web.">Open mod<input id="modfolder" type="file" webkitdirectory multiple></label>
+  <label class="filebtn" title="Or pick a mod's files one by one (.yaml rulesets and .glb models)">Mod files<input id="modfiles" type="file" multiple accept=".yaml,.yml,.glb"></label>
+  <button id="clearmod" title="Back to our own rules, with no mod" hidden>No mod</button></div>
+ <div id="modbox" hidden></div>
+ <div id="msg"></div>
+</div></div>
+<div id="gbar" hidden><button id="menub" title="The menu (Escape)">Menu</button><span id="clock"></span><span id="speeds" title="How fast time passes"></span><span id="score"></span></div>
+<div id="side" hidden><div id="info"></div><div id="acts"></div><div id="crafts"></div></div>
+<div id="toast" hidden></div>
+<div id="flybar" hidden><button id="breakb" title="Break off and fly home (B)">Break off</button><button id="mslb" title="Fire the missile chosen (M). It must lock first: hold the target in its sight.">Missile</button><button id="armsb" title="Choose the missile (N)">Arms</button><button id="viewb" title="Behind, cockpit or looking at the target (C)">View</button><button id="pauseb" title="Pause (P)">Pause</button><button id="hideb" title="Hide the buttons and text for a picture (H)">Hide</button></div>
+<button id="unhide" title="Show the buttons again (H)">Show</button>
+<div id="veil"></div><div id="hit"></div>
+<div id="touch" hidden><div id="stick" title="Stick: drag to steer"></div><button id="firebtn" title="Cannon">Fire</button><button id="mslbtn" title="Missile">Missile</button></div>
+<input id="thr" type="range" min="0" max="100" value="90" title="Throttle" hidden>
+<div id="sight" hidden></div><div id="tbox" hidden><span></span></div><div id="tarrow" hidden></div>
+<div id="hud"></div>
+<div id="panel" class="panel" hidden></div>
+<script src="../lib/three/three.min.js"></script>
+<script src="../lib/three/GLTFLoader.js"></script>
+<script src="../mod/yaml.js"></script>
+<script src="../ui/options.js"></script><script src="../ui/sticks.js"></script>
+<script src="../levels/level.js"></script><script src="../levels/landgen.js"></script>
+<script src="../flight/plane.js"></script><script src="../flight/planemodel.js"></script>
+<script src="../flight/land.js"></script><script src="../flight/fx.js"></script><script src="../flight/fight.js"></script><script src="../flight/controls.js"></script>
+<script src="../render/sky.js"></script><script src="../flight/look.js"></script><script src="../flight/art.js"></script><script src="../flight/scatter.js"></script><script src="../flight/world.js"></script>
+<script src="earth.js"></script><script src="rules.js"></script><script src="sim.js"></script><script src="air.js"></script><script src="mods.js"></script><script src="globe.js"></script>
+<script src="edmain.js"></script>
+</body></html>
