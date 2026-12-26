@@ -44,15 +44,17 @@ async function modelFor(id,side){const r=await template(id);return RabFlyModel.m
 /* the era: the mission's own, or the player's choice where the mission lets him choose (two buttons); the planes offered
    are that era's, and a mission that lets him pick flies whichever he picks */
 const PS=RabFlyPlanes;let era='ww2';const picked={};
+/* the Great War by the month (skies/skcampaign.js): the Date and Side rows, Generate, balloons, the briefing's maps; a stand-in if it is not loaded */
+const CAMP=window.RabSkiesCampaign||{init(){},allowPlane:()=>true,about(){},brief(){},balloon:()=>null,step(){},clear(){}};
 for(const e of PS.ERAS){const b=document.createElement('button');b.id='era-'+e.id;b.textContent=e.name;b.title=e.about;b.onclick=()=>{era=e.id;about(true);};$('eras').append(b);}
 const eraFor=m=>{const d=m.data,pu=d.units.find(u=>u.id===d.player),t=pu&&pu.type,own=d.era||(m.own&&m.own.era)||(typeof t==='string'&&PS.eraOf(t))||'ww2';return d.chooseEra?era:own;};
-function listPlanes(e,keep){const s=$('plane');s.innerHTML='';for(const p of PS.ofEra(e)){const o=document.createElement('option');o.value=p.id;o.textContent=p.short;o.title=p.name+': '+p.figures.guns;s.append(o);}if(keep&&PS.get(keep)&&PS.get(keep).era===e)s.value=keep;}
+function listPlanes(e,keep){const s=$('plane');s.innerHTML='';for(const p of PS.ofEra(e).filter(p=>CAMP.allowPlane(p,e))){const o=document.createElement('option');o.value=p.id;o.textContent=p.short;o.title=p.name+': '+p.figures.guns;s.append(o);}if(keep&&PS.get(keep)&&PS.get(keep).era===e)s.value=keep;}
 function listMissions(){const s=$('mission');s.innerHTML='';missions.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.data.name;o.title=m.data.about||'';s.append(o);});about();}
 function about(keepEra){const m=missions[+$('mission').value];if(!m)return;
   const e=eraFor(m),C=PS.cast(m.data,e,m.free?picked[e]:null),pu=C.units.find(u=>u.id===C.player),p=PS.get(pu&&pu.type);
   $('erarow').hidden=!m.data.chooseEra;for(const x of PS.ERAS)$('era-'+x.id).classList.toggle('on',x.id===e);
   listPlanes(e,p&&p.id);$('plane').disabled=!m.free;
-  $('about').textContent=(m.data.about||'')+(p?' You fly the '+p.short+'.':'');}
+  $('about').textContent=(m.data.about||'')+(p?' You fly the '+p.short+'.':'');CAMP.about(m);}
 $('mission').onchange=()=>about();$('plane').onchange=()=>{const m=missions[+$('mission').value];if(m){picked[eraFor(m)]=$('plane').value;about(true);}};
 const fetchText=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('Could not fetch '+u+' ('+r.status+').');return r.text();});
 async function levelFor(m){const url=new URL(m.data.level,m.base).href;if(level&&levelUrl===url)return level;msg('Reading the level...');level=RabLevel.parse(await fetchText(url));levelUrl=url;
@@ -75,7 +77,7 @@ $('file').onchange=async()=>{try{let lv=null,ms=[];for(const f of $('file').file
  catch(e){console.error(e);msg(e.message);}$('file').value='';};
 
 /* ---------- flying ---------- */
-function clearFlight(){if(mission){mission.end();mission=null;}if(fight){fight.clear();fight=null;}for(const p of planes)scene.remove(p.g);planes.length=0;FX.clear();me=null;mine=null;}
+function clearFlight(){CAMP.clear(scene);if(mission){mission.end();mission=null;}if(fight){fight.clear();fight=null;}for(const p of planes)scene.remove(p.g);planes.length=0;FX.clear();me=null;mine=null;}
 function menu(){mode='menu';clearFlight();UI.hide();$('menu').hidden=false;$('flybar').hidden=true;$('thr').hidden=true;$('touch').hidden=true;$('sight').hidden=true;$('hud').textContent='';document.body.classList.remove('bare');}
 /* a plane that remembers what its pilot last asked of it, so its model's surfaces can follow */
 function flier(id){const P=RabFlyPlane.plane(RabFlyPlanes.spec(id)||RabFlyPlanes.list[0].spec),step=P.step;P.lastInput={pitch:0,roll:0,yaw:0,throttle:.8};P.step=(dt,inp,g)=>{P.lastInput=inp;step(dt,inp,g);};P.type=id;P.info=RabFlyPlanes.get(id)||{};return P;}
@@ -108,7 +110,8 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     mine=fight.addPlane(me,{side:pu.side,name:me.info.short||'you',model:g0,guns:me.info.guns,hp:me.info.hp});mine.ownStep=true;
     if(me.info.eye)eye.fromArray(me.info.eye);else eye.set(0,.95,.25);planes.push({e:mine,g:g0});scene.add(g0);
     me.model.gear=Math.max(1,g0.userData.gear);if(g0.userData.tail>4&&g0.userData.tail<20)me.model.ga=g0.userData.tail*Math.PI/180;
-    const spawn=(u,i,at)=>{const ty=(u.types||[u.type])[i%(u.types||[u.type]).length],p=flier(ty);p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||Math.max(110,p.vstall*2.2),p.vmax*.85);p.throttle=.85;   /* none starts faster than it can fly */
+    const spawn=(u,i,at)=>{if(u.kind==='balloon')return CAMP.balloon(u,at,{THREE,scene,fight,heightAt:world.heightAt});   /* a kite balloon: skcampaign.js */
+      const ty=(u.types||[u.type])[i%(u.types||[u.type]).length],p=flier(ty);p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||Math.max(110,p.vstall*2.2),p.vmax*.85);p.throttle=.85;   /* none starts faster than it can fly */
       const T0=tpl.get((RabFlyPlanes.get(ty)||RabFlyPlanes.list[0]).model),g=RabFlyModel.make(THREE,T0.t,{tint:T0.stand&&u.side!=='blue'?0xd8c49a:null});
       scene.add(g);const e=fight.addPlane(p,{side:u.side,model:g,ai:true,name:p.info.short||ty,skill:u.skill,guns:p.info.guns,hp:p.info.hp});planes.push({e,g});return e;};
     mission=RabFlySortie.start({THREE,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:world.heightAt,ui:UI,targets:world.targets,
@@ -122,7 +125,7 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     me.ground=groundAt;C.throttle=me.onGround?0:.85;lastY=me.pos.y;
     SKY.set(M.weather);world.ready(me.pos.x,me.pos.z);
     camera.position.copy(me.pos).add(new THREE.Vector3(0,4,18).applyQuaternion(me.quat));camera.lookAt(me.pos);
-    UI.show(mission,v=>{paused=v;});}
+    UI.show(mission,v=>{paused=v;});CAMP.brief($('skbrief'),m.data);}
   catch(e){console.error(e);msg(e.message);menu();}}
 $('fly').onclick=fly;$('back').onclick=menu;$('again').onclick=fly;
 const toggleView=()=>{view=view==='chase'?'cockpit':'chase';},pause=()=>{paused=!paused;$('pauseb').classList.toggle('on',paused);},hide=()=>document.body.classList.toggle('bare');
@@ -149,6 +152,7 @@ function flyStep(dt){if(!me)return;
   if(fight)for(const q of fight.planes)if(q.p.crashed&&!crashedSeen.has(q)){crashedSeen.add(q);crashed(q);}
   for(const P of planes){const e=P.e,p=e.p,g=P.g;if(!g)continue;g.position.copy(p.pos);g.quaternion.copy(p.quat);const inp=e===mine?lastInput:p.lastInput||{};
     RabFlyModel.pose(g,{roll:inp.roll,pitch:inp.pitch,yaw:inp.yaw,throttle:e===mine?me.power:p.power,gear:e===mine?gear:0,flaps:e===mine?flaps:0,dt:paused?0:dt,running:!e.dead&&!p.crashed});}
+  CAMP.step(paused?0:dt);
   /* from the seat a turning propeller is only its blur, as the eye sees it */
   const pp=mine.model&&mine.model.userData.parts.prop;if(pp)pp.node.visible=!(view==='cockpit'&&me.power>.25&&!me.crashed);
   if(view==='cockpit'){camera.position.copy(eye).applyQuaternion(me.quat).add(me.pos);camera.quaternion.copy(me.quat);}
@@ -180,5 +184,6 @@ window.RabSkies={fly,menu,controls:C,renderer,scene,camera,get world(){return wo
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){view=v;},get view(){return view;},get ui(){return UI;},set gear(v){gear=v;},set flaps(v){flaps=v;},
   stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}if(draw!==false)renderer.render(scene,camera);},
   state:()=>({mode,pos:me?me.pos.toArray():null,speed:me?me.speed:0,onGround:me?me.onGround:null,crashed:me?me.crashed:null,planes:planes.length,over:mission?mission.over:null,result:mission&&mission.result?mission.result.short:null})};
+CAMP.init(window.RabSkies,{listMissions,about,PAGE,$,say:msg});
 boot();
 })();
