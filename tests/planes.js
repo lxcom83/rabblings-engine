@@ -222,4 +222,13 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   check(PS.fits(Lanc,free)&&!PS.fits(Lanc,icpt)&&PS.ofEra('ww2').filter(p=>!p.heavy).every(p=>PS.fits(p,free)&&PS.fits(p,icpt)),'the Lancaster may be chosen for the free flight and not for the Intercept (two enemy fighters to shoot down); every fighter for both');
   const I=PS.cast(icpt,'ww2','lancaster-b1');check(I.units[0].type==='spitfire-ix'&&!I.airStarted&&I.units[1].types.join()==='bf109g,fw190a8','asked for all the same, the Intercept is flown in its own fighter');
   check(PS.fits(Lanc,{player:'me',units:[{id:'me',side:'blue',kind:'plane'},{id:'w',side:'blue',kind:'plane'},{id:'b',side:'red',kind:'balloon'}]})&&!PS.fits(null,free),'a wingman or a balloon is no one to dogfight');}
+/* damage by part: every plane's table (flight/damage.js, from its size and layout) */
+{const DM=require('../flight/damage.js');
+  for(const P of PS.list){const T=PS.parts(P.id),L=P.layout||{},has=k=>T.parts.filter(q=>q.kind===k),inside=q=>q.min.every((v,i)=>v>=-P.figures.span/2-.5&&q.max[i]<=Math.max(P.figures.span,P.figures.length)/2+P.figures.length);
+    const crew=(P.gunner?1:0)+(P.gunners||[]).length,eng=L.engines?L.engines.length:1,tanks=has('tank'),wingRoot=has('wing').filter(q=>q.vital);
+    check(T&&DM.validate(DM.build(PS.shapeOf(P))).length===0&&has('crew').filter(q=>q.crew==='pilot').length===1,P.short+': its damage table reads, with one pilot');
+    check(has('crew').filter(q=>q.crew==='gunner').length===crew&&has('engine').length===eng&&has('propeller').length===eng,P.short+': a part for each gunner ('+crew+'), engine and propeller ('+eng+')');
+    check(tanks.length>=(L.tanks||['ahead-of-pilot']).length&&has('radiator').length===(L.radiators||[]).reduce((a,k)=>a+(k==='fuselage-sides'||k==='under-wings'?2:k==='under-engines'?eng:1),0),P.short+': its tanks where the layout puts them ('+(L.tanks||[]).join(', ')+')'+(L.radiators?' and radiators ('+L.radiators.join(', ')+')':''));
+    const pilot=has('crew').find(q=>q.crew==='pilot'),eye=P.eye||[0,.95,.25];check(eye[0]>=pilot.min[0]&&eye[0]<=pilot.max[0]&&eye[2]>=pilot.min[2]&&eye[2]<=pilot.max[2]&&wingRoot.length>=2&&T.parts.every(inside),P.short+': the pilot sits where his eye is, each wing has a vital root, and every box lies within the airframe');
+    const D=DM.create(T,{limits:{g:T.limits.g,vne:T.limits.vne}});check(D.share===0&&D.flight.power===1&&D.flight.liftL===1&&!D.hurt&&D.limits.g>0,P.short+': sound to begin with, with its g limit ('+D.limits.g+')');}}
 console.log(bad?'planes: '+bad+' of '+n+' FAILED':'planes: all '+n+' checks passed');process.exit(bad?1:0);

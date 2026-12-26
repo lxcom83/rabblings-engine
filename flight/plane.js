@@ -152,8 +152,11 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
       const twist=M.torque*.03*clamp((P.power-.7)/.3,0,1)*clamp(M.vc/Math.max(Ve,1),.6,1.6);
       /* the roll: the ailerons; the feet (a short machine swung by its rudder rolls with the swing, the outer wing running
          faster: left rudder, left wing down); the slip against the dihedral; the engine's twist; the spin */
-      /* (and a wing that lifts less than the other drops, the harder the more load is on them) */
-      const p=(stick.r*M.kr*dAil-stick.y*dRud*M.rr)*2.2*ctrl*(1-.5*deep)-(.5+.2*M.dihedral)*beta*stab*2-twist+spin*deep*2.2-dTilt*clamp(nl,-1,3)*1.1;
+      /* (and a wing that lifts less than the other drops, the harder the more load is on them. Its pull is measured against
+         the plane's own ailerons: a side short of a fifth of its lift at 1 g rolls at 0.3 of what full aileron gives, so a
+         pilot holds it level with a third of his stick, and at 3 g he can only just hold it. Ours: the rolling moment of
+         an outer panel's lift (CL 0.3, an eighth of the wing at 0.37 of the span) against an aileron's of about 0.045) */
+      const p=(stick.r*M.kr*dAil-stick.y*dRud*M.rr)*2.2*ctrl*(1-.5*deep)-(.5+.2*M.dihedral)*beta*stab*2-twist+spin*deep*2.2-dTilt*clamp(nl,-1,3)*1.5*M.kr*2.2*Math.max(ctrl,.25);
       turn(q,right,da);turn(q,up,db);turn(q,fwd,p*dt);
       /* a spinning engine is a gyroscope: pulling up swings the nose right, swinging right drops it (seen from the cockpit) */
       if(M.gyro&&V>2){const gy=M.gyro*(.4+.6*P.power)*clamp(Ve/M.vs,0,1),qb=wq+da/dt,rr=-(wy+db/dt),ey=-gy*qb*dt,ep=-gy*rr*dt;

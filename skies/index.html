@@ -25,6 +25,10 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 @media (max-width:560px){#firebtn{bottom:176px}#thr{bottom:176px}}
 #sight{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #ffd86688;border-radius:50%;pointer-events:none;z-index:2}#sight::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ffd866;border-radius:50%}
 #sight[hidden]{display:none}
+/* the player's own damage: a short line when something is hit, and the panel behind the Damage button (X) */
+#hitline{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:4;pointer-events:none;color:#ffe2a8;font:600 18px system-ui,sans-serif;text-shadow:0 0 4px #000,0 0 2px #000;opacity:0;transition:opacity .4s}#hitline.on{opacity:1}
+#dmgpanel{position:fixed;right:8px;top:52px;z-index:4;background:#0b0d10e6;border:1px solid #d8b25a;border-radius:8px;padding:8px 12px;min-width:180px;max-width:min(300px,80vw);font:13px/1.5 system-ui,sans-serif;cursor:pointer}
+#dmgpanel[hidden]{display:none}#dmgpanel b{color:#d8b25a;display:block;margin-bottom:2px}#dmgpanel .r{display:flex;justify-content:space-between;gap:12px}#dmgpanel .r.bad span:last-child{color:#f08a6a}body.bare #hitline,body.bare #dmgpanel{display:none!important}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="menu"><div class="box">
@@ -42,7 +46,8 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
  <div class="row" id="imports" hidden title="Optional. Fly a classic flight game you own in this engine: its files load from your own copy and never leave your device."><label>Imports</label></div>
  <div id="msg"></div>
 </div></div>
-<div id="flybar" hidden><button id="back" title="Back to the menu (Escape)">Menu</button><button id="hideb" title="Hide the buttons and text for a picture (H)">Hide</button><button id="viewb" title="Cockpit or outside (C)">View</button><button id="pauseb" title="Pause (P)">Pause</button><button id="gearb" title="Wheels up or down (G)">Gear</button><button id="flapb" title="Flaps up or down (F): slower landings, more drag">Flaps</button><button id="again" hidden title="Fly again (R)">Again</button></div>
+<div id="flybar" hidden><button id="back" title="Back to the menu (Escape)">Menu</button><button id="hideb" title="Hide the buttons and text for a picture (H)">Hide</button><button id="viewb" title="Cockpit or outside (C)">View</button><button id="pauseb" title="Pause (P)">Pause</button><button id="gearb" title="Wheels up or down (G)">Gear</button><button id="flapb" title="Flaps up or down (F): slower landings, more drag">Flaps</button><button id="dmgb" title="Damage: what has been hit on your plane (X)">Damage</button><button id="again" hidden title="Fly again (R)">Again</button></div>
+<div id="hitline" aria-live="polite"></div><div id="dmgpanel" hidden title="What has been hit on your plane, worst first. Damage (X) closes it."></div>
 <button id="unhide" title="Show the buttons again (H)">Show</button>
 <div id="touch" hidden><div id="stick" title="Stick: drag to steer"></div><button id="firebtn" title="Fire">Fire</button></div>
 <input id="thr" type="range" min="0" max="100" value="80" title="Throttle" hidden>
@@ -53,7 +58,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 <script src="../mod/yaml.js?v=20261231b"></script>
 <script src="../ui/options.js?v=20261231c"></script><script src="../ui/sticks.js?v=20261231a"></script><script>addEventListener('DOMContentLoaded',()=>{RabSticks.button(document.getElementById('flybar'));const r=document.querySelector('#menu .row:has(#fly)');if(r)RabSticks.button(r);});</script>
 <script src="../levels/level.js?v=20261231b"></script><script src="../levels/landgen.js?v=20261231b"></script><script src="../levels/mission.js?v=20261231b"></script>
-<script src="../flight/plane.js?v=20261231b"></script><script src="../flight/planes.js?v=20261231b"></script><script src="../flight/planemodel.js?v=20261231b"></script>
+<script src="../flight/plane.js?v=20261231b"></script><script src="../flight/damage.js?v=20261231f"></script><script src="../flight/planes.js?v=20261231b"></script><script src="../flight/planemodel.js?v=20261231b"></script>
 <script src="../flight/land.js?v=20261231a"></script><script src="../flight/fx.js?v=20261231b"></script><script src="../flight/fight.js?v=20261231b"></script><script src="../flight/controls.js?v=20261231a"></script>
 <script src="../flight/mission.js?v=20261231b"></script><script src="../flight/missionui.js?v=20261231a"></script><script src="../flight/foo.js?v=20261231b"></script><script src="../flight/sortie.js?v=20261231b"></script>
 <script src="../render/sky.js?v=20261231a"></script><script src="../flight/look.js?v=20261231a"></script><script src="../flight/art.js?v=20261231a"></script><script src="../flight/scatter.js?v=20261231b"></script><script src="../flight/world.js?v=20261231b"></script>

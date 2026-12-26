@@ -145,7 +145,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       inp.pitch=Math.abs(bank)<1.1?Math.max(-1,Math.min(1,((alt<120?.3:.16)-Math.asin(Math.max(-1,Math.min(1,f.y))))*3)):0;}
     inp.pitch=Math.min(inp.pitch,.6+.4*sk);   /* and pulls harder */
     if(D){/* a shot-about wing is flown gently; near the speed his airframe stands he shuts the throttle and eases out of the dive */
-      if(D.flight.shake||D.flight.liftL<.93||D.flight.liftR<.93)inp.pitch=Math.min(inp.pitch,.3);
+      if((D.flight.shake||D.flight.liftL<.93||D.flight.liftR<.93)&&M.mode!=='climb')inp.pitch=Math.min(inp.pitch,.3);   /* (but not when the ground is near: then he pulls as he must) */
       const vne=D.limits.vne,ve=p.speed*airOf(p.pos.y);if(vne>0&&ve>vne*.88){inp.throttle=0;if(f.y<-.05){const r=new THREE.Vector3(1,0,0).applyQuaternion(q),bank=Math.atan2(r.y,up.y);inp.roll=Math.max(-1,Math.min(1,bank*2.5));inp.yaw=0;inp.pitch=Math.abs(bank)<1?.3:0;}}}
     /* short of speed he eases the stick, and stalled he lets go, levels the wings and lets the nose fall */
     if(p.speed<vs*1.5)inp.pitch=Math.min(inp.pitch,Math.max(-.15,(p.speed/vs-1.25)*4));
@@ -206,7 +206,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       /* damage by part, each step: fire, leaks, the coolant, and what the load and the speed do to a hurt airframe */
       if(e.dmg&&!e.dead){const p=e.p,i2=inp||{};after(e,null,e.dmg.step(dt,{g:p.g,speed:(p.speed||0)*airOf(p.pos.y),stall:p.model?p.model.vs:p.vstall,throttle:i2.throttle,onGround:p.onGround}));if(e.dead)continue;}
       if(e.p.crashed&&!e.dead){e.dead=true;e.hp=0;if(e.model)e.model.visible=false;
-        if(!e.counted){/* a plane with parts that was hurt and then came down is his who hurt it */const by=e.dmg&&e.dmg.share>.15?e.lastBy||null:null;e.by=by;if(by&&!by.ai)kills++;e.counted=true;if(o.onKill)o.onKill(e,by);}}
+        if(!e.counted){/* a plane with parts that was hurt (a fair share of it, badly enough to break off, or a part shot away) and then came down is his who hurt it */const by=e.dmg&&(e.dmg.share>.15||e.dmg.hurt||e.dmg.parts.some(q=>q.gone))?e.lastBy||null:null;e.by=by;if(by&&!by.ai)kills++;e.counted=true;if(o.onKill)o.onKill(e,by);}}
       if(e.down||(e.dmg&&e.dmg.pilot.wound==='dead'))shoot=false;
       if(shoot&&!e.dead&&e.guns){for(const g of e.guns)if(g.cool<=0&&!g.out){fireGun(e,g,e.ai?e.mind.err:null);g.cool=Math.max(g.cool+g.every,0);}}
       else if(shoot&&e.cool<=0&&!e.dead&&!e.noGuns){fire(e,e.ai?e.mind.err:null);e.cool=.1;}
