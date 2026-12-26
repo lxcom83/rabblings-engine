@@ -110,7 +110,9 @@ damage), not any game's. `RabFlyDamage.RULES` holds every one; a table's `rules`
   nothing. A propeller destroyed, the engine gives no thrust.
 - **Radiators.** Holed, the engine seizes after `radiator.seize` seconds at full throttle; throttled back to
   `radiator.ease` or under, the clock stops.
-- **Fuel.** A destroyed tank leaks and is empty in `leak.empty` seconds. With no fuel, the engines stop.
+- **Fuel.** A destroyed tank leaks and is empty in `leak.empty` seconds. With no fuel, the engines stop. A hit on the
+  fuselage may hole a fuel line (`leak.fuselage`, ours 0: our tanks are parts of their own); on a plane whose table has
+  no tank, the fuel itself then runs out the same way.
 - **Fire.** Each hit on an engine or a tank has a small chance of setting it alight (more if fuel is already leaking,
   more for incendiary rounds). Burning, the engine is eaten away; after `fire.spread` seconds the fuselage and the pilot
   burn; at `fire.lost` seconds the plane is lost. With the throttle shut and a dive faster than `fire.dive` times the
@@ -160,6 +162,13 @@ rules: {engine: {free: 0}}
 - Four more on the left wing: it is destroyed, it is vital, and the plane is lost ("A wing has gone").
 
 `tests/damage.js` flies this table and our own planes' tables through every rule above.
+
+## Another game's tables
+
+An imported game keeps its own damage tables in the player's files and turns them into this shape with a thin adapter in
+its own folder; the figures its program applies to every table go in a ruleset of its own, never in the shared code.
+Red Baron 3D does so: `redbaron/rbparts.js` reads each plane's table (`redbaron/rbdamage.js`) and
+`rulesets/redbaron/damage.yaml` holds the program's rules in this format's words.
 
 ## Reading a table
 

@@ -57,8 +57,10 @@ const RULES={
      Fuel shut off (the throttle closed) and a dive (faster than "dive" times the stalling speed) gives 1 chance in 3 every
      5 s of putting it out, at the cost of that engine. With no fuel left it goes out by itself */
   fire:{engine:.03,tank:.04,leaking:.10,incendiary:2,burn:3,spread:8,lost:30,out:1/3,every:5,dive:1.6},
-  /* a holed tank empties in three to six minutes */
-  leak:{empty:[180,360]},
+  /* a holed tank empties in three to six minutes. A hit on the fuselage holes a fuel line "fuselage" times in one (ours:
+     never, as our tanks are parts of their own; a game whose tables have no tank may set it): the tank, or with none
+     the fuel itself, then leaks the same way */
+  leak:{empty:[180,360],fuselage:0},
   /* an engine gives full power up to a quarter of its strength in damage, then loses it in step to nothing */
   engine:{free:.25},
   /* a holed radiator: the coolant goes and the engine seizes in two to four minutes at full throttle; throttled back to
@@ -248,6 +250,7 @@ function create(table,o){o=o||{};const T=table&&table.parts&&table.parts[0]&&tab
       if(!D.fire&&D.fuel>0&&rng()<k){D.fire={where:p.id,t:0,out:0,engine:p.kind==='engine'?p.engine:1};ev(list,'fire',p,p.kind==='engine'?p.name+' on fire':'Fuel on fire');}}
     if(p.kind==='engine'){const E=engines[p.engine-1],was=E.output;refresh();if(E.output<=0&&was>0)ev(list,'engine',p,p.name+' dead');else if(E.output<.5&&was>=.5)ev(list,'engine',p,p.name+' failing');else if(E.output<1&&was>=1)ev(list,'engine',p,p.name+' hit');}
     /* a cable cut: an aileron or the elevator to half, or the rudder gone */
+    if(p.kind==='fuselage'&&R.leak.fuselage>0&&D.fuel>0&&rng()<R.leak.fuselage){const t=tanks.find(t=>!t.leak);if(t){t.leak=1/between(R.leak.empty);D.leak=true;ev(list,'leak',p,'Fuel leak');}else if(!tanks.length&&!D.line){D.line=1/between(R.leak.empty);D.leak=true;ev(list,'leak',p,'Fuel leak');}}
     if(['wing','tail','fin','fuselage'].includes(p.kind)&&rng()<R.controls.cut){const C=D.cut,k=p.kind==='wing'?(p.side==='left'?'ailL':p.side==='right'?'ailR':''):p.kind==='tail'?'elev':p.kind==='fin'?'rud':rng()<.5?'elev':'rud';
       if(k&&!C[k]){C[k]=k==='rud'?R.controls.rudder:k==='elev'?R.controls.elevator:R.controls.aileron;ev(list,'control',p,k==='ailL'?'Left aileron hit':k==='ailR'?'Right aileron hit':k==='elev'?'Elevator hit':'Rudder shot away');}}
     if(p.strength>0&&p.damage>=p.strength)destroy(p,list);
@@ -273,6 +276,7 @@ function create(table,o){o=o||{};const T=table&&table.parts&&table.parts[0]&&tab
   D.step=(dt,f)=>{const list=[];if(D.lost||!(dt>0))return list;f=f||{};const thr=f.throttle===undefined?1:f.throttle;
     if(D.pilot.t>0)D.pilot.t-=dt;for(const c of D.crew)if(c.t>0){c.t-=dt;c.out=c.wound==='serious'||c.wound==='dead'||c.t>0;}
     /* the fuel */
+    if(!tanks.length&&D.line&&D.fuel>0){const was=D.fuel;D.fuel=Math.max(0,D.fuel-D.line*dt);if(D.fuel<=0&&was>0){D.leak=false;ev(list,'dry',null,'Out of fuel');}}   /* a fuel line holed, on a plane whose table has no tank */
     if(tanks.length){let sum=0,any=false;for(const t of tanks){if(t.leak&&t.fuel>0){t.fuel=Math.max(0,t.fuel-t.leak*dt);any=true;}sum+=t.fuel;}const was=D.fuel;D.fuel=sum/tanks.length;D.leak=any;if(D.fuel<=0&&was>0)ev(list,'dry',null,'Out of fuel');}
     /* a holed radiator: the engine cooks unless eased */
     engines.forEach((E,i)=>{if(E.seize>0&&E.running&&thr>R.radiator.ease){E.seize-=dt*Math.min(1,thr);if(E.seize<=0){E.running=false;E.why='seized';ev(list,'engine',by.get('engine-'+(i+1)),(engines.length>1?'Engine '+(i+1):'Engine')+' seized');}}});

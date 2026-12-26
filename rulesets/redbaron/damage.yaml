@@ -1,0 +1,38 @@
+# Red Baron 3D's damage rules: the figures the game's program (Baron.exe) applies to every plane's damage table, written
+# in the words of the engine's standard of damage by part ("rabblings-damage/1", docs/DAMAGE-FORMAT.md). The tables
+# themselves (each plane's parts, boxes, strengths and links) are not here: they are read from the player's own files
+# (redbaron/rbdamage.js), and redbaron/rbparts.js turns them into the standard's shape and lays these rules over the
+# standard's own (flight/damage.js RULES). A rule not named here keeps the standard's figure.
+# Found by following the program's code, read only and never run (redbaron/FORMATS.md, "The planes' damage tables",
+# names each place and tells each rule in words). Where the standard cannot say exactly what the game does, the nearest
+# it can is given and the difference is noted.
+format: "rabblings-ruleset"
+version: 1
+game: "redbaron"
+id: "redbaron-damage"
+
+# what the program does to a table as it loads it (RabRBDamage.read's options)
+read:
+  engineScale: 2.75        # the engine's strength in the file is multiplied by this on loading
+  # crewHit and emptyStrength: the program has a figure of its own for each; neither was read, so the file's figures stand
+
+rules:
+  # a hit on the pilot or the observer: one pilot hit in four is waved through. The game then throws a die and SETS his
+  # damage: half the time a light wound (a tenth), a quarter of the time a quarter, 15 in 100 a half, 10 in 100 dead.
+  # The standard has light, serious and dead: its light stands for the tenth, its serious for the quarter and the half.
+  wounds: {spared: 0.25, light: 0.5, serious: 0.4, dead: 0.1}
+  # each hit on the engine: 1 chance in 100 of fire, 5 in 100 with fuel already leaking (the game's tables have no tank)
+  fire: {engine: 0.01, leaking: 0.05}
+  # each hit on the rear fuselage: 1 chance in 100 of a fuel leak
+  leak: {fuselage: 0.01}
+  # engine damage over a fifth costs 1.25% of the power for each further 1% (the standard's step from "free" gives the same)
+  engine: {free: 0.2}
+  # each wing and tailplane part is held to the plane's g limit times (1 - its damage), never under 3 g; past 80% of that
+  # it groans, past 110% it may take damage. (How likely, for how far past, was not read: the standard's figure stands.)
+  # In the standard's words: it stands 1.1 times the limit, less all of its damage, the centre section and the tail no
+  # different from a wing, and it groans at 0.8 / 1.1 of what it stands.
+  overload: {ultimate: 1.1, wing: 1, centre: 0, tail: 1, floor: 3, creak: 0.727}
+
+# Not in the standard, so not played: an engine damaged past 15% may start failing by itself (its damage squared x
+# 0.0001 a second); a part's groan as its damage passes a set share; every part a round's path crosses takes the round
+# (in the standard the first it meets does).

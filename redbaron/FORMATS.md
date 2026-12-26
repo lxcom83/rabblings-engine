@@ -419,15 +419,12 @@ falling apart.
 **Not followed:** how the pilot's wound slows the player or the enemy's pilot, what losing the rear fuselage or a
 wheel does beyond the flight systems, the systems 6 to 8, 17 and 19, and `vdamage.dat`.
 
-**Where it would go in the fight.** The fight (`flight/fight.js`) gives each plane one number, `hp` (24 hits), and tests
-a bullet against a ball of `e.radius` round the plane; `redbaron/rbmain.js` shows `(24 - hp) / 24` as Damage, and
-`rbmission.js` reads `hp0` for wounds. The tables are not wired in. They would plug in at three points: (1) `rbmain.js`
-and `rbmission.js`, where a plane is added (`fight.addPlane(pl, {...})`): read `RabRBDamage.read(files.get(fileName(k)))`
-and pass it as a new option, say `parts`; (2) `fight.js`, at the bullet test (the line that calls `hit(e, b.from)`): put
-the round's path into the plane's own axes (feet: x right, y forward, z up, which is the model's with z and y changed
-over and metres x 3.281), cross it with the boxes, and call a per-part `hit`; (3) the shared plane (`flight/plane.js`),
-which has no damage inputs yet: it would need the lift and roll of each side, the engine's output, and the three
-controls' reach to be scalable from outside, fed from the links. Until then `hp` stays as it is.
+**In the fight** (27 December 2026): the tables are played by the engine's standard of damage by part
+(`docs/DAMAGE-FORMAT.md`). `redbaron/rbparts.js` turns each plane's table into a `rabblings-damage/1` one (feet to metres,
+the game's axes to ours, each strength into rifle-calibre rounds by its hit figure) and `rbmain.js` gives it to the fight
+for every plane it adds; the program's rules are laid over the standard's from `rulesets/redbaron/damage.yaml`, and the
+airframe's g limit is Acspecs' (offsets 0 and 4). `hp` is kept as what is left of the plane, so the HUD's Damage reads as
+before. What the standard does not do as the program does is listed at the end of that ruleset.
 
 ## The career
 Read from `rbshell.vol`'s string tables and letters, `PILOTS.DAT`, `SQUADRON.DAT`, the help file (`RB3D.HLP`, Tutorials 4 and 6)
