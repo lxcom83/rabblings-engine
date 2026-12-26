@@ -15,7 +15,8 @@
                          pitch: bow up is positive; roll: to starboard is positive.
 
    The sea drawn (THREE r128):
-     RabOcean.create(THREE, scene, {quality: 'high' | 'low', reach}) -> sea with
+     RabOcean.create(THREE, scene, {quality: 'high' | 'low', reach, foam (the foam picture's address; flight/art/foam.jpg)}) -> sea with
+       whitecaps, wakes, bow waves and torpedo tracks are the shared foam picture, at two sizes, masked by the crests and the sea state
        sea.waves(W)                   the waves to draw (the same as the physics')
        sea.update(camera, t, dt, env) once a frame. env: {sun: [x, y, z] towards the sun, sunColour, sky (the horizon's
                                       colour), zenith (THREE.Colors, linear as the scene's), fog: the scene's fog above
@@ -76,7 +77,10 @@ void main(){vec3 p=position+uCtr;p.y=0.;float dist=length(p.xz-uCam.xz),fadeAll=
   o.x+=q.y*a*w.x*c;o.z+=q.y*a*w.y*c;o.y+=a*s;n.x-=w.x*w.z*a*c;n.z-=w.y*w.z*a*c;ny+=q.y*w.z*a*s;}
  n.y=1.-ny;vN=normalize(n);vCrest=ny;vW=o;vDist=dist;
  gl_Position=projectionMatrix*viewMatrix*vec4(o,1.);}`;
-const FS=`uniform vec3 uCam,uSun,uSunC,uSky,uZen,uDeep,uFogC,uUFog;uniform float uFogD,uUnder,uUFogD,uT,uFoam,uLight;uniform sampler2D uDet;
+const FS=`uniform vec3 uCam,uSun,uSunC,uSky,uZen,uDeep,uFogC,uUFog;uniform float uFogD,uUnder,uUFogD,uT,uFoam,uLight,uFoamOn;uniform sampler2D uDet,uFoamT;
+float foamPic(vec2 p,float t){   /* the foam picture at two sizes, one turned and drifting the other way, so its repeat does not show */
+ float a=dot(texture2D(uFoamT,p/41.+vec2(t*.004,t*.0025)).rgb,vec3(.33)),b=dot(texture2D(uFoamT,mat2(.6,-.8,.8,.6)*p/97.-vec2(t*.002,-t*.003)).rgb,vec3(.33));
+ return smoothstep(.42,.78,max(a,b*.95));}
 varying vec3 vW,vN;varying float vCrest,vDist;
 void main(){vec3 V=normalize(vW-uCam);float near=1.-smoothstep(40.,420.,vDist);
  vec3 n=vN;float foamN=.5;
@@ -84,6 +88,9 @@ void main(){vec3 V=normalize(vW-uCam);float near=1.-smoothstep(40.,420.,vDist);
   vec3 d1=texture2D(uDet,vW.xz*.043+vec2(uT*.021,uT*.013)).rgb,d2=texture2D(uDet,mat2(.8,-.6,.6,.8)*vW.xz*.017-vec2(uT*.008,-uT*.011)).rgb;
   n=normalize(vN+vec3(d1.r+d2.g-1.,0.,d1.g+d2.r-1.)*.2*near);foamN=mix(.5,d1.b*.6+d2.b*.4,near);}
  float crest=smoothstep(.55,1.,vCrest*uFoam+(foamN-.5)*.25)*smoothstep(.3,.75,uFoam);
+ if(uFoamOn>.5){/* whitecaps from the foam picture, where the crests break: little in a calm sea, much in a rough one */
+  float cm=smoothstep(.25,.85,vCrest*(.35+uFoam))*smoothstep(.12,.7,uFoam)+uFoam*uFoam*.18;
+  crest=cm>.01?min(1.,cm*1.5)*foamPic(vW.xz,uT)*(1.-smoothstep(900.,4000.,vDist)*.6):0.;}
  vec3 col;
  if(uUnder<.5){float cosv=max(dot(-V,n),0.),f1=1.-cosv,f2=f1*f1,fres=min(.02+.98*f2*f2*f1,.78);
   vec3 R=reflect(V,n);R.y=abs(R.y);vec3 sky=mix(uSky*.86,uZen,smoothstep(.02,.4,R.y));
@@ -101,16 +108,17 @@ void main(){vec3 V=normalize(vW-uCam);float near=1.-smoothstep(40.,420.,vDist);
 /* the marks on the water: each an instanced quad lying on the waves */
 const MVS=`#define NW ${MAXW}
 uniform vec4 uW[NW];uniform vec4 uP[NW];uniform float uT,uN;uniform vec3 uCam;
-attribute vec4 iA;attribute vec4 iB;varying vec2 vUv;varying float vA,vK,vDist,vSeed;
+attribute vec4 iA;attribute vec4 iB;varying vec2 vUv,vP;varying float vA,vK,vDist,vSeed;
 void main(){float c=cos(iA.w),s=sin(iA.w);vec2 q=mat2(c,s,-s,c)*position.xy*iA.z;vec3 p=vec3(iA.x+q.x,0.,iA.y+q.y);
  float dist=length(p.xz-uCam.xz);vec3 o=p;
  for(int i=0;i<NW;i++){if(float(i)>=uN)break;vec4 w=uW[i],qq=uP[i];float L=6.2831853/w.z,a=qq.x*(1.-smoothstep(L*7.,L*22.,dist));
   float f=w.z*dot(w.xy,p.xz)-w.w*uT+qq.z;o.x+=qq.y*a*w.x*cos(f);o.z+=qq.y*a*w.y*cos(f);o.y+=a*sin(f);}
- o.y+=.12;vUv=position.xy*.5+.5;vA=iB.x;vK=iB.y;vSeed=iB.z;vDist=dist;gl_Position=projectionMatrix*viewMatrix*vec4(o,1.);}`;
-const MFS=`uniform sampler2D uDet;uniform vec3 uFogC;uniform float uFogD,uLight;varying vec2 vUv;varying float vA,vK,vDist,vSeed;
+ o.y+=.12;vP=p.xz;vUv=position.xy*.5+.5;vA=iB.x;vK=iB.y;vSeed=iB.z;vDist=dist;gl_Position=projectionMatrix*viewMatrix*vec4(o,1.);}`;
+const MFS=`uniform sampler2D uDet,uFoamT;uniform vec3 uFogC;uniform float uFogD,uLight,uFoamOn;varying vec2 vUv,vP;varying float vA,vK,vDist,vSeed;
 void main(){vec2 u=vUv-.5;float r=length(u)*2.;float n=texture2D(uDet,vUv*.6+vSeed).r,m=texture2D(uDet,vUv*1.7-vSeed*.7).g;
  float a=(1.-smoothstep(.55,1.,r+(n-.5)*.7))*vA;vec3 col;
- if(vK<.5){a*=smoothstep(.35,.62,m+(1.-r)*.25);col=vec3(.9,.93,.95)*(.45+.55*uLight);}
+ if(vK<.5){if(uFoamOn>.5){float f=dot(texture2D(uFoamT,vP/19.+vSeed*.3).rgb,vec3(.33)),g=dot(texture2D(uFoamT,mat2(.6,-.8,.8,.6)*vP/7.).rgb,vec3(.33));
+   a*=smoothstep(.3,.7,max(f,g)+(1.-r)*.35);}else a*=smoothstep(.35,.62,m+(1.-r)*.25);col=vec3(.9,.93,.95)*(.45+.55*uLight);}
  else{a*=.8;col=mix(vec3(.02,.018,.015),vec3(.09,.07,.1),smoothstep(.4,.7,m));}
  float f=1.-exp(-uFogD*uFogD*vDist*vDist);col=mix(col,uFogC,f);if(a<.01)discard;gl_FragColor=vec4(col,a*(1.-f*.7));}`;
 const BVS=`attribute vec4 iA;varying vec2 vUv;varying float vA;
@@ -129,12 +137,17 @@ function grid(THREE,segs,r0,R,skirt){const P=[],I=[];P.push(0,0,0);const f=Math.
 function noise(THREE){if(root.RabFlyLook&&root.RabFlyLook.detail)return root.RabFlyLook.detail(THREE);
   const N=128,px=new Uint8Array(N*N*4),R=rng(99);for(let i=0;i<N*N*4;i++)px[i]=Math.floor(R()*256);const t=new THREE.DataTexture(px,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;}
 
+/* the shared foam picture (flight/art/foam.jpg, our own): loaded once; until it is in, or if it cannot be fetched, the noise stands in */
+const ART=(()=>{try{const sc=root.document&&document.currentScript&&document.currentScript.src;if(sc)return sc.replace(/sea\/[^/]*$/,'flight/art/');}catch(e){}return '../flight/art/';})();
+let FOAM=null;const FOAM_ON={value:0};
+function foamTexture(THREE,url){if(FOAM)return FOAM;if(!THREE.TextureLoader||!root.document)return null;
+  FOAM=new THREE.TextureLoader().load(url||ART+'foam.jpg',()=>{FOAM_ON.value=1;},undefined,()=>{FOAM_ON.value=0;});FOAM.wrapS=FOAM.wrapT=THREE.RepeatWrapping;FOAM.anisotropy=4;return FOAM;}
 function create(THREE,scene,o={}){const Q=o.quality==='low'?'low':'high',reach=o.reach||(Q==='low'?4500:7000),segs=Q==='low'?72:128;
   const det=noise(THREE),wU=[],pU=[];for(let i=0;i<MAXW;i++){wU.push(new THREE.Vector4());pU.push(new THREE.Vector4());}
   const C=(r,g,b)=>new THREE.Color(r,g,b);
   const U={uW:{value:wU},uP:{value:pU},uT:{value:0},uN:{value:0},uCtr:{value:new THREE.Vector3()},uCam:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3(.3,.6,.2).normalize()},
     uSunC:{value:C(1,.95,.85)},uSky:{value:C(.6,.7,.8)},uZen:{value:C(.3,.45,.7)},uDeep:{value:C(.03,.1,.13)},uFogC:{value:C(.7,.75,.8)},uFogD:{value:0},
-    uUFog:{value:C(.02,.12,.15)},uUFogD:{value:.03},uUnder:{value:0},uFoam:{value:0},uLight:{value:1},uDet:{value:det}};
+    uUFog:{value:C(.02,.12,.15)},uUFogD:{value:.03},uUnder:{value:0},uFoam:{value:0},uLight:{value:1},uDet:{value:det},uFoamT:{value:foamTexture(THREE,o.foam)||det},uFoamOn:FOAM_ON};
   const mat=new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,fog:false});
   const mesh=new THREE.Mesh(grid(THREE,segs,1.5,reach,reach*7),mat);mesh.frustumCulled=false;mesh.name='rab-ocean';mesh.renderOrder=0;scene.add(mesh);
   /* below the surface, the sea's colour all round in place of the sky */
@@ -152,7 +165,7 @@ function create(THREE,scene,o={}){const Q=o.quality==='low'?'low':'high',reach=o
   const MAXM=Q==='low'?900:2200,mq=new THREE.PlaneGeometry(2,2),mg=new THREE.InstancedBufferGeometry();mg.index=mq.index;mg.setAttribute('position',mq.attributes.position);
   const MA=new Float32Array(MAXM*4),MB=new Float32Array(MAXM*4),aMA=new THREE.InstancedBufferAttribute(MA,4),aMB=new THREE.InstancedBufferAttribute(MB,4);
   for(const a of [aMA,aMB])a.setUsage(THREE.DynamicDrawUsage);mg.setAttribute('iA',aMA);mg.setAttribute('iB',aMB);mg.instanceCount=0;
-  const mU={uW:U.uW,uP:U.uP,uT:U.uT,uN:U.uN,uCam:U.uCam,uDet:U.uDet,uFogC:U.uFogC,uFogD:U.uFogD,uLight:U.uLight};
+  const mU={uW:U.uW,uP:U.uP,uT:U.uT,uN:U.uN,uCam:U.uCam,uDet:U.uDet,uFoamT:U.uFoamT,uFoamOn:U.uFoamOn,uFogC:U.uFogC,uFogD:U.uFogD,uLight:U.uLight};
   const mm=new THREE.Mesh(mg,new THREE.ShaderMaterial({uniforms:mU,vertexShader:MVS,fragmentShader:MFS,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
   mm.frustumCulled=false;mm.renderOrder=1;mm.name='rab-ocean-marks';scene.add(mm);
   const marks=[];
