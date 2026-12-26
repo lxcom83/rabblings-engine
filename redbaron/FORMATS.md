@@ -607,7 +607,7 @@ and which machine a rank is given, how the day's missions are made, and where in
 
 ## Not read yet
 The older shapes, the single missions the shell saves, the campaign's history and ratings (and the pilot file itself: no pilot to read),
-the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
+the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`).
 
 ## The shell: films, pictures and music
 Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the game's own, as `Baron.exe` lists them.
@@ -648,8 +648,69 @@ On the page: SIERRA.AVI, then `title.bmp`, then the main room with its film and 
 click); our plates (the game's Fly Now plate with its word brushed out and ours set on it: Fly, Missions, Hangar, Options)
 lead to the hangar. After a mission the funeral film when shot down, the promotion film on a success, with `DEBRIEF.WAV`.
 
+## Sounds (`rb.vol`'s numbered `.wav` files; the shell's in `rbshell.vol`)
+Read by `redbaron/rbsound.js`. Which file plays for which event, and every figure the game plays them by, is in the
+ruleset `rulesets/redbaron/sounds.yaml`, worked out from `Baron.exe` and marked there line by line as certain (the code
+was followed), reading (the use is certain, our name for the sound is not: we have not heard them) or ours. No data
+file says any of this: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers; it is all in the program.
+
+- **The files**: plain RIFF WAVs, 8-bit, one channel. The game names a sound by four bytes written as hex: `80`, the
+  sound's number, `00`, `00` (`80070000.wav` is sound 7). The program's sound library wants the canonical header (`fmt `
+  and `data` where a plain writer puts them); loops go round the whole sound, and the `smpl` chunks some carry are not
+  used. A few numbers are in the program's table and not in the archive; some files are in the archive and never asked
+  for. The ruleset lists both.
+- **The table in the program**: for each sound number, how far away it can be heard (in feet) and which group of voices
+  it plays in. Five groups, each with its own number of voices that can sound at once (explosions, engines, guns, other
+  effects, and the sounds close to the player).
+- **How a sound is heard**: the listener is the camera, wherever it is, with no muffling inside the cockpit. Loudness
+  is the sound's own volume less the distance as a share of its range, squared, and nothing past its range. So a sound
+  set at half volume is heard at a quarter beside you; and for a sound quieter than full, the square falls to nothing
+  part-way out and rises again towards the edge of its range (the program does this; we keep it, and the ruleset may
+  turn it off). Left and right go by the arc cosine of how far the sound lies to the side, widened a little; then, as
+  the sound library pans, the near ear stays full and the far ear falls in a straight line. The note rises and falls
+  with the listener's and the source's speeds along the line between them, against a figure for the speed of sound
+  that the program takes from the file's own sample rate. A playing rate is written as a fixed-point share of a base rate.
+- **Voices**: a new sound takes a free voice of its group; with none free it takes the quietest playing one's, if that
+  one is quieter than itself. A sound pushed out that loops for ever waits and comes back when it can be heard and a
+  voice is free; any other is over. A sound too quiet to hear gives its voice up. A new sound with no voice is dropped
+  unless it loops, when it waits.
+- **Engines**: each plane gets one of three engine sounds by its number in the game's list of aircraft (three rotary
+  scouts, three late strong scouts, and the default for all the rest); a fourth set is in the archive and never given
+  to a plane. Each set is four sounds: running (loops on the plane, at its kind's volume), cutting out (once: negative
+  load, the fuel's last, a misfire whose chance grows with the square of the engine's damage), running down (once, as a
+  dead or switched-off engine slows past a mark) and starting (the player's own, switched on and still slow). The
+  running note's rate is a straight line in the engine's turns a minute, its own for each kind. The note starts once the
+  engine is on, not cut and fast enough; it stops when the engine dies or its damage is near total.
+- **The air and the ground**: the wind past the plane is heard only while the player's own engine note is not (a dead or
+  stopped engine), its rate and loudness rising with his indicated speed. Touching down is heard once; rolling on the
+  ground loops between two speeds. A plane on fire carries a fire loop. The airframe creaks once as the load passes each
+  of two shares of a wing part's limit (less its damage), now and then with the other of two creaks; the player alone
+  hears his pilot strain past a share of what that pilot stands.
+- **Guns**: each gun kind in `Acspecs.dat` (by its gun places) has three looping sounds while the trigger is held:
+  firing, jammed and empty; one kind has its own empty sound. Overheating is heard once. The machine guns on the ground
+  loop their side's own sound while firing; the anti-aircraft guns' shot is heard at the gun.
+- **Hits and breakage**: a round striking plays the strike; a part whose damage passes a share of its strength plays its
+  own (wings, tail and wheels each have one); a wing part breaking off, the propeller destroyed (once), the pilot or
+  observer hit or killed, and a shell's splinters each have theirs. Explosions on the ground are one of three by chance;
+  bursts in the air have their own; into water, a splash. A rocket fired, a falling bomb (a loop it carries to its burst)
+  and a man falling from a plane have theirs (with the ini's `Bunny` switch on, his stands in for the rocket and the bomb).
+- **Ground objects**: the observation tower alerted, the church, the ambulance (driving, and its bell on the way out) and
+  the tanks moving each loop their own sound.
+- **The shell**: the buttons' click, pages turning and books closing, and the projector with the intelligence films are
+  in `rbshell.vol`, named; so is the engine starting heard once as a flight is entered. The menus' and briefings' music
+  and the spoken reports are in `Shellsnd`.
+
+On the page: the sounds are made from the player's own files when a flight begins; the fight's planes, the mission's
+bombs and ground targets drive them. Ours, where our flight keeps less than the game's: an engine's turns a minute (from
+its top speed in `FMPARAM3.DAT`, its power and its airspeed), a plane's whole damage standing in for its engine's, the
+pilot's own limit, and how long a gun's loop is held after its last round (our fight counts rounds, not a held trigger).
+The engine's cut under negative load is in the ruleset but off, as our flight does not cut the engine. A copy lacking a
+file has a sound of ours in its place. Sound and Volume are in the Options; Sound (and M) in the air. Sound fade, a
+Classic / Rabblings option: Rabblings (to begin with) keeps a sound silent past where it reached nothing; Original plays
+the program's rule.
+
 ## Not read yet
 The older shapes, the single missions the shell saves, the campaign's history and ratings,
-the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the intro's Indeo 4 pictures, the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
-was found saying which plane or engine takes which: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers and
-no rotary-or-inline flag). The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.
+the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the intro's Indeo 4 pictures,
+what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
+wheels' touchdown is heard. The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.

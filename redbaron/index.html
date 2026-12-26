@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 #bar[hidden],#flybar[hidden],#touch[hidden]{display:none!important}
 #bar select,#bar button{background:#151a20;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:5px 8px;font:inherit}
 #bar button.on{background:#d8b25a;color:#201a0c}
-#flybar{position:fixed;right:56px;top:8px;display:flex;gap:8px;z-index:3}#flybar button{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 10px;font:inherit}
+#flybar{position:fixed;right:56px;top:8px;display:flex;gap:8px;z-index:3}#flybar button{background:#151a20cc;color:#ddd;border:1px solid #5b6470;border-radius:6px;padding:6px 10px;font:inherit}#flybar #soundb.on{border-color:#d8b25a;color:#f1d28a}
 #touch{position:fixed;inset:0;z-index:2;pointer-events:none}#stick{position:absolute;left:0;top:20%;bottom:0;width:50%;pointer-events:auto;touch-action:none}#upb,#downb{position:absolute;right:24px;pointer-events:auto;width:64px;height:48px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888}#upb{bottom:420px}#downb{bottom:360px}#unhide{display:none;position:fixed;right:8px;top:8px;z-index:5;opacity:.35;padding:4px 8px}body.bare #unhide{display:block}body.bare #flybar,body.bare #hud,body.bare #touch{display:none!important}#pauseb{position:absolute;right:24px;top:60px;pointer-events:auto;padding:8px 14px;border-radius:8px;background:#222c;color:#fff;border:1px solid #888}#pauseb.on{background:#a70c}#firebtn{position:absolute;right:24px;bottom:240px;width:84px;height:84px;border-radius:50%;background:#7a2020cc;color:#fff;border:2px solid #d8b25a;font:bold 16px system-ui;pointer-events:auto;touch-action:none}#thr{position:absolute;left:calc(100% - 14px);bottom:60px;width:160px;transform:rotate(-90deg);transform-origin:left bottom;pointer-events:auto}
 /* short screens (a phone on its side): Fire low on the right, Pause under the top buttons, the throttle beside Fire, Up and Down above it */
 @media (max-height:520px){#firebtn{width:72px;height:72px;bottom:16px;right:16px}#pauseb{top:50px;right:8px}#thr{left:calc(100% - 100px);bottom:24px;width:130px}#upb,#downb{bottom:auto;right:12px;height:44px}#upb{top:92px}#downb{top:144px}}
@@ -40,8 +40,9 @@ body.hudpit #hud{top:52px;bottom:auto;font-size:11px;background:#0008;padding:3p
 <script src="rbted.js?v=20261227e"></script>
 <script src="../flight/plane.js?v=20261231b"></script><script src="../flight/ground.js?v=20261227e"></script><script src="../flight/land.js?v=20261227e"></script><script src="../flight/fight.js?v=20261231b"></script><script src="../flight/fx.js?v=20261231b"></script><script src="rbfly.js?v=20261227h"></script><script src="../flight/mission.js?v=20261231b"></script><script src="../flight/missionui.js?v=20261227e"></script><script src="rbcampaign.js?v=20261227e"></script><script src="rbmission.js?v=20261231d"></script><script src="../lib/saves.js?v=20261227e"></script><script src="rbcareer.js?v=20261231g"></script><script src="rbrules.js?v=20261231d"></script><script src="rbcareerui.js?v=20261231d"></script>
 
-<script src="../render/sky.js?v=20261227e"></script><script src="../flight/look.js?v=20261227e"></script><script src="../flight/art.js?v=20261228b"></script><script src="rblook.js?v=20261231c"></script>
+<script src="../render/sky.js?v=20261227e"></script><script src="../flight/look.js?v=20261227e"></script><script src="../flight/art.js?v=20261228b"></script><script src="rblook.js?v=20261231e"></script>
 <script src="rbpit.js?v=20261227j"></script>
-<script src="../lib/fli.js?v=20261227e"></script><script src="../lib/avi.js?v=20261227e"></script><script src="rbshell.js?v=20261227h"></script>
-<script src="rbmain.js?v=20261231d"></script>
+<script src="../audio/mixer.js?v=20261226a"></script><script src="../audio/foley.js?v=20261226a"></script><script src="rbsound.js?v=20261231e"></script>
+<script src="../lib/fli.js?v=20261227e"></script><script src="../lib/avi.js?v=20261227e"></script><script src="rbshell.js?v=20261231e"></script>
+<script src="rbmain.js?v=20261231h"></script>
 </body></html>

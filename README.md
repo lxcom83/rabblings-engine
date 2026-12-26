@@ -68,6 +68,8 @@ node tests/redbaron.js
 AOTD_DIR=<game folder> node tests/aotd.js               # Aces of the Deep: the readers (without AOTD_DIR, only what needs no game files)
 node tests/rbcareer.js [Data folder]                    # Red Baron 3D: the pilot's career, its rules, and a career flown and saved
 RB3D_DATA=<Data folder> node tests/rbdamage.js          # Red Baron 3D: the planes' damage tables (skips the game's own without RB3D_DATA)
+node tests/rbsound.js [Data folder]                     # Red Baron 3D: its sounds' rules and ruleset on made-up sounds; the Data folder checks every file it names
+python3 tests/rbsound_page.py <game folder>             # Red Baron 3D's sounds in a real browser, on a desktop and a phone (the folder holding Data)
 node tests/xint.js                                      # X-COM Interceptor's readers on made-up files; XINT_DIR=<game folder> adds the player's own copy
 node tests/thunder.js
 node tests/quarantine.js
