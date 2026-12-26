@@ -279,8 +279,8 @@ function create(table,o){o=o||{};const T=table&&table.parts&&table.parts[0]&&tab
     /* fire */
     if(D.fire){const Fi=D.fire,Rf=R.fire,E=engines[Fi.engine-1],ep=by.get('engine-'+Fi.engine);Fi.t+=dt;
       if(ep&&!ep.gone)harm(ep,ep.strength*.1*dt/Rf.burn,list);
-      if(Fi.t>Rf.spread){const rf=by.get('rear-fuselage')||parts.find(p=>p.kind==='fuselage');if(rf&&!rf.gone)harm(rf,rf.strength*dt/(Rf.lost-Rf.spread),list);Fi.burnT=(Fi.burnT||0)+dt;if(Fi.burnT>4){Fi.burnT=0;const pl=by.get('pilot');if(pl&&rng()<.5)wound(pl,list);}}
-      if(!D.lost&&Fi.t>=Rf.lost)lose('fire',list,ep);
+      if(!D.lost&&Fi.t>=Rf.lost)lose('fire',list,ep);   /* (before the fuselage burns through, so the cause is told as fire) */
+      if(Fi.t>Rf.spread){const rf=by.get('rear-fuselage')||parts.find(p=>p.kind==='fuselage');if(rf&&!rf.gone&&!D.lost)harm(rf,rf.strength*dt/(Rf.lost-Rf.spread),list);Fi.burnT=(Fi.burnT||0)+dt;if(Fi.burnT>4){Fi.burnT=0;const pl=by.get('pilot');if(pl&&rng()<.5)wound(pl,list);}}
       if(!D.lost){let out=D.fuel<=0;if(thr<.05&&f.speed>Rf.dive*(f.stall||0)&&f.stall>0){Fi.out+=dt;if(Fi.out>=Rf.every){Fi.out=0;if(rng()<Rf.out)out=true;}}else Fi.out=0;
         if(out){D.fire=null;if(E){E.running=false;E.why='fire';}ev(list,'fireout',ep,'Fire out');}}}
     /* overload: the wings and the tailplane against the g limit, and the speed not to be dived past */

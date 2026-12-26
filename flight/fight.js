@@ -38,7 +38,8 @@
    badly hurt breaks off; over the speed his airframe stands he throttles back and eases out; on fire he shuts the
    throttle and dives. A wounded gunner stops firing, a gun put out fires no more. hp is kept as what is left of all
    the plane will take, so a HUD or a rule that reads it still can.
-     addPlane(..., {parts, rules})   the table, and rules of the caller's own to change ours (damage.js RULES)
+     addPlane(..., {parts, rules, rng}) the table, rules of the caller's own to change ours (damage.js RULES), and a die
+                                     of its own for damage (a test's seeded one; Math.random if left out)
      onDamage(e, events, by)         what has just happened to a plane, each event {kind, part, text} (text: a few words)
      burst(pos, damage, radius, by)  a shell burst or a blast in the air: the parts on that side of each plane near it
      e.dmg                           the plane's damage (damage.js create); e.fx {fire, leak, smoke} for flight/fx.js
@@ -66,7 +67,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       guns:opt.guns&&opt.guns.length?opt.guns.map(g=>{const rate=Math.max(.5,(g.n||1)*(g.rpm||600)/60),r=Math.min(rate,20);return {every:1/r,dmg:(g.damage||1)*rate/r,speed:g.speed||820,x:(g.x&&g.x.length?g.x:[0]).slice(),k:0,cool:0,n:g.n||1,rpm:g.rpm||600,damage:g.damage||1};}):null};
     e.mv=e.guns?e.guns[0].speed:820;
     /* damage by part, for a plane that brings its parts */
-    if(opt.parts){const D=DMG();if(D){e.dmg=D.create(opt.parts,{rules:opt.rules||o.rules,limits:{g:p.model&&p.model.gl||0,vne:p.model&&p.model.vne||0}});p.dmg=e.dmg.flight;e.fx={fire:false,leak:false,smoke:0};e.reach=Math.max(e.radius,e.dmg.reach);}}
+    if(opt.parts){const D=DMG();if(D){e.dmg=D.create(opt.parts,{rules:opt.rules||o.rules,rng:opt.rng||o.rng,limits:{g:p.model&&p.model.gl||0,vne:p.model&&p.model.vne||0}});p.dmg=e.dmg.flight;e.fx={fire:false,leak:false,smoke:0};e.reach=Math.max(e.radius,e.dmg.reach);}}
     planes.push(e);return e;}
   /* one fixed gun put out for good: a barrel taken from a kind that still has one, on the side that was hit if it can be */
   function gunOut(e,side){if(!e.guns){e.noGuns=true;return;}const sg=side==='left'?-1:side==='right'?1:0;let G=null,k=-1;
