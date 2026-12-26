@@ -43,7 +43,10 @@ laid out differently (the flight games use x east, y up, z south: `RabLevel.worl
  "objects": [ {"kind": "hangar", "x": 7840, "y": 8270, "heading": 160, "scale": 1, "place": "ashby"} ],
  "points":  [ {"kind": "nav", "id": "east-gate", "name": "East gate", "x": 30000, "y": 20000} ],
  "areas":   [ {"kind": "zone", "id": "flak-wendham", "name": "Guns at Wendham", "x": 28300, "y": 12600, "r": 1800} ],
- "scatter": [ {"kind": "tree", "on": "forest", "per_cell": 7, "seed": 4418} ],
+ "scatter": [ {"kind": "woods", "on": "forest", "seed": 4418, "edge": 0.0167, "inside": 0.0038},
+              {"kind": "hedges", "on": "fields", "seed": 4420, "gap": 0.12, "trees": 0.07} ],
+ "damage":  {"scenery": [{"id": "obj:12", "kind": "cottage", "how": "wreck", "x": 18820, "y": 73.8, "z": -25230, "h": 160, "s": 1}],
+             "craters": [[18830, 25210, 6.5]], "bridges": ["bridge:bridge-2"]},
  "land": {
   "size": [400, 400], "cell": 100, "origin": [0, 0], "water": 0,
   "generator": {"seed": 4417, "height": 420, "hills": 9000, "roughness": 0.55},
@@ -76,8 +79,8 @@ level written by hand: `"heights": [0, 0, 1, 2]`).
 
 ### `lines`
 
-Roads, railways, rivers, canals, walls, hedges, power lines: `kind`, `points` (`[[x, y], ...]`, two or more), `width` in
-metres, and an `id` and `name` if wanted. A river line is where the water runs; the land under it is cut below the water
+Roads, lanes, railways, rivers, canals, walls, hedges, power lines: `kind`, `points` (`[[x, y], ...]`, two or more), `width` in
+metres, and an `id` and `name` if wanted. A `lane` is a village's side street (the generator's `village` lays them out). A river line is where the water runs; the land under it is cut below the water
 level by the level's maker (the generator's `river` does both).
 
 ### `places`
@@ -92,13 +95,45 @@ Things with a name that missions and maps talk about: `kind` (`airfield`, `town`
 ### `objects`
 
 Everything that stands on the land as a thing of its own: buildings, trees, wrecks, units waiting to be placed.
-`kind`, `x`, `y`, optional `z` (height, else on the ground), `heading`, `scale`, and `place` (the id of the place it
-belongs to). A game draws a kind it knows as its model, and may leave out a kind it does not.
+`kind`, `x`, `y`, optional `z` (height, else on the ground), `heading`, `scale`, `id` (optional: else it is known by its
+place in the list, `obj:<n>`) and `place` (the id of the place it belongs to). A game draws a kind it knows as its model,
+and may leave out a kind it does not. A building's `heading` is the way its front (its door) faces.
+
+The kinds with models of our own (`flight/models/scenery/`, made by `tools/rabblings_scenery.py`; each has a far copy, and
+each building a wreck):
+
+| | kinds |
+|---|---|
+| trees | `tree-oak`, `tree-beech`, `tree-poplar`, `tree-pine`, `tree-orchard`, `tree-stump` (shell-blasted), `hedge` (a 10 m piece, laid end to end); `tree` is any broadleaf |
+| village | `cottage`, `cottage-b` (cream walls, slates), `farmhouse`, `barn`, `terrace` (a row of three), `church` (with its steeple), `shop` |
+| airfield | `hangar-canvas` (a WWI Bessonneau), `hangar-wood`, `nissen`, `hangar-steel` (WWII), `control-tower`, `windsock`, `fuel-tank` |
+| military | `gun-pit` (sandbagged, with its gun) |
+
+Older levels' kinds are read as the nearest of these: `house` a cottage, `hangar` a steel hangar, `tower` the control
+tower, `tank` a fuel tank, `hut` a Nissen hut, `tent` a canvas hangar, `shed` a barn.
 
 ### `scatter`
 
-Things too many to list one by one, made when drawn from a seed, the same every time: `kind`, `on` (the land type they
-stand on), `per_cell` (how many a cell, on average; fractions allowed) and `seed`.
+Things too many to list one by one, made when drawn from a seed, the same every time, piece by piece near the camera
+(`flight/scatter.js`): `kind`, `on` (the land type they stand on), `seed`, and by kind:
+- `woods`: trees through the land type (`forest`), `edge` trees a square metre at a wood's edge (1/60), thinning to
+  `inside` further in (1/260); `trees` the mix, `{"tree-oak": 4, "tree-beech": 3, "tree-pine": 2}`;
+- `hedges`: 10 m hedge pieces along the edges between fields (and between fields and grass), `gap` the share left open
+  for gates (0.12), `trees` the share of pieces with a hedgerow tree (0.07);
+- anything else: `per_cell` of that kind in each cell of the land type (on average; fractions allowed), as
+  `{"kind": "tree", "on": "grass", "per_cell": 0.25}` for lone trees in the meadows.
+None stands on a road, lane, railway, runway or building. A game whose ground blends its land types with wandering
+edges says where it looks a place up (`warp`), so the woods stand where its woods are drawn.
+
+### `damage`
+
+Optional: what is knocked down, the way a game keeps it after a fight (`RabFlyWorld.damage()`), so a level can be saved
+as it was left, or a campaign carry it on:
+- `scenery`: `[{id, kind, how, x, y, z, h, s}]`, each thing down, by its id (an object's `id` or `obj:<n>`, or the id the
+  scatter gave a tree or a hedge piece), `how` `wreck` (its wreck is drawn, a tree its burnt stump) or `gone`; `x, y, z`
+  its place in the game's world (y up), `h` its heading and `s` its scale, so it is drawn without building its piece;
+- `craters`: `[[x, y, r], ...]` in map metres: scorched marks on the ground (only marks: the land's heights are not dented);
+- `bridges`: the bridges down (`bridge:<place id>`).
 
 ### `points` and `areas`
 
@@ -139,9 +174,13 @@ own is flown as a free flight from its first airfield).
 `RabLandGen.generate({seed, size, cell, water, height, hills, roughness, forest, fields, snow})` makes a level's land
 from a seed: the same seed and settings give the same land, bit for bit, everywhere (our own random numbers, no
 `Math.random`). Then by hand: `river(land, points, {width, depth, valley})`, `flatten(land, rect, {margin})` (an airfield,
-a town's square), `paint(land, shape, type)`, `houses(land, {x, y, r, seed})` (a town along its streets) and
-`trees(land, {...})` (a copse or a row). It may become the map maker's Land mode.
+a town's square), `paint(land, shape, type)`, `village(land, {x, y, r, seed, roads, n})` (a village along the roads
+through it: the church in the middle, terraces and shops near it, cottages, farms with barns and orchards further out,
+lanes off the roads), `houses(land, {x, y, r, seed})` (an older town of radial streets), `trees(land, {...})` (a copse or a
+row), and the scatter's `woods(land, rect, {...})` and `hedges(land, rect, {...})`, which give the same trees and pieces
+for a seed however the land is asked for, piece by piece. It may become the map maker's Land mode.
 
 The first Skies level, `skies/levels/vale.json`, is made by `node tools/make-skies-level.js`: the generator's land from
-seed 4417, then the river, the two airfields, three towns, roads, a railway, bridges, a depot, copses, points and areas set
-down by hand in that script. `tests/level.js` checks the generator still makes the same land.
+seed 4417, then the river, the two airfields (hangars, a tower, Nissen huts, fuel, gun pits), three villages along the
+roads, a railway, bridges, a depot, copses and rows of poplars, the woods, hedges and lone trees as scatter, points and
+areas set down by hand in that script. `tests/level.js` checks the generator still makes the same land.

@@ -96,4 +96,25 @@ for(const [name,cc] of [['the forest edge, low',cam(5230,7600,35,75,-4)],['over 
   S2.update(cc,1/30);ok(S3.stats().wrecks===S2.stats().wrecks,'with the same wrecks drawn ('+S3.stats().wrecks+')');
   ok(JSON.stringify(S3.state())===JSON.stringify(saved),'and the same list kept');
   S3.clearDamage();S3.ready(cc.position.x,cc.position.z);S3.update(cc,1/30);ok(S3.live.has(id)&&S3.stats().wrecks===0,'cleared, it stands again');}
+
+/* ----- the world (flight/world.js): the level's buildings as targets on our models, bombs, crashes, damage kept ----- */
+{global.RabScatter=RS;global.RabFlyLand=require('../flight/land.js');global.RabFlyLook=require('../flight/look.js');const FW=require('../flight/world.js');
+  for(const [k,K] of Object.entries(FW.KINDS)){const m=idx.models[k];ok(m&&Math.abs(K.box[3]-K.box[0]-m.size[0])<.1&&Math.abs(K.box[4]-K.box[1]-m.size[1])<.1&&Math.abs(K.box[5]-m.size[2])<.1,'world.js knows '+k+' at the model\'s own size');}
+  const W=FW.build(T,L,{});W.scatter.models(pack);const mb=LV.find(L,'millbrook'),cc=cam(mb.x-300,mb.y-400,250,30,-25);W.ready(cc.position.x,cc.position.z);W.update(cc,1/30);
+  ok(W.targets.length>200&&W.targets.some(t=>t.kind==='church')&&W.targets.filter(t=>t.kind==='bridge').length===4,'every building a target, and the four bridges ('+W.targets.length+')');
+  const ch=W.targets.find(t=>t.kind==='church'&&t.place==='millbrook'),top=W.groundAt(ch.x+ch.box[0]+4,-ch.y)-W.heightAt(ch.x+ch.box[0]+4,-ch.y);
+  ok(top>5,'the church is solid to fly into ('+top.toFixed(1)+' m above the ground at its tower)');
+  ch.hide();ok(!W.scatter.live.has(ch.id)&&W.scatter.gone.get(ch.id).how==='wreck','destroyed, it becomes its wreck');
+  ok(W.groundAt(ch.x+ch.box[0]+4,-ch.y)-W.heightAt(ch.x+ch.box[0]+4,-ch.y)<1,'and is no longer in the way');
+  const br=W.targets.find(t=>t.kind==='bridge'),deck=()=>W.groundAt(br.x,-br.y);const d0=deck();br.hide();ok(deck()<d0-2,'a bridge bombed loses its middle span ('+d0.toFixed(1)+' m to '+deck().toFixed(1)+' m)');
+  const tr=[...W.scatter.live.values()].find(r=>/^tree-/.test(r.k)),hit=W.blast(new T.Vector3(tr.x,tr.y,tr.z),{radius:20,crater:6});
+  ok(hit.length>=1&&W.stats().craters===1,'a bomb in a wood: a crater and '+hit.length+' things down');
+  const D=JSON.parse(JSON.stringify(W.damage()));ok(D.scenery.length===W.scatter.gone.size&&D.craters.length===1&&D.bridges.length===1,'the damage kept: '+D.scenery.length+' things, '+D.craters.length+' crater, '+D.bridges.length+' bridge');
+  /* a level saved with its damage layer comes back as it was left */
+  const L2=LV.parse(LV.stringify(Object.assign({},L,{damage:D})));ok(LV.validate(L2).length===0&&L2.damage.scenery.length===D.scenery.length,'a level holds it as its damage layer');
+  const W2=FW.build(T,L2,{});W2.scatter.models(pack);ok(W2.scatter.gone.has(ch.id)&&W2.stats().craters===1&&W2.groundAt(br.x,-br.y)<d0-2,'built again, the church is down, the crater there, the bridge broken');
+  ok(W2.targets.find(t=>t.id===ch.id).down,'and its target counts as destroyed from the start');
+  W2.repair();ok(!W2.scatter.gone.size&&!W2.stats().craters&&W2.groundAt(br.x,-br.y)>d0-.1,'repaired, the level is as made');
+  /* the old kinds of a level are read as our models */
+  ok(FW.kindOf('house')==='cottage'&&FW.kindOf('hangar')==='hangar-steel'&&/^tree-/.test(FW.kindOf('tree',3)),'older levels\' kinds are read as ours');}
 console.log('scatter: all '+n+' checks passed (typical view: '+typical.instances+' things, '+typical.draws+' draws, '+(typical.tris/1e6).toFixed(2)+' M triangles)');

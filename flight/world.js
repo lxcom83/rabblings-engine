@@ -117,7 +117,7 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
     if(ART()&&root.document){const g=ART().runways(T,rs,{y:heightAt(p.x,-p.y)+.12,colour:0xd0d0cc});g.children.forEach(m=>{m.material.fog=true;});group.add(g);runways.push(g);}}
   /* ----- roads and railways: ribbons on the land ----- */
   {const P=[],C=[],push=(x,z,c)=>{P.push(x,heightAt(x,z)+.35,z);C.push(...c);};
-    for(const l of (L.lines||[])){if(l.kind!=='road'&&l.kind!=='rail'&&l.kind!=='lane')continue;const pts=GEN().smooth(l.points,l.kind==='lane'?40:120),hw=(l.width||(l.kind==='lane'?4.5:6))/2,c=l.kind==='rail'?[.24,.21,.19]:l.kind==='lane'?[.38,.35,.29]:[.36,.34,.3];
+    for(const l of (L.lines||[])){if(l.kind!=='road'&&l.kind!=='rail'&&l.kind!=='lane')continue;const pts=GEN().smooth(l.points,l.kind==='lane'?40:120),hw=(l.width||(l.kind==='lane'?4.5:6))/2,c=l.kind==='rail'?[.24,.21,.19]:l.kind==='lane'?[.45,.42,.35]:[.47,.45,.4];
       for(let k=0;k+1<pts.length;k++){const [ax,ay]=pts[k],[bx,by]=pts[k+1],len=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.ceil(len/25));const nx=-(by-ay)/len*hw,ny=(bx-ax)/len*hw;
         for(let s=0;s<n;s++){const t0=s/n,t1=(s+1)/n,x0=ax+(bx-ax)*t0,y0=ay+(by-ay)*t0,x1=ax+(bx-ax)*t1,y1=ay+(by-ay)*t1;
           if(heightAt(x0,-y0)<D.water||heightAt(x1,-y1)<D.water)continue;   /* the bridge carries it over the water */
@@ -145,6 +145,8 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
   const det=(u,v,ch)=>{const N=256,x=u*N-.5,y=v*N-.5,i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,at=(a,b)=>dd[(((b%N)+N)%N*N+((a%N)+N)%N)*4+ch]/255;
     return (at(i,j)*(1-fx)+at(i+1,j)*fx)*(1-fy)+(at(i,j+1)*(1-fx)+at(i+1,j+1)*fx)*fy;};
   const warp=dd?(x,y)=>[x+(det(x*.00041,y*.00041,0)-.5)*cell*2.2+(det(x*.0023,y*.0023,1)-.5)*cell*.7,y+(det(x*.00041,y*.00041,1)-.5)*cell*2.2+(det(x*.0023,y*.0023,2)-.5)*cell*.7]:null;
+  /* only its broad wander, for the hedges: the fine part ruffles an edge by tens of metres over a few, which no line can follow */
+  const warpBroad=dd?(x,y)=>[x+(det(x*.00041,y*.00041,0)-.5)*cell*2.2,y+(det(x*.00041,y*.00041,1)-.5)*cell*2.2]:null;
   /* where no tree or hedge may stand: roads, railways, lanes, runways and their fields, every building (a 10 m grid) */
   const MG=10,mw=Math.ceil(w*cell/MG),mh=Math.ceil(h*cell/MG),mask=new Uint8Array(mw*mh);
   const mark=(x,y,r)=>{const i0=Math.max(0,Math.floor((x-ox-r)/MG)),i1=Math.min(mw-1,Math.floor((x-ox+r)/MG)),j0=Math.max(0,Math.floor((y-oy-r)/MG)),j1=Math.min(mh-1,Math.floor((y-oy+r)/MG));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)mask[j*mw+i]=1;};
@@ -168,7 +170,7 @@ function build(THREE,level,o){o=o||{};let W_loaded=Promise.resolve(null);const T
   for(const br of bridges){const b=br.b,id='bridge:'+(b.id||b.name);
     targets.push({id,x:b.x,y:b.y,h:br.top-1,heading:br.a,kind:'bridge',name:b.name||'bridge',place:b.id||'',strength:8000,box:[-br.wid/2,-br.len*.2,0,br.wid/2,br.len*.2,2.4],hide:()=>breakBridge(br,true)});}
   S.add(placed);
-  for(const e of (L.scatter||[])){if(e.kind==='bush')continue;const en=e.kind==='tree'?Object.assign({},e,{kinds:TREEKINDS}):e;S.rule(SC.fromLand(D,en,{warp,avoid}));}
+  for(const e of (L.scatter||[])){if(e.kind==='bush')continue;const en=e.kind==='tree'?Object.assign({},e,{kinds:TREEKINDS}):e;S.rule(SC.fromLand(D,en,{warp:e.kind==='hedges'?warpBroad:warp,avoid}));}
   if(o.trees!==false&&o.models&&root.document)W_loaded=SC.load(T,o.models).then(p=>{S.models(p);return p;}).catch(e=>{console.warn('No scenery models:',e.message);});
   function breakBridge(br,fx){if(br.down)return;br.down=true;br.whole.visible=false;br.broken.visible=true;if(fx&&W.onWreck)W.onWreck({x:br.b.x,y:br.top,z:-br.b.y,kind:'bridge',id:'bridge:'+(br.b.id||br.b.name),size:br.len*.3});}
   function groundAt(x,z){let g=heightAt(x,z);const y=-z,list=solid.get(skey(Math.floor(x/SG),Math.floor(y/SG)));

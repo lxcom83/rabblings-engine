@@ -56,6 +56,7 @@ files and the same judge.
 | `sides` | `[{id, name}]`: any number; units on other sides are enemies |
 | `player` | the id of the unit the player drives or flies |
 | `choosePlane` | optional: the player may pick another plane (or vehicle) on the menu |
+| `damage` | optional: `"fresh"` (the default: the level as made, with its own `damage` layer if it has one) or `"carry"`: what earlier flights on this level knocked down stays down (the game keeps it; Skies keeps it on the device for each level). Either way the debrief's result holds what was knocked down this time, `result.damage`, in the level's `damage` layout |
 | `units` | below |
 | `objectives`, `win`, `lose` | below |
 | `brief` | lines shown before the start, with a Fly (or Go) button |
@@ -65,7 +66,7 @@ files and the same judge.
 
 `id`, `side`, `kind`, `type` (the model and figures: for a plane an id in `flight/planes.js`), `count` (a group: a flight of
 planes, a convoy of ships, a lance of walkers; the first leads and the rest keep station), `skill` (0 to 1),
-`start`, `route` (waypoints), `orders`.
+`start`, `route` (waypoints), `orders`, `bombs` (how many the player's plane carries: the Bomb button and B drop them).
 
 **A place** (a start or a waypoint, `RabMission.place`):
 

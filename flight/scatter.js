@@ -143,7 +143,7 @@ function create(THREE,o){o=o||{};const T=THREE,C=o.cell||250,heightAt=o.heightAt
   function fillWrecks(p){wDirty=false;const by=new Map();
     for(const g of gone.values()){if(g.how!=='wreck')continue;const wk=wreckOf(g.kind);if(!wk)continue;if(Math.hypot(g.x-p.x,g.z-p.z)>far*1.2)continue;let a=by.get(wk);if(!a){a=[];by.set(wk,a);}a.push(g);}
     for(const K of kinds.values())if(K.mesh[2]&&!by.has(K.k)){K.mesh[2].count=0;K.mesh[2].visible=false;}
-    for(const [wk,list] of by){const K=kindOf(wk),m=meshFor(K,2,list.length);if(!m)continue;const burnt=wk==='tree-stump'?.45:.8;
+    for(const [wk,list] of by){const K=kindOf(wk),m=meshFor(K,2,list.length);if(!m)continue;const burnt=wk==='tree-stump'?.42:.55;
       list.forEach((g,n)=>{compose(g.x,g.y,g.z,g.h,wk==='tree-stump'&&g.kind!=='tree-stump'?Math.max(.8,g.s*1.1):g.s,m.instanceMatrix.array,n);m.instanceColor.array[n*3]=m.instanceColor.array[n*3+1]=m.instanceColor.array[n*3+2]=burnt;});
       m.count=list.length;m.visible=true;m.instanceMatrix.updateRange.count=-1;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}}
   function ready(x,z){const want=wanted(x,z,far);for(const [d,c] of want)if(!c.built)build(c);dirty=true;}
