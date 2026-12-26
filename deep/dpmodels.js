@@ -8,7 +8,7 @@
 (function(root){
 'use strict';
 const C={hullM:[.15,.15,.16],hullW:[.52,.55,.58],red:[.42,.13,.1],boot:[.06,.06,.06],deck:[.36,.3,.24],house:[.82,.8,.74],houseW:[.62,.65,.68],funnel:[.6,.42,.2],black:[.08,.08,.08],mast:[.55,.5,.42],
-  hatch:[.25,.22,.18],grey:[.45,.48,.5],dark:[.2,.21,.22],gun:[.3,.32,.33],sub:[.42,.45,.47],subLow:[.25,.27,.28],rust:[.35,.25,.2],subDeck:[.27,.26,.24],coam:[.33,.35,.37],white:[.9,.9,.88],tankR:[.5,.2,.15]};
+  hatch:[.25,.22,.18],grey:[.45,.48,.5],dark:[.2,.21,.22],gun:[.3,.32,.33],sub:[.42,.45,.47],subLow:[.25,.27,.28],rust:[.35,.25,.2],subDeck:[.27,.26,.24],coam:[.24,.25,.27],white:[.9,.9,.88],tankR:[.5,.2,.15]};
 /* a builder of flat, coloured triangles */
 function B(){const P=[],K=[];const b={P,K,
   tri(a,c,d,col){P.push(...a,...c,...d);for(let i=0;i<3;i++)K.push(...col);},

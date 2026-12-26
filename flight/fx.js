@@ -1,7 +1,7 @@
 /* Rabblings Engine, shared by the flight games: smoke, fire, flashes and sparks, a soft shadow under a plane near the
    ground, and a propeller's blur. Our own code and our own made-up pictures; nothing of any game's.
 
-     RabFlyFx.create(THREE, scene, {max}) -> {
+     RabFlyFx.create(THREE, scene, {max, order}) -> {   (order: added to the draws' render order, to draw them after a game's own see-through things)
        update(dt, camera, {fight, heightAt, rich, paused})  once a frame, before drawing. Reads the fight's own state
                      (flight/fight.js planes: p.pos, p.quat, hp, hp0, shots, dead, falling, still) and makes from it: a
                      flash at the guns for each round fired, sparks and bits where a round hits, thin smoke from a damaged
@@ -74,7 +74,7 @@ function shadowPicture(THREE){if(SHADOW_TEX)return SHADOW_TEX;const N=64,px=new 
     const r=Math.min(1,Math.max(wing,tail,body)*1.8),q=(y*N+x)*4;px[q]=px[q+1]=px[q+2]=0;px[q+3]=Math.round(r*255);}
   SHADOW_TEX=new THREE.DataTexture(px,N,N,THREE.RGBAFormat);SHADOW_TEX.magFilter=THREE.LinearFilter;SHADOW_TEX.minFilter=THREE.LinearMipmapLinearFilter;SHADOW_TEX.generateMipmaps=true;SHADOW_TEX.needsUpdate=true;return SHADOW_TEX;}
 
-function create(THREE,scene,o={}){const max=o.max||2400,map=puffPicture(THREE),smoke=pool(THREE,scene,max,false,map),glow=pool(THREE,scene,Math.round(max*.6),true,map);
+function create(THREE,scene,o={}){const max=o.max||2400,map=puffPicture(THREE),smoke=pool(THREE,scene,max,false,map),glow=pool(THREE,scene,Math.round(max*.6),true,map);if(o.order){smoke.mesh.renderOrder+=o.order;glow.mesh.renderOrder+=o.order;}
   const seen=new WeakMap(),fires=[],wind=[3,0,1.5],tv=new THREE.Vector3(),eng=new THREE.Vector3(),fw=new THREE.Vector3(),rt=new THREE.Vector3(),up=new THREE.Vector3();let lastFight=null;
   const R=(a,b)=>a+Math.random()*(b-a);
   function flash(p,size,rich){glow.add(p.x,p.y,p.z,{life:.07,size,to:size*.6,col:[1,.8,.42],spin:0});if(rich)glow.add(p.x,p.y,p.z,{life:.035,size:size*.4,col:[1,1,.9]});}

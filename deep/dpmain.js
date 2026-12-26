@@ -18,7 +18,7 @@ const skyGroup=new THREE.Group();scene.add(skyGroup);
 const S={land:{group:skyGroup}};S.sky=RabSky.create({scene:skyGroup,THREE},{hour:10,clouds:.3,seed:7});
 const SL=RabFlyArt.skyLook('deep',{on:()=>true,lights:()=>({sun,hemi}),quality:()=>QUAL.get()});
 let sea=RabOcean.create(THREE,scene,{quality:QUAL.get()});
-const fx=RabFlyFx.create(THREE,scene,{max:QUAL.get()==='low'?900:2000});
+const fx=RabFlyFx.create(THREE,scene,{max:QUAL.get()==='low'?900:2000,order:8});   /* smoke and fire after the clouds, which are further off */
 const chart=RabDeepChart.create($('chart'));
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();glassSize();panelH();}
 addEventListener('resize',resize);
@@ -218,8 +218,8 @@ function place(dtReal){const b=W.boat;shakeAmp*=Math.exp(-dtReal*2.2);const sh=s
 /* ---------------------------------------------------------------- wakes, bow waves, smoke, oil, bubbles */
 function marks(dt,dtReal){const b=W.boat;
   const lay=(key,x,z,hd,speed,len,beam,sinking)=>{const K=KNOWN[key]||(KNOWN[key]={x,z,acc:0});const d=Math.hypot(x-K.x,z-K.z);K.acc+=d;K.x=x;K.z=z;if(speed<.6||sinking)return;
-    const gap=Math.max(5,len/10);let n=0;while(K.acc>=gap&&n<6){K.acc-=gap;n++;const fx_=Math.sin(hd),fz=-Math.cos(hd),rx=Math.cos(hd),rz=Math.sin(hd),k=clamp(speed/(8*KN),.3,1.5);
-      sea.mark(x-fx_*len*.48,z-fz*len*.48,{size:beam*.45,grow:.5+speed*.06,life:70+len*.3,alpha:.55*k});
+    const gap=Math.max(5,len/10);let n=0;while(K.acc>=gap&&n<6){K.acc-=gap;n++;const fx_=Math.sin(hd),fz=-Math.cos(hd),rx=Math.cos(hd),rz=Math.sin(hd),k=clamp(speed/(8*KN),.5,1.4);
+      sea.mark(x-fx_*len*.48,z-fz*len*.48,{size:beam*.45,grow:.5+speed*.06,life:70+len*.3,alpha:.8*k});
       for(const s of [-1,1])sea.mark(x+fx_*len*.42+rx*s*beam*.45,z+fz*len*.42+rz*s*beam*.45,{size:beam*.25,grow:.3,life:22,alpha:.5*k,vx:rx*s*speed*.35,vz:rz*s*speed*.35});}
     if(K.acc>gap*4)K.acc=0;};
   for(const s of W.ships)if(!s.gone)lay(s.id,s.x,s.z,s.heading,s.speed,s.length,s.beam,s.down);
@@ -228,15 +228,15 @@ function marks(dt,dtReal){const b=W.boat;
     if(b.scope.up&&b.kn>1.5){const F=KNOWN.feather||(KNOWN.feather={acc:0});F.acc+=b.speed*dt;while(F.acc>4){F.acc-=4;sea.mark(b.x,b.z,{size:.8+b.kn*.15,grow:.25,life:18,alpha:.6});}}
     if(Math.abs(b.kn)>1&&Math.random()<dt*Math.abs(b.kn)*.6)sea.bubbles(b.x-Math.sin(b.heading)*33,-(b.depth-b.spec.draft)-2.4,b.z+Math.cos(b.heading)*33,3,{spread:2.5,rise:.4});}
   for(const t of W.torps){if(t.done)continue;let K=KNOWN['t'+t.id];
-    if(!K){K=KNOWN['t'+t.id]={acc:0};if(t.wake)for(let d=7;d<Math.min(t.run,260);d+=7)sea.mark(t.x-Math.sin(t.heading)*d,t.z+Math.cos(t.heading)*d,{size:1.6+d*.004,grow:.2,life:Math.max(5,45-d/t.speed),alpha:.85});}   /* the trail it has laid already */
+    if(!K){K=KNOWN['t'+t.id]={acc:0};if(t.wake)for(let d=3;d<Math.min(t.run,260);d+=3)sea.mark(t.x-Math.sin(t.heading)*d,t.z+Math.cos(t.heading)*d,{size:1.6+d*.004,grow:.2,life:Math.max(5,45-d/t.speed),alpha:.85});}   /* the trail it has laid already */
     K.acc+=t.speed*dt;let n=0;
-    while(K.acc>7&&n<12){K.acc-=7;n++;if(t.wake||t.broached)sea.mark(t.x-Math.sin(t.heading)*K.acc,t.z+Math.cos(t.heading)*K.acc,{size:1.6,grow:.2,life:45,alpha:.85});}
+    while(K.acc>3&&n<30){K.acc-=3;n++;if(t.wake||t.broached)sea.mark(t.x-Math.sin(t.heading)*K.acc,t.z+Math.cos(t.heading)*K.acc,{size:1.6,grow:.2,life:45,alpha:.85});}
     if(Math.random()<dt*4)sea.bubbles(t.x,-t.depth,t.z,t.wake?3:1,{spread:1,rise:.5});}
   /* fire, smoke and oil from ships hit */
   fireAcc+=dtReal;const puffs=fireAcc>.08;if(puffs)fireAcc=0;
   for(const s of W.ships){if(s.gone)continue;const g=models.get(s.id);if(!g)continue;
     if(puffs)for(const f of s.fires){v3.set((Math.random()-.5)*s.beam*.6,s.spec.freeboard+1,-f.at*s.length/2+(Math.random()-.5)*8);g.localToWorld(v3);if(v3.y<-1)continue;
-      fx.puff(v3,{life:16,size:5,to:38,col:dim([.07,.065,.06]),alpha:.62,vel:[2,5,1],rise:1.6,drag:.3});
+      fx.puff(v3,{life:18,size:2.5+Math.random()*2,to:16+Math.random()*12,col:dim([.07,.065,.06]),alpha:.4,vel:[2+Math.random()*2,6+Math.random()*4,1],rise:1.8,drag:.3});
       if(!sea.under)fx.glow(v3,{life:.7,size:4+Math.random()*4,to:1.5,col:[1,.48,.14],vel:[0,4,0],drag:1});}
     /* a merchant's funnel smoke, near the eye */
     if(puffs&&s.kind==='merchant'&&!s.down&&s.speed>1&&Math.random()<.18&&Math.hypot(s.x-camera.position.x,s.z-camera.position.z)<7000){v3.set(0,s.spec.freeboard+(s.type==='tanker'?12:14.5),s.length*(s.type==='tanker'?.43:.02));g.localToWorld(v3);fx.puff(v3,{life:14,size:3,to:22,col:dim([.32,.31,.3]),alpha:.35,vel:[3,2.5,1.5],rise:.6,drag:.25});}
@@ -259,7 +259,7 @@ function onEvent(e){if(!playing)return;const b=W.boat,ship=e.id&&W.ships.find(s=
   case 'torpedo':say('Tube '+e.n+' away ('+e.torp+')');SND.play('torpedo');break;
   case 'hit':{say('Hit! '+(ship?ship.name:''));SND.play('hit',{x:e.x,z:e.z});splash(e.x,e.z,true);splash(e.x,e.z,true);
     for(let i=0;i<18;i++)fx.glow({x:e.x+(Math.random()-.5)*8,y:2+Math.random()*10,z:e.z+(Math.random()-.5)*8},{life:.6+Math.random()*.8,size:6+Math.random()*10,to:2,col:[1,.5+Math.random()*.2,.18],vel:[(Math.random()-.5)*8,6+Math.random()*10,(Math.random()-.5)*8],drag:1.5});
-    for(let i=0;i<22;i++){const a=Math.random()*TAU,v=2+Math.random()*7;fx.puff({x:e.x+(Math.random()-.5)*6,y:3+Math.random()*8,z:e.z+(Math.random()-.5)*6},{life:9+Math.random()*8,size:4+Math.random()*4,to:18+Math.random()*20,col:dim([.09,.085,.08]),alpha:.55,vel:[Math.cos(a)*v,5+Math.random()*12,Math.sin(a)*v],rise:1,drag:.6});}
+    for(let i=0;i<22;i++){const a=Math.random()*TAU,v=2+Math.random()*7;fx.puff({x:e.x+(Math.random()-.5)*6,y:3+Math.random()*8,z:e.z+(Math.random()-.5)*6},{life:9+Math.random()*8,size:3+Math.random()*3,to:10+Math.random()*10,col:dim([.09,.085,.08]),alpha:.45,vel:[Math.cos(a)*v*.6,4+Math.random()*20,Math.sin(a)*v*.6],rise:1.2,drag:.5});}
     for(let i=0;i<12;i++)fx.puff({x:e.x,y:1,z:e.z},{life:1.6+Math.random(),size:.5,to:.4,col:[.15,.13,.12],alpha:.9,vel:[(Math.random()-.5)*30,14+Math.random()*22,(Math.random()-.5)*30],grav:9.8,drag:.2,spin:6});   /* bits */
     break;}
   case 'dud':say('Dud! It struck '+(ship?ship.name:'her')+' and did not go off');SND.play('dud');break;

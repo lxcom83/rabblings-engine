@@ -59,7 +59,7 @@ function solve(own,tg,speed,o={}){const stern=!!o.stern,reach=o.reach===undefine
     const ex=cx+Math.sin(a0+s*th)*TURN_R,ez=cz-Math.cos(a0+s*th)*TURN_R;px=ex;pz=ez;t0=(STRAIGHT+TURN_R*th)/speed;}
   course=Math.atan2(I.x-px,-(I.z-pz));const gyro=angDiff(course,ax),time=t0+I.time,range=time*speed;
   const r={ok:true,course:(course+TAU)%TAU,gyro,time,range,x:I.x,z:I.z,stern};
-  if(Math.abs(gyro)>maxG){r.ok=false;r.why='turn the boat: the angle is past '+Math.round(maxG*180/Math.PI)+' degrees';}
+  if(Math.abs(gyro)>maxG){r.ok=false;r.why='angle past '+Math.round(maxG*180/Math.PI)+'°: turn the boat';}
   if(o.maxRange&&range>o.maxRange){r.ok=false;r.why='out of range';}
   return r;}
 /* the computer: what it knows of the target is the truth with errors that shrink as it is watched */

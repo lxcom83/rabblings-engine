@@ -83,7 +83,7 @@ void main(){vec3 V=normalize(vW-uCam);float near=1.-smoothstep(40.,420.,vDist);
  if(near>0.){/* ripples near the eye: two look-ups at different sizes and angles, so the picture's repeat does not show */
   vec3 d1=texture2D(uDet,vW.xz*.043+vec2(uT*.021,uT*.013)).rgb,d2=texture2D(uDet,mat2(.8,-.6,.6,.8)*vW.xz*.017-vec2(uT*.008,-uT*.011)).rgb;
   n=normalize(vN+vec3(d1.r+d2.g-1.,0.,d1.g+d2.r-1.)*.2*near);foamN=mix(.5,d1.b*.6+d2.b*.4,near);}
- float crest=smoothstep(.55,1.,vCrest*uFoam+(foamN-.5)*.4)*smoothstep(.3,.75,uFoam);
+ float crest=smoothstep(.55,1.,vCrest*uFoam+(foamN-.5)*.25)*smoothstep(.3,.75,uFoam);
  vec3 col;
  if(uUnder<.5){float cosv=max(dot(-V,n),0.),f1=1.-cosv,f2=f1*f1,fres=min(.02+.98*f2*f2*f1,.78);
   vec3 R=reflect(V,n);R.y=abs(R.y);vec3 sky=mix(uSky*.86,uZen,smoothstep(.02,.4,R.y));
@@ -109,14 +109,14 @@ void main(){float c=cos(iA.w),s=sin(iA.w);vec2 q=mat2(c,s,-s,c)*position.xy*iA.z
  o.y+=.12;vUv=position.xy*.5+.5;vA=iB.x;vK=iB.y;vSeed=iB.z;vDist=dist;gl_Position=projectionMatrix*viewMatrix*vec4(o,1.);}`;
 const MFS=`uniform sampler2D uDet;uniform vec3 uFogC;uniform float uFogD,uLight;varying vec2 vUv;varying float vA,vK,vDist,vSeed;
 void main(){vec2 u=vUv-.5;float r=length(u)*2.;float n=texture2D(uDet,vUv*.6+vSeed).r,m=texture2D(uDet,vUv*1.7-vSeed*.7).g;
- float a=smoothstep(1.,.55,r+(n-.5)*.7)*vA;vec3 col;
+ float a=(1.-smoothstep(.55,1.,r+(n-.5)*.7))*vA;vec3 col;
  if(vK<.5){a*=smoothstep(.35,.62,m+(1.-r)*.25);col=vec3(.9,.93,.95)*(.45+.55*uLight);}
  else{a*=.8;col=mix(vec3(.02,.018,.015),vec3(.09,.07,.1),smoothstep(.4,.7,m));}
  float f=1.-exp(-uFogD*uFogD*vDist*vDist);col=mix(col,uFogC,f);if(a<.01)discard;gl_FragColor=vec4(col,a*(1.-f*.7));}`;
 const BVS=`attribute vec4 iA;varying vec2 vUv;varying float vA;
 void main(){vUv=position.xy*.5+.5;vA=fract(iA.w);vec4 mv=modelViewMatrix*vec4(iA.xyz,1.);mv.xy+=position.xy*(.03+.012*floor(iA.w));gl_Position=projectionMatrix*mv;}`;
 const BFS=`uniform vec3 uC;varying vec2 vUv;varying float vA;
-void main(){float r=length(vUv-.5)*2.;float a=smoothstep(1.,.75,r)*(.35+.65*smoothstep(.5,.9,r));if(a<.02)discard;gl_FragColor=vec4(uC,a*.75*min(1.,vA*3.));}`;
+void main(){float r=length(vUv-.5)*2.;float a=(1.-smoothstep(.75,1.,r))*(.35+.65*smoothstep(.5,.9,r));if(a<.02)discard;gl_FragColor=vec4(uC,a*.75*min(1.,vA*3.));}`;
 
 /* the grid: rings that widen as they go out, so each square is about as wide as it is long; a flat skirt out to the horizon */
 function grid(THREE,segs,r0,R,skirt){const P=[],I=[];P.push(0,0,0);const f=Math.exp(TAU/segs);let r=r0,ring=0;
@@ -141,7 +141,7 @@ function create(THREE,scene,o={}){const Q=o.quality==='low'?'low':'high',reach=o
   const abU={uUp:{value:C(.05,.25,.3)},uDown:{value:C(0,0,0)}};
   const abyss=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),new THREE.ShaderMaterial({uniforms:abU,side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader:'uniform vec3 uUp,uDown;varying vec3 d;void main(){float y=normalize(d).y;gl_FragColor=vec4(mix(uUp,uDown,smoothstep(0.,-.75,y)),1.);}'}));
+    fragmentShader:'uniform vec3 uUp,uDown;varying vec3 d;void main(){float y=normalize(d).y;gl_FragColor=vec4(mix(uUp,uDown,1.-smoothstep(-.75,0.,y)),1.);}'}));
   abyss.frustumCulled=false;abyss.renderOrder=-998;abyss.visible=false;abyss.name='rab-ocean-abyss';scene.add(abyss);
   /* beyond the grid's edge, below the horizon: the sea's colour far off, as the haze has it */
   const farU={uC:{value:C(.6,.7,.8)}};
@@ -153,7 +153,7 @@ function create(THREE,scene,o={}){const Q=o.quality==='low'?'low':'high',reach=o
   const MA=new Float32Array(MAXM*4),MB=new Float32Array(MAXM*4),aMA=new THREE.InstancedBufferAttribute(MA,4),aMB=new THREE.InstancedBufferAttribute(MB,4);
   for(const a of [aMA,aMB])a.setUsage(THREE.DynamicDrawUsage);mg.setAttribute('iA',aMA);mg.setAttribute('iB',aMB);mg.instanceCount=0;
   const mU={uW:U.uW,uP:U.uP,uT:U.uT,uN:U.uN,uCam:U.uCam,uDet:U.uDet,uFogC:U.uFogC,uFogD:U.uFogD,uLight:U.uLight};
-  const mm=new THREE.Mesh(mg,new THREE.ShaderMaterial({uniforms:mU,vertexShader:MVS,fragmentShader:MFS,transparent:true,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
+  const mm=new THREE.Mesh(mg,new THREE.ShaderMaterial({uniforms:mU,vertexShader:MVS,fragmentShader:MFS,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
   mm.frustumCulled=false;mm.renderOrder=1;mm.name='rab-ocean-marks';scene.add(mm);
   const marks=[];
   /* bubbles */
