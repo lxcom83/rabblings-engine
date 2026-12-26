@@ -26,6 +26,10 @@ leading digit (`0.5`, not `.5`). Names of fields are letters, digits and `_`.
 Anything left out takes a default. A number written as text (`"1200"`) is read as a number. A field the game does not know
 is kept and ignored.
 
+An `id` (and a setting's name) is a word of your own. It may not be one of the names every JavaScript object already has
+(`constructor`, `toString`, `valueOf`, `hasOwnProperty`, `__proto__`, `prototype` and the like): such an entry is left out
+and the problem list says so. No more than 120 UFOs are in the sky at once, whatever the missions ask for.
+
 ## The file
 
 ```yaml
@@ -228,7 +232,7 @@ missions:
     name: "Survey"
     ufo: warden
     behaviour: harvester       # overrides the UFO's own
-    perMonth: 5                # how many a month, on average
+    perMonth: 5                # how many a month, on average (60 at most: more is read as 60, and said)
     months: [1, 2, 3]          # calendar months it comes in (all if left out)
     regions: ["europe", "asia"]   # or ["all"]
     duration: 9                # hours over the ground

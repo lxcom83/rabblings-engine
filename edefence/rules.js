@@ -25,41 +25,52 @@ const FORMAT='rabblings-ruleset/1';
 const SECTIONS=['crafts','craftWeapons','ufos','ufoWeapons','radars','bases','regions','missions'];
 const NAMES={crafts:'craft',craftWeapons:'craft weapon',ufos:'UFO',ufoWeapons:'UFO weapon',radars:'radar',bases:'base',regions:'region',missions:'mission'};
 const plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
+/* a mod's own words are never used to look in one of our tables without asking whether the table itself holds them
+   ("constructor" and the like are on every object), and never as an id or a setting's name */
+const own=(o,k)=>o!=null&&(typeof k==='string'||typeof k==='number')&&Object.prototype.hasOwnProperty.call(o,k);
+const builtIn=k=>k==='prototype'||Object.prototype.hasOwnProperty.call(Object.prototype,String(k));
 const copy=v=>v==null||typeof v!=='object'?v:JSON.parse(JSON.stringify(v));
 function Y(){return root.RabYaml||(typeof require!=='undefined'?require('../mod/yaml.js'):null);}
 function parse(text,name){const t=String(text||'').replace(/^\uFEFF/,'');let o;
-  try{o=t.trim()[0]==='{'?JSON.parse(t):Y().parse(t);}catch(e){throw new Error((name||'the ruleset')+': '+e.message);}
+  try{o=t.trim()[0]==='{'?JSON.parse(t):Y().parse(t);}catch(e){throw new Error((name||'the ruleset')+': '+(e instanceof RangeError?'it is nested too deep to read':e.message));}
   if(!plain(o))throw new Error((name||'the ruleset')+' has nothing in it to read.');
   if(o.format!=null&&String(o.format)!==FORMAT)throw new Error((name||'the ruleset')+' says it is "'+o.format+'", not '+FORMAT+'.');
   return o;}
 
 /* ---------- layering, as OpenXcom's rulesets layer: by id, field by field ---------- */
-function mergeEntry(a,b){const out=copy(a);for(const k of Object.keys(b)){if(k==='extends'||k==='delete')continue;
+function mergeEntry(a,b){const out=copy(a);for(const k of Object.keys(b)){if(k==='extends'||k==='delete'||builtIn(k))continue;
     out[k]=plain(out[k])&&plain(b[k])?mergeEntry(out[k],b[k]):copy(b[k]);}return out;}
 function layer(base,over,name){const rules=copy(base)||{},changes=[],problems=[],who=name||'the mod';
   if(!plain(over))return {rules,changes,problems:[who+' has nothing in it to read.']};
   for(const k of Object.keys(over)){if(k==='format'||k==='delete'||SECTIONS.includes(k))continue;
     if(k==='id'||k==='name'||k==='about'||k==='author'||k==='version')continue;   /* the mod's own name: not the game's */
+    if(builtIn(k)){problems.push(who+': "'+k+'" cannot be used as a setting\'s name; it was left out.');continue;}
     rules[k]=plain(rules[k])&&plain(over[k])?mergeEntry(rules[k],over[k]):copy(over[k]);changes.push({kind:'setting',key:k,text:'Setting '+k+' changed'});}
   const kill=plain(over.delete)?over.delete:{};
-  for(const sec of SECTIONS){let list=Array.isArray(rules[sec])?rules[sec]:[];rules[sec]=list;
-    const gone=[].concat(kill[sec]||[]).map(String);
-    for(const id of gone){const i=list.findIndex(e=>e&&e.id===id);if(i<0){problems.push(who+': cannot delete the '+NAMES[sec]+' "'+id+'": there is none.');continue;}
-      changes.push({kind:'removed',section:sec,id,label:list[i].name||id,text:'Removed '+NAMES[sec]+' '+(list[i].name||id)});list.splice(i,1);}
-    const add=over[sec];if(add==null)continue;
-    if(!Array.isArray(add)){problems.push(who+': '+sec+' should be a list of entries, each starting "- id: ...".');continue;}
-    for(const e of add){if(!plain(e)||e.id==null||e.id===''){problems.push(who+': an entry in '+sec+' has no id, so it was left out.');continue;}
-      const id=String(e.id),i=list.findIndex(x=>x&&x.id===id);
-      if(e.delete===true){if(i<0)problems.push(who+': cannot delete the '+NAMES[sec]+' "'+id+'": there is none.');else{changes.push({kind:'removed',section:sec,id,label:list[i].name||id,text:'Removed '+NAMES[sec]+' '+(list[i].name||id)});list.splice(i,1);}continue;}
+  for(const sec of SECTIONS){const list=Array.isArray(rules[sec])?rules[sec]:[];
+    /* where each id is in the list, looked up once: a mod of many thousand entries is not searched through for each one.
+       An entry taken away leaves GONE in its place until the end, so the others keep their places. */
+    const at=new Map();list.forEach((e,i)=>{if(e&&e.id!=null&&!at.has(String(e.id)))at.set(String(e.id),i);});
+    const where=id=>at.has(id)?at.get(id):-1,remove=(id,i)=>{changes.push({kind:'removed',section:sec,id,label:list[i].name||id,text:'Removed '+NAMES[sec]+' '+(list[i].name||id)});list[i]=GONE;at.delete(id);};
+    const gone=own(kill,sec)?[].concat(kill[sec]||[]).map(String):[];
+    for(const id of gone){const i=where(id);if(i<0){problems.push(who+': cannot delete the '+NAMES[sec]+' "'+id+'": there is none.');continue;}remove(id,i);}
+    const add=own(over,sec)?over[sec]:null;
+    if(add!=null&&!Array.isArray(add))problems.push(who+': '+sec+' should be a list of entries, each starting "- id: ...".');
+    else for(const e of add||[]){if(!plain(e)||e.id==null||e.id===''){problems.push(who+': an entry in '+sec+' has no id, so it was left out.');continue;}
+      const id=String(e.id),i=where(id);
+      if(builtIn(id)){problems.push(who+': "'+id+'" cannot be used as an id, so that '+NAMES[sec]+' was left out.');continue;}
+      if(e.delete===true){if(i<0)problems.push(who+': cannot delete the '+NAMES[sec]+' "'+id+'": there is none.');else remove(id,i);continue;}
       if(i>=0){const was=list[i],now=mergeEntry(was,e);now.id=id;list[i]=now;
-        const what=Object.keys(e).filter(k=>k!=='id'&&k!=='extends'&&JSON.stringify(was[k])!==JSON.stringify(now[k]));
+        const what=Object.keys(e).filter(k=>k!=='id'&&k!=='extends'&&!builtIn(k)&&JSON.stringify(was[k])!==JSON.stringify(now[k]));
         if(e.extends!=null)problems.push(who+': '+NAMES[sec]+' "'+id+'" is already there, so its extends was not used (change it field by field instead).');
         if(what.length)changes.push({kind:'changed',section:sec,id,fields:what,label:now.name||id,detail:what.map(k=>k+' '+short(was[k])+' \u2192 '+short(now[k])).join(', '),text:(now.name||id)+': '+what.map(k=>k+' '+short(was[k])+' \u2192 '+short(now[k])).join(', ')});continue;}
-      let start={};if(e.extends!=null){const from=list.find(x=>x&&x.id===String(e.extends));
+      let start={};if(e.extends!=null){const j=where(String(e.extends)),from=j>=0?list[j]:null;
         if(!from)problems.push(who+': '+NAMES[sec]+' "'+id+'" extends "'+e.extends+'", which is not there; it starts from nothing.');else start=copy(from);}
-      const now=mergeEntry(start,e);now.id=id;if(start.id&&!e.name&&start.name)now.name=start.name+' ('+id+')';list.push(now);
-      changes.push({kind:'added',section:sec,id,from:e.extends||null,label:now.name||id,text:'New '+NAMES[sec]+' '+(now.name||id)+(e.extends!=null?' (from '+e.extends+')':'')});}}
+      const now=mergeEntry(start,e);now.id=id;if(start.id&&!e.name&&start.name)now.name=start.name+' ('+id+')';at.set(id,list.length);list.push(now);
+      changes.push({kind:'added',section:sec,id,from:e.extends||null,label:now.name||id,text:'New '+NAMES[sec]+' '+(now.name||id)+(e.extends!=null?' (from '+e.extends+')':'')});}
+    rules[sec]=list.filter(e=>e!==GONE);}
   return {rules,changes,problems};}
+const GONE={};
 const short=v=>v===undefined?'none':typeof v==='object'?JSON.stringify(v).slice(0,40):String(v);
 
 /* ---------- checking: numbers read, defaults filled in ---------- */
@@ -69,6 +80,9 @@ const L=v=>v==null?[]:Array.isArray(v)?v:[v];
 const modelKey=t=>t==null?null:String(t).replace(/\\/g,'/').split('/').pop().replace(/\.(glb|gltf)$/i,'').trim().toLowerCase();
 const SIZES={small:{radius:6,model:'ufo-mote'},medium:{radius:13,model:'ufo-warden'},large:{radius:30,model:'ufo-harrow'},huge:{radius:62,model:'ufo-bastion'}};
 const BEHAVIOURS=['scout','harvester','attack','supply'];
+/* the most one mission flies in a month (two a day), and the most UFOs in the sky at once (edefence/sim.js): more than
+   that only slows the globe and swells the kept game until it no longer fits in the browser's storage */
+const MAX_PER_MONTH=60,MAX_UFOS=120;
 const colour=(v,d)=>{const s=S(v,d);return /^#[0-9a-f]{6}$/i.test(s)?s.toLowerCase():d;};
 function check(input){const R=copy(input)||{},problems=[],out={format:FORMAT,game:{},id:S(R.id,'rules'),name:S(R.name,'Earth Defence')};
   const g=plain(R.game)?R.game:{};
@@ -76,7 +90,8 @@ function check(input){const R=copy(input)||{},problems=[],out={format:FORMAT,gam
     startHour:N(g.startHour,9,0,23.99),seed:Math.round(N(g.seed,1999)),escapePenalty:N(g.escapePenalty,.5,0,10),lossPenalty:N(g.lossPenalty,1,0,100),
     engageRange:N(g.engageRange,30,5,300),nearBase:N(g.nearBase,.35,0,1),detectEvery:N(g.detectEvery,30,5,240),ratings:L(g.ratings).length?L(g.ratings).map(r=>({at:N(r&&r.at,0),name:S(r&&r.name,'?')})):[{at:-1e9,name:'Poor'},{at:0,name:'Fair'},{at:150,name:'Good'},{at:400,name:'Excellent'}]};
   for(const sec of SECTIONS){out[sec]=[];const seen=new Set();for(const e of L(R[sec])){if(!plain(e)||e.id==null){problems.push(sec+': an entry has no id.');continue;}
-      const id=String(e.id);if(seen.has(id)){problems.push(sec+': "'+id+'" is there twice; the second was left out.');continue;}seen.add(id);out[sec].push(Object.assign({},e,{id,name:S(e.name,id)}));}}
+      const id=String(e.id);if(builtIn(id)){problems.push(sec+': "'+id+'" cannot be used as an id; it was left out.');continue;}
+      if(seen.has(id)){problems.push(sec+': "'+id+'" is there twice; the second was left out.');continue;}seen.add(id);out[sec].push(Object.assign({},e,{id,name:S(e.name,id)}));}}
   out.craftWeapons=out.craftWeapons.map(w=>{const kind=w.kind==='missile'||w.kind==='rocket'?w.kind:'cannon',lk=plain(w.look)?w.look:{};
     return {id:w.id,name:w.name,about:S(w.about,''),kind,guided:kind==='missile'?w.guided!==false:w.guided===true,
       rate:N(w.rate,kind==='cannon'?1200:30,1,20000),damage:N(w.damage,kind==='cannon'?3:40,0,100000),speed:N(w.speed,kind==='cannon'?1000:800,50,20000),
@@ -104,7 +119,7 @@ function check(input){const R=copy(input)||{},problems=[],out={format:FORMAT,gam
     r.hardpointsLoad=r.hardpointsLoad.filter(id=>{if(!cw.has(id)){problems.push('The craft '+r.name+' carries "'+id+'" on a hardpoint, which is not in craftWeapons; it was left off.');return false;}return true;});
     if(r.hardpointsLoad.length>r.hardpoints){problems.push('The craft '+r.name+' has '+r.hardpoints+' hardpoints but '+r.hardpointsLoad.length+' weapons for them; the last ones were left off.');r.hardpointsLoad.length=r.hardpoints;}
     return r;});
-  out.ufos=out.ufos.map(u=>{const size=SIZES[u.size]?u.size:'small',b=plain(u.behaviour)?u.behaviour:{kind:u.behaviour};
+  out.ufos=out.ufos.map(u=>{const size=own(SIZES,u.size)?u.size:'small',b=plain(u.behaviour)?u.behaviour:{kind:u.behaviour};
     const kind=BEHAVIOURS.includes(b.kind)?b.kind:(b.kind!=null&&problems.push('The UFO '+u.name+' has the behaviour "'+b.kind+'", which is none of '+BEHAVIOURS.join(', ')+'; it is a scout.'),'scout');
     const r={id:u.id,name:u.name,about:S(u.about,''),size,model:modelKey(u.model)||SIZES[size].model,wreck:modelKey(u.wreck)||(modelKey(u.model)||SIZES[size].model)+'-wreck',
       radius:N(u.radius,SIZES[size].radius,.5,2000),hp:N(u.hp,60,1,1e7),armour:N(u.armour,0,0,10000),speed:N(u.speed,2000,10,1e6),
@@ -126,8 +141,9 @@ function check(input){const R=copy(input)||{},problems=[],out={format:FORMAT,gam
     return {id:r.id,name:r.name,box:bx.length===4?[Math.min(bx[0],bx[1]),Math.max(bx[0],bx[1]),bx[2],bx[3]]:[-60,70,-180,180],land:r.land!==false};});
   const rg=new Map(out.regions.map(r=>[r.id,r])),uf=new Map(out.ufos.map(u=>[u.id,u]));
   out.missions=out.missions.map(m=>{const r={id:m.id,name:m.name,about:S(m.about,''),ufo:S(m.ufo,null),behaviour:BEHAVIOURS.includes(m.behaviour)?m.behaviour:null,
-      perMonth:N(m.perMonth,2,0,10000),months:L(m.months).map(x=>Math.round(N(x,0))).filter(x=>x>=1&&x<=12),regions:L(m.regions).map(String),
+      perMonth:N(m.perMonth,2,0,MAX_PER_MONTH),months:L(m.months).map(x=>Math.round(N(x,0))).filter(x=>x>=1&&x<=12),regions:L(m.regions).map(String),
       duration:N(m.duration,8,.1,10000),waypoints:Math.round(N(m.waypoints,4,1,50)),from:Math.round(N(m.from,0,0,1e6))};
+    if(N(m.perMonth,0)>MAX_PER_MONTH)problems.push('The mission '+r.name+' asks for '+short(m.perMonth)+' flights a month; the most is '+MAX_PER_MONTH+', so it flies '+MAX_PER_MONTH+'.');
     if(!r.months.length)r.months=[1,2,3,4,5,6,7,8,9,10,11,12];
     r.regions=r.regions.filter(id=>{if(id==='all')return true;if(!rg.has(id)){problems.push('The mission '+r.name+' names the region "'+id+'", which is not in regions; it was left out.');return false;}return true;});
     if(!r.regions.length)r.regions=['all'];
@@ -136,7 +152,7 @@ function check(input){const R=copy(input)||{},problems=[],out={format:FORMAT,gam
   return {rules:out,problems};}
 function build(layers){let rules={},changes=[],problems=[];
   (layers||[]).forEach((l,i)=>{if(i===0){rules=copy(l.rules)||{};return;}const r=layer(rules,l.rules,l.name);rules=r.rules;
-    changes.push(...r.changes.map(c=>Object.assign({mod:l.name},c)));problems.push(...r.problems);});
+    for(const c of r.changes)changes.push(Object.assign({mod:l.name},c));for(const x of r.problems)problems.push(x);});
   const c=check(rules);return {rules:c.rules,changes,problems:problems.concat(c.problems)};}
 
 /* ---------- what the flight engine is given ---------- */
@@ -152,6 +168,6 @@ function loadout(c,rules){const W=id=>rules.craftWeapons.find(x=>x.id===id);cons
   for(const id of c.hardpointsLoad){const w=W(id);if(!w)continue;const m=missiles.find(x=>x.weapon.id===id);if(m)m.left+=w.ammo;else missiles.push({weapon:w,left:w.ammo});}
   return {cannon,cannonLeft:cannon?cannon.ammo:0,missiles};}
 
-const api={FORMAT,SECTIONS,SIZES,BEHAVIOURS,parse,layer,build,check,modelKey,planeSpec,gunsOf,afterArmour,loadout,copy};
+const api={FORMAT,SECTIONS,SIZES,BEHAVIOURS,MAX_PER_MONTH,MAX_UFOS,own,parse,layer,build,check,modelKey,planeSpec,gunsOf,afterArmour,loadout,copy};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabEDRules=api;
 })(typeof window!=='undefined'?window:globalThis);
