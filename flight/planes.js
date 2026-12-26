@@ -239,7 +239,7 @@ const list=[
     /* a two-seater of ordinary strength ("mixed, mostly wooden construction", the same page) */
     limits:{g:5,vne:233}},
   /* ---------- 1943-44 ----------
-     (Their feel is as it was first set. Their engines are blown, as their names say: each holds its power to its rated
+     (Their feel is as it was first set, but for the roll: see each. Their engines are blown, as their names say: each holds its power to its rated
      height, taken as the height of its top speed (figures top, topAt), by as much as makes that speed there, and above it
      the power falls with the air enough to reach the ceiling (supercharged: flight/plane.js fits both). Those figures were
      set when the planes were first made, without their sources named; read again on 27 December 2026: the Spitfire LF IX's
@@ -258,7 +258,8 @@ const list=[
       top:650,topAt:6400,seaLevelSpeed:541,cruise:520,climb:23.9,ceiling:12900,stall:140,range:700,
       guns:'2 x 20 mm Hispano cannon, 4 x 0.303 in Browning machine guns'},
     guns:[{n:2,rpm:600,speed:880,damage:6,x:[-1.95,1.95],name:'Hispano'},{n:4,rpm:1150,speed:745,damage:1,x:[-2.6,-2.3,2.3,2.6],name:'Browning'}],
-    feel:{roll:1.05,pitch:1.15,yaw:1,dihedral:6,gear:1.55,groundAngle:12,torque:.6,supercharged:true}},
+    /* roll: full aileron at cruise (269 mph indicated) as measured, about 84 degrees a second for the normal-winged Spitfire (NACA Report 868 (Toll, Summary of lateral-control research, 1947), fig. 47: the rolling velocity with a 50 lb stick force at 10,000 ft, by indicated airspeed); was 1.05, 132 a second. roll = 84 x pi/180 / 2.2 */
+    feel:{roll:.667,pitch:1.15,yaw:1,dihedral:6,gear:1.55,groundAngle:12,torque:.6,supercharged:true}},
   {id:'p51d',
     /* where things sat, for damage by part: a "fuel tank in the fuselage behind the pilot", the radiators "positioned aft", and a cooling system "vulnerable to radiator and coolant line damage from small-arms gunfire" (en.wikipedia.org/wiki/North_American_P-51_Mustang); the wing tanks' place is OURS */
     layout:{engine:'vee12',tanks:['wings','behind-pilot'],radiators:['belly-aft']},
@@ -269,7 +270,8 @@ const list=[
       guns:'6 x 0.50 in Browning M2 machine guns'},
     guns:[{n:6,rpm:800,speed:880,damage:2,x:[-2.75,-2.55,-2.35,2.35,2.55,2.75],name:'Browning .50'}],
     /* a clean, heavy aeroplane: very fast, keeps its speed, steady rather than nimble */
-    feel:{roll:1.05,pitch:.92,yaw:1,dihedral:5,gear:1.9,groundAngle:12,torque:.7,gLimit:8,supercharged:true}},
+    /* roll: about 94 degrees a second at cruise (300 mph indicated), measured on the P-51B-1-NA, whose wing and ailerons the D kept (NACA Report 868 (Toll, Summary of lateral-control research, 1947), fig. 47: the rolling velocity with a 50 lb stick force at 10,000 ft, by indicated airspeed); was 1.05, 132 a second */
+    feel:{roll:.746,pitch:.92,yaw:1,dihedral:5,gear:1.9,groundAngle:12,torque:.7,gLimit:8,supercharged:true}},
   {id:'bf109g',
     /* where things sat, for damage by part: an L-shaped tank "sited partly under the cockpit floor and partly behind the rear cockpit bulkhead", and two coolant radiators (en.wikipedia.org/wiki/Messerschmitt_Bf_109), taken as under the wings */
     layout:{engine:'vee12',tanks:['under-and-behind-pilot'],radiators:['under-wings']},
@@ -280,6 +282,7 @@ const list=[
       top:630,topAt:6600,seaLevelSpeed:510,cruise:500,climb:17,ceiling:11750,stall:160,range:850,
       guns:'1 x 20 mm MG 151/20 cannon through the propeller hub, 2 x 13 mm MG 131 machine guns'},
     guns:[{n:1,rpm:720,speed:790,damage:6,x:[0],name:'MG 151/20'},{n:2,rpm:800,speed:750,damage:2,x:[-.13,.13],name:'MG 131'}],
+    /* roll: left as first set (0.95, 120 degrees a second at cruise). The 109 is not in NACA Report 868, and no wartime test report of its rate of roll was read: for the engine owner */
     feel:{roll:.95,pitch:1,yaw:1,dihedral:6.5,gear:1.45,groundAngle:12,torque:.6,supercharged:true}},
   {id:'fw190a8',
     /* where things sat, for damage by part: an air-cooled radial: no radiator (en.wikipedia.org/wiki/Focke-Wulf_Fw_190); the tanks' place under the cockpit is OURS */
@@ -292,7 +295,8 @@ const list=[
       guns:'2 x 13 mm MG 131 machine guns, 4 x 20 mm MG 151/20 cannon'},
     guns:[{n:4,rpm:700,speed:790,damage:6,x:[-2.4,-.85,.85,2.4],name:'MG 151/20'},{n:2,rpm:800,speed:750,damage:2,x:[-.2,.2],name:'MG 131'}],
     /* small wings under a big engine: it rolls faster than anything, hits hard, and stalls sharply if hauled round */
-    feel:{roll:1.45,pitch:.95,yaw:1,dihedral:5,gear:1.85,groundAngle:12,torque:.7,gLimit:8,stallAngle:14,supercharged:true}},
+    /* roll: about 135 degrees a second at cruise (284 mph indicated; its best, 162, at 255 mph), measured on a captured Fw 190 (NACA Report 868 (Toll, Summary of lateral-control research, 1947), fig. 47: the rolling velocity with a 50 lb stick force at 10,000 ft, by indicated airspeed); was 1.45, 182 a second. Still the quickest of the four */
+    feel:{roll:1.071,pitch:.95,yaw:1,dihedral:5,gear:1.85,groundAngle:12,torque:.7,gLimit:8,stallAngle:14,supercharged:true}},
   /* ---------- 1942-45: a heavy bomber ---------- */
   {id:'lancaster-b1',
     /* where things sat, for damage by part: four engines on the wing, each with its radiator under it, the fuel in the wings between and beside them, twin fins: the sizes are our own model's (tools/rabblings_plane.py), the tanks' place OURS */

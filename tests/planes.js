@@ -137,7 +137,12 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
 /* ----- 1943-44 ----- */
 {const sp=R['spitfire-ix'],me=R['bf109g'],p=R['p51d'],fw=R['fw190a8'];
   check(p.top>sp.top+40&&p.top>fw.top+20&&p.top>me.top+60,'the P-51D is the fastest near the ground ('+p.top.toFixed(0)+' km/h; Fw 190 '+fw.top.toFixed(0)+', Spitfire '+sp.top.toFixed(0)+', 109 '+me.top.toFixed(0)+')');
-  check(fw.roll<sp.roll*.85&&fw.roll<p.roll*.85&&fw.roll<me.roll*.85,'the Fw 190 rolls quickest ('+fw.roll.toFixed(1)+' s; Spitfire '+sp.roll.toFixed(1)+', P-51D '+p.roll.toFixed(1)+', 109 '+me.roll.toFixed(1)+')');
+  /* the rates of roll at cruise against the wartime measurements: NACA Report 868, fig. 47 (50 lb stick force, 10,000 ft), read at
+     each plane's cruise in indicated mph; the 109 is not in it */
+  for(const [id,want,at] of [['spitfire-ix',84,'269 mph, the normal wing'],['p51d',94,'300 mph, the P-51B-1-NA'],['fw190a8',135,'284 mph']]){const P=PS.get(id),M=PL.model(P.spec),q=F.mk(P.spec,3000,M.vc/Math.sqrt(PL.sigma(3000)));let last=F.bank(q),turned=0;
+    for(let i=0;i<120*3;i++){q.step(DT,{pitch:0,roll:1,yaw:0,throttle:1},()=>-1e4);const b=F.bank(q);let d=b-last;if(d<-Math.PI)d+=2*Math.PI;if(d>Math.PI)d-=2*Math.PI;last=b;if(i>=120)turned+=d;}
+    const r=turned/2*57.2958;check(within(r,want,.05),P.short+': full aileron at cruise rolls at '+r.toFixed(0)+' degrees a second (NACA Report 868: about '+want+' at '+at+')');}
+  check(fw.roll<sp.roll*.85&&fw.roll<p.roll*.85&&fw.roll<me.roll,'the Fw 190 rolls quickest, by far over the Spitfire and the P-51D ('+fw.roll.toFixed(1)+' s; Spitfire '+sp.roll.toFixed(1)+', P-51D '+p.roll.toFixed(1)+', 109 '+me.roll.toFixed(1)+')');
   check(sp.hold<p.hold*.9&&sp.hold<fw.hold*.9&&sp.hold<me.hold&&sp.climb>p.climb&&sp.climb>fw.climb,'the Spitfire turns inside and out-climbs both newcomers (a held turn in '+sp.hold.toFixed(1)+' s; P-51D '+p.hold.toFixed(1)+', Fw 190 '+fw.hold.toFixed(1)+', 109 '+me.hold.toFixed(1)+')');
   check(p.dive>sp.dive&&fw.dive>me.dive-15,'the P-51D out-dives the Spitfire ('+p.dive.toFixed(0)+' against '+sp.dive.toFixed(0)+' km/h)');}
 /* ----- 1942-45: the heavy bomber ----- */
@@ -195,8 +200,9 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
     check(nov.rate<ace.rate*.5&&nov.rate>0,'a green gunner still spreads his fire: skill, not the lead, sets them apart ('+pc(nov)+' against '+pc(ace)+')');}
   {const old=station('re8',true,V(80,40,180),1,30);check(old.shots>100&&old.rate>.3,'the plain yes-or-no gunner (a game\'s own two-seater) leads the same way ('+pc(old)+')');}
   {const G=PS.get('lancaster-b1').gunners,r=station('lancaster-b1',G,V(40,60,250),1,30);check(r.shots>500&&r.rate>.2,'and a bomber\'s turrets: a fighter high on the quarter at the bomber\'s own speed is hit ('+pc(r)+')');}}
-/* ----- the Spitfire and the 109 fly exactly as they did before the others came: the numbers they were fitted to ----- */
-{const pin={'spitfire-ix':{vmax:150.20544,vc:120.25376,vs:38.89248,rc:23.901400000000002,as:0.2617993877991494,mass:3400.1284055200003,p:429.65512090545724,k0:0.00010985831647515476,k1:1802.1483618153463,vt:75.10272,inc:0.017465372277311375,kr:1.05,kp:1.15,ky:1,gyro:0,torque:.6,dihedral:6,gl:6,gear:1.55,ga:0.20943951023931953},
+/* ----- the Spitfire and the 109 fly exactly as they did before the others came: the numbers they were fitted to (but for
+   the Spitfire's roll, set on 27 December 2026 from NACA Report 868 by the engine owner's decision) ----- */
+{const pin={'spitfire-ix':{vmax:150.20544,vc:120.25376,vs:38.89248,rc:23.901400000000002,as:0.2617993877991494,mass:3400.1284055200003,p:429.65512090545724,k0:0.00010985831647515476,k1:1802.1483618153463,vt:75.10272,inc:0.017465372277311375,kr:.667,kp:1.15,ky:1,gyro:0,torque:.6,dihedral:6,gl:6,gear:1.55,ga:0.20943951023931953},
     'bf109g':{vmax:141.71168,vc:113.54816,vs:44.25696,rc:16.997680000000003,as:0.2617993877991494,mass:3147.9310478,p:324.2836962835089,k0:0.00009661425007576699,k1:2139.1899488716235,vt:70.85584,inc:0.02541771436501089,kr:.95,kp:1,ky:1,gyro:0,torque:.6,dihedral:6.5,gl:6,gear:1.45,ga:0.20943951023931953}};
   for(const id in pin){const M=PL.model(PS.spec(id)),w=pin[id];for(const k in w)check(Math.abs(M[k]-w[k])<=Math.abs(w[k])*1e-12,PS.get(id).short+': '+k+' is as it was ('+M[k]+')');}}
 /* ----- sides and eras ----- */
