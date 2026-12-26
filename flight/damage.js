@@ -300,7 +300,7 @@ function create(table,o){o=o||{};const T=table&&table.parts&&table.parts[0]&&tab
     for(const k of [['ailL','Left aileron'],['ailR','Right aileron'],['elev','Elevator'],['rud','Rudder']])if(D.cut[k[0]])out.push({id:'cable-'+k[0],name:k[1]+' cable',kind:'control',share:D.cut[k[0]],gone:D.cut[k[0]]>=1,note:D.cut[k[0]]>=1?'cut':'half cut'});
     if(D.gunsOut)out.push({id:'guns',name:'Guns',kind:'gun',share:1,gone:false,note:D.gunsOut+' out'});
     if(D.fire)out.unshift({id:'fire',name:'Fire',kind:'fire',share:1,gone:false,note:'burning'});
-    if(D.fuel<1)out.push({id:'fuel',name:'Fuel',kind:'fuel',share:1-D.fuel,gone:D.fuel<=0,note:Math.round(D.fuel*100)+'% left'});
+    if(D.fuel<.995)out.push({id:'fuel',name:'Fuel',kind:'fuel',share:1-D.fuel,gone:D.fuel<=0,note:Math.round(D.fuel*100)+'% left'});
     return out;};
   D.summary=()=>{const r=D.report();if(!r.length)return 'Sound';return r.slice(0,4).map(x=>x.name+' '+x.note).join(', ')+(r.length>4?', and more':'');};
   refresh();return D;}
