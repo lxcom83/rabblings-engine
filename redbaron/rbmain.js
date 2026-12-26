@@ -180,7 +180,8 @@ function careerUI(){if(!window.RabSaves)return;const b=document.createElement('b
   async world(){if(CWORLD&&CWORLD.files===FILES)return CWORLD.W;const get=async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
    const data=await RabRBMission.load(get,FILES),shb=await get('RBSHELL.VOL');let sh=null;try{sh=shb&&RabRB.vol(shb);}catch(e){}
    const marks=[0,1,2,3].map(k=>{const f=FILES.get('lndmrks'+k+'.dat');return f&&BY.get(MAPS[k][0])?RabRB.landmarks(f):[];});
-   const W=RabRBCareer.world({squadrons:data.squadrons,marks,offensives:data.offensives,pilots:data.pilots,shell:n=>sh&&sh.has(n)?sh.get(n):null,has:k=>k<43&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&!!SPECS[k]});
+   let program=null;try{program=await get('BARON.EXE');}catch(e){}   /* the player's own program, for the career's figures (rbcareer.js): read here, never kept */
+   const W=RabRBCareer.world({squadrons:data.squadrons,marks,offensives:data.offensives,pilots:data.pilots,program,shell:n=>sh&&sh.has(n)?sh.get(n):null,has:k=>k<43&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&!!SPECS[k]});
    CWORLD={files:FILES,W};return W;},
   fly(next,p){CAR={next,pilot:p};$('plane').value=String(next.plane);schemes();$('map').value=MAPS[next.map][0];fly();}});
  b.onclick=()=>CUI.open();}

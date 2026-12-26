@@ -3,6 +3,12 @@
 Read from the files of the GOG release (2.1.0.24) and our own tests; no code from elsewhere. Nothing of the game is kept in the
 repository: every byte comes from the player's own install, in the page.
 
+**No figures of the game's are written here.** These notes say where things are in the files (offsets, sizes, what each
+field is and which way it runs) and tell the program's rules in words. What the tables hold (a plane's speed, a
+building's strength, a rank's points) is the player's own files' to say: it is read there each time and not copied
+here. Numbers that stay are the files' layout (sizes, counts, offsets, the numbers that name things), the real war's
+dates and the real aeroplanes' published figures, plain physics, and our own figures, which are marked as ours.
+
 ## VOL archives (`rb.vol`, `3dpatch/3dpatch.vol`, the seasons' `3dfall.vol` and `3dwinter.vol`, the multiplayer ones)
 `VOL ` u32, then blocks of tag, u32 (size | 0x80000000): `volh` (empty), `vols` (u32 length used, then the names, each ending
 in 0), `voli` (14-byte entries: u32 name offset, u32 file offset, u32 unpacked size, u8 packing, u8 1). Each file is a `VBLK`
@@ -68,8 +74,8 @@ cell's own (checked on every cut cell of all five maps).
 ## Heights
 Entry 300 is the map's own table: from byte 36, 255 u32, the height in world units (26.2 to the metre) of each stored
 height 0 to 254; the place of 255 holds the largest number there is, since 255 is no height. The Marne's table rises ever
-faster (0, 0, 0, 8, 8, 8, 16, 24 ... 37048, about 0.57 h*h, which is the h*h/13.96 feet found earlier from the landmarks);
-the island's is even, 60 units a step. Byte 36 and not 32: the landmarks' own heights then fall within 10 feet of the
+faster, close to the square of the stored height (the h*h/13.96 feet found earlier from the landmarks, our own fit,
+kept for a map with no table); the island's rises evenly. Byte 36 and not 32: the landmarks' own heights then fall within 10 feet of the
 ground twice as often (114 of 211 at Verdun against 67). The highest ground comes to about 500 m on the Marne, 550 m at
 Verdun and 1,310 m in the Vosges (the real Grand Ballon is 1,424 m). Each landmark carries its own ground height in feet
 (the float at 16 of its record); these also fine-tune where each map sits on the globe, by a quarter cell at a time.
@@ -110,18 +116,18 @@ names all three. ACSPECS3 goes with FMPARAM3 (the Authentic flight model), Acspe
 |---|---|---|
 | 8 | i32 side: 0 German, 1 French, 2 British | certain |
 | 12 | i32 kind: 0 bomber, 1 two-seater, 2 scout, 3 two-seat fighter, 4 the Caudron, 5 balloon | reading |
-| 16 | float, 45 to 240 (the Camel 75, the Handley-Page 240): endurance in minutes | reading |
+| 16 | float: endurance in minutes (shortest for the scouts, longest for the big bombers) | reading |
 | 20, 24, 28 | top speed and cruise in mph, climb in feet a minute | certain (the real planes' figures) |
 | 32, 36 | i32 ratings 0 to 3 | unknown |
 | 64 | i32 4: the gun places that follow | reading |
-| 68 + 20n | four gun places of i32 kind (0 Spandau, 1 the German observer's gun, 2 Vickers, 3 Lewis, 4 none), float rounds (500 or 400), x, y, z in feet | reading |
-| 148, 152 | i32: 8 on the Nieuports and the Spad VII (the rockets), and the bomb load (the Gotha and Handley-Page 24) | reading |
+| 68 + 20n | four gun places of i32 kind (0 Spandau, 1 the German observer's gun, 2 Vickers, 3 Lewis, 4 none), float rounds, x, y, z in feet | reading |
+| 148, 152 | i32: the rockets, on the planes that carried them, and the bomb load, on the bombers | reading |
 | 0, 4 | floats: the most g the airframe is built for, upward and downward (a few planes carry a figure so large that they never fail). Read each frame by the overload rule under "The planes' damage tables" | certain (`Baron.exe` 0x49af2c) |
 | 40 to 60 | | unknown |
 
 Between the files: ACSPECS3 and Acspecs2 agree on speeds and climbs, and differ from Acspecs for a few planes (the
-Dr.I 103 mph and 1,400 ft/min against 115 and 1,100; the Albatros D.II, D.III and D.Va climb 900 to 1,000 against
-656 to 820; the D.VII 116 mph against 119), in the g limits at 0 and 4, and in the unknown fields at 32 and 40 to 64.
+Dr.I is slower and climbs faster, the Albatros scouts climb faster, the D.VII is a little slower), in the g limits at
+0 and 4, and in the unknown fields at 32 and 40 to 64.
 
 ### `FMPARAMS.DAT`, `FMPARAM2.DAT`, `FMPARAM3.DAT`: the flight model
 A dated 100-byte header, then 48 records of 244 bytes, one a plane in Acspecs' order; all zero for the Zeppelin, the
@@ -132,59 +138,62 @@ balloons, the L.V.G. and the Caudron. Feet, pounds, degrees.
 calls the new one Authentic and the old one Easy and Intermediate. The record layout is one, but some fields mean
 different things to the two models, marked old and new below. `FMPARAM2.DAT` is in the new form with other numbers
 (dated 1 September 1998, before FMPARAMS of 27 September and FMPARAM3 of 11 October: an earlier tuning); only the
-multiplayer program names it. Against FMPARAM3 it has heavier gyroscopes (the Camel 1.2 against 0.45), about twice the
-drag areas, other weights and lift factors, and the field at 60 that FMPARAM3 leaves at 0.
+multiplayer program names it. Against FMPARAM3 it has much heavier gyroscopes, about twice the drag areas, other
+weights and lift factors, and the field at 60 that FMPARAM3 leaves at 0.
 
 **How the game flies a plane (certain in outline).** A build-up of surfaces: four wing panels (outer and inner, left
 and right), two tailplane halves, the fin, and two body surfaces. For each it works out the air's angle on that
 surface from the plane's speed, its rate of turning times the surface's arm, the control's deflection (as a change of
 that angle) and the surface's setting; looks up lift and moment in the surface's wing section table; adds drag as
 `CL^2 x area / (pi x span^2)` + the section's own drag; and sums forces and moments. Angular accelerations are the
-moments over (the three inertia figures x the mass). Air density is `0.002377 x (1 - 0.00000703 h)^4.14` slugs a cubic
-foot (h in feet), the mass is weight x 0.031081. In the new model lift seems to be raised near the ground (below 22
-feet: a reading). The new model drives
+moments over (the three inertia figures x the mass). Air density falls with height by the standard atmosphere's rule,
+and the mass is the weight over gravity. In the new model lift seems to be raised very near the ground (a reading).
+The new model drives
 an engine object (class `FMEngine`) and a blade-element propeller (`FMPropeller`); the old model takes thrust from a
 simple rule.
 
 | Offset | What | How sure |
 |---|---|---|
 | 0 | i32: the wing's section, a number into the list of 20 section files below (all 0 in the old file) | certain |
-| 4 | the span that counts for the lift's drag, feet (monoplanes about 0.92 of the real span, biplanes more than it) | reading: it is the span in the drag formula |
+| 4 | the span that counts for the lift's drag, feet (a little under the real span for monoplanes, over it for biplanes) | reading: it is the span in the drag formula |
 | 8 | the wing's setting on the body, degrees | reading |
-| 12 | dihedral, degrees (the Dr.I and D.VII 0, the Camel 2.5, the S.E.5a 4): it turns sideslip into roll | reading |
-| 16, 20 | the areas of the outer and inner wing panels, square feet, each halved left and right. Their sum is the real wing area: the Camel 231, the D.VII 221, the S.E.5a 246, the Spad VII 199.5 | certain for the sum |
+| 12 | dihedral, degrees (none on some planes, a few degrees on others): it turns sideslip into roll | reading |
+| 16, 20 | the areas of the outer and inner wing panels, square feet, each halved left and right. Their sum is the real aeroplane's published wing area | certain for the sum |
 | 24, 28 | how far out the outer and inner panels' lift acts, feet (used with the rate of roll and yaw, and for the rolling moment) | certain |
 | 32 | where the wing sits along the body from the centre of gravity, feet | reading |
 | 36, 40 | the ailerons: the change of the panel's angle at full stick, one way and the other, degrees. The wing-warping Eindecker and Morane have 0 one way | reading |
-| 44 | new: the engine's gyroscope. Not 0 only for the rotary-engined planes (the Camel 0.45, Dr.I, Pup and Triplane 0.35, Eindecker, Nieuport 17 and Snipe 0.3) and negative for the D.H.2 pusher. The game adds (propeller speed / top engine speed) x the rate of pitch x this to the yaw, and likewise the other way | certain |
-| 48 | new: a factor on each wing panel's lift (the Eindecker 0.81, the Camel 0.75, the Dr.I 0.6, the Spad VII 0.45, the Albatros 0.4) | reading |
-| 52 | new: the engine's top speed, turns a minute: 1,200 for rotaries, 1,600 for the rest | certain |
+| 44 | new: the engine's gyroscope. Not 0 only for the rotary-engined planes (the Camel's the largest) and negative for the D.H.2 pusher. The game adds (propeller speed / top engine speed) x the rate of pitch x this to the yaw, and likewise the other way | certain |
+| 48 | new: a factor on each wing panel's lift, under 1 and its own for each plane (highest for the Eindecker and the rotary scouts, lowest for the Spad and Albatros) | reading |
+| 52 | new: the engine's top speed, turns a minute: one figure for the rotaries, a higher one for the rest | certain |
 | 56 | new: propeller torque into yaw (negative, largest for rotaries) | reading |
 | 60 | not 0 only in FMPARAM2 | unknown |
 | 64 to 92 | the tailplane: i32 section, setting (degrees), span, area, arm behind the centre of gravity, the arm of each half sideways (always span / 4), and the elevator up and down as a change of angle (degrees) | certain for area, arm and span / 4; reading for the rest |
-| 96 to 120 | the fin: i32 section, height, area, arm above, arm behind, rudder left and right (the Dr.I 15 against 7 to 9 for the rest) | the same |
+| 96 to 120 | the fin: i32 section, height, area, arm above, arm behind, rudder left and right (the Dr.I's nearly twice the rest's) | the same |
 | 124 to 136, 140 to 152 | two body surfaces (side and plan): i32 section, span, area, arm | reading |
-| 156 | new: propeller blades (2; 4 for the S.E.5a, Snipe and the bombers) | certain |
+| 156 | new: propeller blades (two, or four on a few planes) | certain |
 | 160 | new: the blade's width against its radius | reading |
 | 164 | the plane's own drag area, square feet: the drag is this x the air's pressure of motion (rising with sideslip in the new model) | certain in use |
 | 168 | old: the propeller's pull for each foot a second its pitch speed is ahead of the plane's speed | reading |
-| 172 | new: horsepower, the real engines': Eindecker 100, Albatros D.III 160, D.Va 180, Dr.I 110, Spad XIII 220, Camel 130, S.E.5a 200, Snipe 230. In the old file something else | certain (new) |
+| 172 | new: horsepower, the real engines' published figures. In the old file something else | certain (new) |
 | 176 | new: the engine's inertia (its speed changes by (power made - power taken by the propeller) / this each second) | certain |
 | 180 | the engine's power in foot-pounds a second: the real horsepower x 550, in all three files | certain |
-| 184 | old: the propeller's pitch speed, 256.7 feet a second (175 mph) for all | reading |
+| 184 | old: the propeller's pitch speed, feet a second: one figure for every plane | reading |
 | 188 | the engine's twist on the plane: x engine output gives a rolling moment (different scales old and new) | certain in use |
 | 192, 196 | where the thrust acts off the centre line (196 turns thrust less drag into pitch) | reading |
 | 200, 204 | 0 and -1 | unknown |
-| 208 | weight in pounds (new: Camel 1,460, Dr.I 1,105, S.E.5a 2,118, D.VII 1,850; the old file's are lighter) | certain |
+| 208 | weight in pounds (the new file's are close to the real loaded weights; the old file's are lighter) | certain |
 | 212, 216, 220 | inertia in pitch, roll and yaw for each unit of mass, square feet | certain in use |
-| 224 | the propeller disc's area, square feet: the program takes the diameter as 2 x sqrt(area / pi). The Camel's 62.63 is 8.93 feet | certain |
-| 228, 232, 236 | 0.1, 0.4 (0.5 some), 23.34: the propeller's wash over the tail and the sideslip beyond which it fades | reading |
-| 240 | new: the propeller blades' pitch angle, degrees (25 to 43). Old: 1.3 to 1.7, a thrust factor | certain (new) |
+| 224 | the propeller disc's area, square feet: the program takes the diameter as 2 x sqrt(area / pi) | certain |
+| 228, 232, 236 | three floats: the propeller's wash over the tail (two shares) and the sideslip beyond which it fades | reading |
+| 240 | new: the propeller blades' pitch angle, degrees. Old: a thrust factor | certain (new) |
 
-**The engine (certain: `FMEngine`'s one method at 0x410840).** Output, foot-pounds a second = throttle x altitude factor x
-horsepower x 550 x (0.9 x speed / top speed + 0.1). The altitude factor is `(1 - h / 71,000 ft)^2`. Engine off and
-turning, it brakes with 27.5 x horsepower. Speed changes by (output - the propeller's load) / inertia each second,
-kept between 10 and 1.5 x the top speed. Damage over 20% takes away 1.25% of the output for each further 1%.
+**The engine (certain: `FMEngine`'s one method at 0x410840).** Output, foot-pounds a second = throttle x an altitude
+factor x horsepower x 550 x a share that rises in a straight line with the engine's speed, from a small part at rest
+to the whole at top speed. The altitude factor is the square of a figure that falls evenly with height, to nothing far
+above where any of these planes flew. Engine off and turning, it brakes in proportion to its horsepower. Speed changes
+by (output - the propeller's load) / inertia each second, kept between a low floor and a set share over the top speed.
+Damage costs no power up to a threshold, then rather more than a point of output for each further point (the rule
+`engineLoss` under "The planes' damage tables").
 
 **The propeller (reading: `FMPropeller` at 0x466750).** A blade element at three-quarters radius: the blade's angle
 of attack is its pitch angle less the angle of the plane's advance (speed against the tip's speed); lift and drag from
@@ -194,21 +203,20 @@ sine and cosine curves; thrust and the torque it asks of the engine from those, 
 1 ctrlj001, 2 foilj001, 3 to 11 wingj002 to wingj010, 12 to 15 ctrlj002 to ctrlj005, 16 to 19 foilj002 to foilj005.
 Each: a 100-byte dated header; seven floats (the stalling angle, the stalling angle the other way, the angle of no
 lift, three figures for the curves beyond the tables: lift, drag and moment at large angles, and the section's own
-drag, 0.004 to 0.006 for wings); an i32 count and that many (angle in degrees, lift, slope to this point); and the same
+drag); an i32 count and that many (angle in degrees, lift, slope to this point); and the same
 again for the turning moment. The old file uses section 0 for every wing, 1 for tails and 2 for bodies; the new gives
-each plane its own (the Camel wingj006: most lift 1.65 at 13.3 degrees, then a sharp fall; the Albatros wingj003: 2.06
-at 28 degrees). Beyond a table's ends the program uses sine curves, and it corrects lift and drag for the speed of
+each plane its own (the Camel's, wingj006, reaches its most lift early and then falls sharply; the Albatros's,
+wingj003, goes on lifting to a far steeper angle). Beyond a table's ends the program uses sine curves, and it corrects lift and drag for the speed of
 sound, which no plane here comes near.
 
 **A check on the readings.** Fitting our own flight model to each plane's top speed and climb (Acspecs) with FMPARAM3's
 weight, span and wing area gives the thrust power it needs; against the engine power at 180 that is a believable
-propeller efficiency, 40 to 110%, for 37 of the 38 planes (the Camel 86%, the S.E.5a 78%, the D.VII 84%, the Spad XIII
-72%). With FMPARAMS' lighter weights it is mostly 30 to 70%. And the ceilings that fall out, which the files do not hold, are
-near the real ones (the Camel 20,200 feet for a real 19,000 to 21,000, the D.VII 18,000 for 19,700).
+propeller efficiency for all the planes but one, and a lower, less likely one with FMPARAMS' lighter weights. And the
+ceilings that fall out, which the files do not hold, are near the real aeroplanes' published ones.
 
 **What we do with it.** Our flight is our own model (`flight/plane.js`), not the game's surface-by-surface one. From
 FMPARAM3 (or FMPARAMS when the copy has no FMPARAM3) it takes the weight, wing area, span, power, the stall (the
-section's most lift x the factor at 48, so the Camel stalls at 45 mph and the Spad VII at 74), the stalling angle,
+section's most lift x the factor at 48, so the light rotaries stall slowly and the Spads fast), the stalling angle,
 dihedral, the gyroscope (x 0.3) and the engine's twist; the rate of roll from the ailerons' angle, the outer panels'
 area and arm against the whole wing's resistance to rolling; pitch and yaw from the elevator and rudder figures
 against the middle plane's. Top speed, cruise and climb are Acspecs'.
@@ -228,9 +236,9 @@ screen, scaled 1.05 about the screen's top so its rim lies on the 3D rim; lookin
 
 `cockpit.dat`: dated header (u16 22 records, u16 204 bytes at 20), records from 100: u32 plane (shape 03 PP), 12-byte panel
 name (`PanelG` German, `Panela` Allied, `PanelF` French), then pictures as [12-byte name, i32 x, i32 y] on the 640 by 480
-screen, `0` for none: top wing (`wing0400`), windscreen (`Ad2-wnd`), dashboard (`Gdd`, `Gdd2`, `Add`, `Fdd`, at y 272 to
-284), gun (`G2gun`), a second gun (`Lgun-se5`); then two points (x, y; the muzzles on the gun picture, our reading), the
-left and right sides (`gddol` at 0, `gddor` at 427), two i32 (the second perhaps how far the top wing reaches), a lower
+screen, `0` for none: top wing (`wing0400`), windscreen (`Ad2-wnd`), dashboard (`Gdd`, `Gdd2`, `Add`, `Fdd`, low on the
+screen), gun (`G2gun`), a second gun (`Lgun-se5`); then two points (x, y; the muzzles on the gun picture, our reading), the
+left and right sides (`gddol`, `gddor`), two i32 (the second perhaps how far the top wing reaches), a lower
 wing (`winm0a00`), an i32. 22 planes have one; the rest take their side's.
 The 3D cockpits: every `03 PP 8f00.dts` is the newer form except the Roland C.II's (type 100, no `9f00.dml`, no
 cockpit.dat record, nothing new in the 3D patch); it and the planes with no cockpit are flown from their side's first
@@ -276,7 +284,7 @@ Dated tables of 84-byte records: u32 id, then the text (80 bytes, ending in 0). 
 layouts' shapes. `briefstr.dat` 300 to 313 are the game's mission types: bomb, reconnaissance, attack, artillery spotting,
 combat air patrol, barrage patrol, balloon attack, escort, balloon defense, infantry defense, attack support, barrage support,
 offensive patrol, lone wolf patrol; 500 to 516 formations; 600 to 614 waypoint actions. `mission.dat` is the debrief's
-verdict, built from pieces: 1 'Your mission was' + 2 to 7 (a failure ... a stunning success), 28 to 36 for the target, 16
+verdict, built from pieces: 1 the opening words + 2 to 7 (the result, from the worst to the best), 28 to 36 for the target, 16
 and 19 to 25 for our losses, 18 and 27 for the escorted flight's, 38 to 42 for the enemy's.
 `fnames0..3.txt` and `lnames0..3.txt`: first and last names for the game's own pilots, one a line, by nation.
 
@@ -285,15 +293,15 @@ No header; 189 records one after another (they end exactly at the file's end). A
 u32 id (its place in `snames.dat`), u32 role (0 bomber, 1 fighter, 2 reconnaissance, 3 bomber and reconnaissance:
 `briefstr.dat` 200 to 203; the Jastas are 1, the Schlastas and Kagohl Staffeln 0, the FA units 3), u32 nation (0 German,
 1 French, 2 British, 3 American: No. 1 is 2, the 103rd Aero 3, Esc Lafayette 1), u32 quality (0 to 4, novice to elite:
-`briefstr.dat` 154 to 158; Jasta 2, Jasta 11, No. 56 and the 94th Aero are 4), u32 count of moves and that many
+`briefstr.dat` 154 to 158; the famous squadrons have the highest), u32 count of moves and that many
 (aerodrome id, month, day, year), u32 count of planes and that many (plane, month, day, year from, month, day, year to).
-Evidence: No. 1 Squadron flies the Morane Bullet from 1 August 1915, Nieuports 11, 17 and 24, and the S.E.5a from 1 January
-1918, from Bailleul (240) then Ste Marie Cappelle, Clairmarais and Fienvillers in 1918; 1 RNAS moves from Teteghem. Every
+Evidence: No. 1 Squadron's planes run Morane, three marks of Nieuport, then the S.E.5a, and its aerodromes from Bailleul
+(240) on through 1918, as the real squadron's did. Every
 aerodrome id is a kind 0 landmark's id, so a squadron's map and place on a day are known. `planesq.dat` (591 records of
 u32 plane, u32 squadron) is the same list the other way round.
 
 ## Aces (`PILOTS.DAT`, in the Data folder)
-8 bytes of 0, then 60 records one after another: u32 nation, five u32 skills (20,000 to 98,000), surname (26 bytes) and
+8 bytes of 0, then 60 records one after another: u32 nation, five u32 skills, surname (26 bytes) and
 first names (21), padded with `*`, then four lists, each a u32 count and that many 4 x u32: postings (month, day, year,
 squadron id, or 255 for leaving the front: killed or sent home), ranks (month, day, year, rank), victories (month, day,
 year, the plane type shot down) and medals (month, day, year, medal); then u32 the ace's number and u32 0. Evidence:
@@ -307,20 +315,20 @@ name ('13th D' and so on for German divisions). Opposite divisions face each oth
 is the front. `offense.dat`: 41 records of 4 i32: the map, first and last Julian day, the attacking nation (Loos and
 Champagne 1915, Verdun 1916 by the Germans, the Somme, Arras, Third Ypres and Cambrai by the British, Belleau Wood and the
 Meuse-Argonne by the Americans). `alliedac.dat` and `germanac.dat` (rbshell.vol): (plane, first Julian day, last Julian
-day) at the front: the Dr.I from 13 August 1917, the Fokker D.VII from 13 May 1918.
+day) at the front, each type from about when the real one reached it.
 `report.dat` (16 of month, day, year, number) and `camphist.dat` (281 of 16 bytes) belong to the campaign's news and history;
 `mrattack.dat`, `mrdefens.dat`, `mrescort.dat`, `mrpatrol.dat`, `mrsuppor.dat` (12 x 12 floats: a row of fractions 0 to 1
 and rows of -1, 0, 1, 2) look like the campaign's mission rating tables. Not read further.
 
 ## Object strengths and damage
 `OBJDAT.DAT` (Data folder): 194 records of 100 bytes: u32 class, u32 number (the shape `cc nn`), i32 strength, i32,
-six floats a box in feet (x, y, z least, x, y, z most: x across, y along, z up; a plane's spans its wings, the Fokker
-E.III's 31 feet), then more numbers not read. A shape in parts has a record a part. Strengths: soldiers 100, a truck
-1,000, an AA truck 1,500, AA and artillery guns 2,000, balloons 2,000, tents 1,500, hangars 7,000 to 9,000, warehouses and
-churches 10,000, bridges 4,000 or 8,000, factories 15,000 (eight parts). Planes are 0 here: their damage is elsewhere.
+six floats a box in feet (x, y, z least, x, y, z most: x across, y along, z up; a plane's spans its wings), then more
+numbers not read. A shape in parts has a record a part. Strengths, in words: soldiers the least; trucks, tents, guns and
+balloons far more; hangars, warehouses, churches and bridges more again; factories the most, part by part. Planes are 0
+here: their damage is elsewhere.
 The planes' own tables (`00damage.dat` to `2adamage.dat`) are read by `rbdamage.js`: see the next part. `vdamage.dat`: 7 rows of 4 floats
 (a figure that falls row by row, and three shares), read by another part of the program (0x4abd75), not followed.
-The missions use OBJDAT's strengths: our round does 100 and our bomb up to 4,000 (our numbers, not the game's).
+The missions use OBJDAT's strengths, read from the player's file: our round does 100 and our bomb up to 4,000 (our numbers, not the game's).
 
 ## The planes' damage tables (`00damage.dat` to `2adamage.dat`)
 Read by `redbaron/rbdamage.js` (`RabRBDamage`), tested by `tests/rbdamage.js`. Found from the tables in `rb.vol`, and from
@@ -438,38 +446,48 @@ for or offered, and the next mission.
 **Ranks** (certain): `planrstr.dat` (records of 104 bytes) 400 + 100 x nation + rank: German Unteroffizier, Feldwebel,
 Leutnant, Oberleutnant, Hauptmann; French Corporal, Sergeant, Sous Lieutenant, Lieutenant, Capitaine; British 2nd
 Lieutenant, Lieutenant, Captain, Major, Lieutenant Colonel; American 2nd Lieutenant, 1st Lieutenant, Captain, Major,
-Lieutenant Colonel. `abrevstr.dat` the same numbers short (UOf, FW, Lt, OLt, HpM ...). PILOTS.DAT's ranks are these numbers
-(Richthofen 3 on 23 March 1917, 4 on 6 April). 800 to 804 the ends of a career: deceased, maimed, POW, imprisoned, executed.
+Lieutenant Colonel. `abrevstr.dat` the same numbers, shortened. PILOTS.DAT's ranks are these numbers (an ace's
+promotions fall on the real man's dates). 800 to 804 the ends of a career: deceased, maimed, POW, imprisoned, executed.
 A new pilot may start at any rank of his service; at the highest he commands the squadron (help).
 
 **Promotion** (certain, `Baron.exe` 0x4e6490): after a mission, when the points at +0x110 reach his rank's figure he goes up
-one rank and the figure is taken off; once a mission at most. German 1,000, 2,500, 6,000, 11,000; French 800, 1,700,
-5,000, 10,000; British 1,500, 5,000, 11,500; American 1,200, 4,300, 11,000 (so the British and Americans stop at Major).
-The letter is one of `disprom1.txt` to `disprom3.txt` by a throw of 0 to 100 (below 33, 66, above: 0x4f4fe0).
+one rank and the figure is taken off; once a mission at most. The figures are in the program, not in any file: each is
+the number one instruction compares his points with (`cmp eax`, a float written as its four bytes), four of them for
+the Germans, four for the French, three each for the British and Americans (who therefore stop at Major). The figures
+themselves are not written here or kept in the repository. `rbcareer.js` reads them from the player's own `Baron.exe`
+in the page (`PLACES`: the address of each of the fourteen instructions in the 2.1.0.24 release), and only when every
+one of those places holds its instruction and a sensible, rising figure; any other program is left alone. The letter
+is one of `disprom1.txt` to `disprom3.txt`, by a throw in three even parts (0x4f4fe0).
+Ours, when the program is not to hand (only the Data folder chosen, another release): each rank asks 1,500 points more
+than the last (1,500, 3,000, 4,500, 6,000), the same in every service, to its highest rank. The squadron screen's Rank
+line says which are in use.
 
-**Points for a mission** (reading, `Baron.exe` 0x46ab60): the debrief's score: a sum over the mission's events, 100 for each
-step of the result and the targets' values, times the realism setting; the kills by `acpoints.dat` (11 rows for the skill
-difference -5 to 5, 5 columns for the enemy's quality novice to elite: 35, 52.5, 70, 87.5, 105 on the even row) and ground
-objects by `gspoints.dat` (55 records of 92 bytes: name, u32 class, u32 number, float points: a balloon 25, a factory 30, a
-Zeppelin shed 50, a church -100, an ambulance -5). Ours: 100 x (failed -1, ineffective 0, successful 1, excellent 2:
-`debrfstr.dat` 400 to 403; from the debrief's verdict, `mission.dat` 2 a failure, 3 and 4 ineffective and inconclusive, 5 and 6 a success, 7 a stunning success) plus each kill by the enemy squadrons' quality (an ace's at 105).
+**Points for a mission** (reading, `Baron.exe` 0x46ab60): the debrief's score: a sum over the mission's events, so much for
+each step of the result and the targets' values, times the realism setting; the kills by `acpoints.dat` (rbshell.vol: a
+dated table of 11 records of 24 bytes: an i32, the difference in skill from -5 to 5, then five floats for the enemy's
+quality, novice to elite; more for a better enemy and for a pilot outmatched) and ground objects by `gspoints.dat` (55
+records of 92 bytes: name, u32 class, u32 number, float points: most for the hardest targets, and points taken away for
+churches and ambulances). Ours: a simpler rule of our own, 100 (our figure) x (failed -1, ineffective 0, successful 1,
+excellent 2: `debrfstr.dat` 400 to 403; from the debrief's verdict, `mission.dat` 2 the worst, 3 and 4 the middling ones, 5
+and 6 a success, 7 the best) plus each kill by the enemy squadron's quality, from the row for equal skill of the player's
+own `acpoints.dat` (an ace's at the elite figure); with no table to hand, ours: 40 and 20 more for each step of quality.
 
 **Conduct** (certain in outline, 0x46a4e0): +0x118 takes the mission's score; a running tally of misdeeds (breaking
-formation, running, ignoring orders) chooses one of five outcomes, each with its letter and a cut to conduct: 1 cleared
-(`disclear.txt`, -100), 2 reprimand (`disrpmd1/2`, -200), 3 demoted a rank (`disdemot.txt`, -400; an Unteroffizier goes to
-prison instead), 4 prison (`dispris1/2`), 5 death (`disexch1/2` hanged, `disexcs1/2` shot, one in two). Conduct below -600
-(with a throw) moves him to a poorer squadron, above 1,000 to a better one (`sqdisp.dat` 60 and 50). Ours: the two
-transfers by these figures, with a throw of one in two; the better one is offered (Accept, Decline). Courts martial are not
-brought: our missions do not yet judge formation flying.
+formation, running, ignoring orders) chooses one of five outcomes, each with its letter and a cut to conduct that grows
+with the outcome: 1 cleared (`disclear.txt`), 2 reprimand (`disrpmd1/2`), 3 demoted a rank (`disdemot.txt`; the lowest
+rank goes to prison instead), 4 prison (`dispris1/2`), 5 death (`disexch1/2` hanged, `disexcs1/2` shot, by an even throw).
+Conduct below a low figure (with a throw) moves him to a poorer squadron, above a high one to a better one
+(`sqdisp.dat` 60 and 50): two more figures in the program (`cmp ecx`), read from the player's own `Baron.exe` with the
+promotion ones. Ours: the two transfers by the figures in use (without the program, our own: 1,200 and -500), with our
+own throw of one in two; the better one is offered (Accept, Decline). Courts martial are not brought: our missions do
+not yet judge formation flying.
 
 **Medals** (the names certain, the rule ours): `planrstr.dat` 1100 + n, n as PILOTS.DAT numbers its aces' medals, and
 `medalNN.txt` each one's citation: 0 Victoria Cross, 1 D.S.O., 2 D.F.C., 3 Military Cross, 4 Medal of Honor, 5 D.S.C.,
 6 Legion d'Honneur, 7 Medaille Militaire, 8 Croix de Guerre, 9 Pour le Merite mit Eichenlaub, 10 Roter Adler-Orden, 11 Pour
 le Merite, 12 Hohenzollern, 13 Iron Cross I, 14 Iron Cross II. The game's rule for them was not found. Ours, by victories,
-fitted to the aces' own awards in PILOTS.DAT (the victories each had on the day: the Iron Cross II at 0 to 3, the Iron
-Cross I mostly at 0 to 8, the Hohenzollern 8 to 20, the Pour le Merite 16 to 27 after 1916, the Croix de Guerre at 2, the
-Legion d'Honneur at about 10, the M.C. 4 to 18, the D.S.O. 18 to 49, the V.C. 26 to 54) and the help's account (the Pour le
-Merite at 8 victories in 1916, 16 from November 1916, 20 from 1917; the Hohenzollern at 6, then 10 from 1917): German Iron
+set from the war's own record (the Pour le Merite's bar rose from 8 victories to 16 and then 20 as the war went on, and
+the Hohenzollern came before it) and checked against the days the aces in the player's PILOTS.DAT got theirs: German Iron
 Cross II at 1, I at 4, Hohenzollern 6 (10 from 1917), Pour le Merite 8 / 16 / 20, with Oakleaves 40, Red Eagle 60; French
 Croix de Guerre 2, Medaille Militaire 5, Legion d'Honneur 10; British M.C. 5, D.F.C. 15 (from 3 June 1918), D.S.O. 20,
 V.C. 40; American D.S.C. 5, Croix de Guerre 5, Medal of Honor 25.
@@ -483,8 +501,8 @@ maps 0 to 3) that day.
 generated, not scripted). Ours: one mission each time, one to three days on, from the squadron's aerodrome that day (its
 last move in SQUADRON.DAT), the kind by our weights (patrol, intercept, escort, balloon, ground attack), more ground attack
 and escort while one of our offensives (`offense.dat`) is on that map, more intercepts during the enemy's. The plane: one the
-squadron flies that day; the lowest rank gets its oldest, the top two ranks its newest (help: "at the lowest ranks ... you
-will usually be assigned the older aircraft"). The squadron's moves and new or retired machines are reported in
+squadron flies that day; the lowest rank gets its oldest, the top two ranks its newest (the help says as much of the
+lowest ranks). The squadron's moves and new or retired machines are reported in
 `sqdisp.dat`'s words (10 moved, 70 now being deployed, 80 retired); a squadron gone from the front (11, 20) has its pilots
 sent to one of the same quality (21 to 23). The war ends on 11 November 1918 (`rmcampgn.dat` 111): he goes home an honored
 veteran, a celebrated Ace or a national hero (`debrfstr.dat` 67 to 69; ours: under 5, 5 to 19, 20 or more victories).

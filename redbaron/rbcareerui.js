@@ -69,7 +69,7 @@ function create(o){if(typeof document==='undefined')return null;
       for(const s of list){const op=el('option',s.name+' ('+s.aerodrome+')');op.value=s.id;op.title=QUALITY[s.quality]+', '+MAPS[s.map]+', '+s.planes.map(pname).join(', ');sq.append(op);}
       sq.title='The fighter squadrons of the service at the front that day';
       if(svc2!==nation){const laf=list.find(s=>/lafayette/i.test(s.name));if(laf)sq.value=laf.id;sq.disabled=true;}else sq.disabled=false;
-      rk.innerHTML='';K.ranks(W,svc2).slice(0,K.THRESHOLDS[svc2].length+1).forEach((r,i)=>{const op=el('option',r);op.value=i;rk.append(op);});
+      rk.innerHTML='';K.ranks(W,svc2).slice(0,K.thresholds(W)[svc2].length+1).forEach((r,i)=>{const op=el('option',r);op.value=i;rk.append(op);});
       info.textContent=svc2!==nation?'Americans enlisting before 16 February 1918 fly for the French, in the Lafayette Escadrille.':'';show();}
     function show(){const s=K.squadrons(W,K.service(nation,+date.value),+date.value).find(x=>x.id===+sq.value);if(s)info.textContent=(info.textContent.startsWith('Americans')?info.textContent.split('.')[0]+'. ':'')+QUALITY[s.quality]+' squadron at '+s.aerodrome+' ('+MAPS[s.map]+'), flying the '+s.planes.map(pname).join(' and ')+'.';}
     date.onchange=fill;sq.onchange=show;fill();
@@ -78,8 +78,8 @@ function create(o){if(typeof document==='undefined')return null;
     f.focus();}
   /* ---------- the squadron: the pilot's record and the next mission ---------- */
   function squadron(){const p=P;head(title(p));if(said){add('p',said,'note');said='';}
-    const sq=W.sq.get(p.squadron),a=sq&&K.baseOf(W,sq,p.day),t=K.THRESHOLDS[p.nation]||K.THRESHOLDS.british,rk=K.ranks(W,p.nation);
-    box.append(table([['Status',STATUS[p.status]],['Date',C.dateText(p.day)],['Service',p.nation[0].toUpperCase()+p.nation.slice(1)+(p.born!==p.nation?' (American)':''),''],['Rank',rk[p.rank],p.rank<t.length?Math.max(0,Math.round(t[p.rank]-p.points))+' points to '+rk[p.rank+1]:'The highest rank this service promotes to'],
+    const sq=W.sq.get(p.squadron),a=sq&&K.baseOf(W,sq,p.day),TH=K.thresholds(W),t=TH[p.nation]||TH.british,rk=K.ranks(W,p.nation),whose=W.figures&&W.figures.from.ranks==='game'?' (your game\'s own points)':' (our own points; choose the game\'s whole folder for the game\'s)';
+    box.append(table([['Status',STATUS[p.status]],['Date',C.dateText(p.day)],['Service',p.nation[0].toUpperCase()+p.nation.slice(1)+(p.born!==p.nation?' (American)':''),''],['Rank',rk[p.rank],(p.rank<t.length?Math.max(0,Math.round(t[p.rank]-p.points))+' points to '+rk[p.rank+1]:'The highest rank this service promotes to')+whose],
       ['Squadron',squad(p)+(sq?', '+QUALITY[sq.qualityNo]:''),'Its quality, from SQUADRON.DAT'],['Aerodrome',a?a.name+', '+MAPS[a.map]:'none'],['Missions',String(p.missions)],['Victories',String(p.victories.length)],['Medals',p.medals.length?p.medals.map(m=>K.medalName(W,m.medal)).join(', '):'none']]));
     const aces=W.pilots.filter(x=>{let q=null;for(const s of x.postings)if(s.day<=p.day&&(!q||s.day>=q.day))q=s;return q&&q.squadron===p.squadron;});if(aces.length)add('p','Aces here: '+aces.map(x=>x.name).join(', '),'dim');
     if(p.offer){const to=W.sq.get(p.offer.to),n=el('p',(p.offer.why==='record'?'HQ offers you a transfer to ':'Your transfer to ')+K.sqName(to)+(p.offer.why==='record'?' for your record. ':' has been approved. ')+'Accept or decline?');n.className='note';

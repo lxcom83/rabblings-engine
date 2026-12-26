@@ -2,8 +2,13 @@
    and the letters' words are the game's own, read from the player's files (redbaron/rbcampaign.js, FORMATS.md "The career").
    No page in it: the page (rbmain.js) draws the screens, tests/rbcareer.js runs careers headless.
 
-     RabRBCareer.world({squadrons, marks:[map 0..3 landmarks], offensives, pilots, shell(name) -> bytes or null, has(plane)})
+     RabRBCareer.world({squadrons, marks:[map 0..3 landmarks], offensives, pilots, shell(name) -> bytes or null, has(plane),
+                        program: the bytes of the player's own Baron.exe, or null})
                                     the game's world for careers: every squadron, where it is and what it flies, by date
+     RabRBCareer.figures(program, acpoints) -> {thresholds, kill, good, poor, from:{ranks, kills}} the figures a career goes
+                                    by: the player's own program's and files' where they are to hand ('game'), OUR OWN
+                                    where they are not ('ours'). None of the game's are kept in this file.
+     RabRBCareer.thresholds(W)      the promotion points in use, by nation and rank
      RabRBCareer.NATIONS, ranks(W, nation), medalName(W, n), enlistDates(nation), squadrons(W, nation, day)
      RabRBCareer.create(W, {first, surname, nation, day, squadron, rank}) -> a new pilot (plain data, for RabSaves)
      RabRBCareer.next(W, pilot, rnd) -> the next mission: {day, map, squadron, aerodrome, plane, kind, target, offensive}
@@ -13,7 +18,6 @@
                   'crashed', overEnemy (bool), hurt 0..1 (the share of the plane's strength lost)}
      RabRBCareer.requestTransfer(W, pilot, squadronId), accept(W, pilot), decline(pilot)
      RabRBCareer.letter(W, pilot, ev) -> the game's own letter for an event (disprom1.txt, medal03.txt ...) where the files have it
-     RabRBCareer.THRESHOLDS             the promotion points by nation and rank, from Baron.exe (FORMATS.md)
    A pilot is plain data: text, numbers, lists and records, nothing else, so RabSaves keeps it as it is. */
 (function(root){
 'use strict';
@@ -28,11 +32,47 @@ const OWN_ABBR={german:['UOf','FW','Lt','OLt','HpM'],french:['Cpl','Sgt','SLt','
 /* medals: planrstr.dat 1100 + n, the numbers PILOTS.DAT gives its aces' medals (medal00.txt ... medal14.txt their citations) */
 const OWN_MEDALS=['Victoria Cross','Distinguished Service Order','Distinguished Flying Cross','Military Cross','Congressional Medal of Honor','Distinguished Service Cross',
   "Legion d'Honneur",'Medaille Militaire','Croix de Guerre','Orden Pour le Merite mit Eichenlaub','Roter Adler-Orden','Orden Pour le Merite','Hausorden von Hohenzollern','Eisernes Kreuz I. Klasse','Eisernes Kreuz II. Klasse'];
-/* promotion, as Baron.exe does it (0x4e6490): when the pilot's points reach his rank's figure he goes up one rank and the
-   figure is taken off his points; one rank a mission at most. The British and Americans are not promoted past Major. */
-const THRESHOLDS={german:[1000,2500,6000,11000],french:[800,1700,5000,10000],british:[1500,5000,11500],american:[1200,4300,11000]};
-/* a kill's points: acpoints.dat, the row for pilots of equal skill, by the enemy's quality (novice to elite) */
-const KILL_POINTS=[35,52.5,70,87.5,105];
+/* ---------- the figures a career goes by ----------
+   Promotion, as Baron.exe does it (0x4e6490): when the pilot's points reach his rank's figure he goes up one rank and the
+   figure is taken off his points; one rank a mission at most. The game's own figures are NOT kept here. They are in the
+   player's own program, as the numbers its code compares his points with, and are read from it in the page each time:
+   PLACES says where (the address of each comparing instruction in the 2.1.0.24 release, the bytes that instruction
+   begins with, and which figure it is). The same for the two records that move a pilot to a better or a poorer squadron
+   (0x46a4e0). The points for a kill are in the player's acpoints.dat (rbshell.vol): a dated table of an i32 (the
+   difference in skill, -5 to 5) and five floats (the enemy's quality, novice to elite); the career uses the row for
+   equals. Where the program or the table is not to hand (only the Data folder was chosen, another release, a changed
+   program), OUR OWN figures stand in: each rank asks 1,500 points more than the last, in every service, to its highest
+   rank; a kill is worth 40 points and 20 more for each step of the enemy's quality; a record of 1,200 brings an offer
+   from a better squadron and one of -500 a posting to a poorer one. */
+const OWN={thresholds:Object.fromEntries(NATIONS.map(n=>[n,[1500,3000,4500,6000]])),kill:[40,60,80,100,120],good:1200,poor:-500};
+const PLACES=[[0x4e653b,[0x3d],'german',0],[0x4e6559,[0x3d],'german',1],[0x4e6577,[0x3d],'german',2],[0x4e6595,[0x3d],'german',3],
+  [0x4e65c0,[0x3d],'french',0],[0x4e65de,[0x3d],'french',1],[0x4e65fc,[0x3d],'french',2],[0x4e661a,[0x3d],'french',3],
+  [0x4e6650,[0x3d],'british',0],[0x4e666e,[0x3d],'british',1],[0x4e6685,[0x3d],'british',2],
+  [0x4e66b1,[0x3d],'american',0],[0x4e66c8,[0x3d],'american',1],[0x4e66df,[0x3d],'american',2],
+  [0x46a614,[0x81,0xf9],'good'],[0x46a5c7,[0x81,0xf9],'poor']];
+/* the figures in the player's own program, or null when it is not the release PLACES was read from: every place must
+   hold its instruction, every figure must be a sensible one, and a service's must rise rank by rank */
+function fromProgram(b){try{if(!b||b.length<0x400||b[0]!==0x4d||b[1]!==0x5a)return null;
+    const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),pe=dv.getUint32(0x3c,true);if(pe+24>b.length||dv.getUint32(pe,true)!==0x4550)return null;
+    const count=dv.getUint16(pe+6,true),first=pe+24+dv.getUint16(pe+20,true),base=dv.getUint32(pe+52,true),secs=[];
+    for(let i=0;i<count&&first+40*i+40<=b.length;i++){const o=first+40*i;secs.push([dv.getUint32(o+12,true),dv.getUint32(o+16,true),dv.getUint32(o+20,true)]);}
+    const at=va=>{const r=va-base;for(const [rva,size,raw] of secs)if(r>=rva&&r<rva+size)return raw+r-rva;return -1;};
+    const out={thresholds:{german:[],french:[],british:[],american:[]},good:0,poor:0};
+    for(const [va,op,what,rank] of PLACES){const o=at(va);if(o<0||o+op.length+4>b.length)return null;for(let i=0;i<op.length;i++)if(b[o+i]!==op[i])return null;
+      const v=dv.getFloat32(o+op.length,true);if(!isFinite(v)||Math.abs(v)<1||Math.abs(v)>1e6)return null;
+      if(what==='good'||what==='poor')out[what]=v;else out.thresholds[what][rank]=v;}
+    if(!(out.good>0&&out.poor<0))return null;
+    for(const n of NATIONS){const t=out.thresholds[n];for(let i=0;i<t.length;i++)if(!(t[i]>0)||(i&&t[i]<=t[i-1]))return null;}
+    return out;}catch(e){return null;}}
+/* the kill points in the player's own acpoints.dat: the row for pilots of equal skill, or null */
+function fromAcpoints(b){try{if(!b||b.length<124)return null;const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),count=dv.getUint16(20,true),size=dv.getUint16(22,true);
+    if(size!==24||b.length<100+count*size)return null;
+    for(let r=0;r<count;r++){const o=100+r*size;if(dv.getInt32(o,true)!==0)continue;const row=[0,1,2,3,4].map(c=>dv.getFloat32(o+4+4*c,true));
+      return row.every((v,i)=>isFinite(v)&&v>0&&v<1e5&&(!i||v>=row[i-1]))?row:null;}
+    return null;}catch(e){return null;}}
+function figures(program,acpoints){const g=fromProgram(program),k=fromAcpoints(acpoints);
+  return {thresholds:g?g.thresholds:OWN.thresholds,good:g?g.good:OWN.good,poor:g?g.poor:OWN.poor,kill:k||OWN.kill,from:{ranks:g?'game':'ours',kills:k?'game':'ours'}};}
+const FIG=W=>W&&W.figures||figures(null,null),thresholds=W=>FIG(W).thresholds;
 /* medals by victories: ours, fitted to the aces' own awards in PILOTS.DAT and the help file's account of the German
    orders (FORMATS.md). [medal, victories, from (day) or 0, to (day) or 0] in the order they are looked at */
 const D=(y,m,d)=>C.day(y,m,d);
@@ -49,6 +89,7 @@ function world(o){const W={squadrons:o.squadrons||[],offensives:o.offensives||[]
   (o.marks||[]).forEach((list,k)=>{for(const m of list||[])if(m.kindNo===0)W.aero.set(m.id,{map:k,name:m.name,side:m.side,id:m.id});});
   const get=n=>{try{return W.shell(n);}catch(e){return null;}};
   const pr=get('planrstr.dat');if(pr)W.strings=C.strings(pr);const ab=get('abrevstr.dat');if(ab)W.abbr=C.strings(ab);
+  W.figures=figures(o.program||null,get('acpoints.dat'));
   W.text=n=>{const b=get(n);return b?text(b):null;};
   W.sq=new Map(W.squadrons.map(s=>[s.id,s]));
   return W;}
@@ -74,7 +115,7 @@ function create(W,o){const born=NATIONS.includes(o.nation)?o.nation:'british',da
   let sq=o.squadron!=null?W.sq.get(o.squadron):null;
   if(born==='american'&&nation==='french')sq=W.squadrons.find(s=>/lafayette/i.test(s.name))||sq;
   const list=squadrons(W,nation,day);if(!sq||!list.some(x=>x.id===sq.id))sq=list.length?W.sq.get(list[0].id):null;
-  const top=THRESHOLDS[nation].length;
+  const top=thresholds(W)[nation].length;
   const p={v:1,first:String(o.first||'').trim().slice(0,21),surname:String(o.surname||'').trim().slice(0,26)||'Smith',born,nation,side:SIDE(nation),
     rank:Math.max(0,Math.min(top,o.rank|0)),squadron:sq?sq.id:null,enlisted:day,day,missions:0,points:0,rep:0,
     victories:[],medals:[],status:'active',until:0,wounds:0,log:[],pending:null,offer:null,next:null,seed:(o.seed|0)||1+Math.floor(day%9973)};
@@ -89,7 +130,7 @@ function log(p,s){p.log.push({day:p.day,text:s});if(p.log.length>80)p.log.splice
 function next(W,p,rnd){rnd=rnd||Math.random;if(p.status!=='active')return null;const sq=W.sq.get(p.squadron);if(!sq)return null;
   const a=baseOf(W,sq,p.day);const planes=planesOf(W,sq,p.day);if(!a||!planes.length)return null;
   /* the lowest ranks fly the squadron's older machines, the highest its newest (the game's help, Tutorial 4) */
-  const top=(THRESHOLDS[p.nation]||THRESHOLDS.british).length,plane=planes.length===1?planes[0]:p.rank===0?planes[0]:p.rank>=top-1?planes[planes.length-1]:planes[Math.floor(rnd()*planes.length)];
+  const TH=thresholds(W),top=(TH[p.nation]||TH.british).length,plane=planes.length===1?planes[0]:p.rank===0?planes[0]:p.rank>=top-1?planes[planes.length-1]:planes[Math.floor(rnd()*planes.length)];
   const off=W.offensives.find(o=>o.map===a.map&&o.from<=p.day&&p.day<=o.to)||null,ours=off&&SIDE(off.nation)===p.side;
   const w={patrol:35,intercept:20,escort:15,balloon:15,ground:12};if(off){if(ours){w.ground*=2.5;w.escort*=1.5;w.balloon*=1.5;}else{w.intercept*=2;w.patrol*=1.3;}}
   let r=rnd()*Object.values(w).reduce((s,x)=>s+x,0),kind='patrol';for(const [k,x] of Object.entries(w)){if(r<x){kind=k;break;}r-=x;}
@@ -97,19 +138,20 @@ function next(W,p,rnd){rnd=rnd||Math.random;if(p.status!=='active')return null;c
   return {day:p.day,map:a.map,squadron:sq.id,squadronName:sqName(sq),aerodrome:a.id,aerodromeName:a.name,plane,kind,target,offensive:off?{nation:off.nation,ours:!!ours}:null};}
 
 /* ---------- after a mission ---------- */
-/* points for one mission: our reading of Baron.exe's (0x46ab60): 100 for each step of the result (failed -1, ineffective 0,
-   successful 1, excellent 2: debrfstr.dat 400 to 403) and each kill by the enemy's quality (acpoints.dat) */
+/* points for one mission, our own simple rule in place of the program's sum over the mission's events (0x46ab60): 100 (our
+   figure) for each step of the result (failed -1, ineffective 0, successful 1, excellent 2: debrfstr.dat 400 to 403)
+   and each kill by the enemy's quality (the figures in use: the player's acpoints.dat, or ours) */
 function result(grade){return grade>=7?2:grade>=5?1:grade>=3?0:-1;}
-function points(outcome){const q=Math.max(0,Math.min(4,outcome.quality==null?2:outcome.quality|0));let s=100*result(outcome.grade|0);
-  (outcome.kills||[]).forEach((k,i)=>{s+=KILL_POINTS[i<(outcome.aceKills|0)?4:q];});return s;}
-function promote(p){const t=THRESHOLDS[p.nation]||THRESHOLDS.british;if(p.rank>=t.length)return false;if(p.points<t[p.rank])return false;p.points-=t[p.rank];p.rank++;return true;}
+function points(W,outcome){const K=FIG(W).kill,q=Math.max(0,Math.min(4,outcome.quality==null?2:outcome.quality|0));let s=100*result(outcome.grade|0);
+  (outcome.kills||[]).forEach((k,i)=>{s+=K[i<(outcome.aceKills|0)?4:q];});return s;}
+function promote(W,p){const TH=thresholds(W),t=TH[p.nation]||TH.british;if(p.rank>=t.length)return false;if(p.points<t[p.rank])return false;p.points-=t[p.rank];p.rank++;return true;}
 function medalsDue(p){const out=[],n=p.victories.length,have=new Set(p.medals.map(m=>m.medal));
   for(const [m,v,from,to] of MEDAL_RULES[p.nation]||[]){if(have.has(m)||n<v||(from&&p.day<from)||(to&&p.day>=to))continue;out.push(m);have.add(m);}
   if(p.born==='american'&&p.nation==='french'&&n>=5&&!have.has(5))out.push(5);   /* Americans with the French came home with the D.S.C. too (Lufbery, Thaw) */
   return out;}
 function debrief(W,p,o,rnd){rnd=rnd||Math.random;const ev=[],say=(kind,t,x)=>{const e=Object.assign({kind,text:t,day:p.day},x||{});ev.push(e);log(p,t);return e;};
   if(p.status!=='active')return ev;const sq0=W.sq.get(p.squadron);
-  p.missions++;const got=points(o);p.points+=got;p.rep+=got;
+  p.missions++;const got=points(W,o);p.points+=got;p.rep+=got;
   for(const k of o.kills||[]){p.victories.push({day:p.day,plane:k});}
   if((o.kills||[]).length)say('victory',(o.kills.length===1?'One victory':o.kills.length+' victories')+' confirmed: '+p.victories.length+' in all.');
   say('points','Mission '+p.missions+': '+(got>=0?'+':'')+Math.round(got)+' points.',{points:got});
@@ -125,8 +167,8 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;const ev=[],say=(kind,t,x)=>{co
       else say('unhurt',hard?'Shot down over our lines, and walked away.':'Crashed, and walked away.');}}
   else if((o.hurt||0)>.5&&rnd()<o.hurt-.3){hosp=7+Math.floor(rnd()*30);p.wounds++;say('wounded','Hit in the fight; sent to a field hospital to mend.');}
   if(p.status!=='active'){p.next=null;return ev;}
-  /* promotion (Baron.exe) and medals */
-  if(promote(p))say('promotion','Promoted to '+ranks(W,p.nation)[p.rank]+'.',{rank:p.rank,letter:'disprom'+(1+Math.floor(rnd()*3))+'.txt'});
+  /* promotion (the figures in use) and medals */
+  if(promote(W,p))say('promotion','Promoted to '+ranks(W,p.nation)[p.rank]+'.',{rank:p.rank,letter:'disprom'+(1+Math.floor(rnd()*3))+'.txt'});
   for(const m of medalsDue(p)){p.medals.push({day:p.day,medal:m});say('medal','Awarded the '+medalName(W,m)+'.',{medal:m,letter:'medal'+String(m).padStart(2,'0')+'.txt'});}
   /* the date: the next day the squadron flies, one to three days on (ours), or back from hospital */
   const before=p.day;p.day+=hosp?hosp:1+Math.floor(rnd()*3);if(hosp)say('back','Back with the squadron on '+C.dateText(p.day)+'.');
@@ -135,9 +177,9 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;const ev=[],say=(kind,t,x)=>{co
   if(p.pending){const to=W.sq.get(p.pending.to),open=to&&baseOf(W,to,p.day)&&planesOf(W,to,p.day).length;const d=to?to.qualityNo-(sq0?sq0.qualityNo:2):0;
     if(open&&rnd()<Math.max(.15,.85-.25*Math.max(0,d))){p.offer={to:to.id,why:'asked'};say('transfer-ok','Transfer to '+sqName(to)+' approved.',{to:to.id});}
     else say('transfer-no','Transfer to '+sqName(to)+' denied.');p.pending=null;}
-  /* the squadron's record (sqdisp.dat 50 and 60: HQ moves a pilot for an exemplary or a poor record): our figures, 1,000 and -600 as Baron.exe's */
-  if(!p.offer&&p.rep>1000&&rnd()<.5){const b=better(W,p,1);if(b){p.offer={to:b.id,why:'record'};p.rep=0;say('transfer-offer','Your record has been noticed: HQ offers you a place in '+sqName(b)+'.',{to:b.id});}}
-  if(p.rep<-600&&rnd()<.5){const b=better(W,p,-1);if(b){moveTo(p,b.id);p.rep=0;say('transfer-poor','Your results have disappointed HQ. You are posted to '+sqName(b)+'.',{to:b.id,letter:'distran'+(1+Math.floor(rnd()*2))+'.txt'});}}
+  /* the squadron's record (sqdisp.dat 50 and 60: HQ moves a pilot for an exemplary or a poor record): by the figures in use, with our own throw of one in two */
+  if(!p.offer&&p.rep>FIG(W).good&&rnd()<.5){const b=better(W,p,1);if(b){p.offer={to:b.id,why:'record'};p.rep=0;say('transfer-offer','Your record has been noticed: HQ offers you a place in '+sqName(b)+'.',{to:b.id});}}
+  if(p.rep<FIG(W).poor&&rnd()<.5){const b=better(W,p,-1);if(b){moveTo(p,b.id);p.rep=0;say('transfer-poor','Your results have disappointed HQ. You are posted to '+sqName(b)+'.',{to:b.id,letter:'distran'+(1+Math.floor(rnd()*2))+'.txt'});}}
   /* the squadron itself: a move, new planes, or gone from the front (sqdisp.dat 10, 11, 21, 70, 80) */
   const sq=W.sq.get(p.squadron);if(sq){const a0=baseOf(W,sq,before),a1=baseOf(W,sq,p.day),pl0=planesOf(W,sq,before),pl1=planesOf(W,sq,p.day);
     if(!a1||!pl1.length){const b=better(W,p,0);if(b){moveTo(p,b.id);say('transfer-gone',sqName(sq)+' is no longer on the front. HQ transfers you to '+sqName(b)+', a squadron of the same standing.',{to:b.id});}}
@@ -156,6 +198,6 @@ function decline(p){if(!p.offer)return false;p.offer=null;log(p,'Declined the tr
 function letter(W,p,e){if(!e||!e.letter)return null;const t=W.text(e.letter);if(!t)return null;const date=C.dateText(e.day),sq=sqName(W.sq.get(p.squadron));
   if(/^medal/.test(e.letter)){return t.replace('%s %s',ranks(W,p.nation)[p.rank]+' '+p.name).replace(/%s/g,date).trim();}
   const vals=[date,abbr(W,p.nation,p.rank),p.name,sq,ranks(W,p.nation)[p.rank]];let i=0;return t.replace(/%s/g,()=>vals[i++]||'').trim();}
-const api={NATIONS,THRESHOLDS,KILL_POINTS,MEDAL_RULES,world,ranks,abbr,medalName,sqName,squadrons,enlistDates,service,create,next,debrief,points,promote,medalsDue,requestTransfer,accept,decline,letter,baseOf,planesOf,LAFAYETTE_UNTIL,WAR_END};
+const api={NATIONS,OWN,figures,thresholds,MEDAL_RULES,world,ranks,abbr,medalName,sqName,squadrons,enlistDates,service,create,next,debrief,points,promote,medalsDue,requestTransfer,accept,decline,letter,baseOf,planesOf,LAFAYETTE_UNTIL,WAR_END};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareer=api;
 })(typeof window!=='undefined'?window:globalThis);

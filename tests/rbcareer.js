@@ -18,16 +18,41 @@ const store=()=>Sv.open({game:'redbaron3d-career',id:'test',version:1,storage:Sv
    sq(5,'Esc Lafayette','french',3,[{aero:21,day:d(1915,8,1)}],[{plane:24,from:d(1916,1,1),to:d(1918,12,1)}]),
    sq(6,'94th Aero','american',4,[{aero:22,day:d(1918,3,1)}],[{plane:27,from:d(1918,3,1),to:d(1918,12,1)}])];
  const marks=[[10,'german'],[11,'german'],[12,'german'],[20,'allied'],[21,'allied'],[22,'allied']].map(([id,side])=>({id,kindNo:0,kind:'aerodrome',side,name:'Field '+id,lat:0,lon:0}));
- const W=K.world({squadrons:S,marks:[marks],offensives:[{map:0,from:d(1917,4,9),to:d(1917,5,16),nation:'british'}]});
+ /* the figures a career goes by are read from the player's own program and acpoints.dat, never kept in the repository. Here a
+    stand-in program and table with MADE-UP figures: the instructions where the career looks, and nothing else of any game */
+ const MADE={german:[1100,2300,4700,9500],french:[700,1500,3100,6300],british:[900,1900,3900],american:[1300,2700,5500],good:1400,poor:-700,kill:[30,50,70,90,110]};
+ const PLACES=[[0x4e653b,1,'german',0],[0x4e6559,1,'german',1],[0x4e6577,1,'german',2],[0x4e6595,1,'german',3],[0x4e65c0,1,'french',0],[0x4e65de,1,'french',1],[0x4e65fc,1,'french',2],[0x4e661a,1,'french',3],
+   [0x4e6650,1,'british',0],[0x4e666e,1,'british',1],[0x4e6685,1,'british',2],[0x4e66b1,1,'american',0],[0x4e66c8,1,'american',1],[0x4e66df,1,'american',2],[0x46a614,2,'good'],[0x46a5c7,2,'poor']];
+ const program=(()=>{const b=new Uint8Array(0x400+0xe6000),v=new DataView(b.buffer),pe=0x80,sec=pe+24+224;b[0]=0x4d;b[1]=0x5a;v.setUint32(0x3c,pe,true);v.setUint32(pe,0x4550,true);
+   v.setUint16(pe+6,1,true);v.setUint16(pe+20,224,true);v.setUint32(pe+52,0x400000,true);v.setUint32(sec+12,0x1000,true);v.setUint32(sec+16,0xe6000,true);v.setUint32(sec+20,0x400,true);
+   for(const [va,n,what,rank] of PLACES){const o=va-0x400000-0x1000+0x400;if(n===1)b[o]=0x3d;else{b[o]=0x81;b[o+1]=0xf9;}v.setFloat32(o+n,rank==null?MADE[what]:MADE[what][rank],true);}return b;})();
+ const acpoints=(()=>{const b=new Uint8Array(100+11*24),v=new DataView(b.buffer);v.setUint16(20,11,true);v.setUint16(22,24,true);
+   for(let r=0;r<11;r++){v.setInt32(100+r*24,r-5,true);MADE.kill.forEach((x,c)=>v.setFloat32(104+r*24+4*c,x+(r-5)*(c+1),true));}return b;})();
+ const FG=K.figures(program,acpoints),FO=K.figures(null,null),at=va=>va-0x400000-0x1000+0x400;
+ check(FG.from.ranks==='game'&&FG.from.kills==='game'&&same(FG.thresholds,{german:MADE.german,french:MADE.french,british:MADE.british,american:MADE.american})&&FG.good===MADE.good&&FG.poor===MADE.poor&&same(FG.kill,MADE.kill),'the career\'s figures are read from the player\'s program and acpoints.dat (the row for equal skill)');
+ check(FO.from.ranks==='ours'&&FO.from.kills==='ours'&&same(FO.thresholds,K.OWN.thresholds)&&['german','french','british','american'].every(n=>FO.thresholds[n].length===4&&FO.thresholds[n].every((x,i)=>x===1500*(i+1)))&&FO.good===K.OWN.good&&FO.poor===K.OWN.poor&&same(FO.kill,K.OWN.kill),'with neither to hand the figures are our own: 1,500 more for each rank, in every service');
+ {const other=program.slice();other[at(0x4e6577)]=0x90;const wrong=program.slice();new DataView(wrong.buffer).setFloat32(at(0x4e65de)+1,5,true);const neg=program.slice();new DataView(neg.buffer).setFloat32(at(0x46a5c7)+2,300,true);
+  check([other,wrong,neg,program.slice(0,5000),new Uint8Array(40),acpoints].every(b=>K.figures(b,null).from.ranks==='ours')&&K.figures(null,acpoints.slice(0,150)).from.kills==='ours'&&K.figures(null,program).from.kills==='ours','another release, a changed program or a cut-off table is not read: our own figures stand in');
+  const src=fs.readFileSync(path.join(__dirname,'../redbaron/rbcareer.js'),'utf8').replace(/\/\*[\s\S]*?\*\//g,''),own=new Set([1500,3000,4500,6000,40,60,80,100,120,1200,500]),layout=new Set([124,400,1100]);   /* a table's least size, and the numbers of the rank and medal strings */
+  const big=(src.match(/\b\d{3,6}(\.\d+)?\b/g)||[]).map(Number).filter(x=>x>=100&&x<100000&&!own.has(x)&&!layout.has(x)&&!(x>=1914&&x<=1918)&&x!==9973);
+  check(big.length===0,'the career\'s code holds no figure in the hundreds or thousands but our own, the files\' layout and the war\'s years '+JSON.stringify(big));}
+ const W=K.world({squadrons:S,marks:[marks],offensives:[{map:0,from:d(1917,4,9),to:d(1917,5,16),nation:'british'}],program,shell:n=>n==='acpoints.dat'?acpoints:null});
+ const W0=K.world({squadrons:S,marks:[marks],offensives:[]});
  check(K.enlistDates().length===35&&K.enlistDates()[0]===d(1916,1,1)&&K.enlistDates()[34]===d(1918,11,1),'enlistment on the first of each month, January 1916 to November 1918 (the game\'s help)');
  check(K.ranks(W,'german')[2]==='Leutnant'&&K.ranks(W,'british')[3]==='Major'&&K.medalName(W,11)==='Orden Pour le Merite','the ranks and medals have names, ours where the files are not given');
  const p=K.create(W,{first:'Hans',surname:'Test',nation:'german',day:d(1917,3,1),squadron:1});
  check(p.squadron===1&&p.rank===0&&p.side==='german'&&Sv.notPlain(p).length===0,'a new pilot is posted to the squadron chosen, at the lowest rank, and is plain data for the save');
- /* promotion by the game's own points (Baron.exe 0x4e6490) */
- const q=JSON.parse(JSON.stringify(p));q.points=999;check(!K.promote(q)&&q.rank===0,'999 points do not make an Unteroffizier a Feldwebel');
- q.points=1100;check(K.promote(q)&&q.rank===1&&q.points===100,'1,000 do, and are taken off his points');q.points=99999;K.promote(q);check(q.rank===2,'only one rank at a time');
- const b=K.create(W,{surname:'Brit',nation:'british',day:d(1917,5,1),squadron:4,rank:3});b.points=1e6;check(!K.promote(b)&&b.rank===3,'a British Major is not promoted again');
- check(K.points({grade:7,kills:[6,6],quality:2})===340&&K.points({grade:2,kills:[]})===-100&&K.points({grade:5,kills:[6],quality:4,aceKills:1})===205,'mission points: 100 a step of the result, each kill by the enemy\'s quality (acpoints.dat)');
+ /* promotion by the points in use (here the stand-in program's made-up ones) */
+ const q=JSON.parse(JSON.stringify(p));q.points=MADE.german[0]-1;check(!K.promote(W,q)&&q.rank===0,'one point short does not make an Unteroffizier a Feldwebel');
+ q.points=MADE.german[0]+100;check(K.promote(W,q)&&q.rank===1&&q.points===100,'the rank\'s points do, and are taken off his points');q.points=99999;K.promote(W,q);check(q.rank===2,'only one rank at a time');
+ const b=K.create(W,{surname:'Brit',nation:'british',day:d(1917,5,1),squadron:4,rank:3});b.points=1e6;check(!K.promote(W,b)&&b.rank===3,'a service whose program has three figures does not promote past its fourth rank');
+ const b0=K.create(W0,{surname:'Brit',nation:'british',day:d(1917,5,1),squadron:4,rank:3});b0.points=5999;const no=K.promote(W0,b0);b0.points=6000;check(!no&&K.promote(W0,b0)&&b0.rank===4&&b0.points===0,'by our own figures every service reaches its highest rank, the last step at 6,000');
+ check(K.points(W,{grade:7,kills:[6,6],quality:2})===340&&K.points(W,{grade:2,kills:[]})===-100&&K.points(W,{grade:5,kills:[6],quality:4,aceKills:1})===210&&K.points(W0,{grade:7,kills:[6,6],quality:2})===360,'mission points: our 100 a step of the result, each kill by the enemy\'s quality (the table in use, or ours)');
+ /* a record that moves a pilot: by the figures in use */
+ {const offered=(Wd,rep)=>{for(let s=1;s<30;s++){const x=K.create(Wd,{surname:'Rec',nation:'german',day:d(1917,6,10),squadron:1});x.rep=rep;K.debrief(Wd,x,{grade:3,kills:[]},seeded(s));if(x.offer&&x.offer.why==='record')return true;}return false;};
+  const posted=(Wd,rep)=>{for(let s=1;s<30;s++){const x=K.create(Wd,{surname:'Rec',nation:'german',day:d(1917,3,20),squadron:1});x.rep=rep;if(K.debrief(Wd,x,{grade:3,kills:[]},seeded(s)).some(e=>e.kind==='transfer-poor'))return true;}return false;};
+  check(offered(W,MADE.good+50)&&!offered(W,MADE.good-50)&&offered(W0,K.OWN.good+50)&&!offered(W0,K.OWN.good-50),'a record over the figure in use brings an offer from a better squadron, one under it does not');
+  check(posted(W,MADE.poor-50)&&!posted(W,MADE.poor+50)&&posted(W0,K.OWN.poor-50)&&!posted(W0,K.OWN.poor+50),'and one under the low figure a posting to a poorer squadron');}
  /* medals by victories (ours, fitted to PILOTS.DAT and the help's account) */
  const m=JSON.parse(JSON.stringify(p));m.victories=[{day:0,plane:29}];check(same(K.medalsDue(m),[14]),'one victory: the Iron Cross, Second Class');
  m.victories.length=8;m.victories.fill({day:0,plane:29});m.day=d(1916,6,1);check(K.medalsDue(m).includes(11),'eight victories in mid-1916 earn the Pour le Merite');m.day=d(1917,6,1);check(!K.medalsDue(m).includes(11)&&!K.medalsDue(m).includes(12),'in 1917 eight earn neither it nor the Hohenzollern');m.victories.length=10;m.victories.fill({day:0,plane:29});check(K.medalsDue(m).includes(12)&&!K.medalsDue(m).includes(11),'ten earn the Hohenzollern, not yet the Pour le Merite');
@@ -66,7 +91,12 @@ else (async()=>{const R=require('../redbaron/rbfiles.js'),T=require('../redbaron
  const Df=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(Df('rb.vol')),sh=R.vol(Df('rbshell.vol'));
  const data=await Mi.load(async n=>{const f={'SQUADRON.DAT':'squadron.dat','PILOTS.DAT':'Pilots.dat','OBJDAT.DAT':'OBJDAT.DAT','RBSHELL.VOL':'rbshell.vol'}[n];return f&&fs.existsSync(path.join(dir,f))?new Uint8Array(Df(f)):null;},rb);
  const marks=[0,1,2,3].map(k=>R.landmarks(rb.get('lndmrks'+k+'.dat')));
- const W=K.world({squadrons:data.squadrons,marks,offensives:data.offensives,pilots:data.pilots,shell:n=>sh.has(n)?sh.get(n):null,has:id=>rb.has('03'+id.toString(16).padStart(2,'0')+'8000.dts')});
+ const exe=['Baron.exe','BARON.EXE','baron.exe'].map(n=>path.join(dir,'..',n)).find(f=>fs.existsSync(f)),program=exe?new Uint8Array(fs.readFileSync(exe)):null;
+ const W=K.world({squadrons:data.squadrons,marks,offensives:data.offensives,pilots:data.pilots,program,shell:n=>sh.has(n)?sh.get(n):null,has:id=>rb.has('03'+id.toString(16).padStart(2,'0')+'8000.dts')});
+ {const f=W.figures,t=f.thresholds,up=a=>a.every((x,i)=>x>0&&(!i||x>a[i-1]));
+  check(f.from.kills==='game'&&f.kill.length===5&&up(f.kill.map((x,i)=>x+i)),'the kill points are the player\'s own acpoints.dat\'s');
+  if(program)check(f.from.ranks==='game'&&t.german.length===4&&t.french.length===4&&t.british.length===3&&t.american.length===3&&Object.values(t).every(up)&&f.good>0&&f.poor<0,'the promotion points and the two records are the player\'s own program\'s (four steps German and French, three British and American)');
+  else console.log('(no Baron.exe beside the Data folder: the career goes by our own promotion points)');}
  check(K.ranks(W,'german')[4]==='Hauptmann'&&K.ranks(W,'french')[2]==='Sous Lieutenant'&&K.abbr(W,'british',0)==='2Lt'&&K.medalName(W,13)==='Eisernes Kreuz I Klasse','the ranks and medals by the game\'s own names (planrstr.dat, abrevstr.dat)');
  const j11=data.squadrons.find(s=>s.name==='Jasta 11'),laf=data.squadrons.find(s=>/lafayette/i.test(s.name));
  const list=K.squadrons(W,'german',C.day(1917,4,1));check(list.length>15&&list.some(s=>s.id===j11.id&&s.planes.includes(6)),'on 1 April 1917 '+list.length+' German fighter squadrons are at the front, Jasta 11 with the Albatros D.III');
