@@ -183,7 +183,7 @@ function create(cfg){const R=cfg.rules,rnd=cfg.rnd||Math.random,started=[],count
     if(st!==t.gunState){if(t.gun){B.stop(t.gun);t.gun=null;}t.gunState=st;if(st&&G[st]){t.gun=B.make(G[st],{loop:true,follow:e.p,event:'gun_'+st});if(t.gun)B.play(t.gun);}}}
   function hits(e,t){if(e.hp<t.hp&&now-t.lastHit>=num(O.hit_gap,0)){t.lastHit=now;ev('bullet_strike',{at:e.p.pos});}t.hp=e.hp;}
   /* shot down and burning, then into the ground */
-  function fall(e,t){const p=e.p,burning=!!(e.dead&&e.falling);
+  function fall(e,t){const p=e.p,burning=!!(e.dead&&e.falling)||!!(e.fx&&e.fx.fire&&!e.dead&&!p.crashed);   /* falling in flames, or on fire still flying (damage by part, flight/damage.js) */
     if(burning&&!t.fire)t.fire=ev('plane_burning',{follow:p,volume:num(R.fire.volume,1)});else if(!burning&&t.fire){B.stop(t.fire);t.fire=null;}
     const down=!!(e.dead&&!e.falling)||!!p.crashed;if(down&&!t.down){ev('explosion',{at:p.pos});for(const s of [t.run,t.cut,t.gun,t.roll,t.starter])if(s)B.stop(s);if(t.gun){t.gun=null;t.gunState='';}}t.down=down;}
   function ground(e,t){const p=e.p,GR=R.ground,on=!!p.onGround&&!p.crashed&&!e.dead,mph=num(p.speed,0)/MPH;

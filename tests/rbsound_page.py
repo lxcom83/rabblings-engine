@@ -66,7 +66,7 @@ def run(b,name,phone):
     pg.evaluate("rb.fight.hit(rb.fight.planes[1],rb.fight.planes[0],2)");pg.wait_for_timeout(300);h=pg.evaluate(H)
     check(not any(s['file']=='80220000.wav' for s in h['started']),name+': a round striking an enemy a mile off is beyond the strike\'s range, and no voice is spent on it')
     pg.evaluate("(()=>{const f=rb.fight.planes[1];f.p.pos.copy(rb.me.pos);f.p.pos.z-=40;rb.fight.hit(f,rb.fight.planes[0],1);})()");pg.wait_for_timeout(200)
-    pg.evaluate("rb.fight.hit(rb.fight.planes[1],rb.fight.planes[0],99)");pg.wait_for_timeout(500);h=pg.evaluate(H)
+    pg.evaluate("(()=>{const f=rb.fight.planes[1];for(let i=0;i<40&&!f.dead;i++)rb.fight.hit(f,rb.fight.planes[0],99);})()");pg.wait_for_timeout(500);h=pg.evaluate(H)   # planes are made of parts now: hit until it is shot down
     check(h['counts'].get('plane_burning',0)>=1 and any(s['file']=='80360000.wav' for s in h['started']),name+': shot down close by, the fire is carried by the falling plane')
     check(any(s['file']=='80220000.wav' for s in h['started']),name+': and a strike close by was played from the game\'s own file')
     # sound off and on (the button, and M)
