@@ -1,0 +1,4 @@
+# A tiny test mod for Earth Defence: one craft tweak, one new UFO on one of our models with new stats.
+id: "test-gleaner"
+name: "Gleaner test mod"
+version: "1"

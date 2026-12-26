@@ -1,0 +1,388 @@
+# Earth Defence: our own default ruleset (rabblings-ruleset/1). Every craft, UFO and number here is our own.
+# The fields are laid out in docs/RULESET-FORMAT.md; mods are laid over this file (docs/EDEFENCE-MODDING.md).
+# Units: metres, kilograms, km/h, m/s for a climb, km on the globe, metres for weapons in the air,
+# seconds in the air, hours on the globe, minutes of fuel.
+format: "rabblings-ruleset/1"
+id: "earth-defence"
+name: "Earth Defence"
+
+game:
+  startYear: 1999
+  startMonth: 3
+  startDay: 1
+  startHour: 9
+  seed: 1999
+  engageRange: 30        # km: how near an interceptor must come on the globe to engage
+  detectEvery: 30        # minutes between radar sweeps
+  nearBase: 0.35         # share of missions sent to the region nearest the player's base
+  escapePenalty: 0.5     # a UFO seen on radar that gets away costs this share of its score
+  lossPenalty: 1         # a craft lost costs its cost times this, in score
+  ratings:
+    - at: -1000000
+      name: "Poor"
+    - at: 0
+      name: "Fair"
+    - at: 150
+      name: "Good"
+    - at: 400
+      name: "Excellent"
+
+crafts:
+  - id: kestrel
+    name: "ED-2 Kestrel"
+    short: "Kestrel"
+    role: interceptor
+    about: "Twin-engine all-weather interceptor. Fast to the fight, quick in it, short of fuel."
+    model: "ed-kestrel"
+    span: 12.6
+    length: 18.7
+    mass: 19800
+    wingArea: 52
+    topSpeed: 1450         # km/h near the ground, in the fight
+    transitSpeed: 2650     # km/h high up, flying out on the globe
+    climb: 240
+    ceiling: 17000
+    turn: 1.15
+    roll: 1.5
+    yaw: 1
+    gLimit: 9
+    fuel: 75
+    range: 2800
+    hardpoints: 4
+    loadout:
+      cannon: "cannon-27"
+      hardpoints: ["skylark", "skylark", "longbow", "longbow"]
+    hp: 60
+    armour: 2
+    radar: 45
+    cost: 45
+    repair: 15             # per cent mended an hour
+    eye: [0, 0.95, -5.2]
+    gear: 1.9
+  - id: heron
+    name: "ED-7 Heron"
+    short: "Heron"
+    role: transport
+    about: "Tilt-rotor transport for a recovery team of fourteen. Slow, sturdy, takes off anywhere."
+    model: "ed-heron"
+    span: 21.8             # across the rotors
+    length: 20.5
+    mass: 23500
+    topSpeed: 560
+    transitSpeed: 560
+    climb: 12
+    ceiling: 7600
+    turn: 0.7
+    roll: 0.6
+    gLimit: 3
+    fuel: 240
+    range: 3200
+    hardpoints: 0
+    seats: 14
+    hp: 70
+    armour: 3
+    radar: 15
+    cost: 60
+    eye: [0, 1.6, -7.5]
+    gear: 2.2
+
+craftWeapons:
+  - id: cannon-27
+    name: "27 mm cannon"
+    kind: cannon
+    rate: 1700             # rounds a minute
+    damage: 4              # a round
+    speed: 1050            # m/s
+    range: 1800
+    ammo: 180
+    reload: 1
+    guns: [0.85]           # metres right of the middle
+    look:
+      colour: "#ffd27a"
+  - id: skylark
+    name: "Skylark"
+    about: "Short-range heat-seeker: locks quickly, turns hard."
+    kind: missile
+    guided: true
+    damage: 40
+    speed: 820
+    range: 5000
+    minRange: 300
+    lock: 1.5
+    seeker: 30
+    turn: 30
+    ammo: 1
+    reload: 2
+    look:
+      colour: "#ffffff"
+  - id: longbow
+    name: "Longbow"
+    about: "Long-range radar missile: slow to lock, heavy warhead."
+    kind: missile
+    guided: true
+    damage: 70
+    speed: 1100
+    range: 14000
+    minRange: 900
+    lock: 3.5
+    seeker: 18
+    turn: 14
+    ammo: 1
+    reload: 3
+    look:
+      colour: "#e8f0ff"
+  - id: hail-pod
+    name: "Hail rockets"
+    about: "Unguided rockets, nineteen to a pod."
+    kind: rocket
+    guided: false
+    rate: 400
+    damage: 12
+    speed: 700
+    range: 2500
+    ammo: 19
+    reload: 1
+    look:
+      colour: "#ffcf9a"
+
+ufoWeapons:
+  - id: pulse
+    name: "Pulse emitter"
+    damage: 4
+    rate: 48               # shots a minute
+    range: 1400
+    speed: 1300
+    accuracy: 0.55
+    look:
+      colour: "#7dffd8"
+      size: 3
+  - id: lance
+    name: "Lance projector"
+    damage: 10
+    rate: 24
+    range: 2600
+    speed: 1800
+    accuracy: 0.65
+    burst: 2
+    look:
+      colour: "#ff7de0"
+      size: 5
+  - id: hammer
+    name: "Hammer cannon"
+    damage: 22
+    rate: 10
+    range: 3500
+    speed: 1100
+    accuracy: 0.5
+    burst: 3
+    look:
+      colour: "#ffb35a"
+      size: 8
+
+ufos:
+  - id: mote
+    name: "Mote"
+    about: "A small lens-shaped scout. Quick, unarmed, runs at the first hit."
+    size: small
+    model: "ufo-mote"
+    wreck: "ufo-mote-wreck"
+    hp: 40
+    armour: 1
+    speed: 2300
+    combatSpeed: 1000
+    escapeSpeed: 3600
+    agility: 1.4
+    altitude: [800, 4000]
+    weapons: []
+    behaviour:
+      kind: scout
+      fleeAt: 0.75
+      fleeAfter: 70
+      evade: 0.8
+    downed: crash
+    stealth: 0.3
+    score: 60
+    crew: 2
+  - id: warden
+    name: "Warden"
+    about: "A medium double saucer with three pods. Fights when pressed."
+    size: medium
+    model: "ufo-warden"
+    wreck: "ufo-warden-wreck"
+    hp: 130
+    armour: 3
+    speed: 1900
+    combatSpeed: 850
+    escapeSpeed: 2900
+    agility: 1
+    altitude: [600, 3000]
+    weapons: ["pulse"]
+    behaviour:
+      kind: harvester
+      fleeAt: 0.45
+      aggression: 0.5
+    downed: crash
+    stealth: 0.15
+    score: 140
+    crew: 6
+  - id: harrow
+    name: "Harrow"
+    about: "A large ringed hull that carries what the others gather. Slow, well armed."
+    size: large
+    model: "ufo-harrow"
+    wreck: "ufo-harrow-wreck"
+    hp: 320
+    armour: 5
+    speed: 1500
+    combatSpeed: 650
+    escapeSpeed: 2200
+    agility: 0.55
+    altitude: [1200, 5000]
+    weapons: ["pulse", "lance"]
+    behaviour:
+      kind: supply
+      fleeAt: 0.35
+      aggression: 0.4
+    downed: land
+    stealth: 0
+    score: 300
+    crew: 14
+  - id: bastion
+    name: "Bastion"
+    about: "A huge ring ship with a spire. It hunts interceptors."
+    size: huge
+    model: "ufo-bastion"
+    wreck: "ufo-bastion-wreck"
+    hp: 900
+    armour: 9
+    speed: 1300
+    combatSpeed: 560
+    escapeSpeed: 1900
+    agility: 0.35
+    altitude: [2500, 7000]
+    weapons: ["lance", "hammer"]
+    behaviour:
+      kind: attack
+      fleeAt: 0.15
+      aggression: 0.9
+    downed: crash
+    stealth: 0
+    score: 700
+    crew: 40
+
+radars:
+  - id: short-range
+    name: "Short-range radar"
+    range: 1100
+    detect: 0.6
+  - id: long-range
+    name: "Long-range radar"
+    range: 2100
+    detect: 0.4
+
+# Base sites. The player picks one to start from; start: true is the one offered first.
+bases:
+  - id: southern-cross
+    name: "Southern Cross"
+    lat: -33.6
+    lon: 150.7
+    start: true
+    radars: ["long-range", "short-range"]
+    crafts: ["kestrel", "kestrel", "heron"]
+  - id: highland
+    name: "Highland"
+    lat: 57.2
+    lon: -4.4
+    radars: ["long-range", "short-range"]
+    crafts: ["kestrel", "kestrel", "heron"]
+  - id: frontier
+    name: "Frontier"
+    lat: 38.9
+    lon: -104.6
+    radars: ["long-range", "short-range"]
+    crafts: ["kestrel", "kestrel", "heron"]
+  - id: cape
+    name: "Cape"
+    lat: -33.8
+    lon: 19.6
+    radars: ["long-range", "short-range"]
+    crafts: ["kestrel", "kestrel", "heron"]
+  - id: condor
+    name: "Condor"
+    lat: -32.9
+    lon: -70.4
+    radars: ["long-range", "short-range"]
+    crafts: ["kestrel", "kestrel", "heron"]
+  - id: steppe
+    name: "Steppe"
+    lat: 48.2
+    lon: 67.8
+    radars: ["long-range", "short-range"]
+    crafts: ["kestrel", "kestrel", "heron"]
+
+regions:
+  - id: north-america
+    name: "North America"
+    box: [15, 70, -168, -55]
+  - id: south-america
+    name: "South America"
+    box: [-55, 12, -82, -35]
+  - id: europe
+    name: "Europe"
+    box: [36, 70, -10, 40]
+  - id: africa
+    name: "Africa"
+    box: [-34, 34, -17, 51]
+  - id: asia
+    name: "Asia"
+    box: [8, 70, 45, 145]
+  - id: oceania
+    name: "Oceania"
+    box: [-45, 0, 110, 178]
+
+missions:
+  - id: scouting
+    name: "Scouting"
+    about: "Small craft looking us over, anywhere and any time."
+    ufo: mote
+    behaviour: scout
+    perMonth: 10
+    regions: ["all"]
+    duration: 6
+    waypoints: 5
+  - id: survey
+    name: "Survey"
+    ufo: warden
+    behaviour: harvester
+    perMonth: 5
+    regions: ["north-america", "europe", "asia", "oceania", "africa"]
+    duration: 9
+    waypoints: 4
+  - id: raid
+    name: "Raid"
+    ufo: warden
+    behaviour: attack
+    perMonth: 2
+    months: [3, 4, 5, 9, 10, 11]
+    regions: ["all"]
+    duration: 5
+    waypoints: 3
+    from: 0
+  - id: supply-run
+    name: "Supply run"
+    ufo: harrow
+    behaviour: supply
+    perMonth: 2
+    regions: ["south-america", "africa", "oceania", "asia"]
+    duration: 12
+    waypoints: 3
+    from: 1
+  - id: assault
+    name: "Assault"
+    ufo: bastion
+    behaviour: attack
+    perMonth: 1
+    regions: ["all"]
+    duration: 8
+    waypoints: 2
+    from: 2
