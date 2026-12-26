@@ -22,10 +22,10 @@
 (function(root){
 'use strict';
 const FL=root.RabFlyLook||require('../flight/look.js');
-const OPTS=[{k:'ground',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain, drifting cloud shadows and a sea that catches the sun, over the game\'s own map.'},
-            {k:'sky',name:'Sky',c:'Plain',r:'Sun and clouds',why:'A sun, clouds and sunlit aircraft, with haze that thickens to the horizon.'},
-            {k:'planes',name:'Planes',c:'Original',r:'Shaded',why:'Smooth light and a soft sheen on the aircraft, and their shadows below them.'},
-            {k:'effects',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning aircraft trail fire and smoke, damaged engines smoke, the guns flash.'}];
+const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'Fine grain, drifting cloud shadows and a sea that catches the sun, over the game\'s own map.'},
+            {k:'sky',start:'r',name:'Sky',c:'Plain',r:'Sun and clouds',why:'A sun, clouds and sunlit aircraft, with haze that thickens to the horizon.'},
+            {k:'planes',start:'r',name:'Planes',c:'Original',r:'Shaded',why:'Smooth light and a soft sheen on the aircraft, and their shadows below them.'},
+            {k:'effects',start:'r',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning aircraft trail fire and smoke, damaged engines smoke, the guns flash.'}];
 let HOW=null,dirty=true,BTN=null;const label=()=>{if(BTN)BTN.label();};
 const forced=(()=>{try{return new URLSearchParams(root.location.search).get('look');}catch(e){return null;}})();
 if(root.RabOptions&&root.RabOptions.game){HOW=root.RabOptions.game('acesovereurope',OPTS,()=>{dirty=true;label();});if(forced==='r'||forced==='c')HOW.all(forced);}

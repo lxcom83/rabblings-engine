@@ -8,7 +8,7 @@
 function create(cfg){
   const opts=cfg.opts||[],D=cfg.difficulty;
   let set=(()=>{try{const v=JSON.parse(localStorage.getItem(cfg.key)||'null');if(v&&typeof v==='object')return v;}catch(e){}return {};})();
-  for(const o of opts)if(set[o.k]!=='c'&&set[o.k]!=='r')set[o.k]='c';
+  for(const o of opts)if(set[o.k]!=='c'&&set[o.k]!=='r')set[o.k]=o.start==='r'?'r':'c';   /* nothing kept yet: the side the option starts on */
   if(D&&!D.levels[set.diff])set.diff=D.start||'classic';
   const save=()=>{try{localStorage.setItem(cfg.key,JSON.stringify(set));}catch(e){}};
   const change=k=>{save();if(cfg.onChange)cfg.onChange(set,k);};
@@ -34,7 +34,8 @@ function create(cfg){
   return {get set(){return set;},draw,level};}
 /* A game's Classic / Rabblings options, kept and put into effect: RabOptions.game(game, opts, apply) -> {set, get(k), choose(k, 'c'|'r'), level(), mode(), all('c'|'r'), opts}
    opts as for create; apply(set, changedKey) is called once at once and again on every change, so the game only has to
-   do what each setting says. Everything starts on Classic. The panel that shows them (create's draw) is opened by the game. */
+   do what each setting says. An option starts on Classic unless it says start:'r' (new graphics start on: the engine
+   owner's decision of 27 December 2026); what the player has chosen is kept either way. The panel that shows them (create's draw) is opened by the game. */
 function game(name,opts,apply){const P=create({key:'rabblings.'+name+'.how',opts,onChange:(s,k)=>{if(apply)apply(s,k);}});
   if(apply)try{apply(P.set,null);}catch(e){console.error(e);}
   return {opts,get set(){return P.set;},get:k=>P.set[k]==='r',choose(k,v){if(!opts.some(o=>o.k===k)||(v!=='c'&&v!=='r'))return false;P.set[k]=v;try{localStorage.setItem('rabblings.'+name+'.how',JSON.stringify(P.set));}catch(e){}if(apply)apply(P.set,k);return true;},level:P.level,draw:P.draw,
