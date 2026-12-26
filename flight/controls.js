@@ -10,11 +10,12 @@
      }
      the elements are optional: stick (an area to drag on), throttle (a range input 0..100), fire, up, down (buttons)
    Keys: arrows or W A S D the stick, Q E the rudder, + and - (or PageUp, PageDown) the throttle, 1 to 9 and 0 set it.
-   Gamepad: left stick, right stick's x the rudder, the triggers the throttle. Free move: W S forward and back, A D turn,
+   Gamepad: left stick, right stick's x the rudder, the triggers the throttle. A joystick or stick and throttle set: as the
+   player set it up in the Stick panel (ui/sticks.js), when that is loaded. Free move: W S forward and back, A D turn,
    E or Space up, Q down, Shift faster. */
 (function(root){
 'use strict';
-function create(o){o=o||{};const keys={},touch={x:0,y:0,on:false};let thr=.8,fireHeld=false,upHeld=0,yawF=0,pitchF=0;
+function create(o){o=o||{};const keys={},touch={x:0,y:0,on:false};let lastLever=null,thr=.8,fireHeld=false,upHeld=0,yawF=0,pitchF=0;
   const k=c=>keys[c]?1:0,T=()=>root.THREE;
   if(typeof addEventListener!=='undefined'){addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[0-9]$/.test(e.code)&&!e.ctrlKey&&!e.altKey&&!e.metaKey){const n=+e.code.slice(5);thr=n===0?1:n/10;}});addEventListener('keyup',e=>{keys[e.code]=false;});addEventListener('blur',()=>{for(const c in keys)keys[c]=false;});}
   if(o.stick){const st=o.stick;st.addEventListener('pointerdown',e=>{touch.on=true;st.setPointerCapture(e.pointerId);touch.cx=e.clientX;touch.cy=e.clientY;});
@@ -26,12 +27,15 @@ function create(o){o=o||{};const keys={},touch={x:0,y:0,on:false};let thr=.8,fir
   const pads=()=>typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[];
   function input(dt){let pitch=(k('ArrowDown')+k('KeyS'))-(k('ArrowUp')+k('KeyW')),roll=(k('ArrowRight')+k('KeyD'))-(k('ArrowLeft')+k('KeyA')),yaw=k('KeyQ')-k('KeyE');
     if(k('Equal')||k('NumpadAdd')||k('PageUp'))thr=Math.min(1,thr+dt*.5);if(k('Minus')||k('NumpadSubtract')||k('PageDown'))thr=Math.max(0,thr-dt*.5);
-    for(const p of pads()){if(!p)continue;const dz=v=>Math.abs(v)<.12?0:v;roll+=dz(p.axes[0]||0);pitch+=dz(p.axes[1]||0);yaw-=dz(p.axes[2]||0);
+    if(root.RabSticks){const J=root.RabSticks.read();if(J.pad){roll+=J.roll;pitch+=J.pitch;yaw-=J.yaw;   /* ui/sticks.js: the player's own setup for this stick */
+        if(J.throttle!==null&&J.throttle!==undefined){if(J.throttle!==lastLever){thr=J.throttle;lastLever=J.throttle;}}   /* a throttle lever sets it; keys can still change it until the lever moves */
+        else if(J.std){const p=J.pad;if(p.buttons[7]&&p.buttons[7].value>.05)thr=Math.min(1,thr+dt*.6*p.buttons[7].value);if(p.buttons[6]&&p.buttons[6].value>.05)thr=Math.max(0,thr-dt*.6*p.buttons[6].value);}}}
+    else for(const p of pads()){if(!p)continue;const dz=v=>Math.abs(v)<.12?0:v;roll+=dz(p.axes[0]||0);pitch+=dz(p.axes[1]||0);yaw-=dz(p.axes[2]||0);
       if(p.buttons[7]&&p.buttons[7].value>.05)thr=Math.min(1,thr+dt*.6*p.buttons[7].value);if(p.buttons[6]&&p.buttons[6].value>.05)thr=Math.max(0,thr-dt*.6*p.buttons[6].value);}
     if(touch.on){roll+=touch.x;pitch+=touch.y;}
     if(o.throttle&&Math.round(thr*100)!==+o.throttle.value)o.throttle.value=Math.round(thr*100);
     const c=v=>Math.max(-1,Math.min(1,v));return {pitch:c(pitch),roll:c(roll),yaw:c(yaw),throttle:thr};}
-  const firing=()=>{if(keys.Space||keys.ControlLeft||fireHeld)return true;for(const p of pads())if(p&&p.buttons[0]&&p.buttons[0].pressed)return true;return false;};
+  const firing=()=>{if(keys.Space||keys.ControlLeft||fireHeld)return true;if(root.RabSticks)return root.RabSticks.read().fire;for(const p of pads())if(p&&p.buttons[0]&&p.buttons[0].pressed)return true;return false;};
   function aim(plane){const e=new (T().Euler)().setFromQuaternion(plane.quat,'YXZ');yawF=e.y;pitchF=0;}
   function free(dt,plane,groundAt){input(dt);const fast=(keys.ShiftLeft||keys.ShiftRight)?6:1;let fw=(k('KeyW')+k('ArrowUp'))-(k('KeyS')+k('ArrowDown')),turn=(k('KeyA')+k('ArrowLeft'))-(k('KeyD')+k('ArrowRight')),up=(k('KeyE')+k('Space'))-k('KeyQ')+upHeld;
     if(touch.on){fw-=touch.y;turn-=touch.x;}const sp=(40+thr*260)*fast;yawF+=turn*1.2*dt;
