@@ -573,8 +573,13 @@ FW190A8 = {
 # An Avro Lancaster B.I: span 31.09 m (102 ft), length 21.18 m (69 ft 6 in), four Merlins on a mid-set wing whose middle part
 # is straight and flat and whose outer parts taper and rise 7 degrees, twin oval fins on the tailplane's tips, big wheels
 # folding back into the inner nacelles, and three power-worked turrets: nose (two guns), mid-upper (two) and tail (four).
-# Our own shape from the published sizes. RAF Bomber Command's night scheme; the code letters are made up (XX-T), and there
-# is no serial and no nose art.
+# Our own shape from the published sizes. RAF Bomber Command's night scheme; the code letters are made up, and there is no
+# serial and no nose art. The letters are XI-T on the left side and T-IX on the right (the two sides share one picture, so
+# the pair reads the other way round there). They were XX until 27 December 2026: XX was a real unit's code (No. 631
+# Squadron), and so is every doubled letter that reads the same in a mirror. Neither XI nor IX is in the published list
+# of the RAF's unit codes (en.wikipedia.org/wiki/List_of_RAF_squadron_codes, read 27 December 2026).
+# (The two model files in flight/models/ had the picture inside them repainted by hand that day, with no Blender to hand:
+# the second X painted out and the I drawn. A fresh build from this file gives the same letters.)
 LANCASTER = {
     'slug': 'avro-lancaster-b1', 'name': 'Avro Lancaster B.I', 'span': 31.09, 'length': 21.18, 'seed': 1943, 'size_tol': .12,
     'markings': 'bomber', 'paint_y': (-14.3, 7.8), 'paint_z': (-1.5, 3.1),
@@ -613,7 +618,7 @@ LANCASTER = {
     'paint': {'upper_a': (68, 76, 54), 'upper_b': (116, 98, 70), 'black': (26, 26, 28), 'code': (140, 50, 44), 'spinner': (26, 26, 28),
               'yellow': (214, 176, 56), 'red': (146, 42, 38), 'blue': (36, 44, 86), 'white': (224, 224, 216), 'demarcation_z': .74},
     # the wings' roundels (span, diameter), the side's (y, z, diameter), the code letters each side of it, the fins' flash
-    'roundels': {'upper': (11.20, 2.20), 'side': (-6.85, -.02, 1.30), 'codes': [(-4.55, 'X'), (-5.40, 'X'), (-8.25, 'T')], 'code_h': 1.02, 'code_z': -.04,
+    'roundels': {'upper': (11.20, 2.20), 'side': (-6.85, -.02, 1.30), 'codes': [(-4.55, 'X'), (-5.40, 'I'), (-8.25, 'T')], 'code_h': 1.02, 'code_z': -.04,
                  'fin_y': -9.90, 'fin_z': .82, 'fin_flash': (-10.95, -11.85, 1.42, 2.02), 'bomb_doors': (4.30, -5.75, .80), 'patch': 3.4},
 }
 
@@ -1184,7 +1189,7 @@ def paint_us(S, R):
 def paint_bomber(S, R):
     """an RAF night bomber of 1942-45: dark green and dark earth in big patches above, night black below and up the sides to a
     straight line high on the body, black fins with a red, white and blue flash; a red and blue roundel on each wing's top, a
-    yellow-ringed one on each side between dull red code letters (a made-up code, no squadron's); soot back over the wing
+    yellow-ringed one on each side between dull red code letters (a made-up code, no squadron's: see LANCASTER); soot back over the wing
     from each engine's exhausts. No serial, no nose art."""
     import numpy as np
     P = S['paint']; RO = S['roundels']; W = S['wing']; half = S['span']/2; img = np.zeros((SZ, SZ, 3), np.float32); c = lambda k: _col(P[k])
@@ -1220,7 +1225,7 @@ def paint_bomber(S, R):
     f0, f1, z0, z1 = RO['fin_flash']; fz = (Z > z0) & (Z < z1); w = f0-f1
     blk[fz & (Y < f0) & (Y > f0-w*11/24)] = c('red'); blk[fz & (Y <= f0-w*11/24) & (Y > f0-w*13/24)] = c('white'); blk[fz & (Y <= f0-w*13/24) & (Y > f1)] = c('blue')
     sy, sz, D = RO['side']; _rings(blk, Y, Z, sy, sz, D, [(1, P['yellow']), (.89, P['blue']), (.6, P['white']), (.33, P['red'])])
-    GLYPH = {'X': [((0, 0), (2, 3)), ((0, 3), (2, 0))], 'T': [((0, 3), (2, 3)), ((1, 3), (1, 0))], 'H': [((0, 0), (0, 3)), ((2, 0), (2, 3)), ((0, 1.5), (2, 1.5))],
+    GLYPH = {'X': [((0, 0), (2, 3)), ((0, 3), (2, 0))], 'I': [((1, 0), (1, 3))], 'T': [((0, 3), (2, 3)), ((1, 3), (1, 0))], 'H': [((0, 0), (0, 3)), ((2, 0), (2, 3)), ((0, 1.5), (2, 1.5))],
              'V': [((0, 3), (1, 0)), ((1, 0), (2, 3))], 'A': [((0, 0), (1, 3)), ((1, 3), (2, 0)), ((.4, 1.1), (1.6, 1.1))], 'M': [((0, 0), (0, 3)), ((0, 3), (1, 1.2)), ((1, 1.2), (2, 3)), ((2, 3), (2, 0))]}
     h = RO['code_h']; k = h/3                                       # letters that read the same in a mirror, so both sides are right
     for cy, ch in RO['codes']:

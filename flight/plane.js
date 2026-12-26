@@ -3,7 +3,10 @@
      RabFlyPlane.plane(spec) -> {pos, quat, vel, speed, throttle, vmax, vstall, crashed, onGround, step(dt, input, groundAt), ...}
        spec, as most flight games' aircraft tables give it (imperial figures in, metres inside):
          top, cruise   mph at sea level                     climb    feet a minute at sea level
-         roll, pitch, yaw   optional: how quickly it answers the stick and rudder, 1 an ordinary scout
+         roll, pitch, yaw   optional: how quickly it answers the stick and rudder, 1 an ordinary scout (roll: from 0.1, a
+                            heavy bomber or a 1917 scout on its ailerons alone, to 2)
+         rudderRoll         optional: how hard the rudder alone rolls it, in the same measure as roll (0 none, to 1): the
+                            short machines of 1917 that were banked with the feet as much as with the stick
        and, all optional, what a game's own flight model may know (anything left out takes an ordinary scout's figure):
          weight lb, wingArea sq ft, span ft (the span that counts for drag in turns), power hp (only to report the propeller's share)
          stall mph (or clmax and the weight and wing area give it), stallAngle degrees, efficiency (span efficiency, 0.75)
@@ -12,6 +15,9 @@
            without it the power never falls slower than the air's density)
          gyro (a rotary engine's gyroscope: 0 none, 0.2 a Camel), torque (the engine's twist to the left at full power, 0 none)
          dihedral degrees, gLimit (6), gear m (wheels below the plane's middle, 1.5), groundAngle degrees (tail down, 11)
+         vne mph (optional: the speed it must not be dived past, as an airspeed indicator near the ground would show it.
+                  The flight itself does nothing with it: it is kept on the model (vne, m/s) for whoever judges the
+                  airframe, flight/damage.js)
          assist (true: the pilot does not pull past the stall while the wing still flies; false: a hard pull stalls it at any speed)
        input: {pitch -1..1 (pull back is up), roll -1..1 (right), yaw -1..1 (left), throttle 0..1,
                brake 0..1 (optional: wheel brakes, for planes that have them; they only hold on the ground)}
@@ -71,7 +77,7 @@ function model(s){s=s||{};
   if(best(pmin,k0of(pmin),k1)<=rc){let a=pmin,b=pmin*2;while(best(b,k0of(b),k1)<rc&&b<pmin*4096)b*=2;for(let i=0;i<60;i++){const m=(a+b)/2;if(best(m,k0of(m),k1)<rc)a=m;else b=m;}p=(a+b)/2;k0=k0of(p);}
   else{const u=best(1,SH*pm/(vmax*vmax*vmax),(1-SH)*pm*vmax);p=rc/u;k0=SH*p*pm/(vmax*vmax*vmax);k1=(1-SH)*p*pm*vmax;}
   const M={vmax,vc,vs,rc,as,mass,p,k0,k1,vt,c:.12,inc:0,eta:s.power>0?p*mass/(s.power*HP):0,
-    kr:clamp(s.roll||1,.3,2),kp:clamp(s.pitch||1,.3,2),ky:clamp(s.yaw||1,.3,2.5),
+    kr:clamp(s.roll||1,.1,2),kp:clamp(s.pitch||1,.3,2),ky:clamp(s.yaw||1,.3,2.5),rr:clamp(s.rudderRoll||0,0,1),vne:s.vne>0?s.vne*MPH:0,
     gyro:clamp(s.gyro||0,-.5,.5),torque:clamp(s.torque||0,-3,3),dihedral:clamp(s.dihedral===undefined?2:s.dihedral,0,8),
     gl:clamp(s.gLimit||6,2,12),gear:s.gear>0?s.gear:1.5,ga:clamp((s.groundAngle||11)*Math.PI/180,.05,.3),assist:s.assist!==false};
   /* the wing is set on the body so that the nose lies along the path at cruising speed */
@@ -136,7 +142,9 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
       /* then the nose goes to the angle asked (the elevator), the slip asked (the rudder; left alone it weathercocks), and rolls */
       axes(q);const da=(xc*M.as-alpha)*(1-Math.exp(-6*stab*dt))+ff,bc=stick.y*.2*Math.min(1.6,M.ky)-spin*deep*.3,db=(bc-beta)*(1-Math.exp(-4*stab*(1-.7*deep)*dt));
       const twist=M.torque*.03*clamp((P.power-.7)/.3,0,1)*clamp(M.vc/Math.max(Ve,1),.6,1.6);
-      const p=stick.r*2.2*M.kr*ctrl*(1-.5*deep)-(.5+.2*M.dihedral)*beta*stab*2-twist+spin*deep*2.2;
+      /* the roll: the ailerons; the feet (a short machine swung by its rudder rolls with the swing, the outer wing running
+         faster: left rudder, left wing down); the slip against the dihedral; the engine's twist; the spin */
+      const p=(stick.r*M.kr-stick.y*M.rr)*2.2*ctrl*(1-.5*deep)-(.5+.2*M.dihedral)*beta*stab*2-twist+spin*deep*2.2;
       turn(q,right,da);turn(q,up,db);turn(q,fwd,p*dt);
       /* a spinning engine is a gyroscope: pulling up swings the nose right, swinging right drops it (seen from the cockpit) */
       if(M.gyro&&V>2){const gy=M.gyro*(.4+.6*P.power)*clamp(Ve/M.vs,0,1),qb=wq+da/dt,rr=-(wy+db/dt),ey=-gy*qb*dt,ep=-gy*rr*dt;
