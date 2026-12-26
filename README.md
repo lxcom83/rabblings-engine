@@ -66,6 +66,7 @@ node tests/roa2.js
 node tests/flight.js
 node tests/redbaron.js
 node tests/rbcareer.js [Data folder]                    # Red Baron 3D: the pilot's career, its rules, and a career flown and saved
+RB3D_DATA=<Data folder> node tests/rbdamage.js          # Red Baron 3D: the planes' damage tables (skips the game's own without RB3D_DATA)
 node tests/thunder.js
 node tests/quarantine.js
 node tests/films.js
