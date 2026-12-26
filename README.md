@@ -65,6 +65,7 @@ node tests/xeen.js
 node tests/roa2.js
 node tests/flight.js
 node tests/redbaron.js
+AOTD_DIR=<game folder> node tests/aotd.js               # Aces of the Deep: the readers (without AOTD_DIR, only what needs no game files)
 node tests/rbcareer.js [Data folder]                    # Red Baron 3D: the pilot's career, its rules, and a career flown and saved
 node tests/thunder.js
 node tests/quarantine.js

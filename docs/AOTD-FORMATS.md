@@ -1,0 +1,202 @@
+# Aces of the Deep: the game's files, as read here
+
+Read from the files of the DOS floppy release (Dynamix, 1994, version 1.0 by its own release notes) and our own tests.
+Nothing of the game is kept in the repository: every byte comes from the player's own copy, in the page. Numbers are
+little-endian. "Our reading" marks what the files suggest but do not prove. The CD release has not been seen; it should be
+run through `tests/aotd.js` before anything here is trusted for it.
+
+Where this came from: the layouts below were worked out from the files, and each is checked against every file of its
+kind (`AOTD_DIR=<the game's folder> node tests/aotd.js`). Three things were read out of the game's own program
+(`SIM/SUBSIM.EXE`, by disassembly) rather than guessed: the nine-byte header in front of a file of the shapes' archive
+and that its packing number 9 is LZHUF; the run coding of the depth map; and that 11025 is the only usual sample rate the
+program holds. No code from elsewhere is used.
+
+The readers: `aotd/aotdfiles.js` (`RabAotd`), and `aotd/aotdmodel.js` (`RabAotdModel`), which makes a shape into a
+Three.js group. Both run in the page and in node.
+
+## What is shared with the other Dynamix games
+
+| | Aces of the Deep (1994, DOS) | Aces Over Europe (1993, DOS) | Red Baron 3D (1997, Windows) | Shared code |
+|---|---|---|---|---|
+| Archive | DYN, and VOLN for the shapes | DYN | VOL | DYN: `RabAces.dyn`, used as it is |
+| Packing | LZW in chunks, LZHUF in VOLN | run-length, LZW | LZHUF | `dynamix/files.js` (`RabDyn`) |
+| Palette | `PAL:` `VGA:` | the same | `PPAL` | `RabAces.palette` |
+| Pictures | `SCR:`, `BMP:` with BIN+VGA halves or SCN rows | the same, and VQT | `PBMP` | `RabAces.screen`, `RabAces.pictures` |
+| Shapes | DTS: the tree of Red Baron 3D's shapes, in 16-bit numbers, flat colours | TBL | DTS: floats, pictures | none: each its own reader; all end as Three.js groups in metres |
+| Tables | dated tables (`SUB.DAT` ...) | its own | dated tables, the same header | none yet (the header is the same as `RabRB`'s) |
+| Music | HMP (HMI's MIDI) | Sierra's sound files | | none |
+
+So this game sits between the two: it keeps Aces Over Europe's archives, pictures and palettes, and already has the
+shape tree and the dated tables that Red Baron 3D uses three years later.
+
+## The inventory
+
+417 files on the disk, 11 MB; with what is inside the three archives, 720. A listing of every one, with its size and
+role, is made by `inventory.js` of the working tools (not in the repository; its output holds file names only).
+
+| Kind | Count | What it is | How we know | Read |
+|---|---|---|---|---|
+| `DYN` | 2 | Archives: `SIM/AOD.DYN` (161 files: the simulator's pictures, screens, palettes, tables, the chart), `SHELL/SW/SHELLVOL.DYN` (90: the menus' pictures, screens, palettes, fonts) | begins "Dynamix Volume File" | fully |
+| `VOL` | 1 | `SIM/SHAPES.VOL`: the 52 shapes (`.DTS`) | begins `VOLN`; the names | fully |
+| `DTS` (in VOL) | 52 | 3D shapes: 3 U-boats, 12 merchants and tankers, 9 escorts, 9 warships, 9 aircraft, a patrol boat, 4 wrecks, torpedo, shell, bombs, depth charge, flare | drawn and looked at | fully (one face type's purpose unknown) |
+| `LST` (SIM) | 1 | `SHAPE.LST`: the shapes' names in the order the tables number them | text | fully |
+| `BMP` (in DYN, 73; loose, 10) | 83 | Pictures. 49 are the sea chart's pieces (`MAP00` to `MAP66`); the rest dials, faces, explosions, the sea and sky bands, the conning tower's views, medals, flags | chunks `BMP:` `INF:` `BIN:` `VGA:` or `SCN:` `OFF:` | fully (the base colour of the SCN pictures other than the chart is not known) |
+| `SCR` (in DYN) | 27 | Full screens of 320 by 200: periscope, binoculars (UZO), bridge, three control rooms, damage, log, radio, chart table, torpedo room; the menus' paintings | chunks `SCR:` `BIN:` `VGA:` | fully |
+| `PAL` (in DYN, 37; loose, 5) | 42 | Palettes; one a screen, and one for each weather and for night | chunks `PAL:` `VGA:` | fully |
+| `DAT` (in DYN) | 43 | 31 dated tables (boats, torpedoes, ships, aircraft, ports, routes, convoys), the depth map, the stars, colour tables, and a few leftovers of the making | header of date and time; sizes come out exact | structure fully; fields in part |
+| `DAT` (loose) | 11 | Colour tables (`SHADES.DAT`, `ACES_SHD.DAT`, `CTRLSHD.DAT`), the hand-over between menus and simulator (`SIMIN.DAT`, `SIMOUT.DAT`), settings (`CONFIG.DAT`), the hall of fame (`TOP_CAR.DAT`, `TOP_MISS.DAT`), the radio and rumour texts (`RADIOLOG.DAT`, `RUMORLOG.DAT`, scrambled) | names in them; sizes | not read |
+| `RAW` | 109 | Sounds: 8-bit unsigned, one channel, no header. 76 are the crew's voices (`1EA` ...: station 1 to 7, E English or G German, then the phrase), 33 effects (engines, sonar, depth charges, alarms, hull creaks) | the bytes rest at 128; names | fully (rate from the program) |
+| `HMP` | 21 | Music: HMI's MIDI | begins `HMIMIDIP` | fully, as MIDI events |
+| `BNK`, `DIG`, `386` | 6 | The sound system's own: AdLib instruments, drum samples, drivers | begin `ADLIB-`, `HMIDIGIP` | not read (not needed) |
+| `DDA` | 16 | Animations: the intro, medals and ranks, the torpedo room's loading | u16 frames, frame sizes | header only |
+| `BMD` (in DYN) | 12 | Effect scripts: smoke, fire, splashes, each naming a picture file | chunks `VER:` `EXT:` `PRF:` `BMD:` | not read |
+| `FNT` (in DYN, 22; loose, 7) | 29 | Fonts, of two kinds (fixed cells; and with a width for each letter) | chunk `FNT:` | not read |
+| `TEM` | 69 | A menu screen laid out: its pictures, labels, boxes and buttons, with places and words | names and rectangles in it | items and words; not each kind's own numbers |
+| `CRN` | 68 | A menu screen: its name, its layout and its palette (100 bytes) | text in it | trivial |
+| `DEF`, `BDF`, `XDF`, `ADF`, `LBD`, `DDF` | 34 | How buttons, boxes, text, labels and edit fields look (fonts, colours, picture pieces) | text in them | not read |
+| `ST#` | 20 | Lists of words: months, boat types, weather, the eight parts of the war | u16 count, lengths | fully |
+| `LST` (SHELL) | 3 | Articles: the vehicle preview, the top commanders, the historical missions | text, entries begin `@` | fully |
+| `TXT` | 3 | The game's sentences (`SIM/LANGUAGE.TXT`, `SHELL/SW/SHELL.TXT`), the install notes | text | as text |
+| `EDG` | 4 | The edge of what is seen through the periscope and the binoculars, row by row | rows widen and narrow as a circle | the periscope's; the binoculars' two barrels not |
+| `SHD` and `SHADES` | 4 | `SHADES`: the 16 colour ramps lit faces use. `.SHD`: 256-byte colour tables for haze, sun and the chart | sizes; ramps fit the palette | `SHADES` fully; the tables as bytes |
+| `ALI` | 1 | `COMMON.ALI`: colour mixing tables, our reading (for softened edges) | 229 KB of palette indexes in rows of 8 | not read |
+| `BIN` | 1 | `ACELIST.BIN`: the historical aces (names, tonnage) | offsets, then names | not read |
+| `EXE`, `BAT`, `INI`, `CFG`, `HLP`, `INF`, `LOG`, `ID`, `README` | 23 | Programs (never run here), settings, the installer's own files | | not needed |
+
+`SHELL/PROTYPER` is the layout tool the menus were made with, shipped with the game by the look of it; its own screens
+are among the `TEM` and `CRN` files.
+
+## VOLN: the shapes' archive (`RabAotd.vol`)
+
+`VOL` and the letter `N`; u32 24; u8; u8 folders; u16 length of the folder names; the folder names if any; u16 files;
+u32 bytes of the list. The list is 18 bytes a file: its name (13 bytes), u8 folder (255 for none), u32 offset. At a
+file's offset: u8 packing, u32 unpacked length, u16 date and u16 time as DOS writes them, then the stream up to the next
+file. Packing 9 is LZHUF, the same as `RabDyn.lzh` (a 4096-byte window of spaces, matches of 3 to 60); 2 is the bytes as
+they are; the program knows a 7 as well, which no file here uses. Every one of the 52 unpacks to its stated length.
+
+## DTS: the shapes (`RabAotd.shape`, `RabAotdModel.build`)
+
+Objects of `u16 type, u16 version (20), u32 size, body`, one inside another: the tree Red Baron 3D's shapes have, with
+16-bit numbers in place of floats and other type numbers.
+
+- **8 shape, 12 levels of detail, 7 group, 11 ordered group, 13 sorted group**: i16 -1, i16 0, u16 radius, i16 centre x,
+  y, z, u16 count, that many objects, then a tail.
+  - 12: u16 0, then for each level the size on screen it is used up to (the coarsest first; the last is the finest).
+    The ships have five levels, the aircraft four, the wrecks and weapons one.
+  - 13: u16 count, then planes of 14 bytes: i16 normal x, y, z (2048 long), i32 distance (normal . point = distance),
+    u16 the child in front, u16 the child behind; a child with 0x4000 is one of the group's objects, without it another
+    plane. From the eye's side of each plane the far child is drawn first. Checked: over all 1,751 planes, 99.4% of the
+    children lie on the side of their plane that this says (`RabAotd.drawOrder`).
+  - 11: its objects are drawn in the order written (a plate, then the marking on it); u16 0.
+- **4 mesh**: u16 indexes, u16 points, u16 colours, u16 faces; the index list (u16 each); the points (i16 x, y, z:
+  corners, and the normals, which are points 2048 long); the colours (`u16 colour, u16 kind` each, four to a material);
+  the faces, each an object of its own.
+- **Faces**: u16 the normal's point, u16 a point that lies on the face, u16 corners, u16 where its corners begin in the
+  index list, u16 its material (the number of its first colour). Types 9 and 18 add u16 where a second run of indexes
+  begins: a normal for each corner, for smooth shading. Type 2 is a line through its points, not closed (rails, rigging,
+  derricks). A face of one corner is a dot (portholes, lamps). Types 3, 16, 17 and 18 are filled; what tells 16 from 17 is
+  not known. Type 1 has no material and is not drawn here; its purpose is not known (171 of 13,241 faces).
+- **A material's four colours**: the front, the front at full detail, the back, the back at full detail. Kind 0 is a
+  plain palette colour, 0x400 a lit one whose colour is the number of a ramp, 0x1400 not drawn. A hull plate is lit in
+  front and not drawn behind; a flag is plain on both sides; rigging, rails and windows are "not drawn" in the first of
+  each pair, which is how the game's low detail setting leaves them out (seen by drawing both).
+- **Ramps** (`SIM/SHADES`, `RabAotd.ramps`): sixteen of `u16 first colour, u16 steps`. The greys rise in the palette and
+  the blues and the hull's red fall, so the model uses a ramp from its darkest colour to its lightest whatever way it
+  lies. Which end the game takes for full light was not read from the program: our reading.
+- **Axes and size**: x across, y forward, z up. A unit is a centimetre, our reading from the sizes: the Type VII comes
+  out 70.5 m long, the Tribal 114.7 m, the Nelson 214 m, against 67, 115 and 216 in fact.
+- **No pictures**: every face is one colour.
+
+`RabAotdModel.build` gives a Three.js group in metres (x across, y up, bow toward -z), faces seen from both sides made
+twice, markings lifted a hair over their plates.
+
+## The chart (`RabAotd.chart`, `depthMap`, `project`)
+
+- **Pieces**: `MAP00.BMP` to `MAP66.BMP` in `AOD.DYN`, `MAPrc` for row r and column c: 49 pictures of 320 by 200, one
+  chart of 2240 by 1400 from Central America to the Urals and from the equator to 72 north.
+- **Codes**: each piece is rows of runs (`SCN:`). Its first byte is the colour its runs count from, 18 or 19; with that
+  taken off, the codes run on across all 84 seams as they do inside a piece (neighbouring pixels are alike 95% of the
+  time across a seam, 96% inside) and mean: 0, 10, 2, 6, 5, 3 the sea from the deepest
+  to the shelf; 1, 4, 8, 9, 7 the land from the lowest to the highest; 11 ice; 13 rivers.
+- **Colours**: which palette colours the game paints the codes with was not found (`MAP.PAL` has a row of sixteen chart
+  colours that does not fit them as they stand). The chart is drawn here in colours of our own.
+- **Projection**: Mercator. x = 1581.9 + 15.885 x longitude; y = 1392.2 - 13.149 x the Mercator latitude in degrees.
+  Fitted to fourteen capes read off the chart, a few pixels out at most. The pixels are the screen's, 1.2 times as tall
+  as wide. The game's own tables agree: the nine U-boat bases land on the coast, and the 101 grid squares tile the sea.
+- **Depth** (`DEPTHMAP.DAT`): u16 width (2240), u16 height (1400), a u16 offset for each row, u16 the length of what
+  follows, then the rows as runs. A byte below 0xC0 is two bits of depth and six of length; from 0xC0, two bits of depth
+  and twelve of length with the next byte. 0 land, 1 the shelf, 2 deep water. It lies on the chart pixel for pixel: it
+  agrees with the chart's codes on sea and land in 97.6% of pixels (the rest are lakes and inland seas, which it calls land).
+- **Places**: `SUB_PORT.DAT` (the nine bases from Bergen to Bordeaux, each with a second point out at sea),
+  `AIRBASE.DAT` (fourteen Allied air bases with a range and the aircraft flown from each in four parts of the war),
+  `GRID.DAT` (the navy's lettered chart squares, two corners each), `PORTLIST.DAT`, `SS_PORTS.DAT`, `BASE.DAT`. Places are
+  whole degrees and minutes as two i16, north and east positive.
+- **Sky**: `STARS.DAT`, 480 stars of six bytes: u16 0 or 1 (the fainter), u16 right ascension, i16 declination, 65536
+  to the turn. The first two are where Alioth and Alkaid stand.
+
+## The tables (`RabAotd.table`)
+
+A dated table is the date and the time it was written as text (20 bytes), u16 rows, u16 bytes a row, u16 fields, zeros
+to byte 100, then the rows. All 31 are exactly 100 + rows x size long. They are game data: read from the player's copy
+when the game runs, never copied into the engine or its rulesets. What each holds, as far as it is read (fields are
+u16 unless said; "checked" means against the sizes and speeds the game's own vehicle preview prints):
+
+| Table | Rows x bytes | What a row is |
+|---|---|---|
+| `SUB.DAT` | 7 x 76 | A U-boat type, in the order of `SUBTYPE.ST#`: length and beam in centimetres (checked), the deepest it may go in centimetres (our reading), the shape's number for its outside views; the rest (speeds, tubes, torpedoes, fuel, battery) not labelled yet |
+| `TORPEDO.DAT` | 5 x 40 | A torpedo type: three settings of speed in knots and run in metres (the steam torpedo's three differ, the electric ones' are alike), the warhead in kilograms |
+| `LOADOUT.DAT` | 24 x 24 | Which torpedo types a boat carries in which tubes, by type and part of the war (our reading) |
+| `MERCHANT.DAT` | 11 x 34 | A merchant or tanker: class, the shape's number, tons (our reading: those credited when it is sunk), length, beam and draught in centimetres, speed in hundredths of a knot (length and speed checked) |
+| `WARSHIP.DAT` | 11 x 39 | A cruiser, battleship or carrier: class, shape, length, beam, tons, speed (checked) |
+| `ESCORT.DAT` | 11 x 48 | An escort: shape, tons, length, beam, speed, depth charges and hedgehog loads (checked) |
+| `PLANE.DAT` | 12 x 48 | An aircraft: its number (58 to 69, which `AIRBASE.DAT` uses), shape, speed in km/h, ceiling in metres, range, weapons |
+| `SSPEEDS`, `DSPEEDS`, `ESPEEDS` | 7 x 66 | Speed tables, 33 steps each: our reading, submerged, diesel and electric by telegraph setting |
+| `ACCEL.DAT`, `BEARING.DAT`, `RADAR.DAT`, `DETECT.DAT`, `EYBALL.DAT`, `MERIPAR.DAT` | small | Curves: acceleration, detection by eye, radar and sound by range and bearing |
+| `ROUTE.DAT` | 43 x 38 | A convoy route: its number and up to four points in degrees and minutes |
+| `CONGEN.DAT` | 84 x 18 | A rule for making convoys: from which port to which, in which parts of the war, along which route |
+| `PORTPAIR.DAT`, `PORTLIST.DAT` | 36 x 8, 18 x 36 | Which ports trade with which; a port's four approach points |
+| `PATROLS.DAT`, `VIIPATRL.DAT`, `IXPATROL.DAT` | 16 rows | Patrol areas by part of the war for each kind of boat |
+| `U_TANKER.DAT` | 30 x 14 | Where supply boats wait |
+| `TONNAGE.DAT`, `ACONVOYS.DAT` | not dated | Tonnage targets; the convoys of the historical missions (not read) |
+
+Convoy make-ups are not one table: `CONGEN.DAT` picks ports, period and route, and the sizes (small, medium, large),
+escort strengths and air cover come from the word lists the menus offer and from numbers in the program.
+
+## Screens, pictures and palettes
+
+Read with the Aces Over Europe reader as it stands: `PAL:` 256 colours of 6 bits; `SCR:` two packed halves of four bits
+a pixel; `BMP:` a list of sizes, then the same two halves for every picture in a row, or rows of runs. Here the packing
+is LZW throughout, and LZHUF in two of the menus' screens. A screen's palette has its name (`SCOPE.SCR`, `SCOPE.PAL`);
+the three control rooms share `CONTROL.PAL`; the bridge and what is seen through the glasses take the weather's palette
+(`CLEAR`, `CLOUDY`, `OVERCAST`, `STORM`, `NIGHT`).
+
+`TOWER1` to `TOWER4.BMP` are the conning tower's four views in sixteen steps each (our reading: the roll of the boat).
+`SEA.BMP`, `SKY.BMP`, `CLEAR.BMP` and `STORM.BMP` are the bands the sea and sky are built from.
+
+## Menu screens (`RabAotd.template`)
+
+`.TEM`: u32 the screen's number, its name (20 bytes), u32 count, a u32 offset for each item counted from the end of that
+list, then the items: u32 type (1 button, 2 label, 4 and 5 pictures, 8 box, others the lists and cycling choices), the
+item's name (20 bytes), i16 x, y, width, height, then what its kind needs (a picture's file, the words, which look to
+draw it with). The reader gives places, sizes and the words. `.CRN` ties a screen's name to its layout and palette.
+
+`.EDG` (`RabAotd.edges`): u16 0, u16 spans a row, u16 first row, u16 rows, then for each row where the view begins and
+ends. Read for one span a row.
+
+## Sound
+
+- **`.RAW`** (`RabAotd.sound`): unsigned bytes, one channel, no header. 11025 a second (the only usual rate among the
+  program's numbers; the file does not say).
+- **`.HMP`** (`RabAotd.music`): `HMIMIDIP`; u32 length at 0x20; at 0x30 u32 tracks, u32 ticks a beat, u32 beats a minute,
+  u32 seconds; tracks from 0x308: u32 number, u32 length with these twelve bytes, u32; then events: a delay in sevens of
+  bits, the low ones first, the last byte marked by its top bit, then a MIDI message whole (no running status); `FF 2F`
+  ends a track. All 21 songs read to the end of every track. The names ending `L` are, our reading, the General MIDI
+  and AdLib arrangement.
+
+## Not read yet
+
+The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; most fields of the tables
+beyond those named; `ACONVOYS.DAT` and the historical missions' set-up; `SIMIN.DAT` and `SIMOUT.DAT`; the career and
+hall-of-fame files; `RADIOLOG.DAT` and `RUMORLOG.DAT` (scrambled); `DDA` animations beyond the header; `BMD` effect
+scripts; fonts; the looks of buttons and boxes; `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
+colour of the SCN pictures other than the chart (the conning tower, the crosshairs).
