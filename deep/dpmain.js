@@ -32,7 +32,10 @@ function showTip(el){pop.textContent=el.dataset.tip;pop.style.display='block';co
   let x=r.left+r.width/2-pw/2,y=r.top-ph-8;if(y<4)y=r.bottom+8;x=clamp(x,4,innerWidth-pw-4);pop.style.left=x+'px';pop.style.top=y+'px';pop.dataset.touch='1';}
 /* ---------------------------------------------------------------- the menu */
 const OPT={time:KEEP.get('time','day'),sea:KEEP.get('sea','moderate'),target:KEEP.get('target','freighter'),escort:KEEP.get('escort','none'),qual:QUAL.get()};
-for(const k of ['time','sea','target','escort'])if(Q.get(k))OPT[k]=Q.get(k);
+/* a setting comes from what was kept on this device or from the address (?target=...): only the values the menu itself
+   offers are taken, anything else falls back to the first choice (an unknown target had no model: a null error) */
+const CHOICES={time:['day','dusk','night'],sea:['moderate','calm','rough'],target:['freighter','tanker'],escort:['none','corvette']};
+for(const k of ['time','sea','target','escort']){if(Q.get(k))OPT[k]=Q.get(k);if(!CHOICES[k].includes(OPT[k]))OPT[k]=CHOICES[k][0];}
 function optRow(id,k){const box=$(id);const mark=()=>{for(const b of box.querySelectorAll('button'))b.classList.toggle('on',b.dataset.v===OPT[k]);};
   for(const b of box.querySelectorAll('button'))b.onclick=()=>{OPT[k]=b.dataset.v;if(k==='qual'){QUAL.set(OPT.qual);remakeSea();}else KEEP.set(k,OPT[k]);mark();if(k==='sea'||k==='time')menuWorld();};mark();}
 optRow('optTime','time');optRow('optSea','sea');optRow('optTarget','target');optRow('optEscort','escort');optRow('optQual','qual');
@@ -302,7 +305,8 @@ function sounds(dt){if(!W||!playing){SND.loop('diesel',0);SND.loop('electric',0)
 /* ---------------------------------------------------------------- the debrief */
 function debrief(){overShown=true;const o=W.over,s=W.score;$('dtitle').textContent=o.lost?'Boat lost':o.won?'Patrol over: success':'Patrol over';
   const hrs=Math.floor(W.time/3600),mins=Math.floor(W.time%3600/60);$('dwhy').textContent=o.why+'. '+hrs+' h '+mins+' min at sea.';
-  const rows=s.sunk.map(x=>`<tr><td>${x.name}</td><td>${x.type}</td><td>${x.tons.toLocaleString()} t</td></tr>`).join('')||'<tr><td colspan="3">Nothing sunk</td></tr>';
+  const esc=v=>String(v==null?'':v).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');   /* names are our own lists' today; written as text whatever they come to hold */
+  const rows=s.sunk.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.type)}</td><td>${esc((+x.tons||0).toLocaleString())} t</td></tr>`).join('')||'<tr><td colspan="3">Nothing sunk</td></tr>';
   $('dtable').innerHTML=rows+`<tr><td><b>Tonnage sunk</b></td><td></td><td><b>${s.tons.toLocaleString()} t</b></td></tr><tr><td>Torpedoes fired</td><td></td><td>${s.fired}</td></tr><tr><td>Hits</td><td></td><td>${s.hits}</td></tr><tr><td>Duds</td><td></td><td>${s.duds}</td></tr><tr><td>Hull</td><td></td><td>${Math.round(W.boat.hull*100)}%</td></tr>`;
   $('debrief').hidden=false;$('hud').hidden=true;$('glass').hidden=true;$('chart').hidden=true;SND.stop();}
 /* ---------------------------------------------------------------- go */
