@@ -45,20 +45,20 @@ function layer(base,over,name){const rules=copy(base)||{},changes=[],problems=[]
   for(const sec of SECTIONS){let list=Array.isArray(rules[sec])?rules[sec]:[];rules[sec]=list;
     const gone=[].concat(kill[sec]||[]).map(String);
     for(const id of gone){const i=list.findIndex(e=>e&&e.id===id);if(i<0){problems.push(who+': cannot delete the '+NAMES[sec]+' "'+id+'": there is none.');continue;}
-      changes.push({kind:'removed',section:sec,id,text:'Removed '+NAMES[sec]+' '+(list[i].name||id)});list.splice(i,1);}
+      changes.push({kind:'removed',section:sec,id,label:list[i].name||id,text:'Removed '+NAMES[sec]+' '+(list[i].name||id)});list.splice(i,1);}
     const add=over[sec];if(add==null)continue;
     if(!Array.isArray(add)){problems.push(who+': '+sec+' should be a list of entries, each starting "- id: ...".');continue;}
     for(const e of add){if(!plain(e)||e.id==null||e.id===''){problems.push(who+': an entry in '+sec+' has no id, so it was left out.');continue;}
       const id=String(e.id),i=list.findIndex(x=>x&&x.id===id);
-      if(e.delete===true){if(i<0)problems.push(who+': cannot delete the '+NAMES[sec]+' "'+id+'": there is none.');else{changes.push({kind:'removed',section:sec,id,text:'Removed '+NAMES[sec]+' '+(list[i].name||id)});list.splice(i,1);}continue;}
+      if(e.delete===true){if(i<0)problems.push(who+': cannot delete the '+NAMES[sec]+' "'+id+'": there is none.');else{changes.push({kind:'removed',section:sec,id,label:list[i].name||id,text:'Removed '+NAMES[sec]+' '+(list[i].name||id)});list.splice(i,1);}continue;}
       if(i>=0){const was=list[i],now=mergeEntry(was,e);now.id=id;list[i]=now;
         const what=Object.keys(e).filter(k=>k!=='id'&&k!=='extends'&&JSON.stringify(was[k])!==JSON.stringify(now[k]));
         if(e.extends!=null)problems.push(who+': '+NAMES[sec]+' "'+id+'" is already there, so its extends was not used (change it field by field instead).');
-        if(what.length)changes.push({kind:'changed',section:sec,id,fields:what,text:(now.name||id)+': '+what.map(k=>k+' '+short(was[k])+' \u2192 '+short(now[k])).join(', ')});continue;}
+        if(what.length)changes.push({kind:'changed',section:sec,id,fields:what,label:now.name||id,detail:what.map(k=>k+' '+short(was[k])+' \u2192 '+short(now[k])).join(', '),text:(now.name||id)+': '+what.map(k=>k+' '+short(was[k])+' \u2192 '+short(now[k])).join(', ')});continue;}
       let start={};if(e.extends!=null){const from=list.find(x=>x&&x.id===String(e.extends));
         if(!from)problems.push(who+': '+NAMES[sec]+' "'+id+'" extends "'+e.extends+'", which is not there; it starts from nothing.');else start=copy(from);}
       const now=mergeEntry(start,e);now.id=id;if(start.id&&!e.name&&start.name)now.name=start.name+' ('+id+')';list.push(now);
-      changes.push({kind:'added',section:sec,id,from:e.extends||null,text:'New '+NAMES[sec]+' '+(now.name||id)+(e.extends!=null?' (from '+e.extends+')':'')});}}
+      changes.push({kind:'added',section:sec,id,from:e.extends||null,label:now.name||id,text:'New '+NAMES[sec]+' '+(now.name||id)+(e.extends!=null?' (from '+e.extends+')':'')});}}
   return {rules,changes,problems};}
 const short=v=>v===undefined?'none':typeof v==='object'?JSON.stringify(v).slice(0,40):String(v);
 

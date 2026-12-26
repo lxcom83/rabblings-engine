@@ -1,0 +1,134 @@
+/* Earth Defence's rules, globe and air logic, with no page: the ruleset read and checked, mods laid over it (extends,
+   delete, a change field by field), radar detection, the month's missions, an interception's outcome, and in the air the
+   UFOs' behaviour, missiles and energy weapons. Our own data only.   node tests/edefence.js */
+'use strict';
+const assert=require('assert'),fs=require('fs'),path=require('path');
+global.THREE=require('../lib/three/three.min.js');
+global.RabYaml=require('../mod/yaml.js');global.RabLevel=require('../levels/level.js');global.RabLandGen=require('../levels/landgen.js');
+global.RabEarth=require('../edefence/earth.js');global.RabEDRules=require('../edefence/rules.js');
+const R=global.RabEDRules,E=global.RabEarth,Sim=require('../edefence/sim.js'),Air=require('../edefence/air.js'),Mods=require('../edefence/mods.js');
+global.RabFlyPlane=require('../flight/plane.js');const Fight=require('../flight/fight.js');
+let n=0;const ok=(name,f)=>{try{f();n++;}catch(e){console.error('FAIL',name,'\n',e);process.exitCode=1;}};
+const ROOT=path.join(__dirname,'..'),base=R.parse(fs.readFileSync(path.join(ROOT,'edefence/rules/default.yaml'),'utf8'),'default.yaml');
+const ours=R.build([{name:'ours',rules:base}]),rules=ours.rules;
+
+ok('our ruleset reads with no problems',()=>{assert.deepStrictEqual(ours.problems,[]);assert.strictEqual(base.format,R.FORMAT);
+  assert.deepStrictEqual(rules.crafts.map(c=>c.id),['kestrel','heron']);assert.deepStrictEqual(rules.ufos.map(u=>u.size),['small','medium','large','huge']);
+  assert.ok(rules.missions.length>=4&&rules.bases.length>=4&&rules.regions.length>=6);});
+ok('every model our ruleset names is in edefence/models',()=>{for(const m of [...rules.crafts.map(c=>c.model),...rules.ufos.flatMap(u=>[u.model,u.wreck])])
+  assert.ok(fs.existsSync(path.join(ROOT,'edefence/models',m+'.glb')),m);});
+ok('defaults are filled in and numbers read from text',()=>{const c=R.check({crafts:[{id:'x',topSpeed:'1200'}],ufos:[{id:'u',size:'nonsense'}]}).rules;
+  assert.strictEqual(c.crafts[0].topSpeed,1200);assert.strictEqual(c.crafts[0].transitSpeed,1800);assert.strictEqual(c.crafts[0].role,'interceptor');
+  assert.strictEqual(c.ufos[0].size,'small');assert.strictEqual(c.ufos[0].model,'ufo-mote');assert.strictEqual(c.ufos[0].wreck,'ufo-mote-wreck');});
+ok('a broken reference is named in plain words and left out',()=>{const r=R.check({ufos:[{id:'u',weapons:['nope']}],missions:[{id:'m',ufo:'ghost'}],crafts:[{id:'c',loadout:{cannon:'zap'}}]});
+  assert.ok(r.problems.some(p=>/nope/.test(p)));assert.ok(r.problems.some(p=>/ghost/.test(p)));assert.ok(r.problems.some(p=>/zap/.test(p)));assert.strictEqual(r.rules.missions.length,0);});
+ok('a wrong format is refused',()=>assert.throws(()=>R.parse('format: "something-else/2"\n','x.yaml'),/not rabblings-ruleset/));
+ok('the plane spec: km/h in, mph out, a jet that climbs like one',()=>{const s=R.planeSpec(rules.crafts[0]);assert.strictEqual(s.top,Math.round(1450/1.609344));assert.ok(s.climb>40000);
+  const P=global.RabFlyPlane.model(s);assert.ok(Math.abs(P.vmax-1450/3.6)<1);});
+ok('armour: the cannon round less the armour, never under a tenth',()=>{assert.strictEqual(R.afterArmour(4,1),3);assert.strictEqual(R.afterArmour(4,9),.4);
+  const g=R.gunsOf(rules.crafts[0],rules,3);assert.strictEqual(g[0].damage,1);assert.strictEqual(g[0].rpm,1700);
+  const L=R.loadout(rules.crafts[0],rules);assert.deepStrictEqual(L.missiles.map(m=>[m.weapon.id,m.left]),[['skylark',2],['longbow',2]]);assert.strictEqual(L.cannonLeft,180);});
+
+/* ---------- layering ---------- */
+ok('a mod changes only the fields it writes',()=>{const r=R.layer(base,{crafts:[{id:'kestrel',topSpeed:1600}]},'m');const k=r.rules.crafts.find(c=>c.id==='kestrel');
+  assert.strictEqual(k.topSpeed,1600);assert.strictEqual(k.hp,60);assert.strictEqual(k.loadout.cannon,'cannon-27');
+  assert.strictEqual(r.changes[0].kind,'changed');assert.match(r.changes[0].text,/topSpeed 1450 \u2192 1600/);assert.strictEqual(base.crafts[0].topSpeed,1450,'ours is not changed');});
+ok('a nested map merges key by key',()=>{const r=R.layer(base,{ufos:[{id:'mote',behaviour:{fleeAt:.2}}]},'m');const u=r.rules.ufos.find(x=>x.id==='mote');assert.strictEqual(u.behaviour.fleeAt,.2);assert.strictEqual(u.behaviour.kind,'scout');});
+ok('extends copies an entry, then the new fields win',()=>{const r=R.build([{rules:base},{name:'m',rules:{ufos:[{id:'g',extends:'warden',hp:7}]}}]);const g=r.rules.ufos.find(x=>x.id==='g');
+  assert.strictEqual(g.hp,7);assert.strictEqual(g.model,'ufo-warden');assert.deepStrictEqual(g.weapons,['pulse']);assert.strictEqual(r.changes[0].kind,'added');});
+ok('extends of something missing is said, and starts from nothing',()=>{const r=R.layer(base,{ufos:[{id:'g',extends:'nothing'}]},'m');assert.ok(r.problems.some(p=>/nothing/.test(p)));});
+ok('delete: true takes an entry away; a top-level delete list too',()=>{let r=R.layer(base,{missions:[{id:'raid',delete:true}]},'m');assert.ok(!r.rules.missions.some(m=>m.id==='raid'));
+  r=R.layer(base,{delete:{ufos:['bastion'],missions:['assault']}},'m');assert.ok(!r.rules.ufos.some(u=>u.id==='bastion'));assert.strictEqual(r.changes.filter(c=>c.kind==='removed').length,2);
+  r=R.layer(base,{delete:{ufos:['ghost']}},'m');assert.ok(r.problems.some(p=>/ghost/.test(p)));});
+ok('deleting a UFO a mission still sends drops that mission, in words',()=>{const r=R.build([{rules:base},{name:'m',rules:{delete:{ufos:['harrow']}}}]);
+  assert.ok(!r.rules.missions.some(m=>m.ufo==='harrow'));assert.ok(r.problems.some(p=>/harrow/.test(p)));});
+ok('later layers win',()=>{const r=R.build([{rules:base},{name:'a',rules:{crafts:[{id:'kestrel',hp:70}]}},{name:'b',rules:{crafts:[{id:'kestrel',hp:80}]}}]);assert.strictEqual(r.rules.crafts[0].hp,80);});
+
+/* ---------- the test mod, as the page reads it ---------- */
+const FIX=path.join(ROOT,'tests/fixtures/edefence-mod');
+const fakeFiles=()=>{const out=[];const walk=(d,rel)=>{for(const f of fs.readdirSync(d)){const p=path.join(d,f),r=rel+'/'+f;if(fs.statSync(p).isDirectory())walk(p,r);else{const b=fs.readFileSync(p);
+  out.push({name:f,webkitRelativePath:r.slice(1),size:b.length,text:async()=>b.toString('utf8'),arrayBuffer:async()=>b});}}};walk(FIX,'/edefence-mod');return out;};
+(async()=>{
+const mod=await Mods.collect(fakeFiles());
+ok('the test mod is collected: its name, one ruleset, one model',()=>{assert.strictEqual(mod.name,'Gleaner test mod');assert.strictEqual(mod.yaml.length,1);assert.deepStrictEqual([...mod.models.keys()],['ufo-gleaner']);});
+const M=Mods.apply(base,mod);
+ok('and laid over ours: the craft tweak, the new UFO with its model, a mission added and one removed',()=>{assert.deepStrictEqual(M.problems,[]);
+  const k=M.rules.crafts.find(c=>c.id==='kestrel'),g=M.rules.ufos.find(u=>u.id==='gleaner');assert.strictEqual(k.topSpeed,1600);assert.strictEqual(k.hp,75);
+  assert.strictEqual(g.model,'ufo-gleaner');assert.strictEqual(g.hp,200);assert.strictEqual(g.combatSpeed,1100);assert.deepStrictEqual(g.weapons,['pulse'],'the rest from the Warden');
+  assert.ok(M.rules.missions.some(m=>m.id==='gleaning'));assert.ok(!M.rules.missions.some(m=>m.id==='raid'));
+  assert.deepStrictEqual(M.lines,['Changed: ED-2 Kestrel: topSpeed 1450 \u2192 1600, hp 60 \u2192 75','Added: UFO Gleaner (from warden)','Added: Mission Gleaning','Removed: Mission Raid','Model: ufo-gleaner.glb']);});
+ok('the mod is kept in the player\'s settings and read back',()=>{const st={v:{},get(k,f){return k in this.v?this.v[k]:f;},set(k,x){this.v[k]=x;}};assert.ok(Mods.keep(st,mod));
+  const back=Mods.kept(st);assert.strictEqual(back.name,'Gleaner test mod');assert.deepStrictEqual(back.missing,['ufo-gleaner']);assert.deepStrictEqual(Mods.apply(base,back).rules.ufos.find(u=>u.id==='gleaner').hp,200);});
+{const r=await Mods.collect([{name:'notes.txt',size:3,text:async()=>'hi'},{name:'x.yaml',webkitRelativePath:'m/../x.yaml',size:3,text:async()=>'a: 1'}]);
+  ok('files that are not ours are skipped in words',()=>{assert.strictEqual(r.yaml.length,0);assert.ok(r.skipped.some(s=>/notes\.txt/.test(s)));});}
+
+/* ---------- the Earth ---------- */
+ok('land and sea from our outlines',()=>{for(const [a,b] of [[-33.9,151],[51.5,-.1],[39.7,-105],[23,10],[55.7,37.6],[-10,-55]])assert.ok(E.landAt(a,b),a+','+b);
+  for(const [a,b] of [[-20,-140],[30,-40],[-20,80],[35,18],[60,-86]])assert.ok(!E.landAt(a,b),a+','+b);});
+ok('distances and moving along the ground',()=>{assert.ok(Math.abs(E.distance({lat:0,lon:0},{lat:0,lon:90})-10007.5)<1);const p=E.move({lat:0,lon:0},90,1000);assert.ok(Math.abs(p.lat)<1e-6&&Math.abs(E.distance({lat:0,lon:0},p)-1000)<1e-6);
+  const t=E.toward({lat:10,lon:10},{lat:20,lon:30},50);assert.ok(Math.abs(E.distance({lat:10,lon:10},t)-50)<1e-6);});
+ok('the sun: over the equator near noon UTC at the March equinox, and the hour by longitude',()=>{const d=new Date(Date.UTC(1999,2,21,12)),s=E.sun(d);assert.ok(Math.abs(s.lat)<1&&Math.abs(s.lon)<5,JSON.stringify(s));
+  assert.ok(Math.abs(E.solarHour(d,90)-18)<.4);assert.ok(E.sunUp(d,0,0)>80);assert.ok(E.sunUp(d,0,180)<-80);});
+
+/* ---------- radar and the month ---------- */
+ok('radar sees a UFO in range by its chance, never one out of range',()=>{const S=Sim.create(rules,{base:'highland'}),near={uid:1,type:'harrow',lat:52,lon:0},far={uid:2,type:'harrow',lat:-30,lon:140};
+  assert.strictEqual(Sim.detect(S,rules,near,.39),true);assert.strictEqual(Sim.detect(S,rules,near,.61),false,'long range: 0.4; short range does not reach 600 km... it does: 0.6');
+  assert.strictEqual(Sim.detect(S,rules,far,0),false);
+  const sneaky={uid:3,type:'mote',lat:57,lon:-3};assert.strictEqual(Sim.detect(S,rules,sneaky,.41),true);assert.strictEqual(Sim.detect(S,rules,sneaky,.43),false,'stealth 0.3 takes 0.6 to 0.42');});
+ok('a month runs: UFOs come, radar sees some, the clock stops when it does, the month ends with a report',()=>{const S=Sim.create(rules,{seed:5});let seen=0,spawned=0,report=null,stops=0;
+  for(let i=0;i<5000&&!report;i++){const ev=Sim.step(S,rules,60);for(const e of ev){if(e.kind==='spawn')spawned++;if(e.kind==='detected'){seen++;stops++;}if(e.kind==='month')report=e.report;}}
+  assert.ok(spawned>10,'spawned '+spawned);assert.ok(seen>0);assert.ok(report&&report.label==='March 1999',JSON.stringify(report));assert.ok(typeof report.rating==='string');});
+ok('missions keep to their months and their start',()=>{const S=Sim.create(rules,{seed:1});const m=rules.missions.find(x=>x.id==='assault');assert.strictEqual(m.from,2);
+  for(let i=0;i<24*25;i++)for(const e of Sim.step(S,rules,60))if(e.kind==='spawn')assert.notStrictEqual(e.type,'bastion','no assault in the first month');});
+/* an interception on the globe, then flown and judged */
+const scenario=()=>{const S=Sim.create(rules,{base:'southern-cross',seed:3});const u=Sim.spawn(S,rules,rules.missions.find(m=>m.id==='survey'));
+  Object.assign(u,{lat:-31,lon:150,detected:true,seen:true,path:[{lat:-31,lon:150},{lat:-31,lon:149.9,stay:600}],wp:0});return {S,u};};
+ok('launching: in range and ready, then out to contact',()=>{const {S,u}=scenario(),c=S.crafts[0];assert.ok(Sim.launch(S,rules,c.uid,u.uid).ok);assert.strictEqual(c.status,'out');
+  assert.strictEqual(Sim.launch(S,rules,c.uid,u.uid).ok,false,'not twice');assert.match(Sim.launch(S,rules,S.crafts[2].uid,u.uid).why,/transport/);
+  let contact=null;for(let i=0;i<200&&!contact;i++)for(const e of Sim.step(S,rules,1))if(e.kind==='contact')contact=e;assert.ok(contact&&contact.craft===c.uid);assert.strictEqual(c.status,'engaged');
+  assert.ok(E.distance(c,u)<=rules.game.engageRange+1);assert.ok(c.fuel<rules.crafts[0].fuel);});
+ok('out of range is refused in words',()=>{const S=Sim.create(rules,{base:'southern-cross'}),u={uid:99,type:'mote',lat:51,lon:0,detected:true,trail:[]};S.ufos.push(u);assert.match(Sim.launch(S,rules,S.crafts[0].uid,99).why,/Out of range/);});
+ok('outcome: shot down over land is a crash site, recovery pending, and the score',()=>{const {S,u}=scenario(),c=S.crafts[0];Sim.launch(S,rules,c.uid,u.uid);c.status='engaged';
+  const ev=Sim.resolve(S,rules,c.uid,{outcome:'down',hp:40,at:{lat:-31,lon:150},cannonLeft:20,missiles:{skylark:1}});
+  assert.strictEqual(S.sites.length,1);assert.strictEqual(S.sites[0].status,'recovery pending');assert.strictEqual(S.sites[0].kind,'crash');assert.strictEqual(S.month.score,140);assert.strictEqual(S.ufos.length,0);
+  assert.strictEqual(c.status,'returning');assert.strictEqual(c.hp,40);assert.ok(ev.some(e=>e.kind==='down'));
+  for(let i=0;i<60*24;i++)Sim.step(S,rules,1);assert.strictEqual(c.status,'ready','home, mended and rearmed');assert.strictEqual(c.hp,60);});
+ok('outcome: down at sea is lost at sea; a Harrow forced down is a landed site',()=>{let {S,u}=scenario();Sim.launch(S,rules,S.crafts[0].uid,u.uid);Sim.resolve(S,rules,S.crafts[0].uid,{outcome:'down',at:{lat:-31,lon:160}});
+  assert.strictEqual(S.sites[0].kind,'sunk');assert.strictEqual(S.sites[0].status,'lost at sea');
+  ({S,u}=scenario());u.type='harrow';Sim.launch(S,rules,S.crafts[0].uid,u.uid);Sim.resolve(S,rules,S.crafts[0].uid,{outcome:'down',at:{lat:-31,lon:150}});assert.strictEqual(S.sites[0].kind,'landed');});
+ok('outcome: escaped is lost to us and costs half its score; the craft heads home',()=>{const {S,u}=scenario(),c=S.crafts[0];Sim.launch(S,rules,c.uid,u.uid);Sim.resolve(S,rules,c.uid,{outcome:'escaped',hp:60});
+  assert.strictEqual(S.ufos.length,0);assert.strictEqual(S.month.score,-70);assert.strictEqual(c.status,'returning');assert.strictEqual(S.sites.length,0);});
+ok('outcome: our craft lost costs its price and is gone; the UFO flies on',()=>{const {S,u}=scenario(),c=S.crafts[0];Sim.launch(S,rules,c.uid,u.uid);Sim.resolve(S,rules,c.uid,{outcome:'lost',hp:0,ufoHp:90});
+  assert.strictEqual(c.status,'lost');assert.strictEqual(S.month.score,-45);assert.strictEqual(S.month.losses,1);assert.strictEqual(S.ufos[0].hp,90);});
+ok('bingo fuel brings a craft home',()=>{const {S,u}=scenario(),c=S.crafts[0];Sim.launch(S,rules,c.uid,u.uid);c.fuel=10;Object.assign(u,{lat:-25,lon:140});let b=false;
+  for(let i=0;i<30&&!b;i++)for(const e of Sim.step(S,rules,1))if(e.kind==='bingo')b=true;assert.ok(b);assert.strictEqual(c.status,'returning');});
+ok('a save is plain data',()=>{const {S}=scenario();assert.deepStrictEqual(JSON.parse(JSON.stringify(S)),S);});
+
+/* ---------- in the air ---------- */
+ok('the ground for a spot: land at Sydney, all sea in the Pacific, the same every time',()=>{const a=Air.levelFor(-33.6,150.7,{low:true}),b=Air.levelFor(-33.6,150.7,{low:true}),c=Air.levelFor(-20,-140,{low:true});
+  assert.ok(a.sea<.6,'sea '+a.sea);assert.strictEqual(c.sea,1);assert.deepStrictEqual(Array.from(a.level.land.heights.slice(0,50)),Array.from(b.level.land.heights.slice(0,50)));
+  assert.deepStrictEqual(global.RabLevel.validate(a.level),[]);});
+ok('the sky by the hour there',()=>{const noon=new Date(Date.UTC(1999,2,21,2)),dusk=new Date(Date.UTC(1999,2,21,8)),mid=new Date(Date.UTC(1999,2,21,14));
+  assert.notStrictEqual(Air.skyFor(noon,-33.6,150.7,.9).sky,'evening');assert.strictEqual(Air.skyFor(dusk,-33.6,150.7).sky,'evening');assert.ok(Air.skyFor(mid,-33.6,150.7).night>.9);});
+/* a small fight, stepped by hand: our craft and one UFO */
+function duel(ufoId,o){o=o||{};const F=Fight.create(THREE,new THREE.Scene(),{heightAt:()=>0}),craft=rules.crafts[0],def=rules.ufos.find(u=>u.id===ufoId);
+  const me=global.RabFlyPlane.plane(R.planeSpec(craft));me.pos=new THREE.Vector3(0,2000,3000);me.quat=new THREE.Quaternion();me.speed=300;
+  const mine=F.addPlane(me,{side:'ed',name:'me',hp:craft.hp,guns:R.gunsOf(craft,rules,def.armour)});mine.ownStep=true;
+  const u=Air.ufo(THREE,def,rules,{pos:new THREE.Vector3(0,2000,0),heading:o.heading||0});const ue=F.addPlane(u,{side:'ufo',ai:true,passive:true,hp:def.hp,radius:def.radius});u.link(ue,mine);
+  const A=Air.arms(THREE,null,{fight:F,heightAt:()=>0});return {F,me,mine,u,ue,A,def,craft,run(secs,each){const dt=1/30;for(let t=0;t<secs;t+=dt){if(each)each(t);me.step(dt,{pitch:0,roll:0,yaw:0,throttle:1},()=>0);F.step(dt,false,{});
+    for(const s of u.shots)A.bolt(s.from,s.dir,s.weapon,ue);A.step(dt,[{e:mine,armour:craft.armour},{e:ue,armour:def.armour}]);if(ue.dead)u.fall(dt,()=>0);}}};}
+ok('a scout runs: evades when close, flees at its escape speed and gets away',()=>{const D=duel('mote');D.run(3);assert.strictEqual(D.u.mode,'evade');
+  D.F.hit(D.ue,D.mine,15);D.run(2);assert.strictEqual(D.u.mode,'flee');D.run(30);assert.ok(D.u.escaped,'escaped at '+Math.round(D.u.pos.distanceTo(D.me.pos))+' m');assert.ok(D.u.speed>900);});
+ok('a scout never fires; an attacker turns and fires back',()=>{let D=duel('mote');D.run(6);assert.strictEqual(D.A.bolts.length,0);
+  D=duel('bastion');let fired=0;D.run(20,()=>{fired+=D.u.shots.length;});assert.strictEqual(D.u.mode,'attack');assert.ok(fired>3,'fired '+fired);assert.ok(D.mine.hp<D.mine.hp0,'and hit us: '+D.mine.hp);});
+ok('a harvester fights back once hit',()=>{const D=duel('warden');let fired=0;D.run(4,()=>{fired+=D.u.shots.length;});assert.strictEqual(fired,0);D.F.hit(D.ue,D.mine,1);D.run(6,()=>{fired+=D.u.shots.length;});assert.ok(fired>0);});
+ok('a missile locks, tracks and hits a UFO flying straight',()=>{const D=duel('harrow');D.u.mode='cruise';D.u.def=Object.assign({},D.def,{behaviour:Object.assign({},D.def.behaviour,{evade:0})});
+  const w=rules.craftWeapons.find(x=>x.id==='skylark');D.me.quat.setFromUnitVectors(new THREE.Vector3(0,0,-1),D.u.pos.clone().sub(D.me.pos).normalize());assert.ok(Air.seeker(D.me,D.u,w).ok);
+  D.A.launch(w,D.mine,D.ue);const hp=D.ue.hp;D.run(6);assert.strictEqual(D.A.missiles.length,0);assert.strictEqual(hp-D.ue.hp,R.afterArmour(40,5));});
+ok('a missile cannot see behind or too near',()=>{const D=duel('harrow'),w=rules.craftWeapons.find(x=>x.id==='skylark');D.me.quat.setFromUnitVectors(new THREE.Vector3(0,0,-1),new THREE.Vector3(0,0,1));
+  assert.strictEqual(Air.seeker(D.me,D.u,w).why,'cone');D.me.pos.set(0,2000,100);D.me.quat.setFromUnitVectors(new THREE.Vector3(0,0,-1),new THREE.Vector3(0,0,-1));assert.strictEqual(Air.seeker(D.me,D.u,w).why,'close');});
+ok('cannon through the fight, less the armour; a UFO shot down falls and hits the ground',()=>{const D=duel('mote');D.me.pos.set(0,2000,500);D.me.quat.identity();D.u.vel.set(0,0,-1);D.u.mode='flee';
+  D.F.hit(D.ue,D.mine,D.ue.hp+1);assert.ok(D.ue.dead);D.u.down();let r=null;for(let i=0;i<30*60&&!r;i++){D.F.step(1/30,false,{});r=D.u.fall(1/30,()=>0);}assert.strictEqual(r,'impact');assert.strictEqual(D.u.pos.y,0);});
+ok('a ship that lands when beaten settles intact',()=>{const D=duel('harrow');D.F.hit(D.ue,D.mine,D.ue.hp+1);D.u.down();let r=null;for(let i=0;i<30*120&&!r;i++){D.F.step(1/30,false,{});r=D.u.fall(1/30,()=>0);}assert.strictEqual(r,'landed');});
+console.log('edefence: '+n+' checks passed');
+})();
