@@ -83,6 +83,19 @@ node tests/editor_drawn.js                             # the map editor's drawn 
 node tests/editor_doom.js                              # Doom-engine maps opened in the map editor (a hand-made WAD, no game files)
 python3 tests/editor_page.py [screenshots folder]      # the map editor in a real browser
 python3 tests/editor_drawn_page.py [screenshots folder] # its Draw tool in a real browser
+node tests/skies.js                                    # Theatres of War, Air: our own level and missions flown without a page; what a flight gives back when it ends
+node tests/planes.js [-v]                              # our planes, each flown against its published figures; gunners and turrets; the heavy bomber's start in the air
+node tests/missiongen.js [-v]                          # the Great War by the month: the roster, the moving front, and every mission the generator can make
+node tests/scatter.js                                  # the scenery: woods, hedges and buildings placed, drawn, knocked down and given back
+node tests/foo.js [-v]                                 # foo fighters
+node tests/markings.js [-v]                            # the markings code (kept in the repository, loaded by no page)
+node tests/deep.js [-v]                                # Theatres of War, Sea: the boat, torpedoes, ships, escorts and a patrol, without a page
+node tests/ocean.js [-v]                               # the shared sea
+node tests/edefence.js                                 # Theatres of War, Earth: the ruleset, mods laid over it and what a mod may not do, the globe, an interception
+python3 tests/skies_page.py [screenshots folder]       # Air in a real browser: the menu, free flight, the intercept, every plane, a phone
+python3 tests/skies_campaign_page.py [screenshots folder] # Air's Great War menu in a real browser: Date, Side, Task, Generate, balloons, two-seaters
+python3 tests/deep_page.py [screenshots folder]        # Sea in a real browser: the menu, a free sail, a patrol, a phone upright and on its side
+python3 tests/edefence_page.py [screenshots folder]    # Earth in a real browser: the globe, an interception flown, mods, a kept game carried on, a phone
 python3 tests/pad.py <three r128 three.min.js>        # game controllers, with a pretend controller
 python3 tests/view3d.py                               # the shared 3D view: full view, field of view, upscaling (needs a local server on port 8123)
 ```
