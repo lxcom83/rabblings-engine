@@ -30,7 +30,8 @@ const OPTS=[{k:'ground',start:'r',name:'Ground',c:'Original',r:'Detailed',why:'F
             {k:'planes',start:'r',name:'Planes',c:'Original',r:'Shaded',why:'Smooth light and sheen on the planes, soft shadows below them and a blurred propeller.'},
             {k:'effects',start:'r',name:'Effects',c:'Plain',r:'Fire and smoke',why:'Burning planes trail fire and smoke, damaged engines smoke, the guns flash.'},
             {k:'cockpit',start:'r',name:'Cockpit',c:'Original',r:'Smooth',why:'The cockpit\'s pictures enlarged four times and smoothed, sharp up close.'},
-            {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'A painted Rabblings title picture after the game\'s own title.'}];
+            {k:'screens',start:'r',name:'Title',c:'Original',r:'Painted',why:'A painted Rabblings title picture after the game\'s own title.'},
+            {k:'fade',start:'r',name:'Sound fade',c:'Original',r:'Smooth',why:'Sounds fade away steadily with distance. The original\'s rule lets a quiet sound die out part-way and grow loud again near the edge of its range, so a far engine can sound as near as a close one.'}];
 const FL=root.RabFlyLook||require('../flight/look.js');
 let HOW=null,dirty=true,BTN=null;const label=()=>{if(BTN)BTN.label();};
 const forced=(()=>{try{return new URLSearchParams(root.location.search).get('look');}catch(e){return null;}})();

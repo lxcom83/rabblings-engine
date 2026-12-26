@@ -23,6 +23,8 @@ naming:
 hearing:
   law: "square"              # loudness = (the sound's own volume - distance / its range) squared; nothing beyond the range
   range_unit: "feet"         # every range below is in feet (the game's world is eight units to the foot)
+  # past_zero: "silent"     (ours, not set) the game's square rises again past the distance where a quieter-than-full
+  #                         sound reached nothing, so a far one can be nearly as loud as a near one; set this to keep it silent
   silent_under: 0.01         # quieter than this a sound gives its voice up; a looping one waits and comes back
   pan_width: 1.2             # left and right: the arc cosine of this times how far to the side the sound lies, across half a turn
   pan_law: "near ear full"   # as the game's sound library pans: both ears full in the middle, the far ear falling in a line to nothing

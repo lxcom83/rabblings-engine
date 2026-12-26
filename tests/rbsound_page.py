@@ -19,6 +19,7 @@ def check(ok,what):
     if not ok: bad+=1;print('FAIL  '+what)
     elif '-v' in sys.argv: print('ok    '+what)
 H="RabRBSound.heard()"
+FRAMES="new Promise(r=>{let k=0;const f=()=>++k>=%d?r():requestAnimationFrame(f);requestAnimationFrame(f);})"
 def run(b,name,phone):
     ctx=b.new_context(viewport={'width':780,'height':390} if phone else {'width':1000,'height':620},has_touch=phone,is_mobile=phone);pg=ctx.new_page();errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)[:200]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
@@ -39,6 +40,16 @@ def run(b,name,phone):
     e=h['engine'];check(e and e['engine']=='rotary' and e['running'] and e['file']=='80070000.wav',name+': the Dr.I\'s engine is the rotary\'s own file, running '+str(e)[:160])
     st=[s['file'] for s in h['started']];check('80070000.wav' in st and any(x in st for x in ('80080000.wav','80090000.wav','80070000.wav')) and len([s for s in h['started'] if s['event']=='engine_run'])>=2,name+': the enemy\'s engine was started too '+str(st)[:120])
     check(all(not s['file'].startswith('ours:') for s in h['started']),name+': nothing of ours was played in place of the game\'s')
+    pg.wait_for_function("RabRBSound.heard().ui.includes('flight_begins')",timeout=90000)
+    check('flight_begins' in pg.evaluate(H)['ui'],name+': entering the flight, the game\'s own starting sound was played (read from rbshell.vol, with the menus not shown)')
+    # the Sound fade option (Classic / Rabblings, redbaron/rblook.js): Rabblings to begin with keeps a sound silent past where it
+    # reached nothing; Classic plays the game's own rule; the look's own switch for all its options moves it too
+    o=pg.evaluate("RabRBLook.OPTS.find(o=>o.k==='fade')")
+    check(o and o['name']=='Sound fade' and o['start']=='r' and len(o['why'])>20,name+': the options hold Sound fade, Rabblings to begin with, explained in its hover text '+str(o)[:120])
+    check(pg.evaluate(H)['pastZero']=='silent',name+': Sound fade on its Rabblings side: sounds fade away steadily with distance')
+    pg.evaluate("RabRBLook.how.choose('fade','c')");pg.evaluate(FRAMES%3)
+    check(pg.evaluate(H)['pastZero']=='',name+': on its Original side: the game\'s own rule')
+    pg.evaluate("RabRBLook.how.all('r')");pg.evaluate(FRAMES%3);check(pg.evaluate(H)['pastZero']=='silent',name+': and Rabblings again with the look\'s switch for all')
     # the engine's rate follows the throttle
     pg.evaluate("rb.stepFor(4,()=>({pitch:0,roll:0,yaw:0,throttle:.1}))");pg.wait_for_timeout(1500);lo=pg.evaluate(H)['engine']
     pg.evaluate("rb.stepFor(5,()=>({pitch:0,roll:0,yaw:0,throttle:1}))");pg.wait_for_timeout(1500);hi=pg.evaluate(H)['engine']
@@ -48,7 +59,9 @@ def run(b,name,phone):
     else:
         pg.keyboard.down('Space');pg.wait_for_timeout(700);g=pg.evaluate(H);pg.keyboard.up('Space')
     gs=[s for s in g['started'] if s['event']=='gun_fire'];check(len(gs)>=1 and gs[0]['file']=='80290000.wav' and gs[0]['loop'],name+': firing, the Dr.I\'s own kind of gun loops on the plane '+str(gs[:1])[:140])
-    pg.wait_for_timeout(700);check(pg.evaluate(H)['voices'].get('gun',9)==0,name+': the gun\'s voice is given back after the last round')
+    # the page's frames come slowly in a software-drawn browser: wait for a few whole frames after the trigger is let go, not a set time
+    s0=pg.evaluate("rb.fight.planes[1].shots");pg.evaluate(FRAMES%4);g=pg.evaluate(H)
+    check(g['voices'].get('gun',9)==0,name+': the gun\'s voice is given back after the last round (voices %s, the enemy fired %d meanwhile)'%(g['voices'],pg.evaluate("rb.fight.planes[1].shots")-s0))
     # a strike, then the enemy shot down and burning
     pg.evaluate("rb.fight.hit(rb.fight.planes[1],rb.fight.planes[0],2)");pg.wait_for_timeout(300);h=pg.evaluate(H)
     check(not any(s['file']=='80220000.wav' for s in h['started']),name+': a round striking an enemy a mile off is beyond the strike\'s range, and no voice is spent on it')
@@ -66,14 +79,46 @@ def run(b,name,phone):
     pb=pg.locator('#pauseb' if phone else '#pauseb2');pb.tap() if phone else pb.click();pg.wait_for_timeout(400)
     check(pg.evaluate(H)['context']=='suspended',name+': paused, all sound stands still');pb.tap() if phone else pb.click();pg.wait_for_timeout(400)
     check(pg.evaluate(H)['context']=='running',name+': and goes on')
-    # into the ground
-    pg.evaluate("rb.stepFor(60,()=>({pitch:-1,roll:0,yaw:0,throttle:1}))");pg.wait_for_timeout(600);h=pg.evaluate(H)
-    ex=[s for s in h['started'] if s['event']=='explosion'];check(pg.evaluate("rb.me.crashed") and len(ex)>=1 and ex[-1]['file'] in ('80030000.wav','80040000.wav','80050000.wav') and not h['engine']['running'],name+': flown into the ground: one of the game\'s three explosions, and the engine silent '+str([pg.evaluate('rb.me.crashed'),h['engine'],ex[-1:]])[:400])
+    # into the ground. First the enemy's wreck is let fall to its end, so that the explosion counted next is the player's own
+    pg.evaluate("(()=>{const f=rb.fight.planes[1];for(let i=0;i<120&&f.falling;i++)rb.stepFor(1,()=>({pitch:0,roll:0,yaw:0,throttle:1}));return f.falling;})()");pg.wait_for_timeout(600)
+    ex0=pg.evaluate(H)['counts'].get('explosion',0)
+    # then held in a steady dive (the nose kept about thirty degrees down by the stick) until the plane strikes the ground
+    c=pg.evaluate("rb.stepFor(120,m=>{const e=m.vel.y/Math.max(1,m.vel.length())+.5;return {pitch:Math.max(-1,Math.min(1,e*2)),roll:0,yaw:0,throttle:1};})");pg.wait_for_timeout(800);h=pg.evaluate(H)
+    check(c and c['crashed'] and c['speed']>30,name+': the dive ends in the ground at speed '+str(c)[:160])
+    ex=[s for s in h['started'] if s['event']=='explosion'];check(pg.evaluate("rb.me.crashed") and h['counts'].get('explosion',0)>ex0 and len(ex)>=1 and ex[-1]['file'] in ('80030000.wav','80040000.wav','80050000.wav') and not h['engine']['running'],name+': flown into the ground: one of the game\'s three explosions, and the engine silent '+str([pg.evaluate('rb.me.crashed'),h['engine'],ex[-1:]])[:400])
     pg.screenshot(path='/home/claude/gen/rbstudy/sound/shots/'+name+'.jpg',type='jpeg',quality=60)
     bk=pg.locator('#back');bk.tap() if phone else bk.click();pg.wait_for_timeout(300);check(pg.evaluate(H)['live']==0,name+': back in the hangar nothing sounds')
     check(not errs,name+': no page errors '+str(errs[:3]))
     ctx.close()
+def shell(b,name,phone):
+    """the front screens shown: the button's click, the options' Sound and Volume rows, the starting sound by way of Fly"""
+    ctx=b.new_context(viewport={'width':780,'height':390} if phone else {'width':1000,'height':620},has_touch=phone,is_mobile=phone);pg=ctx.new_page();errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)[:200]));pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:200]))
+    pg.add_init_script("try{localStorage.setItem('rb3d.films','off');localStorage.setItem('rb3d.music','off');}catch(e){}")
+    pg.goto('http://127.0.0.1:%d/redbaron/index.html'%srv.server_port);pg.wait_for_timeout(600)
+    pg.locator('#loadbox input[type=file]:not([webkitdirectory])').first.set_input_files(files+[D+'/Video/RMMAIN.FLC']);pg.wait_for_timeout(800)
+    tap=lambda l:l.tap() if phone else l.click()
+    tap(pg.locator('#loadbox button:has-text("Open the hangar")'))
+    op=pg.locator('button.plate[data-id=options]');op.wait_for(state='visible',timeout=120000);tap(op)
+    pg.wait_for_function("RabRBSound.heard().ui.includes('click')",timeout=90000)
+    check('click' in pg.evaluate(H)['ui'],name+' menus: a button pressed gives the game\'s own click')
+    rows=pg.evaluate("[...document.querySelectorAll('.opts .row')].map(r=>({label:r.querySelector('span').textContent,title:r.title,buttons:[...r.querySelectorAll('button')].map(b=>b.textContent),on:(r.querySelector('button.on')||{}).textContent||''}))")
+    snd=[r for r in rows if r['label']=='Sound'];vol=[r for r in rows if r['label']=='Volume']
+    check(len(snd)==1 and snd[0]['buttons']==['On','Off'] and snd[0]['on']=='On' and snd[0]['title'],name+' menus: the options hold a Sound row, On and Off, with a hover title '+str(snd))
+    check(len(vol)==1 and vol[0]['buttons']==['Low','Mid','Full'] and vol[0]['on'] and vol[0]['title'],name+' menus: and a Volume row, Low, Mid and Full '+str(vol))
+    tap(pg.locator('.opts .row:has(span:text-is("Volume")) button:text-is("Low")'));pg.wait_for_timeout(200)
+    check(abs(pg.evaluate("RabRBSound.volume")-.35)<1e-9 and pg.evaluate("localStorage.getItem('rb3d.volume')")=='0.35',name+' menus: Volume Low is taken and kept')
+    tap(pg.locator('.opts .row:has(span:text-is("Sound")) button:text-is("Off")'));pg.wait_for_timeout(200)
+    check(not pg.evaluate("RabRBSound.on") and pg.evaluate("localStorage.getItem('rb3d.sound')")=='off',name+' menus: Sound Off is taken and kept')
+    tap(pg.locator('.opts .row:has(span:text-is("Sound")) button:text-is("On")'));pg.wait_for_timeout(200)
+    check(pg.evaluate("RabRBSound.on"),name+' menus: and On again')
+    tap(pg.locator('.opts button.back'));fl=pg.locator('button.plate[data-id=fly]');fl.wait_for(state='visible',timeout=90000);tap(fl)
+    pg.wait_for_function("window.rb&&rb.me&&RabRBSound.heard().ready&&RabRBSound.heard().engine&&RabRBSound.heard().ui.includes('flight_begins')",timeout=180000)
+    h=pg.evaluate(H);check(h['ui'].count('click')>=2 and 'flight_begins' in h['ui'] and h['engine']['running'],name+' menus: Fly clicks, and the flight begins with the game\'s starting sound and the engine running '+str(h['ui']))
+    check(h['volume']==.35,name+' menus: the volume chosen in the options holds in the air')
+    check(not errs,name+' menus: no page errors '+str(errs[:3]))
+    ctx.close()
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'])
-    run(b,'desktop',False);run(b,'phone',True)
+    run(b,'desktop',False);run(b,'phone',True);shell(b,'desktop',False);shell(b,'phone',True)
 print(('FAILED ' if bad else '')+'%d of %d checks passed (rbsound_page)'%(n-bad,n));sys.exit(1 if bad else 0)

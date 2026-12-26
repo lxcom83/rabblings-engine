@@ -274,7 +274,7 @@ if(typeof document!=='undefined'){
       if(b){try{const w=wav(b);M.add(s.file,w.samples,w.rate);P.decoded.push(s.file);continue;}catch(e){P.failed.push(s.file+': '+e.message);}}
       if(s.ours&&!M.has('ours:'+s.ours)){const o=standIn(s.ours);if(o)M.add('ours:'+s.ours,o.samples,o.rate);}
       if(s.ours&&M.has('ours:'+s.ours)&&s.sure!=='unknown'&&!s.missing)P.stood.push(s.id);}
-    P.game=create({rules:P.R,out:webOut(M),name:def=>M.buffer(def.file)?def.file:def.ours&&M.buffer('ours:'+def.ours)?'ours:'+def.ours:'',spec:no=>P.specs&&P.specs[no],sigma:root.RabFlyPlane&&root.RabFlyPlane.sigma,begin:()=>api.ui('flight_begins')});
+    delete P.past;P.game=create({rules:P.R,out:webOut(M),name:def=>M.buffer(def.file)?def.file:def.ours&&M.buffer('ours:'+def.ours)?'ours:'+def.ours:'',spec:no=>P.specs&&P.specs[no],sigma:root.RabFlyPlane&&root.RabFlyPlane.sigma,begin:()=>api.ui('flight_begins')});
     if(P.want!==files)return;   /* other files were chosen meanwhile */
     P.files=files;P.ready=true;}
   const hold=v=>{if(P.mixer&&P.held!==v){P.held=v;P.mixer.hold(v);}};
@@ -288,6 +288,9 @@ if(typeof document!=='undefined'){
     load(files,by){if(by)P.by=by;if(P.game)P.game.stopAll();if(P.files!==files){P.ready=false;P.game=null;P.files=null;P.want=files;P.preparing=null;}want();},
     frame(o){if(o.by&&P.by!==o.by){P.by=o.by;}if(!P.ready||!P.game){want();return;}
       const M=P.mixer;hold(!!o.paused);if(o.paused)return;
+      /* the Sound fade option (redbaron/rblook.js, Classic / Rabblings): Rabblings keeps a sound silent past the distance where
+         it reached nothing; Original plays the ruleset's own rule (the game's) */
+      if(!('past' in P))P.past=P.R.hearing.past_zero;P.R.hearing.past_zero=root.RabRBLook&&root.RabRBLook.how&&root.RabRBLook.on('fade')?'silent':P.past;
       if(o.free||M.soundOn===false){P.game.stopAll();return;}
       const c=o.camera;let L=null;if(c){const q=c.quaternion,x=1-2*(q.y*q.y+q.z*q.z),y=2*(q.x*q.y+q.z*q.w),z=2*(q.x*q.z-q.y*q.w),pos={x:c.position.x,y:c.position.y,z:c.position.z};
         /* the listener is the camera; its speed is the plane's own (the camera rides with it or trails it) */
@@ -299,6 +302,8 @@ if(typeof document!=='undefined'){
     /* the shell: redbaron/rbshell.js hands over how to read its archive, and asks for its sounds by their ids */
     shell(get){P.shellGet=get;},
     async ui(id){try{const data=await rulesReady,M=mixer();if(!data||!M||!P.unlocked||M.soundOn===false)return false;const e=(data.shell||[]).find(s=>s&&s.id===id);if(!e||!e.file)return false;const name='shell:'+e.file.toLowerCase();
+        /* the shell's archive as the shell handed it over; or, with the shell not shown (?shell=0), read here from the player's files */
+        if(e.from==='rbshell.vol'&&!P.shellGet&&P.by&&root.RabRB){const f=P.by.get('RBSHELL.VOL');if(f){const v=root.RabRB.vol(new Uint8Array(await f.arrayBuffer()));P.shellGet=n=>v.get(n);}}
         if(!M.has(name)){let b=e.from==='rbshell.vol'?P.shellGet&&P.shellGet(e.file.toLowerCase()):null;if(!b&&P.by){const f=P.by.get(e.file.toUpperCase());if(f)b=new Uint8Array(await f.arrayBuffer());}if(!b)return false;const w=wav(b);M.add(name,w.samples,w.rate);}
         M.unlock();const h=M.play(name,{vol:1});if(h)(P.uiHeard=P.uiHeard||[]).push(id);return !!h;}catch(e){return false;}},
     /* the shell's options: Sound and Volume, a word each, the rest in the hover titles */
@@ -306,10 +311,11 @@ if(typeof document!=='undefined'){
       row('Volume','How loud the sounds are',[['0.35','Low'],['0.7','Mid'],['1','Full']],()=>{const v=volume();return v<.5?'0.35':v<.9?'0.7':'1';},v=>api.setVolume(+v));},
     setOn(v){keep.set('sound',v?'on':'off');const M=mixer();if(M)M.soundOn=!!v;if(!v&&P.game)P.game.stopAll();const b=document.getElementById('soundb');if(b)b.classList.toggle('on',!!v);},
     setVolume(v){v=clamp(+v||0,0,1);keep.set('volume',String(v));if(P.mixer)P.mixer.setVolume(v);},
-    get on(){return isOn();},get volume(){return volume();},
     heard(){const g=P.game?P.game.heard():{started:[],counts:{},engine:null,voices:{},live:0,missing:[]};
       return Object.assign(g,{ready:P.ready,on:isOn(),volume:volume(),unlocked:P.unlocked,rules:P.R?P.R.version:null,decoded:P.decoded.slice(),stoodIn:P.stood.slice(),failed:P.failed.slice(),problems:P.problems.slice(),ui:(P.uiHeard||[]).slice(),
-        context:P.mixer&&P.unlocked&&P.mixer.context()?P.mixer.context().state:'none'});}});
+        context:P.mixer&&P.unlocked&&P.mixer.context()?P.mixer.context().state:'none',pastZero:P.R?P.R.hearing.past_zero||'':''});}});
+  /* read live (Object.assign above would copy a getter's value once) */
+  Object.defineProperties(api,{on:{get:isOn,enumerable:true},volume:{get:volume,enumerable:true}});
   /* the browser lets sound begin only after a click, a tap or a key */
   const first=()=>{api.start();removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true);};addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
   /* Sound on or off while flying: a button beside the others, and M */
