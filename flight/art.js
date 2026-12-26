@@ -126,9 +126,9 @@ void main(){if(uShow<.5)discard;vec3 t=texture2D(uC,vW.xz/uTile+uOff).rgb;float 
      dispose()                  takes it out of its parent and frees its geometry and materials (the puff picture is shared)
    The field is a square of side 2 x reach, tiled round the camera, so the clouds wrap as it flies; they drift on the wind and
    fade into the haze by reach. Low: a shorter reach, fewer clouds, fewer puffs. */
-const CU={clear:{base:1150,n:110,size:1,tall:1,wind:[5,2.2],warm:.45,lit:1.02,shade:[.5,.56,.67]},
-  overcast:{base:780,n:130,size:1.45,tall:.85,wind:[7,3],lit:[.75,.77,.81],shade:[.53,.56,.61]},
-  evening:{base:1350,n:34,size:.9,tall:.9,wind:[3,1.4],warm:.85,lit:.98,shade:[.45,.43,.51]}};
+const CU={clear:{base:1150,n:110,size:1,tall:1,wind:[5,2.2],warm:.45,lit:1.02,shade:[.5,.56,.67],rim:.3,rimC:[1,.99,.95]},
+  overcast:{base:780,n:130,size:1.45,tall:.85,wind:[7,3],lit:[.75,.77,.81],shade:[.53,.56,.61],rim:0,rimC:[1,1,1]},
+  evening:{base:1350,n:30,size:1.2,tall:1,wind:[3,1.4],warm:.8,lit:1.06,shade:[.47,.4,.36],rim:1,rimC:[1,.76,.4]}};
 const CQ={high:{reach:16000,puffs:2400,per:1},low:{reach:9500,puffs:700,per:.55}};
 function rng(seed){let s=seed>>>0||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
@@ -170,18 +170,19 @@ void main(){vec3 C=(modelMatrix*vec4(iPos,1.)).xyz;vec3 rt=vec3(viewMatrix[0][0]
  float c=cos(iA.y),s=sin(iA.y);vec2 q=mat2(c,s,-s,c)*position.xy;float r=iA.x;
  vec3 W=C+(rt*q.x+up*q.y)*r*1.3;vec3 toC=C-uCam;float d=length(toC),dh=length(toC.xz);
  vUv=(position.xy*.5+.5)*.5+vec2(mod(iA.z,2.),floor(iA.z/2.))*.5;vQ=q;vN=position.xy*.8+vec2(iA.y*.37,iA.y*.61);
- vA=iB.w*smoothstep(r*.45,r*1.25,d)*(1.-smoothstep(uReach*.62,uReach*.97,dh));   /* no hard line as the camera comes through a puff; gone into the haze by the reach */
+ vA=iB.w*smoothstep(r*.45,r*1.25,d)*smoothstep(30.,60.,d)*(1.-smoothstep(uReach*.62,uReach*.97,dh));   /* no hard line as the camera comes through a puff; gone into the haze by the reach */
  vSunP=dot(iB.xyz,uSun);vSR=dot(rt,uSun);vSU=dot(up,uSun);vSC=dot(bk,uSun);vY=W.y;vDet=iA.w;
  vFwd=pow(max(dot(normalize(toC),uSun),0.),5.);
  vFog=uFogD>0.?1.-exp(-uFogD*uFogD*d*d):smoothstep(uFogN,uFogF,d);
  gl_Position=projectionMatrix*viewMatrix*vec4(W,1.);}`;
-const CFS=`uniform sampler2D uTex;uniform vec3 uLit,uShade,uFogC;uniform float uBase,uDepth;
+const CFS=`uniform sampler2D uTex;uniform vec3 uLit,uShade,uFogC,uRimC;uniform float uBase,uDepth,uRim;
 varying vec2 vUv,vQ,vN;varying float vA,vSunP,vSR,vSU,vSC,vFog,vFwd,vY,vDet;
 void main(){vec4 t=texture2D(uTex,vUv);float dn=texture2D(uTex,vN).g,rr=dot(vQ,vQ),z=sqrt(max(0.,1.-rr));
  float ns=vQ.x*vSR+vQ.y*vSU+z*vSC,L=clamp(.5+.5*(.45*vSunP+.75*ns),0.,1.);
  float low=smoothstep(uBase-uDepth*.1,uBase+uDepth,vY);L*=mix(.5,1.,low);L=mix(L,1.,smoothstep(.55,1.,vDet)*.15);L*=mix(.72,1.,sqrt(z))*(.88+.24*dn);   /* each puff a little darker at its rim: the heaps stand out from each other */
- vec3 col=mix(uShade,uLit,smoothstep(0.,1.,L))*(.92+.2*(t.r-.5));
- col+=uLit*vFwd*(1.-t.a)*.55;   /* light through the thin edges when looking towards the sun */
+ vec3 col=mix(uShade,uLit,smoothstep(.08*uRim,1.-.12*uRim,L))*(.92+.2*(t.r-.5));
+ col+=uRimC*uRim*smoothstep(.1,.8,ns)*pow(1.-z,1.5)*low*.7;   /* the sun's side of each heap rimmed with its light (gold in the evening) */
+ col+=mix(uLit,uRimC,uRim)*vFwd*(1.-t.a)*(.55+.6*uRim);   /* light through the thin edges when looking towards the sun */
  float a=clamp(t.a+(dn-.5)*t.a*(1.-t.a)*2.4,0.,1.)*vA*smoothstep(uBase-8.,uBase+22.,vY);   /* a flat base */
  col=mix(col,uFogC,vFog);if(a<.004)discard;gl_FragColor=vec4(col,a);}`;
 function cumulus(THREE,o={}){const quality=o.quality==='low'?'low':'high',Q=CQ[quality],MAX=Q.puffs+40,seed=String(o.seed||'rabblings');
@@ -190,14 +191,15 @@ function cumulus(THREE,o={}){const quality=o.quality==='low'?'low':'high',Q=CQ[q
   const aP=new THREE.InstancedBufferAttribute(P,3),aA=new THREE.InstancedBufferAttribute(A,4),aB=new THREE.InstancedBufferAttribute(B,4);
   for(const a of [aP,aA,aB])if(a.setUsage)a.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('iPos',aP);geo.setAttribute('iA',aA);geo.setAttribute('iB',aB);geo.instanceCount=0;
   const u={uTex:{value:puffTexture(THREE)},uCam:{value:new THREE.Vector3()},uSun:{value:new THREE.Vector3(.4,.7,.3).normalize()},uReach:{value:Q.reach},uFogD:{value:0},uFogN:{value:0},uFogF:{value:1e9},
-    uLit:{value:new THREE.Color(1,1,1)},uShade:{value:new THREE.Color(.55,.6,.68)},uFogC:{value:new THREE.Color(.75,.8,.85)},uBase:{value:1000},uDepth:{value:300}};
+    uLit:{value:new THREE.Color(1,1,1)},uShade:{value:new THREE.Color(.55,.6,.68)},uFogC:{value:new THREE.Color(.75,.8,.85)},uBase:{value:1000},uDepth:{value:300},uRim:{value:0},uRimC:{value:new THREE.Color(1,1,1)}};
   const mat=new THREE.ShaderMaterial({uniforms:u,vertexShader:CVS,fragmentShader:CFS,transparent:true,depthWrite:false,fog:false});
   const m=new THREE.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=4;m.name='rab-cumulus';m.userData.noShadow=true;
-  /* inside a cloud: a wash of white-grey 12 m in front of the camera (nearer things, a cockpit, still show) */
-  const fu={uC:{value:new THREE.Color(.85,.87,.9)},uA:{value:0},uD:{value:12}};
+  /* inside a cloud: a wash of white-grey 35 m in front of the camera, drawn first of the see-through things and writing its depth: what
+     is nearer (a cockpit, its panel, your own plane in the chase view, a propeller's blur) still shows, what is further is hidden */
+  const fu={uC:{value:new THREE.Color(.85,.87,.9)},uA:{value:0},uD:{value:35}};
   const fogM=new THREE.ShaderMaterial({uniforms:fu,transparent:true,depthWrite:false,fog:false,vertexShader:'uniform float uD;void main(){vec4 c=projectionMatrix*vec4(0.,0.,-uD,1.);gl_Position=vec4(position.xy*c.w,c.z,c.w);}',
     fragmentShader:'uniform vec3 uC;uniform float uA;void main(){gl_FragColor=vec4(uC,uA);}'});
-  const fogQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),fogM);fogQ.frustumCulled=false;fogQ.renderOrder=1000;fogQ.visible=false;fogQ.name='rab-cumulus-inside';m.add(fogQ);
+  const fogQ=new THREE.Mesh(new THREE.PlaneGeometry(2,2),fogM);fogQ.frustumCulled=false;fogQ.renderOrder=-1000;fogQ.visible=false;fogQ.name='rab-cumulus-inside';m.add(fogQ);
   let F=null,fname='',drift=[0,0],inside=0;const at=new THREE.Vector3(),wp=new THREE.Vector3(),order=[],tmp=[];
   m.userData.field=name=>{if(name!==fname||!F){fname=name;F=cumulusField(seed,name,quality);m.userData.clusters=F.length;}return F;};
   m.userData.count=0;m.userData.inside=0;m.userData.quality=quality;
@@ -209,7 +211,7 @@ function cumulus(THREE,o={}){const quality=o.quality==='low'?'low':'high',Q=CQ[q
     if(look.sun)u.uSun.value.set(look.sun[0],look.sun[1],look.sun[2]).normalize();
     /* light: the sky's sun on the sunny side, grey-blue (the sky's own) underneath; the overcast greyer and flatter */
     if(k){const s=k.sun;if(Array.isArray(C.lit))u.uLit.value.setRGB(C.lit[0],C.lit[1],C.lit[2]);else u.uLit.value.setRGB((1+(s[0]-1)*C.warm)*C.lit,(1+(s[1]-1)*C.warm)*C.lit,(1+(s[2]-1)*C.warm)*C.lit);
-      u.uShade.value.setRGB(C.shade[0],C.shade[1],C.shade[2]);}
+      u.uShade.value.setRGB(C.shade[0],C.shade[1],C.shade[2]);u.uRim.value=C.rim;u.uRimC.value.setRGB(C.rimC[0],C.rimC[1],C.rimC[2]);}
     const fg=look.fog;if(fg){u.uFogC.value.copy(fg.colour);if(u.uFogC.value.convertLinearToSRGB)u.uFogC.value.convertLinearToSRGB();u.uFogD.value=fg.density||0;u.uFogN.value=fg.near||0;u.uFogF.value=fg.far||1e9;}
     m.renderOrder=look.above&&u.uCam.value.y>look.above?4:6;   /* drawn after the cloud deck from below it (the deck is further off), before it from above */
     /* the clusters about the camera, back to front, their puffs roughly so too */
@@ -223,7 +225,8 @@ function cumulus(THREE,o={}){const quality=o.quality==='low'?'low':'high',Q=CQ[q
       for(const p of tmp){if(n>=MAX)break;P[n*3]=c.ox+p.x;P[n*3+1]=base+p.y;P[n*3+2]=c.oz+p.z;A[n*4]=p.r;A[n*4+1]=p.rot;A[n*4+2]=p.v;A[n*4+3]=p.hf;B[n*4]=p.nx;B[n*4+1]=p.ny;B[n*4+2]=p.nz;B[n*4+3]=1;n++;}}
     geo.instanceCount=n;aP.needsUpdate=aA.needsUpdate=aB.needsUpdate=true;m.userData.count=n;
     if(at.y<base)ins=0;inside+=(Math.min(1,ins*2.2)-inside)*Math.min(1,dt*5);m.userData.inside=inside;
-    fogQ.visible=inside>.01;fu.uA.value=Math.min(.94,inside*.94);fu.uC.value.setRGB(.86,.88,.9).lerp(u.uLit.value,.25).lerp(u.uShade.value,.2);};
+    fogQ.visible=inside>.01;fogM.depthWrite=inside>.35;   /* thinly in, far clouds still show through */
+    fu.uA.value=Math.min(.94,inside*.94);fu.uC.value.setRGB(.86,.88,.9).lerp(u.uLit.value,.14).lerp(u.uShade.value,.2);};
   m.userData.dispose=()=>{if(m.parent)m.parent.remove(m);geo.dispose();quad.dispose();mat.dispose();fogQ.geometry.dispose();fogM.dispose();m.userData.disposed=true;};
   return m;}
 
