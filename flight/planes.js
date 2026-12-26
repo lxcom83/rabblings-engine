@@ -12,6 +12,8 @@
      RabFlyPlanes.spec(id)             the spec for RabFlyPlane.plane (a fresh copy)
      RabFlyPlanes.ERAS                 the eras, each {id, name, about};  ofEra(era) its planes;  eraOf(id);  foes(id) the other side's planes of its years
      RabFlyPlanes.cast(mission, era, pick)   a copy of a mission with every plane's type settled for one flight (see below)
+     RabFlyPlanes.fits(plane, mission) may the player choose this plane for this mission (a heavy bomber only where the
+                                       other side has no planes up); cast leaves a pick that does not fit aside
    figures: the published numbers, kept as they are given (span m, wing m2, weights kg, power hp, speeds km/h at a height
    in m, climb m/s, ceiling m, guns), for the hangar and for anyone checking. spec: the same in the units plane.js reads
    (mph, feet a minute, lb, sq ft, ft). */
@@ -178,14 +180,23 @@ const foes=id=>{const p=get(id);return p?list.filter(q=>q.era===p.era&&q.side!==
    from the other side than the player's, one after another (its types, one for each plane of the unit). */
 function cast(mission,era,pick){const M=JSON.parse(JSON.stringify(mission)),byEra=t=>t&&typeof t==='object'?t[era]||Object.values(t)[0]:t;
   const pu=M.units.find(u=>u.id===M.player);era=era||M.era||(pu&&eraOf(byEra(pu.type)))||'ww2';M.era=era;
-  if(pu){pu.type=byEra(pu.type);if(pick&&get(pick)&&get(pick).era===era)pu.type=pick;if(!get(pu.type)||get(pu.type).era!==era)pu.type=(ofEra(era).find(p=>p.side==='blue')||ofEra(era)[0]||list[0]).id;}
+  if(pu){pu.type=byEra(pu.type);if(pick&&get(pick)&&get(pick).era===era&&fits(get(pick),M))pu.type=pick;if(!get(pu.type)||get(pu.type).era!==era)pu.type=(ofEra(era).find(p=>p.side==='blue')||ofEra(era)[0]||list[0]).id;}
   /* a heavy bomber wants more runway than a fighter field has (the Lancaster about 1,550 m here): flown by choice from a
-     runway start, it begins in the air over that runway, until the fields have a long enough strip */
-  if(pu&&pick&&get(pu.type).heavy&&pu.start&&pu.start.runway!=null&&!pu.start.air)pu.start=Object.assign({},pu.start,{air:true,alt:600});
+     runway start, it begins in the air over that runway, wheels up, until the fields have a long enough strip. The words
+     follow: the mission's own for an air start (airStart: {about, brief}) take the place of its about and brief, which
+     speak of taking off; a mission with none gets one plain line ahead of its brief. airStarted tells a game it was done. */
+  if(pu&&pick&&get(pu.type).heavy&&pu.start&&pu.start.runway!=null&&!pu.start.air){pu.start=Object.assign({},pu.start,{air:true,alt:600});M.airStarted=true;
+    const A=M.airStart&&typeof M.airStart==='object'?M.airStart:{};
+    if(typeof A.about==='string'&&A.about)M.about=A.about;
+    if(Array.isArray(A.brief)&&A.brief.length)M.brief=A.brief.map(String);else M.brief=['You start in the air over the field, wheels up: its runway is too short for this aeroplane.'].concat(Array.isArray(M.brief)?M.brief:[]);}
   const en=pu?foes(pu.type):[];
   for(const u of M.units){if(u===pu||u.kind!=='plane')continue;
     if(u.type==='foe'){u.types=(en.length?en:ofEra(era)).map(p=>p.id);u.type=u.types[0];}else{u.type=byEra(u.type);u.types=[u.type];}}
   return M;}
-const api={list,get,spec,specOf,ERAS,eraOf,ofEra,foes,cast};
+/* may the player choose this plane for this mission? A heavy bomber is for flights with no one to fight: it is not
+   offered where the other side has planes in the air (an intercept is a fighter's job). For free flight, for now. */
+function fits(plane,mission){if(!plane)return false;if(!plane.heavy)return true;const us=mission&&mission.units||[],pu=us.find(u=>u.id===mission.player);
+  return !us.some(u=>u!==pu&&u.kind==='plane'&&(!pu||u.side!==pu.side));}
+const api={list,get,spec,specOf,ERAS,eraOf,ofEra,foes,cast,fits};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyPlanes=api;
 })(typeof window!=='undefined'?window:globalThis);

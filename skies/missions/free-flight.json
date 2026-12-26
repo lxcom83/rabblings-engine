@@ -29,6 +29,16 @@
   "You carry two small bombs: Bomb (or B) drops one. Rounds and bombs knock down trees, hedges and buildings.",
   "End finishes the flight whenever you like."
  ],
+ "airStart": {
+  "about": "You start in the air over Ashby Field: its strip is too short for a heavy bomber. Fly where you like.",
+  "brief": [
+   "A quiet morning over the Vale. You are in the air over Ashby Field at 2,000 feet, wheels up: the strip there is too short for a heavy bomber.",
+   "G lowers and raises the wheels and F the flaps. She is slow on the stick: give her room.",
+   "Millbrook lies north-east, on the river. Their airfield, Kestrel Down, is far to the north-east: keep clear.",
+   "You carry two small bombs: Bomb (or B) drops one. Rounds and bombs knock down trees, hedges and buildings.",
+   "End finishes the flight whenever you like."
+  ]
+ },
  "debrief": {
   "ended": ["The flight is over."],
   "lost": ["The flight ended in a crash."]

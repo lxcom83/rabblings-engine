@@ -155,4 +155,18 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   check(M.era==='ww1'&&M.units[0].type==='fokker-d7'&&M.units[1].types.join()==='sopwith-camel,spad-xiii,se5a,bristol-f2b,re8','a mission cast for 1917-18 with the player in a D.VII meets the Allied machines of those years');
   const N=PS.cast({player:'me',units:[{id:'me',kind:'plane',type:{ww1:'sopwith-camel',ww2:'spitfire-ix'}},{id:'them',kind:'plane',type:'foe',count:2}]},'ww2','sopwith-camel');
   check(N.units[0].type==='spitfire-ix'&&N.units[1].types.join()==='bf109g,fw190a8','a plane of the wrong years is not taken: the era\'s own is flown');}
+/* ----- the heavy bomber in Air's own missions: where it may be chosen, and the words for its start in the air ----- */
+{const fs=require('fs'),path=require('path'),mission=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','skies','missions',f),'utf8')),free=mission('free-flight.json'),icpt=mission('intercept.json'),Lanc=PS.get('lancaster-b1');
+  const talksOfTakeOff=M=>[M.about].concat(M.brief).some(l=>/take off|on the field|full throttle to take off/i.test(l));
+  const C=PS.cast(free,'ww2','lancaster-b1'),me=C.units[0];
+  check(me.type==='lancaster-b1'&&me.start.air===true&&me.start.alt===600&&C.airStarted===true,'free flight in the Lancaster: its runway start becomes a start in the air over the field');
+  check(!talksOfTakeOff(C)&&/in the air over Ashby Field/.test(C.about)&&/in the air over Ashby Field/.test(C.brief[0])&&/wheels up/.test(C.brief[0]),'and the words say so: nothing of taking off or standing on the field ('+C.about+')');
+  check(C.brief.length>=4&&C.brief.some(l=>/Millbrook/.test(l))&&C.brief.some(l=>/End finishes/.test(l)),'the rest of the brief is kept: where things lie, the bombs, End');
+  const S=PS.cast(free,'ww2','spitfire-ix');check(!S.airStarted&&!S.units[0].start.air&&S.about===free.about&&S.brief.join()===free.brief.join()&&talksOfTakeOff(S),'a fighter still takes off from Ashby, in the words as written');
+  check(!PS.cast(free,'ww2',null).airStarted&&!PS.cast(free,'ww1','sopwith-camel').airStarted,'and so does whatever the mission itself gives');
+  const bare=JSON.parse(JSON.stringify(free));delete bare.airStart;const B=PS.cast(bare,'ww2','lancaster-b1');
+  check(B.airStarted&&/^You start in the air over the field, wheels up/.test(B.brief[0])&&B.brief.length===free.brief.length+1&&B.about===free.about,'a mission with no words of its own for an air start gets one plain line ahead of its brief');
+  check(PS.fits(Lanc,free)&&!PS.fits(Lanc,icpt)&&PS.ofEra('ww2').filter(p=>!p.heavy).every(p=>PS.fits(p,free)&&PS.fits(p,icpt)),'the Lancaster may be chosen for the free flight and not for the Intercept (two enemy fighters to shoot down); every fighter for both');
+  const I=PS.cast(icpt,'ww2','lancaster-b1');check(I.units[0].type==='spitfire-ix'&&!I.airStarted&&I.units[1].types.join()==='bf109g,fw190a8','asked for all the same, the Intercept is flown in its own fighter');
+  check(PS.fits(Lanc,{player:'me',units:[{id:'me',side:'blue',kind:'plane'},{id:'w',side:'blue',kind:'plane'},{id:'b',side:'red',kind:'balloon'}]})&&!PS.fits(null,free),'a wingman or a balloon is no one to dogfight');}
 console.log(bad?'planes: '+bad+' of '+n+' FAILED':'planes: all '+n+' checks passed');process.exit(bad?1:0);

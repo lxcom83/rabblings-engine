@@ -48,13 +48,13 @@ const PS=RabFlyPlanes;let era='ww2';const picked={};
 const CAMP=window.RabSkiesCampaign||{init(){},allowPlane:()=>true,about(){},brief(){},balloon:()=>null,step(){},clear(){}};
 for(const e of PS.ERAS){const b=document.createElement('button');b.id='era-'+e.id;b.textContent=e.name;b.title=e.about;b.onclick=()=>{era=e.id;about(true);};$('eras').append(b);}
 const eraFor=m=>{const d=m.data,pu=d.units.find(u=>u.id===d.player),t=pu&&pu.type,own=d.era||(m.own&&m.own.era)||(typeof t==='string'&&PS.eraOf(t))||'ww2';return d.chooseEra?era:own;};
-function listPlanes(e,keep){const s=$('plane');s.innerHTML='';for(const p of PS.ofEra(e).filter(p=>CAMP.allowPlane(p,e))){const o=document.createElement('option');o.value=p.id;o.textContent=p.short;o.title=p.name+': '+p.figures.guns;s.append(o);}if(keep&&PS.get(keep)&&PS.get(keep).era===e)s.value=keep;}
+function listPlanes(e,keep,m){const s=$('plane');s.innerHTML='';for(const p of PS.ofEra(e).filter(p=>CAMP.allowPlane(p,e)&&(!m||PS.fits(p,m.data)))){   /* a heavy bomber only where the mission has no one to fight */const o=document.createElement('option');o.value=p.id;o.textContent=p.short;o.title=p.name+': '+p.figures.guns;s.append(o);}if(keep&&PS.get(keep)&&PS.get(keep).era===e)s.value=keep;}
 function listMissions(){const s=$('mission');s.innerHTML='';missions.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.data.name;o.title=m.data.about||'';s.append(o);});about();}
 function about(keepEra){const m=missions[+$('mission').value];if(!m)return;
   const e=eraFor(m),C=PS.cast(m.data,e,m.free?picked[e]:null),pu=C.units.find(u=>u.id===C.player),p=PS.get(pu&&pu.type);
   $('erarow').hidden=!m.data.chooseEra;$('foorow').hidden=e!=='ww2';for(const x of PS.ERAS)$('era-'+x.id).classList.toggle('on',x.id===e);
-  listPlanes(e,p&&p.id);$('plane').disabled=!m.free;
-  $('about').textContent=(m.data.about||'')+(p?' You fly the '+p.short+'.':'');CAMP.about(m);}
+  listPlanes(e,p&&p.id,m);$('plane').disabled=!m.free;
+  $('about').textContent=(C.about||'')+(p?' You fly the '+p.short+'.':'');CAMP.about(m);}   /* C.about: the mission's words as cast for this plane (a bomber that starts in the air is not told to take off) */
 /* foo fighters: Off, On (as the mission has them: now and then) or Often; kept in the game's settings; shown for WW2 only */
 const KEEP=RabOptions.store('skies'),FOOS=[['off','Off','No foo fighters, ever.'],['on','On','Now and then, most likely in the evening or under cloud; rare and dim in clear daylight.'],['often','Often','Far more often.']];
 let fooPick=(v=>FOOS.some(f=>f[0]===v)?v:'on')(KEEP.get('foo','on'));
@@ -75,7 +75,8 @@ async function levelFor(m){const url=new URL(m.data.level,m.base).href;if(level&
 /* a level on its own is flown as a free flight from its first airfield */
 function freeFlight(L){const af=(L.places||[]).find(p=>p.runways&&p.runways.length),side=af&&af.side||'blue';
   return RabMission.read({format:RabMission.FORMAT,id:'free',name:'Free flight',about:'Fly where you like over '+(L.name||'this level')+'.',level:'',sides:[{id:side,name:'Our side'}],player:'me',
-    era:L.era||'ww2',chooseEra:true,choosePlane:true,units:[{id:'me',side,kind:'plane',type:{ww1:'sopwith-camel',ww2:'spitfire-ix'},bombs:2,start:af?{at:af.id,runway:0}:{x:L.land.size[0]*L.land.cell/2,y:L.land.size[1]*L.land.cell/2,alt:800,air:true}}],brief:['Take off and fly where you like. End finishes the flight.']});}
+    era:L.era||'ww2',chooseEra:true,choosePlane:true,units:[{id:'me',side,kind:'plane',type:{ww1:'sopwith-camel',ww2:'spitfire-ix'},bombs:2,start:af?{at:af.id,runway:0}:{x:L.land.size[0]*L.land.cell/2,y:L.land.size[1]*L.land.cell/2,alt:800,air:true}}],brief:['Take off and fly where you like. End finishes the flight.'],
+    airStart:{about:'You start in the air over '+(af&&af.name||'the field')+': its runway is too short for a heavy bomber. Fly where you like over '+(L.name||'this level')+'.',brief:['You are in the air over '+(af&&af.name||'the field')+', wheels up: its runway is too short for a heavy bomber. Fly where you like. End finishes the flight.']}});}
 async function boot(){const q=new URLSearchParams(location.search);try{
   if(q.get('level')){const u=new URL(q.get('level'),PAGE).href;level=RabLevel.parse(await fetchText(u));levelUrl=u;missions=[{data:freeFlight(level),base:u,own:level,free:true}];}
   const list=q.get('mission')?[new URL(q.get('mission'),PAGE).href]:JSON.parse(await fetchText(PAGE+'missions/index.json')).missions.map(f=>PAGE+'missions/'+f);
@@ -137,6 +138,7 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     window.RabSkies.lastMission=mission;
     /* the player's plane carries the world's ground with the buildings on it */
     me.ground=groundAt;C.throttle=me.onGround?0:.85;lastY=me.pos.y;
+    if(M.airStarted&&!me.onGround&&!me.info.fixedGear){gear=0;me.gearShown=0;}   /* a bomber put in the air over a strip too short for it has its wheels up */
     SKY.set(M.weather);world.ready(me.pos.x,me.pos.z);
     camera.position.copy(me.pos).add(new THREE.Vector3(0,4,18).applyQuaternion(me.quat));camera.lookAt(me.pos);
     markAll();
