@@ -13,7 +13,7 @@ const mission=f=>MI.parse(fs.readFileSync(path.join(dir,'missions',f+'.json'),'u
 for(const p of PS.list){const M=PL.model(p.spec),pf=PL.perf(M,0);
   ok(Math.abs(pf.top/PL.MPH-p.spec.top)<4,p.short+': top speed at sea level '+Math.round(pf.top/PL.MPH)+' mph, as published ('+p.spec.top+')');
   ok(Math.abs(pf.climb/PL.FPM-p.spec.climb)<p.spec.climb*.05,p.short+': climb '+Math.round(pf.climb/PL.FPM)+' ft/min, as published ('+p.spec.climb+')');}
-ok(PS.list.length===8&&PS.get('spitfire-ix').spec.top>PS.get('bf109g').spec.top&&PS.get('bf109g').figures.loaded<PS.get('spitfire-ix').figures.loaded,'the Spitfire IX is the faster near the ground, the 109 the lighter');
+ok(PS.list.length===14&&PS.get('spitfire-ix').spec.top>PS.get('bf109g').spec.top&&PS.get('bf109g').figures.loaded<PS.get('spitfire-ix').figures.loaded,'the Spitfire IX is the faster near the ground, the 109 the lighter');
 
 /* as the page does: the mission cast for an era (and a plane picked), every plane with its own guns and strength */
 function setup(M0,o){o=o||{};const M=PS.cast(M0,o.era,o.pick),scene={add(){},remove(){}},fight=Fi.create(T,scene,{heightAt:hAt});const pu=M.units.find(u=>u.id===M.player);
