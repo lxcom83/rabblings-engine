@@ -67,23 +67,9 @@ cv.addEventListener('pointerdown',e=>{if(mode!=='hangar')return;drag={x:e.client
 cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.008;pitch=Math.max(-.2,Math.min(1.3,pitch+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};});
 cv.addEventListener('pointerup',()=>{drag=null;});cv.addEventListener('wheel',e=>{if(mode!=='hangar')return;dist=Math.max(60,Math.min(4000,dist*(e.deltaY>0?1.1:.9)));e.preventDefault();},{passive:false});
 
-/* ---------- sound: ours for now (an engine's drone and the guns' rattle); the game's own sounds are still to be sorted ---------- */
-const SND={ctx:null,eng:null,gain:null,
-  start(){if(this.ctx)return;try{const C=new (window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),o2=C.createOscillator(),f=C.createBiquadFilter(),g=C.createGain();
-    o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=420;g.gain.value=0;o.connect(f);o2.connect(f);f.connect(g);g.connect(C.destination);o.start();o2.start();this.ctx=C;this.eng=[o,o2];this.gain=g;
-    const n=C.createBuffer(1,C.sampleRate*.05,C.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);this.shotBuf=n;}catch(e){}},
-  /* the game's own sounds where we have placed them (our reading, by their shapes: 80280000 a steady engine loop, 801b0000 a
-     machine gun's even rattle, 80030000 a long explosion); the made-up ones stay for anything not yet placed */
-  reset(){if(this.gEng){try{this.gEng.s.stop();}catch(e){}this.gEng=null;}this.gunOn(false);this.game=null;},   /* new files chosen: their sounds are read afresh */
-  async load(files){if(!this.ctx||this.game)return;this.game={};const C=this.ctx,want={engine:'80280000.wav',gun:'801b0000.wav',crash:'80030000.wav'};
-    for(const [k,n] of Object.entries(want)){const b=files.get(n);if(!b)continue;try{this.game[k]=await C.decodeAudioData(b.slice().buffer);}catch(e){}}
-    if(this.game.engine){const s=C.createBufferSource(),g=C.createGain();s.buffer=this.game.engine;s.loop=true;g.gain.value=0;s.connect(g);g.connect(C.destination);s.start();this.gEng={s,g};}},
-  gunOn(on){if(!this.ctx||!this.game||!this.game.gun)return;if(on&&!this.gGun){const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=this.game.gun;s.loop=true;g.gain.value=.5;s.connect(g);g.connect(this.ctx.destination);s.start();this.gGun={s,g};}
-    else if(!on&&this.gGun){try{this.gGun.s.stop();}catch(e){}this.gGun=null;}},
-  crash(){if(!this.ctx||!this.game||!this.game.crash)return;const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=this.game.crash;g.gain.value=.7;s.connect(g);g.connect(this.ctx.destination);s.start();},
-  engine(thr,on){if(!this.ctx)return;if(this.gEng){const t=this.ctx.currentTime;this.gEng.s.playbackRate.setTargetAtTime(.65+thr*.7,t,.25);this.gEng.g.gain.setTargetAtTime(on?.25+thr*.3:0,t,.15);this.gain.gain.setTargetAtTime(0,t,.1);if(!on)this.gunOn(false);return;}
-    const t=this.ctx.currentTime,hz=38+thr*42;this.eng[0].frequency.setTargetAtTime(hz,t,.2);this.eng[1].frequency.setTargetAtTime(hz*.5,t,.2);this.gain.gain.setTargetAtTime(on?.05+thr*.05:0,t,.15);},
-  shot(near){if(!this.ctx||!this.shotBuf)return;if(near&&this.game&&this.game.gun){this.gunT=this.ctx.currentTime;this.gunOn(true);return;}const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=this.shotBuf;g.gain.value=near?.25:.06;s.connect(g);g.connect(this.ctx.destination);s.start();}};
+/* ---------- sound: the game's own sounds, played as the game plays them (redbaron/rbsound.js; which file plays for what is
+   the ruleset rulesets/redbaron/sounds.yaml). Without that module on the page there is no sound. ---------- */
+const SND=window.RabRBSound||{reset(){},start(){},load(){},frame(){},engine(){}};
 
 /* ---------- the ground objects: each landmark's layout, lo02 KK NN for a landmark of kind KK and layout NN (towns, cities,
    aerodromes, rail yards, bridges, factories, villages). A layout names shapes (cc nn 8000.dts) and groups: class 13 and
@@ -223,7 +209,7 @@ function freeStep(dt){input(dt);const k=c=>keys[c]?1:0,fast=(keys.ShiftLeft||key
 function flyStep(dt){if(!me)return;if(free){if(!paused)freeStep(dt);}else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=input(dt/n);me.step(dt/n,inp,world.t.heightAt);if(fight)fight.step(dt/n,keys.Space||keys.ControlLeft||touchFire||padFire(),inp);}}
  if(mission&&!paused&&!free)mission.step(dt);
  for(const f of foes)for(const a of f.anim||[])a.show(Math.floor(propT*1.3));
- SND.engine(me.throttle,mode==='fly'&&!me.crashed&&!paused&&!free);if(SND.gGun&&SND.ctx.currentTime-(SND.gunT||0)>.15)SND.gunOn(false);if(me.crashed&&!me.crashHeard){me.crashHeard=true;SND.crash();}if(fight){const shots=fight.planes.reduce((a,q)=>a+q.shots,0);if(shots>lastShots){const mineNow=fight.planes[0].shots;SND.shot(mineNow>myShots);myShots=mineNow;}lastShots=shots;}
+ SND.frame({dt,me,id:+$('plane').value,fight,mission,camera,view,paused,free,names:NAMES,by:BY});   /* every plane's engine and guns, hits, fire, crashes, the ground, bombs: rbsound.js reads the fight as it stands */
  meModel.position.copy(me.pos);meModel.quaternion.copy(me.quat);propT+=dt*(4+me.throttle*30);for(const a of me.anim||[])a.show(Math.floor(propT));
  if(view==='top'){meModel.visible=true;if(pit)pit.visible=false;camera.position.set(me.pos.x,me.pos.y+(rb.topHeight||600),me.pos.z+1);camera.up.set(0,0,-1);camera.lookAt(me.pos);camera.up.set(0,1,0);}   /* looking straight down, for checks */
  else if(view==='cockpit'){meModel.visible=false;camera.position.copy(me.pos);camera.quaternion.copy(me.quat);if(pit&&pit.parent!==camera){camera.add(pit);}if(pit){pit.position.set(0,PIT_Y,0);pit.visible=true;}}

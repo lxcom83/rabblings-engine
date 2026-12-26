@@ -52,6 +52,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   const Q=new URLSearchParams(location.search);if(Q.get('fly')||Q.get('shell')==='0')return null;
   const read=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};
   let vol;try{vol=RB().vol(await read('RBSHELL.VOL'));}catch(e){console.warn(e);return null;}
+  if(root.RabRBSound&&root.RabRBSound.shell)root.RabRBSound.shell(n=>vol.get(n));   /* the shell's own sounds (the button's click): redbaron/rbsound.js */
   const pal=n=>{const b=vol.get(n);return b?RB().palette(b):null;};
   const draw=(c,pic,p,x=0,y=0)=>{const g=c.getContext('2d'),im=g.createImageData(pic.w,pic.h);if(pic.rgba)im.data.set(pic.rgba);else for(let i=0;i<pic.w*pic.h;i++){const k=pic.px[i]*4;im.data[i*4]=p[k];im.data[i*4+1]=p[k+1];im.data[i*4+2]=p[k+2];im.data[i*4+3]=255;}g.putImageData(im,x,y);};
   const canvasOf=(pic,p)=>{const c=el('canvas');c.width=pic.w;c.height=pic.h;draw(c,pic,p);return c;};
@@ -127,7 +128,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
       requestAnimationFrame(tick);};requestAnimationFrame(tick);}
   function leave(){roomOn=false;stopMusic();S.hidden=true;closeOpts();}
   const $=id=>document.getElementById(id),change=e=>{if(e)e.dispatchEvent(new Event('change'));};
-  function choose(id){audio();
+  function choose(id){audio();if(root.RabRBSound&&root.RabRBSound.ui)root.RabRBSound.ui('click');
     if(id==='options'){openOpts();return;}leave();
     if(id==='fly'){const m=$('mission');if(m&&[...m.options].some(x=>x.value==='dog1')){m.value='dog1';change(m);}if(o.rb&&o.rb.fly)o.rb.fly();}
     else if(id==='missions'){const m=$('mission'),K=root.RabRBMission&&RabRBMission.KINDS;if(m&&K&&!K.some(k=>k.id===m.value)&&[...m.options].some(x=>x.value===K[0].id)){m.value=K[0].id;change(m);}
@@ -142,6 +143,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
     row('Flying','How the planes fly',[['easy','Easy','The game\'s gentler flight model; the wing cannot be pulled past its stall'],['real','Real','The game\'s Authentic figures: rotary engines pull and twist, a hard pull stalls the wing']],F.get,F.set);
     row('Enemy','How good the enemy\'s pilots are',[['novice','Novice'],['veteran','Veteran'],['ace','Ace']],E.get,E.set);
     row('Music','The menu\'s music',[['on','On'],['off','Off']],()=>keep.get('music','on'),v=>{keep.set('music',v);if(v==='off')stopMusic();else playMusic();});
+    if(root.RabRBSound&&root.RabRBSound.options)root.RabRBSound.options(row);   /* Sound and Volume: redbaron/rbsound.js */
     row('Films','The game\'s films at the start and after missions',[['on','On'],['off','Off']],()=>keep.get('films','on'),v=>keep.set('films',v));
     const back=el('button',null,{className:'back',textContent:'Back',title:'Back to the main menu (Escape)'});back.onclick=closeOpts;opts.append(back);layer.append(opts);}
   addEventListener('keydown',e=>{if(S.hidden||playing)return;if(e.code==='Escape'&&opts){closeOpts();e.stopImmediatePropagation();}},true);
