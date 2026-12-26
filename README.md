@@ -67,7 +67,7 @@ node tests/flight.js
 node tests/redbaron.js
 AOTD_DIR=<game folder> node tests/aotd.js               # Aces of the Deep: the readers (without AOTD_DIR, only what needs no game files)
 node tests/rbcareer.js [Data folder]                    # Red Baron 3D: the pilot's career, its rules, and a career flown and saved
-RB3D_DATA=<Data folder> node tests/rbdamage.js          # Red Baron 3D: the planes' damage tables (skips the game's own without RB3D_DATA)
+RB3D_DATA=<Data folder> node tests/rbdamage.js          # Red Baron 3D: the planes' damage tables and their turning into rabblings-damage/1 (skips the game's own without RB3D_DATA)
 node tests/rbsound.js [Data folder]                     # Red Baron 3D: its sounds' rules and ruleset on made-up sounds; the Data folder checks every file it names
 python3 tests/rbsound_page.py <game folder>             # Red Baron 3D's sounds in a real browser, on a desktop and a phone (the folder holding Data)
 node tests/xint.js                                      # X-COM Interceptor's readers on made-up files; XINT_DIR=<game folder> adds the player's own copy
@@ -87,6 +87,7 @@ python3 tests/editor_page.py [screenshots folder]      # the map editor in a rea
 python3 tests/editor_drawn_page.py [screenshots folder] # its Draw tool in a real browser
 node tests/skies.js                                    # Theatres of War, Air: our own level and missions flown without a page; what a flight gives back when it ends
 node tests/planes.js [-v]                              # our planes, each flown against its published figures; gunners and turrets; the heavy bomber's start in the air
+node tests/damage.js [-q]                              # damage by part (flight/damage.js): a round finds its part, a lost panel, the engine, a leak, fire, wounds, overload, a table from outside, the old rule
 node tests/missiongen.js [-v]                          # the Great War by the month: the roster, the moving front, and every mission the generator can make
 node tests/scatter.js                                  # the scenery: woods, hedges and buildings placed, drawn, knocked down and given back
 node tests/foo.js [-v]                                 # foo fighters

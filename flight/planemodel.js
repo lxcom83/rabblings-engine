@@ -10,9 +10,12 @@
                                         the middle, metres), userData.tail (the tail-down angle on the ground, degrees)
      RabFlyModel.dispose(group)        a copy that is done with: its own paints and blur discs given back (not the
                                         template's shapes or pictures, which the other copies share)
-     RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running, gun, turrets})   once a frame:
+     RabFlyModel.pose(group, {roll, pitch, yaw, throttle, gear, flaps, dt, running, gun, turrets, dmg})   once a frame:
                                         the stick moves the ailerons and elevator, the rudder the rudder, the propeller
                                         turns with the throttle (a blur disc at speed), gear 1 down .. 0 up, flaps 0 .. 1 down
+                                        dmg: the plane's damage by part (flight/damage.js create), if it has any: an
+                                        aileron, the elevator or the rudder shot away is no longer drawn, and the propeller
+                                        of an engine that has stopped stands still (no new art: parts only hidden or held)
    The model's rules (see the builder): metres, nose to -z, y up; each moving part a child named body, prop, aileron_l,
    aileron_r (and aileron_l2, aileron_r2 on a biplane with ailerons on both wings), elevator, rudder, flaps, gear_l, gear_r,
    canopy or cannons, turning about its own x axis through its origin; a two-seater's ring (its x axis up) with rear_gun
@@ -61,9 +64,12 @@ function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return
   U.g=U.g==null?(s.gear==null?1:s.gear):U.g+((s.gear==null?1:s.gear)-U.g)*Math.min(1,dt/3);   /* the wheels take three seconds to go up or down */
   turn(P.gear_l,-(1-U.g)*Math.PI/2);turn(P.gear_r,-(1-U.g)*Math.PI/2);   /* mirrored axes again: the same turn folds both outward, into the wings */
   /* the propeller: idling, or up to speed with the throttle; past a few turns a frame the blades become a blur */
-  const rate=s.running===false?0:(9+44*(s.throttle||0));U.spin=(U.spin+rate*dt)%(Math.PI*2);turn(P.prop,U.spin);
+  const D=s.dmg||null,sy=D&&D.sys,E=D&&D.engines,off=i=>!!(E&&E[i]&&E[i].output<=0);
+  if(sy){const show=(p,v)=>{if(p)p.node.visible=v;};show(P.aileron_l,sy['aileron-left']<1);show(P.aileron_l2,sy['aileron-left']<1);show(P.aileron_r,sy['aileron-right']<1);show(P.aileron_r2,sy['aileron-right']<1);
+    show(P.elevator,sy['elevator-left']+sy['elevator-right']<2);show(P.rudder,sy.rudder<1);show(P.rudder2,sy.rudder<1);}
+  const rate=s.running===false||off(0)?0:(9+44*(s.throttle||0));U.spin=(U.spin+rate*dt)%(Math.PI*2);turn(P.prop,U.spin);
   if(P.disc)P.disc.visible=rate>20;
-  for(const k of ['prop2','prop3','prop4'])if(P[k]){turn(P[k],U.spin+k.charCodeAt(4));if(P[k].disc)P[k].disc.visible=rate>20;}   /* each caught at its own place in the turn */
+  U.spins=U.spins||{};for(const [k,i] of [['prop2',1],['prop3',2],['prop4',3]])if(P[k]){const r=s.running===false||off(i)?0:rate||(9+44*(s.throttle||0));U.spins[k]=((U.spins[k]==null?k.charCodeAt(4):U.spins[k])+r*dt)%(Math.PI*2);turn(P[k],U.spins[k]);if(P[k].disc)P[k].disc.visible=r>20;}   /* each caught at its own place in the turn, each stopping with its own engine */   /* each caught at its own place in the turn */
   /* a bomber's turrets follow their gunners' aim (a direction in the plane's own frame, as gun), or swing back to rest */
   if(U.turrets)for(const n in U.turrets){const T=U.turrets[n],a=s.turrets&&s.turrets[n],sg=T.aft?1:-1,yw=a?Math.atan2(sg*a[0],sg*a[2]):0,el=a?Math.max(-.6,Math.min(1.3,Math.atan2(a[1],Math.hypot(a[0],a[2])))):0;
     let d=yw-T.y;d=Math.atan2(Math.sin(d),Math.cos(d));const k3=Math.min(1,dt*5);T.y+=d*k3;T.e+=(el-T.e)*k3;turn(P['turret_'+n],T.y);turn(P['turret_'+n+'_guns'],-sg*T.e);}

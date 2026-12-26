@@ -144,10 +144,10 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   me.pos=new THREE.Vector3(at[0],0,at[1]);me.pos.y=world.t.heightAt(me.pos.x,me.pos.z)+900;if(to)me.quat.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-(to[0]-at[0]),-(to[1]-at[1])));
   me.anim=r.animations;camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);camera.lookAt(me.pos);
   if(fight){fight.clear();for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];fight=null;}
-  fight=RabFlyFight.create(THREE,scene,{heightAt:world.t.heightAt});const mine=fight.addPlane(me,{side:SIDE(id),name:NAMES[id]});mine.ownStep=true;
+  fight=RabFlyFight.create(THREE,scene,{heightAt:world.t.heightAt});const RBP=k=>window.RabRBParts?RabRBParts.parts(FILES,k,SPECS[k]):null;const mine=fight.addPlane(me,{side:SIDE(id),name:NAMES[id],parts:RBP(id)});mine.ownStep=true;
   /* a plane flown by the shared AI, for missions: its model, its propeller, its place in the fight */
   const spawn=(k,o)=>{const pl=RabRBFly.plane(SPECS[k]||null);pl.pos=o.pos.clone();pl.quat=o.quat.clone();const r2=o.shape?MODEL.shape(o.shape+'8000.dts',o.shape+'9000.dml',0,'00'):MODEL.plane(k,{detail:1});let g=null;
-   if(r2){g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});}return fight.addPlane(pl,Object.assign({},o,{side:o.side||SIDE(k),model:g,ai:true,name:o.name||NAMES[k]}));};
+   if(r2){g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});}return fight.addPlane(pl,Object.assign({},o,{side:o.side||SIDE(k),model:g,ai:true,name:o.name||NAMES[k],parts:o.shape?null:RBP(k)}));};
   if(mission){mission.end();mission=null;}if(MIS)MIS.hide();const kindV=CAR?CAR.next.kind:$('mission').value;
   if(window.RabRBMission&&RabRBMission.wants(kindV)){const data=await RabRBMission.load(async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;},FILES);
    mission=RabRBMission.start({THREE,scene,world,fight,me:mine,myId:id,side:SIDE(id),map:+mapFile.match(/(\d)/)[1],kind:kindV,target:CAR?CAR.next.target:MIS?MIS.target:3,career:CAR?{day:CAR.next.day,squadron:CAR.next.squadron}:null,skill,data,spawn,names:NAMES,specs:SPECS,has:k=>FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts'),ui:CAR?{debrief:M=>CUI.debrief(M)}:MIS});
@@ -155,7 +155,7 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   if(dog){/* two of the other side, a mile ahead and coming the other way */const ids=[];for(let k=0;k<NAMES.length&&k<43;k++)if(SIDE(k)!==SIDE(id)&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&SPECS[k]&&SPECS[k].top>80)ids.push(k);
    const pick=[];for(let i=0;i<nfoe&&ids.length;i++)pick.push(ids[Math.floor(Math.random()*ids.length)]);
    pick.forEach((k,i)=>{const pl=RabRBFly.plane(SPECS[k]);const fw=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),rt=new THREE.Vector3(1,0,0).applyQuaternion(me.quat);pl.pos=me.pos.clone().addScaledVector(fw,1600).addScaledVector(rt,(i?1:-1)*120);pl.pos.y+=i?40:-30;pl.quat=me.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI));
-    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});fight.addPlane(pl,{side:SIDE(k),model:g,ai:true,name:NAMES[k],skill});});}
+    const r2=MODEL.plane(k,{detail:1});if(!r2)return;const g=new THREE.Group();r2.group.scale.setScalar(1/RabRBFly.UNIT);g.add(r2.group);scene.add(g);foes.push({model:g,anim:r2.animations});fight.addPlane(pl,{side:SIDE(k),model:g,ai:true,name:NAMES[k],skill,parts:RBP(k)});});}
   document.body.classList.remove('bare');free=freeNow;if(free){const e=new THREE.Euler().setFromQuaternion(me.quat,'YXZ');yawF=e.y;pitchF=0;me.speed=0;}$('upb').hidden=$('downb').hidden=!free;
   if(window.RabRBPit)RabRBPit.fly({THREE,id:pid,side:SIDE(id),files:FILES,by:BY,pal:PAL,camera,setThr:v=>{thr=v;}});   /* the instruments and looking about: rbpit.js */
   me.name=NAMES[id];hangarStage.visible=false;scene.fog=new THREE.Fog(SKY,4000,26000);mode='fly';$('bar').hidden=true;$('flybar').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;}

@@ -83,9 +83,10 @@ function fitGeo(map,files,marks){const R=root.RabRB||require('./rbfiles.js');con
   return best&&{kx,ky,bx:best.bx,by:best.by,matched:best.score,of:ads.length,heights:best.heights,tall:best.tall,fields};}
 
 /* Acspecs.dat (and Acspecs2, ACSPECS3: the same layout, retuned): a 100-byte dated header, then 48 records of 156 bytes.
-   Floats at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute); the side at 8 (0 German, 1 French, 2 British). */
+   Floats at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute); the side at 8 (0 German, 1 French, 2 British);
+   at 0 and 4 the most g the airframe stands, up and down (airframeG: read by damage by part, rbparts.js, not by the flight). */
 function specs(bytes){const b=bytes,out=[],F=(o)=>new DataView(b.buffer,b.byteOffset+o,4).getFloat32(0,true),I=o=>new DataView(b.buffer,b.byteOffset+o,4).getInt32(0,true);
-  const n=I(20)&0xffff,size=(I(20)>>>16)&0xffff||156;for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;out.push({top:F(o+20),cruise:F(o+24),climb:F(o+28),raw4:F(o+16)});}return out;}
+  const n=I(20)&0xffff,size=(I(20)>>>16)&0xffff||156;for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;out.push({top:F(o+20),cruise:F(o+24),climb:F(o+28),raw4:F(o+16),airframeG:[F(o),F(o+4)]});}return out;}
 
 const PLANE=root.RabFlyPlane||require('../flight/plane.js'),plane=PLANE.plane;
 /* The game's wing sections, in the order its flight model numbers them (the list is in Baron.exe); the files are in rb.vol.

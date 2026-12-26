@@ -60,6 +60,31 @@ check(DM.SLOTS.length===30&&DM.SLOTS[19].name==='pilot'&&DM.SLOTS[22].group==='e
   const nums=[...new Set((code.match(/(?<![\w.])\d*\.\d+|(?<![\w.])\d+(?![\w.])/g)||[]).map(Number))].sort((a,b)=>a-b);
   check(nums.every(v=>Number.isInteger(v))&&nums.filter(v=>v>100).join()==='255,2400','the reader\'s own numbers are whole ones (places in the file) and our 2,400: no factor, chance or threshold ('+nums.join(' ')+')');}
 
+/* ---------- on the engine's standard (redbaron/rbparts.js): a made-up table turned into a rabblings-damage/1 one ---------- */
+global.window=global;global.THREE=global.THREE||require('../lib/three/three.min.js');
+const RP=require('../redbaron/rbparts.js'),FD=require('../flight/damage.js'),YAML=require('../mod/yaml.js');
+{const made={1:{sides:63,min:[-12,-1,-1],max:[-1,2,0],strength:96,hit:.02,links:[[3,.5]]},0:{sides:63,min:[-20,-1,-1],max:[-12,2,0],strength:48,hit:.02,links:[[1,.5],[5,1]]},
+    2:{sides:63,min:[1,-1,-1],max:[12,2,0],strength:96,hit:.02,links:[[2,.5]]},3:{sides:63,min:[12,-1,-1],max:[20,2,0],strength:48,hit:.02,links:[[0,.5],[4,1]]},
+    15:{sides:63,min:[-1,-15,-1],max:[1,-3,1],strength:240,hit:.01,links:[]},12:{sides:63,min:[-5,-18,0],max:[0,-15,.3],strength:48,hit:.02,links:[[13,1],[15,1]]},
+    19:{sides:16,min:[-1,-3,0],max:[1,-1,3],strength:500,hit:.9},22:{sides:61,min:[-1,1,-1],max:[1,4,1],strength:200,hit:.05,links:[[10,1]]},23:{min:[-4,4,-4],max:[4,4.5,4],strength:0,hit:0}};
+  const t=RP.table(DM.read(make(made)),{name:'test',g:5}),bad=FD.validate(t),P=id=>t.parts.find(q=>q.id===id);
+  check(t&&bad.length===0&&t.format==='rabblings-damage/1','a table of the game\'s layout turns into a rabblings-damage/1 one that reads ('+(bad[0]||'no complaints')+')');
+  const w=P('wing-lower-left-outer'),e=P('engine-1');
+  check(w&&near(w.box[0][0],-20*.3048)&&near(w.box[0][2],-2*.3048)&&near(w.box[1][2],1*.3048)&&near(w.box[1][1],0),'feet become metres, and the game\'s forward and up our back and up (the box from '+w.box[0].map(v=>v.toFixed(2)).join(', ')+')');
+  check(near(w.strength,48/(.02*RP.ROUND),1e-3)&&near(e.strength,200/(.05*RP.ROUND),1e-3),'a strength becomes so many rifle-calibre rounds: strength over (hit figure x '+RP.ROUND+') ('+w.strength+', engine '+e.strength+')');
+  check(!P('propeller-1')&&P('pilot').kind==='crew'&&P('pilot').strength===0,'a part the game\'s rounds cannot hurt is left out; the pilot is a crewman');
+  check(w.links.map(l=>l.system).join()==='wing-left-outer,aileron-left'&&e.links[0].system==='engine-1','the links name the standard\'s systems ('+w.links.map(l=>l.system).join(', ')+')');
+  check(P('wing-lower-left-inner').falls.join()==='wing-lower-left-outer'&&P('wing-lower-left-inner').vital==='wing'&&P('rear-fuselage').falls.includes('tailplane-left'),'an inner panel takes its outer one and loses the plane; the rear fuselage takes the tail');
+  check(t.limits.g===5&&t.parts.every(q=>q.pass===0)&&t.grace===0,'the airframe\'s g limit is the table\'s; no round passes a part and the boxes are exact, as in the game');
+  const D=FD.create(t,{rng:()=>.99});D.shot([-16*.3048,-.15,-20],[-16*.3048,-.15,20],1);check(D.part('wing-lower-left-outer').damage===1&&D.flight.ailL<1&&D.flight.ailR===1,'flown by the standard, a round through the left outer panel hurts it and the left aileron');
+  /* the ruleset: the program's figures, in the standard's words */
+  const y=fs.readFileSync(path.join(__dirname,'..','rulesets','redbaron','damage.yaml'),'utf8'),Rs=RP.ruleset(y),R=FD.rules(Rs.rules);
+  check(Rs.read.engineScale>1&&Rs.rules&&Object.keys(Rs.rules).every(k=>k in FD.RULES&&Object.keys(Rs.rules[k]).every(j=>j in FD.RULES[k])),'rulesets/redbaron/damage.yaml reads, and every rule it names is one of the standard\'s');
+  check(Object.keys(Rs.rules).every(k=>Object.keys(Rs.rules[k]).every(j=>R[k][j]===Rs.rules[k][j])),'and each of its figures takes the place of ours');
+  check(Math.abs(R.wounds.light+R.wounds.serious+R.wounds.dead-1)<1e-9,'its wounds add up to every hit');
+  const L=FD.create(Object.assign({},t,{rules:{leak:{fuselage:1}}}),{rng:()=>.5});const ev=L.hit('rear-fuselage',1);let dry=0;for(let k=0;k<800&&!dry;k++){L.step(.5,{});if(L.fuel<=0)dry=k/2;}
+  check(ev.some(x=>x.text==='Fuel leak')&&dry>0,'a fuel line holed by a hit on the fuselage, on a plane with no tank: the fuel runs out (in '+dry+' s)');}
+
 /* ---------- the player's own game ---------- */
 const dir=process.env.RB3D_DATA;
 if(!dir||!fs.existsSync(path.join(dir,'rb.vol'))){console.log('(RB3D_DATA is not set to a Red Baron 3D Data folder: the game\'s own tables were not read)');done();}
@@ -90,6 +115,10 @@ else{const R=require('../redbaron/rbfiles.js'),vol=R.vol(new Uint8Array(fs.readF
      check(two.length>0&&two.length<=4&&two.every(p=>DM.layout(tables.get(p))==='twin'),'and a second engine only for a few, its bombers ('+two.length+')');
      check(kinds.biplane>tables.size*.7&&kinds.monoplane>0&&kinds.triplane===mid.length&&kinds.twin===two.length,'told from the tables: mostly biplanes, a few monoplanes, the triplanes and the twins ('+JSON.stringify(kinds)+')');}
    else console.log('(loose damage tables in the Data folder: a patch is in, so the stock game\'s own counts were not checked)');}
+  /* every table on the engine's standard, with the ruleset's figures */
+  {const Rs=RP.ruleset(fs.readFileSync(path.join(__dirname,'..','rulesets','redbaron','damage.yaml'),'utf8'));let ok=0,bad1='';
+   for(const [p] of tables){const t=RP.table(DM.read(get(DM.fileName(p)),Rs.read),{g:6,rules:Rs.rules}),b=t?FD.validate(t):['no pilot'];if(!b.length){const D=FD.create(t);if(D.share===0&&D.flight.power===1)ok++;}else if(!bad1)bad1=p+': '+b[0];}
+   check(ok===tables.size,'every one of the game\'s tables turns into a rabblings-damage/1 table that reads and flies sound ('+ok+' of '+tables.size+(bad1?'; '+bad1:'')+')');}
   {const t=tables.get(15),s=t&&DM.summary(t);check(!!t&&s.wings>0&&s.engine>0&&s.tail>0&&s.hitsToKill.wing>0,'the Fokker D.VII\'s table sums up: wings, tail and engine each have their strength, and its wings take a few square hits ('+(s?s.hitsToKill.wing.toFixed(1):'?')+' on the weakest panel)');
    const twice=DM.summary(DM.read(get(DM.fileName(15)),{engineScale:2}));check(near(twice.engine-s.engine,t.parts[22].strengthRaw,.01)&&near(twice.wings,s.wings),'a caller\'s engineScale of 2 (a made-up figure) doubles its engine\'s strength and nothing else');}
   done();}

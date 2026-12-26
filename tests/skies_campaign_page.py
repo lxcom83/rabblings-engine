@@ -101,6 +101,7 @@ with sync_playwright() as p:
     shot(pg, '5a-balloon-preview')
     fly(pg); pg.click('#skbrief button:has-text("Fly")')
     nb = pg.evaluate("RabSkies.fight.planes.filter(q => q.balloon).length"); check(nb == 2, 'two kite balloons up behind their lines')
+    check(pg.evaluate("RabSkies.fight.planes.filter(q => q.balloon).every(q => !q.dmg)"), 'a balloon has no parts: it keeps its own rule')
     pg.evaluate("""() => { const S = RabSkies, me = S.me, T = THREE, b = S.fight.planes.find(q => q.balloon); S.step(1/30, 2, false);
       const back = new T.Vector3(-0.2, 0.05, 1).normalize().applyQuaternion(b.p.quat).multiplyScalar(110); me.pos.copy(b.p.pos).add(back); me.quat.setFromRotationMatrix(new T.Matrix4().lookAt(me.pos, b.p.pos, new T.Vector3(0, 1, 0))); me.speed = 45;
       S.step(1/30, 1, false); S.camera.position.copy(b.p.pos).add(new T.Vector3(-75, -6, 45).applyQuaternion(b.p.quat)); S.camera.lookAt(me.pos.clone().lerp(b.p.pos, .62).add(new T.Vector3(0, -3, 0))); S.renderer.render(S.scene, S.camera); }""")
@@ -136,6 +137,8 @@ with sync_playwright() as p:
         alive: re.every(q => !q.dead && !q.p.crashed)}; }""")
     check(r['n'] >= 2 and r['gunners'] and r['mine'] and r['alive'], '%d R.E.8s in the air, each with its observer\'s ring and Lewis; the Bristol has its own' % r['n'])
     check(r['near'] >= r['ours'] - 1, 'the Bristols keep with them (%d of %d within 1.5 km)' % (r['near'], r['ours']))
+    d = pg.evaluate("(() => { const P = RabSkies.fight.planes, two = P.filter(q => q.rear); return {two: two.length, crew: two.every(q => q.dmg && q.dmg.crew.length === 1 && q.dmg.part('gunner-1')), pilots: P.every(q => q.balloon || (q.dmg && q.dmg.part('pilot')))}; })()")
+    check(d['two'] >= 3 and d['crew'] and d['pilots'], 'every plane is hit part by part, and each of the %d two-seaters has its gunner as a part of his own' % d['two'])
     shot(pg, '8-1918-escort-bristols-and-re8s')
     check(not errs, 'no page errors: %s' % errs[:5])
 
@@ -157,6 +160,9 @@ with sync_playwright() as p:
       return {shots: re.shots - n0, turned, track: !!re.mind.track, hits: S.mine.hp0 - S.mine.hp, dead: S.mine.dead}; }""")
     check(r['shots'] > 10 and r['track'] and r['turned'] > 1e-4, 'with a Fokker closing from 230 m behind, the R.E.8\'s gunner turns his ring on him and fires (%d rounds, %.1f damage taken)' % (r['shots'], r['hits']))
     shot(pg, '9-1918-intercept-re8-gunner-firing')
+    w = pg.evaluate("""() => { const S = RabSkies, re = S.fight.planes.find(q => q.unit === 'raiders'); let k = 0; while (!re.dmg.crew[0].out && k++ < 50) S.fight.hit(re, null, 1, 'gunner-1');
+      const n0 = re.shots, wound = re.dmg.crew[0].wound; S.step(1/30, 90, false); return {wound, out: re.dmg.crew[0].out, fired: re.shots - n0, said: re.dmg.report().filter(x => x.id === 'gunner-1').map(x => x.note).join()}; }""")
+    check(w['wound'] and w['fired'] == 0 and w['said'], 'the observer hit (%s): his Lewis falls silent (%d rounds in the next 3 s)' % (w['said'], w['fired']))
     pg.evaluate("""() => { const S = RabSkies, T = THREE, re = S.fight.planes.find(q => q.unit === 'raiders'), ring = re.p.pos.clone().add(new T.Vector3(0, .6, 1.2).applyQuaternion(re.p.quat));
       S.camera.position.copy(re.p.pos).add(new T.Vector3(-2.8, 4.2, 5.5).applyQuaternion(re.p.quat)); S.camera.lookAt(ring); S.renderer.render(S.scene, S.camera); }""")
     shot(pg, '9b-re8-observer-ring-turned'); pg.click('#flybar button:has-text("clouds")')

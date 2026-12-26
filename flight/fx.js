@@ -6,7 +6,8 @@
                      (flight/fight.js planes: p.pos, p.quat, hp, hp0, shots, dead, falling, still) and makes from it: a
                      flash at the guns for each round fired, sparks and bits where a round hits, thin smoke from a damaged
                      engine and dark smoke when badly hit, fire and black smoke trailing a plane going down, and a burst of
-                     fire and a column of smoke where one hits the ground. rich false is the plain kind: small flashes and
+                     fire and a column of smoke where one hits the ground. A plane hit part by part (fight.js e.fx: fire,
+                     leak, smoke) trails fire while it burns, smoke by its engine's damage, and a thin mist for a leak. rich false is the plain kind: small flashes and
                      sparks, a burst where a plane comes down, no damage smoke and no falling trail (the fight's own soft
                      puffs stay for that). With rich the fight's own puffs are turned off (fight.noSmoke) and these drawn
                      instead. Nothing else of the fight is changed.
@@ -99,11 +100,14 @@ function create(THREE,scene,o={}){const max=o.max||2400,map=puffPicture(THREE),s
         if(rich&&Math.random()<.5){tv.copy(p.pos).addScaledVector(fw,1.6);smoke.add(tv.x,tv.y,tv.z,{life:.6,size:.25,to:1,col:[.8,.78,.74],alpha:.25,vel:[vel[0]*.8,vel[1]*.8,vel[2]*.8],drag:3});}}
       if(e.hp<S.hp){const n=Math.min(4,S.hp-e.hp),rr=e.still?6:2;for(let i=0;i<n;i++){tv.copy(p.pos);tv.x+=R(-rr,rr);tv.y+=R(-.6,.6)*rr/2;tv.z+=R(-rr,rr);sparks(tv,vel,rich?8:3,rich);}}
       const frac=Math.max(0,e.hp)/hp0;eng.copy(p.pos).addScaledVector(fw,e.still?0:1.2);const was=S.eng;
-      if(rich&&e.falling){/* on fire and going down */const k=e.still?2.5:1;
+      /* a plane hit part by part (fight.js e.fx): on fire though still flying, its engine's own smoke, a leak's thin mist */
+      const X=e.fx||null,burning=!!(X&&X.fire)&&!e.dead;
+      if(rich&&(e.falling||burning)){/* on fire, going down or not yet */const k=e.still?2.5:1;
         trail(S,'f',was,eng,1.1,q=>glow.add(q.x+R(-.3,.3)*k,q.y+R(-.3,.3)*k,q.z+R(-.3,.3)*k,{life:R(.25,.45),size:R(1.4,2.2)*k,to:.5,col:[1,R(.42,.62),.15],vel:[vel[0]*.15,vel[1]*.15+2,vel[2]*.15],drag:3}));
         trail(S,'s',was,eng,1.6,q=>smoke.add(q.x,q.y,q.z,{life:R(4,6),size:R(1.2,1.8)*k,to:R(8,12)*k,col:[.1,.095,.09],alpha:.7,vel:[vel[0]*.1,vel[1]*.1,vel[2]*.1],drag:1.6,rise:.6}));
         if(e.still&&Math.random()<dt*30)glow.add(p.pos.x+R(-4,4),p.pos.y+R(-3,3),p.pos.z+R(-4,4),{life:R(.3,.6),size:R(3,5),to:1,col:[1,R(.4,.6),.12],vel:[0,4,0]});}
-      else if(rich&&!e.dead&&frac<.6&&!e.still){const bad=frac<.3;
+      else if(rich&&!e.dead&&!e.still&&X&&X.leak&&!(X.smoke>.3)&&frac>=.3)trail(S,'s',was,eng,2.2,q=>smoke.add(q.x,q.y,q.z,{life:1.6,size:.5,to:2.6,col:[.86,.87,.88],alpha:.2,vel:[vel[0]*.1,vel[1]*.1,vel[2]*.1],drag:1.8}));
+      else if(rich&&!e.dead&&!e.still&&(X?X.smoke>.3||frac<.3:frac<.6)){const bad=X?X.smoke>.6||frac<.3:frac<.3;
         trail(S,'s',was,eng,bad?1.8:2.6,q=>smoke.add(q.x,q.y,q.z,{life:bad?3.5:2.4,size:bad?1:.7,to:bad?6:3.5,col:bad?[.2,.19,.18]:[.5,.49,.47],alpha:bad?.55:.32,vel:[vel[0]*.1,vel[1]*.1,vel[2]*.1],drag:1.8,rise:.3}));
         if(bad&&Math.random()<dt*6)glow.add(eng.x,eng.y,eng.z,{life:.2,size:R(.6,1.1),to:.3,col:[1,.5,.15]});}
       if(e.dead&&!e.falling&&(!S.dead||S.falling)){const g=h?h(p.pos.x,p.pos.z):p.pos.y;tv.set(p.pos.x,Math.min(Math.max(p.pos.y,g),g+4),p.pos.z);explode(tv,rich,vel,e.still);}

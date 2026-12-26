@@ -15,10 +15,10 @@ for(const p of PS.list){const M=PL.model(p.spec),pf=PL.perf(M,0);
   ok(Math.abs(pf.climb/PL.FPM-p.spec.climb)<p.spec.climb*.05,p.short+': climb '+Math.round(pf.climb/PL.FPM)+' ft/min, as published ('+p.spec.climb+')');}
 ok(PS.list.length===15&&PS.get('spitfire-ix').spec.top>PS.get('bf109g').spec.top&&PS.get('bf109g').figures.loaded<PS.get('spitfire-ix').figures.loaded,'the Spitfire IX is the faster near the ground, the 109 the lighter');
 
-/* as the page does: the mission cast for an era (and a plane picked), every plane with its own guns and strength */
+/* as the page does: the mission cast for an era (and a plane picked), every plane with its own guns, strength and parts (o.parts false: the old rule) */
 function setup(M0,o){o=o||{};const M=PS.cast(M0,o.era,o.pick),scene={add(){},remove(){}},fight=Fi.create(T,scene,{heightAt:hAt});const pu=M.units.find(u=>u.id===M.player);
-  const me=PL.plane(PS.spec(pu.type));me.type=pu.type;me.pos=new T.Vector3();me.quat=new T.Quaternion();const mine=fight.addPlane(me,{side:pu.side,name:'player',hp:o.hp||PS.get(pu.type).hp,guns:PS.get(pu.type).guns});mine.ownStep=true;
-  const spawn=(u,i,at)=>{const ty=u.types[i%u.types.length],p=PL.plane(PS.spec(ty));p.type=ty;p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||110,p.vmax*.85);return fight.addPlane(p,{side:u.side,ai:true,name:u.id+i,skill:u.skill,guns:PS.get(ty).guns,hp:PS.get(ty).hp});};
+  const me=PL.plane(PS.spec(pu.type));me.type=pu.type;me.pos=new T.Vector3();me.quat=new T.Quaternion();const mine=fight.addPlane(me,{side:pu.side,name:'player',hp:o.hp||PS.get(pu.type).hp,guns:PS.get(pu.type).guns,parts:o.parts===false||o.hp?null:PS.parts(pu.type)});mine.ownStep=true;   /* (a player made too strong to lose, hp, keeps the old rule) */
+  const spawn=(u,i,at)=>{const ty=u.types[i%u.types.length],p=PL.plane(PS.spec(ty));p.type=ty;p.pos=at.pos.clone();p.quat=at.quat.clone();p.speed=Math.min(at.speed||110,p.vmax*.85);return fight.addPlane(p,{side:u.side,ai:true,name:u.id+i,skill:u.skill,guns:PS.get(ty).guns,hp:PS.get(ty).hp,parts:o.parts===false?null:PS.parts(ty)});};   /* every plane hit part by part, as on the page */
   const S=SO.start({THREE:T,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:hAt});return {S,fight,me,mine,M};}
 
 /* ----- free flight: off the runway by the plane's own flight, over Millbrook, and down again at Ashby ----- */
@@ -49,6 +49,7 @@ function intercept(era,pick,want){const {S,fight,me,mine}=setup(mission('interce
   ok(me.type===want[0]&&foes.map(q=>q.p.type).join()===want[1],era+': the player in the '+PS.get(me.type).short+' meets the other side of the same years: '+foes.map(q=>PS.get(q.p.type).short).join(' and '));
   ok(me.speed<=me.vmax&&foes.every(q=>q.p.speed<=q.p.vmax),'nobody starts faster than his plane can fly');
   ok(foes.length===2&&foes.every(q=>q.route&&q.route.length>=3),'two raiders, each with its route to Millbrook and on');
+  ok(foes.every(q=>q.dmg&&q.dmg.parts.length>10),'and each is hit part by part (flight/damage.js), as on the page');
   const dt=1/60;let t=0,met=null,fire=false;
   const aimAt=(p,back)=>{const from=p.clone().add(back);me.pos.copy(from);me.quat.setFromRotationMatrix(new T.Matrix4().lookAt(from,p,new T.Vector3(0,1,0)));me.speed=fast;};
   /* first the raiders fly their way alone, a minute: they head for the town */
@@ -65,8 +66,13 @@ function intercept(era,pick,want){const {S,fight,me,mine}=setup(mission('interce
   S.finish();ok(S.result.success&&S.result.short==='won','the debrief: '+S.result.lines.join(' '));S.end();fight.clear();}
 intercept('ww2',null,['spitfire-ix','bf109g,fw190a8']);intercept('ww1',null,['sopwith-camel','fokker-dr1,fokker-d7']);intercept('ww1','fokker-d7',['fokker-d7','sopwith-camel,spad-xiii']);
 /* lost: the player shot down */
-{const {S,fight,mine}=setup(mission('intercept'));fight.hit(mine,null,9999);for(let i=0;i<10&&!S.over;i++){fight.step(.05,false,{throttle:.8});S.step(.3);}
+{const {S,fight,mine}=setup(mission('intercept'));fight.hit(mine,null,9999,'rear-fuselage');for(let i=0;i<10&&!S.over;i++){fight.step(.05,false,{throttle:.8});S.step(.3);}
   ok(S.over&&!S.result.success&&S.result.short==='lost','shot down, the intercept is lost: '+S.result.lines.join(' '));S.end();fight.clear();}
+/* damage by part in the sortie: a raider put down with his engine shot out counts as down; the player getting home hurt is told what was hit */
+{const {S,fight,mine}=setup(mission('intercept'));const foes=fight.planes.filter(q=>q.side!==mine.side);fight.hit(foes[0],mine,999,'engine-1');
+  ok(foes[0].down&&!foes[0].dead&&S.facts.dead('raiders')===1&&fight.kills===1,'a raider with his engine shot out is down: one of the two counted, and the kill is the player\'s');
+  fight.hit(mine,foes[1],1,'tailplane-left');fight.hit(mine,foes[1],999,'tank');S.finish();const l=S.result.lines.find(x=>/^You got home damaged/.test(x));
+  ok(l&&/Fuel tank leaking/.test(l)&&S.result.plane&&S.result.plane.share>0&&/Fuel/.test(S.result.plane.summary),'ended hurt, the debrief says what was hit: "'+l+'"');S.end();fight.clear();}
 /* the game reads nothing of another game: no path in its own files leads outside its own folders and the shared ones */
 {const own=['skies/index.html','skies/skmain.js','flight/world.js','flight/sortie.js','flight/planes.js','flight/planemodel.js','levels/level.js','levels/mission.js','levels/landgen.js'];
   for(const f of own){const t=fs.readFileSync(path.join(__dirname,'..',f),'utf8');ok(!/redbaron|aces\/|dynamix|RabRB|RabAces|RabDyn/.test(t),f+' names no other game\'s folder or reader');}}

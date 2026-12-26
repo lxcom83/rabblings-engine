@@ -3,7 +3,10 @@
    Each plane is put in the air straight and level at a set height and flown by a test pilot who only holds the wings
    level and a rate of climb or a speed. Its level top speed, its climb near the ground and the speed it stalls at must
    land near the published ones (8%); it must take off from grass and land on it again; and it must have the character
-   it is known for against the others of its years. The Spitfire and the 109, which flew before the others came, are
+   it is known for against the others of its years. What it is "known for" is held to the published record: the rates of
+   roll to NACA Report 755's standard and the pilots' accounts, the engines' twist to their published torque (and which
+   way each propeller turns), the Camel's left and right turns to Arango's instrumented flights, the ceilings to the
+   published ones with Munk's biplane factor (the sources are named in flight/planes.js). The Spitfire and the 109, which flew before the others came, are
    also held to the very numbers they were fitted to then. The Lancaster, a heavy bomber, is flown the same way but from
    a concrete runway, and its turrets' gunners are tried in a fight. */
 global.window=global;global.THREE=global.THREE||require('../lib/three/three.min.js');
@@ -38,6 +41,16 @@ function circuit(spec,brakes,log,surface){const p=F.mk(spec,0,0),M=p.model,g=()=
   out.crashed=p.crashed;if(down!==null)out.landRun=Math.hypot(p.pos.x,p.pos.z)-down;return out;}
 /* the quickest full turn it can hold without losing speed or height, near the ground, by its fitted numbers: seconds */
 function holdTurn(spec){const M=PL.model(spec);let best=0;for(let v=M.vs*1.02;v<M.vmax;v+=.25){const room=M.p*v/Math.hypot(v,M.vt)-M.k0*v*v*v;if(room<=0)continue;const n=Math.min(Math.sqrt(room*v/M.k1),v*v/(M.vs*M.vs),M.gl);if(n>1)best=Math.max(best,9.81*Math.sqrt(n*n-1)/v);}return best?2*Math.PI/best:99;}
+/* a full turn from cruising speed, banked 75 degrees with the stick hard back and the feet going with the stick, as a
+   pilot's do (rudder with aileron: the 1917 machines roll slowly on the ailerons alone and their pilots banked them with
+   the rudder): seconds, the height lost, and the seconds to the first quarter of the circle */
+function hardTurn(spec,dir){const p=F.mk(spec,1000,PL.model(spec).vc);let turned=0,h0=F.heading(p),t=0,q=0;
+  while(t<90&&Math.abs(turned)<2*Math.PI){const i=F.pilot(p,{bank:dir*1.3,pitch:1});i.yaw=-i.roll;p.step(DT,i,()=>0);let dh=F.heading(p)-h0;if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;turned+=dh;h0+=dh;t+=DT;if(!q&&Math.abs(turned)>Math.PI/2)q=t;}
+  return {t,lost:1000-p.pos.y,quarter:q};}
+/* from level at cruise, the stick hard over (and the rudder, if asked: -1 is right rudder): the bank after a second,
+   degrees, and the steady rate of roll between 20 and 50 degrees of bank, degrees a second */
+function bankIn(spec,roll,yaw,secs){const p=F.mk(spec,1000,PL.model(spec).vc);for(let i=0;i<120*(secs||1);i++)p.step(DT,{pitch:0,roll,yaw:yaw||0,throttle:.9},()=>0);return F.bank(p)*57.3;}
+function rollRate(spec){const p=F.mk(spec,1000,PL.model(spec).vc);let t=0,t20=-1;for(;t<30;t+=DT){p.step(DT,{pitch:0,roll:1,yaw:0,throttle:.9},()=>0);const b=F.bank(p)*57.3;if(t20<0&&b>=20)t20=t;if(b>=50)return 30/(t-t20);}return 0;}
 /* a full roll from cruise: seconds */
 function rollTime(spec){const p=F.mk(spec,1000,PL.model(spec).vc);let a=0,b0=F.bank(p),t=0;while(t<20&&Math.abs(a)<2*Math.PI){p.step(DT,{pitch:0,roll:1,yaw:0,throttle:.9},()=>0);let d=F.bank(p)-b0;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;a+=d;b0+=d;t+=DT;}return t;}
 /* hands off at full power from cruise for 8 s: how far the engine's twist has rolled it, degrees (left is negative) */
@@ -55,16 +68,33 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   const c=r.circuit=circuit(s,!P.fixedGear,false,P.runway?RUNWAY:GRASS);   /* a heavy bomber from concrete, the rest from grass */
   check(!c.crashed&&c.run>30&&c.run<(P.runway?1830:P.era==='ww1'?260:700),'the '+nm+' takes off from '+(P.runway?'a runway':'grass')+' in '+Math.round(c.run)+' m');
   check(!c.crashed&&c.stopped&&c.landRun>20&&c.landRun<(P.runway?1830:P.era==='ww1'?320:700),'and lands on it again, rolling '+Math.round(c.landRun)+' m to a stop'+(P.fixedGear?' on its skid':' on its brakes')+' (touching down at '+Math.round(c.touch/KMH)+' km/h, sinking '+c.sink.toFixed(1)+' m/s)');
-  r.turnR=F.turnTime(s,1);r.turnL=F.turnTime(s,-1);r.hold=holdTurn(s);r.dive=F.diveSpeed(s)*MPH/KMH;r.roll=rollTime(s);r.twist=twist(s);r.climb4=PL.perf(M,4000).climb;r.ceil=PL.ceiling(M,.5);
-  if(loud)console.log('      '+nm+': held turn '+r.hold.toFixed(1)+' s; hard turn right '+r.turnR.t.toFixed(1)+' s, left '+r.turnL.t.toFixed(1)+' s; roll '+r.roll.toFixed(1)+' s; dive '+r.dive.toFixed(0)+' km/h; twist '+r.twist.toFixed(0)+' deg; climb at 4,000 m '+r.climb4.toFixed(1)+' m/s; ceiling '+Math.round(r.ceil)+' m');}
+  r.turnR=hardTurn(s,1);r.turnL=hardTurn(s,-1);r.hold=holdTurn(s);r.dive=F.diveSpeed(s)*MPH/KMH;r.roll=rollTime(s);r.twist=twist(s);r.climb4=PL.perf(M,4000).climb;r.ceil=PL.ceiling(M,.5);
+  r.rate=rollRate(s);r.helix=r.rate/57.3*f.span/(2*M.vc);r.rudder=bankIn(s,0,-1);r.both=bankIn(s,1,-1);r.eta=M.eta;
+  if(loud)console.log('      '+nm+': held turn '+r.hold.toFixed(1)+' s; hard turn right '+r.turnR.t.toFixed(1)+' s, left '+r.turnL.t.toFixed(1)+' s; rolls at '+r.rate.toFixed(0)+' deg/s on the ailerons (pb/2V '+r.helix.toFixed(3)+'), banks '+r.rudder.toFixed(0)+' deg in a second on the rudder alone, '+r.both.toFixed(0)+' with both; full roll '+r.roll.toFixed(1)+' s; dive '+r.dive.toFixed(0)+' km/h; twist '+r.twist.toFixed(0)+' deg; climb at 4,000 m '+r.climb4.toFixed(1)+' m/s; ceiling '+Math.round(r.ceil)+' m');}
 
 /* ----- 1917-18: slow, light, and each its own animal ----- */
 {const c=R['sopwith-camel'],s=R['spad-xiii'],d=R['fokker-dr1'],v=R['fokker-d7'],all=[c,s,d,v];
   check(all.every(r=>r.top>160&&r.top<225&&r.stall>65&&r.stall<100),'the four of 1917-18 fly between 160 and 225 km/h and stall between 65 and 100');
-  check(c.turnR.t<c.turnL.t*.9,'the Camel turns to the right much quicker than to the left ('+c.turnR.t.toFixed(1)+' against '+c.turnL.t.toFixed(1)+' s a full turn)');
+  /* (Arango's instrumented Camel: flown properly a full circle took much the same time each way, the difference being in
+     the entry and in the nose dropping to the right and rising to the left; a Dr.I pilot gives 4 s against 5 for half a
+     turn. So: quicker to the right, by a tenth to a quarter, not by the half it once was here) */
+  {const gap=c.turnL.t/c.turnR.t-1,gd=d.turnL.t/d.turnR.t-1;
+   check(gap>=.1&&gap<=.25&&c.turnR.quarter<c.turnL.quarter,'the Camel turns to the right quicker than to the left, by a tenth to a quarter and from the start ('+c.turnR.t.toFixed(1)+' against '+c.turnL.t.toFixed(1)+' s a full turn, '+Math.round(gap*100)+'%; the first quarter in '+c.turnR.quarter.toFixed(2)+' against '+c.turnL.quarter.toFixed(2)+' s)');
+   check(gd>=.1&&gd<=.25,'and so does the Dr.I, whose rotary turns nearly as hard in a smaller aeroplane ('+d.turnR.t.toFixed(1)+' against '+d.turnL.t.toFixed(1)+' s, '+Math.round(gd*100)+'%)');
+   const g=id=>PS.get(id).feel.gyro||0;check(g('fokker-dr1')>=g('sopwith-camel')*.75&&g('fokker-dr1')<g('sopwith-camel')&&['spad-xiii','fokker-d7','se5a','albatros-d5'].every(id=>!g(id)),'the Dr.I\'s gyroscope is about four fifths of the Camel\'s (its engine\'s published weight and speed), and the in-line engines have none');}
   check(c.turnR.lost>c.turnL.lost+10,'its nose drops in a right turn and rises in a left one ('+Math.round(c.turnR.lost)+' m lost against '+Math.round(c.turnL.lost)+')');
-  check(c.twist<-12&&c.twist<v.twist-8&&c.twist<s.twist-8,'hands off at full power the Camel\'s engine rolls it over to the left ('+c.twist.toFixed(0)+' degrees in 8 s; the D.VII '+v.twist.toFixed(0)+')');
-  check(c.roll<s.roll&&c.roll<d.roll&&c.roll<v.roll,'the Camel rolls quickest of the four ('+c.roll.toFixed(1)+' s; SPAD '+s.roll.toFixed(1)+', Dr.I '+d.roll.toFixed(1)+', D.VII '+v.roll.toFixed(1)+')');
+  /* the twist is the engine's torque at the propeller (published power over published propeller speed) against the wing:
+     Camel 741 N m, Dr.I 653 on a smaller wing, D.VII 941 and more, SPAD XIII 995 through a gear that turns its propeller
+     the other way. So the slow-turning in-lines twist harder than the rotaries, and the SPAD to the right */
+  check(c.twist<-8&&d.twist<c.twist&&v.twist<d.twist&&s.twist>-v.twist,'hands off at full power each engine rolls its plane by its torque over its wing: the Camel '+c.twist.toFixed(0)+' degrees in 8 s (left), the Dr.I '+d.twist.toFixed(0)+', the D.VII '+v.twist.toFixed(0)+', and the SPAD XIII hardest of the four');
+  check(s.twist>8,'and the SPAD XIII\'s geared engine, its propeller turning the other way, rolls it to the RIGHT ('+s.twist.toFixed(0)+' degrees)');
+  /* the roll: NACA Report 755 puts the least a fighter should have at pb/2V 0.07 and found the good ones of 1940-45 at 0.07
+     to 0.10; the 1917-18 accounts put these four at or under it, the Camel's ailerons the poorest and the Fokkers'
+     balanced ones the best (they rolled at 0.14 to 0.25 here before) */
+  check(all.every(r=>r.helix>.04&&r.helix<=.074),'on the ailerons alone none of the four rolls faster than the standard later fighters were built to, pb/2V 0.07 (Camel '+c.helix.toFixed(3)+', SPAD '+s.helix.toFixed(3)+', Dr.I '+d.helix.toFixed(3)+', D.VII '+v.helix.toFixed(3)+')');
+  check(c.helix<s.helix&&c.helix<d.helix&&d.helix<v.helix&&s.helix<v.helix&&c.rate<s.rate&&c.rate<d.rate&&c.rate<v.rate,'the Camel\'s ailerons are the poorest of the four and the D.VII\'s the best ('+c.rate.toFixed(0)+' degrees a second; SPAD '+s.rate.toFixed(0)+', Dr.I '+d.rate.toFixed(0)+', D.VII '+v.rate.toFixed(0)+')');
+  check(c.rudder>d.rudder&&d.rudder>s.rudder*2.5&&d.rudder>v.rudder*2.5,'the Camel answers the rudder quickest: '+c.rudder.toFixed(0)+' degrees of bank in a second on the rudder alone (Dr.I '+d.rudder.toFixed(0)+', SPAD '+s.rudder.toFixed(0)+', D.VII '+v.rudder.toFixed(0)+')');
+  check(c.both>s.both*1.4&&c.both>v.both*1.4&&d.both>s.both*1.4&&d.both>v.both*1.4,'and with stick and rudder together the Camel and the Dr.I are over quickest ('+c.both.toFixed(0)+' and '+d.both.toFixed(0)+' degrees in a second; SPAD '+s.both.toFixed(0)+', D.VII '+v.both.toFixed(0)+')');
   check(c.turnR.t<s.turnR.t*.85&&c.turnR.t<v.turnR.t,'and to the right it turns inside the SPAD and the D.VII');
   const dt=Math.max(d.turnR.t,d.turnL.t),st=Math.min(s.turnR.t,s.turnL.t);
   check(dt<st*.9&&d.turnR.t+d.turnL.t<v.turnR.t+v.turnL.t-1,'the Dr.I turns inside the SPAD and the D.VII (a hard turn in '+d.turnR.t.toFixed(1)+' s to the right and '+d.turnL.t.toFixed(1)+' to the left; SPAD '+st.toFixed(1)+', D.VII '+v.turnR.t.toFixed(1)+')');
@@ -72,9 +102,13 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   check(s.top>c.top+20&&s.top>d.top+20&&s.top>v.top+10,'the SPAD is the fastest of the four ('+s.top.toFixed(0)+' km/h)');
   check(s.dive>c.dive+25&&s.dive>d.dive+25&&s.dive>v.dive+8,'and out-dives them all ('+s.dive.toFixed(0)+' km/h after 12 s; Camel '+c.dive.toFixed(0)+', Dr.I '+d.dive.toFixed(0)+', D.VII '+v.dive.toFixed(0)+')');
   check(PL.model(PS.spec('spad-xiii')).gl>PL.model(PS.spec('sopwith-camel')).gl,'it is built to take more load than the others');
-  check(st>Math.max(c.turnR.t,c.turnL.t)&&st>Math.max(v.turnR.t,v.turnL.t)&&s.roll>c.roll*1.2,'the SPAD is the heaviest of them in a turn and slow to roll');
+  check(st>Math.max(c.turnR.t,c.turnL.t)&&st>Math.max(v.turnR.t,v.turnL.t)&&s.hold>c.hold&&s.hold>d.hold&&s.hold>v.hold,'the SPAD is the heaviest of them in a turn, hard or held ('+s.hold.toFixed(1)+' s held; Camel '+c.hold.toFixed(1)+', Dr.I '+d.hold.toFixed(1)+', D.VII '+v.hold.toFixed(1)+')');
   check(v.climb4>c.climb4*1.5&&v.climb4>d.climb4*1.5&&v.climb4>s.climb4*1.2&&v.ceil>s.ceil,'the D.VII holds its climb at height ('+v.climb4.toFixed(1)+' m/s at 4,000 m; Camel '+c.climb4.toFixed(1)+', Dr.I '+d.climb4.toFixed(1)+', SPAD '+s.climb4.toFixed(1)+')');
-  check(Math.abs(v.twist)<6&&Math.abs(v.turnR.t-v.turnL.t)<.3,'and is docile: it turns the same both ways and its engine barely twists it');
+  check(Math.abs(v.turnR.t/v.turnL.t-1)<.06&&Math.abs(v.turnR.lost-v.turnL.lost)<25,'and is docile: with no rotary engine it has no gyroscope, and turns nearly the same both ways ('+v.turnR.t.toFixed(1)+' and '+v.turnL.t.toFixed(1)+' s), its nose neither dropping nor rising with the way it goes');
+  check(v.eta<=1.001,'the power its published speed and climb ask for is no more than its engine gives ('+Math.round(v.eta*100)+'% of '+PS.get('fokker-d7').figures.power+' hp; 103% of 230 before the biplane\'s span factor)');
+  /* Munk's span factor: the Dr.I and the SPAD now reach the ceilings published for them (they stopped 600 and 270 m short) */
+  check(Math.abs(d.ceil-6100)<150&&Math.abs(s.ceil-6650)<150&&Math.abs(c.ceil-5800)<150&&Math.abs(v.ceil-7000)<150,'the four reach their published ceilings (Camel '+Math.round(c.ceil)+' of 5,800 m, SPAD '+Math.round(s.ceil)+' of 6,650, Dr.I '+Math.round(d.ceil)+' of 6,100, D.VII '+Math.round(v.ceil)+' of 7,000)');
+  check(PS.ofEra('ww1').every(p=>p.wings>=2&&Math.abs(p.spec.span/(p.figures.span*3.28084)-1.1)<.005)&&PS.get('fokker-dr1').wings===3&&PS.ofEra('ww2').every(p=>p.wings===1&&Math.abs(p.spec.span/(p.figures.span*3.28084)-1)<.005),'every biplane and the triplane has Munk\'s span factor of 1.1 for the drag of making lift, and no monoplane has');
   /* the D.VII flown into the stall on purpose keeps more of its lift's angle in hand than the thin-winged SPAD */
   check(PL.model(PS.spec('fokker-d7')).as>PL.model(PS.spec('spad-xiii')).as*1.2,'its thick wing stalls later than the SPAD\'s thin one');}
 /* ----- 1917-18: the six that came next ----- */
@@ -82,20 +116,33 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   const scouts=[c,sp,d,v,se,a5,a3],two=[re,dfw];
   check([se,bf,re,a5,a3,dfw].every(r=>r.top>150&&r.top<225&&r.stall>65&&r.stall<100),'the six new ones fly between 150 and 225 km/h and stall between 65 and 100');
   check(se.top>c.top+25&&se.top>=sp.top-5&&se.dive>c.dive+40&&se.dive>v.dive+30,'the S.E.5a is fast, with the SPAD ('+se.top.toFixed(0)+' km/h, SPAD '+sp.top.toFixed(0)+') and dives well ('+se.dive.toFixed(0)+' km/h)');
-  check(se.roll>c.roll*1.2&&Math.abs(se.twist)<6&&Math.abs(se.turnR.t-se.turnL.t)<.3,'and steady: slower to roll than the Camel ('+se.roll.toFixed(1)+' s), no twist from its engine, the same turn both ways: a gun platform');
-  check(a5.roll>c.roll*1.3&&a5.roll>v.roll*1.2&&a5.roll>se.roll&&a5.roll>a3.roll,'the Albatros D.Va is a sluggish roller ('+a5.roll.toFixed(1)+' s; D.VII '+v.roll.toFixed(1)+', S.E.5a '+se.roll.toFixed(1)+', D.III '+a3.roll.toFixed(1)+')');
-  check(PL.model(PS.spec('albatros-d5')).gl<PL.model(PS.spec('spad-xiii')).gl,'and its frame is rated for less load than the SPAD\'s (its lower wing; it is told, not broken)');
+  check(se.rate<v.rate&&se.helix<=.074&&se.twist<-8&&Math.abs(se.turnR.t/se.turnL.t-1)<.06,'and steady: no quicker on the ailerons than the D.VII ('+se.rate.toFixed(0)+' degrees a second), no gyroscope, nearly the same turn both ways; its direct-drive engine twists it left like the rest ('+se.twist.toFixed(0)+' degrees in 8 s), not the SPAD\'s way: a gun platform');
+  check(a5.rate<v.rate/1.2&&a5.rate<se.rate&&a5.rate<a3.rate&&a5.rate<c.rate,'the Albatros D.Va is a sluggish roller ('+a5.rate.toFixed(0)+' degrees a second; D.VII '+v.rate.toFixed(0)+', S.E.5a '+se.rate.toFixed(0)+', D.III '+a3.rate.toFixed(0)+', Camel '+c.rate.toFixed(0)+')');
+  check([se,bf,re,a5,a3,dfw].every(r=>r.helix>.03&&r.helix<=.074),'none of the six rolls on its ailerons faster than the 0.07 standard ('+[se,bf,re,a5,a3,dfw].map(r=>r.helix.toFixed(3)).join(', ')+')');
+  check(re.twist>4&&[se,bf,a5,a3,dfw].every(r=>r.twist<-4),'the R.E.8\'s geared engine turns a left-handed propeller and twists it to the right ('+re.twist.toFixed(0)+' degrees in 8 s); the other five go left');
+  check(PL.model(PS.spec('albatros-d5')).gl<PL.model(PS.spec('spad-xiii')).gl,'and its frame is rated for less load than the SPAD\'s (its lower wing, which flight/damage.js can now break: tests/damage.js)');
+  /* the limits: no published figure for any 1917-18 type, so ours, in the order of the types' published names for strength */
+  {const L=id=>PS.get(id).limits,k=id=>L(id).vne/PS.get(id).figures.seaLevelSpeed;
+   check(PS.ofEra('ww1').every(p=>p.limits&&p.limits.g>=5&&p.limits.g<=8&&p.limits.vne>p.figures.seaLevelSpeed*1.35&&p.spec.gLimit===p.limits.g&&Math.abs(p.spec.vne*1.609344-p.limits.vne)<1.5),'every plane of 1917-18 has its limits: a g and a speed not to be dived past, which reach the flight\'s spec');
+   check(k('spad-xiii')>=2&&k('se5a')>=2&&k('fokker-d7')>k('sopwith-camel')&&k('sopwith-camel')>k('fokker-dr1')&&k('fokker-dr1')>k('albatros-d5')&&k('albatros-d3')<=k('albatros-d5'),'in the order of their names for strength in a dive: the SPAD and the S.E.5a (twice their top speed), the D.VII, the Camel, the Dr.I, and the Albatros least ('+['spad-xiii','se5a','fokker-d7','sopwith-camel','fokker-dr1','albatros-d5'].map(id=>k(id).toFixed(2)).join(', ')+')');
+   check(L('albatros-d5').weak.lower<1&&L('albatros-d3').weak.lower<1&&L('fokker-dr1').weak.upper<1&&!L('spad-xiii').weak,'the Albatros\'s lower wing and the Dr.I\'s upper are their weak parts; the SPAD has none');
+   check(dfw.dive<L('dfw-c5').vne&&sp.dive<L('spad-xiii').vne&&se.dive<L('se5a').vne&&v.dive<L('fokker-d7').vne&&a5.dive>L('albatros-d5').vne&&a3.dive>L('albatros-d3').vne,'twelve seconds of a 40 degree dive flat out is inside the limit of the SPAD, the S.E.5a and the D.VII, and past the Albatros\'s ('+a5.dive.toFixed(0)+' km/h against '+L('albatros-d5').vne+')');}
   check(a5.top>a3.top+5,'the D.Va is a little faster than the D.III ('+a5.top.toFixed(0)+' against '+a3.top.toFixed(0)+' km/h)');
-  check(two.every(r=>r.roll>Math.max(...scouts.map(x=>x.roll))+.5),'the R.E.8 and the DFW roll slowest of all ('+re.roll.toFixed(1)+' and '+dfw.roll.toFixed(1)+' s)');
+  check(two.every(r=>r.rate<Math.min(...scouts.map(x=>x.rate))-3),'the R.E.8 and the DFW roll slowest of all ('+re.rate.toFixed(0)+' and '+dfw.rate.toFixed(0)+' degrees a second)');
   check(two.every(r=>r.top<Math.min(...scouts.map(x=>x.top))),'and are slower than every scout');
-  check(bf.roll<re.roll*.7&&bf.roll<dfw.roll*.7&&bf.roll<=a5.roll&&bf.top>re.top+25&&bf.top>dfw.top+30,'the Bristol fights like a single-seater: it rolls like a scout ('+bf.roll.toFixed(1)+' s), and is far quicker than the other two-seaters ('+bf.top.toFixed(0)+' km/h)');
+  check(bf.rate>re.rate/.7&&bf.rate>dfw.rate/.7&&bf.rate>=a5.rate&&bf.top>re.top+25&&bf.top>dfw.top+30,'the Bristol fights like a single-seater: it rolls like a scout ('+bf.rate.toFixed(0)+' degrees a second), and is far quicker than the other two-seaters ('+bf.top.toFixed(0)+' km/h)');
   check(dfw.climb>re.climb*1.6,'the DFW climbs much better than the R.E.8 ('+dfw.climb.toFixed(1)+' against '+re.climb.toFixed(1)+' m/s)');
   for(const id of ['bristol-f2b','re8','dfw-c5']){const g=PS.get(id).gunner;check(g&&g.n>0&&g.rpm>0&&g.speed>300&&g.range>=350&&g.range<=450,PS.get(id).short+' carries a gunner with a '+(g&&g.name)+' on a ring');}
   check(!PS.list.filter(p=>!['bristol-f2b','re8','dfw-c5'].includes(p.id)).some(p=>p.gunner),'and no single-seater has one');}
 /* ----- 1943-44 ----- */
 {const sp=R['spitfire-ix'],me=R['bf109g'],p=R['p51d'],fw=R['fw190a8'];
   check(p.top>sp.top+40&&p.top>fw.top+20&&p.top>me.top+60,'the P-51D is the fastest near the ground ('+p.top.toFixed(0)+' km/h; Fw 190 '+fw.top.toFixed(0)+', Spitfire '+sp.top.toFixed(0)+', 109 '+me.top.toFixed(0)+')');
-  check(fw.roll<sp.roll*.85&&fw.roll<p.roll*.85&&fw.roll<me.roll*.85,'the Fw 190 rolls quickest ('+fw.roll.toFixed(1)+' s; Spitfire '+sp.roll.toFixed(1)+', P-51D '+p.roll.toFixed(1)+', 109 '+me.roll.toFixed(1)+')');
+  /* the rates of roll at cruise against the wartime measurements: NACA Report 868, fig. 47 (50 lb stick force, 10,000 ft), read at
+     each plane's cruise in indicated mph; the 109 is not in it */
+  for(const [id,want,at] of [['spitfire-ix',84,'269 mph, the normal wing'],['p51d',94,'300 mph, the P-51B-1-NA'],['fw190a8',135,'284 mph']]){const P=PS.get(id),M=PL.model(P.spec),q=F.mk(P.spec,3000,M.vc/Math.sqrt(PL.sigma(3000)));let last=F.bank(q),turned=0;
+    for(let i=0;i<120*3;i++){q.step(DT,{pitch:0,roll:1,yaw:0,throttle:1},()=>-1e4);const b=F.bank(q);let d=b-last;if(d<-Math.PI)d+=2*Math.PI;if(d>Math.PI)d-=2*Math.PI;last=b;if(i>=120)turned+=d;}
+    const r=turned/2*57.2958;check(within(r,want,.05),P.short+': full aileron at cruise rolls at '+r.toFixed(0)+' degrees a second (NACA Report 868: about '+want+' at '+at+')');}
+  check(fw.roll<sp.roll*.85&&fw.roll<p.roll*.85&&fw.roll<me.roll,'the Fw 190 rolls quickest, by far over the Spitfire and the P-51D ('+fw.roll.toFixed(1)+' s; Spitfire '+sp.roll.toFixed(1)+', P-51D '+p.roll.toFixed(1)+', 109 '+me.roll.toFixed(1)+')');
   check(sp.hold<p.hold*.9&&sp.hold<fw.hold*.9&&sp.hold<me.hold&&sp.climb>p.climb&&sp.climb>fw.climb,'the Spitfire turns inside and out-climbs both newcomers (a held turn in '+sp.hold.toFixed(1)+' s; P-51D '+p.hold.toFixed(1)+', Fw 190 '+fw.hold.toFixed(1)+', 109 '+me.hold.toFixed(1)+')');
   check(p.dive>sp.dive&&fw.dive>me.dive-15,'the P-51D out-dives the Spitfire ('+p.dive.toFixed(0)+' against '+sp.dive.toFixed(0)+' km/h)');}
 /* ----- 1942-45: the heavy bomber ----- */
@@ -119,6 +166,17 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
     check(r.tail.track.z>.9&&r.tail.track.y<0,'and the tail turret points at him, astern and down');}
   {const r=trial(V(60,170,-120));check(r.top.track&&!r.tail.track&&r.mid>10&&r.aft===0,'one above and ahead is the mid-upper gunner\'s alone ('+r.mid+' rounds)');}
   {const r=trial(V(0,90,230));check(r.top.track&&r.tail.track&&r.mid>10&&r.aft>12,'one high astern has both turrets on him ('+r.aft+' rounds from the tail, '+r.mid+' from the mid-upper)');}
+  /* each gunner aims from where he sits, not from the bomber's middle: the tail turret is 13 m astern of it, so a fighter
+     close in off the quarter lies in a different direction from there (27 degrees off the tail from the middle, 33 from
+     the turret), and aimed from the middle every round passed 5 m wide of it */
+  {const R0=Math.random;let seed=5;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    try{const F2=Fi.create(THREE,{add(){},remove(){}},{heightAt:()=>0}),b=F.mk(PS.spec('lancaster-b1'),1500,M.vc),t=F.mk(PS.spec('fw190a8'),1500,M.vc),off=V(30,4,60);
+      const B=F2.addPlane(b,{side:'blue',ai:true,passive:true,gunner:[G[0]],skill:1,hp:P.hp,radius:P.radius}),T=F2.addPlane(t,{side:'red',hp:1e9});T.ownStep=true;let fromTail=0,n=0;
+      for(let i=0;i<120*12;i++){t.pos.copy(off).applyQuaternion(b.quat).add(b.pos);t.quat.copy(b.quat);t.speed=b.speed;const n0=F2.bullets.length;F2.step(DT,false,{});
+        for(let k=n0;k<F2.bullets.length;k++)if(F2.bullets[k].from===B){n++;const s0=F2.bullets[k].start.clone().sub(b.pos).applyQuaternion(b.quat.clone().invert());if(s0.z>11&&s0.z<16)fromTail++;}}
+      const tr=B.turrets[0].track.clone().applyQuaternion(b.quat.clone().invert()),ang=Math.atan2(tr.x,tr.z)*57.3;
+      check(n>100&&fromTail===n&&B.hits/B.shots>.6,'a fighter 60 m astern of the bomber\'s middle and 30 m out is hit by the tail gunner: his rounds leave from the turret, 13 m astern, and '+Math.round(B.hits/B.shots*100)+'% of '+B.shots+' strike');
+      check(Math.abs(ang-Math.atan2(30,60-13.2)*57.3)<4,'and his turret points along the line from the turret to the fighter ('+ang.toFixed(0)+' degrees off the tail; from the bomber\'s middle it would be '+(Math.atan2(30,60)*57.3).toFixed(0)+')');}finally{Math.random=R0;}}
   {const r=trial(V(0,-80,-240));check(!r.top.track&&!r.tail.track&&r.shots===0,'and one ahead and below is in nobody\'s arc: that is the nose turret\'s, on the pilot\'s trigger');}
   /* the two-seaters' single ring is as it was: one gunner, no turrets */
   {const F2=Fi.create(THREE,{add(){},remove(){}},{heightAt:()=>0}),e=F2.addPlane(F.mk(PS.spec('re8'),900,40),{side:'blue',ai:true,gunner:PS.get('re8').gunner});check(e.gunner&&e.rear&&e.rear.range===400&&e.turrets===null&&e.rear.arc==='','a two-seater keeps its one ring gunner as before');}}
@@ -142,8 +200,9 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
     check(nov.rate<ace.rate*.5&&nov.rate>0,'a green gunner still spreads his fire: skill, not the lead, sets them apart ('+pc(nov)+' against '+pc(ace)+')');}
   {const old=station('re8',true,V(80,40,180),1,30);check(old.shots>100&&old.rate>.3,'the plain yes-or-no gunner (a game\'s own two-seater) leads the same way ('+pc(old)+')');}
   {const G=PS.get('lancaster-b1').gunners,r=station('lancaster-b1',G,V(40,60,250),1,30);check(r.shots>500&&r.rate>.2,'and a bomber\'s turrets: a fighter high on the quarter at the bomber\'s own speed is hit ('+pc(r)+')');}}
-/* ----- the Spitfire and the 109 fly exactly as they did before the others came: the numbers they were fitted to ----- */
-{const pin={'spitfire-ix':{vmax:150.20544,vc:120.25376,vs:38.89248,rc:23.901400000000002,as:0.2617993877991494,mass:3400.1284055200003,p:429.65512090545724,k0:0.00010985831647515476,k1:1802.1483618153463,vt:75.10272,inc:0.017465372277311375,kr:1.05,kp:1.15,ky:1,gyro:0,torque:.6,dihedral:6,gl:6,gear:1.55,ga:0.20943951023931953},
+/* ----- the Spitfire and the 109 fly exactly as they did before the others came: the numbers they were fitted to (but for
+   the Spitfire's roll, set on 27 December 2026 from NACA Report 868 by the engine owner's decision) ----- */
+{const pin={'spitfire-ix':{vmax:150.20544,vc:120.25376,vs:38.89248,rc:23.901400000000002,as:0.2617993877991494,mass:3400.1284055200003,p:429.65512090545724,k0:0.00010985831647515476,k1:1802.1483618153463,vt:75.10272,inc:0.017465372277311375,kr:.667,kp:1.15,ky:1,gyro:0,torque:.6,dihedral:6,gl:6,gear:1.55,ga:0.20943951023931953},
     'bf109g':{vmax:141.71168,vc:113.54816,vs:44.25696,rc:16.997680000000003,as:0.2617993877991494,mass:3147.9310478,p:324.2836962835089,k0:0.00009661425007576699,k1:2139.1899488716235,vt:70.85584,inc:0.02541771436501089,kr:.95,kp:1,ky:1,gyro:0,torque:.6,dihedral:6.5,gl:6,gear:1.45,ga:0.20943951023931953}};
   for(const id in pin){const M=PL.model(PS.spec(id)),w=pin[id];for(const k in w)check(Math.abs(M[k]-w[k])<=Math.abs(w[k])*1e-12,PS.get(id).short+': '+k+' is as it was ('+M[k]+')');}}
 /* ----- sides and eras ----- */
@@ -169,4 +228,18 @@ for(const P of PS.list){const s=P.spec,f=P.figures,M=PL.model(s),r=R[P.id]={};co
   check(PS.fits(Lanc,free)&&!PS.fits(Lanc,icpt)&&PS.ofEra('ww2').filter(p=>!p.heavy).every(p=>PS.fits(p,free)&&PS.fits(p,icpt)),'the Lancaster may be chosen for the free flight and not for the Intercept (two enemy fighters to shoot down); every fighter for both');
   const I=PS.cast(icpt,'ww2','lancaster-b1');check(I.units[0].type==='spitfire-ix'&&!I.airStarted&&I.units[1].types.join()==='bf109g,fw190a8','asked for all the same, the Intercept is flown in its own fighter');
   check(PS.fits(Lanc,{player:'me',units:[{id:'me',side:'blue',kind:'plane'},{id:'w',side:'blue',kind:'plane'},{id:'b',side:'red',kind:'balloon'}]})&&!PS.fits(null,free),'a wingman or a balloon is no one to dogfight');}
+/* a blown engine holds its power to its rated height (flight/plane.js rated, ratedTop): flown level there, flat out, each
+   makes its top speed of the figures (2%), and at sea level the same as before */
+for(const P of PS.list.filter(q=>q.spec.supercharged)){const M=PL.model(P.spec),h=P.figures.topAt,p=F.mk(P.spec,h,PL.perf(M,h).top*.97);
+  for(let i=0;i<120*120;i++)p.step(DT,fly(p,{vy:(h-p.pos.y)*.2}),()=>-1e4);
+  check(P.spec.rated>0&&within(p.speed*3.6,P.figures.top,.02),P.short+': flown level at its rated height ('+h+' m) it makes '+Math.round(p.speed*3.6)+' km/h ('+P.figures.top+' in its figures, '+pc(p.speed*3.6,P.figures.top)+')');}
+/* damage by part: every plane's table (flight/damage.js, from its size and layout) */
+{const DM=require('../flight/damage.js');
+  for(const P of PS.list){const T=PS.parts(P.id),L=P.layout||{},has=k=>T.parts.filter(q=>q.kind===k),inside=q=>q.min.every((v,i)=>v>=-P.figures.span/2-.5&&q.max[i]<=Math.max(P.figures.span,P.figures.length)/2+P.figures.length);
+    const crew=(P.gunner?1:0)+(P.gunners||[]).length,eng=L.engines?L.engines.length:1,tanks=has('tank'),wingRoot=has('wing').filter(q=>q.vital);
+    check(T&&DM.validate(DM.build(PS.shapeOf(P))).length===0&&has('crew').filter(q=>q.crew==='pilot').length===1,P.short+': its damage table reads, with one pilot');
+    check(has('crew').filter(q=>q.crew==='gunner').length===crew&&has('engine').length===eng&&has('propeller').length===eng,P.short+': a part for each gunner ('+crew+'), engine and propeller ('+eng+')');
+    check(tanks.length>=(L.tanks||['ahead-of-pilot']).length&&has('radiator').length===(L.radiators||[]).reduce((a,k)=>a+(k==='fuselage-sides'||k==='under-wings'?2:k==='under-engines'?eng:1),0),P.short+': its tanks where the layout puts them ('+(L.tanks||[]).join(', ')+')'+(L.radiators?' and radiators ('+L.radiators.join(', ')+')':''));
+    const pilot=has('crew').find(q=>q.crew==='pilot'),eye=P.eye||[0,.95,.25];check(eye[0]>=pilot.min[0]&&eye[0]<=pilot.max[0]&&eye[2]>=pilot.min[2]&&eye[2]<=pilot.max[2]&&wingRoot.length>=2&&T.parts.every(inside),P.short+': the pilot sits where his eye is, each wing has a vital root, and every box lies within the airframe');
+    const D=DM.create(T,{limits:{g:T.limits.g,vne:T.limits.vne}});check(D.share===0&&D.flight.power===1&&D.flight.liftL===1&&!D.hurt&&D.limits.g>0,P.short+': sound to begin with, with its g limit ('+D.limits.g+')');}}
 console.log(bad?'planes: '+bad+' of '+n+' FAILED':'planes: all '+n+' checks passed');process.exit(bad?1:0);
