@@ -37,17 +37,23 @@ function about(m){if(!H)return;const $=H.$,e=m&&(m.data.era||'ww2'),ww1=!!m&&((m
   const fly=$('fly');const c=isGen(m)?m.data.campaign:null;fly.disabled=!!(c&&!c.flyable);fly.title=c&&!c.flyable?'No model of the '+(RO.type(c.playerType)||{}).name+' yet: it can be briefed, not flown':'Fly the mission (Enter)';
   if(c){const ty=RO.type(c.playerType);$('about').textContent=m.data.about+' You fly the '+(ty?ty.name:c.playerType)+(c.flyable?'.':' (we have no model of it yet: it can be briefed, not flown).');}
   const box=$('campmap');box.innerHTML='';box.hidden=!c;if(c)drawMaps(box,m.data,false);
-  if(ww1&&ready&&!c){const L=flyingNow();if(!L.length){$('about').textContent+=' Nothing we have a model of was at the front that month: Generate still briefs a mission.';if(m.free){fly.disabled=true;fly.title='None of our planes flew that month: pick a later date';}}}}
+  /* a side with nothing at all at the front that month (the USA before spring 1918) cannot even be briefed: said shortly, and neither Fly nor Generate is offered */
+  const none=ww1&&ready&&!c?absent():'',gen=$('gen');gen.disabled=!!none;gen.title=none||GEN_TITLE;
+  if(ww1&&ready&&!c){const L=flyingNow();if(!L.length){$('about').textContent+=none?' '+none:' Nothing we have a model of was at the front that month: Generate still briefs a mission.';if(m.free){fly.disabled=true;fly.title=none||'None of our planes flew that month: pick a later date';}}}}
+const GEN_TITLE='Make a quick mission for that month, added to the mission list';
+/* '' or, in plain words, that the side chosen had nothing at the front in the month chosen */
+function absent(nat){const k=nat||nation;if(!k||RO.at(k,date).length)return '';const N=RO.nation(k);return (N&&N.name||k)+' had nothing at the front in '+RO.label(date)+'. Pick a later date or another side.';}
 async function levelFor(){const u=new URL('levels/vale.json',H.PAGE).href;if(level&&levelUrl===u)return level;level=RabLevel.parse(await (await fetch(u)).text());levelUrl=u;return level;}
 async function generate(over){const $=H.$;if(!ready)return;try{const L=await levelFor(),pl=$('plane').value,plane=PS.get(pl);
     /* the player's nation: the one chosen, or the first that flew this plane that month */
     const ty=RO.at(nation||null,date).find(t=>t.model===pl)||null,nat=nation||(ty&&ty.nation)||(plane&&plane.side==='red'?'DE':'GB');
+    {const none=absent(nat);if(none){if(H.say)H.say(none);return;}}
     const sq=RO.squadrons(nat,date).find(s=>{const t=RO.type(s.type);return t&&ty&&t.id===ty.id;});
     const models=PS.list.map(p=>p.id),seed=(Date.now()%100000)|0;
     const o={date,nation:nat,type:ty?ty.id:undefined,role:ty?ty.role:'scout',squadron:sq?sq.id:undefined,seed,level:L,levelPath:'../levels/vale.json',models};
     const K=GEN.kinds(o);if(task&&K[task]!=null)o.kind=task;else if(task)H.say&&H.say('That task cannot be flown with what was at the front that month: another was chosen.');
     if(over)Object.assign(o,over);const d=GEN.generate(o);return addMission(d);}
-  catch(e){console.error(e);if(H.say)H.say(e.message);}}
+  catch(e){console.error(e);if(H.say)H.say('That mission could not be made'+(/flew nothing at the front/.test(e.message)?': nothing of that side was at the front that month.':'. Try another date, side or task.'));}}   /* never the generator's own words for a programmer */
 function addMission(d){const ms=S.missions;ms.push({data:d,base:new URL('missions/generated.json',H.PAGE).href,free:false,generated:true});H.listMissions();H.$('mission').value=String(ms.length-1);H.about();return ms.length-1;}
 
 /* ---------- the maps: the real front that month, and the Vale ---------- */
