@@ -37,10 +37,10 @@ function turn(p,a){if(!p)return;q.setFromAxisAngle(X,a);p.node.quaternion.copy(p
 function pose(g,s){const P=g.userData.parts,dt=s.dt||0,U=g.userData;if(!P)return;
   /* the surfaces follow the stick, eased so they do not snap */
   const k=1-Math.exp(-dt*12);U.r=(U.r||0)+((s.roll||0)-(U.r||0))*k;U.p=(U.p||0)+((s.pitch||0)-(U.p||0))*k;U.y=(U.y||0)+((s.yaw||0)-(U.y||0))*k;
-  const A=.35;turn(P.aileron_l,U.r*A);turn(P.aileron_r,U.r*A);turn(P.elevator,-U.p*.4);turn(P.rudder,-U.y*.45);
-  U.f=(U.f||0)+((s.flaps||0)-(U.f||0))*(1-Math.exp(-dt*1.2));turn(P.flaps,U.f*1.3);
+  const A=.35;turn(P.aileron_l,-U.r*A);turn(P.aileron_r,-U.r*A);   /* their axes are mirrored (each points out along its wing), so one turn moves one up and the other down */turn(P.elevator,-U.p*.4);turn(P.rudder,-U.y*.45);
+  U.f=(U.f||0)+((s.flaps||0)-(U.f||0))*(1-Math.exp(-dt*1.2));turn(P.flaps,U.f*1.0);
   U.g=U.g==null?(s.gear==null?1:s.gear):U.g+((s.gear==null?1:s.gear)-U.g)*Math.min(1,dt/3);   /* the wheels take three seconds to go up or down */
-  turn(P.gear_l,-(1-U.g)*Math.PI/2);turn(P.gear_r,(1-U.g)*Math.PI/2);
+  turn(P.gear_l,-(1-U.g)*Math.PI/2);turn(P.gear_r,-(1-U.g)*Math.PI/2);   /* mirrored axes again: the same turn folds both outward, into the wings */
   /* the propeller: idling, or up to speed with the throttle; past a few turns a frame the blades become a blur */
   const rate=s.running===false?0:(9+44*(s.throttle||0));U.spin=(U.spin+rate*dt)%(Math.PI*2);turn(P.prop,U.spin);
   if(P.disc)P.disc.visible=rate>20;}
