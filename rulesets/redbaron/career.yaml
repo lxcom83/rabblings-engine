@@ -97,6 +97,7 @@ fate:
     hurt: 2                   # nearer the enemy than friends, and hurt: taken when a throw is at or under 1 / (1 + hurt - injury)
     ratio: 2                  # nearer the enemy than friends: taken when a throw is over 1 / (1 + ratio x friends / enemy)
   away_miles: 2               # further than this from friends, the plane is counted lost
+  grace_seconds: 30           # (ours) a mission left in the air this soon, unhurt and with no victory, counts as turned back: he is home
   captive:
     throw: 10                 # a throw of 0 to this:
     free_at: 6.7              # at or under it he escapes, after that many months; over it he stays a prisoner to the end

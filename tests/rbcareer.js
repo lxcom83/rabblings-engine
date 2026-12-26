@@ -47,6 +47,7 @@ losses: {half_from: 0.4, badly: 0.3, small_flight: 4, small_under: 1.5, reach_mi
 fate:
   capture: {enemy_within: 12, friends_beyond: 9, hurt: 3, ratio: 4}
   away_miles: 2
+  grace_seconds: 20
   captive: {throw: 8, free_at: 5, month_days: 20}
   wounds: {maimed: 2, power: 2, hospital_days: 100, spread: [0.5, 1]}
 injury:
@@ -252,6 +253,8 @@ const quiet={grade:3,kills:[],plane:6,where:{home:true}};                       
  check(x.p.status==='active'&&x.p.wounds===1&&x.kinds.includes('wounded')&&x.kinds.includes('back')&&x.p.day>=d(1917,6,1)+hosp&&x.p.day<=d(1917,6,1)+hosp+R.days.most+1,'otherwise hospital: the ruleset\'s days x (injury x its spread) squared ('+hosp+' days here)');
  x=down({home:true},fixed(.5),{down:null,injury:1});check(x.p.status==='killed'&&x.p.next===null&&K.debrief(W,x.p,quiet).length===0&&K.next(W,x.p)===null,'an injury of 1 kills him, and a dead pilot flies no more');
  /* (ours) how badly he is hurt when the flight does not say */
+ {const away={grade:3,kills:[],plane:6,where:{home:false,friend:99,enemy:1}},taken=(o,n)=>{let c=0;for(let s=1;s<=n;s++){const p=pilot({day:d(1917,6,1)});K.debrief(W,p,o,seeded(s));if(p.status==='pow')c++;}return c;};
+  check(taken(Object.assign({},away,{time:10}),60)===0&&taken(Object.assign({},away,{time:10,hurt:.3}),60)>0&&taken(Object.assign({},away,{time:300}),60)>0&&taken(Object.assign({},away,{time:10,kills:[29]}),60)>0,'(ours) a mission left in the air within the grace window, unhurt and with no victory, counts as turned back; later, hurt, or after a victory he is down where he is');}
  const I=R.injury;let fates={};for(let s=1;s<300;s++){const p=pilot({day:d(1917,6,1)});K.debrief(W,p,{grade:3,kills:[],plane:6,down:'shot',where:{home:false,friend:0,enemy:99}},seeded(s));fates[p.status]=(fates[p.status]||0)+1;}
  check(fates.killed>300*I.shot.killed*.6&&fates.killed<300*I.shot.killed*1.5&&fates.active>60&&!fates.pow,'shot down over his own side with nothing known of his hurt (ours): killed about as often as the ruleset says '+JSON.stringify(fates));
  /* an older flight's shape still works: over the enemy's side means near him and far from friends */

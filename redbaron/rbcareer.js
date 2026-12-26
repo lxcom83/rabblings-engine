@@ -223,7 +223,7 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;o=o||{};const R=W.rules,ev=[],s
   if(p.status!=='active')return ev;migrate(W,p);const sq0=W.sq.get(p.squadron),day0=p.day,two=()=>Math.floor(rnd()*R.conduct.letter_two[1])>=R.conduct.letter_two[0]?2:1;
   p.missions++;p.hours+=(+o.time||0)/3600;
   /* ----- where he came down, and how (0x46afd0) ----- */
-  const injury=hurtBy(W,o,rnd),killed=injury>=1,home=!o.down&&(o.where?!!o.where.home:true);let captured=false,away=false;
+  const injury=hurtBy(W,o,rnd),killed=injury>=1,home=!o.down&&(o.where?!!o.where.home:true)||!o.down&&num(o.time)&&num(R.fate.grace_seconds)&&o.time<R.fate.grace_seconds&&!(o.hurt>0)&&!(o.kills||[]).length;   /* (ours) a grace window: turned back at once, unhurt, he is home */let captured=false,away=false;
   if(!home&&!killed){const F=R.fate,wh=o.where||{},dF=num(wh.friend)?wh.friend:o.overEnemy?1e6:0,dE=num(wh.enemy)?wh.enemy:o.overEnemy?0:1e6;
     if(dE<F.capture.enemy_within){if(dF>F.capture.friends_beyond)captured=true;
       if(dE<dF){if(injury>0&&rnd()<=1/(1+F.capture.hurt-injury))captured=true;if(rnd()>1/(1+F.capture.ratio*dF/dE))captured=true;}}
