@@ -68,12 +68,14 @@ const RULES={
      or the rudder gone. One hit in ten on the guns puts one out for good */
   controls:{cut:1/16,aileron:.5,elevator:.5,rudder:1},
   guns:{out:.1},
-  /* overload: a wing part stands the plane's g limit, times the part's own share of it (a weak wing), less "wing" times
+  /* overload: a sound airframe stands "ultimate" times its g limit before anything gives (the limit is what the pilot
+     flies to; flight/plane.js holds his hand to it, and a hard pull can pass it by a fifth for a moment). A wing part
+     stands that, times the part's own share of it (a weak wing), less "wing" times
      its damage and "centre" times the centre section's, and never under "floor" g. Past "creak" of that it groans. Past
      it, each second, a chance of "chance" times the square of the excess (a tenth over: one chance in four) of losing a
      tenth to a half of its strength. Past the speed not to be dived past the weakest wing part is thrown for the same way
      and the ailerons flutter. The tailplane is judged as a wing part at "tail" times the limit */
-  overload:{creak:.85,wing:.6,centre:.5,floor:2.5,chance:25,loss:[.1,.5],tail:1.3},
+  overload:{ultimate:1.3,creak:.85,wing:.6,centre:.5,floor:2.5,chance:25,loss:[.1,.5],tail:1.3},
   /* the lift a holed panel loses is its link's share; the panels' own shares of a side's lift, inner and outer */
   lift:{inner:.6,outer:.4},
   /* how hurt before a pilot breaks off for home: this share of all the plane will take, or an engine giving under "power" */
@@ -120,7 +122,7 @@ function read(T){const bad=validate(T);if(bad.length)throw new Error('This damag
      more wings than one and 0.36 for one), body (half the fuselage's width, and its half height: [w, h]), top, mid, low
      (the wings' heights), ailerons ('upper' | 'both' | 'all': which wings carry them), fins ('twin': one at each tip of
      the tailplane), eye (the pilot: [x, y, z]), crew ([{at: [x, y, z], name}]: the gunners, in their seats' order),
-     engine ('rotary' | 'inline' | 'radial' | 'vee': how long a nose it fills) or engines ([{at: [x, y, z front], r, len}]
+     engine ('rotary' | 'inline' | 'radial' | 'vee' | 'vee12': how long a nose it fills) or engines ([{at: [x, y, z front], r, len}]
      for more than one), tanks (places: 'ahead-of-pilot', 'behind-pilot', 'under-pilot', 'under-and-behind-pilot', 'belly',
      'upper-centre', 'wings'), radiators (places: 'nose', 'upper-wing', 'upper-wing-right', 'fuselage-sides',
      'under-wings', 'belly-aft', 'under-engines'), guns ([x of each fixed gun]), gear (wheels below the middle), track,
@@ -164,7 +166,7 @@ function build(S){S=S||{};const T=S.hp>0?S.hp:24,b=S.span>0?S.span:9,L=S.length>
   add({id:'rear-fuselage',name:'Rear fuselage',kind:'fuselage',side:'',box:box(-bw*.85,bw*.85,-bh*.85,bh*.85,back+.1,zT-ct),strength:St('fuselage'),pass:STRENGTH.passFuselage,vital:'fuselage',
     falls:parts.filter(p=>p.kind==='tail'||p.kind==='fin').map(p=>p.id),links:[]});
   /* the engines and their propellers */
-  const LEN={rotary:.75,radial:1.2,inline:1.35,vee:1.8},rad=(S.radiators||[]).slice(),noseRad=rad.includes('nose')?.25:0;
+  const LEN={rotary:.75,radial:1.2,inline:1.25,vee:1.15,vee12:1.8},rad=(S.radiators||[]).slice(),noseRad=rad.includes('nose')?.25:0;
   const engines=S.engines&&S.engines.length?S.engines:[{at:[0,0,zN+.15+noseRad],r:Math.min(.42,Math.max(bw,.34)),len:LEN[S.engine]||1.2}];
   engines.forEach((E,i)=>{const k=i+1,a=E.at,r=E.r||.5,sd=a[0]<-.3?'left':a[0]>.3?'right':'',nm=engines.length>1?'Engine '+k:'Engine';
     add({id:'engine-'+k,name:nm,kind:'engine',engine:k,side:sd,box:box(a[0]-r,a[0]+r,a[1]-r,a[1]+r,a[2],a[2]+(E.len||1.6)),strength:St('engine'),pass:0,links:[{system:'engine-'+k,share:1,gone:1}]});
@@ -181,7 +183,7 @@ function build(S){S=S||{};const T=S.hp>0?S.hp:24,b=S.span>0?S.span:9,L=S.length>
   for(const k of rad)for(const [id,name,bx] of RAD[k]||[])add({id,name,kind:'radiator',engine:1,box:bx,strength:St('radiator'),pass:0,links:[]});
   /* the fuel, where the type carried it */
   const eEnd=e1[2]+(engines[0].len||1.2),TANK={
-    'ahead-of-pilot':[['tank','Fuel tank',box(-bw*.8,bw*.8,-bh*.75,bh*.7,Math.max(eEnd+.05,eye[2]-1.2),eye[2]-.4)]],
+    'ahead-of-pilot':[['tank','Fuel tank',box(-bw*.8,bw*.8,-bh*.75,bh*.7,Math.min(Math.max(eEnd+.05,eye[2]-1.2),eye[2]-.9),eye[2]-.4)]],
     'behind-pilot':[['tank','Fuel tank',box(-bw*.8,bw*.8,-bh*.75,bh*.6,eye[2]+.36,eye[2]+.95)]],
     'under-pilot':[['tank','Fuel tank',box(-bw*.8,bw*.8,-bh,eye[1]-.96,eye[2]-.45,eye[2]+.45)]],
     'under-and-behind-pilot':[['tank','Fuel tank',box(-bw*.8,bw*.8,-bh,eye[1]-.96,eye[2]-.4,eye[2]+.36)],['tank-rear','Fuel tank, rear',box(-bw*.8,bw*.8,-bh,bh*.5,eye[2]+.36,eye[2]+.95)]],
@@ -283,7 +285,7 @@ function create(table,o){o=o||{};const T=table&&table.parts&&table.parts[0]&&tab
         if(out){D.fire=null;if(E){E.running=false;E.why='fire';}ev(list,'fireout',ep,'Fire out');}}}
     /* overload: the wings and the tailplane against the g limit, and the speed not to be dived past */
     if(G>0&&!f.onGround){const O=R.overload,g=Math.abs(f.g||0),cs=parts.find(p=>p.centre),cd=cs?cs.share:0;let worst=null,wl=1e9,creak=false;
-      for(const p of parts){if(p.gone||(p.kind!=='wing'&&p.kind!=='tail')||p.centre)continue;const l=Math.max(O.floor,G*p.limit*(p.kind==='tail'?O.tail:1)*(1-O.wing*p.share)*(p.kind==='wing'?1-O.centre*cd:1));
+      for(const p of parts){if(p.gone||(p.kind!=='wing'&&p.kind!=='tail')||p.centre)continue;const l=Math.max(O.floor,G*O.ultimate*p.limit*(p.kind==='tail'?O.tail:1)*(1-O.wing*p.share)*(p.kind==='wing'?1-O.centre*cd:1));
         if(p.kind==='wing'&&l<wl){wl=l;worst=p;}if(g>l*O.creak)creak=true;
         if(g>l&&rng()<O.chance*(g/l-1)*(g/l-1)*dt){ev(list,'break',p,p.name+' failing');harm(p,Math.max(1e-3,p.strength)*between(O.loss),list);if(D.lost)break;}}
       const over=VNE>0&&f.speed>VNE?f.speed/VNE-1:0;D.flutter=Math.min(1,over*4);

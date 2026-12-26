@@ -38,6 +38,8 @@
                                        turrets with men of their own, for flight/fight.js)}
      RabFlyPlanes.get(id)              one of them, or null
      RabFlyPlanes.spec(id)             the spec for RabFlyPlane.plane (a fresh copy)
+     RabFlyPlanes.parts(id)            its parts for damage by part, a "rabblings-damage/1" table (flight/damage.js) made from
+                                       its size and layout;  parts(id, table) puts another source's table in its place
      RabFlyPlanes.ERAS                 the eras, each {id, name, about};  ofEra(era) its planes;  eraOf(id);  foes(id) the other side's planes of its years
      RabFlyPlanes.cast(mission, era, pick)   a copy of a mission with every plane's type settled for one flight (see below)
      RabFlyPlanes.fits(plane, mission) may the player choose this plane for this mission (a heavy bomber only where the
@@ -68,7 +70,10 @@ const BIPLANE=1.1;
 const VICKERS={n:2,rpm:500,speed:745,damage:1,x:[-.14,.14],name:'Vickers'},SPANDAU={n:2,rpm:500,speed:890,damage:1,x:[-.13,.13],name:'Spandau'};
 const list=[
   /* ---------- 1917-18 ---------- */
-  {id:'sopwith-camel',wings:2,name:'Sopwith Camel F.1',short:'Camel',side:'blue',era:'ww1',model:'sopwith-camel-f1',eye:[0,.72,.5],fixedGear:true,noFlaps:true,hp:20,
+  {id:'sopwith-camel',
+    /* where things sat, for damage by part: the engine, pilot, guns and tank all sat "within the front seven feet" (en.wikipedia.org/wiki/Sopwith_Camel): the tank close behind the pilot; ailerons on both wings; a rotary has no radiator */
+    layout:{engine:'rotary',tanks:['behind-pilot'],ailerons:'both'},
+    wings:2,name:'Sopwith Camel F.1',short:'Camel',side:'blue',era:'ww1',model:'sopwith-camel-f1',eye:[0,.72,.5],fixedGear:true,noFlaps:true,hp:20,
     /* the F.1 with the 130 hp Clerget 9B rotary, 1917 */
     figures:{span:8.53,length:5.72,wingArea:21.46,empty:422,loaded:659,power:130,engine:'Clerget 9B, nine-cylinder rotary',
       top:185,topAt:1980,seaLevelSpeed:185,cruise:160,climb:5.5,ceiling:5800,stall:77,range:485,
@@ -81,7 +86,10 @@ const list=[
     feel:{helix:.05,rudderRoll:.45,pitch:1.35,yaw:1.3,dihedral:1,gear:1.45,groundAngle:12,torque:1,gyro:.1,stallAngle:14},
     /* light and draggy, and no failures on record in the sources read: a middling 7 g, and 1.6 times its top speed */
     limits:{g:7,vne:296}},
-  {id:'spad-xiii',wings:2,name:'SPAD S.XIII C.1',short:'SPAD XIII',side:'blue',era:'ww1',model:'spad-s13',eye:[0,.76,.5],fixedGear:true,noFlaps:true,hp:26,
+  {id:'spad-xiii',
+    /* where things sat, for damage by part: "several underbelly fuel tanks held within the forward fuselage" feeding a service tank in the upper wing's centre section, and a "circular nose radiator" (en.wikipedia.org/wiki/SPAD_S.XIII) */
+    layout:{engine:'vee',tanks:['belly','upper-centre'],radiators:['nose']},
+    wings:2,name:'SPAD S.XIII C.1',short:'SPAD XIII',side:'blue',era:'ww1',model:'spad-s13',eye:[0,.76,.5],fixedGear:true,noFlaps:true,hp:26,
     /* the S.XIII with the geared 220 hp Hispano-Suiza 8Be, 1918 */
     figures:{span:8.25,length:6.25,wingArea:21.11,empty:601,loaded:856,power:220,engine:'Hispano-Suiza 8Be, geared V-8',
       top:218,topAt:2000,seaLevelSpeed:218,cruise:185,climb:7.1,ceiling:6650,stall:90,range:275,
@@ -94,7 +102,10 @@ const list=[
     feel:{helix:.06,pitch:.72,yaw:.85,dihedral:2,gear:1.4,groundAngle:11,torque:-1.4,stallAngle:13},
     /* "renowned for its speed and strength in a dive" (en.wikipedia.org/wiki/SPAD_S.XIII): the most of the four, and twice its top speed */
     limits:{g:8,vne:436}},
-  {id:'fokker-dr1',wings:3,name:'Fokker Dr.I',short:'Fokker Dr.I',side:'red',era:'ww1',model:'fokker-dr1',eye:[0,.66,.5],fixedGear:true,noFlaps:true,hp:18,
+  {id:'fokker-dr1',
+    /* where things sat, for damage by part: the tank's place is OURS, by the type's general arrangement (between the engine and the cockpit); not in the sources read. Ailerons on the top wing only */
+    layout:{engine:'rotary',tanks:['ahead-of-pilot']},
+    wings:3,name:'Fokker Dr.I',short:'Fokker Dr.I',side:'red',era:'ww1',model:'fokker-dr1',eye:[0,.66,.5],fixedGear:true,noFlaps:true,hp:18,
     /* the triplane with the 110 hp Oberursel Ur.II rotary, 1917 */
     figures:{span:7.19,length:5.77,wingArea:18.66,empty:406,loaded:586,power:110,engine:'Oberursel Ur.II, nine-cylinder rotary',
       top:185,topAt:0,seaLevelSpeed:185,cruise:150,climb:5.7,ceiling:6100,stall:72,range:300,
@@ -109,8 +120,11 @@ const list=[
     /* upper wings failed in flight in October 1917 and again in 1918, and NACA later found the upper wing carried up to 2.55
        times the lower's lift coefficient at speed (en.wikipedia.org/wiki/Fokker_Dr.I, citing Weyl 1965): the upper wing is the
        weak part, and it is not to be dived past one and a half times its top speed */
-    limits:{g:7,vne:278,weak:{upper:.85}}},
-  {id:'fokker-d7',wings:2,name:'Fokker D.VII F',short:'Fokker D.VII',side:'red',era:'ww1',model:'fokker-d7',eye:[0,.71,.5],fixedGear:true,noFlaps:true,hp:24,
+    limits:{g:7,vne:278,weak:{upper:.9}}},
+  {id:'fokker-d7',
+    /* where things sat, for damage by part: the tank's and the nose radiator's places are OURS, by the type's general arrangement; the sources read say only that its tanks sometimes split at the seams (en.wikipedia.org/wiki/Fokker_D.VII) */
+    layout:{engine:'inline',tanks:['ahead-of-pilot'],radiators:['nose']},
+    wings:2,name:'Fokker D.VII F',short:'Fokker D.VII',side:'red',era:'ww1',model:'fokker-d7',eye:[0,.71,.5],fixedGear:true,noFlaps:true,hp:24,
     /* the D.VII F with the BMW IIIa, 1918: an engine made for height, 185 hp by its rating; "at low altitude, full throttle
        could briefly give up to 179 kW (240 hp)" (en.wikipedia.org/wiki/Fokker_D.VII), which is the power its published
        climb near the ground was flown at (British tests after the war put it at 230 hp: en.wikipedia.org/wiki/BMW_IIIa).
@@ -129,7 +143,10 @@ const list=[
     limits:{g:8,vne:360}},
   /* ---------- 1917-18: the next six (the climbs are the published times to height, as a rate near the ground; a
      published stalling speed is rarely given for these, so the stall is the usual landing figure for the wing's loading) ---------- */
-  {id:'se5a',wings:2,name:'Royal Aircraft Factory S.E.5a',short:'S.E.5a',side:'blue',era:'ww1',model:'raf-se5a',eye:[0,.76,.55],fixedGear:true,noFlaps:true,hp:26,
+  {id:'se5a',
+    /* where things sat, for damage by part: a tank "integrated into the leading edge of the upper wing's centre section" (the cooling system's, en.wikipedia.org/wiki/Royal_Aircraft_Factory_S.E.5; taken here with the gravity tank beside it); the main tank's and the nose radiator's places are OURS, by the general arrangement */
+    layout:{engine:'vee',tanks:['ahead-of-pilot','upper-centre'],radiators:['nose'],ailerons:'both'},
+    wings:2,name:'Royal Aircraft Factory S.E.5a',short:'S.E.5a',side:'blue',era:'ww1',model:'raf-se5a',eye:[0,.76,.55],fixedGear:true,noFlaps:true,hp:26,
     /* the S.E.5a with the 200 hp Wolseley W.4a Viper (the geared Hispano 8b was the other engine, and the less reliable), 1918 */
     figures:{span:8.11,length:6.38,wingArea:22.67,empty:639,loaded:880,power:200,engine:'Wolseley W.4a Viper, V-8 (a Hispano-Suiza 8 made under licence)',
       top:222,topAt:0,seaLevelSpeed:222,cruise:185,climb:4.6,ceiling:5200,stall:85,range:480,
@@ -141,7 +158,10 @@ const list=[
     feel:{helix:.055,pitch:.9,yaw:.9,dihedral:5,gear:1.45,groundAngle:11,torque:.95,stallAngle:14},
     /* "an exceptionally strong aircraft which could be dived at very high speed" (the same page): with the SPAD */
     limits:{g:8,vne:444}},
-  {id:'bristol-f2b',wings:2,name:'Bristol F.2b Fighter',short:'Bristol F.2b',side:'blue',era:'ww1',model:'bristol-f2b',eye:[0,.84,.2],fixedGear:true,noFlaps:true,hp:32,
+  {id:'bristol-f2b',
+    /* where things sat, for damage by part: "a new circular-shaped frontal radiator in the cowling", the crew "as close together as possible" (en.wikipedia.org/wiki/Bristol_F.2_Fighter); the tank's place is OURS */
+    layout:{engine:'vee',tanks:['ahead-of-pilot'],radiators:['nose'],ailerons:'both'},
+    wings:2,name:'Bristol F.2b Fighter',short:'Bristol F.2b',side:'blue',era:'ww1',model:'bristol-f2b',eye:[0,.84,.2],fixedGear:true,noFlaps:true,hp:32,
     gunner:{n:1,rpm:550,speed:745,damage:1,range:400,name:'Lewis',at:[0,.55,1.25]},
     /* the F.2b with the 275 hp Rolls-Royce Falcon III, 1918 (Aircraft Profile 21's figures) */
     figures:{span:11.96,length:7.87,wingArea:37.6,empty:973,loaded:1471,power:275,engine:'Rolls-Royce Falcon III, V-12',
@@ -155,7 +175,10 @@ const list=[
     feel:{helix:.06,pitch:1,yaw:.95,dihedral:3,gear:1.5,groundAngle:11,torque:.8,stallAngle:15},
     /* a "robust design" (the same page) */
     limits:{g:7,vne:337}},
-  {id:'re8',wings:2,name:'Royal Aircraft Factory R.E.8',short:'R.E.8',side:'blue',era:'ww1',model:'raf-re8',eye:[0,.8,-.3],fixedGear:true,noFlaps:true,hp:30,
+  {id:'re8',
+    /* where things sat, for damage by part: an air-cooled engine: no radiator (en.wikipedia.org/wiki/Royal_Aircraft_Factory_R.E.8, which also tells of its name for burning); the tank's place is OURS */
+    layout:{engine:'vee',tanks:['ahead-of-pilot'],ailerons:'both'},
+    wings:2,name:'Royal Aircraft Factory R.E.8',short:'R.E.8',side:'blue',era:'ww1',model:'raf-re8',eye:[0,.8,-.3],fixedGear:true,noFlaps:true,hp:30,
     gunner:{n:1,rpm:550,speed:745,damage:1,range:400,name:'Lewis',at:[0,.6,1.0]},
     /* the R.E.8 with the 150 hp RAF 4a, 1917-18. Climb: 2,000 m in 21 minutes, a little over 2 m/s near the ground */
     figures:{span:12.98,length:8.5,wingArea:35.07,empty:818,loaded:1215,power:150,engine:'Royal Aircraft Factory 4a, air-cooled V-12',
@@ -168,7 +191,10 @@ const list=[
     feel:{helix:.04,pitch:.6,yaw:.7,dihedral:4,gear:1.5,groundAngle:11,torque:-.65,stallAngle:14},
     /* a wire-braced two-seater of ordinary strength: no failures and no praise in the sources read */
     limits:{g:5,vne:249}},
-  {id:'albatros-d5',wings:2,name:'Albatros D.Va',short:'Albatros D.Va',side:'red',era:'ww1',model:'albatros-d5a',eye:[0,.72,.45],fixedGear:true,noFlaps:true,hp:22,
+  {id:'albatros-d5',
+    /* where things sat, for damage by part: the radiator in the upper wing, set off to the right as on the later D.III (below); the tank's place is OURS */
+    layout:{engine:'inline',tanks:['ahead-of-pilot'],radiators:['upper-wing-right']},
+    wings:2,name:'Albatros D.Va',short:'Albatros D.Va',side:'red',era:'ww1',model:'albatros-d5a',eye:[0,.72,.45],fixedGear:true,noFlaps:true,hp:22,
     /* the D.Va with the 180 hp Mercedes D.IIIa, 1917-18 */
     figures:{span:9.05,length:7.33,wingArea:21.2,empty:687,loaded:937,power:180,engine:'Mercedes D.IIIa, six in line',
       top:186,topAt:1000,seaLevelSpeed:186,cruise:160,climb:4.17,ceiling:5700,stall:88,range:350,
@@ -179,8 +205,11 @@ const list=[
     feel:{helix:.045,pitch:1,yaw:.95,dihedral:2,gear:1.45,groundAngle:12,torque:1.2,stallAngle:14},
     /* its narrow one-spar lower wing: "losses attributed to structural failures of the lower wing occurred" from May 1917
        (en.wikipedia.org/wiki/Albatros_D.V), as on the D.III before it. Now flown, not only told: the lower wing is the weak part */
-    limits:{g:6,vne:260,weak:{lower:.83}}},
-  {id:'albatros-d3',wings:2,name:'Albatros D.III',short:'Albatros D.III',side:'red',era:'ww1',model:'albatros-d3',eye:[0,.72,.45],fixedGear:true,noFlaps:true,hp:21,
+    limits:{g:6,vne:260,weak:{lower:.88}}},
+  {id:'albatros-d3',
+    /* where things sat, for damage by part: the radiator was "in the center of the upper wing, where it tended to scald the pilot if punctured", and "starting with the 290th D.III the radiator was offset to the right" (en.wikipedia.org/wiki/Albatros_D.III); the tank's place is OURS */
+    layout:{engine:'inline',tanks:['ahead-of-pilot'],radiators:['upper-wing-right']},
+    wings:2,name:'Albatros D.III',short:'Albatros D.III',side:'red',era:'ww1',model:'albatros-d3',eye:[0,.72,.45],fixedGear:true,noFlaps:true,hp:21,
     /* the D.III with the 170 hp Mercedes D.IIIa, 1917 */
     figures:{span:9.04,length:7.33,wingArea:20.5,empty:661,loaded:886,power:170,engine:'Mercedes D.IIIa, six in line',
       top:175,topAt:1000,seaLevelSpeed:175,cruise:150,climb:4.2,ceiling:5500,stall:85,range:350,
@@ -190,8 +219,11 @@ const list=[
     feel:{helix:.05,pitch:1.05,yaw:1,dihedral:2,gear:1.45,groundAngle:12,torque:1.15,stallAngle:14},
     /* the lower wing's "main spar was located too far aft, causing the wing to twist under aerodynamic loads. Pilots were
        therefore advised not to perform steep or prolonged dives" (en.wikipedia.org/wiki/Albatros_D.III) */
-    limits:{g:6,vne:244,weak:{lower:.83}}},
-  {id:'dfw-c5',wings:2,name:'DFW C.V',short:'DFW C.V',side:'red',era:'ww1',model:'dfw-c5',eye:[0,.8,-.1],fixedGear:true,noFlaps:true,hp:34,
+    limits:{g:6,vne:244,weak:{lower:.88}}},
+  {id:'dfw-c5',
+    /* where things sat, for damage by part: later aircraft had "a radiator at the front of the upper wing" (en.wikipedia.org/wiki/DFW_C.V); the tank's place is OURS */
+    layout:{engine:'inline',tanks:['under-pilot'],radiators:['upper-wing']},
+    wings:2,name:'DFW C.V',short:'DFW C.V',side:'red',era:'ww1',model:'dfw-c5',eye:[0,.8,-.1],fixedGear:true,noFlaps:true,hp:34,
     gunner:{n:1,rpm:650,speed:850,damage:1,range:400,name:'Parabellum',at:[0,.6,1.05]},
     /* the C.V with the 200 hp Benz Bz.IV, 1917-18. Climb: 1,000 m in 4 minutes. Wing area: the usual 37.8 m2 */
     figures:{span:13.27,length:7.875,wingArea:37.8,empty:970,loaded:1430,power:200,engine:'Benz Bz.IV, six in line',
@@ -208,14 +240,20 @@ const list=[
      (Their feel is as it was first set. Their engines are blown, as their names say, so the power holds up in thin air well
      enough to reach the published ceiling (supercharged: flight/plane.js fits it to that). No published diving limit was
      read for the four fighters, so they have no vne here and are not judged in a dive; their g is the feel's.) */
-  {id:'spitfire-ix',name:'Supermarine Spitfire IX',short:'Spitfire IX',side:'blue',era:'ww2',model:'supermarine-spitfire-ix',hp:170,
+  {id:'spitfire-ix',
+    /* where things sat, for damage by part: the tanks behind the engine's bulkhead ahead of the cockpit, a radiator under each wing (en.wikipedia.org/wiki/Supermarine_Spitfire) */
+    layout:{engine:'vee12',tanks:['ahead-of-pilot'],radiators:['under-wings']},
+    name:'Supermarine Spitfire IX',short:'Spitfire IX',side:'blue',era:'ww2',model:'supermarine-spitfire-ix',hp:170,
     /* the LF IX with the Merlin 66, 1944 */
     figures:{span:11.23,length:9.47,wingArea:22.48,empty:2545,loaded:3400,power:1720,engine:'Rolls-Royce Merlin 66, V-12, two-stage supercharger',
       top:650,topAt:6400,seaLevelSpeed:541,cruise:520,climb:23.9,ceiling:12900,stall:140,range:700,
       guns:'2 x 20 mm Hispano cannon, 4 x 0.303 in Browning machine guns'},
     guns:[{n:2,rpm:600,speed:880,damage:6,x:[-1.95,1.95],name:'Hispano'},{n:4,rpm:1150,speed:745,damage:1,x:[-2.6,-2.3,2.3,2.6],name:'Browning'}],
     feel:{roll:1.05,pitch:1.15,yaw:1,dihedral:6,gear:1.55,groundAngle:12,torque:.6,supercharged:true}},
-  {id:'p51d',name:'North American P-51D Mustang',short:'P-51D',side:'blue',era:'ww2',model:'north-american-p51d',eye:[0,.9,.3],hp:180,
+  {id:'p51d',
+    /* where things sat, for damage by part: a "fuel tank in the fuselage behind the pilot", the radiators "positioned aft", and a cooling system "vulnerable to radiator and coolant line damage from small-arms gunfire" (en.wikipedia.org/wiki/North_American_P-51_Mustang); the wing tanks' place is OURS */
+    layout:{engine:'vee12',tanks:['wings','behind-pilot'],radiators:['belly-aft']},
+    name:'North American P-51D Mustang',short:'P-51D',side:'blue',era:'ww2',model:'north-american-p51d',eye:[0,.9,.3],hp:180,
     /* the P-51D with the Packard V-1650-7 at war emergency power, 1944 */
     figures:{span:11.28,length:9.83,wingArea:21.83,empty:3465,loaded:4175,power:1720,engine:'Packard V-1650-7 Merlin, V-12, two-stage supercharger',
       top:703,topAt:7600,seaLevelSpeed:603,cruise:580,climb:16.3,ceiling:12800,stall:160,range:1530,
@@ -223,7 +261,10 @@ const list=[
     guns:[{n:6,rpm:800,speed:880,damage:2,x:[-2.75,-2.55,-2.35,2.35,2.55,2.75],name:'Browning .50'}],
     /* a clean, heavy aeroplane: very fast, keeps its speed, steady rather than nimble */
     feel:{roll:1.05,pitch:.92,yaw:1,dihedral:5,gear:1.9,groundAngle:12,torque:.7,gLimit:8,supercharged:true}},
-  {id:'bf109g',name:'Messerschmitt Bf 109G',short:'Bf 109G',side:'red',era:'ww2',model:'messerschmitt-bf109g',hp:160,
+  {id:'bf109g',
+    /* where things sat, for damage by part: an L-shaped tank "sited partly under the cockpit floor and partly behind the rear cockpit bulkhead", and two coolant radiators (en.wikipedia.org/wiki/Messerschmitt_Bf_109), taken as under the wings */
+    layout:{engine:'vee12',tanks:['under-and-behind-pilot'],radiators:['under-wings']},
+    name:'Messerschmitt Bf 109G',short:'Bf 109G',side:'red',era:'ww2',model:'messerschmitt-bf109g',hp:160,
     marking:{fin:{y:.66,z:4.87,size:.40,x:.056}},   /* the tail marking, when the player asks for historical markings (flight/markings.js): on the fixed fin, ahead of the rudder */
     /* the G-6 with the DB 605A, 1943 */
     figures:{span:9.92,length:9.02,wingArea:16.05,empty:2247,loaded:3148,power:1455,engine:'Daimler-Benz DB 605A, inverted V-12, single-stage supercharger',
@@ -231,7 +272,10 @@ const list=[
       guns:'1 x 20 mm MG 151/20 cannon through the propeller hub, 2 x 13 mm MG 131 machine guns'},
     guns:[{n:1,rpm:720,speed:790,damage:6,x:[0],name:'MG 151/20'},{n:2,rpm:800,speed:750,damage:2,x:[-.13,.13],name:'MG 131'}],
     feel:{roll:.95,pitch:1,yaw:1,dihedral:6.5,gear:1.45,groundAngle:12,torque:.6,supercharged:true}},
-  {id:'fw190a8',name:'Focke-Wulf Fw 190A-8',short:'Fw 190A-8',side:'red',era:'ww2',model:'focke-wulf-fw190a8',eye:[0,.86,.25],hp:210,
+  {id:'fw190a8',
+    /* where things sat, for damage by part: an air-cooled radial: no radiator (en.wikipedia.org/wiki/Focke-Wulf_Fw_190); the tanks' place under the cockpit is OURS */
+    layout:{engine:'radial',tanks:['under-pilot']},
+    name:'Focke-Wulf Fw 190A-8',short:'Fw 190A-8',side:'red',era:'ww2',model:'focke-wulf-fw190a8',eye:[0,.86,.25],hp:210,
     marking:{fin:{y:.92,z:5.29,size:.48,x:.058}},
     /* the A-8 with the BMW 801 D-2, 1944 */
     figures:{span:10.51,length:9,wingArea:18.3,empty:3200,loaded:4417,power:1700,engine:'BMW 801 D-2, fourteen-cylinder two-row radial',
@@ -241,7 +285,10 @@ const list=[
     /* small wings under a big engine: it rolls faster than anything, hits hard, and stalls sharply if hauled round */
     feel:{roll:1.45,pitch:.95,yaw:1,dihedral:5,gear:1.85,groundAngle:12,torque:.7,gLimit:8,stallAngle:14,supercharged:true}},
   /* ---------- 1942-45: a heavy bomber ---------- */
-  {id:'lancaster-b1',name:'Avro Lancaster B.I',short:'Lancaster',side:'blue',era:'ww2',model:'avro-lancaster-b1',eye:[-.45,1.75,-3.9],hp:700,radius:9,heavy:true,runway:true,engines:4,
+  {id:'lancaster-b1',
+    /* where things sat, for damage by part: four engines on the wing, each with its radiator under it, the fuel in the wings between and beside them, twin fins: the sizes are our own model's (tools/rabblings_plane.py), the tanks' place OURS */
+    layout:{tanks:['wings'],radiators:['under-engines'],fins:'twin',body:[.88,1.25],nose:7.3,low:-.3,tailY:.45,finHeight:3.7,track:7.24,engines:[{at:[-7.85,0,-3.7],r:.6,len:2.2},{at:[-3.62,-.45,-4.3],r:.64,len:2.4},{at:[3.62,-.45,-4.3],r:.64,len:2.4},{at:[7.85,0,-3.7],r:.6,len:2.2}]},
+    name:'Avro Lancaster B.I',short:'Lancaster',side:'blue',era:'ww2',model:'avro-lancaster-b1',eye:[-.45,1.75,-3.9],hp:700,radius:9,heavy:true,runway:true,engines:4,
     /* the B.I with four Merlin XX, 1942-43, at 63,000 lb. Published for that weight (Mason, The Secret Years: Flight Testing
        at Boscombe Down 1939-1945, 1998, p. 302, as given at en.wikipedia.org/wiki/Avro_Lancaster): 282 mph at 13,000 ft
        (top, topAt), 720 ft/min at 9,200 ft (climbAt), a service ceiling of 21,400 ft. The stall is the Pilot's Notes' for
@@ -295,6 +342,18 @@ function cast(mission,era,pick){const M=JSON.parse(JSON.stringify(mission)),byEr
    offered where the other side has planes in the air (an intercept is a fighter's job). For free flight, for now. */
 function fits(plane,mission){if(!plane)return false;if(!plane.heavy)return true;const us=mission&&mission.units||[],pu=us.find(u=>u.id===mission.player);
   return !us.some(u=>u!==pu&&u.kind==='plane'&&(!pu||u.side!==pu.side));}
-const api={list,get,spec,specOf,ERAS,eraOf,ofEra,foes,cast,fits};
+/* A plane's parts for damage by part (flight/damage.js, docs/DAMAGE-FORMAT.md): a "rabblings-damage/1" table made from
+   its published size (span, length, wing area, how many wings) and its layout (where the tank, the radiator and the crew
+   sat: each plane's "layout", its source named beside it), with its limits. Made once a type. Another source can give a
+   table in its place: parts(id, table) takes one (an object in that format, as a mod's YAML reads) for that type from
+   then on, and parts(id, null) goes back to ours. The strengths are shares of the plane's hp, ours (damage.js STRENGTH). */
+const DM=()=>root.RabFlyDamage||(typeof require!=='undefined'?require('./damage.js'):null),made=new Map(),given=new Map();
+function shapeOf(p){const f=p.figures,L=p.limits||{},g=p.gunner?[p.gunner]:p.gunners||[];
+  return Object.assign({name:p.name,hp:p.hp,span:f.span,length:f.length,wingArea:f.wingArea,wings:p.wings||1,eye:p.eye||[0,.95,.25],gear:p.feel&&p.feel.gear,guns:[].concat(...p.guns.map(x=>x.x||[0])),
+    crew:g.map(x=>({at:x.at,name:x.turret?(x.turret==='dorsal'?'mid-upper':x.turret)+' gunner':'gunner'})),weak:L.weak,limits:{g:L.g||(p.feel&&p.feel.gLimit)||6,vne:L.vne?L.vne/3.6:0}},p.layout||{});}
+function parts(id,table){const p=get(id),D=DM();if(!p||!D)return null;
+  if(arguments.length>1){if(table)given.set(id,D.read(table));else given.delete(id);}
+  if(given.has(id))return given.get(id);if(!made.has(id))made.set(id,D.read(D.build(shapeOf(p))));return made.get(id);}
+const api={list,get,spec,specOf,ERAS,eraOf,ofEra,foes,cast,fits,parts,shapeOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyPlanes=api;
 })(typeof window!=='undefined'?window:globalThis);

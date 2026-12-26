@@ -28,9 +28,26 @@
               'top' (all round, above the wings), 'nose' (ahead); e.turrets[i].track where each points, .name its turret
      hitGround(a, b, shooter) is asked for each round's path
      onKill(victim, by)  when a plane is brought down                                     and ends the round if it says so
-     noSmoke  true: the falling plane's own puffs are left to flight/fx.js, which draws its fire and smoke instead */
+     noSmoke  true: the falling plane's own puffs are left to flight/fx.js, which draws its fire and smoke instead
+   DAMAGE BY PART (flight/damage.js, docs/DAMAGE-FORMAT.md) is the standard: a plane added with parts (a "rabblings-damage/1"
+   table: flight/planes.js makes ours, another source may give its own) is hit part by part. A round strikes the part
+   whose box its path crosses, in the plane's own axes, and may pass through fabric; the part's damage reaches the flight
+   (the plane's dmg, which flight/plane.js reads); fire, leaks, wounds and overload run each step. Such a plane is lost
+   when its pilot is killed, a wing or the tail goes, the fuselage breaks or a fire is not put out; with no engine left
+   an AI plane is DOWN (e.down: out of the fight, gliding to the ground, and counted for whoever did it). An AI pilot
+   badly hurt breaks off; over the speed his airframe stands he throttles back and eases out; on fire he shuts the
+   throttle and dives. A wounded gunner stops firing, a gun put out fires no more. hp is kept as what is left of all
+   the plane will take, so a HUD or a rule that reads it still can.
+     addPlane(..., {parts, rules})   the table, and rules of the caller's own to change ours (damage.js RULES)
+     onDamage(e, events, by)         what has just happened to a plane, each event {kind, part, text} (text: a few words)
+     burst(pos, damage, radius, by)  a shell burst or a blast in the air: the parts on that side of each plane near it
+     e.dmg                           the plane's damage (damage.js create); e.fx {fire, leak, smoke} for flight/fx.js
+   A plane with NO parts keeps the old simple rule, so many hits anywhere within its radius: that is the fallback, and it
+   is what a game that gives no table still plays by. Two planes with parts that touch hurt each other on that side. */
 (function(root){
 'use strict';
+const DMG=()=>root.RabFlyDamage||(typeof require!=='undefined'?(()=>{try{return require('./damage.js');}catch(e){return null;}})():null);
+const airOf=y=>Math.sqrt(Math.pow(Math.max(.2,1-2.25577e-5*Math.max(-500,y)),4.2559));   /* true speed to what the airspeed indicator shows */
 function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];let kills=0,over='';
   const tracerGeo=new THREE.BufferGeometry();const MAX=400,pos=new Float32Array(MAX*6);tracerGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const tracers=new THREE.LineSegments(tracerGeo,new THREE.LineBasicMaterial({color:0xffe39a}));tracers.frustumCulled=false;scene.add(tracers);
@@ -46,8 +63,27 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       mind:{t:0,mode:'chase',burst:0,rest:0,err:new THREE.Vector3(),gb:0,gr:0},skill:opt.skill===undefined?.4:opt.skill,still:!!opt.still,gunner:!!opt.gunner&&!Array.isArray(opt.gunner),rear:opt.gunner&&typeof opt.gunner==='object'&&!Array.isArray(opt.gunner)?rearGun(opt.gunner):null,passive:!!opt.passive,
       turrets:Array.isArray(opt.gunner)?opt.gunner.map(g=>({rear:rearGun(g),name:g.turret||'',gb:0,gr:0,cool:0,trackFoe:null,track:null})):null,
       lead:opt.lead||null,slot:opt.slot||null,route:opt.route||null,loop:!!opt.loop,wp:0,radius:opt.radius||3.2,sight:opt.sight||3000,ownStep:!!opt.ownStep,tag:opt.tag||'',
-      guns:opt.guns&&opt.guns.length?opt.guns.map(g=>{const rate=Math.max(.5,(g.n||1)*(g.rpm||600)/60),r=Math.min(rate,20);return {every:1/r,dmg:(g.damage||1)*rate/r,speed:g.speed||820,x:g.x&&g.x.length?g.x:[0],k:0,cool:0};}):null};
-    e.mv=e.guns?e.guns[0].speed:820;planes.push(e);return e;}
+      guns:opt.guns&&opt.guns.length?opt.guns.map(g=>{const rate=Math.max(.5,(g.n||1)*(g.rpm||600)/60),r=Math.min(rate,20);return {every:1/r,dmg:(g.damage||1)*rate/r,speed:g.speed||820,x:(g.x&&g.x.length?g.x:[0]).slice(),k:0,cool:0,n:g.n||1,rpm:g.rpm||600,damage:g.damage||1};}):null};
+    e.mv=e.guns?e.guns[0].speed:820;
+    /* damage by part, for a plane that brings its parts */
+    if(opt.parts){const D=DMG();if(D){e.dmg=D.create(opt.parts,{rules:opt.rules||o.rules,limits:{g:p.model&&p.model.gl||0,vne:p.model&&p.model.vne||0}});p.dmg=e.dmg.flight;e.fx={fire:false,leak:false,smoke:0};e.reach=Math.max(e.radius,e.dmg.reach);}}
+    planes.push(e);return e;}
+  /* one fixed gun put out for good: a barrel taken from a kind that still has one, on the side that was hit if it can be */
+  function gunOut(e,side){if(!e.guns){e.noGuns=true;return;}const sg=side==='left'?-1:side==='right'?1:0;let G=null,k=-1;
+    for(const g of e.guns){if(g.out)continue;const i=g.x.findIndex(x=>sg?x*sg>=.6:Math.abs(x)<.6);if(i>=0){G=g;k=i;break;}}
+    if(!G){G=e.guns.find(g=>!g.out);k=0;}if(!G)return;G.x.splice(k,1);G.n--;if(G.n<=0||!G.x.length){G.out=true;return;}
+    const rate=Math.max(.5,G.n*G.rpm/60),r=Math.min(rate,20);G.every=1/r;G.dmg=G.damage*rate/r;}
+  /* after anything has happened to a plane with parts: its hp follows, its guns and gunners, and whether it is lost or down */
+  function after(e,by,events){const D=e.dmg;if(!D)return;if(by)e.lastBy=by;e.hp=e.hp0*(1-D.share);
+    while(D.gunsHit.length)gunOut(e,D.gunsHit.shift());
+    e.fx.fire=!!D.fire;e.fx.leak=D.leak&&D.fuel>0;e.fx.smoke=Math.max(...D.engines.map(E=>E.damage));
+    if(events&&events.length&&o.onDamage)o.onDamage(e,events,by||null);
+    if(D.lost&&!e.dead)kill(e,by||e.lastBy||null);
+    else if(D.disabled&&e.ai&&!e.down&&!e.dead){e.down=true;e.by=by||e.lastBy||null;if(e.by&&!e.by.ai)kills++;e.counted=true;if(o.onKill)o.onKill(e,e.by);}}
+  function kill(e,by){if(e.dead)return;e.dead=true;e.hp=Math.min(e.hp,0);e.p.crashed=false;e.falling=true;if(e.still)e.p.speed=0;if(!e.counted){e.by=by||null;if(by&&!by.ai)kills++;e.counted=true;if(o.onKill)o.onKill(e,by);}}
+  /* a shell burst or a blast in the air */
+  function burst(pos,n,radius,by){radius=radius>0?radius:10;const inv=new THREE.Quaternion();for(const e of planes){if(e.dead)continue;const d=e.p.pos.distanceTo(pos);if(d>radius+(e.reach||e.radius))continue;
+      if(e.dmg){const l=pos.clone().sub(e.p.pos).applyQuaternion(inv.copy(e.p.quat).invert());after(e,by||null,e.dmg.burst([l.x,l.y,l.z],n,radius));}else{const k=1/(1+(d/radius*3)*(d/radius*3));hit(e,by||null,n*k);}}}
   /* a rear gun of its own (flight/planes.js gunner: {n, rpm, speed, damage, range, at: metres right, up and back of the
      middle}): its rate, muzzle speed and reach; a boolean gunner keeps the old 350 m and 820 m/s */
   function rearGun(g){const rate=Math.max(.5,(g.n||1)*(g.rpm||550)/60);return {every:1/Math.min(rate,20),dmg:(g.damage||1)*rate/Math.min(rate,20),speed:g.speed||745,range:g.range||400,at:g.at||[0,.6,1],arc:g.arc||''};}
@@ -59,13 +95,17 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   function fire(e,aimErr,dir){const f=dir?dir.clone().normalize():fwdOf(e.p.quat);if(aimErr)f.add(aimErr).normalize();const r=new THREE.Vector3(1,0,0).applyQuaternion(e.p.quat),u=new THREE.Vector3(0,1,0).applyQuaternion(e.p.quat);
     for(const s of dir?[0]:[-.35,.35]){const b={pos:e.p.pos.clone().addScaledVector(f,dir?3:1.5).addScaledVector(r,s).addScaledVector(u,-.05),vel:f.clone().multiplyScalar(820).addScaledVector(fwdOf(e.p.quat),e.p.speed),life:2,from:e,tracer:(e.shots++%4)===0};b.start=b.pos.clone();
       b.vel.x+=(Math.random()-.5)*6;b.vel.y+=(Math.random()-.5)*6;b.vel.z+=(Math.random()-.5)*6;bullets.push(b);}}
-  const enemyOf=(e,q)=>q!==e&&!q.dead&&q.side!==e.side;
+  const enemyOf=(e,q)=>q!==e&&!q.dead&&!q.down&&q.side!==e.side;
   /* the nearest enemy in sight; a passive plane seeks none, and balloons are left to those who were sent for them */
   function pick(e){if(e.passive)return null;let best=null,bd=e.sight;for(const q of planes){if(!enemyOf(e,q)||(q.still&&!(e.bust&&e.bust.has(q.unit))))continue;const d=q.p.pos.distanceTo(e.p.pos);if(d<bd){bd=d;best=q;}}return best;}
   /* the AI's hands on the stick */
   function think(e,dt){const p=e.p,q=p.quat,inv=q.clone().invert(),M=e.mind;
     const alt=p.pos.y-heightAt(p.pos.x,p.pos.z),f=fwdOf(q);const inp={pitch:0,roll:0,yaw:0,throttle:1};let shoot=false;const sk=Math.max(0,Math.min(1,e.skill));
-    M.look-=dt;if(!(M.look>0)||!M.foe||M.foe.dead){M.foe=pick(e);M.look=.5+Math.random()*.5;}
+    /* a plane with parts, hurt: with no engine he glides down, wings level; on fire he shuts the throttle and dives */
+    const D=e.dmg||null,vs0=p.vs||p.vstall;
+    if(D&&(e.down||D.fire)){const r=new THREE.Vector3(1,0,0).applyQuaternion(q),u=new THREE.Vector3(0,1,0).applyQuaternion(q),bank=Math.atan2(r.y,u.y),want=D.fire&&!e.down?vs0*2.1:vs0*1.35;
+      inp.throttle=0;inp.roll=Math.max(-1,Math.min(1,bank*2.5));inp.pitch=Math.abs(bank)<1.1?Math.max(-1,Math.min(alt<60?.5:.35,(p.speed-want)*.06)):0;M.mode='down';return {inp,shoot:false};}
+    M.look-=dt;if(!(M.look>0)||!M.foe||M.foe.dead||M.foe.down){M.foe=pick(e);M.look=.5+Math.random()*.5;}
     const foe=M.foe;let aim,dist=1e9,to=null;
     if(foe){to=foe.p.pos.clone().sub(p.pos);dist=to.length();const lead=foe.p.pos.clone().addScaledVector(fwdOf(foe.p.quat),foe.p.speed*Math.min(1.5,dist/e.mv)*(.7+.3*sk));aim=lead.sub(p.pos);   /* a green pilot aims too little ahead */
       /* (His fixed guns point where he flies, so his rounds' own share of his speed lies along his aim and this lead by the
@@ -90,6 +130,8 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     /* a pilot short of speed does not point his nose far above the horizon after a higher enemy: he climbs to him */
     else if(M.mode==='chase'&&p.speed<vs*1.7){const h=Math.hypot(aim.x,aim.z),top=h*(p.speed<vs*1.3?.08:.3);if(aim.y>top)aim.y=top;}
     if(M.mode==='break'){const r=new THREE.Vector3(1,0,0).applyQuaternion(q);aim=r.multiplyScalar(M.dir).add(new THREE.Vector3(0,-.15,0));}
+    /* badly hurt, he breaks off: away from his enemy and gently down for speed, and he does not shoot */
+    const home=!!(D&&D.hurt&&foe&&M.mode!=='climb');if(home){M.mode='home';aim=new THREE.Vector3(p.pos.x-foe.p.pos.x,0,p.pos.z-foe.p.pos.z);if(aim.lengthSq()<1)aim.set(f.x,0,f.z);aim.normalize();aim.y=alt>500?-.08:.03;}
     const l=aim.clone().applyQuaternion(inv).normalize();   /* where the aim lies from the cockpit: x right, y up, -z ahead */
     const off=Math.atan2(Math.hypot(l.x,l.y),-l.z);
     /* bank so the aim is overhead, then pull; when nearly on it, small corrections */
@@ -101,10 +143,13 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     if(M.mode==='climb'){const r=new THREE.Vector3(1,0,0).applyQuaternion(q),bank=Math.atan2(r.y,up.y);inp.roll=Math.max(-1,Math.min(1,bank*2.5));inp.yaw=0;
       inp.pitch=Math.abs(bank)<1.1?Math.max(-1,Math.min(1,((alt<120?.3:.16)-Math.asin(Math.max(-1,Math.min(1,f.y))))*3)):0;}
     inp.pitch=Math.min(inp.pitch,.6+.4*sk);   /* and pulls harder */
+    if(D){/* a shot-about wing is flown gently; near the speed his airframe stands he shuts the throttle and eases out of the dive */
+      if(D.flight.shake||D.flight.liftL<.93||D.flight.liftR<.93)inp.pitch=Math.min(inp.pitch,.3);
+      const vne=D.limits.vne,ve=p.speed*airOf(p.pos.y);if(vne>0&&ve>vne*.88){inp.throttle=0;if(f.y<-.05){const r=new THREE.Vector3(1,0,0).applyQuaternion(q),bank=Math.atan2(r.y,up.y);inp.roll=Math.max(-1,Math.min(1,bank*2.5));inp.yaw=0;inp.pitch=Math.abs(bank)<1?.3:0;}}}
     /* short of speed he eases the stick, and stalled he lets go, levels the wings and lets the nose fall */
     if(p.speed<vs*1.5)inp.pitch=Math.min(inp.pitch,Math.max(-.15,(p.speed/vs-1.25)*4));
     if(p.speed<vs*1.2||p.stalled){inp.throttle=1;if(p.stalled||p.speed<vs*1.08){const r=new THREE.Vector3(1,0,0).applyQuaternion(q);inp.roll=Math.max(-1,Math.min(1,Math.atan2(r.y,up.y)*2));inp.yaw=0;inp.pitch=Math.min(inp.pitch,alt>60?-.2:0);}}
-    if(foe){const ang=Math.acos(Math.max(-1,Math.min(1,f.dot(to)/dist)));
+    if(foe&&!home){const ang=Math.acos(Math.max(-1,Math.min(1,f.dot(to)/dist)));
       /* bursts of about a second, then a pause; the aim wanders, less for a better pilot */
       M.rest-=dt;M.burst-=dt;if(M.burst<=0&&M.rest<=0&&M.mode==='chase'&&dist<470-190*sk&&ang<.095-.045*sk){M.burst=.6+Math.random()*.8;   /* the green pilot fires from too far and too wide */const w=.1*(1.2-e.skill);M.err.set((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w);}
       if(M.burst>0){shoot=true;if(M.burst<=dt)M.rest=(1.2+Math.random()*1.5)*(1.4-.6*sk);
@@ -142,7 +187,11 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   function fireRear(e,d,R0){const R=R0||e.rear,q=e.p.quat,f=d.clone().normalize(),at=seatOf(e,R).clone();
     const b={pos:at.addScaledVector(f,2),vel:f.clone().multiplyScalar(R.speed).addScaledVector(fwdOf(q),e.p.speed),life:2,from:e,dmg:R.dmg,tracer:(e.shots++%4)===0};b.start=b.pos.clone();
     b.vel.x+=(Math.random()-.5)*6;b.vel.y+=(Math.random()-.5)*6;b.vel.z+=(Math.random()-.5)*6;bullets.push(b);}
-  function hit(e,by,n){if(e.dead)return;e.hp-=n||1;if(by)by.hits++;if(e.hp<=0){e.dead=true;e.p.crashed=false;e.falling=true;if(e.still)e.p.speed=0;e.by=by||null;if(by&&!by.ai)kills++;if(o.onKill)o.onKill(e,by);}}
+  /* damage from outside the fight's own rounds (a game's missile, a rule of its own). A plane with parts takes it on
+     the part named, or on one chosen by the throw of a die; a plane with none loses so many of its hits (the old rule) */
+  function hit(e,by,n,part){if(e.dead)return;if(by)by.hits++;
+    if(e.dmg){after(e,by,part?e.dmg.hit(part,n||1):e.dmg.spread(n||1));return;}
+    e.hp-=n||1;if(e.hp<=0)kill(e,by);}
   function step(dt,trigger,playerInput){
     for(const e of planes){if(e.dead&&!e.falling)continue;
       if(e.falling){/* down it goes, trailing smoke */e.p.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(fwdOf(e.p.quat),dt*1.2));e.p.pos.addScaledVector(fwdOf(e.p.quat),e.p.speed*dt);e.p.pos.y-=(20+e.fall*25)*dt;e.fall+=dt;
@@ -153,25 +202,38 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       if(e.still){if(e.model){e.model.position.copy(e.p.pos);e.model.quaternion.copy(e.p.quat);}continue;}
       if(e.ai){const t=think(e,dt);inp=t.inp;shoot=t.shoot;}else shoot=trigger;
       if(e.ai||!e.ownStep)e.p.step(dt,inp,heightAt);
-      if(e.p.crashed&&!e.dead){e.dead=true;e.hp=0;if(e.model)e.model.visible=false;if(o.onKill)o.onKill(e,null);}
-      if(shoot&&!e.dead&&e.guns){for(const g of e.guns)if(g.cool<=0){fireGun(e,g,e.ai?e.mind.err:null);g.cool=Math.max(g.cool+g.every,0);}}
-      else if(shoot&&e.cool<=0&&!e.dead){fire(e,e.ai?e.mind.err:null);e.cool=.1;}
-      if(e.gunner&&!e.dead&&(e.rear||e.gcool<=0)){const d=gun(e,dt);if(d&&e.gcool<=0){if(e.rear){fireRear(e,d);e.gcool=Math.max(e.gcool+e.rear.every,0);}else{fire(e,null,d);e.gcool=.1;}}}
-      if(e.turrets&&!e.dead)for(const T of e.turrets){T.cool-=dt;const d=gun(e,dt,T);if(d&&T.cool<=0){fireRear(e,d,T.rear);T.cool=Math.max(T.cool+T.rear.every,0);}}
+      /* damage by part, each step: fire, leaks, the coolant, and what the load and the speed do to a hurt airframe */
+      if(e.dmg&&!e.dead){const p=e.p,i2=inp||{};after(e,null,e.dmg.step(dt,{g:p.g,speed:(p.speed||0)*airOf(p.pos.y),stall:p.model?p.model.vs:p.vstall,throttle:i2.throttle,onGround:p.onGround}));if(e.dead)continue;}
+      if(e.p.crashed&&!e.dead){e.dead=true;e.hp=0;if(e.model)e.model.visible=false;
+        if(!e.counted){/* a plane with parts that was hurt and then came down is his who hurt it */const by=e.dmg&&e.dmg.share>.15?e.lastBy||null:null;e.by=by;if(by&&!by.ai)kills++;e.counted=true;if(o.onKill)o.onKill(e,by);}}
+      if(e.down||(e.dmg&&e.dmg.pilot.wound==='dead'))shoot=false;
+      if(shoot&&!e.dead&&e.guns){for(const g of e.guns)if(g.cool<=0&&!g.out){fireGun(e,g,e.ai?e.mind.err:null);g.cool=Math.max(g.cool+g.every,0);}}
+      else if(shoot&&e.cool<=0&&!e.dead&&!e.noGuns){fire(e,e.ai?e.mind.err:null);e.cool=.1;}
+      const crewOut=i=>!!(e.dmg&&e.dmg.crew[i]&&e.dmg.crew[i].out)||e.down;
+      if(e.gunner&&!e.dead&&!crewOut(0)&&(e.rear||e.gcool<=0)){const d=gun(e,dt);if(d&&e.gcool<=0){if(e.rear){fireRear(e,d);e.gcool=Math.max(e.gcool+e.rear.every,0);}else{fire(e,null,d);e.gcool=.1;}}}
+      if(e.turrets&&!e.dead)for(let ti=0;ti<e.turrets.length;ti++){const T=e.turrets[ti];if(crewOut(ti)){T.track=null;continue;}T.cool-=dt;const d=gun(e,dt,T);if(d&&T.cool<=0){fireRear(e,d,T.rear);T.cool=Math.max(T.cool+T.rear.every,0);}}
       if(e.model){e.model.position.copy(e.p.pos);e.model.quaternion.copy(e.p.quat);}}
     /* bullets: a short step each frame, tested against each plane as a ball of 4 m */
     let n=0;for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.life-=dt;const a=b.pos.clone();b.vel.y-=9.81*dt;b.pos.addScaledVector(b.vel,dt);
       let gone=b.life<=0||b.pos.y<heightAt(b.pos.x,b.pos.z);if(o.hitGround&&o.hitGround(a,b.pos,b.from))gone=true;
       if(!gone)for(const e of planes){if(e===b.from||e.dead)continue;const seg=b.pos.clone().sub(a),len=seg.length(),d=seg.clone().divideScalar(len||1),w=e.p.pos.clone().sub(a),t=Math.max(0,Math.min(len,w.dot(d))),c=a.clone().addScaledVector(d,t);
+        if(e.dmg){/* a plane with parts: the round's path in the plane's own axes, against its parts' boxes; it may pass through */
+          if(c.distanceTo(e.p.pos)>=e.reach)continue;const inv=e.p.quat.clone().invert(),la=a.clone().sub(e.p.pos).applyQuaternion(inv),lb=b.pos.clone().sub(e.p.pos).applyQuaternion(inv);
+          const r=e.dmg.shot([la.x,la.y,la.z],[lb.x,lb.y,lb.z],b.dmg||1,b.incendiary?{incendiary:true}:null);if(r){if(b.from)b.from.hits++;e.struck=r.part.id;after(e,b.from,r.events);gone=true;break;}continue;}
         if(c.distanceTo(e.p.pos)<e.radius){hit(e,b.from,b.dmg);gone=true;break;}}
       if(gone){bullets.splice(i,1);continue;}
       if(b.tracer&&n<MAX){/* a glowing streak 40 m long behind the round, never reaching back past the gun's muzzle */
         const back=Math.min(40,b.pos.distanceTo(b.start)),t0=b.pos.clone().addScaledVector(b.vel.clone().normalize(),-back);pos.set([t0.x,t0.y,t0.z,b.pos.x,b.pos.y,b.pos.z],n*6);hpos.set([b.pos.x,b.pos.y,b.pos.z],n*3);n++;}}
     tracerGeo.setDrawRange(0,n*2);tracerGeo.attributes.position.needsUpdate=true;headGeo.setDrawRange(0,n);headGeo.attributes.position.needsUpdate=true;
     for(let i=smoke.length-1;i>=0;i--){const s=smoke[i];s.t+=dt;s.s.scale.setScalar(6+s.t*8);s.s.material.opacity=Math.max(0,.6-s.t*.15);if(s.t>4){scene.remove(s.s);s.s.material.dispose();smoke.splice(i,1);}}
-    const me=planes.find(q=>!q.ai);if(me&&me.dead)over='lost';else{const foes=planes.filter(q=>me?q.side!==me.side:q.ai);if(foes.length&&foes.every(q=>q.dead&&!q.falling))over='won';}}   /* no enemies (free flight) is no win */
+    /* two planes with parts that touch: each is struck on the side the other is on */
+    for(let i=0;i<planes.length;i++){const A=planes[i];if(!A.dmg||A.dead||A.still)continue;for(let j=i+1;j<planes.length;j++){const B=planes[j];if(!B.dmg||B.dead||B.still)continue;
+        if(A.p.onGround&&B.p.onGround)continue;const d=A.p.pos.distanceTo(B.p.pos);if(d>(A.dmg.reach+B.dmg.reach)*.3||(A.bump>0&&B.bump>0))continue;A.bump=B.bump=1;
+        for(const [X,Y] of [[A,B],[B,A]]){const l=Y.p.pos.clone().sub(X.p.pos).applyQuaternion(X.p.quat.clone().invert());after(X,Y,X.dmg.burst([l.x,l.y,l.z],X.hp0*.5,4));}}
+      if(A.bump>0)A.bump-=dt;}
+    const me=planes.find(q=>!q.ai);if(me&&me.dead)over='lost';else{const foes=planes.filter(q=>me?q.side!==me.side:q.ai);if(foes.length&&foes.every(q=>(q.dead&&!q.falling)||q.down))over='won';}}   /* no enemies (free flight) is no win */
   function clear(){for(const s of smoke){scene.remove(s.s);s.s.material.dispose();}smoke.length=0;bullets.length=0;scene.remove(tracers);tracerGeo.dispose();scene.remove(heads);headGeo.dispose();heads.material.dispose();tracers.material.dispose();if(puffTex)puffTex.dispose();}
-  return {addPlane,step,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit,setGround(f){o.hitGround=f;},set onKill(f){o.onKill=f;},set noSmoke(v){o.noSmoke=!!v;},get onKill(){return o.onKill;}};}
+  return {addPlane,step,clear,planes,bullets,get kills(){return kills;},get over(){return over;},hit,burst,set onDamage(f){o.onDamage=f;},get onDamage(){return o.onDamage;},setGround(f){o.hitGround=f;},set onKill(f){o.onKill=f;},set noSmoke(v){o.noSmoke=!!v;},get onKill(){return o.onKill;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlyFight=api;
 })(typeof window!=='undefined'?window:globalThis);
