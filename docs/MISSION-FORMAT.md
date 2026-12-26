@@ -60,6 +60,7 @@ files and the same judge.
 | `chooseEra` | optional: the player may pick the era on the menu (Skies: the WW1 and WW2 buttons); `era` is then where it starts |
 | `choosePlane` | optional: the player may pick another plane (or vehicle) on the menu, from those of the mission's era |
 | `damage` | optional: `"fresh"` (the default: the level as made, with its own `damage` layer if it has one) or `"carry"`: what earlier flights on this level knocked down stays down (the game keeps it; Skies keeps it on the device for each level). Either way the debrief's result holds what was knocked down this time, `result.damage`, in the level's `damage` layout |
+| `foo` | optional: how likely **foo fighters** are, in the `ww2` era only (never in `ww1`): `"never"`, `"rare"` (the default), `"often"` or `"always"`. A seeded roll for each sortie decides whether they come and when: some minutes in, for one to three minutes, now and then twice in a long sortie; likeliest in the `evening` and `overcast`, and at night once there is a night sky (the game passes `night`), rare and dim in `clear` daylight. They are harmless lights that pace the plane; nothing targets or hits them; the debrief has one line, such as `Foo fighters sighted: 3, 2 min` (`flight/foo.js`). The player's own choice (Skies: Foo fighters Off, On, Often) is put on top: Off is none, Often raises `rare` to `often` |
 | `units` | below |
 | `objectives`, `win`, `lose` | below |
 | `brief` | lines shown before the start, with a Fly (or Go) button |
@@ -148,4 +149,6 @@ and objectives such as sinking a tonnage of shipping or reaching a point unseen 
 
 The missions are `skies/missions/*.json`, listed in `skies/missions/index.json`. **Open file** on the menu opens a mission
 (and its level, chosen together) of your own; `skies/index.html?mission=<url>` flies one from an address.
+**Foo fighters** on the menu (WW2 only): Off, On or Often, kept in the game's settings. `skies/index.html?foo=always`
+brings an encounter about 20 s into any WW2 flight (a test; `?fooseed=n` fixes the roll). `node tests/foo.js` tests them.
 `node tests/skies.js` flies both missions headless; `python3 tests/skies_page.py <folder>` flies them in a browser.

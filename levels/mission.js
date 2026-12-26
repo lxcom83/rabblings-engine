@@ -56,6 +56,7 @@ function validate(M,L){const bad=[],say=(w,m)=>bad.push(w+': '+m),ids=new Set();
   if(M.era!=null&&typeof M.era!=='string')say('era','should be a word for the years the mission is flown in, such as "ww1" or "ww2"');
   (M.units||[]).forEach((u,i)=>{if(u.type!=null&&typeof u.type!=='string'&&(typeof u.type!=='object'||Array.isArray(u.type)||!Object.values(u.type).every(t=>typeof t==='string')))say('units['+i+']'+(u.id?' ('+u.id+')':''),'its type should be a name, or a table of names by era ({"ww1": ..., "ww2": ...})');});
   if(M.damage!=null&&M.damage!=='fresh'&&M.damage!=='carry')say('damage','should be "fresh" (the level as made) or "carry" (what earlier flights knocked down stays down)');
+  if(M.foo!=null&&!['never','rare','often','always'].includes(M.foo))say('foo','should be "never", "rare" (the default), "often" or "always": how likely foo fighters are in a WW2 sortie');
   return bad;}
 
 /* ---------- places from the level ---------- */

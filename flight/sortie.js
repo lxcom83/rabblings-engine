@@ -14,11 +14,14 @@
      patrol {route, loop}   fly the route round and round;  attack {place}  to the place and circle it;
      intercept {sight}      fight whatever comes within sight (metres) on the way;  escort {unit}  keep station on that unit;
      fly {passive: true}    keep to the route and never seek a fight
+   Foo fighters (flight/foo.js) may come in a WW2 sortie, as the mission's "foo" and the player's choice allow:
+     ctx.foo (optional): {player: 'off' | 'on' | 'often', test: a setting that wins (?foo=always), seed, sky() the sky now};
+     M.foo is them (or null), and the debrief has a line when any were seen (result.foo: [{count, secs}]).
    The mission is judged a few times a second (RabMission.judge): lost is the end at once; won is said on the HUD, and
    the flight goes on until the player lands where the mission asks, or presses End. */
 (function(root){
 'use strict';
-const MI=()=>root.RabMission||require('../levels/mission.js'),LV=()=>root.RabLevel||require('../levels/level.js'),FM=()=>root.RabFlyMission||require('./mission.js');
+const MI=()=>root.RabMission||require('../levels/mission.js'),FOO=()=>root.RabFoo||(typeof require!=='undefined'?(()=>{try{return require('./foo.js');}catch(e){return null;}})():null),LV=()=>root.RabLevel||require('../levels/level.js'),FM=()=>root.RabFlyMission||require('./mission.js');
 const SLOTS=[{x:-40,y:-6,z:30},{x:40,y:-10,z:34},{x:-80,y:-14,z:64},{x:80,y:-18,z:68}];
 function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L=ctx.level,R=MI().resolve(Ms,L);
   const V=(x,y,z)=>new T.Vector3(x,y,z),W=p=>V(p.x,p.h,-p.y),Q=hd=>new T.Quaternion().setFromAxisAngle(V(0,1,0),-hd*Math.PI/180);   /* heading clockwise from north; nose is -z */
@@ -52,10 +55,14 @@ function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L
     share:pl=>ground.groupState(pl).share,
     sideDown:s=>{let d=0,n=0;for(const q of fight.planes)if(q.side===s){n++;if(q.dead)d++;}return [d,n];}};
   M.facts=F;
+  /* foo fighters: rolled for this sortie, seeded; never in the fight, never on the HUD */
+  {const FO=FOO(),fo=ctx.foo||{};M.foo=null;if(FO){const seed=fo.seed==null?(Ms.id||'sortie')+'-'+Math.floor(Math.random()*1e9):fo.seed;
+    const plan=FO.plan({era:Ms.era||'ww2',weather:Ms.weather,hour:R.hour,night:!!fo.night,setting:FO.setting(Ms.foo,fo.player||'on',fo.test),seed});
+    if(plan.encounters.length||fo.test)M.foo=FO.create(T,ctx.scene,{plan,seed,heightAt:ctx.heightAt,sky:fo.sky});}}
   const objs=Ms.objectives;
   M.brief=[(Ms.about||'')].concat(Ms.brief).concat(objs.length?['Objectives: '+objs.map(o=>(o.text||o.kind)+(o.optional?' (if you like)':'')).join('; ')+'.']:[]).filter(Boolean);
   const say=s=>{if(s){M.said=s;M.saidT=6;}};let tick=0,was={};
-  M.step=dt=>{if(M.over)return;M.time+=dt;ground.step(dt);if(M.saidT>0)M.saidT-=dt;tick-=dt;if(tick>0)return;tick=.25;
+  M.step=dt=>{if(M.over)return;M.time+=dt;ground.step(dt);if(M.foo)M.foo.step(dt,me.p);if(M.saidT>0)M.saidT-=dt;tick-=dt;if(tick>0)return;tick=.25;
     const J=MI().judge(Ms,F,M.judged&&M.judged.state);M.judged=J;
     for(const o of objs)if(J.state[o.id]==='done'&&was[o.id]!=='done'&&o.text)say('Done: '+o.text+'.');was=J.state;
     if(J.lost){M.why=J.why;finish();return;}
@@ -77,8 +84,9 @@ function start(ctx){const T=ctx.THREE,fight=ctx.fight,me=ctx.me,Ms=ctx.mission,L
     if(J.lost&&M.why&&M.why!=='lost'&&M.why!=='time')lines.push(M.why);else if(dead)lines.push(me.p.crashed?'You crashed.':'You were shot down.');
     const n=[['Kills',fight.kills],['Hits',me.hits||0],['Time',Math.floor(M.time/60)+' min '+Math.round(M.time%60)+' s']];
     for(const o of objs)n.push([o.text||o.kind,J.state[o.id]==='done'?'done':J.state[o.id]==='failed'?'failed':o.kind==='defend'&&won?'done':'not done']);
-    M.result={success:won,short:won?'won':J.lost||dead?'lost':'over',lines,numbers:n,time:M.time};if(ctx.damage)M.result.damage=ctx.damage();M.result.carry=Ms.damage==='carry';if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
-  M.finish=finish;M.end=()=>{ground.clear();if(fight.setGround)fight.setGround(null);};M.drop=()=>ground.drop(me);M.bombsFull=pu&&pu.bombs>0?pu.bombs:0;if(M.bombsFull)ground.setBombs(me,M.bombsFull);
+    const fl=M.foo&&M.foo.line();if(fl)lines.push(fl);
+    M.result={success:won,short:won?'won':J.lost||dead?'lost':'over',lines,numbers:n,time:M.time};if(M.foo)M.result.foo=M.foo.report();if(ctx.damage)M.result.damage=ctx.damage();M.result.carry=Ms.damage==='carry';if(ctx.ui&&ctx.ui.debrief)ctx.ui.debrief(M);}
+  M.finish=finish;M.end=()=>{ground.clear();if(M.foo){M.foo.dispose();M.foo=null;}if(fight.setGround)fight.setGround(null);};M.drop=()=>ground.drop(me);M.bombsFull=pu&&pu.bombs>0?pu.bombs:0;if(M.bombsFull)ground.setBombs(me,M.bombsFull);
   return M;}
 const api={start};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabFlySortie=api;

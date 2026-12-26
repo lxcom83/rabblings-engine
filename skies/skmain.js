@@ -12,7 +12,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const PAGE=location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,''),MODELS=new URL('../flight/models/',PAGE).href;
-const msg=t=>{$('msg').textContent=t||'';};
+const msg=t=>{$('msg').textContent=t||'';},URLQ=new URLSearchParams(location.search);
 let mode='menu',level=null,levelUrl='',missions=[],world=null,me=null,mine=null,fight=null,mission=null,view='chase',paused=false,gear=1,flaps=0,lastInput={pitch:0,roll:0,yaw:0,throttle:0};
 const planes=[];   /* every plane in the air, with its model: {e, g} */
 
@@ -50,9 +50,14 @@ function listPlanes(e,keep){const s=$('plane');s.innerHTML='';for(const p of PS.
 function listMissions(){const s=$('mission');s.innerHTML='';missions.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.data.name;o.title=m.data.about||'';s.append(o);});about();}
 function about(keepEra){const m=missions[+$('mission').value];if(!m)return;
   const e=eraFor(m),C=PS.cast(m.data,e,m.free?picked[e]:null),pu=C.units.find(u=>u.id===C.player),p=PS.get(pu&&pu.type);
-  $('erarow').hidden=!m.data.chooseEra;for(const x of PS.ERAS)$('era-'+x.id).classList.toggle('on',x.id===e);
+  $('erarow').hidden=!m.data.chooseEra;$('foorow').hidden=e!=='ww2';for(const x of PS.ERAS)$('era-'+x.id).classList.toggle('on',x.id===e);
   listPlanes(e,p&&p.id);$('plane').disabled=!m.free;
   $('about').textContent=(m.data.about||'')+(p?' You fly the '+p.short+'.':'');}
+/* foo fighters: Off, On (as the mission has them: now and then) or Often; kept in the game's settings; shown for WW2 only */
+const KEEP=RabOptions.store('skies'),FOOS=[['off','Off','No foo fighters, ever.'],['on','On','Now and then, most likely in the evening or under cloud; rare and dim in clear daylight.'],['often','Often','Far more often.']];
+let fooPick=(v=>FOOS.some(f=>f[0]===v)?v:'on')(KEEP.get('foo','on'));
+const fooLabel=()=>{for(const [k] of FOOS)$('foo-'+k).classList.toggle('on',k===fooPick);};
+for(const [k,name,why] of FOOS){const b=document.createElement('button');b.id='foo-'+k;b.textContent=name;b.title='Foo fighters: '+why;b.onclick=()=>{fooPick=k;KEEP.set('foo',k);fooLabel();};$('foos').append(b);}fooLabel();
 $('mission').onchange=()=>about();$('plane').onchange=()=>{const m=missions[+$('mission').value];if(m){picked[eraFor(m)]=$('plane').value;about(true);}};
 const fetchText=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('Could not fetch '+u+' ('+r.status+').');return r.text();});
 async function levelFor(m){const url=new URL(m.data.level,m.base).href;if(level&&levelUrl===url)return level;msg('Reading the level...');level=RabLevel.parse(await fetchText(url));levelUrl=url;
@@ -112,6 +117,7 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
       const T0=tpl.get((RabFlyPlanes.get(ty)||RabFlyPlanes.list[0]).model),g=RabFlyModel.make(THREE,T0.t,{tint:T0.stand&&u.side!=='blue'?0xd8c49a:null});
       scene.add(g);const e=fight.addPlane(p,{side:u.side,model:g,ai:true,name:p.info.short||ty,skill:u.skill,guns:p.info.guns,hp:p.info.hp});planes.push({e,g});return e;};
     mission=RabFlySortie.start({THREE,scene,fight,me:mine,mission:M,level:L,spawn,heightAt:world.heightAt,ui:UI,targets:world.targets,
+      foo:{player:fooPick,test:URLQ.get('foo'),seed:URLQ.get('fooseed')==null?undefined:URLQ.get('fooseed'),sky:()=>SKY.get()},
       onBlast:p=>world.blast(p,{radius:20,crater:6.5}),damage:()=>{const d=world.damage();if(M.damage==='carry')carried(L,d);return d;}});
     /* rounds that miss the mission's targets may still hit a tree, a hedge or a windsock */
     {const gh=mission.ground.hitGround;fight.setGround((a,b,s)=>{if(gh(a,b,s))return true;const h=world.hitScenery(a,b,100);if(!h)return false;
@@ -176,7 +182,7 @@ function frame(now){if(running)requestAnimationFrame(frame);const dt=Math.min(.0
   if(mode==='fly')renderer.render(scene,camera);}
 requestAnimationFrame(frame);
 /* for the page's tests: step the game by hand with the clock stopped */
-window.RabSkies={fly,menu,controls:C,renderer,scene,camera,get world(){return world;},get me(){return me;},get mine(){return mine;},get fight(){return fight;},get mission(){return mission;},get missions(){return missions;},get era(){return era;},set era(v){era=v;about(true);},
+window.RabSkies={fly,menu,controls:C,renderer,scene,camera,get world(){return world;},get me(){return me;},get mine(){return mine;},get fight(){return fight;},get mission(){return mission;},get foo(){return mission&&mission.foo;},get fooPick(){return fooPick;},get missions(){return missions;},get era(){return era;},set era(v){era=v;about(true);},
   set paused(v){paused=!!v;},get paused(){return paused;},set view(v){view=v;},get view(){return view;},get ui(){return UI;},set gear(v){gear=v;},set flaps(v){flaps=v;},
   stop(){running=false;},step(dt,n,draw){for(let i=0;i<(n||1);i++){flyStep(dt);look(dt);FX.update(dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});FX.endShadows();}if(draw!==false)renderer.render(scene,camera);},
   state:()=>({mode,pos:me?me.pos.toArray():null,speed:me?me.speed:0,onGround:me?me.onGround:null,crashed:me?me.crashed:null,planes:planes.length,over:mission?mission.over:null,result:mission&&mission.result?mission.result.short:null})};
