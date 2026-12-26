@@ -45,7 +45,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
   else{const tt=o.target||'freighter',d=o.range||3500,b=o.bearing===undefined?Math.PI/4:o.bearing;
     const s=SH.ship(tt,{x:Math.sin(b)*d,z:-Math.cos(b)*d,heading:o.tcourse===undefined?Math.PI*1.5:o.tcourse,kn:o.tkn||8,name:SH.NAMES[Math.floor(R()*SH.NAMES.length)],seed:(o.seed||1)*17});
     s.steer(s.heading,o.tkn||8);W.ships.push(s);W.target=s;
-    if(o.escort){const e=SH.ship(o.escort,{x:s.x+Math.cos(s.heading)*1500,z:s.z+Math.sin(s.heading)*1500,heading:s.heading,kn:o.tkn||8,name:'Campion',seed:(o.seed||1)*19});e.ai={mode:'station',t:0};e.guard=s;W.ships.push(e);}
+    if(o.escort){const e=SH.ship(o.escort,{x:s.x+Math.cos(s.heading)*1500,z:s.z+Math.sin(s.heading)*1500,heading:s.heading,kn:o.tkn||8,name:'Hedgewort',seed:(o.seed||1)*19});e.ai={mode:'station',t:0};e.guard=s;W.ships.push(e);}
     W.log.push('A '+s.spec.name.toLowerCase()+' to the north-east.');}
   for(const s of W.ships)if(s.kind==='escort')s.charges=s.spec.charges;
   const ev=(type,x)=>{const e=Object.assign({type,t:W.time},x||{});W.events.push(e);return e;};

@@ -131,5 +131,13 @@ const V=BT.VIIC;
  for(let t=0;t<3600&&!seen;t+=10){W.step(10);seen=[...W.contacts.values()].some(c=>c.via==='sight'&&c.ship&&c.ship.kind==='merchant');}
  check(seen,'on patrol, steering for the report at flank, the convoy is sighted (after '+Math.round(W.time/60)+' minutes)');
  W.step(3600*3);check(isFinite(b.x)&&W.ships.every(s=>isFinite(s.x)&&isFinite(s.heading)),'three more hours pass with nothing gone wrong');}
+/* ---- the ship models from tools/rabblings_ship.py: there, and with their moving parts named */
+{const fs=require('fs'),path=require('path'),D=path.join(__dirname,'../deep/models/');
+ const nodes=f=>{const b=fs.readFileSync(D+f),len=b.readUInt32LE(12);return JSON.parse(b.slice(20,20+len).toString()).nodes.map(n=>n.name);};
+ for(const [slug,want] of [['uboat-type-viic',['hull','rudder','prop_l','prop_r','planes_bow','planes_stern','gun_1','gun_2']],['uboat-type-ixc',['hull','rudder','prop_l','prop_r','planes_bow','planes_stern']],
+   ['ship-freighter',['hull','rudder','prop','gun_1']],['ship-tanker',['hull','rudder','prop']],['ship-corvette-flower',['hull','rudder','prop','radar','gun_1','gun_2']],
+   ['ship-destroyer',['hull','rudder','prop_l','prop_r','rangefinder','gun_1','gun_4']],['ship-trawler-armed',['hull','rudder','prop','gun_1']]]){
+   let ok=true,miss=[];for(const k of ['','_lod1','_damaged']){let n=[];try{n=nodes(slug+k+'.glb');}catch(e){ok=false;miss.push(slug+k+'.glb');continue;}for(const w of want)if(!n.includes(w)){ok=false;miss.push(k+':'+w);}}
+   check(ok,'the '+slug+' model, its far copy and its damaged copy, with '+want.join(', ')+(miss.length?' (missing '+miss.join(' ')+')':''));}}
 console.log(bad?'deep: '+bad+' of '+n+' checks FAILED':'deep: all '+n+' checks passed');
 process.exit(bad?1:0);

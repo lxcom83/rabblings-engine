@@ -45,7 +45,25 @@ const look={yaw:0,pitch:-.03},scope={brg:0,zoom:1.5},ext={yaw:2.4,pitch:.16,dist
 const models=new Map(),torpMeshes=[],chargeMeshes=[];let boatG=null;
 const KNOWN={};   /* per ship: where its last wake mark was laid */
 function clearModels(){for(const g of models.values())scene.remove(g);models.clear();if(boatG){scene.remove(boatG);boatG=null;}for(const m of torpMeshes)m.visible=false;for(const m of chargeMeshes)m.visible=false;for(const k in KNOWN)delete KNOWN[k];fx.clear();}
-function build(){clearModels();boatG=RabDeepModels.uboat(THREE);scene.add(boatG);for(const s of W.ships){const g=RabDeepModels.ship(THREE,s.type);g.rotation.order='YXZ';scene.add(g);models.set(s.id,g);}boatG.rotation.order='YXZ';}
+function build(){clearModels();boatG=RabDeepModels.uboat(THREE);scene.add(boatG);for(const s of W.ships){const g=RabDeepModels.ship(THREE,s.type);g.rotation.order='YXZ';scene.add(g);models.set(s.id,g);}boatG.rotation.order='YXZ';
+  for(const g of [boatG,...models.values()])dress(g,false);}
+/* ---------------------------------------------------------------- the ships from tools/rabblings_ship.py (deep/models/*.glb): the full model near, its lod1 far
+   off, the damaged copy once she is hit. Until they are in, or if they cannot be fetched, the models made in code (dpmodels.js) stay. */
+const GLB={freighter:'ship-freighter',tanker:'ship-tanker',corvette:'ship-corvette-flower',destroyer:'ship-destroyer',trawler:'ship-trawler-armed',uboat:'uboat-type-viic'};
+const GL={};
+function loadGlb(type){if(GL[type]||!GLB[type]||!THREE.GLTFLoader||Q.get('glb')==='0')return;const G=GL[type]={};const L=new THREE.GLTFLoader();
+  for(const k of ['full','lod1','damaged'])L.load('models/'+GLB[type]+(k==='full'?'':'_'+k)+'.glb',g=>{G[k]=g.scene;g.scene.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;}});if(G.full&&G.lod1)for(const m of [boatG,...models.values()])if(m)dress(m,false);},undefined,()=>{G.failed=true;console.warn('Rabblings Deep: '+GLB[type]+' could not be loaded; the model made in code stays');});}
+for(const t in GLB)loadGlb(t);
+function dress(g,damaged){const type=g===boatG?'uboat':g.name,G=GL[type];if(!G||G.failed||!G.full||!G.lod1)return;if(g.userData.glb===(damaged?'d':'f'))return;
+  if(damaged&&!G.damaged)return;
+  if(g.userData.lod)g.remove(g.userData.lod);const lod=new THREE.LOD(),a=(damaged?G.damaged:G.full).clone(),b=(damaged?G.damaged:G.lod1).clone();lod.addLevel(a,0);lod.addLevel(b,type==='uboat'?400:900);g.add(lod);
+  for(const c of g.children)if(c!==lod)c.visible=false;g.userData.lod=lod;g.userData.glb=damaged?'d':'f';
+  /* the moving parts, by name, each turning about its own X */
+  const P=g.userData.parts={};for(const L of [a,b])L.traverse(o=>{if(/^(prop(_[lr])?|rudder|radar|rangefinder|planes_bow|planes_stern|gun_\d)$/.test(o.name)){(P[o.name]||(P[o.name]=[])).push({o,q:o.quaternion.clone()});}});}
+const AX=new THREE.Vector3(1,0,0),qa=new THREE.Quaternion();
+function turn(g,name,a){const P=g.userData.parts&&g.userData.parts[name];if(!P)return;for(const p of P){qa.setFromAxisAngle(AX,a);p.o.quaternion.copy(p.q).multiply(qa);}}
+function animate(g,speed,rudder,t,planes){if(!g.userData.parts)return;const spin=t*speed*1.6;for(const n of ['prop','prop_l','prop_r'])turn(g,n,n==='prop_l'?-spin:spin);turn(g,'rudder',-rudder*.6);turn(g,'radar',t*1.2);
+  if(planes!==undefined){turn(g,'planes_bow',planes*.4);turn(g,'planes_stern',-planes*.4);}}
 function menuWorld(){W=RabDeepSim.create({mode:'free',seed:3,hour:HOURS[OPT.time],sea:SEAS[OPT.sea],range:900,bearing:-.9,tcourse:.4,tkn:7});W.boat.order('telegraph','1/3');sea.waves(W.W);build();view='outside';ext.yaw=2.3;ext.pitch=.12;ext.dist=130;}
 function start(mode){const seed=(Date.now()%100000)+1;
   W=RabDeepSim.create({mode,seed:Q.get('seed')?+Q.get('seed'):seed,hour:HOURS[OPT.time]||10,sea:SEAS[OPT.sea]===undefined?.4:SEAS[OPT.sea],target:OPT.target,escort:OPT.escort==='none'?null:OPT.escort});
@@ -174,8 +192,10 @@ function frame(dtReal,forced){const b=W&&W.boat;if(!W)return;
   if(held.l)scope.brg+=dtReal*.5/scope.zoom;if(held.r)scope.brg-=dtReal*.5/scope.zoom;
   if(keys.ArrowLeft&&(view==='scope'||view==='uzo'))scope.brg+=dtReal*.5/scope.zoom;if(keys.ArrowRight&&(view==='scope'||view==='uzo'))scope.brg-=dtReal*.5/scope.zoom;
   /* the boat and ships in place */
-  boatG.position.set(b.x,-(b.depth-b.spec.draft)+b.heave,b.z);boatG.rotation.set(b.pitch,-b.heading,-b.roll);
-  for(const s of W.ships){const g=models.get(s.id);if(!g)continue;g.visible=!s.gone;if(s.gone)continue;g.position.set(s.x,s.heave-s.extraDraft,s.z);g.rotation.set(s.pitch-s.trim,-s.heading,-(s.roll+s.list));}
+  boatG.position.set(b.x,-(b.depth-b.spec.draft)+b.heave,b.z);boatG.rotation.set(b.pitch,-b.heading,-b.roll);dress(boatG,false);animate(boatG,b.speed,b.rudder,W.time,b.planes);
+  for(const s of W.ships){const g=models.get(s.id);if(!g)continue;g.visible=!s.gone;if(s.gone)continue;g.position.set(s.x,s.heave-s.extraDraft,s.z);g.rotation.set(s.pitch-s.trim,-s.heading,-(s.roll+s.list));
+    dress(g,s.hits>0);animate(g,s.speed,s.rudder,W.time);
+    if(s.kind==='escort'&&s.ai&&s.ai.mode!=='station')for(const n of ['gun_1','gun_2'])turn(g,n,-RabDeepBoat.angDiff(Math.atan2(b.x-s.x,-(b.z-s.z)),s.heading));}
   /* torpedoes and charges under the water */
   let ti=0;for(const t of W.torps){if(t.done)continue;let m=torpMeshes[ti];if(!m){m=RabDeepModels.torpedo(THREE);m.rotation.order='YXZ';scene.add(m);torpMeshes.push(m);}m.visible=true;m.position.set(t.x,-t.depth,t.z);m.rotation.set(0,-t.heading,0);ti++;}
   for(;ti<torpMeshes.length;ti++)torpMeshes[ti].visible=false;
@@ -207,7 +227,7 @@ function frame(dtReal,forced){const b=W&&W.boat;if(!W)return;
   else if(!(view==='scope'&&!b.scope.up&&playing)&&!(view==='uzo'&&!b.surfaced&&playing))renderer.render(scene,camera);
   else{renderer.setClearColor(0x000000);renderer.clear();}}
 function place(dtReal){const b=W.boat;shakeAmp*=Math.exp(-dtReal*2.2);const sh=shakeAmp>.01?shakeAmp:0,j=()=>(Math.random()-.5)*sh;
-  if(view==='bridge'||view==='uzo'||view==='chart'){v3.set(0,5.95,-3.2);boatG.updateMatrixWorld();boatG.localToWorld(v3);camera.position.copy(v3);
+  if(view==='bridge'||view==='uzo'||view==='chart'){if(boatG.userData.glb)v3.set(.55,7.2,-2.4);else v3.set(0,5.95,-3.2);boatG.updateMatrixWorld();boatG.localToWorld(v3);camera.position.copy(v3);
     q1.copy(boatG.quaternion);e1.set(view==='uzo'?0:look.pitch+j()*.05,view==='uzo'?scope.brg:look.yaw,j()*.04);camera.quaternion.copy(q1).multiply(new THREE.Quaternion().setFromEuler(e1));
     if(view==='uzo'){/* the UZO is steadied: only the heave, not the roll */e1.set(j()*.01,-(b.heading+scope.brg),0);camera.quaternion.setFromEuler(e1);}}
   else if(view==='scope'){const f=-.5,x=b.x+Math.sin(b.heading)*-f,z=b.z-Math.cos(b.heading)*-f;let hy=b.surfaced?b.heave+b.scope.height:b.scope.height;const wv=sea.height(x,z);if(b.scope.up&&hy<wv+.4&&hy>wv-.9)hy=wv+.4;   /* the head rides over the smaller waves; a big one still washes over it */camera.position.set(x,hy,z);

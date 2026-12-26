@@ -23,9 +23,10 @@ const TYPES={
   freighter:{name:'Freighter',why:'A cargo steamer of about 5,500 tons, five holds, one funnel',kind:'merchant',length:128,beam:17.4,draft:7.6,tons:5500,top:11,cruise:8,turn:380,tough:.9,burns:.6,freeboard:5.5},
   tanker:{name:'Tanker',why:'An oil tanker of about 8,200 tons, engines aft and the bridge amidships',kind:'merchant',length:146,beam:19.5,draft:8.6,tons:8200,top:12,cruise:9,turn:430,tough:1.6,burns:1,freeboard:3.6},
   corvette:{name:'Corvette',why:'A Flower-class corvette: 62.5 m, 940 tons, 16 knots, ASDIC and depth charges',kind:'escort',length:62.5,beam:10.1,draft:3.5,tons:940,top:16,cruise:12,turn:170,tough:.6,burns:.5,freeboard:4,asdic:1,charges:40,pattern:5},
+  trawler:{name:'Armed trawler',why:'A trawler taken up for war: 50 m, 750 tons, 12 knots, ASDIC, a gun and a few depth charges',kind:'escort',length:49.8,beam:8.4,draft:4,tons:750,top:12,cruise:10,turn:150,tough:.5,burns:.5,freeboard:2.6,asdic:1,charges:24,pattern:3},
   destroyer:{name:'Destroyer',why:'A fleet destroyer: 98 m, 1,350 tons, 35 knots, ASDIC and depth charges',kind:'escort',length:98.5,beam:9.8,draft:3.8,tons:1350,top:35,cruise:16,turn:290,tough:.6,burns:.4,freeboard:4.2,asdic:1,charges:30,pattern:5}};
 const NAMES=['Ashcombe','Bellmoor','Corrin Bay','Dunmere','Elverly','Farrowdale','Glenhallow','Harbury','Isleworth Star','Kestrel Moor','Larkspur','Merrion','Northcape Lass','Oakhollow','Penwith','Queensferry Rose','Ravenglass','Saltcote','Thornaby','Wexcombe'];
-const ESC_NAMES=['Bluebell Star','Campion','Heathbell','Marigold Bay','Speedwell','Teasel','Wolfsbane'],DD_NAMES=['Harrier','Vigilant','Wakeful','Swiftsure'];
+const ESC_NAMES=['Hedgewort','Fernbell','Saltmarrow','Larkwort','Brackenrose','Mosswort','Thistlecomb'],DD_NAMES=['Stormcrow','Fellstrider','Ravenmoor','Galeborn'];   /* made up: no real ship's name */
 function rng(seed){let s=(Math.imul((seed>>>0)^0x9e3779b9,0x85ebca6b)^((seed>>>0)>>>13))>>>0||3;for(let i=0;i<4;i++){s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;}return ()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
 let NEXT=1;
@@ -66,8 +67,8 @@ function convoy(o={}){const R=rng(o.seed||11),cols=o.cols||3,rows=o.rows||3,kn=o
   for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){const type=mix[(c*rows+r+Math.floor(R()*2))%mix.length],across=(c-(cols-1)/2)*900,along=-r*550,[x,z]=slot(across,along);
     const s=ship(type,{x,z,heading:base,kn,name:NAMES[ni++%NAMES.length],seed:R()*1e9});s.slot={across,along};C.ships.push(s);C.merchants.push(s);}
   const width=(cols-1)*450,len=(rows-1)*550,ST={ahead:[0,2600],port:[-width-2200,-len*.3],starboard:[width+2200,-len*.3],portbow:[-width-1600,1500],starboardbow:[width+1600,1500],astern:[0,-len-2200]};
-  let ei=0,di=0;for(const e of (o.escorts||[{type:'destroyer',station:'ahead'},{type:'corvette',station:'port'},{type:'corvette',station:'starboard'},{type:'corvette',station:'astern'}])){
-    const st=ST[e.station]||ST.ahead,[x,z]=slot(st[0],st[1]);const s=ship(e.type,{x,z,heading:base,kn,name:e.type==='destroyer'?DD_NAMES[di++%DD_NAMES.length]:ESC_NAMES[ei++%ESC_NAMES.length],seed:R()*1e9});
+  let ei=0,di=0;for(const e of (o.escorts||[{type:'destroyer',station:'ahead'},{type:'corvette',station:'port'},{type:'corvette',station:'starboard'},{type:'trawler',station:'astern'}])){
+    const st=ST[e.station]||ST.ahead,[x,z]=slot(st[0],st[1]);const s=ship(e.type,{x,z,heading:base,kn,name:e.type==='destroyer'?DD_NAMES[di++%DD_NAMES.length]:e.type==='trawler'?['Kittiwake Bay','Dunlin Ness','Greyskerry'][ei++%3]:ESC_NAMES[ei++%ESC_NAMES.length],seed:R()*1e9});
     s.slot={across:st[0],along:st[1]};s.station=e.station;s.ai={mode:'station',t:0};C.ships.push(s);C.escorts.push(s);}
   /* where a ship's place in the convoy is now: the formation keeps its shape as all turn together */
   C.place=s=>slot(s.slot.across,s.slot.along);
