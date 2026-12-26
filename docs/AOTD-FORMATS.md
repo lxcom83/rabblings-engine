@@ -143,7 +143,7 @@ u16 unless said; "checked" means against the sizes and speeds the game's own veh
 
 | Table | Rows x bytes | What a row is |
 |---|---|---|
-| `SUB.DAT` | 7 x 76 | A U-boat type, in the order of `SUBTYPE.ST#`: length and beam in centimetres (checked), the deepest it may go in centimetres (our reading), the shape's number for its outside views; the rest (speeds, tubes, torpedoes, fuel, battery) not labelled yet |
+| `SUB.DAT` | 7 x 76 | A U-boat type, in the order of `SUBTYPE.ST#`: length and beam in centimetres (checked), the deepest it may go in centimetres (our reading: the later Type VII alone goes deeper), six bytes of bow tubes and their reloads, stern tubes and their reloads, and torpedoes carried outside fore and aft (they add up to the torpedoes the preview gives each type), the shape's number; the rest (speeds, fuel, battery, guns) not labelled yet |
 | `TORPEDO.DAT` | 5 x 40 | A torpedo type: three settings of speed in knots and run in metres (the steam torpedo's three differ, the electric ones' are alike), the warhead in kilograms |
 | `LOADOUT.DAT` | 24 x 24 | Which torpedo types a boat carries in which tubes, by type and part of the war (our reading) |
 | `MERCHANT.DAT` | 11 x 34 | A merchant or tanker: class, the shape's number, tons (our reading: those credited when it is sunk), length, beam and draught in centimetres, speed in hundredths of a knot (length and speed checked) |
