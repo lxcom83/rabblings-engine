@@ -66,6 +66,7 @@ node tests/roa2.js
 node tests/flight.js
 node tests/redbaron.js
 node tests/rbcareer.js [Data folder]                    # Red Baron 3D: the pilot's career, its rules, and a career flown and saved
+node tests/xint.js                                      # X-COM Interceptor's readers on made-up files; XINT_DIR=<game folder> adds the player's own copy
 node tests/thunder.js
 node tests/quarantine.js
 node tests/films.js
