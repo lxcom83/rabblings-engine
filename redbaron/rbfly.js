@@ -26,7 +26,7 @@ const HK=.3048/13.96,heightOf=h=>h*h*HK;
    A material's picture covers the whole cell of the level that names it (level 3 for most ground, 626 m; level 4 for
    roads, rails, trenches and aerodromes; level 5 here and there), and finer cells under it show their part of it. */
 function ground(files,map,o){const R=root.RabRB||require('./rbfiles.js');const L=4,g=map.grid(L),g3=map.grid(3),cell=g.cell/UNIT,HT=map.heights;
-  const season=o.season||'s',ok=map.lists.filter(n=>files.has(n+'.dml')&&!/rails/.test(n)),base=ok.find(n=>n[0]===season)||ok[0]||'sbaron';   /* the island names a list the game does not have (multi2) */
+  const season=o.season||'s',ok=map.lists.filter(n=>files.has(n+'.dml')&&!/rails/.test(n)),base=ok.find(n=>n[0]===season)||(ok[0]&&files.has(season+ok[0].slice(1)+'.dml')?season+ok[0].slice(1):null)||ok[0]||'sbaron';   /* the maps name only the summer list (sbaron): the season's is the same name with its own letter (fbaron, wbaron) */   /* the island names a list the game does not have (multi2) */
   const list=files.has(base+'.dml')?R.materials(files.get(base+'.dml')):[];
   const W=g.n+1,H=HT?(x,y)=>HT[g.h[y*W+x]]/UNIT:(x,y)=>heightOf(g.h[y*W+x]);
   const ROT=[[0,0,1,0,1,1,0,1],[1,0,1,1,0,1,0,0],[1,1,0,1,0,0,1,0],[0,1,0,0,1,0,1,1]];   /* tl tr br bl, turned */

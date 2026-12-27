@@ -105,7 +105,7 @@ function frame(renderer,scene,camera,land,extra){const THREE=root.THREE,now=(roo
   if(sky&&S.sky){const L=ATM.light(S,THREE,scene,dt);const force=DL?(DL.night>.02||DL.height<.18?null:C.weather>=3?'overcast':undefined):undefined;
     if(force===null){SKY.hide(S);S.sky.mesh.visible=true;}else SKY.apply(S,THREE,scene,camera,dt,force);}else SKY.hide(S);
   if(C&&DAY()){if(!S.day)S.day=DAY().create(THREE);S.day.apply(scene,camera,C,{classic:!sky,low:QUALITY==='low',sheet:sky?null:X.sheet||null});}else if(S.day)S.day.clear(scene);
-  if(S.rab&&S.rab.userData.art)S.rab.userData.art.value=S.rab.userData.artReady()&&QUALITY!=='low'?1:0;   /* our ground pictures are left out on Low, for phones */
+  if(S.rab&&S.rab.userData.art)S.rab.userData.art.value=S.rab.userData.artReady()&&QUALITY!=='low'&&!(X.sim&&X.sim.ground!=='s')?1:0;   /* our ground pictures are left out on Low, for phones, and in autumn and winter (our summer grass over snow and leaves) */
   S.CAM.value.copy(camera.position);S.U.value.x+=dt*9;S.U.value.y+=dt*5;S.U.value.w+=dt;S.U.value.z=sky?.3:.2;
   const far=sky?FAR_R:scene.fog&&scene.fog.far?scene.fog.far:camera.far;land.update(camera,far);
   if(X.objects&&X.objects.userData.update)X.objects.userData.update(camera);}
