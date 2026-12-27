@@ -48,7 +48,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
   function needle(px,cx,cy,r,a,c){line(px,cx,cy,cx+Math.sin(a)*r,cy-Math.cos(a)*r,c);}
   function circle(px,cx,cy,r,c,clip){const n=Math.max(16,Math.round(r*6));for(let k=0;k<n;k++){const a=k/n*TAU,x=Math.round(cx+Math.cos(a)*r),y=Math.round(cy+Math.sin(a)*r);if(!clip||x>=clip[0]&&y>=clip[1]&&x<clip[2]&&y<clip[3])if(x>=0&&y>=0&&x<W&&y<H)px[y*W+x]=c;}}
   const CHART=[5,5,250,186];
-  function draw(name,P,ui){ui=ui||{};const B=P.world.boat,WW=P.world;let scr=SCR[name];if(Array.isArray(scr))scr=scr[clamp(ui.pan===undefined?1:ui.pan,0,2)];
+  function draw(name,P,ui){ui=ui||{};const B=P.world.boat,WW=P.world;let scr=SCR[name];if(Array.isArray(scr))scr=scr[clamp(ui.pan===undefined?2:ui.pan,0,2)];
     const S=A.scr(scr),pal=A.pal(PAL[name])||A.pal('clear')||new Uint8Array(1024),px=new Uint8Array(W*H),clear=new Uint8Array(W*H);if(S)px.set(S.px);
     const white=ink(pal,[235,235,235]),dark=ink(pal,[20,20,24]),red=ink(pal,[210,30,30]),yel=ink(pal,[240,230,60]),grn=ink(pal,[40,200,60]),ink2=ink(pal,[40,40,70]);
     if(name==='scope'||name==='uzo'){/* the glass: the screen's own black inside its rims (reading: colour 0) */
@@ -61,9 +61,15 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e)words(px,'R '+Math.round(e.range)+' m',box[0]+8,box[1]+4,yel);}}
     if(name==='camera'){/* the torpedo camera (the original's F10): the world alone */px.fill(0);clear.fill(1);}
     if(name==='bridge'){/* the open bridge (F4): the world itself, as the original shows it, with no picture over it (reading) */px.fill(0);clear.fill(1);}
-    if(name==='control'){const p=clamp(ui.pan===undefined?1:ui.pan,0,2);
-      if(p===1){/* the depth gauge (0 to 250 m round its face), the small ones: speed and the battery (reading: their places) */
-        needle(px,280,58,24,-2.4+clamp((B.depth-B.spec.draft)/250,0,1)*4.8,dark);needle(px,232,56,11,-2.4+clamp(B.kn/18,0,1)*4.8,dark);needle(px,230,88,13,-2.4+clamp(B.battery,0,1)*4.8,red);needle(px,190,58,12,B.heading,dark);}}
+    if(name==='control'){const p=clamp(ui.pan===undefined?2:ui.pan,0,2);
+      if(p===2){/* the original's F1 is CONTROL2 (matched on its screen) with the periscope's tube in front, as the original's control room has it (ours: drawn to match its picture, which
+           is in none of the game's pictures: the program draws it): two rails, the shaded tube, its cap and its collar */
+        const G=v=>ink(pal,[v,v,Math.max(0,v-8)]),rail=G(4),cap=G(28),col=G(10),sh=[56,72,96,118,140,150,146,132,118,104,92,82,72,64,58];
+        for(let y=0;y<186;y++){px[y*W+145]=rail;px[y*W+177]=rail;}
+        for(let y=19;y<176;y++)for(let x=150;x<174;x++)px[y*W+x]=G(sh[Math.min(sh.length-1,Math.floor((x-150)/24*sh.length))]+((y*7+x*3)%5===0?6:0));
+        for(let y=0;y<19;y++)for(let x=148;x<176;x++)px[y*W+x]=y>15?G(48):cap;for(let y=176;y<186;y++)for(let x=146;x<177;x++)px[y*W+x]=col;
+        /* the depth gauge (0 to 250 m round its face), the small ones: speed and the battery (reading: their places) */
+        needle(px,285,55,22,-2.4+clamp((B.depth-B.spec.draft)/250,0,1)*4.8,dark);needle(px,230,66,9,-2.4+clamp(B.kn/18,0,1)*4.8,dark);needle(px,232,87,8,-2.4+clamp(B.battery,0,1)*2.4,dark);needle(px,195,86,11,B.heading,dark);}}
     if(name==='chart')chart(px,pal,P,ui,{white,dark,red,yel,grn,ink2});
     if(name==='torpedo')tubes(px,pal,P,ui,{white,dark,red,yel,grn,ink2});
     if(name==='damage'){const L=P.damage.parts.filter(p=>p.damage>0).sort((a,b)=>b.damage-a.damage),sev=[misc[25]||'MINOR',misc[26]||'MODERATE',misc[27]||'SERIOUS',misc[28]||'CRITICAL'];
@@ -124,7 +130,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
     if(name==='chart'){if(x>=258&&x<278&&y<24)return {ui:{chartZoom:Math.max(0,(ui.chartZoom===undefined?4:ui.chartZoom)-1)}};if(x>=280&&x<302&&y<24)return {ui:{chartZoom:Math.min(6,(ui.chartZoom===undefined?4:ui.chartZoom)+1)}};
       const [x0,y0,x1,y1]=CHART;if(x>x0&&x<x1&&y>y0&&y<y1)return {order:'course',value:(Math.atan2(x-((x0+x1)>>1),-(y-((y0+y1)>>1)))+TAU)%TAU};}
     if(name==='torpedo'){if(y>=108&&y<182){if(x>=80&&x<155)return {torp:0};if(x>=158&&x<232)return {torp:1};}}
-    if(name==='control'){if(x<24)return {ui:{pan:Math.max(0,(ui.pan===undefined?1:ui.pan)-1)}};if(x>W-24)return {ui:{pan:Math.min(2,(ui.pan===undefined?1:ui.pan)+1)}};}
+    if(name==='control'){if(x<24)return {ui:{pan:Math.max(0,(ui.pan===undefined?2:ui.pan)-1)}};if(x>W-24)return {ui:{pan:Math.min(2,(ui.pan===undefined?2:ui.pan)+1)}};}
     return null;}
   return {draw,hit,STATIONS,TABS,MENUS};}
 const api={create,STATIONS};

@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),T
 const KEEP=RabOptions.store('aotd');const keep={get:k=>KEEP.get(k,null),set:(k,v)=>KEEP.set(k,v)};
 let SND=null,FILES=null,A=null,AS=null,G=null,RU=null,ROOMS=null,P=null,ST=null,V=null,VOL=null,WORDS=null,LW=null,MODS=[],CHARTPX=null,mode='load',paused=false;
 const HOW=RabOptions.game('aotd',[{k:'look',name:'Sea',c:'Original',r:'Rabblings',why:'The sea, sky and ships: the game\'s own flat sea and shapes, or our waves, sky and Sea models where we have them.',start:'r'}],()=>{if(V)V.setLook(HOW.get('look'),seaPal());});
-const ui={station:'control',look:0,zoom:1.5,pan:1,chartZoom:2,menu:-1,status:false,toast:'',toastT:0};
+const ui={station:'control',look:0,zoom:1.5,pan:2,chartZoom:2,menu:-1,status:false,toast:'',toastT:0};
 const scr=$('scr'),ctx=scr.getContext('2d'),img=ctx.createImageData(320,200),view=$('view');
 /* ---------- the picture fitted to the screen at 4:3, the original's tall pixels */
 function fit(){const w=innerWidth,h=innerHeight,k=Math.min(w/320,h/240),W=Math.floor(320*k),H=Math.floor(240*k),x=(w-W)>>1,y=(h-H)>>1;
