@@ -54,9 +54,9 @@ function goSea(m){try{P=RabAotdSea.create({G,mission:m,rules:RU,realism:m.realis
   keysPad();}
 function notes(P){const M=P.mission,c=M.career,B=P.world.boat,D=RabAotdCareer.date(c?c.day+P.day:(M.day||14805)+P.day),N=ROOMS&&ROOMS.names;
   const tons=P.sinkings.reduce((a,s)=>a+(s.kind==='merchant'?s.tons:0),0),lines=[[D.d+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][D.m-1]+' '+String(D.y).slice(2),'']];
-  lines.push(['U-'+(c?c.number:64)+' '+(N?N.typeName(P.type):''),c&&N?'Port: '+N.baseName(c.base):'']);lines.push(['Deck gun: '+(P.gun.rounds===Infinity?'-':P.gun.rounds)+' rounds','']);lines.push(['Patrol quadrant: '+((M.orders&&M.orders.grid)||M.grid||''),'']);
-  lines.push(['','']);lines.push(['SHIPS SUNK','TONNAGE']);if(!P.sinkings.length)lines.push(['  none','']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
-  lines.push(['TONNAGE THIS PATROL',String(tons)]);lines.push(['CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
+  const mw=LW.misc;lines[0]=['',lines[0][0]];lines.push(['U-'+(c?c.number:64)+' '+(N?N.typeName(P.type):''),c&&N?(mw[112]||'Port')+': '+N.baseName(c.base):'']);lines.push([(mw[115]||'Deck gun')+': '+(P.gun.rounds===Infinity?'-':P.gun.rounds)+' '+(mw[113]||'rounds'),'']);lines.push([(mw[117]||'Patrol quadrant')+': '+((M.orders&&M.orders.grid)||M.grid||''),'']);
+  lines.push(['','']);lines.push([mw[119]||'SHIPS SUNK',mw[120]||'TONNAGE']);if(!P.sinkings.length)lines.push(['  -','']);for(const s of P.sinkings.slice(-5))lines.push(['  '+s.name,String(s.tons)]);
+  lines.push([mw[121]||'TONNAGE THIS PATROL',String(tons)]);lines.push([mw[122]||'CAREER TONNAGE',String((c?c.tons:0)+tons)]);return lines;}
 function toast(t){ui.toast=t;ui.toastT=performance.now()+3500;}
 let lastLog=0;
 function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));
