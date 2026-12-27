@@ -57,3 +57,12 @@ On-screen movement for every game that goes by squares: walk, turn a quarter, si
 - The spare keys are the game's: `spare: [{id: 'run', word: 'Run', icon: 'actions/move'}, null]`, and `pad.spare([...])` at any time, so that a fight can put something else there. Left empty they are blank and do nothing.
 - Real buttons, never under 48 pixels, that light when pressed and repeat while held. Call `pad.release()` when a menu opens, so nothing stays held.
 - `node tests/turnpad.js` tries both forms.
+
+## The Rules download on the loading screen
+
+A game with a ruleset gives `RabLoad.create` its folders under `rulesets/` (`rules: ['doom']`, or several, as Xeen's
+`['xeen', 'xeen-swords']`). The loading screen then shows a **Rules** button at the top, with a hover popup saying what
+it is; it downloads the game's ruleset as one zip (`<game>-rules.zip`), made in the page by `RabZip.make`
+(`import/zip.js`). Only the files `rulesets/index.json` lists are fetched: our own YAML and READMEs, never anything of a
+game's. After adding or removing a ruleset file, run `node tools/rulesets_index.js` (`tests/shared.js` fails until the
+list is current). `tests/rules_page.py` checks the button and the zip on every game's page.
