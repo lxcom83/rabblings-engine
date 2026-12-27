@@ -12,7 +12,7 @@
 const TAU=Math.PI*2;
 const GLB={viic:'uboat-type-viic',ixc:'uboat-type-ixc',freighter:'ship-freighter',troopship:'ship-freighter',tanker:'ship-tanker',corvette:'ship-corvette-flower',sloop:'ship-corvette-flower',destroyer:'ship-destroyer',frigate:'ship-destroyer','patrol boat':'ship-trawler-armed'};
 function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAotdModel;
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);if('outputEncoding' in renderer&&THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;   /* the shapes' colours are linear (aotdmodel.js), shown as the palette's own */
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,1.6,.5,40000);
   const amb=new THREE.AmbientLight(0xffffff,.55),sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(.4,1,.3);scene.add(amb,sun);
   let rab=!!o.rabblings,pal=o.pal,sea=null,flat=null,sky=null;const models=new Map(),cache=new Map(),glb=new Map();
@@ -21,12 +21,13 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
      palette is in use by their place in it (reading: the same places hold the sky and sea in every weather) */
   function near(p,rgb){let best=0,bd=1e9;for(let i=0;i<256;i++){const d=(p[i*4]-rgb[0])**2+(p[i*4+1]-rgb[1])**2+(p[i*4+2]-rgb[2])**2;if(d<bd){bd=d;best=i;}}return best;}
   const clearPal=o.clearPal||pal;const SKY=clearPal?near(clearPal,[73,166,215]):0,SEA_FAR=clearPal?near(clearPal,[32,109,130]):0,SEA_NEAR=clearPal?near(clearPal,[24,93,117]):0;
-  const pc=i=>pal?col(pal[i*4],pal[i*4+1],pal[i*4+2]):col(80,120,150);
+  const raw=i=>pal?col(pal[i*4],pal[i*4+1],pal[i*4+2]):col(80,120,150);   /* the background is not encoded by the renderer: kept as it is */
+  const pc=i=>{const c=pal?col(pal[i*4],pal[i*4+1],pal[i*4+2]):col(80,120,150);return c.convertSRGBToLinear?c.convertSRGBToLinear():c;};   /* the palette is sRGB; the renderer works in linear */
   function look(){if(sea){sea.dispose();sea=null;}if(flat){scene.remove(flat);flat=null;}if(sky&&sky.dispose){sky.dispose();}sky=null;
     for(const m of models.values())scene.remove(m.g);models.clear();
     if(rab&&root.RabOcean){sea=root.RabOcean.create(THREE,scene,{quality:'low'});scene.background=col(150,180,205);scene.fog=new THREE.Fog(0xa8b8c4,2000,30000);
       if(root.RabSky)try{const grp=new THREE.Group();scene.add(grp);sky=root.RabSky.create({scene:grp,THREE},{hour:12,clouds:.3,seed:7});}catch(e){sky=null;}}
-    else{scene.background=pc(SKY);scene.fog=new THREE.Fog(pc(SEA_FAR),800,18000);
+    else{scene.background=raw(SKY);scene.fog=new THREE.Fog(pc(SEA_FAR),800,18000);
       const g=new THREE.PlaneGeometry(80000,80000);g.rotateX(-Math.PI/2);flat=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:pc(SEA_NEAR),fog:true}));scene.add(flat);}}
   look();
   function shapeModel(n){const name=(G.shapes[n]||'')+'.dts';if(cache.has(name))return cache.get(name).clone();let g=null;
@@ -56,15 +57,15 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     for(const e of W.events){if(e._v)continue;e._v=1;if(/^(hit|depthcharge|gun|shell hit|dud)$/.test(e.type)){const m=new THREE.Mesh(splashGeo,splashMat);m.position.set(e.x,0,e.z);m.userData={t0:t,big:e.type==='hit'?3:e.type==='depthcharge'?2:e.type==='gun'?.6:1};scene.add(m);splashes.push(m);}}
     for(let i=splashes.length-1;i>=0;i--){const m=splashes[i],a=t-m.userData.t0;if(a>8||a<0){scene.remove(m);splashes.splice(i,1);continue;}const h=Math.sin(Math.min(1,a/4)*Math.PI)*12*m.userData.big;m.scale.set(m.userData.big,Math.max(.01,h),m.userData.big);m.position.y=h/2;}
     /* the eye */
-    const head=B.heading+(cam.look||0);let eyeY=5.5-(B.depth-B.spec.draft),fov=55;
+    const head=B.heading+(cam.look||0);let eyeY=(cam.mode==='bridge'?8.5:5.5)-(B.depth-B.spec.draft),fov=55;   /* the bridge: above the tower's rim (ours) */
     if(cam.mode==='scope'){eyeY=B.scope.up?Math.max(.4,B.scope.height):-2;fov=cam.zoom>3?7:28;}else if(cam.mode==='uzo'){fov=7.5;}
     if(cam.mode==='outside'){const d=B.spec.length*1.4;camera.position.set(B.x-Math.sin(head)*d,18,B.z+Math.cos(head)*d);camera.lookAt(B.x,0,B.z);}
-    else{camera.position.set(B.x+Math.sin(B.heading)*(-2),eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*(-2));camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
+    else{camera.position.set(B.x+Math.sin(B.heading)*(cam.mode==='bridge'?4:-2),eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*(cam.mode==='bridge'?4:-2));camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
     camera.fov=fov;camera.updateProjectionMatrix();
     if(sea){sea.update(camera,t,1/30,{sun:[.4,.8,.3],light:P.light?P.light:1});}
     if(flat){flat.position.set(camera.position.x,0,camera.position.z);}
     const L=W.light?W.light():1,dim=Math.max(.08,L);amb.intensity=.55*dim;sun.intensity=.8*dim;
-    if(!rab){scene.background=pc(SKY).multiplyScalar(Math.max(.05,L));scene.fog.color=pc(SEA_FAR).multiplyScalar(Math.max(.05,L));if(flat)flat.material.color=pc(SEA_NEAR).multiplyScalar(Math.max(.05,L));}
+    if(!rab){scene.background=raw(SKY).multiplyScalar(Math.max(.05,L));scene.fog.color=pc(SEA_FAR).multiplyScalar(Math.max(.05,L));if(flat)flat.material.color=pc(SEA_NEAR).multiplyScalar(Math.max(.05,L));}
     renderer.render(scene,camera);}
   return {frame,renderer,scene,camera,resize(w,h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();},
     setLook(r,p){rab=!!r;if(p)pal=p;cache.clear();look();},get rabblings(){return rab;}};}
