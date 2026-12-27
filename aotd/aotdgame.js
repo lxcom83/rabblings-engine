@@ -35,7 +35,7 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
      settings of (u16 knots, u16 metres, u16 0) at 18, u16 warhead (kg) at 36, u16 at 38 (reading: the arming run, m) */
   const TN=rules.torpedo_names||['T I','T II','T III','T IV','T V'];
   G.torpedoes=need('torpedo.dat').map((r,i)=>({id:'t'+(i+1),name:TN[i]||('T '+(i+1)),settings:[0,1,2].map(k=>({kn:U16(r,18+k*6),range:U16(r,20+k*6)})).filter((s,k,a)=>s.kn>0&&a.findIndex(q=>q.kn===s.kn&&q.range===s.range)===k).sort((a,b)=>a.kn-b.kn),
-    wake:U16(r,16)===0,warhead:U16(r,36),arm:U16(r,38)||300,electric:U16(r,16)!==0}));
+    wake:U16(r,16)===0,warhead:U16(r,36),arm:U16(r,38)||300,electric:U16(r,16)!==0,from:U16(r,10)}));   /* byte 10: the first part of the war it is issued in (game: SUBSIM.EXE 0x1D4B7) */
   /* ---- speeds: DSPEEDS (diesels), ESPEEDS (motors), SSPEEDS (the snorkel), 66 bytes a type: eleven orders of (i16 speed in
      hundredths of a knot, i16 fuel, i16 battery: the battery's change for that order (reading)) */
   const sp=n=>need(n).map(r=>{const o=[];for(let k=0;k<11;k++)o.push({kn:I16(r,k*6)/100,fuel:I16(r,k*6+2),battery:I16(r,k*6+4)});return o;});
