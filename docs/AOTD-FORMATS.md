@@ -324,8 +324,31 @@ The throw is the menus' own (0x43BE8).
   into the tables at +0xA55 (0x2A8CC); its use was not found. **DETECT.DAT** (26 u16: 32767 six times, then
   1 - k(k+1)/400 of it) and **EYBALL.DAT** (21 pairs rising evenly to 255) are not named in either program: likely left over.
 - The sounds' table (0x79830, 20 bytes a sound: u32 kind, 16 the name): 0 TORP3 to 106 7GE; 8 SONAROUT, 9 SONARRET.
+  0x419DC plays a sound by its number (its own numbering, not this table's order; a debug line "going to play sound %d").
+- **The clock** ([0x990D3], u32): 32768 a minute (reading: the ping count at 0x16E50 takes (elapsed x 60) >> 15 as
+  seconds and pings once in 5; a skip of 0x1E0000 is an hour).
+- **The escorts' ASDIC** (0x16774, from the sweep at 0x16AF1): every 5 s (0x16E50) a ping, its beam stepped about the
+  escort's aim (+0x20A) by 0, +5, -5 degrees (0x38E); the boat must be deeper than 4.5 m (-450), at no more than 25 degrees
+  down (0x11C7), not astern within 15 degrees on a throw of one in two (0xB9F8: 0x7555 to 0x8AAA), within 4 degrees of the
+  beam (0x2D8); then the reach (0x36D2C): A = 22727 + 227273 x sin(angle down), E = A + (250000 - A) x sin(aspect),
+  reach = 22727 + (E - 22727) x (1024 - [0x990C0] / 2) / 1024 (the weather), times (1 - stir) for the escort and for the
+  boat (0x38D98: up to ten explosions kept at 0x996C8, each stirring the water within 250000 for 0x20000 of the clock,
+  fading with both). Lengths in centimetres (reading: 2,500 m beam-on). On a contact the escort's state takes event 7.
+- **The escorts' hydrophones** (0x16F20, from 0x16FD4): a boat deeper than 7.5 m (-750); reach = T[(speed + 16) >> 5] -
+  T[(400 + depth) / 800] from the 32 figures at 0x73134 (speed in cm/s, depth in cm: reading), times the stirring; the
+  player's boat's speed is raised by [0x90330] / 1024 of itself first (0xBFD4: not read). A gate before it ([boat+0x1B3]
+  against its type's +0xE) not read.
+- **The escorts' states** (names in the program: QUIET, DIRECTED_SEARCH, SONAR_SEARCH, SURFACE_ATTACK,
+  DEPTH_CHARGE_ATTACK, CHASE_HFDF, BOX_SEARCH, SLAVE, SINKING, INVALID_TRANSITION, CHASE_RADAR_CONTACT) and behaviours
+  (SENTRY_WALK, RANDOM_WALK, RETURN_TO_STATION, TOKEN_, THOROUGH_ and SERIOUS_DEPTH_CHARGE, PLASTER_ATTACK,
+  CREEPING_ATTACK, RAM_SUBMARINE, CIRCLE_CONTACT, RENDEZVOUS, RENDEZVOUS_ABREAST, ON_STATION). 0x14BD0 (escort, event):
+  the new state is the u32 at 0x72C50 + state x 64 + event x 4 (11 states by 16 events), then a jump by the event
+  (0x72F3C). Read from it: event 7 (an ASDIC contact) puts every searching state into SONAR_SEARCH; event 11 into
+  DEPTH_CHARGE_ATTACK; event 2 into SURFACE_ATTACK; event 13 into BOX_SEARCH; event 12 back to QUIET; event 8 into
+  DIRECTED_SEARCH; event 15 into CHASE_RADAR_CONTACT; event 14 into SLAVE (another escort's lead). What raises each other
+  event, and how each behaviour drops its charges, not read yet.
 
-Not read yet: the escorts' ASDIC, hydrophones and radar, their hunt and patterns, depth charges' damage and depth setting
+Not read yet: the escorts' radar, the events that move their states, the behaviours' depth-charge patterns, aircraft attacks, depth charges' damage and depth setting
 (the manual's 150 m early is used meanwhile), the firing computer's errors, which kinds of ship are which in the shell's
 rule, and the clock's unit.
 

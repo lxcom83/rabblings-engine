@@ -70,6 +70,14 @@ at sea in motion (ships, escorts, aircraft), and the sound.
   plays her going down.
 - **The deck gun's aim** (game, 0x1311C): the Combat Level's error on the gun's elevation and bearing, and its own damage's;
   over 90 damage it cannot fire. Ours: the elevation's error turned into metres, the crew's spread, the shell's fall.
+- **The escorts' ASDIC** (game, SUBSIM.EXE 0x16774, 0x36D2C): a ping each 5 s, a beam 4 degrees each side; 2,500 m on a
+  boat beam-on down to about 230 m end-on near the surface (more the steeper she lies below), nothing steeper than 25
+  degrees or shallower than 4.5 m, half the pings lost astern, cut by the weather and by water stirred by charges for 4
+  minutes within 2,500 m. Ours: how far each side of the bow an escort sweeps with no contact (80 degrees) and the chance
+  a ping aimed at a held contact finds her (0.9); escorts deaf above 12 to 20 knots.
+- **The escorts' hydrophones** (game, 0x16F20): a boat deeper than 7.5 m, heard by the program's own table of reach by
+  her speed, less its figure for her depth: a boat at 2 knots, or below about 200 m, is not heard at all. The manual's
+  merchants' masking and the listener's own speed stay on top of it (documented; ours).
 - **The lookouts** (game, 0xD1E0): the boat sees farther on the easier Combat Levels, Easy a third farther than Expert.
 
 ## What is ours, and why
@@ -101,7 +109,7 @@ are marked so in rulesets/aotd/sea.yaml.
 | Depth charges early in the war set no deeper than about 150 m; deeper later [M1] | 150 documented, not yet found in the program; 250 from period 5 ours | sea.yaml depth_charges |
 | Keys as listed above [M1, M2] | documented; the program's key table not followed | aotd/aotdmain.js |
 | Vulnerable Boat off makes the boat invulnerable [M1] | documented; the realism bit (0x40) is the program's | aotd/aotdsea.js |
-| ASDIC hears an end-on boat less well; a third speed is quieter; merchants' noise masks the boat; hydrophones poor below 200 m; silent running about 2 knots [M1] | documented, not yet found in the program; applied: 200 m and 2 kn as the manual says, the shares (0.4 end-on, 0.6 at a third, 0.35 masked within 1500 m, 0.5 deep, 0.5 silent) ours | sea.yaml detection, sea/escort.js |
+| ASDIC hears an end-on boat less well; a third speed is quieter; merchants' noise masks the boat; hydrophones poor below 200 m; silent running about 2 knots [M1] | the ASDIC and the hydrophones now the program's (above), which bear the manual out; still documented only: the masking and silent running's 2 knots; applied before: 200 m and 2 kn as the manual says, the shares (0.4 end-on, 0.6 at a third, 0.35 masked within 1500 m, 0.5 deep, 0.5 silent) ours | sea.yaml detection, sea/escort.js |
 | Combat Level changes visibility, accuracy of the TDC, damage, radar detection and the chart's detail; the TDC gets better with the crew's experience [M1, M2] | documented; found in the program since: the dud cut, the deck gun's aim, the torpedo's and shell's harm and the lookouts' reach (game); the rest applied with our figures (how far the boat is seen, radar's reach, the damage to the boat, the TDC's errors, the chart: Easy and Medium the whole convoy, Hard its merchants, Expert what is seen or heard; green, veteran, elite crews' TDC) | sea.yaml combat_level, crew_tdc |
 | Escorts' and aircraft's radar from the fourth part of the war | ours (the manual names radar; RADAR.DAT is loaded but its use was not found) | sea.yaml detection.radar_* |
 | The deck gun is poorer under time compression (README, the release notes) | documented, not yet found in the program | aotd/aotdsea.js |
