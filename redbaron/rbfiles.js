@@ -6,6 +6,11 @@
      RabRB.lzh(src, outLen)          -> Uint8Array   the LZHUF compression of Okumura and Yoshizaki, as Dynamix used it
                                        (it lives in dynamix/files.js, RabDyn, with the other Dynamix games' packing)
      RabRB.layers(vols)              -> the same three calls over several archives, the later ones winning (3dpatch over rb)
+     RabRB.loose(map)                the loose files that replace archived ones (Map of lower-case name -> bytes), or null:
+                                       as the program does, a loose file of an archived file's name is read in its place,
+                                       from every archive opened (rb, lowres, 3dpatch, rbshell). A mod's files arrive so.
+     RabRB.volHead(bytes) -> n       how many bytes from the start of an archive hold its index (read only those for names)
+     RabRB.volNames(bytes)           -> [names]   the names in an archive's index, from those first bytes alone
      RabRB.palette(bytes)            -> Uint8Array(1024) RGBA   a PPAL palette (.pal) or a RIFF PAL
      RabRB.bitmap(bytes)             -> {w, h, px: Uint8Array of palette indexes}   a PBMP picture or a Windows 8-bit BMP
      RabRB.materials(bytes)          -> [{kind: 'colour'|'bitmap'|'none', index, rgb, file, flags}]   a .dml material list
@@ -29,6 +34,18 @@ const D=root.RabDyn||require('../dynamix/files.js');   /* the packing, and the b
 const {U32,I32,U16,tag,F32,asBytes,lzh}=D;
 
 /* ---------- VOL ---------- */
+let LOOSE=null;
+function loose(map){LOOSE=map&&map.size?map:null;return LOOSE?LOOSE.size:0;}
+function volHead(bytes){const b=asBytes(bytes);if(b.length<8||tag(b,0)!=='VOL ')throw new Error('This is not a Red Baron archive (it does not begin with VOL).');return 8+(U32(b,4)&0x7fffffff);}
+function volNames(bytes){const b=asBytes(bytes);if(tag(b,0)!=='VOL ')throw new Error('This is not a Red Baron archive (it does not begin with VOL).');
+  let p=8,names=null;const out=[];
+  while(p+8<=b.length){const t=tag(b,p),sz=U32(b,p+4)&0x7fffffff;
+    if(t==='vols'){const used=U32(b,p+8);names=b.subarray(p+12,p+12+used);}
+    else if(t==='voli'){if(!names)break;for(let q=p+8;q+14<=Math.min(b.length,p+8+sz);q+=14){const no=U32(b,q),off=U32(b,q+4),size=U32(b,q+8);if(no>=names.length||!off&&!size)continue;
+        let e=no;while(e<names.length&&names[e])e++;out.push(String.fromCharCode(...names.subarray(no,e)).toLowerCase());}break;}
+    else if(t!=='volh')break;
+    p+=8+sz;}
+  return out;}
 function vol(bytes){const b=asBytes(bytes);if(tag(b,0)!=='VOL ')throw new Error('This is not a Red Baron archive (it does not begin with VOL).');
   let p=8,names=null;const E=new Map();
   while(p+8<=b.length){const t=tag(b,p),sz=U32(b,p+4)&0x7fffffff;
@@ -42,7 +59,7 @@ function vol(bytes){const b=asBytes(bytes);if(tag(b,0)!=='VOL ')throw new Error(
     p+=8+sz;}
   const cache=new Map();
   return {names:()=>[...E.keys()],has:n=>E.has(String(n).toLowerCase()),
-    get(n){n=String(n).toLowerCase();const e=E.get(n);if(!e)return null;if(cache.has(n))return cache.get(n);
+    get(n){n=String(n).toLowerCase();const e=E.get(n);if(!e)return null;if(LOOSE&&LOOSE.has(n))return LOOSE.get(n);if(cache.has(n))return cache.get(n);
       let out;if(e.comp===0)out=b.subarray(e.off,e.off+e.size);else if(e.comp===3)out=lzh(b.subarray(e.off,e.off+e.packed),e.size);else throw new Error(n+' is packed in a way this reader does not know ('+e.comp+').');   /* Dynamix's packing numbers (RabDyn.unpack): only none and LZHUF are in Red Baron 3D's archives */
       if(out.length<50000)cache.set(n,out);return out;},
     info:n=>E.get(String(n).toLowerCase())||null};}
@@ -122,6 +139,6 @@ function landmarks(bytes){return table(bytes).map(r=>({id:U32(r,0),kind:LANDMARK
 function layout(bytes){return table(bytes).filter(r=>r.length>=19).map(r=>({cls:r[0],no:r[1],x:F32(r,3),y:F32(r,7),z:F32(r,11),heading:F32(r,15)}));}
 const PARTS={fus:0,uwt:1,uwb:2,mwt:3,mwb:4,lwt:5,lwb:6,rud:7,wel:8,elt:9,elb:10};
 
-const api={vol,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};
+const api={vol,loose,volHead,volNames,lzh,layers,palette,bitmap,materials,shape,planeNames,landmarks,layout,table,PARTS};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRB=api;
 })(typeof window!=='undefined'?window:globalThis);

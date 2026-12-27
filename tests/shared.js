@@ -72,6 +72,15 @@ await ok('load and apply mods',async()=>{const R=await M.load([
   assert.match(R.report.join('\n'),/broken\.yaml could not be read/);assert.match(R.report.join('\n'),/leaves the mod/);
   const A=M.apply({'monsters.yaml':{monsters:[{id:'rat',hp:3,dmg:1}]}},R.mods);assert.deepStrictEqual(A.rules['monsters.yaml'].monsters[0],{id:'rat',hp:20,dmg:4});
   assert.ok(M.resource(R.mods,'art/RAT.png'));assert.strictEqual(M.resource(R.mods,'art/none.png'),null);});
+await ok('loose mod files: put in a folder of their own and read like a folder or zip',async()=>{const L=require('../ui/loadscreen.js');
+  assert.strictEqual(L.modPath('TANK.DTS'),M.loosePath('TANK.DTS'));assert.strictEqual(L.modPath('tank/Data/TANK.DTS'),'MODS/tank/Data/TANK.DTS');assert.strictEqual(L.modPath('x/MODS/a~1/b.yaml'),'MODS/a~1/b.yaml');
+  const R=await M.load([src(L.modPath('TANK.DTS'),'shape'),src(L.modPath('tank.dml'),'mat'),src(L.modPath('career.yaml'),'version: 9\n')],{files:['career.yaml']});
+  assert.strictEqual(R.mods.length,1);assert.strictEqual(R.mods[0].name,M.LOOSE);assert.ok(M.resource(R.mods,'tank.dts')&&M.resource(R.mods,'TANK.DML'));
+  assert.strictEqual(R.mods[0].yaml['career.yaml'].version,9);assert.match(R.report.join('\n'),/Loose files were read/);assert.doesNotMatch(R.report.join('\n'),/no metadata/);
+  const Z2=await M.load([src('MODS/stray.dts','x'),src('MODS/a~1/ok.dts','y')],{});assert.strictEqual(Z2.mods.length,1);assert.match(Z2.report.join('\n'),/stray\.dts was left out: it sits straight in MODS/);});
+await ok('mod sizes are goals: a file or mod over one still loads, and the report says by how much',async()=>{const big={path:'MODS/big~1/LOWRES.VOL',size:(64<<20)+(3<<20),read:async()=>new Uint8Array(1)};
+  const R=await M.load([big,src('MODS/big~1/metadata.yaml','id: big\nname: Big\nversion: 1\n')],{});assert.ok(M.resource(R.mods,'lowres.vol'));assert.match(R.report.join('\n'),/3\.0 MB over the 64 MB/);
+  const many=[...Array(9)].map((_,i)=>({path:'MODS/huge/f'+i+'.vol',size:60<<20,read:async()=>new Uint8Array(1)}));const H=await M.load(many,{});assert.strictEqual(H.mods[0].resources.size,9);assert.match(H.report.join('\n'),/huge is 28 MB over the 512 MB/);});
 await ok('old MOD folder read as one mod',async()=>{const R=await M.load([src('Game/MOD/items.yaml','items: []\n')],{});assert.strictEqual(R.mods[0].name,'MOD');assert.match(R.report.join(),/older MOD folder/);});
 
 function zip(entries){const parts=[],cd=[];let off=0;

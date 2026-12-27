@@ -6,6 +6,21 @@ const fs=require('fs'),path=require('path'),R=require('../redbaron/rbfiles.js'),
 let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
 /* LZHUF on a stream we make ourselves: a run that the matches must copy, decoded by the same rules */
 {const out=R.lzh(new Uint8Array(64),40);check(out.length===40,'LZHUF gives the length asked for');}
+/* loose files over an archive (RabRB.loose): a made-up archive of two files, one of them replaced by a loose copy, as the
+   program reads a loose file before the archive's; the index read from the archive's first bytes alone (volHead, volNames) */
+{const mk=files=>{const names=Buffer.concat(files.map(([n])=>Buffer.from(n+'\0'))),vols=Buffer.alloc(12+names.length),idx=Buffer.alloc(8+14*files.length);
+   vols.write('vols',0);vols.writeUInt32LE(((4+names.length)|0x80000000)>>>0,4);vols.writeUInt32LE(names.length,8);names.copy(vols,12);
+   idx.write('voli',0);idx.writeUInt32LE(((14*files.length)|0x80000000)>>>0,4);const head=Buffer.alloc(16);head.write('VOL ',0);head.write('volh',8);
+   let at=16+vols.length+idx.length,no=0;const blocks=[];files.forEach(([n,d],i)=>{const q=8+14*i;idx.writeUInt32LE(no,q);idx.writeUInt32LE(at,q+4);idx.writeUInt32LE(d.length,q+8);idx[q+12]=0;idx[q+13]=1;no+=n.length+1;
+     const b=Buffer.alloc(8+d.length);b.write('VBLK',0);b.writeUInt32LE((d.length|0x80000000)>>>0,4);Buffer.from(d).copy(b,8);blocks.push(b);at+=b.length;});
+   head.writeUInt32LE(((8+vols.length+idx.length)|0x80000000)>>>0,4);return new Uint8Array(Buffer.concat([head,vols,idx,...blocks]));};
+ const v=R.vol(mk([['one.dat','AAAA'],['two.dts','BBBB']])),L=R.layers([v]);
+ check(String.fromCharCode(...L.get('two.dts'))==='BBBB','a made-up archive reads');
+ R.loose(new Map([['two.dts',new Uint8Array([67,67])],['three.dml',new Uint8Array([68])]]));
+ check(String.fromCharCode(...L.get('TWO.DTS'))==='CC'&&String.fromCharCode(...v.get('one.dat'))==='AAAA','a loose file of an archived file\'s name is read in its place; the rest come from the archive');
+ check(!L.has('three.dml')&&L.get('three.dml')===null,'a loose file the archive does not hold is not taken into it');
+ R.loose(null);check(String.fromCharCode(...L.get('two.dts'))==='BBBB','with the loose files taken away the archive\'s own is read again');
+ const b=mk([['one.dat','AAAA'],['two.dts','BBBB']]),h=R.volHead(b.subarray(0,16));check(h<b.length&&R.volNames(b.subarray(0,h)).join()==='one.dat,two.dts','an archive\'s names from its first bytes alone');}
 /* the flight, with made-up figures */
 {const p=F.plane({top:110,cruise:90,climb:1000});p.pos=new THREE.Vector3(0,1000,0);p.quat=new THREE.Quaternion();p.speed=40;
  for(let i=0;i<60*60;i++)p.step(1/60,{pitch:0,roll:0,yaw:0,throttle:1},()=>0);
@@ -152,6 +167,8 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
  if(p3)check(p3.has('03008f00.dts')&&R.shape(p3.get('03008f00.dts')).meshes.length>0,'the 3Dfx archive\'s cockpit shapes read');
  /* the shell: its pictures, the films in Data/Video and the music in Shellsnd (redbaron/rbshell.js, lib/fli.js, lib/avi.js) */
  if(fs.existsSync(path.join(dir,'rbshell.vol'))){const sh=R.vol(D('rbshell.vol')),pl=Sh.pictures(sh.get('rmmain.pba'));
+  {const b=D('rbshell.vol'),h=R.volHead(b.subarray(0,16));check(h<200000&&R.volNames(b.subarray(0,h)).length===sh.names().length,'the shell archive\'s names from its index alone ('+h+' bytes)');
+   R.loose(new Map([['click.wav',new Uint8Array([1,2,3])]]));check(sh.get('click.wav').length===3,'a loose CLICK.WAV (as a mod drops in Data/Simpatch) is read in the shell archive\'s place');R.loose(null);check(sh.get('click.wav').length>3,'and the archive\'s own again without it');}
   check(pl.length===15&&pl[0].w===312&&pl.slice(1).every(q=>q.w===156&&q.h===38),'the main menu\'s plates (rmmain.pba): a heading and fourteen buttons');
   check(['title.bmp','rmmain.bmp'].every(n=>{const b=R.bitmap(sh.get(n));return b.w===640&&b.h===480;})&&R.palette(sh.get('title.pal'))&&R.palette(sh.get('rmmain.pal')),'the title and the main room, 640 by 480, with their palettes');}
  const vid=path.join(dir,'Video');if(fs.existsSync(vid)){const list=fs.readdirSync(vid);let films=0,good=0,frames=0;

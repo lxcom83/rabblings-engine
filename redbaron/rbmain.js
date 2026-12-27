@@ -10,6 +10,19 @@ const keep={get(k,d){try{return localStorage.getItem('rb3d.'+k)||d;}catch(e){ret
 const SKILL={novice:.15,veteran:.5,ace:.9};
 /* named from their own landmarks: map 0 holds Chalons, Epernay and Chateau Thierry; map 2 Toul and Bar le Duc */
 const MAPS=[['BARON0.TED','The Marne'],['BARON1.TED','Flanders'],['BARON2.TED','Verdun'],['BARON3.TED','Alsace'],['BARON4.TED','The island']];
+/* the loose files that replace archived ones: the program looks for a file loose (in Data, Data/Simpatch, Data/Shellpat,
+   Data/3dpatch) before it opens the archives, so a patch or mod drops its own copies there. The same here: every file
+   chosen in either step whose name is in one of the archives is read in that archive's file's place (RabRB.loose). The
+   multiplayer server's own copies (Server/, Multi/) are not the game's search path and are left out. */
+const STOCK_LOOSE=['OBJDAT.DAT'];   /* the one archived file the game's own install also keeps loose (the patch's copy): not a mod's */
+async function looseOver(got,fromMods){RabRB.loose(null);const names=new Set(FILES.names());
+  const sh=BY.get('RBSHELL.VOL');if(sh)try{const h=RabRB.volHead(new Uint8Array(await sh.slice(0,16).arrayBuffer()));for(const n of RabRB.volNames(new Uint8Array(await sh.slice(0,h).arrayBuffer())))names.add(n);}catch(e){}
+  const cand=new Map(),skip=/(^|\/)(server|multi)\//i;
+  for(const it of got.all||[]){const p=it.path.replace(/\\/g,'/'),n=p.split('/').pop().toLowerCase();if(!skip.test(p)&&!/\.vol$/.test(n)&&names.has(n))cand.set(n,it.file);}
+  for(const [n,f] of fromMods){const k=n.toLowerCase();if(names.has(k)&&!/\.vol$/.test(k))cand.set(k,f);}
+  const map=new Map();for(const [n,f] of cand)map.set(n,new Uint8Array(await f.arrayBuffer()));RabRB.loose(map);
+  for(const n of map.keys()){const N=n.toUpperCase();if(!MODDED.includes(N)&&!STOCK_LOOSE.includes(N))MODDED.push(N);}
+  return map.size;}
 async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red Baron 3D files...';
  try{BY=got.files;if(!BY.get('RB.VOL'))throw new Error('RB.VOL was not found. Choose the game\'s folder, or its Data folder.');
   /* a mod for Red Baron 3D is files that replace the game's (its own instructions say to unzip it over the game). Add the
@@ -22,7 +35,8 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   /* the archives in the game's order: the main one, then lowres.vol (where patches put new planes, paint and sounds), then the 3D patch */
   const vols=[RabRB.vol(await read('RB.VOL'))];for(const n of ['LOWRES.VOL','3DPATCH.VOL'])if(pick(n))vols.push(RabRB.vol(await read(n)));
   if(pick('LOWRES.VOL')&&!MODDED.includes('LOWRES.VOL'))MODDED.push('LOWRES.VOL');
-  FILES=RabRB.layers(vols);for(const n of ['summer.pal','pnames.dat'])if(!FILES.get(n))throw new Error(n+' was not found in RB.VOL.');PAL=RabRB.palette(FILES.get('summer.pal'));NAMES=RabRB.planeNames(FILES.get('pnames.dat'));
+  FILES=RabRB.layers(vols);await looseOver(got,fromMods);
+  for(const n of ['summer.pal','pnames.dat'])if(!FILES.get(n))throw new Error(n+' was not found in RB.VOL.');PAL=RabRB.palette(FILES.get('summer.pal'));NAMES=RabRB.planeNames(FILES.get('pnames.dat'));
   /* the game's two flight models, as its own Easy and Authentic settings pair them: FMPARAMS with ACSPECS, and FMPARAM3 with
      ACSPECS3. Either stands in for the other if the copy has only one. */
   const ac=await read('ACSPECS.DAT'),ac3=await read('ACSPECS3.DAT'),fm=await read('FMPARAMS.DAT'),fm3=await read('FMPARAM3.DAT');
@@ -30,7 +44,7 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   hangar();$('load').style.display='none';if(window.RabRBShell)RabRBShell.start({by:BY,rb:window.rb});}   /* the films and the main menu, when RBSHELL.VOL is there: rbshell.js */
  catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
 if(window.RabRBRules)RabRBRules.load().catch(()=>{});   /* the ruleset's version, for the mod step's checks; a failure is said when the career opens */
-RabLoad.create({box:$('loadbox'),game:'redbaron3d',how:{mode:()=>RabRBLook.how.mode(),set:v=>RabRBLook.how.all(v)},start:'Open the hangar',accept:'.vol,.ted,.dat,.zip,.flc,.avi,.wav',ruleset:window.RabRBRules?RabRBRules.ruleset:null,
+RabLoad.create({box:$('loadbox'),game:'redbaron3d',how:{mode:()=>RabRBLook.how.mode(),set:v=>RabRBLook.how.all(v)},start:'Open the hangar',accept:'.vol,.ted,.dat,.zip,.flc,.avi,.wav,.bmp,.pal,.dts,.dml,.pba,.pab,.dib,.pft,.afl,.txt,.mis,.dsc,.spl,.yaml',ruleset:window.RabRBRules?RabRBRules.ruleset:null,
  about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight, dogfights, and missions from the game\'s own squadrons, aces and front line; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
  titles:[{id:'rb3d',name:'Red Baron 3D',needs:['RB.VOL','ACSPECS.DAT','BARON0.TED',['3DPATCH.VOL']],note:'Install the game, then choose its folder or its Data folder. A mod made for the game itself is added after it, here or in Step 2: its files replace the game\'s.'}],onStart:take});
 

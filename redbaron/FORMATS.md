@@ -15,6 +15,17 @@ in 0), `voli` (14-byte entries: u32 name offset, u32 file offset, u32 unpacked s
 block whose size is the packed size. Packing 0 is none, 3 is LZHUF (Okumura and Yoshizaki's adaptive Huffman with a 4096-byte
 window filled with spaces, matches of 3 to 60, no size at the front). `3dpatch.vol` is read over `rb.vol`.
 
+**Loose files over the archives.** Before it opens an archive the program looks for a file of the same name loose on its
+search path (`Data`, `Data\Simpatch`, `Data\Shellpat`, `Data\3dpatch`; the seasons' own folders under `3dpatch` for their
+season), so a patch or mod is mostly files dropped there. Here every file chosen in Step 1 or Step 2 whose name is one of
+an archive's (`rb.vol`, `lowres.vol`, `3dpatch.vol`, `rbshell.vol`, the last known from its index alone: the first
+(u32 at 4, less the high bit) + 8 bytes) is read in that file's place, from every archive (`RabRB.loose`). The copies the
+multiplayer server keeps (`Server`, `Multi`) are not on the game's search path and are left out. A mod's loose files
+picked or dropped on their own in Step 2 are put in a folder of their own (`MODS/loose files/`) and read like any mod
+(`mod/mods.js`); a mod's sizes are goals, not limits, so a large archive in a mod still loads, with a note. The
+seasons' own folders are not separated yet: a file in one counts for every season. Tested by `tests/redbaron.js` and
+`tests/rbloose_page.py`.
+
 ## Pictures and palettes
 PBMP: `head` (version 2, width, height, 8 bits, attributes), `data` (rows kept to 4-byte widths), `DETL`. Also plain 8-bit BMP.
 PPAL: `head`, `data` (256 RGBx), `pspl` and `ptpl` (shade and see-through tables, not used yet). `summer.pal` colours planes
