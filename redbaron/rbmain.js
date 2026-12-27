@@ -147,14 +147,20 @@ let WRECK=null,world=null,me=null,meModel=null,pit=null,view='chase',paused=fals
 const sky=new THREE.Group();scene.add(sky);
 let flying=false;async function fly(){if(flying)return;if(SHELL&&SHELL.shown)SHELL.leaveFor(SHELL.room);flying=true;try{await fly1();}finally{flying=false;}}   /* begun from a room (the career's Fly): back to it afterwards */
 /* a single mission or Fly Now from the rooms (rbrooms.js): {kind ('dog' or one of RabRBMission.KINDS), plane, foePlane, foes,
-   wingmen, skill, map (0 to 4), target, squadron and day (a game mission's: its squadron's date and aerodrome)} */
-function single(s){s=s||{};const has=k=>k!=null&&FILES.has('03'+(+k).toString(16).padStart(2,'0')+'8000.dts');CAR=null;
+   wingmen, skill, map (0 to 4), target, squadron and day} or, for a mission of the game's own, {file: its name in the Single
+   folder}: then everything comes from its files */
+async function single(s){s=s||{};const has=k=>k!=null&&FILES.has('03'+(+k).toString(16).padStart(2,'0')+'8000.dts');CAR=null;
+ /* a mission of the game's own (the Single folder): its three files read as the program reads them (rbsingle.js), and flown
+    as they set it out (rbmission.js) */
+ let file=null;if(s.file&&window.RabRBSingle){const got={};for(const e of ['dat','mis','dsc']){const f=BY.get((s.file+'.'+e).toUpperCase());got[e]=f?new Uint8Array(await f.arrayBuffer()):null;}
+   file=RabRBSingle.read(got);if(file.problems.length){$('hud').textContent='This mission could not be read: '+file.problems.join(' ');return;}
+   const FT=RabRBSingle.playerFlight(file.mis);s=Object.assign({},s,{plane:FT.planes[file.mis.player.position],map:file.dat.map,kind:'patrol'});}
  if(has(s.plane)){$('plane').value=String(s.plane);schemes();}
  if(s.map!=null&&MAPS[s.map]&&BY.get(MAPS[s.map][0]))$('map').value=MAPS[s.map][0];
  if(s.skill&&SKILL[s.skill]!==undefined)$('foe').value=s.skill;
  const m=$('mission'),k=s.kind==='dog'||!s.kind?((s.foes|0)>=2?'dog2':'dog1'):s.kind;if([...m.options].some(o=>o.value===k)){m.value=k;m.dispatchEvent(new Event('change'));}
  if(s.target!=null&&$('rbtarget'))$('rbtarget').value=String(s.target);
- SINGLE={foePlane:has(s.foePlane)?+s.foePlane:null,foes:s.foes|0,wingmen:s.wingmen==null?null:s.wingmen|0,career:s.squadron!=null&&s.day!=null?{day:s.day,squadron:s.squadron}:null};return fly();}
+ SINGLE={file,foePlane:has(s.foePlane)?+s.foePlane:null,foes:s.foes|0,wingmen:s.wingmen==null?null:s.wingmen|0,career:!file&&s.squadron!=null&&s.day!=null?{day:s.day,squadron:s.squadron}:null};return fly();}
 async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=!CAR&&$('mission').value.startsWith('dog'),freeNow=!CAR&&$('mission').value==='move',nfoe=SINGLE&&SINGLE.foes?Math.min(4,SINGLE.foes):$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
  try{if(!world||world.file!==mapFile){if(world){scene.remove(world.t.group);dispose(world.t.group,true);if(world.objects){scene.remove(world.objects);dispose(world.objects);}}
    const map=RabRBTed.read(new Uint8Array(await BY.get(mapFile).arrayBuffer())),k=mapFile.match(/(\d)/)[1],lm=FILES.get('lndmrks'+k+'.dat'),marks=lm?RabRB.landmarks(lm):[],geo=marks.length?RabRBFly.fitGeo(map,FILES,marks):null;
@@ -186,7 +192,7 @@ async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,map
   /* the computer's pilots by the game's own rules (rulesets/redbaron/skill.yaml, redbaron/rbskill.js): the Enemy AI setting is the foe choice */
   const SKR=window.RabRBRules&&window.RabRBSkill?await RabRBRules.skill(MODS):null,SLD=SKR?RabRBSkill.slider(SKR,$('foe').value):null;
   if(window.RabRBMission&&RabRBMission.wants(kindV)){const data=await RabRBMission.load(async n=>{const f=BY.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;},FILES);
-   mission=RabRBMission.start({THREE,scene,world,fight,me:mine,myId:id,side:SIDE(id),map:+mapFile.match(/(\d)/)[1],kind:kindV,target:CAR?CAR.next.target:MIS?MIS.target:3,career:CAR?{day:CAR.next.day,squadron:CAR.next.squadron}:SINGLE&&SINGLE.career,foes:!CAR&&SINGLE?SINGLE.foes||null:null,foePlane:!CAR&&SINGLE?SINGLE.foePlane:null,wingmen:!CAR&&SINGLE?SINGLE.wingmen:null,skill,skillRules:SKR,slider:SLD,data,spawn,names:NAMES,specs:SPECS,has:k=>FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts'),ui:CAR?{debrief:M=>CUI.debrief(M)}:MIS});
+   mission=RabRBMission.start({THREE,scene,world,fight,me:mine,myId:id,side:SIDE(id),map:+mapFile.match(/(\d)/)[1],kind:kindV,target:CAR?CAR.next.target:MIS?MIS.target:3,career:CAR?{day:CAR.next.day,squadron:CAR.next.squadron}:SINGLE&&SINGLE.career,file:!CAR&&SINGLE?SINGLE.file:null,foes:!CAR&&SINGLE?SINGLE.foes||null:null,foePlane:!CAR&&SINGLE?SINGLE.foePlane:null,wingmen:!CAR&&SINGLE?SINGLE.wingmen:null,skill,skillRules:SKR,slider:SLD,data,spawn,names:NAMES,specs:SPECS,has:k=>FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts'),ui:CAR?{debrief:M=>CUI.debrief(M)}:MIS});
    camera.position.set(me.pos.x,me.pos.y+3,me.pos.z+15);if(MIS)MIS.show(mission,v=>{paused=v;});}
   if(dog){/* two of the other side, a mile ahead and coming the other way */const ids=[];for(let k=0;k<NAMES.length&&k<43;k++)if(SIDE(k)!==SIDE(id)&&FILES.has('03'+k.toString(16).padStart(2,'0')+'8000.dts')&&SPECS[k]&&SPECS[k].top>80)ids.push(k);
    if(SINGLE&&SINGLE.foePlane!=null&&SPECS[SINGLE.foePlane])ids.splice(0,ids.length,SINGLE.foePlane);

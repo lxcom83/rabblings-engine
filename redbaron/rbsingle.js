@@ -6,6 +6,7 @@
                                planes, pilots, paint, waypoints, target, escort}]}
      RabRBSingle.dsc(bytes)    the description: {text, kind, squadron, name} (RabRBCampaign.single)
      RabRBSingle.read({dat, mis, dsc})  all three, with a few checks: {dat, mis, dsc, problems}
+     RabRBSingle.playerFlight(mis)      the player's flight
      RabRBSingle.write(m)      -> {dat, mis, dsc} bytes, from what read gives (or our builder's own, made by RabRBSingle.make)
      RabRBSingle.make(o)       a mission of the game's form from plain parts (our builder's, redbaron/rbmission.js describe())
      RabRBSingle.place(id, divisions)  what a waypoint's place number names: {division: i} or {landmark: i}
@@ -103,6 +104,9 @@ function mis(bytes){const r=reader(bytes),m={stamp:r.raw(8)};m.player={flight:r.
     f.planes=f.planes.slice(0,f.count);f.seats=f.pilots.slice(0,f.count);m.flights.push(f);}
   m.end=r.o;return m;}
 function dsc(bytes){return C.single(bytes);}
+/* the player's flight: the last of that number (the reader keeps the last flight whose number matches, 0x43dee5; two flights
+   can share a number) */
+function playerFlight(m){let f=null;for(const g of m.flights)if(g.id===m.player.flight)f=g;return f;}
 
 /* ---------- writing ---------- */
 function writeDat(d){const w=writer();w.u8(1);w.u32(d.day|0);w.u32(d.ms|0);putPilot(w,d.pilot||{});w.u32(d.map|0);w.u8(d.keep==null?1:d.keep);
@@ -128,7 +132,7 @@ function write(m){return {dat:writeDat(m.dat),mis:writeMis(m.mis),dsc:writeDsc(m
 /* ---------- reading the three together, with the checks a mission must pass to fly ---------- */
 function read(files){const out={problems:[]};const tryit=(k,f)=>{if(!files[k]){out.problems.push('The mission\'s .'+k.toUpperCase()+' file is missing.');return null;}try{return f(files[k]);}catch(e){out.problems.push('The .'+k.toUpperCase()+' file could not be read: '+e.message);return null;}};
   out.dat=tryit('dat',dat);out.mis=tryit('mis',mis);out.dsc=tryit('dsc',dsc);
-  const M=out.mis;if(M){const me=M.flights.find(f=>f.id===M.player.flight);if(!me)out.problems.push('The mission names no flight of the player\'s.');
+  const M=out.mis;if(M){const me=playerFlight(M);if(!me)out.problems.push('The mission names no flight of the player\'s.');
     else{if(M.player.position>=me.count)out.problems.push('The player\'s seat is not in his flight.');if(!me.waypoints.length)out.problems.push('The player\'s flight has no waypoints.');}
     for(const f of M.flights){if(!f.count||!f.waypoints.length)out.problems.push('Flight '+f.id+' has no planes or no waypoints.');if(f.escort!=null&&!M.flights.some(g=>g.id===f.escort))out.problems.push('Flight '+f.id+' escorts a flight that is not there.');}}
   if(out.dat&&out.dat.map==null)out.problems.push('The .DAT does not say which map.');
@@ -162,6 +166,6 @@ function make(o){const LEVEL=['Novice','Junior','Veteran','Ace','Elite'];
     mis:{stamp:new Uint8Array(8),player:{flight:o.player.flight|0,position:o.player.position|0},flights},
     dsc:{text:o.text||'',kind:o.type|0,squadron:o.squadron|0,name:o.name||'Mission'}};}
 
-const api={dat,mis,dsc,read,write,writeDat,writeMis,writeDsc,make,place,pilot,at,ACTIONS,FORMATIONS,PLAYER,UNIT};
+const api={dat,mis,dsc,read,playerFlight,write,writeDat,writeMis,writeDsc,make,place,pilot,at,ACTIONS,FORMATIONS,PLAYER,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBSingle=api;
 })(typeof window!=='undefined'?window:globalThis);

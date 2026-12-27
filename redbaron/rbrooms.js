@@ -184,19 +184,21 @@ function create(env){
   const chosen=()=>J('single.chosen',null);
   const sideOf=k=>k<19?'german':'allied';
   const flyable=k=>{const r=env.rb();return r&&r.has&&r.has(k);};
-  /* a game mission flown with ours: its squadron, a day it was at the front on maps 0 to 3, its plane then (ours) */
-  async function fromGame(d){const w=await W();if(!w)return null;const sq=w.sq.get(d.squadron);if(!sq)return null;const days=[];
-    for(let day=sq.bases.length?Math.min(...sq.bases.map(b=>b.day)):CP.day(1916,1,1);day<=CP.day(1918,11,11);day+=15){const b=K.baseOf(w,sq,day);if(b&&b.map<4&&CP.planesOn(sq,day).some(flyable))days.push(day);}
-    if(!days.length)return null;
-    /* (ours) the plane its words name: the day is one when the squadron flew it, and an enemy plane named is the enemy's */
-    const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''),said=norm(d.text),named=[];for(let k=0;k<43;k++){const nm=norm(pname(k));if(nm.length>4&&flyable(k)&&said.includes(nm))named.push(k);}
-    const mineNamed=named.filter(k=>sideOf(k)===sq.side&&days.some(x=>CP.planesOn(sq,x).includes(k))),foeNamed=named.filter(k=>sideOf(k)!==sq.side);
-    const fit=mineNamed.length?days.filter(x=>CP.planesOn(sq,x).includes(mineNamed[0])):days;
-    const day=fit[Math.floor(fit.length/2)],planes=CP.planesOn(sq,day).filter(flyable),b=K.baseOf(w,sq,day);
-    return {kind:KIND_OF(d.type),plane:mineNamed.length?mineNamed[0]:planes[planes.length-1],foePlane:foeNamed.length?foeNamed[0]:null,foes:d.type===13?1:null,wingmen:null,skill:keep.get('foe','veteran'),map:b.map,squadron:sq.id,day,target:3,name:d.name,text:d.text,type:d.type,squadronName:K.sqName(sq),base:b.name};}
+  /* a game mission: its .DAT and .MIS read as the program reads them (rbsingle.js), for its brief; it is flown from them */
+  async function fromGame(d){const SG=root.RabRBSingle;if(!SG)return {error:'The single missions\' reader is not on this page.'};const got={};
+    for(const e of ['dat','mis','dsc']){got[e]=await env.read((d.file+'.'+e).toUpperCase());}const f=SG.read(got);if(f.problems.length)return {error:f.problems.join(' ')};
+    const FT=SG.playerFlight(f.mis),w=await W(),sq=w&&w.sq.get(FT.squadron),day=CP.fromJulian(f.dat.day),b=sq&&K.baseOf(w,sq,day),plane=FT.planes[f.mis.player.position];
+    if(!flyable(plane))return {error:'Your plane in this mission, '+pname(plane)+', is not one we can fly yet.'};
+    const sqName=id=>{const q=w&&w.sq.get(id);return q?K.sqName(q):'Squadron '+id;},hh=ms=>{const m=Math.floor(ms/6e4);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+    const flights=f.mis.flights.map(g=>({n:g.count,plane:g.planes[0],squadron:sqName(g.squadron),side:sideOf(g.planes[0]),mine:g===FT,at:hh(g.start)}));
+    return {file:d.file,kind:KIND_OF(d.type),plane,map:f.dat.map,name:d.name,text:d.text,type:d.type,squadronName:sq?K.sqName(sq):'',base:b?b.name:'',day,hour:hh(FT.start),seat:f.mis.player.position,flights,pilot:f.dat.pilot.name};}
   function briefOf(m){const types=strings('briefstr.dat'),out=[];if(!m)return ['No mission chosen.'];
     out.push(m.name||'Your mission');if(m.text)out.push(m.text);
-    const k=KINDS.find(x=>x[0]===m.kind);const tw=m.type!=null&&types.get(300+m.type)?types.get(300+m.type):k?k[1]:m.kind;out.push(tw[0].toUpperCase()+tw.slice(1)+(m.type!=null&&k?' (flown as our '+k[1].toLowerCase()+')':''));
+    const k=KINDS.find(x=>x[0]===m.kind);const tw=m.type!=null&&types.get(300+m.type)?types.get(300+m.type):k?k[1]:m.kind;out.push(tw[0].toUpperCase()+tw.slice(1)+(m.type!=null&&k&&!m.file?' (flown as our '+k[1].toLowerCase()+')':''));
+    if(m.file){/* the game's own mission, from its files */out.push('Your plane: '+pname(m.plane)+(m.seat?', number '+(m.seat+1)+' in the flight':', leading'));if(m.pilot&&m.pilot!=='John Doe')out.push('You fly as '+m.pilot);
+      if(m.squadronName)out.push('Squadron: '+m.squadronName+(m.base?', '+m.base:''));out.push('Date: '+CP.dateText(m.day)+', '+m.hour);if(m.map!=null)out.push('Over: '+MAPNAMES[m.map]);
+      for(const g of m.flights||[])if(!g.mine)out.push((g.side===sideOf(m.plane)?'With you: ':'Enemy: ')+g.n+' '+pname(g.plane)+', '+g.squadron+', from '+g.at);
+      return out;}
     if(m.plane!=null)out.push('Your plane: '+pname(m.plane));if(m.foePlane!=null)out.push('The enemy: '+pname(m.foePlane));
     if(m.foes)out.push('Enemies: '+m.foes);if(m.wingmen!=null)out.push('Wingmen: '+m.wingmen);
     if(m.squadronName)out.push('Squadron: '+m.squadronName+(m.base?', '+m.base:''));if(m.day!=null)out.push('Date: '+CP.dateText(m.day));
@@ -219,7 +221,7 @@ function create(env){
       b.textContent=(m.name||'Mine')+'  '+(m.game?(types.get(300+m.game.type)||'')+(sq?', '+K.sqName(sq):''):'(yours) '+(KINDS.find(x=>x[0]===m.kind)||[0,''])[1]);b.title=m.text||briefOf(m).join('. ');
       b.onclick=()=>{click();pick=m;for(const x of list.children)x.classList&&x.classList.remove('on');b.classList.add('on');com.textContent=m.text||briefOf(m).slice(1).join('. ');};
       b.ondblclick=()=>choose();list.append(b);}
-    async function choose(){if(!pick)return;let m=pick;if(m.game){const f=await fromGame(m.game);if(!f){com.textContent='This mission\'s squadron is not at the front on any map we fly.';return;}m=f;}setJ('single.chosen',m);closePanel();showBrief(m,true);}
+    async function choose(){if(!pick)return;let m=pick;if(m.game){const f=await fromGame(m.game);if(!f||f.error){com.textContent=f?f.error:'This mission could not be read.';return;}m=f;}setJ('single.chosen',m);closePanel();showBrief(m,true);}
     const bar=el('div','position:absolute;left:0;right:0;bottom:2%;display:flex;justify-content:center;gap:2%');p.append(bar);
     for(const [w2,i,tip,f] of [['select',2,'Choose this mission',choose],['cancel',3,'Close the list (Escape)',()=>{closePanel();const c=chosen();if(c)showBrief(c,true);}],['delete',4,'Delete a mission you made',()=>{if(!pick||!pick.own)return;setJ('single.own',own().filter(x=>x.id!==pick.id));if(chosen()&&chosen().id===pick.id)keep.set('single.chosen','');select();}],['new',5,'Make a new mission',()=>builder(null)]]){
       const u=sl[5+(i-2)*2]||null;const b=el('button',null,{className:'rbox',title:tip,type:'button'});b.dataset.id='list-'+w2;b.style.cssText='position:relative;width:24%;aspect-ratio:90/26';if(u)b.append(el('img',null,{src:url(u,PL),alt:w2}));else b.textContent=w2;b.onclick=()=>{click();f();};bar.append(b);}}
