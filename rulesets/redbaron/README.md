@@ -7,6 +7,7 @@ Ruleset version: 1. Worked out from the GOG release (2.1.0.24), by following the
 | File | What it holds |
 |---|---|
 | `career.yaml` | The pilot's career: the points each rank asks, the medal rules, a mission's score and the score modifier, the tables that rate a mission, a kill's and a ground target's points, conduct and courts martial, transfers, capture, wounds and hospital, the weather and the pace of the days, the war's end |
+| `sky.yaml` | The weather a flight is flown in and its cloud layers and haze, the seasons by the day, the hour's twilight, the formations' spacing, and take-off and landing (where a flight stands on its field, the climb-out, the approach) |
 | `skill.yaml` | How good the computer's pilots are: the five levels and how a generic pilot's six skills are thrown for each, the Enemy AI setting's bonus, how an ace's record is read, and the fight's rules that use the skills (how hard he pulls, panic, giving up a far enemy) |
 
 Each figure is marked where it came from: **(game)** was followed in the program or read from its tables; **(reading)** is the program's figure, with what it stands for being our reading; **(ours)** is our own until the game's way is found or our missions can supply what it asks for.
