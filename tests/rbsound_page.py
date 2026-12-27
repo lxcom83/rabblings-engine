@@ -4,7 +4,7 @@
    were decoded and started, that the engine's rate follows the throttle, guns, a strike, a plane shot down and burning,
    a crash, sound off and on, pause, and the same on a phone's screen by touch. Nothing can be HEARD here: what is
    checked is what the page asked the browser to play. Nothing of the game is written anywhere."""
-import functools,http.server,threading,sys,glob,os
+import functools,http.server,threading,sys,glob,os,tempfile
 from playwright.sync_api import sync_playwright
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 if len(sys.argv)<2: print('give the game\'s folder');sys.exit(2)
@@ -87,7 +87,7 @@ def run(b,name,phone):
     c=pg.evaluate("rb.stepFor(120,m=>{const e=m.vel.y/Math.max(1,m.vel.length())+.5;return {pitch:Math.max(-1,Math.min(1,e*2)),roll:0,yaw:0,throttle:1};})");pg.wait_for_timeout(800);h=pg.evaluate(H)
     check(c and c['crashed'] and c['speed']>30,name+': the dive ends in the ground at speed '+str(c)[:160])
     ex=[s for s in h['started'] if s['event']=='explosion'];check(pg.evaluate("rb.me.crashed") and h['counts'].get('explosion',0)>ex0 and len(ex)>=1 and ex[-1]['file'] in ('80030000.wav','80040000.wav','80050000.wav') and not h['engine']['running'],name+': flown into the ground: one of the game\'s three explosions, and the engine silent '+str([pg.evaluate('rb.me.crashed'),h['engine'],ex[-1:]])[:400])
-    pg.screenshot(path='/home/claude/gen/rbstudy/sound/shots/'+name+'.jpg',type='jpeg',quality=60)
+    pg.screenshot(path=os.path.join(tempfile.gettempdir(),'rbsound-'+name+'.jpg'),type='jpeg',quality=60)
     bk=pg.locator('#back');bk.tap() if phone else bk.click();pg.wait_for_timeout(300);check(pg.evaluate(H)['live']==0,name+': back in the hangar nothing sounds')
     check(not errs,name+': no page errors '+str(errs[:3]))
     ctx.close()

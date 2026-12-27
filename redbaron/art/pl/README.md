@@ -29,4 +29,4 @@ Looked at and **not used**, because our own art already covers them on the Rabbl
 game's pictures with our own ground detail), clouds and sky (ours: `flight/art/` sky pictures, cloud deck and cumulus),
 smoke, fire, flak and gun flashes (ours: `flight/fx.js`). Rail, station and ground-object textures: not used yet (the
 buildings' pictures are drawn from the game's own files on both sides; to look at when the objects take a Rabblings look).
-Comparison pictures: `/home/claude/gen/rbsim-shots/pl/` (not in the repository).
+Comparison pictures are kept outside the repository.
