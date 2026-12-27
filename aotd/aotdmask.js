@@ -22,6 +22,14 @@ const LIST={
   'awards.bmp':{0:[[.3,0,.4,.36,'flat']],1:[[.38,.6,.24,.2,'flat']],2:[[.38,.6,.24,.2,'flat']],3:[[.38,.6,.24,.2,'flat']],4:[[.38,.6,.24,.2,'flat']]},
   'pins.bmp':{0:[[.3,0,.4,.34,'clear']],1:[[.38,0,.24,.32,'clear']],2:[[.3,0,.4,.36,'clear']],3:[[.3,0,.4,.36,'clear']]},
   'pins2.bmp':{0:[[.36,0,.28,.34,'clear']],1:[[.3,0,.4,.36,'clear']]},
+  /* the historic aces' portraits (SUBACES.BMP): each cap's eagle and the cross at the neck; the admiral's portrait
+     (DOENITZ.BMP): the same; the collar's Knight's Cross (RANKPART.BMP 15 to 17); the crew's caps at the stations
+     (FACES.BMP 4, 5, 14, 15); the newspaper's photograph of officers (INSERTS.BMP 3, INNERPIC.BMP 3): their caps */
+  'subaces.bmp':{0:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],1:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],2:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],3:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],4:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],5:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],6:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],7:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],8:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],9:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],10:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],11:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],12:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],13:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],14:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],15:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],16:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],17:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],18:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']],19:[[.3,.02,.42,.34,'flat'],[.36,.78,.3,.22,'flat']]},
+  'doenitz.bmp':{0:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']],1:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']],2:[[.3,.08,.3,.16,'flat'],[.35,.82,.3,.18,'flat']]},
+  'rankpart.bmp':{15:[[.4,.4,.5,.5,'flat']],16:[[.4,.35,.5,.5,'flat']],17:[[.4,.4,.55,.5,'flat']]},
+  'faces.bmp':{4:[[.45,0,.4,.3,'flat']],5:[[.45,0,.4,.3,'flat']],14:[[.3,0,.4,.32,'flat']],15:[[.3,0,.4,.32,'flat']]},
+  'inserts.bmp':{3:[[.14,.12,.72,.18,'flat']]},'innerpic.bmp':{3:[[.05,.05,.9,.35,'flat']]},
   'germflag.bmp':'hide','bflag.bmp':'hide'};
 function fill(px,W,H,x0,y0,w,h,step){x0=Math.max(0,Math.round(x0));y0=Math.max(0,Math.round(y0));const x1=Math.min(W,Math.round(x0+w)),y1=Math.min(H,Math.round(y0+h));if(x1<=x0||y1<=y0)return;
   const at=(x,y)=>px[Math.min(H-1,Math.max(0,y))*W+Math.min(W-1,Math.max(0,x))];const out=new Uint8Array((x1-x0)*(y1-y0));
