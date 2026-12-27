@@ -196,7 +196,12 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
    u8 height, u8 baseline, u8 first letter, u8 letters (0: 256), u16 unpacked length, then a packed part (RabDyn.packed: u8
    packing, u32 length): u16 offset of each letter, a width for each, then the letters' rows (one bit: rows of whole bytes) */
 function font(bytes){const b=asBytes(bytes);if(text(b,0,4)!=='FNT:'||b.length<22)throw new Error('This is not a font.');
-  const kind=b[8];if(kind!==0xff&&kind!==0xfd)throw new Error('This font is of a kind not read yet.');
+  const kind=b[8];
+  /* a small fixed font (the simulator's 4X6.FNT): u8 width (under 9), u8 height, u8 first, u8 count, then a byte a row, the leftmost pixel the top bit */
+  if(kind>0&&kind<=8){const w=kind,h=b[9],first=b[10],count=b[11],data=b.subarray(12),widths=new Uint8Array(count).fill(w+1);
+    return {kind:'fixed',h,base:h-1,first,count,widths,widest:w+1,glyph(code){const i=code-first;if(i<0||i>=count)return null;const px=new Uint8Array((w+1)*h);
+      for(let y=0;y<h;y++){const r=data[i*h+y]||0;for(let x=0;x<w;x++)px[y*(w+1)+x]=(r>>(7-x))&1;}return {w:w+1,px};}};}
+  if(kind!==0xff&&kind!==0xfd)throw new Error('This font is of a kind not read yet.');
   const h=b[10],first=b[12],count=b[13]||256,u=D.packed(b.subarray(16));if(u.length<count*3)throw new Error('This font is shorter than it says.');
   const widths=u.subarray(count*2,count*3),data=u.subarray(count*3),mono=kind===0xff;
   return {kind:mono?'mono':'colour',h,base:b[11],first,count,widths,widest:b[9],

@@ -96,8 +96,17 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       line(px,cx-2,cy,cx+2,cy,c.dark);line(px,cx,cy-2,cx,cy+2,c.dark);
       {const bl=[1000,2000,5000,10000,20000,50000].reduce((a,v)=>v*k<=60?v:a,1000),w=Math.round(bl*k);line(px,x0+13,y1-30,x0+13+w,y1-30,c.dark);line(px,x0+13,y1-32,x0+13,y1-28,c.dark);line(px,x0+13+w,y1-32,x0+13+w,y1-28,c.dark);words(px,bl+' M',x0+18,y1-27,c.dark);}}
     /* the panel: U-BOAT speed, course, depth; TARGET speed, course, range (the TDC's estimate) */
-    const s=P.status();words(px,String(Math.round(B.kn)),300,50,c.dark);words(px,String(s.course),296,68,c.dark);words(px,String(s.depth),300,86,c.dark);
-    if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e){words(px,String(Math.round(e.speed/0.5144)),300,122,c.dark);words(px,String(deg(e.course)),296,140,c.dark);words(px,String(Math.round(e.range)),286,158,c.dark);}}}
+    /* the labels (LANGUAGE.TXT's own words) and the figures in counter cells, 7 pixels a cell, as the original draws them
+       (placed and coloured from its chart screen) */
+    const s=P.status(),mw=(o.words&&o.words.misc)||[],lab=(i,d)=>mw[i]||d,K={C:ink(pal,[105,105,130]),B:ink(pal,[154,154,178]),D:ink(pal,[121,121,150]),E:ink(pal,[134,134,158]),H:ink(pal,[81,81,101]),F:ink(pal,[60,60,85])};
+    const counter=(X,Y,n,v)=>{const t=v===null||v===undefined?'':String(Math.max(0,Math.round(v))).slice(-n).padStart(n,' ');
+      for(let k=0;k<n;k++){const x0=X+k*7;for(let y=Y;y<=Y+8;y++)for(let x=x0;x<x0+7;x++){const col=y===Y+8?K.F:x===x0?K.C:y===Y?K.B:y===Y+7?K.H:(x===x0+1||x===x0+6)?K.D:K.E;px[y*W+x]=col;}
+        if(t[k]&&t[k]!==' ')words(px,t[k],x0+2,Y+1,K.F,F46);}};
+    const F46=A.font('4x6.fnt')?'4x6.fnt':undefined,LB=(t,x,y)=>words(px,t,x,y,K.F,F46);   /* the simulator's own small font (SIM/4X6.FNT) */
+    LB(lab(43,'U-BOAT'),270,36);LB(lab(44,'SPEED'),258,45);LB(lab(45,'COURSE'),258,63);LB(lab(46,'DEPTH'),258,81);
+    LB(lab(47,'TARGET'),270,108);LB(lab(44,'SPEED'),258,118);LB(lab(45,'COURSE'),258,136);LB(lab(48,'RANGE'),258,154);
+    counter(285,51,3,B.kn);counter(285,69,3,s.course);counter(285,87,3,s.depth);
+    const e=WW.tdc.id?WW.tdc.estimate(B):null;counter(285,124,3,e?e.speed/0.5144:null);counter(285,142,3,e?deg(e.course):null);counter(271,160,5,e?e.range:null);}
   const white=pal=>ink(pal,[240,240,240]);
   /* ---- the torpedo room: the tubes and what is in them, the reloads, and the two kinds the boat carries */
   function tubes(px,pal,P,ui,c){const WW=P.world,TT=WW.TYPES;const bow=WW.tubes.filter(t=>t.bow),st=WW.tubes.filter(t=>!t.bow);

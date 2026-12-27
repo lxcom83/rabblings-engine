@@ -54,7 +54,7 @@ function measure(A,fname,words){const F=A.font(fname);if(!F)return 0;let w=0;for
 /* words in a font: a colour font's shades 1 to 3 take ink[1..3]; a one-bit font takes ink[1] */
 function text(A,px,fname,words,x,y,ink,o){const F=A.font(fname);if(!F)return 0;o=o||{};let cx=x;const clip=o.clip||[0,0,W,H];
   for(const ch of String(words)){const g=F.glyph(ch.charCodeAt(0));if(!g)continue;
-    for(let j=0;j<F.h;j++){const yy=y+j;if(yy<clip[1]||yy>=clip[3])continue;for(let i=0;i<g.w;i++){const v=g.px[j*g.w+i];if(!v)continue;const xx=cx+i;if(xx<clip[0]||xx>=clip[2])continue;const c=F.kind==='mono'?ink[1]:v<4?ink[v]:v;if(c>0)px[yy*W+xx]=c;}}
+    for(let j=0;j<F.h;j++){const yy=y+j;if(yy<clip[1]||yy>=clip[3])continue;for(let i=0;i<g.w;i++){const v=g.px[j*g.w+i];if(!v)continue;const xx=cx+i;if(xx<clip[0]||xx>=clip[2])continue;const c=F.kind==='mono'||F.kind==='fixed'?ink[1]:v<4?ink[v]:v;if(c>0)px[yy*W+xx]=c;}}
     cx+=g.w;}
   return cx-x;}
 function fontOf(A,f){const F=A.font(f);return F||A.font('sw_sml4.fnt');}
