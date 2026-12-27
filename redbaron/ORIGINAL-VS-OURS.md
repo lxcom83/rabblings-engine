@@ -106,7 +106,7 @@ screenshots were looked at, the original's were not taken. That side-by-side com
 | Realism | A Low to High slider panel, then Realism Options | Straight to the options page (`rmreal.bmp`): the flight model (Authentic is our Real, Easy our Easy; Intermediate is not there) and the enemy skill slider (three places, ours: the game's runs smoothly) work; the score modifier is the career's own; the other boxes show how our flight flies and cannot be changed | Our flight has no setting for them yet |
 | Graphic | A slider and the game's graphic options | Detail, and Classic or Rabblings (the slider stays in charge of every improvement) | Our renderer's options are not the game's |
 | Sound | Three sliders and mutes | The menus' Sound panel: music, sound, volume, films | |
-| Fly Now settings | Both planes, weather, season, AI level, new enemy after minutes, time of day | All kept; both planes and the AI level are flown. Weather, season, minutes and the time are kept but not flown | Our sky, ground and dogfight do not follow them yet |
+| Fly Now settings | Both planes, weather, season, AI level, new enemy after minutes, time of day | All kept; both planes, the AI level, the weather, the season and the time are flown (the weather is also every single mission's, as the program has it). The minutes are kept but not flown | Our dogfight sends one flight |
 | Fly Now | The settings above | A dogfight with them, one enemy | |
 | Squadron ops | Kill board, dossiers, info, transfer, paint shop, all the squadron's pilots | The same plates; the pilots are the player and the game's aces posted there that day (`PILOTS.DAT`), their victories to date. Paint Shop is not here | Our career has no other squadron pilots |
 | Personal record | The pilot's book (`statbook.pba`, `pilotlog.pba`) | The plates; his figures on the rooms' paper; the pilot log is the career's record | The books' pages were not read |
@@ -133,16 +133,17 @@ played in it.
 | Who flies each seat | The player, an ace of `PILOTS.DAT`, a generic pilot of the file with his skills, or one of the squadron's own | The same: the aces and the file's generic pilots by their own skills, the squadron's own at its quality (`skill.yaml`) | |
 | The day | The file's | The file's | |
 | The hour | The file's: each flight sets out at its own time | The same: the mission's clock starts when the player's flight sets out; a flight already on its way is where its waypoints' times put it; one that sets out later comes then; one whose route is over is not there | |
-| Taking off | A flight whose first waypoint is a take-off starts on its aerodrome ("You can take off now") | It starts just above its aerodrome, heading for its next waypoint | Our computer pilots cannot take off yet |
-| Landing | A landing waypoint at the end | The mission ends as ours do: when it is done and he is over his own side with no enemy near, or down on the ground | Our computer pilots do not land |
 | Heights | The file's, above the sea | The file's, but never less than 60 m over the ground | Our computer pilots fly from point to point and would fly into a hill |
 | Headings | Not stored | Each flight faces its next waypoint | |
-| Formations | The file's, waypoint by waypoint | Our one formation for every flight | Our fight has one way of flying on a leader |
-| Waypoint actions and their times | Patrol, loiter, rendezvous, escort, attack, each for its time | The computer's flights fly their waypoints in turn; a patrol or loiter is not held for its time | Not followed in the program's flight code |
 | What the player's flight is to do | By its type | Our mission of the nearest kind takes the file's target: attack and bombing are our ground attack on the target's own buildings (a landmark's or a division's layout); balloon attack burns the balloons of the target's division; escort takes the file's escorted flight; combat air patrol and the defences are our intercept of the enemy's two-seaters when there are any, else our patrol; the patrols, lone wolf, reconnaissance and support fly the player's own waypoints | |
-| Whether it went well | The program's rating tables by type (the career's, `FORMATS.md`, "The career") | Our own grading of our mission of that kind; the debrief also names the game's table for the type (`outcome.game`) | Rating a single mission by the game's tables needs the defence and support tables' meaning, not followed |
-| The weather | Not in the files | Clear | Unknown what the program uses |
-| The season and the hour on the ground and sky | The season by the day, the light by the hour (a night mission is dark) | Summer ground and our usual daylight | Our sky and ground do not change by day and hour yet |
+| Taking off | A flight whose first waypoint is a take-off starts on its aerodrome ("You can take off now") | The same: every flight whose first waypoint is a take-off, and that has not yet set out, starts on its own aerodrome's field (our place for it on the map, the middle of its field) and takes off: it rolls, lifts off and climbs out to 150 m before turning for its next waypoint (`flight/airfield.js`). A flight that sets out later starts on its field at its time. The player's flight too, unless Start is set to In the air (Rabblings) | Ours: the direction of the take-off (towards the next waypoint), where the planes stand on the field and the seconds between them (`sky.yaml` airfield): the program's own take-off was not followed |
+| Landing | A landing waypoint at the end | The same: a flight whose route ends in a landing flies home, comes in to the gate, down the approach, flares, rolls out, stops and leaves the mission. The player lands himself; the mission ends when it is done and he is down | Ours: how the approach is flown (the program's own landing was not followed) |
+| Formations | The file's, waypoint by waypoint | The same: each waypoint's formation on the way and its formation there (`briefstr.dat` 500 + number), laid out from the player's own `FORMATNS.DAT` (FORMATS.md, "Formations"); the formation there from 1.5 km out | Reading: which of the two bytes is used when, and the spacing (the program's five; the missions keep none: 1 is used). Ours: a plane with no slot in its formation flies in trail |
+| Waypoint actions and their times | Patrol, loiter, rendezvous, escort, attack, each for its time | Patrols and loiters held for the file's time (the time runs on while the flight fights), round the waypoint, then on; the other actions are flown through | Ours: how a hold is flown (a circle of 700 m) |
+| Whether it went well | The program's rating tables by type | The same: the game's own table for the type (`mrattack`, `mrpatrol`, `mrescort`, `mrdefens`, `mrsuppor`, read from the player's `rbshell.vol` each time), by what the flight did and lost, in the debrief's own words (`debrfstr.dat` 400 to 403). The career's missions are rated by the same tables, as the program does | Bombing, reconnaissance and artillery spotting: the game does not rate them; ours. Defence: what the program counts as the place defended lost is a reading and our flight has nothing to lose there yet (none) |
+| The weather | Not in the files: a single mission is flown in the Fly Now weather setting (preference 0x2d; random in the demo); a career's in the career's | The same: Clear, High Clouds, Partly Cloudy, Cloudy, Storm Pending, from Fly Now's setting; the cloud layers at the program's heights, laid out as it does (a grid of cells, none to three clouds each, the game's own `csheetN` pictures with their alpha), the haze thickened as it does (`sky.yaml`). Clouds are a Classic thing; Rabblings shows our own sky, overcast in cloudy weather | Ours: how much the daylight is dimmed by the weather, and the size of a cloud |
+| The season | By the day (three seasons on fixed days) | The same: autumn and winter ground from the game's own season archives (`3dfall.vol`, `3dwinter.vol`) on Classic; on Rabblings the Promised Land fill-ins (below), and a spring of our own from 20 March to 31 May | |
+| The light by the hour | The light by the hour; a night mission is dark | By the hour, from the career's sunrise and sunset by season: dawn, day, dusk, and a dark night (MISSIONE at 02:24), with the moon and stars on the Rabblings sky; tracers and fires stay bright | Ours: how the light goes with the hour (the program's own was not followed) |
 | Paint | Three bytes a plane | Each plane's first paint | Not followed |
 | The divisions changed by the planner | Read with the pilot file | Read; their unit records are kept as they are and not used | Their units were not followed |
 
@@ -152,3 +153,18 @@ Ours, the shared flight code fed by the player's own flight files (Easy and Real
 files), with damage by part. The game's own flight model is not rebuilt from the program: the engine owner's decision
 (27 December 2026) is to leave it until someone asks for it. If experienced players find ours does not feel right, that
 is the time to discuss it and improve ours.
+
+## The Promised Land fill-ins (Rabblings side)
+
+The PL All Seasons Superpatch's graphics by Mitch "Kessler" Kent are released under CC BY 3.0 (`redbaron/art/pl/LICENSE.md`).
+Compared side by side with the original's and ours (pictures in the private screenshots folder). Each set used is a
+**fill-in, to be replaced by our own**; Classic always shows the original game's own.
+
+| Set | Decision | Why |
+|---|---|---|
+| Autumn, winter and spring ground | Used on Rabblings Ground | Far better than the original's (photographic fields, woods and villages) and we have no seasonal ground of our own |
+| Summer ground | Not used | Ours already: the game's pictures with our own ground detail |
+| Clouds and sky (`csheet`, `hz-cld`, `sky1`) | Not used | Ours already on the Rabblings side (sky pictures, cloud deck, cumulus); Classic keeps the game's own |
+| Smoke, fire, flak, gun flashes | Not used | Ours already (`flight/fx.js`) |
+| Rail, station and ground-object textures | Not used yet | The buildings are drawn from the game's own files on both sides; to look at when they get a Rabblings look |
+| Plane models, skins, sounds, theme | Never | Not covered by the licence |
