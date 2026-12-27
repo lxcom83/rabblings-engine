@@ -79,7 +79,10 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     W.addPlane(AIR.plane({name:spec.name,kmh:spec.kmh,charges:spec.charges||4,stick:2},{x:C.x+Math.sin(a)*6000,z:C.z-Math.cos(a)*6000,heading:a+Math.PI,alt:500,time:2400}));}
   P.cover=cover;
   /* ---- the blast of a depth charge or a bomb on the boat's parts (sea/damage.js), Vulnerable Boat off: no damage */
-  B.invulnerable=!box('vulnerable-boat');   /* Vulnerable Boat off: nothing hurts the boat (the sea's depth still does) */
+  B.invulnerable=!box('vulnerable-boat');
+  /* the deepest the escorts' charges are set: 150 m early in the war, deeper later (documented in the manual; the part of the
+     war when it changes is ours) */
+  {const DC=SEA.depth_charges||{};W.deepest=period>=(DC.deeper_from===undefined?5:DC.deeper_from)?(DC.deepest_late||250):(DC.deepest_early||150);}   /* Vulnerable Boat off: nothing hurts the boat (the sea's depth still does) */
   W.onBlast=(c,r)=>{if(B.invulnerable)return;if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
     for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r)),7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};

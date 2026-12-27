@@ -38,7 +38,7 @@ function detect(e,b,env,dt,R){const d=Math.hypot(b.x-e.x,b.z-e.z),rnd=R||Math.ra
   tryIt('sight',sight(e,b,env),.25,25);tryIt('asdic',asdic(e,b,env),.5,45);tryIt('ear',hear(e,b,env),.12,Math.max(150,d*.2));
   if(!best)return null;const er=best.err;
   return {via:best.via,x:b.x+g(rnd)*er,z:b.z+g(rnd)*er,depth:best.via==='sight'?b.depth:Math.max(15,b.depth+g(rnd)*(best.via==='asdic'?22:40)),err:er,heading:b.heading,kn:b.kn};}
-function charge(o){return {x:o.x,z:o.z,y:o.y||0,set:clamp(o.set||30,15,170),t:0,done:false,by:o.by};}
+function charge(o){return {x:o.x,z:o.z,y:o.y||0,set:clamp(o.set||30,15,o.deepest||170),t:0,done:false,by:o.by};}   /* o.deepest: the deepest a charge can be set (a game's period's) */
 function blast(c,b){const r=Math.hypot(c.x-b.x,c.y-b.depth,c.z-b.z);let damage=0;
   if(r<LETHAL)damage=.95;else if(r<HEAVY)damage=.12+.5*Math.pow(1-(r-LETHAL)/(HEAVY-LETHAL),1.5);else if(r<SHAKE)damage=.1*Math.pow(1-(r-HEAVY)/(SHAKE-HEAVY),2);
   return {damage,shake:clamp(1-r/300,0,1),r};}
@@ -62,7 +62,7 @@ function hunt(e,b,env,dt,W){if(e.gone||e.flood>.25)return;const A=e.ai||(e.ai={m
     /* a pattern: one each side from the throwers, the rest rolled off the stern a few seconds apart, set about the depth guessed */
     while(P.n<n&&A.t>=P.n*3.2){const back=-e.length/2,fx=Math.sin(e.heading),fz=-Math.cos(e.heading),rx=Math.cos(e.heading),rz=Math.sin(e.heading);
       const side=P.n===1?-1:P.n===2?1:0,throw_=side?55:0,set=P.set+[0,-12,12,-20,20,0,8,-8,15,-15][P.n]*(P.set>60?1.6:1);
-      W.charges.push(charge({x:e.x+fx*back+rx*side*throw_,z:e.z+fz*back+rz*side*throw_,set,by:e.id}));e.charges--;P.n++;W.events.push({type:'drop',by:e.id});}
+      W.charges.push(charge({x:e.x+fx*back+rx*side*throw_,z:e.z+fz*back+rz*side*throw_,set,by:e.id,deepest:W.deepest}));e.charges--;P.n++;W.events.push({type:'drop',by:e.id});}
     e.steer(e.heading,kn>20?20:kn);
     if(P.n>=n&&A.t>n*3.2+2){A.mode='open';A.t=0;A.cool=70;}}
   else if(A.mode==='open'){e.steer(e.heading,Math.min(kn,16));if(A.t>60){A.mode=A.contact&&A.lastSeen<120?'attack':'search';A.t=0;}}

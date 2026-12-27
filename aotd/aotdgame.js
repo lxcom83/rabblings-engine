@@ -89,10 +89,10 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
   G.convoyRules=need('congen.dat').map(r=>({from:I16(r,0),to:I16(r,4),first:I16(r,8),last:I16(r,10),route:I16(r,12),kind:I16(r,16)}));
   return G;}
 /* the boat for sea/sub.js: the game's figures, and (ours) what the tables do not hold */
-function boat(G,type,crew){const B=G.boats[type]||G.boats[3]||G.boats[0];if(!B)return null;const c=[1.15,1,.88][crew|0]||1;   /* (ours) a green crew is slower to dive */
+function boat(G,type,crew,rules){const B=G.boats[type]||G.boats[3]||G.boats[0];if(!B)return null;const c=[1.15,1,.88][crew|0]||1;   /* (ours) a green crew is slower to dive */
   return {name:B.name,length:B.length,beam:B.beam,draft:B.draft,surfKn:B.surfKn||17,subKn:B.subKn||7.5,fuel:B.fuel||100,range:{kn:10,nmi:8500*(B.fuel||113)/113.5},
     endurance:B.endurance,testDepth:B.test,crushDepth:B.crush,crashTime:30*c,tele:B.tele,teleSub:B.teleSub,turnDiameter:B.length*4.2,turnDiameterSub:B.length*4.5,
-    tubes:{bow:B.tubes.bow,stern:B.tubes.stern},torpedoes:B.tubes.bow+B.tubes.bowReload+B.tubes.stern+B.tubes.sternReload+B.tubes.outFore+B.tubes.outAft,gameType:type};}
+    crashDepth:(rules&&rules.crash_depth)||150,tubes:{bow:B.tubes.bow,stern:B.tubes.stern},torpedoes:B.tubes.bow+B.tubes.bowReload+B.tubes.stern+B.tubes.sternReload+B.tubes.outFore+B.tubes.outAft,gameType:type};}
 function rng(seed){let s=(seed>>>0)||1;return ()=>{s=(Math.imul(s,0x41c64e6d)+0x3039)>>>0;return ((s>>>16)&0x7fff)/32768;};}   /* the menus' own throw (PS.EXE) */
 /* the torpedoes a boat sails with: LOADOUT.DAT (game, followed in SIM/SUBSIM.EXE 0x1B71C): its row is the boat's class
    (SUBSIM 0x78030: 0 the IIs, 1 the VIIs, 2 the IXs) times eight, plus the part of the war; its 24 bytes are slots, in
@@ -124,7 +124,7 @@ function airCover(period,asked,R,Y){Y=Y||{};if(!(period>=(Y.from_period===undefi
 function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick=a=>a[Math.floor(R()*a.length)];ch=ch||{};
   const period=ch.period|0,type=ch.sub===undefined?3:ch.sub,crew=ch.crew|0,M=rules.mission||{};
   const hours=M.hours||[5.5,10,18.5,23],seas=M.weather_sea||[.2,.35,.5,.8];
-  const o={mode:'patrol',seed:seed||1,hour:hours[ch.time|0],sea:seas[ch.weather|0],vis:[1,.8,.7,.45][ch.weather|0],boat:boat(G,type,crew),torpedoes:torpTypes(G),
+  const o={mode:'patrol',seed:seed||1,hour:hours[ch.time|0],sea:seas[ch.weather|0],vis:[1,.8,.7,.45][ch.weather|0],boat:boat(G,type,crew,rules),torpedoes:torpTypes(G),
     reload:(M.reload_minutes||[12,9,7])[crew]*60,skill:[.35,.55,.75][Math.min(2,(ch.escort|0))]||.5,heading:Math.PI/2,dud:M.dud===undefined?.08:M.dud};
   Object.assign(o,loadout(G,type,period,rules));
   if(kind==='warship'){const W=warshipsFor(G,period).filter(w=>w.clsN===[0,2,3][ch.target|0]||(ch.target===0&&w.clsN===1));const t=W.length?pick(W):G.warships[0];

@@ -18,8 +18,8 @@ function RabWrap(A,t,w){const out=[];let line='';for(const word of String(t).spl
 const STATIONS=['control','scope','uzo','bridge','chart','torpedo','damage','log','notes','radio'];
 /* the captain's log (F8) is the radio room's picture, the patrol's notes (F9) the log's, as the original shows them; the radio's
    own messages (0) the older log's */
-const SCR={control:['control0','control1','control2'],scope:'scope',uzo:'binoc',bridge:'bridge',chart:'map',torpedo:'torpedo',damage:'damage',log:'radio',notes:'log',radio:'logold'};
-const PAL={control:'control',scope:'scope',uzo:'binoc',bridge:'clear',chart:'map',torpedo:'torpedo',damage:'damage',log:'radio',notes:'log',radio:'logold'};
+const SCR={camera:'bridge',control:['control0','control1','control2'],scope:'scope',uzo:'binoc',bridge:'bridge',chart:'map',torpedo:'torpedo',damage:'damage',log:'radio',notes:'log',radio:'logold'};
+const PAL={camera:'clear',control:'control',scope:'scope',uzo:'binoc',bridge:'clear',chart:'map',torpedo:'torpedo',damage:'damage',log:'radio',notes:'log',radio:'logold'};
 /* the bar's tabs: POPUP.BMP holds each tab twice (up, pressed); what each opens is ours, in the game's own words where
    SIM/LANGUAGE.TXT has them ("MENU:") */
 const TABS=[{pic:0,id:'depth'},{pic:12,id:'speed'},{pic:14,id:'course'},{pic:16,id:'time'},{pic:18,id:'attack'},{pic:10,id:'report'},{pic:20,id:'sound'},{pic:8,id:'stations'}];
@@ -59,6 +59,7 @@ function create(A,o){o=o||{};const WD=o.words||{},menuW=WD.menu||[],misc=WD.misc
       const brg=deg(B.heading+(ui.look||0));words(px,String(brg).padStart(3,'0'),cx-8,name==='scope'?132:141,name==='scope'?white:white);
       if(name==='scope'){words(px,ui.zoom>3?'6x':'1.5x',8,ui.zoom>3?104:120,yel);if(!B.scope.up&&!B.surfaced){for(let i=0;i<W*H;i++)if(clear[i]){clear[i]=0;px[i]=dark;}words(px,'Scope down',190,70,white);}}
       if(WW.tdc.id){const e=WW.tdc.estimate(B);if(e)words(px,'R '+Math.round(e.range)+' m',box[0]+8,box[1]+4,yel);}}
+    if(name==='camera'){/* the torpedo camera (the original's F10): the world alone */px.fill(0);clear.fill(1);}
     if(name==='bridge'){/* the open bridge (F4): the world itself, as the original shows it, with no picture over it (reading) */px.fill(0);clear.fill(1);}
     if(name==='control'){const p=clamp(ui.pan===undefined?1:ui.pan,0,2);
       if(p===1){/* the depth gauge (0 to 250 m round its face), the small ones: speed and the battery (reading: their places) */

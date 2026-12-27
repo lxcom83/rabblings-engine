@@ -63,7 +63,7 @@ let lastLog=0;
 function seaFrame(dt){if(!P)return;if(!paused)P.step(Math.min(.1,dt));if(SND){SND.events(P);SND.engine(paused?null:P);}
   if(P.log.length!==lastLog){const l=P.log[P.log.length-1];if(l)toast(l.text);lastLog=P.log.length;}
   if(ui.toast&&performance.now()>ui.toastT)ui.toast='';
-  const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge';
+  const st=ui.station,three=st==='scope'||st==='uzo'||st==='bridge'||st==='camera';
   if(three&&V){view.hidden=false;V.frame(P,{mode:st,look:ui.look,zoom:ui.zoom});}else view.hidden=true;
   const D=ST.draw(st,P,ui);blit(D);
   if(P.over&&P.endWait===undefined){P.endWait=3;toast(P.over.why);}
@@ -108,16 +108,31 @@ addEventListener('keydown',e=>{if(mode==='shell'&&ROOMS){if(/^F\d+$/.test(e.code
   if(STKEYS[k]){e.preventDefault();ui.station=STKEYS[k];ui.menu=-1;return;}
   if(e.ctrlKey&&k==='KeyI'){e.preventDefault();ui.status=!ui.status;return;}            /* (game) the status line */
   if(e.altKey&&k==='KeyB'){e.preventDefault();P.order('blow');return;}                  /* (game) blow all tanks */
-  if(/^Digit[0-9]$/.test(k)&&!e.ctrlKey){const i=(+k.slice(5)+9)%10;ui.station=RabAotdStations.STATIONS[i];return;}   /* (ours) for a keyboard without F keys */
+  /* the game's own keys, from its manual's quick reference (documented: aotd/ORIGINAL-VS-OURS.md) */
+  const TELE=['back','stop','1/3','2/3','full','flank'];
+  if(/^Digit[1-6]$/.test(k)&&e.ctrlKey){e.preventDefault();const n=+k.slice(5),t=P.world.tubes[n-1];if(t)P.order('fire',t.n);return;}   /* Ctrl+1 to 6: fire that tube */
+  if(/^Digit[1-6]$/.test(k)){P.order('telegraph',TELE[+k.slice(5)-1]);return;}                  /* 1 to 6: full astern to flank */
+  if(k==='Digit0'){ui.station='radio';return;}                                                   /* (ours) the older log's page */
+  if(k==='Digit9'){ui.station='camera';return;}                                                  /* the torpedo camera: F10 in the original, the badge's key here */
   const turn=ui.zoom>3?.01:.05;
-  if(k==='ArrowLeft'){ui.look-=turn;e.preventDefault();}else if(k==='ArrowRight'){ui.look+=turn;e.preventDefault();}
-  else if(k==='ArrowUp'&&ui.station==='scope'){P.order('scope',true);}else if(k==='ArrowDown'&&ui.station==='scope'){P.order('scope',false);}
-  else if(k==='KeyZ'){ui.zoom=ui.zoom>3?1.5:6;}else if(k==='KeyL'){P.order('lock',{bearing:B.heading+ui.look});}
-  else if(k==='Enter'||k==='Space'){e.preventDefault();P.order('fire','next');}
-  else if(k==='KeyC'){P.order('depth','crash');}else if(k==='KeyP'){P.order('depth','periscope');}else if(k==='KeyS'&&!e.ctrlKey){P.order('depth','surface');}
-  else if(k==='Equal'||k==='NumpadAdd'){P.order('speed',2);}else if(k==='Minus'||k==='NumpadSubtract'){P.order('speed',-2);}
-  else if(k==='KeyA'){P.order('course',B.heading-10*Math.PI/180);}else if(k==='KeyD'){P.order('course',B.heading+10*Math.PI/180);}
-  else if(k==='KeyG'){P.order('gun','fire');}else if(k==='KeyH'){P.order('home');}
+  if(k==='Comma'){ui.look-=turn;}else if(k==='Period'){ui.look+=turn;}                           /* view left and right */
+  else if(k==='ArrowLeft'||k==='Numpad4'){e.preventDefault();P.order('rudder',Math.max(-1,(B.orders.rudder||0)-.25));}   /* the rudder */
+  else if(k==='ArrowRight'||k==='Numpad6'){e.preventDefault();P.order('rudder',Math.min(1,(B.orders.rudder||0)+.25));}
+  else if(k==='Numpad5'){P.order('rudder',0);P.order('depth',Math.round(Math.max(B.depth,B.spec.periscopeDepth)));}   /* straight and level */
+  else if(k==='Numpad8'||k==='ArrowUp'){e.preventDefault();if(!B.surfaced)P.order('depth',Math.max(B.spec.periscopeDepth,Math.round(B.depth)-10));}   /* planes up and down: ten metres a press (ours) */
+  else if(k==='Numpad2'||k==='ArrowDown'){e.preventDefault();P.order('depth',Math.round(Math.max(B.depth,B.spec.periscopeDepth))+10);}
+  else if(k==='KeyZ'){ui.zoom=ui.zoom>3?1.5:6;}else if(k==='Space'){e.preventDefault();P.order('lock',{bearing:B.heading+ui.look});}
+  else if(k==='KeyP'&&e.altKey){P.order('scope',!B.orders.scope);}else if(k==='KeyP'&&e.ctrlKey){e.preventDefault();paused=!paused;}
+  else if(k==='KeyP'){P.order('depth','periscope');setTimeout(()=>P&&P.order('scope',true),0);}else if(k==='KeyC'){P.order('depth','crash');}else if(k==='KeyS'&&!e.ctrlKey){P.order('depth','surface');}
+  else if(k==='Equal'||k==='NumpadAdd'){P.order('speed',2);}else if(k==='Minus'||k==='NumpadSubtract'){P.order('speed',-2);}else if(k==='Enter'||k==='NumpadEnter'){e.preventDefault();P.speed=1;}
+  else if(k==='KeyH'&&!e.ctrlKey){P.order('course',B.heading+ui.look);ui.look=0;}else if(k==='KeyV'){ui.look=0;}
+  else if(k==='KeyD'&&e.ctrlKey){e.preventDefault();P.order('end','Mission aborted');}else if(k==='KeyD'){P.order('gun',P.gun.manned?'unman':'fire');}else if(k==='KeyA'){toast(LW.menu[49]||'AA');}
+  else if(k==='KeyB'){act({pick:'report',value:'battery'});}else if(k==='KeyF'){act({pick:'report',value:'fuel'});}else if(k==='KeyO'&&!e.ctrlKey){act({pick:'report',value:'air'});}
+  else if(k==='KeyO'&&e.ctrlKey){e.preventDefault();ui.menu=7;}else if(k==='KeyT'){ui.station='chart';}
+  else if(k==='KeyI'){const t=P.world.ships.find(s=>s.id===P.world.tdc.id);toast(t?t.spec.name+', '+t.tons+' tons.':'No target.');}
+  else if(k==='Backspace'){const l=P.log[P.log.length-1];if(l)toast(l.text);}
+  else if(k==='KeyR'&&e.ctrlKey){e.preventDefault();toast('BOLD');}
+  else if(k==='KeyG'){P.order('home');}                                                         /* (ours) head for home: the original asks for an escort in port */
   else if(k==='Escape'){ui.menu=-1;}});
 /* buttons on a touch screen for what the keys do (Master Rules: every key prompt also tappable) */
 function keysPad(){const K=$('keys');K.innerHTML='';K.hidden=mode!=='sea';if(mode!=='sea')return;

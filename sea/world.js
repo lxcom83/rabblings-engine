@@ -100,7 +100,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     for(const C of W.convoys)C.step(dt,sea);for(const s of W.ships){if(s.convoy)continue;if(s.kind==='escort'&&s.guard&&s.ai.mode==='station'&&!s.guard.gone){const g=s.guard,px=g.x+Math.cos(g.heading)*1400+Math.sin(g.heading)*600,pz=g.z+Math.sin(g.heading)*1400-Math.cos(g.heading)*600,d=Math.hypot(px-s.x,pz-s.z);s.steer(d>300?Math.atan2(px-s.x,-(pz-s.z)):g.heading,clamp(g.speed/KN+d/200,0,14));}s.step(dt,sea);}
     /* escorts hunt */
     if(W.wakeSeen&&W.time>=W.wakeSeen.t){W.alarm={x:W.wakeSeen.x+(R()-.5)*500,z:W.wakeSeen.z+(R()-.5)*500,reach:5000};W.wakeSeen=null;}
-    const H={charges:W.charges,events:W.events,R,shoot:W.shoot,alarm:W.alarm};
+    const H={charges:W.charges,events:W.events,R,shoot:W.shoot,alarm:W.alarm,deepest:W.deepest};
     for(const s of W.ships)if(s.kind==='escort'){const was=s.ai.mode;ES.hunt(s,b,env,dt,H);if(was!==s.ai.mode&&s.ai.mode==='attack'){W.alert=true;}}
     for(const e of W.events)if(e.type==='detected'&&!e.seen){e.seen=1;W.alert=true;}
     /* rams */

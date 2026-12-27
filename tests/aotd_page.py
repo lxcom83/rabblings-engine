@@ -70,7 +70,7 @@ with sync_playwright() as p:
       return {alive:!!aotd.sea,charges:n,hull:aotd.sea?aotd.sea.world.boat.hull:0,damaged:aotd.sea?aotd.sea.damage.parts.filter(p=>p.damage>0).length:0};}""")
     check(dc['charges']>0 or not dc['alive'],'the escorts hunt and drop depth charges (%d), the boat %s (hull %.2f, %d parts damaged)'%(dc['charges'],'survives' if dc['alive'] else 'is lost',dc['hull'],dc['damaged']))
     pg.keyboard.press('F7');pg.evaluate('aotd.frame(2,1/10)');shot(pg,'09-damage')
-    if pg.evaluate('!!aotd.sea'): pg.keyboard.press('KeyH');pg.evaluate('aotd.frame(140,1/10)')
+    if pg.evaluate('!!aotd.sea'): pg.keyboard.press('Control+KeyD');pg.evaluate('aotd.frame(140,1/10)')
     pg.evaluate('aotd.frame(60,1/10)');check(pg.evaluate("aotd.mode")=='shell' and pg.evaluate("aotd.rooms.screen")=='DEBRIEF','the mission ends in the game\'s own summary');shot(pg,'10-debrief')
     # ---- a career: a new commander, his orders, a war patrol out and home
     pg.evaluate("aotd.rooms.home('MAIN')");button(pg,'CAREER MENU');button(pg,'New');pg.keyboard.type('Kretz');button(pg,'Select');shot(pg,'11-assignment')

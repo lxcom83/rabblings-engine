@@ -59,7 +59,9 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     /* the eye */
     const head=B.heading+(cam.look||0);let eyeY=(cam.mode==='bridge'?8.5:5.5)-(B.depth-B.spec.draft),fov=55;   /* the bridge: above the tower's rim (ours) */
     if(cam.mode==='scope'){eyeY=B.surfaced?7:B.scope.up?Math.max(.4,B.scope.height):-2;fov=cam.zoom>3?7:28;}else if(cam.mode==='uzo'){fov=7.5;}
-    if(cam.mode==='outside'){const d=B.spec.length*1.4;camera.position.set(B.x-Math.sin(head)*d,18,B.z+Math.cos(head)*d);camera.lookAt(B.x,0,B.z);}
+    if(cam.mode==='camera'){/* the torpedo camera: behind the last torpedo running, else behind the boat */const tp=[...W.torps].reverse().find(t=>!t.done),fx=tp?tp.x:B.x,fz=tp?tp.z:B.z,hd=tp?tp.heading:B.heading;
+      camera.position.set(fx-Math.sin(hd)*30,4,fz+Math.cos(hd)*30);camera.lookAt(fx+Math.sin(hd)*200,0,fz-Math.cos(hd)*200);}
+    else if(cam.mode==='outside'){const d=B.spec.length*1.4;camera.position.set(B.x-Math.sin(head)*d,18,B.z+Math.cos(head)*d);camera.lookAt(B.x,0,B.z);}
     else{camera.position.set(B.x+Math.sin(B.heading)*(cam.mode==='bridge'?4:-2),eyeY+(B.heave||0)*.5,B.z-Math.cos(B.heading)*(cam.mode==='bridge'?4:-2));camera.rotation.order='YXZ';camera.rotation.set((cam.pitch||0)+(cam.mode==='bridge'?-.04:0),-head,cam.mode==='scope'?0:(B.roll||0)*.5);}
     camera.fov=fov;camera.updateProjectionMatrix();
     if(sea){sea.update(camera,t,1/30,{sun:[.4,.8,.3],light:P.light?P.light:1});}
