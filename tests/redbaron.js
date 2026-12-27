@@ -166,6 +166,8 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const O=C.offensives(rb.get('offense.dat'));check(O.length===41&&O.some(o=>o.map===2&&o.nation==='german'&&o.from<=C.day(1916,3,10)&&o.to>=C.day(1916,3,10)),'offense.dat: 41 offensives, Verdun 1916 by the Germans among them');
   const dv=C.divisions(rb.get('brigade2.dat'));check(dv.length===37&&dv.some(d=>d.nation==='american')&&dv.some(d=>d.side==='german'),'brigade2.dat: the divisions on the Verdun front, American and German among them');
   const sv=C.service(sh.get('germanac.dat'));check(sv.find(x=>x.plane===10).from===C.day(1917,8,13),'germanac.dat: the Dr.I at the front from 13 August 1917');
+  {const hx=n=>n.toString(16).padStart(2,'0');let all=0,laid=0,own=0;for(let k=0;k<4;k++)for(const d of C.divisions(rb.get('brigade'+k+'.dat'))){all++;const f='lo01'+hx(d.layout)+'00.dat';if(!rb.has(f))continue;laid++;const L=R.layout(rb.get(f));if(L.length&&L.every(o=>o.cls===0x13&&(d.side==='allied'?o.no<=1:o.no>=2)))own++;}
+   check(all>100&&laid===all&&own>=all-3,'every division of the front has its own layout lo01 NN 00 ('+laid+' of '+all+'), groups of its own side in nearly all ('+own+')');}
   const O2=C.objects(D('OBJDAT.DAT'));check(O2.list.length===194&&O2.get(8,8).strength===2000&&O2.get(9,27).strength===15000&&O2.get(9,27).parts===8,'OBJDAT.DAT: a balloon\'s strength 2,000, a factory\'s 15,000 in eight parts');
   check(C.strings(sh.get('mission.dat')).get(7).startsWith('a stunning success')&&C.strings(sh.get('briefstr.dat')).get(306)==='balloon attack','the debrief\'s and the brief\'s words read from mission.dat and briefstr.dat');
   /* each mission on the Marne, for both sides, in the game's own world: its squadrons, front, landmarks and layouts */

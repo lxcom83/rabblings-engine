@@ -45,9 +45,10 @@ function pilots(bytes){const b=asB(bytes),v=dv(b),out=[];let o=8;const U=()=>{co
     out.push({nation:NATION[nation],side:nation?'allied':'german',skills,surname,first,name:(first+' '+surname).trim(),no,
       postings:post.map(p=>({day:p.day,squadron:p.x===255?null:p.x})),ranks:ranks.map(r=>({day:r.day,rank:r.x})),kills:kills.map(k=>({day:k.day,plane:k.x})),medals:medals.map(m=>({day:m.day,medal:m.x}))});}
   return out;}
-/* brigade0.dat to brigade3.dat: the divisions on the front, records of 63 bytes as the landmarks': u32 id, u8 number, u8 0,
+/* brigade0.dat to brigade3.dat: the divisions on the front, records of 63 bytes as the landmarks': u32 id, u8 number (its
+   layout: lo01 NN 00, its positions in the line), u8 0,
    u8 nation, float latitude, float longitude, float ground height (feet), float 0, the name */
-function divisions(bytes){return records(bytes).map(r=>{const v=dv(r);return {id:v.getUint32(0,true),nation:NATION[r[6]]||'?',side:r[6]?'allied':'german',lat:v.getFloat32(7,true),lon:v.getFloat32(11,true),height:v.getFloat32(15,true),name:text(r,23,r.length).trim()};});}
+function divisions(bytes){return records(bytes).map(r=>{const v=dv(r);return {id:v.getUint32(0,true),layout:r[4],nation:NATION[r[6]]||'?',side:r[6]?'allied':'german',lat:v.getFloat32(7,true),lon:v.getFloat32(11,true),height:v.getFloat32(15,true),name:text(r,23,r.length).trim()};});}
 /* offense.dat: 41 records of 4 i32: the map (0 the Marne, 1 Flanders, 2 Verdun, 3 Alsace), first and last Julian day, the
    attacking nation. Verdun in 1916 by the Germans, the Somme, Arras, Third Ypres and Cambrai by the British are there. */
 function offensives(bytes){return records(bytes).map(r=>{const v=dv(r);return {map:v.getInt32(0,true),from:fromJulian(v.getInt32(4,true)),to:fromJulian(v.getInt32(8,true)),nation:NATION[v.getInt32(12,true)]||'?'};});}

@@ -92,7 +92,7 @@ const SND=window.RabRBSound||{reset(){},start(){},load(){},frame(){},engine(){}}
    14 are themselves layouts (lo13 nn 00, lo14 nn 00), set out about their own place and turned with it. Positions are in
    feet, headings in degrees. Every shape is baked into a few big meshes, one per picture and per stretch of map, so a map
    of ten thousand buildings is a few hundred draws. */
-function places(t,marks){const g=new THREE.Group();let n=0,missing=0;if(!t.place)return g;
+function places(t,marks,divs){const g=new THREE.Group();let n=0,missing=0;if(!t.place)return g;
  /* the map in stretches of TILE metres, each kept twice over: its shapes at full detail, and at the game's roughest detail
     (cc nn 83 00, a few faces each, in three colours). g.userData.update(camera) draws the three by three stretches about
     the plane at full detail and all the rest at the rough one, each merged into one mesh per picture; they are merged
@@ -115,6 +115,15 @@ function places(t,marks){const g=new THREE.Group();let n=0,missing=0;if(!t.place
      const parts=shape(o.cls,o.no,0);if(!parts){missing++;continue;}const y=t.heightAt(x,z)+o.z*FT;const bits=put(parts,x,y,z,h,0).concat(put(shape(o.cls,o.no,3)||parts,x,y,z,h,1));n++;
      if(!byMark.has(mark))byMark.set(mark,[]);byMark.get(mark).push({cls:o.cls,no:o.no,x,y,z,heading:h,bits});}};
  marks.forEach((m,i)=>{const at=t.place(m.lat,m.lon,m.kind==='aerodrome'||m.kind==='supply dump');   /* both stand on aerodrome ground: each onto its own field */if(!at)return;mark=i;lay('lo02'+hex(m.kindNo)+hex(m.layout)+'.dat',at[0],at[1],0,0);});
+ /* the front line: each division of brigadeN.dat is set out by its own layout, lo01 NN 00 (NN its number): a group behind
+    the line (a balloon, AA and artillery, tents and a truck) and one in it (trenches, bunkers, machine guns, tanks, an
+    observation post), its own side's. (ours) Which way the program turns it was not followed: here the group in the line
+    is turned to face the nearest division of the other side. */
+ const dv=(divs||[]).map(d=>({d,at:t.place(d.lat,d.lon,false)})).filter(x=>x.at);
+ dv.forEach((x,i)=>{const L=FILES.get('lo01'+hex(x.d.layout)+'00.dat');if(!L)return;const G=RabRB.layout(L),rear=G.find(o=>o.no===0||o.no===2),front=G.find(o=>o.no===1||o.no===3);
+   let foe=null,fd=1e18;for(const y of dv)if(y.d.side!==x.d.side){const dd=(y.at[0]-x.at[0])**2+(y.at[1]-x.at[1])**2;if(dd<fd){fd=dd;foe=y;}}
+   let yaw=0;if(foe&&rear&&front){const want=Math.atan2(-(foe.at[1]-x.at[1]),foe.at[0]-x.at[0]),has=Math.atan2(front.y-rear.y,front.x-rear.x);yaw=want-has;}   /* the layout's own x is east, y north (its z up) */
+   mark='division'+i;lay('lo01'+hex(x.d.layout)+'00.dat',x.at[0],x.at[1],yaw,0);});
  const src=[];for(const B of bins.values()){const geo=mergeGeos(B.geos);if(!geo)continue;B.geo=geo;B.mesh={geometry:geo};B.starts=[];let v=0;for(const x of B.geos){B.starts.push(v);v+=x.attributes.position.count;x.dispose();}
    B.mkey=(B.mat.uuid)+'/'+B.lod;B.tx=Math.floor(B.tile[0]/TILE);B.tz=Math.floor(B.tile[1]/TILE);src.push(B);}
  for(const l of byMark.values())for(const ob of l)ob.ranges=ob.bits.filter(b=>b.B.mesh).map(b=>({mesh:b.B.mesh,start:b.B.starts[b.gi],count:b.B.geos[b.gi].attributes.position.count}));
@@ -140,7 +149,7 @@ let flying=false;async function fly(){if(flying)return;flying=true;try{await fly
 async function fly1(){SND.start();SND.load(FILES);const id=+$('plane').value,mapFile=$('map').value||'BARON0.TED',dog=!CAR&&$('mission').value.startsWith('dog'),freeNow=!CAR&&$('mission').value==='move',nfoe=$('mission').value==='dog2'?2:1;$('hud').textContent='Building the map...';await new Promise(r=>setTimeout(r,30));
  try{if(!world||world.file!==mapFile){if(world){scene.remove(world.t.group);dispose(world.t.group,true);if(world.objects){scene.remove(world.objects);dispose(world.objects);}}
    const map=RabRBTed.read(new Uint8Array(await BY.get(mapFile).arrayBuffer())),k=mapFile.match(/(\d)/)[1],lm=FILES.get('lndmrks'+k+'.dat'),marks=lm?RabRB.landmarks(lm):[],geo=marks.length?RabRBFly.fitGeo(map,FILES,marks):null;
-   const t=RabRBFly.terrain(THREE,FILES,map,{pal:PAL,geo});scene.add(t.group);const t0=performance.now();world={file:mapFile,t,marks,geo,objects:places(t,marks)};rb.lastBuildMs=Math.round(performance.now()-t0);scene.add(world.objects);}
+   const t=RabRBFly.terrain(THREE,FILES,map,{pal:PAL,geo});scene.add(t.group);const t0=performance.now();world={file:mapFile,t,marks,geo,objects:places(t,marks,FILES.has('brigade'+k+'.dat')&&window.RabRBCampaign?RabRBCampaign.divisions(FILES.get('brigade'+k+'.dat')):[])};rb.lastBuildMs=Math.round(performance.now()-t0);scene.add(world.objects);}
   if(meModel){scene.remove(meModel);dispose(meModel);}
   world.t.group.visible=true;if(world.objects)world.objects.visible=true;lastShots=myShots=0;
   const r=MODEL.plane(id,{detail:0,scheme:$('scheme').value});if(!r)throw new Error('this plane is in an older form that is not drawn yet');meModel=new THREE.Group();const inner=r.group;inner.scale.setScalar(1/RabRBFly.UNIT);meModel.add(inner);scene.add(meModel);

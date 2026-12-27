@@ -119,7 +119,14 @@ lo0202, rail yards lo0203, bridges lo0204, factories lo0205, towns lo0207, villa
 files exactly). Records of 20 bytes: u8 class, u8 number (shape cc nn 8000.dts, object cc x 100 + nn in `entystrs.dat`),
 u8, floats x, y, z (feet) and heading (degrees). Classes 13 and 14 are groups, themselves layouts (`lo13nn00.dat`, `lo14nn00.dat`), set out about their own place
 and turned with it; with them every map's objects resolve (10,016 shapes on the Marne, 15,644 in Flanders). `lo01nn00.dat`
-(170 of them, groups of class 13 only) are not used by any landmark: still to place.
+(170 of them, groups of class 13 only) are **the front line**: each division of `brigadeN.dat` names its own by its
+number (the byte after its id), and all 131 divisions on the four maps find theirs. Each holds two groups of its own
+side, nearly always: one behind the line (`lo130000` Allied, `lo130200` German: a balloon, AA and artillery guns, tents,
+a truck, machine guns) and one in it (`lo130100`, `lo130300`: trenches, bunkers, machine guns, tanks, an observation
+post), a few kilometres apart. The trenches (class 8, number 10) have no shape: the trenches are the ground's own
+pictures (`trench*.bmp`); the object marks the place. On the page every division's layout is set out with the
+landmarks' (ours: which way the program turns it was not followed; the group in the line is turned to face the nearest
+division of the other side), and on the Marne the guns and posts stand on the shell-torn ground of the front.
 
 ## Aircraft data
 
