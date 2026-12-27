@@ -35,7 +35,7 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
   /* the archives in the game's order: the main one, then lowres.vol (where patches put new planes, paint and sounds), then the 3D patch */
   const vols=[RabRB.vol(await read('RB.VOL'))];for(const n of ['LOWRES.VOL','3DPATCH.VOL'])if(pick(n))vols.push(RabRB.vol(await read(n)));
   if(pick('LOWRES.VOL')&&!MODDED.includes('LOWRES.VOL'))MODDED.push('LOWRES.VOL');
-  FILES=RabRB.layers(vols);await looseOver(got,fromMods);
+  FILES=RabRB.layers(vols);VOLS=vols;SEASONED.clear();await looseOver(got,fromMods);
   for(const n of ['summer.pal','pnames.dat'])if(!FILES.get(n))throw new Error(n+' was not found in RB.VOL.');PAL=RabRB.palette(FILES.get('summer.pal'));NAMES=RabRB.planeNames(FILES.get('pnames.dat'));
   /* the game's two flight models, as its own Easy and Authentic settings pair them: FMPARAMS with ACSPECS, and FMPARAM3 with
      ACSPECS3. Either stands in for the other if the copy has only one. */
@@ -145,6 +145,22 @@ function mergeGeos(list){let count=0;for(const x of list)count+=x.attributes.pos
 let PIT_Y=-.05;   /* the cockpit's height: its gun sights line up with where the rounds go */const PLANES_GERMAN=19,SIDE=id=>id<PLANES_GERMAN?'german':'allied';   /* shapes 03 00 to 03 12 are German, 03 13 onward Allied (pnames.dat) */
 let WRECK=null,world=null,me=null,meModel=null,pit=null,view='chase',paused=false,fight=null,foes=[],free=false,yawF=0,pitchF=0,upHeld=0,mission=null,MIS=null;const keys={};
 const sky=new THREE.Group();scene.add(sky);
+/* ---------- the season's ground, the hour and the weather (rbsim.js, flight/daylight.js) ---------- */
+let VOLS=[],SKYR=null,CARR=null;const SEASONED=new Map(),SHEETS=new Map();
+/* the ground's pictures for a season: Classic lays the game's own season archive over the rest, as the patch's season folders
+   are laid over the 3D patch (3dfall.vol, 3dwinter.vol); Rabblings lays our fill-in from the Promised Land graphics
+   (art/pl/, CC BY 3.0) over it for autumn, winter and spring, until our own are made */
+async function groundFiles(g,pl){const k=g+(pl?'+pl':'');if(SEASONED.has(k))return SEASONED.get(k);let out=FILES;
+  const sv={f:'3DFALL.VOL',w:'3DWINTER.VOL'}[g];const L=VOLS.slice();
+  if(sv&&BY.get(sv))try{L.push(RabRB.vol(new Uint8Array(await BY.get(sv).arrayBuffer())));}catch(e){console.warn('The season\'s archive could not be read: '+e.message);}
+  if(pl&&window.RabRBPL)try{const P=await RabRBPL.load(pl);if(P)L.push(P);}catch(e){console.warn('The fill-in ground could not be read: '+e.message);}
+  if(L.length>VOLS.length)out=RabRB.layers(L);SEASONED.set(k,out);return out;}
+/* the weather's cloud sheet in the game's own pictures (csheetN.bmp with its alpha, csheetN.aph), for the Classic sky */
+function sheetTex(n){const F=world&&world.gfiles||FILES;const k=n+':'+(world&&world.gkey||'');if(SHEETS.has(k))return SHEETS.get(k);let t=null;
+  try{const b=F.get('csheet'+n+'.bmp'),a=F.get('csheet'+n+'.aph');if(b){const bm=RabRB.bitmap(b),al=a?RabRB.bitmap(a):null,P=bm.pal||PAL,px=new Uint8Array(bm.w*bm.h*4);let mx=1;if(al)for(const v of al.px)mx=Math.max(mx,v);
+    for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];px[i*4]=P[c*4];px[i*4+1]=P[c*4+1];px[i*4+2]=P[c*4+2];px[i*4+3]=al?Math.round(al.px[i]/mx*255):255;}
+    t=new THREE.DataTexture(px,bm.w,bm.h,THREE.RGBAFormat);t.needsUpdate=true;t.magFilter=THREE.LinearFilter;}}catch(e){t=null;}
+  SHEETS.set(k,t);return t;}
 let flying=false;async function fly(){if(flying)return;if(SHELL&&SHELL.shown)SHELL.leaveFor(SHELL.room);flying=true;try{await fly1();}finally{flying=false;}}   /* begun from a room (the career's Fly): back to it afterwards */
 /* a single mission or Fly Now from the rooms (rbrooms.js): {kind ('dog' or one of RabRBMission.KINDS), plane, foePlane, foes,
    wingmen, skill, map (0 to 4), target, squadron and day} or, for a mission of the game's own, {file: its name in the Single

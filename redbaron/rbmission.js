@@ -170,7 +170,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
       let j0=i0,held0=0;if(a.wait&&i0>0&&(W2[i0-1].hold||0)>0&&W2[i0-1].action!==11&&when>W2[i0-1].ms){j0=i0-1;held0=(when-W2[i0-1].ms)/1000;}
       const RW=W2.slice(j0).filter(w=>w.action!==11&&w.action!==12),landW=W2.length>1&&W2[W2.length-1].action===12?W2[W2.length-1]:null;
       /* on its field: its first waypoint a take-off it has not yet made (the player's too, unless he chose to start in the air) */
-      const onField=!!AF&&W2[0].action===11&&a.wait&&i0<=1&&when<=W2[0].ms+1000&&(f!==FT||ctx.groundStart!==false);
+      const onField=!!AF&&W2[0].action===11&&i0<=1&&when<=W2[0].ms+1000&&(f!==FT||ctx.groundStart!==false);
       const P=W(a.x,a.y);let pos=V(T,P[0],a.alt/MU,P[1]);const g=hAt(P[0],P[1]);
       if(a.wait&&i0>0&&W2[i0-1].action===11||(i0<=1&&W2[0].action===11&&pos.y<g+150))pos.y=Math.max(pos.y,g+120);   /* (ours) a flight begun in the air at its aerodrome: just above it */
       pos.y=Math.max(pos.y,g+60);
@@ -210,7 +210,7 @@ function start(ctx){const T=ctx.THREE,scene=ctx.scene,world=ctx.world,fight=ctx.
         if(!r.mine&&(L.dead||L.down||L.gone)&&!r.landing){const n=live.find(e=>!e.phase);if(n){n.route=L.route?L.route.slice(Math.min(L.wp|0,L.route.length)):r.route.slice();n.wp=0;n.lead=null;n.slot=null;for(const e of live)if(e!==n&&!e.phase)e.lead=n;r.planes.splice(r.planes.indexOf(n),1);r.planes.unshift(n);L=n;}}
         /* the formation */
         const k=r.mine?(M.myLeg|0):L.route?Math.min(L.wp|0,r.RW.length-1):0,w=r.RW[Math.max(0,Math.min(k,r.RW.length-1))];
-        if(w){const no=L.holding||(r.mine&&w.hold>0&&Math.hypot(M.wps[k].x-me.p.pos.x,M.wps[k].z-me.p.pos.z)<2000)?w.formation:w.enroute;
+        if(w){const wp=r.mine?M.wps[k]:L.route&&L.route[Math.min(L.wp|0,L.route.length-1)],near=wp&&Math.hypot(wp.x-L.p.pos.x,wp.z-L.p.pos.z)<1500,no=L.holding||near?w.formation:w.enroute;   /* (reading) the formation there from 1.5 km out (ours), the one on the way before */
           if(no!==r.form){r.form=no;const sl=slotsFor(r.planes.length,no);r.planes.forEach((e,i)=>{if(e!==L&&e!==me&&e.lead)e.slot=sl(i);});r.formName=data.formations&&data.formations[no]?data.formations[no].name:null;}}
         /* home to land: the flight's route flown and a landing at the end of it */
         if(!r.mine&&r.landW&&!r.landing&&AF&&!L.phase&&(L.routeDone||!L.route||!L.route.length)){r.landing=true;const fl=fieldOf(r.landW);
