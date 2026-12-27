@@ -28,6 +28,7 @@ const cover=c=>{const n=c&&c.w&&c.w.layers?c.w.layers.length:0;return [0,.25,.45
 function light(c){const K=SKY(),h=skyHour(c),L=K?K.light(h,cover(c)):{night:h<6||h>18?1:0,sun:{power:1},ambient:.7,fog:'#9fb4cc',height:Math.sin((h-6)/12*Math.PI)};
   const tw=c.twilight==null?1:c.twilight,hr=((c.hour%24)+24)%24,r=c.sunrise==null?6:c.sunrise,s=c.sunset==null?18:c.sunset;
   const phase=hr<r-tw||hr>s+tw?'night':hr<r+tw?'dawn':hr>s-tw?'dusk':'day';return Object.assign({},L,{dim:c.w&&c.w.dim!=null?c.w.dim:1,phase,skyHour:h});}
+const FOG=new WeakMap();   /* each fog's own figures, before the weather's haze */
 function create(THREE){let base=null,saved=null,grid=null;const clouds=new THREE.Group();clouds.name='rab-day-clouds';clouds.renderOrder=2;
   const D={clouds,
     apply(scene,camera,c,o){o=o||{};if(!c){D.clear(scene);return null;}const L=light(c),{sun,hemi}=lights(scene);
@@ -39,14 +40,14 @@ function create(THREE){let base=null,saved=null,grid=null;const clouds=new THREE
         if(scene.background&&scene.background.isColor)scene.background.copy(col);
         if(sun){sun.intensity=base.sun*Math.max(.05,L.sun.power)*dim;sun.color.set(L.sun.colour||'#ffffff');}
         if(hemi){hemi.intensity=base.hemi*Math.max(.1,(.25+.75*day))*dim;hemi.color.set(L.ambientColour||'#ffffff');}
-        if(scene.fog&&scene.fog.isFog){scene.fog.color.copy(col);const F=scene.fog.userData.rabBase||(scene.fog.userData.rabBase={near:scene.fog.near,far:scene.fog.far});
+        if(scene.fog&&scene.fog.isFog){scene.fog.color.copy(col);const F=FOG.get(scene.fog)||(FOG.set(scene.fog,{near:scene.fog.near,far:scene.fog.far}),FOG.get(scene.fog));
           const hz=c.w&&c.w.haze||[1,1];scene.fog.near=F.near*hz[0];scene.fog.far=F.far*hz[1];}}
       else{/* the drawn sky has lit the scene by its own hour: the weather dims it and thickens its haze */
         if(sun)sun.intensity*=dim;if(hemi)hemi.intensity*=dim;
-        if(scene.fog&&scene.fog.isFogExp2){const hz=c.w&&c.w.haze||[1,1];const d0=scene.fog.userData.rabD==null?(scene.fog.userData.rabD=scene.fog.density):scene.fog.userData.rabD;scene.fog.density=d0/Math.max(.2,(hz[0]+hz[1])/2);}}
+        if(scene.fog&&scene.fog.isFogExp2){const hz=c.w&&c.w.haze||[1,1];if(!FOG.has(scene.fog))FOG.set(scene.fog,{d:scene.fog.density});const d0=FOG.get(scene.fog).d;scene.fog.density=d0/Math.max(.2,(hz[0]+hz[1])/2);}}
       layers(scene,camera,c,o,L);return L;},
     clear(scene){if(clouds.parent)clouds.parent.remove(clouds);if(saved){const {sun,hemi}=lights(scene);if(saved.bg&&scene.background&&scene.background.isColor)scene.background.copy(saved.bg);
-        if(saved.fog&&scene.fog){scene.fog.color.copy(saved.fog.c);if(scene.fog.isFog&&scene.fog.userData.rabBase){scene.fog.near=scene.fog.userData.rabBase.near;scene.fog.far=scene.fog.userData.rabBase.far;}}
+        if(saved.fog&&scene.fog){scene.fog.color.copy(saved.fog.c);const B=FOG.get(scene.fog);if(scene.fog.isFog&&B){scene.fog.near=B.near;scene.fog.far=B.far;}if(scene.fog.isFogExp2&&B)scene.fog.density=B.d;}
         if(sun&&saved.sun){sun.intensity=saved.sun.i;sun.color.copy(saved.sun.c);}if(hemi&&saved.hemi){hemi.intensity=saved.hemi.i;hemi.color.copy(saved.hemi.c);}saved=null;}base=null;}};
   /* the weather's cloud layers: a grid of cells around the plane, each with none to three flat sheets at a layer's height, by
      the same throws every time for a cell (seeded by the cell), so they stay where they are as the plane flies on */
