@@ -24,6 +24,8 @@
                                     side take it, less with the square of the distance -> events
        D.step(dt, {g, speed, stall, throttle, onGround}) once a step of the flight (speed: m/s as an airspeed indicator shows
                                     it): fire, leaks, a holed radiator, overload and the speed not to be dived past -> events
+       D.keepFuel                   true (Fuel set to Unlimited, flight/realism.js): a holed tank or line still shows its
+                                    leak but never runs dry
        D.flight                     what the flight model reads each step (flight/plane.js, "dmg"): {liftL, liftR, ailL,
                                     ailR, elev, rud, fin, power, drag, yaw, gear, stick, reach, shake}, all 1 (or 0) when sound
        D.parts, D.part(id)          each {id, name, kind, damage, share 0..1, gone};  D.sys the systems' loss, 0..1
@@ -276,8 +278,8 @@ function create(table,o){o=o||{};const T=table&&table.parts&&table.parts[0]&&tab
   D.step=(dt,f)=>{const list=[];if(D.lost||!(dt>0))return list;f=f||{};const thr=f.throttle===undefined?1:f.throttle;
     if(D.pilot.t>0)D.pilot.t-=dt;for(const c of D.crew)if(c.t>0){c.t-=dt;c.out=c.wound==='serious'||c.wound==='dead'||c.t>0;}
     /* the fuel */
-    if(!tanks.length&&D.line&&D.fuel>0){const was=D.fuel;D.fuel=Math.max(0,D.fuel-D.line*dt);if(D.fuel<=0&&was>0){D.leak=false;ev(list,'dry',null,'Out of fuel');}}   /* a fuel line holed, on a plane whose table has no tank */
-    if(tanks.length){let sum=0,any=false;for(const t of tanks){if(t.leak&&t.fuel>0){t.fuel=Math.max(0,t.fuel-t.leak*dt);any=true;}sum+=t.fuel;}const was=D.fuel;D.fuel=sum/tanks.length;D.leak=any;if(D.fuel<=0&&was>0)ev(list,'dry',null,'Out of fuel');}
+    if(!tanks.length&&D.line&&D.fuel>0&&!D.keepFuel){const was=D.fuel;D.fuel=Math.max(0,D.fuel-D.line*dt);if(D.fuel<=0&&was>0){D.leak=false;ev(list,'dry',null,'Out of fuel');}}   /* a fuel line holed, on a plane whose table has no tank */
+    if(tanks.length){let sum=0,any=false;for(const t of tanks){if(t.leak&&t.fuel>0&&!D.keepFuel){t.fuel=Math.max(0,t.fuel-t.leak*dt);any=true;}sum+=t.fuel;}const was=D.fuel;D.fuel=sum/tanks.length;D.leak=any;if(D.fuel<=0&&was>0)ev(list,'dry',null,'Out of fuel');}
     /* a holed radiator: the engine cooks unless eased */
     engines.forEach((E,i)=>{if(E.seize>0&&E.running&&thr>R.radiator.ease){E.seize-=dt*Math.min(1,thr);if(E.seize<=0){E.running=false;E.why='seized';ev(list,'engine',by.get('engine-'+(i+1)),(engines.length>1?'Engine '+(i+1):'Engine')+' seized');}}});
     /* fire */

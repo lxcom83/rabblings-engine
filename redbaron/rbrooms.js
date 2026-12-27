@@ -97,7 +97,7 @@ function create(env){
     '#rbshell .rpanel select,#rbshell .rpanel input{font:bold 1em "Times New Roman",Times,serif;background:#f6ead0;color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:2px 4px;max-width:100%;min-height:calc(20px*var(--k,1) + 6px)}'+
     '#rbshell .rpanel .dim{opacity:.75;font-weight:normal}#rbshell .rpanel img.pt{float:left;margin:0 10px 6px 0;width:calc(95px*var(--k,1));border:2px solid #5a3a1a}'+
     '#rbshell .rbox{position:absolute;padding:0;border:0;background:none;cursor:pointer}#rbshell .rbox img{width:100%;height:100%;display:block}#rbshell .rbox:disabled{cursor:default;opacity:.55}#rbshell .rbox:focus-visible{outline:2px solid #7a1a12}'+
-    '@media (pointer:coarse){#rbshell .rbox::after,#rbshell .rmedal::after{content:"";position:absolute;inset:-1px -80px -1px -6px}#rbshell .rmedal::after{inset:-6px}}'+   /* a finger's reach round the small boxes and arrows */
+    '@media (pointer:coarse){#rbshell .rbox::after,#rbshell .rmedal::after{content:"";position:absolute;inset:-1px -80px -1px -6px}#rbshell .rmedal::after{inset:-6px}#rbshell .rbox.knob::after{inset:-4px -8px}#rbshell .rbox.track::after{inset:-6px 0}}'+   /* a finger's reach round the small boxes and arrows */
     '#rbshell .rfield{position:absolute;display:flex;align-items:center;justify-content:center;color:#f3e2b8;font:bold calc(12px*var(--k,1) + 3px) "Times New Roman",Times,serif;pointer-events:none;text-align:center}'+
     '#rbshell .rmedal{position:absolute;padding:0;border:0;background:none;cursor:pointer}#rbshell .rmedal img{width:100%;height:100%;object-fit:contain;display:block}#rbshell .rmedal:focus-visible{outline:2px solid #f6d27a}'+
     '#rbshell #rbcareer.inroom{position:absolute;left:0;top:0;transform:none;width:100%;max-height:100%;height:100%;box-sizing:border-box;z-index:1;background:#ecd9aef2;border:3px ridge #b98b4e;border-radius:4px;color:#2a1a0a;font:bold calc(12px*var(--k,1) + 3px)/1.35 "Times New Roman",Times,serif}'+
@@ -359,37 +359,79 @@ function create(env){
 
   /* ---------- preferences ---------- */
   const $=i=>doc.getElementById(i),setSel=(i,v)=>{const e=$(i);if(e){e.value=v;e.dispatchEvent(new Event('change'));}};
-  ROOM.prefs={act:{realism:()=>open('realism',{from:came}),graphic,sound,flynow:()=>open('flynow',{from:came})}};
+  ROOM.prefs={act:{realism:()=>realismPanel(),graphic,sound,flynow:()=>open('flynow',{from:came})}};
   function graphic(){closePanel();const p=panel(176,90,430,250);if(!p)return;add(p,'h3','Graphics');
     choice(p,'Detail','How fine the planes are drawn in the hangar and the list',[['0','Fine'],['1','Less'],['2','Rough']],()=>($('detail')||{}).value,v=>setSel('detail',v));
     const L=root.RabRBLook;if(L&&L.how)choice(p,'Look','Classic: the game as it was. Rabblings: our improvements (each one can also be set alone with the Rabblings badge)',[['c','Classic'],['r','Rabblings']],()=>L.how.mode(),v=>{L.how.all(v);});
     const r=add(p,'div',null,'row');btn(r,'Done','Back (Escape)',closePanel);}
   function sound(){closePanel();env.options(R);}
-  /* the game's realism options, mapped onto ours: the flight model and the enemy's skill. The rest are shown as our flight has them */
-  const REAL=[   /* [x, y] of each box on rmreal.bmp (game: found on the picture), what it is, and ours */
-    ['vuln-on',63,45],['vuln-off',63,64],['coll-on',63,113],['coll-off',63,132],['ord-lim',207,45],['ord-unl',207,64],['glare-on',208,113],['glare-off',208,132],
-    ['fuel-lim',344,45],['fuel-unl',344,64],['jam-on',344,113],['jam-off',344,132],['torque-on',344,203],['torque-off',344,222],
-    ['g-on',479,45],['g-off',479,64],['fm-auth',480,113],['fm-int',480,132],['fm-easy',480,151],['ins-bal',480,204],['ins-auth',480,223]];
-  ROOM.realism={async open(){if(!R)return;const set=pba('rmreal.pba'),PL=pal('pref.pal'),off=url(set[1],PL),onp=url(set[2],PL);
-    const feel=()=>($('feel')||{}).value||'easy',foe=()=>($('foe')||{}).value||'veteran';
-    const state=k=>({'vuln-on':1,'coll-on':1,'ord-lim':1,'glare-off':1,'fuel-unl':1,'jam-off':1,'g-off':1,'ins-bal':1,'torque-on':feel()==='real','torque-off':feel()!=='real','fm-auth':feel()==='real','fm-easy':feel()!=='real'})[k];
-    const TIP={'fm-auth':'Authentic: the game\'s own figures, rotary engines pull and twist, a hard pull stalls the wing','fm-easy':'Easy: the gentler figures, and the wing cannot be pulled past its stall','fm-int':'Intermediate: not in our flight yet'};
+  /* ---------- realism (the shared standard, flight/realism.js; the game's places and figures, rulesets/redbaron) ---------- */
+  const RZ=()=>root.RabFlyRealism||null,RB=()=>{const r=env.rb();return r&&r.realism?r.realism:null;};
+  const realRules=async()=>{const r=RB();return r?await r.rules():null;};
+  /* the score modifier's own figure for these settings: the career's rules (career.yaml), with or without a career */
+  const modOf=async S=>{try{const w=await W();const rules=w?w.rules:root.RabRBRules?await root.RabRBRules.career():null;return rules&&K?K.modifier({rules},S):null;}catch(e){return null;}};
+  /* the Realism Settings panel (game): prefreal.pba laid centred over the preferences room, its Low-to-High slider, OK,
+     Cancel and Realism Options where Baron.exe puts them. The slider sets every option at once, but only once it has been
+     moved (game); OK and Realism Options keep it, Cancel does not */
+  const RSL={x:[84,211],y:73,ok:[15,100],cancel:[170,100],options:[70,150],track:[65,50,170,45]};   /* (game) the places Baron.exe gives them, on the panel; x: the knob's middle from Low to High */
+  async function realismPanel(){closePanel();if(!R)return;const set=pba('prefreal.pba'),PL=pal('rmmain.pal'),Y=await realRules(),F=RZ(),RR=RB();
+    if(!set[0]||!F||!RR){open('realism',{from:came});return;}
+    const places=Y?Y.places:F.PLACES,keepK=Y&&Y.keep||[],nP=places.length,by=Y&&Y.places_by||nP,w0=set[0].w,h0=set[0].h,x0=(640-w0)>>1,y0=(480-h0)>>1,S=RR.get();
+    const block=el('div','position:absolute;inset:0;z-index:3;background:#0000');R.append(block);panels.push(block);
+    const p=el('div','position:absolute;z-index:4;pointer-events:auto',{className:'rpanel bg'});p.dataset.id='realism-panel';at(p,x0,y0,w0,h0);p.style.backgroundImage='url('+url(set[0],PL)+')';R.append(p);panels.push(p);
+    const put=(e,x,y,w,h)=>{e.style.position='absolute';e.style.zIndex='5';at(e,x0+x,y0+y,w,h);R.append(e);panels.push(e);return e;};
+    /* where the knob stands: a place of the game's, or with the options set by hand the score modifier times a share (game) */
+    let at0=F.placeOf(S,places,keepK),frac=at0>=0?at0/(nP-1):null,moved=false;
+    if(frac==null){const m=await modOf(S);frac=Math.max(0,Math.min(1,(m==null?1:m)*(Y&&Y.custom_knob!=null?Y.custom_knob:.8)));}
+    const placeAt=f=>Math.min(nP-1,Math.floor(f*by));   /* (game) the share times places_by, rounded down; past the last place is the last */
+    const track=put(el('button',null,{className:'rbox track',type:'button',title:'Low to High: every realism option at once (Left and Right, or tap a mark)'}),RSL.track[0],RSL.track[1],RSL.track[2],RSL.track[3]);track.dataset.id='rtrack';
+    const knob=put(el('button',null,{className:'rbox knob',type:'button'}),0,0,15,35);knob.dataset.id='rknob';if(set[1])knob.append(el('img',null,{src:url(set[1],PL),alt:''}));
+    const NAMES=['Low','Fair','Medium','Good','High'];
+    const draw=()=>{const cx=RSL.x[0]+frac*(RSL.x[1]-RSL.x[0]);at(knob,x0+cx-7,y0+RSL.y-17,15,35);const k=placeAt(frac);knob.title='Realism: '+(moved||at0>=0?(NAMES[k]||('Place '+(k+1))):'your own settings')+' (Left and Right)';knob.dataset.place=moved||at0>=0?String(k):'own';};
+    const go=f=>{frac=Math.max(0,Math.min(1,f));moved=true;draw();};
+    const toPlace=k=>go(Math.max(0,Math.min(nP-1,k))/(nP-1));
+    const fromX=cx=>{const r=track.getBoundingClientRect(),scale=r.width/RSL.track[2],xin=(cx-r.left)/scale+RSL.track[0];return (xin-RSL.x[0])/(RSL.x[1]-RSL.x[0]);};
+    let drag=false;for(const t of [track,knob]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(x){}go(fromX(e.clientX));e.preventDefault();});
+      t.addEventListener('pointermove',e=>{if(drag)go(fromX(e.clientX));});for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{if(drag){drag=false;toPlace(Math.round(frac*(nP-1)));click();}});   /* (ours) set down on the nearest mark */
+      t.onkeydown=e=>{const d=e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0;if(d){e.preventDefault();e.stopPropagation();toPlace(Math.round(frac*(nP-1))+d);click();}};}
+    draw();
+    const apply=()=>{if(!moved)return;const cur=RR.get();RR.set(F.preset(placeAt(frac),places,cur,keepK));};
+    for(const [bid,i,xy,tip] of [['ok',2,RSL.ok,'Keep this realism and go back'],['cancel',4,RSL.cancel,'Go back without it (Escape)'],['options',6,RSL.options,'Every option on its own, and the score they give']]){
+      const u=set[i];if(!u)continue;const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id='r'+bid;b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(set[i+1]||u,PL),alt:''}));
+      put(b,xy[0],xy[1],u.w,u.h);b.onclick=()=>{click();if(bid!=='cancel')apply();closePanel();if(bid==='options')open('realism',{from:came});};}
+    escBack=null;setTimeout(()=>{try{knob.focus({preventScroll:true});}catch(e){}},0);}
+  /* the Realism Options page (rmreal.bmp): every box works. Pairs and the flight model's three are each one choice; Vulnerability
+     Off takes Collisions off and greys them, a flight model other than Authentic greys Torque (game). The enemy skill
+     slider runs from Min to Max; the score modifier's box shows the game's own figure for what is ticked */
+  const REAL=[   /* [x, y] of each box on rmreal.bmp (game: found on the picture), and the setting and value it stands for */
+    ['vuln-on',63,45,'vulnerable','on'],['vuln-off',63,64,'vulnerable','off'],['coll-on',63,113,'collisions','on'],['coll-off',63,132,'collisions','off'],
+    ['ord-lim',207,45,'ammo','limited'],['ord-unl',207,64,'ammo','unlimited'],['glare-on',208,113,'glare','on'],['glare-off',208,132,'glare','off'],
+    ['fuel-lim',344,45,'fuel','limited'],['fuel-unl',344,64,'fuel','unlimited'],['jam-on',344,113,'jams','on'],['jam-off',344,132,'jams','off'],['torque-on',344,203,'torque','on'],['torque-off',344,222,'torque','off'],
+    ['g-on',479,45,'gforce','on'],['g-off',479,64,'gforce','off'],['fm-auth',480,113,'model','authentic'],['fm-int',480,132,'model','intermediate'],['fm-easy',480,151,'model','easy'],['ins-bal',480,204,'instruments','readout'],['ins-auth',480,223,'instruments','dials']];
+  const RTIP={'ins-bal':'Balanced: the plane\'s dials, and a plain readout of speed, height, heading, rounds and fuel','ins-auth':'Authentic: the plane\'s own dials only'};
+  ROOM.realism={async open(){if(!R)return;const set=pba('rmreal.pba'),PL=pal('pref.pal'),off=url(set[1],PL),onp=url(set[2],PL),F=RZ(),RR=RB(),Y=await realRules();
+    if(!F||!RR)return;const cur=Object.assign({},RR.get()),rid=R;const tipOf=(k,s,v)=>{if(RTIP[k])return RTIP[k];const S=F.SETTINGS.find(x=>x.id===s),c=S&&S.values.find(x=>x[0]===v);return S?S.name+': '+(c?c[1]+'. '+c[2]:v):k;};
     const boxes=[];
-    for(const [k,x,y] of REAL){const live=k==='fm-auth'||k==='fm-easy';const b=el('button',null,{className:'rbox',type:'button',title:TIP[k]||(k.startsWith('torque')?'Torque goes with the flight model: on with Authentic':'Not a setting in our flight yet: it flies as shown')});b.dataset.id=k;at(b,x,y,14,13);b.disabled=!live;
-      b.append(el('img',null,{src:state(k)?onp:off,alt:''}));if(live)b.onclick=()=>{click();setSel('feel',k==='fm-auth'?'real':'easy');redraw();};R.append(b);boxes.push([k,b]);}
-    /* the enemy skill slider: three places (ours: the game's slider runs smoothly) */
-    const knob=el('button',null,{className:'rbox',type:'button',title:'Enemy skill: Novice, Veteran or Ace (Left and Right)'});knob.dataset.id='skill';const kimg=url(set[0],PL);if(kimg)knob.append(el('img',null,{src:kimg,alt:''}));R.append(knob);
-    const LV=['novice','veteran','ace'],place=()=>{const i=Math.max(0,LV.indexOf(foe()));at(knob,72+i*62,186,15,35);};
-    knob.onclick=()=>{click();setSel('foe',LV[(LV.indexOf(foe())+1)%3]);redraw();};knob.onkeydown=e=>{const d=e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0;if(d){e.preventDefault();setSel('foe',LV[Math.max(0,Math.min(2,LV.indexOf(foe())+d))]);redraw();}};
+    for(const [k,x,y,s,v] of REAL){const b=el('button',null,{className:'rbox',type:'button',title:tipOf(k,s,v)});b.dataset.id=k;at(b,x,y,14,13);b.append(el('img',null,{src:off,alt:''}));
+      b.onclick=()=>{click();cur[s]=v;if(s==='vulnerable'&&v==='off'&&(!Y||Y.invulnerable_no_collisions!==false))cur.collisions='off';redraw();};R.append(b);boxes.push([k,b,s,v]);}
+    /* the enemy skill factor's slider, Min to Max (game: its own rectangle on the page) */
+    const knob=el('button',null,{className:'rbox knob',type:'button',title:'Enemy skill factor: Min to Max (Left and Right, or drag)'});knob.dataset.id='skill';const kimg=url(set[0],PL);if(kimg)knob.append(el('img',null,{src:kimg,alt:''}));
+    const strack=el('button',null,{className:'rbox track',type:'button',title:'Enemy skill factor: tap where you want it'});strack.dataset.id='skilltrack';at(strack,63,184,157,39);R.append(strack,knob);
+    const place=()=>at(knob,63+cur.skill*142,188,15,35);
+    const fromX=cx=>{const r=strack.getBoundingClientRect();return ((cx-r.left)/(r.width/157)-7)/142;};let drag=false;
+    for(const t of [strack,knob]){t.addEventListener('pointerdown',e=>{drag=true;try{t.setPointerCapture(e.pointerId);}catch(x){}cur.skill=Math.max(0,Math.min(1,fromX(e.clientX)));redraw();e.preventDefault();});
+      t.addEventListener('pointermove',e=>{if(drag){cur.skill=Math.max(0,Math.min(1,fromX(e.clientX)));redraw();}});for(const ev of ['pointerup','pointercancel'])t.addEventListener(ev,()=>{if(drag){drag=false;click();}});}
+    knob.onclick=e=>{if(e.detail===0){cur.skill=cur.skill>=1?0:Math.min(1,Math.round(cur.skill*4+1)/4);redraw();}};   /* Enter or a tap with no drag (a keyboard's) steps it */
+    knob.onkeydown=e=>{const d=e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0;if(d){e.preventDefault();e.stopPropagation();cur.skill=Math.max(0,Math.min(1,Math.round(cur.skill*20+d)/20));redraw();}};
     const lbl=el('div',null,{className:'rfield'});at(lbl,68,222,150,16);lbl.style.color='#2a1a0a';R.append(lbl);
-    const sm=el('div',null,{className:'rfield'});at(sm,245,200,74,18);R.append(sm);
-    const w=await W();
-    function redraw(){for(const [k,b] of boxes)b.firstChild.src=state(k)?onp:off;place();lbl.textContent=foe()[0].toUpperCase()+foe().slice(1);
-      sm.textContent=w&&K.modifier?Math.round(K.modifier(w,{feel:feel(),foe:foe()})*100)+'%':'';sm.title='The score modifier: what a career mission\'s score is multiplied by with these settings';}
+    const sm=el('div',null,{className:'rfield'});sm.dataset.id='score';at(sm,245,200,74,18);sm.title='The score modifier: what a career mission\'s score is multiplied by with these settings';R.append(sm);
+    let ask=0;async function redraw(){const tq=!Y||Y.torque_needs_authentic!==false?cur.model==='authentic':true,cl=!(cur.vulnerable==='off'&&(!Y||Y.invulnerable_no_collisions!==false));
+      for(const [k,b,s,v] of boxes){b.firstChild.src=cur[s]===v?onp:off;b.disabled=(s==='torque'&&!tq)||(s==='collisions'&&!cl);b.dataset.on=cur[s]===v?'1':'';}
+      place();lbl.textContent=Math.round(cur.skill*100)+'%';const n=++ask,m=await modOf(cur);if(n!==ask||R!==rid)return;sm.textContent=m==null?'':String(Math.round(m*100)).padStart(3,' ')+'%';sm.dataset.value=m==null?'':String(m);}
     redraw();
-    for(const [bid,i,x,tip] of [['cancel',3,160,'Go back'],['ok',5,334,'Keep these and go back']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];
+    for(const [bid,i,x,tip] of [['cancel',3,160,'Go back without these (Escape)'],['ok',5,334,'Keep these and go back']]){const b=el('button',null,{className:'plate free',type:'button',title:tip});b.dataset.id=bid;const u=set[i],d=set[i+1];
       if(u){b.append(el('img',null,{className:'up',src:url(u,PL),alt:bid}),el('img',null,{className:'down',src:url(d||u,PL),alt:''}));b.style.width=pct(u.w,640);b.style.height=pct(u.h,480);}at(b,x,262);R.append(b);
-      const was={feel:feel(),foe:foe()};b.onclick=()=>{click();if(bid==='cancel'){setSel('feel',was.feel);setSel('foe',was.foe);}open('prefs',{from:came});};}}};
+      b.onclick=()=>{click();if(bid==='ok')RR.set(cur);open('prefs',{from:came});};}}};
   /* Fly Now's settings: the plane, the enemy's, his skill, minutes before a new enemy and the time, weather and season */
   ROOM.flynow={open(){if(!R)return;const set=pba('prefflyn.pba'),PL=pal('pref.pal');const ids=[];for(let k=0;k<43;k++)if(flyable(k))ids.push(k);
     const s=Object.assign({plane:ids.includes(+keep.get('plane',''))?+keep.get('plane',''):ids[0],foePlane:null,skill:keep.get('foe','veteran'),minutes:2,hour:11,weather:0,season:0},J('flynow',{}));

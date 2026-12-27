@@ -1,0 +1,31 @@
+# The flight games' shared realism (flight/realism.js): the Low-to-High slider's places and our score figures.
+# All of it is ours (Rabblings Skies, Earth Defence's air war, Aces Over Europe until its own is read). A game that has
+# its own figures keeps them in its own ruleset (Red Baron 3D: rulesets/redbaron/realism.yaml and career.yaml).
+# tests/realism.js checks that the code holds the same.
+version: 1
+# (ours) where a game starts when the player has chosen nothing: place 1, how our planes flew before there was a setting
+start: 1
+# (ours) the slider's five places, Low to High. vulnerable on/off (off: cannot be hurt), ammo and fuel limited/unlimited,
+# gforce, collisions, glare, jams and torque on/off, model authentic/intermediate/easy, instruments dials/readout, skill 0 to 1
+places:
+  - {vulnerable: "on", ammo: "unlimited", fuel: "unlimited", gforce: "off", collisions: "off", glare: "off", jams: "off", model: "easy", torque: "off", instruments: "readout", skill: 0.25}
+  - {vulnerable: "on", ammo: "unlimited", fuel: "limited", gforce: "off", collisions: "on", glare: "off", jams: "off", model: "easy", torque: "on", instruments: "dials", skill: 0.5}
+  - {vulnerable: "on", ammo: "limited", fuel: "limited", gforce: "on", collisions: "on", glare: "off", jams: "off", model: "intermediate", torque: "on", instruments: "dials", skill: 0.6}
+  - {vulnerable: "on", ammo: "limited", fuel: "limited", gforce: "on", collisions: "on", glare: "on", jams: "on", model: "authentic", torque: "on", instruments: "dials", skill: 0.75}
+  - {vulnerable: "on", ammo: "limited", fuel: "limited", gforce: "on", collisions: "on", glare: "on", jams: "on", model: "authentic", torque: "on", instruments: "dials", skill: 0.9}
+# (ours) the score: each easier setting multiplies a mission's score by its figure; the enemy's skill from the least
+# (enemy_skill[0], skill 0) up by enemy_skill[1] at skill 1
+score:
+  invulnerable: 0.1
+  ammo_unlimited: 0.8
+  fuel_unlimited: 0.9
+  fuel_times: 1
+  no_g_effects: 0.8
+  no_collisions: 0.85
+  collisions_when_invulnerable: false
+  no_glare: 0.95
+  no_jams: 0.95
+  no_torque: 0.9
+  model: {authentic: 1, intermediate: 0.85, easy: 0.7}
+  instruments: {dials: 1, readout: 0.95}
+  enemy_skill: [0.8, 0.4]

@@ -31,6 +31,11 @@
          left), fin, power (the engines' output, 1 whole), drag (added, 0 none), yaw (more pull on one side: -1..1), gear,
          stick (how quick the pilot's hands are, 1), reach (how far he can move the controls, 1)}. Left out, or all 1 and
          0, the plane flies exactly as it does without it),
+       realism (flight/realism.js sets these from the player's settings; left alone, the plane flies as it always has):
+         soft 0..1 (0: the stall as it comes; 1: Intermediate, the stall softened: the nose falls by itself, a wing drops
+           less and a spin is slow to start and quick to stop), torque 0..1 (1: the engine's twist and a rotary's gyroscope;
+           0: neither), hands 0..1 (how much of the stick the pilot can still use: a blackout takes it), dry (true: no fuel,
+           no power),
        model (the fitted numbers) and perf(height m) -> {top, climb, vy, stall} in m/s for level flight at that height.
      RabFlyPlane.model(spec), RabFlyPlane.perf(model, height), RabFlyPlane.ceiling(model), RabFlyPlane.sigma(height)
 
@@ -116,8 +121,9 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
     /* damage, if the game keeps any (dmg): each figure 1 (or 0) on a sound plane, so nothing below changes without it */
     const Dm=P.dmg||null,dPow=Dm?clamp(Dm.power,0,1):1,dLift=Dm?clamp((Dm.liftL+Dm.liftR)/2,.2,1):1,dTilt=Dm?Dm.liftR-Dm.liftL:0,dAil=Dm?clamp((Dm.ailL+Dm.ailR)/2,0,1):1,dEl=Dm?clamp(Dm.elev,0,1):1,dRud=Dm?clamp(Dm.rud,0,1):1,
       dFin=Dm?.3+.7*clamp(Dm.fin,0,1):1,dDrag=Dm?1+Math.max(0,Dm.drag||0):1,dYaw=Dm?Dm.yaw||0:0,dReach=Dm?clamp(Dm.reach||1,.2,1):1,dStick=Dm?clamp(Dm.stick||1,.2,1):1;
-    P.throttle=clamp(+inp.throttle||0,0,1);brake=clamp(+inp.brake||0,0,1);P.power+=(P.throttle*dPow-P.power)*(1-Math.exp(-dt/.5));
-    const ks=1-Math.exp(-dt*9*dStick);stick.p+=(clamp(+inp.pitch||0,-dReach,dReach)-stick.p)*ks;stick.r+=(clamp(+inp.roll||0,-dReach,dReach)-stick.r)*ks;stick.y+=(clamp(+inp.yaw||0,-dReach,dReach)-stick.y)*ks;
+    P.throttle=clamp(+inp.throttle||0,0,1);brake=clamp(+inp.brake||0,0,1);P.power+=(P.throttle*dPow*(P.dry?0:1)-P.power)*(1-Math.exp(-dt/.5));
+    const hands=P.hands==null?1:clamp(+P.hands,0,1),soft=P.soft?clamp(+P.soft,0,1):0,tq=P.torque==null?1:clamp(+P.torque,0,1);
+    const ks=1-Math.exp(-dt*9*dStick);stick.p+=(clamp(+inp.pitch||0,-dReach,dReach)*hands-stick.p)*ks;stick.r+=(clamp(+inp.roll||0,-dReach,dReach)*hands-stick.r)*ks;stick.y+=(clamp(+inp.yaw||0,-dReach,dReach)*hands-stick.y)*ks;
     const sg=sigma(P.pos.y),V=vel.length(),Ve=V*Math.sqrt(sg),qn=sg*V*V/(M.vs*M.vs)*dLift;   /* qn: the most load the wing can carry here, in g (less with a wing shot about) */
     if(V>.5)d.copy(vel).multiplyScalar(1/V);else d.copy(fwd);
     const vf=vel.dot(fwd),vu=vel.dot(up),vr=vel.dot(right);
@@ -131,7 +137,7 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
     /* past its top speed the propeller pulls less and less, and by half as fast again it is a brake (its top speed at the
        rated height, for a blown engine that is faster up there) */
     const thrust=M.p*powerAt(M,sg)*P.power/Math.hypot(V,M.vt)*(V>M.vtop?Math.max(-.8,1-(V/M.vtop-1)/.45):1)-(V>M.vtop&&P.power<.3?M.k0*sg*V*V*.25*(1-P.power/.3):0);
-    const drag=M.k0*dDrag*sg*V*V*(1+6*beta*beta)+M.k1*sg*V*V*cl*cl/(M.vs*M.vs*M.vs*M.vs)+qn*G*.42*deep;
+    const drag=M.k0*dDrag*sg*V*V*(1+6*beta*beta)+M.k1*sg*V*V*cl*cl/(M.vs*M.vs*M.vs*M.vs)+qn*G*.42*deep*(1-.3*soft);
     a.set(0,-G,0).addScaledVector(l,G*nl).addScaledVector(rp,-G*qn*.6*beta).addScaledVector(fwd,thrust).addScaledVector(d,-drag);
     P.alpha=alpha;P.slip=beta;P.g=nl;P.vs=M.vs/Math.sqrt(sg*dLift);P.stalled=Math.abs(x)>1||qn<.98*Math.sqrt(Math.max(0,1-d.y*d.y))&&!P.onGround;
     if(P.onGround)rolling(dt,groundAt,sg,V,Ve,qn,nl);
@@ -148,9 +154,9 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
       else if(want<=qn*.985)xc=angleFor(want/Math.max(qn,.01));
       else if(P.assist)xc=qn<1.02&&stick.p>.3?1+.45*(stick.p-.3)/.7:.97;   /* the wing cannot hold the plane up: hauling back now stalls it */
       else xc=1+Math.min(.5,(want-qn)/Math.max(qn,.05)*.5)*clamp(stick.p*1.5,0,1)-(stick.p<.05?.03:0);
-      if(deep>0)xc-=.5*deep*(1-.8*Math.max(0,stick.p));   /* stalled, the nose falls unless it is held */
+      if(deep>0)xc-=.5*deep*(1-.8*(1-.5*soft)*Math.max(0,stick.p));   /* stalled, the nose falls unless it is held (softened: it falls even held) */
       /* a stalled wing drops to one side: the way of the rudder, the slip or the engine's twist; it spins while held */
-      const bias=-stick.y-3*beta-(M.torque>0?.3:M.torque<0?-.3:.12);spin=clamp(spin+(deep*bias*3-(1-deep)*spin*2)*dt,-1,1);
+      const bias=-stick.y-3*beta-(M.torque*tq>0?.3:M.torque*tq<0?-.3:.12);spin=clamp(spin+(deep*bias*3*(1-.5*soft)-(1-deep)*spin*2*(1+soft)-soft*spin*.8)*dt,-1,1);
       /* the path turns by the forces across it, and the nose goes with it */
       const at=a.dot(d);a.addScaledVector(d,-at);const ap=a.length();let wq=0,wy=0;
       if(V>2&&ap>1e-9){const th=ap*dt/V,f=clamp((Ve/M.vs-.2)/.5,0,1);ax.copy(d).cross(a).normalize();vel.applyAxisAngle(ax,th);turn(q,ax,th*f);wq=ax.dot(right)*th*f/dt;wy=ax.dot(up)*th*f/dt;
@@ -158,17 +164,17 @@ function plane(spec){spec=spec||{top:110,cruise:90,climb:1000};
       else vel.addScaledVector(d,at*dt).addScaledVector(a,dt);
       /* then the nose goes to the angle asked (the elevator), the slip asked (the rudder; left alone it weathercocks), and rolls */
       axes(q);const da=(xc*M.as-alpha)*(1-Math.exp(-6*stab*dt))+ff,bc=stick.y*dRud*.2*Math.min(1.6,M.ky)+dYaw*.1-spin*deep*.3,db=(bc-beta)*(1-Math.exp(-4*stab*dFin*(1-.7*deep)*dt));
-      const twist=M.torque*.03*clamp((P.power-.7)/.3,0,1)*clamp(M.vc/Math.max(Ve,1),.6,1.6);
+      const twist=tq*M.torque*.03*clamp((P.power-.7)/.3,0,1)*clamp(M.vc/Math.max(Ve,1),.6,1.6);
       /* the roll: the ailerons; the feet (a short machine swung by its rudder rolls with the swing, the outer wing running
          faster: left rudder, left wing down); the slip against the dihedral; the engine's twist; the spin */
       /* (and a wing that lifts less than the other drops, the harder the more load is on them. Its pull is measured against
          the plane's own ailerons: a side short of a fifth of its lift at 1 g rolls at 0.3 of what full aileron gives, so a
          pilot holds it level with a third of his stick, and at 3 g he can only just hold it. Ours: the rolling moment of
          an outer panel's lift (CL 0.3, an eighth of the wing at 0.37 of the span) against an aileron's of about 0.045) */
-      const p=(stick.r*M.kr*dAil-stick.y*dRud*M.rr)*2.2*ctrl*(1-.5*deep)-(.5+.2*M.dihedral)*beta*stab*2-twist+spin*deep*2.2-dTilt*clamp(nl,-1,3)*1.5*M.kr*2.2*Math.max(ctrl,.25);
+      const p=(stick.r*M.kr*dAil-stick.y*dRud*M.rr)*2.2*ctrl*(1-.5*deep)-(.5+.2*M.dihedral)*beta*stab*2-twist+spin*deep*2.2*(1-.3*soft)-dTilt*clamp(nl,-1,3)*1.5*M.kr*2.2*Math.max(ctrl,.25);
       turn(q,right,da);turn(q,up,db);turn(q,fwd,p*dt);
       /* a spinning engine is a gyroscope: pulling up swings the nose right, swinging right drops it (seen from the cockpit) */
-      if(M.gyro&&V>2){const gy=M.gyro*(.4+.6*P.power)*clamp(Ve/M.vs,0,1),qb=wq+da/dt,rr=-(wy+db/dt),ey=-gy*qb*dt,ep=-gy*rr*dt;
+      if(M.gyro&&tq&&V>2){const gy=tq*M.gyro*(.4+.6*P.power)*clamp(Ve/M.vs,0,1),qb=wq+da/dt,rr=-(wy+db/dt),ey=-gy*qb*dt,ep=-gy*rr*dt;
         axes(q);dq.setFromAxisAngle(up,ey);q.premultiply(dq);vel.applyQuaternion(dq);dq.setFromAxisAngle(right,ep);q.premultiply(dq);vel.applyQuaternion(dq);}
       q.normalize();P.pos.addScaledVector(vel,dt);
       const gh=groundAt?groundAt(P.pos.x,P.pos.z):-1e9;

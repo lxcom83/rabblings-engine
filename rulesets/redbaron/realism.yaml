@@ -1,0 +1,32 @@
+# Red Baron 3D's realism: the Low-to-High slider and the Realism Options page, as the shared realism standard
+# (flight/realism.js) plays them. Read from the player's own Baron.exe (redbaron/FORMATS.md, "The realism settings", says
+# how, in words). The score each setting is worth is in career.yaml ("modifier").
+# Each figure is marked: (game) followed in the program; (reading) the program's, what it stands for being our reading;
+# (ours) our own. The settings' names are the shared standard's: vulnerable on/off, ammo and fuel limited/unlimited,
+# gforce, collisions, glare, jams, torque on/off, model authentic/intermediate/easy, instruments dials/readout, skill 0..1.
+format: "rabblings-ruleset"
+version: 1
+game: "redbaron"
+# (game) the page's Instruments choice in our words: its Authentic is the plane's own dials, its Balanced (reading) the
+# instruments made even for every plane, which we show as the plain readout beside the dials
+instruments: {authentic: "dials", balanced: "readout"}
+# (game) where the slider stands when nothing has been chosen: High, with every option on, Authentic flight
+start: 4
+# (game) a setting the slider's places leave as they find it: torque (the program sets a setting of its own in its place,
+# which nothing reads; reading)
+keep: ["torque"]
+# (game) what each of the slider's five places, Low to High, ticks on the Realism Options page
+places:
+  - {vulnerable: "on", ammo: "unlimited", fuel: "unlimited", gforce: "off", collisions: "off", glare: "off", jams: "off", model: "intermediate", torque: "on", instruments: "dials", skill: 0}
+  - {vulnerable: "on", ammo: "unlimited", fuel: "limited", gforce: "off", collisions: "on", glare: "off", jams: "off", model: "authentic", torque: "on", instruments: "dials", skill: 0.25}
+  - {vulnerable: "on", ammo: "limited", fuel: "limited", gforce: "on", collisions: "on", glare: "on", jams: "on", model: "authentic", torque: "on", instruments: "dials", skill: 0.5}
+  - {vulnerable: "on", ammo: "limited", fuel: "limited", gforce: "on", collisions: "on", glare: "on", jams: "on", model: "authentic", torque: "on", instruments: "readout", skill: 0.75}
+  - {vulnerable: "on", ammo: "limited", fuel: "limited", gforce: "on", collisions: "on", glare: "on", jams: "on", model: "authentic", torque: "on", instruments: "readout", skill: 1}
+# the slider: (game) its knob stands for a share of the way from Low to High, and the share times places_by, rounded
+# down, is the place (its top end past the last place is High too); ours: the knob is set down on the five marks
+places_by: 5
+# (game) with the options set by hand, the knob is put at the score modifier times this share of the way
+custom_knob: 0.8
+# (game) Vulnerability off takes Collisions off and greys them; a flight model other than Authentic greys Torque
+invulnerable_no_collisions: true
+torque_needs_authentic: true

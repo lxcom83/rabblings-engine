@@ -10,7 +10,7 @@ We ship no maps, art, music or text from any other game. Players load files they
 
 ## Rules for working on the engine
 
-Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the **Master Rules** in `docs/MASTER-RULES.md` (version 1.11). They are also on the web as `docs/rules.html`. Where any other document here disagrees with them, the Master Rules win. `CONTRIBUTING.md` says how to submit work.
+Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the **Master Rules** in `docs/MASTER-RULES.md` (version 1.12). They are also on the web as `docs/rules.html`. Where any other document here disagrees with them, the Master Rules win. `CONTRIBUTING.md` says how to submit work.
 
 ## Making games
 
@@ -64,6 +64,7 @@ node tests/shared.js
 node tests/xeen.js
 node tests/roa2.js
 node tests/flight.js
+node tests/realism.js                                    # the flight games' shared realism: each setting flown or fought for and measured, the slider's places, the score factor
 node tests/redbaron.js
 AOTD_DIR=<game folder> node tests/aotd.js               # Aces of the Deep: the readers (without AOTD_DIR, only what needs no game files)
 node tests/rbcareer.js [Data folder]                    # Red Baron 3D: the pilot's career, its rules, and a career flown and saved
@@ -73,6 +74,7 @@ python3 tests/rbsound_page.py <game folder>             # Red Baron 3D's sounds 
 python3 tests/rbrooms_page.py <game folder> [--shots DIR]   # Red Baron 3D's menu rooms in a real browser: every room used, a single mission flown, desktop and phone
 node tests/rbsingle.js [game folder]                     # Red Baron 3D's own single missions: every one decoded, checked against the game's tables and maps, written back, started
 python3 tests/rbsingle_page.py <game folder> [--shots DIR]  # three of the game's single missions flown in a real browser: the flights in the air are the file's
+python3 tests/realism_page.py [--shots DIR] [--aces <folder>] [--rb <folder>]   # the Realism panel and a flight by it in Skies, Earth Defence, and with the player's folders Aces Over Europe and Red Baron 3D; desktop and phone
 node tests/xint.js                                      # X-COM Interceptor's readers on made-up files; XINT_DIR=<game folder> adds the player's own copy
 node tests/thunder.js
 node tests/quarantine.js

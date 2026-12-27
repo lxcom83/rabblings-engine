@@ -84,7 +84,7 @@ function fly(){let a=AC[+$('plane').value];const kind=$('mission').value;let sid
   if(me&&me.model){scene.remove(me.model);dispose(me.model);}me=RabFlyPlane.plane(spec(a));me.model=model(a,3);scene.add(me.model);
   me.pos=new THREE.Vector3(world.base.x,900,-world.base.y);me.quat=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),side==='german'?Math.PI/2:-Math.PI/2);me.name=a.id.replace(/_/g,' ');me.where=world.base.name||'';
   free=kind==='move';if(free){C.aim(me);me.speed=0;}$('upb').hidden=$('downb').hidden=!free;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;pit=RabAcesPit.create($('pit'),FILES,a.id);hasSight=!pit.ok&&sight(a);lastY=me.pos.y;climb=0;
-  fight=RabFlyFight.create(THREE,scene,{heightAt:()=>0});const mine=fight.addPlane(me,{side,name:me.name});mine.ownStep=true;
+  fight=RabFlyFight.create(THREE,scene,{heightAt:()=>0,realism:REAL?REAL.load('acesovereurope'):null});const mine=fight.addPlane(me,{side,name:me.name});mine.ownStep=true;
   if(kind.startsWith('dog')){/* fighters of the other side, a mile ahead and coming the other way */
     const pool=AC.filter(b=>SIDE(b)!==side&&b.climb&&/FIGHTER/.test(b.role||'')&&b.crew===1),nfoe=kind==='dog2'?2:1;
     for(let i=0;i<nfoe&&pool.length;i++){const b=pool[Math.floor(Math.random()*pool.length)],pl=RabFlyPlane.plane(spec(b)),fw=new THREE.Vector3(0,0,-1).applyQuaternion(me.quat),rt=new THREE.Vector3(1,0,0).applyQuaternion(me.quat);
@@ -154,13 +154,16 @@ for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{gestured=true
 function fightLine(){const up=fight.planes.filter(q=>q.ai&&!q.dead).length,mine=fight.planes[0];let near=null,nd=1e9;for(const q of fight.planes)if(q.ai&&!q.dead){const d=q.p.pos.distanceTo(me.pos);if(d<nd){nd=d;near=q;}}
   return 'Damage '+Math.round((24-mine.hp)/24*100)+'%   Kills '+fight.kills+'   Enemies up '+up+(near?'   Nearest: '+near.name+' '+Math.round(nd)+' m':'')+(fight.over==='won'?'\nAll down. Well flown. Again for another fight.':fight.over==='lost'?'\nShot down. Again to fly again.':'');}
 let last=0;
+/* Realism: the player's own difficulty, on the hangar bar (flight/realism.js; our own figures until the game's are read); the view's blackouts, glare and readout */
+const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document,{after:renderer.domElement}):null,sunDir=new THREE.Vector3();if(REAL)REAL.button($('bar'),{game:'acesovereurope'});
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;
   if(mode==='hangar'&&shown){turn+=dt*.4;const d=Math.max(9,new THREE.Box3().setFromObject(shown).getSize(tmp).length()*1.1);
     camera.position.set(Math.sin(turn)*d,d*.35,Math.cos(turn)*d);camera.lookAt(0,0,0);for(const p of shown.userData.props)p.group.rotateOnAxis(p.axis,dt*9);}
   if(mode==='fly')flyStep(dt);
   /* the ground's pieces kept up with the camera, the sky, light, haze, the aircraft's look and the effects (aoelook.js), between frames */
   if(mode!=='none'&&window.RabAcesLook)RabAcesLook.frame(renderer,scene,camera,mode==='fly'&&world?world.land:null,{fight:mode==='fly'?fight:null,paused,pal:PAL});
-  if(mode!=='none')renderer.render(scene,camera);}
+  if(mode!=='none')renderer.render(scene,camera);
+  if(RVIEW)RVIEW.update(mode==='fly'&&fight?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});}
 requestAnimationFrame(frame);
-window.RabAcesPage={fly,hangar,controls:C,renderer,scene,camera,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},get sound(){return SND;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
+window.RabAcesPage={get realismView(){return RVIEW;},fly,hangar,controls:C,renderer,scene,camera,get fight(){return fight;},get me(){return me;},get mission(){return mission;},get data(){return MD;},get world(){return world;},set paused(v){paused=!!v;},set view(v){view=v;},get sound(){return SND;},state:()=>({mode,objects:world?world.count:0,pos:me?me.pos.toArray():null,speed:me?me.speed:0,foes:foes.length,from:me?me.where:''})};
 })();
