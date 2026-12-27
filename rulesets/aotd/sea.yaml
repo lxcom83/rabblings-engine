@@ -103,3 +103,7 @@ asdic:                             # (game: SUBSIM.EXE) an escort's ASDIC; the p
   held: 0.9                        # (ours) the chance a ping aimed at a held contact finds her
   stir_m: 2500                     # (game: 0x38D98) an explosion stirs the water this far ...
   stir_s: 240                      # (game) ... fading over 4 minutes (0x20000 of the clock)
+hydrophones:                       # (game: SUBSIM.EXE 0x16F20) an escort hearing the boat
+  below_m: 7.5                     # (game: -750) only a boat deeper than this
+  # (game: 0x73134) the reach in cm by the boat's speed (in cm/s, (v + 16) / 32, reading) less the same table's figure by her depth ((400 + depth in cm) / 800)
+  reach_cm: [0, 0, 0, 0, 0, 0, 0, 4505, 18984, 35468, 54236, 75604, 99933, 127632, 159169, 195075, 235955, 282499, 335491, 395825, 464518, 542728, 631773, 733154, 848581, 980000, 1129626, 1299981, 1493938, 1714766, 1966188, 2252442]

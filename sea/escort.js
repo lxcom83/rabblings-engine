@@ -52,7 +52,14 @@ function asdic(e,b,env){const M0=env.mods||NOM;if(M0.asdic){const kn=e.speed/KN,
   const d=Math.hypot(b.x-e.x,b.z-e.z),over=90+b.depth*.9;if(d<over)return 0;   /* close in, the beam passes over her */
   const M=env.mods||NOM,endOn=Math.abs(Math.cos(angDiff(b.heading,brg)));   /* 1 when she points at or away from the escort */
   return reach*(1-(M.aspect||0)*endOn)*(env.masked&&M.mask&&M.mask.asdic!==undefined?M.mask.asdic:1);}
+/* a game's own hydrophones (env.mods.hydro, Aces of the Deep's SUBSIM.EXE 0x16F20): only a boat deeper than 7.5 m; the
+   reach from a table by her speed, less the same table's figure for her depth (so a slow or a deep boat is not heard),
+   cut by water stirred by explosions as the ASDIC is */
+function hearGame(e,b,env,G){if(b.lost||b.surfaced||b.depth<=(G.below_m||7.5))return 0;const T=G.reach_cm,n=T.length-1;
+  const vi=Math.min(n,(Math.round(Math.abs(b.speed)*100)+16)>>5),di=Math.min(n,Math.trunc((400+b.depth*100)/800));
+  return Math.max(0,(T[vi]-T[di])/100)*(1-stirred(e,env))*(1-stirred(b,env));}
 function hear(e,b,env){const kn=e.speed/KN,sea=env.sea||0,own=clamp(1-kn/20,.1,1),M=env.mods||NOM;let k=1;
+  if(M.hydro&&M.hydro.reach_cm){if(env.masked&&M.mask&&M.mask.hear!==undefined)k*=M.mask.hear;return hearGame(e,b,env,M.hydro)*own*k;}   /* the listener's own speed and the merchants' masking: ours and the manual's */
   const t=b.orders&&b.orders.telegraph;if(M.third!==undefined&&(t==='1/3'||t==='stop'||t==='back'))k*=M.third;
   if(b.silent&&M.silent!==undefined)k*=M.silent;if(env.masked&&M.mask&&M.mask.hear!==undefined)k*=M.mask.hear;
   if(M.deep&&b.depth>(M.deep.below||200))k*=M.deep.hear===undefined?1:M.deep.hear;
@@ -104,6 +111,6 @@ function hunt(e,b,env,dt,W){if(e.gone||e.flood>.25)return;const A=e.ai||(e.ai={m
     const r=200+A.t*2.2,a=A.t/50+(e.length%7),tx=C.x+Math.cos(a)*r,tz=C.z+Math.sin(a)*r;e.steer(Math.atan2(tx-e.x,-(tz-e.z)),10);
     if(A.t>1500){A.mode='station';A.contact=null;A.t=0;}}
   else if(A.mode==='station'&&W.alarm&&!A.contact){const d=Math.hypot(W.alarm.x-e.x,W.alarm.z-e.z);if(d<W.alarm.reach){A.mode='search';A.t=0;A.contact={x:W.alarm.x,z:W.alarm.z,depth:60,kn:0,heading:0,age:0};A.lastSeen=0;}}}
-const api={sight,eyes,asdic,asdicGame,stirred,hear,detect,charge,blast,hunt,SINK,LETHAL,HEAVY};
+const api={sight,eyes,asdic,asdicGame,stirred,hear,hearGame,detect,charge,blast,hunt,SINK,LETHAL,HEAVY};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSeaEscort=root.RabDeepEscort=api;
 })(typeof window!=='undefined'?window:globalThis);
