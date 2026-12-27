@@ -68,12 +68,13 @@ function solve(own,tg,speed,o={}){const stern=!!o.stern,reach=o.reach===undefine
 function tdc(o={}){const R=rng(o.seed||4242),g=()=>{let s=0;for(let i=0;i<6;i++)s+=R();return (s-3)/Math.sqrt(.5);};   /* about normal, spread 1 */
   let T=null;
   const C={get id(){return T?T.id:null;},
-    lock(id,truth,own){T={id,watch:0,eR:g()*.18,eS:g()*2.2*KN,eC:g()*.38,truth:Object.assign({},truth),seen:0,zoom:1};if(own)C.observe(0,truth,own,1);return C;},
+    skill:{err:o.err===undefined?1:o.err,learn:o.learn===undefined?1:o.learn},   /* a game's: the errors' size on locking and how fast watching shrinks them */
+    lock(id,truth,own){const q=C.skill.err;T={id,watch:0,eR:g()*.18*q,eS:g()*2.2*KN*q,eC:g()*.38*q,truth:Object.assign({},truth),seen:0,zoom:1};if(own)C.observe(0,truth,own,1);return C;},
     unlock(){T=null;},
     /* watched: the errors shrink with time (faster at the higher zoom), the guess carries on from the last sight when it is out of view */
-    observe(dt,truth,own,zoom){if(!T)return;T.truth=Object.assign({},truth);T.own={x:own.x,z:own.z};T.seen=0;const z=zoom||1,k=dt*(z>3?1/35:1/90);T.watch+=dt;
+    observe(dt,truth,own,zoom){if(!T)return;T.truth=Object.assign({},truth);T.own={x:own.x,z:own.z};T.seen=0;const z=zoom||1,k=dt*(z>3?1/35:1/90)*C.skill.learn;T.watch+=dt;
       T.eR*=Math.exp(-k*(z>3?1.3:.8));T.eS*=Math.exp(-k);T.eC*=Math.exp(-k);
-      const floor=z>3?.025:.06;if(Math.abs(T.eR)<floor*.5)T.eR=floor*.5*Math.sign(T.eR||1);T.zoom=z;},
+      const floor=(z>3?.025:.06)*Math.min(1,C.skill.err);if(Math.abs(T.eR)<floor*.5)T.eR=floor*.5*Math.sign(T.eR||1);T.zoom=z;},
     unseen(dt){if(T){T.seen+=dt;const c=T.truth.course+T.eC,sp=Math.max(0,T.truth.speed+T.eS),vx=Math.sin(c)*sp,vz=-Math.cos(c)*sp;   /* reckoned on from the guess, so the guess drifts */T.truth.x+=vx*dt;T.truth.z+=vz*dt;}},
     lost:()=>!T||T.seen>600,
     estimate(own){if(!T)return null;const o=own||T.own||{x:0,z:0},tr=T.truth,dx=tr.x-o.x,dz=tr.z-o.z,range=Math.hypot(dx,dz),bearing=Math.atan2(dx,-dz);

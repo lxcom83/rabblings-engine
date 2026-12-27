@@ -60,7 +60,8 @@ function boat(spec,o={}){const S=Object.assign({},VIIC,spec||{});
       const T0=(under||B.fuel<=0)&&S.teleSub?S.teleSub:S.tele||TELE,share=T0[O.telegraph]!==undefined?T0[O.telegraph]:TELE[O.telegraph];let engine=share===0?'none':(!under&&B.fuel>0?'diesel':'electric');
       if(engine==='electric'&&B.battery<=0)engine='none';
       B.engine=engine;
-      const top=(engine==='diesel'?S.surfKn:S.subKn)*KN,hurt=.55+.45*B.hull,want=engine==='none'?0:share*top*hurt;
+      const top=(engine==='diesel'?S.surfKn:S.subKn)*KN,hurt=.55+.45*B.hull;let want=engine==='none'?0:share*top*hurt;
+      if(B.maxKn>0&&under&&Math.abs(want)>B.maxKn*KN)want=Math.sign(want)*B.maxKn*KN;   /* B.maxKn: a cap a game sets (silent running) */
       const tau=engine==='diesel'||!under?50:32;B.speed+=(want-B.speed)*(1-Math.exp(-dt/tau));
       if(Math.abs(B.speed)<.01&&want===0)B.speed=0;
       /* ---- the rudder and the turn: a full rudder turns in the boat's turning circle */

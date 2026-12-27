@@ -43,3 +43,30 @@ depth_charges:
   deepest_late: 250                # (ours)
 duds:                              # (game: SUBSIM.EXE 0x23754, 0x2AF70) with Dud Torpedoes on
   per_period: [700, 200, 100, 48, 32, 32, 32, 32]   # (game: 0x793B0) out of 1024: 3/4 strike and fail, 1/4 go off on the way; the Combat Level cuts it by 1/2 (Easy), 1/4 (Medium), 1/8 (Hard), nothing (Expert)
+# Detection and the Combat Level, by the manual (sierrahelp.com's Aces of the Deep manual [M1], archive.org's Command: Aces of
+# the Deep manual [M2]): each rule (documented, not yet found in the program); where the manual gives no number, the number is (ours)
+detection:
+  asdic_end_on: 0.4                # ASDIC hears an end-on boat less well [M1]; the share of its reach lost end-on (ours)
+  third_speed: 0.6                 # a third speed is quieter [M1]; the hydrophones' share at 1/3, stop or back (ours)
+  silent_running:
+    kn: 2                          # about 2 knots running silent [M1] (documented)
+    noise: 0.5                     # the hydrophones' share running silent (ours)
+  merchant_mask:                   # merchants' noise masks the boat [M1]
+    within_m: 1500                 # (ours)
+    hear: 0.35                     # (ours) the hydrophones' share
+    asdic: 0.7                     # (ours) the ASDIC's share
+  deep_hydrophones:
+    below_m: 200                   # hydrophones poor below 200 m [M1] (documented)
+    hear: 0.5                      # (ours) the share below it
+  radar_escort_m: [0, 0, 0, 2500, 4000, 5000, 6000, 6000]     # (ours) an escort's radar on a surfaced boat, by the part of the war
+  radar_air_m: [0, 0, 0, 4000, 8000, 10000, 12000, 12000]     # (ours) an aircraft's
+  radar_scope: 0.15                # (ours) a raised periscope's share of the radar's reach
+combat_level:                      # Easy, Medium, Hard, Expert: the Combat Level changes visibility, TDC accuracy, damage, radar detection and the chart's detail [M1, M2]; every figure (ours)
+  sight: [0.6, 0.8, 0.9, 1]        # how far off the escorts and aircraft see the boat
+  radar: [0.5, 0.7, 0.85, 1]       # their radar's reach
+  damage: [0.5, 0.7, 0.85, 1]      # the damage a charge, bomb or shell does
+  tdc_error: [0.3, 0.6, 0.85, 1]   # the TDC's errors on locking a target
+  chart: ["all", "all", "convoy", "contacts"]   # all: every ship of a reported convoy, escorts too; convoy: its merchants; contacts: only what is seen or heard; sight: only what is seen (a mod's choice)
+crew_tdc:                          # the TDC gets better with the crew's experience [M1]; green, veteran, elite; figures (ours)
+  error: [1.25, 1, 0.75]
+  learn: [0.8, 1, 1.3]

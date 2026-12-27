@@ -36,7 +36,8 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     set:{type:'G7e',speed:0,depth:3},log:[]};
   W.W=OC.spectrum(W.sea,{seed:(o.seed||1)*7+3,wind:o.wind===undefined?.5+R()*1.5:o.wind});
   W.light=()=>daylight(W.hour);
-  W.env=()=>({light:W.light(),sea:W.sea,vis:W.vis});
+  /* W.mods: a game's own detection figures (sea/escort.js); masked: a merchant within W.mods.maskM of the boat, her noise hiding the boat's */
+  W.env=()=>{const e={light:W.light(),sea:W.sea,vis:W.vis};if(W.mods){e.mods=W.mods;const b=W.boat,m=W.mods.maskM||0;e.masked=m>0&&W.ships.some(s=>!s.gone&&s.kind==='merchant'&&Math.hypot(s.x-b.x,s.z-b.z)<m);}return e;};
   W.boat=BT.boat(o.boat||null,{x:o.bx||0,z:o.bz||0,heading:o.heading||0,depth:o.depth});
   W.TYPES=Object.assign({},TP.TYPES,o.torpedoes||{});
   W.tubes=o.tubes||[{n:1,bow:true,load:'G7e',reload:0},{n:2,bow:true,load:'G7e',reload:0},{n:3,bow:true,load:'G7a',reload:0},{n:4,bow:true,load:'G7a',reload:0},{n:5,bow:false,load:'G7e',reload:0}];
@@ -73,7 +74,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     if(tp.wake&&W.light()>.4)W.wakeSeen={x,z,t:W.time+40+R()*60};   /* a steam torpedo's trail may be seen and followed back */
     return tp;};
   /* the escorts' guns at a surfaced boat */
-  W.shoot=(e,d)=>{ev('gun',{by:e.id,x:W.boat.x+(R()-.5)*d*.08,z:W.boat.z+(R()-.5)*d*.08});const p=.03+.2*Math.pow(1-clamp(d/4500,0,1),2);if(R()<p){W.boat.damage(.08+R()*.08,'sunk by gunfire');ev('shell hit',{x:W.boat.x,z:W.boat.z});W.alert=true;}};
+  W.shoot=(e,d)=>{ev('gun',{by:e.id,x:W.boat.x+(R()-.5)*d*.08,z:W.boat.z+(R()-.5)*d*.08});const p=.03+.2*Math.pow(1-clamp(d/4500,0,1),2);if(R()<p){W.boat.damage((.08+R()*.08)*(W.damageScale===undefined?1:W.damageScale),'sunk by gunfire');ev('shell hit',{x:W.boat.x,z:W.boat.z});W.alert=true;}};
   /* more convoys and aircraft as a patrol goes on (a game's strategic layer adds them, sea/air.js flies them) */
   W.addConvoy=co=>{const C=SH.convoy(Object.assign({seed:Math.floor(R()*1e9)},co));W.convoys.push(C);if(!W.convoy)W.convoy=C;for(const s of C.ships){s.convoy=C;if(s.kind==='escort')s.charges=s.spec.charges;W.ships.push(s);}return C;};
   W.addShip=(spec,p)=>{const s=SH.ship(spec,Object.assign({seed:Math.floor(R()*1e9)},p));s.steer(s.heading,p.kn||0);if(s.kind==='escort'){s.ai={mode:'station',t:0};s.charges=s.spec.charges;}W.ships.push(s);return s;};
@@ -120,7 +121,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
     W.torps=W.torps.filter(t=>!t.done||W.time-(t.doneAt||(t.doneAt=W.time))<5);
     /* depth charges sink to their depth and go off */
     for(const c of W.charges){if(c.done)continue;c.t+=dt;c.y+=ES.SINK*dt;if(c.y>=c.set){c.done=true;const r=ES.blast(c,b);ev('depthcharge',{x:c.x,z:c.z,y:c.y,shake:r.shake,damage:r.damage,r:r.r,air:!!c.air});if(W.onBlast)W.onBlast(c,r);
-        if(r.damage>0){b.damage(r.damage,'sunk by depth charges');W.alert=true;}if(r.shake>.2)W.alert=true;}}
+        if(r.damage>0){b.damage(r.damage*(W.damageScale===undefined?1:W.damageScale),'sunk by depth charges');W.alert=true;}if(r.shake>.2)W.alert=true;}}
     W.charges=W.charges.filter(c=>!c.done);
     /* sinking and the score */
     for(const s of W.ships){if(s.down&&!s.counted){s.counted=true;W.score.sunk.push({name:s.name,type:s.spec.name,tons:s.tons,kind:s.kind});W.score.tons+=s.kind==='merchant'?s.tons:0;W.score.warships=(W.score.warships||0)+(s.kind==='escort'?1:0);ev('sinking',{id:s.id,name:s.name,x:s.x,z:s.z});W.alert=true;}}

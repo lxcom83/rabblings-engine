@@ -87,10 +87,25 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
   /* the deepest the escorts' charges are set: 150 m early in the war, deeper later (documented in the manual; the part of the
      war when it changes is ours) */
   {const DC=SEA.depth_charges||{};W.deepest=period>=(DC.deeper_from===undefined?5:DC.deeper_from)?(DC.deepest_late||250):(DC.deepest_early||150);}   /* Vulnerable Boat off: nothing hurts the boat (the sea's depth still does) */
+  /* ---- detection, damage and the TDC by the manual (documented, not yet found in the program; where the manual gives no
+     figure the ruleset's is ours): ASDIC hears an end-on boat less well, a third speed is quieter, merchants' noise masks
+     the boat, hydrophones are poor below 200 m, silent running is about 2 knots; the Combat Level changes how far the boat is
+     seen, radar's reach, the damage done, the TDC's accuracy and the chart's detail; the TDC gets better with the crew */
+  const DE=SEA.detection||{},CL=SEA.combat_level||{},CT=SEA.crew_tdc||{},lv=real.combat===undefined?3:clamp(real.combat|0,0,3),crew=clamp((career?career.crew:ch.crew)|0,0,2);
+  const at=(a,i,d)=>Array.isArray(a)&&a[i]!==undefined?a[i]:d;
+  W.mods={sight:at(CL.sight,lv,1),radar:at(DE.radar_escort_m,period,0)*at(CL.radar,lv,1),radarScope:DE.radar_scope===undefined?.15:DE.radar_scope,
+    airRadar:at(DE.radar_air_m,period,0)*at(CL.radar,lv,1),aspect:DE.asdic_end_on===undefined?.4:DE.asdic_end_on,third:DE.third_speed===undefined?.6:DE.third_speed,
+    silent:(DE.silent_running||{}).noise===undefined?.5:DE.silent_running.noise,maskM:(DE.merchant_mask||{}).within_m||1500,
+    mask:{hear:at([(DE.merchant_mask||{}).hear],0,.35),asdic:at([(DE.merchant_mask||{}).asdic],0,.7)},
+    deep:{below:(DE.deep_hydrophones||{}).below_m||200,hear:at([(DE.deep_hydrophones||{}).hear],0,.5)}};
+  W.damageScale=at(CL.damage,lv,1);
+  W.tdc.skill={err:at(CL.tdc_error,lv,1)*at(CT.error,crew,1),learn:at(CT.learn,crew,1)};
+  P.chartDetail=at(CL.chart,lv,'contacts');P.silentKn=(DE.silent_running||{}).kn||2;
   W.onBlast=(c,r)=>{if(B.invulnerable)return;if(!(r.r<60))return;
     const lx=c.x-B.x,lz=c.z-B.z,cs=Math.cos(B.heading),sn=Math.sin(B.heading),along=-(lx*sn-lz*cs),across=lx*cs+lz*sn;
-    for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r)),7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};
-  /* ---- the deck gun (ours: hits by range and the sea, a shell does a tenth of a torpedo) */
+    for(const e of D.burst([across,B.depth-c.y,along],Math.min(100,900/Math.max(5,r.r))*W.damageScale,7))if(e.level>0)say((e.name||e.part)+' '+['','','',''][e.level]+'damaged!','damage');};
+  /* ---- the deck gun (ours: hits by range and the sea, a shell does a tenth of a torpedo; poorer under time compression, as
+     the release notes say: documented, not yet found in the program) */
   function gunStep(dt){const g=P.gun;if(!g.manned)return;if(!B.surfaced){g.manned=false;return;}g.reload=Math.max(0,g.reload-dt);
     if(g.firing&&g.reload===0&&g.rounds>0){const t=W.ships.find(s=>s.id===W.tdc.id)||null;if(!t||t.gone){g.firing=false;return;}const d=Math.hypot(t.x-B.x,t.z-B.z);
       if(d>6000||D.sys['deck-gun']>.9){g.firing=false;say(W8.sim&&W8.sim.noArc||'The target is not in our deck gun\'s firing arc.');return;}
@@ -112,7 +127,7 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
       case 'depth':if(v==='crash'){B.order('depth','crash');P.gun.manned=false;}else B.order('depth',v);P.speed=Math.min(P.speed,v==='crash'?1:P.speed);return ok(true);
       case 'blow':B.order('depth','surface');B.ballast=Math.max(0,B.ballast-.5);return ok(true);
       case 'scope':if(D.sys.periscope>=.5&&v){say('Cannot raise or lower the scope.');return false;}B.order('scope',v);return true;
-      case 'silent':P.silent=!!v;say(v?'Rig for silent running':'Secure from silent running');return true;
+      case 'silent':P.silent=!!v;B.silent=P.silent;B.maxKn=P.silent?P.silentKn:0;say(v?'Rig for silent running':'Secure from silent running');return true;
       case 'lock':{let id=v;if(typeof v==='object'||v==='nearest'){const brg=typeof v==='object'?v.bearing:B.heading;let best=null,bd=.35;
           for(const c of W.contacts.values()){if(c.via!=='sight'||!c.ship||c.ship.gone)continue;const d=Math.abs(TP.angDiff(c.bearing,brg));if(d<bd){bd=d;best=c.ship;}}id=best?best.id:null;}
         const r=id?W.lock(id):false;if(r){const s=W.ships.find(q=>q.id===id);say('Target: '+s.name+', '+s.tons+' tons.');}return r;}

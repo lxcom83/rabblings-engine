@@ -8,7 +8,11 @@
                        sea; close in, the beam passes over a deep boat, so contact is lost in the last few hundred metres
      RabDeepEscort.hear(escort, boat, env) -> metres    how far its hydrophones hear the boat: the diesels, or the motors at
                        speed (silent running at 1/3 is hard to hear); its own speed and the sea drown it
-       env: {light 0..1 (daylight), sea 0..1, vis 0..1 (the weather's visibility)}
+       env: {light 0..1 (daylight), sea 0..1, vis 0..1 (the weather's visibility), masked (merchants near the boat),
+             mods (a game's own detection figures, all optional: sight (share), radar (m at which a surfaced boat is found,
+             0: none), radarScope (share of it for a raised periscope), aspect (share of the ASDIC's reach lost when the
+             boat is end-on), third (noise share at 1/3 or slower), silent (noise share running silent), mask {hear, asdic}
+             (shares when masked), deep {below (m), hear (share)})}
      RabDeepEscort.detect(escort, boat, env, dt, R) -> null | {via: 'sight' | 'asdic' | 'ear', x, z, depth, err}
                        a chance each second of finding it while it is within reach, better the nearer it is
      RabDeepEscort.hunt(escort, boat, env, dt, world) the escort's mind: on station, running in, dropping, opening out and
@@ -21,17 +25,27 @@
 const KN=1852/3600,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d;};
 const SINK=3.05,LETHAL=6,HEAVY=20,SHAKE=45;
-function sight(e,b,env){if(b.lost)return 0;const L=env.light===undefined?1:env.light,vis=env.vis===undefined?1:env.vis,sea=env.sea||0;
+const NOM={};
+function eyes(e,b,env){if(b.lost)return 0;const L=env.light===undefined?1:env.light,vis=env.vis===undefined?1:env.vis,sea=env.sea||0;
   const day=600+8400*L;   /* a surfaced boat: about 9 km by day, a few hundred metres on a dark night */
   if(b.surfaced||b.depth<b.spec.draft+2.5)return day*vis*(1-.45*sea)*(1+.5*(1-L)*b.wake());   /* at night her wake shows her */
   if(b.scope&&b.scope.up)return (80+1300*L)*vis*(1-.6*sea)*(1+b.scope.shake*1.5+(b.kn>3?.5:0));   /* a periscope and its feather */
   return 0;}
+/* by eye, or by radar where a game's part of the war gives the escort one (env.mods.radar: night and day alike, a rough sea's clutter cuts it) */
+function sight(e,b,env){const M=env.mods||NOM,v=eyes(e,b,env)*(M.sight===undefined?1:M.sight);if(!(M.radar>0)||b.lost)return v;
+  const top=b.surfaced||b.depth<b.spec.draft+2.5,r=top?M.radar:(b.scope&&b.scope.up?M.radar*(M.radarScope===undefined?.15:M.radarScope):0);
+  return Math.max(v,r*(1-.4*(env.sea||0)));}
 function asdic(e,b,env){if(b.lost||b.surfaced||b.depth<b.spec.draft+3)return 0;const kn=e.speed/KN,sea=env.sea||0;
   const brg=Math.atan2(b.x-e.x,-(b.z-e.z)),off=Math.abs(angDiff(brg,e.heading));if(off>80*Math.PI/180)return 0;
   const slow=kn<=12?1:clamp(1-(kn-12)/8,0,1),reach=2400*slow*(1-.65*sea)*(1-clamp(b.depth/700,0,.5));
   const d=Math.hypot(b.x-e.x,b.z-e.z),over=90+b.depth*.9;if(d<over)return 0;   /* close in, the beam passes over her */
-  return reach;}
-function hear(e,b,env){const kn=e.speed/KN,sea=env.sea||0,own=clamp(1-kn/20,.1,1);return 4500*b.noise()*own*(1-.55*sea);}
+  const M=env.mods||NOM,endOn=Math.abs(Math.cos(angDiff(b.heading,brg)));   /* 1 when she points at or away from the escort */
+  return reach*(1-(M.aspect||0)*endOn)*(env.masked&&M.mask&&M.mask.asdic!==undefined?M.mask.asdic:1);}
+function hear(e,b,env){const kn=e.speed/KN,sea=env.sea||0,own=clamp(1-kn/20,.1,1),M=env.mods||NOM;let k=1;
+  const t=b.orders&&b.orders.telegraph;if(M.third!==undefined&&(t==='1/3'||t==='stop'||t==='back'))k*=M.third;
+  if(b.silent&&M.silent!==undefined)k*=M.silent;if(env.masked&&M.mask&&M.mask.hear!==undefined)k*=M.mask.hear;
+  if(M.deep&&b.depth>(M.deep.below||200))k*=M.deep.hear===undefined?1:M.deep.hear;
+  return 4500*b.noise()*own*(1-.55*sea)*k;}
 function g(R){let s=0;for(let i=0;i<4;i++)s+=R();return (s-2)/.577;}
 function detect(e,b,env,dt,R){const d=Math.hypot(b.x-e.x,b.z-e.z),rnd=R||Math.random;let best=null;
   const tryIt=(via,reach,rate,err)=>{if(!(reach>0)||d>reach)return;const p=1-Math.exp(-dt*rate*(1-Math.pow(d/reach,2)*.85));if(rnd()<p&&(!best||err<best.err))best={via,err};};
@@ -71,6 +85,6 @@ function hunt(e,b,env,dt,W){if(e.gone||e.flood>.25)return;const A=e.ai||(e.ai={m
     const r=200+A.t*2.2,a=A.t/50+(e.length%7),tx=C.x+Math.cos(a)*r,tz=C.z+Math.sin(a)*r;e.steer(Math.atan2(tx-e.x,-(tz-e.z)),10);
     if(A.t>1500){A.mode='station';A.contact=null;A.t=0;}}
   else if(A.mode==='station'&&W.alarm&&!A.contact){const d=Math.hypot(W.alarm.x-e.x,W.alarm.z-e.z);if(d<W.alarm.reach){A.mode='search';A.t=0;A.contact={x:W.alarm.x,z:W.alarm.z,depth:60,kn:0,heading:0,age:0};A.lastSeen=0;}}}
-const api={sight,asdic,hear,detect,charge,blast,hunt,SINK,LETHAL,HEAVY};
+const api={sight,eyes,asdic,hear,detect,charge,blast,hunt,SINK,LETHAL,HEAVY};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSeaEscort=root.RabDeepEscort=api;
 })(typeof window!=='undefined'?window:globalThis);

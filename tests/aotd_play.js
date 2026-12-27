@@ -80,6 +80,18 @@ const yl=f=>Y.parse(fs.readFileSync(path.join(__dirname,'../rulesets/aotd/'+f),'
  check(P.order('fire','next')&&W.score.fired===1&&W.torps.length===1,'a torpedo fired');let hit=false;for(let i=0;i<200&&!hit;i++){P.step(1);hit=W.score.hits>0;}check(hit,'and it hits');
  {const P2=SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew:1,convoy:0,escort:1,time:1,period:2}},rules:RU,realism:{boxes:{}},seed:4}),B2=P2.world.boat;
   P2.world.charges.push({x:B2.x+3,z:B2.z,y:0,set:B2.depth+1,t:0});for(let i=0;i<20;i++)P2.step(1);check(B2.hull===1&&B2.leak===0&&!B2.lost,'Vulnerable Boat off: a depth charge beside her does no harm at all (no hull lost, no leak)');}
+ /* the manual's detection rules (documented, not yet found in the program), figures from sea.yaml */
+ {const ES=require('../sea/escort.js'),mk=(lv,crew)=>SEA.create({G,mission:{kind:'convoy',choices:{sub:3,crew,convoy:0,escort:1,time:1,period:5}},rules:RU,realism:{boxes:{},combat:lv},seed:9});
+  const P3=mk(3,1),W3=P3.world,B3=W3.boat,e=W3.convoy.escorts[0];B3.surfaced=false;B3.depth=60;e.speed=8*1852/3600;
+  const put=(dist,hd)=>{B3.x=e.x+Math.sin(e.heading)*dist;B3.z=e.z-Math.cos(e.heading)*dist;B3.heading=hd;};
+  put(1200,e.heading+Math.PI/2);for(const s of W3.ships)if(s.kind==='merchant')s.x+=1e6;const side=ES.asdic(e,B3,W3.env());put(1200,e.heading);const end=ES.asdic(e,B3,W3.env());
+  check(end<side*.7&&end>0,'ASDIC hears a boat end-on less well ('+Math.round(end)+' m against '+Math.round(side)+' m beam-on)');
+  B3.engine='electric';B3.speed=3*1852/3600;B3.orders.telegraph='2/3';const h0=ES.hear(e,B3,W3.env());B3.orders.telegraph='1/3';const h1=ES.hear(e,B3,W3.env());
+  check(h1<h0,'a third speed is quieter');B3.depth=230;const h2=ES.hear(e,B3,W3.env());check(h2<h1,'hydrophones poor below 200 m');B3.depth=60;
+  const m=W3.convoy.merchants[0];m.x=B3.x+300;m.z=B3.z;const h3=ES.hear(e,B3,W3.env());check(W3.env().masked&&h3<h1,'a merchant\'s noise masks the boat');
+  P3.order('silent',true);B3.orders.telegraph='flank';B3.orders.depth=60;B3.ballast=1;for(let i=0;i<120;i++){B3.step(1,{W:W3.W,t:i});}check(B3.kn<=2.05,'silent running holds her to about 2 knots ('+B3.kn.toFixed(1)+')');P3.order('silent',false);
+  check(W3.mods.radar>0&&ES.sight(e,Object.assign(Object.create(B3),{surfaced:true,lost:null,wake:()=>0,scope:{}}),{light:0,sea:0,vis:1,mods:W3.mods})>=W3.mods.radar*.99,'late in the war an escort\'s radar finds a surfaced boat at night');
+  const P0=mk(0,2);check(P0.world.damageScale<W3.damageScale&&P0.world.tdc.skill.err<W3.tdc.skill.err&&P0.world.mods.sight<W3.mods.sight&&P0.chartDetail==='all'&&P3.chartDetail==='contacts','Easy and an elite crew: less damage, a better TDC, the boat harder to see, the whole convoy on the chart');}
  const S=ST.create(SH.assets(()=>null),{words:{}});for(const s of ST.STATIONS){const D=S.draw(s,P,{status:true,menu:-1});check(D.px.length===64000,'the '+s+' station is drawn, with no files');}}
 /* ---- music: an AdLib .BNK of one instrument, and a song of one note */
 {global.RabAotd=R;const SN=require('../aotd/aotdsound.js'),rec=new Array(30).fill(0);rec[2+1]=7;rec[2+3]=10;rec[2+8]=5;rec[15+1]=1;rec[15+3]=15;rec[4]=3;rec[29]=2;
