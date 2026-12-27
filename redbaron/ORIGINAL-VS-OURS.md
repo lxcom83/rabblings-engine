@@ -2,7 +2,7 @@
 
 Release built against: the GOG release of Red Baron 3D (2.1.0.24: `Baron.exe`, `Data/rb.vol`, `Data/rbshell.vol`, `SQUADRON.DAT`, `PILOTS.DAT`, `RB3D.HLP`).
 
-**This document covers the pilot's career and the menu rooms.** The flying, the fight, the damage, the look and the sounds have their own notes in `FORMATS.md` and are not compared here yet.
+**This document covers the pilot's career, the menu rooms and the game's single missions.** The flying, the fight, the damage, the look and the sounds have their own notes in `FORMATS.md` and are not compared here yet.
 
 **The original was not run beside ours for the career.** The install has no saved pilot, and no campaign was played in it. Everything below marked "program" was learned by following the game's own program and reading its tables; nothing was checked by playing the original and watching the result. That comparison is still to do.
 
@@ -97,8 +97,9 @@ screenshots were looked at, the original's were not taken. That side-by-side com
 |---|---|---|---|
 | Main menu | Seven plates in the column, the heading, the film | The same, at the same places. Quit Game leaves the menus for the hangar | A page cannot quit |
 | Single mission | Fly, Briefing, Select, New, Edit, Main Menu; the game's missions from `Single` | The same plates. Select lists the game's own missions (their words, type and squadron from the `.DSC`) and the ones made here | |
-| Single mission: a game mission | Flown from its `.MIS`: its own flights, date, waypoints, pilot | Flown as our mission of that type (`RabRBRooms.KIND_OF`, ours) from its own squadron, on a day the squadron was at the front with the plane its words name (ours), against the enemy plane they name | The `.MIS` and `.DAT` were not read |
-| Single mission: New and Edit | The mission builder: a map with flights and waypoints (`planmap`, `kneebrd`) | Our builder in a panel: the mission, your plane, the enemy's, how many enemies and wingmen, their skill, the front, the target | The builder's map was not read |
+| Single mission: a game mission | Flown from its `.MIS` and `.DAT` | Flown from its `.MIS` and `.DAT`, read as the program reads them (`rbsingle.js`): every flight with its planes, count, side, squadron and pilots, where it is and how high when the player's flight sets out, its waypoints and target, the day and the hour. What is still ours is under "Single missions" below | |
+| Single mission: its brief | The planner's briefing: map, flights, waypoint list | The file's own facts in words: the type, his plane and seat, squadron and aerodrome, the day and hour, the front, every other flight with its plane, squadron and time | The briefing's map and knee board are not drawn |
+| Single mission: New and Edit | The mission builder: a map with flights and waypoints (`planmap`, `kneebrd`), saved in the three files | Our builder in a panel: the mission, your plane, the enemy's, how many enemies and wingmen, their skill, the front, the target. Once flown, Game files saves it in the game's own three files, for its `Single` folder | The planner's map was not built. Whether the original takes our files was not tried: they are written by its own layout (`FORMATS.md`, "Single missions") |
 | Campaign | Its plates; the pilot's dossier and the rest in the game's books | The plates; the career's screens (`rbcareerui.js`) in the room, on its paper | |
 | Campaign: Intelligence | Films, spoken reports and texts (`a_*.txt`, `A1.WAV` ...) | The great offensives on the pilot's front that day and soon, in words | Not followed |
 | Preferences | Realism, Graphic, Sound, Fly Now, back | The same plates and back to where you came from, as the program does | |
@@ -115,6 +116,35 @@ screenshots were looked at, the original's were not taken. That side-by-side com
 
 **The Rabblings side.** Each room's backdrop and each medal's picture is a slot of its own (`RabRBRooms.ART`, filled by
 whoever has made ours); with a slot empty the game's own is shown on both sides.
+
+## Single missions
+
+`redbaron/rbsingle.js` reads the three files as `Baron.exe` does (`FORMATS.md`, "Single missions"); `rbmission.js` flies
+them. Checked against the files themselves and the game's own tables and maps for all 28 missions of the player's
+folder (`tests/rbsingle.js`: the type and squadron agree with the description, every plane is its squadron's side's,
+every take-off and landing is at its own side's aerodrome, the ground heights the file keeps are the map's, the aces the
+words name are the ones in the air), and in the page for three of them (`tests/rbsingle_page.py`: the planes, how many,
+which side and where each flight starts are the file's). **The original was not run beside ours**: no mission was
+played in it.
+
+| What | The original | Ours | Why |
+|---|---|---|---|
+| The flights, planes, counts, sides, squadrons | The file's | The file's. A plane we cannot fly yet is flown by another of its flight, or left out when none of them can be | Some shapes are not drawn yet |
+| Who flies each seat | The player, an ace of `PILOTS.DAT`, a generic pilot of the file with his skills, or one of the squadron's own | The same: the aces and the file's generic pilots by their own skills, the squadron's own at its quality (`skill.yaml`) | |
+| The day | The file's | The file's | |
+| The hour | The file's: each flight sets out at its own time | The same: the mission's clock starts when the player's flight sets out; a flight already on its way is where its waypoints' times put it; one that sets out later comes then; one whose route is over is not there | |
+| Taking off | A flight whose first waypoint is a take-off starts on its aerodrome ("You can take off now") | It starts just above its aerodrome, heading for its next waypoint | Our computer pilots cannot take off yet |
+| Landing | A landing waypoint at the end | The mission ends as ours do: when it is done and he is over his own side with no enemy near, or down on the ground | Our computer pilots do not land |
+| Heights | The file's, above the sea | The file's, but never less than 60 m over the ground | Our computer pilots fly from point to point and would fly into a hill |
+| Headings | Not stored | Each flight faces its next waypoint | |
+| Formations | The file's, waypoint by waypoint | Our one formation for every flight | Our fight has one way of flying on a leader |
+| Waypoint actions and their times | Patrol, loiter, rendezvous, escort, attack, each for its time | The computer's flights fly their waypoints in turn; a patrol or loiter is not held for its time | Not followed in the program's flight code |
+| What the player's flight is to do | By its type | Our mission of the nearest kind takes the file's target: attack and bombing are our ground attack on the target's own buildings (a landmark's or a division's layout); balloon attack burns the balloons of the target's division; escort takes the file's escorted flight; combat air patrol and the defences are our intercept of the enemy's two-seaters when there are any, else our patrol; the patrols, lone wolf, reconnaissance and support fly the player's own waypoints | |
+| Whether it went well | The program's rating tables by type (the career's, `FORMATS.md`, "The career") | Our own grading of our mission of that kind; the debrief also names the game's table for the type (`outcome.game`) | Rating a single mission by the game's tables needs the defence and support tables' meaning, not followed |
+| The weather | Not in the files | Clear | Unknown what the program uses |
+| The season and the hour on the ground and sky | The season by the day, the light by the hour (a night mission is dark) | Summer ground and our usual daylight | Our sky and ground do not change by day and hour yet |
+| Paint | Three bytes a plane | Each plane's first paint | Not followed |
+| The divisions changed by the planner | Read with the pilot file | Read; their unit records are kept as they are and not used | Their units were not followed |
 
 ## The flight model
 
