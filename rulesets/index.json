@@ -2,6 +2,15 @@
  "format": "rabblings-rulesets-index",
  "version": 1,
  "games": {
+  "aotd": {
+   "files": [
+    "README.md",
+    "career.yaml",
+    "damage.yaml",
+    "realism.yaml",
+    "sea.yaml"
+   ]
+  },
   "doom": {
    "files": [
     "README.md",
@@ -27,6 +36,7 @@
     "damage.yaml",
     "realism.yaml",
     "skill.yaml",
+    "sky.yaml",
     "sounds.yaml"
    ]
   },
@@ -95,15 +105,6 @@
     "items.yaml",
     "monsters.yaml",
     "spells.yaml"
-   ]
-  },
-  "aotd": {
-   "files": [
-    "README.md",
-    "career.yaml",
-    "damage.yaml",
-    "realism.yaml",
-    "sea.yaml"
    ]
   }
  }
