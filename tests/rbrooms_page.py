@@ -102,6 +102,11 @@ def run(b,name,phone):
     tap(pg.locator('#rbshell .rmedal').first);pg.wait_for_selector('#rbshell .rpanel h3');shot('medal-close');pg.keyboard.press('Escape')
     tap(plate('back'));pg.wait_for_function("rb.shell.room==='person'");tap(plate('campaign'));pg.wait_for_function("rb.shell.room==='campaign'")
     tap(plate('intel'));pg.wait_for_selector('#rbshell .rpanel h3:text-is("Intelligence")')
+    tap(plate('next'));pg.wait_for_function("window.rb&&rb.mission&&rb.car&&!document.getElementById('flybar').hidden",timeout=180000)
+    check(not pg.evaluate("rb.shell.shown"),name+': campaign: Next Mission flies his mission, the menus away')
+    pg.evaluate("rb.mission.finish()");co=pg.locator('#rbcareer:not([hidden]) button:has-text("Continue")');co.wait_for(state='visible',timeout=60000);shot('career-debrief');tap(co)
+    pg.wait_for_function("rb.shell.shown&&rb.shell.room==='campaign'",timeout=30000)
+    check(pg.evaluate("rb.career.pilot.missions")==1,name+': after the debrief, back in the campaign room, one mission flown')
     tap(plate('menu'));pg.wait_for_function("!rb.shell.room")
     # ---- object preview ----
     tap(plate('preview'));pg.wait_for_function("rb.shell.room==='preview'&&rb.shell.rooms.viewer&&rb.shell.rooms.viewer.showing",timeout=30000);shot('preview')

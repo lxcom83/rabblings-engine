@@ -92,7 +92,7 @@ function create(env){
     '#rbshell .rpanel select,#rbshell .rpanel input{font:bold 1em "Times New Roman",Times,serif;background:#f6ead0;color:#2a1a0a;border:1px solid #5a3a1a;border-radius:3px;padding:2px 4px;max-width:100%;min-height:calc(20px*var(--k,1) + 6px)}'+
     '#rbshell .rpanel .dim{opacity:.75;font-weight:normal}#rbshell .rpanel img.pt{float:left;margin:0 10px 6px 0;width:calc(95px*var(--k,1));border:2px solid #5a3a1a}'+
     '#rbshell .rbox{position:absolute;padding:0;border:0;background:none;cursor:pointer}#rbshell .rbox img{width:100%;height:100%;display:block}#rbshell .rbox:disabled{cursor:default;opacity:.55}#rbshell .rbox:focus-visible{outline:2px solid #7a1a12}'+
-    '@media (pointer:coarse){#rbshell .rbox::after,#rbshell .rmedal::after{content:"";position:absolute;inset:-9px}}'+   /* a finger's reach round the small boxes and arrows */
+    '@media (pointer:coarse){#rbshell .rbox::after,#rbshell .rmedal::after{content:"";position:absolute;inset:-1px -80px -1px -6px}#rbshell .rmedal::after{inset:-6px}}'+   /* a finger's reach round the small boxes and arrows */
     '#rbshell .rfield{position:absolute;display:flex;align-items:center;justify-content:center;color:#f3e2b8;font:bold calc(12px*var(--k,1) + 3px) "Times New Roman",Times,serif;pointer-events:none;text-align:center}'+
     '#rbshell .rmedal{position:absolute;padding:0;border:0;background:none;cursor:pointer}#rbshell .rmedal img{width:100%;height:100%;object-fit:contain;display:block}#rbshell .rmedal:focus-visible{outline:2px solid #f6d27a}'+
     '#rbshell #rbcareer.inroom{position:absolute;left:0;top:0;transform:none;width:100%;max-height:100%;height:100%;box-sizing:border-box;z-index:1;background:#ecd9aef2;border:3px ridge #b98b4e;border-radius:4px;color:#2a1a0a;font:bold calc(12px*var(--k,1) + 3px)/1.35 "Times New Roman",Times,serif}'+
@@ -242,7 +242,7 @@ function create(env){
   const CUI=()=>env.career&&env.career();
   async function careerPanel(view){closePanel();const C=CUI();if(!C)return;const p=panel(170,46,466,430,'');if(!p)return;p.style.overflow='visible';C.mount(p);await (view?C[view]():C.pilot?C.squadron():C.open());}
   ROOM.campaign={open(o){if(o.view!==false)careerPanel(o.view);},act:{
-    next(){const C=CUI();if(C&&C.pilot&&C.pilot.status==='active'&&C.pilot.next){close(true);C.mount(null);C.flyNext();}else careerPanel('open');},
+    next(){const C=CUI();if(!(C&&C.flyNext()))careerPanel('open');},   /* the page leaves the menus for the flight, and comes back to this room after it (rbmain.js) */
     squad:()=>open('squadron',{from:'campaign'}),stats:()=>open('person',{from:'campaign'}),log:()=>{const C=CUI();careerPanel(C&&C.pilot?'record':'open');},
     medals:()=>medalsRoom('campaign'),newpilot:()=>careerPanel('newPilot'),intel}};
   async function intel(){closePanel();const p=panel(170,46,466,300);if(!p)return;add(p,'h3','Intelligence');const w=await W(),pl=P();
@@ -334,10 +334,10 @@ function create(env){
   /* a small 3D view of its own in the room's frame (the hangar's renderer is behind the menus) */
   function viewer(){const T=root.THREE;if(!T)return null;const cv=el('canvas','position:absolute;pointer-events:auto;touch-action:none');let rd=null,scene,cam,shown=null,yaw=.7,pitch=.25,far=1,on=false,spin=true,drag=null,host=null;
     const init=()=>{if(rd)return true;try{rd=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false});}catch(e){return false;}rd.setPixelRatio(Math.min(2,devicePixelRatio||1));scene=new T.Scene();scene.background=new T.Color(0x0c0c0c);
-      cam=new T.PerspectiveCamera(35,556/345,1,100000);scene.add(new T.HemisphereLight(0xeef2ff,0x554d3c,.9));const s=new T.DirectionalLight(0xfff2dc,.7);s.position.set(300,600,400);scene.add(s);return true;};
+      cam=new T.PerspectiveCamera(35,556/345,1,100000);scene.add(new T.HemisphereLight(0xeef2ff,0x6a6250,1.15));const s=new T.DirectionalLight(0xfff2dc,.8);s.position.set(300,600,400);scene.add(s);return true;};
     cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];spin=false;cv.setPointerCapture(e.pointerId);});cv.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag[0])*.01;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];});
     for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,()=>{drag=null;});
-    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(far?3.4:2.1);cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
+    let radius=100;const loop=()=>{if(!on)return;if(spin)yaw+=.006;const d=radius*(far?4.4:3.1);   /* the whole shape in the frame, or nearer */cam.position.set(Math.sin(yaw)*Math.cos(pitch)*d,Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);cam.lookAt(0,0,0);
       const w=cv.clientWidth|0,h=cv.clientHeight|0;if(w&&h&&(cv.width!==Math.round(w*rd.getPixelRatio())||cv.height!==Math.round(h*rd.getPixelRatio()))){rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}rd.render(scene,cam);requestAnimationFrame(loop);};
     return {start(){if(!init()||!R)return;host=R;const v=ROOMS.preview.view;at(cv,v[0],v[1],v[2]-v[0],v[3]-v[1]);const bd=R.querySelector('img.bd');if(bd)bd.after(cv);else R.prepend(cv);on=true;requestAnimationFrame(loop);},
       stop(){on=false;if(cv.parentNode)cv.remove();},
