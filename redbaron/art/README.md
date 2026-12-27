@@ -25,11 +25,22 @@ player's copy. Sources: **script**, drawn by `tools/rabblings_insignia.py` (mast
 | `after-resting.jpg` | Behind the debrief when he was wounded or disabled | Rooms | Gemini (U9) |
 | `field-ploughed.jpg` | The ground's bare brown land near the plane, in place of the shared mud picture (`rblook.js`) | Ground | Gemini (G2) |
 | `title-a.jpg` to `title-d.jpg` | The painted title after the game's own (`rbshell.js`) | Title | made for us (the painted title option) |
+| `room-single.jpg` | Behind the Single Mission room (`rbrooms.js`) | Rooms | made with Gemini for us, accepted 28 Dec 2026 (R1) |
+| `room-prefs.jpg` | Behind Preferences, Fly Now's settings and Realism Options; the last two keep the game's boards of words over it | Rooms | made with Gemini for us, accepted 28 Dec 2026 (R2) |
+| `medal-case.jpg` | The medals case, both sides; the medals lie on its lid's felt (`BOX_OURS`) | Rooms | made with Gemini for us, accepted 28 Dec 2026 (R3) |
+| `room-aces.jpg` | Behind Ace Preview | Rooms | made with Gemini for us, accepted 28 Dec 2026 (R4) |
+| `slider-plate.png`, `slider-knob.png` | The Realism Settings slider: our brass groove over the game's track, our knob in its place (magenta keyed out) | Rooms | made with Gemini for us, accepted 28 Dec 2026 (R5) |
+| `opening-1.jpg` to `opening-4.jpg` | The opening, before the title: four paintings in turn in place of the game's film we cannot draw (`rbshell.js`) | Title | made with Gemini for us, accepted 28 Dec 2026 (F1 to F4) |
+| `panel-dark-wood.jpg`, `panel-light-wood.jpg`, `panel-grey-metal.jpg`, `panel-aluminium.jpg` | Our cockpit panel board, in the game's dashboard's outline, the dial holes cut in code where the game puts each dial (`rbpit.js`, `BOARD` gives each plane its board) | Dials | made with Gemini for us, accepted 28 Dec 2026 (P1 to P4) |
+| `cockpit-rim.jpg` | The leather rim along the top of the dashboard | Dials | made with Gemini for us, accepted 28 Dec 2026 (P5) |
+| `cockpit-side.jpg` | The fabric and frames of the cockpit's sides, beside and below the board | Dials | made with Gemini for us, accepted 28 Dec 2026 (P6) |
+| `ground/village-spring.jpg`, `ground/front-*.jpg`, `ground/road-*.jpg`, `ground/river-*.jpg`, `ground/rail-winter*.jpg`, `ground/ground.json` | Our seasons' ground, in place of the Promised Land fill-in where we have it (`rbground.js`, `pl/README.md`): the village and the front's pictures taken part by part, the others a field with the road, water or rails laid where the game's summer picture has them | Ground | made with Gemini for us, accepted 28 Dec 2026 (G4c, G5a to c, G6b, G7a to c, G8a to c) |
 
 ## Made for us, not used yet
 
 - **C1, C2, C3 cockpit panels** (wooden, British, French). Their dial holes are not where the game's panels put the dials,
-  and the game's dashboard picture is the whole cockpit rim as well. They wait for a cockpit laid out to their own holes.
+  and the game's dashboard picture is the whole cockpit rim as well. The blank boards P1 to P4 (above) are used instead,
+  with the holes cut in code; these wait for a cockpit laid out to their own holes.
 - **C5 needle set 03** (cream). Every one of our faces is light, so the dark needles read best.
 - **C6 gun sights** (ring and bead, and a telescope sight). The game's sights are part of its 3D cockpit shapes, not a
   picture the panel draws. They wait for the 3D cockpit's sights to be replaced.

@@ -80,6 +80,18 @@ for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german']
   const M=MF.fly(kind,flat.world,flat.data,{plane,side,map:0,limit:900,target:3,home:M=>M.home.clone()});
   check(M&&M.result&&M.result.success,'a '+kind+' mission ('+side+', our own flat world) starts and a script wins it: '+(M&&M.result?M.result.lines[0]+' '+JSON.stringify(M.result.numbers):'no mission'));}
 /* the menu rooms (redbaron/rbrooms.js): their layout, and the files they read, on data made here */
+/* our seasons' ground (rbground.js), without the game: which kinds it has, where a made-up summer picture's river is, our
+   picture laid with the water there and nowhere else, and the true-colour picture the ground's reader takes */
+{const Gd=require('../redbaron/rbground.js');
+ check(Gd.kindOf('rivera2.bmp')==='river'&&Gd.kindOf('river5.bmp')===null&&Gd.kindOf('road5.bmp')==='road'&&Gd.kindOf('village9.bmp')==='village'&&Gd.kindOf('villag11.bmp')==='village'&&Gd.kindOf('srail3.bmp')==='rail'&&Gd.kindOf('trench8.bmp')==='trench'&&Gd.kindOf('nomansla.bmp')==='wrecked'&&Gd.kindOf('sdevas1.bmp')===null&&Gd.kindOf('generic1.bmp')===null&&Gd.kindOf('saero.bmp')===null,
+   'our ground: the kinds of the game\'s summer pictures we have pictures for (river5\'s streams in woods, the aerodromes and the open land not yet)');
+ check(Gd.SETS.village.join()==='spring'&&Gd.SETS.rail.join()==='winter'&&['road','river','trench','wrecked'].every(k=>Gd.SETS[k].length===3),'our ground: villages in spring, rails in winter, roads, rivers and the front in every season');
+ const w=32,h=32,px=new Uint8Array(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,water=x>=12&&x<20;px[i]=water?40:70;px[i+1]=water?70:140;px[i+2]=water?150:50;px[i+3]=255;}
+ const M=Gd.mask('river',px,w,h);check(M[16*w+15]>.9&&M[16*w+2]<.05&&M[16*w+28]<.05,'our ground: a summer picture\'s water found by its colour');
+ const base={w:4,h:4,px:new Uint8Array(64).fill(200)},out=Gd.compose('river',w,h,{base,water:[20,40,60],mask:M});
+ check(out[(16*w+15)*4+2]<80&&out[(16*w+2)*4]>=190,'our ground: our water laid where the game has its river, our field elsewhere');
+ const bm=R.bitmap(Gd.bmp(out,w,h));check(bm.w===32&&bm.h===32&&bm.rgba&&bm.rgba[(16*w+15)*4+2]===out[(16*w+15)*4+2]&&bm.rgba[0]===out[0],'our ground: made as a true-colour picture the ground\'s reader takes, the right way up');
+ const P=[1,2,3,4,5].map(i=>Gd.part('village',i));check(P.every(p=>p[0]>=.18&&p[0]+p[2]<=.82+1e-9&&p[2]===.32)&&new Set(P.map(p=>p.join())).size===5,'our ground: each village picture takes a different part of our village, around its middle');}
 {const Ro=require('../redbaron/rbrooms.js');
  check(Ro.slot(0)[0]===0&&Ro.slot(0)[1]===78&&Ro.slot(7)[1]===386,'the rooms\' column of plates: x 0, from y 78, 44 a slot');
  check(Object.values(Ro.ROOMS).every(r=>r.buttons.every(b=>typeof b[0]==='string'&&b[b.length-1].length>3)),'every plate of every room has a hover title');

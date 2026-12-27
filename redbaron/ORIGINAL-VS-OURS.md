@@ -116,7 +116,15 @@ screenshots were looked at, the original's were not taken. That side-by-side com
 | Ace preview | The top aces' room with its film | The room and film; the aces from `PILOTS.DAT`, a page of twelve at a time, each with his portrait and dossier. The paging plates' places are ours | Their places were not read |
 
 **The Rabblings side.** Each room's backdrop and each medal's picture is a slot of its own (`RabRBRooms.ART`, filled by
-whoever has made ours); with a slot empty the game's own is shown on both sides.
+whoever has made ours); with a slot empty the game's own is shown on both sides. Since 28 December 2026 the Rabblings
+side has our own backdrops (made with Gemini for us, `redbaron/art/README.md`) behind Single Mission (a tent at the
+aerodrome), Preferences, Fly Now and Realism Options (a workshop), Ace Preview (a mess room) and the medals (our own open
+case, the medals laid on its lid's felt); the game's own films are not run behind them, as they could not be seen. Fly
+Now's settings and Realism Options carry their words and boxes on the game's own boards, so those boards are kept over
+our workshop until we draw words of our own. The Realism Settings slider has our brass groove and knob over the game's
+panel, whose Low and High stay. Classic keeps every one of the game's own. Before the main menu the Rabblings side shows
+our four opening paintings (dawn, over the lines, the duel, home) where the game plays its own film (`INTRO.AVI`, which
+is not drawn yet); a key, a tap, a click or Skip ends them.
 
 ## Single missions
 
@@ -143,7 +151,7 @@ played in it.
 | Waypoint actions and their times | Patrol, loiter, rendezvous, escort, attack, each for its time | Patrols and loiters held for the file's time (the time runs on while the flight fights), round the waypoint, then on; the other actions are flown through | Ours: how a hold is flown (a circle of 700 m) |
 | Whether it went well | The program's rating tables by type | The same: the game's own table for the type (`mrattack`, `mrpatrol`, `mrescort`, `mrdefens`, `mrsuppor`, read from the player's `rbshell.vol` each time), by what the flight did and lost, in the debrief's own words (`debrfstr.dat` 400 to 403). The career's missions are rated by the same tables, as the program does | Bombing, reconnaissance and artillery spotting: the game does not rate them; ours. Defence: what the program counts as the place defended lost is a reading and our flight has nothing to lose there yet (none) |
 | The weather | Not in the files: a single mission is flown in the Fly Now weather setting (preference 0x2d; random in the demo); a career's in the career's | The same: Clear, High Clouds, Partly Cloudy, Cloudy, Storm Pending, from Fly Now's setting; the cloud layers at the program's heights, laid out as it does (a grid of cells, none to three clouds each, the game's own `csheetN` pictures with their alpha), the haze thickened as it does (`sky.yaml`). Clouds are a Classic thing; Rabblings shows our own sky, overcast in cloudy weather | Ours: how much the daylight is dimmed by the weather, and the size of a cloud |
-| The season | By the day (three seasons on fixed days) | The same: autumn and winter ground from the game's own season archives (`3dfall.vol`, `3dwinter.vol`) on Classic; on Rabblings the Promised Land fill-ins (below), and a spring of our own from 20 March to 31 May | |
+| The season | By the day (three seasons on fixed days) | The same: autumn and winter ground from the game's own season archives (`3dfall.vol`, `3dwinter.vol`) on Classic; on Rabblings our own seasons' ground where we have it and the Promised Land fill-ins (below) for the rest, and a spring of our own from 20 March to 31 May | Our roads, rivers, rails and trench lines are laid where the game's own summer pictures have them, so the map's courses still join from cell to cell |
 | The light by the hour | The light by the hour; a night mission is dark | By the hour, from the career's sunrise and sunset by season: dawn, day, dusk, and a dark night (MISSIONE at 02:24), with the moon and stars on the Rabblings sky; tracers and fires stay bright | Ours: how the light goes with the hour (the program's own was not followed) |
 | Paint | Three bytes a plane | Each plane's first paint | Not followed |
 | The divisions changed by the planner | Read with the pilot file | Read; their unit records are kept as they are and not used | Their units were not followed |
@@ -163,7 +171,7 @@ Compared side by side with the original's and ours (pictures in the private scre
 
 | Set | Decision | Why |
 |---|---|---|
-| Autumn, winter and spring ground | Used on Rabblings Ground | Far better than the original's (photographic fields, woods and villages) and we have no seasonal ground of our own |
+| Autumn, winter and spring ground | Used on Rabblings Ground for what we have no ground of our own for yet: the open land, fields and woods in every season, the aerodromes, the hills, the woods with streams, the autumn and winter villages, and the autumn and spring rails | Far better than the original's (photographic fields, woods and villages). Since 28 December 2026 our own replaces it for the rivers, roads and the front (no man's land, trenches, the wrecked ground) in every season, the villages in spring and the rails in winter (`redbaron/rbground.js`, `redbaron/art/pl/README.md`) |
 | Summer ground | Not used | Ours already: the game's pictures with our own ground detail |
 | Clouds and sky (`csheet`, `hz-cld`, `sky1`) | Not used | Ours already on the Rabblings side (sky pictures, cloud deck, cumulus); Classic keeps the game's own |
 | Smoke, fire, flak, gun flashes | Not used | Ours already (`flight/fx.js`) |
