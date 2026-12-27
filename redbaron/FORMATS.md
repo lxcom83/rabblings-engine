@@ -15,6 +15,17 @@ in 0), `voli` (14-byte entries: u32 name offset, u32 file offset, u32 unpacked s
 block whose size is the packed size. Packing 0 is none, 3 is LZHUF (Okumura and Yoshizaki's adaptive Huffman with a 4096-byte
 window filled with spaces, matches of 3 to 60, no size at the front). `3dpatch.vol` is read over `rb.vol`.
 
+**Loose files over the archives.** Before it opens an archive the program looks for a file of the same name loose on its
+search path (`Data`, `Data\Simpatch`, `Data\Shellpat`, `Data\3dpatch`; the seasons' own folders under `3dpatch` for their
+season), so a patch or mod is mostly files dropped there. Here every file chosen in Step 1 or Step 2 whose name is one of
+an archive's (`rb.vol`, `lowres.vol`, `3dpatch.vol`, `rbshell.vol`, the last known from its index alone: the first
+(u32 at 4, less the high bit) + 8 bytes) is read in that file's place, from every archive (`RabRB.loose`). The copies the
+multiplayer server keeps (`Server`, `Multi`) are not on the game's search path and are left out. A mod's loose files
+picked or dropped on their own in Step 2 are put in a folder of their own (`MODS/loose files/`) and read like any mod
+(`mod/mods.js`); a mod's sizes are goals, not limits, so a large archive in a mod still loads, with a note. The
+seasons' own folders are not separated yet: a file in one counts for every season. Tested by `tests/redbaron.js` and
+`tests/rbloose_page.py`.
+
 ## Pictures and palettes
 PBMP: `head` (version 2, width, height, 8 bits, attributes), `data` (rows kept to 4-byte widths), `DETL`. Also plain 8-bit BMP.
 PPAL: `head`, `data` (256 RGBx), `pspl` and `ptpl` (shade and see-through tables, not used yet). `summer.pal` colours planes
@@ -34,7 +45,18 @@ point count, face count; vertices of position and normal (6 floats); texture poi
 vertices (a triangle repeats one), four texture points, the vertex whose normal is the face's, material, plane distance
 (float), flags. 120 point: -1, 0, 0, x, y, z. 110 flat picture (smoke, fire). A part whose meshes all have the same shape
 holds animation frames (the propeller). x across, y forward, z up; about 26.2 units to the metre (measured from wingspans).
-The 17 shapes of type 100 (with 70 and 40 inside) are an older form, not read yet.
+**The older form** (type 100, 17 shapes: 16 in `rb.vol`, one in `3dpatch.vol`), read by `RabRB.shape` into the same meshes
+as the newer. Whole numbers where the newer has floats. 100 shape and 70 group: -1, 0, sphere (four i32: radius, x, y, z),
+count, that many objects (after them more words, not read: the newer form's draw order is in the same place). 81 part and
+110 flat picture as in the newer form, the part's sphere in whole numbers. 40 mesh: -1, 0, sphere, vertex count, texture
+point count, face count (i32 each); vertices of six i32, position in units and normal with 1 as 65536; texture points of two
+i32, 1 as 65536; faces of seven words: four u16 vertices, four u16 texture points, u16 the vertex carrying the face's normal,
+u16 material, i32 plane distance, i32 flags. Which they are: the Roland C.II's cockpit (`03038f00`, with no material list
+and no `cockpit.dat` record, so the Roland is still flown from its side's cockpit), a flat cloud of six pictures in
+`3dpatch.vol` (`15008000`), and **fifteen pieces of wreckage** (`0b0b8001` to `0b0b800f`: a wheel, pieces of the lower and
+upper wings, the elevator and the rudder; their material lists name the plane's part pictures, so each is painted as the
+plane it came from). On the page a plane shot down throws a few of these and they tumble to the ground (`rbwreck.js`;
+which pieces the program throws, and how, were not followed: ours).
 
 ## Maps (`BARON0.TED` to `BARON4.TED`)
 A VOL archive with numbered entries. 100 the header (u32 at 28 and 32: the map's size, 2^18 units a block), 200 the material
@@ -97,7 +119,14 @@ lo0202, rail yards lo0203, bridges lo0204, factories lo0205, towns lo0207, villa
 files exactly). Records of 20 bytes: u8 class, u8 number (shape cc nn 8000.dts, object cc x 100 + nn in `entystrs.dat`),
 u8, floats x, y, z (feet) and heading (degrees). Classes 13 and 14 are groups, themselves layouts (`lo13nn00.dat`, `lo14nn00.dat`), set out about their own place
 and turned with it; with them every map's objects resolve (10,016 shapes on the Marne, 15,644 in Flanders). `lo01nn00.dat`
-(170 of them, groups of class 13 only) are not used by any landmark: still to place.
+(170 of them, groups of class 13 only) are **the front line**: each division of `brigadeN.dat` names its own by its
+number (the byte after its id), and all 131 divisions on the four maps find theirs. Each holds two groups of its own
+side, nearly always: one behind the line (`lo130000` Allied, `lo130200` German: a balloon, AA and artillery guns, tents,
+a truck, machine guns) and one in it (`lo130100`, `lo130300`: trenches, bunkers, machine guns, tanks, an observation
+post), a few kilometres apart. The trenches (class 8, number 10) have no shape: the trenches are the ground's own
+pictures (`trench*.bmp`); the object marks the place. On the page every division's layout is set out with the
+landmarks' (ours: which way the program turns it was not followed; the group in the line is turned to face the nearest
+division of the other side), and on the Marne the guns and posts stand on the shell-torn ground of the front.
 
 ## Aircraft data
 
@@ -222,8 +251,7 @@ area and arm against the whole wing's resistance to rolling; pitch and yaw from 
 against the middle plane's. Top speed, cruise and climb are Acspecs'.
 The hangar's Easy and Real follow the game's own pairing: Easy flies FMPARAMS with Acspecs and keeps the pilot from
 pulling the wing past its stall; Real flies FMPARAM3 with ACSPECS3 (gyroscope, twist, the higher stalls) and lets him.
-The enemy's Novice, Veteran and Ace are our own (skill 0.15, 0.5 and 0.9 in `flight/fight.js`): the game's pilot files
-(`Pilots.dat`, the missions) were not read for skill.
+The enemy's pilots are made by the game's own skill rules: see "Pilot skill" below.
 
 **Not read:** the unknown fields above, and the old model's thrust rule in full. The per-plane damage tables are read
 (`rbdamage.js`): see "The planes' damage tables" below.
@@ -284,6 +312,47 @@ railyard, bridge, factory, regiment, town, village, ammo depot) and from what th
 (the 358 of them are exactly `aerostr.dat`'s 358 aerodrome names, by id: 240 is Bailleul; their layouts `lo0200NN` are
 hangars, tents and barracks; 86 of 86 sit on aerodrome ground on the Marne), **2 the supply dump** (`G1`, `A1`...; layouts
 of tents, warehouses, trucks and AA guns), 7 the town, 8 the village. `RabRB.landmarks` names them so.
+
+## Pilot skill (the computer's pilots)
+Read by `redbaron/rbskill.js` (`RabRBSkill`), the figures in `rulesets/redbaron/skill.yaml`, tested by `tests/rbskill.js`
+(with the Data folder it compares the ruleset with the player's `Baron.exe`). Found by following `Baron.exe` (2.1.0.24):
+the pilot record's constructor (0x4e4b80), the routine that gives a generic pilot his level (0x4e5940), the aces' reader
+(0x4e6d70) and the one that raises a known pilot for a mission (0x4e5800), the mission's crewing (0x42b490, 0x42ba10), the
+AI's preferences (0x4fb260, with their two sliding readings 0x4fb220 and 0x4fb240), and the AI pilot's own routines
+(0x483e30 to 0x484190, 0x484e50, 0x4854e0, 0x4c5500 to 0x4c5d30), which reach their pilot through a pointer kept in the
+aircraft's mind. How sure: **certain** where the code was followed, **reading** where what a field means is ours.
+
+- **Six skills**, floats from nought to one at +0xbc to +0xd0 of the pilot record. The program names none of them; our names
+  are from what it does with them (reading): sight, strength, handling, courage, tactics, and nerve, the last being his
+  nerve now, which begins at his courage. An ace's record in `PILOTS.DAT` holds five whole numbers, in the order sight,
+  strength, handling, tactics, courage (certain); each is scaled to the nought-to-one range.
+- **Levels** (certain): a generic pilot is one of five, `briefstr.dat`'s Novice, Junior, Veteran, Ace and Elite. Each of his six
+  skills is thrown evenly between a floor and a ceiling, both rising with the level, the floor held under a most and the
+  ceiling under one. The mission builder's Random is one of the five at even odds. A squadron's generic pilots are of its
+  own quality (`SQUADRON.DAT`'s quality, the same five), when it has no ace of its own to send.
+- **The Enemy AI setting** (certain): the realism screen's slider is kept as a percentage among the preferences. Two pairs of
+  figures, one for the slider at each end, are read from the AI's preferences with defaults in the program. The first pair
+  gives a bonus, slid between them by the setting, that is added to every skill of every computer pilot (the generic
+  ones' floor and ceiling, an ace's file figures, a known pilot sent on a mission), each held to one. So the setting makes
+  every pilot better, an ace too, and leaves the levels in their order. What the second pair scales in the fight was not
+  followed. The setting also weighs in the career's score modifier (`career.yaml`).
+- **In the fight** (certain as sums, reading as to what they stand for):
+  - how hard he pulls is in proportion to strength times handling times nerve, less for his wounds and fatigue, and less
+    away from a best speed;
+  - at each look about he may panic, with a chance of (one less his nerve) cubed times a set chance, several times greater
+    when an enemy is on him; a panic lasts a short while that grows as the Enemy AI setting is eased and is longer when he is
+    under fire;
+  - after chasing one enemy a set time he gives him up if the enemy is still farther than a distance that grows with his
+    tactics; tactics also sets where he places himself to attack, and his courage and nerve whether he presses an attack or
+    turns away (followed in part, not used yet).
+- **What ours does with them** (`redbaron/rbmission.js`, `flight/fight.js`): every computer pilot in our missions is made by
+  these rules, a generic one at his squadron's quality and an ace from his own record, raised by the Enemy AI setting (the
+  hangar's foe choice: Novice, Veteran and Ace are three places of ours on the game's slider). The shared fight takes the pull
+  as the game's product, the panic and its length, and the giving-up, from the game's rules. The parts of our fight the
+  game's skills were not followed into (how truly he leads, how soon he sees an enemy behind him, how near and straight he
+  waits to fire, how his aim wanders) go by the mean of four of his skills (ours). A dogfight's enemy is a generic pilot of
+  a Random level. Our wingmen are of our own squadron's quality (ours: the game crews them from the day's roster). Nerve
+  does not yet change during a fight (the program lowers and restores it; not followed).
 
 ## Strings (`rbshell.vol`: `mission.dat`, `briefstr.dat`, `debrfstr.dat`, `entystrs.dat`, `aerostr.dat`, `snames.dat` ...)
 Dated tables of 84-byte records: u32 id, then the text (80 bytes, ending in 0). `entystrs.dat` names every object class by
@@ -609,9 +678,28 @@ then throws it away, so every pilot under the second figure is called an Ace: a 
 (a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, who leads a flight
 and which machine a rank is given, how the day's missions are made, and where in the flight a pilot's hurt is decided.
 
+## Single missions (the `Single` folder, where the shell saves them)
+Each mission is three files of one name: `.DSC`, `.MIS` and `.DAT`. **`.DSC`** (152 bytes, read by `RabRBCampaign.single`,
+tested by `tests/redbaron.js`): the mission's words (128 bytes, ending at the first return or 0; the shell writes them
+into a buffer it has used before, so old words follow), u32 the mission type (`briefstr.dat` 300 + type: 2 attack, 4 combat
+air patrol, 5 barrage patrol, 6 balloon attack, 7 escort, 12 offensive patrol, 13 lone wolf, as each mission's words say),
+u32 the player's squadron (a `SQUADRON.DAT` id; every one of the copy's missions names a real one), and the mission's
+own name (16 bytes, ending in 0). **`.DAT`** holds the pilots (names padded with `*` as in `SQUADRON.DAT`, `Doe` and
+`John` for the player) and **`.MIS`** the flights and their waypoints, with words of the program's own memory left in
+them: neither is read yet, so these missions cannot be flown here; our own missions stand in. The shell's Single Mission
+room is where they belong (the rooms are being made separately).
+
 ## Not read yet
-The older shapes, the single missions the shell saves, the campaign's history and ratings (and the pilot file itself: no pilot to read),
-the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`).
+The single missions' `.MIS` and `.DAT` (above), the campaign's news and history (`report.dat`, `camphist.dat`, the
+`ch*.txt` stories and `CHD`/`CHS` films), the pilot file itself (the shell keeps a pilot under `campaign\`; this copy has
+none saved, so there is nothing to read), the small panel and the 2D cockpit's other pictures (below).
+
+**The small panel** (reading, not used yet): each `PANEL??.DAT` record's second pair of places is on a panel 256 wide, and
+laying the small dial pictures (`gs-*`, `as-*`, `fs-*`) there over the side's `g-cpit.bmp` / `a-cpit.bmp` (256 by 127 and
+141) fits them to its brackets: that is the small panel, for the game's Low Res screen. We have no low-resolution screen, so
+it is not drawn. **The 2D cockpit's other pictures** (`cockpit.dat`'s top wing, `wind*` damaged wings, windscreen, guns,
+sides, lower wing; all listed above) belong to the game's 2D cockpit, which we do not have yet: our cockpit is the 3D one
+with the 2D panel set in it.
 
 ## The shell: films, pictures and music
 Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the game's own, as `Baron.exe` lists them.
@@ -623,8 +711,14 @@ Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the 
   of other sizes. No sound is kept in them.
 - **`SIERRA.AVI`**: 640 by 480 Cinepak at 15 a second, 76 pictures, with 5 s of Microsoft ADPCM (22,050 a second, mono).
   Played at the start. **`INTRO.AVI`**: the game's intro, 1,002 pictures of 320 by 240 in Indeo 4 (`IV41`) with 66.8 s of
-  stereo ADPCM. The sound reads; the pictures are not drawn yet (Indeo 4 is a wavelet coding of its own, a decoder still
-  to be written).
+  stereo ADPCM. The sound reads; **the pictures are not decoded, and decoding them is not practical here.** Indeo 4 is
+  Intel's own coding: the pictures are split into bands and packed with code tables that live in Intel's codec, not in
+  the file, so the film alone does not say how to unpack it, and learning it from someone else's decoder would break the
+  rule that we learn only from the player's own copy. What we show instead: the start goes from the Sierra film straight
+  to the game's title picture (`title.bmp`), and on the Rabblings side our own painted title; the intro is left out, its
+  sound with it (a soundtrack over a still picture for a minute would be no intro). A player with a copy of the film in
+  a coding we read (Cinepak, as `SIERRA.AVI` is) could add it as a mod's `INTRO.AVI` and it would be played; that is not
+  wired yet.
 - **Which film is which**, by the game's names and our look at them: `RMMAIN`, `RMSINGLE`, `RMCAMPGN`, `RMCHALNG`, `RMPREF`,
   `RMKILL` the rooms' own moving parts (RMMAIN, 320 by 222, a dogfight over the aerodrome, sits at 164, 48 of `rmmain.bmp`
   frame for frame on it, and loops); `GERDEATH`, `ALYDEATH`, `USDEATH` the pilot's funeral; `GERPROMO`, `ALYPROMO`
@@ -713,8 +807,7 @@ file has a sound of ours in its place. Sound and Volume are in the Options; Soun
 Classic / Rabblings option: Rabblings (to begin with) keeps a sound silent past where it reached nothing; Original plays
 the program's rule.
 
-## Not read yet
-The older shapes, the single missions the shell saves, the campaign's history and ratings,
-the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the intro's Indeo 4 pictures,
+## Not read yet (sound)
+The intro's Indeo 4 pictures (not practical: see the shell above),
 what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
 wheels' touchdown is heard. The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.

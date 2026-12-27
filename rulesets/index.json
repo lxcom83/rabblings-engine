@@ -1,0 +1,100 @@
+{
+ "format": "rabblings-rulesets-index",
+ "version": 1,
+ "games": {
+  "doom": {
+   "files": [
+    "README.md",
+    "levels.yaml",
+    "lines.yaml",
+    "looks.yaml",
+    "monsters.yaml",
+    "rules.yaml",
+    "things.yaml"
+   ]
+  },
+  "quarantine": {
+   "files": [
+    "README.md",
+    "looks.yaml",
+    "rules.yaml"
+   ]
+  },
+  "redbaron": {
+   "files": [
+    "README.md",
+    "career.yaml",
+    "damage.yaml",
+    "skill.yaml",
+    "sounds.yaml"
+   ]
+  },
+  "startrail": {
+   "files": [
+    "README.md",
+    "characters.yaml",
+    "combat.yaml",
+    "items.yaml",
+    "looks.yaml",
+    "monsters.yaml",
+    "music.yaml",
+    "places.yaml",
+    "spells.yaml",
+    "travel.yaml"
+   ]
+  },
+  "thunderscape": {
+   "files": [
+    "README.md",
+    "characters.yaml",
+    "combat.yaml",
+    "items.yaml",
+    "levels.yaml",
+    "looks.yaml",
+    "music.yaml",
+    "party.yaml",
+    "spells.yaml",
+    "stores.yaml"
+   ]
+  },
+  "underworld": {
+   "files": [
+    "README.md",
+    "looks.yaml",
+    "uw1/characters.yaml",
+    "uw1/creatures.yaml",
+    "uw1/equipment.yaml",
+    "uw1/models.yaml",
+    "uw1/objects.yaml",
+    "uw1/rules.yaml",
+    "uw1/spells.yaml",
+    "uw2/characters.yaml",
+    "uw2/creatures.yaml",
+    "uw2/equipment.yaml",
+    "uw2/models.yaml",
+    "uw2/objects.yaml",
+    "uw2/rules.yaml",
+    "uw2/spells.yaml"
+   ]
+  },
+  "xeen": {
+   "files": [
+    "OPTIONS.md",
+    "README.md",
+    "characters.yaml",
+    "items.yaml",
+    "looks.yaml",
+    "monsters.yaml",
+    "spells.yaml"
+   ]
+  },
+  "xeen-swords": {
+   "files": [
+    "README.md",
+    "items.yaml",
+    "monsters.yaml",
+    "spells.yaml"
+   ]
+  }
+ }
+}

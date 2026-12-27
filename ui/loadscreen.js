@@ -15,6 +15,9 @@
        start: 'Start',           the button's words
        about: {status, bring, buy:{label, href}},   optional: how far the game has come, what to bring and where to buy it
                                  (buy left out means no licensed seller could be found)
+       rules: 'doom' | ['xeen', 'xeen-swords'],   optional: the game's ruleset folders under rulesets/; a Rules button
+                                 then downloads them as one zip (our own YAML and READMEs only, listed in rulesets/index.json)
+       rulesBase: '../rulesets/', where those folders are, from the page
        how: {mode() -> 'c'|'r'|'mix', set('c'|'r')},   optional: the game's Classic / Rabblings setting (RabOptions.game gives both);
                                  left out, the screen says the game has no Rabblings features yet
        together: true,           optional: the titles load together (no choosing between them); any one ready is enough
@@ -41,9 +44,24 @@ function style(){if(styled||typeof document==='undefined')return;styled=true;con
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MB=1<<20,isZip=x=>/\.zip$/i.test(x.path||x.file.name),NOT_GAME=/(^|\/)(dosbox|__macosx)\/|(^|\/)(unins\d+\.[a-z]+|goglog\.ini)$|\.(pdf|dll|zip|ico|lnk|msg)$/i;
 const base=p=>p.split('/').pop().toUpperCase();
+/* a mod zip is opened with the same room as a game zip (a replacement-file mod can be as large as the game's own archives) */
+const ZIP={maxTotal:1536*MB,maxFile:1024*MB,maxRatio:1100};
+/* where a mod's file goes in the MODS layout: kept from MODS/ on if its path has one, put in a folder named for the folder
+   it came in, or, chosen on its own, in the loose files' own folder (RabMods.loosePath) */
+function modPath(p){p=String(p).replace(/\\/g,'/').replace(/^\//,'');const i=p.search(/(^|\/)MODS?\//i);if(i>=0)return p.slice(i).replace(/^\//,'');
+  if(!p.includes('/'))return 'MODS/'+(root.RabMods&&root.RabMods.LOOSE||'loose files')+'/'+p;return 'MODS/'+p;}
 /* the game's own facts, kept off the engine page: how far it has come, what to bring, where to buy it (our own words and links only) */
 function about(a){if(!a)return '';const buy=a.buy&&/^https:\/\//.test(a.buy.href||'')?'<a href="'+esc(a.buy.href)+'" rel="noopener" target="_blank">'+esc(a.buy.label||a.buy.href)+'</a>':'No licensed seller could be found.';
   return '<div class="rl-about">'+(a.status?'<p>'+esc(a.status)+'</p>':'')+(a.bring?'<p class="rl-fine"><b>Bring:</b> '+esc(a.bring)+'</p>':'')+'<p class="rl-fine"><b>Buy it:</b> '+buy+'</p></div>';}
+/* the game's ruleset as one zip: the files rulesets/index.json lists for each of its folders, fetched from the engine's own address */
+const rulesOf=cfg=>[].concat(cfg&&cfg.rules||[]).filter(x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_-]*$/i.test(x));
+async function rulesZip(cfg,get){const base=cfg.rulesBase||'../rulesets/',folders=rulesOf(cfg),Z=root.RabZip;if(!folders.length)throw new Error('this game has no ruleset yet');
+  if(!Z||!Z.make)throw new Error('this page cannot make a zip');
+  get=get||(async p=>{const r=await fetch(base+p);if(!r.ok)throw new Error(p+' was not found ('+r.status+')');return new Uint8Array(await r.arrayBuffer());});
+  let index;try{index=JSON.parse(new TextDecoder().decode(await get('index.json')));}catch(e){throw new Error('the list of rules could not be read');}
+  const files=[];for(const f of folders){const g=index&&index.games&&index.games[f];if(!g||!Array.isArray(g.files))throw new Error('no rules are listed for '+f);
+    for(const n of g.files){if(!/\.(ya?ml|md)$/i.test(n)||/(^|\/)\.\.(\/|$)/.test(n))continue;files.push({path:f+'/'+n,data:await get(f+'/'+n)});}}
+  return {bytes:Z.make(files),name:(cfg.game||folders[0])+'-rules.zip',count:files.length};}
 function matches(name,pat){pat=pat.toUpperCase();if(pat.startsWith('*.'))return name.endsWith(pat.slice(1));return name===pat;}
 async function filesFromDrop(dt){const out=[];const items=dt.items?[...dt.items]:[];
   const walk=(entry,path)=>new Promise(res=>{if(entry.isFile)entry.file(f=>{out.push({file:f,path:path+f.name});res();},()=>res());
@@ -54,12 +72,12 @@ async function filesFromDrop(dt){const out=[];const items=dt.items?[...dt.items]
 function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.titles||[],RB=root.RBFolders,M=root.RabMods;
   const useMods=cfg.mods!==false,together=!!cfg.together;const all=[],byPath=new Map(),files=new Map(),modSources=[];let modResult={mods:[],report:[]},chosen=null,busy=false,unzipping=0,modNote=[];
   const el=document.createElement('div');el.className='rab-load';box.appendChild(el);
-  el.innerHTML=about(cfg.about)+'<h3>Step 1: Load your game</h3><p class="rl-fine">'+esc(PROMISE)+'</p><div class="rl-mem1"></div>'+
+  el.innerHTML=about(cfg.about)+(rulesOf(cfg).length?'<p class="rl-fine rl-rules"><button type="button" class="rl-rulesbtn" title="Download this game\'s rules: the YAML files the engine plays it by, as one zip, to read or to start a mod from. Our own files only, nothing of the game\'s">Rules</button> <span class="rl-rulesmsg"></span></p>':'')+'<h3>Step 1: Load your game</h3><p class="rl-fine">'+esc(PROMISE)+'</p><div class="rl-mem1"></div>'+
    '<div class="rl-drop rl-d1">Drop your game folder, files or zip here<div class="rl-row"><label class="rl-btn">Choose a folder<input type="file" webkitdirectory multiple></label>'+
    '<label class="rl-btn">Choose files<input type="file" multiple></label></div><p class="rl-fine">You can add more than one, one after another.</p></div>'+
    '<div class="rl-titles"></div><div class="rl-msg1 rl-fine"></div>'+
    '<h3>Step 2: Load mods for this game <span class="rl-fine">(optional)</span></h3><div class="rl-nomod rl-fine"></div><div class="rl-s2"><div class="rl-mem2"></div>'+
-   '<div class="rl-drop rl-d2">Drop mod zips or a MODS folder here<div class="rl-row"><label class="rl-btn">Choose mod zips<input type="file" multiple accept=".zip,.ZIP"></label>'+
+   '<div class="rl-drop rl-d2">Drop mod zips, files or a MODS folder here<div class="rl-row"><label class="rl-btn" title="Mod zips, or a mod\'s own files on their own">Choose mods<input type="file" multiple></label>'+
    '<label class="rl-btn">Choose a mods folder<input type="file" webkitdirectory multiple></label></div></div><div class="rl-mods"></div></div>'+
    '<h3>Step 3: Choose how to play</h3><div class="rl-play"><div class="rl-tog" role="group" aria-label="How to play"><button type="button" class="rl-c">Original</button><button type="button" class="rl-r">Rabblings</button></div>'+
    '<p class="rl-fine rl-how"></p>'+
@@ -68,6 +86,10 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   const q=s=>el.querySelector(s),[inDir,inFiles]=q('.rl-d1').querySelectorAll('input'),[inZip,inMDir]=q('.rl-d2').querySelectorAll('input');
   if(cfg.accept)inFiles.accept=cfg.accept+',.zip';
   const say=(s,t)=>{q(s).textContent=t||'';};
+  if(q('.rl-rulesbtn'))q('.rl-rulesbtn').onclick=async()=>{const b=q('.rl-rulesbtn');b.disabled=true;say('.rl-rulesmsg','Gathering the rules\u2026');
+    try{const z=await rulesZip(cfg);const url=URL.createObjectURL(new Blob([z.bytes],{type:'application/zip'})),a=document.createElement('a');a.href=url;a.download=z.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      say('.rl-rulesmsg',z.count+' files, saved as '+z.name+'.');}
+    catch(e){say('.rl-rulesmsg','The rules could not be gathered: '+e.message+'.');}b.disabled=false;};
   const H=cfg.how||null,mode=()=>{try{return H?H.mode():'c';}catch(e){return 'c';}};
   function how(){const m=mode();q('.rl-c').className='rl-c'+(m==='c'?' on':'');q('.rl-r').className='rl-r'+(m==='r'?' on':'');q('.rl-tog').hidden=!H;
     q('.rl-how').textContent=!H?'No Rabblings features for this game yet.':m==='c'?'As it was made.':m==='r'?'Every Rabblings improvement on.':'A mix. Pick a side, or set each one in the game.';}
@@ -83,7 +105,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
   /* a game that arrives zipped, or several games in one zip: opened here and read like a folder. What is plainly not the game is passed over */
   async function addGame(list){const zips=list.filter(x=>isZip(x)),rest=list.filter(x=>!isZip(x)),bad=[];if(rest.length||!zips.length)add(rest);if(!zips.length)return;
     unzipping++;go();for(const z of zips){const name=z.file.name;say('.rl-msg1','Opening '+name+'\u2026');
-      try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,{maxTotal:1536*MB,maxFile:1024*MB,maxRatio:1100}),got=[],lost=[...o.problems];
+      try{if(!root.RabZip)throw new Error('this page cannot open zips. Unzip it and choose the folder');const o=await root.RabZip.open(z.file,ZIP),got=[],lost=[...o.problems];
         for(const e of o.entries)if(!e.dir&&!NOT_GAME.test(e.path))try{got.push({file:new File([await e.read()],e.path.split('/').pop()),path:e.path});}catch(x){lost.push(x.message);}
         if(got.length)add(got);else bad.push(name+' holds no files that can be read.');bad.push(...lost.filter(x=>!NOT_GAME.test(x.replace(/ was left out.*|:.*/,''))).map(x=>name+': '+x+(/[.!?]$/.test(x)?'':'.')));}
       catch(x){bad.push(name+' could not be opened: '+x.message+'.');}}
@@ -106,7 +128,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     busy=true;go();try{modResult=await M.load(modSources,{ruleset:cfg.ruleset,files:cfg.ruleset&&cfg.ruleset.files});}
     catch(e){modResult={mods:[],report:['The mods could not be read: '+e.message]};}busy=false;
     const r=[...modNote,...modResult.report];q('.rl-mods').innerHTML=r.length?'<ul class="rl-report">'+r.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':(modSources.length?'<p class="rl-fine">No mods were found in what you chose. A mod sits in a MODS folder, one folder per mod.</p>':'');go();}
-  async function addZips(list){for(const f of list){try{const z=await M.fromZip(f);const names=z.sources.map(s=>s.path);
+  async function addZips(list){for(const f of list){try{const z=await M.fromZip(f,ZIP);const names=z.sources.map(s=>s.path);
       const hasMods=names.some(p=>/(^|\/)MODS?\//i.test(p));
       /* a zip of one mod: its files straight in the zip, or inside one folder of its own (that folder is the mod) */
       const tops=new Set(names.map(p=>p.split('/')[0])),one=tops.size===1&&names.every(p=>p.includes('/'))?[...tops][0]:null;
@@ -115,11 +137,12 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     loadMods();}
   inDir.onchange=()=>{addGame([...inDir.files].map(f=>({file:f,path:f.webkitRelativePath||f.name})));inDir.value='';};
   inFiles.onchange=()=>{addGame([...inFiles.files].map(f=>({file:f,path:f.name})));inFiles.value='';};
-  inZip.onchange=()=>{addZips([...inZip.files]);inZip.value='';};
-  inMDir.onchange=()=>{for(const f of inMDir.files){let p=(f.webkitRelativePath||f.name).replace(/\\/g,'/');if(!/(^|\/)MODS?\//i.test(p))p='MODS/'+p;else p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');
-      modSources.push({path:p,size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});}inMDir.value='';loadMods();};
+  /* the mods' own picker takes zips and loose files alike: a file that is not a zip is a loose file, read like a mod in a folder */
+  inZip.onchange=()=>{const l=[...inZip.files],z=l.filter(f=>/\.zip$/i.test(f.name));for(const f of l)if(!z.includes(f))modSources.push({path:modPath(f.name),size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});
+    inZip.value='';if(z.length)addZips(z);else loadMods();};
+  inMDir.onchange=()=>{for(const f of inMDir.files)modSources.push({path:modPath(f.webkitRelativePath||f.name),size:f.size,read:async()=>new Uint8Array(await f.arrayBuffer())});inMDir.value='';loadMods();};
   for(const [sel,fn] of [['.rl-d1',async dt=>addGame(await filesFromDrop(dt))],['.rl-d2',async dt=>{const got=await filesFromDrop(dt);const zips=got.filter(x=>/\.zip$/i.test(x.path)).map(x=>x.file);
-      for(const x of got)if(!/\.zip$/i.test(x.path)){let p=x.path;if(!/(^|\/)MODS?\//i.test(p))p='MODS/'+p;else p=p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,'');modSources.push({path:p,size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});}
+      for(const x of got)if(!/\.zip$/i.test(x.path))modSources.push({path:modPath(x.path),size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});
       if(zips.length)addZips(zips);else loadMods();}]]){
     const d=q(sel);d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});d.addEventListener('dragleave',()=>d.classList.remove('over'));
     d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');fn(e.dataTransfer);});}
@@ -132,8 +155,7 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
       o.textContent=(which===1?'Open your game: ':'Open your mods: ')+e.label;f.textContent='Forget';
       o.onclick=async()=>{try{const got=await RB.openFolder(e.key,{maxDepth:4,limit:5000});
           if(which===1)add(got.files.map(x=>({file:x.file,path:e.folder+'/'+x.path})));
-          else{for(const x of got.files){let p=(e.folder+'/'+x.path).replace(/\\/g,'/');p=/(^|\/)MODS?\//i.test(p)?p.slice(p.search(/(^|\/)MODS?\//i)).replace(/^\//,''):'MODS/'+p;
-            modSources.push({path:p,size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});}loadMods();}}
+          else{for(const x of got.files)modSources.push({path:modPath(e.folder+'/'+x.path),size:x.file.size,read:async()=>new Uint8Array(await x.file.arrayBuffer())});loadMods();}}
         catch(err){say(which===1?'.rl-msg1':'.rl-mods',err.message);}};
       f.onclick=async()=>{await RB.forget(e.key);memory(which);};r.append(o,f);box.appendChild(r);}
     const a=document.createElement('button');a.textContent=which===1?'Remember a game folder':'Remember a mods folder';
@@ -142,6 +164,6 @@ function create(cfg){style();const box=cfg.box,game=cfg.game||'game',titles=cfg.
     const n=document.createElement('p');n.className='rl-fine';n.textContent='A remembered folder keeps only where the files are, never the files themselves.';box.appendChild(n);}
   memory(1);if(useMods)memory(2);refresh();
   return {add,refresh,element:el,get chosen(){return chosen;}};}
-const api={create,matches,PROMISE};
+const api={create,matches,modPath,rulesZip,rulesOf,PROMISE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabLoad=api;
 })(typeof window!=='undefined'?window:globalThis);

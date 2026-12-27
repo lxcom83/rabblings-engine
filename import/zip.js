@@ -3,7 +3,10 @@
      RabZip.open(blob, {maxTotal, maxFile, maxRatio}) -> {entries:[{path, size, csize, method, dir, link, read()}], problems:[]}
    Safety (Master Rules, "Load order"): an entry whose path leaves the zip's own folder (.., a leading /, a drive
    letter), a link, or one that would unpack past the size caps is left out and named in problems; read() on it fails.
-   Zip64, encrypted and split zips are refused in words. */
+   Zip64, encrypted and split zips are refused in words.
+     RabZip.make([{path, data: Uint8Array | string}]) -> Uint8Array   a plain zip of the files, stored (not packed), for
+       the engine's own files (a game's ruleset to download); paths are cleaned as on reading, and one that is not safe
+       is refused in words */
 (function(root){
 'use strict';
 if(typeof module!=='undefined'&&module.exports&&!root.RabText)try{root.RabText=require('../lib/text.js');}catch(e){}
@@ -48,6 +51,19 @@ async function open(blob,opt){opt=opt||{};const maxTotal=opt.maxTotal||512*MB,ma
       if(out.length!==usize)throw new Error(raw+': unpacked to the wrong size');return out;};
     entries.push(ent);}
   return {entries:entries.filter(x=>!x.bad),problems};}
-const api={open,cleanPath};
+/* ---------- writing: a stored zip, with each file's CRC-32 ---------- */
+let CRC=null;
+function crc32(b){if(!CRC){CRC=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;CRC[n]=c>>>0;}}
+  let c=0xffffffff;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xffffffff)>>>0;}
+function make(files){const enc=s=>typeof s==='string'?new TextEncoder().encode(s):s,parts=[],dir=[];let off=0;
+  const put=(a,o,v,n)=>{for(let i=0;i<n;i++)a[o+i]=(v>>>(8*i))&255;};
+  for(const f of files){const path=cleanPath(String(f.path||''));if(!path)throw new Error(f.path+' is not a path a zip can hold');
+    const name=enc(path),data=enc(f.data==null?'':f.data),crc=crc32(data),h=new Uint8Array(30);
+    put(h,0,0x04034b50,4);put(h,4,20,2);put(h,6,0x800,2);put(h,8,0,2);put(h,14,crc,4);put(h,18,data.length,4);put(h,22,data.length,4);put(h,26,name.length,2);   /* 0x800: the name is UTF-8 */
+    const c=new Uint8Array(46);put(c,0,0x02014b50,4);put(c,4,20,2);put(c,6,20,2);put(c,8,0x800,2);put(c,16,crc,4);put(c,20,data.length,4);put(c,24,data.length,4);put(c,28,name.length,2);put(c,42,off,4);
+    parts.push(h,name,data);dir.push(c,name);off+=30+name.length+data.length;}
+  let dlen=0;for(const d of dir)dlen+=d.length;const end=new Uint8Array(22);put(end,0,0x06054b50,4);put(end,8,files.length,2);put(end,10,files.length,2);put(end,12,dlen,4);put(end,16,off,4);
+  const all=[...parts,...dir,end],out=new Uint8Array(all.reduce((a,x)=>a+x.length,0));let p=0;for(const x of all){out.set(x,p);p+=x.length;}return out;}
+const api={open,cleanPath,make,crc32};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabZip=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -32,7 +32,7 @@ async function take(list){const say=m=>{$('loadmsg').textContent=m;};say('Readin
   catch(e){console.error(e);say('Could not read the files: '+e.message);}}
 /* Step 1 and Step 2 of the shared loading screen (ui/loadscreen.js) */
 const UW_HOW_KEYS=['view','textures','wear','space','looks'];   /* the option keys of view.js, for the toggle before the view exists */
-RabLoad.create({box:$('loadbox'),game:'underworld',how:{mode:()=>view&&view.HOW?view.HOW.mode():RabOptions.ends('underworld',UW_HOW_KEYS).mode(),set:v=>view&&view.HOW?view.HOW.all(v):RabOptions.ends('underworld',UW_HOW_KEYS).set(v)},
+RabLoad.create({box:$('loadbox'),game:'underworld',rules:['underworld'],how:{mode:()=>view&&view.HOW?view.HOW.mode():RabOptions.ends('underworld',UW_HOW_KEYS).mode(),set:v=>view&&view.HOW?view.HOW.all(v):RabOptions.ends('underworld',UW_HOW_KEYS).set(v)},
  about:{"status": "The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to the first game's ending, with the original sound and music. Checked level by level against the originals. The second game's scheduled events now run from its own files.", "bring": "your GOG copy's game.gog, which holds both games.", "buy": {"label": "Ultima Underworld 1+2 on GOG", "href": "https://www.gog.com/en/game/ultima_underworld_1_2"}},
  start:'Open Ultima Underworld',accept:'.gog,.iso,.bin,.ark,.gr,.tr,.dat,.xmi,.voc,.exe',
  titles:[{id:'uw',name:'Ultima Underworld I and II',needs:[['*.GOG','*.ISO','*.BIN','LEV.ARK']],note:'The GOG copy\'s game.gog holds both games. A folder with DATA, CRIT, SOUND and CUTS inside works too.'}],

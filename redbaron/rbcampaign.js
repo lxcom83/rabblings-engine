@@ -5,6 +5,7 @@
      RabRBCampaign.pilots(bytes)      PILOTS.DAT: the aces, with their skills, squadrons, ranks, victories and medals by date
      RabRBCampaign.divisions(bytes)   brigade0.dat to brigade3.dat: the divisions holding the front on maps 0 to 3
      RabRBCampaign.offensives(bytes)  offense.dat: the great offensives, by map, dates and attacking nation
+     RabRBCampaign.single(bytes)      a single mission's .DSC (the Single folder, where the shell saves them): {text, kind, squadron, name}
      RabRBCampaign.service(bytes)     alliedac.dat, germanac.dat: when each plane was at the front
      RabRBCampaign.objects(bytes)     OBJDAT.DAT: every plane's and ground object's strength and hit boxes (feet)
      RabRBCampaign.day(y,m,d)         a date as a whole day number, for comparing; fromJulian(jd) the same from a Julian day
@@ -45,9 +46,10 @@ function pilots(bytes){const b=asB(bytes),v=dv(b),out=[];let o=8;const U=()=>{co
     out.push({nation:NATION[nation],side:nation?'allied':'german',skills,surname,first,name:(first+' '+surname).trim(),no,
       postings:post.map(p=>({day:p.day,squadron:p.x===255?null:p.x})),ranks:ranks.map(r=>({day:r.day,rank:r.x})),kills:kills.map(k=>({day:k.day,plane:k.x})),medals:medals.map(m=>({day:m.day,medal:m.x}))});}
   return out;}
-/* brigade0.dat to brigade3.dat: the divisions on the front, records of 63 bytes as the landmarks': u32 id, u8 number, u8 0,
+/* brigade0.dat to brigade3.dat: the divisions on the front, records of 63 bytes as the landmarks': u32 id, u8 number (its
+   layout: lo01 NN 00, its positions in the line), u8 0,
    u8 nation, float latitude, float longitude, float ground height (feet), float 0, the name */
-function divisions(bytes){return records(bytes).map(r=>{const v=dv(r);return {id:v.getUint32(0,true),nation:NATION[r[6]]||'?',side:r[6]?'allied':'german',lat:v.getFloat32(7,true),lon:v.getFloat32(11,true),height:v.getFloat32(15,true),name:text(r,23,r.length).trim()};});}
+function divisions(bytes){return records(bytes).map(r=>{const v=dv(r);return {id:v.getUint32(0,true),layout:r[4],nation:NATION[r[6]]||'?',side:r[6]?'allied':'german',lat:v.getFloat32(7,true),lon:v.getFloat32(11,true),height:v.getFloat32(15,true),name:text(r,23,r.length).trim()};});}
 /* offense.dat: 41 records of 4 i32: the map (0 the Marne, 1 Flanders, 2 Verdun, 3 Alsace), first and last Julian day, the
    attacking nation. Verdun in 1916 by the Germans, the Somme, Arras, Third Ypres and Cambrai by the British are there. */
 function offensives(bytes){return records(bytes).map(r=>{const v=dv(r);return {map:v.getInt32(0,true),from:fromJulian(v.getInt32(4,true)),to:fromJulian(v.getInt32(8,true)),nation:NATION[v.getInt32(12,true)]||'?'};});}
@@ -65,6 +67,12 @@ function objects(bytes){const by=new Map(),list=[];for(const r of records(bytes)
 function baseOn(sq,d){let b=null;for(const m of sq.bases)if(m.day<=d&&(!b||m.day>=b.day))b=m;return b&&b.aero;}
 function planesOn(sq,d){return sq.planes.filter(p=>p.from<=d&&d<=p.to).map(p=>p.plane);}
 function at(world,d){const out=[];for(const sq of world.squadrons){const a=baseOn(sq,d),lm=a!=null&&world.aerodromes.get(a);if(!lm)continue;const planes=planesOn(sq,d);if(planes.length)out.push({sq,aerodrome:lm,planes});}return out;}
-const api={records,strings,squadrons,pilots,divisions,offensives,service,objects,day,fromJulian,dateOf,dateText,baseOn,planesOn,at,NATION,ROLE,QUALITY};
+/* a single mission's description (Single/NAME.DSC, 152 bytes): its words (128 bytes, ending at the first return or 0:
+   the shell writes into a used buffer, so what follows is old text), u32 the mission type (briefstr.dat 300 + type), u32
+   the squadron (its SQUADRON.DAT id), the mission's own name (16 bytes, ending in 0). Its .MIS and .DAT are not read yet. */
+function single(bytes){const b=asB(bytes);if(b.length<152)throw new Error('This single mission\'s description is too short.');const v=dv(b);
+  let e=0;while(e<128&&b[e]&&b[e]!==13)e++;const nm=text(b,136,152,0).replace(/\0[\s\S]*$/,'').trim();
+  return {text:text(b,0,e,0).trim(),kind:v.getUint32(128,true),squadron:v.getUint32(132,true),name:nm};}
+const api={single,records,strings,squadrons,pilots,divisions,offensives,service,objects,day,fromJulian,dateOf,dateText,baseOn,planesOn,at,NATION,ROLE,QUALITY};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCampaign=api;
 })(typeof window!=='undefined'?window:globalThis);

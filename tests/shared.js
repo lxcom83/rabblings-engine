@@ -72,6 +72,15 @@ await ok('load and apply mods',async()=>{const R=await M.load([
   assert.match(R.report.join('\n'),/broken\.yaml could not be read/);assert.match(R.report.join('\n'),/leaves the mod/);
   const A=M.apply({'monsters.yaml':{monsters:[{id:'rat',hp:3,dmg:1}]}},R.mods);assert.deepStrictEqual(A.rules['monsters.yaml'].monsters[0],{id:'rat',hp:20,dmg:4});
   assert.ok(M.resource(R.mods,'art/RAT.png'));assert.strictEqual(M.resource(R.mods,'art/none.png'),null);});
+await ok('loose mod files: put in a folder of their own and read like a folder or zip',async()=>{const L=require('../ui/loadscreen.js');
+  assert.strictEqual(L.modPath('TANK.DTS'),M.loosePath('TANK.DTS'));assert.strictEqual(L.modPath('tank/Data/TANK.DTS'),'MODS/tank/Data/TANK.DTS');assert.strictEqual(L.modPath('x/MODS/a~1/b.yaml'),'MODS/a~1/b.yaml');
+  const R=await M.load([src(L.modPath('TANK.DTS'),'shape'),src(L.modPath('tank.dml'),'mat'),src(L.modPath('career.yaml'),'version: 9\n')],{files:['career.yaml']});
+  assert.strictEqual(R.mods.length,1);assert.strictEqual(R.mods[0].name,M.LOOSE);assert.ok(M.resource(R.mods,'tank.dts')&&M.resource(R.mods,'TANK.DML'));
+  assert.strictEqual(R.mods[0].yaml['career.yaml'].version,9);assert.match(R.report.join('\n'),/Loose files were read/);assert.doesNotMatch(R.report.join('\n'),/no metadata/);
+  const Z2=await M.load([src('MODS/stray.dts','x'),src('MODS/a~1/ok.dts','y')],{});assert.strictEqual(Z2.mods.length,1);assert.match(Z2.report.join('\n'),/stray\.dts was left out: it sits straight in MODS/);});
+await ok('mod sizes are goals: a file or mod over one still loads, and the report says by how much',async()=>{const big={path:'MODS/big~1/LOWRES.VOL',size:(64<<20)+(3<<20),read:async()=>new Uint8Array(1)};
+  const R=await M.load([big,src('MODS/big~1/metadata.yaml','id: big\nname: Big\nversion: 1\n')],{});assert.ok(M.resource(R.mods,'lowres.vol'));assert.match(R.report.join('\n'),/3\.0 MB over the 64 MB/);
+  const many=[...Array(9)].map((_,i)=>({path:'MODS/huge/f'+i+'.vol',size:60<<20,read:async()=>new Uint8Array(1)}));const H=await M.load(many,{});assert.strictEqual(H.mods[0].resources.size,9);assert.match(H.report.join('\n'),/huge is 28 MB over the 512 MB/);});
 await ok('old MOD folder read as one mod',async()=>{const R=await M.load([src('Game/MOD/items.yaml','items: []\n')],{});assert.strictEqual(R.mods[0].name,'MOD');assert.match(R.report.join(),/older MOD folder/);});
 
 function zip(entries){const parts=[],cd=[];let off=0;
@@ -88,6 +97,22 @@ await ok('zip: escaping paths, links and bombs refused',async()=>{const z=await 
   assert.deepStrictEqual(z.entries.map(e=>e.path),['MODS/ok/fine.yaml']);assert.strictEqual(z.problems.length,5);});
 await ok('zip: not a zip in words',async()=>{await assert.rejects(Z.open(new Blob([Buffer.alloc(100)])),/not a zip/);});
 await ok('mods from a zip',async()=>{const z=await M.fromZip(zip([{name:'MODS/a~1/monsters.yaml',data:'monsters:\n  - id: rat\n    hp: 7\n'}]));const R=await M.load(z.sources,{});assert.strictEqual(R.mods[0].yaml['monsters.yaml'].monsters[0].hp,7);});
+await ok('zip: a zip made here reads back, names and bytes, with true CRCs',async()=>{const z=Z.make([{path:'doom/rules.yaml',data:'a: 1\n'},{path:'doom/README.md',data:'# r\u00e9gles\n'}]);
+  const o=await Z.open(new Blob([z]));assert.deepStrictEqual(o.entries.map(e=>e.path),['doom/rules.yaml','doom/README.md']);assert.strictEqual(Buffer.from(await o.entries[1].read()).toString(),'# r\u00e9gles\n');
+  assert.strictEqual(Z.crc32(Buffer.from('123456789')),0xcbf43926);assert.throws(()=>Z.make([{path:'../x',data:''}]),/not a path/);});
+await ok('rules download: rulesets/index.json is up to date, lists only our YAML and READMEs, and every file it lists is there',()=>{const fs=require('fs'),path=require('path'),IX=require('../tools/rulesets_index.js');
+  const txt=fs.readFileSync(path.join(__dirname,'../rulesets/index.json'),'utf8');assert.strictEqual(txt,IX.text(),'run node tools/rulesets_index.js');const J=JSON.parse(txt);
+  for(const [g,v] of Object.entries(J.games))for(const f of v.files){assert.match(f,/\.(ya?ml|md)$/i);assert.ok(fs.existsSync(path.join(__dirname,'../rulesets',g,f)),g+'/'+f);}});
+await ok('rules download: every game\'s loading screen that has a ruleset offers it, and the zip holds its files',async()=>{const fs=require('fs'),path=require('path'),L=require('../ui/loadscreen.js'),J=JSON.parse(fs.readFileSync(path.join(__dirname,'../rulesets/index.json'),'utf8'));
+  const pages={'redbaron/rbmain.js':['redbaron'],'doom/dmain.js':['doom'],'quarantine/qmain.js':['quarantine'],'thunder/tmain.js':['thunderscape'],'underworld/page.js':['underworld'],'xeen/main.js':['xeen','xeen-swords'],'roa2/roa2lab.html':['startrail']};
+  const named=new Set();for(const [p,want] of Object.entries(pages)){const src=fs.readFileSync(path.join(__dirname,'..',p),'utf8'),i=src.indexOf('RabLoad.create(');assert.ok(i>=0,p);
+    const m=src.slice(i,i+400).match(/rules:\[([^\]]*)\]/);assert.ok(m,p+' offers no Rules');assert.deepStrictEqual(m[1].split(',').map(x=>x.replace(/['" ]/g,'')),want);want.forEach(w=>named.add(w));}
+  assert.deepStrictEqual([...named].sort(),Object.keys(J.games).sort(),'a ruleset folder no loading screen offers');
+  const get=async p=>new Uint8Array(fs.readFileSync(path.join(__dirname,'../rulesets',p)));
+  const z=await L.rulesZip({game:'xeen',rules:['xeen','xeen-swords']},get),o=await Z.open(new Blob([z.bytes]));
+  assert.strictEqual(z.name,'xeen-rules.zip');assert.strictEqual(o.entries.length,J.games.xeen.files.length+J.games['xeen-swords'].files.length);assert.ok(o.entries.some(e=>e.path==='xeen-swords/items.yaml'));
+  const u=await L.rulesZip({game:'underworld',rules:'underworld'},get),uo=await Z.open(new Blob([u.bytes]));assert.ok(uo.entries.some(e=>e.path==='underworld/uw2/spells.yaml'));
+  await assert.rejects(L.rulesZip({game:'x',rules:['nothing']},get),/no rules are listed/);assert.deepStrictEqual(L.rulesOf({rules:['../x','ok']}),['ok']);});
 const I=require('../import/iso.js');
 function iso(){const S=2048,d=Buffer.alloc(24*S);d[16*S]=1;d.write('CD001',16*S+1);
   const rec=(name,lba,size,dir)=>{const nm=Buffer.from(name),r=Buffer.alloc(33+nm.length+((nm.length+1)&1));r[0]=r.length;r.writeUInt32LE(lba,2);r.writeUInt32LE(size,10);r[25]=dir?2:0;r[32]=nm.length;nm.copy(r,33);return r;};

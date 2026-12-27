@@ -16,7 +16,10 @@
    sits on its tail, levels out and climbs when the ground is near, climbs gently after a higher enemy when short of speed,
    eases the stick near the stall and lets go when stalled. Its skill, 0 to 1 (0.4 if not given), is how good the pilot is:
    the better, the more truly he leads his target, the sooner he sees an enemy behind, the harder he pulls, the nearer and
-   straighter he waits before firing, and the less his aim wanders. A gunner on a ring or in a turret leads a target by its
+   straighter he waits before firing, and the less his aim wanders. A game may give its own skills for each of these
+   (skills: {lead, see, pull, fire, aim}, each 0 to 1; one left out is skill), its own panic (panic: {chance(underFire)
+   at each look about, time(underFire) in seconds}: he breaks away whoever is behind him; mind.panicked counts them) and
+   its own persistence (persist: {after seconds, range m}: a foe chased that long and still farther is given up for a while). A gunner on a ring or in a turret leads a target by its
    velocity less his own plane's, since every round carries its plane's speed with it. With no enemy in sight it keeps its place on its
    leader (lead, slot: metres right, up and back of the leader), or flies its route (points), or circles.
      still    does not fly or shoot (a balloon on its cable; left alone, but by a plane whose bust (a Set) holds its unit); radius: how near a round must pass to hit (3.2 m)        passive  never seeks a fight: flies its route (loop: round again)
@@ -61,7 +64,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   /* a plane's velocity as every round here inherits it: its speed along its nose */
   const velOf=p=>fwdOf(p.quat).multiplyScalar(p.speed||0);
   function addPlane(p,opt){const e={p,side:opt.side,model:opt.model,ai:!!opt.ai,name:opt.name||'',hp:opt.hp||24,hp0:opt.hp||24,cool:0,gcool:0,shots:0,hits:0,dead:false,fall:0,
-      mind:{t:0,mode:'chase',burst:0,rest:0,err:new THREE.Vector3(),gb:0,gr:0},skill:opt.skill===undefined?.4:opt.skill,still:!!opt.still,gunner:!!opt.gunner&&!Array.isArray(opt.gunner),rear:opt.gunner&&typeof opt.gunner==='object'&&!Array.isArray(opt.gunner)?rearGun(opt.gunner):null,passive:!!opt.passive,
+      mind:{t:0,mode:'chase',burst:0,rest:0,err:new THREE.Vector3(),gb:0,gr:0},skill:opt.skill===undefined?.4:opt.skill,skills:opt.skills||null,panic:opt.panic||null,persist:opt.persist||null,still:!!opt.still,gunner:!!opt.gunner&&!Array.isArray(opt.gunner),rear:opt.gunner&&typeof opt.gunner==='object'&&!Array.isArray(opt.gunner)?rearGun(opt.gunner):null,passive:!!opt.passive,
       turrets:Array.isArray(opt.gunner)?opt.gunner.map(g=>({rear:rearGun(g),name:g.turret||'',gb:0,gr:0,cool:0,trackFoe:null,track:null})):null,
       lead:opt.lead||null,slot:opt.slot||null,route:opt.route||null,loop:!!opt.loop,wp:0,radius:opt.radius||3.2,sight:opt.sight||3000,ownStep:!!opt.ownStep,tag:opt.tag||'',
       guns:opt.guns&&opt.guns.length?opt.guns.map(g=>{const rate=Math.max(.5,(g.n||1)*(g.rpm||600)/60),r=Math.min(rate,20);return {every:1/r,dmg:(g.damage||1)*rate/r,speed:g.speed||820,x:(g.x&&g.x.length?g.x:[0]).slice(),k:0,cool:0,n:g.n||1,rpm:g.rpm||600,damage:g.damage||1};}):null};
@@ -102,20 +105,26 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
   /* the AI's hands on the stick */
   function think(e,dt){const p=e.p,q=p.quat,inv=q.clone().invert(),M=e.mind;
     const alt=p.pos.y-heightAt(p.pos.x,p.pos.z),f=fwdOf(q);const inp={pitch:0,roll:0,yaw:0,throttle:1};let shoot=false;const sk=Math.max(0,Math.min(1,e.skill));
+    const S=e.skills||{},sa=k=>S[k]==null?sk:Math.max(0,Math.min(1,S[k]));   /* a game's own skills for each part, where it gives them */
     /* a plane with parts, hurt: with no engine he glides down, wings level; on fire he shuts the throttle and dives */
     const D=e.dmg||null,vs0=p.vs||p.vstall;
     if(D&&(e.down||D.fire)){const r=new THREE.Vector3(1,0,0).applyQuaternion(q),u=new THREE.Vector3(0,1,0).applyQuaternion(q),bank=Math.atan2(r.y,u.y),want=D.fire&&!e.down?vs0*2.1:vs0*1.35;
       inp.throttle=0;inp.roll=Math.max(-1,Math.min(1,bank*2.5));inp.pitch=Math.abs(bank)<1.1?Math.max(-1,Math.min(alt<60?.5:.35,(p.speed-want)*.06)):0;M.mode='down';return {inp,shoot:false};}
-    M.look-=dt;if(!(M.look>0)||!M.foe||M.foe.dead||M.foe.down){M.foe=pick(e);M.look=.5+Math.random()*.5;}
+    M.look-=dt;let looked=false;if(!(M.look>0)||!M.foe||M.foe.dead||M.foe.down){const was=M.foe;M.foe=pick(e);if(M.foe&&M.foe===M.quit&&M.quitT>0)M.foe=null;if(M.foe!==was)M.chased=0;M.look=.5+Math.random()*.5;looked=true;}
+    /* a game's own rule: after chasing one enemy so long, he gives him up if he is still far off (persist: {after, range}) */
+    if(e.persist&&M.foe){M.chased=(M.chased||0)+dt;if(M.chased>e.persist.after&&M.foe.p.pos.distanceTo(p.pos)>e.persist.range){M.quit=M.foe;M.quitT=e.persist.after;M.foe=null;M.chased=0;}}
+    if(M.quitT>0)M.quitT-=dt;
     const foe=M.foe;let aim,dist=1e9,to=null;
-    if(foe){to=foe.p.pos.clone().sub(p.pos);dist=to.length();const lead=foe.p.pos.clone().addScaledVector(fwdOf(foe.p.quat),foe.p.speed*Math.min(1.5,dist/e.mv)*(.7+.3*sk));aim=lead.sub(p.pos);   /* a green pilot aims too little ahead */
+    if(foe){to=foe.p.pos.clone().sub(p.pos);dist=to.length();const lead=foe.p.pos.clone().addScaledVector(fwdOf(foe.p.quat),foe.p.speed*Math.min(1.5,dist/e.mv)*(.7+.3*sa('lead')));aim=lead.sub(p.pos);   /* a green pilot aims too little ahead */
       /* (His fixed guns point where he flies, so his rounds' own share of his speed lies along his aim and this lead by the
          foe's whole velocity points nearly true: a little long, by his speed over the round's. The gunner's lead, below,
          is by relative velocity. The same was tried here, both as relative velocity and as the exact time of flight, and
          each upset the order of the three kinds of pilot that tests/flight.js holds (ace, veteran, novice), so it stays.) */
       /* is an enemy behind me and pointing at me? then break */
       let behind=false;for(const o of planes){if(!enemyOf(e,o)||o.still)continue;const t=o.p.pos.clone().sub(p.pos),d=t.length();if(d<600&&fwdOf(o.p.quat).dot(t.clone().multiplyScalar(-1/d))>.9&&f.dot(t)/d<-.2){behind=true;break;}}
-      M.t-=dt;if(behind&&M.t<=0&&Math.random()<dt*(.35+4*sk)){   /* a good pilot sees it sooner */M.mode='break';M.t=2+Math.random()*2;M.dir=Math.random()<.5?-1:1;}else if(M.t<=0)M.mode='chase';}
+      M.t-=dt;if(behind&&M.t<=0&&Math.random()<dt*(.35+4*sa('see'))){   /* a good pilot sees it sooner */M.mode='break';M.t=2+Math.random()*2;M.dir=Math.random()<.5?-1:1;}else if(M.t<=0)M.mode='chase';
+      /* a game's own panic (panic: {chance(underFire) at each look about, time(underFire) seconds}): he breaks away, whoever is behind him */
+      if(e.panic&&looked&&M.mode!=='break'&&Math.random()<e.panic.chance(behind)){M.mode='break';M.panicked=(M.panicked||0)+1;M.t=e.panic.time(behind);M.dir=Math.random()<.5?-1:1;}}
     else{M.mode='cruise';
       if(e.lead&&!e.lead.dead){/* keep my place on the leader: right, up and back of him, as he is turned */const L=e.lead.p,sl=e.slot||{x:30,y:0,z:30},yq=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-fwdOf(L.quat).x,-fwdOf(L.quat).z));
         const spot=new THREE.Vector3(sl.x,sl.y,sl.z).applyQuaternion(yq).add(L.pos);aim=spot.clone().addScaledVector(fwdOf(L.quat),80).sub(p.pos);
@@ -143,7 +152,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     /* climbing away from the ground: wings level first, then the nose to a gentle climb */
     if(M.mode==='climb'){const r=new THREE.Vector3(1,0,0).applyQuaternion(q),bank=Math.atan2(r.y,up.y);inp.roll=Math.max(-1,Math.min(1,bank*2.5));inp.yaw=0;
       inp.pitch=Math.abs(bank)<1.1?Math.max(-1,Math.min(1,((alt<120?.3:.16)-Math.asin(Math.max(-1,Math.min(1,f.y))))*3)):0;}
-    inp.pitch=Math.min(inp.pitch,.6+.4*sk);   /* and pulls harder */
+    inp.pitch=Math.min(inp.pitch,.6+.4*sa('pull'));   /* and pulls harder */
     if(D){/* a shot-about wing is flown gently; near the speed his airframe stands he shuts the throttle and eases out of the dive */
       if((D.flight.shake||D.flight.liftL<.93||D.flight.liftR<.93)&&M.mode!=='climb')inp.pitch=Math.min(inp.pitch,.3);   /* (but not when the ground is near: then he pulls as he must) */
       const vne=D.limits.vne,ve=p.speed*airOf(p.pos.y);if(vne>0&&ve>vne*.88){inp.throttle=0;if(f.y<-.05){const r=new THREE.Vector3(1,0,0).applyQuaternion(q),bank=Math.atan2(r.y,up.y);inp.roll=Math.max(-1,Math.min(1,bank*2.5));inp.yaw=0;inp.pitch=Math.abs(bank)<1?.3:0;}}}
@@ -152,8 +161,8 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     if(p.speed<vs*1.2||p.stalled){inp.throttle=1;if(p.stalled||p.speed<vs*1.08){const r=new THREE.Vector3(1,0,0).applyQuaternion(q);inp.roll=Math.max(-1,Math.min(1,Math.atan2(r.y,up.y)*2));inp.yaw=0;inp.pitch=Math.min(inp.pitch,alt>60?-.2:0);}}
     if(foe&&!home){const ang=Math.acos(Math.max(-1,Math.min(1,f.dot(to)/dist)));
       /* bursts of about a second, then a pause; the aim wanders, less for a better pilot */
-      M.rest-=dt;M.burst-=dt;if(M.burst<=0&&M.rest<=0&&M.mode==='chase'&&dist<470-190*sk&&ang<.095-.045*sk){M.burst=.6+Math.random()*.8;   /* the green pilot fires from too far and too wide */const w=.1*(1.2-e.skill);M.err.set((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w);}
-      if(M.burst>0){shoot=true;if(M.burst<=dt)M.rest=(1.2+Math.random()*1.5)*(1.4-.6*sk);
+      M.rest-=dt;M.burst-=dt;if(M.burst<=0&&M.rest<=0&&M.mode==='chase'&&dist<470-190*sa('fire')&&ang<.095-.045*sa('fire')){M.burst=.6+Math.random()*.8;   /* the green pilot fires from too far and too wide */const w=.1*(1.2-sa('aim'));M.err.set((Math.random()-.5)*w,(Math.random()-.5)*w,(Math.random()-.5)*w);}
+      if(M.burst>0){shoot=true;if(M.burst<=dt)M.rest=(1.2+Math.random()*1.5)*(1.4-.6*sa('fire'));
         for(const o of planes){if(o===e||o.dead||o.side!==e.side)continue;const w=o.p.pos.clone().sub(p.pos),along=w.dot(f);if(along>0&&along<dist+60&&w.lengthSq()-along*along<144){shoot=false;break;}}}}   /* not through a friend */
     return {inp,shoot};}
   /* a rear gunner: short bursts at the nearest enemy within 350 m and behind the wings, leading it a little */

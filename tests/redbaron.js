@@ -6,6 +6,28 @@ const fs=require('fs'),path=require('path'),R=require('../redbaron/rbfiles.js'),
 let n=0,bad=0;const check=(ok,what)=>{n++;if(!ok){bad++;console.log('FAIL  '+what);}};
 /* LZHUF on a stream we make ourselves: a run that the matches must copy, decoded by the same rules */
 {const out=R.lzh(new Uint8Array(64),40);check(out.length===40,'LZHUF gives the length asked for');}
+/* loose files over an archive (RabRB.loose): a made-up archive of two files, one of them replaced by a loose copy, as the
+   program reads a loose file before the archive's; the index read from the archive's first bytes alone (volHead, volNames) */
+{const mk=files=>{const names=Buffer.concat(files.map(([n])=>Buffer.from(n+'\0'))),vols=Buffer.alloc(12+names.length),idx=Buffer.alloc(8+14*files.length);
+   vols.write('vols',0);vols.writeUInt32LE(((4+names.length)|0x80000000)>>>0,4);vols.writeUInt32LE(names.length,8);names.copy(vols,12);
+   idx.write('voli',0);idx.writeUInt32LE(((14*files.length)|0x80000000)>>>0,4);const head=Buffer.alloc(16);head.write('VOL ',0);head.write('volh',8);
+   let at=16+vols.length+idx.length,no=0;const blocks=[];files.forEach(([n,d],i)=>{const q=8+14*i;idx.writeUInt32LE(no,q);idx.writeUInt32LE(at,q+4);idx.writeUInt32LE(d.length,q+8);idx[q+12]=0;idx[q+13]=1;no+=n.length+1;
+     const b=Buffer.alloc(8+d.length);b.write('VBLK',0);b.writeUInt32LE((d.length|0x80000000)>>>0,4);Buffer.from(d).copy(b,8);blocks.push(b);at+=b.length;});
+   head.writeUInt32LE(((8+vols.length+idx.length)|0x80000000)>>>0,4);return new Uint8Array(Buffer.concat([head,vols,idx,...blocks]));};
+ const v=R.vol(mk([['one.dat','AAAA'],['two.dts','BBBB']])),L=R.layers([v]);
+ check(String.fromCharCode(...L.get('two.dts'))==='BBBB','a made-up archive reads');
+ R.loose(new Map([['two.dts',new Uint8Array([67,67])],['three.dml',new Uint8Array([68])]]));
+ check(String.fromCharCode(...L.get('TWO.DTS'))==='CC'&&String.fromCharCode(...v.get('one.dat'))==='AAAA','a loose file of an archived file\'s name is read in its place; the rest come from the archive');
+ check(!L.has('three.dml')&&L.get('three.dml')===null,'a loose file the archive does not hold is not taken into it');
+ R.loose(null);check(String.fromCharCode(...L.get('two.dts'))==='BBBB','with the loose files taken away the archive\'s own is read again');
+ const b=mk([['one.dat','AAAA'],['two.dts','BBBB']]),h=R.volHead(b.subarray(0,16));check(h<b.length&&R.volNames(b.subarray(0,h)).join()==='one.dat,two.dts','an archive\'s names from its first bytes alone');}
+/* the pieces a plane breaks into (rbwreck.js): thrown once for a plane newly down, painted as it (its plane number given), down to the ground and gone */
+{const W=require('../redbaron/rbwreck.js'),made=[],scene={n:0,add(){this.n++;},remove(){this.n--;}},dropped=[];
+ const Wk=W.create(THREE,scene,{make:(nm,pid)=>{made.push([nm,pid]);return new THREE.Object3D();},drop:g=>dropped.push(g),heightAt:()=>0,rnd:(()=>{let s=3;return ()=>(s=(s*16807)%2147483647)/2147483647;})()});
+ const e={p:{pos:new THREE.Vector3(0,300,0),quat:new THREE.Quaternion(),speed:40},dead:false,planeId:10},fight={planes:[e]};
+ Wk.step(fight,.1);check(Wk.pieces===0,'no pieces while the plane flies');e.dead=true;Wk.step(fight,.1);const n=Wk.pieces;Wk.step(fight,.1);
+ check(n>=3&&Wk.pieces===n&&made.every(([nm,pid])=>/^0b0b80[0-9a-f]{2}$/.test(nm)&&pid===10),'a plane shot down throws '+n+' of the game\'s pieces of wreckage, once, painted as it');
+ for(let i=0;i<60*120;i++)Wk.step(fight,1/60);check(Wk.pieces===0&&dropped.length===n&&scene.n===0,'they fall, lie a while and are taken away and given back');}
 /* the flight, with made-up figures */
 {const p=F.plane({top:110,cruise:90,climb:1000});p.pos=new THREE.Vector3(0,1000,0);p.quat=new THREE.Quaternion();p.speed=40;
  for(let i=0;i<60*60;i++)p.step(1/60,{pitch:0,roll:0,yaw:0,throttle:1},()=>0);
@@ -63,8 +85,10 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
  check(rb.names().length===9391,'rb.vol lists its 9391 files');
  let full=0,len=0,packed=0;for(const name of rb.names()){const e=rb.info(name);if(e.comp!==3)continue;packed++;const b=rb.get(name);if(b.length===e.size)full++;if(e.packed-b.used>=0&&e.packed-b.used<=64)len++;}
  check(full===packed&&len===packed,'every packed file unpacks to its full length, using all but the end of its packing ('+packed+')');
- let shapes=0,good=0,old=0;for(const name of rb.names().filter(x=>x.endsWith('.dts'))){shapes++;try{const s=R.shape(rb.get(name));if(s.old)old++;else if(s.meshes.length||s.sprites.length)good++;}catch(e){}}
- check(good+old===shapes&&old<25,'every shape reads: '+good+' drawn, '+old+' in the older form');
+ let shapes=0,good=0,old=0;for(const name of rb.names().filter(x=>x.endsWith('.dts'))){shapes++;try{const s=R.shape(rb.get(name));if(s.meshes.length||s.sprites.length){good++;if(s.old)old++;}}catch(e){}}
+ check(good===shapes&&old===16,'every shape reads and has something to draw: '+good+', '+old+' of them in the older form (whole numbers where the newer has floats)');
+ {const pit=R.shape(rb.get('03038f00.dts')),p2=R.shape(rb.get('03048f00.dts'));check(pit.old&&pit.meshes.length>30&&pit.meshes.every(m=>m.faces.every(f=>f.v.every(v=>v<m.pos.length/3)))&&Math.abs(pit.radius/p2.radius-1)<.5,'the Roland C.II\'s cockpit, in the older form, reads to meshes of the same size as its neighbours\' ('+pit.meshes.length+' meshes)');
+  const d=[...Array(15)].map((_,i)=>R.shape(rb.get('0b0b80'+(i+1).toString(16).padStart(2,'0')+'.dts')));check(d.every(s=>s.old&&s.meshes.length&&s.radius>10&&s.radius<100),'the fifteen pieces of wreckage (0b0b8001 to 0b0b800f), in the older form, read');}
  let lists=0,ok=0;for(const name of rb.names().filter(x=>x.endsWith('.dml'))){lists++;const b=rb.get(name),m=R.materials(b);if(m.length===(b[8]|b[9]<<8))ok++;}
  check(ok===lists,'every material list gives as many materials as it says ('+lists+')');
  const names=R.planeNames(rb.get('pnames.dat'));check(names[0]==='Fokker E.III'&&names[10]==='Fokker Dr.I'&&names[36]==='Sopwith Camel','plane names come in the game\'s order');
@@ -126,7 +150,7 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   let panels=0,good=0,dials=0;for(const n of ['A','F','G'])for(const lv of ['A','B','E']){const f='PANEL'+n+lv+'.DAT';if(!fs.existsSync(path.join(dir,f)))continue;panels++;const P=Pit.panel(D(f)),nat=n==='G'?'g':n==='F'?'f':'a';
    if(P.length>=6&&P.every(it=>it.nation===nat&&it.x>=0&&it.x<640&&it.y>=0&&it.y<320&&Pit.pictures(it.nation,it.kind).every(x=>L.has(x+'.bmp'))))good++;dials+=P.length;}
   check(panels===9&&good===9,'the nine panels (three sides, three sets) read: '+dials+' instruments, each of its own side, on the dashboard, with the game\'s pictures for it');
-  check(Pit.pitFor(10,'german',L)===10&&Pit.pitFor(3,'german',L)===4&&Pit.pitFor(36,'allied',L)===36,'the Roland C.II, whose cockpit is in the older form, is flown from its side\'s (the Albatros D.II\'s); the Dr.I and the Camel from their own');
+  check(Pit.pitFor(10,'german',L)===10&&Pit.pitFor(3,'german',L)===4&&Pit.pitFor(36,'allied',L)===36,'the Roland C.II, whose cockpit is in the older form with no material list or cockpit.dat record, is flown from its side\'s (the Albatros D.II\'s); the Dr.I and the Camel from their own');
   check(Pit.panel(D('PANELGE.DAT')).length===19&&Pit.panel(D('PANELAA.DAT')).length===11&&Pit.panel(D('PANELGA.DAT')).filter(x=>x.name==='clamp').length===4,'the German full panel has 19 instruments, the Allied few 11, and four clamps hold the German few');}
  /* the campaign data (redbaron/rbcampaign.js, FORMATS.md) */
  if(fs.existsSync(path.join(dir,'squadron.dat'))&&fs.existsSync(path.join(dir,'rbshell.vol'))){const sh=R.vol(D('rbshell.vol')),S=C.squadrons(D('squadron.dat'));
@@ -142,16 +166,25 @@ else (async()=>{const D=f=>fs.readFileSync(path.join(dir,f)),rb=R.vol(D('rb.vol'
   const O=C.offensives(rb.get('offense.dat'));check(O.length===41&&O.some(o=>o.map===2&&o.nation==='german'&&o.from<=C.day(1916,3,10)&&o.to>=C.day(1916,3,10)),'offense.dat: 41 offensives, Verdun 1916 by the Germans among them');
   const dv=C.divisions(rb.get('brigade2.dat'));check(dv.length===37&&dv.some(d=>d.nation==='american')&&dv.some(d=>d.side==='german'),'brigade2.dat: the divisions on the Verdun front, American and German among them');
   const sv=C.service(sh.get('germanac.dat'));check(sv.find(x=>x.plane===10).from===C.day(1917,8,13),'germanac.dat: the Dr.I at the front from 13 August 1917');
+  {const hx=n=>n.toString(16).padStart(2,'0');let all=0,laid=0,own=0;for(let k=0;k<4;k++)for(const d of C.divisions(rb.get('brigade'+k+'.dat'))){all++;const f='lo01'+hx(d.layout)+'00.dat';if(!rb.has(f))continue;laid++;const L=R.layout(rb.get(f));if(L.length&&L.every(o=>o.cls===0x13&&(d.side==='allied'?o.no<=1:o.no>=2)))own++;}
+   check(all>100&&laid===all&&own>=all-3,'every division of the front has its own layout lo01 NN 00 ('+laid+' of '+all+'), groups of its own side in nearly all ('+own+')');}
+  {const sg=path.join(dir,'..','Single');if(fs.existsSync(sg)){const S=C.squadrons(D('squadron.dat')),l=fs.readdirSync(sg).filter(f=>/\.dsc$/i.test(f));let good=0;
+    for(const f of l){const x=C.single(fs.readFileSync(path.join(sg,f)));if(x.text.length>10&&x.kind>=0&&x.kind<=13&&x.name&&S.some(q=>q.id===x.squadron))good++;}
+    check(l.length>10&&good===l.length,'every single mission the shell keeps (Single/*.DSC) gives its words, its mission type and a squadron of SQUADRON.DAT ('+good+' of '+l.length+')');}}
   const O2=C.objects(D('OBJDAT.DAT'));check(O2.list.length===194&&O2.get(8,8).strength===2000&&O2.get(9,27).strength===15000&&O2.get(9,27).parts===8,'OBJDAT.DAT: a balloon\'s strength 2,000, a factory\'s 15,000 in eight parts');
   check(C.strings(sh.get('mission.dat')).get(7).startsWith('a stunning success')&&C.strings(sh.get('briefstr.dat')).get(306)==='balloon attack','the debrief\'s and the brief\'s words read from mission.dat and briefstr.dat');
   /* each mission on the Marne, for both sides, in the game's own world: its squadrons, front, landmarks and layouts */
   const data=await Mi.load(async n=>{const f={'SQUADRON.DAT':'squadron.dat','PILOTS.DAT':'Pilots.dat','OBJDAT.DAT':'OBJDAT.DAT','RBSHELL.VOL':'rbshell.vol'}[n];return f&&fs.existsSync(path.join(dir,f))?new Uint8Array(D(f)):null;},rb);
   const m0=T.read(D('BARON0.TED')),L0=R.landmarks(rb.get('lndmrks0.dat')),t0=F.terrain(THREE,rb,m0,{pal:R.palette(rb.get('summer.pal')),geo:F.fitGeo(m0,rb,L0)}),specs=F.specs(D('Acspecs.dat'));
-  for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){const M=MF.fly(kind,{t:t0,marks:L0,files:rb},data,{plane,side,map:0,specs,limit:900,target:3,home:M=>M.home.clone()});
-    check(M&&M.result&&M.result.success&&(kind!=='ground'||M.targets>5),'the Marne, '+side+': a '+kind+' mission starts and a script wins it ('+(M?M.brief[0]+'; '+M.result.lines[0]:'')+')');}}
+  const SKR=require('../mod/yaml.js').parse(fs.readFileSync(path.join(__dirname,'../rulesets/redbaron/skill.yaml'),'utf8'));
+  for(const kind of Mi.KINDS.map(k=>k.id))for(const [plane,side] of [[10,'german'],[36,'allied']]){const M=MF.fly(kind,{t:t0,marks:L0,files:rb},data,{plane,side,map:0,specs,limit:900,target:3,home:M=>M.home.clone(),skillRules:SKR,slider:.5});
+    check(M&&M.result&&M.result.success&&(kind!=='ground'||M.targets>5),'the Marne, '+side+': a '+kind+' mission starts and a script wins it ('+(M?M.brief[0]+'; '+M.result.lines[0]:'')+')');
+    const crew=[...(M.theirs||[]),...(M.ours||[])];check(crew.length&&crew.every(e=>e.panic&&e.persist&&e.skills&&e.skills.pull>=0),'the Marne, '+side+', '+kind+': every computer pilot flies by the game\'s own skill rules (skill.yaml)');}}
  if(p3)check(p3.has('03008f00.dts')&&R.shape(p3.get('03008f00.dts')).meshes.length>0,'the 3Dfx archive\'s cockpit shapes read');
  /* the shell: its pictures, the films in Data/Video and the music in Shellsnd (redbaron/rbshell.js, lib/fli.js, lib/avi.js) */
  if(fs.existsSync(path.join(dir,'rbshell.vol'))){const sh=R.vol(D('rbshell.vol')),pl=Sh.pictures(sh.get('rmmain.pba'));
+  {const b=D('rbshell.vol'),h=R.volHead(b.subarray(0,16));check(h<200000&&R.volNames(b.subarray(0,h)).length===sh.names().length,'the shell archive\'s names from its index alone ('+h+' bytes)');
+   R.loose(new Map([['click.wav',new Uint8Array([1,2,3])]]));check(sh.get('click.wav').length===3,'a loose CLICK.WAV (as a mod drops in Data/Simpatch) is read in the shell archive\'s place');R.loose(null);check(sh.get('click.wav').length>3,'and the archive\'s own again without it');}
   check(pl.length===15&&pl[0].w===312&&pl.slice(1).every(q=>q.w===156&&q.h===38),'the main menu\'s plates (rmmain.pba): a heading and fourteen buttons');
   check(['title.bmp','rmmain.bmp'].every(n=>{const b=R.bitmap(sh.get(n));return b.w===640&&b.h===480;})&&R.palette(sh.get('title.pal'))&&R.palette(sh.get('rmmain.pal')),'the title and the main room, 640 by 480, with their palettes');}
  const vid=path.join(dir,'Video');if(fs.existsSync(vid)){const list=fs.readdirSync(vid);let films=0,good=0,frames=0;

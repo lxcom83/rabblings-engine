@@ -69,3 +69,18 @@ first, then silver, then bronze. No two medals that a pilot of one service can w
 
 The French and British medals a pilot of another service can win keep the same pictures. Our five rank badges go with
 the five ranks of each service, in order.
+
+## Pilot skill
+
+Followed in the program (`FORMATS.md`, "Pilot skill"); the original was not run beside ours for it.
+
+| What | The original | Ours | Why |
+|---|---|---|---|
+| A generic pilot's skills, the five levels, Random, a squadron's quality | The program's rules | The same (`skill.yaml`) | |
+| The Enemy AI setting | A slider, raising every computer pilot's skills | Three places on it (Novice, Veteran, Ace), the same rule | The page has one choice, not a slider |
+| An ace's skills | From his record, raised by the setting | The same | |
+| How hard he pulls, panic, giving up a far enemy | The program's sums | The same sums in our fight | |
+| How truly he leads, sees an enemy behind, waits to fire, aims | By his skills, not followed | The mean of four of his skills | Not followed in the program |
+| His nerve during the fight | Falls and recovers | Stays as it began | Not followed |
+| The second pair of Enemy AI figures | Scales something in the fight | Not used | Not followed |
+| Our wingmen | Crewed from the day's roster | Generic pilots of our squadron's quality | The roster is not followed |

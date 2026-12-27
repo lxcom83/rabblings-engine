@@ -7,12 +7,13 @@ Ruleset version: 1. Worked out from the GOG release (2.1.0.24), by following the
 | File | What it holds |
 |---|---|
 | `career.yaml` | The pilot's career: the points each rank asks, the medal rules, a mission's score and the score modifier, the tables that rate a mission, a kill's and a ground target's points, conduct and courts martial, transfers, capture, wounds and hospital, the weather and the pace of the days, the war's end |
+| `skill.yaml` | How good the computer's pilots are: the five levels and how a generic pilot's six skills are thrown for each, the Enemy AI setting's bonus, how an ace's record is read, and the fight's rules that use the skills (how hard he pulls, panic, giving up a far enemy) |
 
 Each figure is marked where it came from: **(game)** was followed in the program or read from its tables; **(reading)** is the program's figure, with what it stands for being our reading; **(ours)** is our own until the game's way is found or our missions can supply what it asks for.
 
 Ids are for good: an entry keeps its `id`, and one that goes is marked `retired: true` rather than taken out. The rank and medal names in the file are only used when the player's own files are not to hand.
 
-`node tests/rbcareer.js <the game's Data folder>` checks the figures against the player's own `Baron.exe` and `rbshell.vol`.
+`node tests/rbcareer.js <the game's Data folder>` and `node tests/rbskill.js <the game's Data folder>` check the figures against the player's own `Baron.exe` and `rbshell.vol`.
 
 ## A mod
 

@@ -92,7 +92,7 @@ const COARSE=matchMedia('(pointer:coarse)'),seatBadge=()=>{if(xeenLayout.phone&&
  const q=xeenLayout.rect(),h=Math.max(COARSE.matches?44:28,innerHeight-(q.y+q.h*189/200));MENU.seat({x:innerWidth-64,y:innerHeight-h,w:64,h},Math.min(COARSE.matches?44:48,h));};
 addEventListener('resize',()=>setTimeout(seatBadge,0));setInterval(()=>{seatBadge();if(made&&!noMargin())MENU.badge.classList.remove('away');},300);
 const DEV=document.body.classList.contains('dev');   /* ?dev in the address: tools for making the page */
-const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',
+const loadScreen=RabLoad.create({box:$('loadbox'),game:'xeen',rules:['xeen','xeen-swords'],
  /* the loading screen's Original / Rabblings toggle: the two ends of the menu's slider */
  how:{mode:()=>settings.how.mode(),set:v=>settings.how.all(v)},
  about:{"status": "Being tested. Clouds and Darkside load together as World of Xeen, with the films, making a party, the towns, dungeons, quests, spells and fights, by the original's own rules. Choose the original's own screens or the whole window with free movement in its options. Not yet played through to the end.", "bring": "your own copy's game folder (XEEN.CC, DARK.CC or SWRD.CC and the files beside them).", "buy": {"label": "Might and Magic 6-pack Limited Edition on GOG, which includes World of Xeen and Swords of Xeen", "href": "https://www.gog.com/en/game/might_and_magic_6_limited_edition"}},
