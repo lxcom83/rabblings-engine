@@ -6,7 +6,8 @@
      RabRBShell.start({by, files, rb})   on the page, once the files are read: the films at the start (SIERRA.AVI; the game's
                                  own intro, INTRO.AVI, is in Indeo 4 and not drawn yet), the title (title.bmp), then the main
                                  menu: the room (rmmain.bmp) with its film (RMMAIN.FLC) in its place and four plates in the
-                                 game's own brass: Fly, Missions, Hangar, Options. After a mission the game's own film for
+                                 game's own plates: Fly Now, Single Mission, Campaign, Object Preview, Ace Preview, Preferences
+                                 and Quit Game (to the hangar); the rooms after it are redbaron/rbrooms.js. After a mission the game's own film for
                                  how it went (won, shot down). Leaves the page as it was unless both RBSHELL.VOL and the films (RMMAIN.FLC)
                                  are among the files, or with ?shell=0 or ?fly=.
    Uses lib/fli.js (RabFLI) and lib/avi.js (RabAVI), shared with the other games. */
@@ -24,8 +25,12 @@ const FILMS={start:['SIERRA.AVI'],intro:'INTRO.AVI',room:'RMMAIN.FLC',won:{germa
   music:['MENU1.WAV','MENU2.WAV','MENU3.WAV'],debrief:'DEBRIEF.WAV'};
 /* the main menu's plates in rmmain.pba: 0 the "Main Menu" heading, then each button bright and dark: 1/2 Fly Now,
    3/4 Single Mission, 5/6 Campaign, 7/8 Object Preview, 9/10 Ace Preview, 11/12 Preferences, 13/14 Quit Game */
-const BUTTONS=[{id:'fly',word:'Fly',game:'Fly Now',tip:'Fly now: a dogfight in the plane last chosen'},{id:'missions',word:'Missions',game:'Single Mission',tip:'Choose a mission and a plane'},
-  {id:'hangar',word:'Hangar',game:'Object Preview',tip:'Every aircraft in its own paint'},{id:'options',word:'Options',game:'Preferences',tip:'Flying, enemy, music and films'}];
+/* (game) the main room's plates in their slots (Baron.exe 0x44f31c: plates 1 to 7 in slots 0 to 6, the column every room
+   uses: x 0, y 78 + 44 a slot), the heading at 166, 0 (English) */
+const BUTTONS=[{id:'fly',game:'Fly Now',tip:'Fly now: a dogfight, as Fly Now is set in the preferences'},{id:'single',game:'Single Mission',tip:'Single missions: the game\'s own, or one you make'},
+  {id:'campaign',game:'Campaign',tip:'A pilot\'s career: enlist, fly, rise in rank, win medals'},{id:'preview',game:'Object Preview',tip:'Every aircraft and ground object, turned in the light'},
+  {id:'aces',game:'Ace Preview',tip:'The war\'s famous aces, their scores and their planes'},{id:'options',game:'Preferences',tip:'Realism, graphics, sound and Fly Now'},
+  {id:'quit',game:'Quit Game',tip:'Leave the menus for the hangar'}];
 const keep={get(k,d){try{const v=localStorage.getItem('rb3d.'+k);return v===null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('rb3d.'+k,v);}catch(e){}}};
 
 /* ---------- on the page ---------- */
@@ -40,8 +45,8 @@ function el(t,css,attrs){const e=document.createElement(t);if(css)e.style.cssTex
 function style(){if(document.getElementById('rbshell-style'))return;const s=el('style',null,{id:'rbshell-style'});s.textContent=
  '#rbshell{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;user-select:none}#rbshell[hidden]{display:none}'+
  '#rbshell .box{position:relative}#rbshell canvas.sc{position:absolute;inset:0;width:100%;height:100%}'+
- '#rbshell .plate{position:absolute;padding:0;border:0;background:none;cursor:pointer;width:23.75%;height:7.083%;filter:drop-shadow(2px 3px 2px rgba(0,0,0,.65))}#rbshell .plate img{width:100%;height:100%;display:block}#rbshell .plate .down{display:none}#rbshell .plate:hover .down,#rbshell .plate:focus-visible .down{display:block}#rbshell .plate:hover .up,#rbshell .plate:focus-visible .up{display:none}#rbshell .plate:active{transform:translateY(1px)}'+
- '#rbshell .col{position:absolute;inset:0;pointer-events:none}#rbshell .col .plate{pointer-events:auto}#rbshell.tall .col,#rbshell.side .col{position:static;display:flex;flex-direction:column;gap:10px;align-items:center}#rbshell.tall .col .plate,#rbshell.side .col .plate{position:static;width:228px;height:51px}#rbshell .col[hidden]{display:none!important}#rbshell.side{flex-direction:row}'+
+ '#rbshell .plate{position:absolute;padding:0;border:0;background:none;cursor:pointer;width:24.375%;height:7.917%;filter:drop-shadow(2px 3px 2px rgba(0,0,0,.65))}#rbshell .plate img{width:100%;height:100%;display:block}#rbshell .plate .down{display:none}#rbshell .plate:hover .down,#rbshell .plate:focus-visible .down{display:block}#rbshell .plate:hover .up,#rbshell .plate:focus-visible .up{display:none}#rbshell .plate:active{transform:translateY(1px)}'+
+ '#rbshell .col{position:absolute;inset:0;pointer-events:none}#rbshell .col .plate{pointer-events:auto}#rbshell.tall .col,#rbshell.side .col{position:static;display:flex;flex-direction:column;gap:10px;align-items:center}#rbshell.tall .col .plate,#rbshell.side .col .plate{position:static;height:var(--ph,44px)!important;width:calc(var(--ph,44px)*156/38)!important}#rbshell.side .col{gap:4px;padding:0 6px}#rbshell .col[hidden]{display:none!important}#rbshell.side{flex-direction:row}'+
  '#rbshell .skip{position:fixed;right:14px;bottom:14px;z-index:51;background:#151a20cc;color:#ddd;border:1px solid #d8b25a;border-radius:6px;padding:8px 16px;font:15px system-ui,sans-serif;cursor:pointer}'+
  '#rbshell .opts{position:fixed;z-index:52;max-width:94vw;box-sizing:border-box;left:50%;top:50%;transform:translate(-50%,-50%);background:#2a1d12ee;border:3px ridge #c8954e;border-radius:6px;padding:14px 18px;color:#f3e2b8;font:bold 17px "Times New Roman",Times,serif;min-width:52%}'+
  '#rbshell .opts h3{margin:0 0 10px;text-align:center;color:#f6d27a;font-size:20px;letter-spacing:.05em}#rbshell .opts .row{display:flex;align-items:center;gap:8px;margin:7px 0}#rbshell .opts .row span{flex:1}'+
@@ -60,10 +65,12 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   const S=el('div',null,{id:'rbshell'}),box=el('div',null,{className:'box'}),sc=el('canvas',null,{className:'sc',width:640,height:480}),layer=el('div','position:absolute;inset:0');
   box.append(sc,layer);S.append(box);document.body.append(S);const g=sc.getContext('2d');
   /* a phone held upright: the picture across the top and the plates under it, big enough for a finger; on its side, beside it */
-  const col=el('div',null,{className:'col'});
-  const fit=()=>{const touch=matchMedia('(pointer:coarse)').matches,tall=innerHeight-innerWidth*.75>4*61+30&&innerWidth<640,side=!tall&&touch&&innerWidth-innerHeight*4/3>250&&innerHeight<600;   /* a phone on its side: the plates beside the picture */
-    S.classList.toggle('tall',tall);S.classList.toggle('side',side);const out=tall||side;if(out&&col.parentNode!==S)S.append(col);else if(!out&&col.parentNode!==layer)layer.append(col);
-    const k=Math.min((innerWidth-(side?250:0))/640,(innerHeight-(tall?4*61+30:0))/480);box.style.width=Math.floor(640*k)+'px';box.style.height=Math.floor(480*k)+'px';};addEventListener('resize',fit);
+  const col=el('div',null,{className:'col'}),rcol=el('div',null,{className:'col'});rcol.hidden=true;
+  let active=col;   /* the plates now shown: the main room's, or a room's (redbaron/rbrooms.js) */
+  const fit=()=>{const n=Math.max(1,active.children.length),touch=matchMedia('(pointer:coarse)').matches,ph=44,tall=innerHeight-innerWidth*.75>n*(ph+6)+20&&innerWidth<640,side=!tall&&touch&&innerWidth-innerHeight*4/3>190&&innerHeight<600;   /* a phone on its side: the plates beside the picture */
+    S.classList.toggle('tall',tall);S.classList.toggle('side',side);const out=tall||side;for(const c of [col,rcol]){const want=c===active?(out?S:layer):layer;if(c.parentNode!==want)want.append(c);c.hidden=c!==active;}
+    S.style.setProperty('--ph',Math.max(30,Math.min(ph,Math.floor((innerHeight-16)/n)-6))+'px');
+    const k=Math.min((innerWidth-(side?190:0))/640,(innerHeight-(tall?n*(ph+6)+20:0))/480);box.style.width=Math.floor(640*k)+'px';box.style.height=Math.floor(480*k)+'px';S.style.setProperty('--k',k.toFixed(3));};addEventListener('resize',()=>fit());
   const skipB=el('button',null,{className:'skip',textContent:'Skip',title:'Skip the film (any key)'});skipB.hidden=true;S.append(skipB);
   const films=()=>keep.get('films','on')!=='off',musicOn=()=>keep.get('music','on')!=='off';
 
@@ -103,53 +110,59 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   async function playMusic(){if(!musicOn()||!stopped)return;stopped=false;for(let i=0;i<3&&!stopped;i++){const n=FILMS.music[tune%3];const b=await wav(n);if(stopped)return;if(b){music=playBuf(b,{gain:.6,onend:()=>{music=null;tune++;if(!stopped){stopped=true;playMusic();}}});return;}tune++;}}
   function stopMusic(){stopped=true;if(music){music.stop(.6);music=null;}}
 
-  /* ---- the main menu: the room, its film in its place, the heading and the four plates ---- */
+  /* ---- the main menu: the room, its film in its place, the heading and the seven plates ---- */
   const roomPal=pal('rmmain.pal'),roomPic=vol.get('rmmain.bmp')?RB().bitmap(vol.get('rmmain.bmp')):null;
   const plates=vol.get('rmmain.pba')?pictures(vol.get('rmmain.pba')):[];
-  /* a plate with our word: the game's Fly Now plate (its word is short, so the face's first columns are clear of it) with
-     the word brushed out (those columns drawn out across the face), cut to the plate itself (its last columns and rows
-     are the room it was cut from), and the word set in the plates' own Times, dark with a light edge as the game's are */
-  function plate(word,lit){const pic=plates[lit?1:2];if(!pic||!roomPal)return null;const src=canvasOf(pic,roomPal),c=el('canvas'),x=c.getContext('2d');c.width=152;c.height=34;
-    x.drawImage(src,0,0);x.imageSmoothingEnabled=true;x.drawImage(src,9,3,26,25,9,3,132,25);
-    x.font='bold 21px "Times New Roman",Times,serif';x.textAlign='center';x.textBaseline='middle';const cx=74,cy=16;
-    x.fillStyle=lit?'rgba(255,246,214,.7)':'rgba(255,230,190,.3)';x.fillText(word,cx+1,cy+1);x.fillStyle=lit?'#2b1a0c':'#140b05';x.fillText(word,cx,cy);return c.toDataURL();}
-  const PLACE={heading:[8,6],fly:[86,268],missions:[86,312],hangar:[86,356],options:[86,400]};   /* in the 640 by 480 screen: the aerodrome's foreground, clear of the film */
-  layer.innerHTML='';
-  if(plates[0]){const h=el('img','position:absolute;width:48.75%;pointer-events:none',{src:canvasOf(plates[0],roomPal).toDataURL(),alt:'Main menu'});h.style.left=PLACE.heading[0]/6.4+'%';h.style.top=PLACE.heading[1]/4.8+'%';layer.append(h);}
-  for(const B of BUTTONS){const b=el('button',null,{className:'plate',title:B.tip});b.dataset.id=B.id;const up=plate(B.word,true),down=plate(B.word,false);   /* bright, and dark under the pointer */
-    if(up){b.append(el('img',null,{className:'up',src:up,alt:B.word}),el('img',null,{className:'down',src:down,alt:''}));}else b.textContent=B.word;
-    b.style.left=PLACE[B.id][0]/6.4+'%';b.style.top=PLACE[B.id][1]/4.8+'%';b.onclick=()=>choose(B.id);col.append(b);}
+  layer.innerHTML='';let heading=null;
+  if(plates[0]){heading=el('img','position:absolute;width:48.75%;pointer-events:none',{src:canvasOf(plates[0],roomPal).toDataURL(),alt:'Main menu'});heading.style.left=166/6.4+'%';heading.style.top='0%';layer.append(heading);}
+  BUTTONS.forEach((B,i)=>{const b=el('button',null,{className:'plate',title:B.tip});b.dataset.id=B.id;b.setAttribute('aria-label',B.game);const up=plates[1+i*2],down=plates[2+i*2];   /* the game's own plates: bright, and dark under the pointer */
+    if(up&&roomPal){b.append(el('img',null,{className:'up',src:canvasOf(up,roomPal).toDataURL(),alt:B.game}),el('img',null,{className:'down',src:canvasOf(down||up,roomPal).toDataURL(),alt:''}));}else b.textContent=B.game;
+    b.style.left='0%';b.style.top=(78+44*i)/4.8+'%';b.onclick=()=>choose(B.id);col.append(b);});
+  addEventListener('keydown',e=>{if(S.hidden||playing||active!==col||opts||e.target&&/INPUT|SELECT/.test(e.target.tagName))return;const n=/^Digit([1-7])$/.exec(e.code);if(n){e.preventDefault();col.children[+n[1]-1].click();}});
   fit();
   let roomFilm=null,roomOn=false,roomT=0;const rtmp=el('canvas');
   async function room(){S.hidden=false;layer.hidden=false;if(roomPic&&roomPal)draw(sc,roomPic,roomPal);else{g.fillStyle='#000';g.fillRect(0,0,640,480);}
     if(!roomFilm){const b=await read(FILMS.room);if(b){try{roomFilm=root.RabFLI.open(b);rtmp.width=roomFilm.w;rtmp.height=roomFilm.h;}catch(e){}}}
     roomOn=true;playMusic();const im=roomFilm?rtmp.getContext('2d').createImageData(roomFilm.w,roomFilm.h):null;let t0=performance.now(),shown=0;
-    const tick=now=>{if(!roomOn||S.hidden)return;if(roomFilm&&!playing){const want=Math.floor((now-t0)/roomFilm.speed);if(want>shown){shown=want;roomFilm.next();const f=roomFilm;for(let i=0;i<f.w*f.h;i++){const c=f.px[i]*3;im.data[i*4]=f.pal[c];im.data[i*4+1]=f.pal[c+1];im.data[i*4+2]=f.pal[c+2];im.data[i*4+3]=255;}rtmp.getContext('2d').putImageData(im,0,0);g.drawImage(rtmp,164,48);}}   /* the room's film sits at 164, 48 of rmmain.bmp, frame for frame on it */
+    const tick=now=>{if(!roomOn||S.hidden)return;if(roomFilm&&!playing&&active===col){const want=Math.floor((now-t0)/roomFilm.speed);if(want>shown){shown=want;roomFilm.next();const f=roomFilm;for(let i=0;i<f.w*f.h;i++){const c=f.px[i]*3;im.data[i*4]=f.pal[c];im.data[i*4+1]=f.pal[c+1];im.data[i*4+2]=f.pal[c+2];im.data[i*4+3]=255;}rtmp.getContext('2d').putImageData(im,0,0);g.drawImage(rtmp,164,48);}}   /* the room's film sits at 164, 48 of rmmain.bmp, frame for frame on it */
       requestAnimationFrame(tick);};requestAnimationFrame(tick);}
-  function leave(){roomOn=false;stopMusic();S.hidden=true;closeOpts();}
+  function leave(){if(rooms&&rooms.current)rooms.close(true);showMain();roomOn=false;stopMusic();S.hidden=true;closeOpts();}
+  let returnTo=null;function leaveFor(r){returnTo=r||null;leave();}
+  /* back from a flight that a room began: that room again */
+  async function afterFlight(){if(!returnTo)return false;const r=returnTo;returnTo=null;if(r==='menu'||!rooms){await menu();return true;}await room();rooms.open(r,{from:r==='single'?'single':r==='campaign'?'campaign':'menu'});return true;}
   const $=id=>document.getElementById(id),change=e=>{if(e)e.dispatchEvent(new Event('change'));};
   function choose(id){audio();if(root.RabRBSound&&root.RabRBSound.ui)root.RabRBSound.ui('click');
-    if(id==='options'){openOpts();return;}leave();
+    if(rooms&&{single:1,campaign:1,preview:1,aces:1}[id]){rooms.open(id,{from:'menu'});return;}
+    if(id==='options'){if(rooms){rooms.open('prefs',{from:'menu'});return;}openOpts();return;}
+    if(id==='fly'){const r=o.rb||root.rb;if(r&&r.single){let s={};try{s=JSON.parse(keep.get('flynow','{}'))||{};}catch(e){}leaveFor('menu');r.single({kind:'dog',plane:s.plane,foePlane:s.foePlane,foes:1,wingmen:0,skill:s.skill});return;}}
+    leave();
     if(id==='fly'){const m=$('mission');if(m&&[...m.options].some(x=>x.value==='dog1')){m.value='dog1';change(m);}if(o.rb&&o.rb.fly)o.rb.fly();}
     else if(id==='missions'){const m=$('mission'),K=root.RabRBMission&&RabRBMission.KINDS;if(m&&K&&!K.some(k=>k.id===m.value)&&[...m.options].some(x=>x.value===K[0].id)){m.value=K[0].id;change(m);}
       if(m){m.focus();m.style.outline='3px solid #d8b25a';setTimeout(()=>{m.style.outline='';},2500);}}}
   /* the options: a word or two each, the rest in the hover titles */
   let opts=null;function closeOpts(){if(opts){opts.remove();opts=null;}}
-  function openOpts(){closeOpts();opts=el('div',null,{className:'opts'});opts.append(el('h3',null,{textContent:'Options'}));
+  function openOpts(into){closeOpts();opts=el('div',null,{className:'opts'});opts.append(el('h3',null,{textContent:into?'Sound':'Options'}));
     const row=(label,tip,choices,get,set)=>{const r=el('div',null,{className:'row',title:tip});r.append(el('span',null,{textContent:label}));
       for(const [v,w,t] of choices){const b=el('button',null,{textContent:w,title:t||tip});b.classList.toggle('on',get()===v);b.onclick=()=>{set(v);for(const x of r.querySelectorAll('button'))x.classList.remove('on');b.classList.add('on');};r.append(b);}opts.append(r);};
     const sel=id=>({get:()=>$(id)?$(id).value:'',set:v=>{if($(id)){$(id).value=v;change($(id));}}});
     const F=sel('feel'),E=sel('foe');
-    row('Flying','How the planes fly',[['easy','Easy','The game\'s gentler flight model; the wing cannot be pulled past its stall'],['real','Real','The game\'s Authentic figures: rotary engines pull and twist, a hard pull stalls the wing']],F.get,F.set);
-    row('Enemy','How good the enemy\'s pilots are',[['novice','Novice'],['veteran','Veteran'],['ace','Ace']],E.get,E.set);
+    if(!into)row('Flying','How the planes fly',[['easy','Easy','The game\'s gentler flight model; the wing cannot be pulled past its stall'],['real','Real','The game\'s Authentic figures: rotary engines pull and twist, a hard pull stalls the wing']],F.get,F.set);
+    if(!into)row('Enemy','How good the enemy\'s pilots are',[['novice','Novice'],['veteran','Veteran'],['ace','Ace']],E.get,E.set);
     row('Music','The menu\'s music',[['on','On'],['off','Off']],()=>keep.get('music','on'),v=>{keep.set('music',v);if(v==='off')stopMusic();else playMusic();});
     if(root.RabRBSound&&root.RabRBSound.options)root.RabRBSound.options(row);   /* Sound and Volume: redbaron/rbsound.js */
     row('Films','The game\'s films at the start and after missions',[['on','On'],['off','Off']],()=>keep.get('films','on'),v=>keep.set('films',v));
-    const back=el('button',null,{className:'back',textContent:'Back',title:'Back to the main menu (Escape)'});back.onclick=closeOpts;opts.append(back);layer.append(opts);}
+    const back=el('button',null,{className:'back',textContent:'Back',title:into?'Back to the preferences (Escape)':'Back to the main menu (Escape)'});back.onclick=closeOpts;opts.append(back);(into||layer).append(opts);}
   addEventListener('keydown',e=>{if(S.hidden||playing)return;if(e.code==='Escape'&&opts){closeOpts();e.stopImmediatePropagation();}},true);
   /* a way back from the hangar: Menu, beside the hangar's own choices */
   const bar=$('bar');if(bar&&!$('menub')){const m=el('button',null,{id:'menub',textContent:'Menu',title:'The main menu'});m.onclick=()=>{menu();};bar.prepend(m);}
-  async function menu(){closeOpts();await room();}
+  async function menu(){closeOpts();if(rooms&&rooms.current)rooms.close(true);showMain();await room();}
+  function hideMain(){active=rcol;if(heading)heading.hidden=true;closeOpts();fit();}
+  function showMain(){active=col;if(heading)heading.hidden=false;fit();if(roomPic&&roomPal)draw(sc,roomPic,roomPal);}
+  /* the rooms after the main menu: redbaron/rbrooms.js */
+  const rooms=root.RabRBRooms?root.RabRBRooms.create({S,layer,sc,g,vol,draw,keep,read,hideMain,showMain,menu,
+    column:()=>rcol,fitColumn:()=>fit(),playing:()=>!!playing,names:()=>o.names?o.names():[],has:n=>!!by.get(n),
+    rb:()=>o.rb||root.rb,career:()=>{const r=o.rb||root.rb;return r&&r.career;},options:into=>openOpts(into),
+    fly(spec,from){const r=o.rb||root.rb;leaveFor(from);if(r&&r.single)r.single(spec);},leaveFor}):null;
 
   /* ---- after a mission: the game's own film for how it went, over the paused sky ---- */
   const seen=new WeakSet();let lostAt=0;
@@ -165,7 +178,7 @@ async function start(o){const by=o.by;O=o;if(!by||!by.get('RBSHELL.VOL')||!by.ge
   S.hidden=false;
   if(films()){for(const n of FILMS.start)await film(n);await still('title.bmp','title.pal',4);await painted(5);}
   await room();
-  return {menu,film,leave,get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
+  return {menu,film,leave,leaveFor,afterFlight,rooms,get room(){return rooms&&rooms.current;},get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
 
 const api={pictures,FILMS,BUTTONS,start};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBShell=api;

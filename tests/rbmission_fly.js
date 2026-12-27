@@ -10,7 +10,7 @@ function fly(kind,world,data,o){o=o||{};let seed=o.seed||7;const rnd=()=>{seed=(
   const specs=o.specs||[],spec=id=>specs[id]||{top:id<19?115:120,cruise:95,climb:1000};
   const me=F.plane(spec(o.plane));me.pos=new T.Vector3();me.quat=new T.Quaternion();const mine=fight.addPlane(me,{side:o.side,name:'player',hp:1e6});mine.ownStep=true;
   const spawn=(id,op)=>{const p=F.plane(spec(id));p.pos=op.pos.clone();p.quat=op.quat.clone();return fight.addPlane(p,Object.assign({},op,{ai:true}));};
-  const M=Mi.start({THREE:T,scene,world,fight,me:mine,myId:o.plane,side:o.side,map:o.map||0,kind,target:o.target,data,spawn,names:o.names||[],specs:specs.length?specs:new Array(48).fill(null).map((x,i)=>spec(i)),has:()=>true,rnd,career:o.career,
+  const M=Mi.start({THREE:T,scene,world,fight,me:mine,myId:o.plane,side:o.side,map:o.map||0,kind,target:o.target,data,spawn,names:o.names||[],specs:specs.length?specs:new Array(48).fill(null).map((x,i)=>spec(i)),has:()=>true,rnd,career:o.career,foes:o.foes,foePlane:o.foePlane,wingmen:o.wingmen,
     objectsOf:i=>world.files?Mi.layoutObjects(world.files,world.marks[i],world.t.place(world.marks[i].lat,world.marks[i].lon,world.marks[i].kindNo===0),hAt):null});
   const dt=1/60,fwd=new T.Vector3(),aimAt=(p,back,up)=>{/* sit behind p, pointing at it */const d=new T.Vector3(1,0,0).applyQuaternion(mine.aimQ||new T.Quaternion());
       const from=p.clone().add(back);me.pos.copy(from);const m=new T.Matrix4().lookAt(from,p,new T.Vector3(0,1,0));me.quat.setFromRotationMatrix(m);me.speed=50;};
