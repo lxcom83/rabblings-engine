@@ -7,7 +7,8 @@
        ({name: TYPES-shaped figures}), convoy (sea/ships.js convoy's options: its ships may be figures), ships (a list of
        [figures, {x, z, heading, kn, name}]), dud (the share of torpedoes that fail), reload (seconds a torpedo), skill
        (the escorts' 0..1), air (aircraft: sea/air.js)
-       world.step(dt)            seconds of game time (any length: it is cut into steps of at most a quarter second)
+       world.step(dt)            seconds of game time (any length: it is cut into steps of at most a quarter second, or
+                                 world.maxStep: a game's long passages with nothing near may take longer steps)
        world.boat                sea/sub.js; world.ships (every ship), world.convoy (patrol), world.torps, world.charges
        world.tubes               [{n, bow, load ('G7a' | 'G7e' | null), reload (s left)}], world.stock {bow: {G7a, G7e}, stern}
        world.set                 the torpedo settings: {type for the next reload, speed (G7a's setting 0..2), depth (m)}
@@ -132,7 +133,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
         if(!live.length)W.over={why:'The whole convoy sunk',won:true,time:W.time};else if(far&&W.time>600)W.over={why:'The convoy got away',won:W.score.tons>0,time:W.time};}}}
   const stockOf=bow=>{const s=bow?W.stock.bow:W.stock.stern;let n=0;for(const k in s)n+=s[k];return n;};
   W.stockOf=stockOf;
-  W.step=dt=>{if(W.over&&W.over.lost)return W;let left=dt;while(left>1e-6){const h=Math.min(.25,left);tick(h);left-=h;}return W;};
+  W.step=dt=>{if(W.over&&W.over.lost)return W;let left=dt;while(left>1e-6){const h=Math.min(W.maxStep||.25,left);tick(h);left-=h;}return W;};
   return W;}
 const api={create,daylight};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabSeaWorld=root.RabDeepSim=api;

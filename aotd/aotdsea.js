@@ -111,7 +111,9 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     early:!!(P.over&&P.over.early),damage:Math.round(D.parts.reduce((a,p)=>a+p.damage,0)/Math.max(1,D.parts.length)),why:P.over&&P.over.why});
   /* ---- the clock */
   P.step=real=>{if(P.over)return P;let left=real*P.speed;
-    while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?30:P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);
+    /* with nothing within 20 km and the clock well up, the world may take long steps (the long passages of a patrol) */
+    const quiet=P.speed>64&&!W.planes.length&&!W.torps.some(t=>!t.done)&&!W.charges.length&&!W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<20000);W.maxStep=quiet?10:.25;
+    while(left>1e-6&&!P.over){const h=Math.min(left,P.speed>64?(quiet?120:30):P.speed>8?4:1);left-=h;W.step(h);P.time+=h;P.day=Math.floor(W.time/86400);
       D.step(h,{surfaced:B.surfaced,silent:P.silent});if(D.leak>0&&!B.surfaced)B.damage(D.leak*h*.00002,'flooded');
       if(D.sys.hull>0)B.hull=Math.min(B.hull,1-D.sys.hull*.9);
       gunStep(h);strategic(h);events();
