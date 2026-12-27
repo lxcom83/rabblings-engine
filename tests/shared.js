@@ -200,5 +200,9 @@ await ok('leaving with no room hands over the game as it is now, never an older 
   const S=Sv.open({game:'t',storage:st});let at='old',can=true;const K=M.savesFor({store:()=>S,slots:[['1','Place 1']],menu:()=>null,playing:()=>true,can:()=>can,save:k=>{const r=S.save(k,{at},at);return r.ok?'':r.error;},load(){}});
   assert.ok(S.save('1',{at},at).ok);assert.strictEqual(S.unsaved(),null);at='new';full=true;const l=K.leave();assert.ok(l.why&&l.file&&!l.old);assert.strictEqual(JSON.parse(await S.unsaved().blob.text()).data.at,'new');assert.ok(/new/.test(S.unsaved().name));
   can=false;const c=K.leave();assert.ok(c.old&&c.file&&/last save/.test(c.why));S.remove('1');const n=K.leave();assert.ok(!n.file&&/lost/.test(n.why));full=false;S.save('1',{at},at);assert.strictEqual(S.unsaved(),null);});
+await ok('spoken orders: the longest phrase wins, numbers as words or digits, other languages',()=>{const V=require('../input/voice.js'),Y=require('../mod/yaml.js'),y=Y.parse(require('fs').readFileSync(require('path').join(__dirname,'../rulesets/aotd/voice.yaml'),'utf8'));
+  const O=y.languages.en.orders,m=t=>V.match(O,t);assert.deepStrictEqual([m('Fire tube three!').do,m('Fire tube three!').n],['fire',3]);assert.strictEqual(m('fire 2').n,2);assert.strictEqual(m('fire').n,null);
+  assert.strictEqual(m('secure from silent running').n,0);assert.strictEqual(m('crash dive').do,'crash');assert.strictEqual(m('hello there'),null);assert.strictEqual(V.match(y.languages.de.orders,'Rohr drei los').n,3);
+  let heard=null;const v=V.create({orders:O,act:(id,n)=>{heard=[id,n];}});assert.strictEqual(v.supported,false);assert.strictEqual(v.start(),false);v.hear('all stop');assert.deepStrictEqual(heard,['telegraph','stop']);});
 console.log(process.exitCode?'some tests failed':'all '+n+' passed');
 })();
