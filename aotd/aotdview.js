@@ -12,7 +12,7 @@
 const TAU=Math.PI*2;
 const GLB={viic:'uboat-type-viic',ixc:'uboat-type-ixc',freighter:'ship-freighter',troopship:'ship-freighter',tanker:'ship-tanker',corvette:'ship-corvette-flower',sloop:'ship-corvette-flower',destroyer:'ship-destroyer',frigate:'ship-destroyer','patrol boat':'ship-trawler-armed'};
 function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAotdModel;
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);if('outputEncoding' in renderer&&THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;   /* the shapes' colours are linear (aotdmodel.js), shown as the palette's own */
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,preserveDrawingBuffer:true,alpha:true});renderer.setPixelRatio(1);if('outputEncoding' in renderer&&THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;   /* the shapes' colours are linear (aotdmodel.js), shown as the palette's own */
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,1.6,.5,40000);
   const amb=new THREE.AmbientLight(0xffffff,.55),sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(.4,1,.3);scene.add(amb,sun);
   let rab=!!o.rabblings,pal=o.pal,sea=null,flat=null,sky=null;const models=new Map(),cache=new Map(),glb=new Map();
@@ -67,7 +67,13 @@ function create(THREE,canvas,o){o=o||{};const G=o.G,A=root.RabAotd,M=root.RabAot
     const L=W.light?W.light():1,dim=Math.max(.08,L);amb.intensity=.55*dim;sun.intensity=.8*dim;
     if(!rab){scene.background=raw(SKY).multiplyScalar(Math.max(.05,L));scene.fog.color=pc(SEA_FAR).multiplyScalar(Math.max(.05,L));if(flat)flat.material.color=pc(SEA_NEAR).multiplyScalar(Math.max(.05,L));}
     renderer.render(scene,camera);}
-  return {frame,renderer,scene,camera,resize(w,h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();},
+  /* the vehicle preview's model, turning (the menus' VEHICLE screen): the game's own shape by its name, on its own */
+  const pv={scene:new THREE.Scene(),name:null,g:null,cam:new THREE.PerspectiveCamera(30,3.2,1,5000)};pv.scene.add(new THREE.AmbientLight(0xffffff,.6));{const l=new THREE.DirectionalLight(0xffffff,.8);l.position.set(.5,1,.4);pv.scene.add(l);}
+  function preview(name,t){if(pv.name!==name){if(pv.g)pv.scene.remove(pv.g);pv.g=null;pv.name=name;let g=null;try{const b=o.vol&&o.vol.get(name+'.dts');if(b)g=M.build(THREE,A.shape(b),{pal:o.clearPal||pal,ramps:o.ramps,baked:true});}catch(e){g=null;}
+      if(g){const bb=new THREE.Box3().setFromObject(g),c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());g.position.sub(c);pv.g=new THREE.Group();pv.g.add(g);pv.g.userData.r=Math.max(sz.x,sz.y,sz.z);pv.scene.add(pv.g);}}
+    pv.scene.background=o.previewBack||new THREE.Color(0x30343c);if(pv.g){pv.g.rotation.y=t*.4;const r=pv.g.userData.r;pv.cam.position.set(0,r*.45,r*3.2);pv.cam.lookAt(0,-r*.42,0);}   /* the model in the screen's upper band (ours: the place, and the plain dark ground behind it) */
+    pv.cam.aspect=camera.aspect;pv.cam.updateProjectionMatrix();renderer.render(pv.scene,pv.cam);return !!pv.g;}
+  return {frame,preview,renderer,scene,camera,resize(w,h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();},
     setLook(r,p){rab=!!r;if(p)pal=p;cache.clear();look();},get rabblings(){return rab;}};}
 const api={create,GLB};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdView=api;

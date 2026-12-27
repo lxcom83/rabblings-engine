@@ -76,6 +76,22 @@ with sync_playwright() as p:
     check(pat['moved']>0,'the boat sails on the game\'s chart (%.2f degrees, day %d)'%(pat['moved'],pat['day']))
     pg.evaluate("aotd.sea&&aotd.sea.order('home')");pg.evaluate("""()=>{for(let i=0;i<6000&&aotd.sea&&!aotd.sea.over;i++){aotd.sea.speed=1024;aotd.frame(1,1);if(aotd.sea&&aotd.sea.world.boat.lost)break;}aotd.frame(120,1/10);}""")
     scr=pg.evaluate('aotd.rooms.screen');check(scr=='DEBRIEF','the patrol ends with the patrol summary (%s)'%scr);shot(pg,'14-patrol-debrief')
+    # ---- a full early-war career: a new commander in the opening moves, several war patrols out and home
+    pg.evaluate("aotd.rooms.home('MAIN')");button(pg,'CAREER MENU');button(pg,'New');pg.keyboard.type('Weddig');button(pg,'Select');button(pg,'Continue')
+    done=0
+    for k in range(4):
+        if pg.evaluate('aotd.rooms.screen')!='CAREER': break
+        button(pg,'WAR PATROL');button(pg,'Accept');pg.keyboard.press('F5')
+        r=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;let hide=0;
+          for(let i=0;i<12000&&aotd.sea&&!aotd.sea.over;i++){const near=W.planes.length||W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<15000);
+            if(near&&!hide){P.order('depth',80);P.order('telegraph','1/3');hide=1;}if(hide){P.speed=16;if(!near&&B.depth>60){P.order('depth','surface');P.order('telegraph','2/3');hide=0;}}else P.speed=1024;
+            aotd.frame(1,1);if(i===2500)P.order('home');}
+          for(let i=0;i<120;i++)aotd.frame(1,1/10);return {screen:aotd.rooms.screen,over:aotd.sea?null:'ended'};}""")
+        if r['screen']=='DEBRIEF':
+            done+=1;shot(pg,'16-career-debrief-%d'%(k+1));click_item(pg,"x.type===1");
+            if pg.evaluate('aotd.rooms.screen')=='CAREERC': click_item(pg,"x.type===1")
+    c=pg.evaluate("aotd.rooms.career&&{patrols:aotd.rooms.career.patrols,period:aotd.rooms.career.period,over:aotd.rooms.career.over,day:aotd.rooms.career.day}")
+    check(done>=3,'an early-war career of %d war patrols played through the page (%s)'%(done,c))
     check(not errs,'no page errors: %s'%errs[:4])
     # ---- a phone on its side
     pg2,errs2=page(844,390,is_mobile=True,has_touch=True);shot(pg2,'15-phone-main')
