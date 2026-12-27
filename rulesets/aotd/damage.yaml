@@ -1,0 +1,49 @@
+# Aces of the Deep, vanilla ruleset: the boat's damage by part, in the shared naval way (sea/damage.js). The 36 parts
+# and the eight compartments are the game's own, in the order of its damage screen (SIM/LANGUAGE.TXT, "DAMAGE:" and
+# "PARTS:"; the page shows the game's own names for them by `text`, the line's place in that list) (game). Where each lies
+# in the boat, how strong it is and what it is linked to are ours, from the effects the game's own crew report for each
+# (LANGUAGE.TXT "1A:" to "8F:") (reading). Boxes: [x, y, z] in shares of the boat's beam, height above the keel and
+# length (z aft, -0.5 the bow).
+format: "rabblings-ruleset"
+version: 1
+game: "aotd"
+severity: [25, 50, 90]          # (game) the per cent at which the crew's reports change ([25], [50], [90] in LANGUAGE.TXT)
+repair_minutes_per_point: {quick: 0.2, slow: 0.67}   # (ours) Realistic Repairs on is the slow one
+at_sea_limit: 90                # (reading: "Repairs can't be performed at sea") at or past this a part waits for port
+parts:
+  - {id: "stern-doors", text: 0, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["tubes-stern"]}
+  - {id: "rudders", text: 1, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["rudder"]}
+  - {id: "propellers", text: 2, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["props"]}
+  - {id: "shaft", text: 3, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["shaft"]}
+  - {id: "planes-aft", text: 4, zone: 1, box: [[-0.5, 0.00, 0.42], [0.5, 0.75, 0.50]], links: ["planes-aft"]}
+  - {id: "stern-inner-doors", text: 5, zone: 2, box: [[-0.5, 0.00, 0.28], [0.5, 0.75, 0.42]], links: ["reload-stern"]}
+  - {id: "aft-pumps", text: 6, zone: 2, box: [[-0.5, 0.00, 0.28], [0.5, 0.75, 0.42]], links: ["pumps"]}
+  - {id: "hull-aft", text: 7, zone: 2, box: [[-0.5, 0.00, 0.28], [0.5, 0.75, 0.42]], links: ["hull"]}
+  - {id: "aft-hatch", text: 8, zone: 2, box: [[-0.5, 0.00, 0.28], [0.5, 0.75, 0.42]], links: ["hatch"]}
+  - {id: "motors", text: 9, zone: 2, box: [[-0.5, 0.00, 0.28], [0.5, 0.75, 0.42]], links: ["motors"]}
+  - {id: "compressor", text: 10, zone: 2, box: [[-0.5, 0.00, 0.28], [0.5, 0.75, 0.42]], links: ["air"]}
+  - {id: "engine-pumps", text: 11, zone: 3, box: [[-0.5, 0.00, 0.05], [0.5, 0.75, 0.28]], links: ["pumps"]}
+  - {id: "hull-engines", text: 12, zone: 3, box: [[-0.5, 0.00, 0.05], [0.5, 0.75, 0.28]], links: ["hull"]}
+  - {id: "battery-aft", text: 13, zone: 3, box: [[-0.5, 0.00, 0.05], [0.5, 0.75, 0.28]], links: ["battery-aft"]}
+  - {id: "diesels", text: 14, zone: 3, box: [[-0.5, 0.00, 0.05], [0.5, 0.75, 0.28]], links: ["diesels"]}
+  - {id: "galley-hatch", text: 15, zone: 3, box: [[-0.5, 0.00, 0.05], [0.5, 0.75, 0.28]], links: ["hatch"]}
+  - {id: "snorkel", text: 16, zone: 3, box: [[-0.5, 0.00, 0.05], [0.5, 0.75, 0.28]], links: ["snorkel"]}
+  - {id: "trim-valves", text: 17, zone: 3, box: [[-0.5, 0.00, 0.05], [0.5, 0.75, 0.28]], links: ["trim"]}
+  - {id: "battery-fore", text: 18, zone: 4, box: [[-0.5, 0.00, -0.12], [0.5, 0.75, 0.05]], links: ["battery-fore"]}
+  - {id: "periscope", text: 19, zone: 4, box: [[-0.5, 0.00, -0.12], [0.5, 0.75, 0.05]], links: ["periscope"]}
+  - {id: "hull-control", text: 20, zone: 4, box: [[-0.5, 0.00, -0.12], [0.5, 0.75, 0.05]], links: ["hull"]}
+  - {id: "bilge-pumps", text: 21, zone: 4, box: [[-0.5, 0.00, -0.12], [0.5, 0.75, 0.05]], links: ["pumps"]}
+  - {id: "bridge-hatch", text: 22, zone: 4, box: [[-0.5, 0.00, -0.12], [0.5, 0.75, 0.05]], links: ["hatch"]}
+  - {id: "hydrophones", text: 23, zone: 5, box: [[-0.5, 0.00, -0.20], [0.5, 0.75, -0.12]], links: ["hydrophone"]}
+  - {id: "radio", text: 24, zone: 5, box: [[-0.5, 0.00, -0.20], [0.5, 0.75, -0.12]], links: ["radio"]}
+  - {id: "bow-inner-doors", text: 25, zone: 6, box: [[-0.5, 0.00, -0.42], [0.5, 0.75, -0.20]], links: ["reload-bow"]}
+  - {id: "bow-pumps", text: 26, zone: 6, box: [[-0.5, 0.00, -0.42], [0.5, 0.75, -0.20]], links: ["pumps"]}
+  - {id: "fore-hatch", text: 27, zone: 6, box: [[-0.5, 0.00, -0.42], [0.5, 0.75, -0.20]], links: ["hatch"]}
+  - {id: "hull-fore", text: 28, zone: 6, box: [[-0.5, 0.00, -0.42], [0.5, 0.75, -0.20]], links: ["hull"]}
+  - {id: "planes-fore", text: 29, zone: 7, box: [[-0.5, 0.00, -0.50], [0.5, 0.75, -0.42]], links: ["planes-fore"]}
+  - {id: "bow-doors", text: 30, zone: 7, box: [[-0.5, 0.00, -0.50], [0.5, 0.75, -0.42]], links: ["tubes-bow"]}
+  - {id: "deck-gun", text: 31, zone: 8, box: [[-0.5, 0.75, -0.15], [0.5, 1.60, 0.10]], links: ["deck-gun"]}
+  - {id: "aa-guns", text: 32, zone: 8, box: [[-0.5, 0.75, -0.15], [0.5, 1.60, 0.10]], links: ["aa-gun"]}
+  - {id: "ammunition", text: 33, zone: 8, box: [[-0.5, 0.75, -0.15], [0.5, 1.60, 0.10]], links: ["ammunition"]}
+  - {id: "rdf", text: 34, zone: 8, box: [[-0.5, 0.75, -0.15], [0.5, 1.60, 0.10]], links: ["rdf"]}
+  - {id: "fuel-tanks", text: 35, zone: 8, box: [[-0.5, 0.75, -0.15], [0.5, 1.60, 0.10]], links: ["fuel-tanks"]}
