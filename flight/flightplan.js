@@ -30,7 +30,9 @@ function slots(F,n,o){o=o||{};const unit=o.unit||1,k=(o.spacing||1)*unit,out=[nu
     else{base=out[i-1]||{x:0,y:0,z:0};sl={x:0,y:-1,z:(o.trail||40)};}   /* (ours) no slot for this place: in trail behind the one before */
     out.push({x:base.x+sl.x,y:base.y+sl.y,z:base.z+sl.z});}
   return out;}
-function tick(e,dt){if(e.holding)e.held=(e.held||0)+dt;}
+/* the time at a held waypoint runs on while the flight fights; when it is up the flight is on its way to the next */
+function tick(e,dt){if(!e.holding)return;e.held=(e.held||0)+dt;const R=e.route,w=R&&R[Math.min(e.wp|0,R.length-1)];
+  if(w&&e.held>=(w.hold||0)){e.holding=false;e.held=0;if(e.wp<R.length-1)e.wp++;else if(e.loop)e.wp=0;else e.routeDone=true;}}
 function formationAt(e){return e.route?Math.min(e.wp|0,e.route.length-1):0;}
 function follow(e,dt){const THREE=root.THREE,p=e.p.pos,R=e.route,i=Math.min(e.wp|0,R.length-1),w=R[i],d=Math.hypot(w.x-p.x,w.z-p.z),orbit=w.orbit||700;
   const next=()=>{e.holding=false;e.held=0;if(e.wp<R.length-1)e.wp++;else if(e.loop)e.wp=0;else e.routeDone=true;};
