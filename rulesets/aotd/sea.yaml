@@ -85,3 +85,4 @@ sinking:                           # (game: SUBSIM.EXE) a ship's strength and wh
   shell_base: 20                   # (game: 0x23AC0) a deck gun's shell takes 20 ...
   shell_throw: 20                  # (game) ... and a throw under 20
   shell_by_level: [10, 5, 0, -5]   # (game)
+sight_reach: [2400000, 2200000, 2000000, 1800000]   # (game: SUBSIM.EXE 0xD1E0) a sighting's reach by the Combat Level (Easy to Expert), its units not known: used as shares of Expert's for the boat's own lookouts

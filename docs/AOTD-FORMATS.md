@@ -289,11 +289,42 @@ The throw is the menus' own (0x43BE8).
   (sar 2 at 0x237C2); on the run x>>2 (sar 2 at 0x2AF90). The Combat Level then takes off x>>1 (Easy), x>>2 (Medium),
   x>>3 (Hard), nothing (Expert) (and ah,3 at 0x23803 picks it). A torpedo whose byte +0x14F is 0 (unarmed, our reading)
   is a dud whatever the throw. The throw is (0x43BE8) & 1023 against the figure.
-- The scatter's callers were looked for (direct calls and the packed address in data) and none found: likely reached
-  through a table of functions built at run time.
+- **The deck gun's aim** (0x1311C, the "scatter"): called from 0x12D1F (the call is to 0x13119, three no-ops before it,
+  which is why a search for 0x1311C found nothing) while the gun's firing bit (+0x376 & 2) is set, once every 0x88 of the
+  clock ([0x990D3]). No shot when the gun's damage (0x316C: the damage table at 0x713DA, compartment 7, part 1) is over 90.
+  The elevation is worked from the target's range (its height x 64 / range + range x 0x3D4 / 128, at most 50,000); the
+  Combat Level adds a throw (Expert +-1000, Hard +-500, Medium +-200) and to the bearing (Expert +-455, Hard +-273, of
+  65536 a turn); the gun's damage adds +-10 a point to each. 0x1E480 makes the shell, its owner at +0x89 and 0x233FC (the
+  splash) as what it does on striking water.
+- **A ship's strength** (0x2FD3F, a merchant): u16 at +0x12E (and its full strength at +0x130) = tons / 8 = s, then
+  s - s/3 + throw % (s/2).
+- **A torpedo's hit** (0x238F1, after the dud test): the ship loses 800 + throw % 400, Easy 200 more, Medium 100, Expert 100
+  less; at 0 or under she sinks; else she sinks anyway when throw % 100 is under 15 (Easy 25, Medium 20, Expert 10). On
+  the player's own boat (0x23884, Vulnerable Boat on): 30 + throw % 20 to the damage model (0x2A2C), halved on Easy and
+  Medium, half again more on Expert.
+- **A shell's hit** (0x23AC0): a ship loses 20 + throw % 20 (Easy +10, Medium +5, Expert -5); by the object's kind (its
+  table's +0x14, the jump table at 0x75B48): kind 1 is the player's boat (10 + throw % 20, less 10 on Easy, 5 on Medium,
+  5 more on Expert, to the damage model), kind 2 always sinks, kind 6 sinks when throw % 100 is under 4 (Easy 8, Medium
+  6, Expert 2), kind 10 when throw % 400 is; kind 11 and the boat lose no strength. Which kinds are which ships is not read.
+- **A projectile striking anything but its owner** (0x23EF8 to 0x859C): throw % 100 decides whether it counts: Easy always,
+  Medium 70 in 100, Hard 40, Expert 10; it then takes 2 off the target's strength (our reading: small arms or flak on
+  aircraft).
+- **Sighting** (0xD390, for each observer high enough, over the list at [0x90389]): the target's speed (+0x120, full at
+  3000), its aspect, a blind arc (0xBA20), the player's boat's optics (0xD228: compartment 4, part 0's damage over 49 blinds
+  it, under that it cuts the reach); then 0xD27C: reach = the Combat Level's figure (0xD1E0: Easy 2,400,000, Medium
+  2,200,000, Hard 2,000,000, Expert 1,800,000) x (1024 - the darkness [0x990C0] / 2) x the above, against the range. A
+  second reach (0xD2E4, 0xD32C: 12, 11, 10, 9 million) for something larger (not read).
+- **Timers by the Combat Level**: 0x6A78 (16.16 figures 320, 160, 88.9, 44.4 at 0x71E0C) ages something over 27 steps
+  (0x6E08, 0x783C: a plotted contact's age, our reading); 0x10CD4 (7.625, 3.75, 2.8125, 1.875 at 0x72974) another (0x10D20).
+- **BEARING.DAT** (36 u32 from offset 100): read at 0xA928 by the rudder's angle in whole degrees (0 to 35); the turn
+  for that angle (it rises to about 37,000 and flattens past 30 degrees). **RADAR.DAT** (11 rows of 12 bytes) is loaded
+  into the tables at +0xA55 (0x2A8CC); its use was not found. **DETECT.DAT** (26 u16: 32767 six times, then
+  1 - k(k+1)/400 of it) and **EYBALL.DAT** (21 pairs rising evenly to 255) are not named in either program: likely left over.
+- The sounds' table (0x79830, 20 bytes a sound: u32 kind, 16 the name): 0 TORP3 to 106 7GE; 8 SONAROUT, 9 SONARRET.
 
-Not read yet: detection (eye, radar, ASDIC, hydrophones), the escorts' hunt and patterns, depth charges' damage and depth
-setting (the manual's 150 m early is used meanwhile), the firing computer's errors, sinking, the deck gun.
+Not read yet: the escorts' ASDIC, hydrophones and radar, their hunt and patterns, depth charges' damage and depth setting
+(the manual's 150 m early is used meanwhile), the firing computer's errors, which kinds of ship are which in the shell's
+rule, and the clock's unit.
 
 ## Music
 

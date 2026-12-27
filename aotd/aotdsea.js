@@ -102,6 +102,9 @@ function create(o){const G=o.G,M=o.mission||{kind:'convoy',choices:{}},RU=o.rule
     mask:{hear:at([(DE.merchant_mask||{}).hear],0,.35),asdic:at([(DE.merchant_mask||{}).asdic],0,.7)},
     deep:{below:(DE.deep_hydrophones||{}).below_m||200,hear:at([(DE.deep_hydrophones||{}).hear],0,.5)}};
   W.damageScale=at(CL.damage,lv,1);
+  /* the boat's own lookouts (game: SUBSIM.EXE 0xD1E0, the reach of a sighting by the Combat Level: Easy 2.4, Medium 2.2,
+     Hard 2.0, Expert 1.8 million of the program's units; used here as shares of Expert's) */
+  {const SR=SEA.sight_reach||[2400000,2200000,2000000,1800000];W.seeScale=SR[lv]/SR[3];}
   W.tdc.skill={err:at(CL.tdc_error,lv,1)*at(CT.error,crew,1),learn:at(CT.learn,crew,1)};
   P.chartDetail=at(CL.chart,lv,'contacts');P.silentKn=(DE.silent_running||{}).kn||2;
   W.onBlast=(c,r)=>{if(B.invulnerable)return;if(!(r.r<60))return;

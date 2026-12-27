@@ -61,12 +61,20 @@ at sea in motion (ships, escorts, aircraft), and the sound.
   way; the Combat Level takes off a half (Easy), a quarter (Medium), an eighth (Hard), nothing (Expert); only with the
   Dud Torpedoes box ticked. A torpedo the program marks unarmed is always a dud.
 - **Vulnerable Boat off**: the boat takes no harm at all (the manual: invulnerable) [M1].
+- **Sinking** (game, SUBSIM.EXE 0x2FD3F, 0x238F1, 0x23AC0): a ship's strength is her tons / 8 less a third, plus a throw
+  under half of it; a torpedo takes 800 and a throw under 400 off it (more on the easier Combat Levels); at nothing she
+  sinks, and a ship still afloat sinks anyway one time in about seven (Easy one in four, Expert one in ten); a shell takes
+  20 to 39. Merchants by the program; escorts and warships by the same rule (ours: theirs not read). Our flooding then
+  plays her going down.
+- **The deck gun's aim** (game, 0x1311C): the Combat Level's error on the gun's elevation and bearing, and its own damage's;
+  over 90 damage it cannot fire. Ours: the elevation's error turned into metres, the crew's spread, the shell's fall.
+- **The lookouts** (game, 0xD1E0): the boat sees farther on the easier Combat Levels, Easy a third farther than Expert.
 
 ## What is ours, and why
 
 | Ours | Why | Where |
 |---|---|---|
-| Read from the simulator since: the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, air cover over a convoy, a torpedo's first part of the war, the dud chance (game). Still ours: detection by eye, radar and hydrophone, the escorts' search and depth-charge attacks, aircraft, the TDC's errors (the Combat Level's scatter at 0x1311C is recorded but what it aims was not found), ships' flooding and sinking, the deck gun's hits, battery and fuel use | SIM/SUBSIM.EXE not yet followed for them; the shared sea parts (sea/) play them by published period figures | sea/*.js, rulesets/aotd/sea.yaml (ours) |
+| Read from the simulator since: the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, air cover over a convoy, a torpedo's first part of the war, the dud chance, ships' strength and sinking, the deck gun's aim, the lookouts' reach by Combat Level (game). The manual's detection rules (documented, figures ours where it gives none: the table below). Still ours: the escorts' search and depth-charge attacks, aircraft, the TDC's errors, ships' flooding and sinking, the deck gun's hits, battery and fuel use | SIM/SUBSIM.EXE not yet followed for them; the shared sea parts (sea/) play them by published period figures | sea/*.js, rulesets/aotd/sea.yaml (ours) |
 | Convoy and escort sizes for each choice, the mission's difficulty, the date and quadrant of a single mission | the program's numbers not read | aotd/aotdgame.js, aotdrooms.js |
 | The draught of each boat, its test depth (85% of the table's deepest) | not in the tables as read | aotd/aotdgame.js |
 | Damage: the 36 parts and their names are the game's; where each lies, how strong, how fast mended | the program's damage model not read | rulesets/aotd/damage.yaml, sea/damage.js |
@@ -91,8 +99,10 @@ are marked so in rulesets/aotd/sea.yaml.
 | Depth charges early in the war set no deeper than about 150 m; deeper later [M1] | 150 documented, not yet found in the program; 250 from period 5 ours | sea.yaml depth_charges |
 | Keys as listed above [M1, M2] | documented; the program's key table not followed | aotd/aotdmain.js |
 | Vulnerable Boat off makes the boat invulnerable [M1] | documented; the realism bit (0x40) is the program's | aotd/aotdsea.js |
-| ASDIC hears an end-on boat less well; a third speed is quieter; merchants' noise masks the boat; hydrophones poor below 200 m; silent running about 2 knots [M1] | documented, not yet found in the program; the shared escort already plays aspect and speed in its own way, figures ours | sea/escort.js |
-| Combat Level changes visibility, accuracy of the TDC, damage, radar detection and the chart's detail; the TDC gets better with the crew's experience [M1, M2] | documented, not yet found in the program except the dud cut and the scatter at 0x1311C | open |
+| ASDIC hears an end-on boat less well; a third speed is quieter; merchants' noise masks the boat; hydrophones poor below 200 m; silent running about 2 knots [M1] | documented, not yet found in the program; applied: 200 m and 2 kn as the manual says, the shares (0.4 end-on, 0.6 at a third, 0.35 masked within 1500 m, 0.5 deep, 0.5 silent) ours | sea.yaml detection, sea/escort.js |
+| Combat Level changes visibility, accuracy of the TDC, damage, radar detection and the chart's detail; the TDC gets better with the crew's experience [M1, M2] | documented; found in the program since: the dud cut, the deck gun's aim, the torpedo's and shell's harm and the lookouts' reach (game); the rest applied with our figures (how far the boat is seen, radar's reach, the damage to the boat, the TDC's errors, the chart: Easy and Medium the whole convoy, Hard its merchants, Expert what is seen or heard; green, veteran, elite crews' TDC) | sea.yaml combat_level, crew_tdc |
+| Escorts' and aircraft's radar from the fourth part of the war | ours (the manual names radar; RADAR.DAT is loaded but its use was not found) | sea.yaml detection.radar_* |
+| The deck gun is poorer under time compression (README, the release notes) | documented, not yet found in the program | aotd/aotdsea.js |
 | Most merchants sink with two hits [M1] | documented; our flooding gives about that | sea/ships.js |
 
 ## Classic and Rabblings
@@ -117,6 +127,15 @@ caps at the stations (FACES.BMP 4, 5, 14, 15) and the newspaper's photograph of 
 are filled flat (crude blocks: better art is wanted). The 3D shapes were checked: none has a flag (no plain red, white
 and black faces; only the flare is red). The films (DDA) are not played, so nothing of them is shown. An
 opt-in for historical markings exists only as a switch in the code (RabAotdMask.optIn), off and not offered.
+
+## Spoken orders
+
+Command: Aces of the Deep (1995) added voice control; the player's copy is the DOS release 1.0 (its README says so), which
+has neither the voice orders nor the on-line manual, so there is no Library room to show (nothing of it to read from the
+player's files). Ours: an optional Voice setting (off at first; its popup says some browsers, Chrome among them, send the
+speech to the browser maker's servers; we store and send no sound), a Mic button to start and stop listening, and the
+words in rulesets/aotd/voice.yaml (English and German; ours, the original's word list not being in this copy), each
+going to the game's own orders. The shared part is input/voice.js, for any game.
 
 ## Open
 

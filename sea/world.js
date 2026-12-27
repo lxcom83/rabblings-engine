@@ -85,7 +85,7 @@ function create(o={}){const R=rng(o.seed||20261226),mode=o.mode==='free'?'free':
   function sense(dt){const b=W.boat,L=W.light(),vis=W.vis*(1-.35*W.sea);
     const eye=b.surfaced?1:(b.scope.up?.62:0);
     for(const s of W.ships){if(s.gone){W.contacts.delete(s.id);continue;}const dx=s.x-b.x,dz=s.z-b.z,d=Math.hypot(dx,dz),bearing=(Math.atan2(dx,-dz)+TAU)%TAU;
-      const big=s.kind==='merchant'?1:.75,burning=s.fires.length?2.5:1,see=(1500+15000*L)*vis*eye*big*Math.min(burning,1+(1-L)*2);
+      const big=s.kind==='merchant'?1:.75,burning=s.fires.length?2.5:1,see=(1500+15000*L)*vis*eye*big*Math.min(burning,1+(1-L)*2)*(W.seeScale||1);   /* W.seeScale: a game's own (Aces of the Deep: the Combat Level) */
       const heard=b.surfaced?0:(s.kind==='merchant'?12000:9000)*(.4+.6*s.speed/(10*KN))*(1-.4*W.sea)*clamp(1-b.speed/(8*KN)*.5,.5,1);
       let c=W.contacts.get(s.id);const isNew=!c||c.via==='sound'&&d<see;
       if(d<see){if(!c){c={id:s.id};W.contacts.set(s.id,c);}Object.assign(c,{via:'sight',x:s.x,z:s.z,bearing,t:0,ship:s,course:s.heading,kn:s.speed/KN,range:d});if(isNew){ev('contact',{id:s.id,via:'sight'});W.alert=true;}}
