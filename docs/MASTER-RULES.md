@@ -373,6 +373,7 @@ Where one emulator will not run the original faithfully, use whatever does. The 
 Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sharper sprites, modern combat options and the like.
 
 - **Every one is optional, on the Classic / Rabblings slider.** Classic behaves as the original did. No feature is always on.
+- **New art replaces the old on the Rabblings side.** Wherever the engine has its own new picture for something in the original (a texture, a dial face, a screen, a medal, a model), choosing Rabblings, on the slider or the loading screen's toggle, uses ours in its place. Where we have nothing new yet, the original's own is shown. Classic always shows the original's own. Each new set of art joins the option that covers it (such as Pictures or Cockpit), so a player can still mix. (Engine owner, 27 December 2026.)
 - **Mod loading arrives here.** See "Modding".
 - **Save export and import arrive here.** See "Saves".
 - **Speed work happens here.** The game runs smoothly on phone-class hardware, even though touch controls do not arrive until Stage 4. See "Treating the player properly".
