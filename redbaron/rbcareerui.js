@@ -134,11 +134,11 @@ function create(o){if(typeof document==='undefined')return null;
       if(on('medals')&&e.kind==='medal'&&medalPic(e.medal))d.prepend(img(medalPic(e.medal),'medal'));if(on('medals')&&(e.kind==='promotion'||e.kind==='demoted')&&e.rank>=0&&e.rank<5)d.prepend(img(ART+'rank-'+String(e.rank+1).padStart(2,'0')+'.png','rank'));if(e.score){const x=e.score,r=v=>Math.round(v);d.title='Kills and damage '+r(x.air+x.kills)+', ground targets '+r(x.ground)+', the result '+r(x.result)+', times '+Math.round(x.modifier*100)+'% for the settings flown with';}}
     for(const e of ev){const L=K.letter(W,p,e);if(L){const d=add('div',L,'letter');if(on('rooms'))d.style.backgroundImage='url("'+ART+'letter-'+(PAPER[e.kind]||'03')+'.jpg")';}}
     if(err)add('p',err,'note');
-    bar(btn('Continue',p.status==='active'?'Back to the squadron':'Back to the pilots',()=>{if(o.flying())o.back();if(p.status==='active')squadron();else open();},'go'));}
+    bar(btn('Continue',p.status==='active'?'Back to the squadron':'His career is over: his last record, with the other pilots one button away',()=>{if(o.flying())o.back();squadron();},'go'));}   /* kept chosen when his career ends, so his record and medals can still be seen */
   /* the rooms (rbrooms.js) show these screens inside their own pictures: mount(el) puts the box there, mount(null) back */
   function mount(at){if(at){at.append(box);box.classList.add('inroom');}else{if(box.parentNode!==document.body)document.body.append(box);box.classList.remove('inroom');box.hidden=true;}}
   function flyNext(){const p=P;if(p&&p.status==='active'&&p.next){box.hidden=true;o.fly(p.next,p);return true;}return false;}
-  return {open,debrief,mount,flyNext,squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;}};}
+  return {open,debrief,mount,flyNext,medalPic:n=>{const u=medalPic(n);return u&&!/^(https?:|data:|\/)/.test(u)&&typeof location!=='undefined'?new URL(u,location.href).href:u;},squadron:()=>P?squadron():open(),record:()=>P?record():open(),transfer:()=>P?transfer():open(),newPilot:async()=>{await world();if(W)newPilot();else open();},world,get pilot(){return P;},get box(){return box;},get room(){return room.hidden?null:roomPic;}};}
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareerUI=api;
 })(typeof window!=='undefined'?window:globalThis);

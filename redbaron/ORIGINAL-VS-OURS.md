@@ -115,3 +115,10 @@ screenshots were looked at, the original's were not taken. That side-by-side com
 
 **The Rabblings side.** Each room's backdrop and each medal's picture is a slot of its own (`RabRBRooms.ART`, filled by
 whoever has made ours); with a slot empty the game's own is shown on both sides.
+
+## The flight model
+
+Ours, the shared flight code fed by the player's own flight files (Easy and Real follow the game's own pairing of
+files), with damage by part. The game's own flight model is not rebuilt from the program: the engine owner's decision
+(27 December 2026) is to leave it until someone asks for it. If experienced players find ours does not feel right, that
+is the time to discuss it and improve ours.

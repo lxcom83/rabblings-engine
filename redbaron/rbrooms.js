@@ -70,19 +70,22 @@ const KINDS=[['dog','Dogfight','Your flight against theirs, nothing else'],['pat
    or any URL) and the Rabblings side shows ours in its place. backdrop.<room> is the room's whole 640 by 480 picture
    (medals.german and medals.allied for the two cases); medal.<n> is medal n (planrstr.dat 1100 + n) as it lies in the
    case, and medalBig.<n> the same medal looked at close. */
-const ART={backdrop:{single:null,campaign:null,prefs:null,flynow:null,realism:null,squadron:null,person:null,'medals.german':null,'medals.allied':null,preview:null,aces:null},medal:{},medalBig:{}};
+const ART={backdrop:{single:null,campaign:'office.jpg',prefs:null,flynow:null,realism:null,squadron:'office.jpg',person:'office.jpg','medals.german':null,'medals.allied':null,preview:'hangar.jpg',aces:'office.jpg'},medal:{},medalBig:{}};   /* our pictures (redbaron/art/README.md); a medal's own slot left empty takes the career's picture for it (career.yaml) */
 for(let i=0;i<16;i++){ART.medal[i]=null;ART.medalBig[i]=null;}
-const ours={on:()=>!!(root.RabRBLook&&root.RabRBLook.on&&root.RabRBLook.on('screens'))};   /* which side is shown: the look's screens option */
+const lookOn=k=>!!(root.RabRBLook&&root.RabRBLook.on&&root.RabRBLook.on(k));
+const ours={on:(kind)=>lookOn(kind==='medal'||kind==='medalBig'?'medals':kind==='backdrop'?'rooms':'screens')};   /* which side is shown: the look's Rooms option for backdrops, its Medals option for medals */
 const ART_BASE=()=>{try{const x=[...document.scripts].find(s=>/rbrooms\.js/.test(s.src));if(x)return x.src.replace(/[^/]*$/,'')+'art/';}catch(e){}return 'art/';};
 /* art('backdrop.single'), art('medal.3'): the picture for that slot on the side now shown, or null for the game's own */
-function art(name){if(!ours.on())return null;const [a,...b]=name.split('.'),k=b.join('.'),v=ART[a]&&ART[a][k];if(!v)return null;return /^(https?:|data:|\/)/.test(v)?v:ART_BASE()+v;}
+function art(name){const [a,...b]=name.split('.'),k=b.join('.');if(!ours.on(a))return null;let v=ART[a]&&ART[a][k];
+  if(!v&&(a==='medal'||a==='medalBig')){const C=root.rb&&root.rb.career;const u=C&&C.medalPic?C.medalPic(+k):null;if(u)return u;}
+  if(!v)return null;return /^(https?:|data:|\/)/.test(v)?v:ART_BASE()+v;}
 
 /* ---------- on the page ---------- */
 function create(env){
   const doc=document,S=env.S,layer=env.layer,g=env.g;
   const el=(t,css,attrs)=>{const e=doc.createElement(t);if(css)e.style.cssText=css;if(attrs)Object.assign(e,attrs);return e;};
   if(!doc.getElementById('rbrooms-style')){const s=el('style',null,{id:'rbrooms-style'});s.textContent=
-    '#rbshell .rlayer{position:absolute;inset:0;pointer-events:none}#rbshell .rlayer>*{pointer-events:auto}#rbshell .rlayer img.bd,#rbshell .rlayer .rfield{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}'+
+    '#rbshell .rlayer{position:absolute;inset:0;pointer-events:none}#rbshell .rlayer>*{pointer-events:auto}#rbshell .rlayer img.bd,#rbshell .rlayer .rfield{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#rbshell .col{z-index:2}'+   /* the plates stay above our own backdrop */
     '#rbshell .rlayer .plate.free{position:absolute}#rbshell .rlayer .plate:disabled{opacity:.45;cursor:default}'+
     '#rbshell .rpanel{position:absolute;box-sizing:border-box;overflow:auto;color:#2a1a0a;font:bold calc(13px*var(--k,1) + 2px) "Times New Roman",Times,serif;line-height:1.3}'+
     '#rbshell .rpanel.paper{background:#ecd9aef2;border:3px ridge #b98b4e;border-radius:4px;padding:calc(10px*var(--k,1)) calc(12px*var(--k,1))}'+
