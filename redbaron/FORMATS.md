@@ -347,7 +347,8 @@ aircraft's mind. How sure: **certain** where the code was followed, **reading** 
     turns away (followed in part, not used yet).
 - **What ours does with them** (`redbaron/rbmission.js`, `flight/fight.js`): every computer pilot in our missions is made by
   these rules, a generic one at his squadron's quality and an ace from his own record, raised by the Enemy AI setting (the
-  hangar's foe choice: Novice, Veteran and Ace are three places of ours on the game's slider). The shared fight takes the pull
+  realism settings' enemy skill, set on the Realism Options page's slider or by the Low-to-High slider's places; the
+  hangar's Enemy choice puts it at one of three places of ours). The shared fight takes the pull
   as the game's product, the panic and its length, and the giving-up, from the game's rules. The parts of our fight the
   game's skills were not followed into (how truly he leads, how soon he sees an enemy behind him, how near and straight he
   waits to fire, how his aim wanders) go by the mean of four of his skills (ours). A dogfight's enemy is a generic pilot of
@@ -580,12 +581,16 @@ its points again, with the ace's bonus; a friend's taken away. This third count 
 (4) The result times a fixed step, and that again times a factor when he led the flight. The whole is multiplied by the
 **score modifier** and added to his points (0x4e6460). The same routine gives each of the squadron's other pilots points
 of their own by other rules, which were not followed (they do not touch the player).
-The score modifier (certain, 0x4b68b0) is the realism screen's own figure (`rmpref.dat` 309, kept as preference 0x26): a
-product of one factor for each setting made easier: limited ammunition off, the easiest of the three flight models
-(preference 0x39; the other two count in full), limited fuel off (multiplied in twice, as the program has it), blackouts
-off, collisions off (not counted for a plane that cannot be hurt), stalls off, sun glare off, gun jams off, a plane that
-cannot be hurt, and the enemy's skill slider, which runs from under one to over it. One more two-way setting
-(preference 0x14) adds a little: which setting it is was not found.
+The score modifier (certain, 0x4b68b0) is the realism options page's own figure, worked out from the boxes ticked on it
+and kept among the preferences: a product of one factor for each setting made easier. Vulnerability off (a plane that
+cannot be hurt), ordnance unlimited, fuel unlimited (multiplied in twice, as the program has it), g-force effects off,
+collisions off (not counted for a plane that cannot be hurt), sun glare off, gun jams off, torque effects off, and the
+easiest of the three flight models (the other two count in full); Authentic instruments add a little and Balanced count
+in full; and the enemy skill slider runs the last factor from under one to over it. (An earlier reading took the sun
+glare's factor for a stall setting and left the instruments' unidentified: the page has no stall setting, and the
+boxes' own order on the page settles both.) The program multiplies in one more figure that nothing sets (reading: we
+take it as one). Our career takes the shared realism settings and the factors in `career.yaml` (`modifier`), so every
+setting counts.
 
 **Promotion** (certain, 0x4e6490): when his points reach his rank's figure he goes up one rank and the figure is taken off;
 once a mission at most; four figures for the Germans and the French, three for the British and Americans (who therefore
@@ -780,11 +785,39 @@ the places on the screen are the program's layout, kept in `RabRBRooms.ROOMS`.
   3), u8 a kind (1 a plane, 2 a ground thing, 4 a balloon), u8 the shape's class, u8 its number, u8 (planes only, not
   read). The words: `acdescNN.txt` for plane NN (in hex), `vpCCNN.txt` for class CC, number NN (in decimal); the
   figures' formats are `bookstr.dat` 3000 on (feet and pounds) and 3010 on (metric).
-- **The realism options** (certain for the places, found on `rmreal.bmp` by the empty box picture of `rmreal.pba`): 21
-  boxes in four columns, for vulnerability, ordnance, fuel, g-force effects, collisions, sun glare, gun jams, the flight
-  model (Authentic, Intermediate, Easy), torque effects and instruments; the enemy skill factor's slider and the score
-  modifier's box under them. `rmreal.pba`: the slider's knob, the box empty and crossed, Cancel and OK bright and dark.
-  The words are `rmpref.dat` 300 to 309.
+- **The realism settings** (certain, the program followed: the Realism Settings panel's set-up and the routine its OK
+  and Realism Options plates call, the options page's set-up and its OK).
+  - **The Realism Settings panel** is `prefreal.pba`: the panel itself (a heading, a slider from Low to High with five
+    marks, and a lower box), the slider's knob, then OK, Cancel and Realism Options, each bright and dark. Choosing Realism
+    Setting in the preferences lays it centred over the preferences room. The program gives the slider its own rectangle
+    on the panel, with margins that put the knob's middle on the first mark at Low and the last at High; OK and Cancel
+    side by side under the slider, Realism Options in the lower box.
+  - **The slider** stands for a share of the way from Low to High, kept among the preferences. When it has been moved,
+    OK or Realism Options turns it into one of five places (the share times five, rounded down, the top end counting as
+    the last place) and ticks a whole set of options for that place; when it has not been moved, the options are left as
+    they are. Cancel keeps nothing. When the options were last set by hand on the options page, the knob is put by the
+    score modifier, at a share of it, rather than by the kept share.
+  - **What each place ticks**, from Low: Low has unlimited ordnance and fuel, no g-force effects, collisions, sun glare or
+    gun jams, the Intermediate flight model and Authentic instruments, and the enemy skill at its least; the second keeps
+    unlimited ordnance, limits the fuel, turns collisions on and the flight model to Authentic; the third limits the
+    ordnance and turns g-force effects, sun glare and gun jams on; the fourth and High have Balanced instruments, and
+    differ only in the enemy's skill, which rises evenly over the five places to its most at High. No place makes the
+    player's plane invulnerable. The places leave Torque as they find it: the routine sets another preference in its
+    place, which nothing else in the program reads (reading). With nothing chosen the program starts at High, every
+    option on, the Authentic flight model, Balanced instruments and the enemy at his best. `rulesets/redbaron/realism.yaml`
+    holds the places; `tests/rbcareer.js` reads them from the player's own `Baron.exe` instruction by instruction.
+  - **The Realism Options page** is `rmreal.bmp` (in `pref.pal`): 21 boxes in four columns (found by the empty box
+    picture of `rmreal.pba`), for vulnerability, ordnance, fuel, g-force effects, collisions, sun glare, gun jams, the
+    flight model (Authentic, Intermediate, Easy), torque effects and instruments (Balanced, Authentic); the enemy skill
+    factor's slider from Min to Max, and the score modifier's box under them, written as a whole percentage. Each
+    pair is one choice, and the flight model's three are one. Vulnerability off takes collisions off and greys their
+    boxes; a flight model other than Authentic greys Torque. OK keeps every box and marks the options as set by hand;
+    Cancel keeps nothing. `rmreal.pba`: the slider's knob, the box empty and crossed, Cancel and OK bright and dark. The
+    words are `rmpref.dat` 300 to 309.
+  - **In our flight** every box is a setting of the shared realism standard (`flight/realism.js`), so each one now
+    works: Balanced instruments are shown as the plain readout beside the dials (reading: the program's Balanced
+    instruments were not followed into the cockpit), Intermediate flies the Authentic figures with the stall softened,
+    and torque is flown only with the Authentic flight model, as the page greys it otherwise.
 - **Fly Now's settings** (certain for the places, found the same way on `rmflynow.bmp`): the player's and the enemy's
   plane, each a name over a list; five boxes for the weather and four for the season; the enemy's AI level, the
   minutes before a new enemy and the time of day, each a field with arrows. `prefflyn.pba`: small Cancel and Select
