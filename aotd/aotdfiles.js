@@ -29,6 +29,14 @@
      RabAotd.articles(bytes)       -> [{title, text}]   a .LST (VEHICLE.LST, TOP_COMM.LST, HISTORIC.LST)
      RabAotd.template(bytes)       -> {id, name, items: [{type, name, x, y, w, h, words}]}   a .TEM: one of the menus' screens laid out
      RabAotd.edges(bytes)          -> {top, rows: [[from, to]]}   SCOPE.EDG: the round edge of the periscope's view
+     RabAotd.font(bytes)           -> {kind: 'mono'|'colour', h, base, first, count, widths, glyph(code) -> {w, px}}   a .FNT;
+                                      a mono glyph's px is 0/1; a colour one's 0 (see-through), 1 to 3 the look's
+                                      own three colours, and from 4 up palette colours as they are
+     RabAotd.look(bytes)           -> {id, name, font, words: [u16]}   a menu item's look (.DEF .BDF .XDF .ADF .LBD .DDF)
+     RabAotd.screenFile(bytes)     -> {id, name, scr, pal}   a .CRN: which picture and palette a menu screen is drawn on
+     template items also carry, by kind: flags, look, text, action (the screen or command a button leads to), key, list
+       (a choice's word list, ST#), pick (its first choice), title, id (the item's number in the program), file, frame,
+       colour, checked
      RabAotd.sound(bytes)          -> {rate, channels: 1, samples: Float32Array}   a .RAW sound
      RabAotd.music(bytes)          -> {division, bpm, seconds, tracks: [{events: [{t, status, d1, d2}]}]}   an .HMP song, as MIDI events
      RabAotd.UNIT                  -> metres to a shape unit (a centimetre)
@@ -173,8 +181,34 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
   const n=U32(b,24),base=28+n*4,items=[];if(!n||n>400||base>b.length||U32(b,28)!==0)throw new Error('This screen layout could not be read.');
   for(let i=0;i<n;i++){const o=base+U32(b,28+i*4),e=i+1<n?base+U32(b,28+(i+1)*4):b.length;if(o+32>b.length||e>b.length||e<o+32)break;
     const words=[];let w='';for(let q=o+32;q<=e;q++){const c=q<e?b[q]:0;if(c>=32&&c<127)w+=String.fromCharCode(c);else{if(w.length>2)words.push(w);w='';}}
-    items.push({type:U32(b,o),name:text(b,o+4,20),x:I16(b,o+24),y:I16(b,o+26),w:I16(b,o+28),h:I16(b,o+30),words});}
+    const it={type:U32(b,o),name:text(b,o+4,20),x:I16(b,o+24),y:I16(b,o+26),w:I16(b,o+28),h:I16(b,o+30),words,flags:b[o+34]};
+    /* after the 32 bytes every item has, 12 bytes (the third its alignment: 1 centred), then by kind (read from every .TEM): */
+    const q=o+44,str=at=>{let z=at;while(z<e&&b[z])z++;return {t:text(b,at,z-at),end:z+1};},u32=at=>at+4<=e?U32(b,at):0;
+    if(it.type===2||it.type===8||it.type===9||it.type===15){it.look=u32(q);if(it.type===2&&q+8<e)it.text=str(q+8).t;}   /* a label: its look, 4 bytes, its words */
+    else if(it.type===1){const S=str(q);it.text=S.t;it.look=u32(S.end);it.action=u32(S.end+4);it.key=u32(S.end+8);}   /* a button: words, look, where it leads, its key */
+    else if(it.type===14){const S=str(q);it.text=S.t;it.checked=b[S.end+2]===1;it.look=u32(S.end+4);it.id=u32(S.end+8);}   /* a box to tick */
+    else if(it.type===17){const S=str(q);it.text=S.t;it.look=u32(S.end);it.id=u32(S.end+4);it.list=text(b,S.end+12,20);it.pick=S.end+34<=e?U16(b,S.end+32):0;it.title=text(b,S.end+34,Math.min(24,e-S.end-34));}   /* a choice from a word list */
+    else if(it.type===4||it.type===5){it.file=text(b,q,20);it.frame=q+22<=e?U16(b,q+20):0;}   /* a picture, and which of its file's pictures (left out: the first) */
+    else if(it.type===6){it.colour=q+2<=e?U16(b,q):0;}
+    items.push(it);}
   return {id:U32(b,0),name:text(b,4,20),items};}
+/* .FNT: 'FNT:' u32 size; u8 kind (0xff one bit a pixel, 0xfd a byte a pixel of colours 0 to 3, 0xfe not read), u8 widest,
+   u8 height, u8 baseline, u8 first letter, u8 letters (0: 256), u16 unpacked length, then a packed part (RabDyn.packed: u8
+   packing, u32 length): u16 offset of each letter, a width for each, then the letters' rows (one bit: rows of whole bytes) */
+function font(bytes){const b=asBytes(bytes);if(text(b,0,4)!=='FNT:'||b.length<22)throw new Error('This is not a font.');
+  const kind=b[8];if(kind!==0xff&&kind!==0xfd)throw new Error('This font is of a kind not read yet.');
+  const h=b[10],first=b[12],count=b[13]||256,u=D.packed(b.subarray(16));if(u.length<count*3)throw new Error('This font is shorter than it says.');
+  const widths=u.subarray(count*2,count*3),data=u.subarray(count*3),mono=kind===0xff;
+  return {kind:mono?'mono':'colour',h,base:b[11],first,count,widths,widest:b[9],
+    glyph(code){const i=code-first;if(i<0||i>=count)return null;const w=widths[i],off=U16(u,i*2),px=new Uint8Array(w*h);
+      if(mono){const row=Math.ceil(w/8);for(let y=0;y<h;y++)for(let x=0;x<w;x++)px[y*w+x]=(data[off+y*row+(x>>3)]>>(7-(x&7)))&1;}
+      else for(let k=0;k<w*h;k++)px[k]=data[off+k]||0;
+      return {w,px};}};}
+/* a menu item's look: u32 its number, its name (20 bytes), a font or picture (20 bytes), then u16 colours and settings */
+function look(bytes){const b=asBytes(bytes);if(b.length<44)throw new Error('This look could not be read.');const words=[];for(let p=44;p+2<=b.length;p+=2)words.push(U16(b,p));
+  return {id:U32(b,0),name:text(b,4,20),font:text(b,24,20),words};}
+/* .CRN: u32 the screen's number, its name (20 bytes), the layout's name, the picture's name and the palette's name (20 each) */
+function screenFile(bytes){const b=asBytes(bytes);if(b.length<68)throw new Error('This screen could not be read.');return {id:U32(b,0),name:text(b,4,20),scr:text(b,28,20),pal:text(b,48,20)};}
 /* .EDG, the edge of what is seen through the periscope or the UZO: u16 0, u16 spans a row, u16 first row, u16 rows, then
    for each row where the view begins and ends. Read here when there is one span a row (SCOPE.EDG); the binoculars' two
    barrels are not. */
@@ -199,6 +233,6 @@ function music(bytes){const b=asBytes(bytes);if(text(b,0,8)!=='HMIMIDIP')throw n
     out.tracks.push({number:U32(b,p),group:U32(b,p+8),events:ev,whole:ended&&q===end});if(len<12)break;p+=len;}
   return out;}
 
-const api={dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,sound,music,UNIT};
+const api={dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);
