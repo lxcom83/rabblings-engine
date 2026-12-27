@@ -50,7 +50,9 @@ const FROM={single:'Single Mission',campaign:'Campaign',menu:'Main Menu'};
 /* ---------- reading ---------- */
 /* Single/NAME.DSC: 128 bytes of description (ending in 0 or a return), u32 the mission's type (briefstr.dat 300 +
    type), u32 the player's squadron (SQUADRON.DAT's id), 16 bytes the mission's name */
-function singles(name,bytes){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);if(b.length<140)return null;const v=new DataView(b.buffer,b.byteOffset,b.length);
+function singles(name,bytes){const C=(typeof RabRBCampaign!=='undefined'&&RabRBCampaign)||(typeof globalThis!=='undefined'&&globalThis.RabRBCampaign);   /* one reader: rbcampaign.js's, where it is loaded */
+  if(C&&C.single){try{const d=C.single(bytes);return {name:(d.name||name).trim(),file:name,text:d.text.replace(/\s+/g,' ').trim(),type:d.kind,squadron:d.squadron};}catch(e){return null;}}
+  const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);if(b.length<140)return null;const v=new DataView(b.buffer,b.byteOffset,b.length);
   let t='';for(let i=0;i<128&&b[i];i++)t+=String.fromCharCode(b[i]);
   let n='';for(let i=136;i<Math.min(152,b.length)&&b[i];i++)n+=String.fromCharCode(b[i]);
   return {name:(n||name).trim(),file:name,text:t.replace(/\s+/g,' ').trim(),type:v.getUint32(128,true),squadron:v.getUint32(132,true)};}

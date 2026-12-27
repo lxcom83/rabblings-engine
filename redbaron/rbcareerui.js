@@ -126,7 +126,7 @@ function create(o){if(typeof document==='undefined')return null;
     if(o.settings&&!o2.realism)o2.realism=o.settings();const ev=K.debrief(W,p,o2);const err=save();
     /* the picture behind it: how he came down, if he came down and lived (the hospital first, then helped home, then a rough landing) */
     let pic='office';for(const k of ['wounded','maimed','escaped','down']){const e=ev.find(x=>x.kind===k);if(e){pic=AFTER[k]||(/away/.test(e.text)?'after-helped-home':'after-rough-landing');break;}}
-    head('Debrief: '+(KIND[M.kind]||[M.label])[0]+', '+(M.date||''),pic);
+    head('Debrief: '+(KIND[M.kind]||[M.label])[0]+(M.date?', '+M.date:''),pic);
     /* the verdict is the career's own, by the game's rating tables (its words: debrfstr.dat 400 to 403); the flight's other lines follow */
     {const pt=ev.find(e=>e.kind==='points'),own=['Mission failed','Mission ineffective','Mission successful','Excellent'];if(pt&&pt.result!=null){const w=W.words.get(401+pt.result);add('div',w?w[0].toUpperCase()+w.slice(1)+'.':own[pt.result+1]+'.','ev');}
      for(const l of M.result.lines.slice(pt&&pt.result!=null?1:0))add('div',l,'ev');}box.append(table(M.result.numbers.map(([a,b])=>[a,String(b)])));
