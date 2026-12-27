@@ -90,13 +90,13 @@ with sync_playwright() as p:
         r=pg.evaluate("""()=>{const P=aotd.sea,W=P.world,B=W.boat;let hide=0;
           for(let i=0;i<12000&&aotd.sea&&!aotd.sea.over;i++){const near=W.planes.length||W.ships.some(q=>!q.gone&&Math.hypot(q.x-B.x,q.z-B.z)<15000);
             if(near&&!hide){P.order('depth',80);P.order('telegraph','1/3');hide=1;}if(hide){P.speed=16;if(!near&&B.depth>60){P.order('depth','surface');P.order('telegraph','2/3');hide=0;}}else P.speed=1024;
-            aotd.frame(1,1);if(i===2500)P.order('home');}
+            P.step(1);if(i%200===0)aotd.frame(1,1/10);if(i===2500)P.order('home');}
           for(let i=0;i<120;i++)aotd.frame(1,1/10);return {screen:aotd.rooms.screen,over:aotd.sea?null:'ended'};}""")
         if r['screen']=='DEBRIEF':
             done+=1;shot(pg,'16-career-debrief-%d'%(k+1));click_item(pg,"x.type===1");
             if pg.evaluate('aotd.rooms.screen')=='CAREERC': click_item(pg,"x.type===1")
     c=pg.evaluate("aotd.rooms.career&&{patrols:aotd.rooms.career.patrols,period:aotd.rooms.career.period,over:aotd.rooms.career.over,day:aotd.rooms.career.day}")
-    check(done>=3,'an early-war career of %d war patrols played through the page (%s)'%(done,c))
+    check(done>=3 and c and c['patrols']>=3,'an early-war career of %d war patrols played through the page, %s counted (%s)'%(done,c and c['patrols'],c))
     check(not errs,'no page errors: %s'%errs[:4])
     # ---- a phone on its side
     pg2,errs2=page(844,390,is_mobile=True,has_touch=True);shot(pg2,'15-phone-main')
