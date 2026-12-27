@@ -37,11 +37,14 @@ war_end:
     - {id: "hero", text: 69}
 score: {result_step: 70, leader: 3, ace_bonus: 45, own_quality: 1, ace_quality: 4, whole_kill: 1, quality_from: [0.2, 0.4, 0.6, 0.8]}
 modifier:
-  no_stalls: 0.6
-  flight_easy: 0.3
+  invulnerable: 0.2
+  no_glare: 0.6
+  fuel_unlimited: 0.9
+  fuel_times: 2
+  model: {authentic: 1, intermediate: 1, easy: 0.3}
   enemy_skill: [0.5, 1]
-  ours:
-    feel: {easy: ["no_stalls"], real: []}
+  legacy:
+    feel: {easy: "easy", real: "authentic"}
     foe: {novice: 0.1, veteran: 0.5, ace: 1}
 losses: {half_from: 0.4, badly: 0.3, small_flight: 4, small_under: 1.5, reach_miles: 3}
 fate:
@@ -193,7 +196,9 @@ const quiet={grade:3,kills:[],plane:6,where:{home:true}};                       
  check(near(sc.air,v1+v2-own*.5)&&near(sc.kills,v1+S.ace_bonus+v2)&&near(sc.ground,2*2*.5-30)&&near(sc.result,2*S.result_step*S.leader)&&near(sc.total,sc.air+sc.kills+sc.ground+sc.result),'the score: each kill\'s points for the damage and again for the kill (more for an ace), less his own plane\'s by the share of it lost, ground targets by their points, and the result doubled or more for the leader');
  check(near(K.score(W,p,Object.assign({},o,{leader:false}),2).result,2*S.result_step)&&near(K.score(W,p,o,-1).result,-S.result_step*S.leader),'a wingman\'s result counts once; a failure takes points away');
  const fr=K.score(W,p,{plane:6,kills:[],friendly:{kills:[6]}},0);check(near(fr.air,-kp(0)[2])&&near(fr.kills,-kp(0)[2]),'a friendly plane brought down takes its points away twice over');
- const M=R.modifier;check(near(K.modifier(W,{feel:'easy',foe:'veteran'}),M.no_stalls*(M.enemy_skill[0]+M.enemy_skill[1]*M.ours.foe.veteran))&&near(K.modifier(W,{feel:'real',foe:'ace'}),M.enemy_skill[0]+M.enemy_skill[1]*M.ours.foe.ace)&&K.modifier(W,null)===1,'the score modifier: each setting made easier multiplies the score, by the ruleset\'s factors');
+ const M=R.modifier,RL=require('../flight/realism.js'),hi=Object.assign({},RL.PLACES[4],{skill:.5});
+ check(near(K.modifier(W,Object.assign({},hi,{glare:'off',fuel:'unlimited',skill:0})),M.no_glare*M.fuel_unlimited*M.fuel_unlimited*M.enemy_skill[0])&&near(K.modifier(W,Object.assign({},hi,{model:'easy',vulnerable:'off'})),M.model.easy*M.invulnerable*(M.enemy_skill[0]+M.enemy_skill[1]*.5))&&K.modifier(W,null)===1,'the score modifier: each realism setting made easier multiplies the score, by the ruleset\'s figures (fuel twice over, as it says)');
+ check(near(K.modifier(W,{feel:'easy',foe:'veteran'}),M.model.easy*(M.enemy_skill[0]+M.enemy_skill[1]*M.legacy.foe.veteran))&&near(K.modifier(W,{feel:'real',foe:'ace'}),M.enemy_skill[0]+M.enemy_skill[1]*M.legacy.foe.ace),'and a record kept before the options worked is read by its legacy table');
  check(near(K.score(W,p,Object.assign({},o,{realism:{feel:'easy',foe:'novice'}}),2).total,(sc.air+sc.kills+sc.ground+sc.result)*K.modifier(W,{feel:'easy',foe:'novice'})),'and the whole score is taken times it');}
 
 /* ----- a mission flown: points, conduct, victories, the date ----- */
@@ -399,8 +404,8 @@ async function withGame(){const Rb=require('../redbaron/rbfiles.js'),T=require('
    [0x56b768,[],'f32',()=>Fa.wounds.maimed,'fate.wounds.maimed'],[0x56b75c,[],'f32',()=>Fa.wounds.hospital_days,'fate.wounds.hospital_days'],[0x56b758,[],'f32',()=>Fa.wounds.spread[0],'fate.wounds.spread'],[0x56b754,[],'f32',()=>Fa.wounds.spread[1],'fate.wounds.spread'],
    [0x50d9fe,push,'i32',()=>real.days.missions,'days.missions'],[0x50da2b,c8a,'i8',()=>real.days.most,'days.most'],[0x50da3f,push,'ms-hours',()=>real.days.mission_hours,'days.mission_hours'],
    [0x5690bc,[],'f32',()=>Md.invulnerable,'modifier.invulnerable'],[0x5690c0,[],'f32',()=>Md.ammo_unlimited,'modifier.ammo_unlimited'],[0x5690c8,[],'f32',()=>Md.fuel_unlimited,'modifier.fuel_unlimited'],[0x5690cc,[],'f32',()=>Md.no_g_effects,'modifier.no_g_effects'],
-   [0x5690d8,[],'f32',()=>Md.no_collisions,'modifier.no_collisions'],[0x5690dc,[],'f32',()=>Md.no_glare,'modifier.no_glare'],[0x5690b0,[],'f64',()=>Md.enemy_skill[0],'modifier.enemy_skill'],[0x5690a8,[],'f64',()=>Md.enemy_skill[1],'modifier.enemy_skill'],
-   [0x4b6958,[...movm,0x10],'f32',()=>Md.flight_easy,'modifier.flight_easy'],[0x4b6a60,[...movm,0x20],'f32',()=>Md.extra,'modifier.extra'],
+   [0x5690d8,[],'f32',()=>Md.no_collisions,'modifier.no_collisions'],[0x5690dc,[],'f32',()=>Md.no_jams,'modifier.no_jams'],[0x5690dc,[],'f32',()=>Md.no_torque,'modifier.no_torque'],[0x5690c8,[],'f32',()=>Md.no_glare,'modifier.no_glare'],[0x5690b0,[],'f64',()=>Md.enemy_skill[0],'modifier.enemy_skill'],[0x5690a8,[],'f64',()=>Md.enemy_skill[1],'modifier.enemy_skill'],
+   [0x4b6958,[...movm,0x10],'f32',()=>Md.model.easy,'modifier.model.easy'],[0x4b6a60,[...movm,0x20],'f32',()=>Md.instruments.dials,'modifier.instruments'],
    [0x46d079,cmpEbx,'f32',()=>real.losses.half_from,'losses.half_from'],[0x46d0b5,cmpEcx,'f32',()=>real.losses.small_under,'losses.small_under'],[0x46d0ac,c8a,'i8',()=>real.losses.small_flight,'losses.small_flight'],[0x5677b0,[],'f32',()=>real.losses.reach_miles,'losses.reach_miles'],
    [0x4f20f2,c8a,'i8',()=>real.war_end.outcomes[0].below,'war_end veteran'],[0x4f210a,c8a,'i8',()=>real.war_end.outcomes[1].below,'war_end ace'],
    [0x4e5cf2,c8a,'i8',()=>MR('g-oakleaves').when[0].cross,'g-oakleaves'],[0x4e5d1e,c8a,'i8',()=>MR('g-red-eagle').when[0].cross,'g-red-eagle'],[0x4e5d8a,c8a,'i8',()=>MR('g-pour-le-merite').when[0].cross,'g-pour-le-merite'],[0x4e5dc7,c8a,'i8',()=>MR('g-pour-le-merite').when[1].cross,'g-pour-le-merite later'],
@@ -415,6 +420,21 @@ async function withGame(){const Rb=require('../redbaron/rbfiles.js'),T=require('
   if(other>PLACES.length/4)console.log('(this Baron.exe is another release than the one the places were read from: the ruleset was not compared with it)');
   else{check(other===0,'every place this test knows holds its instruction in the player\'s Baron.exe ('+other+' do not)');
    check(wrong.length===0,PLACES.length+' figures of the ruleset are the player\'s own program\'s: promotion, the record that moves a pilot, conduct, the score, capture and wounds, the days, the score modifier, losses, the war\'s end, medals '+JSON.stringify(wrong));}
+  /* the realism slider's five places (realism.yaml) against the program's own routine that sets them: read its settings
+     instruction by instruction (a push of a figure, a setting chosen, a value, the call that writes it) */
+  {const RY=Y.parse(fs.readFileSync(path.join(__dirname,'..','rulesets','redbaron','realism.yaml'),'utf8')),RLs=require('../flight/realism.js'),f32=x=>{const d=new DataView(new ArrayBuffer(4));d.setUint32(0,x>>>0,true);return d.getFloat32(0,true);};
+   const SETI=0x411b20,SETF=0x411b60,starts=[0x5381ae,0x538240,0x5382d5,0x538370,0x538110],WHAT={0x1c:['vulnerable',x=>x?'off':'on'],0x1d:['ammo',x=>x?'unlimited':'limited'],0x1e:['fuel',x=>x?'unlimited':'limited'],0x1f:['gforce',x=>x?'on':'off'],
+     0x20:['collisions',x=>x?'on':'off'],0x22:['glare',x=>x?'on':'off'],0x23:['jams',x=>x?'on':'off'],0x39:['model',x=>['authentic','intermediate','easy'][x]],0x14:['instruments',x=>x===1?'readout':'dials'],0x25:['skill',x=>x]};
+   const read=va=>{let o=at(va),ecx=0,edx=0,push=0;const out={},odd=[];for(let k=0;k<0x60;k++){const c=b[o];
+     if(c===0x68){push=v.getUint32(o+1,true);o+=5;}else if(c===0x6a){push=b[o+1];o+=2;}else if(c===0xb9){ecx=v.getUint32(o+1,true);o+=5;}else if(c===0xba){edx=v.getUint32(o+1,true);o+=5;}
+     else if((c===0x33||c===0x31)&&b[o+1]===0xd2){edx=0;o+=2;}else if(c===0xe8){const t=va+(o-at(va))+5+v.getInt32(o+1,true);if(WHAT[ecx]){const [k2,f]=WHAT[ecx];out[k2]=t===SETF?Math.round(f32(push)*100)/100:t===SETI?f(edx):undefined;}else if(t===SETI)out['?'+ecx]=edx;o+=5;}
+     else if(c===0x5e||c===0x5f){o++;}else if(c===0x83&&b[o+1]===0xc4){o+=3;}else if(c===0xc3)break;else{odd.push(c);break;}}return {out,odd};};
+   check(RR.checkRealism(RY).length===0&&RR.checkRealism({places:[{}],start:3}).length>0,'realism.yaml is one the game can play by, and a broken one is told in words');
+   const got=starts.map(read),keep=RY.keep||[];
+   check(got.every(g=>!g.odd.length),'the slider\'s routine is read to its end at each of its five places');
+   const diff=[];got.forEach((g,i)=>{const P=RY.places[i];for(const S of RLs.SETTINGS){if(keep.includes(S.id))continue;if(g.out[S.id]!==P[S.id])diff.push((i+1)+' '+S.id+': '+g.out[S.id]+' / '+P[S.id]);}});
+   check(diff.length===0,'realism.yaml\'s five places tick what the program\'s slider ticks, place by place '+JSON.stringify(diff));
+   check(got.every(g=>!('torque' in g.out)),'and none of them touches torque (realism.yaml keep)');}
   const src=fs.readFileSync(__filename,'utf8'),mine=src.slice(src.indexOf('const PLACES=['),src.indexOf('let other=0'));check(!/[^x\w.]\d{3,}\b/.test(mine.replace(/0x[0-9a-f]+/g,'')),'the places are addresses and bytes: this test holds none of the figures');}
  /* ----- a career over the game's own maps, by the real ruleset ----- */
  const W=K.world({squadrons:data.squadrons,marks:mk,offensives:data.offensives,pilots:data.pilots,rules:real,shell:x=>sh.has(x)?sh.get(x):null,has:id=>rb.has('03'+id.toString(16).padStart(2,'0')+'8000.dts')});

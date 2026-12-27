@@ -25,8 +25,9 @@
           rate:{table 'patrol'|'attack'|'escort', achieved, nearest (miles he came to the target) or reached}, grade 2..7 (our own verdict, used when nothing can be rated),
           ground:[{id 'class.number', share, n}], friendly:{kills:[plane ids], at:[seconds], foeAt:[seconds of his own kills]}, offences:[{level}],
           down: null|'shot'|'crashed', where:{home, friend, enemy (miles)}, overEnemy, injury 0..1 (when the flight knows it),
-          realism:{feel, foe} (the page's settings)}
+          realism: the shared realism settings in effect (flight/realism.js; an older record's {feel, foe} is read too)}
      RabRBCareer.score(W, pilot, outcome, result) -> {air, ground, kills, result, modifier, total}
+     RabRBCareer.modifier(W, settings)      -> the score modifier for the shared realism settings (flight/realism.js)
      RabRBCareer.result(W, outcome, captured) -> -1 failed, 0 ineffective, 1 successful, 2 excellent
      RabRBCareer.requestTransfer(W, pilot, squadronId); accept(W, pilot), decline(pilot) for an offer kept from an older save
      RabRBCareer.letter(W, pilot, ev) -> the game's own letter for an event (disprom1.txt, medal03.txt ...) where the files have it
@@ -53,7 +54,7 @@ function check(R){const bad=[],need=(ok,what)=>{if(!ok)bad.push(what);return ok;
   const E=R.enlist,date=a=>list(a)&&a.length===3&&a.every(num);need(rec(E)&&date(E.first)&&date(E.last)&&date(E.start)&&date(E.lafayette_until)&&num(E.lafayette),'enlist needs first, last, start, lafayette and lafayette_until.');
   need(rec(R.war_end)&&date(R.war_end.date)&&list(R.war_end.outcomes)&&R.war_end.outcomes.length>0,'war_end needs a date and outcomes.');
   const S=R.score;need(rec(S)&&['result_step','leader','ace_bonus','own_quality','ace_quality','whole_kill'].every(k=>num(S[k]))&&list(S.quality_from),'score needs result_step, leader, ace_bonus, own_quality, ace_quality, whole_kill and quality_from.');
-  need(rec(R.modifier)&&list(R.modifier.enemy_skill)&&rec(R.modifier.ours),'modifier needs its factors, enemy_skill and ours.');
+  need(rec(R.modifier)&&list(R.modifier.enemy_skill)&&R.modifier.enemy_skill.length===2&&R.modifier.enemy_skill.every(num),'modifier needs its factors and enemy_skill.');
   need(rec(R.losses)&&['half_from','badly','small_flight','small_under','reach_miles'].every(k=>num(R.losses[k])),'losses needs half_from, badly, small_flight, small_under and reach_miles.');
   const F=R.fate;need(rec(F)&&rec(F.capture)&&rec(F.captive)&&rec(F.wounds)&&num(F.away_miles)&&['enemy_within','friends_beyond','hurt','ratio'].every(k=>num(F.capture[k]))&&['throw','free_at','month_days'].every(k=>num(F.captive[k]))&&['maimed','power','hospital_days'].every(k=>num(F.wounds[k]))&&list(F.wounds.spread),'fate needs capture, away_miles, captive and wounds in full.');
   need(rec(R.injury)&&['shot','crashed','hit'].every(k=>rec(R.injury[k])&&list(R.injury[k].range)),'injury needs shot, crashed and hit.');
@@ -159,12 +160,15 @@ function result(W,o,captured){const M=W.rules.missions,r=o.rate,T=r&&W.rating.ge
   if(!T){const g=o.grade|0;for(const [at,res] of M.grades)if(g>=at)return res;return -1;}   /* (ours) nothing to rate: our own verdict */
   if((r.table==='attack'||r.table==='escort')&&(r.reached===false||(r.reached==null&&num(r.nearest)&&r.nearest>W.rules.losses.reach_miles)))return -1;   /* the target never come near */
   return T.rows[firstAtOrOver(T.achieved,+r.achieved||0)][firstAtOrOver(T.lost,lossShare(W,o,captured))];}
-/* the score modifier (the realism screen's own sum, 0x4b68b0): each setting made easier multiplies it. (ours): which of
-   this page's settings stand for which of the game's */
-function modifier(W,set){const Md=W.rules.modifier,O=Md.ours||{};let m=1;set=set||{};
-  for(const k of (O.feel&&O.feel[set.feel])||[])if(num(Md[k]))m*=Md[k];
-  const skill=O.foe&&O.foe[set.foe];if(num(skill))m*=Md.enemy_skill[0]+Md.enemy_skill[1]*skill;
-  return m;}
+/* the score modifier (the realism options page's own sum, 0x4b68b0): each setting made easier multiplies it, by the
+   shared realism standard's settings (flight/realism.js factor) and the game's figures (career.yaml modifier). A record
+   kept before the options worked ({feel, foe}) is read by the ruleset's legacy table */
+const RLZ=()=>root.RabFlyRealism||(typeof require!=='undefined'?(()=>{try{return require('../flight/realism.js');}catch(e){return null;}})():null);
+function realismOf(W,set){set=set||{};const L=W.rules.modifier.legacy||{};if(set.feel==null&&set.foe==null)return set;
+  const o=Object.assign({},set);delete o.feel;delete o.foe;if(L.feel&&L.feel[set.feel])o.model=L.feel[set.feel];if(L.foe&&num(L.foe[set.foe]))o.skill=L.foe[set.foe];
+  for(const k of ['vulnerable','collisions','gforce','glare','jams','torque'])if(o[k]==null)o[k]='on';for(const k of ['ammo','fuel'])if(o[k]==null)o[k]='limited';if(o.instruments==null)o.instruments='readout';if(o.model==null)o.model='authentic';
+  return o;}
+function modifier(W,set){if(!set)return 1;const F=RLZ();if(!F)return 1;const Md=W.rules.modifier;return F.factor(realismOf(W,set),Md)*(num(Md.unset)?Md.unset:1);}
 /* the score (0x46ab60): his kills and the damage he did and took, the ground targets, and the result, doubled for the leader */
 function score(W,p,o,res){const S=W.rules.score,own=o.plane,q=clampQ(o.quality),kills=o.kills||[],fr=(o.friendly&&o.friendly.kills)||[];let air=0,credit=0,ground=0;
   kills.forEach((k,i)=>{const ace=i<(o.aceKills|0),v=killValue(W,k,own,ace?S.ace_quality:q);air+=v*S.whole_kill;credit+=v+(ace?S.ace_bonus:0);});
@@ -306,6 +310,6 @@ function debrief(W,p,o,rnd){rnd=rnd||Math.random;o=o||{};const R=W.rules,ev=[],s
 function letter(W,p,e){if(!e||!e.letter)return null;const t=W.text(e.letter);if(!t)return null;const date=C.dateText(e.day),sq=sqName(W.sq.get(p.squadron));
   if(/^medal/.test(e.letter)){return t.replace('%s %s',ranks(W,p.nation)[p.rank]+' '+p.name).replace(/%s/g,date).trim();}
   const vals=[date,abbr(W,p.nation,p.rank),p.name,sq,ranks(W,p.nation)[p.rank]];let i=0;return t.replace(/%s/g,()=>vals[i++]||'').trim();}
-const api={NATIONS,check,world,thresholds,ranks,abbr,medalName,sqName,squadrons,enlistDates,dossier,service,create,migrate,next,season,weatherStep,debrief,result,lossShare,modifier,score,killValue,promote,medalDue,ordered,requestTransfer,accept,decline,letter,baseOf,planesOf};
+const api={NATIONS,check,realismOf,world,thresholds,ranks,abbr,medalName,sqName,squadrons,enlistDates,dossier,service,create,migrate,next,season,weatherStep,debrief,result,lossShare,modifier,score,killValue,promote,medalDue,ordered,requestTransfer,accept,decline,letter,baseOf,planesOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBCareer=api;
 })(typeof window!=='undefined'?window:globalThis);

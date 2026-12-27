@@ -64,21 +64,25 @@ score:
   whole_kill: 1               # (ours) the share of a victim's damage counted as the player's own when he brought it down
   quality_from: [0.2, 0.4, 0.6, 0.8]   # (game) a pilot's worked-out standing 0 to 1 becomes junior, veteran, ace, elite from these
 
-# the score modifier (game: the realism screen's own figure): every setting made easier multiplies the score
+# the score modifier (game: the realism options page's own figure): every setting made easier multiplies the score.
+# The settings are the shared realism standard's (flight/realism.js); realism.yaml says which the slider's places tick
 modifier:
-  ammo_unlimited: 0.8
-  flight_easy: 0.5            # the easiest of the three flight models; the other two count in full
-  fuel_unlimited: 0.95        # (game) counted twice over, as the program does
-  no_g_effects: 0.7
-  no_collisions: 0.75         # not counted for a plane that cannot be hurt
-  no_stalls: 0.95
-  no_glare: 0.9
-  no_jams: 0.9
-  enemy_skill: [0.8, 0.4]     # the least, and what the enemy skill slider adds at its top
-  invulnerable: 0.1
-  extra: 1.05                 # (game) one more two-way setting adds this; which setting it is was not found, so it is never applied
-  ours:                       # (ours) how this page's own settings are counted: only the two it has
-    feel: {easy: ["no_stalls"], real: []}     # Easy keeps the wing from stalling: counted as the game's Stalls setting off
+  invulnerable: 0.1           # (game) Vulnerability off
+  ammo_unlimited: 0.8         # (game) Ordnance unlimited
+  fuel_unlimited: 0.95        # (game) Fuel unlimited ...
+  fuel_times: 2               # (game) ... counted twice over, as the program does
+  no_g_effects: 0.7           # (game) G-force effects off
+  no_collisions: 0.75         # (game) Collisions off ...
+  collisions_when_invulnerable: false   # (game) ... not counted for a plane that cannot be hurt
+  no_glare: 0.95              # (game) Sun glare off (first read as a stall setting: the page has none)
+  no_jams: 0.9                # (game) Gun jams off
+  no_torque: 0.9              # (game) Torque effects off
+  model: {authentic: 1, intermediate: 1, easy: 0.5}   # (game) the flight model: only Easy counts less
+  instruments: {dials: 1.05, readout: 1}   # (game) Authentic instruments add a little; Balanced count in full (realism.yaml: our names)
+  enemy_skill: [0.8, 0.4]     # (game) the least, and what the enemy skill slider adds at its top
+  unset: 1                    # (reading) the program multiplies in one more figure that nothing sets; taken as 1
+  legacy:                     # (ours) how a record kept before the realism options worked is read: the old Flying and Enemy choices
+    feel: {easy: "easy", real: "authentic"}
     foe: {novice: 0.15, veteran: 0.5, ace: 0.9}
 
 # how much of his own flight was lost, for the tables below (game)

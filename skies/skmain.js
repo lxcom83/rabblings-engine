@@ -134,7 +134,7 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     {const I=PS.get(pu.type)||{};$('gearb').hidden=!!I.fixedGear;$('flapb').hidden=!!I.noFlaps;}   /* no button for what the plane has not got */
     $('menu').hidden=true;$('flybar').hidden=false;$('thr').hidden=false;$('touch').hidden=!matchMedia('(pointer:coarse)').matches;$('pauseb').classList.remove('on');
     const groundAt=(x,z)=>world.groundAt(x,z);
-    fight=RabFlyFight.create(THREE,scene,{heightAt:world.heightAt});
+    fight=RabFlyFight.create(THREE,scene,{heightAt:world.heightAt,realism:REAL?REAL.load('skies'):null});   /* the player's realism (flight/realism.js), as set on the menu */
     me=flier(pu.type);me.pos=new THREE.Vector3();me.quat=new THREE.Quaternion();const g0=models[pu.type+'|'+pu.side];
     mine=fight.addPlane(me,{side:pu.side,name:me.info.short||'you',model:g0,guns:me.info.guns,hp:me.info.hp,gunner:me.info.gunner||me.info.gunners,radius:me.info.radius,skill:.55,parts:PS.parts(pu.type)});mine.ownStep=true;
     fight.onDamage=(e,ev)=>{if(e===mine)said(ev);};hitShow('');dmgShow(false);
@@ -153,7 +153,7 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     crashedSeen=new WeakSet();
     window.RabSkies.lastMission=mission;
     /* the player's plane carries the world's ground with the buildings on it */
-    me.ground=groundAt;C.throttle=me.onGround?0:.85;lastY=me.pos.y;
+    me.ground=fight.ground(groundAt,world.heightAt);C.throttle=me.onGround?0:.85;lastY=me.pos.y;
     if(M.airStarted&&!me.onGround&&!me.info.fixedGear){gear=0;me.gearShown=0;}   /* a bomber put in the air over a strip too short for it has its wheels up */
     SKY.set(M.weather);world.ready(me.pos.x,me.pos.z);
     camera.position.copy(me.pos).add(new THREE.Vector3(0,4,18).applyQuaternion(me.quat));camera.lookAt(me.pos);
@@ -161,6 +161,8 @@ async function fly(){const m=missions[+$('mission').value];if(!m)return;const n=
     UI.show(mission,v=>{paused=v;});CAMP.brief($('skbrief'),m.data);}
   catch(e){console.error(e);msg(e.message);menu();}}
 $('fly').onclick=fly;$('back').onclick=menu;$('again').onclick=fly;
+/* Realism: the player's own difficulty, on the menu beside Fly (flight/realism.js); the view's blackouts, glare and readout */
+const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document):null;if(REAL)REAL.button($('fly').parentNode,{game:'skies'});
 const toggleView=()=>{view=view==='chase'?'cockpit':'chase';},pause=()=>{paused=!paused;$('pauseb').classList.toggle('on',paused);},hide=()=>document.body.classList.toggle('bare');
 const toggleGear=()=>{if(!me||me.info.fixedGear||(me.onGround&&gear>.5))return;gear=gear>.5?0:1;},toggleFlaps=()=>{if(me&&me.info.noFlaps)return;flaps=flaps>.5?0:1;};
 $('dmgb').onclick=()=>dmgShow();$('dmgpanel').onclick=()=>dmgShow(false);$('viewb').onclick=toggleView;$('pauseb').onclick=pause;$('hideb').onclick=hide;$('unhide').onclick=hide;$('gearb').onclick=toggleGear;$('flapb').onclick=toggleFlaps;
@@ -198,13 +200,13 @@ function flyStep(dt){if(!me)return;
   const f=tmp.set(0,0,-1).applyQuaternion(me.quat),hd=(Math.atan2(f.x,-f.z)*180/Math.PI+360)%360,alt=me.pos.y-world.heightAt(me.pos.x,me.pos.z);
   $('gearb').classList.toggle('on',gear>.5);$('flapb').classList.toggle('on',flaps>.5);
   $('hud').textContent=mine.name+'   Speed '+Math.round(me.speed/RabFlyPlane.MPH)+' mph   Height '+Math.round(me.pos.y*3.28084)+' ft ('+Math.round(Math.max(0,alt-me.model.gear)*3.28084)+' above the ground)'+
-    '\nThrottle '+Math.round(me.throttle*100)+'%   Heading '+Math.round(hd)+'°   Climb '+Math.round(climb)+' ft/min'+(me.info.fixedGear?'':'   Gear '+(gear>.5?'down':'up'))+(me.info.noFlaps?'':'   Flaps '+(flaps>.5?'down':'up'))+(me.stalled&&!me.onGround?'   STALL':'')+(paused?'   Paused':'')+
+    '\nThrottle '+Math.round(me.throttle*100)+'%   Heading '+Math.round(hd)+'°   Climb '+Math.round(climb)+' ft/min'+(me.info.fixedGear?'':'   Gear '+(gear>.5?'down':'up'))+(me.info.noFlaps?'':'   Flaps '+(flaps>.5?'down':'up'))+(mine.ammo&&fight.realism&&fight.realism.ammo==='limited'?'   Rounds '+mine.ammo.left():'')+(mine.jammed?'   JAMMED':'')+(mine.fuel<1&&!(mine.dmg&&mine.dmg.fuel<1)?'   Fuel '+Math.round(mine.fuel*100)+'%':'')+(me.stalled&&!me.onGround?'   STALL':'')+(paused?'   Paused':'')+
     (me.crashed?(mine.belly?'\nDown on your belly: the wheels were up.':'\nCrashed.')+' Again to fly again.':'')+'\nDamage '+Math.round((mine.hp0-mine.hp)/mine.hp0*100)+'%'+(mine.dmg&&mine.dmg.fuel<1?'   Fuel '+Math.round(mine.dmg.fuel*100)+'%'+(mine.dmg.leak?' (leaking)':''):'')+(mine.dmg&&mine.dmg.fire?'   FIRE':'')+'   Kills '+fight.kills+(mission?'\n'+mission.line():'');
   $('again').hidden=!(me.crashed||mine.dead||(mission&&mission.over));
   if(hitT>0&&!paused){hitT-=dt;if(hitT<=0)hitShow('');}dmgFill();}
 
 /* ---------- each frame ---------- */
-let last=0,running=true;
+let last=0,running=true;const sunDir=new THREE.Vector3();
 function look(dt){if(!world)return;const S=world.S;ATM.keepFog(scene);ATM.ensure(S,THREE,S.land);if(S.far&&!S.placed){S.placed=true;S.far.position.y=69;S.far.material.color.setRGB(.2,.24,.12);}ATM.show(S,true);
   const L=ATM.light(S,THREE,scene,dt),K=SKY.apply(S,THREE,scene,camera,dt);
   world.tint(new THREE.Color(L.ambientColour).lerp(new THREE.Color(1,1,1),.6).multiplyScalar(K?.8+.25*Math.min(1,K.power):1));
@@ -212,6 +214,7 @@ function look(dt){if(!world)return;const S=world.S;ATM.keepFog(scene);ATM.ensure
   const art=RabFlyArt.textures(THREE);world.uniforms.uArtOn.value=art.ready&&QQ.get()!=='low'?1:0;
   world.update(camera,paused?0:dt,120000);}
 function frame(now){if(running)requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  if(RVIEW)RVIEW.update(mode==='fly'?{fight,camera,sun:sunDir.copy(sun.position).normalize()}:{});
   if(mode==='fly'){flyStep(dt);look(dt);FX.update(paused?0:dt,camera,{fight,heightAt:world.heightAt,rich:true,paused});
     for(const P of planes)if(P.g&&P.g.visible)FX.shadow(P.g,P.g,P.g.userData.radius*.8,world.heightAt,[sun.position.x/1000,sun.position.y/1000,sun.position.z/1000]);FX.endShadows();}
   if(mode==='fly')renderer.render(scene,camera);}

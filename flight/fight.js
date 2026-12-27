@@ -58,7 +58,9 @@
      either; its pilot feels the load (e.crew: black, red, hands, from realism.js pilot), and his hands on the stick go
      in a blackout (the plane's hands); with Damage Off nothing hurts it (the ground still stops it); with Collisions Off
      no planes bump; and the enemy's pilots (planes on another side than the player's) have their skill moved by the
-     Enemy skill setting, unless the game says realismSkill: false (it makes its own pilots from it). */
+     Enemy skill setting, unless the game says realismSkill: false (it makes its own pilots from it). A game that keeps
+     its own rounds or fuel (Earth Defence's cannon and its minutes of fuel) says ownAmmo or ownFuel, and follows the
+     setting itself. */
 (function(root){
 'use strict';
 const DMG=()=>root.RabFlyDamage||(typeof require!=='undefined'?(()=>{try{return require('./damage.js');}catch(e){return null;}})():null);
@@ -226,12 +228,12 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
     if(e.ai){const me=meOf();if(o.realismSkill!==false&&me&&e.side!==me.side)e.skill=RL().skill(e.skill0,S);return shoot;}
     if(e.still)return shoot;RL().plane(p,S);
     if(e.crew){e.crew.step(dt,p.g,S);p.hands=e.crew.hands;}
-    if(S.fuel==='unlimited'){e.fuel=1;p.dry=false;if(e.dmg)e.dmg.keepFuel=true;}
+    if(S.fuel==='unlimited'||o.ownFuel){e.fuel=1;p.dry=false;if(e.dmg)e.dmg.keepFuel=true;}
     else{if(e.dmg)e.dmg.keepFuel=false;if(!p.onGround||(p.power||0)>.05)e.fuel=Math.max(0,e.fuel-dt*(.25+.75*Math.max(0,Math.min(1,p.power||0)))/e.endurance);p.dry=e.fuel<=0;}
     e.invuln=S.vulnerable==='off';
     /* the guns: rounds and jams */
     const kinds=e.guns||[e.belt];let any=false,jam=true;
-    for(const G of kinds){if(G.out)continue;const has=S.ammo==='unlimited'||G.left>0,j=RL().jamStep(G,dt,!!shoot&&has,p.g,S,rnd);G.hold=!has||j;if(!G.hold)any=true;if(!j)jam=false;}
+    for(const G of kinds){if(G.out)continue;const has=S.ammo==='unlimited'||o.ownAmmo||G.left>0,j=RL().jamStep(G,dt,!!shoot&&has,p.g,S,rnd);G.hold=!has||j;if(!G.hold)any=true;if(!j)jam=false;}
     e.jammed=jam&&kinds.some(G=>!G.out&&G.jam>0);return shoot&&any;}
   function step(dt,trigger,playerInput){
     for(const e of planes){if(e.dead&&!e.falling)continue;
@@ -249,7 +251,7 @@ function create(THREE,scene,o){const heightAt=o.heightAt,planes=[],bullets=[];le
       if(e.p.crashed&&!e.dead){e.dead=true;e.hp=0;if(e.model)e.model.visible=false;
         if(!e.counted){/* a plane with parts that was hurt (a fair share of it, badly enough to break off, or a part shot away) and then came down is his who hurt it */const by=e.dmg&&(e.dmg.share>.15||e.dmg.hurt||e.dmg.parts.some(q=>q.gone))?e.lastBy||null:null;e.by=by;if(by&&!by.ai)kills++;e.counted=true;if(o.onKill)o.onKill(e,by);}}
       if(e.down||(e.dmg&&e.dmg.pilot.wound==='dead'))shoot=false;
-      const spend=G=>{if(REAL&&!e.ai&&REAL.ammo!=='unlimited')G.left=Math.max(0,G.left-G.per);};
+      const spend=G=>{if(REAL&&!e.ai&&REAL.ammo!=='unlimited'&&!o.ownAmmo)G.left=Math.max(0,G.left-G.per);};
       if(shoot&&!e.dead&&e.guns){for(const g of e.guns)if(g.cool<=0&&!g.out&&!g.hold){fireGun(e,g,e.ai?e.mind.err:null);spend(g);g.cool=Math.max(g.cool+g.every,0);}}
       else if(shoot&&e.cool<=0&&!e.dead&&!e.noGuns&&!(e.belt&&e.belt.hold)){fire(e,e.ai?e.mind.err:null);if(e.belt)spend(e.belt);e.cool=.1;}
       const crewOut=i=>!!(e.dmg&&e.dmg.crew[i]&&e.dmg.crew[i].out)||e.down;

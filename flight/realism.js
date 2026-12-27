@@ -9,7 +9,8 @@
                                          flew before there was a setting)
      RabFlyRealism.OURS                  our score figures (ours): what each easier setting multiplies the score by
      RabFlyRealism.normal(s, start)      -> every setting present and allowed (a missing or bad one takes start's)
-     RabFlyRealism.preset(i, places)     -> a copy of place i;  placeOf(s, places) -> its place, or -1 (the player's own mix)
+     RabFlyRealism.preset(i, places, cur, keep)  -> a copy of place i (keep: settings a game's places leave as cur has them)
+     RabFlyRealism.placeOf(s, places, keep)      -> its place, or -1 (the player's own mix)
      RabFlyRealism.factor(s, table)      -> the score multiplier for these settings (table: a game's figures, OURS if none)
      RabFlyRealism.load(game, o)         -> the settings kept for this game on this device (ui/options.js store, "realism");
      RabFlyRealism.save(game, s)            o: {places, start}
@@ -22,7 +23,7 @@
      RabFlyRealism.overlay(doc)          -> {update({fight, camera, sun}), el}: the darkening, reddening and glare on screen,
                                          and the plain readout when Instruments is set to it
      RabFlyRealism.panel(host, o)        the Realism panel: the slider, every setting, the score factor; changes kept and
-                                         put into effect at once (o: {game, places, start, table, names, onChange(s), close})
+                                         put into effect at once (o: {game, places, keep, start, table, settings, onChange(s), close})
      RabFlyRealism.button(row, o)        a Realism button on a game's start screen that opens the panel
 
    flight/fight.js takes the settings (create(..., {realism})) and does the rest: limited rounds and jams on the player's
@@ -60,8 +61,8 @@ const ids=SETTINGS.map(x=>x.id);
 function normal(s,start){const base=start||PLACES[START],o={};s=s&&typeof s==='object'?s:{};
   for(const S of SETTINGS){const v=s[S.id];if(S.range)o[S.id]=typeof v==='number'&&isFinite(v)?clamp(v,S.range[0],S.range[1]):base[S.id];else o[S.id]=S.values.some(x=>x[0]===v)?v:base[S.id];}
   return o;}
-const preset=(i,places)=>Object.assign({},(places||PLACES)[clamp(i|0,0,(places||PLACES).length-1)]);
-function placeOf(s,places){places=places||PLACES;s=normal(s);for(let i=0;i<places.length;i++){const p=places[i];if(ids.every(k=>k==='skill'?Math.abs(p.skill-s.skill)<.01:p[k]===s[k]))return i;}return -1;}
+function preset(i,places,cur,keep){places=places||PLACES;const p=normal(places[clamp(i|0,0,places.length-1)]);if(cur&&keep)for(const k of keep)if(k in p)p[k]=normal(cur)[k];return p;}
+function placeOf(s,places,keep){places=places||PLACES;s=normal(s);for(let i=0;i<places.length;i++){const p=normal(places[i]);if(ids.every(k=>(keep&&keep.includes(k))||(k==='skill'?Math.abs(p.skill-s.skill)<.01:p[k]===s[k])))return i;}return -1;}
 const num=v=>typeof v==='number'&&isFinite(v);
 function factor(s,T){T=T||OURS;s=normal(s);let m=1;const f=k=>num(T[k])?T[k]:1;
   if(s.vulnerable==='off')m*=f('invulnerable');
@@ -77,7 +78,7 @@ function factor(s,T){T=T||OURS;s=normal(s);let m=1;const f=k=>num(T[k])?T[k]:1;
   if(Array.isArray(T.enemy_skill))m*=T.enemy_skill[0]+T.enemy_skill[1]*s.skill;
   return m;}
 const store=game=>root.RabOptions&&root.RabOptions.store?root.RabOptions.store(game):null;
-function load(game,o){o=o||{};const start=(o.places||PLACES)[o.start==null?START:o.start];const K=store(game);return normal(K?K.get('realism',null):null,start);}
+function load(game,o){o=o||{};const start=normal((o.places||PLACES)[o.start==null?START:o.start]);const K=store(game);return normal(K?K.get('realism',null):null,start);}
 function save(game,s){const K=store(game);return K?K.set('realism',normal(s)):false;}
 /* the flight model and torque on one plane (plane.js): Authentic, no help and full stalls; Intermediate, no help but the
    stall softened; Easy, the pilot's hand kept off the stall */
@@ -153,8 +154,8 @@ function panel(host,o){o=o||{};const doc=(host&&host.ownerDocument)||root.docume
   const put=()=>{s=normal(s);if(o.game)save(o.game,s);if(o.onChange)try{o.onChange(s);}catch(e){console.error(e);}draw();};
   function draw(){box.innerHTML='';box.append(mk('h3','Realism',null,'How the planes fly and fight: your own difficulty. Separate from Classic and Rabblings, which is how the game looks'));
     const ends=mk('div',null,'ends');ends.append(mk('span','Low'),mk('span','High'));box.append(ends);
-    const row=mk('div',null,'places'),at=placeOf(s,places);row.title='Low to High: sets every setting at once; then change any one below';
-    places.forEach((p,i)=>{const b=mk('button',String(i+1),at===i?'on':'',(i===0?'Low':i===places.length-1?'High':'Place '+(i+1))+': score '+Math.round(factor(p,T)*100)+'%');b.dataset.place=i;b.onclick=()=>{s=preset(i,places);put();};row.append(b);});
+    const row=mk('div',null,'places'),at=placeOf(s,places,o.keep);row.title='Low to High: sets every setting at once; then change any one below';
+    places.forEach((p,i)=>{const b=mk('button',String(i+1),at===i?'on':'',(i===0?'Low':i===places.length-1?'High':'Place '+(i+1))+': score '+Math.round(factor(p,T)*100)+'%');b.dataset.place=i;b.onclick=()=>{s=preset(i,places,s,o.keep);put();};row.append(b);});
     box.append(row);
     for(const S of SETTINGS){const r=mk('div',null,'row'),n=mk('span',S.name,null,S.tip);n.onclick=()=>{why.textContent=S.tip;};r.append(n);r.dataset.setting=S.id;
       if(S.range){for(const [v,w] of [[0,'Novice'],[.25,'Junior'],[.5,'Veteran'],[.75,'Ace'],[1,'Elite']]){const b=mk('button',w,Math.abs(s.skill-v)<.13?'on':'',S.tip+': '+w);b.dataset.value=v;b.onclick=()=>{s.skill=v;put();};r.append(b);}}

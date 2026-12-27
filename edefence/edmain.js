@@ -144,9 +144,10 @@ async function startAir(craftUid,ufoUid){const c=S.crafts.find(x=>x.uid===craftU
     await Promise.race([world.loaded,new Promise(r=>setTimeout(r,4000))]);
     /* where they meet: the UFO in the middle of the map, our craft coming in from the way it flew */
     const brg=E.bearing(c,u)*Math.PI/180,g0=H(0,0),alt=g0+Math.max(500,(ut.altitude[0]+ut.altitude[1])/2),dir=new THREE.Vector3(Math.sin(brg),0,-Math.cos(brg));
-    const fight=RabFlyFight.create(THREE,air.scene,{heightAt:H});A.fight=fight;
+    /* the player's realism (flight/realism.js), as set on the menu: the craft's cannon rounds and minutes of fuel are the campaign's own, so they follow it here */
+    const fight=RabFlyFight.create(THREE,air.scene,{heightAt:H,realism:REAL?REAL.load('edefence'):null,ownAmmo:true,ownFuel:true});A.fight=fight;
     const me=RabFlyPlane.plane(R.planeSpec(ct));me.pos=new THREE.Vector3().copy(dir).multiplyScalar(-5500);me.pos.y=Math.max(alt+150,H(me.pos.x,me.pos.z)+400);
-    me.quat=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-brg,0,'YXZ'));me.speed=ct.topSpeed/3.6*.7;me.throttle=.9;C.throttle=.9;me.ground=GH;A.me=me;
+    me.quat=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-brg,0,'YXZ'));me.speed=ct.topSpeed/3.6*.7;me.throttle=.9;C.throttle=.9;me.ground=fight.ground(GH,H);A.me=me;
     const gm=RabFlyModel.make(THREE,tc,{});air.scene.add(gm);A.gm=gm;for(const k of ['gear_l','gear_r','gear_n']){const n=gm.getObjectByName(k);if(n)n.visible=false;}
     A.burner=[];gm.traverse(n=>{if(n.isMesh&&/burner/.test(n.material.name))A.burner.push(n.material);});
     const mine=fight.addPlane(me,{side:'ed',name:c.name,hp:ct.hp,guns:R.gunsOf(ct,rules,ut.armour),radius:Math.max(4,ct.span*.35)});mine.hp=Math.max(1,c.hp);mine.ownStep=true;A.mine=mine;
@@ -195,9 +196,9 @@ const V=new THREE.Vector3(),Q=new THREE.Quaternion();let lastInput={pitch:0,roll
 function airStep(dt){if(!A||!A.me)return;const me=A.me,mine=A.mine,uo=A.uo,ue=A.ue,ct=A.ct;
   if(!paused&&!A.debriefed){A.t+=dt;
     if(!me.crashed&&!mine.dead){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=C.input(dt/n);lastInput=inp;me.step(dt/n,inp,me.ground);
-        let fire=C.firing()&&A.cannonLeft>0&&!A.end;if(fire)A.cannonLeft-=A.cannon.rate/60*dt/n;A.fight.step(dt/n,fire,inp);}}
+        const RS=A.fight.realism,endless=!!(RS&&RS.ammo==='unlimited');let fire=C.firing()&&(A.cannonLeft>0||endless)&&!A.end;if(fire&&!endless)A.cannonLeft-=A.cannon.rate/60*dt/n;A.fight.step(dt/n,fire,inp);}}
     else A.fight.step(dt,false,lastInput);
-    A.fuel-=dt/60*(.4+.6*me.throttle)*3;   /* a fight burns fuel three times as fast as the cruise out */
+    if(!(A.fight.realism&&A.fight.realism.fuel==='unlimited'))A.fuel-=dt/60*(.4+.6*me.throttle)*3;   /* a fight burns fuel three times as fast as the cruise out */
     for(const s of uo.shots){A.arms.bolt(s.from,s.dir,s.weapon,ue);FX.flash(s.from.clone().addScaledVector(s.dir,A.ut.radius+2),s.weapon.look.size*.6);}uo.shots.length=0;
     A.arms.step(dt,[{e:mine,armour:ct.armour},{e:ue,armour:A.ut.armour}]);
     if(ue.dead&&!uo.crashed){const r=uo.fall(dt,H);
@@ -263,8 +264,11 @@ addEventListener('keydown',e=>{const tag=document.activeElement&&document.active
 
 /* ---------- each frame ---------- */
 let last=0,running=true;
+/* Realism: the player's own difficulty, on the menu (flight/realism.js); the view's blackouts, glare and readout in the air */
+const REAL=window.RabFlyRealism||null,RVIEW=REAL?REAL.overlay(document):null,sunDir=new THREE.Vector3();if(REAL)REAL.button($('newb').parentNode,{game:'edefence'});
 function frame(now){if(running)requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;tick(dt,true);}
-function tick(dt,draw){if(mode==='globe'){globeStep(dt);if(draw)renderer.render(G.scene,G.camera);}
+function tick(dt,draw){if(RVIEW&&draw!==false)RVIEW.update(mode==='air'&&A?{fight:A.fight,camera:air.camera,sun:sunDir.copy(sun.position).normalize()}:{});
+  if(mode==='globe'){globeStep(dt);if(draw)renderer.render(G.scene,G.camera);}
   else if(mode==='air'&&A){airStep(dt);look(dt);FX.update(paused?0:dt,air.camera,{fight:A.fight,heightAt:H,rich:true,paused});if(A.gm.visible&&!low())FX.shadow(A.gm,A.gm,A.gm.userData.radius*.8,H,[sun.position.x/1000,sun.position.y/1000,sun.position.z/1000]);FX.endShadows();
     if(draw)renderer.render(air.scene,air.camera);}
   if(toastT>0&&mode!=='globe'&&(toastT-=dt)<=0)$('toast').hidden=true;}
