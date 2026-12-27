@@ -284,8 +284,16 @@ The throw is the menus' own (0x43BE8).
   the realism word's Combat Level bits: Expert (0x800) up to 1,000 and 455, Hard (0x400) 500 and 273, Medium (0x200) 200
   and none, Easy none; the range itself capped at 50,000. It is not used in ours until what it aims is known.
 
-Not read yet: detection (eye, radar, ASDIC, hydrophones), the escorts' hunt and patterns, depth charges' damage, dud
-torpedoes, the firing computer's errors, sinking, the deck gun.
+- **Dud torpedoes** (0x23754 on striking, 0x2AF70 on the run): only with the realism word's 0x02 box. x = the u16 at
+  0x793B0 + 2 x part of the war (700, 200, 100, 48, 32, 32, 32, 32), out of 1024. On striking the figure is x - x>>2
+  (sar 2 at 0x237C2); on the run x>>2 (sar 2 at 0x2AF90). The Combat Level then takes off x>>1 (Easy), x>>2 (Medium),
+  x>>3 (Hard), nothing (Expert) (and ah,3 at 0x23803 picks it). A torpedo whose byte +0x14F is 0 (unarmed, our reading)
+  is a dud whatever the throw. The throw is (0x43BE8) & 1023 against the figure.
+- The scatter's callers were looked for (direct calls and the packed address in data) and none found: likely reached
+  through a table of functions built at run time.
+
+Not read yet: detection (eye, radar, ASDIC, hydrophones), the escorts' hunt and patterns, depth charges' damage and depth
+setting (the manual's 150 m early is used meanwhile), the firing computer's errors, sinking, the deck gun.
 
 ## Music
 

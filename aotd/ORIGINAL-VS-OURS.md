@@ -51,23 +51,49 @@ at sea in motion (ships, escorts, aircraft), and the sound.
 - **The war patrol's map**: the bases, patrol areas (weighted by type and part of the war), grid squares, air bases and
   their aircraft by part of the war, and convoys from the game's own convoy rules and routes.
 - The station keys F1 to F9, Ctrl+I the status line, Alt+B blow all tanks, time compression up to 4096 times.
+- **The keys** are now the manual's quick reference [M1, M2]: 1 to 6 the telegraph (back, stop, a third, two thirds,
+  full, flank), Ctrl+1 to 6 fire a tube, Space select target, arrows and Numpad 4/6 rudder, Numpad 5 level, Numpad 8/2
+  and Up/Down depth, Comma and Period turn the view, Z zoom, P periscope depth, Alt+P raise or lower the scope, C crash
+  dive, S surface, + - and Enter time, H heading to view, V view to heading, D deck gun, B F O reports, I identify,
+  Backspace repeat, Ctrl+P pause, Ctrl+D abort, Ctrl+O menu, Ctrl+R BOLD (a toast: decoys not simulated yet).
+- **Dud torpedoes** (game, SIM/SUBSIM.EXE 0x23754 and 0x2AF70, table at 0x793B0): the program's figure for each part
+  of the war, out of 1024 (700, 200, 100, 48, then 32); three quarters of it fail on striking, a quarter go off on the
+  way; the Combat Level takes off a half (Easy), a quarter (Medium), an eighth (Hard), nothing (Expert); only with the
+  Dud Torpedoes box ticked. A torpedo the program marks unarmed is always a dud.
+- **Vulnerable Boat off**: the boat takes no harm at all (the manual: invulnerable) [M1].
 
 ## What is ours, and why
 
 | Ours | Why | Where |
 |---|---|---|
-| Read from the simulator since: the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, air cover over a convoy, a torpedo's first part of the war (game). Still ours: detection by eye, radar and hydrophone, the escorts' search and depth-charge attacks, aircraft, the torpedo's dud chance, the TDC's errors, ships' flooding and sinking, the deck gun's hits, battery and fuel use | SIM/SUBSIM.EXE not yet followed for them; the shared sea parts (sea/) play them by published period figures | sea/*.js, rulesets/aotd/sea.yaml (ours) |
+| Read from the simulator since: the torpedo loads (LOADOUT.DAT), which escorts and warships sail in each part of the war, each merchant's tonnage, air cover over a convoy, a torpedo's first part of the war, the dud chance (game). Still ours: detection by eye, radar and hydrophone, the escorts' search and depth-charge attacks, aircraft, the TDC's errors (the Combat Level's scatter at 0x1311C is recorded but what it aims was not found), ships' flooding and sinking, the deck gun's hits, battery and fuel use | SIM/SUBSIM.EXE not yet followed for them; the shared sea parts (sea/) play them by published period figures | sea/*.js, rulesets/aotd/sea.yaml (ours) |
 | Convoy and escort sizes for each choice, the mission's difficulty, the date and quadrant of a single mission | the program's numbers not read | aotd/aotdgame.js, aotdrooms.js |
 | The draught of each boat, its test depth (85% of the table's deepest) | not in the tables as read | aotd/aotdgame.js |
 | Damage: the 36 parts and their names are the game's; where each lies, how strong, how fast mended | the program's damage model not read | rulesets/aotd/damage.yaml, sea/damage.js |
-| The bar of tabs and the menus they open; the keys other than the game's (arrows look, Z zoom, L lock, Enter fire, C crash dive, P periscope depth, S surface, + and - time, A and D ten degrees, G deck gun, H head home, 0 to 9 the stations) | the original's own voice-tube menus and keys were not all found; every one also has a tab, for touch | aotd/aotdstations.js, aotdmain.js |
-| The radio room is key 0, not F10 | F10 opens the Rabblings badge in every game (Master Rules) | aotd/aotdmain.js |
+| The bar of tabs and the menus they open; the few keys not in the manual (0 the radio room, 9 the torpedo camera, G head home, A anti-aircraft as a toast) | the original's voice-tube menus were not followed; every key also has a tab, for touch | aotd/aotdstations.js, aotdmain.js |
+| The radio room is key 0, the torpedo camera key 9 (the manual puts the camera on F10) | F10 opens the Rabblings badge in every game (Master Rules) | aotd/aotdmain.js |
 | The F4 view is the world alone (BRIDGE.SCR is not drawn over it) | the original's F4 shows no picture over the sea; where BRIDGE.SCR is used was not found | aotd/aotdstations.js |
 | The needles in the control room, the chart's colours and plot, the torpedo room's tube marks | placed by eye on the original's screens | aotd/aotdstations.js |
 | Classic sea and sky: one colour each from the weather's palette | the original's sea bands (SEA.BMP, SKY.BMP) not yet used | aotd/aotdview.js |
 | Ships' names | the game gives its ships none that were found | sea/ships.js's made-up names |
 | Which sound file plays for what | read from the files' names | aotd/aotdsound.js |
 | The status line starts on | the original's default not seen | aotd/aotdmain.js |
+
+## Taken from the manual
+
+Sources: [M1] the Aces of the Deep manual (Dynamix 1994), sierrahelp.com, Aces_of_the_Deep_-_Manual.pdf; [M2] the
+Command: Aces of the Deep manual (Dynamix 1995), archive.org text. Summarised, not copied. Rules resting on them alone
+are marked so in rulesets/aotd/sea.yaml.
+
+| Rule | Status | Where |
+|---|---|---|
+| Crash dive goes to 150 m [M1] | documented, not yet found in the program | rulesets/aotd/sea.yaml crash_depth |
+| Depth charges early in the war set no deeper than about 150 m; deeper later [M1] | 150 documented, not yet found in the program; 250 from period 5 ours | sea.yaml depth_charges |
+| Keys as listed above [M1, M2] | documented; the program's key table not followed | aotd/aotdmain.js |
+| Vulnerable Boat off makes the boat invulnerable [M1] | documented; the realism bit (0x40) is the program's | aotd/aotdsea.js |
+| ASDIC hears an end-on boat less well; a third speed is quieter; merchants' noise masks the boat; hydrophones poor below 200 m; silent running about 2 knots [M1] | documented, not yet found in the program; the shared escort already plays aspect and speed in its own way, figures ours | sea/escort.js |
+| Combat Level changes visibility, accuracy of the TDC, damage, radar detection and the chart's detail; the TDC gets better with the crew's experience [M1, M2] | documented, not yet found in the program except the dud cut and the scatter at 0x1311C | open |
+| Most merchants sink with two hits [M1] | documented; our flooding gives about that | sea/ships.js |
 
 ## Classic and Rabblings
 
